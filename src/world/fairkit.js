@@ -410,6 +410,7 @@ export const FAIR_CLOCK = Object.freeze({
   // beauty pass 3: the fair notices her. catX/catZ where she stands, catOn 1 while it does (0: reduced motion, or no walk yet);
   // beat 1 -> 0 after each calliope note (the lit bulbs flare on it); breath -1..1, a slow swell of the lights
   catX: { value: 0 }, catZ: { value: 0 }, catOn: { value: 0 }, beat: { value: 0 }, breath: { value: 0 },
+  kick: { value: 0 }, // beauty pass 8: 1 -> 0 after she lands, the pennants near her sway harder (src/fairvoice.js)
 });
 // The bunting's flutter: a slow swing and a quicker shiver (periods in
 // seconds), the tip moving at most `amp` metres across the line.
@@ -454,7 +455,7 @@ export function canvasOf(P, name, { noCast = false } = {}) {
   for (const g of P) if (!g.attributes[SWAY]) setFloat(g, SWAY, new Float32Array(g.attributes.position.count));
   const m = meshOf(P, name, { roughness: 0.95, noCast, side: THREE.DoubleSide });
   m.material.onBeforeCompile = flutterShader;
-  m.material.customProgramCacheKey = () => 'fair-canvas-v2';
+  m.material.customProgramCacheKey = () => 'fair-canvas-v3';
   return m;
 }
 function flutterShader(shader) {
@@ -464,6 +465,7 @@ function flutterShader(shader) {
   shader.uniforms.fairCatX = FAIR_CLOCK.catX;
   shader.uniforms.fairCatZ = FAIR_CLOCK.catZ;
   shader.uniforms.fairCatOn = FAIR_CLOCK.catOn;
+  shader.uniforms.fairKick = FAIR_CLOCK.kick;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>
 attribute float fairSway;
@@ -472,7 +474,8 @@ uniform float fairFlutterB;
 uniform float fairFlutterOn;
 uniform float fairCatX;
 uniform float fairCatZ;
-uniform float fairCatOn;`)
+uniform float fairCatOn;
+uniform float fairKick;`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
 if (fairSway > 0.0 && fairFlutterOn > 0.0) {
   vec3 fairAcross = vec3(objectNormal.x, 0.0, objectNormal.z);
@@ -483,6 +486,7 @@ if (fairSway > 0.0 && fairFlutterOn > 0.0) {
     // she passes: the pennants beside her flutter up to ${glsl(1 + CAT_LOOK.flutter)} times as hard
     vec3 fairWp = (modelMatrix * vec4(position, 1.0)).xyz;
     fairW *= 1.0 + ${glsl(CAT_LOOK.flutter)} * fairCatOn * (1.0 - smoothstep(${glsl(CAT_LOOK.flutterNear)}, ${glsl(CAT_LOOK.flutterFar)}, distance(fairWp.xz, vec2(fairCatX, fairCatZ))));
+    fairW *= 1.0 + 1.5 * fairKick * fairCatOn * (1.0 - smoothstep(2.0, 16.0, distance(fairWp.xz, vec2(fairCatX, fairCatZ))));
     transformed += fairAcross / fairLen * (fairSway * ${glsl(FLUTTER.amp)} * fairW * fairFlutterOn);
     transformed.y += fairSway * ${glsl(FLUTTER.amp * 0.25)} * fairW * fairW * fairFlutterOn;
   }

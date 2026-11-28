@@ -44,6 +44,7 @@
   import { createFairShow } from '/src/fairshow.js';
   import * as kit from '/src/world/fairkit.js';
   const { FAIR_CLOCK } = kit;
+  import { bus } from '/src/events.js';
   import { buildCat, CAT_LOOK_Y } from '/src/cat/model.js';
   import { animateCat } from '/src/cat/animator.js';
 
@@ -282,6 +283,11 @@
     } else {
       s();
       for (let i = 0; i < 60; i++) { step(1 / 30); }
+      // beauty pass 8: ?react=seconds: she calls and lands, then the fair is let answer for that long (none: as before the pass)
+      if (params.has('react')) {
+        bus.emit('tip:did', { id: 'call' }); bus.emit('pounce:land', {});
+        for (let i = 0; i < Number(params.get('react') || 0.5) * 30; i++) { s(); step(1 / 30); }
+      }
       const hold = Number(params.get('hold') || 0);
       if (hold) for (let i = 0; i < hold * 30; i++) { s(); step(1 / 30); }
       s();

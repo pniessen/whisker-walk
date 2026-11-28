@@ -11,6 +11,7 @@ import { seasonLook } from './world/fairkit.js';
 import { createFairPals, syncToBeat, WIND } from './fairpals.js';
 import { createFairWx, wxCounts, gustAt } from './fairwx.js';
 import { createVistas, vistaCounts } from './fairvista.js';
+import { createFairVoice } from './fairvoice.js';
 
 // the balloon's silhouette: [height, radius] of the top and each ring (a round envelope, narrowing to the neck)
 const BALLOON = Object.freeze({ rings: Object.freeze([[6.15, 0], [5.85, 0.75], [5.15, 1.2], [4.3, 1.42], [3.45, 1.22], [2.85, 0.85], [2.4, 0.5]]), pal: Object.freeze([0xe8423a, 0x3aa0e0, 0xf6c92e, 0x4cb860]) });
@@ -127,10 +128,13 @@ export function createFairAlive({ scene, reducedMotion = false, scale = 1, area 
   if (area?.rides?.merryGoRound?.musicBoxDrum) { area.rides.merryGoRound.musicBoxDrum.updateWorldMatrix(true, false); area.rides.merryGoRound.musicBoxDrum.getWorldPosition(calli); }
   const wx = reducedMotion ? null : createFairWx({ scene, area, k, onEvent, weather, ground, hub, mgr: { x: 0, z: 0 }, calli, bulbs: ALIVE.bulbs, glow: { pos: glow.pos, col: glow.col, siz: glow.siz, at: nSteam + 2 + nLant }, bits: { pos: bits.pos, col: bits.col, siz: bits.siz, at: nBits + nDrift }, fire: { pos: fire.pos, col: fire.col, siz: fire.siz, at: nSpark, n: wc.fire } });
   const vistas = createVistas({ scene, glow: { pos: vis.pos, col: vis.col, siz: vis.siz, at: 0 }, pts: vis.pts, geo: vis.geo, k, reducedMotion, ground, onEvent });
-  const pals = createFairPals({ scene, reducedMotion, scale: k, makePoints, hub: area?.anchors?.wheelHub ? hub : null, ground, onEvent, puff: (x, z) => { for (let i = 0; i < 16; i++) spawn(x, z, 9, 0); } });
+  const puff = (x, z, n = 16, big = 1) => { for (let i = 0; i < n; i++) spawn(x, z, big > 1 ? 12 : 9, 0, big); };
+  const pals = createFairPals({ scene, reducedMotion, scale: k, makePoints, hub: area?.anchors?.wheelHub ? hub : null, ground, onEvent, puff });
+  const voice = createFairVoice({ motion: !reducedMotion, k, pals, puff, onEvent }); // beauty pass 8: her call and her landings answered (fairvoice.js)
 
-  function spawn(x, z, speed, yaw) {
-    const s = kick[slot]; slot = (slot + 1) % kick.length; n++;
+  let sizeDirty = false;
+  function spawn(x, z, speed, yaw, big = 1) {
+    const s = kick[slot]; if (bits.siz[slot] !== big) { bits.siz[slot] = big; sizeDirty = true; } slot = (slot + 1) % kick.length; n++; // (big: her landing's puff is made of larger scraps)
     const paper = littered(x, z);
     const dr = seasonLook().drift; // in spring, autumn and winter the kicked bits are petals, leaves or snow
     if (paper && dr && hash(n, 7) < 0.6) tint.setHex(dr[Math.floor(hash(n, 8) * dr.length) % dr.length]);
@@ -149,6 +153,7 @@ export function createFairAlive({ scene, reducedMotion = false, scale = 1, area 
     // update(dt, T, catPos {x, z}, lit 0..1 (the fair's lights), speed m/s, yaw)
     update(dt, T, catPos, lit = 0, speed = 0, yaw = 0) {
       pals.update(dt, T, catPos, lit, speed);
+      voice.update(dt, T, catPos);
       if (reducedMotion) { vistas.update(Math.max(0, Math.min(dt, 0.25)) || 0, T, catPos, yaw, lit, speed); return; } // (only the warm light)
       syncToBeat(T);
       dt = Math.max(0, Math.min(dt, 0.25)) || 0;
@@ -274,6 +279,7 @@ export function createFairAlive({ scene, reducedMotion = false, scale = 1, area 
         }
         paper.geo.attributes.position.needsUpdate = paper.geo.attributes.color.needsUpdate = true;
       }
+      if (sizeDirty) { sizeDirty = false; bits.geo.attributes.aSize.needsUpdate = true; }
       if (wxs) bits.geo.attributes.aSize.needsUpdate = glow.geo.attributes.aSize.needsUpdate = fire.geo.attributes.aSize.needsUpdate = true;
       bits.geo.attributes.position.needsUpdate = bits.geo.attributes.color.needsUpdate = true;
       glow.geo.attributes.position.needsUpdate = glow.geo.attributes.color.needsUpdate = true;
@@ -281,6 +287,7 @@ export function createFairAlive({ scene, reducedMotion = false, scale = 1, area 
       fire.pts.visible = on || !!wxs && wxs.fin >= 0; fire.geo.attributes.position.needsUpdate = fire.geo.attributes.color.needsUpdate = true;
     },
     dispose() {
+      voice.dispose();
       pals.dispose();
       scene.remove(bits.pts, glow.pts, fire.pts, sky.pts, basket.pts, paper.pts, vis.pts);
       for (const q of [bits, glow, fire, sky, basket, paper, vis]) { q.geo.dispose(); q.pts.material.dispose(); }
