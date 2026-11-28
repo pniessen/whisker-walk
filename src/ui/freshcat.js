@@ -4,7 +4,7 @@
 //
 // What a fresh cat is: the saved game of THIS device, the same state a first-ever launch has (a new cat
 // key, an empty save, the guided first walk). Settings that belong to the device (sound, TV mode, the
-// word edition, graphics, accessibility, the couch) and diagnostics are kept. The table of keys is
+// word set, graphics, accessibility, the couch) and diagnostics are kept. The table of keys is
 // below and test/freshcat.keys.test.js fails if a new key is written to storage and not put in it.
 //
 // The cloud is never touched except through the sync the home screen hands in: a final Sync now before

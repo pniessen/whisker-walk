@@ -56,7 +56,6 @@ const TABLE = Object.freeze({
   'edition.title.canon': () => `${suffix()} Edition`,
   'edition.title.legacy': 'Legacy Edition',
   'edition.game': (editionTitle) => `Whisker Walk 2: ${editionTitle}`,
-  'edition.note': () => `Switching renames the places and shows or hides the ${groupWord()} territories. Nothing is lost.`,
   'prize.warpaint.canon': () => `${suffix()} War Paint`,
   'prize.warpaint.legacy': 'War Paint',
 

@@ -657,9 +657,8 @@ describe('Settings: Advanced', () => {
     expect(adv).toBeGreaterThan(0);
     expect(h.indexOf('id="set-perf-readout"')).toBeGreaterThan(adv);
     expect(h.indexOf('id="set-quality"')).toBeGreaterThan(adv);
-    // the edition stays above it
-    expect(h.indexOf('id="set-edition"')).toBeGreaterThan(0);
-    expect(h.indexOf('id="set-edition"')).toBeLessThan(adv);
+    // (the edition row is gone: Legacy Edition is retired)
+    expect(h.indexOf('id="set-edition"')).toBe(-1);
   });
   it('the grown-ups sheets have no Start dock: nothing says Start under Start over', () => {
     setup();
@@ -683,7 +682,7 @@ describe('Settings: Advanced', () => {
 
 describe('Settings in two halves', () => {
   const KIDS = ['set-volume', 'set-music-volume', 'set-muted', 'set-left-handed', 'set-invert-y', 'set-map-mode', 'set-reduced-motion', 'set-hide-chat'];
-  const GROWN = ['set-edition', 'set-quality', 'set-perf-readout', 'btn-reset'];
+  const GROWN = ['set-quality', 'set-perf-readout', 'btn-reset'];
   it('Sound & controls is a slim Menu row holding sound and the controls, in order, with a slim dock', () => {
     setup();
     openSheet('menu');
@@ -1222,5 +1221,57 @@ describe('My den on the home screen (den shop UX M4)', () => {
     setup({ onVisitDen });
     clickRoot({ '#btn-my-den': {} });
     expect(onVisitDen).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a save that came from Legacy Edition (retired)', () => {
+  const noticeEl = () => doc.body.children.find((c) => c.id === 'home-notice');
+  const ownSettings = () => {
+    const kept = { legacyMoveWalks: null };
+    return { kept, get: (k) => kept[k] ?? null, set(k, v) { kept[k] = v; }, all: () => ({ volume: 1, musicVolume: 1, quality: 'auto' }) };
+  };
+  const boot = (own, state) => {
+    const progression = createProgression(memStorage());
+    state(progression.state);
+    const hb = createHomeBase({ progression, album: { photos: [] }, onStartWalk: () => {}, rooms: null, sync: null, cloud: null, settings: own, onSettingsChange: () => {}, onVisitDen: () => {}, colonySync: null, myId: 'me', toast: () => {} });
+    hb.show();
+    hb.showVisit(PLAIN);
+    return { progression, hb };
+  };
+  const moved = (st) => { st.movedFromLegacy = true; st.walks.neighborhood = 3; };
+
+  it('shows the kind card once, with no series word in it, and stores that this device has seen it', () => {
+    const own = ownSettings();
+    boot(own, moved);
+    const card = noticeEl();
+    expect(card).toBeTruthy();
+    const text = JSON.stringify(card.children[0].children.map((c) => c.textContent));
+    expect(text).toContain('Legacy Edition has moved on');
+    expect(text).toContain('Nothing is lost');
+    expect(own.kept.legacyMoveWalks).toBe(null); // not until she closes it
+    card.children[0].children.find((c) => c.className === 'colony-news-btn').listeners.click();
+    expect(own.kept.legacyMoveWalks).toBe(3);
+  });
+  it('is not shown again on this device, nor for a save that never was Legacy', () => {
+    const seen = ownSettings(); seen.kept.legacyMoveWalks = 3;
+    boot(seen, moved);
+    expect(noticeEl()).toBeUndefined();
+    boot(ownSettings(), (st) => { st.walks.neighborhood = 3; });
+    expect(noticeEl()).toBeUndefined();
+  });
+  it('holds the pick-your-crew card until her next walk after the notice (default 7)', () => {
+    const seen = ownSettings(); seen.kept.legacyMoveWalks = 3;
+    boot(seen, moved);
+    expect(moment()).toBeUndefined();
+    const after = ownSettings(); after.kept.legacyMoveWalks = 3;
+    const { hb, progression } = boot(after, (st) => { moved(st); st.walks.neighborhood = 4; });
+    expect(moment()).toBeTruthy();
+    expect(progression.state.clanPick.mine).toBe(null);
+    hb.hide();
+  });
+  it('with the notice still up, the card is not stacked behind it', () => {
+    boot(ownSettings(), moved);
+    expect(noticeEl()).toBeTruthy();
+    expect(moment()).toBeUndefined();
   });
 });

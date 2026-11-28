@@ -130,14 +130,19 @@ const FRIEND_CODE_RE = /^[0-9a-f]{6,32}$/;
 // The page title and the boot splash name the save's edition. index.html
 // ships both neutral ("Whisker Walk 2"), because the splash is up before the
 // save is read; every home-screen render fills them in, so the first render
-// names the loaded save's edition and each flip after it follows.
-export function showEditionTitle(doc, edition) {
+// names the word set's one edition. (Legacy Edition is retired: there is one edition, so no argument.)
+export function showEditionTitle(doc) {
   if (!doc) return;
-  doc.title = gameTitle(edition);
+  doc.title = gameTitle('canon');
   const word = doc.querySelector?.('#splash .splash-edition');
-  if (word) word.textContent = editionTitle(edition);
-  doc.getElementById?.('splash')?.setAttribute('aria-label', gameTitle(edition));
+  if (word) word.textContent = editionTitle('canon');
+  doc.getElementById?.('splash')?.setAttribute('aria-label', gameTitle('canon'));
 }
+
+// The once-per-device card for a player whose save came from Legacy Edition (retired 2026-11-28, docs/superpowers/specs/2026-11-28-legacy-retirement-design.md).
+// Plain words, no series word in it, so it reads the same in both word sets. The owner approves the text.
+const MOVED_TITLE = 'Legacy Edition has moved on';
+const MOVED_TEXT = 'Nothing is lost. Your cat, your paws, your outfits and every place you opened are all still yours. There are new places to find on the map, and more golden mice to look for, so your count may look bigger. Have fun!';
 
 // createHomeBase takes one options object:
 //   progression, album: the saved game and the photo album
@@ -769,8 +774,6 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     reload();
   }
 
-  // The edition is not a look: say what switching does, so a grown-up does
-  // not flip it like a colour (the save keeps everything either way).
   // The family's words (src/serieslock.js): a switch once this device can show them. A save made with
   // them, opened on a device that cannot, says so once; any other locked device shows nothing at all.
   function familyWordsHtml() {
@@ -787,18 +790,9 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   function renderSettings() {
     if (!settings) return '';
     const s = settings.all();
-    const edition = progression.state.edition;
     return `
       <section class="settings-section"><h2>Game settings ⚙️</h2>
         <div class="settings-grid">
-          <label class="settings-row settings-quality">
-            <span class="settings-label">Game edition</span>
-            <select id="set-edition">
-              <option value="canon" ${edition === 'canon' ? 'selected' : ''}>${editionTitle('canon')}</option>
-              <option value="legacy" ${edition === 'legacy' ? 'selected' : ''}>${editionTitle('legacy')}</option>
-            </select>
-          </label>
-          <p class="settings-note" id="set-edition-note">${phrase('edition.note')}</p>
           ${familyWordsHtml()}
           ${settingsSwitchHtml('set-show-tips', s.showTips !== false, tutorialLine('settings.tips'))}
           ${progression.saveWriteFailed ? `<p class="settings-note" id="set-save-note" role="status">${escapeHtml(tutorialLine('settings.save-failed'))}</p>` : ''}
@@ -1108,7 +1102,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     const done = noticeClosed;
     noticeClosed = null;
     if (seen !== false) { try { done?.(); } catch (err) { note('ui', err); } }
-    if (!showClanMoment()) showRoleStep(); // it waited for this card
+    if (!showMovedNotice() && !showClanMoment()) showRoleStep(); // it waited for this card
     syncNearbyCard();
   }
 
@@ -1335,6 +1329,20 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     try { onCardsClosed?.(); } catch (err) { console.warn('Whisker Walk: cards-closed hook failed', err); note('ui', err); }
     syncNearbyCard();
   }
+  // A save that came from Legacy Edition (state.movedFromLegacy, never stored): the notice waits here until this device has shown it (the
+  // device setting legacyMoveWalks holds her walk count then, or null), and the pick-your-crew card waits for her NEXT walk after it.
+  const walkCount = (s) => Object.values(s.walks ?? {}).reduce((n, v) => n + (Number.isFinite(v) ? v : 0), 0);
+  const movedHold = (s) => {
+    if (!s.movedFromLegacy || !settings) return false;
+    const at = settings.get('legacyMoveWalks');
+    return at === null || walkCount(s) <= at;
+  };
+  function showMovedNotice() {
+    const s = progression.state;
+    if (!settings || !s.movedFromLegacy || settings.get('legacyMoveWalks') !== null) return false;
+    if (!shown || !greeted || !homeVisible() || openSheet || dressing?.ui?.builder || momentEl || newsEl || noticeEl || visitOpen() || confirmCard.isOpen()) return false;
+    return showNotice(MOVED_TEXT, { title: MOVED_TITLE, ok: 'OK', onClose: () => settings.set('legacyMoveWalks', walkCount(progression.state)) });
+  }
   // force: Change place's clan line (shown even after "Not yet", and with a
   // clan already picked, to change it: that line is the only way to).
   function showClanMoment({ force = false } = {}) {
@@ -1343,7 +1351,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     if (!force && openSheet && openSheet !== 'places') return false;
     const s = progression.state;
     const due = clanMomentDue(s, CATALOG) || (force && isClanEdition(s) && !!clanPickerModel(s).mine);
-    if (!due || (!force && momentSeen())) return false;
+    if (!due || (!force && (momentSeen() || movedHold(s)))) return false;
     closeWelcome();
     const partner = s.colony?.partner?.petName;
     momentEl = document.createElement('div');
@@ -1499,7 +1507,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     const n = Math.floor(asFiniteNonNeg(result && result.visits, 0));
     // The cat speaks only on a first or milestone visit (one voice on Home).
     if (isMilestone(n)) showWelcome(welcomeLine(n));
-    if (!showClanMoment()) showRoleStep();
+    if (!showMovedNotice() && !showClanMoment()) showRoleStep();
     syncNearbyCard(); // the greeting has run: a room found meanwhile may ask now
     return false;
   }
@@ -1929,7 +1937,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     // cat builder sends it away at once.
     if (openSheet || dressing?.ui?.builder) closeWelcome();
     const s = progression.state;
-    showEditionTitle(document, s.edition);
+    showEditionTitle(document);
     const colonyStatus = colonySync ? colonySync.status() : { mode: 'local' };
     noteColonyPairing(colonyStatus);
     if (openSheet && !availableSheets().includes(openSheet)) openSheet = null;
@@ -2763,11 +2771,6 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       render();
       return;
     }
-    if (e.target.id === 'set-edition') {
-      progression.setEdition(e.target.value);
-      render();
-      return;
-    }
     if (e.target.id === 'set-family-words') {
       progression.setWordSet(e.target.checked ? 'on' : 'off');
       onWordsChange?.();
@@ -2904,7 +2907,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       syncNearby();
       // Back from a walk: the walk that opened the Woods brings the clan
       // moment up now. (The boot's first show() waits for the greeting.)
-      if (greeted) { showClanMoment(); showRoleStep(); }
+      if (greeted && !showMovedNotice()) { showClanMoment(); showRoleStep(); }
       if (greeted) armSong(); // a new day since the last home: the song again
     },
     showNews,
