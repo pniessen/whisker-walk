@@ -10,7 +10,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { crashSignature, groupCrashes } from './groups.mjs';
-import { normalizeKind } from './classify.mjs';
+import { TRANSIENT_HARNESS_KINDS, WRONG_LANE_KINDS, normalizeKind } from './classify.mjs';
 import { nightKey } from './hygiene.mjs';
 
 export const REQUIRED_LANES = Object.freeze({ dell: ['A', 'I'], mac: ['R', 'W'] });
@@ -107,7 +107,7 @@ export function buildSummary({ night, runs, baselines = null, power = null }) {
     const row = laneRow(laneOf(r));
     const m = r.run?.minutes ?? r.result.minutes ?? 0;
     row.runs += 1;
-    if (r.run?.status !== 'harness') row.minutes = round(row.minutes + m, 1);
+    if (r.run?.status !== 'harness' || !WRONG_LANE_KINDS.includes(r.harness?.kind ?? r.run?.harness?.kind)) row.minutes = round(row.minutes + m, 1);
     minutes += m;
     const b = browserOf(r);
     browserMix[b] = round((browserMix[b] ?? 0) + m, 1);
@@ -116,7 +116,7 @@ export function buildSummary({ night, runs, baselines = null, power = null }) {
     if (r.run?.status === 'harness' || r.harness) {
       row.fallbacks += 1;
       const h = r.harness ?? r.run?.harness ?? {};
-      harness.push({ lane: laneOf(r), job: r.result.id, attempt: r.result.attempt, kind: h.kind ?? 'harness', message: h.message ?? '', final: r.result.attempt >= 2 || h.kind === 'display-asleep', run: r.result.run });
+      harness.push({ lane: laneOf(r), job: r.result.id, attempt: r.result.attempt, kind: h.kind ?? 'harness', message: h.message ?? '', final: r.result.attempt >= 2 || !TRANSIENT_HARNESS_KINDS.includes(h.kind), minutes: round(m, 1), run: r.result.run });
     }
     const name = r.result.run;
     if (r.crash) {
@@ -160,8 +160,8 @@ export function buildSummary({ night, runs, baselines = null, power = null }) {
   if (leaks.length) { verdict = 'red'; reasons.push(`${leaks.length} leak flag(s)`); }
   const regress = perf.filter((p) => p.status === 'regression');
   if (regress.length) { verdict = 'red'; reasons.push(`${regress.length} perf regression(s)`); }
-  const left = harness.filter((h) => h.final && /gl-fallback|gl-wrong-gpu|display-asleep/.test(h.kind));
-  if (left.length) { verdict = worst(verdict, 'incomplete'); reasons.push(`${left.length} gl-fallback / gl-wrong-gpu / display-asleep left after retry`); }
+  const left = harness.filter((h) => h.final && /gl-fallback|gl-wrong-gpu|gl-renderer|display-asleep/.test(h.kind));
+  if (left.length) { verdict = worst(verdict, 'incomplete'); reasons.push(`${left.length} gl-fallback / gl-wrong-gpu / gl-renderer-* / display-asleep left after retry`); }
   for (const id of REQUIRED_LANES[kind] ?? []) {
     const row = lanes.get(id);
     const have = row?.minutes ?? 0;
@@ -296,7 +296,7 @@ export function renderMarkdown(s, compare = null) {
   if (s.warn.length) L.push('');
   if (s.harness.length) {
     L.push('## Harness problems (never count towards the build)', '');
-    for (const h of s.harness) L.push(`- lane ${h.lane}: ${h.kind} in ${h.job} (attempt ${h.attempt}${h.final ? ', not recovered' : ''}): ${short(h.message, 120)}`);
+    for (const h of s.harness) L.push(`- lane ${h.lane}: ${h.kind} in ${h.job} (attempt ${h.attempt}${h.minutes ? `, ${h.minutes} min played` : ''}${h.final ? ', not recovered' : ''}): ${short(h.message, 120)}`);
     L.push('');
   }
   if (s.skipped.length) { L.push('## Skipped jobs', ''); for (const k of s.skipped) L.push(`- ${k.id} (${k.lane}): ${k.reason}`); L.push(''); }

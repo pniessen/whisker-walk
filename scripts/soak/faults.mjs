@@ -24,6 +24,7 @@ export function createFaultRunner({ schedule, ctl, dir, scale = 1, since = () =>
   let holdSince = 0;
   let lastLossAt = null;
   let prevLossAt = null;
+  let lastRestoreAt = null; // when the last injected context loss is due to be restored (its restoreS after the loss)
   let current = null;
   let runPromise = null;
 
@@ -95,6 +96,7 @@ export function createFaultRunner({ schedule, ctl, dir, scale = 1, since = () =>
     const ago = lastLossAt === null ? null : now() - lastLossAt;
     prevLossAt = lastLossAt;
     lastLossAt = now();
+    lastRestoreAt = lastLossAt + p.restoreS * 1000;
     const r = await page(`__soakM.faults.run("F3", { restoreS: ${p.restoreS} })`);
     await nap(Math.max(p.restoreS * 1000, 2500));
     return `${r} (${note}${ago !== null ? `, previous loss ${Math.round(ago / 1000)} s ago` : ''})`;
@@ -267,6 +269,8 @@ export function createFaultRunner({ schedule, ctl, dir, scale = 1, since = () =>
     // The gap between the last two context losses while the latest is recent (a stuck notice is the designed answer to
     // a SECOND loss within 60 s), else null. The driver passes it to classifyOutcome as lastLossAgoMs.
     lossGapMs: () => (lastLossAt !== null && prevLossAt !== null && now() - lastLossAt <= 45e3 ? lastLossAt - prevLossAt : null),
+    // For the GL identity check: when the last injected context loss happened and when its restore is due (both null before the first).
+    glDisturbance: () => ({ lossAt: lastLossAt, restoreAt: lastRestoreAt }),
     get count() { return ring.size; },
   };
 }
