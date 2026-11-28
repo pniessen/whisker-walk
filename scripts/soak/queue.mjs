@@ -215,11 +215,21 @@ export function runMinutes({ perRun, msLeft }) {
 //   4            retry once; the second time the lane's remaining jobs move to C (or are skipped) and the report shows red
 //   1 or other   retry once; the second time the job is skipped and reported
 // Returns { queue, action: 'done'|'repro'|'retry'|'skip'|'degrade', repro }
-export function recordResult(queue, job, { code, run = null, minutes = 0 }) {
+//   4 + display-asleep   no retry (the screen stays locked): the job counts as done-with-a-harness-problem; three of those in a row on a
+//                        lane (any other result on that lane resets the count) move the lane's remaining jobs to software ('degrade-asleep')
+export const ASLEEP_STREAK = 3;
+export function recordResult(queue, job, { code, run = null, minutes = 0, harnessKind = null }) {
   const n = (queue.attempts[job.id] ?? 0) + 1;
   const attempts = { ...queue.attempts, [job.id]: n };
   const base = { id: job.id, lane: job.lane, attempt: n, code, run, minutes };
   let q = { ...queue, attempts };
+  const asleep = { ...(queue.asleep ?? {}) };
+  if (code === 4 && harnessKind === 'display-asleep') {
+    asleep[job.lane] = (asleep[job.lane] ?? 0) + 1;
+    q = { ...q, asleep, results: [...q.results, { ...base, harness: true, harnessKind }] };
+    return { queue: markDone(q, job.id), action: asleep[job.lane] >= ASLEEP_STREAK && job.gpu !== 'software' ? 'degrade-asleep' : 'asleep', repro: null };
+  }
+  if (asleep[job.lane]) { delete asleep[job.lane]; q = { ...q, asleep }; } // a different result: the streak is broken
   if (code === 0) return { queue: markDone({ ...q, results: [...q.results, base] }, job.id), action: 'done', repro: null };
   if (code === 3) {
     const repro = `${n}/${MAX_ATTEMPTS}`;

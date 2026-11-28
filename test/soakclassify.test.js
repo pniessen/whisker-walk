@@ -83,7 +83,7 @@ describe('classification v2', () => {
   it('has the plan table', () => {
     expect([...FATAL_KINDS].sort()).toEqual(['hang', 'never-started', 'oom-emulated', 'reload-unexpected', 'renderer-crashed', 'resume-failed', 'stuck-error', 'stuck-gl-unexpected', 'walk-ended']);
     expect([...NON_FATAL_KINDS].sort()).toEqual(['console-error', 'diag-note', 'expected-stuck', 'external-request']);
-    expect([...HARNESS_KINDS].sort()).toEqual(['gl-fallback', 'gl-renderer-changed', 'gl-wrong-gpu']);
+    expect([...HARNESS_KINDS].sort()).toEqual(['display-asleep', 'gl-fallback', 'gl-renderer-changed', 'gl-wrong-gpu']);
   });
   it('harness kinds and warnings never count towards the verdict', () => {
     for (const k of HARNESS_KINDS) { expect(countsTowardsVerdict(k)).toBe(false); expect(isFatal(k)).toBe(false); }

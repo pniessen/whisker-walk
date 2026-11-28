@@ -20,6 +20,7 @@ import { evalPlant, selfTestPlan, selfTestVerdict } from './soak/selftest.mjs';
 import { writeSummary } from './soak/summary.mjs';
 import { isKnownPlace } from './soak/save.mjs';
 import { writeReport } from './soak/report.mjs';
+import { displayState } from './soak/display.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const REPO = resolve(HERE, '..');
@@ -98,11 +99,11 @@ function readText(file) { try { return readFileSync(file, 'utf8'); } catch { ret
 
 // preflight.json is written by ops/linux/precheck.sh before the night; without it (or when old) probe here.
 export function readPreflight(out, box, now = Date.now()) {
-  if (box.kind !== 'dell') return { wayland: true, renderD128: true, renderD129: true };
+  if (box.kind !== 'dell') return { wayland: true, renderD128: true, renderD129: true, display: 'ok' };
   const f = join(out, 'preflight.json');
   const saved = readJson(f);
   if (saved && now - Date.parse(saved.at ?? 0) < 3 * 3600e3) return saved;
-  return { wayland: readable('/run/user/1000/wayland-0'), renderD128: readable('/dev/dri/renderD128'), renderD129: readable('/dev/dri/renderD129'), at: new Date(now).toISOString() };
+  return { wayland: readable('/run/user/1000/wayland-0'), renderD128: readable('/dev/dri/renderD128'), renderD129: readable('/dev/dri/renderD129'), display: 'unknown', at: new Date(now).toISOString() };
 }
 
 function safariAvailable(o) {
@@ -154,9 +155,14 @@ async function main() {
   mkdirSync(nightDir, { recursive: true });
   const log = makeLogger(out);
   const planBox = o.plan && o.box; // a dry run for another box assumes it is healthy
-  const pre = planBox ? { wayland: true, renderD128: true, renderD129: true } : readPreflight(out, box);
+  const pre = planBox ? { wayland: true, renderD128: true, renderD129: true, display: 'ok' } : readPreflight(out, box);
+  if (!planBox && box.kind === 'dell') {
+    // look again now: the screen may have locked since precheck.sh ran (read only: we never unlock or type anything)
+    const d = await displayState();
+    if (d.asleep) { pre.display = 'display-asleep'; pre.displayReason = d.reason; } else if (pre.display !== 'display-asleep') pre.display = d.known ? 'ok' : pre.display ?? 'unknown';
+  }
   const safari = planBox ? !o.noSafari : safariAvailable(o);
-  const { lanes, notes } = adaptLanes(box, { ...pre, safari });
+  const { lanes, notes } = adaptLanes(box, { ...pre, safari, displayAsleep: pre.display === 'display-asleep' });
   const updateFailed = parseUpdateFailed(readText(join(out, 'update-failed')));
   const stubReady = existsSync(join(HERE, 'soak', 'stubcloud.mjs'));
   const builds = resolveBuilds({ root: REPO, updateFailed, stubReady });
@@ -271,12 +277,18 @@ async function main() {
     child = null;
     if (stopping) { log('soak-night: stopped; the run in progress is not marked done'); break; }
     const made = runDirs(out).filter((d) => !before.has(d)).sort().pop() ?? null;
-    const r = recordResult(queue, job, { code, run: made, minutes });
+    const harnessKind = code === 4 && made ? readJson(join(out, made, 'run.json'))?.harness?.kind ?? null : null;
+    const r = recordResult(queue, job, { code, run: made, minutes, harnessKind });
     queue = r.queue;
     if (r.action === 'repro') log(`soak-night: crash in ${job.id}; repeating once with the same seed (repro ${r.repro})`);
     if (r.action === 'degrade') {
       queue = degradeLane(queue, job.lane, { reason: `GL check failed twice in ${job.id}`, hasSoftware });
       log(`soak-night: RED: lane ${job.lane} failed its GL check twice; remaining jobs ${hasSoftware ? 'move to the software lane (C)' : 'are skipped'}`);
+    }
+    if (r.action === 'asleep' || r.action === 'degrade-asleep') log(`soak-night: RED: ${job.id} saw no frames (${queue.asleep?.[job.lane] ?? '?'} in a row on lane ${job.lane}): the screen is probably locked or blank`);
+    if (r.action === 'degrade-asleep') {
+      queue = degradeLane(queue, job.lane, { reason: 'no frames three runs in a row (the screen is probably locked or blank)', hasSoftware });
+      log(`soak-night: RED: lane ${job.lane} moved to ${hasSoftware ? 'the software lane (C)' : 'nowhere (skipped)'} for the rest of the night`);
     }
     if (r.action === 'skip') log(`soak-night: skipping ${job.id}: harness error twice`);
     saveQueue();

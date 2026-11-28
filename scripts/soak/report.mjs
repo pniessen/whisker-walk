@@ -116,7 +116,7 @@ export function buildSummary({ night, runs, baselines = null, power = null }) {
     if (r.run?.status === 'harness' || r.harness) {
       row.fallbacks += 1;
       const h = r.harness ?? r.run?.harness ?? {};
-      harness.push({ lane: laneOf(r), job: r.result.id, attempt: r.result.attempt, kind: h.kind ?? 'harness', message: h.message ?? '', final: r.result.attempt >= 2, run: r.result.run });
+      harness.push({ lane: laneOf(r), job: r.result.id, attempt: r.result.attempt, kind: h.kind ?? 'harness', message: h.message ?? '', final: r.result.attempt >= 2 || h.kind === 'display-asleep', run: r.result.run });
     }
     const name = r.result.run;
     if (r.crash) {
@@ -160,8 +160,8 @@ export function buildSummary({ night, runs, baselines = null, power = null }) {
   if (leaks.length) { verdict = 'red'; reasons.push(`${leaks.length} leak flag(s)`); }
   const regress = perf.filter((p) => p.status === 'regression');
   if (regress.length) { verdict = 'red'; reasons.push(`${regress.length} perf regression(s)`); }
-  const left = harness.filter((h) => h.final && /gl-fallback|gl-wrong-gpu/.test(h.kind));
-  if (left.length) { verdict = worst(verdict, 'incomplete'); reasons.push(`${left.length} gl-fallback / gl-wrong-gpu left after retry`); }
+  const left = harness.filter((h) => h.final && /gl-fallback|gl-wrong-gpu|display-asleep/.test(h.kind));
+  if (left.length) { verdict = worst(verdict, 'incomplete'); reasons.push(`${left.length} gl-fallback / gl-wrong-gpu / display-asleep left after retry`); }
   for (const id of REQUIRED_LANES[kind] ?? []) {
     const row = lanes.get(id);
     const have = row?.minutes ?? 0;

@@ -19,6 +19,7 @@ import { writeSummary } from './soak/summary.mjs';
 import { glChanged, glIsSoftware, glVerdict, isHarness, normalizeKind, plantCaught, verdict } from './soak/classify.mjs';
 import { profileSettings } from './soak/profiles.mjs';
 import { createTouchState, touchCommands } from './soak/touch.mjs';
+import { NO_FRAMES_MESSAGE, noFrames } from './soak/display.mjs';
 import { createSampler } from './soak/sampler.mjs';
 import { analyze, readSamples } from './soak/leak.mjs';
 import { buildSchedule, classifyOutcome } from './soak/faultplan.mjs';
@@ -245,6 +246,11 @@ export async function runSoak(opts, log = console.log) {
       last = r;
       timings.botAnswersMs ??= since();
       if (r.phase === 'walk') { walkSeen = true; timings.walkMs ??= since(); }
+      // a locked or blank screen stops a headed Chrome's frame callbacks: the page answers but never draws (harness problem, never a build verdict)
+      if (noFrames({ headed: opts.headed, runMs: since(), frames: r.frames, walkSeen, alive: !tab.closed })) {
+        crash = { kind: 'display-asleep', harness: true, message: NO_FRAMES_MESSAGE, entries: [] };
+        break;
+      }
       for (const [host, url] of Object.entries(r.net ?? {})) if (!externals.has(host)) externals.set(host, url); // the in-page guard's catches, same key as the CDP guard
       if (r.phase !== 'boot' && !crash) { try { await withTimeout(sampler.poll(r), 60e3, 'sampler'); } catch (e) { log(`sampler: ${e.message}`); } }
 

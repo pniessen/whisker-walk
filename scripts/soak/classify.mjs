@@ -4,8 +4,8 @@
 export const FATAL_KINDS = Object.freeze(['walk-ended', 'stuck-error', 'stuck-gl-unexpected', 'renderer-crashed', 'oom-emulated', 'hang', 'never-started', 'reload-unexpected', 'resume-failed']);
 export const NON_FATAL_KINDS = Object.freeze(['console-error', 'diag-note', 'external-request', 'expected-stuck']);
 export const POST_RUN_KINDS = Object.freeze(['leak', 'perf-regression']);
-// Harness problems: they stop the run (within 30 s) but never count towards a build verdict.
-export const HARNESS_KINDS = Object.freeze(['gl-fallback', 'gl-wrong-gpu', 'gl-renderer-changed']);
+// Harness problems: they stop the run (within 30 s; display-asleep within 90 s) but never count towards a build verdict.
+export const HARNESS_KINDS = Object.freeze(['gl-fallback', 'gl-wrong-gpu', 'gl-renderer-changed', 'display-asleep']);
 
 export const isFatal = (kind) => FATAL_KINDS.includes(kind);
 export const isNonFatal = (kind) => NON_FATAL_KINDS.includes(kind);
