@@ -441,9 +441,11 @@ export function drawFerns(kit, M) {
     if (k.flower >= 0) kit.put('paint', M.paint, paint(stand(ball(0.13 * k.s, 5, 4), k.x, k.z, 0.5 * k.s), FLOWERS[k.flower]), { noCast: true });
   });
 }
+// pass 12: a stone's faces under the ground are never seen: keep the ones whose middle is at or above the ground (a non-indexed solid)
+const aboveGround = (g) => { const a = g.attributes.position.array; const o = []; for (let i = 0; i < a.length; i += 9) if ((a[i + 1] + a[i + 4] + a[i + 7]) / 3 >= -1e-4) for (let k = 0; k < 9; k++) o.push(a[i + k]); const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); g.dispose(); return r; };
 export function drawStones(kit, M) {
   P.scatterStones().forEach((k, i) => {
-    kit.put('paint', M.paint, paint(stand(new THREE.DodecahedronGeometry(k.s, 0).scale(1, 0.75, 1).translate(0, k.s * 0.3, 0), k.x, k.z, 0, k.yaw), COL.stone, Math.sin(i * 2.7)));
+    kit.put('paint', M.paint, paint(stand(aboveGround(new THREE.DodecahedronGeometry(k.s, 0).scale(1, 0.75, 1).translate(0, k.s * 0.3, 0)), k.x, k.z, 0, k.yaw), COL.stone, Math.sin(i * 2.7)));
     kit.put('paint', M.paint, paint(stand(ball(k.s * 0.8, 7, 4).scale(1, 0.4, 1).translate(0, k.s * 0.78, 0), k.x, k.z, 0, k.yaw), COL.moss), { noCast: true });
   });
 }
