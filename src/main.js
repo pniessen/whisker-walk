@@ -539,6 +539,7 @@ function init() {
   const clock = new THREE.Clock();
 
   let session = null;
+  if (/[?&]soak=1\b/.test(location.search)) import('./soakseam.js').then((m) => m.install({ renderer, getSession: () => session, diagnostics, getRung: () => qualityAdapter.status?.rung }));
   // Development server only (import.meta.env.DEV is false in every build, so
   // this line is not in one): a handle for checking a walk by script from the
   // browser's console. Nothing in the game reads it.
