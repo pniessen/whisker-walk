@@ -3090,6 +3090,10 @@ export function createWalkLifecycle({
     session.playerMarks?.dispose();
     disposeHenRig(session.cat); // Hagrid's spare body geometry, if he fought
     session.scene.traverse((obj) => {
+      // A shadow-casting light owns its shadow map (a 2048 px depth texture on the full rung), and three frees it only
+      // from the light's own dispose(): leaving the scene does not. Without this each walk left one behind until the
+      // browser got round to collecting it (about 16 MB a walk on the soak's software GL).
+      if (obj.isLight) obj.shadow?.dispose?.();
       if (obj.geometry) obj.geometry.dispose();
       if (obj.material) {
         for (const m of Array.isArray(obj.material) ? obj.material : [obj.material]) {
