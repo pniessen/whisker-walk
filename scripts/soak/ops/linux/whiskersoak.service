@@ -1,0 +1,26 @@
+# Install: copy the files in this folder to ~/.config/systemd/user/, then
+#   systemctl --user daemon-reload && systemctl --user enable --now whiskersoak.timer whiskersoak-watch.timer \
+#     whiskersoak-power-off.timer whiskersoak-power-restore.timer
+# The logged-in Wayland session keeps the user manager alive (lingering would need an admin).
+[Unit]
+Description=Whisker Walk overnight soak
+
+[Service]
+Type=simple
+WorkingDirectory=%h/soak/cat-game
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=WAYLAND_DISPLAY=wayland-0
+Nice=15
+MemoryMax=11G
+RuntimeMaxSec=11h
+Restart=on-failure
+RestartSec=60
+# soak-night exits 2 when it stops on purpose (refused host, detector blind, disk): do not restart those
+RestartPreventExitStatus=2
+# the update runs npm ci and three builds
+TimeoutStartSec=45min
+# 1. note what the machine can do tonight (Wayland socket, both render nodes); never fails
+ExecStartPre=%h/soak/cat-game/scripts/soak/ops/linux/precheck.sh
+# 2. roll the latest main onto the box; never fails (a failure is recorded and the night plays dist-prev)
+ExecStartPre=%h/soak/cat-game/scripts/soak/ops/soak-update.sh
+ExecStart=%h/soak/cat-game/scripts/soak/ops/linux/run-night.sh

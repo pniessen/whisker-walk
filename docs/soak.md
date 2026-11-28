@@ -1,114 +1,183 @@
-# Overnight soak driver
+# Overnight soak
 
-Plays the **built** game (`dist/`) in Chrome with a seeded bot, to catch crashes the owner saw: the
-"Home again! Oops..." card (`WALK_ENDED_LINE`, `src/game/recovery.js`) in the Reef, and the Moon just
-before boarding the rover Dot. It needs only Node 22 and Chrome: no packages beyond the repo's own.
+Plays the **built** game in a real browser with a seeded bot, on two spare machines, to catch the crashes the
+owner and the children see on iPads and iPhones: the "Home again! Oops..." card (`WALK_ENDED_LINE`,
+`src/game/recovery.js`, shown only when frames keep throwing), mostly in the Reef and on the Moon near the rover
+Dot. Needs only Node 22+ and a browser. No packages beyond the repo's own. Design: `.claude/plans/soak-plan-v2.md`
+and `soak-plan-v2-gpu-rev2.md` (local-only files).
 
-## What it does
+**It never runs on the owner's M2 Mac** (where the children play). `soak-night.mjs` refuses to start unless the
+hostname is on the allow-list in `scripts/soak/boxes.json`, and it also refuses on any Apple-silicon CPU.
 
-`scripts/soak.mjs` serves `dist/` on a free local port, opens it in a throwaway Chrome profile and drives
-it over DevTools. A script injected before the game (`scripts/soak/pagebot.js`) seeds the save (chosen
-cat, every place open, guided walk done, no cards) and runs the bot:
+## The pieces
 
-- **Input**: a seeded PRNG. A stand-in gamepad replaces `navigator.getGamepads` (so the game's pad code
-  runs: Start resumes, left stick walks, A pounces/kicks, X interacts, B meows), plus keyboard events
-  (WASD/arrows, Space, E, V, C). `--couch 1` adds a second pad.
-- **Goals**: the game exposes no positions, so the bot hill-climbs on the HUD's objective distance
-  ("25 m"): keep the heading while it falls, turn 90-180 degrees when it rises. A visible prompt line
-  makes it stop and press interact. A "hop in/out" prompt (Dot) is worked again and again. In the Reef
-  the kick button is held in stretches. It pauses now and then, and every 4-8 minutes goes home and
-  picks another place from Change place.
-- **Hidden tab** (`--hidden-tab 1`): frames are held back and the page reports hidden for 4-24 s, then
-  everything is released at once (one huge frame gap).
-- **Throttle** (`--throttle K`): CDP CPU throttling by K (the matrix uses 1, 4 and 6).
-- **Detection**: window `error`/`unhandledrejection`, the game's diagnostics record (read from the perf
-  readout, which the soak turns on with `?perf=1`), the Home-again card (`#btn-reload` or its text), a
-  page that stops answering for 20 s, a crashed renderer, and never reaching a walk in 3 minutes.
-  The run stops on the first one.
+| File | What it does |
+|---|---|
+| `scripts/soak.mjs` | One run: one browser, one place, one cat, for `--minutes`. Writes `run.json`, `crash.json` or `harness.json`, `samples.ndjson`, screenshots. Exit 0 clean, 3 fatal crash, 4 harness (wrong or software GL), 1 the soak itself failed |
+| `scripts/soak-night.mjs` | The night: checks, self-test, queue of runs, clean-up, report |
+| `scripts/soak/queue.mjs` | The night's jobs (pure): lane shares, classes, repeat and skip rules, resume |
+| `scripts/soak/boxes.json` | The allow-list: hostname to lanes and shares. The Intel MacBook is `Peters-MacBook-Pro-754` (full `.local` form or short) |
+| `scripts/soak/box.mjs` | Host check and how lanes adapt to the machine's state |
+| `scripts/soak/selftest.mjs` | The planted-fault self-test that opens every night |
+| `scripts/soak/hygiene.mjs` | Disk and log limits, old Chrome profiles, heartbeat, night key |
+| `scripts/soak/report.mjs` | Morning report, `--compare`, `--merge`, baselines |
+| `scripts/soak/ops/` | Update script, Linux systemd units, Mac launchd agents |
+| `scripts/soak/classify.mjs`, `leak.mjs`, `sampler.mjs`, `bot/*.js`, `pagebot.js` | Detection, leak fit, sampling, the in-page bot (see the comments at the top of each) |
 
-On a crash it writes `soak-out/<run>/crash.json` (kind, message, entries with file:line, seed, step,
-args, the replay command) and `crash.png`. A clean run leaves `run.json` and `end.png`.
-`soak-out/summary.json` groups crashes by message + file:line with counts (digits in a message are
-ignored for grouping).
+## Lanes and shares of a night
 
-## Setup (once per machine)
+Each box splits its night (about 600 minutes, one browser at a time) over lanes. A lane is a GPU path plus a
+browser. The shares are in `boxes.json`:
+
+| Box | Lane | Share | GPU path | Work |
+|---|---|---|---|---|
+| Dell P3630 | **A** | 55% | AMD WX 4100 (renderD129), headed Wayland | Stress: the 3 h marathon (M), a 60 min leak cycle (X), `ipad7` at rung 7 with throttle 6, F3 and F10, Reef and Moon L runs |
+| | **I** | 25% | Intel UHD P630 (renderD128) | Fault matrix F1-F12, resume, all-places S runs, half the memory runs |
+| | **C** | 15% | SwiftShader, headless | Control: mirrors the Reef and Moon S seeds of A and I |
+| | **V** | 5% | AMD over Vulkan (RADV) | Reef and Moon S runs |
+| Intel MacBook | **R** | 50% | Chrome on the Mac's GPU | Frame-time baselines |
+| | **W** | 50% | Safari | WebKit (H1). Folds into R when Safari is not available |
+
+Run classes: **S** 4 min (one place), **L** 45 min (3 places on rotation), **X** 60 min (leak cycle, fixed set
+reef, moon, house, a return home every 240 s, no faults), **M** 180 min (every place, about 45 changes, faults on
+a timer). Reef and Moon weigh x3 when places are drawn. A job carries `{class, lane, gpu, angle, browser, build,
+profile, rung, faults[], places[], seed, minutes}`; builds are `web` (`dist`), `ios` (`dist-ios`) and `stub`
+(`dist-stub`, used only for the F8 cloud fault once the stub server exists).
+
+The list is a pure function of (box, night key), so a restart builds the same night. Lanes are interleaved so
+every prefix of the night is close to the shares. `node scripts/soak-night.mjs --plan --box P3630 --hours 10`
+prints the jobs and the minutes per lane without starting anything (it works on any machine).
+
+When the machine is not healthy the lanes adapt, and the report says so:
+- no Wayland session: lane C only;
+- renderD128 or renderD129 unreadable: that lane's minutes go to the other hardware lane;
+- no Safari: all minutes go to Chrome.
+
+## What a night does
+
+1. **Checks.** Host allow-list (exit 2 if refused). Stop if less than 5 GB is free. Delete `soak-chrome-*`
+   folders older than 24 h in the temp dir (only those, only ours). Rotate `soak-night.log`.
+2. **Self-test.** One run per planted fault (`--plant`): `throw`, `frame-throw`, `egress`, `crash`, `hang`,
+   `leak`, then `fallback` and `wronggpu` on a hardware lane, and `lose` once the driver has it (it must *not* be
+   fatal). If any plant is missed the night stops with exit 2 and a red **detector blind** report. Takes roughly
+   6 to 15 minutes (the run lengths are estimates, set in `selftest.mjs`). Self-test runs live in
+   `soak-out/<night>/selftest/` and never join the crash groups. It runs once per night; a restart skips it.
+3. **The queue** (`soak-out/queue.json`, resumable). Only one child runs; it is the only process the night ever
+   stops. Repeat and skip rules:
+   - a crashed job (exit 3) is repeated once with the same seed (`repro 1/2`, then `2/2`); the report says whether
+     it came back;
+   - a GL problem (exit 4: `gl-fallback`, `gl-wrong-gpu`, `gl-renderer-changed`) is retried once; if it happens
+     twice, the lane's remaining jobs move to lane C and the report shows it in red (a box with no lane C skips them);
+   - a job that fails twice with a harness error (exit 1) is skipped and listed.
+4. **After each job.** Cap `soak-out` at 4 GB (oldest clean-run folders go first, never a folder with
+   `crash.json`), drop `end.png` from clean runs older than 3 nights, rotate the log at 50 MB (keeping 3). A run's
+   `samples.ndjson` is thinned to every second light sample after 20 MB by `sampler.mjs`.
+5. **Morning report** `soak-out/<night>/report.md` and `summary.json`.
+
+Every minute the night rewrites `soak-out/heartbeat.json` (`state` running, finished, aborted or stopped, job, counts,
+`endAt`). The watchdog restarts a running night whose heartbeat is older than 10 minutes. `soak-out/<night>/night.json`
+holds everything the report needs (lanes, self-test, results, skipped, notes, build).
+
+**Process hygiene.** Chrome is spawned detached in its own process group and stopped with
+`process.kill(-pgid, 'SIGKILL')` (`chrome.mjs`). Nothing ever finds processes by name. `soak.mjs` handles SIGTERM and SIGINT by killing its own Chrome group before exiting, and the night escalates to SIGKILL on its child after 20 s, so a stop cannot orphan Chrome (only a SIGKILL of `soak.mjs` itself can).
+
+## Rolling the latest main onto a box: `scripts/soak/ops/soak-update.sh`
+
+Run before each night (systemd `ExecStartPre` on the Dell, `wrapper.sh` on the Mac), once per night. Steps:
+`git checkout -- test/fixtures/startup-kb.json`; refuse a dirty tree or a present `.env.local`; `git fetch`,
+`git checkout main`, `git pull --ff-only`; `npm ci`; move `dist` to `dist-prev`; `npm run build`;
+`npm run build:ios -- --outDir dist-ios`; the stub-cloud build into `dist-stub`
+(`VITE_SUPABASE_URL=http://127.0.0.1:8799/stub`, no real Supabase address anywhere); `soak-out/build.txt` gets the
+commit. The script never fails the night: on any problem it writes `soak-out/update-failed` (reason, then
+`fallback=dist-prev`), restores the old `build.txt`, and the night plays the old build with a **red** banner in the
+report. No `git stash`. TODO (the stub server is another builder's): start `scripts/soak/stubcloud.mjs` on port 8799
+for the night from `run-night.sh` and `wrapper.sh`; until it exists the night uses no `dist-stub` build.
+
+When the repo goes private the HTTPS clone breaks: set up a bare repo per box
+(`git push pniessen@<box>:soak/cat-game.git main`) and point `origin` at it.
+
+## Installing the schedulers (the foreman does this, by hand, once per box)
+
+**Dell** (Ubuntu, user `pniessen`, repo `~/soak/cat-game`, Node in `~/soak/node-*/bin`):
 
 ```
-cd <repo>            # a checkout of the branch to test
-npm ci
-npm run build        # the soak plays dist/
+mkdir -p ~/.config/systemd/user
+cp ~/soak/cat-game/scripts/soak/ops/linux/*.service ~/soak/cat-game/scripts/soak/ops/linux/*.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now whiskersoak.timer whiskersoak-watch.timer whiskersoak-power-off.timer whiskersoak-power-restore.timer
 ```
 
-Ubuntu needs Chrome (`/usr/bin/google-chrome`); on a box without a GPU the driver adds software GL
-(SwiftShader) and `--no-sandbox` by itself. Node on the two spare machines lives in `~/soak/node-*/bin`:
+- `whiskersoak.service`: `Nice=15`, `MemoryMax=11G`, `RuntimeMaxSec=11h`, `Restart=on-failure`, `RestartSec=60`,
+  both Wayland variables, `RestartPreventExitStatus=2` (a night that stopped on purpose is not restarted).
+  `ExecStartPre` runs `linux/precheck.sh` (Wayland socket, renderD128 and renderD129 readable; writes
+  `soak-out/preflight.json`; never fails) and `soak-update.sh`.
+- `whiskersoak.timer` 21:30; `whiskersoak-watch.timer` every 5 minutes.
+- Screen settings: `whiskersoak-power-off.timer` (21:25) runs `linux/power-off.sh`, which saves the original
+  gsettings values to `~/soak/power-orig.txt` (space-separated lines `schema key value...`, the rest of the line is the value passed to `gsettings set`, e.g. `org.gnome.desktop.session idle-delay uint32 300`; only saved if no originals are there
+  yet) and switches blanking, lock and suspend off. `whiskersoak-power-restore.timer` (08:00) restores them and
+  appends a confirmation line to `~/soak/power-restored.txt`, which the morning report quotes (or says it could not
+  confirm). A file with no parsable lines makes the restore say so instead of guessing.
+- The logged-in Wayland session keeps the user manager alive. Lingering would need an admin, so it is not used.
+
+**Intel MacBook** (user `pniessen`, repo `~/soak/cat-game`):
 
 ```
-export PATH="$(echo ~/soak/node-*/bin):$PATH"; node --version
+cp ~/soak/cat-game/scripts/soak/ops/mac/*.plist ~/Library/LaunchAgents/
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.whiskerwalk.soak.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.whiskerwalk.soak.watch.plist
 ```
 
-## One run
+`org.whiskerwalk.soak.plist` starts `caffeinate -dims scripts/soak/ops/mac/wrapper.sh` at 21:30 (update, then the
+night), `ExitTimeOut` 60; `org.whiskerwalk.soak.watch.plist` runs `scripts/soak/ops/watch.sh` every 5 minutes. This
+replaces renewing `caffeinate` by hand. Before the first night, for
+Safari do the one-time owner step (Safari > Develop > Allow Remote Automation, then `sudo safaridriver --enable`).
 
-macOS (Chrome at `/Applications/Google Chrome.app`):
-
-```
-node scripts/soak.mjs --seed 7 --place reef --cat tabby --tv 0 --throttle 1 --minutes 5 --couch 0
-```
-
-Ubuntu (Chrome at `/usr/bin/google-chrome`), same command; or name the browser:
+## Morning report
 
 ```
-node scripts/soak.mjs --seed 7 --place moon --cat hagrid --throttle 6 --minutes 5 --chrome /usr/bin/google-chrome
+node scripts/soak/report.mjs [--out soak-out] [--night YYYY-MM-DD] [--compare older/summary.json]
 ```
 
-Flags: `--seed N`, `--place reef|moon|<area id>`, `--cat <tabby|siamese|persian|black|calico|mainecoon|zeetoo|robbie|d2|digit|hagrid|custom>`,
-`--tv 0|1`, `--couch 0|1`, `--throttle K` (1-20), `--minutes M`, `--hidden-tab 0|1`, `--touch 0|1`
-(a first touch makes the game switch to touch controls), `--headed` (show the window), `--out dir`
-(default `soak-out`), `--dist dir`, `--chrome path`, `--self-test` (throws a deliberate error after a
-few seconds, to prove the net works). Exit code 0 clean, 3 crash, 1 the soak itself failed.
+Writes `soak-out/<night>/report.md` and `summary.json`:
+`{build, box, lanes (renderer, minutes, runs, fallbacks, crashes, crashes seen only in this lane), browserMix, minutes,
+runs, selfTest, fatal[], warn[], leaks[], perf[], harness[], skipped[], verdict, reasons[], replays[], baselines}`.
+`--compare` adds new, fixed and still-present groups (fatal, warning, leak), perf deltas, and "baseline reset" when a
+lane's renderer string changed. The foreman copies both boxes' `summary.json` into the git-ignored
+`soak-reports/<date>/` and merges: `node scripts/soak/report.mjs --merge dell/summary.json mac/summary.json --dir soak-reports/<date>`.
+The report is also written at the night's end; run it again in the morning to add the power-restore line.
 
-A crash's `replay` line repeats it. The same seed repeats the bot's plan of inputs; what the game does
-with them still depends on timing, so a crash may need a few tries (or the same `--throttle`).
+**Verdict.** Green only if all of these hold:
+- zero fatal groups (`expected-stuck` does not count); no leak flag; the self-test caught every plant;
+- each required lane ran at least 120 minutes (Dell: A and I; Mac: R and W);
+- no `gl-fallback` or `gl-wrong-gpu` left after the retry (harness problems never count as crashes);
+- perf on the hardware lanes (A, I, V, R): the night's p95 per place and rung stays within 1.25x of the median of
+  the last 3 green nights **and** within 4 ms of it, in at least 2 of 3 runs; the software lane only at 1.5x;
+- the update did not fail (a failed update is shown in red and the build is not the latest main).
 
-## Slow machines
+New console-error groups only make it "green with warnings". Other states: **red** (a failure above or a blind
+detector), **incomplete** (not enough lane minutes, a GL problem left over, aborted for disk, or the boxes played
+different builds). Perf baselines live in `soak-out/baselines.json`, key `box|lane|gl.renderer|place|rung|throttle|profile`,
+updated after green nights only; a changed renderer string starts a new baseline instead of judging against an old
+GPU.
 
-`--size 640x360` and `--quality low` (seeds the game's quality setting) lighten the load.
-`--eval-timeout S` (default 20) is how long a running page may go without answering; while the page is
-booting or loading a place the wait is at least 120 s. `run.json` and `crash.json` record the GL
-renderer (`gl`, `softwareGl`), page marks (`pageMarksMs`: botInstalled, pageLoaded, home,
-explorePressed, readyCard, walkStarted, firstFrame, frame10, frame60), Node timings, and a crash adds
-`Performance.getMetrics` and the last 30 console lines. `soak-night.mjs` passes the three flags on.
-
-## All night
-
-```
-node scripts/soak-night.mjs --hours 8 --minutes-per-run 4
-```
-
-Loops the matrix (reef, then moon, then every place; every preset cat plus a custom one; tv 0/1;
-throttle 1/4/6; couch 0/1), **one Chrome at a time**, each run under `nice -n 15`. Every run is a fresh
-`soak.mjs` process. `soak-out/queue.json` is the resumable queue: Ctrl-C and start the same command
-again and it carries on after the last finished job (`--fresh` starts over). `--places reef,moon`
-limits it. Only the child it started is ever stopped. Read `soak-out/summary.json` in the morning:
+## One run by hand
 
 ```
-cat soak-out/summary.json
+node scripts/soak.mjs --seed 7 --place reef --cat tabby --minutes 5 --gpu software
 ```
 
-Ubuntu, kept running after the terminal closes:
-
-```
-cd ~/cat-game && export PATH="$(echo ~/soak/node-*/bin):$PATH"
-nohup nice node scripts/soak-night.mjs --hours 10 > soak-night.log 2>&1 &
-```
-
-(From the laptop: `ssh pniessen@10.1.10.31` for the Dell, `ssh pniessen@192.168.0.165` for the Intel MacBook, then the
-commands above. The driver itself never connects anywhere but `127.0.0.1`.)
+macOS defaults to `--gpu mac`, Linux to `software`. See the usage line printed by a bad argument for every flag
+(`--profile`, `--rung`, `--audio`, `--plant`, `--cycle`, `--angle vulkan`, `--touch`, `--hidden-tab`, `--couch`,
+`--throttle`, `--size`, `--quality`, `--dist`, `--eval-timeout`, `--self-test`). A crash's `replay` line repeats it
+with the same seed; what the game does with the inputs still depends on timing, so a crash may need a few tries.
+Night jobs pass `--dist dist|dist-ios|dist-stub`, and pass `--browser`, `--faults` and `--places` as soon as
+`soak.mjs` accepts them (the night reads its usage text, so a flag that has not landed is left out, not crashed on).
 
 ## Limits
 
-- No positions are exposed, so "head for the marker" is distance hill-climbing and can circle; the
-  Moon's Dot and the Reef usually get reached because the objective points at them.
-- The stand-in pad is a standard layout only; `--touch 1` fakes only the first touch.
-- Hidden-tab is simulated in the page (rAF held, `document.hidden` faked, `visibilitychange`
-  dispatched); it is not a real OS-level background.
-- Headless Chrome on a GPU-less machine draws slowly; its frame rate is not the iPad's.
+- No positions are exposed except through the `?soak=1` seam; the bot hill-climbs on the objective distance and can circle.
+- Hidden-tab is simulated in the page; it is not a real OS background. SwiftShader frame times say nothing about
+  an iPad; only ratios against the lane's own baseline are judged.
+- The WX 4100 has 4 GB of its own video memory, an iPad shares one pool: lane I keeps half the memory-growth runs for that reason.
+- Self-test run lengths and the `--faults`, `--places`, `--browser` flags depend on the other builders' branches
+  (faults, Safari driver); until they land the night runs without them and the report says what was left out.

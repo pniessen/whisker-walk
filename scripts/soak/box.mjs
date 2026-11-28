@@ -1,0 +1,58 @@
+// Which machine may run the overnight soak. The allow-list is scripts/soak/boxes.json (hostname -> lanes).
+// The soak refuses to start on any other host, and on any Apple-silicon CPU, so it can never run on the
+// owner's M2 Mac where the kids play. Pure apart from loadBoxes; test/soakqueue.test.js pins it.
+import { readFileSync } from 'node:fs';
+import { arch, cpus, hostname, platform } from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+export const BOXES_FILE = fileURLToPath(new URL('./boxes.json', import.meta.url));
+
+export function loadBoxes(file = BOXES_FILE) {
+  const cfg = JSON.parse(readFileSync(file, 'utf8'));
+  return cfg.boxes ?? {};
+}
+
+const label = (h) => String(h ?? '').split('.')[0].toLowerCase();
+
+export const isAppleSilicon = ({ cpuModel = '', arch: a = '', platform: p = '' } = {}) => /apple/i.test(cpuModel) || (p === 'darwin' && /arm/i.test(a));
+
+// { ok, name, box, reason }
+export function checkHost({ hostname: host, cpuModel = '', arch: a = '', platform: p = '', boxes }) {
+  if (isAppleSilicon({ cpuModel, arch: a, platform: p })) return { ok: false, reason: `refusing: Apple-silicon CPU (${cpuModel || a}); the soak never runs on the owner's Mac` };
+  const want = label(host);
+  const name = Object.keys(boxes ?? {}).find((n) => label(n) === want);
+  if (!name) return { ok: false, reason: `refusing: host "${host}" is not on the allow-list (${Object.keys(boxes ?? {}).join(', ')})` };
+  const box = { name, ...boxes[name] };
+  if (box.placeholder) return { ok: false, reason: `refusing: the box entry "${name}" in boxes.json is still a placeholder` };
+  if (p && box.platform && box.platform !== p) return { ok: false, reason: `refusing: ${name} is a ${box.platform} box, this is ${p}` };
+  return { ok: true, name, box };
+}
+
+export function checkThisHost(boxes = loadBoxes()) {
+  return checkHost({ hostname: hostname(), cpuModel: cpus()[0]?.model ?? '', arch: arch(), platform: platform(), boxes });
+}
+
+// Lanes after the machine's state is known (gpu rev 2, "Ops changes"):
+//   no Wayland session -> lane C only; a missing render node -> its jobs go to the other hardware lane;
+//   no Safari -> lane W folds into R.   Returns { lanes: [{...lane, share}], notes: [text] }
+export function adaptLanes(box, { wayland = true, renderD128 = true, renderD129 = true, safari = false } = {}) {
+  let lanes = box.lanes.map((l) => ({ ...l }));
+  const notes = [];
+  const give = (from, to) => { const t = lanes.find((l) => l.lane === to); if (t) t.share += from.share; };
+  if (box.kind === 'dell') {
+    const hw = (l) => l.gpu === 'intel' || l.gpu === 'amd';
+    if (!wayland || (!renderD128 && !renderD129)) {
+      const c = lanes.find((l) => l.lane === 'C');
+      lanes = c ? [{ ...c, share: 100 }] : [];
+      notes.push(!wayland ? 'No Wayland session: the night ran the software lane (C) only.' : 'Neither render node is readable: the night ran the software lane (C) only.');
+    } else {
+      if (!renderD128) { const gone = lanes.filter((l) => l.gpu === 'intel'); gone.forEach((l) => give(l, 'A')); lanes = lanes.filter((l) => !gone.includes(l)); notes.push('renderD128 (Intel) is missing: lane I jobs moved to lane A.'); }
+      if (!renderD129) { const gone = lanes.filter((l) => l.gpu === 'amd'); const target = lanes.find((l) => l.gpu === 'intel'); gone.forEach((l) => { if (target) target.share += l.share; }); lanes = lanes.filter((l) => !gone.includes(l)); notes.push('renderD129 (AMD) is missing: lanes A and V moved to lane I.'); }
+      void hw;
+    }
+  } else if (box.kind === 'mac' && !safari) {
+    const w = lanes.find((l) => l.browser === 'safari');
+    if (w) { give(w, 'R'); lanes = lanes.filter((l) => l !== w); notes.push('Safari is not available: all minutes went to Chrome (lane R).'); }
+  }
+  return { lanes, notes };
+}

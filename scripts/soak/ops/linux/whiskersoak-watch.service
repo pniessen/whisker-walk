@@ -1,0 +1,6 @@
+[Unit]
+Description=Whisker Walk soak watchdog (restart the night if heartbeat.json is older than 10 minutes)
+
+[Service]
+Type=oneshot
+ExecStart=%h/soak/cat-game/scripts/soak/ops/watch.sh

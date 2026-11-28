@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Install: copy to ~/Library/LaunchAgents/, then launchctl bootstrap gui/$(id -u) <file> (and the .watch one).
+     launchd does not expand ~ or $HOME, so the paths are written out for the Intel MacBook (user pniessen). -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>org.whiskerwalk.soak</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/caffeinate</string>
+    <string>-dims</string>
+    <string>/Users/pniessen/soak/cat-game/scripts/soak/ops/mac/wrapper.sh</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/pniessen/soak/cat-game</string>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>21</integer><key>Minute</key><integer>30</integer></dict>
+  <key>RunAtLoad</key><false/>
+  <key>ExitTimeOut</key><integer>60</integer>
+  <key>ProcessType</key><string>Background</string>
+  <key>Nice</key><integer>15</integer>
+  <key>StandardOutPath</key><string>/Users/pniessen/soak/cat-game/soak-out/launchd.log</string>
+  <key>StandardErrorPath</key><string>/Users/pniessen/soak/cat-game/soak-out/launchd.log</string>
+</dict>
+</plist>

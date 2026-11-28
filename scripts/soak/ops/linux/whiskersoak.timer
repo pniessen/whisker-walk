@@ -1,0 +1,10 @@
+[Unit]
+Description=Start the Whisker Walk overnight soak at 21:30
+
+[Timer]
+OnCalendar=*-*-* 21:30:00
+Persistent=false
+Unit=whiskersoak.service
+
+[Install]
+WantedBy=timers.target

@@ -72,6 +72,10 @@ export async function runSoak(opts, log = console.log) {
     if (safari) sf = await launchSafari();
     else chrome = await launchChrome({ chrome: findChrome(opts.chrome), headed: opts.headed, gpu: opts.gpu, angle: opts.angle, audio: opts.audio, plant: opts.plant, w, h, memCap: opts.memCap });
   } catch (e) { await srv.close(); await stub?.close(); throw e; }
+  // a stop signal kills only the browser process group this run started (chrome.stop uses process.kill(-pgid)), so it cannot be orphaned
+  const onSignal = (sig) => { Promise.resolve(chrome?.stop?.()).catch(() => {}).finally(() => { sf?.stop?.().catch(() => {}); process.exit(sig === 'SIGINT' ? 130 : 143); }); };
+  const sigterm = () => onSignal('SIGTERM'); const sigint = () => onSignal('SIGINT');
+  process.on('SIGTERM', sigterm); process.on('SIGINT', sigint);
   const started = Date.now();
   let cur = null; // the page's DevTools session; F4 and the emulated kill swap it for a new tab on the same profile
   const tab = {
@@ -337,6 +341,7 @@ export async function runSoak(opts, log = console.log) {
     return run;
   } finally {
     try { tab?.close(); } catch { /* gone */ }
+    process.off('SIGTERM', sigterm); process.off('SIGINT', sigint);
     if (sf) await sf.stop().catch(() => {});
     rss?.stop();
     await stub?.close().catch(() => {});
