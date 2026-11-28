@@ -17,7 +17,7 @@ Object.assign(ST, {
     air: (ctx) => { // beauty pass 1: butterflies and fireflies (junglesparkle.js); pass 2 and on: the swaying vines, banners and flock, the sun shafts and the motes, the weather, the vistas and the voice (junglebeauty2.js)
       const one = createJungleAir(ctx); const two = createJungleBeauty2(ctx);
       const three = createJungleAfterRain({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion, frogs: two.crit?.frogs ?? [], sing: two.sing }); // pass 12: the leaves let go of the shower, the frogs answer
-      const four = createJungleVisitors({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion, date: ctx.date ?? null, quarter: ctx.quarter ?? null, frogs: two.crit?.frogs ?? [], sing: two.sing }); // pass 13: the season, the day's visitors, the rainbow on the bridge, the frog chorus
+      const four = createJungleVisitors({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion, date: ctx.date ?? null, quarter: ctx.quarter ?? null, frogs: two.crit?.frogs ?? [], sing: two.sing, voice: two.voice, now: ctx.now ?? null, holidayDecor: ctx.holidayDecor ?? 'auto', seed: ctx.roomSeed ?? ctx.visits ?? 0 }); // pass 14 adds the festive evening, her voice answered and the rare night chorus to pass 13: the season, the day's visitors, the rainbow on the bridge, the frog chorus
       return { one, two, three, four, update(dt, t, catPos, rain, camera, session) { one.update(dt, t, catPos, rain); two.update(dt, t, catPos, rain, camera, session); three.update(dt, t, catPos, rain, camera); four.update(dt, t, catPos, rain, camera, three.state.active); }, dispose() { four.dispose(); three.dispose(); two.dispose(); one.dispose(); } };
     },
   }),

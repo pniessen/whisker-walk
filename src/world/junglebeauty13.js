@@ -15,10 +15,12 @@
 // =============================================================================
 import * as THREE from 'three';
 import * as P from './jungleplan.js';
-import { dayAt } from './junglereact.js';
+import { dayAt, DAY } from './junglereact.js';
 import { rungOf } from './junglesparkle.js';
 import { creaturePlan } from './junglebeauty5.js';
 import { beauty2Plan } from './junglebeauty2.js';
+import { bus } from '../events.js';
+import { V14, festivalOf, festPlan, eveningOf, twinkle, chorusAt, fungusPulse, CHIME_AT, onBridge } from './junglebeauty14.js';
 
 const TAU = Math.PI * 2;
 const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -38,12 +40,12 @@ export const visitorsAt = (p) => ({ toucan: windowAt(p, ...HOURS.toucan), monkey
 export function bowAngle(day) { return sstep((0.62 - day.noon) / 0.4) * (1 - sstep((day.night - 0.15) / 0.3)); }
 
 export const V13 = Object.freeze({
-  season: Object.freeze({ high: 24, low: 14, lite: 8 }), fire: Object.freeze({ high: 14, low: 9, lite: 5 }), notes: Object.freeze({ high: 4, low: 3, lite: 2 }),
+  season: Object.freeze({ high: 24, low: 14, lite: 8 }), fire: Object.freeze({ high: 18, low: 11, lite: 6 }), notes: Object.freeze({ high: 4, low: 3, lite: 2 }),
   monkeys: Object.freeze({ high: 4, low: 3, lite: 2 }), capy: Object.freeze({ high: 3, low: 3, lite: 2 }),
   shy: Object.freeze({ toucan: 4.8, troop: 3.2, capy: 5.5, dance: 3.2, frog: 6.5, frogBack: 9 }),
   bridge: Object.freeze({ x: P.LOG_BRIDGE.x, z: P.LOG_BRIDGE.z, half: 1.5, long: P.LOG_BRIDGE.len / 2 }),
 });
-const CELL = Object.freeze({ toucan: 0, monkey: 1, z: 2, capy: 3, butterfly: 4, hummer: 5, feeder: 6, parrot: 7, blossom: 8, glow: 9, soft: 10, ring: 11, arcL: 12, arcM: 13, arcR: 14, spark: 15 });
+const CELL = Object.freeze({ toucan: 0, monkey: 1, z: 2, capy: 3, butterfly: 4, hummer: 5, feeder: 6, parrot: 7, blossom: 8, glow: 9, soft: 10, ring: 11, arcL: 12, arcM: 13, arcR: 14, spark: 15, star: 16, leaf: 17, lantern: 18, arm: 19 }); // pass 14: a fifth row of the atlas (the star, a leaf, a paper lantern, a monkey's raised arm)
 const BAND = Object.freeze([0xf0605a, 0xf5a04a, 0xf5dc5a, 0x7ccf6a, 0x5ab4e8, 0x6a74d8, 0xa066d0]);
 const rgb = (hex, out, o) => { out[o] = ((hex >> 16) & 255) / 255; out[o + 1] = ((hex >> 8) & 255) / 255; out[o + 2] = (hex & 255) / 255; };
 
@@ -70,7 +72,7 @@ export function sitesOf() {
 
 // ---- the sprite atlas (4 x 4 cells of 64, drawn once) -------------------------------------------------------------------------------------------------------------
 function atlas() {
-  const S = 64; const c = document.createElement('canvas'); c.width = c.height = S * 4; const x = c.getContext('2d');
+  const S = 64; const c = document.createElement('canvas'); c.width = S * 4; c.height = S * 5; const x = c.getContext('2d');
   const at = (k, fn) => { x.save(); x.translate((k % 4) * S, Math.floor(k / 4) * S); fn(); x.restore(); };
   const ell = (cx, cy, rx, ry, col, rot = 0) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, rx, ry, rot, 0, TAU); x.fill(); };
   const poly = (pts, col) => { x.fillStyle = col; x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]); x.closePath(); x.fill(); };
@@ -94,19 +96,30 @@ function atlas() {
   });
   arc(CELL.arcL, Math.PI * 5 / 6); arc(CELL.arcM, Math.PI / 2); arc(CELL.arcR, Math.PI / 6);
   at(CELL.spark, () => { blob(32, 32, 14, '255,255,255', 0.9); line([32, 6], [32, 58], 'rgba(255,255,255,0.8)', 2.2); line([6, 32], [58, 32], 'rgba(255,255,255,0.8)', 2.2); });
+  at(CELL.star, () => { blob(32, 32, 31, '255,226,110', 0.55); const sp = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5; const r = i % 2 ? 11 : 27; sp.push([32 + Math.cos(a) * r, 33 + Math.sin(a) * r]); } poly(sp, '#fff1a0'); x.strokeStyle = '#e8a41e'; x.lineWidth = 2.2; x.lineJoin = 'round'; x.beginPath(); x.moveTo(sp[0][0], sp[0][1]); for (let i = 1; i < 10; i++) x.lineTo(sp[i][0], sp[i][1]); x.closePath(); x.stroke(); ell(32, 33, 6, 6, '#fffdf0'); });
+  at(CELL.leaf, () => { ell(32, 32, 12, 25, '#ffffff', 0.5); line([18, 52], [46, 12], 'rgba(40,40,10,0.45)', 2); line([32, 32], [42, 36], 'rgba(40,40,10,0.3)', 1.5); line([32, 32], [22, 26], 'rgba(40,40,10,0.3)', 1.5); });
+  at(CELL.lantern, () => { blob(32, 36, 30, '255,255,255', 0.28); line([32, 2], [32, 12], '#4a3220', 2); poly([[22, 12], [42, 12], [38, 17], [26, 17]], '#5a3a22'); ell(32, 34, 13, 15, '#f2f2f2'); ell(32, 34, 7, 10, 'rgba(255,255,255,0.45)'); line([32, 19], [32, 49], 'rgba(90,40,20,0.4)', 1.6); line([20, 34], [44, 34], 'rgba(90,40,20,0.3)', 1.4); poly([[24, 48], [40, 48], [37, 53], [27, 53]], '#5a3a22'); line([32, 53], [32, 61], '#c89a40', 2.2); });
+  at(CELL.arm, () => { x.strokeStyle = '#6a4024'; x.lineWidth = 8; x.lineCap = 'round'; x.beginPath(); x.moveTo(26, 60); x.quadraticCurveTo(34, 40, 32, 22); x.stroke(); ell(32, 17, 7, 7, '#8c5c36'); for (const dx of [-4, 0, 4]) line([32 + dx, 14], [32 + dx * 1.5, 6], '#8c5c36', 2.6); });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; return t;
 }
 
 // ---- the pooled sprites ------------------------------------------------------------------------------------------------------------------------------------------------
 /** `season` is one of QUARTERS (or null: from `date`). update(dt, t, catPos, rain, camera, hush). */
-export function createJungleVisitors({ scene, tier = null, reducedMotion = false, date = null, quarter = null, frogs = [], sing = null }) {
+export function createJungleVisitors({ scene, tier = null, reducedMotion = false, date = null, quarter = null, frogs = [], sing = null, voice = null, now = null, holidayDecor = 'auto', seed = 0 }) {
   const rung = rungOf(tier); const mo = reducedMotion ? 0 : 1;
-  const Q = QUARTERS.includes(quarter) ? quarter : quarterOf(date ?? new Date());
+  const Q = QUARTERS.includes(quarter) ? quarter : quarterOf(date ?? now ?? new Date());
   const S = sitesOf();
   const nS = V13.season[rung]; const nFire = V13.fire[rung]; const nNote = Math.min(frogs.length, V13.notes[rung]); const nMk = V13.monkeys[rung]; const nCap = V13.capy[rung];
   // the slots, in order
   const iSeason = 0; const iToucan = iSeason + nS; const iMonkey = iToucan + 1; const iBaby = iMonkey + nMk; const iCapy = iBaby + 1; const iFire = iCapy + nCap; const iBow = iFire + nFire; const iMist = iBow + 3; const iGlint = iMist + 3;
-  const iNote = iGlint + 3; const N = iNote + nNote;
+  const iNote = iGlint + 3;
+  // pass 14: the festive string and star (only on a festive walk), her voice and moves, the night's fungus
+  const fest = festivalOf(holidayDecor, now instanceof Date ? now : (date instanceof Date ? date : new Date()), Q); const FP = festPlan(fest, V14.lanterns[rung]);
+  const iFest = iNote + nNote; const iRe = iFest + FP.length; const RI = rung === 'high' ? 0 : rung === 'low' ? 1 : 2;
+  const nPar = [2, 2, 1][RI]; const nArm = [2, 1, 1][RI]; const nGl = [3, 2, 1][RI]; const nLf = [4, 3, 1][RI]; const nKn = [2, 1, 1][RI];
+  const iPar = iRe; const iArm = iPar + nPar; const iGl = iArm + nArm; const iLf = iGl + nGl; const iKn = iLf + nLf; const iFung = iKn + nKn;
+  const FUNG = beauty2Plan().mushrooms.slice().sort((a, b) => Math.hypot(a.x, a.z - 24) - Math.hypot(b.x, b.z - 24)).slice(0, V14.fungus[rung]).map((m) => ({ x: m.x, z: m.z, y: P.jungleY(m.x, m.z) + 0.3 }));
+  const N = iFung + FUNG.length;
   const pos = new Float32Array(N * 3); const col = new Float32Array(N * 3).fill(1); const aS = new Float32Array(N); const aA = new Float32Array(N); const aC = new Float32Array(N);
   for (let i = 0; i < N; i++) pos[i * 3 + 1] = -50;
   const hide = (i) => { pos[i * 3 + 1] = -50; aA[i] = 0; };
@@ -114,9 +127,16 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   const tint = (i, hex, k = 1) => { rgb(hex, col, i * 3); col[i * 3] *= k; col[i * 3 + 1] *= k; col[i * 3 + 2] *= k; };
   // colours that never change
   for (let i = 0; i < nS; i++) { if (Q === 'spring') tint(i, [0xf0a8d8, 0xffffff, 0xc89af0, 0xf8d0e8][i % 4]); else if (Q === 'summer') tint(i, [0xffd848, 0xff9a5a, 0xff7aa8, 0xffffff][i % 4]); else if (Q === 'autumn') tint(i, i < nS - 4 ? [0xffa030, 0xffc848, 0xe87820][i % 3] : 0xffd070); else tint(i, 0xdce8f0); }
-  for (let j = 0; j < nFire; j++) tint(iFire + j, [0xf8ee70, 0xc8f070][j % 2]);
+  for (let j = 0; j < nFire; j++) tint(iFire + j, [0xfff060, 0xd0ff60][j % 2]);
   for (let j = 0; j < 3; j++) { tint(iBow + j, 0xffffff); tint(iMist + j, 0xe8f2ff); tint(iGlint + j, 0xffffff); }
   tint(iBaby, 0xffe0c0);
+  for (let j = 0; j < FP.length; j++) tint(iFest + j, FP[j].hex);
+  for (let j = 0; j < nPar; j++) tint(iPar + j, j ? 0xb8d0ff : 0xffffff);
+  for (let j = 0; j < nArm; j++) tint(iArm + j, 0xffffff);
+  for (let j = 0; j < nGl; j++) tint(iGl + j, 0xfff0b0);
+  for (let j = 0; j < nLf; j++) tint(iLf + j, [0x7ccf50, 0xe8c040, 0x58b040, 0xd89030][j % 4]);
+  for (let j = 0; j < nKn; j++) tint(iKn + j, 0xe0c090);
+  for (let j = 0; j < FUNG.length; j++) tint(iFung + j, j % 3 ? 0x66ffcc : 0x7ad8ff);
   for (let j = 0; j < nNote; j++) tint(iNote + j, 0xdff8c8);
 
   const geo = new THREE.BufferGeometry();
@@ -126,7 +146,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   const mat = new THREE.PointsMaterial({ map: tex, alphaTest: 0.01, size: 1, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, fog: true }); // normal blend: a bird on a bright leaf stays a bird
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aSize;\nattribute float aA;\nattribute float aCell;\nvarying float vA;\nvarying float vCell;\nvoid main() {\n vA = aA; vCell = aCell;').replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;');
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vA;\nvarying float vCell;\nvoid main() {').replace('#include <map_particle_fragment>', 'float cI = abs(vCell) - 1.0; vec2 pc = vec2(vCell < 0.0 ? 1.0 - gl_PointCoord.x : gl_PointCoord.x, 1.0 - gl_PointCoord.y); diffuseColor *= texture2D(map, (vec2(mod(cI, 4.0), 3.0 - floor(cI / 4.0)) + pc) * 0.25);').replace('#include <fog_fragment>', 'gl_FragColor.a *= vA;\n#include <fog_fragment>');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vA;\nvarying float vCell;\nvoid main() {').replace('#include <map_particle_fragment>', 'float cI = abs(vCell) - 1.0; vec2 pc = vec2(vCell < 0.0 ? 1.0 - gl_PointCoord.x : gl_PointCoord.x, 1.0 - gl_PointCoord.y); diffuseColor *= texture2D(map, (vec2(mod(cI, 4.0), 4.0 - floor(cI / 4.0)) + pc) * vec2(0.25, 0.2));').replace('#include <fog_fragment>', 'gl_FragColor.a *= vA;\n#include <fog_fragment>');
   };
   const pts = new THREE.Points(geo, mat); pts.name = 'jungle:visitors'; pts.frustumCulled = false; pts.renderOrder = 3;
   Object.assign(pts.userData, { noCast: true, noContactShadow: true, noMerge: true });
@@ -134,7 +154,10 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
 
   // state: a few floats, nothing grows
   const st = { rx: 1, rz: 0, fx: 0, fz: -1, ax: 0, az: 0, cloudK: -1, cloudDir: 1, cloudX: 0, cloudZ: 0, toucanFlee: 0, toucanBack: 0, troopS: -1, troopDir: 1, troopNext: 0, crossings: 0, capySub: 0, capyBack: 0, fireOpen: 0, bow: 0, bowX: 0, bowZ: 0, bowYaw: 0, bowLatched: false,
-    hush: 0, nextSong: 6, songs: 0, singing: false, wasDrawn: true };
+    hush: 0, nextSong: 6, songs: 0, singing: false, wasDrawn: true,
+    camX: 0, camY: 3, camZ: 40, meowed: false, landed: false, nextMeow: 0, nextLand: 0, meows: 0, lands: 0, ansT0: -1e9, ansI: 99, parT: [-9, -9], landT: -9, landX: 0, landY: 0, landZ: 0, waveT: -9, chimeT: -9, nightK: -1, chorusK: 0, beat: -1, beats: 0, fest: fest ? fest.kind : null };
+  const mk = new Float32Array(Math.max(1, nMk) * 4); // where the troop's monkeys are this frame (x, y, z, shown)
+  const offs = [bus.on('tip:did', (e) => { if (e && e.id === 'call') st.meowed = true; }), bus.on('pounce:land', () => { st.landed = true; })];
   const noteT = new Float32Array(Math.max(1, nNote)).fill(-9);
   const side = (vx, vz) => (vx * st.rx + vz * st.rz < 0 ? -1 : 1);
   const _c = { x: 0, z: 0 };
@@ -142,6 +165,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   function update(dt, t, catPos, rain = 0, camera = null, hush = false) {
     const cx = catPos ? catPos.x : 0; const cz = catPos ? catPos.z : 0;
     if (catPos && camera) { const dx = cx - camera.position.x; const dz = cz - camera.position.z; const L = Math.hypot(dx, dz); if (L > 0.01) { st.rx = -dz / L; st.rz = dx / L; } }
+    if (camera) { st.camX = camera.position.x; st.camY = camera.position.y; st.camZ = camera.position.z; }
     const day = dayAt(t); const p = day.p; const vis = visitorsAt(p); const dry = 1 - Math.min(1, rain * 1.4);
     const lightDay = 1 - 0.85 * day.night;
     // ---- the frog chorus (sound and soft rings): silent while she is near, back a little after she leaves
@@ -163,6 +187,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     danceUpdate(dt, t, cx, cz, vis.dance * dry);
     // ---- (c) the rainbow in the river's spray
     bowUpdate(dt, t, cx, cz, day, rain, camera);
+    festUpdate(t, day, rain); answerUpdate(dt, t, cx, cz, rain); chorusUpdate(dt, t, day, rain, hush);
     geo.attributes.position.needsUpdate = true; geo.attributes.aA.needsUpdate = true; geo.attributes.aSize.needsUpdate = true; geo.attributes.aCell.needsUpdate = true;
   }
 
@@ -195,7 +220,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     } else { // winter: a low mist in the valley and a sleeping sloth
       const nm = nn - 3; const W = 26;
       for (let i = 0; i < nm; i++) { const bx = hash(i * 5 + 1) * W + t * 0.12 * mo; const bz = hash(i * 5 + 2) * W; const x = cx0 + ((((bx - cx0) % W) + W) % W) - W / 2; const z = cz0 + ((((bz - cz0) % W) + W) % W) - W / 2; const val = 0.3 + 0.7 * sstep(1 - Math.abs(z - riverZ(x)) / 14);
-        put(i, x, P.jungleY(x, z) + 0.45 + 0.5 * hash(i * 5 + 3), z, 5.5 + 2.5 * hash(i * 5 + 4), 0.6 * val * (0.75 + 0.25 * Math.sin(t * 0.13 + i) * mo) * (1 - 0.5 * day.noon), CELL.soft); }
+        put(i, x, P.jungleY(x, z) + 0.45 + 0.5 * hash(i * 5 + 3), z, 8 + 3.5 * hash(i * 5 + 4), Math.min(0.86, 1.05 * val * (0.78 + 0.22 * Math.sin(t * 0.13 + i) * mo) * (1 - 0.3 * day.noon)), CELL.soft); }
       for (let j = 0; j < 3; j++) { const i = nn - 3 + j; const u = mo ? (((t * 0.18 + j / 3) % 1)) : (j + 0.5) / 3; put(i, S.slothAt.x + 0.25 + 0.3 * u, S.slothAt.y + 0.7 + 0.9 * u, S.slothAt.z, 0.28 + 0.22 * u, Math.sin(u * Math.PI) * 0.85 * lightDay, CELL.z); }
     }
   }
@@ -224,9 +249,9 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     if (running && mo && !near) st.troopS += dt * 1.15;
     if (st.troopS >= cross && mo) { st.troopS = -1; st.troopNext = t + 40 + 40 * hash(st.crossings * 5 + 3); }
     for (let i = 0; i < nMk; i++) {
-      if (st.troopS < 0 || env < 0.02) { hide(iMonkey + i); continue; }
+      if (st.troopS < 0 || env < 0.02) { hide(iMonkey + i); mk[i * 4 + 3] = 0; continue; }
       posOf(i, _c); const u = _c.s; const edge = Math.min(sstep(u / 1.8), sstep((L - u) / 1.8)); const hop = mo && !near ? Math.abs(Math.sin(t * 5 + i * 1.9)) * 0.05 : 0;
-      put(iMonkey + i, _c.x, _c.y + 0.4 + hop, _c.z, i === 1 ? 1.4 : 1.25 - 0.05 * i, env * edge, CELL.monkey, side(0, st.troopDir));
+      put(iMonkey + i, _c.x, _c.y + 0.4 + hop, _c.z, i === 1 ? 1.4 : 1.25 - 0.05 * i, env * edge, CELL.monkey, side(0, st.troopDir)); mk[i * 4] = _c.x; mk[i * 4 + 1] = _c.y + 0.4 + hop; mk[i * 4 + 2] = _c.z; mk[i * 4 + 3] = env * edge;
       if (i === 1) { const rb = st.troopS < 0 ? 0 : 1; put(iBaby, _c.x + 0.02, _c.y + 0.72 + hop, _c.z + 0.04 * st.troopDir, 0.5, env * edge * rb, CELL.monkey, side(0, st.troopDir)); }
     }
     if (nMk < 2 || st.troopS < 0 || env < 0.02) hide(iBaby);
@@ -246,11 +271,12 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   function danceUpdate(dt, t, cx, cz, env) {
     const C = S.pool; const near = Math.hypot(cx - C.x, cz - C.z) < V13.shy.dance;
     if (mo) st.fireOpen = ease(st.fireOpen, near ? 1 : 0, dt, near ? 1.6 : 0.5);
-    const blink = 0.72 + 0.28 * (mo ? Math.sin(t * 1.7) : 1); // they all glow together
+    const blink = 0.86 + 0.14 * (mo ? Math.sin(t * 1.7) : 1); // they all glow together
     for (let j = 0; j < nFire; j++) {
       if (env < 0.02) { hide(iFire + j); continue; }
       const ring = j % 2; const a = (mo ? t * (ring ? -0.55 : 0.7) : 0) + (j / nFire) * TAU * 2; const r = (1.5 + 0.9 * ring + 0.35 * Math.sin(t * 0.8 + j) * mo) * (1 + 0.7 * st.fireOpen);
-      put(iFire + j, C.x + Math.cos(a) * r, C.y + 0.25 * ring + 0.3 * Math.sin(a * 2 + t * 0.6 * mo) + 0.25 * (j % 3), C.z + Math.sin(a) * r, 1.15 * (0.85 + 0.2 * Math.sin(t * 3 + j * 1.7) * mo), env * blink, CELL.glow);
+      const fx = C.x + Math.cos(a) * r; const fz = C.z + Math.sin(a) * r; const far = Math.min(1.7, Math.max(0.55, Math.hypot(fx - st.camX, fz - st.camZ) / 9)); // pass 14: they keep one apparent size from near and far (a far firefly read as a speck)
+      put(iFire + j, fx, C.y + 0.25 * ring + 0.3 * Math.sin(a * 2 + t * 0.6 * mo) + 0.25 * (j % 3), fz, 1.7 * far * (0.85 + 0.2 * Math.sin(t * 3 + j * 1.7) * mo), Math.min(1, env * blink * 1.15), CELL.glow);
     }
   }
 
@@ -272,8 +298,87 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     for (let j = 0; j < 3; j++) { const th = (0.2 + 0.28 * j) * Math.PI + (mo ? 0.12 * Math.sin(t * 0.9 + j * 2) : 0); put(iGlint + j, st.bowX + rx * Math.cos(th) * R * 0.96, yb + Math.sin(th) * R * 0.9 + size * 0.2, st.bowZ + rz * Math.cos(th) * R * 0.96, 0.28 + 0.12 * (mo ? Math.sin(t * 2.3 + j * 1.9) : 0), st.bow * 0.8 * (0.6 + 0.4 * (mo ? Math.sin(t * 2.3 + j * 1.9) : 1)), CELL.spark); }
   }
 
+  // ---- pass 14 (a): the festive evening: the string along the eave and ridge, the star (or a door glow) and the garlands
+  function festUpdate(t, day, rain) {
+    if (!FP.length) return;
+    const ev = eveningOf(day); const still = !mo; const dim = 1 - 0.3 * Math.min(1, rain);
+    for (let j = 0; j < FP.length; j++) {
+      const f = FP[j]; const i = iFest + j; const big = f.cell === 'star' || f.cell === 'glow';
+      const sw = mo && !big ? 0.05 * Math.sin(t * 0.9 + f.ph) : 0; const tw = twinkle(j, t, still, ev);
+      const a = f.cell === 'glow' ? (0.34 + 0.4 * ev) * (still ? 1 : 0.88 + 0.12 * Math.sin(t * 1.3)) : f.cell === 'star' ? 0.7 + 0.3 * ev : f.cell === 'leaf' ? 0.95 : Math.min(1, tw + 0.1);
+      put(i, f.x + sw, f.y, f.z, f.size * (f.cell === 'lantern' ? 0.92 + 0.12 * ev : 1), a * dim, CELL[f.cell]);
+    }
+  }
+
+  // ---- pass 14 (c): her voice and moves are answered
+  function answerUpdate(dt, t, cx, cz, rain) {
+    const say = (fn, k, v) => { try { voice?.[fn]?.(k, v); } catch { /* the walk's audio only, and optional */ } };
+    if (st.meowed) { st.meowed = false; if (t >= st.nextMeow) { st.nextMeow = t + V14.gap; st.ansT0 = t; st.ansI = 0; st.meows++; st.waveT = t; st.chimeT = t; say('chime', 60 + st.meows * 3, 0.55); } }
+    if (st.landed) { st.landed = false; if (t >= st.nextLand && onBridge(cx, cz)) { st.nextLand = t + V14.gap; st.landT = t; st.landX = cx; st.landZ = cz; st.landY = P.jungleY(P.LOG_BRIDGE.x, P.LOG_BRIDGE.z) + 0.78; st.lands++; say('knock', 20 + st.lands); } }
+    const A = V14.answer; const script = [[A.parrot1, 'call', 0], [A.frog, 'croak', 0], [A.parrot2, 'call', 1], [A.frog + A.step * 2, 'croak', 1], [A.frog + A.step * 3, 'croak', 2]];
+    while (st.ansI < script.length && t >= st.ansT0 + script[st.ansI][0]) {
+      const [, fn, who] = script[st.ansI]; st.ansI++;
+      if (fn === 'call') { st.parT[who] = t; say('call', 300 + st.meows * 7 + who * 11); } else { const j = who % Math.max(1, nNote); if (nNote > 0) noteT[j] = t; say('croak', 500 + st.meows * 5 + who * 3); }
+    }
+    // the two parrots cross her view in turn, calling (still, in reduced motion: they perch ahead of her)
+    const lx = st.rx; const lz = st.rz; const fx = st.fx; const fz = st.fz;
+    for (let j = 0; j < nPar; j++) {
+      const age = t - st.parT[j]; const i = iPar + j;
+      if (!(age >= 0 && age < 2.1)) { hide(i); continue; }
+      const u = mo ? age / 2.1 : 0.5; const lat = (j ? 1 : -1) * (4.5 - 9 * u); const ax = cx + fx * 5.8 + lx * lat; const az = cz + fz * 5.8 + lz * lat;
+      put(i, ax, P.jungleY(ax, az) + 2.7 + (mo ? 0.5 * Math.sin(u * Math.PI) + 0.06 * Math.sin(age * 14) : 0), az, 1.7, sstep(age / 0.2) * (1 - sstep((age - 1.6) / 0.5)), CELL.parrot, (j ? -1 : 1) * (mo ? 1 : 1));
+    }
+    // the monkeys on the log bridge wave (only when they are crossing)
+    const wa = t - st.waveT;
+    for (let j = 0; j < nArm; j++) {
+      const i = iArm + j; const m = j === 0 ? 1 : 0; // the mother (with the baby on her back) and the next one
+      if (!mo || !(wa >= 0.3 && wa < 0.3 + V14.wave) || mk[m * 4 + 3] < 0.3 || st.troopS < 0) { hide(i); continue; }
+      const u = (wa - 0.3) / V14.wave; const fl = Math.floor(wa * 4 + j) % 2 ? 1 : -1;
+      put(i, mk[m * 4] + 0.18 * fl, mk[m * 4 + 1] + 0.62, mk[m * 4 + 2], 1.0, mk[m * 4 + 3] * sstep(u / 0.1) * (1 - sstep((u - 0.82) / 0.18)), CELL.arm, fl);
+    }
+    // the porch wind-chime: a few glints in the air round it
+    const ca = t - st.chimeT;
+    for (let j = 0; j < nGl; j++) {
+      const i = iGl + j; const age = ca - 0.3 - j * 0.22;
+      if (!mo || !(age >= 0 && age < 1.5)) { hide(i); continue; }
+      const u = age / 1.5; put(i, CHIME_AT.x + 0.35 * Math.cos(j * 2.4 + age * 3), CHIME_AT.y - 0.3 * j * 0.4 + 0.12 * Math.sin(age * 9 + j), CHIME_AT.z + 0.2 * Math.sin(j * 2.4), 0.3 + 0.2 * (1 - u), Math.sin(u * Math.PI) * 0.9, CELL.spark);
+    }
+    // a landing on the log bridge: a few leaves shaken loose and a ring of dust at the knock
+    const la = t - st.landT;
+    for (let j = 0; j < nLf; j++) {
+      const i = iLf + j; const age = la - 0.08 * j;
+      if (!mo || !(age >= 0 && age < 2.3)) { hide(i); continue; }
+      const u = age / 2.3; const a0 = j * 2.1 + 0.4;
+      put(i, st.landX + Math.cos(a0) * (0.4 + 0.9 * u) + 0.25 * Math.sin(age * 3 + j), st.landY + 3.0 - 3.2 * u * (0.55 + 0.45 * u), st.landZ + Math.sin(a0) * (0.4 + 0.9 * u) + 0.2 * Math.cos(age * 2.6), 0.7, sstep(age / 0.15) * (1 - sstep((u - 0.85) / 0.15)), CELL.leaf, j % 2 ? 1 : -1);
+    }
+    for (let j = 0; j < nKn; j++) {
+      const i = iKn + j; const age = la - 0.12 * j;
+      if (!mo || !(age >= 0 && age < 0.7)) { hide(i); continue; }
+      const u = age / 0.7; put(i, st.landX, st.landY + 0.1, st.landZ, 0.9 + 1.5 * u, 0.7 * (1 - u) * (1 - u), CELL.ring);
+    }
+  }
+
+  // ---- pass 14 (d): the night chorus on a rare night (crickets and frogs on the beat, the fungus breathing with them)
+  function chorusUpdate(dt, t, day, rain, hush) {
+    const nk = Math.floor(t / DAY + 0.12 + 0.58); const want = chorusAt(day, nk, seed) * (rain > 0.04 ? 0 : 1);
+    st.nightK = nk; st.chorusK = ease(st.chorusK, want, dt, 0.6);
+    const b = Math.floor(t / V14.beat);
+    if (b !== st.beat) {
+      st.beat = b;
+      if (st.chorusK > 0.35 && !hush) {
+        st.beats++; try { voice?.chorus?.(0, st.beats); if (st.beats % 2 === 0 && st.singing) voice?.chorus?.(1, st.beats); } catch { /* optional audio */ }
+        if (st.beats % 2 === 0 && nNote > 0 && st.singing) noteT[st.beats % nNote] = t;
+      }
+    }
+    for (let j = 0; j < FUNG.length; j++) {
+      const f = FUNG[j]; const i = iFung + j; const g = st.chorusK * fungusPulse(t, j, !mo);
+      if (st.chorusK < 0.03) { hide(i); continue; }
+      put(i, f.x, f.y, f.z, 1.15 + 0.5 * g, Math.min(1, 0.15 + 0.85 * g) * st.chorusK, CELL.glow);
+    }
+  }
+
   return {
-    pts, quarter: Q, counts: { points: N, season: nS, monkeys: nMk, capy: nCap, fire: nFire, notes: nNote }, state: st, sites: S, update,
-    dispose() { scene.remove(pts); geo.dispose(); mat.dispose(); tex.dispose(); },
+    pts, quarter: Q, counts: { points: N, season: nS, monkeys: nMk, capy: nCap, fire: nFire, notes: nNote }, state: st, sites: S, update, fest, festSlots: FP.length,
+    dispose() { offs.forEach((f) => f()); scene.remove(pts); geo.dispose(); mat.dispose(); tex.dispose(); },
   };
 }

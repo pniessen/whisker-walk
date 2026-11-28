@@ -23,6 +23,7 @@ import { weatherPoints, weatherAt, eventsAt, swayBoost, gradeWeather, clothTint,
 import { vistaAt, easeVista, goldenStep, newGolden, vistaPoints, vistaPoint, gradeVista, vistaCloth, vistaShaft, VISTAS } from './junglebeauty7.js';
 import { createReactions, inCamZone } from './junglebeauty8.js';
 import { nightPlan, nightPoint, gradeNight } from './junglebeauty9.js';
+import { knockRaw, chorusRaw } from './junglebeauty14.js';
 import { glowLoad, glowScale, easeScale, eventSlots, createVoiceCap } from './junglebeauty10.js';
 import { bus } from '../events.js';
 import { dayAt, brush, brushOffset, createPool, REACT, RIPPLE, PETALS, DAY } from './junglereact.js';
@@ -614,6 +615,7 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
     pool, react, season: SE,
     crit, zones: zw, beds, lbloom,
     sing: (k) => croakNote(audio, k), // pass 12: the after-rain frogs use the same voice cap
+    voice: { call: (k) => vox.play(1, nowT, () => callRaw(audio, k)), croak: (k) => vox.play(1, nowT, () => croakRaw(audio, k)), chime: (k, v) => vox.play(1, nowT, () => chimeRaw(audio, k, v)), knock: (k) => vox.play(1, nowT, () => knockRaw(audio, k)), chorus: (layer, k) => vox.play(0, nowT, () => chorusRaw(audio, layer, k)) }, // pass 14: her voice and moves are answered under the same caps
     trigger(kind, t) { if (kind === 'arrival' || kind === 'river') { forcedArrival = kind; return; } forced[kind] = t; if (kind === 'monkeys') nextMonkey = t; },
     update(dt, t, catPos, rain = 0, camera = null, session = null) {
       const day = dayAt(t); nowT = t; dtNow = dt > 0 ? dt : 1;
