@@ -64,8 +64,8 @@ export function build(scene, { water = {}, wind } = {}) {
     // milestone G6: the three stage-B rooms (the Palm House's glass kit again: frame, glass, floor, dapple, and mist and shafts
     // that the low tier drops), their things, the butterflies
     const roomShafts = [];
+    scene.add(G.mergedFloors(Rooms.ROOMS.map((r) => ({ h: r.house, hex: r.id === 'cactus' ? Rooms.CACTUS_SAND : undefined })))); // beauty pass 12: one mesh for the three rooms' floors
     for (const r of Rooms.ROOMS) {
-      scene.add(G.floorQuad(r.house, r.id === 'cactus' ? Rooms.CACTUS_SAND : undefined, `${r.id}Floor`));
       scene.add(G.glassHouse(r.house, r.doors, { name: `${r.id}House`, quality }).group);
       scene.add(G.dappleQuad(r.house, { name: `${r.id}Dapple` }));
       if (quality !== 'low') {

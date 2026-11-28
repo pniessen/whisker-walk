@@ -229,7 +229,7 @@ describe('the rooms in the built place', () => {
   it('the low tier drops the rooms\' mist and shafts and keeps the frames, the glass and the dapple', () => {
     const { scene } = make('low');
     for (const n of ['roomMist', 'orchidShafts', 'cactusShafts', 'butterflyShafts', 'glassMist', 'sunShafts']) expect(scene.getObjectByName(n), n).toBeFalsy();
-    for (const n of ['orchidHouse', 'cactusHouse', 'butterflyHouse', 'orchidDapple', 'butterflyFloor']) expect(scene.getObjectByName(n), n).toBeTruthy();
+    for (const n of ['orchidHouse', 'cactusHouse', 'butterflyHouse', 'orchidDapple', 'roomFloors']) expect(scene.getObjectByName(n), n).toBeTruthy();
   });
   it('under any room\'s glass the rain stays out', () => {
     expect(P.underGlass(-25, 3, -9)).toBe(true);
