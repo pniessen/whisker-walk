@@ -1709,6 +1709,7 @@ export function createWalkLifecycle({
       scale: tier.ambientScale,
       ground,
       weather,
+      fest: { pick: settings.get('holidayDecor') }, // the date's holiday and the Settings choice, as every other place's decor (fairfest.js)
       onEvent: (e) => handleFairEvent(e, { hud, audio, log, progression, session, once: fairOnce }),
     });
     // Step 3: its three games, its six things to find and its visitors
