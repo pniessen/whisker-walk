@@ -32,6 +32,7 @@
       if (state.glHistory.length < 60) state.glHistory.push(state.glInfo);
     }
   }
+  state.readGl = read; // the Node sampler calls this after a place change
   window.addEventListener('load', () => setTimeout(() => read('boot'), 300));
   on('walkStart', () => read('walk'));
 });
