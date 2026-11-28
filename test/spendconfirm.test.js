@@ -68,7 +68,7 @@ const sites = [
   {
     name: 'a place (Change place’s Unlock button)',
     tap: { drPlaceBuy: 'park' },
-    prep: (p) => { p.setEdition('legacy'); p.state.walks.neighborhood = 2; },
+    prep: (p) => { p.state.walks.neighborhood = 2; },
     price: CATALOG.areas.park.price,
     words: () => `Open ${CATALOG.areas.park.name}`,
     yes: 'Yes, open it',
@@ -149,19 +149,9 @@ describe.each(sites)('spending on $name asks first', (site) => {
 });
 
 describe('Change place: the card itself never buys', () => {
-  it('a place she can buy is a plain picture with an Unlock button, not a tappable card', () => {
-    const s = { points: 500, walks: { neighborhood: 2 }, unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood'] }, equipped: { cat: 'tabby' }, area: 'neighborhood', edition: 'legacy' };
-    const html = renderPlacesSheetHtml(buildDressingModel(s, CATALOG));
-    expect(html).not.toContain('data-dr-place="park"');
-    expect(html).toMatch(/<div class="dr-place can-buy">[\s\S]*?data-dr-place-buy="park">Unlock — 50 🐾<\/button>/);
-    // places she owns still walk on a tap
-    expect(html).toMatch(/<button class="dr-place[^"]*" data-dr-place="neighborhood">/);
-  });
-
   it('a stray place tap on a place that costs paws only asks; a confirmed one is chosen and reported', () => {
     const onPlaced = vi.fn();
     const { dr, progression, card } = room({ onPlaced });
-    progression.setEdition('legacy');
     progression.state.walks.neighborhood = 2;
     progression.state.points = 60;
     dr.handleClick(click({ drPlace: 'park' }));
@@ -178,7 +168,6 @@ describe('Change place: the card itself never buys', () => {
   it('a place she can no longer afford at Yes is refused the usual way (onPlaced with no outcome)', () => {
     const onPlaced = vi.fn();
     const { dr, progression } = room({ onPlaced });
-    progression.setEdition('legacy');
     progression.state.walks.neighborhood = 2;
     progression.state.points = 60;
     dr.handleClick(click({ drPlaceBuy: 'park' }));

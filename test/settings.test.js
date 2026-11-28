@@ -24,7 +24,7 @@ describe('createSettings', () => {
       profileOverride: 'auto',
       holidayDecor: 'auto',
       couchMode: false, // 2026-11-28, couch play: off until a grown-up turns it on
-      crashUpload: false, // crash reports: off until a grown-up turns it on
+      legacyMoveWalks: null, crashUpload: false, // crash reports: off until a grown-up turns it on
     });
     expect(settings.get('volume')).toBe(0.8);
   });
@@ -62,7 +62,7 @@ describe('createSettings', () => {
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
       profileOverride: 'auto',
-      holidayDecor: 'auto', couchMode: false, crashUpload: false,
+      holidayDecor: 'auto', couchMode: false, legacyMoveWalks: null, crashUpload: false,
     });
   });
 
@@ -86,7 +86,7 @@ describe('createSettings', () => {
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
       profileOverride: 'auto',
-      holidayDecor: 'auto', couchMode: false, crashUpload: false,
+      holidayDecor: 'auto', couchMode: false, legacyMoveWalks: null, crashUpload: false,
     });
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
@@ -234,5 +234,19 @@ describe('createSettings', () => {
     expect(settings.get('profileOverride')).toBe('tablet');
     const junk = createSettings(fakeStorage({ 'whisker-walk-settings': JSON.stringify({ profileOverride: 7 }) }));
     expect(junk.get('profileOverride')).toBe('auto');
+  });
+});
+
+describe('legacyMoveWalks (the device has shown the Legacy "moved on" card)', () => {
+  it('is null until set, keeps a whole count, ignores junk, survives a reload', () => {
+    const storage = fakeStorage();
+    const settings = createSettings(storage);
+    expect(settings.get('legacyMoveWalks')).toBe(null);
+    settings.set('legacyMoveWalks', 'x'); settings.set('legacyMoveWalks', -1); settings.set('legacyMoveWalks', 1.5);
+    expect(settings.get('legacyMoveWalks')).toBe(null);
+    settings.set('legacyMoveWalks', 12);
+    expect(createSettings(storage).get('legacyMoveWalks')).toBe(12);
+    storage.setItem('whisker-walk-settings', JSON.stringify({ legacyMoveWalks: 'soon' }));
+    expect(createSettings(storage).get('legacyMoveWalks')).toBe(null);
   });
 });

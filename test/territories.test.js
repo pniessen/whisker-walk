@@ -246,10 +246,6 @@ describe('camps on the territory map', () => {
     expect(clanOf(s, 'river')).toMatchObject({ mine: false, ally: true });
     for (const id of ['woods', 'moor', 'pines']) expect(clanOf(s, id).mine).toBe(false);
   });
-  it('Legacy gives every region no camp', () => {
-    const m = territoryMapModel({ ...pick('woods'), edition: 'legacy' }, CATALOG);
-    for (const r of m.regions) expect(r.camp).toBeNull();
-  });
   it('the pines and gorge regions have camps, the island region and the town do not', () => {
     const s = clanState();
     expect(clanOf(s, 'pines')).not.toBeNull();

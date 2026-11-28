@@ -267,7 +267,7 @@ export const MERGE_RULES = Object.freeze({
   visitPrizesSeen: (r) => counter(r.L.visitPrizesSeen, r.C.visitPrizesSeen, r.B?.visitPrizesSeen),
   visitPrizePending: (r) => settled(r.L.visitPrizePending, r.C.visitPrizePending, (l, c) => (l === c ? l : newer(l, c, r.B?.visitPrizePending, r.ctx))),
   mapMode: (r) => newer(r.L.mapMode, r.C.mapMode, r.B?.mapMode, r.ctx),
-  edition: (r) => newer(r.L.edition, r.C.edition, r.B?.edition, r.ctx),
+  edition: (r) => (r.L.editionStored || r.C.editionStored ? 'legacy' : newer(r.L.edition, r.C.edition, r.B?.edition, r.ctx)), // stage 1: a Legacy side stays written as it was (progression.js)
   wordSet: (r) => newer(r.L.wordSet, r.C.wordSet, r.B?.wordSet, r.ctx),
   clanPick: (r) => {
     const l = r.L.clanPick; const c = r.C.clanPick;

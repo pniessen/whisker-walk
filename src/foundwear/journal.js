@@ -8,7 +8,7 @@
 //
 // It reads catalog.accessories[id].find, so a stand-in catalog drives the
 // tests. Nothing here writes state.
-import { placeName, areaShown, accessoryName } from '../edition.js';
+import { placeName, areaShown } from '../edition.js';
 import { lower } from '../bordercross.js';
 import { escapeHtml } from '../escapehtml.js';
 import { phrase } from '../clanphrases.js';
@@ -27,12 +27,12 @@ export function renderThingsToWearHtml(state, catalog) {
   const areas = catalog?.areas ?? {};
   const accessories = Object.entries(catalog?.accessories ?? {}).filter(([, a]) => a && typeof a.find === 'string');
   const groups = Object.keys(areas).map((areaId) => {
-    const shown = areaShown(areas[areaId], edition);
+    const shown = areaShown(areas[areaId]);
     const cards = accessories.filter(([, a]) => a.find === areaId).map(([id, a]) => {
       const emoji = escapeHtml(a.emoji ?? '');
       if (owned.includes(id)) {
         return `<div class="journal-card spotted"><span class="journal-emoji">${emoji}</span>`
-          + `<span class="journal-name">${escapeHtml(accessoryName(a, edition))}</span></div>`;
+          + `<span class="journal-name">${escapeHtml(a.name)}</span></div>`;
       }
       if (!shown) return '';
       // Nothing is hidden in a place with no find spots: no silhouette to hunt for.

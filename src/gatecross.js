@@ -4,7 +4,7 @@
 // Place names come from placeName, never from literals.
 
 import { placeState, lower } from './territories.js';
-import { placeName, roomAreaMove } from './edition.js';
+import { placeName } from './edition.js';
 import { areaOffer } from './areaoffer.js';
 import { headTo } from './bordercross.js';
 import { padTag } from './tvseam.js';
@@ -91,7 +91,7 @@ export function gateMomentHtml({ name, ledBy = null }) {
 // once without owning it, as room starts do).
 export function walkOnMove(state, catalog, to, { guest = false } = {}) {
   const ps = placeState(state, catalog, to);
-  if (ps.owned && roomAreaMove(state, catalog, to) === 'set') return 'set';
+  if (ps.owned) return 'set';
   if (!guest && !ps.owned && !ps.locked && ps.price === 0) return 'take';
   return 'override';
 }

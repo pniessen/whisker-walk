@@ -250,9 +250,6 @@ describe('the tag\'s second line', () => {
     expect(ownTagSub(s, 'leader')).toContain(phrase('group.name', on.PREFIXES[2]));
     expect(ownTagSub(s, 'leader')).not.toContain(phrase('group.name', on.HOMAGE_PREFIXES.woods));
   });
-  it('Legacy edition has no group', () => {
-    expect(ownTagSub(state({ edition: 'legacy', clanPick: { mine: 'woods' } }), 'warrior')).toBe(rankWord('warrior'));
-  });
   it('the real tag carries it', () => {
     withDoc(() => {
       const g = new THREE.Group();

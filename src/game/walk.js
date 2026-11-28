@@ -59,7 +59,7 @@ import { createClanCats } from '../clancats.js';
 import { castFor, CLAN_COLOURS, clanCountFor, clanHomeFor, lonersFor, roamHomes, borderWarriorFor } from '../clancast.js';
 import { campLayout, campDiscs } from '../world/camplayout.js';
 import { clanWalkableFor } from '../world/clanground.js';
-import { DISCS, isTrespassing } from '../rivalclans.js';
+import { DISCS, isTrespassing, rivalFor } from '../rivalclans.js';
 import { createRemoteCats } from '../remotecats.js';
 import { takeHeldItemsWithRemotes, areaLifeSender } from './netevents.js';
 import { createGifts, pickFoundGift, NO_GIFTS } from '../gifts.js';
@@ -107,7 +107,7 @@ import { restoreFind } from '../foundwear/play.js';
 import { foundWearIn } from '../foundwear/index.js';
 import { crossingOutcome } from '../bordercross.js';
 import { pickOnCrossing, gateStatus, viaPlan, walkOnMove, GATE_MOMENT_MS, gateMomentHtml, nextRoomSeed, stateIsHere } from '../gatecross.js';
-import { rivalForWalk, placeName, effectiveArea, isClanEdition } from '../edition.js';
+import { placeName, effectiveArea } from '../edition.js';
 import { picksOf, homeWelcome } from '../clanhomes.js';
 import { phrase } from '../clanphrases.js';
 import { newWalkSeed, newClearSeed, restoreGoals, restoreTallies, resumeWelcome } from './walkresume.js';
@@ -586,8 +586,8 @@ export function createWalkLifecycle({
   function beginWalkFromHomebase({ duskMode }) {
     if (roofsOn() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'roofs' });
     // ?market=1: a solo Market walk in Clan Edition, never in a room (Market step 1).
-    if (marketOn() && isClanEdition(progression.state) && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'market' });
-    if (houseOn() && isClanEdition(progression.state) && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'house' });
+    if (marketOn() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'market' });
+    if (houseOn() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'house' });
     // ?lighthouse=1: a solo Lighthouse Point walk, either edition, never in a room (Lighthouse milestone 1).
     if (lighthouseOn() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'lighthouse' });
     if (greenhouseShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'greenhouse' });
@@ -820,7 +820,7 @@ export function createWalkLifecycle({
     const lessonArea = areaOverride ?? progression.state.area;
     const lessonPlan = lessonFor(progression.state, {
       areaId: lessonArea, room: roomSeed !== undefined, resume,
-      clanEdition: isClanEdition(progression.state), hasCamp: !!campLayout(lessonArea),
+      hasCamp: !!campLayout(lessonArea),
     });
     if (lessonPlan?.kind === 'first') duskMode = false;
     const soloSeed = roomSeed === undefined
@@ -883,7 +883,7 @@ export function createWalkLifecycle({
     // The gates this walk draws (world map step 3: Clan Edition only, see
     // `gates` below). The Fair and the Farm cut their front fences for exactly
     // these, so a Legacy walk (none) keeps its fence whole, as it always was.
-    const gateEnds = !isDen && isClanEdition(state) ? liveEndsFor(areaId, CATALOG) : [];
+    const gateEnds = !isDen ? liveEndsFor(areaId, CATALOG) : [];
     const areaData = isDen
       ? pack.world.build(scene, { placed: progression.state.den.placed, wind })
       : pack.world.build(scene, { water: { quality: tier, reducedMotion }, wind, gateEnds });
@@ -897,7 +897,7 @@ export function createWalkLifecycle({
     // waymark posts and the town's footpath. Added before the fill light, contact
     // shadows and the static-prop merge so they get all three; their colliders
     // join the live list below, beside the scratch posts'.
-    const dressing = !isDen && isClanEdition(state) ? addBorderDressing(scene, areaId, { ground }) : null;
+    const dressing = !isDen ? addBorderDressing(scene, areaId, { ground }) : null;
     // The gateways (world map step 3), on the same terms and for the same
     // reasons as the posts: Clan Edition only, local to this screen, drawn here
     // so they get the fill light, contact shadows and the merge. Each lane is a
@@ -905,7 +905,7 @@ export function createWalkLifecycle({
     // below collect the paths, so a lane darkens in rain and tints at dusk like
     // every path. A gate is open where she can go now (gateStatus 'go'). Its
     // colliders join the live list below, beside the posts'.
-    const gates = !isDen && isClanEdition(state)
+    const gates = !isDen
       ? addGatewayDressing(scene, areaId, { ground, ends: gateEnds, isOpen: (e) => gateStatus(e, state, CATALOG).kind === 'go',
         nameFor: (e) => placeName(e.to, state.edition, CATALOG) }) // a gate's name board (Rooftops step 4)
       : NO_GATES;
@@ -1422,7 +1422,7 @@ export function createWalkLifecycle({
     // this device has a patrol: Clan Edition, a territory's camp, not at home.
     const borderPicks = picksOf(progression.state);
     const borderClan = !isDen && !clanHomeFor(areaId, progression.state.edition, borderPicks)
-      ? rivalForWalk(areaId, progression.state.edition, borderPicks)?.clan ?? null : null;
+      ? rivalFor(areaId, borderPicks)?.clan ?? null : null;
     const borderFoe = borderClan ? borderWarriorFor(borderClan, roomSeed ?? seedFromCode(walkStamp)) : null;
     const borderScars = borderFoe ? progression.intruderScars(borderFoe.id) : [];
     // Her birthday Gathering (world/birthdaygathering.js, the Pines' own
@@ -1445,7 +1445,7 @@ export function createWalkLifecycle({
       roamHomes: roamHomes(areaId, clanArea, clanWalkable),
       isWalkable: clanWalkable,
       roomSeed,
-      showNames: isClanEdition(state),
+      showNames: true,
       reducedMotion,
       onBuddyEnd: (cat, reason, secs) => onClanBuddyEnd(cat, reason, secs),
       // A patrol ends at this territory's camp disc (rivalclans.isTrespassing).
@@ -1480,7 +1480,7 @@ export function createWalkLifecycle({
         heldGoals: null, finished: false, skipped: false,
       };
     }
-    const campMarker = !isDen && campAt && isClanEdition(state)
+    const campMarker = !isDen && campAt
       ? { x: campAt.cx, z: campAt.cz, color: CLAN_COLOURS[areaId] }
       : null;
     const remotes = createRemoteCats(scene, { reducedMotion, ground, suitLook });
@@ -2093,7 +2093,7 @@ export function createWalkLifecycle({
     // walk (endWalk), so her progress stays as it was.
     session.birthday = bdayPlan ? bdayLife.createBirthdayGathering(scene, bdayPlan, {
       name: birthdayCatName(state),
-      showNames: isClanEdition(state),
+      showNames: true,
       reducedMotion,
       ground,
       burst: (p, colour, n, o) => session.fx?.burst?.(p, colour, n, o),
@@ -2159,14 +2159,13 @@ export function createWalkLifecycle({
     const picks = picksOf(progression.state);
     const clanHome = clanHomeFor(areaId, progression.state.edition, picks);
     session.clanHome = clanHome;
-    session.clanEdition = isClanEdition(progression.state);
     // Intruders (Clan Life Part 2): a neighbouring clan's warrior crossing this
     // territory, from the wall clock alone. Built after the shadow sweep, so
     // each visit's cat is swept on its own; its contact shadow follows the
     // intruders' one anchor, registered once per walk.
     session.intruders = castFor(areaId).length && !isDen ? createIntruders(scene, areaId, {
       reducedMotion,
-      showNames: isClanEdition(state),
+      showNames: true,
       hostile: (clan) => isHostile({ clan }, { clanHome, picks }),
       onNotice: () => audio.hiss(),
       onBuild: (g) => { assignShadowCastersFor(g); },
@@ -2258,7 +2257,7 @@ export function createWalkLifecycle({
     // squaring up to her or chasing her off, the patrol neither chases nor
     // squares up (set below, with the away fight).
     let awayBusy = () => false;
-    if (isDen || clanHome || !rivalForWalk(areaId, progression.state.edition, picks)) {
+    if (isDen || clanHome || !rivalFor(areaId, picks)) {
       session.rival = NO_RIVAL;
     } else {
       // maxMarks is an upper bound: the ring stays even, so 12 marks become 6.
@@ -2287,7 +2286,7 @@ export function createWalkLifecycle({
         },
         onSettled: () => { player.halt(); session.chasing = false; },
         // The border patrol fight (B1): the warrior on patrol, chosen above.
-        foe: borderFoe ? { member: borderFoe, scars: borderScars, showNames: isClanEdition(state) } : null,
+        foe: borderFoe ? { member: borderFoe, scars: borderScars, showNames: true } : null,
         intercept: () => borderIntercept(),
       });
       session.rival = {
@@ -2643,7 +2642,7 @@ export function createWalkLifecycle({
     // existed) are toasted once, at the next Clan Edition walk. The lines wait
     // on the session (the Ready? card covers toasts); main.js toasts them on
     // the first engage (takeMoveLines).
-    session.moveLines = isClanEdition(state) ? progression.takeNewMoves().map(unlockToast) : null;
+    session.moveLines = progression.takeNewMoves().map(unlockToast);
 
     if (session.net) {
       const net = session.net;
@@ -2839,7 +2838,7 @@ export function createWalkLifecycle({
     hud.setArea(placeName(areaId, progression.state.edition, CATALOG) || areaData.name);
     // Kittypets: the arrival line waits for the walk to start (the Ready? card
     // covers the toasts); main.js toasts it on the first engage.
-    session.arrivalLine = strayCats.strays.some((s) => s.wanderer) && isClanEdition(progression.state) && !state.colony?.cats?.some((c) => c.name === wanderName) ? wanderArrivalLine(wanderName) : null;
+    session.arrivalLine = strayCats.strays.some((s) => s.wanderer) && !state.colony?.cats?.some((c) => c.name === wanderName) ? wanderArrivalLine(wanderName) : null;
     hud.setPoints(state.points);
     hud.setRank(session.rankTitle);
     hud.setGoals(goalRows(session.goals));
@@ -2937,10 +2936,9 @@ export function createWalkLifecycle({
     let crossLines = [];
     lastCrossing = null;
     if (crossTo) {
-      const clan = isClanEdition(progression.state);
-      const out = crossingOutcome({ crossTo, ledBy, together: together ?? walkedWithNames, clan, pick: (id) => pickOnCrossing(progression, CATALOG, id, { guest: !!ledBy }), catalog: CATALOG, edition: progression.state.edition, touch: !!getIsTouch() });
+      const out = crossingOutcome({ crossTo, ledBy, together: together ?? walkedWithNames, pick: (id) => pickOnCrossing(progression, CATALOG, id, { guest: !!ledBy }), catalog: CATALOG, edition: progression.state.edition, touch: !!getIsTouch() });
       crossLines = out.lines;
-      lastCrossing = { to: crossTo, picked: out.picked, clan };
+      lastCrossing = { to: crossTo, picked: out.picked, clan: true };
     }
     // v18 Task 1.4: persist whatever this walk earned. Ordered AFTER
     // completeWalk on purpose — completeWalk is what bumps duskWalks, so the
@@ -3296,12 +3294,7 @@ export function createWalkLifecycle({
     const tp = typeof via === 'string' && tele.kit ? tele.kit.walkOn(via, progression.state, !!settings.get('reducedMotion')) : null;
     const plan = tp?.plan ?? (typeof via === 'string' ? viaPlan(via) : null);
     if (!s || s.walkingOn || !plan || plan.from !== s.areaId) return Promise.resolve('refused');
-    // Border posts stand in Clan Edition only (Task 10): Legacy has none of
-    // its own. A guest is never turned away for her edition: a Legacy guest
-    // in a Clan host's room follows the host through its post, or the room
-    // would split (she already said she has the place).
     const post = postById(via);
-    if (post && !guest && !isClanEdition(progression.state)) return Promise.resolve('refused');
     const { to, arrive } = plan;
     const twin = tp ? tp.twin : post ? postArrival(via) : (endById(via)?.end.twin ?? null);
     const keepRoom = !!s.net;

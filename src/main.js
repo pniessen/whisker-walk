@@ -763,7 +763,7 @@ function init() {
   // closed in the middle of. Read once, here. A walk left too long is settled
   // now, before the home screen draws its numbers; one still fresh is picked
   // up at the end of init (see "Mid-walk resume" above the render loop).
-  const leftWalk = readResume(window.localStorage, { now: Date.now(), areaIds: resumableHouseIds(marketResumable(resumableAreaIds(progression.state.walks)), progression.state) });
+  const leftWalk = readResume(window.localStorage, { now: Date.now(), areaIds: resumableHouseIds(marketResumable(resumableAreaIds(progression.state.walks))) });
   if (leftWalk?.kind === 'stale') {
     clearResume(window.localStorage);
     settleAbandoned(progression, leftWalk.data);
@@ -794,7 +794,7 @@ function init() {
   if (moonOn()) areas.prefetch('moon');
   if (reefOn()) areas.prefetch('reef');
   if (crystalOn()) areas.prefetch('crystal');
-  if (housePrefetch(progression.state)) areas.prefetch('house');
+  if (housePrefetch()) areas.prefetch('house');
   // Rosa's one-time farewell goes up before the news (showNews yields while it is up).
   const showFarewell = () => {
     if (resuming) return; // kept for a launch that opens at home

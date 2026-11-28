@@ -69,11 +69,11 @@ export const lessonOpen = (s) => s?.lesson?.open === true;
 //          tutorial.first is null (the whole walk) or 'part' (one more try,
 //          from step 2). A walk picked up again carries its own step.
 //   camp   the first walk on home land after the pick: once (tutorial.camp),
-//          never in Legacy Edition. In a room it is the trail, the pill and
+//          In a room it is the trail, the pill and
 //          the bubble only.
 // Pure over the save and the walk's facts.
 // ---------------------------------------------------------------------------
-export function lessonFor(state, { areaId, room = false, resume = null, clanEdition = false, hasCamp = false } = {}) {
+export function lessonFor(state, { areaId, room = false, resume = null, hasCamp = false } = {}) {
   const t = state?.tutorial ?? {};
   if (!room && areaId === 'neighborhood') {
     if (resume) {
@@ -84,7 +84,7 @@ export function lessonFor(state, { areaId, room = false, resume = null, clanEdit
       if (start) return { kind: 'first', step: start.step, did: {}, name: start.step > STEP.walk ? t.guide ?? null : null, resumed: false };
     }
   }
-  if (clanEdition && hasCamp && t.camp === false && !!state?.clanPick?.mine && areaId === state.clanPick.mine) {
+  if (hasCamp && t.camp === false && !!state?.clanPick?.mine && areaId === state.clanPick.mine) {
     return { kind: 'camp', room: !!room, resumed: !!resume };
   }
   return null;
@@ -542,7 +542,7 @@ export function createGuideWalk({
       ? (ax, az, bx, bz) => ground.canStep(ax, az, bx, bz) : null;
     rt = {
       kind: 'camp', session, L, e, wobble: wobbler(),
-      name: L.cat && session.clanEdition ? L.cat.name : null,
+      name: L.cat ? L.cat.name : null,
       camp: L.camp,
       wayFrom: (from) => findPath(walkable, session.areaData.bounds, from, L.camp, { canStep, memo }) ?? [{ x: L.camp.x, z: L.camp.z }],
       accum: FACTS_EVERY_S, trailIn: 0, t: 0, hereFor: 0, waited: 0,

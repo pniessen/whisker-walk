@@ -52,7 +52,7 @@ describe('it is in the game (milestone 4)', () => {
     expect(p.state.points).toBe(5000);
   });
   it('is offered at 150 paws after 2 Seaside walks, in both editions, and not a paw earlier', () => {
-    for (const edition of ['canon', 'legacy']) {
+    for (const edition of ['canon']) {
       const p = createProgression(memStorage());
       p.state.edition = edition;
       p.state.unlocked.areas.push('seaside');
@@ -107,12 +107,11 @@ describe('the flag', () => {
     expect(lighthouseOn()).toBe(false);
   });
 
-  for (const edition of ['canon', 'legacy']) {
+  for (const edition of ['canon']) {
     it(`starts a solo Lighthouse walk in ${edition}`, async () => {
       setLighthouse(true);
       const l = life();
       try {
-        l.progression.setEdition(edition);
         expect(await l.w.beginWalkFromHomebase({ duskMode: false })).toBe('started');
         const s = l.getSession();
         expect(s.areaId).toBe('lighthouse');

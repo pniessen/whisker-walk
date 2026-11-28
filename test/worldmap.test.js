@@ -359,13 +359,12 @@ describe('drawing the world', () => {
     expect(html).not.toContain('wm-bubbles');
   });
 
-  it('camps only on her board, only in Clan Edition, at the corner of their place beside the icon', () => {
+  it('camps only on her board, at the corner of their place beside the icon', () => {
     const h = draw(pick('woods'));
     expect(regionHtml(h, 'woods')).toContain('tm-camp mine');
     expect(regionHtml(h, 'woods').indexOf('tm-hit')).toBeLessThan(regionHtml(h, 'woods').indexOf('tm-camp'));
     expect(regionHtml(h, 'woods')).toMatch(/<title>[^<]+ camp<\/title>/);
     for (const id of ['park', 'fair', 'farm', 'docks', 'seaside', 'town', 'island']) expect(regionHtml(h, id), id).not.toContain('tm-camp');
-    expect(draw({ ...pick('woods'), edition: 'legacy' })).not.toContain('tm-camp');
   });
 
   it("a camp's mark clears every place's words but its own icon's row, and every other camp, in every pick", () => {
@@ -482,7 +481,6 @@ describe('world map: places whose card, price and unlock are unchanged', () => {
     expect(placeCardFor(worldMapModel(inMarket(1, { points: 500 }), CATALOG), 'house', 500)).toMatchObject({ id: 'house', name: 'The Old Twoleg Nest', action: null, locked: true });
     expect(placeCardFor(worldMapModel(inMarket(2, { points: 150 }), CATALOG), 'house', 150)).toMatchObject({ action: 'open', label: 'Open for 150 🐾' });
     withOffWords(() => expect(placeCardFor(worldMapModel(inMarket(1), CATALOG), 'house', 0).name).toBe('The Old House'));
-    expect(regionOf(worldMapModel({ ...fresh(), edition: 'legacy' }, CATALOG), 'house')).toBeUndefined();
   });
   it('Lighthouse Point: 150 paws after 2 Seaside walks, in either edition', () => {
     const s = fresh();
@@ -490,7 +488,7 @@ describe('world map: places whose card, price and unlock are unchanged', () => {
     expect(regionOf(worldMapModel(fresh(), CATALOG), 'lighthouse')).toMatchObject({ kind: 'street', name: 'Lighthouse Point', price: 150, locked: true });
     expect(placeCardFor(worldMapModel({ ...base, walks: { ...s.walks, seaside: 1 } }, CATALOG), 'lighthouse', 150)).toMatchObject({ action: null, locked: true });
     expect(placeCardFor(worldMapModel({ ...base, walks: { ...s.walks, seaside: 2 } }, CATALOG), 'lighthouse', 150)).toMatchObject({ action: 'open', label: 'Open for 150 🐾' });
-    for (const edition of ['canon', 'legacy']) expect(regionOf(worldMapModel({ ...base, edition }, CATALOG), 'lighthouse'), edition).toBeTruthy();
+    for (const edition of ['canon']) expect(regionOf(worldMapModel({ ...base, edition }, CATALOG), 'lighthouse'), edition).toBeTruthy();
   });
   it('the Greenhouse shows only while the gates switch is on, is free after 2 Park walks, and is in both editions', () => {
     setTele(false);
@@ -500,7 +498,7 @@ describe('world map: places whose card, price and unlock are unchanged', () => {
     expect(renderWorldMapHtml(off)).not.toContain('greenhouse');
     setTele(true);
     expect(regionOf(worldMapModel(fresh(), CATALOG), 'greenhouse')).toMatchObject({ kind: 'street', name: 'The Greenhouse', status: 'built' });
-    for (const edition of ['canon', 'legacy']) expect(regionOf(worldMapModel({ ...fresh(), edition }, CATALOG), 'greenhouse'), edition).toBeTruthy();
+    for (const edition of ['canon']) expect(regionOf(worldMapModel({ ...fresh(), edition }, CATALOG), 'greenhouse'), edition).toBeTruthy();
     const walked = (n) => ({ ...fresh(), walks: { ...fresh().walks, park: n }, unlocked: { ...fresh().unlocked, areas: ['neighborhood', 'park'] } });
     expect(regionOf(worldMapModel(walked(1), CATALOG), 'greenhouse')).toMatchObject({ locked: true, price: 0 });
     expect(regionOf(worldMapModel(walked(2), CATALOG), 'greenhouse')).toMatchObject({ locked: false, price: 0 });

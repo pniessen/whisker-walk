@@ -219,7 +219,7 @@ describe('the way in: a catalog row after the Farm, a region, a map place, the F
     expect(CATALOG.areas.treehouse.edition).toBeUndefined();
     expect(CATALOG.areas.treehouse.gate).toBeUndefined();
     expect(treehouseOn()).toBe(false);
-    for (const edition of ['canon', 'legacy']) {
+    for (const edition of ['canon']) {
       expect(areaShown(CATALOG.areas.treehouse, edition)).toBe(false);
       setTreehouse(true);
       expect(areaShown(CATALOG.areas.treehouse, edition)).toBe(true);

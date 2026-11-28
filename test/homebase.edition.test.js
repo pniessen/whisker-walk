@@ -83,45 +83,19 @@ function clickEditionToggle() {
   const target = { id: '', dataset: { editionToggle: '' }, closest: (sel) => (sel === '[data-edition-toggle]' || sel === '.dr-edition' || sel === '.dr-title' ? target : null) };
   return doc.root.listeners.click({ target });
 }
-// The Settings select is the one switch.
-const chooseEdition = (value) => doc.root.listeners.change({ target: { id: 'set-edition', value, dataset: {} } });
 
-describe('Settings: the edition row', () => {
-  it('offers Clan Edition and Legacy Edition, with the saved one selected', () => {
+describe('Settings: no edition row (Legacy Edition is retired)', () => {
+  it('has no edition select, no switching note, and a stray change event does nothing', () => {
     const { progression } = setup();
     openSheet('settings');
     const html = doc.root.innerHTML;
-    expect(html).toContain('Game edition');
-    expect(html).toContain('id="set-edition"');
-    expect(html).toMatch(new RegExp(`<option value="canon" selected>${CLAN_SUFFIX} Edition</option>`));
-    expect(html).toContain('<option value="legacy" >Legacy Edition</option>');
-    progression.setEdition('legacy');
-    openSheet('settings');
-    expect(doc.root.innerHTML).toMatch(/<option value="legacy" selected>Legacy Edition<\/option>/);
-  });
-
-  it('says in one line under the select what switching does', () => {
-    setup();
-    openSheet('settings');
-    const html = doc.root.innerHTML;
-    const line = `<p class="settings-note" id="set-edition-note">Switching renames the places and shows or hides the ${CLAN_SUFFIX.toLowerCase()} territories. Nothing is lost.</p>`;
-    expect(html).toContain(line);
-    expect(html.indexOf(line)).toBeGreaterThan(html.indexOf('id="set-edition"'));
-    expect(html.indexOf(line)).toBeLessThan(html.indexOf('id="set-quality"'));
-  });
-
-  it('the Settings edition control calls setEdition with the chosen value', () => {
-    const { progression } = setup();
-    openSheet('settings');
-    const spy = vi.spyOn(progression, 'setEdition');
+    expect(html).not.toContain('set-edition');
+    expect(html).not.toContain('Game edition');
+    expect(html).not.toContain('Legacy Edition');
+    const before = JSON.stringify(progression.state);
     doc.root.listeners.change({ target: { id: 'set-edition', value: 'legacy', dataset: {} } });
-    expect(spy).toHaveBeenCalledWith('legacy');
-    expect(progression.state.edition).toBe('legacy');
-    expect(doc.root.innerHTML).toMatch(/<option value="legacy" selected>/);
-    doc.root.listeners.change({ target: { id: 'set-edition', value: 'canon', dataset: {} } });
-    expect(spy).toHaveBeenLastCalledWith('canon');
+    expect(JSON.stringify(progression.state)).toBe(before);
     expect(progression.state.edition).toBe('canon');
-    expect(doc.root.innerHTML).toMatch(/<option value="canon" selected>/);
   });
 });
 
@@ -139,36 +113,24 @@ describe('the title names the edition', () => {
     expect(doc.root.innerHTML).toContain(`<span class="dr-edition">${CLAN_SUFFIX} Edition</span>`);
   });
 
-  it('Settings is the only edition switch, and the title follows it', () => {
-    const { progression } = setup();
-    chooseEdition('legacy');
-    expect(progression.state.edition).toBe('legacy');
-    expect(doc.root.innerHTML).toContain('<span class="dr-edition">Legacy Edition</span>');
-    chooseEdition('canon');
-    expect(progression.state.edition).toBe('canon');
-    expect(doc.root.innerHTML).toContain(`<span class="dr-edition">${CLAN_SUFFIX} Edition</span>`);
-  });
-
   it('the title is a heading with no switch label for a screen reader to announce', () => {
     setup();
     expect(doc.root.innerHTML).toMatch(/<h1 class="dr-title">.*Whisker Walk 2 · <span class="dr-edition">/);
     expect(doc.root.innerHTML).not.toContain('Switch game edition');
   });
 
-  it('the page title follows the save: Clan Edition on load, Legacy after Settings changes it', () => {
+  it("the page title is the one edition's", () => {
     setup();
     expect(doc.title).toBe(`Whisker Walk 2: ${CLAN_SUFFIX} Edition`);
-    chooseEdition('legacy');
-    expect(doc.title).toBe('Whisker Walk 2: Legacy Edition');
   });
 
-  it('a Legacy save loads with a Legacy page title', () => {
+  it('a Legacy save (retired edition) loads with the one page title', () => {
     const storage = memStorage();
-    createProgression(storage).setEdition('legacy');
+    storage.setItem('whisker-walk-save', JSON.stringify({ version: 4, edition: 'legacy' }));
     const progression = createProgression(storage);
     const settings = { get: () => null, set() {}, all: () => ({ volume: 1, musicVolume: 1, quality: 'auto' }) };
     createHomeBase({ progression, album: { photos: [] }, onStartWalk: () => {}, rooms, sync: null, cloud: null, settings, onSettingsChange: () => {}, onVisitDen: () => {}, colonySync: null, myId: 'me', toast: () => {} }).show();
-    expect(doc.title).toBe('Whisker Walk 2: Legacy Edition');
+    expect(doc.title).toBe(`Whisker Walk 2: ${CLAN_SUFFIX} Edition`);
   });
 
   it('showEditionTitle names the edition under the splash and in its label', () => {
@@ -179,10 +141,10 @@ describe('the title names the edition', () => {
       getElementById: (id) => (id === 'splash' ? splash : null),
       querySelector: (sel) => (sel === '#splash .splash-edition' ? word : null),
     };
-    showEditionTitle(page, 'legacy');
-    expect(page.title).toBe('Whisker Walk 2: Legacy Edition');
-    expect(word.textContent).toBe('Legacy Edition');
-    expect(splash.attrs['aria-label']).toBe('Whisker Walk 2: Legacy Edition');
+    showEditionTitle(page);
+    expect(page.title).toBe(`Whisker Walk 2: ${CLAN_SUFFIX} Edition`);
+    expect(word.textContent).toBe(`${CLAN_SUFFIX} Edition`);
+    expect(splash.attrs['aria-label']).toBe(`Whisker Walk 2: ${CLAN_SUFFIX} Edition`);
   });
 
   it('index.html ships a neutral title and splash, since the splash shows before the save is read', () => {
@@ -190,40 +152,6 @@ describe('the title names the edition', () => {
     expect(html).toContain('<title>Whisker Walk 2</title>');
     expect(html).toContain('aria-label="Whisker Walk 2"');
     expect(html).not.toContain(`${CLAN_SUFFIX} Edition`);
-  });
-
-  it('switching in Settings and back leaves the save as it was', () => {
-    const { progression } = setup();
-    const before = JSON.parse(JSON.stringify(progression.state));
-    chooseEdition('legacy');
-    chooseEdition('canon');
-    expect(JSON.parse(JSON.stringify(progression.state))).toEqual(before);
-  });
-});
-
-describe('Legacy hides the clan layer on the home screen', () => {
-  it('Legacy hides the star-name picker; Clan shows it', () => {
-    const { progression } = setup();
-    openSheet('together');
-    expect(doc.root.innerHTML).toContain('star-name-picker');
-    progression.setEdition('legacy');
-    openSheet('together');
-    expect(doc.root.innerHTML).not.toContain('star-name-picker');
-    expect(doc.root.innerHTML).toContain('id="wt-petname-input"');
-  });
-
-  it("Legacy's dock says Cozy Neighborhood when the chosen place is the Woods", () => {
-    const { progression } = setup();
-    progression.state.unlocked.areas.push('woods');
-    progression.setArea('woods');
-    expect(progression.state.area).toBe('woods');
-    openSheet('journal');
-    expect(doc.root.innerHTML).toContain('Going to <b>The Woods</b>');
-    progression.setEdition('legacy');
-    openSheet('journal');
-    expect(doc.root.innerHTML).toContain('Going to <b>Cozy Neighborhood</b>');
-    expect(doc.root.innerHTML).not.toContain('The Woods');
-    expect(progression.state.area).toBe('woods'); // hidden, not rewritten
   });
 });
 
@@ -310,16 +238,6 @@ describe('picking a clan', () => {
     expect(noteOwnPick).not.toHaveBeenCalled();
   });
 
-  it('Legacy shows no homage name on the home screen, with a pick stored', () => {
-    const { progression } = setup();
-    progression.setClanPick('woods');
-    progression.setEdition('legacy');
-    for (const sheet of ['settings', 'colony', 'together']) {
-      openSheet(sheet);
-      expect(doc.root.innerHTML).not.toContain('StormClan');
-    }
-    expect(progression.state.clanPick.mine).toBe('woods');
-  });
 });
 
 describe('Fighting moves in the Skills sheet', () => {
@@ -328,14 +246,11 @@ describe('Fighting moves in the Skills sheet', () => {
     const target = { id: '', dataset: {}, closest: (sel) => (sel === '[data-buy-move]' ? btn : null) };
     return doc.root.listeners.click({ target });
   }
-  it('Clan Edition shows the section at the end of Skills; Legacy does not', () => {
-    const { progression } = setup();
+  it('the Skills sheet shows the fighting-moves section at the end', () => {
+    setup();
     openSheet('skills');
     expect(doc.root.innerHTML).toContain('fight-moves-list');
     expect(doc.root.innerHTML.indexOf('fight-moves-list')).toBeGreaterThan(doc.root.innerHTML.indexOf('Abilities earned'));
-    progression.setEdition('legacy');
-    openSheet('skills');
-    expect(doc.root.innerHTML).not.toContain('fight-moves-list');
   });
   // The "Get it?" card (confirmcard.js), mounted after the home base.
   const askCard = () => doc.body.children.filter((c) => c.id === 'confirm-card').at(-1);

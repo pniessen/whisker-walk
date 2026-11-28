@@ -35,7 +35,7 @@ import { medicineOrder, deputyOrder } from './clanroles.js';
 import { RANK_KEYS } from './wordset.js';
 import { clanTitleFor } from './clannames.js';
 import { phrase } from './clanphrases.js';
-import { DEFAULT_EDITION, EDITIONS, sanitizeEdition, isClanEdition, areaShown, accessoryName } from './edition.js';
+import { DEFAULT_EDITION, sanitizeEdition, legacyCarry, areaShown } from './edition.js';
 import { latestMilestoneUpTo, milestoneIndex, styleFor, prizeFor, prizesWonBy } from './visits.js';
 import { FAIR_GAME_IDS, FAIR_PRIZES, gameJournalId, fairPrizesWonBy } from './fairprizes.js';
 import { FOUND_CATALOG } from './foundwear/index.js';
@@ -331,7 +331,7 @@ const BASE_ACCESSORIES = {
   balloonbunch: { name: 'Balloon Bunch', slot: 'back', price: 0, prize: true },
   sparklecollar: { name: 'Sparkle Collar', slot: 'collar', price: 0, prize: true },
   // "Clan War Paint": the borrowed word comes from clanwords.js, like every other.
-  warpaint: { get name() { return phrase('prize.warpaint.canon'); }, get legacyName() { return phrase('prize.warpaint.legacy'); }, slot: 'face', price: 0, prize: true },
+  warpaint: { get name() { return phrase('prize.warpaint.canon'); }, slot: 'face', price: 0, prize: true },
   candlehat: { name: 'Birthday-Candle Hat', slot: 'head', price: 0, prize: true },
   streamerscarf: { name: 'Streamer Scarf', slot: 'neck', price: 0, prize: true },
   goldbooties: { name: 'Golden Paw Booties', slot: 'feet', price: 0, prize: true },
@@ -1411,6 +1411,15 @@ function sanitizeState(parsed) {
     sleepingCats: sanitizeSleepingCats(parsed.sleepingCats),
   };
   if (fm.added.length > 0) ADDED_MOVES.set(result, fm.added);
+  // A save that said 'legacy' (retired edition, design 2.2): the hidden flag tells the moved notice, the hidden
+  // editionStored makes JSON.stringify write the old value back (stage 1), so older family builds keep their look.
+  // Neither is enumerable, so no copy, merge key list or deep-equal ever sees them.
+  const moved = legacyCarry(parsed);
+  Object.defineProperty(result, 'movedFromLegacy', { value: moved, writable: true, configurable: true, enumerable: false });
+  if (moved) {
+    Object.defineProperty(result, 'editionStored', { value: 'legacy', writable: true, configurable: true, enumerable: false });
+    Object.defineProperty(result, 'toJSON', { value() { return { ...this, edition: this.editionStored ?? this.edition }; }, writable: true, configurable: true, enumerable: false });
+  }
   return result;
 }
 
@@ -1789,8 +1798,8 @@ export function createProgression(storage) {
       const offer = kind === 'areas' ? areaOffer(state, CATALOG, id) : item;
       if (!offer || state.points < offer.price) return false;
       if (offer.requires && state.walks[offer.requires.area] < offer.requires.walks) return false;
-      // Legacy hides a Clan-only place; the hidden card is not the only guard.
-      if (kind === 'areas' && !areaShown(item, state.edition)) return false;
+      // A place behind a switch (the gates, the Treehouse, the Jungle) is not for sale while it is off.
+      if (kind === 'areas' && !areaShown(item)) return false;
       return true;
     },
     buy(kind, id) {
@@ -1815,11 +1824,10 @@ export function createProgression(storage) {
     ownedMoves() {
       return FIGHT_MOVE_IDS.filter((id) => state.fightMoves.includes(id));
     },
-    // Only the two priced moves can be bought, only in Clan Edition (R16).
+    // Only the two priced moves can be bought (R16).
     canBuyMove(id) {
       const m = moveById(id);
       if (!m || m.price === null || state.fightMoves.includes(m.id)) return false;
-      if (!isClanEdition(state)) return false;
       return state.points >= m.price;
     },
     buyMove(id) {
@@ -2042,10 +2050,8 @@ export function createProgression(storage) {
         else state.visitPrizePending = id;
       }
       save();
-      // The name as this save's edition shows it everywhere else (2026-11-16:
-      // Legacy's card said the Clan Edition name of the war paint).
       const { slot } = CATALOG.accessories[id];
-      const name = accessoryName(CATALOG.accessories[id], state.edition);
+      const name = CATALOG.accessories[id].name;
       return { visits, milestone: { visit: m, index, style, prize: { id, name, slot, isNew } } };
     },
     // wearPendingVisitPrize() → the prize id put on, or null when none was
@@ -2123,16 +2129,9 @@ export function createProgression(storage) {
       }
       return true;
     },
-    setEdition(edition) {
-      if (EDITIONS.includes(edition) && edition !== state.edition) {
-        state.edition = edition;
-        save();
-      }
-    },
-    // Only a pickable clan, and never in Legacy (the pick stays stored there,
-    // hidden). Touches clanPick.mine and nothing else.
+    // Only a pickable clan. Touches clanPick.mine and nothing else.
     setClanPick(id) {
-      if (!isClanEdition(state) || !pickableClans().includes(id)) return false;
+      if (!pickableClans().includes(id)) return false;
       if (state.clanPick.mine !== id) {
         state.clanPick.mine = id;
         save();
@@ -2147,7 +2146,7 @@ export function createProgression(storage) {
       const first = state.clanPick.mine === null;
       if (!api.setClanPick(id)) return false;
       if (!first) return 'changed';
-      if (Object.hasOwn(CATALOG.areas, id) && areaShown(CATALOG.areas[id], state.edition)) {
+      if (Object.hasOwn(CATALOG.areas, id) && areaShown(CATALOG.areas[id])) {
         if (!state.unlocked.areas.includes(id)) state.unlocked.areas.push(id);
         state.area = id;
         save();
@@ -2231,17 +2230,16 @@ export function createProgression(storage) {
       save();
       return true;
     },
-    // A Clan-only place cannot be chosen in Legacy. Refusing leaves state.area
-    // alone, so a kid already standing in the Woods keeps it for Clan Edition.
+    // A place behind a switch that is off cannot be chosen; refusing leaves state.area alone.
     setArea(id) {
-      if (api.isUnlocked('areas', id) && areaShown(CATALOG.areas[id], state.edition)) {
+      if (api.isUnlocked('areas', id) && areaShown(CATALOG.areas[id])) {
         state.area = id;
         save();
       }
     },
     // pickPlace(id) -> 'set' | 'bought' | false. The map's pick: set an owned
     // place, else take it when open and affordable, then report whether it
-    // is now state.area (setArea refuses a Clan-only place in Legacy).
+    // is now state.area (setArea refuses a place behind a switch that is off).
     pickPlace(id) {
       if (typeof id !== 'string' || !Object.hasOwn(CATALOG.areas, id)) return false;
       let outcome = false;
@@ -2278,7 +2276,7 @@ export function createProgression(storage) {
       // A walk on her home land: the first camp walk has happened.
       if (areaId === state.clanPick.mine) state.tutorial.camp = true;
       if (dusk && state.duskWalks < DUSK_WALKS_MAX) state.duskWalks += 1;
-      // R1: every scar fades one step on any completed walk, den and Legacy too.
+      // R1: every scar fades one step on any completed walk, den too.
       for (const key of Object.keys(state.scars)) {
         const left = fadeScars(state.scars[key]);
         if (left.length > 0) state.scars[key] = left;
@@ -2745,8 +2743,7 @@ export function createProgression(storage) {
         // device may hold a feed its partner has not seen, and a verdict
         // written from it could disagree with theirs forever: wait for the
         // next merge instead.
-        // A Legacy walk writes no clan field, so it settles nothing either.
-        if (api.colonyMembers() === 1 && isClanEdition(state)) settleRoles(state.colony);
+        if (api.colonyMembers() === 1) settleRoles(state.colony);
         save();
       }
       return { result: r.result, tamedNow: r.tamedNow, progress: r.progress };

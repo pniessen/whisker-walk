@@ -23,12 +23,12 @@ device, bringing a cat across from Safari, and the refresh.
 
 ## Two editions
 
-The game has two editions, which share one save. You can switch between them
-on the home screen.
-
-- **Clan Edition** (the default) is a Warrior-Cats-flavoured game. You pick a
-  clan and walk its territory, camp and borders.
-- **Legacy Edition** is the original plain game, with no clans.
+The game is one edition with one world map. Its words come in two sets: the
+family's own words (opened with the family code) and everyday words (the
+default for everyone else). You pick a crew and walk its territory, camp and
+borders. Legacy Edition, the older plain game that hid all of that, was retired
+on 2026-11-28; a save from it moves over with everything it had
+(docs/superpowers/specs/2026-11-28-legacy-retirement-design.md).
 
 ## Where you can walk
 

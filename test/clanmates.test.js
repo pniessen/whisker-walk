@@ -164,11 +164,6 @@ describe('clanmates: touch noses and boop (Clan Life Task 5)', () => {
     expect(h.sounds.filter((s) => s === 'trill').length).toBe(6);
   });
 
-  it('Legacy: no clanmate prompt at all', () => {
-    const h = harness({ clanEdition: false });
-    h.scan();
-    expect(h.kind()).toBe(null);
-  });
 
   it('a clan cat never gets the feed prompt', () => {
     const h = harness({ count: 1, colony: true });

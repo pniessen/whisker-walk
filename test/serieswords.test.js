@@ -42,7 +42,7 @@ import { HOMES, TRUCE_AREAS, clanName, pickableClans, patrolClanFor, ownClanTitl
 import { rivalFor } from '../src/rivalclans.js';
 import { CAST_RANKS, CAST_CORE, RAIDER_SLOTS, ROAM_SLOTS, clanCast, castFor, borderWarriorFor, clanHomeFor, tagOptsFor } from '../src/clancast.js';
 import { roleFor, kitsFor } from '../src/clanroles.js';
-import { editionTitle, gameTitle, placeName, accessoryName, rivalForWalk, isClanEdition } from '../src/edition.js';
+import { editionTitle, gameTitle, placeName } from '../src/edition.js';
 import { TERRITORIES, ISLAND, opensAfterLine, territoryMapModel } from '../src/territories.js';
 import { outsideTag, emptyColony, TAME_FEEDS } from '../src/colony.js';
 import { collarFor, wanderArrivalLine, wanderStayLine, kittypetTamedLine } from '../src/housecats.js';
@@ -187,8 +187,8 @@ function vocabulary() {
       savedTitleDropped: [clanName('woods'), 'MossBand', 'Moss'].map((t) => `${t} -> ${sanitizeClan({ name: t }).name}`),
     },
     prizeNames: Object.fromEntries(Object.keys(CATALOG.accessories)
-      .filter((id) => CATALOG.accessories[id].legacyName || CATALOG.accessories[id].name.includes(words().CLAN_SUFFIX))
-      .map((id) => [id, accessoryName(CATALOG.accessories[id], 'canon')])),
+      .filter((id) => id === 'warpaint' || CATALOG.accessories[id].name.includes(words().CLAN_SUFFIX)) // (the war paint is listed in every word set)
+      .map((id) => [id, CATALOG.accessories[id].name])),
     fightMoves: Object.fromEntries(FIGHT_MOVES.map((m) => [m.id, {
       name: m.name, short: m.short, hint: m.hint, when: m.when, learned: unlockToast(m.id),
     }])),
@@ -564,51 +564,6 @@ function clanEdition() {
   };
 }
 
-// ---- Legacy Edition: only where the code asks which edition it is ------------
-
-function legacyEdition() {
-  const L = 'legacy';
-  const s = save({ edition: L, open: true, mine: CLANS[0], partner: CLANS[2], area: CLANS[0], title: clanTitleFor(ME) });
-  const [a, b] = [A, B];
-  const colony = colonyOf({
-    cats: [cat(a), cat(b, { tamedBy: ME, tamedWalk: 'walk-2000', wear: 'warpaint' }), cat(PET)],
-    feedList: [...feeds(a, ME, 1), ...feeds(b, ME, TAME_FEEDS), ...feeds(PET, ME, 3)],
-  });
-  const m = buildDressingModel(s, CATALOG);
-  const warpaint = CATALOG.accessories.warpaint;
-  return {
-    edition: { title: editionTitle(L), page: gameTitle(L), isClanEdition: isClanEdition(s) },
-    placeNames: Object.fromEntries(AREAS.map((id) => [id, placeName(id, L, CATALOG)])),
-    prizeNames: Object.fromEntries(Object.keys(CATALOG.accessories)
-      .filter((id) => CATALOG.accessories[id].legacyName || CATALOG.accessories[id].name.includes(words().CLAN_SUFFIX))
-      .map((id) => [id, accessoryName(CATALOG.accessories[id], L)])),
-    // 2026-11-16: the card is handed the name the save's edition uses, as
-    // progression.recordVisit now does (it used to hand the catalog's own name,
-    // so Legacy's card said the Clan Edition name: a bug, fixed on purpose).
-    // This ONE entry was re-recorded: "Mittens got a War Paint. It's already on!"
-    warPaintPrizeCard: htmlText(celebrationHtml({ visit: prizeVisit('warpaint'), style: 'B', prize: { id: 'warpaint', name: accessoryName(warpaint, L), slot: warpaint.slot, isNew: true } }, { petName: 'Mittens' })),
-    ownGroupTitle: ownClanTitle(s),
-    alliesName: alliesName(s),
-    homeWelcome: homeWelcome(CLANS[0], s),
-    patrols: Object.fromEntries([...OLD_AREAS, ...CLANS].map((id) => [id, rivalForWalk(id, L, [])?.name ?? '(no patrol)'])),
-    atHome: clanHomeFor(CLANS[0], L, [CLANS[0]]),
-    momentIsDue: clanMomentDue(s, CATALOG),
-    collar: collarFor({ edition: L, colony: { cats: [] } }, PET),
-    opensAfter: Object.fromEntries(AREAS.filter((id) => CATALOG.areas[id].requires)
-      .map((id) => [id, opensAfterLine(CATALOG.areas[id].requires, 1, L, CATALOG)])),
-    borderPostToTown: promptFor(postStatus(postsFor('woods')[0], s, CATALOG, 'woods')).text,
-    colonyTab: htmlText(panel(colony, { edition: L, clanName: ownClanTitle(s) || clanTitleFor(ME), alliesName: clanName(CLANS[2]), clanRoles: { [RANK_KEYS.medicine]: b, [RANK_KEYS.deputy]: b } })),
-    places: {
-      today: `${m.currentPlace.name}${m.currentPlace.line ? ` · ${m.currentPlace.line}` : ''}`,
-      places: m.places.map((p) => `${p.name}${p.lockLine ? ` · ${p.lockLine}` : ''}`),
-      hasTerritoryMap: !!m.worldMap,
-      sheet: htmlText(renderPlacesSheetHtml(m)),
-    },
-    mapModelCamps: territoryMapModel(s, CATALOG).regions.map((r) => `${r.name}: ${r.camp ? 'camp' : 'no camp'}`),
-    journalFooter: htmlText(renderJournalHtml({}, 0, 12)).filter((t) => /chased|Golden/i.test(t)),
-  };
-}
-
 // ---- the phrase table (src/clanphrases.js), added 2026-11-16 ----------------
 // Every id of the table with what it says, for the values below. This is where
 // the lines that used to be written inside a closure (a fight's end, the chase
@@ -674,13 +629,12 @@ function snapshot() {
   return {
     about: 'Every series-derived string today\'s game shows. Recorded by test/serieswords.test.js; see its header before re-recording.',
     clanEdition: clanEdition(),
-    legacyEdition: legacyEdition(),
     phrases: phrases(),
   };
 }
 
 describe('series words: today\'s game, pinned', () => {
-  it('Clan Edition and Legacy Edition show exactly the recorded words', () => {
+  it('the one edition shows exactly the recorded words', () => {
     checkAgainstFixture(FIXTURE, snapshot());
   });
 
@@ -744,8 +698,6 @@ const OFF_IGNORE = [
   ...WRITTEN_BY_THIS_TEST,
   /^clanEdition\.vocabulary\.ownGroupTitles\.savedTitleDropped/, // typed out in vocabulary(): titles a save may NOT hold
   /^clanEdition\.lines\.campOnTheMap\./,   // typed out in lines(); what the map really says is in screens.map and phrases['map.camp']
-  /^legacyEdition\.patrols\./,             // '(no patrol)' is this file's own note
-  /^legacyEdition\.mapModelCamps\[/,       // 'camp' / 'no camp' is this file's own note
   /^clanEdition\.vocabulary\.placeWords\.(roofs|market)$/, // 'The Rooftops' and 'The Market Square' are plain words, the same in both sets
 ];
 describe('everyday words: the tables, names, tags, lines and screens', () => {

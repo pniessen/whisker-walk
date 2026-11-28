@@ -3,7 +3,7 @@
 // co-walk event all read these, so every device words and checks it the same.
 // Place names come from placeName / TERRITORIES, never from literals.
 
-import { placeName, isClanEdition } from './edition.js';
+import { placeName } from './edition.js';
 import { TERRITORIES, opensAfterLine, lower } from './territories.js';
 import { postsFor } from './borderposts.js';
 import { escapeHtml } from './escapehtml.js';
@@ -102,13 +102,13 @@ export function crossExtras({ raceRunning, questActive, carried, buddyName, toge
 // The end-of-walk half of a crossing. pick(id) is injected: truthy when the
 // place is now hers (a crossing never buys). touch: the
 // walk's device is a touch screen ("tap Explore"; a desktop "click").
-export function crossingOutcome({ crossTo, ledBy, together, clan, pick, catalog, edition, touch = false } = {}) {
+export function crossingOutcome({ crossTo, ledBy, together, pick, catalog, edition, touch = false } = {}) {
   const name = lower(targetName(crossTo, edition, catalog));
-  const picked = !!clan && typeof pick === 'function' && !!pick(crossTo);
+  const picked = typeof pick === 'function' && !!pick(crossTo);
   const lines = [ledBy ? `${ledBy} led the way to ${name}! 🧭` : `Next stop: ${name}! 🧭`];
   if (picked) lines.push("It's picked on your map.");
   const mates = Array.isArray(together) ? together : [];
-  if (clan && mates.length) {
+  if (mates.length) {
     lines.push(ledBy && !picked
       ? `Ask ${ledBy} to ${touch ? 'tap' : 'click'} Explore on the home screen to head there together.`
       : `Explore together again from the home screen to head there with ${joinNames(mates)}.`);

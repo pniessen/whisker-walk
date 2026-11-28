@@ -257,8 +257,8 @@ describe('through the whole walk and home again', () => {
     expect(rings).toHaveLength(0);
   }, WALK_MS);
 
-  it('either edition goes through; a Legacy kid gets the Moon gate in the Park too', async () => {
-    const h = walkHarness({ save: (p) => { save(p); p.setEdition('legacy'); } });
+  it('a save with no Moon walks yet gets the Moon gate in the Park too', async () => {
+    const h = walkHarness({ save: (p) => { save(p); } });
     h.w.startWalk({});
     expect(await h.w.walkOn({ via: 'park-moon' })).toBe('walked');
     vi.advanceTimersByTime(GATE_MOMENT_MS);

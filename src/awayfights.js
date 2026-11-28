@@ -55,9 +55,8 @@ export function canChallengeRank(rank) {
 // Is this a walk with away fights at all? Her cat has a clan (`mine`), the
 // place is a clan's territory (never the old street areas, the den or the
 // island), it is not her own, and it is not her co-walker's either (`picks`
-// are both kids' clans: the allies rule, clanhomes.js). Never in Legacy.
-export function awayAllowed({ areaId, mine, picks = [], edition } = {}) {
-  if (edition === 'legacy') return false;
+// are both kids' clans: the allies rule, clanhomes.js).
+export function awayAllowed({ areaId, mine, picks = [] } = {}) {
   if (!isClanId(mine) || !isClanId(areaId) || TRUCE_AREAS.includes(areaId)) return false;
   if (areaId === mine) return false;
   return !(Array.isArray(picks) && picks.includes(areaId));

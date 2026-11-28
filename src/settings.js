@@ -40,6 +40,9 @@ const DEFAULTS = {
   // "Two-player couch mode" (src/coop/): two pads, two cats, one screen. Off unless a grown-up turns it on; ?coop=1 / ?coop=0 override for one page load. Per device.
   couchMode: false,
   // "Send crash reports to the game maker" (src/crashlog.js). On by default in the family's iOS app only (build mode 'ios', 2026-11-28 owner choice); off in every other build until a grown-up turns it on. Per device; never in the save.
+  // Legacy Edition's move (2026-11-28): null until this device has shown the one-time "has moved on" card, then her walk count at that moment (the
+  // pick-your-crew card comes after her next walk). Per device; never in the save.
+  legacyMoveWalks: null,
   crashUpload: typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'ios',
 };
 
@@ -95,6 +98,7 @@ function sanitize(raw) {
     profileOverride: clampEnum(raw.profileOverride, PROFILE_OVERRIDE, DEFAULTS.profileOverride),
     holidayDecor: clampEnum(raw.holidayDecor, HOLIDAY_DECOR, DEFAULTS.holidayDecor),
     couchMode: raw.couchMode === true,
+    legacyMoveWalks: Number.isInteger(raw.legacyMoveWalks) && raw.legacyMoveWalks >= 0 && raw.legacyMoveWalks < 1e9 ? raw.legacyMoveWalks : DEFAULTS.legacyMoveWalks,
     crashUpload: typeof raw.crashUpload === 'boolean' ? raw.crashUpload : DEFAULTS.crashUpload,
   };
 }
@@ -140,6 +144,7 @@ export function createSettings(storage) {
       else if (key === 'quality') state = { ...state, quality: clampEnum(val, QUALITY, state.quality) };
       else if (key === 'holidayDecor') state = { ...state, holidayDecor: clampEnum(val, HOLIDAY_DECOR, state.holidayDecor) };
       else if (key === 'profileOverride') state = { ...state, profileOverride: clampEnum(val, PROFILE_OVERRIDE, state.profileOverride) };
+      else if (key === 'legacyMoveWalks') state = { ...state, legacyMoveWalks: Number.isInteger(val) && val >= 0 && val < 1e9 ? val : state.legacyMoveWalks };
       else if (key === 'cameraZoom') state = { ...state, cameraZoom: zoomStep(val, state.cameraZoom) };
       else state = { ...state, [key]: !!val };
       save();

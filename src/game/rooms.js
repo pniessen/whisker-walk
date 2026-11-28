@@ -17,7 +17,6 @@ import { createNet, createSupabaseTransport, generateRoomCode, safeRemoteName } 
 import { seedFromCode } from '../rng.js';
 import { note } from '../diagnostics.js';
 import { catProfileFields, scarKey, roleField } from '../customcats.js';
-import { roomAreaMove } from '../edition.js';
 import { BUILD_STAMP } from '../buildstamp.js';
 import { phrase } from '../clanphrases.js';
 import '../coopversionwords.js';
@@ -153,9 +152,7 @@ export function createRooms({
 
   // Start this member's half of a room walk. An area I haven't unlocked is
   // rendered for this one walk via the override instead of being forced onto
-  // my save; an unlocked one becomes my area, as it always has, unless the
-  // edition says otherwise (roomAreaMove: a Legacy kid's Clan-only place is
-  // never rewritten, and a Clan-only room place is never made theirs).
+  // my save; an unlocked one becomes my area, as it always has.
   //
   // F6: the start may wait for the place to load. A slow device stays on
   // "Starting…" and joins the walk late; one whose place does not come
@@ -171,7 +168,7 @@ export function createRooms({
     notifyRoomChange();
     try {
       let opts;
-      if (progression.isUnlocked('areas', area) && roomAreaMove(progression.state, CATALOG, area) === 'set') {
+      if (progression.isUnlocked('areas', area)) {
         progression.setArea(area);
         // setArea may refuse (it checks the edition itself); if it did, walk
         // the room's place by override rather than whatever the save holds,

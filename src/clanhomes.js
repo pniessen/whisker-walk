@@ -60,11 +60,6 @@ export function patrolClanFor(areaId, picks) {
   return null;
 }
 
-// Inlined, not imported from edition.js: edition.js imports rivalclans.js,
-// which imports this file, so importing it here would make a cycle. Same rule
-// as edition.isClanEdition.
-const inClanEdition = (state) => state?.edition !== 'legacy';
-
 function mineOf(state) {
   const m = state?.clanPick?.mine;
   return isClanId(m) ? m : null;
@@ -117,7 +112,6 @@ export function clanWordOfTitle(title) {
 }
 
 export function ownClanTitle(state) {
-  if (!inClanEdition(state)) return '';
   const mine = mineOf(state);
   if (mine) return clanName(mine);
   // The stored position, said in the words in use; a state with only the
@@ -126,7 +120,6 @@ export function ownClanTitle(state) {
 }
 
 export function alliesName(state) {
-  if (!inClanEdition(state)) return '';
   const mine = mineOf(state);
   const partner = partnerPickOf(state);
   if (!mine || !partner || partner === mine) return '';
@@ -134,7 +127,6 @@ export function alliesName(state) {
 }
 
 export function homeWelcome(areaId, state) {
-  if (!inClanEdition(state)) return null;
   const mine = mineOf(state);
   return mine && areaId === mine ? phrase('home.welcome', clanName(mine)) : null;
 }

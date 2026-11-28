@@ -58,7 +58,7 @@ describe('the new unlock order (world map decision 5)', () => {
   });
   it("the Park's home line names the Farm, the Fairground and the Docks", () => {
     // walks.park 1, standing in the Park, both editions
-    for (const edition of ['canon', 'legacy']) {
+    for (const edition of ['canon']) {
       expect(nextThing(parkSave(edition))).toMatchObject({ rule: 7, id: 'home.opens-three',
         text: 'Explore here again to open Appletree Farm, the Fairground and the Old Docks!' });
     }

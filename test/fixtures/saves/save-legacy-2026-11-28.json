@@ -1,0 +1,278 @@
+{
+  "version": 4,
+  "points": 1040,
+  "walks": {
+    "neighborhood": 3,
+    "park": 2,
+    "seaside": 1,
+    "den": 0,
+    "docks": 2,
+    "woods": 0,
+    "river": 0,
+    "moor": 0,
+    "pines": 0,
+    "gorge": 0,
+    "farm": 0,
+    "fair": 0,
+    "roofs": 0,
+    "market": 0,
+    "house": 0,
+    "lighthouse": 0,
+    "greenhouse": 0,
+    "moon": 0,
+    "reef": 0,
+    "crystal": 0,
+    "snowville": 0,
+    "treehouse": 0,
+    "jungle": 0
+  },
+  "unlocked": {
+    "cats": [
+      "tabby",
+      "siamese",
+      "persian"
+    ],
+    "accessories": [
+      "bell",
+      "bandana",
+      "crown"
+    ],
+    "areas": [
+      "neighborhood",
+      "park",
+      "docks",
+      "seaside",
+      "farm"
+    ]
+  },
+  "equipped": {
+    "cat": "tabby",
+    "collar": null,
+    "head": "crown",
+    "face": null,
+    "neck": "bandana",
+    "body": null,
+    "back": null,
+    "feet": null,
+    "custom": null
+  },
+  "customCats": [
+    {
+      "id": "mine1",
+      "name": "Mittens",
+      "personality": "keenNose",
+      "look": {
+        "coat": "ginger",
+        "marks": "chocolate",
+        "pattern": "stripes",
+        "fur": "short",
+        "eyes": "green",
+        "size": 1
+      },
+      "catRole": {
+        "born": 8,
+        "pick": null,
+        "stem": null,
+        "seen": 0
+      }
+    }
+  ],
+  "moreCatSlots": false,
+  "outfits": [
+    {
+      "id": "o1",
+      "wear": {
+        "head": "crown"
+      }
+    },
+    {
+      "id": "o2",
+      "wear": {
+        "head": "crown",
+        "neck": "bandana"
+      }
+    }
+  ],
+  "usage": {},
+  "area": "seaside",
+  "lifetimePoints": 1500,
+  "bestWalk": 0,
+  "friends": {},
+  "petName": null,
+  "journal": {
+    "bird": 2,
+    "squirrel": 1
+  },
+  "golden": [
+    "gm-neighborhood-1",
+    "gm-park-1"
+  ],
+  "streak": {
+    "last": "2026-11-27",
+    "count": 2
+  },
+  "kitten": {
+    "stage": 0
+  },
+  "race": {
+    "date": null,
+    "area": null,
+    "bestMs": null
+  },
+  "moon": {
+    "step": 0,
+    "cells": 0,
+    "stamp": -1,
+    "scope": 0,
+    "jump": {},
+    "relay": 0
+  },
+  "reef": {
+    "step": 0,
+    "shells": 0,
+    "album": 0,
+    "lab": 0,
+    "wreck": 0
+  },
+  "crystal": {
+    "step": 0,
+    "sparks": 0,
+    "album": 0,
+    "forge": 0,
+    "songs": 0,
+    "deep": 0,
+    "chimes": 0
+  },
+  "snowville": {
+    "step": 0,
+    "candles": 0,
+    "album": 0
+  },
+  "treehouse": {
+    "step": 0,
+    "letters": 0,
+    "album": 0
+  },
+  "jungle": {
+    "step": 0,
+    "fruit": 0,
+    "album": 0
+  },
+  "den": {
+    "owned": [],
+    "placed": {}
+  },
+  "skills": [],
+  "feats": {},
+  "duskWalks": 0,
+  "fightsWon": 0,
+  "fightMoves": [],
+  "scars": {},
+  "scarredIntruders": [],
+  "gifts": [],
+  "grudges": [],
+  "colony": {
+    "id": null,
+    "partner": null,
+    "cats": [
+      {
+        "name": "Pickles",
+        "finder": "player-legacy-1",
+        "area": "neighborhood",
+        "x": 1,
+        "z": 1,
+        "wear": null,
+        "tamedBy": null,
+        "tamedWalk": null
+      },
+      {
+        "name": "Marmalade",
+        "finder": "player-legacy-1",
+        "area": "park",
+        "x": 1,
+        "z": 1,
+        "wear": null,
+        "tamedBy": null,
+        "tamedWalk": null
+      }
+    ],
+    "feeds": [
+      {
+        "cat": "Pickles",
+        "by": "player-legacy-1",
+        "walk": "walk-1",
+        "head": 0
+      },
+      {
+        "cat": "Marmalade",
+        "by": "player-legacy-1",
+        "walk": "walk-2",
+        "head": 0
+      }
+    ],
+    "trades": [],
+    "tradesApplied": [],
+    "rewarded": [],
+    "seen": {
+      "feedKeys": [],
+      "tamed": [],
+      "trades": [],
+      "day": null
+    }
+  },
+  "clanRoles": {
+    "medicine": null,
+    "deputy": null
+  },
+  "clan": {
+    "name": null,
+    "adopted": false
+  },
+  "marks": {
+    "neighborhood": [],
+    "park": [],
+    "seaside": [],
+    "docks": [],
+    "woods": [],
+    "river": [],
+    "moor": [],
+    "pines": [],
+    "gorge": [],
+    "farm": [],
+    "fair": [],
+    "roofs": [],
+    "market": [],
+    "lighthouse": [],
+    "den": []
+  },
+  "retired": [
+    "rosa"
+  ],
+  "redeemed": [],
+  "visits": 0,
+  "visitPrizesSeen": 0,
+  "visitPrizePending": null,
+  "mapMode": "north",
+  "edition": "legacy",
+  "wordSet": null,
+  "clanPick": {
+    "mine": null,
+    "partner": null,
+    "partnerId": null
+  },
+  "keptOffers": [],
+  "tutorial": {
+    "first": null,
+    "camp": false,
+    "hints": {},
+    "told": {
+      "thing": null,
+      "visits": 0
+    }
+  },
+  "foundWear": [],
+  "events": [],
+  "holidays": {},
+  "holidayFinds": {},
+  "sleepingCats": []
+}

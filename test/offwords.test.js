@@ -35,7 +35,7 @@ import { outsideTag, emptyColony, TAME_FEEDS } from '../src/colony.js';
 import { ISLAND, TERRITORIES } from '../src/territories.js';
 import { ISLAND_SCENICS, ISLAND_COLLECTIBLES } from '../src/world/island.js';
 import { CATALOG, createProgression, sanitizeClan, sanitizeClanRoles } from '../src/progression.js';
-import { editionTitle, gameTitle, placeName, accessoryName } from '../src/edition.js';
+import { editionTitle, gameTitle, placeName } from '../src/edition.js';
 import { FIGHT_MOVES } from '../src/fightmoves.js';
 import { validPetName } from '../src/net.js';
 import { renderColonyHtml } from '../src/ui/colonypanel.js';
@@ -118,14 +118,13 @@ describe('the everyday set is whole, and is in every build', () => {
       expect(phrase('colony.allies')).toBe('allies');
       expect(phrase('journal.chasedOff')).toBe('Outsiders chased away');
       expect(FIGHT_MOVES.map((m) => `${m.name} / ${m.short}`)).toEqual(['Swat / Swat', 'Leap / Leap', 'Pin / Pin', 'Tumble / Tumble']);
-      expect(accessoryName(CATALOG.accessories.warpaint, 'canon')).toBe('War Paint');
+      expect(CATALOG.accessories.warpaint.name).toBe('War Paint');
       expect(phrase('landmark.woods.oak')).toBe('the grandfather oak');
       expect(phrase('landmark.river.warmRocks')).toBe('heron rocks');
       expect(phrase('landmark.island.ring')).toBe('the stone ring under the old ash');
       expect(ISLAND.name).toBe('The Still Island');
       expect({ ...words().BADGE_WORDS }).toEqual({ woods: 'oak leaf', moor: 'heather sprig', river: 'reed', pines: 'pine cone', gorge: 'crag' });
       expect(gameTitle('canon')).toBe('Whisker Walk 2');
-      expect(gameTitle('legacy')).toBe('Whisker Walk 2: Legacy Edition');
     });
   });
 
@@ -186,7 +185,7 @@ describe('nothing in the everyday set is a word of the family\'s set', () => {
       said['tag.rankOfGroup'] = Object.values(RANK_KEYS).map((k) => phrase('tag.rankOfGroup', rankWord(k), group)).join(' | ');
       said['outside.the'] = ['met', 'grudge', 'house'].map((k) => phrase('outside.the', words().OUTSIDE_WORDS[k])).join(' | ');
       said['outside.crossNow'] = phrase('outside.crossNow', words().OUTSIDE_WORDS.grudge);
-      said['edition.game'] = `${gameTitle('canon')} | ${gameTitle('legacy')}`;
+      said['edition.game'] = gameTitle('canon');
       said['colony.rankAfterName'] = Object.values(RANK_KEYS).map((k) => phrase('colony.rankAfterName', rankWord(k))).join(' | ');
       said['pick.badge'] = Object.values(words().BADGE_WORDS).map((w) => phrase('pick.badge', w)).join(' | ');
       expect(bannedLeaks(said)).toEqual([]);
@@ -201,7 +200,7 @@ describe('nothing in the everyday set is a word of the family\'s set', () => {
 
   it('no line of the guided walk, the hints or the home line says one', () => {
     withOffWords(() => {
-      const slots = { name: clanCast('woods')[4].name, place: placeName('neighborhood', 'canon', CATALOG), place2: placeName('park', 'canon', CATALOG), place3: placeName('seaside', 'canon', CATALOG), thing: accessoryName(CATALOG.accessories.warpaint, 'canon'), n: 3, rank: 'Yard Prowler' };
+      const slots = { name: clanCast('woods')[4].name, place: placeName('neighborhood', 'canon', CATALOG), place2: placeName('park', 'canon', CATALOG), place3: placeName('seaside', 'canon', CATALOG), thing: CATALOG.accessories.warpaint.name, n: 3, rank: 'Yard Prowler' };
       const said = {};
       for (const id of Object.keys(TUTORIAL)) for (const touch of [true, false]) said[`${id}.${touch ? 'touch' : 'keys'}`] = tutorialLine(id, { ...slots, touch });
       expect(bannedLeaks(said)).toEqual([]);
@@ -345,7 +344,7 @@ describe('3. no star name is offered; one already chosen stays', () => {
     withOffWords(() => {
       const p = createProgression(st);
       expect(p.state.petName).toBe(chosen);
-      p.setEdition('canon');
+      p.setMapMode('turn');
       expect(JSON.parse(st.map.get(KEY)).petName).toBe(chosen);
     });
   });

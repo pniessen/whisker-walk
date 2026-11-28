@@ -35,14 +35,6 @@ describe('Things to wear in the Journal', () => {
     expect(heads.filter((h) => h === 'City Park' || h === 'The Woods')).toEqual(['City Park', 'The Woods']);
     expect(html).toContain('Found in the Woods');
   });
-  it('Legacy leaves out a Clan-only place unless she found something there', () => {
-    const legacy = renderThingsToWearHtml({ edition: 'legacy', unlocked: { accessories: [] } }, withMoss);
-    expect(legacy).not.toContain('The Woods'); expect(legacy).not.toContain('🌿');
-    expect(legacy).toContain('City Park');
-    const found = renderThingsToWearHtml({ edition: 'legacy', unlocked: { accessories: ['mosscap'] } }, withMoss);
-    expect(found).toContain('<h4>The Woods</h4>'); expect(found).toContain('Moss Cap');
-    expect(found).not.toContain('Found in the Woods');
-  });
   it('a find-only outfit from a place with no find spots stays out of sight until found', () => {
     const hats = { ...CATALOG, accessories: {
       parkhat: { name: 'Park Hat', slot: 'head', price: 0, prize: true, find: 'park', emoji: '🌰' },

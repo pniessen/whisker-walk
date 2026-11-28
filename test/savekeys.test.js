@@ -104,6 +104,8 @@ describe('every save key survives the sanitiser', () => {
   for (const k of keys) {
     it(`${k} keeps a non-default value`, () => {
       if (SENTINELS[k] === null) { expect(sanitizeSave({ version: 4 })[k]).toBe(4); return; }
+      // Legacy Edition is retired: the key stays in the save (older builds read it) but has only the one value now.
+      if (k === 'edition') { expect(sanitizeSave({ version: 4, edition: SENTINELS[k] })[k]).toBe('canon'); return; }
       const out = sanitizeSave({ version: 4, ...ALSO[k], [k]: SENTINELS[k] });
       expect(out[k], `"${k}" was dropped or reset by sanitizeState`).not.toEqual(fresh[k]);
     });

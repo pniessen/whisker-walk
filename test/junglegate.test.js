@@ -104,13 +104,13 @@ describe('behind ?jungle=1 (and the gates switch)', () => {
   const walked = { walks: { greenhouse: 5 } };
   it('with the flag off (the default) nobody sees it: no card, no map circle, no gate in the Greenhouse; the lodge\'s own ring is only reached from inside', () => {
     setTele(true);
-    for (const edition of ['canon', 'legacy']) expect(areaShown(CATALOG.areas.jungle, edition), edition).toBe(false);
+    for (const edition of ['canon']) expect(areaShown(CATALOG.areas.jungle, edition), edition).toBe(false);
     expect(liveTeleEnds('greenhouse', CATALOG).map((e) => e.id)).toEqual(['greenhouse-park']);
     expect(teleStatus(E, walked, CATALOG).kind).toBe('go'); // (the status alone is not a gate: it is never offered)
   });
   it('with the flag on and the gates switch on, both editions see it and the ring is live after two Greenhouse walks', () => {
     setTele(true); setJungle(true);
-    for (const edition of ['canon', 'legacy']) expect(areaShown(CATALOG.areas.jungle, edition), edition).toBe(true);
+    for (const edition of ['canon']) expect(areaShown(CATALOG.areas.jungle, edition), edition).toBe(true);
     expect(liveTeleEnds('greenhouse', CATALOG).map((e) => e.id)).toEqual(['greenhouse-park', 'greenhouse-jungle']);
     expect(teleStatus(E, { walks: { greenhouse: 1 } }, CATALOG).kind).toBe('dormant');
     expect(teleStatus(E, walked, CATALOG).kind).toBe('go');

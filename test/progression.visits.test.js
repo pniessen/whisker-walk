@@ -25,9 +25,7 @@ describe('the prize catalog', () => {
     };
     expect(Object.keys(want)).toEqual([...VISIT_PRIZES]);
     for (const [id, [name, slot]] of Object.entries(want)) {
-      // Only the war paint carries a Legacy name: its name is built from the clan word.
-      const legacy = id === 'warpaint' ? { legacyName: 'War Paint' } : {};
-      expect(CATALOG.accessories[id]).toEqual({ name, ...legacy, slot, price: 0, prize: true });
+      expect(CATALOG.accessories[id]).toEqual({ name, slot, price: 0, prize: true });
     }
     // (the Fairground's three prizes are flagged `prize` too, and `fair`: test/fairgames.test.js)
     // (the gift outfits are flagged `prize` and `code`: test/giftwearfit.test.js)
@@ -68,16 +66,11 @@ describe('recordVisit', () => {
     expect(p.state.visitPrizePending).toBe(null);
   });
 
-  // 2026-11-16: Legacy Edition's card said "Clan War Paint" while Legacy calls
-  // it "War Paint" everywhere else. The milestone now carries the edition's name.
-  it('the war paint milestone carries the name this save\'s edition uses', () => {
+  // (2026-11-16: Legacy Edition's card said "Clan War Paint" while Legacy called it "War Paint"; Legacy is retired.)
+  it('the war paint milestone carries the name the war paint has', () => {
     const at49 = () => seeded({ visits: 49, visitPrizesSeen: 40 });
     const clan = createProgression(at49()).recordVisit();
     expect(clan.milestone).toMatchObject({ visit: 50, prize: { id: 'warpaint', name: 'Clan War Paint', slot: 'face', isNew: true } });
-    const p = createProgression(at49());
-    p.setEdition('legacy');
-    const legacy = p.recordVisit();
-    expect(legacy.milestone).toMatchObject({ visit: 50, prize: { id: 'warpaint', name: 'War Paint', slot: 'face', isNew: true } });
   });
 
   it('the milestone carries the prize name and slot', () => {

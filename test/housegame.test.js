@@ -18,7 +18,6 @@ import { makeView, blockers } from '../src/housewalls.js';
 import { CAT_LOOK_Y } from '../src/cat/model.js';
 import { behindYaw } from '../src/traversal.js';
 import { lifecycle, fakeEl, memStorage, controlledLoader } from './helpers/walklife.js';
-import { areaInEdition } from '../src/edition.js';
 import { placeState, opensAfterLine } from '../src/territories.js';
 import { placeWhyLine } from '../src/ui/dressingroom.js';
 import { withOffWords } from './helpers/offwords.js';
@@ -220,8 +219,6 @@ describe('the switch', () => {
     expect(CATALOG.areas.house).toEqual({ name: 'The Old House', price: 150, requires: { area: 'market', walks: 2 }, edition: 'canon' });
     const ids = Object.keys(CATALOG.areas);
     expect(ids[ids.indexOf('market') + 1]).toBe('house');
-    expect(areaInEdition(CATALOG.areas.house, 'legacy')).toBe(false);
-    expect(areaInEdition(CATALOG.areas.house, 'canon')).toBe(true);
   });
 
   it('indoors is the den and the house, and nowhere else', () => {
@@ -265,12 +262,6 @@ describe('Explore with ?house=1', () => {
     expect(r.name).toBe(words().PLACE_WORDS.house);
   }, 90_000);
 
-  it('Legacy Edition does not get it: Explore walks her own place', () => {
-    setHouse(true);
-    const life = lifecycleHere();
-    life.progression.setEdition('legacy');
-    expect(explore(life).areaId).toBe('neighborhood');
-  }, 90_000);
 
   it('never in a room: in a room, Explore starts the room\'s walk in her own place', () => {
     setHouse(true);
@@ -445,7 +436,7 @@ describe('a walk in the house', () => {
     expect(HOUSE_YARN_SPOTS.length).toBe(3);
   }, 90_000);
 
-  it('a golden mouse found in the house is saved and counts: Clan Edition reads 45, Legacy as before', () => {
+  it('a golden mouse found in the house is saved and counts', () => {
     const life = lifecycleHere();
     houseWalk(life, false, {
       keep: (s) => {
@@ -460,7 +451,6 @@ describe('a walk in the house', () => {
     expect(life.progression.recordGolden('gm-house-1')).toBe(false); // once
     expect(life.progression.state.golden).toContain('gm-house-1');
     expect(goldForEdition('canon', CATALOG).size).toBe(CLAN_TOTAL);
-    expect(goldForEdition('legacy', CATALOG).size).toBe(EVERYDAY_TOTAL); // the house is Clan-only: Legacy's count is unmoved
     expect(Object.hasOwn(GOLD_MICE, 'house')).toBe(true);
   }, 90_000);
 
@@ -639,38 +629,6 @@ describe('a house walk left in the middle', () => {
   beforeAll(() => areas.ensure('house'));
   const ids = (state = createProgression(memStorage()).state) => resumableHouseIds(resumableAreaIds(state.walks), state);
 
-  it('a house walk note resumes in Clan Edition, with the switch or without; Legacy drops it; every other place\'s is kept either way', () => {
-    const clanState = createProgression(memStorage()).state;
-    const legacyState = { ...clanState, edition: 'legacy' };
-    for (const on of [false, true]) {
-      setHouse(on);
-      expect(resumableHouseIds(['park', 'house'], clanState), String(on)).toEqual(['park', 'house']);
-      expect(resumableHouseIds(['park', 'house'], legacyState), String(on)).toEqual(['park']);
-    }
-    setHouse(null);
-    const now = Date.UTC(2026, 10, 21, 12);
-    const note = { v: 1, at: now - 60_000, tries: 0, areaId: 'house', seed: 7, stamp: 'walk-1', x: 0, z: 9.5, yaw: 0, startPoints: 0 };
-    const read = (on, state, areaId = 'house') => {
-      const storage = memStorage();
-      storage.setItem(RESUME_KEY, JSON.stringify({ ...note, areaId }));
-      setHouse(on);
-      try {
-        return { got: readResume(storage, { now, areaIds: ids(state) }), left: storage.getItem(RESUME_KEY) };
-      } finally { setHouse(null); }
-    };
-    for (const on of [false, true]) {
-      expect(read(on, clanState).got?.kind, String(on)).toBe('resume');
-      expect(read(on, clanState).got?.data.areaId).toBe('house');
-      expect(read(on, legacyState)).toEqual({ got: null, left: null }); // dropped, and the note cleared
-      for (const state of [clanState, legacyState]) expect(read(on, state, 'park').got?.kind).toBe('resume');
-    }
-    // the list is otherwise the walks' own, in order
-    for (const on of [false, true]) {
-      setHouse(on);
-      expect(ids(clanState)).toEqual(resumableAreaIds(clanState.walks));
-      expect(ids(legacyState)).toEqual(resumableAreaIds(clanState.walks).filter((id) => id !== 'house'));
-    }
-  });
 
   it('picked up again with the switch on: the same house, and the Ready card names it', async () => {
     const life = lifecycleHere();
@@ -922,39 +880,15 @@ describe('the house sounds like the den', () => {
 // docs/superpowers/plans/2026-11-21-old-house-step4-into-the-game.md, W1-W3;
 // the owner's change (2026-11-21): 150 🐾 after 2 Market Square walks.
 
-// Review Focus 5: a Legacy save never fetches the house's download nor keeps
-// its walk note, with the switch or without.
-describe('Legacy never fetches the house or keeps its note', () => {
+// Review Focus 5 (Legacy Edition, retired, used to refuse both): the house's download is fetched with the switch only.
+describe('the house is fetched with the switch only', () => {
   it('housePrefetch: Clan Edition with the switch only', () => {
     const clanState = createProgression(memStorage()).state;
-    const legacyState = { ...clanState, edition: 'legacy' };
     setHouse(true);
-    expect(housePrefetch(legacyState)).toBe(false);
     expect(housePrefetch(clanState)).toBe(true);
     setHouse(false);
     expect(housePrefetch(clanState)).toBe(false);
-    expect(housePrefetch(legacyState)).toBe(false);
   });
-
-  it('a Legacy save whose place is the house walks her own place on Explore, and fetches no house pack', async () => {
-    setHouse(true);
-    const storage = memStorage();
-    storage.setItem('whisker-walk-save', JSON.stringify({
-      version: 4, edition: 'legacy', area: 'house', points: 0,
-      walks: { neighborhood: 4, market: 2, house: 3 },
-      unlocked: { areas: ['neighborhood', 'market', 'house'] },
-    }));
-    const c = controlledLoader();
-    const life = lifecycleHere({ areas: c.areas, storage });
-    expect(life.progression.state.edition).toBe('legacy');
-    // what main.js does at boot: her own place, the den, and the house only when housePrefetch says so
-    if (housePrefetch(life.progression.state)) c.areas.prefetch('house');
-    expect(await life.w.beginWalkFromHomebase({ duskMode: false })).toBe('started');
-    expect(life.getSession().areaId).not.toBe('house');
-    expect(life.getSession().areaId).toBe('neighborhood');
-    life.w.endWalk();
-    expect(c.calls.house).toBeUndefined();
-  }, 90_000);
 });
 
 describe('the Old House unlock in the real catalog', () => {
@@ -1001,15 +935,6 @@ describe('the Old House unlock in the real catalog', () => {
     expect(q.isUnlocked('areas', 'house')).toBe(false);
   });
 
-  it('Legacy has no offer: locked away like every Clan-only place', () => {
-    const p = createProgression(memStorage());
-    p.setEdition('legacy');
-    p.addPoints(1000);
-    for (let i = 0; i < 2; i++) p.completeWalk('neighborhood');
-    for (let i = 0; i < 2; i++) p.completeWalk('market');
-    expect(p.buy('areas', 'house')).toBe(false);
-    expect(p.state.unlocked.areas).not.toContain('house');
-  });
 });
 
 // Old House step 4, Task 5 (the controller's P-3, from Task 4; Review Focus 5):
@@ -1018,17 +943,6 @@ describe('the Old House unlock in the real catalog', () => {
 describe('the old house front on a town walk', () => {
   const townWalk = (life, o) => walk(life, (w) => w.startWalk({ duskMode: false, areaOverride: 'neighborhood' }), o);
 
-  it('a Legacy town has no old house front', () => {
-    const life = lifecycleHere();
-    life.progression.setEdition('legacy');
-    let front = 'not looked';
-    const r = townWalk(life, { keep: (s) => {
-      front = s.scene.getObjectByName('oldhousefront');
-      expect(s.gates).toBe(NO_GATES);
-    } });
-    expect(r.areaId).toBe('neighborhood');
-    expect(front).toBeUndefined();
-  }, 90_000);
 
   it('a Clan Edition town walk owning nothing has one, and its door asks', () => {
     const life = lifecycleHere();

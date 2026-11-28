@@ -275,7 +275,6 @@ describe('words follow the set in use, also when it changes after the game has l
     move: FIGHT_MOVES[0].name,
     ask: BORDER_ASK.ask,
     ring: ISLAND_SCENICS.find((s) => s.id === 'meeting-ring').label,
-    note: phrase('edition.note'),
   });
 
   it('every one of these changes with the set, and comes back with the family\'s', () => {

@@ -72,7 +72,7 @@ describe('world map: gate place circles (I1)', () => {
 
   it('both editions, both word sets', () => {
     setTele(true);
-    for (const edition of ['canon', 'legacy']) {
+    for (const edition of ['canon']) {
       const m = worldMapModel(save({ reef: 1, crystal: 1, moon: 1 }, edition), CATALOG);
       expect(find(m, 'reef').name, edition).toBe('The Reef');
       expect(find(m, 'crystal').name, edition).toBe('The Crystal Cave');

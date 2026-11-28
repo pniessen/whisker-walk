@@ -160,25 +160,5 @@
     "toast: Marmalade hisses and backs away… 😾"
    ]
   }
- },
- "legacyEdition": {
-  "clanmateAtHome": [],
-  "stray": {
-   "Pickles": [
-    "toast: You met Pickles! ♡",
-    "toast: Pickles is now your friend! ♥",
-    "toast: Pickles is your BEST friend! 💕"
-   ],
-   "Marmalade": [
-    "toast: You met Marmalade! ♡",
-    "toast: Marmalade is now your friend! ♥",
-    "toast: Marmalade is your BEST friend! 💕"
-   ]
-  },
-  "strayTurnsCross": {
-   "Pickles": [
-    "toast: Pickles hisses and backs away… 😾"
-   ]
-  }
  }
 }

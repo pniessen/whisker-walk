@@ -2,7 +2,7 @@
 // handed, for a test: teleKit({ coopReady, couch }) -> the chunk's module. Overrides replace a piece (a couch table, say).
 import { teleOn } from '../../src/teleflag.js';
 import { greenhouseOn } from '../../src/greenhouseflag.js';
-import { placeName, isClanEdition } from '../../src/edition.js';
+import { placeName } from '../../src/edition.js';
 import { walkOnMove } from '../../src/gatecross.js';
 import { lower } from '../../src/territories.js';
 import { padTag } from '../../src/tvseam.js';
@@ -12,6 +12,6 @@ import { CATALOG } from '../../src/progression.js';
 import * as t from '../../src/teleport.js';
 
 export async function teleKit(overrides = {}) {
-  t.setup({ teleOn, greenhouseOn, placeName, walkOnMove, lower, padTag, escapeHtml, coopReady, catalog: CATALOG, isClan: isClanEdition, couch: () => false, ...overrides });
+  t.setup({ teleOn, greenhouseOn, placeName, walkOnMove, lower, padTag, escapeHtml, coopReady, catalog: CATALOG, isClan: () => true, couch: () => false, ...overrides });
   return t;
 }

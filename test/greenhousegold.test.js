@@ -58,8 +58,7 @@ describe('the totals', () => {
       setTele(on);
       try {
         expect(goldForEdition('canon', CATALOG).size).toBe(CLAN_TOTAL);
-        expect(goldForEdition('legacy', CATALOG).size).toBe(EVERYDAY_TOTAL);
-        for (const e of ['canon', 'legacy']) for (const m of GOLD) expect(goldForEdition(e, CATALOG).has(m.id), `${e} ${m.id}`).toBe(true);
+        for (const e of ['canon']) for (const m of GOLD) expect(goldForEdition(e, CATALOG).has(m.id), `${e} ${m.id}`).toBe(true);
       } finally { setTele(null); }
     }
     expect(CATALOG.areas.greenhouse.edition).toBeUndefined();

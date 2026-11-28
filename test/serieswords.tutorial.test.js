@@ -12,7 +12,7 @@
 //   table       every line as it is written, both forms, slots unfilled
 //   filled      every line with each slot filled from the game's own tables
 //   nextThing   the home line the game really picks, for a set of saves, in
-//               Clan Edition and in Legacy Edition
+//               the one edition
 //
 // See test/serieswords.test.js for what the snapshot is for. Re-record ONLY
 // when the owner or the older playtester has asked for a wording change in
@@ -21,7 +21,7 @@ import { describe, it, expect } from 'vitest';
 import { WORDS, SLOTS, bothForms } from '../src/tutorialwords.js';
 import { nextThing } from '../src/ui/nextthing.js';
 import { createProgression, CATALOG, rankFor } from '../src/progression.js';
-import { placeName, accessoryName } from '../src/edition.js';
+import { placeName } from '../src/edition.js';
 import { HOMES } from '../src/clanhomes.js';
 import { clanCast } from '../src/clancast.js';
 import { CAT_NAMES, isKittypetName } from '../src/straynames.js';
@@ -50,7 +50,7 @@ function slotValues() {
     place: placeName('neighborhood', 'canon', CATALOG),         // the street, under its Clan Edition name
     place2: placeName('park', 'canon', CATALOG),                // a second place, for the line that names two
     place3: placeName('seaside', 'canon', CATALOG),             // and a third, for the line that names three
-    thing: accessoryName(CATALOG.accessories.warpaint, 'canon'), // the prize whose name carries the group word
+    thing: CATALOG.accessories.warpaint.name, // the prize whose name carries the group word
     n: 3,
     rank: rankFor(0).next.title,                                // the player's points ladder (not a group rank)
   };
@@ -96,7 +96,7 @@ function snapshot() {
     table: Object.fromEntries(Object.keys(WORDS).map((id) => [id, { touch: WORDS[id].touch, keys: WORDS[id].keys }])),
     slotsFilledWith: slots,
     filled: Object.fromEntries(Object.keys(WORDS).map((id) => [id, bothForms(id, slots)])),
-    nextThing: { clanEdition: homeLines('canon'), legacyEdition: homeLines('legacy') },
+    nextThing: { clanEdition: homeLines('canon') }, // (the Legacy half is gone: Legacy Edition is retired)
   };
 }
 

@@ -116,7 +116,6 @@ function snapshot(keep = seriesKeep) {
       beforeAPick: homeFor('canon', { keep }),
       picked: Object.fromEntries(CLANS.map((id) => [id, homeFor('canon', { mine: id, keep }).colony])),
     },
-    legacyEdition: homeFor('legacy', { keep }),
   });
 }
 

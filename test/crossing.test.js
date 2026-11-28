@@ -338,14 +338,6 @@ describe('crossing together in a room with an older build', () => {
     expect(b.endWalk).not.toHaveBeenCalled();
   });
 
-  it('a Legacy guest is never told the Clan town word', () => {
-    const { crossing, s, toasts } = room({ selfId: 'c', edition: 'legacy', remotes: [{ playerId: 'a', petName: 'Pip' }] });
-    s.areaId = 'woods';
-    crossing.onRemote(s, ev({ id: 'a', to: 'neighborhood' }));
-    const name = placeName('neighborhood', 'legacy', CATALOG).replace(/^The /, 'the ');
-    expect(toasts[0]).toContain(name);
-    expect(toasts[0]).not.toContain(PLACE_WORDS.town);
-  });
 
   it('cancel and a lock change after the host said yes leave Off we go, and it ends once', () => {
     const { crossing, s, overlay, endWalk } = room();

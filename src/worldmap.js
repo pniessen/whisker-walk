@@ -23,7 +23,7 @@
 // The world map's bigger words leave no room for it on the Moor's north edge
 // beside the name, so it sits in the bend of her river instead. Her board's
 // CAMP_AT is kept.
-import { placeName, areaInEdition, areaShown } from './edition.js';
+import { placeName, areaShown } from './edition.js';
 import { words } from './wordset.js';
 import { STAR, territoryMapModel, placeState } from './territories.js';
 
@@ -136,18 +136,18 @@ export function worldMapModel(state, catalog, { touch = false } = {}) {
       const [x, y] = BOARD_AT[r.id];
       return { ...r, kind: 'board', x, y, r: PLACE_R, ...(r.camp ? { camp: { ...r.camp, x: x + WORLD_CAMP_OFF[0], y: y + WORLD_CAMP_OFF[1] } } : {}) };
     }),
-    ...STREET_PLACES.filter((p) => areaShown(catalog?.areas?.[p.areaId], edition)).map((p) => ({
+    ...STREET_PLACES.filter((p) => areaShown(catalog?.areas?.[p.areaId])).map((p) => ({
       id: p.id, areaId: p.areaId, x: p.x, y: p.y, r: p.r,
       // (a street place the catalog does not have yet is not built)
       kind: 'street', name: placeName(p.areaId, edition, catalog), status: catalog?.areas?.[p.areaId] ? 'built' : 'soon', camp: null,
       ...placeState(state, catalog, p.areaId, { touch }),
     })),
-    ...GATE_PLACES.filter((p) => areaShown(catalog?.areas?.[p.areaId], edition) && Number(state?.walks?.[p.id]) >= 1).map((p) => ({
+    ...GATE_PLACES.filter((p) => areaShown(catalog?.areas?.[p.areaId]) && Number(state?.walks?.[p.id]) >= 1).map((p) => ({
       id: p.id, areaId: p.areaId, x: p.x, y: p.y, r: p.r,
       kind: 'gate', afar: AFAR_IDS.includes(p.id), name: placeName(p.areaId, edition, catalog), status: 'built', camp: null,
       ...placeState(state, catalog, p.areaId, { touch }),
     })),
-    ...TOWN_PLACES.filter((p) => areaInEdition(catalog?.areas?.[p.areaId], edition)).map((p) => ({
+    ...TOWN_PLACES.map((p) => ({
       id: p.id, areaId: p.areaId, x: p.x, y: p.y, r: p.r,
       kind: 'town', name: words().PLACE_WORDS[p.id], status: catalog?.areas?.[p.areaId] ? 'built' : 'soon', camp: null,
       ...placeState(state, catalog, p.areaId, { touch }),

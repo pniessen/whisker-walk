@@ -1269,7 +1269,6 @@ describe('game/walk.js — where a legendary cat may appear', () => {
     expect(keep).toBeGreaterThan(setArea);
     const line = src.slice(keep, src.indexOf(';\n', keep));
     expect(line).toContain('strayCats.strays.some((s) => s.wanderer)');
-    expect(line).toContain('isClanEdition(progression.state)');
     expect(line).toContain('!state.colony?.cats?.some((c) => c.name === wanderName)');
     expect(line).toContain('wanderArrivalLine(wanderName) : null');
     expect(src).not.toContain('hud.toast(wanderArrivalLine(');
@@ -1590,15 +1589,6 @@ describe('createStrayCats — the extras wear the kittypet collar', () => {
     expect(clanCollar('Marmalade')).toBe('bell');
     expect(m.group.getObjectByName('collar').children).toHaveLength(2);   // ring and bell
     m.group.getObjectByName('collar').traverse((o) => { if (o.isMesh) expect(o.userData.noCast).toBe(true); });
-  });
-  it('in Legacy neither wears one', () => {
-    const legacy = (n) => housecatCollar({ edition: 'legacy' }, n);
-    const cats = createStrayCats(fakeScene(), AREA, 0, mulberry32(1), {
-      extras: [{ name: 'Duchess', rng: mulberry32(2) }, { name: 'Marmalade', rng: mulberry32(3), spot: { x: 0, z: 0 }, wanderer: true }],
-      collarFor: legacy,
-    });
-    expect(cats.strays).toHaveLength(2);
-    for (const s of cats.strays) expect(s.group.getObjectByName('collar')).toBeFalsy();
   });
 });
 

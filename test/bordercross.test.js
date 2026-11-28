@@ -108,13 +108,6 @@ describe('crossingOutcome', () => {
     const r = crossingOutcome({ ...base, clan: true, pick: () => false });
     expect(r).toEqual({ picked: false, lines: ['Next stop: the Moor! 🧭'] });
   });
-  it('legacy never picks', () => {
-    const pick = vi.fn();
-    const r = crossingOutcome({ ...base, clan: false, together: ['Pip'], pick, edition: 'legacy' });
-    expect(pick).not.toHaveBeenCalled();
-    expect(r.lines).toHaveLength(1);
-    expect(r.picked).toBe(false);
-  });
 });
 
 describe('decideBorderCross', () => {

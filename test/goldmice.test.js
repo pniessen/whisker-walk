@@ -52,8 +52,9 @@ describe('GOLD_MICE', () => {
     for (const id of ids) expect(KNOWN_GOLD.has(id)).toBe(true);
   });
 
-  it('the Legacy (everyday) total is pinned here and nowhere else: 52', () => {
-    expect(goldForEdition('legacy', CATALOG).size).toBe(52);
+  it('the counter shows every mouse (Legacy Edition, which left the clan territories out, is retired)', () => {
+    expect(goldForEdition().size).toBe(GOLD_TOTAL);
+    expect(goldForEdition('legacy', CATALOG).size).toBe(GOLD_TOTAL);
   });
 
   it('GOLD_TOTAL is 78', () => {

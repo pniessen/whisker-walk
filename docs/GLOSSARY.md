@@ -66,7 +66,7 @@ comments. The prefix usually tells you the family.
 
 | Term | Meaning | Where to read |
 |---|---|---|
-| Canon / Clan Edition, Legacy Edition | The two editions that share one save | `specs/2026-10-31-editions-and-territories-design.md` |
+| Canon / Clan Edition | The one edition (Legacy Edition, which hid the clan layer, was retired 2026-11-28; a stored 'legacy' loads as canon) | `specs/2026-10-31-editions-and-territories-design.md` |
 | Visit milestones | The visit counter and its celebrations | `specs/2026-10-25-whisker-walk-visit-milestones-design.md` |
 | Redeem codes | Code table and cooldown rules | `specs/2026-10-25-whisker-walk-redeem-codes-design.md` |
 | Cat builder, cat body | Custom cats and the wrap-around-stripe body | `specs/2026-10-31-cat-builder-design.md`, `specs/2026-10-31-cat-body-design.md` |

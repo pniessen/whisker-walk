@@ -262,7 +262,6 @@ describe('three golden mice', () => {
   it('the totals are 71 (Clan) and 47 (everyday) with Snowville\'s three', () => {
     expect(GOLD_TOTAL).toBe(CLAN_TOTAL);
     expect(goldForEdition('canon', CATALOG).size).toBe(CLAN_TOTAL);
-    expect(goldForEdition('legacy', CATALOG).size).toBe(EVERYDAY_TOTAL);
   });
 });
 

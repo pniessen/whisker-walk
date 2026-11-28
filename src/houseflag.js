@@ -15,7 +15,6 @@
 // (world/areas.js's `house` pack), which main.js starts at boot when
 // housePrefetch says so, and every house start waits for it through walk.js's
 // startWalkWhenReady, like a walk anywhere else.
-import { isClanEdition } from './edition.js';
 
 let forced = null;
 
@@ -35,17 +34,14 @@ export function setHouse(value) {
   forced = value === null || value === undefined ? null : !!value;
 }
 
-// The places a walk note may name (W3): in Clan Edition every id, the house
-// among them, with the switch or without; in Legacy less the house, so a
-// house walk left there is dropped rather than picked up. An array in
-// (roofsflag.js's resumableAreaIds), an array out: main.js hands readResume
-// resumableHouseIds(..., progression.state).
-export function resumableHouseIds(ids, state) {
-  return isClanEdition(state) ? ids : ids.filter((id) => id !== 'house');
+// The places a walk note may name (W3): every id, the house among them, with the switch or without.
+// An array in (roofsflag.js's resumableAreaIds), an array out: main.js hands readResume
+// resumableHouseIds(..., progression.state). (Legacy Edition used to drop the house here; it is retired.)
+export function resumableHouseIds(ids) {
+  return ids;
 }
 
-// Whether main.js fetches the house's download at boot (W3): with the switch,
-// in Clan Edition only. Legacy never fetches it.
-export function housePrefetch(state) {
-  return houseOn() && isClanEdition(state);
+// Whether main.js fetches the house's download at boot (W3): with the switch.
+export function housePrefetch() {
+  return houseOn();
 }

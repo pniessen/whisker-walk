@@ -7,7 +7,7 @@ stubCanvasDocument();
 
 const { CATALOG, createProgression } = await import('../src/progression.js');
 const { setTele } = await import('../src/teleflag.js');
-const { areaInEdition, areaShown, effectiveArea, placeName } = await import('../src/edition.js');
+const { areaShown, effectiveArea, placeName } = await import('../src/edition.js');
 const { walkOnMove, pickOnCrossing } = await import('../src/gatecross.js');
 const { placeState } = await import('../src/territories.js');
 const { memStorage } = await import('./helpers/walkharness.js');
@@ -126,9 +126,8 @@ describe('the catalog row', () => {
   });
   it('with the gates switch off nothing shows it: not in either edition, not bought, not set, not her walk, not a hint', () => {
     setTele(false);
-    for (const edition of ['canon', 'legacy']) {
+    for (const edition of ['canon']) {
       expect(areaShown(CATALOG.areas.reef, edition), edition).toBe(false);
-      expect(areaInEdition(CATALOG.areas.reef, edition), edition).toBe(true);
       const p = save({ edition });
       expect(p.canBuy('areas', 'reef'), edition).toBe(false);
       expect(p.buy('areas', 'reef')).toBe(false);
@@ -142,7 +141,7 @@ describe('the catalog row', () => {
   });
   it('with the switch on it is a free place after 2 Seaside walks, both editions', () => {
     setTele(true);
-    for (const edition of ['canon', 'legacy']) {
+    for (const edition of ['canon']) {
       expect(areaShown(CATALOG.areas.reef, edition)).toBe(true);
       const early = save({ edition });
       early.state.walks.seaside = 1;

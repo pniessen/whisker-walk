@@ -212,14 +212,6 @@ describe('the first pick opens that land and makes it today\'s walk', () => {
     expect(p.state.area).toBe('woods');
   });
 
-  it('Legacy Edition never picks, so nothing opens and nothing moves', () => {
-    const p = createProgression(seeded({ walks: { neighborhood: 2 }, edition: 'legacy' }));
-    expect(p.pickHome('woods')).toBe(false);
-    expect(p.state.clanPick.mine).toBe(null);
-    expect(p.state.area).toBe('neighborhood');
-    expect(p.isUnlocked('areas', 'woods')).toBe(false);
-  });
-
   it('junk is refused', () => {
     const p = createProgression(afterTwoWalks());
     for (const junk of ['nope', '__proto__', null, undefined, 3, 'neighborhood']) expect(p.pickHome(junk)).toBe(false);

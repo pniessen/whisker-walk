@@ -230,9 +230,7 @@ describe('the three golden mice', () => {
     const total = Object.values(GOLD_MICE).flat().length;
     expect(total).toBe(CLAN_TOTAL);
     expect(goldForEdition('canon', CATALOG).size).toBe(CLAN_TOTAL);
-    expect(goldForEdition('legacy', CATALOG).size).toBe(EVERYDAY_TOTAL);
     // the Moon has no catalog row yet, so its three count in both editions; with a row and no edition key they still do
-    expect(goldForEdition('legacy', { ...CATALOG, areas: { ...CATALOG.areas, moon: { name: 'The Moon' } } }).size).toBe(EVERYDAY_TOTAL);
   });
   it('each is inside the bounds, over open ground (clear of every collider) and in the walk\'s own spawn list', () => {
     const scene = { add() {}, remove() {} };

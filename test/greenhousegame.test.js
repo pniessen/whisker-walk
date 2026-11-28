@@ -57,12 +57,11 @@ describe('the flag', () => {
     expect(greenhouseOn()).toBe(false);
   });
 
-  for (const edition of ['canon', 'legacy']) {
+  for (const edition of ['canon']) {
     it(`starts a solo Greenhouse walk in ${edition}, glass and all`, async () => {
       setGreenhouse(true);
       const l = life();
       try {
-        l.progression.setEdition(edition);
         expect(await l.w.beginWalkFromHomebase({ duskMode: false })).toBe('started');
         const s = l.getSession();
         expect(s.areaId).toBe('greenhouse');

@@ -101,14 +101,6 @@ describe('Change place: the world map and its pop-up card', () => {
     });
   });
 
-  it('Legacy\'s picture cards say the same', () => {
-    const tap = renderPlacesSheetHtml(buildDressingModel(legacy, CATALOG, { touch: true }));
-    const click = renderPlacesSheetHtml(buildDressingModel(legacy, CATALOG));
-    expect(tap).toContain('<small>tap to go here</small>');
-    expect(tap).not.toContain('click to go here');
-    expect(click).toContain('<small>click to go here</small>');
-    expect(click).not.toContain('tap to go here');
-  });
 
   it('the dressing room reads touch from its getIsTouch when it draws', () => {
     let touch = true;

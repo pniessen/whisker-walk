@@ -240,9 +240,6 @@ describe('clanMomentDue', () => {
   it('is due in Clan Edition with no pick and two neighborhood walks', () => {
     expect(clanMomentDue(s(), CATALOG)).toBe(true);
   });
-  it('is not due in Legacy', () => {
-    expect(clanMomentDue(s({ edition: 'legacy' }), CATALOG)).toBe(false);
-  });
   it('is not due once she has picked her own clan', () => {
     for (const id of pickableClans()) expect(clanMomentDue(s({ clanPick: { mine: id, partner: null, partnerId: null } }), CATALOG)).toBe(false);
   });

@@ -252,8 +252,6 @@ describe('three golden mice', () => {
   it('the totals are 74 (Clan) and 50 (everyday): the three count in both editions', () => {
     expect(GOLD_TOTAL).toBe(CLAN_TOTAL);
     expect(goldForEdition('canon', CATALOG).size).toBe(CLAN_TOTAL);
-    expect(goldForEdition('legacy', CATALOG).size).toBe(EVERYDAY_TOTAL);
-    expect(goldForEdition('legacy', CATALOG).has('gm-jungle-1')).toBe(true);
   });
 });
 

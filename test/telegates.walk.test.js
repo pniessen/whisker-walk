@@ -55,13 +55,12 @@ function parkSave(p) {
   p.state.equipped.body = 'raincoat';
   p.addPoints(100);
 }
-const legacyParkSave = (p) => { parkSave(p); p.setEdition('legacy'); };
 
 const gateMeshes = (s) => { const out = []; s.scene.traverse((o) => { if (o.name === 'teleDisc') out.push(o); }); return out; };
 
 describe('the gates in a walk', () => {
-  it('the Park draws its gate (flag on), the Greenhouse its own, either edition; nothing without the flag', () => {
-    for (const save of [parkSave, legacyParkSave]) {
+  it('the Park draws its gate (flag on), the Greenhouse its own; nothing without the flag', () => {
+    for (const save of [parkSave]) {
       const h = walkHarness({ save });
       h.w.startWalk({});
       expect(gateMeshes(h.getSession()), save.name).toHaveLength(2); // the spike gate and the Moon gate (dormant)

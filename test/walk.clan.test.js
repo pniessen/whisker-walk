@@ -108,7 +108,6 @@ function inTheWoods(edition) {
   progression.completeWalk('neighborhood');
   expect(progression.buy('areas', 'woods')).toBe(true);
   progression.setArea('woods');
-  progression.setEdition(edition);
   return progression;
 }
 
@@ -122,7 +121,6 @@ function inTheRiver(edition) {
   progression.completeWalk('woods');
   expect(progression.buy('areas', 'river')).toBe(true);
   progression.setArea('river');
-  progression.setEdition(edition);
   return progression;
 }
 
@@ -136,7 +134,6 @@ function inTheMoor(edition) {
   progression.completeWalk('woods');
   expect(progression.buy('areas', 'moor')).toBe(true);
   progression.setArea('moor');
-  progression.setEdition(edition);
   return progression;
 }
 
@@ -153,7 +150,6 @@ function inThePines(edition) {
   progression.completeWalk('river');
   expect(progression.buy('areas', 'pines')).toBe(true);
   progression.setArea('pines');
-  progression.setEdition(edition);
   return progression;
 }
 
@@ -170,7 +166,6 @@ function inTheGorge(edition) {
   progression.completeWalk('moor');
   expect(progression.buy('areas', 'gorge')).toBe(true);
   progression.setArea('gorge');
-  progression.setEdition(edition);
   return progression;
 }
 
@@ -182,14 +177,16 @@ beforeEach(() => {
 });
 afterEach(() => { delete globalThis.document; vi.useRealTimers(); });
 
-describe('a Legacy walk', () => {
+// (Legacy Edition is retired: its quiet walks, which went to the Neighborhood, are gone. A save that came from Legacy walks
+// the place it stands in, see test/legacyretire.test.js.)
+describe('a walk in a clan place', () => {
   it('the rival patrol is gated on the edition and the picks', () => {
     const src = readFileSync('src/game/walk.js', 'utf8');
     expect(src).toMatch(/const picks = picksOf\(progression\.state\);/);
-    expect(src).toMatch(/rivalForWalk\(areaId, progression\.state\.edition, picks\)/);
+    expect(src).toMatch(/rivalFor\(areaId, picks\)/);
     expect(src).toMatch(/createRivalPatrol\(scene, areaId, \{\s*picks,/);
     expect(src).toMatch(/createMarkContest\(\{\s*picks,/);
-    expect(src).not.toMatch(/\brivalFor\(/);
+    expect(src).not.toMatch(/rivalForWalk/);
     // picks is computed before the rival's branch, not inside it
     expect(src.indexOf('const picks = picksOf(')).toBeLessThan(src.indexOf("The rival's border and its patrol"));
   });
@@ -200,7 +197,7 @@ describe('a Legacy walk', () => {
     expect(src).toContain(line);
     expect(src.indexOf(line)).toBeLessThan(src.indexOf("The rival's border and its patrol"));
     expect(src.indexOf(line)).toBeGreaterThan(src.indexOf('const picks = picksOf('));
-    expect(src).toContain('if (isDen || clanHome || !rivalForWalk(');
+    expect(src).toContain('if (isDen || clanHome || !rivalFor(');
     expect(src).toContain('session.clanHome = clanHome;');
     expect(src).toContain('clanPaid: { friend: 0, boop: 0, patrol: 0 }');
   });
@@ -218,48 +215,7 @@ describe('a Legacy walk', () => {
     expect(src).toContain('hud.setArea(placeName(areaId, progression.state.edition, CATALOG) || areaData.name)');
   });
 
-  it('a Legacy kid whose place is the Woods walks the Neighborhood and keeps the Woods', () => {
-    const progression = inTheWoods('legacy');
-    const life = lifecycle(progression);
-    expect(() => life.beginWalkFromHomebase({})).toThrow(STOP);
-    expect(builtAreas).toEqual(['neighborhood']);
-    expect(progression.state.area).toBe('woods');
-  });
-
-  it('a Legacy kid whose place is the River walks the Neighborhood and keeps the River', () => {
-    const progression = inTheRiver('legacy');
-    const life = lifecycle(progression);
-    expect(() => life.beginWalkFromHomebase({})).toThrow(STOP);
-    expect(builtAreas).toEqual(['neighborhood']);
-    expect(progression.state.area).toBe('river');
-  });
-
-  it('a Legacy kid whose place is the Moor walks the Neighborhood and keeps the Moor', () => {
-    const progression = inTheMoor('legacy');
-    const life = lifecycle(progression);
-    expect(() => life.beginWalkFromHomebase({})).toThrow(STOP);
-    expect(builtAreas).toEqual(['neighborhood']);
-    expect(progression.state.area).toBe('moor');
-  });
-
-  it('a Legacy kid whose place is the Pines walks the Neighborhood and keeps the Pines', () => {
-    const progression = inThePines('legacy');
-    const life = lifecycle(progression);
-    expect(() => life.beginWalkFromHomebase({})).toThrow(STOP);
-    expect(builtAreas).toEqual(['neighborhood']);
-    expect(progression.state.area).toBe('pines');
-  });
-
-  // Review Focus 5: a save with the Gorge open, played in Legacy.
-  it('a Legacy kid whose place is the Gorge walks the Neighborhood and keeps the Gorge', () => {
-    const progression = inTheGorge('legacy');
-    const life = lifecycle(progression);
-    expect(() => life.beginWalkFromHomebase({})).toThrow(STOP);
-    expect(builtAreas).toEqual(['neighborhood']);
-    expect(progression.state.area).toBe('gorge');
-  });
-
-  it('in Clan Edition a save whose place is the Gorge walks the Gorge', () => {
+  it('a save whose place is the Gorge walks the Gorge', () => {
     const progression = inTheGorge('canon');
     const life = lifecycle(progression);
     expect(() => life.beginWalkFromHomebase({})).toThrow(STOP);
@@ -267,19 +223,7 @@ describe('a Legacy walk', () => {
     expect(progression.state.area).toBe('gorge');
   });
 
-  // Review Focus 5: a Legacy kid joining a Gorge co-walk walks the Gorge as an
-  // override (the lobby hands startWalk areaOverride), and keeps their place.
-  it('a Legacy joiner who has never opened the Gorge walks it as an override', () => {
-    const progression = createProgression(memStorage());
-    progression.setEdition('legacy');
-    const life = lifecycle(progression);
-    expect(() => life.startWalk({ areaOverride: 'gorge', roomSeed: 5 })).toThrow(STOP);
-    expect(builtAreas).toEqual(['gorge']);
-    expect(progression.state.area).toBe('neighborhood');
-    expect(progression.state.unlocked.areas).not.toContain('gorge');
-  });
-
-  it('in Clan Edition the same save walks the Woods', () => {
+  it('a save whose place is the Woods walks the Woods', () => {
     const progression = inTheWoods('canon');
     const life = lifecycle(progression);
     expect(() => life.beginWalkFromHomebase({})).toThrow(STOP);
@@ -287,16 +231,7 @@ describe('a Legacy walk', () => {
     expect(progression.state.area).toBe('woods');
   });
 
-  it('a Legacy room start proposes the Neighborhood', () => {
-    const progression = inTheWoods('legacy');
-    const startRoomTogether = vi.fn();
-    const life = lifecycle(progression, { pendingRoom: {}, startRoomTogether });
-    life.beginWalkFromHomebase({});
-    expect(startRoomTogether).toHaveBeenCalledWith({ area: 'neighborhood', dusk: false });
-    expect(progression.state.area).toBe('woods');
-  });
-
-  it('a Clan Edition room start proposes the Woods', () => {
+  it('a room start proposes the Woods', () => {
     const progression = inTheWoods('canon');
     const startRoomTogether = vi.fn();
     const life = lifecycle(progression, { pendingRoom: {}, startRoomTogether });
@@ -318,7 +253,7 @@ describe('the clan in the walk (source pins)', () => {
   it('names the clan cats only in Clan Edition', () => {
     const s = src();
     const call = s.slice(s.indexOf('createClanCats(scene,'), s.indexOf('NO_CLAN_CATS', s.indexOf('createClanCats(scene,')));
-    expect(call).toContain('showNames: isClanEdition(');
+    expect(call).toContain('showNames: true');
   });
 
   it('joins campMarker to the session literal, never assigned before it exists', () => {
@@ -366,7 +301,7 @@ describe('the clan in the walk (source pins)', () => {
     const call = s.slice(at, s.indexOf('NO_INTRUDERS', at));
     expect(call).toContain('createIntruders(scene, areaId,');
     expect(call).toContain('!isDen');
-    expect(call).toContain('showNames: isClanEdition(');
+    expect(call).toContain('showNames: true');
     expect(call).toContain('isHostile({ clan }, { clanHome, picks })');
     expect(call).toContain('audio.hiss()');
     const build = call.slice(call.indexOf('onBuild'));
@@ -406,12 +341,6 @@ describe('the clan in the walk (source pins)', () => {
     const s = readFileSync('src/game/walk.js', 'utf8');
     const roster = s.slice(s.indexOf('net.onRoster('), s.indexOf('net.onState('));
     expect(roster).toMatch(/if \(!liveIds\.has\(r\.playerId\)\) \{ remotes\.remove\(r\.playerId\); session\.intruders\.dropHolder\(r\.playerId\); \}/);
-  });
-
-  it('Legacy never shows the panel: it can never be at home', async () => {
-    const { clanHomeFor } = await import('../src/clancast.js');
-    expect(clanHomeFor('woods', 'legacy', ['woods'])).toBe(false);
-    expect(clanHomeFor('woods', 'canon', ['woods'])).toBe(true);
   });
 
   it('walk.js builds the fight camera from the area\'s trees only where a fight can happen, and lets it go at the end', () => {
@@ -484,7 +413,7 @@ describe('the border dressing in the walk (source pins)', () => {
     const call = s.search(/addBorderDressing\(scene, areaId(, \{ ground \})?\)/);
     expect(call).toBeGreaterThan(build);
     expect(call).toBeLessThan(s.indexOf('createContactShadows('));
-    expect(s).toMatch(/const dressing = !isDen && isClanEdition\(state\) \? addBorderDressing\(scene, areaId(, \{ ground \})?\) : null;/);
+    expect(s).toMatch(/const dressing = !isDen \? addBorderDressing\(scene, areaId(, \{ ground \})?\) : null;/);
   });
 
   it('its colliders join the live list after clanArea is frozen and clearSpot, beside the scratch posts', () => {
@@ -521,7 +450,7 @@ describe('a crossing ends the walk the normal way (source pins)', () => {
     const s = src();
     expect(s).toMatch(/crossLines\.map\(\(l\) => `<div class="best-line">\$\{escapeHtml\(l\)\}<\/div>`\)/);
     expect(s.indexOf('${crossHtml}')).toBeLessThan(s.indexOf('id="btn-summary-continue"'));
-    expect(s).toContain('lastCrossing = { to: crossTo, picked: out.picked, clan }');
+    expect(s).toContain('lastCrossing = { to: crossTo, picked: out.picked, clan: true }');
     // the lifecycle hands takeCrossing to main.js (no walk has crossed yet)
     expect(lifecycle(createProgression(memStorage())).takeCrossing()).toBe(null);
   });
@@ -570,7 +499,7 @@ describe('fights teach moves and leave scars (source pins)', () => {
 
   it('walk start keeps the moves granted on load on the session, Clan Edition only; main.js toasts them on the first engage (R18, final review 1)', () => {
     const s = src();
-    expect(s).toContain('session.moveLines = isClanEdition(state) ? progression.takeNewMoves().map(unlockToast) : null;');
+    expect(s).toContain('session.moveLines = progression.takeNewMoves().map(unlockToast);');
     expect(s).not.toMatch(/hud\.toast\(unlockToast\(/);
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
     const on = main.indexOf("bus.on('player:lockchange'");
