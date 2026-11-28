@@ -9,6 +9,7 @@
 //   * ZOOMIES (session.wasZooming): a wake of dust behind her.
 // Reduced motion: the sounds only. Lite: fewer points. The bare rung hides Points in one place (render/baregate.js). No random number (a hash of a counter) and no clock of its own (summed dt).
 // Where things are comes from the plan's own rows (houseplan.js): nothing is invented, nothing is drawn.
+// Pass 10 lends the pool out (emit, glints, puff, facing) to housenight.js (a mouse along the skirting) and houseseasons.js (a sparkle when a jigsaw piece goes in).
 // =============================================================================
 import * as THREE from 'three';
 import { hash01 } from './builder.js';
@@ -82,7 +83,7 @@ export function createHouseVoice({ scene = null, audio = null, reducedMotion = f
   const h = (k) => hash01(seq, k, SALT);
   const n = (full) => Math.max(1, Math.round(full * K));
   const ready = (kind) => { if (clock < (cool[kind] ?? -1)) return false; cool[kind] = clock + VX.gap; st.counts[kind]++; return true; };
-  const take = (life, o) => { const p = ps[head]; head = (head + 1) % N; seq++; return Object.assign(p, { t0: clock, life, mode: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ay: 0, floor: -99, fade: 0.5, size: 0.14, rgb: DUST, g: 0.8, fl: 0, fw: 9, ph: h(1) * TAU, delay: 0, a0: 0, spin: 0, r0: 0, r1: 0, y0: 0, y1: 0, dur: 1, bob: 0 }, o); };
+  const take = (life, o) => { const p = ps[head]; head = (head + 1) % N; seq++; return Object.assign(p, { t0: clock, life, mode: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ay: 0, floor: -99, fade: 0.5, size: 0.14, rgb: DUST, g: 0.8, fl: 0, fw: 9, ph: h(1) * TAU, delay: 0, a0: 0, spin: 0, r0: 0, r1: 0, y0: 0, y1: 0, dur: 1, bob: 0, hold: 0 }, o); };
   const say = (at, fn) => { queue.push({ at: clock + at, fn }); };
   const live = () => { let k = 0; for (const p of ps) { const a = clock - p.t0 - (p.delay || 0); if (p.t0 >= 0 && a >= 0 && a <= p.life) k++; } return k; };
 
@@ -161,7 +162,7 @@ export function createHouseVoice({ scene = null, audio = null, reducedMotion = f
   function at(i, out) {
     const p = ps[i]; const age = clock - p.t0 - (p.delay || 0); out.a = 0;
     if (p.t0 < 0 || age < 0 || age > p.life) return out;
-    if (p.mode === 0) { out.x = p.x + p.vx * age; out.z = p.z + p.vz * age; out.y = Math.max(p.floor, p.y + p.vy * age + 0.5 * p.ay * age * age); }
+    if (p.mode === 0) { const ag = p.hold > 0 && age > p.hold ? p.hold : age; out.x = p.x + p.vx * ag; out.z = p.z + p.vz * ag; out.y = Math.max(p.floor, p.y + p.vy * age + 0.5 * p.ay * age * age); }
     else { const u = sst(age / p.dur); const r = p.r0 + (p.r1 - p.r0) * u; const a = p.a0 + p.spin * age; out.x = c.x + Math.cos(a) * r; out.z = c.z + Math.sin(a) * r; out.y = p.y0 + (p.y1 - p.y0) * u; }
     const env = Math.min(1, age / 0.12) * Math.min(1, (p.life - age) / p.fade);
     out.a = Math.max(0, p.g * env * (1 - p.fl + p.fl * (0.5 + 0.5 * Math.sin(age * p.fw + p.ph)))); out.size = p.size; out.rgb = p.rgb;
@@ -184,5 +185,7 @@ export function createHouseVoice({ scene = null, audio = null, reducedMotion = f
     if (any) for (const k of ['position', 'color', 'aSize']) geo.attributes[k].needsUpdate = true;
   }
   function dispose() { if (disposed) return; disposed = true; offs.forEach((o) => o?.()); scene?.remove(points); geo.dispose(); mat.dispose(); dot?.dispose?.(); }
-  return { update, dispose, step, at, live, ps, queue, state: st, points, meow() { st.meowed = true; }, land() { st.landed = true; }, get size() { return N; } };
+  // beauty pass 10 (housenight.js, housetales): the same pool lends a few points to the night's small life (a mouse, a sparkle at the jigsaw). `emit(life, o)` takes one point (`hold`: s after which it stops moving); nothing is allocated.
+  const emit = (life, o) => { if (disposed) return null; return take(life, o); };
+  return { update, dispose, step, at, live, ps, queue, state: st, points, emit, glints, puff, get facing() { return c; }, meow() { st.meowed = true; }, land() { st.landed = true; }, get size() { return N; } };
 }
