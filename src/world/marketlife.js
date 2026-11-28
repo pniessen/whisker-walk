@@ -105,6 +105,8 @@ import { createCreatures } from './marketcreatures.js';
 import { createMarketWeather } from './marketweather.js';
 import { createVista } from './marketvista.js';
 import { seasonOf, applySeason, createDrift } from './marketseason.js';
+import { createRhythm } from './marketrhythm.js';
+import { nightOn } from './marketnight.js';
 
 export const MARKET_BUCKET_ID = 'market-bucket-1';
 const CRATE_KIND = 'applecrate';
@@ -184,6 +186,8 @@ export function createMarketLife(area, ctx = {}) {
   const weather = scene && react && ctx.force !== 'off' ? createMarketWeather(scene, area, { reducedMotion, tier: ctx.tier, dusk: ctx.dusk, now: ctx.now, weather: ctx.weather, sun: ctx.sun, fill: ctx.fill, force: ctx.force, festival: ctx.festival, night: ctx.night }) : null;
   // beauty pass 7 (marketvista.js): five photogenic spots tuned for the play camera and a golden moment; ctx.vista 'off' is the square without them (a picture's 'before'), ctx.vgold a picture's quick moment
   const vista = weather && ctx.vista !== 'off' ? createVista({ reducedMotion, force: !!ctx.vgold }) : null;
+  // beauty pass 10 (marketrhythm.js): the square's people and rhythm, one pooled Points and the stallholders' left arm
+  const rhythm = scene && react && ctx.rhythm !== 'off' ? createRhythm(scene, area, { reducedMotion, tier: ctx.tier, season, dusk: ctx.dusk, night: nightOn(ctx), ground: ctx.ground }) : null;
   let greeted = false;
   const still = reducedMotion || lite;
   const smoke = scene && !lite && area?.chimneys?.length ? createRoofsSmoke(scene, area.chimneys, { reducedMotion }) : null;
@@ -365,6 +369,7 @@ export function createMarketLife(area, ctx = {}) {
         weather?.update(dt, t, catPos, camera, part, session, sound);
         if (area?.look?.lantern && (!ctx.dusk || weather)) area.look.lantern.emissiveIntensity = (ctx.dusk ? LANTERN_MAX : LANTERN_DAY + (LANTERN_MAX - LANTERN_DAY) * close * 0.85) + (weather?.glow ?? 0);
         creatures?.update(dt, t, catPos, { part, tone: react.uMkTone.value, dusk: !!ctx.dusk });
+        rhythm?.update(dt, t, catPos, camera, session, sound, react.uMkTone.value, spot.speed, spot.still);
         sound?.zones(dt, catPos);
         if (!greeted && catPos && sound) greeted = sound.greetNear(catPos);
         if (!reducedMotion) react.uMkR.value = t;
@@ -422,6 +427,7 @@ export function createMarketLife(area, ctx = {}) {
       smoke?.dispose();
       drift?.dispose();
       creatures?.dispose();
+      rhythm?.dispose();
       weather?.dispose();
       apples?.dispose();
       wool?.dispose();

@@ -87,6 +87,10 @@ export const CHATTER = Object.freeze({
 //   * EVENING: the stalls' murmur is louder (x up to 1 + `murmur`) and more often (gap / (1 + `quick`));
 //   * THE CHIME: two quiet high tones when she comes within `near` of a stall's middle, at most once in `gap` s.
 export const DAYPART = Object.freeze({ every: Object.freeze([2.2, 5]), until: 0.45, ear: 11, murmur: 0.8, quick: 0.5 });
+// Beauty pass 10: the market day's crowd (marketrhythm.js, crowd(k), -1 lunchtime lull .. 1 afternoon rush): the stalls' murmur is
+// louder (x 1 + gain k, down to a hush at lunch) and more often in the rush; and the fiddler's few bars when she sits to listen
+export const CROWD = Object.freeze({ gain: 0.7, quick: 0.5 });
+export const FIDDLE = Object.freeze({ gain: 0.03, ear: 7, notes: Object.freeze([[659.25, 0, 0.3], [783.99, 0.32, 0.3], [880, 0.64, 0.3], [783.99, 0.96, 0.3], [659.25, 1.28, 0.3], [587.33, 1.6, 0.3], [659.25, 1.92, 0.6]]) });
 export const CHIME = Object.freeze({ near: 2.3, gap: 7, gain: 0.014, f: Object.freeze([1760, 2637]), ring: 0.5 });
 // Beauty pass 5: the sound beds, one per zone, that cross-fade as she walks (the fountain's water, the flower stall's
 // bees, the fish stall's gulls, the bakery's bells), each a gain that eases toward her nearness to its spot
@@ -136,6 +140,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
   const gapOf = (n, k, every) => every[0] + (every[1] - every[0]) * hash01(n, k, MARKET_SOUND_SALT);
   const stallDue = stalls.map((_, j) => gapOf(STALL_N + j, 0, CHATTER.every));
   let part = 0.35;
+  let crowd = 0;
   let birdCount = 0;
   let birdDue = gapOf(BIRD_N, 0, DAYPART.every);
   const chimeNext = chimes.map(() => 0);
@@ -371,10 +376,10 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
         if (walk < stallDue[j]) continue;
         if (!quiet) {
           const l = loudness(dist(catPos, stalls[j]), CHATTER.ear);
-          if (l > 0) murmur(j, stallCount[j], l * (1 + DAYPART.murmur * Math.max(0, part - 0.5) * 2));
+          if (l > 0) murmur(j, stallCount[j], l * (1 + DAYPART.murmur * Math.max(0, part - 0.5) * 2) * (1 + CROWD.gain * crowd));
         }
         stallCount[j]++;
-        stallDue[j] += gapOf(STALL_N + j, stallCount[j], CHATTER.every) / (1 + DAYPART.quick * Math.max(0, part - 0.5) * 2);
+        stallDue[j] += gapOf(STALL_N + j, stallCount[j], CHATTER.every) / (1 + DAYPART.quick * Math.max(0, part - 0.5) * 2) / (1 + CROWD.quick * Math.max(0, crowd));
         if (stallDue[j] <= walk) stallDue[j] = walk + gapOf(STALL_N + j, stallCount[j], CHATTER.every);
       }
       // the morning's sparrows, and the lanterns' chime as she passes a stall
@@ -531,6 +536,17 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
         nightAt.murmur = t + 4.5;
         withBus((c, now) => { tone(c, 'sine', 140, 128, now, 3.2, 0.9, 0.006 * w); tone(c, 'sine', 196, 180, now + 0.4, 3.0, 0.9, 0.004 * w); });
       }
+    },
+    // beauty pass 10: the crowd, every frame (marketrhythm.js): -0.6 lunch lull .. 1 afternoon rush
+    crowd(k) {
+      if (Number.isFinite(k)) crowd = Math.min(1, Math.max(-0.6, k));
+    },
+    // beauty pass 10: the fiddler plays a few bars for her (she sat still within earshot); d her distance
+    fiddle(d = 0) {
+      if (gone || muted()) return;
+      const l = loudness(d, FIDDLE.ear);
+      if (!(l > 0)) return;
+      withBus((c, now) => FIDDLE.notes.forEach(([f, at, len]) => tone(c, MUSIC.type, f, f, now + at, len, MUSIC.attack, FIDDLE.gain * l)));
     },
     // the part of the day: 0 morning .. 1 evening (marketlife.js)
     setPart(p) {

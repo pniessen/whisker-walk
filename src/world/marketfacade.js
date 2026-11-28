@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { hash01 } from './warehouselook.js';
 import { BARE_RUNG } from '../render/quality.js';
 import { nightOn } from './marketnight.js';
+import { seasonOf } from './marketseason.js';
 import { setMarketDusk } from './marketdusk.js';
 
 const S = 512; // the sheet's side, px
@@ -54,6 +55,19 @@ function room(g, i, w, h) {
   }
 }
 
+// beauty pass 10: the date's season in every shop window (set by dressFacades before the sheet is painted): spring flower buckets, summer ice
+// cream, autumn pumpkins, winter wreaths
+let SEASON_NOW = 'autumn';
+function seasonal(g, i, w, h) {
+  const rect = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(x, y, a, b); };
+  const disc = (c, x, y, r, ry = r) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, 6.3); g.fill(); };
+  const x = w - 26 - (i % 2) * 6; const y = 60;
+  if (SEASON_NOW === 'spring') { rect('#4f8a3a', x - 1, y - 12, 2, 12); rect('#4f8a3a', x - 8, y - 9, 2, 9); rect('#4f8a3a', x + 7, y - 10, 2, 10); disc('#f06a9a', x - 7, y - 11, 4); disc('#f8d84a', x, y - 14, 4); disc('#e84a4a', x + 8, y - 12, 4); rect('#6a8aa8', x - 12, y, 24, 13); rect('#8aaac8', x - 12, y, 24, 3); }
+  else if (SEASON_NOW === 'summer') { g.fillStyle = '#d8a860'; g.beginPath(); g.moveTo(x - 7, y - 4); g.lineTo(x + 7, y - 4); g.lineTo(x, y + 14); g.fill(); disc('#f4a0b8', x, y - 8, 8, 6); disc('#fff4d8', x, y - 14, 6, 5); disc('#d83a3a', x, y - 19, 2); }
+  else if (SEASON_NOW === 'autumn') { disc('#e07a20', x - 8, y + 5, 9, 8); disc('#e07a20', x + 8, y + 5, 9, 8); disc('#f08a28', x, y + 5, 9, 9); rect('#5a8a32', x - 1, y - 6, 3, 6); rect('#5a8a32', x + 8, y - 2, 2, 4); }
+  else { g.strokeStyle = '#2f6a3a'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, 11, 0, 6.3); g.stroke(); disc('#d83a3a', x - 8, y - 6, 2); disc('#d83a3a', x + 9, y + 3, 2); rect('#d83a3a', x - 5, y + 9, 4, 7); rect('#d83a3a', x + 1, y + 9, 4, 7); disc('#a82020', x, y + 10, 3); }
+}
+
 function shop(g, i, w, h) {
   const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#f6d890'); bg.addColorStop(1, '#d9953f');
   g.fillStyle = bg; g.fillRect(0, 0, w, h);
@@ -68,6 +82,7 @@ function shop(g, i, w, h) {
     else if (i === 2) { disc(pal[r], x, 29 + r * 34, 6, 8); rect(pal[r], x - 2, 17 + r * 34, 4, 5); }
     else for (let k = 0; k < 3; k++) rect(pal[(k + r) & 1], x - 6 + k * 3, 22 + r * 34 + k, 3, 14 - k);
   }
+  seasonal(g, i, w, h);
 }
 
 const SIGN_BG = ['#3d6b4f', '#7a2f35', '#2f4268', '#5a3b26', '#6b4d7a', '#2f5f5f', '#8a5a2a', '#2f5f9a'];
@@ -172,6 +187,7 @@ export function dressFacades(area, ctx = {}) {
     if (d < best) { best = d; cat = q; }
   }
   const useMap = !bare && typeof document !== 'undefined';
+  SEASON_NOW = ctx.season ?? seasonOf(ctx.now ?? new Date());
   const done = { quads: n, cat, bare, lite, sheet: useMap };
   for (let q = 0; q < n; q++) {
     const k = kindOf(q);
