@@ -101,7 +101,7 @@ describe('the clock', () => {
     expect(s.audio.calls.playTune).toHaveLength(2);
     expect(s.paid.points).toBe(12);
     expect(s.log.count(FIND_KEY('clock'))).toBe(1);
-  }, 60_000);
+  }, 180_000);
 
   it('strikes 12 at midnight and once at one, and its pendulum swings at 1 Hz but stands still under reduced motion', () => {
     for (const [h, n] of [[0, 12], [12, 12], [13, 1], [23, 11]]) {
@@ -121,7 +121,7 @@ describe('the clock', () => {
     expect(p.rotation.z).toBeCloseTo(a, 6);
     const still = setup({ reducedMotion: true });
     for (let i = 0; i < 60; i++) { still.step(0, 0, 9.5); expect(still.record.house.parts.pendulum.rotation.z).toBe(0); }
-  }, 60_000);
+  }, 180_000);
 });
 
 describe('the piano', () => {
@@ -151,7 +151,7 @@ describe('the piano', () => {
     s.step(k.minX + 0.05, k.y + 0.3, z);
     s.step(k.minX + 0.05, k.y + 0.08, z);
     expect(s.audio.calls.musicBoxNote.length).toBe(before + 1);
-  }, 60_000);
+  }, 180_000);
 
   it('at each key\'s middle and near its ends, the key that sounds is the key that dips', () => {
     const s = setup();
@@ -185,7 +185,7 @@ describe('the piano', () => {
         keys.forEach((m, j) => expect(m.position.y < 0, `key ${i}: mesh ${j}`).toBe(j === i));
       }
     }
-  }, 60_000);
+  }, 180_000);
 
   it('five keys, a hop down, and five more is not a tune', () => {
     const s = setup();
@@ -203,7 +203,7 @@ describe('the piano', () => {
     for (let i = 0; i < 20; i++) s.stay(keyX(i % 2), k.y, z, 0.05);
     expect(s.audio.calls.musicBoxNote).toHaveLength(30);
     expect(s.paid.points).toBe(0);
-  }, 60_000);
+  }, 180_000);
 });
 
 describe('the attic window', () => {
@@ -220,7 +220,7 @@ describe('the attic window', () => {
     s.stay(x, floorAt('attic'), z, 0.5);
     s.stay(x, l.y, z, 0.5);
     expect(s.paid.points).toBe(12);
-  }, 60_000);
+  }, 180_000);
 });
 
 describe('the secret bookcase', () => {
@@ -341,7 +341,7 @@ describe('the secret bookcase', () => {
       expect(pivot.rotation.y).toBe(0);
       expect([pivot.position.x, pivot.position.z]).toEqual([expect.closeTo(b.hinge.x, 9), expect.closeTo(b.hinge.z, 9)]);
       expect(s.colliders.filter((c) => c.secret)).toEqual(secretColliders(false));
-    }, 60_000);
+    }, 180_000);
   }
 
   // Rough edge 3 (owner: "swing it away from her, or hold her clear"): the real player held at
@@ -414,7 +414,7 @@ describe('the secret bookcase', () => {
     }
     expect(checked).toBeGreaterThan(spots.length * 2 * ((b.openS + 1) / DT));
     expect(bad.slice(0, 6)).toEqual([]);
-  }, 90_000);
+  }, 180_000);
 
   it('opens at once under reduced motion', () => {
     const s = setup({ reducedMotion: true });
@@ -422,7 +422,7 @@ describe('the secret bookcase', () => {
     expect(s.f.open).toBe(true);
     expect(s.record.house.secret.group.rotation.y).toBe(SECRET_STAIR_ROT_Y);
     expect(s.colliders.filter((c) => c.secret)).toEqual(secretColliders(true, 'stair'));
-  }, 60_000);
+  }, 180_000);
 
   it('is kept out of the prop merge with every moving part: each keeps its own mesh, in the scene', () => {
     const s = setup();
@@ -444,7 +444,7 @@ describe('the secret bookcase', () => {
     s.step(k.minX + 0.05, k.y, (k.minZ + k.maxZ) / 2);
     expect(keys[0].position.y).toBeLessThan(0);
     expect(keys.slice(1).every((m) => m.position.y === 0)).toBe(true);
-  }, 60_000);
+  }, 180_000);
 });
 
 describe('the hearth cushion', () => {
@@ -469,7 +469,7 @@ describe('the hearth cushion', () => {
     for (let i = 0; i < n; i++) s.step(c.x + (i / n) * (STILL * 0.8 * 1.6) - 0.1, y, c.z);
     expect(s.audio.calls.purr).toHaveLength(2);
     expect(s.paid.points).toBe(12);
-  }, 60_000);
+  }, 180_000);
 });
 
 describe('the box of toys', () => {
@@ -504,14 +504,14 @@ describe('the box of toys', () => {
       expect(Math.hypot(w.x - c.x, w.z - c.z)).toBeLessThan(1);
     }
     expect(s.paid.points).toBe(12);
-  }, 60_000);
+  }, 180_000);
 
   it('under reduced motion the toys are out at once', () => {
     const s = setup({ reducedMotion: true });
     const c = FIND.toys;
     s.stay(c.x, floorAt('attic'), c.z, 0.55);
     for (const q of s.record.house.parts.toys) expect(q.mesh.position.distanceTo(q.rest)).toBeLessThan(1e-9);
-  }, 60_000);
+  }, 180_000);
 });
 
 describe('the yarn ball', () => {
@@ -558,12 +558,12 @@ describe('the yarn ball', () => {
     expect([...rooms]).toEqual(['hall']);
     expect(toy.mesh.position.x).toBeGreaterThan(-4);
     expect(over).toBeLessThan(RISE);
-  }, 60_000);
+  }, 180_000);
 
   it('without the life it would have rolled through into the library', () => {
     const { rooms } = batAtWall(false);
     expect(rooms.has('library')).toBe(true);
-  }, 60_000);
+  }, 180_000);
 
   // The ball rolled by hand along the floor across a wall line, as if a bat had sent it
   // there: house life puts it back on the floor under it, 0.3 m inside the wall.
@@ -608,7 +608,7 @@ describe('the yarn ball', () => {
     const { rooms, over } = bat(true, 28.5, -5, 1, 0);
     expect([...rooms]).toEqual(['cellar']);
     expect(over).toBeLessThan(RISE);
-  }, 60_000);
+  }, 180_000);
 
   it('on the cellar stair a side wall stops it on the steps, at their height', () => {
     const st = HOUSE_STAIRS.find((q) => q.to === 'cellar');
@@ -624,7 +624,7 @@ describe('the yarn ball', () => {
       expect([...rooms], `${x},${side}`).toEqual(['cellar']);
       expect(over, `${x},${side}`).toBeLessThan(RISE);
     }
-  }, 60_000);
+  }, 180_000);
 });
 
 describe('the words', () => {

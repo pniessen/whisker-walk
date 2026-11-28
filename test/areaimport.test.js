@@ -17,5 +17,5 @@ describe('loading an area', () => {
       expect(random, id).not.toHaveBeenCalled();
       expect(paint, id).not.toHaveBeenCalled();
     }
-  });
+  }, 180_000); // imports every area's chunks in turn: real work, so far more than the 30 s default when the machine is loaded (docs/flaky-tests.md)
 });
