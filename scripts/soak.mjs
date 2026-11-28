@@ -5,13 +5,14 @@
 // On a crash it writes soak-out/<run>/crash.json and a screenshot and exits 3.
 // Exit codes: 0 clean (warnings allowed), 3 a fatal crash found, 4 a harness problem (wrong or software GL; never a
 // build verdict), 1 the soak itself failed. Non-fatal errors are logged in run.json and the run plays on.
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { parseSoakArgs, replayCommand, runName } from './soak/args.mjs';
 import { findChrome, launchChrome, openTab, evalIn } from './soak/chrome.mjs';
 import { startServer } from './soak/server.mjs';
-import { buildSeedSave, seedSettings, SAVE_KEY, SETTINGS_KEY } from './soak/save.mjs';
+import { botModules, injectedSource } from './soak/inject.mjs';
+import { launchSafari, safariTab } from './soak/safari.mjs';
 import { BOOT_EVAL_TIMEOUT_MS, consoleLine, createRing, evalTimeoutFor, formatMetrics, isSoftwareGl, logLine, parseSize } from './soak/diagnose.mjs';
 import { mergeEntries } from './soak/groups.mjs';
 import { writeSummary } from './soak/summary.mjs';
@@ -21,7 +22,6 @@ import { createTouchState, touchCommands } from './soak/touch.mjs';
 import { createSampler } from './soak/sampler.mjs';
 import { analyze, readSamples } from './soak/leak.mjs';
 
-const HERE = fileURLToPath(new URL('.', import.meta.url));
 const POLL_MS = 1000;
 const LOAD_TIMEOUT = 180e3;  // the game never reached a walk (slow throttled runs get this long)
 const FATAL_PAGE_KINDS = new Set(['walk-ended']); // what the page bot reports that ends a run; its errors are warnings now
@@ -29,25 +29,10 @@ const PLANT_AT_STEP = 120; // plants driven from Node fire once the walk has run
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`${what} timed out after ${ms} ms`)), ms))]);
 
-// The modules in scripts/soak/bot/*.js, in name order (later builders add files there).
-export function botModules() {
-  const dir = join(HERE, 'soak', 'bot');
-  return readdirSync(dir).filter((f) => f.endsWith('.js')).sort().map((f) => readFileSync(join(dir, f), 'utf8'));
-}
-
-export function injectedSource(opts) {
-  const prof = profileSettings(opts);
-  const cfg = { seed: opts.seed, place: opts.place, couch: !!opts.couch, hiddenTab: !!opts.hiddenTab, touch: !!opts.touch, touchCdp: prof.touch, plant: opts.plant ?? null, travel: true, sampler: true, cycleSec: opts.cycle || 0 };
-  const save = JSON.stringify(buildSeedSave({ place: opts.place, cat: opts.cat }));
-  const settings = JSON.stringify(seedSettings({ tv: opts.tv, couch: opts.couch, quality: opts.quality, audio: opts.audio }));
-  const seed = `try { if (!localStorage.getItem('__soak_seeded')) { localStorage.setItem(${JSON.stringify(SAVE_KEY)}, ${JSON.stringify(save)}); localStorage.setItem(${JSON.stringify(SETTINGS_KEY)}, ${JSON.stringify(settings)}); localStorage.setItem('__soak_seeded', '1'); } } catch (e) {}`;
-  // the iOS app's bridge object, as the app plants it before the game boots (the game then picks its own rung)
-  const bridge = prof.bridge ? `try { Object.defineProperty(window, '__whiskerDevice', { value: Object.freeze(${JSON.stringify(prof.bridge)}), configurable: true }); } catch (e) {}\n` : '';
-  return `${seed}\n${bridge}window.__SOAK_CFG = ${JSON.stringify(cfg)};\n${botModules().join('\n')}\n${readFileSync(join(HERE, 'soak', 'pagebot.js'), 'utf8')}`;
-}
+export { botModules, injectedSource };
 
 export function pageUrl(base, opts) {
-  return `${base}?perf=1&tv=${opts.tv}&coop=${opts.couch}${opts.rung !== null && opts.rung !== undefined ? `&rung=${opts.rung}` : ''}${opts.split ? '&split=1' : ''}`;
+  return `${base}?soak=1&perf=1&tv=${opts.tv}&coop=${opts.couch}${opts.rung !== null && opts.rung !== undefined ? `&rung=${opts.rung}` : ''}${opts.split ? '&split=1' : ''}`;
 }
 
 async function shot(tab, file) {
@@ -72,8 +57,15 @@ export async function runSoak(opts, log = console.log) {
 
   const prof = profileSettings(opts);
   const { w, h } = opts.tv && opts.size === '1280x720' ? { w: 1920, h: 1080 } : { w: prof.w, h: prof.h };
-  const srv = await startServer(dist);
-  const chrome = await launchChrome({ chrome: findChrome(opts.chrome), headed: opts.headed, gpu: opts.gpu, angle: opts.angle, audio: opts.audio, plant: opts.plant, w, h });
+  const safari = opts.browser === 'safari';
+  // the bot reaches the page through the server (any browser); --inject cdp keeps the DevTools injection instead
+  const srv = await startServer(dist, { base: opts.build === 'ios' ? '/' : 'auto', inject: opts.inject !== 'cdp', runDir: dir, defaults: opts });
+  let chrome = null;
+  let sf = null;
+  try {
+    if (safari) sf = await launchSafari();
+    else chrome = await launchChrome({ chrome: findChrome(opts.chrome), headed: opts.headed, gpu: opts.gpu, angle: opts.angle, audio: opts.audio, plant: opts.plant, w, h });
+  } catch (e) { await srv.close(); throw e; }
   const started = Date.now();
   let tab = null;
   let crash = null; // a fatal kind, or a harness kind (then crash.harness is true)
@@ -89,6 +81,14 @@ export async function runSoak(opts, log = console.log) {
   const samplesFile = join(dir, 'samples.ndjson');
   let sampler = null;
   try {
+    if (safari) {
+      // no DevTools: no throttle, no forced GC, no Fetch guard, no sampler; the page's beacon (server: beats.ndjson) and GL ledger are the instruments
+      tab = safariTab(sf.client);
+      sampler = { poll: async () => {}, final: async () => {}, cycles: 0 };
+      await sf.client.setWindowRect({ x: 0, y: 0, width: w, height: h }).catch(() => {});
+      await sf.client.navigate(pageUrl(srv.url, opts));
+      log(`soak ${name}: ${opts.minutes} min, seed ${opts.seed}, safari, profile ${opts.profile}`);
+    } else {
     tab = await openTab(chrome.port, 'about:blank');
     await tab.send('Runtime.enable');
     await tab.send('Page.enable');
@@ -124,9 +124,10 @@ export async function runSoak(opts, log = console.log) {
     if (prof.ua) await tab.send('Emulation.setUserAgentOverride', { userAgent: prof.ua });
     if (opts.throttle > 1) await tab.send('Emulation.setCPUThrottlingRate', { rate: opts.throttle });
     sampler = createSampler({ tab, evalIn, file: samplesFile, pgid: chrome.pid, gpu: opts.gpu, log, since });
-    await tab.send('Page.addScriptToEvaluateOnNewDocument', { source: injectedSource(opts) });
+    if (opts.inject === 'cdp') await tab.send('Page.addScriptToEvaluateOnNewDocument', { source: injectedSource(opts) });
     await tab.send('Page.navigate', { url: pageUrl(srv.url, opts) });
-    log(`soak ${name}: ${opts.minutes} min, seed ${opts.seed}, gpu ${opts.gpu}${opts.angle ? `+${opts.angle}` : ''}, profile ${opts.profile}`);
+    log(`soak ${name}: ${opts.minutes} min, seed ${opts.seed}, gpu ${opts.gpu}${opts.angle ? `+${opts.angle}` : ''}, profile ${opts.profile}, bot from ${opts.inject}`);
+    }
 
     let cursor = 0;
     const deadline = started + opts.minutes * 60e3;
@@ -210,7 +211,7 @@ export async function runSoak(opts, log = console.log) {
       name, status, verdict: verdict([...(crash && !isHarness(crash.kind) ? [{ kind: crash.kind }] : []), ...warnings]), minutes, steps: last.step, hops: last.hops, hides: last.hides, phases: last.phases, ...where,
       places: last.places, pauses: last.pauses, profile: opts.profile, rung: opts.rung, audio: opts.audio, plant: opts.plant ?? (opts.selfTest ? 'throw' : null),
       plantCaught: plantCaught(opts.plant ?? (opts.selfTest ? 'throw' : null), kinds), touchEvents: last.touchSent ?? 0, warnings, harness: crash && isHarness(crash.kind) ? { kind: crash.kind, message: crash.message } : null,
-      leak, samples: sampler ? { file: 'samples.ndjson', cycles: sampler.cycles } : null, args: opts, replay: replayCommand(opts),
+      lastBeat: srv.latestBeat(), beats: srv.beats(), browser: opts.browser, leak, samples: sampler ? { file: 'samples.ndjson', cycles: sampler.cycles } : null, args: opts, replay: replayCommand(opts),
     };
     if (crash) {
       const screenshot = (await shot(tab, join(dir, 'crash.png'))) ? 'crash.png' : null;
@@ -231,14 +232,35 @@ export async function runSoak(opts, log = console.log) {
     return run;
   } finally {
     try { tab?.close(); } catch { /* gone */ }
-    await chrome.stop();
+    if (sf) await sf.stop().catch(() => {});
+    if (chrome) await chrome.stop();
     await srv.close();
     writeSummary(root);
   }
 }
 
+// --serve-only: serve a build for a real device to open (the A10 iPad recipe). Prints the address, keeps the
+// beacon's heartbeat in a run folder, and stops on Ctrl-C (SIGINT/SIGTERM).
+export async function serveOnly(opts, log = console.log, until = new Promise((done) => { for (const sig of ['SIGINT', 'SIGTERM']) process.once(sig, done); })) {
+  const dist = resolve(opts.dist);
+  if (!existsSync(join(dist, 'index.html'))) throw new Error(`no build in ${dist}; run ${opts.build === 'ios' ? 'npm run build:ios' : 'npm run build'} first`);
+  const root = resolve(opts.out);
+  const dir = join(root, `${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}-serve-${opts.place}-s${opts.seed}`);
+  const srv = await startServer(dist, { base: opts.build === 'ios' ? '/' : 'auto', lan: opts.lan, port: opts.port, inject: true, runDir: dir, defaults: opts });
+  const q = `?soak=1&perf=1&tv=${opts.tv}&seed=${opts.seed}&place=${opts.place}&cat=${opts.cat}&profile=${opts.profile}${opts.rung !== null && opts.rung !== undefined ? `&rung=${opts.rung}` : ''}`;
+  log(`serving ${dist} (${opts.build} build, base ${srv.base})`);
+  if (opts.lan && !srv.lanIp) log('no LAN address found; the server listens on every interface, use this machine\'s address by hand');
+  log(`open this on the device: ${srv.url}${q}`);
+  log(`beats and heartbeat.json go to ${dir}`);
+  log('plain http is not a secure context, so the service worker stays off; Ctrl-C stops the server');
+  await until;
+  await srv.close();
+  log(`stopped; ${srv.beats()} beats received`);
+  return srv;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   let opts;
   try { opts = parseSoakArgs(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(1); }
-  runSoak(opts).then((run) => process.exit(run.status === 'ok' || run.status === 'warn' ? 0 : run.status === 'harness' ? 4 : 3)).catch((e) => { console.error(e.message); process.exit(1); });
+  (opts.serveOnly ? serveOnly(opts).then(() => ({ status: 'ok' })) : runSoak(opts)).then((run) => process.exit(run.status === 'ok' || run.status === 'warn' ? 0 : run.status === 'harness' ? 4 : 3)).catch((e) => { console.error(e.message); process.exit(1); });
 }
