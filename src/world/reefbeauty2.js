@@ -204,6 +204,18 @@ export function createReefBeauty2({ scene, reducedMotion = false, rung = 'high' 
   let clock = 0;
   const api = {
     group, shoal, glow, trail, counts: { fish: nFish, glow: nGlow, trail: TRAIL.pool },
+    // pass 6: a voice in the water. Every glint within `r` of (x, y, z) is given a gentle push away (it settles back on its own, like a scatter); none under reduced motion.
+    startle(x, y, z, r = 7, k = 1.1) {
+      if (reducedMotion) return 0;
+      let n = 0;
+      for (let i = 0; i < nFish; i++) {
+        const dx = sp.getX(i) - x; const dy = sp.getY(i) - y; const dz = sp.getZ(i) - z; const d = Math.hypot(dx, dy, dz) || 0.001;
+        if (d >= r) continue;
+        const u = (1 - d / r) * k; const o = i * 3;
+        off[o] = Math.max(-2.2, Math.min(2.2, off[o] + (dx / d) * u)); off[o + 1] = Math.max(-1.2, Math.min(1.2, off[o + 1] + (dy / d) * u * 0.4)); off[o + 2] = Math.max(-2.2, Math.min(2.2, off[o + 2] + (dz / d) * u)); n++;
+      }
+      return n;
+    },
     update(dt, t, cat, camera, swimming = false) {
       dt = Math.max(0, Math.min(dt, 1)) || 0;
       clock += dt;

@@ -42,8 +42,11 @@ export const JELLIES = Object.freeze([
 ]);
 export const SCHOOL = Object.freeze({ n: 24, shoal: Object.freeze({ x: 8, z: 22, rx: 6, rz: 4, y: 3.0, w: 0.11 }) });
 export const BUBBLES = Object.freeze({ n: 8, life: 2.6 });
-export const NIGHT_LOOK = Object.freeze({ bg: 0.35, fog: 0.4, hemi: 0.07, sun: 0.04, fill: 0.3, env: 0.2, ease: 0.28 }); // (what each is multiplied by at full night)
+export const NIGHT_LOOK = Object.freeze({ bg: 0.32, fog: 0.36, hemi: 0.07, sun: 0.04, fill: 0.3, env: 0.2, ease: 0.28 }); // (what each is multiplied by at full night)
 export const SEASON_LIGHT = Object.freeze([0xffd2e6, 0xfff0b0, 0xffbe84, 0xb4d2ff]); // the sun's lean in each season
+// pass 6: dusk keeps the sun. The sun, fill and sky lights follow `ni` squared-ish (the curve below), so half way to night the sun is still ~3/4 of its day strength, and the dusk leans amber; full night and full day are exactly as before.
+export const dusk = (ni) => ni * ni * (3 - 2 * ni);
+export const DUSK_SUN = 0xffb678; export const DUSK_LEAN = 0.45; export const HEAR = Object.freeze({ secs: 2.4, lift: 0.09, reach: 0.04 });
 export const SEASON_LEAN = 0.5; export const GROUND_LEAN = 0.4; // (how far the sun, and the sand itself, lean into the season's colour)
 
 // slots of the additive pool
@@ -102,7 +105,7 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
   const ceil = scene.getObjectByName('reef:shimmer'); const ceilBase = ceil?.material?.color?.clone() ?? null;
   const lean = new THREE.Color(0, 0, 0); const tint = new THREE.Color(0, 0, 0); const k = new THREE.Color();
   for (let i = 0; i < 4; i++) if (w[i] > 0) { k.setHex(SEASON_LIGHT[i]); lean.r += k.r * w[i]; lean.g += k.g * w[i]; lean.b += k.b * w[i]; k.setHex(TINT[i]); tint.r += k.r * w[i]; tint.g += k.g * w[i]; tint.b += k.b * w[i]; }
-  const moonlight = new THREE.Color(0x9ab8ff); const silver = new THREE.Color(0xbcd4ff); const navy = new THREE.Color(0x0c2a4a);
+  const duskSun = new THREE.Color(DUSK_SUN); const moonlight = new THREE.Color(0x9ab8ff); const silver = new THREE.Color(0xbcd4ff); const navy = new THREE.Color(0x0c2a4a);
   const uni = { uNight: { value: ni }, uAur: { value: w[3] }, uT: { value: 0 }, uMoon: { value: new THREE.Vector2(0, 0) } };
   let prevCompile = null; let prevKey = null;
   if (ceil?.material) { // the ceiling's fragment: curtains of aurora (winter) and the moon with slow rays (night), over the ripple lines it already draws
@@ -143,12 +146,13 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
   }
   const sy = P.reefY(SITE.x, SITE.z);
   const tur = { state: 'sleep', t: 0, x: SITE.x, z: SITE.z, h: SITE.yaw, near: 0, scale: 1, lift: 0, speed: 0, dx: 0, dz: 0, wakes: 0, glides: 0 };
-  let flush = false;
+  let flush = false; let heard = 0;
   const writeTurtle = (clock) => {
     if (!rest) return;
     const pa = ownGeo.attributes.position; const na = ownGeo.attributes.normal; const n = tt.count;
     const asleep = tur.state === 'sleep' || tur.state === 'settle';
     const breath = reducedMotion ? 0 : Math.sin(clock * 0.8) * (asleep ? 1 : 0.4);
+    const listen = heard > 0 ? Math.sin(Math.PI * (1 - heard / HEAR.secs)) : 0; // (pass 6: a meow, and the head comes up)
     const stirU = tur.state === 'stir' ? smooth(tur.t / TURTLE.stir) : tur.state === 'glide' ? 1 : 0;
     const flap = tur.state === 'glide' ? Math.sin(tur.t * 2.1) * 0.34 * smooth(tur.t / 3) : tur.state === 'stir' ? Math.sin(tur.t * 3) * 0.1 * stirU : 0;
     const pitch = tur.state === 'glide' ? 0.2 * (1 - smooth((tur.t - 4) / 10)) : 0;
@@ -158,7 +162,7 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
       const g = tt.grp[v]; const i3 = v * 3;
       let x = rest[i3]; let y = rest[i3 + 1]; let z = rest[i3 + 2];
       if (g === 0) y *= 1 + 0.045 * breath + 0.1 * stirU;
-      else if (g === 1) { y += 0.07 * stirU + 0.012 * breath; x += 0.05 * stirU; }
+      else if (g === 1) { y += 0.07 * stirU + 0.012 * breath + HEAR.lift * listen; x += 0.05 * stirU + HEAR.reach * listen; }
       else if (g === 2) y += tt.w[v] * (flap * 1.0 - 0.02 * stirU);
       else if (g === 3) y += tt.w[v] * flap * -0.6;
       let nx = restN[i3]; let ny = restN[i3 + 1]; const nz = restN[i3 + 2];
@@ -189,6 +193,7 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
     get level() { return ni; },
     get state() { return { turtle: tur.state, wakes: tur.wakes, glides: tur.glides, night: isNight, ni, x: tur.x, z: tur.z }; },
     force(kind) { if (kind === 'wake') forceWake = 1; },
+    hear() { if (!reducedMotion && rest && tur.state === 'sleep') heard = HEAR.secs; }, // pass 6: she meows near; the sleeper lifts its head a moment (it does not wake)
     update(dt, cat, camera = null) {
       dt = Math.max(0, Math.min(dt, 0.5)) || 0;
       clock += dt; const tm = reducedMotion ? 0 : clock;
@@ -199,10 +204,11 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
       // ---- the water, the lights and the ceiling
       if (fog) { fog.color.multiplyScalar(1 - (1 - NIGHT_LOOK.fog) * ni).lerp(navy, 0.35 * ni); }
       scene.backgroundIntensity = bgI * (1 - (1 - NIGHT_LOOK.bg) * ni);
-      for (const [l, i0, c0] of hemis) { l.intensity = i0 * (1 - (1 - NIGHT_LOOK.hemi) * ni); l.color.copy(c0).lerp(moonlight, 0.6 * ni); }
-      if (scene.environment) scene.environmentIntensity = envI * (1 - (1 - NIGHT_LOOK.env) * ni);
-      if (sunK) { sunK.l.color.copy(sunK.c).lerp(lean, SEASON_LEAN).lerp(moonlight, 0.7 * ni); sunK.l.intensity = sunK.i * (1 - (1 - NIGHT_LOOK.sun) * ni); }
-      if (fillK) { fillK.l.color.copy(fillK.c).lerp(lean, SEASON_LEAN * 0.6).lerp(silver, 0.5 * ni); fillK.l.intensity = fillK.i * (1 - (1 - NIGHT_LOOK.fill) * ni); }
+      const nd = dusk(ni); const amber = Math.sin(Math.PI * ni) * DUSK_LEAN; // (the sun and the sky lights keep their strength through dusk; the sun leans amber)
+      for (const [l, i0, c0] of hemis) { l.intensity = i0 * (1 - (1 - NIGHT_LOOK.hemi) * nd); l.color.copy(c0).lerp(moonlight, 0.6 * ni); }
+      if (scene.environment) scene.environmentIntensity = envI * (1 - (1 - NIGHT_LOOK.env) * nd);
+      if (sunK) { sunK.l.color.copy(sunK.c).lerp(lean, SEASON_LEAN).lerp(duskSun, amber).lerp(moonlight, 0.7 * ni); sunK.l.intensity = sunK.i * (1 - (1 - NIGHT_LOOK.sun) * nd); }
+      if (fillK) { fillK.l.color.copy(fillK.c).lerp(lean, SEASON_LEAN * 0.6).lerp(silver, 0.5 * ni); fillK.l.intensity = fillK.i * (1 - (1 - NIGHT_LOOK.fill) * nd); }
       for (const [m, c0, o0] of shafts) { m.material.color.copy(c0).lerp(silver, 0.7 * ni); if (reducedMotion) m.material.opacity = o0 * (1 - 0.3 * ni); else m.material.opacity *= 1 - 0.3 * ni; } // (the light sets its breathing each frame just before this)
       if (groundBase) ground.material.color.copy(groundBase).lerp(lean, GROUND_LEAN * (1 - 0.6 * ni));
       if (ceil && ceilBase) ceil.material.color.copy(ceilBase).lerp(tint, 0.22 * (1 - ni)).multiplyScalar(1 - 0.45 * ni);
@@ -242,7 +248,8 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
         } else if (tur.state === 'settle') {
           tur.scale = smooth(tur.t / 4); if (tur.t >= 4) { tur.state = 'sleep'; tur.t = 0; tur.scale = 1; tur.near = 0; zzClock = 2; }
         }
-        const live = tur.state === 'stir' || tur.state === 'glide' || tur.state === 'settle' || (tur.state === 'sleep' && !reducedMotion && d < 30);
+        if (heard > 0) { heard = Math.max(0, heard - dt); if (heard === 0) flush = true; }
+        const live = heard > 0 || tur.state === 'stir' || tur.state === 'glide' || tur.state === 'settle' || (tur.state === 'sleep' && !reducedMotion && d < 30);
         if (live || flush) { writeTurtle(clock); flush = false; }
       }
       last.x = cx; last.z = cz; last.ok = !!cat;

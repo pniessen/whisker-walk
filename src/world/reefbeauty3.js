@@ -152,6 +152,19 @@ export function createReefBeauty3({ scene, reducedMotion = false, rung = 'high',
   const api = {
     points: pts, soft, counts: { slots: N, anemones: anems.length },
     get state() { return { pops: nook.pops, puffs, closes, shut: shutNow, armed: nook.armed }; },
+    // pass 6: a pounce lands at (x, z): a ring of sand puffs, and every anemone within a metre and a half shuts at once (they open again as after a brush)
+    pounceAt(x, y, z) {
+      if (reducedMotion) return 0;
+      const ground = P.reefY(x, z);
+      for (let b = 0; b < (lite ? 4 : 7); b++) {
+        const s = nextPuff; nextPuff = (nextPuff + 1) % PUFF.pool; puffs++; const a = (b / 7) * 6.2832 + H(puffs, 6);
+        emit(s, 0, x + Math.cos(a) * 0.25, ground + 0.08, z + Math.sin(a) * 0.25, Math.cos(a) * 0.45, 0.25 + 0.15 * H(puffs, 4), Math.sin(a) * 0.45, PUFF.life);
+      }
+      let shut = 0;
+      if (tufts) for (const a of anems) if (Math.hypot(a.t.x - x, a.t.z - z) < 1.5 && y < a.y + 1.2) { a.c = 1; shut++; closes++; setAnem(a); }
+      if (shut) tufts.instanceMatrix.needsUpdate = true;
+      return shut;
+    },
     update(dt, cat, swimming = false, camera = null) {
       dt = Math.max(0, Math.min(dt, 0.5)) || 0;
       clock += dt;
