@@ -61,7 +61,7 @@ describe('snowville beauty pass 13: weather events', () => {
     const sc = new THREE.Scene(); const w = W.createWeather({ scene: sc, now: new Date(2026, 11, 24, 22, 0) }); const o = sc.children.find((x) => x.name === 'snowville:sparkle');
     const sh = { vertexShader: 'void main() {\n gl_PointSize = size;\n}', fragmentShader: 'void main() {\n#include <map_particle_fragment>\n}' }; o.material.onBeforeCompile(sh);
     expect(sh.fragmentShader).toContain('mc'); expect(sh.vertexShader).toContain('vM'); w.update(0.1, 5, { x: 0, y: 0, z: 30 }, cam());
-    const a = o.geometry.attributes.aS.array; const big = []; for (let i = 0; i < a.length; i++) if (a[i] >= 11 && a[i] <= 15) big.push(i); expect(big).toHaveLength(1); w.dispose();
+    const a = o.geometry.attributes.aS.array; const big = []; for (let i = 0; i < a.length; i++) if (a[i] >= 15 && a[i] <= 22) big.push(i); expect(big).toHaveLength(1); w.dispose();
   });
   it('the coherence rule counts the new events as the one weather event (priority, glow budget)', () => {
     const w = W.createWeather({ scene: new THREE.Scene(), now: new Date(2026, 11, 24, 12, 0) }); w.trigger('snowfall'); w.update(0.1, 200, { x: 0, y: 0, z: 30 }, cam()); expect(w.state.kind).toBe('snowfall');

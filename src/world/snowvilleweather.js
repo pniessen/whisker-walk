@@ -59,7 +59,7 @@ export function createWeather({ scene, sun = null, fill = null, audio = null, re
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.setAttribute('aS', new THREE.BufferAttribute(scl, 1));
     const m = new THREE.PointsMaterial({ map: dotTexture(), alphaTest: 0.01, size: 1, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 1, depthWrite: false, fog: !additive, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
     m.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aS;\nvarying float vM;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aS;\n\tvM = step(11.0, aS) * step(aS, 15.0);'); // (the moon's core alone is that size)
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aS;\nvarying float vM;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aS;\n\tvM = step(15.0, aS) * step(aS, 22.0);'); // (the moon's core alone is that size)
       // pass 13: the moon's core is a crescent (a disc less a shifted disc, soft edges), not a dot
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vM;\nvoid main() {').replace('#include <map_particle_fragment>', 'vec2 mq = gl_PointCoord - 0.5; float mc = smoothstep( 0.47, 0.42, length( mq ) ) * smoothstep( 0.3, 0.37, length( mq - vec2( 0.15, 0.1 ) ) );\n\tdiffuseColor *= vM > 0.5 ? vec4( 1.0, 1.0, 1.0, mc ) : texture2D( map, vec2( gl_PointCoord.x, 1.0 - gl_PointCoord.y ) );');
     };
@@ -158,7 +158,7 @@ export function createWeather({ scene, sun = null, fill = null, audio = null, re
       B.set(i, cam.x + Math.sin(az) * ce * 140, cam.y + Math.sin(el) * 140, cam.z - Math.cos(az) * ce * 140, 0.85 + 0.15 * hash(i, 35), 0.92, 1 - 0.2 * hash(i, 36), w.ni * (0.55 + 0.45 * big) * tw, 0.9 + 1.8 * big);
     }
     const md = { x: -0.28, y: 0.4, z: -0.87 }; const ml = Math.hypot(md.x, md.y, md.z);
-    [[58, 0.36, 0.55, 0.72, 1], [13, 1, 1, 0.98, 0.9]].forEach((m, j) => B.set(B1 + j, cam.x + (md.x / ml) * 140, cam.y + (md.y / ml) * 140, cam.z + (md.z / ml) * 140, m[2], m[3], m[4], w.ni * m[1], m[0]));
+    [[58, 0.36, 0.55, 0.72, 1], [18, 1, 1, 0.98, 0.9]].forEach((m, j) => B.set(B1 + j, cam.x + (md.x / ml) * 140, cam.y + (md.y / ml) * 140, cam.z + (md.z / ml) * 140, m[2], m[3], m[4], w.ni * m[1], m[0]));
     for (let i = 0; i < 66; i++) { // ice sparkle on the pond (the first 26) and the snow crust glittering round her
       const pond = i < 26; const a = hash(i, 41) * 6.2832; const r = P.POND.r * 0.88 * Math.sqrt(hash(i, 42));
       const x = pond ? P.POND.x + Math.cos(a) * r : wrap(hash(i, 51) * 18 - 9, cx, 9); const z = pond ? P.POND.z + Math.sin(a) * r : wrap(hash(i, 52) * 18 - 9, cz, 9);

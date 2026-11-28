@@ -45,16 +45,16 @@ export const SNOWMAN = Object.freeze([
   [5, BALL, 0.5, 1.3, 0.28, 0.3, WHITE, false], [5, BALL, 0.22, 1.05, 0.2, -0.05, WHITE, false], [5, BALL, 0.34, 1.3, 0.62, 0.48, WHITE, false], [5, BALL, 0.12, 1.2, 0.84, 0.48, WHITE, false], [5, BALL, 0.12, 1.4, 0.84, 0.48, WHITE, false],
 ].map((r) => Object.freeze(r)));
 
-const PINK = [1, 0.55, 0.62]; const BELL = [1, 0.8, 0.2]; const RED = [0.85, 0.18, 0.2]; const MOUSE = [0.9, 0.92, 0.97];
+const PINK = [1, 0.55, 0.62]; const BELL = [1, 0.8, 0.2]; const RED = [0.62, 0.06, 0.1]; const MOUSE = [0.9, 0.92, 0.97];
 /** The snow-cat's pieces (the snowman's way: [stage, cell, size m, right, up, forward, rgb, facing-only]); stage 0 stands from the first visit's sight. */
 export const SNOWCAT = Object.freeze([
   [0, BALL, 0.95, 0, 0.42, -0.1, WHITE, false], [0, BALL, 0.72, 0, 0.36, -0.5, WHITE, false], [0, BALL, 0.62, 0, 1.0, 0.28, WHITE, false],
-  [0, BALL, 0.22, -0.2, 1.4, 0.24, WHITE, false], [0, BALL, 0.22, 0.2, 1.4, 0.24, WHITE, false], [0, BALL, 0.3, 0.12, 0.28, -0.95, WHITE, false], [0, BALL, 0.22, 0.3, 0.5, -1.1, WHITE, false],
-  [1, DOT, 0.09, -0.15, 1.07, 0.55, COAL, true], [1, DOT, 0.09, 0.15, 1.07, 0.55, COAL, true], [1, DOT, 0.08, 0, 0.97, 0.6, PINK, true],
+  [0, BALL, 0.3, -0.27, 1.34, 0.2, WHITE, false], [0, BALL, 0.3, 0.27, 1.34, 0.2, WHITE, false], [0, BALL, 0.17, -0.32, 1.52, 0.18, WHITE, false], [0, BALL, 0.17, 0.32, 1.52, 0.18, WHITE, false], [0, BALL, 0.3, 0.12, 0.28, -0.95, WHITE, false], [0, BALL, 0.22, 0.3, 0.5, -1.1, WHITE, false],
+  [1, DOT, 0.13, -0.15, 1.07, 0.55, COAL, true], [1, DOT, 0.13, 0.15, 1.07, 0.55, COAL, true], [1, DOT, 0.1, 0, 0.97, 0.6, PINK, true],
   [2, DOT, 0.06, -0.3, 0.95, 0.5, COAL, true], [2, DOT, 0.06, -0.42, 0.92, 0.45, COAL, true], [2, DOT, 0.06, 0.3, 0.95, 0.5, COAL, true], [2, DOT, 0.06, 0.42, 0.92, 0.45, COAL, true],
-  [2, DOT, 0.22, -0.26, 0.7, 0.28, RED, false], [2, DOT, 0.24, 0, 0.68, 0.4, RED, true], [2, DOT, 0.22, 0.26, 0.7, 0.28, RED, false],
+  [2, DOT, 0.3, -0.26, 0.7, 0.28, RED, false], [2, DOT, 0.32, 0, 0.68, 0.4, RED, true], [2, DOT, 0.3, 0.26, 0.7, 0.28, RED, false],
   [3, DOT, 0.12, 0, 0.56, 0.5, BELL, true], [4, BALL, 0.2, 0.62, 0.1, 0.62, MOUSE, false], [4, BALL, 0.09, 0.54, 0.24, 0.6, MOUSE, false], [4, BALL, 0.09, 0.7, 0.24, 0.6, MOUSE, false], [4, DOT, 0.04, 0.62, 0.14, 0.76, COAL, true],
-].map((r) => Object.freeze(r)));
+].map((r) => Object.freeze([r[0], r[1], r[2] * 1.3, r[3] * 1.3, r[4] * 1.3, r[5] * 1.3, r[6], r[7]])));
 // the atlas: five 64 px cells in a row (dot, paw, snow ball, star, pool), white with the soft edges in alpha
 let _atlas = null;
 function atlas() {

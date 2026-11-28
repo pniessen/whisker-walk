@@ -126,9 +126,9 @@
     snowfall: () => { hourAt(13); put(-2, 12, 0, -1); lock = null; follow = false; WX()?.trigger?.('snowfall'); wait(130); window.__tilt = 0.25; settle(20); },
     gust: () => { hourAt(13); put(-2, 12, 0, -1); lock = null; follow = false; WX()?.trigger?.('gust'); wait(14); window.__tilt = 0.25; settle(10); },
     dust: () => { hourAt(8); put(-2, 12, 0, -1); lock = null; follow = false; wait(6); window.__tilt = 0.25; settle(20); },
-    cat: () => { const S = { x: -13, z: -11.5 }; for (let i = 0; i < 4; i++) { put(S.x + 2.2, S.z + 2.4, -0.7, -0.7); settle(8); put(0, 10, 0, -1); settle(8); } hourAt(13); put(S.x + 2.4, S.z + 3.6, -0.55, -0.83); lock = null; follow = false; wait(3); window.__tilt = 0.2; settle(20); },
+    cat: () => { const S = { x: -13, z: -11.5 }; for (let i = 0; i < 4; i++) { put(S.x + 2.2, S.z + 2.4, -0.7, -0.7); settle(8); put(0, 10, 0, -1); settle(8); } hourAt(13); put(S.x + 5, S.z + 5, -0.89, 0.46); wait(3); const gy = ground.y(S.x, S.z); lock = [[S.x + 2.4, gy + 1.5, S.z + 2.3], [S.x, gy + 0.75, S.z], 62]; settle(10); },
     slide: () => { hourAt(13); const c = P.COTTAGES.find((k) => k.id === 'baker'); put(c.x - 2.5, c.z + 5.5, 0.35, -0.94); lock = null; follow = false; settle(6); window.__bus.emit('tip:did', { id: 'call' }); wait(0.9); window.__tilt = 0.25; settle(4); },
-    furrow: () => { hourAt(13); WX()?.trigger?.('snowfall'); put(-6, 24, 0, -1); lock = null; follow = false; wait(100); put(-10, 24, 1, 0); walk(-10, 24, 4, 20, 150); window.__tilt = 0.2; settle(10); },
+    furrow: () => { hourAt(13); WX()?.trigger?.('snowfall'); put(-6, 24, 0, -1); lock = null; follow = false; wait(100); put(-10, 24, 1, 0); walk(-10, 24, 4, 20, 60); window.__tilt = 0.45; settle(4); },
     moon: () => { hourAt(22.5); put(0, 17, -0.31, -0.95); lock = null; follow = false; wait(12); window.__tilt = 0.85; settle(20); },
     pools: () => { hourAt(21); put(-1, 18, 0, -1); lock = null; follow = false; wait(10); window.__tilt = 0.1; settle(20); },
   };
