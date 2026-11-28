@@ -5,6 +5,7 @@
 //     if she is within hearing, the pigeons near her flutter up and settle again, and the ginger stray turns to look (fairpals.js hear);
 //   * HER LANDINGS ('pounce:land'): the bunting sways a little harder for a moment (FAIR_CLOCK.kick, which the canvas shader reads), a small puff of confetti lifts from her paws, the
 //     pigeons by her hop, and by a stall or the ticket booths a small bell dings softly.
+// Pass 9 makes both answers visible: `cue` (fairfest.js) draws a rising music note and a tiny ringing bell.
 // Everything has its own rest between answers, so a flurry of jumps is not a din. Reduced motion: only the two sounds. Lite: a smaller puff. No clock read, no random number, nothing
 // allocated per frame (the two events are reused), nothing grows.
 // =============================================================================
@@ -20,7 +21,7 @@ export const VOICE = Object.freeze({
   booths: Object.freeze([[-5.7, 40], [5.7, 40], [-5.7, 15.5], [25.7, 41.2]]),
 });
 
-export function createFairVoice({ bus = sharedBus, motion = true, k = 1, pals = null, puff = null, onEvent = () => {} } = {}) {
+export function createFairVoice({ bus = sharedBus, motion = true, k = 1, pals = null, puff = null, cue = null, onEvent = () => {} } = {}) {
   const st = { meowed: false, landed: false, meowAt: -99, landAt: -99, bellAt: -99, kick: 0, notes: 0, counts: { note: 0, bell: 0, land: 0, meow: 0 } };
   const note = { type: 'voice-note', freq: 0, volume: 0 }; // reused: the handler uses them at once
   const bell = { type: 'booth-bell', volume: 0 };
@@ -36,7 +37,7 @@ export function createFairVoice({ bus = sharedBus, motion = true, k = 1, pals = 
     if (meowed && T - st.meowAt >= VOICE.gap) {
       st.meowAt = T; st.counts.meow++;
       const dm = Math.hypot(cat.x - VOICE.mgr.x, cat.z - VOICE.mgr.z);
-      if (dm < VOICE.noteHear) { note.freq = VOICE.notes[st.notes++ % VOICE.notes.length]; note.volume = VOICE.noteVol * (1 - dm / VOICE.noteHear); st.counts.note++; onEvent(note); }
+      if (dm < VOICE.noteHear) { note.freq = VOICE.notes[st.notes++ % VOICE.notes.length]; note.volume = VOICE.noteVol * (1 - dm / VOICE.noteHear); st.counts.note++; onEvent(note); if (motion) cue?.('note'); }
       if (motion) pals?.hear(T, cat);
     }
     if (landed && T - st.landAt >= VOICE.landGap) {
@@ -45,7 +46,7 @@ export function createFairVoice({ bus = sharedBus, motion = true, k = 1, pals = 
       if (T - st.bellAt >= VOICE.bellEvery) {
         for (let i = 0; i < VOICE.booths.length; i++) {
           const b = VOICE.booths[i];
-          if (Math.hypot(cat.x - b[0], cat.z - b[1]) < VOICE.bellRange) { st.bellAt = T; bell.volume = VOICE.bellVol; st.counts.bell++; onEvent(bell); break; }
+          if (Math.hypot(cat.x - b[0], cat.z - b[1]) < VOICE.bellRange) { st.bellAt = T; bell.volume = VOICE.bellVol; st.counts.bell++; onEvent(bell); if (motion) cue?.('bell', b[0], b[1]); break; }
         }
       }
     }

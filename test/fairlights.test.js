@@ -297,7 +297,7 @@ describe('the fair reacts to her (beauty pass 3)', () => {
     const sc = new THREE.Scene();
     const a = createFairAlive({ scene: sc });
     const pts = []; sc.traverse((o) => { if (o.isPoints) pts.push(o); });
-    expect(pts.length).toBe(12); // pass 3 and 4's five, the balloon's basket, pass 5's five (the stray is a cat mesh now), pass 7's vista pool
+    expect(pts.length).toBe(13); // pass 3 and 4's five, the balloon's basket, pass 5's five (the stray is a cat mesh now), pass 7's vista pool, pass 9's festive pool
     expect(sc.children.filter((c) => c.isMesh).map((c) => c.name)).toEqual(['fair:stray']); // the one small mesh
     let moved = 0;
     for (let i = 0; i < 90; i++) { a.update(1 / 30, 5000 + i / 30, { x: i * 0.06, z: 20 }, 1, 2); }

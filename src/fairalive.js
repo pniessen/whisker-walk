@@ -12,6 +12,7 @@ import { createFairPals, syncToBeat, WIND } from './fairpals.js';
 import { createFairWx, wxCounts, gustAt } from './fairwx.js';
 import { createVistas, vistaCounts } from './fairvista.js';
 import { createFairVoice } from './fairvoice.js';
+import { createFairFest } from './fairfest.js';
 
 // the balloon's silhouette: [height, radius] of the top and each ring (a round envelope, narrowing to the neck)
 const BALLOON = Object.freeze({ rings: Object.freeze([[6.15, 0], [5.85, 0.75], [5.15, 1.2], [4.3, 1.42], [3.45, 1.22], [2.85, 0.85], [2.4, 0.5]]), pal: Object.freeze([0xe8423a, 0x3aa0e0, 0xf6c92e, 0x4cb860]) });
@@ -98,7 +99,7 @@ function makePoints(count, size, additive, name, soft = false) {
 
 // createFairAlive({ scene, reducedMotion, scale }) -> { update(dt, T, catPos, lit, speed), counts, dispose() }
 // scale: the quality tier's ambientScale (1, 0.5, 0.25): the pools shrink with it.
-export function createFairAlive({ scene, reducedMotion = false, scale = 1, area = null, onEvent = () => {}, weather = null, ground }) {
+export function createFairAlive({ scene, reducedMotion = false, scale = 1, area = null, onEvent = () => {}, weather = null, ground, fest: festOpts = {} }) {
   const k = Math.max(0.25, Math.min(1, Number.isFinite(scale) ? scale : 1));
   const nBits = reducedMotion ? 0 : Math.max(4, Math.round(ALIVE.bits * k));
   const nSteam = reducedMotion ? 0 : Math.max(2, Math.round(ALIVE.steam * k));
@@ -130,7 +131,8 @@ export function createFairAlive({ scene, reducedMotion = false, scale = 1, area 
   const vistas = createVistas({ scene, glow: { pos: vis.pos, col: vis.col, siz: vis.siz, at: 0 }, pts: vis.pts, geo: vis.geo, k, reducedMotion, ground, onEvent });
   const puff = (x, z, n = 16, big = 1) => { for (let i = 0; i < n; i++) spawn(x, z, big > 1 ? 12 : 9, 0, big); };
   const pals = createFairPals({ scene, reducedMotion, scale: k, makePoints, hub: area?.anchors?.wheelHub ? hub : null, ground, onEvent, puff });
-  const voice = createFairVoice({ motion: !reducedMotion, k, pals, puff, onEvent }); // beauty pass 8: her call and her landings answered (fairvoice.js)
+  const fest = festOpts === false ? null : createFairFest({ scene, area, ground, reducedMotion, k, calli, bulbs: ALIVE.bulbs, onEvent, ...festOpts }); // beauty pass 9: festive evenings, the season's goods, pass 8's cues, a calm display (fairfest.js)
+  const voice = createFairVoice({ motion: !reducedMotion, k, pals, puff, cue: fest ? (what, x, z) => fest.cue(what, x, z) : null, onEvent }); // beauty pass 8: her call and her landings answered (fairvoice.js)
 
   let sizeDirty = false;
   function spawn(x, z, speed, yaw, big = 1) {
@@ -149,6 +151,7 @@ export function createFairAlive({ scene, reducedMotion = false, scale = 1, area 
   }
 
   return {
+    fest,
     counts: { pals: pals.counts, bits: nBits, steam: nSteam, spark: nSpark, drift: nDrift, lanterns: nLant, paper: nPaper },
     // update(dt, T, catPos {x, z}, lit 0..1 (the fair's lights), speed m/s, yaw)
     update(dt, T, catPos, lit = 0, speed = 0, yaw = 0) {
@@ -160,6 +163,7 @@ export function createFairAlive({ scene, reducedMotion = false, scale = 1, area 
       const wxs = wx?.update(dt, T, catPos, lit, 1 - 0.55 * lit);
       if (wxs) lit = wxs.lit; // the walk's weather and the clock may have brought the lamps up
       vistas.update(dt, T, catPos, yaw, lit, speed);
+      fest?.update(dt, T, lit, catPos);
       bits.pts.visible = glow.pts.visible = true;
       if (catPos) {
         me = catPos;
@@ -287,6 +291,7 @@ export function createFairAlive({ scene, reducedMotion = false, scale = 1, area 
       fire.pts.visible = on || !!wxs && wxs.fin >= 0; fire.geo.attributes.position.needsUpdate = fire.geo.attributes.color.needsUpdate = true;
     },
     dispose() {
+      fest?.dispose();
       voice.dispose();
       pals.dispose();
       scene.remove(bits.pts, glow.pts, fire.pts, sky.pts, basket.pts, paper.pts, vis.pts);

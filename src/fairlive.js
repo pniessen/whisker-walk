@@ -130,7 +130,7 @@ const CAM_EASE = 2.6; // 1/seconds: how fast the ride's camera takes over, and l
 //                      { type: 'boat-lap' } a whole swing of the boat ridden to the end (it pays: game/fairplay.js),
 //                      { type: 'calliope', freq, chord: [f, f], volume } the bass and chord of each bar, { type: 'murmur' | 'bell', volume } the crowd, the merry-go-round's bell (MIDWAY),
 //                      { type: 'boat-whoosh' | 'boat-creak', volume } the swing of the Viking boat, heard from near it
-export function createFairLive(scene, area, { camera = null, reducedMotion = false, scale = 1, now = wallClock, onEvent = () => {}, ground = FLAT_GROUND, weather = null } = {}) {
+export function createFairLive(scene, area, { camera = null, reducedMotion = false, scale = 1, now = wallClock, onEvent = () => {}, ground = FLAT_GROUND, weather = null, fest = {} } = {}) {
   const sim = createFairSim(area, { reducedMotion });
   const rides = area.rides;
   const musicBox = rides.merryGoRound.musicBoxDrum.parent.position; // the music box stands behind the merry-go-round
@@ -154,7 +154,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
   let whooshAt = -99;   // when a ride last whooshed past her
   let prevXZ = null;
   // beauty pass 3: kicked confetti, steam and a firework (fairalive.js), drawn only when the scene can take them
-  const alive = scene?.add ? createFairAlive({ scene, reducedMotion, scale, area, onEvent, weather, ground }) : null;
+  const alive = scene?.add ? createFairAlive({ scene, reducedMotion, scale, area, onEvent, weather, ground, fest }) : null;
   let boatSwung = false; // on the boat, and it has swung since she got on: the lap is hers once it is calm again
   let quarterAt = -1; // the swing of the boat, in quarters: a whoosh at the bottom, a creak at each end
 
