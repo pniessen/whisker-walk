@@ -318,7 +318,7 @@ export function returnArch() {
   col.add(slab(0.2, 0.26, 0.2, 0xffe08a), -0.34, A.spring + A.pillarGap + 0.62, 0, {});
   col.add(slab(0.3, 0.05, 0.3, 0x3a3a40), -0.34, A.spring + A.pillarGap + 0.78, 0, {});
   const body = finishMesh('ghReturnArchBody', col.merged());
-  const discGeo = new THREE.CircleGeometry(0.78, 24).rotateY(Math.PI / 2);
+  const discGeo = new THREE.CircleGeometry(0.78, 16).rotateY(Math.PI / 2);
   const disc = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   disc.position.set(0, 1.25, 0);
   disc.name = 'ghReturnArchDisc';

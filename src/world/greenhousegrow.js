@@ -33,7 +33,7 @@ export const VISITS_FULL = 6; // visits at which every bud shows
 export const SPROUT_SECS = 240; // s of the walk a tray takes to come up
 const BUDS = 28, VINE = 10, SPROUTS = 6;
 const PET = [[1, 0.35, 0.55], [1, 0.6, 0.2], [0.75, 0.3, 1], [1, 0.85, 0.3]];
-const BUD = [0.45, 0.72, 0.3], LEAF = [0.3, 0.68, 0.28], DRIP = [0.4, 0.68, 0.95], WING = [1, 0.55, 0.15];
+const BUD = [0.45, 0.72, 0.3], LEAF = [0.3, 0.68, 0.28], SPROUT = [0.42, 0.85, 0.25], DRIP = [0.4, 0.68, 0.95], WING = [1, 0.55, 0.15];
 export const BENCHES = Object.freeze([
   ...P.ORCHID_BENCHES.map((b) => ({ id: 'orchid' + (b.x < 0 ? 'W' : 'E'), x: b.x, z: b.z, top: b.h + 0.12 })),
   { id: 'sunny', x: P.SUNNY_BENCH.x, z: P.SUNNY_BENCH.z, top: P.SUNNY_BENCH.y + 0.38 },
@@ -139,7 +139,7 @@ export function createGrow({ scene, reducedMotion = false, lite = false, visits 
         for (let k = 0; k < VINE; k++, j++) {
           if (k >= upto) { hide(j); continue; }
           const t = k / (VINE - 1), sway = reducedMotion ? 0 : 0.12 * Math.sin(clock * 0.8 + k) * t, tip = k === upto - 1 && st.vine > 0.55;
-          set(j, VINE_AT.x + ux * len * t - uz * sway, 2.2 * (1 - t) * (1 - t * 0.4) + 0.25 + 0.5 * t * (1 - t), VINE_AT.z + uz * len * t + ux * sway, tip ? PET[1] : LEAF, 0.85, tip ? 0.7 : 0.42 + 0.1 * Math.sin(k * 2.1));
+          set(j, VINE_AT.x + ux * len * t - uz * sway, 2.2 * (1 - t) * (1 - t * 0.4) + 0.25 + 0.5 * t * (1 - t), VINE_AT.z + uz * len * t + ux * sway, tip ? PET[1] : LEAF, 0.92, tip ? 1 : 0.62 + 0.12 * Math.sin(k * 2.1)); // pass 12: bigger leaves and a bigger flower at the tip
         }
       }
 
@@ -147,7 +147,7 @@ export function createGrow({ scene, reducedMotion = false, lite = false, visits 
       for (let k = 0; k < SPROUTS; k++, j++) {
         const g = reducedMotion ? 0.7 : clamp01((clock + SPROUT_SECS * 0.2 * level - 6 * k) / SPROUT_SECS);
         if (g <= 0.02) { hide(j); continue; }
-        set(j, P.POTTING.tray.x - 0.34 + 0.136 * k, P.POTTING.h + 0.1 + 0.22 * sst(g), P.POTTING.tray.z + 0.15 * Math.sin(k * 2.7), g > 0.92 ? PET[k % 4] : LEAF, 0.95, 0.1 + 0.2 * sst(g));
+        set(j, P.POTTING.tray.x - 0.34 + 0.136 * k, P.POTTING.h + 0.12 + 0.3 * sst(g), P.POTTING.tray.z + 0.15 * Math.sin(k * 2.7), g > 0.92 ? PET[k % 4] : SPROUT, 1, 0.2 + 0.4 * sst(g)); // pass 12: bigger and brighter, so they read from the play camera
       }
 
       // ---- paw prints: a ring buffer; one when she has walked STEP, only on the tiles

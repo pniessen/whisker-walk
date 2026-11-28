@@ -399,6 +399,28 @@ export function floorQuad(h, hex = COL.floor, name = 'glassFloor') {
   return m;
 }
 
+// beauty pass 12: the three rooms' floors as ONE mesh (the same paved floors, each at its own place; two meshes fewer)
+export function mergedFloors(list, name = 'roomFloors') {
+  const pos = [], col = [], idx = [];
+  for (const { h, hex = COL.floor } of list) {
+    const g = pavedGeometry(h.x1 - h.x0 - 0.4, h.z1 - h.z0 - 0.4, hex, { seed: Math.round(h.x0 * 7 + h.z0 * 13) & 0xffff });
+    const p = g.attributes.position.array, c = g.attributes.color.array, base = pos.length / 3, cx = (h.x0 + h.x1) / 2, cz = (h.z0 + h.z1) / 2;
+    for (let i = 0; i < p.length; i += 3) pos.push(p[i] + cx, p[i + 1] + 0.03, p[i + 2] + cz);
+    for (let i = 0; i < c.length; i++) col.push(c[i]);
+    for (const k of g.index.array) idx.push(k + base);
+    g.dispose();
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }));
+  m.name = name;
+  m.receiveShadow = true;
+  return m;
+}
+
 export function dappleQuad(h, { size = 64, name = 'glassDapple' } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = size; canvas.height = size;
