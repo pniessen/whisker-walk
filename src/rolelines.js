@@ -38,11 +38,37 @@ const GOAL = {
   [RANK_KEYS.leader]: 'Call everyone together',
 };
 
+// The words of the My role card and its celebration (milestone 2). Role names are never typed
+// here: the card passes rankWord(id), so each set says its own. The family's set overrides only
+// the line that names the group in its own word.
+const walks = (n) => `${n} more ${n === 1 ? 'walk' : 'walks'}`;
+export const ROLE_UI = Object.freeze({
+  'role.ui.title': 'My role',
+  'role.ui.now': (word) => `Right now: ${word}`,
+  'role.ui.next': (word, n) => `Next step: ${word}, after ${walks(n)}`,
+  'role.ui.grown': 'Fully grown! Special roles open up as you keep walking.',
+  'role.ui.picks': 'Special roles',
+  'role.ui.pickHint': 'Pick one to try it on. You can change it any time, and nothing is lost.',
+  'role.ui.pick': 'Pick',
+  'role.ui.chosen': 'Chosen',
+  'role.ui.walks': (n) => walks(n),
+  'role.ui.needHome': 'Choose a home group in Change place first',
+  'role.ui.needPair': (menu) => `Link up with a friend in ${menu} first`,
+  'role.ui.back': (word) => `Go back to ${word}`,
+  'role.ui.names': 'A name from the game',
+  'role.ui.namesHint': 'Pick a name for your cat from the list. Your own name stays safe.',
+  'role.ui.keepName': 'Keep my own name',
+  'role.ui.moreNames': 'More names',
+  'role.ui.shownAs': (name) => `Shown as ${name}`,
+  'role.up.line': (name) => `${name} has grown a step!`,
+  'role.up.ok': 'Yay!',
+});
+
 export const ROLE_LINES = Object.freeze({
   ...Object.fromEntries(SAY_ROLES.flatMap((r) => SAY[r].map((text, i) => [sayId(r, i), text]))),
   ...Object.fromEntries(SAY_ROLES.map((r) => [goalId(r), GOAL[r]])),
 });
-addPhrases(ROLE_LINES);
+addPhrases({ ...ROLE_LINES, ...ROLE_UI });
 
 // One line a cat says to her, chosen by `pick` (any whole number: the caller's own seeded draw). Null for the
 // warrior (and any id that is not a role): she hears today's lines.

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My role card harness</title>
+<!-- Clan roles M2 (dev only, like the other verify-*.html). The REAL My role card and step card (src/ui/rolecard.js) in both word sets, at phone and
+     desktop sizes. For scripts/record-page.mjs: window.__shot(name), name one of family, everyday; the page sets window.__ready. -->
+<style>
+  html:root, html:root body { margin: 0; height: auto; overflow: auto; background: #10151f; color: #f1e0c2; font: 14px/1.4 Avenir, Nunito, 'Trebuchet MS', sans-serif; }
+  .sheet { padding: 12px; display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+  .sheet[hidden] { display: none; }
+  .frame { position: relative; overflow: hidden; border-radius: 10px; background: linear-gradient(#2a3550, #1c2431); flex: none; }
+  .frame > small { position: absolute; right: 8px; top: 4px; color: #f2c14e; font-weight: 700; z-index: 2; }
+  .frame .homebase-scroll { padding: 28px 14px 14px; }
+</style>
+</head>
+<body>
+<div class="sheet" id="family"></div>
+<div class="sheet" id="everyday" hidden></div>
+<script type="module">
+  import '/src/style.css';
+  import { installSeriesSet, setSeriesMode } from '/src/wordset.js';
+  import * as onWords from '/src/clanwords.js';
+  import { roleCardModel, roleCardHtml, stepCard } from '/src/ui/rolecard.js';
+  installSeriesSet(onWords);
+
+  const LOOK = { coat: 'ginger', marks: 'chocolate', pattern: 'stripes', fur: 'short', eyes: 'green', size: 1 };
+  const state = (walks, over = {}, role = {}) => ({
+    edition: 'canon', walks: { park: walks }, equipped: { cat: 'tabby', custom: 'mine1' },
+    customCats: [{ id: 'mine1', name: 'Pickles', personality: 'keenNose', look: LOOK, ...(Object.keys(role).length ? { catRole: { born: 0, pick: null, stem: null, seen: 0, ...role } } : {}) }],
+    clanPick: { mine: null }, clan: { word: 0, name: null, adopted: false }, ...over,
+  });
+  const card = (id, w, h, label, s, kind = 'card', step = 1) => {
+    const el = document.createElement('div');
+    el.className = 'frame';
+    el.style.width = `${w}px`; el.style.height = `${h}px`;
+    const body = kind === 'card'
+      ? `<div id="homebase" style="position:static;background:none"><div class="homebase-scroll hb-sheet" data-sheet="role"><div class="hb-sheet-head"><button class="hb-back" type="button">← Back to the menu</button></div>${roleCardHtml(roleCardModel(s))}</div></div>`
+      : (() => { const c = stepCard(s, step); return `<div class="colony-news" style="position:absolute;inset:0"><div class="colony-news-card"><h2 class="role-up-title">${c.title}</h2><p class="colony-notice-line">${c.line}</p><button class="colony-news-btn" type="button">${c.ok}</button></div></div>`; })();
+    el.innerHTML = `<small>${label}</small>${body}`;
+    document.getElementById(id).appendChild(el);
+  };
+  const fill = (id) => {
+    card(id, 390, 900, 'Phone: new kit, 1 walk', state(1));
+    card(id, 390, 900, 'Phone: 12 walks, warrior, home group', state(12, { clanPick: { mine: 'woods' } }));
+    card(id, 390, 900, 'Phone: 32 walks, picks open, leader needs a friend', state(32, { clanPick: { mine: 'woods' } }, { pick: 'elder' }));
+    card(id, 700, 700, 'Desktop: 40 walks, everything open', state(40, { clanPick: { mine: 'woods' }, clan: { word: 2, name: null, adopted: true } }, { pick: 'leader', stem: 4 }));
+    card(id, 390, 360, 'Step card: apprentice', state(3), 'step', 1);
+    card(id, 390, 360, 'Step card: warrior', state(10), 'step', 2);
+  };
+  setSeriesMode('on'); fill('family');
+  setSeriesMode('off'); fill('everyday');
+  window.__shot = (name) => { for (const s of ['family', 'everyday']) document.getElementById(s).hidden = s !== name; return name; };
+  window.__ready = true;
+</script>
+</body>
+</html>

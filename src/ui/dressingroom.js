@@ -36,17 +36,18 @@ import { shelfShows, holidayPrizeLine } from '../foundwear/holidaywear.js';
 // stray cats), so one sheet holds every code.
 export const MENU_TILES = ['together', 'colony', 'journal', 'album', 'skills', 'sync'];
 export const GROWNUP_SHEETS = ['settings', 'code'];
-export const HOME_SHEETS = ['menu', 'places', ...MENU_TILES, 'controls', 'grownups', ...GROWNUP_SHEETS];
+// 'role' (My role, a slim row under the tiles) is on offer only with a made cat (homebase.js availableSheets).
+export const HOME_SHEETS = ['menu', 'places', ...MENU_TILES, 'role', 'controls', 'grownups', ...GROWNUP_SHEETS];
 export const SHEET_ICON = {
   menu: '☰', places: '🗺️', together: '👫', skills: '⭐', colony: '🐈', journal: '📖',
-  album: '📸', sync: '☁️', settings: '⚙️', code: '🎁', controls: '🔊', grownups: '⚙️',
+  album: '📸', role: '🎖️', sync: '☁️', settings: '⚙️', code: '🎁', controls: '🔊', grownups: '⚙️',
 };
 export const SHEET_NAME = {
   menu: 'Menu', places: 'Change place', together: 'Play together', skills: 'Skills',
   // read when asked, so the word set in use decides it (My clan / My cats)
   get colony() { return phrase('menu.myCats'); },
   get sync() { return phrase('menu.myCat'); }, // the cat login sheet: a Menu tile now
-  journal: 'Journal', album: 'Album', settings: 'Game settings', code: 'Gift code',
+  journal: 'Journal', album: 'Album', role: 'My role', settings: 'Game settings', code: 'Gift code',
   controls: 'Sound & controls', grownups: 'For grown-ups',
 };
 export const SHEET_LABEL = Object.defineProperties({}, Object.fromEntries(HOME_SHEETS.map((id) => [id, { enumerable: true, get: () => `${SHEET_ICON[id]} ${SHEET_NAME[id]}` }])));

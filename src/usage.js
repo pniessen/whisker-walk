@@ -17,7 +17,7 @@ import { phrase } from './clanphrases.js';
 // sheets. Walks are not counted here: state.walks already counts them.
 export const USAGE_IDS = Object.freeze([
   'menu', 'places', 'together', 'colony', 'journal', 'album', 'skills', 'controls',
-  'grownups', 'settings', 'sync', 'code', 'dressup', 'builder',
+  'grownups', 'settings', 'sync', 'code', 'role', 'dressup', 'builder',
 ]);
 // colony is read when asked: the Menu door's own name (My clan / My cats).
 export const USAGE_NAME = Object.freeze({
@@ -25,7 +25,7 @@ export const USAGE_NAME = Object.freeze({
   get colony() { return phrase('menu.myCats'); },
   journal: 'Journal',
   album: 'Album', skills: 'Skills', controls: 'Sound & controls', grownups: 'For grown-ups', settings: 'Game settings',
-  sync: 'Cloud save', code: 'Gift code', dressup: 'Dress up', builder: 'Cat builder',
+  sync: 'Cloud save', code: 'Gift code', role: 'My role', dressup: 'Dress up', builder: 'Cat builder',
 });
 export const USAGE_MAX = 1e6;
 
