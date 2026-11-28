@@ -129,3 +129,15 @@ describe('precheck.sh with fake loginctl and gdbus', () => {
   });
   it('cleans up', () => { rmSync(root, { recursive: true, force: true }); });
 });
+
+describe('the leak plant gets enough home cycles (found on the first live self-test)', () => {
+  it('uses a fast cycle, stays in its place, and the whole self-test stays under 20 minutes', async () => {
+    const { PLANT_TABLE } = await import('../scripts/soak/selftest.mjs');
+    const leak = PLANT_TABLE.find((r) => r.plant === 'leak');
+    expect(leak.cycle).toBeLessThanOrEqual(3);
+    expect(leak.minutes).toBeGreaterThanOrEqual(5);
+    expect(PLANT_TABLE.reduce((n, r) => n + r.minutes, 0)).toBeLessThan(20);
+    const bot = readFileSync(join(process.cwd(), 'scripts/soak/pagebot.js'), 'utf8');
+    expect(bot).toMatch(/plan\.travelling = cfg\.plant === 'leak' \? 0 : 1/);
+  });
+});

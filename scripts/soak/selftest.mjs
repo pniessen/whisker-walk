@@ -5,14 +5,16 @@ import { USAGE } from './args.mjs';
 import { plantCaught } from './classify.mjs';
 
 // minutes: run length (most end early once the plant is caught). cycle: the leak plant needs home cycles fast.
-// The times are estimates, not measured; the whole test should take roughly 6 to 15 minutes.
+// The times are estimates (leak is measured); the whole test should stay under about 20 minutes.
 export const PLANT_TABLE = Object.freeze([
   { plant: 'throw', minutes: 1.5, needs: 'any' },
   { plant: 'frame-throw', minutes: 2, needs: 'any' },
   { plant: 'egress', minutes: 1.5, needs: 'any' },
   { plant: 'crash', minutes: 2, needs: 'any' },
   { plant: 'hang', minutes: 3, needs: 'any' },
-  { plant: 'leak', minutes: 4.5, cycle: 10, needs: 'any' },
+  // leak: needs 10 home samples with a collection (leak.mjs MIN_CYCLES). Measured on the Mac under SwiftShader at 480x270:
+  // 13 home samples in 5 min with --cycle 3 and the bot staying in the same place (the first return home comes at about 70 s).
+  { plant: 'leak', minutes: 5, cycle: 3, needs: 'any' },
   { plant: 'lose', minutes: 1.5, needs: 'any', mustNotBeFatal: true },
   { plant: 'fallback', minutes: 1, needs: 'hw' },
   { plant: 'wronggpu', minutes: 1, needs: 'amd' },

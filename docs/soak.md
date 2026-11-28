@@ -32,7 +32,7 @@ browser. The shares are in `boxes.json`:
 | Box | Lane | Share | GPU path | Work |
 |---|---|---|---|---|
 | Dell P3630 | **A** | 55% | AMD WX 4100 (renderD129), headed Wayland | Stress: the 3 h marathon (M), a 60 min leak cycle (X), `ipad7` at rung 7 with throttle 6, F3 and F10, Reef and Moon L runs |
-| | **I** | 25% | Intel UHD P630 (renderD128) | Fault matrix F1-F12, resume, all-places S runs, half the memory runs |
+| | **I** | 25% | Intel UHD P630 (renderD128); the intel lane accepts any real Intel GPU string (UHD, HD Graphics, Iris) | Fault matrix F1-F12, resume, all-places S runs, half the memory runs |
 | | **C** | 15% | SwiftShader, headless | Control: mirrors the Reef and Moon S seeds of A and I |
 | | **V** | 5% | AMD over Vulkan (RADV) | Reef and Moon S runs |
 | Intel MacBook | **R** | 50% | Chrome on the Mac's GPU | Frame-time baselines |
@@ -50,6 +50,13 @@ prints the jobs and the minutes per lane without starting anything (it works on 
 
 When the machine is not healthy the lanes adapt, and the report says so:
 - no Wayland session: lane C only;
+- locked or blanked screen (`display-asleep`): lane C only, with a RED note in the report. A locked or idle-blanked
+  GNOME/Wayland session stops the frame callbacks, so a headed Chrome never draws and `requestAnimationFrame`
+  stops. `linux/precheck.sh` records `"display":"display-asleep"` in `preflight.json` when `loginctl show-session`
+  says `LockedHint=yes` or `IdleHint=yes`, or `gdbus ... org.gnome.ScreenSaver GetActive` says true;
+  `soak-night.mjs` looks again at start (`scripts/soak/display.mjs`). The harness only reads: it never unlocks the
+  screen or types anything. The fix is by hand: unlock the desktop (`power-off.sh` turns lock and blanking off
+  for the night);
 - renderD128 or renderD129 unreadable: that lane's minutes go to the other hardware lane;
 - no Safari: all minutes go to Chrome.
 
@@ -60,7 +67,9 @@ When the machine is not healthy the lanes adapt, and the report says so:
 2. **Self-test.** One run per planted fault (`--plant`): `throw`, `frame-throw`, `egress`, `crash`, `hang`,
    `leak`, then `fallback` and `wronggpu` on a hardware lane, and `lose` once the driver has it (it must *not* be
    fatal). If any plant is missed the night stops with exit 2 and a red **detector blind** report. Takes roughly
-   6 to 15 minutes (the run lengths are estimates, set in `selftest.mjs`). Self-test runs live in
+   6 to 20 minutes (the run lengths are set in `selftest.mjs`). The `leak` plant needs 10 home samples, so it
+   runs with `--cycle 3` and the bot goes home and straight back to the same place (a change of place loads a
+   whole area, about a minute under software GL, and only one or two home samples would fit). Self-test runs live in
    `soak-out/<night>/selftest/` and never join the crash groups. It runs once per night; a restart skips it.
 3. **The queue** (`soak-out/queue.json`, resumable). Only one child runs; it is the only process the night ever
    stops. Repeat and skip rules:
@@ -68,6 +77,11 @@ When the machine is not healthy the lanes adapt, and the report says so:
      it came back;
    - a GL problem (exit 4: `gl-fallback`, `gl-wrong-gpu`, `gl-renderer-changed`) is retried once; if it happens
      twice, the lane's remaining jobs move to lane C and the report shows it in red (a box with no lane C skips them);
+   - `display-asleep` (exit 4): a headed run whose heartbeat shows 2 frames or fewer after 60 s, with the page alive
+     and no walk seen, is stopped within 90 s with "no frames: the screen is probably locked or blank". It is a
+     harness problem (like `gl-fallback`, never a build verdict), is not retried, and when it happens 3 times in a
+     row on a hardware lane, that lane's remaining jobs move to lane C for the rest of the night (RED in the
+     report; any other result on the lane resets the count);
    - a job that fails twice with a harness error (exit 1) is skipped and listed.
 4. **After each job.** Cap `soak-out` at 4 GB (oldest clean-run folders go first, never a folder with
    `crash.json`), drop `end.png` from clean runs older than 3 nights, rotate the log at 50 MB (keeping 3). A run's
@@ -110,7 +124,7 @@ systemctl --user enable --now whiskersoak.timer whiskersoak-watch.timer whiskers
 - `whiskersoak.service`: `Nice=15`, `MemoryMax=11G`, `RuntimeMaxSec=11h`, `Restart=on-failure`, `RestartSec=60`,
   both Wayland variables, `RestartPreventExitStatus=2` (a night that stopped on purpose is not restarted).
   `ExecStartPre` runs `linux/precheck.sh` (Wayland socket, renderD128 and renderD129 readable; writes
-  `soak-out/preflight.json`; never fails) and `soak-update.sh`.
+  `soak-out/preflight.json`, including `display`: `ok`, `display-asleep` or `unknown`; never fails) and `soak-update.sh`.
 - `whiskersoak.timer` 21:30; `whiskersoak-watch.timer` every 5 minutes.
 - Screen settings: `whiskersoak-power-off.timer` (21:25) runs `linux/power-off.sh`, which saves the original
   gsettings values to `~/soak/power-orig.txt` (space-separated lines `schema key value...`, the rest of the line is the value passed to `gsettings set`, e.g. `org.gnome.desktop.session idle-delay uint32 300`; only saved if no originals are there
@@ -149,7 +163,7 @@ The report is also written at the night's end; run it again in the morning to ad
 **Verdict.** Green only if all of these hold:
 - zero fatal groups (`expected-stuck` does not count); no leak flag; the self-test caught every plant;
 - each required lane ran at least 120 minutes (Dell: A and I; Mac: R and W);
-- no `gl-fallback` or `gl-wrong-gpu` left after the retry (harness problems never count as crashes);
+- no `gl-fallback`, `gl-wrong-gpu` or `display-asleep` left after the retry (harness problems never count as crashes);
 - perf on the hardware lanes (A, I, V, R): the night's p95 per place and rung stays within 1.25x of the median of
   the last 3 green nights **and** within 4 ms of it, in at least 2 of 3 runs; the software lane only at 1.5x;
 - the update did not fail (a failed update is shown in red and the build is not the latest main).

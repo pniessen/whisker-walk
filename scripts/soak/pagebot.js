@@ -323,7 +323,9 @@
           if (plan.wantHome) {
             const homeBtn = [...document.querySelectorAll('#overlay button')].find((b) => /head home/i.test(b.textContent));
             plan.wantHome = false;
-            if (homeBtn) { homeBtn.click(); plan.travelling = 1; return; }
+            // the leak plant needs MANY quick returns home: a change of place loads a whole new area (a minute under software GL),
+            // so it goes home and straight back to the same place instead
+            if (homeBtn) { homeBtn.click(); plan.travelling = cfg.plant === 'leak' ? 0 : 1; return; }
           }
           press(BTN.START, 3); // the pad resumes, as the game does for a real pad
           plan.resumeAt = t + 1500;
