@@ -5,10 +5,16 @@ export const FATAL_KINDS = Object.freeze(['walk-ended', 'stuck-error', 'stuck-gl
 export const NON_FATAL_KINDS = Object.freeze(['console-error', 'diag-note', 'external-request', 'expected-stuck']);
 // Info events: an injected fault that was handled, reported but never a warning or a failure. (oom-emulated was fatal
 // before 2026-11-28; the walk not coming back is the fatal part, as resume-failed.)
-export const INFO_KINDS = Object.freeze(['oom-emulated']);
+export const INFO_KINDS = Object.freeze(['oom-emulated', 'gl-identity-unreadable']);
 export const POST_RUN_KINDS = Object.freeze(['leak', 'perf-regression']);
 // Harness problems: they stop the run (within 30 s; display-asleep within 90 s) but never count towards a build verdict.
-export const HARNESS_KINDS = Object.freeze(['gl-fallback', 'gl-wrong-gpu', 'gl-renderer-changed', 'display-asleep']);
+export const HARNESS_KINDS = Object.freeze(['gl-fallback', 'gl-wrong-gpu', 'gl-renderer-changed', 'gl-renderer-unreadable', 'display-asleep']);
+// Harness kinds that are known transients of the lane's GPU: a second try on the same job is worth it, and twice moves the lane to
+// software. Every other harness kind (display-asleep, an unknown one) is not about the game and not about luck: no retry, next job.
+export const TRANSIENT_HARNESS_KINDS = Object.freeze(['gl-fallback', 'gl-wrong-gpu', 'gl-renderer-changed', 'gl-renderer-unreadable']);
+// Harness kinds that say the GPU was NOT the lane's GPU while the run played: its minutes do not count for the lane. (An unreadable
+// identity after a good boot read played on the lane's GPU as far as anyone knows, so those minutes do count.)
+export const WRONG_LANE_KINDS = Object.freeze(['gl-fallback', 'gl-wrong-gpu', 'gl-renderer-changed', 'display-asleep']);
 
 export const isInfo = (kind) => INFO_KINDS.includes(kind);
 export const isFatal = (kind) => FATAL_KINDS.includes(kind);
@@ -50,6 +56,15 @@ export function glIsSoftware(renderer) {
   return /swiftshader|llvmpipe|lavapipe|softpipe|software/i.test(renderer);
 }
 
+// A read that did not give a renderer string: the page could not read it (a lost context returns null, the bot says 'unknown'
+// or 'unreadable: ...'). This is NOT a statement about the GPU. 'no webgl' is different: that is a real answer.
+export function glUnreadable(info) {
+  if (!info) return false;
+  if (info.readable === false) return true;
+  const r = info.renderer;
+  return typeof r === 'string' && /^(unknown|unreadable)/i.test(r.trim());
+}
+
 // { ok, kind, reason }: kind is null, 'gl-fallback' or 'gl-wrong-gpu'.
 export function glVerdict(lane, renderer) {
   const want = expectedRenderer(lane);
@@ -67,9 +82,52 @@ export function glVerdict(lane, renderer) {
 // Did the renderer string change during a run with nothing injected to explain it?
 export function glChanged(history, faultsInjected = false) {
   if (faultsInjected || !Array.isArray(history) || history.length < 2) return null;
-  const first = history[0].renderer;
-  const hit = history.find((h) => h.renderer !== first);
+  const reads = history.filter((h) => !glUnreadable(h)); // an unreadable read is not a different renderer
+  if (reads.length < 2) return null;
+  const first = reads[0].renderer;
+  const hit = reads.find((h) => h.renderer !== first);
   return hit ? { ok: false, kind: 'gl-renderer-changed', reason: `renderer changed from "${first}" to "${hit.renderer}"` } : null;
+}
+
+export const GL_GRACE_MS = 10e3; // after an injected context restore: no identity judgement at all
+export const GL_PERSIST_MS = 60e3; // unreadable this long after the last restore, with no new loss: a real problem
+
+// The GL identity check of the driver, as a pure state machine so a test can replay a run. One per run.
+//   watch.check({ now, glInfo, glHistory, lossAt, restoreAt }) -> { bad, note, reread }
+//     now: ms clock; glInfo: the page's latest read ({ renderer, webgl2, readable }); glHistory: every read;
+//     lossAt / restoreAt: when the last injected context loss happened and when its restore is due (null: none yet).
+//   bad: null or { kind, reason } (stops the run); note: null or a string (an info note, once per unreadable episode);
+//   reread: true when the page should read the identity again now.
+// Rules: while a loss is in progress or within GL_GRACE_MS after its restore nothing is judged (the old read stands);
+// an unreadable read is never wrong-gpu or fallback, it is a note, and gl-renderer-unreadable only when it persists
+// GL_PERSIST_MS after the last restore (or, with no fault injected, after the first unreadable read) with no new loss.
+// A readable read is judged as before (software: gl-fallback, the other GPU: gl-wrong-gpu, a changed string: gl-renderer-changed).
+export function createGlWatch({ lane, faultsF3 = () => false }) {
+  let unreadableSince = null;
+  let noted = false;
+  return {
+    check({ now, glInfo, glHistory = [], lossAt = null, restoreAt = null }) {
+      const out = { bad: null, note: null, reread: false };
+      if (!glInfo) return out;
+      const inLoss = lossAt !== null && (restoreAt === null || now < restoreAt + GL_GRACE_MS);
+      if (glUnreadable(glInfo)) {
+        if (unreadableSince === null) unreadableSince = now;
+        out.reread = !inLoss;
+        if (inLoss) return out;
+        if (!noted) { noted = true; out.note = `the GPU's renderer string could not be read (${glInfo.renderer}); judging it only if it stays unreadable ${GL_PERSIST_MS / 1000} s`; }
+        const since = Math.max(unreadableSince, restoreAt ?? 0);
+        if (now - since >= GL_PERSIST_MS) out.bad = { ok: false, kind: 'gl-renderer-unreadable', reason: `${lane} lane: the renderer string stayed unreadable for ${Math.round((now - since) / 1000)} s` };
+        return out;
+      }
+      unreadableSince = null; noted = false;
+      if (inLoss) return out;
+      const v = glVerdict(lane, glInfo.renderer);
+      if (!v.ok) { out.bad = v; return out; }
+      if (lane !== 'software' && !glInfo.webgl2) { out.bad = { ok: false, kind: 'gl-fallback', reason: 'no WebGL2 on a hardware lane' }; return out; }
+      out.bad = glChanged(glHistory, faultsF3());
+      return out;
+    },
+  };
 }
 
 // What each --plant must come out as. 'lose' is not here: it must NOT be fatal.

@@ -290,6 +290,7 @@ async function main() {
       queue = degradeLane(queue, job.lane, { reason: 'no frames three runs in a row (the screen is probably locked or blank)', hasSoftware });
       log(`soak-night: RED: lane ${job.lane} moved to ${hasSoftware ? 'the software lane (C)' : 'nowhere (skipped)'} for the rest of the night`);
     }
+    if (r.action === 'skip-harness') log(`soak-night: ${job.id} ended on harness kind ${harnessKind} (not about the game, not a known transient): not retried, on to the next job; its data is kept in the report`);
     if (r.action === 'skip') log(`soak-night: skipping ${job.id}: harness error twice`);
     saveQueue();
     writeSummary(out);

@@ -10,6 +10,7 @@
 import { ALL_PLACES, PRESET_CATS } from './save.mjs';
 import { PROFILES } from './profiles.mjs';
 import { mulberry32 } from './rng.mjs';
+import { TRANSIENT_HARNESS_KINDS } from './classify.mjs';
 
 export const QUEUE_VERSION = 2;
 export const CLASS_MINUTES = Object.freeze({ S: 4, L: 45, X: 60, M: 180 });
@@ -236,8 +237,13 @@ export function recordResult(queue, job, { code, run = null, minutes = 0, harnes
     q = { ...q, results: [...q.results, { ...base, repro }] };
     return n < MAX_ATTEMPTS ? { queue: q, action: 'repro', repro } : { queue: markDone(q, job.id), action: 'done', repro };
   }
+  if (code === 4 && !(harnessKind === null || TRANSIENT_HARNESS_KINDS.includes(harnessKind))) {
+    // a harness kind that is not about the game and not a known transient: the same seed would only fail the same way. Next job, reported.
+    q = { ...q, results: [...q.results, { ...base, harness: true, harnessKind }] };
+    return { queue: markDone({ ...q, skipped: [...q.skipped, { id: job.id, lane: job.lane, reason: `harness problem ${harnessKind} (not retried)` }] }, job.id), action: 'skip-harness', repro: null };
+  }
   if (code === 4) {
-    q = { ...q, results: [...q.results, { ...base, harness: true }] };
+    q = { ...q, results: [...q.results, { ...base, harness: true, ...(harnessKind ? { harnessKind } : {}) }] };
     if (n < MAX_ATTEMPTS) return { queue: q, action: 'retry', repro: null };
     return { queue: markDone(q, job.id), action: 'degrade', repro: null };
   }

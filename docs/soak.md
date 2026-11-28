@@ -75,8 +75,28 @@ When the machine is not healthy the lanes adapt, and the report says so:
    stops. Repeat and skip rules:
    - a crashed job (exit 3) is repeated once with the same seed (`repro 1/2`, then `2/2`); the report says whether
      it came back;
-   - a GL problem (exit 4: `gl-fallback`, `gl-wrong-gpu`, `gl-renderer-changed`) is retried once; if it happens
-     twice, the lane's remaining jobs move to lane C and the report shows it in red (a box with no lane C skips them);
+   - a GL problem (exit 4: `gl-fallback`, `gl-wrong-gpu`, `gl-renderer-changed`, `gl-renderer-unreadable`) is retried
+     once; if it happens twice, the lane's remaining jobs move to lane C and the report shows it in red (a box with
+     no lane C skips them). These four are the *known transients* (`TRANSIENT_HARNESS_KINDS` in `classify.mjs`: a
+     driver glitch or a GPU reset can pass on a second try). Any other harness kind (an exit 4 whose `run.json` names
+     a kind not in that list) is not about the game and is **not retried with the same seed**: the job is done, listed
+     under skipped as "not retried", and the night goes on to the next job (`skip-harness` in `queue.mjs`). An exit 4
+     with no readable kind keeps the old retry;
+   - **GL identity and injected context losses** (fixed 2026-11-28 after the first AMD marathon, A01, stopped at 55
+     min with `gl-wrong-gpu: ... got unknown`). After an injected F3 (WEBGL context loss) the page cannot read the
+     unmasked renderer; the bot's read says `unknown` and is marked `readable:false`. That is never judged as a GPU:
+     nothing is judged while a loss is in progress or within 10 s after its restore, an unreadable read is an **info
+     note** (`gl-identity-unreadable` in `run.json` info) and is read again by the page every 3 s and by the driver
+     after the grace; the run's identity is the last readable read (the cached boot value counts). Only a string
+     that stays unreadable 60 s after the last restore (or, with no fault injected, 60 s after the first unreadable
+     read) with no new loss in between is `gl-renderer-unreadable`. A readable read is judged at once as before
+     (SwiftShader on a hardware lane: `gl-fallback` within 30 s; the other GPU: `gl-wrong-gpu`; a changed string
+     with no fault injected: `gl-renderer-changed`; unreadable reads never count as a change). Logic:
+     `createGlWatch` in `classify.mjs`, replayed in `test/soakglwatch.test.js`;
+   - a run that ends on a harness kind keeps its data: `run.json` (samples file, faults, leak fit, minutes, last
+     readable GL identity) and `harness.json` are written as for a crash. The report counts every minute played in
+     "min played", and in the lane row too, except for kinds that say the lane's GPU was not in use (`gl-fallback`,
+     `gl-wrong-gpu`, `gl-renderer-changed`, `display-asleep`); the harness list shows the minutes per entry;
    - `display-asleep` (exit 4): a headed run whose heartbeat shows 2 frames or fewer after 60 s, with the page alive
      and no walk seen, is stopped within 90 s with "no frames: the screen is probably locked or blank". It is a
      harness problem (like `gl-fallback`, never a build verdict), is not retried, and when it happens 3 times in a

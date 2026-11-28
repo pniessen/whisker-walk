@@ -16,7 +16,7 @@ import { launchSafari, safariTab } from './soak/safari.mjs';
 import { BOOT_EVAL_TIMEOUT_MS, consoleLine, createRing, evalTimeoutFor, formatMetrics, isSoftwareGl, logLine, parseSize } from './soak/diagnose.mjs';
 import { mergeEntries } from './soak/groups.mjs';
 import { writeSummary } from './soak/summary.mjs';
-import { glChanged, glIsSoftware, glVerdict, isHarness, normalizeKind, plantCaught, verdict } from './soak/classify.mjs';
+import { createGlWatch, glIsSoftware, glUnreadable, isHarness, normalizeKind, plantCaught, verdict } from './soak/classify.mjs';
 import { profileSettings } from './soak/profiles.mjs';
 import { createTouchState, touchCommands } from './soak/touch.mjs';
 import { NO_FRAMES_MESSAGE, noFrames } from './soak/display.mjs';
@@ -211,6 +211,7 @@ export async function runSoak(opts, log = console.log) {
       }
     }
 
+    const glWatch = createGlWatch({ lane: opts.gpu, faultsF3: () => faults?.injected.has('F3') ?? false });
     const deadline = started + opts.minutes * 60e3;
     const planted = new Set();
     const plantOnce = async (what, fn) => { if (planted.has(what)) return; planted.add(what); await fn(); };
@@ -265,10 +266,13 @@ export async function runSoak(opts, log = console.log) {
       if (r.phase !== 'boot' && !crash) { try { await withTimeout(sampler.poll(r), 60e3, 'sampler'); } catch (e) { log(`sampler: ${e.message}`); } }
 
       // GL identity: a software renderer or the wrong GPU on a lane stops the run (a harness problem, never a build verdict)
+      // (an injected context loss makes the string unreadable for a while: that is judged by createGlWatch, never as the wrong GPU)
       if (r.glInfo) {
-        const v = glVerdict(opts.gpu, r.glInfo.renderer);
-        const bad = !v.ok ? v : (opts.gpu !== 'software' && !r.glInfo.webgl2 ? { kind: 'gl-fallback', reason: 'no WebGL2 on a hardware lane' } : glChanged(r.glHistory, faults?.injected.has('F3') ?? false));
-        if (bad) { crash = { kind: bad.kind, harness: true, message: bad.reason, entries: [] }; break; }
+        const dist = faults?.glDisturbance() ?? { lossAt: null, restoreAt: null };
+        const res = glWatch.check({ now: Date.now(), glInfo: r.glInfo, glHistory: r.glHistory, lossAt: dist.lossAt, restoreAt: dist.restoreAt });
+        if (res.note) { infos.push({ kind: 'gl-identity-unreadable', message: res.note, at: since() }); log(`gl identity: ${res.note}`); }
+        if (res.reread) { try { await evalIn(tab, "window.__soak && __soak.readGl && __soak.readGl('recheck'); undefined"); } catch { /* the page is going */ } }
+        if (res.bad) { crash = { kind: res.bad.kind, harness: true, message: res.bad.reason, entries: [] }; break; }
       }
 
       // plants that Node drives once the walk has run a few seconds (the page-side ones live in bot/plants.js)
@@ -321,7 +325,8 @@ export async function runSoak(opts, log = console.log) {
     // Performance.getMetrics and the last console lines.
     let metrics = null;
     if (crash) { try { metrics = formatMetrics((await withTimeout(tab.send('Performance.getMetrics'), 8e3, 'metrics')).metrics); } catch (e) { metrics = { error: e.message }; } }
-    const glInfo = last.glInfo ?? null;
+    // the run's identity: the last read that gave a string (a context loss at the very end leaves 'unknown' as the latest read)
+    const glInfo = [...(last.glHistory ?? [])].reverse().find((h) => !glUnreadable(h)) ?? last.glInfo ?? null;
     const gl = { lane: opts.gpu, angle: opts.angle, renderer: glInfo?.renderer ?? null, vendor: glInfo?.vendor ?? null, version: glInfo?.version ?? null, webgl2: glInfo?.webgl2 ?? null, software: glInfo ? glIsSoftware(glInfo.renderer) : null };
     const where = { gl: last.gl ?? null, softwareGl: last.gl ? isSoftwareGl(last.gl) : null, glInfo: gl, glHistory: last.glHistory ?? [], size: `${w}x${h}`, quality: opts.quality, evalTimeoutS: opts.evalTimeout, bootEvalTimeoutS: BOOT_EVAL_TIMEOUT_MS / 1000, frames: last.frames ?? 0, pageMarksMs: last.marks ?? {}, nodeTimingsMs: timings };
     // the last sample, then leak detection over the post-GC home samples (a short run just says it had too few cycles)
