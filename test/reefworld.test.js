@@ -232,8 +232,8 @@ describe('the light', () => {
     l.dispose();
   });
   it('reduced motion freezes the scroll, the shafts\' breathing and the kelp\'s sway; motion on moves all three', () => {
-    const run = (rm) => {
-      const { scene, l } = life({ tier: tier(), reducedMotion: rm });
+    const run = (rm, night = false) => {
+      const { scene, l } = life({ tier: tier(), reducedMotion: rm, night });
       const cam = { position: new THREE.Vector3(0, 2, 0) };
       const kelp = scene.getObjectByName('reef:kelp');
       const o0 = l.light.texture.offset.x; const a0 = l.light.shafts[0].material.opacity;
@@ -242,9 +242,10 @@ describe('the light', () => {
       l.dispose();
       return r;
     };
-    const still = run(true);
+    const still = run(true, false);
     expect(still).toEqual({ scroll: 0, breath: 0, sway: 0 });
-    const live = run(false);
+    expect(run(true, true)).toEqual({ scroll: 0, breath: 0, sway: 0 }); // (pass 5: the same after dark, whatever the real clock says)
+    const live = run(false, false);
     expect(live.scroll).toBeGreaterThan(0);
     expect(live.breath).not.toBe(0);
     expect(live.sway).toBeGreaterThan(2);
