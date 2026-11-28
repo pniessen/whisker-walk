@@ -319,6 +319,7 @@ export function createMarketLive(scene, area, opts = {}) {
       // the arm's rest, and each stallholder's sway on a beat of its own
       const row = { k, yaw: spot.yaw, rest: k.arm.rotation.z, phi: i * 1.37, bubble: null, base: 0 };
       made[s.id] = row;
+      spot.live = { person: k.person, group: k.group, row }; // beauty pass 10: a read-only handle for the square's life (world/marketrhythm.js waves with the free left arm)
       if (!TREAT_STALLS.includes(s.id)) {
         keepers[s.id] = { group: k.group, arm: k.arm, bubble: null, broom: null };
         serveRows.push(row);
@@ -361,6 +362,7 @@ export function createMarketLive(scene, area, opts = {}) {
       broom.removeFromParent();
       broom.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } });
     }
+    for (const id of Object.keys(spots)) if (spots[id]) delete spots[id].live;
     for (const k of owned.figures) { k.group.removeFromParent(); k.dispose(); }
     for (const b of owned.bubbles) b.removeFromParent();
     owned.material?.dispose();
