@@ -37,8 +37,11 @@ export function buildSeedSave({ place, cat }) {
   return save;
 }
 
-export function seedSettings({ tv, couch, quality = 'auto' }) {
-  return { quality, muted: true, volume: 0, musicVolume: 0, tvMode: !!tv, couchMode: !!couch, showTips: false, perfReadout: true };
+// audio 'on' (the default): the game's own volumes, so audio.js runs its real paths (Chrome's --mute-audio keeps the box silent).
+// audio 'off': the old soak, muted at the game's switch.
+export function seedSettings({ tv, couch, quality = 'auto', audio = 'on' }) {
+  const loud = audio !== 'off';
+  return { quality, muted: !loud, volume: loud ? 0.8 : 0, musicVolume: loud ? 0.5 : 0, tvMode: !!tv, couchMode: !!couch, showTips: false, perfReadout: true };
 }
 
 export const isKnownPlace = (p) => ALL_PLACES.includes(p);

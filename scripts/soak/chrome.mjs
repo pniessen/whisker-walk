@@ -19,16 +19,45 @@ export function findChrome(override, platform = process.platform, exists = exist
   throw new Error(`no Chrome found for ${platform}; pass --chrome <path>`);
 }
 
-// Chrome flags. Headless by default; --headed shows a window. A software GL
-// path keeps a machine with no GPU (the spare Ubuntu box) able to draw.
-export function chromeArgs({ profile, headed, platform = process.platform, w = 1280, h = 720 }) {
+// The render nodes the Dell lanes pin (a reboot that changes the default must not move a lane).
+export const RENDER_NODES = Object.freeze({ intel: '/dev/dri/renderD128', amd: '/dev/dri/renderD129' });
+const SWIFTSHADER = Object.freeze(['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']);
+
+// Chrome flags per GPU lane (docs: soak-plan-v2-gpu-rev2).
+//   software  Linux control lane: SwiftShader, headless unless --headed
+//   intel/amd Linux, always headed, on Wayland with a pinned render node (amd + angle:'vulkan' adds RADV)
+//   mac       macOS: no GL flags
+// plant: 'fallback' leaves the SwiftShader flags in an amd/intel lane; 'wronggpu' points amd at the Intel node.
+// audio 'on' drops the autoplay-policy flag (the game must meet a suspended audio context like a real browser;
+// --mute-audio stays so the box is silent while the WebAudio graph runs).
+export function chromeArgs({ profile, headed, gpu, angle = null, platform = process.platform, w = 1280, h = 720, audio = 'off', plant = null }) {
+  const lane = gpu ?? (platform === 'darwin' ? 'mac' : 'software');
+  const hw = lane === 'intel' || lane === 'amd';
+  if (hw && platform !== 'linux') throw new Error(`--gpu ${lane} needs Linux`);
+  if (lane === 'mac' && platform !== 'darwin') throw new Error('--gpu mac needs macOS');
+  if (angle && lane !== 'amd') throw new Error('--angle vulkan goes with --gpu amd');
   const a = ['--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${w},${h}`, '--ignore-gpu-blocklist', '--mute-audio',
     '--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
-    '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required'];
-  if (!headed) a.push('--headless=new');
-  if (platform === 'linux') a.push('--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader');
+    '--disable-backgrounding-occluded-windows'];
+  if (audio !== 'on') a.push('--autoplay-policy=no-user-gesture-required');
+  if (!headed && !hw) a.push('--headless=new');
+  if (platform === 'linux') a.push('--no-sandbox');
+  if (hw) {
+    const node = lane === 'amd' && plant === 'wronggpu' ? RENDER_NODES.intel : RENDER_NODES[lane];
+    a.push('--ozone-platform=wayland', `--render-node-override=${node}`);
+    if (lane === 'amd' && angle === 'vulkan') a.push('--use-gl=angle', '--use-angle=vulkan', '--enable-features=Vulkan');
+    if (plant === 'fallback') a.push(...SWIFTSHADER);
+  } else if (lane === 'software') {
+    a.push(...SWIFTSHADER);
+  }
   a.push('about:blank');
   return a;
+}
+
+// Extra environment for the browser process: the Dell's Wayland session for the hardware lanes.
+export function launchEnv({ gpu } = {}) {
+  if (gpu === 'intel' || gpu === 'amd') return { XDG_RUNTIME_DIR: '/run/user/1000', WAYLAND_DISPLAY: 'wayland-0' };
+  return {};
 }
 
 // nice(1) where there is one, so a soak never fights the person using the machine.
@@ -37,15 +66,19 @@ export function launchCommand(chrome, args, platform = process.platform) {
   return { cmd: 'nice', args: ['-n', '15', chrome, ...args] };
 }
 
-export async function launchChrome({ chrome, headed }) {
+// Chrome runs detached in its own process group and is stopped by that group's id (never by name).
+export async function launchChrome({ chrome, headed, gpu, angle, audio, plant, w, h }) {
   const profile = mkdtempSync(join(tmpdir(), 'soak-chrome-'));
-  const { cmd, args } = launchCommand(chrome, chromeArgs({ profile, headed }));
-  const child = spawn(cmd, args, { stdio: 'ignore' });
+  const { cmd, args } = launchCommand(chrome, chromeArgs({ profile, headed, gpu, angle, audio, plant, w, h }));
+  const child = spawn(cmd, args, { stdio: 'ignore', detached: process.platform !== 'win32', env: { ...process.env, ...launchEnv({ gpu }) } });
+  const killGroup = () => {
+    try { if (process.platform !== 'win32') process.kill(-child.pid, 'SIGKILL'); else child.kill('SIGKILL'); } catch { try { child.kill('SIGKILL'); } catch { /* gone */ } }
+  };
   let port;
   try {
     port = await readPort(profile);
   } catch (e) {
-    try { child.kill('SIGKILL'); } catch { /* gone */ }
+    killGroup();
     rmSync(profile, { recursive: true, force: true });
     throw e;
   }
@@ -53,7 +86,7 @@ export async function launchChrome({ chrome, headed }) {
     port,
     pid: child.pid,
     async stop() {
-      try { child.kill('SIGKILL'); } catch { /* gone */ }
+      killGroup();
       await new Promise((r) => setTimeout(r, 300));
       rmSync(profile, { recursive: true, force: true });
     },
