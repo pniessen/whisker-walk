@@ -142,6 +142,18 @@ export function villageBell(audio, k = 0, gain = 1) {
   }
   return true;
 }
+/** Pass 11: a small glassy ting for an icicle she passes (two high partials, short). Takes a voice under the cap; true if it sounded. */
+export function iceChime(audio, k = 0, gain = 1) {
+  const ac = soundCtx(audio);
+  if (!ac || !takeVoice(ac, 1.4)) return false;
+  const now = ac.currentTime; const out = audio.getMaster?.() ?? ac.destination; const f0 = CAROL_SCALE[Math.floor(hash01(k, 83) * CAROL_SCALE.length)] * 4;
+  for (const [m, v, len] of [[1, 1, 1.2], [2.4, 0.35, 0.6]]) {
+    const o = ac.createOscillator(); const g = ac.createGain(); o.type = 'sine'; o.frequency.value = f0 * m;
+    g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.006 * v * gain + 0.0001, now + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, now + len);
+    o.connect(g); g.connect(out); o.start(now); o.stop(now + len + 0.1);
+  }
+  return true;
+}
 const smoothW = (d, r) => { const u = 1 - d / r; return u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u); };
 // Where each sound lives: [x, z, radius]. The weights blend smoothly as she walks (never a switch).
 export const ZONE_SOUNDS = Object.freeze({ ice: [-24, -10, 15], oven: [11, 1, 11], wood: [0, -26, 22], square: [-4, 8, 16] });
