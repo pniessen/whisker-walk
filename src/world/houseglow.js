@@ -18,7 +18,7 @@
 // =============================================================================
 
 import * as THREE from 'three';
-import { STORY_FUNCS, SEASON_TONE, SEASON_BREEZE } from './housestories.js';
+import { STORY_FUNCS, SEASON_TONE, SEASON_BREEZE, SEASON_SUN } from './housestories.js';
 
 export const WIN_SLOTS = 6;
 export const LIVE_WIN = Object.freeze({ high: 6, low: 2 });
@@ -132,6 +132,7 @@ uniform float uCuckoo;
 uniform float uBreeze;
 uniform float uFlash;
 uniform float uSnow;
+uniform float uPz;
 uniform vec4 uVista;
 uniform vec4 uVistaF;
 varying vec3 vTw;
@@ -181,7 +182,8 @@ const EMISSIVE_FRAG = `#include <emissivemap_fragment>
     float bar = smoothstep(0.03, 0.075, abs(a)) * smoothstep(0.03, 0.075, abs(b + 0.1));
     float up = clamp(n.y, 0.0, 1.0);
     float hgt = d.y < -0.12 ? 0.0 : 1.0 - smoothstep(0.15, 1.3, d.y);
-    sunk += uWin[i].w * sa * sb * mix(0.35, 1.0, bar) * up * hgt;
+    float dap = 1.0 - step(0.5, uSeason) * 0.3 * smoothstep(0.45, 0.8, 0.5 + 0.5 * sin(d.x * 8.0 + uTime * 0.6 + sin(d.z * 6.0)) * sin(d.z * 7.0 - uTime * 0.5)); // leaves outside dapple the patch
+    sunk += uWin[i].w * sa * sb * mix(0.35, 1.0, bar) * up * hgt * dap;
   }
   totalEmissiveRadiance += (base * 0.95 + vec3(0.05, 0.035, 0.01)) * uSunCol * sunk * 1.7;
   totalEmissiveRadiance += storiesGlow(base, vTw, n, uSeason, uBox, uTime);
@@ -232,7 +234,7 @@ function patch(material, uniforms, garden) {
       .replace('#include <color_fragment>', COLOR_FRAG)
       .replace('#include <emissivemap_fragment>', EMISSIVE_FRAG);
   };
-  material.customProgramCacheKey = () => (garden ? 'house-glow-garden-v4' : 'house-glow-v4');
+  material.customProgramCacheKey = () => (garden ? 'house-glow-garden-v5' : 'house-glow-v5');
   material.needsUpdate = true;
 }
 
@@ -248,7 +250,7 @@ function patchPane(material, uniforms) {
       .replace('#include <common>', '#include <common>\nvarying vec3 vPw;\nvarying vec3 vPm;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPw = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvPm = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uRain;\nuniform float uSeason;\nuniform float uSnow;\nvarying vec3 vPw;\nvarying vec3 vPm;\nfloat rh(float n) { return fract(sin(n * 91.7 + 13.1) * 43758.5); }')
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uRain;\nuniform float uSeason;\nuniform float uSnow;\nvarying vec3 vPw;\nvarying vec3 vPm;\nfloat rh(float n) { return fract(sin(n * 91.7 + 13.1) * 43758.5); }\nfloat pl(vec2 q, vec2 a, vec2 b, float w) { vec2 p = q - a, d = b - a; return 1.0 - smoothstep(w * 0.5, w, length(p - d * clamp(dot(p, d) / dot(d, d), 0.0, 1.0))); }\nfloat lf(vec2 q, vec2 c, vec2 r, float t) { vec2 d = q - c; float s = sin(t), k = cos(t); return 1.0 - smoothstep(0.8, 1.0, length(vec2(d.x * k + d.y * s, -d.x * s + d.y * k) / r)); }')
       .replace('#include <color_fragment>', `#include <color_fragment>
   if (uSeason < 0.5) {
     // winter (beauty pass 4): frost creeps in from the pane's edges (relative to the pane's middle, which is the mesh's origin), ferned and sparkling
@@ -260,6 +262,94 @@ function patchPane(material, uniforms) {
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.94, 1.0), frost * 0.95);
     totalEmissiveRadiance += vec3(0.5, 0.58, 0.66) * frost * 0.5;
     diffuseColor.a = max(diffuseColor.a, frost * 0.97);
+  }
+  if (uSeason > 0.5) {
+    // beauty pass 9: the date's season outside, in the pane's own middle-relative coordinates (the same as the frost's)
+    vec2 u = vec2((vPw.x + vPw.z) - (vPm.x + vPm.z), vPw.y - vPm.y);
+    float sw = sin(uTime * 0.8 + u.x * 3.0) * 0.012;
+    if (uSeason < 1.5) {
+      // spring: a blossom branch leans in from the corner; a few petals drift down
+      float br = max(pl(u, vec2(0.5, 0.38), vec2(0.0, 0.2 + sw), 0.035), max(pl(u, vec2(0.0, 0.2 + sw), vec2(-0.32, 0.3 + sw), 0.025), pl(u, vec2(0.18, 0.27), vec2(0.1, 0.04 + sw), 0.022)));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.2, 0.12), br * 0.95);
+      totalEmissiveRadiance *= 1.0 - br * 0.85;
+      diffuseColor.a = max(diffuseColor.a, br * 0.95);
+      for (int i = 0; i < 7; i++) {
+        float f = float(i);
+        vec2 c = (i < 4 ? mix(vec2(0.46, 0.35), vec2(0.04, 0.23), f / 3.0) : mix(vec2(-0.04, 0.23), vec2(-0.28, 0.3), (f - 4.0) / 2.0)) + vec2(0.0, 0.03 * sin(f * 2.7) + sw);
+        vec2 d = u - c;
+        float fl = 1.0 - smoothstep(0.0, 0.012, length(d) - 0.085 * (0.8 + 0.25 * cos(5.0 * atan(d.y, d.x) + f)));
+        vec3 pk = mix(vec3(1.0, 0.55, 0.72), vec3(1.0, 0.9, 0.93), step(0.5, rh(f + 3.0)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(pk, vec3(0.98, 0.82, 0.3), 1.0 - smoothstep(0.014, 0.026, length(d))), fl);
+        totalEmissiveRadiance = totalEmissiveRadiance * (1.0 - fl * 0.8) + pk * fl * 0.3;
+        diffuseColor.a = max(diffuseColor.a, fl * 0.96);
+      }
+      for (int k = 0; k < 3; k++) {
+        float g = float(k);
+        vec2 pc = vec2(-0.3 + 0.3 * g + 0.07 * sin(uTime * 0.9 + g * 2.0), 0.44 - mod(uTime * (0.05 + 0.015 * g) + 0.33 * g, 1.0) * 0.5);
+        float pt = lf(u, pc, vec2(0.04, 0.022), uTime * 0.7 + g);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.82, 0.88), pt);
+        totalEmissiveRadiance = totalEmissiveRadiance * (1.0 - pt * 0.8) + vec3(0.25, 0.18, 0.2) * pt;
+        diffuseColor.a = max(diffuseColor.a, pt * 0.9);
+      }
+    } else if (uSeason < 2.5) {
+      // summer: bright leaves with the sun through them, and now and then a bee at the pane
+      float lv = 0.0;
+      for (int i = 0; i < 5; i++) {
+        float f = float(i);
+        vec2 c = vec2(-0.4 + 0.2 * f, 0.34 - 0.06 * mod(f, 2.0) + sw);
+        float a = lf(u, c, vec2(0.22, 0.08), -0.5 + 0.3 * f + sw * 3.0);
+        vec3 gr = mix(vec3(0.1, 0.42, 0.08), vec3(0.35, 0.7, 0.12), rh(f + 8.0));
+        diffuseColor.rgb = mix(diffuseColor.rgb, gr, a * 0.96);
+        totalEmissiveRadiance = totalEmissiveRadiance * (1.0 - a * 0.85) + gr * a * 0.3;
+        lv = max(lv, a);
+      }
+      diffuseColor.a = max(diffuseColor.a, lv * 0.95);
+      float tt = mod(uTime + 7.0, 26.0);
+      if (tt < 10.0) {
+        vec2 bp = vec2(0.3 * sin(tt * 1.3) - 0.05, 0.2 + 0.1 * sin(tt * 0.9 + 1.0));
+        float env = smoothstep(0.0, 1.0, tt) * (1.0 - smoothstep(9.0, 10.0, tt));
+        vec2 bd = u - bp;
+        float body = 1.0 - smoothstep(0.7, 1.0, length(bd / vec2(0.055, 0.036)));
+        float strip = step(0.0, sin(bd.x * 100.0));
+        float wing = (1.0 - smoothstep(0.7, 1.0, length((bd - vec2(-0.008, 0.04)) / vec2(0.04, 0.026 * (0.6 + 0.4 * sin(uTime * 60.0)))))) * 0.5;
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.97, 0.78, 0.12), vec3(0.15, 0.1, 0.05), strip), body * env);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.96, 1.0), wing * env);
+        totalEmissiveRadiance *= 1.0 - body * env * 0.85;
+        diffuseColor.a = max(diffuseColor.a, max(body, wing) * env);
+      }
+    } else {
+      // autumn: a twig of leaves taps the glass in the wind; one leaf drifts down past
+      float tw = pl(u, vec2(0.5, 0.42), vec2(-0.2, 0.36), 0.03);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.2, 0.12), tw * 0.9);
+      totalEmissiveRadiance *= 1.0 - tw * 0.85;
+      diffuseColor.a = max(diffuseColor.a, tw * 0.95);
+      for (int i = 0; i < 4; i++) {
+        float f = float(i);
+        float tap = pow(max(0.0, sin(uTime * 2.3 + f * 1.9)), 12.0);
+        vec2 c = vec2(0.36 - 0.17 * f + sw * 2.0, 0.27 - 0.01 * f - 0.02 * tap) + 0.025 * vec2(sin(uTime * 1.6 + f * 1.3), 0.0);
+        float a = lf(u, c, vec2(0.14, 0.075), 1.1 + 0.4 * sin(uTime * 1.6 + f * 1.3) + f);
+        vec3 lc = f < 0.5 ? vec3(0.88, 0.42, 0.08) : f < 1.5 ? vec3(0.76, 0.18, 0.1) : f < 2.5 ? vec3(0.95, 0.7, 0.14) : vec3(0.6, 0.3, 0.12);
+        diffuseColor.rgb = mix(diffuseColor.rgb, lc, a * 0.96);
+        totalEmissiveRadiance = totalEmissiveRadiance * (1.0 - a * 0.85) + lc * a * 0.22;
+        diffuseColor.a = max(diffuseColor.a, a * 0.96);
+      }
+      vec2 dc = vec2(-0.2 + 0.12 * sin(uTime * 0.7), 0.44 - mod(uTime * 0.04 + 0.4, 1.0) * 0.5);
+      float dl = lf(u, dc, vec2(0.08, 0.05), uTime * 0.9);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.35, 0.08), dl);
+      totalEmissiveRadiance = totalEmissiveRadiance * (1.0 - dl * 0.85) + vec3(0.2, 0.08, 0.02) * dl;
+      diffuseColor.a = max(diffuseColor.a, dl * 0.96);
+    }
+  }
+  if (uSeason < 0.5) {
+    // winter: snow crystals stuck to the glass, each a six-armed star that glints
+    vec2 w = vec2((vPw.x + vPw.z) - (vPm.x + vPm.z), vPw.y - vPm.y) * 6.5;
+    vec2 wc = floor(w);
+    vec2 wd = fract(w) - 0.5;
+    float ra = atan(wd.y, wd.x);
+    float star = step(0.9, rh(wc.x * 5.0 + wc.y * 17.0 + 2.0)) * (1.0 - smoothstep(0.1, 0.3, length(wd))) * (0.35 + 0.65 * pow(abs(cos(ra * 3.0)), 5.0)) * (0.7 + 0.3 * sin(uTime * 1.8 + wc.x * 4.0));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.94, 0.98, 1.0), star);
+    totalEmissiveRadiance += vec3(0.5, 0.58, 0.68) * star * 0.6;
+    diffuseColor.a = max(diffuseColor.a, star * 0.95);
   }
   if (uSnow > 0.0) {
     // snow (beauty pass 6): flakes drift down the glass, each column at its own pace, swaying a little
@@ -282,13 +372,20 @@ function patchPane(material, uniforms) {
     vec2 bc = vec2(run * 24.0, vPw.y * 24.0);
     vec2 bi = floor(bc);
     float bead = (1.0 - smoothstep(0.14, 0.3, length(fract(bc) - 0.5))) * step(0.62, rh(bi.x * 7.0 + bi.y));
-    float drops = clamp(line + bead * 0.8, 0.0, 1.0) * uRain;
+    float ly2 = vPw.y - vPm.y;
+    float rc = floor(run * 4.5);
+    float rr = rh(rc + 31.0);
+    float rx = fract(run * 4.5) - 0.5 + 0.12 * sin(ly2 * 9.0 + rc * 2.0); // a runnel winds down the glass behind its bead (pass 9)
+    float head = 0.45 - mod(uTime * (0.03 + 0.03 * rr) + rr * 3.0, 1.1);
+    float runnel = step(0.5, rr) * step(head, ly2) * (1.0 - smoothstep(0.0, 0.55, ly2 - head)) * (1.0 - smoothstep(0.03, 0.09, abs(rx))) * 0.55;
+    float rbead = step(0.5, rr) * (1.0 - smoothstep(0.016, 0.034, length(vec2(rx / 4.5, ly2 - head))));
+    float drops = clamp(line + bead * 0.8 + runnel + rbead, 0.0, 1.0) * uRain;
     diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.45 * uRain), vec3(0.85, 0.93, 1.0), drops * 0.9);
     totalEmissiveRadiance = totalEmissiveRadiance * (1.0 - 0.6 * uRain) + vec3(0.5, 0.6, 0.72) * drops;
     diffuseColor.a = max(diffuseColor.a, drops * 0.95);
   }`);
   };
-  material.customProgramCacheKey = () => 'house-pane-rain-v3';
+  material.customProgramCacheKey = () => 'house-pane-rain-v4';
   material.needsUpdate = true;
 }
 
@@ -303,7 +400,7 @@ export function createHouseGlow({ windows = [], rooms = [], levels = [], lamps =
   const uniforms = {
     uTime: { value: 0 }, uDusk: { value: 0 }, uFlick: { value: 1 },
     uCat: { value: new THREE.Vector4(0, -100, 0, 0) }, uTone: { value: new THREE.Vector3(1.1, 1.0, 0.82) }, uSunCol: { value: new THREE.Vector3(1.0, 0.84, 0.5) },
-    uLampK: { value: 0 }, uBurst: { value: 0 }, uRain: { value: 0 }, uSeason: { value: 3 }, uBox: { value: 0 }, uCuckoo: { value: 0 }, uBreeze: { value: 1 }, uFlash: { value: 0 }, uSnow: { value: 0 },
+    uLampK: { value: 0 }, uBurst: { value: 0 }, uRain: { value: 0 }, uSeason: { value: 3 }, uBox: { value: 0 }, uCuckoo: { value: 0 }, uBreeze: { value: 1 }, uFlash: { value: 0 }, uSnow: { value: 0 }, uPz: { value: 0 },
     uVista: { value: new THREE.Vector4(0, 0, 4, 0) }, uVistaF: { value: new THREE.Vector4(0, 0, 0, 0) },
     uWin: { value: Array.from({ length: WIN_SLOTS }, () => new THREE.Vector4(0, -100, 0, 0)) },
     uWinB: { value: Array.from({ length: WIN_SLOTS }, () => new THREE.Vector4(0, 1, 0.5, 1)) },
@@ -322,7 +419,7 @@ export function createHouseGlow({ windows = [], rooms = [], levels = [], lamps =
     patchPane(material) { patchPane(material, uniforms); return material; },
     // t: the walk's clock; cat { x, y, z }; still: reduced motion; dusk: the lamplight look; low: LOW and LITE tiers
     // pass 3: part (dayPart's result, null: the afternoon the house always had), rain (0 or 1), burst (0..1, the fire's crackle), energy (0..1, how hard she is walking)
-    update(t, cat, { still = false, dusk = false, low = false, part = null, rain = 0, burst = 0, energy = 0, season = 3, box = 0, cuckoo = 0, fireK = 1, warm = 1, mood = CALM, vista = NO_VISTA } = {}) {
+    update(t, cat, { still = false, dusk = false, low = false, part = null, rain = 0, burst = 0, energy = 0, season = 3, box = 0, cuckoo = 0, fireK = 1, warm = 1, mood = CALM, vista = NO_VISTA, puzzle = 0, gust = 1 } = {}) {
       uniforms.uVista.value.set(vista.mx, vista.mz, vista.R, vista.k);
       uniforms.uVistaF.value.set(vista.fx, vista.fy, vista.fz, 1);
       const calm = still || low;
@@ -331,16 +428,19 @@ export function createHouseGlow({ windows = [], rooms = [], levels = [], lamps =
       uniforms.uRain.value = rain ? rain + mood.rain : 0;
       uniforms.uFlash.value = mood.flash;
       uniforms.uSnow.value = mood.snow;
+      uniforms.uPz.value = puzzle; // beauty pass 9: the jigsaw's pieces put in this walk (houseseasons.js)
       uniforms.uSeason.value = season;
       uniforms.uBox.value = box;
       uniforms.uCuckoo.value = cuckoo;
-      uniforms.uBreeze.value = (SEASON_BREEZE[season] ?? 1) * (still ? 1 : 0.7 + 0.5 * gustAt(t)) * mood.draught; // the curtains breathe with the same gusts as the garden
+      uniforms.uBreeze.value = (SEASON_BREEZE[season] ?? 1) * (still ? 1 : 0.7 + 0.5 * gustAt(t)) * mood.draught * gust; // the curtains breathe with the same gusts as the garden
       uniforms.uFire.value.w = fireOn ? fireK * mood.fire : 0;
       const sunK = part ? part.sunK : 1;
       const st = SEASON_TONE[season] ?? SEASON_TONE[3];
       if (part) { uniforms.uTone.value.set(part.tone[0] * st[0], part.tone[1] * st[1], part.tone[2] * st[2]); uniforms.uLampK.value = part.lampK; } else { uniforms.uTone.value.set(1.1 * st[0], 1.0 * st[1], 0.82 * st[2]); uniforms.uLampK.value = 0; }
       const sc = part ? part.sun : DEFAULT_SUN;
       uniforms.uSunCol.value.set(sc[0] + (0.7 - sc[0]) * rain * 0.5, sc[1] + (0.76 - sc[1]) * rain * 0.5, sc[2] + (0.85 - sc[2]) * rain * 0.5).lerp(FLASH_COL, Math.min(1, mood.flash * 1.5)).lerp(SNOW_COL, mood.snow * 0.6);
+      const ss = SEASON_SUN[season] ?? SEASON_SUN[3]; // beauty pass 9: the season's colour in the sun's patches
+      uniforms.uSunCol.value.x *= ss[0]; uniforms.uSunCol.value.y *= ss[1]; uniforms.uSunCol.value.z *= ss[2];
       const tn = uniforms.uTone.value;
       tn.set(tn.x * mood.tr * (1 + 0.06 * vista.k), tn.y * mood.tg, tn.z * mood.tb * (1 - 0.08 * vista.k)); // beauty pass 7: a subtle warm grade at a vista
       uniforms.uTime.value = still || low ? 0 : t;

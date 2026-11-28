@@ -218,6 +218,8 @@ export function createHouseLife(scene, house, {
   // beauty pass 4 (housestories.js): the season by the date, and the rare surprises (the music box, the cuckoo, the old house's ghost cat)
   // beauty pass 8 (housevoice.js, the story stage): the house answers her meow and her moves with one pooled Points and a few soft notes; none on a dusk walk
   const voice = glowLive && !dusk ? ST.story.createHouseVoice({ scene, audio, reducedMotion, lite: !!tier && tier.name === 'lite', low }) : null;
+  // beauty pass 9 (houseseasons.js, the story stage): the jigsaw's pieces, a draught's gusts and a rainy day's far thunder; none on a dusk walk
+  const tales = glowLive && !dusk ? ST.story.createHouseTales({ audio, reducedMotion, rainy, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), mood: mood?.out ?? null }) : null;
   const surprises = glowLive ? ST.story.createSurprises({ scene, audio, reducedMotion, low, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), floorY: (x, z) => floor.y(x, z) }) : null;
   const glowOpts = { still: reducedMotion, dusk: !!dusk, low, part: dusk ? null : part, rain: rainK, burst: 0, energy: 0, season: ST.story.seasonOf(day0), box: 0, cuckoo: 0, fireK: rhy.fire, warm: 1, mood: mood?.update(0, 0) };
   // beauty pass 5 (housealive.js): the creatures (none on a dusk walk), and the hall wall's standing for the robin's sill
@@ -360,6 +362,7 @@ export function createHouseLife(scene, house, {
       if (vista) { vista.update(dt, catPos); glowOpts.vista = vista.out; }
       creatures?.update(dt, catPos, drawing.full);
       voice?.update(dt, catPos, camera, session);
+      if (tales) { const o = tales.update(dt, catPos); glowOpts.puzzle = o.puzzle; glowOpts.gust = o.gust; }
       glow?.update(t, catPos, glowOpts);
       finds.update(dt, t, catPos, camera.position, partners); // after the camera's move: the bookcase's fade hold
       wingFinds.update(dt, t, catPos, partners, camera.position);
@@ -373,6 +376,7 @@ export function createHouseLife(scene, house, {
       frontDoor.update(dt, catPos, partners);
     },
     guards,
+    tales, // beauty pass 9: the picture page sets the jigsaw's pieces through it
     dispose() {
       tagRest.forEach((r, g) => { g.material.depthTest = r[0]; g.renderOrder = r[1]; });
       frontDoor.dispose();
