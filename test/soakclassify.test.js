@@ -1,0 +1,100 @@
+import { describe, it, expect } from 'vitest';
+import { FATAL_KINDS, NON_FATAL_KINDS, HARNESS_KINDS, countsTowardsVerdict, expectedRenderer, glChanged, glIsSoftware, glVerdict, isFatal, normalizeKind, plantCaught, verdict } from '../scripts/soak/classify.mjs';
+
+const INTEL = 'ANGLE (Intel, Mesa Intel(R) UHD Graphics P630 (CFL GT2), OpenGL ES 3.2)';
+const AMD_GL = 'ANGLE (AMD, AMD Radeon Pro WX 4100 (radeonsi polaris11 ACO), OpenGL ES 3.2)';
+const AMD_VK = 'ANGLE (AMD, Vulkan 1.4.318 (AMD Radeon Pro WX 4100 (RADV POLARIS11) (0x000067E3)), radv)';
+const SWIFT = 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)';
+const MAC = 'ANGLE (Intel Inc., Intel(R) Iris(TM) Plus Graphics 645, OpenGL 4.1)';
+
+describe('glIsSoftware', () => {
+  it('knows software renderers and missing WebGL', () => {
+    expect(glIsSoftware(SWIFT)).toBe(true);
+    expect(glIsSoftware('llvmpipe (LLVM 15.0.7, 256 bits)')).toBe(true);
+    expect(glIsSoftware('no webgl')).toBe(true);
+    expect(glIsSoftware(null)).toBe(true);
+    for (const r of [INTEL, AMD_GL, AMD_VK, MAC]) expect(glIsSoftware(r)).toBe(false);
+  });
+});
+
+describe('expectedRenderer', () => {
+  it('has a pattern per hardware lane and null for mac', () => {
+    expect(expectedRenderer('intel').test(INTEL)).toBe(true);
+    expect(expectedRenderer('amd').test(AMD_GL)).toBe(true);
+    expect(expectedRenderer('amd').test(AMD_VK)).toBe(true);
+    expect(expectedRenderer('software').test(SWIFT)).toBe(true);
+    expect(expectedRenderer('mac')).toBeNull();
+    expect(() => expectedRenderer('nvidia')).toThrow();
+  });
+});
+
+describe('glVerdict against real renderer strings', () => {
+  const kind = (lane, r) => glVerdict(lane, r).kind;
+  it('passes the right GPU on each lane', () => {
+    expect(glVerdict('intel', INTEL).ok).toBe(true);
+    expect(glVerdict('amd', AMD_GL).ok).toBe(true);
+    expect(glVerdict('amd', AMD_VK).ok).toBe(true);
+    expect(glVerdict('software', SWIFT).ok).toBe(true);
+    expect(glVerdict('mac', MAC).ok).toBe(true);
+  });
+  it('software on a hardware lane is gl-fallback', () => {
+    for (const lane of ['intel', 'amd', 'mac']) expect(kind(lane, SWIFT)).toBe('gl-fallback');
+    expect(kind('amd', 'no webgl')).toBe('gl-fallback');
+    expect(kind('amd', undefined)).toBe('gl-fallback');
+  });
+  it('the other real GPU is gl-wrong-gpu', () => {
+    expect(kind('amd', INTEL)).toBe('gl-wrong-gpu');
+    expect(kind('intel', AMD_GL)).toBe('gl-wrong-gpu');
+    expect(kind('intel', AMD_VK)).toBe('gl-wrong-gpu');
+    expect(kind('software', INTEL)).toBe('gl-wrong-gpu');
+  });
+  it('a missing GL on the software lane is gl-fallback', () => {
+    expect(kind('software', 'no webgl')).toBe('gl-fallback');
+  });
+});
+
+describe('glChanged', () => {
+  it('flags a changed renderer only with no injected fault', () => {
+    const h = [{ renderer: AMD_GL }, { renderer: AMD_GL }, { renderer: SWIFT }];
+    expect(glChanged(h, false).kind).toBe('gl-renderer-changed');
+    expect(glChanged(h, true)).toBeNull();
+    expect(glChanged([{ renderer: AMD_GL }, { renderer: AMD_GL }], false)).toBeNull();
+    expect(glChanged([], false)).toBeNull();
+  });
+});
+
+describe('classification v2', () => {
+  it('has the plan table', () => {
+    expect([...FATAL_KINDS].sort()).toEqual(['hang', 'never-started', 'oom-emulated', 'reload-unexpected', 'renderer-crashed', 'resume-failed', 'stuck-error', 'stuck-gl-unexpected', 'walk-ended']);
+    expect([...NON_FATAL_KINDS].sort()).toEqual(['console-error', 'diag-note', 'expected-stuck', 'external-request']);
+    expect([...HARNESS_KINDS].sort()).toEqual(['gl-fallback', 'gl-renderer-changed', 'gl-wrong-gpu']);
+  });
+  it('harness kinds and warnings never count towards the verdict', () => {
+    for (const k of HARNESS_KINDS) { expect(countsTowardsVerdict(k)).toBe(false); expect(isFatal(k)).toBe(false); }
+    for (const k of NON_FATAL_KINDS) expect(countsTowardsVerdict(k)).toBe(false);
+    for (const k of [...FATAL_KINDS, 'leak', 'perf-regression']) expect(countsTowardsVerdict(k)).toBe(true);
+  });
+  it('maps the old kinds', () => {
+    expect(normalizeKind('error')).toBe('console-error');
+    expect(normalizeKind('rejection')).toBe('console-error');
+    expect(normalizeKind('diagnostics')).toBe('diag-note');
+    expect(normalizeKind('walk-ended')).toBe('walk-ended');
+  });
+  it('verdict: red, warn, green', () => {
+    expect(verdict([])).toBe('green');
+    expect(verdict([{ kind: 'error' }, { kind: 'external-request' }])).toBe('warn');
+    expect(verdict([{ kind: 'gl-fallback' }])).toBe('warn');
+    expect(verdict([{ kind: 'error' }, { kind: 'walk-ended' }])).toBe('red');
+  });
+  it('plantCaught matches each plant to its kind', () => {
+    expect(plantCaught('frame-throw', ['walk-ended'])).toBe(true);
+    expect(plantCaught('frame-throw', ['console-error'])).toBe(false);
+    expect(plantCaught('throw', ['error'])).toBe(true);
+    expect(plantCaught('egress', ['external-request'])).toBe(true);
+    expect(plantCaught('crash', ['renderer-crashed'])).toBe(true);
+    expect(plantCaught('fallback', ['gl-fallback'])).toBe(true);
+    expect(plantCaught('wronggpu', ['gl-fallback'])).toBe(false);
+    expect(plantCaught('leak', [])).toBeNull();
+    expect(plantCaught(null, [])).toBeNull();
+  });
+});
