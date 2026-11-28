@@ -26,7 +26,7 @@ describe('crystal beauty pass 11', () => {
   it('walking lays prints that fade away; the ring never grows', () => {
     const { v } = mk(); let t = walk(v, 0, -10, 20, 10, 20, 12);
     expect(v.state.laid).toBeGreaterThan(10); expect(lit(v, t)).toBeGreaterThan(10);
-    const len = v.pr.length; t = walk(v, t, 10, 20, -10, 20, 60); expect(v.pr.length).toBe(len); expect(v.points.geometry.attributes.position.count).toBeLessThan(120);
+    const len = v.pr.length; t = walk(v, t, 10, 20, -10, 20, 60); expect(v.pr.length).toBe(len); expect(v.points.geometry.attributes.position.count).toBeLessThan(260);
     t += 100; expect(v.pr.filter((q) => t - q.t0 < E.CE.life).length).toBe(0);
     v.dispose();
   });

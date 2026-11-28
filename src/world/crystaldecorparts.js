@@ -246,10 +246,10 @@ function ripple(r) {
 }
 // The shader: one time uniform; positions are world positions (the meshes sit at the origin).
 function animate(mat, uT, U, key = 'cat') {
-  mat.customProgramCacheKey = () => 'crystalMove6';
+  mat.customProgramCacheKey = () => 'crystalMove7';
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uT = uT; sh.uniforms.uCat = U[key]; sh.uniforms.uRip = U.rip; sh.uniforms.uBloom = U.bloom; sh.uniforms.uMood = U.mood; sh.uniforms.uLing = U.ling; sh.uniforms.uCal = U.cal;
-    sh.vertexShader = `attribute vec4 aMove;\nattribute vec3 aCen;\nuniform float uT;\nuniform vec4 uCat;\nuniform vec4 uRip[3];\nuniform vec4 uBloom;\nuniform vec4 uMood;\nuniform vec4 uLing;\nuniform vec3 uCal;\nvarying float vKk;\nvarying vec3 vTint;\nvarying float vBand;\nvarying vec3 vPrism;\n${sh.vertexShader}`
+    sh.uniforms.uT = uT; sh.uniforms.uCat = U[key]; sh.uniforms.uRip = U.rip; sh.uniforms.uBloom = U.bloom; sh.uniforms.uMood = U.mood; sh.uniforms.uLing = U.ling; sh.uniforms.uCal = U.cal; sh.uniforms.uSeason = U.season;
+    sh.vertexShader = `attribute vec4 aMove;\nattribute vec3 aCen;\nuniform float uT;\nuniform vec4 uCat;\nuniform vec4 uRip[3];\nuniform vec4 uBloom;\nuniform vec4 uMood;\nuniform vec4 uLing;\nuniform vec3 uCal;\nuniform vec3 uSeason;\nvarying float vKk;\nvarying vec3 vTint;\nvarying float vBand;\nvarying vec3 vPrism;\n${sh.vertexShader}`
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float kk = 1.0; float kd = aMove.x;
         if (kd > 0.5 && kd < 1.5) { float f = fract(uT * aMove.z + aMove.y); transformed.y += f * aMove.w; transformed.x += sin(uT * 0.5 + aMove.y * 40.0) * 0.35 * f; transformed.z += cos(uT * 0.45 + aMove.y * 31.0) * 0.35 * f; kk = sin(f * 3.14159); transformed.xz += vec2(cos(uLing.w), sin(uLing.w)) * uMood.w * f * 2.2; }
@@ -262,6 +262,7 @@ function animate(mat, uT, U, key = 'cat') {
         float dc = distance(position.xz, uCat.xz);
         kk *= 1.0 + uCat.w * 1.1 * smoothstep(4.2, 0.6, dc);
         vTint = vec3(1.0) + 0.16 * vec3(sin(uT * 0.1 + position.x * 0.045), sin(uT * 0.1 + position.z * 0.045 + 2.1), sin(uT * 0.1 - position.x * 0.03 + 4.2));
+        vTint *= uSeason; // pass 12: the date's glow temperature (warm amber in autumn and winter, cool blue-green in spring and summer)
         float db = length(position.xz - vec2(0.0, -2.0));
         float band = exp(-pow((db - uBloom.x) / 9.0, 2.0)) * uBloom.y;
         kk *= 1.0 + band * 1.7;
@@ -319,7 +320,7 @@ export function createCrystalDecor({ scene, tier = null, reducedMotion = false }
     new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide })]; // (double-sided: the standing paint and the rainbow are seen from both ways)
   mats[0].emissive?.setHex(0x3a2c44); // lifts the dark foot of the floor stalagmites (and every stone piece a little)
   const uT = { value: 0 };
-  const U = { cat: { value: new THREE.Vector4(1e5, 0, 1e5, 0) }, catL: { value: new THREE.Vector4(1e5, 0, 1e5, 0) }, rip: { value: [new THREE.Vector4(0, 0, 9, 0), new THREE.Vector4(0, 0, 9, 0), new THREE.Vector4(0, 0, 9, 0)] }, bloom: { value: new THREE.Vector4(-99, 0, 0, 0) }, mood: { value: new THREE.Vector4(0, 0, 0, 0) }, ling: { value: new THREE.Vector4(0, 0, 0, 0) }, cal: { value: new THREE.Vector3(1.25, 1.75, 0.28) } };
+  const U = { cat: { value: new THREE.Vector4(1e5, 0, 1e5, 0) }, catL: { value: new THREE.Vector4(1e5, 0, 1e5, 0) }, rip: { value: [new THREE.Vector4(0, 0, 9, 0), new THREE.Vector4(0, 0, 9, 0), new THREE.Vector4(0, 0, 9, 0)] }, bloom: { value: new THREE.Vector4(-99, 0, 0, 0) }, mood: { value: new THREE.Vector4(0, 0, 0, 0) }, ling: { value: new THREE.Vector4(0, 0, 0, 0) }, cal: { value: new THREE.Vector3(1.25, 1.75, 0.28) }, season: { value: new THREE.Vector3(1, 1, 1) } };
   animate(mats[1], uT, U, 'cat'); animate(mats[2], uT, U, 'catL');
   const meshes = [[stone, 'decorStone', true], [glow, 'decorGlow', false], [light, 'decorLight', false]].map(([geos, name, lit], i) => {
     const m = new THREE.Mesh(mergeGeometries(geos), mats[i]);
