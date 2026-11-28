@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import * as P from './reefplan.js';
 import { makeGlow } from './reefbeauty2.js';
+import { solidDisc } from './reefbeauty4.js';
 import { scatterTufts } from './reefdecor.js';
 import { hash01 } from './reefcritters.js';
 
@@ -41,6 +42,14 @@ export function createReefBeauty3({ scene, reducedMotion = false, rung = 'high',
   const life = new Float32Array(N).fill(1);
   const kind = new Uint8Array(N); // 0 puff, 1 spark, 2 bubble
   scene.add(pts);
+  // pass 5: the sand puffs and Pip are drawn with a normal blend (their own pool, a soft round disc and a real alpha): added to bright sand they washed toward white
+  const NS = PUFF.pool + 1 + PIP.tail;
+  const soft = makeGlow(NS, 0.3, 24); soft.name = 'reef:react:solid';
+  soft.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(NS * 4), 4));
+  soft.material.blending = THREE.NormalBlending; soft.material.map = solidDisc();
+  const qp = soft.geometry.attributes.position; const qc = soft.geometry.attributes.color; const qs = soft.geometry.attributes.aS;
+  for (let i = 0; i < NS; i++) qs.setX(i, 0);
+  scene.add(soft);
 
   const nook = { y: P.reefY(NOOK.x, NOOK.z) + NOOK.lift, armed: true, pops: 0, sparks: 0 };
   let nextPuff = 0; let nextSpark = 0; let nextBub = 0; let clock = 0; let puffClock = 0; let puffs = 0;
@@ -102,17 +111,18 @@ export function createReefBeauty3({ scene, reducedMotion = false, rung = 'high',
     trailT += dt;
     if (trailT > 0.11) { trailT = 0; for (let k = PIP.tail - 1; k > 0; k--) trailPos[k].copy(trailPos[k - 1]); trailPos[0].copy(pip); }
     const sh = 0.75 + 0.25 * Math.sin(clock * 5);
-    pp.setXYZ(PH, pip.x, pip.y, pip.z); pc.setXYZ(PH, 0.9 * sh, 0.3 * sh, 0.08 * sh); ps.setX(PH, 3.0);
+    qp.setXYZ(PUFF.pool, pip.x, pip.y, pip.z); qc.setXYZW(PUFF.pool, 1.0, 0.45, 0.1, 0.85 * sh); qs.setX(PUFF.pool, 2.6);
   };
   const writePip = (on) => {
     for (let k = 0; k < PIP.tail; k++) {
       const s = PT + k;
       const v = trailPos[k];
-      pp.setXYZ(s, v.x, v.y, v.z);
-      const f = on ? (1 - k / PIP.tail) * 0.5 : 0;
-      pc.setXYZ(s, 0.8 * f, 0.28 * f, 0.08 * f); ps.setX(s, 2.0 - k * 0.4);
+      const q = PUFF.pool + 1 + k;
+      qp.setXYZ(q, v.x, v.y, v.z);
+      const f = on ? (1 - k / PIP.tail) * 0.6 : 0;
+      qc.setXYZW(q, 1.0, 0.5, 0.15, f); qs.setX(q, 1.8 - k * 0.35);
     }
-    if (!on) pc.setXYZ(PH, 0, 0, 0);
+    if (!on) qc.setW(PUFF.pool, 0);
   };
 
   const chime = () => {
@@ -140,7 +150,7 @@ export function createReefBeauty3({ scene, reducedMotion = false, rung = 'high',
   };
 
   const api = {
-    points: pts, counts: { slots: N, anemones: anems.length },
+    points: pts, soft, counts: { slots: N, anemones: anems.length },
     get state() { return { pops: nook.pops, puffs, closes, shut: shutNow, armed: nook.armed }; },
     update(dt, cat, swimming = false, camera = null) {
       dt = Math.max(0, Math.min(dt, 0.5)) || 0;
@@ -170,20 +180,20 @@ export function createReefBeauty3({ scene, reducedMotion = false, rung = 'high',
       writePip(!!cat && !reducedMotion && pipReady);
       // pool particles
       for (let s = 0; s < C; s++) {
-        if (age[s] > life[s]) { pc.setXYZ(s, 0, 0, 0); continue; }
+        if (age[s] > life[s]) { pc.setXYZ(s, 0, 0, 0); if (s < PUFF.pool) qc.setW(s, 0); continue; }
         age[s] += dt;
         const u = Math.min(1, age[s] / life[s]);
         const o = s * 3;
         pp.setXYZ(s, pp.getX(s) + vel[o] * dt, pp.getY(s) + vel[o + 1] * dt, pp.getZ(s) + vel[o + 2] * dt);
         const fade = (1 - u) * Math.min(1, age[s] * 6);
-        if (kind[s] === 0) { pc.setXYZ(s, 0.2 * fade, 0.17 * fade, 0.1 * fade); ps.setX(s, 2.5 + 4 * u); }
+        if (kind[s] === 0) { pc.setXYZ(s, 0, 0, 0); qp.setXYZ(s, pp.getX(s), pp.getY(s), pp.getZ(s)); qc.setXYZW(s, 0.93, 0.86, 0.66, 0.5 * fade); qs.setX(s, 2.5 + 4 * u); }
         else if (kind[s] === 1) { const tw = 0.6 + 0.4 * Math.sin(age[s] * 14 + s); pc.setXYZ(s, sparkTint[0] * fade * tw, sparkTint[1] * fade * tw, sparkTint[2] * fade * tw); ps.setX(s, 0.9 + 0.5 * H(s, 7)); }
         else { pc.setXYZ(s, 0.55 * fade, 0.8 * fade, 0.85 * fade); ps.setX(s, 0.8 + 0.6 * H(s, 8)); }
       }
-      pp.needsUpdate = true; pc.needsUpdate = true; ps.needsUpdate = true;
+      pp.needsUpdate = true; pc.needsUpdate = true; ps.needsUpdate = true; qp.needsUpdate = true; qc.needsUpdate = true; qs.needsUpdate = true;
     },
     dispose() {
-      scene.remove(pts); pts.geometry.dispose(); pts.material.dispose();
+      scene.remove(pts); pts.geometry.dispose(); pts.material.dispose(); scene.remove(soft); soft.geometry.dispose(); soft.material.dispose();
       if (tufts) { for (const a of anems) if (a.c > 0) { a.c = 0; setAnem(a); } tufts.instanceMatrix.needsUpdate = true; }
     },
   };
