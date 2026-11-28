@@ -68,9 +68,9 @@ export function glChanged(history, faultsInjected = false) {
   return hit ? { ok: false, kind: 'gl-renderer-changed', reason: `renderer changed from "${first}" to "${hit.renderer}"` } : null;
 }
 
-// What each --plant must come out as. 'lose' and 'leak' are not here: lose must NOT be fatal, leak needs the sampler.
+// What each --plant must come out as. 'lose' is not here: it must NOT be fatal.
 export const PLANT_EXPECTED = Object.freeze({
-  throw: 'console-error', 'frame-throw': 'walk-ended', hang: 'hang', crash: 'renderer-crashed', egress: 'external-request', fallback: 'gl-fallback', wronggpu: 'gl-wrong-gpu',
+  throw: 'console-error', 'frame-throw': 'walk-ended', hang: 'hang', crash: 'renderer-crashed', egress: 'external-request', fallback: 'gl-fallback', wronggpu: 'gl-wrong-gpu', leak: 'leak',
 });
 
 // Did the harness catch the planted fault? kinds: the kinds of everything the run recorded (normalized or not).

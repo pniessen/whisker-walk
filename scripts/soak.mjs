@@ -5,7 +5,7 @@
 // On a crash it writes soak-out/<run>/crash.json and a screenshot and exits 3.
 // Exit codes: 0 clean (warnings allowed), 3 a fatal crash found, 4 a harness problem (wrong or software GL; never a
 // build verdict), 1 the soak itself failed. Non-fatal errors are logged in run.json and the run plays on.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseSoakArgs, replayCommand, runName } from './soak/args.mjs';
@@ -18,6 +18,8 @@ import { writeSummary } from './soak/summary.mjs';
 import { glChanged, glIsSoftware, glVerdict, isHarness, normalizeKind, plantCaught, verdict } from './soak/classify.mjs';
 import { profileSettings } from './soak/profiles.mjs';
 import { createTouchState, touchCommands } from './soak/touch.mjs';
+import { createSampler } from './soak/sampler.mjs';
+import { analyze, readSamples } from './soak/leak.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const POLL_MS = 1000;
@@ -35,7 +37,7 @@ export function botModules() {
 
 export function injectedSource(opts) {
   const prof = profileSettings(opts);
-  const cfg = { seed: opts.seed, place: opts.place, couch: !!opts.couch, hiddenTab: !!opts.hiddenTab, touch: !!opts.touch, touchCdp: prof.touch, plant: opts.plant ?? null, travel: true };
+  const cfg = { seed: opts.seed, place: opts.place, couch: !!opts.couch, hiddenTab: !!opts.hiddenTab, touch: !!opts.touch, touchCdp: prof.touch, plant: opts.plant ?? null, travel: true, sampler: true, cycleSec: opts.cycle || 0 };
   const save = JSON.stringify(buildSeedSave({ place: opts.place, cat: opts.cat }));
   const settings = JSON.stringify(seedSettings({ tv: opts.tv, couch: opts.couch, quality: opts.quality, audio: opts.audio }));
   const seed = `try { if (!localStorage.getItem('__soak_seeded')) { localStorage.setItem(${JSON.stringify(SAVE_KEY)}, ${JSON.stringify(save)}); localStorage.setItem(${JSON.stringify(SETTINGS_KEY)}, ${JSON.stringify(settings)}); localStorage.setItem('__soak_seeded', '1'); } } catch (e) {}`;
@@ -85,8 +87,7 @@ export async function runSoak(opts, log = console.log) {
   const timings = { runStart: 0 }; // ms since the run began, as Node saw them
   const since = () => Date.now() - started;
   const samplesFile = join(dir, 'samples.ndjson');
-  let lastSampleAt = 0;
-  const sample = (r) => { lastSampleAt = Date.now(); appendFileSync(samplesFile, `${JSON.stringify({ t: since(), step: r.step, phase: r.phase, places: r.places, frames: r.frames, gl: r.glInfo ?? null })}\n`); };
+  let sampler = null;
   try {
     tab = await openTab(chrome.port, 'about:blank');
     await tab.send('Runtime.enable');
@@ -122,6 +123,7 @@ export async function runSoak(opts, log = console.log) {
     await tab.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: prof.scale, mobile: prof.mobile });
     if (prof.ua) await tab.send('Emulation.setUserAgentOverride', { userAgent: prof.ua });
     if (opts.throttle > 1) await tab.send('Emulation.setCPUThrottlingRate', { rate: opts.throttle });
+    sampler = createSampler({ tab, evalIn, file: samplesFile, pgid: chrome.pid, gpu: opts.gpu, log, since });
     await tab.send('Page.addScriptToEvaluateOnNewDocument', { source: injectedSource(opts) });
     await tab.send('Page.navigate', { url: pageUrl(srv.url, opts) });
     log(`soak ${name}: ${opts.minutes} min, seed ${opts.seed}, gpu ${opts.gpu}${opts.angle ? `+${opts.angle}` : ''}, profile ${opts.profile}`);
@@ -137,7 +139,7 @@ export async function runSoak(opts, log = console.log) {
       let r;
       try {
         const limit = evalTimeoutFor(last.phase === 'boot' && !last.step ? undefined : last.phase, opts.evalTimeout * 1000);
-        const text = await withTimeout(evalIn(tab, 'window.__soak ? JSON.stringify({ step: __soak.step, phase: __soak.phase, events: __soak.events, diag: __soak.diag || null, hops: __soak.hops, places: __soak.places, hides: __soak.hides, frames: __soak.frames, marks: __soak.marks, gl: __soak.gl, glInfo: __soak.glInfo || null, glHistory: __soak.glHistory || [], pauses: __soak.pauses, prompt: __soak.lastPrompt, phases: __soak.phaseCounts, touchSent: __soak.touchSent || 0 }) : null'), limit, 'page answer');
+        const text = await withTimeout(evalIn(tab, 'window.__soak ? JSON.stringify({ step: __soak.step, phase: __soak.phase, events: __soak.events, diag: __soak.diag || null, hops: __soak.hops, places: __soak.places, hides: __soak.hides, frames: __soak.frames, marks: __soak.marks, gl: __soak.gl, glInfo: __soak.glInfo || null, glHistory: __soak.glHistory || [], pauses: __soak.pauses, prompt: __soak.lastPrompt, phases: __soak.phaseCounts, touchSent: __soak.touchSent || 0, cycles: __soak.cycles || 0, net: (window.__soakM && __soakM.net) ? __soakM.net.blocked : null }) : null'), limit, 'page answer');
         r = text ? JSON.parse(text) : null;
       } catch (e) {
         const kind = renderer ? 'renderer-crashed' : tab.closed ? 'renderer-crashed' : 'hang';
@@ -148,7 +150,8 @@ export async function runSoak(opts, log = console.log) {
       last = r;
       timings.botAnswersMs ??= since();
       if (r.phase === 'walk') { walkSeen = true; timings.walkMs ??= since(); }
-      if (Date.now() - lastSampleAt >= 30e3) sample(r);
+      for (const [host, url] of Object.entries(r.net ?? {})) if (!externals.has(host)) externals.set(host, url); // the in-page guard's catches, same key as the CDP guard
+      if (r.phase !== 'boot' && !crash) { try { await sampler.poll(r); } catch (e) { log(`sampler: ${e.message}`); } }
 
       // GL identity: a software renderer or the wrong GPU on a lane stops the run (a harness problem, never a build verdict)
       if (r.glInfo) {
@@ -163,7 +166,7 @@ export async function runSoak(opts, log = console.log) {
         if (plant === 'throw') await plantOnce('throw', () => evalIn(tab, "setTimeout(() => { throw new Error('soak self-test: deliberate error'); }, 10)"));
         else if (plant === 'egress') await plantOnce('egress', () => evalIn(tab, "fetch('https://example.invalid/soak-egress').catch(() => {}); undefined"));
         else if (plant === 'crash') await plantOnce('crash', () => { tab.send('Page.crash').catch(() => {}); });
-        else if (plant === 'leak') await plantOnce('leak', () => log('plant leak: waits for the seam and sampler (B2/B3); nothing planted'));
+        else if (plant === 'leak') await plantOnce('leak', () => log('plant leak: the page keeps 4 MB and a 1024x1024 texture per return home'));
       }
       if (!walkSeen && Date.now() - started > LOAD_TIMEOUT) { crash = { kind: 'never-started', message: `no walk after ${LOAD_TIMEOUT / 1000} s (phase ${r.phase})`, entries: [] }; break; }
 
@@ -196,13 +199,18 @@ export async function runSoak(opts, log = console.log) {
     const glInfo = last.glInfo ?? null;
     const gl = { lane: opts.gpu, angle: opts.angle, renderer: glInfo?.renderer ?? null, vendor: glInfo?.vendor ?? null, version: glInfo?.version ?? null, webgl2: glInfo?.webgl2 ?? null, software: glInfo ? glIsSoftware(glInfo.renderer) : null };
     const where = { gl: last.gl ?? null, softwareGl: last.gl ? isSoftwareGl(last.gl) : null, glInfo: gl, glHistory: last.glHistory ?? [], size: `${w}x${h}`, quality: opts.quality, evalTimeoutS: opts.evalTimeout, bootEvalTimeoutS: BOOT_EVAL_TIMEOUT_MS / 1000, frames: last.frames ?? 0, pageMarksMs: last.marks ?? {}, nodeTimingsMs: timings };
+    // the last sample, then leak detection over the post-GC home samples (a short run just says it had too few cycles)
+    await sampler?.final();
+    let leak = null;
+    try { leak = analyze(readSamples(samplesFile), { places: undefined }); } catch { /* no samples */ }
+    if (leak?.leak) for (const f of leak.findings) warnings.push({ kind: 'leak', message: f.message, source: f.metric, line: 0, count: 1, at: since() });
     const kinds = [...(crash ? [crash.kind] : []), ...warnings.map((x) => x.kind)];
     const status = crash ? (isHarness(crash.kind) ? 'harness' : 'crash') : warnings.length ? 'warn' : 'ok';
     const run = {
       name, status, verdict: verdict([...(crash && !isHarness(crash.kind) ? [{ kind: crash.kind }] : []), ...warnings]), minutes, steps: last.step, hops: last.hops, hides: last.hides, phases: last.phases, ...where,
       places: last.places, pauses: last.pauses, profile: opts.profile, rung: opts.rung, audio: opts.audio, plant: opts.plant ?? (opts.selfTest ? 'throw' : null),
       plantCaught: plantCaught(opts.plant ?? (opts.selfTest ? 'throw' : null), kinds), touchEvents: last.touchSent ?? 0, warnings, harness: crash && isHarness(crash.kind) ? { kind: crash.kind, message: crash.message } : null,
-      args: opts, replay: replayCommand(opts),
+      leak, samples: sampler ? { file: 'samples.ndjson', cycles: sampler.cycles } : null, args: opts, replay: replayCommand(opts),
     };
     if (crash) {
       const screenshot = (await shot(tab, join(dir, 'crash.png'))) ? 'crash.png' : null;
@@ -218,7 +226,6 @@ export async function runSoak(opts, log = console.log) {
       log(`${crash.harness ? 'HARNESS' : 'CRASH'} ${crash.kind}: ${crash.message}`);
     }
     if (!crash) await shot(tab, join(dir, 'end.png'));
-    sample(last);
     writeFileSync(join(dir, 'run.json'), `${JSON.stringify(run, null, 2)}\n`);
     log(`soak ${name}: ${run.status}, ${minutes} min, ${last.step} steps, ${last.hops ?? 0} hops, ${last.hides ?? 0} hidden-tab returns, ${warnings.length} warnings, gl ${gl.renderer ?? '?'}`);
     return run;

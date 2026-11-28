@@ -4,7 +4,7 @@ import { isKnownCat, isKnownPlace } from './save.mjs';
 import { GPU_LANES } from './classify.mjs';
 import { PROFILES, PROFILE_NAMES } from './profiles.mjs';
 
-export const USAGE = 'usage: soak.mjs --seed N --place reef|moon|<id> --cat <preset|custom> [--tv 0|1] [--throttle K] [--minutes M] [--couch 0|1] [--out dir] [--chrome path] [--headed] [--hidden-tab 0|1] [--touch 0|1] [--self-test] [--eval-timeout S] [--size WxH] [--quality low|auto] [--gpu software|intel|amd|mac] [--angle vulkan] [--profile desk|ipad7|phone|tv] [--rung 0-7] [--audio on|off] [--split 0|1] [--plant throw|frame-throw|hang|crash|egress|fallback|wronggpu|leak]';
+export const USAGE = 'usage: soak.mjs --seed N --place reef|moon|<id> --cat <preset|custom> [--tv 0|1] [--throttle K] [--minutes M] [--couch 0|1] [--out dir] [--chrome path] [--headed] [--hidden-tab 0|1] [--touch 0|1] [--self-test] [--eval-timeout S] [--size WxH] [--quality low|auto] [--gpu software|intel|amd|mac] [--angle vulkan] [--profile desk|ipad7|phone|tv] [--rung 0-7] [--audio on|off] [--split 0|1] [--cycle SECONDS] [--plant throw|frame-throw|hang|crash|egress|fallback|wronggpu|leak]';
 
 export const PLANTS = Object.freeze(['throw', 'frame-throw', 'hang', 'crash', 'egress', 'fallback', 'wronggpu', 'leak']);
 // mac on darwin, software on linux, unless --gpu says otherwise
@@ -12,7 +12,7 @@ export const defaultGpu = (platform = process.platform) => (platform === 'darwin
 
 export const DEFAULTS = Object.freeze({
   seed: 1, place: 'reef', cat: 'tabby', tv: 0, throttle: 1, minutes: 5, couch: 0, out: 'soak-out', chrome: null, headed: false, selfTest: false, evalTimeout: 20, size: '1280x720', quality: 'auto', hiddenTab: 0, touch: 0, dist: 'dist',
-  gpu: null, angle: null, profile: 'desk', rung: null, audio: 'on', split: 0, plant: null,
+  gpu: null, angle: null, profile: 'desk', rung: null, audio: 'on', split: 0, plant: null, cycle: 0,
 });
 
 const int = (v, name, min, max) => {
@@ -58,6 +58,7 @@ export function parseSoakArgs(argv, platform = process.platform) {
     else if (a === '--rung') o.rung = int(val(++i, a), a, 0, 7);
     else if (a === '--audio') { o.audio = val(++i, a); if (!['on', 'off'].includes(o.audio)) throw new Error('--audio is on or off'); }
     else if (a === '--split') o.split = flag(val(++i, a), a);
+    else if (a === '--cycle') o.cycle = int(val(++i, a), a, 0, 3600);
     else if (a === '--plant') { o.plant = val(++i, a); if (!PLANTS.includes(o.plant)) throw new Error(`--plant is ${PLANTS.join('|')}, not "${o.plant}"`); }
     else throw new Error(`unexpected argument: ${a}\n${USAGE}`);
   }
@@ -87,6 +88,7 @@ export function replayCommand(o) {
   if (o.rung !== null) parts.push('--rung', o.rung);
   if (o.audio !== DEFAULTS.audio) parts.push('--audio', o.audio);
   if (o.split) parts.push('--split', o.split);
+  if (o.cycle) parts.push('--cycle', o.cycle);
   if (o.plant) parts.push('--plant', o.plant);
   if (o.selfTest) parts.push('--self-test');
   if (o.headed && o.gpu !== 'intel' && o.gpu !== 'amd') parts.push('--headed');
