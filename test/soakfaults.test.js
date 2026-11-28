@@ -2,13 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { buildSchedule, classifyOutcome, createRing, drawParams, FAULT_IDS, GL_RELOAD_GAP_MS, isExpectedReload, judgeResume, parseFaults, SCHEDULED } from '../scripts/soak/faultplan.mjs';
-import { createRssWatcher, overLimit, pickRenderer, resolveRssLimit, sumRss, groupRows } from '../scripts/soak/rsswatch.mjs';
+import { createRssWatcher, overLimit, pickRenderer, resolveRssLimit, sumRss, groupRows, measureRss } from '../scripts/soak/rsswatch.mjs';
 import { parsePs } from '../scripts/soak/sampler.mjs';
 import { assertLocalUrl, chooseMode, DEFAULT_WEIGHTS, startStubCloud, stubBuildEnv } from '../scripts/soak/stubcloud.mjs';
-import { chromeArgs, launchCommand } from '../scripts/soak/chrome.mjs';
+import { chromeArgs, launchCommand, resolveMemCap } from '../scripts/soak/chrome.mjs';
 import { parseSoakArgs, replayCommand } from '../scripts/soak/args.mjs';
 import { mulberry32 } from '../scripts/soak/rng.mjs';
-import { plantCaught } from '../scripts/soak/classify.mjs';
+import { plantCaught, glVerdict } from '../scripts/soak/classify.mjs';
+const SWIFT_FLAGS = ['--use-gl=angle', '--use-angle=swiftshader'];
 import { createFaultRunner } from '../scripts/soak/faults.mjs';
 
 describe('fault list', () => {
@@ -151,14 +152,53 @@ describe('RSS watcher', () => {
   });
   it('stops only the renderer, by pid, and only once inside the cooldown', async () => {
     const killed = []; const events = []; let t = 0;
-    const w = createRssWatcher({ pgid: 4100, limitMB: 1000, exec: async () => PS, kill: (pid) => killed.push(pid), onKill: (i) => events.push(i), now: () => t, cooldownMs: 20e3 });
+    const w = createRssWatcher({ pgid: 4100, limitMB: 800, exec: async () => PS, kill: (pid) => killed.push(pid), onKill: (i) => events.push(i), now: () => t, cooldownMs: 20e3 });
     await w.check();
     t = 5000; await w.check();
     expect(killed).toEqual([4130]);
-    expect(events[0]).toMatchObject({ pid: 4130, limitMB: 1000 });
+    expect(events[0]).toMatchObject({ pid: 4130, limitMB: 800 });
     t = 30e3; await w.check();
     expect(killed).toEqual([4130, 4130]);
-    expect(w.peakMB).toBeGreaterThan(1000);
+    expect(w.peakMB).toBeGreaterThan(800);
+  });
+  it('a headed Chrome at ~2 GB in total does not trip a 1200 MB limit; the renderer alone over it does', async () => {
+    const HEADED = `  PID  PPID    RSS ARGS
+ 231000 230900 409600 /opt/google/chrome/chrome --remote-debugging-port=0 --user-data-dir=/tmp/soak-chrome-x
+ 231010 231000 614400 /opt/google/chrome/chrome --type=gpu-process --ozone-platform=wayland
+ 231020 231000 150000 /opt/google/chrome/chrome --type=utility --utility-sub-type=network.mojom.NetworkService
+ 231021 231000 120000 /opt/google/chrome/chrome --type=utility --utility-sub-type=storage.mojom.StorageService
+ 231030 231000 225000 /opt/google/chrome/chrome --type=zygote
+ 231156 231000 367000 /opt/google/chrome/chrome --type=renderer --field-trial-handle=1
+ 231160 231000  60000 /opt/google/chrome/chrome --type=renderer --extension-process
+ 231170 231000  90000 /opt/google/chrome/chrome --type=renderer --lang=en-US about:blank
+`;
+    const m = measureRss(parsePs(HEADED));
+    expect(m.totalMB).toBeGreaterThan(1980);
+    expect(m).toMatchObject({ rendererPid: 231156, rendererCount: 2, gpuMB: 600 });
+    expect(m.rendererMB).toBeCloseTo(358.4, 0);
+    const killed = [];
+    const w = createRssWatcher({ pgid: 231000, limitMB: 1200, exec: async () => HEADED, kill: (pid) => killed.push(pid) });
+    await w.check();
+    expect(killed).toEqual([]);
+    expect(w.peakMB).toBeCloseTo(358.4, 0);
+    expect(w.gpuPeakMB).toBe(600);
+    const events = [];
+    const w2 = createRssWatcher({ pgid: 231000, limitMB: 300, exec: async () => HEADED, kill: (pid) => killed.push(pid), onKill: (i) => events.push(i) });
+    await w2.check();
+    expect(killed).toEqual([231156]);
+    expect(events[0]).toMatchObject({ pid: 231156, gpuMB: 600, limitMB: 300 });
+  });
+  it('a Mac renderer is found by its type argument and a huge GPU process never trips the limit', async () => {
+    const MAC = `  PID  PPID    RSS ARGS
+ 52001     1 300000 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome --remote-debugging-port=0
+ 52010 52001 3000000 /Applications/Google Chrome.app/Contents/Frameworks/Helpers/Google Chrome Helper (GPU).app/Contents/MacOS/Google Chrome Helper (GPU) --type=gpu-process
+ 52020 52001 500000 /Applications/Google Chrome.app/Contents/Frameworks/Helpers/Google Chrome Helper (Renderer).app/Contents/MacOS/Google Chrome Helper (Renderer) --type=renderer
+`;
+    const killed = [];
+    const w = createRssWatcher({ pgid: 52001, limitMB: 1200, exec: async () => MAC, kill: (pid) => killed.push(pid) });
+    await w.check();
+    expect(killed).toEqual([]);
+    expect(w.last.rendererPid).toBe(52020);
   });
   it('does nothing under the limit', async () => {
     const killed = [];
@@ -230,6 +270,31 @@ describe('3 GB emulation and the new arguments', () => {
   it('caps the JS heap only when a memory cap is given', () => {
     expect(chromeArgs({ profile: '/tmp/p', platform: 'linux', gpu: 'software', memCap: '3G' })).toContain('--js-flags=--max-old-space-size=512');
     expect(chromeArgs({ profile: '/tmp/p', platform: 'linux', gpu: 'software' }).some((a) => a.startsWith('--js-flags'))).toBe(false);
+  });
+  it('the fallback plant launches headless with the SwiftShader flags on a hardware lane, and the lane check says gl-fallback', () => {
+    for (const gpu of ['intel', 'amd']) {
+      const a = chromeArgs({ profile: '/tmp/p', platform: 'linux', gpu, plant: 'fallback', headed: false });
+      expect(a).toContain('--headless=new');
+      expect(a).toEqual(expect.arrayContaining(SWIFT_FLAGS));
+      expect(a.join(' ')).not.toMatch(/ozone-platform|render-node-override/);
+    }
+    const o = parseSoakArgs(['--plant', 'fallback', '--gpu', 'intel', '--place', 'neighborhood', '--cat', 'custom'], 'linux');
+    expect(o.headed).toBe(false);
+    expect(glVerdict('intel', 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)')).toMatchObject({ ok: false, kind: 'gl-fallback' });
+    expect(parseSoakArgs(['--gpu', 'intel', '--place', 'neighborhood', '--cat', 'custom'], 'linux').headed).toBe(true);
+  });
+  it('the wronggpu plant stays headed on Wayland with the Intel node', () => {
+    const a = chromeArgs({ profile: '/tmp/p', platform: 'linux', gpu: 'amd', plant: 'wronggpu', headed: true });
+    expect(a).not.toContain('--headless=new');
+    expect(a).toContain('--ozone-platform=wayland');
+    expect(a.some((x) => /render-node-override=.*/.test(x))).toBe(true);
+  });
+  it('--mem-cap on ipad7 never goes below 3.5G for the whole browser', () => {
+    expect(resolveMemCap('3G', 'ipad7')).toEqual({ memCap: '3584M', raised: true });
+    expect(resolveMemCap('2500M', 'ipad7').raised).toBe(true);
+    expect(resolveMemCap('4G', 'ipad7')).toEqual({ memCap: '4G', raised: false });
+    expect(resolveMemCap('3G', 'desk')).toEqual({ memCap: '3G', raised: false });
+    expect(resolveMemCap(null, 'ipad7')).toEqual({ memCap: null, raised: false });
   });
   it('parses --faults, --fault-rate, --mem-cap, --rss-limit and carries them in the replay line', () => {
     const o = parseSoakArgs(['--seed', '9', '--faults', 'F3,F4', '--fault-rate', '2', '--fault-scale', '0.5', '--mem-cap', '3G', '--rss-limit', '900', '--profile', 'ipad7'], 'linux');

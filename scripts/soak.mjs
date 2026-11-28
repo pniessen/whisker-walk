@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseSoakArgs, replayCommand, runName } from './soak/args.mjs';
-import { findChrome, launchChrome, openTab, evalIn } from './soak/chrome.mjs';
+import { findChrome, launchChrome, openTab, evalIn, resolveMemCap } from './soak/chrome.mjs';
 import { startServer } from './soak/server.mjs';
 import { botModules, injectedSource } from './soak/inject.mjs';
 import { launchSafari, safariTab } from './soak/safari.mjs';
@@ -60,6 +60,9 @@ export async function runSoak(opts, log = console.log) {
   const dist = resolve(opts.dist);
   if (!existsSync(join(dist, 'index.html'))) throw new Error(`no build in ${dist}; run npm run build first`);
 
+  const mc = resolveMemCap(opts.memCap, opts.profile);
+  const memCap = mc.memCap;
+  if (mc.raised) log(`soak ${name}: --mem-cap ${opts.memCap} is below the 3.5G the whole browser needs on ${opts.profile}; using ${memCap}`);
   const prof = profileSettings(opts);
   const { w, h } = opts.tv && opts.size === '1280x720' ? { w: 1920, h: 1080 } : { w: prof.w, h: prof.h };
   const safari = opts.browser === 'safari';
@@ -71,7 +74,7 @@ export async function runSoak(opts, log = console.log) {
   try {
     if (opts.stubPort) stub = await startStubCloud({ port: opts.stubPort, seed: opts.seed });
     if (safari) sf = await launchSafari();
-    else chrome = await launchChrome({ chrome: findChrome(opts.chrome), headed: opts.headed, gpu: opts.gpu, angle: opts.angle, audio: opts.audio, plant: opts.plant, w, h, memCap: opts.memCap });
+    else chrome = await launchChrome({ chrome: findChrome(opts.chrome), headed: opts.headed, gpu: opts.gpu, angle: opts.angle, audio: opts.audio, plant: opts.plant, w, h, memCap });
   } catch (e) { await srv.close(); await stub?.close(); throw e; }
   // a stop signal kills only the browser process group this run started (chrome.stop uses process.kill(-pgid)), so it cannot be orphaned
   const onSignal = (sig) => { Promise.resolve(chrome?.stop?.()).catch(() => {}).finally(() => { sf?.stop?.().catch(() => {}); process.exit(sig === 'SIGINT' ? 130 : 143); }); };
@@ -89,6 +92,7 @@ export async function runSoak(opts, log = console.log) {
   let last = { step: 0, phase: 'boot' };
   const pageErrors = [];
   let pageErrorCursor = 0;
+  const infos = []; // info events (the emulated memory kill): reported, never a warning or a failure
   let warnings = []; // non-fatal records, merged by message; the run plays on
   const externals = new Map(); // host -> first url, the network guard's catches
   let renderer = null;
@@ -166,8 +170,9 @@ export async function runSoak(opts, log = console.log) {
     cursor = 0;
     loadSince = Date.now();
     sampler?.reset?.();
-    await nt.send('Page.navigate', { url: pageUrl(srv.url, opts) });
+    // close the dead tab BEFORE the new one navigates, so no torn window stays up (the new tab already exists, so Chrome never ends)
     try { old?.close(); await old?.closeTarget?.(); } catch { /* gone */ }
+    await nt.send('Page.navigate', { url: pageUrl(srv.url, opts) });
   }
   try {
     if (safari) {
@@ -182,7 +187,7 @@ export async function runSoak(opts, log = console.log) {
     await wireTab(cur);
     sampler = createSampler({ tab, evalIn, file: samplesFile, pgid: chrome.pid, gpu: opts.gpu, log, since });
     await tab.send('Page.navigate', { url: pageUrl(srv.url, opts) });
-    log(`soak ${name}: ${opts.minutes} min, seed ${opts.seed}, gpu ${opts.gpu}${opts.angle ? `+${opts.angle}` : ''}, profile ${opts.profile}, bot from ${opts.inject}${opts.faults.length ? `, faults ${opts.faults.join(',')} (${schedule.length} planned, ${opts.faultRate}/min)` : ''}${rssLimit ? `, rss limit ${rssLimit} MB` : ''}${opts.memCap ? `, mem cap ${opts.memCap}` : ''}`);
+    log(`soak ${name}: ${opts.minutes} min, seed ${opts.seed}, gpu ${opts.gpu}${opts.angle ? `+${opts.angle}` : ''}, profile ${opts.profile}, bot from ${opts.inject}${opts.faults.length ? `, faults ${opts.faults.join(',')} (${schedule.length} planned, ${opts.faultRate}/min)` : ''}${rssLimit ? `, rss limit ${rssLimit} MB (page renderer only)` : ''}${memCap ? `, mem cap ${memCap}` : ''}`);
     }
 
     // the fault runner, the stub cloud and the emulated-kill watcher; all of them go through `tab`, so a reopened page just works
@@ -221,11 +226,16 @@ export async function runSoak(opts, log = console.log) {
         const info = oomPending;
         const res = await faults.afterKill(info);
         oomPending = null;
-        const entries = [{ kind: 'oom-emulated', message: `process group ${info.totalMB} MB over the ${info.limitMB} MB limit`, source: '', line: 0, count: 1 }];
+        // An injected fault, not a game crash: an info event, unless the walk was not picked up (then resume-failed, fatal).
         const bad = faults.takeProblems();
-        for (const pr of bad) entries.push({ kind: pr.kind, message: pr.message, source: '', line: 0, count: 1 });
-        crash = { kind: 'oom-emulated', message: `renderer ${info.pid} stopped at ${info.totalMB} MB (limit ${info.limitMB}); reopened on the same profile: ${res.text}`, entries };
-        break;
+        const resumed = !bad.some((pr) => pr.fatal);
+        infos.push({ kind: 'oom-emulated', message: `emulated memory kill at ${info.rendererMB} MB (renderer, limit ${info.limitMB} MB), the walk was resumed: ${resumed ? 'yes' : 'no'}; ${res.text}`, at: since(), rendererMB: info.rendererMB, gpuMB: info.gpuMB, limitMB: info.limitMB, resumed });
+        for (const pr of bad) {
+          if (pr.fatal && !crash) crash = { kind: pr.kind, message: pr.message, entries: [{ kind: pr.kind, message: pr.message, source: '', line: 0, count: 1 }] };
+          else if (!pr.fatal) warnings.push({ kind: pr.kind, message: pr.message, source: '', line: 0, count: 1, at: pr.at });
+        }
+        if (crash) break;
+        continue;
       }
       if (crash) break;
       if (faults?.holdPolls()) continue; // frozen, or being reopened: nothing can answer
@@ -325,7 +335,7 @@ export async function runSoak(opts, log = console.log) {
     const run = {
       name, status, verdict: verdict([...(crash && !isHarness(crash.kind) ? [{ kind: crash.kind }] : []), ...warnings]), minutes, steps: last.step, hops: last.hops, hides: last.hides, phases: last.phases, ...where,
       places: last.places, pauses: last.pauses, profile: opts.profile, rung: opts.rung, audio: opts.audio, plant: opts.plant ?? (opts.selfTest ? 'throw' : null),
-      plantCaught: plantCaught(opts.plant ?? (opts.selfTest ? 'throw' : null), kinds), touchEvents: last.touchSent ?? 0, faultsPlanned: schedule.length, faultsInjected: faults ? [...faults.injected] : [], faults: faults ? faults.last() : [], rssLimitMB: rssLimit || null, rssPeakMB: rss?.peakMB ?? null, stub: stub ? stub.stats : null, warnings, harness: crash && isHarness(crash.kind) ? { kind: crash.kind, message: crash.message } : null,
+      plantCaught: plantCaught(opts.plant ?? (opts.selfTest ? 'throw' : null), kinds), touchEvents: last.touchSent ?? 0, faultsPlanned: schedule.length, faultsInjected: faults ? [...faults.injected] : [], faults: faults ? faults.last() : [], rssLimitMB: rssLimit || null, rssPeakMB: rss?.peakMB ?? null, gpuRssPeakMB: rss?.gpuPeakMB ?? null, rssMeasures: rssLimit ? 'page renderer process (largest --type=renderer)' : null, info: infos, stub: stub ? stub.stats : null, warnings, harness: crash && isHarness(crash.kind) ? { kind: crash.kind, message: crash.message } : null,
       lastBeat: srv.latestBeat(), beats: srv.beats(), browser: opts.browser, leak, samples: sampler ? { file: 'samples.ndjson', cycles: sampler.cycles } : null, args: opts, replay: replayCommand(opts),
     };
     if (crash) {

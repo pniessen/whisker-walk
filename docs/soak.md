@@ -195,3 +195,29 @@ Night jobs pass `--dist dist|dist-ios|dist-stub`, and pass `--browser`, `--fault
 - The WX 4100 has 4 GB of its own video memory, an iPad shares one pool: lane I keeps half the memory-growth runs for that reason.
 - Self-test run lengths and the `--faults`, `--places`, `--browser` flags depend on the other builders' branches
   (faults, Safari driver); until they land the night runs without them and the report says what was left out.
+
+## Emulated memory kill (`--rss-limit`, `--mem-cap`)
+
+- `--rss-limit MB` (default 1200 for `--profile ipad7`, off elsewhere; 0 = off) measures the **page's renderer
+  process only**: the largest `--type=renderer` process of Chrome's group (extension renderers ignored; on macOS that
+  is "Google Chrome Helper (Renderer)"). That is what iOS judges: the web-content process. 1200 MB is a stand-in for
+  the iPad 7th gen (A10, 3 GB) limit. A whole-group sum was wrong: a headed desktop Chrome uses about 2 GB across
+  browser, GPU and utility processes before the game starts (found 2026-11-28 on the Dell, where it killed every
+  iPad-profile page at 20 s).
+- The GPU process RSS is reported as its own figure and never compared with the limit. `run.json` has
+  `rssPeakMB` (renderer peak), `gpuRssPeakMB`, `rssLimitMB` and `rssMeasures`.
+- Over the limit the watcher kills that renderer by PID, opens a new tab on the same profile, closes the dead tab
+  and checks the walk is picked up ("Welcome back"). This is an injected fault, not a game crash: `oom-emulated`
+  is an **info** event in `run.json` (`info[]`: "emulated memory kill at X MB, the walk was resumed: yes/no"). It
+  never makes a run warn or fail. If the walk is not picked up the run fails with the fatal `resume-failed`.
+- `--mem-cap` (Linux, systemd-run `MemoryMax`) caps the whole browser, not the page. It is opt-in (no default); on
+  `--profile ipad7` a value below 3.5G is raised to 3.5G so the browser is not killed at launch.
+
+## Self-test plants that need a GL lane
+
+- `--plant fallback` (needs `--gpu intel|amd`): Chrome is launched **headless** with the SwiftShader flags (no Wayland, no
+  render node) while the lane stays intel/amd, so the GL identity check reports `gl-fallback` within 30 s. It used to
+  launch headed Chrome on Wayland with SwiftShader, which never presents a frame, so the run ended as
+  `display-asleep` and the plant counted as missed ("detector blind").
+- `--plant wronggpu` (needs `--gpu amd`): stays headed on Wayland with the Intel render node, so the lane check reports
+  `gl-wrong-gpu`.
