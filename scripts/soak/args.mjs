@@ -1,11 +1,18 @@
 // Arguments for scripts/soak.mjs, and the replay command a crash report prints.
 import { parseSize } from './diagnose.mjs';
 import { isKnownCat, isKnownPlace } from './save.mjs';
+import { GPU_LANES } from './classify.mjs';
+import { PROFILES, PROFILE_NAMES } from './profiles.mjs';
 
-export const USAGE = 'usage: soak.mjs --seed N --place reef|moon|<id> --cat <preset|custom> [--tv 0|1] [--throttle K] [--minutes M] [--couch 0|1] [--out dir] [--chrome path] [--headed] [--hidden-tab 0|1] [--touch 0|1] [--self-test] [--eval-timeout S] [--size WxH] [--quality low|auto]';
+export const USAGE = 'usage: soak.mjs --seed N --place reef|moon|<id> --cat <preset|custom> [--tv 0|1] [--throttle K] [--minutes M] [--couch 0|1] [--out dir] [--chrome path] [--headed] [--hidden-tab 0|1] [--touch 0|1] [--self-test] [--eval-timeout S] [--size WxH] [--quality low|auto] [--gpu software|intel|amd|mac] [--angle vulkan] [--profile desk|ipad7|phone|tv] [--rung 0-7] [--audio on|off] [--split 0|1] [--plant throw|frame-throw|hang|crash|egress|fallback|wronggpu|leak]';
+
+export const PLANTS = Object.freeze(['throw', 'frame-throw', 'hang', 'crash', 'egress', 'fallback', 'wronggpu', 'leak']);
+// mac on darwin, software on linux, unless --gpu says otherwise
+export const defaultGpu = (platform = process.platform) => (platform === 'darwin' ? 'mac' : 'software');
 
 export const DEFAULTS = Object.freeze({
   seed: 1, place: 'reef', cat: 'tabby', tv: 0, throttle: 1, minutes: 5, couch: 0, out: 'soak-out', chrome: null, headed: false, selfTest: false, evalTimeout: 20, size: '1280x720', quality: 'auto', hiddenTab: 0, touch: 0, dist: 'dist',
+  gpu: null, angle: null, profile: 'desk', rung: null, audio: 'on', split: 0, plant: null,
 });
 
 const int = (v, name, min, max) => {
@@ -15,8 +22,10 @@ const int = (v, name, min, max) => {
 };
 const flag = (v, name) => int(v, name, 0, 1);
 
-export function parseSoakArgs(argv) {
+export function parseSoakArgs(argv, platform = process.platform) {
   const o = { ...DEFAULTS };
+  let tvSet = false;
+  let throttleSet = false;
   const val = (i, name) => {
     if (argv[i] === undefined) throw new Error(`${name} needs a value\n${USAGE}`);
     return argv[i];
@@ -26,11 +35,11 @@ export function parseSoakArgs(argv) {
     if (a === '--seed') o.seed = int(val(++i, a), a, 0, 4294967295);
     else if (a === '--place') o.place = val(++i, a);
     else if (a === '--cat') o.cat = val(++i, a);
-    else if (a === '--tv') o.tv = flag(val(++i, a), a);
+    else if (a === '--tv') { o.tv = flag(val(++i, a), a); tvSet = true; }
     else if (a === '--couch') o.couch = flag(val(++i, a), a);
     else if (a === '--touch') o.touch = flag(val(++i, a), a);
     else if (a === '--hidden-tab') o.hiddenTab = flag(val(++i, a), a);
-    else if (a === '--throttle') o.throttle = int(val(++i, a), a, 1, 20);
+    else if (a === '--throttle') { o.throttle = int(val(++i, a), a, 1, 20); throttleSet = true; }
     else if (a === '--minutes') {
       const m = Number(val(++i, a));
       if (!(m > 0 && m <= 600)) throw new Error(`--minutes must be above 0 and at most 600, not "${argv[i]}"`);
@@ -43,8 +52,26 @@ export function parseSoakArgs(argv) {
     else if (a === '--eval-timeout') o.evalTimeout = int(val(++i, a), a, 5, 3600);
     else if (a === '--size') { o.size = val(++i, a); parseSize(o.size); }
     else if (a === '--quality') { o.quality = val(++i, a); if (!['low', 'auto'].includes(o.quality)) throw new Error('--quality is low or auto'); }
+    else if (a === '--gpu') { o.gpu = val(++i, a); if (!GPU_LANES.includes(o.gpu)) throw new Error(`--gpu is ${GPU_LANES.join('|')}, not "${o.gpu}"`); }
+    else if (a === '--angle') { o.angle = val(++i, a); if (o.angle !== 'vulkan') throw new Error('--angle is vulkan'); }
+    else if (a === '--profile') { o.profile = val(++i, a); if (!PROFILE_NAMES.includes(o.profile)) throw new Error(`--profile is ${PROFILE_NAMES.join('|')}, not "${o.profile}"`); }
+    else if (a === '--rung') o.rung = int(val(++i, a), a, 0, 7);
+    else if (a === '--audio') { o.audio = val(++i, a); if (!['on', 'off'].includes(o.audio)) throw new Error('--audio is on or off'); }
+    else if (a === '--split') o.split = flag(val(++i, a), a);
+    else if (a === '--plant') { o.plant = val(++i, a); if (!PLANTS.includes(o.plant)) throw new Error(`--plant is ${PLANTS.join('|')}, not "${o.plant}"`); }
     else throw new Error(`unexpected argument: ${a}\n${USAGE}`);
   }
+  // a profile supplies what was not said: its throttle and its TV layout
+  if (!throttleSet) o.throttle = PROFILES[o.profile].throttle;
+  if (!tvSet) o.tv = PROFILES[o.profile].tv;
+  o.gpu ??= defaultGpu(platform);
+  const hw = o.gpu === 'intel' || o.gpu === 'amd';
+  if (hw && platform !== 'linux') throw new Error(`--gpu ${o.gpu} needs Linux`);
+  if (o.gpu === 'mac' && platform !== 'darwin') throw new Error('--gpu mac needs macOS');
+  if (o.angle && o.gpu !== 'amd') throw new Error('--angle vulkan goes with --gpu amd');
+  if (o.plant === 'wronggpu' && o.gpu !== 'amd') throw new Error('--plant wronggpu needs --gpu amd');
+  if (o.plant === 'fallback' && !hw) throw new Error('--plant fallback needs --gpu intel or amd');
+  if (hw) o.headed = true; // the hardware lanes are always headed
   if (!isKnownPlace(o.place)) throw new Error(`unknown place "${o.place}"`);
   if (!isKnownCat(o.cat)) throw new Error(`unknown cat "${o.cat}"`);
   return o;
@@ -54,7 +81,15 @@ export function parseSoakArgs(argv) {
 export function replayCommand(o) {
   const parts = ['node', 'scripts/soak.mjs', '--seed', o.seed, '--place', o.place, '--cat', o.cat, '--tv', o.tv, '--throttle', o.throttle,
     '--minutes', o.minutes, '--couch', o.couch, '--hidden-tab', o.hiddenTab, '--touch', o.touch];
-  if (o.headed) parts.push('--headed');
+  parts.push('--gpu', o.gpu);
+  if (o.angle) parts.push('--angle', o.angle);
+  parts.push('--profile', o.profile);
+  if (o.rung !== null) parts.push('--rung', o.rung);
+  if (o.audio !== DEFAULTS.audio) parts.push('--audio', o.audio);
+  if (o.split) parts.push('--split', o.split);
+  if (o.plant) parts.push('--plant', o.plant);
+  if (o.selfTest) parts.push('--self-test');
+  if (o.headed && o.gpu !== 'intel' && o.gpu !== 'amd') parts.push('--headed');
   if (o.evalTimeout !== DEFAULTS.evalTimeout) parts.push('--eval-timeout', o.evalTimeout);
   if (o.size !== DEFAULTS.size) parts.push('--size', o.size);
   if (o.quality !== DEFAULTS.quality) parts.push('--quality', o.quality);

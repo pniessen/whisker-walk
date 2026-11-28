@@ -1,6 +1,10 @@
 // The soak bot that runs INSIDE the game page (injected before the game's own scripts
 // by Page.addScriptToEvaluateOnNewDocument, after a line that sets window.__SOAK_CFG).
-// Plain script, no imports: scripts/soak.mjs reads it as text.
+// Plain script, no imports: scripts/soak.mjs reads it as text and joins it with scripts/soak/bot/*.js
+// (each of those registers a module on window.__soakMods; this core runs them just before its tick starts).
+// A module gets ctx = { cfg, state, rnd, note, on(hook, fn), ext, press, BTN, $, visible }.
+// Hooks the core fires: 'tick' (t), 'walkStart'. ext lets a module take over input: ext.setMove(x, y) and
+// ext.press(button) -> true when it handled the press (the touch module does this).
 //
 // It plays through a stand-in gamepad (navigator.getGamepads is replaced, so the game's
 // own pad code runs: Start resumes, the left stick walks, A pounces/kicks, X interacts),
@@ -66,6 +70,10 @@
   const rnd = mulberry32(cfg.seed ?? 1);
   const state = { step: 0, events: [], phase: 'boot', walkEnded: false, phaseCounts: {}, frames: 0, marks: {}, gl: null, started: Date.now(), places: 0, hops: 0, hides: 0, pauses: 0, lastPrompt: '' };
   window.__soak = state;
+  const ext = {};
+  const hooks = {};
+  const on = (name, fn) => { (hooks[name] = hooks[name] || []).push(fn); };
+  const fire = (name, a) => { for (const fn of hooks[name] || []) { try { fn(a); } catch (e) { note('error', `bot module (${name}): ${e && e.message}`); } } };
   const note = (kind, message, source, line) => {
     if (state.events.length < 200) state.events.push({ kind, message: String(message).slice(0, 300), source: source || '', line: line || 0, step: state.step, at: Date.now() - state.started });
   };
@@ -121,6 +129,7 @@
   for (let i = 0; i < padCount; i++) pads.push(makePad(i));
   const holds = []; // { pad, button, left } ticks of press still to go
   const press = (button, ticks = 3, pad = pads[0]) => {
+    if (pad === pads[0] && ext.press && ext.press(button)) return;
     pad.buttons[button].pressed = true; pad.buttons[button].value = 1;
     holds.push({ pad, button, left: ticks });
   };
@@ -140,16 +149,6 @@
     }
   }
   window.addEventListener('load', () => setTimeout(announcePads, 400));
-  // Which GL is it: the real GPU or a software renderer?
-  window.addEventListener('load', () => setTimeout(() => {
-    try {
-      const c = document.createElement('canvas');
-      const gl = c.getContext('webgl2') || c.getContext('webgl');
-      const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
-      state.gl = gl ? (ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) : 'no webgl';
-    } catch (e) { state.gl = `unreadable: ${e && e.message}`; }
-  }, 300));
-
   // ---- keyboard -----------------------------------------------------------------------
   const down = new Set();
   const KEYS = { ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', Space: ' ', KeyE: 'e', KeyV: 'v', KeyC: 'c', ShiftLeft: 'Shift', Equal: '=', Minus: '-' };
@@ -199,6 +198,7 @@
 
   function setMove(x, y) {
     for (const p of pads) { p.axes[0] = 0; p.axes[1] = 0; }
+    if (ext.setMove) { ext.setMove(x, y); return; }
     pads[0].axes[0] = x; pads[0].axes[1] = y;
   }
   function stopMove() { setMove(0, 0); releaseKeys(); }
@@ -232,7 +232,7 @@
     }
     plan.distBefore = dist;
     plan.magnitude = rnd() < 0.8 ? 1 : 0.5;
-    plan.useKeys = rnd() < 0.35;
+    plan.useKeys = rnd() < 0.35 && !ext.setMove;
     plan.until = t + (1.2 + rnd() * 3.5) * 1000;
     applyHeading();
   }
@@ -324,7 +324,8 @@
       return;
     }
     if (!hudUp()) { state.phase = 'loading'; return; }
-    state.phase = 'walk';
+    if (state.phase !== 'walk') { state.phase = 'walk'; fire('walkStart'); }
+    fire('tick', t);
 
     if (cfg.touch && !state.touched) { state.touched = true; window.dispatchEvent(new Event('touchstart')); }
     if (plan.kickUntil > t) { pads[0].buttons[BTN.A].pressed = true; pads[0].buttons[BTN.A].value = 1; }
@@ -359,6 +360,8 @@
     if (t >= plan.nextAction) actOnce(t);
   }
 
+  const ctx = { cfg, state, rnd, note, on, ext, press, BTN, $, visible };
+  for (const mod of window.__soakMods || []) { try { mod(ctx); } catch (e) { note('error', `bot module failed: ${e && e.message}`); } }
   state.brain = brain;
   setInterval(tick, TICK);
 })();
