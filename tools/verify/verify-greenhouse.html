@@ -87,6 +87,7 @@
 
   if (params.get('nocreat') === '1') life.creatures.points.visible = false; // the 'before' pictures of pass 5
   const NOVOICE = params.get('voice') === '0'; // the 'before' pictures of pass 8: the voice does nothing
+  if (params.get('nogrow') === '1') life.grow.update = () => {}; // the BEFORE of pass 11
   const sess = { cat, pounceTime: 0, sniffTime: 0, idleTime: 0, wasZooming: false, perched: null };
   if (NOVOICE) { life.voice.points.visible = false; life.voice.update = () => {}; life.creatures.yawn = () => {}; }
   const player = createPlayer(camera, renderer.domElement);
@@ -233,6 +234,13 @@
     n9_shed: { at: [22, 20], face: [1, -0.3], secs: 2 },
     p7g_shed: { at: [22, 20], face: [1, -0.3], secs: 4.5 },
     p7hd_hall: { at: [0, -3], face: [0, -1] },
+    // beauty pass 11: the garden grows with her (play camera); use ?visits=6 (visits=0 first visit); nogrow=1 is the 'before'
+    p11_prints: { at: [0, 4], face: [0, -1], stick: [0, -1], secs: 5.5, moving: true },
+    p11_beds: { at: [-8, 15], face: [-1, -0.5], secs: 3 },
+    p11_vine: { at: [-5, 27], face: [-1, 0.3], secs: 6 },
+    p11_tray: { at: [20.6, 15.9], face: [0, -1], secs: 120, cam: { pos: [21, 1.7, 16.9], look: [22.6, 0.9, 14], fov: 50 }, hold: true },
+    p11_bench: { at: [-12, 21.8], face: [0, 1], act: 'still', secs: 6, cam: { pos: [-9.8, 1.5, 21.6], look: [-12, 0.6, 24], fov: 45 }, hold: true },
+    p11_orchid: { at: [-7.5, -12.5], face: [0, -1], secs: 3 },
     palms: { at: [-6, -9], face: [-1, 0], cam: { pos: [12, 2.4, -2.2], look: [-6, 4, -12], fov: 60 }, hold: true },
   };
   window.__shot = (name) => {
@@ -259,6 +267,7 @@
     }
     if (s.cam) { renderer.render(scene, camera); } else render();
     if (params.get('dbg') === '1' && s.moment) { const m = life.moments; throw new Error('DBG ' + JSON.stringify({ kind: m?.kind, vis: m?.points.visible, op: m?.points.material.opacity, dr: m?.points.geometry.drawRange, errs: window.__errs, p0: Array.from(m.points.geometry.attributes.position.array.slice(0, 6)), c0: Array.from(m.points.geometry.attributes.color.array.slice(0, 6)), s0: Array.from(m.points.geometry.attributes.aSize.array.slice(0, 3)), proj: (() => { const v = new THREE.Vector3(...m.points.geometry.attributes.position.array.slice(150, 153)).project(camera); return [v.x, v.y, v.z]; })(), cam: camera.position.toArray(), ren: renderer.info.render.points })); }
+    if (params.get('dbg') === '11') { const g = life.grow, a = g.points.geometry.attributes; const n = a.position.count - 1; throw new Error('DBG11 ' + JSON.stringify({ fav: g.favourite, dw: Array.from(g.dwell), bf: g.state.bf, p: Array.from(a.position.array.slice(n * 3, n * 3 + 3)), c: Array.from(a.color.array.slice(n * 4, n * 4 + 4)), s: a.aSize.array[n], cat: cat.position.toArray(), idle: sess.idleTime })); }
     if (params.get('dbg') === '3') { const v = life.vistas; throw new Error('DBG3 ' + JSON.stringify({ st: v.state, vis: v.points.visible, a: Array.from(v.points.geometry.attributes.color.array.slice(0, 12)), pos: Array.from(v.points.geometry.attributes.position.array.slice(0, 6)), cat: cat.position.toArray() })); }
     if (params.get('dbg') === '2') { const c = life.creatures.points; throw new Error('DBG2 ' + JSON.stringify({ vis: c.visible, inScene: !!c.parent, op: c.material.opacity, sz: Array.from(c.geometry.attributes.aSize.array.slice(0, 4)), pts: renderer.info.render.points, errs: window.__errs })); }
     return name;
