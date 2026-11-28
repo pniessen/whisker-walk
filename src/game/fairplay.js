@@ -134,6 +134,8 @@ export function handleFairEvent(e, ctx) {
     case 'calliope': audio.calliope?.(e.freq, e.chord, e.volume); break;
     case 'murmur': audio.crowdMurmur?.(e.volume); break;
     case 'bell': audio.rideBell?.(e.volume); break;
+    case 'voice-note': audio.musicBoxNote?.(e.freq, e.volume); break; // the calliope adds a note to her call (fairvoice.js)
+    case 'booth-bell': audio.rideBell?.(e.volume); break; // a landing near a stall or the ticket booths: a soft ding
     case 'firework-pop': audio.firework?.(e.volume); break; // a soft far-off pop (the sound switch holds it)
     case 'arrive': audio.rideBell?.(0.9); break; // the ticket-bell as she walks in under the gate (the confetti puff is the fair's own)
     case 'bed': { // the sound beds of the places she walks through: the hawkers' murmur, a sizzle by the food stalls, birds, the farm beyond the hedge

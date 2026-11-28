@@ -27,6 +27,7 @@ export const PALS = Object.freeze({
   birds: 8, flee: 2.3, fleeRun: 4.2, runSpeed: 3.2, flight: 2.6, away: 9, perch: 6,
   homes: Object.freeze([[3.4, 41.5], [2.9, 38.6], [-3.4, 41.8], [-2.8, 37.5], [3.1, 31], [-3.0, 28.5], [2.8, 20], [-2.9, 18.5]]),
   stray: Object.freeze({ x: 6.2, z: 5.2, wary: 3.2, hide: 1.4, scale: 1.5, look: Object.freeze({ base: 0xe08a36, belly: 0xfbefd8, accent: 0xa85a1a }) }),
+  hopFor: 0.9, hearNear: 7, landNear: 3.5, lookNear: 18, lookFor: 3, lookTurn: 0.9, wheelHear: 30,
   moths: 8, ladybirds: 8, sparkle: 14, wheelNear: 26, welcomeLen: 3.2, welcomeEvery: 90,
   // sound beds: where each is loud (x, z, r), how often it sounds and how loud it is at its loudest
   beds: Object.freeze({
@@ -82,6 +83,7 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
   const lvl = { hawkers: 0, sizzle: 0, birds: 0, farm: 0 }; const due = { hawkers: 1, sizzle: 0.3, birds: 2, farm: 3 };
   const strayAt = { x: PALS.stray.x, z: PALS.stray.z, ox: 0, oz: 0, yaw: Math.atan2(PALS.stray.x, PALS.stray.z) }; // (it sits facing the merry-go-round at the origin)
   const ladyDefs = Array.from({ length: nLady }, (_, i) => { const b = BALE_SEATS[i % BALE_SEATS.length]; return { b, ph: hash(i, 91) * 6.28, sp: 0.06 + hash(i, 92) * 0.05, wp: hash(i, 93) * 6.28 }; });
+  let lookAt = -99; const lookCat = { x: 0, z: 0 };
   let lastCat = null; let arrivedAt = -999; let welcomeAt = -999; let welcomeEnded = true; let drawnStatic = false;
 
   function drawLady(T) {
@@ -100,11 +102,16 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
     strayAt.ox += vx; strayAt.oz += vz;
     const px = strayAt.x + strayAt.ox; const pz = strayAt.z + strayAt.oz;
     const walking = Math.hypot(vx, vz) > 0.004; // edging off: it turns its back and bobs; settled, it faces the carousel again
-    const want = walking ? Math.atan2(-vx, -vz) : Math.atan2(px, pz);
+    let want = walking ? Math.atan2(-vx, -vz) : Math.atan2(px, pz);
+    const la = T - lookAt; // beauty pass 8: she called, so it turns its head (and the body with it) a little her way, flicks its tail, then settles
+    if (!walking && la >= 0 && la < PALS.lookFor) {
+      const to = Math.atan2(lookCat.x - px, lookCat.z - pz) - want; const e = Math.min(1, la / 0.35) * (1 - smooth(PALS.lookFor - 0.8, PALS.lookFor, la));
+      want += Math.max(-PALS.lookTurn, Math.min(PALS.lookTurn, to - Math.PI * 2 * Math.round(to / (Math.PI * 2)))) * e;
+    }
     const turn = want - strayAt.yaw; strayAt.yaw += (turn - Math.PI * 2 * Math.round(turn / (Math.PI * 2))) * Math.min(1, 6 * dt);
     stray.position.set(px, gy(px, pz) + (walking ? 0.04 * Math.abs(Math.sin(T * 9)) : 0), pz);
     stray.rotation.y = strayAt.yaw;
-    const flick = !reducedMotion && !walking && (frac(T / 9.1) < 0.07 || frac(T / 5.3) < 0.03);
+    const flick = !reducedMotion && !walking && (frac(T / 9.1) < 0.07 || frac(T / 5.3) < 0.03 || (T - lookAt >= 0 && T - lookAt < 0.7));
     stray.geometry = flick ? strayGeo.flick : strayGeo.still;
     stray.visible = !(cat && d < S.hide);
   }
@@ -137,6 +144,10 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
       x = b.fx + (b.hx - b.fx) * e; z = b.fz + (b.hz - b.fz) * e; y = 0.13 + 5 * (1 - e) ** 1.5;
       b.dx = (b.hx - b.fx) / 11; b.dz = (b.hz - b.fz) / 11;
       if (u >= 1) { b.st = 0; b.x = b.hx; b.z = b.hz; }
+    } else if (b.st === 4) { // beauty pass 8: startled by her call or landing, a flutter up and a short hop aside, then down again where it was (no flight away)
+      b.t += dt; const u = Math.min(1, b.t / PALS.hopFor); fl = true;
+      x = b.x + b.dx * 0.5 * Math.sin(Math.PI * u); z = b.z + b.dz * 0.5 * Math.sin(Math.PI * u); y = 0.13 + 0.85 * Math.sin(Math.PI * u);
+      if (u >= 1) b.st = 0;
     }
     const o = b.i * 3; const o3 = b.i * 9;
     if (y === undefined) { y = -999; x = z = 0; }
@@ -159,8 +170,29 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
     }
   }
 
+  // Every pigeon within r of her that is feeding flutters up and settles again (not the ones already in the air), with a way aside, away from her. Returns how many.
+  function flutterNear(cat, r) {
+    let n = 0;
+    for (let i = 0; i < birds.length; i++) {
+      const b = birds[i];
+      if (b.st !== 0 || Math.hypot(cat.x - b.x, cat.z - b.z) > r) continue;
+      const dx = b.x - cat.x; const dz = b.z - cat.z; const l = Math.hypot(dx, dz) || 1;
+      b.st = 4; b.t = 0; b.dx = dx / l; b.dz = dz / l; n++;
+    }
+    return n;
+  }
+
   return {
     counts: { birds: nBirds, moths: nMoths, ladybirds: nLady, sparkle: nSpark, stray: 1 },
+    // beauty pass 8: her call (hear) and her landings (land). hear: the pigeons near her flutter, the big wheel's lights ripple (if she is within hearing and it is not already doing it), the stray looks.
+    hear(T, cat) {
+      if (reducedMotion || !cat) return 0;
+      const n = flutterNear(cat, PALS.hearNear);
+      if (hub && Math.hypot(cat.x - hub.x, cat.z - hub.z) < PALS.wheelHear && T - welcomeAt >= PALS.welcomeLen) { welcomeAt = T; welcomeEnded = false; }
+      if (Math.hypot(cat.x - strayAt.x, cat.z - strayAt.z) < PALS.lookNear) { lookAt = T; lookCat.x = cat.x; lookCat.z = cat.z; }
+      return n;
+    },
+    land(T, cat) { return reducedMotion || !cat ? 0 : flutterNear(cat, PALS.landNear); },
     // update(dt, T, catPos {x, z} or null, lit 0..1, speed m/s)
     update(dt, T, cat, lit = 0, speed = 0) {
       dt = Math.max(0, Math.min(dt, 0.25)) || 0;
