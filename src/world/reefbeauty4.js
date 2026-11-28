@@ -47,7 +47,7 @@ export function seasonOf(date) {
 }
 export const seasonWeights = ({ season = null, now = null } = {}) => (SEASONS.includes(season) ? SEASONS.map((s) => (s === season ? 1 : 0)) : seasonOf(now ?? new Date()));
 export const TINT = Object.freeze([0x4fb890, 0x2a98c8, 0x78905a, 0x3a5ea8]); // the water's colour in each season (leaned on, never replaced)
-export const TINT_MIX = 0.4;
+export const TINT_MIX = 0.62; // (pass 5: 0.4 -> 0.62, the season read too softly at the play camera)
 export const SHAFT_BY = Object.freeze([1.0, 1.2, 1.05, 0.85]); // each season's sunbeam strength
 export const CALM = 0.3; // winter slows the water by this much (1 - CALM * winter)
 
@@ -59,7 +59,7 @@ export const BRIGHT = Object.freeze({ n: 40, shoal: Object.freeze({ x: -8, z: 18
 export const AURORA = Object.freeze({ n: 24 });
 export const LEAVES = Object.freeze({ n: 36, box: 24, top: 7.5, rate: 0.045 });
 export const TURTLE = Object.freeze({ period: 160, y: 6.4, ahead: 24 });
-export const OCTO = Object.freeze({ x: -22.5, z: 35, see: 12, shy: 3.0 });
+export const OCTO = Object.freeze({ x: -22.5, z: 35, see: 14, shy: 3.0 });
 export const MARKERS = Object.freeze([Object.freeze({ x: -6.5, z: 33.8 }), Object.freeze({ x: -11, z: 32.4 }), Object.freeze({ x: -14.6, z: 31.2 })]); // leading toward the Pearl nook
 export const SHELF = Object.freeze({ x: 40.5, z: -39.4, yaw: 0.12 }); // by the galleon's south side
 export const HELMET = Object.freeze({ x: 22, z: 12.5 });
@@ -68,12 +68,12 @@ export const NOOK = Object.freeze({ x: -17, z: 30 }); // reefbeauty3's Pearl noo
 // slots of the additive pool
 const A_TR = 0; const A_FM = A_TR + TRAIL.n; const A_SP = A_FM + FORM.n; const A_SU = A_SP + CLOUD.n * 3; const A_AU = A_SU + BRIGHT.n; const A_EY = A_AU + AURORA.n; const A_N = A_EY + 2;
 // slots of the solid pool
-const S_LV = 0; const S_TU = S_LV + LEAVES.n; const S_OC = S_TU + 10; const S_HF = S_OC + 4; const S_N = S_HF + 3;
+const S_LV = 0; const S_TU = S_LV + LEAVES.n; const S_OC = S_TU + 10; const S_HF = S_OC + 14; const S_N = S_HF + 3;
 
 const SHAFT_TINT = [0xe8b8d0, 0xe8d890, 0xe0a870, 0x90b0e8]; // each season's sunbeam hue (leaned on)
 function shaftTintOf(w) { const c = new THREE.Color(0, 0, 0); for (let i = 0; i < 4; i++) if (w[i] > 0) { const k = new THREE.Color(SHAFT_TINT[i]); c.r += k.r * w[i]; c.g += k.g * w[i]; c.b += k.b * w[i]; } return c; }
 let glow = null;
-function glowDisc() { // a smooth round glow with no rim (the shared glint disc has a pale rim, which reads as a bubble; here it would ring the aurora)
+export function glowDisc() { // a smooth round glow with no rim (the shared glint disc has a pale rim, which reads as a bubble; here it would ring the aurora)
   if (!glow) {
     const n = 16; const px = new Uint8Array(n * n * 4).fill(255);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const d = Math.hypot((i + 0.5) / n - 0.5, (j + 0.5) / n - 0.5) * 2; px[(j * n + i) * 4 + 3] = Math.round(255 * Math.max(0, 1 - d) ** 1.4); }
@@ -83,7 +83,7 @@ function glowDisc() { // a smooth round glow with no rim (the shared glint disc 
   return glow;
 }
 let solid = null;
-function solidDisc() { // a plain soft-edged disc (the glow's own disc has a pale rim, which would read as a bubble)
+export function solidDisc() { // a plain soft-edged disc (the glow's own disc has a pale rim, which would read as a bubble)
   if (!solid) {
     const n = 16; const px = new Uint8Array(n * n * 4).fill(255);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const d = Math.hypot((i + 0.5) / n - 0.5, (j + 0.5) / n - 0.5) * 2; px[(j * n + i) * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0, (1 - d) / 0.3))); }
@@ -131,18 +131,18 @@ export function propGeometries() {
   put(new THREE.CircleGeometry(0.16, 8).translate(0, 0.25, 0.43), OCTO.x, OCTO.z, 0, 0.3, 0x2a1a2c);
   // the bottle shelf: a driftwood plank on two stones, three bottles with a rolled note in each neck
   const S = SHELF;
-  put(new THREE.BoxGeometry(1.5, 0.06, 0.3).translate(0, 0.2, 0), S.x, S.z, 0, S.yaw, 0xa88c64);
+  put(topOnly(new THREE.BoxGeometry(1.5, 0.06, 0.3).toNonIndexed().translate(0, 0.2, 0)), S.x, S.z, 0, S.yaw, 0xa88c64);
   for (const dx of [-0.55, 0.55]) put(topOnly(new THREE.IcosahedronGeometry(0.14, 0).scale(1, 0.9, 1).translate(dx, 0.1, 0)), S.x, S.z, 0, 0, 0x9aa4a0);
   [[-0.5, 0x4ab89a], [0, 0x4a8ad0], [0.5, 0xd09a4a]].forEach(([dx, hex], i) => {
     const lean = (i - 1) * 0.12;
-    put(cyl(0.065, 0.065, 0.26, 6).translate(0, 0.16, 0).rotateZ(lean).translate(dx, 0.23, 0), S.x, S.z, 0, S.yaw, hex);
-    put(cyl(0.024, 0.03, 0.12, 5).translate(0, 0.35, 0).rotateZ(lean).translate(dx, 0.23, 0), S.x, S.z, 0, S.yaw, hex);
-    put(cyl(0.018, 0.018, 0.1, 4).translate(0, 0.45, 0).rotateZ(lean).translate(dx, 0.23, 0), S.x, S.z, 0, S.yaw, 0xf6ebc8);
+    put(topOnly(cyl(0.065, 0.065, 0.26, 6).toNonIndexed().translate(0, 0.16, 0).rotateZ(lean).translate(dx, 0.23, 0)), S.x, S.z, 0, S.yaw, hex);
+    put(topOnly(cyl(0.024, 0.03, 0.12, 5).toNonIndexed().translate(0, 0.35, 0).rotateZ(lean).translate(dx, 0.23, 0)), S.x, S.z, 0, S.yaw, hex);
+    put(topOnly(cyl(0.018, 0.018, 0.1, 4).toNonIndexed().translate(0, 0.45, 0).rotateZ(lean).translate(dx, 0.23, 0)), S.x, S.z, 0, S.yaw, 0xf6ebc8);
   });
   // the diver's old helmet: a brass dome lying open toward the south, a rim and a dark inside
   const Hm = HELMET;
-  put(new THREE.SphereGeometry(0.4, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(-Math.PI / 2).translate(0, 0.36, 0), Hm.x, Hm.z, 0, 0.35, 0xb08a3a);
-  put(new THREE.TorusGeometry(0.4, 0.045, 3, 10).translate(0, 0.36, 0), Hm.x, Hm.z, 0, 0.35, 0xd8b45a);
+  put(new THREE.SphereGeometry(0.4, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(-Math.PI / 2).translate(0, 0.36, 0), Hm.x, Hm.z, 0, 0.35, 0xb08a3a);
+  put(new THREE.TorusGeometry(0.4, 0.045, 3, 8).translate(0, 0.36, 0), Hm.x, Hm.z, 0, 0.35, 0xd8b45a);
   put(new THREE.CircleGeometry(0.36, 10).translate(0, 0.36, -0.1), Hm.x, Hm.z, 0, 0.35, 0x0e1c26);
   put(new THREE.OctahedronGeometry(0.06, 0).translate(0, 0.78, -0.1), Hm.x, Hm.z, 0, 0.35, 0xd8b45a);
   return parts;
@@ -250,14 +250,14 @@ export function createReefBeauty4({ scene, reducedMotion = false, rung = 'high',
         const f = (0.4 + 0.7 * pose.flash) * w[1] * 1.0;
         a(i, pose.x, Math.max(pose.y, 2.6), pose.z, 1 * f, 0.86 * f, 0.5 * f, 2.6);
       }
-      // ---- winter: a shimmer of green and violet along the surface
+      // ---- winter: the curtains themselves are reefbeauty5's ceiling shader (green to violet bands); here only small twinkles drift in them
       for (let k = 0; k < AURORA.n; k++) {
         const i = A_AU + k;
         if (w[3] < 0.02 || (lite && k % 2)) { aOff(i); continue; }
-        const x = -42 + (k % 8) * 12 + Math.sin(tt * 0.1 + k) * 2; const z = -30 + Math.floor(k / 8) * 28 + Math.cos(tt * 0.08 + k * 1.3) * 3;
+        const x = (cat ? cat.x : 0) + ((k % 8) - 3.5) * 9 + Math.sin(tt * 0.1 + k) * 2; const z = (cat ? cat.z : 20) - 6 - Math.floor(k / 8) * 11 + Math.cos(tt * 0.08 + k * 1.3) * 3;
         const u = 0.5 + 0.5 * Math.sin(tt * 0.22 + x * 0.1 + z * 0.07);
-        const f = w[3] * (0.2 + 0.18 * Math.sin(tt * 0.35 + k * 0.9));
-        a(i, x, P.SURFACE_Y - 0.6, z, (0.1 + 0.3 * u) * f * 3, (0.62 - 0.4 * u) * f * 3, (0.35 + 0.3 * u) * f * 3, 22);
+        const f = w[3] * (0.35 + 0.35 * Math.sin(tt * 1.3 + k * 2.1)) ** 2 * 1.6;
+        a(i, x, P.SURFACE_Y - 0.5, z, (0.25 + 0.5 * u) * f, (0.95 - 0.55 * u) * f, (0.5 + 0.5 * u) * f, 3.2);
       }
       // ---- autumn: leaves drift down; a turtle crosses far off
       const cx = cat ? cat.x : 0; const cz = cat ? cat.z : 20;
@@ -294,20 +294,26 @@ export function createReefBeauty4({ scene, reducedMotion = false, rung = 'high',
         }
       }
 
-      // ---- the octopus: eyes (and a soft body) in the hole; it ducks when she comes close
+      // ---- the octopus: a rounded rose-violet head up over the rock's lip, gold eyes and six arms draped down the front onto the sand; it ducks when she comes close
       {
-        const hx = OCTO.x + Math.sin(0.3) * 0.43; const hz = OCTO.z + Math.cos(0.3) * 0.43; const hy = P.reefY(OCTO.x, OCTO.z) + 0.3;
+        const cy = Math.cos(0.3); const sy = Math.sin(0.3); // the rock's front is (sy, cy); its right is (cy, -sy)
+        const gy = P.reefY(OCTO.x, OCTO.z);
         const d = cat ? Math.hypot(cat.x - OCTO.x, cat.z - OCTO.z) : 99;
         const want = forced.octo ? 1 : d > OCTO.shy && d < OCTO.see ? 1 : 0;
         octoV += (want - octoV) * Math.min(1, dt * 1.5);
         if (reducedMotion) octoV = want;
         octoBlink = reducedMotion ? 0 : (clock % 5.3) < 0.18 ? 1 : 0; // a blink every five seconds or so
-        const open = octoV * (1 - octoBlink);
-        [-1, 1].forEach((sd, k) => a(A_EY + k, hx + Math.cos(0.3) * sd * 0.07, hy + 0.1, hz - Math.sin(0.3) * sd * 0.07 + 0.02, 1.1 * open, 1.1 * open, 0.6 * open, 0.4));
-        for (let k = 0; k < 4; k++) { // a rounded violet head and the start of two arms
-          const ox = k < 2 ? 0 : (k - 2.5) * 0.2; const oy = k < 2 ? -0.02 + 0.09 * k : -0.07;
-          o(S_OC + k, hx + Math.cos(0.3) * ox, hy + oy - 0.02 + (1 - octoV) * -0.12, hz - Math.sin(0.3) * ox - 0.04, 0.8, 0.36, 0.52, (k < 2 ? 1.5 : 0.75) * octoV);
+        const open = octoV * (1 - octoBlink); const hide = 1 - octoV;
+        const P3 = (fwd, lat, up) => { const f = fwd - hide * 0.25; return [OCTO.x + sy * f + cy * lat, gy + up - hide * 0.3, OCTO.z + cy * f - sy * lat]; };
+        let q = P3(0.5, 0, 0.34); o(S_OC, q[0], q[1], q[2], 0.74, 0.28, 0.5, 3.0 * octoV);
+        q = P3(0.5, -0.05, 0.46); o(S_OC + 1, q[0], q[1], q[2], 0.9, 0.5, 0.68, 1.0 * octoV);
+        for (let k = 0; k < 12; k++) { // six arms of two beads each, curling out over the sand
+          const arm = k >> 1; const sd = arm % 2 ? 1 : -1; const fan = (arm >> 1) - 1; const u = (k & 1) + 1; // the three arms of a side fan out: -1, 0, 1
+          const wig = reducedMotion ? 0 : Math.sin(tt * 0.9 + arm * 1.7) * 0.05 * u;
+          q = P3(0.5 + 0.2 * u + 0.05 * fan * fan, sd * (0.17 * u + 0.1 * (fan + 1)) + wig, 0.22 - 0.1 * u);
+          o(S_OC + 2 + k, q[0], Math.max(q[1], P.reefY(q[0], q[2]) + 0.1), q[2], 0.68, 0.24, 0.44, (1.5 - 0.35 * u) * octoV);
         }
+        [-1, 1].forEach((sd, k) => { q = P3(0.72, sd * 0.1, 0.4); a(A_EY + k, q[0], q[1], q[2], 1.3 * open, 1.2 * open, 0.55 * open, 0.8); });
         forced.octo = 0;
       }
 

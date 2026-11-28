@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reef beauty pass 5 picture page</title>
+<!-- The Reef (real build and real life), picture page for beauty pass 5 (night life and polish). night=1 forces the night; season=spring|summer|autumn|winter; reduced=1.
+     The same page records the BEFORE pictures (run it on the pass-4 code: the night, the sleeping turtle and the new pieces simply are not there). NOT in the game's page.
+     URL params: size=WxH (default 960x540). window.__shot(name) with scripts/record-page.mjs. Shots: play play2 octo aurora puffs pip turtle turtlewake turtleglide jelly plankton school moon. -->
+<style>html,body{margin:0;background:#0b2a3a;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}body>*:not(canvas){display:none!important}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { scatterTufts } from '/src/world/reefdecor.js';
+  import { loadReefStages } from '/src/world/reefstages.js';
+  const params = new URLSearchParams(location.search);
+  const [W, H] = (params.get('size') || '960x540').split('x').map(Number);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  document.body.prepend(renderer.domElement);
+  await loadReefStages();
+  const { build } = await import('/src/world/reef.js');
+  const P = await import('/src/world/reefplan.js');
+  const { createProgression } = await import('/src/progression.js');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1f6a80);
+  scene.fog = new THREE.Fog(0x3a88a8, 6, 40); // the game's own fog (the depth tint writes its colour)
+  scene.add(new THREE.HemisphereLight(0xcdeeff, 0x2a5a60, 1.6));
+  const sun = new THREE.DirectionalLight(0xfff2d0, 2.4); sun.position.set(-30, 60, 20); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xbfe0ff, 0.6); fill.position.set(20, 30, -20); scene.add(fill);
+  const area = build(scene, { water: { quality: { name: 'high', shadows: true } } });
+  const memory = { _m: {}, getItem(k) { return this._m[k] ?? null; }, setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+  const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 300);
+  const cat = new THREE.Group(); cat.position.set(0, 0, 30);
+  const player = { perchY: 0, floatY: 0, inputActive: false, kickHeld: false, dir: { x: 0, z: 0 }, halt() {}, clearFloat() {}, inputDirection() { return { x: 0, z: 0 }; } };
+  let life = null; let t = 0;
+  try { life = area.life({ scene, progression: createProgression(memory), player, reducedMotion: params.get('reduced') === '1', visits: 1, doc: null, season: params.get('season') || 'summer', night: params.get('night') === '1', sun, fill }); } catch (e) { console.warn('no life', e); }
+  const session = { cat, perched: null, perchHold: null, idleTime: 0, fair: { riding: null } };
+  const step = (n) => { for (let i = 0; i < n; i++) { t += 1 / 30; life?.update(1 / 30, t, cat.position, camera, session); session.fair?.update?.(1 / 30, t, { cat, player, session }); } };
+  const look = (pos, tgt, fov = 55) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...pos); camera.lookAt(...tgt); renderer.render(scene, camera); };
+  const Y = (x, z) => P.reefY(x, z);
+  const before = params.get('before') === '1';
+  
+  const play = (dist = 4.6, up = 2.4, ahead = 3, fov = 55) => { // the play camera: behind and above her, looking a little ahead
+    camera.fov = fov; camera.updateProjectionMatrix();
+    camera.position.set(cat.position.x, cat.position.y + up, cat.position.z + dist);
+    camera.lookAt(cat.position.x, cat.position.y + 0.3, cat.position.z - ahead); renderer.render(scene, camera);
+  };
+  const walk = (x0, z0, x1, z1, secs, swim = 0) => { // she moves in a line; the world is stepped each frame with the camera behind her
+    const n = Math.round(secs * 30);
+    for (let i = 0; i <= n; i++) { const u = i / n; cat.position.set(x0 + (x1 - x0) * u, Y(x0 + (x1 - x0) * u, z0 + (z1 - z0) * u) + swim, z0 + (z1 - z0) * u); camera.position.set(cat.position.x, cat.position.y + 2.4, cat.position.z + 4.6); camera.lookAt(cat.position.x, cat.position.y + 0.3, cat.position.z - 3); step(1); }
+  };
+  const at = (x, z, secs = 2.5, swim = 0) => { walk(x + 0.0, z + 3.5, x, z, secs, swim); };
+  const look6 = (cx, cy, cz, tx, ty, tz, fov = 55) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(cx, cy, cz); camera.lookAt(tx, ty, tz); renderer.render(scene, camera); };
+  const SITE = { x: 4, z: 23 };
+  const shots = {
+    play: () => { at(-10, 26); step(60); play(4.6, 2.4, 3, 58); },
+    play2: () => { at(3, 17, 2.5, 0.6); step(60); play(5.0, 2.6, 3, 62); },
+    octo: () => { at(-17, 40); step(90); look6(-19.6, Y(-22.5, 35) + 0.7, 37.8, -22.5, Y(-22.5, 35) + 0.35, 35, 45); },
+    octoplay: () => { at(-17, 41, 3.0); step(90); play(4.0, 1.8, 4, 58); },
+    aurora: () => { at(0, 20, 2.5, 1.5); step(30); look6(cat.position.x, cat.position.y + 2.2, cat.position.z + 4, cat.position.x, 8.5, cat.position.z - 8, 75); },
+    auroraplay: () => { at(0, 20, 2.5, 1.2); step(30); look6(cat.position.x, cat.position.y + 2.2, cat.position.z + 4.6, cat.position.x, cat.position.y + 4.5, cat.position.z - 7, 70); },
+    puffs: () => { walk(20, 31, 20, 24, 1.6, 0); step(2); play(3.6, 1.8, 2.5, 58); },
+    pip: () => { walk(14, 30, 14, 22, 2.5, 0.5); step(40); play(3.2, 1.4, 2.5, 58); },
+    turtle: () => { at(SITE.x + 3.2, SITE.z + 2.5, 3.0, 0); step(20); look6(SITE.x + 2.4, Y(SITE.x, SITE.z) + 1.3, SITE.z + 3.2, SITE.x, Y(SITE.x, SITE.z) + 0.25, SITE.z, 50); },
+    turtleplay: () => { at(SITE.x + 2.2, SITE.z + 3, 3.0, 0); step(10); play(3.8, 1.6, 3, 60); },
+    turtlewake: () => { at(SITE.x + 1.2, SITE.z + 1.2, 4.0, 0.2); step(200); look6(SITE.x + 3.4, Y(SITE.x, SITE.z) + 1.8, SITE.z + 3.4, SITE.x - 2, Y(SITE.x, SITE.z) + 1.4, SITE.z - 2, 55); },
+    turtleglide: () => { at(SITE.x + 1.2, SITE.z + 1.2, 4.0, 0.2); step(420); const st = life.nightlife.state; const ty = Y(st.x, st.z) + 2; look6(st.x + 4, ty + 1.2, st.z + 5, st.x, ty, st.z, 55); },
+    jelly: () => { at(-6, 20, 2.5, 1.2); step(120); look6(cat.position.x, cat.position.y + 2.2, cat.position.z + 4.6, cat.position.x, cat.position.y + 1.5, cat.position.z - 8, 64); },
+    plankton: () => { walk(6, 24, 6, 14, 3.0, 0.5); step(6); play(3.6, 1.8, 3, 60); },
+    school: () => { at(14, 18, 2.5, 1.0); step(60); look6(cat.position.x, cat.position.y + 2.0, cat.position.z + 4.6, 14, 3.4, 8, 64); },
+    moon: () => { at(0, 20, 2.5, 1.2); step(60); look6(cat.position.x, cat.position.y + 2.0, cat.position.z + 4, cat.position.x + 3, 8.4, cat.position.z - 6, 80); },
+  };
+  window.__shot = (name) => { shots[name]?.(); return name; };
+  window.__scene = scene; window.__area = area; window.__life = life; window.__step = step;
+  window.__ready = true;
+</script>
+</body>
+</html>

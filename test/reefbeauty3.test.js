@@ -18,6 +18,9 @@ const sceneWithTufts = () => {
 const col = (b) => b.points.geometry.attributes.color.array;
 const lit = (b, a, z) => { let n = 0; const c = col(b); for (let i = a; i < z; i++) if (c[i * 3] + c[i * 3 + 1] + c[i * 3 + 2] > 0.01) n++; return n; };
 
+// pass 5: the puffs and Pip are in their own normal-blend pool (b.soft, four colour channels: the last is the alpha)
+const litSoft = (b, a, z) => { const c = b.soft.geometry.attributes.color.array; let n = 0; for (let i = a; i < z; i++) if (c[i * 4 + 3] > 0.01) n++; return n; };
+
 describe('reef beauty pass 3', () => {
   it('one pooled Points, no mesh, no caster; the nook is clear of every collider', () => {
     const { scene } = sceneWithTufts();
@@ -32,7 +35,7 @@ describe('reef beauty pass 3', () => {
     const b = B.createReefBeauty3({ scene });
     const cat = new THREE.Vector3(0, 0, 20);
     for (let i = 0; i < 60; i++) { cat.x += 0.04; cat.y = P.reefY(cat.x, cat.z); b.update(1 / 30, cat, false); }
-    expect(b.state.puffs).toBeGreaterThan(3); expect(lit(b, 0, B.PUFF.pool)).toBeGreaterThan(2);
+    expect(b.state.puffs).toBeGreaterThan(3); expect(litSoft(b, 0, B.PUFF.pool)).toBeGreaterThan(2); expect(b.soft.material.blending).toBe(THREE.NormalBlending);
     b.dispose();
     const r = B.createReefBeauty3({ scene: sceneWithTufts().scene, reducedMotion: true });
     for (let i = 0; i < 60; i++) { cat.x += 0.04; r.update(1 / 30, cat, false); }
@@ -76,10 +79,10 @@ describe('reef beauty pass 3', () => {
     for (let k = 0; k < 30; k++) b.update(1 / 30, cat, true);
     cat.x = 30;
     for (let k = 0; k < 6; k++) b.update(1 / 30, cat, true);
-    const px = b.points.geometry.attributes.position.getX(B.PUFF.pool + B.SPARK.pool + B.BUBS.pool);
+    const px = b.soft.geometry.attributes.position.getX(B.PUFF.pool);
     expect(px).toBeLessThan(25);
     for (let k = 0; k < 200; k++) b.update(1 / 30, cat, true);
-    expect(Math.abs(b.points.geometry.attributes.position.getX(B.PUFF.pool + B.SPARK.pool + B.BUBS.pool) - 30)).toBeLessThan(3);
+    expect(Math.abs(b.soft.geometry.attributes.position.getX(B.PUFF.pool) - 30)).toBeLessThan(3);
     b.dispose();
   });
 });

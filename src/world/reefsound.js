@@ -18,6 +18,8 @@ export const burbleIn = (n) => (hash01(n, SOUND_SALTS.burble) < 0.3 ? n * SLOT +
 export const SLOT = 2.6; // seconds in a slot
 export const CHANCE = 0.62;
 export const HUM = Object.freeze({ low: 55, high: 82.5, gain: 0.011, fade: 3 });
+// Beauty pass 5: after dark the whole bed is quieter (NIGHT_QUIET of the day's level) and the whale sings rarer (one slot in NIGHT_WHALE_EVERY) and a little softer and slower.
+export const NIGHT_QUIET = 0.6; export const NIGHT_WHALE_EVERY = 3;
 
 // The moment (seconds) in slot n a blip starts, or null when the slot is quiet.
 export function blipIn(n) {
@@ -27,7 +29,8 @@ export function blipIn(n) {
 export const blipPitch = (n) => 420 + hash01(n, SOUND_SALTS.pitch) * 520;
 
 // createReefSound({ audio }) -> { update(dt), dispose(), blips }
-export function createReefSound({ audio }) {
+export function createReefSound({ audio, night = false }) {
+  const q = night ? NIGHT_QUIET : 1;
   let clock = 0;
   let slot = -1; // the last slot whose blip has been decided
   let hum = null; // { gain, oscs }
@@ -43,7 +46,7 @@ export function createReefSound({ audio }) {
   function startHum(ac, dest) {
     const gain = ac.createGain();
     gain.gain.setValueAtTime(0, ac.currentTime);
-    gain.gain.linearRampToValueAtTime(HUM.gain, ac.currentTime + HUM.fade);
+    gain.gain.linearRampToValueAtTime(HUM.gain * q, ac.currentTime + HUM.fade);
     const oscs = [HUM.low, HUM.high].map((f) => {
       const o = ac.createOscillator();
       o.type = 'sine';
@@ -75,7 +78,7 @@ export function createReefSound({ audio }) {
     o.frequency.setValueAtTime(f, now);
     o.frequency.exponentialRampToValueAtTime(f * 1.7, now + 0.09);
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(0.022 * quiet, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.022 * quiet * q, now + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
     o.connect(g); g.connect(dest);
     o.start(now);
@@ -88,7 +91,7 @@ export function createReefSound({ audio }) {
     const now = ac.currentTime;
     [[0, PING.gain], [0.55, PING.gain * 0.35]].forEach(([d, v]) => {
       const o = ac.createOscillator(); const g = ac.createGain();
-      o.type = 'sine'; o.frequency.value = PING.hz;
+      o.type = 'sine'; o.frequency.value = PING.hz; v *= q;
       g.gain.setValueAtTime(0.0001, now + d);
       g.gain.exponentialRampToValueAtTime(v, now + d + 0.006);
       g.gain.exponentialRampToValueAtTime(0.0001, now + d + 1.1);
@@ -97,7 +100,7 @@ export function createReefSound({ audio }) {
     pings++;
   }
   function whale(ac, dest) {
-    const now = ac.currentTime; const T = WHALE.seconds;
+    const now = ac.currentTime; const T = WHALE.seconds * (night ? 1.3 : 1); const G = WHALE.gain * (night ? 0.8 : 1);
     const o = ac.createOscillator(); const g = ac.createGain(); const lfo = ac.createOscillator(); const depth = ac.createGain();
     o.type = 'sine';
     o.frequency.setValueAtTime(95, now);
@@ -106,8 +109,8 @@ export function createReefSound({ audio }) {
     o.frequency.linearRampToValueAtTime(80, now + T);
     lfo.frequency.value = 4.5; depth.gain.value = 5; lfo.connect(depth); depth.connect(o.frequency);
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(WHALE.gain, now + T * 0.3);
-    g.gain.linearRampToValueAtTime(WHALE.gain * 0.7, now + T * 0.7);
+    g.gain.linearRampToValueAtTime(G, now + T * 0.3);
+    g.gain.linearRampToValueAtTime(G * 0.7, now + T * 0.7);
     g.gain.linearRampToValueAtTime(0.0001, now + T);
     o.connect(g); g.connect(dest); o.start(now); lfo.start(now); o.stop(now + T + 0.1); lfo.stop(now + T + 0.1);
     songs++;
@@ -129,7 +132,7 @@ export function createReefSound({ audio }) {
       if (n !== slot) { slot = n; pending = blipIn(n); pendingSlot = n; }
       if (pending !== null && clock >= pending) { blip(ac, dest, pendingSlot); pending = null; }
       if (pingAt === null || clock >= pingAt) { if (pingAt !== null) ping(ac, dest); pingAt = null; while (pingAt === null || pingAt < clock) pingAt = pingIn(++nextPing) ?? null; }
-      if (whaleAt === null || clock >= whaleAt) { if (whaleAt !== null) whale(ac, dest); whaleAt = null; while (whaleAt === null || whaleAt < clock) whaleAt = whaleIn(++nextWhale) ?? null; }
+      if (whaleAt === null || clock >= whaleAt) { if (whaleAt !== null) whale(ac, dest); whaleAt = null; while (whaleAt === null || whaleAt < clock) { const n = ++nextWhale; whaleAt = night && n % NIGHT_WHALE_EVERY ? null : whaleIn(n) ?? null; } }
       if (burbleAt === null || clock >= burbleAt) { if (burbleAt !== null) for (let k = 0; k < 4; k++) blip(ac, dest, nextBurble * 7 + k, k * 0.11, 0.8); burbleAt = null; while (burbleAt === null || burbleAt < clock) burbleAt = burbleIn(++nextBurble) ?? null; }
     },
     dispose() { stopHum(); },
