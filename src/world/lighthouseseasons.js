@@ -18,6 +18,7 @@ import { dotTex } from './lighthouseweather.js';
 import { atlasTex, patchAtlas, KIND } from './lighthousesprites.js';
 import { POOLS as PLAN_POOLS, PINNACLE, GULL_ROCK, BOAT } from './lighthouseplan.js';
 import { dayAt } from './lighthousetide.js';
+import { festivalOf, drawFest, drawRegatta, regattaWalk, regattaLife, middayAt, FEST_SOLID, FEST_GLOW, RG } from './lighthousefest.js';
 
 const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
@@ -25,7 +26,7 @@ const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 1
 const band = (h, a, b, f = 0.6) => sst((h - a) / f) * sst((b - h) / f);
 const hex = (c) => [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
 export const SX = Object.freeze({ dolphinEvery: 5, dolphinAt: 20, dolphinLife: 75, rainHold: 60, rainFade: 25, rainIn: 6, stormOn: 0.4, stormOff: 0.12 });
-const RAINBOW = Object.freeze({ x: 96, z: 8, y: -2, R: 36, step: 3.8, per: 30, cols: [[1, 0.3, 0.28], [1, 0.66, 0.24], [0.62, 0.9, 0.35], [0.32, 0.66, 1], [0.64, 0.42, 0.95]], opacity: 0.6 });
+const RAINBOW = Object.freeze({ x: 96, z: 8, y: -2, R: 36, step: 3.8, per: 64, cols: [[1, 0.3, 0.28], [1, 0.66, 0.24], [0.62, 0.9, 0.35], [0.32, 0.66, 1], [0.64, 0.42, 0.95]], opacity: 0.6 });
 const LINE = Object.freeze({ x: -37.8, y: 7.8, hat: -5.95, scarf: -5.3 }); // the washing line west of the cottage (pass 11's cloths hang on its first half)
 const WINDOW = Object.freeze({ x: -33.4, y: 7.7, z: -4.3 }); // the cottage's lit south window
 const POOLS = PLAN_POOLS.map((q) => [q.x, q.z, q.r]);
@@ -38,13 +39,15 @@ export const goldenAt = (hour) => { const h = ((hour % 24) + 24) % 24; return ba
 export const rainbowAt = (since) => (since < 0 ? 0 : sst(since / SX.rainIn) * sst((SX.rainIn + SX.rainHold + SX.rainFade - since) / SX.rainFade));
 
 const SPRING_FLOWERS = Object.freeze([0xf6f1e4, 0xf2cf3a, 0xe892ae, 0xb98fd2]); // (the season table's own spring flowers; the life hands its own in)
-export function createLighthouseSeasons({ scene, ground = null, sound = null, wx = null, hour = 12, clock = null, season = 'summer', flowers = SPRING_FLOWERS, seed = null, dolphins = null, rainbow = null, reducedMotion = false, lite = false } = {}) {
+export function createLighthouseSeasons({ scene, ground = null, sound = null, wx = null, hour = 12, clock = null, season = 'summer', flowers = SPRING_FLOWERS, seed = null, dolphins = null, rainbow = null, regatta = null, fest, holidayDecor, now, reducedMotion = false, lite = false } = {}) {
   const motion = !reducedMotion; const frozen = clock === 'off'; const gy = (x, z) => (ground?.y ? ground.y(x, z) : 0);
   const SEA = ['spring', 'summer', 'autumn', 'winter'].includes(season) ? season : 'summer'; // (the date's season, named by the life: lighthouseseason.js stays in the landing chunk)
-  const NS = lite ? 44 : 84; const NG = lite ? 20 : 40; const NB = RAINBOW.cols.length * (lite ? 12 : RAINBOW.per); const dry = (x, z) => { for (const [px, pz, pr] of POOLS) if (Math.hypot(x - px, z - pz) < pr + 0.6) return false; return true; };
+  // beauty pass 13: the festival (the picture page and the tests hand `fest` in; the walk hands the Settings choice and the date; nothing named: none) and the regatta's slots join the pools
+  const FEST = fest !== undefined ? fest : holidayDecor !== undefined ? festivalOf(holidayDecor, now ?? new Date(), SEA) : null;
+  const NS = (lite ? 44 : 84) + (lite ? 28 : FEST_SOLID + RG.boats); const NG = (lite ? 20 : 40) + (lite ? 12 : FEST_GLOW); const NB = RAINBOW.cols.length * (lite ? 24 : RAINBOW.per); const dry = (x, z) => { for (const [px, pz, pr] of POOLS) if (Math.hypot(x - px, z - pz) < pr + 0.6) return false; return true; };
   const pos = [new Float32Array(NS * 3), new Float32Array(NG * 3), new Float32Array(NB * 3)]; const col = [new Float32Array(NS * 3), new Float32Array(NG * 3), new Float32Array(NB * 3)]; const siz = [new Float32Array(NS), new Float32Array(NG), new Float32Array(NB)]; const kind = new Float32Array(NS);
   let nS = 0; let nG = 0; let nB = 0; let sS = 0; let sG = 0; let gw = 0; let disposed = false;
-  const st = { season: SEA, hour: Number.isFinite(+hour) ? +hour : 12, rain: { peak: 0, since: -1 }, rainbow: 0, dolphins: 0, dolphinOn: dolphins === 'now' || dolphinWalk(seed), clicked: -1, counts: { click: 0 }, statics: 0, dt: 0 };
+  const st = { season: SEA, hour: Number.isFinite(+hour) ? +hour : 12, rain: { peak: 0, since: -1 }, rainbow: 0, dolphins: 0, dolphinOn: dolphins === 'now' || dolphinWalk(seed), regattaOn: regatta === 'now' || regattaWalk(seed), regatta: 0, fest: FEST ? FEST.kind : null, clicked: -1, counts: { click: 0 }, statics: 0, dt: 0 };
   const put = (add, x, y, z, s, r, g, b, kd = 0) => {
     const a = add ? 1 : 0; const i = add ? nG++ : nS++; if (i >= (add ? NG : NS)) return;
     pos[a][i * 3] = x; pos[a][i * 3 + 1] = y; pos[a][i * 3 + 2] = z; siz[a][i] = s; if (!add) kind[i] = kd; const q = add ? 1 : 2.2; col[a][i * 3] = r ** q; col[a][i * 3 + 1] = g ** q; col[a][i * 3 + 2] = b ** q;
@@ -79,9 +82,9 @@ export function createLighthouseSeasons({ scene, ground = null, sound = null, wx
     if (wl > 0) { const k = (0.35 + 0.65 * D.dusk) * wl; const fl = motion ? 0.94 + 0.06 * Math.sin(t * 3.1) : 1; put(1, WINDOW.x, WINDOW.y, WINDOW.z + 0.3, 3.2 * k * fl, 1, 0.62, 0.26); put(1, WINDOW.x, WINDOW.y, WINDOW.z + 0.2, 1.1 * k * fl, 1, 0.82, 0.5); gw += 0.14 * k; }
     // summer: two kites over the cove, drifting, with bow tails
     if (SEA === 'summer') for (let k = 0; k < (lite ? 1 : 2); k++) {
-      const a = motion ? t * (0.05 + 0.012 * k) + k * 2.4 : k * 2.4; const x = 18 + 6 * k + 7 * Math.sin(a); const z = 30 - 8 * k + 5 * Math.cos(a * 1.3); const y = gy(x, z) + 13 + 5 * k + (motion ? 1.2 * Math.sin(t * 0.7 + k) : 0);
-      const c = k ? [0.95, 0.4, 0.55] : [0.98, 0.78, 0.25]; put(0, x, y, z, 5.0, c[0], c[1], c[2], KIND.kite);
-      for (let j = 1; j <= 5; j++) { const w = motion ? 0.5 * Math.sin(t * 1.6 - j * 0.9 + k) : 0.2 * (j % 2 ? 1 : -1); put(0, x + w, y - 1.8 - j * 1.3, z + 0.25 * w, 0.6, j % 2 ? 0.95 : 0.4, 0.5, j % 2 ? 0.4 : 0.9); }
+      const a = motion ? t * (0.05 + 0.012 * k) + k * 2.4 : k * 2.4; const x = 27 + 6 * k + 5 * Math.sin(a); const z = 15 - 7 * k + 4 * Math.cos(a * 1.3); const y = gy(x, z) + 6.2 + 1.4 * k + (motion ? 1.0 * Math.sin(t * 0.7 + k) : 0); // (over the cove's water, near enough and low enough to be in the play camera's view)
+      const c = k ? [0.95, 0.4, 0.55] : [0.98, 0.78, 0.25]; put(0, x, y, z, 5.6, c[0], c[1], c[2], KIND.kite);
+      for (let j = 1; j <= 5; j++) { const w = motion ? 0.5 * Math.sin(t * 1.6 - j * 0.9 + k) : 0.2 * (j % 2 ? 1 : -1); put(0, x + w, y - 1.7 - j * 0.85, z + 0.25 * w, 0.8, j % 2 ? 0.95 : 0.4, 0.5, j % 2 ? 0.4 : 0.9); }
     }
     // autumn: swells rolling in, pale glints on the sea (still: left out)
     if (SEA === 'autumn' && motion && !lite) for (let i = 0; i < 12; i++) {
@@ -95,12 +98,18 @@ export function createLighthouseSeasons({ scene, ground = null, sound = null, wx
       dol = gold * life;
       if (dol > 0.02) for (let k = 0; k < 3; k++) {
         const per = 5.6; const tt = (t - k * 1.7 + 100) % per; const u = tt / 2.2; const drift = 4 + 0.75 * (t - (dolphins === 'now' ? 1 : SX.dolphinAt)) + 3 * k; const z = drift + (u > 1 ? 2.2 : u * 2.2) * 2.4; const x = 44 + 2.5 * k;
-        if (u >= 0 && u <= 1) { const ar = Math.sin(u * Math.PI); put(0, x, 0.5 + 2.6 * ar, z, 3.0 * dol, 0.3, 0.38, 0.5, KIND.dolphin); }
-        const q = u < 0 ? 1 : u; const splash = Math.max(sst(1 - Math.abs(q) / 0.2), sst(1 - Math.abs(q - 1) / 0.2) * 0.8) * (u >= -0.05 && u <= 1.2 ? 1 : 0); if (splash > 0.02) { put(1, x, 0.25, z + (u > 0.5 ? 0.5 : -0.5), 2.2 * splash * dol, 0.85, 0.95, 1); gw += 0.03 * splash * dol; }
+        if (u >= 0 && u <= 1) { const ar = Math.sin(u * Math.PI); put(0, x, 0.5 + 2.6 * ar, z, 4.6 * dol, 0.3, 0.38, 0.5, KIND.dolphin); }
+        const q = u < 0 ? 1 : u; const splash = Math.max(sst(1 - Math.abs(q) / 0.2), sst(1 - Math.abs(q - 1) / 0.2) * 0.8) * (u >= -0.05 && u <= 1.2 ? 1 : 0); if (splash > 0.02) { put(1, x, 0.25, z + (u > 0.5 ? 0.5 : -0.5), 3.2 * splash * dol, 0.85, 0.95, 1); gw += 0.03 * splash * dol; }
         if (k === 0 && !frozen && u > 0.02 && u < 0.5 && st.clicked !== Math.floor((t + 100) / per) && dol > 0.5) { st.clicked = Math.floor((t + 100) / per); if (st.clicked % 2 === 0) { try { if (sound?.click?.()) st.counts.click++; } catch { /* optional */ } } }
       }
     }
     st.dolphins = dol;
+    // the regatta: six tiny white sails crossing the far east sea at midday on a rare walk (a still walk leaves it out, at every hour)
+    let reg = 0;
+    if (st.regattaOn && motion) { const t0 = t - (regatta === 'now' ? 1 : RG.at); reg = (regatta === 'now' ? 1 : middayAt(h)) * regattaLife(t0); reg = drawRegatta({ put, t0, level: reg, motion }); }
+    st.regatta = reg;
+    // the festival: fairy lights, the wreath, the lamp, the bunting (a still walk keeps it still)
+    const gwF = drawFest({ put, fest: FEST, t, motion, lite, dusk: D.dusk });
     // the rainbow after rain: reads the weather's storm level only (a rainy walk is a storm of 0.5 at least)
     const storm = wx?.storm ?? 0; const R = st.rain;
     if (storm > SX.stormOn) R.peak = Math.max(R.peak, storm);
@@ -116,7 +125,7 @@ export function createLighthouseSeasons({ scene, ground = null, sound = null, wx
     }
     for (let i = nB; i < NB; i++) siz[2][i] = 0;
     bow.p.material.opacity = RAINBOW.opacity * rb;
-    const cp = sound?.caps; if (cp) { cp.raise('surprise', Math.max(dol, rb) * 0.45); cp.glow('coast', gw); }
+    const cp = sound?.caps; if (cp) { cp.raise('surprise', Math.max(dol, rb, reg * 0.8) * 0.45); cp.glow('coast', gw); cp.glow('fest', gwF); }
     const gk = cp ? cp.gk() : 1; for (let i = 0; i < nG * 3; i++) col[1][i] *= gk;
     for (let i = nS; i < NS; i++) siz[0][i] = 0;
     for (let i = nG; i < NG; i++) siz[1][i] = 0;

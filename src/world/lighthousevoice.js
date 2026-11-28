@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { bus } from '../events.js';
 import { dotTex } from './lighthouseweather.js';
+import { BOULDERS, GULL_ROCK, PINNACLE } from './lighthouseplan.js';
 
 const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
@@ -21,6 +22,9 @@ const SEALS = Object.freeze([[47, 33], [54.5, 26.5]]);
 const DOOR = Object.freeze({ x: -19.6, y: 8.4, z: -17.6 }); // the cottage door's step
 const POST = Object.freeze({ x: 11.6, y: 1.95, z: 32.6 });
 const POTS = Object.freeze({ x: 8.75, y: 0.9, z: 32.65 }); // a gull sits on the lobster pots by the boat
+// pass 13: the wooden decks (the cottage porch and the moored boat) that answer a landing with a plank's tick, and the rocks (boulders, the two sea stacks) that answer it with a puff of spray
+const PLANKS = Object.freeze([[-28.4, -7, 1.7], [5.5, 30, 2.3]]);
+const ROCKS = Object.freeze([...BOULDERS.map((b) => [b.x, b.z, b.r + 1.6]), [GULL_ROCK.x, GULL_ROCK.z, GULL_ROCK.r + 1.6], [PINNACLE.x, PINNACLE.z, PINNACLE.r + 1.6]]);
 const WHITE = [1, 1, 1]; const GREY = [0.62, 0.64, 0.68]; const SAND = [0.86, 0.72, 0.5]; const WET = [0.4, 0.31, 0.22]; const FOAM = [0.9, 0.97, 1]; const SPRAY = [0.7, 0.9, 1]; const GOLD = [1, 0.85, 0.5];
 
 export function createLighthouseVoice({ scene, ground = null, audio = null, sound = null, crit = null, reducedMotion = false, lite = false, low = false } = {}) {
@@ -64,7 +68,7 @@ export function createLighthouseVoice({ scene, ground = null, audio = null, soun
         for (let i = 0; i < n(22); i++) { const a = (east ? 0 : Math.PI) + (i / n(22) - 0.5) * 2.6; const r0 = 1 + 0.6 * (i % 3); take(1, t + 0.15, 2.2, { x: ox + Math.cos(a) * r0, y: 0.1, z: oz + Math.sin(a) * r0, vx: Math.cos(a) * 3.4, vz: Math.sin(a) * 3.4, size: 1.0, rgb: GOLD, fl: 0.7, fw: 9, fade: 0.9 }); }
       }
     }
-    say(t, 0.4, 'gull'); say(t, 1.25, 'gull'); say(t, 0.85, 'seal');
+    say(t, 0.4, 'gull'); say(t, 1.25, 'gull'); say(t, 0.7, 'fog'); say(t, 0.85, 'seal'); // (the foghorn's one soft note: sound.fog, one of the four accents; the seal stays last: it is dropped when the seals are out of sight)
     const sl = SEALS[0]; if (Math.hypot(sl[0] - c.x, sl[1] - c.z) > 70) queue.pop(); // (no bark from a seal too far off to be seen)
   }
   function sand(t, cnt, v, from = 0) {
@@ -81,6 +85,13 @@ export function createLighthouseVoice({ scene, ground = null, audio = null, soun
     let best = null; let bd = 14; for (const cr of crit?.crabs ?? []) { const d = Math.hypot(cr.x - c.x, cr.z - c.z); if (cr.mode === 'out' && d < bd) { bd = d; best = cr; } }
     if (best) best.mode = 'run'; // the nearest crab dives (its own run for the hole)
   }
+  function puff(t) { // a landing on the rocks: a few puffs of spray lift off the wet stone
+    for (let i = 0; i < n(6); i++) { const a = h(70 + i) * TAU; take(1, t, 0.85, { x: c.x + Math.cos(a) * 0.35, y: c.y + 0.1, z: c.z + Math.sin(a) * 0.35, vx: Math.cos(a) * 0.9, vz: Math.sin(a) * 0.9, vy: 2.4 + h(71 + i), ay: -8, floor: c.y + 0.04, size: 0.8, rgb: SPRAY, fl: 0.2, fw: 16, fade: 0.35 }); }
+    for (let i = 0; i < n(3); i++) { const a = h(80 + i) * TAU; take(0, t, 0.8, { x: c.x + Math.cos(a) * 0.3, y: c.y + 0.12, z: c.z + Math.sin(a) * 0.3, vx: Math.cos(a) * 0.6, vz: Math.sin(a) * 0.6, vy: 1.6 + h(81 + i), ay: -7, floor: c.y + 0.05, size: 0.7, rgb: FOAM, fade: 0.4 }); }
+  }
+  const onPlank = () => PLANKS.some((p) => Math.hypot(c.x - p[0], c.z - p[1]) < p[2]);
+  const onRock = () => ROCKS.some((p) => Math.hypot(c.x - p[0], c.z - p[1]) < p[2]);
+  const marks = (t, big) => { if (onPlank()) say(t, 0.02, 'tick'); if (motion && onRock()) puff(t); void big; }; // (a plank's tick sounds even in reduced motion; the puff is a motion)
   function sniff(t) {
     let best = null; let bd = VX.reach;
     for (const o of [...POOLS.map((p) => ({ x: p[0], z: p[1], y: 0.35 })), DOOR]) { const d = Math.hypot(o.x - c.x, o.z - c.z); if (d < bd && d > 1.2 && ((o.x - c.x) * c.fx + (o.z - c.z) * c.fz) / d > 0.2) { bd = d; best = o; } }
@@ -107,7 +118,7 @@ export function createLighthouseVoice({ scene, ground = null, audio = null, soun
     for (let i = 0; i < n(3); i++) take(0, t, 0.9, { x: bx, y: c.y + 0.2, z: bz, vx: -c.hx * 1.4 + (h(60 + i) - 0.5) * 1.6, vz: -c.hz * 1.4 + (h(61 + i) - 0.5) * 1.6, vy: 1.3 + h(62 + i), ay: -8, floor: c.y + 0.04, size: 0.6, rgb: SAND, fade: 0.4 });
     take(1, t, 1.1, { x: bx - c.hx * 0.3, y: c.y + 0.3, z: bz - c.hz * 0.3, vx: -c.hx * 0.5, vz: -c.hz * 0.5, vy: 0.4, size: 0.8, rgb: wet(c.x, c.z) ? FOAM : GOLD, fl: 0.5, fw: 12, fade: 0.7 });
   }
-  const voice = { gull: () => sound?.gull?.(), chime: () => sound?.chime?.(), seal: () => { try { if (audio && !audio.isMuted?.()) { const go = () => audio['ba' + 'rk']?.(); if (sound?.accent) sound.accent(1.2, go); else go(); } } catch { /* optional */ } } };
+  const voice = { gull: () => sound?.gull?.(), fog: () => sound?.fog?.(), tick: () => sound?.tick?.(), chime: () => sound?.chime?.(), seal: () => { try { if (audio && !audio.isMuted?.()) { const go = () => audio['ba' + 'rk']?.(); if (sound?.accent) sound.accent(1.2, go); else go(); } } catch { /* optional */ } } };
 
   /** One frame. cat { x, y, z } | null, session (pounceTime, sniffTime, idleTime, wasZooming, perched) | null, fwd the camera's ground direction { x, z } or null. */
   function step(dt, t, cat, session, fwd = null) {
@@ -119,9 +130,9 @@ export function createLighthouseVoice({ scene, ground = null, audio = null, soun
     while (queue.length && queue[0].at <= t) { const q = queue.shift(); try { voice[q.fn](); } catch { /* the walk's audio only, and optional */ } }
     queue.sort((a, b) => a.at - b.at);
     if (st.meowed) { st.meowed = false; if (ready('meow', t)) meow(t, motion); }
-    if (st.landed) { st.landed = false; if (ready('land', t) && motion) land(t, true); }
+    if (st.landed) { st.landed = false; if (ready('land', t)) { if (motion) land(t, true); marks(t, true); } }
     if (session) {
-      const pt = +session.pounceTime || 0; if (pt > 0 && st.prevPounce <= 0 && ready('pounce', t) && motion) land(t, false); st.prevPounce = pt;
+      const pt = +session.pounceTime || 0; if (pt > 0 && st.prevPounce <= 0 && ready('pounce', t)) { if (motion) land(t, false); marks(t, false); } st.prevPounce = pt;
       const sn = +session.sniffTime || 0; if (sn > 0.01 && st.prevSniff <= 0.01 && ready('sniff', t)) { if (motion) sniff(t); else say(t, 0.3, 'chime'); } st.prevSniff = sn;
       const idle = +session.idleTime || 0;
       if (idle < 0.5 || session.perched) st.armed = !session.perched; else if (idle >= VX.still && st.armed && ready('sit', t)) { st.armed = false; if (motion) settle(t); }

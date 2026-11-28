@@ -3,7 +3,8 @@
 //                 by 1/sum (never under 0.55), eased. The lamp's beam is the hero and keeps its own opacity.
 //   EVENT RULE    at most TWO event effects at once, in this priority: her voice > the golden moment > a weather event (storm, fog) > a surprise (ship, dolphins, rainbow, aurora, lightning).
 //                 The two highest that are active play in full; any lower one eases to 30%. (Active = level over 0.05.)
-//   SOUND RULE    at most four transient accents (gull, seal, chime, thunder or surf swell) sound at once; a fifth is skipped. The beds are not counted.
+//   SOUND RULE    at most four transient accents (gull, seal, chime, thunder or surf swell; pass 11's ferry horn, pass 12's dolphin click, pass 13's foghorn note and plank tick) sound at once; a fifth is skipped. The beds are not counted.
+// Pass 13 registers: glow 'fest' (the festival's halos and the window lamp, lighthouseseasons.js via lighthousefest.js), the regatta raises the 'surprise' level, and sound.fog / sound.tick take accent slots.
 // No clock of its own (time arrives as dt and as the audio clock), no random number.
 export const CAPS = Object.freeze({ budget: 1, floor: 0.55, low: 0.3, active: 0.05, voices: 4 });
 const ORDER = Object.freeze(['voice', 'golden', 'weather', 'surprise']);

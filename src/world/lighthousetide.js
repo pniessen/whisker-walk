@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { dotTex } from './lighthouseweather.js';
 import { POOLS as PLAN_POOLS } from './lighthouseplan.js';
 import { atlasTex, patchAtlas, KIND } from './lighthousesprites.js';
+import { bus } from '../events.js';
 
 const POOLS = PLAN_POOLS.map((q) => [q.x, q.z, q.r]); // the plan's six rock pools (x, z, radius)
 
@@ -50,7 +51,8 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
   const NS = lite ? 32 : 64; const NG = lite ? 10 : 22; const N = NS + NG;
   const cold = season === 'winter'; // (in winter the keeper's hat and scarf hang on the line instead: lighthouseseasons.js)
   const ref = { v: 0, level: 0.5 }; // v: -1 low .. 1 high, read by the sea's foam (lighthousealive.js)
-  const st = { hour: Number.isFinite(+hour) ? +hour : 12, tide: 0.5, day: dayAt(12), ferry: 0, horned: -1, bottle: 0, bottleOn: bottle === 'now' || bottleWalk(seed), counts: { horn: 0 } };
+  const st = { hour: Number.isFinite(+hour) ? +hour : 12, tide: 0.5, day: dayAt(12), ferry: 0, horned: -1, bottle: 0, bottleOn: bottle === 'now' || bottleWalk(seed), meowAt: -99, counts: { horn: 0, meow: 0 } };
+  let meowed = false; const offMeow = bus.on('tip:did', (e) => { if (e && e.id === 'call') meowed = true; }); // pass 13: her meow, answered by the crabs (they scuttle) and the keeper's cat (it lifts its head)
   const forced = tide !== null && tide !== undefined && tide !== '' && Number.isFinite(+tide) ? +tide : null;
   const pos = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const col = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const siz = [new Float32Array(NS), new Float32Array(NG)]; const kind = new Float32Array(NS); // (kind: which drawn shape of lighthousesprites.js a solid point wears)
   let nS = 0; let nG = 0; let disposed = false; let gw = 0;
@@ -60,13 +62,13 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
   };
 
   function frame(t, gk) {
-    nS = 0; nG = 0; gw = 0;
+    nS = 0; nG = 0; gw = 0; if (meowed) { meowed = false; st.meowAt = t; st.counts.meow++; }
     const T = st.tide; const low = sst((0.5 - T) / 0.4); const D = st.day;
     // THE POOLS at low tide: two starfish and a tiny crab at each, the crab sidling a little; the strand's wet sheen
     if (low > 0.02) for (let p = 0; p < POOLS.length; p++) {
       const [x, z, r] = POOLS[p]; const y = gy(x, z) + 0.2;
-      for (let s = 0; s < 2; s++) { const a = hash(p * 5 + s) * TAU; const d = r * (0.15 + 0.4 * hash(p * 7 + s)); put(0, x + Math.cos(a) * d, y, z + Math.sin(a) * d, 1.05 * low, s ? 0.98 : 0.8, s ? 0.42 : 0.24, s ? 0.14 : 0.42, KIND.star); }
-      const w = motion ? Math.sin(t * 0.5 + p * 1.7) : 0; const a = hash(p * 11) * TAU; put(0, x + Math.cos(a) * r * 0.45 + w * 0.3, y + 0.03, z + Math.sin(a) * r * 0.45, 0.95 * low, 0.86, 0.2, 0.1, KIND.crab);
+      for (let s = 0; s < 2; s++) { const a = hash(p * 5 + s) * TAU; const d = r * (0.15 + 0.4 * hash(p * 7 + s)); put(0, x + Math.cos(a) * d, y, z + Math.sin(a) * d, 1.7 * low, s ? 0.98 : 0.84, s ? 0.4 : 0.2, s ? 0.1 : 0.46, KIND.star); }
+      const sc = motion ? sst(1 - (t - st.meowAt) / 2.6) : 0; const w = motion ? Math.sin(t * 0.5 + p * 1.7) + sc * 2.2 * Math.sin(t * 9 + p * 2.3) : 0; const a = hash(p * 11) * TAU; put(0, x + Math.cos(a) * r * 0.45 + w * 0.3, y + 0.03, z + Math.sin(a) * r * 0.45, 1.5 * low, 0.9, 0.16, 0.08, KIND.crab);
       if (!lite) { put(1, x, y + 0.04, z, 1.4 * low, 0.5, 0.62, 0.7); gw += 0.02 * low; } // (a wet shine on the pool's rim)
     }
     if (!lite && low > 0.02) for (let i = 0; i < 10; i++) { // wet sand: sheen glints low down the strand, twinkling
@@ -81,7 +83,7 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
     }
     if (D.dusk > 0.02) { const fl = motion ? 0.85 + 0.15 * Math.sin(t * 5.3) * Math.sin(t * 2.1) : 0.9; put(1, LAMP.x, LAMP.y, LAMP.z, 0.75 * D.dusk * fl, 1, 0.74, 0.38); gw += 0.1 * D.dusk; put(1, LAMP.x, LAMP.y - 1.5, LAMP.z + 0.2, 1.7 * D.dusk * fl, 0.5, 0.34, 0.15); } // (a pool of warm light on the step)
     if (D.sleep > 0.02) { // the keeper's cat, a ginger loaf with ears, tail and a pale chest, breathing slowly; it sleeps on the open front of the step, clear of the porch post
-      const br = motion ? 1 + 0.05 * Math.sin(t * 1.5) : 1; put(0, STEP.x + CATSPOT.dx, STEP.y + CATSPOT.dy, STEP.z + CATSPOT.dz, 1.25 * D.sleep * br, 0.84, 0.44, 0.2, KIND.cat);
+      const br = motion ? 1 + 0.05 * Math.sin(t * 1.5) : 1; const up = t - st.meowAt < 3.2; put(0, STEP.x + CATSPOT.dx, STEP.y + CATSPOT.dy + (up ? 0.1 : 0), STEP.z + CATSPOT.dz, (up ? 1.45 : 1.25) * D.sleep * br, 0.84, 0.44, 0.2, up ? KIND.catUp : KIND.cat); // (her meow: it lifts its head for three seconds)
     }
     // THE FERRY, east, crossing the horizon with its lights at dusk
     const f = ferryAt(t, !motion); st.ferry = f.on ? 1 : 0;
@@ -133,6 +135,6 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
     glow.geo.attributes.position.needsUpdate = true; glow.geo.attributes.color.needsUpdate = true; glow.geo.attributes.aSize.needsUpdate = true;
     solid.p.visible = nS > 0; glow.p.visible = nG > 0;
   }
-  function dispose() { if (disposed) return; disposed = true; for (const g of [solid, glow]) { scene?.remove(g.p); g.geo.dispose(); g.p.material.dispose(); } tex.dispose?.(); atlas.dispose?.(); }
+  function dispose() { if (disposed) return; disposed = true; offMeow?.(); for (const g of [solid, glow]) { scene?.remove(g.p); g.geo.dispose(); g.p.material.dispose(); } tex.dispose?.(); atlas.dispose?.(); }
   return { update, dispose, ref, state: st, solid: solid.p, glow: glow.p, frame };
 }

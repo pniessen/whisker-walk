@@ -116,6 +116,9 @@ export function createLighthouseSound(audio) {
   // beauty pass 11: a far ferry's one soft horn (one slot of the four accents; lower and quieter than the lamp's own, which stays the walk's one horn)
   const ferry = () => accent(2.4, () => play((c, master, now) => { voice(c, master, { type: 'triangle', f: 130, to: 122, at: 0, dur: 1.6, gain: 0.012, attack: 0.25, now }); voice(c, master, { type: 'triangle', f: 195, to: 183, at: 0, dur: 1.6, gain: 0.006, attack: 0.25, now }); }));
   // beauty pass 12: a dolphin's one soft click, far out (one slot of the four accents; two short rising blips)
+  // beauty pass 13: the foghorn's one soft answer to her meow (one slot of the four accents; a low note, 1.1 s) and a wooden plank's tick when she lands on the porch or the boat's deck (0.15 s)
+  const fog = () => accent(1.2, () => play((c, master, now) => { voice(c, master, { type: 'triangle', f: 104, to: 98, at: 0, dur: 1.1, gain: 0.014, attack: 0.18, now }); voice(c, master, { type: 'triangle', f: 156, to: 147, at: 0, dur: 1.1, gain: 0.005, attack: 0.18, now }); }));
+  const tick = () => accent(0.2, () => play((c, master, now) => { voice(c, master, { type: 'triangle', f: 460, to: 330, at: 0, dur: 0.07, gain: 0.02, attack: 0.004, now }); voice(c, master, { type: 'sine', f: 190, to: 150, at: 0.01, dur: 0.09, gain: 0.012, attack: 0.004, now }); }));
   const click = () => accent(0.6, () => play((c, master, now) => { voice(c, master, { type: 'sine', f: 1900, to: 2600, at: 0, dur: 0.09, gain: 0.008, attack: 0.01, now }); voice(c, master, { type: 'sine', f: 2100, to: 2900, at: 0.14, dur: 0.09, gain: 0.006, attack: 0.01, now }); }));
   let hushGulls = false; // fog: the gulls fall silent (lighthouseweather.js)
   const gull = () => !hushGulls && accent(1.1, () => play((c, master, now) => { for (const p of GULL.parts) voice(c, master, { type: 'sawtooth', ...p, gain: GULL.gain, attack: 0.02, now }); }));
@@ -192,5 +195,5 @@ export function createLighthouseSound(audio) {
   const chime = () => accent(1.9, () => play((c, master, now) => { [[784, 0], [1175, 0.16]].forEach(([f, at]) => voice(c, master, { f, at, dur: 1.7, gain: 0.022, attack: 0.02, now })); }));
   const weather = (storm = 0, fog = 0) => { stormK = storm; fogK = fog; };
   const quiet = (on) => { hushGulls = !!on; };
-  return { caps, accent, weather, quiet, chime, horn, ferry, click, bell, echo, gull, surf, mew, purr, beds, ambient, dispose() { dead = true; hush(); bed = null; } };
+  return { caps, accent, weather, quiet, chime, horn, ferry, click, fog, tick, bell, echo, gull, surf, mew, purr, beds, ambient, dispose() { dead = true; hush(); bed = null; } };
 }
