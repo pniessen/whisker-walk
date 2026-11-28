@@ -16,6 +16,7 @@ import { mulberry32 } from '../rng.js';
 import * as P from './treehouseplan.js';
 import { paint, placed, blob, beam, post } from './treehouseparts.js';
 import { ZONES } from './treehousebeauty.js';
+import { PROPS, planProps } from './treehouseprops.js';
 
 export const TRIM = { on: true }; // the picture page switches this off for its 'before' shots
 const L = P.TREE_LOOK;
@@ -157,8 +158,32 @@ export function drawTrim(kit, M) {
     [0.3, 0.42, 0.24, 0.36].forEach((len, i) => { const a = (i / 4) * TAU; lo(kit, M, paint(placed(new THREE.CylinderGeometry(0.012, 0.012, len, 4, 1, true), c.x + Math.cos(a) * 0.08, c.y - 0.45 - len / 2, c.z + Math.sin(a) * 0.08), 0xe0c070)); });
     lo(kit, M, paint(placed(new THREE.OctahedronGeometry(0.04, 0), c.x, c.y - 0.62, c.z, { sy: 1.4 }), 0xc8a050));
   }
-  for (const m of plan.moss) lo(kit, M, blob(m.x, m.y, m.z, m.s, 0x86b050, Math.abs((m.x * 3 + m.y) % 1), 0, 0.6)); // (a small jitter: the old unbounded one turned some of the moss black and some white)
+  plan.moss.forEach((m, i) => {
+    if (PROPS.on && i % 3 === 0) lo(kit, M, paint(placed(new THREE.OctahedronGeometry(1, 0), m.x, m.y, m.z, { sx: m.s, sy: m.s * 0.6, sz: m.s, yaw: (m.x * 7 + m.z * 3) % 6.28 }), 0x86b050, Math.abs((m.x * 3 + m.y) % 1))); // (pass 11: every third clump has eight faces, not twenty: 11 of 32, and the 132 triangles saved pay for the story props below)
+    else lo(kit, M, blob(m.x, m.y, m.z, m.s, 0x86b050, Math.abs((m.x * 3 + m.y) % 1), 0, 0.6));
+  }); // (a small jitter: the old unbounded one turned some of the moss black and some white)
   for (const t of plan.limbTufts) lo(kit, M, blob(t.x, t.y, t.z, t.s, t.hue < 0.5 ? L.leaf : L.leafLight, t.hue * 4, 0, 0.7));
+  if (PROPS.on) drawProps(kit, M);
+}
+
+// A box without its underside (the two triangles nobody sees): 10 triangles.
+const box10 = (w, h, d) => { const g = new THREE.BoxGeometry(w, h, d); g.setIndex(Array.from(g.index.array).slice(0, 18).concat(Array.from(g.index.array).slice(24))); return g; };
+// The story props (beauty pass 11, treehouseprops.js): the little table with its half-built model, the post box's letters and the pinned drawings. 132 triangles in all.
+function drawProps(kit, M) {
+  const pl = planProps(); const T = pl.table;
+  lo(kit, M, paint(placed(new THREE.BoxGeometry(T.w, 0.04, T.d), T.x, T.y + T.top, T.z), 0xb8844c, 1)); // the table's top (12)
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) lo(kit, M, paint(placed(box10(0.045, T.top, 0.045), T.x + sx * (T.w / 2 - 0.05), T.y + T.top / 2, T.z + sz * (T.d / 2 - 0.05)), 0x8a5a34)); // four legs (40)
+  const mY = T.y + T.top + 0.02; // the model: a small box of walls, the roof's first panel on its left, three bare rafters on the right (50)
+  lo(kit, M, paint(placed(box10(0.3, 0.2, 0.24), T.x - 0.02, mY + 0.1, T.z), 0xeadcb0));
+  lo(kit, M, paint(placed(box10(0.16, 0.014, 0.28), T.x - 0.1, mY + 0.24, T.z), 0xb8442e));
+  for (let i = 0; i < 3; i++) lo(kit, M, paint(placed(box10(0.012, 0.02, 0.26), T.x + 0.02 + i * 0.05, mY + 0.215, T.z), 0x8a5a34));
+  for (const l of pl.letters) lo(kit, M, paint(placed(new THREE.PlaneGeometry(0.2, 0.13).rotateZ(l.rot), l.x, l.y, l.z), l.hex)); // three letters peeking out of the post box (6)
+  lo(kit, M, paint(placed(box10(0.02, 0.3, 0.02), pl.post.x + 0.3, pl.post.y + 0.15, pl.post.z), 0x8a5a34)); // the post box's flag: pole and a red tab (12)
+  lo(kit, M, paint(placed(new THREE.PlaneGeometry(0.12, 0.08), pl.post.x + 0.36, pl.post.y + 0.3, pl.post.z + 0.012), 0xd8382a));
+  for (const d of pl.drawings) { // pinned drawings: a sheet and a picture on it (12)
+    lo(kit, M, paint(placed(new THREE.PlaneGeometry(0.34, 0.26), d.x, d.y, d.z, { yaw: d.yaw }), d.paper));
+    lo(kit, M, paint(placed(new THREE.PlaneGeometry(0.16, 0.14), d.x + Math.sin(d.yaw) * 0.012, d.y, d.z + Math.cos(d.yaw) * 0.012, { yaw: d.yaw }), d.ink));
+  }
 }
 
 // The blooms in the flower boxes and the strands trailing from them: into the tufts mesh's accumulator `a` (its tri(), and blade() as treehousegrass.js has it).
