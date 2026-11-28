@@ -98,6 +98,7 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
   const bgI = scene.backgroundIntensity ?? 1;
   const shafts = []; scene.traverse((m) => { if (m.name === 'reef:shaft' && m.material) shafts.push([m, m.material.color.clone(), m.material.opacity]); });
   const ground = scene.getObjectByName('reef:ground'); const groundBase = ground?.material?.color?.clone() ?? null;
+  if (reducedMotion) for (const [m, , o0] of shafts) m.material.opacity = o0 * (1 - 0.3 * ni); // (a still grade, set once: reduced motion never changes it afterwards)
   const ceil = scene.getObjectByName('reef:shimmer'); const ceilBase = ceil?.material?.color?.clone() ?? null;
   const lean = new THREE.Color(0, 0, 0); const tint = new THREE.Color(0, 0, 0); const k = new THREE.Color();
   for (let i = 0; i < 4; i++) if (w[i] > 0) { k.setHex(SEASON_LIGHT[i]); lean.r += k.r * w[i]; lean.g += k.g * w[i]; lean.b += k.b * w[i]; k.setHex(TINT[i]); tint.r += k.r * w[i]; tint.g += k.g * w[i]; tint.b += k.b * w[i]; }

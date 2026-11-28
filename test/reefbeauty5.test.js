@@ -148,3 +148,16 @@ describe('reef beauty pass 5: sound and the budget', () => {
     expect(r.whole.triangles).toBeLessThanOrEqual(71225);
   });
 });
+
+describe('reef beauty pass 5: the real clock never decides a test', () => {
+  it('the walk\'s own night flag beats the clock at 12:00 and at 22:00', async () => {
+    const { vi } = await import('vitest');
+    for (const hour of [12, 22]) {
+      vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 5, 10, hour, 0));
+      expect(B.nightOn({})).toBe(hour === 22);
+      expect(B.nightOn({ night: false })).toBe(false); expect(B.nightOn({ night: true })).toBe(true);
+      const g = B.createReefBeauty5({ scene: new THREE.Scene(), night: hour === 12, turtle: false }); expect(g.night).toBe(hour === 12); g.dispose();
+      vi.useRealTimers();
+    }
+  });
+});
