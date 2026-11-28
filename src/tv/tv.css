@@ -85,6 +85,7 @@ html.tv .settings-group { letter-spacing: .04em; }
 html.tv .settings-section .danger { font-size: calc(26px * var(--tv-s, 1)) !important; min-height: calc(64px * var(--tv-s, 1)); padding: 0 calc(32px * var(--tv-s, 1)); margin: calc(10px * var(--tv-s, 1)) calc(14px * var(--tv-s, 1)) 0 0; }
 html.tv .settings-note { max-width: 52em; }
 html.tv .hb-row { min-height: calc(64px * var(--tv-s, 1)); }
+html.tv .role-pick, html.tv .role-name, html.tv .role-back { min-height: calc(64px * var(--tv-s, 1)); }
 html.tv .hb-pill, html.tv .hb-points { font-size: calc(26px * var(--tv-s, 1)) !important; }
 html.tv .dr-today-name { font-size: calc(30px * var(--tv-s, 1)) !important; }
 html.tv .pad-focus .settings-switch:has(input:focus) { outline-width: 5px !important; outline-offset: 4px !important; }
