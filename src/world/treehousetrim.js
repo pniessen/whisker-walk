@@ -170,19 +170,19 @@ export function drawTrim(kit, M) {
 const box10 = (w, h, d) => { const g = new THREE.BoxGeometry(w, h, d); g.setIndex(Array.from(g.index.array).slice(0, 18).concat(Array.from(g.index.array).slice(24))); return g; };
 // The story props (beauty pass 11, treehouseprops.js): the little table with its half-built model, the post box's letters and the pinned drawings. 132 triangles in all.
 function drawProps(kit, M) {
-  const pl = planProps(); const T = pl.table;
-  lo(kit, M, paint(placed(new THREE.BoxGeometry(T.w, 0.04, T.d), T.x, T.y + T.top, T.z), 0xb8844c, 1)); // the table's top (12)
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) lo(kit, M, paint(placed(box10(0.045, T.top, 0.045), T.x + sx * (T.w / 2 - 0.05), T.y + T.top / 2, T.z + sz * (T.d / 2 - 0.05)), 0x8a5a34)); // four legs (40)
-  const mY = T.y + T.top + 0.02; // the model: a small box of walls, the roof's first panel on its left, three bare rafters on the right (50)
-  lo(kit, M, paint(placed(box10(0.3, 0.2, 0.24), T.x - 0.02, mY + 0.1, T.z), 0xeadcb0));
-  lo(kit, M, paint(placed(box10(0.16, 0.014, 0.28), T.x - 0.1, mY + 0.24, T.z), 0xb8442e));
-  for (let i = 0; i < 3; i++) lo(kit, M, paint(placed(box10(0.012, 0.02, 0.26), T.x + 0.02 + i * 0.05, mY + 0.215, T.z), 0x8a5a34));
-  for (const l of pl.letters) lo(kit, M, paint(placed(new THREE.PlaneGeometry(0.2, 0.13).rotateZ(l.rot), l.x, l.y, l.z), l.hex)); // three letters peeking out of the post box (6)
-  lo(kit, M, paint(placed(box10(0.02, 0.3, 0.02), pl.post.x + 0.3, pl.post.y + 0.15, pl.post.z), 0x8a5a34)); // the post box's flag: pole and a red tab (12)
-  lo(kit, M, paint(placed(new THREE.PlaneGeometry(0.12, 0.08), pl.post.x + 0.36, pl.post.y + 0.3, pl.post.z + 0.012), 0xd8382a));
+  const pl = planProps(); const T = pl.table; const k = T.w / 0.62; // (pass 12: everything is drawn 1.45 times as big as pass 11's, the same shapes and faces)
+  lo(kit, M, paint(placed(new THREE.BoxGeometry(T.w, 0.05, T.d), T.x, T.y + T.top, T.z), 0xb8844c, 1)); // the table's top (12)
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) lo(kit, M, paint(placed(box10(0.06, T.top, 0.06), T.x + sx * (T.w / 2 - 0.06), T.y + T.top / 2, T.z + sz * (T.d / 2 - 0.06)), 0x8a5a34)); // four legs (40)
+  const mY = T.y + T.top + 0.03; // the model: a small box of walls, the roof's first panel on its left, three bare rafters on the right (50)
+  lo(kit, M, paint(placed(box10(0.3 * k, 0.2 * k, 0.24 * k), T.x - 0.02 * k, mY + 0.1 * k, T.z), 0xeadcb0));
+  lo(kit, M, paint(placed(box10(0.16 * k, 0.014 * k, 0.28 * k), T.x - 0.1 * k, mY + 0.24 * k, T.z), 0xb8442e));
+  for (let i = 0; i < 3; i++) lo(kit, M, paint(placed(box10(0.012 * k, 0.02 * k, 0.26 * k), T.x + (0.02 + i * 0.05) * k, mY + 0.215 * k, T.z), 0x8a5a34));
+  for (const l of pl.letters) lo(kit, M, paint(placed(new THREE.PlaneGeometry(0.3, 0.2).rotateZ(l.rot), l.x, l.y, l.z), l.hex)); // three letters peeking out of the post box (6)
+  lo(kit, M, paint(placed(box10(0.03, 0.5, 0.03), pl.post.x + 0.4, pl.post.y + 0.25, pl.post.z), 0x8a5a34)); // the post box's flag: pole and a red tab (12)
+  lo(kit, M, paint(placed(new THREE.PlaneGeometry(0.2, 0.13), pl.post.x + 0.5, pl.post.y + 0.5, pl.post.z + 0.012), 0xd8382a));
   for (const d of pl.drawings) { // pinned drawings: a sheet and a picture on it (12)
-    lo(kit, M, paint(placed(new THREE.PlaneGeometry(0.34, 0.26), d.x, d.y, d.z, { yaw: d.yaw }), d.paper));
-    lo(kit, M, paint(placed(new THREE.PlaneGeometry(0.16, 0.14), d.x + Math.sin(d.yaw) * 0.012, d.y, d.z + Math.cos(d.yaw) * 0.012, { yaw: d.yaw }), d.ink));
+    lo(kit, M, paint(placed(new THREE.PlaneGeometry(0.46, 0.35), d.x, d.y, d.z, { yaw: d.yaw }), d.paper));
+    lo(kit, M, paint(placed(new THREE.PlaneGeometry(0.24, 0.2), d.x + Math.sin(d.yaw) * 0.012, d.y, d.z + Math.cos(d.yaw) * 0.012, { yaw: d.yaw }), d.ink));
   }
 }
 
