@@ -43,6 +43,7 @@ import { createCreatures, dayLook } from './greenhousecreatures.js';
 import { createWeatherFx } from './greenhouseweather.js';
 import { createVistas } from './greenhousevista.js';
 import { createVoice } from './greenhousevoice.js';
+import { createGrow } from './greenhousegrow.js';
 import { allocate, capGain, lightShare } from './greenhousebudget.js';
 
 export const GH_SEED_SALT = 0x6e5d1;
@@ -131,6 +132,8 @@ export function createGreenhouseLife(ctx) {
   const vistas = withLocalUuids('greenhouse-vista', () => createVistas({ scene, audio: ctx.audio ?? null, reducedMotion, lite: ctx.quality === 'low' }));
   // beauty pass 8: the house answers her voice and moves (a pooled Points and soft tones; no gameplay)
   const voice = withLocalUuids('greenhouse-voice', () => createVoice({ scene, audio: ctx.audio ?? null, reducedMotion, lite: ctx.quality === 'low', yawn: () => creatures.yawn() }));
+  // beauty pass 11: the garden grows with her (buds by visits, a vine, a seed tray, paw prints, drip rings, a favourite-bench butterfly)
+  const grow = withLocalUuids('greenhouse-grow', () => createGrow({ scene, reducedMotion, lite: ctx.quality === 'low', visits: ctx.visits ?? 0 }));
   const walkSeed = ctx.roomSeed === undefined || ctx.roomSeed === null ? ctx.visits ?? 0 : Number(ctx.roomSeed) % 9973;
   const walkMoment = hash01(walkSeed, 5, Story.GH_STORY_SALT + 5) < Story.MOMENT_CHANCE.walk ? (ctx.dusk ? 'moonbloom' : 'sprinkler') : null;
   const walkMomentAt = 20 + 40 * hash01(walkSeed, 6, Story.GH_STORY_SALT + 5);
@@ -220,6 +223,7 @@ export function createGreenhouseLife(ctx) {
     night,
     vistas,
     voice,
+    grow,
     startMoment(kind, at) { return disposed ? false : moments.start(kind, clock, at); }, // (pictures and tests; the walk starts its own)
     get state() { return { seeds, seedState, held, watered: wateredCount(), thirsty: thirsty.slice(), set: set.map((s) => ({ ...s })), allWatered }; },
     get meshes() { return { cues: cues.mesh, packets, sprouts, can, pots: pots.map((p) => p.leaves), clouds: pots.map((p) => p.cloud) }; },
@@ -356,6 +360,7 @@ export function createGreenhouseLife(ctx) {
       }
       vistas.update(dt, catPos, spot.still);
       voice.update(dt, t, catPos, session, camera?.position ?? null);
+      if (catPos) grow.update(dt, catPos, { held, idle: session?.idleTime, perched: session?.perched });
       // under the Palm House's glass the rain stays out (only on a change)
       const under = camera?.position ? P.underGlass(camera.position.x, camera.position.y, camera.position.z) : false;
       if (weather && camera?.position && under !== sheltered) { sheltered = under; weather.setSheltered(under); }
@@ -406,6 +411,7 @@ export function createGreenhouseLife(ctx) {
       wx.dispose();
       vistas.dispose();
       voice.dispose();
+      grow.dispose();
       intro.dispose();
       cues.dispose();
       sound?.dispose();
