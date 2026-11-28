@@ -77,6 +77,8 @@ describe('the birthday kitten', () => {
     const kit = buildCat(BIRTHDAY_KITTEN);
     expect(kit.userData.breed).toBe(BIRTHDAY_KITTEN);
     expect(kit.scale.x).toBeLessThan(buildCat('calico').scale.x);
+    expect(kit.scale.x).toBeLessThan(0.7 * buildCat('calico').scale.x); // clearly a kitten beside a grown cat
+    expect(kit.scale.x).toBeLessThan(buildCat('digit').scale.x);
     expect(kit.getObjectByName('kitBow')).toBeTruthy();
     expect(buildCat(BIRTHDAY_KITTEN, { head: 'birthdayhat' }).getObjectByName('kitBow')).toBeFalsy();
     expect(PERSONALITIES[BIRTHDAY_KITTEN]).toBeTruthy();
