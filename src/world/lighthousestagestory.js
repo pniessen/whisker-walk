@@ -10,5 +10,6 @@ import { createFindLooks } from './lighthousemoments.js';
 import { createKeeperCats } from './lighthousecats.js';
 import { createLighthouseVoice } from './lighthousevoice.js';
 import { createLighthouseTide } from './lighthousetide.js';
+import { createLighthouseSeasons } from './lighthouseseasons.js';
 
-Object.assign(ST, { story: Object.freeze({ createLighthouseSound, createLighthouseWeather, createLighthouseVistas, createLighthouseAlive, createFindLooks, createKeeperCats, createLighthouseVoice, createLighthouseTide }) });
+Object.assign(ST, { story: Object.freeze({ createLighthouseSound, createLighthouseWeather, createLighthouseVistas, createLighthouseAlive, createFindLooks, createKeeperCats, createLighthouseVoice, createLighthouseTide, createLighthouseSeasons }) });
