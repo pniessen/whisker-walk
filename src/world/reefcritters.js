@@ -133,12 +133,23 @@ function createFish(scene, rung) {
   });
   scene.add(mesh);
   const dummy = new THREE.Object3D();
-  const pose = {};
+  const pose = {}; let lastT = 0;
   const off = new Float32Array(n * 3); // beauty pass 2: each fish's spring away from her (they flee a swimming cat and drift back)
   return {
     mesh,
     count: n,
+    startle(x, y, z, r = 7, k = 1.1) { // pass 6: a meow in the water; a gentle push on every fish within r (the flee spring above settles it back)
+      let m = 0;
+      for (let i = 0; i < n; i++) {
+        fishPose(table[i], lastT, pose); const dx = pose.x + off[i * 3] - x; const dy = pose.y + off[i * 3 + 1] - y; const dz = pose.z + off[i * 3 + 2] - z; const d = Math.hypot(dx, dy, dz) || 0.001;
+        if (d >= r) continue;
+        const u = (1 - d / r) * k * (table[i].big ? 0.5 : 1); const o = i * 3; m++;
+        off[o] = Math.max(-2.4, Math.min(2.4, off[o] + (dx / d) * u)); off[o + 1] = Math.max(-1, Math.min(1, off[o + 1] + (dy / d) * u * 0.4)); off[o + 2] = Math.max(-2.4, Math.min(2.4, off[o + 2] + (dz / d) * u));
+      }
+      return m;
+    },
     update(t, cat = null, dt = 0) {
+      lastT = t;
       for (let i = 0; i < n; i++) {
         fishPose(table[i], t, pose);
         if (cat) {
@@ -248,14 +259,21 @@ function createCrabs(scene, rung) {
   homes.forEach((h, i) => mesh.setColorAt(i, tone.setRGB(0.8 + 0.4 * hash01(h.id + 60, SALTS.crab), 0.85 + 0.3 * hash01(h.id + 70, SALTS.crab), 0.85 + 0.25 * hash01(h.id + 80, SALTS.crab)))); // each crab a little redder, browner or paler
   scene.add(mesh);
   const dummy = new THREE.Object3D();
-  const pose = {};
+  const pose = {}; let lastT = 0; const shy = homes.map(() => ({ t0: -99, dx: 0, dz: 0 }));
   return {
     mesh,
     count: homes.length,
+    startle(x, z, r = 6) { // pass 6: a meow and the crabs scuttle a little way off (a bounded bump that brings each back home in 1.8 s)
+      let m = 0;
+      homes.forEach((h, i) => { crabPose(h, lastT, pose); const dx = pose.x - x; const dz = pose.z - z; const d = Math.hypot(dx, dz) || 0.001; if (d < r) { shy[i].t0 = lastT; shy[i].dx = dx / d; shy[i].dz = dz / d; m++; } });
+      return m;
+    },
     update(t) {
+      lastT = t;
       homes.forEach((h, i) => {
         crabPose(h, t, pose);
-        dummy.position.set(pose.x, pose.y, pose.z);
+        const u = (t - shy[i].t0) / 1.8; const bump = u >= 0 && u < 1 ? Math.sin(Math.PI * u) * 0.55 : 0;
+        dummy.position.set(pose.x + shy[i].dx * bump, pose.y, pose.z + shy[i].dz * bump);
         dummy.rotation.set(0, pose.yaw, 0);
         dummy.scale.setScalar(1.2);
         dummy.updateMatrix();

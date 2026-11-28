@@ -13,6 +13,7 @@ import { createReefBeauty2 } from './reefbeauty2.js';
 import { createReefBeauty3 } from './reefbeauty3.js';
 import { createReefBeauty4 } from './reefbeauty4.js';
 import { createReefBeauty5, nightOn } from './reefbeauty5.js';
+import { createReefBeauty6 } from './reefbeauty6.js';
 import { reefY } from './reefplan.js';
 
 export const LINE_SECONDS = 4.5; // how long a soft line stays up
@@ -32,7 +33,7 @@ function mountLine(doc) {
 }
 
 // createReefLife(ctx) -> { update(dt, t, catPos, camera, session), dispose() }; ctx is walk.js's life context.
-export function createReefLife({ scene, reducedMotion = false, tier, audio, doc = globalThis.document, now = null, season = null, night = null, force = null, sun = null, fill = null }) {
+export function createReefLife({ scene, reducedMotion = false, tier, audio, doc = globalThis.document, now = null, season = null, night = null, force = null, sun = null, fill = null, holidayDecor = 'auto', reefWeather = null, pass6 = true }) {
   const lowTier = !!tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3);
   const light = createReefLight({ scene, lowTier, reducedMotion });
   const critters = createReefCritters({ scene, tier, reducedMotion }); // (R4) fish, Sela, crabs and bubbles
@@ -41,6 +42,7 @@ export function createReefLife({ scene, reducedMotion = false, tier, audio, doc 
   const tales = tier?.bare ? null : createReefBeauty4({ scene, reducedMotion, rung: critters.counts.rung, now, season, props: !lowTier }); // beauty pass 4: the season, glint trail, heart of fish, shy octopus, story props (nothing on the bare rung)
   const dark = nightOn({ night, force, now }); // beauty pass 5: after dark by the real clock (8 pm to 5 am), or the walk's own say
   const nightlife = tier?.bare ? null : createReefBeauty5({ scene, reducedMotion, rung: critters.counts.rung, night, force, now, weights: tales?.weights ?? null, sun, fill, turtle: !lowTier }); // beauty pass 5: the night, a stronger season, winter curtains, the sleeping turtle (nothing on the bare rung)
+  const voice = tier?.bare || !pass6 ? null : createReefBeauty6({ scene, reducedMotion, rung: critters.counts.rung, audio, now, weather: reefWeather, holidayDecor, sun, fill, beauty, critters, react, nightlife }); // beauty pass 6: her voice and moves, the weather above, festive evenings (nothing on the bare rung)
   const sound = createReefSound({ audio, night: dark }); // (R4) the hum and the bubbles' blips; nothing asked of the context while muted
   const kelp = scene.getObjectByName('reef:kelp');
   const kelpTime = kelp?.material?.userData?.kelpTime ?? null;
@@ -67,6 +69,7 @@ export function createReefLife({ scene, reducedMotion = false, tier, audio, doc 
     react,
     tales,
     nightlife,
+    voice,
     sound,
     say, // the soft line: the Deep, the Sealab, the rides and the wreck say theirs through it
     update(dt, t, catPos, camera) {
@@ -78,6 +81,7 @@ export function createReefLife({ scene, reducedMotion = false, tier, audio, doc 
       if (catPos) react?.update(dt, catPos, catPos.y > reefY(catPos.x, catPos.z) + 0.4, camera);
       tales?.update(dt, catPos ?? null, camera);
       nightlife?.update(dt, catPos ?? null, camera);
+      voice?.update(dt, catPos ?? null, camera);
       sound.update(dt);
       if (kelpTime) kelpTime.value = reducedMotion ? 0 : clock;
       if (causticTime) causticTime.value = reducedMotion ? 1.7 : clock; // (frozen on a still net of light under reduced motion)
@@ -91,6 +95,7 @@ export function createReefLife({ scene, reducedMotion = false, tier, audio, doc 
       light.dispose();
       critters.dispose();
       beauty.dispose();
+      voice?.dispose(); // (before pass 5: it puts the ceiling's shader hooks back in turn)
       react?.dispose();
       nightlife?.dispose();
       tales?.dispose();
