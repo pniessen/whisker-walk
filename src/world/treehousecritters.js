@@ -18,6 +18,7 @@ import { seasonWeights } from './treehouseseason.js';
 import * as SU from './treehousesurprise.js';
 import { createLiving } from './treehouseliving.js';
 import { createVista } from './treehousevista.js';
+import { createFest, FEST } from './treehousefest.js';
 import { createReact, chirp, RX as RX_SLOTS } from './treehousereact.js';
 import { bus } from '../events.js';
 import { capGlow, setEvents, takeVoice, gate } from './treehousecaps.js';
@@ -294,6 +295,7 @@ export function createTreehouseCritters(ctx) {
   const vista = createVista(ctx, { rung, reducedMotion, hash01, dotTexture, chime: (i) => chimeNote(audio, 40 + i, living.pitch) }); // beauty pass 7: photogenic vistas and the golden moment (treehousevista.js)
 
   const hear = { owl: { hear: -1 } };
+  const fest = FEST.on && !tier?.bare ? createFest(ctx, { rung, reducedMotion, season, dotTexture, busy: () => sur.active, voice: { chime: (k, p) => chimeNote(audio, k, living.pitch * p), bird: (k) => chirp(audio, 1900 + 140 * (k % 4), 3, 160, 0.08, 0.008), squirrel: (k) => chirp(audio, 1300 - 60 * (k % 3), 4, -40, 0.045, 0.006) } }) : null; // beauty pass 11: the date's season and festivals, surprises and story props (treehousefest.js; nothing on the bare rung)
   const react = createReact({ rung, motion: !reducedMotion, sky: scene.getObjectByName('treehouse:leaves')?.material?.userData?.sky ?? null, owl: hear.owl, squirrels: living.ears, nearBridge,
     voice: { chime: (k, p) => chimeNote(audio, k, living.pitch * p), bird: (k) => chirp(audio, 1900 + 140 * (k % 4), 3, 160, 0.08, 0.008), squirrel: (k) => chirp(audio, 1300 - 60 * (k % 3), 4, -40, 0.045, 0.006) } });
   const offRx = [bus.on('tip:did', (e) => { if (e && e.id === 'call') react.meow(); }), bus.on('pounce:land', () => react.land())];
@@ -439,11 +441,13 @@ export function createTreehouseCritters(ctx) {
         seenLand = sky.reaction.landedAt;
         if (burst) { showerAt = t; sx = catPos.x; sy = catPos.y; sz = catPos.z; }
         thumpNote(audio, sky.reaction.land);
+        fest?.land(t, catPos);
       }
       if (burst && t - showerAt <= BURST.life + 0.1) shower(t);
       runSurprise(t, catPos, camera);
       living.update(dt, t, catPos);
       vista.update(t, catPos, camera);
+      fest?.update(t, dt, catPos);
       L.o.material.size = 0.46 * (1 + 0.5 * rxK) + (t - arriveAt < 2.7 ? 0.6 * (reducedMotion ? 0 : Math.max(0, 1 - (t - arriveAt) / 2.6)) : 0); F.o.material.size = 0.34 * capGlow(1 + 0.55 * rxK + 0.6 * react.fx.flare * gate.voice); // the leaves swell for a breath; the glints and leaves swell while she is being answered
       if (!arrived && catPos && catPos.y > WOOD_Y) { arrived = true; if (burst) { showerAt = t; sx = catPos.x; sy = catPos.y; sz = catPos.z; } chimeNote(audio, 3, living.pitch); arriveAt = t; } // her first step onto a platform: leaves swirl and a chime
       if (living.stormK > 0.3 && t >= stormChime) { stormChime = t + 1.7 + 1.2 * hash01(chimes, 33); chimeNote(audio, chimes + 3, living.pitch); chimeNote(audio, chimes + 5, living.pitch * 1.0595); chimes++; } // the storm sets the chimes clashing (a note and its neighbour a semitone up)
@@ -466,7 +470,7 @@ export function createTreehouseCritters(ctx) {
       }
     },
     dispose() {
-      offRx.forEach((f) => f()); vista.dispose(); living.dispose(); sky?.setRain(0);
+      offRx.forEach((f) => f()); vista.dispose(); fest?.dispose(); living.dispose(); sky?.setRain(0);
       scene.remove(...birds, owl, ledge, F.o, L.o, LP.o);
       for (const g of Object.values(geos)) g.dispose();
       ledge.geometry.dispose(); lit.dispose(); F.g.dispose(); F.o.material.dispose(); L.g.dispose(); L.o.material.dispose(); LP.g.dispose(); LP.o.material.dispose();
