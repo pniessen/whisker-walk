@@ -30,7 +30,7 @@ const SWIFTSHADER = Object.freeze(['--use-gl=angle', '--use-angle=swiftshader', 
 // plant: 'fallback' leaves the SwiftShader flags in an amd/intel lane; 'wronggpu' points amd at the Intel node.
 // audio 'on' drops the autoplay-policy flag (the game must meet a suspended audio context like a real browser;
 // --mute-audio stays so the box is silent while the WebAudio graph runs).
-export function chromeArgs({ profile, headed, gpu, angle = null, platform = process.platform, w = 1280, h = 720, audio = 'off', plant = null }) {
+export function chromeArgs({ profile, headed, gpu, angle = null, platform = process.platform, w = 1280, h = 720, audio = 'off', plant = null, memCap = null }) {
   const lane = gpu ?? (platform === 'darwin' ? 'mac' : 'software');
   const hw = lane === 'intel' || lane === 'amd';
   if (hw && platform !== 'linux') throw new Error(`--gpu ${lane} needs Linux`);
@@ -40,6 +40,7 @@ export function chromeArgs({ profile, headed, gpu, angle = null, platform = proc
     '--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
     '--disable-backgrounding-occluded-windows'];
   if (audio !== 'on') a.push('--autoplay-policy=no-user-gesture-required');
+  if (memCap) a.push('--js-flags=--max-old-space-size=512'); // 3 GB device emulation: a small JS heap too
   if (!headed && !hw) a.push('--headless=new');
   if (platform === 'linux') a.push('--no-sandbox');
   if (hw) {
@@ -61,15 +62,21 @@ export function launchEnv({ gpu } = {}) {
 }
 
 // nice(1) where there is one, so a soak never fights the person using the machine.
-export function launchCommand(chrome, args, platform = process.platform) {
+// memCap ('3G'): Linux only, Chrome runs inside a transient systemd scope whose memory the kernel caps with no swap,
+// so it is killed the way iOS would kill a page that grows too big.
+export function launchCommand(chrome, args, platform = process.platform, memCap = null) {
   if (platform === 'win32') return { cmd: chrome, args };
+  if (memCap) {
+    if (platform !== 'linux') throw new Error('--mem-cap needs Linux (systemd-run)');
+    return { cmd: 'systemd-run', args: ['--user', '--scope', '--quiet', '-p', `MemoryMax=${memCap}`, '-p', 'MemorySwapMax=0', 'nice', '-n', '15', chrome, ...args] };
+  }
   return { cmd: 'nice', args: ['-n', '15', chrome, ...args] };
 }
 
 // Chrome runs detached in its own process group and is stopped by that group's id (never by name).
-export async function launchChrome({ chrome, headed, gpu, angle, audio, plant, w, h }) {
+export async function launchChrome({ chrome, headed, gpu, angle, audio, plant, w, h, memCap = null }) {
   const profile = mkdtempSync(join(tmpdir(), 'soak-chrome-'));
-  const { cmd, args } = launchCommand(chrome, chromeArgs({ profile, headed, gpu, angle, audio, plant, w, h }));
+  const { cmd, args } = launchCommand(chrome, chromeArgs({ profile, headed, gpu, angle, audio, plant, w, h, memCap }), process.platform, memCap);
   const child = spawn(cmd, args, { stdio: 'ignore', detached: process.platform !== 'win32', env: { ...process.env, ...launchEnv({ gpu }) } });
   const killGroup = () => {
     try { if (process.platform !== 'win32') process.kill(-child.pid, 'SIGKILL'); else child.kill('SIGKILL'); } catch { try { child.kill('SIGKILL'); } catch { /* gone */ } }
@@ -85,6 +92,7 @@ export async function launchChrome({ chrome, headed, gpu, angle, audio, plant, w
   return {
     port,
     pid: child.pid,
+    profile,
     async stop() {
       killGroup();
       await new Promise((r) => setTimeout(r, 300));
@@ -120,7 +128,10 @@ export async function openTab(port, url) {
       pending.clear();
     });
     ws.addEventListener('open', () => resolve({
+      id: target.id,
       get closed() { return closed; },
+      // end this page for good (a crashed page stays listed until it is closed by id)
+      async closeTarget() { try { await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`); } catch { /* gone */ } },
       send(method, params = {}) {
         if (closed) return Promise.reject(new Error('DevTools connection closed'));
         const id = nextId++;

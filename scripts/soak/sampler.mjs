@@ -171,6 +171,8 @@ export function createSampler({ tab, evalIn, file, pgid, gpu, platform = process
       if ((r.cycles ?? 0) > cycles) { cycles = r.cycles; await homeSample(); return; }
       if (Date.now() - lastLight >= lightMs) { lastLight = Date.now(); await take('light'); }
     },
+    // the page was reopened (F4, an emulated kill): its counters start again from zero
+    reset() { cycles = 0; lastPlaces = -1; },
     async final() { try { await take('final'); } catch { /* the page is gone */ } },
     get cycles() { return cycles; },
     get size() { return writer.size; },

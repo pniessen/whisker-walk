@@ -4,8 +4,12 @@
 // shipped file does.
 import { createHash } from 'node:crypto';
 
+// The soak seam's chunk (src/soakseam.js, loaded only for ?soak=1) is never precached: no child's device
+// should download a test hook it will never run. It still builds and still loads lazily when asked for.
+export const PRECACHE_EXCLUDE = /^assets\/soakseam-[^/]*\.js$/;
+
 export function precacheManifest(fileNames) {
-  const files = [...new Set(fileNames.filter((n) => n.startsWith('assets/')))].sort();
+  const files = [...new Set(fileNames.filter((n) => n.startsWith('assets/') && !PRECACHE_EXCLUDE.test(n)))].sort();
   const build = createHash('sha1').update(files.join('\n')).digest('hex').slice(0, 12);
   return { build, files };
 }

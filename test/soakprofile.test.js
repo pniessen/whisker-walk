@@ -29,8 +29,8 @@ describe('real-play settings', () => {
     expect(seedSettings({ tv: 0, couch: 0, audio: 'off' })).toMatchObject({ muted: true, volume: 0, musicVolume: 0 });
   });
   it('the page url carries rung and split', () => {
-    expect(pageUrl('http://127.0.0.1:1/whisker-walk/', { tv: 0, couch: 0, rung: 7, split: 1 })).toBe('http://127.0.0.1:1/whisker-walk/?perf=1&tv=0&coop=0&rung=7&split=1');
-    expect(pageUrl('http://x/', { tv: 0, couch: 0, rung: null, split: 0 })).toBe('http://x/?perf=1&tv=0&coop=0');
+    expect(pageUrl('http://127.0.0.1:1/whisker-walk/', { tv: 0, couch: 0, rung: 7, split: 1 })).toBe('http://127.0.0.1:1/whisker-walk/?soak=1&perf=1&tv=0&coop=0&rung=7&split=1');
+    expect(pageUrl('http://x/', { tv: 0, couch: 0, rung: null, split: 0 })).toBe('http://x/?soak=1&perf=1&tv=0&coop=0');
   });
   it('the injected script plants the bridge for ipad7 only, and joins every bot module before the core', () => {
     const ipad = injectedSource(parseSoakArgs(['--profile', 'ipad7'], 'linux'));

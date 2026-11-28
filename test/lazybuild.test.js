@@ -38,11 +38,11 @@ describe('the real website build is split into start-up and places', () => {
     }
   });
 
-  it('precache.json lists every emitted file under assets/', () => {
+  it('precache.json lists every emitted file under assets/, except the soak seam chunk', () => {
     const p = b.files.get('precache.json');
     expect(p).toBeTruthy();
     const { files, build } = JSON.parse(String(p.source));
-    const emitted = [...b.files.keys()].filter((n) => n.startsWith('assets/')).sort();
+    const emitted = [...b.files.keys()].filter((n) => n.startsWith('assets/') && !/^assets\/soakseam-/.test(n)).sort();
     expect(files).toEqual(emitted);
     expect(build).toMatch(/^[0-9a-f]{12}$/);
   });

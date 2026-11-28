@@ -75,9 +75,10 @@ export const PLANT_EXPECTED = Object.freeze({
 
 // Did the harness catch the planted fault? kinds: the kinds of everything the run recorded (normalized or not).
 export function plantCaught(plant, kinds) {
+  const got = kinds.map(normalizeKind);
+  if (plant === 'lose') return !got.some(isFatal); // one context loss is survivable: the plant passes by NOT being fatal
   const want = PLANT_EXPECTED[plant];
   if (!want) return null;
-  const got = kinds.map(normalizeKind);
   // a deliberate throw may be seen as a warning or as a diagnostics note
   return want === 'console-error' ? got.includes('console-error') || got.includes('diag-note') : got.includes(want);
 }
