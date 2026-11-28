@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { dotTex } from './lighthouseweather.js';
 import { POOLS as PLAN_POOLS } from './lighthouseplan.js';
+import { atlasTex, patchAtlas, KIND } from './lighthousesprites.js';
 
 const POOLS = PLAN_POOLS.map((q) => [q.x, q.z, q.r]); // the plan's six rock pools (x, z, radius)
 
@@ -25,6 +26,7 @@ export const TD = Object.freeze({ period: 12.42, high: 6.2, ferryEvery: 330, fer
 const LINE = Object.freeze({ x: -37.8, y: 7.8, z: [-6.4, -5.85, -5.3] }); // the washing line west of the cottage (its four cloths fill the first half)
 const LAMP = Object.freeze({ x: -29.3, y: 7.95, z: -6.2 }); // beside the cottage door
 const STEP = Object.freeze({ x: -28.7, y: 6.12, z: -7.4 }); // the cottage door's step
+const CATSPOT = Object.freeze({ dx: 0.9, dy: 0.5, dz: 0.9 }); // where the keeper's cat lies, off the post's sight line
 const MUG = Object.freeze({ x: -12.05, y: 6.56, z: -5.5 }); // on the bench's seat
 const CLOTH = Object.freeze([[0.86, 0.74, 0.94], [0.62, 0.9, 0.74], [0.98, 0.72, 0.78]]);
 
@@ -43,17 +45,18 @@ export function ferryAt(t, still = false) {
   const ph = (t + 70) % TD.ferryEvery; return { on: ph < TD.ferrySpan, k: ph / TD.ferrySpan };
 }
 
-export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, seed = null, reducedMotion = false, lite = false, bottle = null } = {}) {
+export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, seed = null, reducedMotion = false, lite = false, bottle = null, season = null } = {}) {
   const motion = !reducedMotion; const frozen = clock === 'off'; const gy = (x, z) => (ground?.y ? ground.y(x, z) : 0);
   const NS = lite ? 32 : 64; const NG = lite ? 10 : 22; const N = NS + NG;
+  const cold = season === 'winter'; // (in winter the keeper's hat and scarf hang on the line instead: lighthouseseasons.js)
   const ref = { v: 0, level: 0.5 }; // v: -1 low .. 1 high, read by the sea's foam (lighthousealive.js)
   const st = { hour: Number.isFinite(+hour) ? +hour : 12, tide: 0.5, day: dayAt(12), ferry: 0, horned: -1, bottle: 0, bottleOn: bottle === 'now' || bottleWalk(seed), counts: { horn: 0 } };
   const forced = tide !== null && tide !== undefined && tide !== '' && Number.isFinite(+tide) ? +tide : null;
-  const pos = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const col = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const siz = [new Float32Array(NS), new Float32Array(NG)];
+  const pos = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const col = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const siz = [new Float32Array(NS), new Float32Array(NG)]; const kind = new Float32Array(NS); // (kind: which drawn shape of lighthousesprites.js a solid point wears)
   let nS = 0; let nG = 0; let disposed = false; let gw = 0;
-  const put = (add, x, y, z, s, r, g, b) => { // one point of a frame (hidden when its size is 0)
+  const put = (add, x, y, z, s, r, g, b, kd = 0) => { // one point of a frame (hidden when its size is 0)
     const a = add ? 1 : 0; const i = add ? nG++ : nS++; if (i >= (add ? NG : NS)) return;
-    pos[a][i * 3] = x; pos[a][i * 3 + 1] = y; pos[a][i * 3 + 2] = z; siz[a][i] = s; const q = add ? 1 : 2.2; col[a][i * 3] = r ** q; col[a][i * 3 + 1] = g ** q; col[a][i * 3 + 2] = b ** q; // (vertex colours are linear: the solids' sRGB-ish picks are lowered to read as painted)
+    pos[a][i * 3] = x; pos[a][i * 3 + 1] = y; pos[a][i * 3 + 2] = z; siz[a][i] = s; if (!add) kind[i] = kd; const q = add ? 1 : 2.2; col[a][i * 3] = r ** q; col[a][i * 3 + 1] = g ** q; col[a][i * 3 + 2] = b ** q; // (vertex colours are linear: the solids' sRGB-ish picks are lowered to read as painted)
   };
 
   function frame(t, gk) {
@@ -62,8 +65,8 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
     // THE POOLS at low tide: two starfish and a tiny crab at each, the crab sidling a little; the strand's wet sheen
     if (low > 0.02) for (let p = 0; p < POOLS.length; p++) {
       const [x, z, r] = POOLS[p]; const y = gy(x, z) + 0.2;
-      for (let s = 0; s < 2; s++) { const a = hash(p * 5 + s) * TAU; const d = r * (0.15 + 0.4 * hash(p * 7 + s)); put(0, x + Math.cos(a) * d, y, z + Math.sin(a) * d, 0.8 * low, s ? 0.95 : 0.72, s ? 0.4 : 0.22, s ? 0.12 : 0.4); }
-      const w = motion ? Math.sin(t * 0.5 + p * 1.7) : 0; const a = hash(p * 11) * TAU; put(0, x + Math.cos(a) * r * 0.45 + w * 0.3, y + 0.03, z + Math.sin(a) * r * 0.45, 0.56 * low, 0.8, 0.12, 0.08);
+      for (let s = 0; s < 2; s++) { const a = hash(p * 5 + s) * TAU; const d = r * (0.15 + 0.4 * hash(p * 7 + s)); put(0, x + Math.cos(a) * d, y, z + Math.sin(a) * d, 1.05 * low, s ? 0.98 : 0.8, s ? 0.42 : 0.24, s ? 0.14 : 0.42, KIND.star); }
+      const w = motion ? Math.sin(t * 0.5 + p * 1.7) : 0; const a = hash(p * 11) * TAU; put(0, x + Math.cos(a) * r * 0.45 + w * 0.3, y + 0.03, z + Math.sin(a) * r * 0.45, 0.95 * low, 0.86, 0.2, 0.1, KIND.crab);
       if (!lite) { put(1, x, y + 0.04, z, 1.4 * low, 0.5, 0.62, 0.7); gw += 0.02 * low; } // (a wet shine on the pool's rim)
     }
     if (!lite && low > 0.02) for (let i = 0; i < 10; i++) { // wet sand: sheen glints low down the strand, twinkling
@@ -71,15 +74,14 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
       { const tw = motion ? 0.6 + 0.4 * Math.sin(t * 1.3 + i * 2.4) : 0.8; put(1, x + 0.6, gy(x, z) + 0.16, z, 0.7 * tw * low, 0.55, 0.62, 0.7); gw += 0.01 * low; }
     }
     // THE KEEPER'S DAY
-    if (D.wash > 0.02) for (let k = 0; k < 3; k++) { const sw = motion ? 0.07 * Math.sin(t * 1.2 + k * 1.9) : 0; const c = CLOTH[k]; put(0, LINE.x + sw, LINE.y, LINE.z[k], 0.5 * D.wash, c[0], c[1], c[2]); put(0, LINE.x + sw, LINE.y - 0.3, LINE.z[k], 0.5 * D.wash, c[0], c[1], c[2]); }
+    if (D.wash > 0.02 && !cold) for (let k = 0; k < 3; k++) { const sw = motion ? 0.07 * Math.sin(t * 1.2 + k * 1.9) : 0; const c = CLOTH[k]; put(0, LINE.x + sw, LINE.y, LINE.z[k], 0.5 * D.wash, c[0], c[1], c[2]); put(0, LINE.x + sw, LINE.y - 0.3, LINE.z[k], 0.5 * D.wash, c[0], c[1], c[2]); }
     if (D.tea > 0.02) {
-      put(0, MUG.x, MUG.y, MUG.z, 0.2 * D.tea, 0.25, 0.45, 0.75);
-      for (let k = 0; k < 3; k++) { const u = motion ? ((t * 0.45 + k / 3) % 1) : (k + 0.5) / 3; put(0, MUG.x + 0.05 * Math.sin(u * 6 + k), MUG.y + 0.15 + 0.7 * u, MUG.z, (0.1 + 0.2 * u) * D.tea * Math.sin(u * Math.PI), 0.97, 0.97, 0.98); }
+      put(0, MUG.x, MUG.y + 0.08, MUG.z, 0.42 * D.tea, 0.3, 0.5, 0.8, KIND.mug);
+      for (let k = 0; k < 3; k++) { const u = motion ? ((t * 0.45 + k / 3) % 1) : (k + 0.5) / 3; put(0, MUG.x + 0.05 * Math.sin(u * 6 + k), MUG.y + 0.3 + 0.8 * u, MUG.z, (0.3 + 0.35 * u) * D.tea * Math.sin(u * Math.PI), 0.98, 0.98, 0.99, KIND.wisp); }
     }
     if (D.dusk > 0.02) { const fl = motion ? 0.85 + 0.15 * Math.sin(t * 5.3) * Math.sin(t * 2.1) : 0.9; put(1, LAMP.x, LAMP.y, LAMP.z, 0.75 * D.dusk * fl, 1, 0.74, 0.38); gw += 0.1 * D.dusk; put(1, LAMP.x, LAMP.y - 1.5, LAMP.z + 0.2, 1.7 * D.dusk * fl, 0.5, 0.34, 0.15); } // (a pool of warm light on the step)
-    if (D.sleep > 0.02) { // the keeper's cat, a ginger loaf with a pale chest, breathing slowly
-      const br = motion ? 1 + 0.06 * Math.sin(t * 1.5) : 1; const s = D.sleep;
-      put(0, STEP.x, STEP.y + 0.16, STEP.z, 0.8 * s * br, 0.82, 0.5, 0.26); put(0, STEP.x - 0.1, STEP.y + 0.24, STEP.z - 0.32, 0.46 * s, 0.84, 0.52, 0.27); put(0, STEP.x + 0.08, STEP.y + 0.12, STEP.z + 0.26, 0.3 * s, 0.95, 0.9, 0.82);
+    if (D.sleep > 0.02) { // the keeper's cat, a ginger loaf with ears, tail and a pale chest, breathing slowly; it sleeps on the open front of the step, clear of the porch post
+      const br = motion ? 1 + 0.05 * Math.sin(t * 1.5) : 1; put(0, STEP.x + CATSPOT.dx, STEP.y + CATSPOT.dy, STEP.z + CATSPOT.dz, 1.25 * D.sleep * br, 0.84, 0.44, 0.2, KIND.cat);
     }
     // THE FERRY, east, crossing the horizon with its lights at dusk
     const f = ferryAt(t, !motion); st.ferry = f.on ? 1 : 0;
@@ -97,7 +99,7 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
       const u = (t - (bottle === 'now' ? 1 : TD.bottleAt)) / TD.bottleLife;
       if (u > 0 && u < 1) {
         const z = 8 + 24 * hash((Number(seed) || 0) + 5); const a = motion ? sst(u / 0.1) : 1; const x = 35.6 + 0.5 * a; const y = gy(x, z) + 0.14; st.bottle = a;
-        if (u < 0.55 || !motion) { put(0, x, y, z, 0.6 * a, 0.45, 0.62, 0.5); put(0, x, y + 0.08, z + 0.1, 0.24 * a, 0.95, 0.9, 0.78); const tw = motion ? 0.55 + 0.45 * Math.sin(t * 2.6) : 0.8; put(1, x, y + 0.25, z, 1.4 * a * tw * (u < 0.5 ? 1 : sst((0.55 - u) / 0.05)), 1, 0.95, 0.75); gw += 0.04 * a; }
+        if (u < 0.55 || !motion) { put(0, x, y + 0.18, z, 1.5 * a, 0.42, 0.78, 0.55, KIND.bottle); const tw = motion ? 0.55 + 0.45 * Math.sin(t * 2.6) : 0.8; put(1, x, y + 0.25, z, 0.8 * a * tw * (u < 0.5 ? 1 : sst((0.55 - u) / 0.05)), 1, 0.95, 0.75); gw += 0.04 * a; }
         else { const q = (u - 0.55) / 0.45; const e = sst(q / 0.15) * sst((1 - q) / 0.3); put(0, x + 8 * q, y + 0.5 + 0.25 * Math.sin(q * 14), z + 1.5 * Math.sin(q * 5), 0.24 * e, 0.98, 0.95, 0.85); } // the paper lifts off the water and drifts out
       }
     }
@@ -109,12 +111,12 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
     for (let i = nG; i < NG; i++) siz[1][i] = 0;
   }
 
-  const tex = dotTex();
+  const tex = dotTex(); const atlas = atlasTex();
   const mk = (n0, name, add, a) => {
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos[a], 3)); geo.setAttribute('color', new THREE.BufferAttribute(col[a], 3)); geo.setAttribute('aSize', new THREE.BufferAttribute(siz[a], 1));
-    const m = new THREE.PointsMaterial({ map: tex, size: 1, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, alphaTest: add ? 0.01 : 0.35, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !add });
-    m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aSize;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;'); if (!add) sh.fragmentShader = sh.fragmentShader.replace('#include <map_particle_fragment>', '#include <map_particle_fragment>\ndiffuseColor.a = smoothstep(0.3, 0.6, diffuseColor.a);'); }; // (the solids are crisp little bodies, not soft sprites)
+    geo.setAttribute('position', new THREE.BufferAttribute(pos[a], 3)); geo.setAttribute('color', new THREE.BufferAttribute(col[a], 3)); geo.setAttribute('aSize', new THREE.BufferAttribute(siz[a], 1)); if (!add) geo.setAttribute('aKind', new THREE.BufferAttribute(kind, 1));
+    const m = new THREE.PointsMaterial({ map: add ? tex : atlas, size: 1, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, alphaTest: add ? 0.01 : 0.35, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !add });
+    if (add) m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aSize;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;'); }; else patchAtlas(m); // (the solids are crisp little drawn bodies, not soft sprites: lighthousesprites.js)
     const p = new THREE.Points(geo, m); p.name = name; p.frustumCulled = false; p.renderOrder = 8; Object.assign(p.userData, { noCast: true, noContactShadow: true, noMerge: true });
     scene?.add(p); return { p, geo, n: n0 };
   };
@@ -127,10 +129,10 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
     const target = forced !== null ? forced : tideAt(st.hour); st.tide += (target - st.tide) * (1 - Math.exp(-Math.max(0, dt) / 1.5)); if (frozen || forced !== null) st.tide = target;
     st.day = dayAt(st.hour); ref.v = (st.tide - 0.5) * 2; ref.level = st.tide;
     frame(t, 1);
-    solid.geo.attributes.position.needsUpdate = true; solid.geo.attributes.color.needsUpdate = true; solid.geo.attributes.aSize.needsUpdate = true;
+    solid.geo.attributes.position.needsUpdate = true; solid.geo.attributes.color.needsUpdate = true; solid.geo.attributes.aSize.needsUpdate = true; solid.geo.attributes.aKind.needsUpdate = true;
     glow.geo.attributes.position.needsUpdate = true; glow.geo.attributes.color.needsUpdate = true; glow.geo.attributes.aSize.needsUpdate = true;
     solid.p.visible = nS > 0; glow.p.visible = nG > 0;
   }
-  function dispose() { if (disposed) return; disposed = true; for (const g of [solid, glow]) { scene?.remove(g.p); g.geo.dispose(); g.p.material.dispose(); } tex.dispose?.(); }
+  function dispose() { if (disposed) return; disposed = true; for (const g of [solid, glow]) { scene?.remove(g.p); g.geo.dispose(); g.p.material.dispose(); } tex.dispose?.(); atlas.dispose?.(); }
   return { update, dispose, ref, state: st, solid: solid.p, glow: glow.p, frame };
 }
