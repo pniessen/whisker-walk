@@ -14,6 +14,8 @@ export function createCaps() {
   return {
     /** an event layer's level this frame, 0..1 */
     level(name, v) { lvl[name] = v > 0 ? (v > 1 ? 1 : v) : 0; },
+    /** raises an event layer's level this frame if it is higher (a second source of the same layer; call after the first set it) */
+    raise(name, v) { if (v > lvl[name]) lvl[name] = v > 1 ? 1 : v; },
     /** the multiplier (0.3..1) an event layer should scale its look by */
     k(name) { return mul[name] ?? 1; },
     /** an additive source's weight this frame */

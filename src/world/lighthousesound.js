@@ -113,6 +113,8 @@ export function createLighthouseSound(audio) {
   }
   const bell = () => play((c, master, now) => { for (const [mul, k] of BELL.partials) voice(c, master, { f: BELL.f * mul, dur: BELL.dur / (1 + (mul - 1) * 0.25), gain: BELL.gain * k, attack: BELL.attack, now }); });
   const echo = () => play((c, master, now) => { ECHO.delays.forEach((d, i) => voice(c, master, { type: 'triangle', f: ECHO.f, to: ECHO.to, at: d, dur: ECHO.dur, gain: ECHO.gains[i], now })); });
+  // beauty pass 11: a far ferry's one soft horn (one slot of the four accents; lower and quieter than the lamp's own, which stays the walk's one horn)
+  const ferry = () => accent(2.4, () => play((c, master, now) => { voice(c, master, { type: 'triangle', f: 130, to: 122, at: 0, dur: 1.6, gain: 0.012, attack: 0.25, now }); voice(c, master, { type: 'triangle', f: 195, to: 183, at: 0, dur: 1.6, gain: 0.006, attack: 0.25, now }); }));
   let hushGulls = false; // fog: the gulls fall silent (lighthouseweather.js)
   const gull = () => !hushGulls && accent(1.1, () => play((c, master, now) => { for (const p of GULL.parts) voice(c, master, { type: 'sawtooth', ...p, gain: GULL.gain, attack: 0.02, now }); }));
   // a swell of surf as a foam row lands (lighthousealive.js times it): deterministic noise (a small LCG, never Math.random) through a
@@ -188,5 +190,5 @@ export function createLighthouseSound(audio) {
   const chime = () => accent(1.9, () => play((c, master, now) => { [[784, 0], [1175, 0.16]].forEach(([f, at]) => voice(c, master, { f, at, dur: 1.7, gain: 0.022, attack: 0.02, now })); }));
   const weather = (storm = 0, fog = 0) => { stormK = storm; fogK = fog; };
   const quiet = (on) => { hushGulls = !!on; };
-  return { caps, accent, weather, quiet, chime, horn, bell, echo, gull, surf, mew, purr, beds, ambient, dispose() { dead = true; hush(); bed = null; } };
+  return { caps, accent, weather, quiet, chime, horn, ferry, bell, echo, gull, surf, mew, purr, beds, ambient, dispose() { dead = true; hush(); bed = null; } };
 }
