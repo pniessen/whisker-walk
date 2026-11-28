@@ -83,7 +83,7 @@
   sun.shadow.bias = SUN_BIAS;
   assignShadowCasters(scene);
   const fade = createTreeFade(findFadeOccluders(scene), { reducedMotion: rm });
-  const life = area.life({ sun, fill, night: params.get('nonight') === '1' ? false : undefined, quality: LOW ? 'low' : 'high', reducedMotion: rm, dusk: DUSK, weather: RAIN ? { isRaining: () => true, setSheltered() {} } : null, ground: { y: () => 0 }, visits: Number(params.get('visits') || 0), season: params.get('season') || undefined, now: params.get('hour') ? new Date(2026, 5, 15, Number(params.get('hour')), 0) : undefined, fx: params.get('fx') ? Object.fromEntries(params.get('fx').split(',').map((kv) => kv.split(':')).map(([k, v]) => [k, Number(v)])) : undefined });
+  const life = area.life({ sun, fill, night: params.get('nonight') === '1' ? false : undefined, quality: LOW ? 'low' : 'high', reducedMotion: rm, dusk: DUSK, weather: RAIN ? { isRaining: () => true, setSheltered() {} } : null, ground: { y: () => 0 }, visits: Number(params.get('visits') || 0), season: params.get('season') || undefined, now: params.get('date') ? new Date(`${params.get('date')}T${String(Number(params.get('hour') || 20)).padStart(2, '0')}:00:00`) : params.get('hour') ? new Date(2026, 5, 15, Number(params.get('hour')), 0) : undefined, holidayDecor: params.get('holiday') || 'auto', fx: params.get('fx') ? Object.fromEntries(params.get('fx').split(',').map((kv) => kv.split(':')).map(([k, v]) => [k, Number(v)])) : undefined });
 
   if (params.get('nocreat') === '1') life.creatures.points.visible = false; // the 'before' pictures of pass 5
   const NOVOICE = params.get('voice') === '0'; // the 'before' pictures of pass 8: the voice does nothing
@@ -253,6 +253,15 @@
     p12_bee: { at: [10, 14], face: [1, -1], secs: 3, cam: { pos: [10.6, 1.3, 13.4], look: [12, 0.7, 11.5], fov: 55 }, hold: true },
     p12_hall: { at: [0, -3], face: [0, -1], secs: 4 },
     p12_sprouts: { at: [20.6, 15.9], face: [0, -1], secs: 90, cam: { pos: [21, 1.9, 16.9], look: [22.6, 0.9, 14], fov: 50 }, hold: true },
+    // beauty pass 13: weather from inside, festive evenings, voice and moves (play camera); ?date=2026-12-24&hour=20&dusk=1 (holiday=christmas|hanukkah|off); ?rain=1&fx=flash:1; ?hour=8&fx=steam:1
+    p13_eave: { at: [0, 14], face: [0, -1], secs: 6, cam: { pos: [0, 1.8, 13], look: [0, 2.3, 0], fov: 62 }, hold: true },
+    p13_glass: { at: [0, 8], face: [0, -1], secs: 7, cam: { pos: [-3, 1.7, 5], look: [-1, 2.2, 0], fov: 70 }, hold: true },
+    p13_poin: { at: [-8, 15], face: [-1, -0.5], secs: 18, cam: { pos: [-9.3, 1.7, 14.6], look: [-12, 0.5, 11.5], fov: 55 }, hold: true },
+    p13_lantern: { at: [20, 16], face: [1, -0.3], secs: 4, cam: { pos: [21.2, 1.7, 16.4], look: [23.1, 0.95, 13.9], fov: 55 }, hold: true },
+    p13_basket: { at: [3, 17], face: [0.5, -1], secs: 4, cam: { pos: [1.6, 1.6, 18.2], look: [3.9, 0.3, 15.4], fov: 55 }, hold: true },
+    p13_steam: { at: [25, 15], face: [1, -1], secs: 14, cam: { pos: [28, 1.5, 8.3], look: [28, 0.9, 11.5], fov: 62 }, hold: true },
+    p13_bed: { at: [12, 13.2], face: [0, -1], secs: 0.5, act: 'land', moving: true, cam: { pos: [11.5, 1.4, 15.6], look: [12, 0.6, 11.5], fov: 55 }, hold: true },
+    p13_meow: { at: [10, 14], face: [0, -1], secs: 0.8, act: 'meow', moving: true, cam: { pos: [10.6, 1.6, 17.5], look: [11, 1.4, 11.5], fov: 62 }, hold: true },
     palms: { at: [-6, -9], face: [-1, 0], cam: { pos: [12, 2.4, -2.2], look: [-6, 4, -12], fov: 60 }, hold: true },
   };
   window.__shot = (name) => {

@@ -9,6 +9,8 @@
 //   * SNIFF (session.sniffTime): scent sparkles drift to the nearest bloom she faces (a hint only), one soft chime, the bloom glows a while.
 //   * STILL (session.idleTime past 2.2 s): butterflies come and land on her, and the sleepy cat in her bed yawns.
 //   * ZOOMIES (session.wasZooming): a wake of petals.
+// (pass 13) A meow also lifts the butterflies and bees (butterflies.lift) and glints the wind-chime; a pounce onto a bed shakes pollen puffs
+// up; a landing on a bench rings a soft ceramic tick (sound only, so it also counts under reduced motion).
 // Reduced motion: the sounds only. Lite: fewer points. No random number and no clock of its own (a hash of a counter; time is summed dt).
 // =============================================================================
 import * as THREE from 'three';
@@ -34,8 +36,8 @@ export const BLOOMS = Object.freeze([
   ...P.ORCHID_BENCHES.map((b) => ({ x: b.x, z: b.z, y: b.h + 0.4 })),
 ].map((b) => Object.freeze(b)));
 
-export function createVoice({ scene, audio = null, reducedMotion = false, lite = false, yawn = null } = {}) {
-  const N = lite ? 18 : 44;
+export function createVoice({ scene, audio = null, reducedMotion = false, lite = false, yawn = null, lift = null } = {}) {
+  const N = lite ? 22 : 60; // (pass 13: 44 -> 60 for the lifted butterflies, the chime glints and the pollen puffs)
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 4), size = new Float32Array(N);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -72,6 +74,10 @@ export function createVoice({ scene, audio = null, reducedMotion = false, lite =
       o.connect(g); g.connect(audio.getMaster?.() ?? ac.destination); o.start(t); o.stop(t + len + 0.03);
     } catch { /* sound is optional */ }
   };
+  // pass 13: a soft ceramic tick (a landing on a bench)
+  const tick = () => { tone(3100, 0, 0.05, 0.006); tone(4300, 0.025, 0.04, 0.004); };
+  const BED_SPOTS = [...P.CATNIP_BEDS, P.KITCHEN_BED];
+  const BENCH_SPOTS = [...P.ORCHID_BENCHES.map((b) => ({ x: b.x, z: b.z, r: 1.6, top: b.h })), { x: P.SUNNY_BENCH.x, z: P.SUNNY_BENCH.z, r: 1.1, top: P.SUNNY_BENCH.y }, { x: P.POND_BENCH.x, z: P.POND_BENCH.z, r: 1.1, top: P.POND_BENCH.y }, { x: P.COURT_BENCH.x, z: P.COURT_BENCH.z, r: 1.1, top: P.COURT_BENCH.y }, { x: P.POTTING.x, z: P.POTTING.z, r: 2, top: P.POTTING.h }];
   const chimes = (k) => { for (let i = 0; i < 3; i++) tone(1400 + 330 * ((k + i * 2) % 4), 0.5 + 0.17 * i, 0.9, 0.007); };
   const songbird = () => { tone(2100, 1.1, 0.16, 0.009); tone(2600, 1.3, 0.2, 0.009); };
 
@@ -84,10 +90,18 @@ export function createVoice({ scene, audio = null, reducedMotion = false, lite =
       const a = cat.fa + 1.2; // the hummingbird zips across, green and quick, in front of her
       take(0.7, { x: cat.x + Math.cos(a) * 7, y: cat.y + 1.6, z: cat.z + Math.sin(a) * 7, vx: -Math.cos(a) * 14, vz: -Math.sin(a) * 14, vy: 0.2, size: 0.2, rgb: [0.2, 1, 0.55], g: 1, fade: 0.2, delay: 0.5 });
     }
+    if (!reducedMotion) {
+      try { lift?.(); } catch { /* the butterflies are optional */ }
+      for (let i = 0; i < 4; i++) take(2.6, { x: cat.x + Math.cos(cat.fa + 0.9 + i * 1.4) * (2.2 + h(40 + i)), y: cat.y + 0.7, z: cat.z + Math.sin(cat.fa + 0.9 + i * 1.4) * (2.2 + h(41 + i)), vx: 0.4 * Math.sin(i * 2), vz: 0.4 * Math.cos(i * 2), vy: 1.1 + 0.4 * h(42 + i), ay: -0.15, floor: cat.y + 0.1, size: 0.6, rgb: WING[(i + 1) % 4], fl: 0.5, fw: 18, fade: 0.8 }); // the butterflies lift, flickering
+      for (let i = 0; i < 3; i++) take(2.8, { x: P.RETURN_ARCH.x + 0.2 * i, y: 2.1 - 0.15 * i, z: P.RETURN_ARCH.z, vx: 0.18 * Math.sin(i * 2.4 + 1), vz: 0, vy: 0, size: 0.3, rgb: [0.85, 0.95, 1], fl: 0.6, fw: 9 + 3 * i, delay: 0.5 + 0.17 * i, fade: 0.8 }); // the wind-chime's tubes glint as it rings
+    }
     chimes(st.counts.meow); songbird();
   };
   const land = () => {
+    for (const b of BENCH_SPOTS) if (Math.hypot(b.x - cat.x, b.z - cat.z) < b.r && cat.y > b.top * 0.5) { tick(); break; } // sound only, so it counts under reduced motion too
     if (reducedMotion) return;
+    let pc = 0; // pounce on a bed: pollen puffs shaken up
+    for (const b of BED_SPOTS) if (pc < 2 && Math.abs(b.x - cat.x) < b.w / 2 + 1.6 && Math.abs(b.z - cat.z) < b.d / 2 + 1.6) { pc++; for (let i = 0; i < 5; i++) take(1.6, { x: b.x + (h(50 + i) - 0.5) * b.w, y: 0.6, z: b.z + (h(51 + i) - 0.5) * b.d, vx: 0.5 * Math.sin(i * 2.4), vz: 0.4 * Math.cos(i * 1.7), vy: 0.9 + 0.5 * h(52 + i), ay: -0.9, floor: 0.2, size: 0.5, rgb: GOLD, fade: 0.9 }); }
     for (let i = 0; i < 7; i++) { const a = h(10 + i) * TAU, r = 0.3 + 1.3 * h(11 + i); take(3.2, { x: cat.x + Math.cos(a) * r, y: cat.y + 2.4 + h(12 + i), z: cat.z + Math.sin(a) * r, vx: 0.3 * Math.sin(i), vz: 0.2 * Math.cos(i * 2), vy: -0.5, floor: cat.y + 0.04, size: 0.2, rgb: i % 3 ? PET[i % 4] : LEAF[i % 2], fl: 0.35, fw: 4, delay: 0.1 + 0.07 * i }); }
     for (let i = 0; i < 6; i++) { const a = h(20 + i) * TAU; take(0.8, { x: cat.x + Math.cos(a) * 0.5, y: cat.y + 0.9, z: cat.z + Math.sin(a) * 0.5, vx: Math.cos(a) * 1.3, vz: Math.sin(a) * 1.3, vy: 1.6, ay: -9, floor: cat.y + 0.03, size: 0.1, rgb: WET, g: 1, delay: 0.06 }); }
     let c = 0; for (const p of P.ALL_POT_SPOTS) { if (c < 4 && Math.hypot(p.x - cat.x, p.z - cat.z) < 6) { c++; take(0.9, { x: p.x, y: 0.5, z: p.z, vx: 0.4 * Math.sin(c), vz: 0.4 * Math.cos(c), vy: 0.5, ay: -1, floor: 0.1, size: 0.26, rgb: [0.85, 0.68, 0.5], g: 0.7, fade: 0.5, delay: 0.05 }); } }

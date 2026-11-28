@@ -45,6 +45,7 @@ import { createVistas } from './greenhousevista.js';
 import { createVoice } from './greenhousevoice.js';
 import { createGrow } from './greenhousegrow.js';
 import { createSeasons } from './greenhouseseasons.js';
+import { festivalOf } from './greenhousefeast.js';
 import { allocate, capGain, lightShare } from './greenhousebudget.js';
 
 export const GH_SEED_SALT = 0x6e5d1;
@@ -128,16 +129,16 @@ export function createGreenhouseLife(ctx) {
   // beauty pass 9: night life (a dusk walk's grade, stars, moonbeams, glows; night creatures also at the real night hours); soundless here, the hoot goes to the sound below
   const night = withLocalUuids('greenhouse-night', () => createNight({ pool: creatures.pool, scene, sun: ctx.sun ?? null, fill: ctx.fill ?? null, reducedMotion, lite: ctx.quality === 'low', dusk: !!ctx.dusk, hour: (ctx.now ?? new Date()).getHours?.() + ((ctx.now ?? new Date()).getMinutes?.() ?? 0) / 60, mist: [mist, roomMist].filter(Boolean), hoot: (lv) => sound?.hoot?.(lv), enabled: ctx.night !== false }));
   // beauty pass 6: the weather as events (rain on glass, a sun burst, morning haze, dusk glow, a rare wind); ctx.fx forces values for pictures
-  const wx = withLocalUuids('greenhouse-weather', () => createWeatherFx({ scene, reducedMotion, lite: ctx.quality === 'low', dusk: !!ctx.dusk, day, force: ctx.fx ?? null }));
+  const wx = withLocalUuids('greenhouse-weather', () => createWeatherFx({ scene, reducedMotion, lite: ctx.quality === 'low', dusk: !!ctx.dusk, day, force: ctx.fx ?? null, audio: ctx.audio ?? null }));
   // beauty pass 7: five photogenic vistas (a warm grade, a halo on the focal point) and the golden moment (still 3+ s: pollen sparkles and a chime, once a walk)
   const vistas = withLocalUuids('greenhouse-vista', () => createVistas({ scene, audio: ctx.audio ?? null, reducedMotion, lite: ctx.quality === 'low' }));
   // beauty pass 8: the house answers her voice and moves (a pooled Points and soft tones; no gameplay)
-  const voice = withLocalUuids('greenhouse-voice', () => createVoice({ scene, audio: ctx.audio ?? null, reducedMotion, lite: ctx.quality === 'low', yawn: () => creatures.yawn() }));
+  const voice = withLocalUuids('greenhouse-voice', () => createVoice({ scene, audio: ctx.audio ?? null, reducedMotion, lite: ctx.quality === 'low', yawn: () => creatures.yawn(), lift: () => butterflies?.lift?.() }));
   // beauty pass 11: the garden grows with her (buds by visits, a vine, a seed tray, paw prints, drip rings, a favourite-bench butterfly)
   const grow = withLocalUuids('greenhouse-grow', () => createGrow({ scene, reducedMotion, lite: ctx.quality === 'low', visits: ctx.visits ?? 0 }));
   // beauty pass 12: the date's season in dots, the three story props (notebook, seed library, weather station), the sprinkler rainbow, the ladybird parade
   const nowD = ctx.now ?? new Date();
-  const seasons = withLocalUuids('greenhouse-seasons', () => createSeasons({ scene, season, reducedMotion, lite: ctx.quality === 'low', visits: ctx.visits ?? 0, dusk: !!ctx.dusk, hour: nowD.getHours?.() + (nowD.getMinutes?.() ?? 0) / 60, audio: ctx.audio ?? null, ground, roll: ctx.fx?.rainbow ?? null }));
+  const seasons = withLocalUuids('greenhouse-seasons', () => createSeasons({ scene, season, reducedMotion, lite: ctx.quality === 'low', visits: ctx.visits ?? 0, dusk: !!ctx.dusk, hour: nowD.getHours?.() + (nowD.getMinutes?.() ?? 0) / 60, audio: ctx.audio ?? null, ground, fest: ctx.fest !== undefined ? ctx.fest : festivalOf(ctx.holidayDecor ?? 'auto', nowD, season), roll: ctx.fx?.rainbow ?? null }));
   const walkSeed = ctx.roomSeed === undefined || ctx.roomSeed === null ? ctx.visits ?? 0 : Number(ctx.roomSeed) % 9973;
   const walkMoment = hash01(walkSeed, 5, Story.GH_STORY_SALT + 5) < Story.MOMENT_CHANCE.walk ? (ctx.dusk ? 'moonbloom' : 'sprinkler') : null;
   const walkMomentAt = 20 + 40 * hash01(walkSeed, 6, Story.GH_STORY_SALT + 5);
