@@ -186,7 +186,7 @@ export async function runSoak(opts, log = console.log) {
         schedule, dir, scale: opts.faultScale, since,
         ctl: {
           evalIn: (expr) => withTimeout(evalIn(tab, expr), 15e3, 'fault eval'),
-          send: (m, p) => withTimeout(tab.send(m, p), 15e3, m),
+          send: (m, p) => withTimeout(tab.send(m, p), 45e3, m), // a page busy loading a place under software GL can be slow to answer
           reopen, expectReload, expectCrash: (on) => { crashExpected = on; },
           metrics: { w, h, scale: prof.scale, mobile: prof.mobile }, stub, walkSeen: () => walkSeen, log,
         },
@@ -194,7 +194,7 @@ export async function runSoak(opts, log = console.log) {
       faults.start();
       if (rssLimit > 0) {
         rss = createRssWatcher({
-          pgid: chrome.pid, limitMB: rssLimit, log,
+          pgid: chrome.pid, limitMB: rssLimit, log, skip: () => oomPending !== null || faults.holdPolls() || !walkSeen,
           onKill: (info) => { crashExpected = true; faults.holdNow(); oomPending = { ...info, expected: last.fs?.resumeNote === 1, place: last.fs?.place ?? null, seated: !!last.fs?.seated }; },
         });
         rss.start();
@@ -207,7 +207,6 @@ export async function runSoak(opts, log = console.log) {
     const eventLog = []; // every bot event, for warnings
     while (Date.now() < deadline && !crash) {
       await sleep(POLL_MS);
-      if (faults?.holdPolls()) continue; // frozen, or being reopened: nothing can answer
       // what the fault runner found (a walk not picked up again) and what the emulated kill did
       for (const pr of faults?.takeProblems() ?? []) {
         if (pr.fatal && !crash) crash = { kind: pr.kind, message: pr.message, entries: [{ kind: pr.kind, message: pr.message, source: '', line: 0, count: 1 }] };
@@ -224,6 +223,7 @@ export async function runSoak(opts, log = console.log) {
         break;
       }
       if (crash) break;
+      if (faults?.holdPolls()) continue; // frozen, or being reopened: nothing can answer
       if (unexpectedReload) { crash = { kind: 'reload-unexpected', message: `the page navigated by itself to ${unexpectedReload}`, entries: [{ kind: 'reload-unexpected', message: unexpectedReload, source: '', line: 0, count: 1 }] }; break; }
       let r;
       try {

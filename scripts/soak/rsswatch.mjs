@@ -42,8 +42,9 @@ export async function groupRows(pgid, exec = run) {
 }
 
 // opts: { pgid, limitMB, onKill({ pid, totalMB, limitMB, rssMB }), log, exec, kill(pid), intervalMs }
+// skip(): true while the harness is busy (a reopen under way, no walk yet), so nothing is killed then.
 // Kills at most once per `cooldownMs` (a reopen needs time to settle). start()/stop() return nothing.
-export function createRssWatcher({ pgid, limitMB, onKill, log = () => {}, exec = run, kill = (pid) => process.kill(pid, 'SIGKILL'), intervalMs = RSS_POLL_MS, cooldownMs = 20e3, now = Date.now }) {
+export function createRssWatcher({ pgid, limitMB, onKill, skip = () => false, log = () => {}, exec = run, kill = (pid) => process.kill(pid, 'SIGKILL'), intervalMs = RSS_POLL_MS, cooldownMs = 20e3, now = Date.now }) {
   let timer = null; let busy = false; let lastKill = -Infinity; let peakMB = 0; let last = null;
   async function check() {
     if (busy) return;
@@ -53,7 +54,7 @@ export function createRssWatcher({ pgid, limitMB, onKill, log = () => {}, exec =
       const { totalMB } = sumRss(rows);
       last = { totalMB, ...summarizeProcesses(rows) };
       if (totalMB > peakMB) peakMB = totalMB;
-      if (overLimit(totalMB, limitMB) && now() - lastKill >= cooldownMs) {
+      if (overLimit(totalMB, limitMB) && now() - lastKill >= cooldownMs && !skip()) {
         const r = pickRenderer(rows);
         if (r) {
           lastKill = now();

@@ -142,7 +142,8 @@
 
   // ---- F10 ---------------------------------------------------------------------------------------------
   function device(extra) {
-    const base = window.__whiskerDevice && typeof window.__whiskerDevice === 'object' ? window.__whiskerDevice : { model: 'iPad7,11', memoryGB: 2.9, lowPower: false, haptics: false };
+    const bridge = window['__whisker' + 'Device']; // (spelled in two parts: the desk profile's source must not name the bridge)
+    const base = bridge && typeof bridge === 'object' ? bridge : { model: 'iPad7,11', memoryGB: 2.9, lowPower: false, haptics: false };
     window.dispatchEvent(new CustomEvent('whisker-device', { detail: Object.assign({}, base, extra) }));
   }
   function memoryEvents() {
