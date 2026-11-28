@@ -1,3 +1,7 @@
+// BEAUTY PASS 12 (2026-11-28), voice and moves, and pass 11 made readable (same pooled Points, still no mesh, caster or gameplay): the meow is answered (the bell's soft echo, the lanterns' glow pulse,
+//   the chicks open their beaks, a squirrel pops up at a tree's foot); a pounce sifts dust down from a bridge and drops a few leaves; a landing on a platform gives a small wooden knock and a puff of leaf-dust;
+//   the nests (a painted twig cup with two fluffy chicks, beaks that open, a warm halo), big petals and big leaves, and the model and post box are larger; and on rare dusks a lantern-lit tea party (a fourth little Points,
+//   made only on those walks): cat-sized chairs, tiny cups, a kettle that steams. Nothing to pick up. Every slot is chosen at the start; a frame only writes numbers.
 // =============================================================================
 // THE TREEHOUSE VILLAGE: BEAUTY PASS 11 (2026-11-28), seasons, festivals and surprises, round two. NET ZERO triangles, no mesh, no caster, no light, no collider, no gameplay effect.
 // Three pooled Points the story stage makes once a walk (normal blend, RGBA vertex colours, so a fade is a real fade over pale decks and leaves): sparkles (small round), friends (larger round) and soft warm glows. Every slot is chosen once at the start; a frame only writes numbers into slots already there (nothing is made per frame, nothing grows).
@@ -24,7 +28,7 @@ const hx = (i, k) => fr(Math.sin(i * 127.1 + k * 311.7) * 43758.5453);
 export const FEST = { on: true }; // the picture page switches this off for its 'before' shots
 export const KEEP = Object.freeze({ high: 1, low: 0.6, lite: 0.35 });
 export const CYCLE = Object.freeze({ every: 70, live: 26 }); // the day-part event: seconds between starts, seconds it lasts
-export const GAPS = Object.freeze({ first: 28, squirrel: 120, bell: 100, peek: 150, land: 3 }); // seconds before the first surprise, then between two of a kind
+export const GAPS = Object.freeze({ first: 28, squirrel: 120, bell: 100, peek: 150, land: 3, answer: 1.5, pop: 14, touch: 0.8 }); // seconds before the first surprise, then between two of a kind
 export const SEASON_NAMES = Object.freeze(['spring', 'summer', 'autumn', 'winter']);
 const WIND = Object.freeze({ x: 0.8, z: 0.6 });
 
@@ -78,6 +82,55 @@ export const EVENTS = Object.freeze([
 ]);
 export const partOf = (rh) => { let b = 0; const v = [rh.dawn, rh.noon, rh.gold, rh.night]; for (let i = 1; i < 4; i++) if (v[i] > v[b]) b = i; return b; };
 export const dominantOf = (w) => { let b = 0; for (let i = 1; i < 4; i++) if (w[i] > w[b]) b = i; return b; };
+// ---- the tea party (pass 12): where it is and its little dots (pure numbers; the fourth Points draws them) -----------------------------------------
+const FAR = D('far');
+export const TEA = Object.freeze({ x: FAR.x + 1.0, z: FAR.z - 0.7, y: FAR.y }); // on the far platform, east of the stairs' line, clear of the rope bridge's end
+/** where the party's pieces stand: the table (with its kettle and cups) in the middle, three cat-sized chairs round it, two hanging lanterns above and a ring of little bulbs. Pure numbers. */
+export function teaPlan() {
+  const ring = (r, a0, k) => ({ x: TEA.x + Math.cos(a0 + k * 2.094) * r, z: TEA.z + Math.sin(a0 + k * 2.094) * r });
+  return {
+    table: { x: TEA.x, y: TEA.y + 0.36, z: TEA.z, size: 1.05 },
+    chairs: [0, 1, 2].map((k) => ({ ...ring(0.72, 0.5, k), y: TEA.y + 0.24, size: 0.66 })),
+    lanterns: [-1, 1].map((sg) => ({ x: TEA.x + sg * 0.62, y: TEA.y + 1.2, z: TEA.z + sg * 0.2 })),
+    bulbs: Array.from({ length: 6 }, (_, i) => ({ x: TEA.x + Math.cos((i / 6) * TAU) * 0.95, y: TEA.y + 0.95 + 0.06 * Math.sin(i * 2), z: TEA.z + Math.sin((i / 6) * TAU) * 0.95 })),
+    kettleSpout: { x: TEA.x + 0.12, y: TEA.y + 0.66, z: TEA.z + 0.02 },
+  };
+}
+const TEA_PLAN = teaPlan();
+const TREES = Object.freeze([{ x: P.OAK.x, z: P.OAK.z, r: P.OAK.r }, ...P.FRIEND_TREES.map(([x, z, r]) => ({ x, z, r }))]); // a squirrel may pop up at the foot of any of these
+const onWood = (x, y, z) => { // she stands on a deck or a bridge (never the ground)
+  if (!Number.isFinite(y)) return false;
+  for (const k of P.DECKS) if (Math.abs(x - k.x) < k.w / 2 && Math.abs(z - k.z) < k.d / 2 && Math.abs(y - k.y) < 0.8) return true;
+  const q = { p: 0, d: 0, y: 0 }; for (let li = 0; li < LINES.length; li++) { bridgeParam(li, x, z, q); if (q.d < 0.9 && Math.abs(y - q.y) < 1.2) return true; }
+  return false;
+};
+// the two paintings (canvas, drawn once on the rare walks that have the party): a table with a cream-and-rose cloth, a copper kettle and two cups; a small chair, seen from the front
+function paintTable(g) {
+  g.clearRect(0, 0, 128, 128);
+  g.fillStyle = '#7a4f2c'; g.beginPath(); g.moveTo(54, 84); g.lineTo(74, 84); g.lineTo(82, 122); g.lineTo(46, 122); g.closePath(); g.fill(); // the foot
+  g.fillStyle = '#f6ead0'; g.beginPath(); g.ellipse(64, 80, 54, 12, 0, 0, TAU); g.fill(); // the cloth
+  g.fillStyle = '#e88aa0'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(14 + i * 12, 86, 6, 0, Math.PI); g.fill(); } // its scalloped edge
+  g.fillStyle = '#c9803c'; g.beginPath(); g.ellipse(64, 56, 17, 15, 0, 0, TAU); g.fill(); g.fillStyle = '#a8642a'; g.fillRect(48, 66, 32, 5); // the kettle
+  g.fillStyle = '#dca058'; g.beginPath(); g.ellipse(64, 41, 8, 4, 0, 0, TAU); g.fill(); g.fillRect(62, 34, 4, 6); // lid and knob
+  g.strokeStyle = '#c9803c'; g.lineWidth = 5; g.beginPath(); g.moveTo(80, 52); g.lineTo(96, 40); g.stroke(); // spout
+  g.strokeStyle = '#6a3f20'; g.lineWidth = 4; g.beginPath(); g.arc(46, 56, 10, Math.PI * 0.6, Math.PI * 1.45); g.stroke(); // handle
+  for (const x of [26, 104]) { g.fillStyle = '#fbfbff'; g.beginPath(); g.ellipse(x, 74, 9, 7, 0, 0, Math.PI); g.fill(); g.fillRect(x - 9, 66, 18, 8); g.fillStyle = '#9ab8e8'; g.fillRect(x - 9, 66, 18, 3); } // two tiny cups
+}
+function paintNest(g) {
+  g.clearRect(0, 0, 128, 128);
+  g.fillStyle = '#7a4a24'; g.beginPath(); g.ellipse(64, 92, 54, 26, 0, 0, TAU); g.fill(); // the cup of twigs, back
+  for (const [x, y, r, c] of [[44, 82, 17, '#ffd648'], [84, 82, 17, '#ffd648'], [44, 60, 14, '#ffe680'], [84, 60, 14, '#ffe680']]) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } // two chicks: body and head
+  g.fillStyle = '#2a1a10'; for (const x of [38, 50, 78, 90]) { g.beginPath(); g.arc(x, 58, 2.6, 0, TAU); g.fill(); } // eyes
+  g.fillStyle = '#8f5a2c'; g.beginPath(); g.ellipse(64, 100, 56, 20, 0, 0, Math.PI); g.fill(); // the cup's front rim
+  g.strokeStyle = '#5a3418'; g.lineWidth = 3; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(14 + i * 16, 96); g.lineTo(22 + i * 16, 114); g.stroke(); } // twigs
+}
+function paintChair(g) {
+  g.clearRect(0, 0, 96, 96);
+  g.fillStyle = '#8a5a34'; g.fillRect(24, 10, 6, 52); g.fillRect(66, 10, 6, 52); // the back's two posts
+  g.fillStyle = '#a8703c'; for (const y of [16, 28, 40]) g.fillRect(30, y, 36, 7); // its slats
+  g.fillStyle = '#e88aa0'; g.beginPath(); g.ellipse(48, 62, 28, 9, 0, 0, TAU); g.fill(); // the cushion
+  g.fillStyle = '#8a5a34'; g.fillRect(24, 66, 6, 24); g.fillRect(66, 66, 6, 24); g.fillRect(36, 68, 5, 20); g.fillRect(55, 68, 5, 20); // legs
+}
 // ---- the creation ----------------------------------------------------------------------------------------------------------------------------
 /** createFest(ctx, env) -> { update(t, dt, catPos), land(t, catPos), counts, dispose() }; env { rung, reducedMotion, season (the four weights), dotTexture, voice { chime(k, pitch), bird(k), squirrel(k) }, busy() }. */
 export function createFest(ctx, env) {
@@ -86,28 +139,36 @@ export function createFest(ctx, env) {
   const fade = sm((season[sd] - 0.5) * 2); // 0 at a boundary, 1 in the middle of a season: slots thin out and come back rather than jump
   const cnt = { s: 0, m: 0, g: 0 }; const A = (k, c) => { const o = cnt[k]; cnt[k] += c; return o; };
   // allocation (offsets only; arrays below): the order matches slotsFor
-  const nPet = n(26); const nFly = n(14); const nLeaf = n(18); const nFrost = Math.min(FROST.length, n(20)); const nNest = rung === 'lite' ? 1 : 2; const nLan = n(2);
+  const nPet = n(34); const nBig = n(8); const nFly = n(14); const nLeaf = n(24); const nFrost = Math.min(FROST.length, n(20)); const nNest = rung === 'lite' ? 1 : 2; const nLan = n(2);
   const nEv = n(8);
   const o = {};
-  if (sd === 0) { o.pet = A('s', nPet); o.chick = A('s', nNest * 2); o.nest = A('m', nNest * 2); }
+  if (sd === 0) { o.pet = A('s', nPet); o.bigPet = A('m', nBig); o.beak = A('s', nNest * 2); o.nest = A('m', nNest); o.nestG = A('g', nNest); }
   if (sd === 1) { o.fly = A('s', nFly); o.rope = A('s', 4); o.glint = A('s', 1); o.seat = A('m', 1); }
-  if (sd === 2) { o.leaf = A('s', nLeaf); }
+  if (sd === 2) { o.leaf = A('s', nLeaf); o.bigLeaf = A('m', nBig); }
   if (sd === 3) { o.frost = A('s', nFrost); o.win = A('g', 3); }
   const lanCount = nLan + (sd === 2 ? 2 : 0); o.lanBody = A('m', lanCount); o.lanCord = A('s', lanCount); o.lanG = A('g', lanCount);
   o.evS = A('s', nEv); o.evM = A('m', 2);
   o.sq = A('m', 2); o.bellRing = A('s', 6); o.bellGlint = A('m', 1); o.bellG = A('g', 1); o.peekFace = A('m', 1); o.peekS = A('s', 4);
   o.dust = A('s', 2); // (two motes of sawdust)
+  const nSift = n(8); const nPuff = n(8); const nDrop = n(4); const tea = !!env.tea; const nSteam = n(5); // pass 12: dust from a bridge, leaf-dust from a landing, leaves from a branch, the tea kettle's steam
+  o.sift = A('s', nSift); o.puff = A('s', nPuff); o.drop = A('s', nDrop); o.pop = A('m', 2); if (tea) { o.steam = A('s', nSteam); o.teaB = A('s', 6); o.teaL = A('m', 2); o.teaG = A('g', 3); }
 
-  const mk = (count, name, size, map, opacity = 1) => {
+  const mk = (count, name, size, map, opacity = 1, cut = 0.02) => {
     const pos = new Float32Array(count * 3); const col = new Float32Array(count * 4);
     for (let i = 0; i < count; i++) pos[i * 3 + 1] = -200;
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
-    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map, alphaTest: 0.02, size, sizeAttenuation: true, vertexColors: true, transparent: true, opacity, depthWrite: false, fog: true }));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map, alphaTest: cut, size, sizeAttenuation: true, vertexColors: true, transparent: true, opacity, depthWrite: false, fog: true }));
     pts.name = name; pts.frustumCulled = false; pts.castShadow = pts.receiveShadow = false; Object.assign(pts.userData, { noMerge: true, noCast: true, noContactShadow: true }); scene.add(pts);
     return { pts, geo, pos, col };
   };
   const dot = env.dotTexture();
-  const S = mk(Math.max(1, cnt.s), 'treehouse:festsparks', 0.3, dot); const M = mk(Math.max(1, cnt.m), 'treehouse:festfriends', 0.42, dot, 0.95); const G = mk(Math.max(1, cnt.g), 'treehouse:festglow', 1.0, dot, 0.6);
+  const S = mk(Math.max(1, cnt.s), 'treehouse:festsparks', 0.34, dot); const M = mk(Math.max(1, cnt.m), 'treehouse:festfriends', 0.5, dot, 0.95); const G = mk(Math.max(1, cnt.g), 'treehouse:festglow', 1.0, dot, 0.6);
+  // the tea party's two little Points (a painted table, painted chairs; billboards that always face her), made only on the rare walks that have it
+  const doc = ctx.doc ?? (typeof document !== 'undefined' ? document : null);
+  const paint = (w, h, fn) => { if (!doc) return dot; const cv = doc.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); fn(g); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return tx; };
+  const TT = tea ? mk(1, 'treehouse:teatable', TEA_PLAN.table.size, paint(128, 128, paintTable), 1, 0.3) : null; const TC = tea ? mk(3, 'treehouse:teachairs', TEA_PLAN.chairs[0].size, paint(96, 96, paintChair), 1, 0.3) : null;
+  const NST = sd === 0 ? mk(nNest, 'treehouse:nests', 1.3, paint(128, 128, paintNest), 1, 0.3) : null; // (spring walks only)
+  const PTS = [S, M, G]; if (NST) PTS.push(NST); if (tea) PTS.push(TT, TC);
   const put = (G, i, x, y, z, r, g, b, a = 1) => { G.pos[i * 3] = x; G.pos[i * 3 + 1] = y; G.pos[i * 3 + 2] = z; G.col[i * 4] = r; G.col[i * 4 + 1] = g; G.col[i * 4 + 2] = b; G.col[i * 4 + 3] = a; };
   const away = (G, i) => { G.pos[i * 3 + 1] = -200; G.col[i * 4 + 3] = 0; };
   const awayRange = (G, i0, c) => { for (let i = i0; i < i0 + c; i++) away(G, i); };
@@ -121,6 +182,10 @@ export function createFest(ctx, env) {
   const cat = { x: 0, y: 0, z: 0, ok: false, speed: 0, still: 0 };
   let swingT = -99; let swingK = 0; // her landing sets the lanterns and the swing swaying; swingK 0..1 is how hard
   const swayAt = (t) => (still ? 0 : swingK * Math.exp(-(t - swingT) / 2.4));
+  // pass 12: her voice and moves. meowAt is when the village last answered a meow; the envelopes below are read by the season, the lanterns and the bell.
+  let meowAt = -99; let meowPending = false; let echoDue = -1; let ringSoft = 1; let nextPop = 0; let popN = 0; let lastTouch = -99; let prevPt = 0; let teaShown = false;
+  const answerK = (t) => { const a = t - meowAt; return a >= 0 && a < 2 ? sm(a / 0.15) * (1 - sm((a - 1.5) / 0.5)) : 0; }; // the chicks' beaks
+  const pulseAt = (t) => { const a = t - meowAt; return a >= 0 && a < 2.2 ? sm(a / 0.12) * Math.exp(-Math.max(0, a - 0.12) * 1.8) : 0; }; // the lanterns' glow
   const alive = (i, k) => hx(i, k) < fade; // a slot of this season shows when its own hash is under the season's strength
 
   // ---- the season -------------------------------------------------------------------------------------------------------------------------
@@ -133,17 +198,25 @@ export function createFest(ctx, env) {
         const pink = i % 3 === 0 ? [0.99, 0.93, 0.95] : [0.97, 0.7, 0.8];
         put(S, o.pet + i, (hx(i, 1) - 0.5) * 40 + (u - 0.5) * 34 * WIND.x + 0.5 * Math.sin(ph * 0.8 + i), 1.1 + 6.5 * hx(i, 4) + 0.5 * Math.sin(ph * 0.6 + i * 1.9), (hx(i, 2) - 0.5) * 40 + (u - 0.5) * 34 * WIND.z + 0.4 * Math.cos(ph * 0.7 + i), pink[0], pink[1], pink[2], a * 0.95);
       }
+      for (let i = 0; i < nBig; i++) { // a few big petals, easy to see from the play camera
+        const u = still ? hx(i, 43) : fr(t / (48 + 18 * hx(i, 45)) + hx(i, 43)); const a = alive(i, 21) ? Math.sin(u * Math.PI) ** 0.6 : 0;
+        put(M, o.bigPet + i, (hx(i, 41) - 0.5) * 26 + (u - 0.5) * 30 * WIND.x + 0.5 * Math.sin(ph * 0.7 + i * 2.1), 1.6 + 4.2 * hx(i, 44) + 0.4 * Math.sin(ph * 0.5 + i), 4 + (hx(i, 42) - 0.5) * 26 + (u - 0.5) * 30 * WIND.z, 0.99, i % 2 ? 0.78 : 0.88, i % 2 ? 0.86 : 0.92, a * 0.8);
+      }
+      const ans = answerK(t); // her meow: the chicks open wide
       for (let j = 0; j < nNest; j++) { // a nest on a branch with two chicks; the mother flies in, the chicks open their beaks, she leaves
         const nt = NEST_TREE[j]; const u = still ? 0.3 : fr(t / 16 + j * 0.37); const was = mother[j].u; mother[j].u = u;
-        const feed = alive(j, 12) ? sm((u - 0.22) / 0.04) * (1 - sm((u - 0.4) / 0.04)) : 0; const on = alive(j, 12) ? 1 : 0;
-        put(M, o.nest + j * 2, nt.x, nt.y, nt.z, 0.48, 0.34, 0.2, on); // the nest
-        for (let c = 0; c < 2; c++) put(S, o.chick + j * 2 + c, nt.x + Math.cos(nt.a) * (c ? 0.07 : -0.07), nt.y + 0.07 + 0.07 * feed + (still ? 0 : 0.012 * Math.sin(t * 3 + c + j)), nt.z - Math.sin(nt.a) * (c ? 0.07 : -0.07), 1, 0.86, 0.4, on);
+        const on = alive(j, 12) ? 1 : 0; const feed = on * Math.max(sm((u - 0.22) / 0.04) * (1 - sm((u - 0.4) / 0.04)), ans);
+        const tx = Math.cos(nt.a); const tz = -Math.sin(nt.a); const nx = Math.sin(nt.a); const nz = Math.cos(nt.a); // along the branch's face, and out from it
+        const lift = 0.025 * feed; // the nest is a painted sprite (a twig cup and two fluffy chicks, about a metre across) so it reads from the play camera; its beaks are warm dots that open wide when she comes
+        put(NST, j, nt.x + nx * 0.06, nt.y + 0.38 + lift, nt.z + nz * 0.06, 1, 1, 1, on);
+        put(G, o.nestG + j, nt.x, nt.y + 0.2, nt.z, 1, 0.85, 0.5, on * (0.3 + 0.25 * feed));
+        for (let c = 0; c < 2; c++) put(S, o.beak + j * 2 + c, nt.x + tx * (c ? 0.15 : -0.15) + nx * 0.14, nt.y + 0.36 + lift + 0.03 * feed, nt.z + tz * (c ? 0.15 : -0.15) + nz * 0.14, 0.95, 0.2, 0.05, on * (0.2 + 0.8 * feed));
         let mx = 0; let my = -200; let mz = 0; let ma = 0; // she flies in from one side (u 0..0.22), feeds (to 0.4), leaves to the other (to 0.6), then is away
         if (u < 0.6) {
           const k = u < 0.22 ? 1 - sm(u / 0.22) : u < 0.4 ? 0 : sm((u - 0.4) / 0.2); const sgn = u < 0.4 ? 1 : -1; const fx = Math.cos(nt.a + 1.2); const fz = Math.sin(nt.a + 1.2);
           mx = nt.x + sgn * fx * 4.5 * k; mz = nt.z + sgn * fz * 4.5 * k; my = nt.y + 0.2 + 1.5 * k + 3.6 * k * (1 - k); ma = on * (1 - 0.2 * k);
         }
-        put(M, o.nest + j * 2 + 1, mx, my, mz, 0.38, 0.55, 0.78, ma);
+        put(M, o.nest + j, mx, my, mz, 0.38, 0.55, 0.78, ma);
         if (!still && voice && was < 0.22 && u >= 0.22 && on && cat.ok && Math.hypot(cat.x - nt.x, cat.z - nt.z) < 16) voice.bird(j + 11);
       }
     } else if (sd === 1) {
@@ -162,6 +235,10 @@ export function createFest(ctx, env) {
         const c = i % 3; const a = alive(i, 14) ? sm(u * 10) * (1 - sm((u - 0.9) / 0.1)) : 0;
         put(S, o.leaf + i, live.x + 0.9 * Math.sin(u * 9 + i) + u * 1.6, live.y - 0.7 + 5.6 * (1 - u), live.z + 0.7 * Math.cos(u * 7 + i * 1.3), c === 0 ? 0.85 : c === 1 ? 0.78 : 0.62, c === 0 ? 0.62 : c === 1 ? 0.4 : 0.25, c === 0 ? 0.25 : c === 1 ? 0.18 : 0.14, a * 0.95);
       }
+      for (let i = 0; i < nBig; i++) { // a few big leaves turning slowly as they fall, the size of a paw
+        const u = still ? hx(i, 53) : fr(t / (21 + 9 * hx(i, 55)) + hx(i, 53)); railAt(i % 2, hx(i, 52), 0.3, live); const c = i % 3; const a = alive(i, 24) ? sm(u * 10) * (1 - sm((u - 0.9) / 0.1)) : 0;
+        put(M, o.bigLeaf + i, live.x + 0.8 * Math.sin(u * 7 + i * 1.7) + u * 1.4, live.y - 0.5 + 5 * (1 - u), live.z + 0.6 * Math.cos(u * 6 + i), c === 0 ? 0.9 : c === 1 ? 0.82 : 0.66, c === 0 ? 0.6 : c === 1 ? 0.38 : 0.22, c === 0 ? 0.2 : 0.14, a * 0.9);
+      }
     } else {
       for (let i = 0; i < nFrost; i++) { // frost glinting on the rail tops
         const f = FROST[i]; const tw = still ? 0.8 : 0.3 + 0.7 * Math.max(0, Math.sin(t * 0.8 + hx(i, 4) * TAU)) ** 2;
@@ -171,10 +248,10 @@ export function createFest(ctx, env) {
     }
     for (let i = 0; i < lanCount; i++) { // hanging lanterns: the cord and the paper body; she lands and they swing (more of them in autumn)
       const L = LANTERNS[i]; railAt(L.li, L.p, L.off, live); const sw = swayAt(t) * Math.sin(5 * t + i * 1.7) * 0.32 + (still ? 0 : 0.03 * Math.sin(t * 0.9 + i));
-      const glow = 0.55 + 0.45 * Math.min(1, rh.gold + rh.night);
+      const glow = 0.55 + 0.45 * Math.min(1, rh.gold + rh.night) + 0.7 * pulseAt(t); // (her meow makes every lantern glow a little brighter for a breath)
       put(S, o.lanCord + i, live.x, live.y + 0.08, live.z, 0.35, 0.25, 0.18, 0.95);
-      put(G, o.lanG + i, live.x + sw, live.y - 0.3 * Math.cos(sw), live.z + sw * 0.4, 1, 0.7, 0.3, 0.25 + 0.6 * glow);
-      put(M, o.lanBody + i, live.x + sw, live.y - 0.3 * Math.cos(sw), live.z + sw * 0.4, 1, 0.62 + 0.15 * glow, 0.28, 0.5 + 0.5 * glow);
+      put(G, o.lanG + i, live.x + sw, live.y - 0.3 * Math.cos(sw), live.z + sw * 0.4, 1, 0.7, 0.3, Math.min(1, 0.25 + 0.6 * glow));
+      put(M, o.lanBody + i, live.x + sw, live.y - 0.3 * Math.cos(sw), live.z + sw * 0.4, 1, 0.62 + 0.15 * Math.min(1, glow), 0.28, Math.min(1, 0.5 + 0.5 * glow));
     }
   }
   // ---- the day-part event ---------------------------------------------------------------------------------------------------------------------
@@ -190,8 +267,8 @@ export function createFest(ctx, env) {
   }
   // ---- a little sawdust rising from the half-built model (the props themselves are shapes: treehousetrim.js) --------------------------------------------
   function drawProps(t) {
-    const T = TABLE;
-    for (let i = 0; i < 2; i++) { const v = still ? i / 2 : fr(t / 6 + i / 2); put(S, o.dust + i, T.x + 0.2 + 0.08 * Math.sin(v * 5 + i), T.y + T.top + 0.1 + 0.55 * v, T.z, 0.95 * dim, 0.88 * dim, 0.7 * dim, Math.sin(v * Math.PI) * 0.8); }
+    const Tb = TABLE;
+    for (let i = 0; i < 2; i++) { const v = still ? i / 2 : fr(t / 6 + i / 2); put(S, o.dust + i, Tb.x + 0.3 + 0.1 * Math.sin(v * 5 + i), Tb.y + Tb.top + 0.2 + 0.7 * v, Tb.z, 0.95 * dim, 0.88 * dim, 0.7 * dim, Math.sin(v * Math.PI) * 0.8); }
   }
   // ---- surprises ----------------------------------------------------------------------------------------------------------------------------
   const sq = { on: false, li: 0, p: 0, dir: 1, t0: 0, rest: 0 };
@@ -210,15 +287,15 @@ export function createFest(ctx, env) {
   function drawBell(t) {
     const age = t - ringAt; const on = age >= 0 && age < 2.6;
     if (!on) { away(M, o.bellGlint); away(G, o.bellG); awayRange(S, o.bellRing, 6); return; }
-    const k = sm(age / 0.3) * (1 - sm((age - 1.2) / 1.4)); put(M, o.bellGlint, BELL.x, BELL.y, BELL.z, 1, 0.9, 0.55, 0.9 * k); put(G, o.bellG, BELL.x, BELL.y, BELL.z, 1, 0.85, 0.4, 0.8 * k);
+    const k = (sm(age / 0.3) * (1 - sm((age - 1.2) / 1.4))) * ringSoft; put(M, o.bellGlint, BELL.x, BELL.y, BELL.z, 1, 0.9, 0.55, 0.9 * k); put(G, o.bellG, BELL.x, BELL.y, BELL.z, 1, 0.85, 0.4, 0.8 * k);
     for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + age * 0.8; const r = 0.15 + 0.6 * sm(age / 1.8); put(S, o.bellRing + i, BELL.x + Math.cos(a) * r, BELL.y + Math.sin(a) * r * 0.9, BELL.z + 0.05, 1, 0.92, 0.6, 0.85 * (1 - sm((age - 0.4) / 2)) ); }
   }
   let ringAt = -99;
-  function ring(t) {
-    ringAt = t; nextBell = t + GAPS.bell;
+  function ring(t, soft = false) {
+    ringAt = t; ringSoft = soft ? 0.55 : 1; nextBell = soft ? Math.max(nextBell, t + 20) : t + GAPS.bell;
     const ac = audio && typeof audio.getContext === 'function' && !audio.isMuted?.() ? audio.getContext() : null; // the bell's own two soft strokes (only on the walk's real audio object)
     if (!ac || !ac.createOscillator || !ac.createGain || !takeVoice(ac.currentTime, 2.6)) return;
-    for (const [f, g, d] of [[262, 0.016, 2.6], [723, 0.004, 1.3]]) { const os = ac.createOscillator(); const gn = ac.createGain(); const at = ac.currentTime; os.type = 'sine'; os.frequency.value = f; gn.gain.setValueAtTime(0.0001, at); gn.gain.exponentialRampToValueAtTime(g, at + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, at + d); os.connect(gn); gn.connect(audio.getMaster?.() ?? ac.destination); os.start(at); os.stop(at + d + 0.05); }
+    for (const [f, g0, d] of [[262, 0.016, 2.6], [723, 0.004, 1.3]]) { const g = g0 * (soft ? 0.45 : 1); const os = ac.createOscillator(); const gn = ac.createGain(); const at = ac.currentTime; os.type = 'sine'; os.frequency.value = f; gn.gain.setValueAtTime(0.0001, at); gn.gain.exponentialRampToValueAtTime(g, at + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, at + d); os.connect(gn); gn.connect(audio.getMaster?.() ?? ac.destination); os.start(at); os.stop(at + d + 0.05); }
   }
   function drawPeek(t) {
     if (!pk.on) { away(M, o.peekFace); awayRange(S, o.peekS, 4); return; }
@@ -229,6 +306,73 @@ export function createFest(ctx, env) {
     const gy = ctx.ground?.y ? ctx.ground.y(bx, bz) : 0; const blink = fr(age / 2.4) < 0.07 ? 0 : 1; const ear = fr(age / 3) < 0.15 ? 0.03 * Math.sin(age * 20) : 0;
     put(M, o.peekFace, bx, gy + 0.5, bz, 0.85, 0.6, 0.35, 1);
     for (let e = 0; e < 2; e++) { const sg = e ? 1 : -1; put(S, o.peekS + e, bx + px * sg * 0.1, gy + 0.7 + (e ? ear : 0), bz + pz * sg * 0.1, 0.6, 0.4, 0.22, 1); put(S, o.peekS + 2 + e, bx + px * sg * 0.055 - pk.ux * 0.1, gy + 0.53, bz + pz * sg * 0.055 - pk.uz * 0.1, 0.25, 0.75, 0.3, blink); }
+  }
+  // ---- pass 12: the three little bursts (dust from a bridge, leaf-dust from a landing, leaves from a branch), the squirrel that pops up, the tea party ----------------------
+  const bst = { sift: { t0: -99, x: 0, y: 0, z: 0, on: false }, puff: { t0: -99, x: 0, y: 0, z: 0, on: false }, drop: { t0: -99, x: 0, y: 0, z: 0, on: false } };
+  const burst = (b, t, x, y, z) => { b.t0 = t; b.x = x; b.y = y; b.z = z; };
+  function drawBursts(t) {
+    let b = bst.sift; let age = t - b.t0;
+    if (age >= 0 && age < 1.8) { b.on = true; const u = age / 1.8; for (let i = 0; i < nSift; i++) put(S, o.sift + i, b.x + (hx(i, 62) - 0.5) * 1.1 + 0.2 * u * Math.sin(i), b.y - 0.05 - 1.4 * u * (0.55 + 0.45 * hx(i, 63)), b.z + (hx(i, 64) - 0.5) * 0.8, 0.62, 0.5, 0.3, Math.sin(u * Math.PI) * 0.95); } else if (b.on) { b.on = false; awayRange(S, o.sift, nSift); }
+    b = bst.puff; age = t - b.t0;
+    if (age >= 0 && age < 1.4) { b.on = true; const u = age / 1.4; for (let i = 0; i < nPuff; i++) { const a = (i / nPuff) * TAU + hx(i, 65); const r = 0.15 + 0.75 * sm(u * 1.4) * (0.7 + 0.3 * hx(i, 66)); put(S, o.puff + i, b.x + Math.cos(a) * r, b.y + 0.1 + 0.5 * u * (0.6 + 0.4 * hx(i, 67)), b.z + Math.sin(a) * r, i % 2 ? 0.38 : 0.66, i % 2 ? 0.58 : 0.56, i % 2 ? 0.14 : 0.3, (1 - sm(u)) * 0.95); } } else if (b.on) { b.on = false; awayRange(S, o.puff, nPuff); }
+    b = bst.drop; age = t - b.t0;
+    if (age >= 0 && age < 2.4) { b.on = true; for (let i = 0; i < nDrop; i++) { const u = Math.min(1, Math.max(0, (age - 0.15 * i) / 1.8)); put(S, o.drop + i, b.x + (hx(i, 68) - 0.5) * 1.6 + 0.35 * Math.sin(u * 9 + i * 2), b.y + 2.6 - 2.45 * u, b.z + (hx(i, 69) - 0.5) * 1.6, i % 2 ? 0.45 : 0.72, i % 2 ? 0.6 : 0.4, i % 2 ? 0.1 : 0.05, sm(u * 8) * (1 - sm((u - 0.85) / 0.15)) * 0.95); } } else if (b.on) { b.on = false; awayRange(S, o.drop, nDrop); }
+  }
+  const pop = { on: false, t0: 0, x: 0, z: 0, ux: 0, uz: 1 };
+  function startPop(t) { // a squirrel pops up at the foot of the nearest tree, sits up a moment and ducks away again
+    let best = null; let bd = 14; for (const k of TREES) { const d = Math.hypot(cat.x - k.x, cat.z - k.z) - k.r; if (d > 1.8 && d < bd) { bd = d; best = k; } }
+    popN++; nextPop = t + GAPS.pop; if (!best || hx(popN, 71) > 0.85) return;
+    const dx = cat.x - best.x; const dz = cat.z - best.z; const d = Math.hypot(dx, dz) || 1;
+    Object.assign(pop, { on: true, t0: t, ux: dx / d, uz: dz / d, x: best.x + (dx / d) * (best.r + 0.12), z: best.z + (dz / d) * (best.r + 0.12) });
+  }
+  function drawPop(t) {
+    if (!pop.on) { away(M, o.pop); away(M, o.pop + 1); return; }
+    let age = t - pop.t0; if (age < 2.9 && cat.ok && Math.hypot(cat.x - pop.x, cat.z - pop.z) < 1.5) { pop.t0 = t - 2.9; age = 2.9; } // she comes close: it ducks
+    if (age > 3.5) { pop.on = false; away(M, o.pop); away(M, o.pop + 1); return; }
+    const k = sm(age / 0.5) * (1 - sm((age - 2.9) / 0.5)); const gy = ctx.ground?.y ? ctx.ground.y(pop.x, pop.z) : 0; const twitch = 0.05 * Math.sin(age * 7);
+    put(M, o.pop, pop.x, gy + 0.05 + 0.2 * k, pop.z, 0.54, 0.35, 0.2, k); put(M, o.pop + 1, pop.x - pop.ux * 0.08 + twitch, gy + 0.2 + 0.28 * k, pop.z - pop.uz * 0.08, 0.78, 0.58, 0.38, k);
+  }
+  function drawTea(t) {
+    if (!tea) return;
+    const dk = Math.min(1, rh.gold + rh.night); const k = still ? (dk > 0.4 ? 1 : 0) : sm((dk - 0.2) / 0.25); // it appears as the gold hour turns to dusk and stays through the night
+    if (k <= 0.001) { if (teaShown) { teaShown = false; away(TT, 0); for (let i = 0; i < 3; i++) away(TC, i); awayRange(S, o.steam, nSteam); awayRange(S, o.teaB, 6); awayRange(M, o.teaL, 2); awayRange(G, o.teaG, 3); } return; }
+    teaShown = true; const ph = still ? 0 : t; const tb = TEA_PLAN.table;
+    put(TT, 0, tb.x, tb.y, tb.z, 1, 1, 1, k); for (let i = 0; i < 3; i++) { const c = TEA_PLAN.chairs[i]; put(TC, i, c.x, c.y, c.z, 1, 1, 1, k); }
+    for (let i = 0; i < nSteam; i++) { const u = still ? i / nSteam : fr(t / 3.2 + i / nSteam); const sp = TEA_PLAN.kettleSpout; put(S, o.steam + i, sp.x + 0.05 * Math.sin(u * 6 + i) + 0.1 * u, sp.y + 0.7 * u, sp.z + 0.03 * Math.cos(u * 5 + i), 0.95, 0.95, 0.98, k * Math.sin(u * Math.PI) * 0.6); }
+    for (let i = 0; i < 6; i++) { const b = TEA_PLAN.bulbs[i]; put(S, o.teaB + i, b.x, b.y, b.z, 1, 0.86, 0.5, k * (still ? 0.9 : 0.5 + 0.5 * Math.sin(ph * 2.2 + i * 1.9) ** 2)); }
+    const fl = still ? 1 : 0.92 + 0.08 * Math.sin(ph * 3.3);
+    for (let i = 0; i < 2; i++) { const l = TEA_PLAN.lanterns[i]; put(M, o.teaL + i, l.x, l.y, l.z, 1, 0.7, 0.3, k * 0.95 * fl); put(G, o.teaG + i, l.x, l.y, l.z, 1, 0.72, 0.32, k * 0.7 * fl); }
+    put(G, o.teaG + 2, tb.x, tb.y + 0.1, tb.z, 1, 0.78, 0.45, k * 0.35 * fl);
+  }
+  // her meow, answered (pending until the next frame, which knows the time), and the pounce's start and end
+  function answer(t) {
+    if (still || t - meowAt < GAPS.answer) return;
+    meowAt = t; echoDue = t + 1.1;
+    if (sd === 0 && voice && cat.ok) for (let j = 0; j < nNest; j++) if (alive(j, 12) && Math.hypot(cat.x - NEST_TREE[j].x, cat.z - NEST_TREE[j].z) < 16) { voice.bird(j + 21); break; } // a chick calls back
+    if (t >= nextPop && !sq.on && !pop.on && rh.night < 0.5 && cat.ok && !busy()) startPop(t);
+  }
+  function knock(strength) { // a small wooden knock, on the walk's own audio object only
+    const ac = audio && typeof audio.getContext === 'function' && !audio.isMuted?.() ? audio.getContext() : null;
+    if (!ac || !ac.createOscillator || !ac.createGain || !takeVoice(ac.currentTime, 0.3)) return;
+    const os = ac.createOscillator(); const gn = ac.createGain(); const at = ac.currentTime; os.type = 'triangle'; os.frequency.setValueAtTime(210, at); os.frequency.exponentialRampToValueAtTime(120, at + 0.1);
+    gn.gain.setValueAtTime(0.0001, at); gn.gain.exponentialRampToValueAtTime(0.012 + 0.012 * strength, at + 0.008); gn.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
+    os.connect(gn); gn.connect(audio.getMaster?.() ?? ac.destination); os.start(at); os.stop(at + 0.2);
+  }
+  function touch(t, x, y, z, strength) { // she lands on a platform or a bridge: the knock and a puff of leaf-dust (the puff only while motion is allowed: this runs only then)
+    if (t - lastTouch < GAPS.touch || !onWood(x, y, z)) return;
+    lastTouch = t; burst(bst.puff, t, x, y, z); knock(strength);
+  }
+  function hop(t) { // a pounce begins: on a bridge dust sifts down and the lanterns sway; a few leaves drop from a branch overhead
+    if (!cat.ok) return; const q = { p: 0, d: 0, y: 0 };
+    for (let li = 0; li < LINES.length; li++) { bridgeParam(li, cat.x, cat.z, q); if (q.d < 0.9 && Math.abs(cat.y - q.y) < 1.2) { burst(bst.sift, t, cat.x, cat.y, cat.z); swingT = t; swingK = Math.max(swingK * 0.5, 0.45); break; } }
+    if (t - bst.drop.t0 > 2.5) burst(bst.drop, t, cat.x, cat.y, cat.z);
+  }
+  function moves(t, session) {
+    const pt = session ? +session.pounceTime || 0 : 0;
+    if (pt > 0 && prevPt <= 0) hop(t); else if (pt <= 0 && prevPt > 0 && cat.ok) touch(t, cat.x, cat.y, cat.z, 0.5);
+    prevPt = pt;
+    if (meowPending) { meowPending = false; answer(t); }
+    if (echoDue > 0 && t >= echoDue) { echoDue = -1; if (t - ringAt > 3.2 && !busy()) ring(t, true); }
   }
   const prevP = [-1, -1]; const bpa = { p: 0, d: 0, y: 0 };
   function surprises(t) {
@@ -248,31 +392,35 @@ export function createFest(ctx, env) {
       if (d > 5.5 && d < 13) { nextPeek = t + GAPS.peek; peekCount++; if (hx(peekCount, 41) < 0.6) Object.assign(pk, { on: true, t0: t, side: hx(peekCount, 42) < 0.5 ? -1 : 1, ux: dx / d, uz: dz / d }); }
     }
   }
-  clock(0); drawSeason(0); drawEvent(0); drawProps(0); drawSquirrel(0, 0); drawBell(0); drawPeek(0); for (const Gx of [S, M, G]) { Gx.geo.attributes.position.needsUpdate = true; Gx.geo.attributes.color.needsUpdate = true; }
+  clock(0); drawSeason(0); drawEvent(0); drawProps(0); drawSquirrel(0, 0); drawBell(0); drawPeek(0); drawBursts(0); drawPop(0); drawTea(0); for (const Gx of PTS) { Gx.geo.attributes.position.needsUpdate = true; Gx.geo.attributes.color.needsUpdate = true; }
 
   let lastX = 0; let lastZ = 0; let haveLast = false;
   return {
     counts: { s: cnt.s, m: cnt.m, g: cnt.g, season: SEASON_NAMES[sd] },
-    state: { sq, pk, get ringAt() { return ringAt; } },
-    update(t, dt, catPos) {
+    state: { sq, pk, pop, bst, get ringAt() { return ringAt; }, get meowAt() { return meowAt; } },
+    /** she meowed: the next frame answers (the bell's soft echo, the lanterns' pulse, a chick's call, maybe a squirrel) */
+    meow() { if (!still) meowPending = true; },
+    update(t, dt, catPos, session = null) {
       if (still) return; // one still frame was drawn at the start
       clock(t);
       if (catPos && Number.isFinite(catPos.x) && Number.isFinite(catPos.z)) {
         const mv = haveLast ? Math.hypot(catPos.x - lastX, catPos.z - lastZ) : 0; if (dt > 0 && mv < 3) cat.speed = mv / dt; // a jump of a few metres is a hop through a door, not a stride
         stillFor = cat.speed < 0.3 ? stillFor + dt : 0; cat.x = catPos.x; cat.y = catPos.y; cat.z = catPos.z; cat.ok = true; lastX = catPos.x; lastZ = catPos.z; haveLast = true;
       } else cat.ok = false;
-      surprises(t);
-      drawSeason(t); drawEvent(t); drawProps(t); drawSquirrel(t, dt); drawBell(t); drawPeek(t);
-      for (const Gx of [S, M, G]) { Gx.geo.attributes.position.needsUpdate = true; Gx.geo.attributes.color.needsUpdate = true; }
+      moves(t, session); surprises(t);
+      drawSeason(t); drawEvent(t); drawProps(t); drawSquirrel(t, dt); drawBell(t); drawPeek(t); drawBursts(t); drawPop(t); drawTea(t);
+      for (const Gx of PTS) { Gx.geo.attributes.position.needsUpdate = true; Gx.geo.attributes.color.needsUpdate = true; }
     },
     /** she has landed: lanterns and the swing sway (harder the nearer she is), a tiny ting */
     land(t, catPos) {
-      if (still || !catPos || t - swingT < GAPS.land) return;
+      if (still || !catPos) return;
+      touch(t, catPos.x, catPos.y, catPos.z, 1); // a landing on a platform knocks and puffs leaf-dust wherever it is
+      if (t - swingT < GAPS.land) return;
       let d = sd === 1 ? Math.hypot(catPos.x - SWING.x, catPos.z - SWING.z) : 99;
       for (let i = 0; i < lanCount; i++) { railAt(LANTERNS[i].li, LANTERNS[i].p, 0, live); d = Math.min(d, Math.hypot(catPos.x - live.x, catPos.z - live.z)); }
       const k = sm(1 - d / 15); if (k <= 0.05) return;
       swingT = t; swingK = Math.max(0.35, k); if (voice) voice.chime(70, 1.8);
     },
-    dispose() { scene.remove(S.pts, M.pts, G.pts); for (const Gx of [S, M, G]) { Gx.geo.dispose(); Gx.pts.material.dispose(); } },
+    dispose() { for (const Gx of PTS) scene.remove(Gx.pts); for (const Gx of PTS) { Gx.geo.dispose(); if (Gx.pts.material.map && Gx.pts.material.map !== dot) Gx.pts.material.map.dispose(); Gx.pts.material.dispose(); } },
   };
 }

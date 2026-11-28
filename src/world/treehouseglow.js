@@ -274,22 +274,22 @@ float talGlow = 0.0;
   float sp = uSeason.x; float su = uSeason.y; float au = uSeason.z; float wi = uSeason.w;
   // THE YEAR: summer deepens the greens, spring freshens them, autumn warms them, winter frosts what faces up
   diffuseColor.rgb *= mix(vec3(1.0), ${leaves ? 'vec3(0.9, 1.1, 0.86)' : 'vec3(1.02, 1.03, 0.96)'}, su * 0.7);
-  ${leaves ? 'diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0, 1.08, 0.92), sp * 0.6) * mix(vec3(1.0), vec3(1.1, 0.95, 0.78), au * 0.5);' : ''}
+  ${leaves ? 'diffuseColor.rgb *= mix(vec3(1.0), vec3(1.04, 1.12, 0.94), sp * 0.9) * mix(vec3(1.0), vec3(1.14, 0.92, 0.72), au * 0.8);' : ''}
   // FLOOR MIST: a pale haze low round the stilts, trunk feet and the undersides of the decks, thickest on the ground
   float mst = (1.0 - smoothstep(0.0, 1.25 + 2.4 * uNt, vTw.y)) * (1.0 - 0.85 * clamp(vNw.y, 0.0, 1.0)) * (0.8 + 0.2 * sin(vTw.x * 0.5 + vTw.z * 0.4 + uTime * 0.3));
   diffuseColor.rgb *= mix(vec3(1.0), vec3(0.8, 0.88, 1.12), uNt); // night: the moon's blue
   mst *= 1.0 + 0.9 * uNt; diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.72, 0.8, 0.82), vec3(0.34, 0.46, 0.8), uNt), 0.32 * mst);
   ${leaves ? `float n = sin(vTw.x * 0.21 + 1.3) * sin(vTw.z * 0.19 + 0.4) + 0.6 * sin(vTw.x * 0.07 + vTw.z * 0.11);
   float popK = au + 0.2 * wi + 0.08 * su;
-  float pop = smoothstep(0.2 - 0.3 * au, 0.7 - 0.25 * au, n) * smoothstep(3.5, 8.0, vTw.y) * min(1.0, popK);
+  float pop = smoothstep(0.0 - 0.4 * au, 0.55 - 0.3 * au, n) * smoothstep(3.5, 8.0, vTw.y) * min(1.0, popK);
   vec3 fall = mix(vec3(0.95, 0.62, 0.14), vec3(0.82, 0.3, 0.1), smoothstep(-0.3, 0.6, sin(vTw.x * 0.33 - vTw.z * 0.27)));
   fall = mix(fall, vec3(0.62, 0.12, 0.07), au * smoothstep(0.1, 0.7, sin(vTw.x * 0.17 + vTw.z * 0.23)) * 0.8);
   float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
   diffuseColor.rgb = mix(diffuseColor.rgb, fall * (0.5 + lum * 1.4), pop * 0.88);
   float nb = sin(vTw.x * 0.17 + 2.1) * sin(vTw.z * 0.23 + 0.9) + 0.5 * sin(vTw.x * 0.09 - vTw.z * 0.08);
-  float bl = smoothstep(0.0, 0.5, nb) * smoothstep(2.5, 7.0, vTw.y) * sp;
+  float bl = smoothstep(-0.55, 0.15, nb) * smoothstep(2.5, 7.0, vTw.y) * sp;
   vec3 blos = mix(vec3(1.0, 0.58, 0.74), vec3(1.0, 0.88, 0.92), smoothstep(-0.3, 0.4, sin(vTw.x * 0.4 + vTw.z * 0.3)));
-  diffuseColor.rgb = mix(diffuseColor.rgb, blos * (0.85 + lum * 1.2), bl * 0.9);
+  diffuseColor.rgb = mix(diffuseColor.rgb, blos * (0.9 + lum * 1.3), bl * 0.95);
   float frl = wi * (0.25 + 0.6 * smoothstep(0.3, 0.95, vNw.y)) * (0.55 + 0.45 * sin(vTw.x * 0.2) * sin(vTw.z * 0.17));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.92, 0.97), frl * 0.75);` : `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.94, 0.98), wi * smoothstep(0.6, 0.95, vNw.y) * 0.85);`}
   // VISTA: a warm grade, three bands of haze (warm near, green between, blue far) and the frame's edges dimmed (the leaves there go deeper green, a frame of boughs round the picture)
