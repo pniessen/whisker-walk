@@ -58,16 +58,16 @@ export const puff = (d) => (d < 0 || d > 1.2 ? 0 : Math.exp(-3.2 * d) * (0.55 + 
 
 // ---- the field desk (still pieces in stage b's non-casting bucket) ---------------------------------------------------------------------------------------------------
 const DECK = P.LODGE.deck + 0.1;
-export const DESK = Object.freeze({ herbs: Object.freeze({ x0: -10.8, x1: -9.0, z: P.LODGE.z1 - 0.4, y: DECK + 1.9 }), journal: Object.freeze([-8.3, 21.5]) });
-const HERBS = Object.freeze([0x6a9a3a, 0x9ab060, 0xa07ac0, 0xd8b84a, 0x4f8a50, 0xc86a8a]);
+export const DESK = Object.freeze({ herbs: Object.freeze({ x0: -7.5, x1: -4.8, z: P.LODGE.z1 - 0.4, y: DECK + 1.5 }), journal: Object.freeze([-8.3, 21.5]) });
+const HERBS = Object.freeze([0x3f8a2a, 0x8aa040, 0x8a4ac8, 0xe0a820, 0x2f7a40, 0xd8407a]);
 /** The desk's pieces: [geometry, hex, jitter], placed in the world. Pure. */
 export function beauty12Parts() {
   const out = [];
   const put = (geo, hex, j = 0) => out.push([geo, hex, j]);
   const F = [0, 0, 1];
   { const { x0, x1, z, y } = DESK.herbs; // a cord, and six small bundles hung head-down from it
-    put(tri3([x0, y, z], [x1, y, z], [x1, y - 0.04, z], F), 0x8a6a3e); put(tri3([x0, y, z], [x1, y - 0.04, z], [x0, y - 0.04, z], F), 0x8a6a3e);
-    for (let i = 0; i < HERBS.length; i++) { const x = x0 + 0.15 + i * ((x1 - x0 - 0.3) / (HERBS.length - 1)); put(new THREE.ConeGeometry(0.14, 0.66, 4, 1, true).rotateX(Math.PI).rotateY(i).translate(x, y - 0.4, z), HERBS[i], i); }
+    put(tri3([x0, y + 0.04, z], [x1, y + 0.04, z], [x1, y - 0.06, z], F), 0xf6efd2); put(tri3([x0, y + 0.04, z], [x1, y - 0.06, z], [x0, y - 0.06, z], F), 0xf6efd2); // pass 14: a pale, thicker cord, so it does not blend into the bunting behind it
+    for (let i = 0; i < HERBS.length; i++) { const x = x0 + 0.15 + i * ((x1 - x0 - 0.3) / (HERBS.length - 1)); put(new THREE.ConeGeometry(0.17, 0.74, 4, 1, true).rotateX(Math.PI).rotateY(i).translate(x, y - 0.44, z), HERBS[i], i); }
   }
   { const [x, z] = DESK.journal; const y = P.jungleY(x, z) + 0.035; const yaw = 0.5; const K = 1.6; const r = (px, pz) => [x + Math.cos(yaw) * px * K + Math.sin(yaw) * pz * K, y, z - Math.sin(yaw) * px * K + Math.cos(yaw) * pz * K]; // drawn at 1.6 times so it reads from the walk's camera
     const q = (a, b, c, d, hex, lift = 0) => { const L = (p) => [p[0], p[1] + lift, p[2]]; put(tri3(L(a), L(b), L(c)), hex); put(tri3(L(a), L(c), L(d)), hex); };
