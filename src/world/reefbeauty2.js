@@ -25,6 +25,7 @@ export const SHOALS = Object.freeze([
 ]);
 export const SHOAL_COUNT = Object.freeze({ high: 1, low: 0.6, lite: 0.35 });
 export const SCATTER = Object.freeze({ radius: 5, push: 1.3, snap: 5, settle: 0.7 });
+export const NOTICE = Object.freeze({ radius: 9, pull: 0.35, flash: 0.7 }); // pass 3: a shoal within nine metres turns its sides to her and drifts a little toward her
 export const TRAIL = Object.freeze({ pool: 28, life: 1.6, gap: 0.07 });
 // Sealab portholes (reeflabhull.js): north, south and west faces; the floor stands LAB_FLOOR_Y over the seabed's zero.
 const LAB = Object.freeze({ minX: -0.5, minZ: -39.5, maxZ: -29.5, y: 0.45 + 2.0, pad: 0.7 });
@@ -115,23 +116,27 @@ export function createReefBeauty2({ scene, reducedMotion = false, rung = 'high' 
   const mid = new THREE.Color();
 
   const drawShoal = (t, cat, dt) => {
+    const tt0 = t;
     let i = 0;
     SHOALS.forEach((s, si) => {
       for (let j = 0; j < counts[si]; j++, i++) {
+        let noticed = 0;
         glintPose(s, j + si * 200, t, pose);
         if (!reducedMotion && cat) {
           const dx = pose.x - cat.x; const dy = pose.y - (cat.y + 0.5); const dz = pose.z - cat.z;
           const d = Math.hypot(dx, dy, dz) || 0.001;
           const near = d < SCATTER.radius;
           const push = near ? (SCATTER.radius - d) * SCATTER.push : 0;
+          const curious = !near && d < NOTICE.radius ? Math.sin(((NOTICE.radius - d) / (NOTICE.radius - SCATTER.radius)) * Math.PI) * NOTICE.pull : 0; // a drift toward her, strongest between the two rings
           const rate = Math.min(1, dt * (near ? SCATTER.snap : SCATTER.settle));
           const o = i * 3;
-          off[o] += ((dx / d) * push - off[o]) * rate;
-          off[o + 1] += ((dy / d) * push * 0.5 - off[o + 1]) * rate;
-          off[o + 2] += ((dz / d) * push - off[o + 2]) * rate;
+          off[o] += ((dx / d) * (push - curious) - off[o]) * rate;
+          off[o + 1] += ((dy / d) * (push - curious) * 0.5 - off[o + 1]) * rate;
+          off[o + 2] += ((dz / d) * (push - curious) - off[o + 2]) * rate;
+          noticed = d < NOTICE.radius ? 1 - d / NOTICE.radius : 0;
         }
         sp.setXYZ(i, pose.x + off[i * 3], pose.y + off[i * 3 + 1], pose.z + off[i * 3 + 2]);
-        const f = pose.flash;
+        const f = Math.min(1, pose.flash + noticed * NOTICE.flash * (0.5 + 0.5 * Math.sin(tt0 * 3 + j))); // they flash their sides as she comes near
         const tn = TINT[si % TINT.length];
         sc.setXYZ(i, tn[0] * f, tn[1] * f, tn[2] * f);
       }
