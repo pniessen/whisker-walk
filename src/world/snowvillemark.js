@@ -197,15 +197,15 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
     for (let i = 0; i < glints.length; i++) {
       const g = glints[i]; const k = iGl + i; const near = nearness(Math.hypot(c.x - g.x, c.z - g.z), 14);
       const tw = motion ? Math.pow(0.5 + 0.5 * Math.sin(t * 2.1 + g.ph), 6) : 0.3; const fl2 = motion ? Math.exp(-Math.max(0, t - eave[g.ci].flash) * 2.6) * (t >= eave[g.ci].flash ? 1 : 0) : 0;
-      const a = Math.min(1, (0.25 + 0.6 * tw) * (0.4 + 0.6 * near) + fl2);
-      col[k * 4] = ICE[0]; col[k * 4 + 1] = ICE[1]; col[k * 4 + 2] = ICE[2]; col[k * 4 + 3] = a; scl[k] = a > 0.02 ? (0.3 + 0.25 * fl2) * SZ : 0;
+      const a = Math.min(1, (0.4 + 0.6 * tw) * (0.55 + 0.45 * near) + fl2); // (pass 12: the glints read a little more)
+      col[k * 4] = ICE[0]; col[k * 4 + 1] = ICE[1]; col[k * 4 + 2] = ICE[2]; col[k * 4 + 3] = a; scl[k] = a > 0.02 ? (0.42 + 0.3 * fl2) * SZ : 0;
     }
-    const dark = 0.7 + 0.3 * night;
+    const dark = 0.8 + 0.4 * night;
     for (let i = 0; i < spills.length; i++) {
       const s = spills[i]; const k = iSp + i; const near = nearness(Math.hypot(c.x - s.x, c.z - s.z), 9);
       s.w += (near - s.w) * Math.min(1, d * 3);
-      const a = (0.09 + 0.3 * s.w) * dark * (motion ? 1 + 0.07 * Math.sin(t * 1.7 + s.ph) : 1);
-      col[k * 4 + 3] = a; scl[k] = 2.3 * SZ;
+      const a = (0.15 + 0.34 * s.w) * dark * (motion ? 1 + 0.07 * Math.sin(t * 1.7 + s.ph) : 1);
+      col[k * 4 + 3] = a; scl[k] = 2.9 * SZ;
     }
     geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = geo.attributes.aS.needsUpdate = geo.attributes.aK.needsUpdate = true;
   }

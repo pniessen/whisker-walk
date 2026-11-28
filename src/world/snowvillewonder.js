@@ -36,7 +36,8 @@ export function seasonOf(date = new Date()) {
 export const WONDER = Object.freeze({ first: 150, min: 170, span: 110, kinds: Object.freeze(['aurora', 'bells', 'globe', 'sleigh']) });
 export const DUR = Object.freeze({ aurora: 60, bells: 8, globe: 7, sleigh: 17 });
 export const POOL = Object.freeze({ ribbons: 3, per: 26, burst: 40, sleigh: 14, drips: 14, puddles: 8 });
-const AUR = POOL.ribbons * POOL.per; // the aurora's own dots (a Points of its own: it paints behind the whole village, over the sky)
+const AUR0 = POOL.ribbons * POOL.per; const AUR = AUR0 * 3; // (pass 12: each ribbon dot hangs two fainter dots below it: a curtain's folds)
+// the aurora's own dots (a Points of its own: it paints behind the whole village, over the sky)
 const EVENT_SLOTS = POOL.burst; // the other surprises share these (only one at a time)
 export const SLOTS = EVENT_SLOTS + POOL.drips + POOL.puddles;
 
@@ -150,11 +151,12 @@ export function createWonder({ scene, tier = null, reducedMotion = false, audio 
       const env = clamp01(Math.min(u / 9, (DUR.aurora - u) / 9));
       for (let r = 0; r < POOL.ribbons; r++) for (let j = 0; j < POOL.per; j++) {
         const i = r * POOL.per + j; const o = i * 3;
-        if (r >= nRib || j >= nPer) { aScl[i] = 0; continue; }
+        if (r >= nRib || j >= nPer) { aScl[i] = 0; aScl[AUR0 + i * 2] = aScl[AUR0 + i * 2 + 1] = 0; continue; }
         auroraAt(r, j * (POOL.per - 1) / (nPer - 1), u, cam.position.x, oy, cam.position.z, fx, fz, POOL.per, tmp);
         auroraTint(tmp.h, rgb); const v = env * Math.max(0.08, tmp.v);
         aPos[o] = tmp.x; aPos[o + 1] = tmp.y; aPos[o + 2] = tmp.z; aCol[i * 4] = rgb[0]; aCol[i * 4 + 1] = rgb[1]; aCol[i * 4 + 2] = rgb[2]; aCol[i * 4 + 3] = 0.95 * Math.min(1, v * 1.25);
         aScl[i] = (low ? 22 : 18) + 4 * Math.sin(j * 0.9 + u);
+        for (let q = 0; q < 2; q++) { const m = AUR0 + i * 2 + q; const o2 = m * 3; const fold = 0.5 + 0.5 * Math.sin(j * 1.3 + u * 0.7 + q * 2); aPos[o2] = tmp.x; aPos[o2 + 1] = tmp.y - (q + 1) * (6 + 2 * fold); aPos[o2 + 2] = tmp.z; aCol[m * 4] = rgb[0]; aCol[m * 4 + 1] = rgb[1]; aCol[m * 4 + 2] = rgb[2]; aCol[m * 4 + 3] = (0.55 - 0.22 * q) * Math.min(1, v * 1.25) * (0.6 + 0.4 * fold); aScl[m] = (low ? 14 : 12) + 3 * fold; }
       }
       aGeo.attributes.position.needsUpdate = true; aGeo.attributes.color.needsUpdate = true; aGeo.attributes.aS.needsUpdate = true;
     } else if (kind === 'sleigh') {

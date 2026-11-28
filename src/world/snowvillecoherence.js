@@ -1,6 +1,7 @@
 // SNOWVILLE, BEAUTY PASS 10: COHERENCE. No mesh, no new draw, no triangle: three small rules that keep passes 2 to 9 from piling up.
 //   * ONE GLOW BUDGET (glowScale): the additive layers (window and lamp halos, string lights, the vista's halo, the golden moment, her voice's puffs, the aurora) add up; past GLOW.cap they ease down together.
 //   * ONE EVENT RULE (eventGains): at most two event effects show at full strength; priority voice > golden moment > weather event > surprise > festival; the rest ease to 30%.
+//   * pass 12: the night life (snowvillenight.js) adds its lamps and lanterns to the glow sum (at most 0.5) and its owl and far bells take voices under the same cap.
 //   * (the sound cap lives in snowvillesound.js: at most four chime voices at once)
 import { SHARED } from './snowvillealive.js';
 
@@ -20,7 +21,7 @@ export function glowScale(sum) { return sum <= GLOW.cap ? 1 : Math.max(GLOW.floo
 const op = (pts, v) => { const m = pts?.material; if (m) m.opacity = v; };
 
 /** One per walk; call apply() once a frame after every layer's own update. */
-export function createCoherence({ weather, vista, rx, festival, wonder, halos = [] }) {
+export function createCoherence({ weather, vista, rx, festival, wonder, night = null, halos = [] }) {
   const on = {}; const gains = {}; let ease = { voice: 1, golden: 1, weather: 1, surprise: 1, festival: 1 }; let scale = 1;
   return {
     get gains() { return gains; }, get scale() { return scale; },
@@ -36,9 +37,10 @@ export function createCoherence({ weather, vista, rx, festival, wonder, halos = 
       for (const p of weather?.points ?? []) if (weather.state.kind || ease.weather < 0.999) op({ material: p.material }, ease.weather);
       op(wonder?.points, ease.surprise); op(festival?.points, ease.festival);
       // the glow budget: what each additive layer asks for (about 1 each at its brightest)
-      const sum = (halos.length ? 1.2 : 0) + (vista?.state?.w ?? 0) * 0.9 + (on.golden ? 0.9 : 0) + (on.voice ? 0.6 : 0) + (wonder?.state?.kind === 'aurora' ? 0.7 : 0) + (weather?.w?.glow ?? 1) - 1 + (on.festival ? 0.5 : 0);
+      const sum = (halos.length ? 1.2 : 0) + (vista?.state?.w ?? 0) * 0.9 + (on.golden ? 0.9 : 0) + (on.voice ? 0.6 : 0) + (wonder?.state?.kind === 'aurora' ? 0.7 : 0) + (weather?.w?.glow ?? 1) - 1 + (on.festival ? 0.5 : 0) + (night?.glow ?? 0); // (pass 12: the night life's lamps and lanterns count too, up to 0.5)
       scale = sm(scale, glowScale(sum));
       for (const h of halos) op(h, scale);
+      op(night?.points, Math.max(0.75, scale)); // (normal-blend sprites: they only ease a little)
       const vg = vista?.points?.[1]; if (vg) vg.material.opacity = on.golden ? 1 : scale;
     },
   };
