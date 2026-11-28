@@ -133,7 +133,7 @@ const TELEPORT = 25; // m/s: no ball rolls this fast
 const DOORS = [false, true].map((a) => [false, true].map((b) => Object.freeze({ secretOpen: a, wardrobeOpen: b })));
 
 export function createHouseLife(scene, house, {
-  reducedMotion = false, log = null, audio = null, toy = null, colliders = [], now, dusk = false, tier = null, rain = null, sun = null, fill = null, mood: moodForce = null,
+  reducedMotion = false, log = null, audio = null, toy = null, colliders = [], now, dusk = false, tier = null, rain = null, sun = null, fill = null, mood: moodForce = null, holidayDecor = 'auto',
 } = {}) {
   const { sections, sectionMeshes, panes } = house;
   const P = house.plan ?? OLD_HOUSE_PLAN; // the plan this house was built from (house.js)
@@ -196,6 +196,7 @@ export function createHouseLife(scene, house, {
     air.setTone?.(part.sun, dusk ? 1 : part.sunK * (1 - 0.5 * rainK));
     vista?.rebase();
   };
+  const cosy = { fire: 1, tick: 1 }; // beauty pass 11: the fire's and the clock's answers to her, read by the sound below and set by housefest.js
   const WOOD = new Set(['hall', 'library', 'parlour', 'bedroom', 'attic', 'livingroom', 'kids']);
   const sound = ST.story.createHouseSound(audio, {
     wood: P === OLD_HOUSE_PLAN ? P.rooms.filter((r) => WOOD.has(r.id)) : null,
@@ -208,6 +209,7 @@ export function createHouseLife(scene, house, {
     stairs: P.stairs,
     attic: P.rooms.find((r) => r.id === 'attic') ?? null,
     fire: P === OLD_HOUSE_PLAN ? { x: ST.story.FIRE.x, z: ST.story.FIRE.z } : null,
+    cosy,
   });
   const air = ST.story.createHouseAir(scene, { windows: P.windows, rooms: P.rooms, levels: house.levels, dusk: !!dusk, reducedMotion, mood: mood?.out ?? null });
   // beauty pass 7 (housevista.js): the photo vistas, and their golden moment
@@ -222,6 +224,9 @@ export function createHouseLife(scene, house, {
   const tales = glowLive && !dusk ? ST.story.createHouseTales({ audio, reducedMotion, rainy, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), mood: mood?.out ?? null, voice }) : null;
   // beauty pass 10 (housenight.js, the story stage): the house after dark by the real clock (the night grade, the shader's sofa cat and night-light, the hour's chime, the icebox's hum, the creaky step, a mouse, a rare shooting star); none on a dusk walk
   const night = glowLive && !dusk ? ST.story.createHouseNight({ audio, reducedMotion, low, bare: !!tier && (tier.rung ?? 0) >= 3, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), now: clockNow, part, voice, rooms: P.rooms, levels: P.levels ?? NONE, stairs: P.stairs }) : null;
+  // beauty pass 11 (housefest.js, the story stage): festive evenings by the game's holiday calendar and the Settings choice (the tree, stockings, menorah, string lights, pumpkins), the grate's evening embers, and cosy answers (the fire, the sofa cat, the clock, a carol from the piano); none on a dusk walk or the bare rung
+  const seasonNow = ST.story.seasonOf(day0);
+  const festive = glowLive && !dusk && (!tier || (tier.rung ?? 0) < 3) && voice ? ST.story.createHouseFest({ voice, audio, reducedMotion, low, lite: !!tier && tier.name === 'lite', fest: ST.story.festivalOf(holidayDecor, day0, seasonNow), season: seasonNow, part, mood: mood?.out ?? null, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), cosy, night: night?.out ?? null }) : null;
   const surprises = glowLive ? ST.story.createSurprises({ scene, audio, reducedMotion, low, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), floorY: (x, z) => floor.y(x, z) }) : null;
   const glowOpts = { still: reducedMotion, dusk: !!dusk, low, part: dusk ? null : part, rain: rainK, burst: 0, energy: 0, season: ST.story.seasonOf(day0), box: 0, cuckoo: 0, fireK: rhy.fire, warm: 1, mood: mood?.update(0, 0) };
   // beauty pass 5 (housealive.js): the creatures (none on a dusk walk), and the hall wall's standing for the robin's sill
@@ -316,6 +321,7 @@ export function createHouseLife(scene, house, {
     write();
     air.update(0, 0, drawing.full);
     if (night) { const o = night.update(0, catPos); glowOpts.night = o.night; glowOpts.star = o.star; }
+    if (festive) glowOpts.fest = festive.update(0, catPos);
     glow?.update(0, catPos, glowOpts);
     holdFades(catPos, camera.position);
     guard(catPos);
@@ -367,6 +373,7 @@ export function createHouseLife(scene, house, {
       voice?.update(dt, catPos, camera, session);
       if (tales) { const o = tales.update(dt, catPos); glowOpts.puzzle = o.puzzle; glowOpts.gust = o.gust; }
       if (night) { const o = night.update(dt, catPos); glowOpts.night = o.night; glowOpts.star = o.star; }
+      if (festive) glowOpts.fest = festive.update(dt, catPos);
       glow?.update(t, catPos, glowOpts);
       finds.update(dt, t, catPos, camera.position, partners); // after the camera's move: the bookcase's fade hold
       wingFinds.update(dt, t, catPos, partners, camera.position);
@@ -382,6 +389,7 @@ export function createHouseLife(scene, house, {
     guards,
     night, // beauty pass 10: the picture page forces the star and the mouse through it
     tales, // beauty pass 9: the picture page sets the jigsaw's pieces through it
+    festive, // beauty pass 11: the picture page plays the carol through it
     dispose() {
       tagRest.forEach((r, g) => { g.material.depthTest = r[0]; g.renderOrder = r[1]; });
       frontDoor.dispose();

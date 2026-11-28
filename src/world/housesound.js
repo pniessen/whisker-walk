@@ -46,7 +46,9 @@ const CRICKET_GAPS = Object.freeze([0.9, 0.2, 0.2, 1.1]);
 export const ARRIVE_CREAK_AT = 0.15;
 export const ARRIVE_CHIME_AT = 0.9; // the hall clock's ding, then its dong 0.7 s later
 
-export function createHouseSound(audio, { clock, stairs, attic, fire = null, wood = null, rain = false, part = null, rhythm = null, gust = null, mood = null }) {
+export function createHouseSound(audio, { clock, stairs, attic, fire = null, wood = null, rain = false, part = null, rhythm = null, gust = null, mood = null, cosy = null }) {
+  const cf = () => cosy?.fire ?? 1; // beauty pass 11 (housefest.js): sitting by the fire makes it crackle louder, and a meow by the clock makes it tick faster
+  const ct = () => cosy?.tick ?? 1;
   const ck = () => mood?.creak ?? 1; // beauty pass 6: the storm's draught makes the boards creak louder
   const pk = () => mood?.birds ?? 0; // and a sunny morning has more birds
   // each stair's footprint as numbers: x and z ranges
@@ -114,14 +116,14 @@ export function createHouseSound(audio, { clock, stairs, attic, fire = null, woo
       const d = clock ? Math.hypot(x - clock.x, z - clock.z) : Infinity; // a plan without a clock never ticks
       if (d < TICK_R) {
         if (tickIn <= 0) { audio.tick?.(0.6 * (1 - d / TICK_R) * (calm ? 0.5 : 1)); tickIn += 1; }
-        tickIn -= dt;
+        tickIn -= dt * ct();
       } else tickIn = 0;
 
       if (fire) {
         const f = Math.hypot(x - fire.x, z - fire.z);
         if (f < POP_R) {
           popIn -= dt;
-          if (popIn <= 0) { audio.tick?.(0.9 * (1 - f / POP_R) * (calm ? 0.5 : 1) * (rhythm ? rhythm.fire : 1)); popIn += POP_GAPS[popK++ % POP_GAPS.length]; burst = Math.max(burst, 1 - 0.7 * (f / POP_R)); }
+          if (popIn <= 0) { audio.tick?.(Math.min(1, 0.9 * (1 - f / POP_R) * (calm ? 0.5 : 1) * (rhythm ? rhythm.fire : 1) * cf())); popIn += POP_GAPS[popK++ % POP_GAPS.length]; burst = Math.max(burst, 1 - 0.7 * (f / POP_R)); }
         }
       }
       settleIn -= dt * (part?.night ? 2 : 1);
