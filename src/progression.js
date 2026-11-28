@@ -2,8 +2,8 @@ import { DEN_ITEMS, DEN_SPOTS } from './den.js';
 import { isPlainObject } from './plainobject.js';
 import { note, crumb } from './diagnostics.js';
 import { useCatKeyBackup, dropCatKeyBackup, applyKeyState } from './catkey.js';
-import { totalWalks } from './catrole.js';
-import { sanitizeCustomCats, sanitizeLook, CUSTOM_IDS, CUSTOM_MAX, CUSTOM_BASE, MORE_SLOTS_PRICE, CUSTOM_PERSONALITIES } from './customcats.js';
+import { totalWalks, sanitizeCatRole, isDefaultRole, catWalks, pickableRoles, STEPS } from './catrole.js';
+import { sanitizeCustomCats, sanitizeLook, CUSTOM_IDS, CUSTOM_MAX, CUSTOM_BASE, MORE_SLOTS_PRICE, CUSTOM_PERSONALITIES, roleFacts } from './customcats.js';
 import { sanitizeOutfits, wornNow, canSaveOutfit, nextOutfitId, OUTFIT_SLOTS } from './outfits.js';
 import { sanitizeUsage, bumpUsage, mergeUsage } from './usage.js';
 import { validPetName } from './net.js';
@@ -1942,6 +1942,38 @@ export function createProgression(storage) {
       cat.name = name;
       cat.personality = personality;
       cat.look = sanitizeLook(look);
+      save();
+      return true;
+    },
+    // A made cat's role (catrole.js). `change` = { pick, stem }: a key left out stays as it was; null
+    // clears it. A pick is taken only if she may be offered it now (or already holds it), a stem only
+    // as a position in the closed name list. Nothing else is touched: no walks, no paws. → true when
+    // the cat's role changed.
+    setCatRole(id, change = {}) {
+      const cat = state.customCats.find((c) => c.id === id);
+      if (!cat || !change || typeof change !== 'object') return false;
+      const cur = sanitizeCatRole(cat.catRole);
+      const next = { ...cur };
+      if (Object.hasOwn(change, 'pick')) {
+        const p = change.pick;
+        if (p !== null && !(typeof p === 'string' && (p === cur.pick || pickableRoles(roleFacts(state, catWalks(totalWalks(state.walks), cur))).includes(p)))) return false;
+        next.pick = p;
+      }
+      if (Object.hasOwn(change, 'stem')) next.stem = change.stem;
+      const clean = sanitizeCatRole(next);
+      if (Object.hasOwn(change, 'stem') && change.stem !== null && clean.stem !== change.stem) return false;
+      if (clean.pick === cur.pick && clean.stem === cur.stem) return false;
+      if (isDefaultRole(clean)) delete cat.catRole; else cat.catRole = clean;
+      save();
+      return true;
+    },
+    // The card for a step was shown (1 apprentice, 2 warrior): she does not see it again. Never lowers.
+    markRoleSeen(id, step) {
+      const cat = state.customCats.find((c) => c.id === id);
+      if (!cat || !Number.isInteger(step) || step < 1 || step >= STEPS.length) return false;
+      const cur = sanitizeCatRole(cat.catRole);
+      if (cur.seen >= step) return false;
+      cat.catRole = { ...cur, seen: step };
       save();
       return true;
     },

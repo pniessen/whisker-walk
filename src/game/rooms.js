@@ -16,7 +16,7 @@ import { rankFor, CATALOG } from '../progression.js';
 import { createNet, createSupabaseTransport, generateRoomCode, safeRemoteName } from '../net.js';
 import { seedFromCode } from '../rng.js';
 import { note } from '../diagnostics.js';
-import { catProfileFields, scarKey } from '../customcats.js';
+import { catProfileFields, scarKey, roleField } from '../customcats.js';
 import { roomAreaMove } from '../edition.js';
 import { BUILD_STAMP } from '../buildstamp.js';
 import { phrase } from '../clanphrases.js';
@@ -95,7 +95,7 @@ export function createRooms({
     const st = progression.state;
     // finds: this build's find-spots key (foundwear/spots/index.js), a number.
     // A room walk has finds only when every member carries the same one.
-    return { playerId: pid, petName: st.petName, ...catProfileFields(st, progression.catScars(scarKey(st))), finds: FIND_KEY, walkOn: WALK_ON, build: BUILD_STAMP, proto: COOP_PROTO };
+    return { playerId: pid, petName: st.petName, ...catProfileFields(st, progression.catScars(scarKey(st))), ...roleField(st), finds: FIND_KEY, walkOn: WALK_ON, build: BUILD_STAMP, proto: COOP_PROTO };
   }
 
   // Re-publish the room profile (a cat or accessory changed while a room is

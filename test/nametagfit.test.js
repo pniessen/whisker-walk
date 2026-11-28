@@ -389,6 +389,6 @@ describe('a partner tag on a phone', () => {
     expect(PARTNER_TAG_PX_MIN).toBeGreaterThan(TAG_PX_MIN);
     expect(PARTNER_TAG_PX_MIN).toBeLessThanOrEqual(TAG_PX_MAX);
     expect(PARTNER_TAG_PHONE_PX).toBeGreaterThan(500);
-    expect(readFileSync('src/remotecats.js', 'utf8')).toMatch(/const tag = makeNameTag\(profile\.petName\);\s*if \(tag\) \{\s*tag\.userData\.partner = true;/);
+    expect(readFileSync('src/remotecats.js', 'utf8')).toMatch(/const tag = makeNameTag\(profile\.petName(, [^\n]*)?\);\s*if \(tag\) \{\s*tag\.userData\.partner = true;/);
   });
 });
