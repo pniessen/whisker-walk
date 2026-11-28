@@ -390,6 +390,7 @@ export function createMarketLive(scene, area, opts = {}) {
       shownYaw: made[id].yaw, held: made[id].yaw, chasing: false, armR: 0,
     };
     treatRows.push(row);
+    if (spots[id]?.live) spots[id].live.row = row; // beauty pass 11: the square's life reads this row's st (bubble, cooing, shoo) so a stallholder who is busy with her does not also wave
     rowById[id] = row;
   }
   stalls.push({

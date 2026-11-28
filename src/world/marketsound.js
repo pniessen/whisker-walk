@@ -91,6 +91,8 @@ export const DAYPART = Object.freeze({ every: Object.freeze([2.2, 5]), until: 0.
 // louder (x 1 + gain k, down to a hush at lunch) and more often in the rush; and the fiddler's few bars when she sits to listen
 export const CROWD = Object.freeze({ gain: 0.7, quick: 0.5 });
 export const FIDDLE = Object.freeze({ gain: 0.03, ear: 7, notes: Object.freeze([[659.25, 0, 0.3], [783.99, 0.32, 0.3], [880, 0.64, 0.3], [783.99, 0.96, 0.3], [659.25, 1.28, 0.3], [587.33, 1.6, 0.3], [659.25, 1.92, 0.6]]) });
+// beauty pass 11: the music box's few bell notes (a lullaby in C), soft and high
+export const MUSICBOX = Object.freeze({ gain: 0.022, ear: 5, notes: Object.freeze([[1046.5, 0, 0.7], [1318.5, 0.5, 0.7], [1568, 1, 0.7], [1318.5, 1.5, 0.7], [1174.7, 2, 0.7], [1046.5, 2.5, 1.2]]) });
 export const CHIME = Object.freeze({ near: 2.3, gap: 7, gain: 0.014, f: Object.freeze([1760, 2637]), ring: 0.5 });
 // Beauty pass 5: the sound beds, one per zone, that cross-fade as she walks (the fountain's water, the flower stall's
 // bees, the fish stall's gulls, the bakery's bells), each a gain that eases toward her nearness to its spot
@@ -547,6 +549,13 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
       const l = loudness(d, FIDDLE.ear);
       if (!(l > 0)) return;
       withBus((c, now) => FIDDLE.notes.forEach(([f, at, len]) => tone(c, MUSIC.type, f, f, now + at, len, MUSIC.attack, FIDDLE.gain * l)));
+    },
+    // beauty pass 11: the music box plays a few bells for her (she sat still beside it at dusk); d her distance
+    musicBox(d = 0) {
+      if (gone || muted()) return;
+      const l = loudness(d, MUSICBOX.ear);
+      if (!(l > 0)) return;
+      withBus((c, now) => MUSICBOX.notes.forEach(([f, at, len]) => tone(c, 'sine', f, f, now + at, len, 0.01, MUSICBOX.gain * l)));
     },
     // the part of the day: 0 morning .. 1 evening (marketlife.js)
     setPart(p) {

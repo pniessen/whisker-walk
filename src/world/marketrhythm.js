@@ -90,7 +90,7 @@ export const CELLS = Object.freeze({ crate: 0, sack: 1, shutter: 2, porterA: 3, 
 export const SEASON_CELL = Object.freeze({ spring: CELLS.bucket, summer: CELLS.iceCream, autumn: CELLS.pumpkin, winter: CELLS.wreath });
 
 // ---- the sheet: 8 x 4 cells of 32 px, painted once with a few shapes each
-const CELL = 32; const COLS = 8; const ROWS = 4;
+export const CELL = 32; export const COLS = 8; export const ROWS = 4;
 function paintSheet(g) {
   const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const E = (c, x, y, rx, ry) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.3); g.fill(); };
@@ -147,20 +147,20 @@ function paintSheet(g) {
   at(CELLS.coin, () => { E('#e8b830', 16, 16, 5, 5); E('#fff0a0', 14, 14, 1.6, 1.6); });
 }
 
-function makeSheet() {
+export function makeSheet(paint = paintSheet) {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
   c.width = CELL * COLS; c.height = CELL * ROWS;
   const g = c.getContext('2d');
   if (!g) return null;
-  paintSheet(g);
+  paint(g);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
   return t;
 }
 
-const VERT = `
+export const VERT = `
 attribute float aCell; attribute float aSize; attribute float aFlip; attribute float aAlpha; attribute vec3 aTint;
 uniform float uPx;
 varying float vCell; varying float vFlip; varying float vA; varying vec3 vTint;
@@ -170,7 +170,7 @@ void main() {
   gl_Position = aAlpha < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
   gl_PointSize = clamp(aSize * uPx * projectionMatrix[1][1] / max(0.1, -mv.z), 1.0, 300.0);
 }`;
-const FRAG = `
+export const FRAG = `
 uniform sampler2D uAtlas; uniform vec3 uTone;
 varying float vCell; varying float vFlip; varying float vA; varying vec3 vTint;
 void main() {
@@ -211,7 +211,7 @@ const KID = { near: 3.4, secs: 2.6, gap: 30 };
 const PGN = { scare: 2.0, away: 1.9, speed: 1.1, back: 0.7, calm: 3.4 };
 const BARS = { still: 2.2, near: 4.4, secs: 6, gap: 40 };
 const PI = Math.PI;
-const LEFT = { up: [0.12, 0, -2.1], eat: [0.65, 0, -0.22], eatFore: [2.2, 0, 0] };
+const LEFT = { up: [0.12, 0, -2.4], eat: [0.65, 0, -0.22], eatFore: [2.2, 0, 0] };
 
 // createRhythm(scene, area, { reducedMotion, tier, season, dusk, night, ground }) -> { points, update(...), state, dispose() } | null
 export function createRhythm(scene, area, ctx = {}) {
@@ -365,11 +365,11 @@ export function createRhythm(scene, area, ctx = {}) {
         if (wave >= lunch && wave > 0) {
           const wv = Math.sin(t * 7);
           setBone(k, 0, LEFT.up[0], LEFT.up[1], LEFT.up[2], k.w);
-          setBone(k, 1, 0, 0, -(PI - 2.1 + 0.26 * wv), k.w);
+          setBone(k, 1, 0, 0, -(PI + LEFT.up[2] + 0.26 * wv), k.w);
         } else {
           setBone(k, 0, LEFT.eat[0], LEFT.eat[1], LEFT.eat[2], k.w);
           setBone(k, 1, LEFT.eatFore[0], LEFT.eatFore[1], LEFT.eatFore[2], k.w);
-          put(wI, p.x + fxs * 0.24, (k.rec.group.position.y) + 1.38, p.z + fzs * 0.24, 0.17, CELLS.bun, k.w);
+          put(wI, p.x + fxs * 0.24, (k.rec.group.position.y) + 1.38, p.z + fzs * 0.24, 0.3, CELLS.bun, k.w);
         }
       }
     }

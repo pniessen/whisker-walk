@@ -250,7 +250,7 @@
     camera.lookAt(c[3], c[4], c[5]);
     render();
     const hud = document.getElementById('hud');
-    if (hud) hud.textContent = `${DUSK ? 'dusk' : 'day'} · ${name} · ${v}`;
+    if (hud) hud.textContent = `${DUSK ? 'dusk' : 'day'} · ${name} · ${v}${window.__dbg ? ' ' + window.__dbg : ''}`;
     return name;
   };
   const plainShot = (name) => {
@@ -386,7 +386,9 @@
     const LT = Number(params.get('life'));
     const xz = params.has('cat') ? params.get('cat').split(',').map(Number) : [MARKET_SPAWN.x, MARKET_SPAWN.z];
     // beauty pass 6: ?force=rain|clearing|mist|golden|festival|gust holds that one weather event at full (force=off: no weather, the square as pass 5 drew it); ?festival=1 makes it a festival day
-    const plife = area.life({ scene, dusk: DUSK, reducedMotion: params.get('still') === '1', tier, critters: { list: [] }, now: new Date(2026, 9, 15), sun, fill, force: params.get('force') || undefined, festival: params.has('festival') ? params.get('festival') === '1' : undefined, vista: params.get('vista') || undefined, vgold: params.get('vgold') === '1', night: params.has('night') ? params.get('night') === '1' : undefined, rhythm: params.get('rhythm') || undefined, season: SEASON || undefined });
+    // beauty pass 11: ?keepers=1 makes the stallholders (so the left arm's wave and the lunch bun show), ?now=2026-12-20 the date, ?hd=off|auto|christmas|hanukkah the Settings choice, ?parade=1 the rare parade
+    if (params.get('keepers') === '1') window.__keepers = createMarketLive(scene, area, { seed: 7, now: () => 36000, ground: FLAT_GROUND, isFree: (x, z) => isWalkableAt(area, x, z), people: createPeopleKit, onEvent() {} });
+    const plife = area.life({ scene, dusk: DUSK, reducedMotion: params.get('still') === '1', tier, critters: { list: [] }, now: params.has('now') ? new Date(`${params.get('now')}T12:00:00`) : new Date(2026, 9, 15), holidayDecor: params.get('hd') || undefined, parade: params.has('parade') ? params.get('parade') === '1' : undefined, visits: Number(params.get('visits') || 0), festive: params.get('festive') || undefined, sun, fill, force: params.get('force') || undefined, festival: params.has('festival') ? params.get('festival') === '1' : undefined, vista: params.get('vista') || undefined, vgold: params.get('vgold') === '1', night: params.has('night') ? params.get('night') === '1' : undefined, rhythm: params.get('rhythm') || undefined, season: SEASON || undefined });
     // beauty pass 7: ?vista=off is the square without the vistas, ?vgold=1 a quick golden moment, ?lead=<s> how long she stands at ?cat (default 1.5), ?away=x,z where she was before
     const aw = params.has('away') ? params.get('away').split(',').map(Number) : [MARKET_SPAWN.x, MARKET_SPAWN.z];
     const away = { x: aw[0], y: 0, z: aw[1] };
@@ -397,10 +399,11 @@
     for (; tt < LT - lead; tt += 0.05) plife.update(0.05, tt, away, camera, {});
     for (; tt < LT; tt += 0.05) plife.update(0.05, tt, here, camera, {});
     window.__life = plife;
+    if (params.has('dbg')) { const b = area.keepers?.[params.get('dbg')]?.live?.person?.bones; window.__dbg = b ? `${b.upperArmL.rotation.x.toFixed(2)},${b.upperArmL.rotation.z.toFixed(2)}` : 'nobones'; }
   }
   if (LIVE) startLivePage();
   else window.__shot(params.has('cam') ? 'view' : 'spawn');
-  if (params.has('info')) { const i = window.__info(); const n = { meshes: 0, casters: 0, tris: 0 }; scene.traverse((o) => { if (o.isMesh) { n.meshes++; if (o.castShadow) n.casters++; } }); document.title = `INFO calls ${i.calls} triangles ${i.triangles} meshes ${n.meshes} casters ${n.casters}`; }
+  if (params.has('info')) { const i = window.__info(); const n = { meshes: 0, casters: 0, tris: 0 }; scene.traverse((o) => { if (o.isMesh) { n.meshes++; if (o.castShadow) n.casters++; } }); document.title = `INFO calls ${i.calls} triangles ${i.triangles} meshes ${n.meshes} casters ${n.casters}`; window.__dbg = document.title; window.__shot(params.has('cam') ? 'view' : 'spawn'); }
   window.__ready = true;
 
   // ===========================================================================
