@@ -216,6 +216,8 @@ export function createHouseLife(scene, house, {
   // beauty pass 2 (houseglow.js): the light, firelight, curtains and garden sway are one shader patch on the house's material; LOW and LITE hold the flicker and sway still
   const glow = house.glow ?? null;
   // beauty pass 4 (housestories.js): the season by the date, and the rare surprises (the music box, the cuckoo, the old house's ghost cat)
+  // beauty pass 8 (housevoice.js, the story stage): the house answers her meow and her moves with one pooled Points and a few soft notes; none on a dusk walk
+  const voice = glowLive && !dusk ? ST.story.createHouseVoice({ scene, audio, reducedMotion, lite: !!tier && tier.name === 'lite', low }) : null;
   const surprises = glowLive ? ST.story.createSurprises({ scene, audio, reducedMotion, low, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), floorY: (x, z) => floor.y(x, z) }) : null;
   const glowOpts = { still: reducedMotion, dusk: !!dusk, low, part: dusk ? null : part, rain: rainK, burst: 0, energy: 0, season: ST.story.seasonOf(day0), box: 0, cuckoo: 0, fireK: rhy.fire, warm: 1, mood: mood?.update(0, 0) };
   // beauty pass 5 (housealive.js): the creatures (none on a dusk walk), and the hall wall's standing for the robin's sill
@@ -357,6 +359,7 @@ export function createHouseLife(scene, house, {
       mood?.update(dt, t);
       if (vista) { vista.update(dt, catPos); glowOpts.vista = vista.out; }
       creatures?.update(dt, catPos, drawing.full);
+      voice?.update(dt, catPos, camera, session);
       glow?.update(t, catPos, glowOpts);
       finds.update(dt, t, catPos, camera.position, partners); // after the camera's move: the bookcase's fade hold
       wingFinds.update(dt, t, catPos, partners, camera.position);
@@ -374,6 +377,7 @@ export function createHouseLife(scene, house, {
       tagRest.forEach((r, g) => { g.material.depthTest = r[0]; g.renderOrder = r[1]; });
       frontDoor.dispose();
       vista?.dispose();
+      voice?.dispose();
       mood?.dispose();
       if (lights.length && typeof envBase === 'number') scene.environmentIntensity = envBase;
       for (const x of lights) { x.l.color.copy(x.c); if (x.g) x.l.groundColor.copy(x.g); }
