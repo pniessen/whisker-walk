@@ -1,0 +1,188 @@
+// =============================================================================
+// THE OLD HOUSE ANSWERS HER (beauty pass 8, 2026-11-28): her voice and her moves set small things going. NET ZERO triangles, no mesh, no caster, no light, no collider, no word, no gameplay
+// effect, no progress, no platform: ONE pooled THREE.Points (a soft canvas disc, NORMAL blend, so it never washes the pale floors to white) and, on the game's own audio object only, a few soft
+// notes by optional calls. Each kind waits 1.5 s before it can come again. Never a bang, never dark.
+//   * MEOW (the bus's tip:did 'call'): dust motes swirl round her; the two nearest of the music box (a gold glint and two bell notes), the hall clock (soft chime) and the old wardrobe
+//     (dust sifts from its door and it creaks as it settles) answer; with none near, a floorboard creaks back from a little ahead of her, with its own small puff of dust.
+//   * LAND / POUNCE (the bus's pounce:land, session.pounceTime): a puff of dust at her paws; on a rug it is bigger and the rug breathes out a haze; at an armchair or the settle the cushions
+//     puff; by the piano one soft key rings with gold sparkles; near a lamp the shade shivers (glints round it, a tick); under a window the curtain shakes dust down.
+//   * ZOOMIES (session.wasZooming): a wake of dust behind her.
+// Reduced motion: the sounds only. Lite: fewer points. The bare rung hides Points in one place (render/baregate.js). No random number (a hash of a counter) and no clock of its own (summed dt).
+// Where things are comes from the plan's own rows (houseplan.js): nothing is invented, nothing is drawn.
+// =============================================================================
+import * as THREE from 'three';
+import { hash01 } from './builder.js';
+import { bus } from '../events.js';
+import { HOUSE_FURNITURE, HOUSE_LAMPS, HOUSE_WINDOWS, HOUSE_ROOMS } from './houseplan.js';
+
+const TAU = Math.PI * 2;
+export const VX = Object.freeze({ gap: 1.5, n: Object.freeze({ high: 56, low: 36, lite: 22 }), scale: Object.freeze({ high: 1, low: 0.7, lite: 0.5 }), reach: 13, seatR: 0.85 });
+const SALT = 0x48a8;
+const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+const DUST = [0.93, 0.84, 0.68], HAZE = [0.95, 0.88, 0.72], GOLD = [1, 0.84, 0.46], PALE = [1, 0.95, 0.8], WOOD = [0.5, 0.38, 0.27];
+
+// where the house can answer (pure, from the plan's rows). `y` is the floor of the room it stands in.
+const LEVEL_Y = Object.freeze({ cellar: -1.8, ground: 0, upstairs: 2.4, attic: 4.2 });
+const roomOf = (id) => HOUSE_ROOMS.find((r) => r.id === id);
+const lvY = (room) => LEVEL_Y[roomOf(room)?.level] ?? 0;
+const furn = (id) => HOUSE_FURNITURE.find((f) => f.id === id);
+const at3 = (f, up) => Object.freeze({ x: f.x, z: f.z, y: lvY(f.room) + up, tol: 1.8 });
+export const SPOTS = Object.freeze({
+  box: Object.freeze({ x: 10.5, z: 7.0, y: 0.66, tol: 1.8 }), // the music box on the parlour's side table (housestories.js SURPRISE_AT.box)
+  clock: at3(furn('hall-clock'), 1.5), // the hall's grandfather clock, at its face
+  wardrobe: Object.freeze({ ...at3(furn('bedroom-wardrobe'), 1.1), tol: 2.4 }), // the bedroom wardrobe's door (she may stand on its top)
+  piano: Object.freeze({ x: 8.7, z: 11.2, y: 0.8, tol: 1.8, hx: 1.0, hz: 1.1 }), // the keys
+  seats: Object.freeze(HOUSE_FURNITURE.filter((f) => f.kind === 'armchair' || f.kind === 'bench').map((f) => at3(f, 0.7))),
+  rugs: Object.freeze(HOUSE_FURNITURE.filter((f) => f.kind === 'rug' || f.kind === 'runner').map((f) => Object.freeze({ x: f.x, z: f.z, hw: f.w / 2, hd: f.d / 2, y: lvY(f.room) }))),
+  lamps: Object.freeze(HOUSE_LAMPS.map((l) => Object.freeze({ x: l.x, z: l.z, y: lvY(l.room) + (l.kind === 'table' ? 0.9 : l.kind === 'lantern' ? 1.7 : 1.5), tol: 1.8 }))),
+});
+// a window's head, as a point just inside its wall (a curtain hangs from it): the same edges houseair.js reads
+const SIDE = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] };
+export const WINDOWS = Object.freeze(HOUSE_WINDOWS.filter((w) => w.room && roomOf(w.room) && roomOf(w.room).level !== 'cellar').map((w) => {
+  const r = roomOf(w.room); const [ix, iz] = SIDE[w.side] ?? [0, 1]; const e = w.side === 'n' ? r.minZ : w.side === 's' ? r.maxZ : w.side === 'w' ? r.minX : r.maxX;
+  return Object.freeze(iz !== 0 ? { x: w.at, z: e + iz * 0.25, y: LEVEL_Y[r.level] + w.head, tol: 1.8 } : { x: e + ix * 0.25, z: w.at, y: LEVEL_Y[r.level] + w.head, tol: 1.8 });
+}));
+/** the nearest of `list` within `r` metres on her floor (|dy| < tol), or null. Pure. */
+export function nearest(list, x, y, z, r) {
+  let best = null; let bd = r;
+  for (const s of list) { if (Math.abs(y - s.y) > (s.tol ?? 1.8) + 1.2) continue; const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s; } }
+  return best ? { spot: best, d: bd } : null;
+}
+/** is she on a rug on her floor? Pure. */
+export const onRug = (x, y, z) => SPOTS.rugs.some((r) => Math.abs(y - r.y) < 0.9 && Math.abs(x - r.x) <= r.hw && Math.abs(z - r.z) <= r.hd);
+export const atPiano = (x, y, z) => { const p = SPOTS.piano; return Math.abs(y - 0) < 1.2 && Math.abs(x - p.x) <= p.hx && Math.abs(z - p.z) <= p.hz; };
+
+const NOTES = Object.freeze([1046.5, 1174.7, 1318.5, 1568, 1760]); // a pentatonic row: a piano key never sounds wrong
+const CLOCK_TUNE = Object.freeze([[392, 0], [330, 0.75]].map(([freq, at]) => Object.freeze({ freq, at, dur: 0.9 })));
+
+export function createHouseVoice({ scene = null, audio = null, reducedMotion = false, lite = false, low = false } = {}) {
+  const rung = lite ? 'lite' : low ? 'low' : 'high'; const K = VX.scale[rung]; const N = VX.n[rung]; const motion = !reducedMotion;
+  const pos = new Float32Array(N * 3); const col = new Float32Array(N * 4); const size = new Float32Array(N);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+  const dot = (() => { // a soft round disc (a canvas; none where there is no canvas, as in the headless tests)
+    const c = typeof document !== 'undefined' ? document.createElement('canvas') : null; if (!c) return null;
+    c.width = c.height = 16; const x = c.getContext?.('2d'); if (typeof x?.createRadialGradient !== 'function') return null;
+    const g = x.createRadialGradient(8, 8, 0, 8, 8, 8); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,0.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 16, 16); return new THREE.CanvasTexture(c);
+  })();
+  const mat = new THREE.PointsMaterial({ size: 1, map: dot, vertexColors: true, transparent: true, depthWrite: false, fog: false, sizeAttenuation: true, blending: THREE.NormalBlending });
+  mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSize;').replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;'); };
+  mat.customProgramCacheKey = () => 'house-voice-v1';
+  const points = new THREE.Points(geo, mat);
+  points.name = 'house:voice'; points.frustumCulled = false; points.renderOrder = 3; points.visible = false; points.castShadow = false;
+  Object.assign(points.userData, { noCast: true, noContactShadow: true, noMerge: true });
+  scene?.add(points);
+
+  const ps = Array.from({ length: N }, () => ({ t0: -1, life: 0 }));
+  const c = { x: 0, y: 0, z: 0, fx: 0, fz: 1, hx: 0, hz: 1 };
+  const st = { meowed: false, landed: false, prevPounce: 0, zoomOn: false, zoomT: 0, nextTrail: 0, last: null, counts: { meow: 0, land: 0, zoom: 0 }, answered: null };
+  const cool = {}; const queue = [];
+  let clock = 0, head = 0, seq = 1, disposed = false;
+  const h = (k) => hash01(seq, k, SALT);
+  const n = (full) => Math.max(1, Math.round(full * K));
+  const ready = (kind) => { if (clock < (cool[kind] ?? -1)) return false; cool[kind] = clock + VX.gap; st.counts[kind]++; return true; };
+  const take = (life, o) => { const p = ps[head]; head = (head + 1) % N; seq++; return Object.assign(p, { t0: clock, life, mode: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ay: 0, floor: -99, fade: 0.5, size: 0.14, rgb: DUST, g: 0.8, fl: 0, fw: 9, ph: h(1) * TAU, delay: 0, a0: 0, spin: 0, r0: 0, r1: 0, y0: 0, y1: 0, dur: 1, bob: 0 }, o); };
+  const say = (at, fn) => { queue.push({ at: clock + at, fn }); };
+  const live = () => { let k = 0; for (const p of ps) { const a = clock - p.t0 - (p.delay || 0); if (p.t0 >= 0 && a >= 0 && a <= p.life) k++; } return k; };
+
+  // sound: the game's own audio object only, every call optional (the tests' stubs lack them), none while it is muted
+  const sound = {
+    note: (f, v = 0.5) => { try { if (audio && !audio.isMuted?.()) { if (audio.musicBoxNote) audio.musicBoxNote(f, v); else audio.playTune?.([{ freq: f, at: 0, dur: 0.5 }], v * 0.5); } } catch { /* optional */ } },
+    chime: () => { try { if (audio && !audio.isMuted?.()) audio.playTune?.(CLOCK_TUNE, 0.4); } catch { /* optional */ } },
+    creak: (v = 0.7) => { try { if (audio && !audio.isMuted?.()) audio.creak?.(v); } catch { /* optional */ } },
+    tick: (v = 0.8) => { try { if (audio && !audio.isMuted?.()) audio.tick?.(v); } catch { /* optional */ } },
+  };
+  const run = { bell1: () => sound.note(1318.5, 0.5), bell2: () => sound.note(1568, 0.4), chime: sound.chime, creak: () => sound.creak(0.7), creakLow: () => sound.creak(0.45), tick: () => sound.tick(), key: () => sound.note(NOTES[st.counts.land % NOTES.length], 0.7) };
+
+  const puff = (x, y, z, cnt, v, rgb = DUST, life = 0.9) => { // a puff of dust on a floor
+    for (let i = 0; i < cnt; i++) { const a = h(10 + i) * TAU; const s = (0.5 + 1.0 * h(11 + i)) * v; take(life + 0.3 * h(12 + i), { x: x + Math.cos(a) * 0.2, y: y + 0.1, z: z + Math.sin(a) * 0.2, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: (0.9 + 0.9 * h(13 + i)) * v, ay: -4.5, floor: y + 0.03, size: 0.6 + 0.3 * h(14 + i), rgb, g: 0.9, fade: 0.55 }); }
+  };
+  const rise = (x, y, z, cnt, rgb, life = 2.4, spread = 0.35) => { // a haze that lifts and thins
+    for (let i = 0; i < cnt; i++) { const a = h(20 + i) * TAU; take(life, { x: x + Math.cos(a) * spread * h(21 + i), y: y + 0.1, z: z + Math.sin(a) * spread * h(22 + i), vx: 0.08 * Math.cos(a), vz: 0.08 * Math.sin(a), vy: 0.3 + 0.25 * h(23 + i), size: 0.8, rgb, g: 0.5, fade: life * 0.6, delay: 0.04 * i }); }
+  };
+  const glints = (x, y, z, cnt, life = 1.8, rgb = GOLD, r = 0.35) => { // gold specks that hover and flicker
+    for (let i = 0; i < cnt; i++) { const a = (i / cnt) * TAU + h(30); take(life, { x: x + Math.cos(a) * r, y: y + 0.1 * Math.sin(i * 2), z: z + Math.sin(a) * r, vy: 0.22 + 0.1 * h(31 + i), size: 0.5, rgb, g: 1, fl: 0.55, fw: 10 + i, fade: life * 0.5, delay: 0.1 * i }); }
+  };
+  const fall = (x, y, z, cnt, rgb = HAZE) => { // dust shaken down from a height
+    for (let i = 0; i < cnt; i++) take(2.2, { x: x + (h(40 + i) - 0.5) * 0.9, y, z: z + (h(41 + i) - 0.5) * 0.5, vx: 0.05 * Math.sin(i), vy: -0.35 - 0.15 * h(42 + i), floor: y - 1.7, size: 0.4, rgb, g: 0.85, fl: 0.25, fw: 5, fade: 0.8, delay: 0.06 * i });
+  };
+
+  function meow() {
+    if (motion) for (let i = 0; i < n(7); i++) take(3.2, { mode: 1, a0: h(50 + i) * TAU + i, spin: (i % 2 ? 1.6 : -1.3), r0: 0.5, r1: 1.3 + 0.2 * h(51 + i), y0: c.y + 0.2 + 0.1 * i, y1: c.y + 0.9 + 0.12 * i, dur: 2.4, size: 0.32, rgb: PALE, g: 0.9, fl: 0.4, fw: 6 + i, fade: 1.2, delay: 0.05 * i });
+    const ask = [['box', SPOTS.box], ['clock', SPOTS.clock], ['wardrobe', SPOTS.wardrobe]].map(([id, s]) => ({ id, s, d: Math.abs(c.y - s.y) <= s.tol + 0.9 ? Math.hypot(s.x - c.x, s.z - c.z) : 1e9 })).filter((o) => o.d < VX.reach).sort((a, b) => a.d - b.d).slice(0, 2);
+    st.answered = ask.map((o) => o.id);
+    for (const o of ask) {
+      if (o.id === 'box') { if (motion) glints(o.s.x, o.s.y + 0.15, o.s.z, n(4), 2.2); say(0.5, 'bell1'); say(0.95, 'bell2'); }
+      else if (o.id === 'clock') { if (motion) glints(o.s.x, o.s.y, o.s.z + 0.3, n(4), 1.8, PALE, 0.3); say(0.6, 'chime'); }
+      else { if (motion) { fall(o.s.x, o.s.y + 0.4, o.s.z + 0.5, n(6)); puff(o.s.x, o.s.y - 1.0, o.s.z + 0.8, n(3), 0.5, HAZE); } say(1.3, 'creakLow'); }
+    }
+    if (!ask.length) { // no thing near to answer: a floorboard creaks back from a little ahead of her
+      if (motion) puff(c.x + c.fx * 1.8, c.y, c.z + c.fz * 1.8, n(4), 0.4, WOOD, 0.8);
+      say(0.8, 'creak');
+    }
+  }
+  function land(big) {
+    const v = big ? 1 : 0.75;
+    const rug = onRug(c.x, c.y, c.z); const seat = nearest(SPOTS.seats, c.x, c.y, c.z, VX.seatR + 0.6);
+    if (motion) {
+      puff(c.x, c.y, c.z, n(rug || seat ? 8 : 6), v, DUST);
+      if (rug) rise(c.x, c.y, c.z, n(5), HAZE, 2.4, 0.8); // the rug breathes out a haze
+      if (seat) rise(seat.spot.x, seat.spot.y, seat.spot.z, n(6), HAZE, 2.6, 0.4); // the cushions puff
+    }
+    if (atPiano(c.x, c.y, c.z)) { if (motion) glints(SPOTS.piano.x + (h(60) - 0.5) * 1.0, c.y + 0.3, SPOTS.piano.z, n(4), 1.8); say(0.05, 'key'); }
+    const lamp = nearest(SPOTS.lamps, c.x, c.y, c.z, 4.5);
+    if (lamp) { if (motion) glints(lamp.spot.x, lamp.spot.y, lamp.spot.z, n(5), 1.6, PALE, 0.28); say(0.15, 'tick'); }
+    const win = nearest(WINDOWS, c.x, c.y, c.z, 4);
+    if (win && motion) fall(win.spot.x, win.spot.y, win.spot.z, n(7));
+  }
+  function trail() { const bx = c.x - c.hx * 0.5; const bz = c.z - c.hz * 0.5; puff(bx, c.y, bz, n(2), 0.5, DUST, 0.7); }
+
+  /** One frame. cat { x, y, z } | null, session (pounceTime, wasZooming) | null, fwd the camera's ground direction { x, z } or null. */
+  function step(dt, cat, session, fwd = null) {
+    if (disposed || !cat) return;
+    clock += dt > 0 ? dt : 0;
+    if (fwd && (fwd.x || fwd.z)) { const l = Math.hypot(fwd.x, fwd.z); c.fx = fwd.x / l; c.fz = fwd.z / l; }
+    c.x = cat.x; c.z = cat.z; c.y = Number.isFinite(cat.y) ? cat.y : 0;
+    if (st.last && dt > 0) { const dx = c.x - st.last.x; const dz = c.z - st.last.z; const l = Math.hypot(dx, dz); if (l > 0.02) { c.hx = dx / l; c.hz = dz / l; } } else { c.hx = c.fx; c.hz = c.fz; }
+    st.last = { x: c.x, z: c.z };
+    while (queue.length && queue[0].at <= clock) { const q = queue.shift(); try { run[q.fn]?.(); } catch { /* the walk's audio only, and optional */ } }
+    if (st.meowed) { st.meowed = false; if (ready('meow')) meow(); }
+    if (st.landed) { st.landed = false; if (ready('land')) land(true); }
+    if (session) {
+      const pt = +session.pounceTime || 0; if (pt > 0 && st.prevPounce <= 0 && ready('land')) land(false); st.prevPounce = pt;
+      const z = !!session.wasZooming;
+      if (z && !st.zoomOn && ready('zoom')) { st.zoomOn = true; st.zoomT = 0; st.nextTrail = clock; }
+      if (!z) st.zoomOn = false;
+      if (st.zoomOn) { st.zoomT += dt > 0 ? dt : 0; if (st.zoomT > 4) st.zoomOn = false; else if (clock >= st.nextTrail && motion) { trail(); st.nextTrail = clock + 0.14; } }
+    }
+  }
+  /** One point at time `clock`: fills out { x, y, z, a, size, rgb } or a = 0. Pure over the pool. */
+  function at(i, out) {
+    const p = ps[i]; const age = clock - p.t0 - (p.delay || 0); out.a = 0;
+    if (p.t0 < 0 || age < 0 || age > p.life) return out;
+    if (p.mode === 0) { out.x = p.x + p.vx * age; out.z = p.z + p.vz * age; out.y = Math.max(p.floor, p.y + p.vy * age + 0.5 * p.ay * age * age); }
+    else { const u = sst(age / p.dur); const r = p.r0 + (p.r1 - p.r0) * u; const a = p.a0 + p.spin * age; out.x = c.x + Math.cos(a) * r; out.z = c.z + Math.sin(a) * r; out.y = p.y0 + (p.y1 - p.y0) * u; }
+    const env = Math.min(1, age / 0.12) * Math.min(1, (p.life - age) / p.fade);
+    out.a = Math.max(0, p.g * env * (1 - p.fl + p.fl * (0.5 + 0.5 * Math.sin(age * p.fw + p.ph)))); out.size = p.size; out.rgb = p.rgb;
+    return out;
+  }
+  const _o = { x: 0, y: 0, z: 0, a: 0, size: 0, rgb: DUST };
+  const _dir = new THREE.Vector3();
+  const offs = [bus.on('tip:did', (e) => { if (e && e.id === 'call') st.meowed = true; }), bus.on('pounce:land', () => { st.landed = true; })];
+  function update(dt, cat, camera, session) {
+    if (disposed) return;
+    let fwd = null; if (camera?.getWorldDirection) { camera.getWorldDirection(_dir); fwd = _dir; }
+    step(dt, cat, session, fwd);
+    let any = false;
+    for (let i = 0; i < N; i++) {
+      at(i, _o); const a = _o.a > 0.004;
+      if (a) { any = true; pos[i * 3] = _o.x; pos[i * 3 + 1] = _o.y; pos[i * 3 + 2] = _o.z; col[i * 4] = _o.rgb[0]; col[i * 4 + 1] = _o.rgb[1]; col[i * 4 + 2] = _o.rgb[2]; col[i * 4 + 3] = _o.a; }
+      size[i] = a ? _o.size : 0;
+    }
+    points.visible = any;
+    if (any) for (const k of ['position', 'color', 'aSize']) geo.attributes[k].needsUpdate = true;
+  }
+  function dispose() { if (disposed) return; disposed = true; offs.forEach((o) => o?.()); scene?.remove(points); geo.dispose(); mat.dispose(); dot?.dispose?.(); }
+  return { update, dispose, step, at, live, ps, queue, state: st, points, meow() { st.meowed = true; }, land() { st.landed = true; }, get size() { return N; } };
+}

@@ -8,5 +8,6 @@ import { createHouseAir } from './houseair.js';
 import { createHouseCreatures } from './housealive.js';
 import { createHouseMood } from './housemood.js';
 import { createHouseVista } from './housevista.js';
+import { createHouseVoice } from './housevoice.js';
 
-ST.story = Object.freeze({ createHouseGlow, FIRE, dayPart, seasonOf, createSurprises, createHouseSound, createHouseAir, createHouseCreatures, rhythm, gustAt, HALL_LAMP, createHouseMood, createHouseVista });
+ST.story = Object.freeze({ createHouseGlow, FIRE, dayPart, seasonOf, createSurprises, createHouseSound, createHouseAir, createHouseCreatures, rhythm, gustAt, HALL_LAMP, createHouseMood, createHouseVista, createHouseVoice });
