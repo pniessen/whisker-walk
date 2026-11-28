@@ -43,7 +43,13 @@ export const HOT = Object.freeze([0xff2d7a, 0xff7a1a, 0xffd21a, 0xb04aff, 0xff3b
 const PALMS = Object.freeze([COL.leafLight, 0x58c040, 0x2f9a4a, 0x8ad040]);
 const BIRDS = Object.freeze([[0xff3020, 0x2060ff], [0xffd020, 0x20a0ff], [0x20c040, 0xff4030], [0xff7020, 0x30c0ff]]); // wing, tip
 const FLOCK = Object.freeze({ gap: 22, first: 5, ahead: 15, high: 7.5, span: 60, speed: 6.5 });
-export const SHAFT = Object.freeze({ top: 12, opacity: 0.2, lean: Object.freeze([0.3, 0.14]), sides: 5 });
+/** Pass 15: the golden hour's extra softening on top of pass 12's: pass 12 was measured in a frame that fell inside a shower (the storm cuts the shafts and the gold event), so a clear golden hour still blew 4.5% of the top-left corner. The shaft cap drops by shaftCap and every pooled light by pooled, each scaled by the event's gold 0..1 (0 at every other hour). */
+export const GOLD_LIGHT = Object.freeze({ shaftCap: 0.25, pooled: 0.15 });
+/** The shaft opacity's cap (a multiplier, 1.35 by day): pass 12 eased it 0.5 at noon or the golden hour, pass 15 eases the golden hour by shaftCap more. Pure. */
+export const shaftCapAt = (noon, gold) => 1.35 - 0.5 * Math.max(noon, gold) - GOLD_LIGHT.shaftCap * gold;
+/** The pooled lights' extra ease (a multiplier, 1 = none): pass 12's 0.22 at noon or gold, pass 15's `pooled` at the golden hour. Pure. */
+export const poolEase = (noon, gold) => (1 - 0.22 * Math.max(noon, gold)) * (1 - GOLD_LIGHT.pooled * gold);
+const SHAFT = Object.freeze({ top: 12, opacity: 0.2, lean: Object.freeze([0.3, 0.14]), sides: 5 });
 
 const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
@@ -559,7 +565,7 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
       mCol[i * 3] = p.rgb[0] * g; mCol[i * 3 + 1] = p.rgb[1] * g; mCol[i * 3 + 2] = p.rgb[2] * g;
     }
     const load = glowLoad(mCol, mPos, mSize, nP, catAt.x, catAt.z); capK = easeScale(capK, glowScale(load), dtNow); motes.userData.glow = { load, k: capK }; // pass 10: ONE shared glow budget for all the pooled lights
-    const dk = capK * (1 - 0.55 * day.dawn) * (1 - 0.22 * Math.max(day.noon, ev.gold)); // pass 11: at dawn the banks, haze and halos stack on the low sun's shafts: soften every pooled light a little more there
+    const dk = capK * (1 - 0.55 * day.dawn) * poolEase(day.noon, ev.gold); // pass 11: at dawn the banks, haze and halos stack on the low sun's shafts: soften every pooled light a little more there
     for (let k = 0; k < nP * 3; k++) { const v = mCol[k] * dk; mCol[k] = v > 1 ? 1 : v; }
     mGeo.attributes.position.needsUpdate = true; mGeo.attributes.color.needsUpdate = true; mGeo.attributes.aSize.needsUpdate = true;
   }
@@ -666,7 +672,7 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
       weatherVoice(t, day, rain);
       clothTint(ev, clothC); vistaCloth(vst, clothC);
       sway.material.color.setRGB(SE.tint[0] * (1 - 0.1 * day.noon) * (0.86 + 0.28 * zc[0]) * clothC[0], SE.tint[1] * (1 - 0.06 * day.noon) * (0.86 + 0.28 * zc[1]) * clothC[1], SE.tint[2] * (1 - 0.1 * day.noon) * (0.86 + 0.28 * zc[2]) * clothC[2]); sway.material.color.r *= 1 - 0.6 * day.night; sway.material.color.g *= 1 - 0.45 * day.night; sway.material.color.b *= 1 - 0.25 * day.night; // pass 4: the saturated blossoms ease a little in the noon glare
-      if (shafts) { shafts.material.opacity = SHAFT.opacity * Math.min(1.35 - 0.5 * Math.max(day.noon, ev.gold), day.shaft * shaftBoost(ev) * vistaShaft(vst)) * (1 - 0.6 * day.dawn) * (0.85 + 0.15 * Math.sin(t * 0.27)) * (1 - 0.7 * Math.min(1, rain)); const st = shaftTint(ev); shafts.material.color.setRGB(day.warm[0] * st[0], day.warm[1] * st[1], day.warm[2] * st[2]).lerp(tintC, 0.75 * (1 - 0.5 * ev.gold)); shafts.material.color.lerp(tintC.setRGB(0.55, 0.72, 1), 0.85 * day.night); shafts.material.opacity *= (1 - 0.35 * day.night) * (0.55 + 0.45 * capK); } // moonbeams: silver blue
+      if (shafts) { shafts.material.opacity = SHAFT.opacity * Math.min(shaftCapAt(day.noon, ev.gold), day.shaft * shaftBoost(ev) * vistaShaft(vst)) * (1 - 0.6 * day.dawn) * (0.85 + 0.15 * Math.sin(t * 0.27)) * (1 - 0.7 * Math.min(1, rain)); const st = shaftTint(ev); shafts.material.color.setRGB(day.warm[0] * st[0], day.warm[1] * st[1], day.warm[2] * st[2]).lerp(tintC, 0.75 * (1 - 0.5 * ev.gold)); shafts.material.color.lerp(tintC.setRGB(0.55, 0.72, 1), 0.85 * day.night); shafts.material.opacity *= (1 - 0.35 * day.night) * (0.55 + 0.45 * capK); } // moonbeams: silver blue
     },
     dispose() {
       if (base.sunC) { sun.color.copy(base.sunC); sun.intensity = base.sunI; } if (fill && base.fillI) { fill.color.copy(base.fillC); fill.intensity = base.fillI; } if (base.env !== null) { scene.environmentIntensity = base.env; scene.backgroundIntensity = 1; }
