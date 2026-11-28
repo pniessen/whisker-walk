@@ -1,3 +1,6 @@
+// PASS 13 additions (same Points, same rules): a SNOW-CAT the village kids built by the pond's east shore, a second figure that gains one detail (eyes and nose, whiskers and scarf, a bell, a snow mouse) on each of her first four
+// visits, like the snowman; a deeper FURROW when she runs (soft blue grooves in the same ring of prints, deeper and longer-lasting in fresh snow); the warm window light on the snow now uses a POOL cell whose lower edge fades
+// to nothing, so it no longer shows a cut where the sprite meets the ground; and the fill rate counts the new snowfall and gust.
 // SNOWVILLE, BEAUTY PASS 11: SHE LEAVES HER MARK IN THE SNOW. NET ZERO triangles: ONE pooled Points ("snowville:marks"), no mesh, caster, light, collider, word, gameplay effect or progress.
 //   * Soft pawprints (a ring of at most 64) that fill in with a gentle dusting over about a minute (faster in a blizzard); none on the pond's ice.
 //   * A low fan of powder when she lands, kicked-up snow behind her when she runs, breath puffs whose rhythm and size follow her speed, snow that clumps on her whiskers after a landing or a sniff and melts.
@@ -17,9 +20,9 @@ const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 const TAU = Math.PI * 2;
 export const MARK = Object.freeze({
   prints: Object.freeze({ high: 64, low: 40, lite: 24 }), fx: Object.freeze({ high: 40, low: 26, lite: 14 }), glints: Object.freeze({ high: 3, low: 2, lite: 1 }), spills: Object.freeze({ high: 2, low: 2, lite: 1 }),
-  stride: 0.55, fillSecs: 60, run: 4.6, snowman: Object.freeze({ x: -8, z: 15.5, toX: -2, toZ: 22, near: 4.5, far: 10, maxVisits: 5 }), chimeNear: 2.2, chimeAway: 4.5, chimeGap: 1.2,
+  stride: 0.55, fillSecs: 60, run: 4.6, snowman: Object.freeze({ x: -8, z: 15.5, toX: -2, toZ: 22, near: 4.5, far: 10, maxVisits: 5 }), snowcat: Object.freeze({ x: -13, z: -11.5, toX: -6, toZ: -5, near: 4, far: 9, maxVisits: 4 }), furrow: Object.freeze({ gap: 0.33, fillSecs: 85 }), chimeNear: 2.2, chimeAway: 4.5, chimeGap: 1.2,
 });
-const DOT = 0; const PAW = 1; const BALL = 2; const STAR = 3;
+const DOT = 0; const PAW = 1; const BALL = 2; const STAR = 3; const POOL = 4; const FURROW = [0.42, 0.55, 0.82];
 const SZ = 1.55; // (a point sprite's size reads about 0.65 of the same size in metres at the walk's field of view; this is the factor back)
 const POW = [0.62, 0.78, 1]; const PRINT = [0.6, 0.7, 0.9]; const WARM = [1, 0.6, 0.2]; const ICE = [0.5, 0.82, 1]; const WHITE = [0.97, 0.98, 1];
 
@@ -42,18 +45,29 @@ export const SNOWMAN = Object.freeze([
   [5, BALL, 0.5, 1.3, 0.28, 0.3, WHITE, false], [5, BALL, 0.22, 1.05, 0.2, -0.05, WHITE, false], [5, BALL, 0.34, 1.3, 0.62, 0.48, WHITE, false], [5, BALL, 0.12, 1.2, 0.84, 0.48, WHITE, false], [5, BALL, 0.12, 1.4, 0.84, 0.48, WHITE, false],
 ].map((r) => Object.freeze(r)));
 
-// the atlas: four 64 px cells in a row (dot, paw, snow ball, star), white with the soft edges in alpha
+const PINK = [1, 0.55, 0.62]; const BELL = [1, 0.8, 0.2]; const RED = [0.62, 0.06, 0.1]; const MOUSE = [0.9, 0.92, 0.97];
+/** The snow-cat's pieces (the snowman's way: [stage, cell, size m, right, up, forward, rgb, facing-only]); stage 0 stands from the first visit's sight. */
+export const SNOWCAT = Object.freeze([
+  [0, BALL, 0.95, 0, 0.42, -0.1, WHITE, false], [0, BALL, 0.72, 0, 0.36, -0.5, WHITE, false], [0, BALL, 0.62, 0, 1.0, 0.28, WHITE, false],
+  [0, BALL, 0.3, -0.27, 1.34, 0.2, WHITE, false], [0, BALL, 0.3, 0.27, 1.34, 0.2, WHITE, false], [0, BALL, 0.17, -0.32, 1.52, 0.18, WHITE, false], [0, BALL, 0.17, 0.32, 1.52, 0.18, WHITE, false], [0, BALL, 0.3, 0.12, 0.28, -0.95, WHITE, false], [0, BALL, 0.22, 0.3, 0.5, -1.1, WHITE, false],
+  [1, DOT, 0.13, -0.15, 1.07, 0.55, COAL, true], [1, DOT, 0.13, 0.15, 1.07, 0.55, COAL, true], [1, DOT, 0.1, 0, 0.97, 0.6, PINK, true],
+  [2, DOT, 0.06, -0.3, 0.95, 0.5, COAL, true], [2, DOT, 0.06, -0.42, 0.92, 0.45, COAL, true], [2, DOT, 0.06, 0.3, 0.95, 0.5, COAL, true], [2, DOT, 0.06, 0.42, 0.92, 0.45, COAL, true],
+  [2, DOT, 0.3, -0.26, 0.7, 0.28, RED, false], [2, DOT, 0.32, 0, 0.68, 0.4, RED, true], [2, DOT, 0.3, 0.26, 0.7, 0.28, RED, false],
+  [3, DOT, 0.12, 0, 0.56, 0.5, BELL, true], [4, BALL, 0.2, 0.62, 0.1, 0.62, MOUSE, false], [4, BALL, 0.09, 0.54, 0.24, 0.6, MOUSE, false], [4, BALL, 0.09, 0.7, 0.24, 0.6, MOUSE, false], [4, DOT, 0.04, 0.62, 0.14, 0.76, COAL, true],
+].map((r) => Object.freeze([r[0], r[1], r[2] * 1.3, r[3] * 1.3, r[4] * 1.3, r[5] * 1.3, r[6], r[7]])));
+// the atlas: five 64 px cells in a row (dot, paw, snow ball, star, pool), white with the soft edges in alpha
 let _atlas = null;
 function atlas() {
   if (_atlas) return _atlas;
   if (typeof document === 'undefined') return null;
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+  const cv = document.createElement('canvas'); cv.width = 320; cv.height = 64;
   const g = cv.getContext('2d'); if (!g) return null;
   const blob = (cx, cy, rx, ry, a = 1) => { g.save(); g.translate(cx, cy); g.scale(rx, ry); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(0.6, `rgba(255,255,255,${a * 0.75})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
   blob(32, 32, 30, 30); // dot
   blob(64 + 32, 42, 15, 11); for (const [x, y] of [[-14, 18], [-5, 9], [5, 9], [14, 18]]) blob(64 + 32 + x, y + 8, 7, 8); // paw: a pad and four toes, toes up
   { const gr = g.createRadialGradient(128 + 25, 24, 2, 128 + 32, 32, 28); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, '#eef4ff'); gr.addColorStop(1, '#9db2d6'); g.fillStyle = gr; g.beginPath(); g.arc(128 + 32, 32, 28, 0, TAU); g.fill(); } // snow ball
   blob(192 + 32, 32, 26, 3.2); blob(192 + 32, 32, 3.2, 26); blob(192 + 32, 32, 8, 8); // star
+  { g.save(); g.beginPath(); g.rect(256, 0, 64, 64); g.clip(); blob(256 + 32, 32, 31, 31); g.globalCompositeOperation = 'destination-out'; const fd = g.createLinearGradient(0, 11, 0, 34); fd.addColorStop(0, 'rgba(0,0,0,0)'); fd.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = fd; g.fillRect(256, 11, 64, 53); g.restore(); } // pool: a soft glow whose lower edge (where it meets the ground) fades out
   const tex = new THREE.CanvasTexture(cv); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
   _atlas = tex; return tex;
 }
@@ -63,8 +77,8 @@ const segDist = (px, pz, ax, az, bx, bz) => { const dx = bx - ax; const dz = bz 
 
 export function createMarks({ scene, audio = null, rung = 'high', motion = true, weather = null }) {
   const NP = MARK.prints[rung]; const NF = MARK.fx[rung]; const NG = MARK.glints[rung]; const NS = MARK.spills[rung];
-  const cots = P.COTTAGES; const sn = MARK.snowman; const nSn = SNOWMAN.length;
-  const iPrint = 0; const iFx = NP; const iSn = NP + NF; const iGl = iSn + nSn; const iSp = iGl + cots.length * NG; const N = iSp + cots.length * NS;
+  const cots = P.COTTAGES; const sn = MARK.snowman; const nSn = SNOWMAN.length; const sc = MARK.snowcat; const nSc = SNOWCAT.length;
+  const iPrint = 0; const iFx = NP; const iSn = NP + NF; const iSc = iSn + nSn; const iGl = iSc + nSc; const iSp = iGl + cots.length * NG; const N = iSp + cots.length * NS;
   const pos = new Float32Array(N * 3); const col = new Float32Array(N * 4); const scl = new Float32Array(N); const cell = new Float32Array(N);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.setAttribute('aS', new THREE.BufferAttribute(scl, 1)); geo.setAttribute('aK', new THREE.BufferAttribute(cell, 1));
@@ -72,7 +86,7 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
   const mat = new THREE.PointsMaterial({ map: tex, alphaTest: 0.01, size: 1, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 1, depthWrite: false, fog: true });
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aS;\nattribute float aK;\nvarying float vK;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aS;\n\tvK = aK;');
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vK;\nvoid main() {').replace('#include <map_particle_fragment>', 'diffuseColor *= texture2D( map, vec2( ( gl_PointCoord.x + vK ) * 0.25, 1.0 - gl_PointCoord.y ) );');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vK;\nvoid main() {').replace('#include <map_particle_fragment>', 'diffuseColor *= texture2D( map, vec2( ( gl_PointCoord.x + vK ) * 0.2, 1.0 - gl_PointCoord.y ) );');
   };
   const pts = new THREE.Points(geo, mat); pts.name = 'snowville:marks'; pts.frustumCulled = false; pts.renderOrder = 6;
   Object.assign(pts.userData, { noCast: true, noContactShadow: true, noMerge: true });
@@ -81,6 +95,8 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
   // ---- fixed slots: the snowman, the glints, the window light -----------------------------------------------------------------------------------------
   const sx = sn.x; const sz = sn.z; const sy = P.snowY(sx, sz); const fl = Math.hypot(sn.toX - sx, sn.toZ - sz); const fx0 = (sn.toX - sx) / fl; const fz0 = (sn.toZ - sz) / fl; const rx0 = fz0; const rz0 = -fx0;
   const born = new Float32Array(nSn).fill(-1); born.forEach((_, i) => { if (SNOWMAN[i][0] === 0) born[i] = -99; });
+  const scy = P.snowY(sc.x, sc.z); const sfl = Math.hypot(sc.toX - sc.x, sc.toZ - sc.z); const sfx = (sc.toX - sc.x) / sfl; const sfz = (sc.toZ - sc.z) / sfl; const srx = sfz; const srz = -sfx;
+  const cborn = new Float32Array(nSc).fill(-1); cborn.forEach((_, i) => { if (SNOWCAT[i][0] === 0) cborn[i] = -99; });
   const glints = []; const spills = [];
   cots.forEach((c, ci) => {
     const a = toWorld(c, -c.w / 2, c.d / 2 + 0.4); const b = toWorld(c, c.w / 2, c.d / 2 + 0.4);
@@ -90,18 +106,19 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
   });
   const eave = cots.map((c) => { const a = toWorld(c, -c.w / 2, c.d / 2 + 0.4); const b = toWorld(c, c.w / 2, c.d / 2 + 0.4); return { ax: a.x, az: a.z, bx: b.x, bz: b.z, armed: true, flash: -99 }; });
   glints.forEach((g, i) => { const k = iGl + i; pos[k * 3] = g.x; pos[k * 3 + 1] = g.y; pos[k * 3 + 2] = g.z; cell[k] = STAR; });
-  spills.forEach((s, i) => { const k = iSp + i; pos[k * 3] = s.x; pos[k * 3 + 1] = s.y; pos[k * 3 + 2] = s.z; cell[k] = DOT; col[k * 4] = WARM[0]; col[k * 4 + 1] = WARM[1]; col[k * 4 + 2] = WARM[2]; });
+  spills.forEach((s, i) => { const k = iSp + i; pos[k * 3] = s.x; pos[k * 3 + 1] = s.y; pos[k * 3 + 2] = s.z; cell[k] = POOL; col[k * 4] = WARM[0]; col[k * 4 + 1] = WARM[1]; col[k * 4 + 2] = WARM[2]; });
   for (let i = 0; i < nSn; i++) cell[iSn + i] = SNOWMAN[i][1];
+  for (let i = 0; i < nSc; i++) cell[iSc + i] = SNOWCAT[i][1];
   for (let i = 0; i < NP; i++) cell[iPrint + i] = PAW;
 
   // ---- pools -----------------------------------------------------------------------------------------------------------------------------------------------
-  const pr = Array.from({ length: NP }, () => ({ on: false, x: 0, y: 0, z: 0, fill: 0, k: 1 }));
+  const pr = Array.from({ length: NP }, () => ({ on: false, x: 0, y: 0, z: 0, fill: 0, k: 1, deep: 0 }));
   const fx = Array.from({ length: NF }, () => ({ t0: -1, life: 0, mode: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ay: 0, size: 0.3, rgb: POW, a0: 1, cell: DOT, melt: 0 }));
   let ph = 0; let fh = 0; let seq = 1;
-  const st = { has: false, px: 0, pz: 0, sp: 0, hx: 0, hz: 1, acc: 0, foot: 0, nextBreath: 0, nextKick: 0, landed: false, prevSniff: 0, visits: 0, armedV: true, nextChime: 0, chimes: 0, prints: 0, fills: 1, counts: { land: 0, kick: 0, breath: 0, clump: 0, ting: 0, visit: 0 } };
+  const st = { has: false, px: 0, pz: 0, sp: 0, hx: 0, hz: 1, acc: 0, foot: 0, nextBreath: 0, nextKick: 0, landed: false, prevSniff: 0, visits: 0, armedV: true, catVisits: 0, armedC: true, nextFurrow: 0, nextChime: 0, chimes: 0, prints: 0, fills: 1, counts: { land: 0, kick: 0, breath: 0, clump: 0, ting: 0, visit: 0, catVisit: 0, furrow: 0 } };
   const c = { x: 0, y: 0, z: 0 };
   const takeFx = (t0, life, o) => { const p = fx[fh]; fh = (fh + 1) % NF; seq++; return Object.assign(p, { t0, life, mode: 0, vx: 0, vy: 0, vz: 0, ay: 0, a0: 1, cell: DOT, melt: 0 }, o); };
-  const stamp = (x, z, k) => { const p = pr[ph]; ph = (ph + 1) % NP; p.on = true; p.x = x; p.z = z; p.y = P.snowY(x, z) + 0.05; p.fill = 0; p.k = k; st.prints++; };
+  const stamp = (x, z, k, deep = 0) => { const p = pr[ph]; ph = (ph + 1) % NP; p.on = true; p.x = x; p.z = z; p.y = P.snowY(x, z) + 0.05; p.fill = 0; p.k = k; p.deep = deep; st.prints++; };
   const onIce = (x, z) => Math.hypot(x - P.POND.x, z - P.POND.z) < P.POND.r;
 
   function clumps(t) { // snow caught on her whiskers: a few small clumps either side of her muzzle, melting away
@@ -115,7 +132,7 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
   }
   const tingAt = (ci, t) => { const e = eave[ci]; e.flash = t; };
 
-  function sparkleAt(t, i) { const r = SNOWMAN[i]; const k = (i + 1) * 3; for (let j = 0; j < 3; j++) takeFx(t, 1.1, { x: sx + rx0 * r[3] + fx0 * r[5], y: sy + r[4] + 0.05 * j, z: sz + rz0 * r[3] + fz0 * r[5], vx: (hash(k + j) - 0.5) * 0.5, vz: (hash(k + j + 9) - 0.5) * 0.5, vy: 0.4, ay: -0.2, size: 0.2, rgb: ICE, a0: 0.9, cell: STAR }); }
+  function sparkleAt(t, i, cat = false) { const r = cat ? SNOWCAT[i] : SNOWMAN[i]; const [ox, oz, ax, az, bx, bz] = cat ? [sc.x, sc.z, srx, srz, sfx, sfz] : [sx, sz, rx0, rz0, fx0, fz0]; const oy = cat ? scy : sy; const k = (i + 1) * 3; for (let j = 0; j < 3; j++) takeFx(t, 1.1, { x: ox + ax * r[3] + bx * r[5], y: oy + r[4] + 0.05 * j, z: oz + az * r[3] + bz * r[5], vx: (hash(k + j) - 0.5) * 0.5, vz: (hash(k + j + 9) - 0.5) * 0.5, vy: 0.4, ay: -0.2, size: 0.2, rgb: ICE, a0: 0.9, cell: STAR }); }
 
   /** One frame. cat { x, y, z } | null; session (sniffTime, wasZooming, perched) | null; fwd the camera's ground direction; camPos the camera's position. */
   function step(dt, t, cat, session, fwd = null, camPos = null) {
@@ -131,7 +148,8 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
     const moving = st.sp > 0.6;
     if (!moving && fwd && (fwd.x || fwd.z)) { const l = Math.hypot(fwd.x, fwd.z); st.hx = fwd.x / l; st.hz = fwd.z / l; }
     const hx = st.hx; const hz = st.hz; const sx_ = -hz; const sz_ = hx; // (her heading and her right)
-    const kind = weather?.state?.kind; const rate = kind === 'blizzard' ? 2.5 : kind === 'hush' ? 1.8 : 1; st.fills = rate;
+    const kind = weather?.state?.kind; const rate = kind === 'blizzard' ? 2.5 : kind === 'gust' ? 2.2 : kind === 'hush' ? 1.8 : kind === 'snowfall' ? 1.6 : 1; st.fills = rate;
+    const fresh = Math.min(1, (weather?.w?.sn ?? 0) + (weather?.w?.bl ?? 0)); // (fresh snow lies deeper: a deeper furrow)
 
     // prints: a paw every stride on snow
     if (ground && moving && !onIce(c.x, c.z)) while (st.acc >= MARK.stride) { st.acc -= MARK.stride; st.foot ^= 1; const o = st.foot ? 0.1 : -0.1; stamp(c.x + sx_ * o - hx * st.acc, c.z + sz_ * o - hz * st.acc, 0.85 + 0.15 * hash(seq + st.prints)); }
@@ -143,6 +161,7 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
       const sn1 = +session.sniffTime || 0; if (sn1 > 0.01 && st.prevSniff <= 0.01 && emit) clumps(t); st.prevSniff = sn1;
       if (emit && ground && !session.wasZooming && st.sp > MARK.run && t >= st.nextKick && !onIce(c.x, c.z)) { // running: snow kicked up behind her
         st.nextKick = t + 0.11; st.counts.kick++;
+        if (t >= st.nextFurrow) { st.nextFurrow = t + MARK.furrow.gap; st.counts.furrow++; stamp(c.x - hx * 0.45, c.z - hz * 0.45, 1, 1 + 0.6 * fresh); } // pass 13: a furrow between her paws
         for (let i = 0; i < (st.sp > 7 ? 2 : 1); i++) takeFx(t, 0.55, { x: c.x - hx * 0.8 + sx_ * (i ? 0.14 : -0.14), y: c.y + 0.05, z: c.z - hz * 0.8 + sz_ * (i ? 0.14 : -0.14), vx: -hx * st.sp * 0.22 + (hash(seq + i) - 0.5) * 0.8, vz: -hz * st.sp * 0.22 + (hash(seq + i + 7) - 0.5) * 0.8, vy: 0.9 + 0.9 * hash(seq + i + 3), ay: -6, size: 0.2, rgb: POW, a0: 0.7 });
       }
     }
@@ -158,6 +177,12 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
       if (st.visits < sn.maxVisits) { st.visits++; st.counts.visit++; for (let i = 0; i < nSn; i++) if (SNOWMAN[i][0] === st.visits) { born[i] = t; if (emit) sparkleAt(t, i); } try { villageBell(audio, 3 + st.visits, 0.2); } catch { /* optional */ } }
     } else if (ds > sn.far) st.armedV = true;
 
+    const cd = Math.hypot(c.x - sc.x, c.z - sc.z); // pass 13: the snow-cat's visits, the snowman's way
+    if (cd < sc.near && st.armedC) {
+      st.armedC = false;
+      if (st.catVisits < sc.maxVisits) { st.catVisits++; st.counts.catVisit++; for (let i = 0; i < nSc; i++) if (SNOWCAT[i][0] === st.catVisits) { cborn[i] = t; if (emit) sparkleAt(t, i, true); } try { villageBell(audio, 8 + st.catVisits, 0.2); } catch { /* optional */ } }
+    } else if (cd > sc.far) st.armedC = true;
+
     // icicles: a ting as she passes the eave
     for (let ci = 0; ci < eave.length; ci++) {
       const e = eave[ci]; const de = segDist(c.x, c.z, e.ax, e.az, e.bx, e.bz);
@@ -170,9 +195,9 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
     for (let i = 0; i < NP; i++) {
       const p = pr[i]; const k = iPrint + i;
       if (!p.on) { scl[k] = 0; continue; }
-      p.fill += d * rate / MARK.fillSecs; if (p.fill >= 1) { p.on = false; scl[k] = 0; continue; }
-      const L = printLook(p.fill);
-      pos[k * 3] = p.x; pos[k * 3 + 1] = p.y; pos[k * 3 + 2] = p.z; col[k * 4] = PRINT[0]; col[k * 4 + 1] = PRINT[1]; col[k * 4 + 2] = PRINT[2]; col[k * 4 + 3] = L.a; scl[k] = 0.3 * p.k * L.k * SZ;
+      p.fill += d * rate / (p.deep ? MARK.furrow.fillSecs : MARK.fillSecs); if (p.fill >= 1) { p.on = false; scl[k] = 0; continue; }
+      const L = printLook(p.fill); cell[k] = p.deep ? DOT : PAW;
+      pos[k * 3] = p.x; pos[k * 3 + 1] = p.y; pos[k * 3 + 2] = p.z; const PC = p.deep ? FURROW : PRINT; col[k * 4] = PC[0]; col[k * 4 + 1] = PC[1]; col[k * 4 + 2] = PC[2]; col[k * 4 + 3] = L.a * (p.deep ? 0.9 : 1); scl[k] = (p.deep ? 0.34 * p.deep : 0.3) * p.k * L.k * SZ;
     }
     for (let i = 0; i < NF; i++) {
       const p = fx[i]; const k = iFx + i; const age = t - p.t0;
@@ -194,6 +219,14 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
       const g = r[1] === BALL ? tone : 1; col[k * 4] = r[6][0] * g; col[k * 4 + 1] = r[6][1] * g; col[k * 4 + 2] = r[6][2] * Math.min(1, g * 1.06);
       const aa = a * (r[7] ? face : 1); col[k * 4 + 3] = aa; scl[k] = aa > 0.01 ? r[2] * SZ : 0;
     }
+    const cdx2 = camPos ? camPos.x - sc.x : 0; const cdz2 = camPos ? camPos.z - sc.z : 1; const cl2 = Math.hypot(cdx2, cdz2) || 1; const face2 = sm(((sfx * cdx2 + sfz * cdz2) / cl2 + 0.35) / 0.6);
+    for (let i = 0; i < nSc; i++) {
+      const r = SNOWCAT[i]; const k = iSc + i; const b = cborn[i];
+      const a = b === -99 ? 1 : b < 0 ? 0 : (motion ? Math.min(1, (t - b) / 1.2) : 1);
+      pos[k * 3] = sc.x + srx * r[3] + sfx * r[5]; pos[k * 3 + 1] = scy + r[4]; pos[k * 3 + 2] = sc.z + srz * r[3] + sfz * r[5];
+      const g = r[1] === BALL ? tone : 1; col[k * 4] = r[6][0] * g; col[k * 4 + 1] = r[6][1] * g; col[k * 4 + 2] = r[6][2] * Math.min(1, g * 1.06);
+      const aa = a * (r[7] ? face2 : 1); col[k * 4 + 3] = aa; scl[k] = aa > 0.01 ? r[2] * SZ : 0;
+    }
     for (let i = 0; i < glints.length; i++) {
       const g = glints[i]; const k = iGl + i; const near = nearness(Math.hypot(c.x - g.x, c.z - g.z), 14);
       const tw = motion ? Math.pow(0.5 + 0.5 * Math.sin(t * 2.1 + g.ph), 6) : 0.3; const fl2 = motion ? Math.exp(-Math.max(0, t - eave[g.ci].flash) * 2.6) * (t >= eave[g.ci].flash ? 1 : 0) : 0;
@@ -211,7 +244,7 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
   }
   const off = [bus.on('pounce:land', () => { st.landed = true; })];
   return {
-    points: pts, step, state: st, prints: pr, fx, born, count: N,
+    points: pts, step, state: st, prints: pr, fx, born, cborn, count: N,
     dispose() { for (const f of off) f(); scene.remove(pts); geo.dispose(); mat.dispose(); },
   };
 }

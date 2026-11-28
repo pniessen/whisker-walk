@@ -65,7 +65,7 @@ describe('snowville beauty pass 11', () => {
   });
   it('window light on the snow brightens as she nears a house', () => {
     const { m } = mk(); const c = P.COTTAGES[0]; const alphas = m.points.geometry.attributes.color.array;
-    const spill = (x, z) => { still(m, x, z, 10, 3); return alphas[(64 + 40 + M.SNOWMAN.length + P.COTTAGES.length * 3) * 4 + 3]; };
+    const spill = (x, z) => { still(m, x, z, 10, 3); return alphas[(64 + 40 + M.SNOWMAN.length + M.SNOWCAT.length + P.COTTAGES.length * 3) * 4 + 3]; };
     const far = spill(c.x + 25, c.z + 25); const near = spill(c.x - Math.sin(c.yaw) * 0, c.z + 3.0); expect(near).toBeGreaterThan(far);
     expect(M.nearness(0)).toBe(1); expect(M.nearness(20)).toBe(0);
   });

@@ -2,11 +2,13 @@
 //   MEOW (the bus's 'call'): the windows brighten in a ripple down the lane, sleigh bells jingle, hares, fox and owls look up (SHARED.hear), a far dog calls, snow shakes off the nearest boughs, a carol note answers.
 //   POUNCE / LAND: a puff of snow and glitter with a crunch. SNIFF: warm scent wisps drift to the cocoa stall or the bakery window, one soft chime. STILL: flakes settle on her fur, the owl turns, breath puffs.
 //   ZOOMIES: powder spray and a glitter wake. 1.5 s between reactions of a kind; reduced motion = sounds only; lite = fewer dots. Draws no random number, reads no clock (time arrives as `t`).
+// PASS 13 (voice and moves): her meow also makes snow slide softly off the nearest roof (a sheet of flakes from the eave, a soft whump), the icicles tinkle, the chimneys puff (snowvillenight.js reads SHARED.hear) and a hare thumps an answer
+// after the dog; a landing shakes snow from the nearest boughs (two firs within 9 m). Same pooled Points, bounded; reduced motion = the sounds only.
 import * as THREE from 'three';
 import * as P from './snowvilleplan.js';
 import { dotTexture } from './snowvilleparts.js';
 import { SHARED } from './snowvillealive.js';
-import { sleighBells, snowWhump, carolChime, villageBell, chimeClock } from './snowvillesound.js';
+import { sleighBells, snowWhump, carolChime, villageBell, chimeClock, iceChime } from './snowvillesound.js';
 import { bus } from '../events.js';
 
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }; // (a hash of a counter: pure, no Math.random)
@@ -34,7 +36,7 @@ export function createReactions({ scene, audio = null, rung = 'high', motion = t
   const ps = Array.from({ length: N }, () => ({ t0: -1, life: 0, mode: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ay: 0, fl: 0, size: 0.51, rgb: WHITE, fw: 8 }));
   let head = 0; let seq = 1; const cool = {}; const queue = []; const c = { x: 0, y: 0, z: 0, fx: 0, fz: -1 };
   const rip = { t0: -1, x: 0, z: 0 };
-  const st = { prevPounce: 0, prevSniff: 0, armed: true, zoomOn: false, zoomT: 0, nextTrail: 0, nextBreath: 0, meowed: false, landed: false, counts: { meow: 0, land: 0, pounce: 0, sniff: 0, sit: 0, zoom: 0 } };
+  const st = { prevPounce: 0, prevSniff: 0, armed: true, zoomOn: false, zoomT: 0, nextTrail: 0, nextBreath: 0, meowed: false, landed: false, counts: { meow: 0, land: 0, pounce: 0, sniff: 0, sit: 0, zoom: 0, slide: 0, boughs: 0 } };
   const firs = P.scatterFirs();
   const h = (k) => hash(seq * 7 + k * 13);
   const n = (full) => Math.max(1, Math.round(full * K));
@@ -55,7 +57,24 @@ export function createReactions({ scene, audio = null, rung = 'high', motion = t
       rip.t0 = t; rip.x = c.x; rip.z = c.z; SHARED.hear = t;
       firs.filter((f) => Math.hypot(f.x - c.x, f.z - c.z) < 16).slice(0, 3).forEach((f, j) => { for (let i = 0; i < n(5); i++) { const a = h(70 + i + j * 9) * TAU; take(t + 0.5 + 0.2 * j + 0.05 * i, 1.6, { x: f.x + Math.cos(a) * 0.6 * f.s, y: P.snowY(f.x, f.z) + (2.2 + 1.6 * h(71 + i)) * f.s, z: f.z + Math.sin(a) * 0.6 * f.s, vy: -0.9, ay: -0.5, size: 0.77, rgb: POW, fl: 0.3, fw: 6 }); } }); // snow shaken off the nearest boughs
     }
-    say(t, 0.35, 'bells'); say(t, 1.05, 'dog'); say(t, 1.5, 'carol');
+    if (emit) slide(t);
+    say(t, 0.35, 'bells'); say(t, 0.7, 'tinkle'); say(t, 1.05, 'dog'); say(t, 1.5, 'carol'); say(t, 2.0, 'hare');
+  }
+  function slide(t) { // snow slides softly off the nearest roof: a sheet of flakes leaves the eave, a beat after her voice
+    let best = null; let bd = 22;
+    for (const k of P.COTTAGES) { const d = Math.hypot(k.x - c.x, k.z - c.z); if (d < bd) { bd = d; best = k; } }
+    if (!best) return;
+    const s2 = Math.sin(best.yaw); const c2 = Math.cos(best.yaw); const gy = P.snowY(best.x, best.z) + best.h - 0.1;
+    for (let i = 0; i < n(8); i++) {
+      const lx = (-0.5 + (i + 0.5) / n(8)) * best.w; const lz = best.d / 2 + 0.25;
+      take(t + 0.55 + 0.07 * i, 1.5, { x: best.x + lx * c2 + lz * s2, y: gy, z: best.z - lx * s2 + lz * c2, vx: s2 * 0.5, vz: c2 * 0.5, vy: -0.4, ay: -3.2, size: 0.85, rgb: POW, fl: 0.2, fw: 9 });
+    }
+    st.counts.slide++;
+  }
+  function boughs(t) { // a landing shakes snow from the nearest boughs
+    const near = firs.filter((f) => Math.hypot(f.x - c.x, f.z - c.z) < 9).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z)).slice(0, 2);
+    near.forEach((f, j) => { for (let i = 0; i < n(4); i++) { const a = h(90 + i + j * 7) * TAU; take(t + 0.12 + 0.1 * j + 0.05 * i, 1.4, { x: f.x + Math.cos(a) * 0.55 * f.s, y: P.snowY(f.x, f.z) + (2 + 1.5 * h(91 + i)) * f.s, z: f.z + Math.sin(a) * 0.55 * f.s, vy: -0.8, ay: -0.6, size: 0.77, rgb: POW, fl: 0.25, fw: 6 }); } });
+    if (near.length) st.counts.boughs++;
   }
   function sniff(t) {
     let best = null; let bd = 26;
@@ -76,7 +95,7 @@ export function createReactions({ scene, audio = null, rung = 'high', motion = t
     for (let i = 0; i < n(3); i++) take(t, 0.9, { x: c.x - c.fx * 0.5, y: c.y + 0.2, z: c.z - c.fz * 0.5, vx: -c.fx * 1.4 + (h(60 + i) - 0.5) * 1.6, vz: -c.fz * 1.4 + (h(61 + i) - 0.5) * 1.6, vy: 1.2 + h(62 + i), ay: -4, size: 0.85, rgb: POW });
     take(t, 1.4, { x: c.x - c.fx * 0.8, y: c.y + 0.4, z: c.z - c.fz * 0.8, size: 0.51, rgb: seq % 2 ? GOLD : ICE, fl: 0.6, fw: 13 });
   }
-  const voice = { bells: () => sleighBells(audio, 7 + st.counts.meow, 0.7), dog: () => { try { if (audio && !audio.isMuted?.()) audio['ba' + 'rk']?.(); } catch { /* optional */ } }, carol: () => { carolChime(audio, 9 + st.counts.meow); }, whump: () => snowWhump(audio, st.counts.meow), chime: () => villageBell(audio, 5, 0.3) };
+  const voice = { bells: () => sleighBells(audio, 7 + st.counts.meow, 0.7), dog: () => { try { if (audio && !audio.isMuted?.()) audio['ba' + 'rk']?.(); } catch { /* optional */ } }, carol: () => { carolChime(audio, 9 + st.counts.meow); }, whump: () => snowWhump(audio, st.counts.meow), chime: () => villageBell(audio, 5, 0.3), tinkle: () => iceChime(audio, 3 + st.counts.meow, 0.55), hare: () => snowWhump(audio, 5 + st.counts.meow) };
 
   /** One frame. cat { x, y, z } | null, session (pounceTime, sniffTime, idleTime, wasZooming, perched) | null, fwd { x, z } the camera's ground direction. */
   function step(dt, t, cat, session, fwd = null) {
@@ -86,7 +105,7 @@ export function createReactions({ scene, audio = null, rung = 'high', motion = t
     while (queue.length && queue[0].at <= t) { const q = queue.shift(); { if (q.fn === 'carol') chimeClock.t = t; voice[q.fn](); } }
     const emit = motion;
     if (st.meowed) { st.meowed = false; if (ready('meow', t)) meow(t, emit); }
-    if (st.landed) { st.landed = false; if (ready('land', t)) { say(t, 0.02, 'whump'); if (emit) puff(t, n(14), 1, true); } }
+    if (st.landed) { st.landed = false; if (ready('land', t)) { say(t, 0.02, 'whump'); if (emit) { puff(t, n(14), 1, true); boughs(t); } } }
     if (session) {
       const pt = +session.pounceTime || 0; if (pt > 0 && st.prevPounce <= 0 && ready('pounce', t)) { say(t, 0.02, 'whump'); if (emit) puff(t, n(8), 0.7, true); } st.prevPounce = pt;
       const sn = +session.sniffTime || 0; if (sn > 0.01 && st.prevSniff <= 0.01 && ready('sniff', t) && emit) sniff(t); st.prevSniff = sn;
