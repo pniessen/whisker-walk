@@ -219,7 +219,9 @@ export function createHouseLife(scene, house, {
   // beauty pass 8 (housevoice.js, the story stage): the house answers her meow and her moves with one pooled Points and a few soft notes; none on a dusk walk
   const voice = glowLive && !dusk ? ST.story.createHouseVoice({ scene, audio, reducedMotion, lite: !!tier && tier.name === 'lite', low }) : null;
   // beauty pass 9 (houseseasons.js, the story stage): the jigsaw's pieces, a draught's gusts and a rainy day's far thunder; none on a dusk walk
-  const tales = glowLive && !dusk ? ST.story.createHouseTales({ audio, reducedMotion, rainy, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), mood: mood?.out ?? null }) : null;
+  const tales = glowLive && !dusk ? ST.story.createHouseTales({ audio, reducedMotion, rainy, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), mood: mood?.out ?? null, voice }) : null;
+  // beauty pass 10 (housenight.js, the story stage): the house after dark by the real clock (the night grade, the shader's sofa cat and night-light, the hour's chime, the icebox's hum, the creaky step, a mouse, a rare shooting star); none on a dusk walk
+  const night = glowLive && !dusk ? ST.story.createHouseNight({ audio, reducedMotion, low, bare: !!tier && (tier.rung ?? 0) >= 3, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), now: clockNow, part, voice, rooms: P.rooms, levels: P.levels ?? NONE, stairs: P.stairs }) : null;
   const surprises = glowLive ? ST.story.createSurprises({ scene, audio, reducedMotion, low, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), floorY: (x, z) => floor.y(x, z) }) : null;
   const glowOpts = { still: reducedMotion, dusk: !!dusk, low, part: dusk ? null : part, rain: rainK, burst: 0, energy: 0, season: ST.story.seasonOf(day0), box: 0, cuckoo: 0, fireK: rhy.fire, warm: 1, mood: mood?.update(0, 0) };
   // beauty pass 5 (housealive.js): the creatures (none on a dusk walk), and the hall wall's standing for the robin's sill
@@ -313,6 +315,7 @@ export function createHouseLife(scene, house, {
     drawing.settle(floorY(catPos), catPos.x, catPos.z, camera.position.x, camera.position.z, two && at2(two));
     write();
     air.update(0, 0, drawing.full);
+    if (night) { const o = night.update(0, catPos); glowOpts.night = o.night; glowOpts.star = o.star; }
     glow?.update(0, catPos, glowOpts);
     holdFades(catPos, camera.position);
     guard(catPos);
@@ -363,6 +366,7 @@ export function createHouseLife(scene, house, {
       creatures?.update(dt, catPos, drawing.full);
       voice?.update(dt, catPos, camera, session);
       if (tales) { const o = tales.update(dt, catPos); glowOpts.puzzle = o.puzzle; glowOpts.gust = o.gust; }
+      if (night) { const o = night.update(dt, catPos); glowOpts.night = o.night; glowOpts.star = o.star; }
       glow?.update(t, catPos, glowOpts);
       finds.update(dt, t, catPos, camera.position, partners); // after the camera's move: the bookcase's fade hold
       wingFinds.update(dt, t, catPos, partners, camera.position);
@@ -376,6 +380,7 @@ export function createHouseLife(scene, house, {
       frontDoor.update(dt, catPos, partners);
     },
     guards,
+    night, // beauty pass 10: the picture page forces the star and the mouse through it
     tales, // beauty pass 9: the picture page sets the jigsaw's pieces through it
     dispose() {
       tagRest.forEach((r, g) => { g.material.depthTest = r[0]; g.renderOrder = r[1]; });

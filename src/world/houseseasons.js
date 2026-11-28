@@ -16,13 +16,16 @@ export const TALES = Object.freeze({
   gustEvery: 36, gustLen: 5, gustPeak: 1.4,
   thunderEvery: 58, thunderFirst: 22,
 });
+// beauty pass 10: a piece going in now rings a small bright two-note snap and sparkles over the table (it was one quiet tick, and a glint of the shader, that nobody saw)
+export const SNAP = Object.freeze([[1568, 0], [2093, 0.09]].map(([freq, at]) => Object.freeze({ freq, at, dur: 0.16 })));
+export const TABLE_TOP = Object.freeze({ x: 8.7, y: 0.9, z: -3.3 });
 export const THUNDER_FAR = Object.freeze([[41, 0, 2.6], [47, 0.7, 2.2], [36, 1.6, 2.4]].map(([freq, at, dur]) => Object.freeze({ freq, at, dur })));
 const bump = (x) => { const c = x < 0 ? 0 : x > 1 ? 1 : x; return Math.sin(c * Math.PI) ** 2; };
 
 export function inKitchen(cat) { const k = TALES.kitchen; return !!cat && cat.y < k.maxY && cat.x >= k.minX && cat.x <= k.maxX && cat.z >= k.minZ && cat.z <= k.maxZ; }
 
-/** createHouseTales({ audio, reducedMotion, rainy, dayKey, mood }) -> { out: { puzzle, gust }, update(dt, cat), visits }. `mood`: housemood's live out (a storm night keeps its own thunder). */
-export function createHouseTales({ audio = null, reducedMotion = false, rainy = false, dayKey = 0, mood = null } = {}) {
+/** createHouseTales({ audio, reducedMotion, rainy, dayKey, mood, voice }) -> { out: { puzzle, gust }, update(dt, cat), visits }. `mood`: housemood's live out (a storm night keeps its own thunder). */
+export function createHouseTales({ audio = null, reducedMotion = false, rainy = false, dayKey = 0, mood = null, voice = null } = {}) {
   const out = { puzzle: 0, gust: 1 };
   let clock = 0, inside = false, away = TALES.leaveGap, visits = 0, nextGust = TALES.gustEvery * (0.5 + hash01(dayKey, 3, 0x9a1)), gustAt = -1, nextThunder = TALES.thunderFirst + 30 * hash01(dayKey, 4, 0x9a2), strikes = 0;
   const say = (fn) => { try { fn(); } catch { /* the walk's audio only, and optional */ } };
@@ -34,7 +37,7 @@ export function createHouseTales({ audio = null, reducedMotion = false, rainy = 
       clock += dt;
       const now = inKitchen(cat);
       if (now) {
-        if (!inside && away >= TALES.leaveGap && visits < TALES.maxPieces) { visits++; out.puzzle = visits - 1; if (visits > 1) say(() => { if (audio && !audio.isMuted?.()) audio.tick?.(0.5); }); } // the first visit only shows the picture as it was
+        if (!inside && away >= TALES.leaveGap && visits < TALES.maxPieces) { visits++; out.puzzle = visits - 1; if (visits > 1) { say(() => { if (audio && !audio.isMuted?.()) { audio.tick?.(0.5); audio.playTune?.(SNAP, 0.3); } }); if (!reducedMotion) voice?.glints?.(TABLE_TOP.x, TABLE_TOP.y, TABLE_TOP.z, 5, 1.6, [1, 0.84, 0.46], 0.45); } } // the first visit only shows the picture as it was
         inside = true; away = 0;
       } else { inside = false; away += dt; }
       if (!reducedMotion) {

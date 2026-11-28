@@ -14,7 +14,7 @@ describe('pass 9', () => {
     run(t, 3, kitchen); expect(t.visits).toBe(1); expect(t.out.puzzle).toBe(0); expect(said).toEqual([]);
     run(t, 6, kitchen); expect(t.visits).toBe(1);
     run(t, 1, hall); run(t, 1, kitchen); expect(t.visits).toBe(1); // back in under the gap: the same visit
-    run(t, TALES.leaveGap + 1, hall); run(t, 1, kitchen); expect(t.visits).toBe(2); expect(t.out.puzzle).toBe(1); expect(said).toEqual(['tick']);
+    run(t, TALES.leaveGap + 1, hall); run(t, 1, kitchen); expect(t.visits).toBe(2); expect(t.out.puzzle).toBe(1); expect(said).toEqual(['tick', ['tune', 2, 0.3]]); // pass 10: the tick and a bright two-note snap
   });
   it('the count is bounded, and it starts over with each walk', () => {
     const t = createHouseTales({}); for (let i = 0; i < 20; i++) { run(t, 1, kitchen); run(t, TALES.leaveGap + 0.5, hall); }
