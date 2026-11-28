@@ -11,8 +11,8 @@
 
 **Whisker Walk 2** is a third-person "be the cat" 3D walking game: vanilla ES
 modules, Three.js and Vite, no framework, no model files (every cat and prop is
-built in code). You walk neighbourhoods and wild territories (Clan Edition and
-Legacy Edition share one save), meet stray cats, feed a colony, dress up and
+built in code). You walk neighbourhoods and wild territories (one edition; Legacy
+Edition was retired 2026-11-28), meet stray cats, feed a colony, dress up and
 build cats, and can co-walk with a partner over Supabase Realtime. Worlds are
 seeded, so the same seed builds the same world; never call bare `Math.random()`
 inside seeded generation, thread the injected RNG (`src/rng.js`) through.
