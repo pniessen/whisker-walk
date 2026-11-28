@@ -74,6 +74,10 @@ export async function runSoak(opts, log = console.log) {
   const { w, h } = opts.tv && opts.size === '1280x720' ? { w: 1920, h: 1080 } : { w: prof.w, h: prof.h };
   const srv = await startServer(dist);
   const chrome = await launchChrome({ chrome: findChrome(opts.chrome), headed: opts.headed, gpu: opts.gpu, angle: opts.angle, audio: opts.audio, plant: opts.plant, w, h });
+  // a stop signal kills only the Chrome process group this run started (process.kill(-pgid) inside chrome.stop), so it cannot be orphaned
+  const onSignal = (sig) => { chrome.stop().catch(() => {}).finally(() => process.exit(sig === 'SIGINT' ? 130 : 143)); };
+  const sigterm = () => onSignal('SIGTERM'); const sigint = () => onSignal('SIGINT');
+  process.on('SIGTERM', sigterm); process.on('SIGINT', sigint);
   const started = Date.now();
   let tab = null;
   let crash = null; // a fatal kind, or a harness kind (then crash.harness is true)
@@ -231,6 +235,7 @@ export async function runSoak(opts, log = console.log) {
     return run;
   } finally {
     try { tab?.close(); } catch { /* gone */ }
+    process.off('SIGTERM', sigterm); process.off('SIGINT', sigint);
     await chrome.stop();
     await srv.close();
     writeSummary(root);

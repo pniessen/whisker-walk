@@ -11,7 +11,7 @@ import { ALL_PLACES } from '../scripts/soak/save.mjs';
 
 const boxes = loadBoxes();
 const dell = { name: 'P3630', ...boxes.P3630 };
-const mac = { name: 'MACBOOK', ...boxes['REPLACE-WITH-INTEL-MACBOOK-HOSTNAME'], placeholder: false };
+const mac = { name: 'MACBOOK', ...boxes['Peters-MacBook-Pro-754'] };
 const dellLanes = adaptLanes(dell).lanes;
 const macLanes = adaptLanes(mac, { safari: true }).lanes;
 const night = (box, lanes, key, extra = {}) => buildNight({ box: box.name, lanes, key, hours: 10, builds: { web: 'dist', ios: 'dist-ios' }, selfTestMinutes: 15, ...extra });
@@ -19,16 +19,26 @@ const nights = (n, f) => Array.from({ length: n }, (_, i) => f(`2026-12-${String
 const sumLanes = (list) => list.reduce((m, jobs) => { for (const [k, v] of Object.entries(laneMinutes(jobs))) m[k] = (m[k] ?? 0) + v; return m; }, {});
 
 describe('soak host allow-list', () => {
-  it('boxes.json names the Dell and has a placeholder for the Mac', () => {
-    expect(Object.keys(boxes)).toContain('P3630');
-    expect(boxes['REPLACE-WITH-INTEL-MACBOOK-HOSTNAME'].placeholder).toBe(true);
+  it('boxes.json names the Dell and the Intel MacBook', () => {
+    expect(Object.keys(boxes)).toEqual(['P3630', 'Peters-MacBook-Pro-754']);
+  });
+  it('accepts the Intel MacBook by its full and its short hostname', () => {
+    const intel = 'Intel(R) Core(TM) i7-8569U CPU @ 2.80GHz';
+    for (const h of ['Peters-MacBook-Pro-754.local', 'Peters-MacBook-Pro-754']) expect(checkHost({ hostname: h, cpuModel: intel, arch: 'x64', platform: 'darwin', boxes })).toMatchObject({ ok: true, name: 'Peters-MacBook-Pro-754' });
+  });
+  it("refuses the owner's M2 Mac: not on the list, and an Apple-silicon CPU", () => {
+    const r = checkHost({ hostname: 'Peters-MacBook-Pro.local', cpuModel: 'Apple M2 Max', arch: 'arm64', platform: 'darwin', boxes });
+    expect(r.ok).toBe(false);
+    // even under the Intel MacBook's own name the M2 CPU string refuses
+    expect(checkHost({ hostname: 'Peters-MacBook-Pro-754.local', cpuModel: 'Apple M2 Max', arch: 'arm64', platform: 'darwin', boxes }).ok).toBe(false);
+    expect(checkHost({ hostname: 'Peters-MacBook-Pro', cpuModel: 'Intel(R) Core(TM) i7-8569U CPU @ 2.80GHz', arch: 'x64', platform: 'darwin', boxes }).ok).toBe(false);
   });
   it('accepts the Dell by hostname (case and domain ignored)', () => {
     expect(checkHost({ hostname: 'p3630.local', cpuModel: 'Intel(R) Xeon(R) E-2124G', arch: 'x64', platform: 'linux', boxes })).toMatchObject({ ok: true, name: 'P3630' });
   });
   it('refuses an unknown host, a placeholder, a wrong platform and every Apple-silicon CPU', () => {
     expect(checkHost({ hostname: 'Peters-MacBook-Pro', cpuModel: 'Intel(R) Core(TM) i7', arch: 'x64', platform: 'darwin', boxes }).ok).toBe(false);
-    expect(checkHost({ hostname: 'REPLACE-WITH-INTEL-MACBOOK-HOSTNAME', cpuModel: 'Intel', arch: 'x64', platform: 'darwin', boxes }).reason).toMatch(/placeholder/);
+    expect(checkHost({ hostname: 'x', cpuModel: 'Intel', arch: 'x64', platform: 'darwin', boxes: { x: { placeholder: true, platform: 'darwin', lanes: [] } } }).reason).toMatch(/placeholder/);
     expect(checkHost({ hostname: 'P3630', cpuModel: 'Intel', arch: 'x64', platform: 'darwin', boxes }).reason).toMatch(/linux box/);
     // even a listed hostname is refused on an M-series CPU
     const named = { ...boxes, 'M2-Mac': { kind: 'mac', platform: 'darwin', lanes: [] } };
@@ -326,5 +336,29 @@ describe('soak hygiene', () => {
     expect(heartbeatStale({ hb: { ...hb, state: 'finished' }, mtimeMs: now - 3600e3, now }).stale).toBe(false);
     expect(heartbeatStale({ hb: null, mtimeMs: 0, now }).stale).toBe(false);
     expect(heartbeatStale({ hb: { ...hb, endAt: '2026-11-29T00:00:00Z' }, mtimeMs: now - 3600e3, now }).stale).toBe(false);
+  });
+});
+
+describe('soak power restore', () => {
+  it('restores the real power-orig.txt lines: first token schema, second key, the rest the value', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const { readFileSync, chmodSync } = await import('node:fs');
+    const home = mkdtempSync(join(tmpdir(), 'soakpow-'));
+    mkdirSync(join(home, 'soak')); mkdirSync(join(home, 'bin'));
+    const lines = [
+      'org.gnome.desktop.session idle-delay uint32 300', 'org.gnome.desktop.screensaver lock-enabled true', 'org.gnome.desktop.screensaver idle-activation-enabled true',
+      "org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type 'suspend'", 'org.gnome.settings-daemon.plugins.power sleep-inactive-ac-timeout 0',
+    ];
+    writeFileSync(join(home, 'soak', 'power-orig.txt'), `${lines.join('\n')}\n`);
+    // a fake gsettings: set remembers, get echoes, every call is logged
+    writeFileSync(join(home, 'bin', 'gsettings'), '#!/bin/sh\necho "$@" >> "$HOME/calls.log"\nif [ "$1" = set ]; then printf %s "$4" > "$HOME/v-$2-$3"; else cat "$HOME/v-$2-$3" 2>/dev/null || echo off; fi\n');
+    chmodSync(join(home, 'bin', 'gsettings'), 0o755);
+    const script = join(process.cwd(), 'scripts/soak/ops/linux/power-restore.sh');
+    execFileSync('bash', [script], { env: { ...process.env, HOME: home, PATH: `${join(home, 'bin')}:${process.env.PATH}` } });
+    const calls = readFileSync(join(home, 'calls.log'), 'utf8').split('\n').filter((l) => l.startsWith('set'));
+    expect(calls).toEqual(lines.map((l) => `set ${l}`));
+    expect(readFileSync(join(home, 'soak', 'power-restored.txt'), 'utf8')).toMatch(/restored from power-orig.txt \(5 keys, checked\)/);
+    expect(existsSync(join(home, 'soak', 'power-orig.txt.restored'))).toBe(true);
+    rmSync(home, { recursive: true });
   });
 });

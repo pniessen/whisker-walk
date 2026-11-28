@@ -192,7 +192,14 @@ async function main() {
   const beat = (state = 'running') => { try { writeHeartbeat(join(out, 'heartbeat.json'), { state, night: key, box: box.name, endAt: night.endAt, job: current, done: queue?.done.length ?? 0, total: queue?.jobs.length ?? 0 }); } catch { /* disk */ } };
   const timer = setInterval(() => beat(), 60e3);
   timer.unref();
-  const stop = () => { stopping = true; if (child) try { child.kill('SIGTERM'); } catch { /* gone */ } };
+  const stop = () => {
+    stopping = true;
+    const c = child;
+    if (!c) return;
+    // soak.mjs kills its own Chrome group on SIGTERM; if it has not exited after 20 s, stop that one child hard
+    try { c.kill('SIGTERM'); } catch { /* gone */ }
+    setTimeout(() => { try { if (c.exitCode === null) c.kill('SIGKILL'); } catch { /* gone */ } }, 20e3).unref();
+  };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
 

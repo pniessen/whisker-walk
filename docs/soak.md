@@ -16,7 +16,7 @@ hostname is on the allow-list in `scripts/soak/boxes.json`, and it also refuses 
 | `scripts/soak.mjs` | One run: one browser, one place, one cat, for `--minutes`. Writes `run.json`, `crash.json` or `harness.json`, `samples.ndjson`, screenshots. Exit 0 clean, 3 fatal crash, 4 harness (wrong or software GL), 1 the soak itself failed |
 | `scripts/soak-night.mjs` | The night: checks, self-test, queue of runs, clean-up, report |
 | `scripts/soak/queue.mjs` | The night's jobs (pure): lane shares, classes, repeat and skip rules, resume |
-| `scripts/soak/boxes.json` | The allow-list: hostname to lanes and shares. Edit the Mac's placeholder name before its first night |
+| `scripts/soak/boxes.json` | The allow-list: hostname to lanes and shares. The Intel MacBook is `Peters-MacBook-Pro-754` (full `.local` form or short) |
 | `scripts/soak/box.mjs` | Host check and how lanes adapt to the machine's state |
 | `scripts/soak/selftest.mjs` | The planted-fault self-test that opens every night |
 | `scripts/soak/hygiene.mjs` | Disk and log limits, old Chrome profiles, heartbeat, night key |
@@ -79,9 +79,7 @@ Every minute the night rewrites `soak-out/heartbeat.json` (`state` running, fini
 holds everything the report needs (lanes, self-test, results, skipped, notes, build).
 
 **Process hygiene.** Chrome is spawned detached in its own process group and stopped with
-`process.kill(-pgid, 'SIGKILL')` (`chrome.mjs`). Nothing ever finds processes by name. Known gap: if the night
-itself is killed hard, its Chrome can be left behind; its profile folder is removed after 24 h, the process is
-not (reboot or kill it by pid).
+`process.kill(-pgid, 'SIGKILL')` (`chrome.mjs`). Nothing ever finds processes by name. `soak.mjs` handles SIGTERM and SIGINT by killing its own Chrome group before exiting, and the night escalates to SIGKILL on its child after 20 s, so a stop cannot orphan Chrome (only a SIGKILL of `soak.mjs` itself can).
 
 ## Rolling the latest main onto a box: `scripts/soak/ops/soak-update.sh`
 
@@ -115,11 +113,10 @@ systemctl --user enable --now whiskersoak.timer whiskersoak-watch.timer whiskers
   `soak-out/preflight.json`; never fails) and `soak-update.sh`.
 - `whiskersoak.timer` 21:30; `whiskersoak-watch.timer` every 5 minutes.
 - Screen settings: `whiskersoak-power-off.timer` (21:25) runs `linux/power-off.sh`, which saves the original
-  gsettings values to `~/soak/power-orig.txt` (tab-separated `schema key value`, only if no originals are there
+  gsettings values to `~/soak/power-orig.txt` (space-separated lines `schema key value...`, the rest of the line is the value passed to `gsettings set`, e.g. `org.gnome.desktop.session idle-delay uint32 300`; only saved if no originals are there
   yet) and switches blanking, lock and suspend off. `whiskersoak-power-restore.timer` (08:00) restores them and
   appends a confirmation line to `~/soak/power-restored.txt`, which the morning report quotes (or says it could not
-  confirm). If the existing `power-orig.txt` is not in the tab-separated format, convert it first or restore will say
-  so instead of guessing.
+  confirm). A file with no parsable lines makes the restore say so instead of guessing.
 - The logged-in Wayland session keeps the user manager alive. Lingering would need an admin, so it is not used.
 
 **Intel MacBook** (user `pniessen`, repo `~/soak/cat-game`):
@@ -132,7 +129,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.whiskerwalk.soak.wat
 
 `org.whiskerwalk.soak.plist` starts `caffeinate -dims scripts/soak/ops/mac/wrapper.sh` at 21:30 (update, then the
 night), `ExitTimeOut` 60; `org.whiskerwalk.soak.watch.plist` runs `scripts/soak/ops/watch.sh` every 5 minutes. This
-replaces renewing `caffeinate` by hand. Before the first night: put the Mac's real hostname in `boxes.json`, and for
+replaces renewing `caffeinate` by hand. Before the first night, for
 Safari do the one-time owner step (Safari > Develop > Allow Remote Automation, then `sudo safaridriver --enable`).
 
 ## Morning report
