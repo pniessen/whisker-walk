@@ -36,7 +36,7 @@ export function chromeArgs({ profile, headed, gpu, angle = null, platform = proc
   if (hw && platform !== 'linux') throw new Error(`--gpu ${lane} needs Linux`);
   if (lane === 'mac' && platform !== 'darwin') throw new Error('--gpu mac needs macOS');
   if (angle && lane !== 'amd') throw new Error('--angle vulkan goes with --gpu amd');
-  const a = ['--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${w},${h}`, '--ignore-gpu-blocklist', '--mute-audio',
+  const a = ['--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${w},${h}`, '--ignore-gpu-blocklist', '--mute-audio', '--enable-precise-memory-info',
     '--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
     '--disable-backgrounding-occluded-windows'];
   if (audio !== 'on') a.push('--autoplay-policy=no-user-gesture-required');

@@ -94,7 +94,8 @@ describe('classification v2', () => {
     expect(plantCaught('crash', ['renderer-crashed'])).toBe(true);
     expect(plantCaught('fallback', ['gl-fallback'])).toBe(true);
     expect(plantCaught('wronggpu', ['gl-fallback'])).toBe(false);
-    expect(plantCaught('leak', [])).toBeNull();
+    expect(plantCaught('leak', [])).toBe(false);
+    expect(plantCaught('leak', ['leak'])).toBe(true);
     expect(plantCaught(null, [])).toBeNull();
   });
 });

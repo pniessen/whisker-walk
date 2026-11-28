@@ -3,9 +3,32 @@
 //   frame-throw: after the walk has run a while, every WebGL draw call throws for 30 frames, so the
 //                game's own frame guard sees 30 failures in a row and shows the Oops card (walk-ended).
 //   hang:        a busy loop in the page after 60 s of walking (hang).
+//   leak:        every return home (a cycle) keeps one more 4 MB array and one more 1024x1024 RGBA texture that
+//                is never freed (4 MB of JS heap and 4 MB of ledger per cycle); leak.mjs must flag both.
 // 'throw', 'crash' and 'egress' are driven from Node (they need no page cooperation).
 (window.__soakMods = window.__soakMods || []).push(function (ctx) {
   const { cfg, state, on, note } = ctx;
+  if (cfg.plant === 'leak') {
+    const keep = [];
+    let gl = null;
+    on('home', () => {
+      if (!state.walked) return;
+      const a = new Float64Array(512 * 1024); // 4 MB
+      a.fill(state.cycles + 1); // touch every page so it is really committed
+      keep.push(a);
+      try {
+        if (!gl) gl = document.createElement('canvas').getContext('webgl2');
+        if (gl) {
+          const t = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, t);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1024, 1024, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(1024 * 1024 * 4));
+          keep.push(t);
+        }
+      } catch (e) { /* the array alone still leaks */ }
+      note('plant', `leak cycle ${state.cycles}: ${keep.length} kept`);
+    });
+    return;
+  }
   if (cfg.plant !== 'frame-throw' && cfg.plant !== 'hang') return;
   let armed = true;
   on('tick', () => {

@@ -3,7 +3,7 @@
 // Plain script, no imports: scripts/soak.mjs reads it as text and joins it with scripts/soak/bot/*.js
 // (each of those registers a module on window.__soakMods; this core runs them just before its tick starts).
 // A module gets ctx = { cfg, state, rnd, note, on(hook, fn), ext, press, BTN, $, visible }.
-// Hooks the core fires: 'tick' (t), 'walkStart'. ext lets a module take over input: ext.setMove(x, y) and
+// Hooks the core fires: 'tick' (t), 'walkStart', 'home' (each arrival at the home screen). state.holdUntil (ms) keeps the bot idle at home. ext lets a module take over input: ext.setMove(x, y) and
 // ext.press(button) -> true when it handled the press (the touch module does this).
 //
 // It plays through a stand-in gamepad (navigator.getGamepads is replaced, so the game's
@@ -194,7 +194,8 @@
   plan.nextAction = sched(1, 4);
   plan.nextHide = cfg.hiddenTab ? sched(20, 60) : Infinity;
   plan.nextPause = sched(30, 90);
-  plan.nextTravel = cfg.travel === false ? Infinity : sched(240, 420);
+  const travelGap = (lo, hi) => (cfg.cycleSec > 0 ? sched(cfg.cycleSec * 0.75, cfg.cycleSec * 1.25) : sched(lo, hi)); // cfg.cycleSec: a return home about that often
+  plan.nextTravel = cfg.travel === false ? Infinity : travelGap(240, 420);
 
   function setMove(x, y) {
     for (const p of pads) { p.axes[0] = 0; p.axes[1] = 0; }
@@ -295,8 +296,11 @@
     state.diag = readDiag();
 
     if (homeUp()) {
+      const wasHome = state.phase === 'home';
       state.phase = 'home';
       stopMove();
+      if (!wasHome) fire('home'); // a module (bot/cycle.js) counts the return and may hold the bot still for the sampler
+      if (state.holdUntil && Date.now() < state.holdUntil) return; // held at home while Node samples after a GC
       if (travelStep()) return;
       if (plan.travelling === 3) { plan.travelling = 0; if (clickEl($('#hb-back, #hb-home'))) return; }
       if (state.step % 12 === 0) { clickEl($('#btn-start')); mark('explorePressed'); }
@@ -334,7 +338,7 @@
 
     if (t >= plan.nextHide) { hideTab(4000 + rnd() * 20000); plan.nextHide = cfg.hiddenTab ? sched(90, 240) : Infinity; return; }
     if (t >= plan.nextPause) { press(BTN.START, 3); state.pauses += 1; plan.nextPause = sched(40, 120); plan.resumeAt = t + 800 + rnd() * 2500; stopMove(); return; }
-    if (t >= plan.nextTravel) { plan.wantHome = true; plan.nextTravel = sched(240, 480); press(BTN.START, 3); plan.resumeAt = t; return; }
+    if (t >= plan.nextTravel) { plan.wantHome = true; plan.nextTravel = travelGap(240, 480); press(BTN.START, 3); plan.resumeAt = t; return; }
 
     const prompt = promptText();
     state.lastPrompt = prompt;
@@ -360,7 +364,7 @@
     if (t >= plan.nextAction) actOnce(t);
   }
 
-  const ctx = { cfg, state, rnd, note, on, ext, press, BTN, $, visible };
+  const ctx = { cfg, state, rnd, note, on, ext, press, BTN, $, visible, raf: (cb) => realRaf(cb) }; // raf: the browser's own rAF, outside the hidden-tab hold and the frame count
   for (const mod of window.__soakMods || []) { try { mod(ctx); } catch (e) { note('error', `bot module failed: ${e && e.message}`); } }
   state.brain = brain;
   setInterval(tick, TICK);
