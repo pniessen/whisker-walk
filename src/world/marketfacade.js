@@ -48,6 +48,7 @@ function room(g, i, w, h) {
   if (i === 4) { rect('#9c5a2a', 6, 62, w - 12, 5); rect('#f4f0e6', 14, 50, 14, 12); disc('#f4f0e6', 38, 56, 7); rect('#f4f0e6', 44, 50, 3, 8); }
   if (i === 6) { for (let x = 0; x < w; x += 10) { rect('#3d7a4f', x, 0, 5, 36); rect('#f4f0e6', x + 5, 0, 5, 36); } } // a half-drawn striped blind
   if (i === CAT) { rect('#9c5a2a', 4, 70, w - 8, 6); disc('#d9822a', 28, 62, 10); disc('#d9822a', 28, 46, 7); g.fillStyle = '#d9822a'; g.beginPath(); g.moveTo(22, 42); g.lineTo(23, 33); g.lineTo(28, 40); g.moveTo(34, 42); g.lineTo(33, 33); g.lineTo(28, 40); g.fill(); rect('#8a4a1a', 20, 58, 3, 12); rect('#8a4a1a', 36, 56, 3, 12); disc('#222', 25, 46, 1.3); disc('#222', 31, 46, 1.3); } // her tabby friend, sitting on the sill
+  festive(g, i, w, h);
   if (i !== 1) { // curtains tied back, either side
     const c = ['#b8505a', '#2f5f9a', '#3d7a4f'][i % 3];
     g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.lineTo(13, 0); g.lineTo(5, h * 0.55); g.lineTo(9, h); g.lineTo(0, h); g.fill();
@@ -58,6 +59,24 @@ function room(g, i, w, h) {
 // beauty pass 10: the date's season in every shop window (set by dressFacades before the sheet is painted): spring flower buckets, summer ice
 // cream, autumn pumpkins, winter wreaths
 let SEASON_NOW = 'autumn';
+// beauty pass 11: the real holiday in two windows (set by dressFacades from ctx.fest): Hanukkah's menorah burns in the lamp-on-a-shelf room, one more light each night; Christmas hangs a string of small coloured lights
+// in the plant-shelf room; Winter Lights does the same in warm white
+let FEST_NOW = null;
+function festive(g, i, w, h) {
+  const f = FEST_NOW;
+  if (!f) return;
+  const rect = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(x, y, a, b); };
+  const disc = (c, x, y, r, ry = r) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, 6.3); g.fill(); };
+  if (i === 0 && f.hanukkah) {
+    rect('#e6c25a', 6, 66, w - 12, 4); rect('#e6c25a', w / 2 - 1.5, 52, 3, 14);
+    for (let k = 0; k < 9; k++) { const x = 8 + k * ((w - 16) / 8); const sh = k === 4; const lit = sh || (k < 4 ? k : k - 1) < Math.max(1, f.night); rect('#f4e8c0', x - 1.3, sh ? 44 : 54, 2.6, sh ? 22 : 12); if (lit) { disc('rgba(255,240,170,0.55)', x, sh ? 40 : 50, 6, 9); disc('#ffe27a', x, sh ? 41 : 51, 3.6, 6); disc('#ff9a1a', x, sh ? 42 : 52, 2.2, 4); } }
+  }
+  if (i === 2 && (f.christmas || f.kind === 'winter')) {
+    g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(2, 6); g.quadraticCurveTo(w / 2, 22, w - 2, 6); g.stroke();
+    const cs = f.kind === 'winter' ? ['#fff0c0', '#bfe4ff', '#ffd878'] : ['#e8303a', '#ffc83a', '#38c85a'];
+    for (let k = 0; k < 7; k++) { const u = (k + 0.5) / 7; disc(cs[k % 3], 2 + u * (w - 4), 6 + 16 * u * (1 - u) * 2 + 3, 3); }
+  }
+}
 function seasonal(g, i, w, h) {
   const rect = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(x, y, a, b); };
   const disc = (c, x, y, r, ry = r) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, 6.3); g.fill(); };
@@ -188,6 +207,7 @@ export function dressFacades(area, ctx = {}) {
   }
   const useMap = !bare && typeof document !== 'undefined';
   SEASON_NOW = ctx.season ?? seasonOf(ctx.now ?? new Date());
+  FEST_NOW = ctx.fest ?? null;
   const done = { quads: n, cat, bare, lite, sheet: useMap };
   for (let q = 0; q < n; q++) {
     const k = kindOf(q);

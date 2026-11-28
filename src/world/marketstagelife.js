@@ -3,6 +3,13 @@
 import { ST } from './marketstages.js';
 import { createMarketLife } from './marketlife.js';
 import { dressFacades } from './marketfacade.js';
+import { festivalOf } from './marketfest.js';
+import { seasonOf } from './marketseason.js';
 
 // beauty pass 9: the shop rows' faces are painted here, once a walk, before the life starts (marketfacade.js)
-ST.life = Object.freeze({ createMarketLife: (area, ctx) => { dressFacades(area, ctx); return createMarketLife(area, ctx); } });
+// beauty pass 11: the real holiday (or the autumn fair) is worked out once here, from the Settings choice the walk hands in (ctx.holidayDecor) and the date (ctx.now), and dresses the windows and the life
+ST.life = Object.freeze({ createMarketLife: (area, ctx) => {
+  const c = ctx.fest !== undefined ? ctx : { ...ctx, fest: festivalOf(ctx.holidayDecor, ctx.now ?? new Date(), ctx.season ?? seasonOf(ctx.now ?? new Date())) };
+  dressFacades(area, c);
+  return createMarketLife(area, c);
+} });
