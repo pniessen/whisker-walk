@@ -139,7 +139,7 @@ export function createGrow({ scene, reducedMotion = false, lite = false, visits 
         for (let k = 0; k < VINE; k++, j++) {
           if (k >= upto) { hide(j); continue; }
           const t = k / (VINE - 1), sway = reducedMotion ? 0 : 0.12 * Math.sin(clock * 0.8 + k) * t, tip = k === upto - 1 && st.vine > 0.55;
-          set(j, VINE_AT.x + ux * len * t - uz * sway, 2.2 * (1 - t) * (1 - t * 0.4) + 0.25 + 0.5 * t * (1 - t), VINE_AT.z + uz * len * t + ux * sway, tip ? PET[1] : LEAF, 0.92, tip ? 1 : 0.62 + 0.12 * Math.sin(k * 2.1)); // pass 12: bigger leaves and a bigger flower at the tip
+          set(j, VINE_AT.x + ux * len * t - uz * sway, 2.2 * (1 - t) * (1 - t * 0.4) + 0.25 + 0.5 * t * (1 - t), VINE_AT.z + uz * len * t + ux * sway, tip ? PET[1] : LEAF, 0.97, tip ? 1.6 : 0.95 + 0.15 * Math.sin(k * 2.1)); // pass 12: bigger leaves and a bigger flower at the tip
         }
       }
 
@@ -147,7 +147,7 @@ export function createGrow({ scene, reducedMotion = false, lite = false, visits 
       for (let k = 0; k < SPROUTS; k++, j++) {
         const g = reducedMotion ? 0.7 : clamp01((clock + SPROUT_SECS * 0.2 * level - 6 * k) / SPROUT_SECS);
         if (g <= 0.02) { hide(j); continue; }
-        set(j, P.POTTING.tray.x - 0.34 + 0.136 * k, P.POTTING.h + 0.12 + 0.3 * sst(g), P.POTTING.tray.z + 0.15 * Math.sin(k * 2.7), g > 0.92 ? PET[k % 4] : SPROUT, 1, 0.2 + 0.4 * sst(g)); // pass 12: bigger and brighter, so they read from the play camera
+        set(j, P.POTTING.tray.x - 0.34 + 0.136 * k, P.POTTING.h + 0.12 + 0.3 * sst(g), P.POTTING.tray.z + 0.15 * Math.sin(k * 2.7), g > 0.92 ? PET[k % 4] : SPROUT, 1, 0.34 + 0.7 * sst(g)); // pass 12: bigger and brighter, so they read from the play camera
       }
 
       // ---- paw prints: a ring buffer; one when she has walked STEP, only on the tiles

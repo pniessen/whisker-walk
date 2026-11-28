@@ -115,6 +115,7 @@ export function createButterflies({ reducedMotion = false, lite = false } = {}) 
   let clock = 0;
   let disposed = false;
   let landed = null;
+  let lifted = 0; // pass 13: her meow startles them upward for a couple of seconds (0..1, decays)
 
   function flutterOff(c, catPos) {
     const here = { x: c.x, z: c.z };
@@ -154,10 +155,14 @@ export function createButterflies({ reducedMotion = false, lite = false } = {}) 
       landed = c;
       return true;
     },
+    // her meow: every resting butterfly and the pollinators lift and flap faster for about two seconds (not in reduced motion)
+    lift() { if (!disposed && !reducedMotion) lifted = 1; },
     update(dt, t, catPos = null) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
+      lifted = Math.max(0, lifted - step * 0.5);
+      const up = lifted * lifted * (3 - 2 * lifted);
       const tt = reducedMotion ? 0 : t;
       for (const c of chasers) {
         if (c.mode === 'landed') {
@@ -179,11 +184,11 @@ export function createButterflies({ reducedMotion = false, lite = false } = {}) 
           const orbit = reducedMotion ? 0 : 0.3;
           c.x = a.x + Math.sin(tt * 0.9 + c.i * 1.9) * orbit;
           c.z = a.z + Math.cos(tt * 0.7 + c.i * 1.3) * orbit;
-          c.y = a.y + (reducedMotion ? 0 : Math.sin(tt * 1.7 + c.i) * 0.12);
+          c.y = a.y + (reducedMotion ? 0 : Math.sin(tt * 1.7 + c.i) * 0.12) + up * 0.9;
           if (!reducedMotion) c.yaw = tt * 0.9 + c.i * 1.9 + Math.PI / 2;
           if (catPos && inRoom(catPos.x, catPos.z) && Math.hypot(catPos.x - c.x, catPos.z - c.z) < FLEE_R && Math.abs(catPos.y - c.y) < 2.5) flutterOff(c, catPos);
         }
-        const flapRate = c.mode === 'flee' ? 16 : 9;
+        const flapRate = c.mode === 'flee' ? 16 : 9 + 8 * up;
         const open = reducedMotion ? 0.8 : 0.25 + 0.75 * Math.abs(Math.cos(clock * flapRate + c.i * 2));
         put(c.i, c.x, c.y, c.z, c.yaw, c.mode === 'landed' && !reducedMotion ? 0.45 + 0.45 * Math.abs(Math.cos(clock * 3)) : open, 1.15);
       }
@@ -194,7 +199,7 @@ export function createButterflies({ reducedMotion = false, lite = false } = {}) 
         const z = cz + Math.sin(tt * k.fz + k.pz) * 4.6;
         k.yaw = Math.atan2(x - k.x, z - k.z);
         k.x = x; k.z = z;
-        k.y = k.y0 + (reducedMotion ? 0 : Math.sin(tt * 0.9 + k.ph) * 0.35);
+        k.y = k.y0 + (reducedMotion ? 0 : Math.sin(tt * 0.9 + k.ph) * 0.35) + up * 0.7;
         const open = reducedMotion ? 0.8 : 0.25 + 0.75 * Math.abs(Math.cos(clock * k.flap + k.ph));
         put(CHASERS + k.i, k.x, k.y, k.z, k.yaw, open, 0.9);
       }
@@ -217,7 +222,7 @@ export function createButterflies({ reducedMotion = false, lite = false } = {}) 
           }
           const yaw = reducedMotion ? 0 : Math.atan2(pa1.x - pa0.x, pa1.z - pa0.z);
           const open = reducedMotion ? 0.8 : 0.25 + 0.75 * Math.abs(Math.cos(clock * (bee ? 38 : 11) * (1 + 0.5 * detour) + i * 2));
-          put(CHASERS + CLOUD + i, pa0.x, pa0.y, pa0.z, yaw, open, bee ? 0.75 : 1.4);
+          put(CHASERS + CLOUD + i, pa0.x, pa0.y + up * (bee ? 0.6 : 0.9), pa0.z, yaw, open, bee ? 0.75 : 1.4);
         }
       }
       mesh.instanceMatrix.needsUpdate = true;
