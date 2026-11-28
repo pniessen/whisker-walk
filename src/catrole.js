@@ -59,6 +59,20 @@ export const sayId = (role, n) => `role.say.${role}.${n}`;
 // A small goal flavour per role; the warrior has none.
 export const GOAL_ROLES = SAY_ROLES;
 export const goalId = (role) => `role.goal.${role}`;
+// What a role's small goal counts: an EXISTING discovery type (goals.js) and how many, so the
+// goal needs no new mechanic. Shown as one extra row in the goals box; the three walk goals,
+// their draws and the jackpot are untouched.
+export const ROLE_GOAL = Object.freeze({
+  [RANK_KEYS.kit]: Object.freeze({ type: 'collectible', target: 3 }),
+  [RANK_KEYS.apprentice]: Object.freeze({ type: 'scenic', target: 2 }),
+  [RANK_KEYS.elder]: Object.freeze({ type: 'friend', target: 2 }),
+  [RANK_KEYS.queen]: Object.freeze({ type: 'friend', target: 2 }),
+  [RANK_KEYS.medicine]: Object.freeze({ type: 'collectible', target: 3 }),
+  [RANK_KEYS.deputy]: Object.freeze({ type: 'scenic', target: 2 }),
+  [RANK_KEYS.leader]: Object.freeze({ type: 'friend', target: 3 }),
+});
+// The earned steps in order (the card's "next step" and the once-only celebrations).
+export const STEPS = Object.freeze([RANK_KEYS.kit, RANK_KEYS.apprentice, RANK_KEYS.warrior]);
 
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const own = (o, k) => (isObj(o) && Object.hasOwn(o, k) ? o[k] : undefined);
@@ -111,6 +125,22 @@ export function earnedRank(walks) {
   return RANK_KEYS.kit;
 }
 
+// The step after this cat's walks: { role, toGo } or null once she is a warrior.
+export function nextStep(walks) {
+  const n = typeof walks === 'number' && Number.isFinite(walks) ? Math.max(0, Math.floor(walks)) : 0;
+  if (n < ROLE_RULES.apprenticeAt) return { role: RANK_KEYS.apprentice, toGo: ROLE_RULES.apprenticeAt - n };
+  if (n < ROLE_RULES.warriorAt) return { role: RANK_KEYS.warrior, toGo: ROLE_RULES.warriorAt - n };
+  return null;
+}
+
+// The card not yet shown for this cat: the highest earned step above `seen`
+// (1 apprentice, 2 warrior), or 0. A veteran sees one card for the step she is on.
+export function stepDue(role, walks) {
+  const seen = sanitizeCatRole(role).seen;
+  const at = STEPS.indexOf(earnedRank(walks));
+  return at > seen ? at : 0;
+}
+
 // Walks still to go for a pick, 0 when the walks are enough (the card says "N more walks").
 export function walksToGo(role, walks) {
   const rule = isPick(role) ? ROLE_RULES.picks[role] : null;
@@ -156,5 +186,7 @@ export function shownName(name, role, stem) {
   const { PREFIXES, RANK_SUFFIX, WARRIOR_SUFFIXES } = words();
   if (stem >= PREFIXES.length) return name;
   const end = Object.hasOwn(RANK_SUFFIX, role) ? RANK_SUFFIX[role] : WARRIOR_SUFFIXES[stem % WARRIOR_SUFFIXES.length];
-  return PREFIXES[stem] + end;
+  const made = PREFIXES[stem] + end;
+  // never a published character's name, whichever ending the role puts on it
+  return words().DENIED_NAMES.has(made) ? name : made;
 }

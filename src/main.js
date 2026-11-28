@@ -843,7 +843,11 @@ function init() {
   // the normal goal award either way, so a duo goal your partner finishes
   // still pays you too, plus the extra 'duogoal' bonus on a duo completion.
   function applyGoalResult(s, res) {
-    hud.setGoals(s.goals.goals);
+    hud.setGoals(s.goals.bonus ? [...s.goals.goals, s.goals.bonus] : s.goals.goals); // the three, then her role's row (goals.js goalRows)
+    if (res.bonus) { // her role's extra row (game/rolewalk.js): paid like any goal, never part of the jackpot
+      log.award('goal', `goal-${res.bonus.id}`, `goal complete: ${res.bonus.text}`);
+      s.fx?.burst(s.cat.position, 0x8ae08a, 14);
+    }
     if (res.completed) {
       log.award('goal', `goal-${res.completed.id}`, `goal complete: ${res.completed.text}`);
       s.fx?.burst(s.cat.position, 0x8ae08a, 14);

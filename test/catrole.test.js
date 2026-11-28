@@ -7,7 +7,7 @@ import {
 } from '../src/catrole.js';
 import { RANK_KEYS, rankWord } from '../src/wordset.js';
 import { phrase, hasPhrase } from '../src/clanphrases.js';
-import { ROLE_LINES, roleSay, roleGoalLine } from '../src/rolelines.js';
+import { ROLE_LINES, ROLE_UI, roleSay, roleGoalLine } from '../src/rolelines.js';
 import { sanitizeCustomCats, activeCat, ownRole } from '../src/customcats.js';
 import { createProgression, sanitizeSave, freshStateKeys, CATALOG } from '../src/progression.js';
 import { mergeSaves, useSaveTools } from '../src/catmerge.js';
@@ -212,7 +212,7 @@ describe('the words', () => {
   });
   it('the family set overrides some lines with its own words, and only with ids the table has', () => {
     expect(roleGoalLine('medicine')).toBe('Find three herbs');
-    for (const id of Object.keys(on.PHRASES).filter((k) => k.startsWith('role.'))) expect(Object.hasOwn(ROLE_LINES, id)).toBe(true);
+    for (const id of Object.keys(on.PHRASES).filter((k) => k.startsWith('role.'))) expect(Object.hasOwn({ ...ROLE_LINES, ...ROLE_UI }, id)).toBe(true);
     expect(Object.keys(offWords.PHRASES).filter((k) => k.startsWith('role.'))).toEqual([]);
   });
 });

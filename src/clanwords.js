@@ -320,4 +320,5 @@ export const PHRASES = Object.freeze({
   'role.say.leader.1': 'The whole Clan is ready for you to speak.',
   'role.goal.medicine': 'Find three herbs',
   'role.goal.leader': 'Hold a Gathering',
+  'role.ui.needHome': 'Choose your Clan in Change place first',
 });

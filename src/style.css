@@ -859,6 +859,23 @@ body.touch-mode:not(.left-handed) .hud-top {
 }
 .sync-cloud .sync-actions, .sync-load-row, .sync-unlinked { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .sync-cloud .sync-actions { margin-top: 8px; }
+/* My role (src/ui/rolecard.js): big taps (44 px at least), a step card's gentle sparkle */
+.role-card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; }
+.role-card h2, .role-card h3, .role-card p { margin: 0; }
+.role-now { font-size: 1.15rem; }
+.role-hint { opacity: 0.8; font-size: 0.95rem; }
+.role-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; width: 100%; }
+.role-pick, .role-name, .role-back { min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: 12px; font: inherit; cursor: pointer; }
+.role-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.role-pick small { opacity: 0.85; font-size: 0.8rem; text-align: center; }
+.role-pick.locked { opacity: 0.6; cursor: default; }
+.role-pick.chosen, .role-name.chosen { box-shadow: 0 0 0 3px #f2c14e; }
+.role-names { display: flex; flex-wrap: wrap; gap: 10px; }
+.role-names-more { display: flex; flex-wrap: wrap; gap: 10px; }
+.role-up-title { text-align: center; }
+@media (prefers-reduced-motion: no-preference) { .role-up-title.celebrate { animation: role-up-pop 0.9s ease-out; } }
+@keyframes role-up-pop { 0% { transform: scale(0.6); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+html.tv .role-pick, html.tv .role-name, html.tv .role-back { min-height: calc(64px * var(--tv-s, 1)); }
 /* My cat sheet: the two big buttons, and the quiet More under them */
 .catsheet-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; margin-top: 10px; }
 .catsheet-two .big { padding: 18px 10px; font-size: 1.2rem; font-weight: 700; }

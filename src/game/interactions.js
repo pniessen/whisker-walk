@@ -1944,6 +1944,9 @@ export function createInteractions({
       s.clanCats.greet(cat, s.cat.position);
       audio.trill();
       clanPay(s, 'friend', `clan-friend-${cat.id}`, `a nose touch with ${cat.name}`);
+      // her made cat's role: the cat says one kind line to her (game/rolewalk.js, loaded only for a role with lines)
+      const said = s.roleWalk?.clanCatSays(s.cat.userData?.role, cat.id, cat.name);
+      if (said) hud.toast(said);
     } else if (s.prompt.kind === 'clan-boop') {
       const cat = s.prompt.data;
       s.clanCats.boop(cat, s.cat.position);

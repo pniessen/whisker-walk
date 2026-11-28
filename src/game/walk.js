@@ -50,6 +50,7 @@ import { herCatPortrait } from '../thumbnails.js';
 import { summaryCheer, summaryStatsHtml, bestWalkConfetti, countUp, prefersReducedMotion, settingsSwitchHtml } from '../ui/screencards.js';
 import { PAW } from '../ui/pawicon.js';
 import { attachOwnTag } from './owntag.js';
+import { SAY_ROLES } from '../catrole.js';
 import { PERSONALITIES } from '../cat/brain.js';
 import { cameraOffset } from '../catcam.js';
 import { createCritters, goatForDay, questMarkerY } from '../critters.js';
@@ -70,7 +71,7 @@ import { createMouth, walkEndMarks, carryLabel } from '../carry.js';
 import { propsFor, yarnSpotFor } from '../propsets.js';
 import { createQuest } from '../quests.js';
 import { QUEST_TRAIL_COLOR } from '../questscent.js';
-import { createGoals, GOAL_POOL } from '../goals.js';
+import { createGoals, GOAL_POOL, goalRows } from '../goals.js';
 import { line as tutorialLine } from '../tutorialwords.js';
 import { tvState, padHtml, padTag } from '../tvseam.js';
 import { rankFor, CATALOG } from '../progression.js';
@@ -2841,7 +2842,18 @@ export function createWalkLifecycle({
     session.arrivalLine = strayCats.strays.some((s) => s.wanderer) && isClanEdition(progression.state) && !state.colony?.cats?.some((c) => c.name === wanderName) ? wanderArrivalLine(wanderName) : null;
     hud.setPoints(state.points);
     hud.setRank(session.rankTitle);
-    hud.setGoals(session.goals ? session.goals.goals : null);
+    hud.setGoals(goalRows(session.goals));
+    // Her made cat's role (game/rolewalk.js, lazy): an extra goal row and what the camp says to her. Not a
+    // plain warrior's, not the guided first walk's (its goals are held aside), not a walk with no goals.
+    session.roleWalk = null;
+    if (session.goals && cat.userData.role && SAY_ROLES.includes(cat.userData.role)) {
+      const mine = session;
+      import('./rolewalk.js').then((m) => {
+        if (getSession() !== mine) return; // the walk is over
+        mine.roleWalk = m;
+        if (m.attachRoleGoal(mine.goals, cat.userData.role, areaData)) hud.setGoals(goalRows(mine.goals));
+      }).catch((err) => note('ui', err));
+    }
     hud.setLesson?.(lesson?.kind === 'first' && !lesson.finished);
     hud.setBadges?.(state.skills); // the skills the save lists, also on a resume; saves nothing
     denShop?.setActive(isDen && roomSeed === undefined); // never in a room walk

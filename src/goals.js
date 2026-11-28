@@ -48,11 +48,19 @@ export function createGoals(rng, areaData) {
     const [entry] = pool.splice(i, 1);
     goals.push({ ...entry, progress: 0, done: false });
   }
-  return {
+  const api = {
     goals,
+    // One extra row for her made cat's role (rolewalk.js), counted beside the three and never
+    // part of them: not in `goals`, not in the jackpot, not in a saved walk. null when there is none.
+    bonus: null,
     note(type) {
       if (type === 'goal' || type === 'jackpot') return {};
       const result = {};
+      const b = api.bonus;
+      if (b && !b.done && b.type === type) {
+        b.progress += 1;
+        if (b.progress >= b.target) { b.done = true; result.bonus = b; }
+      }
       for (const g of goals) {
         if (g.done || g.type !== type) continue;
         g.progress += 1;
@@ -83,4 +91,11 @@ export function createGoals(rng, areaData) {
       return result;
     },
   };
+  return api;
+}
+
+// The rows the goals box draws: the three, then her role's extra row when she has one.
+export function goalRows(goalsObj) {
+  if (!goalsObj) return null;
+  return goalsObj.bonus ? [...goalsObj.goals, goalsObj.bonus] : goalsObj.goals;
 }

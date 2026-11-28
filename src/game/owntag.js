@@ -2,6 +2,8 @@
 // cat gets nothing. Kept out of walk.js so it can be tested headless.
 import { activeCat, ownRole } from '../customcats.js';
 import { rankWord, RANK_KEYS } from '../wordset.js';
+import { phrase } from '../clanphrases.js';
+import { clanName, clanTitleOfWord } from '../clanhomes.js';
 import { makeNameTag } from '../nametag.js';
 
 // Smaller than a co-walker's tag: hers is on screen the whole walk, right
@@ -10,6 +12,17 @@ export const OWN_TAG_SCALE = 0.75;
 // Drawn after everything else, with no depth test, so a tall hat (the top
 // hat) can never cut through the letters.
 export const OWN_TAG_RENDER_ORDER = 999;
+
+// The second line of her tag: her role's word, and her group after it once she has one
+// ("<role> of <group>", the line a camp cat's tag has). Her group is her own colony's title
+// when she leads (a leader leads only her OWN colony), else her home group; none yet = the role word alone.
+export function ownTagSub(state, role) {
+  const mine = state?.edition === 'legacy' ? null : state?.clanPick?.mine;
+  // no home group picked yet: the role word alone (the colony's minted title is not a group she chose)
+  const home = mine ? clanName(mine) : '';
+  const group = home && role === RANK_KEYS.leader ? (clanTitleOfWord(state?.clan?.word) ?? home) : home;
+  return group ? phrase('tag.rankOfGroup', rankWord(role), group) : rankWord(role);
+}
 
 // Marks `cat` as her custom cat (userData.custom / customName) and gives it
 // its tag. Returns the tag (null for a ready-made cat, or with no document).
@@ -21,7 +34,7 @@ export function attachOwnTag(cat, state) {
   cat.userData.customName = me.name;
   cat.userData.role = me.role; // an id (RANK_KEYS), never a word
   // her role's title line under the name, by rank id (the leader's tag goes on top, as a camp leader's does)
-  const tag = makeNameTag(cat.userData.customName, { fit: true, sub: rankWord(me.role), top: me.role === RANK_KEYS.leader });
+  const tag = makeNameTag(cat.userData.customName, { fit: true, sub: ownTagSub(state, me.role), top: me.role === RANK_KEYS.leader });
   if (!tag) return null;
   // a kit or apprentice is drawn smaller (catrole.js); the tag keeps its own size
   if (me.scale !== 1) {

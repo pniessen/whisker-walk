@@ -7,6 +7,8 @@ import { aimHead } from './cat/headaim.js';
 import { makeNameTag } from './nametag.js';
 import { PERSONALITIES } from './cat/brain.js';
 import { safeRemoteName } from './net.js';
+import { rankWord } from './wordset.js';
+import { RANK_KEYS } from './wordids.js';
 import { createWaterState, stepWaterState, shakeProgress } from './waterstate.js';
 import { waterPose, applyWaterLook } from './cat/waterlook.js';
 import { FLAT_GROUND, groundTilt, easeTilt } from './ground.js';
@@ -73,8 +75,15 @@ function accessoriesKey(accessories) {
   }
 }
 
+// A partner's role arrives as a RANK_KEYS id or not at all (an older build sends none); anything
+// else is no role. The id is never shown: rankWord() says it in the words this device uses.
+function safeRole(raw) {
+  return typeof raw === 'string' && Object.hasOwn(RANK_KEYS, raw) ? raw : null;
+}
+
 function profileUnchanged(entry, profile) {
   return (
+    entry.role === profile.role &&
     entry.breed === profile.breed &&
     entry.petName === profile.petName &&
     accessoriesKey(entry.accessories) === accessoriesKey(profile.accessories)
@@ -125,7 +134,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
     const petName = safeRemoteName(profile.petName);
     const accessories =
       profile.accessories && typeof profile.accessories === 'object' ? profile.accessories : {};
-    return { ...profile, breed, petName, accessories, look: wireLook(accessories) };
+    return { ...profile, breed, petName, accessories, look: wireLook(accessories), role: safeRole(profile.role) };
   }
 
   function upsert(rawProfile, now = defaultNow()) {
@@ -139,7 +148,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
     // Fight moves and scars (R7): her scars ride accessories.scars, repaired
     // here; a changed scars key rebuilds through profileUnchanged above.
     const group = buildCat(profile.breed, effectiveWear(profile.accessories, null, suitLook, { hen: profile.breed === 'hagrid' }), { simple: true, look: profile.look, scars: wireScars(profile.accessories) });
-    const tag = makeNameTag(profile.petName);
+    const tag = makeNameTag(profile.petName, profile.role ? { sub: rankWord(profile.role), top: profile.role === RANK_KEYS.leader } : undefined);
     if (tag) {
       tag.userData.partner = true; // bigger on a phone (nametag.js)
       tag.visible = true; // remote pets are always labeled, unlike strays
@@ -154,6 +163,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
     const entry = {
       playerId: profile.playerId,
       petName: profile.petName,
+      role: profile.role,
       breed: profile.breed,
       accessories: profile.accessories,
       look: profile.look,

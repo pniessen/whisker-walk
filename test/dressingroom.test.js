@@ -407,8 +407,8 @@ describe('sheets and pictures', () => {
     expect(HOME_SHEETS).not.toContain('den-shop');
     expect(SHEET_LABEL['den-shop']).toBeUndefined();
   });
-  it('labels name the two doors, the Menu tiles, Sound & controls, For grown-ups and its sheets, in that order', () => {
-    expect(HOME_SHEETS.map((id) => SHEET_LABEL[id])).toEqual(['☰ Menu', '🗺️ Change place', '👫 Play together', '🐈 My clan', '📖 Journal', '📸 Album', '⭐ Skills', '☁️ My cat', '🔊 Sound & controls', '⚙️ For grown-ups', '⚙️ Game settings', '🎁 Gift code']);
+  it('labels name the two doors, the Menu tiles, My role, Sound & controls, For grown-ups and its sheets, in that order', () => {
+    expect(HOME_SHEETS.map((id) => SHEET_LABEL[id])).toEqual(['☰ Menu', '🗺️ Change place', '👫 Play together', '🐈 My clan', '📖 Journal', '📸 Album', '⭐ Skills', '☁️ My cat', '🎖️ My role', '🔊 Sound & controls', '⚙️ For grown-ups', '⚙️ Game settings', '🎁 Gift code']);
   });
   it('Play together is a sheet of its own', () => {
     expect(resolveSheet('together')).toBe('together');
@@ -917,7 +917,7 @@ describe('Launch A: the home screen (cat, place, go)', () => {
     it('the Menu holds the kid tiles, Sound & controls and For grown-ups, which opens two sheets; the doors are menu and places', () => {
       expect(MENU_TILES).toEqual(['together', 'colony', 'journal', 'album', 'skills', 'sync']);
       expect(GROWNUP_SHEETS).toEqual(['settings', 'code']);
-      expect(HOME_SHEETS).toEqual(['menu', 'places', ...MENU_TILES, 'controls', 'grownups', ...GROWNUP_SHEETS]);
+      expect(HOME_SHEETS).toEqual(['menu', 'places', ...MENU_TILES, 'role', 'controls', 'grownups', ...GROWNUP_SHEETS]);
     });
     it('My cat is the name for sync; Friends is folded into Play together', () => {
       expect(SHEET_LABEL.social).toBeUndefined();

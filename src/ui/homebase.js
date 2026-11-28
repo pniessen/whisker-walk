@@ -5,7 +5,7 @@ import { listPlayers, addPlayer, setActive, MAX_PLAYERS } from '../players.js';
 import { menuThumbnails, fillFoundThumbs } from '../thumbnails.js';
 import { validPetName, goodNewPetName, safeRemoteName, safeRemoteBreed } from '../net.js';
 import { metOnly, deviceMetPlayers } from '../metplayers.js';
-import { activeCat } from '../customcats.js';
+import { activeCat, ownRoleStep } from '../customcats.js';
 import {
   WALKING_NAME, WALKING_NAME_HELP, WALKING_NAME_SAFETY, WALKING_NAME_RULE, walkingNameIntro, offeredWalkingName,
 } from './walkingname.js';
@@ -494,6 +494,38 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     if (passport) return passport.renderPassportHtml(s, { icons: { ...ICON, ...STREET_ICON }, name: (id) => placeName(id, s.edition, CATALOG), esc: escapeHtml });
     passportP ??= import('../passport.js').then((m) => { passport = m; if (openSheet === 'journal') render(); }).catch((err) => { passportP = null; note('ui', err); });
     return '';
+  }
+
+  // ---- My role (milestone 2 of "choose your cat's role", src/ui/rolecard.js) -------------------
+  // The card, its name list and the step card are a lazy chunk, loaded when first wanted.
+  let rolecard = null;
+  let rolecardP = null;
+  const roleUi = { page: 0 };
+  function loadRolecard() {
+    return (rolecardP ??= import('./rolecard.js').then((m) => { rolecard = m; return m; })
+      .catch((err) => { rolecardP = null; note('ui', err); return null; }));
+  }
+  function renderRole() {
+    if (!rolecard) {
+      loadRolecard().then((m) => { if (m && openSheet === 'role') render(); });
+      return '<div class="sync-loading" aria-busy="true"></div>';
+    }
+    return rolecard.roleCardHtml(rolecard.roleCardModel(progression.state, roleUi.page));
+  }
+  // The card for an earned step: once per step per cat (the save's `seen`), after the other cards, never over a walk.
+  let roleStepAsked = false;
+  function showRoleStep() {
+    if (!shown || !greeted || roleStepAsked || !homeVisible() || openSheet || dressing?.ui?.builder) return false;
+    const due = ownRoleStep(progression.state);
+    if (!due || momentEl || newsEl || noticeEl || visitOpen() || confirmCard.isOpen()) return false;
+    roleStepAsked = true;
+    loadRolecard().then((m) => {
+      roleStepAsked = false;
+      const card = m && shown && homeVisible() && !openSheet ? m.stepCard(progression.state, due.step) : null;
+      if (!card || noticeEl || momentEl || newsEl || visitOpen() || confirmCard.isOpen()) return;
+      showNotice(card.line, { title: card.title, ok: card.ok, celebrate: !settings?.all?.()?.reducedMotion, onClose: () => progression.markRoleSeen(due.id, due.step) });
+    });
+    return true;
   }
 
   // The sheet itself is a lazy chunk (cat login M3): drawn and handled there; this is the door.
@@ -1068,15 +1100,21 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // never marks anything read; showNews yields to it and the news stays unread.
   let noticeEl = null;
 
-  function closeNotice() {
+  let noticeClosed = null; // the open card's own "it was seen" hook (a step card), or null
+  function closeNotice(seen = true) {
     if (!noticeEl) return;
     noticeEl.remove();
     noticeEl = null;
-    showClanMoment(); // it waited for this card
+    const done = noticeClosed;
+    noticeClosed = null;
+    if (seen !== false) { try { done?.(); } catch (err) { note('ui', err); } }
+    if (!showClanMoment()) showRoleStep(); // it waited for this card
     syncNearbyCard();
   }
 
-  function showNotice(text) {
+  // opts (a step card): title (a heading above the line), ok (the button's words), celebrate (a gentle
+  // sparkle; left off for reduced motion), onClose (runs once when she closes it, not when a walk starts).
+  function showNotice(text, opts = {}) {
     if (typeof text !== 'string' || !text || noticeEl || momentEl || visitOpen() || confirmCard.isOpen() || !homeVisible()) return false;
     noticeEl = document.createElement('div');
     noticeEl.id = 'home-notice';
@@ -1084,19 +1122,26 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     noticeEl.setAttribute?.('data-pad-layer', '');
     const card = document.createElement('div');
     card.className = 'colony-news-card';
+    if (typeof opts.title === 'string' && opts.title) {
+      const h = document.createElement('h2');
+      h.className = `role-up-title${opts.celebrate ? ' celebrate' : ''}`;
+      h.textContent = opts.title;
+      card.append(h);
+    }
     const line = document.createElement('p');
     line.className = 'colony-notice-line';
     line.textContent = text;
     const ok = document.createElement('button');
     ok.type = 'button';
     ok.className = 'colony-news-btn';
-    ok.textContent = 'OK';
+    ok.textContent = typeof opts.ok === 'string' && opts.ok ? opts.ok : 'OK';
     ok.addEventListener('click', closeNotice);
     noticeEl.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closeNotice();
     });
     card.append(line, ok);
     noticeEl.append(card);
+    noticeClosed = typeof opts.onClose === 'function' ? opts.onClose : null;
     root.after(noticeEl);
     syncNearbyCard(); // the nearby card steps aside
     ok.focus();
@@ -1454,7 +1499,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     const n = Math.floor(asFiniteNonNeg(result && result.visits, 0));
     // The cat speaks only on a first or milestone visit (one voice on Home).
     if (isMilestone(n)) showWelcome(welcomeLine(n));
-    showClanMoment();
+    if (!showClanMoment()) showRoleStep();
     syncNearbyCard(); // the greeting has run: a room found meanwhile may ask now
     return false;
   }
@@ -1550,6 +1595,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     return HOME_SHEETS.filter((id) => {
       if (id === 'sync') return !!(sync && sync.available);
       if (id === 'together') return !!(rooms && rooms.available);
+      if (id === 'role') return !!activeCat(progression.state).custom; // a made cat has a role; a ready-made one has none
       return true;
     });
   }
@@ -1724,6 +1770,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     return `<section class="hb-menu" aria-labelledby="hb-menu-title"><h2 id="hb-menu-title">Menu</h2>
       <p class="hb-menu-stats">${menuStatsHtml(s)}</p>
       <div class="hb-tiles">${tiles}</div>
+      ${on.includes('role') ? door('role', 'hb-row') : ''}
       ${door('controls', 'hb-row')}
       ${door('grownups', 'hb-grownups-door')}
     </section>`;
@@ -1848,6 +1895,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
             }).join('')
             : emptyStateHtml('album')}
         </div></section>`;
+      case 'role': return renderRole();
       case 'sync': return `<section class="walk-together sync-cloud"><h2>${escapeHtml(SHEET_NAME.sync)} ☁️</h2>${renderSync()}</section>`;
       case 'settings': return renderSettings();
       case 'controls': return renderControls();
@@ -2486,6 +2534,8 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       render();
       return;
     }
+    // The My role card's taps are handled by its lazy chunk (src/ui/rolecard.js).
+    if (openSheet === 'role' && rolecard?.click(e, { progression, state: progression.state, ui: roleUi, render: () => render(), changed: () => rooms?.retrackProfile?.() })) return;
     // The Cloud save sheet's own taps are handled by its lazy chunk (src/ui/catlogin.js).
     if (/^(sync|catlogin)-(?!delete)/.test(e.target.id) && await (await loadCatlogin())?.click(e, cl, catApi)) return;
     if (e.target.id === 'sync-delete-online') {
@@ -2854,7 +2904,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       syncNearby();
       // Back from a walk: the walk that opened the Woods brings the clan
       // moment up now. (The boot's first show() waits for the greeting.)
-      if (greeted) showClanMoment();
+      if (greeted) { showClanMoment(); showRoleStep(); }
       if (greeted) armSong(); // a new day since the last home: the song again
     },
     showNews,
@@ -2870,7 +2920,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       closeWelcome();
       party.clearBurst();
       closeNews(false); // a walk is starting: leave the news unread for next time
-      closeNotice();
+      closeNotice(false); // a walk is starting: a step card comes back next time
       closeClanMoment(false); // a walk is starting: it comes back next time
       confirmCard.close(); // a walk is starting: unanswered, nothing happens
       removeNearbyCard(); // a walk is starting: not dismissed, it may ask again at home
