@@ -12,7 +12,7 @@
 //   table       every line as it is written, both forms, slots unfilled
 //   filled      every line with each slot filled from the game's own tables
 //   nextThing   the home line the game really picks, for a set of saves, in
-//               Clan Edition and in Legacy Edition
+//               the one edition
 //
 // See test/serieswords.test.js for what the snapshot is for. Re-record ONLY
 // when the owner or the older playtester has asked for a wording change in
@@ -96,7 +96,7 @@ function snapshot() {
     table: Object.fromEntries(Object.keys(WORDS).map((id) => [id, { touch: WORDS[id].touch, keys: WORDS[id].keys }])),
     slotsFilledWith: slots,
     filled: Object.fromEntries(Object.keys(WORDS).map((id) => [id, bothForms(id, slots)])),
-    nextThing: { clanEdition: homeLines('canon'), legacyEdition: homeLines('legacy') },
+    nextThing: { clanEdition: homeLines('canon') }, // (the Legacy half is gone: Legacy Edition is retired)
   };
 }
 

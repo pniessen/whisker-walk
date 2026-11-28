@@ -18,10 +18,17 @@ import { jungleOn } from './jungleflag.js';
 export const EDITIONS = Object.freeze(['canon', 'legacy']);
 export const DEFAULT_EDITION = 'canon';
 
-// Anything that is not exactly a known edition id becomes the default, so junk
-// from a cloud payload or an old save loads on Clan Edition.
-export function sanitizeEdition(v) {
-  return EDITIONS.includes(v) ? v : DEFAULT_EDITION;
+// Legacy Edition is retired (docs/superpowers/specs/2026-11-28-legacy-retirement-design.md): every input,
+// the old 'legacy' included, loads as the one edition. Nothing is lost, Legacy only ever hid things.
+export function sanitizeEdition() {
+  return DEFAULT_EDITION;
+}
+
+// Stage 1 of the two-stage write (design 2.2): a save that said 'legacy' is read as the one edition in memory but
+// is written back as it came, so a family device still on an older build keeps its own Legacy look until it
+// updates. `parsed` is a stored save or a live state (which carries it as a hidden `editionStored`).
+export function legacyCarry(parsed) {
+  return !!parsed && (parsed.edition === 'legacy' || parsed.editionStored === 'legacy');
 }
 
 // False only for an explicit 'legacy'; a missing state or field is Clan Edition.

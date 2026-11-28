@@ -35,7 +35,7 @@ import { medicineOrder, deputyOrder } from './clanroles.js';
 import { RANK_KEYS } from './wordset.js';
 import { clanTitleFor } from './clannames.js';
 import { phrase } from './clanphrases.js';
-import { DEFAULT_EDITION, EDITIONS, sanitizeEdition, isClanEdition, areaShown, accessoryName } from './edition.js';
+import { DEFAULT_EDITION, EDITIONS, sanitizeEdition, legacyCarry, isClanEdition, areaShown, accessoryName } from './edition.js';
 import { latestMilestoneUpTo, milestoneIndex, styleFor, prizeFor, prizesWonBy } from './visits.js';
 import { FAIR_GAME_IDS, FAIR_PRIZES, gameJournalId, fairPrizesWonBy } from './fairprizes.js';
 import { FOUND_CATALOG } from './foundwear/index.js';
@@ -1411,6 +1411,15 @@ function sanitizeState(parsed) {
     sleepingCats: sanitizeSleepingCats(parsed.sleepingCats),
   };
   if (fm.added.length > 0) ADDED_MOVES.set(result, fm.added);
+  // A save that said 'legacy' (retired edition, design 2.2): the hidden flag tells the moved notice, the hidden
+  // editionStored makes JSON.stringify write the old value back (stage 1), so older family builds keep their look.
+  // Neither is enumerable, so no copy, merge key list or deep-equal ever sees them.
+  const moved = legacyCarry(parsed);
+  Object.defineProperty(result, 'movedFromLegacy', { value: moved, writable: true, configurable: true, enumerable: false });
+  if (moved) {
+    Object.defineProperty(result, 'editionStored', { value: 'legacy', writable: true, configurable: true, enumerable: false });
+    Object.defineProperty(result, 'toJSON', { value() { return { ...this, edition: this.editionStored ?? this.edition }; }, writable: true, configurable: true, enumerable: false });
+  }
   return result;
 }
 

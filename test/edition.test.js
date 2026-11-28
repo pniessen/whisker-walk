@@ -4,7 +4,7 @@ import { CLAN_SUFFIX, PLACE_WORDS } from '../src/clanwords.js';
 import { rivalFor } from '../src/rivalclans.js';
 import { TRUCE_AREAS } from '../src/clanhomes.js';
 import { ISLAND_LAND, BRIDGE_DECK } from '../src/world/island.js';
-import { EDITIONS, DEFAULT_EDITION, sanitizeEdition, isClanEdition, editionTitle, gameTitle, areaInEdition, placeName, effectiveArea, rivalForWalk, accessoryName, roomAreaMove } from '../src/edition.js';
+import { EDITIONS, DEFAULT_EDITION, sanitizeEdition, legacyCarry, isClanEdition, editionTitle, gameTitle, areaInEdition, placeName, effectiveArea, rivalForWalk, accessoryName, roomAreaMove } from '../src/edition.js';
 
 const CAT = { areas: { neighborhood: {}, park: {}, woods: { edition: 'canon' } } };
 
@@ -13,10 +13,13 @@ test('the edition list and default', () => {
   expect(EDITIONS).toEqual(['canon', 'legacy']);
   expect(DEFAULT_EDITION).toBe('canon');
 });
-test('sanitizeEdition keeps the two editions and turns anything else into canon', () => {
-  expect(sanitizeEdition('legacy')).toBe('legacy');
-  expect(sanitizeEdition('canon')).toBe('canon');
-  for (const v of [undefined, null, 'Legacy', 'clan', 42, {}]) expect(sanitizeEdition(v)).toBe('canon');
+test('sanitizeEdition turns every input, the retired legacy too, into canon', () => {
+  for (const v of ['legacy', 'canon', undefined, null, 'Legacy', 'clan', 42, {}]) expect(sanitizeEdition(v)).toBe('canon');
+});
+test('legacyCarry is true only for a stored legacy or a state carrying it', () => {
+  expect(legacyCarry({ edition: 'legacy' })).toBe(true);
+  expect(legacyCarry({ edition: 'canon', editionStored: 'legacy' })).toBe(true);
+  for (const v of [null, undefined, {}, { edition: 'canon' }, { edition: 'Legacy' }]) expect(legacyCarry(v)).toBe(false);
 });
 test('isClanEdition is false only for legacy', () => {
   expect(isClanEdition({ edition: 'legacy' })).toBe(false);

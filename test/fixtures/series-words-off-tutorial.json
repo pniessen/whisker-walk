@@ -863,56 +863,6 @@
    "waitingInTheDen": "rule 11: Pickles is waiting in your den.",
    "nextRank": "rule 12: 50 🐾 more to become a Yard Prowler.",
    "lastRank": "rule 12: Your cat is ready to explore."
-  },
-  "legacyEdition": {
-   "presentWaiting": "rule 1: Click the present! 🎁",
-   "noWalkYet": "rule 2: A friend is waiting outside. Click Explore!",
-   "firstWalkHalfDone": "rule 3: Pickles has more to show you. Click Explore!",
-   "firstWalkHalfDoneNoName": "rule 3: Your friend has more to show you. Click Explore!",
-   "pickIsReady": "rule 12: 150 🐾 more to become a Yard Prowler.",
-   "newHome": {
-    "woods": "rule 12: 150 🐾 more to become a Yard Prowler.",
-    "river": "rule 12: 150 🐾 more to become a Yard Prowler.",
-    "moor": "rule 12: 150 🐾 more to become a Yard Prowler.",
-    "pines": "rule 12: 150 🐾 more to become a Yard Prowler.",
-    "gorge": "rule 12: 150 🐾 more to become a Yard Prowler."
-   },
-   "wayHome": {
-    "woods": "rule 12: 150 🐾 more to become a Yard Prowler.",
-    "river": "rule 12: 150 🐾 more to become a Yard Prowler.",
-    "moor": "rule 12: 150 🐾 more to become a Yard Prowler.",
-    "pines": "rule 12: 150 🐾 more to become a Yard Prowler.",
-    "gorge": "rule 12: 150 🐾 more to become a Yard Prowler."
-   },
-   "opensNext": {
-    "park": "rule 7: Explore here again to open City Park!",
-    "farm": "rule 7: Explore here again to open Appletree Farm, the Fairground and the Old Docks!",
-    "fair": "rule 7: Explore here again to open Appletree Farm, the Fairground and the Old Docks!",
-    "roofs": "rule 7: Explore here again to open the Rooftops!",
-    "market": "rule 7: Explore here again to open City Park!",
-    "house": "rule 12: 150 🐾 more to become a Yard Prowler.",
-    "seaside": "rule 7: Explore here again to open Seaside!",
-    "lighthouse": "rule 7: Explore here again to open Lighthouse Point!",
-    "treehouse": "rule 12: 150 🐾 more to become a Yard Prowler.",
-    "greenhouse": "rule 7: Explore here again to open Appletree Farm, the Fairground and the Old Docks!",
-    "reef": "rule 7: Explore here again to open Lighthouse Point!",
-    "moon": "rule 7: Explore here again to open Appletree Farm, the Fairground and the Old Docks!",
-    "crystal": "rule 7: Explore here again to open Seaside!",
-    "snowville": "rule 12: 150 🐾 more to become a Yard Prowler.",
-    "jungle": "rule 12: 150 🐾 more to become a Yard Prowler.",
-    "docks": "rule 7: Explore here again to open Appletree Farm, the Fairground and the Old Docks!",
-    "woods": "rule 7: Explore here again to open City Park!",
-    "river": "rule 12: 150 🐾 more to become a Yard Prowler.",
-    "moor": "rule 12: 150 🐾 more to become a Yard Prowler.",
-    "pines": "rule 12: 150 🐾 more to become a Yard Prowler.",
-    "gorge": "rule 12: 150 🐾 more to become a Yard Prowler."
-   },
-   "canBuy": "rule 8: You have enough for the Cozy Beanie. Click Dress up!",
-   "feedAgain": "rule 9: Feed Pickles again: 3 of 6.",
-   "nearlyEnough": "rule 10: 12 more 🐾 and the Cozy Beanie is yours.",
-   "waitingInTheDen": "rule 11: Pickles is waiting in your den.",
-   "nextRank": "rule 12: 50 🐾 more to become a Yard Prowler.",
-   "lastRank": "rule 12: Your cat is ready to explore."
   }
  }
 }

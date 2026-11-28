@@ -935,26 +935,6 @@ describe('Legacy never fetches the house or keeps its note', () => {
     expect(housePrefetch(clanState)).toBe(false);
     expect(housePrefetch(legacyState)).toBe(false);
   });
-
-  it('a Legacy save whose place is the house walks her own place on Explore, and fetches no house pack', async () => {
-    setHouse(true);
-    const storage = memStorage();
-    storage.setItem('whisker-walk-save', JSON.stringify({
-      version: 4, edition: 'legacy', area: 'house', points: 0,
-      walks: { neighborhood: 4, market: 2, house: 3 },
-      unlocked: { areas: ['neighborhood', 'market', 'house'] },
-    }));
-    const c = controlledLoader();
-    const life = lifecycleHere({ areas: c.areas, storage });
-    expect(life.progression.state.edition).toBe('legacy');
-    // what main.js does at boot: her own place, the den, and the house only when housePrefetch says so
-    if (housePrefetch(life.progression.state)) c.areas.prefetch('house');
-    expect(await life.w.beginWalkFromHomebase({ duskMode: false })).toBe('started');
-    expect(life.getSession().areaId).not.toBe('house');
-    expect(life.getSession().areaId).toBe('neighborhood');
-    life.w.endWalk();
-    expect(c.calls.house).toBeUndefined();
-  }, 90_000);
 });
 
 describe('the Old House unlock in the real catalog', () => {

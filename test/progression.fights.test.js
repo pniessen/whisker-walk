@@ -47,10 +47,6 @@ describe('fights won and moves', () => {
     for (let i = 0; i < 3; i++) expect(p.recordFightWon()).toEqual([]);
     expect(p.ownedMoves()).toEqual(['rearUpSwat']);
     expect(p.state.points).toBe(700);
-    const legacy = withSave({ points: 1000, edition: 'legacy' });
-    expect(legacy.canBuyMove('leapScratch')).toBe(false);
-    expect(legacy.buyMove('leapScratch')).toBe(false);
-    expect(legacy.state.points).toBe(1000);
     expect(withSave({ points: 299 }).canBuyMove('rearUpSwat')).toBe(false);
     // persists
     const s = mem();

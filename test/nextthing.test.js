@@ -75,9 +75,6 @@ describe('nextThing: one test per rule', () => {
     // ...and the free Woods is still named first, and alone
     const s = save({ walks: { neighborhood: 1 }, unlocked: { accessories: allWear } });
     expect(nextThing(s)).toMatchObject({ rule: 7, id: 'home.opens', text: 'Explore here again to open the Woods!', action: null });
-    // Legacy has no Market: City Park alone, as before
-    const legacy = save({ walks: { neighborhood: 1 }, edition: 'legacy', unlocked: { accessories: allWear } });
-    expect(nextThing(legacy)).toMatchObject({ rule: 7, id: 'home.opens', text: 'Explore here again to open City Park!' });
   });
 
   it('the Old House is named in the Market, at 1 Market walk, in Clan Edition only (Old House step 4)', () => {
@@ -90,9 +87,6 @@ describe('nextThing: one test per rule', () => {
     withOffWords(() => expect(nextThing(save(fields))).toMatchObject({ rule: 7, id: 'home.opens', text: 'Explore here again to open the Old House!' }));
     // at 0 or 2 Market walks it is not this line
     for (const market of [0, 2]) expect(nextThing(save({ ...fields, walks: { ...fields.walks, market } })).text, String(market)).not.toContain('Old');
-    // Legacy never names the house (nor walks the Market: she is in the town)
-    const legacy = save({ ...fields, edition: 'legacy' });
-    expect(JSON.stringify(nextThing(legacy))).not.toMatch(/house|Twoleg Nest/i);
   });
 
   it('7. a new place opens after one more walk here', () => {
@@ -208,18 +202,6 @@ describe('nextThing: Legacy Edition never shows rules 4 to 6', () => {
       const s = save({ edition, walks: { neighborhood: 3, woods: 1, park: 2, fair: 1 }, unlocked: { accessories: allWear, areas: ['neighborhood', 'woods', 'park', 'farm', 'fair', 'docks'] }, area: 'fair', clanPick: { mine: 'woods' } });
       expect(nextThing(s), edition).toMatchObject({ rule: 7, id: 'home.opens', text: 'Explore here again to open the Rooftops!', action: null });
     }
-  });
-
-  it('no pick line, no camp line, no way line', () => {
-    const ready = save({ walks: { neighborhood: 2 }, edition: 'legacy', unlocked: { accessories: allWear } });
-    expect(nextThing(ready).rule).toBeGreaterThan(6);
-    const picked = save({ walks: { neighborhood: 2 }, edition: 'legacy', clanPick: { mine: 'woods' }, unlocked: { accessories: allWear, areas: ['neighborhood', 'woods'] } });
-    expect(nextThing(picked).rule).toBeGreaterThan(6);
-    const locked = save({ walks: { neighborhood: 2 }, edition: 'legacy', clanPick: { mine: 'gorge' }, unlocked: { accessories: allWear } });
-    expect(nextThing(locked).rule).toBeGreaterThan(6);
-    // and rule 7 names a Legacy place by its Legacy name, never a hidden one
-    const one = save({ walks: { neighborhood: 1 }, edition: 'legacy', unlocked: { accessories: allWear } });
-    expect(nextThing(one)).toMatchObject({ rule: 7, text: 'Explore here again to open City Park!' });
   });
 
   it('the place names follow the edition', () => {

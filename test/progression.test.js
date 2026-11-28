@@ -320,12 +320,12 @@ describe('createProgression', () => {
     expect(p.state.area).toBe('pines');
     expect(effectiveArea(p.state, CATALOG)).toBe('neighborhood');
     // a reload in Legacy keeps all of it, and Clan Edition gets the Pines back
+    // (the edition is retired: a reload reads the stored 'legacy' as the one edition, and the Pines is hers again at once)
     const again = createProgression(storage);
-    expect(again.state.edition).toBe('legacy');
+    expect(again.state.edition).toBe('canon');
     expect(again.state.unlocked.areas).toContain('pines');
     expect(again.state.area).toBe('pines');
     expect(again.state.walks.river).toBe(2);
-    again.setEdition('canon');
     expect(effectiveArea(again.state, CATALOG)).toBe('pines');
   });
 
@@ -2374,7 +2374,8 @@ describe('the colony save key', () => {
     p.setEdition('Legacy'); p.setEdition(null);
     expect(p.state.edition).toBe('canon');
     p.setEdition('legacy');
-    expect(createProgression(storage).state.edition).toBe('legacy');
+    // retired: a stored legacy reloads as the one edition (and is still written as it came, see test/legacyretire.test.js)
+    expect(createProgression(storage).state.edition).toBe('canon');
   });
   it('junk edition in a stored payload loads as canon', () => {
     for (const edition of ['sideways', 42, null, {}]) {

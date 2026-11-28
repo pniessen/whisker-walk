@@ -162,13 +162,13 @@ describe('the title names the edition', () => {
     expect(doc.title).toBe('Whisker Walk 2: Legacy Edition');
   });
 
-  it('a Legacy save loads with a Legacy page title', () => {
+  it('a Legacy save (retired edition) loads with the one page title', () => {
     const storage = memStorage();
-    createProgression(storage).setEdition('legacy');
+    storage.setItem('whisker-walk-save', JSON.stringify({ version: 4, edition: 'legacy' }));
     const progression = createProgression(storage);
     const settings = { get: () => null, set() {}, all: () => ({ volume: 1, musicVolume: 1, quality: 'auto' }) };
     createHomeBase({ progression, album: { photos: [] }, onStartWalk: () => {}, rooms, sync: null, cloud: null, settings, onSettingsChange: () => {}, onVisitDen: () => {}, colonySync: null, myId: 'me', toast: () => {} }).show();
-    expect(doc.title).toBe('Whisker Walk 2: Legacy Edition');
+    expect(doc.title).toBe(`Whisker Walk 2: ${CLAN_SUFFIX} Edition`);
   });
 
   it('showEditionTitle names the edition under the splash and in its label', () => {
