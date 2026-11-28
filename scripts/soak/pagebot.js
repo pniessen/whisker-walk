@@ -182,6 +182,8 @@
     return { total, lines };
   }
   const walkEnded = () => !!$('#btn-reload') || document.body.innerText.includes(WALK_ENDED);
+  // the game's last-resort notice (the loop stopped, one Start again button): 'gl' (the pictures stopped) or 'error'
+  const stuckKind = () => ($('#btn-reload') ? (/pictures stopped/i.test(document.body.innerText) ? 'gl' : 'error') : null);
 
   // ---- the plan -----------------------------------------------------------------------
   const plan = {
@@ -191,6 +193,7 @@
   };
   const now = () => state.step * TICK;
   const sched = (min, max) => now() + (min + rnd() * (max - min)) * 1000;
+  state.plan = plan; // bot/faults.js forces a place change through plan.nextTravel
   plan.nextAction = sched(1, 4);
   plan.nextHide = cfg.hiddenTab ? sched(20, 60) : Infinity;
   plan.nextPause = sched(30, 90);
@@ -292,7 +295,12 @@
     state.phaseCounts[state.phase] = (state.phaseCounts[state.phase] || 0) + 1;
     releasePads();
     if (pads[0].axes[2] && t > plan.nextOrbit) { pads[0].axes[2] = 0; pads[0].axes[3] = 0; }
-    if (!state.walkEnded && walkEnded()) { state.walkEnded = true; note('walk-ended', 'the Home again card showed'); }
+    if (!state.walkEnded && walkEnded()) {
+      state.walkEnded = true;
+      const stuck = stuckKind();
+      if (stuck) note('stuck', stuck); // the driver decides: expected after a second context loss, fatal otherwise
+      else note('walk-ended', 'the Home again card showed');
+    }
     state.diag = readDiag();
 
     if (homeUp()) {

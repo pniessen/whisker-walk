@@ -21,6 +21,10 @@ import { profileSettings } from './soak/profiles.mjs';
 import { createTouchState, touchCommands } from './soak/touch.mjs';
 import { createSampler } from './soak/sampler.mjs';
 import { analyze, readSamples } from './soak/leak.mjs';
+import { buildSchedule, classifyOutcome } from './soak/faultplan.mjs';
+import { createFaultRunner } from './soak/faults.mjs';
+import { createRssWatcher, resolveRssLimit } from './soak/rsswatch.mjs';
+import { startStubCloud } from './soak/stubcloud.mjs';
 
 const POLL_MS = 1000;
 const LOAD_TIMEOUT = 180e3;  // the game never reached a walk (slow throttled runs get this long)
@@ -62,12 +66,20 @@ export async function runSoak(opts, log = console.log) {
   const srv = await startServer(dist, { base: opts.build === 'ios' ? '/' : 'auto', inject: opts.inject !== 'cdp', runDir: dir, defaults: opts });
   let chrome = null;
   let sf = null;
+  let stub = null; // the stub cloud (F8): a local server, never the live project
   try {
+    if (opts.stubPort) stub = await startStubCloud({ port: opts.stubPort, seed: opts.seed });
     if (safari) sf = await launchSafari();
-    else chrome = await launchChrome({ chrome: findChrome(opts.chrome), headed: opts.headed, gpu: opts.gpu, angle: opts.angle, audio: opts.audio, plant: opts.plant, w, h });
-  } catch (e) { await srv.close(); throw e; }
+    else chrome = await launchChrome({ chrome: findChrome(opts.chrome), headed: opts.headed, gpu: opts.gpu, angle: opts.angle, audio: opts.audio, plant: opts.plant, w, h, memCap: opts.memCap });
+  } catch (e) { await srv.close(); await stub?.close(); throw e; }
   const started = Date.now();
-  let tab = null;
+  let cur = null; // the page's DevTools session; F4 and the emulated kill swap it for a new tab on the same profile
+  const tab = {
+    send: (m, p) => (cur ? cur.send(m, p) : Promise.reject(new Error('no page'))),
+    on: (m, fn) => cur?.on(m, fn),
+    get closed() { return cur ? cur.closed : true; },
+    close() { try { cur?.close(); } catch { /* gone */ } },
+  };
   let crash = null; // a fatal kind, or a harness kind (then crash.harness is true)
   let last = { step: 0, phase: 'boot' };
   const pageErrors = [];
@@ -80,84 +92,162 @@ export async function runSoak(opts, log = console.log) {
   const since = () => Date.now() - started;
   const samplesFile = join(dir, 'samples.ndjson');
   let sampler = null;
+  // ---- faults, reloads and the emulated kill (soak plan section 2) ----
+  const rssLimit = safari ? 0 : resolveRssLimit(opts.rssLimit, opts.profile);
+  const schedule = buildSchedule({ seed: opts.seed, faults: opts.faults, ratePerMin: opts.faultRate, minutes: opts.minutes, scale: opts.faultScale });
+  const reloadWindows = []; // ends (ms since epoch) of the windows in which a page reload is expected (harness-started or by design)
+  const expectReload = (ms) => { const until = Date.now() + ms; reloadWindows.push(until); if (reloadWindows.length > 50) reloadWindows.shift(); loadSince = Date.now(); };
+  const inReloadWindow = (slack = 0) => reloadWindows.some((until) => Date.now() <= until + slack);
+  let loadSince = Date.now();   // when the page was last (re)started, for the never-started check
+  let navCount = 0;
+  let unexpectedReload = null;
+  let crashExpected = false;    // F4 / the emulated kill is about to end the page process
+  let oomPending = null;
+  let walkSeen = false;
+  let cursor = 0;
+  let faults = null;
+  let rss = null;
+  // everything that listens to one page; called again for the new tab after F4's crash or the emulated kill
+  async function wireTab(t) {
+    navCount = 0;
+    await t.send('Runtime.enable');
+    await t.send('Page.enable');
+    await t.send('Log.enable').catch(() => {});
+    await t.send('Performance.enable').catch(() => {});
+    await t.send('Network.enable').catch(() => {});
+    t.on('Runtime.consoleAPICalled', (p) => consoleRing.push(consoleLine(p)));
+    t.on('Log.entryAdded', (p) => consoleRing.push(logLine(p.entry)));
+    t.on('Page.loadEventFired', () => { timings.pageLoadedMs ??= since(); });
+    t.on('Page.frameNavigated', (p) => {
+      if (p.frame?.parentId) return;
+      navCount += 1;
+      if (navCount > 1 && !inReloadWindow(5e3) && !unexpectedReload) unexpectedReload = (p.frame?.url ?? '').split('?')[0];
+    });
+    t.on('Runtime.exceptionThrown', (p) => pageErrors.push({ kind: 'error', message: (p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text ?? '').split('\n')[0].slice(0, 300), source: (p.exceptionDetails?.url ?? '').split('/').pop(), line: p.exceptionDetails?.lineNumber ?? 0 }));
+    t.on('Inspector.targetCrashed', () => { if (!crashExpected && !oomPending) renderer = 'the page process crashed'; });
+    // network guard: every request that does not go to 127.0.0.1 fails and is recorded as external-request
+    t.on('Fetch.requestPaused', (p) => {
+      const url = p.request?.url ?? '';
+      if (isLocalUrl(url)) { t.send('Fetch.continueRequest', { requestId: p.requestId }).catch(() => {}); return; }
+      let host = url;
+      try { host = new URL(url).host; } catch { /* keep the text */ }
+      if (!externals.has(host)) externals.set(host, url.split('?')[0].slice(0, 200));
+      t.send('Fetch.failRequest', { requestId: p.requestId, errorReason: 'BlockedByClient' }).catch(() => {});
+    });
+    await t.send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
+    // touch profiles: the bot calls window.__soakTouch(json); each call becomes a real CDP touch event
+    if (prof.touch) {
+      const touch = createTouchState();
+      await t.send('Runtime.addBinding', { name: '__soakTouch' });
+      t.on('Runtime.bindingCalled', (p) => {
+        if (p.name !== '__soakTouch') return;
+        let msg; try { msg = JSON.parse(p.payload); } catch { return; }
+        for (const c of touchCommands(touch, msg)) t.send('Input.dispatchTouchEvent', c).catch(() => {});
+      });
+      await t.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    }
+    await t.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: prof.scale, mobile: prof.mobile });
+    if (prof.ua) await t.send('Emulation.setUserAgentOverride', { userAgent: prof.ua });
+    if (opts.throttle > 1) await t.send('Emulation.setCPUThrottlingRate', { rate: opts.throttle });
+    if (opts.inject === 'cdp') await t.send('Page.addScriptToEvaluateOnNewDocument', { source: injectedSource(opts) });
+  }
+  // a new tab on the SAME Chrome profile (the game's localStorage, with its resume note, is still there)
+  async function reopen() {
+    const old = cur;
+    const nt = await openTab(chrome.port, 'about:blank');
+    await wireTab(nt);
+    cur = nt;
+    last = { step: 0, phase: 'boot' };
+    cursor = 0;
+    loadSince = Date.now();
+    sampler?.reset?.();
+    await nt.send('Page.navigate', { url: pageUrl(srv.url, opts) });
+    try { old?.close(); await old?.closeTarget?.(); } catch { /* gone */ }
+  }
   try {
     if (safari) {
       // no DevTools: no throttle, no forced GC, no Fetch guard, no sampler; the page's beacon (server: beats.ndjson) and GL ledger are the instruments
-      tab = safariTab(sf.client);
+      cur = safariTab(sf.client);
       sampler = { poll: async () => {}, final: async () => {}, cycles: 0 };
       await sf.client.setWindowRect({ x: 0, y: 0, width: w, height: h }).catch(() => {});
       await sf.client.navigate(pageUrl(srv.url, opts));
       log(`soak ${name}: ${opts.minutes} min, seed ${opts.seed}, safari, profile ${opts.profile}`);
     } else {
-    tab = await openTab(chrome.port, 'about:blank');
-    await tab.send('Runtime.enable');
-    await tab.send('Page.enable');
-    await tab.send('Log.enable').catch(() => {});
-    await tab.send('Performance.enable').catch(() => {});
-    tab.on('Runtime.consoleAPICalled', (p) => consoleRing.push(consoleLine(p)));
-    tab.on('Log.entryAdded', (p) => consoleRing.push(logLine(p.entry)));
-    tab.on('Page.loadEventFired', () => { timings.pageLoadedMs ??= since(); });
-    tab.on('Runtime.exceptionThrown', (p) => pageErrors.push({ kind: 'error', message: (p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text ?? '').split('\n')[0].slice(0, 300), source: (p.exceptionDetails?.url ?? '').split('/').pop(), line: p.exceptionDetails?.lineNumber ?? 0 }));
-    tab.on('Inspector.targetCrashed', () => { renderer = 'the page process crashed'; });
-    // network guard: every request that does not go to 127.0.0.1 fails and is recorded as external-request
-    tab.on('Fetch.requestPaused', (p) => {
-      const url = p.request?.url ?? '';
-      if (isLocalUrl(url)) { tab.send('Fetch.continueRequest', { requestId: p.requestId }).catch(() => {}); return; }
-      let host = url;
-      try { host = new URL(url).host; } catch { /* keep the text */ }
-      if (!externals.has(host)) externals.set(host, url.split('?')[0].slice(0, 200));
-      tab.send('Fetch.failRequest', { requestId: p.requestId, errorReason: 'BlockedByClient' }).catch(() => {});
-    });
-    await tab.send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
-    // touch profiles: the bot calls window.__soakTouch(json); each call becomes a real CDP touch event
-    if (prof.touch) {
-      const touch = createTouchState();
-      await tab.send('Runtime.addBinding', { name: '__soakTouch' });
-      tab.on('Runtime.bindingCalled', (p) => {
-        if (p.name !== '__soakTouch') return;
-        let msg; try { msg = JSON.parse(p.payload); } catch { return; }
-        for (const c of touchCommands(touch, msg)) tab.send('Input.dispatchTouchEvent', c).catch(() => {});
-      });
-      await tab.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-    }
-    await tab.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: prof.scale, mobile: prof.mobile });
-    if (prof.ua) await tab.send('Emulation.setUserAgentOverride', { userAgent: prof.ua });
-    if (opts.throttle > 1) await tab.send('Emulation.setCPUThrottlingRate', { rate: opts.throttle });
+    cur = await openTab(chrome.port, 'about:blank');
+    await wireTab(cur);
     sampler = createSampler({ tab, evalIn, file: samplesFile, pgid: chrome.pid, gpu: opts.gpu, log, since });
-    if (opts.inject === 'cdp') await tab.send('Page.addScriptToEvaluateOnNewDocument', { source: injectedSource(opts) });
     await tab.send('Page.navigate', { url: pageUrl(srv.url, opts) });
-    log(`soak ${name}: ${opts.minutes} min, seed ${opts.seed}, gpu ${opts.gpu}${opts.angle ? `+${opts.angle}` : ''}, profile ${opts.profile}, bot from ${opts.inject}`);
+    log(`soak ${name}: ${opts.minutes} min, seed ${opts.seed}, gpu ${opts.gpu}${opts.angle ? `+${opts.angle}` : ''}, profile ${opts.profile}, bot from ${opts.inject}${opts.faults.length ? `, faults ${opts.faults.join(',')} (${schedule.length} planned, ${opts.faultRate}/min)` : ''}${rssLimit ? `, rss limit ${rssLimit} MB` : ''}${opts.memCap ? `, mem cap ${opts.memCap}` : ''}`);
     }
 
-    let cursor = 0;
+    // the fault runner, the stub cloud and the emulated-kill watcher; all of them go through `tab`, so a reopened page just works
+    if (!safari) {
+      faults = createFaultRunner({
+        schedule, dir, scale: opts.faultScale, since,
+        ctl: {
+          evalIn: (expr) => withTimeout(evalIn(tab, expr), 15e3, 'fault eval'),
+          send: (m, p) => withTimeout(tab.send(m, p), 15e3, m),
+          reopen, expectReload, expectCrash: (on) => { crashExpected = on; },
+          metrics: { w, h, scale: prof.scale, mobile: prof.mobile }, stub, walkSeen: () => walkSeen, log,
+        },
+      });
+      faults.start();
+      if (rssLimit > 0) {
+        rss = createRssWatcher({
+          pgid: chrome.pid, limitMB: rssLimit, log,
+          onKill: (info) => { crashExpected = true; faults.holdNow(); oomPending = { ...info, expected: last.fs?.resumeNote === 1, place: last.fs?.place ?? null, seated: !!last.fs?.seated }; },
+        });
+        rss.start();
+      }
+    }
+
     const deadline = started + opts.minutes * 60e3;
-    let walkSeen = false;
     const planted = new Set();
     const plantOnce = async (what, fn) => { if (planted.has(what)) return; planted.add(what); await fn(); };
     const eventLog = []; // every bot event, for warnings
     while (Date.now() < deadline && !crash) {
       await sleep(POLL_MS);
+      if (faults?.holdPolls()) continue; // frozen, or being reopened: nothing can answer
+      // what the fault runner found (a walk not picked up again) and what the emulated kill did
+      for (const pr of faults?.takeProblems() ?? []) {
+        if (pr.fatal && !crash) crash = { kind: pr.kind, message: pr.message, entries: [{ kind: pr.kind, message: pr.message, source: '', line: 0, count: 1 }] };
+        else if (!pr.fatal) warnings.push({ kind: pr.kind, message: pr.message, source: '', line: 0, count: 1, at: pr.at });
+      }
+      if (oomPending && !crash) {
+        const info = oomPending;
+        const res = await faults.afterKill(info);
+        oomPending = null;
+        const entries = [{ kind: 'oom-emulated', message: `process group ${info.totalMB} MB over the ${info.limitMB} MB limit`, source: '', line: 0, count: 1 }];
+        const bad = faults.takeProblems();
+        for (const pr of bad) entries.push({ kind: pr.kind, message: pr.message, source: '', line: 0, count: 1 });
+        crash = { kind: 'oom-emulated', message: `renderer ${info.pid} stopped at ${info.totalMB} MB (limit ${info.limitMB}); reopened on the same profile: ${res.text}`, entries };
+        break;
+      }
+      if (crash) break;
+      if (unexpectedReload) { crash = { kind: 'reload-unexpected', message: `the page navigated by itself to ${unexpectedReload}`, entries: [{ kind: 'reload-unexpected', message: unexpectedReload, source: '', line: 0, count: 1 }] }; break; }
       let r;
       try {
         const limit = evalTimeoutFor(last.phase === 'boot' && !last.step ? undefined : last.phase, opts.evalTimeout * 1000);
-        const text = await withTimeout(evalIn(tab, 'window.__soak ? JSON.stringify({ step: __soak.step, phase: __soak.phase, events: __soak.events, diag: __soak.diag || null, hops: __soak.hops, places: __soak.places, hides: __soak.hides, frames: __soak.frames, marks: __soak.marks, gl: __soak.gl, glInfo: __soak.glInfo || null, glHistory: __soak.glHistory || [], pauses: __soak.pauses, prompt: __soak.lastPrompt, phases: __soak.phaseCounts, touchSent: __soak.touchSent || 0, cycles: __soak.cycles || 0, net: (window.__soakM && __soakM.net) ? __soakM.net.blocked : null }) : null'), limit, 'page answer');
+        const text = await withTimeout(evalIn(tab, 'window.__soak ? JSON.stringify({ step: __soak.step, phase: __soak.phase, events: __soak.events, diag: __soak.diag || null, hops: __soak.hops, places: __soak.places, hides: __soak.hides, frames: __soak.frames, marks: __soak.marks, gl: __soak.gl, glInfo: __soak.glInfo || null, glHistory: __soak.glHistory || [], pauses: __soak.pauses, prompt: __soak.lastPrompt, phases: __soak.phaseCounts, touchSent: __soak.touchSent || 0, cycles: __soak.cycles || 0, net: (window.__soakM && __soakM.net) ? __soakM.net.blocked : null, fs: (window.__soakM && __soakM.faults) ? __soakM.faults.state() : null }) : null'), limit, 'page answer');
         r = text ? JSON.parse(text) : null;
       } catch (e) {
+        if (oomPending || crashExpected || inReloadWindow(10e3)) continue; // a page on its way out or back, by design
         const kind = renderer ? 'renderer-crashed' : tab.closed ? 'renderer-crashed' : 'hang';
         crash = { kind, message: renderer ?? e.message, entries: [{ kind, message: renderer ?? e.message, source: '', line: 0 }] };
         break;
       }
-      if (!r) { if (Date.now() - started > LOAD_TIMEOUT) crash = { kind: 'never-started', message: 'the bot never came up', entries: [] }; continue; }
+      if (!r) { if (Date.now() - loadSince > LOAD_TIMEOUT) crash = { kind: 'never-started', message: 'the bot never came up', entries: [] }; continue; }
+      if (r.events.length < cursor) cursor = 0; // the page started again (a reload): its event list began anew
       last = r;
       timings.botAnswersMs ??= since();
       if (r.phase === 'walk') { walkSeen = true; timings.walkMs ??= since(); }
       for (const [host, url] of Object.entries(r.net ?? {})) if (!externals.has(host)) externals.set(host, url); // the in-page guard's catches, same key as the CDP guard
-      if (r.phase !== 'boot' && !crash) { try { await sampler.poll(r); } catch (e) { log(`sampler: ${e.message}`); } }
+      if (r.phase !== 'boot' && !crash) { try { await withTimeout(sampler.poll(r), 60e3, 'sampler'); } catch (e) { log(`sampler: ${e.message}`); } }
 
       // GL identity: a software renderer or the wrong GPU on a lane stops the run (a harness problem, never a build verdict)
       if (r.glInfo) {
         const v = glVerdict(opts.gpu, r.glInfo.renderer);
-        const bad = !v.ok ? v : (opts.gpu !== 'software' && !r.glInfo.webgl2 ? { kind: 'gl-fallback', reason: 'no WebGL2 on a hardware lane' } : glChanged(r.glHistory, false));
+        const bad = !v.ok ? v : (opts.gpu !== 'software' && !r.glInfo.webgl2 ? { kind: 'gl-fallback', reason: 'no WebGL2 on a hardware lane' } : glChanged(r.glHistory, faults?.injected.has('F3') ?? false));
         if (bad) { crash = { kind: bad.kind, harness: true, message: bad.reason, entries: [] }; break; }
       }
 
@@ -167,6 +257,7 @@ export async function runSoak(opts, log = console.log) {
         if (plant === 'throw') await plantOnce('throw', () => evalIn(tab, "setTimeout(() => { throw new Error('soak self-test: deliberate error'); }, 10)"));
         else if (plant === 'egress') await plantOnce('egress', () => evalIn(tab, "fetch('https://example.invalid/soak-egress').catch(() => {}); undefined"));
         else if (plant === 'crash') await plantOnce('crash', () => { tab.send('Page.crash').catch(() => {}); });
+        else if (plant === 'lose') await plantOnce('lose', async () => { expectReload(30e3); await evalIn(tab, '__soakM.faults.run("F3", { restoreS: 1 })'); log('plant lose: one context loss (the game reloads once and picks the walk up)'); });
         else if (plant === 'leak') await plantOnce('leak', () => log('plant leak: the page keeps 4 MB and a 1024x1024 texture per return home'));
       }
       if (!walkSeen && Date.now() - started > LOAD_TIMEOUT) { crash = { kind: 'never-started', message: `no walk after ${LOAD_TIMEOUT / 1000} s (phase ${r.phase})`, entries: [] }; break; }
@@ -176,6 +267,17 @@ export async function runSoak(opts, log = console.log) {
       cursor = r.events.length;
       eventLog.push(...fresh);
       const ended = fresh.find((e) => FATAL_PAGE_KINDS.has(e.kind));
+      // the game's last-resort notice: designed after a SECOND context loss inside 60 s, a failure otherwise
+      const stuck = fresh.find((e) => e.kind === 'stuck');
+      if (stuck && !ended) {
+        const o = classifyOutcome({ walkEnded: false, stuck: stuck.message, lastLossAgoMs: faults?.lossGapMs() ?? null });
+        if (o.fatal) crash = { kind: o.kind, message: o.message, entries: [{ kind: o.kind, message: o.message, source: '', line: 0, count: 1 }] };
+        else {
+          warnings.push({ kind: o.kind, message: o.message, source: '', line: 0, count: 1, at: since() });
+          expectReload(30e3);
+          try { await evalIn(tab, "document.getElementById('btn-reload') && document.getElementById('btn-reload').click()"); } catch { /* the page is going */ }
+        }
+      }
       const newErrors = pageErrors.slice(pageErrorCursor);
       pageErrorCursor = pageErrors.length;
       const diagLines = r.diag?.total > 0 ? r.diag.lines : [];
@@ -192,6 +294,8 @@ export async function runSoak(opts, log = console.log) {
       }
       if (ended) crash = { kind: 'walk-ended', message: warnings[0]?.message ?? 'the Home again card showed', entries: mergeEntries([{ kind: 'walk-ended', message: ended.message, source: '', line: 0, count: 1 }, ...warnings.filter((x) => x.kind !== 'external-request').map((x) => ({ ...x, kind: 'error' }))]) };
     }
+    rss?.stop();
+    await faults?.stop({ restore: !crash }); // undo what is still in force (network, viewport, filled storage)
     const minutes = Math.round((Date.now() - started) / 600) / 100;
     // What the machine was doing: timings (page marks are ms since page start), the GL renderer,
     // Performance.getMetrics and the last console lines.
@@ -201,7 +305,8 @@ export async function runSoak(opts, log = console.log) {
     const gl = { lane: opts.gpu, angle: opts.angle, renderer: glInfo?.renderer ?? null, vendor: glInfo?.vendor ?? null, version: glInfo?.version ?? null, webgl2: glInfo?.webgl2 ?? null, software: glInfo ? glIsSoftware(glInfo.renderer) : null };
     const where = { gl: last.gl ?? null, softwareGl: last.gl ? isSoftwareGl(last.gl) : null, glInfo: gl, glHistory: last.glHistory ?? [], size: `${w}x${h}`, quality: opts.quality, evalTimeoutS: opts.evalTimeout, bootEvalTimeoutS: BOOT_EVAL_TIMEOUT_MS / 1000, frames: last.frames ?? 0, pageMarksMs: last.marks ?? {}, nodeTimingsMs: timings };
     // the last sample, then leak detection over the post-GC home samples (a short run just says it had too few cycles)
-    await sampler?.final();
+    // (a dead or hung page has nothing to sample)
+    try { if (!crash) await withTimeout(sampler?.final() ?? Promise.resolve(), 20e3, 'final sample'); } catch (e) { log(`sampler: ${e.message}`); }
     let leak = null;
     try { leak = analyze(readSamples(samplesFile), { places: undefined }); } catch { /* no samples */ }
     if (leak?.leak) for (const f of leak.findings) warnings.push({ kind: 'leak', message: f.message, source: f.metric, line: 0, count: 1, at: since() });
@@ -210,7 +315,7 @@ export async function runSoak(opts, log = console.log) {
     const run = {
       name, status, verdict: verdict([...(crash && !isHarness(crash.kind) ? [{ kind: crash.kind }] : []), ...warnings]), minutes, steps: last.step, hops: last.hops, hides: last.hides, phases: last.phases, ...where,
       places: last.places, pauses: last.pauses, profile: opts.profile, rung: opts.rung, audio: opts.audio, plant: opts.plant ?? (opts.selfTest ? 'throw' : null),
-      plantCaught: plantCaught(opts.plant ?? (opts.selfTest ? 'throw' : null), kinds), touchEvents: last.touchSent ?? 0, warnings, harness: crash && isHarness(crash.kind) ? { kind: crash.kind, message: crash.message } : null,
+      plantCaught: plantCaught(opts.plant ?? (opts.selfTest ? 'throw' : null), kinds), touchEvents: last.touchSent ?? 0, faultsPlanned: schedule.length, faultsInjected: faults ? [...faults.injected] : [], faults: faults ? faults.last() : [], rssLimitMB: rssLimit || null, rssPeakMB: rss?.peakMB ?? null, stub: stub ? stub.stats : null, warnings, harness: crash && isHarness(crash.kind) ? { kind: crash.kind, message: crash.message } : null,
       lastBeat: srv.latestBeat(), beats: srv.beats(), browser: opts.browser, leak, samples: sampler ? { file: 'samples.ndjson', cycles: sampler.cycles } : null, args: opts, replay: replayCommand(opts),
     };
     if (crash) {
@@ -222,7 +327,7 @@ export async function runSoak(opts, log = console.log) {
       writeFileSync(join(dir, crash.harness ? 'harness.json' : 'crash.json'), `${JSON.stringify({
         kind: crash.kind, message: crash.message, entries: crash.entries, seed: opts.seed, step: last.step, phase: last.phase, lastPrompt: last.prompt,
         place: opts.place, cat: opts.cat, args: opts, elapsedMin: minutes, screenshot, diagnostics: diag ? JSON.parse(diag) : null,
-        replay: replayCommand(opts), ...where, metrics, console: consoleRing.list(), warnings,
+        replay: replayCommand(opts), ...where, metrics, console: consoleRing.list(), warnings, faults: faults ? faults.last() : [],
       }, null, 2)}\n`);
       log(`${crash.harness ? 'HARNESS' : 'CRASH'} ${crash.kind}: ${crash.message}`);
     }
@@ -233,6 +338,8 @@ export async function runSoak(opts, log = console.log) {
   } finally {
     try { tab?.close(); } catch { /* gone */ }
     if (sf) await sf.stop().catch(() => {});
+    rss?.stop();
+    await stub?.close().catch(() => {});
     if (chrome) await chrome.stop();
     await srv.close();
     writeSummary(root);
