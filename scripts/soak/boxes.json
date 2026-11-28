@@ -5,10 +5,38 @@
       "kind": "dell",
       "platform": "linux",
       "lanes": [
-        { "lane": "A", "gpu": "amd", "angle": null, "browser": "chrome", "share": 55, "what": "stress: X, M, ipad7 at rung 7, F3 and F10, Reef and Moon L" },
-        { "lane": "I", "gpu": "intel", "angle": null, "browser": "chrome", "share": 25, "what": "fault matrix F1-F12, resume, all-places S, half the H5 memory runs" },
-        { "lane": "C", "gpu": "software", "angle": null, "browser": "chrome", "share": 15, "what": "control: mirrors the Reef and Moon S seeds of A and I" },
-        { "lane": "V", "gpu": "amd", "angle": "vulkan", "browser": "chrome", "share": 5, "what": "Reef and Moon S over Vulkan (RADV)" }
+        {
+          "lane": "A",
+          "gpu": "amd",
+          "angle": null,
+          "browser": "chrome",
+          "share": 55,
+          "what": "stress: X, M, ipad7 at rung 7, F3 and F10, Reef and Moon L"
+        },
+        {
+          "lane": "I",
+          "gpu": "intel",
+          "angle": null,
+          "browser": "chrome",
+          "share": 25,
+          "what": "fault matrix F1-F12, resume, all-places S, half the H5 memory runs"
+        },
+        {
+          "lane": "C",
+          "gpu": "software",
+          "angle": null,
+          "browser": "chrome",
+          "share": 15,
+          "what": "control: mirrors the Reef and Moon S seeds of A and I"
+        },
+        {
+          "lane": "V",
+          "gpu": "amd",
+          "angle": "vulkan",
+          "browser": "chrome",
+          "share": 5,
+          "what": "Reef and Moon S over Vulkan (RADV)"
+        }
       ]
     },
     "Peters-MacBook-Pro-754": {
@@ -16,8 +44,68 @@
       "kind": "mac",
       "platform": "darwin",
       "lanes": [
-        { "lane": "R", "gpu": "mac", "angle": null, "browser": "chrome", "share": 50, "what": "frame-time baselines on a real GPU" },
-        { "lane": "W", "gpu": "mac", "angle": null, "browser": "safari", "share": 50, "what": "WebKit (H1); folds into R when Safari is not available" }
+        {
+          "lane": "R",
+          "gpu": "mac",
+          "angle": null,
+          "browser": "chrome",
+          "share": 50,
+          "what": "frame-time baselines on a real GPU"
+        },
+        {
+          "lane": "W",
+          "gpu": "mac",
+          "angle": null,
+          "browser": "safari",
+          "share": 50,
+          "what": "WebKit (H1); folds into R when Safari is not available"
+        }
+      ]
+    },
+    "pniessen-gigabyte": {
+      "cpu": "Intel(R) Core(TM) i5-4200U CPU @ 1.60GHz",
+      "kind": "dell",
+      "platform": "linux",
+      "lanes": [
+        {
+          "lane": "I",
+          "gpu": "intel",
+          "angle": null,
+          "browser": "chrome",
+          "share": 60,
+          "what": "low-end real GPU (Intel HD 4400, 2 cores, 8 GB): ipad7 profile at rung 7, S and L runs, fault matrix"
+        },
+        {
+          "lane": "C",
+          "gpu": "software",
+          "angle": null,
+          "browser": "chrome",
+          "share": 40,
+          "what": "control: mirrors the I lane's Reef and Moon S seeds"
+        }
+      ]
+    },
+    "Macs-Mac-mini": {
+      "cpu": "Intel(R) Core(TM) i5-4278U CPU @ 2.60GHz",
+      "kind": "mac",
+      "platform": "darwin",
+      "lanes": [
+        {
+          "lane": "R",
+          "gpu": "mac",
+          "angle": null,
+          "browser": "chrome",
+          "share": 50,
+          "what": "low-end real GPU (Intel Iris 5100, 2 cores, 8 GB): frame-time baselines"
+        },
+        {
+          "lane": "W",
+          "gpu": "mac",
+          "angle": null,
+          "browser": "safari",
+          "share": 50,
+          "what": "WebKit (Safari 15.6.1 on Monterey: an older engine than the MacBook's Safari 18)"
+        }
       ]
     }
   }

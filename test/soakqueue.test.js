@@ -19,8 +19,8 @@ const nights = (n, f) => Array.from({ length: n }, (_, i) => f(`2026-12-${String
 const sumLanes = (list) => list.reduce((m, jobs) => { for (const [k, v] of Object.entries(laneMinutes(jobs))) m[k] = (m[k] ?? 0) + v; return m; }, {});
 
 describe('soak host allow-list', () => {
-  it('boxes.json names the Dell and the Intel MacBook', () => {
-    expect(Object.keys(boxes)).toEqual(['P3630', 'Peters-MacBook-Pro-754']);
+  it('boxes.json names the four soak boxes (never the owner M2 Mac)', () => {
+    expect(Object.keys(boxes)).toEqual(['P3630', 'Peters-MacBook-Pro-754', 'pniessen-gigabyte', 'Macs-Mac-mini']);
   });
   it('accepts the Intel MacBook by its full and its short hostname', () => {
     const intel = 'Intel(R) Core(TM) i7-8569U CPU @ 2.80GHz';
