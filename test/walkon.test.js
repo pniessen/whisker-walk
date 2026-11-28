@@ -68,11 +68,6 @@ function parkSave(p) {
   expect(p.state.edition).not.toBe('legacy');
   expect(p.state.area).toBe('park');
 }
-function legacyParkSave(p) {
-  parkSave(p);
-  p.setEdition('legacy');
-  expect(p.state.edition).toBe('legacy');
-}
 
 // A loader that has every place but the Farm, whose load is up to the test.
 function farmLoader(ensureFarm) {
@@ -225,7 +220,7 @@ describe('walking on through a gate', () => {
     expect(atSpawn.cat.slice(0, 2)).not.toEqual(atGate.cat.slice(0, 2));
   }, WALK_MS);
 
-  it('the Park has its three gates in Clan Edition, shut where she cannot go yet; Legacy has none', () => {
+  it('the Park has its three gates, shut where she cannot go yet', () => {
     const h = walkHarness({ save: parkSave });
     h.w.startWalk({});
     const s = h.getSession();
@@ -249,22 +244,12 @@ describe('walking on through a gate', () => {
     expect(lanes).toHaveLength(2);
     h.w.endWalk();
 
-    const legacy = walkHarness({ save: legacyParkSave });
-    legacy.w.startWalk({});
-    const ls = legacy.getSession();
-    expect(ls.areaId).toBe('park');
-    expect(ls.gates).toBe(NO_GATES);
-    let gatewayChildren = 0;
-    ls.scene.traverse((o) => { if (o.name === 'gateway' || o.userData?.gateLane) gatewayChildren++; });
-    expect(gatewayChildren).toBe(0);
-    const atGates = ls.areaData.colliders.filter((c) => (c.r === LEAF_R || c.r === 0.15) && [[0, -47], [42, 10], [0, 49]].some(([x, z]) => Math.hypot(c.x - x, c.z - z) < 1.5));
-    expect(atGates).toHaveLength(0);
   }, WALK_MS);
 
   // Placement fix round 1: the Fair's and the Farm's gates to the Park are set
   // into their front fences, and only where a gate is drawn: a Clan walk's
   // fence is cut for it, a Legacy walk's runs on whole.
-  it('the Fair\'s and the Farm\'s front fences are cut for their gates in Clan Edition, and whole in Legacy', () => {
+  it('the Fair\'s and the Farm\'s front fences are cut for their gates', () => {
     const fenceAcross = (s, meshName, x) => {
       const mesh = s.scene.getObjectByName(meshName);
       mesh.updateWorldMatrix(true, false);
@@ -286,13 +271,6 @@ describe('walking on through a gate', () => {
       expect(cs.scene.children.some((c) => c.name === 'gateway' && c.userData.endId === `${area}-park`)).toBe(true);
       expect(fenceAcross(cs, mesh, x), `${area}: Clan fence in the gate's opening`).toBe(0);
       clan.w.endWalk();
-      const legacy = walkHarness({ save: legacyParkSave });
-      legacy.w.startWalk({ areaOverride: area });
-      const ls = legacy.getSession();
-      expect(ls.areaId).toBe(area);
-      expect(ls.gates).toBe(NO_GATES);
-      expect(fenceAcross(ls, mesh, x), `${area}: Legacy fence where the gate would stand`).toBeGreaterThan(0);
-      legacy.w.endWalk();
     }
   }, WALK_MS);
 
@@ -362,21 +340,6 @@ describe('walking on between the town and the Rooftops', () => {
     expect(s.cat.rotation.y).toBe(Math.PI);
   }, WALK_MS);
 
-  // Review Focus 4: Legacy has the Rooftops as a picture card, and no gates.
-  it('a Legacy Rooftops walk draws no door: no gateway, no door colliders, the alley wall as it was', () => {
-    const h = walkHarness({ save: (p) => { roofsSave('roofs')(p); p.setEdition('legacy'); } });
-    h.w.startWalk({});
-    const s = h.getSession();
-    expect(s.areaId).toBe('roofs');
-    expect(s.gates).toBe(NO_GATES);
-    let gatewayChildren = 0;
-    s.scene.traverse((o) => { if (o.name === 'gateway' || o.name === 'gateBody' || o.name === 'gateLeaf') gatewayChildren++; });
-    expect(gatewayChildren).toBe(0);
-    const door = endById('roofs-town').end;
-    const atDoor = s.areaData.colliders.filter((c) => Math.hypot(c.x - door.x, c.z - door.z) < 2);
-    expect(atDoor).toEqual([]);
-    expect(s.scene.getObjectByName('roofsAlley')).toBeTruthy();
-  }, WALK_MS);
 });
 
 // Market step 4: the town's south-east signpost (town-market) and the gate in
@@ -445,21 +408,6 @@ describe('walking on between the town and the Market Square', () => {
     expect(s.cat.rotation.y).toBe(0);
   }, WALK_MS);
 
-  // V16: the Market is Clan Edition only; a Legacy walk draws no gates at all.
-  it('a Legacy town has no Market gate', () => {
-    const h = walkHarness({ save: (p) => { marketSave('neighborhood')(p); p.setEdition('legacy'); } });
-    h.w.startWalk({});
-    const s = h.getSession();
-    expect(s.areaId).toBe('neighborhood');
-    expect(s.gates).toBe(NO_GATES);
-    expect(s.scene.children.filter((c) => c.name === 'gateway')).toEqual([]);
-    expect(s.scene.children.filter((c) => c.userData.gateLane)).toEqual([]); // nor its path
-    const gate = endById('town-market').end;
-    expect(s.areaData.colliders.filter((c) => Math.hypot(c.x - gate.x, c.z - gate.z) < 2)).toEqual([]);
-    // nothing to ask at: the prompt (main.js's interactions) asks at a gate
-    // only on a Clan walk; test/interactions.test.js walks her to (30, 51)
-    // in both editions and sees the prompt in Clan and none in Legacy.
-  }, WALK_MS);
 });
 
 // Old House step 4 (W6, W7): the old house's door in the town (town-house,
@@ -590,20 +538,6 @@ describe('walking on between the town and the Old House', () => {
     h.w.endWalk();
   }, WALK_MS);
 
-  // W2: the house is Clan Edition only; a Legacy town draws neither its front nor its door.
-  it('a Legacy town has no house door', () => {
-    const h = walkHarness({ save: (p) => { houseSave('neighborhood')(p); p.setEdition('legacy'); } });
-    h.w.startWalk({});
-    const s = h.getSession();
-    expect(s.areaId).toBe('neighborhood');
-    expect(s.gates).toBe(NO_GATES);
-    expect(s.scene.getObjectByName('oldhousefront')).toBeUndefined();
-    expect(s.areaData.colliders.filter((c) => Math.hypot(c.x - OLD_HOUSE_FRONT.door.x, c.z - OLD_HOUSE_FRONT.door.z) < 3)).toEqual([]);
-    // nothing to ask at (-42.5, 31): main.js's interactions ask at a gate only
-    // on a Clan walk; test/interactions.test.js walks her there in both editions
-    expect(h.progression.state.edition).toBe('legacy');
-    h.w.endWalk();
-  }, WALK_MS);
 });
 
 // Fix 8: a line on the pause card, for a walk-on that could not go. It is
@@ -1170,10 +1104,9 @@ describe('two devices walk on together', () => {
     guest.h.w.endWalk();
   }, WALK_MS);
 
-  // Fix round 1 of Task 10: a Legacy guest in a Clan host's room walks the
-  // Woods by override (rooms.js). The host's post moves her too: a guest is
-  // never turned away for her edition, or the room would split.
-  it("a Clan host and a Legacy guest in the Woods: the host's post walks both on to the Moor", async () => {
+  // Fix round 1 of Task 10: a guest without the Woods in a host's room walks the
+  // Woods by override (rooms.js). The host's post moves her too, or the room would split.
+  it("a host and a guest who does not have the Woods: the host's post walks both on to the Moor", async () => {
     const hub = createFakeHub();
     const hostNet = createNet(hub.transport());
     const guestNet = createNet(hub.transport());
@@ -1189,10 +1122,9 @@ describe('two devices walk on together', () => {
       p.state.walks.woods = 2;
       p.setArea('woods');
     };
-    const legacyTown = (p) => { p.setTutorialFirst('done'); p.setEdition('legacy'); };
+    const townGuest = (p) => { p.setTutorialFirst('done'); };
     const host = device('ann', { net: hostNet, roster }, clanWoods);
-    const guest = device('bea', { net: guestNet, roster }, legacyTown);
-    expect(guest.h.progression.state.edition).toBe('legacy');
+    const guest = device('bea', { net: guestNet, roster }, townGuest);
     host.h.w.startWalk({ roomSeed: 7 });
     guest.h.w.startWalk({ roomSeed: 7, areaOverride: 'woods' }); // as rooms.js starts a place she does not have
     expect([host.h.getSession().areaId, guest.h.getSession().areaId]).toEqual(['woods', 'woods']);
@@ -1210,9 +1142,8 @@ describe('two devices walk on together', () => {
     expect(b.roomSeed).toBe(a.roomSeed);
     expect([a.arrivedVia, b.arrivedVia]).toEqual(['moor-woods-path', 'moor-woods-path']);
     expect(guest.toasts).toContain('Ann is leading the way to the Moor! 🧭');
-    // nothing was taken or bought for the Legacy guest
+    // nothing was taken or bought for the guest
     expect(guest.h.progression.state.unlocked.areas).not.toContain('moor');
-    expect(guest.h.progression.state.edition).toBe('legacy');
     host.h.w.endWalk();
     guest.h.w.endWalk();
   }, WALK_MS);
@@ -1291,15 +1222,6 @@ describe('walking on through a border post', () => {
     expect(s.arrivedVia).toBeNull();
   }, WALK_MS);
 
-  it('Legacy Edition has no posts to walk on through', async () => {
-    const h = walkHarness({ save: (p) => { wildSave('neighborhood')(p); p.setEdition('legacy'); } });
-    h.w.startWalk({});
-    const s = h.getSession();
-    expect(s.areaId).toBe('neighborhood');
-    expect(await h.w.walkOn({ via: 'town-woods' })).toBe('refused');
-    expect(h.getSession()).toBe(s);
-    expect(h.progression.state.walks.neighborhood).toBe(2);
-  }, WALK_MS);
 
   // The first walk on home land leads to the camp: walked on into it, the
   // lesson's way and heading start where she arrives, and its heading wins

@@ -19,7 +19,7 @@ import { phrase } from '../clanphrases.js';
 import { roleFor } from '../clanroles.js';
 import { isTradeableAccessory } from '../progression.js';
 import { emptyStateHtml } from './emptystates.js';
-import { placeName, accessoryName } from '../edition.js';
+import { placeName } from '../edition.js';
 import { PAW, pawify } from './pawicon.js';
 import { escapeHtml } from '../escapehtml.js';
 import { CODE_ALPHABET } from '../codealphabet.js';
@@ -49,7 +49,7 @@ function dressSelect(cat, owned, catalog, edition) {
   // so the select never silently shows "nothing" for a dressed cat.
   if (typeof cat.wear === 'string' && own(accessories, cat.wear) && !ids.includes(cat.wear)) ids.push(cat.wear);
   const opts = ids.map((id) =>
-    `<option value="${escapeHtml(id)}"${cat.wear === id ? ' selected' : ''}>${escapeHtml(accessoryName(accessories[id], edition))}</option>`);
+    `<option value="${escapeHtml(id)}"${cat.wear === id ? ' selected' : ''}>${escapeHtml(accessories[id].name)}</option>`);
   return `<label class="colony-dress">Dress ${escapeHtml(cat.name)}
       <select data-colony-dress="${escapeHtml(cat.name)}" aria-label="Dress ${escapeHtml(cat.name)}">
         <option value=""${cat.wear ? '' : ' selected'}>nothing</option>${opts.join('')}
@@ -99,16 +99,14 @@ function verdictsOf(clanRoles) {
 
 function catCard(cat, p, ctx) {
   const { me, partner, partnerName, catalog, owned, edition } = ctx;
-  const legacy = edition === 'legacy';
   const name = escapeHtml(cat.name);
   // The clan name is a pure display layer over the STORED name, which never
   // changes. clanNameOf passes an unknown non-empty name through verbatim, so a
   // hostile stored name reaches this template by this path too: escape it.
   // The rank is a word, never a level; its text comes by reference from
   // RANK_WORDS so no borrowed vocabulary is typed outside clanwords.js.
-  // Legacy hides the clan layer: the headline is the stored name, with no rank.
-  const headline = legacy ? name : escapeHtml(clanNameOf(cat.name, p, colonyRankFor(cat.name, p)));
-  const rank = legacy ? '' : ` <span class="colony-rank">${escapeHtml(phrase('colony.rankAfterName', descriptorFor(cat, p, ctx.verdicts)))}</span>`;
+  const headline = escapeHtml(clanNameOf(cat.name, p, colonyRankFor(cat.name, p)));
+  const rank = ` <span class="colony-rank">${escapeHtml(phrase('colony.rankAfterName', descriptorFor(cat, p, ctx.verdicts)))}</span>`;
   const mine = p.byPlayer.find((b) => b.by === me)?.n ?? 0;
   const theirs = partner ? (p.byPlayer.find((b) => b.by === partner.playerId)?.n ?? 0) : 0;
   const fed = partner ? `you fed ${mine} · ${partnerName} fed ${theirs}` : `you fed ${mine}`;
@@ -279,8 +277,6 @@ export function renderPairingHtml(status, { busy = false, error = null, hasPetNa
 // string for the Colony panel body. Safe to call with anything; never throws.
 // `now` (epoch ms, the caller's Date.now()) is the clock for the shy rule,
 // which only waits on a partner who is still playing (colony.tamingProgress).
-// `edition` ('canon' | 'legacy', progression.state.edition): Legacy shows each
-// cat under its stored name with no rank or role, and no clan banner.
 // `clanRoles` (progression.state.clanRoles) names the medicine cat and the
 // deputy; it is optional and read defensively.
 // `trades` ({ give, want, confirmId, busy, error }) feeds renderTradesHtml.
@@ -315,10 +311,9 @@ export function renderColonyHtml({ colony, me, members = 1, now, status, owned, 
   // Trading is only for a live pair: the offer RPCs need the partner on the server.
   const trading = mode === 'paired'
     ? `<div id="colony-trading">${renderTradesHtml({ colony: safeColony, me, owned, catalog, state: trades })}</div>` : '';
-  // Legacy hides the clan's name; it stays in the save for Clan Edition.
   // With an allies name (the sibling picked a different clan) the title names both.
-  const allies = edition !== 'legacy' && typeof alliesName === 'string' && alliesName ? ` &amp; ${escapeHtml(alliesName)} · ${phrase('colony.allies')}` : '';
-  const title = edition !== 'legacy' && typeof clanName === 'string' && clanName ? `${escapeHtml(clanName)}${allies}` : '';
+  const allies = typeof alliesName === 'string' && alliesName ? ` &amp; ${escapeHtml(alliesName)} · ${phrase('colony.allies')}` : '';
+  const title = typeof clanName === 'string' && clanName ? `${escapeHtml(clanName)}${allies}` : '';
   const heading = title ? `<h3 class="colony-banner">${title}</h3>` : '';
   return `${heading}${header}<div id="colony-pairing">${pair}</div>${trading}${list}${full}`;
 }

@@ -124,13 +124,6 @@ describe('the Clan sheet: the world map only', () => {
     expect(buildDressingModel(park60, CATALOG).placeCard).toBeNull();
     expect(buildDressingModel(park60, CATALOG, { mapCard: 'den' }).placeCard).toBeNull();
   });
-  it('Legacy keeps its picture cards, never gets a card, and an open card id changes nothing', () => {
-    const s = { ...park60, edition: 'legacy' };
-    expect(buildDressingModel(s, CATALOG, { mapCard: 'park' }).placeCard).toBeNull();
-    expect(buildDressingModel(s, CATALOG)).not.toHaveProperty('worldMap');
-    expect(renderPlacesSheetHtml(buildDressingModel(s, CATALOG, { mapCard: 'park' }))).toBe(renderPlacesSheetHtml(buildDressingModel(s, CATALOG)));
-    expect(renderPlacesSheetHtml(buildDressingModel(s, CATALOG))).not.toContain('world-map');
-  });
   it('the everyday-words version: every place on the map, no family word anywhere', () => {
     withOffWords(() => {
       const html = renderPlacesSheetHtml(buildDressingModel(midSave, CATALOG, { mapCard: 'neighborhood' }));

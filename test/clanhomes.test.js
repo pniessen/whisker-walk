@@ -74,17 +74,3 @@ test('picksOf counts the partner only while they are still the partner', () => {
   for (const junk of [null, undefined, {}, { clanPick: 'x' }, { clanPick: { mine: '__proto__' } }]) expect(picksOf(junk)).toEqual([]);
 });
 
-test('names on screen: own title, allies, the home toast; Legacy says none', () => {
-  const s = { edition: 'canon', clan: { name: 'MossClan' }, clanPick: { mine: null, partner: 'moor', partnerId: 'p2' }, colony: { partner: { playerId: 'p2' } } };
-  expect(ownClanTitle(s)).toBe('MossClan');
-  expect(alliesName(s)).toBe(''); // no "· allies" until I have picked
-  s.clanPick = { mine: 'woods', partner: 'moor', partnerId: 'p2' };
-  expect(ownClanTitle(s)).toBe(clanName('woods'));
-  expect(alliesName(s)).toBe(clanName('moor'));
-  expect(homeWelcome('woods', s)).toContain(clanName('woods'));
-  expect(homeWelcome('river', s)).toBeNull();
-  s.clanPick.partner = 'woods';
-  expect(alliesName(s)).toBe(''); // same clan: no separate ally
-  s.edition = 'legacy';
-  expect([ownClanTitle(s), alliesName(s), homeWelcome('woods', s)]).toEqual(['', '', null]);
-});

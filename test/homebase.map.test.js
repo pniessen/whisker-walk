@@ -270,15 +270,11 @@ describe('Change place: the world map on the home screen', () => {
 
   // The map takes the height left on the screen: a class on the sheet, which
   // the CSS makes a full-height column (test/smallscreens.test.js).
-  it('Change place with the world map marks its sheet hb-sheet-map; Legacy and other sheets do not', () => {
-    const { progression } = make();
+  it('Change place with the world map marks its sheet hb-sheet-map; other sheets do not', () => {
+    make();
     openSheet('places');
     expect(doc.root.innerHTML).toMatch(/class="homebase-scroll hb-sheet hb-door hb-sheet-map" data-sheet="places"/);
     openSheet('settings');
-    expect(doc.root.innerHTML).not.toContain('hb-sheet-map');
-    progression.setEdition('legacy');
-    openSheet('places');
-    expect(doc.root.innerHTML).toContain('data-sheet="places"');
     expect(doc.root.innerHTML).not.toContain('hb-sheet-map');
   });
 
@@ -337,14 +333,6 @@ describe('Change place: the world map on the home screen', () => {
     expect(stub.handleKeydown).toHaveBeenCalledWith(press);
   });
 
-  it('Legacy attaches no pan', () => {
-    const { progression } = make();
-    progression.setEdition('legacy');
-    const n = attaches.length;
-    openSheet('places');
-    expect(doc.root.innerHTML).toContain('data-sheet="places"');
-    expect(attaches).toHaveLength(n);
-  });
 });
 
 describe('Change place: the first-time hint on the world map', () => {
@@ -424,12 +412,6 @@ describe('Change place: the first-time hint on the world map', () => {
     expect(hintsOf(progression)).toBeUndefined();
   });
 
-  it('Legacy Edition (picture cards, no map): no line and no count', () => {
-    const { progression } = make({ edition: 'legacy' });
-    openSheet('places');
-    expect(doc.root.innerHTML).not.toContain('class="wm-hint"');
-    expect(hintsOf(progression)).toBeUndefined();
-  });
 
   it('a save that has already had it shows nothing', () => {
     const progression = createProgression(memStorage());

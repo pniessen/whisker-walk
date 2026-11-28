@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { climbBudget, canReach, SURE_CLAWS_ID } from '../src/climbing.js';
 import { createProgression, CATALOG, JOURNAL_TYPES } from '../src/progression.js';
-import { areaInEdition } from '../src/edition.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage as fakeStorage } from './helpers/storage.js';
 
@@ -664,7 +663,6 @@ describe('Appletree Farm: golden mice', () => {
     expect(GOLD_MICE.farm).toHaveLength(3);
     expect(GOLD_TOTAL).toBe(CLAN_TOTAL); // 42 until the Old House added its three, 39 until the Market added its three, 36 until the Rooftops added its three, 33 until the Fairground added its
     expect(goldForEdition('canon', CATALOG).size).toBe(CLAN_TOTAL); // 42 until the Old House added its three, 39 until the Market added its three
-    expect(goldForEdition('legacy', CATALOG).size).toBe(EVERYDAY_TOTAL); // 24 while the Market had no catalog row (an area not in the catalog is counted); its Clan-only row (Market step 4) keeps its three out of Legacy; 18 until the Rooftops added its three
     expect(new Set(GOLD_MICE.farm.map((m) => m.id))).toEqual(new Set(['gm-farm-1', 'gm-farm-2', 'gm-farm-3']));
   });
 
@@ -863,8 +861,6 @@ describe('Appletree Farm: the prop set', () => {
 describe('Appletree Farm: catalog, unlocking and old saves', () => {
   it('costs 75 coins after two Park walks, and is in both editions', () => {
     expect(CATALOG.areas.farm).toEqual({ name: 'Appletree Farm', price: 75, requires: { area: 'park', walks: 2 } });
-    expect(areaInEdition(CATALOG.areas.farm, 'canon')).toBe(true);
-    expect(areaInEdition(CATALOG.areas.farm, 'legacy')).toBe(true);
   });
 
   it('the Docks open beside it after the Park, and the Seaside after the Docks', () => {
@@ -892,10 +888,9 @@ describe('Appletree Farm: catalog, unlocking and old saves', () => {
   });
 
   it('can be chosen as the place to walk, in both editions, and that is saved', () => {
-    for (const edition of ['canon', 'legacy']) {
+    for (const edition of ['canon']) {
       const storage = fakeStorage();
       const p = createProgression(storage);
-      p.setEdition(edition);
       p.addPoints(500);
       p.completeWalk('park');
       p.completeWalk('park');

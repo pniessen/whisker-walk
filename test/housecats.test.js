@@ -33,11 +33,10 @@ import { castFor } from '../src/clancast.js';
 import { CATALOG } from '../src/progression.js';
 
 const S = (extra = {}) => ({ edition: 'canon', colony: { cats: [] }, ...extra });
-test('kittypets wear a collar in Clan Edition only, and only outside the colony', () => {
+test('kittypets wear a collar, and only outside the colony', () => {
   expect(collarFor(S(), 'Marmalade')).toBe(KITTYPET_COLLAR);
   expect(collarFor(S(), 'Duchess')).toBe('heart');
   expect(collarFor(S(), 'Pickles')).toBeNull();
-  expect(collarFor(S({ edition: 'legacy' }), 'Marmalade')).toBeNull();
   expect(collarFor(S({ colony: { cats: [{ name: 'Marmalade' }] } }), 'Marmalade')).toBeNull();
   expect(collarFor(null, 'Marmalade')).toBe(KITTYPET_COLLAR); // no state reads as Clan Edition
   expect(collarFor(S(), '__proto__')).toBeNull();

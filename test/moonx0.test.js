@@ -93,7 +93,6 @@ describe('the gold stub and the beauty scatter', () => {
     expect(P.ROCK_KEEP_OUT.some((k) => k[0] === m4.x && k[1] === m4.z)).toBe(false);
     expect(Object.values(GOLD_MICE).flat().length).toBe(CLAN_TOTAL);
     expect(goldForEdition('canon', CATALOG).size).toBe(CLAN_TOTAL);
-    expect(goldForEdition('legacy', CATALOG).size).toBe(EVERYDAY_TOTAL);
   });
   it('the beauty scatters and the rocks are byte-identical to main (recorded hashes)', () => {
     expect(B.SCATTER_MICE).toEqual(['gm-moon-1', 'gm-moon-2', 'gm-moon-3']);

@@ -84,8 +84,7 @@ describe('the totals', () => {
   it('Clan Edition counts 54 and Legacy 30 (three more from the Moon), with the place in the catalog (it has no edition key: both editions)', () => {
     expect(GOLD_TOTAL).toBe(CLAN_TOTAL);
     expect(goldForEdition('canon', CATALOG).size).toBe(CLAN_TOTAL);
-    expect(goldForEdition('legacy', CATALOG).size).toBe(EVERYDAY_TOTAL);
-    for (const e of ['canon', 'legacy']) for (const m of GOLD) expect(goldForEdition(e, CATALOG).has(m.id), `${e} ${m.id}`).toBe(true);
+    for (const e of ['canon']) for (const m of GOLD) expect(goldForEdition(e, CATALOG).has(m.id), `${e} ${m.id}`).toBe(true);
     expect(Object.hasOwn(CATALOG.areas, 'lighthouse')).toBe(true); // milestone 4's row: no edition key, so both editions count it
   });
 });

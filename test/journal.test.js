@@ -134,7 +134,7 @@ describe('the intruders line (Clan Life Part 2)', () => {
   });
   it('homebase passes the feat tally, in Clan Edition only', () => {
     const src = readFileSync(new URL('../src/ui/homebase.js', import.meta.url), 'utf8');
-    expect(src).toContain('isClanEdition(progression.state) ? { chasedOff: s.feats?.intruder ?? 0 } : {}');
+    expect(src).toContain('{ chasedOff: s.feats?.intruder ?? 0 }');
   });
 });
 

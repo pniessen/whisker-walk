@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { climbBudget, canReach, SURE_CLAWS_ID } from '../src/climbing.js';
 import { JOURNAL_TYPES, CATALOG, createProgression } from '../src/progression.js';
-import { areaInEdition } from '../src/edition.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
 // The Fairground: the place (docs/superpowers/specs/2026-11-18-fairground-design.md).
@@ -2002,8 +2001,6 @@ describe('The Fairground: registered everywhere a street area is', async () => {
   it('is in the catalog as its row says: 75 coins after two Park walks, in both editions', () => {
     expect(CATALOG.areas.fair).toEqual(plain(REG.catalog));
     expect(Object.hasOwn(CATALOG.areas.fair, 'edition')).toBe(false);
-    expect(areaInEdition(CATALOG.areas.fair, 'canon')).toBe(true);
-    expect(areaInEdition(CATALOG.areas.fair, 'legacy')).toBe(true);
     expect(area.name).toBe(CATALOG.areas.fair.name);
   });
 
@@ -2035,10 +2032,9 @@ describe('The Fairground: registered everywhere a street area is', async () => {
   });
 
   it('can be chosen as the place to walk, in both editions, and that is saved', () => {
-    for (const edition of ['canon', 'legacy']) {
+    for (const edition of ['canon']) {
       const storage = fakeStorage();
       const p = createProgression(storage);
-      p.setEdition(edition);
       p.addPoints(500);
       p.completeWalk('park');
       p.completeWalk('park');
@@ -2077,7 +2073,6 @@ describe('The Fairground: registered everywhere a street area is', async () => {
     expect(GOLD_MICE.fair).toEqual(plain(REG.goldMice));
     expect(GOLD_TOTAL).toBe(CLAN_TOTAL); // 42 until the Old House added its three, 39 until the Market added its three, 36 until the Rooftops added its three
     expect(goldForEdition('canon', CATALOG).size).toBe(CLAN_TOTAL); // 42 until the Old House added its three, 39 until the Market added its three
-    expect(goldForEdition('legacy', CATALOG).size).toBe(EVERYDAY_TOTAL); // 24 while the Market had no catalog row (an area not in the catalog is counted); its Clan-only row (Market step 4) keeps its three out of Legacy; 18 until the Rooftops added its three
     const live = propsFor('fair');
     for (const k of ['carryables', 'knockables', 'markables', 'flaps', 'rests', 'hides', 'keepSlots']) expect(plain(live[k]), k).toEqual(plain(set[k]));
     expect(live.dogYard).toBeNull();
@@ -2126,7 +2121,7 @@ describe('The Fairground: registered everywhere a street area is', async () => {
 
   it('is named with the Farm and the Docks on the Park’s home line, in words a nine-year-old can read', () => {
     const state = createProgression(fakeStorage()).state;
-    const s = { ...state, walks: { ...state.walks, neighborhood: 3, park: 1 }, unlocked: { ...state.unlocked, areas: ['neighborhood', 'park'] }, area: 'park', edition: 'legacy' };
+    const s = { ...state, walks: { ...state.walks, neighborhood: 3, woods: 1, park: 1 }, unlocked: { ...state.unlocked, areas: ['neighborhood', 'woods', 'park'] }, area: 'park', clanPick: { mine: 'woods', partner: null, partnerId: null } };
     const line = nextThing(s);
     expect(line).toMatchObject({ rule: 7, id: 'home.opens-three' });
     expect(line.text).toBe('Explore here again to open Appletree Farm, the Fairground and the Old Docks!');

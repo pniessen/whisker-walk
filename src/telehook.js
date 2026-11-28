@@ -4,7 +4,7 @@
 // fetched and `tele.kit` stays null, so the walk's few hook lines do nothing and no gate exists.
 import { teleOn } from './teleflag.js';
 import { greenhouseOn } from './greenhouseflag.js';
-import { placeName, isClanEdition } from './edition.js';
+import { placeName } from './edition.js';
 import { CATALOG } from './progression.js';
 import { coop } from './coopseam.js';
 import { walkOnMove } from './gatecross.js';
@@ -20,7 +20,7 @@ export function teleLoad(area) {
   if (!teleOn()) return Promise.resolve(null);
   loading ??= Promise.all([import('./teleport.js'), import('./coop/table.js')])
     .then(([t, co]) => {
-      t.setup({ teleOn, greenhouseOn, placeName, walkOnMove, lower, padTag, escapeHtml, coopReady: co.coopReady, catalog: CATALOG, isClan: isClanEdition, couch: () => coop.two });
+      t.setup({ teleOn, greenhouseOn, placeName, walkOnMove, lower, padTag, escapeHtml, coopReady: co.coopReady, catalog: CATALOG, isClan: () => true, couch: () => coop.two });
       return (tele.kit = t);
     }, () => { loading = null; return null; });
   return loading.then((t) => { if (t && area) t.warm(area); return t; });

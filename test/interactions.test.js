@@ -1768,12 +1768,6 @@ describe('updateInteractions — Big Swat does not shadow other prompts', () => 
       expect(h.asked[0].status.kind).toBe('go');
     });
 
-    it('Legacy shows no post prompt at the same spot', () => {
-      const h = postHarness();
-      h.progression.state.edition = 'legacy';
-      h.walkTo(POST.x, POST.z + 1);
-      expect(h.session.prompt).toBe(null);
-    });
 
     it('perched, swimming or fighting shows none', () => {
       const h = postHarness();
@@ -1876,7 +1870,7 @@ describe('updateInteractions — Big Swat does not shadow other prompts', () => 
       expect(prefetched).toEqual(['moor', 'moor']);
     });
 
-    it('a post she cannot go through yet fetches nothing until she can; Legacy fetches nothing', () => {
+    it('a post she cannot go through yet fetches nothing until she can', () => {
       const prefetched = [];
       const h = promptHarness({ stray: null, areaId: 'moor', prefetchArea: (id) => prefetched.push(id) });
       h.walkTo(47.5 - 8, -14); // the Gorge post, on a first Moor walk
@@ -1885,11 +1879,6 @@ describe('updateInteractions — Big Swat does not shadow other prompts', () => 
       h.progression.state.walks.moor = 1;
       h.walkTo(47.5 - 8, -14);
       expect(prefetched).toEqual(['gorge']);
-      const legacy = [];
-      const l = postHarness({ prefetchArea: (id) => legacy.push(id) });
-      l.progression.state.edition = 'legacy';
-      l.walkTo(POST.x, POST.z + 1);
-      expect(legacy).toEqual([]);
     });
 
     it('the Gorge post on a first Moor walk says when it opens, and E calls nothing', () => {
@@ -1967,47 +1956,30 @@ describe('updateInteractions — Big Swat does not shadow other prompts', () => 
       expect(h.bought).toHaveLength(1);
     });
 
-    it('a Legacy walk has no gate prompt', () => {
-      const h = gateHarness({ owned: ['farm'] });
-      h.progression.state.edition = 'legacy';
-      h.walkTo(41, 10);
-      expect(h.session.prompt).toBe(null);
-      expect(h.prefetched).toEqual([]);
-    });
 
     // Rooftops step 4 (Review Focus 4): the Rooftops' alley door asks in a
     // Clan walk, and a Legacy Rooftops walk has no door to ask at.
-    it("the Rooftops' alley door: 'Head to' the town in Clan Edition, nothing in Legacy", () => {
+    it("the Rooftops' alley door: 'Head to' the town", () => {
       const clan = gateHarness({ areaId: 'roofs', walks: { fair: 2 }, owned: ['roofs'] });
       clan.walkTo(14, 44.5);
       expect(clan.session.prompt.kind).toBe('gate');
       expect(clan.session.prompt.data.end.id).toBe('roofs-town');
-      const legacy = gateHarness({ areaId: 'roofs', walks: { fair: 2 }, owned: ['roofs'] });
-      legacy.progression.state.edition = 'legacy';
-      legacy.walkTo(14, 44.5);
-      expect(legacy.session.prompt).toBe(null);
-      expect(legacy.prefetched).toEqual([]);
     });
 
     // Market step 4 (V16): the town's south-east signpost asks in a Clan
     // walk, and a Legacy town walk has no Market gate to ask at.
-    it("the town's Market gate: 'Head to' the Market Square in Clan Edition, nothing in Legacy at (30, 51)", () => {
+    it("the town's Market gate: 'Head to' the Market Square at (30, 51)", () => {
       const clan = gateHarness({ areaId: 'neighborhood', walks: { neighborhood: 2 }, owned: ['market'] });
       clan.walkTo(30, 51);
       expect(clan.session.prompt.kind).toBe('gate');
       expect(clan.session.prompt.data.end.id).toBe('town-market');
       expect(clan.prompts.at(-1)).toBe('E — Head to the Market Square?');
-      const legacy = gateHarness({ areaId: 'neighborhood', walks: { neighborhood: 2 }, owned: ['market'] });
-      legacy.progression.state.edition = 'legacy';
-      legacy.walkTo(30, 51);
-      expect(legacy.session.prompt).toBe(null);
-      expect(legacy.prefetched).toEqual([]);
     });
 
     // Old House step 4 (W2, W6): the old house's door in town asks in a Clan
     // walk (shut until 2 Market Square walks, the owner's change), and a
     // Legacy town walk has no door to ask at.
-    it("the town's old house door: its line in Clan Edition, nothing in Legacy at (-42.5, 31)", () => {
+    it("the town's old house door: its line at (-42.5, 31)", () => {
       const shut = gateHarness({ areaId: 'neighborhood', walks: { neighborhood: 2, market: 1 }, owned: ['market'], points: 500 });
       shut.walkTo(-42.5, 31);
       expect(shut.session.prompt.kind).toBe('gate-info');
@@ -2019,11 +1991,6 @@ describe('updateInteractions — Big Swat does not shadow other prompts', () => 
       buy.press();
       expect(buy.bought).toHaveLength(1);
       expect(buy.bought[0].end.id).toBe('town-house');
-      const legacy = gateHarness({ areaId: 'neighborhood', walks: { neighborhood: 2, market: 2 }, owned: ['market', 'house'] });
-      legacy.progression.state.edition = 'legacy';
-      legacy.walkTo(-42.5, 31);
-      expect(legacy.session.prompt).toBe(null);
-      expect(legacy.prefetched).toEqual([]);
     });
 
     it('perched, swimming or fighting shows none', () => {
@@ -3903,14 +3870,6 @@ describe('Ruffled Fur — the enemy system (v20)', () => {
   // --- 8. Legacy has no outsider word (Clan Edition Task 8) ----------------
 
   describe('the outsider word follows the edition', () => {
-    it('in Legacy, meeting a stray says no outsider word', () => {
-      const h = enemyHarness();
-      const s = h.park(0, 1);
-      h.progression.setEdition('legacy');
-      h.session.walkStamp = stampFor(s.name, false);
-      h.greet(s);
-      expect(h.toasts).toContain(`You met ${s.name}! ♡`);
-    });
 
     it('in Clan Edition the outsider word is still there', () => {
       const h = enemyHarness();
@@ -3920,18 +3879,6 @@ describe('Ruffled Fur — the enemy system (v20)', () => {
       expect(h.toasts.some((t) => t.includes(` the ${OUTSIDE_WORDS.met}`))).toBe(true);
     });
 
-    it('in Legacy a cross stray hisses and waits with no outsider word', () => {
-      const h = enemyHarness();
-      const s = h.park(0, 2.0);
-      h.progression.setEdition('legacy');
-      h.session.walkStamp = stampFor(s.name, true);
-      h.greet(s);
-      expect(h.toasts).toContain(`${s.name} hisses and backs away… 😾`);
-      s.group.position.set(0, 0, 2.0);
-      h.scan();
-      expect(h.session.prompt.kind).toBe('stray-gift');
-      expect(h.prompts.at(-1)).toBe(`${s.name} is cross — a treat costs ${TREAT_COST} 🐾`);
-    });
   });
 });
 
@@ -4222,14 +4169,6 @@ describe('Colony — the feed verb (v21 Stream 2)', () => {
       expect(h.toasts.some((t) => t.includes('will wait for you here'))).toBe(false);
     });
 
-    it('Legacy toasts no stay line', () => {
-      const h = colonyHarness();
-      h.progression.setEdition('legacy');
-      h.stray.wanderer = true;
-      feedTwice(h);
-      expect(h.toasts).toContain('You fed Pickles 🐟 — 1/6');
-      expect(h.toasts.some((t) => t.includes('will wait for you here'))).toBe(false);
-    });
 
     it('a full colony toasts nothing at all', () => {
       const h = colonyHarness();
@@ -4241,16 +4180,11 @@ describe('Colony — the feed verb (v21 Stream 2)', () => {
       expect(h.toasts.length).toBe(before);
     });
 
-    it('a tamed kittypet leaves the town to join you (Clan) and trusts you (Legacy)', () => {
+    it('a tamed kittypet leaves the town to join you', () => {
       const clan = colonyHarness({ name: 'Marmalade', feeds: [[ME, 5]] });
       feedTwice(clan);
       expect(clan.toasts).toContain(kittypetTamedLine('Marmalade'));
       expect(clan.toasts).not.toContain("Marmalade trusts you! She'll be waiting in the den 🏠");
-      const legacy = colonyHarness({ name: 'Marmalade', feeds: [[ME, 5]] });
-      legacy.progression.setEdition('legacy');
-      feedTwice(legacy);
-      expect(legacy.toasts).toContain("Marmalade trusts you! She'll be waiting in the den 🏠");
-      expect(legacy.toasts).not.toContain(kittypetTamedLine('Marmalade'));
     });
 
     // Final review, finding 7 (owner decision 3): once fed, the kittypet's
@@ -4300,9 +4234,8 @@ describe('Colony — the feed verb (v21 Stream 2)', () => {
     });
 
     it('a non-kittypet trusts you in both editions', () => {
-      for (const ed of ['canon', 'legacy']) {
+      for (const ed of ['canon']) {
         const h = colonyHarness({ feeds: [[ME, 5]] });
-        h.progression.setEdition(ed);
         feedTwice(h);
         expect(h.toasts).toContain("Pickles trusts you! She'll be waiting in the den 🏠");
       }

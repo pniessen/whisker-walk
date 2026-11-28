@@ -6,7 +6,7 @@
 // stage shows, nothing more, and clearPreview() (called by the owner on hide
 // and before Start) drops them, so a walk always uses the owned, equipped cat.
 import { CATALOG } from '../progression.js';
-import { areaShown, accessoryName, placeName } from '../edition.js';
+import { areaShown, placeName } from '../edition.js';
 import { spendAsk } from './confirmcard.js';
 import { areaOffer } from '../areaoffer.js';
 import { menuThumbnails, fillFoundThumbs, customThumbnails, accessoryFraming } from '../thumbnails.js';
@@ -517,7 +517,7 @@ export function createDressingRoom({
       if (!progression.isUnlocked('accessories', id)) dispatch({ type: 'try-on', slot, id });
     } else if (act === 'buy' && progression.canBuy('accessories', id)) {
       const a = catalog.accessories[id];
-      askSpend('item', accessoryName(a, progression.state?.edition), a.price, `${sel('data-dr-acc', id)}[data-dr-act="buy"]`, sel('data-dr-acc', id), () => {
+      askSpend('item', a.name, a.price, `${sel('data-dr-acc', id)}[data-dr-act="buy"]`, sel('data-dr-acc', id), () => {
         const was = worn();
         if (!progression.buy('accessories', id)) return;
         progression.equipAccessory(id); // it was on the cat already as a try-on
@@ -554,7 +554,7 @@ export function createDressingRoom({
   function onPlace(id) {
     if (!has(catalog.areas, id)) return;
     // Legacy hides Clan-only places; a stray click on one buys and sets nothing.
-    if (!areaShown(catalog.areas[id], progression.state?.edition)) return;
+    if (!areaShown(catalog.areas[id])) return;
     // A place that costs paws is bought only through the card's Yes, whatever was tapped.
     // Its price asks areaOffer, which knows a kept offer, as canBuy and buy do.
     const price = areaOffer(progression.state, catalog, id).price;

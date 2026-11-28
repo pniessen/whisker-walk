@@ -21,7 +21,7 @@ import { describe, it, expect } from 'vitest';
 import { WORDS, SLOTS, bothForms } from '../src/tutorialwords.js';
 import { nextThing } from '../src/ui/nextthing.js';
 import { createProgression, CATALOG, rankFor } from '../src/progression.js';
-import { placeName, accessoryName } from '../src/edition.js';
+import { placeName } from '../src/edition.js';
 import { HOMES } from '../src/clanhomes.js';
 import { clanCast } from '../src/clancast.js';
 import { CAT_NAMES, isKittypetName } from '../src/straynames.js';
@@ -50,7 +50,7 @@ function slotValues() {
     place: placeName('neighborhood', 'canon', CATALOG),         // the street, under its Clan Edition name
     place2: placeName('park', 'canon', CATALOG),                // a second place, for the line that names two
     place3: placeName('seaside', 'canon', CATALOG),             // and a third, for the line that names three
-    thing: accessoryName(CATALOG.accessories.warpaint, 'canon'), // the prize whose name carries the group word
+    thing: CATALOG.accessories.warpaint.name, // the prize whose name carries the group word
     n: 3,
     rank: rankFor(0).next.title,                                // the player's points ladder (not a group rank)
   };

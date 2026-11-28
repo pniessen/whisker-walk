@@ -9,7 +9,7 @@
 // one drawn before it is walkable.
 import { words } from './wordset.js';
 import { padText, padFix } from './tvseam.js';
-import { placeName, isClanEdition } from './edition.js';
+import { placeName } from './edition.js';
 import { castFor, CLAN_COLOURS } from './clancast.js';
 import { picksOf, isClanId } from './clanhomes.js';
 import { areaOffer } from './areaoffer.js';
@@ -154,14 +154,14 @@ export function territoryMapModel(state, catalog, { touch = false } = {}) {
     return placeState(state, catalog, t.areaId, { touch });
   };
 
-  // The camp mark, Clan Edition only, for a region whose territory has a clan.
+  // The camp mark, for a region whose territory has a clan.
   const picks = picksOf(state);
   // picksOf drops a missing own pick, so a partner-only save reads [partner]:
   // take "mine" from the pick itself, then the sibling's is the other one.
-  const mine = isClanEdition(state) && isClanId(state?.clanPick?.mine) ? state.clanPick.mine : null;
-  const sibling = isClanEdition(state) ? picks.find((p) => p !== mine) ?? null : null;
+  const mine = isClanId(state?.clanPick?.mine) ? state.clanPick.mine : null;
+  const sibling = picks.find((p) => p !== mine) ?? null;
   const campOf = (t) => {
-    if (!isClanEdition(state) || !has(CAMP_AT, t.id) || !castFor(t.id).length) return null;
+    if (!has(CAMP_AT, t.id) || !castFor(t.id).length) return null;
     const [x, y] = CAMP_AT[t.id];
     return { x, y, color: CLAN_COLOURS[t.id], mine: mine === t.id, ally: sibling === t.id && mine !== t.id };
   };

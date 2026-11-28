@@ -2,7 +2,7 @@
 // for a group cat (touch noses, boop, patrol, goodbye) and for meeting a stray
 // are written inside src/game/interactions.js's closure, so they are recorded
 // here by driving the real createInteractions with a session stand-in (the
-// one test/clanmates.test.js uses), in Clan Edition and in Legacy Edition.
+// one test/clanmates.test.js uses), in the one edition (Legacy Edition is retired).
 //
 // See test/serieswords.test.js for what the snapshot is for. Re-record ONLY
 // when the owner or the older playtester has asked for a wording change in
@@ -58,7 +58,6 @@ function fakeClanCats(members) {
 
 function harness({ edition = 'canon', clanHome = true, members = [] } = {}) {
   const progression = createProgression(memStorage());
-  if (edition !== 'canon') progression.setEdition(edition);
   const log = createDiscoveryLog(progression);
   log.startWalk();
   const said = [];
@@ -188,11 +187,6 @@ function snapshot() {
       clanmateAwayFromHome: awayFromHome(woods[4]),
       stray: { [stray]: strayLadder(stray), [pet]: strayLadder(pet), [legend]: strayLadder(legend) },
       strayTurnsCross: { [stray]: strayTurnsCross(stray), [pet]: strayTurnsCross(pet) },
-    },
-    legacyEdition: {
-      clanmateAtHome: clanmate(woods[4], 'legacy'),
-      stray: { [stray]: strayLadder(stray, 'legacy'), [pet]: strayLadder(pet, 'legacy') },
-      strayTurnsCross: { [stray]: strayTurnsCross(stray, 'legacy') },
     },
   };
 }

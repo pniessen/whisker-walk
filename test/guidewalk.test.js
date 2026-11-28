@@ -62,12 +62,11 @@ describe('which walk has a lesson', () => {
     expect(lessonFor(done, { areaId: 'neighborhood', resume: { ...note, guide: { step: STEP.off } } })).toBe(null);
   });
 
-  it('the first camp walk: home land, once, never in Legacy Edition; in a room it is marked as one', () => {
+  it('the first camp walk: home land, once; in a room it is marked as one', () => {
     const picked = { tutorial: { first: 'done', camp: false }, clanPick: { mine: 'woods' } };
-    const facts = { areaId: 'woods', clanEdition: true, hasCamp: true };
+    const facts = { areaId: 'woods', hasCamp: true };
     expect(lessonFor(picked, facts)).toMatchObject({ kind: 'camp', room: false });
     expect(lessonFor(picked, { ...facts, room: true })).toMatchObject({ kind: 'camp', room: true });
-    expect(lessonFor(picked, { ...facts, clanEdition: false })).toBe(null);
     expect(lessonFor(picked, { ...facts, areaId: 'river' })).toBe(null); // somebody else's land
     expect(lessonFor({ ...picked, tutorial: { first: 'done', camp: true } }, facts)).toBe(null); // shown once
     expect(lessonFor({ ...picked, clanPick: { mine: null } }, facts)).toBe(null);
@@ -499,7 +498,7 @@ describe('the first camp walk, played', () => {
     expect(h.progression.state.points).toBe(30); // no gift for skipping
   });
 
-  it('a save that has been to its camp, or Legacy Edition, has no camp walk', () => {
+  it('a save that has been to its camp has no camp walk', () => {
     expect(campHarness({ camp: true }).lesson).toBe(null);
   });
 });

@@ -197,10 +197,9 @@ describe('where and who', () => {
     }
   });
 
-  test("never in an ally's territory (her co-walker's clan), and never in Legacy", () => {
+  test("never in an ally's territory (her co-walker's clan)", () => {
     expect(awayAllowed({ areaId: 'moor', mine: 'gorge', picks: ['gorge', 'moor'], edition: 'canon' })).toBe(false);
     expect(awayAllowed({ areaId: 'woods', mine: 'gorge', picks: ['gorge', 'moor'], edition: 'canon' })).toBe(true);
-    expect(awayAllowed({ ...base, areaId: 'moor', edition: 'legacy' })).toBe(false);
   });
 
   test('only the roaming ranks challenge: never the leader, the deputy, an elder or a kit', () => {

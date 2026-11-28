@@ -99,9 +99,9 @@ describe('dressing-room model', () => {
     expect(JSON.stringify(s)).toBe(before);
   });
   it('a gated area says how to open it', () => {
-    const m = buildDressingModel({ ...defaultishState(), edition: 'legacy' }, CATALOG);
+    const m = buildDressingModel({ ...defaultishState() }, CATALOG);
     expect(m.places.find((p) => p.id === 'seaside').lockLine).toContain('opens after you explore the Old Docks');
-    expect(m.places.find((p) => p.id === 'park').lockLine).toBe('opens after you explore Cozy Neighborhood 2 times · 0/2');
+    expect(m.places.find((p) => p.id === 'park').lockLine).toBe('opens after you explore Twolegplace 2 times · 0/2');
   });
   it('an unlocked-by-gate but unbought area shows its price', () => {
     const s = defaultishState(); s.walks.neighborhood = 2;
@@ -150,14 +150,6 @@ describe('slot picker', () => {
   it('a found outfit is an ordinary owned tile', () => {
     const s = defaultishState(); s.unlocked.accessories.push('acorncap');
     expect(renderSlotPickerHtml(s, CATALOG, 'head', null)).toContain('data-dr-acc="acorncap" data-dr-act="wear"');
-  });
-  it('Legacy hides an unfound outfit of a Clan-only place, and keeps a found one', () => {
-    const cat = { ...CATALOG, accessories: { ...CATALOG.accessories, mosscap: { name: 'Moss Cap', slot: 'head', price: 0, prize: true, find: 'woods', emoji: '🌿' } } };
-    const s = { ...defaultishState(), edition: 'legacy' };
-    expect(renderSlotPickerHtml(s, cat, 'head', null)).not.toContain('🌿');
-    expect(renderSlotPickerHtml({ ...s, edition: 'canon' }, cat, 'head', null)).toContain('Found in the Woods');
-    s.unlocked.accessories.push('mosscap');
-    expect(renderSlotPickerHtml(s, cat, 'head', null)).toContain('data-dr-acc="mosscap"');
   });
   it('a find-only outfit from a place with no find spots stays out of sight until found', () => {
     const hats = { ...CATALOG, accessories: {
@@ -299,40 +291,6 @@ describe('dressing-room renderer', () => {
       expect(count(html, /<button id="start">GO<\/button>/g)).toBe(1);
     }
   });
-  it("Legacy's picture cards put open places first, each group in catalog order", () => {
-    const s = { ...defaultishState(), edition: 'legacy' };
-    const ids = Object.keys(CATALOG.areas);
-    s.unlocked.areas = ids.filter((id) => id !== 'park');
-    const m = buildDressingModel(s, CATALOG);
-    const order = [...renderPlacesSheetHtml(m).matchAll(/<(?:button|div) class="dr-place[^"]*"(?: data-dr-place="([^"]+)")?/g)].map((x) => x[1]).filter(Boolean);
-    const inCatalog = m.places.map((p) => p.id);
-    const locked = m.places.filter((p) => p.locked).map((p) => p.id);
-    const open = inCatalog.filter((id) => !locked.includes(id));
-    expect(locked).toContain('park');
-    expect(order).toEqual([...open, ...locked]);
-    expect(open.indexOf('neighborhood')).toBe(0);
-  });
-  it('a place card in the places sheet says whether it can be unlocked now, and looks not-yet when it cannot', () => {
-    const price = CATALOG.areas.park.price;
-    const s = { ...defaultishState(), edition: 'legacy' }; s.walks.neighborhood = 2;
-    const sheet = (st) => renderPlacesSheetHtml(buildDressingModel(st, CATALOG));
-    const card = (html) => html.match(/<button class="dr-place[^"]*" data-dr-place="park">[\s\S]*?<\/button>/)[0];
-    const poor = card(sheet(s));
-    expect(poor).toContain(`${price} 🐾 — keep exploring!`);
-    expect(poor).toMatch(/class="dr-place [^"]*\bcant\b/);
-    s.points = price;
-    // One she can buy: the picture is not a button and carries no
-    // data-dr-place (a tap there never buys); its own Unlock button asks.
-    const html = sheet(s);
-    expect(html).not.toMatch(/data-dr-place="park"/);
-    const rich = html.match(/<div class="dr-place can-buy">[\s\S]*?<\/div>/)[0];
-    expect(rich).toContain(`<button type="button" class="dr-place-buy" data-dr-place-buy="park">Unlock — ${price} 🐾</button>`);
-    expect(rich).toContain(CATALOG.areas.park.name);
-    expect(rich).not.toMatch(/\bcant\b/);
-    const gated = card(sheet({ ...defaultishState(), edition: 'legacy' }));
-    expect(gated).toContain('opens after you explore');
-    expect(gated).not.toMatch(/\bcant\b/);
-  });
   it('the cats-more and Dress up controls are toggle buttons, not a tablist', () => {
     const home = render({ ui: { wardrobe: false, moreCats: false } });
     expect(home).not.toContain('role="tablist"');
@@ -421,32 +379,7 @@ describe('sheets and pictures', () => {
 });
 
 describe('dressing-room places by edition', () => {
-  it('Legacy lists today\'s eight places and never the Woods', () => {
-    const m = buildDressingModel({ ...defaultishState(), edition: 'legacy' }, CATALOG);
-    expect(m.places.map((p) => p.id)).toEqual(['neighborhood', 'park', 'farm', 'fair', 'roofs', 'seaside', 'lighthouse', 'docks']); // Lighthouse Point follows the Seaside (milestone 4); the Farm is third in the street (owner, 2026-11-18), the Fairground fourth, the Rooftops after it (Rooftops step 4)
-  });
-  it('Legacy lists today\'s eight places and never the River', () => {
-    const s = { ...defaultishState(), edition: 'legacy' };
-    s.walks.woods = 5;
-    const m = buildDressingModel(s, CATALOG);
-    expect(m.places.map((p) => p.id)).toEqual(['neighborhood', 'park', 'farm', 'fair', 'roofs', 'seaside', 'lighthouse', 'docks']); // Lighthouse Point follows the Seaside (milestone 4); the Farm is third in the street (owner, 2026-11-18), the Fairground fourth, the Rooftops after it (Rooftops step 4)
-    expect(m.places.map((p) => p.id)).not.toContain('river');
-  });
-  it('Legacy lists today\'s eight places and never the Moor', () => {
-    const s = { ...defaultishState(), edition: 'legacy' };
-    s.walks.woods = 5;
-    const m = buildDressingModel(s, CATALOG);
-    expect(m.places.map((p) => p.id)).toEqual(['neighborhood', 'park', 'farm', 'fair', 'roofs', 'seaside', 'lighthouse', 'docks']); // Lighthouse Point follows the Seaside (milestone 4); the Farm is third in the street (owner, 2026-11-18), the Fairground fourth, the Rooftops after it (Rooftops step 4)
-    expect(m.places.map((p) => p.id)).not.toContain('moor');
-  });
-  it('dressingroom: Legacy lists today\'s eight places and never the Pines', () => {
-    const s = { ...defaultishState(), edition: 'legacy' };
-    s.walks.river = 5;
-    const m = buildDressingModel(s, CATALOG);
-    expect(m.places.map((p) => p.id)).toEqual(['neighborhood', 'park', 'farm', 'fair', 'roofs', 'seaside', 'lighthouse', 'docks']); // Lighthouse Point follows the Seaside (milestone 4); the Farm is third in the street (owner, 2026-11-18), the Fairground fourth, the Rooftops after it (Rooftops step 4)
-    expect(m.places.map((p) => p.id)).not.toContain('pines');
-  });
-  it('Clan lists the Market after the Rooftops, locked behind two Twolegplace walks; Legacy never does (Market step 4)', () => {
+  it('Clan lists the Market after the Rooftops, locked behind two Twolegplace walks(Market step 4)', () => {
     const s = { ...defaultishState(), edition: 'canon' };
     s.walks.neighborhood = 1;
     const ids = buildDressingModel(s, CATALOG).places.map((p) => p.id);
@@ -454,11 +387,8 @@ describe('dressing-room places by edition', () => {
     const market = buildDressingModel(s, CATALOG).places.find((p) => p.id === 'market');
     expect(market).toMatchObject({ name: 'The Market Square', locked: true, price: 150 });
     expect(market.lockLine).toBe('opens after you explore Twolegplace 2 times · 1/2');
-    const legacy = { ...defaultishState(), edition: 'legacy' };
-    legacy.walks.neighborhood = 5;
-    expect(buildDressingModel(legacy, CATALOG).places.map((p) => p.id)).not.toContain('market');
   });
-  it('Clan lists the Old House after the Market, locked behind two Market Square walks, with its picture; Legacy never does (Old House step 4)', () => {
+  it('Clan lists the Old House after the Market, locked behind two Market Square walks, with its picture (Old House step 4)', () => {
     const s = { ...defaultishState(), edition: 'canon' };
     s.walks = { ...s.walks, neighborhood: 2, market: 1 };
     s.unlocked = { ...s.unlocked, areas: ['neighborhood', 'market'] };
@@ -473,9 +403,6 @@ describe('dressing-room places by edition', () => {
     expect(m.places.find((p) => p.id === 'house')).toMatchObject({ owned: true, selected: true });
     expect(renderDressingRoomHtml({ model: m, ui: {} })).toContain(PLACE_PICTURE('house'));
     expect(PLACE_PICTURE('house')).toBe('/places/house.jpg');
-    const legacy = { ...defaultishState(), edition: 'legacy' };
-    legacy.walks = { ...legacy.walks, neighborhood: 5, market: 5 };
-    expect(buildDressingModel(legacy, CATALOG).places.map((p) => p.id)).not.toContain('house');
   });
   it('Clan lists the Woods, locked behind two Twolegplace walks', () => {
     const s = { ...defaultishState(), edition: 'canon' };
@@ -505,20 +432,6 @@ describe('the world map in the dressing room', () => {
     expect(where).toContain('Twolegplace');
     expect(renderDressingRoomHtml({ model: m })).toContain('Going to <b>Twolegplace</b>');
   });
-  it('Legacy keeps the picture cards and no map', () => {
-    const m = buildDressingModel({ ...defaultishState(), edition: 'legacy' }, CATALOG);
-    expect(m.worldMap).toBeUndefined();
-    expect(m.territoryMap).toBeUndefined();
-    expect(m.otherPlaces).toBeUndefined();
-    const html = renderPlacesSheetHtml(m);
-    expect(html).not.toContain('territory-map');
-    expect(html).not.toContain('More places');
-    expect(html).toMatch(/data-dr-place="neighborhood">[\s\S]*?Cozy Neighborhood/);
-    expect(count(html, /data-dr-place=/g)).toBe(8);
-    // the Rooftops among them, a picture card like the others (Review Focus 4)
-    expect(html).toContain('data-dr-place="roofs"');
-    for (const wild of ['woods', 'river', 'moor', 'pines', 'gorge']) expect(html).not.toContain(`data-dr-place="${wild}"`);
-  });
 });
 
 describe('the clan picker data in the dressing-room model', () => {
@@ -528,105 +441,27 @@ describe('the clan picker data in the dressing-room model', () => {
     expect(renderDressingRoomHtml({ model: m })).not.toContain('data-clan-pick');
     expect(renderPlacesSheetHtml(m)).not.toContain('data-clan-pick');
   });
-  it('Legacy has no picker', () => {
-    const s = { ...defaultishState(), edition: 'legacy', clanPick: { mine: 'woods', partner: null, partnerId: null } };
-    const m = buildDressingModel(s, CATALOG);
-    expect(m.clanPicker).toBeUndefined();
-    expect(renderDressingRoomHtml({ model: m })).not.toContain('data-clan-pick');
-  });
 });
 
 describe('the dressing room in each edition', () => {
-  it('dressingroom: Legacy names the war paint without the clan word', () => {
-    const s = defaultishState();
-    s.unlocked.accessories.push('warpaint');
-    s.edition = 'legacy';
-    const legacy = renderSlotPickerHtml(s, CATALOG, 'face', null);
-    expect(legacy).toContain('War Paint');
-    expect(legacy).not.toContain(`${CLAN_SUFFIX} War Paint`);
-    s.edition = 'canon';
-    expect(renderSlotPickerHtml(s, CATALOG, 'face', null)).toContain(`${CLAN_SUFFIX} War Paint`);
-  });
 
-  it('the face slot label names the worn war paint by edition', () => {
+  it('the face slot label names the worn war paint', () => {
     const s = defaultishState();
     s.unlocked.accessories.push('warpaint');
     s.equipped.face = 'warpaint';
-    s.edition = 'legacy';
-    expect(buildDressingModel(s, CATALOG).slots.find((x) => x.slot === 'face').itemName).toBe('War Paint');
-    s.edition = 'canon';
     expect(buildDressingModel(s, CATALOG).slots.find((x) => x.slot === 'face').itemName).toBe(`${CLAN_SUFFIX} War Paint`);
   });
 
-  it("Legacy's dock says Cozy Neighborhood when the chosen place is the Woods", () => {
-    const s = defaultishState();
-    s.unlocked.areas.push('woods');
-    s.area = 'woods';
-    expect(buildDressingModel(s, CATALOG).currentPlace).toMatchObject({ id: 'woods', name: 'The Woods' });
-    s.edition = 'legacy';
-    const m = buildDressingModel(s, CATALOG);
-    expect(m.currentPlace).toMatchObject({ id: 'neighborhood', name: 'Cozy Neighborhood', clan: null, line: '' });
-    const html = renderDressingRoomHtml({ model: m });
-    expect(html).toContain('Going to <b>Cozy Neighborhood</b>');
-    expect(html).toContain('Going to: Cozy Neighborhood. Change place');
-    expect(html).not.toContain('The Woods');
-    expect(s.area).toBe('woods');
-  });
 
-  it("Legacy marks the Neighborhood card as today's walk when the chosen place is the Woods", () => {
-    const s = defaultishState();
-    s.unlocked.areas.push('woods');
-    s.area = 'woods';
-    s.edition = 'legacy';
-    const m = buildDressingModel(s, CATALOG);
-    expect(m.places.filter((p) => p.selected).map((p) => p.id)).toEqual(['neighborhood']);
-    expect(renderPlacesSheetHtml(m)).toContain('you’re going here');
-    expect(s.area).toBe('woods');
-  });
 
-  it("Legacy with the Moor chosen marks the Cozy Neighborhood card \"today's walk\"", () => {
-    const s = defaultishState();
-    s.unlocked.areas.push('moor');
-    s.area = 'moor';
-    s.edition = 'legacy';
-    const m = buildDressingModel(s, CATALOG);
-    expect(m.places.filter((p) => p.selected).map((p) => p.id)).toEqual(['neighborhood']);
-    expect(renderPlacesSheetHtml(m)).toContain('you’re going here');
-    expect(s.area).toBe('moor');
-  });
 
-  it("Legacy with the Pines chosen marks the Cozy Neighborhood card \"today's walk\"", () => {
-    const s = defaultishState();
-    s.unlocked.areas.push('pines');
-    s.area = 'pines';
-    s.edition = 'legacy';
-    const m = buildDressingModel(s, CATALOG);
-    expect(m.places.filter((p) => p.selected).map((p) => p.id)).toEqual(['neighborhood']);
-    expect(renderPlacesSheetHtml(m)).toContain('you’re going here');
-    expect(s.area).toBe('pines');
-  });
 
-  it("Legacy with the River chosen marks the Cozy Neighborhood card \"today's walk\"", () => {
-    const s = defaultishState();
-    s.unlocked.areas.push('river');
-    s.area = 'river';
-    s.edition = 'legacy';
-    const m = buildDressingModel(s, CATALOG);
-    expect(m.places.filter((p) => p.selected).map((p) => p.id)).toEqual(['neighborhood']);
-    expect(renderPlacesSheetHtml(m)).toContain('you’re going here');
-    expect(s.area).toBe('river');
-  });
 });
 
 describe('camps in the places sheet', () => {
   it('Clan Edition with a woods pick shows tm-camp mine', () => {
     const s = { ...defaultishState(), edition: 'canon', clanPick: { mine: 'woods', partner: null, partnerId: null } };
     expect(renderPlacesSheetHtml(buildDressingModel(s, CATALOG))).toContain('tm-camp mine');
-  });
-  it('Legacy shows no camps', () => {
-    const s = { ...defaultishState(), edition: 'legacy' };
-    expect(renderPlacesSheetHtml(buildDressingModel(s, CATALOG))).not.toContain('tm-camp');
-    expect(renderDressingRoomHtml({ model: buildDressingModel(s, CATALOG) })).not.toContain('tm-camp');
   });
 });
 
@@ -813,11 +648,11 @@ describe('Launch A: the home screen (cat, place, go)', () => {
 
   describe("Today's walk", () => {
     it('is one picture card that opens the places sheet and names the effective place', () => {
-      const h = home({ ...defaultishState(), edition: 'legacy' });
+      const h = home({ ...defaultishState() });
       const t = section(h, 'dr-today');
       expect(t).toContain('data-dr-sheet="places"');
       expect(t).toContain('Today’s place');
-      expect(t).toContain('Cozy Neighborhood');
+      expect(t).toContain('Twolegplace');
       expect(t).toContain(PLACE_PICTURE('neighborhood'));
       expect(t).toContain('Change place');
     });
@@ -843,17 +678,6 @@ describe('Launch A: the home screen (cat, place, go)', () => {
         expect(t).toContain(`<span class="dr-today-emblem">${offWords.EMBLEMS.woods}</span>`);
         expect(t).not.toMatch(/role="img"|<title>/);
       });
-    });
-    it('Legacy has no clan line, even with a Clan-only place chosen', () => {
-      const s = { ...defaultishState(), edition: 'legacy', area: 'woods' };
-      s.unlocked.areas.push('woods');
-      const m = buildDressingModel(s, CATALOG);
-      expect(m.currentPlace.line).toBe('');
-      expect(m.currentPlace.clan).toBeNull();
-      const t = section(renderDressingRoomHtml({ model: m, ui: {} }), 'dr-today');
-      expect(t).toContain('Cozy Neighborhood');
-      expect(t).not.toMatch(/ land</);
-      expect(t).not.toContain(clanName('woods'));
     });
     it('Clan Edition on a non-clan place (Twolegplace) has no clan line', () => {
       const m = buildDressingModel({ ...defaultishState(), edition: 'canon' }, CATALOG);
@@ -884,8 +708,8 @@ describe('Launch A: the home screen (cat, place, go)', () => {
   });
 
   describe('the places sheet body', () => {
-    it('includes clanLineHtml verbatim, once, first; Legacy has denHtml once, after it', () => {
-      for (const edition of ['canon', 'legacy']) {
+    it('includes clanLineHtml verbatim, once, first', () => {
+      for (const edition of ['canon']) {
         const m = buildDressingModel({ ...defaultishState(), edition }, CATALOG);
         const html = renderPlacesSheetHtml(m, { clanLineHtml: '<p id="CLANLINE">x</p>', denHtml: '<button id="DEN">den</button>' });
         expect(count(html, /<p id="CLANLINE">x<\/p>/g)).toBe(1);
@@ -897,7 +721,7 @@ describe('Launch A: the home screen (cat, place, go)', () => {
       }
     });
     it('defaults to no clan line and no den', () => {
-      for (const edition of ['canon', 'legacy']) {
+      for (const edition of ['canon']) {
         const html = renderPlacesSheetHtml(buildDressingModel({ ...defaultishState(), edition }, CATALOG));
         expect(html).not.toContain('undefined');
         expect(html).toContain(edition === 'legacy' ? 'class="dr-places"' : 'class="wm-frame"');
@@ -908,8 +732,6 @@ describe('Launch A: the home screen (cat, place, go)', () => {
       const clan = renderPlacesSheetHtml(buildDressingModel({ ...defaultishState(), edition: 'canon' }, CATALOG), { denHtml: den });
       expect(clan).not.toContain('id="DEN"');
       expect(clan).not.toContain('More places');
-      const legacy = renderPlacesSheetHtml(buildDressingModel({ ...defaultishState(), edition: 'legacy' }, CATALOG), { denHtml: den });
-      expect(legacy.indexOf('data-dr-place="docks"')).toBeLessThan(legacy.indexOf('id="DEN"'));
     });
   });
 
@@ -931,15 +753,14 @@ describe('Launch A: the home screen (cat, place, go)', () => {
 describe('placeWhyLine', () => {
   const base = (over = {}) => ({ points: 0, walks: { neighborhood: 0, park: 0, seaside: 0 }, unlocked: { areas: ['neighborhood'] }, edition: 'canon', ...over });
   it('a gated place says how many walks it waits for', () => {
-    expect(placeWhyLine(base({ walks: { neighborhood: 1 }, edition: 'legacy' }), CATALOG, 'park')).toBe('opens after you explore Cozy Neighborhood 2 times · 1/2');
+    expect(placeWhyLine(base({ walks: { neighborhood: 1 } }), CATALOG, 'park')).toBe('opens after you explore Twolegplace 2 times · 1/2');
   });
   it('an open place she cannot afford says how many paws to go', () => {
     expect(placeWhyLine(base({ points: 21, walks: { neighborhood: 2 } }), CATALOG, 'park')).toBe('29 more 🐾 to go');
   });
-  it('nothing is missing: owned, affordable, unknown, or not in this edition', () => {
+  it('nothing is missing: owned, affordable, or unknown', () => {
     expect(placeWhyLine(base(), CATALOG, 'neighborhood')).toBeNull();
     expect(placeWhyLine(base({ points: 50, walks: { neighborhood: 2 } }), CATALOG, 'park')).toBeNull();
     expect(placeWhyLine(base(), CATALOG, 'nowhere')).toBeNull();
-    expect(placeWhyLine(base({ edition: 'legacy' }), CATALOG, 'woods')).toBeNull();
   });
 });

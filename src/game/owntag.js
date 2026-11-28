@@ -17,7 +17,7 @@ export const OWN_TAG_RENDER_ORDER = 999;
 // ("<role> of <group>", the line a camp cat's tag has). Her group is her own colony's title
 // when she leads (a leader leads only her OWN colony), else her home group; none yet = the role word alone.
 export function ownTagSub(state, role) {
-  const mine = state?.edition === 'legacy' ? null : state?.clanPick?.mine;
+  const mine = state?.clanPick?.mine;
   // no home group picked yet: the role word alone (the colony's minted title is not a group she chose)
   const home = mine ? clanName(mine) : '';
   const group = home && role === RANK_KEYS.leader ? (clanTitleOfWord(state?.clan?.word) ?? home) : home;

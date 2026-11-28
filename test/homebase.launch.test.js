@@ -286,12 +286,6 @@ describe('Change place (the places sheet)', () => {
     expect(h).toContain('← Back to my cat');
     expect(h).not.toContain('id="btn-start"');
   });
-  it('Legacy has no clan line', () => {
-    setup({ state: (st) => { st.edition = 'legacy'; woodsOpened(st); } });
-    openSheet('places');
-    expect(dressingMock.placesArgs.at(-1).clanLineHtml).toBe('');
-    expect(html()).not.toContain(MOMENT_ATTR);
-  });
   it('Clan Edition before a pick, Woods closed: no clan line; Woods open: a Choose button', () => {
     setup();
     openSheet('places');
@@ -373,10 +367,9 @@ describe('the clan moment', () => {
     expect(el.innerHTML.match(new RegExp(PICK_ATTR, 'g'))).toHaveLength(5);
     expect(el.innerHTML).toContain('Not yet');
   });
-  it('does not show for a save that has picked, a Legacy save, or one walk', () => {
+  it('does not show for a save that has picked, or one walk', () => {
     for (const state of [
       (st) => { woodsOpened(st); st.clanPick = { mine: 'moor', partner: null, partnerId: null }; },
-      (st) => { woodsOpened(st); st.edition = 'legacy'; },
       (st) => { st.walks.neighborhood = 1; },
     ]) {
       doc = fakeDocument(); globalThis.document = doc;
@@ -529,12 +522,6 @@ describe('the clan moment', () => {
     const { hb } = setup({ state: (st) => { woodsOpened(st); st.clanPick = { mine: 'river', partner: null, partnerId: null }; } });
     hb.showVisit(PLAIN);
     hb.show({ sheet: 'places' });
-    expect(moment()).toBeUndefined();
-  });
-  it('Legacy: the clan line is gone and nothing opens the cards', () => {
-    setup({ state: (st) => { st.edition = 'legacy'; st.clanPick = { mine: 'river', partner: null, partnerId: null }; } });
-    openSheet('places');
-    clickRoot({ [`[${MOMENT_ATTR}]`]: {} });
     expect(moment()).toBeUndefined();
   });
   it('only one is ever up', () => {
@@ -1100,16 +1087,6 @@ describe('the next-thing line and the first pick', () => {
     expect(progression.isUnlocked('areas', 'moor')).toBe(false);
   });
 
-  it('Legacy Edition never shows the group rules', () => {
-    const { progression, hb } = setup({ state: (st) => { st.walks.neighborhood = 2; st.edition = 'legacy'; } });
-    hb.showVisit(PLAIN);
-    expect(moment()).toBeUndefined();
-    expect(rule()).toBeGreaterThan(6);
-    progression.state.clanPick = { mine: 'woods', partner: null, partnerId: null };
-    hb.refresh();
-    expect(rule()).toBeGreaterThan(6);
-    expect(html()).not.toMatch(/Pick your home|new home|way to your home/);
-  });
 
   it('a tap on a place line makes that place today\'s walk', () => {
     const { progression } = setup({ state: (st) => { st.walks.neighborhood = 2; st.clanPick = { mine: 'gorge', partner: null, partnerId: null }; } });

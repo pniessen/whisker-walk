@@ -16,11 +16,8 @@
 // escapes exactly as it did before: either the values it hands in, or the
 // phrase it gets back.
 //
-// EDITIONS. Clan Edition ('canon') and Legacy Edition differ in a handful of
-// phrases. Those have one entry per edition, with the edition id as the last
-// part of the id ('edition.title.canon', 'edition.title.legacy'), and the
-// caller that already knows the edition picks one (edition.js does, as it did
-// before). Nothing here reads a save.
+// EDITIONS. Legacy Edition was retired on 2026-11-28, so its two phrases ('edition.title.legacy',
+// 'prize.warpaint.legacy') are gone and the 'canon' ones stay as the one edition's. Nothing here reads a save.
 //
 // RULES
 //   - An id never changes once it is used: ids are what a second table of
@@ -54,10 +51,8 @@ const TABLE = Object.freeze({
 
   // ---- editions --------------------------------------------------------------
   'edition.title.canon': () => `${suffix()} Edition`,
-  'edition.title.legacy': 'Legacy Edition',
   'edition.game': (editionTitle) => `Whisker Walk 2: ${editionTitle}`,
   'prize.warpaint.canon': () => `${suffix()} War Paint`,
-  'prize.warpaint.legacy': 'War Paint',
 
   // ---- picking a home group --------------------------------------------------
   'pick.heading': () => `Pick your ${groupWord()}`,

@@ -2,7 +2,6 @@
 // A kittypet is a stray whose name is in KITTYPET_NAMES; everything here is
 // derived from the stored name and the edition.
 
-import { isClanEdition } from './edition.js';
 import { isKittypetName, KITTYPET_NAMES, CAT_NAMES } from './straynames.js';
 import { seedFromCode, mulberry32 } from './rng.js';
 import { TERRITORY_AREAS } from './colony.js';
@@ -22,10 +21,9 @@ function inColony(state, name) {
   return Array.isArray(cats) && cats.some((c) => c?.name === name);
 }
 
-// collarFor(state, name) → a shop collar id, or null. Clan Edition only, and
-// the collar comes off once the cat is in the colony (tamed or not).
+// collarFor(state, name) → a shop collar id, or null. The collar comes off once the cat is in the colony (tamed or not).
 export function collarFor(state, name) {
-  if (!isClanEdition(state) || !isKittypetName(name) || inColony(state, name)) return null;
+  if (!isKittypetName(name) || inColony(state, name)) return null;
   return Object.prototype.hasOwnProperty.call(KITTYPET_COLLARS, name) ? KITTYPET_COLLARS[name] : KITTYPET_COLLAR;
 }
 

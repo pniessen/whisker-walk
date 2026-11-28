@@ -120,17 +120,6 @@ describe('a room walks the house like any place', () => {
     }
   });
 
-  it('one who owns it walks it as her own place; a Legacy guest by override, her save\'s place never the house', async () => {
-    vi.useFakeTimers();
-    const hub = createFakeHub();
-    const a = memberIn(hub, 'aaaa-host-0001', ownsHouse);
-    const b = memberIn(hub, 'bbbb-kid-00002', (p) => { ownsHouse(p); p.setEdition('legacy'); });
-    await propose({ hub, list: [a, b] }, 'house');
-    expect(a.walks).toEqual([{ duskMode: false, roomSeed: 5 }]);
-    expect(a.progression.state.area).toBe('house');
-    expect(b.walks).toEqual([{ duskMode: false, roomSeed: 5, areaOverride: 'house' }]);
-    expect(b.progression.state.area).not.toBe('house');
-  });
 
   it('the lobby honours a walk config or request naming the house as for the Park', () => {
     const ctx = { roster: [{ playerId: 'host' }, { playerId: 'kid' }], selfId: 'host', inWalk: false, knownAreas: Object.keys(CATALOG.areas), unlockedAreas: [] };

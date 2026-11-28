@@ -176,9 +176,9 @@ export function borderWarriorFor(clanId, key) {
   return cast[RAIDER_SLOTS[seedFromCode(`${clanId}|border|${k}`) % RAIDER_SLOTS.length]] ?? null;
 }
 
-// At home: Clan Edition, and the territory's clan is your pick or your sibling's.
+// At home: the territory's clan is your pick or your sibling's. (`edition` is kept as the middle argument for the callers; not read.)
 export function clanHomeFor(areaId, edition, picks) {
-  return edition !== 'legacy' && castFor(areaId).length > 0 && Array.isArray(picks) && picks.includes(areaId);
+  return castFor(areaId).length > 0 && Array.isArray(picks) && picks.includes(areaId);
 }
 
 export function tagSubFor(member) {

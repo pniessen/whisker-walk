@@ -155,32 +155,6 @@ describe('the title names the edition', () => {
   });
 });
 
-describe('Legacy hides the clan layer on the home screen', () => {
-  it('Legacy hides the star-name picker; Clan shows it', () => {
-    const { progression } = setup();
-    openSheet('together');
-    expect(doc.root.innerHTML).toContain('star-name-picker');
-    progression.setEdition('legacy');
-    openSheet('together');
-    expect(doc.root.innerHTML).not.toContain('star-name-picker');
-    expect(doc.root.innerHTML).toContain('id="wt-petname-input"');
-  });
-
-  it("Legacy's dock says Cozy Neighborhood when the chosen place is the Woods", () => {
-    const { progression } = setup();
-    progression.state.unlocked.areas.push('woods');
-    progression.setArea('woods');
-    expect(progression.state.area).toBe('woods');
-    openSheet('journal');
-    expect(doc.root.innerHTML).toContain('Going to <b>The Woods</b>');
-    progression.setEdition('legacy');
-    openSheet('journal');
-    expect(doc.root.innerHTML).toContain('Going to <b>Cozy Neighborhood</b>');
-    expect(doc.root.innerHTML).not.toContain('The Woods');
-    expect(progression.state.area).toBe('woods'); // hidden, not rewritten
-  });
-});
-
 describe('picking a clan', () => {
   // A click on a clan card: closest() finds the card.
   function clickPick(id) {
@@ -264,16 +238,6 @@ describe('picking a clan', () => {
     expect(noteOwnPick).not.toHaveBeenCalled();
   });
 
-  it('Legacy shows no homage name on the home screen, with a pick stored', () => {
-    const { progression } = setup();
-    progression.setClanPick('woods');
-    progression.setEdition('legacy');
-    for (const sheet of ['settings', 'colony', 'together']) {
-      openSheet(sheet);
-      expect(doc.root.innerHTML).not.toContain('StormClan');
-    }
-    expect(progression.state.clanPick.mine).toBe('woods');
-  });
 });
 
 describe('Fighting moves in the Skills sheet', () => {
@@ -282,14 +246,11 @@ describe('Fighting moves in the Skills sheet', () => {
     const target = { id: '', dataset: {}, closest: (sel) => (sel === '[data-buy-move]' ? btn : null) };
     return doc.root.listeners.click({ target });
   }
-  it('Clan Edition shows the section at the end of Skills; Legacy does not', () => {
-    const { progression } = setup();
+  it('the Skills sheet shows the fighting-moves section at the end', () => {
+    setup();
     openSheet('skills');
     expect(doc.root.innerHTML).toContain('fight-moves-list');
     expect(doc.root.innerHTML.indexOf('fight-moves-list')).toBeGreaterThan(doc.root.innerHTML.indexOf('Abilities earned'));
-    progression.setEdition('legacy');
-    openSheet('skills');
-    expect(doc.root.innerHTML).not.toContain('fight-moves-list');
   });
   // The "Get it?" card (confirmcard.js), mounted after the home base.
   const askCard = () => doc.body.children.filter((c) => c.id === 'confirm-card').at(-1);

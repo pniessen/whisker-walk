@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { litMaterial } from './render/materials.js';
-import { areaInEdition } from './edition.js';
 import { FLAT_GROUND } from './ground.js';
 
 // Forty-two hidden golden mice: three in each of thirteen areas, and three more on
@@ -269,19 +268,10 @@ export const GOLD_MICE = {
 export const KNOWN_GOLD = new Set(Object.values(GOLD_MICE).flat().map((m) => m.id));
 export const GOLD_TOTAL = KNOWN_GOLD.size; // 76 (the Old House's cat tree crown joined in the wing's M3); 75 (the Old House's top bunk joined in the wing's M2); 74 (the Jungle's three joined in J3; 71 (the Treehouse's three joined in T3; 68 (Snowville's three joined in V3; 65 (the Moon's relay tower stub joined in X0; 64 (the Crystal Cave's two wing C stubs joined in X0; 62 (the Reef's two Sealab/galleon mice joined in R10; 60 was nineteen areas x three, and the island's three; 57 before the Crystal Cave, 54 before the Reef, 51 before the Greenhouse, 48 before the Moon)
 
-// The golden mice a player of `edition` can reach: those in the areas the
-// edition shows (Legacy hides the Clan Edition territories; see edition.js).
-// For the counter's display only; the save's `golden` list is never filtered,
-// so a mouse found in Clan Edition counts again on switching back. An area
-// missing from the catalog is counted, as it always was.
-export function goldForEdition(edition, catalog) {
-  const areas = catalog?.areas ?? {};
-  const ids = new Set();
-  for (const [areaId, mice] of Object.entries(GOLD_MICE)) {
-    if (Object.hasOwn(areas, areaId) && !areaInEdition(areas[areaId], edition)) continue;
-    for (const m of mice) ids.add(m.id);
-  }
-  return ids;
+// Every golden mouse a player can reach. (Legacy Edition used to leave out the clan territories' mice; it is retired, so
+// the counter shows them all. The arguments are kept for the callers; the save's `golden` list is never filtered.)
+export function goldForEdition() {
+  return new Set(KNOWN_GOLD);
 }
 
 // Returns { group, material } rather than just the group: all 3 child

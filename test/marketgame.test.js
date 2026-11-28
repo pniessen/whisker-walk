@@ -59,24 +59,6 @@ describe('the catalog has the Market, after the Rooftops, in Clan Edition only',
     const p = createProgression(memStorage());
     expect(JSON.stringify(nextThing(p.state, { catalog: CATALOG }) ?? null)).not.toMatch(/market/i);
   });
-  it('Legacy has no offer: locked away like every Clan-only place; Clan Edition with the same walks and points buys it', () => {
-    const save = (edition) => {
-      const p = createProgression(memStorage());
-      p.setEdition(edition);
-      p.completeWalk('neighborhood');
-      p.completeWalk('neighborhood');
-      p.addPoints(500);
-      return p;
-    };
-    const legacy = save('legacy');
-    expect(legacy.buy('areas', 'market')).toBe(false);
-    expect(legacy.state.unlocked.areas).not.toContain('market');
-    expect(legacy.state.points).toBe(500);
-    const clan = save('canon');
-    expect(clan.buy('areas', 'market')).toBe(true);
-    expect(clan.state.unlocked.areas).toContain('market');
-    expect(clan.state.points).toBe(350);
-  });
 });
 
 describe('the flag', () => {
@@ -94,16 +76,6 @@ describe('the flag', () => {
     try {
       expect(await l.w.beginWalkFromHomebase({ duskMode: false })).toBe('started');
       expect(l.getSession().areaId).toBe('market');
-    } finally { endIfWalking(l); }
-  }, 90_000);
-
-  it('starts nothing in Legacy: the save\'s own place', async () => {
-    setMarket(true);
-    const l = life();
-    try {
-      l.progression.setEdition('legacy');
-      await l.w.beginWalkFromHomebase({ duskMode: false });
-      expect(l.getSession().areaId).toBe('neighborhood');
     } finally { endIfWalking(l); }
   }, 90_000);
 
@@ -250,17 +222,6 @@ describe('a room walks the Market like any place', () => {
     }
   });
 
-  it('one who owns it walks it as her own place; a Legacy guest by override, never set', async () => {
-    vi.useFakeTimers();
-    const hub = createFakeHub();
-    const a = memberIn(hub, 'aaaa-host-0001', owns);
-    const b = memberIn(hub, 'bbbb-kid-00002', (p) => { owns(p); p.setEdition('legacy'); });
-    await propose({ hub, list: [a, b] }, 'market');
-    expect(a.walks).toEqual([{ duskMode: false, roomSeed: 5 }]);
-    expect(a.progression.state.area).toBe('market');
-    expect(b.walks).toEqual([{ duskMode: false, roomSeed: 5, areaOverride: 'market' }]);
-    expect(b.progression.state.area).not.toBe('market');
-  });
 
   it('the lobby honours a walk config or request naming the Market as for the Park', () => {
     const ctx = { roster: [{ playerId: 'host' }, { playerId: 'kid' }], selfId: 'host', inWalk: false, knownAreas: Object.keys(CATALOG.areas), unlockedAreas: [] };

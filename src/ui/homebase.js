@@ -25,7 +25,7 @@ import {
   PICK_ATTR, MOMENT_ATTR, MOMENT_SEEN_KEY, clanPickerModel, clanMomentDue, renderClanMomentHtml, clanLineHtml, woodsOpen,
 } from './clanpicker.js';
 import { SKILLS, hasSkill } from '../skills.js';
-import { editionTitle, gameTitle, isClanEdition, placeName, effectiveArea } from '../edition.js';
+import { editionTitle, gameTitle, placeName, effectiveArea } from '../edition.js';
 import {
   renderColonyHtml, sanitizeInviteCode, shouldPollPairing, pairingPending, pairingErrorLine, PAIRING_POLL_MS,
   theySaidNo, PAIR_DECLINED_LINE, tradeErrorLine, confirmClickAllowed,
@@ -429,7 +429,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       ${pairWalk && hasValidPetName ? `<div class="wt-pair">${pairWalk}</div>` : ''}
       <h3 class="wt-heading">Friends</h3>
       ${hasValidPetName && !editingName ? renderSavedName(name) : renderNameBox(name, hasValidPetName)}
-      ${isClanEdition(progression.state) ? renderStarNamePicker(candidateStarNames(myId), name) : ''}
+      ${renderStarNamePicker(candidateStarNames(myId), name)}
       ${cloud && cloud.available ? renderFriendCode() : ''}`;
   }
 
@@ -1350,7 +1350,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     // home, or Change place (a border crossing lands there); never over another sheet
     if (!force && openSheet && openSheet !== 'places') return false;
     const s = progression.state;
-    const due = clanMomentDue(s, CATALOG) || (force && isClanEdition(s) && !!clanPickerModel(s).mine);
+    const due = clanMomentDue(s, CATALOG) || (force && !!clanPickerModel(s).mine);
     if (!due || (!force && (momentSeen() || movedHold(s)))) return false;
     closeWelcome();
     const partner = s.colony?.partner?.petName;
@@ -1535,7 +1535,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     try { pan?.detach?.(); } catch { /* the map is gone anyway */ }
   }
   function attachWorldMap(s) {
-    if (openSheet !== 'places' || !isClanEdition(s)) return;
+    if (openSheet !== 'places') return;
     try {
       const model = worldMapModel(s, CATALOG);
       // The drawn box (WORLD_VIEW), not the bare world: her Moor reaches
@@ -1732,8 +1732,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     const streakCount = asFiniteNonNeg(s.streak?.count, 0);
     const today = new Date().toISOString().slice(0, 10);
     const raceBestMs = s.race?.date === today ? asFiniteNonNeg(s.race?.bestMs, null) : null;
-    // Only the mice this edition can reach (Legacy hides four territories).
-    const gold = goldForEdition(s.edition, CATALOG);
+    const gold = goldForEdition();
     return [
       `<span>🏆 ${escapeHtml(rank.title)} · ${nextLine}</span>`,
       streakCount >= 2 ? `<span>🔥 ${streakCount} days in a row</span>` : '',
@@ -1810,7 +1809,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     if (openSheet !== 'places') { mapHintOn = false; return; }
     if (mapHintOn || !shown) return;
     const s = progression.state;
-    if (!isClanEdition(s) || settings?.get?.('showTips') === false) return;
+    if (settings?.get?.('showTips') === false) return;
     if ((s.tutorial?.hints?.map ?? 0) >= hintMax('map')) return;
     mapHintOn = true;
     progression.countHint('map');
@@ -1821,11 +1820,8 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
 
   function renderPlaces(s, roomState) {
     const d = ensureDressing();
-    let line = '';
-    if (isClanEdition(s)) {
-      const partner = s.colony?.partner?.petName;
-      line = clanLineHtml(clanPickerModel(s), typeof partner === 'string' && partner ? partner : 'your partner', { canChoose: woodsOpen(s, CATALOG) });
-    }
+    const partner = s.colony?.partner?.petName;
+    const line = clanLineHtml(clanPickerModel(s), typeof partner === 'string' && partner ? partner : 'your partner', { canChoose: woodsOpen(s, CATALOG) });
     return `<section class="hb-places" aria-labelledby="hb-places-title"><h2 id="hb-places-title">Change place</h2>
       ${duskChoiceHtml(s)}
       ${d.placesHtml({ clanLineHtml: line, hintHtml: mapHintHtml() })}
@@ -1843,15 +1839,13 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
           <p class="skills-intro">Abilities aren’t bought — they’re earned. Pull off the feat and the
             ability is yours forever.</p>
           ${renderSkillsHtml(s)}
-          ${isClanEdition(progression.state)
-    ? renderFightMovesHtml(s, { owned: progression.ownedMoves(), canBuy: (id) => progression.canBuyMove(id) })
-    : ''}
+          ${renderFightMovesHtml(s, { owned: progression.ownedMoves(), canBuy: (id) => progression.canBuyMove(id) })}
         </section>`;
       case 'colony': return `
         <section class="colony-section"><h2>${escapeHtml(SHEET_NAME.colony)} 🐈</h2>
           ${renderColonyHtml({
             colony: s.colony, me: myId, members: progression.colonyMembers(), now: Date.now(),
-            status: colonyStatus, clanRoles: s.clanRoles, clanName: ownClanTitle(s), alliesName: alliesName(s), edition: s.edition,
+            status: colonyStatus, clanRoles: s.clanRoles, clanName: ownClanTitle(s), alliesName: alliesName(s),
             owned: s.unlocked.accessories, catalog: CATALOG,
             pairing: {
               busy: pairBusy, error: pairError, code: pairCode,
@@ -1879,12 +1873,11 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
         </section>` : ''}`;
       }
       case 'journal': {
-        // Only the mice this edition can reach (Legacy hides four territories).
-        const gold = goldForEdition(s.edition, CATALOG);
+        const gold = goldForEdition();
         return `
         <section class="journal-section"><h2>Journal 📖</h2>
           ${renderJournalHtml(s.journal ?? {}, goldenFound(s.golden, gold), gold.size,
-    isClanEdition(progression.state) ? { chasedOff: s.feats?.intruder ?? 0 } : {})}
+    { chasedOff: s.feats?.intruder ?? 0 })}
           ${renderThingsToWearHtml(s, CATALOG)}${passportHtml(s)}
           <button type="button" class="hb-journal-friends" data-dr-sheet="colony">${escapeHtml(phrase('journal.friendsMoved'))}</button>
         </section>`;
@@ -1968,9 +1961,9 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       // more: a cat face at the row's right goes straight there.
       const home = backTo
         ? '<button id="hb-home" class="hb-home" type="button" aria-label="Back to my cat"><span aria-hidden="true">🐱</span></button>' : '';
-      // Clan Edition's Change place is the world map, which takes the height
+      // Change place is the world map, which takes the height
       // left on the screen (style.css, .hb-sheet-map).
-      const worldMap = openSheet === 'places' && isClanEdition(s);
+      const worldMap = openSheet === 'places';
       root.innerHTML = `
       <div class="homebase-scroll hb-sheet${door ? ' hb-door' : ''}${worldMap ? ' hb-sheet-map' : ''}" data-sheet="${escapeHtml(openSheet)}">
         <div class="hb-sheet-head"><button id="hb-back" class="hb-back">${back}</button>${home}</div>
@@ -2014,7 +2007,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     // The top bar copies the walk HUD: the title as plain words (Launch A: the
     // edition switch lives in Settings only), the points and rank pills, the
     // quiet visit pill and the Menu door.
-    const headerHtml = `<h1 class="dr-title">${PAW} Whisker Walk 2 · <span class="dr-edition">${escapeHtml(editionTitle(s.edition))}</span></h1>`
+    const headerHtml = `<h1 class="dr-title">${PAW} Whisker Walk 2 · <span class="dr-edition">${escapeHtml(editionTitle())}</span></h1>`
       + `<div class="hb-pill hb-points" role="img" aria-label="${points} paw points">${PAW} ${points}</div>`
       + `<div class="hb-pill hb-rank">🏆 ${escapeHtml(rank.title)}</div>`
       + visitBadgeHtml(s.visits)

@@ -10,7 +10,6 @@ import { WANDER_NAMES, WANDER_CAMP_GAP } from '../src/housecats.js';
 import { clanWalkableFor } from '../src/world/clanground.js';
 import { campLayout } from '../src/world/camp.js';
 import { DISCS } from '../src/rivalclans.js';
-import { isClanEdition } from '../src/edition.js';
 import { lifecycle, fakeEl, memStorage } from './helpers/walklife.js';
 
 // =============================================================================
@@ -151,7 +150,6 @@ describe('how many strays a walk asks for', () => {
 
   it('in a territory with a camp the clan stands in for strays, and her fed cats are counted first', () => {
     const l = life();
-    expect(isClanEdition(l.progression.state)).toBe(true);
     // her own clan's land: no warrior of it is out on a border patrol (one fewer roaming cat elsewhere)
     expect(l.progression.setClanPick('woods')).toBe(true);
     l.progression.setTutorialCamp();

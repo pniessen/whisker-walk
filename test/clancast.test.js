@@ -169,11 +169,10 @@ test('fed cats beyond 5 take the extra clan slots, never the core', () => {
   for (const bad of [NaN, -3, '7', undefined, Infinity]) expect(clanCountFor(22, bad)).toBe(16);
 });
 
-test('clanHomeFor: your pick or your sibling\'s, Clan Edition only', () => {
+test('clanHomeFor: your pick or your sibling\'s', () => {
   expect(clanHomeFor('woods', 'canon', ['woods'])).toBe(true);
   expect(clanHomeFor('woods', 'canon', ['moor', 'woods'])).toBe(true);
   expect(clanHomeFor('woods', 'canon', [])).toBe(false);
-  expect(clanHomeFor('woods', 'legacy', ['woods'])).toBe(false);
   expect(clanHomeFor('park', 'canon', ['woods'])).toBe(false);
   expect(clanHomeFor('woods', 'canon', 'woods')).toBe(false);
   expect(clanHomeFor('island', 'canon', ['island'])).toBe(false);

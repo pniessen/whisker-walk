@@ -6,7 +6,7 @@
 import { tvState, padHtml } from '../tvseam.js';
 import { phrase } from '../clanphrases.js';
 import { asFiniteNonNeg } from '../progression.js';
-import { areaShown, isClanEdition, placeName, effectiveArea, accessoryName } from '../edition.js';
+import { areaShown, placeName, effectiveArea } from '../edition.js';
 import { opensAfterLine, lower, goHereLine } from '../territories.js';
 import { worldMapModel } from '../worldmap.js';
 import { renderWorldMapHtml } from './territorymap.js';
@@ -68,7 +68,7 @@ export const PLACE_PICTURE = (id) => `${import.meta.env.BASE_URL}places/${id}.jp
 // open) or it is not a place in this edition.
 export function placeWhyLine(state, catalog, id) {
   const a = typeof id === 'string' && has(catalog.areas, id) ? catalog.areas[id] : null;
-  if (!a || !areaShown(a, state?.edition) || ownedList(state, 'areas').includes(id)) return null;
+  if (!a || !areaShown(a) || ownedList(state, 'areas').includes(id)) return null;
   // The gate and price ask areaOffer, which knows a kept offer.
   const offer = areaOffer(state, catalog, id);
   const req = offer.requires;
@@ -122,7 +122,7 @@ function withTownNote(card, state) {
 }
 
 function townNoteFor(areaId, state) {
-  if (areaId !== 'neighborhood' || !isClanEdition(state)) return '';
+  if (areaId !== 'neighborhood') return '';
   const v = num(state?.visits);
   return v <= TOWN_NOTE_VISITS ? phrase('place.townNote') : '';
 }
@@ -172,7 +172,7 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
   const slots = slotIds.map((slot) => {
     const trying = !!t && t.slot === slot;
     const itemId = trying ? t.id : equippedId(state, catalog, slot);
-    return { slot, label: labelOf(slot), itemId, itemName: itemId ? accessoryName(catalog.accessories[itemId], state?.edition) : null, trying };
+    return { slot, label: labelOf(slot), itemId, itemName: itemId ? catalog.accessories[itemId].name : null, trying };
   });
   const wearingCount = slotIds.filter((s) => equippedId(state, catalog, s)).length;
 
@@ -182,7 +182,7 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
   // Clan-only walks the Neighborhood, so neither the dock nor the cards may
   // name the Woods; the card marked today's walk is the place she'll walk.
   const walkArea = effectiveArea({ area, edition: state?.edition }, catalog);
-  const places = Object.entries(catalog.areas).filter(([, a]) => areaShown(a, state?.edition)).map(([id, a]) => {
+  const places = Object.entries(catalog.areas).filter(([, a]) => areaShown(a)).map(([id, a]) => {
     const owned = ownedAreas.includes(id);
     const offer = areaOffer(state, catalog, id); // knows a kept offer
     const price = num(offer.price);
@@ -198,19 +198,16 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
     return { id, name: placeName(id, state?.edition, catalog) || a.name, owned, selected: id === walkArea, canBuy: !owned && !gated && points >= price, price, locked: gated, lockLine, goLine: goHereLine(touch) };
   });
 
-  // Clan Edition draws the world map, every place on it (her board and the
+  // The world map, every place on it (her board and the
   // street places around it), and the pop-up card of the place she tapped
-  // (mapCard, an areaId) when one is open. Legacy keeps its picture cards.
-  let clanPlaces = { placeCard: null };
-  if (isClanEdition(state)) {
-    const worldMap = worldMapModel(state, catalog, { touch });
-    clanPlaces = {
-      worldMap,
-      placeCard: typeof mapCard === 'string' ? withTownNote(placeCardFor(worldMap, mapCard, points), state) : null,
-      clanPicker: clanPickerModel(state),
-      clanPartnerName: typeof state?.colony?.partner?.petName === 'string' && state.colony.partner.petName ? state.colony.partner.petName : 'your partner',
-    };
-  }
+  // (mapCard, an areaId) when one is open.
+  const worldMap = worldMapModel(state, catalog, { touch });
+  const clanPlaces = {
+    worldMap,
+    placeCard: typeof mapCard === 'string' ? withTownNote(placeCardFor(worldMap, mapCard, points), state) : null,
+    clanPicker: clanPickerModel(state),
+    clanPartnerName: typeof state?.colony?.partner?.petName === 'string' && state.colony.partner.petName ? state.colony.partner.petName : 'your partner',
+  };
 
   // (a seasonal item is in the count only while its shelf is open, or once she owns it)
   const shopIds = Object.keys(catalog.accessories).filter((id) => !catalog.accessories[id].prize && shelfShows(catalog.accessories[id], ownedAcc.includes(id)));
@@ -222,7 +219,7 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
   const outfits = savedOutfits.map((o, i) => ({
     id: o.id, label: `Outfit ${i + 1}`, worn: sameWear(o.wear, wearNow),
     items: OUTFIT_SLOTS.filter((slot) => o.wear[slot]).map((slot) => ({
-      id: o.wear[slot], name: accessoryName(catalog.accessories[o.wear[slot]], state?.edition), owned: ownedAcc.includes(o.wear[slot]),
+      id: o.wear[slot], name: catalog.accessories[o.wear[slot]].name, owned: ownedAcc.includes(o.wear[slot]),
     })),
   }));
 
@@ -245,13 +242,13 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
     currentPlace: {
       id: walkArea, name: placeName(walkArea, state?.edition, catalog),
       // Clan Edition: whose land today's walk is on ("StormClan land").
-      clan: isClanEdition(state) && isClanId(walkArea) ? walkArea : null,
-      line: isClanEdition(state) && isClanId(walkArea) ? phrase('place.groupLand', clanName(walkArea)) : '',
+      clan: isClanId(walkArea) ? walkArea : null,
+      line: isClanId(walkArea) ? phrase('place.groupLand', clanName(walkArea)) : '',
       townNote: townNoteFor(walkArea, state),
     },
     // What she has on, for the Wearing summary (display order, prizes included).
     worn: slotIds.map((slot) => ({ slot, id: equippedId(state, catalog, slot) })).filter((w) => w.id)
-      .map((w) => ({ ...w, name: accessoryName(catalog.accessories[w.id], state?.edition) })),
+      .map((w) => ({ ...w, name: catalog.accessories[w.id].name })),
     lockedCount: cats.filter((c) => !c.owned).length,
     // Prizes are won, not collected from the shop, so they stay out of both totals.
     ownedAccessories: shopIds.filter((id) => ownedAcc.includes(id)).length,
@@ -280,13 +277,13 @@ export function renderSlotPickerHtml(state, catalog, slot, tryOn, thumbs) {
     const on = owned && worn === id && !(t && t.slot === slot && t.id !== id);
     const trying = !!t && t.slot === slot && t.id === id;
     const pic = img(thumbs?.accessories?.[id], '');
-    const name = escapeHtml(accessoryName(a, state?.edition));
+    const name = escapeHtml(a.name);
     const attrs = (act) => `data-dr-acc="${escapeHtml(id)}" data-dr-act="${act}"`;
     // A find-only outfit not found yet: its shape and where it is found. No
     // data-dr-acc (the controller ignores it), no price, no try-on. In Legacy
     // a place her edition hides keeps its outfits out of sight until found.
     if (a.find && !owned) {
-      if (!catalog.areas?.[a.find] || !areaShown(catalog.areas[a.find], state?.edition)) return ''; // (a place with no catalog row yet, the Moon behind ?moon=1, shows no silhouette)
+      if (!catalog.areas?.[a.find] || !areaShown(catalog.areas[a.find])) return ''; // (a place with no catalog row yet, the Moon behind ?moon=1, shows no silhouette)
       // Nothing is hidden in a place with no find spots: no silhouette to hunt for.
       if (spotsIn(a.find).length === 0) return '';
       const where = phrase('wear.foundIn', lower(placeName(a.find, state?.edition, catalog)));
@@ -348,21 +345,6 @@ function slotHtml(s, openSlot, picker, thumbs) {
     + `${s.itemId ? img(thumbs?.wearing?.[s.slot] ?? thumbs?.accessories?.[s.itemId], '') : ''}`
     + `<span><small>${escapeHtml(s.label)}</small>${s.itemId ? escapeHtml(s.itemName) : '＋ add'}${s.trying ? ' (trying)' : ''}</span></button>`
     + (open ? `<div class="dr-picker">${picker ?? ''}</div>` : '');
-}
-
-function placeHtml(p) {
-  // One she can buy: the picture is not a button (a tap there never spends);
-  // its Unlock button asks first (dressingroomview.js).
-  if (p.canBuy) {
-    return `<div class="dr-place can-buy">`
-      + `<img src="${escapeHtml(PLACE_PICTURE(p.id))}" alt="" onerror="this.style.display='none'">`
-      + `<span class="cap">${escapeHtml(p.name)}<button type="button" class="dr-place-buy" data-dr-place-buy="${escapeHtml(p.id)}">${escapeHtml(p.lockLine)}</button></span></div>`;
-  }
-  const sub = p.selected ? 'you’re going here' : p.owned ? p.goLine : p.lockLine;
-  const cant = !p.owned && !p.locked && !p.canBuy;
-  return `<button class="dr-place ${p.selected ? 'sel' : ''} ${p.locked ? 'locked' : ''} ${cant ? 'cant' : ''}" data-dr-place="${escapeHtml(p.id)}">`
-    + `<img src="${escapeHtml(PLACE_PICTURE(p.id))}" alt="" onerror="this.style.display='none'">`
-    + `<span class="cap">${escapeHtml(p.name)}<small>${escapeHtml(sub)}</small></span></button>`;
 }
 
 // The builder's 🐾 Sit toggle (beside the name, in the hero text strip the
@@ -549,21 +531,16 @@ export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '',
 </div>`;
 }
 
-// The Change place sheet's body. Clan Edition: the world map only, every
+// The Change place sheet's body: the world map only, every
 // place on it, with its zoom buttons and the pop-up card of the place she
 // tapped. The den is not on it: the den is home, not a place to walk, and has
-// its own Menu tile, so denHtml is not drawn here. Legacy keeps the picture
-// cards and the den after them, exactly as before.
-// clanLineHtml (the clan in one line) and denHtml are the owner's, verbatim.
+// its own Menu tile. (Legacy Edition's picture cards are gone with the edition.)
+// clanLineHtml (the clan in one line) is the owner's, verbatim.
 // hintHtml (the map's first-time line) shows above the map frame only.
-export function renderPlacesSheetHtml(model, { clanLineHtml = '', denHtml = '', hintHtml = '' } = {}) {
+export function renderPlacesSheetHtml(model, { clanLineHtml = '', hintHtml = '' } = {}) {
   const m = model;
-  if (m.worldMap) {
-    const card = m.placeCard ? renderPlaceCardHtml(m.placeCard, { picture: PLACE_PICTURE(m.placeCard.id) }) : '';
-    const zoom = '<div class="wm-zoom"><button type="button" class="wm-zoom-in" data-wm-zoom="in" aria-label="Zoom in">＋</button>'
-      + '<button type="button" class="wm-zoom-out" data-wm-zoom="out" aria-label="Zoom out">－</button></div>';
-    return `<div class="dr-where">${clanLineHtml}${hintHtml}<div class="wm-frame">${renderWorldMapHtml(m.worldMap)}${zoom}${card}</div></div>`;
-  }
-  const body = `<div class="dr-places">${[...m.places.filter((p) => !p.locked), ...m.places.filter((p) => p.locked)].map(placeHtml).join('')}${denHtml}</div>`;
-  return `<div class="dr-where">${clanLineHtml}${body}</div>`;
+  const card = m.placeCard ? renderPlaceCardHtml(m.placeCard, { picture: PLACE_PICTURE(m.placeCard.id) }) : '';
+  const zoom = '<div class="wm-zoom"><button type="button" class="wm-zoom-in" data-wm-zoom="in" aria-label="Zoom in">＋</button>'
+    + '<button type="button" class="wm-zoom-out" data-wm-zoom="out" aria-label="Zoom out">－</button></div>';
+  return `<div class="dr-where">${clanLineHtml}${hintHtml}<div class="wm-frame">${renderWorldMapHtml(m.worldMap)}${zoom}${card}</div></div>`;
 }

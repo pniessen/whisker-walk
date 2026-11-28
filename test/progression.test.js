@@ -88,28 +88,6 @@ describe('createProgression', () => {
     expect(p.state.points).toBe(points);
   });
 
-  it('in Legacy the Woods can be neither bought nor set, and state.area stays put', () => {
-    p.addPoints(999);
-    p.completeWalk(); p.completeWalk();
-    p.setEdition('legacy');
-    expect(p.canBuy('areas', 'woods')).toBe(false);
-    expect(p.buy('areas', 'woods')).toBe(false);
-    expect(p.state.unlocked.areas).not.toContain('woods');
-    p.setEdition('canon');
-    expect(p.buy('areas', 'woods')).toBe(true);
-    p.setEdition('legacy');
-    p.setArea('woods');
-    expect(p.state.area).toBe('neighborhood');
-    // Other places are untouched by the edition.
-    expect(p.canBuy('areas', 'park')).toBe(true);
-    p.setEdition('canon');
-    p.setArea('woods');
-    expect(p.state.area).toBe('woods');
-    // Flipping to Legacy hides the Woods; it never rewrites the chosen place.
-    p.setEdition('legacy');
-    p.setArea('woods');
-    expect(p.state.area).toBe('woods');
-  });
 
   it('a fresh save counts Woods walks from 0', () => {
     expect(p.state.walks.woods).toBe(0);
@@ -140,26 +118,6 @@ describe('createProgression', () => {
     expect(p.state.points).toBe(points);
   });
 
-  it('in Legacy the River can be neither bought nor set, and state.area stays put', () => {
-    p.completeWalk(); p.completeWalk();
-    p.buy('areas', 'woods');
-    p.completeWalk('woods'); p.completeWalk('woods');
-    p.setEdition('legacy');
-    expect(p.canBuy('areas', 'river')).toBe(false);
-    expect(p.buy('areas', 'river')).toBe(false);
-    expect(p.state.unlocked.areas).not.toContain('river');
-    p.setEdition('canon');
-    expect(p.buy('areas', 'river')).toBe(true);
-    p.setEdition('legacy');
-    p.setArea('river');
-    expect(p.state.area).toBe('neighborhood');
-    p.setEdition('canon');
-    p.setArea('river');
-    expect(p.state.area).toBe('river');
-    p.setEdition('legacy');
-    p.setArea('river');
-    expect(p.state.area).toBe('river');
-  });
 
   it('a fresh save counts River walks from 0', () => {
     expect(p.state.walks.river).toBe(0);
@@ -203,26 +161,6 @@ describe('createProgression', () => {
     expect(p.state.points).toBe(points);
   });
 
-  it('in Legacy the Moor can be neither bought nor set, and state.area stays put', () => {
-    p.completeWalk(); p.completeWalk();
-    p.buy('areas', 'woods');
-    p.completeWalk('woods'); p.completeWalk('woods');
-    p.setEdition('legacy');
-    expect(p.canBuy('areas', 'moor')).toBe(false);
-    expect(p.buy('areas', 'moor')).toBe(false);
-    expect(p.state.unlocked.areas).not.toContain('moor');
-    p.setEdition('canon');
-    expect(p.buy('areas', 'moor')).toBe(true);
-    p.setEdition('legacy');
-    p.setArea('moor');
-    expect(p.state.area).toBe('neighborhood');
-    p.setEdition('canon');
-    p.setArea('moor');
-    expect(p.state.area).toBe('moor');
-    p.setEdition('legacy');
-    p.setArea('moor');
-    expect(p.state.area).toBe('moor');
-  });
 
   it('a fresh save counts Moor walks from 0', () => {
     expect(p.state.walks.moor).toBe(0);
@@ -268,66 +206,7 @@ describe('createProgression', () => {
     expect(p.state.points).toBe(points);
   });
 
-  it('in Legacy the Pines can be neither bought nor set, and state.area stays put', () => {
-    p.completeWalk(); p.completeWalk();
-    p.buy('areas', 'woods');
-    p.completeWalk('woods'); p.completeWalk('woods');
-    p.buy('areas', 'river');
-    p.completeWalk('river'); p.completeWalk('river');
-    p.setEdition('legacy');
-    expect(p.canBuy('areas', 'pines')).toBe(false);
-    expect(p.buy('areas', 'pines')).toBe(false);
-    expect(p.state.unlocked.areas).not.toContain('pines');
-    p.setEdition('canon');
-    expect(p.buy('areas', 'pines')).toBe(true);
-    p.setEdition('legacy');
-    p.setArea('pines');
-    expect(p.state.area).toBe('neighborhood');
-    p.setEdition('canon');
-    p.setArea('pines');
-    expect(p.state.area).toBe('pines');
-    p.setEdition('legacy');
-    p.setArea('pines');
-    expect(p.state.area).toBe('pines');
-  });
 
-  it('in Legacy the Pines is out of reach by every door, and a Clan pick of it survives Legacy and a reload', () => {
-    p.completeWalk(); p.completeWalk();
-    p.buy('areas', 'woods');
-    p.completeWalk('woods'); p.completeWalk('woods');
-    p.buy('areas', 'river');
-    p.completeWalk('river'); p.completeWalk('river');
-    p.setEdition('legacy');
-    const before = JSON.stringify(p.state);
-    // the map's pick refuses it too, and nothing in the save moves
-    expect(p.pickPlace('pines')).toBe(false);
-    expect(p.isUnlocked('areas', 'pines')).toBe(false);
-    expect(JSON.stringify(p.state)).toBe(before);
-    // owned in Clan Edition and picked there...
-    p.setEdition('canon');
-    expect(p.pickPlace('pines')).toBe('bought');
-    expect(p.state.area).toBe('pines');
-    // ...then, from another place, Legacy refuses the pick of the owned Pines
-    p.setArea('neighborhood');
-    p.setEdition('legacy');
-    expect(p.pickPlace('pines')).toBe(false);
-    expect(p.state.unlocked.areas).toContain('pines');
-    expect(p.state.area).toBe('neighborhood');
-    // a Pines pick made in Clan Edition is kept, hidden, through Legacy
-    p.setEdition('canon');
-    p.setArea('pines');
-    p.setEdition('legacy');
-    expect(p.state.area).toBe('pines');
-    expect(effectiveArea(p.state, CATALOG)).toBe('neighborhood');
-    // a reload in Legacy keeps all of it, and Clan Edition gets the Pines back
-    // (the edition is retired: a reload reads the stored 'legacy' as the one edition, and the Pines is hers again at once)
-    const again = createProgression(storage);
-    expect(again.state.edition).toBe('canon');
-    expect(again.state.unlocked.areas).toContain('pines');
-    expect(again.state.area).toBe('pines');
-    expect(again.state.walks.river).toBe(2);
-    expect(effectiveArea(again.state, CATALOG)).toBe('pines');
-  });
 
   it('a fresh save counts Pines walks from 0', () => {
     expect(p.state.walks.pines).toBe(0);
@@ -380,30 +259,6 @@ describe('createProgression', () => {
     expect(p.state.points).toBe(points);
   });
 
-  it('in Legacy the Gorge can be neither bought nor set, and state.area stays put', () => {
-    oneMoorWalk();
-    p.completeWalk('moor');
-    p.setEdition('legacy');
-    expect(p.canBuy('areas', 'gorge')).toBe(false);
-    expect(p.buy('areas', 'gorge')).toBe(false);
-    expect(p.state.unlocked.areas).not.toContain('gorge');
-    p.setEdition('canon');
-    expect(p.buy('areas', 'gorge')).toBe(true);
-    p.setEdition('legacy');
-    p.setArea('gorge');
-    expect(p.state.area).toBe('neighborhood');
-    p.setEdition('canon');
-    p.setArea('gorge');
-    expect(p.state.area).toBe('gorge');
-    // the Clan pick survives the switch to Legacy...
-    p.setEdition('legacy');
-    expect(p.state.area).toBe('gorge');
-    // ...but once she moves to a Legacy place, Legacy won't set the Gorge again
-    p.setArea('neighborhood');
-    expect(p.state.area).toBe('neighborhood');
-    p.setArea('gorge');
-    expect(p.state.area).toBe('neighborhood');
-  });
 
   it('a fresh save counts Gorge walks from 0', () => {
     expect(p.state.walks.gorge).toBe(0);
@@ -2368,29 +2223,14 @@ describe('the colony save key', () => {
   it('a fresh save starts on Clan Edition', () => {
     expect(createProgression(fakeStorage()).state.edition).toBe('canon');
   });
-  it('setEdition persists across a reload and ignores junk', () => {
-    const storage = fakeStorage();
-    const p = createProgression(storage);
-    p.setEdition('Legacy'); p.setEdition(null);
-    expect(p.state.edition).toBe('canon');
-    p.setEdition('legacy');
-    // retired: a stored legacy reloads as the one edition (and is still written as it came, see test/legacyretire.test.js)
-    expect(createProgression(storage).state.edition).toBe('canon');
+  it('setEdition is gone (the edition is retired)', () => {
+    expect(createProgression(fakeStorage()).setEdition).toBeUndefined();
   });
   it('junk edition in a stored payload loads as canon', () => {
     for (const edition of ['sideways', 42, null, {}]) {
       const storage = fakeStorage({ [SAVE]: JSON.stringify({ version: 4, edition }) });
       expect(createProgression(storage).state.edition).toBe('canon');
     }
-  });
-  it('a Legacy feed does not write clanRoles', () => {
-    const n = CAT_NAMES.find((x) => !isShy(x) && medicineOrder([{ name: x, tamedWalk: 'walk-1' }]).length === 1);
-    const legacy = createProgression(fakeStorage()); legacy.setEdition('legacy');
-    tameOne(legacy, n);
-    expect(legacy.state.clanRoles).toEqual({ medicine: null, deputy: null });
-    const canon = createProgression(fakeStorage());
-    tameOne(canon, n);
-    expect(canon.state.clanRoles.medicine).toBe(n);
   });
 
   it('a v20 save loads with an empty colony and SAVE_VERSION 4', () => {
@@ -3411,7 +3251,7 @@ describe('clan pick in the save', () => {
     expect(p.state.clanPick).toEqual({ mine: 'moor', partner: 'river', partnerId: PARTNER });
   });
 
-  test('setClanPick: pickable ids only, refused in Legacy, touches nothing else', () => {
+  test('setClanPick: pickable ids only, touches nothing else', () => {
     const p = createProgression(fakeStorage());
     const before = structuredClone(p.state);
     expect(p.setClanPick('park')).toBe(false);
@@ -3419,9 +3259,6 @@ describe('clan pick in the save', () => {
     expect(p.setClanPick('woods')).toBe(true);
     expect({ ...p.state, clanPick: before.clanPick }).toEqual(before);
     expect(p.setClanPick('woods')).toBe(true); // same id again is a no-op that still says yes
-    p.setEdition('legacy');
-    expect(p.setClanPick('moor')).toBe(false);
-    expect(p.state.clanPick.mine).toBe('woods'); // kept, hidden
   });
 
   test('a CliffClan pick survives a reload, and the save stays v4', () => {
@@ -3433,8 +3270,6 @@ describe('clan pick in the save', () => {
     expect(p2.state.clanPick.mine).toBe('gorge');
     expect(p2.state.version).toBe(4);
     expect(homeWelcome('gorge', p2.state)).toBe("Home to CliffClan's land 🏡");
-    p2.setEdition('legacy');
-    expect(p2.setClanPick('gorge')).toBe(false);
   });
 
   test('setPartnerClanPick: learns, never forgets for the same partner, resets for a new one', () => {
@@ -3467,12 +3302,6 @@ describe('pickPlace', () => {
     expect(p.pickPlace('woods')).toBe(false);
     expect(p.pickPlace('__proto__')).toBe(false);
     expect(p.pickPlace(7)).toBe(false);
-    expect(p.state.area).toBe('neighborhood');
-  });
-  it('refuses a Clan-only place in Legacy', () => {
-    p.completeWalk('neighborhood'); p.completeWalk('neighborhood');
-    p.setEdition('legacy');
-    expect(p.pickPlace('woods')).toBe(false);
     expect(p.state.area).toBe('neighborhood');
   });
 });

@@ -182,7 +182,7 @@ describe('nextThing: the order', () => {
 
 describe('nextThing: Legacy Edition never shows rules 4 to 6', () => {
   it('7. places that all cost coins are all named: the Park opens the Farm, the Fairground and the Docks', () => {
-    for (const edition of ['canon', 'legacy']) {
+    for (const edition of ['canon']) {
       const s = save({ edition, walks: { neighborhood: 3, woods: 1, park: 1 }, unlocked: { accessories: allWear, areas: ['neighborhood', 'woods', 'park'] }, area: 'park', clanPick: { mine: 'woods' } });
       expect(nextThing(s), edition).toMatchObject({ rule: 7, id: 'home.opens-three', text: 'Explore here again to open Appletree Farm, the Fairground and the Old Docks!', action: null });
       // with the Farm hers already, the other two, in the two-place words
@@ -198,7 +198,7 @@ describe('nextThing: Legacy Edition never shows rules 4 to 6', () => {
   });
 
   it('7. the Fairground opens the Rooftops (Rooftops step 4), in both editions', () => {
-    for (const edition of ['canon', 'legacy']) {
+    for (const edition of ['canon']) {
       const s = save({ edition, walks: { neighborhood: 3, woods: 1, park: 2, fair: 1 }, unlocked: { accessories: allWear, areas: ['neighborhood', 'woods', 'park', 'farm', 'fair', 'docks'] }, area: 'fair', clanPick: { mine: 'woods' } });
       expect(nextThing(s), edition).toMatchObject({ rule: 7, id: 'home.opens', text: 'Explore here again to open the Rooftops!', action: null });
     }

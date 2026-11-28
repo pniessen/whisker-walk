@@ -30,7 +30,7 @@ import { labelFor, critterLabel } from './labels.js';
 import { questTrailStep } from '../questscent.js';
 import { canFeed, outsideTag, feedsHere } from '../colony.js';
 import { CATALOG } from '../progression.js';
-import { isClanEdition, placeName } from '../edition.js';
+import { placeName } from '../edition.js';
 import { isKittypetName } from '../straynames.js';
 import { wanderStayLine, kittypetTamedLine, shedKittypetCollar } from '../housecats.js';
 import { RANK_KEYS } from '../wordset.js';
@@ -1066,7 +1066,7 @@ export function createInteractions({
         }
       }
     }
-    if (!s.prompt && s.clanEdition && s.clanCats?.list.length) {
+    if (!s.prompt && s.clanCats?.list.length) {
       // Task 5 (the clanmates): the nearest clanmate that still has an offer. Below
       // the stray slots (a stray standing nearer still gets its greet first),
       // above the ghost. Touch noses anywhere; boop and patrol only at home.
@@ -1263,9 +1263,8 @@ export function createInteractions({
     // World map step 3: a gate, just before the posts and on the same terms.
     // Its sign, or "Head to ...?", or the "Get it?" question for a place she
     // can open now; a room's guest reads the sign only (gatePrompt).
-    const clanWalk = isClanEdition(progression.state);
-    if (clanWalk) prefetchNearGates(s, catP);
-    if (!s.prompt && clanWalk && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing) {
+    prefetchNearGates(s, catP);
+    if (!s.prompt && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing) {
       const end = gatewayNear(s.areaId, catP.x, catP.z, CATALOG);
       if (end) {
         const status = gateStatus(end, progression.state, CATALOG);
@@ -1280,10 +1279,10 @@ export function createInteractions({
     const tg = tele.kit?.prompt(s, catP, progression.state, !!s.net, prefetchArea,
       !s.prompt && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing, !s.net || !!s.net.isHost?.());
     if (tg) { s.prompt = tg.prompt; setPrompt(tg.text); }
-    // Border crossings: a waymark post, Clan Edition only. After the rest (so
+    // Border crossings: a waymark post. After the rest (so
     // anything a kid walked up to comes first) and before gift-leave and the
     // drop (so a held thing never hides a post). Never mid-fight.
-    if (!s.prompt && clanWalk && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing) {
+    if (!s.prompt && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing) {
       const post = postNear(s.areaId, catP.x, catP.z);
       if (post) {
         const status = postStatus(post, progression.state, CATALOG, s.areaId);
@@ -1513,10 +1512,8 @@ export function createInteractions({
     bus.emit('guide:did', { what: 'greet', stray }); // the guided walk's step 2
   }
 
-  // The clan's outsider word after a stray's name (" the loner"), or '' in
-  // Legacy, which hides the clan layer: "You met Pickles! ♡".
+  // The clan's outsider word after a stray's name (" the loner").
   function outsider(name, key, make) {
-    if (!isClanEdition(progression.state)) return '';
     return outsideTag(progression.state?.colony, name, key, make);
   }
 
@@ -1587,7 +1584,7 @@ export function createInteractions({
       text += ` (you ${fedBy(pid)} · ${partner.petName} ${fedBy(partner.playerId)})`;
     }
     hud.toast(text);
-    if (stray.wanderer && !wasColony && isClanEdition(progression.state)) {
+    if (stray.wanderer && !wasColony) {
       hud.toast(wanderStayLine(name, placeName(s.areaId, progression.state.edition, CATALOG) || s.areaId));
     }
     // Fed, so it is no kittypet now: its collar comes off for the rest of the
@@ -1604,7 +1601,7 @@ export function createInteractions({
     if (s.net && s.colonyWalk) s.net.sendEvent({ v: 1, id: s.playerId, type: 'colony-feed', cat: name });
 
     if (r.tamedNow) {
-      hud.toast(isClanEdition(progression.state) && isKittypetName(name)
+      hud.toast(isKittypetName(name)
         ? kittypetTamedLine(name)
         : `${name} trusts you! She'll be waiting in the den 🏠`);
       audio.fanfare?.();

@@ -902,63 +902,38 @@ describe('den roles on the card', () => {
 
 describe('renderColonyHtml in each edition', () => {
   const tamed = (name) => cat(name, { tamedBy: ME, tamedWalk: 'walk-1' });
-  // The rank/role span and the clan banner, the two pieces Legacy drops.
+  // The rank/role span and the clan banner (Legacy Edition, which dropped both, is retired).
   const rankSpans = (html) => count(html, /class="colony-rank"/g);
 
-  it("a Woods cat's place reads The Woods, and a Neighborhood cat's reads Twolegplace in Clan Edition and Cozy Neighborhood in Legacy", () => {
+  it("a Woods cat's place reads The Woods, and a Neighborhood cat's reads Twolegplace", () => {
     const colony = colonyOf({ cats: [cat(A, { area: 'woods' }), cat(B, { area: 'neighborhood' })] });
     const clan = render(colony, { edition: 'canon' });
     expect(clan).toContain('in The Woods');
     expect(clan).toContain(`in ${PLACE_WORDS.town}`);
     expect(clan).not.toContain('in Cozy Neighborhood');
-    const legacy = render(colony, { edition: 'legacy' });
-    expect(legacy).toContain('in The Woods');
-    expect(legacy).toContain('in Cozy Neighborhood');
-    expect(legacy).not.toContain(PLACE_WORDS.town);
   });
 
-  it("a Moor cat's place reads The Moor in both editions", () => {
+  it("a Moor cat's place reads The Moor", () => {
     const colony = colonyOf({ cats: [cat(A, { area: 'moor' })] });
     expect(render(colony, { edition: 'canon' })).toContain('in The Moor');
-    expect(render(colony, { edition: 'legacy' })).toContain('in The Moor');
   });
 
-  it("a Pines cat's place reads The Pines and Swamp in both editions", () => {
+  it("a Pines cat's place reads The Pines and Swamp", () => {
     const colony = colonyOf({ cats: [cat(A, { area: 'pines' })] });
     expect(render(colony, { edition: 'canon' })).toContain('in The Pines and Swamp');
-    expect(render(colony, { edition: 'legacy' })).toContain('in The Pines and Swamp');
   });
 
-  it("a Gorge cat's place reads The Gorge in both editions", () => {
+  it("a Gorge cat's place reads The Gorge", () => {
     const colony = colonyOf({ cats: [cat(A, { area: 'gorge' })] });
     expect(render(colony, { edition: 'canon' })).toContain('in The Gorge');
-    expect(render(colony, { edition: 'legacy' })).toContain('in The Gorge');
   });
 
-  it("a River cat's place reads The River and Marshes in both editions", () => {
+  it("a River cat's place reads The River and Marshes", () => {
     const colony = colonyOf({ cats: [cat(A, { area: 'river' })] });
     expect(render(colony, { edition: 'canon' })).toContain('in The River and Marshes');
-    expect(render(colony, { edition: 'legacy' })).toContain('in The River and Marshes');
   });
 
-  it('a Legacy card shows the stored name and no rank', () => {
-    const colony = colonyOf({ cats: [tamed('Pickles')], feeds: feed('Pickles', ME, TAME_FEEDS) });
-    const legacy = render(colony, { edition: 'legacy' });
-    expect(legacy).toMatch(/class="card-name">Pickles<\/div>/);
-    expect(rankSpans(legacy)).toBe(0);
-    for (const word of Object.values(RANK_WORDS)) expect(legacy).not.toContain(word);
-    const clan = render(colony, { edition: 'canon' });
-    expect(clan).toContain(clanNameOf('Pickles', { have: TAME_FEEDS, tamed: true }));
-    expect(rankSpans(clan)).toBe(1);
-  });
 
-  it('Legacy shows no clan title', () => {
-    const colony = colonyOf({ cats: [tamed(A)] });
-    expect(render(colony, { clanName: 'MossClan' })).toContain('MossClan');
-    const legacy = render(colony, { clanName: 'MossClan', edition: 'legacy' });
-    expect(legacy).not.toContain('MossClan');
-    expect(legacy).not.toContain('colony-banner');
-  });
 
   it('a tamed cat with no stored role still has a role word in Clan Edition', () => {
     // A cat tamed in Legacy holds no clan verdict until a later Clan feed; its
@@ -970,13 +945,6 @@ describe('renderColonyHtml in each edition', () => {
     expect(html).toContain(RANK_WORDS[roleFor(A)]);
   });
 
-  it('Legacy names the war paint without the clan word in a cat\'s dress list', () => {
-    const colony = colonyOf({ cats: [tamed(A)] });
-    const legacy = render(colony, { owned: ['warpaint'], edition: 'legacy' });
-    expect(legacy).toContain('>War Paint</option>');
-    expect(legacy).not.toContain(CLAN_SUFFIX);
-    expect(render(colony, { owned: ['warpaint'] })).toContain(`>${CLAN_SUFFIX} War Paint</option>`);
-  });
 });
 
 describe('the colony title and its allies', () => {
@@ -996,11 +964,6 @@ describe('the colony title and its allies', () => {
   });
   it('is unchanged, the minted name, with no pick', () => {
     expect(render(colony(), { clanName: 'MossClan' })).toContain('<h3 class="colony-banner">MossClan</h3>');
-  });
-  it('is empty in Legacy, even with an allies name', () => {
-    const html = render(colony(), { clanName: 'StormClan', alliesName: 'GaleClan', edition: 'legacy' });
-    expect(html).not.toContain('colony-banner');
-    expect(html).not.toContain('GaleClan');
   });
   it('escapes the allies name', () => {
     expect(render(colony(), { clanName: 'A', alliesName: '<b>x</b>' })).not.toContain('<b>x</b>');

@@ -97,24 +97,6 @@ describe('createDressingRoom handleClick', () => {
     return { dr, progression, sync };
   }
 
-  it('in Legacy a Clan-only place card neither buys nor sets the place', () => {
-    const t = realSetup();
-    t.progression.setEdition('legacy');
-    t.progression.state.walks.neighborhood = 2;
-    t.progression.state.points = 9999;
-    const buy = vi.spyOn(t.progression, 'buy');
-    const setArea = vi.spyOn(t.progression, 'setArea');
-    t.dr.handleClick(click({ drPlace: 'woods' }));
-    expect(buy).not.toHaveBeenCalled();
-    expect(t.progression.state.area).toBe('neighborhood');
-    // even owned, the Woods is not a Legacy place
-    t.progression.state.unlocked.areas.push('woods');
-    t.dr.handleClick(click({ drPlace: 'woods' }));
-    expect(buy).not.toHaveBeenCalled();
-    expect(t.progression.state.area).toBe('neighborhood');
-    expect(t.sync.autoSync).not.toHaveBeenCalled();
-    setArea.mockRestore();
-  });
 
   it('in Clan Edition the Woods card buys and sets it as before, through the real pickPlace', () => {
     const t = realSetup();

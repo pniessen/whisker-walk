@@ -11,7 +11,7 @@ import { climbBudget, canReach, bestPerch, BASE_CLIMB_BUDGET } from '../src/clim
 import { CAT_RADIUS } from '../src/player.js';
 import { createStrayCats } from '../src/straycats.js';
 import { castFor } from '../src/clancast.js';
-import { rivalForWalk } from '../src/edition.js';
+import { rivalFor } from '../src/rivalclans.js';
 import { isIndoor, INDOOR_AREAS } from '../src/indoor.js';
 import { perchHops } from './helpers/findreach.js';
 import { canvasDocument } from './helpers/canvas.js';
@@ -189,7 +189,7 @@ describe('what is off on the Moon (spec 5.3)', () => {
   });
   it('no clan cats and no rival: the Moon is no clan\'s territory', () => {
     expect(castFor('moon')).toHaveLength(0);
-    for (const edition of ['canon', 'everyday', undefined]) expect(rivalForWalk('moon', edition, [])).toBeFalsy();
+    expect(rivalFor('moon', [])).toBeFalsy();
   });
   it('the sound is not the den\'s fire: the Moon is not an indoor place (the list is exactly the den and the house)', () => {
     expect(isIndoor('moon')).toBe(false);

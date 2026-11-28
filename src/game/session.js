@@ -123,7 +123,6 @@ const FIELDS = [
   ['postMarkers', 'border posts for the corner map (null in the den and in Legacy)'],
   ['clanPaid', 'per-walk pay caps for the territory verbs (interactions.js CLAN_PAY_CAP)'],
   ['clanHome', 'late (walk.js): the group whose home this territory is, or null'],
-  ['clanEdition', 'late (walk.js): the save is on the canon edition (not Legacy)'],
   ['colonyWalk', 'solo, or a room of only my colony partner — gates the live colony-feed event'],
   ['crossing', 'late (crossing.js): the crossing card being asked { to, name, via?, kind?, asking?, going?, room? }, or null'],
   ['crossLed', 'late (crossing.js): a co-walker already led this walk across a border or through a gate'],

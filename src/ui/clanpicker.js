@@ -118,7 +118,6 @@ export function woodsOpen(state, catalog) {
 // Due: Clan Edition, no pick of her own, the Woods open. (Whether this device
 // has shown it already, and whether anything else is up, is the caller's.)
 export function clanMomentDue(state, catalog) {
-  if (state?.edition === 'legacy') return false; // inlined isClanEdition (no edition.js import here)
   if (isClanId(state?.clanPick?.mine)) return false;
   return woodsOpen(state, catalog);
 }
