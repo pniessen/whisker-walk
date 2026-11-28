@@ -7,5 +7,6 @@ import { createCaveLife } from './cavelifelive.js';
 import { createCrystalMood } from './crystalmood.js';
 import { createCaveErrandLive } from './crystalerrandlive.js';
 import { createCrystalVoice } from './crystalvoice.js'; // beauty pass 9: the cave answers her voice and moves
+import { createCrystalEcho } from './crystalecho.js'; // beauty pass 11: the cave remembers her
 
-Object.assign(ST, { story: Object.freeze({ createCrystalAlive, createCaveLife, createCrystalMood, createCaveErrandLive, createCrystalVoice }) });
+Object.assign(ST, { story: Object.freeze({ createCrystalAlive, createCaveLife, createCrystalMood, createCaveErrandLive, createCrystalVoice, createCrystalEcho }) });
