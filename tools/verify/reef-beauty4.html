@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reef beauty pass 4 picture page</title>
+<!-- The Reef (real build and real life), picture page for beauty pass 4 (stories, seasons and surprises). ?before=1 takes pass 4 away (the pass-3 Reef); season=spring|summer|autumn|winter. NOT in the game's page.
+     URL params: size=WxH (default 960x540). window.__shot(name) with scripts/record-page.mjs. Shots: play play2 visitor trail form octo markers shelf helmet turtle aurora. -->
+<style>html,body{margin:0;background:#0b2a3a;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}body>*:not(canvas){display:none!important}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { scatterTufts } from '/src/world/reefdecor.js';
+  import { loadReefStages } from '/src/world/reefstages.js';
+  const params = new URLSearchParams(location.search);
+  const [W, H] = (params.get('size') || '960x540').split('x').map(Number);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  document.body.prepend(renderer.domElement);
+  await loadReefStages();
+  const { build } = await import('/src/world/reef.js');
+  const P = await import('/src/world/reefplan.js');
+  const { createProgression } = await import('/src/progression.js');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1f6a80);
+  scene.fog = new THREE.Fog(0x3a88a8, 6, 40); // the game's own fog (the depth tint writes its colour)
+  scene.add(new THREE.HemisphereLight(0xcdeeff, 0x2a5a60, 1.6));
+  const sun = new THREE.DirectionalLight(0xfff2d0, 2.4); sun.position.set(-30, 60, 20); scene.add(sun);
+  const area = build(scene, { water: { quality: { name: 'high', shadows: true } } });
+  const memory = { _m: {}, getItem(k) { return this._m[k] ?? null; }, setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+  const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 300);
+  const cat = new THREE.Group(); cat.position.set(0, 0, 30);
+  const player = { perchY: 0, floatY: 0, inputActive: false, kickHeld: false, dir: { x: 0, z: 0 }, halt() {}, clearFloat() {}, inputDirection() { return { x: 0, z: 0 }; } };
+  let life = null; let t = 0;
+  try { life = area.life({ scene, progression: createProgression(memory), player, reducedMotion: params.get('reduced') === '1', visits: 1, doc: null, season: params.get('season') || 'summer' }); } catch (e) { console.warn('no life', e); }
+  const session = { cat, perched: null, perchHold: null, idleTime: 0, fair: { riding: null } };
+  const step = (n) => { for (let i = 0; i < n; i++) { t += 1 / 30; life?.update(1 / 30, t, cat.position, camera, session); session.fair?.update?.(1 / 30, t, { cat, player, session }); } };
+  const look = (pos, tgt, fov = 55) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...pos); camera.lookAt(...tgt); renderer.render(scene, camera); };
+  const Y = (x, z) => P.reefY(x, z);
+  const before = params.get('before') === '1';
+  if (before && life?.tales) { life.tales.dispose(); life.tales.update = () => {}; }
+  const play = (dist = 4.6, up = 2.4, ahead = 3, fov = 55) => { // the play camera: behind and above her, looking a little ahead
+    camera.fov = fov; camera.updateProjectionMatrix();
+    camera.position.set(cat.position.x, cat.position.y + up, cat.position.z + dist);
+    camera.lookAt(cat.position.x, cat.position.y + 0.3, cat.position.z - ahead); renderer.render(scene, camera);
+  };
+  const walk = (x0, z0, x1, z1, secs, swim = 0) => { // she moves in a line; the world is stepped each frame with the camera behind her
+    const n = Math.round(secs * 30);
+    for (let i = 0; i <= n; i++) { const u = i / n; cat.position.set(x0 + (x1 - x0) * u, Y(x0 + (x1 - x0) * u, z0 + (z1 - z0) * u) + swim, z0 + (z1 - z0) * u); camera.position.set(cat.position.x, cat.position.y + 2.4, cat.position.z + 4.6); camera.lookAt(cat.position.x, cat.position.y + 0.3, cat.position.z - 3); step(1); }
+  };
+  const at = (x, z, secs = 2.5, swim = 0) => { walk(x + 0.0, z + 3.5, x, z, secs, swim); };
+  const look6 = (cx, cy, cz, tx, ty, tz, fov = 55) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(cx, cy, cz); camera.lookAt(tx, ty, tz); renderer.render(scene, camera); };
+  const shots = {
+    play: () => { at(-10, 26); step(60); play(4.6, 2.4, 3, 58); },
+    visitor: () => { at(-9, 28, 2.0, 0.8); step(45); look6(-9, Y(-9, 28) + 2.6, 29.5, -9.5, Y(-9, 24) + 3.2, 17, 66); },
+    play2: () => { at(3, 17, 2.5, 0.6); step(60); play(5.0, 2.6, 3, 62); },
+    trail: () => { at(-3, 33); life.tales.force('trail'); step(95); play(4.6, 2.6, 6, 62); },
+    form: () => { at(-10, 27); life.tales.force('form'); step(100); play(4.6, 2.2, 3, 62); },
+    octo: () => { at(-17, 40); step(90); look6(-19.6, Y(-22.5, 35) + 0.7, 37.8, -22.5, Y(-22.5, 35) + 0.35, 35, 45); },
+    markers: () => { at(-3, 34); step(20); look6(-8.5, Y(-9, 35.6) + 1.1, 36.4, -9, Y(-9, 33) + 0.05, 32.8, 62); },
+    shelf: () => { at(40, -34); step(10); look6(41.8, Y(40.5, -39.4) + 1.0, -36.4, 40.5, Y(40.5, -39.4) + 0.3, -39.4, 50); },
+    helmet: () => { at(22, 15.5); step(10); look6(23.6, Y(22, 12.5) + 0.9, 14.6, 22, Y(22, 12.5) + 0.35, 12.5, 50); },
+    turtle: () => { at(-10, 26); step(2000); look6(cat.position.x, cat.position.y + 2.2, cat.position.z + 4.6, cat.position.x + 2, 6, cat.position.z - 24, 62); },
+    aurora: () => { at(0, 20, 2.5, 1.5); step(30); look6(cat.position.x, cat.position.y + 2.2, cat.position.z + 4, cat.position.x, 8.5, cat.position.z - 8, 75); },
+  };
+  window.__shot = (name) => { shots[name]?.(); return name; };
+  window.__scene = scene; window.__area = area; window.__life = life; window.__step = step;
+  window.__ready = true;
+</script>
+</body>
+</html>

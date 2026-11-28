@@ -151,7 +151,7 @@ export function decorGeometries() {
     const tube = 0.13 + 0.04 * it.t;
     put(it, new THREE.TorusGeometry(R, tube, 5, 8, Math.PI), it.x, it.z, -0.05, it.yaw, 0, jit(c1, it));
     for (const [px, py, pr] of [[0, R, 0.1], [-R * 0.7, R * 0.7, 0.08], [R * 0.72, R * 0.68, 0.08]]) put(it, new THREE.OctahedronGeometry(pr, 0).translate(px, py + tube, 0), it.x, it.z, 0, it.yaw, 0, nudge(c1, 0, -0.1, 0.18));
-    for (const fx of [-R, R]) put(it, new THREE.DodecahedronGeometry(tube * 1.8, 0).scale(1, 0.5, 1).translate(fx, 0, 0), it.x, it.z, 0.02, it.yaw, 0, c2); // a foot on each side
+    for (const fx of [-R, R]) put(it, topOnly(new THREE.DodecahedronGeometry(tube * 1.8, 0).scale(1, 0.5, 1).translate(fx, 0, 0)), it.x, it.z, 0.02, it.yaw, 0, c2); // a foot on each side (beauty pass 4: its buried underside is dropped)
   }
   for (const it of d.pile) {
     const stones = D.STONE_TONES[it.zone];
@@ -188,7 +188,7 @@ export function decorGeometries() {
     const r = 0.18 + 0.2 * it.s;
     put(it, new THREE.SphereGeometry(r, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.72, 1), it.x, it.z, -0.02, it.yaw, 0, jit(c1, it));
     for (let i = 0; i < 3; i++) put(it, new THREE.OctahedronGeometry(r * 0.28, 0).translate(Math.cos(i * 2.1 + it.yaw) * r * 0.45, r * 0.62, Math.sin(i * 2.1 + it.yaw) * r * 0.45), it.x, it.z, 0, 0, 0, nudge(c1, 0, -0.1, 0.17));
-    put(it, new THREE.TorusGeometry(r * 0.75, r * 0.07, 3, 8).rotateX(Math.PI / 2).translate(0, r * 0.18, 0), it.x, it.z, 0, 0, 0, c2);
+    put(it, topOnly(new THREE.TorusGeometry(r * 0.75, r * 0.07, 3, 8).rotateX(Math.PI / 2).translate(0, r * 0.18, 0)), it.x, it.z, 0, 0, 0, c2);
     if (it.t > 0.4) for (let i = 0; i < 6; i++) { // a tiny anemone crowning the head: six pale tentacles
       const a = i * 1.05 + it.yaw;
       put(it, new THREE.CylinderGeometry(0.005, 0.012, 0.13, 3, 1, true).translate(0, 0.06, 0).rotateZ(0.5).rotateY(a).translate(Math.cos(a) * r * 0.2, r * 0.66, Math.sin(a) * r * 0.2), it.x, it.z, 0, 0, 0, 0xffe0f0);
