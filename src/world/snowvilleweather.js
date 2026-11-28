@@ -5,6 +5,9 @@
 //   * a SUNNY MORNING THAW (about 06:00 - 10:00): icicles dripping and sparkling, steam off the roofs, puddles shining, birds crossing the sky;
 // and now and then (not twice alike) an EVENT: a gentle BLIZZARD (snow thickens, wind-driven streaks, the lit windows and bulbs glow as halos, bells clink in the gusts, the sky goes grey-blue; the fog
 // stays far enough back that her prompts and the guide arrow read) or, rarely, a SNOWFALL HUSH (the sound ducks to a muffled quiet, huge soft flakes, one distant bell).
+// PASS 13 (weather events and voice): the event list grows by a SNOWFALL (soft big flakes that build over about 100 s, hold, then clear), a short GUST (a 26 s blizzard breath) and, by the morning's own hour, SUNNY DIAMOND DUST
+// (tiny sunlit glints hanging in the cold air). All three ride the same rules as pass 6: `state.kind` is on while an event runs (the coherence rule counts it as the weather event), the glow ask (w.glow) feeds the shared budget, the
+// sound is the capped sleigh bell / village bell and the hush's duck (under it a snowfall only softens the sound a little). The moon's core is now a crescent drawn in the shader (a screen-space disc minus a shifted disc).
 // Reduced motion: the hour's look is still (no streak, drip, bird or event); the lite rungs draw half. Muted: silent. Pure helpers are exported. No Math.random.
 // =============================================================================
 
@@ -18,21 +21,23 @@ const hash = (n, s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul((s | 
 const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (a, b, x) => { const u = c01((x - a) / (b - a)); return u * u * (3 - 2 * u); };
 
-export const EVENTS = Object.freeze({ first: 150, gap: 240, span: 200, dur: Object.freeze({ blizzard: 80, hush: 50 }), ramp: 12 });
+export const EVENTS = Object.freeze({ first: 150, gap: 240, span: 200, dur: Object.freeze({ blizzard: 80, hush: 50, snowfall: 260, gust: 26 }), ramp: 12, ramps: Object.freeze({ blizzard: 12, hush: 12, snowfall: 100, gust: 6 }) });
 export const nightAt = (h) => (h >= 19.5 ? smooth(19.5, 20.5, h) : h < 5 ? 1 : 1 - smooth(5, 6, h)); // 0 .. 1 by the hour of the day (0 .. 24)
 export const morningAt = (h) => smooth(6, 7, h) * (1 - smooth(10, 11, h));
 export const hourOf = (h0, t) => (h0 + t / 3600) % 24;
-export const envAt = (u, dur) => smooth(0, EVENTS.ramp, u) * smooth(0, EVENTS.ramp, dur - u); // an event's swell: in, hold, out
-export const eventKind = (n) => (n % 4 === 3 ? 'hush' : 'blizzard'); // every fourth is the rare hush
+export const envAt = (u, dur, ramp = EVENTS.ramp) => smooth(0, ramp, u) * smooth(0, ramp, dur - u); // an event's swell: in, hold, out (a snowfall's is a long one)
+const CYCLE = Object.freeze(['snowfall', 'blizzard', 'gust', 'hush', 'snowfall', 'gust', 'blizzard', 'hush']);
+export const eventKind = (n) => CYCLE[((n % 8) + 8) % 8]; // the first is the soft snowfall; every fourth is the rare hush
+export const diamondAt = (h) => morningAt(h) * (1 - nightAt(h)) * (1 - smooth(8.8, 10.2, h)); // the sunny diamond-dust morning: 0 .. 1 by the hour (0 .. 24)
 // The weights of the weather at hour h (0 .. 24), event `kind` at swell e: bliz, hush, night, morn (each 0 .. 1) and the look they ask for. Pure.
 export function weatherAt(h, kind = null, e = 0) {
-  const bl = kind === 'blizzard' ? e : 0; const hu = kind === 'hush' ? e : 0; const ni = nightAt(h); const mo = morningAt(h) * (1 - ni);
-  const bg = Math.max(0.22, 1 - 0.32 * bl - 0.06 * hu - 0.72 * ni);
+  const bl = kind === 'blizzard' ? e : kind === 'gust' ? 0.8 * e : 0; const hu = kind === 'hush' ? e : 0; const sn = kind === 'snowfall' ? e : 0; const ni = nightAt(h); const mo = morningAt(h) * (1 - ni); const dd = diamondAt(h) * (1 - 0.8 * Math.max(bl, sn, hu));
+  const bg = Math.max(0.22, 1 - 0.32 * bl - 0.06 * hu - 0.1 * sn - 0.72 * ni);
   return {
-    bl, hu, ni, mo, bg, cool: [1 - 0.14 * bl - 0.45 * ni + 0.06 * mo, 1 - 0.07 * bl - 0.28 * ni + 0.02 * mo, 1 - 0.05 * mo],
-    near: 1 - 0.4 * bl - 0.12 * hu, far: 1 - 0.5 * bl - 0.2 * hu - 0.12 * ni + 0.3 * mo,
-    sun: 1 - 0.42 * bl - 0.12 * hu - 0.7 * ni + 0.3 * mo, fill: 1 - 0.2 * bl - 0.45 * ni, env: 1 - 0.5 * ni - 0.25 * bl,
-    glow: 1 + 0.8 * bl + 0.4 * ni + 0.2 * hu, halo: 1 + 0.6 * bl, cold: Math.max(ni, 0.6 * mo, 0.7 * bl),
+    bl, hu, sn, dd, ni, mo, bg, cool: [1 - 0.14 * bl - 0.05 * sn - 0.45 * ni + 0.06 * mo, 1 - 0.07 * bl - 0.02 * sn - 0.28 * ni + 0.02 * mo, 1 - 0.05 * mo],
+    near: 1 - 0.4 * bl - 0.12 * hu - 0.1 * sn, far: 1 - 0.5 * bl - 0.2 * hu - 0.25 * sn - 0.12 * ni + 0.3 * mo,
+    sun: 1 - 0.42 * bl - 0.12 * hu - 0.15 * sn - 0.7 * ni + 0.3 * mo, fill: 1 - 0.2 * bl - 0.1 * sn - 0.45 * ni, env: 1 - 0.5 * ni - 0.25 * bl - 0.1 * sn,
+    glow: 1 + 0.8 * bl + 0.4 * ni + 0.2 * hu + 0.25 * sn + 0.15 * dd, halo: 1 + 0.6 * bl + 0.15 * sn, cold: Math.max(ni, 0.6 * mo, 0.7 * bl, 0.55 * sn, 0.5 * dd),
   };
 }
 
@@ -46,19 +51,24 @@ export function createWeather({ scene, sun = null, fill = null, audio = null, re
   const w = weatherAt(h0);
   const still = reducedMotion;
   const NS = low ? 70 : 150; const NH = 32; const A1 = NS * 3; const A2 = A1 + NH; const A3 = A2 + 2; const A4 = A3 + 21; const A5 = A4 + 6; const NA = A5 + 14;
-  const NSTAR = low ? 60 : 110; const B1 = NSTAR; const B2 = B1 + 2; const B4 = B2 + 66; const B5 = B4 + 7; const NB = B5 + 7;
+  const NSF = low ? 22 : 46; const NA2 = NA + NSF; // (pass 13: the snowfall's big soft flakes, in layer A after the rest)
+  const NSTAR = low ? 60 : 110; const B1 = NSTAR; const B2 = B1 + 2; const B4 = B2 + 66; const B5 = B4 + 7; const B6 = B5 + 7; const NDD = low ? 16 : 34; const NB = B6 + NDD; // (pass 13: the diamond dust, after the puddles)
   const layer = (n, name, additive, order) => {
     const pos = new Float32Array(n * 3); const col = new Float32Array(n * 4); const scl = new Float32Array(n);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.setAttribute('aS', new THREE.BufferAttribute(scl, 1));
     const m = new THREE.PointsMaterial({ map: dotTexture(), alphaTest: 0.01, size: 1, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 1, depthWrite: false, fog: !additive, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
-    m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aS;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aS;'); };
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aS;\nvarying float vM;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aS;\n\tvM = step(11.0, aS) * step(aS, 15.0);'); // (the moon's core alone is that size)
+      // pass 13: the moon's core is a crescent (a disc less a shifted disc, soft edges), not a dot
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vM;\nvoid main() {').replace('#include <map_particle_fragment>', 'vec2 mq = gl_PointCoord - 0.5; float mc = smoothstep( 0.47, 0.42, length( mq ) ) * smoothstep( 0.3, 0.37, length( mq - vec2( 0.15, 0.1 ) ) );\n\tdiffuseColor *= vM > 0.5 ? vec4( 1.0, 1.0, 1.0, mc ) : texture2D( map, vec2( gl_PointCoord.x, 1.0 - gl_PointCoord.y ) );');
+    };
     const o = new THREE.Points(g, m); o.name = name; o.frustumCulled = false; o.renderOrder = order; o.visible = false;
     Object.assign(o.userData, { noCast: true, noContactShadow: true, noMerge: true });
     scene.add(o);
     return { o, g, m, pos, col, scl, set(i, x, y, z, r, gg, b, a, s) { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; col[i * 4] = r; col[i * 4 + 1] = gg; col[i * 4 + 2] = b; col[i * 4 + 3] = c01(a); scl[i] = a > 0.004 ? s : 0; } };
   };
-  const A = layer(NA, 'snowville:weather', false, 4); const B = layer(NB, 'snowville:sparkle', true, 4);
+  const A = layer(NA2, 'snowville:weather', false, 4); const B = layer(NB, 'snowville:sparkle', true, 4);
   const wrap = (v, c, b) => ((((v - c) % (2 * b)) + 2 * b) % (2 * b)) - b + c;
   const fw = new THREE.Vector3();
   const drips = P.COTTAGES.map((c, i) => { const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); const n = Math.round(c.w * 1.6); const lx = -c.w / 2 - 0.1 + ((c.w + 0.2) * ((i * 5 + 1) % n + 0.5)) / n; const lz = c.d / 2 + 0.36; return { x: c.x + lx * co + lz * s, z: c.z - lx * s + lz * co, y0: P.snowY(c.x, c.z) + c.h - 0.2, ph: hash(i, 8) }; });
@@ -94,11 +104,11 @@ export function createWeather({ scene, sun = null, fill = null, audio = null, re
       else if (!st.kind && t >= st.next) { st.kind = eventKind(st.n); st.t0 = t; st.n++; st.bell = false; }
       if (st.kind && t - st.t0 > EVENTS.dur[st.kind]) { st.last = st.kind; st.kind = null; st.next = t + 240 + 200 * hash(st.n, 3); }
     }
-    const u = st.kind ? t - st.t0 : 0; const e = st.kind ? envAt(u, EVENTS.dur[st.kind]) : 0;
+    const u = st.kind ? t - st.t0 : 0; const e = st.kind ? envAt(u, EVENTS.dur[st.kind], EVENTS.ramps[st.kind]) : 0;
     Object.assign(w, weatherAt(st.hour, st.kind, e));
     look();
-    if (!still) ducking(w.hu);
-    const idle = w.bl + w.hu + w.ni + w.mo < 0.002;
+    if (!still) ducking(Math.max(w.hu, 0.3 * w.sn)); // (the hush's duck; a snowfall only softens the sound a little)
+    const idle = w.bl + w.hu + w.sn + w.ni + w.mo + w.dd < 0.002;
     A.o.visible = !idle && !still; B.o.visible = !idle;
     if (idle) return;
     const cx = catPos?.x ?? 0; const cz = catPos?.z ?? 30; const cy = catPos?.y ?? P.snowY(cx, cz);
@@ -134,6 +144,11 @@ export function createWeather({ scene, sun = null, fill = null, audio = null, re
       const dd = drips[i % drips.length]; const k = (tt * 0.45 + dd.ph * 4 + (i > 6 ? 0.5 : 0)) % 1; const y = k < 0.55 ? dd.y0 - 0.04 * (k / 0.55) : dd.y0 - 0.04 - ((k - 0.55) / 0.45) ** 2 * (dd.y0 - P.snowY(dd.x, dd.z) - 0.1);
       A.set(A5 + i, dd.x + (i > 6 ? 0.35 : 0), y, dd.z, 0.3, 0.6, 1, st.skipThaw || (low && i % 2) ? 0 : w.mo * 0.9, 0.2 + 0.14 * (k < 0.55 ? k / 0.55 : 0.8));
     }
+    for (let i = 0; i < NSF; i++) { // pass 13: the snowfall, big soft flakes that drift down slowly; more of them as it builds (a darker, bluer tint: white would vanish on the snow)
+      const sw = 0.5 * Math.sin(tt * (0.35 + 0.3 * hash(i, 61)) + i * 3.1); const x = wrap(hash(i, 62) * 18 - 9 + sw + SHARED.wx * 0.5 * tt * 0.3, cx, 9); const z = wrap(hash(i, 63) * 18 - 9 + 0.5 * Math.cos(tt * 0.3 + i) + SHARED.wz * 0.5 * tt * 0.3, cz, 9);
+      const top = 7.5; const y = P.snowY(x, z) + top - ((hash(i, 64) * top + (0.7 + 0.5 * hash(i, 65)) * tt) % top); const on = c01((w.sn * 1.15 - i / NSF) * 6);
+      A.set(NA + i, x, y, z, 0.74, 0.84, 1, 0.75 * on * c01((dist(x, y, z) - 1.5) / 2.2) * (1 - 0.3 * c01(y - P.snowY(x, z) - 6)), 0.9 + 0.8 * hash(i, 66));
+    }
     }
     // ---- B (added light): stars, moon, ice sparkle, crust glitter, icicle glints, puddles
     const spark = (ph, rate) => Math.max(0, Math.sin(tt * rate + ph * 62.8)) ** 10;
@@ -143,7 +158,7 @@ export function createWeather({ scene, sun = null, fill = null, audio = null, re
       B.set(i, cam.x + Math.sin(az) * ce * 140, cam.y + Math.sin(el) * 140, cam.z - Math.cos(az) * ce * 140, 0.85 + 0.15 * hash(i, 35), 0.92, 1 - 0.2 * hash(i, 36), w.ni * (0.55 + 0.45 * big) * tw, 0.9 + 1.8 * big);
     }
     const md = { x: -0.28, y: 0.4, z: -0.87 }; const ml = Math.hypot(md.x, md.y, md.z);
-    [[58, 0.36, 0.55, 0.72, 1], [8.6, 1, 1, 0.98, 0.9]].forEach((m, j) => B.set(B1 + j, cam.x + (md.x / ml) * 140, cam.y + (md.y / ml) * 140, cam.z + (md.z / ml) * 140, m[2], m[3], m[4], w.ni * m[1], m[0]));
+    [[58, 0.36, 0.55, 0.72, 1], [13, 1, 1, 0.98, 0.9]].forEach((m, j) => B.set(B1 + j, cam.x + (md.x / ml) * 140, cam.y + (md.y / ml) * 140, cam.z + (md.z / ml) * 140, m[2], m[3], m[4], w.ni * m[1], m[0]));
     for (let i = 0; i < 66; i++) { // ice sparkle on the pond (the first 26) and the snow crust glittering round her
       const pond = i < 26; const a = hash(i, 41) * 6.2832; const r = P.POND.r * 0.88 * Math.sqrt(hash(i, 42));
       const x = pond ? P.POND.x + Math.cos(a) * r : wrap(hash(i, 51) * 18 - 9, cx, 9); const z = pond ? P.POND.z + Math.sin(a) * r : wrap(hash(i, 52) * 18 - 9, cz, 9);
@@ -152,6 +167,10 @@ export function createWeather({ scene, sun = null, fill = null, audio = null, re
     for (let i = 0; i < 7; i++) { // an icicle's glint, and a puddle shining where its drip lands
       const dd = drips[i]; const x = dd.x + 0.3; const z = dd.z + 0.5; B.set(B4 + i, dd.x, dd.y0 - 0.02, dd.z, 1, 1, 0.95, w.mo * spark(dd.ph, 1.7), 0.6);
       B.set(B5 + i, x, P.snowY(x, z) + 0.07, z, 0.6, 0.88, 1, st.skipThaw ? 0 : w.mo * (0.25 + 0.6 * spark(dd.ph * 1.7, 1.2)), 1 + 0.5 * dd.ph);
+    }
+    for (let i = 0; i < NDD; i++) { // pass 13: sunny diamond dust, tiny glints hanging and turning in the cold morning air round her (still glints in reduced motion)
+      const x = wrap(hash(i, 71) * 16 - 8 + 0.25 * Math.sin(tt * 0.2 + i), cx, 8); const z = wrap(hash(i, 72) * 16 - 8 + 0.25 * Math.cos(tt * 0.17 + i * 2), cz, 8); const y = P.snowY(x, z) + 0.5 + 2.4 * hash(i, 73) + 0.15 * Math.sin(tt * 0.5 + i);
+      B.set(B6 + i, x, y, z, 1, 0.96, 0.8, w.dd * (0.25 + 0.75 * spark(hash(i, 74), 0.9 + hash(i, 75))) * (still ? 0.5 : 1) * c01((dist(x, y, z) - 1.2) / 2), 0.2 + 0.22 * hash(i, 76));
     }
     // ---- sound and the aurora's cue
     if (!still && w.bl > 0.3 && gust > 0.85 && t - st.clink > 7) { st.clink = t; clink(audio, st.n * 7 + Math.floor(t)); }

@@ -8,6 +8,7 @@
 //   * Sound (all optional): an owl's hoot from the firs, a far-off sleigh's bells; the wind bed is quieter by night (SHARED.night).
 //   Festival evenings (18-24 Dec, 31 Dec, 1 Jan) are RICH (every slot shows, the lanterns turn amber / rose / gold / ice, the skaters carry lanterns and stay out till 22:00, the lamplighter leaves sparkles);
 //   ordinary days are GENTLER (about two thirds of the slots, warm amber only). One atlas (CanvasTexture: dot, person, bust, star, bar), normal blending with darker, bluer tints (additive washes out on snow).
+//   PASS 13: her meow makes the chimneys puff (the smoke swells for a couple of seconds, SHARED.hear is the cue); the warm pools on the snow (lamps and lane lanterns) use a POOL cell whose lower edge fades out, so no cut shows where the sprite meets the ground.
 //   Reduced motion = still (silhouettes at the windows, smoke fixed, lamps lit, skaters mid-glide, no tour, no twinkle). Lite = fewer slots; the bare rung's gate hides the draw and this skips its frame.
 //   Draws no random number, reads no clock (the hour arrives from the weather, time as `t`). Everything is pooled: nothing grows.
 import * as THREE from 'three';
@@ -25,7 +26,9 @@ export const NIGHT = Object.freeze({
   gentle: 0.67, tour: Object.freeze({ speed: 1.6, pause: 2.4, delay: 5, from: Object.freeze({ x: -7, z: 35 }) }),
   skate: Object.freeze({ rx: 4.6, rz: 3.3, rate: 0.46, on: 52, off: 38 }), owl: Object.freeze({ first: 22, min: 34, span: 40 }), far: Object.freeze({ first: 41, min: 70, span: 60 }),
 });
-const DOT = 0; const PERSON = 1; const BUST = 2; const STAR = 3; const BAR = 4;
+const DOT = 0; const PERSON = 1; const BUST = 2; const STAR = 3; const BAR = 4; const POOL = 5;
+/** How much the chimneys puff, a time `a` seconds after she meowed: 0 before and after, a soft swell between. Pure. */
+export const puffAfter = (a) => (a < 0 || a > 3 ? 0 : Math.sin((a / 3) * Math.PI) ** 2);
 const AMBER = [1, 0.7, 0.3]; const GLOWC = [1, 0.72, 0.35]; const FLAME = [1, 0.92, 0.62]; const SMOKE_DAY = [0.86, 0.89, 0.96]; const SMOKE_NIGHT = [0.52, 0.6, 0.8]; const UNDERLIT = [1, 0.7, 0.45];
 const SIL = [0.012, 0.007, 0.007]; const COAT = [0.016, 0.022, 0.055]; const HAT = [0.008, 0.01, 0.022]; // (vertex colours are linear: these are deep, not black, once drawn)
  const CREAM = [0.96, 0.9, 0.78]; const POLE = [0.06, 0.035, 0.025]; const POOLC = [1, 0.62, 0.26]; const SKIN = [0.95, 0.74, 0.58]; const ICEW = [0.8, 0.92, 1];
@@ -76,7 +79,7 @@ let _atlas = null;
 function atlas() {
   if (_atlas) return _atlas;
   if (typeof document === 'undefined') return null;
-  const cv = document.createElement('canvas'); cv.width = 320; cv.height = 64;
+  const cv = document.createElement('canvas'); cv.width = 384; cv.height = 64;
   const g = cv.getContext('2d'); if (!g) return null;
   const blob = (cx, cy, rx, ry, a = 1) => { g.save(); g.translate(cx, cy); g.scale(rx, ry); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(0.6, `rgba(255,255,255,${a * 0.75})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
   blob(32, 32, 30, 30); // dot
@@ -85,6 +88,7 @@ function atlas() {
   g.beginPath(); g.arc(128 + 32, 25, 11, 0, TAU); g.fill(); g.beginPath(); g.ellipse(128 + 32, 62, 25, 20, 0, 0, TAU); g.fill(); // bust: a head and shoulders
   blob(192 + 32, 32, 26, 3.2); blob(192 + 32, 32, 3.2, 26); blob(192 + 32, 32, 8, 8); // star
   blob(256 + 32, 32, 3.4, 30); // bar: a pole
+  { g.save(); g.beginPath(); g.rect(320, 0, 64, 64); g.clip(); blob(320 + 32, 32, 31, 31); g.globalCompositeOperation = 'destination-out'; const fd = g.createLinearGradient(0, 11, 0, 34); fd.addColorStop(0, 'rgba(0,0,0,0)'); fd.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = fd; g.fillRect(320, 11, 64, 53); g.restore(); } // pool: a soft glow whose lower edge (where it meets the ground) fades out
   const tex = new THREE.CanvasTexture(cv); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
   _atlas = tex; return tex;
 }
@@ -101,7 +105,7 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
   const mat = new THREE.PointsMaterial({ map: atlas(), alphaTest: 0.01, size: 1, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 1, depthWrite: false, fog: true });
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aS;\nattribute float aK;\nvarying float vK;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aS;\n\tvK = aK;');
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vK;\nvoid main() {').replace('#include <map_particle_fragment>', 'diffuseColor *= texture2D( map, vec2( ( gl_PointCoord.x + vK ) * 0.2, 1.0 - gl_PointCoord.y ) );');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vK;\nvoid main() {').replace('#include <map_particle_fragment>', 'diffuseColor *= texture2D( map, vec2( ( gl_PointCoord.x + vK ) * 0.16667, 1.0 - gl_PointCoord.y ) );');
   };
   const pts = new THREE.Points(geo, mat); pts.name = 'snowville:night'; pts.frustumCulled = false; pts.renderOrder = 7;
   Object.assign(pts.userData, { noCast: true, noContactShadow: true, noMerge: true });
@@ -153,14 +157,14 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
     st.silhouettes = sil;
 
     // chimney smoke curling up, lit warm from below by the window glow (a gentler wisp by day)
-    for (let q2 = 0; q2 < 3; q2++) sc[q2] = SMOKE_DAY[q2] + (SMOKE_NIGHT[q2] - SMOKE_DAY[q2]) * eve; const amp = (0.2 + 0.2 * eve) * fl;
+    for (let q2 = 0; q2 < 3; q2++) sc[q2] = SMOKE_DAY[q2] + (SMOKE_NIGHT[q2] - SMOKE_DAY[q2]) * eve; const puff = motion ? puffAfter(t - SHARED.hear) : 0; const amp = (0.2 + 0.2 * eve) * fl * (1 + 1.1 * puff); // (pass 13: her meow makes the chimneys puff)
     for (let ci = 0; ci < nc; ci++) {
       const cm = chim[ci];
       for (let j = 0; j < nPuff; j++) {
         const k = o.smoke + ci * nPuff + j; const u = ((T * 0.1 + j / nPuff + ci * 0.17) % 1 + 1) % 1;
-        const curl = 0.32 * u * Math.sin(u * 9 + ci * 1.7 + j); const lean = u * u * 1.7;
+        const curl = 0.32 * u * Math.sin(u * 9 + ci * 1.7 + j); const lean = u * u * 1.7 * (1 + 0.6 * puff);
         const warm = eve * Math.max(0, 1 - u * 3.2); const a = amp * Math.min(1, u / 0.1) * Math.pow(1 - u, 1.3);
-        set(k, DOT, cm.x + SHARED.wx * lean + curl, cm.y + 3.4 * u, cm.z + SHARED.wz * lean + curl * 0.6, mix3(cA, sc, UNDERLIT, warm), a, 0.45 + 1.15 * u);
+        set(k, DOT, cm.x + SHARED.wx * lean + curl, cm.y + 3.4 * u, cm.z + SHARED.wz * lean + curl * 0.6, mix3(cA, sc, UNDERLIT, warm), a, (0.45 + 1.15 * u) * (1 + 0.35 * puff));
       }
     }
 
@@ -173,12 +177,12 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
       const l = lamps[i]; const on = 0.2 + 0.8 * Math.max(night, tourOn ? L.lit[i] : 0); const flick = 1 + tw * 0.07 * Math.sin(T * 1.9 + i * 2.3); const a = on * flick * fl; glow += on;
       const k = o.lamp + i * 3;
       set(k, DOT, l.x, l.y + 2.78, l.z, GLOWC, 0.46 * a, 2.3); set(k + 1, DOT, l.x, l.y + 2.78, l.z, FLAME, 0.9 * Math.min(1, a), 0.34);
-      set(k + 2, DOT, l.x, l.y + 0.07, l.z, POOLC, 0.13 * a * (0.5 + 0.5 * on), 2.4); // (a faint warm pool: a bigger one would show its cut edge where the sprite meets the snow, so it stays soft and small)
+      set(k + 2, POOL, l.x, l.y + 0.07, l.z, POOLC, 0.2 * a * (0.5 + 0.5 * on), 3.2); // (pass 13: the pool cell fades out at its lower edge, so the pool can be wider with no cut where the sprite meets the snow)
     }
     // the lane's small lanterns (evening only)
     for (let i = 0; i < nLum; i++) {
       const l = lums[i]; const k = o.lum + i * 2; const a = l.on ? Math.min(1, eve * 1.3) * (1 + tw * 0.1 * Math.sin(T * 2.4 + l.ph)) : 0; const c = rich ? FEST_LANT[l.k] : AMBER; glow += a * 0.08;
-      set(k, DOT, l.x, l.y + 0.32, l.z, c, 0.95 * a, 0.3); set(k + 1, DOT, l.x, l.y + 0.07, l.z, c, 0.12 * a * fl, 1.3);
+      set(k, DOT, l.x, l.y + 0.32, l.z, c, 0.95 * a, 0.3); set(k + 1, POOL, l.x, l.y + 0.07, l.z, c, 0.17 * a * fl, 1.8);
     }
     // the lamplighter himself (a coat, a hat, a cream scarf, his pole with its flame, his hand lantern; on a festival evening a few sparkles behind him)
     {

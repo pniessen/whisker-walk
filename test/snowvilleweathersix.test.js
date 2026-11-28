@@ -19,7 +19,7 @@ describe('snowville beauty pass 6: weather and atmosphere as events', () => {
     expect(W.morningAt(8)).toBe(1); expect(W.morningAt(13)).toBe(0); expect(W.morningAt(3)).toBe(0);
     expect(W.hourOf(23.5, 3600)).toBeCloseTo(0.5, 5);
     expect(W.envAt(0, 80)).toBe(0); expect(W.envAt(40, 80)).toBe(1); expect(W.envAt(80, 80)).toBe(0);
-    expect([0, 1, 2, 3].map(W.eventKind)).toEqual(['blizzard', 'blizzard', 'blizzard', 'hush']);
+    expect([0, 1, 2, 3].map(W.eventKind)).toEqual(['snowfall', 'blizzard', 'gust', 'hush']);
     const n = W.weatherAt(13); expect(n.bg).toBe(1); expect(n.sun).toBe(1); expect(n.far).toBe(1); expect(n.glow).toBe(1);
     const b = W.weatherAt(13, 'blizzard', 1); expect(b.far).toBeLessThan(0.6); expect(b.near * 22).toBeGreaterThan(10); expect(b.glow).toBeGreaterThan(1.5);
   });
@@ -68,7 +68,7 @@ describe('snowville beauty pass 6: weather and atmosphere as events', () => {
     for (let t = 1; t < W.EVENTS.first; t += 2) w.update(2, t, p, c); expect(w.state.kind).toBe(null);
     const kinds = []; let was = null;
     for (let t = W.EVENTS.first; t < 6000; t += 1) { w.update(1, t, p, c); if (w.state.kind && w.state.kind !== was) kinds.push(w.state.kind); was = w.state.kind; }
-    expect(kinds.length).toBeGreaterThanOrEqual(6); expect(kinds.slice(0, 4)).toEqual(['blizzard', 'blizzard', 'blizzard', 'hush']); expect(asked).toBe(0);
+    expect(kinds.length).toBeGreaterThanOrEqual(6); expect(kinds.slice(0, 4)).toEqual(['snowfall', 'blizzard', 'gust', 'hush']); expect(asked).toBe(0);
     w.dispose();
   });
   it('reduced motion: the hour looks the same but still, and no event ever starts; lite draws fewer dots', () => {
