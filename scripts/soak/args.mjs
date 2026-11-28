@@ -100,7 +100,7 @@ export function parseSoakArgs(argv, platform = process.platform) {
   if (o.angle && o.gpu !== 'amd') throw new Error('--angle vulkan goes with --gpu amd');
   if (o.plant === 'wronggpu' && o.gpu !== 'amd') throw new Error('--plant wronggpu needs --gpu amd');
   if (o.plant === 'fallback' && !hw) throw new Error('--plant fallback needs --gpu intel or amd');
-  if (hw) o.headed = true; // the hardware lanes are always headed
+  if (hw) o.headed = o.plant !== 'fallback'; // the hardware lanes are always headed, except the fallback plant (headless SwiftShader, lane kept)
   if (!isKnownPlace(o.place)) throw new Error(`unknown place "${o.place}"`);
   if (!isKnownCat(o.cat)) throw new Error(`unknown cat "${o.cat}"`);
   return o;

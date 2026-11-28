@@ -1,12 +1,16 @@
 // Classification v2 (soak plan section 3E) and the GL identity check (gpu rev 2).
 // Pure functions; the driver and the report use them, test/soakclassify.test.js pins them.
 
-export const FATAL_KINDS = Object.freeze(['walk-ended', 'stuck-error', 'stuck-gl-unexpected', 'renderer-crashed', 'oom-emulated', 'hang', 'never-started', 'reload-unexpected', 'resume-failed']);
+export const FATAL_KINDS = Object.freeze(['walk-ended', 'stuck-error', 'stuck-gl-unexpected', 'renderer-crashed', 'hang', 'never-started', 'reload-unexpected', 'resume-failed']);
 export const NON_FATAL_KINDS = Object.freeze(['console-error', 'diag-note', 'external-request', 'expected-stuck']);
+// Info events: an injected fault that was handled, reported but never a warning or a failure. (oom-emulated was fatal
+// before 2026-11-28; the walk not coming back is the fatal part, as resume-failed.)
+export const INFO_KINDS = Object.freeze(['oom-emulated']);
 export const POST_RUN_KINDS = Object.freeze(['leak', 'perf-regression']);
 // Harness problems: they stop the run (within 30 s; display-asleep within 90 s) but never count towards a build verdict.
 export const HARNESS_KINDS = Object.freeze(['gl-fallback', 'gl-wrong-gpu', 'gl-renderer-changed', 'display-asleep']);
 
+export const isInfo = (kind) => INFO_KINDS.includes(kind);
 export const isFatal = (kind) => FATAL_KINDS.includes(kind);
 export const isNonFatal = (kind) => NON_FATAL_KINDS.includes(kind);
 export const isHarness = (kind) => HARNESS_KINDS.includes(kind);

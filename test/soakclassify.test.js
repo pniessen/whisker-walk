@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FATAL_KINDS, NON_FATAL_KINDS, HARNESS_KINDS, countsTowardsVerdict, expectedRenderer, glChanged, glIsSoftware, glVerdict, isFatal, normalizeKind, plantCaught, verdict } from '../scripts/soak/classify.mjs';
+import { FATAL_KINDS, NON_FATAL_KINDS, HARNESS_KINDS, INFO_KINDS, countsTowardsVerdict, expectedRenderer, glChanged, glIsSoftware, glVerdict, isFatal, normalizeKind, plantCaught, verdict } from '../scripts/soak/classify.mjs';
 
 const INTEL = 'ANGLE (Intel, Mesa Intel(R) UHD Graphics P630 (CFL GT2), OpenGL ES 3.2)';
 const AMD_GL = 'ANGLE (AMD, AMD Radeon Pro WX 4100 (radeonsi polaris11 ACO), OpenGL ES 3.2)';
@@ -81,9 +81,16 @@ describe('glChanged', () => {
 
 describe('classification v2', () => {
   it('has the plan table', () => {
-    expect([...FATAL_KINDS].sort()).toEqual(['hang', 'never-started', 'oom-emulated', 'reload-unexpected', 'renderer-crashed', 'resume-failed', 'stuck-error', 'stuck-gl-unexpected', 'walk-ended']);
+    expect([...FATAL_KINDS].sort()).toEqual(['hang', 'never-started', 'reload-unexpected', 'renderer-crashed', 'resume-failed', 'stuck-error', 'stuck-gl-unexpected', 'walk-ended']);
     expect([...NON_FATAL_KINDS].sort()).toEqual(['console-error', 'diag-note', 'expected-stuck', 'external-request']);
     expect([...HARNESS_KINDS].sort()).toEqual(['display-asleep', 'gl-fallback', 'gl-renderer-changed', 'gl-wrong-gpu']);
+  });
+  it('the emulated memory kill is an info event: never fatal, never a warning, never in the verdict; resume-failed is the fatal part', () => {
+    expect(INFO_KINDS).toEqual(['oom-emulated']);
+    expect(isFatal('oom-emulated')).toBe(false);
+    expect(countsTowardsVerdict('oom-emulated')).toBe(false);
+    expect(verdict([{ kind: 'oom-emulated' }])).toBe('green');
+    expect(verdict([{ kind: 'oom-emulated' }, { kind: 'resume-failed' }])).toBe('red');
   });
   it('harness kinds and warnings never count towards the verdict', () => {
     for (const k of HARNESS_KINDS) { expect(countsTowardsVerdict(k)).toBe(false); expect(isFatal(k)).toBe(false); }
