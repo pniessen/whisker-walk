@@ -291,8 +291,8 @@ export function createShadowFit(sun, camera, {
       return groundY;
     },
     // Nothing to release: the rig allocates no GPU resource of its own. The
-    // shadow map belongs to the light, which endWalk's scene teardown already
-    // drops along with the rest of the walk. Present because every session rig
+    // shadow map belongs to the light, and endWalk's scene teardown frees it
+    // (walk.js: shadow.dispose() on every light it meets). Present because every session rig
     // has it and the render loop calls them uniformly.
     dispose() {},
   };

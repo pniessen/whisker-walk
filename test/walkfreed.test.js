@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { walkHarness, areas, anything, envMap, fakeDocument } from './helpers/walkharness.js';
 import { contactShadowTexture } from '../src/render/contactshadows.js';
@@ -50,6 +51,13 @@ function track(scene) {
   };
   scene.traverse((obj) => {
     const holder = holderOf(obj);
+    // A light that casts shadows owns its shadow map, and three frees it only from the light's shadow.dispose(): leaving the
+    // scene does not (a full-rung walk leaked one 2048 px depth map per walk). Headless there is no renderer to make the map,
+    // so a stand-in render target is put where the renderer would put it.
+    if (obj.isLight && obj.castShadow && obj.shadow) {
+      obj.shadow.map ??= new THREE.WebGLRenderTarget(4, 4);
+      add(obj.shadow.map, 'ShadowMap', holder);
+    }
     if (obj.geometry?.isBufferGeometry) add(obj.geometry, 'BufferGeometry', holder);
     const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
     for (const m of mats) {
@@ -149,6 +157,7 @@ function expectFreed(tracked) {
   expect(tracked.filter((r) => r.kind === 'BufferGeometry').length).toBeGreaterThan(100);
   expect(tracked.filter((r) => r.kind === 'Material').length).toBeGreaterThan(100);
   expect(tracked.filter((r) => r.kind === 'Texture').length).toBeGreaterThan(0);
+  expect(tracked.filter((r) => r.kind === 'ShadowMap').length, 'the sun casts a shadow on the high rung').toBeGreaterThan(0);
   const leaked = tracked.filter((r) => !r.freed && !isShared(r)).map(describeRes);
   expect(leaked, 'made by the walk and not freed by endWalk').toEqual([]);
   // and the shared ones are left alone, or the next walk draws with freed maps
