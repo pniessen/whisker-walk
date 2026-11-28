@@ -20,6 +20,7 @@ import * as P from './treehouseplan.js';
 import { rhythm, hourOf } from './treehouseliving.js';
 import { takeVoice, gate } from './treehousecaps.js';
 import { planProps } from './treehouseprops.js';
+import { planEve, createEve, eveFestival, NIGHT_BELL_GAP } from './treehouseeve.js';
 
 const TAU = Math.PI * 2;
 const fr = (v) => v - Math.floor(v);
@@ -89,8 +90,8 @@ export const TEA = Object.freeze({ x: FAR.x + 1.0, z: FAR.z - 0.7, y: FAR.y }); 
 export function teaPlan() {
   const ring = (r, a0, k) => ({ x: TEA.x + Math.cos(a0 + k * 2.094) * r, z: TEA.z + Math.sin(a0 + k * 2.094) * r });
   return {
-    table: { x: TEA.x, y: TEA.y + 0.36, z: TEA.z, size: 1.05 },
-    chairs: [0, 1, 2].map((k) => ({ ...ring(0.72, 0.5, k), y: TEA.y + 0.24, size: 0.66 })),
+    table: { x: TEA.x, y: TEA.y + 0.4, z: TEA.z, size: 1.35 },
+    chairs: [0, 1, 2].map((k) => ({ ...ring(0.72, 0.5, k), y: TEA.y + 0.3, size: 0.84 })),
     lanterns: [-1, 1].map((sg) => ({ x: TEA.x + sg * 0.62, y: TEA.y + 1.2, z: TEA.z + sg * 0.2 })),
     bulbs: Array.from({ length: 6 }, (_, i) => ({ x: TEA.x + Math.cos((i / 6) * TAU) * 0.95, y: TEA.y + 0.95 + 0.06 * Math.sin(i * 2), z: TEA.z + Math.sin((i / 6) * TAU) * 0.95 })),
     kettleSpout: { x: TEA.x + 0.12, y: TEA.y + 0.66, z: TEA.z + 0.02 },
@@ -152,17 +153,22 @@ export function createFest(ctx, env) {
   o.dust = A('s', 2); // (two motes of sawdust)
   const nSift = n(8); const nPuff = n(8); const nDrop = n(4); const tea = !!env.tea; const nSteam = n(5); // pass 12: dust from a bridge, leaf-dust from a landing, leaves from a branch, the tea kettle's steam
   o.sift = A('s', nSift); o.puff = A('s', nPuff); o.drop = A('s', nDrop); o.pop = A('m', 2); if (tea) { o.steam = A('s', nSteam); o.teaB = A('s', 6); o.teaL = A('m', 2); o.teaG = A('g', 3); }
+  // pass 13 (treehouseeve.js): the season's weather event, the night's strings and windows, the festive evening; and a halo and a pale belly and tail tip so a squirrel reads from the play camera
+  const festival = env.festival !== undefined ? env.festival : eveFestival(ctx.holidayDecor, ctx.now ?? new Date(), sd === 2); const L = planEve({ sd, fest: festival, n, trunks: 3 });
+  o.tail = A('s', L.tail); o.silH = A('s', L.sil); o.splash = A('s', L.splash); o.band = A('g', 3 * L.band); o.flakes = A('s', L.flakes); o.sqS = A('s', 4);
+  o.strM = A('m', L.strM); o.trunkM = A('m', L.trunkM); o.sil = A('m', L.sil); o.drops = A('m', L.drops);
+  o.strG = A('g', L.strG); o.trunkG = A('g', L.trunkG); o.winN = A('g', L.winN); o.mistG = A('g', L.mistG); o.sqG = A('g', 2);
 
-  const mk = (count, name, size, map, opacity = 1, cut = 0.02) => {
+  const mk = (count, name, size, map, opacity = 1, cut = 0.02, fog = true) => {
     const pos = new Float32Array(count * 3); const col = new Float32Array(count * 4);
     for (let i = 0; i < count; i++) pos[i * 3 + 1] = -200;
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
-    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map, alphaTest: cut, size, sizeAttenuation: true, vertexColors: true, transparent: true, opacity, depthWrite: false, fog: true }));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map, alphaTest: cut, size, sizeAttenuation: true, vertexColors: true, transparent: true, opacity, depthWrite: false, fog }));
     pts.name = name; pts.frustumCulled = false; pts.castShadow = pts.receiveShadow = false; Object.assign(pts.userData, { noMerge: true, noCast: true, noContactShadow: true }); scene.add(pts);
     return { pts, geo, pos, col };
   };
   const dot = env.dotTexture();
-  const S = mk(Math.max(1, cnt.s), 'treehouse:festsparks', 0.34, dot); const M = mk(Math.max(1, cnt.m), 'treehouse:festfriends', 0.5, dot, 0.95); const G = mk(Math.max(1, cnt.g), 'treehouse:festglow', 1.0, dot, 0.6);
+  const S = mk(Math.max(1, cnt.s), 'treehouse:festsparks', 0.55, dot); const M = mk(Math.max(1, cnt.m), 'treehouse:festfriends', 1.1, dot, 0.95, 0.02, false); const G = mk(Math.max(1, cnt.g), 'treehouse:festglow', 2.4, dot, 0.8, 0.02, false);
   // the tea party's two little Points (a painted table, painted chairs; billboards that always face her), made only on the rare walks that have it
   const doc = ctx.doc ?? (typeof document !== 'undefined' ? document : null);
   const paint = (w, h, fn) => { if (!doc) return dot; const cv = doc.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); fn(g); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return tx; };
@@ -173,7 +179,8 @@ export function createFest(ctx, env) {
   const away = (G, i) => { G.pos[i * 3 + 1] = -200; G.col[i * 4 + 3] = 0; };
   const awayRange = (G, i0, c) => { for (let i = i0; i < i0 + c; i++) away(G, i); };
 
-  const rh = rhythm(0, {}); let lastClock = -99; let part = 1; let dim = 1; let nightK = 0; let dusk = 0;
+  const ef = { dusk: 0, dim: 1, night: 0, rh: null, sway: 0, pulse: 0 };
+  const rh = rhythm(0, {}); ef.rh = rh; let lastClock = -99; let part = 1; let dim = 1; let nightK = 0; let dusk = 0;
   function clock(t) { // the day's four weights, read every 5 s (the walk's own clock rule)
     if (t - lastClock < 5 && lastClock >= 0) return; lastClock = t; rhythm(hourOf(ctx), rh); part = partOf(rh);
     nightK = rh.night; dim = 1 - 0.5 * rh.night; dusk = Math.min(1, rh.gold * 0.8 + rh.night);
@@ -242,7 +249,7 @@ export function createFest(ctx, env) {
     } else {
       for (let i = 0; i < nFrost; i++) { // frost glinting on the rail tops
         const f = FROST[i]; const tw = still ? 0.8 : 0.3 + 0.7 * Math.max(0, Math.sin(t * 0.8 + hx(i, 4) * TAU)) ** 2;
-        put(S, o.frost + i, f.x, f.y + 0.02, f.z, 0.88, 0.95, 1, alive(i, 15) ? tw : 0);
+        put(S, o.frost + i, f.x, f.y + 0.02, f.z, 0.88, 0.95, 1, alive(i, 15) ? Math.max(tw, 0.95 * EV.out.winter) : 0);
       }
       for (let w = 0; w < 3; w++) { const q = WINDOWS[w]; put(G, o.win + w, q.x, q.y, q.z, 1, 0.72, 0.35, alive(w, 16) ? Math.min(0.95, 0.28 + 0.6 * (rh.gold + rh.night)) * (still ? 1 : 0.93 + 0.07 * Math.sin(t * 1.7 + w)) : 0); }
     }
@@ -275,14 +282,18 @@ export function createFest(ctx, env) {
   let nextSq = GAPS.first + 12; let nextBell = 0; let nextPeek = GAPS.first + 30; let sqCount = 0; let peekCount = 0;
   const pk = { on: false, t0: 0, side: 1, ux: 0, uz: 1, k: 0 }; let stillFor = 0;
   const free = (t) => !still && !busy() && gate.visitor > 0 && !sq.on && !pk.on && rh.night < 0.5 && t > GAPS.first;
+  function sqLook(j, bx, by, bz, tx, ty, a) { // pass 13: a warm halo behind it, a pale belly and a pale tail tip, so it reads as a squirrel from the play camera
+    put(G, o.sqG + j, bx, by + 0.1, bz, 1, 0.72, 0.4, a * 0.4); put(S, o.sqS + j * 2, bx, by - 0.02, bz, 0.95, 0.9, 0.78, a); put(S, o.sqS + j * 2 + 1, tx, ty + 0.12, bz, 0.98, 0.9, 0.7, a);
+  }
   function drawSquirrel(t, dt) {
-    if (!sq.on) { away(M, o.sq); away(M, o.sq + 1); return; }
+    if (!sq.on) { away(M, o.sq); away(M, o.sq + 1); away(G, o.sqG); away(S, o.sqS); away(S, o.sqS + 1); return; }
     const len = CUM[sq.li].at(-1); const age = t - sq.t0; let a = 1;
     if (sq.rest === 0) { sq.p += (sq.dir * 3.4 * dt) / len; if (sq.p >= 0.96 || sq.p <= 0.04 || age > 15) { sq.p = Math.min(0.96, Math.max(0.04, sq.p)); sq.rest = t; } }
-    const sitting = sq.rest > 0; if (sitting) { a = 1 - sm((t - sq.rest - 2.2) / 0.8); if (a <= 0) { sq.on = false; away(M, o.sq); away(M, o.sq + 1); return; } }
+    const sitting = sq.rest > 0; if (sitting) { a = 1 - sm((t - sq.rest - 2.2) / 0.8); if (a <= 0) { sq.on = false; away(M, o.sq); away(M, o.sq + 1); away(G, o.sqG); away(S, o.sqS); away(S, o.sqS + 1); return; } }
     railAt(sq.li, sq.p, 0.5, live); const hop = sitting ? 0 : 0.06 * Math.abs(Math.sin(age * 12)); const tail = sitting ? 0.05 * Math.sin(t * 5) : 0;
     put(M, o.sq, live.x, live.y + 0.07 + hop, live.z, 0.54, 0.35, 0.2, a);
     put(M, o.sq + 1, live.x - 0.04 + tail, live.y + 0.22 + hop, live.z - sq.dir * 0.0, 0.78, 0.58, 0.38, a); // bushy tail up
+    sqLook(0, live.x, live.y + 0.07 + hop, live.z, live.x - 0.04 + tail, live.y + 0.22 + hop, a);
   }
   function drawBell(t) {
     const age = t - ringAt; const on = age >= 0 && age < 2.6;
@@ -326,10 +337,11 @@ export function createFest(ctx, env) {
     Object.assign(pop, { on: true, t0: t, ux: dx / d, uz: dz / d, x: best.x + (dx / d) * (best.r + 0.12), z: best.z + (dz / d) * (best.r + 0.12) });
   }
   function drawPop(t) {
-    if (!pop.on) { away(M, o.pop); away(M, o.pop + 1); return; }
+    if (!pop.on) { away(M, o.pop); away(M, o.pop + 1); away(G, o.sqG + 1); away(S, o.sqS + 2); away(S, o.sqS + 3); return; }
     let age = t - pop.t0; if (age < 2.9 && cat.ok && Math.hypot(cat.x - pop.x, cat.z - pop.z) < 1.5) { pop.t0 = t - 2.9; age = 2.9; } // she comes close: it ducks
-    if (age > 3.5) { pop.on = false; away(M, o.pop); away(M, o.pop + 1); return; }
+    if (age > 3.5) { pop.on = false; away(M, o.pop); away(M, o.pop + 1); away(G, o.sqG + 1); away(S, o.sqS + 2); away(S, o.sqS + 3); return; }
     const k = sm(age / 0.5) * (1 - sm((age - 2.9) / 0.5)); const gy = ctx.ground?.y ? ctx.ground.y(pop.x, pop.z) : 0; const twitch = 0.05 * Math.sin(age * 7);
+    sqLook(1, pop.x, gy + 0.05 + 0.2 * k, pop.z, pop.x - pop.ux * 0.08 + twitch, gy + 0.2 + 0.28 * k, k);
     put(M, o.pop, pop.x, gy + 0.05 + 0.2 * k, pop.z, 0.54, 0.35, 0.2, k); put(M, o.pop + 1, pop.x - pop.ux * 0.08 + twitch, gy + 0.2 + 0.28 * k, pop.z - pop.uz * 0.08, 0.78, 0.58, 0.38, k);
   }
   function drawTea(t) {
@@ -392,11 +404,15 @@ export function createFest(ctx, env) {
       if (d > 5.5 && d < 13) { nextPeek = t + GAPS.peek; peekCount++; if (hx(peekCount, 41) < 0.6) Object.assign(pk, { on: true, t0: t, side: hx(peekCount, 42) < 0.5 ? -1 : 1, ux: dx / d, uz: dz / d }); }
     }
   }
-  clock(0); drawSeason(0); drawEvent(0); drawProps(0); drawSquirrel(0, 0); drawBell(0); drawPeek(0); drawBursts(0); drawPop(0); drawTea(0); for (const Gx of PTS) { Gx.geo.attributes.position.needsUpdate = true; Gx.geo.attributes.color.needsUpdate = true; }
+  const EV = createEve({ S, M, G, put, o, L, still, sd, fest: festival, ground: ctx.ground, railAt, trees: [TREES[0], TREES[7], TREES[8]], windows: WINDOWS, decks: P.DECKS, seed: ctx.roomSeed ?? 0, forced: ctx.eve ?? null });
+  const drawEve = (t) => { ef.dusk = dusk; ef.dim = dim; ef.night = nightK; ef.sway = swayAt(t); ef.pulse = still ? 0 : pulseAt(t); EV.draw(t, ef, gate.eve, cat); };
+  let nextNightBell = 20;
+  clock(0); drawEve(0); drawSeason(0); drawEvent(0); drawProps(0); drawSquirrel(0, 0); drawBell(0); drawPeek(0); drawBursts(0); drawPop(0); drawTea(0); for (const Gx of PTS) { Gx.geo.attributes.position.needsUpdate = true; Gx.geo.attributes.color.needsUpdate = true; }
 
   let lastX = 0; let lastZ = 0; let haveLast = false;
   return {
-    counts: { s: cnt.s, m: cnt.m, g: cnt.g, season: SEASON_NAMES[sd] },
+    counts: { s: cnt.s, m: cnt.m, g: cnt.g, season: SEASON_NAMES[sd], festival: festival?.kind ?? null },
+    get eveOn() { return EV.out.wx > 0.05; }, eve: EV.out,
     state: { sq, pk, pop, bst, get ringAt() { return ringAt; }, get meowAt() { return meowAt; } },
     /** she meowed: the next frame answers (the bell's soft echo, the lanterns' pulse, a chick's call, maybe a squirrel) */
     meow() { if (!still) meowPending = true; },
@@ -408,7 +424,8 @@ export function createFest(ctx, env) {
         stillFor = cat.speed < 0.3 ? stillFor + dt : 0; cat.x = catPos.x; cat.y = catPos.y; cat.z = catPos.z; cat.ok = true; lastX = catPos.x; lastZ = catPos.z; haveLast = true;
       } else cat.ok = false;
       moves(t, session); surprises(t);
-      drawSeason(t); drawEvent(t); drawProps(t); drawSquirrel(t, dt); drawBell(t); drawPeek(t); drawBursts(t); drawPop(t); drawTea(t);
+      if (rh.night > 0.6 && t >= nextNightBell && !busy() && t - ringAt > 3.2) { nextNightBell = t + NIGHT_BELL_GAP * (0.8 + 0.5 * hx(Math.floor(t), 9)); ring(t, true); } // a distant bell now and then at night
+      drawEve(t); drawSeason(t); drawEvent(t); drawProps(t); drawSquirrel(t, dt); drawBell(t); drawPeek(t); drawBursts(t); drawPop(t); drawTea(t);
       for (const Gx of PTS) { Gx.geo.attributes.position.needsUpdate = true; Gx.geo.attributes.color.needsUpdate = true; }
     },
     /** she has landed: lanterns and the swing sway (harder the nearer she is), a tiny ting */

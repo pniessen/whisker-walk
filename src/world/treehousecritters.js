@@ -434,7 +434,7 @@ export function createTreehouseCritters(ctx) {
         const want = t < hear.owl.hear ? Math.max(-1, Math.min(1, ((Math.atan2(catPos.x - OWL.x, catPos.z - OWL.z) - OWL.yaw + Math.PI * 3) % TAU) - Math.PI)) : 0;
         owlTurn += (want - owlTurn) * Math.min(1, 3 * d);
       }
-      setEvents({ wx: !!sky && (sky.rk > 0.3 || sky.storm > 0.3), voice: react.fx.flare > 0.15, gold: vista.gold > 0.05, visitor: !!sky && sky.uniforms.uNt.value > 0.5 && vista.gold < 0.05 }); // pass 10: at most two event effects at once (treehousecaps.js)
+      setEvents({ wx: !!sky && (sky.rk > 0.3 || sky.storm > 0.3), voice: react.fx.flare > 0.15, gold: vista.gold > 0.05, visitor: !!sky && sky.uniforms.uNt.value > 0.5 && vista.gold < 0.05, eve: !!fest?.eveOn }); // pass 10: at most two event effects at once (treehousecaps.js)
       if (!reducedMotion) draw(t);
       drawReact(t, catPos, session, camera);
       if (sky && catPos && sky.reaction.landedAt !== seenLand) { // she has just landed: a shower of leaves from the boughs over her and a soft thump (the leaves only when motion is allowed)
