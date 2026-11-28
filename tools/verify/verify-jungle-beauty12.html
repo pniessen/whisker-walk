@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jungle Lodge beauty pass 12 picture page (play camera: rain after the canopy, the field desk, the muddy prints)</title>
+<!-- Jungle Lodge beauty pass 12 picture page: the REAL build and life at the walk's own camera. Shots: desk (herbs + field journal), prints (path), drip (just after a shower: leaf drops, puddle rings, frog throats; drip-late = 6 s on), and the five vistas of pass 7 at hr (blown-pixel checks). URL: size=WxH, tier=high|low|lite, hr=day phase (0.3 noon, 0.54 golden hour). NOT in the game's page. -->
+<style>html,body{margin:0;background:#1c3a24;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier } from '/src/render/textures.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { facingYaw } from '/src/traversal.js';
+  import { applyDusk, duskEnv, tintDuskLawn } from '/src/render/dusk.js';
+  import { effectiveWear } from '/src/suithook.js';
+  import { mergeStaticProps } from '/src/render/mergeprops.js';
+  import { build } from '/src/world/jungle.js';
+  import { ST, loadJungleStages } from '/src/world/junglestages.js';
+  import { drawWing } from '/src/world/junglewingparts.js';
+  import { drawPolish } from '/src/world/junglepolish.js';
+  import { drawHouse } from '/src/world/junglehouse.js';
+  import { drawFoliage } from '/src/world/junglefoliage.js';
+  import { drawProps } from '/src/world/jungleprops.js';
+  import { drawCarpet } from '/src/world/junglecarpet.js';
+  import { sparklePlan } from '/src/world/junglesparkle.js';
+  import { VISTAS } from '/src/world/junglebeauty7.js';
+  import { creaturePlan } from '/src/world/junglebeauty5.js';
+  import { createRainSchedule, RAIN_SEED } from '/src/world/jungleplan.js';
+  import * as P from '/src/world/jungleplan.js';
+  import { createProgression } from '/src/progression.js';
+  import { createDiscoveryLog } from '/src/discoveries.js';
+  import { createFx } from '/src/fx.js';
+
+  const params = new URLSearchParams(location.search);
+  const [W0, H0] = (params.get('size') || '960x540').split('x').map(Number);
+  const TIER = params.get('tier') || 'high';
+  const DT = 1 / 30;
+  const tier = TIER === 'lite' ? { name: 'low', rung: 5, shadows: false, envIntensity: 0.3 } : TIER === 'low' ? { name: 'low', rung: 3, shadows: true, envIntensity: 0.3 } : { name: 'high', shadows: true, envIntensity: 0.3 };
+  let W = W0, H = H0;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = tier.shadows; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+  document.body.prepend(renderer.domElement);
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun(); scene.add(sun);
+  const fill = createFill(0x8d8c93); scene.add(fill);
+  await loadJungleStages();
+  const area = build(scene);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  tintDuskLawn({ ground: scene.children.filter((c) => c.isMesh && (c.userData.ground || c.userData.duskTint)), grass: null, look });
+  scene.environmentIntensity = duskEnv(scene.environmentIntensity, look);
+  const ground = area.ground;
+  const wear = effectiveWear({ collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null }, 'jungle');
+  const cat = buildCat('tabby', wear); scene.add(cat);
+  const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 300);
+  const shadows = tier.shadows ? createShadowFit(sun, camera, { radius: 20, mapSize: tier.rung >= 3 ? 1024 : 2048 }) : null;
+  sun.shadow.bias = SUN_BIAS; sun.castShadow = tier.shadows;
+  assignShadowCasters(scene);
+  mergeStaticProps(scene);
+  const fx = createFx(scene, { reducedMotion: false });
+  const store = new Map();
+  const STEP = Number(params.get('step') ?? 2);
+  const progression = createProgression({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) });
+  const log = createDiscoveryLog(progression); log.startWalk();
+    const player = { floatY: 0 };
+  const life = area.life({ roomSeed: 7, sendEvent: () => {}, scene, sun, fill, ground, reducedMotion: false, tier, progression, log, audio: null, doc: document, win: window, clock: () => 250, visits: 3, player, season: params.get('season') || null });
+  let t = 0;
+  const CY = { v: 0 }; let walk = null; // walk: { x0, z0, dx, dz, speed, n, i }
+  const follow = () => {
+    const cy = CY.v; const p = 0.18; const back = 4.5 * Math.cos(p); const cp = cat.position;
+    camera.position.set(cp.x + Math.sin(cy) * back, cp.y + 2.2 + 4.5 * Math.sin(p) * 0.9, cp.z + Math.cos(cy) * back); camera.lookAt(cp.x, cp.y + 0.7, cp.z);
+  };
+  function frame() {
+    t += DT;
+    if (walk && walk.i < walk.n) { walk.i++; const x = walk.x0 + walk.dx * walk.speed * DT * walk.i; const z = walk.z0 + walk.dz * walk.speed * DT * walk.i; cat.position.set(x, ground.y(x, z), z); }
+    follow();
+    life.update(DT, t, cat.position, camera, { hopLift: 0 });
+    fx.update(DT, camera);
+    const moving = walk && walk.i < walk.n;
+    animateCat(cat, moving ? 'walk' : 'idle', t, moving ? walk.speed : 0, false);
+    if (shadows) shadows.update(0, DT);
+    renderer.render(scene, camera);
+  }
+  const settle = (n) => { for (let i = 0; i < n; i++) frame(); };
+  const hr = params.get('hr') || '0.3';
+  const sched = createRainSchedule((7 ^ RAIN_SEED) >>> 0); const bow = sched.cycleAt(0).bowAt;
+  const fr = creaturePlan().frogs[0];
+  const SPOTS = { desk: { x: -9.8, z: 25.6, fx: -10.0, fz: 19.0 }, journal: { x: -7.4, z: 25.8, fx: -8.3, fz: 21.5 }, prints: { x: -4.2, z: 27.8, fx: -4.0, fz: 22.0 }, drip: { x: fr.x + 2.9, z: fr.z + 2.9, fx: fr.x, fz: fr.z, t0: bow - 5, after: 2.2 }, 'drip-late': { x: fr.x + 2.9, z: fr.z + 2.9, fx: fr.x, fz: fr.z, t0: bow - 5, after: 5.5 } };
+  window.__shot = (name) => {
+    const V0 = SPOTS[name] || VISTAS.find((q) => q.id === name); if (!V0) throw new Error('no shot ' + name); const V = V0;
+    const dx = V.fx - V.x, dz = V.fz - V.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
+    CY.v = Math.atan2(-ux, -uz); cat.position.set(V.x, ground.y(V.x, V.z), V.z); cat.rotation.set(0, facingYaw(ux, uz), 0);
+    t = V.t0 !== undefined ? V.t0 : 420 * Number(hr); W = W0; H = H0; renderer.setSize(W, H); camera.aspect = W / H; camera.updateProjectionMatrix();
+    walk = null; settle(V.t0 !== undefined ? Math.round((V.after + 5) / DT) : 80);
+    if (V.t0 !== undefined) console.warn(JSON.stringify(window.__dbg()));
+    return name;
+  };
+  window.__dbg = () => { const p = scene.getObjectByName('jungle:afterrain'); const a = p.geometry.attributes.aA.array; let n = 0; for (const v of a) if (v > 0.01) n++; const act = []; const v = new THREE.Vector3(); for (let i = 0; i < a.length; i++) if (a[i] > 0.01) { v.fromArray(p.geometry.attributes.position.array, i * 3); const wy = v.y; v.project(camera); act.push([i, +a[i].toFixed(2), Math.round((v.x * 0.5 + 0.5) * W), Math.round((0.5 - v.y * 0.5) * H), +wy.toFixed(2), +p.geometry.attributes.aSize.array[i].toFixed(2)]); } return { act: act.slice(0, 40), visible: p.visible, n, total: a.length, t, bow, strength: sched.intensity(t) }; };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
+</body>
+</html>

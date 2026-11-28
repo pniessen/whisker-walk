@@ -121,7 +121,8 @@ export function beauty4Parts() {
   { const [a, b] = STORY_SPOTS.prints; const n = 6; const dx = b[0] - a[0]; const dz = b[1] - a[1]; const yaw = Math.atan2(dx, dz);
     for (let i = 0; i < n; i++) {
       const u = i / (n - 1); const side = i % 2 ? 1 : -1; const x = a[0] + dx * u + Math.cos(yaw) * 0.22 * side; const z = a[1] + dz * u - Math.sin(yaw) * 0.22 * side; const y = P.jungleY(x, z) + 0.05;
-      put(pad(4).scale(0.1, 1, 0.12).translate(0, 0, 0), 0x6a4a2a, x, y, z, yaw, i); for (const sx of [-1, 1]) put(pad(3).scale(0.045, 1, 0.045).translate(sx * 0.075, 0, 0.14), 0x6a4a2a, x, y, z, yaw);
+      const K = 1.7; // pass 12: the muddy prints read at the walk's camera now (1.7 times the size, a darker mud: they were olive-on-olive dots)
+      put(pad(4).scale(0.1 * K, 1, 0.12 * K).translate(0, 0, 0), 0x45301a, x, y, z, yaw, i); for (const sx of [-1, 1]) put(pad(3).scale(0.045 * K, 1, 0.045 * K).translate(sx * 0.075 * K, 0, 0.14 * K), 0x45301a, x, y, z, yaw);
     } }
   // the river bank: a fishing pole leaning on the bank with its line, a bucket with two fish, and a straw hat
   { const [x, z] = STORY_SPOTS.bank; const y = P.jungleY(x, z);
