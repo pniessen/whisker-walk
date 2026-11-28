@@ -153,7 +153,7 @@ const NEAR_ROCKS = (x, z) => {
   return r(P.GULL_ROCK, 2.2) || r(P.PINNACLE, 2.2);
 };
 
-export function createLighthouseAlive({ scene, reducedMotion = false, tier = null, sound = null, seed = null, wonder = null, tone = null, night = 0, wx = null } = {}) {
+export function createLighthouseAlive({ scene, reducedMotion = false, tier = null, sound = null, seed = null, wonder = null, tone = null, night = 0, wx = null, tideRef = null } = {}) {
   const W = wx ?? { storm: 0, fog: 0, sunset: 0, stars: 0 }; // the weather's state (lighthouseweather.js), read each frame
   const low = tier?.name === 'low';
   const TN = tone && tone.length === 3 ? tone : [1, 1, 1]; // the hour's colour (lighthouseday.js): the glints, sheen and lanterns follow the same clock as the sky
@@ -386,7 +386,7 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
 
   function update(t, dt, camera, beamA, glowK, catPos) {
     react(dt, t, catPos);
-    tide = still ? 0 : Math.sin((t * TAU) / TIDE_PERIOD);
+    tide = (still ? 0 : 0.5 * Math.sin((t * TAU) / TIDE_PERIOD)) + (tideRef ? 1.5 * tideRef.v : 0); // (pass 11: the real tide lifts or lowers it)
     // gulls
     placeGulls(t);
     // foam: rows slide to the shore, swell then thin out; broken by each piece's own length and wobble

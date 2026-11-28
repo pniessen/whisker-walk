@@ -1,0 +1,136 @@
+// =============================================================================
+// LIGHTHOUSE POINT: BEAUTY PASS 11 (2026-11-28), the tide and the keeper's day. NET ZERO triangles, no mesh, no caster, no light, no collider, no word, no gameplay effect, no progress.
+// Two pooled Points (one soft-edged solid, one additive), fixed slots only, nothing is made or grown while she walks:
+//   TIDE     a slow tide by the real clock (about 12.4 h). At low tide the five rock pools show starfish and tiny crabs, the strand takes a wet sheen; at high tide the waves reach
+//            higher up the beach (lighthousealive.js reads `ref.v`, -1 low .. 1 high, to move its foam and wet band). The pools' own water is not touched.
+//   THE DAY  the keeper's routine in small ways: washing on the line in the morning, a lantern at the cottage door from dusk, a cup of tea steaming on the bench at tea time, the
+//            keeper's cat asleep on the step at night.
+//   THE FERRY a far ferry crosses the east sea on a slow loop, lit at dusk, with ONE soft horn at the middle of a crossing (the shared four-accent cap: sound.ferry -> accent).
+//   THE BOTTLE on a rare walk (a hash of the room seed) a bottle washes up on the strand, glints, and a small paper sprite drifts back out. Nothing to pick up.
+// Clock: the real hour comes in (`hour`) and the walk's own seconds add to it; no Date here. `clock: 'off'` freezes it at `hour` (the tests and the picture page). The
+// shared caps (lighthousecaps.js): glow 'tide' (the additive points), event level 'surprise' raised by the ferry, the horn takes an accent slot. Reduced motion: still
+// poses (no bob, no steam, no drift, no horn). Lite: no sheen, no wet sand. No random number: a hash of a counter.
+// =============================================================================
+import * as THREE from 'three';
+import { dotTex } from './lighthouseweather.js';
+import { POOLS as PLAN_POOLS } from './lighthouseplan.js';
+
+const POOLS = PLAN_POOLS.map((q) => [q.x, q.z, q.r]); // the plan's six rock pools (x, z, radius)
+
+const TAU = Math.PI * 2;
+const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const band = (h, a, b, f = 0.6) => sst((h - a) / f) * sst((b - h) / f); // 1 inside [a, b] hours, easing over f hours at each end
+export const TD = Object.freeze({ period: 12.42, high: 6.2, ferryEvery: 330, ferrySpan: 150, ferryX: 60, ferryZ: 60, bottleEvery: 4, bottleAt: 25, bottleLife: 80 });
+const LINE = Object.freeze({ x: -37.8, y: 7.8, z: [-6.4, -5.85, -5.3] }); // the washing line west of the cottage (its four cloths fill the first half)
+const LAMP = Object.freeze({ x: -29.3, y: 7.95, z: -6.2 }); // beside the cottage door
+const STEP = Object.freeze({ x: -28.7, y: 6.12, z: -7.4 }); // the cottage door's step
+const MUG = Object.freeze({ x: -12.05, y: 6.56, z: -5.5 }); // on the bench's seat
+const CLOTH = Object.freeze([[0.86, 0.74, 0.94], [0.62, 0.9, 0.74], [0.98, 0.72, 0.78]]);
+
+/** The tide, 1 at high water and 0 at low, from the hour. Pure. */
+export const tideAt = (hour) => 0.5 + 0.5 * Math.cos(((hour - TD.high) / TD.period) * TAU);
+/** The keeper's day, each 0..1, from the hour. Pure. */
+export function dayAt(hour) {
+  const h = ((hour % 24) + 24) % 24;
+  return { wash: band(h, 6.8, 11.6), tea: band(h, 15.4, 16.8, 0.3), dusk: Math.max(band(h, 17.4, 24.4, 0.8), band(h + 24, 17.4, 24.4, 0.8), band(h, 0, 6.2, 0.8)), sleep: Math.max(band(h, 20.5, 24.5, 0.8), band(h + 24, 20.5, 24.5, 0.8), band(h, 0, 5.2, 0.8)) };
+}
+/** Whether a walk in room `seed` finds the bottle (rare). Pure. */
+export const bottleWalk = (seed) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * 3 + 17) * TD.bottleEvery) === 0;
+/** The ferry's place in the loop at walk second t: { on, k 0..1 along the crossing }. Pure. */
+export function ferryAt(t, still = false) {
+  if (still) return { on: true, k: 0.4 };
+  const ph = (t + 70) % TD.ferryEvery; return { on: ph < TD.ferrySpan, k: ph / TD.ferrySpan };
+}
+
+export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, seed = null, reducedMotion = false, lite = false, bottle = null } = {}) {
+  const motion = !reducedMotion; const frozen = clock === 'off'; const gy = (x, z) => (ground?.y ? ground.y(x, z) : 0);
+  const NS = lite ? 32 : 64; const NG = lite ? 10 : 22; const N = NS + NG;
+  const ref = { v: 0, level: 0.5 }; // v: -1 low .. 1 high, read by the sea's foam (lighthousealive.js)
+  const st = { hour: Number.isFinite(+hour) ? +hour : 12, tide: 0.5, day: dayAt(12), ferry: 0, horned: -1, bottle: 0, bottleOn: bottle === 'now' || bottleWalk(seed), counts: { horn: 0 } };
+  const forced = tide !== null && tide !== undefined && tide !== '' && Number.isFinite(+tide) ? +tide : null;
+  const pos = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const col = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const siz = [new Float32Array(NS), new Float32Array(NG)];
+  let nS = 0; let nG = 0; let disposed = false; let gw = 0;
+  const put = (add, x, y, z, s, r, g, b) => { // one point of a frame (hidden when its size is 0)
+    const a = add ? 1 : 0; const i = add ? nG++ : nS++; if (i >= (add ? NG : NS)) return;
+    pos[a][i * 3] = x; pos[a][i * 3 + 1] = y; pos[a][i * 3 + 2] = z; siz[a][i] = s; const q = add ? 1 : 2.2; col[a][i * 3] = r ** q; col[a][i * 3 + 1] = g ** q; col[a][i * 3 + 2] = b ** q; // (vertex colours are linear: the solids' sRGB-ish picks are lowered to read as painted)
+  };
+
+  function frame(t, gk) {
+    nS = 0; nG = 0; gw = 0;
+    const T = st.tide; const low = sst((0.5 - T) / 0.4); const D = st.day;
+    // THE POOLS at low tide: two starfish and a tiny crab at each, the crab sidling a little; the strand's wet sheen
+    if (low > 0.02) for (let p = 0; p < POOLS.length; p++) {
+      const [x, z, r] = POOLS[p]; const y = gy(x, z) + 0.2;
+      for (let s = 0; s < 2; s++) { const a = hash(p * 5 + s) * TAU; const d = r * (0.15 + 0.4 * hash(p * 7 + s)); put(0, x + Math.cos(a) * d, y, z + Math.sin(a) * d, 0.8 * low, s ? 0.95 : 0.72, s ? 0.4 : 0.22, s ? 0.12 : 0.4); }
+      const w = motion ? Math.sin(t * 0.5 + p * 1.7) : 0; const a = hash(p * 11) * TAU; put(0, x + Math.cos(a) * r * 0.45 + w * 0.3, y + 0.03, z + Math.sin(a) * r * 0.45, 0.56 * low, 0.8, 0.12, 0.08);
+      if (!lite) { put(1, x, y + 0.04, z, 1.4 * low, 0.5, 0.62, 0.7); gw += 0.02 * low; } // (a wet shine on the pool's rim)
+    }
+    if (!lite && low > 0.02) for (let i = 0; i < 10; i++) { // wet sand: sheen glints low down the strand, twinkling
+      const z = -2 + i * 4.6; const x = 34.6 - low * 1.4 + 0.5 * Math.sin(i * 2.1); 
+      { const tw = motion ? 0.6 + 0.4 * Math.sin(t * 1.3 + i * 2.4) : 0.8; put(1, x + 0.6, gy(x, z) + 0.16, z, 0.7 * tw * low, 0.55, 0.62, 0.7); gw += 0.01 * low; }
+    }
+    // THE KEEPER'S DAY
+    if (D.wash > 0.02) for (let k = 0; k < 3; k++) { const sw = motion ? 0.07 * Math.sin(t * 1.2 + k * 1.9) : 0; const c = CLOTH[k]; put(0, LINE.x + sw, LINE.y, LINE.z[k], 0.5 * D.wash, c[0], c[1], c[2]); put(0, LINE.x + sw, LINE.y - 0.3, LINE.z[k], 0.5 * D.wash, c[0], c[1], c[2]); }
+    if (D.tea > 0.02) {
+      put(0, MUG.x, MUG.y, MUG.z, 0.2 * D.tea, 0.25, 0.45, 0.75);
+      for (let k = 0; k < 3; k++) { const u = motion ? ((t * 0.45 + k / 3) % 1) : (k + 0.5) / 3; put(0, MUG.x + 0.05 * Math.sin(u * 6 + k), MUG.y + 0.15 + 0.7 * u, MUG.z, (0.1 + 0.2 * u) * D.tea * Math.sin(u * Math.PI), 0.97, 0.97, 0.98); }
+    }
+    if (D.dusk > 0.02) { const fl = motion ? 0.85 + 0.15 * Math.sin(t * 5.3) * Math.sin(t * 2.1) : 0.9; put(1, LAMP.x, LAMP.y, LAMP.z, 0.75 * D.dusk * fl, 1, 0.74, 0.38); gw += 0.1 * D.dusk; put(1, LAMP.x, LAMP.y - 1.5, LAMP.z + 0.2, 1.7 * D.dusk * fl, 0.5, 0.34, 0.15); } // (a pool of warm light on the step)
+    if (D.sleep > 0.02) { // the keeper's cat, a ginger loaf with a pale chest, breathing slowly
+      const br = motion ? 1 + 0.06 * Math.sin(t * 1.5) : 1; const s = D.sleep;
+      put(0, STEP.x, STEP.y + 0.16, STEP.z, 0.8 * s * br, 0.82, 0.5, 0.26); put(0, STEP.x - 0.1, STEP.y + 0.24, STEP.z - 0.32, 0.46 * s, 0.84, 0.52, 0.27); put(0, STEP.x + 0.08, STEP.y + 0.12, STEP.z + 0.26, 0.3 * s, 0.95, 0.9, 0.82);
+    }
+    // THE FERRY, east, crossing the horizon with its lights at dusk
+    const f = ferryAt(t, !motion); st.ferry = f.on ? 1 : 0;
+    if (f.on) {
+      const u = f.k; const fz = TD.ferryZ - 2 * TD.ferryZ * u; const e = sst(u / 0.1) * sst((1 - u) / 0.1); const dir = -1; const x = TD.ferryX;
+      for (let k = 0; k < 13; k++) put(0, x, 0.75 + 0.25 * Math.sin((k / 12) * Math.PI), fz + dir * (k - 6) * 0.5, 2.6 * e, 0.2, 0.24, 0.3); // hull
+      put(0, x, 1.55, fz - dir * 0.6, 1.7 * e, 0.9, 0.9, 0.9); put(0, x, 1.55, fz + dir * 0.4, 1.5 * e, 0.9, 0.9, 0.9); put(0, x, 2.4, fz + dir * 1.4, 1.0 * e, 0.78, 0.3, 0.24); // cabin, funnel
+      const nl = D.dusk * e; if (nl > 0.02) { put(1, x, 1.7, fz - dir * 3.4, 1.1 * nl, 1, 0.82, 0.5); put(1, x, 1.7, fz + dir * 3.4, 0.9 * nl, 1, 0.82, 0.5); put(1, x - 1.0, 1.2, fz, 0.8 * nl, 0.4, 1, 0.5); gw += 0.1 * nl; }
+      st.ferry = e;
+      if (motion && f.k > 0.5 && st.horned !== Math.floor((t + 70) / TD.ferryEvery) && !frozen) { st.horned = Math.floor((t + 70) / TD.ferryEvery); try { if (sound?.ferry?.()) st.counts.horn++; } catch { /* optional */ } }
+    }
+    // THE BOTTLE, on a rare walk: it comes in on the foam, glints, and the paper drifts back out
+    st.bottle = 0;
+    if (st.bottleOn) {
+      const u = (t - (bottle === 'now' ? 1 : TD.bottleAt)) / TD.bottleLife;
+      if (u > 0 && u < 1) {
+        const z = 8 + 24 * hash((Number(seed) || 0) + 5); const a = motion ? sst(u / 0.1) : 1; const x = 35.6 + 0.5 * a; const y = gy(x, z) + 0.14; st.bottle = a;
+        if (u < 0.55 || !motion) { put(0, x, y, z, 0.6 * a, 0.45, 0.62, 0.5); put(0, x, y + 0.08, z + 0.1, 0.24 * a, 0.95, 0.9, 0.78); const tw = motion ? 0.55 + 0.45 * Math.sin(t * 2.6) : 0.8; put(1, x, y + 0.25, z, 1.4 * a * tw * (u < 0.5 ? 1 : sst((0.55 - u) / 0.05)), 1, 0.95, 0.75); gw += 0.04 * a; }
+        else { const q = (u - 0.55) / 0.45; const e = sst(q / 0.15) * sst((1 - q) / 0.3); put(0, x + 8 * q, y + 0.5 + 0.25 * Math.sin(q * 14), z + 1.5 * Math.sin(q * 5), 0.24 * e, 0.98, 0.95, 0.85); } // the paper lifts off the water and drifts out
+      }
+    }
+    // the shared caps: the ferry raises the surprise level, the additive points count in the glow budget
+    const cp = sound?.caps; if (cp) { cp.raise('surprise', st.ferry * 0.5); cp.glow('tide', gw); }
+    const gk2 = cp ? cp.gk() : 1;
+    for (let i = 0; i < nG * 3; i++) col[1][i] *= gk2;
+    for (let i = nS; i < NS; i++) siz[0][i] = 0;
+    for (let i = nG; i < NG; i++) siz[1][i] = 0;
+  }
+
+  const tex = dotTex();
+  const mk = (n0, name, add, a) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos[a], 3)); geo.setAttribute('color', new THREE.BufferAttribute(col[a], 3)); geo.setAttribute('aSize', new THREE.BufferAttribute(siz[a], 1));
+    const m = new THREE.PointsMaterial({ map: tex, size: 1, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, alphaTest: add ? 0.01 : 0.35, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !add });
+    m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aSize;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;'); if (!add) sh.fragmentShader = sh.fragmentShader.replace('#include <map_particle_fragment>', '#include <map_particle_fragment>\ndiffuseColor.a = smoothstep(0.3, 0.6, diffuseColor.a);'); }; // (the solids are crisp little bodies, not soft sprites)
+    const p = new THREE.Points(geo, m); p.name = name; p.frustumCulled = false; p.renderOrder = 8; Object.assign(p.userData, { noCast: true, noContactShadow: true, noMerge: true });
+    scene?.add(p); return { p, geo, n: n0 };
+  };
+  const solid = mk(NS, 'lighthouse:tide-solid', false, 0); const glow = mk(NG, 'lighthouse:tide-glow', true, 1);
+
+  /** One frame: t is the walk's seconds, dt the frame's. */
+  function update(dt, t) {
+    if (disposed) return;
+    st.hour = (Number.isFinite(+hour) ? +hour : 12) + (frozen ? 0 : t / 3600);
+    const target = forced !== null ? forced : tideAt(st.hour); st.tide += (target - st.tide) * (1 - Math.exp(-Math.max(0, dt) / 1.5)); if (frozen || forced !== null) st.tide = target;
+    st.day = dayAt(st.hour); ref.v = (st.tide - 0.5) * 2; ref.level = st.tide;
+    frame(t, 1);
+    solid.geo.attributes.position.needsUpdate = true; solid.geo.attributes.color.needsUpdate = true; solid.geo.attributes.aSize.needsUpdate = true;
+    glow.geo.attributes.position.needsUpdate = true; glow.geo.attributes.color.needsUpdate = true; glow.geo.attributes.aSize.needsUpdate = true;
+    solid.p.visible = nS > 0; glow.p.visible = nG > 0;
+  }
+  function dispose() { if (disposed) return; disposed = true; for (const g of [solid, glow]) { scene?.remove(g.p); g.geo.dispose(); g.p.material.dispose(); } tex.dispose?.(); }
+  return { update, dispose, ref, state: st, solid: solid.p, glow: glow.p, frame };
+}

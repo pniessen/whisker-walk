@@ -90,6 +90,7 @@
   let bellRope = null;
   if (PLACE) {
     const { build } = await import('/src/world/lighthouse.js');
+    await (await import('/src/world/lighthousestages.js')).loadLighthouseStages();
     const { applyDusk, duskEnv, tintDuskLawn } = await import('/src/render/dusk.js');
     area = build(scene, { season: params.get('season'), hour: params.get('hour') });
     const look = applyDusk({ scene, sun, fill, areaData: area });
@@ -116,7 +117,8 @@
   // the place's own life (the lamp), made after the caster sweep as the walk makes it; each shot makes a new one
   function remakeLife() {
     lamp?.dispose();
-    lamp = PLACE ? area.life({ scene, sun, fill, wx: params.get('wx'), ground: area.ground, audio: null, log: null, progression: {}, reducedMotion: rm, tier: { name: 'high' }, roomSeed: undefined, visits: visitsNow, critters, wonder: params.get('wonder') }) : null;
+    lamp = PLACE ? area.life({ scene, sun, fill, wx: params.get('wx'), ground: area.ground, audio: null, log: null, progression: {}, reducedMotion: rm, tier: { name: 'high' }, roomSeed: undefined, visits: visitsNow, critters, wonder: params.get('wonder'), tide: params.get('notide') === '1' ? 0.5 : params.get('tide'), bottle: params.get('bottle'), clock: 'off' }) : null;
+    if (params.get('notide') === '1') scene.traverse((o) => { if (o.name?.startsWith('lighthouse:tide')) Object.defineProperty(o, 'visible', { get: () => false, set() {} }); }); // the BEFORE pictures of pass 11: its points never drawn, the tide level (and so the foam) at the old middle
     if (params.get('novoice') === '1') scene.traverse((o) => { if (o.name?.startsWith('lighthouse:voice')) Object.defineProperty(o, 'visible', { get: () => false, set() {} }); }); // the BEFORE pictures: pass 9's points never drawn
     if (bellRope) { bellRope.tipped = false; bellRope.anim = 0; bellRope.group.rotation.z = 0; bellRope.group.position.y = bellRope.gy; }
     if (lever) { lever.tipped = false; lever.anim = 0; lever.group.rotation.z = 0; lever.group.position.y = lever.gy; lever.group.getObjectByName('lever-arm').rotation.z = 0; }
@@ -389,6 +391,14 @@
     lb7_cliff_g: { at: [-10, 16], face: [0.9, 0.4], secs: 0, lit: true, warm: 4.8 },
     lb7_pools: { at: [18, 28.5], face: [0.4, -1], secs: 0, lit: true, warm: 2 },
     lb7_pools_g: { at: [18, 28.5], face: [0.4, -1], secs: 0, lit: true, warm: 4.8 },
+    // beauty pass 11 (2026-11-28): the tide and the keeper's day (?tide=0|1 &hour=); ti_* shots
+    ti_pools: { at: [20, 30], face: [0.4, -1], secs: 0, lit: true, warm: 2, keepCat: true, cam: { pos: [22, 2.6, 31], look: [19, 0.2, 18], fov: 55 } },
+    ti_beach: { at: [14, 36], face: [1, -0.25], secs: 0, lit: true, warm: 2 },
+    ti_bottle: { at: [30, 22], face: [1, 0.1], secs: 0, lit: true, warm: 12, keepCat: true, cam: { pos: [29, 2.0, 24], look: [37, 0.2, 16], fov: 55 } },
+    ti_ferry: { at: [30, 22], face: [1, -0.3], secs: 0, lit: true, warm: 30, keepCat: true, cam: { pos: [30, 2.4, 22], look: [74, 2, 10], fov: 55 } },
+    ti_washing: { at: [-30, 2], face: [-1, -0.5], secs: 0, lit: true, warm: 2, keepCat: true, cam: { pos: [-42, 8.6, -1.5], look: [-37.8, 7.4, -7], fov: 55 } },
+    ti_door: { at: [-16, 2], face: [-1, 0], secs: 0, lit: true, warm: 2, keepCat: true, cam: { pos: [-25.8, 7.4, -3.6], look: [-28.8, 6.4, -7.1], fov: 45 } },
+    ti_bench: { at: [-14, 2], face: [0.1, -1], secs: 0, lit: true, warm: 2, keepCat: true, cam: { pos: [-15.2, 7.5, -3.6], look: [-12.1, 6.5, -5.6], fov: 45 } },
     lv_meow: { at: [32, 25], face: [1, 0.2], secs: 0, lit: true, warm: 2, react: 'meow', rsecs: 1.1 },
     lv_meow_pools: { at: [20, 30], face: [0.5, -0.8], secs: 0, lit: true, warm: 2, react: 'meow', rsecs: 1.0 },
     lv_pounce: { at: [31, 22], face: [1, 0.1], secs: 0, lit: true, warm: 2, react: 'pounce', rsecs: 0.3 },
