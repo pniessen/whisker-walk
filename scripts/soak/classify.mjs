@@ -28,7 +28,7 @@ export function verdict(records) {
 export const GPU_LANES = Object.freeze(['software', 'intel', 'amd', 'mac']);
 
 const EXPECTED = Object.freeze({
-  intel: /Intel.*UHD/,
+  intel: /Intel/i, // any real Intel GPU: UHD, HD Graphics (Haswell), Iris, Iris Plus, Iris Xe; software and AMD are refused before and after this
   amd: /AMD|RADV|radeonsi|POLARIS/i,
   software: /SwiftShader/,
   mac: null, // anything that is not software

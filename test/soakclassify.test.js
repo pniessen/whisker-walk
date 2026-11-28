@@ -5,6 +5,10 @@ const INTEL = 'ANGLE (Intel, Mesa Intel(R) UHD Graphics P630 (CFL GT2), OpenGL E
 const AMD_GL = 'ANGLE (AMD, AMD Radeon Pro WX 4100 (radeonsi polaris11 ACO), OpenGL ES 3.2)';
 const AMD_VK = 'ANGLE (AMD, Vulkan 1.4.318 (AMD Radeon Pro WX 4100 (RADV POLARIS11) (0x000067E3)), radv)';
 const SWIFT = 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)';
+const INTEL_HD = 'ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)';
+const MAC_MINI = 'ANGLE (Intel Inc., Intel(R) Iris(TM) Graphics 5100, OpenGL 4.1)';
+const MAC_METAL = 'ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)';
+const MAC_METAL2 = 'ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics';
 const MAC = 'ANGLE (Intel Inc., Intel(R) Iris(TM) Plus Graphics 645, OpenGL 4.1)';
 
 describe('glIsSoftware', () => {
@@ -47,6 +51,18 @@ describe('glVerdict against real renderer strings', () => {
     expect(kind('intel', AMD_GL)).toBe('gl-wrong-gpu');
     expect(kind('intel', AMD_VK)).toBe('gl-wrong-gpu');
     expect(kind('software', INTEL)).toBe('gl-wrong-gpu');
+  });
+  it('the intel lane takes every real Intel GPU the boxes have (HD 4400 was a false gl-wrong-gpu)', () => {
+    for (const r of [INTEL, INTEL_HD, MAC_MINI, MAC_METAL, MAC_METAL2]) expect(glVerdict('intel', r)).toEqual({ ok: true, kind: null, reason: '' });
+    expect(kind('intel', SWIFT)).toBe('gl-fallback');
+    expect(kind('intel', 'ANGLE (Mesa, llvmpipe (LLVM 15.0.7, 256 bits), OpenGL ES 3.2)')).toBe('gl-fallback');
+  });
+  it('the amd lane still refuses every Intel string (the wronggpu plant)', () => {
+    for (const r of [INTEL, INTEL_HD, MAC_MINI, MAC_METAL]) expect(kind('amd', r)).toBe('gl-wrong-gpu');
+  });
+  it('the mac lane takes anything that is not software', () => {
+    for (const r of [MAC, MAC_MINI, MAC_METAL, MAC_METAL2, 'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)']) expect(glVerdict('mac', r).ok).toBe(true);
+    expect(kind('mac', SWIFT)).toBe('gl-fallback');
   });
   it('a missing GL on the software lane is gl-fallback', () => {
     expect(kind('software', 'no webgl')).toBe('gl-fallback');
