@@ -1,0 +1,6 @@
+[Unit]
+Description=Whisker Walk soak: restore the screen settings from ~/soak/power-orig.txt
+
+[Service]
+Type=oneshot
+ExecStart=%h/soak/cat-game/scripts/soak/ops/linux/power-restore.sh

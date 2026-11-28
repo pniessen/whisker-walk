@@ -1,0 +1,9 @@
+[Unit]
+Description=Switch the screen settings off at 21:25
+
+[Timer]
+OnCalendar=*-*-* 21:25:00
+Unit=whiskersoak-power-off.service
+
+[Install]
+WantedBy=timers.target

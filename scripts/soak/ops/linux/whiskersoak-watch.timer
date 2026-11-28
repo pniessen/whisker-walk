@@ -1,0 +1,10 @@
+[Unit]
+Description=Check the soak heartbeat every 5 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+Unit=whiskersoak-watch.service
+
+[Install]
+WantedBy=timers.target

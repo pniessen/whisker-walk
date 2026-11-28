@@ -1,0 +1,6 @@
+[Unit]
+Description=Whisker Walk soak: screen blank, lock and suspend off for the night
+
+[Service]
+Type=oneshot
+ExecStart=%h/soak/cat-game/scripts/soak/ops/linux/power-off.sh

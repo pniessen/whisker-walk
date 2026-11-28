@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Every 5 minutes: if soak-out/heartbeat.json says the night is running but is older than 10 minutes, restart it. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>org.whiskerwalk.soak.watch</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/pniessen/soak/cat-game/scripts/soak/ops/watch.sh</string>
+  </array>
+  <key>StartInterval</key><integer>300</integer>
+  <key>RunAtLoad</key><false/>
+  <key>StandardOutPath</key><string>/Users/pniessen/soak/cat-game/soak-out/watch.log</string>
+  <key>StandardErrorPath</key><string>/Users/pniessen/soak/cat-game/soak-out/watch.log</string>
+</dict>
+</plist>
