@@ -1599,6 +1599,12 @@ function drawShopFront(side, { paint, winLit, litKit, barrel, sack, chimneys }) 
     glassLit: gradientOf(new THREE.PlaneGeometry(1, 1), 0x26313c, 0x6d8ea6),
     box: gradientOf(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 0x6e4a32, 0x3f7a3a),
   };
+  // decal planes for the lit mesh: red = their kind / 32, green 0 (the story stage, marketfacade.js, paints and reads them)
+  for (let n = 0; n < 10; n++) {
+    const t = new THREE.PlaneGeometry(1, 1);
+    t.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12).map((_, i) => (i % 3 ? 0 : n / 32)), 3));
+    shapes[`t${n}`] = t;
+  }
   const si = SIDES.indexOf(side);
   // the runs of the row between its gaps
   const runs = [];
@@ -1732,7 +1738,7 @@ function house(put, lit, cube, plane, u, w, k, si, K, pots) {
   prism.dispose();
   // tile courses along the front slope, a gutter on the eave and a cap along the ridge
   const slope = -Math.atan2(3.3, rise);
-  for (const t of [0.12, 0.3, 0.48, 0.66, 0.84]) put(plane, mat4(mid, h + rise * t + 0.05, 0.3 - 3.3 * t + 0.05 * rise / 3.3, { pitch: slope, sx: w, sy: 0.09 }), shade(roofTone, t > 0.5 ? 0.78 : 0.86));
+  lit(K.t9, mat4(mid, h + rise * 0.5 + 0.05, 0.3 - 1.65 + 0.05 * rise / 3.3, { pitch: slope, sx: w - 0.2, sy: Math.hypot(3.3, rise) - 0.3 }));
   put(cube, mat4(mid, h - 0.07, 0.3, { sx: w, sy: 0.1, sz: 0.1 }), 0x4a4f58);
   put(cube, mat4(mid, h + rise - 0.02, -FRONT_DEPTH / 2, { sx: w, sy: 0.14, sz: 0.3 }), shade(roofTone, 0.68));
   if (hash01(u, si, 91) < 0.6) {
@@ -1743,6 +1749,14 @@ function house(put, lit, cube, plane, u, w, k, si, K, pots) {
     put(cube, mat4(cx, cy + ch, -FRONT_DEPTH / 2, { sx: 0.66, sy: 0.12, sz: 0.76 }), 0xb9ad9a);
     put(cube, mat4(cx, cy + ch + 0.12, -FRONT_DEPTH / 2, { sx: 0.2, sy: 0.28, sz: 0.2 }), 0xb5693f);
     pots.push([cx, cy + ch + 0.4, -FRONT_DEPTH / 2]);
+    if (si === 0 && !pots.vane && Math.abs(cx) < 10) { // a weather vane on the north row's first chimney near the middle
+      pots.vane = 1;
+      const vy = cy + ch + 0.45, vz = -FRONT_DEPTH / 2;
+      put(cube, mat4(cx, vy, vz, { sx: 0.03, sy: 0.9, sz: 0.03 }), 0x2a2420);
+      put(cube, mat4(cx, vy + 0.6, vz, { sx: 0.8, sy: 0.03, sz: 0.03 }), 0x2a2420);
+      put(cube, mat4(cx + 0.45, vy + 0.53, vz, { sx: 0.14, sy: 0.14, sz: 0.04 }), 0xc9a040);
+      put(cube, mat4(cx - 0.4, vy + 0.46, vz, { sx: 0.2, sy: 0.28, sz: 0.03 }), 0xc9a040);
+    }
   }
   // a dormer on some of the roofs, lit at dusk on half of them
   if (hash01(u, si, 101) < 0.34) {
@@ -1753,8 +1767,8 @@ function house(put, lit, cube, plane, u, w, k, si, K, pots) {
     put(dp, mat4(dx - 0.8, y0 + 1.0, -0.82), shade(roof, 1.12));
     dp.dispose();
     put(plane, mat4(dx, y0 + 0.5, -0.89, { sx: 0.72, sy: 0.78 }), FRAME);
-    const dpane = mat4(dx, y0 + 0.5, -0.88, { sx: 0.6, sy: 0.66 });
-    if (hash01(u, si, 105) < 0.5) lit(K.glassLit, dpane); else put(K.glass, dpane, null, true);
+    if (si === 0 && !pots.clk && Math.abs(dx) < 9) { pots.clk = 1; lit(K.t6, mat4(dx, y0 + 0.62, -0.87, { sx: 1.0, sy: 1.0 })); } // the clock, on the first dormer of the north row
+    else lit(K.t0, mat4(dx, y0 + 0.5, -0.88, { sx: 0.6, sy: 0.66 }));
   }
   // the grounding and the courses: plinth, string courses, a cornice, corner pilasters
   put(plane, mat4(mid, 0.22, 0.02, { sx: w, sy: 0.44 }), shade(wall, 0.55));
@@ -1763,7 +1777,9 @@ function house(put, lit, cube, plane, u, w, k, si, K, pots) {
   put(plane, mat4(mid, h - 0.38, 0.025, { sx: w, sy: 0.14 }), dark);
   for (const px of [u + 0.14, u + w - 0.14]) put(plane, mat4(px, h / 2, 0.012, { sx: 0.28, sy: h }), light);
   // brick courses on the brick-red walls, a drainpipe on some houses
-  if (wall === WALLS[2] || wall === WALLS[5]) for (let y = 3.7; y < h - 0.5; y += 0.5) put(plane, mat4(mid, y, 0.008, { sx: w - 0.3, sy: 0.04 }), shade(wall, 0.76));
+  const brick = wall === WALLS[2] || wall === WALLS[5];
+  if (brick) lit(K.t8, mat4(mid, (3.7 + h - 0.5) / 2, 0.008, { sx: w - 0.3, sy: h - 4.2 }));
+  else if (hash01(u, si, 151) < 0.4) lit(K.t7, mat4(mid, (3.7 + h - 0.5) / 2, 0.008, { sx: w - 0.3, sy: h - 4.2 })); // half-timbering on some plastered walls
   if (hash01(u, si, 143) < 0.4) put(cube, mat4(u + w - 0.42, 0, 0.06, { sx: 0.1, sy: h - 0.1, sz: 0.1 }), shade(wall, 0.5));
   // the shop: a window, a door, a painted fascia band
   const doorLeft = hash01(u, si, 95) < 0.5;
@@ -1772,8 +1788,7 @@ function house(put, lit, cube, plane, u, w, k, si, K, pots) {
   const winX1 = doorLeft ? u + w - 0.4 : u + w - 1.6;
   const winW = winX1 - winX0, winM = (winX0 + winX1) / 2;
   put(plane, mat4(winM, 1.5, 0.02, { sx: winW + 0.16, sy: 1.96 }), FRAME);
-  const shopPane = mat4(winM, 1.5, 0.03, { sx: winW, sy: 1.8 });
-  if (hash01(u, si, 96) < 0.55) lit(K.glassLit, shopPane); else put(K.glass, shopPane, null, true);
+  lit(K.t1, mat4(winM, 1.5, 0.03, { sx: winW, sy: 1.8 }));
   // goods in the window, on a shelf and on the floor
   const goods = GOODS[Math.floor(hash01(u, si, 107) * GOODS.length)];
   put(plane, mat4(winM, 1.12, 0.04, { sx: winW - 0.1, sy: 0.05 }), 0x6e4a32);
@@ -1798,13 +1813,10 @@ function house(put, lit, cube, plane, u, w, k, si, K, pots) {
   put(plane, mat4(dx + (doorLeft ? 0.34 : -0.34), 1.05, 0.055, { sx: 0.07, sy: 0.07 }), 0xc9a040);
   put(plane, mat4(dx, 2.3, 0.035, { sx: 1.3, sy: 0.12 }), STONE);
   put(plane, mat4(mid, 2.88, 0.04, { sx: w - 0.2, sy: 0.55 }), fascia);
-  // lettering-like bars (no letters) on the fascia, in cream or gold
-  const bars = 3 + Math.floor(hash01(u, si, 115) * 2);
-  const barCol = hash01(u, si, 117) < 0.5 ? 0xefe6cf : 0xe0b050;
-  let bw = 0;
-  const bwidths = Array.from({ length: bars }, (_, i) => { const v = 0.3 + 0.6 * hash01(u + i, si, 119); bw += v + 0.16; return v; });
-  let bx = mid - (bw - 0.16) / 2;
-  for (const v of bwidths) { put(plane, mat4(bx + v / 2, 2.88, 0.05, { sx: v, sy: 0.15 }), barCol); bx += v + 0.16; }
+  // a painted shop sign on the fascia (a picture, no letters), a poster in the window on most, the house number on the door
+  lit(K.t3, mat4(mid, 2.88, 0.05, { sx: Math.min(w - 0.6, 2.8), sy: 0.5 }));
+  if (hash01(u, si, 153) < 0.6) lit(K.t4, mat4(winX0 + 0.45 + (winW - 0.9) * hash01(u, si, 155), 1.55, 0.06, { sx: 0.4, sy: 0.6 }));
+  lit(K.t5, mat4(dx, 2.1, 0.06, { sx: 0.2, sy: 0.2 }));
   // an awning over the shop window on some
   if (hash01(u, si, 121) < 0.4) {
     const [c0, c1] = AWNINGS[Math.floor(hash01(u, si, 123) * AWNINGS.length)];
@@ -1832,8 +1844,7 @@ function house(put, lit, cube, plane, u, w, k, si, K, pots) {
     for (let c = 0; c < cols; c++) {
       const x = u + (w * (c + 0.5)) / cols;
       put(plane, mat4(x, y, 0.02, { sx: 1.0, sy: 1.45 }), FRAME);
-      const pane = mat4(x, y, 0.03, { sx: 0.82, sy: 1.25 });
-      if (hash01(x, f + 7 * si, 97) < 0.4) lit(K.glassLit, pane); else put(K.glass, pane, null, true);
+      lit(K.t0, mat4(x, y, 0.03, { sx: 0.82, sy: 1.25 }));
       put(plane, mat4(x, y, 0.045, { sx: 0.045, sy: 1.25 }), FRAME);
       put(plane, mat4(x, y + 0.12, 0.045, { sx: 0.82, sy: 0.045 }), FRAME);
       put(plane, mat4(x, y - 0.8, 0.03, { sx: 1.2, sy: 0.1 }), STONE);
