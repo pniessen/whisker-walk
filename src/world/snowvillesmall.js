@@ -8,13 +8,12 @@
 // Reduced motion = still (the dog asleep, the mouse peeking, the bunny, no ridge, no z drift, no reindeer); identical at every hour and date. Lite = fewer slots. Draws no random number and reads no clock (the date comes in
 // as `now`, time as `t`). Everything is pooled: nothing grows; dispose has nothing left running (the sounds are one-shots under the chime voice cap). Colours are darker and bluer than they look (the layer blends normally).
 import * as P from './snowvilleplan.js';
-import { sm, cellPen, slotKit } from './snowvillesmallkit.js';
+import { sm, hash, cellPen, slotKit } from './snowvillesmallkit.js';
 import { sleighBells, takeVoice, soundCtx, noiseBuffer } from './snowvillesound.js';
 import { DOT, STAR, BALL } from './snowvilletales.js';
 import { EAR } from './snowvillesmall18.js';
 export const DOGZ = 9; export const DOGUP = 10; export const MOUSEC = 11; export const DEERA = 12; export const DEERB = 13; export const CELLS = 14; // (pass 16's atlas cells: a curled dog, a dog with its head up, a mouse's face, a reindeer in two strides; drawn facing screen-right, a NEGATIVE cell number mirrors it)
 
-const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const clamp01 = (u) => (u < 0 ? 0 : u > 1 ? 1 : u);
 export const SMALL = Object.freeze({
   scale: Object.freeze({ high: 1, low: 0.7, lite: 0.4 }),

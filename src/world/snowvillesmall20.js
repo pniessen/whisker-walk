@@ -8,7 +8,7 @@
 // Reduced motion = still (the window cats sit, the step cat sleeps; no breath, blink, turn, twitch, mew); identical at every hour and date. Lite = one window cat and no breath. Draws no random number, reads no clock
 // (time as `t`, the hour's dusk as `night`). Pooled: nothing grows; the mew is a one-shot under the chime voice cap. Colours are darker and bluer than they look (the layer blends normally, so the black reads on the snow).
 import * as P from './snowvilleplan.js';
-import { sm, cellPen, slotKit } from './snowvillesmallkit.js';
+import { sm, BLACK, cellPen, slotKit } from './snowvillesmallkit.js';
 import { takeVoice, soundCtx } from './snowvillesound.js';
 import { DOT } from './snowvilletales.js';
 export const CATSIT = 21; export const CATLOAF = 22; export const CELLS = 23; // (pass 20's atlas cells: a cat sitting, a cat in a loaf; drawn facing screen-right, a negative number mirrors)
@@ -18,7 +18,7 @@ export const SMALL20 = Object.freeze({
   step: Object.freeze({ id: 'north1', side: 1.15, out: 0.8, size: 0.74, near: 3.2, back: 5 }), // (the doorstep: a metre to the right of the door, just off the wall)
   look: 5.2, mew: 0.5,
 });
-const BLACK = [0.03, 0.035, 0.08]; const SLATE = [0.07, 0.08, 0.16]; const EYE = [0.9, 0.85, 0.2]; const BREATH = [0.8, 0.88, 1]; const SHADE = [0.36, 0.48, 0.82];
+const SLATE = [0.07, 0.08, 0.16]; const EYE = [0.9, 0.85, 0.2]; const BREATH = [0.8, 0.88, 1]; const SHADE = [0.36, 0.48, 0.82];
 
 const toWorld = (c, lx, lz) => { const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); return { x: c.x + lx * co + lz * s, z: c.z - lx * s + lz * co, rx: co, rz: -s, nx: s, nz: co }; };
 const cott = (id) => P.COTTAGES.find((k) => k.id === id);

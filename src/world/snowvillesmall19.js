@@ -8,7 +8,7 @@
 // Draws no random number, reads no clock (time as `t`, the hour's dusk as `night`). Pooled: nothing grows; the note is a one-shot under the chime voice cap. Colours are darker and bluer than they look (the layer blends
 // normally, so the black and the red read against the bright snow).
 import * as P from './snowvilleplan.js';
-import { sm, cellPen, slotKit } from './snowvillesmallkit.js';
+import { sm, BLACK, cellPen, slotKit } from './snowvillesmallkit.js';
 import { takeVoice, soundCtx } from './snowvillesound.js';
 import { DOT } from './snowvilletales.js';
 export const CROW = 18; export const CROWFLY = 19; export const KITE = 20; export const CELLS = 21; // (pass 19's atlas cells: a crow walking, a crow flying, a kite; drawn facing screen-right, a negative number mirrors)
@@ -17,7 +17,7 @@ export const SMALL19 = Object.freeze({
   crow: Object.freeze({ spots: Object.freeze([[9.2, 10.4], [10.6, 9.2], [9.2, 8.2]]), leg: 6.5, scare: 3.6, back: 7, size: 0.8, rise: 3.2, away: 4.2 }), // (the open snow east of the cocoa stall, clear of the drifts and the east cottage)
   kite: Object.freeze({ ax: 10.5, az: -7.5, dx: -3.4, dz: -1.2, high: 0.82, size: 1.25, tail: 4, tailLite: 3, line: 18, lineLite: 10 }), // (anchor at the hill's foot; `high` is a share of the village fir's own height; the kite stands off the stake by dx, dz)
 });
-const BLACK = [0.03, 0.035, 0.08]; const RED = [0.66, 0.07, 0.09]; const CREAM = [0.62, 0.64, 0.78]; const LINE = [0.07, 0.09, 0.2]; const SHADE = [0.36, 0.48, 0.82];
+const RED = [0.66, 0.07, 0.09]; const CREAM = [0.62, 0.64, 0.78]; const LINE = [0.07, 0.09, 0.2]; const SHADE = [0.36, 0.48, 0.82];
 
 /** The crow `u` seconds into its rounds: { x, z, bob (0 .. 1 mid-stride), peck (0 .. 1 head down), spot, face (1 right, -1 left) }. Pure; still (its first spot) without motion. */
 export function crowAt(u, motion = true) {
