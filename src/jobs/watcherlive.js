@@ -26,8 +26,10 @@ export function createWatcherLive({ scene, watcher, actor, reduced = false, cues
   cone.renderOrder = 2;
   scene.add(cone);
 
-  let tellK = 0, spotCue = false;
+  let tellK = 0, latched = false, scaleK = 1;
+  const out = { seen: false };
   const target = new THREE.Vector3();
+  const cat = { x: 0, z: 0, high: false, stalking: false }; // scratch, reused every frame
 
   function update(dt, catPos, catState = {}) {
     const { yaw, telling } = watcher.tick(dt);
@@ -38,16 +40,26 @@ export function createWatcherLive({ scene, watcher, actor, reduced = false, cues
     actor.lookAt?.(target);
     cone.rotation.y = yaw;
 
-    const cat = { x: catPos.x, z: catPos.z, high: !!catState.high, stalking: !!catState.stalking };
+    cat.x = catPos.x; cat.z = catPos.z; cat.high = !!catState.high; cat.stalking = !!catState.stalking;
+    // the drawn fan is the real reach: it shrinks while the cat stalks, eased like the opacity
+    const wantK = watcher.reach(cat) / watcher.depth;
+    scaleK = reduced ? wantK : scaleK + (wantK - scaleK) * Math.min(1, FADE_RATE * dt);
+    if (Math.abs(scaleK - wantK) < 0.002) scaleK = wantK;
+    cone.scale.set(scaleK, 1, scaleK);
     const near = Math.hypot(cat.x - watcher.at.x, cat.z - watcher.at.z) <= NEAR;
     const want = near && !watcher.hidden(cat) ? FAN_ALPHA : 0;
     mat.opacity = reduced ? want : mat.opacity + (want - mat.opacity) * Math.min(1, FADE_RATE * dt);
     if (Math.abs(mat.opacity - want) < 0.002) mat.opacity = want;
     cone.visible = mat.opacity > 0;
-    return { seen: watcher.sees(cat) };
+    const seen = watcher.sees(cat);
+    if (!seen) latched = false; // a new sighting may play the reaction again
+    out.seen = seen;
+    return out;
   }
 
   function spotted() {
+    if (latched) return; // once per sighting
+    latched = true;
     if (actor.act) actor.act('shoo');
     cues?.play(actor.voice || 'call');
   }

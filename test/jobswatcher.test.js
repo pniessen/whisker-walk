@@ -85,6 +85,24 @@ describe('watcher sight', () => {
   });
 });
 
+describe('watcher across the +-pi seam', () => {
+  it('yaws [3, -3] turn the short way and sees() is right on both sides', () => {
+    const w = mk({ yaws: [3, -3], seed: 3 });
+    let min = 9, max = -9, prev = w.tick(0).yaw;
+    for (let i = 0; i < 1500; i++) {
+      const y = w.tick(0.01).yaw; // the long way would sweep through 0
+      min = Math.min(min, Math.abs(y)); max = Math.max(max, Math.abs(y));
+      expect(Math.abs(Math.atan2(Math.sin(y - prev), Math.cos(y - prev)))).toBeLessThan(0.1);
+      prev = y;
+    }
+    expect(min).toBeGreaterThan(2.9);
+    const a = mk({ yaws: [3], seed: 1 }), b = mk({ yaws: [-3], seed: 1 });
+    const behind = { x: 0, z: -5 }; // yaw ~ +-pi: straight behind +z
+    expect(settle(a, behind)).toBe(true); expect(settle(b, behind)).toBe(true);
+    expect(settle(a, { x: 0, z: 5 })).toBe(false);
+  });
+});
+
 describe('watcherlive', () => {
   const stub = () => ({ group: new THREE.Group(), lookAt: vi.fn(), act: vi.fn() });
   const setup = (o = {}) => {
@@ -112,6 +130,25 @@ describe('watcherlive', () => {
     expect(live.cone.material.opacity).toBe(0);
     live.update(0.1, { x: 20, z: 20 }, {});
     expect(live.cone.material.opacity).toBe(0);
+  });
+  it('the fan scale matches the real reach, stalking or not', () => {
+    const { live } = setup();
+    live.update(0.1, { x: 2, z: 5 }, { stalking: true });
+    expect(live.cone.scale.x).toBeCloseTo(0.6, 5); expect(live.cone.scale.z).toBeCloseTo(0.6, 5);
+    live.update(0.1, { x: 2, z: 5 }, { stalking: false });
+    expect(live.cone.scale.x).toBeCloseTo(1, 5);
+    const e = setup({ reduced: false }).live;
+    e.update(0.02, { x: 2, z: 5 }, { stalking: true });
+    expect(e.cone.scale.x).toBeLessThan(1); expect(e.cone.scale.x).toBeGreaterThan(0.6);
+  });
+  it('spotted plays once per sighting and re-arms when seen goes false', () => {
+    const { live, actor, cues } = setup();
+    for (let i = 0; i < 10; i++) live.update(0.05, { x: 0, z: 4 }, {});
+    live.spotted(); live.spotted();
+    expect(cues.play).toHaveBeenCalledTimes(1); expect(actor.act).toHaveBeenCalledTimes(1);
+    live.update(0.05, { x: 20, z: 20 }, {});
+    live.spotted();
+    expect(cues.play).toHaveBeenCalledTimes(2);
   });
   it('eases the fan when not reduced', () => {
     const { live } = setup({ reduced: false });

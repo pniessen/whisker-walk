@@ -22,22 +22,27 @@ export function createWatcher({ at, yaws, hold = WATCHER.HOLD, tell = WATCHER.TE
   half = WATCHER.HALF, stalkShare = WATCHER.STALK_SHARE, hides = [], seed = 1, turn = WATCHER.TURN_S, grace = WATCHER.GRACE_S }) {
   const list = yaws && yaws.length ? yaws : [0];
   let rng, idx, phaseT, holdLen, clock, inSince;
+  const st = { yaw: 0, telling: false }; // one shared state object, refreshed once per tick
 
   const draw = () => hold[0] + rng() * (hold[1] - hold[0]);
   function reset() {
     rng = mulberry32(seed >>> 0);
     idx = 0; phaseT = 0; clock = 0; inSince = null;
     holdLen = draw();
+    refresh();
   }
-  reset();
 
-  function state() {
+  function refresh() {
     const holding = phaseT < holdLen;
     const from = list[idx], to = list[(idx + 1) % list.length];
     let yaw = from;
     if (!holding) yaw = from + wrap(to - from) * ease(Math.min(1, (phaseT - holdLen) / turn));
-    return { yaw, telling: holding && list.length > 1 && holdLen - phaseT <= tell };
+    st.yaw = yaw;
+    st.telling = holding && list.length > 1 && holdLen - phaseT <= tell;
+    return st;
   }
+  const state = () => st;
+  reset();
 
   function tick(dt) {
     if (dt > 0) {
@@ -49,7 +54,7 @@ export function createWatcher({ at, yaws, hold = WATCHER.HOLD, tell = WATCHER.TE
         holdLen = draw();
       }
     }
-    return state();
+    return refresh();
   }
 
   // is the cat out of sight for any reason other than the cone
@@ -70,7 +75,7 @@ export function createWatcher({ at, yaws, hold = WATCHER.HOLD, tell = WATCHER.TE
     const dx = cat.x - at.x, dz = cat.z - at.z, d = Math.hypot(dx, dz);
     if (d > reach(cat)) return false;
     if (d < 1e-6) return true;
-    return Math.abs(wrap(Math.atan2(dx, dz) - state().yaw)) <= half;
+    return Math.abs(wrap(Math.atan2(dx, dz) - st.yaw)) <= half;
   }
 
   // seen only once the cat has stayed in view for `grace` seconds, unbroken
@@ -80,5 +85,5 @@ export function createWatcher({ at, yaws, hold = WATCHER.HOLD, tell = WATCHER.TE
     return clock - inSince >= grace - 1e-9;
   }
 
-  return { tick, sees, visible, hidden, reset, state, at, depth, half, tell, hides };
+  return { tick, sees, visible, hidden, reach, reset, state, at, depth, half, tell, hides };
 }
