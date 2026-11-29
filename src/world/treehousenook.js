@@ -45,8 +45,8 @@ const MOUSE_AT = Object.freeze({ x: P.OAK.x + 1.6, z: P.OAK.z + P.OAK.r * 0.98 }
 export function planNook({ n }) {
   const L = { dew: n(6), nStar: 4 + n(6), nWish: n(8), nGust: n(4), nTailM: n(5) }; let s = 0; let m = 0; let g = 0; const at = (c) => { const v = s; s += c; return v; }; const atM = (c) => { const v = m; m += c; return v; }; const atG = (c) => { const v = g; g += c; return v; };
   L.iNap = at(5); L.iZ = at(3); L.iTail = at(1); L.iLady = at(3); L.iMouse = at(5); L.iMoth = at(2); L.iCord = at(2); L.iDew = at(L.dew); L.iStar = at(L.nStar); L.iWish = at(L.nWish);
-  L.iTubeS = at(6); L.iClap = at(1); L.iRing = at(4); L.iGust = at(L.nGust); L.iChip = at(3); L.iSpiderS = at(3); L.iFeather = at(1); L.iSpore = at(3); L.iStem = at(4); L.iGlideS = at(3); L.iPuff = at(3); L.iBirdS = at(2); L.iMote = at(2);
-  L.iGlint = atM(1); L.iHead = atM(1); L.iTubeM = atM(3); L.iSpiderM = atM(1); L.iShroom = atM(4); L.iGlideM = atM(1); L.iAcorn = atM(1); L.iBird = atM(2); L.iTailM = atM(L.nTailM); L.iWishM = atM(3);
+  L.iTubeS = at(6); L.iClap = at(1); L.iRing = at(4); L.iGust = at(L.nGust); L.iChip = at(3); L.iSpiderS = at(8); L.iFeather = at(1); L.iSpore = at(3); L.iStem = at(16); L.iGlideS = at(7); L.iPuff = at(3); L.iBirdS = at(2); L.iMote = at(2);
+  L.iGlint = atM(1); L.iHead = atM(1); L.iTubeM = atM(3); L.iSpiderM = atM(2); L.iShroom = atM(4); L.iGlideM = atM(2); L.iAcorn = atM(1); L.iBird = atM(2); L.iTailM = atM(L.nTailM); L.iWishM = atM(3);
   L.iNapG = atG(1); L.iStarG = atG(1); L.iStarG2 = atG(1); L.iChimeG = atG(1); L.iShroomG = atG(1);
   L.s = s; L.m = m; L.g = g;
   return L;
@@ -192,7 +192,7 @@ export function createNook(h) {
   // ---- a spider lowers on a silk thread from the first bridge's rail ----
   let spLen = 0; let spT = 0;
   function spider(t, f, cat, gate) {
-    const off = () => { hideS(L.iSpiderS, 3); pM(L.iSpiderM, 0, -200, 0, 0, 0, 0, 0); out.spider = 0; spLen = 0; };
+    const off = () => { hideS(L.iSpiderS, 8); pM(L.iSpiderM, 0, -200, 0, 0, 0, 0, 0); pM(L.iSpiderM + 1, 0, -200, 0, 0, 0, 0, 0); out.spider = 0; spLen = 0; };
     if (still) return off();
     const k = Math.floor(t / SPIDER.every); const a = t - k * SPIDER.every - (8 + 40 * hx(k, 1041));
     if (hx(k, 1040) >= 0.55 || a < 0 || a > SPIDER.last || f.rh.night > 0.5 || gate.visitor <= 0) return off();
@@ -200,7 +200,10 @@ export function createNook(h) {
     const shy = dist(cat, live.x, live.z) < 2.5 && Math.abs(cat.y - live.y) < 3 ? 1 : 0; const want = 0.9 * sm(a / 9) * (1 - sm((a - (SPIDER.last - 9)) / 9)) * (1 - 0.85 * shy);
     spLen += (want - spLen) * (1 - Math.exp(-Math.min(0.5, Math.max(0, t - spT)) * (shy ? 7 : 2))); spT = t; const y = live.y - spLen - 0.03 * Math.sin(t * 1.3);
     for (let i = 0; i < 3; i++) pS(L.iSpiderS + i, live.x, live.y - spLen * (0.25 + 0.25 * i), live.z, 0.95, 0.96, 1, v * 0.75); // the silk
-    pM(L.iSpiderM, live.x, y, live.z, 0.3, 0.2, 0.14, v); // the little body
+    const kick = 0.025 * Math.sin(t * 5); // the legs curl a little as it hangs
+    pM(L.iSpiderM, live.x, y, live.z, 0.1, 0.07, 0.06, v); pM(L.iSpiderM + 1, live.x, y + 0.07, live.z, 0.14, 0.09, 0.07, v); // a round dark abdomen under a smaller head
+    for (let i = 0; i < 4; i++) { const sd = i % 2 ? 1 : -1; pS(L.iSpiderS + 3 + i, live.x + sd * (0.1 + 0.03 * (i >> 1)), y + 0.02 - 0.06 * (i >> 1) + kick * sd, live.z, 0.1, 0.07, 0.06, v * 0.95); } // eight legs as four dark dots each side
+    pS(L.iSpiderS + 7, live.x, y - 0.01, live.z + 0.03, 0.95, 0.7, 0.3, v * 0.9); // a small gold mark on its back
   }
   // ---- a pale feather drifts down where the blue bird flew off ----
   function feather(t) {
@@ -214,28 +217,31 @@ export function createNook(h) {
   let pinged = -99;
   const CAPS = [[0, 0.0, 0.3, 0.15, 0.85, 0.72], [0.32, 0.12, 0.22, 0.55, 0.35, 0.95], [-0.28, 0.18, 0.26, 0.2, 0.75, 0.9], [0.1, 0.34, 0.18, 0.7, 0.4, 0.9]]; // x, z, height, then the cap's colour: teal and violet
   function shrooms(t, f, cat) {
-    const off = () => { for (let i = 0; i < 4; i++) pM(L.iShroom + i, 0, -200, 0, 0, 0, 0, 0); hideS(L.iSpore, 3); hideS(L.iStem, 4); pG(L.iShroomG, 0, -200, 0, 0, 0, 0, 0); out.shroom = 0; };
+    const off = () => { for (let i = 0; i < 4; i++) pM(L.iShroom + i, 0, -200, 0, 0, 0, 0, 0); hideS(L.iSpore, 3); hideS(L.iStem, 16); pG(L.iShroomG, 0, -200, 0, 0, 0, 0, 0); out.shroom = 0; };
     const v = still ? 0 : sm((f.rh.night - 0.35) / 0.4); out.shroom = v; if (v < 0.02) return off();
     const gy = h.ground?.y ? h.ground.y(SHROOM.x, SHROOM.z) : 0; const near = cat.ok && cat.y - gy < 1.5 ? 1 - sm((dist(cat, SHROOM.x, SHROOM.z) - 1.5) / 2.5) : 0;
-    for (let i = 0; i < 4; i++) { const c = CAPS[i]; const br = 0.7 + 0.3 * Math.sin(t * (0.9 + 0.2 * i) + i * 1.9 + 2.5 * near); pM(L.iShroom + i, SHROOM.x + c[0], gy + 0.1 + 0.24 * c[2], SHROOM.z + c[1], c[3], c[4], c[5], v * br); }
-    for (let i = 0; i < 4; i++) pS(L.iStem + i, SHROOM.x + CAPS[i][0], gy + 0.05 + 0.04 * CAPS[i][2], SHROOM.z + CAPS[i][1], 0.88, 0.95, 0.92, v * 0.9); // pale stems under the caps
+    for (let i = 0; i < 4; i++) { const c = CAPS[i]; const br = 0.7 + 0.3 * Math.sin(t * (0.9 + 0.2 * i) + i * 1.9 + 2.5 * near); pM(L.iShroom + i, SHROOM.x + c[0] * 2.2, gy + 0.1 + 0.24 * c[2], SHROOM.z + c[1] * 2.2, c[3], c[4], c[5], v * br); }
+    for (let i = 0; i < 4; i++) { const c = CAPS[i]; const x0 = SHROOM.x + c[0] * 2.2; const z0 = SHROOM.z + c[1] * 2.2; const capY = gy + 0.1 + 0.24 * c[2]; const k0 = L.iStem + 4 * i;
+      pS(k0, x0, gy + 0.04, z0, 0.9, 0.95, 0.9, v * 0.95); pS(k0 + 1, x0, gy + 0.1, z0, 0.92, 0.96, 0.92, v * 0.95); // a pale two-dot stem
+      pS(k0 + 2, x0 - 0.1, capY - 0.03, z0, c[3], c[4], c[5], v * 0.9); pS(k0 + 3, x0 + 0.1, capY - 0.03, z0, c[3], c[4], c[5], v * 0.9); } // the cap's two flanks, so it is a wide dome on its stem
     pG(L.iShroomG, SHROOM.x, gy + 0.2, SHROOM.z + 0.15, 0.2, 0.75, 0.8, v * (0.07 + 0.1 * near));
-    for (let i = 0; i < 3; i++) { const q = fr(t * 0.35 + i / 3); pS(L.iSpore + i, SHROOM.x + CAPS[i][0] + 0.12 * Math.sin(q * 6 + i), gy + 0.3 + 0.9 * q, SHROOM.z + CAPS[i][1], 0.7, 1, 0.95, v * near * Math.sin(q * Math.PI) * 0.8); }
+    for (let i = 0; i < 3; i++) { const q = fr(t * 0.35 + i / 3); pS(L.iSpore + i, SHROOM.x + CAPS[i][0] * 2.2 + 0.12 * Math.sin(q * 6 + i), gy + 0.3 + 0.9 * q, SHROOM.z + CAPS[i][1] * 2.2, 0.7, 1, 0.95, v * near * Math.sin(q * Math.PI) * 0.8); }
     if (voice && near > 0.7 && cat.ok && t - pinged > 30) { pinged = t; voice.glow?.(Math.floor(t)); }
   }
   // ---- rare: a flying squirrel glides from the oak to the first bridge's rail ----
   let glideRang = -1; const gp = { x: 0, y: 0, z: 0 };
   function glide(t, f, cat, gate) {
-    const off = () => { hideS(L.iGlideS, 3); pM(L.iGlideM, 0, -200, 0, 0, 0, 0, 0); out.glide = 0; };
+    const off = () => { hideS(L.iGlideS, 7); pM(L.iGlideM, 0, -200, 0, 0, 0, 0, 0); pM(L.iGlideM + 1, 0, -200, 0, 0, 0, 0, 0); out.glide = 0; };
     if (still) return off();
     const k = Math.floor(t / GLIDE.every); const a = t - k * GLIDE.every - (15 + 120 * hx(k, 1051)); const tw = sm((f.rh.gold + f.rh.dawn + 0.8 * f.rh.night - 0.3) / 0.3);
     if (hx(k, 1050) >= 0.4 || a < 0 || a > GLIDE.last || tw < 0.05 || gate.visitor <= 0 || !cat.ok || dist(cat, 0, 2) > 18) return off();
     const A = GLIDE.from; railAt(0, 0.4, -0.15, gp); const u = Math.min(1, a / GLIDE.dur); const hold = a - GLIDE.dur; const v = tw * sm(a / 0.3) * (1 - sm((hold - 2) / 1));
     if (v < 0.02) return off(); out.glide = v;
     const x = A.x + (gp.x - A.x) * u; const z = A.z + (gp.z - A.z) * u; const y = A.y + (gp.y + 0.06 - A.y) * (0.75 * u + 0.25 * u * u) - 0.35 * Math.sin(Math.PI * u);
-    const dx = gp.x - A.x; const dz = gp.z - A.z; const n = Math.hypot(dx, dz); const px = -dz / n; const pz = dx / n; const sp = 0.3 * (1 - 0.6 * sm((u - 0.8) / 0.2));
-    pM(L.iGlideM, x, y, z, 0.82, 0.66, 0.5, v);
-    pS(L.iGlideS, x + px * sp, y, z + pz * sp, 0.95, 0.88, 0.78, v * 0.85); pS(L.iGlideS + 1, x - px * sp, y, z - pz * sp, 0.95, 0.88, 0.78, v * 0.85); pS(L.iGlideS + 2, x - dx / n * 0.18, y + 0.02, z - dz / n * 0.18, 0.4, 0.32, 0.26, v);
+    const dx = gp.x - A.x; const dz = gp.z - A.z; const n = Math.hypot(dx, dz); const px = -dz / n; const pz = dx / n; const sp = 0.5 * (1 - 0.6 * sm((u - 0.8) / 0.2));
+    const ux = dx / n; const uz = dz / n; const spread = sp * 1.5; pM(L.iGlideM, x, y, z, 0.82, 0.66, 0.5, v); pM(L.iGlideM + 1, x + ux * 0.14, y + 0.04, z + uz * 0.14, 0.9, 0.74, 0.58, v); // a clear body and a head ahead of it
+    for (let i = 0; i < 4; i++) { const sd = i % 2 ? 1 : -1; const r = 0.4 + 0.6 * (i >> 1); pS(L.iGlideS + i, x + px * spread * r * sd - ux * 0.05 * (i >> 1), y - 0.03 * (i >> 1), z + pz * spread * r * sd - uz * 0.05 * (i >> 1), 0.98, 0.92, 0.8, v * 0.9); } // the membrane held out to each side, two dots a side
+    for (let i = 0; i < 3; i++) pS(L.iGlideS + 4 + i, x - ux * (0.2 + 0.16 * i), y + 0.03 + 0.03 * i, z - uz * (0.2 + 0.16 * i), 0.38 + 0.2 * (i === 2 ? 1 : 0), 0.28 + 0.2 * (i === 2 ? 1 : 0), 0.22 + 0.2 * (i === 2 ? 1 : 0), v); // a long dark bushy tail with a paler tip
     if (glideRang !== k) { glideRang = k; if (voice) voice.rustle?.(k); }
   }
   // ---- the bridge eases under her: a rope's slow creak ----
