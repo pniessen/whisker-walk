@@ -1,0 +1,219 @@
+// =============================================================================
+// THE OLD HOUSE: BEAUTY PASS 13 (2026-11-28), LITTLE NOOKS. No mesh, triangle, light, caster, Points object or texture of its own (the house mesh row stays 319): the looks are FIXED slots of the voice's one
+// pooled, normal-blend Points (housevoice.js `nooks`, moved here each frame), and the few sounds go through the game's own audio object by optional calls. Five small things she can find, none of them in a
+// pass before this:
+//   * THE FISH TANK (living room): a bright fish swims along the glass and comes to the front of the tank when she stands near it (a gold one keeps its own course), with a stream of bubbles rising.
+//   * THE BATHROOM: soap bubbles float up from the bath, pale and shimmering, and pop with a tiny pip when she is near.
+//   * THE BOOKWORM (library): now and then a green worm with white eyes wriggles out along the top of the north bookcase and goes back in.
+//   * A PAPER PLANE (hall; about one day in three, the first time she has been in the hall a moment): a plane glides in from the far end, swoops, and lands on the red rug, where it lies a while.
+//   * A SHY FRIEND (cellar; about two days in five, when she has been in the cellar a moment): a small grey face with two green eyes peeks over the barrels, blinks twice, with one soft mew, and ducks away.
+// Reduced motion: everything stands still (the fish and the bubbles at one pose, the worm half out, no plane, no friend): one picture at every hour and on every date. Lite: fewer slots. Bare rung: the pool's
+// Points are hidden in one place (render/baregate.js) and the house life does not make this at all. Pure numbers from the date (hash01), no random draw, no clock read here (the day's key comes in).
+// Sounds: optional-safe calls on the audio object, silent while it is muted, one event at most every 0.6 s across all of them and each quiet. Nothing is allocated per frame and nothing grows; the slots are
+// the voice's, disposed with it.
+// =============================================================================
+import { hash01 } from './builder.js';
+import { HOUSE_LEVELS } from './houseplan.js';
+
+const lvl = (id) => HOUSE_LEVELS.find((l) => l.id === id).y;
+const CELLAR = lvl('cellar'), UP = lvl('upstairs');
+const SALT = 0x6b13;
+const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+const TAU = Math.PI * 2;
+const frac = (v) => v - Math.floor(v);
+
+export const NOOKS = Object.freeze({
+  tank: Object.freeze({ x: 18.0, z: 11.675, y: 0, glass: 11.41, half: 0.42, near: 3.4, reach: 9 }), // the front glass of the living room's tank, 1.2 m wide (housewingplan 'living-tank')
+  bath: Object.freeze({ x: 38.95, z: -1.4, y: UP, reach: 7, near: 3.6 }), // the claw-foot bath's middle
+  worm: Object.freeze({ x: -12.95, z: 2.88, y: 2.31, reach: 8, cycle: 38, out: 15, len: 16 }), // the top of the library's north bookcase (library-books-n1, 2.25 m)
+  plane: Object.freeze({ chance: 0.33, wait: 2, len: 6.5, rest: 9, fade: 2, hall: Object.freeze({ minX: -4, maxX: 4, minZ: 2, maxZ: 12 }) }),
+  friend: Object.freeze({ chance: 0.4, wait: 2, len: 10, x: 24.4, z: -0.82, top: CELLAR + 0.95, reach: 6.5 }), // the cellar's barrels, 0.95 m
+  fade: 1.5, spacing: 0.6,
+});
+const near = (c, y0, x, z, r) => !!c && Number.isFinite(c.y) && Math.abs(c.y - y0) < 1.7 && Math.hypot(c.x - x, c.z - z) < r;
+
+const lin = (c) => c.map((v) => v ** 2.2); // the points' vertex colours are linear
+const ORANGE = lin([1, 0.55, 0.15]), ORANGE2 = lin([0.95, 0.35, 0.12]), GOLDF = lin([1, 0.88, 0.3]), GOLDF2 = lin([0.9, 0.7, 0.15]), BUBBLE = lin([0.86, 0.97, 1]);
+const IRIS = [lin([0.78, 0.95, 1]), lin([1, 0.82, 0.95]), lin([0.86, 1, 0.84]), lin([1, 0.96, 0.7])];
+const WORM = lin([0.42, 0.85, 0.22]), WORMH = lin([0.7, 0.95, 0.3]), WHITE = lin([1, 1, 1]);
+const WING = lin([0.84, 0.9, 1]), WINGB = lin([0.55, 0.65, 0.95]), NOSE = lin([0.9, 0.3, 0.3]);
+const FACE = lin([0.5, 0.48, 0.5]), EAR = lin([0.32, 0.3, 0.34]), EYE = lin([0.55, 1, 0.45]);
+// how many of each, by rung (high, low, lite)
+const COUNTS = { fishA: [2, 2, 2], fishB: [2, 0, 0], tankBubbles: [4, 3, 2], bathBubbles: [6, 4, 2], worm: [4, 4, 0], wormEyes: [2, 1, 0], plane: [4, 4, 3], friend: [5, 4, 0] };
+
+const T = (list, dur = 0.06) => Object.freeze(list.map(([freq, at]) => Object.freeze({ freq, at, dur })));
+const POP = T([[2093, 0]], 0.04), WHEE = T([[784, 0], [988, 0.14], [880, 0.3]], 0.1), BLIP = T([[1318, 0], [1760, 0.06]], 0.04), MEW = T([[1175, 0], [1568, 0.18], [1318, 0.34]], 0.14), PIP = T([[1568, 0], [1976, 0.08]], 0.05);
+export const PLANE_TUNE = WHEE, MEW_TUNE = MEW;
+
+/** the slots, cut to the rung: { kind, k, bx, by, bz, size, rgb, g, fl, fw }. Pure. */
+export function nooksPlan(rung = 0) {
+  const out = [];
+  const add = (kind, k, bx, by, bz, size, rgb, g, fl = 0, fw = 6) => out.push({ kind, k, bx, by, bz, size, rgb, g, fl, fw });
+  const T0 = NOOKS.tank, B = NOOKS.bath, W = NOOKS.worm, F = NOOKS.friend;
+  add('fishBody', 0, T0.x, 0.9, T0.glass, 0.8, ORANGE, 1); add('fishTail', 0, T0.x, 0.9, T0.glass, 0.52, ORANGE2, 1);
+  if (COUNTS.fishB[rung]) { add('fishBody', 1, T0.x, 0.8, T0.glass, 0.58, GOLDF, 1); add('fishTail', 1, T0.x, 0.8, T0.glass, 0.4, GOLDF2, 1); }
+  for (let i = 0; i < COUNTS.tankBubbles[rung]; i++) add('tankBubble', i, T0.x + 0.5, T0.y + 0.7, T0.glass, 0.26, BUBBLE, 0.85, 0.25, 5 + i);
+  for (let i = 0; i < COUNTS.bathBubbles[rung]; i++) add('bathBubble', i, B.x, B.y + 0.7, B.z, 0.6 + 0.2 * hash01(i, 1, SALT), IRIS[i % 4], 0.8, 0.3, 3 + i);
+  for (let i = 0; i < COUNTS.worm[rung]; i++) add('worm', i, W.x, W.y, W.z, i === 0 ? 0.5 : 0.4, i === 0 ? WORMH : WORM, 1);
+  for (let i = 0; i < COUNTS.wormEyes[rung]; i++) add('wormEye', i, W.x, W.y, W.z, 0.26, WHITE, 1);
+  if (COUNTS.plane[rung]) {
+    add('planeBody', 0, 0, 0, 0, 0.75, WINGB, 1); add('planeWing', 0, 0, 0, 0, 0.85, WING, 1); add('planeWing', 1, 0, 0, 0, 0.85, WING, 1);
+    if (COUNTS.plane[rung] > 3) add('planeNose', 0, 0, 0, 0, 0.45, NOSE, 1);
+  }
+  if (COUNTS.friend[rung]) {
+    add('friendFace', 0, F.x, F.top, F.z, 1.3, FACE, 1); add('friendEye', 0, F.x - 0.1, F.top, F.z, 0.34, EYE, 1); add('friendEye', 1, F.x + 0.1, F.top, F.z, 0.34, EYE, 1);
+    if (COUNTS.friend[rung] > 4) { add('friendEar', 0, F.x - 0.18, F.top, F.z, 0.5, EAR, 1); add('friendEar', 1, F.x + 0.18, F.top, F.z, 0.5, EAR, 1); }
+  }
+  return out;
+}
+
+/** whether this date has the paper plane (about one in three) and the cellar friend (about two in five). Pure. */
+export const planeDay = (dayKey) => hash01(dayKey, 31, SALT) < NOOKS.plane.chance;
+export const friendDay = (dayKey) => hash01(dayKey, 33, SALT) < NOOKS.friend.chance;
+
+/** where the plane is at u in 0..1 (the hall's far end to the red rug); writes { x, y, z, dx, dz } into `o`. Pure. */
+export function planeAt(u, o = { x: 0, y: 0, z: 0, dx: 0, dz: 1 }) {
+  const f = (v) => { const k = Math.min(1, Math.max(0, v)); return [-3 + 5.1 * k + 0.55 * Math.sin(k * TAU), 1.7 * (1 - k) ** 1.4 + 0.12 + 0.2 * Math.sin(k * TAU) * (1 - k), 10.8 - 5.7 * k]; };
+  const a = f(u), b = f(u + 0.03), c = f(u - 0.03), l = Math.hypot(b[0] - c[0], b[2] - c[2]) || 1;
+  o.x = a[0]; o.y = a[1]; o.z = a[2]; o.dx = (b[0] - c[0]) / l; o.dz = (b[2] - c[2]) / l;
+  return o;
+}
+
+/**
+ * createHouseNooks({ voice, audio, reducedMotion, low, lite, dayKey }) -> { out, update(dt, cat), state, slots, force(kind, age) }.
+ * `voice` housevoice.js's (its `nooks` slots), `dayKey` the walk's date key.
+ */
+export function createHouseNooks({ voice = null, audio = null, reducedMotion = false, low = false, lite = false, dayKey = 0 } = {}) {
+  const rung = lite ? 2 : low ? 1 : 0, motion = !reducedMotion;
+  const out = { tank: 0, bath: 0, worm: 0, plane: 0, friend: 0, wormOut: 0, friendUp: 0 };
+  const st = { clock: 0, t: 0, placed: 0, fishX: [0, 0], fishDir: [1, -1], pops: 0, blips: 0, planes: 0, friends: 0, worms: 0, planeAge: -1, planeDone: false, planeNear: 0, friendAge: -1, friendDone: false, friendNear: 0, soundAt: -9, wormOn: false };
+  const slots = nooksPlan(rung).slice(0, voice?.nooks?.length ?? 0);
+  const fx = voice?.nooks ?? [];
+  slots.forEach((s, i) => { const f = fx[i]; Object.assign(f, { x: s.bx, y: s.by, z: s.bz, size: s.size, rgb: s.rgb, g: 0, fl: motion ? s.fl : 0, fw: s.fw, ph: i * 1.3, on: 0 }); s.f = f; });
+  st.placed = slots.length;
+  const say = (notes, v) => { try { if (audio && !audio.isMuted?.() && st.clock - st.soundAt >= NOOKS.spacing) { st.soundAt = st.clock; audio.playTune?.(notes, v); return true; } } catch { /* the walk's audio only, and optional */ } return false; };
+  const tankN = slots.filter((s) => s.kind === 'tankBubble').length, bathN = slots.filter((s) => s.kind === 'bathBubble').length;
+  const prevU = new Float64Array(8);
+  const P = { x: 0, y: 0, z: 0, dx: 0, dz: 1 };
+  const place = (s, on, g, x = s.bx, y = s.by, z = s.bz) => { const f = s.f; f.on = on; f.g = on > 0 ? g : 0; f.x = x; f.y = y; f.z = z; };
+
+  function tank(cat, dt) {
+    const T0 = NOOKS.tank, on = out.tank, t = st.t;
+    const close = near(cat, 0, T0.x, T0.z - 1.3, T0.near);
+    for (let i = 0; i < 2; i++) {
+      const target = !motion ? (i ? 0.25 : -0.2) : close && i === 0 ? Math.max(-T0.half, Math.min(T0.half, cat.x - T0.x)) : T0.half * Math.sin(t * (i ? 0.37 : 0.25) + 2 * i);
+      const d = target - st.fishX[i], step = Math.max(-0.55 * dt, Math.min(0.55 * dt, d));
+      if (motion && dt > 0) { st.fishX[i] += step; if (Math.abs(d) > 0.02) st.fishDir[i] = d > 0 ? 1 : -1; } else if (!motion) st.fishX[i] = target;
+    }
+    let nb = 0;
+    for (let k = 0; k < slots.length; k++) {
+      const s = slots[k];
+      if (s.kind === 'fishBody' || s.kind === 'fishTail') {
+        const i = s.k, dir = st.fishDir[i], bob = motion ? 0.05 * Math.sin(t * (1.3 + 0.4 * i) + i) : 0, y = (i ? 0.78 : 0.9) + bob;
+        if (s.kind === 'fishBody') place(s, on, 1, T0.x + st.fishX[i], y, T0.glass);
+        else place(s, on, 1, T0.x + st.fishX[i] - dir * (i ? 0.13 : 0.18), y + (motion ? 0.03 * Math.sin(t * 8 + i) : 0), T0.glass);
+      } else if (s.kind === 'tankBubble') {
+        const u = frac((motion ? t / 2.6 : 0) + nb++ / Math.max(1, tankN));
+        place(s, on, 0.85 * sst(u * 5) * sst((1 - u) * 9), T0.x + 0.5 + 0.035 * Math.sin(t * 3 + s.k * 2), 0.7 + 0.37 * u, T0.glass); s.f.size = 0.2 + 0.1 * u;
+      }
+    }
+    if (motion && close && on > 0.6 && Math.abs(st.fishX[0] - (cat.x - T0.x)) < 0.1 && st.clock - st.soundAt > 3.5 && say(BLIP, 0.07)) st.blips++;
+  }
+
+  function bath(cat) {
+    const B = NOOKS.bath, on = out.bath, t = st.t;
+    let nb = 0;
+    for (let k = 0; k < slots.length; k++) {
+      const s = slots[k];
+      if (s.kind !== 'bathBubble') continue;
+      const i = nb++, period = 5 + 0.9 * i, u = frac((motion ? t / period : 0) + i * 0.37 + 0.1);
+      const x = B.x + 0.05 * i + (motion ? 0.28 * Math.sin(t * 1.1 + i * 2.1) : 0.15 * Math.sin(i * 2.1)), z = B.z + (motion ? 0.45 * Math.sin(t * 0.8 + i * 1.3) : 0.3 * Math.sin(i * 1.3));
+      place(s, on, 0.8 * sst(u * 6) * (u < 0.94 ? 1 : 0), x, B.y + 0.68 + 1.4 * u, z);
+      if (motion && prevU[i] > 0.9 && u < 0.2 && out.bath > 0.5 && near(cat, B.y, B.x, B.z, B.near) && say(POP, 0.06)) st.pops++;
+      prevU[i] = u;
+    }
+  }
+
+  function worm(cat) {
+    const W = NOOKS.worm, on = out.worm, t = st.t;
+    const ph = motion ? t % W.cycle : W.out + 2, e = ph < W.out ? 0 : ph < W.out + 3 ? sst((ph - W.out) / 3) : ph < W.out + W.len - 3 ? 1 : ph < W.out + W.len ? sst((W.out + W.len - ph) / 3) : 0;
+    out.wormOut = e; const wr = motion ? 1 : 0, head = W.x + 0.62 * e;
+    if (motion && e > 0.02 && !st.wormOn && near(cat, 0, W.x, W.z, W.reach)) { st.worms++; say(PIP, 0.06); }
+    st.wormOn = e > 0.02;
+    for (let k = 0; k < slots.length; k++) {
+      const s = slots[k];
+      if (s.kind === 'worm') {
+        const x = head - 0.15 * s.k, vis = x > W.x + 0.01 && e > 0.02;
+        place(s, vis ? on : 0, 1, x, W.y + 0.04 + 0.04 * wr * Math.max(0, Math.sin(t * 4 - s.k * 1.3)), W.z + 0.05 * wr * Math.sin(t * 4.5 - s.k * 1.4));
+      } else if (s.kind === 'wormEye') place(s, e > 0.3 ? on : 0, 1, head + 0.05, W.y + 0.12, W.z + (s.k ? 0.05 : -0.05) + 0.05 * wr * Math.sin(t * 4.5));
+    }
+  }
+
+  function plane(dt) {
+    const a = st.planeAge, N = NOOKS.plane, on = out.plane;
+    const flying = a >= 0 && a < N.len, u = a >= 0 ? Math.min(1, a / N.len) : 0;
+    planeAt(u, P);
+    const fade = a < 0 ? 0 : a < N.len + N.rest ? 1 : Math.max(0, 1 - (a - N.len - N.rest) / N.fade);
+    const px = -P.dz, pz = P.dx; // sideways
+    const bank = flying ? 0.07 * Math.sin(u * TAU * 1.3) : 0, lie = flying ? 0 : 1;
+    for (let k = 0; k < slots.length; k++) {
+      const s = slots[k];
+      if (s.kind === 'planeBody') place(s, on * (fade > 0 ? 1 : 0), fade, P.x, P.y, P.z);
+      else if (s.kind === 'planeWing') { const sd = s.k ? 1 : -1; place(s, on * (fade > 0 ? 1 : 0), fade, P.x + px * 0.2 * sd - P.dx * 0.08, P.y + sd * bank + (flying ? 0.03 : 0) - 0.01 * lie, P.z + pz * 0.2 * sd - P.dz * 0.08); }
+      else if (s.kind === 'planeNose') place(s, on * (fade > 0 ? 1 : 0), fade, P.x + P.dx * 0.22, P.y, P.z + P.dz * 0.22);
+    }
+    out.planeFly = flying ? u : 0;
+  }
+
+  function friend() {
+    const a = st.friendAge, F = NOOKS.friend, on = out.friend;
+    const p = a >= 0 ? sst(a / 1.2) * sst((F.len - a) / 1.2) : 0, blink = a >= 0 && ((a > 3 && a < 3.2) || (a > 4.4 && a < 4.6)) ? 0 : 1;
+    out.friendUp = p;
+    const lift = F.top + 0.1 - (1 - p) * 0.45;
+    for (let k = 0; k < slots.length; k++) {
+      const s = slots[k], vis = p > 0.03 ? on : 0;
+      if (s.kind === 'friendFace') place(s, vis, 1, F.x, lift, F.z);
+      else if (s.kind === 'friendEye') place(s, vis * blink, 1, F.x + (s.k ? 0.1 : -0.1), lift + 0.05, F.z - 0.14);
+      else if (s.kind === 'friendEar') place(s, vis, 1, F.x + (s.k ? 0.18 : -0.18), lift + 0.2, F.z - 0.02);
+    }
+  }
+
+  function events(dt, cat) {
+    const N = NOOKS.plane, hall = N.hall, F = NOOKS.friend;
+    if (st.planeAge >= 0) { st.planeAge += dt; if (st.planeAge >= N.len + N.rest + N.fade) st.planeAge = -1; }
+    else {
+      const inHall = Number.isFinite(cat.y) && Math.abs(cat.y) < 1.6 && cat.x >= hall.minX && cat.x <= hall.maxX && cat.z >= hall.minZ && cat.z <= hall.maxZ;
+      st.planeNear = inHall ? st.planeNear + dt : 0;
+      if (motion && !st.planeDone && planeDay(dayKey) && st.planeNear >= N.wait && slots.some((s) => s.kind === 'planeBody')) startPlane();
+    }
+    if (st.friendAge >= 0) { st.friendAge += dt; if (st.friendAge >= F.len) st.friendAge = -1; }
+    else {
+      st.friendNear = near(cat, CELLAR, F.x, F.z, F.reach) ? st.friendNear + dt : 0;
+      if (motion && !st.friendDone && friendDay(dayKey) && st.friendNear >= NOOKS.friend.wait && slots.some((s) => s.kind === 'friendFace')) startFriend();
+    }
+    if (st.friendAge >= 3 && st.friendAge - dt < 3) say(MEW, 0.08);
+  }
+  function startPlane() { st.planeDone = true; st.planeAge = 0; st.planes++; say(WHEE, 0.07); }
+  function startFriend() { st.friendDone = true; st.friendAge = 0; st.friends++; }
+
+  return {
+    out, state: st, slots,
+    /** the picture page's and tests' hand: 'plane' or 'friend' starts that moment now, `age` s in. */
+    force(kind, age = 0) { if (!motion) return; if (kind === 'plane') { st.planeDone = true; st.planeAge = age; st.planes++; } else if (kind === 'friend') { st.friendDone = true; st.friendAge = age; st.friends++; } },
+    update(dt, cat) {
+      if (!voice || !(dt >= 0) || !cat || !Number.isFinite(cat.y)) return out;
+      if (dt > 0) { st.clock += dt; if (motion) st.t += dt; }
+      const k = !motion || dt <= 0 ? 1 : Math.min(1, dt * NOOKS.fade), at = (cond, v) => { const n = v + ((cond ? 1 : 0) - v) * k; return n < 0.003 ? 0 : n; };
+      out.tank = at(near(cat, 0, NOOKS.tank.x, NOOKS.tank.z, NOOKS.tank.reach), out.tank);
+      out.bath = at(near(cat, UP, NOOKS.bath.x, NOOKS.bath.z, NOOKS.bath.reach), out.bath);
+      out.worm = at(near(cat, 0, NOOKS.worm.x, NOOKS.worm.z, NOOKS.worm.reach), out.worm);
+      const H = NOOKS.plane.hall;
+      out.plane = at(Math.abs(cat.y) < 1.6 && cat.x >= H.minX - 2 && cat.x <= H.maxX + 2 && cat.z >= H.minZ - 2 && cat.z <= H.maxZ + 2, out.plane);
+      out.friend = at(near(cat, CELLAR, NOOKS.friend.x, NOOKS.friend.z, 10), out.friend);
+      if (dt > 0) events(dt, cat);
+      tank(cat, dt); bath(cat); worm(cat); plane(dt); friend();
+      return out;
+    },
+    counts: { slots: slots.length },
+  };
+}

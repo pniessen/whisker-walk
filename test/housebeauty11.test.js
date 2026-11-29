@@ -70,7 +70,7 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 10, 21], [12, 2026, 11, 24], [22, 
 
   it('the voice\'s points draw the fixed slots (one pooled Points, same arrays), none when nothing is lit', () => {
     const { voice, f } = mk({}); f.update(0, parlour);
-    expect(voice.points.geometry.attributes.position.count).toBe(VX.n.high + VX.fixed.high + VX.wonder.high);
+    expect(voice.points.geometry.attributes.position.count).toBe(VX.n.high + VX.fixed.high + VX.wonder.high + VX.nooks.high);
     voice.update(0.1, parlour, null, null); expect(voice.points.visible).toBe(true);
     const off = mk({ fest: null }); off.f.update(0, parlour); off.night.night = 0; off.f.update(0.1, parlour); off.voice.update(0.1, parlour, null, null); expect(off.voice.points.visible).toBe(false);
     voice.dispose();
