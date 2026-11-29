@@ -71,3 +71,51 @@ describe('item 2: running is judged against the cat\'s real pace', () => {
     expect(lastRunning(r)).toBe(true);
   });
 });
+
+describe('item 3: one people kit per job', () => {
+  const fakeKit = () => ({ update: () => { rec.kitUpdates += 1; }, dispose: () => { rec.kitDisposed += 1; }, people: [] });
+  const people = vi.fn((opts) => { rec.kits += 1; rec.kitArgs.push(opts); return fakeKit(); });
+  const withPeople = () => {
+    const r = JSON.parse(JSON.stringify(TEST_RECIPES.listen));
+    r.steps[1].actors = [{ type: 'person', who: 'a', at: { x: 1, z: 1 } }, { type: 'person', who: 'b', at: { x: 2, z: 2 } }];
+    r.steps[2].actors = [{ type: 'person', who: 'c', at: { x: 3, z: 3 } }];
+    return r;
+  };
+  beforeEach(() => people.mockClear());
+
+  it('two person actors, a later step and an ending share one kit, built with the camera and reduced motion; dispose frees it', () => {
+    const camera = new THREE.PerspectiveCamera();
+    let ended = null;
+    registerEnding('test-ending', (c) => { ended = c; c.actorCtx.people && (typeof c.actorCtx.people === 'function' ? (c.actorCtx.people = c.actorCtx.people()) : 0); return { update: () => false, dispose() {} }; });
+    const r = rig(withPeople(), { people, camera, reducedMotion: true });
+    toMiddle(r);
+    expect(rec.personCalls).toBe(2);
+    expect(people).toHaveBeenCalledTimes(1);
+    expect(people).toHaveBeenCalledWith({ camera, reducedMotion: true });
+    r.at(14, 0, 0); r.frame(); // the next step has a person too
+    expect(rec.personCalls).toBe(3);
+    r.at(30, 0, 0); r.frame(); // done: the ending starts
+    expect(r.job.done).toBe(true);
+    expect(ended.actorCtx).toBeTruthy();
+    expect(people).toHaveBeenCalledTimes(1);
+    expect(rec.kits).toBe(1);
+    expect(rec.kitDisposed).toBe(0);
+    r.job.dispose();
+    expect(rec.kitDisposed).toBe(1);
+    r.job.dispose();
+    expect(rec.kitDisposed).toBe(1);
+  });
+
+  it('the kit\'s LOD is updated every frame, and a job with no people never builds one', () => {
+    const camera = new THREE.PerspectiveCamera();
+    const r = rig(withPeople(), { people, camera });
+    toMiddle(r);
+    const before = rec.kitUpdates;
+    r.frames(3);
+    expect(rec.kitUpdates).toBe(before + 3);
+    const q = rig(TEST_RECIPES.listen, { people, camera });
+    people.mockClear(); toMiddle(q); q.job.dispose();
+    expect(people).not.toHaveBeenCalled();
+    r.job.dispose();
+  });
+});
