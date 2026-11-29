@@ -17,6 +17,7 @@ import { POOLS as PLAN_POOLS } from './lighthouseplan.js';
 import { atlasTex, patchAtlas, KIND } from './lighthousesprites.js';
 import { bus } from '../events.js';
 import { drawNight, nightAt, NT } from './lighthousenight.js';
+import { drawDetail26, D26 } from './lighthousedetail26.js'; // pass 26: geese in a V, a gull and a chip, flying fish
 import { drawDetail25, D25 } from './lighthousedetail25.js'; // pass 25: a boat home at dusk, plankton sparks, a stray dog, the tern's splash ring
 import { drawDetail24, D24 } from './lighthousedetail24.js'; // pass 24: a sailor mending a net, a diving tern, a bell buoy
 import { drawDetail23, D23 } from './lighthousedetail23.js'; // pass 23: a cat's prints in the wet sand, swallows, far heat lightning
@@ -58,9 +59,9 @@ export function ferryAt(t, still = false) {
   const ph = (t + 70) % TD.ferryEvery; return { on: ph < TD.ferrySpan, k: ph / TD.ferrySpan };
 }
 
-export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, wx = null, shoot = null, whale = null, turtle = null, balloon = null, heron = null, otter = null, rabbit = null, mend = null, ship = null, kite = null, duel = null, post = null, aurora = null, puffin = null, pup = null, surf = null, mist = null, sailor = null, tern = null, buoy = null, boat = null, plankton = null, dog = null, prints = null, swallows = null, heat = null, chicks = null, fledge = null, seed = null, reducedMotion = false, lite = false, bottle = null, season = null } = {}) {
+export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, wx = null, shoot = null, whale = null, turtle = null, balloon = null, heron = null, otter = null, rabbit = null, mend = null, ship = null, kite = null, duel = null, post = null, aurora = null, puffin = null, pup = null, surf = null, mist = null, sailor = null, tern = null, buoy = null, boat = null, plankton = null, dog = null, geese = null, gullchip = null, fish = null, prints = null, swallows = null, heat = null, chicks = null, fledge = null, seed = null, reducedMotion = false, lite = false, bottle = null, season = null } = {}) {
   const motion = !reducedMotion; const frozen = clock === 'off'; const gy = (x, z) => (ground?.y ? ground.y(x, z) : 0);
-  const NS = (lite ? 32 : 64) + (lite ? NT.solidLite + D15.solidLite + D16.solidLite + D17.solidLite + D18.solidLite + D19.solidLite + D20.solidLite + D21.solidLite + D22.solidLite + D23.solidLite + D24.solidLite + D25.solidLite : NT.solid + D15.solid + D16.solid + D17.solid + D18.solid + D19.solid + D20.solid + D21.solid + D22.solid + D23.solid + D24.solid + D25.solid); const NG = (lite ? 10 : 22) + (lite ? NT.glowLite + D15.glowLite + D16.glowLite + D17.glowLite + D18.glowLite + D19.glowLite + D20.glowLite + D21.glowLite + D22.glowLite + D23.glowLite + D24.glowLite + D25.glowLite : NT.glow + D15.glow + D16.glow + D17.glow + D18.glow + D19.glow + D20.glow + D21.glow + D22.glow + D23.glow + D24.glow + D25.glow); const N = NS + NG;
+  const NS = (lite ? 32 : 64) + (lite ? NT.solidLite + D15.solidLite + D16.solidLite + D17.solidLite + D18.solidLite + D19.solidLite + D20.solidLite + D21.solidLite + D22.solidLite + D23.solidLite + D24.solidLite + D25.solidLite + D26.solidLite : NT.solid + D15.solid + D16.solid + D17.solid + D18.solid + D19.solid + D20.solid + D21.solid + D22.solid + D23.solid + D24.solid + D25.solid + D26.solid); const NG = (lite ? 10 : 22) + (lite ? NT.glowLite + D15.glowLite + D16.glowLite + D17.glowLite + D18.glowLite + D19.glowLite + D20.glowLite + D21.glowLite + D22.glowLite + D23.glowLite + D24.glowLite + D25.glowLite + D26.glowLite : NT.glow + D15.glow + D16.glow + D17.glow + D18.glow + D19.glow + D20.glow + D21.glow + D22.glow + D23.glow + D24.glow + D25.glow + D26.glow); const N = NS + NG;
   const cold = season === 'winter'; // (in winter the keeper's hat and scarf hang on the line instead: lighthouseseasons.js)
   const ref = { v: 0, level: 0.5 }; // v: -1 low .. 1 high, read by the sea's foam (lighthousealive.js)
   const st = { hour: Number.isFinite(+hour) ? +hour : 12, tide: 0.5, day: dayAt(12), ferry: 0, horned: -1, bottle: 0, bottleOn: bottle === 'now' || bottleWalk(seed), meowAt: -99, counts: { horn: 0, meow: 0, sweep: 0, wish: 0, whale: 0, puff: 0, tap: 0, hop: 0, mend: 0 }, night: { d: 0, pass: 0, wished: false }, shoot: 0, whale: 0, hearth: 0, d15: { sang: false } };
@@ -143,6 +144,8 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
     gw += drawDetail24({ put, st, ring, t, hour: st.hour, motion, lite, wx, seed, gy, season, sailor, tern, buoy, frozen });
     // pass 25: a boat home at dusk, plankton in the surf, a stray dog, the tern's splash ring (lighthousedetail25.js)
     gw += drawDetail25({ put, t, hour: st.hour, motion, lite, wx, seed, gy, boat, plankton, dog, ring, frozen });
+    // pass 26: geese in a V, a gull stealing a chip, flying fish (lighthousedetail26.js)
+    gw += drawDetail26({ put, t, hour: st.hour, motion, lite, wx, seed, gy, season, geese, gullchip, fish, frozen });
     // the shared caps: the ferry raises the surprise level, the additive points count in the glow budget
     try { sound?.hearth?.(st.hearth); } catch { /* optional */ }
     const cp = sound?.caps; if (cp) { cp.raise('surprise', Math.max(st.ferry * 0.5, st.shoot * 0.6, st.whale * 0.5, (st.turtle || 0) * 0.4, (st.balloon || 0) * 0.4, (st.otter || 0) * 0.4, (st.rabbit || 0) * 0.3, (st.fledge || 0) * 0.3)); cp.glow('tide', gw); }
