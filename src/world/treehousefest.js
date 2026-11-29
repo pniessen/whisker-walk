@@ -347,6 +347,13 @@ function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's 
     blob(() => g.ellipse(36, 82, 24, 17, 0, 0, TAU), '#23304a', E, 3); ln('#8fa8d0', 2, 22, 72, 44, 70); blob(() => g.ellipse(58, 80, 8, 8.5, 0, 0, TAU), '#23304a', E, 3); ln(E, 2.6, 62, 90, 70, 100);
     ln(E, 2.2, 36, 66, 36, 96); dot(63, 77, 1.8, '#f4ecc8'); };
   at(52, () => beetle(0)); at(53, () => beetle(1));
+  const hopper = (leap) => { // pass 34: a grasshopper (green, pale wings, long hind leg) facing right: 54 sitting with the hind leg folded, 55 mid-leap with it stretched
+    const E = '#1c2a10'; const G = '#7ab83a'; const rot = leap ? -0.5 : -0.1;
+    ln(E, 3, 74, 80, leap ? 52 : 70, leap ? 104 : 100); ln(E, 2.6, 84, 82, leap ? 100 : 88, leap ? 96 : 102);
+    if (leap) { ln(E, 3.4, 52, 76, 16, 100); ln(E, 3.4, 16, 100, 8, 108); }
+    blob(() => g.ellipse(58, 76, 30, 11, rot, 0, TAU), G, E, 3); blob(() => g.ellipse(leap ? 38 : 40, leap ? 66 : 70, 24, 6, rot - 0.1, 0, TAU), '#dff0b0', E, 2); blob(() => g.ellipse(88, leap ? 62 : 72, 11, 10, 0, 0, TAU), G, E, 3);
+    dot(92, leap ? 59 : 69, 3.2, '#14100c'); ln(E, 1.6, 96, leap ? 56 : 66, 112, leap ? 34 : 50); ln('#e6d070', 2, 54, 72, 70, 70); if (!leap) { ln(E, 3.6, 46, 80, 34, 60); ln(E, 3.6, 34, 60, 58, 100); } };
+  at(54, () => hopper(0)); at(55, () => hopper(1));
 }
 function paintChair(g) {
   g.clearRect(0, 0, 96, 96);
