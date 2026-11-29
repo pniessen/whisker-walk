@@ -1,0 +1,151 @@
+import { describe, it, expect, vi } from 'vitest';
+import * as THREE from 'three';
+import { createWatcher } from '../src/jobs/watcher.js';
+import { createWatcherLive } from '../src/jobs/watcherlive.js';
+
+const mk = (o = {}) => createWatcher({ at: { x: 0, z: 0 }, yaws: [0, Math.PI / 2, Math.PI], seed: 7, ...o });
+// run until the grace has passed with the cat standing still
+const settle = (w, cat, n = 20) => { let s = false; for (let i = 0; i < n; i++) { w.tick(0.05); s = w.sees(cat); } return s; };
+
+describe('watcher rhythm', () => {
+  it('same seed gives the same rhythm, another seed differs', () => {
+    const run = (seed) => { const w = mk({ seed }), out = []; for (let i = 0; i < 600; i++) { const s = w.tick(0.05); out.push(s.yaw.toFixed(3) + s.telling); } return out.join('|'); };
+    expect(run(7)).toBe(run(7));
+    expect(run(7)).not.toBe(run(8));
+  });
+  it('reset replays the same rhythm', () => {
+    const w = mk(), a = []; for (let i = 0; i < 300; i++) a.push(w.tick(0.05).yaw);
+    w.reset(); const b = []; for (let i = 0; i < 300; i++) b.push(w.tick(0.05).yaw);
+    expect(b).toEqual(a);
+  });
+  it('telling holds for 0.8 s right before every turn begins', () => {
+    const w = mk(); let tellRun = 0, turns = 0, prev = w.tick(0).yaw;
+    for (let i = 0; i < 4000; i++) {
+      const s = w.tick(0.01);
+      if (s.telling) tellRun++;
+      else if (tellRun) { // telling just ended: the yaw must be about to move, and the tell lasted ~0.8 s
+        expect(tellRun * 0.01).toBeGreaterThan(0.75); expect(tellRun * 0.01).toBeLessThan(0.85);
+        turns++; tellRun = 0;
+      }
+      if (s.telling) expect(Math.abs(s.yaw - prev)).toBeLessThan(1e-6); // never turns while telling
+      prev = s.yaw;
+    }
+    expect(turns).toBeGreaterThan(3);
+  });
+  it('holds last between 3 and 5 s and the turn eases over about 0.6 s', () => {
+    const w = mk(); const times = []; let last = 0, t = 0, moving = false, moveStart = 0, moves = [];
+    let prev = w.tick(0).yaw;
+    for (let i = 0; i < 6000; i++) {
+      t += 0.01; const s = w.tick(0.01);
+      const m = Math.abs(s.yaw - prev) > 1e-9;
+      if (m && !moving) { moving = true; moveStart = t; times.push(t - last); }
+      if (!m && moving) { moving = false; last = t; moves.push(t - moveStart); }
+      prev = s.yaw;
+    }
+    for (const d of times.slice(1)) { expect(d).toBeGreaterThanOrEqual(2.95); expect(d).toBeLessThanOrEqual(5.05); }
+    for (const d of moves) expect(d).toBeLessThan(0.7);
+  });
+});
+
+describe('watcher sight', () => {
+  it('a cat inside the cone and in view is seen, but only after the grace', () => {
+    const w = mk({ yaws: [0] }); const cat = { x: 0, z: 5 };
+    w.tick(0.1);
+    expect(w.sees(cat)).toBe(false); // first frame in view
+    w.tick(0.2); expect(w.sees(cat)).toBe(false); // 0.2 s in
+    w.tick(0.1); expect(w.sees(cat)).toBe(true); // 0.3 s in
+  });
+  it('a one-frame clip never counts; leaving the cone resets the grace', () => {
+    const w = mk({ yaws: [0] });
+    w.tick(1); expect(w.sees({ x: 0, z: 5 })).toBe(false);
+    w.tick(0.1); expect(w.sees({ x: 0, z: -5 })).toBe(false);
+    w.tick(0.2); expect(w.sees({ x: 0, z: 5 })).toBe(false);
+    w.tick(0.2); expect(w.sees({ x: 0, z: 5 })).toBe(false); // only 0.2 s since re-entry
+    w.tick(0.1); expect(w.sees({ x: 0, z: 5 })).toBe(true);
+  });
+  it('stalking shrinks the depth to 4.2', () => {
+    const w = mk({ yaws: [0] });
+    expect(settle(w, { x: 0, z: 6, stalking: true })).toBe(false);
+    expect(settle(w, { x: 0, z: 4, stalking: true })).toBe(true);
+    expect(settle(w, { x: 0, z: 6, stalking: false })).toBe(true);
+    expect(settle(w, { x: 0, z: 7.5, stalking: false })).toBe(false);
+  });
+  it('a cat up high is unseen', () => { expect(settle(mk({ yaws: [0] }), { x: 0, z: 3, high: true })).toBe(false); });
+  it('a cat behind a hide is unseen; inside one too; beside it is seen', () => {
+    const hides = [{ x: 0, z: 3, r: 0.8 }];
+    expect(settle(mk({ yaws: [0], hides }), { x: 0, z: 5.5 })).toBe(false);
+    expect(settle(mk({ yaws: [0], hides }), { x: 0.2, z: 3.1 })).toBe(false);
+    expect(settle(mk({ yaws: [0], hides }), { x: 2, z: 5 })).toBe(true);
+  });
+  it('a cat outside the cone is unseen', () => {
+    expect(settle(mk({ yaws: [0] }), { x: 5, z: 0 })).toBe(false);
+    expect(settle(mk({ yaws: [0] }), { x: 0, z: -3 })).toBe(false);
+    expect(settle(mk({ yaws: [0] }), { x: 2.5, z: 3.5 })).toBe(true); // 0.62 rad off axis, inside
+    expect(settle(mk({ yaws: [0] }), { x: 3.5, z: 3.5 })).toBe(false); // 0.79 rad, outside
+  });
+});
+
+describe('watcherlive', () => {
+  const stub = () => ({ group: new THREE.Group(), lookAt: vi.fn(), act: vi.fn() });
+  const setup = (o = {}) => {
+    const scene = new THREE.Scene(), watcher = mk({ yaws: [0] }), actor = stub(), cues = { play: vi.fn() };
+    const live = createWatcherLive({ scene, watcher, actor, reduced: true, cues, ...o });
+    return { scene, watcher, actor, cues, live };
+  };
+  it('draws a flat transparent fan that is noMerge, shadowless and polygon-offset', () => {
+    const { scene, live } = setup();
+    const m = live.cone;
+    expect(scene.children).toContain(m);
+    expect(m.material.transparent).toBe(true); expect(m.material.depthWrite).toBe(false);
+    expect(m.material.polygonOffset).toBe(true);
+    expect(m.castShadow).toBe(false); expect(m.receiveShadow).toBe(false);
+    expect(m.userData.noMerge).toBe(true);
+    expect(m.material.isMeshBasicMaterial).toBe(true);
+  });
+  it('fan opacity is 0.18 near and unhidden, 0 when hidden or far', () => {
+    const { live } = setup({ watcher: mk({ yaws: [0], hides: [{ x: 0, z: 3, r: 0.8 }] }) });
+    live.update(0.1, { x: 2, z: 5 }, {});
+    expect(live.cone.material.opacity).toBeCloseTo(0.18, 5);
+    live.update(0.1, { x: 0, z: 5.5 }, {});
+    expect(live.cone.material.opacity).toBe(0);
+    live.update(0.1, { x: 2, z: 5 }, { high: true });
+    expect(live.cone.material.opacity).toBe(0);
+    live.update(0.1, { x: 20, z: 20 }, {});
+    expect(live.cone.material.opacity).toBe(0);
+  });
+  it('eases the fan when not reduced', () => {
+    const { live } = setup({ reduced: false });
+    live.update(0.05, { x: 2, z: 5 }, {});
+    expect(live.cone.material.opacity).toBeGreaterThan(0);
+    expect(live.cone.material.opacity).toBeLessThan(0.18);
+  });
+  it('update reports seen after the grace and drives the actor head', () => {
+    const { live, actor } = setup();
+    let r; for (let i = 0; i < 10; i++) r = live.update(0.05, { x: 0, z: 4 }, {});
+    expect(r.seen).toBe(true);
+    const p = actor.lookAt.mock.calls.at(-1)[0];
+    expect(p.z).toBeGreaterThan(0); // facing yaw 0 = +z
+  });
+  it('the chin lift raises the look target during the tell (a pose under reduced motion)', () => {
+    const { live, actor } = setup({ watcher: mk({ yaws: [0, 1] }) });
+    let maxY = 0, minY = 9;
+    for (let i = 0; i < 400; i++) { live.update(0.02, { x: 30, z: 30 }, {}); const y = actor.lookAt.mock.calls.at(-1)[0].y; maxY = Math.max(maxY, y); minY = Math.min(minY, y); }
+    expect(maxY).toBeGreaterThan(minY + 0.5);
+  });
+  it('spotted plays the reaction once and one cue; no act() is fine', () => {
+    const { live, actor, cues } = setup();
+    expect(live.spotted()).toBeUndefined();
+    expect(actor.act).toHaveBeenCalledWith('shoo'); expect(cues.play).toHaveBeenCalledTimes(1);
+    expect(cues.play).toHaveBeenCalledWith('call');
+    const bare = { group: new THREE.Group(), lookAt() {} };
+    const l2 = createWatcherLive({ scene: new THREE.Scene(), watcher: mk(), actor: bare, reduced: true });
+    expect(() => l2.spotted()).not.toThrow();
+  });
+  it('dispose removes the fan and frees geometry and material', () => {
+    const { scene, live } = setup();
+    const g = vi.spyOn(live.cone.geometry, 'dispose'), m = vi.spyOn(live.cone.material, 'dispose');
+    live.dispose();
+    expect(scene.children).not.toContain(live.cone);
+    expect(g).toHaveBeenCalled(); expect(m).toHaveBeenCalled();
+  });
+});
