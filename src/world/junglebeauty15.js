@@ -21,7 +21,7 @@ const TAU = Math.PI * 2;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 export const CELL15 = Object.freeze({ lamp: 20, stove: 21, bundle: 22, herbs: 23, clock: 24, pend: 25, page: 26, sloth: 27 });
-export const ROWS = 10; // the atlas is four cells wide and ten tall now (pass 19 drew the tenth row)
+export const ROWS = 11; // the atlas is four cells wide and eleven tall now (pass 22 drew the eleventh row; pass 19 the tenth)
 const RI = (rung) => (rung === 'high' ? 0 : rung === 'low' ? 1 : 2);
 export const V15 = Object.freeze({
   lamp: Object.freeze([2, 2, 1]), steam: Object.freeze([3, 2, 1]), herbs: Object.freeze([1, 1, 0]), pend: Object.freeze([1, 1, 0]), page: Object.freeze([2, 2, 0]), parade: Object.freeze([8, 5, 3]), sz: Object.freeze([2, 1, 0]),

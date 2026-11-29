@@ -32,10 +32,10 @@ export function drawCells18(h) {
 export function createSlots18(i0, rung, h) {
   const r = rung === 'high' ? 0 : rung === 'low' ? 1 : 2; const { put, hide, tint, cell, st } = h; const mo = h.still ? 0 : 1; const nB = V18.bat[r]; const nL = V18.leaf[r]; const nS = V18.star[r];
   const iB = i0; const iL = iB + nB; const iS = iL + nL; const g = P.jungleY; const mkL = () => ({ k: -1, x: 0, z: 0, rx: 1, rz: 0 }); const lb = mkL(); const ls = mkL(); // the latches: where she was looking as each flight began
-  if (nB) tint(iB, 0xffffff); if (nL) tint(iL, 0xf0a040); if (nS) tint(iS, 0xfff2c0);
+  if (nB) tint(iB, 0xffffff); if (nL) tint(iL, 0xf0a040); if (nS) tint(iS, 0xffffff); // white now: pass 22 shares this slot by day
   const ahead = (a, k, cx, cz, d) => { if (a.k !== k) { a.k = k; a.x = cx + st.fx * d; a.z = cz + st.fz * d; a.rx = st.rx; a.rz = st.rz; } return a; };
   return {
-    count: nB + nL + nS,
+    count: nB + nL + nS, starSlot: nS ? iS : -1,
     update(t, day, rain, cx, cz) {
       const dry = 1 - clamp01(rain * 1.4);
       if (nB) {
