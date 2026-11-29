@@ -8,8 +8,8 @@
 // tinted by the vertex colour.
 import * as THREE from 'three';
 
-export const KIND = Object.freeze({ dot: 0, star: 1, crab: 2, cat: 3, bottle: 4, gull: 5, kite: 6, dolphin: 7, dolphinL: 8, mug: 9, hat: 10, scarf: 11, wisp: 12, bud: 13, egg: 14, tuft: 15, sail: 16, flag: 17, wreath: 18, lamp: 19, catUp: 20, bow: 21, keeper: 22, seal: 23, whale: 24, whaleFin: 25, fluke: 26, butterfly: 27, turtle: 28, balloon: 29, heron: 30, heronDip: 31, bat: 32, otter: 33, rabbit: 34, moth: 35, vane: 36, vaneL: 37, vaneEnd: 38, chick: 39, hermit: 40, hammer: 41, sandcastle: 42, mender: 43, nets: 44, ship: 45, kidkite: 46, duel: 47, postboat: 48, puffin: 49, pup: 50, surfer: 51, cloud: 52, print: 53, swallow: 54, sailor: 55, tern: 56, buoy: 57, trawler: 58, dog: 59, goose: 60, gooseD: 61, chip: 62, fish: 63, scallop: 64, spiral: 65, duck: 66, duckL: 67, hog: 68, hogL: 69, owl: 70, owlB: 71, snail: 72 });
-const CELLS = 64; const PX = 64; const ROWS = 2; const TOTAL = 73; // (pass 30: a second row of 64 cells, kinds 64 and up; row one is unchanged)
+export const KIND = Object.freeze({ dot: 0, star: 1, crab: 2, cat: 3, bottle: 4, gull: 5, kite: 6, dolphin: 7, dolphinL: 8, mug: 9, hat: 10, scarf: 11, wisp: 12, bud: 13, egg: 14, tuft: 15, sail: 16, flag: 17, wreath: 18, lamp: 19, catUp: 20, bow: 21, keeper: 22, seal: 23, whale: 24, whaleFin: 25, fluke: 26, butterfly: 27, turtle: 28, balloon: 29, heron: 30, heronDip: 31, bat: 32, otter: 33, rabbit: 34, moth: 35, vane: 36, vaneL: 37, vaneEnd: 38, chick: 39, hermit: 40, hammer: 41, sandcastle: 42, mender: 43, nets: 44, ship: 45, kidkite: 46, duel: 47, postboat: 48, puffin: 49, pup: 50, surfer: 51, cloud: 52, print: 53, swallow: 54, sailor: 55, tern: 56, buoy: 57, trawler: 58, dog: 59, goose: 60, gooseD: 61, chip: 62, fish: 63, scallop: 64, spiral: 65, duck: 66, duckL: 67, hog: 68, hogL: 69, owl: 70, owlB: 71, snail: 72, dragon: 73, dragonF: 74, dragonL: 75, dragonLF: 76 });
+const CELLS = 64; const PX = 64; const ROWS = 2; const TOTAL = 77; // (pass 30: a second row of 64 cells, kinds 64 and up; row one is unchanged)
 const g = (v) => `rgb(${v},${v},${v})`;
 const draw = {
   [KIND.dot]: (x) => { const r = x.createRadialGradient(32, 32, 0, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,0.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); },
@@ -121,3 +121,12 @@ export function pointMax(rend) {
 
 // pass 33 (row two): a snail seen from the side (a spiral shell on a long foot, two eye stalks, a pale foot line), facing right
 draw[KIND.snail] = (x) => { x.fillStyle = g(235); x.beginPath(); x.moveTo(4, 52); x.quadraticCurveTo(10, 44, 26, 45); x.lineTo(46, 44); x.quadraticCurveTo(58, 40, 59, 30); x.lineTo(57, 14); x.lineTo(60, 13); x.lineTo(62, 31); x.quadraticCurveTo(61, 47, 48, 52); x.closePath(); x.fill(); x.fillStyle = g(170); x.beginPath(); x.arc(31, 29, 17, 0, 6.3); x.fill(); x.strokeStyle = g(60); x.lineWidth = 2.6; x.beginPath(); for (let i = 0; i <= 30; i++) { const a = i * 0.45; const r = 1.5 + i * 0.5; const px = 31 + Math.cos(a) * r; const py = 29 + Math.sin(a) * r; if (i) x.lineTo(px, py); else x.moveTo(px, py); } x.stroke(); x.fillStyle = g(25); x.beginPath(); x.arc(57, 13, 2.4, 0, 6.3); x.fill(); x.beginPath(); x.arc(61, 12, 2.4, 0, 6.3); x.fill(); }; // (the eye stalks are dark; the foot is pale)
+
+// pass 34 (row two): a dragonfly from the side, facing right (a long dark body, a round head, two pairs of pale wings: raised, or level), and the same facing left
+const dragonDraw = (flat, flip) => (x) => {
+  if (flip) { x.translate(64, 0); x.scale(-1, 1); }
+  x.fillStyle = g(225); x.strokeStyle = g(140); x.lineWidth = 1;
+  for (const [cx, cy, rx, r] of flat ? [[31, 27.5, 10, 0.37], [26, 30, 10, 0.2]] : [[33, 21.5, 12, 0.94], [29, 22.5, 12, 0.88]]) { x.beginPath(); x.ellipse(cx, cy, rx, 3.4, r, 0, 7); x.fill(); x.stroke(); }
+  x.fillStyle = g(115); x.beginPath(); x.moveTo(38, 30); x.lineTo(3, 34); x.lineTo(38, 38); x.fill(); x.beginPath(); x.ellipse(40, 34, 6, 5, 0, 0, 7); x.fill(); x.beginPath(); x.arc(50, 33, 5, 0, 7); x.fill(); x.fillStyle = g(30); x.beginPath(); x.arc(52, 31, 2.2, 0, 7); x.fill();
+};
+draw[KIND.dragon] = dragonDraw(false, false); draw[KIND.dragonF] = dragonDraw(true, false); draw[KIND.dragonL] = dragonDraw(false, true); draw[KIND.dragonLF] = dragonDraw(true, true);
