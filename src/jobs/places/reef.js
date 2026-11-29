@@ -12,7 +12,7 @@ import { registerReefActs } from './reefacts.js';
 import {
   SELA_HOME, SELA_LOOP, SELA_TO, HATCH, HATCH_PATH, HATCH_HIDES, HATCH_END, HATCH_HOME, R1_RETRY,
   SPAWN, DEN, MOUTH, SIDE, R2_TO, R2_RETRY, GLASS, CAMERA_AT, DIVER_PIN, DIVER_WHERE,
-  LANTERNS, LANTERN_MID, CAVE_MOUTH, CAVE_BACK, CAVE_GLOW, SCHOOL_START, R3_RETRY, PERMS,
+  LANTERNS, LANTERN_MID, LURE_HATCH, CAVE_MOUTH, CAVE_BACK, CAVE_GLOW, SCHOOL_START, R3_RETRY, PERMS,
 } from './reefdata.js';
 
 registerJobText({
@@ -35,7 +35,7 @@ const sela = (extra = {}) => ({ type: 'reef-sela', who: 'sela', at: at2(SELA_LOO
 const hatchling = (at, yaw = 0) => ({ type: 'reef-hatchling', who: 'hatch', at: at2(at), yaw });
 
 const HATCHLING = Object.freeze({
-  id: 'reef-hatchling', place: 'reef', icon: 'sela', premise: 'reef.job.hatchling.premise', finish: 'reef.job.hatchling.finish', ending: 'reef-hatchling-home', cast: [sela(), { type: 'reef-look', who: 'look', at: at2(SELA_HOME), turn: -6 }], // Sela circles from the glimpse to the ending; her first view looks at her (a little to one side of the arch's pillars)
+  id: 'reef-hatchling', place: 'reef', icon: 'sela', premise: 'reef.job.hatchling.premise', finish: 'reef.job.hatchling.finish', ending: 'reef-hatchling-home', cast: [sela(), { type: 'reef-look', who: 'look', at: { x: -4, z: 23 }, turn: -6 }], // Sela circles from the glimpse to the ending; her first view looks at her (a little to one side of the arch's pillars)
   // the Kelp Garden from the sand, then Sela circling at its edge, where the job ends
   glimpse: [
     { x: -3, y: 4.2, z: 32, lookX: -21, lookY: 1.4, lookZ: 16 },
@@ -47,8 +47,8 @@ const HATCHLING = Object.freeze({
       handoff: { sight: 'Sela the turtle circles fast at the edge of the Kelp Garden and keeps turning toward the kelp, a pale column of light standing over her', at: at2(SELA_HOME), sound: 'bubble', actor: { who: 'sela', act: 'call' } },
       beacon: { sight: 'a column of light and twinkles over Sela as she circles, rings spreading from her', at: at2(SELA_HOME), shaftScale: 1.6, shaftBoost: 2, sound: 'bubble', actor: { who: 'sela', act: 'call' } },
       notice: { x: SELA_HOME.x, y: 2, z: SELA_HOME.z }, state: 'she is beside Sela at the kelp', stamp: '🐢',
-      kidSays: 'The turtle is swimming round and round, fast, and looking at the seaweed!',
-      fx: ['shaft', 'callring'],
+      kidSays: 'The turtle is swimming round and round, fast, and looking at the seaweed! A little fish swims that way too.',
+      actors: [{ type: 'reef-lure', who: 'lure', at: at2(LURE_HATCH[0]), route: LURE_HATCH.map(at2), color: 0xc5dd7a, aura: 0xd9f09a }], fx: ['shaft', 'callring'],
     },
     { // 2. Sela stops and stares into the kelp; three clumps rustle with twinkles; the little one peeks out of the last
       kind: 'search', where: { x: -22, z: 16, r: 7 }, items: HATCH.map(at2),
@@ -65,7 +65,7 @@ const HATCHLING = Object.freeze({
       beacon: { sight: 'twinkles follow the little turtle, a thin column of light over the clearing where it is heading', at: at2(HATCH_PATH[0]), shaft: at2(HATCH_END), shaftScale: 0.6 },
       notice: { x: HATCH_PATH[0].x, y: 1, z: HATCH_PATH[0].z }, state: 'the little turtle has calmed in the clearing', stamp: '🐾',
       kidSays: 'The little turtle swims away when I rush! I go slowly and it waits for me.',
-      fx: ['shaft'],
+      fx: ['shaft', 'callring'],
     },
     { // 4. it follows her slowly back to Sela, who waits under a column of light
       kind: 'lead', where: { x: SELA_HOME.x, z: SELA_HOME.z, r: 2.5 },
@@ -112,10 +112,10 @@ const CAMERA = Object.freeze({
     },
     { // 3. it will not give the camera up; it eyes a glint far off: a piece of sea-glass lies by the sand there (the collectible beside it stays collectible)
       kind: 'carry', item: 'reef-glass', itemKind: 'sea-glass', itemAt: at2(GLASS), autoDrop: true, where: { x: MOUTH.x, z: MOUTH.z, r: 1.9 },
-      handoff: { sight: 'The octopus turns its eyes away from her toward a green glint far off over the sand, and a column of light stands over it', at: at2(GLASS), sound: 'chime', actor: { who: 'octo', act: 'show' } },
-      beacon: { sight: 'a column of light and twinkles on the green sea-glass; the octopus waits, the camera still flashing', at: at2(GLASS), actor: { who: 'octo', act: 'call' } },
+      handoff: { sight: 'The octopus turns its eyes away from her toward a lilac glint far off over the sand, and a column of light stands over it', at: at2(GLASS), shaftScale: 2, shaftBoost: 2, sound: 'chime', actor: { who: 'octo', act: 'show', to: at2(GLASS) } },
+      beacon: { sight: 'a column of light and twinkles on the lilac sea-glass; the octopus waits, the camera still flashing', at: at2(GLASS), shaftScale: 2, shaftBoost: 2, actor: { who: 'octo', act: 'show', to: at2(GLASS) } },
       notice: { x: GLASS.x, y: 0.4, z: GLASS.z }, state: 'the sea-glass is at the octopus\'s den', stamp: '🔷',
-      kidSays: 'The octopus keeps looking at that shiny green glass! I pick it up and take it to the octopus.',
+      kidSays: 'The octopus keeps looking at that shiny lilac glass! I pick it up and take it to the octopus.',
       actors: [octo({ camera: true })], fx: ['shaft', 'callring'],
     },
     { // 4. the swap: the octopus holds the glass now, and the camera lies on the sand in front of the den

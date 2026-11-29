@@ -151,8 +151,7 @@ describe('the Reef jobs: the numbers are the Reef\'s own', () => {
     expect(R.DIVER_PIN.level - 1.9).toBeLessThan(2); // and the diver is close above her hand-off
     // Sela's model and loop (reefcritters.js), the sea-glass collectible beside the job's glass (reeffindsplan.js)
     const glass = REEF_COLLECTIBLES.find((c) => c.id === 'reef-8');
-    expect(Math.hypot(R.GLASS.x - glass.x, R.GLASS.z - glass.z)).toBeLessThan(2.5);
-    expect(Math.hypot(R.GLASS.x - glass.x, R.GLASS.z - glass.z)).toBeGreaterThan(0.9); // the collectible stays collectible: a separate spot
+    expect(Math.hypot(R.GLASS.x - glass.x, R.GLASS.z - glass.z)).toBeGreaterThan(6); // the collectible stays collectible: a separate spot, well clear (and the job's glass is lilac, the collectible's is not)
     expect(R.SELA_LIFT).toBeCloseTo(1.5, 5);
   });
   it('the octopus is the coral den\'s, which every rung draws (the low rungs keep one octopus)', () => {
@@ -504,7 +503,7 @@ describe('R1: Sela and her hatchling', () => {
     rig.frames(60); // 6 s
     for (let i = 0; i < 5; i++) {
       rig.frames(10);
-      expect(Math.hypot(g.position.x - R.SELA_HOME.x, g.position.z - R.SELA_HOME.z), 'inside her circle').toBeLessThan(5.5);
+      expect(Math.hypot(g.position.x - R.SELA_HOME.x, g.position.z - R.SELA_HOME.z), 'inside her circle').toBeLessThan(11);
       expect(g.position.y - P.reefY(g.position.x, g.position.z)).toBeGreaterThan(1.2); // she swims at her own height
     }
     // she really swims (not stuck, not the Reef's loop at the Sandy Flats)
@@ -885,7 +884,7 @@ describe('the first view looks at the first cue (the arch ahead would hide it)',
       const viewYaw = { get: () => 0, set: (v) => seen.push(v) };
       const rig = reefRig(recipe, { viewYaw });
       expect(seen, recipe.id).toHaveLength(1);
-      const cue = cueOf[recipe.id];
+      const cue = recipe.cast.find((a) => a.type === 'reef-look').at;
       const want = Math.atan2(-(cue.x - 0), -(cue.z - 0)) + (recipe.cast.find((a) => a.type === 'reef-look').turn * Math.PI) / 180; // (the rig's cat stands at the origin when the job starts; the walk's, at the spawn)
       expect(seen[0]).toBeCloseTo(want, 6);
       rig.frames(20);

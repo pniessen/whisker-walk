@@ -16,6 +16,7 @@ import { DEN, MOUTH, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, 
 // offsets inside an actor's own group (the camera's flash and the ink cloud in front of the octopus, a clone's origin), not heights in the world
 const LOCAL_ORIGIN = [0, 0, 0];
 const LOCAL_FLASH = [0, 0.2, 0.25];
+const LOCAL_ARM_Y = 0;
 const LOCAL_INK = [0, 0.1, 0.4];
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -158,16 +159,26 @@ export function makeOcto(actorCtx, opts, k) {
     glassGlow = glowMesh(blob(0.22), 0x9ff0dc, 0.35);
     held.add(glassGlow);
   }
+  const arm = glowMesh(blob(0.09), 0xc9607a, 0.95); // an arm that reaches toward what it wants (a long thin blob)
+  arm.scale.set(1, 1, 9);
+  arm.visible = false;
+  group.add(arm);
   const ink = glowMesh(blob(0.7), 0x151c33, 0.0);
   ink.position.set(...LOCAL_INK);
   ink.visible = false;
   group.add(ink);
   k.scene.add(group);
   const reduced = !!actorCtx?.reducedMotion;
-  let t = 0, burst = 0, jet = 0, disposed = false;
+  let t = 0, burst = 0, jet = 0, disposed = false, reach = 0, rx = 0, rz = 1;
   const actor = {
     group, voice: 'call',
-    lookAt() {}, faceTo() {}, sit() {}, walkTo() {},
+    lookAt() {}, sit() {}, walkTo() {},
+    // faceTo(p): it reaches an arm toward p for a few seconds, the camera (or glass) held out at its end
+    faceTo(p) {
+      if (!p) return;
+      const dx = p.x - group.position.x, dz = p.z - group.position.z, d = Math.hypot(dx, dz) || 1, c = Math.cos(DEN.yaw), s = Math.sin(DEN.yaw);
+      rx = (dx / d) * c - (dz / d) * s; rz = (dx / d) * s + (dz / d) * c; reach = 4;
+    },
     call() { burst = 1.4; },
     act(a) {
       if (a === 'call') actor.call();
@@ -187,6 +198,10 @@ export function makeOcto(actorCtx, opts, k) {
         return;
       }
       held.visible = true;
+      reach = Math.max(0, reach - dt);
+      arm.visible = reach > 0;
+      held.position.x = reach > 0 ? rx * 0.8 : 0; held.position.z = reach > 0 ? rz * 0.8 : 0;
+      if (reach > 0) { arm.position.set(rx * 0.4, LOCAL_ARM_Y, rz * 0.4); arm.rotation.y = Math.atan2(rx, rz); }
       held.position.y = reduced ? 0 : 0.03 * Math.sin(t * 1.6);
       if (flash) {
         // a flash about every 1.7 s (a long glow while it calls); steady and small when still
@@ -271,7 +286,7 @@ export function makeDark(actorCtx, opts, k) {
 // wait over DIVER_PIN. The hook is the Reef's (reefdiverslive.js holds the two drifting divers over { x, z, level }).
 export function makeDivers(actorCtx, opts, k) {
   const h = hooksOf(k);
-  const pin = { x: DIVER_FROM.x, z: DIVER_FROM.z, level: DIVER_PIN.level };
+  const pin = k.resumed ? { x: DIVER_PIN.x, z: DIVER_PIN.z, level: DIVER_PIN.level } : { x: DIVER_FROM.x, z: DIVER_FROM.z, level: DIVER_PIN.level }; // (a walk picked up again: they are already there)
   if (h) h.diver = pin;
   let t = 0;
   return {
@@ -293,12 +308,12 @@ export function makeDivers(actorCtx, opts, k) {
 // only leads the eye and is gone into the cave. opts: { route }.
 export function makeLure(actorCtx, opts, k) {
   const route = opts.route ?? LURE_ROUTE;
-  const geo = bake([{ tris: fishTris(0, 0, 0, 0), color: 0xfff0b0 }]);
+  const geo = bake([{ tris: fishTris(0, 0, 0, 0), color: opts.color ?? 0xfff0b0 }]);
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.scale.setScalar(1.8); // about 0.55 m long
   mesh.userData.noMerge = true; mesh.userData.noCast = true; mesh.castShadow = false; mesh.frustumCulled = false;
-  const aura = glowMesh(blob(0.7), 0xffe08a, 0.3);
+  const aura = glowMesh(blob(0.7), opts.aura ?? 0xffe08a, 0.3);
   const group = new THREE.Group();
   group.name = 'reef-lure';
   group.userData.noMerge = true;
@@ -308,7 +323,8 @@ export function makeLure(actorCtx, opts, k) {
   const put = (x, z, bob) => group.position.set(x, gy(k, x, z) + lift + bob, z);
   put(route[0].x, route[0].z, 0);
   const reduced = !!actorCtx?.reducedMotion;
-  let i = 0, t = 0, pause = 0, gone = false, x = route[0].x, z = route[0].z;
+  let i = 0, t = 0, pause = 0, gone = k.resumed === true, x = route[0].x, z = route[0].z;
+  if (gone) group.visible = false;
   return {
     group, voice: 'call',
     lookAt() {}, faceTo() {}, sit() {}, walkTo() {}, act() {},
@@ -366,7 +382,7 @@ const trail = {
 export function makeLook(actorCtx, opts, k) {
   const h = hooksOf(k);
   const c = k.session?.cat?.position;
-  if (h?.viewYaw && c && opts.at) {
+  if (h?.viewYaw && c && opts.at && !k.resumed) { // (a walk picked up again keeps the heading it was left with)
     const yaw = Math.atan2(-(opts.at.x - c.x), -(opts.at.z - c.z)) + ((opts.turn ?? 0) * Math.PI) / 180; // opts.turn (degrees): keeps the cue clear of the arch's pillars
     if (Number.isFinite(yaw)) h.viewYaw.set(yaw);
   }
@@ -437,8 +453,8 @@ function photoEnding(ctx) {
     update(dt) {
       t += dt;
       const f = ctx.reduced ? (t < 1.2 ? 0.8 : 0) : Math.max(0, 1 - Math.abs(((t - 0.35) % 0.9) - 0.0) / 0.3) * (t < 2.2 ? 1 : 0); // two quick flashes
-      flash.scale.setScalar(0.5 + 1.6 * f);
-      flash.material.opacity = 0.65 * f;
+      flash.scale.setScalar(0.5 + 1.0 * f);
+      flash.material.opacity = 0.4 * f;
       return false;
     },
     dispose() { freeProp(flash); },

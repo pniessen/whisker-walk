@@ -94,7 +94,7 @@ const BUILDERS = {
     part(g, boxGeo(0.012, 0.022, 0.01), 0xe0b840, { at: [0.045, -0.011, 0] });
   },
   'sea-glass'(g) {
-    part(g, spindleGeo(0.2, 0.09, 0.1, 5), 0x7fd1c1, { opacity: 0.8 }); // (big enough to see from a cat's height under the sea)
+    part(g, spindleGeo(0.2, 0.09, 0.1, 5), 0xc9a0ff, { opacity: 0.8 }); // (big enough to see from a cat's height under the sea)
   },
   camera(g) {
     g.scale.setScalar(2.4);

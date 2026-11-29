@@ -10,11 +10,11 @@ const P = (x, z) => Object.freeze({ x, z });
 // ---- R1: Sela's lost hatchling --------------------------------------------------------------------------------------------
 // Sela circles at the Kelp Garden's east edge (its middle is (-24, 16), radius 12) and keeps turning toward the kelp, where her little one hides.
 export const SELA_HOME = P(-12.5, 17); // the middle of her circle, and where she waits at the end
-export const SELA_LOOP = Object.freeze([P(-12.5, 13.5), P(-9, 17), P(-12.5, 20.5), P(-16, 17)]);
+export const SELA_LOOP = Object.freeze([P(-12.5, 13.5), P(-4, 23), P(-12.5, 20.5), P(-16, 17)]); // (one corner of her circle swings out toward the arch, into view from the spawn)
 export const SELA_LIFT = 1.5; // metres over the seabed she swims at (reefcritters.js)
 export const SELA_TO = P(-9.5, 19); // step 1 ends within 4 m of here
 export const HATCH = Object.freeze([P(-18, 13), P(-21.5, 20), P(-26.5, 16)]); // the three clumps she checks; the hatchling is in the last
-export const HATCH_LIFT = 0.9;
+export const HATCH_LIFT = 1.4;
 export const HATCH_SCALE = 0.5; // of Sela's own model (which is drawn 1.15 times its plan): a 0.7 m shell, flippers spanning about 1.6 m
 export const HATCH_PATH = Object.freeze([P(-26.5, 16), P(-28.5, 22), P(-23.5, 26), P(-20.5, 22.5)]); // darts through the kelp to the open sand
 export const HATCH_HIDES = Object.freeze([P(-29.5, 19), P(-25, 24.5)]);
@@ -30,7 +30,7 @@ export const MOUTH = P(DEN.x + Math.sin(DEN.yaw) * 0.9, DEN.z + Math.cos(DEN.yaw
 export const SIDE = P(DEN.x + Math.sin(DEN.yaw + Math.PI / 2) * 1.9, DEN.z + Math.cos(DEN.yaw + Math.PI / 2) * 1.9); // beside the den (outside both of the octopus's looks), where the sneak ends
 export const R2_TO = P(15, -1.5); // step 1 ends within 3.5 m of here, off to the side of the den's view
 export const R2_RETRY = P(14.5, -2.5);
-export const GLASS = Object.freeze({ x: 7.4, z: -24.4 }); // 1.5 m from the collectible sea-glass reef-8 at (6, -24), which stays collectible
+export const GLASS = Object.freeze({ x: 11, z: -28 }); // the job's sea-glass (lilac): well clear of the collectible reef-8 at (6, -24), which stays collectible
 export const CAMERA_AT = P(DEN.x + Math.sin(DEN.yaw) * 1.9, DEN.z + Math.cos(DEN.yaw) * 1.9); // where the swapped camera lies
 export const DIVER_PIN = Object.freeze({ x: 22, z: -1, level: 3.0 }); // the two drifting divers hover here, over the sand east of the Coral Garden
 export const DIVER_WHERE = Object.freeze({ x: 22, z: -1, y: 2.51, r: 2.2 }); // world y: the seabed there (0.61) plus 1.9, inside the float (0 to 2.2)
@@ -50,3 +50,4 @@ export const PERMS = Object.freeze([[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], 
 export const LURE_ROUTE = Object.freeze([P(-2, 31.5), P(-5, 27.5), P(-22, 8), P(-32, -14), P(-38, -30), P(-41.5, -37)]); // R3: one glowing fish out of the arch's side to the Glow Cave
 export const DIVER_FROM = P(5, 29); // R2: the divers first hover above the spawn court, then swim on toward the den and wait over DIVER_PIN
 export const TRAIL_FROM = P(6, 27);
+export const LURE_HATCH = Object.freeze([P(-1, 31.5), P(-3.5, 27), P(-8, 21), P(-12, 18.5)]); // R1: a small olive fish darts from the arch toward Sela
