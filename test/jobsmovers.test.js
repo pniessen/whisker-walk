@@ -205,3 +205,20 @@ describe('a long frame', () => {
   });
 });
 const PATH_L = [{ x: 0, z: 0 }, { x: 10, z: 0 }];
+
+describe('a stop on the path', () => {
+  it('the follower halts at a point with `stop` for that long, in wait mode, then goes on', async () => {
+    const { followMover } = await import('../src/jobs/movers.js');
+    const m = followMover({ path: [{ x: 0, z: 0 }, { x: 2, z: 0, stop: 1 }, { x: 6, z: 0 }], speed: 2, wake: 50, lag: 50 });
+    let s = m.init();
+    const cat = { x: 0, z: 0, running: false, stalking: false, pounced: false, interacted: false };
+    for (let i = 0; i < 20 && s.stopLeft === undefined; i++) s = m.step(s, cat, 0.1);
+    const x0 = s.x;
+    s = m.step(s, cat, 0.1);
+    expect(s.mode).toBe('wait');
+    expect(s.x).toBe(x0);
+    for (let i = 0; i < 12; i++) s = m.step(s, cat, 0.1);
+    for (let i = 0; i < 5; i++) s = m.step(s, cat, 0.1);
+    expect(s.x).toBeGreaterThan(x0);
+  });
+});

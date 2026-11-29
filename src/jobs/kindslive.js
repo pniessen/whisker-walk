@@ -214,6 +214,7 @@ function baseUpdate(k, h, dt, c, facts, part) {
     h.moverState = h.mover.step(h.moverState, moverCat(k, h, c, facts, h.keyHit), dt);
     part.mover = h.moverState;
     h.moverActor?.walkTo?.({ x: h.moverState.x, z: h.moverState.z }, (h.moverSpec.speed ?? MOVER_SPEED[h.moverSpec.type]) * (h.moverState.mode === 'hide' ? 2 : 1));
+    if (h.moverSpec.type === 'follow' && h.moverState.mode === 'wait' && h.moverState.started) h.moverActor?.lookAt?.(c); // it stops and looks back
   }
 }
 

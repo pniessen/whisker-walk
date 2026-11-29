@@ -93,6 +93,7 @@ const BUILDERS = {
     part(g, boxGeo(0.1, 0.01, 0.01), 0xe0b840, { at: [0.03, 0, 0] });
     part(g, boxGeo(0.012, 0.03, 0.01), 0xe0b840, { at: [0.07, -0.015, 0] });
     part(g, boxGeo(0.012, 0.022, 0.01), 0xe0b840, { at: [0.045, -0.011, 0] });
+    g.scale.setScalar(3.2); // a big gold key: it has to read from across a yard
   },
   'sea-glass'(g) {
     part(g, spindleGeo(0.2, 0.09, 0.1, 5), 0xc9a0ff, { opacity: 0.8 }); // (big enough to see from a cat's height under the sea)

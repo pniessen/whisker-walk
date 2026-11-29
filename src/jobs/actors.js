@@ -132,7 +132,7 @@ export function createCatActor(ctx, { breed = 'tabby', coat, scale = 1, at, yaw 
 
 // ---- the person ---------------------------------------------------------------------
 let _look = null; // made on first use: THREE is injected after this module loads (a top-level `new THREE.Vector3()` throws when the walk imports the chunk)
-export function createPersonActor(ctx, { kind = 'adult', at, yaw = 0 } = {}) {
+export function createPersonActor(ctx, { kind = 'adult', at, yaw = 0, scale = 1 } = {}) {
   const crowd = typeof ctx?.people === 'function' ? (ctx.people = ctx.people()) : ctx?.people;
   if (!crowd?.buildSpot) throw new Error('createPersonActor needs ctx.people (the people factory)');
   const x = at?.x ?? 0, z = at?.z ?? 0;
@@ -149,6 +149,7 @@ export function createPersonActor(ctx, { kind = 'adult', at, yaw = 0 } = {}) {
   group.name = 'person-actor';
   group.add(person.figure);
   group.rotation.y = yaw;
+  group.scale.multiplyScalar(scale);
   prepare(group);
   const m = makeMotion(ctx, group, at);
   attach(ctx, group);

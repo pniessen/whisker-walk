@@ -600,3 +600,26 @@ describe('the sight-cue pass', () => {
     }
   });
 });
+
+describe('the blind-test pass', () => {
+  it('the hide behind the crate stack really hides her from the fishmonger', () => {
+    const w = byId['docks-sardine'].steps[1].watcher;
+    const wt = createWatcher({ at: w.at, yaws: w.yaws, hold: w.hold, depth: w.depth, half: w.half, hides: w.hides, seed: 1 });
+    expect(wt.hidden({ x: D.SAFE_SPOT.x, z: D.SAFE_SPOT.z, high: false, stalking: true })).toBe(true);
+    expect(walkable(D.SAFE_SPOT.x, D.SAFE_SPOT.z)).toBe(true);
+  });
+  it('the key rat stops looking back at the alley mouth and at both ends of the plank bridge', () => {
+    const path = byId['docks-key'].steps[2].mover.path;
+    const stops = path.filter((p) => p.stop > 0);
+    expect(stops.length).toBe(3);
+    expect(stops.some((p) => Math.abs(p.x + 24) < 0.5 && p.z > 0)).toBe(true);
+    expect(stops.some((p) => Math.abs(p.x + 24) < 0.5 && p.z < 0)).toBe(true);
+  });
+  it('the villager no longer stands at the warehouse crates, and both climbs and the key drop have their cues', () => {
+    expect(area.critterSpawns.filter((c) => c.type === 'villager').every((c) => Math.hypot(c.x - D.FOOT.x, c.z - D.FOOT.z) > 8)).toBe(true);
+    expect(byId['docks-sardine'].steps[3].fx).toContain('stairglow');
+    expect(byId['docks-kitten'].steps[1].fx).toContain('stairglow');
+    expect(byId['docks-key'].steps[4].beacon.shaft).toHaveLength(2); // the key and the barge door
+    expect(byId['docks-key'].steps[3].fx).toContain('lightpool');
+  });
+});

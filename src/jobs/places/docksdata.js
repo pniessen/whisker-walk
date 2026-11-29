@@ -29,6 +29,7 @@ export const YARD_COLLIDERS = Object.freeze([
 ].map((c) => Object.freeze(c)));
 export const MONGER_YAWS = Object.freeze([Math.atan2(SARDINE_CRATE.x - MONGER.x, SARDINE_CRATE.z - MONGER.z), 1.9]); // guarding the crate, then looking away
 export const D1_RETRY = Object.freeze({ x: 4.2, z: -33.4 });
+export const SAFE_SPOT = Object.freeze({ x: 5.0, z: -30.3, r: 0.9 }); // right behind the crate stack as the fishmonger sees it: the hide
 export const D1_PATH = Object.freeze([ // chain C, ground to cab (docks.js perches; one hop each)
   { x: -19.6, y: 1.3, z: -16.6 }, { x: -20.2, y: 2.6, z: -14.9 }, { x: -18.4, y: 4.0, z: -13.6 }, { x: -17.0, y: 5.4, z: -13.0 },
 ]);
@@ -45,9 +46,10 @@ export const HOLES = Object.freeze([
   { x: -12.08, z: 16.7, yaw: -Math.PI / 2, out: { x: -1, z: 0 }, spot: { x: -13.0, z: 16.7 } }, // W2's west wall
   { x: -21.42, z: 18.4, yaw: Math.PI / 2, out: { x: 1, z: 0 }, spot: { x: -20.2, z: 18.7 } }, // W3's east wall, at the dark end: the key rat's
 ]);
+// `stop`: it halts there for that many seconds, looking back (the alley mouth, then each end of the plank bridge).
 export const RAT_PATH = Object.freeze([ // out of the alley, along the north quay, over the plank bridge (x -24), to the container yard
-  { x: -20.7, z: 18.9 }, { x: -18.4, z: 14.2 }, { x: -19.2, z: 9.2 }, { x: -22.8, z: 6.8 },
-  { x: -24.0, z: 4.0 }, { x: -24.0, z: -4.0 }, { x: -24.6, z: -6.2 }, { x: -26.4, z: -6.4 },
+  { x: -20.7, z: 18.9 }, { x: -18.4, z: 14.2, stop: 2.5 }, { x: -19.2, z: 9.2 }, { x: -22.8, z: 6.8 },
+  { x: -24.0, z: 4.0, stop: 2.5 }, { x: -24.0, z: -4.0, stop: 2.5 }, { x: -24.6, z: -6.2 }, { x: -26.4, z: -6.4 },
 ]);
 export const RAT_HIDES = Object.freeze([{ x: -17.4, z: 16.9 }, { x: -19.0, z: 6.8 }, { x: -27.0, z: -8.3 }]); // the alley barrels, the cardboard box, the container's foot
 export const CORNER = Object.freeze({ x: -26.4, z: -6.4 }); // the rat sits here, by the container
@@ -71,3 +73,8 @@ export const D3_RETRY = Object.freeze({ x: 14.9, z: 7.2 });
 // Old Salty: a big, scruffy, grey-brown tom (the Maine coon's size and ruff) with a nicked ear and a scratched brow (the cat builder's face scar).
 export const SALTY_COAT = Object.freeze({ base: 0x7b6f61, belly: 0xb4a78f, accent: 0x453c33, scale: 1.4, stripes: true, fluffy: true, tufts: true, tailPlume: 1 });
 export const SALTY_SCARS = Object.freeze([Object.freeze({ site: 'face', stage: 'full', side: 'l' })]);
+
+// chain A, ground to parapet (docks.js perches): the glowing staircase up the warehouse
+export const STAIRS_A = Object.freeze([
+  { x: 16.2, y: 1.15, z: 9.2 }, { x: 16.2, y: 2.4, z: 9.2 }, { x: 18.0, y: 3.9, z: 10.4 }, { x: 17.0, y: 5.3, z: 12.1 },
+]);

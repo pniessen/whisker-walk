@@ -22,7 +22,8 @@ export const FOLLOW = Object.freeze({ HIDE_FOR: 3, HIDE_SPEED: 2, LOST_AFTER: 6,
 export const LEAD = Object.freeze({ HOME: 1.5 });
 export const FLEE = Object.freeze({ SPEED: 3, POUNCE: 1.2, STALK: 0.8, ARRIVE: 0.05 });
 
-// state = { x, z, i, mode: 'go'|'wait'|'hide', hideLeft, hideTo, started, beyond, lost, done }
+// A path point may carry `stop: seconds`: the creature halts there that long (looking back at the cat) before it goes on.
+// state = { x, z, i, mode: 'go'|'wait'|'hide', hideLeft, hideTo, started, beyond, lost, done, stopLeft }
 export function followMover({ path, wake = 4.5, lag = 9, speed = 1.6, hides = [] }) {
   const last = path.length - 1;
   return {
@@ -53,13 +54,14 @@ export function followMover({ path, wake = 4.5, lag = 9, speed = 1.6, hides = []
         n.mode = 'wait';
         return n;
       }
+      if (s.stopLeft > 0) { n.stopLeft = Math.max(0, s.stopLeft - dt); n.mode = 'wait'; return n; } // a stop on the way
       const reach = s.started ? lag : wake;
       if (d <= reach) {
         const tgt = path[s.i];
         const m = toward(s.x, s.z, tgt.x, tgt.z, speed * dt);
         n.x = m.x; n.z = m.z; n.mode = 'go'; n.started = true; n.beyond = 0;
         if (m.arrived) {
-          if (s.i >= last) n.done = true; else n.i = s.i + 1;
+          if (s.i >= last) n.done = true; else { n.i = s.i + 1; if (tgt.stop > 0) n.stopLeft = tgt.stop; }
         }
       } else {
         n.mode = 'wait';

@@ -2,6 +2,9 @@
 // PLACE JOBS: SHARED SIGHT CUES (lazy jobs chunk). Step effects every place may ask for by name in a step's `fx` list; no text, only pictures.
 //   'shaft'     a tall soft column of light at a target, visible from far off (50 m and more). Target: step.beacon.shaft, else step.beacon.at.
 //               step.beacon.shaftScale (default 1) widens it for a target very far away; step.beacon.shaftBoost (default 1) makes it brighter (under the sea, where the water washes it out).
+//   (step.beacon.shaft may also be a list of targets: a second shaft over the barge door.)
+//   'stairglow' a glowing staircase: step.beacon.stairs = [{x, y, z}, ...] (perch points, low to high), each lit in turn, over and over.
+//   'lightpool' a bright pool of light on the ground at each of step.beacon.pools = [{x, z, r?}] (default: beacon.at): "look here".
 //   'callring'  pale rings that spread from an actor each time it calls: a visible "sound", one per 2.5 s like the beacon's looped cue.
 //               Actor: step.beacon.actor.who, else step.handoff.actor.who (a step actor or a cast member). Rings start on the first frame.
 // Both are lit-friendly flat colours (basic material, transparent, depthWrite false), cast no shadow, and keep still under reduced motion (the shaft
@@ -69,7 +72,7 @@ function ringGeo(r0, r1, sides = 20) { // a flat annulus lying in x-z
 // Rings spread from `follow()` (a point). -> { emit(), update(dt), dispose() }
 export function buildRings(scene, follow, { reduced = false, every = RING_EVERY, lift = 0.5 } = {}) {
   const rings = [0, 1, 2].map(() => { const m = mesh(ringGeo(0.9, 1), 0); m.visible = false; scene.add(m); return { m, age: -1 }; });
-  let since = every; // emit at once
+  let since = every < 1e8 ? every : 0; // emit at once (an `every` of 1e9 means: only when told)
   const place = (r, u) => { const p = follow(); if (!p) return; r.m.position.set(p.x, (p.y ?? 0) + lift, p.z); r.m.scale.setScalar(0.3 + (RING_MAX - 0.3) * u); r.m.material.opacity = 0.5 * (1 - u); };
   const api = {
     emit() { const r = rings.find((x) => x.age < 0); if (!r) return; r.age = reduced ? RING_LIFE * 0.5 : 0; r.m.visible = true; place(r, r.age / RING_LIFE); },
@@ -91,9 +94,63 @@ export function buildRings(scene, follow, { reduced = false, every = RING_EVERY,
 
 registerStepFx('shaft', {
   enter(k, step) {
-    const at = step.beacon?.shaft ?? step.beacon?.at ?? step.where;
+    const raw = step.beacon?.shaft ?? step.beacon?.at ?? step.where; // one target, or a list of them
     // it always rises from the ground (a target on a roof is seen by the column passing it, from below)
-    const s = buildShaft({ x: at.x, y: k.groundY ? k.groundY(at.x, at.z) : 0, z: at.z }, { reduced: k.reduced, scale: step.beacon?.shaftScale ?? 1, boost: step.beacon?.shaftBoost ?? 1 });
+    const list = (Array.isArray(raw) ? raw : [raw]).map((at) => {
+      const s = buildShaft({ x: at.x, y: k.groundY ? k.groundY(at.x, at.z) : 0, z: at.z }, { reduced: k.reduced, scale: at.scale ?? step.beacon?.shaftScale ?? 1, boost: step.beacon?.shaftBoost ?? 1 }); // (a target in a list may carry its own `scale`: a slim one beside the cat)
+      k.scene.add(s.group);
+      return s;
+    });
+    return { list, t: 0 };
+  },
+  update(f, dt) { f.t += dt; for (const s of f.list) s.update(f.t); },
+  exit(f) { for (const s of f.list) s.dispose(); },
+});
+
+registerStepFx('callring', {
+  enter(k, step, h) {
+    const who = step.beacon?.actor?.who ?? step.handoff?.actor?.who;
+    const fixed = step.beacon?.ringAt ?? null; // rings from a fixed point (a waiting kitten that has no actor any more)
+    const f = { rings: null, h, who, k };
+    f.rings = buildRings(k.scene, () => { if (fixed) return fixed; const a = h.actors.get(who); return a?.group?.visible === false ? null : a?.group?.position; }, { reduced: k.reduced });
+    return f;
+  },
+  update(f, dt) { f.rings.update(dt); },
+  exit(f) { f.rings.dispose(); },
+});
+
+// ---- a glowing staircase -----------------------------------------------------------------------------------------
+// -> { group, update(t), dispose() }. Each point has a glowing pad and a small rising spark; they light one after another, low to high, and start over.
+export const STAIR = Object.freeze({ gap: 0.45, lit: 1.0, rest: 0.8 });
+export function buildStairs(points, { reduced = false } = {}) {
+  const group = new THREE.Group();
+  group.name = 'job-stairs';
+  group.userData.noMerge = true;
+  const pads = points.map((p) => { // one mesh each: a glowing cone that rises from the perch
+    const spark = mesh(tube(8, 0.5, 0.06, 0.9), 0.3);
+    spark.position.set(p.x, p.y + 0.04, p.z);
+    group.add(spark);
+    return { spark };
+  });
+  const period = points.length * STAIR.gap + STAIR.lit + STAIR.rest;
+  const set = (i, k) => { pads[i].spark.material.opacity = 0.25 + 0.6 * k; pads[i].spark.scale.y = 0.7 + 0.8 * k; };
+  const api = {
+    group,
+    update(t) {
+      pads.forEach((_, i) => {
+        if (reduced) { set(i, 0.6); return; }
+        const u = (t % period) - i * STAIR.gap;
+        set(i, u >= 0 && u < STAIR.lit ? Math.sin((u / STAIR.lit) * Math.PI) : 0);
+      });
+    },
+    dispose() { for (const { spark } of pads) free(spark); group.parent?.remove(group); },
+  };
+  api.update(0);
+  return api;
+}
+registerStepFx('stairglow', {
+  enter(k, step) {
+    const s = buildStairs((step.beacon?.stairs ?? []).map((p) => ({ x: p.x, y: p.y, z: p.z })), { reduced: k.reduced });
     k.scene.add(s.group);
     return { s, t: 0 };
   },
@@ -101,13 +158,18 @@ registerStepFx('shaft', {
   exit(f) { f.s.dispose(); },
 });
 
-registerStepFx('callring', {
-  enter(k, step, h) {
-    const who = step.beacon?.actor?.who ?? step.handoff?.actor?.who;
-    const f = { rings: null, h, who, k };
-    f.rings = buildRings(k.scene, () => { const a = h.actors.get(who); return a?.group?.visible === false ? null : a?.group?.position; }, { reduced: k.reduced });
-    return f;
+// ---- a pool of light ---------------------------------------------------------------------------------------------------
+export function buildPool(at, { r = 1.3, reduced = false } = {}) {
+  const m = mesh(ringGeo(0, r, 18), 0.4);
+  m.position.set(at.x, (at.y ?? 0) + 0.05, at.z);
+  return { mesh: m, update(t) { m.material.opacity = reduced ? 0.45 : 0.38 + 0.14 * Math.sin(t * 3); }, dispose() { free(m); } };
+}
+registerStepFx('lightpool', {
+  enter(k, step) {
+    const spots = step.beacon?.pools ?? [step.beacon?.at ?? step.where];
+    const pools = spots.map((p) => { const q = buildPool({ x: p.x, y: k.groundY ? k.groundY(p.x, p.z) : 0, z: p.z }, { r: p.r ?? 1.3, reduced: k.reduced }); k.scene.add(q.mesh); return q; });
+    return { pools, t: 0 };
   },
-  update(f, dt) { f.rings.update(dt); },
-  exit(f) { f.rings.dispose(); },
+  update(f, dt) { f.t += dt; for (const p of f.pools) p.update(f.t); },
+  exit(f) { for (const p of f.pools) p.dispose(); },
 });

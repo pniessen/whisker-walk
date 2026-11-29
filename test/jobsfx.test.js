@@ -82,3 +82,34 @@ describe('rings', () => {
     expect(scene.children).toHaveLength(0);
   });
 });
+
+describe('stairglow and lightpool', () => {
+  it('light a list of points one after another, still when reduced, and free everything', async () => {
+    const { buildStairs, buildPool, STAIR } = await import('../src/jobs/fx.js');
+    expect(hasStepFx('stairglow')).toBe(true);
+    expect(hasStepFx('lightpool')).toBe(true);
+    const pts = [{ x: 0, y: 1, z: 0 }, { x: 0, y: 2, z: 0 }, { x: 1, y: 3, z: 0 }];
+    const s = buildStairs(pts);
+    scene.add(s.group);
+    const op = () => s.group.children.map((c) => c.material.opacity);
+    s.update(0.5 * STAIR.gap); // the first is lit, the others not yet
+    const a = op();
+    expect(a[0]).toBeGreaterThan(a[1]);
+    s.update(STAIR.gap + 0.5 * STAIR.lit * 0.5);
+    const b = op();
+    expect(b[1]).toBeGreaterThan(a[1]);
+    expect(casters(s.group)).toBe(0);
+    s.dispose();
+    expect(scene.children).toHaveLength(0);
+    const still = buildStairs(pts, { reduced: true });
+    still.update(0.3); const x = still.group.children.map((c) => c.material.opacity); still.update(1.7);
+    expect(still.group.children.map((c) => c.material.opacity)).toEqual(x);
+    still.dispose();
+    const pool = buildPool({ x: 1, z: 2 });
+    scene.add(pool.mesh);
+    pool.update(1);
+    expect(pool.mesh.material.opacity).toBeGreaterThan(0.2);
+    pool.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+});

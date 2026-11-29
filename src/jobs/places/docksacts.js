@@ -14,12 +14,13 @@ import {
   prismTris, freeProp, BARGE_LANTERN,
 } from './docksprops.js';
 import {
-  YARD_COLLIDERS, SALTY, CAB, SHED, STACK, BARROW, SARDINE_CRATE, HOLES, CAN, BOX_AT, MOTHER_END, SALTY_COAT, SALTY_SCARS,
+  YARD_COLLIDERS, MARKET_GOAL, SALTY, CAB, SHED, STACK, BARROW, SARDINE_CRATE, HOLES, CAN, BOX_AT, MOTHER_END, SALTY_COAT, SALTY_SCARS,
 } from './docksdata.js';
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const yawTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat and critter models face -z
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const GULL_C = MARKET_GOAL; // the gulls circle low over the market yard
 const gy = (k, x, z) => (k.groundY ? k.groundY(x, z) : 0);
 
 // What the last hunt left behind: where the rat was caught, so the key drops there (null on a resumed walk: the key lies at the corner).
@@ -41,18 +42,18 @@ function makeRat(actorCtx, opts, k) {
   let glint = null;
   if (opts.key) {
     const key = buildItemMesh('key');
-    key.scale.setScalar(1.35);
+    key.scale.setScalar(2.2); // a big gold key
     key.rotation.y = Math.PI / 2;
     key.position.set(...IN_MOUTH);
     base.group.add(key);
-    glint = glowMesh(prismTris(6, 0.035, 0.035), 0xfff2c8, 0.9);
+    glint = glowMesh(prismTris(6, 0.09, 0.09), 0xfff2c8, 0.9);
     glint.position.set(IN_MOUTH[0], IN_MOUTH[1] + 0.08, IN_MOUTH[2]);
     base.group.add(glint);
   }
   // a runner (opts.route): dashes along the route when told to walk, with a trail of dust, and is gone at the end
   const route = Array.isArray(opts.route) ? opts.route : null;
   let leg = -1, puffT = 0;
-  const trail = route ? [0, 1, 2, 3, 4, 5].map(() => { const p = glowMesh(prismTris(8, 0.16, 0.12), 0xd2bd9a, 0); p.visible = false; actorCtx.scene?.add(p); return { p, age: -1 }; }) : [];
+  const trail = route || opts.mode === 'shy' || opts.mode === 'peek' ? [0, 1, 2].map(() => { const p = glowMesh(prismTris(8, 0.16, 0.12), 0xd2bd9a, 0); p.visible = false; actorCtx.scene?.add(p); return { p, age: -1 }; }) : [];
   const rawWalk = base.walkTo;
   const runLeg = () => rawWalk(route[leg], opts.speed ?? 6);
   if (route) base.walkTo = () => { if (leg < 0) { leg = 0; runLeg(); } };
@@ -91,6 +92,7 @@ function makeRat(actorCtx, opts, k) {
       nextPop = t + 3.6 + (opts.phase ?? 0) * 1.5;
       base.act('hop');
       k.cues?.play('squeak', home, { loop: false, volume: 0.7 });
+      for (let n = 0; n < 2; n++) { const q = trail.find((x) => x.age < 0); if (q) { q.age = n * 0.2 - 0.0; q.p.visible = true; q.p.position.set(home.x, gy(k, home.x, home.z) + 0.2, home.z); } } // a little puff as it pops out
     }
   };
   const disposeRat = base.dispose;
@@ -162,7 +164,7 @@ function flyGulls(h, dt) {
   if (!h.reduced) h.t += dt;
   for (const g of h.list) {
     const a = g.phase + h.t * g.w;
-    const x = SHED.x + Math.cos(a) * g.r, z = SHED.z + Math.sin(a) * g.r;
+    const x = GULL_C.x + Math.cos(a) * g.r, z = GULL_C.z + Math.sin(a) * g.r;
     g.group.position.set(x, gy(h.k, x, z) + g.h + Math.sin(h.t * 0.9 + g.phase) * 0.3, z);
     const dx = -Math.sin(a) * Math.sign(g.w), dz = Math.cos(a) * Math.sign(g.w);
     g.group.rotation.y = Math.atan2(-dz, dx);
@@ -176,7 +178,7 @@ const gulls = {
     const list = [0, 1, 2].map((i) => {
       const gull = buildGull();
       k.scene.add(gull.group);
-      return { ...gull, phase: i * 2.1, r: 3.4 + i * 0.9, h: 4.0 + i * 0.6, w: (0.5 + 0.07 * i) * (i === 1 ? -1 : 1) };
+      return { ...gull, phase: i * 2.1, r: 2.6 + i * 0.8, h: 2.6 + i * 0.5, w: (0.5 + 0.07 * i) * (i === 1 ? -1 : 1) };
     });
     const h = { list, t: 0, reduced: !!k.reduced, k };
     flyGulls(h, 0);
@@ -219,15 +221,19 @@ const alley = {
 
 // The key glints on the rat: the job sparkle follows it (a trail of twinkles that goes where it goes), and remembers where the hunt ended.
 const ratGlint = {
-  enter(k, step, h) { return { k, h, every: 0, last: null }; },
+  enter(k, step, h) { return { k, h, every: 0, last: null, again: 0, rings: buildRings(k.scene, () => { const s = h.moverState; return s ? { x: s.x, z: s.z } : null; }, { reduced: k.reduced, every: 1e9, lift: 0.3 }) }; },
+  exit(f) { f.rings.dispose(); },
   update(f, dt) {
     f.every -= dt;
+    f.again -= dt;
+    f.rings.update(dt);
     const s = f.h.moverState;
     if (!s) return;
+    // at each stop on the way it waits, looking back: it rattles and a ring spreads (a visible "over here")
+    if (s.stopLeft > 0 && f.again <= 0) { f.again = 1.2; f.rings.emit(); f.k.cues?.play('rattle', { x: s.x, z: s.z }, { loop: false }); }
     LAST.rat = { x: s.x, z: s.z };
     if (f.every <= 0) { f.every = 0.4; f.k.sparkle.show(`step${f.h.i}`, atGround(f.k, s)); }
   },
-  exit() {},
 };
 
 // The key lands where the rat was caught (and the rat scampers off, unharmed). Until it is picked up the sparkle marks it; once it is in her mouth
@@ -250,6 +256,12 @@ const keyDrop = {
       if (!heldNow(k, h.itemId)) k.session.carry?.items?.placeAt?.(h.itemId, f.drop.x, f.drop.z);
       k.sparkle.show(`step${h.i}`, atGround(k, f.drop));
     }
+    const it = itemOf(k, h.itemId);
+    if (it?.mesh && !heldNow(k, h.itemId) && f.placed) { // the key floats and turns, shiny, until it is picked up
+      f.base ??= it.mesh.position.y;
+      it.mesh.position.y = f.base + 0.45 + (k.reduced ? 0 : 0.08 * Math.sin(f.t * 3));
+      if (!k.reduced) it.mesh.rotation.y += dt * 1.8;
+    }
     const holding = h.itemId && heldNow(k, h.itemId);
     if (holding && !f.carried) { f.carried = true; k.sparkle.show(`step${h.i}`, atGround(k, f.step.where, 0.4)); }
     if (!holding && f.carried) { f.carried = false; k.sparkle.show(`step${h.i}`, atGround(k, f.drop)); } // dropped on the way
@@ -271,6 +283,14 @@ const tell = {
   },
   exit(f) { f.rings.dispose(); },
 };
+
+// The game's own daily-race hoop can stand right on the key rat's route (a checkpoint at the plank bridge's south end): out of the way for the step.
+const hush = {
+  enter(k) { const g = k.session?.race?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
+  exit(f) { if (f.g && f.was !== null) f.g.visible = f.was; },
+};
+
+// A pool of light under things that must be looked at: see fx.js 'lightpool'.
 
 // The barge, locked: its cabin door is shut and the lantern beside it is dark.
 const bargeLocked = {
@@ -460,6 +480,7 @@ export function registerDocksActs() {
   registerStepFx('docks-key-drop', keyDrop);
   registerStepFx('docks-barge-locked', bargeLocked);
   registerStepFx('docks-tell', tell);
+  registerStepFx('docks-hush', hush);
   registerEnding('docks-eats', eatsEnding);
   registerEnding('docks-barge', bargeEnding);
   registerEnding('docks-nuzzle', nuzzleEnding);

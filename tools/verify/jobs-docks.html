@@ -10,7 +10,7 @@
          --out tools/verify/jobs-docks-pics --shots glimpse-$J,hand-$J-0,hand-$J-1,hand-$J-2,hand-$J-3,hand-$J-4,finish-$J; done
      (a job with four steps has no hand-<job>-4; ask only for the ones that exist). Shots run in order: the glimpse's last stop, then each step's hand-off (steps are credited
      the way a co-walker's finished step is, job.credit: the same stamp and hand-off as a real finish), then the finish scene. -->
-<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+<style>#g{} html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
 </head>
 <body>
 <iframe id="g" title="the game"></iframe>
@@ -19,6 +19,8 @@
   const JOB = here.get('job') ?? 'docks-sardine';
   const f = document.getElementById('g');
   f.src = '/?jobs=1&jobdev=' + JOB;
+  // the game's own toasts (a border message, a friendly neighbour) are not the job: hidden in these pictures once the frame has loaded
+  f.addEventListener('load', () => { const st = f.contentDocument.createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; f.contentDocument.head.appendChild(st); });
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const win = () => f.contentWindow;
   const doc = () => f.contentDocument;
@@ -88,15 +90,15 @@
       const path = prev?.mover?.path;
       if (path && path.length > 1) {
         const a = path.at(-1), b = path.at(-2), d = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-        from = { x: a.x + ((b.x - a.x) / d) * 2.5, z: a.z + ((b.z - a.z) / d) * 2.5 };
+        from = { x: a.x + ((b.x - a.x) / d) * 5, z: a.z + ((b.z - a.z) / d) * 5 }; // far enough back that a cornered creature is not spooked yet
       }
       if (prev?.grab) { // just picked something up: she has taken a few steps toward where she is going (and the camera is not against the wall behind her)
         const d = Math.hypot(steps[i].handoff.at.x - from.x, steps[i].handoff.at.z - from.z) || 1;
-        from = { x: from.x + ((steps[i].handoff.at.x - from.x) / d) * 2.5, z: from.z + ((steps[i].handoff.at.z - from.z) / d) * 2.5 };
+        from = { x: from.x + ((steps[i].handoff.at.x - from.x) / d) * 6, z: from.z + ((steps[i].handoff.at.z - from.z) / d) * 6 };
       }
       if (here.get('at')) { const [ax, az] = here.get('at').split(',').map(Number); from = { x: ax, z: az }; } // a different spot for a close look
       // the first picture looks toward where the job's goal lies (beacon); the others toward the new hand-off
-      const toward = i === 0 ? steps[0].beacon.at : steps[i].handoff.at;
+      const toward = i === 0 || (steps[i].kind === 'carry' && steps[i].grab) ? steps[i].beacon.at : steps[i].handoff.at;
       stand(from, toward);
       await sleep(i === 0 ? 900 : 1500);
       stand(from, toward);
