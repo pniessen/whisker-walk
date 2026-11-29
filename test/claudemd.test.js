@@ -20,12 +20,14 @@ describe('CLAUDE.md', () => {
     for (const p of new Set(paths)) expect(existsSync(root + p), p).toBe(true);
   });
 
-  it('keeps the merge policy: conditions, the ask-first list and "never on red"', () => {
-    expect(md).toMatch(/Never merge on red/);
+  it('keeps the merge policy: conditions, the short ask-first list, self-revert and the hard nevers', () => {
     expect(md).toMatch(/Create a merge commit/);
-    expect(md).toMatch(/Ask the owner first/);
-    for (const w of ['.github/workflows/', 'Supabase', 'major version bump', 'raises a baseline']) expect(md).toContain(w);
     for (const check of ['static', 'test (1)', 'build', 'CodeQL']) expect(md).toContain(check);
+    expect(md).toMatch(/Ask the owner first, before merging, for these four things only/);
+    for (const w of ['live Supabase project', 'saved-game format', 'secret, key, backup', 'Privacy or legal wording', 'update of **`three`**']) expect(md).toContain(w);
+    expect(md).toMatch(/reverts the merge at once/);
+    expect(md).toMatch(/merge on a red, skipped or still-running required check/);
+    expect(md).toMatch(/pull\s+request from someone else/);
   });
 
   it('keeps the safety rules about live data and secrets', () => {

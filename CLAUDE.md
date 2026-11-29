@@ -49,23 +49,29 @@ Project `whisker-walk` (Pro plan, daily backups, no point-in-time recovery). Rea
 or change data on the live project without the owner's explicit go-ahead in that conversation.** A schema change is a new file in
 `supabase/migrations/`, plus an update to `test/supabase-schema.test.js`, and the owner applies it. Never log or print a secret.
 
-## Pull requests and merging (the owner's decision, 2026-11-29)
+## Pull requests and merging (the owner's decision, 2026-11-29, simplified the same day)
 
-The owner does not want to merge pull requests by hand. An AI session **may merge** a pull request when **all** of these hold:
+The owner does not want to review or merge pull requests by hand, and does not want a long list of things to approve. An AI
+session **may merge** a pull request when **all** of these hold:
 
-1. It is a pull request that session opened for the owner, or a Dependabot **patch or minor** update to a development tool.
-2. Every required check is green **on the latest commit**: `static`, `test (1)` to `test (4)`, `build`, and CodeQL. None skipped.
+1. The session opened it for the owner, or it is a Dependabot update (any size).
+2. Every required check is green **on the latest commit**: `static`, `test (1)` to `test (4)`, `build`, and CodeQL. None skipped, none still running.
 3. It has no conflicts, and it is merged with **Create a merge commit** (not squash).
-4. It is **not** in the "ask first" list below.
-5. Afterwards the session tells the owner what merged, that `main` is now deploying (about 12 minutes), and what to look at.
 
-**Ask the owner first** (do not merge) for: anything in `.github/workflows/`, the CSP or `vite.config.js`'s CSP plugin; Supabase
-migrations or anything that changes the saved-game format; a major version bump or any `three`, `vite`, `@supabase/supabase-js`
-update; a change to how the game plays, looks or sounds beyond a tiny fix; privacy or security wording (`docs/PRIVACY.md`,
-`.github/SECURITY.md`); anything that raises a baseline; any pull request someone else opened; and anything where a check is
-red, skipped or still running. When in doubt, ask. **Never merge on red.**
+Afterwards the session tells the owner, in two or three lines: what merged, that `main` is now deploying (about 12 minutes),
+and how to undo it. It **watches the deploy**. If the deploy or `scripts/smoke.mjs` fails, or the site is broken because of the merge,
+it reverts the merge at once (a revert pull request, merged on green; see `docs/RELEASING.md`) and tells the owner.
 
-Once `main` deploys, check the run in the Actions tab. To undo a bad deploy, see `docs/RELEASING.md` (revert the merge commit).
+**Ask the owner first, before merging, for these four things only** (all rare, all hard to undo):
+
+1. Anything that changes the **live Supabase project** (DDL or data) or the **saved-game format** (a migration, or a changed save or sanitizer shape).
+2. Anything that puts a **secret, key, backup or private data** somewhere new, or changes the repository's security settings or secrets.
+3. **Privacy or legal wording** (`docs/PRIVACY.md`, `.github/SECURITY.md`): it is the owner promising things to families.
+4. An update of **`three`**: no test can see a change in how the game looks.
+
+**Never**, whatever the owner has said: merge on a red, skipped or still-running required check; skip, disable or weaken a test; merge a pull
+request from someone else (a fork or an outside contributor) without the owner's explicit say-so; or force-push or rewrite `main`.
+Raising a baseline is allowed only with the reason in the commit message.
 
 ## The iOS app
 
