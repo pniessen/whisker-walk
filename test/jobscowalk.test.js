@@ -119,12 +119,14 @@ describe('the capability and the pick', () => {
   });
   it('a member without jobs makes jobsApply false for everyone', () => {
     setJobsForced(true);
-    const ok = [{ playerId: 'pal', jobs: 1 }, { playerId: 'me', jobs: 1 }];
-    const old = [{ playerId: 'pal' }, { playerId: 'me', jobs: 1 }];
+    const ok = [{ playerId: 'pal', jobs: 'j1' }, { playerId: 'me', jobs: 'j1' }];
+    const old = [{ playerId: 'pal' }, { playerId: 'me', jobs: 'j1' }];
     const base = { areaId: 'docks', isDen: false, lesson: null, roomSeed: 5 };
     expect(jobsApply({ ...base, roomCaps: jobsAgreed(ok, 'me') })).toBe(true);
     expect(jobsApply({ ...base, roomCaps: jobsAgreed(old, 'me') })).toBe(false);
-    expect(jobsApply({ ...base, roomCaps: jobsAgreed([{ playerId: 'pal', jobs: 0 }], 'me') })).toBe(false);
+    expect(jobsApply({ ...base, roomCaps: jobsAgreed([{ playerId: 'pal', jobs: 'j0' }], 'me') })).toBe(false);
+    expect(jobsAgreed(ok, 'me', true)).toBe(false); // grow on here, off there: different lists
+    expect(jobsAgreed([{ playerId: 'pal', jobs: 'j1g' }], 'me', true)).toBe(true);
     setJobsForced(false);
     expect(jobsAgreed(ok, 'me')).toBe(false); // my own build has jobs off
   });
@@ -205,6 +207,20 @@ describe('a job on a walk together', () => {
     frame(r);
     expect(moverSeen.at(-1)).toMatchObject({ x: 0, z: 0 });
     r.job.dispose();
+  });
+});
+
+describe('a non-capable joiner mid-walk', () => {
+  it('leaves no job box, sparkle or live cue behind once the job is disposed', () => {
+    const r = rig();
+    frame(r);
+    expect(cueState.live.size).toBeGreaterThan(0);
+    expect(scene.children.length).toBeGreaterThan(base);
+    r.job.dispose(); // what walk.js does when the roster no longer agrees
+    expect(scene.children.length).toBe(base);
+    expect(cueState.live.size).toBe(0);
+    expect(hudRoot.children.some((c) => c.classList.contains('hud-job') || c.classList.contains('job-on'))).toBe(false);
+    expect(hudRoot.classList.contains('job-on')).toBe(false);
   });
 });
 

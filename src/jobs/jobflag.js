@@ -24,13 +24,16 @@ export function jobsApply({ areaId, isDen, lesson, roomCaps = false, reefStep = 
   return true;
 }
 
-// The jobs capability a member advertises in the room profile: 1 when this build runs jobs (?jobs=1 on), else 0. A room walk has a job only when
-// every member carries 1 (an older build sends nothing), so a job never shows for one child only.
-export const jobsCap = () => (jobsOn() ? 1 : 0);
-// jobsAgreed(roster, selfId) -> true when every other member of the room carries jobs === 1 and this device does too (her own entry may not
+// The jobs capability a member advertises in the room profile: JOBS_KEY (bump it whenever the recipe list changes; test/jobskey.test.js enforces
+// that) plus 'g' when this device has the grow areas on (they change which recipes can be picked). A room walk has a job only when every member's
+// value EQUALS this device's, so all devices pick from the same list. An older build or a flag-off build sends nothing.
+export const JOBS_KEY = 'j1';
+export const jobsCap = (grow = false) => (jobsOn() ? JOBS_KEY + (grow ? 'g' : '') : null);
+// jobsAgreed(roster, selfId, grow) -> true when this device runs jobs and every other member carries the very same value (her own entry may not
 // have come back from presence yet, and her own build is what she plays with). An empty room is just her: true.
-export function jobsAgreed(roster, selfId) {
-  if (jobsCap() !== 1) return false;
+export function jobsAgreed(roster, selfId, grow = false) {
+  const mine = jobsCap(grow);
+  if (!mine) return false;
   const others = Array.isArray(roster) ? roster.filter((m) => m?.playerId !== selfId) : [];
-  return others.every((m) => m && m.jobs === 1);
+  return others.every((m) => m && m.jobs === mine);
 }
