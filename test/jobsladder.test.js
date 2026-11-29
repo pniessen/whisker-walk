@@ -52,4 +52,11 @@ describe('ladder', () => {
     expect(l.tick(1, {})).toBe(1);
     expect(l.tick(1, {})).toBe(2);
   });
+  it('stopping after rung 1 reaches rung 2 at 90 s over several ticks', () => {
+    const l = createLadder();
+    expect(l.tick(40, { playerMoving: true })).toBe(1);
+    expect(l.tick(30, { playerMoving: true })).toBe(1);
+    expect(l.tick(10, { playerMoving: false })).toBe(1);
+    expect(l.tick(10, { playerMoving: false })).toBe(2);
+  });
 });

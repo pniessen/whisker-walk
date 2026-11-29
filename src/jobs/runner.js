@@ -6,6 +6,13 @@ import { KINDS } from './kinds.js';
 
 const isPlain = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 
+// Layer a saved state over a fresh init (copying it); arrays in the init stay arrays.
+function repair(init, saved) {
+  const out = { ...init, ...JSON.parse(JSON.stringify(saved)) };
+  for (const k of Object.keys(init)) if (Array.isArray(init[k]) && !Array.isArray(out[k])) out[k] = init[k];
+  return out;
+}
+
 export function createJobRun(recipe, saved = null) {
   const steps = (recipe && Array.isArray(recipe.steps)) ? recipe.steps : [];
   const fresh = (i) => KINDS[steps[i].kind].init(steps[i]);
@@ -14,7 +21,7 @@ export function createJobRun(recipe, saved = null) {
   let state = steps.length ? fresh(0) : {};
   if (isPlain(saved) && recipe && saved.id === recipe.id && Number.isInteger(saved.index) && saved.index >= 0 && saved.index < steps.length) {
     index = saved.index;
-    state = isPlain(saved.state) ? saved.state : fresh(index);
+    state = isPlain(saved.state) ? repair(fresh(index), saved.state) : fresh(index);
   }
   let done = steps.length === 0;
 

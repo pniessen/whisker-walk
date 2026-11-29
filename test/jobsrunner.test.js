@@ -82,4 +82,17 @@ describe('runner', () => {
     const r = createJobRun(rec); r.tick(facts()); r.credit(1);
     expect(JSON.stringify(rec)).toBe(copy);
   });
+  it('damaged saved state is repaired over a fresh init', () => {
+    for (const bad of [{}, { found: 'x' }, { found: null }]) {
+      const r = createJobRun(recipe(), { id: 'farm-test', index: 2, state: bad });
+      expect(() => r.tick(facts({ items: { found: [0] } }))).not.toThrow();
+      expect(r.snapshot().state).toEqual({ found: [0] });
+    }
+  });
+  it('saved state is copied, not shared', () => {
+    const saved = { id: 'farm-test', index: 2, state: { found: [0] } };
+    const r = createJobRun(recipe(), saved);
+    saved.state.found.push(1);
+    expect(r.snapshot().state).toEqual({ found: [0] });
+  });
 });
