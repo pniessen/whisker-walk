@@ -1,3 +1,4 @@
+// BEAUTY PASS 16 (2026-11-28), the nook grows: a woodpecker on the oak, an acorn that drops, a blue bird on the rail, a stronger wind chime with a gust of leaves, a bigger shooting star, a rope's creak (treehousenook.js, treehousenooksound.js).
 // BEAUTY PASS 15 (2026-11-28), little living details and rare surprises: treehousenook.js (a napping cat, a wind chime, a ladybird, a mouse in the oak's roots, a moth, dew, a shooting star), the hedgehog and the letter read larger.
 // BEAUTY PASS 14 (2026-11-28), villagers, sound and surprises: treehousefolk.js (a baker, kids on swings, a lantern-lighter, a hedgehog, a paper balloon, a knothole post office), more readable rainbow and windows.
 // BEAUTY PASS 12 (2026-11-28), voice and moves, and pass 11 made readable (same pooled Points, still no mesh, caster or gameplay): the meow is answered (the bell's soft echo, the lanterns' glow pulse,
@@ -431,7 +432,7 @@ export function createFest(ctx, env) {
   }
   const EV = createEve({ S, M, G, put, o, L, still, sd, fest: festival, ground: ctx.ground, railAt, trees: [TREES[0], TREES[7], TREES[8]], windows: WINDOWS, decks: P.DECKS, seed: ctx.roomSeed ?? 0, forced: ctx.eve ?? null });
   const FOLK = createFolk({ S, M, G, P: FP, put, base: { s: o.fS, m: o.fM, g: o.fG }, L: FK, still, railAt, ground: ctx.ground, windows: WINDOWS });
-  const NOOK = createNook({ S, M, G, put, base: { s: o.nS, m: o.nM, g: o.nG }, L: NK, still, railAt, ground: ctx.ground, windows: WINDOWS, voice });
+  const NOOK = createNook({ S, M, G, put, base: { s: o.nS, m: o.nM, g: o.nG }, L: NK, still, railAt, ground: ctx.ground, windows: WINDOWS, voice, bridgeAt: bridgeParam });
   const drawFolk = (t) => { ef.dusk = dusk; FOLK.draw(t, ef, gate, cat); NOOK.draw(t, ef, gate, cat); };
   const drawEve = (t) => { ef.dusk = dusk; ef.dim = dim; ef.night = nightK; ef.sway = swayAt(t); ef.pulse = still ? 0 : pulseAt(t); EV.draw(t, ef, gate.eve, cat); };
   let nextNightBell = 20;
