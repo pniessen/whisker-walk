@@ -15,7 +15,7 @@ const at = (w, k) => w.get(L.DOVE_AT + k);
 
 describe('pass 50 frame', () => {
   it('ends the frame; no clock, random number, playTune or banned word', () => {
-    expect(DA[0]).toBe(L.FISH_END); expect(DA[1]).toBe(L.LIVING_COUNT); expect(L.DOVE_DOTS).toBe(11);
+    expect(DA[0]).toBe(L.FISH_END); expect(DA[1]).toBe(L.BOAT_AT); expect(L.DOVE_DOTS).toBe(14);
     const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
     expect(new Set(w).size).toBe(L.LIVING_COUNT);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
@@ -30,7 +30,7 @@ describe('the dove', () => {
     expect(Math.hypot(body[0] - D.x, body[2] - D.z)).toBeLessThan(0.1); expect(body[1]).toBeGreaterThan(D.y);
     expect(body[5][0]).toBeGreaterThan(0.9); expect(at(w, 1)[5][2]).toBeGreaterThan(0.6); expect(head[1]).toBeGreaterThan(body[1] + 0.05);
     expect(at(w, 2)[0]).toBeLessThan(body[0]); expect(shown(w, ...DA)).toBe(L.DOVE_DOTS - 2); // no raised wings while sitting
-    expect(shown(S(8, { lite: true }), ...DA)).toBe(L.DOVE_DOTS - 3);
+    expect(shown(S(8, { lite: true }), ...DA)).toBe(L.DOVE_DOTS - 4);
   });
   it('flies in, bobs, fans its tail and flies off', () => {
     expect(L.doveAt(0).dy).toBeGreaterThan(1); expect(L.doveAt(D.land + 1).dy).toBe(0); expect(L.doveAt(D.away).vis).toBe(0);
