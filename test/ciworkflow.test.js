@@ -44,7 +44,10 @@ describe('ci.yml (checks on pull requests)', () => {
   it('uses the same Node and action versions as deploy.yml', () => {
     expect(ci).toMatch(/node-version: 26/);
     expect(deploy).toMatch(/node-version: 26/);
-    expect(ci).toContain('actions/checkout@v4');
-    expect(ci).toContain('actions/setup-node@v4');
+    for (const name of ['actions/checkout', 'actions/setup-node']) {
+      const re = new RegExp(`uses: ${name}@(v\\d+)`);
+      expect(ci.match(re)?.[1]).toBeTruthy();
+      expect(ci.match(re)?.[1]).toBe(deploy.match(re)?.[1]);
+    }
   });
 });
