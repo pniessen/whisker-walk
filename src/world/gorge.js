@@ -434,7 +434,7 @@ export function gorgeTors() {
       n++;
     }
   }
-  torsOnce = Object.freeze(kept.map(Object.freeze));
+  torsOnce = Object.freeze(kept.map((o) => Object.freeze(o)));
   return torsOnce;
 }
 
@@ -515,8 +515,8 @@ export function gorgeTrees() {
     }
   }
   treesOnce = Object.freeze({
-    near: Object.freeze(near.map(Object.freeze)),
-    stand: Object.freeze(stand.map(Object.freeze)),
+    near: Object.freeze(near.map((o) => Object.freeze(o))),
+    stand: Object.freeze(stand.map((o) => Object.freeze(o))),
   });
   return treesOnce;
 }
@@ -975,7 +975,7 @@ export function caveCrystalSpots(cave) {
     if (!kept.every((o) => Math.hypot(x - o.x, z - o.z) >= gap)) continue;
     kept.push({ x, z, y: cave.y, nx: p.nx, nz: p.nz, wx: r2(p.x), wz: r2(p.z) });
   }
-  const out = Object.freeze(kept.map(Object.freeze));
+  const out = Object.freeze(kept.map((o) => Object.freeze(o)));
   crystalsOnce.set(cave.id, out);
   return out;
 }
@@ -997,7 +997,7 @@ export function glitterFleckSpots() {
     if (!caveClear(cave, p.x, p.z, FLECK_REACH)) continue;
     kept.push({ x: r2(p.x), z: r2(p.z), y: r2(cave.y + h), nx: p.nx, nz: p.nz });
   }
-  flecksOnce = Object.freeze(kept.map(Object.freeze));
+  flecksOnce = Object.freeze(kept.map((o) => Object.freeze(o)));
   return flecksOnce;
 }
 
@@ -1443,7 +1443,7 @@ export const GORGE_ROCK_KEEP = Object.freeze([
   { x: 3.5, z: -16, r: 1.4 },
   { x: 5.5, z: -16, r: 0.6 },
   { x: 7.5, z: -16, r: 0.8 },
-].map(Object.freeze));
+].map((o) => Object.freeze(o)));
 
 // Every cave and den mouth, the camp den's too: no foot boulder is set
 // within a metre of one (builder.rockTerrain's `mouths`).

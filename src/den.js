@@ -123,5 +123,5 @@ export const DEN_HOMES = Object.freeze([
     { id: 'home-plant', x: 5.3, z: 1.6 },        // beside the floor plant
     { id: 'home-fireside', x: -4.2, z: 6.5 },    // by the fireplace, outside the wedge
     { id: 'home-south-east', x: 4.4, z: 6.5 },   // the same on the east side
-  ].map(Object.freeze),
+  ].map((o) => Object.freeze(o)),
 ]);

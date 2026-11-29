@@ -494,8 +494,8 @@ function placedPines() {
   return placedOnce;
 }
 const freezePines = ({ near, stand }) => Object.freeze({
-  near: Object.freeze(near.map(Object.freeze)),
-  stand: Object.freeze(stand.map(Object.freeze)),
+  near: Object.freeze(near.map((o) => Object.freeze(o))),
+  stand: Object.freeze(stand.map((o) => Object.freeze(o))),
 });
 function placePines() {
   const G = PINE_GRID;

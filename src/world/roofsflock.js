@@ -136,7 +136,7 @@ export const ROOFS_BIRDS = Object.freeze([
   // south of the north-east corner; the north parapet is outside the bounds)
   { id: 'gull-1', kind: 'gull', home: DRAWN_ID.parapet('warehouse', 27) },
   { id: 'gull-2', kind: 'gull', home: DRAWN_ID.parapet('tower-1', 0) },
-].map(Object.freeze));
+].map((o) => Object.freeze(o)));
 
 export const GUIDE = Object.freeze({
   bird: 'pigeon-guide',
