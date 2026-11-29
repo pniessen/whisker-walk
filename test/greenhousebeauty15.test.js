@@ -112,7 +112,7 @@ describe('the surprises', () => {
     expect(() => L.createLiving({ force: { sunflower: 1 }, audio: {} }).dots({ put: noop, hide: noop, j0: 0, clock: 20, cat: near })).not.toThrow();
   });
   it('the mouse peeks at dusk and night, not by day, and ducks when she comes close', () => {
-    const at = (hour, cat, o = {}) => { const g = L.createLiving({ hour, force: { mouse: 1 }, ...o }); let w; for (let i = 0; i < 200; i++) w = collect(g, i / 30, { cat }); return { g, n: shown(w) }; };
+    const at = (hour, cat, o = {}) => { const g = L.createLiving({ hour, force: { mouse: 1 }, ...o }); let w; for (let i = 0; i < 200; i++) w = collect(g, i / 30, { cat }); return { g, n: [...w.entries()].filter(([j, v]) => j >= 54 && j < 59 && v && v[3] > 0.05).length }; }; // the mouse's own five slots (pass 16 added day-time dots after them)
     const far = { x: 0, z: 30 }, close = { x: L.MOUSE_AT.x - 1, z: L.MOUSE_AT.z };
     const nightFar = at(22, far).n, day = at(12, far).n, nightClose = at(22, close).n;
     expect(nightFar).toBeGreaterThan(day); expect(nightClose).toBeLessThan(nightFar); expect(at(12, far, { dusk: true }).n).toBeGreaterThan(day);
