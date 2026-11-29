@@ -1,0 +1,113 @@
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { createCatActor, createPersonActor, createCritterActor } from '../src/jobs/actors.js';
+import { createPeopleKit } from '../src/people/index.js';
+import { CUE_VOICES } from '../src/jobs/cuesound.js';
+
+const camera = () => { const c = new THREE.PerspectiveCamera(60, 1, 0.1, 200); c.updateMatrixWorld(true); return c; };
+const tris = (g) => { let n = 0; g.traverse((o) => { const geo = o.geometry; if (o.isMesh && geo) n += (geo.index ? geo.index.count : geo.attributes.position.count) / 3; }); return n; };
+const meshes = (g) => { const l = []; g.traverse((o) => { if (o.isMesh) l.push(o); }); return l; };
+const API = ['group', 'voice', 'lookAt', 'walkTo', 'sit', 'call', 'act', 'update', 'dispose'];
+
+function watchDispose(group) {
+  const hits = { geo: 0, mat: 0 };
+  const seenG = new Set(), seenM = new Set();
+  group.traverse((o) => {
+    if (o.geometry && !seenG.has(o.geometry)) { seenG.add(o.geometry); o.geometry.addEventListener('dispose', () => hits.geo++); }
+    for (const m of o.material ? [].concat(o.material) : []) if (!seenM.has(m)) { seenM.add(m); m.addEventListener('dispose', () => hits.mat++); }
+  });
+  return { hits, geos: seenG.size, mats: seenM.size };
+}
+
+function commonChecks(make) {
+  const scene = new THREE.Scene();
+  const a = make(scene);
+  for (const k of API) expect(a[k], k).toBeDefined();
+  expect(CUE_VOICES).toContain(a.voice);
+  expect(a.group.userData.noMerge).toBe(true);
+  expect(a.group.parent).toBe(scene);
+  for (const m of meshes(a.group)) expect(m.castShadow).toBe(false);
+  a.lookAt({ x: 3, z: 0 }); a.walkTo({ x: 2, z: 0 }, 2); a.call(); a.act('shoo'); a.sit();
+  for (let i = 0; i < 20; i++) a.update(0.05);
+  a.walkTo({ x: 1, z: 0 }, 2);
+  for (let i = 0; i < 40; i++) a.update(0.05);
+  expect(Number.isFinite(a.group.position.x)).toBe(true);
+  const w = watchDispose(a.group);
+  a.dispose();
+  expect(a.group.parent).toBe(null);
+  expect(w.hits.geo).toBe(w.geos);
+  a.dispose(); // twice is fine
+  a.update(0.1);
+  return a;
+}
+
+describe('createCatActor', () => {
+  it('builds, acts, casts no shadow, disposes', () => {
+    const a = commonChecks((scene) => createCatActor({ scene }, { breed: 'tabby', scale: 0.6, at: { x: 1, z: 2 }, yaw: 1, name: 'Mama' }));
+    expect(a.group.position.x).toBeCloseTo(1);
+  });
+  it('walks toward its target at its speed and faces it', () => {
+    const a = createCatActor({}, { at: { x: 0, z: 0 } });
+    a.walkTo({ x: 4, z: 0 }, 2);
+    for (let i = 0; i < 10; i++) a.update(0.1);
+    expect(a.group.position.x).toBeCloseTo(2, 5);
+    for (let i = 0; i < 15; i++) a.update(0.1);
+    expect(a.group.position.x).toBe(4);
+    expect(wrapNear(a.group.rotation.y, Math.atan2(4, 0) + Math.PI)).toBe(true);
+    a.dispose();
+  });
+  it("'shoo' steps forward gently and ends", () => {
+    const a = createCatActor({}, { at: { x: 0, z: 0 }, yaw: 0 });
+    a.act('shoo');
+    for (let i = 0; i < 30; i++) a.update(0.05);
+    expect(a.group.position.z).toBeLessThan(0);
+    expect(a.group.position.z).toBeGreaterThan(-0.5);
+    a.dispose();
+  });
+  it('lookAt turns the head (aimHead)', () => {
+    const a = createCatActor({}, { at: { x: 0, z: 0 }, yaw: 0 });
+    a.update(0.05);
+    const h0 = a.group.userData.parts.head.rotation.y;
+    a.lookAt({ x: -3, y: 0.4, z: -2 });
+    for (let i = 0; i < 20; i++) a.update(0.05);
+    expect(a.group.userData.parts.head.rotation.y).not.toBe(h0);
+    a.dispose();
+  });
+  it('triangle count', () => { const a = createCatActor({}, {}); console.log('cat actor triangles', tris(a.group)); a.dispose(); });
+});
+const wrapNear = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 0.01;
+
+describe('createPersonActor', () => {
+  for (const kind of ['adult', 'child', 'older']) {
+    it(`builds a ${kind}, acts, disposes (kit stays)`, () => {
+      const kit = createPeopleKit({ camera: camera() });
+      const a = commonChecks((scene) => createPersonActor({ scene, people: kit }, { kind, at: { x: 2, z: 3 }, yaw: 0.5 }));
+      expect(kit.people).toHaveLength(0);
+      expect(kit.material.userData).toBeDefined();
+      kit.dispose();
+    });
+  }
+  it('triangle count', () => {
+    const kit = createPeopleKit({ camera: camera() });
+    const a = createPersonActor({ people: kit }, { kind: 'adult' });
+    console.log('person actor triangles (far/near)', a.person.stats.farTris, a.person.stats.nearTris);
+    a.dispose(); kit.dispose();
+  });
+  it('accepts a kit factory', () => {
+    const kit = createPeopleKit({ camera: camera() });
+    const a = createPersonActor({ people: () => kit }, { kind: 'adult' });
+    expect(kit.people).toHaveLength(1);
+    a.dispose(); kit.dispose();
+  });
+});
+
+describe('createCritterActor', () => {
+  for (const type of ['mouse', 'rat', 'seagull', 'squirrel']) {
+    it(`builds a ${type}, acts, disposes`, () => {
+      commonChecks((scene) => createCritterActor({ scene }, { type, at: { x: 1, z: 1 } }));
+    });
+  }
+  it('triangle count', () => {
+    for (const type of ['mouse', 'rat', 'seagull']) { const a = createCritterActor({}, { type }); console.log(`critter ${type} triangles`, tris(a.group)); a.dispose(); }
+  });
+});

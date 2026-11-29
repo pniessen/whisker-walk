@@ -175,7 +175,7 @@ function buildPeopleVillager(g, def, kit, area) {
   g.userData.people = people;
 }
 
-function buildCritter(type, def = {}, kit = null, area = null) {
+export function buildCritter(type, def = {}, kit = null, area = null) {
   const g = new THREE.Group();
   if (type === 'bird' || type === 'seagull') {
     const s = type === 'seagull' ? 1.6 : 1;

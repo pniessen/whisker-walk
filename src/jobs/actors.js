@@ -1,0 +1,231 @@
+// Job actors (THREE): characters and creatures that act out a job's story, on
+// the game's existing models. createCatActor (buildCat + animateCat + aimHead),
+// createPersonActor (the people kit's jointed figure) and createCritterActor
+// (the critter mesh builder behind createCritters). Lazy jobs chunk only.
+//
+// ctx = { scene?, people?, reducedMotion?, groundY?(x, z) }. `people` is the people kit
+// (createPeopleKit's result), or a function that makes one; the actor never
+// disposes a kit it was handed. Every actor:
+//   { group, voice, lookAt(p), walkTo(p, speed), sit(), call(), act(name), update(dt), dispose() }
+// No actor casts a shadow; every group is userData.noMerge. dispose() removes the
+// group from its parent and frees only the geometry and materials the actor made.
+import * as THREE from 'three';
+import { buildCat } from '../cat/model.js';
+import { animateCat } from '../cat/animator.js';
+import { aimHead } from '../cat/headaim.js';
+import { buildCritter } from '../critters.js';
+
+const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the model faces -z
+const TURN_RATE = 6; // rad/s
+
+function prepare(group) {
+  group.userData.noMerge = true;
+  group.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
+}
+
+// Free every geometry and material under root (an actor's own, never shared).
+function freeTree(root) {
+  const seen = new Set();
+  const once = (x) => { if (x && !seen.has(x)) { seen.add(x); x.dispose?.(); } };
+  root.traverse((o) => {
+    once(o.geometry);
+    for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) { once(m.map); once(m); }
+  });
+}
+
+function groundAt(ctx, x, z, y0) {
+  return ctx?.groundY ? ctx.groundY(x, z) : (y0 ?? 0);
+}
+
+// The shared walking and turning of all three actors (position and yaw only).
+function makeMotion(ctx, group, at) {
+  const m = { dest: null, speed: 1.5, moved: 0, speedNow: 0, yawGoal: null };
+  group.position.set(at?.x ?? 0, at?.y ?? groundAt(ctx, at?.x ?? 0, at?.z ?? 0), at?.z ?? 0);
+  m.step = (dt) => {
+    m.speedNow = 0;
+    const p = group.position;
+    if (m.dest) {
+      const d = Math.hypot(m.dest.x - p.x, m.dest.z - p.z);
+      const most = m.speed * dt;
+      if (d <= most || d < 1e-6) { p.x = m.dest.x; p.z = m.dest.z; m.dest = null; }
+      else {
+        p.x += ((m.dest.x - p.x) / d) * most; p.z += ((m.dest.z - p.z) / d) * most;
+        m.speedNow = m.speed; m.moved += most;
+        m.yawGoal = yawTo(p.x, p.z, m.dest.x, m.dest.z);
+      }
+      p.y = groundAt(ctx, p.x, p.z, p.y);
+    }
+    if (m.yawGoal !== null) {
+      const dy = wrap(m.yawGoal - group.rotation.y), most = TURN_RATE * dt;
+      group.rotation.y += Math.abs(dy) <= most ? dy : Math.sign(dy) * most;
+      if (Math.abs(dy) <= most) m.yawGoal = null;
+    }
+  };
+  m.faceTo = (x, z) => { m.yawGoal = yawTo(group.position.x, group.position.z, x, z); };
+  return m;
+}
+
+function attach(ctx, group) {
+  if (ctx?.scene) ctx.scene.add(group);
+}
+
+// ---- the cat ----------------------------------------------------------------------
+export function createCatActor(ctx, { breed = 'tabby', coat, scale = 1, at, yaw = 0, name } = {}) {
+  const opts = { simple: true };
+  if (coat && typeof coat === 'object') opts.style = coat;
+  const group = buildCat(breed, undefined, opts);
+  group.scale.multiplyScalar(scale);
+  group.rotation.y = yaw;
+  group.name = name ?? 'cat-actor';
+  prepare(group);
+  const m = makeMotion(ctx, group, at);
+  attach(ctx, group);
+  let sitting = false, callT = 0, shooT = 0, t = 0, look = null, disposed = false;
+  const SHOO = 0.7, CALL = 1.6, SHOO_STEP = 0.3;
+  const reduced = !!ctx?.reducedMotion;
+  const actor = {
+    group, name, voice: 'mew',
+    lookAt(p) { look = p ? { x: p.x, y: p.y ?? group.position.y + 0.35, z: p.z } : null; },
+    walkTo(p, speed = 1.5) { sitting = false; m.dest = { x: p.x, z: p.z }; m.speed = speed; },
+    sit() { sitting = true; m.dest = null; },
+    call() { callT = CALL; },
+    act(a) {
+      if (a === 'shoo') { shooT = SHOO; sitting = false; }
+      else if (a === 'call') actor.call();
+      else if (a === 'sit') actor.sit();
+      else if (a === 'stand') sitting = false;
+    },
+    update(dt) {
+      if (disposed) return;
+      t += dt;
+      if (callT > 0) callT = Math.max(0, callT - dt);
+      let poseName = sitting || callT > 0 ? 'requestPet' : 'follow';
+      if (shooT > 0) {
+        // gentle: the back arches and she steps forward a little; no sound
+        shooT = Math.max(0, shooT - dt);
+        poseName = 'arch';
+        const f = (SHOO_STEP / SHOO) * dt, y = group.rotation.y;
+        group.position.x -= Math.sin(y) * f; group.position.z -= Math.cos(y) * f;
+      } else m.step(callT > 0 ? 0 : dt);
+      const speed = shooT > 0 ? 0 : m.speedNow;
+      animateCat(group, poseName, t, speed, reduced);
+      aimHead(group, look, dt, poseName, speed);
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      group.parent?.remove(group);
+      freeTree(group);
+    },
+  };
+  return actor;
+}
+
+// ---- the person ---------------------------------------------------------------------
+const _look = new THREE.Vector3();
+export function createPersonActor(ctx, { kind = 'adult', at, yaw = 0 } = {}) {
+  const kit = typeof ctx?.people === 'function' ? (ctx.people = ctx.people()) : ctx?.people;
+  if (!kit?.buildSpot) throw new Error('createPersonActor needs ctx.people (the people kit)');
+  const x = at?.x ?? 0, z = at?.z ?? 0;
+  const spot = kit.buildSpot({ x, z, kind });
+  // a child's spot is a pair: keep the child, let the grown-up go
+  const person = kind === 'child' && spot.people[1] ? spot.people[1] : spot.people[0];
+  for (const p of spot.people) {
+    if (p === person) continue;
+    const i = kit.people.indexOf(p);
+    if (i >= 0) kit.people.splice(i, 1);
+    p.dispose();
+  }
+  const group = new THREE.Group();
+  group.name = 'person-actor';
+  group.add(person.figure);
+  group.rotation.y = yaw;
+  prepare(group);
+  const m = makeMotion(ctx, group, at);
+  attach(ctx, group);
+  const gaze = kit.createGaze(person.look);
+  const spec = { mode: 'stand', t: 0, walked: 0, reducedMotion: !!ctx?.reducedMotion };
+  const gazeOpts = { target: null, near: null, turnBody: false, reducedMotion: !!ctx?.reducedMotion };
+  let t = 0, kneel = false, callT = 0, shooT = 0, look = null, disposed = false;
+  const actor = {
+    group, voice: 'call', person,
+    lookAt(p) { look = p ? { x: p.x, y: p.y, z: p.z } : null; },
+    walkTo(p, speed = 1.2) { kneel = false; m.dest = { x: p.x, z: p.z }; m.speed = speed; },
+    sit() { kneel = true; m.dest = null; },
+    call() { callT = 1.8; },
+    act(a) {
+      if (a === 'shoo') shooT = 1.4;
+      else if (a === 'call') actor.call();
+      else if (a === 'sit') actor.sit();
+      else if (a === 'stand') kneel = false;
+    },
+    update(dt) {
+      if (disposed) return;
+      t += dt;
+      callT = Math.max(0, callT - dt);
+      shooT = Math.max(0, shooT - dt);
+      m.step(shooT > 0 || callT > 0 ? 0 : dt);
+      const walking = m.speedNow > 0;
+      spec.mode = shooT > 0 || callT > 0 ? 'wave' : walking ? 'walk' : kneel ? 'kneel' : 'stand';
+      spec.t = t; spec.walked = m.moved;
+      kit.pose(person, spec);
+      kit.applyPose(person, dt);
+      // the stamp of a shoo: the figure drops a little, three times a second
+      person.figure.position.y = shooT > 0 && !spec.reducedMotion ? -0.03 * Math.max(0, Math.sin(shooT * Math.PI * 6)) : 0;
+      gazeOpts.target = look ? _look.set(look.x, look.y ?? group.position.y + person.look.height * 0.9, look.z) : null;
+      kit.stepGaze(person, gaze, dt, t, gazeOpts);
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      group.parent?.remove(group);
+      const i = kit.people.indexOf(person);
+      if (i >= 0) kit.people.splice(i, 1);
+      person.dispose(); // its geometries and skeleton; the kit's shared material stays
+    },
+  };
+  return actor;
+}
+
+// ---- the critter ----------------------------------------------------------------------
+const CRITTER_VOICE = { seagull: 'gull', bird: 'gull', duck: 'gull', mouse: 'squeak', rat: 'squeak', squirrel: 'squeak', rabbit: 'squeak' };
+export function createCritterActor(ctx, { type = 'mouse', at, yaw = 0 } = {}) {
+  const group = buildCritter(type, { x: at?.x ?? 0, z: at?.z ?? 0 });
+  group.rotation.y = yaw;
+  group.name = `critter-${type}`;
+  prepare(group);
+  const m = makeMotion(ctx, group, at);
+  attach(ctx, group);
+  let t = 0, hopT = 0, callT = 0, look = null, disposed = false;
+  const actor = {
+    group, type, voice: CRITTER_VOICE[type] ?? 'squeak',
+    lookAt(p) { look = p ? { x: p.x, z: p.z } : null; if (look) m.faceTo(look.x, look.z); },
+    walkTo(p, speed = 1.2) { m.dest = { x: p.x, z: p.z }; m.speed = speed; },
+    sit() { m.dest = null; },
+    call() { callT = 0.8; },
+    act(a) { if (a === 'shoo' || a === 'hop') hopT = 0.35; else if (a === 'call') actor.call(); },
+    update(dt) {
+      if (disposed) return;
+      t += dt;
+      callT = Math.max(0, callT - dt);
+      hopT = Math.max(0, hopT - dt);
+      m.step(dt);
+      const gy = group.position.y;
+      // a moving critter scurries (a quick low bob); a hop is a small arc
+      const bob = m.speedNow > 0 ? 0.015 * Math.abs(Math.sin(t * 18)) : 0;
+      const hop = hopT > 0 ? 0.12 * Math.sin((1 - hopT / 0.35) * Math.PI) : 0;
+      const call = callT > 0 ? 0.02 * Math.abs(Math.sin(t * 14)) : 0;
+      group.userData.lift = bob + hop + call;
+      group.children.forEach((c) => { c.userData.baseY ??= c.position.y; c.position.y = c.userData.baseY + group.userData.lift; });
+      group.position.y = gy;
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      group.parent?.remove(group);
+      freeTree(group);
+    },
+  };
+  return actor;
+}
