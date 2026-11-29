@@ -8,14 +8,14 @@ const L = await import('../src/world/greenhouseliving.js');
 
 const collect = (g, clock, extra = {}) => { const w = new Map(); g.dots({ put: (j, x, y, z, c, a, sz) => w.set(j, [x, y, z, a, sz, c]), hide: (j) => w.set(j, null), j0: 0, clock, ...extra }); return w; };
 const shown = (w, a, b) => [...w.entries()].filter(([j, v]) => j >= a && j < b && v && v[3] > 0.05).length;
-const B0 = 666, HIVE = [B0, B0 + 20], TOAD = [B0 + 20, B0 + 35], HOP = [B0 + 54, B0 + 61];
+const B0 = 666, HIVE = [B0, B0 + 20], TOAD = [B0 + 20, B0 + 35], HOP = [B0 + 54, B0 + 61], E = L.LIVING_COUNT;
 const mk = (o = {}) => L.createLiving({ hour: 12, ...o });
 
 describe('pass 31 frame', () => {
-  it('727 dots, filled exactly; no clock, random number, playTune or banned word', () => {
-    expect(L.LIVING_COUNT).toBe(727); expect(HOP[1]).toBe(L.LIVING_COUNT);
+  it('the frame is filled exactly; no clock, random number, playTune or banned word', () => {
+    expect(E).toBeGreaterThanOrEqual(HOP[1]); // slots 666-726 are pass 31's; later passes append
     const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
-    expect(new Set(w).size).toBe(727); expect(Math.max(...w)).toBe(7 + 727 - 1);
+    expect(new Set(w).size).toBe(E); expect(Math.max(...w)).toBe(7 + E - 1);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture|playTune/);
     expect(src.toLowerCase()).not.toMatch(/moonflow|great oak|bark|hiss/);

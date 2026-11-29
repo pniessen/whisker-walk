@@ -58,6 +58,8 @@
 // PASS 31 adds (15 more dots): the skep and the toad redrawn bigger (1.3x) with a clearer outline (the skep: darker alternate coils, a crown knob, an arched dark door, three dark seams between the coils; the toad: a third wart,
 // bulging gold eyes with dark pupils, a paler throat); and a grasshopper on the south lawn by day (not in winter or rain) that sits twitching its feelers, crouches, leaps along an arc to a second spot, and back. No sound.
 // Reduced motion: one still picture.
+// PASS 32 adds (18 more dots): a rare kingfisher (blue back, orange breast, long dark beak) on the fountain rim's east side by day that sits turning its head, dives into the basin, splashes, comes back with a silver fish and gulps it
+// (it is gone at once if she comes close); and four fireflies (a core and a soft halo each) that rise from the south lawn at dusk and after dark, blinking, not in winter or heavy rain. No sound. Reduced motion: one still picture.
 // Pure functions of the walk's seconds, the hour handed in and the hash of the walk (no random number, no clock of its own).
 // =============================================================================
 import { hash01 } from './warehouselook.js';
@@ -70,7 +72,7 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 727; // 15 of pass 31 (skep and toad redrawn, grasshopper on the lawn);  46 of pass 30 (bee skep with streaming bees, rare toad under the can, rare robin's nest with a chick);  97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
+export const LIVING_COUNT = 745; // 18 of pass 32 (rare kingfisher dives at the fountain, fireflies rise from the lawn at dusk);  15 of pass 31 (skep and toad redrawn, grasshopper on the lawn);  46 of pass 30 (bee skep with streaming bees, rare toad under the can, rare robin's nest with a chick);  97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
 export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
@@ -229,6 +231,21 @@ export function hopperAt(clock, still = false) {
   const H = HOPPER, t = ((clock % H.cycle) + H.cycle) % H.cycle, half = H.cycle / 2, tl = t % half, there = t >= half, k = clamp01((tl - (half - H.leap)) / H.leap), leaping = tl >= half - H.leap;
   const u = leaping ? (there ? 1 - sst(k) : sst(k)) : there ? 1 : 0;
   return { u, h: leaping ? Math.sin(Math.PI * k) : 0, crouch: !leaping && tl > half - H.leap - 0.4 ? sst((tl - (half - H.leap - 0.4)) / 0.4) : 0, dir: leaping ? (there ? -1 : 1) : there ? -1 : 1, feel: 0.5 + 0.5 * Math.sin(t * 4.5), t };
+}
+// pass 32: a rare kingfisher that dives at the fountain; fireflies rising from the south lawn at dusk
+export const KING = Object.freeze({ cycle: 20, dive: 9, scare: 2.8, y: 0.74 });
+export const ROLL_KING = 0.3;
+/** the kingfisher: o 0..1 how far out over the water, dy its height change, fish 0..1 (in its beak), splash 0..1, gulp 0..1 (swallowing), wing 0..1 spread; still: perched */
+export function kingAt(clock, still = false) {
+  if (still) return { cycle: 0, o: 0, dy: 0, fish: 0, splash: 0, gulp: 0, wing: 0, turn: 0 };
+  const K = KING, c = Math.floor(clock / K.cycle), t = ((clock % K.cycle) + K.cycle) % K.cycle - K.dive, out = t >= 0 && t < 0.7, back = t >= 1.5 && t < 2.2;
+  const o = out ? sst(t / 0.7) : t >= 0.7 && t < 1.5 ? 1 : back ? 1 - sst((t - 1.5) / 0.7) : 0;
+  return { cycle: c, o, dy: (out || back) ? -0.28 * Math.sin(Math.PI * (out ? t / 0.7 : 1 - (t - 1.5) / 0.7) * 0.5) : t >= 0.7 && t < 1.5 ? -0.28 : 0, fish: t >= 1.2 && t < 3.2 ? 1 : 0, splash: t >= 0.7 && t < 1.5 ? Math.sin(Math.PI * (t - 0.7) / 0.8) : 0, gulp: t >= 2.6 && t < 3.2 ? (t - 2.6) / 0.6 : 0, wing: out || back ? 1 : 0, turn: Math.sin(clock * 0.9) };
+}
+/** firefly `i`: rises from its own spot on the lawn, blinking; u 0..1 the rise; still: part way up */
+export function fireflyAt(i, clock, still = false) {
+  const T = 6 + 1.1 * i, u = still ? 0.35 + 0.1 * i : (((clock / T + i * 0.29) % 1) + 1) % 1, a = i * 1.7 + 0.4;
+  return { x: 3 + 3.2 * i + 0.5 * Math.sin(a + (still ? 0 : clock * 0.4)), y: 0.25 + 1.4 * u, z: 25.2 + 1.1 * (i % 3) + 0.4 * Math.cos(a + (still ? 0 : clock * 0.3)), al: Math.sin(Math.PI * u) * (still ? 0.8 : 0.55 + 0.45 * Math.sin(clock * 3.1 + i * 2)) };
 }
 /** bee `i` of the skep: out of the door, a lazy loop over the garden, back in (al fades to nothing at the door); still: each bee at its own place on its loop */
 export function hiveBee(i, clock, still = false) {
@@ -392,7 +409,8 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const balloonOn = force && force.balloon !== undefined && force.balloon !== null ? !!force.balloon : hash01(visits, 42, SALT) < ROLL_BALLOON;
   const toadOn = force && force.toad !== undefined && force.toad !== null ? !!force.toad : hash01(visits, 58, SALT) < ROLL_TOAD;
   const nestOn = force && force.nest !== undefined && force.nest !== null ? !!force.nest : hash01(visits, 59, SALT) < ROLL_NEST;
-  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn });
+  const kingOn = force && force.king !== undefined && force.king !== null ? !!force.king : hash01(visits, 60, SALT) < ROLL_KING;
+  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn, king: kingOn });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -1270,6 +1288,31 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         put(j++, gx - 0.13 * k * d, gy + (0.1 * k) + lift, gz + 0.1 * k, DG, e, 0.22 * k); // the folded thigh, knee up
         put(j++, gx - 0.34 * k * d, gy + 0.02 - 0.1 * ga.h, gz + 0.1 * k, [0.3, 0.2, 0.06], e, 0.13 * k); // the shin
         put(j++, gx + (0.36 + 0.06 * (still ? 0.5 : 0.5 + 0.5 * Math.sin(clock * 4.5))) * k * d, gy + (0.16 + 0.04 * ga.feel) * k, gz, ink, e, 0.06 * k); // a feeler's tip
+      }
+    }
+    // ---- pass 32: the rare kingfisher on the fountain rim's east side by day: sits turning its head, dives into the basin, splashes, comes back with a silver fish and gulps it; gone at once if she comes close (reduced motion: perched)
+    {
+      const K = KING, ka = kingAt(clock, still), px = FLY_AT.x + SPARROW.rim, pz = FLY_AT.z, near = cat ? Math.hypot(cat.x - px, cat.z - pz) < K.scare : false, on = kingOn && day && !near && (still || rain < 0.3);
+      if (!on) { for (let q = 0; q < 10; q++) hide(j++); }
+      else {
+        const e = 0.97, k = 1.5, m = 0.3, bx = px - 1.1 * ka.o, by = K.y + 0.2 * k + ka.dy, hz = pz + 0.04 * ka.turn, gl = ka.gulp, hy = by + (ka.wing ? 0.12 : 0.3) * m, BL = [0.16, 0.5, 0.82], BK = [0.08, 0.07, 0.07]; // m: the dots' spacing (their sizes are bigger than their gaps)
+        put(j++, bx, by, pz, [0.95, 0.52, 0.12], e, 0.46 * k); // the orange breast
+        put(j++, bx + 0.3 * m, by + 0.12 * m, pz + 0.05, BL, e, (0.3 + 0.2 * ka.wing) * k); // the blue back and wing
+        put(j++, bx + 0.7 * m, by - 0.1 * m, pz, [0.14, 0.42, 0.74], e, 0.24 * k); // the short tail
+        put(j++, bx - 0.3 * m, hy + 0.2 * m, hz, [0.16, 0.55, 0.8], e, 0.3 * k); // the head
+        put(j++, bx - 0.75 * m, hy + 0.16 * m, hz, BK, e, 0.12 * k); put(j++, bx - 1 * m, hy + (0.14 - 0.06 * gl) * m, hz, BK, e, 0.09 * k); // the long dark beak
+        put(j++, bx - 0.38 * m, hy + 0.3 * m, hz - 0.14, [1, 1, 0.95], e, 0.09 * k); // the white cheek spot
+        put(j++, bx - 0.26 * m, hy + 0.32 * m, hz - 0.15, ink, e, 0.06 * k); // the eye
+        if (ka.fish > 0.5) put(j++, bx - 1.3 * m, hy + (0.1 - 0.06 * gl) * m, hz, [0.85, 0.9, 0.95], e * (1 - gl), 0.14 * k * (1 - 0.6 * gl)); else hide(j++); // the silver fish in its beak
+        if (ka.splash > 0.05) put(j++, px - 1.1, K.y - 0.02, pz, [0.85, 0.95, 1], 0.7 * ka.splash, 0.3 + 0.5 * ka.splash); else hide(j++); // the splash ring
+      }
+    }
+    // ---- pass 32: four fireflies rising from the south lawn at dusk and after dark (a core and a soft halo each); not in winter or heavy rain; lite keeps two (reduced motion: part way up, steady)
+    {
+      const dark = still || dusk || hour >= 17.5 || hour < 6, ok = dark && (still || (season !== 'winter' && rain < 0.4));
+      for (let q = 0; q < 4; q++) {
+        const f = fireflyAt(q, clock, still);
+        if (ok && !(lite && q > 1) && f.al > 0.04) { put(j++, f.x, f.y, f.z, [0.85, 0.97, 0.3], 0.97 * f.al, 0.24); put(j++, f.x, f.y, f.z, [0.7, 0.95, 0.35], 0.3 * f.al, 0.34); } else { hide(j++); hide(j++); }
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
