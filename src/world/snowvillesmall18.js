@@ -13,7 +13,7 @@ export const EAR = 16; export const SQUIRREL = 17; export const CELLS = 18; // (
 
 const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 export const SMALL18 = Object.freeze({
-  squirrel: Object.freeze({ x: -10.9, z: 21.7, tx: -12.3, tz: 23.2, scare: 3.2, back: 6, look: 6.5 }), // (it sits by the foot of the scatter fir at the west cottages; the trunk is one step away)
+  squirrel: Object.freeze({ x: -10.6, z: 21.4, tx: -11.5, tz: 22.35, scare: 3.2, back: 6, look: 6.5, up: 0.5 }), // (it sits out on the open snow by the scatter fir at the west cottages; its run ends at the edge of the fir's skirt, in plain view, and the fade is there; pass 19 moved it out from under the boughs)
   clump: Object.freeze({ dx: 0.9, dz: 1.4, out: 0.9, at: 0.31, gap: 34, first: 14, near: 6, fall: 0.8, burst: 2.2, puffs: 5, puffsLite: 3 }), // (a branch of the village fir, SQUARE_FIR; offsets from its trunk)
 });
 const RUST = [0.46, 0.2, 0.06]; const SNOW = [0.55, 0.66, 0.97]; const WH = [0.88, 0.92, 1]; const SHADE = [0.36, 0.48, 0.82];
@@ -67,9 +67,9 @@ export function createSmall18({ put, audio = null, rung = 'high', motion = true,
     const sc = motion ? st.scare : 0; const asleep = motion ? sm((night - 0.55) / 0.2) : 0; const alive = (1 - sm((sc - 0.55) / 0.4)) * (1 - asleep);
     const k = sc < 0.5 ? sc * 2 : 1; const sx = Q.x + (Q.tx - Q.x) * k; const sz = Q.z + (Q.tz - Q.z) * k; const climb = sc > 0.5 ? (sc - 0.5) * 2 : 0; const sy = P.snowY(sx, sz);
     const face = motion && Math.floor(T / Q.look) % 2 ? -1 : 1; const nib = motion && sc < 0.05 && (T % 7) < 3.5 ? Math.sin(T * 15) * 0.04 : 0;
-    P_(si, SQUIRREL * face, sx, sy + 0.55 + 1.6 * climb, sz, rcol(RUST, tone), alive, 1.15 * (1 - 0.25 * climb) * (1 + nib));
+    P_(si, SQUIRREL * face, sx, sy + 0.55 + Q.up * climb, sz, rcol(RUST, tone), alive, 1.15 * (1 - 0.25 * climb) * (1 + nib));
     if (motion && sc > 0.5 && !st.fled && night < 0.5) { st.fled = 1; st.chits++; try { squirrelChitter(audio, st.chits, 1); } catch { /* optional */ } } else if (sc < 0.1) st.fled = 0;
-    cnt('sq', si, 1); st.pos.sx = sx; st.pos.sy = sy + 0.55 + 1.6 * climb; st.pos.sz = sz;
+    cnt('sq', si, 1); st.pos.sx = sx; st.pos.sy = sy + 0.55 + Q.up * climb; st.pos.sz = sz;
     // ---- the clump of snow on the village fir: it rests, slips, falls and bursts, and the branch gathers more
     const ci = o.clump; const fy = P.snowY(F.x, F.z); const bh = fy + F.h * C.at; const near = Math.hypot(cx - F.x, cz - F.z) < C.near;
     if (motion) { if (st.dropAt < 0 && (T > st.next || (near && T > st.next - C.gap + 12))) { st.dropAt = T; st.drops++; st.next = T + C.gap; } else if (st.dropAt >= 0 && T - st.dropAt > C.fall + C.burst + 4.5) st.dropAt = -1; }
