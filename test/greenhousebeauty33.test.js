@@ -13,7 +13,7 @@ const mk = (o = {}) => L.createLiving({ hour: 22, force: { sip: 1 }, ...o });
 
 describe('pass 33 frame', () => {
   it('the frame is filled exactly; no clock, random number, playTune or banned word', () => {
-    expect(E).toBe(CRK[1] + 12); // pass 34 adds a newt after
+    expect(L.HUMMING_AT).toBe(CRK[1] + 12); expect(E).toBeGreaterThanOrEqual(L.HUMMING_AT); // later passes append after (pass 34's newt, pass 35's pair)
     const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
     expect(new Set(w).size).toBe(E); expect(Math.max(...w)).toBe(7 + E - 1);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');

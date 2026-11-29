@@ -13,9 +13,9 @@ const mk = (o = {}) => L.createLiving({ hour: 12, ...o });
 
 describe('pass 34 frame', () => {
   it('the frame is filled exactly; no clock, random number, playTune or banned word', () => {
-    expect(L.LIVING_COUNT).toBe(NEWT[1]);
+    expect(L.HUMMING_AT).toBe(NEWT[1]); expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(NEWT[1]); // later passes append after
     const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
-    expect(new Set(w).size).toBe(NEWT[1]); expect(Math.max(...w)).toBe(7 + NEWT[1] - 1);
+    expect(new Set(w).size).toBe(L.LIVING_COUNT); expect(Math.max(...w)).toBe(7 + L.LIVING_COUNT - 1);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture|playTune/);
     expect(src.toLowerCase()).not.toMatch(/moonflow|great oak|bark|hiss/);
