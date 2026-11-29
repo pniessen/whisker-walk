@@ -1,3 +1,8 @@
+// BEAUTY PASS 20 (2026-11-28), three more painted lives in the same ONE art Points (nineteen slots over an eighteen-cell atlas; still no mesh, caster, triangle or draw call, and no new sound beyond the walk's own squirrel chirp):
+//   * TWO FIREFLY JARS hang from the first bridge's rail: a dim jam jar by day, and from gold hour to night a second, lit copy fades in over it, its fireflies blinking slowly; a little brighter when she is close.
+//   * A SQUIRREL BURIES AN ACORN, rare, by day (not in winter, likelier in autumn): it hops in near the mushrooms, sits up holding an acorn, chirps once (the walk's own squirrel voice, if any), digs, and a small mound stays after it scampers off; a close cat sends it off early.
+//   * A SNAIL inches along the second bridge's rail at dawn and gold hour (not in winter).
+// Reduced motion: none of them (the same picture at every hour); lite: one jar. The hour and date come in through the caller; nothing here reads a clock.
 // BEAUTY PASS 19 (2026-11-28), more painted lives in the same ONE art Points (now twelve slots over a twelve-cell atlas; still no mesh, caster, triangle or draw call):
 //   * A STRAW HIVE hangs from the oak's front and three bees circle it by day in the warm seasons (two on lite); they swing wider and hurry if she comes close.
 //   * THE MAIL BY JAY, rare, by day: a blue jay with a letter in its beak (a second point) flies in to the post box, hovers, peeps once (the walk's own bird voice, if any), drops the letter, which flutters down into the slot, and flies away.
@@ -47,7 +52,7 @@ export const CHIME = Object.freeze({ x: CROWN.hut.x + 1.0, y: CROWN.y + 2.3, z: 
 export const WOOD = Object.freeze({ x: -0.7, y: P.LEVELS[2] + 0.6, z: P.OAK.z + P.OAK.r + 0.1 }); // pass 5's woodpecker (treehouseliving.js): the chips fly from here
 export const SPIDER = Object.freeze({ every: 120, last: 26, line: 0, p: 0.3 });
 export const GLIDE = Object.freeze({ every: 210, last: 9, dur: 2.4, from: Object.freeze({ x: 0.3, y: P.LEVELS[3] + 2.4, z: P.OAK.z + P.OAK.r + 0.3 }) });
-export const ART = Object.freeze({ cells: 12, glide: 0, butt: 1, hum: 3, cat: 4, hive: 5, bee: 6, jay: 9, letter: 10, hog: 11 }); // slots of the art Points: the squirrel, two butterflies, the hummingbird, the caterpillar
+export const ART = Object.freeze({ cells: 18, glide: 0, butt: 1, hum: 3, cat: 4, hive: 5, bee: 6, jay: 9, letter: 10, hog: 11, jar: 12, jarLit: 14, squirrel: 16, mound: 17, snail: 18 }); // slots of the art Points: the squirrel, two butterflies, the hummingbird, the caterpillar
 export const SHROOM = Object.freeze({ x: -2.6, z: P.ANCHORS.postBox.z - 1.6 }); // by the walk's start, a few steps from the post box, where she is at night
 export const ACORN = Object.freeze({ every: 80, last: 9 });
 export const BLUEBIRD = Object.freeze({ every: 70, last: 20, line: 1 });
@@ -55,11 +60,11 @@ const MOUSE_AT = Object.freeze({ x: P.OAK.x + 1.6, z: P.OAK.z + P.OAK.r * 0.98 }
 
 /** the slots the plan wants. Layout in each Points follows `layout`. */
 export function planNook({ n }) {
-  const L = { art: 12, dew: n(6), nStar: 4 + n(6), nWish: n(8), nGust: n(4), nTailM: n(5) }; let s = 0; let m = 0; let g = 0; const at = (c) => { const v = s; s += c; return v; }; const atM = (c) => { const v = m; m += c; return v; }; const atG = (c) => { const v = g; g += c; return v; };
+  const L = { art: 19, dew: n(6), nStar: 4 + n(6), nWish: n(8), nGust: n(4), nTailM: n(5) }; let s = 0; let m = 0; let g = 0; const at = (c) => { const v = s; s += c; return v; }; const atM = (c) => { const v = m; m += c; return v; }; const atG = (c) => { const v = g; g += c; return v; };
   L.iNap = at(5); L.iZ = at(3); L.iTail = at(1); L.iLady = at(3); L.iMouse = at(5); L.iMoth = at(2); L.iCord = at(2); L.iDew = at(L.dew); L.iStar = at(L.nStar); L.iWish = at(L.nWish);
   L.iTubeS = at(6); L.iClap = at(1); L.iRing = at(4); L.iGust = at(L.nGust); L.iChip = at(3); L.iSpiderS = at(8); L.iFeather = at(1); L.iSpore = at(3); L.iStem = at(16); L.iGlideS = at(7); L.iPuff = at(3); L.iBirdS = at(2); L.iMote = at(2);
   L.iGlint = atM(1); L.iHead = atM(1); L.iTubeM = atM(3); L.iSpiderM = atM(2); L.iShroom = atM(4); L.iGlideM = atM(2); L.iAcorn = atM(1); L.iBird = atM(2); L.iTailM = atM(L.nTailM); L.iWishM = atM(3);
-  L.iNapG = atG(1); L.iStarG = atG(1); L.iStarG2 = atG(1); L.iChimeG = atG(1); L.iShroomG = atG(1);
+  L.iNapG = atG(1); L.iStarG = atG(1); L.iStarG2 = atG(1); L.iChimeG = atG(1); L.iShroomG = atG(1); L.iJarG = atG(2);
   L.s = s; L.m = m; L.g = g;
   return L;
 }
@@ -73,7 +78,7 @@ export function createNook(h) {
   const pA = (i, x, y, z, r, g, b, a, cell) => { put(AR, i, x, y, z, r, g, b, Math.max(0, Math.min(1, a))); AR.cell[i] = cell; };
   const hideA = (i) => pA(i, 0, -200, 0, 0, 0, 0, 0, 0);
   const hideS = (i0, c) => { for (let i = 0; i < c; i++) pS(i0 + i, 0, -200, 0, 0, 0, 0, 0); };
-  const out = { nap: 0, mouse: 0, lady: 0, star: 0, dew: 0, chime: 0, moth: 0, wood: 0, butt: 0, hum: 0, worm: 0, bees: 0, jay: 0, hog: 0, acorn: 0, bird: 0, gust: 0, spider: 0, feather: 0, shroom: 0, glide: 0 };
+  const out = { nap: 0, mouse: 0, lady: 0, star: 0, dew: 0, chime: 0, moth: 0, wood: 0, butt: 0, hum: 0, worm: 0, bees: 0, jay: 0, hog: 0, jars: 0, dig: 0, snail: 0, acorn: 0, bird: 0, gust: 0, spider: 0, feather: 0, shroom: 0, glide: 0 };
   const dist = (cat, x, z) => (cat.ok ? Math.hypot(cat.x - x, cat.z - z) : 99);
   // ---- the napping cat ----
   function nap(t, f, cat) {
@@ -340,11 +345,58 @@ export function createNook(h) {
     const v = sm(a / 2) * (1 - sm((a - (HOG.last - 3)) / 3)) * tw; out.hog = v; if (v < 0.02) return off();
     const x = ax + 3 - 6 * hogP; const sh = 1 - 0.35 * f.rh.night; pA(ART.hog, x, gy + 0.26 + (near ? 0 : 0.015 * Math.sin(t * 8)), az + 0.5 * Math.sin(hogP * 5), sh, sh, sh, v, near ? 11 : 10);
   }
+  // ---- two firefly jars hang from the first bridge's rail: dim by day, a lit copy fades in over each from gold hour to night ----
+  const JARS = Object.freeze([0.3, 0.7]);
+  function jars(t, f, cat, gate) {
+    const off = () => { if (AR) for (let i = 0; i < 2; i++) { hideA(ART.jar + i); hideA(ART.jarLit + i); pG(L.iJarG + i, 0, -200, 0, 0, 0, 0, 0); } out.jars = 0; };
+    if (still || !AR || gate.visitor <= 0) return off();
+    const lit = sm((0.8 * f.rh.gold + f.rh.night + 0.4 * f.rh.dawn - 0.25) / 0.3); out.jars = lit; const sh = 1 - 0.4 * f.rh.night;
+    for (let i = 0; i < 2; i++) {
+      if (i === 1 && L.lite) { hideA(ART.jar + 1); hideA(ART.jarLit + 1); pG(L.iJarG + 1, 0, -200, 0, 0, 0, 0, 0); continue; }
+      railAt(0, JARS[i], 0, live); const close = cat.ok ? 1 - sm((Math.hypot(cat.x - live.x, cat.z - live.z) - 1.5) / 2.5) : 0;
+      const bl = 0.78 + 0.22 * Math.sin(t * (1.3 + 0.5 * i) + i * 2.1) + 0.2 * close; const y = live.y - 0.42;
+      pA(ART.jar + i, live.x, y, live.z, sh, sh, sh, 1, 12); pA(ART.jarLit + i, live.x, y, live.z, 1, 1, 1, lit * Math.min(1, bl), 13);
+      pG(L.iJarG + i, live.x, y - 0.05, live.z + 0.05, 1, 0.9, 0.4, lit * bl * 0.95); // a soft warm glow round the lit jar
+    }
+  }
+  // ---- rare, by day: a squirrel buries an acorn by the mushrooms; a small mound is left ----
+  const BURY = Object.freeze({ every: 150, last: 24 }); let buryK = -1; let buryScare = -1; let buryChirp = -1;
+  function bury(t, f, cat, gate) {
+    const off = () => { if (AR) { hideA(ART.squirrel); hideA(ART.mound); } out.dig = 0; };
+    if (still || !AR) return off();
+    const k = Math.floor(t / BURY.every); const a = t - k * BURY.every - (8 + 80 * hx(k, 1101)); const day = sm((f.rh.noon + 0.8 * f.rh.dawn + 0.7 * f.rh.gold - 0.35) / 0.35) * (1 - f.rh.night) * (sd === 3 ? 0 : 1);
+    if (hx(k, 1100) >= (sd === 2 ? 0.8 : 0.5) || a < 0 || a > BURY.last || day < 0.05 || gate.visitor <= 0) { buryK = -1; return off(); }
+    if (buryK !== k) { buryK = k; buryScare = -1; }
+    const ax = SHROOM.x + 0.2; const az = SHROOM.z - 1.2; const gy = h.ground?.y ? h.ground.y(ax, az) : 0;
+    if (buryScare < 0 && a < 12 && cat.ok && cat.y - gy < 2 && dist(cat, ax, az) < 1.6) buryScare = a; // a close cat sends it off early
+    const scared = buryScare >= 0; const dug = a >= 9 && !(scared && buryScare < 9);
+    let x = ax; let y = gy + 0.5; let cell = 14; let vis = 1;
+    const run = (u) => { x = ax - 4.5 * u * u; y = gy + 0.5 + 0.1 * Math.abs(Math.sin(u * 20)); cell = 15; };
+    if (scared) { const r = a - buryScare; run(Math.min(1, r / 1.6)); vis = 1 - sm((r - 0.9) / 0.7); }
+    else if (a < 2.2) { const u = a / 2.2; x = ax + 2.8 * (1 - u); y = gy + 0.5 + 0.12 * Math.abs(Math.sin(u * 14)); cell = 15; }
+    else if (a < 4.6) { y = gy + 0.62; if (buryChirp !== k) { buryChirp = k; if (voice) voice.squirrel?.(k + 60); } }
+    else if (a < 12) { cell = 15; y = gy + 0.5 + 0.05 * Math.sin(a * 9); x = ax - 0.04 * Math.abs(Math.sin(a * 9)); }
+    else { run(Math.min(1, (a - 12) / 3.5)); vis = 1 - sm((a - 14) / 1.5); }
+    const fin = sm(a / 1.0); const fout = 1 - sm((a - (BURY.last - 4)) / 4); const v = fin * day * (scared ? 1 : fout); out.dig = v; if (v < 0.02) return off();
+    const sh = 1 - 0.1 * f.rh.night; pA(ART.squirrel, x, y, az, sh, sh, sh, v * vis, cell);
+    if (dug) pA(ART.mound, ax - 0.55, gy + 0.2, az, sh, sh, sh, sm((a - 9) / 3) * fout * day, 17); else hideA(ART.mound);
+  }
+  // ---- at dawn and gold hour (not in winter): a snail inches along the second bridge's rail ----
+  const SNAIL = Object.freeze({ every: 240, last: 40, line: 1 });
+  function snail(t, f, cat, gate) {
+    const off = () => { if (AR) hideA(ART.snail); out.snail = 0; };
+    if (still || !AR) return off();
+    const k = Math.floor(t / SNAIL.every); const a = t - k * SNAIL.every - (6 + 100 * hx(k, 1111)); const tw = sm((f.rh.dawn + f.rh.gold - 0.25) / 0.3) * (sd === 3 ? 0 : 1);
+    if (hx(k, 1110) >= 0.6 || a < 0 || a > SNAIL.last || tw < 0.05 || gate.visitor <= 0) return off();
+    const v = sm(a / 3) * (1 - sm((a - (SNAIL.last - 4)) / 4)) * tw; out.snail = v; if (v < 0.02) return off();
+    railAt(SNAIL.line, 0.3 + 0.03 * a / SNAIL.last, 0.1, live); const sh = 1 - 0.3 * f.rh.night;
+    pA(ART.snail, live.x, live.y + 0.06 + 0.008 * Math.sin(a * 2.5), live.z, sh, sh, sh, v, 16);
+  }
   // ---- the bridge eases under her: a rope's slow creak ----
   let ropeAt = 5; let ropes = 0; const q = { p: 0, d: 0, y: 0 };
   function rope(t, cat, gate) {
     if (still || !voice || !bridgeAt || !cat.ok || gate.visitor <= 0 || t < ropeAt) return;
     for (let li = 0; li < 2; li++) { bridgeAt(li, cat.x, cat.z, q); if (q.d < 0.7 && Math.abs(cat.y - q.y) < 1.2 && q.p > 0.2 && q.p < 0.85) { ropes++; ropeAt = t + 14 + 10 * hx(ropes, 1031); voice.rope?.(ropes); return; } }
   }
-  return { out, draw(t, f, gates, cat) { nap(t, f, cat); chime(t, f, cat, gates); lady(t, f, cat, gates); mouse(t, f, cat); moth(t, f); dew(t, f); star(t, f, cat, gates); wood(t, f); acorn(t, f, cat, gates); bluebird(t, f, cat, gates); spider(t, f, cat, gates); feather(t); shrooms(t, f, cat); glide(t, f, cat, gates); butterflies(t, f, cat, gates); caterpillar(t, f, cat, gates); hummer(t, f, cat, gates); hive(t, f, cat, gates); jay(t, f, cat, gates); hedgehog(t, f, cat, gates); rope(t, cat, gates); } };
+  return { out, draw(t, f, gates, cat) { nap(t, f, cat); chime(t, f, cat, gates); lady(t, f, cat, gates); mouse(t, f, cat); moth(t, f); dew(t, f); star(t, f, cat, gates); wood(t, f); acorn(t, f, cat, gates); bluebird(t, f, cat, gates); spider(t, f, cat, gates); feather(t); shrooms(t, f, cat); glide(t, f, cat, gates); butterflies(t, f, cat, gates); caterpillar(t, f, cat, gates); hummer(t, f, cat, gates); hive(t, f, cat, gates); jay(t, f, cat, gates); hedgehog(t, f, cat, gates); jars(t, f, cat, gates); bury(t, f, cat, gates); snail(t, f, cat, gates); rope(t, cat, gates); } };
 }
