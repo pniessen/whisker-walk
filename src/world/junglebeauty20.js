@@ -2,6 +2,7 @@
 // THE JUNGLE LODGE: BEAUTY PASS 20 (2026-11-29), a coati family. Lives in the lazy story stage (junglestagestory.js); nothing here is in the start-up chunk.
 // No mesh, no triangle, no caster, no collider, no word, no sound, no gameplay effect: one more slot of pass 13's one pooled normal-blend Points (`jungle:visitors`) and one more sprite (cell 38).
 //   A COATI MOTHER AND TWO KITS trot in single file across the clearing ahead of her, long ringed tails held straight up like three little flags, snouts low; on about one afternoon in four.
+//   (Pass 21 gave them a longer snout and bolder tail rings.)
 //   They trot a little unevenly (a small bob), keep to the grass and are gone out of the other side. They never stop for her and never block her.
 // Reduced motion: no family crosses (a crossing is motion). The lite rung draws none; the bare rung hides every Points in one place (render/baregate.js).
 // Clocks arrive as the walk's seconds `t`; nothing here reads the real clock or the date, draws a random number at run time or allocates per frame.
@@ -27,10 +28,10 @@ export function drawCells20(h) {
       for (const dx of [-5, -2, 4, 7]) line([x + dx * s, y], [x + (dx + (dx % 2 ? 1 : -1)) * s, y + 8 * s], '#4a2c18', 2.2 * s);
       ell(x, y - 1 * s, 9 * s, 5.2 * s, '#a0683a');
       ell(x + 8 * s, y - 3 * s, 4.2 * s, 3.6 * s, '#8c5630');
-      poly([[x + 10 * s, y - 6 * s], [x + 19 * s, y - 2 * s], [x + 18 * s, y + s], [x + 10 * s, y - 0.5 * s]], '#e4c8a0');
-      ell(x + 19 * s, y - 2.4 * s, 1.6 * s, 1.4 * s, '#1c1410');
+      poly([[x + 10 * s, y - 6 * s], [x + 23 * s, y - 1.6 * s], [x + 22 * s, y + 1.2 * s], [x + 10 * s, y - 0.5 * s]], '#e4c8a0');
+      ell(x + 23 * s, y - 1.8 * s, 1.9 * s, 1.6 * s, '#1c1410');
       ell(x + 9 * s, y - 5.4 * s, 1.5 * s, 1.5 * s, '#4a2c18');
-      for (let i = 0; i < 5; i++) line([x - 8 * s, y - (2 + 4.4 * i) * s], [x - 8 * s, y - (2 + 4.4 * (i + 1)) * s], i % 2 ? '#f0e4c4' : '#3a2616', 3.2 * s);
+      for (let i = 0; i < 5; i++) line([x - 8 * s, y - (2 + 4.4 * i) * s], [x - 8 * s, y - (2 + 4.4 * (i + 1)) * s], i % 2 ? '#fff6dc' : '#2a180c', 4.4 * s);
     };
     one(8, 54, 0.62); one(24, 55, 0.7); one(42, 56, 0.82);
   });
