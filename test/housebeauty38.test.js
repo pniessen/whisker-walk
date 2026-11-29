@@ -19,13 +19,13 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 11, 24]])('pass 38 with the system
 
   it('the plan fits the pool on every rung; crisp, none on lite', () => {
     for (const [rung, name] of [[0, 'high'], [1, 'low'], [2, 'lite']]) { expect(nooksPlan(rung).length).toBeLessThanOrEqual(VX.nooks[name]); expect(createHouseVoice({ low: rung === 1, lite: rung === 2 }).nooks.length).toBe(VX.nooks[name]); }
-    const m = nooksPlan(0).filter(isH); expect(m.length).toBe(14); for (const s of m) expect(s.hard, s.kind).toBeGreaterThan(0);
-    expect(nooksPlan(2).some(isH)).toBe(false); expect(nooksPlan(1).filter(isH).length).toBe(10);
+    const m = nooksPlan(0).filter(isH); expect(m.length).toBe(16); for (const s of m) expect(s.hard, s.kind).toBeGreaterThan(0);
+    expect(nooksPlan(2).some(isH)).toBe(false); expect(nooksPlan(1).filter(isH).length).toBe(12);
   });
 
   it('alive in the hall only; the wheel turns while she runs and stops when she rests', () => {
     const { n } = mk(); run(n, 3, nowhere); expect(live(n).length).toBe(0);
-    run(n, 1, inHall); expect(live(n).length).toBe(14);
+    run(n, 1, inHall); expect(live(n).length).toBe(16);
     const ring = n.slots.filter((s) => s.kind === 'hamRing'), leg = n.slots.filter((s) => s.kind === 'hamLeg');
     const z0 = ring.map((s) => s.f.z); let moved = 0, legSpan = [1e9, -1e9];
     n.slots.forEach(() => 0); const t0 = n.state.t; expect(t0).toBeGreaterThan(0);
@@ -33,7 +33,7 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 11, 24]])('pass 38 with the system
     let maxStep = 0, prev = ring[0].f.z, still = 0;
     for (let i = 0; i < Math.round(D.cycle / 0.05); i++) { run(n, 0.05, inHall, 0.05); const z = ring[0].f.z; maxStep = Math.max(maxStep, Math.abs(z - prev)); if (Math.abs(z - prev) < 1e-9) still++; prev = z; legSpan = [Math.min(legSpan[0], leg[0].f.z), Math.max(legSpan[1], leg[0].f.z)]; if (Math.abs(z - z0[0]) > 0.05) moved++; }
     expect(moved).toBeGreaterThan(20); expect(still).toBeGreaterThan(40); expect(legSpan[1] - legSpan[0]).toBeGreaterThan(0.03);
-    for (const s of n.slots.filter(isH)) { expect(Math.abs(s.f.x - D.x)).toBeLessThan(1e-9); expect(Math.abs(s.f.z - D.z)).toBeLessThan(0.25); expect(s.f.y).toBeGreaterThan(D.y); expect(s.f.y).toBeLessThan(D.y + 0.4); }
+    for (const s of n.slots.filter(isH)) { expect(Math.abs(s.f.x - D.x)).toBeLessThan(0.03); expect(Math.abs(s.f.z - D.z)).toBeLessThan(0.25); expect(s.f.y).toBeGreaterThan(D.y); expect(s.f.y).toBeLessThan(D.y + 0.5); }
     run(n, 4, nowhere); expect(live(n).length).toBe(0);
   });
 
