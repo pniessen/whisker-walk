@@ -526,13 +526,17 @@ describe('D3: the kitten', () => {
     expect(mesh.visible).toBe(true);
     r.job.dispose();
   });
-  it('the mother cat is on the south quay when she calls and again when the kitten comes home, and the ending has the two cats', () => {
+  it('the mother cat is in view at the start, walks partway toward the warehouse, runs to the bridge end when the kitten comes home, and the ending has the two cats', () => {
     const { r, recipe } = kittenRig();
-    r.frames(2);
     const mother = scene.children.find((o) => o.userData?.breed);
-    expect(Math.hypot(mother.position.x - D.MOTHER.x, mother.position.z - D.MOTHER.z)).toBeLessThan(0.01);
-    for (let i = 0; i < recipe.steps.length; i++) { r.job.credit({ job: recipe.id, step: i }); r.frames(2); }
-    r.frames(3);
+    expect(Math.hypot(mother.position.x - D.MOTHER.x, mother.position.z - D.MOTHER.z)).toBeLessThan(0.01); // built before the first frame
+    expect(mother.scale.x).toBeGreaterThan(1.2); // big
+    r.frames(120);
+    expect(Math.hypot(mother.position.x - D.MOTHER_MID.x, mother.position.z - D.MOTHER_MID.z)).toBeLessThan(0.3);
+    for (let i = 0; i < 3; i++) { r.job.credit({ job: recipe.id, step: i }); r.frames(2); }
+    r.frames(60);
+    expect(Math.hypot(mother.position.x - D.MOTHER_END.x, mother.position.z - D.MOTHER_END.z)).toBeLessThan(0.3);
+    r.job.credit({ job: recipe.id, step: 3 }); r.frames(3);
     expect(census(scene).cats).toBe(2);
     r.job.dispose();
   });
@@ -544,6 +548,55 @@ describe('the Docks jobs: nothing outside the jobs files was touched for them', 
     for (const f of ['docks.js', 'docksacts.js', 'docksdata.js', 'docksprops.js']) {
       const src = readFileSync(new URL(`../src/jobs/places/${f}`, import.meta.url), 'utf8');
       expect(src).not.toMatch(/legendary/);
+    }
+  });
+});
+
+describe('the sight-cue pass', () => {
+  it('the yard colliders are gone when the job is left in the middle of a step', () => {
+    const colliders = [];
+    const r = rig(byId['docks-sardine']);
+    r.session.areaData = { colliders };
+    r.frames(3);
+    expect(colliders.length).toBe(D.YARD_COLLIDERS.length);
+    r.job.dispose();
+    expect(colliders).toEqual([]);
+  });
+  it('the key rat dashes from beside the spawn along the road and over the bridge to the alley, leaving dust, and is gone at the end', () => {
+    const r = rig(byId['docks-key']);
+    r.frames(2);
+    const rat = scene.children.find((o) => o.name === 'critter-rat');
+    expect(Math.hypot(rat.position.x - D.RUNNER_START.x, rat.position.z - D.RUNNER_START.z)).toBeLessThan(3);
+    expect(Math.hypot(D.RUNNER_START.x - area.spawn.x, D.RUNNER_START.z - area.spawn.z)).toBeLessThan(15); // in view at the start
+    r.frames(30);
+    expect(rat.position.z).toBeGreaterThan(D.RUNNER_START.z); // already heading north along the road
+    expect(scene.children.filter((o) => o.isMesh && o.material?.transparent && o.visible).length).toBeGreaterThan(1); // dust puffs
+    r.frames(250);
+    expect(rat.visible).toBe(false);
+    expect(r.note.mock.calls).toEqual([]);
+    r.job.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+  it('the kitten stops halfway down and looks back up at the cat, and the cast actors an ending did not adopt leave cast.all', () => {
+    const recipe = byId['docks-kitten'];
+    const r = rig(recipe);
+    r.session.carry.items.list = [{ id: 'docks-kitten', mesh: new THREE.Group() }];
+    r.frames(2);
+    r.job.credit({ job: recipe.id, step: 0 }); r.job.credit({ job: recipe.id, step: 1 }); r.frames(2);
+    const kit = scene.children.find((o) => o.name === 'dock-kitten');
+    let still = 0, was = kit.position.clone();
+    for (let i = 0; i < 80; i++) { r.frame(0.1); if (kit.position.y > 1 && kit.position.distanceTo(was) < 1e-6) still++; was = kit.position.clone(); }
+    expect(still).toBeGreaterThan(5); // paused on the crate top
+    expect(kit.position.y).toBeLessThan(3);
+    r.job.dispose();
+  });
+  it('every step of every job has a visible cue beyond a sparkle: a shaft, rings, a character act or a mover', () => {
+    for (const r of RECIPES) {
+      for (const [i, s] of r.steps.entries()) {
+        const fx = [...(s.fx ?? []), ...(s.beacon.fx ?? []), ...(s.handoff.fx ?? [])];
+        const visible = fx.includes('shaft') || fx.includes('callring') || fx.includes('docks-tell') || !!s.handoff.actor || !!s.mover;
+        expect(visible, `${r.id} step ${i}`).toBe(true);
+      }
     }
   });
 });

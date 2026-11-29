@@ -27,7 +27,7 @@ export function jobsApply({ areaId, isDen, lesson, roomCaps = false, reefStep = 
 // The jobs capability a member advertises in the room profile: JOBS_KEY (bump it whenever the recipe list changes; test/jobskey.test.js enforces
 // that) plus 'g' when this device has the grow areas on (they change which recipes can be picked). A room walk has a job only when every member's
 // value EQUALS this device's, so all devices pick from the same list. An older build or a flag-off build sends nothing.
-export const JOBS_KEY = 'j2';
+export const JOBS_KEY = 'j3';
 export const jobsCap = (grow = false) => (jobsOn() ? JOBS_KEY + (grow ? 'g' : '') : null);
 // jobsAgreed(roster, selfId, grow) -> true when this device runs jobs and every other member carries the very same value (her own entry may not
 // have come back from presence yet, and her own build is what she plays with). An empty room is just her: true.

@@ -8,8 +8,12 @@
 // Old Salty sits on the crane cab's roof (chain C's top perch, y 5.4), a little to the side of where a climbing cat stands.
 export const CAB = Object.freeze({ x: -17.0, y: 5.4, z: -13.0 });
 export const SALTY = Object.freeze({ x: -16.35, y: 5.46, z: -12.45 });
+export const FIRST_CRATE = Object.freeze({ x: -19.6, z: -16.6 }); // chain C's first hop: the sparkle that says where the climb begins
+export const SALTY_EDGE = Object.freeze({ x: -17.65, y: 5.46, z: -13.7 }); // the cab roof's south-west edge, above the crates
+export const SALTY_PACE = Object.freeze({ x: -17.5, y: 5.46, z: -12.0 });
 export const SHED = Object.freeze({ x: 6.5, z: -23.5 }); // the fish-market shed (a low warehouse; gulls wheel over it)
-export const YARD = Object.freeze({ x: 6.0, z: -32.0 }); // the cobbles south of it, where the fishmonger works
+export const YARD = Object.freeze({ x: 6.0, z: -32.0 });
+export const MARKET_GOAL = Object.freeze({ x: 11.0, z: -31.5 }); // step 1's spot: far enough from the spawn that it is a walk, not a step // the cobbles south of it, where the fishmonger works
 export const MONGER = Object.freeze({ x: 9.6, z: -29.2 });
 export const SARDINE_CRATE = Object.freeze({ x: 7.5, z: -28.2 });
 export const SARDINE_ITEM = Object.freeze({ x: 6.8, z: -28.7 });
@@ -32,6 +36,9 @@ export const D1_PATH = Object.freeze([ // chain C, ground to cab (docks.js perch
 // ---- D2: the rat with the key ---------------------------------------------------------------------------------------
 // The lamplit alley between warehouses W3 (west) and W2 (east): open x -19 .. -13 at z 16-17. Each hole is set into a wall; its search spot is
 // where a cat can stand beside it (the search finds an item within 1.5 m).
+// The key rat dashes from the road beside the spawn, over the main bridge, to the alley: the first thing the kid sees.
+export const RUNNER_START = Object.freeze({ x: 6, z: -24 });
+export const RUNNER_ROUTE = Object.freeze([{ x: 0.5, z: -24 }, { x: 0, z: -8 }, { x: 0, z: 9 }, { x: -12, z: 10.5 }, { x: -16.2, z: 13.2 }]);
 export const CAN = Object.freeze({ x: -16.6, z: 14.6 });
 export const HOLES = Object.freeze([
   { x: -21.42, z: 11.9, yaw: Math.PI / 2, out: { x: 1, z: 0 }, spot: { x: -20.0, z: 11.4 } }, // W3's east wall, at the alley mouth
@@ -50,11 +57,13 @@ export const BOX_AT = Object.freeze({ x: -13.4, z: -4.7 }); // where the cosy bo
 export const D2_RETRY = Object.freeze({ hunt: { x: -23.5, z: -5.5 }, follow: { x: -18.6, z: 15.3 } });
 
 // ---- D3: the kitten on the roof ---------------------------------------------------------------------------------------
-export const MOTHER = Object.freeze({ x: 1.4, z: -18.0 }); // on the south bridge road, straight ahead of the spawn and in view of it
+export const MOTHER = Object.freeze({ x: 1.5, z: -24.0 }); // on the bridge road, straight ahead of the spawn and close
+export const MOTHER_MID = Object.freeze({ x: 0.2, z: -14.5 }); // she walks partway toward the warehouse and looks back
+export const MOTHER_END = Object.freeze({ x: -0.2, z: -8.8 }); // she runs to the bridge's south end when the kitten is coming home
 export const FOOT = Object.freeze({ x: 16.0, z: 7.6 }); // in front of chain A's crate stack
 export const KITTEN_ROOF = Object.freeze({ x: 15.7, y: 5.3, z: 12.0 }); // on W1's parapet, beside the perch the climber lands on
 export const KITTEN_LAND = Object.freeze({ x: 15.3, z: 8.4 }); // the foot of the crates, where it waits to be picked up
-export const KITTEN_ROUTE = Object.freeze([{ x: 18.0, y: 3.95, z: 10.7 }, { x: 16.5, y: 2.45, z: 9.5 }, { x: 15.3, y: 0, z: 8.4 }]);
+export const KITTEN_ROUTE = Object.freeze([{ x: 18.0, y: 3.95, z: 10.7 }, { x: 16.5, y: 2.45, z: 9.5, pause: 1.4 }, { x: 15.3, y: 0, z: 8.4 }]);
 export const PARAPET = Object.freeze({ x: 17.0, y: 5.3, z: 12.1 }); // chain A's fourth perch
 export const D3_RETRY = Object.freeze({ x: 14.9, z: 7.2 });
 

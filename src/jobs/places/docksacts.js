@@ -8,12 +8,13 @@ import { registerEnding } from '../live.js';
 import { createCatActor, createCritterActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCat, animateCat, aimHead } from '../tools.js';
+import { buildRings } from '../fx.js';
 import {
   buildCrateStack, buildBarrow, buildSardineCrate, buildHole, buildCan, buildGull, buildBargeDoor, buildBargeInterior, buildBargeLantern, buildCosyBox, glowMesh,
   prismTris, freeProp, BARGE_LANTERN,
 } from './docksprops.js';
 import {
-  YARD_COLLIDERS, SALTY, CAB, SHED, STACK, BARROW, SARDINE_CRATE, HOLES, CAN, BOX_AT, MOTHER, SALTY_COAT, SALTY_SCARS,
+  YARD_COLLIDERS, SALTY, CAB, SHED, STACK, BARROW, SARDINE_CRATE, HOLES, CAN, BOX_AT, MOTHER_END, SALTY_COAT, SALTY_SCARS,
 } from './docksdata.js';
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -36,7 +37,7 @@ const itemOf = (k, id) => k.session?.carry?.items?.list?.find?.((it) => it.id ==
 const IN_MOUTH = [0, 0.09, -0.2]; // the key, in the rat group's own frame: at the snout
 function makeRat(actorCtx, opts, k) {
   const base = createCritterActor(actorCtx, { type: 'rat', at: opts.at, yaw: opts.yaw ?? 0 });
-  base.group.scale.setScalar(2);
+  base.group.scale.setScalar(opts.scale ?? 2);
   let glint = null;
   if (opts.key) {
     const key = buildItemMesh('key');
@@ -48,6 +49,13 @@ function makeRat(actorCtx, opts, k) {
     glint.position.set(IN_MOUTH[0], IN_MOUTH[1] + 0.08, IN_MOUTH[2]);
     base.group.add(glint);
   }
+  // a runner (opts.route): dashes along the route when told to walk, with a trail of dust, and is gone at the end
+  const route = Array.isArray(opts.route) ? opts.route : null;
+  let leg = -1, puffT = 0;
+  const trail = route ? [0, 1, 2, 3, 4, 5].map(() => { const p = glowMesh(prismTris(8, 0.16, 0.12), 0xd2bd9a, 0); p.visible = false; actorCtx.scene?.add(p); return { p, age: -1 }; }) : [];
+  const rawWalk = base.walkTo;
+  const runLeg = () => rawWalk(route[leg], opts.speed ?? 6);
+  if (route) base.walkTo = () => { if (leg < 0) { leg = 0; runLeg(); } };
   const mode = opts.mode ?? 'plain';
   const home = { x: base.group.position.x, z: base.group.position.z };
   const hole = opts.hole ?? null; // { x, z } inside the wall: where a shy rat dives to
@@ -58,6 +66,18 @@ function makeRat(actorCtx, opts, k) {
     update(dt);
     t += dt;
     if (glint) glint.scale.setScalar(reduced ? 1 : 0.7 + 0.5 * Math.abs(Math.sin(t * 5)));
+    if (route && leg >= 0 && base.group.visible) {
+      const gp = base.group.position;
+      puffT -= dt;
+      if (puffT <= 0 && !reduced) { puffT = 0.12; const q = trail.find((x) => x.age < 0); if (q) { q.age = 0; q.p.visible = true; q.p.position.set(gp.x, gp.y + 0.12, gp.z); } }
+      if (dist2(gp, route[leg]) < 0.3) { if (leg + 1 < route.length) { leg += 1; runLeg(); } else { base.group.visible = false; leg = route.length; } }
+    }
+    for (const q of trail) {
+      if (q.age < 0) continue;
+      q.age += dt;
+      if (q.age > 0.9) { q.age = -1; q.p.visible = false; continue; }
+      q.p.material.opacity = 0.5 * (1 - q.age / 0.9); q.p.scale.setScalar(1 + q.age * 2.5); q.p.position.y += dt * 0.25;
+    }
     if (mode !== 'shy' && mode !== 'peek') return;
     const cat = k?.session?.cat?.position;
     if (!cat || hidden) return;
@@ -73,27 +93,37 @@ function makeRat(actorCtx, opts, k) {
       k.cues?.play('squeak', home, { loop: false, volume: 0.7 });
     }
   };
+  const disposeRat = base.dispose;
+  base.dispose = () => { for (const q of trail) freeProp(q.p); disposeRat(); };
   return base;
 }
 
 // The kitten on the roof: a small cat that sits at the parapet and, when told to walk, scrambles down `route` (fire escape, crates, ground) and
 // then is gone: the kitten the cat picks up is the carry item lying where it landed (shown only once it has landed, so there are never two).
 function makeKitten(actorCtx, opts, k) {
-  const base = createCatActor(actorCtx, { breed: 'tabby', scale: 0.3, at: opts.at, yaw: opts.yaw ?? 0, name: 'dock-kitten' });
+  const base = createCatActor(actorCtx, { breed: 'tabby', scale: 0.6, at: opts.at, yaw: opts.yaw ?? 0, name: 'dock-kitten' });
   const route = Array.isArray(opts.route) ? opts.route : null;
   let leg = -1, landed = false;
   const baseWalk = base.walkTo;
   const walkLeg = () => baseWalk(route[leg], 2.4);
   base.walkTo = (p, speed) => { if (!route) baseWalk(p, speed); else if (leg < 0) { base.group.visible = true; leg = 0; walkLeg(); } };
+  let pause = 0, paused = false;
   const update = base.update;
   const settle = (show) => { const it = itemOf(k, opts.itemId); if (it?.mesh && !heldNow(k, opts.itemId)) it.mesh.visible = show; };
   base.update = (dt) => {
     update(dt);
     if (!route || !opts.itemId) return;
     if (!landed) settle(false); // the item waits, unseen, until the kitten has landed
+    if (pause > 0) { // halfway down it stops and looks back up at the cat
+      pause -= dt;
+      base.lookAt(k.session.cat.position); base.faceTo(k.session.cat.position);
+      if (pause <= 0) { base.lookAt(null); leg += 1; walkLeg(); }
+      return;
+    }
     if (leg >= 0 && !landed) {
       const p = base.group.position, to = route[leg];
       if (dist2(p, to) < 0.12 && Math.abs(p.y - (to.y ?? p.y)) < 0.12) {
+        if (to.pause && !paused) { paused = true; pause = to.pause; base.sit?.(); return; }
         if (leg + 1 < route.length) { leg += 1; walkLeg(); } else { landed = true; base.group.visible = false; settle(true); }
       }
     }
@@ -227,6 +257,21 @@ const keyDrop = {
   exit(f) { f.rat.dispose(); },
 };
 
+// The fishmonger's tell, made unmissable: a ring spreads from him each time he lifts his chin (the moment before he turns).
+const tell = {
+  enter(k, step, h) {
+    const rings = buildRings(k.scene, () => h.actors.get('monger')?.group?.position ?? null, { reduced: k.reduced, every: 1e9, lift: 1.6 });
+    return { rings, h, was: false };
+  },
+  update(f, dt) {
+    const telling = !!f.h.watcher?.state().telling;
+    if (telling && !f.was) f.rings.emit();
+    f.was = telling;
+    f.rings.update(dt);
+  },
+  exit(f) { f.rings.dispose(); },
+};
+
 // The barge, locked: its cabin door is shut and the lantern beside it is dark.
 const bargeLocked = {
   enter(k) {
@@ -237,7 +282,10 @@ const bargeLocked = {
   },
   update(f, dt) {
     f.t += dt;
-    f.lantern.lamp.material.opacity = 0.2 + (f.reduced ? 0 : 0.06 * Math.sin(f.t * 2.2)); // a barely-there flicker: nobody is home
+    // the destination calls for her: the lantern swells and fades about once a second and the lock glints, so the barge is unmistakable
+    const pulse = f.reduced ? 0.7 : 0.5 + 0.5 * Math.sin(f.t * 5);
+    f.lantern.lamp.material.opacity = 0.25 + 0.7 * pulse;
+    f.lantern.glow.material.opacity = 0.4 * pulse;
   },
   exit(f) { freeProp(f.door); freeProp(f.lantern.group); },
 };
@@ -288,13 +336,14 @@ function eatsEnding(ctx) {
   const cat = session.cat.position;
   const salty = castOr(ctx, 'salty', () => poser(ctx, { breed: 'mainecoon', coat: SALTY_COAT, scars: SALTY_SCARS, at: SALTY, yaw: yawTo(SALTY, CAB), pose: 'follow', t0: 10 }));
   salty.pose(reduced ? 'requestPet' : 'sniff');
-  salty.group.rotation.y = yawTo(SALTY, CAB);
+  const home = { x: salty.group.position.x, y: salty.group.position.y, z: salty.group.position.z }; // wherever he stood at the cab's edge
+  salty.group.rotation.y = yawTo(home, CAB);
   salty.poseT0 = 10; // the slow blink falls in the second half of the scene
   salty.lookAt({ x: cat.x, y: cat.y + 0.3, z: cat.z });
   const fish = buildItemMesh('sardine');
-  const paws = { x: SALTY.x + (CAB.x - SALTY.x) * 0.38, z: SALTY.z + (CAB.z - SALTY.z) * 0.38 };
+  const paws = { x: home.x + (CAB.x - home.x) * 0.38, z: home.z + (CAB.z - home.z) * 0.38 };
   fish.scale.setScalar(2);
-  fish.position.set(paws.x, SALTY.y + 0.04, paws.z);
+  fish.position.set(paws.x, home.y + 0.04, paws.z);
   fish.rotation.y = 0.9;
   scene.add(fish);
   ctx.session.carry?.items?.take?.('docks-sardine'); // the sardine she dropped is his now
@@ -306,8 +355,8 @@ function eatsEnding(ctx) {
       if (!reduced) {
         if (t > 0.35) fish.scale.x = Math.max(0.001, 2 * (1 - clamp01((t - 0.35) / 0.8)));
         if (t > 1.15 && salty) salty.pose('requestPet');
-        if (t > 1.2 && !purred) { purred = true; cues?.play('mew', SALTY, { loop: false, volume: 0.6 }); }
-        salty.lookAt(t < 1.15 ? { x: paws.x, y: SALTY.y + 0.05, z: paws.z } : { x: cat.x, y: cat.y + 0.3, z: cat.z });
+        if (t > 1.2 && !purred) { purred = true; cues?.play('mew', home, { loop: false, volume: 0.6 }); }
+        salty.lookAt(t < 1.15 ? { x: paws.x, y: home.y + 0.05, z: paws.z } : { x: cat.x, y: cat.y + 0.3, z: cat.z });
         fish.visible = fish.scale.x > 0.01;
       }
       salty.update(dt);
@@ -369,13 +418,13 @@ function bargeEnding(ctx) {
 function nuzzleEnding(ctx) {
   const { reduced } = ctx;
   ctx.session.carry?.items?.take?.('docks-kitten'); // the kitten she set down is these two's now
-  const spot = { x: MOTHER.x, z: MOTHER.z };
   const cat = ctx.session.cat.position;
-  const mother = castOr(ctx, 'mother', () => poser(ctx, { breed: 'calico', at: spot, yaw: yawTo(spot, cat), pose: 'requestPet' }));
+  const mother = castOr(ctx, 'mother', () => poser(ctx, { breed: 'calico', scale: 1.3, at: MOTHER_END, yaw: yawTo(MOTHER_END, cat), pose: 'requestPet' }));
+  const spot = { x: mother.group.position.x, z: mother.group.position.z }; // wherever she ran to
   mother.pose('requestPet');
   mother.face(cat);
-  const to = { x: spot.x + 0.45, z: spot.z + 0.25 };
-  const kit = poser(ctx, { breed: 'tabby', scale: 0.3, at: reduced ? to : { x: cat.x, z: cat.z }, yaw: 0, pose: 'follow' });
+  const to = { x: spot.x + 0.6, z: spot.z + 0.3 };
+  const kit = poser(ctx, { breed: 'tabby', scale: 0.6, at: reduced ? to : { x: cat.x, z: cat.z }, yaw: 0, pose: 'follow' });
   const from = { x: kit.group.position.x, z: kit.group.position.z };
   kit.face(spot);
   mother.lookAt({ x: to.x, y: 0.2, z: to.z });
@@ -410,6 +459,7 @@ export function registerDocksActs() {
   registerStepFx('docks-rat-glint', ratGlint);
   registerStepFx('docks-key-drop', keyDrop);
   registerStepFx('docks-barge-locked', bargeLocked);
+  registerStepFx('docks-tell', tell);
   registerEnding('docks-eats', eatsEnding);
   registerEnding('docks-barge', bargeEnding);
   registerEnding('docks-nuzzle', nuzzleEnding);
