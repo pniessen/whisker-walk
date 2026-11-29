@@ -22,6 +22,7 @@ import { phrase } from '../clanphrases.js';
 import '../coopversionwords.js';
 import { decideLobbyEvent, partnerOlder, unknownPlaceFrom, COOP_PROTO, pickRoomStart, walkersIn, START_GATHER_MS, MEMBER_GATHER_MS } from './lobby.js';
 import { WALK_ON } from '../gatecross.js';
+import { jobsCap } from '../jobs/jobflag.js';
 import { FIND_KEY } from '../foundwear/spots/index.js';
 
 // v21 Stream 2, Task 12 — pair walks. The two siblings' room is 'P' + their
@@ -94,7 +95,8 @@ export function createRooms({
     const st = progression.state;
     // finds: this build's find-spots key (foundwear/spots/index.js), a number.
     // A room walk has finds only when every member carries the same one.
-    return { playerId: pid, petName: st.petName, ...catProfileFields(st, progression.catScars(scarKey(st))), ...roleField(st), finds: FIND_KEY, walkOn: WALK_ON, build: BUILD_STAMP, proto: COOP_PROTO };
+    // jobs: 1 only on a build that runs place jobs (?jobs=1); absent otherwise, so a flag-off profile is byte-identical to before.
+    return { playerId: pid, petName: st.petName, ...catProfileFields(st, progression.catScars(scarKey(st))), ...roleField(st), finds: FIND_KEY, ...(jobsCap() ? { jobs: 1 } : {}), walkOn: WALK_ON, build: BUILD_STAMP, proto: COOP_PROTO };
   }
 
   // Re-publish the room profile (a cat or accessory changed while a room is

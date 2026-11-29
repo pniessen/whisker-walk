@@ -172,6 +172,22 @@ function buildJob(ctx, undo) {
   // ---- facts ------------------------------------------------------------------------
   const facts = { cat: { x: 0, y: 0, z: 0, speed: 0, stalking: false, running: false, high: false, water: 'dry', carrying: null }, pounced: false, interacted: false, seen: false, mover: null, items: null, repeat: null };
   let prevPounce = 0, prevHeld = null;
+  // Movers key on the nearest cat, mine or a partner's. A partner's run and stalk are not on the wire, so they read false.
+  const near = { x: 0, z: 0, running: false, stalking: false, pounced: false, interacted: false };
+  function moverCat(c) {
+    near.x = c.x; near.z = c.z; near.running = c.running; near.stalking = c.stalking; near.pounced = facts.pounced; near.interacted = facts.interacted;
+    let bestD = Math.hypot(c.x - (moverState?.x ?? c.x), c.z - (moverState?.z ?? c.z));
+    const list = session.remotes?.list;
+    if (Array.isArray(list)) {
+      for (const r of list) {
+        const p = r?.group?.position;
+        if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z) || r.group.visible === false) continue;
+        const d = Math.hypot(p.x - (moverState?.x ?? c.x), p.z - (moverState?.z ?? c.z));
+        if (d < bestD) { bestD = d; near.x = p.x; near.z = p.z; near.running = false; near.stalking = false; }
+      }
+    }
+    return near;
+  }
   function buildFacts(dt) {
     const c = facts.cat, p = session.cat.position;
     c.x = p.x; c.y = p.y; c.z = p.z;
@@ -195,7 +211,7 @@ function buildJob(ctx, undo) {
     }
     facts.mover = null;
     if (mover && moverState) {
-      moverState = mover.step(moverState, { x: c.x, z: c.z, running: c.running, stalking: c.stalking, pounced: facts.pounced, interacted: facts.interacted }, dt);
+      moverState = mover.step(moverState, moverCat(c), dt);
       facts.mover = moverState;
       const act = moverSpec.actorOf;
       if (act) act.walkTo({ x: moverState.x, z: moverState.z }, (moverSpec.speed ?? MOVER_SPEED[moverSpec.type]) * (moverState.mode === 'hide' ? 2 : 1));
@@ -231,11 +247,19 @@ function buildJob(ctx, undo) {
   let glimpseLive = glimpse;
   undo.push(() => glimpse?.dispose());
 
-  function stepDone(i, jobDone) {
-    ctx.sendEvent?.({ kind: 'job-step', i });
+  // Mine: tell the room (once per step; a credited step is never echoed). Credited: the partner's, so no send.
+  function stepDone(i, jobDone, credited = false) {
+    if (!credited && session.net) { try { session.net.sendEvent({ v: 1, id: session.playerId, type: 'job-step', job: recipe.id, step: i }); } catch (err) { ctx.note?.('job', err); } }
     leaveStep('done');
     if (jobDone) { showBox(); beginEnding(); return; }
     enterStep(run.index);
+  }
+
+  function dropJobItem(step) {
+    if (step?.kind !== 'carry' || !step.item) return;
+    const mouth = session.carry?.mouth;
+    if (mouth?.held?.id === step.item) { mouth.held = null; mouth.grip = 0; }
+    session.carry?.items?.take?.(step.item);
   }
 
   const api = {
@@ -297,10 +321,18 @@ function buildJob(ctx, undo) {
       if (rung !== lastRung) { topRung = Math.max(topRung, rung); lastRung = rung; ladder.apply(rung, step, beacon, askCount); }
       ladder.update(dt);
     },
+    // A partner finished step ev.step of job ev.job. A later step than ours catches us up through the gap; an earlier one, another job's, or
+    // garbage is ignored. Only one cat holds the job item: a carry step credited here takes the item off this device's world and mouth.
     credit(ev) {
-      if (disposed || !active || ev?.kind !== 'job-step' || !Number.isInteger(ev.i)) return;
-      if (ev.i !== run.index || stepIndex !== ev.i) return;
-      if (run.credit(ev.i)) stepDone(ev.i, run.done);
+      if (disposed || !active || finishing || ev?.job !== recipe.id || !Number.isInteger(ev.step)) return;
+      const from = run.index;
+      if (ev.step < from || ev.step >= recipe.steps.length) return;
+      if (!run.credit(ev.step)) return;
+      for (let k = from; k <= ev.step; k++) dropJobItem(recipe.steps[k]);
+      const wasIn = stepIndex >= 0;
+      if (wasIn) leaveStep('done');
+      if (run.done) { showBox(); beginEnding(); return; }
+      if (wasIn) enterStep(run.index); else showBox();
     },
     snapshot: () => run.snapshot(),
     dispose() {

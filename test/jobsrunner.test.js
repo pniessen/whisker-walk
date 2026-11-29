@@ -42,18 +42,19 @@ describe('runner', () => {
     expect(r.index).toBe(1);
     expect(r.tick(facts())).toEqual({ stepDone: 1 });
   });
-  it('credit only the current step', () => {
+  it('credit the current step, or a later one (catch-up through the gap); never an earlier one', () => {
     const r = createJobRun(recipe());
-    expect(r.credit(1)).toBe(false);
-    expect(r.credit(2)).toBe(false);
+    expect(r.credit(-1)).toBe(false);
+    expect(r.credit(3)).toBe(false);
+    expect(r.credit(1.5)).toBe(false);
     expect(r.index).toBe(0);
     expect(r.credit(0)).toBe(true);
     expect(r.index).toBe(1);
     expect(r.credit(0)).toBe(false);
     expect(r.stamps()).toEqual(['A', null, null]);
-    expect(r.credit(1)).toBe(true);
-    expect(r.credit(2)).toBe(true);
+    expect(r.credit(2)).toBe(true); // step 1 was dropped on the wire: 1 and 2 both done
     expect(r.done).toBe(true);
+    expect(r.stamps()).toEqual(['A', 'B', 'C']);
     expect(r.credit(2)).toBe(false);
     expect(r.tick(facts())).toEqual({});
   });

@@ -218,9 +218,9 @@ describe('startJob', () => {
   it('credit(ev) from a co-walker steps the job on', () => {
     const r = rig();
     frame(r);
-    r.job.credit({ kind: 'job-step', i: 1 }); // not the current step: ignored
+    r.job.credit({ job: 'test-ball', step: 5 }); // past the end: ignored
     expect(r.job.run.index).toBe(0);
-    r.job.credit({ kind: 'job-step', i: 0 });
+    r.job.credit({ job: 'test-ball', step: 0 });
     expect(r.job.run.index).toBe(1);
   });
 

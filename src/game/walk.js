@@ -31,7 +31,7 @@ import { BufferGeometry, BufferAttribute, BoxGeometry, ConeGeometry, CylinderGeo
 const DECOR_THREE = [BufferGeometry, BufferAttribute, BoxGeometry, ConeGeometry, CylinderGeometry, OctahedronGeometry, TorusGeometry, Mesh, MeshStandardMaterial, MeshBasicMaterial, Group];
 import { moonShortcut } from '../moonflag.js';
 import { reefShortcut } from '../reefflag.js';
-import { jobsApply, jobsOn } from '../jobs/jobflag.js';
+import { jobsApply, jobsOn, jobsAgreed } from '../jobs/jobflag.js';
 import { growOn } from '../grow.js';
 import { recordJobDone } from '../jobs/jobsave.js';
 import { crystalShortcut, crystalDeepOn } from '../crystalflag.js';
@@ -684,7 +684,7 @@ export function createWalkLifecycle({
   function loadJobs(areaId, inRoom) {
     if (!jobsOn() || jobsMod) return null;
     const plan = lessonFor(progression.state, { areaId, room: inRoom, resume: null, hasCamp: !!campLayout(areaId) });
-    if (!jobsApply({ areaId, isDen: areaId === 'den', lesson: plan, roomCaps: false, reefStep: progression.state.reef?.step ?? 0, roomSeed: inRoom ? 0 : undefined })) return null;
+    if (!jobsApply({ areaId, isDen: areaId === 'den', lesson: plan, roomCaps: inRoom && jobsAgreed(getPendingRoom()?.roster, pid), reefStep: progression.state.reef?.step ?? 0, roomSeed: inRoom ? 0 : undefined })) return null;
     jobsLoad ??= import('../jobs/index.js').then((m) => { m.useJobTools({ THREE: JOB_THREE, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, recordJobDone }); jobsMod = m; }, (err) => { jobsLoad = null; note('area', err); });
     return jobsLoad;
   }
@@ -1943,7 +1943,7 @@ export function createWalkLifecycle({
     // her view heading (the tower view turns it), and the Old House's yarn toy.
     // The Market's takes the pack's people factory (its street musician) and its rung's near distance.
     // Place jobs: which job this walk gets, decided before the area's life (the Reef's errand stays quiet on a job walk). The lesson is the real one here.
-    const jobPick = jobsMod && jobsApply({ areaId, isDen, lesson, roomCaps: false, reefStep: state.reef?.step ?? 0, roomSeed })
+    const jobPick = jobsMod && jobsApply({ areaId, isDen, lesson, roomCaps: roomSeed !== undefined && jobsAgreed(roomAtStart?.roster, pid), reefStep: state.reef?.step ?? 0, roomSeed })
       ? jobsMod.planJob(areaId, { roomSeed, visits: state.walks[areaId] ?? 0, last: state.jobs?.last?.[areaId], can: (n) => (n === 'grow' ? growOn() : true) }) : null;
     const lifeViewYaw = { get: () => player.viewYaw(), set: (v) => player.setViewYaw(v) };
     const areaLife = areaData.life?.({ jobActive: !!jobPick, scene, sun, fill, ground, reducedMotion, audio, weather, dusk: eveningLook, critters, visits: state.walks[areaId] ?? 0, holidayDecor: settings.get('holidayDecor'), player, log, toy, progression, tier, roomSeed, viewYaw: lifeViewYaw, sendEvent: areaLifeSender(getSession, areaId), people: createPeopleKit, lodNear: () => lodNearFor?.(qualityAdapter.status?.rung) }) ?? NO_AREA_LIFE;
@@ -2118,7 +2118,7 @@ export function createWalkLifecycle({
     session.jobsMod = jobsMod; // Task 10 calls startJob from it when jobsApply says so; null without the flag
     setSession(session);
     // The walk's place job (src/jobs/live.js): one per walk, torn down in freeWalk. No text until its finish.
-    session.job = jobPick ? jobsMod.startJob({ session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, hudRoot: document.getElementById('hud'), recipe: jobPick, saved: resume?.job ?? null, split: location.search.includes('split=1'), roomSeed, sendEvent: areaLifeSender(getSession, areaId), note }) : null;
+    session.job = jobPick ? jobsMod.startJob({ session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, hudRoot: document.getElementById('hud'), recipe: jobPick, saved: resume?.job ?? null, split: location.search.includes('split=1'), roomSeed, note }) : null;
     // The birthday Gathering, now that the walk's fx and HUD are here. A
     // birthday visit to a Pines she has not opened is not counted as a Pines
     // walk (endWalk), so her progress stays as it was.
@@ -2705,6 +2705,8 @@ export function createWalkLifecycle({
           session.find.dispose();
           session.find = NO_FIND;
         }
+        // Place jobs: the same rule. A member without the capability (an older build joining mid-walk) ends the job: it never shows for one child only.
+        if (session.job && !jobsAgreed(roster, session.playerId)) { session.job.dispose(); session.job = null; }
         const firstSync = rosterSeen === null;
         rosterSeen ??= new Set();
         for (const p of roster) {

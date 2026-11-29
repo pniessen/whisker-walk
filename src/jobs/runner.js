@@ -51,9 +51,11 @@ export function createJobRun(recipe, saved = null) {
       finishStep();
       return done ? { stepDone: i, jobDone: true } : { stepDone: i };
     },
+    // A partner finished step i: a step at or past the current one steps the job on through the gap (a dropped event strands nobody), each
+    // skipped step done with its stamp. An earlier step, a step past the end, or a finished job: false.
     credit(i) {
-      if (done || i !== index) return false;
-      finishStep();
+      if (done || !Number.isInteger(i) || i < index || i >= steps.length) return false;
+      while (!done && index <= i) finishStep();
       return true;
     },
     snapshot: () => ({ id: recipe ? recipe.id : undefined, index, state: JSON.parse(JSON.stringify(state)) }),
