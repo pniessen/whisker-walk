@@ -19,7 +19,8 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 11, 24]])('pass 21 with the system
 
   it('the plan fits the pool on every rung, the new kinds are crisp, and lite has none', () => {
     for (const [rung, name] of [[0, 'high'], [1, 'low'], [2, 'lite']]) { expect(nooksPlan(rung).length).toBeLessThanOrEqual(VX.nooks[name]); expect(createHouseVoice({ low: rung === 1, lite: rung === 2 }).nooks.length).toBe(VX.nooks[name]); }
-    const p = nooksPlan(0); for (const k of ['eggRim', 'noteHead', 'noteStem', 'block', 'bloomStem', 'bloomPetal', 'bloomCentre']) expect(p.find((s) => s.kind === k)?.hard, k).toBe(1);
+    const p = nooksPlan(0); for (const k of ['eggRim', 'noteHead', 'noteStem', 'bloomStem', 'bloomPetal', 'bloomCentre']) expect(p.find((s) => s.kind === k)?.hard, k).toBe(1);
+    expect(p.find((s) => s.kind === 'block').hard).toBe(2); // pass 22: the blocks are square
     expect(p.findIndex((s) => s.kind === 'eggRim')).toBeLessThan(p.findIndex((s) => s.kind === 'eggBody')); // the rim is drawn first, the egg over it
     expect(p.find((s) => s.kind === 'yarnBall').size).toBeGreaterThan(0.55);
     expect(nooksPlan(2).some((s) => /^(note|block|bloom)/.test(s.kind))).toBe(false); expect(nooksPlan(1).some((s) => s.kind === 'bloomPetal')).toBe(true);
