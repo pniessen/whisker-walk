@@ -9,7 +9,7 @@ import { createJobRun } from './runner.js';
 import { createLadder, LADDER } from './ladder.js';
 import { createJobLog } from './joblog.js';
 import { jobText } from './jobtext.js';
-import { finishJob } from './finish.js';
+import { finishJob, payJob } from './finish.js';
 import { createJobBox } from './jobbox.js';
 import { createCueSounds } from './cuesound.js';
 import { createSparkle } from './sparkle.js';
@@ -58,6 +58,7 @@ export function startJob(ctx) {
 
 function buildJob(ctx, undo) {
   const { session, recipe, scene, player } = ctx;
+  if (ctx.saved?.done === true) return null; // this job was finished before the walk was put down: no job this walk (nothing is built, nothing paid)
   const problems = validateJob(recipe);
   if (problems.length) { ctx.note?.('job', new Error(`job ${recipe?.id}: ${problems.join('; ')}`)); return null; }
   const reduced = !!ctx.reducedMotion;
@@ -156,7 +157,7 @@ function buildJob(ctx, undo) {
   }
 
   // ---- finishing ----------------------------------------------------------------------
-  let ending = null, endingLeft = 0;
+  let ending = null, endingLeft = 0, payResult = null, paid = false;
   function beginEnding() {
     active = false;
     finishing = true;
@@ -166,13 +167,20 @@ function buildJob(ctx, undo) {
     try { scene2 = ENDINGS[recipe.ending]?.({ ...ctx, session, scene, reduced, actorCtx, people: actorCtx.people }) ?? null; } catch (err) { ctx.note?.('job', err); }
     ending = scene2;
     endingLeft = reduced ? 1.5 : ENDING_SECONDS;
+    // Paid now, at the last step: the ending scene and the finish box follow, and leaving during them is leaving a finished job.
+    try {
+      payResult = payJob({ log: ctx.log, progression: ctx.progression, recipe, place: recipe.place });
+      jobLog.jobEnd({ job: recipe.id, outcome: 'done' });
+      paid = true;
+    } catch (err) { ctx.note?.('job', err); }
   }
   function endEnding() {
     ending?.dispose?.();
     ending = null;
     const wait = (ms) => new Promise((resolve) => { sessionEnd = { left: ms / 1000, resolve }; });
-    finishJob({ log: ctx.log, progression: ctx.progression, box, recipe, place: recipe.place, heading: premiseText, stamps: run.stamps(), wait })
-      .then(() => { if (disposed) return; finished = true; jobLog.jobEnd({ job: recipe.id, outcome: 'done' }); }, (err) => ctx.note?.('job', err));
+    if (!paid) { box.set(null); endingLeft = -1; return; } // the pay failed: nothing to show
+    finishJob({ log: ctx.log, progression: ctx.progression, box, recipe, place: recipe.place, heading: premiseText, stamps: run.stamps(), result: payResult, wait })
+      .then(() => { if (!disposed) finished = true; }, (err) => ctx.note?.('job', err));
     endingLeft = -1;
   }
 
@@ -283,13 +291,13 @@ function buildJob(ctx, undo) {
       if (run.done) { showBox(); beginEnding(); return; }
       if (wasIn) enterStep(run.index); else showBox();
     },
-    snapshot: () => run.snapshot(),
+    // A finished job (paid, in its ending or its finish box) is saved as just { id, done: true }: a walk picked up again has no job, and never pays twice.
+    snapshot: () => (run.done || finishing ? { id: recipe.id, done: true } : run.snapshot()),
     dispose() {
       if (disposed) return;
       disposed = true;
-      const wasDone = finished;
       active = false;
-      if (!wasDone) jobLog.jobEnd({ job: recipe.id, outcome: 'left' });
+      if (!paid) jobLog.jobEnd({ job: recipe.id, outcome: 'left' });
       leaveStep('left');
       glimpseLive?.dispose(); glimpseLive = null;
       ending?.dispose?.(); ending = null;

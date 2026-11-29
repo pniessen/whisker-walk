@@ -425,9 +425,18 @@ describe('the place job in the note', () => {
     expect(readJ(note).job).toEqual(note.job);
   });
 
-  it('no job, or a job in its finish wait, leaves no key', () => {
+  it('no job, or a job left unfinished, leaves no key', () => {
     expect(Object.hasOwn(snap(), 'job')).toBe(false);
-    expect(Object.hasOwn(snap({ job: job({ active: false }) }), 'job')).toBe(false);
+    expect(Object.hasOwn(snap({ job: job({ active: false, done: false }) }), 'job')).toBe(false);
+  });
+
+  it('a finished job (in its ending or its finish box) is saved as { id, done: true } and reads back that way', () => {
+    const finished = job({ active: false, done: true, snapshot: () => ({ id: 'farm-hen', done: true }) });
+    const note = snap({ job: finished });
+    expect(note.job).toEqual({ id: 'farm-hen', done: true });
+    expect(readJ(note).job).toEqual({ id: 'farm-hen', done: true });
+    expect(readJ({ ...snap(), job: { id: 'Bad Id', done: true } })).toBeTruthy();
+    expect(Object.hasOwn(readJ({ ...snap(), job: { id: 'Bad Id', done: true } }), 'job')).toBe(false);
   });
 
   it('junk in the job field gives no job and the walk still resumes', () => {

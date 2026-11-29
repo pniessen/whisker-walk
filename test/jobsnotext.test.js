@@ -95,7 +95,9 @@ async function playThrough(recipe, extra = {}) {
     playStep(r, recipe.steps[r.job.run.index]);
   }
   expect(r.job.done, `${recipe.id} did not complete`).toBe(true);
-  expect(r.hudCalls(), `${recipe.id}: the HUD spoke before the finish`).toBe(0);
+  // the job is paid at its last step, so the one finish toast may already be up; nothing else is
+  expect(r.hudCalls(), `${recipe.id}: the HUD spoke before the finish`).toBeLessThanOrEqual(1);
+  for (const [line] of r.hud.toast.mock.calls) expect(line).toBe(jobText(recipe, 'finish'));
   r.frames(60, 0.5); // the ending scene, then the finish
   await new Promise((res) => setTimeout(res, 0));
   return r;

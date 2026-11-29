@@ -110,7 +110,8 @@ describe('startJob', () => {
     at(r, 30, 2, 0); frame(r); // reach done
     expect(r.job.done).toBe(true);
     expect(r.job.active).toBe(false);
-    for (const spy of [r.hud.toast, r.hud.setHint, r.hud.setObjective]) expect(spy).not.toHaveBeenCalled();
+    for (const spy of [r.hud.setHint, r.hud.setObjective]) expect(spy).not.toHaveBeenCalled();
+    expect(r.hud.toast).toHaveBeenCalledTimes(1); // paid at the last step: the one finish toast, then the ending scene and the finish box
     expect(r.jobLog.stepEnd).toHaveBeenCalledTimes(3);
     frames(r, 40, 0.5); // the ending scene, then the finish
     await new Promise((res) => setTimeout(res, 0));
@@ -244,7 +245,7 @@ describe('startJob', () => {
     expect(scene.children.length).toBe(base);
   });
 
-  it('dispose while the finish waits logs the job as left, once, and never as done', async () => {
+  it('dispose while the finish waits logs the job as done (it was paid), once, and never as left', async () => {
     const r = rig();
     frame(r); at(r, 10, 0, 0); frame(r);
     r.session.carry.mouth.held = { id: 'test-ball', job: true };
@@ -253,7 +254,35 @@ describe('startJob', () => {
     r.job.dispose();
     await new Promise((res) => setTimeout(res, 0));
     const ends = r.jobLog.jobEnd.mock.calls.map((c) => c[0].outcome);
-    expect(ends).toEqual(['left']);
+    expect(ends).toEqual(['done']);
+  });
+
+  it('the pay happens at the last step; leaving during the ending is leaving a finished job', () => {
+    const r = rig();
+    frame(r); at(r, 10, 0, 0); frame(r);
+    r.session.carry.mouth.held = { id: 'test-ball', job: true };
+    at(r, 20, 0, 0); frame(r); at(r, 30, 2, 0); frame(r);
+    expect(r.job.done).toBe(true);
+    expect(r.awarded.length).toBeGreaterThan(0);
+    expect(r.progression.state.jobs.done['test-ball']).toBe(1);
+    frame(r, 0.3); // mid-ending
+    r.job.dispose();
+    expect(r.jobLog.jobEnd.mock.calls.map((c) => c[0].outcome)).toEqual(['done']);
+    expect(r.progression.state.jobs.done['test-ball']).toBe(1); // once
+  });
+
+  it('a finished job snapshots as { id, done: true }, and a walk resumed with that has no job and pays nothing', () => {
+    const r = rig();
+    expect(r.job.snapshot()).toMatchObject({ id: 'test-ball', index: 0 });
+    frame(r); at(r, 10, 0, 0); frame(r);
+    r.session.carry.mouth.held = { id: 'test-ball', job: true };
+    at(r, 20, 0, 0); frame(r); at(r, 30, 2, 0); frame(r);
+    expect(r.job.snapshot()).toEqual({ id: 'test-ball', done: true });
+    r.job.dispose();
+    const again = rig({ saved: { id: 'test-ball', done: true } });
+    expect(again.job).toBeNull();
+    expect(again.awarded).toEqual([]);
+    expect(scene.children.length).toBe(base);
   });
 });
 

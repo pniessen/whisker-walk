@@ -117,9 +117,9 @@ export function snapshotWalk(session, { yaw, now, paid = [] }) {
     // Away fights (awayfights.js): which roaming cats have decided what, and
     // her wins (the key is only there in another clan's territory).
     ...(session.awayFights ? { away: session.awayFights.snapshot() } : {}),
-    // The walk's place job (src/jobs/live.js): its id, step and step state. Only while it runs: a job in its finish wait counts as done
-    // (the finish already paid), and a walk with no job has no key.
-    ...(session.job?.active ? { job: session.job.snapshot() } : {}),
+    // The walk's place job (src/jobs/live.js): its id, step and step state while it runs, just { id, done: true } once finished (it was paid
+    // at its last step, so the walk picked up again has no job). A walk with no job, or one left unfinished, has no key.
+    ...(session.job?.active || session.job?.done ? { job: session.job.snapshot() } : {}),
   };
 }
 
@@ -131,6 +131,7 @@ const jobAtom = (v) => (typeof v === 'number' ? Number.isFinite(v) : typeof v ==
 function sanitizeJob(j) {
   if (!j || typeof j !== 'object' || Array.isArray(j)) return null;
   if (typeof j.id !== 'string' || j.id.length > 24 || !JOB_ID_RE.test(j.id)) return null;
+  if (j.done === true) return { id: j.id, done: true };
   if (!Number.isInteger(j.index) || j.index < 0 || j.index > 4) return null;
   const state = {};
   if (j.state && typeof j.state === 'object' && !Array.isArray(j.state)) {
