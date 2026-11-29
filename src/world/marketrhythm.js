@@ -90,7 +90,7 @@ export const CELLS = Object.freeze({ crate: 0, sack: 1, shutter: 2, porterA: 3, 
 export const SEASON_CELL = Object.freeze({ spring: CELLS.bucket, summer: CELLS.iceCream, autumn: CELLS.pumpkin, winter: CELLS.wreath });
 
 // ---- the sheet: 8 x 4 cells of 32 px, painted once with a few shapes each
-export const CELL = 32; export const COLS = 8; export const ROWS = 4;
+export const CELL = 32; export const COLS = 8; export const ROWS = 5; // pass 13: a fifth row (cells 32 to 39) for marketstreet.js
 function paintSheet(g) {
   const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const E = (c, x, y, rx, ry) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.3); g.fill(); };
@@ -204,7 +204,7 @@ export const RHYTHM_COUNT = total;
 
 // the ring the shoppers walk, round the fountain
 const RING = Array.from({ length: N.ring }, (_, j) => ({ r: 8.1 + 0.2 * (j % 3) + 0.1 * (j % 2), a0: hash01(j, 2, RSALT) * 6.283, v: (0.85 + 0.35 * hash01(j, 3, RSALT)) * (j % 2 ? -1 : 1), kid: j === 3 || j === 6, bag: j % 2 === 0 }));
-const PIGEONS_AT = { x: 4.6, z: 7.4 };
+export const PIGEONS_AT = { x: 4.6, z: 7.4 };
 const HAG = { period: 66, walkIn: 9, haggle: 8, hand: 2, walkOut: 9 };
 const CART = { period: 96, arrive: 12, unload: 12, leave: 11 };
 const TRAY = { period: 38, out: 1.6, stay: 8, back: 1.6 };
@@ -212,6 +212,11 @@ const WAVE = { near: 3.6, far: 1.1, speed: 3.3, secs: 2.7, gap: 45, ease: 7 };
 const KID = { near: 3.4, secs: 2.6, gap: 30 };
 const PGN = { scare: 2.0, away: 1.9, speed: 1.1, back: 0.7, calm: 3.4, flutter: 1.5, hear: 12 };
 const GLANCE = { near: 8, secs: 1.7, up: 0.32, turn: 0.8 };
+// pass 13: the faces. Eyes lead the head in a glance (and blink at its start and end); a smile and a squint when she sits nicely near the stall; a
+// wink with the neighbour's 'psst' wave. Only the people kit's eye and mouth joints move (no mesh, nothing the sneak game reads).
+const FACE = { eye: 0.34, still: 1.8, near: 3.6, ease: 4, sx: 0.75, sy: 0.55, squint: 0.45 };
+export const FACE_EYE_MAX = FACE.eye;
+const PSST = { gap: 55, near: 7, nb: 12, secs: 2.7 };
 const BARS = { still: 2.2, near: 4.4, secs: 6, gap: 40 };
 const PI = Math.PI;
 const HAND = new THREE.Vector3(); // pass 12: scratch, the waving hand's place
@@ -250,7 +255,7 @@ export function createRhythm(scene, area, ctx = {}) {
   for (let j = 0; j < N.pigeon; j++) { const v = 0.85 + 0.25 * hash01(j, 7, RSALT); tintOf(I.pigeon + j, v, v, v + 0.05); }
 
   // the keepers (marketlive.js leaves each one's handle on area.keepers[id].live): their left arm, which the sneak game never touches
-  const keep = ORDER.map((s) => ({ s, rec: null, bones: null, rest: new Float32Array(9), w: 0, on: false, waveT: -1, lastWave: -999, eat: 0, grabbed: false, gl: -1, head: null, headOn: false, headRest: [0, 0, 0] }));
+  const keep = ORDER.map((s) => ({ s, rec: null, bones: null, rest: new Float32Array(9), w: 0, on: false, waveT: -1, lastWave: -999, eat: 0, grabbed: false, gl: -1, head: null, headOn: false, headRest: [0, 0, 0], eyes: null, mouth: null, sm: 0, rel: 0, faceOn: false, psstT: -1 }));
   const BONES = ['upperArmL', 'forearmL', 'handL'];
   function grab(k) {
     if (k.grabbed) return k.bones !== null;
@@ -262,6 +267,8 @@ export function createRhythm(scene, area, ctx = {}) {
     k.rec = live;
     k.bones = [b.upperArmL, b.forearmL, b.handL ?? null];
     k.head = b.head ?? null;
+    k.eyes = b.eyeL && b.eyeR ? [b.eyeL, b.eyeR] : null; // pass 13: the people kit's own eyes and mouth joints, moved by the faces below
+    k.mouth = b.mouth ?? null;
     return true;
   }
   const saveRest = (k) => { for (let q = 0; q < 3; q++) { const r = k.bones[q]?.rotation; if (r) { k.rest[q * 3] = r.x; k.rest[q * 3 + 1] = r.y; k.rest[q * 3 + 2] = r.z; } } k.on = true; };
@@ -533,13 +540,68 @@ export function createRhythm(scene, area, ctx = {}) {
       const w = Math.sin(PI * u) ** 0.6;
       const yaw = k.rec ? Math.atan2(cat.x - k.rec.group.position.x, cat.z - k.rec.group.position.z) - k.rec.group.rotation.y : 0;
       const rel = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+      k.rel = rel;
       r.set(k.headRest[0] - GLANCE.up * w, k.headRest[1] + Math.max(-GLANCE.turn, Math.min(GLANCE.turn, rel)) * w, k.headRest[2]);
+    }
+  }
+
+  // pass 13: the stallholders' faces (see FACE): the eyes lead the glance and blink, a smile for a cat sitting nicely, a wink for a 'psst'
+  function faces(t, dt, cat, still) {
+    for (let i = 0; i < NS; i++) {
+      const k = keep[i];
+      if (!k.eyes || !k.rec) continue;
+      const st = k.rec.row?.st;
+      const d = cat ? Math.hypot(cat.x - k.rec.group.position.x, cat.z - k.rec.group.position.z) : 99;
+      const sit = !!cat && still >= FACE.still && d < FACE.near && calm(k) && !night;
+      k.sm += ((sit || k.psstT >= 0 ? 1 : 0) - k.sm) * Math.min(1, dt * FACE.ease);
+      let yaw = 0; let pitch = 0; let lid = 0; let wink = 0;
+      if (k.gl >= 0) {
+        const u = k.gl / GLANCE.secs;
+        yaw = Math.max(-FACE.eye, Math.min(FACE.eye, k.rel)) * ss(0, 0.2, u) * (1 - ss(0.7, 0.95, u));
+        pitch = -0.12 * ss(0, 0.2, u) * (1 - ss(0.7, 0.95, u));
+        const b = (a) => { const q = (u - a) / 0.1; return q > 0 && q < 1 ? Math.sin(PI * q) : 0; };
+        lid = Math.max(b(0.04), b(0.86));
+      }
+      if (k.psstT >= 0) { k.psstT += dt; if (k.psstT > PSST.secs) k.psstT = -1; else { const q = (k.psstT / PSST.secs - 0.3) / 0.3; wink = q > 0 && q < 1 ? Math.sin(PI * q) : 0; } }
+      if (k.sm < 0.002 && k.gl < 0 && k.psstT < 0) { if (k.faceOn) { k.faceOn = false; k.eyes[0].rotation.set(0, 0, 0); k.eyes[1].rotation.set(0, 0, 0); k.eyes[0].scale.set(1, 1, 1); k.eyes[1].scale.set(1, 1, 1); k.mouth?.scale.set(1, 1, 1); k.sm = 0; } continue; }
+      k.faceOn = true;
+      const sq = 1 - FACE.squint * k.sm;
+      for (let q = 0; q < 2; q++) { k.eyes[q].rotation.set(pitch, yaw, 0); k.eyes[q].scale.set(1, sq * (1 - 0.9 * Math.max(lid, q ? wink : 0)), 1); }
+      k.mouth?.scale.set(1 + FACE.sx * k.sm, 1 + FACE.sy * k.sm, 1);
+      void st;
+    }
+  }
+
+  // pass 13: a neighbour's 'psst'. When a guarded stall's keeper is turned to the back shelf with a treat out and she is near, the nearest calm
+  // neighbour waves her left arm (the pass 10 wave) with a wink and a soft little sound, once in a long while. It says nothing about the sneak
+  // game's rules and changes none of them: nothing here reads or sets anything the game counts.
+  let psstAt = -999;
+  const psst = { n: 0 };
+  function psstTo(t, cat, sound) {
+    if (!cat || t - psstAt < PSST.gap) return;
+    for (let g = 0; g < NS; g++) {
+      const G = keep[g]; const st = G.rec?.row?.st;
+      if (!st || !st.treatOut || !(st.facing > 0.6) || st.cooing != null || st.shooT > 0) continue;
+      const gp = G.rec.group.position;
+      if (Math.hypot(cat.x - gp.x, cat.z - gp.z) > PSST.near) continue;
+      let best = -1; let bd = PSST.nb;
+      for (let i = 0; i < NS; i++) {
+        const N = keep[i];
+        if (i === g || !N.rec || !N.bones || N.waveT >= 0 || N.psstT >= 0 || !calm(N)) continue;
+        const d = Math.hypot(N.rec.group.position.x - gp.x, N.rec.group.position.z - gp.z);
+        if (d < bd) { bd = d; best = i; }
+      }
+      if (best < 0) continue;
+      const N = keep[best];
+      N.waveT = 0; N.lastWave = t; N.psstT = 0; psstAt = t; psst.n++;
+      sound?.voice?.('psst', Math.hypot(cat.x - N.rec.group.position.x, cat.z - N.rec.group.position.z));
+      return;
     }
   }
 
   const api = {
     points,
-    state: { day, busy, bars, pg, kid, keep, glance },
+    state: { day, busy, bars, pg, kid, keep, glance, psst },
     // pass 12: her meow. The pigeons flutter (those within earshot of her), the nearby stallholders glance up. Nothing under reduced motion.
     meow(cat) {
       if (gone || reduced || night || !cat) return 0;
@@ -551,6 +613,12 @@ export function createRhythm(scene, area, ctx = {}) {
       }
       return n;
     },
+    // pass 13: the church bell tolled: every pigeon on the ground flutters up a hand's breadth and settles. Nothing under reduced motion.
+    flutter() {
+      if (gone || reduced || night) return 0;
+      for (let j = 0; j < N.pigeon; j++) pg[j].fl = PGN.flutter * (0.8 + 0.4 * hash01(j, 13, RSALT));
+      return N.pigeon;
+    },
     // update(dt, t, cat, camera, session, sound, toneVec, speed, still)
     update(dt, t, cat, camera, session, sound, toneVec, speed = 0, still = 0) {
       if (gone) return;
@@ -558,8 +626,9 @@ export function createRhythm(scene, area, ctx = {}) {
       if (toneVec) tone.copy(toneVec);
       const e = camera?.matrixWorld?.elements;
       if (e) { const l = Math.hypot(e[0], e[2]) || 1; rx = e[0] / l; rz = e[2] / l; }
+      if (!reduced && !night) psstTo(t, cat, sound);
       rhythm(t, reduced ? 0 : dt, camera, cat, speed, session, sound);
-      if (!reduced) { pigeons(t, dt, cat); listen(t, dt, cat, still, sound); if (cat) glances(dt, cat); } else { for (let j = 0; j < N.pigeon; j++) put(I.pigeon + j, pg[j].hx, gy, pg[j].hz, 0.36, CELLS.pigeon, 1); }
+      if (!reduced) { pigeons(t, dt, cat); listen(t, dt, cat, still, sound); if (cat) glances(dt, cat); faces(t, dt, cat, still); } else { for (let j = 0; j < N.pigeon; j++) put(I.pigeon + j, pg[j].hx, gy, pg[j].hz, 0.36, CELLS.pigeon, 1); }
       if (sound) sound.crowd?.(night ? 0 : busy.rush - 0.6 * busy.lull);
       geo.attributes.position.needsUpdate = true; geo.attributes.aCell.needsUpdate = true; geo.attributes.aSize.needsUpdate = true;
       geo.attributes.aFlip.needsUpdate = true; geo.attributes.aAlpha.needsUpdate = true; geo.attributes.aTint.needsUpdate = true;
@@ -567,7 +636,7 @@ export function createRhythm(scene, area, ctx = {}) {
     dispose() {
       if (gone) return;
       gone = true;
-      for (const k of keep) { freeArm(k); if (k.headOn && k.head) k.head.rotation.set(k.headRest[0], k.headRest[1], k.headRest[2]); }
+      for (const k of keep) { freeArm(k); if (k.faceOn && k.eyes) { k.eyes[0].rotation.set(0, 0, 0); k.eyes[1].rotation.set(0, 0, 0); k.eyes[0].scale.set(1, 1, 1); k.eyes[1].scale.set(1, 1, 1); k.mouth?.scale.set(1, 1, 1); } if (k.headOn && k.head) k.head.rotation.set(k.headRest[0], k.headRest[1], k.headRest[2]); }
       scene.remove(points);
       geo.dispose(); mat.dispose(); tex?.dispose();
     },

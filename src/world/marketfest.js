@@ -22,6 +22,7 @@ import { seasonOf } from './marketseason.js';
 import { makeSheet, VERT, FRAG, CELL, COLS } from './marketrhythm.js';
 import { BARE_RUNG } from '../render/quality.js';
 import { VN, VCELLS, paintVoice, createVoice } from './marketvoice.js';
+import { SN, paintStreet, createStreet } from './marketstreet.js';
 
 export const FSALT = 613;
 const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -83,6 +84,7 @@ function paintSheet(g) {
   at(FCELLS.confLong, () => R('#ffffff', 2, 11, 28, 9));
   at(FCELLS.sparkle, () => { glow(16, 16, 11, '255,240,190', 0.9); R('#fffbe8', 15, 5, 2, 22); R('#fffbe8', 5, 15, 22, 2); });
   paintVoice({ g, at, R, E }); // beauty pass 12 (marketvoice.js): cells 18 to 27
+  paintStreet({ g, at, R, E }); // beauty pass 13 (marketstreet.js): cells 32 to 38
 }
 
 // the bulbs' and bunting's colours (linear tints; the sheet's bulbs and flags are white)
@@ -97,7 +99,7 @@ const CONF = [[1, 0.25, 0.3], [1, 0.8, 0.2], [0.3, 0.7, 1], [0.4, 0.9, 0.4], [1,
 const SHOPS = STALLS.filter((s) => s.w > 0);
 const NS = SHOPS.length;
 const PER = 6;
-const N = { bulb: NS * PER, roaster: 1, steam: 3, box: 1, boxGlow: 1, dancer: 1, note: 3, kid: PARADE.kids, conf: 34, ...VN };
+const N = { bulb: NS * PER, roaster: 1, steam: 3, box: 1, boxGlow: 1, dancer: 1, note: 3, kid: PARADE.kids, conf: 34, ...VN, ...SN };
 const I = {};
 let total = 0;
 for (const k of Object.keys(N)) { I[k] = total; total += N[k]; }
@@ -140,6 +142,8 @@ export function createFest(scene, ctx = {}) {
   const flipOf = (dx, dz) => (dx * rx + dz * rz < 0 ? 1 : 0);
   // beauty pass 12 (marketvoice.js): her voice and moves, the shower's canopies, the cafe's steam, the market cat and the delivery bicycle
   const voice = ctx.voice === 'off' ? null : createVoice({ put, alpha, tintOf, I, gy, reduced, night, force: ctx.vforce ?? null, puddles: (ctx.puddles ?? []).map((p) => ({ x: p[0], z: p[1], rx: p[2], rz: p[3] })) });
+  // beauty pass 13 (marketstreet.js): the street artist's chalk picture and the church bells' flock of pigeons
+  const street = ctx.street === 'off' ? null : createStreet({ put, alpha, tintOf, I, gy, reduced, night, force: ctx.vforce ?? null, onToll: ctx.onToll });
   // the bulbs or bunting along every awning's front edge: where they hang and their colours, set once
   const bx = new Float32Array(N.bulb); const by = new Float32Array(N.bulb); const bz = new Float32Array(N.bulb);
   const lights = fest && fest.kind !== 'harvest';
@@ -242,6 +246,7 @@ export function createFest(scene, ctx = {}) {
     points,
     state,
     voice,
+    street,
     meow() { voice?.meow(); },
     land() { voice?.land(); },
     // update(dt, t, cat, camera, toneVec, part, still, sound)
@@ -257,6 +262,7 @@ export function createFest(scene, ctx = {}) {
       box(t, reduced ? 0 : dt, cat, still, sound);
       paradeTo(t);
       voice?.update(reduced ? 0 : dt, t, cat, part, reduced ? 0 : wet, sound, flipOf);
+      street?.update(reduced ? 0 : dt, t, cat, sound, flipOf);
       for (const a of ['position', 'aCell', 'aSize', 'aFlip', 'aAlpha', 'aTint']) geo.attributes[a].needsUpdate = true;
     },
     dispose() {

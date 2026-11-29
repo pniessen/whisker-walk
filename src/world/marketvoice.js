@@ -38,8 +38,8 @@ export const VOICE = Object.freeze({
   stackNear: 0.9, // a landing this near a crate stack, up on it
   appleNear: 3.2, // a landing this near the fruit stall's crate
   appleGap: 8,
-  catPeriod: 150, catFrom: 20, catTo: 100, catShy: 2.4, catSize: 0.5,
-  bikePeriod: 110, bikeRide: 8, bikeLane: -5.4, bikeHalf: 17, bikeSize: 2.0,
+  catPeriod: 150, catFrom: 20, catTo: 100, catShy: 2.4, catSize: 0.85,
+  bikePeriod: 110, bikeRide: 8, bikeLane: -5.4, bikeHalf: 17, bikeSize: 2.6,
   cupY: 0.86, // m: a cup's rim on a cafe table
   tarpSize: 0.4, // m wider than the stall
 });
@@ -51,11 +51,12 @@ export function paintVoice({ g, at, R, E }) {
   const apple = (hx) => () => { E('#b02a22', 16, 21, 8.6, 8.2); E('#cf3a2e', 15, 20, 7, 7); E('#ffd8c8', hx, 17, 2.2, 1.8); R('#5a3a1c', 15.2, 10, 1.8, 5); E('#4f9a38', 20, 11, 3.6, 1.8); };
   at(VCELLS.appleA, apple(12)); at(VCELLS.appleB, apple(20));
   const cat = (up) => () => {
+    const hy = up ? 12.5 : 20; // the head, tucked or lifted
+    E('#3a3f46', 15, 23, 14.6, 8.6); E('#3a3f46', 24.5, hy, 7.2, 6.8); // pass 13: a dark rim all round, so the grey cat reads on grey cobbles
     E('#8e949c', 15, 23, 13, 7); E('#c9ced4', 15, 21, 11, 4.6); // the curled body, a pale back
     g.strokeStyle = '#5f656d'; g.lineWidth = 1.6; for (const x of [8, 12, 16, 20]) { g.beginPath(); g.moveTo(x, 17.5); g.lineTo(x - 1, 23); g.stroke(); }
     g.strokeStyle = '#8e949c'; g.lineWidth = 3.4; g.beginPath(); g.arc(15, 24, 12.4, 2.5, 5.9, true); g.stroke(); // the tail round the front
     R('#f4efe4', 24, 25.5, 5, 3.2); // a white paw
-    const hy = up ? 12.5 : 20; // the head, tucked or lifted
     E('#8e949c', 24.5, hy, 5.6, 5.2); R('#c9ced4', 22, hy + 1, 5, 3);
     g.fillStyle = '#8e949c'; g.beginPath(); g.moveTo(20.2, hy - 3); g.lineTo(21.2, hy - 8.4); g.lineTo(24, hy - 4.6); g.fill(); g.beginPath(); g.moveTo(25.2, hy - 4.6); g.lineTo(28, hy - 8.4); g.lineTo(29.2, hy - 2.6); g.fill();
     if (up) { E('#2a2218', 22.6, hy - 0.4, 0.9, 1.2); E('#2a2218', 27, hy - 0.4, 0.9, 1.2); } else { g.strokeStyle = '#2a2218'; g.lineWidth = 1; g.beginPath(); g.moveTo(21.6, hy); g.lineTo(23.8, hy); g.moveTo(26, hy); g.lineTo(28.2, hy); g.stroke(); }
@@ -63,9 +64,12 @@ export function paintVoice({ g, at, R, E }) {
   };
   at(VCELLS.catCurl, cat(false)); at(VCELLS.catUp, cat(true));
   const bike = (a) => () => {
-    g.strokeStyle = '#2a2420'; g.lineWidth = 1.6;
-    for (const x of [7.5, 25]) { g.beginPath(); g.arc(x, 24.5, 5.6, 0, 6.3); g.stroke(); g.lineWidth = 0.8; for (let k = 0; k < 3; k++) { const q = a * 0.5 + k * 1.05; g.beginPath(); g.moveTo(x + Math.cos(q) * 5.4, 24.5 + Math.sin(q) * 5.4); g.lineTo(x - Math.cos(q) * 5.4, 24.5 - Math.sin(q) * 5.4); g.stroke(); } g.lineWidth = 1.6; }
-    g.strokeStyle = '#3a6ea8'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(7.5, 24.5); g.lineTo(14, 15); g.lineTo(22, 15); g.lineTo(25, 24.5); g.moveTo(14, 15); g.lineTo(15.5, 24.5); g.lineTo(7.5, 24.5); g.moveTo(22, 15); g.lineTo(21, 11); g.stroke();
+    g.lineCap = 'round'; g.strokeStyle = 'rgba(252,248,236,0.85)'; g.lineWidth = 4.6; // pass 13: a pale halo under the dark lines, and bolder lines, so the bicycle reads
+    for (const x of [7.5, 25]) { g.beginPath(); g.arc(x, 24.5, 5.6, 0, 6.3); g.stroke(); }
+    g.beginPath(); g.moveTo(7.5, 24.5); g.lineTo(14, 15); g.lineTo(22, 15); g.lineTo(25, 24.5); g.moveTo(14, 15); g.lineTo(15.5, 24.5); g.lineTo(7.5, 24.5); g.moveTo(22, 15); g.lineTo(21, 11); g.stroke();
+    g.strokeStyle = '#2a2420'; g.lineWidth = 2.5;
+    for (const x of [7.5, 25]) { g.beginPath(); g.arc(x, 24.5, 5.6, 0, 6.3); g.stroke(); g.lineWidth = 1; for (let k = 0; k < 3; k++) { const q = a * 0.5 + k * 1.05; g.beginPath(); g.moveTo(x + Math.cos(q) * 5.4, 24.5 + Math.sin(q) * 5.4); g.lineTo(x - Math.cos(q) * 5.4, 24.5 - Math.sin(q) * 5.4); g.stroke(); } g.lineWidth = 2.5; }
+    g.strokeStyle = '#2e78d0'; g.lineWidth = 2.8; g.beginPath(); g.moveTo(7.5, 24.5); g.lineTo(14, 15); g.lineTo(22, 15); g.lineTo(25, 24.5); g.moveTo(14, 15); g.lineTo(15.5, 24.5); g.lineTo(7.5, 24.5); g.moveTo(22, 15); g.lineTo(21, 11); g.stroke();
     R('#2a2420', 12, 13.2, 5.5, 1.8); // the saddle
     R('#c8503a', 14, 5.6, 5, 8); E('#e8b890', 18.4, 3.6, 2.6, 2.8); E('#3a2418', 17.6, 2.2, 2.9, 1.8); // her back, head and cap
     g.strokeStyle = '#c8503a'; g.lineWidth = 2; g.beginPath(); g.moveTo(18, 8); g.lineTo(21.5, 11); g.stroke(); // an arm to the bar

@@ -11,6 +11,7 @@ const F = await import('../src/world/marketfest.js');
 const V = await import('../src/world/marketvoice.js');
 const R = await import('../src/world/marketrhythm.js');
 const P = await import('../src/world/marketplan.js');
+const { STREET_COUNT } = await import('../src/world/marketstreet.js'); // pass 13's slots come after the voice's
 const { createMarketSound } = await import('../src/world/marketsound.js');
 
 const CLOCKS = [new Date(2026, 9, 15, 12), new Date(2026, 9, 15, 22), new Date(2026, 11, 24, 12), new Date(2026, 11, 24, 22)];
@@ -22,7 +23,7 @@ const puddles = [[-3.4, -4.2, 1.0, 0.7], [4.6, 7.4, 1.3, 0.8]];
 const make = (opts = {}) => { const scene = new THREE.Scene(); const r = F.createFest(scene, { fest: null, puddles, ...opts }); return { scene, r }; };
 const alphaOf = (r) => r.points.geometry.attributes.aAlpha.array;
 // the voice's slots inside the fest Points: they come after pass 11's own
-const FEST_OWN = F.FEST_COUNT - V.VOICE_COUNT;
+const FEST_OWN = F.FEST_COUNT - V.VOICE_COUNT - STREET_COUNT;
 const SLOT = (() => { const o = {}; let i = FEST_OWN; for (const k of Object.keys(V.VN)) { o[k] = [i, i + V.VN[k]]; i += V.VN[k]; } return o; })();
 const lit = (r, k) => { const a = alphaOf(r); let n = 0; for (let i = SLOT[k][0]; i < SLOT[k][1]; i++) if (a[i] > 0.02) n++; return n; };
 const spySound = () => { const calls = []; return { calls, voice: (k, d) => calls.push([k, d]) }; };
