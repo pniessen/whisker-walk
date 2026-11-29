@@ -130,14 +130,14 @@ describe('the live glimpse', () => {
   });
   it('any key or pointer skips; onDone once', () => {
     const g = make();
-    g.update(0.2);
+    g.update(0.3);
     listeners.pointerdown[0]({});
     g.update(0.016);
     expect(calls).toBe(1);
     g.skip(); g.update(0.016);
     expect(calls).toBe(1);
     const h = make();
-    listeners.keydown[0]({});
+    listeners.keydown[0]({ type: 'keydown' });
     h.update(0.016);
     expect(calls).toBe(2);
   });
@@ -163,5 +163,38 @@ describe('the live glimpse', () => {
     g.update(0.2);
     expect(calls).toBe(1);
     expect(cam.position.x).toBe(20);
+  });
+  it('a repeating key never skips', () => {
+    const g = make();
+    listeners.keydown[0]({ type: 'keydown', repeat: true });
+    g.update(0.016);
+    expect(g.active).toBe(true);
+    listeners.keydown[0]({ type: 'keydown' });
+    g.update(0.016);
+    expect(calls).toBe(1);
+  });
+  it('a pointerdown inside the first 0.25 s is ignored, after it skips', () => {
+    const g = make();
+    listeners.pointerdown[0]({ type: 'pointerdown' });
+    g.update(0.016);
+    expect(g.active).toBe(true);
+    g.update(0.3);
+    listeners.mousedown[0]({ type: 'mousedown' });
+    g.update(0.016);
+    expect(calls).toBe(1);
+  });
+  it('a pad button held at the start does not skip; a new press does', () => {
+    const prev = globalThis.navigator;
+    const pad = { buttons: [{ pressed: true }, { pressed: false }] };
+    Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => [pad] }, configurable: true });
+    try {
+      const g = make();
+      g.update(0.1);
+      g.update(0.1);
+      expect(g.active).toBe(true);
+      pad.buttons[1].pressed = true;
+      g.update(0.1);
+      expect(calls).toBe(1);
+    } finally { Object.defineProperty(globalThis, 'navigator', { value: prev, configurable: true }); }
   });
 });

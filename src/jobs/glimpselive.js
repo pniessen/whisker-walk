@@ -51,11 +51,18 @@ export function createGlimpseLive({ camera, hudRoot, premise, stops, reduced = f
     caption.textContent = premise;
     hudRoot.appendChild(caption);
     if (reduced) caption.classList.add('on');
+    else { void caption.offsetWidth; caption.classList.add('on'); } // flush style first so the fade-in runs
   }
   if (session) session.glimpseHold = true;
 
   const events = ['keydown', 'pointerdown', 'touchstart', 'mousedown'];
-  const onInput = () => skip();
+  // The input that started the walk must not skip it: pointer-ish events are ignored for a short grace, and an autorepeating key never counts.
+  const GRACE = 0.25;
+  const onInput = (e) => {
+    if (e?.repeat) return;
+    if (e?.type !== 'keydown' && elapsed < GRACE) return;
+    skip();
+  };
   for (const e of events) doc?.addEventListener?.(e, onInput, true);
 
   function release() {
@@ -71,12 +78,23 @@ export function createGlimpseLive({ camera, hudRoot, premise, stops, reduced = f
     release();
     if (typeof onDone === 'function') onDone();
   }
-  function padPressed() {
+  // Buttons already down at construction (the one that dismissed the card) do not count until released; only a fresh up-to-down press skips.
+  const down = new Set();
+  function padScan(record) {
     const pads = globalThis.navigator?.getGamepads?.();
+    let fresh = false;
     if (!pads) return false;
-    for (const g of pads) if (g?.buttons?.some((b) => b?.pressed)) return true;
-    return false;
+    for (let i = 0; i < pads.length; i++) {
+      const bs = pads[i]?.buttons;
+      if (!bs) continue;
+      for (let j = 0; j < bs.length; j++) {
+        const k = i * 64 + j;
+        if (bs[j]?.pressed) { if (!down.has(k)) { down.add(k); if (!record) fresh = true; } } else down.delete(k);
+      }
+    }
+    return fresh;
   }
+  padScan(true);
   function skip() { path.skip(); }
   function put(r) {
     camera.position.set(r.pos.x, r.pos.y, r.pos.z);
@@ -85,7 +103,7 @@ export function createGlimpseLive({ camera, hudRoot, premise, stops, reduced = f
 
   function update(dt) {
     if (!alive) return;
-    if (padPressed()) path.skip();
+    if (padScan(false)) path.skip();
     const r = path.tick(dt);
     elapsed += Math.max(0, dt) || 0;
     if (r.done) { finish(); return; }
