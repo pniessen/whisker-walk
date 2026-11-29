@@ -20,6 +20,7 @@ import { hash01 } from './warehouselook.js';
 import { GH_STORY_SALT } from './greenhousestory.js';
 import * as P from './greenhouseplan.js';
 import { feastDots, FEAST_COUNT } from './greenhousefeast.js';
+import { createGardener, GARDEN_COUNT } from './greenhousegardener.js';
 
 
 const SALT = GH_STORY_SALT + 120;
@@ -32,7 +33,7 @@ function coreSprite() {
   const c = document.createElement('canvas');
   c.width = c.height = 32;
   const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
-  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.55, 'rgba(255,255,255,0.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.7, 'rgba(255,255,255,0.97)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = g; x.fillRect(0, 0, 32, 32);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -43,7 +44,7 @@ export const SEED_WALL = Object.freeze({ x: P.SHED.door.x - 0.07, z: 17.85, w: 1
 export const NOTEBOOK = Object.freeze({ x: P.POTTING.x - 0.25, z: P.POTTING.z, y: P.POTTING.h + 0.008, w: 0.5, d: 0.35, yaw: 0.25 });
 export const LEAF = Object.freeze({ x0: P.HIBISCUS_SPOTS[0][0] + 0.2, y0: 1.35, z0: P.HIBISCUS_SPOTS[0][1] + 0.2, x1: P.HIBISCUS_SPOTS[0][0] + 1.5, y1: 1.1, z1: P.HIBISCUS_SPOTS[0][1] + 1.0 });
 export const SHOWER_EVERY = 36, SHOWER_LEN = 7; // s
-export const RAIN_BANDS = 7, ROLL_RAINBOW = 0.6; // a sprinkler-and-low-sun walk shows the rainbow this often, by hash
+export const RAIN_BANDS = 7, RAIN_MIST = 6, ROLL_RAINBOW = 0.6; // a sprinkler-and-low-sun walk shows the rainbow this often, by hash
 const SEASON_SLOTS = 24, CUPS = 3, FLAG = 4, LEAF_DOTS = 7, LADY = 5;
 const BAND = [[1, 0.25, 0.2], [1, 0.6, 0.15], [1, 0.9, 0.25], [0.3, 0.82, 0.3], [0.25, 0.65, 1], [0.35, 0.35, 0.95], [0.65, 0.3, 0.85]];
 const AUTUMN = [[0.86, 0.45, 0.1], [0.8, 0.25, 0.08], [0.9, 0.7, 0.15], [0.6, 0.5, 0.12]];
@@ -94,7 +95,7 @@ function paintAtlas(season) {
   return c;
 }
 
-export function createSeasons({ scene, season = 'summer', reducedMotion = false, lite = false, visits = 0, dusk = false, hour = 12, audio = null, ground = null, roll = null, fest = null } = {}) {
+export function createSeasons({ scene, season = 'summer', reducedMotion = false, lite = false, visits = 0, dusk = false, hour = 12, audio = null, ground = null, roll = null, fest = null, force = null } = {}) {
   const atlas = new THREE.CanvasTexture(paintAtlas(season));
   atlas.colorSpace = THREE.SRGBColorSpace;
   const quad = (pos, uv, nor, reg, a, b, c, d, n) => {
@@ -124,9 +125,10 @@ export function createSeasons({ scene, season = 'summer', reducedMotion = false,
   })();
   scene?.add(dm);
 
-  const RB = lite ? 10 : 18;
-  const nS = SEASON_SLOTS, nCup = CUPS, nFlag = FLAG, nLeaf = LEAF_DOTS, nLady = LADY * 2, nRb = RAIN_BANDS * RB;
-  const n = nS + nCup + nFlag + nLeaf + nLady + nRb + FEAST_COUNT; // pass 13: the festive slots come last
+  const RB = lite ? 14 : 26; // pass 14: a fuller arc
+  const gardener = createGardener({ reducedMotion, lite, hour, dusk, visits, season, audio, force });
+  const nS = SEASON_SLOTS, nCup = CUPS, nFlag = FLAG, nLeaf = LEAF_DOTS, nLady = LADY * 2, nRb = RAIN_BANDS * RB + RAIN_MIST;
+  const n = nS + nCup + nFlag + nLeaf + nLady + nRb + GARDEN_COUNT + FEAST_COUNT; // pass 14: the gardener's day; pass 13: the festive slots come last
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 4), sz = new Float32Array(n);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -147,7 +149,7 @@ export function createSeasons({ scene, season = 'summer', reducedMotion = false,
   const st = { clock: 0, rainbow: 0, chimed: false, spin: 0, wind: 0, shower: 0, lowSun: 0 };
   // the surprise's roll for this walk and whether the sun is low (pure; hour is the real clock's hour, or the dusk walk)
   const early = hour >= 5.5 && hour < 8.5, evening = hour >= 16 && hour < 21;
-  const low = dusk || evening || early ? 1 : 0;
+  const low = dusk || evening || early || reducedMotion ? 1 : 0; // (reduced motion: the real clock does not change what she sees)
   const rolls = roll === null || roll === undefined ? hash01(visits, 12, SALT) < ROLL_RAINBOW : !!roll; // (pictures and tests may force it)
   // pass 13: how far into the evening it is, for the festive lights (a dusk walk is full evening; reduced motion ignores the clock so a still picture is the same at every hour)
   const eve = dusk ? 1 : reducedMotion ? 0.5 : Math.max(sst((hour - 15.5) / 3), hour < 6 ? 1 : 0);
@@ -158,7 +160,7 @@ export function createSeasons({ scene, season = 'summer', reducedMotion = false,
     col[j * 4] = rgb[0] * rgb[0]; col[j * 4 + 1] = rgb[1] * rgb[1]; col[j * 4 + 2] = rgb[2] * rgb[2]; col[j * 4 + 3] = a;
   };
   const hide = (j) => { col[j * 4 + 3] = 0; sz[j] = 0; };
-  const SEED = [0.45, 0.8, 0.3], PINK = [1, 0.6, 0.75], DROP = [0.3, 0.6, 1], SHIM = [1, 0.9, 0.55], BEE = [1, 0.8, 0.12], DARK = [0.18, 0.14, 0.1], PUMP = [0.95, 0.5, 0.1], STEM = [0.3, 0.45, 0.15], FROST = [0.82, 0.93, 1], LAMP = [1, 0.74, 0.34];
+  const SEED = [0.45, 0.8, 0.3], PINK = [1, 0.6, 0.75], DROP = [0.3, 0.6, 1], SHIM = [1, 0.84, 0.4], BEE = [1, 0.8, 0.12], DARK = [0.18, 0.14, 0.1], PUMP = [0.95, 0.5, 0.1], STEM = [0.3, 0.45, 0.15], FROST = [0.55, 0.8, 1], LAMP = [1, 0.74, 0.34];
   const bedX = P.KITCHEN_BED.x, bedZ = P.KITCHEN_BED.z;
 
   function seasonDots(clock, still, wind) {
@@ -178,10 +180,10 @@ export function createSeasons({ scene, season = 'summer', reducedMotion = false,
         put(j, bedX - 1.5 + 0.43 * i + 0.1 * Math.sin(i * 5), 1.6 - 1.2 * f, bedZ + 0.7 * Math.cos(i * 3.1), DROP, 0.95 * on * (1 - f * 0.3), 0.24);
       }
     } else if (season === 'summer') {
-      const k = 0.55 + 0.45 * Math.min(1, (hour >= 10 && hour < 17 ? 1 : 0.5));
+      const k = still ? 1 : 0.55 + 0.45 * Math.min(1, (hour >= 10 && hour < 17 ? 1 : 0.5)); // (reduced motion: one still picture at every hour)
       for (let i = 0; i < 12; i++, j++) { // pass 13: more, warmer and bigger, so the heat reads as a golden haze rising off the south glass
         const h = hash01(i, 1, SALT), f = still ? 0.2 + 0.6 * h : (clock * (0.08 + 0.05 * h) + h * 7) % 1;
-        put(j, -12 + 24 * hash01(i, 2, SALT) + move * 0.22 * Math.sin(clock * 1.7 + i * 2), 0.7 + 2.6 * f, 0.7 + 0.3 * h, SHIM, 0.42 * k * Math.sin(Math.PI * f), 2.4);
+        put(j, -12 + 24 * hash01(i, 2, SALT) + move * 0.22 * Math.sin(clock * 1.7 + i * 2), 0.7 + 2.6 * f, 0.7 + 0.3 * h, SHIM, 0.5 * k * Math.sin(Math.PI * f), 4);
       }
       if (still) { hide(j); hide(j + 1); } else {
         const a = clock * 1.1, cx = P.CATNIP_BEDS[1].x, cz = P.CATNIP_BEDS[1].z;
@@ -201,7 +203,7 @@ export function createSeasons({ scene, season = 'summer', reducedMotion = false,
     } else {
       for (let i = 0; i < 16; i++, j++) { // pass 13: sixteen bigger frost stars (they were ten pin-pricks)
         const tw = still ? 0.85 : 0.35 + 0.65 * Math.max(0, Math.sin(clock * (1.1 + 0.3 * hash01(i, 6, SALT)) + i * 2.1)) ** 2;
-        put(j, -12 + 24 * hash01(i, 7, SALT), 0.6 + 2.8 * hash01(i, 8, SALT), 0.35, FROST, 0.95 * tw, 0.9);
+        put(j, -12 + 24 * hash01(i, 7, SALT), 0.6 + 2.8 * hash01(i, 8, SALT), 0.35, FROST, 0.98 * tw, 1.6);
       }
       const flick = still ? 1 : 0.9 + 0.1 * Math.sin(clock * 2.3);
       for (const lp of P.COURT_LAMPS) { put(j, lp.x, 2.7, lp.z, LAMP, 0.42 * flick, 4.2); j++; }
@@ -250,12 +252,19 @@ export function createSeasons({ scene, season = 'summer', reducedMotion = false,
       st.lowSun = low;
       st.rainbow += (want - st.rainbow) * Math.min(1, d * (want ? 0.5 : 0.7));
       if (want && !st.chimed && st.rainbow > 0.3) { st.chimed = true; try { if (audio && audio.isMuted?.() === false) audio.chime?.(); } catch { /* sound is optional */ } }
-      const cx = 0, cz = 21.4, r0 = 2.35;
+      // pass 14: bigger (about nine metres across), denser, brighter bands, a pale mist at its feet and across its middle, so it reads from the play camera
+      const cx = 0, cz = 21.4, r0 = 3.3, sp = 0.34, bs = lite ? 1.9 : 2.1;
       for (let b = 0; b < RAIN_BANDS; b++) for (let i = 0; i < RB; i++, j++) {
         if (!(st.rainbow > 0.02)) { hide(j); continue; }
-        const a = Math.PI * (0.03 + 0.94 * (i / (RB - 1))), rr = r0 + (3 - b) * 0.26, ends = Math.sin(a) ** 0.5;
-        put(j, cx + Math.cos(a) * rr, 0.2 + Math.sin(a) * rr * 0.95 + (still ? 0 : 0.03 * Math.sin(clock * 1.4 + i)), cz, BAND[b], 0.62 * st.rainbow * ends, lite ? 1.3 : 1);
+        const a = Math.PI * (0.03 + 0.94 * (i / (RB - 1))), rr = r0 + (3 - b) * sp, ends = Math.sin(a) ** 0.5;
+        put(j, cx + Math.cos(a) * rr, 0.2 + Math.sin(a) * rr * 0.95 + (still ? 0 : 0.03 * Math.sin(clock * 1.4 + i)), cz, BAND[b], 0.92 * st.rainbow * ends, bs);
       }
+      for (let m = 0; m < RAIN_MIST; m++, j++) {
+        if (!(st.rainbow > 0.02)) { hide(j); continue; }
+        const a = Math.PI * (m < 2 ? (m ? 0.05 : 0.95) : 0.2 + 0.6 * ((m - 2) / 3)), rr = r0 + 0.3;
+        put(j, cx + Math.cos(a) * rr, 0.25 + Math.sin(a) * rr * 0.95, cz + 0.05, [0.95, 0.97, 1], 0.4 * st.rainbow, 6.5);
+      }
+      j += gardener.dots({ put, hide, j0: j, clock, cat });
       feastDots({ put, hide, j0: j, fest, clock, still, lite, evening: eve });
       points.visible = true;
       for (const nm of ['position', 'color', 'aSize']) geo.attributes[nm].needsUpdate = true;
