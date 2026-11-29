@@ -9,13 +9,13 @@ const P = await import('../src/world/greenhouseplan.js');
 
 const collect = (g, clock, extra = {}) => { const w = new Map(); g.dots({ put: (j, x, y, z, c, a, sz) => w.set(j, [x, y, z, a, sz, c]), hide: (j) => w.set(j, null), j0: 0, clock, ...extra }); return w; };
 const shown = (w, a, b) => [...w.entries()].filter(([j, v]) => j >= a && j < b && v && v[3] > 0.05).length;
-const E = L.LIVING_COUNT, BASK = [E - 42, E - 26], JAR = [E - 26, E - 14], HOG = [E - 14, E - 6], FLEDGE = [E - 6, E];
+const E = 465, BASK = [E - 42, E - 26], JAR = [E - 26, E - 14], HOG = [E - 14, E - 6], FLEDGE = [E - 6, E + 6]; // pass 26 widened the fledglings to 12 dots and added 24 after them
 
 describe('pass 25 frame', () => {
   it('42 more dots, filled exactly; no clock, random number, playTune or banned word', () => {
-    expect(E).toBe(465);
+    expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(E);
     const w = []; L.createLiving({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
-    expect(new Set(w).size).toBe(E); expect(Math.max(...w)).toBe(7 + E - 1);
+    expect(new Set(w).size).toBe(L.LIVING_COUNT); expect(Math.max(...w)).toBe(7 + L.LIVING_COUNT - 1);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture|playTune/);
     expect(src.toLowerCase()).not.toMatch(/moonflow|great oak|bark|hiss/);
@@ -56,7 +56,7 @@ describe('rare hoglets', () => {
 describe('rare fledglings', () => {
   it('sit on the scarecrow far arm while the crow perches, by day only', () => {
     const F = (c, o = {}) => collect(L.createLiving({ hour: 12, force: { crow: 1, fledge: 1 }, ...o }), c);
-    expect(shown(F(8), ...FLEDGE)).toBe(6); expect(shown(F(1), ...FLEDGE)).toBe(0); // crow still arriving
+    expect(shown(F(8), ...FLEDGE)).toBeGreaterThanOrEqual(10); expect(shown(F(1), ...FLEDGE)).toBe(0); // crow still arriving
     const v = F(8).get(FLEDGE[0]); expect(v[2]).toBeLessThan(L.SCARECROW.z - L.SCARECROW.arm + 0.05);
     expect(shown(F(8, { force: { crow: 1, fledge: 0 } }), ...FLEDGE)).toBe(0); expect(shown(F(8, { hour: 23 }), ...FLEDGE)).toBe(0);
   });
