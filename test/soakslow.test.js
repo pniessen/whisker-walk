@@ -11,6 +11,10 @@ describe('soak on slow machines', () => {
     expect(evalTimeoutFor('loading', 20e3)).toBe(BOOT_EVAL_TIMEOUT_MS);
     expect(evalTimeoutFor('walk', 20e3)).toBe(20e3);
     expect(evalTimeoutFor('boot', 300e3)).toBe(300e3);
+    // a weak box: a longer boot wait, and a longer wait while a place loads
+    expect(evalTimeoutFor('boot', 20e3, { bootMs: 240e3 })).toBe(240e3);
+    expect(evalTimeoutFor('walk', 45e3, { bootMs: 240e3, areaLoadMs: 300e3 })).toBe(45e3);
+    expect(evalTimeoutFor('loading', 20e3, { bootMs: 100e3, areaLoadMs: 300e3 })).toBe(300e3);
   });
   it('parses sizes and refuses junk', () => {
     expect(parseSize('640x360')).toEqual({ w: 640, h: 360 });
@@ -22,6 +26,9 @@ describe('soak on slow machines', () => {
     expect(parseSoakArgs(replayCommand(o).split(' ').slice(2))).toEqual(o);
     expect(() => parseSoakArgs(['--quality', 'ultra'])).toThrow();
     expect(parseSoakArgs([]).quality).toBe('auto');
+    const w = parseSoakArgs(['--boot-eval-timeout', '240', '--area-load-wait', '60']);
+    expect(w).toMatchObject({ bootEvalTimeout: 240, areaLoadWait: 60 });
+    expect(parseSoakArgs(replayCommand(w).split(' ').slice(2))).toEqual(w);
   });
   it('seeds a quality the game accepts', () => {
     const store = { getItem: () => JSON.stringify(seedSettings({ tv: 0, couch: 0, quality: 'low' })), setItem() {} };

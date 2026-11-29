@@ -32,6 +32,16 @@ export function checkThisHost(boxes = loadBoxes()) {
   return checkHost({ hostname: hostname(), cpuModel: cpus()[0]?.model ?? '', arch: arch(), platform: platform(), boxes });
 }
 
+// Per-box limits from boxes.json ("limits": {maxThrottle, evalTimeoutS, bootEvalTimeoutS, areaLoadWaitS}); a missing field is null (no limit).
+// A weak box (a 2-core i5 that already runs ~50 ms frames) must not also get a 4x CPU throttle, and its page answers get more time.
+const posNum = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
+export function boxLimits(box) {
+  const l = box?.limits ?? {};
+  return { maxThrottle: posNum(l.maxThrottle), evalTimeoutS: posNum(l.evalTimeoutS), bootEvalTimeoutS: posNum(l.bootEvalTimeoutS), areaLoadWaitS: posNum(l.areaLoadWaitS) };
+}
+// A job's CPU throttle, held to the box's ceiling.
+export const clampThrottle = (throttle, limits) => (limits?.maxThrottle ? Math.min(throttle, limits.maxThrottle) : throttle);
+
 // Lanes after the machine's state is known (gpu rev 2, "Ops changes"):
 //   no Wayland session -> lane C only; a locked or blank screen (displayAsleep) -> lane C only, with a RED note; a missing render node -> its jobs go to the other hardware lane;
 //   no Safari -> lane W folds into R.   Returns { lanes: [{...lane, share}], notes: [text] }
