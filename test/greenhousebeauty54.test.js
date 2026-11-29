@@ -24,7 +24,7 @@ describe('pass 54 paper plane', () => {
     expect(pic(12, 1)).toBe(pic(3, 99));
   });
   it('keeps the frame, with no clock, random number, playTune or banned word', () => {
-    expect(L.PLANE_END).toBe(L.LIVING_COUNT); expect(L.PLANE_DOTS).toBe(8);
+    expect(L.PLANE_END).toBe(L.KITE_AT); expect(L.PLANE_DOTS).toBe(8);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture|playTune/);
     expect(src.toLowerCase()).not.toMatch(/moonflow|great oak|bark|hiss/);
