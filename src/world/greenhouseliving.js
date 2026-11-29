@@ -40,6 +40,9 @@
 // PASS 25 adds (42 more dots): trailing blossoms that sway under each court lamp's hanging basket (more in the wind); three jars on the potting bench, each with a firefly that
 // pulses at dusk and night; and, rare by the walk's hash, two hoglets trailing the hedgehog (they curl when she comes close) and two fledglings on the scarecrow's far arm that cheep and
 // bob while the crow perches. No sound. Reduced motion: one still picture.
+// PASS 26 adds (32 more dots): the pass 25 fledglings redrawn 1.5x bigger with eyes, a beak and a red open mouth when they cheep (12 dots, was 6); a bamboo cane with a twine bow beside the middle seedling;
+// and, rare by the walk's hash, a wind-up toy duck that waddles along the fountain court's south edge by day (its key turns, it slows, stops, and is wound again) and a robin on the lawn that tugs a worm
+// out of the ground, leans back, and swallows it. No sound. Reduced motion: one still picture.
 // Pure functions of the walk's seconds, the hour handed in and the hash of the walk (no random number, no clock of its own).
 // =============================================================================
 import { hash01 } from './warehouselook.js';
@@ -52,7 +55,7 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 465; // 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
+export const LIVING_COUNT = 497; // 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
 export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
@@ -111,6 +114,25 @@ export const ROLL_BEETLE = 0.3, ROLL_PELLET = 0.3;
 // pass 25: firefly jars on the potting bench; rare hoglets behind the hedgehog (only when it walks) and rare fledglings on the scarecrow's far arm (only when the crow perches)
 export const JARS = Object.freeze([0, 1, 2].map((q) => Object.freeze({ x: P.POTTING.x - 1.3 + 0.42 * q, z: P.POTTING.z + 0.12, y: P.POTTING.h + 0.02 })));
 export const ROLL_HOGLETS = 0.5, ROLL_FLEDGE = 0.5;
+// pass 26: a cane beside the middle seedling; a rare wind-up duck on the court's south edge; a rare robin pulling a worm on the lawn
+export const CANE = Object.freeze({ x: P.SPROUT_SPOTS[2][0] - 0.3, z: P.SPROUT_SPOTS[2][1] + 0.02, h: 0.8 });
+export const DUCK = Object.freeze({ x0: P.FOUNTAIN.x - 2.3, x1: P.FOUNTAIN.x + 2.3, z: P.FOUNTAIN.z + 4.6, cycle: 36, walk: 22, wind: 28 });
+export const WORMER = Object.freeze({ x: 11.5, z: 24.5, cycle: 30, in: 3, pull0: 8, pull1: 14, swallow: 16.5, out: 22, gone: 24 });
+export const ROLL_DUCK = 0.3, ROLL_WORMER = 0.3;
+/** the wind-up duck at `clock`: how far along its walk (0..1), its speed (0..1: full, slowing, stopped), its key's turn (radians) and how visible it is (fades when the cycle starts over) */
+export function duckAt(clock, still = false) {
+  if (still) return { u: 0.5, v: 0, key: 0.6, a: 1 };
+  const D = DUCK, t = ((clock % D.cycle) + D.cycle) % D.cycle, tw = D.wind - D.walk;
+  const dist = t < D.walk ? t : t < D.wind ? D.walk + (t - D.walk) * (1 - (t - D.walk) / (2 * tw)) : D.walk + tw / 2, v = t < D.walk ? 1 : t < D.wind ? 1 - (t - D.walk) / tw : 0;
+  return { u: dist / (D.walk + tw / 2), v, key: dist * 1.7, a: Math.min(1, t / 1, (D.cycle - t) / 1.5) };
+}
+/** the worm-pulling robin at `clock`: whether it is there, how hard it pulls (0..1), how far the worm is swallowed (0..1); still: mid-pull */
+export function wormerAt(clock, still = false) {
+  if (still) return { on: true, pull: 0.7, gulp: 0, hop: 0 };
+  const W = WORMER, t = ((clock % W.cycle) + W.cycle) % W.cycle;
+  if (t < W.in || t >= W.gone) return { on: false, pull: 0, gulp: 0, hop: 0 };
+  return { on: true, pull: t < W.pull0 ? 0 : t < W.pull1 ? sst((t - W.pull0) / (W.pull1 - W.pull0)) : t < W.swallow ? 1 - sst((t - W.pull1) / (W.swallow - W.pull1)) : 0, gulp: sst((t - W.pull1 - 1) / (W.swallow - W.pull1 - 0.5)), hop: t < W.pull0 ? Math.max(0, Math.sin((t - W.in) * 5)) * (t < W.in + 1.3 ? 1 : 0) : 0 };
+}
 /** where the trailing blossoms of the basket on court lamp `li` hang from: (x, y, z) */
 export const basketAnchor = (li) => { const l = P.COURT_LAMPS[li], dir = l.x < 0 ? 1 : -1; return { x: l.x + dir * 0.66, y: 1.7, z: l.z }; };
 /** where the beetle's seed is after `clock` seconds (it shoves west, then starts over; still: mid-shove) */
@@ -228,6 +250,8 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const pelletOn = force && force.pellet !== undefined && force.pellet !== null ? !!force.pellet : hash01(visits, 46, SALT) < ROLL_PELLET;
   const hogletsOn = force && force.hoglets !== undefined && force.hoglets !== null ? !!force.hoglets : hash01(visits, 47, SALT) < ROLL_HOGLETS;
   const fledgeOn = force && force.fledge !== undefined && force.fledge !== null ? !!force.fledge : hash01(visits, 48, SALT) < ROLL_FLEDGE;
+  const duckOn = force && force.duck !== undefined && force.duck !== null ? !!force.duck : hash01(visits, 49, SALT) < ROLL_DUCK;
+  const wormOn = force && force.worm !== undefined && force.worm !== null ? !!force.worm : hash01(visits, 50, SALT) < ROLL_WORMER;
   const frostForce = force && force.frost !== undefined && force.frost !== null ? !!force.frost : null;
   const sparrowOn = force && force.sparrow !== undefined && force.sparrow !== null ? !!force.sparrow : hash01(visits, 19, SALT) < ROLL_SPARROW;
   const sunOn = force && force.sunflower !== undefined && force.sunflower !== null ? !!force.sunflower : hash01(visits, 17, SALT) < ROLL_SUNFLOWER;
@@ -245,7 +269,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const wrenOn = force && force.wren !== undefined && force.wren !== null ? !!force.wren : hash01(visits, 40, SALT) < ROLL_WREN;
   const starOn = force && force.star !== undefined && force.star !== null ? !!force.star : hash01(visits, 41, SALT) < ROLL_STAR;
   const balloonOn = force && force.balloon !== undefined && force.balloon !== null ? !!force.balloon : hash01(visits, 42, SALT) < ROLL_BALLOON;
-  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn });
+  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -834,14 +858,53 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         put(j++, hx + dir * 0.2 * (1 - c), 0.07, hz, [0.92, 0.8, 0.66], a2, 0.16); put(j++, hx + dir * 0.29 * (1 - c), 0.065, hz, ink, a2, 0.07); // face and nose
       }
     }
-    // ---- pass 25: the rare fledglings: two fluffy chicks on the scarecrow's far arm that bob and open a beak while the crow perches (they hide when it flees)
+    // ---- pass 25 (redrawn bigger in pass 26): the rare fledglings: two fluffy chicks on the scarecrow's far arm, facing north, with eyes, a yellow beak and a red open mouth when they cheep (they hide when the crow flees)
     {
       const S = SCARECROW, rp = crowPhase(clock, still), ours = Math.max(0, 1 - 1.6 * st.cflee), on = fledgeOn && crowOn && (still || day) && rp.ph === 2 && ours > 0.02;
       for (let q = 0; q < 2; q++) {
-        if (!on) { hide(j++); hide(j++); hide(j++); continue; }
-        const cheep = still ? 0.5 : Math.max(0, Math.sin(clock * 5 + q * 1.9)), z = S.z - S.arm - 0.1 + 0.2 * q, y = S.h * 0.64 + 0.1 + 0.04 * cheep * mv, al = 0.97 * ours;
-        put(j++, S.x, y, z, [0.62, 0.54, 0.4], al, 0.36); put(j++, S.x, y + 0.14, z - 0.02, [0.7, 0.62, 0.46], al, 0.24); // fluffy body and head
-        put(j++, S.x, y + 0.14, z - 0.15, [1, 0.72, 0.2], al, 0.1 + 0.04 * cheep); // the beak, wide open when it cheeps
+        if (!on) { for (let k = 0; k < 6; k++) hide(j++); continue; }
+        const cheep = still ? 0.5 : Math.max(0, Math.sin(clock * 5 + q * 1.9)), z = S.z - S.arm - 0.25 + 0.4 * q, y = S.h * 0.64 + 0.22 + 0.05 * cheep * mv, al = 0.97 * ours;
+        put(j++, S.x, y, z, [0.8, 0.68, 0.42], al, 0.9); put(j++, S.x, y + 0.17, z - 0.03, [0.9, 0.8, 0.52], al, 0.66); // fluffy body and head
+        for (let s2 = -1; s2 <= 1; s2 += 2) put(j++, S.x + 0.08 * s2, y + 0.21, z - 0.13, ink, al, 0.14); // two eyes
+        put(j++, S.x, y + 0.15, z - 0.2, [1, 0.7, 0.1], al, 0.3 + 0.04 * cheep); // the beak
+        put(j++, S.x, y + 0.1 - 0.03 * cheep, z - 0.23, [0.9, 0.12, 0.18], cheep > 0.3 ? al : 0, 0.14 + 0.1 * cheep); // the open mouth
+      }
+    }
+    // ---- pass 26: a bamboo cane beside the middle seedling (five dots up its length) with a twine bow that rides up as the plant grows
+    {
+      const C = CANE, gi = st.grow, sw = still ? 0 : 0.02 * clamp01(wind) * Math.sin(clock * 2.1);
+      for (let q = 0; q < 5; q++) put(j++, C.x + sw * q * 0.25, SOIL + 0.1 + C.h * (0.1 + 0.22 * q), C.z, [0.7, 0.48, 0.18], 0.97, 0.55);
+      put(j++, C.x + 0.1 + sw * 0.4, SOIL + 0.12 + 0.1 + 0.25 * gi, C.z + 0.04, [0.97, 0.9, 0.62], 0.97, 0.45); // the twine bow
+    }
+    // ---- pass 26: the rare wind-up duck on the fountain court's south edge by day: it waddles east with its key turning, slows, stops, and is wound again (reduced motion: standing, key still)
+    {
+      const D = DUCK, dk = duckAt(clock, still), on = duckOn && (still || day) && dk.a > 0.02, x = D.x0 + (D.x1 - D.x0) * dk.u, wad = still ? 0 : Math.sin(clock * 9) * dk.v, YEL = [1, 0.85, 0.1], OR = [1, 0.5, 0.1];
+      if (!on) { for (let q = 0; q < 9; q++) hide(j++); }
+      else {
+        const al = 0.97 * dk.a, by = 0.26 + 0.015 * Math.abs(wad);
+        put(j++, x, by, D.z, YEL, al, 1.7); put(j++, x + 0.2, by + 0.3, D.z, YEL, al, 1.2); put(j++, x + 0.39, by + 0.26, D.z, OR, al, 0.62); // body, head and orange bill
+        put(j++, x + 0.26, by + 0.36, D.z + 0.12, ink, al, 0.22); put(j++, x - 0.26, by + 0.12, D.z, YEL, al, 0.95); // an eye and the tail
+        const kc = Math.cos(dk.key) * 0.1, ks = Math.sin(dk.key) * 0.1; // the key's two wings, turning on the back
+        put(j++, x - 0.04 + kc, by + 0.34 + ks, D.z, [0.62, 0.64, 0.72], al, 0.5); put(j++, x - 0.04 - kc, by + 0.34 - ks, D.z, [0.62, 0.64, 0.72], al, 0.5);
+        for (let s2 = -1; s2 <= 1; s2 += 2) { if (lite) hide(j++); else put(j++, x + 0.05 * s2 + 0.05 * wad * s2, 0.06, D.z, OR, al, 0.5); } // the feet
+      }
+    }
+    // ---- pass 26: the rare robin pulling a worm on the lawn: it hops in, cocks its head, tugs a worm out of its hole, leans back, and gulps it (reduced motion: mid-tug)
+    {
+      const W = WORMER, wr = wormerAt(clock, still), on = wormOn && (still || day) && wr.on, lean = 0.2 * wr.pull, hx = W.x + 0.75, ht = 0.04;
+      if (!on) { for (let q = 0; q < 11; q++) hide(j++); }
+      else {
+        const by = 0.3 + 0.07 * wr.hop - 0.03 * wr.pull, al = 0.97, bx = W.x - lean, BR = [0.45, 0.32, 0.2], hd = lean * 0.3, dy = 0.1 * wr.pull;
+        put(j++, bx, by, W.z, BR, al, 1.9); put(j++, bx + 0.3 + hd, by + 0.24 - dy, W.z, BR, al, 1.3); // body and head (facing east)
+        put(j++, bx + 0.52 + hd, by + 0.16 - dy, W.z, [1, 0.8, 0.2], al, 0.6); put(j++, bx + 0.35 + hd, by + 0.31 - dy, W.z + 0.12, ink, al, 0.22); // beak and eye
+        put(j++, bx + 0.2, by + 0.0, W.z + 0.12, [0.92, 0.38, 0.12], al, 1.2); put(j++, bx - 0.36, by + 0.08, W.z, [0.32, 0.22, 0.14], al, 1.1); // the orange breast, the tail
+        if (lite) hide(j++); else put(j++, bx + 0.05, 0.05, W.z, ink, al, 0.3); // a leg
+        put(j++, hx, ht, W.z, [0.22, 0.14, 0.08], al, 1.0); // the worm's hole
+        const bkx = bx + 0.52 + hd, bky = by + 0.16 - dy, ext = 0.35 + 0.65 * wr.pull, sz = 0.9 * (1 - wr.gulp);
+        for (let q = 0; q < 3; q++) {
+          const f = ext * (q + 1) / 3, wig = still ? 0 : 0.02 * Math.sin(clock * 6 + q * 1.4) * (1 - wr.pull);
+          put(j++, hx + (bkx - hx) * f, ht + (bky - ht) * f * f + 0.03 + wig, W.z + 0.03, [0.92, 0.55, 0.55], sz > 0.05 ? al : 0, Math.max(0.05, sz));
+        }
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
