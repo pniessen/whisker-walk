@@ -22,7 +22,7 @@ export const MARK = Object.freeze({
   prints: Object.freeze({ high: 64, low: 40, lite: 24 }), fx: Object.freeze({ high: 40, low: 26, lite: 14 }), glints: Object.freeze({ high: 3, low: 2, lite: 1 }), spills: Object.freeze({ high: 2, low: 2, lite: 1 }),
   stride: 0.55, fillSecs: 60, run: 4.6, snowman: Object.freeze({ x: -8, z: 15.5, toX: -2, toZ: 22, near: 4.5, far: 10, maxVisits: 5 }), snowcat: Object.freeze({ x: -13, z: -11.5, toX: -6, toZ: -5, near: 4, far: 9, maxVisits: 4 }), furrow: Object.freeze({ gap: 0.33, fillSecs: 85 }), chimeNear: 2.2, chimeAway: 4.5, chimeGap: 1.2,
 });
-const DOT = 0; const PAW = 1; const BALL = 2; const STAR = 3; const POOL = 4; const FURROW = [0.26, 0.38, 0.72]; const INNER = [0.92, 0.32, 0.5]; const CATW = [0.8, 0.87, 1];
+const DOT = 0; const PAW = 1; const BALL = 2; const STAR = 3; const POOL = 4; const FURROW = [0.2, 0.31, 0.66]; const INNER = [0.92, 0.32, 0.5]; const CATW = [0.8, 0.87, 1];
 const SZ = 1.55; // (a point sprite's size reads about 0.65 of the same size in metres at the walk's field of view; this is the factor back)
 const POW = [0.62, 0.78, 1]; const PRINT = [0.6, 0.7, 0.9]; const WARM = [1, 0.6, 0.2]; const ICE = [0.5, 0.82, 1]; const WHITE = [0.97, 0.98, 1];
 
@@ -48,11 +48,11 @@ export const SNOWMAN = Object.freeze([
 const PINK = [1, 0.55, 0.62]; const BELL = [1, 0.8, 0.2]; const RED = [0.62, 0.06, 0.1]; const MOUSE = [0.9, 0.92, 0.97];
 /** The snow-cat's pieces (the snowman's way: [stage, cell, size m, right, up, forward, rgb, facing-only]); stage 0 stands from the first visit's sight. */
 export const SNOWCAT = Object.freeze([
-  [0, POOL, 2.5, 0, 0.05, -0.25, [0.36, 0.48, 0.82], false], // pass 14: a soft blue-grey shade under her so the white shape reads against the snow
+  [0, POOL, 3.3, 0, 0.05, -0.25, [0.3, 0.42, 0.78], false], // pass 14: a soft blue-grey shade under her so the white shape reads against the snow
   [0, BALL, 0.95, 0, 0.42, -0.1, CATW, false], [0, BALL, 0.72, 0, 0.36, -0.5, CATW, false], [0, BALL, 0.62, 0, 1.0, 0.28, CATW, false],
   [0, BALL, 0.3, -0.27, 1.34, 0.2, CATW, false], [0, BALL, 0.3, 0.27, 1.34, 0.2, CATW, false], [0, BALL, 0.17, -0.32, 1.52, 0.18, CATW, false], [0, BALL, 0.17, 0.32, 1.52, 0.18, CATW, false], [0, BALL, 0.3, 0.12, 0.28, -0.95, CATW, false], [0, BALL, 0.22, 0.3, 0.5, -1.1, CATW, false],
   [0, DOT, 0.17, -0.32, 1.5, 0.3, INNER, true], [0, DOT, 0.17, 0.32, 1.5, 0.3, INNER, true], // pass 14: pink inner ears, so the two bumps read as ears
-  [1, DOT, 0.13, -0.15, 1.07, 0.55, COAL, true], [1, DOT, 0.13, 0.15, 1.07, 0.55, COAL, true], [1, DOT, 0.1, 0, 0.97, 0.6, PINK, true],
+  [1, DOT, 0.17, -0.15, 1.07, 0.55, COAL, true], [1, DOT, 0.17, 0.15, 1.07, 0.55, COAL, true], [1, DOT, 0.13, 0, 0.97, 0.6, PINK, true],
   [2, DOT, 0.06, -0.3, 0.95, 0.5, COAL, true], [2, DOT, 0.06, -0.42, 0.92, 0.45, COAL, true], [2, DOT, 0.06, 0.3, 0.95, 0.5, COAL, true], [2, DOT, 0.06, 0.42, 0.92, 0.45, COAL, true],
   [2, DOT, 0.3, -0.26, 0.7, 0.28, RED, false], [2, DOT, 0.32, 0, 0.68, 0.4, RED, true], [2, DOT, 0.3, 0.26, 0.7, 0.28, RED, false],
   [3, DOT, 0.12, 0, 0.56, 0.5, BELL, true], [4, BALL, 0.2, 0.62, 0.1, 0.62, MOUSE, false], [4, BALL, 0.09, 0.54, 0.24, 0.6, MOUSE, false], [4, BALL, 0.09, 0.7, 0.24, 0.6, MOUSE, false], [4, DOT, 0.04, 0.62, 0.14, 0.76, COAL, true],
@@ -199,7 +199,7 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
       if (!p.on) { scl[k] = 0; continue; }
       p.fill += d * rate / (p.deep ? MARK.furrow.fillSecs : MARK.fillSecs); if (p.fill >= 1) { p.on = false; scl[k] = 0; continue; }
       const L = printLook(p.fill); cell[k] = p.deep ? DOT : PAW;
-      pos[k * 3] = p.x; pos[k * 3 + 1] = p.y; pos[k * 3 + 2] = p.z; const PC = p.deep ? FURROW : PRINT; col[k * 4] = PC[0]; col[k * 4 + 1] = PC[1]; col[k * 4 + 2] = PC[2]; col[k * 4 + 3] = Math.min(1, L.a * (p.deep ? 1.25 : 1)); scl[k] = (p.deep ? 0.58 * p.deep : 0.3) * p.k * L.k * SZ;
+      pos[k * 3] = p.x; pos[k * 3 + 1] = p.y; pos[k * 3 + 2] = p.z; const PC = p.deep ? FURROW : PRINT; col[k * 4] = PC[0]; col[k * 4 + 1] = PC[1]; col[k * 4 + 2] = PC[2]; col[k * 4 + 3] = Math.min(1, L.a * (p.deep ? 1.7 : 1)); scl[k] = (p.deep ? 0.74 * p.deep : 0.3) * p.k * L.k * SZ;
     }
     for (let i = 0; i < NF; i++) {
       const p = fx[i]; const k = iFx + i; const age = t - p.t0;

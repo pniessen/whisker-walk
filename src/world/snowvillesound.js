@@ -22,12 +22,12 @@ export function takeVoice(ac, dur) {
   if (a.length >= VOICE_CAP) return false;
   a.push(now + dur); return true;
 }
-function soundCtx(audio) {
+export function soundCtx(audio) {
   if (!audio || typeof audio.getContext !== 'function' || audio.isMuted?.()) return null;
   return audio.getContext() ?? null;
 }
 const noiseOf = new WeakMap();
-function noiseBuffer(ac) {
+export function noiseBuffer(ac) {
   let buf = noiseOf.get(ac);
   if (!buf) {
     buf = ac.createBuffer(1, Math.max(8, Math.floor(ac.sampleRate * 2)), ac.sampleRate);
