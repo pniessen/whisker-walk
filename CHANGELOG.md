@@ -20,6 +20,7 @@ changes are marked **Changed** and **Fixed**.
   legacy names (accents, digits) are kept.
 
 ### Added
+- CLAUDE.md: the rules for AI sessions (the gates and how to fix each, security and Supabase rules, and the owner's merge policy: an AI session may merge its own green pull requests and Dependabot's, tells the owner afterwards, reverts a merge that breaks the deploy, and asks first only for four rare things: the live database or saved-game format, secrets, privacy wording and `three` updates); test/claudemd.test.js keeps it accurate.
 - Checks on pull requests (.github/workflows/ci.yml): the same static checks, sharded test suite and build as the deploy workflow, run before a merge, with no secrets and no deploy; test/ciworkflow.test.js keeps it in step with deploy.yml.
 - Recovery plan (docs/RECOVERY.md): what is lost if what, the Supabase Pro backups to confirm, an encrypted offline dump script (scripts/backup-cloud.sh) that refuses to write inside the public repo, a rebuild-from-migrations path and a restore drill. Corrected the live function count in supabase/README.md (35, not 36).
 - Security tooling: CodeQL code scanning (.github/workflows/codeql.yml), .github/SECURITY.md for private reports, and docs/security-settings.md listing the repository settings only the owner can switch on (secret scanning with push protection, Dependabot alerts, branch protection).
