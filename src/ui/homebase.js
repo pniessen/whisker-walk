@@ -53,6 +53,7 @@ import { createHomeParty, birthdayPartyOn, partyBannerText, partyCatName, presen
 import { BIRTHDAY_EVENT, localDay } from '../giftevents.js';
 import { birthdayDue } from '../birthday.js';
 import { activeHolidays } from '../holidays.js';
+import './placecard.js'; // installs the document-wide broken-picture fallback (data-remove-on-error); no inline onerror under the CSP
 
 const LEVEL_ICON = { best: '💕', friend: '♥', met: '♡' };
 
@@ -1970,7 +1971,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
         <div class="hb-sheet-head"><button id="hb-back" class="hb-back">${back}</button>${home}</div>
         ${renderSheetBody(openSheet, s, colonyStatus, roomState)}
         ${dock === 'none' ? '' : `<footer class="hb-sheet-dock">
-          <div class="where"><img src="${escapeHtml(PLACE_PICTURE(areaId))}" alt="" onerror="this.remove()">Going to <b>${escapeHtml(placeName(areaId, s.edition, CATALOG))}</b></div>
+          <div class="where"><img src="${escapeHtml(PLACE_PICTURE(areaId))}" alt="" data-remove-on-error>Going to <b>${escapeHtml(placeName(areaId, s.edition, CATALOG))}</b></div>
           ${dock === 'full' ? startRowHtml(roomState) : `<div class="dr-start-row">${renderStartButtonHtml(roomState, { as: startAs(), gettingReady })}</div>`}
         </footer>`}
       </div>`;

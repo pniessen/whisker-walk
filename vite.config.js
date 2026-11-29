@@ -1,5 +1,6 @@
 import { readFileSync, rmSync } from 'node:fs';
 import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { defineConfig } from 'vite';
 import { precacheManifest, stampServiceWorker } from './scripts/precache.mjs';
@@ -43,6 +44,39 @@ function precacheList() {
   };
 }
 
+// The page's Content-Security-Policy is the <meta> in index.html (docs/csp.md). Two things in it cannot be
+// written down in the source file, so the build fixes them up: the sha256 of the inline boot-splash script
+// (so editing that script cannot leave a stale hash that silently blocks it), and the Supabase origin, which
+// is only known from VITE_SUPABASE_URL at build time (https for fetch, wss for realtime). The family build
+// never makes a cloud client (src/net.js), so it gets no cloud origin. The iOS app serves the page from
+// whiskerwalk://app/ (ios/WhiskerWalk/AppScheme.swift): 'self' should already match that, and the origin is
+// named as well so a WebKit that reads 'self' strictly for a custom scheme cannot blank the app.
+export const IOS_ORIGIN = 'whiskerwalk://app';
+export function applyCsp(html, { mode = '', env = {} } = {}) {
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
+  return html.replace(/(<meta http-equiv="Content-Security-Policy" content=")([^"]*)(")/, (_, a, policy, c) => {
+    let out = policy.replace(/(script-src [^;]*?)(?: 'sha256-[^']*')+/, `$1 ${inline.join(' ')}`);
+    const cloud = mode === FAMILY_MODE ? '' : String(env.VITE_SUPABASE_URL || '').trim();
+    if (cloud) {
+      const u = new URL(cloud); // a malformed URL fails the build here, not silently in the player's browser
+      out = out.replace(/(connect-src [^;]*)/, `$1 ${u.origin} ${u.protocol === 'http:' ? 'ws:' : 'wss:'}//${u.host}`);
+    }
+    if (mode === IOS_MODE) out = out.replace(/'self'/g, `'self' ${IOS_ORIGIN}`);
+    return a + out + c;
+  });
+}
+
+function cspPolicy(mode) {
+  let env = {};
+  return {
+    name: 'csp-policy',
+    configResolved(config) {
+      env = config.env;
+    },
+    transformIndexHtml: { order: 'post', handler: (html) => applyCsp(html, { mode, env }) },
+  };
+}
+
 function iosPrune(outDir = IOS_OUT_DIR, name = 'ios-prune') {
   return {
     name,
@@ -82,7 +116,7 @@ export default defineConfig(({ command, mode }) => ({
   },
   // The app and the family build do not use the offline service worker (the family build is private
   // and never precached).
-  plugins: mode === IOS_MODE ? [iosPrune()] : mode === FAMILY_MODE ? [iosPrune(FAMILY_OUT_DIR, 'family-prune')] : [precacheList()],
+  plugins: [cspPolicy(mode), ...(mode === IOS_MODE ? [iosPrune()] : mode === FAMILY_MODE ? [iosPrune(FAMILY_OUT_DIR, 'family-prune')] : [precacheList()])],
   test: {
     // Without this a bare `npm test` also collects the copies of tests inside
     // .worktrees/ and .claude/worktrees/.

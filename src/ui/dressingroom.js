@@ -460,7 +460,7 @@ function todayHtml(m, extrasHtml = '') {
     <p class="dr-label">Today’s place</p>
     <div class="dr-today-frame">
     <button class="dr-today-card" data-dr-sheet="places" aria-label="${escapeHtml(label)}">
-      <img src="${escapeHtml(PLACE_PICTURE(p.id))}" alt="" onerror="this.style.display='none'">
+      <img src="${escapeHtml(PLACE_PICTURE(p.id))}" alt="" data-hide-on-error>
       <span class="dr-change" aria-hidden="true">Change place ›</span>
       <span class="cap"><span class="dr-today-name">${emblem}${escapeHtml(p.name)}</span>${p.townNote ? `<small class="dr-town-note">${escapeHtml(p.townNote)}</small>` : ''}${p.line ? `<small>${escapeHtml(p.line)}</small>` : ''}<small class="dr-today-change" aria-hidden="true">change ›</small></span>
     </button>
@@ -524,7 +524,7 @@ export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '',
   ${wearingHtml(m, ui, thumbs)}
   ${ui.wardrobe ? '' : todayHtml(m, extrasHtml)}
   <footer class="dr-dock">
-    <div class="where"><img src="${escapeHtml(PLACE_PICTURE(m.currentPlace.id))}" alt="" onerror="this.style.display='none'">Going to <b>${escapeHtml(m.currentPlace.name)}</b></div>
+    <div class="where"><img src="${escapeHtml(PLACE_PICTURE(m.currentPlace.id))}" alt="" data-hide-on-error>Going to <b>${escapeHtml(m.currentPlace.name)}</b></div>
     ${ui.wardrobe ? extrasHtml : ''}
     ${startHtml}
   </footer>
