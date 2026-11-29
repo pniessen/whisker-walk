@@ -20,6 +20,7 @@ import { rungOf } from './junglesparkle.js';
 import { creaturePlan } from './junglebeauty5.js';
 import { beauty2Plan } from './junglebeauty2.js';
 import { bus } from '../events.js';
+import { createRoomSlots, drawRoomCells, slotCount, slothSite, ROWS } from './junglebeauty15.js';
 import { V14, festivalOf, festPlan, eveningOf, twinkle, chorusAt, fungusPulse, CHIME_AT, onBridge } from './junglebeauty14.js';
 
 const TAU = Math.PI * 2;
@@ -72,7 +73,7 @@ export function sitesOf() {
 
 // ---- the sprite atlas (4 x 4 cells of 64, drawn once) -------------------------------------------------------------------------------------------------------------
 function atlas() {
-  const S = 64; const c = document.createElement('canvas'); c.width = S * 4; c.height = S * 5; const x = c.getContext('2d');
+  const S = 64; const c = document.createElement('canvas'); c.width = S * 4; c.height = S * ROWS; const x = c.getContext('2d');
   const at = (k, fn) => { x.save(); x.translate((k % 4) * S, Math.floor(k / 4) * S); fn(); x.restore(); };
   const ell = (cx, cy, rx, ry, col, rot = 0) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, rx, ry, rot, 0, TAU); x.fill(); };
   const poly = (pts, col) => { x.fillStyle = col; x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]); x.closePath(); x.fill(); };
@@ -100,6 +101,7 @@ function atlas() {
   at(CELL.leaf, () => { ell(32, 32, 12, 25, '#ffffff', 0.5); line([18, 52], [46, 12], 'rgba(40,40,10,0.45)', 2); line([32, 32], [42, 36], 'rgba(40,40,10,0.3)', 1.5); line([32, 32], [22, 26], 'rgba(40,40,10,0.3)', 1.5); });
   at(CELL.lantern, () => { blob(32, 36, 30, '255,255,255', 0.28); line([32, 2], [32, 12], '#4a3220', 2); poly([[22, 12], [42, 12], [38, 17], [26, 17]], '#5a3a22'); ell(32, 34, 13, 15, '#f2f2f2'); ell(32, 34, 7, 10, 'rgba(255,255,255,0.45)'); line([32, 19], [32, 49], 'rgba(90,40,20,0.4)', 1.6); line([20, 34], [44, 34], 'rgba(90,40,20,0.3)', 1.4); poly([[24, 48], [40, 48], [37, 53], [27, 53]], '#5a3a22'); line([32, 53], [32, 61], '#c89a40', 2.2); });
   at(CELL.arm, () => { x.strokeStyle = '#6a4024'; x.lineWidth = 8; x.lineCap = 'round'; x.beginPath(); x.moveTo(26, 60); x.quadraticCurveTo(34, 40, 32, 22); x.stroke(); ell(32, 17, 7, 7, '#8c5c36'); for (const dx of [-4, 0, 4]) line([32 + dx, 14], [32 + dx * 1.5, 6], '#8c5c36', 2.6); });
+  drawRoomCells({ at, ell, poly, line, blob, x }); // pass 15: the lamp, stove and kettle, the hammock cushion, the herbs, the clock and its pendulum, the journal, the sloth
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; return t;
 }
 
@@ -117,8 +119,9 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   const fest = festivalOf(holidayDecor, now instanceof Date ? now : (date instanceof Date ? date : new Date()), Q); const FP = festPlan(fest, V14.lanterns[rung]);
   const iFest = iNote + nNote; const iRe = iFest + FP.length; const RI = rung === 'high' ? 0 : rung === 'low' ? 1 : 2;
   const nPar = [2, 2, 1][RI]; const nArm = [2, 1, 1][RI]; const nGl = [3, 2, 1][RI]; const nLf = [4, 3, 1][RI]; const nKn = [2, 1, 1][RI];
-  const iPar = iRe; const iArm = iPar + nPar; const iGl = iArm + nArm; const iLf = iGl + nGl; const iKn = iLf + nLf; const iFung = iKn + nKn;
+  const iPar = iRe; const iArm = iPar + nPar; const iGl = iArm + nArm; const iLf = iGl + nGl; const iKn = iLf + nLf; const iRoom = iKn + nKn; const iFung = iRoom + slotCount(rung); // pass 15: the lodge's rooms, the parade and the sloth sit before the fungus (the last slots)
   const FUNG = beauty2Plan().mushrooms.slice().sort((a, b) => Math.hypot(a.x, a.z - 24) - Math.hypot(b.x, b.z - 24)).slice(0, V14.fungus[rung]).map((m) => ({ x: m.x, z: m.z, y: P.jungleY(m.x, m.z) + 0.3 }));
+  const SL = slothSite([S.toucan, S.slothAt]);
   const N = iFung + FUNG.length;
   const pos = new Float32Array(N * 3); const col = new Float32Array(N * 3).fill(1); const aS = new Float32Array(N); const aA = new Float32Array(N); const aC = new Float32Array(N);
   for (let i = 0; i < N; i++) pos[i * 3 + 1] = -50;
@@ -146,16 +149,17 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   const mat = new THREE.PointsMaterial({ map: tex, alphaTest: 0.01, size: 1, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, fog: true }); // normal blend: a bird on a bright leaf stays a bird
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aSize;\nattribute float aA;\nattribute float aCell;\nvarying float vA;\nvarying float vCell;\nvoid main() {\n vA = aA; vCell = aCell;').replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;');
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vA;\nvarying float vCell;\nvoid main() {').replace('#include <map_particle_fragment>', 'float cI = abs(vCell) - 1.0; vec2 pc = vec2(vCell < 0.0 ? 1.0 - gl_PointCoord.x : gl_PointCoord.x, 1.0 - gl_PointCoord.y); diffuseColor *= texture2D(map, (vec2(mod(cI, 4.0), 4.0 - floor(cI / 4.0)) + pc) * vec2(0.25, 0.2));').replace('#include <fog_fragment>', 'gl_FragColor.a *= vA;\n#include <fog_fragment>');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vA;\nvarying float vCell;\nvoid main() {').replace('#include <map_particle_fragment>', 'float cI = abs(vCell) - 1.0; vec2 pc = vec2(vCell < 0.0 ? 1.0 - gl_PointCoord.x : gl_PointCoord.x, 1.0 - gl_PointCoord.y); diffuseColor *= texture2D(map, (vec2(mod(cI, 4.0), ' + (ROWS - 1) + '.0 - floor(cI / 4.0)) + pc) * vec2(0.25, ' + (1 / ROWS).toFixed(6) + '));').replace('#include <fog_fragment>', 'gl_FragColor.a *= vA;\n#include <fog_fragment>');
   };
   const pts = new THREE.Points(geo, mat); pts.name = 'jungle:visitors'; pts.frustumCulled = false; pts.renderOrder = 3;
-  Object.assign(pts.userData, { noCast: true, noContactShadow: true, noMerge: true });
+  Object.assign(pts.userData, { noCast: true, noContactShadow: true, noMerge: true, sloth: SL });
   scene.add(pts);
 
   // state: a few floats, nothing grows
   const st = { rx: 1, rz: 0, fx: 0, fz: -1, ax: 0, az: 0, cloudK: -1, cloudDir: 1, cloudX: 0, cloudZ: 0, toucanFlee: 0, toucanBack: 0, troopS: -1, troopDir: 1, troopNext: 0, crossings: 0, capySub: 0, capyBack: 0, fireOpen: 0, bow: 0, bowX: 0, bowZ: 0, bowYaw: 0, bowLatched: false,
     hush: 0, nextSong: 6, songs: 0, singing: false, wasDrawn: true,
     camX: 0, camY: 3, camZ: 40, meowed: false, landed: false, nextMeow: 0, nextLand: 0, meows: 0, lands: 0, ansT0: -1e9, ansI: 99, parT: [-9, -9], landT: -9, landX: 0, landY: 0, landZ: 0, waveT: -9, chimeT: -9, nightK: -1, chorusK: 0, beat: -1, beats: 0, fest: fest ? fest.kind : null };
+  const room = createRoomSlots(iRoom, rung, { put, hide, tint, cell: CELL, st, still: !mo, seed, sloth: SL });
   const mk = new Float32Array(Math.max(1, nMk) * 4); // where the troop's monkeys are this frame (x, y, z, shown)
   const offs = [bus.on('tip:did', (e) => { if (e && e.id === 'call') st.meowed = true; }), bus.on('pounce:land', () => { st.landed = true; })];
   const noteT = new Float32Array(Math.max(1, nNote)).fill(-9);
@@ -187,7 +191,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     danceUpdate(dt, t, cx, cz, vis.dance * dry);
     // ---- (c) the rainbow in the river's spray
     bowUpdate(dt, t, cx, cz, day, rain, camera);
-    festUpdate(t, day, rain); answerUpdate(dt, t, cx, cz, rain); chorusUpdate(dt, t, day, rain, hush);
+    festUpdate(t, day, rain); answerUpdate(dt, t, cx, cz, rain); chorusUpdate(dt, t, day, rain, hush); room.update(t, day, rain, cx, cz);
     geo.attributes.position.needsUpdate = true; geo.attributes.aA.needsUpdate = true; geo.attributes.aSize.needsUpdate = true; geo.attributes.aCell.needsUpdate = true;
   }
 
@@ -220,7 +224,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     } else { // winter: a low mist in the valley and a sleeping sloth
       const nm = nn - 3; const W = 26;
       for (let i = 0; i < nm; i++) { const bx = hash(i * 5 + 1) * W + t * 0.12 * mo; const bz = hash(i * 5 + 2) * W; const x = cx0 + ((((bx - cx0) % W) + W) % W) - W / 2; const z = cz0 + ((((bz - cz0) % W) + W) % W) - W / 2; const val = 0.3 + 0.7 * sstep(1 - Math.abs(z - riverZ(x)) / 14);
-        put(i, x, P.jungleY(x, z) + 0.45 + 0.5 * hash(i * 5 + 3), z, 8 + 3.5 * hash(i * 5 + 4), Math.min(0.86, 1.05 * val * (0.78 + 0.22 * Math.sin(t * 0.13 + i) * mo) * (1 - 0.3 * day.noon)), CELL.soft); }
+        put(i, x, P.jungleY(x, z) + 0.45 + 0.5 * hash(i * 5 + 3), z, 8 + 3.5 * hash(i * 5 + 4), Math.min(0.9, 1.15 * val * (0.8 + 0.2 * Math.sin(t * 0.13 + i) * mo) * (1 - 0.25 * day.noon)), CELL.soft); }
       for (let j = 0; j < 3; j++) { const i = nn - 3 + j; const u = mo ? (((t * 0.18 + j / 3) % 1)) : (j + 0.5) / 3; put(i, S.slothAt.x + 0.25 + 0.3 * u, S.slothAt.y + 0.7 + 0.9 * u, S.slothAt.z, 0.28 + 0.22 * u, Math.sin(u * Math.PI) * 0.85 * lightDay, CELL.z); }
     }
   }
@@ -275,8 +279,8 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     for (let j = 0; j < nFire; j++) {
       if (env < 0.02) { hide(iFire + j); continue; }
       const ring = j % 2; const a = (mo ? t * (ring ? -0.55 : 0.7) : 0) + (j / nFire) * TAU * 2; const r = (1.5 + 0.9 * ring + 0.35 * Math.sin(t * 0.8 + j) * mo) * (1 + 0.7 * st.fireOpen);
-      const fx = C.x + Math.cos(a) * r; const fz = C.z + Math.sin(a) * r; const far = Math.min(1.7, Math.max(0.55, Math.hypot(fx - st.camX, fz - st.camZ) / 9)); // pass 14: they keep one apparent size from near and far (a far firefly read as a speck)
-      put(iFire + j, fx, C.y + 0.25 * ring + 0.3 * Math.sin(a * 2 + t * 0.6 * mo) + 0.25 * (j % 3), fz, 1.7 * far * (0.85 + 0.2 * Math.sin(t * 3 + j * 1.7) * mo), Math.min(1, env * blink * 1.15), CELL.glow);
+      const fx = C.x + Math.cos(a) * r; const fz = C.z + Math.sin(a) * r; const far = Math.min(1.9, Math.max(0.8, Math.hypot(fx - st.camX, fz - st.camZ) / 8)); // pass 14: they keep one apparent size from near and far (a far firefly read as a speck)
+      put(iFire + j, fx, C.y + 0.25 * ring + 0.3 * Math.sin(a * 2 + t * 0.6 * mo) + 0.25 * (j % 3), fz, 2.0 * far * (0.85 + 0.2 * Math.sin(t * 3 + j * 1.7) * mo), Math.min(1, env * blink * 1.15), CELL.glow);
     }
   }
 
@@ -349,7 +353,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
       const i = iLf + j; const age = la - 0.08 * j;
       if (!mo || !(age >= 0 && age < 2.3)) { hide(i); continue; }
       const u = age / 2.3; const a0 = j * 2.1 + 0.4;
-      put(i, st.landX + Math.cos(a0) * (0.4 + 0.9 * u) + 0.25 * Math.sin(age * 3 + j), st.landY + 3.0 - 3.2 * u * (0.55 + 0.45 * u), st.landZ + Math.sin(a0) * (0.4 + 0.9 * u) + 0.2 * Math.cos(age * 2.6), 0.7, sstep(age / 0.15) * (1 - sstep((u - 0.85) / 0.15)), CELL.leaf, j % 2 ? 1 : -1);
+      put(i, st.landX + Math.cos(a0) * (0.4 + 0.9 * u) + 0.25 * Math.sin(age * 3 + j), st.landY + 3.0 - 3.2 * u * (0.55 + 0.45 * u), st.landZ + Math.sin(a0) * (0.4 + 0.9 * u) + 0.2 * Math.cos(age * 2.6), 1.2, sstep(age / 0.15) * (1 - sstep((u - 0.85) / 0.15)), CELL.leaf, j % 2 ? 1 : -1);
     }
     for (let j = 0; j < nKn; j++) {
       const i = iKn + j; const age = la - 0.12 * j;
@@ -373,12 +377,12 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     for (let j = 0; j < FUNG.length; j++) {
       const f = FUNG[j]; const i = iFung + j; const g = st.chorusK * fungusPulse(t, j, !mo);
       if (st.chorusK < 0.03) { hide(i); continue; }
-      put(i, f.x, f.y, f.z, 1.15 + 0.5 * g, Math.min(1, 0.15 + 0.85 * g) * st.chorusK, CELL.glow);
+      put(i, f.x, f.y, f.z, 1.9 + 0.8 * g, Math.min(1, 0.25 + 0.85 * g) * st.chorusK, CELL.glow);
     }
   }
 
   return {
-    pts, quarter: Q, counts: { points: N, season: nS, monkeys: nMk, capy: nCap, fire: nFire, notes: nNote }, state: st, sites: S, update, fest, festSlots: FP.length,
+    pts, quarter: Q, sloth: SL, counts: { points: N, room: room.count, season: nS, monkeys: nMk, capy: nCap, fire: nFire, notes: nNote }, state: st, sites: S, update, fest, festSlots: FP.length,
     dispose() { offs.forEach((f) => f()); scene.remove(pts); geo.dispose(); mat.dispose(); tex.dispose(); },
   };
 }
