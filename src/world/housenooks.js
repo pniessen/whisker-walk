@@ -13,7 +13,13 @@
 //   * A BUTTERFLY drifts through the solarium by day (the hour comes from the walk's own clock) and rests a while on the side table;
 //   * A JAR OF FIREFLIES glows on the cellar's crates, three lights pulsing;
 //   * A RAINBOW (rare: about one day in five, by day, the first time she has been in the hall a moment) is thrown on the hall floor by the window's glass for a few seconds, with a tiny pip.
-// Under reduced motion the duck, ladybird, butterfly and jar stand still (the same at every hour) and there is no rainbow.
+// PASS 15 (2026-11-28) goes to the rooms she rarely sees, five more small things in the same run of slots:
+//   * A SLEEPING BAT (attic; rare, about three days in ten): it hangs from a rafter, and now and then stretches both wings wide, with two red eyes, and folds up again;
+//   * A DRIP (cellar): a drop swells on a pipe, falls, and rings out on the floor with one tiny tick when she is near;
+//   * A SNAIL (the kitchen's far counter, by the pantry corner): a slow snail with an orange shell creeps along the counter and draws its eye stalks in when she comes close;
+//   * A BOUNCING BALL (the main stairs; rare, about one day in five, after a moment in the hall): a red ball bounces down the steps with small ticks and rolls out onto the hall floor, where it rests;
+//   * A MARBLE (hall closet; rare, about one day in four, after a longer moment in the hall): a blue marble rolls out of the closet's door and stops, a white glint turning on it.
+// Under reduced motion no bat, ball or marble, the drop hangs still without rings, and the snail stands still; all the same at every hour and date. Under reduced motion the duck, ladybird, butterfly and jar stand still (the same at every hour) and there is no rainbow.
 // Reduced motion: everything stands still (the fish and the bubbles at one pose, the worm half out, no plane, no friend): one picture at every hour and on every date. Lite: fewer slots. Bare rung: the pool's
 // Points are hidden in one place (render/baregate.js) and the house life does not make this at all. Pure numbers from the date (hash01), no random draw, no clock read here (the day's key comes in).
 // Sounds: optional-safe `peep` calls on the audio object (never playTune: the hall clock's strike owns that, and a co-walk counts its tunes), silent while it is muted, one event at most every 0.6 s across all of them and each quiet. Nothing is allocated per frame and nothing grows; the slots are
@@ -23,7 +29,7 @@ import { hash01 } from './builder.js';
 import { HOUSE_LEVELS } from './houseplan.js';
 
 const lvl = (id) => HOUSE_LEVELS.find((l) => l.id === id).y;
-const CELLAR = lvl('cellar'), UP = lvl('upstairs');
+const CELLAR = lvl('cellar'), UP = lvl('upstairs'), ATTIC = lvl('attic');
 const SALT = 0x6b13;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const TAU = Math.PI * 2;
@@ -39,6 +45,11 @@ export const NOOKS = Object.freeze({
   fly: Object.freeze({ x: 26, z: 7, y: 1.3, rx: 2.2, rz: 2, reach: 9, rest: Object.freeze({ x: 25.1, z: 9.9, y: 0.7 }), cycle: 70, from: 7, to: 18 }), // the solarium; it rests on the side table
   jar: Object.freeze({ x: 28.95, z: -0.85, y: CELLAR + 1.3, reach: 9 }), // on the cellar's crates (1.25 m)
   rain: Object.freeze({ chance: 0.2, wait: 3, len: 16, fade: 3, x0: 0.4, x1: 2.9, z: 8.6, from: 9, to: 16 }), // the hall floor under the south window
+  bat: Object.freeze({ chance: 0.3, x: -19.2, z: -11.2, hang: 1.45, reach: 8, cycle: 26, at: 6, len: 4 }), // the main attic's rafter
+  drip: Object.freeze({ x: 22.4, z: -8.6, top: 1.9, reach: 8, cycle: 5.5 }), // under a cellar pipe
+  snail: Object.freeze({ x: 10.9, z: -7.55, y: 0.94, span: 0.4, reach: 6, near: 2.2 }), // the kitchen's far counter (kitchen-counter-b, 0.92 m)
+  ball: Object.freeze({ chance: 0.2, wait: 3, len: 5.5, rest: 6, fade: 2, z0: -6.4, z1: 2, rise: 2.4, end: 4.3 }), // the main stair's top to the hall
+  marble: Object.freeze({ chance: 0.25, wait: 5, len: 3.5, rest: 8, fade: 2, x0: -3.6, x1: -1.0, z: 3.4 }), // out of the hall closet's door
   fade: 1.5, spacing: 0.6,
 });
 const near = (c, y0, x, z, r) => !!c && Number.isFinite(c.y) && Math.abs(c.y - y0) < 1.7 && Math.hypot(c.x - x, c.z - z) < r;
@@ -50,9 +61,11 @@ const WORM = lin([0.42, 0.85, 0.22]), WORMH = lin([0.7, 0.95, 0.3]), WHITE = lin
 const WING = lin([0.84, 0.9, 1]), WINGB = lin([0.55, 0.65, 0.95]), NOSE = lin([0.9, 0.3, 0.3]);
 const DUCK = lin([1, 0.85, 0.15]), BEAK = lin([1, 0.5, 0.1]), LADY = lin([0.92, 0.12, 0.08]), LADYH = lin([0.14, 0.12, 0.12]), WINGO = lin([1, 0.5, 0.1]), WINGP = lin([0.45, 0.55, 1]), FLYB = lin([0.25, 0.18, 0.15]);
 const JARG = lin([0.95, 0.95, 0.5]), FIRE = lin([0.75, 1, 0.3]), ARCS = [lin([1, 0.3, 0.3]), lin([1, 0.9, 0.3]), lin([0.4, 0.95, 0.4]), lin([0.4, 0.7, 1]), lin([0.75, 0.5, 1])];
+const BATC = lin([0.3, 0.22, 0.22]), BATW = lin([0.22, 0.15, 0.2]), BATE = lin([1, 0.3, 0.25]), SHELL = lin([0.85, 0.45, 0.2]), SNAILB = lin([0.72, 0.64, 0.46]), BALL = lin([0.9, 0.12, 0.12]), STRIPE = lin([1, 1, 1]), MARB = lin([0.2, 0.4, 0.95]);
+const DROP = lin([0.35, 0.65, 1]);
 const FACE = lin([0.5, 0.48, 0.5]), EAR = lin([0.32, 0.3, 0.34]), EYE = lin([0.55, 1, 0.45]);
 // how many of each, by rung (high, low, lite)
-const COUNTS = { fishA: [2, 2, 2], fishB: [2, 0, 0], tankBubbles: [4, 3, 2], bathBubbles: [6, 4, 2], worm: [4, 4, 0], wormEyes: [2, 1, 0], plane: [4, 4, 3], friend: [5, 4, 0], duck: [3, 3, 2], lady: [2, 2, 1], fly: [3, 3, 2], jar: [4, 3, 2], rain: [5, 5, 3] };
+const COUNTS = { fishA: [2, 2, 2], fishB: [2, 0, 0], tankBubbles: [4, 3, 2], bathBubbles: [6, 4, 2], worm: [4, 4, 0], wormEyes: [2, 1, 0], plane: [4, 4, 3], friend: [5, 4, 0], duck: [3, 3, 2], lady: [2, 2, 1], fly: [3, 3, 2], jar: [4, 3, 2], rain: [5, 5, 3], bat: [5, 3, 0], drip: [3, 3, 2], snail: [4, 2, 2], ball: [2, 2, 1], marble: [2, 2, 1] };
 
 const T = (list, dur = 0.06) => Object.freeze(list.map(([freq, at]) => Object.freeze({ freq, at, dur })));
 const POP = T([[2093, 0]], 0.04), WHEE = T([[784, 0], [988, 0.14], [880, 0.3]], 0.1), BLIP = T([[1318, 0], [1760, 0.06]], 0.04), MEW = T([[1175, 0], [1568, 0.18], [1318, 0.34]], 0.14), PIP = T([[1568, 0], [1976, 0.08]], 0.05);
@@ -83,7 +96,26 @@ export function nooksPlan(rung = 0) {
   add('flyWing', 0, Y.x, Y.y, Y.z, 0.7, WINGO, 1); add('flyWing', 1, Y.x, Y.y, Y.z, 0.7, WINGP, 1); if (COUNTS.fly[rung] > 2) add('flyBody', 0, Y.x, Y.y, Y.z, 0.14, FLYB, 1);
   for (let i = 0; i < COUNTS.jar[rung]; i++) add(i === 0 ? 'jarGlow' : 'jarFly', i, J.x, J.y, J.z, i === 0 ? 1.7 : 0.4, i === 0 ? JARG : FIRE, i === 0 ? 0.5 : 1, i === 0 ? 0 : 0.7, 1.7 + 0.8 * i);
   for (let i = 0; i < COUNTS.rain[rung]; i++) add('rain', i, NOOKS.rain.x0, 0.04, NOOKS.rain.z, 1.5, ARCS[COUNTS.rain[rung] < 5 ? i * 2 : i], 0.75);
+  const BT = NOOKS.bat, DR = NOOKS.drip, SN = NOOKS.snail, BL = NOOKS.ball, MB = NOOKS.marble;
+  [['batBody', BATC, 1.1, 1], ['batWing', BATW, 0.9, 1], ['batWing', BATW, 0.9, 1], ['batEye', BATE, 0.24, 1], ['batEye', BATE, 0.24, 1]].slice(0, COUNTS.bat[rung]).forEach(([kd, c, z, g], i) => add(kd, kd === 'batBody' ? 0 : i - (kd === 'batEye' ? 3 : 1), BT.x, ATTIC + BT.hang, BT.z, z, c, g));
+  [['dripDrop', DROP, 0.7, 1], ['dripRing', DROP, 0.6, 0.7], ['dripRing', DROP, 0.6, 0.7]].slice(0, COUNTS.drip[rung]).forEach(([kd, c, z, g], i) => add(kd, Math.max(0, i - 1), DR.x, CELLAR + 0.03, DR.z, z, c, g));
+  [['snailShell', SHELL, 0.8, 1], ['snailBody', SNAILB, 0.56, 1], ['snailStalk', SNAILB, 0.14, 1], ['snailStalk', SNAILB, 0.14, 1]].slice(0, COUNTS.snail[rung]).forEach(([kd, c, z, g], i) => add(kd, Math.max(0, i - 2), SN.x, SN.y, SN.z, z, c, g));
+  [['ballBody', BALL, 0.9, 1], ['ballStripe', STRIPE, 0.38, 1]].slice(0, COUNTS.ball[rung]).forEach(([kd, c, z, g], i) => add(kd, i, 0, 0, BL.z0, z, c, g));
+  [['marble', MARB, 0.5, 1], ['marbleGlint', STRIPE, 0.18, 1]].slice(0, COUNTS.marble[rung]).forEach(([kd, c, z, g], i) => add(kd, i, MB.x0, 0.1, MB.z, z, c, g));
   return out;
+}
+
+/** whether this date has the attic bat (about three in ten), the stair ball (one in five) and the closet marble (one in four). Pure. */
+export const batDay = (dayKey) => hash01(dayKey, 37, SALT) < NOOKS.bat.chance;
+export const ballDay = (dayKey) => hash01(dayKey, 39, SALT) < NOOKS.ball.chance;
+export const marbleDay = (dayKey) => hash01(dayKey, 41, SALT) < NOOKS.marble.chance;
+
+/** where the ball is at u in 0..1 (down the stair, then the hall floor); writes { x, y, z, bounce } into `o`. Pure. */
+export function ballAt(u, o = { x: 0, y: 0, z: 0, bounce: 0 }) {
+  const B = NOOKS.ball, k = Math.min(1, Math.max(0, u)), z = B.z0 + (B.end - B.z0) * (1 - (1 - k) ** 1.5);
+  const floor = B.rise * Math.min(1, Math.max(0, (B.z1 - z) / (B.z1 - B.z0))), f = frac(k * 7), roll = k > 0.88;
+  o.x = 0.5 * Math.sin(k * 5); o.z = z; o.y = floor + 0.14 + (roll ? 0 : 0.3 * (1 - k) * 4 * f * (1 - f)); o.bounce = f;
+  return o;
 }
 
 /** whether this date has the rainbow (about one in five). Pure. */
@@ -107,8 +139,8 @@ export function planeAt(u, o = { x: 0, y: 0, z: 0, dx: 0, dz: 1 }) {
  */
 export function createHouseNooks({ voice = null, audio = null, reducedMotion = false, low = false, lite = false, dayKey = 0, now = null } = {}) {
   const rung = lite ? 2 : low ? 1 : 0, motion = !reducedMotion;
-  const out = { tank: 0, bath: 0, worm: 0, plane: 0, friend: 0, wormOut: 0, friendUp: 0, lady: 0, fly: 0, jar: 0, flyRest: 0, rainUp: 0 };
-  const st = { clock: 0, t: 0, placed: 0, fishX: [0, 0], fishDir: [1, -1], pops: 0, blips: 0, planes: 0, friends: 0, worms: 0, planeAge: -1, planeDone: false, planeNear: 0, friendAge: -1, friendDone: false, friendNear: 0, soundAt: -9, wormOn: false, ladyPh: 0.7, duckNear: false, duckAt: -99, hour: 12, hourAt: -9, rainAge: -1, rainDone: false, rainNear: 0, rains: 0, squeaks: 0 };
+  const out = { tank: 0, bath: 0, worm: 0, plane: 0, friend: 0, wormOut: 0, friendUp: 0, lady: 0, fly: 0, jar: 0, flyRest: 0, rainUp: 0, bat: 0, batOpen: 0, drip: 0, snail: 0, stairs: 0 };
+  const st = { clock: 0, t: 0, placed: 0, fishX: [0, 0], fishDir: [1, -1], pops: 0, blips: 0, planes: 0, friends: 0, worms: 0, planeAge: -1, planeDone: false, planeNear: 0, friendAge: -1, friendDone: false, friendNear: 0, soundAt: -9, wormOn: false, ladyPh: 0.7, duckNear: false, duckAt: -99, hour: 12, hourAt: -9, rainAge: -1, rainDone: false, rainNear: 0, rains: 0, squeaks: 0, ballAge: -1, ballDone: false, ballNear: 0, balls: 0, ballF: 0, marbleAge: -1, marbleDone: false, marbleNear: 0, marbles: 0, dripAt: -1, batForce: false };
   const slots = nooksPlan(rung).slice(0, voice?.nooks?.length ?? 0);
   const fx = voice?.nooks ?? [];
   slots.forEach((s, i) => { const f = fx[i]; Object.assign(f, { x: s.bx, y: s.by, z: s.bz, size: s.size, rgb: s.rgb, g: 0, fl: motion ? s.fl : 0, fw: s.fw, ph: i * 1.3, on: 0 }); s.f = f; });
@@ -116,7 +148,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   const say = (_notes, v) => { try { if (audio && !audio.isMuted?.() && st.clock - st.soundAt >= NOOKS.spacing) { st.soundAt = st.clock; audio.peep?.(v); return true; } } catch { /* the walk's audio only, and optional */ } return false; };
   const tankN = slots.filter((s) => s.kind === 'tankBubble').length, bathN = slots.filter((s) => s.kind === 'bathBubble').length;
   const prevU = new Float64Array(8);
-  const P = { x: 0, y: 0, z: 0, dx: 0, dz: 1 };
+  const P = { x: 0, y: 0, z: 0, dx: 0, dz: 1 }, Q = { x: 0, y: 0, z: 0, bounce: 0 };
   const place = (s, on, g, x = s.bx, y = s.by, z = s.bz) => { const f = s.f; f.on = on; f.g = on > 0 ? g : 0; f.x = x; f.y = y; f.z = z; };
 
   function tank(cat, dt) {
@@ -242,7 +274,63 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     for (let k = 0; k < n; k++) { const f = n > 1 ? k / (n - 1) : 0; place(sRain[k], on * (env > 0.02 ? 1 : 0), 0.75 * env, R.x0 + (R.x1 - R.x0) * f + (a > 0 ? 0.03 * a : 0), 0.04, R.z - 0.4 * Math.sin(Math.PI * f)); }
   }
 
+  const sBat = slotsOf('batBody').concat(slotsOf('batWing'), slotsOf('batEye')), sDrip = slotsOf('dripDrop').concat(slotsOf('dripRing')), sSnail = slotsOf('snailShell').concat(slotsOf('snailBody'), slotsOf('snailStalk'));
+  const sBall = slotsOf('ballBody').concat(slotsOf('ballStripe')), sMarble = slotsOf('marble').concat(slotsOf('marbleGlint'));
+
+  function bat() {
+    const B = NOOKS.bat, on = out.bat * (motion && (st.batForce || batDay(dayKey)) ? 1 : 0), ph = motion ? st.t % B.cycle : 0, e = sst((ph - B.at) / 0.8) * sst((B.at + B.len - ph) / 0.8); out.batOpen = on > 0 ? e : 0;
+    for (let k = 0; k < sBat.length; k++) {
+      const s = sBat[k], y = ATTIC + B.hang;
+      if (s.kind === 'batBody') place(s, on, 1, B.x, y, B.z);
+      else if (s.kind === 'batWing') place(s, on, 1, B.x + (s.k ? 1 : -1) * (0.06 + 0.34 * e), y + 0.04 - 0.1 * e, B.z);
+      else place(s, e > 0.4 ? on : 0, 1, B.x + (s.k ? 0.05 : -0.05), y - 0.1, B.z - 0.07);
+    }
+  }
+
+  function drip(dt) {
+    const D = NOOKS.drip, on = out.drip, t = st.t, ph = motion ? t % D.cycle : 0, y0 = CELLAR + D.top, fl = 3.5, land = 4.1;
+    const fall = ph < fl ? 0 : ph < land ? (ph - fl) / (land - fl) : 1;
+    if (motion && on > 0.5 && ph >= land && st.dripAt !== Math.floor(t / D.cycle) && dt > 0) { st.dripAt = Math.floor(t / D.cycle); say(BLIP, 0.04); }
+    for (let k = 0; k < sDrip.length; k++) {
+      const s = sDrip[k];
+      if (s.kind === 'dripDrop') { const hang = motion ? 0.4 + 0.3 * sst(ph / fl) : 0.55; place(s, ph < land || !motion ? on : 0, 1, D.x, y0 - fall * fall * (D.top - 0.05), D.z); s.f.size = hang; }
+      else { const u = (ph - land - 0.25 * s.k) / 1.2; place(s, motion && u > 0 && u < 1 ? on : 0, 0.5 * (1 - u) * sst(u * 8), D.x, CELLAR + 0.03, D.z); s.f.size = 0.5 + 1.1 * u; }
+    }
+  }
+
+  function snail(cat) {
+    const S = NOOKS.snail, on = out.snail, t = st.t, close = near(cat, 0, S.x, S.z, S.near), a = motion ? 0.045 * t : 0, x = S.x + S.span * Math.sin(a), dir = motion ? (Math.cos(a) >= 0 ? 1 : -1) : 1;
+    for (let k = 0; k < sSnail.length; k++) {
+      const s = sSnail[k];
+      if (s.kind === 'snailShell') place(s, on, 1, x - dir * 0.02, S.y + 0.07, S.z);
+      else if (s.kind === 'snailBody') place(s, on, 1, x + dir * 0.03, S.y + 0.03, S.z);
+      else { place(s, on, 1, x + dir * (close ? 0.07 : 0.1), S.y + (close ? 0.05 : 0.09), S.z + (s.k ? 0.025 : -0.025)); }
+    }
+  }
+
+  function ball() {
+    const B = NOOKS.ball, a = st.ballAge, on = out.stairs, flying = a >= 0 && a < B.len, u = a >= 0 ? Math.min(1, a / B.len) : 0;
+    ballAt(u, Q);
+    const fade = a < 0 ? 0 : a < B.len + B.rest ? 1 : Math.max(0, 1 - (a - B.len - B.rest) / B.fade);
+    if (flying && Q.bounce < st.ballF && u < 0.88) say(PIP, 0.05);
+    st.ballF = flying ? Q.bounce : 1;
+    for (let k = 0; k < sBall.length; k++) { const s = sBall[k]; place(s, on * (fade > 0 ? 1 : 0), fade, Q.x + (s.kind === 'ballStripe' ? 0.04 : 0), Q.y + (s.kind === 'ballStripe' ? 0.07 : 0), Q.z - (s.kind === 'ballStripe' ? 0.05 : 0)); }
+  }
+
+  function marble() {
+    const M = NOOKS.marble, a = st.marbleAge, on = out.plane, u = a >= 0 ? Math.min(1, a / M.len) : 0, x = M.x0 + (M.x1 - M.x0) * (1 - (1 - u) ** 2);
+    const fade = a < 0 ? 0 : a < M.len + M.rest ? 1 : Math.max(0, 1 - (a - M.len - M.rest) / M.fade), spin = a * (1 - u) * 14;
+    for (let k = 0; k < sMarble.length; k++) { const s = sMarble[k]; place(s, on * (fade > 0 ? 1 : 0), fade, x + (s.kind === 'marbleGlint' ? 0.05 * Math.cos(spin) : 0), 0.1 + (s.kind === 'marbleGlint' ? 0.06 + 0.03 * Math.sin(spin) : 0), M.z - (s.kind === 'marbleGlint' ? 0.05 : 0)); }
+  }
+
   function events(dt, cat) {
+    { const B = NOOKS.ball, M = NOOKS.marble, H2 = NOOKS.plane.hall;
+      const inH = Number.isFinite(cat.y) && Math.abs(cat.y) < 1.6 && cat.x >= H2.minX && cat.x <= H2.maxX && cat.z >= H2.minZ && cat.z <= H2.maxZ;
+      if (st.ballAge >= 0) { st.ballAge += dt; if (st.ballAge >= B.len + B.rest + B.fade) st.ballAge = -1; }
+      else { st.ballNear = inH ? st.ballNear + dt : 0; if (motion && !st.ballDone && ballDay(dayKey) && st.ballNear >= B.wait && sBall.length) { st.ballDone = true; st.ballAge = 0; st.balls++; st.ballF = 1; } }
+      if (st.marbleAge >= 0) { st.marbleAge += dt; if (st.marbleAge >= M.len + M.rest + M.fade) st.marbleAge = -1; }
+      else { st.marbleNear = inH ? st.marbleNear + dt : 0; if (motion && !st.marbleDone && marbleDay(dayKey) && st.marbleNear >= M.wait && sMarble.length) { st.marbleDone = true; st.marbleAge = 0; st.marbles++; say(PIP, 0.04); } }
+    }
     const N = NOOKS.plane, hall = N.hall, F = NOOKS.friend;
     if (st.planeAge >= 0) { st.planeAge += dt; if (st.planeAge >= N.len + N.rest + N.fade) st.planeAge = -1; }
     else {
@@ -271,7 +359,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   return {
     out, state: st, slots,
     /** the picture page's and tests' hand: 'plane' or 'friend' starts that moment now, `age` s in. */
-    force(kind, age = 0) { if (!motion) return; if (kind === 'plane') { st.planeDone = true; st.planeAge = age; st.planes++; } else if (kind === 'rainbow') { st.rainDone = true; st.rainAge = age; st.rains++; } else if (kind === 'friend') { st.friendDone = true; st.friendAge = age; st.friends++; } },
+    force(kind, age = 0) { if (!motion) return; if (kind === 'plane') { st.planeDone = true; st.planeAge = age; st.planes++; } else if (kind === 'rainbow') { st.rainDone = true; st.rainAge = age; st.rains++; } else if (kind === 'friend') { st.friendDone = true; st.friendAge = age; st.friends++; } else if (kind === 'ball') { st.ballDone = true; st.ballAge = age; st.balls++; st.ballF = 1; } else if (kind === 'marble') { st.marbleDone = true; st.marbleAge = age; st.marbles++; } else if (kind === 'bat') { st.batForce = true; st.t = NOOKS.bat.at + age; } },
     update(dt, cat) {
       if (!voice || !(dt >= 0) || !cat || !Number.isFinite(cat.y)) return out;
       if (dt > 0) { st.clock += dt; if (motion) st.t += dt; }
@@ -287,8 +375,12 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
       out.lady = at(near(cat, 0, NOOKS.lady.x, NOOKS.lady.z, NOOKS.lady.reach), out.lady);
       out.fly = at(day && near(cat, 0, NOOKS.fly.x, NOOKS.fly.z, NOOKS.fly.reach), out.fly);
       out.jar = at(near(cat, CELLAR, NOOKS.jar.x, NOOKS.jar.z, NOOKS.jar.reach), out.jar);
+      out.bat = at(near(cat, ATTIC, NOOKS.bat.x, NOOKS.bat.z, NOOKS.bat.reach), out.bat);
+      out.drip = at(near(cat, CELLAR, NOOKS.drip.x, NOOKS.drip.z, NOOKS.drip.reach), out.drip);
+      out.snail = at(near(cat, 0, NOOKS.snail.x, NOOKS.snail.z, NOOKS.snail.reach), out.snail);
+      out.stairs = at(Number.isFinite(cat.y) && cat.y > -1 && cat.y < 3 && Math.abs(cat.x) < 7 && cat.z > -8 && cat.z < 13, out.stairs);
       if (dt > 0) events(dt, cat);
-      tank(cat, dt); bath(cat); worm(cat); plane(dt); friend(); duck(cat); lady(cat, dt); butterfly(); jar(); rainbow();
+      tank(cat, dt); bath(cat); worm(cat); plane(dt); friend(); duck(cat); lady(cat, dt); butterfly(); jar(); rainbow(); bat(); drip(dt); snail(cat); ball(); marble();
       return out;
     },
     counts: { slots: slots.length },
