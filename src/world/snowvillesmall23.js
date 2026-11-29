@@ -5,7 +5,7 @@
 // Day and night alike (darker at night). Reduced motion = still (float at rest, no ripple, mittens straight); identical at every hour and date. Lite = no ripple, two mittens. Draws no random number, reads no clock (time as `t`,
 // the hour's dusk as `night`). No sound.
 import * as P from './snowvilleplan.js';
-import { sm, cellPen, slotKit } from './snowvillesmallkit.js';
+import { sm, cellPen, slotKit, count } from './snowvillesmallkit.js';
 import { CELLS as PREV } from './snowvillesmall22.js';
 export const HOLE = PREV; export const ROD = PREV + 1; export const FLOAT = PREV + 2; export const RIPPLE = PREV + 3; export const LINE = PREV + 4; export const MITT = PREV + 5; export const CELLS = PREV + 6; // (pass 23's atlas cells, after pass 22's)
 
@@ -30,7 +30,7 @@ export function drawSmall23Cells(g) {
   at(MITT, () => { L(32, 2, 32, 9, 1.5, 150); E(31, 24, 9, 12.5, 255); E(19, 27, 4, 6, 255, -0.5); T([22, 31, 40, 31, 40, 39, 22, 39], 170); });
 }
 
-export function small23Count(rung = 'high') { return createSmall23({ put: () => {}, rung, dry: true }).count; }
+export const small23Count = count(createSmall23);
 export function createSmall23({ put, rung = 'high', motion = true, dry = false }) {
   const N = rung === 'lite' ? 6 : 8; const st = { count: N, shown: { all: 0 }, pos: { hx: 0, hy: 0, hz: 0, lx: 0, ly: 0, lz: 0 }, dip: 0 };
   if (dry) return { count: N, offsets: { all: 0 }, state: st };

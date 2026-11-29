@@ -7,8 +7,7 @@
 // Reduced motion = still (the squirrel sits by the fir, the clump rests on its branch; no turn, no run, no fall, no puff, no tick); identical at every hour and date. Lite = a smaller puff. Draws no random number, reads no clock
 // (time as `t`). Pooled: nothing grows; the chitter is a one-shot under the chime voice cap. Colours are darker and bluer than they look (the layer blends normally).
 import * as P from './snowvilleplan.js';
-import { sm, cellPen, slotKit } from './snowvillesmallkit.js';
-import { takeVoice, soundCtx } from './snowvillesound.js';
+import { sm, cellPen, slotKit, count, blip, ping, SHADE } from './snowvillesmallkit.js';
 import { DOT, BALL } from './snowvilletales.js';
 export const EAR = 16; export const SQUIRREL = 17; export const CELLS = 18; // (pass 18's atlas cells: a bunny's ear, a squirrel sitting up; drawn facing screen-right, a negative number mirrors)
 
@@ -16,7 +15,7 @@ export const SMALL18 = Object.freeze({
   squirrel: Object.freeze({ x: -10.6, z: 21.4, tx: -11.5, tz: 22.35, scare: 3.2, back: 6, look: 6.5, up: 0.5 }), // (it sits out on the open snow by the scatter fir at the west cottages; its run ends at the edge of the fir's skirt, in plain view, and the fade is there; pass 19 moved it out from under the boughs)
   clump: Object.freeze({ dx: 0.9, dz: 1.4, out: 0.9, at: 0.31, gap: 34, first: 14, near: 6, fall: 0.8, burst: 2.2, puffs: 5, puffsLite: 3 }), // (a branch of the village fir, SQUARE_FIR; offsets from its trunk)
 });
-const RUST = [0.46, 0.2, 0.06]; const SNOW = [0.55, 0.66, 0.97]; const WH = [0.88, 0.92, 1]; const SHADE = [0.36, 0.48, 0.82];
+const RUST = [0.46, 0.2, 0.06]; const SNOW = [0.55, 0.66, 0.97]; const WH = [0.88, 0.92, 1];
 
 /** The clump `u` seconds after it left its branch: { y (0 = on the branch .. 1 = on the ground), puff (0 .. 1 over the burst), back (0 .. 1 the branch gathers snow again) }. Pure. */
 export function clumpAt(u) {
@@ -39,13 +38,10 @@ export function drawSmall18Cells(g) {
 
 // ---- sound (optional: nothing without a real, unmuted audio object; one chime voice under the cap) ----------------------------------------------------------------------------------------------------
 export function squirrelChitter(audio, k = 0, gain = 1) { // four tiny dry ticks, quick
-  const ac = soundCtx(audio); if (!ac || !takeVoice(ac, 0.45)) return false;
-  const now = ac.currentTime; const o = ac.createOscillator(); const g = ac.createGain(); o.type = 'triangle';
-  for (let i = 0; i < 4; i++) { const s = now + i * 0.07; o.frequency.setValueAtTime(2300 + 140 * ((k + i) % 3), s); g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.004 * gain + 0.0001, s + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.05); }
-  o.connect(g); g.connect(audio.getMaster?.() ?? ac.destination); o.start(now); o.stop(now + 0.4); return true;
+  return blip(audio, 0.45, 'triangle', 0.4, (fr, gp, now) => { for (let i = 0; i < 4; i++) { const s = now + i * 0.07; fr.setValueAtTime(2300 + 140 * ((k + i) % 3), s); ping(gp, s, 0.004 * gain, 0.008, 0.05); } });
 }
 
-export function small18Count(rung = 'high') { return createSmall18({ put: () => {}, rung, dry: true }).count; }
+export const small18Count = count(createSmall18);
 export function createSmall18({ put, audio = null, rung = 'high', motion = true, rich = false, dry = false }) {
   const lite = rung === 'lite'; const nP = lite ? SMALL18.clump.puffsLite : SMALL18.clump.puffs;
   const o = {}; let N = 0; const take = (k, c) => { o[k] = N; N += c; }; take('sq', 1); take('clump', 2 + nP);

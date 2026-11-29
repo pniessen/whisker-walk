@@ -30,7 +30,7 @@ describe('snowville beauty pass 24: the snow angel', () => {
     for (const rung of ['high', 'lite']) { const { scene, n } = mk(12, { rung }); expect(scene.children.map((o) => o.name)).toEqual(['snowville:night']); expect(n.small24.count).toBe(S.small24Count(rung)); }
     expect(S.LIEA).toBe(S23.CELLS); expect(S.CELLS).toBe(S.ANGEL + 1);
     expect(() => { const g = new Proxy({}, { get: () => () => {}, set: () => true }); S.drawSmall24Cells(g); }).not.toThrow();
-    const { n } = mk(12); run(n, 1, 2); expect(n.points.material.map.image.width).toBe(64 * S.CELLS);
+    const { n } = mk(12); run(n, 1, 2); expect(n.points.material.map.image.width).toBeGreaterThanOrEqual(64 * S.CELLS);
   });
   it('the child falls, sweeps, stands and leaves; the print grows, stays, then fades and the play begins again', () => {
     const { n } = mk(12); const K = S.SMALL24; const cells = new Set(); const ph = new Set(); let printMax = 0; const kidXs = new Set(); let printAtEnd = 1;

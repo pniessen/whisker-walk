@@ -5,7 +5,7 @@
 // Day and night alike (darker at night). Reduced motion = the print alone, still; identical at every hour and date. Lite = the child lies still, no sweeping. Draws no random number, reads no clock (time
 // as `t`, the hour's dusk as `night`). No sound.
 import * as P from './snowvilleplan.js';
-import { sm, cellPen, slotKit } from './snowvillesmallkit.js';
+import { sm, cellPen, slotKit, count } from './snowvillesmallkit.js';
 import { CELLS as PREV } from './snowvillesmall23.js';
 export const LIEA = PREV; export const LIEB = PREV + 1; export const KID = PREV + 2; export const ANGEL = PREV + 3; export const CELLS = PREV + 4; // (pass 24's atlas cells, after pass 23's)
 
@@ -24,7 +24,7 @@ export function drawSmall24Cells(g) {
   at(ANGEL, () => { E(13, 50, 5.5, 4.8, 255); T([22, 50, 8, 37, 31, 42], 255); T([22, 50, 8, 63, 31, 58], 255); T([28, 50, 59, 40, 59, 60], 255); });
 }
 
-export function small24Count(rung = 'high') { return createSmall24({ put: () => {}, rung, dry: true }).count; }
+export const small24Count = count(createSmall24);
 export function createSmall24({ put, rung = 'high', motion = true, dry = false }) {
   const st = { count: 2, shown: { all: 0 }, pos: { x: 0, y: 0, z: 0 }, phase: 0 };
   if (dry) return { count: 2, offsets: { all: 0 }, state: st };
