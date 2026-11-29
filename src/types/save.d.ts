@@ -204,3 +204,398 @@ export interface DiscoveryProgression {
   addPoints(points: number): unknown;
   recordFeat?(type: string): unknown;
 }
+
+// ============================================================================
+// ---- Wave 2: progression.js / customcats.js / enemies.js / fightmoves.js ----
+// ============================================================================
+
+// ---- customcats.js ---------------------------------------------------------
+/** A cleaned cat look (sanitizeLook). `scar` appears only when set (never 'none'). */
+export interface CatLook {
+  coat: string;
+  marks: string;
+  pattern: string;
+  fur: string;
+  eyes: string;
+  size: number;
+  scar?: string;
+}
+/** One of her own cats (sanitizeCustomCats). `catRole` appears only off the default role. */
+export interface CustomCat {
+  /** 'mine1'..'mine5' */
+  id: string;
+  name: string;
+  personality: string;
+  look: CatLook;
+  catRole?: CatRole;
+}
+/** What activeCat() reports: a custom cat's preset breed and look, or the equipped preset. */
+export interface ActiveCat {
+  breed: string;
+  look: CatLook | null;
+  name: string;
+  custom: string | null;
+}
+export interface OwnRecord {
+  cat: CustomCat;
+  stored: CatRole;
+  walks: number;
+}
+export interface OwnRole {
+  id: string;
+  role: string | null;
+  scale: number;
+  name: string;
+  stem: number | null;
+}
+/** The facts the special roles ask of her game. */
+export interface RoleFacts {
+  walks: number;
+  homeGroup: boolean;
+  adopted: boolean;
+}
+export interface CatProfileFields {
+  breed: string;
+  accessories: Record<string, unknown>;
+}
+/** A palette entry of customcats.js. */
+export interface Swatch {
+  readonly hex: number;
+  readonly belly?: number;
+  readonly label: string;
+}
+
+// ---- fightmoves.js ---------------------------------------------------------
+export interface FightMove {
+  readonly id: string;
+  readonly name: string;
+  readonly short: string;
+  /** a CLUES key, or 'any' */
+  readonly answers: string;
+  readonly action: string;
+  readonly earnAt: number;
+  /** paw points, or null when it can only be earned */
+  readonly price: number | null;
+  readonly hint: string;
+  readonly when: string | null;
+}
+/** The slice of a session that takeMoveLines reads and clears. */
+export interface MoveLineSession {
+  moveLines?: string[] | null;
+}
+
+// ---- enemies.js ------------------------------------------------------------
+/** What createEnemyWalkLog persists for a walk (snapshot) and accepts back. */
+export interface EnemyWalkSnapshot {
+  scuffled: string[];
+  forgiven: string[];
+}
+export interface EnemyWalkLog {
+  snapshot(): EnemyWalkSnapshot;
+  allowScuffle(name: unknown): boolean;
+  scuffleCount(): number;
+  markForgiven(name: unknown): void;
+  wasForgiven(name: unknown): boolean;
+}
+
+// ---- progression.js: the save state ----------------------------------------
+export interface Friend {
+  breed: string;
+  greets: number;
+  /** 'walk-<ms>' stamp of the last greet, or null */
+  lastWalk: string | null;
+}
+export interface Streak {
+  /** YYYY-MM-DD or null */
+  last: string | null;
+  count: number;
+}
+export interface Race {
+  date: string | null;
+  area: string | null;
+  bestMs: number | null;
+}
+export interface MoonState {
+  step: number;
+  cells: number;
+  /** -1 none */
+  stamp: number;
+  scope: number;
+  jump: Record<string, number>;
+  relay: number;
+}
+export interface ReefState {
+  step: number;
+  shells: number;
+  album: number;
+  lab: number;
+  wreck: number;
+}
+export interface CrystalState {
+  step: number;
+  sparks: number;
+  album: number;
+  forge: number;
+  songs: number;
+  deep: number;
+  chimes: number;
+}
+export interface SnowvilleState {
+  step: number;
+  candles: number;
+  album: number;
+}
+export interface TreehouseState {
+  step: number;
+  letters: number;
+  album: number;
+}
+export interface JungleState {
+  step: number;
+  fruit: number;
+  album: number;
+}
+export interface DenState {
+  owned: string[];
+  /** spot id -> item id */
+  placed: Record<string, string>;
+}
+/** A gift tucked away at a scenic spot. */
+export interface Gift {
+  area: string;
+  spot: string;
+}
+export interface Equipped {
+  cat: string;
+  collar: string | null;
+  head: string | null;
+  face: string | null;
+  neck: string | null;
+  body: string | null;
+  back: string | null;
+  feet: string | null;
+  custom: string | null;
+}
+export interface Unlocked {
+  cats: string[];
+  accessories: string[];
+  areas: string[];
+}
+export interface ClanName {
+  name: string | null;
+  adopted: boolean;
+  /** position of the title's word; present only once a name is set */
+  word?: number;
+}
+export interface ClanPick {
+  mine: string | null;
+  partner: string | null;
+  partnerId: string | null;
+}
+/** The two den-role verdicts, each a stray name or null. */
+export interface ClanRoles {
+  medicine: string | null;
+  deputy: string | null;
+}
+export type TutorialFirst = null | 'part' | 'done' | 'skipped' | 'old';
+export interface Tutorial {
+  first: TutorialFirst;
+  camp: boolean;
+  /** hint id -> times shown */
+  hints: Record<string, number>;
+  told: { thing: string | null; visits: number };
+  guide?: string;
+  gift?: true;
+}
+/** Facts about the rest of a cleaned save that sanitizeTutorial reads. */
+export interface TutorialFacts {
+  walked?: boolean;
+  earned?: boolean;
+  homeWalked?: boolean;
+}
+/** The save state: what sanitizeState/defaultState produce and createProgression holds. */
+export interface State {
+  version: number;
+  points: number;
+  /** area id -> completed walks */
+  walks: Record<string, number>;
+  unlocked: Unlocked;
+  equipped: Equipped;
+  customCats: CustomCat[];
+  moreCatSlots: boolean;
+  outfits: Outfit[];
+  usage: Usage;
+  area: string;
+  lifetimePoints: number;
+  bestWalk: number;
+  /** stray name -> greet record */
+  friends: Record<string, Friend>;
+  petName: string | null;
+  /** journal type -> count */
+  journal: Record<string, number>;
+  golden: string[];
+  streak: Streak;
+  kitten: { stage: number };
+  race: Race;
+  moon: MoonState;
+  reef: ReefState;
+  crystal: CrystalState;
+  snowville: SnowvilleState;
+  treehouse: TreehouseState;
+  jungle: JungleState;
+  den: DenState;
+  skills: string[];
+  /** feat type -> lifetime tally */
+  feats: Record<string, number>;
+  duskWalks: number;
+  fightsWon: number;
+  /** FIGHT_MOVE_IDS entries, catalogue order */
+  fightMoves: string[];
+  /** preset or custom cat key -> its scars */
+  scars: Record<string, Scar[]>;
+  scarredIntruders: ScarredIntruder[];
+  gifts: Gift[];
+  /** names of the strays that are cross with her (the grudges) */
+  grudges: string[];
+  colony: Colony;
+  clanRoles: ClanRoles;
+  clan: ClanName;
+  marks: Marks;
+  retired: string[];
+  redeemed: string[];
+  visits: number;
+  visitPrizesSeen: number;
+  visitPrizePending: string | null;
+  mapMode: 'north' | 'turn';
+  edition: string;
+  wordSet: 'on' | 'off' | null;
+  clanPick: ClanPick;
+  keptOffers: string[];
+  tutorial: Tutorial;
+  foundWear: string[];
+  events: string[];
+  /** holiday key -> bitmask of earned pieces */
+  holidays: Record<string, number>;
+  /** holiday key -> finds kept */
+  holidayFinds: Record<string, number>;
+  sleepingCats: CustomCat[];
+}
+export interface Rank {
+  at: number;
+  title: string;
+}
+export interface RankInfo {
+  title: string;
+  next: Rank | null;
+}
+/** What the cloud "Load from cloud" preview shows of a save. */
+export interface SavePreview {
+  rank: string;
+  points: number;
+  lifetimePoints: number;
+  bestWalk: number;
+}
+export interface LoadedState {
+  state: State;
+  changed: boolean;
+  farewell: string | null;
+  failed?: boolean;
+  keepMain?: boolean;
+}
+/** A copy of a raw save kept beside the save: { at, raw }. */
+export interface SaveBackup {
+  at: number | null;
+  raw: string;
+}
+export type BackupKind = 'unreadable' | 'reset' | 'cloud' | 'merge' | 'restore';
+export interface BackupInfo {
+  kind: string;
+  at: number | null;
+  newer: boolean;
+  restorable: boolean;
+  points: number | null;
+  lifetimePoints: number | null;
+}
+/** localStorage, or a stand-in with the same three calls. */
+export interface SaveStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem?(key: string): void;
+}
+export interface WalkOpts {
+  dusk?: boolean;
+  countArea?: boolean;
+}
+export interface CustomCatInput {
+  name?: string;
+  personality?: string;
+  look?: unknown;
+}
+/** A reward a redeem code carries. */
+export interface RedeemReward {
+  points?: number;
+  cats?: string[];
+  accessories?: string[];
+  areas?: string[];
+  events?: string[];
+  confetti?: boolean;
+}
+export interface RedeemItem {
+  kind: string;
+  id: string;
+  name: string;
+  owned: boolean;
+  refund: number;
+}
+export type RedeemResult =
+  | { ok: false; reason: 'bad-hash' | 'used' }
+  | { ok: true; items: RedeemItem[]; points: number; events?: string[]; confetti?: true };
+export interface VisitResult {
+  visits: number;
+  milestone: null | {
+    visit: number;
+    index: number;
+    style: VisitStyle;
+    prize: { id: string; name: string; slot: string; isNew: boolean };
+  };
+}
+export type GreetRung = 'met' | 'friend' | 'best';
+export type FriendLevel = GreetRung | 'none';
+export interface HolidayFindResult {
+  count: number;
+  done: boolean;
+  earned: boolean;
+}
+export interface FairWinResult {
+  first: boolean;
+  prize: string | null;
+  worn: boolean;
+}
+export interface ColonyFeedResult {
+  result: CanFeedResult | string;
+  tamedNow: boolean;
+  progress: TamingProgress | null;
+}
+/** A walk-time shown-set for markColonySeen. */
+export interface ColonyShown {
+  feedKeys?: string[];
+  tamed?: string[];
+  trades?: number[];
+  day?: string | null;
+}
+/** A value read from a save file, a cloud payload or the wire: every field is re-checked before use. */
+export type Untrusted = any;
+/** feedColonyCat's argument: the cat fed, who fed it, and where. */
+export interface FedCat {
+  name?: string;
+  by?: string;
+  walk?: string;
+  area?: string;
+  x?: number;
+  z?: number;
+}
+/** setColonyLink's argument: either field left out keeps the current one. */
+export interface ColonyLink {
+  id?: string | null;
+  partner?: ColonyPartner | null;
+}
