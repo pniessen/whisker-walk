@@ -19,6 +19,7 @@ const { startJob, registerEnding } = await import('../src/jobs/live.js');
 const { TEST_RECIPE } = await import('../src/jobs/testrecipes.js');
 const { jobText } = await import('../src/jobs/jobtext.js');
 const { LADDER } = await import('../src/jobs/ladder.js');
+const tools = await import('../src/jobs/tools.js');
 
 class FakeEl {
   constructor(tag = 'div') {
@@ -233,5 +234,35 @@ describe('startJob', () => {
   it('jobText reads only premise and finish', () => {
     expect(() => jobText(TEST_RECIPE, 'premise')).not.toThrow();
     for (const w of ['text', 'hint', 'kidSays', 'steps']) expect(() => jobText(TEST_RECIPE, w)).toThrow();
+  });
+
+  it('a recipe whose premise text is not registered makes no job and leaves nothing behind', () => {
+    const r = rig({ recipe: { ...TEST_RECIPE, premise: 'nope.premise' } });
+    expect(r.job).toBeNull();
+    expect(r.note).toHaveBeenCalled();
+    expect(scene.children.length).toBe(base);
+  });
+
+  it('dispose while the finish waits logs the job as left, once, and never as done', async () => {
+    const r = rig();
+    frame(r); at(r, 10, 0, 0); frame(r);
+    r.session.carry.mouth.held = { id: 'test-ball', job: true };
+    at(r, 20, 0, 0); frame(r); at(r, 30, 2, 0); frame(r);
+    frames(r, 8, 0.5); // the ending is over, the finish is waiting
+    r.job.dispose();
+    await new Promise((res) => setTimeout(res, 0));
+    const ends = r.jobLog.jobEnd.mock.calls.map((c) => c[0].outcome);
+    expect(ends).toEqual(['left']);
+  });
+
+  // Last: it clears the injected tools for the rest of the file.
+  it('a job that cannot be built (no tools, or unregistered text) makes no job, says why, and leaves nothing behind', () => {
+    const { clearJobTools } = tools;
+    clearJobTools();
+    const a = rig();
+    expect(a.job).toBeNull();
+    expect(a.note).toHaveBeenCalled();
+    expect(scene.children.length).toBe(base);
+    expect(hudRoot.children.some((c) => c.classList.contains('hud-job'))).toBe(false);
   });
 });

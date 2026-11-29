@@ -37,6 +37,20 @@ const dist2d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // ctx = the area-life ctx plus { session, hud, camera, recipe, saved, roomSeed, net, hudRoot, progression, log, audio, player, scene, people,
 //   ground, reducedMotion, scent, sendEvent, jobLog, skipGlimpse, split, note }. -> JobLive, or null when the recipe is not good.
 export function startJob(ctx) {
+  const undo = []; // what a half-built job has made so far, undone in reverse if building it throws
+  const kids = ctx?.scene?.children?.length ?? 0;
+  try {
+    return buildJob(ctx, undo);
+  } catch (err) {
+    for (const f of undo.reverse()) { try { f(); } catch { /* keep undoing */ } }
+    const ch = ctx?.scene?.children;
+    if (ch) while (ch.length > kids) ctx.scene.remove(ch[ch.length - 1]);
+    try { ctx?.note?.('job', err); } catch { /* ignore */ }
+    return null;
+  }
+}
+
+function buildJob(ctx, undo) {
   const { session, recipe, scene, player } = ctx;
   const problems = validateJob(recipe);
   if (problems.length) { ctx.note?.('job', new Error(`job ${recipe?.id}: ${problems.join('; ')}`)); return null; }
@@ -58,10 +72,13 @@ export function startJob(ctx) {
   const run = createJobRun(recipe, ctx.saved ?? null);
 
   const cues = createCueSounds(ctx.audio);
+  undo.push(() => cues.dispose());
   const sparkle = createSparkle(scene, { reduced });
+  undo.push(() => sparkle.dispose());
   const clock = createLadder();
   const ladder = createLadderLive({ session, sparkle, cues, scent: session.scent, seed, clock: () => now, player });
   const box = createJobBox(ctx.hudRoot, { reduced, onTap: () => api.ask() });
+  undo.push(() => box.dispose());
   const showBox = () => box.set({ heading: premiseText, stamps: run.stamps(), current: run.index });
   showBox();
 
@@ -203,7 +220,7 @@ export function startJob(ctx) {
     ending = null;
     const wait = (ms) => new Promise((resolve) => { sessionEnd = { left: ms / 1000, resolve }; });
     finishJob({ log: ctx.log, progression: ctx.progression, box, recipe, place: recipe.place, heading: premiseText, stamps: run.stamps(), wait })
-      .then(() => { finished = true; jobLog.jobEnd({ job: recipe.id, outcome: 'done' }); }, (err) => ctx.note?.('job', err));
+      .then(() => { if (disposed) return; finished = true; jobLog.jobEnd({ job: recipe.id, outcome: 'done' }); }, (err) => ctx.note?.('job', err));
     endingLeft = -1;
   }
 
@@ -212,6 +229,7 @@ export function startJob(ctx) {
     ? createGlimpseLive({ camera: ctx.camera, hudRoot: ctx.hudRoot, premise: premiseText, stops: recipe.glimpse, reduced, session, onDone: () => { glimpseLive = null; } })
     : null;
   let glimpseLive = glimpse;
+  undo.push(() => glimpse?.dispose());
 
   function stepDone(i, jobDone) {
     ctx.sendEvent?.({ kind: 'job-step', i });

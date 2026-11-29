@@ -7,6 +7,7 @@ export function useJobTools(t) {
   T = t;
   t.addPhrases(LINES); // the job's own lines join the phrase table
 }
+export function clearJobTools() { T = null; } // for a test of a walk that never injected them
 // Written so the phrase-table guard (which looks for literal phrase('id') calls) does not mistake the wrapper for a call.
 export const phrase = (...a) => T['phrase'](...a);
 // three.js itself comes in the same way (a lazy chunk that imports it splits the bundler's three chunk in two).
