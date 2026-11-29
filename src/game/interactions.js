@@ -1215,7 +1215,7 @@ export function createInteractions({
       const item = carry.items.nearest(catP, CARRY_REACH);
       if (item) {
         s.prompt = { kind: 'carry', data: item };
-        setPrompt(item.job ? JOB_WORDS.goat.pickPrompt() : `E — pick up the ${carryLabel(item.kind)}`);
+        setPrompt(item.job && !item.label ? JOB_WORDS.goat.pickPrompt() : `E — pick up the ${item.label ?? carryLabel(item.kind)}`);
       }
     }
     // The found yarn ball (controls review, 2026-11-19): picked up through the
@@ -1314,7 +1314,7 @@ export function createInteractions({
     // under the boards, where it cannot be seen. The cat just keeps holding it.
     if (!s.prompt && carry?.mouth.held && !carry.mouth.held.treat && !s.perched && !player.inWater && !overDeck(s)) {
       s.prompt = { kind: 'drop' };
-      setPrompt(carry.mouth.held.job ? JOB_WORDS.goat.putPrompt() : `E — put the ${carryLabel(carry.mouth.held.kind)} down`);
+      setPrompt(carry.mouth.held.job && !carry.mouth.held.label ? JOB_WORDS.goat.putPrompt() : `E — put the ${carry.mouth.held.label ?? carryLabel(carry.mouth.held.kind)} down`);
     }
     if (!s.prompt) setPrompt(null);
 
@@ -1750,7 +1750,7 @@ export function createInteractions({
     const raining = s.weather?.isRaining?.() === true;
     if (!tickRain(carry.mouth, dt, raining)) return;
     const released = putDownCarried(s, { kick: false });
-    if (released) hud.toast(`Slippery paws! You dropped the ${released.job ? JOB_WORDS.goat.hat() : carryLabel(released.kind)}. 💧`);
+    if (released) hud.toast(`Slippery paws! You dropped the ${released.label ?? (released.job ? JOB_WORDS.goat.hat() : carryLabel(released.kind))}. 💧`);
   }
 
   function handleInteract(s) {

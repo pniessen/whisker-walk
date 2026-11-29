@@ -164,11 +164,11 @@ export function createCarryables(scene, list, { ground = FLAT_GROUND } = {}) {
   let disposed = false;
 
   function make(c) {
-    const obj = buildCarryMesh(c.kind);
+    const obj = c.mesh ?? buildCarryMesh(c.kind);
     // Rest the mesh on the ground: lift by however far it extends below its origin.
     const box = new THREE.Box3().setFromObject(obj);
     const lift = Number.isFinite(box.min.y) ? -box.min.y : 0;
-    const item = { id: c.id, kind: c.kind, mesh: obj, onGround: true, holder: null, homeX: c.x, homeZ: c.z, lift };
+    const item = { id: c.id, kind: c.kind, label: c.label, mesh: obj, onGround: true, holder: null, homeX: c.x, homeZ: c.z, lift };
     obj.position.set(c.x, ground.y(c.x, c.z) + lift, c.z);
     scene.add(obj);
     items.push(item);
@@ -190,7 +190,8 @@ export function createCarryables(scene, list, { ground = FLAT_GROUND } = {}) {
     // One more thing, made after the walk began and out of sight until it is
     // put somewhere (placeAt): a job's own item (the Farm's straw hat). `job`
     // marks it as this device's alone: it is never sent to a co-walker and
-    // never becomes a mark (carry.js walkEndMarks).
+    // never becomes a mark (carry.js walkEndMarks). `label` (a plain
+    // string) names a place job's item in the prompts; `mesh` is a prebuilt Object3D used instead of buildCarryMesh.
     addHidden(c) {
       if (disposed || byId.has(c.id)) return byId.get(c.id) ?? null;
       const item = make(c);

@@ -622,6 +622,32 @@ describe('updateInteractions — Big Swat does not shadow other prompts', () => 
       expect(h.session.prompt).toBe(null);
     });
 
+    // Place jobs (seams S1, item 1): a job's own item names itself; the Farm hat (no label) keeps the goat's words.
+    it('a place-job item shows its label; the Farm hat still shows the goat words', () => {
+      const h = carryHarness();
+      const items = h.session.carry.items;
+      items.addHidden({ id: 'docks-sardine', kind: 'fish', x: 40, z: 40, label: 'sardine' });
+      items.placeAt('docks-sardine', 40, 40);
+      h.walkTo(40, 40.5);
+      expect(h.prompts.at(-1)).toBe('E — pick up the sardine');
+      h.press();
+      expect(h.session.carry.mouth.held?.label).toBe('sardine');
+      h.walkTo(60, 60);
+      expect(h.prompts.at(-1)).toBe('E — put the sardine down');
+      h.session.weather = { isRaining: () => true };
+      for (let t = 0; t < 40 && h.session.carry.mouth.held; t += 0.5) h.tickCarryRain(h.session, 0.5);
+      expect(h.session.carry.mouth.held).toBe(null);
+      expect(h.toasts.at(-1)).toContain('sardine');
+      const hat = carryHarness();
+      hat.session.carry.items.addHidden({ id: 'farm-hat', kind: 'hat', x: 40, z: 40 });
+      hat.session.carry.items.placeAt('farm-hat', 40, 40);
+      hat.walkTo(40, 40.5);
+      expect(hat.prompts.at(-1)).toBe('E — pick up the straw hat');
+      hat.press();
+      hat.walkTo(60, 60);
+      expect(hat.prompts.at(-1)).toBe('E — put the straw hat down');
+    });
+
     it('holding something, with nothing else near: "E — put the stick down"', () => {
       const h = carryHarness();
       h.walkTo(5, 0.5);
