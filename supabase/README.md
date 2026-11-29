@@ -91,3 +91,26 @@ must stay: anon-executable, `stable`, and free of rate-limit calls and writes
 4. `ww_cleanup_tick` is callable by anyone with the anon key. Impact is bounded (see above) and the clean-up is OFF; worth knowing before the owner enables it.
 5. `perf_reports` / `crash_reports` have no server-side rate limit (the SQL comments say so). Anyone with the anon key can insert rows (each bounded by CHECKs). Storage growth, not data exposure.
 6. Realtime rooms (co-walk) use Supabase Realtime channels, not these tables; their rules are outside this directory.
+
+## Live project check (2026-11-29, project `whisker-walk`, read-only)
+
+Checked with the Supabase tools; nothing was changed.
+
+- **Applied:** the migrations list shows `v12_crash_reports` and `v13_perf_reports` (applied 2026-11-28). The v11
+  functions (`peek_save`, `sync_save`, `rotate_cat_code`, `hop_open`/`hop_join`/`hop_poll`/`hop_answer`) exist, so
+  v11 steps 1 to 3 have been run. The "NOT RUN" / "nothing has run it" lines in the headers of the original
+  `docs/supabase-v11-*.sql`, `v12` and `v13` files are out of date. Do not re-run them.
+- **Tables:** all 17 public tables have row level security on. The only policies are the two insert-only ones on
+  `crash_reports` and `perf_reports`; `anon` holds INSERT on those two and nothing on any other table.
+- **Functions:** all 36 public functions are `security definer` with `search_path = public, pg_temp`. Exactly 26 are
+  executable by `anon`, the set `test/supabase-schema.test.js` pins. The nine internals (`colony_authed`,
+  `ww_cleanup`, `ww_counts_sweep`, `ww_hit`, `ww_over`, `ww_purge_player`, `ww_rate_hit`, `ww_rate_over`,
+  `ww_visitor`) are not executable by `anon` or PUBLIC.
+- **Security advisor:** no errors. The 15 INFO notes are the tables with RLS and no policy (deny all, by design: the
+  game only reaches data through the functions). The WARN notes list the 26 `anon`-callable definer functions, which
+  is the design.
+- **One tidy-up that is not part of any script:** 13 of the older functions (`colony_*`, `delete_*`, `find_by_friend_code`,
+  `friendships_of`, `load_save`, `profiles_by_ids`, `record_friend_greet`, `upsert_*`) are also executable by PUBLIC,
+  so by the `authenticated` role too (the advisor's second WARN). The game never signs in with Supabase Auth, so
+  nothing uses it. `revoke execute on function ... from public` (keeping the `anon` grant) would close it; the
+  newer functions already do this. Not done here.
