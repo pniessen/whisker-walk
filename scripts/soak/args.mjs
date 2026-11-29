@@ -5,9 +5,9 @@ import { GPU_LANES } from './classify.mjs';
 import { PROFILES, PROFILE_NAMES } from './profiles.mjs';
 import { parseFaults } from './faultplan.mjs';
 
-export const USAGE = 'usage: soak.mjs --seed N --place reef|moon|<id> --cat <preset|custom> [--tv 0|1] [--throttle K] [--minutes M] [--couch 0|1] [--out dir] [--chrome path] [--headed] [--hidden-tab 0|1] [--touch 0|1] [--self-test] [--eval-timeout S] [--size WxH] [--quality low|auto] [--gpu software|intel|amd|mac] [--angle vulkan] [--profile desk|ipad7|phone|tv] [--rung 0-7] [--audio on|off] [--split 0|1] [--cycle SECONDS] [--plant throw|frame-throw|hang|crash|egress|fallback|wronggpu|leak|lose] [--browser chrome|safari] [--build web|ios] [--inject server|cdp] [--serve-only] [--lan] [--port N] [--faults all|none|F1,F3,...] [--fault-rate PER_MIN] [--fault-scale X] [--mem-cap 3G] [--rss-limit MB] [--stub-port N]';
+export const USAGE = 'usage: soak.mjs --seed N --place reef|moon|<id> --cat <preset|custom> [--tv 0|1] [--throttle K] [--minutes M] [--couch 0|1] [--out dir] [--chrome path] [--headed] [--hidden-tab 0|1] [--touch 0|1] [--self-test] [--eval-timeout S] [--size WxH] [--quality low|auto] [--gpu software|intel|amd|mac] [--angle vulkan] [--profile desk|ipad7|phone|tv] [--rung 0-7] [--audio on|off] [--split 0|1] [--cycle SECONDS] [--plant throw|frame-throw|hang|crash|egress|fallback|wronggpu|leak|lose|stuck] [--browser chrome|safari] [--build web|ios] [--inject server|cdp] [--serve-only] [--lan] [--port N] [--faults all|none|F1,F3,...] [--fault-rate PER_MIN] [--fault-scale X] [--mem-cap 3G] [--rss-limit MB] [--stub-port N]';
 
-export const PLANTS = Object.freeze(['throw', 'frame-throw', 'hang', 'crash', 'egress', 'fallback', 'wronggpu', 'leak', 'lose']);
+export const PLANTS = Object.freeze(['throw', 'frame-throw', 'hang', 'crash', 'egress', 'fallback', 'wronggpu', 'leak', 'lose', 'stuck']);
 // mac on darwin, software on linux, unless --gpu says otherwise
 export const defaultGpu = (platform = process.platform) => (platform === 'darwin' ? 'mac' : 'software');
 
@@ -85,7 +85,7 @@ export function parseSoakArgs(argv, platform = process.platform) {
   if (o.browser === 'safari') {
     if (platform !== 'darwin') throw new Error('--browser safari needs macOS (safaridriver ships only there); use --browser chrome on this machine');
     if (o.inject === 'cdp') throw new Error('--browser safari has no DevTools: the bot comes from the server (--inject server)');
-    if (o.plant === 'crash' || o.plant === 'fallback' || o.plant === 'wronggpu') throw new Error(`--plant ${o.plant} needs Chrome (DevTools or GL flags)`);
+    if (o.plant === 'crash' || o.plant === 'stuck' || o.plant === 'fallback' || o.plant === 'wronggpu') throw new Error(`--plant ${o.plant} needs Chrome (DevTools or GL flags)`);
   }
   o.faults = parseFaults(faultsText, { hasStub: o.stubPort > 0 });
   if (o.faults.length && o.browser === 'safari') throw new Error('--faults needs Chrome (DevTools); Safari faults are not built yet');

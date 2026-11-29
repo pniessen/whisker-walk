@@ -9,13 +9,13 @@
 //   ctl.stub (stub cloud or null)    ctl.walkSeen()                 ctl.log(text)
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FAULT_NAMES, RESUME_NOTES_MS, RESUME_WAIT_MS, GL_RELOAD_GAP_MS, createRing, judgeResume } from './faultplan.mjs';
+import { FAULT_NAMES, RESUME_NOTES_MS, RESUME_WAIT_MS, GL_RELOAD_GAP_MS, MIN_LOSS_GAP_MS, createRing, judgeResume } from './faultplan.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const HOLD_MAX_MS = 5 * 60e3; // polls are never held longer than this, whatever a fault does
 const STATE_WAIT_MS = 120e3;  // how long a fault waits for the game to be in the state it asked for
 
-export function createFaultRunner({ schedule, ctl, dir, scale = 1, since = () => 0, now = Date.now }) {
+export function createFaultRunner({ schedule, ctl, dir, scale = 1, since = () => 0, now = Date.now, minLossGapMs = MIN_LOSS_GAP_MS }) {
   const file = dir ? join(dir, 'faults.ndjson') : null;
   const ring = createRing();
   const problems = [];
@@ -91,6 +91,9 @@ export function createFaultRunner({ schedule, ctl, dir, scale = 1, since = () =>
     const want = { walk: walking, load: (s) => s.phase === 'loading', seated: (s) => walking(s) && s.seated, home: (s) => s.phase === 'home' }[p.when] ?? walking;
     const got = await waitFor(want);
     if (!got && stopped) return 'skipped (run over)';
+    // never a second loss inside the gap, whatever the table says (the designed stuck notice must not come by accident);
+    // a deliberate one (the stuck plant) passes deliberate: true
+    if (!p.deliberate && lastLossAt !== null && now() - lastLossAt < minLossGapMs) return `skipped (previous context loss ${Math.round((now() - lastLossAt) / 1000)} s ago, minimum gap ${Math.round(minLossGapMs / 1000)} s)`;
     const note = got ? `state ${p.when}` : `state ${p.when} not reached in ${STATE_WAIT_MS / 1000} s, fired anyway`;
     ctl.expectReload(GL_RELOAD_GAP_MS / 3);
     const ago = lastLossAt === null ? null : now() - lastLossAt;
@@ -261,6 +264,10 @@ export function createFaultRunner({ schedule, ctl, dir, scale = 1, since = () =>
       current = null;
       return res;
     },
+    // true while a fault is being played (the frame watch does not judge then)
+    get busy() { return current !== null; },
+    // the stuck plant: a context loss that ignores the minimum gap
+    injectLoss(p = {}) { return f3({ when: 'walk', restoreS: 1, deliberate: true, ...p }); },
     holdNow() { hold(true); },
     holdPolls() { if (holdSince && now() - holdSince > HOLD_MAX_MS) holdSince = 0; return holdSince > 0; },
     takeProblems() { return problems.splice(0); },

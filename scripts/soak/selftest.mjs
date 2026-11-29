@@ -16,6 +16,7 @@ export const PLANT_TABLE = Object.freeze([
   // 13 home samples in 5 min with --cycle 3 and the bot staying in the same place (the first return home comes at about 70 s).
   { plant: 'leak', minutes: 5, cycle: 3, needs: 'any' },
   { plant: 'lose', minutes: 1.5, needs: 'any', mustNotBeFatal: true },
+  { plant: 'stuck', minutes: 1.4, needs: 'any' }, // two losses on purpose: the designed notice must show and be recovered
   { plant: 'fallback', minutes: 1, needs: 'hw' },
   { plant: 'wronggpu', minutes: 1, needs: 'amd' },
 ]);

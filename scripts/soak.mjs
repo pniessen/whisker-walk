@@ -24,6 +24,7 @@ import { createSampler } from './soak/sampler.mjs';
 import { analyze, readSamples } from './soak/leak.mjs';
 import { buildSchedule, classifyOutcome } from './soak/faultplan.mjs';
 import { createFaultRunner } from './soak/faults.mjs';
+import { createFrameWatch, createStuckRecovery, FROZEN_KIND, FROZEN_MESSAGE, RECOVERED_KIND } from './soak/stuck.mjs';
 import { createRssWatcher, resolveRssLimit } from './soak/rsswatch.mjs';
 import { startStubCloud } from './soak/stubcloud.mjs';
 
@@ -216,6 +217,8 @@ export async function runSoak(opts, log = console.log) {
     const planted = new Set();
     const plantOnce = async (what, fn) => { if (planted.has(what)) return; planted.add(what); await fn(); };
     const eventLog = []; // every bot event, for warnings
+    const recovery = createStuckRecovery();
+    const frameWatch = createFrameWatch();
     while (Date.now() < deadline && !crash) {
       await sleep(POLL_MS);
       // what the fault runner found (a walk not picked up again) and what the emulated kill did
@@ -256,6 +259,31 @@ export async function runSoak(opts, log = console.log) {
       if (r.events.length < cursor) cursor = 0; // the page started again (a reload): its event list began anew
       last = r;
       timings.botAnswersMs ??= since();
+      // the stuck notice ended a fault episode: recover as a player would (its button), else a fresh tab; never idle on a dead page
+      if (recovery.active) {
+        const step = recovery.poll({ frames: r.frames, phase: r.phase });
+        if (step?.act === 'click') {
+          expectReload(30e3);
+          try { await evalIn(tab, "document.getElementById('btn-reload') && document.getElementById('btn-reload').click()"); } catch { /* the page is going */ }
+        } else if (step?.act === 'reopen') {
+          log('stuck recovery: the button did not bring the walk back, opening a fresh tab (same seed and place)');
+          expectReload(60e3); crashExpected = true;
+          try { await reopen(); } finally { crashExpected = false; }
+          recovery.rebase(0); frameWatch.reset();
+          continue;
+        } else if (step?.done) {
+          infos.push({ kind: RECOVERED_KIND, message: 'the designed stuck notice (second context loss within 60 s) ended the fault episode; the walk came back', at: since() });
+          log('stuck recovery: the walk is back');
+          frameWatch.reset();
+        } else if (step?.failed) {
+          crash = { kind: FROZEN_KIND, harness: true, message: `the stuck notice could not be recovered, not by its button and not by a fresh tab; ${FROZEN_MESSAGE}`, entries: [] };
+          break;
+        }
+      }
+      if (frameWatch.update({ frames: r.frames, walkSeen, planned: recovery.active || r.phase === 'boot' || !!faults?.busy || inReloadWindow(10e3) || oomPending !== null })) {
+        crash = { kind: FROZEN_KIND, harness: true, message: FROZEN_MESSAGE, entries: [] };
+        break;
+      }
       if (r.phase === 'walk') { walkSeen = true; timings.walkMs ??= since(); }
       // a locked or blank screen stops a headed Chrome's frame callbacks: the page answers but never draws (harness problem, never a build verdict)
       if (noFrames({ headed: opts.headed, runMs: since(), frames: r.frames, walkSeen, alive: !tab.closed })) {
@@ -282,6 +310,7 @@ export async function runSoak(opts, log = console.log) {
         else if (plant === 'egress') await plantOnce('egress', () => evalIn(tab, "fetch('https://example.invalid/soak-egress').catch(() => {}); undefined"));
         else if (plant === 'crash') await plantOnce('crash', () => { tab.send('Page.crash').catch(() => {}); });
         else if (plant === 'lose') await plantOnce('lose', async () => { expectReload(30e3); await evalIn(tab, '__soakM.faults.run("F3", { restoreS: 1 })'); log('plant lose: one context loss (the game reloads once and picks the walk up)'); });
+        else if (plant === 'stuck') await plantOnce('stuck', async () => { log('plant stuck: two context losses 15 s apart (the designed stuck notice, then recovery)'); (async () => { await faults.injectLoss(); await sleep(12e3); await faults.injectLoss(); })().catch(() => {}); });
         else if (plant === 'leak') await plantOnce('leak', () => log('plant leak: the page keeps 4 MB and a 1024x1024 texture per return home'));
       }
       if (!walkSeen && Date.now() - started > LOAD_TIMEOUT) { crash = { kind: 'never-started', message: `no walk after ${LOAD_TIMEOUT / 1000} s (phase ${r.phase})`, entries: [] }; break; }
@@ -298,8 +327,7 @@ export async function runSoak(opts, log = console.log) {
         if (o.fatal) crash = { kind: o.kind, message: o.message, entries: [{ kind: o.kind, message: o.message, source: '', line: 0, count: 1 }] };
         else {
           warnings.push({ kind: o.kind, message: o.message, source: '', line: 0, count: 1, at: since() });
-          expectReload(30e3);
-          try { await evalIn(tab, "document.getElementById('btn-reload') && document.getElementById('btn-reload').click()"); } catch { /* the page is going */ }
+          recovery.begin(r.frames); // the next poll clicks the notice's button, and watches that the walk returns
         }
       }
       const newErrors = pageErrors.slice(pageErrorCursor);

@@ -83,10 +83,10 @@ describe('classification v2', () => {
   it('has the plan table', () => {
     expect([...FATAL_KINDS].sort()).toEqual(['hang', 'never-started', 'reload-unexpected', 'renderer-crashed', 'resume-failed', 'stuck-error', 'stuck-gl-unexpected', 'walk-ended']);
     expect([...NON_FATAL_KINDS].sort()).toEqual(['console-error', 'diag-note', 'expected-stuck', 'external-request']);
-    expect([...HARNESS_KINDS].sort()).toEqual(['display-asleep', 'gl-fallback', 'gl-renderer-changed', 'gl-renderer-unreadable', 'gl-wrong-gpu']);
+    expect([...HARNESS_KINDS].sort()).toEqual(['display-asleep', 'frames-frozen', 'gl-fallback', 'gl-renderer-changed', 'gl-renderer-unreadable', 'gl-wrong-gpu']);
   });
   it('the emulated memory kill is an info event: never fatal, never a warning, never in the verdict; resume-failed is the fatal part', () => {
-    expect(INFO_KINDS).toEqual(['oom-emulated', 'gl-identity-unreadable']);
+    expect(INFO_KINDS).toEqual(['oom-emulated', 'gl-identity-unreadable', 'expected-stuck-recovered']);
     expect(isFatal('oom-emulated')).toBe(false);
     expect(countsTowardsVerdict('oom-emulated')).toBe(false);
     expect(verdict([{ kind: 'oom-emulated' }])).toBe('green');

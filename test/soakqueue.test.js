@@ -240,7 +240,7 @@ describe('soak self-test', () => {
     const p = selfTestPlan({ box: dell, lanes: dellLanes, soakUsage: usage });
     expect(p.plan.map((r) => r.plant)).toEqual(['throw', 'frame-throw', 'egress', 'crash', 'hang', 'leak', 'fallback', 'wronggpu']);
     expect(p.plan.find((r) => r.plant === 'wronggpu').gpu).toBe('amd');
-    expect(p.skipped.map((s) => s.plant)).toEqual(['lose']);
+    expect(p.skipped.map((s) => s.plant)).toEqual(['lose', 'stuck']);
     const soft = selfTestPlan({ box: dell, lanes: adaptLanes(dell, { wayland: false }).lanes, soakUsage: usage });
     expect(soft.plan.map((r) => r.plant)).not.toContain('fallback');
     expect(soft.plan.every((r) => r.gpu === 'software')).toBe(true);
