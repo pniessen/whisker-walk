@@ -85,7 +85,7 @@ const _pink = new THREE.Color(CHEEK_PINK);
 const _fw = new THREE.Vector3();
 
 // createSnowvilleLight({ scene, tier, reducedMotion }) -> { flakes, glints, light, cold, update(dt, t, catPos, camera, session), dispose() }
-export function createSnowvilleLight({ scene, tier = null, reducedMotion = false, audio = null, season = null, sun = null, fill = null, now = null, force = false }) {
+export function createSnowvilleLight({ scene, tier = null, reducedMotion = false, audio = null, season = null, sun = null, fill = null, now = null, force = false, holidayDecor = 'auto' }) {
   const { createWonder, createLiving, createWeather, createVista, createReactions, createFestival, createCoherence, createMarks, createNight, createAlive, waveAt, chase, glowNear, SHARED } = ST.story;
   const low = isLowTier(tier);
   const nFlakes = reducedMotion ? P.FLAKES.reduced : low ? P.FLAKES.low : P.FLAKES.count;
@@ -145,7 +145,7 @@ export function createSnowvilleLight({ scene, tier = null, reducedMotion = false
   const rx = createReactions({ scene, audio, rung: (tier?.rung ?? 0) >= 3 ? 'lite' : low ? 'low' : 'high', motion: !reducedMotion, targets: [{ x: P.STALL.x - 0.8, z: P.STALL.z, y: P.snowY(P.STALL.x, P.STALL.z) + 1.4 }, { x: 11, z: 1, y: P.snowY(11, 1) + 1.7 }] }); // beauty pass 8: the village answers her voice and her moves
   const festival = createFestival({ scene, audio, rung: (tier?.rung ?? 0) >= 3 ? 'lite' : low ? 'low' : 'high', motion: !reducedMotion, now, force }); // beauty pass 9: the winter lantern festival (the festival evenings only)
   const marks = createMarks({ scene, audio, rung: (tier?.rung ?? 0) >= 3 ? 'lite' : low ? 'low' : 'high', motion: !reducedMotion, weather }); // beauty pass 11: her pawprints, spray, breath, whisker snow, the kids' snowman, icicle tings, window light on the snow
-  const night = createNight({ scene, audio, rung: (tier?.rung ?? 0) >= 3 ? 'lite' : low ? 'low' : 'high', motion: !reducedMotion, weather, rich: !!festival.active }); // beauty pass 12: night life and the town's warmth (family silhouettes, curling smoke, lamps and lanterns, the lamplighter, the skating moment, moonlight, an owl and far bells)
+  const night = createNight({ scene, audio, rung: (tier?.rung ?? 0) >= 3 ? 'lite' : low ? 'low' : 'high', motion: !reducedMotion, weather, rich: !!festival.active, holidayDecor, now }); // beauty pass 12: night life and the town's warmth (family silhouettes, curling smoke, lamps and lanterns, the lamplighter, the skating moment, moonlight, an owl and far bells)
   const living = createLiving({ scene, tier, reducedMotion, audio, low, sun }); // beauty pass 5: creatures, the arrival, the shared breath, hour and wind
   const smallL = haloLayer(smalls, HALO.bulb, 'snowville:halos');
   const bigL = haloLayer(bigs, HALO.big, 'snowville:glows');
@@ -214,7 +214,7 @@ export function createSnowvilleLight({ scene, tier = null, reducedMotion = false
       weather.update(dt, t, catPos, _camera);
       const at = catPos ?? { x: cx, y: P.snowY(cx, cz), z: cz };
       if (_camera?.getWorldDirection) { _camera.getWorldDirection(_fw); rx.step(dt, t, at, session, _fw); marks.step(dt, t, at, session, _fw, _camera.position); } else { rx.step(dt, t, at, session); marks.step(dt, t, at, session); }
-      night.step(dt, t, at);
+      night.step(dt, t, at, _camera?.getWorldDirection ? _fw : null);
       festival.step(dt, t, catPos ?? { x: cx, y: P.snowY(cx, cz), z: cz });
       vista.update(dt, t, catPos, _camera, session); // (after the weather: it sets the fog and the fill each frame, the vista's grade goes on top)
       wonder.update(dt, t, catPos, _camera);

@@ -167,6 +167,17 @@ export function owlHoot(audio, k = 0, gain = 1) {
   }
   return true;
 }
+/** Pass 14: a child's delighted squeal on the sled: one soft sine that glides up and eases down, with a small shake (a voice under the cap; true if it sounded). */
+export function squeal(audio, k = 0, gain = 1) {
+  const ac = soundCtx(audio);
+  if (!ac || !takeVoice(ac, 0.9)) return false;
+  const now = ac.currentTime; const out = audio.getMaster?.() ?? ac.destination; const f0 = 640 * (1 + 0.12 * hash01(k, 97));
+  const o = ac.createOscillator(); const g = ac.createGain(); const lfo = ac.createOscillator(); const lg = ac.createGain(); o.type = 'sine'; lfo.type = 'sine'; lfo.frequency.value = 17; lg.gain.value = 22;
+  o.frequency.setValueAtTime(f0, now); o.frequency.exponentialRampToValueAtTime(f0 * 2.1, now + 0.32); o.frequency.exponentialRampToValueAtTime(f0 * 1.6, now + 0.7);
+  g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.0075 * gain + 0.0001, now + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+  lfo.connect(lg); lg.connect(o.frequency); o.connect(g); g.connect(out); o.start(now); lfo.start(now); o.stop(now + 0.8); lfo.stop(now + 0.8);
+  return true;
+}
 /** Pass 12: a far-off sleigh's bells, very quiet (the same cluster as the near ones, a fraction of the level). */
 export const farSleigh = (audio, k = 0) => sleighBells(audio, 40 + k, 0.16);
 const smoothW = (d, r) => { const u = 1 - d / r; return u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u); };

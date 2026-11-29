@@ -2,6 +2,7 @@
 //   * ONE GLOW BUDGET (glowScale): the additive layers (window and lamp halos, string lights, the vista's halo, the golden moment, her voice's puffs, the aurora) add up; past GLOW.cap they ease down together.
 //   * ONE EVENT RULE (eventGains): at most two event effects show at full strength; priority voice > golden moment > weather event > surprise > festival; the rest ease to 30%.
 //   * pass 12: the night life (snowvillenight.js) adds its lamps and lanterns to the glow sum (at most 0.5) and its owl and far bells take voices under the same cap.
+//   * pass 14: the town's people and the snow-globe moment (snowvillefolk.js, slots of the same night Points) add up to 0.2 more to the night's glow ask (still capped at 0.5 in all); their squeal, door bell and globe chime take voices under the same cap, one soft sound at a time.
 //   * (the sound cap lives in snowvillesound.js: at most four chime voices at once)
 import { SHARED } from './snowvillealive.js';
 
