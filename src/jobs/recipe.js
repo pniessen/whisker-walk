@@ -46,6 +46,11 @@ function checkCue(cue, name, out) {
   }
 }
 
+// step.fx, handoff.fx and beacon.fx: lists of step-effect names (registerStepFx in kindslive.js; a name nobody registered is skipped at run time).
+function checkFx(list, name, out) {
+  if (list !== undefined && !(Array.isArray(list) && list.every(str))) out.push(`${name} must be a list of non-empty strings when present`);
+}
+
 function checkStep(s, i, prev, out) {
   const n = `steps[${i}]`;
   if (!isObj(s)) { out.push(`${n} must be an object`); return; }
@@ -63,6 +68,9 @@ function checkStep(s, i, prev, out) {
   if (!isObj(w) || !num(w.x) || !num(w.z) || !num(w.r) || w.r <= 0 || (w.y !== undefined && !num(w.y))) out.push(`${n}.where needs finite x, z and r above 0`);
   checkCue(s.handoff, `${n}.handoff`, out);
   checkCue(s.beacon, `${n}.beacon`, out);
+  checkFx(s.fx, `${n}.fx`, out);
+  if (isObj(s.handoff)) checkFx(s.handoff.fx, `${n}.handoff.fx`, out);
+  if (isObj(s.beacon)) checkFx(s.beacon.fx, `${n}.beacon.fx`, out);
   const t = s.notice;
   if (!isObj(t) || !num(t.x) || !num(t.y) || !num(t.z)) out.push(`${n}.notice needs finite x, y and z`);
   if (!str(s.state)) out.push(`${n}.state must be a non-empty string`);

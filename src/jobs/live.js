@@ -16,10 +16,16 @@ import { createSparkle } from './sparkle.js';
 import { createLadderLive, ladderAim } from './ladderlive.js';
 import { createGlimpseLive } from './glimpselive.js';
 import { enterKind, updateKind, exitKind, resetKind, canInteract } from './kindslive.js';
-import { phrase } from './tools.js';
+import { phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone } from './tools.js';
 
 // ENDINGS[recipe.ending](ctx) -> { update(dt) -> true when over, dispose() } | null. A place registers its finish scenes here (2 to 4 s; a still pose when reduced).
+// ctx = the walk's job ctx plus { session, scene, reduced, actorCtx, people, groundY, sparkle, cues, tools }. THE STEP'S ACTORS ARE GONE by then (the last step
+// has exited): an ending builds whatever characters it needs from ctx.actorCtx (createCatActor and friends, or an adopt). live.js calls the ending's
+// dispose() when it is over or the job is left, and shuts sparkle and cues itself: the ending frees only what it made. `tools` is the jobs tools module
+// (THREE, buildCat, phrase, ...).
 export const ENDINGS = {};
+// (an explicit object, not `import * as`: a namespace import makes the bundler add a runtime helper to the start-up files)
+const TOOLS = Object.freeze({ phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone });
 export const registerEnding = (id, fn) => { ENDINGS[id] = fn; };
 export const ENDING_SECONDS = 2.5;
 export const ENDING_MAX = 4;
@@ -56,8 +62,17 @@ export function startJob(ctx) {
   }
 }
 
+// recipe.resolve(seed) -> recipe: an optional PURE function on a seeded recipe (no clock, no Math.random) that returns the plain recipe this walk
+// plays, e.g. a seeded step order or a seeded spot out of a few. `seed` is the shared job seed (the same number on both co-walk devices). The result is
+// what validateJob checks and what the job runs on; a recipe without resolve is used as it is.
+const resolveRecipe = (recipe, seed) => (typeof recipe?.resolve === 'function' ? recipe.resolve(seed) : recipe);
+export const jobSeed = (recipe, roomSeed) => (hashOf(recipe?.id) ^ ((Number(roomSeed) || 0) >>> 0)) >>> 0 || 1;
+
 function buildJob(ctx, undo) {
-  const { session, recipe, scene, player } = ctx;
+  const { session, scene, player } = ctx;
+  const seed = jobSeed(ctx.recipe, ctx.roomSeed);
+  let recipe = ctx.recipe;
+  try { recipe = resolveRecipe(ctx.recipe, seed); } catch (err) { ctx.note?.('job', err); return null; }
   // This job was finished before the walk was put down: no job this walk (nothing is built, nothing paid). A bare finished stand-in stays on the
   // session so that the walk's next snapshot still says { id, done: true } (a second interruption must not deal the job again).
   if (ctx.saved?.done === true) return { active: false, done: true, premiseText: null, extrasLabel: '', snapshot: () => ({ id: ctx.saved.id, done: true }), update() {}, afterCamera() {}, ask() {}, credit() {}, dispose() {} };
@@ -67,7 +82,6 @@ function buildJob(ctx, undo) {
   const pace = Number.isFinite(ctx.pace) && ctx.pace > 0 ? ctx.pace : DEFAULT_PACE; // the cat's real pace (walk.js: breed speed, the place's multiplier)
   const jobLog = ctx.jobLog ?? createJobLog();
   const groundY = (x, z) => (ctx.ground?.y ? ctx.ground.y(x, z) : 0);
-  const seed = (hashOf(recipe.id) ^ ((Number(ctx.roomSeed) || 0) >>> 0)) >>> 0 || 1;
   const premiseText = jobText(recipe, 'premise');
   const extrasLabel = phrase('job.extras');
 
@@ -166,7 +180,7 @@ function buildJob(ctx, undo) {
     session.autoTrot = null;
     session.notice = null;
     let scene2 = null;
-    try { scene2 = ENDINGS[recipe.ending]?.({ ...ctx, session, scene, reduced, actorCtx, people: actorCtx.people }) ?? null; } catch (err) { ctx.note?.('job', err); }
+    try { scene2 = ENDINGS[recipe.ending]?.({ ...ctx, recipe, session, scene, reduced, actorCtx, people: actorCtx.people, groundY, sparkle, cues, tools: TOOLS }) ?? null; } catch (err) { ctx.note?.('job', err); }
     ending = scene2;
     endingLeft = reduced ? 1.5 : ENDING_SECONDS;
     // Paid now, at the last step: the ending scene and the finish box follow, and leaving during them is leaving a finished job.

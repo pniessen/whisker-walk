@@ -6,15 +6,35 @@
 // k = { session, cues, sparkle, scene, reduced, groundY, actorCtx, note, now(), seed, saved() -> the step's saved state }.
 // =============================================================================
 import { followMover, leadMover, fleeMover } from './movers.js';
-import { createCatActor, createPersonActor, createCritterActor } from './actors.js';
+import { createCatActor, createPersonActor, createCritterActor, createAdoptActor } from './actors.js';
 import { createWatcher } from './watcher.js';
 import { createWatcherLive } from './watcherlive.js';
 import { buildItemMesh, itemLabel } from './itemmeshes.js';
 
 const MOVER_FACTORIES = { follow: followMover, lead: leadMover, flee: fleeMover };
 const MOVER_SPEED = { follow: 1.6, lead: 1.8, flee: 3 };
-const ACTORS = { cat: createCatActor, person: createPersonActor, critter: createCritterActor };
+const ACTORS = { cat: createCatActor, person: createPersonActor, critter: createCritterActor, adopt: (...a) => createAdoptActor(...a) };
+const STEP_FX = {};
+
+// ---- hooks a place registers (see the notes at the end of this file) -------------------------------------------------------
+// registerActor(type, (actorCtx, opts, k) => actor): a new `type` for recipe actor specs ({ type, who, at, ...opts }). The actor has the usual API
+// (group, lookAt, faceTo, walkTo, act, update, dispose). Returning null skips the actor (the job goes on without it).
+export function registerActor(type, make) {
+  if (typeof type !== 'string' || !type || typeof make !== 'function') throw new Error('registerActor(type, make): a name and a function');
+  ACTORS[type] = make;
+}
+// registerStepFx(name, { enter(k, step, h) -> handle, update(handle, dt), exit(handle) }): a step effect a recipe asks for with step.fx: ['name'].
+export function registerStepFx(name, fx) {
+  if (typeof name !== 'string' || !name || !fx || typeof fx.enter !== 'function') throw new Error('registerStepFx(name, { enter, update, exit })');
+  STEP_FX[name] = fx;
+}
+export const hasActorType = (type) => typeof ACTORS[type] === 'function';
+export const hasStepFx = (name) => !!STEP_FX[name];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+// Where a sparkle, glint or light shows: the cue's own height when it has one (a ledge, a shelf), else the ground there (plus lift, default 0:
+// the sparkle itself floats a little above what it is given). Never the flat y = 0 that sinks a glint into a hill.
+export const atGround = (k, at, lift = 0) => ({ x: at.x, y: at.y ?? (k.groundY ? k.groundY(at.x, at.z) : 0) + lift, z: at.z });
 
 export const SEARCH = Object.freeze({ REVEAL: 5, FOUND: 1.5, STILL: 0.6, STILL_SPEED: 0.3 });
 export const REPEAT = Object.freeze({ LIT: 0.8, GAP: 0.2, PAUSE: 0.6, DIM: 0.8, TOUCH: 1.8, STILL: 0.5, PRESS_LIT: 0.5 });
@@ -25,11 +45,12 @@ const FLEE_SPEED = 3;
 // ---- actors and the recipe's acts --------------------------------------------------------
 function makeActor(k, h, spec) {
   const make = ACTORS[spec?.type ?? 'person'];
-  if (!make) return null;
+  if (typeof make !== 'function') { k.note?.('job', new Error(`unknown actor type "${spec?.type}"`)); return null; }
   const { type: _t, who, critter, ...opts } = spec; // `type` picks the actor; `critter` names the animal (mouse, rabbit, ...)
   if (critter) opts.type = critter;
   try {
-    const a = make(k.actorCtx, opts);
+    const a = make(k.actorCtx, opts, k);
+    if (!a) return null;
     h.all.push(a);
     if (who) h.actors.set(who, a);
     return a;
@@ -110,8 +131,27 @@ function baseEnter(k, step, i, h) {
   applyAct(k, h, step.handoff, step);
   if (step.beacon.actor) h.timers.push({ t: step.handoff.actor ? HANDOFF_SECONDS : 0, fn: () => applyAct(k, h, step.beacon, step) });
   const id = `step${i}`;
-  sparkle.show(id, step.beacon.at);
+  sparkle.show(id, atGround(k, step.beacon.at));
   h.beacon = { sparkleId: id, cueHandle: step.beacon.sound ? cues.play(step.beacon.sound, step.beacon.at, { loop: true }) : null };
+  // Step effects: handoff.fx run from the entry for the hand-off's 1.2 s; beacon.fx and step.fx are held (and updated) until the step exits.
+  for (const name of step.handoff.fx ?? []) startFx(k, step, h, name, HANDOFF_SECONDS);
+  for (const name of [...(step.beacon.fx ?? []), ...(step.fx ?? [])]) startFx(k, step, h, name, Infinity);
+}
+
+function startFx(k, step, h, name, secs) {
+  const fx = STEP_FX[name];
+  if (!fx) { k.note?.('job', new Error(`unknown step fx "${name}"`)); return; }
+  try { h.fx.push({ name, fx, handle: fx.enter(k, step, h), left: secs }); } catch (err) { k.note?.('job', err); }
+}
+function stopFx(k, e) {
+  try { e.fx.exit?.(e.handle); } catch (err) { k.note?.('job', err); }
+}
+function updateFx(k, h, dt) {
+  for (const e of h.fx.slice()) {
+    try { e.fx.update?.(e.handle, dt); } catch (err) { k.note?.('job', err); }
+    e.left -= dt;
+    if (e.left <= 0) { stopFx(k, e); h.fx.splice(h.fx.indexOf(e), 1); }
+  }
 }
 
 function initMover(k, h) {
@@ -140,6 +180,7 @@ function moverCat(k, h, c, facts, keyHit) {
 
 function baseUpdate(k, h, dt, c, facts, part) {
   for (const a of h.all) a.update?.(dt);
+  updateFx(k, h, dt);
   for (const t of h.timers) t.t -= dt;
   if (h.timers.some((t) => t.t <= 0)) { const due = h.timers.filter((t) => t.t <= 0); h.timers = h.timers.filter((t) => t.t > 0); for (const t of due) t.fn(); }
   for (const l of h.lookers) l.lookAt?.(c);
@@ -215,7 +256,7 @@ const search = {
       if (d <= SEARCH.REVEAL && !s.shown.has(n)) {
         s.shown.add(n);
         k.cues.play('rattle', p, { loop: false }); // a rustle
-        k.sparkle.show(`item${n}`, p); // a small glint
+        k.sparkle.show(`item${n}`, atGround(k, p)); // a small glint
       }
       if (d > SEARCH.FOUND) { s.still[n] = 0; return; }
       s.still[n] = speed < SEARCH.STILL_SPEED ? s.still[n] + dt : 0;
@@ -244,7 +285,7 @@ const repeat = {
   },
   update(h, dt, c, facts, k) {
     const r = h.r, order = h.step.order;
-    const light = (p) => { k.sparkle.show('rep', r.points[p]); if (!k.reduced) k.sparkle.pulse('rep', 1); k.cues.play('chime', r.points[p], { loop: false }); };
+    const light = (p) => { k.sparkle.show('rep', atGround(k, r.points[p])); if (!k.reduced) k.sparkle.pulse('rep', 1); k.cues.play('chime', r.points[p], { loop: false }); };
     const dim = () => k.sparkle.hide('rep');
     let pressed = null;
     const playing = r.phase === 'play'; // a press is read as made while the pattern was up, even when it ends that phase
@@ -282,7 +323,7 @@ const none = { enter() {}, update() { return null; }, exit() {} };
 export const KINDS_LIVE = { listen: none, reach, wade: none, sneak: none, follow: none, lead: none, hunt: none, carry, search, repeat };
 
 export function enterKind(k, step, i) {
-  const h = { kind: step.kind, step, i, k, all: [], actors: new Map(), lookers: [], pacers: [], timers: [], keyHit: false, near: { x: 0, z: 0, running: false, stalking: false, pounced: false, interacted: false },
+  const h = { kind: step.kind, step, i, k, all: [], fx: [], actors: new Map(), lookers: [], pacers: [], timers: [], keyHit: false, near: { x: 0, z: 0, running: false, stalking: false, pounced: false, interacted: false },
     watcher: null, watcherLive: null, mover: null, moverState: null, moverSpec: null, moverActor: null, handoffHandle: null, beacon: null };
   baseEnter(k, step, i, h);
   (KINDS_LIVE[step.kind] ?? none).enter(k, step, i, h);
@@ -306,6 +347,8 @@ export function resetKind(h) {
 
 export function exitKind(h, reason) {
   (KINDS_LIVE[h.kind] ?? none).exit(h, reason, h.k);
+  for (const e of h.fx) stopFx(h.k, e);
+  h.fx.length = 0;
   h.k.sparkle.hide(h.beacon?.sparkleId);
   h.beacon?.cueHandle?.stop?.();
   h.handoffHandle?.stop?.();
