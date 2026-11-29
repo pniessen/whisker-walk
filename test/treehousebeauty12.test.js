@@ -35,7 +35,7 @@ describe('treehouse beauty pass 12', () => {
   it('keeps three pooled Points (plus the nests in spring, plus two painted ones on a tea walk), none a caster, normal blend', () => {
     for (let sd = 0; sd < 4; sd++) for (const tea of [false, true]) {
       const { scene, fest } = mk('high', false, sd, { tea });
-      expect(scene.children.length).toBe(3 + (sd === 0 ? 1 : 0) + (tea ? 2 : 0));
+      expect(scene.children.length).toBe(4 + (sd === 0 ? 1 : 0) + (tea ? 2 : 0));
       for (const p of scene.children) { expect(p.isPoints).toBe(true); expect(p.userData.noCast).toBe(true); expect(p.castShadow).toBe(false); expect(p.material.blending).toBe(THREE.NormalBlending); }
       fest.dispose(); expect(scene.children.length).toBe(0);
     }

@@ -1,6 +1,7 @@
 // The Treehouse, beauty pass 5 (2026-11-28): living creatures and one daily rhythm. Squirrels on the bridge rails, a woodpecker, a snail, feeder birds, dragonflies, bats at dusk and a morning mist,
 // all pooled Points (no mesh, no triangle); the real clock sets lamps, shafts, dapple, fireflies and chime pitch; sound beds cross-fade with her height. Reduced motion draws one still frame.
-import { takeVoice } from './treehousecaps.js';
+import { takeVoice, capBeds } from './treehousecaps.js';
+import { streamAt } from './treehousebeds.js';
 import * as THREE from 'three';
 import * as P from './treehouseplan.js';
 import { createWeather } from './treehouseweather.js';
@@ -95,24 +96,28 @@ export function createLiving(ctx, env) {
 
   // ---- sound ----
   const aud = () => { if (!audio || typeof audio.getContext !== 'function' || audio.isMuted?.()) return null; const c = audio.getContext(); return c && c.createBuffer && c.createBufferSource && c.createBiquadFilter && c.createOscillator ? c : null; };
-  let bed = null; let lastBed = -9; let tapAt = -1; let chirpAt = 12;
+  let bed = null; let lastBed = -9; let tapAt = -1; let chirpAt = 12; let dayBirdAt = 9; let farBellAt = 30;
   function makeBed(ac) {
     const buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = buf.getChannelData(0); let s = 20261129;
     for (let i = 0; i < d.length; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; d[i] = s / 2147483648 - 1; }
     const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
     const mk2 = (type, f, q) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = ac.createGain(); g.gain.value = 0; src.connect(b); b.connect(g); g.connect(audio.getMaster?.() ?? ac.destination); return g; };
-    const up = mk2('bandpass', 480, 0.5); const low = mk2('lowpass', 260, 0.7); const rain = mk2('bandpass', 2800, 0.5);
+    const up = mk2('bandpass', 480, 0.5); const low = mk2('lowpass', 260, 0.7); const rain = mk2('bandpass', 2800, 0.5); const st = mk2('bandpass', 1500, 0.8); // pass 14: the stream under the bridges
     const cr = ac.createOscillator(); cr.type = 'sine'; cr.frequency.value = 4300; const lfo = ac.createOscillator(); lfo.frequency.value = 11; const lg = ac.createGain(); lg.gain.value = 0.5; const am = ac.createGain(); am.gain.value = 0.5; const cg = ac.createGain(); cg.gain.value = 0;
     lfo.connect(lg); lg.connect(am.gain); cr.connect(am); am.connect(cg); cg.connect(audio.getMaster?.() ?? ac.destination);
     src.start(); cr.start(); lfo.start();
-    return { src, cr, lfo, up, low, cg, rain };
+    return { src, cr, lfo, up, low, cg, rain, st };
   }
-  function beds(t, y) { // winds in the canopy up high, the forest floor (rustle, crickets) below; her height decides, smoothly
+  function beds(t, y, x, z) { // winds in the canopy up high, the forest floor (rustle, crickets) below, the stream by the bridges; where she stands decides, smoothly (pass 14: slower crossfades, one shared ceiling)
     const ac = aud();
-    if (!ac) { if (bed) { for (const g of [bed.up, bed.low, bed.cg, bed.rain]) g.gain.setTargetAtTime(0, ac?.currentTime ?? 0, 0.3); } return; }
+    if (!ac) { if (bed) { for (const g of [bed.up, bed.low, bed.cg, bed.rain, bed.st]) g.gain.setTargetAtTime(0, ac?.currentTime ?? 0, 0.3); } return; }
     bed ??= makeBed(ac);
     const hk = sm(((Number.isFinite(y) ? y : 0) - 1.2) / 6); const now = ac.currentTime; const gust = 0.65 + 0.35 * Math.sin(t * 0.31);
-    const wo = wx.state; bed.rain.gain.setTargetAtTime(0.011 * wo.rain * (0.4 + 0.6 * hk), now, 0.6); bed.up.gain.setTargetAtTime(0.011 * (hk * gust * (1 + 2 * wo.storm) + 1.5 * wo.storm + 0.4 * wo.rain), now, 0.8); bed.low.gain.setTargetAtTime(0.01 * (1 - hk) * (0.5 + 0.5 * rh.noon), now, 0.8); bed.cg.gain.setTargetAtTime(0.0035 * (1 - 0.6 * hk) * Math.min(1, rh.night + rh.gold * 0.5), now, 1.2);
+    const wo = wx.state; const g = capBeds({
+      rain: 0.011 * wo.rain * (0.4 + 0.6 * hk), up: 0.011 * (hk * gust * (1 + 2 * wo.storm) + 1.5 * wo.storm + 0.4 * wo.rain), low: 0.01 * (1 - hk) * (0.5 + 0.5 * rh.noon),
+      cg: 0.0035 * (1 - 0.6 * hk) * Math.min(1, rh.night + rh.gold * 0.5), st: 0.0065 * streamAt(x, z, hk) * (1 - 0.5 * wo.storm) * (1 - 0.4 * rh.night),
+    });
+    for (const k of ['rain', 'up', 'low', 'cg', 'st']) bed[k].gain.setTargetAtTime(g[k], now, 1.5);
   }
   function blip(f, at, dur, gain, glide = 1.35) { const ac = aud(); if (!ac) return; if (at === 0 && !takeVoice(ac.currentTime, dur + 0.5)) return; // pass 10: at most four voices at once (a run's first note takes the place, the rest follow)
     const o = ac.createOscillator(); const g = ac.createGain(); const w = ac.currentTime + at; o.type = 'sine'; o.frequency.setValueAtTime(f, w); o.frequency.exponentialRampToValueAtTime(f * glide, w + dur); g.gain.setValueAtTime(0.0001, w); g.gain.exponentialRampToValueAtTime(gain, w + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, w + dur); o.connect(g); g.connect(audio.getMaster?.() ?? ac.destination); o.start(w); o.stop(w + dur + 0.02); }
@@ -145,16 +150,22 @@ export function createLiving(ctx, env) {
       if (shafts?.material) shafts.material.opacity = Math.min(0.34, shaftNow * wx.shaftK);
       if (shafts?.material?.color) shafts.material.color.setRGB(1, 1 - 0.14 * wx.state.gold, 1 - 0.42 * wx.state.gold); // the golden hour's shafts run warm
       if (!still) draw(t);
-      if (catPos) beds(t, catPos.y);
+      if (catPos) beds(t, catPos.y, catPos.x, catPos.z);
       if (still || !catPos) return;
       night.sound(t, rh.night, catPos, (f, at, dur, gain, glide) => blip(f, at, dur, gain, glide));
       const near = Math.hypot(catPos.x - WOOD.x, catPos.z - WOOD.z) < 24;
       const c = fr(t / 9); if (near && rh.night < 0.5 && c < 0.18 && t - tapAt > 6) { tapAt = t; for (let i = 0; i < 6; i++) blip(1700, i * 0.11, 0.05, 0.01); }
+      if (t > dayBirdAt && rh.dawn <= 0.3 && rh.noon + 0.5 * rh.gold > 0.2 && rh.night < 0.3 && wx.state.rain < 0.3) { // pass 14: birdsong by day, an unhurried phrase every so often (the dawn chorus has its own rule above)
+        const k = Math.floor(t); dayBirdAt = t + 6 + 9 * hash01(k, 541); const f = 2100 + 240 * Math.floor(hash01(k, 542) * 4); const nn = 2 + Math.floor(hash01(k, 543) * 3); for (let i = 0; i < nn; i++) blip(f + 130 * (i % 2) + 40 * i, i * 0.14, 0.1, 0.007, 1.18);
+      }
+      if (t > farBellAt && rh.night < 0.5 && !wx.state.storm) { // pass 14: a bell far away, now and then (a low soft note with its bright partial; at night the village's own bell takes over)
+        const k = Math.floor(t); farBellAt = t + 55 + 40 * hash01(k, 551); blip(392 * rh.pitch, 0, 2.6, 0.0048, 1.0); blip(392 * 2.76 * rh.pitch, 0.02, 1.4, 0.0016, 1.0);
+      }
       if (t > chirpAt && rh.dawn > 0.3 && rh.night < 0.5 && wx.state.rain < 0.3) { const vs = 1 + Math.floor(wx.state.mist * 5); chirpAt = t + 2.4 + 2 * hash01(Math.floor(t), 531); const f = 1700 + 280 * Math.floor(hash01(Math.floor(t), 532) * vs); for (let i = 0; i < 3; i++) blip(f + 90 * i, i * 0.13, 0.09, 0.008); } // the dawn chorus: one more bird joins as the mist thickens
     },
     dispose() {
       wx.dispose(); night.dispose(); if (sun0) { ctx.sun.intensity = sun0.i; ctx.sun.color.copy(sun0.c); if (ctx.fill && sun0.fc) { ctx.fill.intensity = sun0.fi; ctx.fill.color.copy(sun0.fc); } } scene.remove(crit, mist); geo.dispose(); crit.material.dispose(); mist.geometry.dispose(); mist.material.dispose();
-      if (bed) { for (const o of [bed.src, bed.cr, bed.lfo]) { try { o.stop(); o.disconnect(); } catch { /* gone */ } } for (const g of [bed.up, bed.low, bed.cg, bed.rain]) { try { g.disconnect(); } catch { /* gone */ } } bed = null; }
+      if (bed) { for (const o of [bed.src, bed.cr, bed.lfo]) { try { o.stop(); o.disconnect(); } catch { /* gone */ } } for (const g of [bed.up, bed.low, bed.cg, bed.rain, bed.st]) { try { g.disconnect(); } catch { /* gone */ } } bed = null; }
       if (sky) sky.lampK = 1; // (the shafts and the dapple go with the area)
     },
   };

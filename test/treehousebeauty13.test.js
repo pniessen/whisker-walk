@@ -41,7 +41,7 @@ for (const when of [new Date(2026, 5, 15, 12, 0), new Date(2026, 5, 15, 22, 0), 
 
   it('keeps the same pooled Points, none a caster, and the same arrays frame after frame', () => {
     for (let sd = 0; sd < 4; sd++) {
-      const m = mk('high', false, sd, { now: DEC24, eve: 'on', holidayDecor: 'auto' }); expect(m.scene.children.length).toBe(3 + (sd === 0 ? 1 : 0));
+      const m = mk('high', false, sd, { now: DEC24, eve: 'on', holidayDecor: 'auto' }); expect(m.scene.children.length).toBe(4 + (sd === 0 ? 1 : 0));
       const before = m.scene.children.map((p) => [p.geometry.attributes.position.array, p.geometry.attributes.color.array]);
       for (let i = 0; i < 600; i++) m.fest.update(i / 10, 0.1, SP);
       m.scene.children.forEach((p, i) => { expect(p.isPoints).toBe(true); expect(p.castShadow).toBe(false); expect(p.geometry.attributes.position.array).toBe(before[i][0]); expect(p.geometry.attributes.color.array).toBe(before[i][1]); });
