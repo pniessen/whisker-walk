@@ -65,7 +65,7 @@ describe('pooled and bounded', () => {
     const p = tide.solid.geometry.attributes.position.array; const g = tide.glow.geometry.attributes.position.array;
     for (let t = 0; t < 2000; t += 0.1) { tide.update(0.1, t); caps.frame(0.1); }
     expect(tide.solid.geometry.attributes.position.array).toBe(p); expect(tide.glow.geometry.attributes.position.array).toBe(g);
-    expect(p.length).toBe((64 + 8 + 20 + 12 + 10 + 9 + 5 + 7 + 3 + 4 + 9 + 5 + 10 + 10) * 3); expect(caps.state.glowSum).toBeGreaterThan(0);
+    expect(p.length).toBe((64 + 8 + 20 + 12 + 10 + 9 + 5 + 7 + 3 + 4 + 9 + 5 + 10 + 10 + 22) * 3); expect(caps.state.glowSum).toBeGreaterThan(0);
   });
   it('reduced motion holds still poses; lite uses fewer slots', () => {
     const a = make({ tide: 0, hour: 9, reducedMotion: true }); a.tide.update(0.03, 1); const x = Array.from(a.tide.solid.geometry.attributes.position.array);
