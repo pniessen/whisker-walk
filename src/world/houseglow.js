@@ -134,6 +134,7 @@ uniform float uFlash;
 uniform float uSnow;
 uniform float uPz;
 uniform float uNight;
+uniform vec3 uFest;
 uniform vec4 uVista;
 uniform vec4 uVistaF;
 varying vec3 vTw;
@@ -236,7 +237,7 @@ function patch(material, uniforms, garden) {
       .replace('#include <color_fragment>', COLOR_FRAG)
       .replace('#include <emissivemap_fragment>', EMISSIVE_FRAG);
   };
-  material.customProgramCacheKey = () => (garden ? 'house-glow-garden-v6' : 'house-glow-v6');
+  material.customProgramCacheKey = () => (garden ? 'house-glow-garden-v7' : 'house-glow-v7');
   material.needsUpdate = true;
 }
 
@@ -266,16 +267,16 @@ function patchPane(material, uniforms) {
     vec2 sc = floor(un * 7.0);
     vec2 sf = fract(un * 7.0) - 0.5 + 0.28 * vec2(rh(sc.x * 3.0 + sc.y * 11.0) - 0.5, rh(sc.x * 7.0 - sc.y * 5.0) - 0.5);
     float tw = 0.65 + 0.35 * sin(uTime * 2.2 + sc.x * 3.1 + sc.y * 1.7);
-    float stl = step(0.8, rh(sc.x * 5.0 + sc.y * 13.0 + 1.0)) * (1.0 - smoothstep(0.03, 0.09, length(sf))) * tw;
-    float mo = step(0.4, rh(floor(vPm.x * 3.0) + floor(vPm.z * 3.0) * 7.0));
+    float stl = step(0.72, rh(sc.x * 5.0 + sc.y * 13.0 + 1.0)) * (1.0 - smoothstep(0.05, 0.13, length(sf))) * tw;
+    float mo = step(0.3, rh(floor(vPm.x * 3.0) + floor(vPm.z * 3.0) * 7.0));
     vec2 md = un - vec2(-0.16 + 0.22 * rh(floor(vPm.x * 3.0) + 2.0), 0.24);
-    float halo = (1.0 - smoothstep(0.0, 0.42, length(md))) * mo;
-    float moon = (1.0 - smoothstep(0.085, 0.105, length(md))) * (1.0 - (1.0 - smoothstep(0.08, 0.1, length(md - vec2(0.05, 0.025)))) * 0.92) * mo;
-    float full = (1.0 - smoothstep(0.085, 0.105, length(md))) * mo;
+    float halo = (1.0 - smoothstep(0.0, 0.7, length(md))) * mo;
+    float moon = (1.0 - smoothstep(0.15, 0.17, length(md))) * (1.0 - (1.0 - smoothstep(0.14, 0.16, length(md - vec2(0.08, 0.04)))) * 0.92) * mo;
+    float full = (1.0 - smoothstep(0.15, 0.17, length(md))) * mo;
     vec3 lt = vec3(1.0, 0.97, 0.82);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.27, 0.5), halo * halo * 0.5 * uNight);
     diffuseColor.rgb = mix(diffuseColor.rgb, lt, clamp(stl + moon, 0.0, 1.0) * uNight);
-    totalEmissiveRadiance += lt * (stl * 0.8 + moon * 1.1 + full * 0.15) * uNight + vec3(0.1, 0.13, 0.25) * halo * halo * uNight;
+    totalEmissiveRadiance += lt * (stl * 1.1 + moon * 1.6 + full * 0.2) * uNight + vec3(0.1, 0.13, 0.25) * halo * halo * uNight;
     float hs = uSeason < 0.5 ? abs(sin(un.x * 12.0)) * 0.1 : 0.05 * sin(un.x * 9.0 + vPm.x) + 0.04 * sin(un.x * 21.0);
     float hill = 1.0 - smoothstep(0.0, 0.012, un.y - (-0.22 + hs));
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.04, 0.1), hill * uNight);
@@ -446,7 +447,7 @@ export function createHouseGlow({ windows = [], rooms = [], levels = [], lamps =
   const uniforms = {
     uTime: { value: 0 }, uDusk: { value: 0 }, uFlick: { value: 1 },
     uCat: { value: new THREE.Vector4(0, -100, 0, 0) }, uTone: { value: new THREE.Vector3(1.1, 1.0, 0.82) }, uSunCol: { value: new THREE.Vector3(1.0, 0.84, 0.5) },
-    uLampK: { value: 0 }, uBurst: { value: 0 }, uRain: { value: 0 }, uSeason: { value: 3 }, uBox: { value: 0 }, uCuckoo: { value: 0 }, uBreeze: { value: 1 }, uFlash: { value: 0 }, uSnow: { value: 0 }, uPz: { value: 0 }, uNight: { value: 0 }, uStar: { value: -1 },
+    uLampK: { value: 0 }, uBurst: { value: 0 }, uRain: { value: 0 }, uSeason: { value: 3 }, uBox: { value: 0 }, uCuckoo: { value: 0 }, uBreeze: { value: 1 }, uFlash: { value: 0 }, uSnow: { value: 0 }, uPz: { value: 0 }, uNight: { value: 0 }, uStar: { value: -1 }, uFest: { value: new THREE.Vector3(0, 0, 0) },
     uVista: { value: new THREE.Vector4(0, 0, 4, 0) }, uVistaF: { value: new THREE.Vector4(0, 0, 0, 0) },
     uWin: { value: Array.from({ length: WIN_SLOTS }, () => new THREE.Vector4(0, -100, 0, 0)) },
     uWinB: { value: Array.from({ length: WIN_SLOTS }, () => new THREE.Vector4(0, 1, 0.5, 1)) },
@@ -465,7 +466,8 @@ export function createHouseGlow({ windows = [], rooms = [], levels = [], lamps =
     patchPane(material) { patchPane(material, uniforms); return material; },
     // t: the walk's clock; cat { x, y, z }; still: reduced motion; dusk: the lamplight look; low: LOW and LITE tiers
     // pass 3: part (dayPart's result, null: the afternoon the house always had), rain (0 or 1), burst (0..1, the fire's crackle), energy (0..1, how hard she is walking)
-    update(t, cat, { still = false, dusk = false, low = false, part = null, rain = 0, burst = 0, energy = 0, season = 3, box = 0, cuckoo = 0, fireK = 1, warm = 1, mood = CALM, vista = NO_VISTA, puzzle = 0, gust = 1, night = 0, star = -1 } = {}) {
+    update(t, cat, { still = false, dusk = false, low = false, part = null, rain = 0, burst = 0, energy = 0, season = 3, box = 0, cuckoo = 0, fireK = 1, warm = 1, mood = CALM, vista = NO_VISTA, puzzle = 0, gust = 1, night = 0, star = -1, fest = null } = {}) {
+      uniforms.uFest.value.set(fest ? fest.xmas : 0, fest ? fest.harvest : 0, fest ? fest.cold : 0); // beauty pass 11 (housefest.js): stockings, pumpkins and wreath, and the grate's evening glow
       uniforms.uVista.value.set(vista.mx, vista.mz, vista.R, vista.k);
       uniforms.uVistaF.value.set(vista.fx, vista.fy, vista.fz, 1);
       const calm = still || low;
