@@ -19,7 +19,7 @@ import { owlHoot, farSleigh } from './snowvillesound.js';
 import { bareGateOn } from '../render/baregate.js';
 import { createFolk, folkCount, festOf } from './snowvillefolk.js';
 import { createTales, talesCount } from './snowvilletales.js';
-import { createSmall, smallCount } from './snowvillesmall.js';
+import { createSmall, smallCount, drawSmallCells, CELLS } from './snowvillesmall.js';
 
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
@@ -83,7 +83,7 @@ let _atlas = null;
 function atlas() {
   if (_atlas) return _atlas;
   if (typeof document === 'undefined') return null;
-  const cv = document.createElement('canvas'); cv.width = 576; cv.height = 64;
+  const cv = document.createElement('canvas'); cv.width = 64 * CELLS; cv.height = 64;
   const g = cv.getContext('2d'); if (!g) return null;
   const blob = (cx, cy, rx, ry, a = 1) => { g.save(); g.translate(cx, cy); g.scale(rx, ry); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(0.6, `rgba(255,255,255,${a * 0.75})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
   blob(32, 32, 30, 30); // dot
@@ -96,6 +96,7 @@ function atlas() {
   { g.strokeStyle = '#fff'; g.lineWidth = 9; g.beginPath(); g.arc(384 + 32, 32, 21, 0, TAU); g.stroke(); g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.arc(384 + 32, 32, 27, 0, TAU); g.stroke(); } // ring (pass 14): a wreath
   { const gr = g.createRadialGradient(448 + 25, 24, 2, 448 + 32, 32, 28); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, '#eef4ff'); gr.addColorStop(1, '#9db2d6'); g.fillStyle = gr; g.beginPath(); g.arc(448 + 32, 32, 28, 0, TAU); g.fill(); } // snow ball (pass 15)
   blob(512 + 32, 42, 15, 11); for (const [x, y] of [[-14, 18], [-5, 9], [5, 9], [14, 18]]) blob(512 + 32 + x, y + 8, 7, 8); // paw: a pad and four toes, toes up (pass 15)
+  drawSmallCells(g); // pass 16: a curled dog, a dog with its head up, a mouse, a reindeer in two strides
   const tex = new THREE.CanvasTexture(cv); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
   _atlas = tex; return tex;
 }
@@ -113,7 +114,7 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
   const mat = new THREE.PointsMaterial({ map: atlas(), alphaTest: 0.01, size: 1, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 1, depthWrite: false, fog: true });
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aS;\nattribute float aK;\nvarying float vK;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aS;\n\tvK = aK;');
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vK;\nvoid main() {').replace('#include <map_particle_fragment>', 'diffuseColor *= texture2D( map, vec2( ( gl_PointCoord.x + vK ) * 0.111111, 1.0 - gl_PointCoord.y ) );');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vK;\nvoid main() {').replace('#include <map_particle_fragment>', 'float flipK = vK < 0.0 ? 1.0 : 0.0; diffuseColor *= texture2D( map, vec2( ( mix( gl_PointCoord.x, 1.0 - gl_PointCoord.x, flipK ) + abs( vK ) ) * ' + (1 / CELLS).toFixed(7) + ', 1.0 - gl_PointCoord.y ) );');
   };
   const pts = new THREE.Points(geo, mat); pts.name = 'snowville:night'; pts.frustumCulled = false; pts.renderOrder = 7;
   Object.assign(pts.userData, { noCast: true, noContactShadow: true, noMerge: true });

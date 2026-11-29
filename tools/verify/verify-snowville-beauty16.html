@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Snowville beauty picture page (pass 16: small living things and a rare visitor)</title>
 <!-- Snowville beauty pass 16: the REAL build and life with the walk's tone mapping and bloom, at the PLAY camera. NOT in the game's page. URL params: size=WxH, tier, bloom=0, hour, day, month (0-based, default 11).
-     Shots: dog (asleep by the brazier), dogwake (head up as she comes close), mouse (the head at the hole), bunny (the kids' snow bunny), deer (the rare reindeer on the east treeline), feeder and mitten (pass 15's, now 1.5x), night (the dog and the bunny after dark). The pass-15 build has no small things: the same shots are then the 'before'. -->
+     Shots: dog (asleep by the brazier), dogwake (head up as she comes close), mouse (the head at the hole), ridge (the snow ridge running to it), bunny (the kids' snow bunny), deer (the rare reindeer on the east treeline), feeder and mitten (pass 15's, now 1.5x), night (the dog and the bunny after dark). The pass-15 build has no small things: the same shots are then the 'before'. -->
 <style>html,body{margin:0;background:#cfdcec;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}</style>
 </head>
 <body>
@@ -135,6 +135,7 @@
     dog: () => { hourAt(13); put(0, 24, 0, -1); wait(3); const g = gyAt(DG.x, DG.z); cam2(DG.x + 0.3, g + 1.2, DG.z - 3.6, DG.x + 0.2, g + 0.5, DG.z, 48); },
     dogwake: () => { hourAt(13); put(DG.x - 1.4, DG.z - 2.4, 0, 1); lock = null; follow = false; wait(4); const g = gyAt(DG.x, DG.z); cam2(DG.x + 0.3, g + 1.2, DG.z - 3.6, DG.x + 0.2, g + 0.6, DG.z, 48); },
     mouse: () => { hourAt(13); put(MS.bx + 5, MS.bz + 4, 0, 1); lock = null; follow = false; if (SM()) until(() => SM().state.vis[SM().offsets.mouse + 1 + 5] === 1, 40); const g = gyAt(MS.bx, MS.bz); cam2(MS.bx + 0.9, g + 0.7, MS.bz + 1.4, MS.bx, g + 0.25, MS.bz, 45); },
+    ridge: () => { hourAt(13); put(MS.bx + 5, MS.bz + 4, 0, 1); lock = null; follow = false; if (SM()) until(() => SM().state.vis[SM().offsets.mouse + 2] === 1 && SM().state.vis[SM().offsets.mouse + 3] === 1 && SM().state.vis[SM().offsets.mouse + 4] === 1, 40); const g = gyAt(MS.bx, MS.bz); cam2(MS.bx + 1.0, g + 1.3, MS.bz + 2.4, (MS.ax + MS.bx) / 2, g + 0.1, (MS.az + MS.bz) / 2, 55); },
     bunny: () => { hourAt(13); put(0, 12, 0, -1); wait(2); const g = gyAt(BN.x, BN.z); cam2(BN.x - 1.8, g + 1.5, BN.z + 3.4, BN.x, g + 0.8, BN.z, 50); },
     deer: () => { hourAt(13); if (SM()) SM().state.rare = true; put(24, -4, 1, 0); lock = null; follow = false; if (SM()) until(() => SM().state.deerAt >= 0 && t - SM().state.deerAt > 9, 80); else wait(40); const g = gyAt(33.5, 0); cam2(29.5, g + 1.9, -4.8, 33.6, g + 1.4, -0.2, 50); },
     feeder: () => { hourAt(13); const c = P.COTTAGES.find((k) => k.id === 'west2'); const gy = ground.y(c.x, c.z); const ox = Math.sin(c.yaw); const oz = Math.cos(c.yaw); const rx = Math.cos(c.yaw); const rz = -Math.sin(c.yaw); put(0, 28, 0, -1); wait(2.5); lock = [[c.x + ox * (c.d / 2 + 5.5) + rx * 3.0, gy + 2.4, c.z + oz * (c.d / 2 + 5.5) + rz * 3.0], [c.x + ox * (c.d / 2 + 0.5) + rx * (c.w / 2 - 0.35), gy + 2.0, c.z + oz * (c.d / 2 + 0.5) + rz * (c.w / 2 - 0.35)], 45]; settle(4); },

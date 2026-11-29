@@ -59,11 +59,11 @@ describe('snowville beauty pass 16: the small things in the Points', () => {
     expect(S.smallCount('lite')).toBeLessThan(S.smallCount('high'));
   });
   it('the dog sleeps (z drifts up), and lifts its head and huffs once when she comes close; the huff comes again only after she has gone away', () => {
-    const a = fakeAudio(); const { n } = mk(12, { audio: a }); const d = S.SMALL.dog; const headY = () => A(n, 'position', (slot(n, 'dog', 2)) * 3 + 1);
-    run(n, 0, 3, { x: 0, y: 0, z: 10 }, a.ac); const asleep = headY(); expect(shown(n, 'dog', 13)).toBe(13); const osc0 = a.log.src;
-    run(n, 3, 9, { x: d.x - 2.5, y: 0, z: d.z - 1 }, a.ac); expect(headY()).toBeGreaterThan(asleep + 0.1); expect(n.small.state.huffs).toBe(1); expect(a.log.src).toBeGreaterThan(osc0);
+    const a = fakeAudio(); const { n } = mk(12, { audio: a }); const d = S.SMALL.dog; const headY = () => A(n, 'color', slot(n, 'dog', 2) * 4 + 3);
+    run(n, 0, 3, { x: 0, y: 0, z: 10 }, a.ac); const asleep = headY(); expect(shown(n, 'dog', 4 + 3)).toBe(1 + 1 + 3); expect(A(n, 'color', slot(n, 'dog', 2) * 4 + 3)).toBe(0); const osc0 = a.log.src;
+    run(n, 3, 9, { x: d.x - 1.4, y: 0, z: d.z - 0.5 }, a.ac); expect(headY()).toBeGreaterThan(asleep + 0.5); expect(A(n, 'aS', slot(n, 'dog', 2))).toBeGreaterThan(0); expect(A(n, 'color', slot(n, 'dog', 1) * 4 + 3)).toBeLessThan(0.1); expect(n.small.state.huffs).toBe(1); expect(a.log.src).toBeGreaterThan(osc0);
     run(n, 9, 14, { x: d.x - 2, y: 0, z: d.z - 1 }, a.ac); expect(n.small.state.huffs).toBe(1);
-    run(n, 14, 20, { x: 0, y: 0, z: 10 }, a.ac); run(n, 20, 24, { x: d.x - 2.5, y: 0, z: d.z - 1 }, a.ac); expect(n.small.state.huffs).toBe(2); void osc0;
+    run(n, 14, 20, { x: 0, y: 0, z: 10 }, a.ac); run(n, 20, 24, { x: d.x - 1.4, y: 0, z: d.z - 0.5 }, a.ac); expect(n.small.state.huffs).toBe(2); void osc0;
   });
   it('the mouse: a ridge runs, a head peeks, and it ducks at once when she is near; one squeak a cycle', () => {
     const a = fakeAudio(); const { n } = mk(12, { audio: a }); const M = S.SMALL.mouse; const headIdx = (nn) => slot(nn, 'mouse', 1 + 5);
@@ -76,8 +76,8 @@ describe('snowville beauty pass 16: the small things in the Points', () => {
   });
   it('the rare reindeer crosses once a walk on a rare day, only in motion, and is gone after', () => {
     const r = mk(12); r.n.small.state.rare = true; let peak = 0; run(r.n, 0, 70); for (let t = 0; t < 70; t += 0.25) { r.n.step(0.25, 100 + t, { x: 0, y: 0, z: 20 }, null); } expect(r.n.small.state.deers).toBe(1); void peak;
-    const n = mk(12); n.n.small.state.rare = true; let top = 0; for (let t = 0; t < 70; t += 0.25) { n.n.step(0.25, t, { x: 0, y: 0, z: 20 }, null); top = Math.max(top, shown(n.n, 'deer', S.smallCount('high') - n.n.small.offsets.deer)); } expect(top).toBeGreaterThan(12); expect(shown(n.n, 'deer', 17)).toBe(0);
-    const p = mk(12); p.n.small.state.rare = false; run(p.n, 0, 70); expect(p.n.small.state.deers).toBe(0); const s = mk(12, { motion: false }); s.n.small.state.rare = true; run(s.n, 0, 70); expect(s.n.small.state.deers).toBe(0); expect(shown(s.n, 'deer', 17)).toBe(0);
+    const n = mk(12); n.n.small.state.rare = true; let top = 0; for (let t = 0; t < 70; t += 0.25) { n.n.step(0.25, t, { x: 0, y: 0, z: 20 }, null); top = Math.max(top, shown(n.n, 'deer', S.smallCount('high') - n.n.small.offsets.deer)); } expect(top).toBeGreaterThanOrEqual(4); expect(shown(n.n, 'deer', 5)).toBe(0);
+    const p = mk(12); p.n.small.state.rare = false; run(p.n, 0, 70); expect(p.n.small.state.deers).toBe(0); const s = mk(12, { motion: false }); s.n.small.state.rare = true; run(s.n, 0, 70); expect(s.n.small.state.deers).toBe(0); expect(shown(s.n, 'deer', 5)).toBe(0);
   });
   it('reduced motion is still and the same at 12:00, 22:00 and 07:30 on every date, rare day or not', () => {
     for (const now of NOWS) for (const h of [12, 22, 7.5]) for (const rare of [false, true]) { const { n } = mk(h, { now, motion: false }); n.small.state.rare = rare; run(n, 1, 2); const a = snap(n); run(n, 500, 560); expect(snap(n)).toEqual(a); }
@@ -87,7 +87,7 @@ describe('snowville beauty pass 16: the small things in the Points', () => {
   it('lite draws fewer; the bare rung draws nothing; the glow stays inside the night cap; half an hour changes no buffer', () => {
     const hi = mk(12, { rung: 'high' }); const lo = mk(12, { rung: 'lite' }); hi.n.small.state.rare = lo.n.small.state.rare = true; run(hi.n, 0, 40); run(lo.n, 0, 40);
     const sh = (x) => { let c = 0; for (let i = 0; i < x.n.small.count; i++) if (A(x.n, 'aS', slot(x.n, 'dog') + i) > 0) c++; return c; }; expect(sh(lo)).toBeLessThan(sh(hi));
-    setBareGate(THREE.Points, true); const b = mk(12); run(b.n, 1, 3); expect(shown(b.n, 'dog', 13)).toBe(0); setBareGate(THREE.Points, false);
+    setBareGate(THREE.Points, true); const b = mk(12); run(b.n, 1, 3); expect(shown(b.n, 'dog', 7)).toBe(0); setBareGate(THREE.Points, false);
     for (const now of NOWS) { const { n } = mk(22, { now, rich: true }); n.small.state.rare = true; run(n, 1, 40); expect(n.glow).toBeLessThanOrEqual(0.5); }
     const { n } = mk(17.8, { rich: true }); const len = n.points.geometry.attributes.position.array.length; for (let t = 1; t < 1800; t += 0.25) n.step(0.25, t, { x: Math.sin(t) * 20, y: 0, z: 10 + Math.cos(t) * 18 }); expect(n.points.geometry.attributes.position.array.length).toBe(len);
     const pos = n.points.geometry.attributes.position.array; for (let i = 0; i < n.count; i++) { expect(Number.isFinite(pos[i * 3] + pos[i * 3 + 1] + pos[i * 3 + 2])).toBe(true); }
@@ -95,6 +95,19 @@ describe('snowville beauty pass 16: the small things in the Points', () => {
   it('the feeder and the mitten read larger (1.5x of pass 15) from further away', () => {
     const { n } = mk(12); run(n, 1, 3, { x: 0, y: 0, z: 20 }); const sz = (k, i) => A(n, 'aS', n.tales.offsets[k] + i + (n.count - n.folk.count - n.tales.count));
     expect(sz('feeder', 2)).toBeCloseTo(0.69 * 1.55, 2); expect(sz('feeder', 1)).toBeCloseTo(0.9 * 1.55, 2); expect(sz('birds', 0)).toBeCloseTo(0.54 * 1.55, 2); expect(sz('mitten', 0)).toBeCloseTo(0.6 * 1.55, 2); expect(sz('mitten', 2)).toBeCloseTo(0.4 * 1.55, 2);
+  });
+});
+
+describe('snowville beauty pass 16: the drawings', () => {
+  it('the atlas is fourteen cells wide, the new cells are the ones the dog, mouse and reindeer use, and a mirrored cell is a negative number', () => {
+    expect(S.CELLS).toBe(14); const { n } = mk(12); run(n, 1, 3); const k = (name, i) => A(n, 'aK', slot(n, name, i));
+    expect(Math.abs(k('dog', 1))).toBe(S.DOGZ); expect(Math.abs(k('dog', 2))).toBe(S.DOGUP); expect(Math.abs(k('mouse', 1 + 5))).toBe(S.MOUSEC);
+    expect(S.faceOf(0, 20, 8, 33, 1, 0)).toBe(-1); expect(S.faceOf(0, 40, 8, 33, 1, 0)).toBe(1); expect(S.faceOf(30, -5, 20, -5, 0, -1)).toBe(1); expect(S.faceOf(10, -5, 20, -5, 0, -1)).toBe(-1);
+    for (const c of [S.DOGZ, S.DOGUP, S.MOUSEC, S.DEERA, S.DEERB]) { expect(c).toBeGreaterThanOrEqual(9); expect(c).toBeLessThan(S.CELLS); }
+    expect(() => { const g = new Proxy({}, { get: () => () => {}, set: () => true }); S.drawSmallCells(g); }).not.toThrow();
+  });
+  it('the reindeer alternates its two strides', () => {
+    const n = mk(12); n.n.small.state.rare = true; const seen = new Set(); for (let t = 0; t < 60; t += 0.1) { n.n.step(0.1, t, { x: 24, y: 0, z: -4 }, null); if (t > 29) seen.add(Math.abs(A(n.n, 'aK', slot(n.n, 'deer', 1)))); } expect(seen.has(S.DEERA)).toBe(true); expect(seen.has(S.DEERB)).toBe(true);
   });
 });
 
