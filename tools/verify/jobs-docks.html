@@ -95,11 +95,12 @@
         from = { x: from.x + ((steps[i].handoff.at.x - from.x) / d) * 2.5, z: from.z + ((steps[i].handoff.at.z - from.z) / d) * 2.5 };
       }
       if (here.get('at')) { const [ax, az] = here.get('at').split(',').map(Number); from = { x: ax, z: az }; } // a different spot for a close look
-      const toward = steps[i].handoff.at;
+      // the first picture looks toward where the job's goal lies (beacon); the others toward the new hand-off
+      const toward = i === 0 ? steps[0].beacon.at : steps[i].handoff.at;
       stand(from, toward);
-      await sleep(1500);
+      await sleep(i === 0 ? 900 : 1500);
       stand(from, toward);
-      await sleep(400);
+      await sleep(i === 0 ? 300 : 400);
     },
     async finish() {
       await start();
