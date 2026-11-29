@@ -5,6 +5,7 @@ import {
 } from '../src/game/nearby.js';
 import { TYPED_CODE } from '../src/game/rooms.js';
 import { memoryStorage } from './helpers/storage.js';
+import { readSource } from './helpers/readsrc.js';
 
 // Nearby one-tap joining: the page's half. The shell (ios/WhiskerWalk/
 // Nearby.swift) finds rooms on the local network and reports them; this
@@ -543,8 +544,8 @@ describe('nothing on the local network until the device is online by choice', ()
 // pinned by its text, as the haptics' is.
 describe('main.js wiring', async () => {
   const { readFileSync } = await import('node:fs');
-  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  const mod = readFileSync(new URL('../src/game/nearby.js', import.meta.url), 'utf8');
+  const main = readSource('src/main.js');
+  const mod = readSource('src/game/nearby.js');
   it('made after the rooms and before the home base, which is handed it', () => {
     const made = main.indexOf('const nearby = createNearby({');
     expect(made).toBeGreaterThan(main.indexOf('} = createRooms({'));

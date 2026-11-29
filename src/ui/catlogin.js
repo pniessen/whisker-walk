@@ -349,11 +349,11 @@ async function hopClick(id, e, cl, a) {
  * `e.target.id` names the button; a "Did you mean" chip is the button 'catlogin-fix' with its word in data-cat-fix.
  */
 export async function click(e, cl, a) {
-  const id = e.target.id;
+  const id = /** @type {HTMLElement} */ (e.target).id;
   if (id === 'catlogin-fix') {
     const words = String(cl.typed ?? '').toUpperCase().split(/[\s._,·•\-–—]+/).filter(Boolean);
-    const at = Number(e.target.dataset?.catWord);
-    const fix = e.target.dataset?.catFix;
+    const at = Number(/** @type {HTMLElement} */ (e.target).dataset?.catWord);
+    const fix = /** @type {HTMLElement} */ (e.target).dataset?.catFix;
     if (Number.isInteger(at) && at >= 0 && at < words.length && fix) {
       words[at] = fix;
       cl.typed = words.join(' ');

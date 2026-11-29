@@ -1,5 +1,4 @@
 import { describe, test, expect, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { closeDiffs } from './helpers/closeto.js';
 import * as THREE from 'three';
 import {
@@ -24,10 +23,11 @@ import { FLAT_GROUND } from '../src/ground.js';
 import { buildHeightFixture } from './fixtures/heightfield.js';
 import { bus } from '../src/events.js';
 import { memoryStorage as fakeStorage } from './helpers/storage.js';
+import { readSource } from './helpers/readsrc.js';
 
 const DT = 1 / 30;
 const RUN = 3;
-const SRC = readFileSync(new URL('../src/game/clanfight.js', import.meta.url), 'utf8');
+const SRC = readSource('src/game/clanfight.js');
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -366,7 +366,7 @@ describe('the fight', () => {
     expect(frames).toBeGreaterThan(60);
     expect(h.s.fightPose).toBeNull();
     // avatar.js: no speed while a fight is on, and the fight's pose is drawn
-    const avatar = readFileSync(new URL('../src/game/avatar.js', import.meta.url), 'utf8');
+    const avatar = readSource('src/game/avatar.js');
     expect(avatar).toMatch(/player\.speedFactor = \([^)]*s\.fight[^)]*\) \? 0/);
     expect(avatar).toContain('s.fightPose');
   });

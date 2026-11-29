@@ -27,11 +27,13 @@ export function legacyCarry(parsed) {
   return !!parsed && (parsed.edition === 'legacy' || parsed.editionStored === 'legacy');
 }
 
+/** @type {(...a: any[]) => string} */
 export function editionTitle() {
   return phrase('edition.title.canon');
 }
 
 // The page's title.
+/** @type {(...a: any[]) => string} */
 export function gameTitle() {
   return phrase('edition.game', editionTitle());
 }

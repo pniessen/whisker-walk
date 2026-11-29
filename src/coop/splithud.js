@@ -64,7 +64,7 @@ const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
  *  res: the split rule's answer { active, t, mode }; env: { session, cam2, camera, pos2 } (all optional).
  *  deps: { createMinimap, buildMapLayer } (tests pass stubs; the game imports ui/minimap.js on first use).
  */
-export function createSplitHud({ doc = document, deps = null, now = () => Date.now() } = {}) {
+export function createSplitHud({ doc = document, deps = null, now = () => Date.now() } = /** @type {any} */ ({})) {
   const root = doc.documentElement;
   let style = null;
   let boxes = null; // [{ el, map, area, obj, goals, badges, toasts, low, mini, frame }]

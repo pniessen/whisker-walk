@@ -89,7 +89,7 @@ export function legBarMix(t) {
 // A STYLE row's coat. Patch `at` points are in the old torso's frame
 // (LEGACY_BODY), where they were authored; `frame` is the row's body factors.
 // `detail`: the coat detail above (off unless asked for).
-export function coatFromStyle(s, { detail = false } = {}) {
+export function coatFromStyle(s, /** @type {{ detail?: boolean }} */ { detail = false } = {}) {
   const patches = [];
   if (s.patches) {
     patches.push({ at: [0.12, 0.54, -0.08], halfX: 0.62, halfZ: 0.72, colour: s.accent });

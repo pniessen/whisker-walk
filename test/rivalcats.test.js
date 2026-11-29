@@ -1,9 +1,9 @@
 import { test, expect, describe } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { NO_TRAVERSAL } from '../src/traversallive.js';
 import { clanName, patrolClanFor } from '../src/clanhomes.js';
 import { rivalFor, patrolPath, isTrespassing, borderMarks } from '../src/rivalclans.js';
+import { readSource } from './helpers/readsrc.js';
 import {
   patrolAt, chaseOutcome, findLanding, createRivalPatrol, chaseAllowed,
   NOTICE_DIST, LANDING_OFFSET, PATROL_SPEED, SCAMPER_TIME, SCAMPER_TIME_REDUCED, CHASE_COOLDOWN,
@@ -202,7 +202,7 @@ describe('createRivalPatrol', () => {
     expect(() => { 'use strict'; api.pos = { x: 0, z: 0 }; }).toThrow();
     // no rival: no position
     expect(createRivalPatrol(new THREE.Scene(), 'den').pos).toBeNull();
-    const src = readFileSync(new URL('../src/rivalcats.js', import.meta.url), 'utf8');
+    const src = readSource('src/rivalcats.js');
     const specs = [...src.matchAll(/^import .* from '([^']+)';/gm)].map((m) => m[1]).sort();
     // The border patrol fight (2026-11-04) adds three leaves: the scar mesh,
     // the name tag and the cast (none stores anything).
@@ -354,7 +354,7 @@ describe('createRivalPatrol', () => {
   });
 
   test("walk.js gates the chase with chaseAllowed over the walk's own player and session", () => {
-    const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/walk.js');
     expect(src).toContain('canChase: () => chaseAllowed(player, session)');
   });
 
@@ -370,7 +370,7 @@ test('a chase has no channel to progress at all', () => {
   // Structural, because this is an anti-goal rather than a behaviour: the
   // module cannot take anything away if it cannot reach anything that stores
   // progress. An exact allowlist of imports, as enemies.js does for its own.
-  const src = readFileSync(new URL('../src/rivalcats.js', import.meta.url), 'utf8');
+  const src = readSource('src/rivalcats.js');
   const specs = [...src.matchAll(/^import .* from '([^']+)';/gm)].map((m) => m[1]).sort();
   // The border patrol fight (2026-11-04) adds three leaves: the scar mesh,
   // the name tag and the cast (none stores anything).
@@ -378,7 +378,7 @@ test('a chase has no channel to progress at all', () => {
 });
 
 test('the walk.js chase branch touches no progress, colony, log or points', () => {
-  const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const src = readSource('src/game/walk.js');
   const a = src.indexOf("The rival's border and its patrol");
   const b = src.indexOf('session.rival = {');
   expect(a).toBeGreaterThan(0);

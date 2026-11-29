@@ -200,7 +200,7 @@ const yawToward = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI;
 
 // An intruder is hostile only on land where you are at home, and never when
 // it is of either kid's clan: never sibling against sibling.
-export function isHostile(intruder, { clanHome, picks } = {}) {
+export function isHostile(intruder, { clanHome, picks } = /** @type {any} */ ({})) {
   return clanHome === true && !!intruder && typeof intruder.clan === 'string'
     && Array.isArray(picks) && !picks.includes(intruder.clan);
 }
@@ -243,7 +243,7 @@ export function createIntruders(scene, areaId, {
   // Fight moves and scars: the scars (scars.js render entries) a cast member
   // wears, by its cast id, applied when its mesh is built.
   scarsFor = () => [],
-} = {}) {
+} = /** @type {any} */ ({})) {
   // Gorge part 1: the walk's ground (src/ground.js), taken as given (this
   // file's imports are on an allow-list); null or flat is flat ground, and G
   // is set only when it has height, so a shipped map runs today's lines. The
@@ -489,7 +489,7 @@ export function createIntruders(scene, areaId, {
     // The walk's one contact-shadow follower (see above).
     anchor,
     current: snapshot,
-    hold(visit, holderId, facePos, { local = false } = {}) {
+    hold(visit, holderId, facePos, /** @type {{ local?: boolean }} */ { local = false } = {}) {
       if (!isCurrent(visit) || cur.fled || cur.state === 'gone') return;
       // Ruling R11: while my own fight holds it, it keeps facing me; a
       // co-walker's hold never turns it away. With no local holder, the

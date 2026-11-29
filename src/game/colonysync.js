@@ -467,7 +467,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   }
 
   // Single-flight: a call while one is running gets the same promise.
-  function pull({ freshPick = false } = {}) {
+  function pull(/** @type {{ freshPick?: boolean }} */ { freshPick = false } = {}) {
     // Cleared before the single-flight check, so it applies even when this
     // call joins a pull already in flight.
     if (freshPick) lastPickTry = -Infinity;
@@ -492,7 +492,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   // 'error' }, i.e. "try again". It then pulls (after any pull already in
   // flight, which started before the action) so status() and the colony
   // reflect it.
-  async function action(run, ok, { profile = false } = {}) {
+  async function action(run, ok, /** @type {{ profile?: boolean }} */ { profile = false } = {}) {
     const refused = gate();
     if (refused) return refused;
     let st;

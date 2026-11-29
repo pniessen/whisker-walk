@@ -4,6 +4,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const L = await import('../src/world/greenhouseliving.js');
@@ -53,7 +54,7 @@ describe('the can\'s sound bed follows the can', () => {
     expect(a).toBeGreaterThan(b);
   });
   it('the game hands the can\'s place and home state to the beds', () => {
-    expect(readFileSync(new URL('../src/world/greenhouselife.js', import.meta.url), 'utf8')).toMatch(/can: \{ x: can\.position\.x, z: can\.position\.z, home: !held \}/);
+    expect(readSource('src/world/greenhouselife.js')).toMatch(/can: \{ x: can\.position\.x, z: can\.position\.z, home: !held \}/);
   });
   it('carried: no can sounds from the bed even right beside the hook; at the hook it sounds', () => {
     const run = (h) => { const { made, audio } = ctxStub(); const beds = B.createBeds(audio, { hour: 12 }); for (let i = 0; i < 30 * 40; i++) beds.update(1 / 30, near, { under: false, can: { x: near.x, z: near.z, home: h } }); const lv = beds.levels.can; beds.dispose(); return lv; };

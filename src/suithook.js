@@ -18,7 +18,7 @@ export const isSuitId = (id) => suitPiece(id) !== null;
 // The wear map a cat is drawn with. No look: her own wear, as is. A look: the
 // four pieces replace head, body, back and feet and the neck is hidden; Hagrid
 // (hen) takes the helmet alone. Her saved wear is never changed.
-export function effectiveWear(equipped, place, suitLook, { hen = false } = {}) {
+export function effectiveWear(equipped, place, suitLook, /** @type {{ hen?: boolean }} */ { hen = false } = {}) {
   const look = suitLook ?? LOOK_OF_PLACE[place] ?? null;
   if (!SUIT_LOOKS.includes(look)) return equipped;
   if (hen) return { ...equipped, head: `suit-helmet-${look}` };

@@ -128,7 +128,7 @@ function inWater(waters, x, z, margin = 0) {
 //   { type: 'owl-peek' } { type: 'apple-drop', n } { type: 'apple-thud' } { type: 'apple-bat' }
 //   { type: 'hat-on' } { type: 'hat-off' }
 // =============================================================================
-export function createFarmJobs(area, sim, { seed = 'farm-jobs' } = {}) {
+export function createFarmJobs(area, sim, /** @type {{ seed?: string }} */ { seed = 'farm-jobs' } = {}) {
   const rng = mulberry32(seedFromCode(String(seed)));
   const A = area.anchors;
   const colliders = area.colliders ?? [];

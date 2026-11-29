@@ -152,7 +152,7 @@ const hueAt = (x, z) => {
   if (id === 'heart') return 'heart';
   // the entry hall and the passages: a mix, by which chamber is nearest
   const d = (k) => Math.hypot(x - k.x, z - k.z);
-  const near = [ZONES[2], ZONES[3], ZONES[4], ZONES[5]].map((k, i) => [d(k), HUES[i]]).sort((a, b) => a[0] - b[0]);
+  const near = [ZONES[2], ZONES[3], ZONES[4], ZONES[5]].map((k, i) => /** @type {any[]} */ ([d(k), HUES[i]])).sort((a, b) => a[0] - b[0]);
   return near[0][1];
 };
 
@@ -161,7 +161,7 @@ const hueAt = (x, z) => {
 export const CLUSTER_COUNT = Object.freeze({ rose: 14, entry: 8, rest: 22 });
 export function scatterClusters() {
   const rng = mulberry32(0x63727973);
-  const out = [{ ...ROSE_GREAT, n: 7 }];
+  const out = /** @type {any[]} */ ([{ ...ROSE_GREAT, n: 7 }]);
   const place = (cx, cz, rad, n, hue) => {
     let tries = 0;
     let added = 0;

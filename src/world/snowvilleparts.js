@@ -140,7 +140,7 @@ function dropFloors(geo) {
 export function createKit(prefix) {
   const buckets = new Map();
   return {
-    put(key, mat, geo, { noCast = false } = {}) {
+    put(key, mat, geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
       let b = buckets.get(key);
       if (!b) buckets.set(key, (b = { key, mat, noCast, geos: [] }));
       b.geos.push(geo);

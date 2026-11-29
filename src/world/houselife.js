@@ -134,7 +134,7 @@ const DOORS = [false, true].map((a) => [false, true].map((b) => Object.freeze({ 
 
 export function createHouseLife(scene, house, {
   reducedMotion = false, log = null, audio = null, toy = null, colliders = [], now, dusk = false, tier = null, rain = null, sun = null, fill = null, mood: moodForce = null, holidayDecor = 'auto',
-} = {}) {
+} = /** @type {any} */ ({})) {
   const { sections, sectionMeshes, panes } = house;
   const P = house.plan ?? OLD_HOUSE_PLAN; // the plan this house was built from (house.js)
   const lid = house.lid ? createCellarLid(house.lid, sections) : null;

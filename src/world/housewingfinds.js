@@ -66,7 +66,7 @@ const inRect = (r, x, z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.
 export function createHouseWingFinds({
   finds = NONE, slots = NONE, log = null, audio = null, reducedMotion = false,
   wardrobe = null, colliders = [], wonder = null, reveal = null,
-} = {}) {
+} = /** @type {any} */ ({})) {
   const B = SECRET_WARDROBE;
   const pivot = wardrobe?.group ?? null;
   const leaf = pivot?.userData.leaf ?? null;

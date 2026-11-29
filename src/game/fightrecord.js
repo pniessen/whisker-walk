@@ -7,18 +7,18 @@
 import { unlockToast } from '../fightmoves.js';
 import { isCastId } from '../scars.js';
 
-export function createFightRecord({
+/** @param {any} opts */ export function createFightRecord({
   progression, hud, scarKey = null,
   setMyScars = () => {}, setIntruderScars = () => {}, onScarsChanged = () => {},
 }) {
   return {
-    onWon({ visit, castId, site } = {}) {
+    onWon({ visit, castId, site } = /** @type {any} */ ({})) {
       for (const id of progression.recordFightWon()) hud.toast(unlockToast(id));
       if (site && isCastId(castId) && progression.scarIntruder(castId, site)) {
         setIntruderScars(visit, progression.intruderScars(castId));
       }
     },
-    onLost({ site } = {}) {
+    onLost({ site } = /** @type {any} */ ({})) {
       if (!site || !scarKey) return;
       if (!progression.scarCat(scarKey, site)) return;
       setMyScars(progression.catScars(scarKey));

@@ -63,7 +63,7 @@ export function roomFindRoster(roster, selfId, key = FIND_KEY) {
 // that began with a border crossing is an ordinary walk (lessonKind is not
 // 'first'). Two draws, in this order: the spot, then the roll pickFindItem
 // uses. `roster` is null on a solo walk.
-export function planFind({ areaId, isDen = false, lessonKind = null, seed, roster = null, key = FIND_KEY, spots = FIND_SPOTS } = {}) {
+export function planFind({ areaId, isDen = false, lessonKind = null, seed, roster = null, key = FIND_KEY, spots = FIND_SPOTS } = /** @type {any} */ ({})) {
   if (isDen || lessonKind === 'first') return null;
   if (typeof seed !== 'number' || !Number.isFinite(seed)) return null;
   if (roster !== null && roster !== undefined && !findsAgreed(roster, key)) return null;

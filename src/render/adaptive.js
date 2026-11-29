@@ -61,7 +61,7 @@ export const CAP30 = Object.freeze({
 // callback's own time, so one late callback does not push every later frame
 // late. On a display that only refreshes 30 times a second every refresh is
 // due, so a device already held at 30 is never halved to 15.
-export function createFramePacer({ frameMs = CAP30.frameMs, slackMs = CAP30.slackMs } = {}) {
+export function createFramePacer({ frameMs = CAP30.frameMs, slackMs = CAP30.slackMs } = /** @type {any} */ ({})) {
   let dueAt = -Infinity;
   return {
     reset() { dueAt = -Infinity; },
@@ -86,7 +86,7 @@ const CAPACITY = 1024;
 // 30 Hz refresh as well.
 export const ADAPT_CAPPED = Object.freeze({ ...ADAPT, slowMs: 40 });
 
-export function createFrameGovernor(opts = ADAPT) {
+export function createFrameGovernor(opts = /** @type {any} */ (ADAPT)) {
   const { windowMs, slowMs, maxGapMs, minSamples, fastMs = CAP30.fastMs } = opts;
   const stamps = new Float64Array(CAPACITY);
   const slow = new Uint8Array(CAPACITY);

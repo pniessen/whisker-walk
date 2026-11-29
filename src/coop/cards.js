@@ -31,7 +31,7 @@ html.tv .coop-lost{font-size:24px}
 html.tv .coop-lost .coop-card{max-width:min(80vw,34em)}
 `;
 
-export function createCards({ doc = document } = {}) {
+export function createCards({ doc = document } = /** @type {any} */ ({})) {
   const make = (tag, cls) => { const e = doc.createElement(tag); if (cls) e.className = cls; return e; };
   const style = make('style');
   style.textContent = CSS;

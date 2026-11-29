@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -94,7 +95,7 @@ for (const when of [new Date(2026, 5, 15, 12, 0), new Date(2026, 5, 15, 22, 0), 
 
   it('fewer slots on each lower rung, and nothing drawn by the pass on the bare rung (the caller makes no fest)', () => {
     for (let sd = 0; sd < 4; sd++) { const t = (r) => { const c = mk(r, false, sd, { now: DEC24 }).fest.counts; return c.s + c.m + c.g; }; expect(t('lite')).toBeLessThan(t('low')); expect(t('low')).toBeLessThanOrEqual(t('high')); }
-    expect(readFileSync(new URL('../src/world/treehousecritters.js', import.meta.url), 'utf8')).toContain('FEST.on && !tier?.bare');
+    expect(readSource('src/world/treehousecritters.js')).toContain('FEST.on && !tier?.bare');
   });
 
   it('keeps its words and heights honest', () => {

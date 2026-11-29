@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { createKnockables } from '../src/knockables.js';
 import { propsFor, KNOCK_KINDS } from '../src/propsets.js';
+import { readSource } from './helpers/readsrc.js';
 
 // v21 3b Task 10 — knock it off the ledge, and it stays down. Real THREE
 // groups in a real scene, so the fall is measured off the meshes the walk
@@ -235,7 +236,7 @@ describe('createKnockables', () => {
 // slice, with no contact decal, and frees them before endWalk's scene
 // traversal. The render loop playing the fall is test/frameorder.test.js's.
 test('the walk wires knockables in, outside the rival slice, with no decal', () => {
-  const walk = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const walk = readSource('src/game/walk.js');
   const code = walk.replace(/\/\/.*$/gm, '');
   // that the walk builds the area's own knock-overs on its ground: test/housegame.test.js (the house's, and the Park's)
   expect(code).not.toMatch(/decals\.follow\([^)]*knock/);

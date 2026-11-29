@@ -1,6 +1,7 @@
 // The Old House, beauty pass 11: festive evenings and cosy details. Numbers and the voice's pooled points only (no renderer). Every clock here is injected (the date, the day's look, dayKey), so these read
 // the same at any hour, on any date and in any zone: the suite runs with the system clock forced to noon and to 22:00, on 21 Nov and on 24 Dec (and the whole file under TZ=UTC in CI's way).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { readSource } from './helpers/readsrc.js';
 vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
 const { createHouseFest, festivalOf, eveningOf, treeSlots, menorahSlots, stringSlots, sofaCatSlots, CAROL, FESTIVE } = await import('../src/world/housefest.js');
 const { createHouseVoice, VX } = await import('../src/world/housevoice.js');
@@ -125,8 +126,8 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 10, 21], [12, 2026, 11, 24], [22, 
 
   it('the shader carries the new pieces and one extra uniform, and the new life code is not in a start-up file', async () => {
     for (const w of ['uFest.x', 'uFest.y', 'uFest.z', 'uBreeze']) expect(STORY_FUNCS).toContain(w);
-    const glow = (await import('node:fs')).readFileSync(new URL('../src/world/houseglow.js', import.meta.url), 'utf8'); expect(glow).toContain('uniform vec3 uFest;');
-    const walk = (await import('node:fs')).readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8'); expect(walk).not.toContain('housefest');
-    const house = (await import('node:fs')).readFileSync(new URL('../src/world/house.js', import.meta.url), 'utf8'); expect(house).not.toContain('housefest');
+    const glow = readSource('src/world/houseglow.js'); expect(glow).toContain('uniform vec3 uFest;');
+    const walk = readSource('src/game/walk.js'); expect(walk).not.toContain('housefest');
+    const house = readSource('src/world/house.js'); expect(house).not.toContain('housefest');
   });
 });

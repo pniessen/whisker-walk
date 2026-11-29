@@ -10,6 +10,7 @@ import { DEFAULT_LOOK, PATTERNS, FURS, COATS } from '../src/customcats.js';
 import { CLAN_COATS } from '../src/clancast.js';
 import { pokes } from './helpers/catpoke.js';
 import { fingerprintCat, meshCount, PRESETS, colourDistance } from './helpers/catfingerprint.js';
+import { readSource } from './helpers/readsrc.js';
 
 // The scar mesh (2026-11-01 fight moves and scars, Task 4): one fitted,
 // vertex-coloured mesh of thin raised scratch strips, only on a scarred cat.
@@ -304,7 +305,7 @@ describe('scar mesh', () => {
   });
 
   it('fitScars allocates nothing', () => {
-    const src = fs.readFileSync(new URL('../src/cat/scarmesh.js', import.meta.url), 'utf8');
+    const src = readSource('src/cat/scarmesh.js');
     const start = src.indexOf('export function fitScars');
     expect(start).toBeGreaterThan(-1);
     let depth = 0, end = src.indexOf('{', start);

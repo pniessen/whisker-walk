@@ -35,7 +35,7 @@ export function breathFor(s) { const v = Math.max(0, s); return { gap: Math.max(
 export function nearness(d, r = 9) { return sm(1 - d / r); }
 /** The snowman's pieces in the order they are drawn: [stage (the visit that adds it), cell, size m, local right, up, forward, rgb, facing-only]. */
 const COAL = [0.03, 0.03, 0.05]; const WOOD = [0.22, 0.11, 0.05]; const SCARF = [0.1, 0.52, 0.58]; const HAT = [0.1, 0.14, 0.3];
-export const SNOWMAN = Object.freeze([
+export const SNOWMAN = Object.freeze(/** @type {any[][]} */ ([
   [0, BALL, 1.2, 0, 0.55, 0, WHITE, false], [0, BALL, 0.92, 0, 1.3, 0, WHITE, false], [0, BALL, 0.66, 0, 1.9, 0, WHITE, false],
   [2, DOT, 0.1, 0, 1.5, 0.4, COAL, true], [2, DOT, 0.1, 0, 1.25, 0.43, COAL, true], [2, DOT, 0.1, 0, 1.0, 0.44, COAL, true],
   [2, DOT, 0.1, 0.62, 1.4, 0, WOOD, false], [2, DOT, 0.1, 0.78, 1.58, 0, WOOD, false], [2, DOT, 0.1, -0.62, 1.4, 0, WOOD, false], [2, DOT, 0.1, -0.78, 1.58, 0, WOOD, false],
@@ -43,11 +43,11 @@ export const SNOWMAN = Object.freeze([
   [1, DOT, 0.08, -0.11, 1.98, 0.28, COAL, true], [1, DOT, 0.08, 0.11, 1.98, 0.28, COAL, true], [1, DOT, 0.12, 0, 1.9, 0.36, [1, 0.35, 0.05], true],
   [4, DOT, 0.46, 0, 2.2, 0, HAT, false], [4, DOT, 0.3, 0, 2.4, 0, HAT, false],
   [5, BALL, 0.5, 1.3, 0.28, 0.3, WHITE, false], [5, BALL, 0.22, 1.05, 0.2, -0.05, WHITE, false], [5, BALL, 0.34, 1.3, 0.62, 0.48, WHITE, false], [5, BALL, 0.12, 1.2, 0.84, 0.48, WHITE, false], [5, BALL, 0.12, 1.4, 0.84, 0.48, WHITE, false],
-].map((r) => Object.freeze(r)));
+]).map((r) => Object.freeze(r)));
 
 const PINK = [1, 0.55, 0.62]; const BELL = [1, 0.8, 0.2]; const RED = [0.62, 0.06, 0.1]; const MOUSE = [0.9, 0.92, 0.97];
 /** The snow-cat's pieces (the snowman's way: [stage, cell, size m, right, up, forward, rgb, facing-only]); stage 0 stands from the first visit's sight. */
-export const SNOWCAT = Object.freeze([
+export const SNOWCAT = Object.freeze(/** @type {any[][]} */ ([
   [0, POOL, 3.3, 0, 0.05, -0.25, [0.3, 0.42, 0.78], false], // pass 14: a soft blue-grey shade under her so the white shape reads against the snow
   [0, BALL, 0.95, 0, 0.42, -0.1, CATW, false], [0, BALL, 0.72, 0, 0.36, -0.5, CATW, false], [0, BALL, 0.62, 0, 1.0, 0.28, CATW, false],
   [0, BALL, 0.3, -0.27, 1.34, 0.2, CATW, false], [0, BALL, 0.3, 0.27, 1.34, 0.2, CATW, false], [0, BALL, 0.17, -0.32, 1.52, 0.18, CATW, false], [0, BALL, 0.17, 0.32, 1.52, 0.18, CATW, false], [0, BALL, 0.3, 0.12, 0.28, -0.95, CATW, false], [0, BALL, 0.22, 0.3, 0.5, -1.1, CATW, false],
@@ -56,7 +56,7 @@ export const SNOWCAT = Object.freeze([
   [2, DOT, 0.06, -0.3, 0.95, 0.5, COAL, true], [2, DOT, 0.06, -0.42, 0.92, 0.45, COAL, true], [2, DOT, 0.06, 0.3, 0.95, 0.5, COAL, true], [2, DOT, 0.06, 0.42, 0.92, 0.45, COAL, true],
   [2, DOT, 0.3, -0.26, 0.7, 0.28, RED, false], [2, DOT, 0.32, 0, 0.68, 0.4, RED, true], [2, DOT, 0.3, 0.26, 0.7, 0.28, RED, false],
   [3, DOT, 0.12, 0, 0.56, 0.5, BELL, true], [4, BALL, 0.2, 0.62, 0.1, 0.62, MOUSE, false], [4, BALL, 0.09, 0.54, 0.24, 0.6, MOUSE, false], [4, BALL, 0.09, 0.7, 0.24, 0.6, MOUSE, false], [4, DOT, 0.04, 0.62, 0.14, 0.76, COAL, true],
-].map((r) => Object.freeze([r[0], r[1], r[2] * 1.3, r[3] * 1.3, r[4] * 1.3, r[5] * 1.3, r[6], r[7]])));
+]).map((r) => Object.freeze([r[0], r[1], r[2] * 1.3, r[3] * 1.3, r[4] * 1.3, r[5] * 1.3, r[6], r[7]])));
 // the atlas: five 64 px cells in a row (dot, paw, snow ball, star, pool), white with the soft edges in alpha
 let _atlas = null;
 function atlas() {

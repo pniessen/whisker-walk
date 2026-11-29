@@ -12,6 +12,13 @@ import { groundOf, leanOnGround } from './ground.js';
 import { CAT_RADIUS } from './player.js';
 import { bus } from './events.js';
 
+/** @typedef {import('./types/net.js').Stray} Stray */
+/** @typedef {import('./types/net.js').StrayCats} StrayCats */
+/** @typedef {import('./types/net.js').StrayOptions} StrayOptions */
+/** @typedef {import('./types/net.js').StrayHome} StrayHome */
+/** @typedef {import('./types/net.js').StrayNearestOptions} StrayNearestOptions */
+/** @typedef {import('./types/net.js').StrayUpdateOptions} StrayUpdateOptions */
+
 const WANDER_SPEED = 1.4;
 const SCURRY_SPEED = 2.6;
 const GOLDEN = 0.6180339887498949; // spreads personality rolls evenly across strays even with a seeded/constant rng
@@ -146,7 +153,13 @@ export { friendRungs };
 //
 // With charmer=false this reproduces recordGreet's 1/3/6 return values
 // exactly, one greet at a time; test/straycats.test.js pins that.
-export function friendRungCrossed(before, after, { charmer = false } = {}) {
+/**
+ * @param {number} before
+ * @param {number} after
+ * @param {{ charmer?: boolean }} [opts]
+ * @returns {string | null} the rung's name ('best', 'friend' or 'met')
+ */
+export function friendRungCrossed(before, after, { charmer = false } = /** @type {{ charmer?: boolean }} */ ({})) {
   if (!(after > before)) return null;
   const rungs = friendRungs(charmer);
   for (const level of ['best', 'friend', 'met']) {
@@ -196,10 +209,15 @@ const STRAY_NAMES = new Set([...CAT_NAMES, ...KIT_NAMES, ...LEGENDARY_NAMES]);
 // path in game/interactions.js asks it before consulting enemies.js at all.
 // Total over garbage: a null strayCats, a nameless object or a plain
 // `{ name }` literal all read as "not a stray" rather than throwing.
+/**
+ * @param {{ strays?: Stray[] } | null | undefined} strayCats
+ * @param {{ name?: string } | null | undefined} cat
+ * @returns {boolean}
+ */
 export function isGrudgeableStray(strayCats, cat) {
   if (!cat || typeof cat.name !== 'string' || !STRAY_NAMES.has(cat.name)) return false;
   const list = strayCats?.strays;
-  return Array.isArray(list) && list.includes(cat);
+  return Array.isArray(list) && list.includes(/** @type {Stray} */ (cat));
 }
 
 // ---------------------------------------------------------------------------
@@ -244,7 +262,7 @@ const LEGEND_PULSE_SCALE = [0.95, 1.05];
 // smooth, and total: a non-finite t reads as the top of the breath.
 export function legendPulse(t) {
   const k = Number.isFinite(t) ? 0.5 + 0.5 * Math.cos((2 * Math.PI * t) / LEGEND_PULSE_PERIOD) : 1;
-  const lerp = ([lo, hi]) => lo + (hi - lo) * k;
+  const lerp = (/** @type {number[]} */ [lo, hi]) => lo + (hi - lo) * k;
   return { opacity: lerp(LEGEND_PULSE_OPACITY), scale: lerp(LEGEND_PULSE_SCALE) };
 }
 
@@ -501,15 +519,30 @@ function leash(v, home, roam) {
 // 47 + 5 * count with or without homes, and two co-walkers (one stream, one
 // cast) see the same cat at home. No homes: every stray exactly as before.
 // An area's own few strays (Snowville: `strayCap` 4): the walk's count is cut to the cap, scaled down on the lower rungs (tier.strays 22 on HIGH, fewer below), never under one; no cap, no change.
+/**
+ * @param {number | undefined} cap
+ * @param {number} n
+ * @param {number} [tierStrays]
+ * @returns {number}
+ */
 export function capStrayCount(cap, n, tierStrays) {
   if (!(cap > 0)) return n;
   return Math.min(n, Math.max(1, Math.ceil(cap * Math.min(1, (Number.isFinite(tierStrays) ? tierStrays : 22) / 22))));
 }
 
+/**
+ * @param {import('three').Scene | import('three').Object3D} scene
+ * @param {any} area
+ * @param {number} [count]
+ * @param {() => number} [rng]
+ * @param {StrayOptions} [opts]
+ * @returns {StrayCats}
+ */
 export function createStrayCats(scene, area, count = 3, rng = Math.random, {
   grudges = [], roomSeed, colonyCats = [], excludeNames = [], extras = [], reducedMotion = false, collarFor = () => null, colonyAvoid = [],
   ground = groundOf(area), homes = [],
-} = {}) {
+} = /** @type {StrayOptions} */ ({})) {
+  /** @type {Stray[]} */
   const strays = [];
   // An area record with `strays: false` (the Rooftops) has no cats at all: no
   // loners, no colony cats, no visitor. walk.js also asks for none; this is
@@ -577,7 +610,7 @@ export function createStrayCats(scene, area, count = 3, rng = Math.random, {
     const wear = fixed?.wear && typeof fixed.wear.slot === 'string' && typeof fixed.wear.id === 'string'
       ? { [fixed.wear.slot]: fixed.wear.id }
       : typeof collarId === 'string' ? { collar: collarId } : undefined;
-    const group = buildCat(coatRow ? coatRow.eyes ?? breed : breed, wear, coatRow ? { simple: true, style: coatRow } : { simple: true });
+    const group = buildCat(coatRow ? coatRow.eyes ?? breed : breed, /** @type {any} */ (wear), coatRow ? { simple: true, style: coatRow } : { simple: true });
     group.userData.blinkSeed = (i * 0.618034) % 1; // cat-beauty A1: a crowd does not blink in step
     noCastCollar(group);
     group.scale.multiplyScalar(0.85); // strays read as slightly smaller than your cat
@@ -686,7 +719,7 @@ export function createStrayCats(scene, area, count = 3, rng = Math.random, {
     const name = ex.name;
     const breed = strayBreed(name);
     const exCollar = collarFor(name);
-    const group = buildCat(breed, typeof exCollar === 'string' ? { collar: exCollar } : undefined, { simple: true });
+    const group = buildCat(breed, /** @type {any} */ (typeof exCollar === 'string' ? { collar: exCollar } : undefined), { simple: true });
     noCastCollar(group);
     group.scale.multiplyScalar(0.85);
     // Both position draws are taken either way, so an extra with a spot (the
@@ -838,7 +871,7 @@ export function createStrayCats(scene, area, count = 3, rng = Math.random, {
     //     so far, so a rule that reads the save is not run 22 times a frame
     //     for cats across the map. Same answer as asking it first, because it
     //     only ever removes a cat.
-    nearest(pos, maxDist, { ungreetedOnly = false, crossOnly = false, excludeCross = false, promptable = false, where = null } = {}) {
+    nearest(pos, maxDist, { ungreetedOnly = false, crossOnly = false, excludeCross = false, promptable = false, where = null } = /** @type {StrayNearestOptions} */ ({})) {
       let best = null;
       let bestD = maxDist;
       for (const s of strays) {
@@ -926,7 +959,7 @@ export function createStrayCats(scene, area, count = 3, rng = Math.random, {
     // paid out its one friendship award, and a meow that could set it would
     // turn Far Call into a greet vector that out-farms walking up to the cat.
     // Nothing here awards, greets, or increments anything.
-    reactToMeow(pos, { far = false } = {}) {
+    reactToMeow(pos, { far = false } = /** @type {{ far?: boolean }} */ ({})) {
       const reach = far ? FAR_CALL_RADIUS : MEOW_RADIUS;
       let count = 0;
       for (const s of strays) {

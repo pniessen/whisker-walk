@@ -226,7 +226,7 @@ export const PLANE_TUNE = WHEE, MEW_TUNE = MEW;
 export function nooksPlan(rung = 0) {
   const out = [];
   const add = (kind, k, bx, by, bz, size, rgb, g, fl = 0, fw = 6) => out.push({ kind, k, bx, by, bz, size, rgb, g, fl, fw, hard: STAR.test(kind) ? 3 : SQUARE.test(kind) ? 2 : HARD.test(kind) ? 1 : 0 });
-  const rows = (list, n, x, y, z, g = () => 1) => list.flatMap((e) => e[1].map ? e[1].map((k) => [e[0], k, e[2], e[3]]) : [e]).slice(0, n).forEach(([kd, k, c, size]) => add(kd, k, x, y, z, size, c, g(kd)));
+  const rows = (list, n, x, y, z, g = /** @type {(kd: string) => number} */ (() => 1)) => list.flatMap((e) => e[1].map ? e[1].map((k) => [e[0], k, e[2], e[3]]) : [e]).slice(0, n).forEach(([kd, k, c, size]) => add(kd, k, x, y, z, size, c, g(kd)));
   const T0 = NOOKS.tank, B = NOOKS.bath, W = NOOKS.worm, F = NOOKS.friend;
   add('fishBody', 0, T0.x, 0.9, T0.glass, 0.8, ORANGE, 1); add('fishTail', 0, T0.x, 0.9, T0.glass, 0.52, ORANGE2, 1);
   if (COUNTS.fishB[rung]) { add('fishBody', 1, T0.x, 0.8, T0.glass, 0.58, GOLDF, 1); add('fishTail', 1, T0.x, 0.8, T0.glass, 0.4, GOLDF2, 1); }
@@ -385,7 +385,7 @@ export function planeAt(u, o = { x: 0, y: 0, z: 0, dx: 0, dz: 1 }) {
  * createHouseNooks({ voice, audio, reducedMotion, low, lite, dayKey, now }) -> { out, update(dt, cat), state, slots, force(kind, age) }.
  * `voice` housevoice.js's (its `nooks` slots), `dayKey` the walk's date key.
  */
-export function createHouseNooks({ voice = null, audio = null, reducedMotion = false, low = false, lite = false, dayKey = 0, now = null } = {}) {
+export function createHouseNooks({ voice = null, audio = null, reducedMotion = false, low = false, lite = false, dayKey = 0, now = null } = /** @type {any} */ ({})) {
   const rung = lite ? 2 : low ? 1 : 0, motion = !reducedMotion;
   const out = { lamp: 0, ham: 0, crad: 0, hg: 0, met: 0, clk: 0, wren: 0, spid: 0, sold: 0, kettle: 0, larva: 0, train: 0, knit: 0, teddy: 0, book: 0, snow: 0, robot: 0, candle: 0, meteor: 0, cake: 0, globe: 0, jack: 0, trunk: 0, dream: 0, cup: 0, toast: 0, boot: 0, mobile: 0, egg: 0, yarn: 0, note: 0, tower: 0, bloom: 0, owl: 0, top: 0, cricket: 0, pin: 0, tank: 0, bath: 0, worm: 0, plane: 0, friend: 0, wormOut: 0, friendUp: 0, lady: 0, fly: 0, jar: 0, flyRest: 0, rainUp: 0, bat: 0, batOpen: 0, drip: 0, snail: 0, stairs: 0, hum: 0, pie: 0, bee: 0 };
   const st = { clock: 0, t: 0, placed: 0, fishX: [0,0], fishDir: [1,-1], pops: 0, blips: 0, worms: 0, soundAt: -9, wormOn: false, ladyPh: 0.7, duckNear: false, duckAt: -99, hour: 12, hourAt: -9, squeaks: 0, ballF: 0, dripAt: -1, batForce: false, frogF: 0, bunnyF: 0, topF: 0, owlNear: false, owlAt: -99, hoots: 0, hopN: -1, crickets: 0, pinA: 0.4, pinW: 0 };

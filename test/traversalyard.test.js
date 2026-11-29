@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument({ measureText: 10, pointerLock: true });
 
@@ -148,8 +149,7 @@ describe('the yard drawn, and its two tours', () => {
   });
 
   it('the yard is a test page: it is not one of the game’s areas', async () => {
-    const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('../src/world/traversalyard.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/traversalyard.js');
     expect(/\blife\s*:/.test(src)).toBe(false);
     expect(/Math\.random|walkRng|Date\.now|performance\.now/.test(src)).toBe(false);
   });

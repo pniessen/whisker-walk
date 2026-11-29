@@ -1,0 +1,70 @@
+// Source pins read a src file as text and assert on it. JSDoc type
+// annotations (docs/typing-plan.md) must not change what those pins see, so
+// readSource() returns the file with single-line annotation comments
+// neutralised:
+//   `/** @type {X} */ (expr)`  ->  `expr`   (cast wrapper parentheses dropped)
+//   `/** @param {X} a */`, `/** @type {X} */` etc. are removed; a comment
+//   alone on its line takes the whole line with it.
+// Multi-line JSDoc blocks, plain comments and everything else are untouched,
+// so a file with no annotation comments comes back byte-identical.
+import { readFileSync } from 'node:fs';
+
+const ROOT = new URL('../../', import.meta.url);
+// One-line `/** @tag ... */` (the body may hold `*` but not `*/` or a newline).
+const ANNOTATION = /\/\*\*[ \t]*@[A-Za-z]+(?:[^*\n]|\*(?!\/))*\*\/[ \t]?/g;
+const MAX_CAST = 2000;
+
+// Index of the `)` matching the `(` at `open`, or -1 (strings skipped).
+function matchParen(text, open) {
+  let depth = 0;
+  const end = Math.min(text.length, open + MAX_CAST);
+  for (let i = open; i < end; i++) {
+    const c = text[i];
+    if (c === '"' || c === "'" || c === '`') {
+      for (i++; i < end && text[i] !== c; i++) if (text[i] === '\\') i++;
+    } else if (c === '(') depth++;
+    else if (c === ')' && --depth === 0) return i;
+  }
+  return -1;
+}
+
+export function neutralise(text) {
+  if (!text.includes('/**')) return text;
+  let out = '';
+  let last = 0;
+  ANNOTATION.lastIndex = 0;
+  let m;
+  while ((m = ANNOTATION.exec(text))) {
+    const start = m.index;
+    if (start < last) continue; // inside a cast already consumed
+    const after = start + m[0].length;
+    const isType = /^\/\*\*[ \t]*@type\b/.test(m[0]);
+    out += text.slice(last, start);
+    last = after;
+    if (isType && text[after] === '(') {
+      const close = matchParen(text, after);
+      if (close > 0) {
+        // keep the cast's inner text, itself neutralised (casts can nest)
+        out += neutralise(text.slice(after + 1, close));
+        last = close + 1;
+        ANNOTATION.lastIndex = last;
+        continue;
+      }
+    }
+    // A comment alone on its line takes the line with it.
+    const lineStart = out.lastIndexOf('\n') + 1;
+    const rest = /^[ \t]*\n/.exec(text.slice(after));
+    if (rest && /^[ \t]*$/.test(out.slice(lineStart))) {
+      out = out.slice(0, lineStart);
+      last = after + rest[0].length;
+    }
+  }
+  return out + text.slice(last);
+}
+
+// readSource('src/game/walk.js') -> the file's text, annotations neutralised.
+// The path is relative to the repo root (a leading './' or '../src' is fine).
+export function readSource(relPath) {
+  const clean = relPath.replace(/^(\.\.\/|\.\/)+/, '');
+  return neutralise(readFileSync(new URL(clean, ROOT), 'utf8'));
+}

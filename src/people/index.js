@@ -46,7 +46,7 @@ const _sphere = new THREE.Sphere();
 // pose() (spec.reducedMotion: no weight shift, breathing or wave swing) and
 // stepGaze() (opts.reducedMotion: no glance, turns twice as slow). The head
 // scratch has no reduced-motion form (its hand is slow and eased already).
-export function createPeopleKit({ camera, reducedMotion = false, lodNear = () => LOD.NEAR } = {}) {
+export function createPeopleKit({ camera, reducedMotion = false, lodNear = () => LOD.NEAR } = /** @type {any} */ ({})) {
   const second = { camera: null, ttl: 0 };
   // one material for everyone, its uuid drawn locally (no real Math.random)
   const material = withLocalUuids('people-shared',() => new THREE.MeshStandardMaterial({

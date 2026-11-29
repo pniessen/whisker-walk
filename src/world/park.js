@@ -156,7 +156,7 @@ export const PARK_HORIZON = Object.freeze({
   }),
 });
 
-export function build(scene, { water = {}, wind } = {}) {
+export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   b.applySky(scene, 0xaee0d0, 0xd8f0e0);
   // The lawn. The repeat comes from the plane's own 120m inside ground(), and
   // the hex stays the one a human picked: builder.ground compensates grass's

@@ -37,7 +37,7 @@ html.tv .coop-pop{font-size:28px}
  * Lives on the seam object, so the split HUD's lazy chunk imports nothing from this file (a shared module between two lazy chunks reshuffled the build). */
 export const chipHook = { get fn() { return coop.chipHook ?? null; }, set fn(f) { coop.chipHook = f; } };
 
-export function createCoopHud({ doc = document, view = () => ({ w: 1920, h: 1080 }) } = {}) {
+export function createCoopHud({ doc = document, view = () => ({ w: 1920, h: 1080 }) } = /** @type {any} */ ({})) {
   const make = (tag, cls) => { const e = doc.createElement(tag); e.style ??= {}; if (cls) e.className = cls; return e; };
   const style = make('style');
   style.textContent = CSS;

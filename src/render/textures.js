@@ -420,7 +420,7 @@ export function __resetSurfaceTextures() {
 //   * an unknown surface name.
 //
 // opts.repeat is [x, y]; omit it to get the surface's default density.
-export function surfaceTexture(name, { repeat } = {}) {
+export function surfaceTexture(name, { repeat } = /** @type {any} */ ({})) {
   const spec = SURFACES[name];
   if (!spec) return null;
   if (tierName === 'low') return null;

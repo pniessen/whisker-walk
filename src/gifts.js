@@ -116,7 +116,7 @@ export function openScenics(scenics, saved) {
  * `scene` may be a bare { add, remove } stub (that is all this uses), which
  * is what lets the whole module be driven in tests.
  */
-export function createGifts(scene, scenics, saved, { ground = FLAT_GROUND } = {}) {
+export function createGifts(scene, scenics, saved, { ground = FLAT_GROUND } = /** @type {any} */ ({})) {
   const entries = [];
 
   function place(resolved) {

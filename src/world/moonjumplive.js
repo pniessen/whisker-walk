@@ -25,7 +25,7 @@ const FIRST_BEAM = P.SKIP.length + P.ROCK_LEDGES.length; // index of the first B
 const SAY = { 'moon.jump.hint': () => phrase('moon.jump.hint'), 'moon.jump.record': () => phrase('moon.jump.record'), 'moon.jump.beams': () => phrase('moon.jump.beams'), 'moon.ridge.paw': () => phrase('moon.ridge.paw') };
 const say = (key) => bus.emit('discovery', { type: 'greenhousenote', key, label: SAY[key](), points: 0, repeat: false });
 
-export function createJumpLive({ scene, reducedMotion = false, ground, audio = null, progression = null, doc = null, air = () => 0, onHop = null } = {}) {
+export function createJumpLive({ scene, reducedMotion = false, ground, audio = null, progression = null, doc = null, air = () => 0, onHop = null } = /** @type {any} */ ({})) {
   const gy = ground?.y ?? P.moonY;
   const sound = createMoonSound(audio);
   const lamps = makeLamps();

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { canvasStub } from './helpers/growriver.js';
+import { readSource } from './helpers/readsrc.js';
 
 // Review S2 (2026-11-19): the moving systems' bare Math.random() draws moved
 // onto streams of their own, so THREE's uuid draws (four per object, geometry
@@ -63,7 +64,7 @@ describe('the moving systems draw from their own streams', () => {
   });
 
   it('the walk gives each one a salted stream of its own, never walkRng', () => {
-    const walk = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const walk = readSource('src/game/walk.js');
     expect(walk).toMatch(/motionRng: ownStream\(roomSeed \?\? soloSeed, CRITTER_MOTION_SALT\)/);
     expect(walk).toMatch(/createToy\(scene, \{ ground, rng: ownStream\(roomSeed \?\? soloSeed, TOY_BAT_SALT\) \}\)/);
     expect(walk).toMatch(/ground, rng: ownStream\(roomSeed \?\? soloSeed, GOLD_PHASE_SALT\)/);

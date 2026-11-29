@@ -21,7 +21,7 @@ const _a = new THREE.Color(); const _b = new THREE.Color();
 export function hourLook(hour, sd) {
   const h = ((Number.isFinite(hour) ? hour : 18.5) % 24 + 24) % 24;
   const gold = [sd.sky.top, sd.sky.horizon, sd.light.sunColor, sd.light.sunIntensity, sd.light.hemiSky, sd.light.hemiIntensity, 1, 1, 1, 0];
-  const ks = [[0, NIGHT], [4, NIGHT], [6.5, DAWN], [11, NOON], [15, NOON], [17.2, gold], [20, gold], [22.5, NIGHT], [24, NIGHT]];
+  const ks = /** @type {any[][]} */ ([[0, NIGHT], [4, NIGHT], [6.5, DAWN], [11, NOON], [15, NOON], [17.2, gold], [20, gold], [22.5, NIGHT], [24, NIGHT]]);
   let i = 0;
   while (i < ks.length - 2 && h >= ks[i + 1][0]) i++;
   const [h0, a] = ks[i]; const [h1, b] = ks[i + 1];

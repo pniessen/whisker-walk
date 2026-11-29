@@ -42,6 +42,9 @@
 // And plainobject.js, the shared untrusted-input guard (zero-import, so it adds
 // no cycle).
 
+/** @typedef {import('./types/save.js').State} State */
+/** @typedef {import('./types/save.js').EnemyWalkSnapshot} EnemyWalkSnapshot */
+/** @typedef {import('./types/save.js').EnemyWalkLog} EnemyWalkLog */
 import { friendRungs, hasSkill } from './skills.js';
 import { mulberry32, seedFromCode } from './rng.js';
 import { isPlainObject } from './plainobject.js';
@@ -64,6 +67,7 @@ import { isPlainObject } from './plainobject.js';
 // Anything that isn't a plain finite non-negative number reads as 0, so a
 // hostile payload's '9e99', {}, NaN, Infinity or -1 can never satisfy a
 // rung check.
+/** @param {unknown} v @returns {number} */
 function countOf(v) {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
 }
@@ -73,6 +77,7 @@ function countOf(v) {
 // whole payload, and an INHERITED entry (a `friends` object whose prototype
 // carries 'Pickles') must not make a cat look befriended — here that would
 // hand out D5's permanent immunity for free.
+/** @param {Partial<State> | null | undefined} state @param {unknown} name @returns {number} */
 function greetsFor(state, name) {
   const friends = state?.friends;
   if (!isPlainObject(friends) || typeof name !== 'string') return 0;
@@ -104,6 +109,7 @@ function greetsFor(state, name) {
 // ---------------------------------------------------------------------------
 export const GRUDGE_NAME_MAX = 24;
 
+/** @param {unknown} name @returns {name is string} */
 export function isGrudgeName(name) {
   return typeof name === 'string' && name.length > 0 && name.length <= GRUDGE_NAME_MAX;
 }
@@ -153,6 +159,7 @@ export const CHARMER_HOSTILE_CHANCE = 0.025;
 // The one place the modifier is applied. Both public entry points below go
 // through it so the chance cannot be selected two ways — the same
 // single-table discipline friendRungs enforces for the rungs.
+/** @param {boolean} charmer @returns {number} */
 function chanceWith(charmer) {
   return charmer ? CHARMER_HOSTILE_CHANCE : HOSTILE_CHANCE;
 }
@@ -162,6 +169,7 @@ function chanceWith(charmer) {
 // moves it; a garbage state simply reads as "no Charmer" and gets the base
 // rate. Exported for the Skills tab / debug readouts — the greet path wants
 // shouldTurnHostile, not this.
+/** @param {unknown} state @returns {number} */
 export function hostileChance(state) {
   return chanceWith(hasSkill(state, 'charmer'));
 }
@@ -219,6 +227,7 @@ const HOSTILE_SALT = 0x9e3779b9;
 //
 // Both inputs are coerced through String() because seedFromCode calls
 // .toUpperCase(): an absent or hostile walkStamp/name must roll, not throw.
+/** @param {unknown} walkStamp @param {unknown} name @returns {number} */
 export function hostileSeed(walkStamp, name) {
   const base = seedFromCode(String(walkStamp ?? ''));
   const offset = seedFromCode(String(name ?? ''));
@@ -234,6 +243,7 @@ export function hostileSeed(walkStamp, name) {
 // retained generator: a retained one would make the answer depend on how
 // many times it had been called, which is the lazy-consumer bug this whole
 // construction exists to avoid.
+/** @param {unknown} walkStamp @param {unknown} name @param {{ charmer?: boolean }} [opts] @returns {boolean} */
 export function rollHostile(walkStamp, name, { charmer = false } = {}) {
   return mulberry32(hostileSeed(walkStamp, name))() < chanceWith(charmer);
 }
@@ -251,6 +261,7 @@ export function rollHostile(walkStamp, name, { charmer = false } = {}) {
 // bearsGrudge(state, name) → bool. progression.hasGrudge delegates to this
 // so the live save and any loose payload answer the same question the same
 // way.
+/** @param {Partial<State> | null | undefined} state @param {unknown} name @returns {boolean} */
 export function bearsGrudge(state, name) {
   if (!isGrudgeName(name)) return false;
   const grudges = state?.grudges;
@@ -261,6 +272,7 @@ export function bearsGrudge(state, name) {
 // for the home-base roster and the "who do I still owe a gift" UI. Fresh so
 // a caller can sort or splice it without touching the save; filtered so a
 // payload that padded the array with non-strings cannot reach a renderer.
+/** @param {Partial<State> | null | undefined} state @returns {string[]} */
 export function grudgeNames(state) {
   const grudges = state?.grudges;
   if (!Array.isArray(grudges)) return [];
@@ -282,6 +294,7 @@ export function grudgeNames(state) {
 // deliberately reads the BASE rung to avoid a self-reinforcing unlock. There
 // is no such loop here: immunity does not feed back into whether Charmer is
 // earned.
+/** @param {unknown} state @param {unknown} name @returns {boolean} */
 export function isHostilityImmune(state, name) {
   const rungs = friendRungs(hasSkill(state, 'charmer'));
   return greetsFor(state, name) >= rungs.friend;
@@ -303,6 +316,7 @@ export function isHostilityImmune(state, name) {
 // Callers are still responsible for the strays-only rule: never the named family
 // pets and never ghost visitors. That guard belongs at the call site,
 // because this module has no way to tell one cat object from another.
+/** @param {Partial<State> | null | undefined} state @param {unknown} name @param {unknown} walkStamp @param {{ forgivenThisWalk?: boolean }} [opts] @returns {boolean} */
 export function shouldTurnHostile(state, name, walkStamp, { forgivenThisWalk = false } = {}) {
   if (!isGrudgeName(name)) return false;
   if (forgivenThisWalk) return false;
@@ -370,6 +384,7 @@ export const SCUFFLE_MAX_PER_WALK = 3;
 // `saved` is a walk picked up again (game/walkresume.js): the cats already
 // scuffled with and already forgiven on this walk, so a cat she made up with
 // does not roll cross again and the per-walk ceiling does not start over.
+/** @param {Partial<EnemyWalkSnapshot> | null} [saved] @returns {EnemyWalkLog} */
 export function createEnemyWalkLog(saved = null) {
   const names = (list) => (Array.isArray(list) ? list.filter(isGrudgeName) : []);
   const scuffled = new Set(names(saved?.scuffled));

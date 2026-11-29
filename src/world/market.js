@@ -237,7 +237,7 @@ const _e = new THREE.Euler();
 const _q = new THREE.Quaternion();
 const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
-function mat4(x, y, z, { yaw = 0, pitch = 0, roll = 0, sx = 1, sy = 1, sz = 1 } = {}) {
+function mat4(x, y, z, /** @type {{ yaw?: number, pitch?: number, roll?: number, sx?: number, sy?: number, sz?: number }} */ { yaw = 0, pitch = 0, roll = 0, sx = 1, sy = 1, sz = 1 } = {}) {
   _e.set(pitch, yaw, roll, 'YXZ');
   return new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromEuler(_e), _s.set(sx, sy, sz));
 }
@@ -260,7 +260,7 @@ const KEEP = ['position', 'normal', 'uv', 'aFlap'];
 // A clone of `geo`, moved into place, with exactly the attributes a bucket
 // merges (position, normal, uv, and color for a vertex-coloured material).
 // `own`: keep the geometry's own vertex colours (a flower's petals and middle).
-function prep(geo, matrix, { color = null, cell = null, own = false } = {}) {
+function prep(geo, matrix, { color = null, cell = null, own = false } = /** @type {any} */ ({})) {
   const g = geo.clone();
   for (const k of Object.keys(g.attributes)) if (!KEEP.includes(k) && !(own && k === 'color')) g.deleteAttribute(k);
   const n = g.attributes.position.count;
@@ -283,7 +283,7 @@ function prep(geo, matrix, { color = null, cell = null, own = false } = {}) {
 function makeKit(prefix) {
   const buckets = new Map();
   return {
-    put(key, mat, geo, matrix, { color = null, cell = null, noCast = false, tag = null, own = false } = {}) {
+    put(key, mat, geo, matrix, { color = null, cell = null, noCast = false, tag = null, own = false } = /** @type {any} */ ({})) {
       let k = buckets.get(key);
       if (!k) buckets.set(key, (k = { mat, noCast, tag, geos: [] }));
       k.geos.push(prep(geo, matrix, { color: mat.vertexColors && !own ? (color ?? 0xffffff) : null, cell, own }));
@@ -394,7 +394,7 @@ export { LANTERN_MAX, LANTERN_DAY, WINDOW_GLOW, setMarketDusk };
 // ---------------------------------------------------------------------------
 // The build
 // ---------------------------------------------------------------------------
-export function build(scene, { water = {}, wind } = {}) { // eslint-disable-line no-unused-vars
+export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) { // eslint-disable-line no-unused-vars
   return withLocalUuids('market-models', () => {
     own('market-sky', () => b.applySky(scene, MARKET_SKY.top, MARKET_SKY.horizon));
     const PARTS = createMarketParts();

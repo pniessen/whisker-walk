@@ -172,7 +172,7 @@ export function createTilly(ctx) {
   let goalAt = -100;
   const told = new Set();
   const tilly = { x: S.TILLY.start.x, z: S.TILLY.start.z, yaw: Math.PI, moving: false, chasing: false };
-  const lit = LANT.map((l) => (M.candleLit(progression?.state?.snowville, l.id) ? 1 : 0)); // each lantern's light, 0 to 1 (rises when lit)
+  const lit = /** @type {number[]} */ (LANT.map((l) => (M.candleLit(progression?.state?.snowville, l.id) ? 1 : 0))); // each lantern's light, 0 to 1 (rises when lit)
 
   const group = makeTilly();
   const tex = dotTexture();
@@ -208,7 +208,7 @@ export function createTilly(ctx) {
     pr.state.snowville = { ...(pr.state.snowville ?? {}), step: next.step, candles: next.candles };
     pr.addPoints?.(0); // the save's own "persist now": it adds nothing
   }
-  function perform(ev, { remote = false } = {}) {
+  function perform(ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     const r = remote ? M.credit(progression?.state?.snowville, ev) : M.apply(progression?.state?.snowville, ev);
     if (!r.changed) return null;
     const before = rec().step;

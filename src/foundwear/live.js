@@ -56,7 +56,7 @@ export const NO_FIND = Object.freeze({
 //   update  -> the arrival { by: 'me' | 'partner', playerId, petName }, the
 //           same object every time, or null. Hers first, then each partner
 //           with a first state in (water.placed), on toPos. null once taken.
-export function createFind(scene, { plan, item, ground = FLAT_GROUND, reducedMotion = false, onNear = () => {} } = {}) {
+export function createFind(scene, { plan, item, ground = FLAT_GROUND, reducedMotion = false, onNear = () => {} } = /** @type {any} */ ({})) {
   const spot = plan.spot;
   const pose = Object.hasOwn(LOOK_POSE, spot.look) ? LOOK_POSE[spot.look] : LOOK_POSE.post;
   const worldY = ground.y(spot.x, spot.z) + (spot.y ?? 0);

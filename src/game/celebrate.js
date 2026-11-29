@@ -53,7 +53,7 @@ export function cardHtml(skill) {
 // and Big Swat at 40 cannot, but Spring Paws at 10 vantage perches and a
 // future 10-something can), so show() QUEUES rather than clobbering: cards
 // play one after another instead of the second replacing the first mid-read.
-export function createUnlockCelebration(mount, { setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+export function createUnlockCelebration(mount, { setTimer = setTimeout, clearTimer = clearTimeout } = /** @type {any} */ ({})) {
   const queue = [];
   let el = null;
   let timers = [];

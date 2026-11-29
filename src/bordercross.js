@@ -61,7 +61,7 @@ export function postStatus(post, state, catalog, fromArea) {
 }
 
 // The prompt line a post shows. Only a solo cat or a room's host can cross.
-export function promptFor(status, { inRoom, isHost } = {}) {
+export function promptFor(status, { inRoom, isHost } = /** @type {any} */ ({})) {
   const name = status.name;
   if (status.kind === 'go') {
     if (inRoom && !isHost) return { text: `${name} is this way 🧭`, kind: 'border-info' };
@@ -88,7 +88,7 @@ export function joinNames(names) {
 }
 
 // What stops with the walk, in the order the card lists it.
-export function crossExtras({ raceRunning, questActive, carried, buddyName, together } = {}) {
+export function crossExtras({ raceRunning, questActive, carried, buddyName, together } = /** @type {any} */ ({})) {
   const out = [];
   if (raceRunning) out.push('Your race stops here.');
   if (questActive) out.push('Your quest stops here.');
@@ -102,7 +102,7 @@ export function crossExtras({ raceRunning, questActive, carried, buddyName, toge
 // The end-of-walk half of a crossing. pick(id) is injected: truthy when the
 // place is now hers (a crossing never buys). touch: the
 // walk's device is a touch screen ("tap Explore"; a desktop "click").
-export function crossingOutcome({ crossTo, ledBy, together, pick, catalog, edition, touch = false } = {}) {
+export function crossingOutcome({ crossTo, ledBy, together, pick, catalog, edition, touch = false } = /** @type {any} */ ({})) {
   const name = lower(targetName(crossTo, edition, catalog));
   const picked = typeof pick === 'function' && !!pick(crossTo);
   const lines = [ledBy ? `${ledBy} led the way to ${name}! 🧭` : `Next stop: ${name}! 🧭`];
@@ -118,7 +118,7 @@ export function crossingOutcome({ crossTo, ledBy, together, pick, catalog, editi
 
 // A guest accepts the host's crossing only when it is well formed, for this
 // walk's area and one of its posts' built targets, from the room's host.
-export function decideBorderCross(ev, { areaId, selfId, remoteIds, catalog } = {}) {
+export function decideBorderCross(ev, { areaId, selfId, remoteIds, catalog } = /** @type {any} */ ({})) {
   if (!isObj(ev) || ev.type !== 'border-cross' || ev.from !== areaId || typeof ev.to !== 'string') return null;
   if (!postsFor(areaId).some((p) => p.to === ev.to)) return null;
   if (!catalog || !isObj(catalog.areas) || !Object.hasOwn(catalog.areas, ev.to)) return null;

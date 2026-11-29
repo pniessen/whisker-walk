@@ -60,7 +60,7 @@ export function swallowsCanvasClick(s) {
   return !!s?.crossing?.going || !!s?.walkingOn;
 }
 
-export function createCrossing({
+/** @param {any} opts */ export function createCrossing({
   getSession, overlay, hud, releaseControl, resumeWalk, endWalk, getIsTouch, getEdition,
   getSound = () => null, catalog = CATALOG, setTimeout = globalThis.setTimeout,
   // F6: the place over the border is its own download. A yes (or the host's
@@ -116,7 +116,7 @@ export function createCrossing({
     return (s.remotes?.list ?? []).map((r) => r.petName);
   }
 
-  function extrasFor(s, card = {}) {
+  function extrasFor(s, card = /** @type {any} */ ({})) {
     const held = s.carry?.mouth?.held;
     return crossExtras({
       raceRunning: s.race?.state === 'running',
@@ -278,7 +278,7 @@ export function createCrossing({
       .then(() => settle(s, c));
   }
 
-  function settle(s, c, { timedOut = false } = {}) {
+  function settle(s, c, /** @type {{ timedOut?: boolean }} */ { timedOut = false } = {}) {
     const room = c.room;
     if (!room) return;
     if (room.done || getSession() !== s || s.crossing !== c) { room.off(); return; }

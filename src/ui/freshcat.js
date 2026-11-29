@@ -160,7 +160,7 @@ export function freshRestore({ storage, progression, album = null, code = null, 
  * The hold-to-confirm rule, with no DOM and a clock handed in. Several inputs may hold at once (a finger and a
  * key); the hold runs while any is down and starts over if all let go. start(src) / release(src) / tick().
  */
-export function createHold({ ms = HOLD_MS, now = () => Date.now(), onProgress = () => {}, onDone = () => {}, onEarly = () => {} } = {}) {
+export function createHold({ ms = HOLD_MS, now = () => Date.now(), onProgress = () => {}, onDone = () => {}, onEarly = () => {} } = /** @type {any} */ ({})) {
   const down = [];
   let t0 = null;
   let done = false;

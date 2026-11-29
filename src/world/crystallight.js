@@ -59,7 +59,7 @@ export function createCrystalLight({ scene, tier = null, reducedMotion = false }
   const nMotes = nAmb + nGreat * 3;
   const home = [];
   for (let i = 0; i < nAmb; i++) { const zn = P.ZONES[2 + (i % 4)]; const a = hash(i, 1) * 6.283; const r = Math.sqrt(hash(i, 2)) * zn.r; home.push([zn.x + Math.cos(a) * r, 0.6 + hash(i, 3) * 3.4, zn.z + Math.sin(a) * r, -1]); }
-  for (let g = 0; g < 3; g++) for (let i = 0; i < nGreat; i++) { const a = hash(i + g * 40, 4) * 6.283; const r = 1.2 + Math.sqrt(hash(i + g * 40, 5)) * 4; home.push([GREAT_AT[g][0] + Math.cos(a) * r, 0.5 + hash(i + g * 40, 6) * 4, GREAT_AT[g][1] + Math.sin(a) * r, g]); }
+  for (let g = 0; g < 3; g++) for (let i = 0; i < nGreat; i++) { const a = hash(i + g * 40, 4) * 6.283; const r = 1.2 + Math.sqrt(hash(i + g * 40, 5)) * 4; home.push([/** @type {number} */ (GREAT_AT[g][0]) + Math.cos(a) * r, 0.5 + hash(i + g * 40, 6) * 4, /** @type {number} */ (GREAT_AT[g][1]) + Math.sin(a) * r, g]); }
   const mPos = new Float32Array(nMotes * 3);
   const mCol = new Float32Array(nMotes * 3);
   const mBase = new Float32Array(nMotes * 3);

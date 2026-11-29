@@ -57,7 +57,7 @@ const BURST_MS = 3800;
 // The balloons' markup (no text in it).
 export function balloonsHtml(since = 0) {
   return BALLOONS.map(([x, y, c, s, d], i) => {
-    const delay = -((since / 1000 + i * 0.9) % d);
+    const delay = -((since / 1000 + i * 0.9) % /** @type {number} */ (d));
     return `<span class="party-balloon" style="left:${x}%;top:${y}%;--c:${c};--s:${s};--d:${d}s;animation-delay:${delay.toFixed(2)}s"></span>`;
   }).join('');
 }
@@ -67,7 +67,7 @@ export function balloonsHtml(since = 0) {
 // balloons in the hero stage (again after every render, which rebuilds it);
 // unmount() takes them away; burst(line?) throws confetti over the whole
 // screen, with an optional big line in the middle.
-export function createHomeParty({ doc = globalThis.document, reduced = () => false } = {}) {
+export function createHomeParty({ doc = globalThis.document, reduced = () => false } = /** @type {any} */ ({})) {
   const t0 = Date.now();
   let burstEl = null;
   let burstTimer = null;

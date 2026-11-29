@@ -343,7 +343,7 @@ function mossyBoulder(x, z, material) {
 // Builds the island's landmarks and bushes into the scene, and returns their
 // colliders and perches for pines.js to append to its own. Every mesh a test
 // looks for is named.
-export function buildIsland(scene, { wind } = {}) {
+export function buildIsland(scene, { wind } = /** @type {any} */ ({})) {
   const colliders = [];
   const perches = ISLAND_PERCHES.map((p) => ({ ...p }));
 

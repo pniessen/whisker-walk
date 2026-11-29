@@ -36,7 +36,7 @@ export function createSledLive(ctx) {
 
   let ground = null;
   const gy = (x, z) => (ground ? ground.y(x, z) : P.snowY(x, z));
-  let ride = createPathRide(S.RUN_PATH, S.RUN_SPEC, 0);
+  let ride = createPathRide(S.RUN_PATH, /** @type {any} */ (S.RUN_SPEC), 0);
   let mode = 'parked'; // 'parked' (at the top), 'riding' (she is on it), 'home' (sliding back up on its own)
   let hookSession = null;
   let hookOrig = null;
@@ -89,7 +89,7 @@ export function createSledLive(ctx) {
     lines.geometry.attributes.position.needsUpdate = true;
   }
 
-  const parkNow = () => { ride = createPathRide(S.RUN_PATH, S.RUN_SPEC, 0); mode = 'parked'; };
+  const parkNow = () => { ride = createPathRide(S.RUN_PATH, /** @type {any} */ (S.RUN_SPEC), 0); mode = 'parked'; };
 
   // ---- the walk's hooks (session.fair) ---------------------------------------------------------------------------------------
   function seatCat(cat, player, session) {
@@ -133,7 +133,7 @@ export function createSledLive(ctx) {
   // one step: her stick while she rides; while it slides home the sled goes back up the run by itself and settles at the top
   function advance(dt, input, cat, player, session) {
     if (mode === 'riding') {
-      ride = stepPath(ride, input, dt, S.RUN_SPEC, S.RUN_PATH);
+      ride = stepPath(ride, input, dt, /** @type {any} */ (S.RUN_SPEC), S.RUN_PATH);
       if (ride.s >= S.RUN_LEN - S.FINISH && cat) getOut(cat, player, session, S.HOP_SPOTS, true); // the run's end: set down at the landing, with a cheer
     } else if (mode === 'home') {
       backS = Math.max(0, backS - S.RETURN_SPEED * dt);

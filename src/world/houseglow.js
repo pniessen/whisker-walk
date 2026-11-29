@@ -438,7 +438,7 @@ function patchPane(material, uniforms) {
 
 // createHouseGlow({ plan, levels, keep }) -> { uniforms, patch(material, garden), update(t, cat, { still, dusk, low }) }.
 // `keep`: up to three { minX, maxX, minZ, maxZ } rectangles the garden's sway leaves still. Nothing is made per frame.
-export function createHouseGlow({ windows = [], rooms = [], levels = [], lamps = [], sconces = [], keep = [], fire = true } = {}) {
+export function createHouseGlow({ windows = [], rooms = [], levels = [], lamps = [], sconces = [], keep = [], fire = true } = /** @type {any} */ ({})) {
   const wins = windowPatches(windows, rooms, levels);
   const lights = [
     ...lamps.map((l) => ({ x: l.x, y: (levels.find((v) => v.id === rooms.find((r) => r.id === l.room)?.level)?.y ?? 0) + 1.5, z: l.z, w: 1 })),
@@ -466,7 +466,7 @@ export function createHouseGlow({ windows = [], rooms = [], levels = [], lamps =
     patchPane(material) { patchPane(material, uniforms); return material; },
     // t: the walk's clock; cat { x, y, z }; still: reduced motion; dusk: the lamplight look; low: LOW and LITE tiers
     // pass 3: part (dayPart's result, null: the afternoon the house always had), rain (0 or 1), burst (0..1, the fire's crackle), energy (0..1, how hard she is walking)
-    update(t, cat, { still = false, dusk = false, low = false, part = null, rain = 0, burst = 0, energy = 0, season = 3, box = 0, cuckoo = 0, fireK = 1, warm = 1, mood = CALM, vista = NO_VISTA, puzzle = 0, gust = 1, night = 0, star = -1, fest = null } = {}) {
+    update(t, cat, { still = false, dusk = false, low = false, part = null, rain = 0, burst = 0, energy = 0, season = 3, box = 0, cuckoo = 0, fireK = 1, warm = 1, mood = CALM, vista = NO_VISTA, puzzle = 0, gust = 1, night = 0, star = -1, fest = null } = /** @type {any} */ ({})) {
       uniforms.uFest.value.set(fest ? fest.xmas : 0, fest ? fest.harvest : 0, fest ? fest.cold : 0); // beauty pass 11 (housefest.js): stockings, pumpkins and wreath, and the grate's evening glow
       uniforms.uVista.value.set(vista.mx, vista.mz, vista.R, vista.k);
       uniforms.uVistaF.value.set(vista.fx, vista.fy, vista.fz, 1);

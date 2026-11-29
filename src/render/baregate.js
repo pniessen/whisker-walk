@@ -54,7 +54,7 @@ export function clampFog(scene, far) {
 // Does this page load start on the bottom rung? Read before the renderer is
 // made, from the same three places the walk will read: the picker, ?rung, and
 // the adapt memory (or, with none, the device table).
-export function wantsNoAntialias({ search = '', storage = null, device = null } = {}) {
+export function wantsNoAntialias({ search = '', storage = null, device = null } = /** @type {any} */ ({})) {
   try {
     const forced = parseForcedRung(search);
     if (forced != null) return forced >= BARE_RUNG;

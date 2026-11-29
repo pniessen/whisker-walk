@@ -272,7 +272,7 @@ const MOON_FACE = [
 // and its toasts stay over it and every tap goes through. show() starts it (again), hide()
 // takes it out from wherever it is, update(dt) runs it; hidden (display
 // none) at 0.
-export function createMoonOverlay(doc, { reducedMotion = false } = {}) {
+export function createMoonOverlay(doc, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   if (!doc?.createElement) return null;
   const el = doc.createElement('div');
   const disc = doc.createElement('div');
@@ -478,7 +478,7 @@ export function createRoofsMoments(area, opts = {}) {
   const blend = viewBlend();
   const last = { yaw: 0, face: 0, set: false }; // the follow camera's yaws last frame
   let ownYaw = null; // her view heading as the moments left it last frame (with a turner)
-  let calmFor = TOWER_TURN.hold; // seconds since she last turned the camera while settled
+  let calmFor = /** @type {number} */ (TOWER_TURN.hold); // seconds since she last turned the camera while settled
   const vane = area?.vane?.material ? area.vane : null;
   let vaneAt = 1;
   function fadeVane(a) {

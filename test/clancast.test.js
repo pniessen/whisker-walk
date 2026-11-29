@@ -1,5 +1,4 @@
 import { test, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import {
   clanCast, castFor, clanCountFor, lonersFor, clanHomeFor, tagSubFor, tagOptsFor,
   CAST_RANKS, CAST_CORE, CAST_HIGH, INTRUDER_SLOTS, MIN_LONERS_HIGH, RAIDER_SLOTS, RANK_SCALE, CLAN_COLOURS, CLAN_COATS,
@@ -10,6 +9,7 @@ import { clanName } from '../src/clanhomes.js';
 import { isStrayName, STRAY_BREEDS } from '../src/straynames.js';
 import { GORGE_FLOOR_COLOR } from '../src/world/gorge.js';
 import { ROCK_LOW, ROCK_HIGH, LEDGE_COLOR } from '../src/world/builder.js';
+import { readSource } from './helpers/readsrc.js';
 
 const CLANS = ['woods', 'moor', 'river', 'pines', 'gorge'];
 
@@ -198,7 +198,7 @@ test('tagSubFor names the rank and the clan', () => {
 });
 
 test('clancast.js stays pure', () => {
-  const src = readFileSync(new URL('../src/clancast.js', import.meta.url), 'utf8');
+  const src = readSource('src/clancast.js');
   const specs = [...src.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]);
   expect(specs.length).toBeGreaterThan(0);
   // 2026-11-16 (series switch, phase 1): pin updated. './clanphrases.js' is the

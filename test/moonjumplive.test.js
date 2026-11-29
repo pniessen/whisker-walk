@@ -11,6 +11,7 @@ import { bus } from '../src/events.js';
 import { mem } from './helpers/lighthouselife.js';
 import { fakePage } from './helpers/moonpage.js';
 import { readFileSync, globSync } from 'node:fs';
+import { readSource } from './helpers/readsrc.js';
 
 const L = P.JUMP_LANE;
 const HANG = 1.08; // the Moon's hop window: 0.3 s x 3.6
@@ -222,7 +223,7 @@ describe('start-up: nothing outside the Moon\'s files names the jumping files', 
   });
   it('the Moon\'s new files import nothing but the Moon\'s own files and the two shared modules every Moon file already uses; NOT progression.js (importing it from the Moon\'s chunk moved two modules into start-up chunks of their own, +718 B, in the first build)', () => {
     for (const f of ['moonjump', 'moonjumpparts', 'moonjumplive']) {
-      const text = readFileSync(`src/world/${f}.js`, 'utf8');
+      const text = readSource(`src/world/${f}.js`);
       for (const m of text.matchAll(/from '([^']+)'/g)) expect(m[1], `${f}: ${m[1]}`).toMatch(/^(three|\.\/moon[a-z]*\.js|\.\.\/(clanphrases|events)\.js)$/);
     }
   });

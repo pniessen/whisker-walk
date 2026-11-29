@@ -588,7 +588,7 @@ export function kitFace(kit, axis, at, sign, poly, cell, tile = null) {
 const rect = (s0, s1, t0, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
 
 // An axis-aligned box; `skip` names faces left out ('x-', 'x+', 'y-', 'y+', 'z-', 'z+').
-export function kitBox(kit, x0, x1, y0, y1, z0, z1, cell, { tile = null, skip = null } = {}) {
+export function kitBox(kit, x0, x1, y0, y1, z0, z1, cell, { tile = null, skip = null } = /** @type {any} */ ({})) {
   const no = (f) => skip && skip.includes(f);
   if (!no('x-')) kitFace(kit, 'x', x0, -1, rect(z0, z1, y0, y1), cell, tile);
   if (!no('x+')) kitFace(kit, 'x', x1, 1, rect(z0, z1, y0, y1), cell, tile);
@@ -598,7 +598,7 @@ export function kitBox(kit, x0, x1, y0, y1, z0, z1, cell, { tile = null, skip = 
   if (!no('y+')) kitFace(kit, 'y', y1, 1, rect(x0, x1, z0, z1), cell, tile);
 }
 
-function finish(mesh, { cast = true } = {}) {
+function finish(mesh, /** @type {{ cast?: boolean }} */ { cast = true } = {}) {
   mesh.castShadow = cast;
   mesh.receiveShadow = true;
   if (!cast) mesh.userData.noCast = true;
@@ -644,7 +644,7 @@ function flatFace(kit, W, y, sign, u0, u1, v0, v1, cell, tile = null) {
   kitFace(kit, 'y', y, sign, poly, cell, tile);
 }
 // A box in wall terms; skip uses 'u-', 'u+', 'v-', 'v+', 'y-', 'y+'.
-function wallBox(kit, W, u0, u1, y0, y1, v0, v1, cell, { tile = null, skip = [] } = {}) {
+function wallBox(kit, W, u0, u1, y0, y1, v0, v1, cell, { tile = null, skip = [] } = /** @type {any} */ ({})) {
   const map = { 'u-': `${W.run}-`, 'u+': `${W.run}+`, 'v-': `${W.across}-`, 'v+': `${W.across}+`, 'y-': 'y-', 'y+': 'y+' };
   const sk = skip.map((f) => map[f]);
   if (W.run === 'x') kitBox(kit, u0, u1, y0, y1, W.fixed + v0, W.fixed + v1, cell, { tile, skip: sk });
@@ -1074,7 +1074,7 @@ function roundDressing(kit, W, o, sides) {
       const ring = [c0, c1, s1, s0];
       kit.fan(ring.map(([du, dy]) => W.pt(um + du, cy + dy, vf)), ring.map(([du, dy]) => uv(du, dy)), n);
       // the opening's edge, from the wall face out to the plate
-      const edge = [[c0, g * h], [c1, g * h], [c1, vf], [c0, vf]];
+      const edge = /** @type {any[][]} */ ([[c0, g * h], [c1, g * h], [c1, vf], [c0, vf]]);
       const mid = [-(c0[0] + c1[0]) / 2, -(c0[1] + c1[1]) / 2];
       const ml = Math.hypot(mid[0], mid[1]) || 1;
       const inward = W.run === 'x' ? [mid[0] / ml, mid[1] / ml, 0] : [0, mid[1] / ml, mid[0] / ml];
@@ -1184,7 +1184,7 @@ function stairWall(kit, s, sections, deco) {
 // One wall section as one mesh: its base at local y 0, the mesh at the section's base.
 // openDoor: a front-door leaf in it is its own mesh on a pivot at its hinge
 // (userData.doorPivot, named houseFrontLeaf), turned about y by house life.
-export function sectionMesh(section, material, { sections = houseSections(), openDoor = false } = {}) {
+export function sectionMesh(section, material, { sections = houseSections(), openDoor = false } = /** @type {any} */ ({})) {
   const kit = new Kit();
   const meta = { openDoor, deco: new Kit() }; // deco: the dressing, a second material group the sink hides (houselife)
   if (section.kind === 'stair') stairWall(kit, section, sections, meta.deco);
@@ -1840,7 +1840,7 @@ const BUILDERS = {
     p.box(-0.24, 0.24, 0.17, 0.2, -hd + 0.1, -hd + 0.26, 'red', ['y-']);
     p.cyl(0.055, 0.055, -0.25, 0.25, 7, 'darkWood', 0, -hd + 0.15, (g) => { alongX(g); g.translate(0, 0.25, 0); });
     p.cyl(0.05, 0.05, -0.22, 0.22, 7, 'oak', 0.02, -hd + 0.23, (g) => { g.rotateY(0.15); alongX(g); g.translate(0, 0.24, 0); });
-    for (const [x, hgt, look] of [[-0.14, 0.26, 'copper'], [0.0, 0.34, 'gold'], [0.15, 0.24, 'copper']]) p.prim(new THREE.CylinderGeometry(0, 0.07, hgt, 5), look, x, 0.2 + hgt / 2, -hd + 0.18);
+    for (const [x, hgt, look] of /** @type {any[][]} */ ([[-0.14, 0.26, 'copper'], [0.0, 0.34, 'gold'], [0.15, 0.24, 'copper']])) p.prim(new THREE.CylinderGeometry(0, 0.07, hgt, 5), look, x, 0.2 + hgt / 2, -hd + 0.18);
     const mz = -hd + 0.18;
     p.box(-0.1, 0.1, top, top + 0.13, mz - 0.05, mz + 0.05, 'darkWood', ['y-']);
     p.prim(new THREE.CylinderGeometry(0.045, 0.045, 0.006, 12), 'white', 0, top + 0.075, mz + 0.053, alongZ); // on the clock's front
@@ -1907,7 +1907,7 @@ const BUILDERS = {
     if (look === 'a') {
       p.box(-hw + 0.2, -hw + 0.6, h, h + 0.26, -hd + 0.06, -hd + 0.34, 'tile', ['y-']);
       p.box(-hw + 0.2, -hw + 0.6, h + 0.26, h + 0.28, -hd + 0.06, -hd + 0.34, 'navy', ['y-']);
-      for (const [x, look2] of [[0.15, 'ochre'], [0.35, 'red'], [0.55, 'tile']]) {
+      for (const [x, look2] of /** @type {any[][]} */ ([[0.15, 'ochre'], [0.35, 'red'], [0.55, 'tile']])) {
         p.cyl(0.05, 0.05, h, h + 0.16, 8, look2, -hw + 0.75 + x, -hd + 0.12);
         p.cyl(0.054, 0.054, h + 0.16, h + 0.185, 8, 'white', -hw + 0.75 + x, -hd + 0.12);
       }
@@ -2260,7 +2260,7 @@ const FLAT_BUILDERS = {
   },
   // an old pile of books left on the floor: three, each a little turned
   books(p, { w, d }) {
-    [['red', 0], ['green', 0.07], ['ochre', 0.12]].forEach(([look, y], i) => {
+    /** @type {any[][]} */ ([['red', 0], ['green', 0.07], ['ochre', 0.12]]).forEach(([look, y], i) => {
       const hw = w * (0.5 - 0.08 * i) / 2, hd = d * (0.5 - 0.04 * i) / 2;
       p.prim(new THREE.BoxGeometry(hw * 2, i === 2 ? 0.04 : 0.065, hd * 2), look, 0.02 * i, y + (i === 2 ? 0.02 : 0.033), 0.015 * i, (g) => g.rotateY(0.35 * i - 0.2));
     });
@@ -2424,11 +2424,11 @@ export function findParts(f, material) {
     const spin = new Piece();
     spin.prim(new THREE.CylinderGeometry(0.05, 0.004, 0.06, 10), 'red', 0, 0.03, 0);
     spin.cyl(0.008, 0.008, 0.06, 0.09, 6, 'navy', 0, 0);
-    const toys = [
+    const toys = /** @type {any[][]} */ ([
       [mouse, -0.2, 0.0, -0.25, hd + 0.3, 0.7],
       [block, 0.0, 0.05, 0.05, hd + 0.45, -0.4],
       [spin, 0.2, -0.05, 0.3, hd + 0.28, 1.1],
-    ].map(([piece, fx, fz, rx, rz, yaw], i) => {
+    ]).map(([piece, fx, fz, rx, rz, yaw], i) => {
       const mesh = movingMesh(piece, material, `houseFind:${f.id}:toy:${i}`);
       const from = new THREE.Vector3(fx, f.h - TOYBOX_IN, fz);
       mesh.position.copy(from);

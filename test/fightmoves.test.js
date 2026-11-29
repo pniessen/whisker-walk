@@ -1,9 +1,9 @@
 import { describe, test, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import {
   FIGHT_MOVES, FIGHT_MOVE_IDS, moveById, earnedMoves, unlockToast, teachFor, takeMoveLines,
 } from '../src/fightmoves.js';
 import { OUTSIDE_WORDS, RANK_WORDS, PLACE_WORDS, CLAN_SUFFIX } from '../src/clanwords.js';
+import { readSource } from './helpers/readsrc.js';
 
 describe('fight move catalogue', () => {
   test('the four moves, verbatim and frozen', () => {
@@ -58,7 +58,7 @@ describe('fight move catalogue', () => {
   // (src/clanphrases.js, words only, imports nothing but the word file), so
   // there are two imports now. Still only CLUES from fight.js.
   test('imports only CLUES from fight.js, and the phrase table', () => {
-    const src = readFileSync(new URL('../src/fightmoves.js', import.meta.url), 'utf8');
+    const src = readSource('src/fightmoves.js');
     const imports = src.match(/^\s*import\s.*$/gm) || [];
     expect(imports).toHaveLength(2);
     expect(imports[0]).toMatch(/\{\s*CLUES\s*\}\s*from\s*['"]\.\/fight\.js['"]/);

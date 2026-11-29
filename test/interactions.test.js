@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, afterEach, beforeAll, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { createInteractions, TREAT_COST, GOAT_SPOT } from '../src/game/interactions.js';
 import { createTippables } from '../src/tippables.js';
@@ -34,6 +33,7 @@ import { onAnyDeck } from '../src/world/builder.js';
 import { memoryStorage as fakeStorage } from './helpers/storage.js';
 import { GATE_REACH, GATE_PREFETCH_REACH } from '../src/gateways.js';
 import { discoveryText } from '../src/ui/hud.js';
+import { readSource } from './helpers/readsrc.js';
 
 // src/game/* had no test coverage at all before this file — the module carve-
 // out out of main.js was verified by mechanical diff and a browser smoke run.
@@ -863,11 +863,11 @@ describe('updateInteractions — Big Swat does not shadow other prompts', () => 
       });
 
       it('the walk passes the builder\'s deck test over its own waters into the carry', () => {
-        const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+        const src = readSource('src/game/walk.js');
         const bundle = src.slice(src.indexOf('const carry = {'), src.indexOf('};', src.indexOf('const carry = {')));
         expect(bundle).toContain('onDeck: (x, z) => onAnyDeck(areaData.waters, x, z)');
         // and interactions.js never imports the world builder
-        const inter = readFileSync(new URL('../src/game/interactions.js', import.meta.url), 'utf8');
+        const inter = readSource('src/game/interactions.js');
         expect(inter).not.toMatch(/from '\.\.\/world\//);
       });
     });
@@ -983,7 +983,7 @@ describe('updateInteractions — Big Swat does not shadow other prompts', () => 
       });
 
       it('in the prompt chain, carry comes after every people prompt and before mark, border-mark, rest, gift-leave and drop', () => {
-        const src = readFileSync(new URL('../src/game/interactions.js', import.meta.url), 'utf8');
+        const src = readSource('src/game/interactions.js');
         const body = src.slice(src.indexOf('function updateInteractions('));
         const at = (kind) => {
           const i = body.indexOf(`s.prompt = { kind: '${kind}'`);
@@ -4449,7 +4449,7 @@ describe('Colony — petting a tamed cat at home in the den (v21 Stream 2)', () 
 // once, through progression.addMark and nothing else, before the teardown.
 // ===========================================================================
 describe('endWalk: what the cat carried home', () => {
-  const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const src = readSource('src/game/walk.js');
   // endWalk's first half is bankWalk, its teardown freeWalk (world map step 3).
   const end = src.indexOf('function bankWalk(');
   const a = src.indexOf('What the cat carried home', end);

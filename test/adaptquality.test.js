@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createQualityAdapter } from '../src/game/adaptquality.js';
 import { LADDER, BARE } from '../src/render/quality.js';
 import { MEMORY_KEY } from '../src/render/adaptive.js';
+import { readSource } from './helpers/readsrc.js';
 
 // Fakes: a renderer that remembers its pixel ratio, a composer rig of spies,
 // a Map-backed storage, and a device with dpr 3 (so the tier cap decides).
@@ -1026,7 +1027,7 @@ describe('the device profile: Low Power Mode says the display is held at 30', ()
 describe('main.js wires the bridge', () => {
   it('hands the adapter the profile at boot and every event after, and lets go of the menu pictures on a memory warning', async () => {
     const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const src = readSource('src/main.js');
     expect(src).toContain('device: readDeviceProfile(window),');
     expect(src).toContain('window.addEventListener(DEVICE_EVENT, (e) => {');
     expect(src).toContain('qualityAdapter.deviceChanged(e.detail);');

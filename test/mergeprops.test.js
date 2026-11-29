@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -207,7 +208,7 @@ describe('Wave 3.1 — mergeStaticProps', () => {
       // test/shadowfit.test.js and test/contactshadows.test.js already use for
       // pinning something inside walk.js: its import graph pulls in the chat
       // UI, audio and the rest of the live game.
-      const source = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+      const source = readSource('src/game/walk.js');
       const scan = source.search(/createContactShadows\(scene(, \{ ground \})?\)/);
       const merge = source.indexOf('mergeStaticProps(scene)');
       expect(scan).toBeGreaterThan(-1);

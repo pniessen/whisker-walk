@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -116,7 +117,7 @@ describe('treehouse beauty pass 12', () => {
   });
 
   it('the table, model and post box are larger but the shapes are the same', () => {
-    const src = readFileSync(new URL('../src/world/treehouseprops.js', import.meta.url), 'utf8'); expect(src).toContain('w: 0.9, d: 0.6');
+    const src = readSource('src/world/treehouseprops.js'); expect(src).toContain('w: 0.9, d: 0.6');
   });
 
   it('keeps its words and heights honest', () => {
@@ -125,6 +126,6 @@ describe('treehouse beauty pass 12', () => {
       for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase(), f).not.toContain(w);
       if (f === 'treehousefest.js' || f === 'treehouseprops.js') expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
     }
-    expect(readFileSync(new URL('../src/world/treehousefest.js', import.meta.url), 'utf8')).not.toContain('DataTexture');
+    expect(readSource('src/world/treehousefest.js')).not.toContain('DataTexture');
   });
 });

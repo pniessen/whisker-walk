@@ -77,7 +77,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 //   opts.ducks()         the pond's ducks, [{ x, z }] (critters.js's), for the ducklings to follow
 //   opts.seed            the animals' own dice
 //   opts.ground          the walk's ground (src/ground.js); the Farm's is flat
-export function createFarmAnimals(scene, area, { reducedMotion = false, onEvent = () => {}, isFree = () => true, ducks = () => [], seed, ground = FLAT_GROUND } = {}) {
+export function createFarmAnimals(scene, area, { reducedMotion = false, onEvent = () => {}, isFree = () => true, ducks = () => [], seed, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
   const sim = createFarmSim(area, seed === undefined ? {} : { seed });
   // Step 3: the four jobs and the six finds, on the same animals.
   const jobs = createFarmJobs(area, sim, seed === undefined ? {} : { seed: `${seed}-jobs` });

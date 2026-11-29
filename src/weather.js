@@ -112,7 +112,7 @@ export function clearDaySky(top, horizon, look = CLEAR_DAY_LOOK) {
   const pale = Math.min(1, Math.max(0, (lum709(hs) - look.paleFrom) / (look.paleTo - look.paleFrom)));
   const k = look.strength * pale;
   if (k <= 0) return { top, horizon, k: 0 };
-  const hsl = {};
+  const hsl = /** @type {any} */ ({});
   t.getHSL(hsl, THREE.SRGBColorSpace);
   const gt = new THREE.Color().setHSL(
     hsl.h + (look.topHue - hsl.h) * look.topHueMix * k,
@@ -379,14 +379,14 @@ function buildRings(puddles, tier) {
 // via opts.puddles or addPuddles(), since walk.js adds the rain's own puddles
 // after this is built. update(dt, cameraPos, camera?) — the camera, when
 // given, turns the streaks to face it.
-export function createWeather(scene, sun, condition, rng, reducedMotion = false, ground = FLAT_GROUND, opts = {}) {
+export function createWeather(scene, sun, condition, rng, reducedMotion = false, ground = /** @type {any} */ (FLAT_GROUND), opts = {}) {
   // isRaining(): true only while a rainy walk is still in its rain phase (not
   // the rainbow, not after). Reads the schedule's clock; draws nothing from
   // any rng. v21 3b: falling rain loosens the grip on whatever the cat carries.
   // setSheltered(on) (Gorge part 3, C6): the camera is under a ceiling, so
   // the rain column hides; a no-op on every walk without one. The rain's
   // sound is unchanged: you hear rain from a cave mouth.
-  const api = { condition, rainbowVisible: false, rainbowPos: null, update() {}, isRaining: () => false, setSheltered() {}, addPuddles() {}, tintWet() {}, dispose() {} };
+  const api = /** @type {any} */ ({ condition, rainbowVisible: false, rainbowPos: null, update() {}, isRaining: () => false, setSheltered() {}, addPuddles() {}, tintWet() {}, dispose() {} });
   if (condition === 'clear') {
     applyClearDay(scene, ground, opts, api);
     return api;

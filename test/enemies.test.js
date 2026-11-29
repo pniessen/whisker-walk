@@ -10,6 +10,8 @@ import {
 } from '../src/enemies.js';
 import { AWARDS } from '../src/discoveries.js';
 import { CAT_NAMES, friendRungs } from '../src/straycats.js';
+import { readSource } from './helpers/readsrc.js';
+import { mulberry32 } from '../src/rng.js';
 
 // A save shaped exactly like the one the greet path holds, with only the
 // fields the predicate under test reads. Everything else absent on purpose —
@@ -81,15 +83,32 @@ describe('the hostility chance', () => {
 // ===========================================================================
 describe('the hostility roll', () => {
   it('draws from neither walkRng nor Math.random', () => {
-    const src = readFileSync(new URL('../src/enemies.js', import.meta.url), 'utf8');
+    const src = readSource('src/enemies.js');
     // Strip comments — the RNG rule is discussed at length in this file and
     // the discussion must not be what satisfies (or fails) the test.
     const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     expect(code).not.toMatch(/Math\.random/);
     expect(code).not.toMatch(/walkRng/);
-    // The seed is derived from (walkStamp, name) through rng.js instead.
-    expect(code).toMatch(/seedFromCode/);
-    expect(code).toMatch(/mulberry32/);
+  });
+
+  // The seed is derived from (walkStamp, name) through rng.js instead (this was a source pin on
+  // `seedFromCode` and `mulberry32`; now it is the behaviour: the roll IS one draw of mulberry32
+  // seeded on the pair, and it never touches Math.random).
+  it('is one draw of mulberry32 on hostileSeed(walkStamp, name), with Math.random off the table', () => {
+    const real = Math.random;
+    Math.random = () => { throw new Error('Math.random must not be read by the hostility roll'); };
+    try {
+      for (const [stamp, name] of [HOSTILE_PAIR, FRIENDLY_PAIR, ['walk-7', 'Mochi'], ['walk-8', 'Mochi']]) {
+        const draw = mulberry32(hostileSeed(stamp, name))();
+        expect(rollHostile(stamp, name)).toBe(draw < HOSTILE_CHANCE);
+        expect(rollHostile(stamp, name, { charmer: true })).toBe(draw < CHARMER_HOSTILE_CHANCE);
+      }
+      // both halves of the pair move the seed
+      expect(hostileSeed('walk-1', 'Mochi')).not.toBe(hostileSeed('walk-2', 'Mochi'));
+      expect(hostileSeed('walk-1', 'Mochi')).not.toBe(hostileSeed('walk-1', 'Pickles'));
+    } finally {
+      Math.random = real;
+    }
   });
 
   it('is a pure function of (walkStamp, name) — stable within a walk', () => {
@@ -305,7 +324,7 @@ describe('the scuffle', () => {
     // retired in v21 3b Task 16 (the yard dog freezes nobody), so the
     // scuffle's is now the game's only freeze.
     expect(SCUFFLE_FREEZE).toBe(1.5);
-    const mainSrc = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const mainSrc = readSource('src/main.js');
     expect(mainSrc).not.toContain('session.freezeTime = 1.5;');
   });
 

@@ -14,6 +14,22 @@
 // line and no button.
 import { escapeHtml } from '../escapehtml.js';
 
+// A place picture that fails to load is hidden (data-hide-on-error) or removed (data-remove-on-error). This
+// was an inline `onerror=` attribute, which the page's Content-Security-Policy (index.html, docs/csp.md) does
+// not allow. `error` does not bubble, so one capture-phase listener on the document sees every image's.
+export function watchBrokenPictures(doc = typeof document === 'undefined' ? null : document) {
+  const d = /** @type {any} */ (doc);
+  if (!d || typeof d.addEventListener !== 'function' || d.__wwPictureFallback) return; // a test's stub document has no listeners
+  d.__wwPictureFallback = true;
+  d.addEventListener('error', (e) => {
+    const el = /** @type {any} */ (e.target);
+    if (!el || el.tagName !== 'IMG' || !el.hasAttribute) return;
+    if (el.hasAttribute('data-hide-on-error')) el.style.display = 'none';
+    else if (el.hasAttribute('data-remove-on-error')) el.remove();
+  }, true);
+}
+watchBrokenPictures();
+
 // The card for the region with this areaId (the island leads to the Pines, so
 // its card is the Pines'), or null when no place on the map has it.
 export function placeCardFor(worldModel, areaId, points) {
@@ -36,7 +52,7 @@ export function placeCardFor(worldModel, areaId, points) {
   return { id: r.areaId, name: r.name, line, locked: !!r.locked, action, label };
 }
 
-export function renderPlaceCardHtml(card, { picture } = {}) {
+export function renderPlaceCardHtml(card, { picture } = /** @type {any} */ ({})) {
   const c = card;
   const id = escapeHtml(c.id);
   const button = c.action === 'go'
@@ -45,7 +61,7 @@ export function renderPlaceCardHtml(card, { picture } = {}) {
       ? `<button type="button" class="wm-card-buy" data-dr-place-buy="${id}">${escapeHtml(c.label)}</button>`
       : '';
   return `<div class="wm-card" role="dialog" aria-labelledby="wm-card-name" data-wm-card="${id}">`
-    + `<img class="wm-card-pic" src="${escapeHtml(picture ?? '')}" alt="" onerror="this.style.display='none'">`
+    + `<img class="wm-card-pic" src="${escapeHtml(picture ?? '')}" alt="" data-hide-on-error>`
     + `<h3 id="wm-card-name">${c.locked ? '🔒 ' : ''}${escapeHtml(c.name)}</h3>`
     + (c.townNote ? `<small class="dr-town-note">${escapeHtml(c.townNote)}</small>` : '')
     + `<p class="wm-card-line">${escapeHtml(c.line)}</p>`

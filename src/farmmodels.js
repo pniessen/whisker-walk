@@ -53,24 +53,24 @@ export function farmAnimalMaterial() {
   return litMaterial(0xffffff, { vertexColors: true, map: coatTexture(COW_COAT, DARK) });
 }
 
-function mesh(geo, material, { cast = false } = {}) {
+function mesh(geo, material, /** @type {{ cast?: boolean }} */ { cast = false } = {}) {
   const m = new THREE.Mesh(geo, material);
   if (!cast) m.userData.noCast = true;
   return m;
 }
 
 // A fixed frame inside a moving one: a head built nose-forward, hung nose-down.
-function frame(parent, { at: to = [0, 0, 0], rot = 0, scale = 1 } = {}) {
+function frame(parent, { at: to = [0, 0, 0], rot = 0, scale = 1 } = /** @type {any} */ ({})) {
   const g = new THREE.Group();
-  g.position.set(...to);
+  g.position.set(.../** @type {[number, number, number]} */ (to));
   g.rotation.x = rot;
-  if (Array.isArray(scale)) g.scale.set(...scale); else g.scale.setScalar(scale);
+  if (Array.isArray(scale)) g.scale.set(.../** @type {[number, number, number]} */ (scale)); else g.scale.setScalar(scale);
   parent.add(g);
   return g;
 }
 
 // An eye: a dark bead with a glint in it, on the animal's right; `pair` gives the other.
-function eye(r, x, y, z, { around = 8, rings = 3, color = EYE, glint = 0.3 } = {}) {
+function eye(r, x, y, z, { around = 8, rings = 3, color = EYE, glint = 0.3 } = /** @type {any} */ ({})) {
   return [
     ...pair(put(ball(r, { around, rings, color }), { at: [x, y, z] })),
     ...pair(put(ball(r * glint, { around: 4, rings: 1, color: GLINT }), { at: [x + r * 0.62, y + r * 0.42, z + r * 0.5] })),
@@ -90,7 +90,7 @@ function lids(material, r, x, y, z, color) {
 
 // A leaf of an ear, its root at the origin, out along +x on the animal's
 // right, its hollow (pink) to the front.
-function earLeaf(len, wide, color, inner, { droop = 0.12, back = 0.25 } = {}) {
+function earLeaf(len, wide, color, inner, /** @type {{ droop?: number, back?: number }} */ { droop = 0.12, back = 0.25 } = {}) {
   return put(loft([
     { y: 0, z: 0, w: wide * 0.5, up: wide * 0.42, down: wide * 0.42 },
     { y: len * 0.32, z: 0, w: wide, up: wide * 0.36, down: wide * 0.3 },
@@ -368,7 +368,7 @@ export function buildCow(lookName, material) {
   ]), { scale: [thin, 1, thin] });
   const legs = [];
   const shins = [];
-  for (const [lx, lz, fore] of [[-0.23, 0.5, true], [0.23, 0.5, true], [-0.23, -0.54, false], [0.23, -0.54, false]]) {
+  for (const [lx, lz, fore] of /** @type {[number, number, boolean][]} */ ([[-0.23, 0.5, true], [0.23, 0.5, true], [-0.23, -0.54, false], [0.23, -0.54, false]])) {
     const px = lx * slim, pz = lz * short;
     const upper = fore ? upperFore() : upperHind();
     // the patches run on down her shoulder and thigh, where the leg lies against her
@@ -542,7 +542,7 @@ export function buildGoat(lookName, material) {
     { y: -0.43, z: -0.004, w: 0.028, up: 0.03, down: 0.03 },
   ], -0.004);
   const legs = [];
-  for (const [lx, lz, geo] of [[-0.1, 0.27, fore], [0.1, 0.27, fore], [-0.1, -0.3, hind], [0.1, -0.3, hind]]) {
+  for (const [lx, lz, geo] of /** @type {[number, number, any][]} */ ([[-0.1, 0.27, fore], [0.1, 0.27, fore], [-0.1, -0.3, hind], [0.1, -0.3, hind]])) {
     const leg = mesh(geo, material);
     leg.position.set(lx, 0.48, lz);
     body.add(leg);
@@ -705,7 +705,7 @@ export function buildSheepdog(material) {
     fluff(0, -0.06, -0.075, 0.03, 0.12, -0.2, 0, BLACK),
   ]);
   const legs = [];
-  for (const [lx, lz, geo] of [[-0.09, 0.26, fore], [0.09, 0.26, fore], [-0.09, -0.26, hind], [0.09, -0.26, hind]]) {
+  for (const [lx, lz, geo] of /** @type {[number, number, any][]} */ ([[-0.09, 0.26, fore], [0.09, 0.26, fore], [-0.09, -0.26, hind], [0.09, -0.26, hind]])) {
     const leg = mesh(geo, material);
     leg.position.set(lx, 0.37, lz);
     body.add(leg);
@@ -908,7 +908,7 @@ export function ducklingGeometry() {
 // so the cow's patches never show on them.
 // -----------------------------------------------------------------------------
 const _pc = new THREE.Color();
-function piece(geo, color, { scale, pre, rot, at: to } = {}) {
+function piece(geo, color, { scale, pre, rot, at: to } = /** @type {any} */ ({})) {
   let g = geo;
   if (scale) g.scale(...scale);
   if (pre) g.translate(...pre); // a move before the turn (a limb's own length, so it turns about its end)
@@ -937,7 +937,7 @@ const tube = (rTop, rBottom, len, sides = 7) => new THREE.CylinderGeometry(rTop,
 const cone = (r, len, sides = 6) => new THREE.ConeGeometry(r, len, sides);
 // A barrel lying along z: a capsule, its back a little flat and its belly a
 // little full.
-function barrel(r, len, { radial = 12, cap = 5, rings = 6 } = {}) {
+function barrel(r, len, /** @type {{ radial?: number, cap?: number, rings?: number }} */ { radial = 12, cap = 5, rings = 6 } = {}) {
   const g = new THREE.CapsuleGeometry(r, len, cap, radial, rings);
   g.rotateX(Math.PI / 2);
   const pos = g.getAttribute('position');

@@ -159,7 +159,7 @@ const EVENING_SPLASH = Object.freeze({
 });
 
 // createSplash(scene, { areaData, tier, reducedMotion })
-export function createSplash(scene, { areaData, tier, reducedMotion = false } = {}) {
+export function createSplash(scene, { areaData, tier, reducedMotion = false } = /** @type {any} */ ({})) {
   if (!areaData?.waters?.length) return NO_SPLASH;
   const dropCap = Math.max(1, Math.floor(tier?.splashDrops ?? 32));
   const ringCap = Math.max(1, Math.floor(tier?.splashRings ?? 20));
@@ -299,7 +299,7 @@ diffuseColor.a *= vRingAlpha;`);
   // emitAt(x, z, { ring = true, drops = 0, k = 1 }) — a splash from something
   // other than a cat (a jumping fish): one FISH_RING and/or `drops` droplets
   // thrown up with the entry-splash spread. Nothing under reduced motion.
-  function emitAt(x, z, { ring = true, drops: n = 0, k = 1 } = {}) {
+  function emitAt(x, z, /** @type {{ ring?: boolean, drops?: number, k?: number }} */ { ring = true, drops: n = 0, k = 1 } = {}) {
     if (reducedMotion) return;
     if (ring) spawnRing(x, z, 0, 0, FISH_RING, k);
     if (n > 0) burst(n, x, RING_Y, z, 0, 0.4, 0.9, 1.4, 2.0, DROP_TTL);

@@ -32,7 +32,7 @@ export const GAZE = Object.freeze({
 
 // How the turn is shared down the body: [joint, its share, the shares above
 // it so far]. They add to 1, so the head faces her.
-const TURNED = Object.freeze([['chest', 0.18, 0], ['neck', 0.37, 0.18], ['head', 0.45, 0.55]]);
+const TURNED = /** @type {readonly (readonly [string, number, number])[]} */ (Object.freeze([['chest', 0.18, 0], ['neck', 0.37, 0.18], ['head', 0.45, 0.55]]));
 // Kneeling for the head scratch (opts.turnBody; rulings R25, R31) the turn
 // toward her is shared lower down: the chest takes more of it, so the body
 // turns to her by its own joints above the hips (the legs and the hips stay
@@ -130,7 +130,7 @@ const Y_AXIS = new THREE.Vector3(0, 1, 0);
 const FIG = new THREE.Vector3();
 const HEAD = new THREE.Vector3();
 const D = new THREE.Vector3();
-const NO_OPTS = Object.freeze({});
+const NO_OPTS = Object.freeze(/** @type {any} */ ({}));
 
 // target: her head's world position (the local cat only), or null.
 // near (optional): true or false says outright whether she is near, in place

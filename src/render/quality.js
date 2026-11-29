@@ -328,7 +328,7 @@ export { BARE };
 // override: the persisted 'quality' setting — 'auto' adapts, 'high'/'low'/
 // 'bare' force a tier regardless of device.
 // rung: the adaptive governor's current rung; only read in auto mode.
-export function resolveQuality({ reducedMotion, override, rung = 0 } = {}) {
+export function resolveQuality({ reducedMotion, override, rung = 0 } = /** @type {any} */ ({})) {
   if (override === 'high') return HIGH;
   if (override === 'low') return LOW;
   if (override === 'bare') return BARE;
@@ -359,6 +359,6 @@ export function parseForcedRung(search, maxRung = BARE_RUNG) {
 }
 
 // True when the governor may move the rung during a walk.
-export function isAdaptive({ reducedMotion, override } = {}) {
+export function isAdaptive({ reducedMotion, override } = /** @type {any} */ ({})) {
   return override === 'auto' && !reducedMotion;
 }

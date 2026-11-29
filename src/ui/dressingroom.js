@@ -128,7 +128,7 @@ function townNoteFor(areaId, state) {
 }
 
 // touch: a touch screen (the home screen's getIsTouch), for "tap" or "click".
-export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard, touch = false } = {}) {
+export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard, touch = false } = /** @type {any} */ ({})) {
   const points = num(state?.points);
   const equippedCat = plain(state?.equipped).cat;
   const ownedCats = ownedList(state, 'cats');
@@ -460,7 +460,7 @@ function todayHtml(m, extrasHtml = '') {
     <p class="dr-label">Today’s place</p>
     <div class="dr-today-frame">
     <button class="dr-today-card" data-dr-sheet="places" aria-label="${escapeHtml(label)}">
-      <img src="${escapeHtml(PLACE_PICTURE(p.id))}" alt="" onerror="this.style.display='none'">
+      <img src="${escapeHtml(PLACE_PICTURE(p.id))}" alt="" data-hide-on-error>
       <span class="dr-change" aria-hidden="true">Change place ›</span>
       <span class="cap"><span class="dr-today-name">${emblem}${escapeHtml(p.name)}</span>${p.townNote ? `<small class="dr-town-note">${escapeHtml(p.townNote)}</small>` : ''}${p.line ? `<small>${escapeHtml(p.line)}</small>` : ''}<small class="dr-today-change" aria-hidden="true">change ›</small></span>
     </button>
@@ -473,7 +473,7 @@ function todayHtml(m, extrasHtml = '') {
 // from the owner (homebase), inserted verbatim, once each. rankTitle is plain
 // text, in the page but not shown (every screen shows the cat's personality
 // under its name; the rank is in the Menu).
-export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '', extrasHtml = '', rankTitle = '', ui = {}, thumbs } = {}) {
+export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '', extrasHtml = '', rankTitle = '', ui = {}, thumbs } = /** @type {any} */ ({})) {
   const m = model;
   const h = m.hero;
   const building = typeof ui.builderHtml === 'string' && ui.builderHtml !== '';
@@ -524,7 +524,7 @@ export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '',
   ${wearingHtml(m, ui, thumbs)}
   ${ui.wardrobe ? '' : todayHtml(m, extrasHtml)}
   <footer class="dr-dock">
-    <div class="where"><img src="${escapeHtml(PLACE_PICTURE(m.currentPlace.id))}" alt="" onerror="this.style.display='none'">Going to <b>${escapeHtml(m.currentPlace.name)}</b></div>
+    <div class="where"><img src="${escapeHtml(PLACE_PICTURE(m.currentPlace.id))}" alt="" data-hide-on-error>Going to <b>${escapeHtml(m.currentPlace.name)}</b></div>
     ${ui.wardrobe ? extrasHtml : ''}
     ${startHtml}
   </footer>
@@ -537,7 +537,7 @@ export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '',
 // its own Menu tile. (Legacy Edition's picture cards are gone with the edition.)
 // clanLineHtml (the clan in one line) is the owner's, verbatim.
 // hintHtml (the map's first-time line) shows above the map frame only.
-export function renderPlacesSheetHtml(model, { clanLineHtml = '', hintHtml = '' } = {}) {
+export function renderPlacesSheetHtml(model, /** @type {{ clanLineHtml?: string, hintHtml?: string }} */ { clanLineHtml = '', hintHtml = '' } = {}) {
   const m = model;
   const card = m.placeCard ? renderPlaceCardHtml(m.placeCard, { picture: PLACE_PICTURE(m.placeCard.id) }) : '';
   const zoom = '<div class="wm-zoom"><button type="button" class="wm-zoom-in" data-wm-zoom="in" aria-label="Zoom in">＋</button>'

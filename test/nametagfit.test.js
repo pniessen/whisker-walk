@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
 import {
   makeNameTag, fitTagToView, fitBubbleOnRender, TAG_PX_MIN, TAG_PX_MAX, TAG_EDGE_PX, SUB_PX_AT_CAP,
   TAG_PULL_M, TAG_PULL_SHARE, PARTNER_TAG_PX_MIN, PARTNER_TAG_PHONE_PX,
 } from '../src/nametag.js';
+import { readSource } from './helpers/readsrc.js';
 
 // A name tag keeps a readable, capped size on screen whatever its distance,
 // and stays inside the screen's edges (or hides, when its cat is off screen).
@@ -389,6 +389,6 @@ describe('a partner tag on a phone', () => {
     expect(PARTNER_TAG_PX_MIN).toBeGreaterThan(TAG_PX_MIN);
     expect(PARTNER_TAG_PX_MIN).toBeLessThanOrEqual(TAG_PX_MAX);
     expect(PARTNER_TAG_PHONE_PX).toBeGreaterThan(500);
-    expect(readFileSync('src/remotecats.js', 'utf8')).toMatch(/const tag = makeNameTag\(profile\.petName(, [^\n]*)?\);\s*if \(tag\) \{\s*tag\.userData\.partner = true;/);
+    expect(readSource('src/remotecats.js')).toMatch(/const tag = makeNameTag\(profile\.petName(, [^\n]*)?\);\s*if \(tag\) \{\s*tag\.userData\.partner = true;/);
   });
 });

@@ -107,7 +107,7 @@ const points = (path) => (Array.isArray(path) ? path : [path])
   .filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.z))
   .map((p) => ({ x: p.x, z: p.z }));
 
-export function createLeader({ x = 0, z = 0, yaw = 0, fix = null } = {}) {
+export function createLeader({ x = 0, z = 0, yaw = 0, fix = null } = /** @type {any} */ ({})) {
   const pos = { x, z };
   let heading = yaw;
   let order = { kind: 'sit' };
@@ -168,19 +168,19 @@ export function createLeader({ x = 0, z = 0, yaw = 0, fix = null } = {}) {
       order = { kind: 'sit' };
       waiting = false;
     },
-    goTo(path, { speed = WALK_SPEED, standoff = 0 } = {}) {
+    goTo(path, { speed = WALK_SPEED, standoff = 0 } = /** @type {any} */ ({})) {
       order = { kind: 'go', path: points(path), i: 0, speed, standoff };
       arrived = order.path.length === 0;
       waiting = false; stuck = 0;
     },
-    approach({ standoff = 1.5, speed = WALK_SPEED, budget = Infinity } = {}) {
+    approach({ standoff = 1.5, speed = WALK_SPEED, budget = Infinity } = /** @type {any} */ ({})) {
       order = { kind: 'approach', standoff, speed, budget };
       arrived = false; waiting = false; stuck = 0;
     },
     steps(n, opts = {}) {
       api.approach({ standoff: 1.5, ...opts, budget: Math.max(0, n) * STEP_M });
     },
-    lead(path, { speed = TROT_SPEED, ahead = LEAD_AHEAD_M, near = LEAD_NEAR_M, standoff = 0 } = {}) {
+    lead(path, { speed = TROT_SPEED, ahead = LEAD_AHEAD_M, near = LEAD_NEAR_M, standoff = 0 } = /** @type {any} */ ({})) {
       const pts = points(path);
       // The way as one line from where it stands, with the metres walked to
       // each point: `at` is how far along it the leader is, `childAt` how far

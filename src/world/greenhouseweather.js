@@ -38,7 +38,7 @@ function slotEnv(clock, slot, len, salt, chance, first0, first1) {
 }
 
 // what the weather is doing now, 0..1 each (a pure function; the walk smooths nothing more)
-export function eventsAt(clock, { rain = 0, dusk = false, day = { morning: 0, warm: 0 }, sinceRain = 1e9, reducedMotion = false } = {}) {
+export function eventsAt(clock, { rain = 0, dusk = false, day = { morning: 0, warm: 0 }, sinceRain = 1e9, reducedMotion = false } = /** @type {any} */ ({})) {
   const dry = 1 - Math.min(1, rain * 1.5);
   const timed = reducedMotion ? 0 : 1;
   const sun = dusk ? 0 : Math.max(slotEnv(clock, SUN_SLOT, SUN_LEN, 1, 0.75, 22, 45) * timed, reducedMotion ? 0 : env(sinceRain, 0, POST_RAIN, 3.5)) * dry;
@@ -66,7 +66,7 @@ export function dotSprite() {
   return t;
 }
 
-export function createWeatherFx({ scene, reducedMotion = false, lite = false, dusk = false, day = { morning: 0, warm: 0 }, force = null, audio = null } = {}) {
+export function createWeatherFx({ scene, reducedMotion = false, lite = false, dusk = false, day = { morning: 0, warm: 0 }, force = null, audio = null } = /** @type {any} */ ({})) {
   const POL = lite ? 8 : 18, FF = lite ? 5 : 11, RUN = lite ? 4 : 8, STM = lite ? 4 : 8, HAL = lite ? 3 : 6, N = POL + FF + RUN + STM + HAL;
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 4), size = new Float32Array(N);
   for (let i = 0; i < N; i++) size[i] = i < POL ? 0.7 : i < POL + FF ? 1.8 : i < POL + FF + RUN ? 7 : i < POL + FF + RUN + STM ? 11 : 4; // (pass 13: runnel drops, steam puffs, hail ticks; pass 14: bigger and deeper in colour so they read at the play camera) // beauty pass 7: pollen small and gold, fireflies big enough to read from the camera behind her

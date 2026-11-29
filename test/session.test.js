@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { createSession, SESSION_FIELDS } from '../src/game/session.js';
+import { readSource } from './helpers/readsrc.js';
 
 const SRC = new URL('../src/', import.meta.url).pathname;
 
@@ -81,7 +82,7 @@ describe('createSession', () => {
   });
 
   it('startWalk builds its session through createSession', () => {
-    const walk = readFileSync(join(SRC, 'game/walk.js'), 'utf8');
+    const walk = readSource('src/game/walk.js');
     expect(walk).toContain("import { createSession } from './session.js';");
     expect(walk).toMatch(/const session = createSession\(\{/);
     expect(walk).not.toMatch(/const session = \{/);

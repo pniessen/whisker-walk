@@ -21,7 +21,7 @@ export const VOICE = Object.freeze({
   booths: Object.freeze([[-5.7, 40], [5.7, 40], [-5.7, 15.5], [25.7, 41.2]]),
 });
 
-export function createFairVoice({ bus = sharedBus, motion = true, k = 1, pals = null, puff = null, cue = null, onEvent = () => {} } = {}) {
+export function createFairVoice({ bus = sharedBus, motion = true, k = 1, pals = null, puff = null, cue = null, onEvent = () => {} } = /** @type {any} */ ({})) {
   const st = { meowed: false, landed: false, meowAt: -99, landAt: -99, bellAt: -99, kick: 0, notes: 0, counts: { note: 0, bell: 0, land: 0, meow: 0 } };
   const note = { type: 'voice-note', freq: 0, volume: 0 }; // reused: the handler uses them at once
   const bell = { type: 'booth-bell', volume: 0 };

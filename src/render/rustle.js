@@ -48,7 +48,7 @@ uniform float uTime;`)
 }
 
 // Finds every rustling mesh in the scene and drives it from the cat.
-export function createRustle(scene, { reducedMotion = false } = {}) {
+export function createRustle(scene, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   const sets = [];
   scene.traverse((o) => { if (o.isMesh && o.userData.rustle) sets.push(o.userData.rustle); });
   const last = new THREE.Vector3();

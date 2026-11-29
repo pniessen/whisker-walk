@@ -56,7 +56,7 @@ export function canChallengeRank(rank) {
 // place is a clan's territory (never the old street areas, the den or the
 // island), it is not her own, and it is not her co-walker's either (`picks`
 // are both kids' clans: the allies rule, clanhomes.js).
-export function awayAllowed({ areaId, mine, picks = [] } = {}) {
+export function awayAllowed({ areaId, mine, picks = [] } = /** @type {any} */ ({})) {
   if (!isClanId(mine) || !isClanId(areaId) || TRUCE_AREAS.includes(areaId)) return false;
   if (areaId === mine) return false;
   return !(Array.isArray(picks) && picks.includes(areaId));
@@ -76,7 +76,7 @@ export function sanitizeAway(raw) {
 
 // The walk's book of away fights: who has decided what, who is beaten, how
 // many she has won, and the waits. `restore` is a resume note's `away` part.
-export function createAwayLedger({ seed = 0, restore = null } = {}) {
+export function createAwayLedger({ seed = 0, restore = null } = /** @type {any} */ ({})) {
   const decided = new Map(); // cat id -> 'fight' | 'pass'
   const beaten = new Set();
   const resting = new Map(); // cat id -> seconds left before it squares up again
@@ -141,7 +141,7 @@ export function createAwayLedger({ seed = 0, restore = null } = {}) {
 const AWAY_TURNS = [0, 1, -1, 2, -2, 3, -3];
 const AWAY_TURN = Math.PI / 6;
 const AWAY_REACH = [1, 0.75, 0.5];
-export function awayLanding(catPos, foePos, ok, { dist = AWAY_CHASE_DIST } = {}) {
+export function awayLanding(catPos, foePos, ok, { dist = AWAY_CHASE_DIST } = /** @type {any} */ ({})) {
   const fin = (p) => p && Number.isFinite(p.x) && Number.isFinite(p.z);
   if (!fin(catPos) || !fin(foePos) || typeof ok !== 'function') return null;
   let dx = catPos.x - foePos.x;

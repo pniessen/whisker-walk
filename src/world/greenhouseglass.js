@@ -333,7 +333,7 @@ ${runnels ? `    vec2 col = vec2(floor(q.x / 0.7), 0.0);
 }
 
 // The whole house: frame + glass in one top-level group (the building the camera fades).
-export function glassHouse(h, doors, { name = 'glassHouse', quality = 'high' } = {}) {
+export function glassHouse(h, doors, /** @type {{ name?: string, quality?: string }} */ { name = 'glassHouse', quality = 'high' } = {}) {
   const group = new THREE.Group();
   group.name = name;
   const frame = new THREE.Mesh(frameGeometry(h, doors), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15 }));
@@ -360,7 +360,7 @@ export function glassHouse(h, doors, { name = 'glassHouse', quality = 'high' } =
 // The floor and the dapple. The dapple's canvas is drawn here, inside build, never at import.
 // The paved floor: a grid of flagstones (about `cell` m), each with its own hashed tone, a slightly lighter middle (a worn
 // bevel) and a soft darkening along the walls where the glass meets the plinth. Five vertices a cell, four triangles, one mesh.
-export function pavedGeometry(w, d, hex, { cell = 1.4, seed = 1, edge = 0.9, ao = 0.3 } = {}) {
+export function pavedGeometry(w, d, hex, /** @type {{ cell?: number, seed?: number, edge?: number, ao?: number }} */ { cell = 1.4, seed = 1, edge = 0.9, ao = 0.3 } = {}) {
   const nx = Math.max(1, Math.round(w / cell)), nz = Math.max(1, Math.round(d / cell));
   const cw = w / nx, cd = d / nz;
   const base = new THREE.Color(hex);
@@ -421,7 +421,7 @@ export function mergedFloors(list, name = 'roomFloors') {
   return m;
 }
 
-export function dappleQuad(h, { size = 64, name = 'glassDapple' } = {}) {
+export function dappleQuad(h, /** @type {{ size?: number, name?: string }} */ { size = 64, name = 'glassDapple' } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = size; canvas.height = size;
   const ctx = canvas.getContext('2d');
@@ -602,7 +602,7 @@ export const MIST_SHEETS = Object.freeze([
 // Both are extra quads with attribute aA = (kind, ...), the sheets stay kind 0; nothing is a new mesh or draw.
 export const DRIP_RINGS = Object.freeze([[-1.7, -6.4, 1.1], [2.0, -7.7, 1.0], [0.9, -3.9, 0.9], [-4.2, -13.2, 1.0], [30.3, 19.65, 1.2]].map((p) => Object.freeze(p))); // x, z, size (m)
 export const LAMP_HALOS = Object.freeze([[-5.5, 2.7, 26.5], [5.5, 2.7, 26.5]].map((p) => Object.freeze(p))); // x, y, z
-export function mistSheets(sheets = MIST_SHEETS, name = 'glassMist', { rings = [], halos = [] } = {}) {
+export function mistSheets(sheets = MIST_SHEETS, name = 'glassMist', { rings = [], halos = [] } = /** @type {any} */ ({})) {
   const pos = [];
   const uv = [];
   const idx = [];

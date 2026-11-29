@@ -8,6 +8,7 @@ import { LEGS, PAW_Y, PAW_HALF, REF_RIG } from '../src/cat/torso.js';
 import { LEG_SHAPE, LIMB_SEG, LEG_BLEND, tubeGeometry, limbGeometry, paintLimb, legTopDir, CLAW_HEX, FOOT, footGeometry, plainPawGeometry, FOLDS, FOLD_BY_STATE } from '../src/cat/limbs.js';
 import { lookToStyle, DEFAULT_LOOK, PATTERNS, FURS } from '../src/customcats.js';
 import { PRESETS, meshCount, triangles, lum } from './helpers/catfingerprint.js';
+import { readSource } from './helpers/readsrc.js';
 
 // The smooth limb (body refinement Task 3): each leg is one tube along a
 // curve, a shoulder on the front leg and one thigh bulge on the hind, tapering
@@ -258,7 +259,7 @@ describe('the smooth limb', () => {
   });
 
   it('no randomness', () => {
-    const src = fs.readFileSync(new URL('../src/cat/limbs.js', import.meta.url), 'utf8');
+    const src = readSource('src/cat/limbs.js');
     expect(src).not.toMatch(/Math\.random/);
     expect(src).not.toMatch(/rng/i);
   });
@@ -490,7 +491,7 @@ describe('the foot', () => {
   });
 
   it('no randomness in the foot', () => {
-    const src = fs.readFileSync(new URL('../src/cat/limbs.js', import.meta.url), 'utf8');
+    const src = readSource('src/cat/limbs.js');
     expect(src).not.toMatch(/Math\.random/);
   });
 });

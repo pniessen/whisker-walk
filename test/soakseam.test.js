@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { install } from '../src/soakseam.js';
 import { createDiagnostics } from '../src/diagnostics.js';
+import { readSource } from './helpers/readsrc.js';
 
 function fake() {
   const diag = createDiagnostics();
@@ -18,7 +19,7 @@ describe('the soak seam', () => {
   it('is absent until installed, and main.js installs it only for ?soak=1', () => {
     const t = {};
     expect(t.__wwSoak).toBeUndefined();
-    const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const src = readSource('src/main.js');
     expect(src).toMatch(/if \(\/\[\?&\]soak=1\\b\/\.test\(location\.search\)\) import\('\.\/soakseam\.js'\)/);
     expect(/[?&]soak=1\b/.test('?a=1&soak=1')).toBe(true);
     expect(/[?&]soak=1\b/.test('?soak=10')).toBe(false);

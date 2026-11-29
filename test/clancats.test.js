@@ -1,5 +1,4 @@
 import { describe, it, test, expect, vi, afterEach } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import {
   createClanCats, CLAN_WANDER_SALT, BUDDY_TIME, PATROL_MIN, BUDDY_GIVE_UP, BUDDY_EDGE, buddyEnded,
@@ -9,6 +8,7 @@ import { campLayout } from '../src/world/camp.js';
 import { RANK_KEYS } from '../src/wordids.js';
 import { createStrayCats, strayStream, CAT_NAMES } from '../src/straycats.js';
 import { buildCat } from '../src/cat/model.js';
+import { readSource } from './helpers/readsrc.js';
 
 // Clan Life Part 1, Task 3: the territory's clan, in the walk. Headless THREE,
 // as test/straycats.test.js runs it: no document, so makeNameTag returns null
@@ -469,7 +469,7 @@ describe('createClanCats', () => {
   });
 
   test('clancats.js imports nothing that stores progress', () => {
-    const src = readFileSync('src/clancats.js', 'utf8');
+    const src = readSource('src/clancats.js');
     const specs = [...src.matchAll(/^\s*import[^'"]*['"]([^'"]+)['"]/gm)].map((m) => m[1]);
     expect(specs.length).toBeGreaterThan(0);
     // wordset.js is a leaf: the door to the word file (RANK_KEYS, for comparing

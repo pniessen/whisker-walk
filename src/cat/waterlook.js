@@ -79,7 +79,7 @@ const HAGRID_RESTS = new Set(['groom', 'requestPet', 'nap']);
 
 // The pose to draw, given the land pose and the water state. Every pose not
 // named here (pounce, scared, fight poses, anything new) passes through.
-export function waterPose(pose, st, { hagrid = false, reducedMotion = false } = {}) {
+export function waterPose(pose, st, /** @type {{ hagrid?: boolean, reducedMotion?: boolean }} */ { hagrid = false, reducedMotion = false } = {}) {
   if (st.shake > 0 && SHAKES.has(pose)) return reducedMotion ? 'follow' : 'shake';
   if (st.mode === 'dry') return pose;
   if (hagrid) return HAGRID_RESTS.has(pose) ? 'follow' : pose;

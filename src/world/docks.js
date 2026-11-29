@@ -123,7 +123,7 @@ const CANAL = {
 // Where a walk places the cat. Exported so rivalclans' tests can prove a rival disc never covers it.
 export const SPAWN = Object.freeze({ x: 0, z: -34 });
 
-export function build(scene, { water = {} } = {}) {
+export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   // Overcast harbour daylight — muted rather than cheerful, so the area reads
   // as "the old docks" even before dusk. skyDusk (returned below) drops it to
   // near-black, which is the Night Eyes showcase.

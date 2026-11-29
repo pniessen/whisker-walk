@@ -60,6 +60,7 @@ const yawToward = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI;
 //   onDecide(cat, decision, wins)  a cat has just decided ('fight' | 'pass').
 //   onChase(name) / onSettled()    the chase-off starts / ends.
 //   measure(group) / setScars(group, scars)  the THREE-side helpers.
+/** @param {any} opts */
 export function createAwayFoes({
   clanCats, ledger,
   canStart = () => true, canChase = () => true, engaged = () => false,
@@ -345,6 +346,7 @@ export function createAwayFoes({
 // The patrol's fight over the roaming cats: same offer (Fight! / Run), same
 // wait, same award (the walk's one `border` award, shared with the patrol by
 // its key), same won and lost lines. No wire events.
+/** @param {any} opts */
 export function createAwayFight({ foes, areaId, onLost = () => {}, ...rest }) {
   return createClanFight({
     ...rest,

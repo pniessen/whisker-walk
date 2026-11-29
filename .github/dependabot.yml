@@ -1,0 +1,40 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # three, its types and three-mesh-bvh must move together. Majors and
+      # minors of three can change rendering, so these PRs need the budget
+      # tests (npm run test:pins, npm test) before merging.
+      three:
+        patterns:
+          - "three"
+          - "@types/three"
+          - "three-mesh-bvh"
+      dev-tools:
+        patterns:
+          - "vite"
+          - "vitest"
+          - "eslint"
+          - "typescript"
+          - "globals"
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns:
+          - "*"

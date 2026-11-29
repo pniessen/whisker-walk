@@ -311,7 +311,7 @@ const SPIN = 0.9; // radians a second
 const DRIFT = 0.45; // radians a second, the motes' slow turn
 
 // One gate's group, at `end`'s spot. `awake` false: the body alone, a little greyer. `calm`: nothing moves.
-export function buildTeleGate(end, { ground = FLAT_GROUND, awake = true, calm = false } = {}) {
+export function buildTeleGate(end, { ground = FLAT_GROUND, awake = true, calm = false } = /** @type {any} */ ({})) {
   const look = LOOK_NAMES.includes(end.look) ? end.look : 'stonering';
   const g = new THREE.Group();
   g.name = 'telegate';
@@ -390,7 +390,7 @@ export function teleSolids(end) {
 
 // Adds each end's gate to `scene`; returns { colliders } (the solid parts of each, for walk.js to push on the live
 // collider list: never an area's own list). `awakeOf(end)` says which are awake (default: all).
-export function addTeleGates(scene, ends, { ground = FLAT_GROUND, awakeOf = () => true, calm = false } = {}) {
+export function addTeleGates(scene, ends, { ground = FLAT_GROUND, awakeOf = () => true, calm = false } = /** @type {any} */ ({})) {
   const colliders = [];
   for (const end of ends) {
     scene.add(buildTeleGate(end, { ground, awake: awakeOf(end), calm }));

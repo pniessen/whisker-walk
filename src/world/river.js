@@ -563,7 +563,7 @@ export function riverDressItems() {
   ];
 }
 
-export function build(scene, { water = {}, wind } = {}) {
+export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const G = growOn() ? grownRiver() : null;
   const waters = G ? G.waters : RIVER_WATERS;
   const bounds = G ? G.bounds : BOUNDS;
@@ -610,7 +610,7 @@ export function build(scene, { water = {}, wind } = {}) {
   scene.add(stones);
 
   // --- the paths --------------------------------------------------------------
-  addTrails(scene, [{ segs: RIVER_PATHS, w: PATH_W }], PATH_STYLE, 'river', { decks: RIVER_WATERS.flatMap((w) => w.decks ?? []), waters: RIVER_WATERS });
+  addTrails(scene, [{ segs: RIVER_PATHS, w: PATH_W }], PATH_STYLE, 'river', { decks: RIVER_WATERS.flatMap((/** @type {any} */ w) => w.decks ?? []), waters: RIVER_WATERS });
 
   // --- the reeds and the lily pads -------------------------------------------------
   const reedSpots = riverReeds();
@@ -707,7 +707,7 @@ export function build(scene, { water = {}, wind } = {}) {
   // Mud banks, tussocks, cattails, osiers, flowering lilies, the mossy log and
   // stones: two noCast meshes, looks only. Its uuids come from a local stream
   // so the build's Math.random draws stay what they were.
-  const dress = withLocalUuids('river-dressing', () => addRiverDressing(scene, {}));
+  const dress = withLocalUuids('river-dressing', () => addRiverDressing(scene));
 
   // --- the marsh's life -----------------------------------------------------------
   // A soft low mist over the water at dusk and sunset, and dragonflies darting

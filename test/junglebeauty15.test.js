@@ -1,8 +1,8 @@
 // Jungle Lodge beauty pass 15: sound beds that follow her, the lodge's rooms alive, the lantern parade, the sleepy sloth, the bigger leaves and fungus.
 // No clock is read by the module: the walk's seconds `t` and the date `now` are arguments, so every test passes at any hour and in any month (a test forces the system clock to 12:00, 22:00 and 24 December).
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const R = await import('../src/world/junglebeauty15.js');
@@ -98,7 +98,7 @@ describe('the rooms alive on the Points', () => {
     for (const q of [m, n, w, s]) q.v.dispose();
   });
   it('the polish: the landing leaves, the fungus glow and the dusk fireflies are bigger than pass 14\'s', () => {
-    const src = readFileSync('src/world/junglebeauty13.js', 'utf8'); expect(src).toMatch(/st\.landZ \+ Math\.sin\(a0\)[^;]*, 1\.2,/); expect(src).toMatch(/1\.9 \+ 0\.8 \* g/); expect(src).toMatch(/2\.0 \* far/);
+    const src = readSource('src/world/junglebeauty13.js'); expect(src).toMatch(/st\.landZ \+ Math\.sin\(a0\)[^;]*, 1\.2,/); expect(src).toMatch(/1\.9 \+ 0\.8 \* g/); expect(src).toMatch(/2\.0 \* far/);
   });
   it('dispose takes the Points away and nothing leaks', () => { const { sc, v } = make(); expect(sc.children.length).toBeGreaterThan(0); v.dispose(); expect(sc.children.length).toBe(0); });
 });
@@ -147,7 +147,7 @@ describe('the sound beds', () => {
     const a = play(new Date(Date.UTC(2026, 5, 3, 12, 0))); expect(play(new Date(Date.UTC(2026, 5, 3, 22, 0)))).toBe(a); expect(play(new Date(2026, 11, 24, 12, 0))).toBe(a);
   });
   it('the file reads no clock or random number and uses none of the banned words', () => {
-    const src = readFileSync('src/world/junglebeauty15.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now/);
+    const src = readSource('src/world/junglebeauty15.js').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now/);
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
   });
 });

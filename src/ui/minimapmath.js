@@ -81,7 +81,7 @@ export function compassLetters(view) {
   const r = view.radiusPx - BADGE_INSET;
   const sn = Math.sin(h);
   const cs = Math.cos(h);
-  return [['N', sn, -cs], ['E', cs, sn], ['S', -sn, cs], ['W', -cs, -sn]]
+  return /** @type {[string, number, number][]} */ ([['N', sn, -cs], ['E', cs, sn], ['S', -sn, cs], ['W', -cs, -sn]])
     .map(([ch, u, v]) => ({ ch, u: u * r, v: v * r }));
 }
 

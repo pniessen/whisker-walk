@@ -266,7 +266,7 @@ function clutterSolid(kind, x, z, yaw) {
   if (kind === 'chalkboard') return [freeze({ x, z, r: 0.25 })];
   return [];
 }
-export const MARKET_CLUTTER = freeze(CLUTTER_RAW.map(([id, kind, x, z, y]) => {
+export const MARKET_CLUTTER = freeze(/** @type {any[][]} */ (CLUTTER_RAW).map(([id, kind, x, z, y]) => {
   const yaw = kind === 'bench' ? benchYaw(x, z) : y;
   return freeze({ id, kind, x, z, yaw, half: CLUTTER_HALF[kind], solid: freeze(clutterSolid(kind, x, z, yaw)) });
 }));
@@ -355,12 +355,12 @@ export const MARKET_COLLIDERS = freeze([
   freeze({ x: FRUIT_CRATE_AT.x, z: FRUIT_CRATE_AT.z, r: FRUIT_CRATE.r }),
   freeze({ x: MILK_SHAFTS_AT.x, z: MILK_SHAFTS_AT.z, r: MILK_SHAFTS.r }),
   ...MARKET_LAMPS.map((p) => freeze({ x: p.x, z: p.z, r: LAMP_R })),
-  ...MARKET_CLUTTER.flatMap((c) => c.solid),
+  ...(/** @type {any[]} */ (MARKET_CLUTTER)).flatMap((c) => c.solid),
   ...STALLS.flatMap(extraSolids),
   freeze({ x: MUSICIAN.x, z: MUSICIAN.z, r: MUSICIAN.r }),
 ]);
 
-export const MARKET_HIDES = freeze(STALLS.filter((s) => s.hide).map((s) => s.hide));
+export const MARKET_HIDES = freeze(/** @type {any[]} */ (STALLS).filter((s) => s.hide).map((s) => s.hide));
 
 // Strays keep out of every treat counter's watch zone (local |lx| <= w/2 + 1.0,
 // d/2 <= lz <= d/2 + 3.2) plus 0.5 m, and out of each treat stall's hide.
