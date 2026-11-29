@@ -22,6 +22,7 @@ import { beauty2Plan } from './junglebeauty2.js';
 import { bus } from '../events.js';
 import { createRoomSlots, drawRoomCells, slotCount, slothSite, ROWS } from './junglebeauty15.js';
 import { createSlots20, drawCells20, count20 } from './junglebeauty20.js'; // pass 20: a coati family
+import { createSlots21, drawCells21, count21 } from './junglebeauty21.js'; // pass 21: a turtle sunning on the bank
 import { createSlots19, drawCells19, count19 } from './junglebeauty19.js'; // pass 19: the shed skin, the rare swinging monkey, the carried leaf
 import { createSlots18, drawCells18, count18 } from './junglebeauty18.js'; // pass 18: the dusk bat, the drifting leaf, the rare shooting star
 import { createSlots17, drawCells17, count17 } from './junglebeauty17.js'; // pass 17: the gecko, the leaping fish, the leaf-cutter ants, the rare morpho
@@ -104,7 +105,7 @@ function atlas() {
   at(CELL.leaf, () => { ell(32, 32, 12, 25, '#ffffff', 0.5); line([18, 52], [46, 12], 'rgba(40,40,10,0.45)', 2); line([32, 32], [42, 36], 'rgba(40,40,10,0.3)', 1.5); line([32, 32], [22, 26], 'rgba(40,40,10,0.3)', 1.5); });
   at(CELL.lantern, () => { blob(32, 36, 30, '255,255,255', 0.28); line([32, 2], [32, 12], '#4a3220', 2); poly([[22, 12], [42, 12], [38, 17], [26, 17]], '#5a3a22'); ell(32, 34, 13, 15, '#f2f2f2'); ell(32, 34, 7, 10, 'rgba(255,255,255,0.45)'); line([20, 34], [44, 34], 'rgba(90,40,20,0.3)', 1.4); poly([[24, 48], [40, 48], [37, 53], [27, 53]], '#5a3a22'); line([32, 53], [32, 61], '#c89a40', 2.2); });
   at(CELL.arm, () => { x.strokeStyle = '#6a4024'; x.lineWidth = 8; x.lineCap = 'round'; x.beginPath(); x.moveTo(26, 60); x.quadraticCurveTo(34, 40, 32, 22); x.stroke(); ell(32, 17, 7, 7, '#8c5c36'); for (const dx of [-4, 0, 4]) line([32 + dx, 14], [32 + dx * 1.5, 6], '#8c5c36', 2.6); });
-  drawCells16({ at, ell, poly, line, blob, x }); drawCells17({ at, ell, poly, line, blob, x }); drawCells18({ at, ell, poly }); drawCells19({ at, ell, poly, line }); drawCells20({ at, ell, poly, line }); drawRoomCells({ at, ell, poly, line, blob, x }); // pass 16 (the web, the snail, the dragonfly); pass 15: the lamp, stove and kettle, the hammock cushion, the herbs, the clock and its pendulum, the journal, the sloth
+  drawCells16({ at, ell, poly, line, blob, x }); drawCells17({ at, ell, poly, line, blob, x }); drawCells18({ at, ell, poly }); drawCells19({ at, ell, poly, line }); drawCells20({ at, ell, poly, line }); drawCells21({ at, ell, poly, line }); drawRoomCells({ at, ell, poly, line, blob, x }); // pass 16 (the web, the snail, the dragonfly); pass 15: the lamp, stove and kettle, the hammock cushion, the herbs, the clock and its pendulum, the journal, the sloth
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; return t;
 }
 
@@ -122,7 +123,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   const fest = festivalOf(holidayDecor, now instanceof Date ? now : (date instanceof Date ? date : new Date()), Q); const FP = festPlan(fest, V14.lanterns[rung]);
   const iFest = iNote + nNote; const iRe = iFest + FP.length; const RI = rung === 'high' ? 0 : rung === 'low' ? 1 : 2;
   const nPar = [2, 2, 1][RI]; const nArm = [2, 1, 1][RI]; const nGl = [3, 2, 1][RI]; const nLf = [4, 3, 1][RI]; const nKn = [2, 1, 1][RI];
-  const iPar = iRe; const iArm = iPar + nPar; const iGl = iArm + nArm; const iLf = iGl + nGl; const iKn = iLf + nLf; const iRoom = iKn + nKn; const iSmall = iRoom + slotCount(rung); const iS17 = iSmall + count16(rung); const iS18 = iS17 + count17(rung); const iS19 = iS18 + count18(rung); const iS20 = iS19 + count19(rung); const iFung = iS20 + count20(rung); // pass 15: the lodge's rooms, the parade and the sloth sit before the fungus (the last slots)
+  const iPar = iRe; const iArm = iPar + nPar; const iGl = iArm + nArm; const iLf = iGl + nGl; const iKn = iLf + nLf; const iRoom = iKn + nKn; const iSmall = iRoom + slotCount(rung); const iS17 = iSmall + count16(rung); const iS18 = iS17 + count17(rung); const iS19 = iS18 + count18(rung); const iS20 = iS19 + count19(rung); const iS21 = iS20 + count20(rung); const iFung = iS21 + count21(rung); // pass 15: the lodge's rooms, the parade and the sloth sit before the fungus (the last slots)
   const FUNG = beauty2Plan().mushrooms.slice().sort((a, b) => Math.hypot(a.x, a.z - 24) - Math.hypot(b.x, b.z - 24)).slice(0, V14.fungus[rung]).map((m) => ({ x: m.x, z: m.z, y: P.jungleY(m.x, m.z) + 0.3 }));
   const SL = slothSite([S.toucan, S.slothAt]);
   const N = iFung + FUNG.length;
@@ -168,6 +169,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   const small18 = createSlots18(iS18, rung, { put, hide, tint, cell: CELL, st, still: !mo, seed });
   const small19 = createSlots19(iS19, rung, { put, hide, tint, cell: CELL, st, still: !mo, seed });
   const small20 = createSlots20(iS20, rung, { put, hide, tint, st, still: !mo, seed });
+  const small21 = createSlots21(iS21, rung, { put, hide, tint, still: !mo });
   const mk = new Float32Array(Math.max(1, nMk) * 4); // where the troop's monkeys are this frame (x, y, z, shown)
   const offs = [bus.on('tip:did', (e) => { if (e && e.id === 'call') st.meowed = true; }), bus.on('pounce:land', () => { st.landed = true; })];
   const noteT = new Float32Array(Math.max(1, nNote)).fill(-9);
@@ -199,7 +201,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     danceUpdate(dt, t, cx, cz, vis.dance * dry);
     // ---- (c) the rainbow in the river's spray
     bowUpdate(dt, t, cx, cz, day, rain, camera);
-    festUpdate(t, day, rain); answerUpdate(dt, t, cx, cz, rain); chorusUpdate(dt, t, day, rain, hush); room.update(t, day, rain, cx, cz); small.update(t, day, rain, cx, cz); small17.update(t, day, rain); small18.update(t, day, rain, cx, cz); small19.update(t, day, rain, cx, cz); small20.update(t, day, rain, cx, cz);
+    festUpdate(t, day, rain); answerUpdate(dt, t, cx, cz, rain); chorusUpdate(dt, t, day, rain, hush); room.update(t, day, rain, cx, cz); small.update(t, day, rain, cx, cz); small17.update(t, day, rain); small18.update(t, day, rain, cx, cz); small19.update(t, day, rain, cx, cz); small20.update(t, day, rain, cx, cz); small21.update(t, day, rain, cx, cz);
     geo.attributes.position.needsUpdate = true; geo.attributes.aA.needsUpdate = true; geo.attributes.aSize.needsUpdate = true; geo.attributes.aCell.needsUpdate = true;
   }
 
@@ -390,7 +392,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   }
 
   return {
-    pts, quarter: Q, sloth: SL, counts: { points: N, room: room.count, small: small.count, small17: small17.count, small18: small18.count, small19: small19.count, small20: small20.count, season: nS, monkeys: nMk, capy: nCap, fire: nFire, notes: nNote }, state: st, sites: S, update, fest, festSlots: FP.length,
+    pts, quarter: Q, sloth: SL, counts: { points: N, room: room.count, small: small.count, small17: small17.count, small18: small18.count, small19: small19.count, small20: small20.count, small21: small21.count, season: nS, monkeys: nMk, capy: nCap, fire: nFire, notes: nNote }, state: st, sites: S, update, fest, festSlots: FP.length,
     dispose() { offs.forEach((f) => f()); scene.remove(pts); geo.dispose(); mat.dispose(); tex.dispose(); },
   };
 }
