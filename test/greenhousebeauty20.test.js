@@ -34,7 +34,7 @@ describe('pass 20: the frame stays net zero', () => {
     const w = []; const g = L.createLiving({ hour: 22, visits: 3, force: { gnome: 1, robin: 1, hedgehog: 1, mole: 1 } });
     expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5, wind: 0.8 })).toBe(L.LIVING_COUNT);
     expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    expect(L.LIVING_COUNT).toBe(HED[1]);
+    expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(HED[1]); // later passes append after the hedgehog
   });
 });
 
@@ -84,7 +84,7 @@ describe('the rare hedgehog', () => {
     expect(g.state.curl).toBeGreaterThan(0.9); expect(shown(w, ...HED)).toBe(7); // spines and body only
     for (let i = 0; i < 120; i++) w = collect(g, 4 + i / 30, { cat: { x: -30, z: 40 } }); expect(g.state.curl).toBeLessThan(0.1); expect(shown(w, ...HED)).toBe(12);
     const x0 = L.createLiving({ hour: 22, force: { hedgehog: 1 } }); let c1 = 0, w1; for (let i = 0; i < 600; i++) { c1 += 0.1; w1 = collect(x0, c1); } expect(x0.state.hwalked).toBeGreaterThan(1);
-    for (const [k, p] of w1.entries()) if (p && k >= HED[0]) { expect(p[0]).toBeGreaterThan(L.HEDGEHOG.x0 - 1); expect(p[0]).toBeLessThan(L.HEDGEHOG.x1 + 1); }
+    for (const [k, p] of w1.entries()) if (p && k >= HED[0] && k < HED[1]) { expect(p[0]).toBeGreaterThan(L.HEDGEHOG.x0 - 1); expect(p[0]).toBeLessThan(L.HEDGEHOG.x1 + 1); }
   });
 });
 
