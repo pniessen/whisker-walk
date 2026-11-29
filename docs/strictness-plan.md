@@ -276,3 +276,8 @@ roughly 300-500 fixed errors. Rates are guesses from the sample, not measurement
   type versus an `any` escape; I did not count distinct declarations that cause errors, only the declarations overall.
 - TypeScript version and lib typings affect counts (DOM `lib` is the TS bundled one; `types: []` in jsconfig). A
   TypeScript upgrade can move the numbers by dozens even with no code change.
+
+
+## Status (2026-11-29)
+
+Turned on in `jsconfig.json`, all at zero added errors (typecheck stays at 190): `alwaysStrict`, `strictBindCallApply`, `useUnknownInCatchVariables`, `noFallthroughCasesInSwitch`, and then `noImplicitReturns` (2 sites in `main.js`: one return-type annotation on `walkFrame`), `noImplicitThis` (19 sites: `@this {Object3D}` on three render hooks in `nametag.js` and `builder.js`) and `strictFunctionTypes` (8 sites: tuple-destructuring callbacks given `number[]` parameter types in `hen.js`, `moonfigures.js`, `pines.js`, `pinesstrips.js`, `clancats.js`). Remaining: `strictNullChecks`, `noImplicitAny` and the flags that need them.

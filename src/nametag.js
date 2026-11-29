@@ -621,7 +621,7 @@ function pullTag(tag, depth, camera, frame) {
   me[12] = ce[12] + dx * f; me[13] = ce[13] + dy * f; me[14] = ce[14] + dz * f;
 }
 
-function fitOnRender(renderer, _scene, camera) {
+/** @this {import('three').Object3D} */ function fitOnRender(renderer, _scene, camera) {
   if (!renderer || typeof renderer.getSize !== 'function') return;
   renderer.getSize(_size);
   const frame = renderer.info && renderer.info.render ? renderer.info.render.frame : undefined;
@@ -657,7 +657,7 @@ function fitOnRender(renderer, _scene, camera) {
 // the tag (renderOrder 10), so the tag's matrixWorld is already this frame's.
 // No allocation: a plain loop over the cat's children.
 const BUBBLE_GAP = 0.03;
-export function fitBubbleOnRender(renderer, _scene, camera) {
+/** @this {import('three').Object3D} */ export function fitBubbleOnRender(renderer, _scene, camera) {
   if (!renderer || typeof renderer.getSize !== 'function') return;
   renderer.getSize(_size);
   const frame = renderer.info && renderer.info.render ? renderer.info.render.frame : undefined;

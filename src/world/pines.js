@@ -401,7 +401,7 @@ const pathDist = (x, z) => Math.min(...PINES_PATHS.map((seg) => segDist(x, z, ..
 // corner. Each segment is stretched that far at both ends, and the canopy
 // rule measures from these, so no pine stands where the camera can swing.
 const CAM_BACK = ZOOM_STEPS[2].dist;
-function stretched([x1, z1, x2, z2]) {
+/** @param {readonly number[]} p */ function stretched([x1, z1, x2, z2]) {
   const len = Math.hypot(x2 - x1, z2 - z1);
   const ux = ((x2 - x1) / len) * CAM_BACK, uz = ((z2 - z1) / len) * CAM_BACK;
   return [x1 - ux, z1 - uz, x2 + ux, z2 + uz];

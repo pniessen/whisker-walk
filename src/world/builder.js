@@ -3482,7 +3482,7 @@ export function lampGlobeScale(d, f = LAMP_GLOBE_FADE) {
 // material changes between draws. Only the perspective view camera counts:
 // shadow passes call onBeforeShadow, not this, but any other camera (an
 // orthographic map view, say) is ignored rather than measured from.
-function dimNearGlobe(renderer, scene, camera, geometry, material) {
+/** @this {import('three').Object3D} */ function dimNearGlobe(renderer, scene, camera, geometry, material) {
   if (!material || Array.isArray(material)) return;
   const ud = material.userData;
   if (ud.lampBase === undefined) ud.lampBase = material.emissiveIntensity;

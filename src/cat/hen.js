@@ -478,7 +478,7 @@ const COMB_POINTS = Object.freeze([
   [0.004, 0.027, 0.173],
   [0.008, 0.046, 0.168],
 ]);
-function combPoint([bz, tz, ty]) {
+/** @param {number[]} p */ function combPoint([bz, tz, ty]) {
   const base = new THREE.Vector3(0, 0.128, bz), tip = new THREE.Vector3(0, ty - 0.012, tz);
   const axis = tip.clone().sub(base);
   const half = axis.length() / 2 + 0.012;

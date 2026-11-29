@@ -98,7 +98,7 @@ export function tableFigureGeometry(ringR = 0.62, deg = 0.034, lineW = 0.035, st
 export function ceilingFigureGeometry(R = 4.0, m = 1.05, lineW = 0.05, starS = 0.14) {
   const Q = createQuads();
   Q.part('cat');
-  const onDome = ([x, y]) => {
+  const onDome = /** @param {readonly number[]} p */ ([x, y]) => {
     const px = x * m;
     const pz = -(y - 1.15) * m; // up the picture is toward the back (north)
     const py = Math.sqrt(Math.max(0.01, R * R - px * px - pz * pz));

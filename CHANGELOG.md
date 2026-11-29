@@ -20,6 +20,7 @@ changes are marked **Changed** and **Fixed**.
   legacy names (accents, digits) are kept.
 
 ### Added
+- Seven stricter type checks on at no cost (alwaysStrict, strictBindCallApply, useUnknownInCatchVariables, noFallthroughCasesInSwitch, noImplicitReturns, noImplicitThis, strictFunctionTypes); docs/strictness-plan.md has the plan for strictNullChecks and noImplicitAny.
 
 - **Type-check ratchet** (`npm run typecheck`, `jsconfig.json` with `checkJs`, `scripts/typecheck-baseline.json`):
   a file fails only if it gets more errors than its baseline. Errors went from 2,301 in 373 files to 190 in 54 files

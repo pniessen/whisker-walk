@@ -106,7 +106,7 @@ export function grownWaters() {
 const TRAILS = Object.freeze([...north.NORTH_TRAIL, ...west.WEST_TRAIL]);
 const TRAIL_W = north.NORTH_TRAIL_W;
 const CAM_BACK = ZOOM_STEPS[2].dist;
-const stretched = ([x1, z1, x2, z2]) => {
+const stretched = /** @param {readonly number[]} p */ ([x1, z1, x2, z2]) => {
   const len = Math.hypot(x2 - x1, z2 - z1);
   const ux = ((x2 - x1) / len) * CAM_BACK, uz = ((z2 - z1) / len) * CAM_BACK;
   return [x1 - ux, z1 - uz, x2 + ux, z2 + uz];

@@ -501,7 +501,7 @@ export function createClanCats(scene, area, cast, {
       let next = [nx, nz];
       if (checked) {
         // Only a step that is on clan ground AND brings it closer to home.
-        const closer = ([x, z]) => okStep(p.x, p.z, x, z) && Math.hypot(to.x - x, to.z - z) < d - 1e-4;
+        const closer = /** @param {number[]} p */ ([x, z]) => okStep(p.x, p.z, x, z) && Math.hypot(to.x - x, to.z - z) < d - 1e-4;
         next = c.skirt ? null : [[nx, nz], [nx, p.z], [p.x, nz]].find(closer) ?? null;
         if (!next) next = skirtStep(c, dx / d, dz / d, s1, dt);
       }
