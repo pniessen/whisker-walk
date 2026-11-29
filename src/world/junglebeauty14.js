@@ -78,33 +78,27 @@ export const chorusAt = (day, k, seed = 0) => (chorusNight(k, seed) ? sst((day.n
 export const fungusPulse = (t, i, still) => (still ? 0.6 : 0.3 + 0.7 * Math.max(0, Math.sin((t / V14.beat) * TAU - i * 0.35)) ** 2);
 
 // ---- the sounds (the walk's own audio object only; silent when muted; optional-safe) ----------------------------------------------------------------------
-function soundCtx(audio) {
+export function soundCtx(audio) {
   if (!audio || typeof audio.getContext !== 'function' || audio.isMuted?.()) return null;
   return audio.getContext() ?? null;
+}
+export function note(audio, ac, type, f, to, at, dur, amp, rise = 0.01, fdur = dur) { // one soft oscillator note; the pitch glides to `to` over `fdur`
+  const t0 = ac.currentTime + at; const o = ac.createOscillator(); const g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t0 + fdur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, amp), t0 + rise); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(audio.getMaster?.() ?? ac.destination); o.start(t0); o.stop(t0 + dur + 0.02);
 }
 /** A hollow knock on a log: two short low thumps with a woody ring. Quiet. */
 export function knockRaw(audio, k = 0) {
   const ac = soundCtx(audio); if (!ac) return false;
-  const now = ac.currentTime;
-  for (let n = 0; n < 2; n++) {
-    const at = now + n * 0.11; const f = 150 + 22 * hash(k * 3 + n) + 26 * n;
-    const o = ac.createOscillator(); const g = ac.createGain();
-    o.type = 'triangle'; o.frequency.setValueAtTime(f * 1.6, at); o.frequency.exponentialRampToValueAtTime(f, at + 0.05);
-    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.02 * (n ? 0.7 : 1), at + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
-    o.connect(g); g.connect(audio.getMaster?.() ?? ac.destination); o.start(at); o.stop(at + 0.18);
-  }
+  for (let n = 0; n < 2; n++) { const f = 150 + 22 * hash(k * 3 + n) + 26 * n; note(audio, ac, 'triangle', f * 1.6, f, n * 0.11, 0.16, 0.02 * (n ? 0.7 : 1), 0.008, 0.05); }
   return true;
 }
 /** One beat of the night chorus. layer 0 the crickets (a run of tiny high pulses), layer 1 the frogs (two soft low croaks). Very quiet. */
 export function chorusRaw(audio, layer = 0, k = 0) {
   const ac = soundCtx(audio); if (!ac) return false;
-  const now = ac.currentTime; const dest = audio.getMaster?.() ?? ac.destination;
-  if (layer === 0) {
-    const f = 3500 + 800 * hash(k * 3 + 1);
-    for (let n = 0; n < 4; n++) { const at = now + n * 0.085; const o = ac.createOscillator(); const g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.0026, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.06); o.connect(g); g.connect(dest); o.start(at); o.stop(at + 0.07); }
-  } else {
-    for (let n = 0; n < 2; n++) { const at = now + n * 0.18; const f = 190 + 40 * hash(k * 5 + n); const o = ac.createOscillator(); const g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(f * 1.5, at + 0.08); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.006, at + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.16); o.connect(g); g.connect(dest); o.start(at); o.stop(at + 0.18); }
-  }
+  if (layer === 0) { const f = 3500 + 800 * hash(k * 3 + 1); for (let n = 0; n < 4; n++) note(audio, ac, 'sine', f, f, n * 0.085, 0.06, 0.0026, 0.012); }
+  else for (let n = 0; n < 2; n++) { const f = 190 + 40 * hash(k * 5 + n); note(audio, ac, 'sine', f, f * 1.5, n * 0.18, 0.16, 0.006, 0.03, 0.08); }
   return true;
 }
 

@@ -14,7 +14,7 @@
 // =============================================================================
 import * as P from './jungleplan.js';
 import { hash, sst } from './junglebeauty14.js';
-import { draughtAt, capBeds, note } from './junglebeauty15.js';
+import { draughtAt, note, soundKit } from './junglebeauty15.js';
 
 const TAU = Math.PI * 2;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -67,9 +67,9 @@ export const macawProgress = (p) => clamp01((p - 0.585) / 0.04);
 /** Draws the three new cells. `h` = { at, ell, poly, line, blob, x } (13's helpers). */
 export function drawCells16(h) {
   const { at, ell, poly, line, x } = h;
-  at(CELL16.web, () => { const c = 'rgba(232,238,244,0.82)'; for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; line([32, 32], [32 + Math.cos(a) * 28, 32 + Math.sin(a) * 28], c, 1.1); } for (const r of [7, 13, 19, 25]) { x.strokeStyle = c; x.lineWidth = 1; x.beginPath(); for (let i = 0; i <= 8; i++) { const a = (i / 8) * TAU; const rr = r - (i % 2 ? 1.4 : 0); const px = 32 + Math.cos(a) * rr; const py = 32 + Math.sin(a) * rr; if (i) x.lineTo(px, py); else x.moveTo(px, py); } x.stroke(); } line([32, 32], [32, 2], 'rgba(232,238,244,0.6)', 0.9); ell(32, 40, 2.8, 3.6, '#2a2018'); ell(32, 36, 1.8, 1.8, '#3a2c20'); for (const s of [-1, 1]) { line([32, 39], [32 + s * 8, 34], '#2a2018', 1); line([32, 41], [32 + s * 9, 45], '#2a2018', 1); } });
-  at(CELL16.snail, () => { ell(34, 48, 20, 5, '#d8c8a0'); ell(52, 44, 5, 4.5, '#d8c8a0'); line([53, 41], [57, 34], '#c8b890', 1.4); line([50, 41], [51, 33], '#c8b890', 1.4); ell(57, 33.5, 1.4, 1.4, '#2a2018'); ell(51, 32.5, 1.4, 1.4, '#2a2018'); ell(26, 34, 14, 14, '#c0883e'); ell(26, 34, 10, 10, '#d8a050'); x.strokeStyle = '#8a5a26'; x.lineWidth = 1.8; x.beginPath(); x.arc(26, 34, 3, 0, TAU * 0.8); x.stroke(); x.beginPath(); x.arc(26, 34, 7, 0.4, TAU * 0.9); x.stroke(); x.beginPath(); x.arc(26, 34, 11, 0.9, TAU * 0.95); x.stroke(); ell(21, 28, 4, 2.4, 'rgba(255,255,255,0.45)', -0.5); });
-  at(CELL16.dragonfly, () => { const wing = (cx, cy, rot) => { ell(cx, cy, 14, 4, 'rgba(235,250,255,0.42)', rot); x.strokeStyle = 'rgba(120,170,200,0.7)'; x.lineWidth = 1.1; x.beginPath(); x.ellipse(cx, cy, 14, 4, rot, 0, TAU); x.stroke(); }; wing(22, 24, -0.25); wing(40, 24, 0.25); wing(22, 42, 0.25); wing(40, 42, -0.25); line([8, 33], [50, 33], '#1c78d0', 4); for (let i = 0; i < 5; i++) line([14 + i * 6, 31], [14 + i * 6, 35], '#bfe8ff', 1.3); ell(53, 33, 4.6, 4.2, '#0e4a90'); ell(55.5, 31.5, 1.8, 1.8, '#f0f8ff'); poly([[8, 33], [2, 31.5], [2, 34.5]], '#1c78d0'); });
+  at(CELL16.web, () => { const c = 'rgba(232,238,244,0.82)'; for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; line([32, 32], [32 + Math.cos(a) * 28, 32 + Math.sin(a) * 28], c, 1.1); } x.strokeStyle = c; x.lineWidth = 1; for (const r of [7, 13, 19, 25]) { x.beginPath(); x.arc(32, 32, r, 0, TAU); x.stroke(); } ell(32, 40, 2.8, 3.6, '#2a2018'); ell(32, 36, 1.8, 1.8, '#3a2c20'); for (const s of [-1, 1]) { line([32, 39], [32 + s * 8, 34], '#2a2018', 1); line([32, 41], [32 + s * 9, 45], '#2a2018', 1); } });
+  at(CELL16.snail, () => { ell(34, 48, 20, 5, '#d8c8a0'); ell(52, 44, 5, 4.5, '#d8c8a0'); line([53, 41], [57, 34], '#c8b890', 1.4); line([50, 41], [51, 33], '#c8b890', 1.4); ell(26, 34, 14, 14, '#c0883e'); ell(26, 34, 10, 10, '#d8a050'); x.strokeStyle = '#8a5a26'; x.lineWidth = 1.8; x.beginPath(); x.arc(26, 34, 3.5, 0, TAU * 0.8); x.stroke(); x.beginPath(); x.arc(26, 34, 8, 0.6, TAU * 0.95); x.stroke(); ell(21, 28, 4, 2.4, 'rgba(255,255,255,0.45)', -0.5); });
+  at(CELL16.dragonfly, () => { const wing = (cx, cy, rot) => { ell(cx, cy, 14, 4, 'rgba(235,250,255,0.42)', rot); x.strokeStyle = 'rgba(120,170,200,0.7)'; x.lineWidth = 1.1; x.beginPath(); x.ellipse(cx, cy, 14, 4, rot, 0, TAU); x.stroke(); }; wing(22, 24, -0.25); wing(40, 24, 0.25); wing(22, 42, 0.25); wing(40, 42, -0.25); line([8, 33], [50, 33], '#1c78d0', 4); ell(53, 33, 4.6, 4.2, '#0e4a90'); ell(55.5, 31.5, 1.8, 1.8, '#f0f8ff'); poly([[8, 33], [2, 31.5], [2, 34.5]], '#1c78d0'); });
 }
 
 // ---- the slots (written into pass 13's pooled Points) ------------------------------------------------------------------------------------------------------------
@@ -126,9 +126,7 @@ export { SOUNDS16 };
  */
 export function createSmallSounds(audio, { voice = null, beds = null, seed = 0 } = {}) {
   let disposed = false; let lastMac = -1; let lastDart = -1; let calls = 0; let darts = 0;
-  const play = (fn) => { try { if (voice?.ambient) voice.ambient(fn); else fn(); } catch { /* the walk's audio only, and optional */ } };
-  const live = () => { try { return !disposed && audio && typeof audio.getContext === 'function' && !audio.isMuted?.() ? audio.getContext() : null; } catch { return null; } };
-  const room = () => { if (!beds?.levels) return 1; const s = capBeds(beds.levels); let sum = 0; for (const k of Object.keys(s)) sum += s[k]; return 1 - 0.5 * clamp01(sum); };
+  const { play, live, room } = soundKit(audio, voice, beds, () => disposed);
   return {
     update(dt, t, catPos, rain, day) {
       if (disposed || !catPos || !day) return;

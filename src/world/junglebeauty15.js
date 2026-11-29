@@ -15,7 +15,7 @@
 import * as P from './jungleplan.js';
 import { zoneWeights } from './junglebeauty5.js';
 import { DAY } from './junglereact.js';
-import { hash, sst, eveningOf } from './junglebeauty14.js';
+import { hash, sst, eveningOf, note, soundCtx } from './junglebeauty14.js';
 
 const TAU = Math.PI * 2;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -120,15 +120,13 @@ export function bedTargets(x, z, day, rain = 0) {
 }
 
 // ---- the sounds (the walk's own audio object only; silent when muted; optional-safe) ------------------------------------------------------------------------
-function soundCtx(audio) {
-  if (!audio || typeof audio.getContext !== 'function' || audio.isMuted?.()) return null;
-  return audio.getContext() ?? null;
-}
-export function note(audio, ac, type, f, to, at, dur, amp, rise = 0.01) {
-  const t0 = ac.currentTime + at; const o = ac.createOscillator(); const g = ac.createGain();
-  o.type = type; o.frequency.setValueAtTime(f, t0); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
-  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, amp), t0 + rise); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g); g.connect(audio.getMaster?.() ?? ac.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+export { note };
+/** The small sounds' shared gates (passes 16 and 17): play(fn) through the voice's ambient gate, live() the audio context or null, room() the share left under the beds' one ceiling. */
+export function soundKit(audio, voice, beds, stopped) {
+  const play = (fn) => { try { if (voice?.ambient) voice.ambient(fn); else fn(); } catch { /* the walk's audio only, and optional */ } };
+  const live = () => { try { return !stopped() && audio && typeof audio.getContext === 'function' && !audio.isMuted?.() ? audio.getContext() : null; } catch { return null; } };
+  const room = () => { if (!beds?.levels) return 1; const s = capBeds(beds.levels); let sum = 0; for (const k of Object.keys(s)) sum += s[k]; return 1 - 0.5 * clamp01(sum); };
+  return { play, live, room };
 }
 /** The sounds a bed (or the lodge) makes once; lv is the bed's share (0..1). Each returns whether it sounded. */
 export const SOUNDS = Object.freeze({
@@ -190,14 +188,14 @@ export function createRoomBeds(audio, { voice = null, dayAt = null } = {}) {
 /** Draws the eight new cells. `h` = { at, ell, poly, line, blob, x } (13's helpers). */
 export function drawRoomCells(h) {
   const { at, ell, poly, line, blob, x } = h;
-  at(CELL15.lamp, () => { line([32, 0], [32, 10], '#4a3220', 2); poly([[24, 10], [40, 10], [37, 16], [27, 16]], '#b08a3a'); ell(32, 34, 11, 16, 'rgba(255,236,170,0.55)'); ell(32, 35, 8, 12, 'rgba(255,214,120,0.9)'); ell(32, 37, 3.5, 6.5, '#fff6c8'); x.strokeStyle = '#7a5a28'; x.lineWidth = 1.6; x.beginPath(); x.ellipse(32, 34, 11, 16, 0, 0, TAU); x.stroke(); poly([[24, 49], [40, 49], [42, 55], [22, 55]], '#b08a3a'); ell(32, 57, 9, 3, '#8a6a2a'); });
-  at(CELL15.stove, () => { poly([[16, 36], [48, 36], [50, 58], [14, 58]], '#3a3a42'); poly([[14, 34], [50, 34], [48, 38], [16, 38]], '#555560'); ell(32, 49, 7, 5, '#ff9a30'); ell(32, 49, 3.5, 2.5, '#fff0a0'); line([18, 58], [16, 63], '#2a2a30', 3); line([46, 58], [48, 63], '#2a2a30', 3); poly([[40, 4], [45, 4], [45, 34], [40, 34]], '#4a4a52'); ell(27, 25, 11, 8, '#b4b8c4'); ell(27, 18, 6, 2.6, '#8a8e9a'); poly([[16, 22], [8, 14], [10, 12], [18, 18]], '#9a9eaa'); line([36, 20], [38, 28], '#6a6a74', 2.2); });
-  at(CELL15.bundle, () => { ell(32, 40, 25, 11, '#e8a050'); for (let i = 0; i < 5; i++) line([12 + i * 10, 33], [14 + i * 10, 49], 'rgba(150,60,40,0.55)', 3); ell(18, 31, 10, 7.5, '#f4ecd8'); ell(17, 29, 6, 3.5, 'rgba(255,255,255,0.6)'); ell(34, 33, 13, 4.5, 'rgba(255,220,150,0.55)'); });
-  at(CELL15.herbs, () => { line([32, 0], [32, 14], '#4a3220', 2); const g = ['#6a9a3a', '#8ab04a', '#4a7a30', '#7aa83c']; for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 1.5; ell(32 + Math.sin(a) * 15, 36 + Math.cos(a) * 3, 3.2, 17, g[i % 4], -a * 0.6); } for (let i = 0; i < 4; i++) ell(24 + i * 5, 52 + (i % 2) * 2, 2.4, 5, '#a070c0'); ell(32, 17, 5, 3, '#c8a468'); });
+  at(CELL15.lamp, () => { line([32, 0], [32, 10], '#4a3220', 2); poly([[24, 10], [40, 10], [37, 16], [27, 16]], '#b08a3a'); ell(32, 34, 11, 16, 'rgba(255,236,170,0.55)'); ell(32, 35, 8, 12, 'rgba(255,214,120,0.9)'); ell(32, 37, 3.5, 6.5, '#fff6c8'); x.strokeStyle = '#7a5a28'; x.lineWidth = 1.6; x.beginPath(); x.ellipse(32, 34, 11, 16, 0, 0, TAU); x.stroke(); ell(32, 54, 9, 3, '#8a6a2a'); });
+  at(CELL15.stove, () => { poly([[16, 36], [48, 36], [50, 58], [14, 58]], '#3a3a42'); poly([[14, 34], [50, 34], [48, 38], [16, 38]], '#555560'); ell(32, 49, 7, 5, '#ff9a30'); ell(32, 49, 3.5, 2.5, '#fff0a0'); poly([[40, 4], [45, 4], [45, 34], [40, 34]], '#4a4a52'); ell(27, 25, 11, 8, '#b4b8c4'); ell(27, 18, 6, 2.6, '#8a8e9a'); poly([[16, 22], [8, 14], [10, 12], [18, 18]], '#9a9eaa'); });
+  at(CELL15.bundle, () => { ell(32, 40, 25, 11, '#e8a050'); for (let i = 0; i < 5; i++) line([12 + i * 10, 33], [14 + i * 10, 49], 'rgba(150,60,40,0.55)', 3); ell(18, 31, 10, 7.5, '#f4ecd8'); });
+  at(CELL15.herbs, () => { line([32, 0], [32, 14], '#4a3220', 2); const g = ['#6a9a3a', '#8ab04a', '#4a7a30', '#7aa83c']; for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 1.5; ell(32 + Math.sin(a) * 15, 36 + Math.cos(a) * 3, 3.2, 17, g[i % 4], -a * 0.6); } ell(32, 17, 5, 3, '#c8a468'); });
   at(CELL15.clock, () => { poly([[22, 6], [42, 6], [46, 14], [18, 14]], '#5a3a20'); ell(32, 36, 22, 22, '#6a4424'); ell(32, 36, 18, 18, '#f6ecd0'); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; line([32 + Math.cos(a) * 14, 36 + Math.sin(a) * 14], [32 + Math.cos(a) * 16, 36 + Math.sin(a) * 16], '#5a3a20', 1.6); } line([32, 36], [32, 25], '#2a1a10', 2.2); line([32, 36], [40, 40], '#2a1a10', 1.8); ell(32, 36, 2, 2, '#2a1a10'); });
-  at(CELL15.pend, () => { line([32, 2], [32, 42], '#c8a040', 2); ell(32, 48, 7, 7, '#d8b050'); ell(30, 46, 2.4, 2.4, 'rgba(255,255,230,0.8)'); });
-  at(CELL15.page, () => { poly([[5, 20], [31, 24], [31, 52], [5, 47]], '#f4ecd2'); poly([[59, 20], [33, 24], [33, 52], [59, 47]], '#efe4c4'); line([32, 23], [32, 53], 'rgba(90,50,30,0.6)', 1.8); for (let i = 0; i < 5; i++) { line([9, 28 + i * 4.4], [28, 30 + i * 4.4], 'rgba(80,60,40,0.4)', 1.1); line([36, 30 + i * 4.4], [55, 28 + i * 4.4], 'rgba(80,60,40,0.4)', 1.1); } poly([[5, 47], [31, 52], [31, 55], [5, 50]], '#7a3a28'); poly([[59, 47], [33, 52], [33, 55], [59, 50]], '#7a3a28'); });
-  at(CELL15.sloth, () => { line([22, 4], [24, 30], '#7a6648', 7); line([42, 4], [40, 30], '#7a6648', 7); ell(32, 40, 15, 19, '#9a8468'); ell(32, 44, 9, 12, '#b8a280'); ell(32, 25, 11, 10, '#cdbd9c'); ell(25, 25, 4.2, 3.2, '#4a3a2a', 0.3); ell(39, 25, 4.2, 3.2, '#4a3a2a', -0.3); x.strokeStyle = '#2a1e14'; x.lineWidth = 1.5; x.beginPath(); x.arc(25, 25, 2.2, 0.2, Math.PI - 0.2); x.stroke(); x.beginPath(); x.arc(39, 25, 2.2, 0.2, Math.PI - 0.2); x.stroke(); ell(32, 29, 2, 1.4, '#3a2a20'); x.beginPath(); x.arc(32, 29.5, 4, 0.3, Math.PI - 0.3); x.stroke(); for (const px of [20, 24, 40, 44]) line([px, 2], [px, 7], '#e8dcc0', 1.6); blob(32, 38, 30, '255,240,200', 0.12); });
+  at(CELL15.pend, () => { line([32, 2], [32, 42], '#c8a040', 2); ell(32, 48, 7, 7, '#d8b050'); });
+  at(CELL15.page, () => { poly([[5, 20], [31, 24], [31, 52], [5, 47]], '#f4ecd2'); poly([[59, 20], [33, 24], [33, 52], [59, 47]], '#efe4c4'); line([32, 23], [32, 53], 'rgba(90,50,30,0.6)', 1.8); for (let i = 0; i < 4; i++) { line([9, 28 + i * 5], [28, 30 + i * 5], 'rgba(80,60,40,0.4)', 1.1); line([36, 30 + i * 5], [55, 28 + i * 5], 'rgba(80,60,40,0.4)', 1.1); } poly([[5, 47], [31, 52], [31, 55], [5, 50]], '#7a3a28'); poly([[59, 47], [33, 52], [33, 55], [59, 50]], '#7a3a28'); });
+  at(CELL15.sloth, () => { line([22, 4], [24, 30], '#7a6648', 7); line([42, 4], [40, 30], '#7a6648', 7); ell(32, 40, 15, 19, '#9a8468'); ell(32, 44, 9, 12, '#b8a280'); ell(32, 25, 11, 10, '#cdbd9c'); ell(25, 25, 4.2, 3.2, '#4a3a2a', 0.3); ell(39, 25, 4.2, 3.2, '#4a3a2a', -0.3); x.strokeStyle = '#2a1e14'; x.lineWidth = 1.5; x.beginPath(); x.arc(25, 25, 2.2, 0.2, Math.PI - 0.2); x.stroke(); x.beginPath(); x.arc(39, 25, 2.2, 0.2, Math.PI - 0.2); x.stroke(); ell(32, 29, 2, 1.4, '#3a2a20'); x.beginPath(); x.arc(32, 29.5, 4, 0.3, Math.PI - 0.3); x.stroke(); });
 }
 
 // ---- the slots (written into pass 13's pooled Points) ------------------------------------------------------------------------------------------------------------

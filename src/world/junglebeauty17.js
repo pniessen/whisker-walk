@@ -13,16 +13,15 @@
 // =============================================================================
 import * as P from './jungleplan.js';
 import { hash, sst } from './junglebeauty14.js';
-import { capBeds, note } from './junglebeauty15.js';
+import { note, soundKit } from './junglebeauty15.js';
 
-const TAU = Math.PI * 2;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const RI = (rung) => (rung === 'high' ? 0 : rung === 'low' ? 1 : 2);
 const L = P.LODGE;
 
 export const CELL17 = Object.freeze({ gecko: 31, morpho: 32, fish: 33 });
 export const V17 = Object.freeze({
-  gecko: Object.freeze([1, 1, 1]), fish: Object.freeze([2, 2, 1]), ants: Object.freeze([3, 2, 1]), morpho: Object.freeze([1, 1, 0]),
+  gecko: Object.freeze([1, 1, 1]), fish: Object.freeze([2, 2, 1]), ants: Object.freeze([4, 3, 1]), morpho: Object.freeze([1, 1, 0]),
   geckoEvery: 9, leapEvery: 13, leapLen: 0.9, morphoRare: 0.17, antSpan: 22, ear: 8, fishEar: 14,
 });
 /** How many slots pass 17 takes on a rung. Pure. */
@@ -66,12 +65,11 @@ export function drawCells17(h) {
     ell(30, 36, 14, 6, '#8a9a58'); ell(46, 34, 6.5, 5, '#98a864'); ell(50, 32.5, 1.6, 1.6, '#f8f0c0'); ell(50.4, 32.5, 0.8, 0.8, '#181810');
     for (const [px, py, qx, qy] of [[40, 40, 44, 49], [20, 40, 15, 49], [40, 31, 45, 23], [20, 31, 15, 23]]) { line([px, py], [qx, qy], '#7a8a4a', 2.2); ell(qx, qy, 2.6, 1.6, '#7a8a4a'); }
     x.strokeStyle = '#8a9a58'; x.lineWidth = 3.4; x.lineCap = 'round'; x.beginPath(); x.moveTo(17, 36); x.bezierCurveTo(8, 36, 6, 28, 12, 22); x.stroke();
-    for (const [sx, sy] of [[24, 34], [30, 36], [36, 34], [28, 38]]) ell(sx, sy, 1.7, 1.4, '#c8a050'); ell(31, 33, 9, 2.4, 'rgba(255,255,230,0.3)');
+   
   });
   at(CELL17.morpho, () => {
     ell(18, 24, 14, 17, '#1f64d6', -0.5); ell(46, 24, 14, 17, '#1f64d6', 0.5); ell(21, 43, 9.5, 10, '#2a78e8', 0.5); ell(43, 43, 9.5, 10, '#2a78e8', -0.5);
     ell(19, 25, 9, 11, '#5cb8ff', -0.5); ell(45, 25, 9, 11, '#5cb8ff', 0.5); ell(21, 41, 5, 6, '#9adcff', 0.5); ell(43, 41, 5, 6, '#9adcff', -0.5);
-    x.strokeStyle = '#10183a'; x.lineWidth = 2; for (const s of [[18, 24, -0.5], [46, 24, 0.5]]) { x.beginPath(); x.ellipse(s[0], s[1], 14, 17, s[2], 0, TAU); x.stroke(); }
     line([32, 22], [32, 50], '#2a1a14', 3); ell(32, 20, 3, 3.4, '#2a1a14'); line([31, 18], [26, 8], '#2a1a14', 1); line([33, 18], [38, 8], '#2a1a14', 1);
   });
   at(CELL17.fish, () => {
@@ -90,7 +88,7 @@ export function createSlots17(i0, rung, h) {
   if (V17.gecko[r]) tint(iGe, 0xffffff);
   if (V17.fish[r]) tint(iFi, 0xffffff);
   if (V17.fish[r] > 1) tint(iFi + 1, 0xdff4ff);
-  for (let j = 0; j < nAnt; j++) tint(iAn + j, 0x86c04a);
+  for (let j = 0; j < nAnt; j++) tint(iAn + j, 0x4fae2c);
   if (V17.morpho[r]) tint(iMo, 0xffffff);
   const g = (x, z) => P.jungleY(x, z);
   return {
@@ -109,7 +107,7 @@ export function createSlots17(i0, rung, h) {
           if (w < 1) put(iFi + 1, lp.x + 0.25 * lp.dir, g(lp.x, lp.z) + P.RIVER_DEPTH + 0.03, lp.z, 0.8 + 1.4 * w, 0.5 * (1 - w) * (1 - w) * seen, cell.ring); else hide(iFi + 1);
         } else { hide(iFi); if (V17.fish[r] > 1) hide(iFi + 1); }
       }
-      for (let j = 0; j < nAnt; j++) { const an = antLeafAt(t, j, nAnt, !mo); const a = an.a * base * (1 - 0.5 * clamp01(rain)); if (a > 0.03) put(iAn + j, an.x, g(an.x, an.z) + 0.1 + (mo ? 0.015 * Math.sin(t * 6 + j * 2) : 0), an.z, 0.4, a, cell.leaf, 1); else hide(iAn + j); }
+      for (let j = 0; j < nAnt; j++) { const an = antLeafAt(t, j, nAnt, !mo); const a = an.a * base * (1 - 0.5 * clamp01(rain)); if (a > 0.03) put(iAn + j, an.x, g(an.x, an.z) + 0.1 + (mo ? 0.015 * Math.sin(t * 6 + j * 2) : 0), an.z, 0.8, a, cell.leaf, 1); else hide(iAn + j); }
       if (V17.morpho[r]) {
         const p = day.p; const k = Math.floor(t / 420 + 0.12); const u = mo && morphoDay(k, h.seed) ? morphoProgress(p) : -1; const dry = 1 - clamp01(rain * 1.4);
         if (u < 0 || dry < 0.05 || day.night > 0.5) hide(iMo);
@@ -128,9 +126,7 @@ export { SOUNDS17 };
 /** The small sounds of pass 17: the gecko's chirp as it flicks and the fish's plip as it lands, when she is near; under pass 15's one ceiling. update(dt, t, catPos, rain, day); dispose(). */
 export function createSmallSounds17(audio, { voice = null, beds = null, seed = 0 } = {}) {
   let disposed = false; let lastGe = -1; let lastFish = -1; let chirps = 0; let plips = 0;
-  const play = (fn) => { try { if (voice?.ambient) voice.ambient(fn); else fn(); } catch { /* the walk's audio only, and optional */ } };
-  const live = () => { try { return !disposed && audio && typeof audio.getContext === 'function' && !audio.isMuted?.() ? audio.getContext() : null; } catch { return null; } };
-  const room = () => { if (!beds?.levels) return 1; const s = capBeds(beds.levels); let sum = 0; for (const k of Object.keys(s)) sum += s[k]; return 1 - 0.5 * clamp01(sum); };
+  const { play, live, room } = soundKit(audio, voice, beds, () => disposed);
   return {
     update(dt, t, catPos, rain, day) {
       if (disposed || !catPos || !day) return;
