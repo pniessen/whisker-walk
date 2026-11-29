@@ -19,6 +19,7 @@ import { bus } from '../events.js';
 import { drawNight, nightAt, NT } from './lighthousenight.js';
 import { drawDetail32, D32 } from './lighthousedetail32.js'; // pass 32: an owl on the cottage ridge at night
 import { drawDetail33, D33 } from './lighthousedetail33.js'; // pass 33: a snail on the lawn by day
+import { drawDetail34, D34 } from './lighthousedetail34.js'; // pass 34: a dragonfly over the lawn by day
 import { drawDetail31, D31 } from './lighthousedetail31.js'; // pass 31: a hedgehog on the lawn; the duck hen turns round
 import { drawDetail30, D30 } from './lighthousedetail30.js'; // pass 30: a duck hen and her ducklings on the strand; the atlas's second row
 import { drawDetail29, D29 } from './lighthousedetail29.js'; // pass 29: the keeper feeding the gulls, shells washing up, the dew web's strands
@@ -66,11 +67,11 @@ export function ferryAt(t, still = false) {
   const ph = (t + 70) % TD.ferryEvery; return { on: ph < TD.ferrySpan, k: ph / TD.ferrySpan };
 }
 
-const DETAILS = [NT, D15, D16, D17, D18, D19, D20, D21, D22, D23, D24, D25, D26, D27, D28, D29, D30, D31, D32, D33]; // (every pass's pooled slots: add the new pass here)
+const DETAILS = [NT, D15, D16, D17, D18, D19, D20, D21, D22, D23, D24, D25, D26, D27, D28, D29, D30, D31, D32, D33, D34]; // (every pass's pooled slots: add the new pass here)
 /** The pooled point counts of the tide module { solid, glow } for a rung: the base plus every pass's own. Pure. */
 export const slots = (lite) => ({ solid: (lite ? 32 : 64) + DETAILS.reduce((a, d) => a + (lite ? d.solidLite : d.solid), 0), glow: (lite ? 10 : 22) + DETAILS.reduce((a, d) => a + (lite ? d.glowLite : d.glow), 0) });
 
-export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, wx = null, shoot = null, whale = null, turtle = null, balloon = null, heron = null, otter = null, rabbit = null, mend = null, ship = null, kite = null, duel = null, post = null, aurora = null, puffin = null, pup = null, surf = null, mist = null, sailor = null, tern = null, buoy = null, boat = null, plankton = null, dog = null, geese = null, gullchip = null, fish = null, trail = null, drops = null, climber = null, cluster = null, paper = null, web = null, duck = null, hog = null, owl = null, snail = null, feed = null, shells = null, prints = null, swallows = null, heat = null, chicks = null, fledge = null, seed = null, reducedMotion = false, lite = false, bottle = null, season = null } = {}) {
+export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, wx = null, shoot = null, whale = null, turtle = null, balloon = null, heron = null, otter = null, rabbit = null, mend = null, ship = null, kite = null, duel = null, post = null, aurora = null, puffin = null, pup = null, surf = null, mist = null, sailor = null, tern = null, buoy = null, boat = null, plankton = null, dog = null, geese = null, gullchip = null, fish = null, trail = null, drops = null, climber = null, cluster = null, paper = null, web = null, duck = null, hog = null, owl = null, snail = null, dragon = null, feed = null, shells = null, prints = null, swallows = null, heat = null, chicks = null, fledge = null, seed = null, reducedMotion = false, lite = false, bottle = null, season = null } = {}) {
   const motion = !reducedMotion; const frozen = clock === 'off'; const gy = (x, z) => (ground?.y ? ground.y(x, z) : 0);
   const { solid: NS, glow: NG } = slots(lite); const N = NS + NG;
   const cold = season === 'winter'; // (in winter the keeper's hat and scarf hang on the line instead: lighthouseseasons.js)
@@ -171,6 +172,8 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
     gw += drawDetail32({ put, t, nt: nightAt(st.hour), motion, lite, wx, seed, owl, frozen });
     // pass 33: a snail on the lawn (lighthousedetail33.js)
     gw += drawDetail33({ put, t, hour: st.hour, motion, lite, wx, seed, gy, snail, cold, frozen });
+    // pass 34: a dragonfly over the lawn (lighthousedetail34.js)
+    gw += drawDetail34({ put, t, hour: st.hour, motion, lite, wx, seed, gy, dragon, cold, frozen, cam: view?.cam });
     // the shared caps: the ferry raises the surprise level, the additive points count in the glow budget
     try { sound?.hearth?.(st.hearth); } catch { /* optional */ }
     const cp = sound?.caps; if (cp) { cp.raise('surprise', Math.max(st.ferry * 0.5, st.shoot * 0.6, st.whale * 0.5, (st.turtle || 0) * 0.4, (st.balloon || 0) * 0.4, (st.otter || 0) * 0.4, (st.rabbit || 0) * 0.3, (st.fledge || 0) * 0.3)); cp.glow('tide', gw); }
