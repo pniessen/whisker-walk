@@ -14,7 +14,7 @@ const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 
 const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 export const D16 = Object.freeze({ solid: 12, glow: 12, solidLite: 2, glowLite: 4, turtleAt: 30, turtleLen: 16, turtleEvery: 5, balloonAt: 25, balloonLen: 90, balloonEvery: 7 });
 const MEADOW = Object.freeze({ x: -14, z: 4 });
-const WHALE = Object.freeze({ x: 84, z: -26 });
+export const WHALE_AT = Object.freeze({ x: 80, z: -7.5, k: 0.7 }); // (pass 17: moved into the open sea between the two far headlands (118,-38) and (138,26), so from the near and the play camera it is drawn against sea and sky, not the dark headland)
 const BUTTER = Object.freeze([[0.98, 0.6, 0.2], [0.98, 0.88, 0.3], [0.5, 0.7, 1], [0.98, 0.5, 0.62]]);
 
 /** Whether a walk in room `seed` sees the turtle / the balloon (rare). Pure. */
@@ -27,12 +27,12 @@ export const balloonAt = (u) => ({ x: 72 + 6 * Math.sin(u * 4), y: 24 + 2 * Math
 
 /** The whale at `u` (0..1 of its visit), `up` how far it is out of the water (0..1). Several slots: back, fin, fluke, spout. */
 export function drawWhale16(put, u, up) {
-  const S = 15 * up; // sizes: a long low back of three overlapping segments, the middle one with its fin
-  for (let k = 0; k < 3; k++) put(0, WHALE.x, 0.15 + up * (0.85 - 0.25 * (k - 1) * (k - 1)), WHALE.z + (k - 1) * 2.1, S * (k === 1 ? 1.05 : 0.95), 0.17, 0.23, 0.31, k === 1 ? KIND.whaleFin : KIND.whale);
+  const K = WHALE_AT.k; const S = 15 * K * up; // sizes: a long low back of three overlapping segments, the middle one with its fin
+  for (let k = 0; k < 3; k++) put(0, WHALE_AT.x, 0.15 + K * up * (0.85 - 0.25 * (k - 1) * (k - 1)), WHALE_AT.z + (k - 1) * 2.1 * K, S * (k === 1 ? 1.05 : 0.95), 0.17, 0.23, 0.31, k === 1 ? KIND.whaleFin : KIND.whale);
   const fl = sst((u - 0.6) / 0.14) * sst((0.94 - u) / 0.12); // the dive: the tail lifts clear and slides under
-  if (fl > 0.01) put(0, WHALE.x, 0.8 + 1.8 * fl, WHALE.z + 4.8, 11 * fl, 0.17, 0.23, 0.31, KIND.fluke);
-  for (let k = 0; k < 4; k++) { const q = Math.max(0, (u - 0.25) / 0.5 - k * 0.1); if (q <= 0 || q >= 1) continue; put(0, WHALE.x + 0.5 * q, 1.4 + 4.6 * q, WHALE.z - 2.4, (5 + 6 * q) * Math.sin(Math.PI * q), 0.95, 0.97, 1, KIND.wisp); } // the spout, over the head end
-  put(1, WHALE.x, 0.3, WHALE.z - 2.4, 3.4 * up, 0.5, 0.64, 0.8);
+  if (fl > 0.01) put(0, WHALE_AT.x, 0.8 + 1.8 * K * fl, WHALE_AT.z + 4.8 * K, 11 * K * fl, 0.17, 0.23, 0.31, KIND.fluke);
+  for (let k = 0; k < 4; k++) { const q = Math.max(0, (u - 0.25) / 0.5 - k * 0.1); if (q <= 0 || q >= 1) continue; put(0, WHALE_AT.x + 0.5 * q, 1.4 + 4.6 * K * q, WHALE_AT.z - 2.4 * K, K * (5 + 6 * q) * Math.sin(Math.PI * q), 0.95, 0.97, 1, KIND.wisp); } // the spout, over the head end
+  put(1, WHALE_AT.x, 0.3, WHALE_AT.z - 2.4 * K, 3.4 * K * up, 0.5, 0.64, 0.8);
 }
 
 /** One frame of pass 16. `put` is the tide module's; `st` its state (this pass keeps its bits on `st.d16`). Returns the glow weight. */
