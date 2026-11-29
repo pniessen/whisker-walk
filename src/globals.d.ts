@@ -28,7 +28,7 @@ declare global {
   interface Event { detail?: any }
   // The form controls the panels build are queried as plain elements.
   interface HTMLElement { value?: any; checked?: boolean; disabled?: boolean }
-  interface Window { webkit?: any }
+  interface Window { webkit?: any; __split?: any; __ww?: any }
 }
 
 // Code walks scene children and tests `.isMesh` before touching `.geometry` / `.material`.

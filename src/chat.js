@@ -57,6 +57,10 @@ export function createChatRateLimiter({ perMs = 1200, now = () => Date.now() } =
 
 // Pure visibility filter (no side effects). Rate limiting is applied separately
 // by the caller so this stays deterministic and re-checkable.
+/**
+ * @param {any} senderId
+ * @param {any} opts
+ */
 export function shouldShowIncomingChat(
   senderId,
   { hideChat = false, isMuted = () => false, isBlocked = () => false } = {},

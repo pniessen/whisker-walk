@@ -144,6 +144,7 @@ export const PHONE_H = 500;
 const PAD_TOGGLE = 8; // Select / Back
 
 // The card on a walk. `session` gives the lesson and the pause card's presence; nothing here is sent anywhere.
+/** @param {any} opts */
 export function createStoryCard({ doc = globalThis.document, win = globalThis.window, nav = globalThis.navigator, place, progression, lesson = null, deepOn = false, touch = false }) {
   const live = { open: false, text: null };
   const els = { card: null };
