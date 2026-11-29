@@ -207,7 +207,7 @@ describe('a walk in a clan place', () => {
     const src = readSource('src/game/walk.js');
     expect(src).toMatch(/isDen \? null : homeWelcome\(areaId, progression\.state\)/);
     expect(src).not.toContain('hud.toast(welcome)');
-    expect(src).toMatch(/<h1>\$\{CARD_TITLE\[mode\] \?\? CARD_TITLE\.ready\}<\/h1>\s*\$\{welcome \? `<p class="home-welcome">/);
+    expect(src).toMatch(/<h1 id="pause-title">\$\{CARD_TITLE\[mode\] \?\? CARD_TITLE\.ready\}<\/h1>\s*\$\{welcome \? `<p class="home-welcome">/);
     expect(src).toContain('session.startLines = [welcome,');
   });
 

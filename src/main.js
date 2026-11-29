@@ -74,7 +74,7 @@ import { effectiveArea } from './edition.js';
 import { seriesMode, setSeriesMode, seriesAvailable } from './wordset.js';
 import { createFamilyLock, wordSetFor, startAfterFamily } from './serieslock.js';
 import { hasFamilyKey } from './serieskey.js';
-import { createWalkLifecycle, chatHintLine, pauseCardFor, takeStartLines, resumeLabel, cardMode, SKIP_LESSON_ID, PAUSE_SOUND_ID, PAUSE_MUSIC_ID, PAUSE_VIEW_CLASS, pauseSoundOf } from './game/walk.js';
+import { createWalkLifecycle, chatHintLine, pauseCardFor, takeStartLines, resumeLabel, cardMode, SKIP_LESSON_ID, PAUSE_SOUND_ID, PAUSE_MUSIC_ID, PAUSE_VIEW_CLASS, pauseSoundOf } from './game/walk.js'; import { createPauseCardA11y } from './ui/pausecard.js';
 import { applyDenSpot } from './game/denlive.js';
 import { createLazyDenShop } from './ui/denshoplazy.js';
 import { nowSec } from './game/util.js';
@@ -137,7 +137,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE
 const cloudToast = createCloudToast(document.getElementById('cloud-toasts'));
 
 const canvas = document.getElementById('game');
-const overlay = document.getElementById('overlay');
+const overlay = document.getElementById('overlay'); createPauseCardA11y({ overlay }).start(); // the pause card takes focus and the HUD behind it goes inert (docs/a11y-audit.md #1)
 
 let renderer = null;
 try {

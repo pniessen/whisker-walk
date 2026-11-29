@@ -292,9 +292,9 @@ export function pauseCardHtml({ welcome, touch, portrait = null, mode = 'ready',
   const pad = (id) => (tvState.input === 'pad' ? tvState.padLine?.(id) : null);
   const padSegs = pad(oneLine ? 'ready.keys' : 'pad.pause.controls')?.split(' · ');
   const go = pad(mode === 'ready' ? 'pad.go' : 'pad.keep');
-  return `<div class="pause-card"><div class="screen-panel">
+  return `<div class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title"><div class="screen-panel">
     ${portrait ? `<img class="screen-cat" src="${escapeHtml(portrait)}" alt="">` : ''}
-    <div class="screen-body"><h1>${CARD_TITLE[mode] ?? CARD_TITLE.ready}</h1>
+    <div class="screen-body"><h1 id="pause-title">${CARD_TITLE[mode] ?? CARD_TITLE.ready}</h1>
     ${welcome ? `<p class="home-welcome">${escapeHtml(tvState.on && mode === 'back' ? welcome.replace(/^Welcome back!\s*/, '') : welcome)}</p>` : ''}${note ? `
     <p class="pause-note" role="status">${escapeHtml(note)}</p>` : ''}
     <div class="screen-actions">

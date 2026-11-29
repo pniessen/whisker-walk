@@ -53,12 +53,12 @@ describe('pauseCardHtml', () => {
 
   it('puts the card on a panel with her cat on top', () => {
     const html = pauseCardHtml({ welcome: 'Hi', touch: false, portrait: 'data:image/png;base64,AA' });
-    expect(html).toMatch(/^<div class="pause-card"><div class="screen-panel">/);
+    expect(html).toMatch(/^<div class="pause-card"[^>]*><div class="screen-panel">/);
     const img = html.match(/<img class="screen-cat"[^>]*>/);
     expect(img).not.toBeNull();
     expect(img[0]).toContain('src="data:image/png;base64,AA"');
     expect(img[0]).toContain('alt=""');
-    expect(html.indexOf('<img')).toBeLessThan(html.indexOf('<h1>Ready?</h1>'));
+    expect(html.indexOf('<img')).toBeLessThan(html.indexOf('<h1 id="pause-title">Ready?</h1>'));
   });
 
   it('no portrait, no img', () => {

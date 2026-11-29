@@ -50,6 +50,7 @@ changes are marked **Changed** and **Fixed**.
   night life, each inside the existing triangle/mesh budgets.
 
 ### Fixed
+- Pause / Ready / Welcome-back card: opens with keyboard focus on its main button, is a labelled modal dialog, and the HUD and touch buttons behind it are inert, so Tab stays inside the card (src/ui/pausecard.js; docs/a11y-audit.md finding 1).
 
 - Reef weather salt (see Changed).
 - A Reef kit's Sealab show used `blending: undefined`, which raised a three.js warning once per run; it now uses
