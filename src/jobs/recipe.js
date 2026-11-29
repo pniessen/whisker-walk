@@ -47,6 +47,14 @@ function checkStep(s, i, prev, out) {
   if (!isObj(s)) { out.push(`${n} must be an object`); return; }
   for (const k of BANNED_STEP_KEYS) if (Object.prototype.hasOwnProperty.call(s, k)) out.push(`${n} may not carry a "${k}" key (pictures only, no words)`);
   if (!STEP_KINDS.includes(s.kind)) out.push(`${n}.kind must be one of ${STEP_KINDS.join(', ')}`);
+  for (const part of ['handoff', 'beacon']) {
+    const cue = s[part];
+    if (!isObj(cue)) continue;
+    for (const k of BANNED_STEP_KEYS) {
+      if (Object.prototype.hasOwnProperty.call(cue, k)) out.push(`${n}.${part} may not carry a "${k}" key (pictures only, no words)`);
+      if (isObj(cue.actor) && Object.prototype.hasOwnProperty.call(cue.actor, k)) out.push(`${n}.${part}.actor may not carry a "${k}" key (pictures only, no words)`);
+    }
+  }
   const w = s.where;
   if (!isObj(w) || !num(w.x) || !num(w.z) || !num(w.r) || w.r <= 0 || (w.y !== undefined && !num(w.y))) out.push(`${n}.where needs finite x, z and r above 0`);
   checkCue(s.handoff, `${n}.handoff`, out);
@@ -54,7 +62,7 @@ function checkStep(s, i, prev, out) {
   const t = s.notice;
   if (!isObj(t) || !num(t.x) || !num(t.y) || !num(t.z)) out.push(`${n}.notice needs finite x, y and z`);
   if (!str(s.state)) out.push(`${n}.state must be a non-empty string`);
-  if (!oneGrapheme(s.stamp)) out.push(`${n}.stamp must be exactly one picture`);
+  if (!oneGrapheme(s.stamp) || !s.stamp.trim()) out.push(`${n}.stamp must be exactly one picture`);
   if (!str(s.kidSays)) out.push(`${n}.kidSays must be a non-empty string`);
   if (RETRY_KINDS.includes(s.kind) && !(isObj(s.retry) && num(s.retry.x) && num(s.retry.z))) out.push(`${n}.retry (x, z) is required for a ${s.kind} step`);
   else if (s.retry !== undefined && !(isObj(s.retry) && num(s.retry.x) && num(s.retry.z))) out.push(`${n}.retry needs a finite x and z`);

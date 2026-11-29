@@ -58,4 +58,18 @@ describe('job recipe validation', () => {
     expect(validateJob(null).length).toBeGreaterThan(0);
     expect(validateJob(job({ steps: [null, step(), step()] })).length).toBeGreaterThan(0);
   });
+  it('refuses text-like keys on cues and their actors', () => {
+    const h = { sight: 'puff', at: { x: 0, z: 0 }, caption: 'go left' };
+    expect(validateJob(job({ steps: [step(), step({ handoff: h }), step()] })).join()).toMatch(/caption/);
+    const b = { sight: 'sparkle', at: { x: 0, z: 0 }, actor: { who: 'cat', act: 'look', say: 'hi' } };
+    expect(validateJob(job({ steps: [step({ beacon: b }), step(), step()] })).join()).toMatch(/say/);
+  });
+  it('refuses a blank stamp', () => {
+    expect(validateJob(job({ steps: [step({ stamp: ' ' }), step(), step()] })).join()).toMatch(/stamp/);
+  });
+  it('accepts 5 steps; a sound handoff at 46 m fails', () => {
+    expect(validateJob(job({ steps: Array(5).fill(0).map(() => step()) }))).toEqual([]);
+    const far = step({ handoff: { sight: 'puff', sound: 'mew', at: { x: 46, z: 0 } } });
+    expect(validateJob(job({ steps: [step(), far, step()] })).join()).toMatch(/handoff/);
+  });
 });
