@@ -21,6 +21,7 @@ import { GH_STORY_SALT } from './greenhousestory.js';
 import * as P from './greenhouseplan.js';
 import { feastDots, FEAST_COUNT } from './greenhousefeast.js';
 import { createGardener, GARDEN_COUNT } from './greenhousegardener.js';
+import { createLiving, LIVING_COUNT } from './greenhouseliving.js';
 
 
 const SALT = GH_STORY_SALT + 120;
@@ -127,8 +128,9 @@ export function createSeasons({ scene, season = 'summer', reducedMotion = false,
 
   const RB = lite ? 14 : 26; // pass 14: a fuller arc
   const gardener = createGardener({ reducedMotion, lite, hour, dusk, visits, season, audio, force });
+  const living = createLiving({ reducedMotion, lite, hour, dusk, visits, audio, force }); // pass 15: the little living things
   const nS = SEASON_SLOTS, nCup = CUPS, nFlag = FLAG, nLeaf = LEAF_DOTS, nLady = LADY * 2, nRb = RAIN_BANDS * RB + RAIN_MIST;
-  const n = nS + nCup + nFlag + nLeaf + nLady + nRb + GARDEN_COUNT + FEAST_COUNT; // pass 14: the gardener's day; pass 13: the festive slots come last
+  const n = nS + nCup + nFlag + nLeaf + nLady + nRb + GARDEN_COUNT + LIVING_COUNT + FEAST_COUNT; // pass 14: the gardener's day; pass 13: the festive slots come last
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 4), sz = new Float32Array(n);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -229,12 +231,12 @@ export function createSeasons({ scene, season = 'summer', reducedMotion = false,
       st.spin = spin;
       for (let i = 0; i < nCup; i++, j++) {
         const a = spin * 1.3 + (i / nCup) * TAU;
-        put(j, sx + Math.cos(a) * 0.2, top + 0.03, sz0 + Math.sin(a) * 0.2, i === 0 ? [0.9, 0.2, 0.2] : [0.92, 0.92, 0.9], 0.95, 0.3);
+        put(j, sx + Math.cos(a) * 0.2, top + 0.03, sz0 + Math.sin(a) * 0.2, i === 0 ? [0.9, 0.2, 0.2] : [0.92, 0.92, 0.9], 0.95, 0.42); // pass 15: the cups read bigger
       }
       const bear = 0.7 + 0.2 * Math.sin(still ? 0 : clock * 0.15), lift = still ? 0.15 : clamp01(0.15 + 0.95 * wind);
       for (let i = 0; i < nFlag; i++, j++) {
         const f = (i + 1) / nFlag, wave = still ? 0 : 0.05 * Math.sin(clock * (3 + 6 * wind) - i * 1.3) * f;
-        put(j, sx + Math.cos(bear) * (0.15 + 0.3 * f * (0.4 + 0.6 * lift)) - Math.sin(bear) * wave, top - 0.25 - 0.18 * f * (1 - lift) + 0.08 * f * lift, sz0 + Math.sin(bear) * (0.15 + 0.3 * f * (0.4 + 0.6 * lift)) + Math.cos(bear) * wave, [1, 0.55, 0.15], 0.97, 0.3);
+        put(j, sx + Math.cos(bear) * (0.15 + 0.3 * f * (0.4 + 0.6 * lift)) - Math.sin(bear) * wave, top - 0.25 - 0.18 * f * (1 - lift) + 0.08 * f * lift, sz0 + Math.sin(bear) * (0.15 + 0.3 * f * (0.4 + 0.6 * lift)) + Math.cos(bear) * wave, [1, 0.55, 0.15], 0.97, 0.4);
       }
       // the leaf and the ladybird parade
       for (let i = 0; i < nLeaf; i++, j++) {
@@ -244,8 +246,8 @@ export function createSeasons({ scene, season = 'summer', reducedMotion = false,
       for (let i = 0; i < LADY; i++, j += 2) {
         const u = still ? 0.12 + i * 0.17 : (clock * 0.035 + i * 0.17) % 1, e = Math.sin(Math.PI * u) ** 0.5;
         const x = LEAF.x0 + (LEAF.x1 - LEAF.x0) * u, y = LEAF.y0 + (LEAF.y1 - LEAF.y0) * u - 0.06 * Math.sin(u * Math.PI) + 0.07, z = LEAF.z0 + (LEAF.z1 - LEAF.z0) * u;
-        put(j, x, y, z, [0.92, 0.12, 0.1], 0.97 * e, 0.24);
-        put(j + 1, x + 0.045, y + 0.015, z + 0.03, DARK, 0.95 * e, 0.11);
+        put(j, x, y, z, [0.92, 0.12, 0.1], 0.97 * e, 0.36); // pass 15: the ladybirds read bigger
+        put(j + 1, x + 0.045, y + 0.015, z + 0.03, DARK, 0.95 * e, 0.16);
       }
       // the rainbow in the sprinklers' mist: only while the sprinkler moment runs, the sun is low, and this walk's roll says so
       const want = o.spray && low && rolls ? 1 : 0;
@@ -265,6 +267,7 @@ export function createSeasons({ scene, season = 'summer', reducedMotion = false,
         put(j, cx + Math.cos(a) * rr, 0.25 + Math.sin(a) * rr * 0.95, cz + 0.05, [0.95, 0.97, 1], 0.4 * st.rainbow, 6.5);
       }
       j += gardener.dots({ put, hide, j0: j, clock, cat });
+      j += living.dots({ put, hide, j0: j, clock, cat, rain: +o.rain || 0 });
       feastDots({ put, hide, j0: j, fest, clock, still, lite, evening: eve });
       points.visible = true;
       for (const nm of ['position', 'color', 'aSize']) geo.attributes[nm].needsUpdate = true;

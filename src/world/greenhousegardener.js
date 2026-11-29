@@ -201,7 +201,7 @@ export function createGardener({ reducedMotion = false, lite = false, hour = 12,
     for (let k = 0; k < 2; k++, j++) {
       if (!frogOn) { hide(j); continue; }
       const f = frogAt(clock * mv, still);
-      put(j, f.x + 0.02 * k, 0.16 + f.lift + 0.09 * k, f.z, k ? [0.9, 1, 0.75] : FROG, 0.97, k ? 0.16 : 0.5);
+      put(j, f.x + 0.02 * k, 0.16 + f.lift + 0.09 * k, f.z, k ? [0.9, 1, 0.75] : FROG, 0.97, k ? 0.22 : 0.64);
     }
     for (; j < j0 + GARDEN_COUNT; j++) hide(j);
     return j - j0;
