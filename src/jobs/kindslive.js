@@ -17,6 +17,13 @@ const ACTORS = { cat: createCatActor, person: createPersonActor, critter: create
 const STEP_FX = {};
 
 // ---- hooks a place registers (see the notes at the end of this file) -------------------------------------------------------
+// ADOPT CONTRACT (the actor itself is in actors.js, createAdoptActor): { type: 'adopt', who, find: (k) => Object3D | null, hold?: (on) => void }.
+//  - The wrapper writes the object's position and yaw ONLY while it is walking or turning (and the hop's y). An IDLE adoptee is left alone, so
+//    its owner system MUST honour userData.jobHeld (or hold(true/false)) for the whole adoption, or it will keep moving the object.
+//  - On exit the object is SNAPPED back to its original transform, visibility and userData.jobHeld. Walk it home before the step ends if a pop
+//    would show. Two back-to-back steps that adopt the same object pop between the steps (restore, then re-adopt): keep one adoption per
+//    object, or hide the seam (put the object out of sight at the step change).
+//  - The hop (act 'hop' / call) adds a small y offset relative to the current y and takes it off again; it never snaps the y.
 // registerActor(type, (actorCtx, opts, k) => actor): a new `type` for recipe actor specs ({ type, who, at, ...opts }). The actor has the usual API
 // (group, lookAt, faceTo, walkTo, act, update, dispose). Returning null skips the actor (the job goes on without it).
 export function registerActor(type, make) {
@@ -353,6 +360,6 @@ export function exitKind(h, reason) {
   h.beacon?.cueHandle?.stop?.();
   h.handoffHandle?.stop?.();
   h.watcherLive?.dispose();
-  for (const a of h.all) a.dispose?.();
+  for (const a of h.all) { try { a.dispose?.(); } catch (err) { h.k.note?.('job', err); } } // one throwing dispose must not leave an adopted object held
   h.all.length = 0; h.actors.clear();
 }

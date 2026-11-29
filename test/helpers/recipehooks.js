@@ -1,12 +1,19 @@
 // checkRecipeHooks(recipe) -> string[]: what a recipe asks for that nothing provides (a typo silently does nothing at run time otherwise).
 // Lists unknown step fx (step, handoff and beacon .fx), an unknown ending, unknown actor types, and handoff/beacon actor `who` names that the same
-// step does not declare (a step's actors[], watcher.actor, mover.actor or actor). A recipe with resolve() is checked as resolve(1) gives it.
+// step does not declare (a step's actors[], watcher.actor, mover.actor or actor). A recipe with resolve() is checked as resolve(seed) gives it for each of `seeds`.
 // Place tests call it AFTER their registrations ran (registerActor, registerStepFx, registerEnding). An empty list is a good recipe.
 import { hasActorType, hasStepFx } from '../../src/jobs/kindslive.js';
 import { ENDINGS } from '../../src/jobs/live.js';
 
-export function checkRecipeHooks(recipe) {
-  const r = typeof recipe?.resolve === 'function' ? recipe.resolve(1) : recipe;
+// `seeds`: for a recipe with resolve(), every resolved variant is checked (default seeds 1, 2, 3); a plain recipe is checked once.
+export function checkRecipeHooks(recipe, seeds = [1, 2, 3]) {
+  if (typeof recipe?.resolve !== 'function') return checkOne(recipe);
+  const out = [];
+  for (const sd of seeds) for (const line of checkOne(recipe.resolve(sd))) if (!out.includes(line)) out.push(line);
+  return out;
+}
+
+function checkOne(r) {
   const out = [];
   if (!r || !Array.isArray(r.steps)) return ['recipe has no steps'];
   if (!ENDINGS[r.ending]) out.push(`unknown ending "${r.ending}"`);

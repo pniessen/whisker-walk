@@ -14,7 +14,7 @@ vi.mock('../src/jobs/sparkle.js', () => ({
   createSparkle: () => ({ show(id, at) { rec.shown.push({ id, at }); }, hide(id) { rec.hidden.push(id); }, pulse() {}, update() {}, dispose() {} }),
 }));
 
-const { startJob, registerEnding, ENDINGS } = await import('../src/jobs/live.js');
+const { startJob, registerEnding, ENDINGS, jobSeed } = await import('../src/jobs/live.js');
 const { registerActor, registerStepFx, atGround, hasStepFx } = await import('../src/jobs/kindslive.js');
 const { createCritterActor, createAdoptActor } = await import('../src/jobs/actors.js');
 const { TEST_RECIPES, TEST_RECIPE } = await import('../src/jobs/testrecipes.js');
@@ -321,5 +321,59 @@ describe('item 13: ?jobdev', () => {
     expect(devRecipe(undefined)).toBeNull();
     expect(Object.keys(RECIPES_BY_PLACE)).toEqual([]);
     expect(validateJob(planJob('reef', { search: '?jobs=1&jobdev=test-search' }))).toEqual([]);
+  });
+});
+
+describe('follow-up: seeds, resolve contract, devRecipe, dispose safety', () => {
+  it('solo seeds vary with the walk count; a room seed is the same on two devices and ignores visits', () => {
+    const r = { id: 'docks-x' };
+    expect(jobSeed(r, undefined, 3)).not.toBe(jobSeed(r, undefined, 4));
+    expect(jobSeed(r, undefined, 3)).toBe(jobSeed(r, undefined, 3));
+    expect(jobSeed(r, 77, 3)).toBe(jobSeed(r, 77, 9));
+    expect(jobSeed(r, 77)).not.toBe(jobSeed(r, 78));
+  });
+  it('planJob carries the walk count on a seeded recipe solo, and a solo job is resolved with it', () => {
+    const base = clone(TEST_RECIPES.listen);
+    const seen = [];
+    const recipe = { ...base, resolve(sd) { seen.push(sd); return clone(base); } };
+    rig({ ...recipe, visits: 3 }); rig({ ...recipe, visits: 4 });
+    expect(seen[0]).not.toBe(seen[1]);
+  });
+  it('resolve must keep the id and place; a finished saved job is not resolved at all', () => {
+    const note = vi.fn();
+    const renamed = { ...clone(TEST_RECIPES.listen), resolve: () => ({ ...clone(TEST_RECIPES.listen), id: 'test-other' }) };
+    expect(rig(renamed, { note }).job).toBeNull();
+    expect(note).toHaveBeenCalled();
+    const moved = { ...clone(TEST_RECIPES.listen), resolve: () => ({ ...clone(TEST_RECIPES.listen), place: 'elsewhere' }) };
+    expect(rig(moved, { note: vi.fn() }).job).toBeNull();
+    const resolve = vi.fn(() => { throw new Error('must not run'); });
+    const done = rig({ ...clone(TEST_RECIPES.listen), resolve }, { saved: { id: 'test-listen', done: true } });
+    expect(resolve).not.toHaveBeenCalled();
+    expect(done.job.done).toBe(true);
+  });
+  it('jobdev=constructor (an Object.prototype name) gives no job', () => {
+    for (const n of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) expect(planJob('docks', { search: `?jobs=1&jobdev=${n}` })).toBeNull();
+  });
+  it('an adopted object is restored when the job is left mid-step, even if another actor throws on dispose', () => {
+    const obj = new THREE.Group(); obj.position.set(4, 1, 2); obj.visible = false; scene.add(obj);
+    const hold = vi.fn();
+    registerActor('bad-dispose', () => ({ group: new THREE.Group(), update() {}, dispose() { throw new Error('bad'); } }));
+    const r0 = clone(TEST_RECIPES.listen);
+    const rr = { ...r0, steps: r0.steps.map((s, i) => (i === 1 ? { ...s, actors: [{ type: 'bad-dispose', who: 'b' }, { type: 'adopt', who: 'a', find: () => obj, hold }] } : s)) };
+    const r = rig(rr);
+    toMiddle(r);
+    expect(obj.userData.jobHeld).toBe(true);
+    r.job.dispose();
+    expect(obj.userData.jobHeld).toBeUndefined();
+    expect(obj.position.toArray()).toEqual([4, 1, 2]);
+    expect(obj.visible).toBe(false);
+    expect(hold).toHaveBeenLastCalledWith(false);
+    expect(r.note).toHaveBeenCalled();
+  });
+  it('checkRecipeHooks checks every resolved variant for the seeds given (default 1, 2, 3)', () => {
+    const base = clone(TEST_RECIPES.listen);
+    const recipe = { ...base, resolve(sd) { const s = clone(base); if (sd === 3) s.steps[0].fx = ['typo-fx']; return s; } };
+    expect(checkRecipeHooks(recipe)).toEqual([expect.stringContaining('typo-fx')]);
+    expect(checkRecipeHooks(recipe, [1, 2])).toEqual([]);
   });
 });

@@ -19,6 +19,7 @@ import { enterKind, updateKind, exitKind, resetKind, canInteract } from './kinds
 import { phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone } from './tools.js';
 
 // ENDINGS[recipe.ending](ctx) -> { update(dt) -> true when over, dispose() } | null. A place registers its finish scenes here (2 to 4 s; a still pose when reduced).
+// An ending is a SECOND, separate scene: nothing a step adopted is held any more (every step's actors were freed and adopted objects restored first).
 // ctx = the walk's job ctx plus { session, scene, reduced, actorCtx, people, groundY, sparkle, cues, tools }. THE STEP'S ACTORS ARE GONE by then (the last step
 // has exited): an ending builds whatever characters it needs from ctx.actorCtx (createCatActor and friends, or an adopt). live.js calls the ending's
 // dispose() when it is over or the job is left, and shuts sparkle and cues itself: the ending frees only what it made. `tools` is the jobs tools module
@@ -63,19 +64,26 @@ export function startJob(ctx) {
 }
 
 // recipe.resolve(seed) -> recipe: an optional PURE function on a seeded recipe (no clock, no Math.random) that returns the plain recipe this walk
-// plays, e.g. a seeded step order or a seeded spot out of a few. `seed` is the shared job seed (the same number on both co-walk devices). The result is
-// what validateJob checks and what the job runs on; a recipe without resolve is used as it is.
+// plays, e.g. a seeded step order or a seeded spot out of a few. It must keep the recipe's id and place (else: noted, no job). `seed` is the job seed:
+//   in a room  hash(recipe.id) ^ roomSeed          (the same number on every device in the room: they all play the same recipe)
+//   solo       hash(recipe.id) ^ (visits * 2654435761 >>> 0), visits = the place's walk count (planJob puts it on a recipe that has resolve as
+//              `visits`), so a solo player's order changes from walk to walk; a walk picked up again keeps its walk count, so keeps its order.
+// The result is what validateJob checks and what the job runs on; a recipe without resolve is used as it is.
 const resolveRecipe = (recipe, seed) => (typeof recipe?.resolve === 'function' ? recipe.resolve(seed) : recipe);
-export const jobSeed = (recipe, roomSeed) => (hashOf(recipe?.id) ^ ((Number(roomSeed) || 0) >>> 0)) >>> 0 || 1;
+export const jobSeed = (recipe, roomSeed, visits = 0) => {
+  const mix = roomSeed === undefined || roomSeed === null ? Math.imul(Number(visits) || 0, 2654435761) >>> 0 : (Number(roomSeed) || 0) >>> 0;
+  return (hashOf(recipe?.id) ^ mix) >>> 0 || 1;
+};
 
 function buildJob(ctx, undo) {
   const { session, scene, player } = ctx;
-  const seed = jobSeed(ctx.recipe, ctx.roomSeed);
+  // This job was finished before the walk was put down: no job this walk (nothing is built, nothing paid, nothing resolved). A bare finished
+  // stand-in stays on the session so that the walk's next snapshot still says { id, done: true } (a second interruption must not deal the job again).
+  if (ctx.saved?.done === true) return { active: false, done: true, premiseText: null, extrasLabel: '', snapshot: () => ({ id: ctx.saved.id, done: true }), update() {}, afterCamera() {}, ask() {}, credit() {}, dispose() {} };
+  const seed = jobSeed(ctx.recipe, ctx.roomSeed, ctx.recipe?.visits);
   let recipe = ctx.recipe;
   try { recipe = resolveRecipe(ctx.recipe, seed); } catch (err) { ctx.note?.('job', err); return null; }
-  // This job was finished before the walk was put down: no job this walk (nothing is built, nothing paid). A bare finished stand-in stays on the
-  // session so that the walk's next snapshot still says { id, done: true } (a second interruption must not deal the job again).
-  if (ctx.saved?.done === true) return { active: false, done: true, premiseText: null, extrasLabel: '', snapshot: () => ({ id: ctx.saved.id, done: true }), update() {}, afterCamera() {}, ask() {}, credit() {}, dispose() {} };
+  if (recipe?.id !== ctx.recipe?.id || recipe?.place !== ctx.recipe?.place) { ctx.note?.('job', new Error(`job ${ctx.recipe?.id}: resolve() must keep the id and place`)); return null; }
   const problems = validateJob(recipe);
   if (problems.length) { ctx.note?.('job', new Error(`job ${recipe?.id}: ${problems.join('; ')}`)); return null; }
   const reduced = !!ctx.reducedMotion;
