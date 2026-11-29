@@ -60,6 +60,18 @@ describe('finishJob', () => {
   });
 });
 
+describe('the finish toast', () => {
+  it('reads exactly the finish line, and the first-time line as it is (no "You spotted")', async () => {
+    const { stubCanvasDocument } = await import('./helpers/canvas.js');
+    stubCanvasDocument();
+    const { discoveryText } = await import('../src/ui/hud.js');
+    for (const line of ['Old Salty purrs. He\'ll remember that.', 'A first time! 🌟']) {
+      expect(discoveryText({ type: 'placejob', label: line })).toBe(line);
+      expect(discoveryText({ type: 'placejobfirst', label: line })).toBe(line);
+    }
+  });
+});
+
 describe('jobText', () => {
   it('resolves premise and finish through the registered literals, and throws on an unknown id', () => {
     expect(jobText(recipe, 'premise')).toBe('Lanterns are out.');
