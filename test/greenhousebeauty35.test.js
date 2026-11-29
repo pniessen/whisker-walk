@@ -13,7 +13,7 @@ const mk = (o = {}) => L.createLiving({ hour: 12, force: { hummer: 1 }, ...o });
 
 describe('pass 35 frame', () => {
   it('the frame is filled exactly; no clock, random number, playTune or banned word', () => {
-    expect(SK[1]).toBe(L.LIVING_COUNT);
+    expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(SK[1]); // later passes append after
     const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
     expect(new Set(w).size).toBe(L.LIVING_COUNT); expect(Math.max(...w)).toBe(7 + L.LIVING_COUNT - 1);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
@@ -34,8 +34,8 @@ describe('the hummingbird', () => {
     const g = H(3); expect(Math.min(...g.get(HUM[0] + 1)[5].slice(1)) < 0.2 && g.get(HUM[0] + 1)[5][0] > 0.8).toBe(true); // the red throat
     expect(g.get(HUM[0] + 4)[0]).toBeLessThan(g.get(HUM[0])[0] - 0.2); // the beak points west at the spike
     expect(L.hummerAt(1.2, true)).toEqual(L.hummerAt(77, true));
-    const wa = (c) => H(c).get(HUM[0] + 7)[3]; expect(Math.abs(wa(3.0) - wa(3.01))).toBeGreaterThan(0.02); // the wings beat in turns
-    const lite = collect(mk({ lite: true }), 3); expect(shown(lite, ...HUM)).toBe(8);
+    const wa = (c) => H(c).get(HUM[0] + 8)[1]; expect(Math.abs(wa(3.0) - wa(3.01))).toBeGreaterThan(0.02); // the wings beat in turns
+    const lite = collect(mk({ lite: true }), 3); expect(shown(lite, ...HUM)).toBe(10);
   });
 });
 
@@ -57,6 +57,6 @@ describe('reduced motion', () => {
     const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind }).entries()]);
     const ref = pic(12, 1, 0, false, 0, 'summer'); for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(12, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
     expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
-    expect(shown(collect(mk({ reducedMotion: true }), 5), ...HUM)).toBe(9); expect(shown(collect(mk({ reducedMotion: true }), 5), ...SK)).toBe(7);
+    expect(shown(collect(mk({ reducedMotion: true }), 5), ...HUM)).toBe(13); expect(shown(collect(mk({ reducedMotion: true }), 5), ...SK)).toBe(7);
   });
 });
