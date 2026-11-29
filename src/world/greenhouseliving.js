@@ -33,6 +33,8 @@
 // day and flaps off if she comes close, and a little bat that flits over the lawn at dusk and night. No sound. Reduced motion: one still picture.
 // PASS 22 adds (28 more dots, and the bat redrawn bigger with a clear wing outline: shoulder, raised elbow, drooping tip): a birdhouse on a pole east of the shed with, rare by the walk's
 // hash, a wren on its roof by day (bobs, cocks its tail, hops off if she comes close); a rare shooting star at night; a rare hot-air balloon drifting over the far sky by day. No sound.
+// PASS 23 adds (43 more dots; the birdhouse moved clear of the shed so its pole shows): a seed packet on a stick that flaps in the wind; rare by the walk's hash, a snail race on the second cold frame and a tabby asleep in the seed tray;
+// and frost ferns on the Palm House's south glass on a winter morning (melting over minutes). No sound. Reduced motion: one still picture.
 // Pure functions of the walk's seconds, the hour handed in and the hash of the walk (no random number, no clock of its own).
 // =============================================================================
 import { hash01 } from './warehouselook.js';
@@ -45,7 +47,7 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 309; // 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
+export const LIVING_COUNT = 352; // 43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
 export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
@@ -85,10 +87,28 @@ export const SCARECROW = Object.freeze({ x: P.KITCHEN_BED.x + 3.3, z: P.KITCHEN_
 export const CROW = Object.freeze({ cycle: 50, land: 3, leave: 17, gone: 19, scare: 3.4 });
 export const BAT = Object.freeze({ x: 21, z: 11.5, r: 4.2, y: 2.3 });
 export const ROLL_CROW = 0.3, ROLL_BAT = 0.3;
-export const BIRDHOUSE = Object.freeze({ x: 33.8, z: 15.2, pole: 1.5, period: 26, show: 15, scare: 3 });
+export const BIRDHOUSE = Object.freeze({ x: 34, z: 21.6, pole: 1.5, period: 26, show: 15, scare: 3 });
 export const STAR = Object.freeze({ cycle: 38, dur: 1.8, dx: 14, dy: -5, dz: 3.5 });
 export const BALLOON = Object.freeze({ x0: 4, x1: 46, z: 5, y: 6.5, speed: 0.5 });
 export const ROLL_WREN = 0.3, ROLL_STAR = 0.3, ROLL_BALLOON = 0.3;
+// pass 23: a seed packet on a stick (flaps in the wind), a rare snail race on the second cold frame, a rare tabby asleep in the potting bench's seed tray, frost ferns on the glass on a winter morning
+export const PACKET = Object.freeze({ x: P.KITCHEN_BED.x + 0.7, z: P.KITCHEN_BED.z + P.KITCHEN_BED.d / 2 + 0.3, stick: 0.4 });
+export const RACE = Object.freeze({ x: P.COLD_FRAMES[1].x, z: P.COLD_FRAMES[1].z, y: P.COLD_FRAMES[1].h * 0.78 + 0.04, len: 1.5, cycle: 60, durA: 26, durB: 38 });
+export const TABBY = Object.freeze({ x: P.POTTING.tray.x, z: P.POTTING.tray.z, y: P.POTTING.h + 0.07 });
+export const FROST = Object.freeze({ n: 3, hour0: 4, hour1: 10.5, melt: 240 });
+export const ROLL_RACE = 0.3, ROLL_TABBY = 0.3;
+/** how far each racer has crept (0..1) at `clock`; still: a fixed mid-race picture. The race starts over every cycle. */
+export function raceAt(clock, still = false) {
+  if (still) return { a: 0.55, b: 0.32 };
+  const t = ((clock % RACE.cycle) + RACE.cycle) % RACE.cycle;
+  return { a: Math.min(1, t / RACE.durA), b: Math.min(1, t / RACE.durB) };
+}
+/** is the glass frosted: a winter morning (the hour is handed in; still: always, so the picture is the same at every hour and date) */
+export function frostOn(season, hour, dusk = false, still = false) {
+  if (still) return true;
+  const h = Number.isFinite(hour) ? ((hour % 24) + 24) % 24 : 12;
+  return season === 'winter' && !dusk && h >= FROST.hour0 && h < FROST.hour1;
+}
 /** the shooting star's streak at `clock`: where its head is, how far along (0..1, or -1 when none); still: a fixed streak (k 0.5) */
 export function starAt(clock, still = false) {
   const k = still ? 0.5 : (clock % STAR.cycle) / STAR.dur;
@@ -183,7 +203,10 @@ export function robinPhase(clock, still = false) {
   return { cycle: c, ph: 0, k: 0, t };
 }
 
-export function createLiving({ reducedMotion = false, lite = false, hour = 12, dusk = false, visits = 0, audio = null, force = null } = {}) {
+export function createLiving({ reducedMotion = false, lite = false, hour = 12, dusk = false, visits = 0, audio = null, force = null, season = 'summer' } = {}) {
+  const raceOn = force && force.race !== undefined && force.race !== null ? !!force.race : hash01(visits, 43, SALT) < ROLL_RACE;
+  const tabbyOn = force && force.tabby !== undefined && force.tabby !== null ? !!force.tabby : hash01(visits, 44, SALT) < ROLL_TABBY;
+  const frostForce = force && force.frost !== undefined && force.frost !== null ? !!force.frost : null;
   const sparrowOn = force && force.sparrow !== undefined && force.sparrow !== null ? !!force.sparrow : hash01(visits, 19, SALT) < ROLL_SPARROW;
   const sunOn = force && force.sunflower !== undefined && force.sunflower !== null ? !!force.sunflower : hash01(visits, 17, SALT) < ROLL_SUNFLOWER;
   const mouseOn = force && force.mouse !== undefined && force.mouse !== null ? !!force.mouse : hash01(visits, 18, SALT) < ROLL_MOUSE;
@@ -200,7 +223,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const wrenOn = force && force.wren !== undefined && force.wren !== null ? !!force.wren : hash01(visits, 40, SALT) < ROLL_WREN;
   const starOn = force && force.star !== undefined && force.star !== null ? !!force.star : hash01(visits, 41, SALT) < ROLL_STAR;
   const balloonOn = force && force.balloon !== undefined && force.balloon !== null ? !!force.balloon : hash01(visits, 42, SALT) < ROLL_BALLOON;
-  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0 });
+  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -641,7 +664,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     // ---- pass 22: a birdhouse on a pole east of the shed (always); rare by the walk's hash, a wren sits on its roof by day, bobs, cocks its tail and hops off if she comes close
     {
       const B = BIRDHOUSE, WOOD = [0.45, 0.3, 0.16], ph = still ? 1 : (clock % B.period) < B.show ? 1 : 0, dB = cat ? Math.hypot(cat.x - B.x, cat.z - B.z) : 1e9, top = B.pole + 0.98;
-      for (let q = 0; q < 3; q++) put(j++, B.x, B.pole * (0.15 + 0.25 * q), B.z, WOOD, 0.97, 0.7); // the pole
+      for (let q = 0; q < 3; q++) put(j++, B.x, 0.3 + 0.65 * q, B.z, WOOD, 0.97, 0.9); // the pole, up into the house
       put(j++, B.x, B.pole + 0.3, B.z, [0.78, 0.28, 0.22], 0.97, 1.8); // the house
       put(j++, B.x - 0.25, B.pole + 0.32, B.z, ink, 0.97, 0.5); // the round doorway, on the west face
       put(j++, B.x, top, B.z, [0.28, 0.2, 0.14], 0.97, 1.0); for (let s2 = -1; s2 <= 1; s2 += 2) put(j++, B.x, top - 0.22, B.z + s2 * 0.26, [0.28, 0.2, 0.14], 0.97, 1.2); // the roof: a ridge and two eaves, a gable seen from the side
@@ -676,6 +699,53 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         put(j++, bl.x, bl.y - 0.7, bl.z, [0.9, 0.5, 0.2], 0.97, 2.2); // the narrowing skirt
         put(j++, bl.x, bl.y - 1.7, bl.z, [0.4, 0.26, 0.14], 0.97, 0.9); // the basket
         put(j++, bl.x - 0.2, bl.y - 1.3, bl.z, ink, lite ? 0 : 0.97, 0.22); put(j++, bl.x + 0.2, bl.y - 1.3, bl.z, ink, lite ? 0 : 0.97, 0.22); // the ropes
+      }
+    }
+    // ---- pass 23: a seed packet on a stick by the kitchen bed's front edge; its top flaps in the wind (reduced motion: still)
+    {
+      const K = PACKET, fl = still ? 0 : (0.04 + 0.16 * clamp01(wind)) * Math.sin(clock * (2.2 + 4 * clamp01(wind)));
+      put(j++, K.x, 0.15, K.z, [0.45, 0.3, 0.16], 0.97, 0.14); put(j++, K.x, 0.36, K.z, [0.45, 0.3, 0.16], 0.97, 0.14); // the stick
+      put(j++, K.x, K.stick + 0.1, K.z, [1, 0.84, 0.2], 0.97, 0.46); put(j++, K.x + fl, K.stick + 0.3, K.z, [1, 0.6, 0.15], 0.97, 0.4); // the packet, its top corner flapping
+      put(j++, K.x, K.stick + 0.1, K.z + 0.02, [0.9, 0.2, 0.18], 0.97, 0.2); // the picture of a tomato
+    }
+    // ---- pass 23: the rare snail race on the second cold frame's lid: a red shell and a blue shell creep to a ribbon at the east end; the winner gets a sparkle; starts over each cycle
+    {
+      const R = RACE, rc = raceAt(clock, still), hx = R.len / 2;
+      if (!raceOn) { for (let q = 0; q < 8; q++) hide(j++); }
+      else {
+        [[rc.a, -0.13, [0.85, 0.25, 0.2]], [rc.b, 0.13, [0.3, 0.5, 0.9]]].forEach(([u, dz, col]) => {
+          const x = R.x - hx + 0.1 + (R.len - 0.45) * u;
+          put(j++, x, R.y + 0.09, R.z + dz, col, 0.97, 0.55); put(j++, x + 0.17, R.y + 0.03, R.z + dz, [0.88, 0.82, 0.62], 0.97, 0.38);
+        });
+        for (let s2 = -1; s2 <= 1; s2 += 2) put(j++, R.x + hx - 0.02, R.y + 0.1, R.z + s2 * 0.26, [0.4, 0.26, 0.14], 0.97, 0.13); // the two finish posts
+        put(j++, R.x + hx - 0.02, R.y + 0.2, R.z, [1, 0.35, 0.3], 0.97, 0.3); // the ribbon between them
+        if (rc.a >= 1 && !still) put(j++, R.x + hx - 0.25, R.y + 0.4 + 0.05 * Math.sin(clock * 4), R.z - 0.13, [1, 0.95, 0.5], 0.97, 0.3); else hide(j++); // the winner's sparkle
+      }
+    }
+    // ---- pass 23: the rare tabby asleep in the potting bench's seed tray: a curled loaf with stripes, white chest, ears, a curled tail, breathing; two z's drift up (reduced motion: no breathing, z's still)
+    {
+      const T = TABBY, br = still ? 0 : 0.03 * Math.sin(clock * 1.6), FUR = [0.8, 0.5, 0.22], DK = [0.3, 0.2, 0.12];
+      if (!tabbyOn) { for (let q = 0; q < 12; q++) hide(j++); }
+      else {
+        put(j++, T.x, T.y + 0.12 + br, T.z, FUR, 0.97, 1.4); put(j++, T.x + 0.2, T.y + 0.09 + br * 0.6, T.z, FUR, 0.97, 1.1); // the curled body and hip
+        put(j++, T.x - 0.25, T.y + 0.12, T.z - 0.04, FUR, 0.97, 0.85); // the head, resting low
+        for (let s2 = -1; s2 <= 1; s2 += 2) put(j++, T.x - 0.25, T.y + 0.27, T.z - 0.04 + s2 * 0.09, DK, 0.97, 0.3); // two ears
+        put(j++, T.x + 0.36, T.y + 0.05, T.z + 0.16, FUR, 0.97, 0.5); // the tail, wrapped round
+        for (let q = 0; q < 3; q++) put(j++, T.x - 0.04 + q * 0.14, T.y + 0.26 + br, T.z, DK, 0.97, 0.22); // the stripes along the back
+        put(j++, T.x - 0.34, T.y + 0.06, T.z + 0.12, [0.97, 0.95, 0.9], 0.97, 0.36); // the white chest and paws
+        for (let q = 0; q < 2; q++) { const u = still ? 0.3 + 0.35 * q : ((clock * 0.18 + q * 0.5) % 1); put(j++, T.x - 0.4 - 0.1 * q + 0.1 * u, T.y + 0.5 + 0.5 * u, T.z, [0.6, 0.72, 1], 0.9 * Math.sin(Math.PI * u), 0.22 + 0.1 * q); } // the z's
+      }
+    }
+    // ---- pass 23: frost ferns on the Palm House's south glass on a cold winter morning (melt over a few minutes; lite keeps the stems only; reduced motion: one still frosting)
+    {
+      const on = frostForce !== null ? frostForce : frostOn(season, hour, dusk, still), a = on ? 0.85 * (still ? 1 : 1 - 0.7 * sst(clock / FROST.melt)) : 0;
+      for (let f = 0; f < FROST.n; f++) {
+        const cx = GLASS.x0 + (GLASS.x1 - GLASS.x0) * [0.16, 0.28, 0.72][f], FR = [0.42, 0.6, 0.86];
+        for (let q = 0; q < 6; q++) {
+          if (a <= 0.02 || (lite && q > 2)) { hide(j++); continue; }
+          const stem = q < 3, s2 = q === 3 ? -1 : 1; // a three-dot stem and three fronds leaning off it (left low, right middle, left high)
+          put(j++, cx + (stem ? 0 : s2 * (q === 4 ? 0.34 : 0.3)), GLASS.bottom + 0.4 + (stem ? 0.42 * q : q === 3 ? 0.3 : q === 4 ? 0.62 : 0.95), GLASS.z, FR, a, stem ? 1.0 : 0.7);
+        }
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);

@@ -128,7 +128,7 @@ export function createSeasons({ scene, season = 'summer', reducedMotion = false,
 
   const RB = lite ? 14 : 26; // pass 14: a fuller arc
   const gardener = createGardener({ reducedMotion, lite, hour, dusk, visits, season, audio, force });
-  const living = createLiving({ reducedMotion, lite, hour, dusk, visits, audio, force }); // pass 15: the little living things
+  const living = createLiving({ reducedMotion, lite, hour, dusk, visits, audio, force, season }); // pass 15: the little living things
   const nS = SEASON_SLOTS, nCup = CUPS, nFlag = FLAG, nLeaf = LEAF_DOTS, nLady = LADY * 2, nRb = RAIN_BANDS * RB + RAIN_MIST;
   const n = nS + nCup + nFlag + nLeaf + nLady + nRb + GARDEN_COUNT + LIVING_COUNT + FEAST_COUNT; // pass 14: the gardener's day; pass 13: the festive slots come last
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 4), sz = new Float32Array(n);

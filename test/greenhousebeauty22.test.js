@@ -34,7 +34,7 @@ describe('pass 22: the frame stays net zero', () => {
     const w = []; const g = L.createLiving({ hour: 22, visits: 3, force: { gnome: 1, crow: 1, bat: 1, wren: 1, star: 1, balloon: 1 } });
     expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5, wind: 0.8 })).toBe(L.LIVING_COUNT);
     expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    expect(L.LIVING_COUNT).toBe(BAL[1]);
+    expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(BAL[1]); // later passes append after the balloon
   });
 });
 
