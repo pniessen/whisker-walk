@@ -14,7 +14,7 @@ const rate = (key) => { let n = 0; for (let v = 0; v < 200; v++) if (mk({ visits
 
 describe('pass 29 frame', () => {
   it('666 dots, filled exactly; no clock, random number, playTune or banned word', () => {
-    expect(E).toBe(666);
+    expect(E).toBeGreaterThanOrEqual(666); // pass 30 appends after these slots
     const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
     expect(new Set(w).size).toBe(E); expect(Math.max(...w)).toBe(7 + E - 1);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');

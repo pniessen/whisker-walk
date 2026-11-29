@@ -79,7 +79,7 @@ describe('the seedlings grow, the dragonfly flies, the snail creeps', () => {
   it('the glass beads and runs show in rain and a little in the dew of early morning, and not on a dry noon', () => {
     expect(L.glassWet(1, 12)).toBe(1); expect(L.glassWet(0, 12)).toBe(0); expect(L.glassWet(0, 7)).toBeGreaterThan(0);
     const n = (rain, hour) => shown(collect(L.createLiving({ hour }), 5, { rain }));
-    expect(n(1, 12)).toBeGreaterThan(n(0, 12) + 8);
+    expect(n(1, 12)).toBeGreaterThan(n(0, 12) + 4); // pass 30: the skep's bees shelter in rain (6 fewer dots), so the beads' margin is smaller
     const lite = (l) => shown(collect(L.createLiving({ hour: 12, lite: l }), 5, { rain: 1 })); expect(lite(true)).toBeLessThan(lite(false));
     for (let i = 0; i < 200; i++) for (const v of collect(L.createLiving({ hour: 12 }), i, { rain: 1 }).values()) if (v && v[2] > 0 && v[2] < 1) { expect(v[1]).toBeGreaterThanOrEqual(0.6); expect(v[1]).toBeLessThanOrEqual(3.5); }
   });
