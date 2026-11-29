@@ -4,7 +4,7 @@
 // string; every few seconds a seed or two drops from the tray and falls to the snow, one pale dot at a time. Day and night alike (darker and bluer at night).
 // Reduced motion = still (the feeder hangs straight, no seed); identical at every hour and date. Lite = one falling seed. Draws no random number, reads no clock (time as `t`, the hour's dusk as `night`). No sound.
 import * as P from './snowvilleplan.js';
-import { sm, cellPen, slotKit } from './snowvillesmallkit.js';
+import { sm, cott, toWorld, cellPen, slotKit, count } from './snowvillesmallkit.js';
 import { DOT } from './snowvilletales.js';
 import { CELLS as PREV } from './snowvillesmall20.js';
 export const FEEDER = PREV; export const CELLS = PREV + 1; // (pass 21's atlas cell, after pass 20's)
@@ -13,8 +13,7 @@ export const SMALL21 = Object.freeze({ id: 'east1', side: 0.45, out: 0.4, hang: 
 const WOOD = [0.2, 0.05, 0.04]; const SEED = [0.7, 0.58, 0.28];
 /** Where the feeder hangs (world x, y of its centre, z, and the wall's outward normal). Pure. */
 export function feederSpot() {
-  const K = SMALL21; const c = P.COTTAGES.find((k) => k.id === K.id); const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); const lx = K.side * c.w; const lz = c.d / 2 + K.out;
-  const x = c.x + lx * co + lz * s; const z = c.z - lx * s + lz * co; return { x, z, y: P.snowY(c.x, c.z) + c.h * K.hang, nx: s, nz: co, rx: co, rz: -s };
+  const K = SMALL21; const c = cott(K.id); const w = toWorld(c, K.side * c.w, c.d / 2 + K.out); w.y = P.snowY(c.x, c.z) + c.h * K.hang; return w;
 }
 
 /** Draw pass 21's cell (64 px, from x = FEEDER * 64): a hanging feeder, facing the viewer. */
@@ -23,7 +22,7 @@ export function drawSmall21Cells(g) {
   at(FEEDER, () => { L(32, 0, 32, 20, 1.6, 150); T([14, 24, 32, 12, 50, 24], 235); T([19, 26, 45, 26, 45, 52, 19, 52], 255); T([24, 31, 40, 31, 40, 48, 24, 48], 90); E(32, 55, 20, 3.4, 210); });
 }
 
-export function small21Count(rung = 'high') { return createSmall21({ put: () => {}, rung, dry: true }).count; }
+export const small21Count = count(createSmall21);
 export function createSmall21({ put, rung = 'high', motion = true, dry = false }) {
   const nS = rung === 'lite' ? 1 : SMALL21.seeds; const N = 1 + nS;
   const st = { count: N, shown: { all: 0 }, pos: { x: 0, y: 0, z: 0 } };

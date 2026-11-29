@@ -17,6 +17,22 @@ import { POOLS as PLAN_POOLS } from './lighthouseplan.js';
 import { atlasTex, patchAtlas, KIND } from './lighthousesprites.js';
 import { bus } from '../events.js';
 import { drawNight, nightAt, NT } from './lighthousenight.js';
+import { drawDetail32, D32 } from './lighthousedetail32.js'; // pass 32: an owl on the cottage ridge at night
+import { drawDetail33, D33 } from './lighthousedetail33.js'; // pass 33: a snail on the lawn by day
+import { drawDetail34, D34 } from './lighthousedetail34.js'; // pass 34: a dragonfly over the lawn by day
+import { drawDetail35, D35 } from './lighthousedetail35.js'; // pass 35: a robin hopping on the lawn by day
+import { drawDetail37, D37 } from './lighthousedetail37.js'; // pass 37: a ladybird on a grass blade by day
+import { drawDetail36, D36 } from './lighthousedetail36.js'; // pass 36: a frog sitting and leaping on the lawn at dusk
+import { drawDetail31, D31 } from './lighthousedetail31.js'; // pass 31: a hedgehog on the lawn; the duck hen turns round
+import { drawDetail30, D30 } from './lighthousedetail30.js'; // pass 30: a duck hen and her ducklings on the strand; the atlas's second row
+import { drawDetail29, D29 } from './lighthousedetail29.js'; // pass 29: the keeper feeding the gulls, shells washing up, the dew web's strands
+import { drawDetail28, D28 } from './lighthousedetail28.js'; // pass 28: a starfish ring, a paper boat, a dew web
+import { drawDetail27, D27 } from './lighthousedetail27.js'; // pass 27: a crab's tracks, rain drops in the beam, a climber chalking up the pinnacle
+import { drawDetail26, D26 } from './lighthousedetail26.js'; // pass 26: geese in a V, a gull and a chip, flying fish
+import { drawDetail25, D25 } from './lighthousedetail25.js'; // pass 25: a boat home at dusk, plankton sparks, a stray dog, the tern's splash ring
+import { drawDetail24, D24 } from './lighthousedetail24.js'; // pass 24: a sailor mending a net, a diving tern, a bell buoy
+import { drawDetail23, D23 } from './lighthousedetail23.js'; // pass 23: a cat's prints in the wet sand, swallows, far heat lightning
+import { drawDetail22, D22 } from './lighthousedetail22.js'; // pass 22: puffins, a seal pup, a far kite-surfer, a dawn mist
 import { drawDetail21, D21 } from './lighthousedetail21.js'; // pass 21: crabs sparring, a postal boat, a rare aurora
 import { drawDetail20, D20 } from './lighthousedetail20.js'; // pass 20: fishing nets, a night ship, a rare kite
 import { drawDetail19, D19 } from './lighthousedetail19.js'; // pass 19: the lamplighter, a boat being mended, a sandcastle
@@ -54,9 +70,13 @@ export function ferryAt(t, still = false) {
   const ph = (t + 70) % TD.ferryEvery; return { on: ph < TD.ferrySpan, k: ph / TD.ferrySpan };
 }
 
-export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, wx = null, shoot = null, whale = null, turtle = null, balloon = null, heron = null, otter = null, rabbit = null, mend = null, ship = null, kite = null, duel = null, post = null, aurora = null, chicks = null, fledge = null, seed = null, reducedMotion = false, lite = false, bottle = null, season = null } = /** @type {any} */ ({})) {
+const DETAILS = [NT, D15, D16, D17, D18, D19, D20, D21, D22, D23, D24, D25, D26, D27, D28, D29, D30, D31, D32, D33, D34, D35, D36, D37]; // (every pass's pooled slots: add the new pass here)
+/** The pooled point counts of the tide module { solid, glow } for a rung: the base plus every pass's own. Pure. */
+export const slots = (lite) => ({ solid: (lite ? 32 : 64) + DETAILS.reduce((a, d) => a + (lite ? d.solidLite : d.solid), 0), glow: (lite ? 10 : 22) + DETAILS.reduce((a, d) => a + (lite ? d.glowLite : d.glow), 0) });
+
+export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, wx = null, shoot = null, whale = null, turtle = null, balloon = null, heron = null, otter = null, rabbit = null, mend = null, ship = null, kite = null, duel = null, post = null, aurora = null, puffin = null, pup = null, surf = null, mist = null, sailor = null, tern = null, buoy = null, boat = null, plankton = null, dog = null, geese = null, gullchip = null, fish = null, trail = null, drops = null, climber = null, cluster = null, paper = null, web = null, duck = null, hog = null, owl = null, snail = null, dragon = null, robin = null, frog = null, lady = null, feed = null, shells = null, prints = null, swallows = null, heat = null, chicks = null, fledge = null, seed = null, reducedMotion = false, lite = false, bottle = null, season = null } = /** @type {any} */ ({})) {
   const motion = !reducedMotion; const frozen = clock === 'off'; const gy = (x, z) => (ground?.y ? ground.y(x, z) : 0);
-  const NS = (lite ? 32 : 64) + (lite ? NT.solidLite + D15.solidLite + D16.solidLite + D17.solidLite + D18.solidLite + D19.solidLite + D20.solidLite + D21.solidLite : NT.solid + D15.solid + D16.solid + D17.solid + D18.solid + D19.solid + D20.solid + D21.solid); const NG = (lite ? 10 : 22) + (lite ? NT.glowLite + D15.glowLite + D16.glowLite + D17.glowLite + D18.glowLite + D19.glowLite + D20.glowLite + D21.glowLite : NT.glow + D15.glow + D16.glow + D17.glow + D18.glow + D19.glow + D20.glow + D21.glow); const N = NS + NG;
+  const { solid: NS, glow: NG } = slots(lite); const N = NS + NG;
   const cold = season === 'winter'; // (in winter the keeper's hat and scarf hang on the line instead: lighthouseseasons.js)
   const ref = { v: 0, level: 0.5 }; // v: -1 low .. 1 high, read by the sea's foam (lighthousealive.js)
   const st = { hour: Number.isFinite(+hour) ? +hour : 12, tide: 0.5, day: dayAt(12), ferry: 0, horned: -1, bottle: 0, bottleOn: bottle === 'now' || bottleWalk(seed), meowAt: -99, counts: { horn: 0, meow: 0, sweep: 0, wish: 0, whale: 0, puff: 0, tap: 0, hop: 0, mend: 0 }, night: { d: 0, pass: 0, wished: false }, shoot: 0, whale: 0, hearth: 0, d15: { sang: false } };
@@ -130,6 +150,39 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
     gw += drawDetail20({ put, st, t, hour: st.hour, motion, lite, wx, seed, gy, ship, kite, frozen });
     // pass 21: crabs sparring, a postal boat, a rare aurora (lighthousedetail21.js)
     gw += drawDetail21({ put, st, t, hour: st.hour, motion, lite, wx, seed, gy, tideLevel: st.tide, duel, post, aurora, frozen });
+    // pass 22: puffins, a seal pup, a far kite-surfer, a dawn mist (lighthousedetail22.js)
+    gw += drawDetail22({ put, st, t, hour: st.hour, motion, lite, wx, seed, gy, tideLevel: st.tide, season, puffin, pup, surf, mist, frozen });
+    // pass 23: a cat's prints in the wet sand, swallows, far heat lightning (lighthousedetail23.js)
+    gw += drawDetail23({ put, st, t, hour: st.hour, motion, lite, wx, seed, gy, tideLevel: st.tide, season, prints, swallows, heat, frozen });
+    // pass 24: a sailor mending a net, a diving tern, a bell buoy (lighthousedetail24.js)
+    const ring = { s: 0, x: 0, z: 0, k: 0 };
+    gw += drawDetail24({ put, st, ring, t, hour: st.hour, motion, lite, wx, seed, gy, season, sailor, tern, buoy, frozen });
+    // pass 25: a boat home at dusk, plankton in the surf, a stray dog, the tern's splash ring (lighthousedetail25.js)
+    gw += drawDetail25({ put, t, hour: st.hour, motion, lite, wx, seed, gy, boat, plankton, dog, ring, frozen });
+    // pass 26: geese in a V, a gull stealing a chip, flying fish (lighthousedetail26.js)
+    gw += drawDetail26({ put, t, hour: st.hour, motion, lite, wx, seed, gy, season, geese, gullchip, fish, frozen });
+    // pass 27: a crab's tracks, rain drops catching the beam, a climber on the pinnacle (lighthousedetail27.js)
+    gw += drawDetail27({ put, t, hour: st.hour, motion, lite, wx, seed, gy, tideLevel: st.tide, view, trail, drops, climber, frozen });
+    // pass 28: a starfish ring, a paper boat, a dew web (lighthousedetail28.js)
+    gw += drawDetail28({ put, t, hour: st.hour, motion, lite, wx, seed, gy, tideLevel: st.tide, cluster, paper, web, frozen });
+    // pass 29: the keeper feeding the gulls, shells washing up, the web's strands (lighthousedetail29.js)
+    gw += drawDetail29({ put, t, hour: st.hour, motion, lite, wx, seed, gy, tideLevel: st.tide, feed, shells, web, frozen });
+    // pass 30: a duck hen and her ducklings (lighthousedetail30.js)
+    gw += drawDetail30({ put, t, hour: st.hour, motion, lite, wx, seed, gy, tideLevel: st.tide, duck, frozen, cam: view?.cam });
+    // pass 31: a hedgehog on the lawn (lighthousedetail31.js)
+    gw += drawDetail31({ put, t, hour: st.hour, motion, lite, wx, seed, gy, hog, cold, frozen, cam: view?.cam });
+    // pass 32: an owl on the cottage ridge (lighthousedetail32.js)
+    gw += drawDetail32({ put, t, nt: nightAt(st.hour), motion, lite, wx, seed, owl, frozen });
+    // pass 33: a snail on the lawn (lighthousedetail33.js)
+    gw += drawDetail33({ put, t, hour: st.hour, motion, lite, wx, seed, gy, snail, cold, frozen });
+    // pass 34: a dragonfly over the lawn (lighthousedetail34.js)
+    gw += drawDetail34({ put, t, hour: st.hour, motion, lite, wx, seed, gy, dragon, cold, frozen, cam: view?.cam });
+    // pass 35: a robin hopping on the lawn (lighthousedetail35.js)
+    gw += drawDetail35({ put, t, hour: st.hour, motion, lite, wx, seed, gy, robin, frozen, cam: view?.cam });
+    // pass 37: a ladybird on a grass blade (lighthousedetail37.js)
+    gw += drawDetail37({ put, t, hour: st.hour, motion, lite, wx, seed, gy, lady, cold, frozen });
+    // pass 36: a frog on the lawn at dusk (lighthousedetail36.js)
+    gw += drawDetail36({ put, t, hour: st.hour, motion, lite, wx, seed, gy, frog, frozen, cam: view?.cam });
     // the shared caps: the ferry raises the surprise level, the additive points count in the glow budget
     try { sound?.hearth?.(st.hearth); } catch { /* optional */ }
     const cp = sound?.caps; if (cp) { cp.raise('surprise', Math.max(st.ferry * 0.5, st.shoot * 0.6, st.whale * 0.5, (st.turtle || 0) * 0.4, (st.balloon || 0) * 0.4, (st.otter || 0) * 0.4, (st.rabbit || 0) * 0.3, (st.fledge || 0) * 0.3)); cp.glow('tide', gw); }

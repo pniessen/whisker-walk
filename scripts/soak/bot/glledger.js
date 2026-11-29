@@ -43,8 +43,10 @@
     if (dn) { total[nk] += dn; s.mine[nk] += dn; }
     touch();
   }
+  const big = []; // leak hunting: the large texture allocations since the last read (size and where from), see M.gl.takeBig
   function setTexLevel(gl, tex, key, bytes) {
     if (!tex) return;
+    if (bytes >= 3145728 && big.length < 400) big.push({ key, bytes, stack: String(new Error().stack || '').split('\n').slice(3, 14).map((l) => l.replace(/^\s*at\s+/, '').replace(/\(?https?:\/\/[^/]+/, '(').replace(/bot\.js\?cfg=[^:)]*/, 'bot.js')).join(' | ') });
     const s = st(gl);
     let r = info.get(tex);
     if (!r) { r = { levels: {}, mips: false, bytes: 0 }; info.set(tex, r); add(s, 'tex', 0, 1); }
@@ -166,6 +168,7 @@
 
   M.gl = {
     total,
+    takeBig() { const b = big.slice(); big.length = 0; return b; },
     summary() {
       return { liveBytes: live(), textureBytes: total.tex, bufferBytes: total.buf, renderbufferBytes: total.rb, textures: total.texN, buffers: total.bufN, renderbuffers: total.rbN, peakBytes: total.peak, contexts: total.ctxs, lost: total.lost };
     },

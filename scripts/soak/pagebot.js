@@ -266,23 +266,35 @@
   function travelStep() {
     // returns true while it is driving the menus
     if (plan.travelling === 0) return false;
-    if (homeUp()) {
+    if (homeUp() || visible($('#homebase'))) {
       if (plan.travelling === 1) { // open Change place
         if (clickEl($('[data-dr-sheet="places"]'))) { plan.travelling = 2; return true; }
         plan.travelling = 0; return false;
       }
       if (plan.travelling === 2) {
-        const opts = [...document.querySelectorAll('[data-dr-place],[data-dr-map-place]')].filter((el) => !el.classList.contains('locked') && !el.classList.contains('cant'));
-        if (opts.length) {
-          const el = opts[Math.floor(rnd() * opts.length)];
-          note('travel', el.getAttribute('data-dr-place') || el.getAttribute('data-dr-map-place') || '?');
-          el.click();
-          state.places += 1;
+        // the world map: a tap on a place opens its card, and the card's Go here button (class wm-card-go) is what changes place
+        const go = $('.wm-card-go[data-dr-place]');
+        if (go) { note('travel', go.getAttribute('data-dr-place') || '?'); go.click(); state.places += 1; plan.travelling = 3; return true; }
+        const bad = (el) => el.classList.contains('locked') || el.classList.contains('cant');
+        let opts = [...document.querySelectorAll('[data-dr-place],[data-dr-map-place]')].filter((el) => !bad(el) && !el.classList.contains('wm-card-go'));
+        // cfg.tour (soak.mjs SOAK_TOUR=a,b,c): a fixed rotation of places instead of a random one
+        if (cfg.tour && cfg.tour.length) {
+          const want = cfg.tour[(state.tourAt = (state.tourAt || 0) + (plan.tourTries ? 0 : 1)) % cfg.tour.length];
+          const hit = opts.filter((el) => (el.getAttribute('data-dr-place') || el.getAttribute('data-dr-map-place')) === want);
+          if (hit.length) opts = hit;
         }
+        plan.tourTries = (plan.tourTries || 0) + 1;
+        if (opts.length && plan.tourTries < 8) {
+          const el = opts[Math.floor(rnd() * opts.length)];
+          if (el.click) el.click(); else el.dispatchEvent(new MouseEvent('click', { bubbles: true })); // a map place is an SVG element
+          if (!el.hasAttribute('data-dr-map-place')) { note('travel', el.getAttribute('data-dr-place') || '?'); state.places += 1; plan.travelling = 3; plan.tourTries = 0; }
+          return true;
+        }
+        plan.tourTries = 0;
         plan.travelling = 3; return true;
       }
     }
-    return plan.travelling > 0;
+    return plan.travelling > 0 && plan.travelling < 3;
   }
 
   // ---- one tick -----------------------------------------------------------------------
@@ -303,14 +315,14 @@
     }
     state.diag = readDiag();
 
-    if (homeUp()) {
+    if (homeUp() || (plan.travelling > 0 && visible($('#homebase')))) { // a Change place sheet hides #btn-start but is still the home base
       const wasHome = state.phase === 'home';
       state.phase = 'home';
       stopMove();
       if (!wasHome) fire('home'); // a module (bot/cycle.js) counts the return and may hold the bot still for the sampler
       if (state.holdUntil && Date.now() < state.holdUntil) return; // held at home while Node samples after a GC
       if (travelStep()) return;
-      if (plan.travelling === 3) { plan.travelling = 0; if (clickEl($('#hb-back, #hb-home'))) return; }
+      if (plan.travelling === 3) { plan.travelling = 0; if (clickEl($('#hb-back, #hb-home, .hb-back'))) return; }
       if (state.step % 12 === 0) { clickEl($('#btn-start')); mark('explorePressed'); }
       return;
     }
@@ -325,7 +337,7 @@
             plan.wantHome = false;
             // the leak plant needs MANY quick returns home: a change of place loads a whole new area (a minute under software GL),
             // so it goes home and straight back to the same place instead
-            if (homeBtn) { homeBtn.click(); plan.travelling = cfg.plant === 'leak' ? 0 : 1; return; }
+            if (homeBtn) { homeBtn.click(); plan.travelling = (cfg.plant === 'leak' || cfg.stay) ? 0 : 1; return; }
           }
           press(BTN.START, 3); // the pad resumes, as the game does for a real pad
           plan.resumeAt = t + 1500;
@@ -337,7 +349,7 @@
       }
       return;
     }
-    if (!hudUp()) { state.phase = 'loading'; return; }
+    if (!hudUp()) { state.phase = 'loading'; if (state.step % 300 === 0) note('loading', (document.body.innerText || '').replace(/\s+/g, ' ').slice(0, 160) + ' | ' + [...document.body.children].map((e) => e.id + (e.className ? '.' + String(e.className).slice(0, 20) : '')).join(',').slice(0, 160)); return; }
     if (state.phase !== 'walk') { state.phase = 'walk'; fire('walkStart'); }
     fire('tick', t);
 

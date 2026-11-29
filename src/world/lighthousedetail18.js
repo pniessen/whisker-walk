@@ -11,8 +11,7 @@
 import { KIND } from './lighthousesprites.js';
 import { GULL_ROCK, PINNACLE, COTTAGE, POOLS, PLATEAU_Y } from './lighthouseplan.js';
 
-const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+import { sst, hash } from './lighthousemath.js';
 export const D18 = Object.freeze({ solid: 9, glow: 2, solidLite: 2, glowLite: 0, hopAt: 24, hopLen: 6, fledgeEvery: 6 });
 const VANE = Object.freeze({ x: COTTAGE.x + COTTAGE.w / 2 - 0.7, z: COTTAGE.z, y: PLATEAU_Y + 2.5 + 1.72 + 0.12 + 0.9 }); // on the ridge's east end, clear of the chimney
 const CHICKS = Object.freeze([[GULL_ROCK, -0.3, 0.4], [GULL_ROCK, 0.05, -0.5], [PINNACLE, -0.3, 0.4]]); // [rock, dx, dz]

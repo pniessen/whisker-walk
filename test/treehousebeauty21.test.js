@@ -33,7 +33,7 @@ for (const when of [new Date(2026, 5, 15, 12, 0), new Date(2026, 5, 15, 22, 0), 
 
   it('adds no triangle, mesh or caster; one art Points of twenty-one slots', () => {
     const r = measureWithLife(build); expect(r.whole.meshes).toBe(23); expect(r.whole.casters).toBe(1); expect(r.whole.triangles).toBe(60413);
-    const m = mk('high', false, 1, 12.5); expect(art(m).geometry.attributes.aCell.count).toBe(21); expect(N.ART.frog).toBe(20); expect(m.scene.children.length).toBe(5);
+    const m = mk('high', false, 1, 12.5); expect(art(m).geometry.attributes.aCell.count).toBe(N.ART.slots); expect(N.ART.frog).toBe(20); expect(m.scene.children.length).toBe(5);
   });
 
   it('the lit jars glow with four glow slots, strongly but under full alpha', () => {

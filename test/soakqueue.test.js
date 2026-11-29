@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { adaptLanes, boxLimits, checkHost, clampThrottle, isAppleSilicon, loadBoxes } from '../scripts/soak/box.mjs';
 import { buildNight, degradeLane, laneMinutes, markDone, newQueue, nextJob, recordResult, reuseQueue, runMinutes, HEAVY, LEAK_SET } from '../scripts/soak/queue.mjs';
 import { cleanChromeTmp, dropEndPngs, enforceCap, heartbeatStale, nightKey, rotateLog } from '../scripts/soak/hygiene.mjs';
-import { evalPlant, selfTestPlan, selfTestVerdict } from '../scripts/soak/selftest.mjs';
+import { evalPlant, EXPERIMENTAL_PLANTS, RETRY_PLANTS, selfTestPlan, selfTestVerdict } from '../scripts/soak/selftest.mjs';
 import { jobArgs, parseNightArgs, parseUpdateFailed, resolveBuilds } from '../scripts/soak-night.mjs';
 import { ALL_PLACES } from '../scripts/soak/save.mjs';
 
@@ -256,6 +256,12 @@ describe('soak self-test', () => {
     expect(evalPlant({ plant: 'lose', mustNotBeFatal: true }, { status: 'crash', verdict: 'red' }).caught).toBe(false);
     expect(selfTestVerdict([{ plant: 'a', caught: true }, { plant: 'b', caught: false }])).toMatchObject({ ok: false, missed: ['b'], blind: true });
     expect(selfTestVerdict([{ plant: 'a', caught: true }]).ok).toBe(true);
+    const exp = selfTestVerdict([{ plant: 'throw', caught: true }, { plant: 'stuck', caught: false }]);
+    expect(exp).toMatchObject({ ok: true, missed: [], experimentalMissed: ['stuck'] });
+    expect(exp.note).toMatch(/stuck/);
+    expect(selfTestVerdict([{ plant: 'stuck', caught: false }, { plant: 'leak', caught: false }])).toMatchObject({ ok: false, missed: ['leak'], experimentalMissed: ['stuck'] });
+    expect(EXPERIMENTAL_PLANTS.has('stuck') && !EXPERIMENTAL_PLANTS.has('leak')).toBe(true);
+    expect(RETRY_PLANTS.has('leak')).toBe(true);
   });
 });
 

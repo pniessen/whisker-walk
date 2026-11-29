@@ -213,7 +213,7 @@ export async function runSoak(opts, log = console.log) {
     }
 
     const glWatch = createGlWatch({ lane: opts.gpu, faultsF3: () => faults?.injected.has('F3') ?? false });
-    const deadline = started + opts.minutes * 60e3;
+    let deadline = started + opts.minutes * 60e3;
     const planted = new Set();
     const plantOnce = async (what, fn) => { if (planted.has(what)) return; planted.add(what); await fn(); };
     const eventLog = []; // every bot event, for warnings
@@ -225,7 +225,7 @@ export async function runSoak(opts, log = console.log) {
       if (o) log(`HARNESS box-overloaded: ${c.kind} reclassified (${o.message})`);
       return o ?? c;
     };
-    while (Date.now() < deadline && !crash) {
+    while (Date.now() < deadline && !crash && !(opts.plant === 'stuck' && infos.some((i) => i.kind === RECOVERED_KIND))) {
       await sleep(POLL_MS);
       // what the fault runner found (a walk not picked up again) and what the emulated kill did
       for (const pr of faults?.takeProblems() ?? []) {
@@ -317,7 +317,7 @@ export async function runSoak(opts, log = console.log) {
         else if (plant === 'egress') await plantOnce('egress', () => evalIn(tab, "fetch('https://example.invalid/soak-egress').catch(() => {}); undefined"));
         else if (plant === 'crash') await plantOnce('crash', () => { tab.send('Page.crash').catch(() => {}); });
         else if (plant === 'lose') await plantOnce('lose', async () => { expectReload(30e3); await evalIn(tab, '__soakM.faults.run("F3", { restoreS: 1 })'); log('plant lose: one context loss (the game reloads once and picks the walk up)'); });
-        else if (plant === 'stuck') await plantOnce('stuck', async () => { log('plant stuck: two context losses 15 s apart (the designed stuck notice, then recovery)'); (async () => { await faults.injectLoss(); await sleep(12e3); await faults.injectLoss(); })().catch(() => {}); });
+        else if (plant === 'stuck') await plantOnce('stuck', async () => { log('plant stuck: two context losses 15 s apart (the designed stuck notice, then recovery)'); deadline = Math.max(deadline, Date.now() + 15e3 + 90e3); /* after the losses wait up to 90 s for the notice and the recovery */ (async () => { await faults.injectLoss(); await sleep(12e3); await faults.injectLoss(); })().catch(() => {}); });
         else if (plant === 'leak') await plantOnce('leak', () => log('plant leak: the page keeps 4 MB and a 1024x1024 texture per return home'));
       }
       if (!walkSeen && Date.now() - started > LOAD_TIMEOUT) { crash = { kind: 'never-started', message: `no walk after ${LOAD_TIMEOUT / 1000} s (phase ${r.phase})`, entries: [] }; break; }

@@ -225,12 +225,8 @@ c=M(c,vec3(.9,.5,.15),(E(u,vec2(40.5,3.86),vec2(.065,.05),0.)+D(u,vec2(40.5,3.97
 vec2 g=u-vec2(41.18,3.68);float rr=length(g);
 c=M(c,rr<.057?vec3(.9,.25,.25):rr<.084?vec3(.95,.8,.2):vec3(.3,.5,.9),r*step(g.y,.02)*step(.03,rr)*step(rr,.11));
 c=M(c,vec3(.8,.15,.15),D(u,vec2(39.7,3.92),.012)+D(u,vec2(40.52,4.1),.012)+D(u,vec2(41.18,3.88),.012));}
-if(up&&abs(p.y-2.42)<.05&&abs(p.x-43.)<1.5&&abs(p.z-7.)<1.1){vec2 d=q-vec2(43.,7.),e=d/vec2(1.25,.85);float dd=abs(length(e)-1.)*.9,ag=atan(d.y,d.x);
-c=M(c,vec3(.62,.38,.18),(1.-smoothstep(.09,.105,dd))*step(fract(ag*6.),.5));c=M(c,vec3(.9,.92,.97),1.-smoothstep(.014,.026,abs(dd-.055)));
-for(int i=0;i<3;i++){float f=float(i),th=tm*.45-f*.42+.6,tg=atan(.85*cos(th),-1.25*sin(th));vec2 ps=vec2(43.+1.25*cos(th),7.+.85*sin(th)),fw=vec2(cos(tg),sin(tg));
-vec3 cc=i==0?vec3(.95,.1,.08):i==1?vec3(.1,.42,.98):vec3(1.,.82,.08);vec2 sz=vec2(i==0?.17:.15,.105);
-c=M(c,vec3(.1,.08,.1),E(q,ps,sz+.02,tg)*.9);c=M(c,cc,E(q,ps,sz,tg));c=M(c,mix(cc,vec3(1.),.55),E(q,ps+vec2(-fw.y,fw.x)*.03,sz*vec2(.75,.4),tg)*.8);
-if(i==0){c=M(c,vec3(.08),D(q,ps+fw*.08,.035));for(int k=1;k<4;k++){float g=float(k);c=M(c,vec3(1.),D(q,ps-fw*(.12+.1*g)+vec2(-fw.y,fw.x)*.03*sin(tm*3.+g),.05-.008*g)*(.95-.2*g));}}}}
+if(up&&abs(p.y-2.42)<.05&&abs(p.x-43.)<1.5&&abs(p.z-7.)<1.1){vec2 d=q-vec2(43.,7.);float dd=abs(length(d/vec2(1.22,.92))-1.)*.9,ag=atan(d.y,d.x);
+c=M(c,vec3(.62,.38,.18),(1.-smoothstep(.09,.105,dd))*step(fract(ag*6.),.5));c=M(c,vec3(.9,.92,.97),1.-smoothstep(.014,.026,abs(dd-.055)));}
 if(uNight>0.&&up&&abs(p.y-.55)<.07&&abs(p.x-18.6)<.85&&abs(p.z-3.)<.5){vec2 d=(q-vec2(18.55,3.05))/1.5;float k=smoothstep(.2,.7,uNight),bd=E(d,vec2(0.),vec2(.34,.23)*(1.+.035*sin(tm*1.7)),.25),bl=B(d,vec2(0.,-.01),vec2(.43,.26));
 c=M(c,vec3(.96,.88,.7),bl*k*.92);c=M(c,vec3(.78,.3,.28),(B(d,vec2(0.,-.2),vec2(.43,.025))+B(d,vec2(0.,.17),vec2(.43,.025)))*bl*k);
 c=M(c,vec3(.9,.5,.2),bd*k);c=M(c,vec3(1.,.74,.4),E(d,vec2(-.03,.02),vec2(.22,.12),.25)*bd*k);c=M(c,vec3(.5,.24,.1),(L(d,vec2(-.2,-.1),vec2(.1,.12),.03)+L(d,vec2(-.12,-.15),vec2(.17,.06),.03))*bd*k*.8);

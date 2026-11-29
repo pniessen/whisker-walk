@@ -107,7 +107,7 @@ export function createSlots17(i0, rung, h) {
           if (w < 1) put(iFi + 1, lp.x + 0.25 * lp.dir, g(lp.x, lp.z) + P.RIVER_DEPTH + 0.03, lp.z, 0.8 + 1.4 * w, 0.5 * (1 - w) * (1 - w) * seen, cell.ring); else hide(iFi + 1);
         } else { hide(iFi); if (V17.fish[r] > 1) hide(iFi + 1); }
       }
-      for (let j = 0; j < nAnt; j++) { const an = antLeafAt(t, j, nAnt, !mo); const a = an.a * base * (1 - 0.5 * clamp01(rain)); if (a > 0.03) put(iAn + j, an.x, g(an.x, an.z) + 0.1 + (mo ? 0.015 * Math.sin(t * 6 + j * 2) : 0), an.z, 0.8, a, cell.leaf, 1); else hide(iAn + j); }
+      for (let j = 0; j < nAnt; j++) { const an = antLeafAt(t, j, nAnt, !mo); const a = an.a * base * (1 - 0.5 * clamp01(rain)); if (a > 0.03) put(iAn + j, an.x, g(an.x, an.z) + 0.1 + (mo ? 0.015 * Math.sin(t * 6 + j * 2) : 0), an.z, 1.7, a, cell.carry, 1); else hide(iAn + j); }
       if (V17.morpho[r]) {
         const p = day.p; const k = Math.floor(t / 420 + 0.12); const u = mo && morphoDay(k, h.seed) ? morphoProgress(p) : -1; const dry = 1 - clamp01(rain * 1.4);
         if (u < 0 || dry < 0.05 || day.night > 0.5) hide(iMo);

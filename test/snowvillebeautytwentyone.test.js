@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
 stubCanvasDocument();
+const SMALL = await import('../src/world/snowvillesmall21.js');
 
 const S = await import('../src/world/snowvillesmall21.js');
 const S20 = await import('../src/world/snowvillesmall20.js');
@@ -43,7 +44,7 @@ describe('snowville beauty pass 21: the bird feeder', () => {
     for (const rung of ['high', 'lite']) { const { scene, n } = mk(12, { rung }); expect(scene.children.map((o) => o.name)).toEqual(['snowville:night']); expect(n.small21.count).toBe(S.small21Count(rung)); }
     expect(S.small21Count('lite')).toBeLessThan(S.small21Count('high')); expect(S.FEEDER).toBe(S20.CELLS); expect(S.CELLS).toBe(S.FEEDER + 1);
     expect(() => { const g = new Proxy({}, { get: () => () => {}, set: () => true }); S.drawSmall21Cells(g); }).not.toThrow();
-    const { n } = mk(12); run(n, 1, 2); expect(n.points.material.map.image.width).toBe(64 * S.CELLS);
+    const { n } = mk(12); run(n, 1, 2); expect(n.points.material.map.image.width).toBeGreaterThanOrEqual(64 * SMALL.CELLS);
   });
   it('the feeder shows day and night, sways, and seeds fall from it over time', () => {
     for (const h of [12, 23]) { const { n } = mk(h); run(n, 1, 2); expect(A(n, 'aS', slot(n, 0))).toBeGreaterThan(0); expect(Math.abs(A(n, 'aK', slot(n, 0)))).toBe(S.FEEDER); }

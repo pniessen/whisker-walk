@@ -13,8 +13,7 @@
 import { KIND } from './lighthousesprites.js';
 import { drawWhale16 } from './lighthousedetail16.js';
 
-const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+import { sst, hash } from './lighthousemath.js';
 const band = (h, a, b, f) => sst((h - a) / f) * sst((b - h) / f);
 export const D15 = Object.freeze({ solid: 20, glow: 26, solidLite: 12, glowLite: 8, whaleAt: 55, whaleLen: 7, whaleEvery: 6 });
 /** The pass's bigger little things (the older sizes were 1.25, 1.7, 1.5, 0.62, 0.42, 0.62, 1.5): used by the tide and night modules. */

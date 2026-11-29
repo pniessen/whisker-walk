@@ -38,7 +38,7 @@ for (const when of [new Date(2026, 5, 15, 12, 0), new Date(2026, 5, 15, 22, 0), 
   it('one atlas Points of twelve slots: a CanvasTexture (never a DataTexture), normal blend, no caster, same arrays frame after frame, freed on dispose', () => {
     for (let sd = 0; sd < 4; sd++) {
       const m = mk('high', false, sd, { now: DEC24 }, 12.5); const p = art(m); expect(p.isPoints).toBe(true); expect(p.castShadow).toBe(false); expect(p.material.blending).toBe(THREE.NormalBlending);
-      expect(p.material.map.isCanvasTexture).toBe(true); expect(p.material.map.isDataTexture).toBeFalsy(); expect(p.geometry.attributes.aCell.count).toBe(21);
+      expect(p.material.map.isCanvasTexture).toBe(true); expect(p.material.map.isDataTexture).toBeFalsy(); expect(p.geometry.attributes.aCell.count).toBe(N.ART.slots);
       const before = [p.geometry.attributes.position.array, p.geometry.attributes.color.array, p.geometry.attributes.aCell.array];
       for (let t = 0; t < 120; t += 0.1) m.fest.update(t, 0.1, WALK);
       expect([p.geometry.attributes.position.array, p.geometry.attributes.color.array, p.geometry.attributes.aCell.array]).toEqual(before); // (same objects)

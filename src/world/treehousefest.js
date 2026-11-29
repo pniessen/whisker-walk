@@ -147,9 +147,12 @@ function paintFolk(g) { // a villager (pass 14): a ginger cat in a blue coat and
   g.fillStyle = '#c0607a'; g.beginPath(); g.moveTo(61, 52); g.lineTo(67, 52); g.lineTo(64, 56); g.fill(); // the nose
   g.strokeStyle = '#d8822f'; g.lineWidth = 3; for (const x of [58, 64, 70]) { g.beginPath(); g.moveTo(x, 22); g.lineTo(x, 29); g.stroke(); } // forehead stripes
 }
-function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's painted lives): 0 flying squirrel, 1 butterfly open, 2 butterfly folded, 3 hummingbird, 4 caterpillar arched, 5 caterpillar flat, 6 straw hive, 7 bee, 8 jay, 9 envelope, 10 hedgehog walking, 11 hedgehog curled; pass 20: 12 jar by day, 13 jar lit with fireflies, 14 squirrel upright with an acorn, 15 squirrel digging, 16 snail, 17 earth mound; pass 21: 18 dragonfly, 19 tree frog sitting, 20 tree frog with its throat swollen
-  g.clearRect(0, 0, 2688, 128); g.lineJoin = 'round'; g.lineCap = 'round';
-  const at = (c, fn) => { g.save(); g.translate(c * 128, 0); fn(); g.restore(); };
+function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's painted lives): 0 flying squirrel, 1 butterfly open, 2 butterfly folded, 3 hummingbird, 4 caterpillar arched, 5 caterpillar flat, 6 straw hive, 7 bee, 8 jay, 9 envelope, 10 hedgehog walking, 11 hedgehog curled; pass 20: 12 jar by day, 13 jar lit with fireflies, 14 squirrel upright with an acorn, 15 squirrel digging, 16 snail, 17 earth mound; pass 21: 18 dragonfly, 19 tree frog sitting, 20 tree frog with its throat swollen; pass 22: 21 pale moth, wings spread; pass 24: 25 a chickadee, 26 two mice at a stump table with acorn-cap cups, 27 a leaf (pale, tinted by its point), 28 the leaf turned edge-on; pass 25: 29 a cocoa mug with marshmallows on a ledge, 30 a dewy spiderweb, 31 a hooded night walker holding a lantern; pass 26 (row two): 32 a hawk's shadow, 33 and 34 a berry bush (summer, autumn), 35 a twig nest; pass 27: 37 tandem dragonflies, 38 an owlet, 39 the owlet with wings spread; pass 29: 43 a snowflake, 44 a glowing toadstool; pass 30: 45 a rabbit sitting up, 46 nibbling, 47 mid-leap; pass 28: 40 a far hot-air balloon, 41 and 42 a cardinal (perched, wings up), 36 a bluebird with a twig; pass 23: 22 and 23 a pinwheel on a stake (two turns, a half-step apart), 24 a woodpecker chick in its hole with its beak wide
+  g.clearRect(0, 0, 4096, 256); g.lineJoin = 'round'; g.lineCap = 'round';
+  const at = (c, fn) => { g.save(); g.translate((c % 32) * 128, (c >> 5) * 128); fn(); g.restore(); };
+  const dot = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  const eli = (x, y, rx, ry, rot, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); g.fill(); };
+  const ln = (c, w, x, y, x2, y2) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); };
   const blob = (fn, fill, line = '#3a2418', w = 3) => { g.beginPath(); fn(); g.fillStyle = fill; g.fill(); g.lineWidth = w; g.strokeStyle = line; g.stroke(); };
   at(0, () => { // seen from below and a little ahead: the membrane out like a kite, four paws, a round head with huge dark eyes, a long flat tail trailing down
     for (const sd of [-1, 1]) { const X = (x) => 64 + sd * (64 - x); // mirror helper: x given for the left side
@@ -157,62 +160,62 @@ function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's 
       g.strokeStyle = '#b9a07c'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(50), 60); g.lineTo(X(12), 48); g.moveTo(X(50), 80); g.lineTo(X(24), 88); g.stroke(); // its folds
       blob(() => g.ellipse(X(8), 34, 7, 6, 0, 0, TAU), '#8a6a4c'); blob(() => g.ellipse(X(26), 98, 8, 6, 0, 0, TAU), '#8a6a4c'); } // the four paws
     blob(() => { g.moveTo(52, 90); g.quadraticCurveTo(40, 112, 54, 126); g.lineTo(74, 126); g.quadraticCurveTo(88, 112, 76, 90); g.closePath(); }, '#8f7456'); // the flat feathery tail
-    g.strokeStyle = '#c4aa86'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(64, 96); g.lineTo(64, 122); g.stroke();
+    ln('#c4aa86', 2.5, 64, 96, 64, 122);
     blob(() => g.ellipse(64, 72, 15, 24, 0, 0, TAU), '#b8946c'); blob(() => g.ellipse(64, 78, 9, 16, 0, 0, TAU), '#f2e4cc', '#b8946c', 1.5); // the body and its pale belly
     blob(() => g.arc(64, 38, 16, 0, TAU), '#c9a77e'); blob(() => g.arc(51, 26, 6, 0, TAU), '#c9a77e'); blob(() => g.arc(77, 26, 6, 0, TAU), '#c9a77e'); // the head and two round ears
     g.fillStyle = '#e6a0a0'; g.beginPath(); g.arc(51, 26, 2.6, 0, TAU); g.arc(77, 26, 2.6, 0, TAU); g.fill();
     g.fillStyle = '#1c1210'; g.beginPath(); g.ellipse(57, 38, 5, 6.4, 0, 0, TAU); g.ellipse(71, 38, 5, 6.4, 0, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(58.5, 36, 1.8, 0, TAU); g.arc(72.5, 36, 1.8, 0, TAU); g.fill(); // big dark eyes
-    g.fillStyle = '#d27f86'; g.beginPath(); g.ellipse(64, 46, 2.4, 1.8, 0, 0, TAU); g.fill(); });
+    eli(64, 46, 2.4, 1.8, 0, '#d27f86'); });
   at(1, () => { for (const sd of [-1, 1]) { const X = (x) => 64 + sd * x; // wings open: two orange upper, two smaller lower, dark edge, pale spots
       blob(() => { g.moveTo(64, 62); g.quadraticCurveTo(X(46), 8, X(42), 36); g.quadraticCurveTo(X(40), 56, 64, 66); g.closePath(); }, '#f08a24', '#2a1608', 2.5);
       blob(() => { g.moveTo(64, 66); g.quadraticCurveTo(X(40), 62, X(34), 84); g.quadraticCurveTo(X(24), 100, 64, 74); g.closePath(); }, '#f7b03a', '#2a1608', 2.5);
       g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(X(30), 30, 3, 0, TAU); g.arc(X(25), 84, 2.4, 0, TAU); g.fill(); }
     blob(() => g.ellipse(64, 66, 3, 15, 0, 0, TAU), '#2a1608', '#2a1608', 1); g.strokeStyle = '#2a1608'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(63, 50); g.lineTo(55, 40); g.moveTo(65, 50); g.lineTo(73, 40); g.stroke(); }); // the body and feelers
   at(2, () => { blob(() => g.ellipse(58, 62, 9, 24, -0.15, 0, TAU), '#f08a24', '#2a1608', 2.5); blob(() => g.ellipse(69, 66, 7, 19, 0.2, 0, TAU), '#f7b03a', '#2a1608', 2.5); // wings folded up: two narrow ones
-    g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(58, 52, 2.4, 0, TAU); g.fill(); blob(() => g.ellipse(64, 70, 2.6, 13, 0, 0, TAU), '#2a1608', '#2a1608', 1); });
+    dot(58, 52, 2.4, '#fff6dc'); blob(() => g.ellipse(64, 70, 2.6, 13, 0, 0, TAU), '#2a1608', '#2a1608', 1); });
   at(3, () => { // a hummingbird from the side, facing left: a green back, a ruby throat, a long thin beak, and a pale blur of wing
-    g.fillStyle = 'rgba(210,240,230,0.7)'; g.beginPath(); g.ellipse(74, 40, 30, 11, -0.9, 0, TAU); g.fill(); g.beginPath(); g.ellipse(84, 44, 26, 9, -0.35, 0, TAU); g.fill(); // the wing blur
+    eli(74, 40, 30, 11, -0.9, 'rgba(210,240,230,0.7)'); g.beginPath(); g.ellipse(84, 44, 26, 9, -0.35, 0, TAU); g.fill(); // the wing blur
     blob(() => { g.moveTo(88, 62); g.lineTo(112, 84); g.lineTo(98, 88); g.lineTo(82, 74); g.closePath(); }, '#1f8a6a'); // the tail
     blob(() => g.ellipse(76, 66, 20, 12, 0.4, 0, TAU), '#2fb584'); blob(() => g.arc(52, 58, 11, 0, TAU), '#2fb584'); // the body and the head
-    g.fillStyle = '#d82a44'; g.beginPath(); g.ellipse(56, 66, 7, 5, 0.3, 0, TAU); g.fill(); // the ruby throat
-    g.strokeStyle = '#2a1a14'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(42, 56); g.lineTo(8, 50); g.stroke(); g.fillStyle = '#10100e'; g.beginPath(); g.arc(49, 55, 2.2, 0, TAU); g.fill(); }); // beak and eye
+    eli(56, 66, 7, 5, 0.3, '#d82a44'); // the ruby throat
+    ln('#2a1a14', 2.4, 42, 56, 8, 50); dot(49, 55, 2.2, '#10100e'); }); // beak and eye
   const seg = (xs, ys, rs, fill) => { for (let i = xs.length - 1; i >= 0; i--) blob(() => g.arc(xs[i], ys[i], rs[i], 0, TAU), i === 0 ? '#e3b13a' : fill, '#24401a', 2.2); };
-  at(4, () => { seg([42, 52, 63, 74, 85], [70, 54, 48, 54, 70], [9, 9, 9, 9, 9], '#7fcf4a'); g.fillStyle = '#1a1a14'; g.beginPath(); g.arc(39, 67, 1.8, 0, TAU); g.fill(); g.strokeStyle = '#24401a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(40, 61); g.lineTo(35, 54); g.stroke(); }); // arched
-  at(5, () => { seg([32, 44, 56, 68, 80, 92], [66, 66, 66, 66, 66, 66], [9, 9, 9, 9, 9, 8], '#7fcf4a'); g.fillStyle = '#1a1a14'; g.beginPath(); g.arc(29, 63, 1.8, 0, TAU); g.fill(); g.strokeStyle = '#24401a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(31, 58); g.lineTo(26, 51); g.stroke(); }); // stretched flat
-  at(6, () => { g.strokeStyle = '#6a4a2a'; g.lineWidth = 3; g.beginPath(); g.moveTo(64, 4); g.lineTo(64, 24); g.stroke(); // a straw skep hanging by a cord: four bands, a dark door
+  at(4, () => { seg([42, 52, 63, 74, 85], [70, 54, 48, 54, 70], [9, 9, 9, 9, 9], '#7fcf4a'); dot(39, 67, 1.8, '#1a1a14'); ln('#24401a', 1.6, 40, 61, 35, 54); }); // arched
+  at(5, () => { seg([32, 44, 56, 68, 80, 92], [66, 66, 66, 66, 66, 66], [9, 9, 9, 9, 9, 8], '#7fcf4a'); dot(29, 63, 1.8, '#1a1a14'); ln('#24401a', 1.6, 31, 58, 26, 51); }); // stretched flat
+  at(6, () => { ln('#6a4a2a', 3, 64, 4, 64, 24); // a straw skep hanging by a cord: four bands, a dark door
     const band = (y, w, h, c) => blob(() => g.ellipse(64, y, w, h, 0, 0, TAU), c, '#7a5418', 2.5);
     band(98, 36, 13, '#d9a43c'); band(80, 33, 14, '#e2b04a'); band(62, 28, 14, '#d9a43c'); band(44, 21, 13, '#e6b958'); band(30, 11, 8, '#d9a43c');
     g.strokeStyle = '#a97a22'; g.lineWidth = 2; for (const y of [71, 89]) { g.beginPath(); g.moveTo(64 - 31, y); g.quadraticCurveTo(64, y + 9, 64 + 31, y); g.stroke(); }
-    g.fillStyle = '#2a1608'; g.beginPath(); g.ellipse(64, 96, 8, 6, 0, 0, TAU); g.fill(); });
+    eli(64, 96, 8, 6, 0, '#2a1608'); });
   at(7, () => { g.fillStyle = 'rgba(230,245,255,0.85)'; g.strokeStyle = '#7a8a9a'; g.lineWidth = 1.5; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(64 + sd * 8, 50, 8, 14, sd * 0.5, 0, TAU); g.fill(); g.stroke(); }
     blob(() => g.ellipse(64, 70, 15, 11, 0, 0, TAU), '#f2c230', '#2a1608', 2.5); g.fillStyle = '#2a1608'; for (const x of [58, 67]) g.fillRect(x, 60, 4, 20); // a round striped bee, wings up
     blob(() => g.arc(46, 70, 7, 0, TAU), '#2a1608', '#2a1608', 1); g.beginPath(); g.moveTo(79, 70); g.lineTo(86, 70); g.stroke(); });
   at(8, () => { blob(() => { g.moveTo(92, 66); g.lineTo(122, 84); g.lineTo(116, 92); g.lineTo(88, 78); g.closePath(); }, '#2a5aa6'); // a blue jay from the side, facing left, a letter in its beak
     blob(() => g.ellipse(76, 66, 24, 14, -0.2, 0, TAU), '#4a8ae0'); blob(() => g.ellipse(70, 74, 15, 7, -0.2, 0, TAU), '#f4f0e8', '#4a8ae0', 1.5);
-    blob(() => g.ellipse(84, 46, 9, 24, 0.7, 0, TAU), '#2a5aa6'); g.strokeStyle = '#f4f0e8'; g.lineWidth = 2; g.beginPath(); g.moveTo(80, 36); g.lineTo(92, 52); g.stroke(); // the raised wing, one pale bar
+    blob(() => g.ellipse(84, 46, 9, 24, 0.7, 0, TAU), '#2a5aa6'); ln('#f4f0e8', 2, 80, 36, 92, 52); // the raised wing, one pale bar
     blob(() => g.arc(50, 54, 12, 0, TAU), '#4a8ae0'); blob(() => { g.moveTo(52, 44); g.lineTo(60, 26); g.lineTo(62, 46); g.closePath(); }, '#2a5aa6'); // the head and its crest
-    g.strokeStyle = '#1a1a1e'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(40, 62); g.quadraticCurveTo(52, 70, 62, 64); g.stroke(); g.fillStyle = '#10100e'; g.beginPath(); g.arc(47, 51, 2.4, 0, TAU); g.fill(); // the necklace and the eye
+    g.strokeStyle = '#1a1a1e'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(40, 62); g.quadraticCurveTo(52, 70, 62, 64); g.stroke(); dot(47, 51, 2.4, '#10100e'); // the necklace and the eye
     blob(() => { g.moveTo(40, 54); g.lineTo(26, 58); g.lineTo(40, 60); g.closePath(); }, '#1a1a1e', '#1a1a1e', 1); }); // the beak (the letter in it is the next cell, a separate point)
   at(9, () => { blob(() => g.rect(40, 50, 48, 30), '#fffaf0', '#8a7a5a', 2.5); g.strokeStyle = '#8a7a5a'; g.lineWidth = 2; g.beginPath(); g.moveTo(40, 50); g.lineTo(64, 68); g.lineTo(88, 50); g.stroke();
-    g.fillStyle = '#d8584a'; g.beginPath(); g.arc(64, 66, 4, 0, TAU); g.fill(); });
+    dot(64, 66, 4, '#d8584a'); });
   const hog = (curl) => { const spines = (cx, cy, rx, ry, a0, a1, n, len, c) => { g.strokeStyle = c; g.lineWidth = 2.4; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; const x = cx + rx * Math.cos(a); const y = cy + ry * Math.sin(a); g.beginPath(); g.moveTo(x, y); g.lineTo(x + len * Math.cos(a), y + len * Math.sin(a)); g.stroke(); } };
     if (curl) { spines(64, 70, 26, 24, 0, TAU, 26, 11, '#3a2818'); blob(() => g.ellipse(64, 70, 28, 25, 0, 0, TAU), '#6e4e30', '#3a2818', 2.5); spines(64, 70, 18, 16, 0, TAU, 14, 8, '#a8845c'); blob(() => g.ellipse(52, 84, 8, 5, 0, 0, TAU), '#e0c090', '#3a2818', 1.8); return; }
     spines(70, 66, 26, 22, Math.PI, TAU, 24, 11, '#3a2818'); blob(() => g.ellipse(70, 70, 29, 22, 0, Math.PI, TAU + 0.2), '#6e4e30', '#3a2818', 2.5); spines(70, 70, 17, 14, Math.PI, TAU, 12, 8, '#a8845c');
     blob(() => { g.moveTo(44, 72); g.quadraticCurveTo(28, 78, 14, 86); g.lineTo(46, 90); g.closePath(); }, '#e0c090', '#3a2818', 2.2); g.fillStyle = '#1a1210'; g.beginPath(); g.arc(14, 85, 3, 0, TAU); g.arc(33, 78, 2, 0, TAU); g.fill(); // snout, nose and eye
     for (const x of [50, 82]) blob(() => g.ellipse(x, 91, 7, 4, 0, 0, TAU), '#e0c090', '#3a2818', 1.8); };
   at(10, () => hog(false)); at(11, () => hog(true));
-  const jar = (lit) => { g.strokeStyle = '#6a4a2a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(64, 2); g.lineTo(64, 40); g.stroke(); // a jam jar hung by a cord from the rail
+  const jar = (lit) => { ln('#6a4a2a', 2.5, 64, 2, 64, 40); // a jam jar hung by a cord from the rail
     blob(() => g.roundRect(46, 46, 36, 46, 8), lit ? 'rgba(244,250,130,0.92)' : 'rgba(196,224,226,0.5)', '#5a6a6a', 2.2); blob(() => g.rect(48, 38, 32, 9), '#b8873a', '#5a3c18', 2);
-    for (const [x, y] of [[56, 62], [70, 56], [62, 76], [73, 80], [54, 84]]) { if (lit) { g.fillStyle = 'rgba(190,230,40,0.75)'; g.beginPath(); g.arc(x, y, 5.5, 0, TAU); g.fill(); } g.fillStyle = lit ? '#fffbc0' : '#2a3a28'; g.beginPath(); g.arc(x, y, lit ? 2.8 : 1.6, 0, TAU); g.fill(); } };
+    for (const [x, y] of [[56, 62], [70, 56], [62, 76], [73, 80], [54, 84]]) { if (lit) { dot(x, y, 5.5, 'rgba(190,230,40,0.75)'); } dot(x, y, lit ? 2.8 : 1.6, lit ? '#fffbc0' : '#2a3a28'); } };
   at(12, () => jar(false)); at(13, () => jar(true));
   at(14, () => { g.strokeStyle = '#3a2418'; blob(() => g.ellipse(100, 70, 12, 30, 0.35, 0, TAU), '#c47a42'); // squirrel upright, facing left, an acorn in its paws: the big curled tail behind
     blob(() => g.ellipse(76, 80, 18, 24, -0.15, 0, TAU), '#b0683a'); blob(() => g.ellipse(70, 84, 10, 16, -0.15, 0, TAU), '#ecd2a6', '#b0683a', 1.5);
     blob(() => g.arc(60, 50, 13, 0, TAU), '#b0683a'); blob(() => { g.moveTo(62, 40); g.lineTo(70, 28); g.lineTo(72, 42); g.closePath(); }, '#8a4a28');
-    g.fillStyle = '#10100e'; g.beginPath(); g.arc(55, 48, 2.4, 0, TAU); g.fill(); g.beginPath(); g.arc(48, 55, 2, 0, TAU); g.fill();
+    dot(55, 48, 2.4, '#10100e'); g.beginPath(); g.arc(48, 55, 2, 0, TAU); g.fill();
     blob(() => g.ellipse(52, 72, 6, 7, 0.3, 0, TAU), '#9a6a2a', '#3a2418', 1.8); blob(() => g.ellipse(52, 66, 6.5, 3.5, 0, Math.PI, TAU), '#6a4a22', '#3a2418', 1.4); });
   at(15, () => { blob(() => g.ellipse(100, 58, 11, 30, -0.4, 0, TAU), '#c47a42', '#3a2418', 3); // squirrel crouched, head down, paws digging: the tail an arch above
     blob(() => g.ellipse(78, 78, 24, 15, -0.2, 0, TAU), '#b0683a', '#3a2418', 3); blob(() => g.arc(50, 90, 12, 0, TAU), '#b0683a', '#3a2418', 3); blob(() => { g.moveTo(52, 80); g.lineTo(56, 68); g.lineTo(62, 82); g.closePath(); }, '#8a4a28', '#3a2418', 2);
-    g.fillStyle = '#10100e'; g.beginPath(); g.arc(46, 88, 2.2, 0, TAU); g.fill(); g.strokeStyle = '#3a2418'; g.lineWidth = 3; g.beginPath(); g.moveTo(40, 100); g.lineTo(30, 106); g.moveTo(46, 102); g.lineTo(38, 110); g.stroke();
+    dot(46, 88, 2.2, '#10100e'); g.strokeStyle = '#3a2418'; g.lineWidth = 3; g.beginPath(); g.moveTo(40, 100); g.lineTo(30, 106); g.moveTo(46, 102); g.lineTo(38, 110); g.stroke();
     g.fillStyle = '#6a4a2c'; for (const [x, y] of [[26, 100], [20, 94], [30, 92], [16, 104]]) { g.beginPath(); g.arc(x, y, 2.2, 0, TAU); g.fill(); } });
   at(16, () => { blob(() => { g.moveTo(22, 84); g.quadraticCurveTo(48, 70, 84, 84); g.quadraticCurveTo(100, 90, 98, 96); g.lineTo(22, 96); g.closePath(); }, '#cdbb98', '#6a5a3e', 2.2); // a snail, facing left: a soft body, two eye stalks and a spiral shell
     g.strokeStyle = '#6a5a3e'; g.lineWidth = 2; g.beginPath(); g.moveTo(26, 82); g.lineTo(22, 68); g.moveTo(32, 80); g.lineTo(34, 66); g.stroke(); g.fillStyle = '#1a1410'; for (const [x, y] of [[22, 66], [34, 64]]) { g.beginPath(); g.arc(x, y, 2.4, 0, TAU); g.fill(); }
@@ -222,15 +225,142 @@ function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's 
   at(18, () => { g.save(); g.translate(64, 64); // a dragonfly seen from the side, facing left: a long jointed body, a round head with big eyes, four glassy wings fanned up and down
     const wing = (x, y, rot) => blob(() => g.ellipse(x, y, 30, 8, rot, 0, TAU), 'rgba(214,236,246,0.62)', '#4a6a7a', 1.8);
     wing(2, -14, -0.35); wing(18, -15, -0.18); wing(4, 14, 0.35); wing(20, 15, 0.18);
-    g.strokeStyle = '#1e6a9a'; g.lineWidth = 7; g.beginPath(); g.moveTo(-30, 0); g.lineTo(52, 2); g.stroke(); g.strokeStyle = '#142a40'; g.lineWidth = 2.5; for (let x = -10; x < 50; x += 12) { g.beginPath(); g.moveTo(x, -3); g.lineTo(x, 5); g.stroke(); }
-    blob(() => g.arc(-34, 0, 9, 0, TAU), '#2a9a8a', '#14403a', 2.2); g.fillStyle = '#1a2a30'; g.beginPath(); g.arc(-38, -3, 4, 0, TAU); g.fill(); g.fillStyle = '#e8f6ff'; g.beginPath(); g.arc(-39, -4, 1.3, 0, TAU); g.fill(); g.restore(); });
+    ln('#1e6a9a', 7, -30, 0, 52, 2); g.strokeStyle = '#142a40'; g.lineWidth = 2.5; for (let x = -10; x < 50; x += 12) { g.beginPath(); g.moveTo(x, -3); g.lineTo(x, 5); g.stroke(); }
+    blob(() => g.arc(-34, 0, 9, 0, TAU), '#2a9a8a', '#14403a', 2.2); dot(-38, -3, 4, '#1a2a30'); dot(-39, -4, 1.3, '#e8f6ff'); g.restore(); });
   const frog = (puff) => { g.strokeStyle = '#2a4a1c'; blob(() => g.ellipse(84, 98, 20, 11, -0.4, 0, TAU), '#5e9a34', '#2a4a1c', 2.5); // a tree frog sitting, facing left: folded thigh, plump body, big head, gold-ringed eyes
     blob(() => g.ellipse(68, 86, 26, 20, 0, 0, TAU), '#6fae3c', '#2a4a1c', 2.5); blob(() => g.ellipse(70, 92, 15, 11, 0, 0, TAU), '#e8e4b8', '#8a8a5a', 1.5);
     blob(() => g.ellipse(42, 78, 17, 13, 0, 0, TAU), '#78b844', '#2a4a1c', 2.5);
-    for (const [x, y] of [[36, 63], [49, 62]]) { blob(() => g.arc(x, y, 7, 0, TAU), '#d8a830', '#2a4a1c', 2); g.fillStyle = '#10100e'; g.beginPath(); g.arc(x - 1, y, 3.2, 0, TAU); g.fill(); }
+    for (const [x, y] of [[36, 63], [49, 62]]) { blob(() => g.arc(x, y, 7, 0, TAU), '#d8a830', '#2a4a1c', 2); dot(x - 1, y, 3.2, '#10100e'); }
     if (puff) blob(() => g.ellipse(32, 92, 10, 9, 0, 0, TAU), '#f4e8c0', '#9a8a5a', 1.8); g.strokeStyle = '#2a4a1c'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(28, 78); g.quadraticCurveTo(36, 83, 46, 80); g.stroke();
     g.strokeStyle = '#4e8a2c'; g.lineWidth = 5; g.beginPath(); g.moveTo(52, 100); g.lineTo(44, 108); g.moveTo(94, 108); g.lineTo(104, 112); g.stroke(); g.fillStyle = '#c8e070'; for (const [x, y] of [[42, 109], [47, 110], [106, 113], [100, 113]]) { g.beginPath(); g.arc(x, y, 3, 0, TAU); g.fill(); } };
+  const pin = (rot) => { g.save(); g.translate(64, 46); ln('#7a5a34', 6, 0, 0, 0, 80); g.rotate(rot); const col = ['#e8483a', '#f2c83a', '#3a7ad8', '#f4f0e0']; for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2); blob(() => { g.moveTo(0, 0); g.lineTo(32, -2); g.quadraticCurveTo(34, 26, 4, 28); g.closePath(); }, col[i], '#4a3018', 2); g.restore(); } g.restore(); dot(64, 46, 4.5, '#7a5a34'); }; // pass 23: a pinwheel on its stake
   at(19, () => frog(false)); at(20, () => frog(true));
+  at(21, () => { for (const m of [-1, 1]) { blob(() => { g.moveTo(64, 62); g.quadraticCurveTo(64 + m * 44, 22, 64 + m * 48, 56); g.quadraticCurveTo(64 + m * 40, 72, 64, 66); }, '#e8e0cc', '#6a5a44', 2); blob(() => { g.moveTo(64, 68); g.quadraticCurveTo(64 + m * 34, 62, 64 + m * 34, 90); g.quadraticCurveTo(64 + m * 14, 86, 64, 72); }, '#d4c8ac', '#6a5a44', 2); dot(64 + m * 30, 48, 4.5, '#8a6a44'); g.strokeStyle = '#6a5a44'; g.lineWidth = 2; g.beginPath(); g.moveTo(64, 54); g.quadraticCurveTo(64 + m * 8, 36, 64 + m * 16, 34); g.stroke(); }
+    blob(() => g.ellipse(64, 70, 5, 16, 0, 0, TAU), '#b8a888', '#5a4a34', 2); });
+  at(22, () => pin(0)); at(23, () => pin(Math.PI / 4));
+  at(24, () => { g.translate(64, 64); g.scale(1.4, 1.4); g.translate(-64, -80); blob(() => g.ellipse(64, 84, 30, 36, 0, 0, TAU), '#2a1a0e', '#7a5a38', 4); blob(() => g.ellipse(64, 78, 21, 20, 0, 0, TAU), '#e6d8a0', '#6a5a34', 2.2); // a woodpecker chick in a round hole: a downy head, a red tuft, shut eyes, a big open beak
+    blob(() => { g.moveTo(52, 60); g.lineTo(64, 48); g.lineTo(76, 60); g.closePath(); }, '#d63a2a', '#7a1a10', 2); g.strokeStyle = '#3a2a14'; g.lineWidth = 2.4; for (const x of [55, 73]) { g.beginPath(); g.moveTo(x - 4, 74); g.quadraticCurveTo(x, 78, x + 4, 74); g.stroke(); }
+    blob(() => { g.moveTo(46, 88); g.lineTo(64, 70); g.lineTo(82, 88); g.closePath(); }, '#e0743a', '#7a3a14', 2); blob(() => { g.moveTo(52, 88); g.lineTo(64, 78); g.lineTo(76, 88); g.closePath(); }, '#f2a0a0', '#a0505a', 1.5); });
+  at(25, () => { blob(() => { g.moveTo(80, 70); g.lineTo(112, 92); g.lineTo(106, 98); g.lineTo(76, 82); g.closePath(); }, '#6a6a72', '#2a2a30', 2); // a chickadee seen from the side, facing left: a black cap and bib, a white cheek, a grey back, a buff flank, a short dark beak
+    blob(() => g.ellipse(66, 74, 26, 19, 0.15, 0, TAU), '#8c8c96', '#2a2a30', 2.4); blob(() => g.ellipse(62, 82, 17, 10, 0.1, 0, TAU), '#e8c89a', '#a08058', 1.5);
+    blob(() => g.arc(44, 58, 15, 0, TAU), '#f4f2ee', '#2a2a30', 2.4); g.fillStyle = '#1a1a1e'; g.beginPath(); g.arc(44, 58, 15, Math.PI * 1.02, Math.PI * 1.98); g.lineTo(44, 55); g.closePath(); g.fill(); g.beginPath(); g.ellipse(46, 71, 8, 6, 0, 0, TAU); g.fill();
+    dot(40, 56, 2.4, '#fff'); dot(40, 56, 1.4, '#10100e'); blob(() => { g.moveTo(30, 58); g.lineTo(21, 60); g.lineTo(30, 63); g.closePath(); }, '#2a2a30', '#2a2a30', 1);
+    g.strokeStyle = '#a07a3a'; g.lineWidth = 2.4; for (const x of [58, 70]) { g.beginPath(); g.moveTo(x, 90); g.lineTo(x - 2, 104); g.stroke(); } });
+  at(26, () => { blob(() => { g.moveTo(52, 98); g.lineTo(76, 98); g.lineTo(80, 118); g.lineTo(48, 118); g.closePath(); }, '#8a6038', '#4a3018', 2.4); blob(() => g.ellipse(64, 98, 30, 8, 0, 0, TAU), '#c89a62', '#4a3018', 2.4); // a stump table with two mice sitting at it and acorn-cap cups of tea
+    for (const m of [-1, 1]) { const X = (x) => 64 + m * x; blob(() => g.ellipse(X(46), 94, 11, 16, 0, 0, TAU), '#a6968a', '#4a3a30', 2.2); blob(() => g.ellipse(X(41), 100, 6, 9, 0, 0, TAU), '#e8dccc', '#8a7a6a', 1.2);
+      blob(() => g.arc(X(38), 70, 11, 0, TAU), '#b4a498', '#4a3a30', 2.2); blob(() => g.arc(X(46), 60, 6.5, 0, TAU), '#b4a498', '#4a3a30', 2); blob(() => g.arc(X(31), 60, 5.5, 0, TAU), '#b4a498', '#4a3a30', 2); dot(X(46), 60, 3.2, '#e8a0a8'); dot(X(31), 60, 2.8, '#e8a0a8');
+      dot(X(33), 69, 1.8, '#10100e'); dot(X(28), 74, 1.8, '#d27f86'); g.strokeStyle = '#4a3a30'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(28), 74); g.lineTo(X(17), 72); g.stroke();
+      g.strokeStyle = '#d8a8a8'; g.lineWidth = 3; g.beginPath(); g.moveTo(X(52), 100); g.quadraticCurveTo(X(60), 110, X(68), 104); g.stroke(); } // (the tails)
+    for (const x of [44, 84]) { blob(() => { g.moveTo(x - 10, 88); g.quadraticCurveTo(x, 104, x + 10, 88); g.closePath(); }, '#9a6a34', '#4a3018', 2); blob(() => g.ellipse(x, 88, 10, 3.2, 0, 0, TAU), '#e8d4a0', '#7a5a2a', 1.6); } // the acorn caps and their tea
+  });
+  at(27, () => { g.translate(64, 64); g.rotate(-0.5); blob(() => { g.moveTo(0, -40); g.quadraticCurveTo(26, -22, 24, 6); g.quadraticCurveTo(18, 30, 0, 38); g.quadraticCurveTo(-18, 30, -24, 6); g.quadraticCurveTo(-26, -22, 0, -40); }, '#f6ecd4', '#a08058', 2.4); // a leaf, pale so the point's colour tints it: veins and a stalk
+    g.strokeStyle = '#b89868'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -34); g.lineTo(0, 42); for (const y of [-16, -2, 12, 24]) { g.moveTo(0, y); g.lineTo(-13, y - 8); g.moveTo(0, y); g.lineTo(13, y - 8); } g.stroke(); });
+  at(28, () => { g.translate(64, 64); g.rotate(0.9); blob(() => { g.moveTo(0, -36); g.quadraticCurveTo(7, -14, 6, 8); g.quadraticCurveTo(4, 26, 0, 34); g.quadraticCurveTo(-4, 26, -6, 8); g.quadraticCurveTo(-7, -14, 0, -36); }, '#e8d6b0', '#a08058', 2.2); }); // the leaf turned edge-on
+  at(29, () => { blob(() => { g.rect(14, 100, 100, 12); }, '#a07a4a', '#4a3018', 2.4); blob(() => { g.moveTo(40, 58); g.lineTo(84, 58); g.lineTo(80, 100); g.lineTo(44, 100); g.closePath(); }, '#d8584a', '#5a2018', 2.6); // a cocoa mug on the hut's ledge: red mug, a handle, a brown top with two marshmallows
+    g.strokeStyle = '#5a2018'; g.lineWidth = 6; g.beginPath(); g.arc(88, 78, 12, -1.4, 1.4); g.stroke(); g.strokeStyle = '#d8584a'; g.lineWidth = 3; g.beginPath(); g.arc(88, 78, 12, -1.4, 1.4); g.stroke();
+    blob(() => g.ellipse(62, 58, 22, 6, 0, 0, TAU), '#6a3a22', '#3a2010', 2); blob(() => g.ellipse(54, 55, 7, 5, 0, 0, TAU), '#fff6ea', '#a08a74', 1.6); blob(() => g.ellipse(70, 56, 6, 4.5, 0, 0, TAU), '#fff6ea', '#a08a74', 1.6);
+    dot(54, 80, 4, '#fff0e0'); dot(66, 84, 3, '#fff0e0'); });
+  at(30, () => { const C = [64, 62]; const pt = (a, r) => [C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r * 0.9]; const web = (col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (let k = 0; k < 9; k++) { const q = pt(k * TAU / 9 + 0.2, 52); g.moveTo(C[0], C[1]); g.lineTo(q[0], q[1]); }
+      for (const r of [14, 26, 38, 50]) for (let k = 0; k <= 9; k++) { const q = pt(k * TAU / 9 + 0.2, r * (1 - 0.04 * (k % 2))); if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.stroke(); }; // a dewy orb web: spokes and rings, a dark underlay for bright backgrounds, then silver, then beads of dew
+    web('rgba(70,78,96,0.6)', 5); web('#eef2fa', 2.6); g.strokeStyle = '#8a94a8'; g.lineWidth = 2; g.beginPath(); g.moveTo(C[0], C[1]); g.lineTo(14, 6); g.moveTo(C[0], C[1]); g.lineTo(118, 10); g.stroke();
+    for (const [a, r] of [[0.2, 26], [1.6, 38], [2.9, 26], [4.1, 50], [5.2, 38], [0.9, 50], [3.6, 14], [5.9, 14]]) { const q = pt(a, r); dot(q[0], q[1], 4.2, '#7a8ca8'); dot(q[0], q[1], 3.2, '#f4f8ff'); dot(q[0] - 1, q[1] - 1, 1.2, '#fff'); } });
+  at(31, () => { blob(() => { g.moveTo(64, 12); g.quadraticCurveTo(88, 20, 90, 50); g.lineTo(100, 112); g.lineTo(28, 112); g.lineTo(38, 50); g.quadraticCurveTo(40, 20, 64, 12); g.closePath(); }, '#2e4a5a', '#101c24', 2.8); // a firefly keeper: a hooded night walker in a teal cloak, a pale face, a long arm holding a lantern out
+    blob(() => g.ellipse(64, 40, 12, 14, 0, 0, TAU), '#e8d4b8', '#4a3a2a', 2); dot(59, 40, 1.8, '#10100e'); dot(69, 40, 1.8, '#10100e'); g.strokeStyle = '#a0605a'; g.lineWidth = 1.6; g.beginPath(); g.arc(64, 46, 3.5, 0.2, 2.9); g.stroke();
+    blob(() => { g.moveTo(40, 100); g.lineTo(64, 90); g.lineTo(88, 100); g.lineTo(88, 108); g.lineTo(40, 108); g.closePath(); }, '#3e6a7a', '#101c24', 2); ln('#101c24', 3.2, 86, 70, 100, 66);
+    ln('#4a3a2a', 2, 104, 60, 104, 66); blob(() => { g.rect(97, 66, 14, 18); }, '#ffe08a', '#4a3018', 2.2); dot(104, 75, 4, '#fff8d0');
+    blob(() => { g.moveTo(98, 66); g.lineTo(104, 60); g.lineTo(110, 66); g.closePath(); }, '#4a3018', '#2a1a10', 1.4); });
+  at(32, () => { g.translate(64, 64); g.scale(1, 0.55); const R = [[0, -24], [10, -18], [26, -14], [60, -6], [56, 2], [46, 0], [44, 8], [34, 6], [30, 14], [16, 12], [10, 40]]; // a hawk's shadow from above, squashed so it lies on the ground: wings out, fanned tail
+    for (const [w, a] of [[10, 0.2], [5, 0.35], [0, 1]]) { g.beginPath(); R.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); [...R].reverse().forEach(([x, y]) => g.lineTo(-x, y)); g.closePath(); g.fillStyle = `rgba(20,20,30,${a})`; g.fill(); if (w) { g.strokeStyle = `rgba(20,20,30,${a})`; g.lineWidth = w; g.stroke(); } } });
+  for (const [c, ripe] of [[33, 0], [34, 1]]) at(c, () => { for (const [x, y, r] of [[40, 92, 24], [90, 94, 22], [66, 84, 28], [56, 68, 20], [80, 66, 20]]) { dot(x, y, r + 2, '#24501f'); dot(x, y, r, '#3f7a3a'); } for (const [x, y] of [[50, 62], [84, 60], [66, 76]]) dot(x, y, 9, '#58a04c'); // a leafy bush; the berries redden as the year goes (a mix in summer, all deep red in autumn)
+    [[44, 86], [60, 70], [74, 92], [88, 74], [52, 100], [70, 62], [96, 92], [36, 76], [80, 82]].forEach(([x, y], i) => { const col = ripe ? (i % 2 ? '#b0182e' : '#7a1840') : ['#c8283a', '#9ad06a', '#e89aa0'][i % 3]; dot(x, y, 6.2, '#3a1018'); dot(x, y, 5, col); dot(x - 1.5, y - 1.6, 1.4, '#ffffffc0'); }); });
+  at(35, () => { blob(() => g.ellipse(64, 92, 38, 15, 0, 0, TAU), '#8a6238', '#3a2210', 2.6); blob(() => g.ellipse(64, 87, 26, 8, 0, 0, TAU), '#4a3018', '#2a1a0c', 2); g.strokeStyle = '#5a3c1c'; g.lineWidth = 2.4; // a twig nest with two pale blue eggs
+    for (const [a, b, c2, d] of [[22, 96, 46, 84], [106, 96, 84, 82], [30, 88, 62, 104], [96, 90, 70, 106], [40, 80, 84, 80]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d); g.stroke(); } dot(56, 86, 5, '#9ad0e8'); dot(70, 86, 5, '#a8d8ec'); });
+  at(36, () => { blob(() => { g.moveTo(56, 66); g.lineTo(34, 30); g.lineTo(68, 58); g.closePath(); }, '#2a5fb0', '#10244a', 2.4); blob(() => { g.moveTo(40, 76); g.lineTo(14, 86); g.lineTo(40, 82); g.closePath(); }, '#2a5fb0', '#10244a', 2.2); // a bluebird flying in with a twig: wing up, orange breast
+    blob(() => g.ellipse(62, 74, 24, 12, -0.15, 0, TAU), '#3a7ad0', '#10244a', 2.6); blob(() => g.ellipse(68, 80, 13, 6, -0.15, 0, TAU), '#e8a468', '#8a5a2a', 1.6); blob(() => g.ellipse(84, 64, 10, 9, 0, 0, TAU), '#3a7ad0', '#10244a', 2.4);
+    blob(() => { g.moveTo(92, 62); g.lineTo(103, 65); g.lineTo(92, 69); g.closePath(); }, '#f0b040', '#6a4a10', 1.4); dot(86, 62, 2.2, '#111'); ln('#6a4a22', 3, 98, 67, 122, 58); });
+  at(37, () => { // pass 27: two dragonflies in tandem, joined at the tail so their bodies make one heart; four glassy wings across each
+    g.strokeStyle = '#1a4a6a'; g.lineWidth = 2; for (const k of [-1, 1]) { g.save(); g.translate(64, 108); g.scale(k, 1); g.fillStyle = 'rgba(200,236,248,0.85)';
+      for (const [y, r] of [[-62, 0.35], [-50, -0.3]]) { g.beginPath(); g.ellipse(-26, y, 27, 7, r, 0, TAU); g.fill(); g.stroke(); }
+      g.strokeStyle = '#2a8ac0'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-16, -14, -44, -34, -26, -76); g.stroke(); g.strokeStyle = '#1a4a6a'; g.lineWidth = 2; dot(-26, -80, 6.5, '#2a8ac0'); dot(-29, -81, 2, '#f0f8ff'); g.restore(); } });
+  for (const [c, wing] of [[38, 0], [39, 1]]) at(c, () => { // an owlet: fluffy body, pale belly, big yellow eyes; the second cell has its wings spread out wide
+    if (wing) for (const k of [-1, 1]) blob(() => { g.moveTo(64 + k * 14, 62); g.lineTo(64 + k * 62, 44); g.lineTo(64 + k * 58, 70); g.lineTo(64 + k * 14, 92); }, '#8a6c44', '#3a2810', 2.6);
+    blob(() => g.ellipse(64, 78, 28, 32, 0, 0, TAU), '#a8895c', '#3a2810', 2.6); blob(() => g.ellipse(64, 90, 16, 18, 0, 0, TAU), '#ddc9a0', '#6a5230', 1.6); blob(() => g.ellipse(64, 44, 27, 23, 0, 0, TAU), '#b89a6c', '#3a2810', 2.6);
+    if (!wing) for (const k of [-1, 1]) blob(() => { g.moveTo(64 + k * 24, 30); g.lineTo(64 + k * 22, 16); g.lineTo(64 + k * 10, 26); }, '#8a6c44', '#3a2810', 2);
+    for (const k of [-1, 1]) { dot(64 + k * 12, 46, 11, '#efe4c8'); dot(64 + k * 12, 46, 7.5, '#f0c030'); dot(64 + k * 12, 46, 4, '#111'); }
+    blob(() => { g.moveTo(60, 52); g.lineTo(68, 52); g.lineTo(64, 60); }, '#d8a040', '#6a4a10', 1.4); });
+  at(40, () => { // pass 28: a far hot-air balloon: a round striped envelope (red, cream, blue gores), ropes, a small wicker basket
+    g.strokeStyle = '#4a3a2a'; g.lineWidth = 2; for (const x of [50, 58, 70, 78]) { g.beginPath(); g.moveTo(x, 88); g.lineTo(x < 64 ? 58 : 70, 108); g.stroke(); }
+    blob(() => g.rect(56, 108, 16, 12), '#a8743c', '#4a2c10', 2); g.save(); g.beginPath(); g.ellipse(64, 50, 38, 42, 0, 0, TAU); g.clip();
+    ['#c0453a', '#f0e2c0', '#3a6aa8', '#f0e2c0', '#c0453a'].forEach((c, i) => { g.fillStyle = c; g.fillRect(26 + i * 15.2, 0, 15.4, 100); }); g.restore(); g.lineWidth = 2.6; g.beginPath(); g.ellipse(64, 50, 38, 42, 0, 0, TAU); g.stroke();
+    g.beginPath(); g.moveTo(34, 78); g.quadraticCurveTo(64, 94, 94, 78); g.stroke(); });
+  for (const [c, up] of [[41, 0], [42, 1]]) at(c, () => { // pass 28: a cardinal (red body, black mask, orange beak, crest); the second cell has its wings raised
+    blob(() => { g.moveTo(40, 82); g.lineTo(12, 104); g.lineTo(18, 92); g.lineTo(36, 74); g.closePath(); }, '#b02a2a', '#4a1010', 2.4); if (up) blob(() => { g.moveTo(54, 70); g.lineTo(40, 30); g.lineTo(74, 56); g.closePath(); }, '#a02424', '#4a1010', 2.4);
+    blob(() => g.ellipse(64, 78, 28, 22, -0.1, 0, TAU), '#c83a32', '#4a1010', 2.6); if (!up) blob(() => { g.moveTo(44, 78); g.lineTo(24, 90); g.lineTo(58, 90); g.closePath(); }, '#a02424', '#4a1010', 2);
+    blob(() => { g.moveTo(74, 48); g.lineTo(82, 34); g.lineTo(88, 52); g.closePath(); }, '#c83a32', '#4a1010', 2); blob(() => g.ellipse(82, 60, 16, 15, 0, 0, TAU), '#d0443a', '#4a1010', 2.6);
+    blob(() => g.ellipse(85, 62, 9, 8, 0, 0, TAU), '#2a1414', '#2a1414', 1); blob(() => { g.moveTo(94, 58); g.lineTo(106, 63); g.lineTo(94, 69); g.closePath(); }, '#e8903a', '#6a3a10', 1.6); dot(86, 58, 2.6, '#f4f0e8'); dot(87, 58, 1.4, '#111');
+    g.strokeStyle = '#5a4020'; g.lineWidth = 3; g.beginPath(); g.moveTo(60, 98); g.lineTo(60, 112); g.moveTo(72, 98); g.lineTo(72, 112); g.stroke(); });
+  at(43, () => { // pass 29: a snowflake, six arms with side branches: a blue-grey ring first, then white over it, so it reads on pale snow and on dark sky
+    for (const [w, c] of [[13, '#6f8fb8'], [6, '#f6fbff']]) { g.strokeStyle = c; g.lineWidth = w; for (let i = 0; i < 6; i++) { g.save(); g.translate(64, 64); g.rotate(i * Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -50); g.moveTo(0, -26); g.lineTo(-13, -40); g.moveTo(0, -26); g.lineTo(13, -40); g.stroke(); g.restore(); } }
+    dot(64, 64, 9, '#f6fbff'); });
+  at(44, () => { // pass 29: a glowing toadstool for the fairy ring: a soft cyan halo, a cream stem, a teal dome with pale spots
+    const gr = g.createRadialGradient(64, 82, 4, 64, 82, 60); gr.addColorStop(0, 'rgba(120,255,225,0.6)'); gr.addColorStop(1, 'rgba(120,255,225,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    blob(() => g.rect(55, 84, 18, 32), '#f2e8c8', '#6a5a3a', 2.4); blob(() => { g.moveTo(24, 90); g.quadraticCurveTo(64, 14, 104, 90); g.closePath(); }, '#2fb8a8', '#0e4a52', 3);
+    for (const [x, y, r] of [[48, 68, 6], [70, 56, 7], [86, 76, 5], [60, 80, 4]]) dot(x, y, r, '#e8fff2'); });
+  const bunny = (pose) => { // pass 30: a wild rabbit facing right; a dark rim first so it reads on pale grass and on dark ground. 0 sitting up (ears tall), 1 nibbling (head down), 2 mid-leap (stretched, ears back)
+    const R = '#a98d6e'; const L = '#c9b08c'; const E = '#3a2418';
+    if (pose === 2) {
+      blob(() => g.ellipse(62, 72, 34, 15, -0.12, 0, TAU), R, E, 3); blob(() => g.ellipse(30, 70, 12, 11, 0, 0, TAU), L, E, 2.4); // body, the white-ish tail
+      blob(() => g.ellipse(30, 92, 20, 8, -0.6, 0, TAU), R, E, 3); blob(() => g.ellipse(96, 88, 17, 6.5, 0.5, 0, TAU), R, E, 3); blob(() => g.ellipse(18, 104, 8, 5, -0.3, 0, TAU), L, E, 2); blob(() => g.ellipse(110, 98, 6, 4.5, 0.4, 0, TAU), L, E, 2); // hind and fore legs thrown out, with paws
+      blob(() => g.ellipse(94, 58, 15, 12, 0, 0, TAU), R, E, 3); blob(() => { g.moveTo(88, 50); g.quadraticCurveTo(64, 28, 50, 36); g.quadraticCurveTo(70, 46, 84, 56); g.closePath(); }, L, E, 2.4); // head, one ear laid back
+    } else {
+      const hy = pose ? 88 : 56; const hx = pose ? 94 : 86;
+      blob(() => g.ellipse(58, 88, 30, 26, 0, 0, TAU), R, E, 3); blob(() => g.ellipse(34, 96, 11, 11, 0, 0, TAU), L, E, 2.4); blob(() => g.ellipse(46, 104, 22, 9, 0, 0, TAU), L, E, 2.4); // body, tail puff, the folded hind foot
+      blob(() => g.ellipse(hx - 6, hy + 14, 9, 22, pose ? -0.5 : 0.1, 0, TAU), R, E, 2.4);
+      blob(() => g.ellipse(hx, hy, 17, 14, 0, 0, TAU), R, E, 3);
+      if (pose) { blob(() => g.ellipse(hx - 14, hy - 8, 7, 18, -1.1, 0, TAU), R, E, 2.6); blob(() => g.ellipse(hx - 10, hy - 14, 5, 12, -1.0, 0, TAU), '#d99aa0', '#d99aa0', 1); }
+      else { blob(() => g.ellipse(hx - 8, hy - 26, 7, 22, -0.15, 0, TAU), R, E, 2.6); blob(() => g.ellipse(hx - 8, hy - 26, 3.4, 15, -0.15, 0, TAU), '#d99aa0', '#d99aa0', 1); blob(() => g.ellipse(hx + 4, hy - 24, 6.5, 20, 0.3, 0, TAU), R, E, 2.6); }
+      dot(hx + 17, hy + 3, 3.2, '#c0607a'); dot(hx + 6, hy - 3, 3, '#1a1010'); dot(hx + 7, hy - 4, 1, '#fff'); // nose, eye
+      blob(() => g.ellipse(hx + 4, hy + 20, 7, 5, 0, 0, TAU), L, E, 2); // a fore paw
+    } };
+  at(45, () => bunny(0)); at(46, () => bunny(1)); at(47, () => bunny(2));
+  const tort = (tuck) => { // pass 31: a little box turtle facing right, a dark rim first so it reads on grass and earth. 48 walking (head out on a neck, four legs down), 49 tucked in (feet under the rim, a dark slit where the head went)
+    const E = '#2a1a0c'; const Sk = '#b4bf78'; const Sh = '#7a6230';
+    if (!tuck) {
+      for (const x of [26, 44, 68, 82]) blob(() => g.ellipse(x, 104, 7, 13, 0, 0, TAU), Sk, E, 2.6); blob(() => g.ellipse(10, 92, 9, 4, 0.3, 0, TAU), Sk, E, 2.2); // four legs, the little tail
+      blob(() => { g.moveTo(84, 82); g.quadraticCurveTo(96, 54, 112, 58); g.quadraticCurveTo(126, 62, 120, 78); g.quadraticCurveTo(110, 86, 96, 90); g.closePath(); }, Sk, E, 2.8); dot(113, 64, 3, '#10100e'); dot(114, 63, 1, '#fff'); // the neck and head, one eye
+    } else for (const x of [28, 52, 78]) blob(() => g.ellipse(x, 100, 9, 7, 0, 0, TAU), Sk, E, 2.2); // feet showing under the rim
+    blob(() => { g.moveTo(10, 92); g.quadraticCurveTo(8, 22, 50, 20); g.quadraticCurveTo(92, 22, 94, 92); g.closePath(); }, Sh, E, 3.6); // the dome of the shell
+    g.strokeStyle = '#33260f'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(50, 22); g.lineTo(50, 50); g.moveTo(20, 60); g.lineTo(84, 60); g.moveTo(30, 36); g.lineTo(36, 60); g.moveTo(70, 36); g.lineTo(64, 60); g.stroke();
+    eli(50, 42, 13, 9, 0, '#c4aa5a'); blob(() => g.rect(8, 84, 88, 10), '#4a3a1c', E, 2.6); if (tuck) { dot(90, 90, 4, E); dot(90, 88, 1.6, '#d8d098'); } };
+  at(48, () => tort(0)); at(49, () => tort(1));
+  const ants = (ph) => { // pass 32: three ants in file facing right, each holding a bright crumb or green leaf-piece over its head; 50 and 51 swap the legs (a walking pair of frames)
+    const E = '#1c0e08'; const B = '#a8401e';
+    [[22, '#7fd050'], [64, '#f4ecc8'], [106, '#7fd050']].forEach(([x, c], i) => { const q = (i + ph) % 2 ? 4 : -4;
+      for (const d of [-9, 0, 8]) { ln(E, 3.4, x + d, 98, x + d + q * (d === 0 ? -1 : 1), 112); ln(B, 1.6, x + d, 98, x + d + q * (d === 0 ? -1 : 1), 112); }
+      ln(E, 2.4, x + 11, 92, x + 17, 82); blob(() => g.ellipse(x - 11, 98, 9, 7, 0, 0, TAU), B, E, 2.4); blob(() => g.ellipse(x, 97, 5.5, 4.5, 0, 0, TAU), B, E, 2.2); blob(() => g.ellipse(x + 10, 95, 6, 5.5, 0, 0, TAU), B, E, 2.4);
+      ln(E, 3, x + 12, 91, x + 14, 82); blob(() => g.ellipse(x + 9, 76, 12, 6, -0.35, 0, TAU), c, E, 2.4); ln(E, 1.4, x - 1, 80, x + 19, 72); }); };
+  at(50, () => ants(0)); at(51, () => ants(1));
+  const beetle = (ph) => { // pass 33: a dung beetle (blue-black shell, pale rim) pushing a big round ball ahead of it, facing right; 52 and 53 swap the legs and turn the ball's marks
+    const E = '#14100c';
+    for (const d of [-12, -1, 10]) { const q = (d + ph * 7) % 2 ? 5 : -5; ln(E, 3.4, 36 + d, 90, 36 + d + q, 108); }
+    blob(() => g.arc(86, 76, 27, 0, TAU), '#7a5430', E, 3); const r = ph ? 0.9 : 0; for (const [a, d] of [[0.3, 15], [2.1, 12], [3.9, 17], [5.3, 9]]) dot(86 + Math.cos(a + r) * d, 76 + Math.sin(a + r) * d, 3.6, '#4a3018'); dot(78, 64, 5, '#9a7448');
+    blob(() => g.ellipse(36, 82, 24, 17, 0, 0, TAU), '#23304a', E, 3); ln('#8fa8d0', 2, 22, 72, 44, 70); blob(() => g.ellipse(58, 80, 8, 8.5, 0, 0, TAU), '#23304a', E, 3); ln(E, 2.6, 62, 90, 70, 100);
+    ln(E, 2.2, 36, 66, 36, 96); dot(63, 77, 1.8, '#f4ecc8'); };
+  at(52, () => beetle(0)); at(53, () => beetle(1));
+  const hopper = (leap) => { // pass 34: a grasshopper (green, pale wings, long hind leg) facing right: 54 sitting with the hind leg folded, 55 mid-leap with it stretched
+    const E = '#1c2a10'; const G = '#7ab83a'; const rot = leap ? -0.5 : -0.1;
+    ln(E, 3, 74, 80, leap ? 52 : 70, leap ? 104 : 100); ln(E, 2.6, 84, 82, leap ? 100 : 88, leap ? 96 : 102);
+    if (leap) { ln(E, 3.4, 52, 76, 16, 100); ln(E, 3.4, 16, 100, 8, 108); }
+    blob(() => g.ellipse(58, 76, 30, 11, rot, 0, TAU), G, E, 3); blob(() => g.ellipse(leap ? 38 : 40, leap ? 66 : 70, 24, 6, rot - 0.1, 0, TAU), '#dff0b0', E, 2); blob(() => g.ellipse(88, leap ? 62 : 72, 11, 10, 0, 0, TAU), G, E, 3);
+    dot(92, leap ? 59 : 69, 3.2, '#14100c'); ln(E, 1.6, 96, leap ? 56 : 66, 112, leap ? 34 : 50); ln('#e6d070', 2, 54, 72, 70, 70); if (!leap) { ln(E, 3.6, 46, 80, 34, 60); ln(E, 3.6, 34, 60, 58, 100); } };
+  at(54, () => hopper(0)); at(55, () => hopper(1));
+  const toad = (puff) => { // pass 35: a warty brown toad (drawn facing right, mirrored when placed), gold eye, pale throat: 56 throat in, 57 throat puffed round
+    const E = '#2a1c10'; const B = '#8a6a3c';
+    ln(E, 4, 82, 98, 90, 110); ln(E, 4, 98, 98, 104, 110); blob(() => g.ellipse(40, 98, 18, 10, -0.25, 0, TAU), '#7a5a30', E, 3); ln(E, 3.4, 24, 106, 52, 108);
+    blob(() => g.ellipse(64, 84, 38, 25, 0, 0, TAU), B, E, 3); eli(58, 70, 20, 5, -0.1, '#b89a62');
+    for (const [x, y] of [[44, 82], [58, 86], [72, 80], [50, 94], [66, 94], [34, 88]]) dot(x, y, 2.6, '#5a4024');
+    blob(() => g.ellipse(98, 82, 18, 14, 0, 0, TAU), B, E, 3); blob(() => g.ellipse(100, 92, puff ? 15 : 8, puff ? 13 : 5, 0, 0, TAU), '#e4d6a4', E, 2);
+    dot(100, 68, 7, '#d9a520'); dot(101, 68, 3.4, '#14100c'); ln(E, 2, 108, 84, 114, 84); }; at(56, () => { g.translate(128, 0); g.scale(-1, 1); toad(0); }); at(57, () => { g.translate(128, 0); g.scale(-1, 1); toad(1); }); // mirrored: she faces west, the way she hops off
 }
 function paintChair(g) {
   g.clearRect(0, 0, 96, 96);
@@ -286,14 +416,16 @@ export function createFest(ctx, env) {
   const NST = sd === 0 ? mk(nNest, 'treehouse:nests', 1.3, paint(128, 128, paintNest), 1, 0.3) : null; // (spring walks only)
   const FP = mk(FK.p, 'treehouse:folk', 1.35, paint(128, 128, paintFolk), 1, 0.3); // the painted villagers (pass 14): the baker, two kids on swings, the lantern-lighter
   // pass 18: the nook's painted lives (the flying squirrel, butterflies, a hummingbird, a caterpillar): ONE tiny Points over a six-cell atlas; each point's own cell is a vertex attribute the shader reads. Not made without a canvas.
-  const ART = doc ? mk(NK.art, 'treehouse:nookart', 1.1, paint(2688, 128, paintArt), 1, 0.3) : null;
+  const ART = doc ? mk(NK.art, 'treehouse:nookart', 1.1, paint(4096, 256, paintArt), 1, 0.3) : null;
   if (ART) {
-    ART.cell = new Float32Array(NK.art); ART.geo.setAttribute('aCell', new THREE.BufferAttribute(ART.cell, 1));
-    ART.pts.material.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', 'attribute float aCell;\nvarying float vCell;\n#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCell = aCell;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', 'varying float vCell;\n#include <common>').replace('#include <map_particle_fragment>', 'diffuseColor *= texture2D( map, vec2( ( gl_PointCoord.x + vCell ) / 21.0, 1.0 - gl_PointCoord.y ) );');
+    ART.cell = new Float32Array(NK.art); ART.geo.setAttribute('aCell', new THREE.BufferAttribute(ART.cell, 1)); ART.scale = new Float32Array(NK.art).fill(1); ART.geo.setAttribute('aScale', new THREE.BufferAttribute(ART.scale, 1)); // pass 26: each point's own size factor and a two-row atlas (cell c is column c % 32, row c >> 5)
+    ART.pts.material.onBeforeCompile = (sh, rend) => {
+      let pmax = 64; try { const gl = rend.getContext(); const r = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE); if (r && r[1] >= 1) pmax = r[1]; } catch { /* keep the safe 64 */ } // pass 27: a point never asks for more than the GPU's own limit (iOS can be small)
+      sh.uniforms.uPtMax = { value: pmax };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', 'attribute float aCell;\nattribute float aScale;\nvarying float vCell;\nuniform float uPtMax;\n#include <common>').replace('#include <logdepthbuf_vertex>', 'gl_PointSize = clamp( gl_PointSize, 1.0, uPtMax );\n#include <logdepthbuf_vertex>').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCell = aCell;').replace('gl_PointSize = size;', 'gl_PointSize = size * aScale;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', 'varying float vCell;\n#include <common>').replace('#include <map_particle_fragment>', 'float c = floor( vCell + 0.5 ); diffuseColor *= texture2D( map, vec2( ( gl_PointCoord.x + mod( c, 32.0 ) ) / 32.0, 1.0 - ( gl_PointCoord.y + floor( c / 32.0 ) ) / 2.0 ) );');
     };
-    ART.pts.material.customProgramCacheKey = () => 'nookart21';
+    ART.pts.material.customProgramCacheKey = () => 'nookart2row-clamp';
   }
   NK.lite = rung === 'lite';
   const PTS = [S, M, G, FP]; if (ART) PTS.push(ART); if (NST) PTS.push(NST); if (tea) PTS.push(TT, TC);

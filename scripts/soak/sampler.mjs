@@ -4,7 +4,7 @@
 // Everything goes to samples.ndjson, one line per sample; past 20 MB only every second light sample is kept
 // (home samples are always kept, the leak fit needs them). Parsers are pure so the tests can feed them text.
 import { execFile } from 'node:child_process';
-import { appendFileSync, existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { appendFileSync, writeFileSync, existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { RENDER_NODES } from './chrome.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -124,6 +124,22 @@ export function createSampler({ tab, evalIn, file, pgid, gpu, platform = process
   const page = async (expr) => { try { const t = await evalIn(tab, `JSON.stringify(${expr})`); return t ? JSON.parse(t) : null; } catch { return null; } };
   const SNAP = '(function(){var M=window.__soakM,S=window.__soak;if(!S)return null;var t=M&&M.tag?M.tag():{};var w=null,i=null;try{w=window.__wwSoak&&window.__wwSoak.where&&window.__wwSoak.where();i=window.__wwSoak&&window.__wwSoak.info&&window.__wwSoak.info()}catch(e){}return{step:S.step,phase:S.phase,cycles:S.cycles||0,place:t.place,rung:t.rung,tier:t.tier,places:S.places,frames:M&&M.frames?{latest:M.frames.latest,total:M.frames.total,longtasks:M.frames.longtasks,loaf:M.frames.loaf,stalls:M.frames.stalls}:null,glLedger:M&&M.gl?M.gl.summary():null,seam:{info:i,where:w},glInfo:S.glInfo||null,net:M&&M.net?M.net.blocked:null,errors:M&&M.console?{errors:M.console.errors,warns:M.console.warns,three:M.console.three}:null}})()';
 
+  // SOAK_PROBE=1 (leak hunting only): live object counts by class after the collection, via Runtime.queryObjects.
+  const PROBE = ['HTMLCanvasElement', 'HTMLImageElement', 'ImageBitmap', 'OffscreenCanvas', 'WebGLTexture', 'WebGLBuffer', 'WebGLFramebuffer', 'AudioNode', 'HTMLAudioElement', 'MediaStream', 'Worker', 'CanvasRenderingContext2D', 'ArrayBuffer', 'Blob'];
+  async function probe() {
+    const out = {};
+    for (const name of PROBE) {
+      const proto = await cdp('Runtime.evaluate', { expression: `typeof ${name} === 'undefined' ? undefined : ${name}.prototype`, objectGroup: 'soakprobe' });
+      const id = proto?.result?.objectId; if (!id) continue;
+      const q = await cdp('Runtime.queryObjects', { prototypeObjectId: id, objectGroup: 'soakprobe' });
+      if (!q?.objects?.objectId) continue;
+      const sum = name === 'ArrayBuffer' ? 'function(){var b=0;for(var i=0;i<this.length;i++)b+=this[i].byteLength;return {n:this.length,bytes:b}}' : 'function(){return {n:this.length}}';
+      const r = await cdp('Runtime.callFunctionOn', { objectId: q.objects.objectId, functionDeclaration: sum, returnByValue: true });
+      if (r?.result?.value) out[name] = r.result.value;
+      await cdp('Runtime.releaseObjectGroup', { objectGroup: 'soakprobe' }); // or the console handles keep every object found alive for good
+    }
+    return out;
+  }
   async function counters() {
     const heap = await cdp('Runtime.getHeapUsage');
     const dom = await cdp('Memory.getDOMCounters');
@@ -147,6 +163,7 @@ export function createSampler({ tab, evalIn, file, pgid, gpu, platform = process
       ...c, seam: snap?.seam ?? null, glLedger: snap?.glLedger ?? null, gl: snap?.glInfo ? { renderer: snap.glInfo.renderer, vendor: snap.glInfo.vendor, version: snap.glInfo.version, webgl2: snap.glInfo.webgl2, lane: gpu } : null,
       frames: snap?.frames ?? null, errors: snap?.errors ?? null, rss, gpuMem: gmem,
     };
+    if (gc && process.env.SOAK_PROBE === '1') { s.probe = await probe(); s.bigTex = await page('(window.__soakM && __soakM.gl && __soakM.gl.takeBig) ? __soakM.gl.takeBig() : null'); }
     writer.write(s);
     return { sample: s, snap };
   }
@@ -156,6 +173,13 @@ export function createSampler({ tab, evalIn, file, pgid, gpu, platform = process
     await sleep(settleMs);
     await cdp('HeapProfiler.collectGarbage');
     const r = await take('home', { gc: true });
+    // SOAK_SNAP=3,6 (leak hunting only): a heap snapshot next to samples.ndjson at those cycles
+    if (process.env.SOAK_SNAP && process.env.SOAK_SNAP.split(',').includes(String(r.sample.cycle))) {
+      const chunks = [];
+      tab.on?.('HeapProfiler.addHeapSnapshotChunk', (p) => chunks.push(p.chunk));
+      await cdp('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
+      writeFileSync(file.replace(/samples\.ndjson$/, `heap-${r.sample.cycle}.heapsnapshot`), chunks.join(''));
+    }
     await page('(function(){window.__soakM&&window.__soakM.release&&window.__soakM.release();return 1})()');
     lastLight = Date.now();
     return r;

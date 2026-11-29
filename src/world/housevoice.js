@@ -20,7 +20,7 @@ import { bus } from '../events.js';
 import { HOUSE_FURNITURE, HOUSE_LAMPS, HOUSE_WINDOWS, HOUSE_ROOMS } from './houseplan.js';
 
 const TAU = Math.PI * 2;
-export const VX = Object.freeze({ gap: 1.5, n: Object.freeze({ high: 56, low: 36, lite: 22 }), fixed: Object.freeze({ high: 90, low: 72, lite: 48 }), wonder: Object.freeze({ high: 96, low: 66, lite: 38 }), nooks: Object.freeze({ high: 133, low: 101, lite: 48 }), scale: Object.freeze({ high: 1, low: 0.7, lite: 0.5 }), reach: 13, seatR: 0.85 });
+export const VX = Object.freeze({ gap: 1.5, n: Object.freeze({ high: 56, low: 36, lite: 22 }), fixed: Object.freeze({ high: 90, low: 72, lite: 48 }), wonder: Object.freeze({ high: 96, low: 66, lite: 38 }), nooks: Object.freeze({ high: 391, low: 310, lite: 53 }), scale: Object.freeze({ high: 1, low: 0.7, lite: 0.5 }), reach: 13, seatR: 0.85 });
 const SALT = 0x48a8;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const DUST = [0.93, 0.84, 0.68], HAZE = [0.95, 0.88, 0.72], GOLD = [1, 0.84, 0.46], PALE = [1, 0.95, 0.8], WOOD = [0.5, 0.38, 0.27];
@@ -69,18 +69,21 @@ export function createHouseVoice({ scene = null, audio = null, reducedMotion = f
   const pos = new Float32Array(NT * 3); const col = new Float32Array(NT * 4); const size = new Float32Array(NT);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
-  const dot = (() => { // two round cells side by side (a canvas; none where there is no canvas, as in the headless tests): a soft disc and, beside it (pass 17: a point whose size is stored negative), a crisp one for small things with a clear shape
+  const dot = (() => { // four cells side by side (a canvas; none where there is no canvas, as in the headless tests): a soft disc; a crisp round one (a point whose size is stored negative); a crisp bevelled square and a crisp five-point star (pass 22: sizes stored negative with 10 or 20 added)
     const c = typeof document !== 'undefined' ? document.createElement('canvas') : null; if (!c) return null;
-    c.width = 64; c.height = 32; const x = c.getContext?.('2d'); if (typeof x?.createRadialGradient !== 'function') return null;
+    c.width = 128; c.height = 32; const x = c.getContext?.('2d'); if (typeof x?.createRadialGradient !== 'function') return null;
     const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,0.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
     x.fillStyle = g; x.fillRect(0, 0, 32, 32);
     const h = x.createRadialGradient(48, 16, 0, 48, 16, 16); h.addColorStop(0, 'rgba(255,255,255,1)'); h.addColorStop(0.84, 'rgba(255,255,255,1)'); h.addColorStop(0.94, 'rgba(255,255,255,0.45)'); h.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = h; x.fillRect(32, 0, 32, 32); return new THREE.CanvasTexture(c);
+    x.fillStyle = h; x.fillRect(32, 0, 32, 32);
+    x.fillStyle = 'rgba(150,150,150,1)'; x.fillRect(65, 1, 30, 30); x.fillStyle = 'rgba(255,255,255,1)'; x.fillRect(69, 5, 22, 22); // the square: a darker rim round a light face
+    x.fillStyle = 'rgba(255,255,255,1)'; x.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 6.5 : 15, a = -Math.PI / 2 + i * Math.PI / 5; x.lineTo(112 + r * Math.cos(a), 17 + r * Math.sin(a)); } x.closePath(); x.fill();
+    return new THREE.CanvasTexture(c);
   })();
   const mat = new THREE.PointsMaterial({ size: 1, map: dot, vertexColors: true, transparent: true, depthWrite: false, fog: false, sizeAttenuation: true, blending: THREE.NormalBlending });
   mat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSize;\nvarying float vHard;').replace('gl_PointSize = size;', 'vHard = aSize < 0.0 ? 1.0 : 0.0; gl_PointSize = size * abs(aSize);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHard;').replace('#include <map_particle_fragment>', '#ifdef USE_MAP\n vec2 uvH = ( uvTransform * vec3( gl_PointCoord.x, 1.0 - gl_PointCoord.y, 1 ) ).xy; uvH.x = uvH.x * 0.5 + 0.5 * vHard; diffuseColor *= texture2D( map, uvH );\n#endif');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSize;\nvarying float vHard;').replace('gl_PointSize = size;', 'float aAbs = abs(aSize); float aSh = floor(aAbs / 10.0); vHard = aSize < 0.0 ? 1.0 + aSh : 0.0; gl_PointSize = size * (aAbs - 10.0 * aSh);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHard;').replace('#include <map_particle_fragment>', '#ifdef USE_MAP\n vec2 uvH = ( uvTransform * vec3( gl_PointCoord.x, 1.0 - gl_PointCoord.y, 1 ) ).xy; uvH.x = uvH.x * 0.25 + 0.25 * vHard; diffuseColor *= texture2D( map, uvH );\n#endif');
   };
   mat.customProgramCacheKey = () => 'house-voice-v2';
   const points = new THREE.Points(geo, mat);
@@ -194,7 +197,7 @@ export function createHouseVoice({ scene = null, audio = null, reducedMotion = f
       if (i < N) at(i, _o); else fixedAt(i < N + F ? fixed[i - N] : i < N + F + W ? wonder[i - N - F] : nooks[i - N - F - W], _o);
       const a = _o.a > 0.004;
       if (a) { any = true; pos[i * 3] = _o.x; pos[i * 3 + 1] = _o.y; pos[i * 3 + 2] = _o.z; col[i * 4] = _o.rgb[0]; col[i * 4 + 1] = _o.rgb[1]; col[i * 4 + 2] = _o.rgb[2]; col[i * 4 + 3] = _o.a; }
-      size[i] = a ? (i >= N + F + W && nooks[i - N - F - W].hard ? -_o.size : _o.size) : 0;
+      size[i] = a ? (i >= N + F + W && nooks[i - N - F - W].hard ? -(_o.size + 10 * (nooks[i - N - F - W].hard - 1)) : _o.size) : 0;
     }
     points.visible = any;
     if (any) for (const k of ['position', 'color', 'aSize']) geo.attributes[k].needsUpdate = true;

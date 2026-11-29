@@ -8,17 +8,15 @@
 // Reduced motion = still (the cardinal sits on its first spot, the lanterns lit steady; no mate, no hop, no note, no flicker); identical at every hour and date. Lite = fewer lanterns, no mate. Draws no random number,
 // reads no clock (the date comes in as `now`, time as `t`). Pooled: nothing grows; the note is a one-shot under the chime voice cap. Colours are darker and bluer than they look (the layer blends normally).
 import * as P from './snowvilleplan.js';
-import { sm, cellPen, slotKit } from './snowvillesmallkit.js';
-import { takeVoice, soundCtx } from './snowvillesound.js';
+import { sm, hash, cellPen, slotKit, count, blip, ping, SHADE } from './snowvillesmallkit.js';
 import { DOT, BALL } from './snowvilletales.js';
 export const CARD = 14; export const CARDUP = 15; export const CELLS = 16; // (pass 17's atlas cells: a cardinal sitting, a cardinal with wings up; drawn facing screen-right, a negative number mirrors)
 
-const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 export const SMALL17 = Object.freeze({
   card: Object.freeze({ spots: Object.freeze([[-9.4, 0.4], [-10.6, 1.4], [-8.6, 2.2]]), hop: 4.4, scare: 3.4, back: 9, mate: 0.3, mateRich: 0.5 }),
   lamps: Object.freeze({ spots: Object.freeze([[-3.8, -1], [-1.5, -1.6], [0.8, -1], [2.5, 0.7], [3.1, 3], [2.5, 5.3]]), n: 6, nLite: 3 }), // (a clear arc round the village hearth's south and east side)
 });
-const RED = [0.72, 0.06, 0.08]; const MATE = [0.3, 0.2, 0.14]; const BEAK = [0.95, 0.5, 0.1]; const ICE = [0.28, 0.46, 0.85]; const CANDLE = [1, 0.62, 0.22]; const SHADE = [0.36, 0.48, 0.82];
+const RED = [0.72, 0.06, 0.08]; const MATE = [0.3, 0.2, 0.14]; const BEAK = [0.95, 0.5, 0.1]; const ICE = [0.28, 0.46, 0.85]; const CANDLE = [1, 0.62, 0.22];
 
 /** Is this a day the cardinal has a mate? The date's own draw (the same at every hour). Pure. */
 export function rareMate(now, rich = false) { const key = now.getFullYear() * 400 + now.getMonth() * 31 + now.getDate(); return hash(key + 191) < (rich ? SMALL17.card.mateRich : SMALL17.card.mate); }
@@ -45,14 +43,11 @@ export function drawSmall17Cells(g) {
 
 // ---- sound (optional: nothing without a real, unmuted audio object; one chime voice under the cap) ----------------------------------------------------------------------------------------------------
 export function cardinalNote(audio, k = 0, gain = 1) { // two tiny falling "tew" notes
-  const ac = soundCtx(audio); if (!ac || !takeVoice(ac, 0.5)) return false;
-  const now = ac.currentTime; const o = ac.createOscillator(); const g = ac.createGain(); const f0 = 3100 * (1 + 0.05 * hash(k + 4));
-  o.type = 'sine'; o.frequency.setValueAtTime(f0 * 1.25, now); o.frequency.exponentialRampToValueAtTime(f0, now + 0.12); o.frequency.setValueAtTime(f0 * 1.2, now + 0.22); o.frequency.exponentialRampToValueAtTime(f0 * 0.95, now + 0.34);
-  g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.004 * gain + 0.0001, now + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13); g.gain.exponentialRampToValueAtTime(0.004 * gain + 0.0001, now + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
-  o.connect(g); g.connect(audio.getMaster?.() ?? ac.destination); o.start(now); o.stop(now + 0.45); return true;
+  const f0 = 3100 * (1 + 0.05 * hash(k + 4));
+  return blip(audio, 0.5, 'sine', 0.45, (fr, gp, now) => { fr.setValueAtTime(f0 * 1.25, now); fr.exponentialRampToValueAtTime(f0, now + 0.12); fr.setValueAtTime(f0 * 1.2, now + 0.22); fr.exponentialRampToValueAtTime(f0 * 0.95, now + 0.34); ping(gp, now, 0.004 * gain, 0.03, 0.13); gp.exponentialRampToValueAtTime(0.004 * gain + 0.0001, now + 0.25); gp.exponentialRampToValueAtTime(0.0001, now + 0.4); });
 }
 
-export function small17Count(rung = 'high') { return createSmall17({ put: () => {}, rung, dry: true }).count; }
+export const small17Count = count(createSmall17);
 export function createSmall17({ put, audio = null, rung = 'high', motion = true, now = null, rich = false, dry = false }) {
   const lite = rung === 'lite'; const nL = lite ? SMALL17.lamps.nLite : SMALL17.lamps.n;
   const o = {}; let N = 0; const take = (k, c) => { o[k] = N; N += c; };
