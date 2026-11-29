@@ -28,6 +28,9 @@
 // PASS 20 adds (33 more dots, and the gnome redrawn with a proper silhouette: boots, coat, mitten and lantern, face, nose, long beard, bent tall hat): a pinwheel
 // by the kitchen bed that spins with the wind; a mole hill on the lawn where, rare by the walk's hash, a mole pops up now and then and ducks if she comes close; and,
 // rare by the walk's hash, a hedgehog snuffling along the path edge at dusk and night that rolls into a ball when she comes close. No sound. Reduced motion: one still picture.
+// PASS 21 adds (32 more dots, and the gnome's beard is now a narrow white wedge below the face, not dots that read as cheeks): a scarecrow by the kitchen bed (pole,
+// crossbar arms with straw hands and tufts, patched shirt, sack face, a hat that tips in the wind); and, rare by the walk's hash, a crow that lands on the scarecrow's arm by
+// day and flaps off if she comes close, and a little bat that flits over the lawn at dusk and night. No sound. Reduced motion: one still picture.
 // Pure functions of the walk's seconds, the hour handed in and the hash of the walk (no random number, no clock of its own).
 // =============================================================================
 import { hash01 } from './warehouselook.js';
@@ -40,7 +43,7 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 249; // 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
+export const LIVING_COUNT = 281; // 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
 export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
@@ -75,6 +78,11 @@ export const HEDGEHOG = Object.freeze({ x0: 17.4, x1: 21, z: 25.4, speed: 0.06, 
 export const PINWHEEL = Object.freeze({ x: P.KITCHEN_BED.x - 2.6, z: P.KITCHEN_BED.z - 1.9, pole: 0.9, r: 0.5 });
 export const MOLE = Object.freeze({ x: 23.2, z: 11.6, near: 2.2, far: 8.5, period: 22, show: 9 });
 export const ROLL_HEDGEHOG = 0.3, ROLL_MOLE = 0.3;
+// ---- pass 21
+export const SCARECROW = Object.freeze({ x: P.KITCHEN_BED.x + 3.3, z: P.KITCHEN_BED.z - 0.2, h: 1.7, arm: 0.5 });
+export const CROW = Object.freeze({ cycle: 50, land: 3, leave: 17, gone: 19, scare: 3.4 });
+export const BAT = Object.freeze({ x: 21, z: 11.5, r: 4.2, y: 2.3 });
+export const ROLL_CROW = 0.3, ROLL_BAT = 0.3;
 export const ROBIN = Object.freeze({ cycle: 40, land: 3, leave: 15, gone: 17, scare: 3, dx: -0.2 });
 export const GLASS = Object.freeze({ z: P.PALM_HOUSE.z1 + 0.12, x0: P.PALM_HOUSE.x0 + 1.5, x1: P.PALM_HOUSE.x1 - 1.5, gap: 2.2, top: 3.2, bottom: 0.7 });
 
@@ -133,6 +141,21 @@ export const chimeSwing = (clock, wind, still = false) => (still ? 0 : (0.04 + 0
 
 /** one ant's place on its line (they march east and start over); still: spread evenly */
 export const antX = (q, clock, still = false) => { const L = ANTS.x1 - ANTS.x0; return ANTS.x0 + ((still ? q / ANTS.n * L : (clock * ANTS.speed + q * L / ANTS.n)) % L + L) % L; };
+/** the crow's visit at `clock`: 0 away, 1 arriving, 2 perched, 3 leaving (still: perched) */
+export function crowPhase(clock, still = false) {
+  if (still) return { cycle: 0, ph: 2, k: 0.5, t: 5 };
+  const c = Math.floor(clock / CROW.cycle), t = clock - c * CROW.cycle, R = CROW;
+  if (t < R.land) return { cycle: c, ph: 1, k: t / R.land, t };
+  if (t < R.leave) return { cycle: c, ph: 2, k: (t - R.land) / (R.leave - R.land), t };
+  if (t < R.gone) return { cycle: c, ph: 3, k: (t - R.leave) / (R.gone - R.leave), t };
+  return { cycle: c, ph: 0, k: 0, t };
+}
+/** the bat's flit over the lawn at `clock` (still: hanging in the air at a fixed place, wings open) */
+export function batAt(clock, still = false) {
+  if (still) return { x: BAT.x + 1.5, y: BAT.y, z: BAT.z + 0.6, flap: 0.6 };
+  const a = clock * 0.5 + 0.9 * Math.sin(clock * 0.7);
+  return { x: BAT.x + Math.cos(a) * BAT.r, y: BAT.y + 0.5 * Math.sin(clock * 1.9) + 0.2 * Math.sin(clock * 6), z: BAT.z + Math.sin(a * 1.6) * BAT.r * 0.7, flap: Math.sin(clock * 16) };
+}
 /** the robin's visit at `clock`: 0 away, 1 arriving, 2 perched, 3 leaving (still: perched) */
 export function robinPhase(clock, still = false) {
   if (still) return { cycle: 0, ph: 2, k: 0.5, t: 5 };
@@ -152,8 +175,11 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const gnomeOn = force && force.gnome !== undefined && force.gnome !== null ? !!force.gnome : hash01(visits, 31, SALT) < ROLL_GNOME;
   const robinOn = force && force.robin !== undefined && force.robin !== null ? !!force.robin : hash01(visits, 32, SALT) < ROLL_ROBIN;
   const hedgeOn = force && force.hedgehog !== undefined && force.hedgehog !== null ? !!force.hedgehog : hash01(visits, 36, SALT) < ROLL_HEDGEHOG;
+  const crowOn = force && force.crow !== undefined && force.crow !== null ? !!force.crow : hash01(visits, 38, SALT) < ROLL_CROW;
+  const batOn = force && force.bat !== undefined && force.bat !== null ? !!force.bat : hash01(visits, 39, SALT) < ROLL_BAT;
   const moleOn = force && force.mole !== undefined && force.mole !== null ? !!force.mole : hash01(visits, 37, SALT) < ROLL_MOLE;
   const st = { hedge: hedgeOn, mole: moleOn, hwalked: 0, curl: 0, spin: 0, molePop: 0, gnome: gnomeOn, robin: robinOn, rcycle: -1, rpeeped: false, rflee: 0, fluff: 1, burstAt: -1e9, tortoise: tortoiseOn, tuck: 0, walked: 0, mush: 0, rang: -1e9, rings: 0, lizard: lizardOn, dart: 0, bloom: 0, chimed: false, duck: 0, grow: 0, wet: 0, sparrow: sparrowOn, flee: 0, cycle: -1, peeped: false, sunflower: sunOn, mouse: mouseOn };
+  Object.assign(st, { crow: crowOn, bat: batOn, ccycle: -1, cflee: 0 });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -472,7 +498,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         put(j++, G.x, h * 0.24, G.z, BLUE, a, 0.52); put(j++, G.x, h * 0.42, G.z, [0.22, 0.34, 0.75], a, 0.44); // the coat
         put(j++, G.x - 0.25, h * 0.42, G.z + 0.04, BLUE, a, 0.2); put(j++, G.x + 0.27, h * 0.42, zf, [0.97, 0.97, 0.95], a, 0.2); // an arm at his side; a mitten holding the lantern out
         put(j++, G.x, h * 0.62, zf, SKIN, a, 0.3); put(j++, G.x, h * 0.57, zf + 0.12, [0.95, 0.5, 0.45], a, 0.13); // face and nose
-        put(j++, G.x - 0.09, h * 0.46, zf + 0.08, WHITE, a, 0.2); put(j++, G.x + 0.09, h * 0.46, zf + 0.08, WHITE, a, 0.2); put(j++, G.x, h * 0.35, zf + 0.1, WHITE, a, 0.26); put(j++, G.x, h * 0.25, zf + 0.1, WHITE, a, 0.15); // the beard, long and wide
+        for (let q = 0; q < 4; q++) put(j++, G.x, h * (0.47 - 0.07 * q), zf + 0.1 + 0.005 * q, WHITE, a, 0.22 - 0.05 * q); // the beard: a narrow white wedge below the face, pointing down
         put(j++, G.x, h * 0.76, G.z + 0.04, RED, a, 0.4); put(j++, G.x, h * 0.86, G.z, RED, a, 0.28); put(j++, G.x + 0.02, h * 0.95, G.z, [0.9, 0.16, 0.14], a, 0.18); put(j++, G.x + 0.1, h * 1.03, G.z, [0.92, 0.2, 0.16], a, 0.11); // the tall hat, bent at the tip
         put(j++, G.x + 0.3 + sw, h * 0.27, zf, [1, 0.85, 0.4], a, 0.17); // the lantern
         if (lit > 0.02) put(j++, G.x + 0.3 + sw, h * 0.27, zf + 0.04, [1, 0.8, 0.3], 0.45 * lit, 0.45 + 0.15 * lit); else hide(j++);
@@ -544,6 +570,47 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         put(j++, x + dir * (0.27 + 0.03 * out) + snuf * dir, 0.09, H.z + 0.04, FACE, a2, 0.2); put(j++, x + dir * 0.4 + snuf * dir, 0.09, H.z + 0.04, ink, a2, 0.07); // face and nose
         put(j++, x + dir * 0.29, 0.14, H.z - 0.03, ink, a2, 0.05); // an eye
         for (let s2 = -1; s2 <= 1; s2 += 2) put(j++, x + 0.1 * s2 + (still ? 0 : 0.02 * s2 * Math.sin(clock * 6) * out), 0.03, H.z + 0.06, FACE, a2, 0.1); // little feet
+      }
+    }
+    // ---- pass 21: a scarecrow by the kitchen bed: pole, crossbar arms with straw hands and hanging tufts, a patched shirt, a sack face and a hat that tips in the wind
+    {
+      const C = SCARECROW, h = C.h, a = 0.97, sway = still ? 0 : 0.04 * Math.sin(clock * 1.1) * (0.4 + clamp01(wind)), tip = still ? 0.05 : 0.05 + 0.12 * clamp01(wind) * Math.sin(clock * 2.4);
+      const WOOD = [0.45, 0.3, 0.16], STRAW = [0.97, 0.82, 0.3];
+      for (let q = 0; q < 3; q++) put(j++, C.x, h * (0.12 + 0.2 * q), C.z, WOOD, a, 0.3); // the pole
+      for (let q = -1; q <= 1; q++) put(j++, C.x, h * 0.64, C.z + q * C.arm * 0.7, WOOD, a, 0.3); // the crossbar (runs north to south)
+      for (let s2 = -1; s2 <= 1; s2 += 2) { put(j++, C.x, h * 0.64 + 0.02 * s2 * sway * 5, C.z + s2 * (C.arm + 0.3), STRAW, a, 0.34); put(j++, C.x, h * 0.64 - 0.17, C.z + s2 * (C.arm + 0.24), STRAW, a, 0.2); } // straw hands and hanging tufts
+      put(j++, C.x, h * 0.5, C.z + 0.02, [0.3, 0.45, 0.78], a, 0.62); put(j++, C.x + 0.14, h * 0.48, C.z + 0.04, [0.88, 0.25, 0.2], a, 0.2); // the shirt and its red patch
+      put(j++, C.x + sway, h * 0.78, C.z + 0.02, [0.92, 0.8, 0.58], a, 0.5); put(j++, C.x - 0.08 + sway, h * 0.8, C.z + 0.06, ink, a, 0.08); put(j++, C.x + 0.08 + sway, h * 0.8, C.z + 0.06, ink, a, 0.08); // the sack face and its eyes
+      put(j++, C.x + sway + tip * 0.3, h * 0.9, C.z + 0.02, [0.3, 0.22, 0.14], a, 0.66); put(j++, C.x + sway + tip, h * 1.0, C.z, [0.36, 0.26, 0.16], a, 0.38); // the hat: brim, tipped crown
+    }
+    // ---- pass 21: the rare crow on the scarecrow's arm by day: lands, turns its head, flaps off; leaves early if she comes close
+    {
+      const S = SCARECROW, rp = crowPhase(clock, still), pz = S.z + S.arm + 0.1, py = S.h * 0.64 + 0.2, catC = cat ? Math.hypot(cat.x - S.x, cat.z - pz) : 1e9;
+      if (rp.cycle !== st.ccycle) { st.ccycle = rp.cycle; st.cflee = 0; }
+      if (!still && rp.ph === 2) st.cflee += ((catC < CROW.scare ? 1 : 0) - st.cflee) * Math.min(1, dt * 3);
+      const ours = Math.max(0, 1 - 1.6 * st.cflee), on = crowOn && (still || day) && rp.ph > 0 && ours > 0.02;
+      if (!on) { for (let q = 0; q < 7; q++) hide(j++); }
+      else {
+        let lift = 0, out = 0;
+        if (rp.ph === 1) { const e = 1 - sst(rp.k); out = 5 * e; lift = 1.8 * e; } else if (rp.ph === 3) { const e = sst(rp.k); out = 5 * e; lift = 2.2 * e; } else lift = 1.5 * st.cflee;
+        const bx = S.x + out * 0.8, bz = pz + out * 0.5, y = py + lift, al = 0.97 * ours, flap = (rp.ph !== 2 || st.cflee > 0.1) && !still ? Math.sin(clock * 18) : 0, look = rp.ph === 2 && !still ? 0.04 * Math.sin(rp.t * 1.3) : 0;
+        const BLK = [0.1, 0.1, 0.15];
+        put(j++, bx, y, bz, BLK, al, 0.58); put(j++, bx, y + 0.17, bz - 0.15, BLK, al, 0.36); // body and head (facing north)
+        put(j++, bx, y + 0.16, bz - 0.34 + look, [0.78, 0.74, 0.62], al, 0.16); put(j++, bx + 0.05, y + 0.21, bz - 0.19, [1, 1, 0.95], al, 0.06); // beak and eye
+        put(j++, bx, y - 0.07, bz + 0.3, BLK, al, 0.3); // tail
+        put(j++, bx + 0.02, y + 0.04 + 0.28 * flap, bz + 0.03, [0.2, 0.22, 0.34], al, 0.4); // wing: folded, or beating
+        put(j++, bx - 0.02, y - 0.22, bz, [0.4, 0.3, 0.22], al, 0.08); // a foot on the arm
+      }
+    }
+    // ---- pass 21: the rare bat over the lawn at dusk and night: body, ears, two beating wings (reduced motion: one still, wings open)
+    {
+      const b = batAt(clock, still), on = batOn && (still || night), BR = [0.3, 0.22, 0.4], WG = [0.62, 0.54, 0.76];
+      if (!on) { for (let q = 0; q < 8; q++) hide(j++); }
+      else {
+        const f = b.flap;
+        put(j++, b.x, b.y, b.z, BR, 0.97, 0.34); put(j++, b.x, b.y + 0.14, b.z, BR, 0.97, 0.22); // body and head
+        for (let s2 = -1; s2 <= 1; s2 += 2) put(j++, b.x + s2 * 0.08, b.y + 0.27, b.z, BR, 0.97, 0.1); // two pointed ears
+        for (let s2 = -1; s2 <= 1; s2 += 2) { put(j++, b.x + s2 * 0.26, b.y + 0.04 + 0.1 * f, b.z, WG, 0.97, 0.26); put(j++, b.x + s2 * 0.52, b.y - 0.05 + 0.2 * f, b.z, WG, 0.97, 0.22); } // wings: an arm and a drooping tip
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
