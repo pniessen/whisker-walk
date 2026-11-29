@@ -1,3 +1,4 @@
+// BEAUTY PASS 27 (2026-11-29): a tandem PAIR of dragonflies loops over the clearing on warm days and a rare dusk OWLET on the oak flaps, hops to the ground, stands, and flaps back (two slots, three atlas cells; no mesh, caster, triangle, draw call, sound or tune; point sizes now clamped to the GPU's own limit). Reduced motion: none; lite: kept. Nothing here reads a clock.
 // BEAUTY PASS 26 (2026-11-29): the firefly keeper is 1.4 times larger with a deeper amber lantern glow; a hawk's SHADOW glides over the clearing by day, summer and autumn BERRIES ripen on a bush by the start,
 //   in spring a bluebird PAIR builds a nest in the oak and a cloud of POLLEN drifts (atlas now two rows; one per-point size attribute; forty slots, thirty-seven cells; no mesh, caster, triangle, draw call, sound or tune). Reduced motion: none; lite: four pollen grains. Nothing here reads a clock.
 // BEAUTY PASS 25 (2026-11-29): three more small lives in the same art Points (thirty-five slots over a thirty-two-cell atlas; no mesh, caster, triangle, draw call, sound or tune): a rare winter COCOA mug with two marshmallows steams on the Crown hut's ledge;
@@ -70,7 +71,7 @@ export const CHIME = Object.freeze({ x: CROWN.hut.x + 1.0, y: CROWN.y + 2.3, z: 
 export const WOOD = Object.freeze({ x: -0.7, y: P.LEVELS[2] + 0.6, z: P.OAK.z + P.OAK.r + 0.1 }); // pass 5's woodpecker (treehouseliving.js): the chips fly from here
 export const SPIDER = Object.freeze({ every: 120, last: 26, line: 0, p: 0.3 });
 export const GLIDE = Object.freeze({ every: 210, last: 9, dur: 2.4, from: Object.freeze({ x: 0.3, y: P.LEVELS[3] + 2.4, z: P.OAK.z + P.OAK.r + 0.3 }) });
-export const ART = Object.freeze({ cells: 37, glide: 0, butt: 1, hum: 3, cat: 4, hive: 5, bee: 6, jay: 9, letter: 10, hog: 11, jar: 12, jarLit: 14, squirrel: 16, mound: 17, snail: 18, dragon: 19, frog: 20, jarmoth: 21, pinw: 22, chick: 23, dee: 24, tea: 27, leaf: 28, mug: 32, web: 33, keeper: 34, shadow: 35, bush: 36, nest: 37, bird: 38 }); // slots of the art Points: the squirrel, two butterflies, the hummingbird, the caterpillar
+export const ART = Object.freeze({ cells: 40, glide: 0, butt: 1, hum: 3, cat: 4, hive: 5, bee: 6, jay: 9, letter: 10, hog: 11, jar: 12, jarLit: 14, squirrel: 16, mound: 17, snail: 18, dragon: 19, frog: 20, jarmoth: 21, pinw: 22, chick: 23, dee: 24, tea: 27, leaf: 28, mug: 32, web: 33, keeper: 34, shadow: 35, bush: 36, nest: 37, bird: 38, pair: 40, owlet: 41 }); // slots of the art Points: the squirrel, two butterflies, the hummingbird, the caterpillar
 export const SHROOM = Object.freeze({ x: -2.6, z: P.ANCHORS.postBox.z - 1.6 }); // by the walk's start, a few steps from the post box, where she is at night
 export const ACORN = Object.freeze({ every: 80, last: 9 });
 export const BLUEBIRD = Object.freeze({ every: 70, last: 20, line: 1 });
@@ -78,7 +79,7 @@ const MOUSE_AT = Object.freeze({ x: P.OAK.x + 1.6, z: P.OAK.z + P.OAK.r * 0.98 }
 
 /** the slots the plan wants. Layout in each Points follows `layout`. */
 export function planNook({ n }) {
-  const L = { art: 40, dew: n(6), nStar: 4 + n(6), nWish: n(8), nGust: n(4), nTailM: n(5) }; let s = 0; let m = 0; let g = 0; const at = (c) => { const v = s; s += c; return v; }; const atM = (c) => { const v = m; m += c; return v; }; const atG = (c) => { const v = g; g += c; return v; };
+  const L = { art: 42, dew: n(6), nStar: 4 + n(6), nWish: n(8), nGust: n(4), nTailM: n(5) }; let s = 0; let m = 0; let g = 0; const at = (c) => { const v = s; s += c; return v; }; const atM = (c) => { const v = m; m += c; return v; }; const atG = (c) => { const v = g; g += c; return v; };
   L.iNap = at(5); L.iZ = at(3); L.iTail = at(1); L.iLady = at(3); L.iMouse = at(5); L.iMoth = at(2); L.iCord = at(2); L.iDew = at(L.dew); L.iStar = at(L.nStar); L.iWish = at(L.nWish);
   L.iTubeS = at(6); L.iClap = at(1); L.iRing = at(4); L.iGust = at(L.nGust); L.iChip = at(3); L.iSpiderS = at(8); L.iFeather = at(1); L.iSpore = at(3); L.iStem = at(16); L.iGlideS = at(7); L.iPuff = at(3); L.iBirdS = at(2); L.iMote = at(2); L.iSteam = at(2); L.iMugS = at(2); L.iPolS = at(8); L.iWebS = at(3); L.iKeepS = at(2);
   L.iGlint = atM(1); L.iHead = atM(1); L.iTubeM = atM(3); L.iSpiderM = atM(2); L.iShroom = atM(4); L.iGlideM = atM(2); L.iAcorn = atM(1); L.iBird = atM(2); L.iTailM = atM(L.nTailM); L.iWishM = atM(3);
@@ -96,7 +97,7 @@ export function createNook(h) {
   const pA = (i, x, y, z, r, g, b, a, cell, sc = 1) => { put(AR, i, x, y, z, r, g, b, Math.max(0, Math.min(1, a))); AR.cell[i] = cell; AR.scale[i] = sc; };
   const hideA = (i) => pA(i, 0, -200, 0, 0, 0, 0, 0, 0);
   const hideS = (i0, c) => { for (let i = 0; i < c; i++) pS(i0 + i, 0, -200, 0, 0, 0, 0, 0); };
-  const out = { nap: 0, mouse: 0, lady: 0, star: 0, dew: 0, chime: 0, moth: 0, wood: 0, butt: 0, hum: 0, worm: 0, bees: 0, jay: 0, hog: 0, jars: 0, dig: 0, snail: 0, dragon: 0, frog: 0, jarmoth: 0, pinw: 0, chick: 0, dees: 0, tea: 0, leaves: 0, mug: 0, web: 0, keeper: 0, hawk: 0, berries: 0, nest: 0, pollen: 0, acorn: 0, bird: 0, gust: 0, spider: 0, feather: 0, shroom: 0, glide: 0 };
+  const out = { nap: 0, mouse: 0, lady: 0, star: 0, dew: 0, chime: 0, moth: 0, wood: 0, butt: 0, hum: 0, worm: 0, bees: 0, jay: 0, hog: 0, jars: 0, dig: 0, snail: 0, dragon: 0, frog: 0, jarmoth: 0, pinw: 0, chick: 0, dees: 0, tea: 0, leaves: 0, mug: 0, web: 0, keeper: 0, hawk: 0, berries: 0, nest: 0, pollen: 0, pair: 0, owlet: 0, acorn: 0, bird: 0, gust: 0, spider: 0, feather: 0, shroom: 0, glide: 0 };
   const dist = (cat, x, z) => (cat.ok ? Math.hypot(cat.x - x, cat.z - z) : 99);
   // pass 22: the shared bones of the rare windows (a window every W.every s, at a seeded start, kept with chance p), the day weight, the fade envelope, the ground height and the glow hide
   const win = { k: 0, a: 0 }; const gY = (x, z) => (h.ground?.y ? h.ground.y(x, z) : 0); const hideG = (i) => pG(i, 0, -200, 0, 0, 0, 0, 0);
@@ -587,11 +588,36 @@ export function createNook(h) {
     const spread = 0.3 + 1.1 * a / POLW.last; const n = L.lite ? 4 : 8; const cx = 3 + 2 * a / POLW.last; const cz = 21; hideS(L.iPolS + n, 8 - n); pG(L.iPolG, cx, gY(cx, cz) + 1.0, cz, 1, 0.9, 0.4, v * 0.2);
     for (let i = 0; i < n; i++) { const w = i * 2.4 + t * 0.5; pS(L.iPolS + i, cx + spread * Math.sin(w) * (0.5 + 0.5 * hx(i, 1271)), gY(cx, cz) + 0.9 + 0.5 * spread * Math.cos(w * 0.8 + i) + 0.04 * i, cz + spread * Math.cos(w * 1.3), 1, 0.92, 0.4, v * (0.7 + 0.3 * Math.sin(t * 2 + i))); }
   }
+  // ---- pass 27: by day in the warm seasons a TANDEM PAIR of dragonflies (one joined heart) loops over the clearing; on rare dusk and night walks in spring and summer an OWLET on the oak flaps, hops down to the ground, stands a while and flaps back up ----
+  const PAIRW = Object.freeze({ every: 230, last: 26 }); const OWLW = Object.freeze({ every: 260, last: 40 }); let owlK = -1; let owlScare = -1;
+  function tandem(t, f, gate) {
+    const off = () => { if (AR) hideA(ART.pair); out.pair = 0; };
+    if (still || !AR || gate.visitor <= 0 || sd === 3 || sd === 0) return off();
+    const day = dayOf(f, 0.3, 0.5, 0.35); if (day < 0.1 || !inWin(t, PAIRW, 9, 100, 1280, 0.55)) return off();
+    const a = win.a; const v = env(a, PAIRW.last, 3, 4) * day; out.pair = v; if (v < 0.02) return off();
+    const u = a * 0.42; const x = -3.5 + 3.2 * Math.sin(u) + 0.6 * Math.sin(u * 2.3); const z = 19.5 + 2.0 * Math.sin(u * 2) + 0.5 * Math.cos(u * 1.7); const y = gY(x, z) + 1.7 + 0.25 * Math.sin(u * 3) + 0.03 * Math.sin(t * 29); const sh = 1 - 0.2 * f.rh.night;
+    pA(ART.pair, x, y, z, sh, sh, sh, v, 37, 1.25);
+  }
+  function owlet(t, f, cat, gate) {
+    const off = () => { if (AR) hideA(ART.owlet); out.owlet = 0; };
+    if (still || !AR || gate.visitor <= 0 || sd === 2 || sd === 3) return off();
+    const dusk = sm((f.rh.gold + f.rh.night - 0.45) / 0.3); if (dusk < 0.1 || !inWin(t, OWLW, 12, 110, 1290, 0.45)) return off();
+    const a = win.a; const v = env(a, OWLW.last, 2.5, 3) * dusk; out.owlet = v; if (v < 0.02) return off();
+    const ox = WOOD.x - 0.9; const odx = ox - P.OAK.x; const oz = P.OAK.z + Math.sqrt(Math.max(0, P.OAK.r * P.OAK.r - odx * odx)) + 0.14; const top = WOOD.y + 1.0;
+    const gx = ox - 0.8; const gz = oz + 2.2; const gyy = gY(gx, gz) + 0.38; const sh = 1 - 0.25 * f.rh.night;
+    if (win.k !== owlK) { owlK = win.k; owlScare = -1; } if (owlScare < 0 && a >= 17 && a < 25 && dist(cat, gx, gz) < 1.6) owlScare = a; // a close cat sends it flapping back up early
+    const T = a < 8 ? 0 : a < 13 ? 1 : a < 17 ? 2 : (a < 25 && owlScare < 0) ? 3 : 4; let x = ox; let y = top; let z = oz; let cell = 38;
+    if (T === 1) { const k = Math.sin((a - 8) * 7); y = top + 0.15 * Math.max(0, k); cell = k > 0.1 ? 39 : 38; } // rehearsal: flaps in place
+    else if (T === 2) { const p = sm((a - 13) / 4); x = ox + (gx - ox) * p; z = oz + (gz - oz) * p; y = top + (gyy - top) * p + 0.5 * Math.sin(p * Math.PI); cell = p < 0.97 ? 39 : 38; }
+    else if (T === 3) { x = gx; z = gz; y = gyy; cell = 38; y += 0.03 * Math.abs(Math.sin(t * 3)); }
+    else if (T === 4) { const p = sm((a - (owlScare >= 0 ? owlScare : 25)) / 4); x = gx + (ox - gx) * p; z = gz + (oz - gz) * p; y = gyy + (top - gyy) * p + 0.4 * Math.sin(p * Math.PI); cell = p > 0.02 && p < 0.97 ? 39 : 38; }
+    pA(ART.owlet, x, y, z, sh, sh, sh, v, cell, 0.95);
+  }
   // ---- the bridge eases under her: a rope's slow creak ----
   let ropeAt = 5; let ropes = 0; const q = { p: 0, d: 0, y: 0 };
   function rope(t, cat, gate) {
     if (still || !voice || !bridgeAt || !cat.ok || gate.visitor <= 0 || t < ropeAt) return;
     for (let li = 0; li < 2; li++) { bridgeAt(li, cat.x, cat.z, q); if (q.d < 0.7 && Math.abs(cat.y - q.y) < 1.2 && q.p > 0.2 && q.p < 0.85) { ropes++; ropeAt = t + 14 + 10 * hx(ropes, 1031); voice.rope?.(ropes); return; } }
   }
-  return { out, draw(t, f, gates, cat) { nap(t, f, cat); chime(t, f, cat, gates); lady(t, f, cat, gates); mouse(t, f, cat); moth(t, f); dew(t, f); star(t, f, cat, gates); wood(t, f); acorn(t, f, cat, gates); bluebird(t, f, cat, gates); spider(t, f, cat, gates); feather(t); shrooms(t, f, cat); glide(t, f, cat, gates); butterflies(t, f, cat, gates); caterpillar(t, f, cat, gates); hummer(t, f, cat, gates); hive(t, f, cat, gates); jay(t, f, cat, gates); hedgehog(t, f, cat, gates); jars(t, f, cat, gates); bury(t, f, cat, gates); snail(t, f, cat, gates); dragon(t, f, cat, gates); frog(t, f, cat, gates); jarMoth(t, f, cat, gates); pinwheel(t, f, cat, gates); chick(t, f, cat, gates); chickadees(t, f, cat, gates); teaParty(t, f, cat, gates); leaves(t, f, cat, gates); cocoa(t, f, cat, gates); web(t, f, gates); keeper(t, f, gates); hawk(t, f, gates); berries(t, f, gates); nestPair(t, f, cat, gates); pollen(t, f, gates); rope(t, cat, gates); } };
+  return { out, draw(t, f, gates, cat) { nap(t, f, cat); chime(t, f, cat, gates); lady(t, f, cat, gates); mouse(t, f, cat); moth(t, f); dew(t, f); star(t, f, cat, gates); wood(t, f); acorn(t, f, cat, gates); bluebird(t, f, cat, gates); spider(t, f, cat, gates); feather(t); shrooms(t, f, cat); glide(t, f, cat, gates); butterflies(t, f, cat, gates); caterpillar(t, f, cat, gates); hummer(t, f, cat, gates); hive(t, f, cat, gates); jay(t, f, cat, gates); hedgehog(t, f, cat, gates); jars(t, f, cat, gates); bury(t, f, cat, gates); snail(t, f, cat, gates); dragon(t, f, cat, gates); frog(t, f, cat, gates); jarMoth(t, f, cat, gates); pinwheel(t, f, cat, gates); chick(t, f, cat, gates); chickadees(t, f, cat, gates); teaParty(t, f, cat, gates); leaves(t, f, cat, gates); cocoa(t, f, cat, gates); web(t, f, gates); keeper(t, f, gates); hawk(t, f, gates); tandem(t, f, gates); owlet(t, f, cat, gates); berries(t, f, gates); nestPair(t, f, cat, gates); pollen(t, f, gates); rope(t, cat, gates); } };
 }
