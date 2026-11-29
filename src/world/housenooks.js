@@ -9,7 +9,7 @@
 //   * A SHY FRIEND (cellar; about two days in five, when she has been in the cellar a moment): a small grey face with two green eyes peeks over the barrels, blinks twice, with one soft mew, and ducks away.
 // Reduced motion: everything stands still (the fish and the bubbles at one pose, the worm half out, no plane, no friend): one picture at every hour and on every date. Lite: fewer slots. Bare rung: the pool's
 // Points are hidden in one place (render/baregate.js) and the house life does not make this at all. Pure numbers from the date (hash01), no random draw, no clock read here (the day's key comes in).
-// Sounds: optional-safe calls on the audio object, silent while it is muted, one event at most every 0.6 s across all of them and each quiet. Nothing is allocated per frame and nothing grows; the slots are
+// Sounds: optional-safe `peep` calls on the audio object (never playTune: the hall clock's strike owns that, and a co-walk counts its tunes), silent while it is muted, one event at most every 0.6 s across all of them and each quiet. Nothing is allocated per frame and nothing grows; the slots are
 // the voice's, disposed with it.
 // =============================================================================
 import { hash01 } from './builder.js';
@@ -91,7 +91,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   const fx = voice?.nooks ?? [];
   slots.forEach((s, i) => { const f = fx[i]; Object.assign(f, { x: s.bx, y: s.by, z: s.bz, size: s.size, rgb: s.rgb, g: 0, fl: motion ? s.fl : 0, fw: s.fw, ph: i * 1.3, on: 0 }); s.f = f; });
   st.placed = slots.length;
-  const say = (notes, v) => { try { if (audio && !audio.isMuted?.() && st.clock - st.soundAt >= NOOKS.spacing) { st.soundAt = st.clock; audio.playTune?.(notes, v); return true; } } catch { /* the walk's audio only, and optional */ } return false; };
+  const say = (_notes, v) => { try { if (audio && !audio.isMuted?.() && st.clock - st.soundAt >= NOOKS.spacing) { st.soundAt = st.clock; audio.peep?.(v); return true; } } catch { /* the walk's audio only, and optional */ } return false; };
   const tankN = slots.filter((s) => s.kind === 'tankBubble').length, bathN = slots.filter((s) => s.kind === 'bathBubble').length;
   const prevU = new Float64Array(8);
   const P = { x: 0, y: 0, z: 0, dx: 0, dz: 1 };
