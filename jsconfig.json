@@ -11,5 +11,5 @@
     "strict": false,
     "types": []
   },
-  "include": ["src/**/*.js"]
+  "include": ["src/**/*.js", "src/**/*.d.ts"]
 }
