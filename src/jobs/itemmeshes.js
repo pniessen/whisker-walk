@@ -96,7 +96,9 @@ const BUILDERS = {
     g.scale.setScalar(3.2); // a big gold key: it has to read from across a yard
   },
   'sea-glass'(g) {
-    part(g, spindleGeo(0.2, 0.09, 0.1, 5), 0xc9a0ff, { opacity: 0.8 }); // (big enough to see from a cat's height under the sea)
+    part(g, spindleGeo(0.2, 0.09, 0.1, 5), 0xc9a0ff, { opacity: 0.9 }); // (big enough to see from a cat's height under the sea, with a shining halo of its own)
+    part(g, spindleGeo(0.34, 0.16, 0.18, 5), 0xe6d2ff, { opacity: 0.3 });
+    g.scale.setScalar(1.4);
   },
   camera(g) {
     g.scale.setScalar(2.4);

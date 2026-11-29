@@ -71,7 +71,7 @@ const HATCHLING = Object.freeze({
       kind: 'lead', where: { x: SELA_HOME.x, z: SELA_HOME.z, r: 2.5 },
       mover: { type: 'lead', start: at2(HATCH_END), home: at2(HATCH_HOME), near: 1.6, far: 6, call: 10, speed: 1.5, actor: hatchling(HATCH_END) },
       handoff: { sight: 'The little turtle turns to her and waits, and far off Sela stands still under a column of light, calling', at: at2(SELA_HOME), sound: 'bubble', actor: { who: 'sela', act: 'call' } },
-      beacon: { sight: 'a column of light over Sela with rings spreading from her; the little turtle swims after the cat', at: at2(SELA_HOME), actor: { who: 'sela', act: 'look' } },
+      beacon: { sight: 'a column of light over Sela with rings spreading from her; the little turtle swims after the cat', at: at2(SELA_HOME), shaftScale: 1.4, shaftBoost: 2, actor: { who: 'sela', act: 'look' } },
       notice: { x: SELA_HOME.x, y: 2, z: SELA_HOME.z }, state: 'the little turtle is beside Sela', stamp: '💛',
       kidSays: 'Sela is waiting over there! The little turtle swims after me, so I lead it to her.',
       fx: ['shaft', 'callring'],
@@ -99,11 +99,11 @@ const CAMERA = Object.freeze({
       beacon: { sight: 'a column of light and twinkles over the den, the white flash pulsing from the octopus', at: at2(MOUTH), shaftScale: 2.6, shaftBoost: 2, sound: 'chime', actor: { who: 'octo', act: 'call' } },
       notice: { x: MOUTH.x, y: 1, z: MOUTH.z }, state: 'she is near the octopus\'s den', stamp: '📸',
       kidSays: 'Something is flashing over there, by the rocks!',
-      actors: [octo({ camera: true })], fx: ['shaft', 'callring', 'reef-trail'], // (the divers hover above the spawn court, look down and swim on toward the den; a trail of bubbles drifts that way)
+      actors: [octo({ camera: true, tower: true })], fx: ['shaft', 'callring', 'reef-trail'], // (the divers hover above the spawn court, look down and swim on toward the den; a trail of bubbles drifts that way)
     },
     { // 2. the octopus watches, holding the camera; a pale fan on the sand shows where it looks; creep up when it looks away, or float over it
       kind: 'sneak', where: { x: SIDE.x, z: SIDE.z, r: 1.3 }, retry: at2(R2_RETRY),
-      watcher: { at: at2(DEN), yaws: [DEN.yaw - 0.45, DEN.yaw + 0.45], hold: [3.5, 5.5], depth: 5.5, half: 0.6, hides: [], actor: octo({ camera: true }) }, // (the fan starts at the den's middle, 0.9 m behind its mouth: a cat at the mouth is outside the two looks)
+      watcher: { at: at2(DEN), yaws: [DEN.yaw - 0.45, DEN.yaw + 0.45], hold: [3.5, 5.5], depth: 5.5, half: 0.6, hides: [], actor: octo({ camera: true, tower: true }) }, // (the fan starts at the den's middle, 0.9 m behind its mouth: a cat at the mouth is outside the two looks)
       handoff: { sight: 'The octopus holds the camera and looks left, then right, a pale fan on the sand showing where it looks', at: at2(MOUTH), sound: 'bubble', actor: { who: 'octo', act: 'call' } },
       beacon: { sight: 'twinkles at the den\'s mouth, the camera flashing in the octopus\'s arms', at: at2(MOUTH) },
       notice: { x: MOUTH.x, y: 0.9, z: MOUTH.z }, state: 'she is beside the den and the octopus never jetted away', stamp: '🤫',
@@ -116,7 +116,7 @@ const CAMERA = Object.freeze({
       beacon: { sight: 'a column of light and twinkles on the lilac sea-glass; the octopus waits, the camera still flashing', at: at2(GLASS), shaftScale: 2, shaftBoost: 2, actor: { who: 'octo', act: 'show', to: at2(GLASS) } },
       notice: { x: GLASS.x, y: 0.4, z: GLASS.z }, state: 'the sea-glass is at the octopus\'s den', stamp: '🔷',
       kidSays: 'The octopus keeps looking at that shiny lilac glass! I pick it up and take it to the octopus.',
-      actors: [octo({ camera: true })], fx: ['shaft', 'callring'],
+      actors: [octo({ camera: true, reachTo: GLASS })], fx: ['shaft', 'callring', 'lightpool'],
     },
     { // 4. the swap: the octopus holds the glass now, and the camera lies on the sand in front of the den
       kind: 'carry', item: 'reef-camera', itemKind: 'camera', itemAt: at2(CAMERA_AT), grab: true, where: { x: CAMERA_AT.x, z: CAMERA_AT.z, r: 1.4 },
@@ -129,10 +129,10 @@ const CAMERA = Object.freeze({
     { // 5. the divers, hovering higher than the sand, wave her up; float up (hold the kick) to them with the camera
       kind: 'reach', holding: 'reef-camera', itemKind: 'camera', itemAt: at2(CAMERA_AT), where: { x: DIVER_WHERE.x, z: DIVER_WHERE.z, y: DIVER_WHERE.y, r: DIVER_WHERE.r }, retry: at2({ x: DIVER_WHERE.x - 6, z: DIVER_WHERE.z - 2 }),
       handoff: { sight: 'Two divers hover high over the sand and wave their arms at her, under a tall column of light', at: { x: DIVER_PIN.x, z: DIVER_PIN.z }, sound: 'bubble' },
-      beacon: { sight: 'a column of light over the divers and twinkles high up where they hover, waiting for her to float up', at: { x: DIVER_PIN.x, z: DIVER_PIN.z, y: DIVER_WHERE.y }, shaft: { x: DIVER_PIN.x, z: DIVER_PIN.z } },
+      beacon: { sight: 'a column of light over the divers and twinkles high up where they hover, waiting for her to float up', at: { x: DIVER_PIN.x, z: DIVER_PIN.z, y: DIVER_WHERE.y }, shaft: { x: DIVER_PIN.x, z: DIVER_PIN.z }, shaftScale: 1.6, shaftBoost: 2 },
       notice: { x: DIVER_PIN.x, y: 3.4, z: DIVER_PIN.z }, state: 'she has floated up to the divers with the camera', stamp: '🤿',
       kidSays: 'The divers are waving at me from up high! I float up to them with the camera.',
-      fx: ['shaft', 'callring'],
+      fx: ['shaft', 'callring', 'reef-column'],
     },
   ],
 });

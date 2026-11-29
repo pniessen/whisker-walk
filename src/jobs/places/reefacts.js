@@ -17,6 +17,8 @@ import { DEN, MOUTH, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, 
 const LOCAL_ORIGIN = [0, 0, 0];
 const LOCAL_FLASH = [0, 0.2, 0.25];
 const LOCAL_ARM_Y = 0;
+const LOCAL_AURA = [0, 0.2, 0];
+const LOCAL_TOWER = [0, 1.8, 0.3];
 const LOCAL_INK = [0, 0.1, 0.4];
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -111,6 +113,16 @@ export function makeHatchling(actorCtx, opts, k) {
   outer.add(body);
   body.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; o.userData.noMerge = true; o.frustumCulled = false; } });
   const [, head, right, left] = body.children;
+  const aura = glowMesh(blob(1.1), 0xd9f09a, 0.22); // bright: a soft glow round it so it reads in the kelp
+  aura.position.set(...LOCAL_AURA);
+  outer.add(aura);
+  const bp = new Float32Array(18); // a short trail of bubbles behind it
+  const bgeo = new THREE.BufferGeometry();
+  bgeo.setAttribute('position', new THREE.BufferAttribute(bp, 3));
+  const bmat = new THREE.PointsMaterial({ color: 0xe8fbff, size: 0.35, transparent: true, opacity: 0.85, depthWrite: false });
+  const bubbles = new THREE.Points(bgeo, bmat);
+  bubbles.frustumCulled = false; bubbles.userData.noMerge = true;
+  outer.add(bubbles);
   k.scene.add(outer);
   const rest = !!actorCtx?.reducedMotion;
   let last = null, moving = false;
@@ -118,12 +130,15 @@ export function makeHatchling(actorCtx, opts, k) {
     const p = outer.position;
     moving = !!last && Math.hypot(p.x - last.x, p.z - last.z) > dt * 0.05;
     last = last ?? { x: p.x, z: p.z }; last.x = p.x; last.z = p.z;
+    for (let i = 0; i < 6; i++) { bp[i * 3] = 0.15 * Math.sin(t * 2 + i); bp[i * 3 + 1] = 0.3 + 0.25 * i + 0.1 * Math.sin(t * 3 + i * 2); bp[i * 3 + 2] = 1.2 + 0.5 * i; } // (local: behind, +z of the model that faces -z)
+    bgeo.attributes.position.needsUpdate = true;
+    body.position.y = moving || rest ? 0 : 0.2 * Math.sin(t * 2); // it waits and bobs when she is far
     const flap = rest ? 0.05 : moving ? 0.6 * Math.sin(t * 6) : 0.06 + 0.05 * Math.sin(t * 1.4);
     right?.rotation.set(0, 0.15, flap); left?.rotation.set(0, -0.15, -flap);
     head?.rotation.set(0, rest ? 0 : 0.18 * Math.sin(t * 1.1), 0);
   };
-  const actor = swimmer(actorCtx, k, outer, { at: opts.at, yaw: opts.yaw, lift: HATCH_LIFT, tick, onDispose: () => outer.parent?.remove(outer) });
-  if (!actor) { outer.parent?.remove(outer); return null; }
+  const actor = swimmer(actorCtx, k, outer, { at: opts.at, yaw: opts.yaw, lift: HATCH_LIFT, tick, onDispose: () => { outer.parent?.remove(outer); freeProp(aura); bgeo.dispose(); bmat.dispose(); } });
+  if (!actor) { outer.parent?.remove(outer); freeProp(aura); bgeo.dispose(); bmat.dispose(); return null; }
   return actor;
 }
 
@@ -159,6 +174,8 @@ export function makeOcto(actorCtx, opts, k) {
     glassGlow = glowMesh(blob(0.22), 0x9ff0dc, 0.35);
     held.add(glassGlow);
   }
+  let tower = null;
+  if (opts.camera && opts.tower) { tower = glowMesh(blob(0.3), 0xffffff, 0.3); tower.scale.set(1, 10, 1); tower.position.set(...LOCAL_TOWER); group.add(tower); } // a tall white light on the den that pulses with the flash
   const arm = glowMesh(blob(0.09), 0xc9607a, 0.95); // an arm that reaches toward what it wants (a long thin blob)
   arm.scale.set(1, 1, 9);
   arm.visible = false;
@@ -170,6 +187,7 @@ export function makeOcto(actorCtx, opts, k) {
   k.scene.add(group);
   const reduced = !!actorCtx?.reducedMotion;
   let t = 0, burst = 0, jet = 0, disposed = false, reach = 0, rx = 0, rz = 1;
+  const reachAlways = opts.reachTo ?? null; // it stares at something and keeps its arm out toward it
   const actor = {
     group, voice: 'call',
     lookAt() {}, sit() {}, walkTo() {},
@@ -198,10 +216,11 @@ export function makeOcto(actorCtx, opts, k) {
         return;
       }
       held.visible = true;
+      if (reachAlways && reach < 1) actor.faceTo(reachAlways);
       reach = Math.max(0, reach - dt);
       arm.visible = reach > 0;
-      held.position.x = reach > 0 ? rx * 0.8 : 0; held.position.z = reach > 0 ? rz * 0.8 : 0;
-      if (reach > 0) { arm.position.set(rx * 0.4, LOCAL_ARM_Y, rz * 0.4); arm.rotation.y = Math.atan2(rx, rz); }
+      held.position.x = reach > 0 ? rx * 1.6 : 0; held.position.z = reach > 0 ? rz * 1.6 : 0;
+      if (reach > 0) { arm.position.set(rx * 0.85, LOCAL_ARM_Y, rz * 0.85); arm.rotation.y = Math.atan2(rx, rz); }
       held.position.y = reduced ? 0 : 0.03 * Math.sin(t * 1.6);
       if (flash) {
         // a flash about every 1.7 s (a long glow while it calls); steady and small when still
@@ -209,6 +228,7 @@ export function makeOcto(actorCtx, opts, k) {
         const k2 = reduced ? 0.45 : Math.max(burst > 0 ? 0.6 + 0.4 * Math.sin(t * 18) : 0, ph < 0.22 ? 1 - ph / 0.22 : 0);
         flash.scale.setScalar(0.4 + 1.4 * k2);
         flash.material.opacity = 0.15 + 0.7 * k2;
+        if (tower) tower.material.opacity = 0.12 + 0.5 * k2;
       }
       if (glassGlow) glassGlow.material.opacity = 0.2 + (reduced ? 0.1 : 0.12 * Math.sin(t * 2.4)) + (burst > 0 ? 0.3 : 0);
     },
@@ -253,19 +273,19 @@ export function makeSchool(actorCtx, opts, k) {
   const outer = new THREE.Group();
   outer.name = 'reef-school';
   outer.userData.noMerge = true;
-  outer.scale.setScalar(1.35);
+  outer.scale.setScalar(opts.sleeping ? 2.2 : 1.35); // asleep it is big, so it reads at the back of the cave
   const aura = glowMesh(blob(1.7), 0xffd96b, 0.16); // a soft golden glow round the school: it reads from across the Deep
   outer.add(mesh, aura);
   k.scene.add(outer);
   const reduced = !!actorCtx?.reducedMotion;
-  let bright = opts.sleeping ? 0.3 : 1;
+  let bright = opts.sleeping ? 0.6 : 1;
   const tick = (dt, t) => {
     if (opts.sleeping) {
       const c = k.session?.cat?.position;
-      bright = 0.3 + 0.7 * (c ? clamp01((9 - dist2(c, outer.position)) / 3) : 0); // she comes near and it wakes (and brightens)
+      bright = 0.6 + 0.4 * (c ? clamp01((9 - dist2(c, outer.position)) / 3) : 0); // she comes near and it wakes (and brightens)
     } else bright = Math.min(1, bright + dt);
     mat.color.setScalar(bright);
-    aura.material.opacity = 0.05 + 0.13 * bright;
+    aura.material.opacity = 0.12 + 0.12 * bright;
     mesh.rotation.y = reduced ? 0 : t * (0.35 + 0.6 * bright);
     mesh.position.y = reduced ? 0 : 0.1 * Math.sin(t * 1.3);
   };
@@ -392,8 +412,20 @@ export function makeLook(actorCtx, opts, k) {
 // ---- step effects ---------------------------------------------------------------------------------------------------------------
 // 'reef-lanterns' (R3's repeat step): the real lantern corals show the order. While the pattern plays, the one that is its turn glows (and the school swims to it); once she plays it,
 // each lantern she got right stays lit; a wrong one dims them all, then the order plays again. (kindslive.js's repeat keeps its state on h.r.)
+const HALO = [0xff8fb4, 0xffd36e, 0x8fe6ff]; // the lanterns' own colours (reefwing.js LANTERN_COLORS)
 const lanterns = {
-  enter(k, step, h) { return { k, h, hooks: hooksOf(k), at: -1 }; },
+  enter(k, step, h) {
+    // a big halo on each coral's orb and a tall column over it, in its own colour: dim while dark, a big pulse when it is its turn (seen from far off)
+    const marks = LANTERNS.map((p, i) => {
+      const halo = glowMesh(blob(1.3), HALO[i], 0.12), column = glowMesh(blob(0.5), HALO[i], 0.1);
+      column.scale.set(1, 9, 1);
+      const y = gy(k, p.x, p.z);
+      halo.position.set(p.x, y + 3.4, p.z); column.position.set(p.x, y + 5, p.z);
+      k.scene.add(halo, column);
+      return { halo, column };
+    });
+    return { k, h, hooks: hooksOf(k), at: -1, marks, t: 0 };
+  },
   update(f) {
     const r = f.h.r, order = f.h.step.order;
     if (!r || !f.hooks?.lanterns) return;
@@ -407,8 +439,14 @@ const lanterns = {
       f.at = -1;
     }
     for (let i = 0; i < 3; i++) f.hooks.lanterns[i] = lv[i];
+    f.t += 0.016;
+    f.marks.forEach((m, i) => {
+      const on = lv[i], pulse = f.k.reduced ? 1 : 0.8 + 0.2 * Math.sin(f.t * 40);
+      m.halo.scale.setScalar(1 + 1.8 * on * pulse); m.halo.material.opacity = 0.12 + 0.5 * on;
+      m.column.material.opacity = 0.08 + 0.5 * on;
+    });
   },
-  exit() {},
+  exit(f) { for (const m of f.marks) { freeProp(m.halo); freeProp(m.column); } },
 };
 
 // ---- the finish scenes ------------------------------------------------------------------------------------------------------------
@@ -475,6 +513,29 @@ function paradeEnding(ctx) {
   };
 }
 
+// 'reef-column' (R2's last step): a column of bubbles rising from the sand up to the hovering divers, a bright one at the top.
+const column = {
+  enter(k, step) {
+    const n = 18, pos = new Float32Array(n * 3), geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.0, transparent: true, opacity: 0.9, depthWrite: false });
+    const pts = new THREE.Points(geo, mat);
+    pts.name = 'reef-column'; pts.frustumCulled = false; pts.userData.noMerge = true;
+    k.scene.add(pts);
+    return { k, pos, geo, mat, pts, n, t: 0, at: step.beacon.shaft ?? step.beacon.at };
+  },
+  update(f, dt) {
+    f.t += f.k.reduced ? 0 : dt;
+    const y0 = gy(f.k, f.at.x, f.at.z);
+    for (let i = 0; i < f.n; i++) {
+      const u = (i / f.n + f.t * 0.15) % 1;
+      f.pos[i * 3] = f.at.x + 0.5 * Math.sin(f.t + i * 1.3); f.pos[i * 3 + 1] = y0 + 0.3 + u * 3.6; f.pos[i * 3 + 2] = f.at.z + 0.5 * Math.cos(f.t * 0.9 + i);
+    }
+    f.geo.attributes.position.needsUpdate = true;
+  },
+  exit(f) { f.pts.parent?.remove(f.pts); f.geo.dispose(); f.mat.dispose(); },
+};
+
 export function registerReefActs() {
   registerActor('reef-sela', makeSela);
   registerActor('reef-hatchling', makeHatchling);
@@ -486,6 +547,7 @@ export function registerReefActs() {
   registerActor('reef-lure', makeLure);
   registerStepFx('reef-lanterns', lanterns);
   registerStepFx('reef-trail', trail);
+  registerStepFx('reef-column', column);
   registerEnding('reef-hatchling-home', hatchlingEnding);
   registerEnding('reef-photo', photoEnding);
   registerEnding('reef-parade', paradeEnding);
