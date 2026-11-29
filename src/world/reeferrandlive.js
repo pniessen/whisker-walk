@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
-import { bus } from '../events.js';
+import { say } from './reefkit.js';
 import * as M from '../reefmission.js';
 import * as E from './reeferrand.js';
 import * as K from './reefparts.js';
@@ -25,7 +25,6 @@ const _mouth = new THREE.Vector3();
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
 export const PICK_REACH = 1.8; // m: pick the glove or the hat shell up
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // every line is a literal phrase call so the phrase table's scan reads it

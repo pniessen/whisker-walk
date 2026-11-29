@@ -111,7 +111,7 @@ function starGeo(r, hex) {
 }
 
 // beauty pass 1: a stone, pebble or urchin body resting on the sand never shows its underside: drop the non-indexed triangles that face down (every attribute kept in step).
-function topOnly(g) {
+export function topOnly(g) {
   const P = g.attributes.position;
   const keep = [];
   for (let t = 0; t < P.count; t += 3) {

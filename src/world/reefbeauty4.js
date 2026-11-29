@@ -20,11 +20,11 @@ import * as P from './reefplan.js';
 import { makeGlow, glintPose } from './reefbeauty2.js';
 import { paint, at } from './reefparts.js';
 import { hash01 } from './reefcritters.js';
+import { TAU, smooth, disc } from './reefkit.js';
+import { topOnly } from './reefdecorparts.js';
 
 const SALT = 0x72656634;
 const H = (i, k) => hash01(i + k * 1291, SALT);
-const TAU = 6.2832;
-const smooth = (u) => { const t = Math.min(1, Math.max(0, u)); return t * t * (3 - 2 * t); };
 
 // ---- the season ---------------------------------------------------------------------------------------------------------------------------------
 export const SEASONS = Object.freeze(['spring', 'summer', 'autumn', 'winter']);
@@ -72,45 +72,11 @@ const S_LV = 0; const S_TU = S_LV + LEAVES.n; const S_OC = S_TU + 10; const S_HF
 
 const SHAFT_TINT = [0xe8b8d0, 0xe8d890, 0xe0a870, 0x90b0e8]; // each season's sunbeam hue (leaned on)
 function shaftTintOf(w) { const c = new THREE.Color(0, 0, 0); for (let i = 0; i < 4; i++) if (w[i] > 0) { const k = new THREE.Color(SHAFT_TINT[i]); c.r += k.r * w[i]; c.g += k.g * w[i]; c.b += k.b * w[i]; } return c; }
-let glow = null;
-export function glowDisc() { // a smooth round glow with no rim (the shared glint disc has a pale rim, which reads as a bubble; here it would ring the aurora)
-  if (!glow) {
-    const n = 16; const px = new Uint8Array(n * n * 4).fill(255);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const d = Math.hypot((i + 0.5) / n - 0.5, (j + 0.5) / n - 0.5) * 2; px[(j * n + i) * 4 + 3] = Math.round(255 * Math.max(0, 1 - d) ** 1.4); }
-    glow = new THREE.DataTexture(px, n, n, THREE.RGBAFormat);
-    glow.magFilter = glow.minFilter = THREE.LinearFilter; glow.needsUpdate = true;
-  }
-  return glow;
-}
-let solid = null;
-export function solidDisc() { // a plain soft-edged disc (the glow's own disc has a pale rim, which would read as a bubble)
-  if (!solid) {
-    const n = 16; const px = new Uint8Array(n * n * 4).fill(255);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const d = Math.hypot((i + 0.5) / n - 0.5, (j + 0.5) / n - 0.5) * 2; px[(j * n + i) * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0, (1 - d) / 0.3))); }
-    solid = new THREE.DataTexture(px, n, n, THREE.RGBAFormat);
-    solid.magFilter = solid.minFilter = THREE.LinearFilter; solid.needsUpdate = true;
-  }
-  return solid;
-}
+export const glowDisc = () => disc('glow', (d) => Math.max(0, 1 - d) ** 1.4); // a smooth round glow with no rim (the shared glint disc has a pale rim, which reads as a bubble; here it would ring the aurora)
+export const solidDisc = () => disc('solid', (d) => Math.min(1, Math.max(0, (1 - d) / 0.3))); // a plain soft-edged disc (the same pale rim would read as a bubble)
 
 // ---- the props (appended to reef:decor; triangles counted against what reefdecorparts.js now saves) -------------------------------------------------
 const cyl = (rt, rb, h, seg, open = false) => new THREE.CylinderGeometry(rt, rb, h, seg, 1, open);
-function topOnly(g) { // the same cut as reefdecorparts.js: drop what faces down (it rests on the sand)
-  const p = g.attributes.position; const keep = [];
-  for (let t = 0; t < p.count; t += 3) {
-    const ax = p.getX(t + 1) - p.getX(t); const ay = p.getY(t + 1) - p.getY(t); const az = p.getZ(t + 1) - p.getZ(t);
-    const bx = p.getX(t + 2) - p.getX(t); const by = p.getY(t + 2) - p.getY(t); const bz = p.getZ(t + 2) - p.getZ(t);
-    const nx = ay * bz - az * by; const ny = az * bx - ax * bz; const nz = ax * by - ay * bx;
-    if (ny >= -0.3 * Math.hypot(nx, ny, nz)) keep.push(t);
-  }
-  const out = new THREE.BufferGeometry();
-  for (const [name, a] of Object.entries(g.attributes)) {
-    const n = a.itemSize * 3; const arr = new a.array.constructor(keep.length * n);
-    keep.forEach((t, i) => arr.set(a.array.subarray(t * a.itemSize, t * a.itemSize + n), i * n));
-    out.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize));
-  }
-  return out;
-}
 export function propGeometries() {
   const parts = [];
   const put = (geo, x, z, dy, ry, hex) => parts.push(paint(at(geo, x, z, dy, ry, 0), hex));

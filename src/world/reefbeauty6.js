@@ -21,16 +21,17 @@ import * as THREE from 'three';
 import * as P from './reefplan.js';
 import { makeGlow } from './reefbeauty2.js';
 import { hash01 } from './reefcritters.js';
+import { TAU, smooth, chainShader } from './reefkit.js';
+import { createReefBeauty7, slotCount } from './reefbeauty7.js';
 import { activeHolidays, nightOf } from '../holidays.js';
 import { bus } from '../events.js';
 
 const SALT = 0x72656636;
 const H = (i, k) => hash01(i + k * 1451, SALT);
-const smooth = (u) => { const t = Math.min(1, Math.max(0, u)); return t * t * (3 - 2 * t); };
-const TAU = 6.2832;
 
-export const CELL = Object.freeze({ glow: 0, bubble: 1, star: 2, spark: 3 });
-export const VOICE = Object.freeze({ ring: 24, crown: 10, column: 12, rain: 16, gap: 1.2, life: 1.9, spread: 8, reachTurtle: 12, hum: Object.freeze({ x: 9, z: -34.5, hear: 38, hz: 196, gain: 0.022 }) });
+export const CELL = Object.freeze({ glow: 0, bubble: 1, star: 2, spark: 3 }); // (pass 7 adds 4 and 5, a tiny glass fish each way, and 6, a white sea star: reefbeauty7.js CELLS)
+const CELLS_N = 7;
+export const VOICE = Object.freeze({ ring: 24, crown: 10, column: 12, rain: 30, gap: 1.2, life: 1.9, spread: 8, reachTurtle: 12, hum: Object.freeze({ x: 9, z: -34.5, hear: 38, hz: 196, gain: 0.022 }) });
 export const LIGHTS = Object.freeze({ bulbs: 24, swags: 3, x0: 0.2, x1: 18, z: -29.2, y: 4.55, sag: 0.55, lanterns: 8, lanternY: 3.5 });
 export const WEATHER = Object.freeze({ block: 3 * 3600 * 1000, storm: 0.12, rain: 0.38, ease: 0.12, every: 60 }); // (a block of the date: hash < storm is a storm, < rain a shower, else calm)
 export const weatherOf = (now) => { const t = now instanceof Date ? now.getTime() : Date.now(); const h = hash01(Math.floor(t / WEATHER.block), 1, SALT); return h < WEATHER.storm ? 'storm' : h < WEATHER.rain ? 'rain' : 'calm'; };
@@ -71,10 +72,19 @@ function paintSheet(g, c) {
   g.fillStyle = '#ffd860'; g.fill(); g.strokeStyle = '#ff9a3a'; g.lineWidth = 3; g.stroke(); E(sx, 33, 7, '#fff6c8');
   const px = c * 3 + 32; // a spark: a bright core with a cross
   glow(px, 32, 22, 1); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(px - 30, 31, 60, 2); g.fillRect(px - 1, 2, 2, 60);
+  for (const [cell, dir] of [[4, 1], [5, -1]]) { // a tiny glass fish, a pale lens with a tail and a bright eye (both ways)
+    const fx = c * cell + 32; const S = (x) => fx + dir * x;
+    g.fillStyle = 'rgba(190,235,255,0.5)'; g.beginPath(); g.moveTo(S(-8), 32); g.lineTo(S(-27), 17); g.lineTo(S(-27), 47); g.closePath(); g.fill();
+    g.beginPath(); g.ellipse(fx, 32, 22, 12, 0, 0, TAU); g.fillStyle = 'rgba(205,240,255,0.55)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 3; g.stroke();
+    E(S(11), 29, 3.2, 'rgba(255,255,255,1)'); g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillRect(Math.min(S(-6), S(10)), 36, 16, 2.4);
+  }
+  const wx = c * 6 + 32; // a white sea star for the tinted constellation: five fat points and a bright heart
+  glow(wx, 32, 31, 0.5); g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5; const r = i % 2 ? 12 : 29; g.lineTo(wx + Math.cos(a) * r, 33 + Math.sin(a) * r); } g.closePath();
+  g.fillStyle = 'rgba(255,255,255,0.92)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = 3; g.stroke(); E(wx, 33, 7, 'rgba(255,255,255,1)');
 }
 function makeSheet() {
   if (typeof document === 'undefined') return null;
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+  const cv = document.createElement('canvas'); cv.width = 64 * CELLS_N; cv.height = 64;
   const g = cv.getContext('2d'); if (!g) return null;
   paintSheet(g, 64);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
@@ -100,9 +110,9 @@ export function humNote(audio, loud) {
 // createReefBeauty6({ scene, reducedMotion, rung, audio, now, weather, holidayDecor, sun, fill, beauty, critters, react, nightlife, level }) -> the pass's api
 export function createReefBeauty6({ scene, reducedMotion = false, rung = 'high', audio = null, now = null, weather = null, holidayDecor = 'auto', sun = null, fill = null, beauty = null, critters = null, react = null, nightlife = null }) {
   const lite = rung === 'lite';
-  const N_RING = lite ? 8 : VOICE.ring; const N_CROWN = lite ? 5 : VOICE.crown; const N_COL = lite ? 6 : VOICE.column; const N_RAIN = lite ? 8 : VOICE.rain;
+  const N_RING = lite ? 8 : VOICE.ring; const N_CROWN = lite ? 5 : VOICE.crown; const N_COL = lite ? 6 : VOICE.column; const N_RAIN = lite ? 14 : VOICE.rain;
   const A_RING = 0; const A_CROWN = A_RING + N_RING; const A_COL = A_CROWN + N_CROWN; const A_RAIN = A_COL + N_COL; const A_BULB = A_RAIN + N_RAIN;
-  const A_LANT = A_BULB + LIGHTS.bulbs; const A_STAR = A_LANT + LIGHTS.lanterns * 2; const N = A_STAR + 2;
+  const A_LANT = A_BULB + LIGHTS.bulbs; const A_STAR = A_LANT + LIGHTS.lanterns * 2; const A_SEA = A_STAR + 2; const sea = createReefBeauty7({ reducedMotion, rung, audio }); const N = A_SEA + slotCount(rung);
   const fixedNow = now instanceof Date; const clockNow = () => (fixedNow ? now : new Date());
   const fest = festOf(holidayDecor, clockNow());
   const pts = makeGlow(N, 0.3, 120); pts.name = 'reef:voice';
@@ -114,7 +124,7 @@ export function createReefBeauty6({ scene, reducedMotion = false, rung = 'high',
   mat.onBeforeCompile = (sh, r) => {
     prevPts.call(mat, sh, r);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aC; varying float vC;').replace('gl_PointSize = size * aS;', 'vC = aC; gl_PointSize = size * aS;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vC;').replace('#include <map_particle_fragment>', 'diffuseColor *= texture2D(map, vec2((gl_PointCoord.x + floor(vC + 0.5)) * 0.25, 1.0 - gl_PointCoord.y));');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vC;').replace('#include <map_particle_fragment>', 'diffuseColor *= texture2D(map, vec2((gl_PointCoord.x + floor(vC + 0.5)) / 7.0, 1.0 - gl_PointCoord.y));');
   };
   mat.customProgramCacheKey = () => 'reef-voice-points';
   pts.renderOrder = 4; pts.visible = false; scene.add(pts);
@@ -135,33 +145,30 @@ export function createReefBeauty6({ scene, reducedMotion = false, rung = 'high',
   let wkind = fixedWx ? weather : weatherOf(clockNow()); let recheck = 0;
   const lv = { rain: 0, storm: 0, clear: 0 }; // eased 0..1
   const uni = { uRain: { value: 0 }, uStorm: { value: 0 }, uClear: { value: 0 }, uW: { value: 0 } };
-  const ceil = scene.getObjectByName('reef:shimmer'); let prevCompile = null; let prevKey = null;
+  const ceil = scene.getObjectByName('reef:shimmer'); let unhook = null;
   const shafts = []; scene.traverse((m) => { if (m.name === 'reef:shaft' && m.material) shafts.push(m); });
   const hemis = []; scene.traverse((o) => { if (o.isHemisphereLight || o.isAmbientLight) hemis.push(o); });
   const fog = scene.fog?.isFog ? scene.fog : null;
   const ceilBase = ceil?.material?.color; const grey = new THREE.Color(0x4d6a78);
+  const sand = nightlife ? scene.getObjectByName('reef:ground')?.material?.color : null; // (pass 5 writes the sand's colour fresh each frame, so this grade rides on top of it; without pass 5 there is no grade)
   if (ceil?.material) { // the surface from underneath: rain's rings, the storm's roil and a calm day's glitter, over what passes 1 and 5 already draw
-    const m = ceil.material; prevCompile = m.onBeforeCompile; prevKey = m.customProgramCacheKey;
-    m.onBeforeCompile = (sh, r) => {
-      prevCompile?.call(m, sh, r);
-      Object.assign(sh.uniforms, uni);
+    unhook = chainShader(ceil.material, uni, (p) => `${p}-weather6`, (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRain; uniform float uStorm; uniform float uClear; uniform float uW;')
         .replace('#include <map_fragment>', `#ifdef USE_MAP
-  vec2 wq = vMapUv * 38.0; vec2 warp = vec2(sin(wq.y + uW * 1.7) + sin(wq.y * 0.37 - uW), cos(wq.x * 0.8 + uW * 1.3) + sin(wq.x * 0.31 + uW * 0.8)) * 0.011 * uStorm;
+  vec2 wq = vMapUv * 38.0; vec2 warp = vec2(sin(wq.y + uW * 1.7) + sin(wq.y * 0.37 - uW), cos(wq.x * 0.8 + uW * 1.3) + sin(wq.x * 0.31 + uW * 0.8)) * 0.02 * uStorm;
   diffuseColor *= texture2D(map, vMapUv + warp);
 #endif
-  diffuseColor.rgb *= 1.0 - 0.3 * uStorm - 0.1 * uRain;
-  { vec2 cq = vMapUv * 7.0; vec2 ci = floor(cq); vec2 cf = fract(cq) - 0.5; float ring = 0.0; float glit = 0.0;
+  diffuseColor.rgb *= 1.0 - 0.4 * uStorm - 0.16 * uRain;
+  { vec2 cq = vMapUv * 4.5; vec2 ci = floor(cq); vec2 cf = fract(cq) - 0.5; float ring = 0.0; float glit = 0.0;
     for (int ox = -1; ox <= 1; ox++) for (int oy = -1; oy <= 1; oy++) {
       vec2 id = ci + vec2(float(ox), float(oy)); float h = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453); float h2 = fract(sin(dot(id, vec2(269.5, 183.3))) * 43758.5453);
       vec2 c0 = vec2(float(ox), float(oy)) + vec2(h, h2) - 0.5 - cf;
-      float on = step(h2, (uRain + uStorm) * 0.85); float ph = fract(uW * (0.22 + 0.2 * h) * (1.0 + uStorm) + h2 * 7.0); float rr = length(c0); float rad = ph * 0.62;
-      ring += on * smoothstep(0.07, 0.0, abs(rr - rad)) * (1.0 - ph) * (1.0 - ph);
+      float on = step(h2, (uRain + uStorm) * 1.0); float ph = fract(uW * (0.22 + 0.2 * h) * (1.0 + uStorm) + h2 * 7.0); float rr = length(c0); float rad = ph * 0.62;
+      ring += on * smoothstep(0.1, 0.0, abs(rr - rad)) * (1.0 - ph) * (1.0 - ph);
       float tw = pow(max(0.0, sin(uW * (0.8 + h) + h2 * 40.0)), 14.0); glit += step(0.9, h) * smoothstep(0.1, 0.0, rr) * tw * uClear;
     }
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.96, 1.0), clamp(ring * 0.8 + glit * 0.7, 0.0, 0.9)); diffuseColor.a = max(diffuseColor.a, clamp(ring * 0.9 + glit * 0.7, 0.0, 0.9)); }`);
-    };
-    m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ''}-weather6`; m.needsUpdate = true;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.96, 1.0), clamp(ring * 1.2 + glit * 0.7, 0.0, 0.95)); diffuseColor.a = max(diffuseColor.a, clamp(ring * 1.3 + glit * 0.7, 0.0, 0.95)); }`);
+    });
   }
 
   // ---- the festive evenings: fixed places, set once
@@ -173,21 +180,21 @@ export function createReefBeauty6({ scene, reducedMotion = false, rung = 'high',
       if (lite && j % 2) continue;
       const sw = Math.floor(j / per); const u = ((j % per) + 0.5) / per;
       const x = LIGHTS.x0 + sw * span + u * span; const y = LIGHTS.y - LIGHTS.sag * Math.sin(Math.PI * u) * 1.0;
-      const p = pal(j); festLights.push({ i: A_BULB + j, cell: CELL.spark, x, y, z: LIGHTS.z, s: 1.7, c: p[j % p.length], ph: j * 1.7 });
+      const p = pal(j); festLights.push({ i: A_BULB + j, cell: CELL.spark, x, y, z: LIGHTS.z, s: 2.9, c: p[j % p.length], ph: j * 1.7 });
     }
     if (fest.hanukkah) { // a blue-white lantern for each night so far
       const lit = Math.max(1, Math.min(8, fest.night || 1));
       for (let j = 0; j < lit && j < LIGHTS.lanterns; j++) {
         const x = 1.6 + j * 2.25; const c = j % 2 ? [0.9, 0.96, 1] : [0.5, 0.74, 1];
-        festLights.push({ i: A_LANT + j * 2, cell: CELL.glow, x, y: LIGHTS.lanternY, z: LIGHTS.z - 0.1, s: 4.4, c, ph: j * 2.1, a: 0.75 });
+        festLights.push({ i: A_LANT + j * 2, cell: CELL.glow, x, y: LIGHTS.lanternY, z: LIGHTS.z - 0.1, s: 5.6, c, ph: j * 2.1, a: 0.85 });
         festLights.push({ i: A_LANT + j * 2 + 1, cell: CELL.spark, x, y: LIGHTS.lanternY, z: LIGHTS.z - 0.1, s: 1.5, c: [1, 1, 1], ph: j * 2.1 + 1 });
       }
     }
     if (fest.christmas) {
       const tree = treeSpot();
       if (tree) {
-        festLights.push({ i: A_STAR, cell: CELL.star, x: tree.x, y: tree.y, z: tree.z, s: 3.4, c: [1, 0.95, 0.75], ph: 0.4, star: true });
-        festLights.push({ i: A_STAR + 1, cell: CELL.glow, x: tree.x, y: tree.y, z: tree.z, s: 7, c: [1, 0.85, 0.4], ph: 0.4, a: 0.42 });
+        festLights.push({ i: A_STAR, cell: CELL.star, x: tree.x, y: tree.y, z: tree.z, s: 6.2, c: [1, 0.95, 0.75], ph: 0.4, star: true });
+        festLights.push({ i: A_STAR + 1, cell: CELL.glow, x: tree.x, y: tree.y, z: tree.z, s: 11, c: [1, 0.85, 0.4], ph: 0.4, a: 0.55 });
       }
     }
   }
@@ -237,7 +244,7 @@ export function createReefBeauty6({ scene, reducedMotion = false, rung = 'high',
     get levels() { return { ...lv }; },
     get state() { return { ...st, kind: wkind, fest: fest?.kind ?? null, rain: lv.rain, storm: lv.storm, clear: lv.clear }; },
     setWeather(k) { if (['calm', 'rain', 'storm'].includes(k)) wkind = k; },
-    meow, jump: splash, land,
+    meow, jump: splash, land, sea,
     update(dt, cat, camera = null, level = null) {
       dt = Math.max(0, Math.min(dt, 0.5)) || 0; clock += dt; const tm = reducedMotion ? 0 : clock;
       ni = level ?? nightlife?.level ?? 0;
@@ -260,18 +267,19 @@ export function createReefBeauty6({ scene, reducedMotion = false, rung = 'high',
         lv.rain += ((wkind === 'rain' ? 1 : wkind === 'storm' ? 0.7 : 0) - lv.rain) * e; lv.storm += ((wkind === 'storm' ? 1 : 0) - lv.storm) * e; lv.clear += ((wkind === 'calm' ? 1 : 0) - lv.clear) * e;
         const wet = Math.max(lv.rain, lv.storm);
         const flick = 1 + lv.storm * 0.08 * (Math.sin(tm * 1.9) + Math.sin(tm * 3.1 + 1.3) + Math.sin(tm * 0.8 + 0.4)) / 3; // (slow and shallow: a few per cent)
-        if (sun) sun.intensity *= (1 + 0.1 * lv.clear * (1 - ni)) * (1 - 0.25 * lv.rain - 0.35 * lv.storm) * flick;
-        for (const l of hemis) l.intensity *= (1 + 0.08 * lv.clear * (1 - ni)) * (1 - 0.14 * lv.rain - 0.28 * lv.storm) * flick; // (the water itself greys and dims in a shower, more in a storm)
-        if (fog) fog.color.multiplyScalar(1 - 0.12 * lv.rain - 0.25 * lv.storm).lerp(grey, 0.22 * wet);
-        scene.backgroundIntensity *= 1 - 0.14 * lv.rain - 0.3 * lv.storm;
+        if (sun) sun.intensity *= (1 + 0.1 * lv.clear * (1 - ni)) * (1 - 0.3 * lv.rain - 0.42 * lv.storm) * flick;
+        for (const l of hemis) l.intensity *= (1 + 0.08 * lv.clear * (1 - ni)) * (1 - 0.2 * lv.rain - 0.36 * lv.storm) * flick; // (the water itself greys and dims in a shower, more in a storm)
+        if (fog) fog.color.multiplyScalar(1 - 0.18 * lv.rain - 0.32 * lv.storm).lerp(grey, 0.3 * wet);
+        scene.backgroundIntensity *= 1 - 0.2 * lv.rain - 0.36 * lv.storm;
         if (fill) fill.intensity *= (1 - 0.15 * wet) * (2 - flick);
         for (const m of shafts) m.material.opacity = Math.min(0.5, m.material.opacity * (1 + 0.9 * lv.clear * (1 - 0.5 * ni)) * (1 - 0.45 * lv.rain - 0.35 * lv.storm) * flick);
+        if (sand) sand.multiplyScalar(1 - 0.3 * lv.rain - 0.5 * lv.storm).lerp(grey, 0.12 * lv.rain + 0.3 * lv.storm); // (pass 7: the weather reads on the sand she plays on)
         if (ceilBase) { ceilBase.multiplyScalar(1 - 0.16 * lv.rain - 0.3 * lv.storm).lerp(grey, 0.4 * lv.storm); }
         uni.uRain.value = lv.rain; uni.uStorm.value = lv.storm; uni.uClear.value = lv.clear * (1 - ni); uni.uW.value = tm;
         // rain drops sinking from the surface round her
         if (cat && wet > 0.05) {
-          const every = 0.5 / wet / (lite ? 1 : 2); rainClock += dt;
-          while (rainClock > every) { rainClock -= every; const i = A_RAIN + (nRain++ % N_RAIN); st.drops++; const a = H(nRain, 11) * TAU; const r = 1 + 6 * Math.sqrt(H(nRain, 12)); emit(i, 1, cat.x + Math.cos(a) * r, CY - 0.4, cat.z + Math.sin(a) * r, 0, -0.9 - 0.4 * H(nRain, 13), 0, 1.7, 0.14 + 0.07 * H(nRain, 14)); }
+          const every = 0.2 / wet / (lite ? 0.55 : 1); rainClock += dt;
+          while (rainClock > every) { rainClock -= every; const i = A_RAIN + (nRain++ % N_RAIN); st.drops++; const a = H(nRain, 11) * TAU; const r = 1 + 6 * Math.sqrt(H(nRain, 12)); emit(i, 1, cat.x + Math.cos(a) * r, cat.y + 1.2 + 4.3 * H(nRain, 15), cat.z + Math.sin(a) * r, 0, -1.1 - 0.5 * H(nRain, 13), 0, 2.4, 0.26 + 0.12 * H(nRain, 14)); }
         }
       }
       // ---- draw the pooled things
@@ -288,13 +296,14 @@ export function createReefBeauty6({ scene, reducedMotion = false, rung = 'high',
       }
       let any = live > 0;
       if (festLights.length) { drawFest(tm, ni); any = true; }
+      if (sea.update(dt, cat, camera, ni, A_SEA, put, off)) any = true; // pass 7: the sea-star constellation and the ring of glass fish
       pts.visible = any;
       for (const at of [pp, pc, ps, pk]) at.needsUpdate = true;
     },
     dispose() {
       for (const o of offs) o?.();
-      scene.remove(pts); pts.geometry.dispose(); pts.material.dispose(); sheet?.dispose();
-      if (ceil?.material) { ceil.material.onBeforeCompile = prevCompile ?? (() => {}); ceil.material.customProgramCacheKey = prevKey ?? (() => ''); ceil.material.needsUpdate = true; }
+      sea.dispose(); scene.remove(pts); pts.geometry.dispose(); pts.material.dispose(); sheet?.dispose();
+      unhook?.();
     },
   };
   return api;

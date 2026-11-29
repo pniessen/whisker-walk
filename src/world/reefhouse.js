@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
-import { bus } from '../events.js';
+import { say, plain, radialTexture } from './reefkit.js';
 import * as M from '../reefmission.js';
 import * as W from './reefwing.js';
 import * as K from './reefparts.js';
@@ -23,25 +23,10 @@ import { reefY } from './reefplan.js';
 
 export const PEARL_ID = 'pearlcollar';
 export const PAY_SEQ = Object.freeze({ pearl: 2.6 }); // seconds after the pay moment the pearl's line shows
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 const _glow = new THREE.Color();
-const FLAGS = Object.freeze({ noMerge: true, noCast: true, noContactShadow: true });
 
-function haloTexture() {
-  const doc = globalThis.document;
-  const cv = doc?.createElement?.('canvas');
-  const g = cv?.getContext?.('2d');
-  if (!g) return null;
-  cv.width = cv.height = 64;
-  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.3, 'rgba(255,255,255,.55)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
+const haloTexture = () => radialTexture('rgba(255,255,255,.55)', 0.3);
 
 // A lantern's light: an open column of colour that fades out towards its top (so it reads from across the garden) and a flat ring of the same colour on the
 // sea floor, ONE merged additive mesh each (no caster, no light). Vertex colours carry the fade; the material's opacity is the strength.
@@ -53,8 +38,7 @@ function makeBeacon(hex, baseY) {
   const ring = col(new THREE.RingGeometry(L.ringIn, L.ringOut, 18).rotateX(-Math.PI / 2).translate(0, 0.07, 0), (y) => (y >= 0 ? 0.3 : 0)); // additive on pale sand: a full-strength ring added up to flat white, so it is a tint (0.3) that keeps the sand's grain
   const m = new THREE.Mesh(mergeGeometries([column.toNonIndexed(), ring.toNonIndexed()]), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: true }));
   m.position.y = baseY;
-  m.castShadow = false; m.receiveShadow = false;
-  Object.assign(m.userData, FLAGS);
+  plain(m);
   m.frustumCulled = false;
   m.visible = false;
   return m;
@@ -101,7 +85,7 @@ function makeManta(mat) {
   const wl = wing(-1); const wr = wing(1);
   g.add(main, wl, wr);
   g.userData.wings = [wl, wr];
-  g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, FLAGS); } });
+  g.traverse((o) => { if (o.isMesh) plain(o); });
   g.visible = false;
   return g;
 }
@@ -117,8 +101,7 @@ function makeTurtle(mat) {
   }
   const m = new THREE.Mesh(mergeGeometries(parts), mat);
   m.name = 'reef:sela';
-  m.castShadow = false; m.receiveShadow = false;
-  Object.assign(m.userData, FLAGS);
+  plain(m);
   m.visible = false;
   return m;
 }
@@ -132,8 +115,7 @@ function makeShoal(mat, n) {
   const tint = new THREE.Color();
   const cols = [0xffb347, 0xff8f6b, 0xffd966, 0x8fd8ff];
   for (let i = 0; i < n; i++) { tint.setHex(cols[i % 4]); mesh.setColorAt(i, tint); }
-  mesh.castShadow = false; mesh.receiveShadow = false;
-  Object.assign(mesh.userData, FLAGS);
+  plain(mesh);
   mesh.frustumCulled = false;
   mesh.visible = false;
   return mesh;
@@ -165,7 +147,7 @@ export function createHousewarming(ctx) {
     const orb = new THREE.Mesh(new THREE.SphereGeometry(W.LANTERN_LOOK.orb, 10, 7), mat);
     orb.name = `reef:lantern${i}`;
     orb.position.set(l.x, reefY(l.x, l.z) + l.h + 0.4, l.z);
-    orb.castShadow = false; orb.receiveShadow = false; Object.assign(orb.userData, FLAGS);
+    plain(orb);
     const hm = new THREE.SpriteMaterial({ map: halo, color: W.LANTERN_COLORS[i], transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
     const sp = new THREE.Sprite(hm);
     sp.name = `reef:lanternhalo${i}`;
