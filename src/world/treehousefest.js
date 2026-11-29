@@ -147,9 +147,9 @@ function paintFolk(g) { // a villager (pass 14): a ginger cat in a blue coat and
   g.fillStyle = '#c0607a'; g.beginPath(); g.moveTo(61, 52); g.lineTo(67, 52); g.lineTo(64, 56); g.fill(); // the nose
   g.strokeStyle = '#d8822f'; g.lineWidth = 3; for (const x of [58, 64, 70]) { g.beginPath(); g.moveTo(x, 22); g.lineTo(x, 29); g.stroke(); } // forehead stripes
 }
-function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's painted lives): 0 flying squirrel, 1 butterfly open, 2 butterfly folded, 3 hummingbird, 4 caterpillar arched, 5 caterpillar flat, 6 straw hive, 7 bee, 8 jay, 9 envelope, 10 hedgehog walking, 11 hedgehog curled; pass 20: 12 jar by day, 13 jar lit with fireflies, 14 squirrel upright with an acorn, 15 squirrel digging, 16 snail, 17 earth mound; pass 21: 18 dragonfly, 19 tree frog sitting, 20 tree frog with its throat swollen; pass 22: 21 pale moth, wings spread; pass 24: 25 a chickadee, 26 two mice at a stump table with acorn-cap cups, 27 a leaf (pale, tinted by its point), 28 the leaf turned edge-on; pass 25: 29 a cocoa mug with marshmallows on a ledge, 30 a dewy spiderweb, 31 a hooded night walker holding a lantern; pass 23: 22 and 23 a pinwheel on a stake (two turns, a half-step apart), 24 a woodpecker chick in its hole with its beak wide
-  g.clearRect(0, 0, 4096, 128); g.lineJoin = 'round'; g.lineCap = 'round';
-  const at = (c, fn) => { g.save(); g.translate(c * 128, 0); fn(); g.restore(); };
+function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's painted lives): 0 flying squirrel, 1 butterfly open, 2 butterfly folded, 3 hummingbird, 4 caterpillar arched, 5 caterpillar flat, 6 straw hive, 7 bee, 8 jay, 9 envelope, 10 hedgehog walking, 11 hedgehog curled; pass 20: 12 jar by day, 13 jar lit with fireflies, 14 squirrel upright with an acorn, 15 squirrel digging, 16 snail, 17 earth mound; pass 21: 18 dragonfly, 19 tree frog sitting, 20 tree frog with its throat swollen; pass 22: 21 pale moth, wings spread; pass 24: 25 a chickadee, 26 two mice at a stump table with acorn-cap cups, 27 a leaf (pale, tinted by its point), 28 the leaf turned edge-on; pass 25: 29 a cocoa mug with marshmallows on a ledge, 30 a dewy spiderweb, 31 a hooded night walker holding a lantern; pass 26 (row two): 32 a hawk's shadow, 33 and 34 a berry bush (summer, autumn), 35 a twig nest, 36 a bluebird with a twig; pass 23: 22 and 23 a pinwheel on a stake (two turns, a half-step apart), 24 a woodpecker chick in its hole with its beak wide
+  g.clearRect(0, 0, 4096, 256); g.lineJoin = 'round'; g.lineCap = 'round';
+  const at = (c, fn) => { g.save(); g.translate((c % 32) * 128, (c >> 5) * 128); fn(); g.restore(); };
   const dot = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
   const blob = (fn, fill, line = '#3a2418', w = 3) => { g.beginPath(); fn(); g.fillStyle = fill; g.fill(); g.lineWidth = w; g.strokeStyle = line; g.stroke(); };
   at(0, () => { // seen from below and a little ahead: the membrane out like a kite, four paws, a round head with huge dark eyes, a long flat tail trailing down
@@ -267,6 +267,15 @@ function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's 
     blob(() => { g.moveTo(40, 100); g.lineTo(64, 90); g.lineTo(88, 100); g.lineTo(88, 108); g.lineTo(40, 108); g.closePath(); }, '#3e6a7a', '#101c24', 2); g.strokeStyle = '#101c24'; g.lineWidth = 3.2; g.beginPath(); g.moveTo(86, 70); g.lineTo(100, 66); g.stroke();
     g.strokeStyle = '#4a3a2a'; g.lineWidth = 2; g.beginPath(); g.moveTo(104, 60); g.lineTo(104, 66); g.stroke(); blob(() => { g.rect(97, 66, 14, 18); }, '#ffe08a', '#4a3018', 2.2); dot(104, 75, 4, '#fff8d0');
     blob(() => { g.moveTo(98, 66); g.lineTo(104, 60); g.lineTo(110, 66); g.closePath(); }, '#4a3018', '#2a1a10', 1.4); });
+  at(32, () => { g.translate(64, 64); g.scale(1, 0.55); const R = [[0, -24], [10, -18], [26, -14], [60, -6], [56, 2], [46, 0], [44, 8], [34, 6], [30, 14], [16, 12], [10, 40]]; // a hawk's shadow from above, squashed so it lies on the ground: wings out, fanned tail
+    for (const [w, a] of [[10, 0.2], [5, 0.35], [0, 1]]) { g.beginPath(); R.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); [...R].reverse().forEach(([x, y]) => g.lineTo(-x, y)); g.closePath(); g.fillStyle = `rgba(20,20,30,${a})`; g.fill(); if (w) { g.strokeStyle = `rgba(20,20,30,${a})`; g.lineWidth = w; g.stroke(); } } });
+  for (const [c, ripe] of [[33, 0], [34, 1]]) at(c, () => { for (const [x, y, r] of [[40, 92, 24], [90, 94, 22], [66, 84, 28], [56, 68, 20], [80, 66, 20]]) { dot(x, y, r + 2, '#24501f'); dot(x, y, r, '#3f7a3a'); } for (const [x, y] of [[50, 62], [84, 60], [66, 76]]) dot(x, y, 9, '#58a04c'); // a leafy bush; the berries redden as the year goes (a mix in summer, all deep red in autumn)
+    [[44, 86], [60, 70], [74, 92], [88, 74], [52, 100], [70, 62], [96, 92], [36, 76], [80, 82]].forEach(([x, y], i) => { const col = ripe ? (i % 2 ? '#b0182e' : '#7a1840') : ['#c8283a', '#9ad06a', '#e89aa0'][i % 3]; dot(x, y, 6.2, '#3a1018'); dot(x, y, 5, col); dot(x - 1.5, y - 1.6, 1.4, '#ffffffc0'); }); });
+  at(35, () => { blob(() => g.ellipse(64, 92, 38, 15, 0, 0, TAU), '#8a6238', '#3a2210', 2.6); blob(() => g.ellipse(64, 87, 26, 8, 0, 0, TAU), '#4a3018', '#2a1a0c', 2); g.strokeStyle = '#5a3c1c'; g.lineWidth = 2.4; // a twig nest with two pale blue eggs
+    for (const [a, b, c2, d] of [[22, 96, 46, 84], [106, 96, 84, 82], [30, 88, 62, 104], [96, 90, 70, 106], [40, 80, 84, 80]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d); g.stroke(); } dot(56, 86, 5, '#9ad0e8'); dot(70, 86, 5, '#a8d8ec'); });
+  at(36, () => { blob(() => { g.moveTo(56, 66); g.lineTo(34, 30); g.lineTo(68, 58); g.closePath(); }, '#2a5fb0', '#10244a', 2.4); blob(() => { g.moveTo(40, 76); g.lineTo(14, 86); g.lineTo(40, 82); g.closePath(); }, '#2a5fb0', '#10244a', 2.2); // a bluebird flying in with a twig: wing up, orange breast
+    blob(() => g.ellipse(62, 74, 24, 12, -0.15, 0, TAU), '#3a7ad0', '#10244a', 2.6); blob(() => g.ellipse(68, 80, 13, 6, -0.15, 0, TAU), '#e8a468', '#8a5a2a', 1.6); blob(() => g.ellipse(84, 64, 10, 9, 0, 0, TAU), '#3a7ad0', '#10244a', 2.4);
+    blob(() => { g.moveTo(92, 62); g.lineTo(103, 65); g.lineTo(92, 69); g.closePath(); }, '#f0b040', '#6a4a10', 1.4); dot(86, 62, 2.2, '#111'); g.strokeStyle = '#6a4a22'; g.lineWidth = 3; g.beginPath(); g.moveTo(98, 67); g.lineTo(122, 58); g.stroke(); });
 }
 function paintChair(g) {
   g.clearRect(0, 0, 96, 96);
@@ -322,14 +331,14 @@ export function createFest(ctx, env) {
   const NST = sd === 0 ? mk(nNest, 'treehouse:nests', 1.3, paint(128, 128, paintNest), 1, 0.3) : null; // (spring walks only)
   const FP = mk(FK.p, 'treehouse:folk', 1.35, paint(128, 128, paintFolk), 1, 0.3); // the painted villagers (pass 14): the baker, two kids on swings, the lantern-lighter
   // pass 18: the nook's painted lives (the flying squirrel, butterflies, a hummingbird, a caterpillar): ONE tiny Points over a six-cell atlas; each point's own cell is a vertex attribute the shader reads. Not made without a canvas.
-  const ART = doc ? mk(NK.art, 'treehouse:nookart', 1.1, paint(4096, 128, paintArt), 1, 0.3) : null;
+  const ART = doc ? mk(NK.art, 'treehouse:nookart', 1.1, paint(4096, 256, paintArt), 1, 0.3) : null;
   if (ART) {
-    ART.cell = new Float32Array(NK.art); ART.geo.setAttribute('aCell', new THREE.BufferAttribute(ART.cell, 1));
+    ART.cell = new Float32Array(NK.art); ART.geo.setAttribute('aCell', new THREE.BufferAttribute(ART.cell, 1)); ART.scale = new Float32Array(NK.art).fill(1); ART.geo.setAttribute('aScale', new THREE.BufferAttribute(ART.scale, 1)); // pass 26: each point's own size factor and a two-row atlas (cell c is column c % 32, row c >> 5)
     ART.pts.material.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', 'attribute float aCell;\nvarying float vCell;\n#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCell = aCell;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', 'varying float vCell;\n#include <common>').replace('#include <map_particle_fragment>', 'diffuseColor *= texture2D( map, vec2( ( gl_PointCoord.x + vCell ) / 32.0, 1.0 - gl_PointCoord.y ) );');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', 'attribute float aCell;\nattribute float aScale;\nvarying float vCell;\n#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCell = aCell;').replace('gl_PointSize = size;', 'gl_PointSize = size * aScale;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', 'varying float vCell;\n#include <common>').replace('#include <map_particle_fragment>', 'float c = floor( vCell + 0.5 ); diffuseColor *= texture2D( map, vec2( ( gl_PointCoord.x + mod( c, 32.0 ) ) / 32.0, 1.0 - ( gl_PointCoord.y + floor( c / 32.0 ) ) / 2.0 ) );');
     };
-    ART.pts.material.customProgramCacheKey = () => 'nookart32';
+    ART.pts.material.customProgramCacheKey = () => 'nookart2row';
   }
   NK.lite = rung === 'lite';
   const PTS = [S, M, G, FP]; if (ART) PTS.push(ART); if (NST) PTS.push(NST); if (tea) PTS.push(TT, TC);
