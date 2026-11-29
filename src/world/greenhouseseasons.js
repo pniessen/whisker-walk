@@ -267,7 +267,7 @@ export function createSeasons({ scene, season = 'summer', reducedMotion = false,
         put(j, cx + Math.cos(a) * rr, 0.25 + Math.sin(a) * rr * 0.95, cz + 0.05, [0.95, 0.97, 1], 0.4 * st.rainbow, 6.5);
       }
       j += gardener.dots({ put, hide, j0: j, clock, cat });
-      j += living.dots({ put, hide, j0: j, clock, cat, rain: +o.rain || 0 });
+      j += living.dots({ put, hide, j0: j, clock, cat, rain: +o.rain || 0, wind, canHome: o.canHome !== false });
       feastDots({ put, hide, j0: j, fest, clock, still, lite, evening: eve });
       points.visible = true;
       for (const nm of ['position', 'color', 'aSize']) geo.attributes[nm].needsUpdate = true;

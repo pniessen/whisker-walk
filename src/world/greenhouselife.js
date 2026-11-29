@@ -369,7 +369,7 @@ export function createGreenhouseLife(ctx) {
       }
       vistas.update(dt, catPos, spot.still);
       voice.update(dt, t, catPos, session, camera?.position ?? null);
-      seasons.update(dt, catPos, { wind: Math.min(1, 0.12 + wx.state.wind), spray: moments.kind === 'sprinkler', rain: react.rain });
+      seasons.update(dt, catPos, { wind: Math.min(1, 0.12 + wx.state.wind), spray: moments.kind === 'sprinkler', rain: react.rain, canHome: !held });
       if (catPos) grow.update(dt, catPos, { held, idle: session?.idleTime, perched: session?.perched });
       // under the Palm House's glass the rain stays out (only on a change)
       const under = camera?.position ? P.underGlass(camera.position.x, camera.position.y, camera.position.z) : false;
