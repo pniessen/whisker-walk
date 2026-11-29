@@ -205,9 +205,11 @@ export function createLighthouseSound(audio) {
   // the golden moment's one soft chime (beauty pass 7): a bright fifth, two sines that ring and fade
   // beauty pass 15: a whale's one low soft note, far out (a slow rise and fall, one slot of the four accents), and the cottage fire's brightness for the crackle bed
   const whale = () => accent(3.4, () => play((c, master, now) => { voice(c, master, { f: 92, to: 138, at: 0, dur: 3.0, gain: 0.012, attack: 1.0, now }); voice(c, master, { type: 'triangle', f: 184, to: 150, at: 0.4, dur: 2.6, gain: 0.004, attack: 1.0, now }); }));
+  // beauty pass 16: a sea turtle's one tiny breath (two soft rising blips, one slot of the four accents; never a tune)
+  const puff = () => accent(0.4, () => play((c, master, now) => { [[520, 760, 0], [610, 900, 0.14]].forEach(([f, to, at]) => voice(c, master, { f, to, at, dur: 0.12, gain: 0.008, attack: 0.01, now })); }));
   const hearth = (k) => { hearthK = clamp01(+k || 0); };
   const chime = () => accent(1.9, () => play((c, master, now) => { [[784, 0], [1175, 0.16]].forEach(([f, at]) => voice(c, master, { f, at, dur: 1.7, gain: 0.022, attack: 0.02, now })); }));
   const weather = (storm = 0, fog = 0) => { stormK = storm; fogK = fog; };
   const quiet = (on) => { hushGulls = !!on; };
-  return { caps, accent, weather, quiet, chime, sweep, buoy, wish, whale, hearth, horn, ferry, click, fog, tick, bell, echo, gull, surf, mew, purr, beds, ambient, dispose() { dead = true; hush(); bed = null; } };
+  return { caps, accent, weather, quiet, chime, sweep, buoy, wish, whale, puff, hearth, horn, ferry, click, fog, tick, bell, echo, gull, surf, mew, purr, beds, ambient, dispose() { dead = true; hush(); bed = null; } };
 }
