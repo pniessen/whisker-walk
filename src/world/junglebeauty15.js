@@ -21,12 +21,14 @@ const TAU = Math.PI * 2;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 export const CELL15 = Object.freeze({ lamp: 20, stove: 21, bundle: 22, herbs: 23, clock: 24, pend: 25, page: 26, sloth: 27 });
-export const ROWS = 7; // the atlas is four cells wide and seven tall now
+export const ROWS = 8; // the atlas is four cells wide and eight tall now (pass 16 drew the eighth row)
 const RI = (rung) => (rung === 'high' ? 0 : rung === 'low' ? 1 : 2);
 export const V15 = Object.freeze({
   lamp: Object.freeze([2, 2, 1]), steam: Object.freeze([3, 2, 1]), herbs: Object.freeze([1, 1, 0]), pend: Object.freeze([1, 1, 0]), page: Object.freeze([2, 2, 0]), parade: Object.freeze([8, 5, 3]), sz: Object.freeze([2, 1, 0]),
   draught: 13, tick: 1, bubble: 2.3, parade_rare: 0.22, sloth_rare: 0.34, descent: 60, ceiling: 1, fade: 0.33,
 });
+/** Pass 16's relaxed rain gate for the parade and the sloth: 1 when dry, still 0.55 in the heaviest shower (it was 0 there, so the surprises were rarer than their nominal chance). Pure. */
+export const lightRainGate = (rain) => 1 - 0.45 * clamp01(rain);
 /** How many slots the rooms and the surprises take on a rung (the stove, the bundle, the clock and the sloth are always one each). Pure. */
 export const slotCount = (rung) => { const r = RI(rung); return V15.lamp[r] + 1 + V15.steam[r] + 1 + V15.herbs[r] + 1 + V15.pend[r] + V15.page[r] + 2 * V15.parade[r] + 1 + V15.sz[r]; };
 
@@ -52,13 +54,13 @@ export const pendulumAt = (t, still) => (still ? 0 : 0.095 * Math.sin(Math.PI * 
 /** The hammock cushion's rock: [x along the cloth, lift]. Pure. */
 export const rockAt = (t, still) => (still ? [0, 0] : [0.09 * Math.sin(t * 0.8), 0.015 * Math.sin(t * 1.6 + 1)]);
 /** One steam puff of a kettle: u 0..1 is its life, ph its phase; [dx, dy, size, alpha]. Pure. */
-export const puffAt = (t, ph, still) => { const u = still ? (ph * 0.37 + 0.15) % 1 : (t * 0.28 + ph) % 1; return [0.05 * Math.sin(u * 6 + ph * 9) + 0.12 * u, 0.12 + 0.95 * u, 0.22 + 0.5 * u, 0.42 * Math.sin(Math.PI * Math.min(1, u * 1.1)) * (1 - 0.3 * u)]; };
+export const puffAt = (t, ph, still) => { const u = still ? (ph * 0.37 + 0.15) % 1 : (t * 0.28 + ph) % 1; return [0.05 * Math.sin(u * 6 + ph * 9) + 0.12 * u, 0.12 + 0.95 * u, 0.3 + 0.62 * u, 0.42 * Math.sin(Math.PI * Math.min(1, u * 1.1)) * (1 - 0.3 * u)]; };
 /** The page's turn: u 0..1 over the draught's start (x offset, lift, apparent size, alpha); alpha 0 when it rests. Pure. */
 export function pageTurn(t, still) {
   if (still) return [0, 0, 0.3, 0];
   const s = (((t % V15.draught) + V15.draught) % V15.draught) - 2.3; const u = s / 2.4;
   if (u <= 0 || u >= 1) return [0, 0, 0.3, 0];
-  return [0.17 - 0.34 * u, 0.04 + 0.16 * Math.sin(Math.PI * u), 0.14 + 0.2 * Math.abs(Math.cos(Math.PI * u)), Math.sin(Math.PI * u) ** 0.5];
+  return [0.17 - 0.34 * u, 0.04 + 0.16 * Math.sin(Math.PI * u), 0.18 + 0.26 * Math.abs(Math.cos(Math.PI * u)), Math.sin(Math.PI * u) ** 0.5];
 }
 
 // ---- (c) the surprises ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -122,7 +124,7 @@ function soundCtx(audio) {
   if (!audio || typeof audio.getContext !== 'function' || audio.isMuted?.()) return null;
   return audio.getContext() ?? null;
 }
-function note(audio, ac, type, f, to, at, dur, amp, rise = 0.01) {
+export function note(audio, ac, type, f, to, at, dur, amp, rise = 0.01) {
   const t0 = ac.currentTime + at; const o = ac.createOscillator(); const g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t0); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, amp), t0 + rise); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
@@ -219,7 +221,7 @@ export function createRoomSlots(i0, rung, h) {
   return {
     count: i - i0,
     update(t, day, rain, cx, cz) {
-      const dry = 1 - clamp01(rain * 1.4); const ev = eveningOf(day); const lit = 0.5 + 0.5 * ev; const base = 0.6 + 0.4 * (1 - day.night);
+      const ev = eveningOf(day); const lit = 0.5 + 0.5 * ev; const base = 0.6 + 0.4 * (1 - day.night);
       // the lodge's rooms
       const L0 = ROOM.lamp; const sw = lampSway(t, !mo);
       put(iLamp, L0.x + sw, L0.top - L0.drop, L0.z, 1.15, 0.95, CELL15.lamp);
@@ -230,12 +232,12 @@ export function createRoomSlots(i0, rung, h) {
       put(iBun, ROOM.hammock.x, hy + 1.2 + bl, ROOM.hammock.z + bx, 1.15, 0.92, CELL15.bundle, 1);
       const dr = draughtAt(t, !mo);
       if (V15.herbs[r]) put(iHerb, ROOM.herbs.x + (mo ? (0.02 + 0.07 * dr) * Math.sin(t * 2.1 + 1) : 0), ROOM.herbs.top - 0.6, ROOM.herbs.z, 1.2, base, CELL15.herbs);
-      const C0 = ROOM.clock; put(iClock, C0.x, C0.y, C0.z, 0.9, base, CELL15.clock);
-      if (V15.pend[r]) put(iPend, C0.x + pendulumAt(t, !mo), C0.y - 0.62, C0.z + 0.01, 0.65, base, CELL15.pend);
-      if (V15.page[r]) { const Pg = ROOM.page; put(iPage, Pg.x, Pg.y, Pg.z, 0.75, base, CELL15.page); const [px, pl, ps, pa] = pageTurn(t, !mo); if (pa > 0.02) put(iPage + 1, Pg.x + px, Pg.y + 0.06 + pl, Pg.z, ps, pa * base, cell.leaf); else hide(iPage + 1); }
+      const C0 = ROOM.clock; put(iClock, C0.x, C0.y, C0.z, 1.1, base, CELL15.clock);
+      if (V15.pend[r]) put(iPend, C0.x + pendulumAt(t, !mo), C0.y - 0.74, C0.z + 0.01, 0.8, base, CELL15.pend);
+      if (V15.page[r]) { const Pg = ROOM.page; put(iPage, Pg.x, Pg.y, Pg.z, 0.92, base, CELL15.page); const [px, pl, ps, pa] = pageTurn(t, !mo); if (pa > 0.02) put(iPage + 1, Pg.x + px, Pg.y + 0.06 + pl, Pg.z, ps, pa * base, cell.leaf); else hide(iPage + 1); }
       void lit;
       // the firefly lantern parade on a rare dusk: a line of little lanterns, each carried by a glow, drifts slowly across her view
-      const k = dayKey(t); const p = day.p; const w = paradeDay(k, h.seed) ? paradeWindow(p) * dry : 0;
+      const k = dayKey(t); const p = day.p; const w = paradeDay(k, h.seed) ? paradeWindow(p) * lightRainGate(rain) : 0;
       if (w > 0.02 && hang.k !== k) { hang.k = k; hang.x = cx + st.fx * 4.6; hang.z = cz + st.fz * 4.6; hang.rx = st.rx; hang.rz = st.rz; }
       for (let j = 0; j < nPar; j++) {
         if (w < 0.02) { hide(iLan + j); hide(iGlow + j); continue; }
@@ -243,15 +245,15 @@ export function createRoomSlots(i0, rung, h) {
         const edge = sst((s + 9) / 2.5) * sst((9 - s) / 2.5); const a = w * edge;
         const x = hang.x + hang.rx * s + 0.7 * Math.sin(s * 0.5 + j) + st.fx * 0.9 * Math.sin(j * 1.7); const z = hang.z + hang.rz * s + 0.7 * Math.cos(s * 0.4 + j) + st.fz * 0.9 * Math.sin(j * 1.7);
         const y = g(x, z) + 1.2 + 0.3 * Math.sin(j * 1.9) + (mo ? 0.18 * Math.sin(t * 0.9 + j * 1.3) : 0);
-        put(iLan + j, x, y, z, 1.3, a * 0.95, cell.lantern); put(iGlow + j, x, y + 0.05, z, 3.2 + 0.2 * (mo ? Math.sin(t * 1.7 + j) : 0), a * 0.7, cell.glow);
+        put(iLan + j, x, y, z, 1.6, a * 0.95, cell.lantern); put(iGlow + j, x, y + 0.05, z, 3.6 + 0.2 * (mo ? Math.sin(t * 1.7 + j) : 0), a * 0.7, cell.glow);
       }
       // the sleepy sloth, some days: down a trunk over a minute, then it rests low
       const sp = slothDay(k, h.seed) ? slothPlan(p, !mo) : { on: 0, u: 0 };
-      if (sp.on * dry < 0.02 || !S) { hide(iSl); for (let j = 0; j < V15.sz[r]; j++) hide(iZ + j); }
+      if (sp.on * lightRainGate(rain) < 0.02 || !S) { hide(iSl); for (let j = 0; j < V15.sz[r]; j++) hide(iZ + j); }
       else {
         const y = P.jungleY(S.x, S.z) + S.hi - (S.hi - S.lo) * sp.u; const side = S.fx > 0 ? 1 : -1;
-        put(iSl, S.x, y, S.z, 2.1, sp.on * dry, CELL15.sloth, side);
-        for (let j = 0; j < V15.sz[r]; j++) { const u = mo ? (((t * 0.2 + j / V15.sz[r]) % 1)) : -1; if (u < 0) { hide(iZ + j); continue; } put(iZ + j, S.x + 0.3 + 0.3 * u, y + 0.7 + 0.7 * u, S.z + S.fz * 0.1, 0.26 + 0.2 * u, Math.sin(u * Math.PI) * 0.8 * sp.on * dry, cell.z); }
+        put(iSl, S.x, y, S.z, 2.4, sp.on * lightRainGate(rain), CELL15.sloth, side);
+        for (let j = 0; j < V15.sz[r]; j++) { const u = mo ? (((t * 0.2 + j / V15.sz[r]) % 1)) : -1; if (u < 0) { hide(iZ + j); continue; } put(iZ + j, S.x + 0.3 + 0.3 * u, y + 0.7 + 0.7 * u, S.z + S.fz * 0.1, 0.36 + 0.28 * u, Math.sin(u * Math.PI) * 0.8 * sp.on * lightRainGate(rain), cell.z); }
       }
     },
   };
