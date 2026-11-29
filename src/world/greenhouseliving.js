@@ -46,6 +46,9 @@
 // PASS 27 adds (42 more dots): three ladybirds climbing the tomato cane in a line; a pumpkin vine by the kitchen bed that grows across the seasons (sprout in spring, vine and green pumpkin in summer,
 // orange pumpkin in autumn, a dry stub in winter); and, rare by the walk's hash, a mouse nibbling the seed packet's corner after dark, a swallowtail resting on a marigold (wings slowly opening and closing),
 // and a little rainbow in the mist by the watering can; plus, when the sunflower is open, a bee waggle-dancing a figure of eight on its head while two bees watch. No sound. Reduced motion: one still picture.
+// PASS 28 adds (30 more dots; the cane's ladybirds are gone, they repeated the hibiscus parade, and their six slots now hold a frog): a rare frog on a lily pad in the fountain's basin whose throat swells in bursts of croaks;
+// the pass 27 packet mouse redrawn bigger with ears, a tail and a pale belly (4 more dots); a rare squirrel that bounds across the lawn by day, digs, buries an acorn, sits up and bounds off (it goes if she comes close);
+// and a lavender clump by the potting bench with a bumblebee that hops between the spikes (dry and grey in winter). No sound. Reduced motion: one still picture.
 // Pure functions of the walk's seconds, the hour handed in and the hash of the walk (no random number, no clock of its own).
 // =============================================================================
 import { hash01 } from './warehouselook.js';
@@ -58,7 +61,7 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 539; // 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
+export const LIVING_COUNT = 569; // 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
 export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
@@ -153,6 +156,29 @@ export function rainbowAt(clock, still = false) {
   if (still) return 1;
   const R = RAINBOW, t = ((clock % R.cycle) + R.cycle) % R.cycle;
   return t < R.in ? sst(t / R.in) : t < R.hold ? 1 : t < R.out ? 1 - sst((t - R.hold) / (R.out - R.hold)) : 0;
+}
+// pass 28: a frog on a lily pad in the fountain's basin, a squirrel burying an acorn on the lawn, a lavender clump with a bumblebee
+export const PAD = Object.freeze({ x: P.FOUNTAIN.x - 0.8, z: P.FOUNTAIN.z + 1.7, y: 0.64 });
+export const SQUIRREL = Object.freeze({ x: 11.2, z: 22.6, cycle: 46, start: 6, in: 3.5, dig: 8.5, sit: 4, out: 3.5, bury: 6.5, scare: 2.8 });
+export const LAVENDER = Object.freeze({ x: 18.2, z: 12.6, hop: 6 });
+export const ROLL_PAD = 0.5, ROLL_SQUIRREL = 0.3;
+/** the squirrel's visit at `clock`: ph 0 away, 1 bounding in, 2 digging (t seconds in), 3 sitting up, 4 bounding off; k how far through the phase (still: digging) */
+export function squirrelAt(clock, still = false) {
+  const Q = SQUIRREL;
+  if (still) return { cycle: 0, ph: 2, k: 0.5, t: 4 };
+  const cycle = Math.floor(clock / Q.cycle), t = clock - cycle * Q.cycle - Q.start;
+  if (t < 0 || t >= Q.in + Q.dig + Q.sit + Q.out) return { cycle, ph: 0, k: 0, t: 0 };
+  if (t < Q.in) return { cycle, ph: 1, k: t / Q.in, t: 0 };
+  if (t < Q.in + Q.dig) return { cycle, ph: 2, k: (t - Q.in) / Q.dig, t: t - Q.in };
+  if (t < Q.in + Q.dig + Q.sit) return { cycle, ph: 3, k: (t - Q.in - Q.dig) / Q.sit, t: 0 };
+  return { cycle, ph: 4, k: (t - Q.in - Q.dig - Q.sit) / Q.out, t: 0 };
+}
+/** spike `q` (0..3) of the lavender clump: its top (x, z) and height h */
+export const lavenderSprig = (q) => ({ x: LAVENDER.x + [0, 0.24, -0.22, 0.06][q], z: LAVENDER.z + [0, 0.1, 0.12, -0.2][q], h: [0.55, 0.7, 0.48, 0.62][q] });
+/** where the bumblebee is at `clock`: it rests on a spike for LAVENDER.hop seconds, then hops to the next (still: on the first) */
+export function lavenderBee(clock, still = false) {
+  const n = Math.floor(clock / LAVENDER.hop), u = sst(((clock - n * LAVENDER.hop) / 1.1)), a = lavenderSprig(still ? 0 : ((n - 1) % 4 + 4) % 4), b = lavenderSprig(still ? 0 : n % 4), k = still ? 1 : u;
+  return { x: a.x + (b.x - a.x) * k + 0.05, y: a.h + (b.h - a.h) * k + 0.1 + 0.2 * Math.sin(Math.PI * k) * (still ? 0 : 1), z: a.z + (b.z - a.z) * k - 0.03 };
 }
 /** where the trailing blossoms of the basket on court lamp `li` hang from: (x, y, z) */
 export const basketAnchor = (li) => { const l = P.COURT_LAMPS[li], dir = l.x < 0 ? 1 : -1; return { x: l.x + dir * 0.66, y: 1.7, z: l.z }; };
@@ -276,6 +302,8 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const nibbleOn = force && force.nibble !== undefined && force.nibble !== null ? !!force.nibble : hash01(visits, 51, SALT) < ROLL_NIBBLE;
   const swallowOn = force && force.swallow !== undefined && force.swallow !== null ? !!force.swallow : hash01(visits, 52, SALT) < ROLL_SWALLOW;
   const rainbowOn = force && force.rainbow !== undefined && force.rainbow !== null ? !!force.rainbow : hash01(visits, 53, SALT) < ROLL_RAINBOW;
+  const padOn = force && force.pad !== undefined && force.pad !== null ? !!force.pad : hash01(visits, 54, SALT) < ROLL_PAD;
+  const squirrelOn = force && force.squirrel !== undefined && force.squirrel !== null ? !!force.squirrel : hash01(visits, 55, SALT) < ROLL_SQUIRREL;
   const frostForce = force && force.frost !== undefined && force.frost !== null ? !!force.frost : null;
   const sparrowOn = force && force.sparrow !== undefined && force.sparrow !== null ? !!force.sparrow : hash01(visits, 19, SALT) < ROLL_SPARROW;
   const sunOn = force && force.sunflower !== undefined && force.sunflower !== null ? !!force.sunflower : hash01(visits, 17, SALT) < ROLL_SUNFLOWER;
@@ -293,7 +321,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const wrenOn = force && force.wren !== undefined && force.wren !== null ? !!force.wren : hash01(visits, 40, SALT) < ROLL_WREN;
   const starOn = force && force.star !== undefined && force.star !== null ? !!force.star : hash01(visits, 41, SALT) < ROLL_STAR;
   const balloonOn = force && force.balloon !== undefined && force.balloon !== null ? !!force.balloon : hash01(visits, 42, SALT) < ROLL_BALLOON;
-  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn });
+  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0 });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -931,12 +959,17 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         }
       }
     }
-    // ---- pass 27: three ladybirds climbing the tomato cane in a line, one behind the other (red wing case, black head); they fade at the foot and the top (reduced motion: standing at three heights)
+    // ---- pass 28: the rare frog on a lily pad in the fountain's basin: its throat swells in a burst of croaks (reduced motion: mid-croak). Reuses the six slots of pass 27's cane ladybirds (they repeated the hibiscus parade)
     {
-      const C = CANE;
-      for (let q = 0; q < 3; q++) {
-        const u = still ? 0.2 + 0.3 * q : (clock * 0.025 + q / 3) % 1, y = SOIL + 0.1 + C.h * (0.08 + 0.84 * u), a = Math.min(1, u * 8, (1 - u) * 8) * 0.97;
-        put(j++, C.x + 0.06, y, C.z + 0.07, [0.9, 0.12, 0.1], a, 0.3); put(j++, C.x + 0.06, y + 0.07, C.z + 0.09, ink, a, 0.15);
+      const FR = PAD, on = padOn;
+      if (!on) { for (let q = 0; q < 6; q++) hide(j++); }
+      else {
+        const k = still ? 0.8 : clock % 6, swell = still ? 0.8 : k < 1.8 ? 0.5 - 0.5 * Math.cos(k * 7) : 0, bob = still ? 0 : 0.008 * Math.sin(clock * 1.1), GREEN = [0.42, 0.82, 0.25];
+        put(j++, FR.x, FR.y + 0.1 + bob, FR.z, [0.08, 0.36, 0.2], 0.97, 1.3); // the pad, lifted clear of the water
+        put(j++, FR.x, FR.y + 0.33 + bob, FR.z, GREEN, 0.97, 0.85); // the frog's body
+        put(j++, FR.x, FR.y + 0.45 + bob, FR.z + 0.14, [0.34, 0.74, 0.22], 0.97, 0.6); // its head, toward her
+        put(j++, FR.x - 0.08, FR.y + 0.58 + bob, FR.z + 0.2, [1, 0.88, 0.2], 0.97, 0.2); put(j++, FR.x + 0.08, FR.y + 0.58 + bob, FR.z + 0.2, [1, 0.88, 0.2], 0.97, 0.2); // the eyes on top
+        put(j++, FR.x, FR.y + 0.37 + bob - 0.02 * swell, FR.z + 0.27, [0.96, 0.92, 0.7], 0.97, 0.18 + 0.32 * swell); // its throat
       }
     }
     // ---- pass 27: the pumpkin vine west of the kitchen bed, grown to the season: a sprout in spring, vine and a green pumpkin in summer, an orange one in autumn, a dry stub in winter (reduced motion: autumn, at every date)
@@ -957,15 +990,17 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         put(j++, px, 0.2 + 0.26 * big, pz, [0.3, 0.45, 0.15], 0.97, 0.16); // its stalk
       }
     }
-    // ---- pass 27: the rare mouse nibbling the seed packet's corner after dark: it stands up by the stick, its head bobbing in bursts, and a seed drops (reduced motion: nibbling, mid-bob)
+    // ---- pass 27 (redrawn in pass 28, bigger, with ears, a tail and a pale belly): the rare mouse nibbling the seed packet's corner after dark: it stands up by the stick, its head bobbing in bursts, and a seed drops (reduced motion: nibbling, mid-bob)
     {
-      const K = PACKET, MOUSED = [0.4, 0.33, 0.3], on = nibbleOn && (still || !day);
-      if (!on) { for (let q = 0; q < 6; q++) hide(j++); }
+      const K = PACKET, MOUSED = [0.5, 0.43, 0.4], on = nibbleOn && (still || !day);
+      if (!on) { for (let q = 0; q < 10; q++) hide(j++); }
       else {
-        const burst = still ? 0.5 : Math.max(0, Math.sin(clock * 1.7)) * Math.sin(clock * 11) * 0.5 + 0.5 * Math.max(0, Math.sin(clock * 1.7)), x = K.x + 0.14, y = 0.26, sd = still ? 0.5 : (clock * 0.5) % 1;
-        put(j++, x, y, K.z, MOUSED, 0.97, 0.7); put(j++, x - 0.07, y + 0.17 - 0.03 * burst, K.z, MOUSED, 0.97, 0.5); // body, standing; head against the packet
-        put(j++, x - 0.02, y + 0.29, K.z + 0.05, EAR, 0.97, 0.24); put(j++, x - 0.17, y + 0.17 - 0.03 * burst, K.z, ink, 0.97, 0.12); // an ear, the nose
-        put(j++, x + 0.2, 0.08 + 0.04 * Math.sin(still ? 1 : clock * 1.2), K.z, [0.8, 0.6, 0.6], 0.97, 0.2); // the tail
+        const burst = still ? 0.5 : Math.max(0, Math.sin(clock * 1.7)) * Math.sin(clock * 11) * 0.5 + 0.5 * Math.max(0, Math.sin(clock * 1.7)), x = K.x + 0.14, y = 0.3, sd = still ? 0.5 : (clock * 0.5) % 1, hy = y + 0.26 - 0.03 * burst, wag = still ? 0 : 0.05 * Math.sin(clock * 1.2);
+        put(j++, x, y, K.z, MOUSED, 0.97, 0.95); put(j++, x - 0.07, y - 0.02, K.z - 0.03, [0.93, 0.88, 0.8], 0.97, 0.52); // body, standing; its pale belly
+        put(j++, x - 0.1, hy, K.z - 0.01, MOUSED, 0.97, 0.6); put(j++, x - 0.27, hy - 0.04, K.z - 0.03, [0.9, 0.5, 0.55], 0.97, 0.11); // head against the packet, the nose
+        put(j++, x - 0.17, hy + 0.07, K.z - 0.04, ink, 0.97, 0.07); // an eye
+        put(j++, x - 0.03, hy + 0.2, K.z - 0.03, [0.85, 0.6, 0.62], 0.97, 0.28); put(j++, x - 0.17, hy + 0.2, K.z + 0.02, [0.55, 0.45, 0.43], 0.97, 0.24); // the ears, near and far
+        put(j++, x + 0.3, y - 0.2, K.z, [0.85, 0.65, 0.65], 0.97, 0.2); put(j++, x + 0.44, y - 0.22 + wag, K.z, [0.85, 0.65, 0.65], 0.97, 0.15); // the tail, curling out
         put(j++, K.x - 0.05 + 0.1 * sd, K.stick + 0.05 - (K.stick + 0.0) * sd * sd, K.z + 0.05, [0.95, 0.8, 0.3], 0.97 * (1 - sd * sd * 0.6), 0.1); // a seed falls
       }
     }
@@ -1002,6 +1037,40 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
       for (let q = 0; q < 9; q++) {
         if (!on) { hide(j++); continue; }
         const th = Math.PI * (q / 8); put(j++, C.x - 0.45 + 0.9 * (q / 8), C.y0 + 0.05 + RAINBOW.r * Math.sin(th) * 0.8, C.z - 0.1, RB[q], 0.8 * ra, 0.34);
+      }
+    }
+    // ---- pass 28: the rare squirrel burying an acorn on the lawn by day: it bounds in, digs (head bobbing, a mound of earth growing), pats the acorn under, sits up with its tail curled, and bounds off; it goes if she comes close (reduced motion: digging)
+    {
+      const Q = SQUIRREL, sq = squirrelAt(clock, still), cat3 = cat ? Math.hypot(cat.x - Q.x, cat.z - Q.z) : 1e9;
+      if (sq.cycle !== st.sqCycle) { st.sqCycle = sq.cycle; st.sqFlee = 0; }
+      if (!still && sq.ph > 1) st.sqFlee += ((cat3 < Q.scare ? 1 : 0) - st.sqFlee) * Math.min(1, dt * 3);
+      const ours = Math.max(0, 1 - 1.6 * st.sqFlee), on = squirrelOn && day && sq.ph > 0 && ours > 0.02;
+      if (!on) { for (let q = 0; q < 10; q++) hide(j++); }
+      else {
+        const f = sq.ph === 4 ? 1 : -1, run = sq.ph === 1 || sq.ph === 4, bx = Q.x + (sq.ph === 1 ? 5 * (1 - sst(sq.k)) : sq.ph === 4 ? 5 * sst(sq.k) : 0), by = 0.02 + (run && !still ? 0.18 * Math.abs(Math.sin(clock * 9)) : 0), z = Q.z, al = 0.97 * ours;
+        const sit = sq.ph === 3 ? 1 : 0, dig = sq.ph === 2 && !still ? Math.max(0, Math.sin(clock * 6)) : sq.ph === 2 ? 0.5 : 0, hy = by + 0.24 + 0.12 * sit - 0.1 * dig, flick = still ? 0 : 0.05 * Math.sin(clock * 3.1);
+        const FUR = [0.58, 0.36, 0.2], TAILC = [0.72, 0.5, 0.3];
+        put(j++, bx, by + 0.14 + 0.05 * sit, z, FUR, al, 0.78); put(j++, bx + f * 0.09, by + 0.12 + 0.06 * sit, z - 0.03, [0.96, 0.88, 0.74], al, 0.4); // body, pale chest
+        put(j++, bx + f * 0.19, hy, z - 0.01, [0.64, 0.42, 0.25], al, 0.52); put(j++, bx + f * 0.15, hy + 0.13, z - 0.02, FUR, al, 0.22); put(j++, bx + f * 0.27, hy + 0.03, z - 0.05, ink, al, 0.1); // head, ear, eye
+        put(j++, bx - f * 0.14, by + 0.22 + 0.05 * sit, z + 0.02, TAILC, al, 0.62); put(j++, bx - f * (0.21 - 0.05 * sit) + flick, by + 0.38 + 0.08 * sit, z + 0.03, TAILC, al, 0.64); put(j++, bx - f * (0.12 - 0.1 * sit) + flick * 2, by + 0.54 + 0.08 * sit, z + 0.04, [0.8, 0.6, 0.4], al, 0.52); // the tail's curve
+        if (sq.ph === 2 && sq.t < Q.bury) put(j++, bx + f * 0.34, by + 0.05, z - 0.05, [0.7, 0.5, 0.25], al, 0.2); else hide(j++); // the acorn, until it is buried
+        const mound = sq.ph === 2 ? sst((sq.t - 2) / 5) : sq.ph > 2 ? 1 : 0;
+        if (mound > 0.05) put(j++, bx + f * 0.37, by + 0.03, z - 0.03, [0.4, 0.27, 0.15], al, 0.15 + 0.5 * mound); else hide(j++); // the earth she leaves
+      }
+    }
+    // ---- pass 28: a lavender clump by the potting bench with a bumblebee that hops between its spikes and feeds (dry and grey in winter; the bee by day, not in rain; reduced motion: summer, the bee on the first spike)
+    {
+      const dry = !still && season === 'winter', PUR = dry ? [0.58, 0.53, 0.5] : [0.62, 0.42, 0.9], STALK = dry ? [0.5, 0.45, 0.3] : [0.3, 0.55, 0.28];
+      for (let q = 0; q < 4; q++) {
+        const sp = lavenderSprig(q), sw = still ? 0 : 0.025 * Math.sin(clock * 1.3 + q * 1.9) * clamp01(0.3 + wind);
+        put(j++, sp.x + sw * 0.4, sp.h * 0.4, sp.z, STALK, 0.97, 0.22); put(j++, sp.x + sw * 0.8, sp.h * 0.76, sp.z, PUR, 0.97, 0.36); put(j++, sp.x + sw, sp.h, sp.z, PUR, 0.97, 0.44);
+      }
+      const on = day && !dry && (still || rain < 0.4);
+      if (!on) { for (let q = 0; q < 4; q++) hide(j++); }
+      else {
+        const bz = lavenderBee(clock, still), hov = still ? 0 : 0.012 * Math.sin(clock * 17);
+        put(j++, bz.x, bz.y + hov, bz.z - 0.02, [0.98, 0.78, 0.12], 0.97, 0.4); put(j++, bz.x + 0.1, bz.y + hov - 0.01, bz.z - 0.02, ink, 0.97, 0.27); put(j++, bz.x + 0.18, bz.y + hov - 0.02, bz.z - 0.02, [1, 0.98, 0.9], 0.97, 0.14); // fuzzy thorax, dark band, white tail
+        put(j++, bz.x - 0.02, bz.y + hov + 0.1, bz.z + 0.03, WING, lite ? 0 : still ? 0.45 : 0.6 * (0.5 + 0.5 * Math.sin(clock * 40)), 0.3); // a blurred wing
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
