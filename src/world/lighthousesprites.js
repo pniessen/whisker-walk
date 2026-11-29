@@ -8,8 +8,8 @@
 // tinted by the vertex colour.
 import * as THREE from 'three';
 
-export const KIND = Object.freeze({ dot: 0, star: 1, crab: 2, cat: 3, bottle: 4, gull: 5, kite: 6, dolphin: 7, dolphinL: 8, mug: 9, hat: 10, scarf: 11, wisp: 12, bud: 13, egg: 14, tuft: 15, sail: 16, flag: 17, wreath: 18, lamp: 19, catUp: 20, bow: 21, keeper: 22, seal: 23, whale: 24, whaleFin: 25, fluke: 26, butterfly: 27, turtle: 28, balloon: 29, heron: 30, heronDip: 31, bat: 32, otter: 33, rabbit: 34, moth: 35, vane: 36, vaneL: 37, vaneEnd: 38, chick: 39, hermit: 40, hammer: 41, sandcastle: 42, mender: 43, nets: 44, ship: 45, kidkite: 46, duel: 47, postboat: 48, puffin: 49, pup: 50, surfer: 51, cloud: 52, print: 53, swallow: 54, sailor: 55, tern: 56, buoy: 57, trawler: 58, dog: 59, goose: 60, gooseD: 61, chip: 62, fish: 63, scallop: 64, spiral: 65, duck: 66, duckL: 67, hog: 68, hogL: 69, owl: 70, owlB: 71, snail: 72, dragon: 73, dragonF: 74, dragonL: 75, dragonLF: 76, robin: 77, robinP: 78, robinL: 79, robinPL: 80, frog: 81, frogJ: 82, frogL: 83, frogJL: 84 });
-const CELLS = 64; const PX = 64; const ROWS = 2; const TOTAL = 85; // (pass 30: a second row of 64 cells, kinds 64 and up; row one is unchanged)
+export const KIND = Object.freeze({ dot: 0, star: 1, crab: 2, cat: 3, bottle: 4, gull: 5, kite: 6, dolphin: 7, dolphinL: 8, mug: 9, hat: 10, scarf: 11, wisp: 12, bud: 13, egg: 14, tuft: 15, sail: 16, flag: 17, wreath: 18, lamp: 19, catUp: 20, bow: 21, keeper: 22, seal: 23, whale: 24, whaleFin: 25, fluke: 26, butterfly: 27, turtle: 28, balloon: 29, heron: 30, heronDip: 31, bat: 32, otter: 33, rabbit: 34, moth: 35, vane: 36, vaneL: 37, vaneEnd: 38, chick: 39, hermit: 40, hammer: 41, sandcastle: 42, mender: 43, nets: 44, ship: 45, kidkite: 46, duel: 47, postboat: 48, puffin: 49, pup: 50, surfer: 51, cloud: 52, print: 53, swallow: 54, sailor: 55, tern: 56, buoy: 57, trawler: 58, dog: 59, goose: 60, gooseD: 61, chip: 62, fish: 63, scallop: 64, spiral: 65, duck: 66, duckL: 67, hog: 68, hogL: 69, owl: 70, owlB: 71, snail: 72, dragon: 73, dragonF: 74, dragonL: 75, dragonLF: 76, robin: 77, robinP: 78, robinL: 79, robinPL: 80, frog: 81, frogJ: 82, frogL: 83, frogJL: 84, lady: 85, ladyO: 86 });
+const CELLS = 64; const PX = 64; const ROWS = 2; const TOTAL = 87; // (pass 30: a second row of 64 cells, kinds 64 and up; row one is unchanged)
 const g = (v) => `rgb(${v},${v},${v})`;
 const draw = {
   [KIND.dot]: (x) => { const r = x.createRadialGradient(32, 32, 0, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,0.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); },
@@ -156,3 +156,12 @@ const frogDraw = (leap, flip) => (x) => {
   x.fillStyle = g(250); x.beginPath(); x.arc(ex + 1, ey, 3, 0, 7); x.fill(); x.fillStyle = g(10); x.beginPath(); x.arc(ex + 1.5, ey, 1.6, 0, 7); x.fill();
 };
 draw[KIND.frog] = frogDraw(false, false); draw[KIND.frogJ] = frogDraw(true, false); draw[KIND.frogL] = frogDraw(false, true); draw[KIND.frogJL] = frogDraw(true, true);
+
+// pass 37 (row two): a ladybird seen from above, wing cases shut (a round dome, a centre line, seven spots, a dark head), and with the cases open (two wings spread out beside the body)
+const ladyDraw = (open) => (x) => {
+  if (open) { x.fillStyle = g(200); x.beginPath(); x.ellipse(15, 28, 13, 5, -0.5, 0, 7); x.ellipse(49, 28, 13, 5, 0.5, 0, 7); x.fill(); }
+  x.fillStyle = g(150); x.beginPath(); x.ellipse(32, 36, open ? 12 : 18, 20, 0, 0, 7); x.fill();
+  x.fillStyle = g(25); x.beginPath(); x.arc(32, 14, 8, 0, 7); x.fill(); x.fillRect(31, 18, 2, 36);
+  x.fillStyle = g(10); for (const [px, py] of [[24, 30], [40, 30], [23, 42], [41, 42], [32, 48], [27, 36], [37, 36]]) { if (open && Math.abs(px - 32) > 10) continue; x.beginPath(); x.arc(px, py, 3.2, 0, 7); x.fill(); }
+};
+draw[KIND.lady] = ladyDraw(false); draw[KIND.ladyO] = ladyDraw(true);
