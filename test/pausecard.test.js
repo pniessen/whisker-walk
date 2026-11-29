@@ -219,3 +219,35 @@ describe('Sound and Music on the pause card', () => {
     expect(pauseSoundOf(null)).toBe(null);
   });
 });
+
+describe('a job on the pause card (place jobs)', () => {
+  const extras = [{ text: 'Find <3 fish>', progress: 1, target: 3, done: false }, { text: 'Sniff a bush', progress: 1, target: 1, done: true }];
+  it('lists the extras under their heading only when given', () => {
+    const html = pauseCardHtml({ welcome: null, touch: true, mode: 'paused', extras, extrasLabel: "Today's <extras>" });
+    expect(html).toContain("Today&#39;s &lt;extras&gt;");
+    expect(html).toContain('○ Find &lt;3 fish&gt; — 1/3');
+    expect(html).toContain('✓ Sniff a bush');
+    expect(html).not.toContain('<3 fish>');
+    const none = pauseCardHtml({ welcome: null, touch: true, mode: 'paused', extras: null, extrasLabel: 'Extras' });
+    expect(none).not.toContain('Extras');
+    expect(pauseCardHtml({ welcome: null, touch: true, mode: 'paused' })).not.toContain('pause-extras');
+  });
+  it('shows the premise under the title in ready and back modes only, escaped', () => {
+    for (const mode of ['ready', 'back']) {
+      const html = pauseCardHtml({ welcome: 'Hi', touch: true, mode, premise: 'Mail <run>' });
+      expect(html).toContain('<p class="pause-premise">Mail &lt;run&gt;</p>');
+    }
+    expect(pauseCardHtml({ welcome: null, touch: true, mode: 'paused', premise: 'Mail run' })).not.toContain('pause-premise');
+    expect(pauseCardHtml({ welcome: 'Hi', touch: true, mode: 'ready' })).not.toContain('pause-premise');
+  });
+  it('pauseCardFor passes the job through, and hides the extras once the job is done', () => {
+    const goals = { goals: [{ text: 'Meow twice', progress: 0, target: 2, done: false }], bonus: null };
+    const s = { started: true, welcome: null, portrait: null, goals, job: { done: false, premiseText: 'Mail run', extrasLabel: 'Extras' } };
+    const html = pauseCardFor(s, true);
+    expect(html).toContain('Meow twice — 0/2');
+    expect(html).not.toContain('pause-premise');
+    expect(pauseCardFor({ ...s, job: { ...s.job, done: true } }, true)).not.toContain('Meow twice');
+    expect(pauseCardFor({ ...s, started: false, job: { ...s.job } }, true)).toContain('Mail run');
+    expect(pauseCardFor({ started: true, welcome: null, portrait: null, goals }, true)).not.toContain('Meow twice');
+  });
+});

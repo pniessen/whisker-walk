@@ -265,6 +265,10 @@ export function pauseCardFor(s, touch, sound = null, note = null) {
     story: !!s.storyOn, sound, view, room: !!s.net, note,
     // Back to where she came from: only after a gate or a gateway, started walk, solo or a room's host.
     back: mode === 'paused' && s.arrivedVia && s.backName && (!s.net || s.net.isHost?.()) ? s.backName : null,
+    // A job running: its premise, and the normal goals as "today's extras" until it is done.
+    extras: s.job && !s.job.done ? goalRows(s.goals) : null,
+    premise: s.job ? s.job.premiseText : null,
+    extrasLabel: s.job?.extrasLabel ?? '',
   });
 }
 // The switches' state from settings: Sound is "Mute all sound" turned round,
@@ -288,7 +292,7 @@ function pauseViewHtml({ step, max }) {
   return `
       <div class="pause-view" role="group" aria-label="View"><span class="pause-view-label">👀 View</span><div class="pause-view-chips">${chips}</div></div>`;
 }
-export function pauseCardHtml({ welcome, touch, portrait = null, mode = 'ready', skip = false, oneLine = false, sound = null, view = null, room = false, note = null, back = null, story = false }) {
+export function pauseCardHtml({ welcome, touch, portrait = null, mode = 'ready', skip = false, oneLine = false, sound = null, view = null, room = false, note = null, back = null, story = false, extras = null, premise = null, extrasLabel = '' }) {
   // TV mode with the pad as the input: the pad's words, with button pictures (src/tv/padwords.js).
   const pad = (id) => (tvState.input === 'pad' ? tvState.padLine?.(id) : null);
   const padSegs = pad(oneLine ? 'ready.keys' : 'pad.pause.controls')?.split(' · ');
@@ -298,6 +302,8 @@ export function pauseCardHtml({ welcome, touch, portrait = null, mode = 'ready',
     <div class="screen-body"><h1>${CARD_TITLE[mode] ?? CARD_TITLE.ready}</h1>
     ${welcome ? `<p class="home-welcome">${escapeHtml(tvState.on && mode === 'back' ? welcome.replace(/^Welcome back!\s*/, '') : welcome)}</p>` : ''}${note ? `
     <p class="pause-note" role="status">${escapeHtml(note)}</p>` : ''}
+    ${premise && (mode === 'ready' || mode === 'back') ? `<p class="pause-premise">${escapeHtml(premise)}</p>` : ''}${extras ? `
+    <div class="pause-extras"><p class="pause-extras-head">${escapeHtml(extrasLabel)}</p>${extras.map((g) => `<div class="goal${g.done ? ' done' : ''}">${g.done ? '✓' : '○'} ${escapeHtml(g.text)}${g.target > 1 ? ` — ${Math.min(g.progress, g.target)}/${g.target}` : ''}</div>`).join('')}</div>` : ''}
     <div class="screen-actions">
       <button id="btn-resume" class="primary">${(go && padHtml(go)) || resumeLabel(mode, touch)}</button>${sound && mode !== 'ready' ? pauseSoundHtml(sound, view) : ''}
       ${back ? `<button id="btn-back" class="secondary">${escapeHtml(phrase('walk.back', back))}</button>` : ''}${story ? '<button id="btn-story" class="secondary">Story so far</button>' : ''}<button id="btn-end" class="secondary">Head home</button>${skip ? `
