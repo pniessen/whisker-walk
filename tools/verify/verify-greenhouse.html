@@ -262,6 +262,19 @@
     p13_steam: { at: [25, 15], face: [1, -1], secs: 14, cam: { pos: [28, 1.5, 8.3], look: [28, 0.9, 11.5], fov: 62 }, hold: true },
     p13_bed: { at: [12, 13.2], face: [0, -1], secs: 0.5, act: 'land', moving: true, cam: { pos: [11.5, 1.4, 15.6], look: [12, 0.6, 11.5], fov: 55 }, hold: true },
     p13_meow: { at: [10, 14], face: [0, -1], secs: 0.8, act: 'meow', moving: true, cam: { pos: [10.6, 1.6, 17.5], look: [11, 1.4, 11.5], fov: 62 }, hold: true },
+    // beauty pass 14: the gardener's day and sound (play camera); ?hour=8 (watering) | 12 (wheelbarrow) | 16 (radio) | 19&dusk=1 (lamps, orchid); ?fx=frog:1,orchid:1,rainbow:1 force the rare ones
+    p14_water: { at: [26.5, 6.6], face: [0.1, 1], secs: 5 },
+    p14_barrow: { at: [0, -6.5], face: [0, -1], secs: 3 },
+    p14_radio: { at: [19.6, 16.6], face: [1, -0.3], secs: 7 },
+    p14_lamps: { at: [0, 31], face: [0, -1], secs: 4 },
+    p14_orchid: { at: [-18.5, -9], face: [-1, 0], secs: 9 },
+    p14_frog: { at: [15.5, 20.2], face: [0.4, 0.9], secs: 4, cam: { pos: [14.6, 1.2, 19.6], look: [16.5, 0.2, 22.7], fov: 42 }, hold: true },
+    p14_rainbow: { at: [0, 29], face: [0, -1], secs: 14, moment: 'sprinkler', momentAt: null },
+    p14_runnel: { at: [0, 8], face: [0, -1], secs: 7 },
+    p14_steam: { at: [25, 15], face: [1, -1], secs: 14 },
+    p14_glass: { at: [0, 8], face: [0, -1], secs: 7, cam: { pos: [-3, 1.7, 5], look: [-1, 2.2, 0], fov: 70 }, hold: true },
+    p14_beds: { at: [28, 6], face: [0, 1], secs: 14, cam: { pos: [28, 1.5, 7.3], look: [28, 0.9, 11.5], fov: 62 }, hold: true },
+    p14_hall: { at: [0, -3], face: [0, -1], secs: 8 },
     palms: { at: [-6, -9], face: [-1, 0], cam: { pos: [12, 2.4, -2.2], look: [-6, 4, -12], fov: 60 }, hold: true },
   };
   window.__shot = (name) => {

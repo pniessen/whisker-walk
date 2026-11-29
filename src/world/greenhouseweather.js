@@ -69,7 +69,7 @@ export function dotSprite() {
 export function createWeatherFx({ scene, reducedMotion = false, lite = false, dusk = false, day = { morning: 0, warm: 0 }, force = null, audio = null } = {}) {
   const POL = lite ? 8 : 18, FF = lite ? 5 : 11, RUN = lite ? 4 : 8, STM = lite ? 4 : 8, HAL = lite ? 3 : 6, N = POL + FF + RUN + STM + HAL;
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 4), size = new Float32Array(N);
-  for (let i = 0; i < N; i++) size[i] = i < POL ? 0.7 : i < POL + FF ? 1.8 : i < POL + FF + RUN ? 4.5 : i < POL + FF + RUN + STM ? 7 : 3; // (pass 13: runnel drops, steam puffs, hail ticks) // beauty pass 7: pollen small and gold, fireflies big enough to read from the camera behind her
+  for (let i = 0; i < N; i++) size[i] = i < POL ? 0.7 : i < POL + FF ? 1.8 : i < POL + FF + RUN ? 7 : i < POL + FF + RUN + STM ? 11 : 4; // (pass 13: runnel drops, steam puffs, hail ticks; pass 14: bigger and deeper in colour so they read at the play camera) // beauty pass 7: pollen small and gold, fireflies big enough to read from the camera behind her
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -107,12 +107,12 @@ export function createWeatherFx({ scene, reducedMotion = false, lite = false, du
     for (let k = 0; k < RUN; k++, i++) { // a drop sliding down the south glass, wobbling, a trail of wet behind
       const h = hash01(k, 7, SALT), u = (rm * t * (0.09 + 0.07 * h) + h * 9) % 1, y = reducedMotion ? 0.6 + 2.6 * h : 3.3 - 3.0 * u;
       pos.set([-12.5 + 25 * hash01(k, 8, SALT) + rm * 0.05 * Math.sin(t * 2.3 + k), y, P.PALM_HOUSE.z1 + 0.14], i * 3);
-      col.set([0.72, 0.86, 1, wet * 1 * Math.min(1, u * 6) * (reducedMotion ? 0.7 : 1)], i * 4);
+      col.set([0.22, 0.5, 0.92, wet * 1 * Math.min(1, u * 6) * (reducedMotion ? 0.7 : 1)], i * 4);
     }
     for (let k = 0; k < STM; k++, i++) { // steam: slow warm-white curls rising off the beds
       const beds = [P.KITCHEN_BED, P.KITCHEN_BED, P.CATNIP_BEDS[0], P.CATNIP_BEDS[1]], b = beds[k % 4], h = hash01(k, 9, SALT), u = (t * (0.07 + 0.04 * h) + h * 5) % 1;
       pos.set([b.x + (hash01(k, 10, SALT) - 0.5) * b.w + 0.25 * Math.sin(t * 0.8 + k * 2), 0.55 + 1.7 * u, b.z + (hash01(k, 11, SALT) - 0.5) * b.d], i * 3);
-      col.set([1, 0.95, 0.8, state.steam * 0.75 * Math.sin(Math.PI * u)], i * 4);
+      col.set([1, 0.96, 0.85, Math.min(1, state.steam * 0.98 * Math.sin(Math.PI * u) ** 0.6)], i * 4);
     }
     for (let k = 0; k < HAL; k++, i++) { // hail: white ticks bouncing on the tiles round her
       const h = hash01(k, 12, SALT), ph = (t * (2.2 + h) + h * 4) % 1, bounce = 4 * ph * (1 - ph);

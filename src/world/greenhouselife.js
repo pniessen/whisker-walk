@@ -35,6 +35,7 @@ import { KOI_FROZEN_TIME, SWAY_TIME } from './greenhouseplants.js';
 import * as G from './greenhouseglass.js';
 import { findAt, noteGreenhouseFind, greenhouseFindKey } from './greenhousefinds.js';
 import { createGreenhouseSound } from './greenhousesound.js';
+import { createBeds } from './greenhousebeds.js';
 import './greenhousewords.js';
 import { createFindCues } from './greenhousecues.js';
 import { createGreenhouseIntro } from './greenhouseintro.js';
@@ -138,7 +139,7 @@ export function createGreenhouseLife(ctx) {
   const grow = withLocalUuids('greenhouse-grow', () => createGrow({ scene, reducedMotion, lite: ctx.quality === 'low', visits: ctx.visits ?? 0 }));
   // beauty pass 12: the date's season in dots, the three story props (notebook, seed library, weather station), the sprinkler rainbow, the ladybird parade
   const nowD = ctx.now ?? new Date();
-  const seasons = withLocalUuids('greenhouse-seasons', () => createSeasons({ scene, season, reducedMotion, lite: ctx.quality === 'low', visits: ctx.visits ?? 0, dusk: !!ctx.dusk, hour: nowD.getHours?.() + (nowD.getMinutes?.() ?? 0) / 60, audio: ctx.audio ?? null, ground, fest: ctx.fest !== undefined ? ctx.fest : festivalOf(ctx.holidayDecor ?? 'auto', nowD, season), roll: ctx.fx?.rainbow ?? null }));
+  const seasons = withLocalUuids('greenhouse-seasons', () => createSeasons({ scene, season, reducedMotion, lite: ctx.quality === 'low', visits: ctx.visits ?? 0, dusk: !!ctx.dusk, hour: nowD.getHours?.() + (nowD.getMinutes?.() ?? 0) / 60, audio: ctx.audio ?? null, ground, fest: ctx.fest !== undefined ? ctx.fest : festivalOf(ctx.holidayDecor ?? 'auto', nowD, season), roll: ctx.fx?.rainbow ?? null, force: ctx.fx ?? null }));
   const walkSeed = ctx.roomSeed === undefined || ctx.roomSeed === null ? ctx.visits ?? 0 : Number(ctx.roomSeed) % 9973;
   const walkMoment = hash01(walkSeed, 5, Story.GH_STORY_SALT + 5) < Story.MOMENT_CHANCE.walk ? (ctx.dusk ? 'moonbloom' : 'sprinkler') : null;
   const walkMomentAt = 20 + 40 * hash01(walkSeed, 6, Story.GH_STORY_SALT + 5);
@@ -146,6 +147,8 @@ export function createGreenhouseLife(ctx) {
   let rainsEnded = 0;
   let wasRaining = false;
   const sound = ctx.audio ? createGreenhouseSound(ctx.audio, { weather, dusk: !!ctx.dusk, reducedMotion }) : null;
+  // beauty pass 14: the sound beds that follow where she stands (bees, fountain water, the wind-chime, the glass creaking in the sun) and the gardener's radio
+  const beds = ctx.audio ? createBeds(ctx.audio, { hour: nowD.getHours?.() + (nowD.getMinutes?.() ?? 0) / 60, dusk: !!ctx.dusk, reducedMotion }) : null;
 
   // ---- the seeds
   const packets = withLocalUuids('greenhouse-packets', () => set.map((s, i) => {
@@ -372,6 +375,7 @@ export function createGreenhouseLife(ctx) {
       const under = camera?.position ? P.underGlass(camera.position.x, camera.position.y, camera.position.z) : false;
       if (weather && camera?.position && under !== sheltered) { sheltered = under; weather.setSheltered(under); }
       sound?.update(dt, catPos, under, wx.state);
+      beds?.update(dt, catPos, { under, raining: !!weather?.isRaining?.(), sun: wx.state.sun });
       // the shy orchid and the cactus flower open with a small overshoot, and stay open the walk
       for (const pop of Object.values(pops)) {
         if (pop.at < 0 || !pop.mesh) continue;
@@ -423,6 +427,7 @@ export function createGreenhouseLife(ctx) {
       intro.dispose();
       cues.dispose();
       sound?.dispose();
+      beds?.dispose();
       if (sheltered) { sheltered = false; weather?.setSheltered(false); }
       for (const m of [...packets, sprouts, can, dropMesh, ...pots.map((p) => p.cloud)]) {
         scene.remove(m);
