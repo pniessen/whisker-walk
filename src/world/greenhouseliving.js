@@ -52,6 +52,9 @@
 // PASS 29 adds (97 more dots): a spider spinning an orb web on the north hedge strand by strand (spokes, then the spiral, then a rest with dew, then the web fades and it starts over); a rare stream of five bats that
 // pour from the shed's roof at dusk and fly off into the sky one after another; and a rare rabbit nibbling clover on the south lawn that sits up with its ears high now and then and hops away if she comes close.
 // No sound. Reduced motion: one still picture.
+// PASS 30 adds (46 more dots): a straw bee skep on the east edge of the kitchen garden with bees streaming out of its door and back by day (two fan at the landing board; in winter only one dozes there);
+// a rare toad under the watering can's hook at dusk and in the morning that sits breathing, then flicks its tongue at a gnat and gulps; and a rare robin's nest in the south hedge with two blue eggs, a shell
+// and a hatched chick that gapes for food while the mother lands with a worm, feeds it and flies off. No sound. Reduced motion: one still picture.
 // Pure functions of the walk's seconds, the hour handed in and the hash of the walk (no random number, no clock of its own).
 // =============================================================================
 import { hash01 } from './warehouselook.js';
@@ -64,7 +67,7 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 666; // 97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
+export const LIVING_COUNT = 712; // 46 of pass 30 (bee skep with streaming bees, rare toad under the can, rare robin's nest with a chick);  97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
 export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
@@ -210,6 +213,28 @@ export function rabbitAt(clock, still = false) {
   if (t >= R.stay) return { cycle, ph: 3, k: (t - R.stay) / 1.4, t };
   return { cycle, ph: (t % 9) > 7 ? 2 : 1, k: 0, t };
 }
+// pass 30: a bee skep with streaming bees, a rare toad under the can's hook, a rare robin's nest with a chick in the south hedge
+export const HIVE = Object.freeze({ x: 32.6, z: 8.8, bees: 5, door: 0.24 });
+export const TOAD = Object.freeze({ x: P.POTTING.canHome.x - 0.4, z: P.POTTING.canHome.z + 0.35, cycle: 11 });
+export const NEST = Object.freeze({ x: 11.2, z: 30.55, y: 0.76, cycle: 40 });
+export const ROLL_TOAD = 0.3, ROLL_NEST = 0.3;
+/** bee `i` of the skep: out of the door, a lazy loop over the garden, back in (al fades to nothing at the door); still: each bee at its own place on its loop */
+export function hiveBee(i, clock, still = false) {
+  const T = 7 + 1.3 * i, u = still ? 0.2 + 0.15 * i : (((clock / T + i * 0.37) % 1) + 1) % 1, s = Math.sin(Math.PI * u), a = i * 1.9 + 0.6;
+  return { x: HIVE.x - 2.2 * s * Math.cos(a) * (0.6 + 0.1 * i) + 0.25 * Math.sin(u * 17 + i), y: 0.32 + 0.55 * s * (0.6 + 0.1 * i) + 0.1 * Math.sin(u * 23 + i), z: HIVE.z + HIVE.door - 2.4 * s * Math.sin(a) * 0.7, al: still ? 1 : Math.min(1, u * 10, (1 - u) * 10) };
+}
+/** the toad's moment: fly 0..1 along its hover (0 not there), tongue 0..1 (out and back), gulp 0..1 (throat swell), blink 1 (eyes shut); still: sitting, throat half swollen */
+export function toadAt(clock, still = false) {
+  if (still) return { fly: 0, tongue: 0, gulp: 0.5, blink: 0, t: 0 };
+  const T = TOAD, t = ((clock % T.cycle) + T.cycle) % T.cycle, tg = t - 6.2;
+  return { fly: t > 3.6 && t < 6.15 ? sst((t - 3.6) / 0.6) : 0, tongue: t >= 6 && t < 6.3 ? Math.sin(Math.PI * (t - 6) / 0.3) : 0, gulp: tg > 0.3 && tg < 1.2 ? Math.sin(Math.PI * (tg - 0.3) / 0.9) : 0, blink: t > 8.5 && t < 8.7 ? 1 : 0, t };
+}
+/** the robin's nest: beg 0..1 (the chick gapes), mom 0 away, 0..1 flying in, 1 landed, then flying off (fly -1..0), feed 1 while she gives the worm, wob the egg's rock; still: she is feeding */
+export function nestAt(clock, still = false) {
+  if (still) return { beg: 1, mom: 1, feed: 1, wob: 0, t: 0 };
+  const t = ((clock % NEST.cycle) + NEST.cycle) % NEST.cycle, arr = clamp01((t - 13.5) / 1.4), dep = clamp01((t - 19.2) / 1.2);
+  return { beg: t > 9 && t < 19 ? sst((t - 9) / 1) * (0.75 + 0.25 * Math.sin(t * 9)) : 0, mom: dep >= 1 ? 0 : dep > 0 ? -dep : arr, feed: t >= 15.2 && t < 18.4 ? 1 : 0, wob: t > 28 && t < 29.2 ? Math.sin((t - 28) * 16) * (1 - (t - 28) / 1.2) : 0, t };
+}
 /** where the trailing blossoms of the basket on court lamp `li` hang from: (x, y, z) */
 export const basketAnchor = (li) => { const l = P.COURT_LAMPS[li], dir = l.x < 0 ? 1 : -1; return { x: l.x + dir * 0.66, y: 1.7, z: l.z }; };
 /** where the beetle's seed is after `clock` seconds (it shoves west, then starts over; still: mid-shove) */
@@ -353,7 +378,9 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const wrenOn = force && force.wren !== undefined && force.wren !== null ? !!force.wren : hash01(visits, 40, SALT) < ROLL_WREN;
   const starOn = force && force.star !== undefined && force.star !== null ? !!force.star : hash01(visits, 41, SALT) < ROLL_STAR;
   const balloonOn = force && force.balloon !== undefined && force.balloon !== null ? !!force.balloon : hash01(visits, 42, SALT) < ROLL_BALLOON;
-  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0 });
+  const toadOn = force && force.toad !== undefined && force.toad !== null ? !!force.toad : hash01(visits, 58, SALT) < ROLL_TOAD;
+  const nestOn = force && force.nest !== undefined && force.nest !== null ? !!force.nest : hash01(visits, 59, SALT) < ROLL_NEST;
+  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -1156,6 +1183,61 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         put(j++, x - 0.26, hy, z - 0.02, FURR, al, 0.46); put(j++, x - 0.38, hy - 0.04, z - 0.04, [0.9, 0.55, 0.58], al, 0.09); put(j++, x - 0.33, hy + 0.05, z - 0.07, ink, al, 0.07); // head, nose, eye
         put(j++, x - 0.2, hy + 0.26 + 0.1 * up, z - 0.02, FURR, al, 0.2); put(j++, x - 0.27, hy + 0.3 + 0.1 * up - 0.05 * (1 - up), z + 0.03, [0.9, 0.7, 0.68], al, 0.16); // two long ears
         put(j++, x + 0.4, y0 + 0.2, z, [1, 0.97, 0.92], al, 0.22); // the white scut
+      }
+    }
+    // ---- pass 30: the bee skep at the kitchen garden's east edge: a coiled straw dome on a board with a dark door; by day five bees stream out, loop over the garden and drop back in, two fan at the landing board (in winter or rain only one dozes there; reduced motion: the bees at their own places on their loops)
+    {
+      const H = HIVE, STRAW = [0.82, 0.58, 0.2], rainy = !still && rain >= 0.1, cold = !still && season === 'winter', fly = day && !rainy && !cold, bz = H.z + H.door + 0.12;
+      put(j++, H.x, 0.04, H.z, [0.5, 0.34, 0.18], 0.97, 1.5); // the board it stands on
+      [[0.16, 1.25], [0.34, 1.12], [0.5, 0.92], [0.63, 0.66], [0.73, 0.36]].forEach(([y, sz], q) => put(j++, H.x, y, H.z, q % 2 ? [STRAW[0] * 0.9, STRAW[1] * 0.88, STRAW[2] * 0.9] : STRAW, 0.97, sz)); // five coils, each narrower
+      put(j++, H.x, 0.2, H.z + H.door, [0.15, 0.1, 0.07], 0.97, 0.24); // the door
+      put(j++, H.x, 0.09, bz, [0.6, 0.45, 0.25], 0.97, 0.42); // the landing board
+      for (let i = 0; i < H.bees; i++) {
+        const b = hiveBee(i, clock, still);
+        if (fly && !(lite && i > 2) && b.al > 0.05) put(j++, b.x, b.y, b.z, i % 2 ? [0.98, 0.78, 0.1] : [0.9, 0.62, 0.08], 0.97 * b.al, 0.2 + 0.03 * (i % 2)); else hide(j++);
+      }
+      for (let q = 0; q < 2; q++) { // two fanning at the landing board, or the one asleep
+        if (!day || ((cold || rainy) && q)) { hide(j++); continue; }
+        put(j++, H.x - 0.1 + 0.2 * q + (still || cold || rainy ? 0 : 0.015 * Math.sin(clock * 50 + q * 2)), 0.14, bz, [0.98, 0.78, 0.1], 0.97, 0.22);
+      }
+    }
+    // ---- pass 30: the rare toad by the watering can's hook, at dusk and in the morning (and any rainy hour): it sits breathing, a gnat comes to hover, its tongue flicks out and back, it gulps and blinks (reduced motion: sitting, throat half full)
+    {
+      const T = TOAD, ta = toadAt(clock, still), on = toadOn && canHome && (still || dusk || hour >= 16 || hour < 9 || rain > 0.15), BR = [0.5, 0.4, 0.22], DK = [0.24, 0.17, 0.1];
+      if (!on) { for (let q = 0; q < 12; q++) hide(j++); }
+      else {
+        const br = still ? 0.5 : 0.5 + 0.5 * Math.sin(clock * 3), e = 0.97, mx = T.x - 0.38, my = 0.13, fx = T.x - 0.82, fy = 0.34 + (still ? 0 : 0.05 * Math.sin(clock * 9));
+        put(j++, T.x, 0.13 + 0.015 * br, T.z, BR, e, 1.2); // the body
+        put(j++, T.x + 0.05, 0.24, T.z - 0.06, DK, e, 0.2); put(j++, T.x + 0.14, 0.2, T.z + 0.07, DK, e, 0.16); // warts on its back
+        put(j++, T.x - 0.3, 0.13, T.z + 0.01, [0.56, 0.44, 0.25], e, 0.75); // the head
+        for (let s2 = -1; s2 <= 1; s2 += 2) put(j++, T.x - 0.3, 0.25 - 0.07 * ta.blink, T.z + 0.12 * s2, ta.blink ? BR : [0.98, 0.85, 0.2], e, 0.2); // the gold eyes on top
+        put(j++, T.x - 0.34, 0.06, T.z + 0.2, [0.82, 0.76, 0.55], e, 0.18 + 0.16 * br + 0.3 * ta.gulp); // the throat pulses, swells at the gulp
+        put(j++, T.x - 0.42, 0.03, T.z - 0.13, BR, e, 0.15); put(j++, T.x - 0.42, 0.03, T.z + 0.2, BR, e, 0.15); // front feet
+        if (ta.tongue > 0.02) { put(j++, mx + (fx - mx) * ta.tongue * 0.5, my + (fy - my) * ta.tongue * 0.5, T.z, [0.85, 0.42, 0.45], e, 0.07); put(j++, mx + (fx - mx) * ta.tongue, my + (fy - my) * ta.tongue, T.z, [0.95, 0.62, 0.66], e, 0.08); } else { hide(j++); hide(j++); }
+        if (ta.fly > 0.02) put(j++, fx + (still ? 0 : 0.08 * Math.sin(clock * 11)), fy + (still ? 0 : 0.04 * Math.sin(clock * 7)), T.z + 0.02, [0.18, 0.18, 0.25], 0.97 * ta.fly, 0.1); else hide(j++); // the gnat
+      }
+    }
+    // ---- pass 30: the rare robin's nest in the south hedge (by day): two blue eggs, a shell and a hatched chick that gapes for food, the mother lands with a worm, feeds it and flies off, an egg rocks now and then (reduced motion: she is feeding)
+    {
+      const N = NEST, na = nestAt(clock, still), on = nestOn && day, TW = [0.5, 0.38, 0.2];
+      if (!on) { for (let q = 0; q < 19; q++) hide(j++); }
+      else {
+        const e = 0.97, x = N.x, y = N.y, z = N.z;
+        put(j++, x - 0.26, y + 0.1, z, TW, e, 0.4); put(j++, x + 0.26, y + 0.1, z, TW, e, 0.4); put(j++, x - 0.12, y + 0.02, z - 0.1, [0.42, 0.3, 0.16], e, 0.45); put(j++, x + 0.12, y + 0.02, z - 0.1, [0.42, 0.3, 0.16], e, 0.45); put(j++, x, y + 0.01, z - 0.14, TW, e, 0.4); // the cup
+        put(j++, x - 0.1 + 0.04 * na.wob, y + 0.1, z - 0.13, [0.48, 0.8, 0.84], e, 0.3); put(j++, x + 0.12, y + 0.1, z - 0.13, [0.55, 0.84, 0.86], e, 0.3); // two eggs
+        put(j++, x + 0.2, y + 0.13, z - 0.12, [0.97, 0.96, 0.9], e, 0.14); // an empty shell
+        put(j++, x - 0.02, y + 0.17, z - 0.06, [0.72, 0.58, 0.46], e, 0.34); // the chick's body
+        const hd = 0.1 * na.beg; put(j++, x - 0.02, y + 0.3 + hd, z - 0.1, [0.78, 0.65, 0.52], e, 0.28); // its head
+        put(j++, x - 0.1, y + 0.31 + hd, z - 0.17, [1, 0.8, 0.2], e, 0.1); // its beak
+        put(j++, x - 0.1, y + 0.34 + hd, z - 0.18, [0.95, 0.2, 0.2], na.beg > 0.2 ? e : 0, 0.13 * na.beg + 0.01); // and the red gape
+        const m = na.mom, al = m === 0 ? 0 : e * Math.min(1, Math.abs(m) * 4), arc = m > 0 && m < 1 ? 1 - m : m < 0 ? -m : 0, mx = x + 0.7 + 2.2 * arc, my = y + 0.15 + 1.4 * arc + 0.05 * Math.abs(Math.sin(arc * 20)), mz = z - 0.05 - 0.5 * arc, W2 = !still && m !== 0 && Math.abs(m) < 1 ? 0.12 * Math.sin(clock * 30) : 0;
+        if (m === 0) { for (let q = 0; q < 7; q++) hide(j++); }
+        else {
+          put(j++, mx, my + 0.12, mz, [0.55, 0.38, 0.25], al, 0.7); put(j++, mx - 0.1, my + 0.06 + W2, mz - 0.09, [0.95, 0.5, 0.2], al, 0.5); // body, red breast
+          put(j++, mx - 0.24, my + 0.28, mz - 0.05, [0.5, 0.34, 0.22], al, 0.36); put(j++, mx - 0.4, my + 0.27, mz - 0.05, [1, 0.85, 0.2], al, 0.09); // head, beak
+          put(j++, mx + 0.3, my + 0.07, mz, [0.4, 0.28, 0.18], al, 0.26); put(j++, mx - 0.29, my + 0.31, mz - 0.1, ink, al, 0.05); // tail, eye
+          if (na.feed && m === 1) put(j++, mx - 0.5, my + 0.22 - (still ? 0 : 0.05 * Math.sin(clock * 6)), mz - 0.05, [0.92, 0.5, 0.55], al, 0.09); else hide(j++); // the worm
+        }
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
