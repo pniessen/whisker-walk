@@ -72,4 +72,19 @@ describe('job recipe validation', () => {
     const far = step({ handoff: { sight: 'puff', sound: 'mew', at: { x: 46, z: 0 } } });
     expect(validateJob(job({ steps: [step(), far, step()] })).join()).toMatch(/handoff/);
   });
+  it('refuses kind options a step could never finish without', () => {
+    const bad = (o) => validateJob(job({ steps: [step(o), step(), step()] })).join();
+    expect(bad({ kind: 'search' })).toMatch(/items/);
+    expect(bad({ kind: 'search', items: [] })).toMatch(/items/);
+    expect(bad({ kind: 'search', items: [{ x: 1 }] })).toMatch(/items/);
+    expect(bad({ kind: 'search', items: [{ x: 1, z: 2 }] })).toBe('');
+    expect(bad({ kind: 'repeat' })).toMatch(/order/);
+    expect(bad({ kind: 'repeat', order: [] })).toMatch(/order/);
+    expect(bad({ kind: 'repeat', order: [0, -1] })).toMatch(/order/);
+    expect(bad({ kind: 'repeat', order: [0, 1.5] })).toMatch(/order/);
+    expect(bad({ kind: 'repeat', order: [2, 0, 7] })).toBe('');
+    expect(bad({ kind: 'carry' })).toMatch(/item/);
+    expect(bad({ kind: 'carry', item: '' })).toMatch(/item/);
+    expect(bad({ kind: 'carry', item: 'fish' })).toBe('');
+  });
 });

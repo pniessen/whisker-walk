@@ -3,7 +3,7 @@
 // Counts seconds without progress; rung 1 and 2 are nudges, 3 is the player asking.
 // =============================================================================
 
-// Seconds to rung 1, seconds to rung 2, metres: how close the helper walks to the goal on rung 3.
+// Seconds to rung 1, seconds to rung 2, metres the best distance to the step's target must improve to count as progress.
 export const LADDER = { rung1: 40, rung2: 90, closer: 3 };
 
 export function createLadder({ rung1 = LADDER.rung1, rung2 = LADDER.rung2 } = {}) {

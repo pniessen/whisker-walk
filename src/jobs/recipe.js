@@ -2,7 +2,7 @@
 // PLACE JOBS: THE RECIPE SCHEMA AND ITS CHECKER (pure core, task 1). No THREE, no DOM, no imports from the rest of the game.
 // A job is plain data: a premise, 3 to 5 steps, an ending. The kids never read a step; every step shows itself with a picture, a sound or a cat.
 // validateJob(job) returns one plain sentence per problem, each naming its field; an empty list means the recipe is good.
-// Kind-specific options (item, items, order ...) are not checked here; the step machines own those.
+// Only the options a step could never finish without are checked here (search items, repeat order, carry item); the rest belong to the step machines.
 // =============================================================================
 
 export const STEP_KINDS = ['listen', 'reach', 'sneak', 'follow', 'lead', 'carry', 'search', 'repeat', 'hunt', 'wade'];
@@ -67,6 +67,9 @@ function checkStep(s, i, prev, out) {
   if (!str(s.kidSays)) out.push(`${n}.kidSays must be a non-empty string`);
   if (RETRY_KINDS.includes(s.kind) && !(isObj(s.retry) && num(s.retry.x) && num(s.retry.z))) out.push(`${n}.retry (x, z) is required for a ${s.kind} step`);
   else if (s.retry !== undefined && !(isObj(s.retry) && num(s.retry.x) && num(s.retry.z))) out.push(`${n}.retry needs a finite x and z`);
+  if (s.kind === 'search' && !(Array.isArray(s.items) && s.items.length > 0 && s.items.every((p) => isObj(p) && num(p.x) && num(p.z)))) out.push(`${n}.items must be a non-empty list of {x, z} for a search step`);
+  if (s.kind === 'repeat' && !(Array.isArray(s.order) && s.order.length > 0 && s.order.every((v) => Number.isInteger(v) && v >= 0))) out.push(`${n}.order must be a non-empty list of whole numbers (0 or more) for a repeat step`);
+  if (s.kind === 'carry' && !str(s.item)) out.push(`${n}.item must be a non-empty string for a carry step`);
   // The next handoff must be seen (or heard) from where the last step ended.
   if (prev && isObj(prev.where) && isObj(s.handoff) && isObj(s.handoff.at) && num(prev.where.x) && num(prev.where.z) && num(s.handoff.at.x) && num(s.handoff.at.z)) {
     const range = str(s.handoff.sound) ? HEAR_RANGE : SIGHT_RANGE;
