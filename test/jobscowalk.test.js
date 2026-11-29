@@ -84,7 +84,7 @@ beforeEach(() => {
 });
 afterEach(() => { if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc; });
 
-const { jobsAgreed, jobsApply, setJobsForced } = await import('../src/jobs/jobflag.js');
+const { jobsAgreed, jobsApply, setJobsForced, JOBS_KEY } = await import('../src/jobs/jobflag.js');
 const { pickJob } = await import('../src/jobs/pick.js');
 const { createNetEvents } = await import('../src/game/netevents.js');
 
@@ -120,14 +120,14 @@ describe('the capability and the pick', () => {
   });
   it('a member without jobs makes jobsApply false for everyone', () => {
     setJobsForced(true);
-    const ok = [{ playerId: 'pal', jobs: 'j1' }, { playerId: 'me', jobs: 'j1' }];
-    const old = [{ playerId: 'pal' }, { playerId: 'me', jobs: 'j1' }];
+    const ok = [{ playerId: 'pal', jobs: JOBS_KEY }, { playerId: 'me', jobs: JOBS_KEY }];
+    const old = [{ playerId: 'pal' }, { playerId: 'me', jobs: JOBS_KEY }];
     const base = { areaId: 'docks', isDen: false, lesson: null, roomSeed: 5 };
     expect(jobsApply({ ...base, roomCaps: jobsAgreed(ok, 'me') })).toBe(true);
     expect(jobsApply({ ...base, roomCaps: jobsAgreed(old, 'me') })).toBe(false);
     expect(jobsApply({ ...base, roomCaps: jobsAgreed([{ playerId: 'pal', jobs: 'j0' }], 'me') })).toBe(false);
     expect(jobsAgreed(ok, 'me', true)).toBe(false); // grow on here, off there: different lists
-    expect(jobsAgreed([{ playerId: 'pal', jobs: 'j1g' }], 'me', true)).toBe(true);
+    expect(jobsAgreed([{ playerId: 'pal', jobs: `${JOBS_KEY}g` }], 'me', true)).toBe(true);
     setJobsForced(false);
     expect(jobsAgreed(ok, 'me')).toBe(false); // my own build has jobs off
   });

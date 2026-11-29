@@ -80,7 +80,7 @@ describe('a disposed box', () => {
 
 describe('the words', () => {
   it('are short, in the table, and free of series words in the everyday set', () => {
-    expect(Object.keys(LINES).filter((k) => !k.startsWith('job.item.')).sort()).toEqual(['job.ask', 'job.extras', 'job.first']);
+    expect(Object.keys(LINES).filter((k) => !k.startsWith('job.item.') && !/^[a-z]+\.job\./.test(k)).sort()).toEqual(['job.ask', 'job.extras', 'job.first']); // (a place's own premise and finish lines are checked in its test)
     for (const id of Object.keys(LINES)) {
       expect(phrase(id).length).toBeLessThanOrEqual(90);
       withOffWords(() => { expect(bannedIn(phrase(id)), id).toBeNull(); });

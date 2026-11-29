@@ -315,11 +315,13 @@ describe('item 13: ?jobdev', () => {
   it('deals the named test recipe in any place, only together with ?jobs=1; never touches RECIPES_BY_PLACE', () => {
     expect(planJob('docks', { search: '?jobs=1&jobdev=test-carry' })).toBe(TEST_RECIPES.carry);
     expect(planJob('woods', { search: '?jobs=1&jobdev=test-ball' })).toBe(TEST_RECIPE);
-    expect(planJob('docks', { search: '?jobdev=test-carry' })).toBeNull();
-    expect(planJob('docks', { search: '?jobs=1&jobdev=nope' })).toBeNull();
-    expect(planJob('docks', { search: '?jobs=1' })).toBeNull();
+    // (a place with real recipes deals one of its own when the dev switch gives nothing, so the "no dev recipe" checks read devRecipe itself)
+    expect(devRecipe('?jobdev=test-carry')).toBeNull();
+    expect(devRecipe('?jobs=1&jobdev=nope')).toBeNull();
+    expect(devRecipe('?jobs=1')).toBeNull();
     expect(devRecipe(undefined)).toBeNull();
-    expect(Object.keys(RECIPES_BY_PLACE)).toEqual([]);
+    expect(planJob('reef', { search: '?jobs=1' })).toBeNull(); // a place with no recipes yet
+    expect(Object.keys(RECIPES_BY_PLACE).sort()).toEqual(['docks']); // the dev switch never adds to the lists (Tasks 21 and 22 add the Reef and the Woods)
     expect(validateJob(planJob('reef', { search: '?jobs=1&jobdev=test-search' }))).toEqual([]);
   });
 });
@@ -352,7 +354,7 @@ describe('follow-up: seeds, resolve contract, devRecipe, dispose safety', () => 
     expect(done.job.done).toBe(true);
   });
   it('jobdev=constructor (an Object.prototype name) gives no job', () => {
-    for (const n of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) expect(planJob('docks', { search: `?jobs=1&jobdev=${n}` })).toBeNull();
+    for (const n of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) expect(devRecipe(`?jobs=1&jobdev=${n}`)).toBeNull();
   });
   it('an adopted object is restored when the job is left mid-step, even if another actor throws on dispose', () => {
     const obj = new THREE.Group(); obj.position.set(4, 1, 2); obj.visible = false; scene.add(obj);

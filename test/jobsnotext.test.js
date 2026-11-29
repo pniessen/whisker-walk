@@ -64,7 +64,7 @@ function playStep(r, step) {
     case 'carry':
       r.at(step.itemAt?.x ?? step.handoff.at.x, 0, step.itemAt?.z ?? step.handoff.at.z); r.frame();
       r.session.carry.mouth.held = { id: step.item, job: true };
-      r.at(to.x, 0, to.z); r.frames(3); r.session.carry.mouth.held = null; r.frames(2); break;
+      r.at(to.x, to.y ?? 0, to.z); r.frames(3); r.session.carry.mouth.held = null; r.frames(2); break; // (a delivery at height: on the perch)
     case 'search': for (const p of step.items) { r.at(p.x, 0, p.z); stillFor(r, 0.7); } break;
     case 'repeat': {
       const pts = repeatPoints(step);
