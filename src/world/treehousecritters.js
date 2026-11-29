@@ -22,6 +22,7 @@ import { createFest, FEST } from './treehousefest.js';
 import { createReact, chirp, RX as RX_SLOTS } from './treehousereact.js';
 import { bus } from '../events.js';
 import { capGlow, setEvents, takeVoice, gate } from './treehousecaps.js';
+import { tapNote, tokNote, rustleNote, ropeNote } from './treehousenooksound.js';
 
 export const TAU = Math.PI * 2;
 export const hash01 = (n, s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul((s | 0) + 0x7f4a7c15, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; };
@@ -295,9 +296,9 @@ export function createTreehouseCritters(ctx) {
   const vista = createVista(ctx, { rung, reducedMotion, hash01, dotTexture, chime: (i) => chimeNote(audio, 40 + i, living.pitch) }); // beauty pass 7: photogenic vistas and the golden moment (treehousevista.js)
 
   const hear = { owl: { hear: -1 } };
-  const fest = FEST.on && !tier?.bare ? createFest(ctx, { rung, reducedMotion, season, dotTexture, tea: ctx.tea ?? hash01(ctx.roomSeed ?? 0, 91) < 0.3, busy: () => sur.active, voice: { chime: (k, p) => chimeNote(audio, k, living.pitch * p), bird: (k) => chirp(audio, 1900 + 140 * (k % 4), 3, 160, 0.08, 0.008), squirrel: (k) => chirp(audio, 1300 - 60 * (k % 3), 4, -40, 0.045, 0.006) } }) : null; // beauty pass 11: the date's season and festivals, surprises and story props (treehousefest.js; nothing on the bare rung)
+  const fest = FEST.on && !tier?.bare ? createFest(ctx, { rung, reducedMotion, season, dotTexture, tea: ctx.tea ?? hash01(ctx.roomSeed ?? 0, 91) < 0.3, busy: () => sur.active, voice: { chime: (k, p) => chimeNote(audio, k, living.pitch * p), bird: (k) => chirp(audio, 1900 + 140 * (k % 4), 3, 160, 0.08, 0.008), squirrel: (k) => chirp(audio, 1300 - 60 * (k % 3), 4, -40, 0.045, 0.006), tap: (k) => tapNote(audio, k), tok: (k) => tokNote(audio, k), rustle: () => rustleNote(audio), rope: (k) => ropeNote(audio, k) } }) : null; // beauty pass 11: the date's season and festivals, surprises and story props (treehousefest.js; nothing on the bare rung)
   const react = createReact({ rung, motion: !reducedMotion, sky: scene.getObjectByName('treehouse:leaves')?.material?.userData?.sky ?? null, owl: hear.owl, squirrels: living.ears, nearBridge,
-    voice: { chime: (k, p) => chimeNote(audio, k, living.pitch * p), bird: (k) => chirp(audio, 1900 + 140 * (k % 4), 3, 160, 0.08, 0.008), squirrel: (k) => chirp(audio, 1300 - 60 * (k % 3), 4, -40, 0.045, 0.006) } });
+    voice: { chime: (k, p) => chimeNote(audio, k, living.pitch * p), bird: (k) => chirp(audio, 1900 + 140 * (k % 4), 3, 160, 0.08, 0.008), squirrel: (k) => chirp(audio, 1300 - 60 * (k % 3), 4, -40, 0.045, 0.006), tap: (k) => tapNote(audio, k), tok: (k) => tokNote(audio, k), rustle: () => rustleNote(audio), rope: (k) => ropeNote(audio, k) } });
   const offRx = [bus.on('tip:did', (e) => { if (e && e.id === 'call') { react.meow(); fest?.meow(); } }), bus.on('pounce:land', () => react.land())];
   for (let k = 0; k < rxN[0]; k++) F.pos[(rxF + k) * 3 + 1] = -200;
   for (let k = 0; k < rxN[1]; k++) L.pos[(N.leaves + burst + k) * 3 + 1] = -200;
