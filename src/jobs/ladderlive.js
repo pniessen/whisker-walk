@@ -25,6 +25,18 @@ export function ladderAim(step, heldId) {
   return step?.where ?? null;
 }
 
+// Where the rung-2 trot heads: the aim, unless the straight line to it crosses water (step.trotWet(x, z) says what is wet): then the farthest of the
+// step's trotVia points (the log bridge's ends, in order) that she can see over dry ground, or nowhere (null: she does not trot).
+export function trotTarget(step, from, aim) {
+  const wet = step?.trotWet;
+  if (typeof wet !== 'function' || !from) return aim;
+  const dry = (p) => { const n = Math.ceil(Math.hypot(p.x - from.x, p.z - from.z) / 0.5); for (let k = 1; k <= n; k++) if (wet(from.x + ((p.x - from.x) * k) / n, from.z + ((p.z - from.z) * k) / n)) return false; return true; };
+  if (dry(aim)) return aim;
+  const via = [].concat(step.trotVia ?? []);
+  for (let i = via.length - 1; i >= 0; i--) if (Math.hypot(via[i].x - from.x, via[i].z - from.z) > 1 && dry(via[i])) return via[i];
+  return null;
+}
+
 // apply(rung, step, beacon, ask) is idempotent: the same rung, step and beacon again does nothing
 // (no re-perk, no new trot). Rung 3 lays a trail only when `ask` (a counter the caller raises on
 // each ask, e.g. 1, 2, 3) is higher than the last one seen.
@@ -76,8 +88,9 @@ export function createLadderLive({ session, sparkle, cues, scent, seed = 1, cloc
         if (r === 1) perk();
       }
       const aim = r === 2 ? ladderAim(step, session.carry?.mouth?.held?.id ?? null) : null;
-      if (aim && !player?.inputActive) {
-        session.autoTrot = { to: { x: aim.x, z: aim.z }, left: TROT_METRES };
+      const to = aim ? trotTarget(step, session.cat?.position, aim) : null;
+      if (to && !player?.inputActive) {
+        session.autoTrot = { to: { x: to.x, z: to.z }, left: TROT_METRES };
       }
     },
     clear() {

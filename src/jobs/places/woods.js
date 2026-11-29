@@ -11,7 +11,7 @@ import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
 import { registerWoodsActs } from './woodsacts.js';
 import {
-  COATS, wetAt, MOTHER_START, MOTHER_TRAIL, MOTHER_WAIT, TRAILHEAD, GAP_N, KITTEN_AT, HOLLOW, KITTEN_HOME, MOTHER_CAMP, CAMP_ROUTE, LEAD_WAY,
+  COATS, wetAt, MOTHER_START, MOTHER_TRAIL, MOTHER_WAIT, TRAILHEAD, GAP_N, KITTEN_AT, HOLLOW, KITTEN_HOME, MOTHER_CAMP, CAMP_ROUTE, LEAD_WAY, LOG_VIA,
   WARRIOR_AT, SNIFF_AT, SNIFF_R, SCENT_END, MOOR_CAT, MOOR_HIDES, MOOR_YAWS, SNEAK_TO, SNEAK_RETRY, POST_PATH, POST_RIVER, POST_ITEMS, MOOR_EXIT, MARKS_WHERE, WARRIOR_BACK, WARRIOR_BORDER,
   BRAMBLES, MOUSE_SPOTS, MOUSE_START, HUNT_WHERE, HUNT_RETRY, FOOD_PILE, PILE_STAND,
 } from './woodsdata.js';
@@ -71,7 +71,7 @@ const KITTEN = Object.freeze({
       fx: ['callring'],
     },
     { // 4. it follows her slowly, step for step, out of the north gap, over the log bridge (never through the water) and all the way home to its mother
-      kind: 'lead', where: { x: KITTEN_HOME.x, z: KITTEN_HOME.z, r: 3.5 },
+      kind: 'lead', where: { x: KITTEN_HOME.x, z: KITTEN_HOME.z, r: 3.5 }, trotWet: wetAt, trotVia: LOG_VIA.map(at2),
       mover: { type: 'lead', start: at2(KITTEN_AT), home: at2(KITTEN_HOME), near: 1.6, far: 7, call: 11, speed: 1.9, trail: true, wet: wetAt, way: LEAD_WAY.map(at2), actor: { type: 'woods-cat', who: 'kitten' } },
       handoff: { sight: 'The kitten stands up and trots to her; far away over the river the mother cat has run back home and stands calling under a column of light', at: at2(KITTEN_AT), sound: 'mew', actor: { who: 'mother', act: 'flee', to: { ...at2(MOTHER_CAMP), route: 'home', look: { x: 4.6, y: 0.4, z: -30 } } } },
       beacon: { sight: 'a column of light over their home where the mother cat sits calling, rings spreading from her; the kitten trots after the cat', at: at2(MOTHER_CAMP), shaftScale: 3, shaftBoost: 1.5, actor: { who: 'mother', act: 'call' } },
@@ -173,7 +173,7 @@ const ELDERS = Object.freeze({
       fx: ['woods-drop'],
     },
     { // 4. back to the camp by the log bridge (the river will not let her through), to the food pile where the old cats wait under a column of light
-      kind: 'carry', item: 'woods-mouse', itemKind: 'mouse', itemAt: at2(BRAMBLES), autoDrop: true, where: { x: PILE_STAND.x, z: PILE_STAND.z, r: 1.7 },
+      kind: 'carry', item: 'woods-mouse', itemKind: 'mouse', itemAt: at2(BRAMBLES), autoDrop: true, trotWet: wetAt, trotVia: LOG_VIA.map(at2), where: { x: PILE_STAND.x, z: PILE_STAND.z, r: 1.7 },
       handoff: { sight: 'Far away over the river the old cats spring up and call to her, and a tall column of light stands over their food pile', at: at2(BRAMBLES), sound: 'chime', actor: { who: 'old0', act: 'call' } },
       beacon: { sight: 'a column of light over the food pile, rings spreading from the old cats as they call', at: at2(FOOD_PILE), shaftScale: 3, shaftBoost: 1.5, actor: { who: 'old0', act: 'call' } },
       notice: { x: FOOD_PILE.x, y: 1.5, z: FOOD_PILE.z }, state: 'the mouse is on the food pile', stamp: '🍖',

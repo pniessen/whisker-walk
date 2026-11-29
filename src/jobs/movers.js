@@ -88,7 +88,8 @@ export function leadMover({ start, home, near = 2.5, far = 6, call = 10, speed =
       const d = dist(s.x, s.z, cat.x, cat.z);
       if (trail) {
         const last = s.crumbs[s.crumbs.length - 1];
-        if (!last || dist(last.x, last.z, cat.x, cat.z) >= CRUMB_EVERY) n.crumbs = [...s.crumbs, { x: cat.x, z: cat.z }].slice(-CRUMB_MAX);
+        // never a footprint in water (she may swim: Sea Legs); it would stay at the head of the queue and strand the creature at the bank
+        if ((!last || dist(last.x, last.z, cat.x, cat.z) >= CRUMB_EVERY) && !(wet && wet(cat.x, cat.z))) n.crumbs = [...s.crumbs, { x: cat.x, z: cat.z }].slice(-CRUMB_MAX);
         else n.crumbs = s.crumbs;
       }
       if (dist(s.x, s.z, home.x, home.z) <= LEAD.HOME && d <= far) { n.done = true; n.mode = 'wait'; return n; }
@@ -101,8 +102,8 @@ export function leadMover({ start, home, near = 2.5, far = 6, call = 10, speed =
         let most = Math.min(speed * dt, d - near);
         if (trail) {
           let i = 0;
-          while (i < n.crumbs.length - 1 && dist(s.x, s.z, n.crumbs[i].x, n.crumbs[i].z) < 0.35) i++;
-          if (n.crumbs.length && dist(s.x, s.z, n.crumbs[i].x, n.crumbs[i].z) >= 0.35) goal = n.crumbs[i];
+          while (i < n.crumbs.length - 1 && (dist(s.x, s.z, n.crumbs[i].x, n.crumbs[i].z) < 0.35 || (wet && wet(n.crumbs[i].x, n.crumbs[i].z)))) i++; // reached, or (somehow) wet: on to the next
+          if (n.crumbs.length && !(wet && wet(n.crumbs[i].x, n.crumbs[i].z)) && dist(s.x, s.z, n.crumbs[i].x, n.crumbs[i].z) >= 0.35) goal = n.crumbs[i];
           if (i > 0) n.crumbs = n.crumbs.slice(i);
           most = Math.min(speed * dt, dist(s.x, s.z, goal.x, goal.z));
         }

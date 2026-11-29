@@ -52,6 +52,8 @@ export const CAMP = P(2, -43); // DISCS.woods
 export const MOTHER_CAMP = P(4.6, -41.4); // she waits in the camp's open ground, in sight of the way in from the south
 export const KITTEN_HOME = P(3.6, -40.6);
 export const CAMP_ROUTE = ps([-2, -7], [-4.5, -6], [-4.5, -18], [-2.5, -30], [2.5, -35], [4.6, -41.4]); // from the trailhead over the log bridge to the camp
+// The log bridge's two ends: where the help ladder's trot heads when the straight line to the camp would cross the river (never into water).
+export const LOG_VIA = ps([-4.5, -6], [-4.5, -18]);
 // The way a cat walks the kitten home (the faint trail, the long path, the log bridge, the paths to the camp): what a test (and the no-text driver) plays the lead step along.
 // The mover does not read it: it follows whatever way she really walks.
 export const LEAD_WAY = ps([-13.8, 65.2], [-12.6, 63.6], [-7.5, 59], [-2, 52], [2, 43.5], [-2, -7], [-4.5, -6], [-4.5, -18], [-2.5, -30], [2.5, -35]);

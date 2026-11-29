@@ -270,6 +270,49 @@ describe('the lead keeps the kitten out of the water and takes it by the log', (
     expect(s.mode).toBe('call');
     expect(s.x).toBeGreaterThan(-5);
   });
+  it('swim across and come back by the log: no wet footprint is kept, and the kitten comes on over the log and is not stranded', () => {
+    const m = leadMover({ ...MOVE, far: 12, call: 14 });
+    let s = { ...m.init(), x: -4.5, z: -3 };
+    const dry = (x, z) => !W.wetAt(x, z);
+    for (let i = 0; i < 60; i++) s = m.step(s, cat(-4.5, -3 - i * 0.3), 0.1); // she walks north up x -4.5: onto the log then over it
+    // now she swims off the log into the river and out to the west, then returns to the log's north end
+    const swim = [[-8, -12], [-10, -16], [-8, -17.5], [-4.5, -18.5]];
+    for (const [x, z] of swim) for (let i = 0; i < 15; i++) s = m.step(s, cat(x, z), 0.1);
+    expect(s.crumbs.every((c) => dry(c.x, c.z))).toBe(true);
+    let wet = 0;
+    for (let i = 0; i < 200; i++) { s = m.step(s, cat(-4.5, -22), 0.1); if (W.wetAt(s.x, s.z)) wet++; }
+    expect(wet).toBe(0);
+    expect(s.z).toBeLessThan(-17); // over the log
+  });
+  it('a wet crumb at the head of the queue is skipped, not waited for', () => {
+    const m = leadMover({ ...MOVE, far: 12, call: 14 });
+    let s = { ...m.init(), x: -4.5, z: -3, crumbs: [{ x: -8, z: -12 }, { x: -4.5, z: -8 }] };
+    for (let i = 0; i < 30; i++) s = m.step(s, cat(-4.5, -9), 0.1);
+    expect(s.z).toBeLessThan(-3.5);
+  });
+  it('the mover state (and its footprints) is not part of a job snapshot: a resumed lead starts with none', () => {
+    const r = rig(byId['woods-kitten']);
+    r.frames(2);
+    for (let i = 0; i < 3; i++) r.job.credit({ job: 'woods-kitten', step: i });
+    r.frames(10);
+    expect(JSON.stringify(r.job.snapshot())).not.toMatch(/crumbs/);
+    r.job.dispose();
+  });
+  it('rung 2 never trots into water: it heads for the log bridge, or nowhere', async () => {
+    const { trotTarget } = await import('../src/jobs/ladderlive.js');
+    for (const id of ['woods-kitten', 'woods-elders']) {
+      const step = byId[id].steps.at(-1);
+      expect(step.trotWet).toBe(W.wetAt);
+      expect(step.trotVia).toEqual(W.LOG_VIA.map((p) => ({ x: p.x, z: p.z })));
+      const aim = step.kind === 'lead' ? step.where : step.where;
+      const south = trotTarget(step, { x: -14, z: 20 }, aim);
+      expect(south).toMatchObject({ x: -4.5, z: -6 }); // the log's south end: the only one she sees over dry ground
+      const north = trotTarget(step, { x: 0, z: -30 }, aim);
+      expect(north).toBe(aim);
+    }
+    expect(trotTarget({ trotWet: () => true }, { x: 0, z: 0 }, { x: 5, z: 5 })).toBeNull();
+    expect(trotTarget({}, { x: 0, z: 0 }, { x: 5, z: 5 })).toEqual({ x: 5, z: 5 });
+  });
   it('the old lead (no trail, no wet) is exactly as it was', () => {
     const old = leadMover({ start: { x: 0, z: 0 }, home: { x: 20, z: 0 }, near: 2.5, far: 6, call: 10, speed: 1.8 });
     let s = old.init();
