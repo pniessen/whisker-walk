@@ -15,7 +15,7 @@ import { DEN, MOUTH, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, 
 
 // offsets inside an actor's own group (the camera's flash and the ink cloud in front of the octopus, a clone's origin), not heights in the world
 const LOCAL_ORIGIN = [0, 0, 0];
-const LOCAL_FLASH = [0, 0.06, 0.32];
+const LOCAL_FLASH = [0, 0.2, 0.25];
 const LOCAL_INK = [0, 0.1, 0.4];
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -24,10 +24,17 @@ const hooksOf = (k) => k?.scene?.userData?.reefJob ?? null;
 const gy = (k, x, z) => (k?.groundY ? k.groundY(x, z) : 0);
 const findGroup = (scene, name) => { let g = null; scene?.traverse?.((o) => { if (!g && o.isGroup && o.name === name) g = o; }); return g; };
 
-// An octahedron's triangles (a soft blob: a flash, an ink cloud, a glint), radius r.
+// A soft round blob's triangles (an octahedron split once: 32 triangles), radius r: a flash, an ink cloud, a glint.
 function blob(r) {
-  const v = [[r, 0, 0], [-r, 0, 0], [0, r, 0], [0, -r, 0], [0, 0, r], [0, 0, -r]];
-  return [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]].map((f) => f.map((i) => v[i]));
+  const v = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  const mid = (a, b2) => { const m = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2]; const l = Math.hypot(...m); return m.map((x) => x / l); };
+  const out = [];
+  for (const f of [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]]) {
+    const [a, b2, c] = f.map((i) => v[i]);
+    const ab = mid(a, b2), bc = mid(b2, c), ca = mid(c, a);
+    out.push([a, ab, ca], [ab, b2, bc], [ca, bc, c], [ab, bc, ca]);
+  }
+  return out.map((t) => t.map((p) => p.map((x) => x * r)));
 }
 
 // The Reef's models face +z, the adopt contract's objects face -z: this view of an object turns its yaw by `offset` both ways, so the adopt wrapper (which writes yaw as if the
@@ -138,7 +145,7 @@ export function makeOcto(actorCtx, opts, k) {
   let camera = null, flash = null, glass = null, glassGlow = null;
   if (opts.camera) {
     camera = buildItemMesh('camera');
-    camera.scale.setScalar(4);
+    camera.scale.setScalar(1.7);
     held.add(camera);
     flash = glowMesh(blob(0.32), 0xffffff, 0.85);
     flash.position.set(...LOCAL_FLASH);
@@ -146,7 +153,7 @@ export function makeOcto(actorCtx, opts, k) {
   }
   if (opts.glass) {
     glass = buildItemMesh('sea-glass');
-    glass.scale.setScalar(4);
+    glass.scale.setScalar(1.6);
     held.add(glass);
     glassGlow = glowMesh(blob(0.22), 0x9ff0dc, 0.35);
     held.add(glassGlow);
@@ -204,25 +211,36 @@ export function makeOcto(actorCtx, opts, k) {
 // Nine little fish in one merged mesh (one draw) that glows gold. Asleep (opts.sleeping) it is dim and still until she is within 6 m; awake it is bright and swirls. Adopted so it
 // can walk and lead like the others. opts: { at, yaw, sleeping }.
 const FISH = 9;
+// One little fish lying along z (nose at -z): a spindle body (six round) and a tail fin, turned by `yaw` and put at (x, y, z): 8 + 6... 14 triangles.
+function fishTris(yaw, x, y, z) {
+  const ring = Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * Math.PI * 2; return [Math.cos(a) * 0.1, Math.sin(a) * 0.08, -0.05]; });
+  const nose = [0, 0, -0.3], tail = [0, 0, 0.26];
+  const tris = [];
+  for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; tris.push([nose, ring[i], ring[j]], [tail, ring[j], ring[i]]); }
+  tris.push([[0, 0, 0.24], [0, 0.13, 0.42], [0, -0.13, 0.42]]); // the tail fin
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  return tris.map((t) => t.map(([px, py, pz]) => [x + px * c + pz * s, y + py, z - px * s + pz * c]));
+}
 function schoolGeometry() {
   const parts = [];
   for (let i = 0; i < FISH; i++) {
     const a = i * 2.399963; // the golden angle: a loose, even cloud
     const r = 0.25 + 0.95 * Math.sqrt((i + 0.5) / FISH);
-    parts.push({ tris: prismTris(5, 0.1, 0.55, 0.01), color: [0xffc94a, 0xffe08a, 0xff9f43][i % 3], at: [Math.cos(a) * r, ((i * 5) % 7) * 0.12 - 0.35, Math.sin(a) * r], rot: [-Math.PI / 2, a + 1.2, 0] });
+    parts.push({ tris: fishTris(a + 1.2, Math.cos(a) * r, ((i * 5) % 7) * 0.12 - 0.35, Math.sin(a) * r), color: [0xffc94a, 0xffe08a, 0xff9f43][i % 3] });
   }
   return bake(parts);
 }
 export function makeSchool(actorCtx, opts, k) {
   const geo = schoolGeometry();
-  const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.userData.noMerge = true; mesh.userData.noCast = true; mesh.castShadow = false; mesh.frustumCulled = false;
   const outer = new THREE.Group();
   outer.name = 'reef-school';
   outer.userData.noMerge = true;
   outer.scale.setScalar(1.35);
-  outer.add(mesh);
+  const aura = glowMesh(blob(1.7), 0xffd96b, 0.16); // a soft golden glow round the school: it reads from across the Deep
+  outer.add(mesh, aura);
   k.scene.add(outer);
   const reduced = !!actorCtx?.reducedMotion;
   let bright = opts.sleeping ? 0.3 : 1;
@@ -232,11 +250,12 @@ export function makeSchool(actorCtx, opts, k) {
       bright = 0.3 + 0.7 * (c ? clamp01((9 - dist2(c, outer.position)) / 3) : 0); // she comes near and it wakes (and brightens)
     } else bright = Math.min(1, bright + dt);
     mat.color.setScalar(bright);
+    aura.material.opacity = 0.05 + 0.13 * bright;
     mesh.rotation.y = reduced ? 0 : t * (0.35 + 0.6 * bright);
     mesh.position.y = reduced ? 0 : 0.1 * Math.sin(t * 1.3);
   };
-  const a = swimmer(actorCtx, k, outer, { at: opts.at, yaw: opts.yaw, lift: SCHOOL_LIFT, tick, onDispose: () => { outer.parent?.remove(outer); geo.dispose(); mat.dispose(); } });
-  if (!a) { outer.parent?.remove(outer); geo.dispose(); mat.dispose(); return null; }
+  const a = swimmer(actorCtx, k, outer, { at: opts.at, yaw: opts.yaw, lift: SCHOOL_LIFT, tick, onDispose: () => { outer.parent?.remove(outer); geo.dispose(); mat.dispose(); freeProp(aura); } });
+  if (!a) { outer.parent?.remove(outer); geo.dispose(); mat.dispose(); freeProp(aura); return null; }
   return a;
 }
 
@@ -310,6 +329,7 @@ function photoEnding(ctx) {
   const p = { x: DIVER_PIN.x, z: DIVER_PIN.z };
   const y = gy(k, p.x, p.z) + DIVER_PIN.level;
   const flash = glowMesh(blob(1), 0xffffff, 0.0);
+  flash.renderOrder = 2;
   flash.position.set(p.x, y + 0.2, p.z);
   ctx.scene.add(flash);
   let t = 0;
@@ -317,8 +337,8 @@ function photoEnding(ctx) {
     update(dt) {
       t += dt;
       const f = ctx.reduced ? (t < 1.2 ? 0.8 : 0) : Math.max(0, 1 - Math.abs(((t - 0.35) % 0.9) - 0.0) / 0.3) * (t < 2.2 ? 1 : 0); // two quick flashes
-      flash.scale.setScalar(1 + 5 * f);
-      flash.material.opacity = 0.85 * f;
+      flash.scale.setScalar(0.5 + 1.6 * f);
+      flash.material.opacity = 0.65 * f;
       return false;
     },
     dispose() { freeProp(flash); },

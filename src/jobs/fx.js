@@ -1,7 +1,7 @@
 // =============================================================================
 // PLACE JOBS: SHARED SIGHT CUES (lazy jobs chunk). Step effects every place may ask for by name in a step's `fx` list; no text, only pictures.
 //   'shaft'     a tall soft column of light at a target, visible from far off (50 m and more). Target: step.beacon.shaft, else step.beacon.at.
-//               step.beacon.shaftScale (default 1) widens it for a target very far away.
+//               step.beacon.shaftScale (default 1) widens it for a target very far away; step.beacon.shaftBoost (default 1) makes it brighter (under the sea, where the water washes it out).
 //   'callring'  pale rings that spread from an actor each time it calls: a visible "sound", one per 2.5 s like the beacon's looped cue.
 //               Actor: step.beacon.actor.who, else step.handoff.actor.who (a step actor or a cast member). Rings start on the first frame.
 // Both are lit-friendly flat colours (basic material, transparent, depthWrite false), cast no shadow, and keep still under reduced motion (the shaft
@@ -31,7 +31,7 @@ function mesh(geo, opacity) {
 
 export const SHAFT = Object.freeze({ height: 26, foot: 3.2, top: 2.0 });
 // -> { group, update(t), dispose() }: also used by place code and tests directly.
-export function buildShaft(at, { reduced = false, groundY = 0, scale = 1 } = {}) {
+export function buildShaft(at, { reduced = false, groundY = 0, scale = 1, boost = 1 } = {}) {
   const group = new THREE.Group();
   group.name = 'job-shaft';
   group.userData.noMerge = true;
@@ -42,6 +42,7 @@ export function buildShaft(at, { reduced = false, groundY = 0, scale = 1 } = {})
   group.scale.set(scale, 1, scale);
   const far = scale > 1; // a shaft for something very far off is brighter
   if (far) { outer.material.opacity = 0.5; core.material.opacity = 0.65; }
+  outer.material.opacity = Math.min(0.9, outer.material.opacity * boost);
   const t0 = 0;
   return {
     group,
@@ -49,7 +50,7 @@ export function buildShaft(at, { reduced = false, groundY = 0, scale = 1 } = {})
       if (reduced) return;
       const s = Math.sin(t * 0.8 + t0);
       group.rotation.z = 0.012 * s; group.rotation.x = 0.012 * Math.cos(t * 0.6);
-      core.material.opacity = (far ? 0.65 : 0.5) + 0.06 * Math.sin(t * 1.7);
+      core.material.opacity = Math.min(1, ((far ? 0.65 : 0.5) + 0.06 * Math.sin(t * 1.7)) * boost);
     },
     dispose() { free(outer); free(core); group.parent?.remove(group); },
   };
@@ -92,7 +93,7 @@ registerStepFx('shaft', {
   enter(k, step) {
     const at = step.beacon?.shaft ?? step.beacon?.at ?? step.where;
     // it always rises from the ground (a target on a roof is seen by the column passing it, from below)
-    const s = buildShaft({ x: at.x, y: k.groundY ? k.groundY(at.x, at.z) : 0, z: at.z }, { reduced: k.reduced, scale: step.beacon?.shaftScale ?? 1 });
+    const s = buildShaft({ x: at.x, y: k.groundY ? k.groundY(at.x, at.z) : 0, z: at.z }, { reduced: k.reduced, scale: step.beacon?.shaftScale ?? 1, boost: step.beacon?.shaftBoost ?? 1 });
     k.scene.add(s.group);
     return { s, t: 0 };
   },

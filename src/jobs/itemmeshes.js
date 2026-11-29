@@ -94,9 +94,10 @@ const BUILDERS = {
     part(g, boxGeo(0.012, 0.022, 0.01), 0xe0b840, { at: [0.045, -0.011, 0] });
   },
   'sea-glass'(g) {
-    part(g, spindleGeo(0.08, 0.035, 0.04, 5), 0x7fd1c1, { opacity: 0.8 });
+    part(g, spindleGeo(0.2, 0.09, 0.1, 5), 0x7fd1c1, { opacity: 0.8 }); // (big enough to see from a cat's height under the sea)
   },
   camera(g) {
+    g.scale.setScalar(2.4);
     part(g, boxGeo(0.11, 0.065, 0.045), 0x4a4d57);
     part(g, boxGeo(0.11, 0.02, 0.046), 0xbfc3cc, { at: [0, 0.0225, 0] });
     part(g, prismGeo(8, 0.022, 0.03), 0x23252b, { at: [0.0, -0.005, 0.035], rot: [Math.PI / 2, 0, 0] });

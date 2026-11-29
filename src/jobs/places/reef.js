@@ -39,13 +39,13 @@ const HATCHLING = Object.freeze({
   // the Kelp Garden from the sand, then Sela circling at its edge, where the job ends
   glimpse: [
     { x: -3, y: 4.2, z: 32, lookX: -21, lookY: 1.4, lookZ: 16 },
-    { x: -2, y: 3.4, z: 24, lookX: -12.5, lookY: 1.9, lookZ: 17 },
+    { x: 1, y: 2.6, z: 23, lookX: -6.5, lookY: 2.0, lookZ: 13.5 },
   ],
   steps: [
     { // 1. Sela, who always glides slowly over the Sandy Flats, swims fast circles at the edge of the kelp, a column of light over her
       kind: 'listen', where: { x: SELA_TO.x, z: SELA_TO.z, r: 4 },
       handoff: { sight: 'Sela the turtle circles fast at the edge of the Kelp Garden and keeps turning toward the kelp, a pale column of light standing over her', at: at2(SELA_HOME), sound: 'bubble', actor: { who: 'sela', act: 'call' } },
-      beacon: { sight: 'a column of light and twinkles over Sela as she circles, rings spreading from her', at: at2(SELA_HOME), sound: 'bubble', actor: { who: 'sela', act: 'call' } },
+      beacon: { sight: 'a column of light and twinkles over Sela as she circles, rings spreading from her', at: at2(SELA_HOME), shaftScale: 1.6, shaftBoost: 1.5, sound: 'bubble', actor: { who: 'sela', act: 'call' } },
       notice: { x: SELA_HOME.x, y: 2, z: SELA_HOME.z }, state: 'she is beside Sela at the kelp', stamp: '🐢',
       kidSays: 'The turtle is swimming round and round, fast, and looking at the seaweed!',
       fx: ['shaft', 'callring'],
@@ -62,7 +62,7 @@ const HATCHLING = Object.freeze({
       kind: 'follow', where: { x: HATCH_END.x, z: HATCH_END.z, r: 1.6 }, retry: at2(R1_RETRY.follow),
       mover: { type: 'follow', path: HATCH_PATH.map(at2), hides: HATCH_HIDES.map(at2), wake: 4.5, lag: 9, speed: 1.4, actor: hatchling(HATCH_PATH[0]) },
       handoff: { sight: 'The little turtle darts out of the kelp and swims away through it, then stops and looks back at her', at: at2(HATCH_PATH[0]), sound: 'bubble', actor: { who: 'hatch', act: 'call' } },
-      beacon: { sight: 'twinkles follow the little turtle, a column of light over the clearing where it is heading', at: at2(HATCH_PATH[0]), shaft: at2(HATCH_END) },
+      beacon: { sight: 'twinkles follow the little turtle, a thin column of light over the clearing where it is heading', at: at2(HATCH_PATH[0]), shaft: at2(HATCH_END), shaftScale: 0.6 },
       notice: { x: HATCH_PATH[0].x, y: 1, z: HATCH_PATH[0].z }, state: 'the little turtle has calmed in the clearing', stamp: '🐾',
       kidSays: 'The little turtle swims away when I rush! I go slowly and it waits for me.',
       fx: ['shaft'],
@@ -96,7 +96,7 @@ const CAMERA = Object.freeze({
     { // 1. a white flash pulses from the octopus's den; a column of light stands over it
       kind: 'listen', where: { x: R2_TO.x, z: R2_TO.z, r: 3.5 },
       handoff: { sight: 'A white flash pulses from the octopus\'s den, over and over, under a tall column of light', at: at2(MOUTH), sound: 'chime', actor: { who: 'octo', act: 'call' } },
-      beacon: { sight: 'a column of light and twinkles over the den, the white flash pulsing from the octopus', at: at2(MOUTH), sound: 'chime', actor: { who: 'octo', act: 'call' } },
+      beacon: { sight: 'a column of light and twinkles over the den, the white flash pulsing from the octopus', at: at2(MOUTH), shaftScale: 2.6, shaftBoost: 1.5, sound: 'chime', actor: { who: 'octo', act: 'call' } },
       notice: { x: MOUTH.x, y: 1, z: MOUTH.z }, state: 'she is near the octopus\'s den', stamp: '📸',
       kidSays: 'Something is flashing over there, by the rocks!',
       actors: [octo({ camera: true })], fx: ['shaft', 'callring'],
@@ -148,7 +148,7 @@ const R3_STEPS = [
   { // 1. a glow pulses in the Glow Cave's cleft; the three lantern corals are dark
     kind: 'listen', where: { x: CAVE_MOUTH.x, z: CAVE_MOUTH.z, r: 3 },
     handoff: { sight: 'A soft glow pulses from the Glow Cave\'s cleft, under a tall column of light; the lantern corals are dark', at: at2(CAVE_GLOW), sound: 'bubble' },
-    beacon: { sight: 'a column of light and twinkles at the cave\'s mouth, the glow pulsing inside', at: at2(CAVE_MOUTH), shaft: at2(CAVE_GLOW), shaftScale: 2, sound: 'bubble' },
+    beacon: { sight: 'a column of light and twinkles at the cave\'s mouth, the glow pulsing inside', at: at2(CAVE_MOUTH), shaft: at2(CAVE_GLOW), shaftScale: 3, shaftBoost: 1.5, sound: 'bubble' },
     notice: { x: CAVE_GLOW.x, y: 1, z: CAVE_GLOW.z }, state: 'she is at the mouth of the Glow Cave', stamp: '✨',
     kidSays: 'The lantern lights went out! But there is a glow far over there in the cave.',
     actors: [school(SCHOOL_START, { sleeping: true })], fx: ['shaft'],
@@ -165,7 +165,7 @@ const R3_STEPS = [
     kind: 'lead', where: { x: LANTERN_MID.x, z: LANTERN_MID.z, r: 2 },
     mover: { type: 'lead', start: at2(SCHOOL_START), home: at2(LANTERN_MID), near: 2.5, far: 6, call: 10, speed: 1.8, actor: school(SCHOOL_START) },
     handoff: { sight: 'The glowing fish wake up in a bright swirl and swim to her', at: at2(SCHOOL_START), sound: 'bubble', actor: { who: 'school', act: 'call' } },
-    beacon: { sight: 'the bright school swims after the cat; far away a column of light stands over the dark lanterns', at: at2(SCHOOL_START), shaft: at2(LANTERN_MID), shaftScale: 3 },
+    beacon: { sight: 'the bright school swims after the cat; far away a column of light stands over the dark lanterns', at: at2(SCHOOL_START), shaft: at2(LANTERN_MID), shaftScale: 3, shaftBoost: 1.5 },
     notice: { x: SCHOOL_START.x, y: 1.4, z: SCHOOL_START.z }, state: 'the school is at the lanterns', stamp: '💛',
     kidSays: 'The glowing fish woke up and swim after me! I lead them to the dark lanterns.',
     fx: ['shaft'],
