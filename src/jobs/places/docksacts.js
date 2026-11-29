@@ -13,7 +13,7 @@ import {
   prismTris, freeProp, BARGE_LANTERN,
 } from './docksprops.js';
 import {
-  SALTY, CAB, SHED, STACK, BARROW, SARDINE_CRATE, HOLES, CAN, BOX_AT, MOTHER, SALTY_COAT, SALTY_SCARS,
+  YARD_COLLIDERS, SALTY, CAB, SHED, STACK, BARROW, SARDINE_CRATE, HOLES, CAN, BOX_AT, MOTHER, SALTY_COAT, SALTY_SCARS,
 } from './docksdata.js';
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -112,11 +112,19 @@ function placeProp(k, obj, spot, yaw = 0) {
 }
 
 // The fish market's yard: the crate stack and the barrow (the fishmonger's hides) and the sardine crate (what the sneak is for).
+// They are solid: the walk's movement reads session.areaData.colliders every frame, so the footprints join that list while the props are out and
+// leave it with them. (The cosy box is not solid: she sits IN it.)
 const yard = {
   enter(k) {
-    return { props: [placeProp(k, buildCrateStack(), STACK, 0.35), placeProp(k, buildBarrow(), BARROW, -0.55), placeProp(k, buildSardineCrate(), SARDINE_CRATE, 0.12)] };
+    const list = k.session?.areaData?.colliders;
+    const mine = Array.isArray(list) ? YARD_COLLIDERS.map((c) => ({ ...c })) : [];
+    if (Array.isArray(list)) list.push(...mine);
+    return { list, mine, props: [placeProp(k, buildCrateStack(), STACK, 0.35), placeProp(k, buildBarrow(), BARROW, -0.55), placeProp(k, buildSardineCrate(), SARDINE_CRATE, 0.12)] };
   },
-  exit(h) { h.props.forEach(freeProp); },
+  exit(h) {
+    h.props.forEach(freeProp);
+    for (const c of h.mine) { const i = h.list.indexOf(c); if (i >= 0) h.list.splice(i, 1); }
+  },
 };
 
 // Three gulls wheeling over the shed: one picture that says "something is going on at the fish market".

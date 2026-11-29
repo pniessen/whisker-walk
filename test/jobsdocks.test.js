@@ -33,7 +33,7 @@ const decks = area.waters[0].decks;
 const onDeck = (x, z) => decks.some((d) => x >= d.minX && x <= d.maxX && z >= d.minZ && z <= d.maxZ);
 // the same rule the walk applies to a cat with no Sea Legs: out of every collider, in the bounds, and out of the canal except on a bridge
 const walkable = (x, z) => x >= area.bounds.minX && x <= area.bounds.maxX && z >= area.bounds.minZ && z <= area.bounds.maxZ
-  && area.colliders.every((c) => Math.hypot(x - c.x, z - c.z) >= c.r + CAT_RADIUS) && (Math.abs(z) > CANAL_HALF || onDeck(x, z));
+  && [...area.colliders, ...D.YARD_COLLIDERS].every((c) => Math.hypot(x - c.x, z - c.z) >= c.r + CAT_RADIUS) && (Math.abs(z) > CANAL_HALF || onDeck(x, z));
 const flood = floodFrom(area, area.spawn, walkable);
 const near = (p, r = 0.75) => flood.reachesWithin(p.x, p.z, r);
 
@@ -404,6 +404,31 @@ describe('D1: Old Salty and the fishmonger', () => {
     expect(added).toMatchObject({ kind: 'sardine' });
     expect(Math.hypot(added.x - D.SARDINE_CRATE.x, added.z - D.SARDINE_CRATE.z)).toBeLessThan(1.2);
     r.job.dispose();
+  });
+});
+
+describe('D1: the yard props are solid while they are out', () => {
+  it('their footprints join session.areaData.colliders for the steps that have them and leave with them, and leave room beside', () => {
+    const colliders = [{ x: 0, z: 0, r: 1 }];
+    const q = rig(byId['docks-sardine']);
+    q.session.areaData = { colliders }; // set before the first frame: the first step enters then
+    q.frames(3);
+    q.job.credit({ job: 'docks-sardine', step: 0 }); q.frames(3);
+    expect(colliders.length).toBe(1 + D.YARD_COLLIDERS.length);
+    for (const c of D.YARD_COLLIDERS) expect(colliders.some((x) => x.x === c.x && x.z === c.z && x.r === c.r)).toBe(true);
+    q.job.credit({ job: 'docks-sardine', step: 1 }); q.frames(3);
+    expect(colliders.length).toBe(1 + D.YARD_COLLIDERS.length); // the next step puts the same props out again, once
+    q.job.credit({ job: 'docks-sardine', step: 2 }); q.job.credit({ job: 'docks-sardine', step: 3 }); q.frames(3);
+    q.job.dispose();
+    expect(colliders).toEqual([{ x: 0, z: 0, r: 1 }]);
+    // the cat can stand beside the stack inside the watcher's hide, and at the sardine crate's item and where radius
+    const hide = byId['docks-sardine'].steps[1].watcher.hides[0];
+    const w = byId['docks-sardine'].steps[1].watcher;
+    const wt = createWatcher({ at: w.at, yaws: w.yaws, hold: w.hold, depth: w.depth, half: w.half, hides: w.hides, seed: 1 });
+    const beside = { x: hide.x - 1.4, z: hide.z + 0.2 }; // right behind the stack, as the watcher sees it
+    expect(walkable(beside.x, beside.z)).toBe(true);
+    expect(wt.hidden({ ...beside, high: false, stalking: true })).toBe(true);
+    expect(near(byId['docks-sardine'].steps[2].itemAt, 0.5)).toBe(true);
   });
 });
 

@@ -15,6 +15,14 @@ export const SARDINE_CRATE = Object.freeze({ x: 7.5, z: -28.2 });
 export const SARDINE_ITEM = Object.freeze({ x: 6.8, z: -28.7 });
 export const STACK = Object.freeze({ x: 6.4, z: -30.4, r: 0.8 }); // a crate stack: hide one
 export const BARROW = Object.freeze({ x: 8.4, z: -31.3, r: 0.7 }); // a wheelbarrow: hide two
+// Solid footprints (circles, like the area's own colliders) of the yard props while a step has them out: the crate stack's two stacks of crates
+// (it stands turned 0.35 rad, crates at +-0.42 along its x), the barrow and the sardine crate. Each leaves the cat room beside it.
+export const YARD_COLLIDERS = Object.freeze([
+  { x: STACK.x + Math.cos(0.35) * 0.42, z: STACK.z - Math.sin(0.35) * 0.42, r: 0.45 },
+  { x: STACK.x - Math.cos(0.35) * 0.42, z: STACK.z + Math.sin(0.35) * 0.42, r: 0.45 },
+  { x: BARROW.x, z: BARROW.z, r: 0.5 },
+  { x: SARDINE_CRATE.x, z: SARDINE_CRATE.z, r: 0.4 },
+].map((c) => Object.freeze(c)));
 export const MONGER_YAWS = Object.freeze([Math.atan2(SARDINE_CRATE.x - MONGER.x, SARDINE_CRATE.z - MONGER.z), 1.9]); // guarding the crate, then looking away
 export const D1_RETRY = Object.freeze({ x: 4.2, z: -33.4 });
 export const D1_PATH = Object.freeze([ // chain C, ground to cab (docks.js perches; one hop each)
