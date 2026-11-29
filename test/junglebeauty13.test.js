@@ -106,7 +106,7 @@ describe('jungle beauty pass 13: seasons and visitors', () => {
     v.update(0.1, timeOf(0.2), far, 0, null); const snap = Array.from(pos); for (let k = 1; k < 100; k++) v.update(0.1, timeOf(0.2), far, 0, null);
     expect(Array.from(pos)).toEqual(snap);
     let t = timeOf(0.3); for (let k = 0; k < 600; k++, t += 0.1) v.update(0.1, t, far, 0, null); expect(calls.length).toBeGreaterThan(3);
-    const lite = make({ tier: { name: 'low', rung: 5, shadows: false } }); expect(lite.v.counts.points).toBeLessThan(make().v.counts.points); expect(make().v.counts.points).toBeLessThan(130); /* pass 16 added 8 slots on high (116 -> 124) */
+    const lite = make({ tier: { name: 'low', rung: 5, shadows: false } }); expect(lite.v.counts.points).toBeLessThan(make().v.counts.points); expect(make().v.counts.points).toBeLessThan(136); /* pass 17 added 7 (124 -> 131; cap 136 leaves room for one small pass) */ /* pass 16 added 8 slots on high (116 -> 124) */
   });
   it('the sprites leave the other layers alone: no mesh, no caster, no merge', () => {
     const { sc, v } = make(); expect(sc.children.length).toBe(1); expect(v.pts.isPoints).toBe(true); expect(v.pts.userData.noCast).toBe(true); expect(v.pts.userData.noMerge).toBe(true);

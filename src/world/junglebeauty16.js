@@ -91,15 +91,15 @@ export function createSlots16(i0, rung, h) {
     count: i - i0,
     update(t, day, rain, cx, cz) {
       const base = 0.6 + 0.4 * (1 - day.night); const sw = webSway(t, !mo);
-      put(iWeb, W.x + sw, W.y, W.z, 1.3, base * (1 - 0.3 * day.night), CELL16.web);
+      put(iWeb, W.x + sw, W.y, W.z, 1.65, base * (1 - 0.3 * day.night), CELL16.web);
       const dew = dewAt(day, rain);
-      for (let j = 0; j < V16.glint[r]; j++) { const a = glintAt(t, j, dew, !mo); if (a > 0.03) put(iGl + j, W.x + sw + (j ? 0.16 : -0.14), W.y + (j ? -0.12 : 0.1), W.z + 0.02, 0.28 + 0.1 * (mo ? Math.sin(t * 3 + j) : 0), a, cell.spark); else hide(iGl + j); }
+      for (let j = 0; j < V16.glint[r]; j++) { const a = glintAt(t, j, dew, !mo); if (a > 0.03) put(iGl + j, W.x + sw + (j ? 0.16 : -0.14), W.y + (j ? -0.12 : 0.1), W.z + 0.02, 0.36 + 0.12 * (mo ? Math.sin(t * 3 + j) : 0), a, cell.spark); else hide(iGl + j); }
       const sn = snailAt(t, !mo, h.seed); const sa = sn.a * (1 - 0.8 * day.night) * (0.85 + 0.15 * clamp01(rain));
-      if (sa > 0.02) put(iSn, sn.x, g(sn.x, sn.z) + 0.2, sn.z, 0.62, sa, CELL16.snail); else hide(iSn);
+      if (sa > 0.02) put(iSn, sn.x, g(sn.x, sn.z) + 0.2, sn.z, 0.82, sa, CELL16.snail); else hide(iSn);
       const seen = dragonSeen(day, rain);
       for (let j = 0; j < V16.dragon[r]; j++) {
         if (seen < 0.03) { hide(iDr + j); continue; }
-        const d = dragonAt(t, j, !mo); put(iDr + j, d.x, g(d.x, d.z) + d.y, d.z, 0.95, seen * 0.95, CELL16.dragonfly, d.dir);
+        const d = dragonAt(t, j, !mo); put(iDr + j, d.x, g(d.x, d.z) + d.y, d.z, 1.2, seen * 0.95, CELL16.dragonfly, d.dir);
       }
       // the rare crossing of two scarlet macaws, high over her view; the same dry gate as the parade's, and not under reduced motion
       const k = Math.floor(t / 420 + 0.12); const p = day.p; const w = mo && macawDay(k, h.seed) ? macawWindow(p) * (1 - clamp01(rain * 1.4)) : 0;
