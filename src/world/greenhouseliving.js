@@ -35,6 +35,8 @@
 // hash, a wren on its roof by day (bobs, cocks its tail, hops off if she comes close); a rare shooting star at night; a rare hot-air balloon drifting over the far sky by day. No sound.
 // PASS 23 adds (43 more dots; the birdhouse moved clear of the shed so its pole shows): a seed packet on a stick that flaps in the wind; rare by the walk's hash, a snail race on the second cold frame and a tabby asleep in the seed tray;
 // and frost ferns on the Palm House's south glass on a winter morning (melting over minutes). No sound. Reduced motion: one still picture.
+// PASS 24 adds (71 more dots): the frost ferns redrawn as fine dotted fronds, 72 small dots (no haze); moths that beat round the court lamps after dark; and, rare by the walk's hash,
+// a dung beetle shoving a seed along the path's edge by day, and an owl pellet with a bone on the shed's flat roof. No sound. Reduced motion: one still picture.
 // Pure functions of the walk's seconds, the hour handed in and the hash of the walk (no random number, no clock of its own).
 // =============================================================================
 import { hash01 } from './warehouselook.js';
@@ -47,7 +49,7 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 352; // 43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
+export const LIVING_COUNT = 423; // 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
 export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
@@ -96,7 +98,15 @@ export const PACKET = Object.freeze({ x: P.KITCHEN_BED.x + 0.7, z: P.KITCHEN_BED
 export const RACE = Object.freeze({ x: P.COLD_FRAMES[1].x, z: P.COLD_FRAMES[1].z, y: P.COLD_FRAMES[1].h * 0.78 + 0.04, len: 1.5, cycle: 60, durA: 26, durB: 38 });
 export const TABBY = Object.freeze({ x: P.POTTING.tray.x, z: P.POTTING.tray.z, y: P.POTTING.h + 0.07 });
 export const FROST = Object.freeze({ n: 3, hour0: 4, hour1: 10.5, melt: 240 });
+/** one frost fern's dots (x, y off its foot): an eight-dot stem, then three pairs of fronds slanting up and out from joints 2, 4 and 6, three, three and two dots long */
+const FERN = []; for (let k = 0; k < 8; k++) FERN.push([0, 0.1 * k]); for (const k of [2, 4, 6]) for (const sg of [-1, 1]) for (let m = 1; m <= (k === 6 ? 2 : 3); m++) FERN.push([sg * 0.11 * m, 0.1 * k + 0.07 * m]);
 export const ROLL_RACE = 0.3, ROLL_TABBY = 0.3;
+// pass 24: a rare dung beetle shoving a seed along the path's edge; a rare owl pellet on the shed's flat roof
+export const BEETLE = Object.freeze({ x0: 14.6, x1: 19.4, z: SNAIL.z + 0.85, speed: 0.04 });
+export const PELLET = Object.freeze({ x: P.SHED.x + 1.1, z: P.SHED.z + 0.5, y: P.SHED.roof + 0.1 });
+export const ROLL_BEETLE = 0.3, ROLL_PELLET = 0.3;
+/** where the beetle's seed is after `clock` seconds (it shoves west, then starts over; still: mid-shove) */
+export const beetleX = (clock, still = false) => { const L = BEETLE.x1 - BEETLE.x0; return BEETLE.x1 - (still ? 0.5 * L : (clock * BEETLE.speed) % L); };
 /** how far each racer has crept (0..1) at `clock`; still: a fixed mid-race picture. The race starts over every cycle. */
 export function raceAt(clock, still = false) {
   if (still) return { a: 0.55, b: 0.32 };
@@ -206,6 +216,8 @@ export function robinPhase(clock, still = false) {
 export function createLiving({ reducedMotion = false, lite = false, hour = 12, dusk = false, visits = 0, audio = null, force = null, season = 'summer' } = {}) {
   const raceOn = force && force.race !== undefined && force.race !== null ? !!force.race : hash01(visits, 43, SALT) < ROLL_RACE;
   const tabbyOn = force && force.tabby !== undefined && force.tabby !== null ? !!force.tabby : hash01(visits, 44, SALT) < ROLL_TABBY;
+  const beetleOn = force && force.beetle !== undefined && force.beetle !== null ? !!force.beetle : hash01(visits, 45, SALT) < ROLL_BEETLE;
+  const pelletOn = force && force.pellet !== undefined && force.pellet !== null ? !!force.pellet : hash01(visits, 46, SALT) < ROLL_PELLET;
   const frostForce = force && force.frost !== undefined && force.frost !== null ? !!force.frost : null;
   const sparrowOn = force && force.sparrow !== undefined && force.sparrow !== null ? !!force.sparrow : hash01(visits, 19, SALT) < ROLL_SPARROW;
   const sunOn = force && force.sunflower !== undefined && force.sunflower !== null ? !!force.sunflower : hash01(visits, 17, SALT) < ROLL_SUNFLOWER;
@@ -223,7 +235,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const wrenOn = force && force.wren !== undefined && force.wren !== null ? !!force.wren : hash01(visits, 40, SALT) < ROLL_WREN;
   const starOn = force && force.star !== undefined && force.star !== null ? !!force.star : hash01(visits, 41, SALT) < ROLL_STAR;
   const balloonOn = force && force.balloon !== undefined && force.balloon !== null ? !!force.balloon : hash01(visits, 42, SALT) < ROLL_BALLOON;
-  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn });
+  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -736,16 +748,49 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         for (let q = 0; q < 2; q++) { const u = still ? 0.3 + 0.35 * q : ((clock * 0.18 + q * 0.5) % 1); put(j++, T.x - 0.4 - 0.1 * q + 0.1 * u, T.y + 0.5 + 0.5 * u, T.z, [0.6, 0.72, 1], 0.9 * Math.sin(Math.PI * u), 0.22 + 0.1 * q); } // the z's
       }
     }
-    // ---- pass 23: frost ferns on the Palm House's south glass on a cold winter morning (melt over a few minutes; lite keeps the stems only; reduced motion: one still frosting)
+    // ---- pass 23 (redrawn in pass 24): frost ferns on the Palm House's south glass on a cold winter morning (melt over minutes; lite keeps the stems only; reduced motion: one still frosting).
+    // Each fern is a stem of eight small dots with three pairs of fronds, each a short slanting line of dots that shortens toward the tip (24 dots), so it reads as a fern and not a haze.
     {
-      const on = frostForce !== null ? frostForce : frostOn(season, hour, dusk, still), a = on ? 0.85 * (still ? 1 : 1 - 0.7 * sst(clock / FROST.melt)) : 0;
+      const on = frostForce !== null ? frostForce : frostOn(season, hour, dusk, still), a = on ? 0.9 * (still ? 1 : 1 - 0.7 * sst(clock / FROST.melt)) : 0;
       for (let f = 0; f < FROST.n; f++) {
-        const cx = GLASS.x0 + (GLASS.x1 - GLASS.x0) * [0.16, 0.28, 0.72][f], FR = [0.42, 0.6, 0.86];
-        for (let q = 0; q < 6; q++) {
-          if (a <= 0.02 || (lite && q > 2)) { hide(j++); continue; }
-          const stem = q < 3, s2 = q === 3 ? -1 : 1; // a three-dot stem and three fronds leaning off it (left low, right middle, left high)
-          put(j++, cx + (stem ? 0 : s2 * (q === 4 ? 0.34 : 0.3)), GLASS.bottom + 0.4 + (stem ? 0.42 * q : q === 3 ? 0.3 : q === 4 ? 0.62 : 0.95), GLASS.z, FR, a, stem ? 1.0 : 0.7);
+        const cx = GLASS.x0 + (GLASS.x1 - GLASS.x0) * [0.16, 0.28, 0.72][f];
+        for (let q = 0; q < FERN.length; q++) {
+          if (a <= 0.02 || (lite && q > 7)) { hide(j++); continue; }
+          put(j++, cx + FERN[q][0], GLASS.bottom + 0.4 + FERN[q][1], GLASS.z, [0.4, 0.66, 1], a, 0.3);
         }
+      }
+    }
+    // ---- pass 24: moths round the court lamps after dark: two to a lamp, each a pair of pale wing dots that beat (lite: one to a lamp; reduced motion: hovering, wings half open)
+    {
+      P.COURT_LAMPS.forEach((lp, li) => {
+        for (let m = 0; m < 2; m++) {
+          if (lite && m) { hide(j++); hide(j++); continue; }
+          const on = still || night, th = still ? 1.4 + 2.5 * m + 3 * li : clock * (1.3 + 0.55 * m) + 2.1 * m + 3 * li, r = 0.6 + 0.15 * Math.sin(clock * 0.9 + m * 2 + li) * mv;
+          const mx = lp.x + Math.cos(th) * r, mz = lp.z + Math.sin(th) * r, my = 2.62 + 0.22 * Math.sin(clock * 1.7 + 2.6 * m + li) * mv + 0.1 * m, fw = still ? 0.12 : 0.07 + 0.08 * Math.abs(Math.sin(clock * 20 + m * 3 + li));
+          for (let s2 = -1; s2 <= 1; s2 += 2) {
+            if (!on) { hide(j++); continue; }
+            put(j++, mx + Math.cos(th) * fw * s2, my + fw * 0.5, mz + Math.sin(th) * fw * s2, [0.96, 0.92, 0.8], 0.95, 0.22);
+          }
+        }
+      });
+    }
+    // ---- pass 24: the rare dung beetle by day: a shiny dark beetle shoves a seed bigger than itself west along the path's edge, its hind legs up on the seed (reduced motion: mid-shove, still)
+    {
+      const x = beetleX(clock, still), z = BEETLE.z, on = beetleOn && (still || !(dusk || hour >= 18.5 || hour < 5.5)), sw = still ? 0 : 0.015 * Math.sin(clock * 7);
+      if (!on) { for (let q = 0; q < 5; q++) hide(j++); }
+      else {
+        put(j++, x, 0.17, z, [0.5, 0.34, 0.16], 0.97, 0.36); put(j++, x - 0.05, 0.22, z - 0.04, [0.72, 0.55, 0.3], 0.97, 0.13); // the seed and its glint
+        put(j++, x + 0.33, 0.09, z, [0.1, 0.3, 0.45], 0.97, 0.32); put(j++, x + 0.47, 0.08, z, ink, 0.97, 0.19); // body (blue-black shell) and head, behind the seed
+        put(j++, x + 0.19 + sw, 0.14, z, [0.2, 0.15, 0.1], 0.97, 0.09); // the raised hind legs
+      }
+    }
+    // ---- pass 24: the rare owl pellet on the shed's flat roof: a grey furry oval with a pale bone poking out (always there once rolled; by the walk's hash)
+    {
+      const R = PELLET;
+      if (!pelletOn) { for (let q = 0; q < 4; q++) hide(j++); }
+      else {
+        put(j++, R.x, R.y, R.z, [0.66, 0.62, 0.55], 0.97, 0.32); put(j++, R.x + 0.15, R.y - 0.01, R.z + 0.03, [0.54, 0.5, 0.44], 0.97, 0.28);
+        put(j++, R.x + 0.27, R.y + 0.03, R.z + 0.08, [0.96, 0.94, 0.86], 0.97, 0.1); put(j++, R.x - 0.12, R.y + 0.05, R.z - 0.03, [0.22, 0.2, 0.18], 0.97, 0.1); // a bone, a dark fleck
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
