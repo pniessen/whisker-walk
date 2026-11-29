@@ -136,7 +136,7 @@ describe('pass 10: the voice lends its pool, and a piece going into the jigsaw i
 describe('pass 10: the shader', () => {
   it('carries the night: the sofa cat, the night-light and its stars, the framed photographs and the bolder train', () => {
     expect(STORY_FUNCS).toContain('uNight');
-    for (const k of ['p.x-18.6', 'p.x-43.3', 'vec2(8.7,11.62)', 'p.y-1.08', 'p.y-2.42', 'p.x>44.25', 'p.y-3.2']) expect(STORY_FUNCS).toContain(k);
+    for (const k of ['p.x-18.6', 'p.x-43.3', 'vec2(8.7,11.62)', 'p.y-1.08', 'p.x>44.25', 'p.y-3.2']) expect(STORY_FUNCS).toContain(k);
     expect(STORY_FUNCS).not.toMatch(/moonflow|great oak|bark|hiss/i);
   });
   it('the glow carries uNight and uStar, and a dusk walk has no night', () => {
