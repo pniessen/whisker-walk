@@ -147,8 +147,8 @@ function paintFolk(g) { // a villager (pass 14): a ginger cat in a blue coat and
   g.fillStyle = '#c0607a'; g.beginPath(); g.moveTo(61, 52); g.lineTo(67, 52); g.lineTo(64, 56); g.fill(); // the nose
   g.strokeStyle = '#d8822f'; g.lineWidth = 3; for (const x of [58, 64, 70]) { g.beginPath(); g.moveTo(x, 22); g.lineTo(x, 29); g.stroke(); } // forehead stripes
 }
-function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's painted lives): 0 flying squirrel, 1 butterfly open, 2 butterfly folded, 3 hummingbird, 4 caterpillar arched, 5 caterpillar flat, 6 straw hive, 7 bee, 8 jay, 9 envelope, 10 hedgehog walking, 11 hedgehog curled
-  g.clearRect(0, 0, 1536, 128); g.lineJoin = 'round'; g.lineCap = 'round';
+function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's painted lives): 0 flying squirrel, 1 butterfly open, 2 butterfly folded, 3 hummingbird, 4 caterpillar arched, 5 caterpillar flat, 6 straw hive, 7 bee, 8 jay, 9 envelope, 10 hedgehog walking, 11 hedgehog curled; pass 20: 12 jar by day, 13 jar lit with fireflies, 14 squirrel upright with an acorn, 15 squirrel digging, 16 snail, 17 earth mound
+  g.clearRect(0, 0, 2304, 128); g.lineJoin = 'round'; g.lineCap = 'round';
   const at = (c, fn) => { g.save(); g.translate(c * 128, 0); fn(); g.restore(); };
   const blob = (fn, fill, line = '#3a2418', w = 3) => { g.beginPath(); fn(); g.fillStyle = fill; g.fill(); g.lineWidth = w; g.strokeStyle = line; g.stroke(); };
   at(0, () => { // seen from below and a little ahead: the membrane out like a kite, four paws, a round head with huge dark eyes, a long flat tail trailing down
@@ -201,6 +201,24 @@ function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's 
     blob(() => { g.moveTo(44, 72); g.quadraticCurveTo(28, 78, 14, 86); g.lineTo(46, 90); g.closePath(); }, '#e0c090', '#3a2818', 2.2); g.fillStyle = '#1a1210'; g.beginPath(); g.arc(14, 85, 3, 0, TAU); g.arc(33, 78, 2, 0, TAU); g.fill(); // snout, nose and eye
     for (const x of [50, 82]) blob(() => g.ellipse(x, 91, 7, 4, 0, 0, TAU), '#e0c090', '#3a2818', 1.8); };
   at(10, () => hog(false)); at(11, () => hog(true));
+  const jar = (lit) => { g.strokeStyle = '#6a4a2a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(64, 2); g.lineTo(64, 40); g.stroke(); // a jam jar hung by a cord from the rail
+    blob(() => g.roundRect(46, 46, 36, 46, 8), lit ? 'rgba(244,250,130,0.92)' : 'rgba(196,224,226,0.5)', '#5a6a6a', 2.2); blob(() => g.rect(48, 38, 32, 9), '#b8873a', '#5a3c18', 2);
+    for (const [x, y] of [[56, 62], [70, 56], [62, 76], [73, 80], [54, 84]]) { if (lit) { g.fillStyle = 'rgba(190,230,40,0.75)'; g.beginPath(); g.arc(x, y, 5.5, 0, TAU); g.fill(); } g.fillStyle = lit ? '#fffbc0' : '#2a3a28'; g.beginPath(); g.arc(x, y, lit ? 2.8 : 1.6, 0, TAU); g.fill(); } };
+  at(12, () => jar(false)); at(13, () => jar(true));
+  at(14, () => { g.strokeStyle = '#3a2418'; blob(() => g.ellipse(100, 70, 12, 30, 0.35, 0, TAU), '#c47a42'); // squirrel upright, facing left, an acorn in its paws: the big curled tail behind
+    blob(() => g.ellipse(76, 80, 18, 24, -0.15, 0, TAU), '#b0683a'); blob(() => g.ellipse(70, 84, 10, 16, -0.15, 0, TAU), '#ecd2a6', '#b0683a', 1.5);
+    blob(() => g.arc(60, 50, 13, 0, TAU), '#b0683a'); blob(() => { g.moveTo(62, 40); g.lineTo(70, 28); g.lineTo(72, 42); g.closePath(); }, '#8a4a28');
+    g.fillStyle = '#10100e'; g.beginPath(); g.arc(55, 48, 2.4, 0, TAU); g.fill(); g.beginPath(); g.arc(48, 55, 2, 0, TAU); g.fill();
+    blob(() => g.ellipse(52, 72, 6, 7, 0.3, 0, TAU), '#9a6a2a', '#3a2418', 1.8); blob(() => g.ellipse(52, 66, 6.5, 3.5, 0, Math.PI, TAU), '#6a4a22', '#3a2418', 1.4); });
+  at(15, () => { blob(() => g.ellipse(100, 58, 11, 30, -0.4, 0, TAU), '#c47a42', '#3a2418', 3); // squirrel crouched, head down, paws digging: the tail an arch above
+    blob(() => g.ellipse(78, 78, 24, 15, -0.2, 0, TAU), '#b0683a', '#3a2418', 3); blob(() => g.arc(50, 90, 12, 0, TAU), '#b0683a', '#3a2418', 3); blob(() => { g.moveTo(52, 80); g.lineTo(56, 68); g.lineTo(62, 82); g.closePath(); }, '#8a4a28', '#3a2418', 2);
+    g.fillStyle = '#10100e'; g.beginPath(); g.arc(46, 88, 2.2, 0, TAU); g.fill(); g.strokeStyle = '#3a2418'; g.lineWidth = 3; g.beginPath(); g.moveTo(40, 100); g.lineTo(30, 106); g.moveTo(46, 102); g.lineTo(38, 110); g.stroke();
+    g.fillStyle = '#6a4a2c'; for (const [x, y] of [[26, 100], [20, 94], [30, 92], [16, 104]]) { g.beginPath(); g.arc(x, y, 2.2, 0, TAU); g.fill(); } });
+  at(16, () => { blob(() => { g.moveTo(22, 84); g.quadraticCurveTo(48, 70, 84, 84); g.quadraticCurveTo(100, 90, 98, 96); g.lineTo(22, 96); g.closePath(); }, '#cdbb98', '#6a5a3e', 2.2); // a snail, facing left: a soft body, two eye stalks and a spiral shell
+    g.strokeStyle = '#6a5a3e'; g.lineWidth = 2; g.beginPath(); g.moveTo(26, 82); g.lineTo(22, 68); g.moveTo(32, 80); g.lineTo(34, 66); g.stroke(); g.fillStyle = '#1a1410'; for (const [x, y] of [[22, 66], [34, 64]]) { g.beginPath(); g.arc(x, y, 2.4, 0, TAU); g.fill(); }
+    blob(() => g.arc(64, 68, 22, 0, TAU), '#d99a52', '#6a3e1a', 2.5); g.strokeStyle = '#8a5a2a'; g.lineWidth = 2.5; g.beginPath(); for (let a = 0; a < 11; a += 0.25) { const r = 3 + a * 1.7; g.lineTo(64 + r * Math.cos(a), 68 + r * Math.sin(a)); } g.stroke(); });
+  at(17, () => { blob(() => { g.moveTo(34, 92); g.quadraticCurveTo(64, 56, 94, 92); g.closePath(); }, '#7a5232', '#4a3018', 2.4); g.fillStyle = '#9a6e46'; for (const [x, y] of [[54, 84], [70, 80], [78, 88]]) { g.beginPath(); g.arc(x, y, 2.4, 0, TAU); g.fill(); }
+    blob(() => { g.moveTo(60, 74); g.quadraticCurveTo(68, 64, 76, 70); g.quadraticCurveTo(70, 78, 60, 74); }, '#c88a2e', '#7a4a14', 1.5); });
 }
 function paintChair(g) {
   g.clearRect(0, 0, 96, 96);
@@ -256,14 +274,14 @@ export function createFest(ctx, env) {
   const NST = sd === 0 ? mk(nNest, 'treehouse:nests', 1.3, paint(128, 128, paintNest), 1, 0.3) : null; // (spring walks only)
   const FP = mk(FK.p, 'treehouse:folk', 1.35, paint(128, 128, paintFolk), 1, 0.3); // the painted villagers (pass 14): the baker, two kids on swings, the lantern-lighter
   // pass 18: the nook's painted lives (the flying squirrel, butterflies, a hummingbird, a caterpillar): ONE tiny Points over a six-cell atlas; each point's own cell is a vertex attribute the shader reads. Not made without a canvas.
-  const ART = doc ? mk(NK.art, 'treehouse:nookart', 1.1, paint(1536, 128, paintArt), 1, 0.3) : null;
+  const ART = doc ? mk(NK.art, 'treehouse:nookart', 1.1, paint(2304, 128, paintArt), 1, 0.3) : null;
   if (ART) {
     ART.cell = new Float32Array(NK.art); ART.geo.setAttribute('aCell', new THREE.BufferAttribute(ART.cell, 1));
     ART.pts.material.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', 'attribute float aCell;\nvarying float vCell;\n#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCell = aCell;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', 'varying float vCell;\n#include <common>').replace('#include <map_particle_fragment>', 'diffuseColor *= texture2D( map, vec2( ( gl_PointCoord.x + vCell ) / 12.0, 1.0 - gl_PointCoord.y ) );');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', 'varying float vCell;\n#include <common>').replace('#include <map_particle_fragment>', 'diffuseColor *= texture2D( map, vec2( ( gl_PointCoord.x + vCell ) / 18.0, 1.0 - gl_PointCoord.y ) );');
     };
-    ART.pts.material.customProgramCacheKey = () => 'nookart12';
+    ART.pts.material.customProgramCacheKey = () => 'nookart18';
   }
   NK.lite = rung === 'lite';
   const PTS = [S, M, G, FP]; if (ART) PTS.push(ART); if (NST) PTS.push(NST); if (tea) PTS.push(TT, TC);
