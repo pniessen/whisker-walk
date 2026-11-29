@@ -10,18 +10,18 @@
 import { KIND } from './lighthousesprites.js';
 import { POOLS } from './lighthouseplan.js';
 
-import { sst, hash } from './lighthousemath.js';
+import { sst, walk, span } from './lighthousemath.js';
 export const D21 = Object.freeze({ solid: 3, glow: 4, solidLite: 0, glowLite: 0, duelEvery: 4, postEvery: 4, auroraEvery: 6, postAt: 25, postLen: 110, dockX: 41.2, dockZ: 9, farX: 74 });
 
 /** Whether a walk in room `seed` sees the crabs spar (1 in 4) / the postal boat (1 in 4) / the aurora (1 in 6). Pure. */
-export const duelWalk = (seed) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * 31 + 7) * D21.duelEvery) === 0;
-export const postWalk = (seed) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * 37 + 11) * D21.postEvery) === 0;
-export const auroraWalk = (seed) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * 41 + 3) * D21.auroraEvery) === 0;
+export const duelWalk = (seed) => walk(seed, 31, 7, D21.duelEvery);
+export const postWalk = (seed) => walk(seed, 37, 11, D21.postEvery);
+export const auroraWalk = (seed) => walk(seed, 41, 3, D21.auroraEvery);
 /** The postal boat at 0..1 of its visit: { x, e (fade 0..1), docked (0..1) }. In from the open bay, a long stay, back out. Pure. */
 export const postAt = (u) => { const inK = sst(u / 0.28); const outK = sst((u - 0.76) / 0.24); const x = D21.farX + (D21.dockX - D21.farX) * inK + (D21.farX - D21.dockX) * outK; return { x, e: sst(u / 0.06) * sst((1 - u) / 0.06), docked: sst((u - 0.24) / 0.06) * sst((0.8 - u) / 0.06) }; };
 /** The hours of the crabs and the post (0..1), and of the aurora's night (0..1). Pure. */
-export const dayHour = (h) => { const x = ((h % 24) + 24) % 24; return x >= 9 && x < 17 ? sst((x - 9) / 0.6) * sst((17 - x) / 0.6) : 0; };
-export const crabHour = (h) => { const x = ((h % 24) + 24) % 24; return x >= 7 && x < 18.5 ? sst((x - 7) / 0.6) * sst((18.5 - x) / 0.6) : 0; };
+export const dayHour = (h) => span(h, 9, 17, 0.6);
+export const crabHour = (h) => span(h, 7, 18.5, 0.6);
 export const auroraHour = (h) => { const x = ((h % 24) + 24) % 24; return x >= 21 ? sst((x - 21) / 0.6) : x < 4 ? sst((4 - x) / 0.6) : 0; };
 
 const CURTAINS = Object.freeze([[34, 15, -64, 0.1, 0.5, 0.32, 64], [56, 20, -68, 0.16, 0.56, 0.36, 70], [78, 17, -62, 0.26, 0.32, 0.56, 62], [98, 13, -56, 0.1, 0.46, 0.34, 56]]);

@@ -8,18 +8,16 @@
 // No Date and no random number: the hour comes in, the walk's seconds add to it, a hash of the room seed decides the rare ones. They can be forced ('now') for the tests and the picture page.
 // =============================================================================
 import { KIND } from './lighthousesprites.js';
-import { sst, hash } from './lighthousemath.js';
+import { sst, hash, walk, span } from './lighthousemath.js';
 
 export const D23 = Object.freeze({ solid: 9, glow: 2, solidLite: 0, glowLite: 0, printEvery: 3, swallowEvery: 4, heatEvery: 4, prints: 6, cloudX: 92, cloudY: 12, cloudZ: -12, round: 16 });
 const STRAND = Object.freeze({ x: 32.6, z0: 11, step: 1.7 });
 const LAWN = Object.freeze({ x: -14, z: 4 });
 
-const walk = (seed, a, b, n) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * a + b) * n) === 0;
 /** Whether a walk in room `seed` sees the cat's prints (1 in 3) / the swallows (1 in 4) / the heat lightning (1 in 4). Pure. */
 export const printWalk = (seed) => walk(seed, 61, 31, D23.printEvery);
 export const swallowWalk = (seed) => walk(seed, 67, 37, D23.swallowEvery);
 export const heatWalk = (seed) => walk(seed, 71, 41, D23.heatEvery);
-const span = (h, a, b, f) => { const x = ((h % 24) + 24) % 24; return x >= a && x < b ? sst((x - a) / f) * sst((b - x) / f) : 0; };
 /** The hours of the prints and swallows by day (0..1) and of the heat lightning's night (0..1). Pure. */
 export const printHour = (h) => span(h, 6.5, 19, 0.8);
 export const swallowHour = (h) => span(h, 7, 18.5, 0.7);

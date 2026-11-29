@@ -8,11 +8,10 @@
 // No Date and no random number: the hour comes in, the walk's seconds add to it, a hash of the room seed decides the rare ones. They can be forced ('now') for the tests and the picture page.
 // =============================================================================
 import { KIND } from './lighthousesprites.js';
-import { sst, hash } from './lighthousemath.js';
+import { sst, hash, walk, span } from './lighthousemath.js';
 import { printHour, swallowHour } from './lighthousedetail23.js';
 
 export const D24 = Object.freeze({ solid: 5, glow: 2, solidLite: 0, glowLite: 0, sailorEvery: 3, ternEvery: 4, buoyEvery: 2, round: 16, benchX: -12.2, benchZ: -6, ternX: 50, ternZ: 20, buoyX: 52, buoyZ: 6 });
-const walk = (seed, a, b, n) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * a + b) * n) === 0;
 /** Whether a walk in room `seed` sees the sailor (1 in 3) / the tern (1 in 4) / the buoy (1 in 2). Pure. */
 export const sailorWalk = (seed) => walk(seed, 73, 43, D24.sailorEvery);
 export const ternWalk = (seed) => walk(seed, 79, 47, D24.ternEvery);
@@ -25,7 +24,7 @@ export const ternAt = (t) => {
 };
 
 /** One frame of pass 24. `put` is the tide module's; `st` its state. Returns the glow weight. */
-export function drawDetail24({ put, st, t, hour, motion, lite, wx, seed, gy, sailor, tern, buoy, season, frozen }) {
+export function drawDetail24({ put, st, ring, t, hour, motion, lite, wx, seed, gy, sailor, tern, buoy, season, frozen }) {
   let gw = 0; if (lite) return gw; const storm = wx ? wx.storm : 0; const fog = wx ? wx.fog : 0; const h24 = ((hour % 24) + 24) % 24; const calm = 1 - Math.min(1, storm * 2); const q = (on, w) => on === 'now' || (!frozen && w(seed));
   // ---- THE SAILOR mending a net on the bench
   const sk = printHour(h24) * calm;
@@ -40,7 +39,7 @@ export function drawDetail24({ put, st, t, hour, motion, lite, wx, seed, gy, sai
   if (q(tern, ternWalk) && (tern === 'now' || season === 'spring' || season === 'summer') && tk > 0.1) {
     const a = motion ? ternAt(t + 4) : { x: D24.ternX, y: 4.2, splash: 0, e: 1 }; const x = a.x; const z = D24.ternZ;
     if (a.e > 0.02 && a.y > 0) put(0, x, gy(x, z) + a.y, z, 2.0 * a.e * tk, 0.95, 0.95, 0.95, KIND.tern);
-    if (a.splash > 0) { const w = Math.sin(a.splash * Math.PI); put(0, D24.ternX, 0.25 + 0.3 * w, z, 1.4 * w * tk, 0.85, 0.9, 0.92, KIND.dot); }
+    if (a.splash > 0) ring.s = a.splash, ring.x = D24.ternX, ring.z = z, ring.k = tk; // pass 25 draws the ring
   }
   // ---- THE BELL BUOY in the bay, its lamp winking from dusk
   if (q(buoy, buoyWalk)) {

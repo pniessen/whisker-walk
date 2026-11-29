@@ -10,13 +10,12 @@
 // =============================================================================
 import { KIND } from './lighthousesprites.js';
 import { POOLS, PLATEAU } from './lighthouseplan.js';
-import { sst, hash } from './lighthousemath.js';
+import { sst, hash, walk, span } from './lighthousemath.js';
 
 export const D22 = Object.freeze({ solid: 4, glow: 3, solidLite: 0, glowLite: 0, puffinEvery: 3, pupEvery: 5, surfEvery: 6, mistEvery: 3, surfAt: 15, surfLen: 150, surfX: 84, surfZ: 52 });
 const LIP = Object.freeze({ x: PLATEAU.minX + 0.9, z: -24 });
 const MIST = Object.freeze([[46, -14, 0.9], [60, 8, 1.1], [72, 30, 0.8]]); // [x, z, lift]
 
-const walk = (seed, a, b, n) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * a + b) * n) === 0;
 /** Whether a walk in room `seed` sees the puffins (1 in 3) / the seal pup (1 in 5) / the kite-surfer (1 in 6) / the dawn mist (1 in 3). Pure. */
 export const puffinWalk = (seed) => walk(seed, 43, 17, D22.puffinEvery);
 export const pupWalk = (seed) => walk(seed, 47, 19, D22.pupEvery);
@@ -24,7 +23,6 @@ export const surfWalk = (seed) => walk(seed, 53, 23, D22.surfEvery);
 export const mistWalk = (seed) => walk(seed, 59, 29, D22.mistEvery);
 /** The kite-surfer at 0..1 of the crossing: { x, z, e (fade 0..1) }; it tacks to and fro while it goes the length of the sea. Pure. */
 export const surfAt = (u) => ({ x: D22.surfX + 7 * Math.sin(u * 9), z: D22.surfZ - 2 * D22.surfZ * u, e: sst(u / 0.06) * sst((1 - u) / 0.06) });
-const span = (h, a, b, f) => { const x = ((h % 24) + 24) % 24; return x >= a && x < b ? sst((x - a) / f) * sst((b - x) / f) : 0; };
 /** The hours of the puffins (0..1), the pup, the surfer and the dawn mist. Pure. */
 export const puffinHour = (h) => span(h, 7, 18.5, 0.7);
 export const pupHour = (h) => span(h, 9, 17, 0.6);
