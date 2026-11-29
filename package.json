@@ -30,7 +30,7 @@
   "devDependencies": {
     "three-mesh-bvh": "^0.9.18",
     "vite": "^8.2.0",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.11"
   },
   "allowScripts": {
     "fsevents@2.3.3": true
