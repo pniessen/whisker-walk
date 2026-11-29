@@ -69,3 +69,10 @@ tools/verify/**/*.webp
 tools/verify/**/*.mp4
 tools/verify/**/*.mov
 tools/verify/**/*.webm
+
+# Backups of the live cloud data hold children's saves: never tracked (scripts/backup-cloud.sh writes outside the repo).
+backups/
+whisker-walk-backups/
+*.dump
+*.dump.age
+*.dump.gpg

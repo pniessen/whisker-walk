@@ -102,7 +102,7 @@ Checked with the Supabase tools; nothing was changed.
   `docs/supabase-v11-*.sql`, `v12` and `v13` files are out of date. Do not re-run them.
 - **Tables:** all 17 public tables have row level security on. The only policies are the two insert-only ones on
   `crash_reports` and `perf_reports`; `anon` holds INSERT on those two and nothing on any other table.
-- **Functions:** all 36 public functions are `security definer` with `search_path = public, pg_temp`. Exactly 26 are
+- **Functions:** all 35 public functions are `security definer` with `search_path = public, pg_temp`. Exactly 26 are
   executable by `anon`, the set `test/supabase-schema.test.js` pins. The nine internals (`colony_authed`,
   `ww_cleanup`, `ww_counts_sweep`, `ww_hit`, `ww_over`, `ww_purge_player`, `ww_rate_hit`, `ww_rate_over`,
   `ww_visitor`) are not executable by `anon` or PUBLIC.
