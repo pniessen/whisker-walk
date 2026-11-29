@@ -1,3 +1,4 @@
+// (Pass 16 adds six cells: a whale's long back, its back with the dorsal fin, its tail fluke, a butterfly, a sea turtle's shell and head, and a striped hot-air balloon.)
 // (Pass 14 adds two cells: the keeper's dark shape and a seal's head.)
 // (Pass 13 adds six cells: a regatta sail, a bunting pennant, a wreath and its bow, a Hanukkah lamp and the keeper's cat sitting up.)
 // LIGHTHOUSE POINT: BEAUTY PASS 12, the little shapes (2026-11-28). One small canvas atlas of drawn silhouettes for the pooled normal-blend Points (lighthousetide.js and
@@ -6,8 +7,8 @@
 // tinted by the vertex colour.
 import * as THREE from 'three';
 
-export const KIND = Object.freeze({ dot: 0, star: 1, crab: 2, cat: 3, bottle: 4, gull: 5, kite: 6, dolphin: 7, dolphinL: 8, mug: 9, hat: 10, scarf: 11, wisp: 12, bud: 13, egg: 14, tuft: 15, sail: 16, flag: 17, wreath: 18, lamp: 19, catUp: 20, bow: 21, keeper: 22, seal: 23 });
-const CELLS = 24; const PX = 64;
+export const KIND = Object.freeze({ dot: 0, star: 1, crab: 2, cat: 3, bottle: 4, gull: 5, kite: 6, dolphin: 7, dolphinL: 8, mug: 9, hat: 10, scarf: 11, wisp: 12, bud: 13, egg: 14, tuft: 15, sail: 16, flag: 17, wreath: 18, lamp: 19, catUp: 20, bow: 21, keeper: 22, seal: 23, whale: 24, whaleFin: 25, fluke: 26, butterfly: 27, turtle: 28, balloon: 29 });
+const CELLS = 30; const PX = 64;
 const g = (v) => `rgb(${v},${v},${v})`;
 const draw = {
   [KIND.dot]: (x) => { const r = x.createRadialGradient(32, 32, 0, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,0.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); },
@@ -34,6 +35,12 @@ draw[KIND.catUp] = (x) => { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(28, 4
 draw[KIND.bow] = (x) => { x.fillStyle = '#fff'; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(32, 30); x.quadraticCurveTo(32 + s * 30, 6, 32 + s * 28, 28); x.quadraticCurveTo(32 + s * 30, 46, 32, 30); x.fill(); } x.beginPath(); x.moveTo(30, 32); x.lineTo(22, 58); x.lineTo(30, 52); x.fill(); x.beginPath(); x.moveTo(34, 32); x.lineTo(42, 58); x.lineTo(34, 52); x.fill(); x.fillStyle = g(180); x.beginPath(); x.arc(32, 30, 5, 0, 7); x.fill(); };
 draw[KIND.keeper] = (x) => { x.fillStyle = '#fff'; x.beginPath(); x.arc(32, 16, 8, 0, 7); x.fill(); x.fillRect(22, 8, 20, 5); x.fillRect(19, 12, 26, 3); x.beginPath(); x.moveTo(22, 26); x.lineTo(42, 26); x.lineTo(46, 62); x.lineTo(18, 62); x.closePath(); x.fill(); };
 draw[KIND.seal] = (x) => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(8, 60); x.quadraticCurveTo(6, 14, 34, 12); x.quadraticCurveTo(52, 12, 60, 38); x.lineTo(56, 60); x.closePath(); x.fill(); x.fillStyle = g(120); for (const dx of [26, 42]) { x.beginPath(); x.arc(dx, 28, 3.4, 0, 7); x.fill(); } x.beginPath(); x.ellipse(52, 40, 5, 3.5, 0, 0, 7); x.fill(); x.strokeStyle = g(190); x.lineWidth = 1.6; for (const dy of [-3, 3]) { x.beginPath(); x.moveTo(46, 44 + dy); x.lineTo(34, 42 + dy * 2); x.stroke(); } };
+draw[KIND.whale] = (x) => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, 64); x.lineTo(0, 30); x.quadraticCurveTo(32, 6, 64, 30); x.lineTo(64, 64); x.closePath(); x.fill(); x.strokeStyle = g(205); x.lineWidth = 2; for (const y of [48, 54]) { x.beginPath(); x.moveTo(6, y); x.quadraticCurveTo(32, y - 24, 58, y); x.stroke(); } };
+draw[KIND.whaleFin] = (x) => { draw[KIND.whale](x); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(30, 20); x.quadraticCurveTo(42, 14, 48, 0); x.quadraticCurveTo(50, 14, 60, 30); x.closePath(); x.fill(); };
+draw[KIND.fluke] = (x) => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(28, 64); x.lineTo(30, 34); x.lineTo(34, 34); x.lineTo(36, 64); x.closePath(); x.fill(); x.beginPath(); x.moveTo(32, 40); x.quadraticCurveTo(12, 42, 2, 12); x.quadraticCurveTo(18, 24, 31, 26); x.lineTo(33, 26); x.quadraticCurveTo(46, 24, 62, 12); x.quadraticCurveTo(52, 42, 32, 40); x.closePath(); x.fill(); };
+draw[KIND.butterfly] = (x) => { x.fillStyle = '#fff'; for (const [cx, cy, rx, ry, a] of [[19, 24, 15, 17, -0.4], [45, 24, 15, 17, 0.4], [22, 45, 10, 11, 0.3], [42, 45, 10, 11, -0.3]]) { x.beginPath(); x.ellipse(cx, cy, rx, ry, a, 0, 7); x.fill(); } x.fillStyle = g(175); for (const [cx, cy] of [[17, 22], [47, 22], [22, 45], [42, 45]]) { x.beginPath(); x.arc(cx, cy, 4, 0, 7); x.fill(); } x.fillStyle = g(70); x.fillRect(30, 14, 4, 44); };
+draw[KIND.turtle] = (x) => { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(27, 44, 21, 17, 0, Math.PI, 0); x.fill(); x.fillRect(6, 42, 42, 4); x.beginPath(); x.ellipse(51, 34, 9, 7, 0.2, 0, 7); x.fill(); x.fillRect(42, 36, 8, 8); x.fillStyle = g(40); x.beginPath(); x.arc(54, 32, 2, 0, 7); x.fill(); x.strokeStyle = g(185); x.lineWidth = 2; x.beginPath(); x.moveTo(27, 28); x.lineTo(27, 44); x.moveTo(15, 34); x.quadraticCurveTo(27, 36, 39, 34); x.moveTo(12, 42); x.lineTo(20, 34); x.moveTo(42, 42); x.lineTo(34, 34); x.stroke(); };
+draw[KIND.balloon] = (x) => { x.save(); x.beginPath(); x.arc(32, 22, 20, 0, 7); x.moveTo(12, 28); x.lineTo(25, 46); x.lineTo(39, 46); x.lineTo(52, 28); x.closePath(); x.clip(); x.fillStyle = '#fff'; x.fillRect(0, 0, 64, 50); x.fillStyle = g(200); for (const a of [14, 38]) x.fillRect(a, 0, 12, 50); x.restore(); x.strokeStyle = g(120); x.lineWidth = 1.5; x.beginPath(); x.moveTo(25, 46); x.lineTo(28, 54); x.moveTo(39, 46); x.lineTo(36, 54); x.stroke(); x.fillStyle = g(150); x.fillRect(27, 54, 10, 8); };
 draw[KIND.dolphinL] = (x) => { x.translate(PX, 0); x.scale(-1, 1); draw[KIND.dolphin](x); };
 
 /** The shared atlas texture (a CanvasTexture; the caller disposes it). */

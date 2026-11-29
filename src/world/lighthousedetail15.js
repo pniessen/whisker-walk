@@ -11,6 +11,7 @@
 // No Date and no random number: the hour comes in, the walk's seconds add to it, a hash of counters decides the rest.
 // =============================================================================
 import { KIND } from './lighthousesprites.js';
+import { drawWhale16 } from './lighthousedetail16.js';
 
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -22,7 +23,6 @@ const CHIMNEY = Object.freeze({ x: -35.45, y: 11.6, z: -7 });
 const FIRE = Object.freeze({ x: -33.4, y: 7.7, z: -4.36 }); // the lit south window
 const BOAT = Object.freeze({ x: 51, z: -23 });
 const SHOAL = Object.freeze({ x: 46, z: -6, r: 2.4 });
-const WHALE = Object.freeze({ x: 84, z: -34 });
 const DRIPS = Object.freeze({ x: -30.9, y: 8.4, z: -8.2 }); // the porch roof's front edge (east of the door)
 const JELLY = Object.freeze([[44, -14], [48, 3], [41, 18], [52, -2]]);
 
@@ -75,8 +75,7 @@ export function drawDetail15({ put, st, t, hour, motion, lite, wx, sound, seed, 
     const u = (t - (whale === 'now' ? 1 : D15.whaleAt)) / D15.whaleLen;
     if (u > 0 && u < 1) {
       const up = sst(u / 0.2) * sst((1 - u) / 0.25); st.whale = up;
-      put(0, WHALE.x, 0.2 + 0.5 * up, WHALE.z, 7 * up, 0.22, 0.28, 0.36, KIND.seal); put(1, WHALE.x, 0.3, WHALE.z, 5.5 * up, 0.55, 0.7, 0.85); gw += 0.01 * up;
-      for (let k = 0; k < 3; k++) { const q = Math.max(0, (u - 0.25) / 0.5 - k * 0.12); if (q <= 0 || q >= 1) continue; put(0, WHALE.x + 0.6 * q, 1.0 + 3.4 * q, WHALE.z, (3.4 + 4.2 * q) * Math.sin(Math.PI * q), 0.95, 0.97, 1, KIND.wisp); }
+      drawWhale16(put, u, up); gw += 0.01 * up; // (pass 16: a long back with its fin, a spout and a lifting tail fluke)
       const d = st.d15 ?? (st.d15 = { sang: false });
       if (!d.sang && u > 0.3) { d.sang = true; try { if (sound?.whale?.()) st.counts.whale++; } catch { /* optional */ } }
     }
