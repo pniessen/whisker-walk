@@ -97,7 +97,7 @@ describe('her voice and moves', () => {
     let any = 0; for (let k = 0; k < 20; k++) { v.update(0.1, t + 0.1 + k * 0.1, bridge, 0, null, false); any = Math.max(any, [...attrs(v).aCell.array].filter((c, i) => Math.abs(c) - 1 === 17 && attrs(v).aA.array[i] > 0.1).length); } expect(any).toBeGreaterThan(0);
     const e = make(); const t2 = run(e.v, timeOf(0.3), 1, far); bus.emit('pounce:land', { water: false }); e.v.update(0.1, t2, far, 0, null, false); expect(e.spy.calls.filter((c) => c[0] === 'knock').length).toBe(0);
     const r = make({ reducedMotion: true }); const t3 = run(r.v, timeOf(0.3), 1, bridge); bus.emit('pounce:land', { water: false }); r.v.update(0.1, t3, bridge, 0, null, false); expect(r.spy.calls.filter((c) => c[0] === 'knock').length).toBe(1);
-    for (let k = 0; k < 10; k++) r.v.update(0.1, t3 + 0.1 + k * 0.1, bridge, 0, null, false); expect([...attrs(r.v).aCell.array].filter((c, i) => Math.abs(c) - 1 === 17 && attrs(r.v).aA.array[i] > 0.1).length).toBe(0);
+    for (let k = 0; k < 10; k++) r.v.update(0.1, t3 + 0.1 + k * 0.1, bridge, 0, null, false); expect([...attrs(r.v).aCell.array].filter((c, i) => Math.abs(c) - 1 === 17 && attrs(r.v).aA.array[i] > 0.1 && attrs(r.v).position.array[i * 3] > 5 /* the ants' leaves of pass 17 and the journal's page lie in the lodge's yard, not at the bridge */).length).toBe(0);
     v.dispose(); e.v.dispose(); r.v.dispose();
   });
   it('dispose takes the listeners away', () => {
