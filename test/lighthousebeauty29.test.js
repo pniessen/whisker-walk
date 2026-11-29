@@ -17,6 +17,7 @@ const atHour = (h, f) => { vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 1
 const at = (o, t = 1) => { const m = make({ clock: null, ...o }); m.s.update(0.03, t); return m.s; };
 const off = { clock: 'off' };
 // (keepers, gulls, eggs and glow beads also belong to the rest of the point: each case counts the difference from the same walk without the rare thing)
+const dS = (a, b, t = 1) => dK(a, b, KIND.scallop, t) + dK(a, b, KIND.spiral, t); // (pass 30: the shells are drawn cells of the atlas's second row)
 const dK = (a, b, kind, t = 1) => count(at(a, t), kind) - count(at(b, t), kind);
 const dG = (a, b, t = 1) => live(at(a, t), 'glow') - live(at(b, t), 'glow');
 
@@ -44,8 +45,8 @@ describe('the feeding', () => {
 
 describe('the shells', () => {
   it('six shells wash up one by one at a low day tide; not at high tide, at night or in lite', () => {
-    const b = { hour: 12, shells: 'now' }; const z = { hour: 12, ...off }; expect(dK(b, z, KIND.egg, 60)).toBe(D29.shells); expect(dK(b, z, KIND.egg, 5)).toBe(1); expect(dK(b, z, KIND.egg, 1)).toBe(0);
-    expect(dK({ ...b, tide: 1 }, { ...z, tide: 1 }, KIND.egg, 60)).toBe(0); expect(dK({ hour: 23, shells: 'now' }, { hour: 23, ...off }, KIND.egg, 60)).toBe(0); expect(dK({ ...b, lite: true }, { ...z, lite: true }, KIND.egg, 60)).toBe(0);
+    const b = { hour: 12, shells: 'now' }; const z = { hour: 12, ...off }; expect(dS(b, z, 60)).toBe(D29.shells); expect(dS(b, z, 5)).toBe(1); expect(dS(b, z, 1)).toBe(0);
+    expect(dS({ ...b, tide: 1 }, { ...z, tide: 1 }, 60)).toBe(0); expect(dS({ hour: 23, shells: 'now' }, { hour: 23, ...off }, 60)).toBe(0); expect(dS({ ...b, lite: true }, { ...z, lite: true }, 60)).toBe(0);
   });
 });
 
@@ -61,7 +62,7 @@ describe('every hour, every date, still and lite', () => {
     for (const hour of [3, 7, 12, 13, 18, 22]) { const o = { hour, feed: 'now', shells: 'now', web: 'now', reducedMotion: true }; const ref = make(o); ref.s.update(0.03, 1); const a = snap(ref.s); for (const h of [0, 12, 22]) atHour(h, () => { const m = make(o); m.s.update(0.03, 1); expect(snap(m.s)).toBe(a); }); }
   });
   it('a still dawn has the keeper, three gulls and two crumbs; a still day has six shells', () => {
-    const o = { reducedMotion: true }; expect(dK({ hour: 7, feed: 'now', ...o }, { hour: 7, ...off, ...o }, KIND.gull)).toBe(3); expect(dK({ hour: 7, feed: 'now', ...o }, { hour: 7, ...off, ...o }, KIND.dot)).toBe(2); expect(dK({ hour: 12, shells: 'now', ...o }, { hour: 12, ...off, ...o }, KIND.egg)).toBe(6);
+    const o = { reducedMotion: true }; expect(dK({ hour: 7, feed: 'now', ...o }, { hour: 7, ...off, ...o }, KIND.gull)).toBe(3); expect(dK({ hour: 7, feed: 'now', ...o }, { hour: 7, ...off, ...o }, KIND.dot)).toBe(2); expect(dS({ hour: 12, shells: 'now', ...o }, { hour: 12, ...off, ...o })).toBe(6);
   });
   it('every pool stays inside its slots in every rung, hour and weather, rare ones forced; never grows; frees its points', () => {
     for (const lite of [false, true]) for (const hour of [3, 7, 12, 18, 22]) for (const storm of [0, 0.5, 0.9]) { const m = make({ hour, lite, tide: 0, feed: 'now', shells: 'now', web: 'now', cluster: 'now', paper: 'now', trail: 'now', climber: 'now', geese: 'now', season: 'summer', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 120; t += 1) { m.s.update(1, t); expect(live(m.s)).toBeLessThanOrEqual(m.s.solid.geometry.attributes.aSize.count); expect(live(m.s, 'glow')).toBeLessThanOrEqual(m.s.glow.geometry.attributes.aSize.count); } }

@@ -8,8 +8,8 @@
 // tinted by the vertex colour.
 import * as THREE from 'three';
 
-export const KIND = Object.freeze({ dot: 0, star: 1, crab: 2, cat: 3, bottle: 4, gull: 5, kite: 6, dolphin: 7, dolphinL: 8, mug: 9, hat: 10, scarf: 11, wisp: 12, bud: 13, egg: 14, tuft: 15, sail: 16, flag: 17, wreath: 18, lamp: 19, catUp: 20, bow: 21, keeper: 22, seal: 23, whale: 24, whaleFin: 25, fluke: 26, butterfly: 27, turtle: 28, balloon: 29, heron: 30, heronDip: 31, bat: 32, otter: 33, rabbit: 34, moth: 35, vane: 36, vaneL: 37, vaneEnd: 38, chick: 39, hermit: 40, hammer: 41, sandcastle: 42, mender: 43, nets: 44, ship: 45, kidkite: 46, duel: 47, postboat: 48, puffin: 49, pup: 50, surfer: 51, cloud: 52, print: 53, swallow: 54, sailor: 55, tern: 56, buoy: 57, trawler: 58, dog: 59, goose: 60, gooseD: 61, chip: 62, fish: 63 });
-const CELLS = 64; const PX = 64;
+export const KIND = Object.freeze({ dot: 0, star: 1, crab: 2, cat: 3, bottle: 4, gull: 5, kite: 6, dolphin: 7, dolphinL: 8, mug: 9, hat: 10, scarf: 11, wisp: 12, bud: 13, egg: 14, tuft: 15, sail: 16, flag: 17, wreath: 18, lamp: 19, catUp: 20, bow: 21, keeper: 22, seal: 23, whale: 24, whaleFin: 25, fluke: 26, butterfly: 27, turtle: 28, balloon: 29, heron: 30, heronDip: 31, bat: 32, otter: 33, rabbit: 34, moth: 35, vane: 36, vaneL: 37, vaneEnd: 38, chick: 39, hermit: 40, hammer: 41, sandcastle: 42, mender: 43, nets: 44, ship: 45, kidkite: 46, duel: 47, postboat: 48, puffin: 49, pup: 50, surfer: 51, cloud: 52, print: 53, swallow: 54, sailor: 55, tern: 56, buoy: 57, trawler: 58, dog: 59, goose: 60, gooseD: 61, chip: 62, fish: 63, scallop: 64, spiral: 65, duck: 66 });
+const CELLS = 64; const PX = 64; const ROWS = 2; const TOTAL = 67; // (pass 30: a second row of 64 cells, kinds 64 and up; row one is unchanged)
 const g = (v) => `rgb(${v},${v},${v})`;
 const draw = {
   [KIND.dot]: (x) => { const r = x.createRadialGradient(32, 32, 0, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,0.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); },
@@ -78,20 +78,34 @@ draw[KIND.chip] = (x) => { x.fillStyle = '#fff'; for (const [a, r] of [[0.4, 0],
 draw[KIND.fish] = (x) => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(6, 34); x.quadraticCurveTo(28, 14, 54, 30); x.quadraticCurveTo(28, 44, 6, 34); x.fill(); x.beginPath(); x.moveTo(52, 30); x.lineTo(62, 20); x.lineTo(60, 38); x.closePath(); x.fill(); x.beginPath(); x.moveTo(24, 24); x.quadraticCurveTo(26, 4, 42, 8); x.quadraticCurveTo(38, 16, 36, 26); x.closePath(); x.fill(); };
 draw[KIND.dolphinL] = (x) => { x.translate(PX, 0); x.scale(-1, 1); draw[KIND.dolphin](x); };
 
+// pass 30 (row two): a scallop shell (fan with ribs and two small ears), a spiral shell (a whorl with a pointed tip), a duck seen from the side (a hen with a flat bill)
+draw[KIND.scallop] = (x) => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(32, 54); x.bezierCurveTo(6, 46, 4, 16, 18, 12); x.quadraticCurveTo(32, 4, 46, 12); x.bezierCurveTo(60, 16, 58, 46, 32, 54); x.fill(); x.fillRect(22, 48, 20, 8); x.strokeStyle = g(120); x.lineWidth = 2.4; for (let i = -3; i <= 3; i++) { x.beginPath(); x.moveTo(32, 52); x.lineTo(32 + i * 7.4, 14 + Math.abs(i) * 2.4); x.stroke(); } x.fillStyle = g(215); x.fillRect(24, 52, 16, 6); };
+draw[KIND.spiral] = (x) => { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(32, 44, 22, 14, 0, 0, 6.3); x.fill(); x.beginPath(); x.ellipse(34, 29, 15, 9, 0, 0, 6.3); x.fill(); x.beginPath(); x.ellipse(36, 19, 10, 6, 0, 0, 6.3); x.fill(); x.beginPath(); x.moveTo(30, 16); x.lineTo(40, 3); x.lineTo(42, 16); x.closePath(); x.fill(); x.strokeStyle = g(115); x.lineWidth = 2.6; x.beginPath(); x.ellipse(32, 44, 22, 14, 0, 0.2, 2.9); x.stroke(); x.beginPath(); x.ellipse(34, 29, 15, 9, 0, 0.2, 2.9); x.stroke(); x.beginPath(); x.ellipse(36, 19, 10, 6, 0, 0.2, 2.9); x.stroke(); x.fillStyle = g(205); x.beginPath(); x.ellipse(24, 46, 7, 5, -0.3, 0, 6.3); x.fill(); };
+draw[KIND.duck] = (x) => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(8, 34); x.quadraticCurveTo(10, 52, 34, 52); x.quadraticCurveTo(52, 52, 54, 36); x.quadraticCurveTo(48, 40, 44, 34); x.quadraticCurveTo(46, 22, 46, 14); x.quadraticCurveTo(54, 10, 62, 16); x.lineTo(54, 22); x.quadraticCurveTo(56, 30, 52, 34); x.lineTo(54, 36); x.closePath(); x.fill(); x.beginPath(); x.moveTo(8, 34); x.lineTo(2, 26); x.lineTo(14, 30); x.closePath(); x.fill(); x.fillStyle = g(60); x.beginPath(); x.arc(49, 17, 1.8, 0, 6.3); x.fill(); x.strokeStyle = g(150); x.lineWidth = 2.4; x.beginPath(); x.moveTo(18, 38); x.quadraticCurveTo(30, 46, 42, 38); x.stroke(); };
+
 /** The shared atlas texture (a CanvasTexture; the caller disposes it). */
 export function atlasTex() {
-  const c = document.createElement('canvas'); c.width = PX * CELLS; c.height = PX;
+  const c = document.createElement('canvas'); c.width = PX * CELLS; c.height = PX * ROWS;
   const x = c.getContext('2d');
-  if (x?.save) for (let k = 0; k < CELLS; k++) { const f = draw[k]; if (!f) continue; x.save(); x.translate(k * PX, 0); x.beginPath(); x.rect(0, 0, PX, PX); x.clip(); f(x); x.restore(); }
+  if (x?.save) for (let k = 0; k < TOTAL; k++) { const f = draw[k]; if (!f) continue; x.save(); x.translate((k % CELLS) * PX, Math.floor(k / CELLS) * PX); x.beginPath(); x.rect(0, 0, PX, PX); x.clip(); f(x); x.restore(); }
   const t = new THREE.CanvasTexture(c); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
 /** Makes a solid Points material pick its cell by the `aKind` attribute (and keep its aSize); `crisp` for the little bodies. */
 export function patchAtlas(material, { size = true, crisp = true } = {}) {
-  material.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('void main() {', `${size ? 'attribute float aSize;\n' : ''}attribute float aKind;\nvarying float vKind;\nvoid main() {\nvKind = aKind;`);
+  material.onBeforeCompile = (sh, rend) => {
+    sh.uniforms.uPtMax = { value: pointMax(rend) }; // pass 30: a point never asks for more than the GPU's own limit (iOS can be small)
+    sh.vertexShader = sh.vertexShader.replace('void main() {', `${size ? 'attribute float aSize;\n' : ''}attribute float aKind;\nvarying float vKind;\nuniform float uPtMax;\nvoid main() {\nvKind = aKind;`);
+    sh.vertexShader = sh.vertexShader.replace('#include <logdepthbuf_vertex>', 'gl_PointSize = clamp( gl_PointSize, 1.0, uPtMax );\n#include <logdepthbuf_vertex>');
     if (size) sh.vertexShader = sh.vertexShader.replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;');
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vKind;\nvoid main() {').replace('#include <map_particle_fragment>', `vec4 mapTexel = texture2D(map, vec2((gl_PointCoord.x + vKind) / ${CELLS}.0, 1.0 - gl_PointCoord.y)); diffuseColor *= mapTexel;${crisp ? '\ndiffuseColor.a = smoothstep(0.3, 0.6, diffuseColor.a);' : ''}`);
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vKind;\nvoid main() {').replace('#include <map_particle_fragment>', `float kc = floor( vKind + 0.5 ); vec4 mapTexel = texture2D(map, vec2((gl_PointCoord.x + mod( kc, ${CELLS}.0 )) / ${CELLS}.0, 1.0 - (gl_PointCoord.y + floor( kc / ${CELLS}.0 )) / ${ROWS}.0)); diffuseColor *= mapTexel;${crisp ? '\ndiffuseColor.a = smoothstep(0.3, 0.6, diffuseColor.a);' : ''}`);
   };
+  material.customProgramCacheKey = () => `lhatlas2row-${size ? 's' : 'n'}${crisp ? 'c' : 'o'}`;
+}
+
+/** The GPU's largest point (gl.ALIASED_POINT_SIZE_RANGE), or the safe 64 when it cannot be asked. Pure but for the one query. */
+export function pointMax(rend) {
+  let m = 64; try { const gl = rend?.getContext?.(); const r = gl?.getParameter?.(gl.ALIASED_POINT_SIZE_RANGE); if (r && r[1] >= 1) m = r[1]; } catch { /* keep the safe 64 */ }
+  return m;
 }
