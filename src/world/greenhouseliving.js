@@ -1192,7 +1192,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
       const R = RACE, rc = raceAt(clock, still), hx = R.len / 2;
       if (!raceOn) { skip(8); }
       else {
-        [[rc.a, -0.13, [0.85, 0.25, 0.2]], [rc.b, 0.13, [0.3, 0.5, 0.9]]].forEach(([u, dz, col]) => {
+        /** @type {any[][]} */ ([[rc.a, -0.13, [0.85, 0.25, 0.2]], [rc.b, 0.13, [0.3, 0.5, 0.9]]]).forEach(([u, dz, col]) => {
           const x = R.x - hx + 0.1 + (R.len - 0.45) * u;
           put(j++, x, R.y + 0.09, R.z + dz, col, 0.97, 0.55); put(j++, x + 0.17, R.y + 0.03, R.z + dz, [0.88, 0.82, 0.62], 0.97, 0.38);
         });
@@ -1782,7 +1782,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
       if (!on) { skip(SNAKE_DOTS); }
       else {
         const e = 0.97, OL = [0.3, 0.42, 0.08], OD = [0.1, 0.18, 0.05], YL = [1, 0.9, 0.2], lawn = (x) => (x > S.x0 - 0.2 && x < S.x1 + 0.2 ? 1 : 0), y = 0.1;
-        const at = (q, c, sz, al = 1) => { const x = sn.x - q * S.seg; const a = e * al * lawn(x); if (a < 0.05) hide(j++); else put(j++, x, y + 0.04 * (q === 0), snakeZ(x), c, a, sz); };
+        const at = (q, c, sz, al = 1) => { const x = sn.x - q * S.seg; const a = e * al * lawn(x); if (a < 0.05) hide(j++); else put(j++, x, y + 0.04 * /** @type {any} */ (q === 0), snakeZ(x), c, a, sz); };
         at(0, OL, 0.75); // the head
         if (lite || !lawn(sn.x)) hide(j++); else put(j++, sn.x + 0.06, y + 0.2, snakeZ(sn.x + 0.06), ink, e, 0.14); // an eye on the head
         if (lite || !sn.tongue) hide(j++); else put(j++, sn.x + 0.42, y + 0.04, snakeZ(sn.x + 0.42), [0.9, 0.08, 0.2], e * lawn(sn.x), 0.16);
@@ -1924,7 +1924,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         pb(0, 0.36, 0, BL, 0.75); pb(0.22, 0.6, -0.06, NK, 0.4); pb(0.29, 0.78, -0.08, NK, 0.32); pb(0.28, 0.93, -0.06, [0.3, 0.5, 0.9], 0.12); // the body, the long bright-blue neck (pass 47: thicker, in front of the body), the head, the crest
         if (lite) hide(j++); else pb(0.34, 0.82, -0.14, ink, 0.07); // an eye
         pb(0.06, 0.1, -0.02, [0.6, 0.55, 0.5], 0.1); pb(-0.06, 0.1, -0.02, [0.6, 0.55, 0.5], 0.1); // the legs
-        const rings = [[9, 0.95, [0.1, 0.6, 0.64], 0.62], [6, 0.64, [0.74, 0.6, 0.18], 0.8], [4, 0.33, [0.22, 0.56, 0.26], 0.8]]; // outer eyespot tips, the bronze middle, the green heart
+        const rings = /** @type {any[][]} */ ([[9, 0.95, [0.1, 0.6, 0.64], 0.62], [6, 0.64, [0.74, 0.6, 0.18], 0.8], [4, 0.33, [0.22, 0.56, 0.26], 0.8]]); // outer eyespot tips, the bronze middle, the green heart
         let i = 0;
         for (const [n, r, c, sz] of rings) for (let q = 0; q < n; q++, i++) {
           const ang = (q / (n - 1) - 0.5) * 2.9 + (pe.shiver ? 0.02 * Math.sin(clock * 31 + i) : 0), rr = r + sh;

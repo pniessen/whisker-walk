@@ -226,7 +226,7 @@ export const PLANE_TUNE = WHEE, MEW_TUNE = MEW;
 export function nooksPlan(rung = 0) {
   const out = [];
   const add = (kind, k, bx, by, bz, size, rgb, g, fl = 0, fw = 6) => out.push({ kind, k, bx, by, bz, size, rgb, g, fl, fw, hard: STAR.test(kind) ? 3 : SQUARE.test(kind) ? 2 : HARD.test(kind) ? 1 : 0 });
-  const rows = (list, n, x, y, z, g = () => 1) => list.flatMap((e) => e[1].map ? e[1].map((k) => [e[0], k, e[2], e[3]]) : [e]).slice(0, n).forEach(([kd, k, c, size]) => add(kd, k, x, y, z, size, c, g(kd)));
+  const rows = (list, n, x, y, z, g = /** @type {(kd: string) => number} */ (() => 1)) => list.flatMap((e) => e[1].map ? e[1].map((k) => [e[0], k, e[2], e[3]]) : [e]).slice(0, n).forEach(([kd, k, c, size]) => add(kd, k, x, y, z, size, c, g(kd)));
   const T0 = NOOKS.tank, B = NOOKS.bath, W = NOOKS.worm, F = NOOKS.friend;
   add('fishBody', 0, T0.x, 0.9, T0.glass, 0.8, ORANGE, 1); add('fishTail', 0, T0.x, 0.9, T0.glass, 0.52, ORANGE2, 1);
   if (COUNTS.fishB[rung]) { add('fishBody', 1, T0.x, 0.8, T0.glass, 0.58, GOLDF, 1); add('fishTail', 1, T0.x, 0.8, T0.glass, 0.4, GOLDF2, 1); }

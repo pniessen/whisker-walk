@@ -1,5 +1,5 @@
 {
-  "total": 664,
+  "total": 668,
   "perFile": {
     "src/audio.js": 3,
     "src/awayfights.js": 3,
@@ -204,7 +204,7 @@
     "src/world/greenhousegardener.js": 1,
     "src/world/greenhouseglass.js": 1,
     "src/world/greenhousegrow.js": 1,
-    "src/world/greenhouseliving.js": 1,
+    "src/world/greenhouseliving.js": 4,
     "src/world/greenhousenight.js": 1,
     "src/world/greenhouseplants.js": 3,
     "src/world/greenhouseseasons.js": 1,
@@ -324,6 +324,7 @@
     "src/world/snowvillevista.js": 1,
     "src/world/telegate.js": 2,
     "src/world/traversalyard.js": 1,
+    "src/world/treehousefest.js": 1,
     "src/world/treehousefolk.js": 1,
     "src/world/treehousemission.js": 2,
     "src/world/treehouseplan.js": 2,
