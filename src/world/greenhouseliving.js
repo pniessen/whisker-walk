@@ -37,6 +37,9 @@
 // and frost ferns on the Palm House's south glass on a winter morning (melting over minutes). No sound. Reduced motion: one still picture.
 // PASS 24 adds (71 more dots): the frost ferns redrawn as fine dotted fronds, 72 small dots (no haze); moths that beat round the court lamps after dark; and, rare by the walk's hash,
 // a dung beetle shoving a seed along the path's edge by day, and an owl pellet with a bone on the shed's flat roof. No sound. Reduced motion: one still picture.
+// PASS 25 adds (42 more dots): trailing blossoms that sway under each court lamp's hanging basket (more in the wind); three jars on the potting bench, each with a firefly that
+// pulses at dusk and night; and, rare by the walk's hash, two hoglets trailing the hedgehog (they curl when she comes close) and two fledglings on the scarecrow's far arm that cheep and
+// bob while the crow perches. No sound. Reduced motion: one still picture.
 // Pure functions of the walk's seconds, the hour handed in and the hash of the walk (no random number, no clock of its own).
 // =============================================================================
 import { hash01 } from './warehouselook.js';
@@ -49,7 +52,7 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 423; // 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
+export const LIVING_COUNT = 465; // 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
 export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
@@ -105,6 +108,11 @@ export const ROLL_RACE = 0.3, ROLL_TABBY = 0.3;
 export const BEETLE = Object.freeze({ x0: 14.6, x1: 19.4, z: SNAIL.z + 0.85, speed: 0.04 });
 export const PELLET = Object.freeze({ x: P.SHED.x + 1.1, z: P.SHED.z + 0.5, y: P.SHED.roof + 0.1 });
 export const ROLL_BEETLE = 0.3, ROLL_PELLET = 0.3;
+// pass 25: firefly jars on the potting bench; rare hoglets behind the hedgehog (only when it walks) and rare fledglings on the scarecrow's far arm (only when the crow perches)
+export const JARS = Object.freeze([0, 1, 2].map((q) => Object.freeze({ x: P.POTTING.x - 1.3 + 0.42 * q, z: P.POTTING.z + 0.12, y: P.POTTING.h + 0.02 })));
+export const ROLL_HOGLETS = 0.5, ROLL_FLEDGE = 0.5;
+/** where the trailing blossoms of the basket on court lamp `li` hang from: (x, y, z) */
+export const basketAnchor = (li) => { const l = P.COURT_LAMPS[li], dir = l.x < 0 ? 1 : -1; return { x: l.x + dir * 0.66, y: 1.7, z: l.z }; };
 /** where the beetle's seed is after `clock` seconds (it shoves west, then starts over; still: mid-shove) */
 export const beetleX = (clock, still = false) => { const L = BEETLE.x1 - BEETLE.x0; return BEETLE.x1 - (still ? 0.5 * L : (clock * BEETLE.speed) % L); };
 /** how far each racer has crept (0..1) at `clock`; still: a fixed mid-race picture. The race starts over every cycle. */
@@ -218,6 +226,8 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const tabbyOn = force && force.tabby !== undefined && force.tabby !== null ? !!force.tabby : hash01(visits, 44, SALT) < ROLL_TABBY;
   const beetleOn = force && force.beetle !== undefined && force.beetle !== null ? !!force.beetle : hash01(visits, 45, SALT) < ROLL_BEETLE;
   const pelletOn = force && force.pellet !== undefined && force.pellet !== null ? !!force.pellet : hash01(visits, 46, SALT) < ROLL_PELLET;
+  const hogletsOn = force && force.hoglets !== undefined && force.hoglets !== null ? !!force.hoglets : hash01(visits, 47, SALT) < ROLL_HOGLETS;
+  const fledgeOn = force && force.fledge !== undefined && force.fledge !== null ? !!force.fledge : hash01(visits, 48, SALT) < ROLL_FLEDGE;
   const frostForce = force && force.frost !== undefined && force.frost !== null ? !!force.frost : null;
   const sparrowOn = force && force.sparrow !== undefined && force.sparrow !== null ? !!force.sparrow : hash01(visits, 19, SALT) < ROLL_SPARROW;
   const sunOn = force && force.sunflower !== undefined && force.sunflower !== null ? !!force.sunflower : hash01(visits, 17, SALT) < ROLL_SUNFLOWER;
@@ -235,7 +245,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const wrenOn = force && force.wren !== undefined && force.wren !== null ? !!force.wren : hash01(visits, 40, SALT) < ROLL_WREN;
   const starOn = force && force.star !== undefined && force.star !== null ? !!force.star : hash01(visits, 41, SALT) < ROLL_STAR;
   const balloonOn = force && force.balloon !== undefined && force.balloon !== null ? !!force.balloon : hash01(visits, 42, SALT) < ROLL_BALLOON;
-  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn });
+  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -791,6 +801,47 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
       else {
         put(j++, R.x, R.y, R.z, [0.66, 0.62, 0.55], 0.97, 0.32); put(j++, R.x + 0.15, R.y - 0.01, R.z + 0.03, [0.54, 0.5, 0.44], 0.97, 0.28);
         put(j++, R.x + 0.27, R.y + 0.03, R.z + 0.08, [0.96, 0.94, 0.86], 0.97, 0.1); put(j++, R.x - 0.12, R.y + 0.05, R.z - 0.03, [0.22, 0.2, 0.18], 0.97, 0.1); // a bone, a dark fleck
+      }
+    }
+    // ---- pass 25: blossoms trailing from each court lamp's hanging basket: two strands of four dots (pink and yellow blooms between green leaves) that swing like pendulums, more in the wind (lite: one strand; reduced motion: hanging still)
+    P.COURT_LAMPS.forEach((lp, li) => {
+      const A = basketAnchor(li), amp = still ? 0 : 0.03 + 0.1 * clamp01(wind);
+      for (let s2 = 0; s2 < 2; s2++) for (let q = 0; q < 4; q++) {
+        if (lite && s2) { hide(j++); continue; }
+        const sw = amp * (q + 1) * Math.sin(clock * (1.6 + 0.4 * s2) + li * 1.3 + s2 * 2 + q * 0.35), bloom = q % 2 === 1;
+        put(j++, A.x + (s2 ? 0.1 : -0.1) + sw, A.y - 0.16 * q, A.z + (s2 ? 0.06 : -0.06), bloom ? (s2 ? [0.98, 0.82, 0.2] : [0.95, 0.4, 0.68]) : [0.28, 0.62, 0.26], 0.95, bloom ? 0.2 : 0.14);
+      }
+    });
+    // ---- pass 25: three jars on the potting bench, each with a firefly that pulses slowly at dusk and night (glass, lid and two glowing dots; reduced motion: lit, steady)
+    {
+      const dark = dusk || hour >= 17.5 || hour < 6, on = still || dark;
+      JARS.forEach((J, q) => {
+        if (!on) { for (let k = 0; k < 4; k++) hide(j++); return; }
+        const pulse = still ? 0.8 : 0.5 + 0.5 * Math.sin(clock * (1.1 + 0.3 * q) + q * 2.2), fx = still ? 0.03 : 0.04 * Math.sin(clock * 0.9 + q * 1.7);
+        put(j++, J.x, J.y + 0.08, J.z, [0.62, 0.8, 0.86], 0.7, 0.4); put(j++, J.x, J.y + 0.21, J.z, [0.62, 0.8, 0.86], 0.7, 0.38); // the glass, two dots tall
+        put(j++, J.x, J.y + 0.32, J.z, [0.35, 0.33, 0.36], 0.97, 0.22); // the lid
+        put(j++, J.x + fx, J.y + 0.14 + 0.05 * pulse, J.z, [0.78, 1, 0.3], 0.4 + 0.58 * pulse, 0.26); // the firefly's glow
+      });
+    }
+    // ---- pass 25: the rare hoglets: two tiny hedgehogs trailing the hedgehog (a back and a face each, curling when she comes close), only while the hedgehog walks
+    {
+      const H = HEDGEHOG, Lh = H.x1 - H.x0, u = st.hwalked % (2 * Lh), dir = still ? 1 : u < Lh ? 1 : -1, x = still ? H.x0 + 0.5 * Lh : H.x0 + (u < Lh ? u : 2 * Lh - u);
+      const on = hogletsOn && hedgeOn && (still || night), c = still ? 0 : st.curl;
+      for (let q = 0; q < 2; q++) {
+        if (!on) { for (let k = 0; k < 4; k++) hide(j++); continue; }
+        const hx = x - dir * (0.9 + 0.5 * q), hz = H.z + 0.04 * q, bob = still ? 0 : 0.012 * Math.sin(clock * 7 + q * 2), a2 = c > 0.8 ? 0 : 0.97;
+        put(j++, hx - dir * 0.07, 0.1 + bob, hz, [0.3, 0.22, 0.14], 0.97, 0.3); put(j++, hx + dir * 0.05, 0.12 + bob, hz, [0.62, 0.5, 0.36], 0.97, 0.26); // the spiny back, two dots
+        put(j++, hx + dir * 0.2 * (1 - c), 0.07, hz, [0.92, 0.8, 0.66], a2, 0.16); put(j++, hx + dir * 0.29 * (1 - c), 0.065, hz, ink, a2, 0.07); // face and nose
+      }
+    }
+    // ---- pass 25: the rare fledglings: two fluffy chicks on the scarecrow's far arm that bob and open a beak while the crow perches (they hide when it flees)
+    {
+      const S = SCARECROW, rp = crowPhase(clock, still), ours = Math.max(0, 1 - 1.6 * st.cflee), on = fledgeOn && crowOn && (still || day) && rp.ph === 2 && ours > 0.02;
+      for (let q = 0; q < 2; q++) {
+        if (!on) { hide(j++); hide(j++); hide(j++); continue; }
+        const cheep = still ? 0.5 : Math.max(0, Math.sin(clock * 5 + q * 1.9)), z = S.z - S.arm - 0.1 + 0.2 * q, y = S.h * 0.64 + 0.1 + 0.04 * cheep * mv, al = 0.97 * ours;
+        put(j++, S.x, y, z, [0.62, 0.54, 0.4], al, 0.36); put(j++, S.x, y + 0.14, z - 0.02, [0.7, 0.62, 0.46], al, 0.24); // fluffy body and head
+        put(j++, S.x, y + 0.14, z - 0.15, [1, 0.72, 0.2], al, 0.1 + 0.04 * cheep); // the beak, wide open when it cheeps
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
