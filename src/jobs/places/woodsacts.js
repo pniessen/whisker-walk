@@ -43,7 +43,7 @@ export function makeCat(actorCtx, opts, k) {
   let lastX = g.position.x, lastZ = g.position.z, gone = false;
   if (opts.sit) base.sit();
   if (opts.eyes) { // two bright glints at the eyes: a cat in the shade of a trunk still shows where it is looking
-    for (const sx of [-0.07, 0.07]) { const e = glowMesh(flatDisc(0, 0, 0, 0.035, 6), 0xfff08a, 0.95); e.rotation.x = Math.PI / 2; const at = [sx, 0.44, -0.34]; e.position.fromArray(at); // (in the cat's own frame: on its head, not a world height) e.scale.setScalar(1.6); g.add(e); }
+    for (const sx of [-0.07, 0.07]) { const e = glowMesh(flatDisc(0, 0, 0, 0.035, 6), 0xfff08a, 0.95); e.rotation.x = Math.PI / 2; const at = [sx, 0.44, -0.34]; e.position.fromArray(at); e.scale.setScalar(1.6); g.add(e); }
   }
   base.lookAt = (p) => {
     look = p ? { x: p.x, y: p.y ?? g.position.y + 0.35, z: p.z } : null;
