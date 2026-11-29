@@ -19,6 +19,7 @@ import { owlHoot, farSleigh } from './snowvillesound.js';
 import { bareGateOn } from '../render/baregate.js';
 import { createFolk, folkCount, festOf } from './snowvillefolk.js';
 import { createTales, talesCount } from './snowvilletales.js';
+import { createSmall, smallCount } from './snowvillesmall.js';
 
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
@@ -105,7 +106,7 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
   const nWin = nc * (K < 0.5 ? 1 : 2); const nPuff = NIGHT.puffs[rung]; const nLamp = P.LAMPS.length; const nLum = K < 0.5 ? 6 : NIGHT.lane + NIGHT.pond; const nMoon = NIGHT.moon[rung];
   const o = {}; let N = 0; const take = (k, n) => { o[k] = N; N += n; };
   take('win', nWin); take('smoke', nc * nPuff); take('lamp', nLamp * 3); take('lum', nLum * 2); take('lighter', 8); take('skate', 2 * 9); take('moon', nMoon);
-  const talesN = talesCount(rung); const fest = festOf(holidayDecor, now ?? new Date()); take('tales', talesN); take('folk', folkCount(rung, fest)); // (pass 14: the town's people and the season's rhythm, slots of this same Points)
+  const talesN = talesCount(rung); const fest = festOf(holidayDecor, now ?? new Date()); take('small', smallCount(rung)); take('tales', talesN); take('folk', folkCount(rung, fest)); // (pass 14: the town's people and the season's rhythm, slots of this same Points)
   const pos = new Float32Array(N * 3); const col = new Float32Array(N * 4); const scl = new Float32Array(N); const cell = new Float32Array(N);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.setAttribute('aS', new THREE.BufferAttribute(scl, 1)); geo.setAttribute('aK', new THREE.BufferAttribute(cell, 1));
@@ -120,6 +121,7 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
   const set = (i, c, x, y, z, rgb, a, s) => { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; col[i * 4] = rgb[0]; col[i * 4 + 1] = rgb[1]; col[i * 4 + 2] = rgb[2]; col[i * 4 + 3] = a; cell[i] = c; scl[i] = a > 0.01 ? s * SZ : 0; };
 
   const tales = createTales({ put: (i, c, x, y, z, rgb, a, sz) => set(o.tales + i, c, x, y, z, rgb, a, sz), audio, rung, motion, now, rich }); // pass 15: the sound of the town and tiny stories
+  const small = createSmall({ put: (i, c, x, y, z, rgb, a, sz) => set(o.small + i, c, x, y, z, rgb, a, sz), audio, rung, motion, now, rich }); // pass 16: small living things and a rare visitor
   const folk = createFolk({ put: (i, c, x, y, z, rgb, a, sz) => set(o.folk + i, c, x, y, z, rgb, a, sz), audio, rung, motion, fest, now, rich });
 
   // ---- fixed places -------------------------------------------------------------------------------------------------------------------------------------
@@ -224,12 +226,13 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
     }
     const fg = folk.step({ t, cat: { x: cx, z: cz }, h, eve, night, fwd, busy: !!weather?.state?.kind }); // pass 14
     const tg = tales.step({ t, cat: { x: cx, z: cz }, h, eve, night, fwd, busy: !!weather?.state?.kind, kind: weather?.state?.kind ?? null, gust: Math.min(1, (weather?.w?.bl ?? 0) + 0.25 + (motion ? 0.2 * Math.sin(t * 0.13) : 0)), skaters: skp, skOn }); // pass 15
+    small.step({ t, cat: { x: cx, z: cz }, night }); // pass 16
     st.glow = Math.min(0.5, (glow / (nLamp + 4)) * 0.6 + Math.min(0.2, fg) + Math.min(0.1, tg));
     geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = geo.attributes.aS.needsUpdate = geo.attributes.aK.needsUpdate = true;
   }
   return {
-    points: pts, step, state: st, count: N, folk, tales, fest,
+    points: pts, step, state: st, count: N, folk, tales, small, fest,
     get glow() { return st.glow; },
-    dispose() { tales.dispose(); scene.remove(pts); geo.dispose(); mat.dispose(); SHARED.night = 0; },
+    dispose() { tales.dispose(); small.dispose(); scene.remove(pts); geo.dispose(); mat.dispose(); SHARED.night = 0; },
   };
 }

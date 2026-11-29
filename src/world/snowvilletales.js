@@ -165,7 +165,7 @@ export function createTales({ put, audio = null, rung = 'high', motion = true, n
   const beds = createBeds(audio); const fort = TALES.fort; const fy = P.snowY(fort.x, fort.z); const cot = feederCot(); const burrowY = P.snowY(FOX.burrow.x, FOX.burrow.z); const sparkAt = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
   const tmp = [0, 0, 0]; const rcol = (out, a, g) => { out[0] = a[0] * g; out[1] = a[1] * g; out[2] = a[2] * Math.min(1, g * 1.06); return out; };
   const feedY = cot.h - 0.62; const feedX = cot.w / 2 - 0.35; const feedZ = cot.d / 2 + 0.5; const eaveY = cot.h + 0.34; const eaveZ = cot.d / 2 + 0.42; // (the birds sit on top of the roof's snow lip, in front of the white roof, never hidden under the overhang)
-  const birdSpot = (q) => cotWorld(cot, feedX - 0.2 - 0.48 * (q - 1), eaveY, eaveZ);
+  const birdSpot = (q) => cotWorld(cot, feedX - 0.3 - 0.56 * (q - 1), eaveY, eaveZ);
 
   function step({ t, cat, h, eve, night, fwd = null, busy = false, kind = null, gust = 0, skaters = null, skOn = 0 }) {
     const T = motion ? t : 0; const cx = cat?.x ?? 0; const cz = cat?.z ?? 0; const day = 1 - night; const tone = 1 - 0.28 * night; const w = bedWeights(cx, cz, st.w);
@@ -187,21 +187,21 @@ export function createTales({ put, audio = null, rung = 'high', motion = true, n
     for (let j = 0; j < 4; j++) { const u = t - st.sparkT[j]; const a = u >= 0 && u < 1.1 && motion ? Math.sin((u / 1.1) * Math.PI) : 0; const v = a > 0 ? u : 0; const p = sparkAt[j]; put(o.spark + j, STAR, p[0] + 0.1 * Math.sin(j * 2 + v * 3), p[1] + 0.15 + 0.4 * v, p[2] + 0.1 * Math.cos(j * 2 + v * 3), SKS, a * 0.9, 0.28); }
     // ---- the feeder on the west cottage and the chickadees that queue (by day; they sleep at night)
     { const fp = cotWorld(cot, feedX, feedY, feedZ); const hang = cotWorld(cot, feedX, cot.h - 0.08, feedZ);
-      put(o.feeder, BAR, hang.x, (hang.y + fp.y) / 2 + 0.2, hang.z, WOODC, 0.9, 0.5); put(o.feeder + 1, DOT, fp.x, fp.y + 0.26, fp.z, ROOFR, 1, 0.6); put(o.feeder + 2, DOT, fp.x, fp.y, fp.z, FEEDW, 1, 0.46); put(o.feeder + 3, DOT, fp.x, fp.y - 0.08, fp.z, SEED, 0.95, 0.2);
+      put(o.feeder, BAR, hang.x, (hang.y + fp.y) / 2 + 0.3, hang.z, WOODC, 0.9, 0.75); put(o.feeder + 1, DOT, fp.x, fp.y + 0.39, fp.z, ROOFR, 1, 0.9); put(o.feeder + 2, DOT, fp.x, fp.y, fp.z, FEEDW, 1, 0.69); put(o.feeder + 3, DOT, fp.x, fp.y - 0.12, fp.z, SEED, 0.95, 0.3);
       const turn = TALES.feeder.turn; const n = motion ? Math.floor(T / turn) : 0; const u = motion ? (T / turn) - n : 0.5; const vis = day > 0.3 ? Math.min(1, (day - 0.3) / 0.3) : 0; let shown = 0;
       for (let j = 0; j < nBirds; j++) {
         const Q = queueAt(j, motion ? n : 0, motion ? u : 1, nBirds); const k = o.birds + j * 3; const a = birdSpot(Math.min(Q.from, 3)); const b2 = birdSpot(Math.min(Q.to, 3)); const feed = { x: fp.x, y: fp.y + 0.12, z: fp.z };
         const A = Q.from === 0 ? feed : a; const B2 = Q.to === 0 ? feed : b2; const kk = Q.k; const x = A.x + (B2.x - A.x) * kk; const z = A.z + (B2.z - A.z) * kk; const y = A.y + (B2.y - A.y) * kk + Q.arc * 0.35 + (Q.from === 0 && Q.to === 0 && motion ? 0.015 * Math.max(0, Math.sin(T * 9)) : 0);
         const aa = vis; if (aa > 0.01) shown++;
-        put(k, DOT, x, y, z, BIRDB, aa, 0.36); put(k + 1, DOT, x, y + 0.13, z, COALC, aa, 0.22); put(k + 2, DOT, x, y + 0.08, z - 0.07, CHEEK, aa * 0.9, 0.13);
+        put(k, DOT, x, y, z, BIRDB, aa, 0.54); put(k + 1, DOT, x, y + 0.2, z, COALC, aa, 0.33); put(k + 2, DOT, x, y + 0.12, z - 0.1, CHEEK, aa * 0.9, 0.2);
       }
       st.shown.birds = shown;
     }
     // ---- the child's mitten on the board's edge, with its little drift of snow (grows over a minute once she has come near)
     { const M = MITTEN_AT; const dM = Math.hypot(cx - M.x, cz - M.z); if (st.mitten0 < 0 && dM < TALES.mitten.near) st.mitten0 = t; const g = st.mitten0 < 0 && motion ? 0 : driftAt(motion ? t - st.mitten0 : 0, motion); st.drift = g;
       const sw = motion ? 0.02 * Math.sin(T * 1.7) : 0;
-      put(o.mitten, DOT, M.x + sw, M.y, M.z, MITT, 1, 0.4); put(o.mitten + 1, DOT, M.x + 0.16 + sw, M.y - 0.05, M.z, MITT, 1, 0.19); put(o.mitten + 2, DOT, M.x + sw * 0.5, M.y + 0.2, M.z, CUFF, 1, 0.27);
-      put(o.mitten + 3, BALL, M.x, M.y + 0.36 + 0.03 * g, M.z + 0.02, rcol(tmp, WH, tone), g > 0.02 ? 1 : 0, 0.05 + 0.24 * g);
+      put(o.mitten, DOT, M.x + sw, M.y, M.z, MITT, 1, 0.6); put(o.mitten + 1, DOT, M.x + 0.24 + sw, M.y - 0.075, M.z, MITT, 1, 0.285); put(o.mitten + 2, DOT, M.x + sw * 0.5, M.y + 0.3, M.z, CUFF, 1, 0.4);
+      put(o.mitten + 3, BALL, M.x, M.y + 0.5 + 0.03 * g, M.z + 0.02, rcol(tmp, WH, tone), g > 0.02 ? 1 : 0, 0.05 + 0.24 * g);
       const gy = P.snowY(M.x, M.z); put(o.mitten + 4, BALL, M.x + 0.35, gy + 0.03 + 0.1 * g, M.z + 0.3, rcol(tmp, WH, tone), g > 0.02 ? 0.97 : 0, 0.08 + 0.55 * g); put(o.mitten + 5, BALL, M.x + 0.6, gy + 0.02 + 0.06 * g, M.z + 0.2, rcol(tmp, WH, tone), g > 0.02 ? 0.97 : 0, 0.05 + 0.36 * g); }
     // ---- the fox's tracks across the lane and the burrow where they end (its eyes shine there in the dark)
     for (let i = 0; i < nPrints; i++) { const p = FOX.prints[nPrints === full ? i : Math.min(full - 1, i * 2)]; put(o.fox + i, PAW, p.x, P.snowY(p.x, p.z) + 0.05, p.z, FOXP, 0.8 + 0.2 * p.u, nPrints === full ? 0.36 : 0.44); }
