@@ -10,6 +10,8 @@ import { pauseCardHtml } from '../src/game/walk.js';
 // and a dialog is labelled. A control that is hidden from assistive technology (aria-hidden) is skipped.
 
 const TAG = /<(button|img|input|select|textarea|[a-z0-9]+)\b([^>]*)>/gi;
+// replace until the text stops changing: one pass can leave a tag behind ('<<b>b>')
+const until = (s, re, to = '') => { for (let prev = null; prev !== s;) { prev = s; s = s.replace(re, to); } return s; };
 const attr = (attrs, name) => {
   const m = new RegExp(`(?:^|\\s)${name}(?:\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+)))?(?=\\s|$|/)`, 'i').exec(attrs);
   return m ? (m[2] ?? m[3] ?? m[4] ?? '') : null;
@@ -18,16 +20,16 @@ const attr = (attrs, name) => {
 function buttonText(html, from) {
   const end = html.indexOf('</button>', from);
   let inner = html.slice(from, end < 0 ? html.length : end);
-  inner = inner.replace(/<(span|i|b|small|svg)\b[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/\1>/gi, '');
+  inner = until(inner, /<(span|i|b|small|svg)\b[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/\1>/gi);
   inner = inner.replace(/<img\b[^>]*\balt="([^"]+)"[^>]*>/gi, ' $1 ');
-  return inner.replace(/<[^>]*>/g, '').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
+  return until(inner, /<[^>]*>/g).replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
 }
 // an input inside a <label> that shows text is named by it (the Settings and pause-card switches are built this way)
 function labelledByWrapper(html, at) {
   const open = html.lastIndexOf('<label', at);
   if (open < 0 || html.lastIndexOf('</label>', at) > open) return false;
   const end = html.indexOf('</label>', at);
-  const text = html.slice(open, end < 0 ? html.length : end).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  const text = until(html.slice(open, end < 0 ? html.length : end), /<[^>]*>/g).replace(/\s+/g, ' ').trim();
   return text.length > 0;
 }
 export function audit(html) {

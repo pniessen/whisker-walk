@@ -67,7 +67,7 @@ describe('applyCsp (what the build does to the meta)', () => {
   it('re-computes a stale inline-script hash', () => {
     const out = applyCsp(page, { mode: 'production' });
     expect(out).not.toContain('STALE');
-    expect(out.match(/content="([^"]*)"/)[1]).toContain(sha(html.match(/<script>([\s\S]*?)<\/script>/)[1]));
+    expect(out.match(/content="([^"]*)"/)[1]).toContain(sha(html.match(/<script>([\s\S]*?)<\/script>/i)[1]));
   });
   it('adds exactly the Supabase https and wss origins to connect-src', () => {
     expect(connect(applyCsp(html, { mode: 'production', env }))).toEqual(["'self'", 'https://abcd.supabase.co', 'wss://abcd.supabase.co']);

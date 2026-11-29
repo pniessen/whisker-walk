@@ -53,7 +53,7 @@ function precacheList() {
 // named as well so a WebKit that reads 'self' strictly for a custom scheme cannot blank the app.
 export const IOS_ORIGIN = 'whiskerwalk://app';
 export function applyCsp(html, { mode = '', env = {} } = {}) {
-  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
   return html.replace(/(<meta http-equiv="Content-Security-Policy" content=")([^"]*)(")/, (_, a, policy, c) => {
     let out = policy.replace(/(script-src [^;]*?)(?: 'sha256-[^']*')+/, `$1 ${inline.join(' ')}`);
     const cloud = mode === FAMILY_MODE ? '' : String(env.VITE_SUPABASE_URL || '').trim();

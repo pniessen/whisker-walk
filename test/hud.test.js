@@ -588,7 +588,7 @@ describe('HUD layout (style.css)', () => {
       expect(rule('body.touch-mode .chat-wheel')).toContain(right);
       expect(rule('body.touch-mode .chat-wheel')).toContain(bottom);
       const coarse = block('@media (pointer: coarse) {\n  .chat-wheel');
-      expect(coarse).toMatch(new RegExp(`\\.chat-wheel \\{[^}]*${right.replace(/[()+.]/g, '\\$&')}`));
+      expect(coarse).toMatch(new RegExp(`\\.chat-wheel \\{[^}]*${right.replace(/[\\()+.]/g, '\\$&')}`));
       expect(coarse).toContain(bottom);
       expect(rule('body.touch-mode .chat-toggle')).toMatch(/width: 44px; height: 44px/);
       expect(coarse).toMatch(/\.chat-toggle \{[^}]*width: 44px; height: 44px/);

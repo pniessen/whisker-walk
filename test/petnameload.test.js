@@ -16,7 +16,7 @@ const reloadName = (name) => {
 
 describe('petName on load', () => {
   it('keeps every ordinary name unchanged', () => {
-    for (const n of ['Hagrid', 'Mochi', 'Sir Whiskers', 'Anna-Belle', 'Zoë', 'Cat 2', "O'Hara".replace("'", '')]) {
+    for (const n of ['Hagrid', 'Mochi', 'Sir Whiskers', 'Anna-Belle', 'Zoë', 'Cat 2', 'OHara']) {
       expect(reloadName(n)).toBe(n);
     }
   });
