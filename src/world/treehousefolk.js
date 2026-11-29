@@ -112,9 +112,9 @@ export function createFolk(h) {
     const curl = cat.ok && Math.hypot(cat.x - live.x, cat.z - live.z) < 2.3 ? 1 : 0; const wob = curl ? 0 : 0.015 * Math.sin(t * 6);
     const hxv = live.x; const hzv = live.z; const q = { x: 0, z: 0 }; railAt(li, p + 0.02 * dir, 0.28, q);
     const dx = q.x - hxv; const dz = q.z - hzv; const d = Math.hypot(dx, dz) || 1;
-    for (let j = 0; j < 3; j++) pS(i0 + j, hxv + (dx / d) * (0.04 - 0.1 * j), fy + 0.18 + wob + 0.02 * (j === 1 ? 1 : 0), hzv + (dz / d) * (0.04 - 0.1 * j), 0.3, 0.2, 0.12, v); // the round dark-brown back (dots overlap so it reads solid)
-    pS(i0 + 3, hxv + (dx / d) * 0.2, fy + 0.13, hzv + (dz / d) * 0.2, 1, 0.9, 0.75, v * (1 - curl)); // the pale snout
-    for (let j = 0; j < 3; j++) pS(i0 + 4 + j, hxv + (dx / d) * (0.1 - 0.1 * j), fy + 0.33 + wob, hzv + (dz / d) * (0.1 - 0.1 * j), 0.1, 0.06, 0.04, v * 0.95); // the dark spines on top
+    for (let j = 0; j < 3; j++) pS(i0 + j, hxv + (dx / d) * (0.06 - 0.14 * j), fy + 0.22 + wob + 0.03 * (j === 1 ? 1 : 0), hzv + (dz / d) * (0.06 - 0.14 * j), 0.3, 0.2, 0.12, v); // the round dark-brown back (dots overlap so it reads solid)
+    pS(i0 + 3, hxv + (dx / d) * 0.3, fy + 0.15, hzv + (dz / d) * 0.3, 1, 0.9, 0.75, v * (1 - curl)); // the pale snout
+    for (let j = 0; j < 3; j++) pS(i0 + 4 + j, hxv + (dx / d) * (0.14 - 0.14 * j), fy + 0.42 + wob, hzv + (dz / d) * (0.14 - 0.14 * j), 0.1, 0.06, 0.04, v * 0.95); // the dark spines on top
   }
   function balloon(t, f, gate) {
     const i0 = L.iBalloon;
@@ -140,8 +140,8 @@ export function createFolk(h) {
     const a = t - letterAt; const lk = a >= 0 && a < 4.5 ? sm(a / 0.5) * (1 - sm((a - 3.6) / 0.9)) : 0; // the door glows a breath and the letter pops out, flutters and goes
     pS(i0 + 1, kx, y0 - 0.09, kz, 1, 0.82, 0.45, seen * (0.15 + 0.8 * lk)); pG(3, kx, y0 - 0.05, kz, 1, 0.78, 0.4, seen * 0.45 * lk);
     const rise = sm(a / 0.9); const fl = Math.sin(a * 5);
-    pS(i0 + 2, kx + ux * 0.35 * rise + 0.06 * fl, y0 + 0.35 * rise - 0.12 * Math.max(0, a - 1.2) * 0.4 + 0.04 * Math.sin(a * 9), kz + uz * 0.35 * rise, 0.99, 0.96, 0.86, seen * lk); // the letter
-    pS(i0 + 3, kx + ux * 0.35 * rise + 0.06 * fl + 0.05, y0 + 0.4 * rise - 0.05 * Math.max(0, a - 1.2) * 0.4, kz + uz * 0.35 * rise, 0.85, 0.2, 0.2, seen * lk * 0.9); // its red stamp
+    pS(i0 + 2, kx + ux * 0.55 * rise + 0.06 * fl, y0 + 0.55 * rise - 0.12 * Math.max(0, a - 1.2) * 0.4 + 0.04 * Math.sin(a * 9), kz + uz * 0.55 * rise, 0.99, 0.96, 0.86, seen * lk); // the letter
+    pS(i0 + 3, kx + ux * 0.55 * rise + 0.06 * fl + 0.05, y0 + 0.6 * rise - 0.05 * Math.max(0, a - 1.2) * 0.4, kz + uz * 0.55 * rise, 0.85, 0.2, 0.2, seen * lk * 0.9); // its red stamp
     for (let i = 0; i < 3; i++) { const s = a - 0.1 * i; const k = s > 0 && s < 1.6 ? s / 1.6 : -1; if (k < 0) pS(i0 + 4 + i, 0, -200, 0, 0, 0, 0, 0); else pS(i0 + 4 + i, kx + ux * 0.1 * k + (hx(i, 951) - 0.5) * 0.5 * k, y0 + 0.1 + 0.4 * k, kz + uz * 0.1 * k + (hx(i, 952) - 0.5) * 0.5 * k, 1, 0.95, 0.7, seen * Math.sin(k * Math.PI) * 0.85); } // a little dust of sparkles
   }
   function panes(t, f) { // the night's windows: a bright warm pane under each figure so the window reads from the play camera

@@ -1,3 +1,4 @@
+// BEAUTY PASS 15 (2026-11-28), little living details and rare surprises: treehousenook.js (a napping cat, a wind chime, a ladybird, a mouse in the oak's roots, a moth, dew, a shooting star), the hedgehog and the letter read larger.
 // BEAUTY PASS 14 (2026-11-28), villagers, sound and surprises: treehousefolk.js (a baker, kids on swings, a lantern-lighter, a hedgehog, a paper balloon, a knothole post office), more readable rainbow and windows.
 // BEAUTY PASS 12 (2026-11-28), voice and moves, and pass 11 made readable (same pooled Points, still no mesh, caster or gameplay): the meow is answered (the bell's soft echo, the lanterns' glow pulse,
 //   the chicks open their beaks, a squirrel pops up at a tree's foot); a pounce sifts dust down from a bridge and drops a few leaves; a landing on a platform gives a small wooden knock and a puff of leaf-dust;
@@ -23,6 +24,7 @@ import { takeVoice, gate } from './treehousecaps.js';
 import { planProps } from './treehouseprops.js';
 import { planEve, createEve, eveFestival, NIGHT_BELL_GAP } from './treehouseeve.js';
 import { planFolk, createFolk } from './treehousefolk.js';
+import { planNook, createNook } from './treehousenook.js';
 
 const TAU = Math.PI * 2;
 const fr = (v) => v - Math.floor(v);
@@ -179,6 +181,7 @@ export function createFest(ctx, env) {
   o.strG = A('g', L.strG); o.trunkG = A('g', L.trunkG); o.winN = A('g', L.winN); o.mistG = A('g', L.mistG); o.sqG = A('g', 2);
   // pass 14 (treehousefolk.js): the baker, the kids on their swings, the lantern-lighter, a hedgehog, a paper balloon, the knothole post office (some walks), the windows' bright panes
   const FK = planFolk({ n, post: ctx.post !== undefined ? !!ctx.post : hx(ctx.roomSeed ?? 0, 910) < 0.35 }); o.fS = A('s', FK.s); o.fM = A('m', FK.m); o.fG = A('g', FK.g);
+  const NK = planNook({ n }); o.nS = A('s', NK.s); o.nM = A('m', NK.m); o.nG = A('g', NK.g); // pass 15 (treehousenook.js): the napping cat, the chime, the ladybird, the mouse, the moth, the dew, the shooting star
 
   const mk = (count, name, size, map, opacity = 1, cut = 0.02, fog = true) => {
     const pos = new Float32Array(count * 3); const col = new Float32Array(count * 4);
@@ -428,7 +431,8 @@ export function createFest(ctx, env) {
   }
   const EV = createEve({ S, M, G, put, o, L, still, sd, fest: festival, ground: ctx.ground, railAt, trees: [TREES[0], TREES[7], TREES[8]], windows: WINDOWS, decks: P.DECKS, seed: ctx.roomSeed ?? 0, forced: ctx.eve ?? null });
   const FOLK = createFolk({ S, M, G, P: FP, put, base: { s: o.fS, m: o.fM, g: o.fG }, L: FK, still, railAt, ground: ctx.ground, windows: WINDOWS });
-  const drawFolk = (t) => { ef.dusk = dusk; FOLK.draw(t, ef, gate, cat); };
+  const NOOK = createNook({ S, M, G, put, base: { s: o.nS, m: o.nM, g: o.nG }, L: NK, still, railAt, ground: ctx.ground, windows: WINDOWS, voice });
+  const drawFolk = (t) => { ef.dusk = dusk; FOLK.draw(t, ef, gate, cat); NOOK.draw(t, ef, gate, cat); };
   const drawEve = (t) => { ef.dusk = dusk; ef.dim = dim; ef.night = nightK; ef.sway = swayAt(t); ef.pulse = still ? 0 : pulseAt(t); EV.draw(t, ef, gate.eve, cat); };
   let nextNightBell = 20;
   clock(0); drawFolk(0); drawEve(0); drawSeason(0); drawEvent(0); drawProps(0); drawSquirrel(0, 0); drawBell(0); drawPeek(0); drawBursts(0); drawPop(0); drawTea(0); for (const Gx of PTS) { Gx.geo.attributes.position.needsUpdate = true; Gx.geo.attributes.color.needsUpdate = true; }
@@ -436,7 +440,7 @@ export function createFest(ctx, env) {
   let lastX = 0; let lastZ = 0; let haveLast = false;
   return {
     counts: { s: cnt.s, m: cnt.m, g: cnt.g, season: SEASON_NAMES[sd], festival: festival?.kind ?? null, post: FK.post },
-    folk: FOLK.out, folkAt: { s: o.fS, m: o.fM, g: o.fG, plan: FK },
+    folk: FOLK.out, nook: NOOK.out, nookAt: { s: o.nS, m: o.nM, g: o.nG, plan: NK }, folkAt: { s: o.fS, m: o.fM, g: o.fG, plan: FK },
     get eveOn() { return EV.out.wx > 0.05; }, eve: EV.out,
     state: { sq, pk, pop, bst, get ringAt() { return ringAt; }, get meowAt() { return meowAt; } },
     /** she meowed: the next frame answers (the bell's soft echo, the lanterns' pulse, a chick's call, maybe a squirrel) */
