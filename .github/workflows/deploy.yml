@@ -115,6 +115,10 @@ jobs:
       # Type-check ratchet (jsconfig.json, scripts/typecheck-baseline.json): fails only if a file gets MORE errors than its baseline.
       - if: steps.stale.outputs.stale != 'true'
         run: npm run typecheck
+      - if: steps.stale.outputs.stale != 'true'
+        run: npm run lint
+      - if: steps.stale.outputs.stale != 'true'
+        run: npm run anycheck
       # The family's word set is sealed in src/seriesvault.js: refuse a vault no code opens or one that is
       # older than the words it holds (needs no secret; scripts/series.mjs).
       - if: steps.stale.outputs.stale != 'true'

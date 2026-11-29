@@ -22,7 +22,9 @@
     "series:seal": "node scripts/series.mjs seal",
     "ios:refresh": "node ios/refresh.mjs",
     "ios:schedule": "node ios/schedule.mjs",
-    "typecheck": "node scripts/typecheck.mjs"
+    "typecheck": "node scripts/typecheck.mjs",
+    "lint": "eslint src",
+    "anycheck": "node scripts/anyratchet.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.111.0",
@@ -30,6 +32,8 @@
   },
   "devDependencies": {
     "@types/three": "^0.185.4",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
     "three-mesh-bvh": "^0.9.18",
     "typescript": "^7.0.2",
     "vite": "^8.2.0",
