@@ -11,7 +11,7 @@ import { createAdoptActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE } from '../tools.js';
 import { bake, prismTris, glowMesh, freeProp } from './docksprops.js';
-import { DEN, MOUTH, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, SCHOOL_LIFT, LANTERNS, LANTERN_MID, DIVER_PIN, OFFSHORE } from './reefdata.js';
+import { DEN, MOUTH, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, SCHOOL_LIFT, LANTERNS, LANTERN_MID, DIVER_PIN, OFFSHORE, LURE_ROUTE, DIVER_FROM, TRAIL_FROM } from './reefdata.js';
 
 // offsets inside an actor's own group (the camera's flash and the ink cloud in front of the octopus, a clone's origin), not heights in the world
 const LOCAL_ORIGIN = [0, 0, 0];
@@ -267,11 +267,99 @@ export function makeDark(actorCtx, opts, k) {
   if (h?.lanterns) h.lanterns.fill(0);
   return holder(() => { if (h?.lanterns) h.lanterns.fill(null); });
 }
+// The divers first hover above the spawn court and look down; after the glimpse they swim on toward the octopus (2.4 m/s, waiting whenever she is more than 16 m behind) and
+// wait over DIVER_PIN. The hook is the Reef's (reefdiverslive.js holds the two drifting divers over { x, z, level }).
 export function makeDivers(actorCtx, opts, k) {
   const h = hooksOf(k);
-  if (h) h.diver = { x: DIVER_PIN.x, z: DIVER_PIN.z, level: DIVER_PIN.level };
-  return holder(() => { if (h) h.diver = null; });
+  const pin = { x: DIVER_FROM.x, z: DIVER_FROM.z, level: DIVER_PIN.level };
+  if (h) h.diver = pin;
+  let t = 0;
+  return {
+    group: null, voice: 'call',
+    update(dt) {
+      t += dt;
+      const c = k.session?.cat?.position;
+      if (!h || t < 4 || actorCtx?.reducedMotion || (c && dist2(c, pin) > 16)) { if (actorCtx?.reducedMotion && t > 4) { pin.x = DIVER_PIN.x; pin.z = DIVER_PIN.z; } return; }
+      const dx = DIVER_PIN.x - pin.x, dz = DIVER_PIN.z - pin.z, d = Math.hypot(dx, dz);
+      if (d < 1e-3) return;
+      const m = Math.min(d, 2.4 * dt);
+      pin.x += (dx / d) * m; pin.z += (dz / d) * m;
+    },
+    dispose() { if (h) h.diver = null; },
+  };
 }
+
+// A lure (R3's first step): one glowing fish that swims out beside the arch, pauses in view, and drifts toward the Glow Cave, waiting whenever she is more than 14 m behind; it
+// only leads the eye and is gone into the cave. opts: { route }.
+export function makeLure(actorCtx, opts, k) {
+  const route = opts.route ?? LURE_ROUTE;
+  const geo = bake([{ tris: fishTris(0, 0, 0, 0), color: 0xfff0b0 }]);
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.scale.setScalar(1.8); // about 0.55 m long
+  mesh.userData.noMerge = true; mesh.userData.noCast = true; mesh.castShadow = false; mesh.frustumCulled = false;
+  const aura = glowMesh(blob(0.7), 0xffe08a, 0.3);
+  const group = new THREE.Group();
+  group.name = 'reef-lure';
+  group.userData.noMerge = true;
+  group.add(mesh, aura);
+  k.scene.add(group);
+  const lift = 1.7;
+  const put = (x, z, bob) => group.position.set(x, gy(k, x, z) + lift + bob, z);
+  put(route[0].x, route[0].z, 0);
+  const reduced = !!actorCtx?.reducedMotion;
+  let i = 0, t = 0, pause = 0, gone = false, x = route[0].x, z = route[0].z;
+  return {
+    group, voice: 'call',
+    lookAt() {}, faceTo() {}, sit() {}, walkTo() {}, act() {},
+    update(dt) {
+      if (gone) return;
+      t += dt;
+      const c = k.session?.cat?.position;
+      const far = c && dist2(c, { x, z }) > 14;
+      if (t > 3.5 && !far && i < route.length - 1 && !reduced) {
+        if (i === 1 && pause < 2.5) pause += dt; // a pause in view at the second point
+        else {
+          const to = route[i + 1], dx = to.x - x, dz = to.z - z, d = Math.hypot(dx, dz), m = Math.min(d, 3 * dt);
+          x += (dx / d) * m; z += (dz / d) * m;
+          group.rotation.y = Math.atan2(dx, dz) + Math.PI;
+          if (d - m < 1e-3) i += 1;
+        }
+      }
+      if (i >= route.length - 1 && !reduced) { gone = true; group.visible = false; return; }
+      put(x, z, reduced ? 0 : 0.12 * Math.sin(t * 2));
+      const glow = reduced ? 0.8 : 0.75 + 0.25 * Math.sin(t * 3);
+      mat.color.setScalar(glow);
+      aura.material.opacity = 0.2 + 0.15 * glow;
+    },
+    dispose() { group.parent?.remove(group); geo.dispose(); mat.dispose(); freeProp(aura); },
+  };
+}
+
+// 'reef-trail' (R2's first step): a slow trail of small bubbles drifting from above the spawn court toward the octopus's den (one Points draw).
+const trail = {
+  enter(k, step) {
+    const to = step.beacon.at, n = 20;
+    const pos = new Float32Array(n * 3);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({ color: 0xe8fbff, size: 1.1, transparent: true, opacity: 0.85, depthWrite: false });
+    const pts = new THREE.Points(geo, mat);
+    pts.name = 'reef-trail'; pts.frustumCulled = false; pts.userData.noMerge = true;
+    k.scene.add(pts);
+    return { k, to, n, pos, geo, mat, pts, t: 0 };
+  },
+  update(f, dt) {
+    f.t += f.k.reduced ? 0 : dt;
+    for (let i = 0; i < f.n; i++) {
+      const u = (i + ((f.t * 0.12) % 1)) / f.n; // each bubble drifts a little toward the den, the whole trail slides along
+      const x = TRAIL_FROM.x + (f.to.x - TRAIL_FROM.x) * u, z = TRAIL_FROM.z + (f.to.z - TRAIL_FROM.z) * u;
+      f.pos[i * 3] = x + Math.sin(f.t + i) * 0.3; f.pos[i * 3 + 1] = gy(f.k, x, z) + 1.6 + 0.5 * Math.sin(f.t * 0.8 + i * 1.7) + u * 0.6; f.pos[i * 3 + 2] = z + Math.cos(f.t * 0.9 + i) * 0.3;
+    }
+    f.geo.attributes.position.needsUpdate = true;
+  },
+  exit(f) { f.pts.parent?.remove(f.pts); f.geo.dispose(); f.mat.dispose(); },
+};
 
 // The walk starts facing the spawn's arch, which hides the first cue (a column of light 15 to 30 degrees to the side). This turns her first view toward it: a logic-only cast member that
 // sets the view heading once, at the job's start (opts.at is the first cue, opts.turn turns it that many degrees off the cue so that the arch's pillars are not in the way). The glimpse plays first and the follow camera then comes back to this heading.
@@ -379,7 +467,9 @@ export function registerReefActs() {
   registerActor('reef-dark', makeDark);
   registerActor('reef-divers', makeDivers);
   registerActor('reef-look', makeLook);
+  registerActor('reef-lure', makeLure);
   registerStepFx('reef-lanterns', lanterns);
+  registerStepFx('reef-trail', trail);
   registerEnding('reef-hatchling-home', hatchlingEnding);
   registerEnding('reef-photo', photoEnding);
   registerEnding('reef-parade', paradeEnding);

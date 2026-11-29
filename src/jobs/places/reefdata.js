@@ -45,3 +45,8 @@ export const SCHOOL_START = P(-42.3, -37);
 export const SCHOOL_LIFT = 1.4;
 export const R3_RETRY = Object.freeze({ reach: P(-36.5, -37), lead: P(-30, -36) });
 export const PERMS = Object.freeze([[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]].map((p) => Object.freeze(p)));
+
+// ---- the lures that lead the eye from the spawn (the Docks' runner rat, under the sea) ------------------------------------------------
+export const LURE_ROUTE = Object.freeze([P(-2, 31.5), P(-5, 27.5), P(-22, 8), P(-32, -14), P(-38, -30), P(-41.5, -37)]); // R3: one glowing fish out of the arch's side to the Glow Cave
+export const DIVER_FROM = P(5, 29); // R2: the divers first hover above the spawn court, then swim on toward the den and wait over DIVER_PIN
+export const TRAIL_FROM = P(6, 27);

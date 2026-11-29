@@ -11,7 +11,7 @@ import { phrase } from '../tools.js';
 import { registerReefActs } from './reefacts.js';
 import {
   SELA_HOME, SELA_LOOP, SELA_TO, HATCH, HATCH_PATH, HATCH_HIDES, HATCH_END, HATCH_HOME, R1_RETRY,
-  DEN, MOUTH, SIDE, R2_TO, R2_RETRY, GLASS, CAMERA_AT, DIVER_PIN, DIVER_WHERE,
+  SPAWN, DEN, MOUTH, SIDE, R2_TO, R2_RETRY, GLASS, CAMERA_AT, DIVER_PIN, DIVER_WHERE,
   LANTERNS, LANTERN_MID, CAVE_MOUTH, CAVE_BACK, CAVE_GLOW, SCHOOL_START, R3_RETRY, PERMS,
 } from './reefdata.js';
 
@@ -90,7 +90,7 @@ const CAMERA = Object.freeze({
   // the octopus's den with a white flash coming from it, then the divers hovering over the sand, where it ends
   glimpse: [
     { x: 18, y: 3.6, z: 8, lookX: 11, lookY: 0.9, lookZ: -6.3 },
-    { x: 15, y: 3.2, z: -9, lookX: 22, lookY: 3.4, lookZ: -1 },
+    { x: 10, y: 3.4, z: 36, lookX: 5, lookY: 3.0, lookZ: 29 },
   ],
   steps: [
     { // 1. a white flash pulses from the octopus's den; a column of light stands over it
@@ -99,7 +99,7 @@ const CAMERA = Object.freeze({
       beacon: { sight: 'a column of light and twinkles over the den, the white flash pulsing from the octopus', at: at2(MOUTH), shaftScale: 2.6, shaftBoost: 2, sound: 'chime', actor: { who: 'octo', act: 'call' } },
       notice: { x: MOUTH.x, y: 1, z: MOUTH.z }, state: 'she is near the octopus\'s den', stamp: '📸',
       kidSays: 'Something is flashing over there, by the rocks!',
-      actors: [octo({ camera: true })], fx: ['shaft', 'callring'],
+      actors: [octo({ camera: true })], fx: ['shaft', 'callring', 'reef-trail'], // (the divers hover above the spawn court, look down and swim on toward the den; a trail of bubbles drifts that way)
     },
     { // 2. the octopus watches, holding the camera; a pale fan on the sand shows where it looks; creep up when it looks away, or float over it
       kind: 'sneak', where: { x: SIDE.x, z: SIDE.z, r: 1.3 }, retry: at2(R2_RETRY),
@@ -151,7 +151,7 @@ const R3_STEPS = [
     beacon: { sight: 'a column of light and twinkles at the cave\'s mouth, the glow pulsing inside', at: at2(CAVE_MOUTH), shaft: at2(CAVE_GLOW), shaftScale: 3, shaftBoost: 2, sound: 'bubble' },
     notice: { x: CAVE_GLOW.x, y: 1, z: CAVE_GLOW.z }, state: 'she is at the mouth of the Glow Cave', stamp: '✨',
     kidSays: 'The lantern lights went out! But there is a glow far over there in the cave.',
-    actors: [school(SCHOOL_START, { sleeping: true })], fx: ['shaft'],
+    actors: [school(SCHOOL_START, { sleeping: true }), { type: 'reef-lure', who: 'lure', at: at2(SPAWN) }], fx: ['shaft'], // (a glowing fish swims out beside the arch and leads the eye toward the cave)
   },
   { // 2. a sleeping school of glowing fish lies in the cleft; they wake as she comes in
     kind: 'reach', where: { x: CAVE_BACK.x, z: CAVE_BACK.z, r: 1.6 }, retry: at2(R3_RETRY.reach),

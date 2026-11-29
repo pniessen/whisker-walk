@@ -635,6 +635,9 @@ describe('R2: the octopus, the camera and the divers', () => {
   it('from the glimpse on the two drifting divers hover over (22, -1) at 3 m, higher than she can float, a little aside of each other; let go on dispose', () => {
     const rig = reefRig(cam);
     rig.frames(20);
+    const start = spots(rig, 'rfdivers')[0].pos;
+    expect(Math.hypot(start.x - R.DIVER_FROM.x, start.z - R.DIVER_FROM.z), 'they begin above the spawn court').toBeLessThan(2.5);
+    for (let i = 0; i < 500; i++) { const d = spots(rig, 'rfdivers')[0].pos; rig.put(d.x - 4, d.z + 4); rig.frame(0.1); } // she keeps up, so they swim on to the den's side and wait there
     const ds = spots(rig, 'rfdivers').slice(0, 2);
     for (const [i, d] of ds.entries()) {
       expect(Math.hypot(d.pos.x - (R.DIVER_PIN.x + i * 1.6), d.pos.z - (R.DIVER_PIN.z + i * 0.7)), `diver ${i}`).toBeLessThan(2.3); // (they ease aside when she is near, and bob)
@@ -748,7 +751,7 @@ describe('R2: the octopus, the camera and the divers', () => {
   });
   it('the diver\'s hover is reachable: a floating cat at the hand-off height is within a metre or two of a diver', () => {
     const rig = reefRig(cam);
-    rig.frames(30);
+    for (let i = 0; i < 500; i++) { const d = spots(rig, 'rfdivers')[0].pos; rig.put(d.x - 4, d.z + 4); rig.frame(0.1); }
     const w = cam.steps[4].where;
     const top = P.reefY(w.x, w.z) + R.FLOAT_MAX;
     const d = spots(rig, 'rfdivers')[0].pos;
@@ -894,5 +897,40 @@ describe('the first view looks at the first cue (the arch ahead would hide it)',
     rig.frames(20);
     expect(seen).toEqual([]);
     rig.life.dispose();
+  });
+});
+
+describe('the first steps lead the eye (the runner pattern)', () => {
+  it('R3: one glowing fish swims out beside the arch, pauses in view, then leads toward the Glow Cave, waits for a cat far behind, and is gone in the cave', () => {
+    const rig = reefRig(byId['reef-lanterns']);
+    const fish = () => rig.scene.children.find((o) => o.name === 'reef-lure');
+    rig.frames(1);
+    const f = fish();
+    expect(Math.hypot(f.position.x - R.LURE_ROUTE[0].x, f.position.z - R.LURE_ROUTE[0].z)).toBeLessThan(0.5);
+    expect(Math.hypot(R.LURE_ROUTE[0].x - R.SPAWN.x, R.LURE_ROUTE[0].z - R.SPAWN.z)).toBeLessThan(6); // by the spawn
+    rig.put(0, 36); rig.frames(80); // glimpse time over; it moves out and pauses at the second point
+    const pauseAt = { x: f.position.x, z: f.position.z };
+    expect(Math.hypot(pauseAt.x - R.LURE_ROUTE[1].x, pauseAt.z - R.LURE_ROUTE[1].z)).toBeLessThan(3);
+    rig.frames(150); // she stays at the spawn: after the pause it goes on until she is 14 m behind, then waits
+    const wait1 = { x: f.position.x, z: f.position.z }; rig.frames(50);
+    expect(Math.hypot(f.position.x - wait1.x, f.position.z - wait1.z)).toBeLessThan(0.01);
+    expect(Math.hypot(wait1.x - 0, wait1.z - 36)).toBeLessThan(20);
+    // she follows: it reaches the cave and vanishes
+    for (const p of [{ x: -8, z: 22 }, { x: -22, z: 4 }, { x: -32, z: -16 }, { x: -38, z: -30 }, { x: -40, z: -36 }]) rig.walk(p, { speed: 2.5, secs: 60, stop: () => !fish()?.visible });
+    rig.frames(30);
+    expect(fish() ? fish().visible : false).toBe(false);
+    expect(errors(rig)).toEqual([]);
+    rig.dispose();
+  });
+  it('R2: the divers hover above the spawn court first and a trail of bubbles runs from there to the den, one draw', () => {
+    const rig = reefRig(byId['reef-camera']);
+    rig.frames(30);
+    const pts = rig.scene.children.find((o) => o.name === 'reef-trail');
+    expect(pts).toBeTruthy();
+    const a = pts.geometry.attributes.position.array;
+    expect(Math.hypot(a[0] - R.TRAIL_FROM.x, a[2] - R.TRAIL_FROM.z)).toBeLessThan(6);
+    expect(Math.hypot(a[45] - R.MOUTH.x, a[47] - R.MOUTH.z)).toBeLessThan(8);
+    rig.dispose();
+    expect(rig.scene.children.some((o) => !rig.before.has(o))).toBe(false);
   });
 });
