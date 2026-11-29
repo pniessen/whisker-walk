@@ -49,7 +49,7 @@ describe('the gull rocks and the pools', () => {
 
 describe('the rare first hop', () => {
   it('one chick hops clear of the rock with one tick (sound.tick, never a tune); not by walk without it, nor under reduced motion', () => {
-    const go = (o) => { const tick = vi.fn(() => true); const tune = vi.fn(); const m = make({ hour: 12, season: 'summer', clock: null, sound: { caps: createCaps(), tick, playTune: tune }, ...o }); let hi = 0; for (let t = 0; t < 40; t += 0.25) { m.s.update(0.25, t); hi = Math.max(hi, m.s.state.fledge || 0); } return { tick, tune, hi, m }; };
+    const go = (o) => { const tick = vi.fn(() => true); const tune = vi.fn(); const m = make({ hour: 12, season: 'summer', clock: null, mend: 'off', sound: { caps: createCaps(), tick, playTune: tune }, ...o }); let hi = 0; for (let t = 0; t < 40; t += 0.25) { m.s.update(0.25, t); hi = Math.max(hi, m.s.state.fledge || 0); } return { tick, tune, hi, m }; };
     const a = go({ fledge: 'now' }); expect(a.tick).toHaveBeenCalledTimes(1); expect(a.hi).toBeGreaterThan(0.9); expect(a.tune).not.toHaveBeenCalled(); expect(a.m.s.state.counts.hop).toBe(1);
     expect(go({}).tick).not.toHaveBeenCalled(); expect(go({ fledge: 'now', reducedMotion: true }).tick).not.toHaveBeenCalled();
     let seed = 1; while (!fledgeWalk(seed)) seed++; expect(go({ seed }).tick).toHaveBeenCalledTimes(1);

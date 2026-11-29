@@ -40,7 +40,7 @@ describe('the meadow', () => {
   });
   it('they move when she has motion and stand still under reduced motion', () => {
     const a = make({ hour: 12, clock: null }); a.s.update(0.03, 1); const s1 = snap(a.s); a.s.update(0.03, 4); expect(snap(a.s)).not.toBe(s1);
-    const r = make({ hour: 12, clock: null, reducedMotion: true }); r.s.update(0.03, 1); const r1 = snap(r.s); r.s.update(0.03, 4); expect(snap(r.s)).toBe(r1);
+    const r = make({ hour: 12, clock: null, tide: 0.3, reducedMotion: true }); r.s.update(0.03, 1); const r1 = snap(r.s); r.s.update(0.03, 4); expect(snap(r.s)).toBe(r1);
   });
 });
 
