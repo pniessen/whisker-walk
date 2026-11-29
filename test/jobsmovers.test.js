@@ -102,9 +102,9 @@ describe('followMover', () => {
 describe('leadMover', () => {
   const mk = () => leadMover({ start: { x: 0, z: 0 }, home: { x: 30, z: 0 } });
   it('follows the cat between near and far', () => {
-    const m = mk(); const s = m.step(m.init(), cat({ x: 5 }), 0.5);
+    const m = mk(); const s = m.step(m.init(), cat({ x: 5 }), 0.1);
     expect(s.mode).toBe('follow');
-    expect(s.x).toBeCloseTo(0.9);
+    expect(s.x).toBeCloseTo(0.18);
   });
   it('does not close inside near', () => {
     const m = mk(); const s = run(m, m.init(), cat({ x: 5 }), 10);
