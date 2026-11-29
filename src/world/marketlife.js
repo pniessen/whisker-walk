@@ -341,7 +341,7 @@ export function createMarketLife(area, ctx = {}) {
       if (creatures && catPos && !creatures.arrived) { creatures.arrive(t); sound?.arrive(); }
       musician?.update(t);
       if (musician && catPos) musician.detail(Math.hypot(catPos.x - MUSICIAN.x, catPos.z - MUSICIAN.z));
-      /** @type {any} */ (sound)?.update(dt, catPos, t);
+      sound?.update(dt, catPos);
       crate ??= findBy(session?.tippables?.list, 'kind', CRATE_KIND);
       const tippedNow = !!crate?.tipped;
       const wentOver = crateWas !== null && tippedNow && !crateWas;

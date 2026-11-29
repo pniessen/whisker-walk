@@ -402,7 +402,7 @@ export function partsFor(areaId, set, { sparse = false, base = 0 } = /** @type {
 function meshesOf(solid, glow, name, { reducedMotion, sparse }) {
   const out = [];
   if (solid.length) {
-    const m = new THREE.Mesh(/** @type {any} */ (mergeGeometries)(solid, false), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0, vertexColors: true }));
+    const m = new THREE.Mesh(mergeGeometries(solid), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0, vertexColors: true }));
     m.name = `${name}Solid`;
     m.userData.noCast = true;
     m.userData.noMerge = true;
@@ -411,7 +411,7 @@ function meshesOf(solid, glow, name, { reducedMotion, sparse }) {
   }
   if (glow.length) {
     const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true });
-    const m = new THREE.Mesh(/** @type {any} */ (mergeGeometries)(glow, false), mat);
+    const m = new THREE.Mesh(mergeGeometries(glow), mat);
     m.name = `${name}Glow`;
     m.userData.noCast = true;
     m.userData.noMerge = true;

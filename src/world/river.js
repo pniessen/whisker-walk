@@ -707,7 +707,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // Mud banks, tussocks, cattails, osiers, flowering lilies, the mossy log and
   // stones: two noCast meshes, looks only. Its uuids come from a local stream
   // so the build's Math.random draws stay what they were.
-  const dress = withLocalUuids('river-dressing', () => addRiverDressing(scene, {}));
+  const dress = withLocalUuids('river-dressing', () => addRiverDressing(scene));
 
   // --- the marsh's life -----------------------------------------------------------
   // A soft low mist over the water at dusk and sunset, and dragonflies darting

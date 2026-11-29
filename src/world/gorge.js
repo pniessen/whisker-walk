@@ -1537,7 +1537,7 @@ const GORGE_NARROWS_MIX = 0.6;
 export const ROCK_KNEE = Object.freeze({ at: 0.36, keep: 0.5, satFull: 0.22, satNone: 0.34 });
 const _rk = new THREE.Color(), _rkHsl = /** @type {any} */ ({});
 function gorgeRockTint(x, y, z, rgb, recess, foot) {
-  const t = narrowsTint(x, y, z, rgb, recess / 3, foot);
+  const t = narrowsTint(x, y, z, rgb, recess / 3);
   let out = [0, 1, 2].map((i) => rgb[i] + (t[i] - rgb[i]) * GORGE_NARROWS_MIX);
   _rk.setRGB(out[0], out[1], out[2]).getHSL(_rkHsl);
   const w = 1 - smoothstep(ROCK_KNEE.satFull, ROCK_KNEE.satNone, _rkHsl.s);
