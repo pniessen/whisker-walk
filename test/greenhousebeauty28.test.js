@@ -8,15 +8,15 @@ const L = await import('../src/world/greenhouseliving.js');
 
 const collect = (g, clock, extra = {}) => { const w = new Map(); g.dots({ put: (j, x, y, z, c, a, sz) => w.set(j, [x, y, z, a, sz, c]), hide: (j) => w.set(j, null), j0: 0, clock, ...extra }); return w; };
 const shown = (w, a, b) => [...w.entries()].filter(([j, v]) => j >= a && j < b && v && v[3] > 0.05).length;
-const E = L.LIVING_COUNT, FROG = [497, 503], MOUSE = [512, 522], SQ = [E - 26, E - 16], LAV = [E - 16, E - 4], BEE = [E - 4, E];
+const E = 569, FROG = [497, 503], MOUSE = [512, 522], SQ = [E - 26, E - 16], LAV = [E - 16, E - 4], BEE = [E - 4, E];
 const mk = (o = {}) => L.createLiving({ hour: 12, ...o });
 const rate = (key) => { let n = 0; for (let v = 0; v < 200; v++) if (mk({ visits: v }).state[key]) n++; return n; };
 
 describe('pass 28 frame', () => {
   it('569 dots, filled exactly; no clock, random number, playTune or banned word', () => {
-    expect(E).toBe(569);
+    expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(E); // pass 29 appends after these slots
     const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
-    expect(new Set(w).size).toBe(E); expect(Math.max(...w)).toBe(7 + E - 1);
+    expect(new Set(w).size).toBe(L.LIVING_COUNT); expect(Math.max(...w)).toBe(7 + L.LIVING_COUNT - 1);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture|playTune/);
     expect(src.toLowerCase()).not.toMatch(/moonflow|great oak|bark|hiss/);
