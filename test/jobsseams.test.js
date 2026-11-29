@@ -119,3 +119,21 @@ describe('item 3: one people kit per job', () => {
     r.job.dispose();
   });
 });
+
+describe('item 9: the tests draw with the same three.js members as the real walk', () => {
+  it('the helper reads JOB_THREE from walk.js, and every THREE.<Member> in src/jobs/ is in it', async () => {
+    const { jobThreeMembers } = await import('./helpers/jobtools.js');
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const members = new Set(jobThreeMembers());
+    expect(members.size).toBeGreaterThan(8);
+    expect(members.has('Group')).toBe(true);
+    const dir = new URL('../src/jobs/', import.meta.url);
+    const used = new Map();
+    for (const f of readdirSync(dir).filter((n) => n.endsWith('.js'))) {
+      const src = readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+      expect(src, `${f} must not import three itself`).not.toMatch(/from\s+['"]three['"]/);
+      for (const m of src.matchAll(/\bTHREE\.(\w+)/g)) if (!members.has(m[1])) used.set(`${f}: ${m[1]}`, true);
+    }
+    expect([...used.keys()]).toEqual([]);
+  });
+});
