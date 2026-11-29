@@ -607,13 +607,13 @@ export function createDressingRoom({
   // asks before a changed cat is lost; Back on that question keeps making the
   // cat). Dress up: Done ✓. true when there was a layer to close.
   function back() {
+    const fromWardrobe = !ui.mapCard && !ui.builder && !!ui.wardrobe; // Escape from Dress up lands on the Dress up button, as Done does
     if (ui.mapCard) dispatch({ type: 'map-card', id: null });
     else if (ui.builder) {
       if (ui.builder.confirmLeave) builderStay();
       else onCancel();
-    } else if (ui.wardrobe) wardrobeDone();
-    else return false;
-    focusAfter = null;
+    } else if (ui.wardrobe) wardrobeDone(); else return false;
+    focusAfter = fromWardrobe ? '[data-dr-wardrobe]' : null;
     inClick = true;
     try { onChange(); } finally { inClick = false; }
     return true;

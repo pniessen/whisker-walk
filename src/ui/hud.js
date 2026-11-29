@@ -130,7 +130,7 @@ export function createHud() {
     <div class="hud-map" id="hud-map"><div class="hud-area" id="hud-area"></div></div>
     <div class="hud-roster hidden" id="hud-roster"></div>
     <div class="hud-objective hidden" id="hud-objective"></div>
-    <div class="hud-goals hidden" id="hud-goals" tabindex=0></div>
+    <div class="hud-goals hidden" id="hud-goals" tabindex=0 role="group" aria-label="Goals"></div>
     <div class="hud-hint hidden" id="hud-hint" role="status" aria-live="polite"><span id="hud-hint-pic" class="hud-hint-pic" aria-hidden="true"></span><span id="hud-hint-text" class="hud-hint-text"></span></div>
     <div class="hud-toasts" id="hud-toasts" role="status" aria-live="polite"></div>
     <div class="hud-prompt hidden" id="hud-prompt"></div>

@@ -50,6 +50,7 @@ changes are marked **Changed** and **Fixed**.
   night life, each inside the existing triangle/mesh budgets.
 
 ### Fixed
+- Accessibility (docs/a11y-audit.md findings 2 to 5): Escape from the dressing room puts focus back on Dress up; the game canvas has a text label; HUD pills are darker (0.55 to 0.7 alpha) so white text passes contrast on snow and sky; the goals box is a named group. test/a11y-names.test.js checks every button, image and input on the main screens has a name.
 - Pause / Ready / Welcome-back card: opens with keyboard focus on its main button, is a labelled modal dialog, and the HUD and touch buttons behind it are inert, so Tab stays inside the card (src/ui/pausecard.js; docs/a11y-audit.md finding 1).
 
 - Reef weather salt (see Changed).
