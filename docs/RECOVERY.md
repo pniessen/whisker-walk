@@ -20,7 +20,7 @@ The cloud is a **synced copy**, not the only copy: a child with Cloud save on st
 The project is on the Pro plan. As far as the documentation says (check the current Supabase pages, they change): Pro keeps **daily backups for 7 days**; **point-in-time recovery** is a paid add-on, not included. Look at: *Supabase dashboard > Database > Backups*. Write down here what you see:
 
 - Daily backups on? **Yes.** Checked 2026-11-29 in the dashboard (Database > Backups > Scheduled backups): one "physical" backup per day, taken about 12:50 to 13:10 UTC ("around midnight of the project's region"). Eight were listed, 22 to 29 November, so retention is at least 7 days.
-- Point-in-time recovery on? Not recorded. The tab exists; it is a paid add-on and is most likely off. Look at the *Point in time* tab and write it here.
+- Point-in-time recovery on? **No** (confirmed 2026-11-29). So the finest restore point is the last daily backup: up to about a day of changes (new saves, friend links) can be lost in a restore. It is a paid add-on whose price is well above what this game needs; the monthly offline dump below is the second line instead. Revisit if the cloud features become something families rely on daily.
 - Last restore drill: none yet (see below).
 - The page notes that **Storage objects are not included** in database backups. The game keeps nothing in Supabase Storage (its tables and functions only), so this does not apply today.
 
