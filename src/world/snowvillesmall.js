@@ -23,7 +23,7 @@ export const SMALL = Object.freeze({
   deer: Object.freeze({ x0: 34, z0: 8, x1: 33, z1: -12, from: 28, secs: 22, plain: 0.22, rich: 0.4, last: 500 }),
 });
 const TAN = [0.32, 0.17, 0.05]; const TAN2 = [0.3, 0.15, 0.05]; const BROWN = [0.12, 0.06, 0.03]; const CREAM = [0.74, 0.6, 0.4]; const BOWL = [0.18, 0.34, 0.7]; const NOSE = [0.03, 0.03, 0.05]; const ZZ = [0.36, 0.5, 0.9];
-const RIDGE = [0.6, 0.7, 0.95]; const EARC = [0.6, 0.7, 1]; const GREY = [0.22, 0.21, 0.27]; const EARP = [0.95, 0.55, 0.62]; const HOLE = [0.04, 0.05, 0.1]; const WH = [0.88, 0.92, 1]; const SHADE = [0.36, 0.48, 0.82]; const RED = [0.78, 0.1, 0.14]; const CARROT = [0.95, 0.45, 0.08];
+const RIDGE = [0.6, 0.7, 0.95]; const EARC = [0.34, 0.42, 0.78]; const GREY = [0.22, 0.21, 0.27]; const EARP = [0.95, 0.55, 0.62]; const HOLE = [0.04, 0.05, 0.1]; const WH = [0.88, 0.92, 1]; const SHADE = [0.36, 0.48, 0.82]; const RED = [0.78, 0.1, 0.14]; const CARROT = [0.95, 0.45, 0.08];
 const DEER = [0.3, 0.17, 0.08]; const DEERL = [0.22, 0.13, 0.07]; const ANT = [0.2, 0.13, 0.08]; const BREATH = [0.8, 0.86, 1];
 
 /** Is this a day the reindeer walks? The date's own draw (the same at every hour). Pure. */
@@ -112,7 +112,7 @@ export function createSmall({ put, audio = null, rung = 'high', motion = true, n
     P_(di, DOT, D.x, dy + 0.06, D.z, SHADE, 0, 2.6); // (a spare slot: a soft blob here showed a pale square)
     P_(di + 1, DOGZ * fl, D.x, dy + 0.95 * (1 + 0.012 * br), D.z, dc, 1 - wk, 1.9 + 0.03 * br);
     P_(di + 2, DOGUP * fl, D.x, dy + 1.0 + 0.03 * wag, D.z, dc, wk, 2.0 + 0.04 * wag);
-    P_(di + 3, DOT, D.x + 2.3 * fl, dy + 0.15, D.z + 0.35, BOWL, 1, 0.46); // (its bowl)
+    P_(di + 3, DOT, D.x + 2.3 * fl, dy + 0.15, D.z + 0.35, BOWL, 1, 0.62); // (its bowl)
     for (let j = 0; j < nZ; j++) { const u = motion ? (((T * 0.22 + j / nZ) % 1) + 1) % 1 : 0.5 + 0.12 * j; const a = (1 - wk) * Math.sin(u * Math.PI) * 0.9; P_(di + 4 + j, STAR, D.x + (1.0 + 0.4 * u + 0.1 * Math.sin(u * 6 + j)) * fl, dy + 1.5 + 0.9 * u, D.z - 0.05, ZZ, a, 0.3 + 0.12 * u); }
     cnt('dog', di, 4 + nZ);
     // ---- the mouse under the snow: a ridge runs to the hole, a head pops up, looks about, squeaks, ducks (at once if she is near)
@@ -120,15 +120,16 @@ export function createSmall({ put, audio = null, rung = 'high', motion = true, n
     P_(mi, DOT, M.bx, hy + 0.04, M.bz, HOLE, 0.9, 0.8);
     for (let j = 0; j < nRidge; j++) { const f = clamp01(mu.head - j * 0.09); const on = mu.head > 0 && f > 0.01 && f < 0.99 ? 1 : 0; const x = M.ax + (M.bx - M.ax) * f; const z = M.az + (M.bz - M.az) * f; P_(mi + 1 + j, BALL, x, P.snowY(x, z) + 0.06 + 0.04 * Math.sin(f * Math.PI), z, rcol(RIDGE, tone), on * 0.95, 0.55 - 0.05 * j); }
     const look = motion ? Math.sin(T * 1.9) * 0.04 : 0.02; const a = up > 0.03 ? 1 : 0; const mm = mi + 1 + nRidge;
-    P_(mm, MOUSEC, M.bx + look, hy + 0.2 + 0.28 * up, M.bz, rcol(GREY, tone), a, 0.9 + 0.04 * (motion ? Math.sin(T * 5.5) : 0)); // (it rises out of the hole behind the lip of snow)
-    P_(mm + 1, BALL, M.bx, hy + 0.12, M.bz - 0.03, rcol(WH, tone), a, 0.62); // (the lip of snow it looks over)
+    P_(mm, MOUSEC, M.bx + look, hy + 0.2 + 0.28 * up, M.bz, rcol(GREY, tone), a, 1.2 + 0.05 * (motion ? Math.sin(T * 5.5) : 0)); // (it rises out of the hole behind the lip of snow)
+    P_(mm + 1, BALL, M.bx, hy + 0.12, M.bz - 0.03, rcol(WH, tone), a, 0.82); // (the lip of snow it looks over)
     cnt('mouse', mi, 1 + nRidge + 2);
     if (motion) { const cyc = Math.floor((T - 1.5) / M.period); if (cyc !== st.cycle) st.cycle = cyc; if (st.squeaks <= cyc && (T - 1.5) - cyc * M.period > M.popAt + 0.4 && md < M.hear && st.scare < 0.5) { st.squeaks = cyc + 1; try { mouseSqueak(audio, st.squeaks, 1); } catch { /* optional */ } } }
     // ---- the snow bunny the kids made: a still picture
     const bi = o.bunny; const bc = rcol(WH, tone);
-    P_(bi, BALL, B.x, by + 0.45, B.z, bc, 1, 0.95); P_(bi + 1, BALL, B.x + 0.05, by + 0.98, B.z, bc, 1, 0.6); P_(bi + 2, BAR, B.x - 0.12, by + 1.62, B.z, rcol(EARC, tone), 1, 0.95); P_(bi + 3, BAR, B.x + 0.24, by + 1.62, B.z, rcol(EARC, tone), 1, 0.95);
-    P_(bi + 4, DOT, B.x - 0.06, by + 1.02, B.z - 0.2, NOSE, 1, 0.1); P_(bi + 5, DOT, B.x + 0.16, by + 1.02, B.z - 0.2, NOSE, 1, 0.1); P_(bi + 6, DOT, B.x + 0.05, by + 0.93, B.z - 0.3, CARROT, 1, 0.16);
-    P_(bi + 7, DOT, B.x + 0.04, by + 0.74, B.z - 0.14, RED, 1, 0.34); P_(bi + 8, DOT, B.x, by + 0.05, B.z, SHADE, 0.3, 2.0);
+    const q = 1.3; // (pass 17: the bunny drawn 1.3x larger)
+    P_(bi, BALL, B.x, by + 0.45 * q, B.z, bc, 1, 0.95 * q); P_(bi + 1, BALL, B.x + 0.05 * q, by + 0.98 * q, B.z, bc, 1, 0.6 * q); P_(bi + 2, BAR, B.x - 0.12 * q, by + 1.5 * q, B.z, rcol(EARC, tone), 1, 0.75 * q); P_(bi + 3, BAR, B.x + 0.24 * q, by + 1.5 * q, B.z, rcol(EARC, tone), 1, 0.75 * q);
+    P_(bi + 4, DOT, B.x - 0.06 * q, by + 1.02 * q, B.z - 0.2, NOSE, 1, 0.1 * q); P_(bi + 5, DOT, B.x + 0.16 * q, by + 1.02 * q, B.z - 0.2, NOSE, 1, 0.1 * q); P_(bi + 6, DOT, B.x + 0.05 * q, by + 0.93 * q, B.z - 0.3, CARROT, 1, 0.16 * q);
+    P_(bi + 7, DOT, B.x + 0.04 * q, by + 0.74 * q, B.z - 0.14, RED, 1, 0.34 * q); P_(bi + 8, DOT, B.x, by + 0.05, B.z, SHADE, 0.3, 2.0 * q);
     cnt('bunny', bi, 9);
     // ---- the rare reindeer along the east treeline, once a walk (not in reduced motion)
     if (motion && st.rare && st.deers === 0 && t >= R.from && t < R.last) { st.deers = 1; st.deerAt = t; try { sleighBells(audio, 90, 0.1); } catch { /* optional */ } }
