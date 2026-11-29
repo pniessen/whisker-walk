@@ -34,7 +34,7 @@ for (const when of [new Date(2026, 5, 15, 12, 0), new Date(2026, 5, 15, 22, 0), 
 
   it('adds no triangle, mesh or caster, and keeps one art Points of nineteen slots', () => {
     const r = measureWithLife(build); expect(r.whole.meshes).toBe(23); expect(r.whole.casters).toBe(1); expect(r.whole.triangles).toBe(60413);
-    const m = mk('high', false, 1, {}, 12.5); expect(art(m).geometry.attributes.aCell.count).toBe(21); expect(m.scene.children.length).toBe(5);
+    const m = mk('high', false, 1, {}, 12.5); expect(art(m).geometry.attributes.aCell.count).toBe(22); expect(m.scene.children.length).toBe(5);
   });
 
   it('two jars hang dim by day and light up (fireflies blinking) from dusk to night; one jar on lite', () => {
