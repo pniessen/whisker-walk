@@ -10,8 +10,7 @@
 // =============================================================================
 import { KIND } from './lighthousesprites.js';
 
-const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+import { sst, hash } from './lighthousemath.js';
 export const D16 = Object.freeze({ solid: 12, glow: 12, solidLite: 2, glowLite: 4, turtleAt: 30, turtleLen: 16, turtleEvery: 5, balloonAt: 25, balloonLen: 90, balloonEvery: 7 });
 const MEADOW = Object.freeze({ x: -14, z: 4 });
 export const WHALE_AT = Object.freeze({ x: 80, z: -7.5, k: 0.7 }); // (pass 17: moved into the open sea between the two far headlands (118,-38) and (138,26), so from the near and the play camera it is drawn against sea and sky, not the dark headland)

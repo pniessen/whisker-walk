@@ -10,8 +10,7 @@
 import { KIND } from './lighthousesprites.js';
 import { POOLS } from './lighthouseplan.js';
 
-const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+import { sst, hash } from './lighthousemath.js';
 export const D21 = Object.freeze({ solid: 3, glow: 4, solidLite: 0, glowLite: 0, duelEvery: 4, postEvery: 4, auroraEvery: 6, postAt: 25, postLen: 110, dockX: 41.2, dockZ: 9, farX: 74 });
 
 /** Whether a walk in room `seed` sees the crabs spar (1 in 4) / the postal boat (1 in 4) / the aurora (1 in 6). Pure. */

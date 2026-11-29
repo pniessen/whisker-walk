@@ -13,7 +13,7 @@
 import { KIND } from './lighthousesprites.js';
 import { TOWER, GALLERY_Y, BOAT, STAIR_TOP_DEG } from './lighthouseplan.js';
 
-const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+import { sst } from './lighthousemath.js';
 export const D19 = Object.freeze({ solid: 5, glow: 5, solidLite: 2, glowLite: 0, tapEvery: 0.7, tapsPerBout: 4, boutEvery: 9, lightFrom: 17.3, lightLen: 1.3 });
 const RAD = Math.PI / 180;
 const GALLERY_R = 2.95; // between the lamp room's wall (2.3) and the gallery's rim, on the floor
