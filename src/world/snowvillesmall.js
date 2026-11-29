@@ -9,7 +9,8 @@
 // as `now`, time as `t`). Everything is pooled: nothing grows; dispose has nothing left running (the sounds are one-shots under the chime voice cap). Colours are darker and bluer than they look (the layer blends normally).
 import * as P from './snowvilleplan.js';
 import { sleighBells, takeVoice, soundCtx, noiseBuffer } from './snowvillesound.js';
-import { DOT, STAR, BAR, BALL } from './snowvilletales.js';
+import { DOT, STAR, BALL } from './snowvilletales.js';
+import { EAR } from './snowvillesmall18.js';
 export const DOGZ = 9; export const DOGUP = 10; export const MOUSEC = 11; export const DEERA = 12; export const DEERB = 13; export const CELLS = 14; // (pass 16's atlas cells: a curled dog, a dog with its head up, a mouse's face, a reindeer in two strides; drawn facing screen-right, a NEGATIVE cell number mirrors it)
 
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -127,7 +128,7 @@ export function createSmall({ put, audio = null, rung = 'high', motion = true, n
     // ---- the snow bunny the kids made: a still picture
     const bi = o.bunny; const bc = rcol(WH, tone);
     const q = 1.3; // (pass 17: the bunny drawn 1.3x larger)
-    P_(bi, BALL, B.x, by + 0.45 * q, B.z, bc, 1, 0.95 * q); P_(bi + 1, BALL, B.x + 0.05 * q, by + 0.98 * q, B.z, bc, 1, 0.6 * q); P_(bi + 2, BAR, B.x - 0.12 * q, by + 1.5 * q, B.z, rcol(EARC, tone), 1, 0.75 * q); P_(bi + 3, BAR, B.x + 0.24 * q, by + 1.5 * q, B.z, rcol(EARC, tone), 1, 0.75 * q);
+    P_(bi, BALL, B.x, by + 0.45 * q, B.z, bc, 1, 0.95 * q); P_(bi + 1, BALL, B.x + 0.05 * q, by + 0.98 * q, B.z, bc, 1, 0.6 * q); P_(bi + 2, -EAR, B.x - 0.1 * q, by + 1.4 * q, B.z - 0.02, rcol(EARC, tone), 1, 0.66 * q); P_(bi + 3, EAR, B.x + 0.2 * q, by + 1.4 * q, B.z - 0.02, rcol(EARC, tone), 1, 0.66 * q); // (pass 18: a real ear, mirrored for the other)
     P_(bi + 4, DOT, B.x - 0.06 * q, by + 1.02 * q, B.z - 0.2, NOSE, 1, 0.1 * q); P_(bi + 5, DOT, B.x + 0.16 * q, by + 1.02 * q, B.z - 0.2, NOSE, 1, 0.1 * q); P_(bi + 6, DOT, B.x + 0.05 * q, by + 0.93 * q, B.z - 0.3, CARROT, 1, 0.16 * q);
     P_(bi + 7, DOT, B.x + 0.04 * q, by + 0.74 * q, B.z - 0.14, RED, 1, 0.34 * q); P_(bi + 8, DOT, B.x, by + 0.05, B.z, SHADE, 0.3, 2.0 * q);
     cnt('bunny', bi, 9);

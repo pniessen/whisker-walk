@@ -60,7 +60,7 @@ export function createSmall17({ put, audio = null, rung = 'high', motion = true,
   const lite = rung === 'lite'; const nL = lite ? SMALL17.lamps.nLite : SMALL17.lamps.n;
   const o = {}; let N = 0; const take = (k, c) => { o[k] = N; N += c; };
   take('card', 2); take('lamp', nL * 3);
-  const st = { count: N, mate: rareMate(now ?? new Date(), rich), scare: 0, away: 0, last: -1, notes: 0, nextNote: 9, shown: { card: 0, lamp: 0 } };
+  const st = { count: N, mate: rareMate(now ?? new Date(), rich), scare: 0, away: 0, last: -1, notes: 0, pos: { x: 0, y: 0, z: 0, mx: 0, my: 0, mz: 0 }, nextNote: 9, shown: { card: 0, lamp: 0 } };
   if (dry) return { count: N, offsets: o, state: st };
   st.vis = new Uint8Array(N); const P_ = (i, cell, x, y, z, rgb, a, s) => { st.vis[i] = a > 0.01 ? 1 : 0; put(i, cell, x, y, z, rgb, a, s); };
   const tmp = [0, 0, 0]; const rcol = (a, g) => { tmp[0] = a[0] * g; tmp[1] = a[1] * g; tmp[2] = a[2] * Math.min(1, g * 1.06); return tmp; };
@@ -76,7 +76,8 @@ export function createSmall17({ put, audio = null, rung = 'high', motion = true,
     const sc = motion ? st.scare : 0; const gone = sc; const sy = P.snowY(c.x, c.z); const flew = sc > 0.08; const face = c.spot % 2 ? -1 : 1; const bird = rcol(RED, tone); const alive = 1 - sc;
     const pk = c.peck; const by = sy + 0.2 + c.lift + sc * 1.9 - 0.03 * pk;
     P_(ci, (flew ? CARDUP : CARD) * (c.spot % 2 ? -1 : 1), c.x - sc * 0.8 * face, by + 0.18, c.z, bird, alive, 0.78 * (1 - 0.06 * pk));
-    let mateA = 0; if (st.mate && motion && !lite) { mateA = alive; const m = cardAt(T - 1.3, true); const my = P.snowY(m.x + 0.9, m.z); P_(ci + 1, CARD * (m.spot % 2 ? -1 : 1), m.x + 0.9, my + 0.38 + m.lift - 0.03 * m.peck, m.z + 0.1, rcol(MATE, tone), mateA, 0.7); } else P_(ci + 1, CARD, c.x, sy, c.z, SHADE, 0, 0.5);
+    let mateA = 0; if (st.mate && motion && !lite) { mateA = alive; const m = cardAt(T - 1.3, true); const my = P.snowY(m.x + 0.9, m.z); st.pos.mx = m.x + 0.9; st.pos.my = my + 0.38; st.pos.mz = m.z + 0.1; P_(ci + 1, CARD * (m.spot % 2 ? -1 : 1), m.x + 0.9, my + 0.38 + m.lift - 0.03 * m.peck, m.z + 0.1, rcol(MATE, tone), mateA, 0.7); } else P_(ci + 1, CARD, c.x, sy, c.z, SHADE, 0, 0.5);
+    st.pos.x = c.x; st.pos.y = by + 0.18; st.pos.z = c.z; 
     if (motion && sc < 0.1 && night < 0.4 && T > st.nextNote && dd < 14) { st.nextNote = T + 11; st.notes++; try { cardinalNote(audio, st.notes, 1); } catch { /* optional */ } }
     cnt('card', ci, 2); void gone;
     // ---- the ice lanterns round the village hearth: a dome of ice, a candle inside, a shadow underneath
