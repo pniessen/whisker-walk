@@ -19,7 +19,7 @@ The fix: **every walk in a place deals one job that only that place can give —
 A walk at the Docks, told from the kid's side:
 
 1. The Ready card shows today's job in one line, the **premise**: *"Lord Lantern is hungry, and the fish market is full of sardines."* Tapping Start plays a 3-second **glimpse**: the camera drifts past the crane where Lord Lantern sits, then over the fish market, then settles behind the cat. Now the kid knows *where it ends* before working out *how*.
-2. The top row of the goals box is the job: a picture of Lord Lantern, the job's name, and one pip per step (●○○○). No instructions.
+2. The goals box is now the job: the premise as its heading and four numbered blanks (①○ ②○ ③○ ④○). Each blank fills with a small picture when that step is done. No instructions.
 3. Gulls wheel over the fish-market roof; a faint smell-puff drifts from it; Lord Lantern's head follows the market. The kid walks over.
 4. At the shed the fishmonger stands by the sardine crate, turning his head on a slow rhythm. When he's about to turn, he lifts his chin first. Stacked crates and a barrow make hiding places. The kid creeps (stalk), waits for the turn, slips behind the crates. If he spots her: he stamps and shoos, she hops back to the last crate she hid behind, nothing lost. She tries again.
 5. She has the sardine in her mouth. Lord Lantern stands up on the crane and calls (the sound comes from his direction). She climbs the crane's crates and container, four hops, and drops the sardine at his paws.
@@ -50,7 +50,7 @@ A walk at the Docks, told from the kid's side:
 4. Losing anything on failure. Being seen, falling, or a creature fleeing resets that step only, from a retry spot right by it. Carried items are kept.
 5. A permanent purple trail or arrow doing the work. The scent trail is opt-in and last.
 6. Something only legible to readers of the books. Clan flavour lives in the words; the jobs work in the everyday word set.
-7. More clutter on the phone. The job replaces one goal row; it adds no new line, banner or chip.
+7. More clutter on the phone. The job box replaces the goals box while the job runs; it adds no new line, banner or chip.
 
 ## 4. Constraints
 
@@ -75,10 +75,21 @@ The owner chose 3, and asked that new machinery be built wherever it makes the j
 
 ## 6. How jobs fit the walk
 
-- **Where the job sits.** The job is **goal slot 0** of the three (it replaces a random goal; the other two stay random). `createGoals` still makes its three draws; the job then overwrites slot 0, the same way the co-walk duo goal does today. On a co-walk the job takes slot 0 and the duo goal moves to slot 1. The job counts toward the jackpot.
+- **Where the job sits: the goals box becomes the job (owner, 2026-11-29).** While a job is running, the goals box shows only the job:
+
+  ```
+   Help Momma cat find her kit      ← heading = the premise line
+   ① ✓ 🐾                            ← done: a small picture stamp, no words
+   ② ✓ 🌿
+   ③ ○                               ← current / to come: blank
+   ④ ○
+  ```
+
+  The player sees the goal, how many steps there are, and how far along they are, never what a step is. When the last step is done the box shows the finish line ("You helped Momma find her kit!") for about 6 s.
+- **The three goals become "today's extras".** They are rolled exactly as today (three `walkRng` draws, the co-walk duo goal in slot 0 as today) and still advance and pay as today while the job runs, but they are shown on the pause card, not on the walk screen. When the job is finished (or the walk has no job) they take the goals box back. The jackpot stays "all three extras", unchanged. The job pays its own reward.
 - **When a job is dealt.** Docks and Woods: from the first walk in the place (after the guided first walk of the game, which keeps its own goals). Reef: from the walk after Marlo's story is finished, and it **replaces the Reef's errand of the day** (the errand isn't dealt on a walk that has a job). Den: never.
 - **Which job.** Pure pick from the place's recipe list by hash, never the job done on that device's previous walk in that place (solo). Room: by `roomSeed`, the same job for every cat in the room.
-- **Reward.** A new award type `placejob`: 60 🐾 once a walk, plus a postcard in the place's album (the Reef's existing 12-postcard album; new albums for the Docks and the Woods). First completion of each job ever: +20 🐾 bonus and a journal line. The goal row completing pays the normal goal award (15) as any goal does.
+- **Reward.** A new award type `placejob`: 60 🐾 once a walk, plus a postcard in the place's album (the Reef's existing 12-postcard album; new albums for the Docks and the Woods). First completion of each job ever: +20 🐾 bonus and a journal line. (Errands paid 25; the bigger payout is intended.)
 - **Turning it on.** Behind `?jobs=1` while it's being built; on by default for the three places once the owner has seen it, then the kids playtest.
 
 ## 7. The job model
@@ -109,6 +120,7 @@ A **step** has a kind and a **guidance contract**. The contract is required; a r
 | `notice` | The point the cat's ears and head turn toward (usually the beacon). |
 | `state` | What changes visibly when the step is done (item in mouth, lantern lit, creature follows). |
 | `retry` | For steps that can fail: the spot the cat is returned to, right by the step. |
+| `stamp` | The small picture that fills this step's blank in the goals box when it's done (a paw print, a leaf, a sardine). A picture only, never words. |
 | `kidSays` | The sentence a kid would say at the hand-off ("I hear a kitten up high!"). **Never shown in the game.** Used by the blind test and code review. Required. |
 
 There is **no player-facing text field** on a step.
@@ -141,7 +153,7 @@ Each kind is a small pure state machine (testable headless) plus a live part.
   - **Rung 3 — only when asked** (the sniff key, standing still to sniff, or tapping the job row on touch / the pad's sniff button): a scent trail in the job colour toward the step's target. During a job, sniffing **does not** show its usual "You smell something…" toast.
   - Progress resets the ladder. The rung timings are constants to tune after the playtest.
 - **Start: premise + glimpse.** The premise line goes on the existing Ready card (no new card). The glimpse is a 3 s camera move through the recipe's stops, skippable with any input; under reduced motion it's a still framed view of the goal for 2 s. On a resumed walk there's no glimpse.
-- **The job row.** Goals box slot 0: the job's picture, its name (a noun phrase such as "Lord Lantern's sardine", not an instruction) and pips (● done, pulsing ○ current, ○ to come). On phones it is the one row shown (the existing phone rule shows only the next unfinished goal; the job row counts as next until done).
+- **The job box.** A new mode of the goals box (§6): heading = premise line, one numbered row per step, blank until done, then filled with the step's `stamp` picture (a small pop when it fills: the per-step reward moment); the current row pulses gently (still under reduced motion). The box holds no other text. On phones it is shown whole (it is short); on TV it uses the goals column. The extras appear on the pause card under a small "Today's extras" heading while the job runs.
 - **Finish.** A short scene (2–4 s, place code), the finish line as one toast, the reward popup, the postcard. Under reduced motion the scene is a still.
 - **Muting other guidance during a job step.** Generic hints (`src/hints.js`) that would point at something else, the Reef's written guide, and the errand line stay quiet while a job step is active.
 
@@ -249,8 +261,12 @@ Ending: the elders eat and share tongues with her.
 
 **Decided in this conversation (owner):** pilot on Docks/Reef/Woods; longer and harder; shared system with recipes; new machinery welcome; no cue cards or step toasts (anti-goal 1); help ladder without words, scent trail opt-in and last; the blind test.
 
+**Owner, later in the conversation:** while a job runs the goals box *is* the job (premise heading, numbered blank steps filled with a picture stamp when done, finish line at the end); the three goals become extras on the pause card until the job is done.
+
+**Open for the owner:** who wants the sardine in D1 — a new job-only dock cat (my pick; keeps Lord Lantern a rare legendary find; placeholder name the kids can replace) or Lord Lantern himself.
+
 **My calls (owner to check while reading):**
-- The job takes goal slot 0 and counts toward the jackpot; 60 🐾 + postcard; +20 on a job's first completion ever.
+- The job pays 60 🐾 + postcard; +20 on a job's first completion ever; the jackpot stays "all three extras".
 - Reef jobs replace the Reef's errand of the day (errand code kept behind a switch).
 - Docks and Woods jobs from the first walk there.
 - The premise goes on the existing Ready card, not a new card.
@@ -265,16 +281,16 @@ Ending: the elders eat and share tongues with her.
 
 A reviewer read this doc as the builder. Its questions, and the answers (all my calls unless marked):
 
-1. **The job is a real goal object.** `{ id: <job id>, type: 'job', job: true, text: <job name>, target: <step count>, progress: <steps done>, done }`. No discovery award ever has type `'job'`, so `goals.note()` never advances it; the job engine advances it through a new `goals.setJob(progress)` and gets back the same `{completed, jackpot}` result shape so `applyGoalResult` pays and celebrates as for any goal. Jackpot logic (`goals.every(done)`) is unchanged.
-2. **Resume.** `restoreGoals` learns to rebuild a saved `job: true` row from the place's recipe list (by id) instead of `GOAL_POOL`; an unknown job id drops the job for that walk (falls back to the rolled goal) rather than crashing. Job step state is saved beside it (§12).
-3. **Rooms.** In a place with a job: slot 0 = job, slot 1 = the duo goal (replacing the first random goal), slot 2 = random. In places without a job (or with `?jobs` off) rooms keep today's behaviour exactly. Still exactly three `walkRng` draws.
+1. **The job is its own object, not a goal.** (Revised after the owner chose the job-box layout, §6.) `session.job` holds the recipe id, the step index and the step's state; the goals object is untouched (three draws, `note()`, jackpot, duo goal all as today). The HUD gets a job-box mode that `session.job` drives; `hud.setGoals` keeps drawing the extras when no job is running.
+2. **Resume.** Goals resume exactly as today. The job resumes from its own saved block (§12); an unknown job id drops the job for that walk rather than crashing.
+3. **Rooms.** Unchanged from today for the goals (duo goal in slot 0 of the extras). The job is shared as in §11.
 4. **Sound is never the only cue.** Validation requires every `handoff` and every `beacon` to include a **sight** component; sound is an extra. Muted play must pass the blind test with pictures alone. Examples: D2's rattle comes with a tin can wobbling and dust puffing at the alley mouth; W1's mew comes with the mother cat walking to the trailhead and staring down the trail, and ferns twitching at the hollow.
 5. **Who the characters are.** Job NPCs reuse existing models: cats from the cat body (any coat; kittens at the Ribbonkit kitten scale), people from the shared people kit (the Docks already loads it, so the fishmonger is a people-kit figure with a head-turn), rats/mice/fish from the critter kit, Reef creatures from their existing models. Small Docks props (sardine crate, key, barge cabin door with a tiny interior) are inside the Docks budget. The Woods and Reef get no new static geometry.
 6. **The cat notices.** `aimHead` gains a separate `notice` mode (allowed while walking at stalk/walk speed, may look down) without changing the existing `follow`/`requestPet` behaviour, which keeps its tests. Ears get a new aim blend in the animator. Both are tested on all breeds including Hagrid (a hen: ears are skipped).
 7. **Reef entry.** "Story finished" = the same check the errand uses (`normalize(state.reef).step >= STEP.done`). When a Reef walk has a job, the errand of the day is simply not created (one check where the Reef's story life builds the errand), so its once-a-walk log key is never used. `?jobs=0` restores the errand.
 8. **Reef reuse.** R2's sea-glass is a job carryable placed at one sea-glass spot (not the collectible itself, which stays collectible). R3's "glowfish" are the errand's fish-school mover recoloured to glow (no new mesh); the ending reuses `world/reefparade.js` `paradeAt(k)` shortened.
 9. **Saved state** follows the existing per-place state pattern (`state.reef`-style field per place, sanitiser in `progression.js`, union/max in `catmerge.js`). Bump the save version only if that pattern requires it.
-10. **Reward total.** A finished job pays **60 🐾 in all**: the goal row's normal 15 plus a `placejob` award of 45. First completion of a job ever: +20. (Errands paid 25; the bigger payout is intended.)
+10. **Reward total.** A finished job pays **60 🐾** (`placejob`), +20 on a job's first completion ever. It is not a goal, so no goal award is added on top.
 11. **W2.** The rival's scent uses the rival clan's existing colour. The lurking Moor cat stands inside the Woods (x 40, z −45; Woods bounds are ±50), so no border-crossing machinery is involved; it leaves past the posts as scenery.
 12. **W1 needs the Woods' south strip,** which exists only with "bigger areas" on (on by default in browsers and the app; `?grow=0` turns it off). With the strip off, W1 is left out of the Woods' rotation.
 
