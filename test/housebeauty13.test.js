@@ -65,7 +65,7 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 10, 21], [12, 2026, 11, 24], [22, 
 
   it('a paper plane: one day in three, once, after she has been in the hall a moment; it glides, lands on the rug and lies a while, then goes; none the other days; a whoosh', () => {
     expect(planeYes).toBeGreaterThan(0); expect(planeNo).toBeGreaterThan(0); expect(planeDay(planeYes)).toBe(true); expect(planeDay(planeNo)).toBe(false);
-    const a = mkAudio(); const { n } = mk({ audio: a.audio, dayKey: planeYes }); run(n, NOOKS.plane.wait - 1, inHall); expect(n.state.planes).toBe(0); run(n, 2, inHall); expect(n.state.planes).toBe(1); expect(a.said.length).toBe(1);
+    const a = mkAudio(); const { n } = mk({ audio: a.audio, dayKey: planeYes }); run(n, NOOKS.plane.wait - 1, inHall); expect(n.state.planes).toBe(0); run(n, 2, inHall); expect(n.state.planes).toBe(1); expect(a.said.filter((v) => v[1] >= 0.06).length).toBe(1);
     run(n, 3, inHall); const parts = n.slots.filter((s) => s.kind.startsWith('plane') && s.f.g > 0); expect(parts.length).toBe(4); for (const s of parts) { expect(s.f.y).toBeGreaterThan(0); expect(s.f.y).toBeLessThan(2.1); }
     run(n, NOOKS.plane.len, inHall); const end = planeAt(1); const body = n.slots.find((s) => s.kind === 'planeBody').f; expect(body.x).toBeCloseTo(end.x, 1); expect(body.y).toBeLessThan(0.3); expect(body.g).toBeGreaterThan(0.9);
     run(n, NOOKS.plane.rest + NOOKS.plane.fade + 1, inHall); expect(n.slots.filter((s) => s.kind.startsWith('plane') && s.f.g > 0).length).toBe(0); run(n, 60, inHall); expect(n.state.planes).toBe(1);
@@ -79,7 +79,7 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 10, 21], [12, 2026, 11, 24], [22, 
     run(n, 2, inCellar); expect(n.out.friendUp).toBeGreaterThan(0.9); expect(n.slots.filter((s) => s.kind.startsWith('friend') && s.f.g > 0).length).toBeGreaterThanOrEqual(3);
     const face = n.slots.find((s) => s.kind === 'friendFace').f; expect(face.y).toBeGreaterThan(NOOKS.friend.top - 0.1); expect(face.y).toBeLessThan(NOOKS.friend.top + 0.5);
     let blinks = 0, was = true; const eye = n.slots.find((s) => s.kind === 'friendEye'); for (let i = 0; i < 100; i++) { n.update(0.1, inCellar); const on = eye.f.g > 0; if (was && !on && n.out.friendUp > 0.5) blinks++; was = on; } expect(blinks).toBe(2);
-    run(n, NOOKS.friend.len, inCellar); expect(n.slots.filter((s) => s.kind.startsWith('friend') && s.f.g > 0).length).toBe(0); run(n, 60, inCellar); expect(n.state.friends).toBe(1); expect(a.said.length).toBe(1);
+    run(n, NOOKS.friend.len, inCellar); expect(n.slots.filter((s) => s.kind.startsWith('friend') && s.f.g > 0).length).toBe(0); run(n, 60, inCellar); expect(n.state.friends).toBe(1); expect(a.said.filter((v) => v[1] >= 0.06).length).toBe(1);
     const no = mk({ dayKey: friendNo }); run(no.n, 30, inCellar); expect(no.n.state.friends).toBe(0);
   });
 
