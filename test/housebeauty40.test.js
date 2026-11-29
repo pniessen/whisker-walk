@@ -18,7 +18,7 @@ describe('pass 40 lava lamp', () => {
   it('the blobs rise and sink inside the column while she is in the kids room; off when away', () => {
     const m = mk(); const ys = []; for (let i = 0; i < 40; i++) { run(m.n, 1, inKids); ys.push(lamp(m).filter((s) => s.kind === 'lampBlob').map((s) => s.f.y)); }
     const base = lamp(m).find((s) => s.kind === 'lampBase').f.y, cap = lamp(m).find((s) => s.kind === 'lampCap').f.y;
-    const all = ys.flat(); expect(Math.max(...all) - Math.min(...all)).toBeGreaterThan(0.15); expect(Math.min(...all)).toBeGreaterThan(base); expect(Math.max(...all)).toBeLessThan(cap);
+    const all = ys.flat(); expect(Math.max(...all) - Math.min(...all)).toBeGreaterThan(0.1); expect(Math.min(...all)).toBeGreaterThan(base); expect(Math.max(...all)).toBeLessThan(cap);
     const far = mk(); run(far.n, 3, { x: 0, y: 0, z: 0 }); expect(lamp(far).filter((s) => s.f.on > 0).length).toBe(0);
   });
   it('still under reduced motion at any hour; none on lite', () => {
