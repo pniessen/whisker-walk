@@ -303,13 +303,27 @@ export const MANTIS = Object.freeze({ cycle: 14, strike: 9, scare: 2.2, x: LAVEN
 export const SNAKE_AT = MANTIS_AT + MANTIS_DOTS, SNAKE_DOTS = 13;
 export const ROLL_SNAKE = 0.25;
 // pass 40: a rare sparrow dust-bathing on a bare patch of the south lawn, and a rare bat asleep under the shed's eave; slots follow the snake's
-export const DUST_AT = SNAKE_AT + SNAKE_DOTS, DUST_DOTS = 12, ROOST_AT = DUST_AT + DUST_DOTS, ROOST_DOTS = 13;
+export const DUST_AT = SNAKE_AT + SNAKE_DOTS, DUST_DOTS = 12, ROOST_AT = DUST_AT + DUST_DOTS, ROOST_DOTS = 13, ROOST_END = ROOST_AT + ROOST_DOTS;
 export const ROLL_DUST = 0.25, ROLL_ROOST = 0.25;
 // pass 41: a rare fox cub that trots across the south lawn at dusk and dawn, sniffs, looks up and trots on; its slots follow the roosting bat's
-export const FOX_AT = ROOST_AT + ROOST_DOTS, FOX_DOTS = 12, ROLL_FOX = 0.2;
+export const FOX_AT = ROOST_END, FOX_DOTS = 12, FOX_END = FOX_AT + FOX_DOTS, ROLL_FOX = 0.2;
 // pass 42: a rare grey heron that stands on the fountain's north rim by day, turns its head, now and then strikes down at the water and comes up with a fish; flies off if she comes close
-export const HERON_AT = FOX_AT + FOX_DOTS, HERON_DOTS = 14, ROLL_HERON = 0.2;
-export const LIVING_COUNT = HERON_AT + HERON_DOTS;
+// (pass 43: a long S-neck of 4 dots, a thin dark crest line, two stilt legs of 2 dots each: 18 dots; the head is dot HERON_HEAD)
+export const HERON_AT = FOX_END, HERON_DOTS = 18, HERON_END = HERON_AT + HERON_DOTS, HERON_HEAD = 11, ROLL_HERON = 0.2;
+// pass 43: a rare magpie lands on the shed's flat roof by day, cocks its head, hops to a shiny bead, picks it up and flies off with it
+export const MAGPIE_AT = HERON_END, MAGPIE_DOTS = 12, ROLL_MAGPIE = 0.2;
+export const LIVING_COUNT = MAGPIE_AT + MAGPIE_DOTS;
+export const MAGPIE = Object.freeze({ x: P.SHED.x - 1.3, z: P.SHED.z + 0.5, y: P.SHED.roof + 0.1, cycle: 36, land: 2.5, hop: 9, pick: 10.5, up: 12, fly: 14, gone: 16.5, reach: 1.0, scare: 3.6 });
+/** the magpie: x/y/z offsets from its stand, head 0 (up) to 1 (down at the bead), cock (head tilt), bob (tail), carry 0/1 (bead in the beak), bead 0..1 (the bead on the roof), vis; still: standing, bead at its feet */
+export function magpieAt(clock, still = false) {
+  const c = MAGPIE;
+  if (still) return { x: 0, y: 0, head: 0, cock: 0, bob: 0, carry: 0, bead: 1, vis: 1 };
+  const t = ((clock % c.cycle) + c.cycle) % c.cycle, l = 1 - sst(t / c.land), hk = sst((t - c.hop) / 1.4), f = sst((t - c.fly) / (c.gone - c.fly));
+  const hopY = t > c.hop && t < c.pick ? 0.14 * Math.abs(Math.sin((t - c.hop) * 3.4)) : 0;
+  const head = t < c.pick ? 0 : t < c.up ? sst((t - c.pick) / 0.5) * (1 - sst((t - c.up + 0.7) / 0.7)) : 0;
+  return { x: -3.2 * l + c.reach * hk + 5 * f, y: 1.3 * l + hopY + 2.2 * f, head, cock: t > c.land && t < c.hop ? Math.sin(t * 2.1) : 0, bob: t > c.land && t < c.fly ? Math.sin(t * 3.3) : 0,
+    carry: t >= c.pick + 0.4 && t < c.gone ? 1 : 0, bead: t < c.pick + 0.4 ? 1 : t > c.cycle - 2 ? sst((t - c.cycle + 2) / 2) : 0, vis: t < c.gone ? 1 : 0 };
+}
 export const HERON = Object.freeze({ cycle: 34, strike: 9, down: 0.5, hold: 1.1, up: 1.1, gulp: 3, scare: 3.4, dz: 2.5 });
 /** the heron's neck: s 0 (standing tall) to 1 (head down at the water), fish 0/1 (a fish in the beak), gulp 0..1 (swallowing), turn (head sway); still: standing tall */
 export function heronAt(clock, still = false) {
@@ -570,11 +584,11 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const gloveOn = roll('gloves', 64, ROLL_GLOVES);
   const snakeOn = roll('snake', 67, ROLL_SNAKE);
   const dustOn = roll('dust', 68, ROLL_DUST);
-  const roostOn = roll('roost', 69, ROLL_ROOST), foxOn = roll('fox', 70, ROLL_FOX), heronOn = roll('heron', 71, ROLL_HERON);
+  const roostOn = roll('roost', 69, ROLL_ROOST), foxOn = roll('fox', 70, ROLL_FOX), heronOn = roll('heron', 71, ROLL_HERON), magpieOn = roll('magpie', 72, ROLL_MAGPIE);
   const mantisOn = roll('mantis', 66, ROLL_MANTIS);
   const perchOn = roll('perch', 65, ROLL_PERCH);
   const kingOn = roll('king', 60, ROLL_KING);
-  Object.assign(st, { heron: heronOn, fox: foxOn, dust: dustOn, roost: roostOn, snake: snakeOn, mantis: mantisOn, gloves: gloveOn, perch: perchOn, emerge: emergeOn, wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn, king: kingOn, sip: sipOn, hummer: hummerOn });
+  Object.assign(st, { magpie: magpieOn, heron: heronOn, fox: foxOn, dust: dustOn, roost: roostOn, snake: snakeOn, mantis: mantisOn, gloves: gloveOn, perch: perchOn, emerge: emergeOn, wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn, king: kingOn, sip: sipOn, hummer: hummerOn });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -1729,12 +1743,29 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         const e = 0.97, s = ha.s, lp = (a, b) => (a + (b - a) * s) * m, G = [0.55, 0.62, 0.7], PL = [0.93, 0.93, 0.9], YL = [0.95, 0.75, 0.2];
         const dot = (f, h, c, sz, w = 0) => put(j++, cx + 0.1 * ha.turn * w, y0 + lp(f[1], h[1]), cz + lp(f[0], h[0]), c, e, sz); // an upper dot: (forward, up) standing and striking
         put(j++, cx, y0 + 0.85 * m, cz - 0.1 * m, G, e, 0.75); put(j++, cx + 0.12, y0 + 0.82 * m, cz - 0.12 * m, [0.38, 0.45, 0.55], e, 0.32); put(j++, cx, y0 + 0.72 * m, cz - 0.55 * m, [0.4, 0.46, 0.55], e, 0.2); // the body, the darker wing, the tail
-        put(j++, cx + 0.04, y0 + 0.1, cz - 0.03, [0.9, 0.72, 0.25], e, 0.12); put(j++, cx + 0.04, y0 + 0.3, cz - 0.03, [0.9, 0.72, 0.25], e, 0.12); // the long thin yellow leg
-        dot([0.2, 1.15], [0.4, 1.0], PL, 0.42); dot([0.05, 1.4], [0.85, 0.75], PL, 0.36); dot([0.15, 1.62], [1.15, 0.35], PL, 0.34); // the S-curved neck
-        dot([0.3, 1.78], [1.3, 0.0], PL, 0.4, 1); dot([0.2, 1.84], [1.2, 0.08], [0.1, 0.1, 0.14], 0.18, 1); // the head and its black crest
+        for (const lx of [-0.1, 0.1]) { put(j++, cx + lx, y0 + 0.1, cz - 0.03, [0.9, 0.72, 0.25], e, 0.1); put(j++, cx + lx, y0 + 0.34, cz - 0.03, [0.9, 0.72, 0.25], e, 0.1); } // two long thin yellow stilt legs, two dots each
+        dot([0.2, 1.0], [0.3, 0.95], PL, 0.38); dot([-0.06, 1.2], [0.6, 0.85], PL, 0.33); dot([0.14, 1.4], [0.95, 0.6], PL, 0.3); dot([0.24, 1.6], [1.15, 0.35], PL, 0.3); // the long S-curved neck, four dots: bowed forward, back, forward
+        dot([0.32, 1.78], [1.3, 0.0], PL, 0.38, 1); // the head
+        dot([0.22, 1.85], [1.2, 0.1], [0.1, 0.1, 0.14], 0.1, 1); dot([0.1, 1.83], [1.1, 0.14], [0.1, 0.1, 0.14], 0.07, 1); // the thin dark crest line trailing back
         dot([0.5, 1.74], [1.5, -0.1], YL, 0.14, 1); dot([0.66, 1.7], [1.68, -0.2], YL, 0.11, 1); // the long yellow beak
         if (lite) hide(j++); else dot([0.37, 1.8], [1.37, 0.03], ink, 0.08, 1); // an eye
         if (ha.fish > 0.5) dot([0.8, 1.68], [1.84, -0.28], [0.85, 0.9, 0.95], 0.2 * (1 - 0.7 * ha.gulp), 1); else hide(j++); // the silver fish in its beak
+      }
+    }
+    // ---- pass 43: a rare magpie on the shed's flat roof by day (not in rain or with her close): lands, cocks its head, tail bobbing, hops to a shiny bead, picks it up and flies off with it (reduced motion: standing by the bead)
+    {
+      const M = MAGPIE, ma = magpieAt(clock, still), wet = !still && rain > 0.3, near = !still && cat ? Math.hypot(cat.x - P.SHED.x, cat.z - P.SHED.z) < M.scare : false;
+      if (!(magpieOn && (still || (day && !wet)) && !near && ma.vis)) { for (let q = 0; q < MAGPIE_DOTS; q++) hide(j++); }
+      else {
+        const e = 0.97, x = M.x + ma.x, y = M.y + ma.y, z = M.z, up = ma.y > 0.25 ? Math.sin(clock * 18) : 0, K = [0.07, 0.08, 0.14], TL = [0.1, 0.35, 0.35], BL = [0.1, 0.3, 0.5], WH = [0.97, 0.97, 0.94];
+        const hx = x + 0.14 + 0.1 * ma.head, hy = y + 0.25 - 0.2 * ma.head;
+        put(j++, x, y + 0.16, z, K, e, 0.34); put(j++, x + 0.05, y + 0.1, z + 0.06, WH, e, 0.2); // the black body and its white belly
+        put(j++, x - 0.04, y + 0.2 + 0.08 * up, z + 0.1, BL, e, 0.2); put(j++, x + 0.03, y + 0.21 + 0.08 * up, z + 0.14, WH, e, 0.09); // the blue wing with its white patch
+        put(j++, hx, hy + 0.01 * ma.cock, z, K, e, 0.17); put(j++, hx + 0.1, hy - 0.01, z, K, e, 0.08); // the head (it cocks) and the stout beak
+        if (lite) hide(j++); else put(j++, hx + 0.03, hy + 0.03, z + 0.08, WH, e, 0.04); // a bright eye
+        for (let k = 0; k < 3; k++) put(j++, x - 0.2 - 0.12 * k, y + 0.17 + 0.04 * k + 0.03 * ma.bob * (k + 1), z, k === 0 ? TL : k === 1 ? BL : [0.25, 0.15, 0.45], e, 0.17 - 0.02 * k); // the long glossy tail, bobbing
+        if (ma.y > 0.25) hide(j++); else put(j++, x + 0.02, y + 0.04, z, K, e, 0.06); // the legs, tucked in flight
+        if (ma.carry) put(j++, x + 0.34, y + 0.23, z, [0.95, 0.97, 1], e, 0.09); else put(j++, M.x + M.reach + 0.46, M.y + 0.03, z, [0.95, 0.97, 1], e * (ma.bead > 0.05 ? 0.8 + 0.2 * (still ? 1 : Math.sin(clock * 5)) : 0), 0.09); // the shiny bead: in the beak, or glinting on the roof
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
