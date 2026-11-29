@@ -234,7 +234,7 @@ export function hostileSeed(walkStamp, name) {
 // retained generator: a retained one would make the answer depend on how
 // many times it had been called, which is the lazy-consumer bug this whole
 // construction exists to avoid.
-export function rollHostile(walkStamp, name, { charmer = false } = /** @type {any} */ ({})) {
+export function rollHostile(walkStamp, name, { charmer = false } = {}) {
   return mulberry32(hostileSeed(walkStamp, name))() < chanceWith(charmer);
 }
 
@@ -303,7 +303,7 @@ export function isHostilityImmune(state, name) {
 // Callers are still responsible for the strays-only rule: never the named family
 // pets and never ghost visitors. That guard belongs at the call site,
 // because this module has no way to tell one cat object from another.
-export function shouldTurnHostile(state, name, walkStamp, { forgivenThisWalk = false } = /** @type {any} */ ({})) {
+export function shouldTurnHostile(state, name, walkStamp, { forgivenThisWalk = false } = {}) {
   if (!isGrudgeName(name)) return false;
   if (forgivenThisWalk) return false;
   if (bearsGrudge(state, name)) return false;      // already cross; nothing to roll for
