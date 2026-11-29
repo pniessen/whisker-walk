@@ -130,7 +130,7 @@ export function createCatActor(ctx, { breed = 'tabby', coat, scale = 1, at, yaw 
 }
 
 // ---- the person ---------------------------------------------------------------------
-const _look = new THREE.Vector3();
+let _look = null; // made on first use: THREE is injected after this module loads (a top-level `new THREE.Vector3()` throws when the walk imports the chunk)
 export function createPersonActor(ctx, { kind = 'adult', at, yaw = 0 } = {}) {
   const crowd = typeof ctx?.people === 'function' ? (ctx.people = ctx.people()) : ctx?.people;
   if (!crowd?.buildSpot) throw new Error('createPersonActor needs ctx.people (the people factory)');
@@ -181,7 +181,7 @@ export function createPersonActor(ctx, { kind = 'adult', at, yaw = 0 } = {}) {
       crowd.applyPose(person, dt);
       // the stamp of a shoo: the figure drops a little, three times a second
       person.figure.position.y = shooT > 0 && !spec.reducedMotion ? -0.03 * Math.max(0, Math.sin(shooT * Math.PI * 6)) : 0;
-      gazeOpts.target = look ? _look.set(look.x, look.y ?? group.position.y + person.look.height * 0.9, look.z) : null;
+      gazeOpts.target = look ? (_look ??= new THREE.Vector3()).set(look.x, look.y ?? group.position.y + person.look.height * 0.9, look.z) : null;
       crowd.stepGaze(person, gaze, dt, t, gazeOpts);
     },
     dispose() {
