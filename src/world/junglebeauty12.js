@@ -15,9 +15,9 @@ import * as P from './jungleplan.js';
 import { paint } from './jungleparts.js';
 import { tri3 } from './junglebeauty4.js';
 import { rungOf } from './junglesparkle.js';
+import { hash } from './junglebeauty14.js';
 
 const TAU = Math.PI * 2;
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 export const AFTER = Object.freeze({ drops: Object.freeze({ high: 26, low: 15, lite: 7 }), ring: 8, span: 9, box: 5, fall: 0.6, hang: 0.5, land: 0.8, startAt: 0.3, stopAt: 0.04 });
 const PER = 1 + AFTER.ring; // points per drop: the bead (or falling drop), then its ring on the ground

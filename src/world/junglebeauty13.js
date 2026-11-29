@@ -21,13 +21,12 @@ import { creaturePlan } from './junglebeauty5.js';
 import { beauty2Plan } from './junglebeauty2.js';
 import { bus } from '../events.js';
 import { createRoomSlots, drawRoomCells, slotCount, slothSite, ROWS } from './junglebeauty15.js';
+import { createSlots18, drawCells18, count18 } from './junglebeauty18.js'; // pass 18: the dusk bat, the drifting leaf, the rare shooting star
 import { createSlots17, drawCells17, count17 } from './junglebeauty17.js'; // pass 17: the gecko, the leaping fish, the leaf-cutter ants, the rare morpho
 import { createSlots16, drawCells16, count16 } from './junglebeauty16.js'; // pass 16: the web, the snail, the dragonfly, the macaws' crossing
-import { V14, festivalOf, festPlan, eveningOf, twinkle, chorusAt, fungusPulse, CHIME_AT, onBridge } from './junglebeauty14.js';
+import { V14, sst as sstep, hash, festivalOf, festPlan, eveningOf, twinkle, chorusAt, fungusPulse, CHIME_AT, onBridge } from './junglebeauty14.js';
 
 const TAU = Math.PI * 2;
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const sstep = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const ease = (v, tgt, dt, rate) => v + (tgt - v) * (1 - Math.exp(-Math.max(0, dt) * rate));
 
 /** The date's season in the canopy: 'spring' (Mar-May), 'summer' (Jun-Aug), 'autumn' (Sep-Nov), 'winter' (Dec-Feb). Pure. */
@@ -81,10 +80,10 @@ function atlas() {
   const poly = (pts, col) => { x.fillStyle = col; x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]); x.closePath(); x.fill(); };
   const line = (a, b, col, w) => { x.strokeStyle = col; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); };
   const blob = (cx, cy, r, col, a) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); };
-  at(CELL.toucan, () => { line([14, 44], [4, 54], '#2a2a34', 5); ell(24, 36, 14, 9, '#26262e', -0.25); ell(36, 34, 7, 7, '#f6f0dc'); ell(40, 24, 7, 7, '#26262e'); poly([[44, 19], [60, 24], [58, 33], [45, 31]], '#f0902a'); poly([[44, 19], [60, 24], [59, 26], [45, 23]], '#f5d84a'); poly([[56, 24], [60, 24], [58, 33], [55, 32]], '#c4452a'); ell(42, 23, 2.2, 2.2, '#fff'); ell(42.5, 23, 1.2, 1.2, '#101018'); ell(40, 29, 3, 2, '#f5d84a'); line([26, 44], [26, 52], '#d8c878', 2); line([32, 44], [32, 52], '#d8c878', 2); });
-  at(CELL.monkey, () => { x.strokeStyle = '#6a4024'; x.lineWidth = 3.5; x.lineCap = 'round'; x.beginPath(); x.moveTo(12, 34); x.bezierCurveTo(2, 28, 4, 12, 14, 14); x.stroke(); ell(28, 34, 15, 8, '#7a4a2a'); ell(34, 33, 8, 5, '#8c5c36'); for (const lx of [16, 22, 34, 40]) line([lx, 38], [lx + (lx < 28 ? -1 : 1), 52], '#5a361e', 4); ell(46, 26, 7, 7, '#7a4a2a'); ell(48, 28, 4.5, 4, '#e8c49a'); ell(49, 25, 1.4, 1.4, '#101010'); ell(41, 21, 3, 3, '#7a4a2a'); ell(45, 29.5, 1, 1, '#4a2a18'); });
+  at(CELL.toucan, () => { line([14, 44], [4, 54], '#2a2a34', 5); ell(24, 36, 14, 9, '#26262e', -0.25); ell(36, 34, 7, 7, '#f6f0dc'); ell(40, 24, 7, 7, '#26262e'); poly([[44, 19], [60, 24], [58, 33], [45, 31]], '#f0902a'); poly([[44, 19], [60, 24], [59, 26], [45, 23]], '#f5d84a'); ell(42, 23, 2.2, 2.2, '#fff'); ell(42.5, 23, 1.2, 1.2, '#101018'); line([26, 44], [26, 52], '#d8c878', 2); line([32, 44], [32, 52], '#d8c878', 2); });
+  at(CELL.monkey, () => { x.strokeStyle = '#6a4024'; x.lineWidth = 3.5; x.lineCap = 'round'; x.beginPath(); x.moveTo(12, 34); x.bezierCurveTo(2, 28, 4, 12, 14, 14); x.stroke(); ell(28, 34, 15, 8, '#7a4a2a'); ell(34, 33, 8, 5, '#8c5c36'); for (const lx of [16, 22, 34, 40]) line([lx, 38], [lx + (lx < 28 ? -1 : 1), 52], '#5a361e', 4); ell(46, 26, 7, 7, '#7a4a2a'); ell(48, 28, 4.5, 4, '#e8c49a'); ell(49, 25, 1.4, 1.4, '#101010'); ell(41, 21, 3, 3, '#7a4a2a'); });
   at(CELL.z, () => { x.fillStyle = '#fff'; x.font = 'bold 40px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.strokeStyle = 'rgba(40,60,120,0.8)'; x.lineWidth = 6; x.strokeText('z', 32, 34); x.fillText('z', 32, 34); });
-  at(CELL.capy, () => { ell(28, 38, 21, 12, '#8c6a42'); ell(26, 34, 15, 7, '#9c7a50'); for (const lx of [14, 22, 36, 44]) poly([[lx - 3, 44], [lx + 3, 44], [lx + 2, 56], [lx - 2, 56]], '#6a4c2c'); ell(51, 33, 9, 8, '#8c6a42'); ell(57, 36, 5, 5, '#6a4c2c'); ell(46, 26, 2.5, 3, '#6a4c2c'); ell(52, 29, 1.6, 1.6, '#101010'); ell(59, 35, 1.2, 1.2, '#2a1a10'); });
+  at(CELL.capy, () => { ell(28, 38, 21, 12, '#8c6a42'); ell(26, 34, 15, 7, '#9c7a50'); for (const lx of [14, 22, 36, 44]) poly([[lx - 3, 44], [lx + 3, 44], [lx + 2, 56], [lx - 2, 56]], '#6a4c2c'); ell(51, 33, 9, 8, '#8c6a42'); ell(57, 36, 5, 5, '#6a4c2c'); ell(52, 29, 1.6, 1.6, '#101010'); });
   at(CELL.butterfly, () => { ell(20, 26, 12, 15, '#f08a28', -0.4); ell(44, 26, 12, 15, '#f08a28', 0.4); ell(22, 42, 8, 9, '#e8b838', 0.5); ell(42, 42, 8, 9, '#e8b838', -0.5); ell(20, 22, 4, 5, '#3a2210', -0.4); ell(44, 22, 4, 5, '#3a2210', 0.4); ell(32, 32, 2.6, 13, '#2a1a10'); line([32, 20], [26, 10], '#2a1a10', 1.5); line([32, 20], [38, 10], '#2a1a10', 1.5); });
   at(CELL.hummer, () => { ell(30, 34, 12, 6, '#2fae6a', -0.3); ell(40, 31, 5, 5, '#c8203a'); ell(36, 33, 5, 4, '#e8f0e0'); poly([[44, 30], [62, 28], [44, 33]], '#2a2a2a'); ell(41, 29.5, 1.2, 1.2, '#101010'); poly([[18, 36], [6, 46], [20, 40]], '#1a6a40'); ell(26, 22, 12, 4, 'rgba(230,250,255,0.75)', -0.7); ell(32, 20, 11, 3.5, 'rgba(230,250,255,0.55)', -0.3); });
   at(CELL.feeder, () => { line([32, 6], [32, 18], '#6a5a3a', 2); ell(32, 34, 11, 16, 'rgba(255,255,255,0.35)'); ell(32, 38, 9, 11, '#d83a40'); ell(32, 22, 5, 3, '#8a8a90'); ell(32, 54, 10, 3, '#f0c020'); ell(32, 54, 2.5, 1.5, '#8a2a20'); });
@@ -101,9 +100,9 @@ function atlas() {
   at(CELL.spark, () => { blob(32, 32, 14, '255,255,255', 0.9); line([32, 6], [32, 58], 'rgba(255,255,255,0.8)', 2.2); line([6, 32], [58, 32], 'rgba(255,255,255,0.8)', 2.2); });
   at(CELL.star, () => { blob(32, 32, 31, '255,226,110', 0.55); const sp = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5; const r = i % 2 ? 11 : 27; sp.push([32 + Math.cos(a) * r, 33 + Math.sin(a) * r]); } poly(sp, '#fff1a0'); x.strokeStyle = '#e8a41e'; x.lineWidth = 2.2; x.lineJoin = 'round'; x.beginPath(); x.moveTo(sp[0][0], sp[0][1]); for (let i = 1; i < 10; i++) x.lineTo(sp[i][0], sp[i][1]); x.closePath(); x.stroke(); ell(32, 33, 6, 6, '#fffdf0'); });
   at(CELL.leaf, () => { ell(32, 32, 12, 25, '#ffffff', 0.5); line([18, 52], [46, 12], 'rgba(40,40,10,0.45)', 2); line([32, 32], [42, 36], 'rgba(40,40,10,0.3)', 1.5); line([32, 32], [22, 26], 'rgba(40,40,10,0.3)', 1.5); });
-  at(CELL.lantern, () => { blob(32, 36, 30, '255,255,255', 0.28); line([32, 2], [32, 12], '#4a3220', 2); poly([[22, 12], [42, 12], [38, 17], [26, 17]], '#5a3a22'); ell(32, 34, 13, 15, '#f2f2f2'); ell(32, 34, 7, 10, 'rgba(255,255,255,0.45)'); line([32, 19], [32, 49], 'rgba(90,40,20,0.4)', 1.6); line([20, 34], [44, 34], 'rgba(90,40,20,0.3)', 1.4); poly([[24, 48], [40, 48], [37, 53], [27, 53]], '#5a3a22'); line([32, 53], [32, 61], '#c89a40', 2.2); });
+  at(CELL.lantern, () => { blob(32, 36, 30, '255,255,255', 0.28); line([32, 2], [32, 12], '#4a3220', 2); poly([[22, 12], [42, 12], [38, 17], [26, 17]], '#5a3a22'); ell(32, 34, 13, 15, '#f2f2f2'); ell(32, 34, 7, 10, 'rgba(255,255,255,0.45)'); line([20, 34], [44, 34], 'rgba(90,40,20,0.3)', 1.4); poly([[24, 48], [40, 48], [37, 53], [27, 53]], '#5a3a22'); line([32, 53], [32, 61], '#c89a40', 2.2); });
   at(CELL.arm, () => { x.strokeStyle = '#6a4024'; x.lineWidth = 8; x.lineCap = 'round'; x.beginPath(); x.moveTo(26, 60); x.quadraticCurveTo(34, 40, 32, 22); x.stroke(); ell(32, 17, 7, 7, '#8c5c36'); for (const dx of [-4, 0, 4]) line([32 + dx, 14], [32 + dx * 1.5, 6], '#8c5c36', 2.6); });
-  drawCells16({ at, ell, poly, line, blob, x }); drawCells17({ at, ell, poly, line, blob, x }); drawRoomCells({ at, ell, poly, line, blob, x }); // pass 16 (the web, the snail, the dragonfly); pass 15: the lamp, stove and kettle, the hammock cushion, the herbs, the clock and its pendulum, the journal, the sloth
+  drawCells16({ at, ell, poly, line, blob, x }); drawCells17({ at, ell, poly, line, blob, x }); drawCells18({ at, ell, poly }); drawRoomCells({ at, ell, poly, line, blob, x }); // pass 16 (the web, the snail, the dragonfly); pass 15: the lamp, stove and kettle, the hammock cushion, the herbs, the clock and its pendulum, the journal, the sloth
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; return t;
 }
 
@@ -121,7 +120,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   const fest = festivalOf(holidayDecor, now instanceof Date ? now : (date instanceof Date ? date : new Date()), Q); const FP = festPlan(fest, V14.lanterns[rung]);
   const iFest = iNote + nNote; const iRe = iFest + FP.length; const RI = rung === 'high' ? 0 : rung === 'low' ? 1 : 2;
   const nPar = [2, 2, 1][RI]; const nArm = [2, 1, 1][RI]; const nGl = [3, 2, 1][RI]; const nLf = [4, 3, 1][RI]; const nKn = [2, 1, 1][RI];
-  const iPar = iRe; const iArm = iPar + nPar; const iGl = iArm + nArm; const iLf = iGl + nGl; const iKn = iLf + nLf; const iRoom = iKn + nKn; const iSmall = iRoom + slotCount(rung); const iS17 = iSmall + count16(rung); const iFung = iS17 + count17(rung); // pass 15: the lodge's rooms, the parade and the sloth sit before the fungus (the last slots)
+  const iPar = iRe; const iArm = iPar + nPar; const iGl = iArm + nArm; const iLf = iGl + nGl; const iKn = iLf + nLf; const iRoom = iKn + nKn; const iSmall = iRoom + slotCount(rung); const iS17 = iSmall + count16(rung); const iS18 = iS17 + count17(rung); const iFung = iS18 + count18(rung); // pass 15: the lodge's rooms, the parade and the sloth sit before the fungus (the last slots)
   const FUNG = beauty2Plan().mushrooms.slice().sort((a, b) => Math.hypot(a.x, a.z - 24) - Math.hypot(b.x, b.z - 24)).slice(0, V14.fungus[rung]).map((m) => ({ x: m.x, z: m.z, y: P.jungleY(m.x, m.z) + 0.3 }));
   const SL = slothSite([S.toucan, S.slothAt]);
   const N = iFung + FUNG.length;
@@ -164,6 +163,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   const room = createRoomSlots(iRoom, rung, { put, hide, tint, cell: CELL, st, still: !mo, seed, sloth: SL });
   const small = createSlots16(iSmall, rung, { put, hide, tint, cell: CELL, st, still: !mo, seed });
   const small17 = createSlots17(iS17, rung, { put, hide, tint, cell: CELL, still: !mo, seed });
+  const small18 = createSlots18(iS18, rung, { put, hide, tint, cell: CELL, st, still: !mo, seed });
   const mk = new Float32Array(Math.max(1, nMk) * 4); // where the troop's monkeys are this frame (x, y, z, shown)
   const offs = [bus.on('tip:did', (e) => { if (e && e.id === 'call') st.meowed = true; }), bus.on('pounce:land', () => { st.landed = true; })];
   const noteT = new Float32Array(Math.max(1, nNote)).fill(-9);
@@ -195,7 +195,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     danceUpdate(dt, t, cx, cz, vis.dance * dry);
     // ---- (c) the rainbow in the river's spray
     bowUpdate(dt, t, cx, cz, day, rain, camera);
-    festUpdate(t, day, rain); answerUpdate(dt, t, cx, cz, rain); chorusUpdate(dt, t, day, rain, hush); room.update(t, day, rain, cx, cz); small.update(t, day, rain, cx, cz); small17.update(t, day, rain);
+    festUpdate(t, day, rain); answerUpdate(dt, t, cx, cz, rain); chorusUpdate(dt, t, day, rain, hush); room.update(t, day, rain, cx, cz); small.update(t, day, rain, cx, cz); small17.update(t, day, rain); small18.update(t, day, rain, cx, cz);
     geo.attributes.position.needsUpdate = true; geo.attributes.aA.needsUpdate = true; geo.attributes.aSize.needsUpdate = true; geo.attributes.aCell.needsUpdate = true;
   }
 
@@ -386,7 +386,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   }
 
   return {
-    pts, quarter: Q, sloth: SL, counts: { points: N, room: room.count, small: small.count, small17: small17.count, season: nS, monkeys: nMk, capy: nCap, fire: nFire, notes: nNote }, state: st, sites: S, update, fest, festSlots: FP.length,
+    pts, quarter: Q, sloth: SL, counts: { points: N, room: room.count, small: small.count, small17: small17.count, small18: small18.count, season: nS, monkeys: nMk, capy: nCap, fire: nFire, notes: nNote }, state: st, sites: S, update, fest, festSlots: FP.length,
     dispose() { offs.forEach((f) => f()); scene.remove(pts); geo.dispose(); mat.dispose(); tex.dispose(); },
   };
 }
