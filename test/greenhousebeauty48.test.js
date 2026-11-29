@@ -15,7 +15,7 @@ const H = L.HEN, at = (w, k) => w.get(L.HEN_AT + k);
 
 describe('pass 48 frame', () => {
   it('ends the frame; no clock, random number, playTune or banned word', () => {
-    expect(HA[0]).toBe(L.PEA_END); expect(HA[1]).toBe(L.LIVING_COUNT); expect(L.HEN_DOTS).toBe(16);
+    expect(HA[0]).toBe(L.PEA_END); expect(HA[1]).toBe(L.FISH_AT); expect(L.HEN_DOTS).toBe(16);
     const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
     expect(new Set(w).size).toBe(L.LIVING_COUNT);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
