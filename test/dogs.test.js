@@ -2,6 +2,7 @@ import { test, expect, describe } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument({ measureText: 0 });
 
@@ -227,7 +228,7 @@ describe('each area has exactly one dog', () => {
     }
     const critters = readFileSync(new URL('../src/critters.js', import.meta.url), 'utf8');
     expect(critters).not.toMatch(/type === 'dog'/);
-    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const main = readSource('src/main.js');
     expect(main).not.toMatch(/freezeTime\s*=[^=]/); // main.js only reads it now
     expect(main).not.toContain('You froze on the spot');
   });
@@ -352,7 +353,7 @@ describe('removing the critter dogs shifts no walkRng draw', () => {
     expect(goals).toEqual([
       "  if (goal.type === 'pet') return (areaData.critterSpawns ?? []).some((c) => c.type === 'villager');",
     ]);
-    const walk = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8')
+    const walk = readSource('src/game/walk.js')
       .split('\n').filter((l) => l.includes('critterSpawns') && !l.trim().startsWith('//'));
     expect(walk).toEqual([
       '        areaData.critterSpawns = areaData.critterSpawns.filter((c) => {',

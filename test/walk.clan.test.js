@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { memoryStorage as memStorage } from './helpers/storage.js';
+import { readSource } from './helpers/readsrc.js';
 
 // Clan Edition Task 8: a Legacy walk goes quiet. A Legacy kid whose chosen
 // place is the Woods walks the Neighborhood, solo or in a room, and keeps the
@@ -181,7 +182,7 @@ afterEach(() => { delete globalThis.document; vi.useRealTimers(); });
 // the place it stands in, see test/legacyretire.test.js.)
 describe('a walk in a clan place', () => {
   it('the rival patrol is gated on the edition and the picks', () => {
-    const src = readFileSync('src/game/walk.js', 'utf8');
+    const src = readSource('src/game/walk.js');
     expect(src).toMatch(/const picks = picksOf\(progression\.state\);/);
     expect(src).toMatch(/rivalFor\(areaId, picks\)/);
     expect(src).toMatch(/createRivalPatrol\(scene, areaId, \{\s*picks,/);
@@ -192,7 +193,7 @@ describe('a walk in a clan place', () => {
   });
 
   it('at home there is no hostile patrol (Clan Life Task 5)', () => {
-    const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/walk.js');
     const line = 'const clanHome = clanHomeFor(areaId, progression.state.edition, picks);';
     expect(src).toContain(line);
     expect(src.indexOf(line)).toBeLessThan(src.indexOf("The rival's border and its patrol"));
@@ -203,7 +204,7 @@ describe('a walk in a clan place', () => {
   });
 
   it('the home welcome is gated on the den, comes from homeWelcome and sits on the card (a touch walk toasts it)', () => {
-    const src = readFileSync('src/game/walk.js', 'utf8');
+    const src = readSource('src/game/walk.js');
     expect(src).toMatch(/isDen \? null : homeWelcome\(areaId, progression\.state\)/);
     expect(src).not.toContain('hud.toast(welcome)');
     expect(src).toMatch(/<h1>\$\{CARD_TITLE\[mode\] \?\? CARD_TITLE\.ready\}<\/h1>\s*\$\{welcome \? `<p class="home-welcome">/);
@@ -211,7 +212,7 @@ describe('a walk in a clan place', () => {
   });
 
   it('the dock names the place for the edition', () => {
-    const src = readFileSync('src/game/walk.js', 'utf8');
+    const src = readSource('src/game/walk.js');
     expect(src).toContain('hud.setArea(placeName(areaId, progression.state.edition, CATALOG) || areaData.name)');
   });
 
@@ -243,7 +244,7 @@ describe('a walk in a clan place', () => {
 // Clan Life Part 1, Task 3: the territory's clan in the walk. The harness
 // stops inside the area build, so these are source pins.
 describe('the clan in the walk (source pins)', () => {
-  const src = () => readFileSync('src/game/walk.js', 'utf8');
+  const src = () => readSource('src/game/walk.js');
 
   // "spawns the loners, not tier.strays, and counts the fed cats first" was a
   // pin on walk.js's lines; it is behaviour now, on real walks:
@@ -257,7 +258,7 @@ describe('the clan in the walk (source pins)', () => {
   });
 
   it('joins campMarker to the session literal, never assigned before it exists', () => {
-    const w = readFileSync('src/game/walk.js', 'utf8');
+    const w = readSource('src/game/walk.js');
     const literal = w.indexOf('const session = createSession({');
     expect(w.slice(0, literal)).not.toMatch(/session\.campMarker\s*=/);
     expect(w.slice(literal, literal + 4000)).toMatch(/\bcampMarker,/);
@@ -338,13 +339,13 @@ describe('the clan in the walk (source pins)', () => {
   });
 
   it('a co-walker who leaves the room lets go of the intruder at once', () => {
-    const s = readFileSync('src/game/walk.js', 'utf8');
+    const s = readSource('src/game/walk.js');
     const roster = s.slice(s.indexOf('net.onRoster('), s.indexOf('net.onState('));
     expect(roster).toMatch(/if \(!liveIds\.has\(r\.playerId\)\) \{ remotes\.remove\(r\.playerId\); session\.intruders\.dropHolder\(r\.playerId\); \}/);
   });
 
   it('walk.js builds the fight camera from the area\'s trees only where a fight can happen, and lets it go at the end', () => {
-    const s = readFileSync('src/game/walk.js', 'utf8');
+    const s = readSource('src/game/walk.js');
     const at = s.indexOf('session.fightCam = ');
     expect(at).toBeGreaterThan(s.indexOf('session.clanFight = '));
     const line = s.slice(at, s.indexOf(';\n', at));
@@ -363,7 +364,7 @@ describe('the clan in the walk (source pins)', () => {
   // Its place in the frame (after the fight camera, before the shadows) is
   // test/frameorder.test.js's.
   it('the tree fade shares the trees and lets go at the end', () => {
-    const s = readFileSync('src/game/walk.js', 'utf8');
+    const s = readSource('src/game/walk.js');
     const fade = s.indexOf('session.treeFade = createTreeFade(isDen ? [] : [...occluders, ...findFadeOccluders(scene)], { reducedMotion });');
     expect(fade).toBeGreaterThan(s.indexOf('const occluders = '));
     const end = s.indexOf('session.treeFade?.dispose();');
@@ -373,7 +374,7 @@ describe('the clan in the walk (source pins)', () => {
   });
 
   it("main.js's keydown hands every key to the fight sheet first", () => {
-    const m = readFileSync('src/main.js', 'utf8');
+    const m = readSource('src/main.js');
     const at = m.indexOf("document.addEventListener('keydown', (e) => {");
     expect(at).toBeGreaterThan(-1);
     const body = m.slice(at, m.indexOf('\n  });', at));
@@ -405,7 +406,7 @@ describe('the clan in the walk (source pins)', () => {
 // Border crossings Task 3: the Clan-only posts and footpath (source pins; the
 // harness above stops inside the area build).
 describe('the border dressing in the walk (source pins)', () => {
-  const src = () => readFileSync('src/game/walk.js', 'utf8');
+  const src = () => readSource('src/game/walk.js');
 
   it('is added after the build and before the contact shadows, Clan Edition only', () => {
     const s = src();
@@ -428,7 +429,7 @@ describe('the border dressing in the walk (source pins)', () => {
 
 // Border crossings Task 6: the walk ends with a crossing (source pins).
 describe('a crossing ends the walk the normal way (source pins)', () => {
-  const src = () => readFileSync('src/game/walk.js', 'utf8');
+  const src = () => readSource('src/game/walk.js');
 
   it('endWalk takes { crossTo, ledBy, together } and tolerates a stray argument', () => {
     const s = src();
@@ -458,7 +459,7 @@ describe('a crossing ends the walk the normal way (source pins)', () => {
 
 // Fight moves and scars (Task 8): the wiring (source pins).
 describe('fights teach moves and leave scars (source pins)', () => {
-  const src = () => readFileSync('src/game/walk.js', 'utf8');
+  const src = () => readSource('src/game/walk.js');
 
   it('the clan fight always acts, and scars unless she walks Hagrid, with her owned moves, the record and her measure', () => {
     const s = src();
@@ -501,7 +502,7 @@ describe('fights teach moves and leave scars (source pins)', () => {
     const s = src();
     expect(s).toContain('session.moveLines = progression.takeNewMoves().map(unlockToast);');
     expect(s).not.toMatch(/hud\.toast\(unlockToast\(/);
-    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const main = readSource('src/main.js');
     const on = main.indexOf("bus.on('player:lockchange'");
     const handler = main.slice(on, main.indexOf('});', on));
     expect(handler).toContain('if (session && locked) {');
@@ -521,12 +522,12 @@ describe('fights teach moves and leave scars (source pins)', () => {
   });
 
   it('main.js hands walk.js the hook that re-tracks and re-pushes the profile', () => {
-    const m = readFileSync('src/main.js', 'utf8');
+    const m = readSource('src/main.js');
     expect(m).toMatch(/onScarsChanged: \(\) => \{ rooms\.retrackProfile\(\); pushProfileNow\(\); \}/);
   });
 
   it('ghosts stay unscarred (R12)', () => {
-    expect(readFileSync('src/ghosts.js', 'utf8')).not.toContain('scars');
+    expect(readSource('src/ghosts.js')).not.toContain('scars');
   });
 });
 

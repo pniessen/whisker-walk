@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
+import { neutralise } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -37,7 +38,7 @@ const { createInteractions } = await import('../src/game/interactions.js');
 
 const DT = 1 / 30;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+const read = (p) => neutralise(readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8'));
 const code = (p) => read(p).split('\n').filter((l) => !l.trim().startsWith('//')).map((l) => l.replace(/\/\/.*$/, '')).join('\n');
 const mem = (initial) => memoryStorage(initial, { expose: 'map' });
 const inWater = (area, x, z, margin = 0) => area.waters.some((w) => Math.hypot(x - w.x, z - w.z) < w.r + margin);

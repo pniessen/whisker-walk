@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createBackStack, walkBackAction, padBackAction, posOf, BACK_KEY, attachBackStack } from '../src/ui/backstack.js';
+import { readSource } from './helpers/readsrc.js';
 
 // A tab's history: entries with a state, a cursor, and popstate delivered
 // only when flush() is called (as a browser delivers it later, not inside go()).
@@ -342,8 +343,8 @@ describe('attachBackStack', () => {
 });
 
 describe('wiring', () => {
-  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  const home = readFileSync(new URL('../src/ui/homebase.js', import.meta.url), 'utf8');
+  const main = readSource('src/main.js');
+  const home = readSource('src/ui/homebase.js');
   it('main.js attaches the stack to the home screen and the walk', () => {
     expect(main).toMatch(/attachBackStack\(\{/);
     expect(main).toMatch(/homebase\.depth\(\)/);

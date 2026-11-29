@@ -11,6 +11,7 @@ import { mulberry32 } from '../src/rng.js';
 import { gorgeGround, SHOULDER, CLIFFTOP } from '../src/world/gorgeshape.js';
 import { FLAT_GROUND } from '../src/ground.js';
 import { propsFor } from '../src/propsets.js';
+import { readSource } from './helpers/readsrc.js';
 
 // A scene stand-in — createCritters only ever add()s and remove()s groups, so
 // nothing here needs a real THREE.Scene (same approach as secrets.test.js).
@@ -1063,7 +1064,7 @@ describe('createCritters — the mountain goat (Gorge G9)', () => {
   });
 
   it('walk.js drops the goat on a no-goat Gorge day', () => {
-    const src = readFileSync('src/game/walk.js', 'utf8');
+    const src = readSource('src/game/walk.js');
     expect(src).toMatch(/import \{[^}]*\bgoatForDay\b[^}]*\} from '\.\.\/critters\.js'/);
     expect(src).toMatch(/areaId === 'gorge'\) Object\.assign\(areaData, goatForDay\(areaData, /);
   });

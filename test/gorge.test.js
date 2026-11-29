@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument({ measureText: 0, pointerLock: true });
 
@@ -981,7 +982,7 @@ describe('the Gorge: the climb race', () => {
   });
 
   it('walk.js uses areaData.raceCourse when present, and the daily course otherwise', () => {
-    const src = readFileSync(fileURLToPath(new URL('../src/game/walk.js', import.meta.url)), 'utf8');
+    const src = readSource('src/game/walk.js');
     expect(src).toMatch(/areaData\.raceCourse\s*\?\s*createRace\(scene, areaData\.raceCourse, areaData\.spawn, \{ ground, kind: 'climb', dusk: !!duskLookNow \}\)/);
     expect(src).toMatch(/raceCourse\(walkPois, seedFromCode\(today/);
   });
@@ -1163,7 +1164,7 @@ describe('the Gorge: every random spot stands where a cat can walk', () => {
   });
 
   it('walk.js takes its rain puddles from rainPuddleSpots and hands the critters the area', () => {
-    const walkSrc = readFileSync(fileURLToPath(new URL('../src/game/walk.js', import.meta.url)), 'utf8');
+    const walkSrc = readSource('src/game/walk.js');
     expect(walkSrc).toContain('const extra = rainPuddleSpots(areaData, walkRng);');
     expect(walkSrc).toMatch(/createCritters\(scene, areaData\.critterSpawns, \{[\s\S]*?area: areaData,\n    \}\);/);
   });
@@ -1198,7 +1199,7 @@ describe('the Gorge: rain puddles sit on their own ground', () => {
   });
 
   it('walk.js draws each rain puddle at its spot\'s height', () => {
-    const walkSrc = readFileSync(fileURLToPath(new URL('../src/game/walk.js', import.meta.url)), 'utf8');
+    const walkSrc = readSource('src/game/walk.js');
     expect(walkSrc).toContain('scene.add(puddleProp(p.x, p.z, p.r, p.y))');
   });
 
@@ -1378,7 +1379,7 @@ describe('the Gorge: the Snug Cave\'s cat', () => {
   });
 
   it('walk.js gives the strays the area\'s homes', () => {
-    const walkSrc = readFileSync(fileURLToPath(new URL('../src/game/walk.js', import.meta.url)), 'utf8');
+    const walkSrc = readSource('src/game/walk.js');
     expect(walkSrc).toMatch(/createStrayCats\(scene, areaData, strayCount, strayStream\(roomSeed \?\? soloSeed\), \{[\s\S]*?homes: areaData\.strayHomes \?\? \[\],[\s\S]*?\}\);/);
   });
 });

@@ -10,6 +10,7 @@ import { createDiscoveryLog } from '../src/discoveries.js';
 import { createProgression } from '../src/progression.js';
 import { mulberry32 } from '../src/rng.js';
 import { memoryStorage } from './helpers/storage.js';
+import { readSource } from './helpers/readsrc.js';
 
 const memStorage = () => memoryStorage({}, { removeItem: true });
 
@@ -405,7 +406,7 @@ describe('a seed for a clear day', () => {
 
   it('walk.js rolls the weather first off the walk\'s stream, so the seed\'s first draw is the weather', async () => {
     const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+    const src = readSource('src/game/walk.js').replace(/\/\/.*$/gm, '');
     const made = src.indexOf('const walkRng = mulberry32(roomSeed ?? soloSeed);');
     const rolled = src.indexOf('rollWeather(walkRng)');
     expect(made).toBeGreaterThan(0);

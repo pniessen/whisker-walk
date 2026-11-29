@@ -8,6 +8,7 @@ import { CRITTER_INFO } from '../src/journal.js';
 import { labelFor, hideToastFor } from '../src/game/labels.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage as fakeStorage } from './helpers/storage.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -406,7 +407,7 @@ describe('The Old Docks — the eleventh journal critter', () => {
     expect(labelFor('frog')).toBe('a croaking frog');
     expect(hideToastFor('frog')).toBe('The frog plopped into the bog! 🐸');
     expect(hideToastFor('mouse')).toBe('The mouse dived under cover! 🐭');
-    expect(readFileSync('src/game/walk.js', 'utf8')).toMatch(/onHide:[^\n]*hideToastFor\(/);
+    expect(readSource('src/game/walk.js')).toMatch(/onHide:[^\n]*hideToastFor\(/);
   });
 
   it('gives the goat a display name and its own hide toast', () => {
@@ -554,7 +555,7 @@ describe('The Old Docks — the canal is a water surface', () => {
 // frame wiring is tested by behaviour in test/frameorder.test.js.
 // ---------------------------------------------------------------------------
 describe('the surface wave is actually wired up', () => {
-  const walkSrc = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const walkSrc = readSource('src/game/walk.js');
 
   it('sets the texture tier before any world geometry is built', () => {
     const setTier = walkSrc.indexOf('setTextureTier(');

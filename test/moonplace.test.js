@@ -19,6 +19,7 @@ import { effectiveWear, isSuitId } from '../src/suithook.js';
 import { assignShadowCasters, castsFromBox } from '../src/render/rig.js';
 import { mergeStaticProps } from '../src/render/mergeprops.js';
 import { scanFootprints } from '../src/render/contactshadows.js';
+import { readSource } from './helpers/readsrc.js';
 
 const built = () => {
   const scene = new THREE.Scene();
@@ -456,10 +457,10 @@ describe('the suit', () => {
     for (const place of places) expect(SUIT_KIT.dress(own, place, false), String(place)).toBeNull();
   });
   it('the walk builds her cat through the registered kit (one call: her breed\'s own hen rule, her wear back when there is none) and start-up never names the suit kit', () => {
-    const walk = readFileSync('src/game/walk.js', 'utf8');
+    const walk = readSource('src/game/walk.js');
     expect(walk).toMatch(/suitKit\(\)\?\.dress\(worn, areaId, hen\) \?\? worn/);
     expect(walk).not.toMatch(/suitkit/); // (a gate's own suit goes through effectiveWear first: the teleport gates, src/teleport.js)
-    expect(readFileSync('src/main.js', 'utf8')).not.toMatch(/suitkit/);
+    expect(readSource('src/main.js')).not.toMatch(/suitkit/);
     expect(readFileSync('src/suithook.js', 'utf8')).toMatch(/LOOK_OF_PLACE = Object\.freeze\(\{ moon: 'space', reef: 'dive' \}\)/);
   });
   it('building the Moon registers the kit, and her cat is then drawn with the suit\'s live parts', async () => {

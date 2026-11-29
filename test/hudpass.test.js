@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createTouchUI } from '../src/ui/touchui.js';
+import { readSource } from './helpers/readsrc.js';
 
 const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
-const walkSrc = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+const walkSrc = readSource('src/game/walk.js');
 const rule = (sel) => {
   const at = css.indexOf(`\n${sel} {`);
   return at < 0 ? '' : css.slice(at, css.indexOf('}', at));

@@ -3,6 +3,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createLazyDenShop } from '../src/ui/denshoplazy.js';
+import { readSource } from './helpers/readsrc.js';
 
 const fakeView = () => ({
   setActive: vi.fn(), open: vi.fn(), close: vi.fn(), notNow: vi.fn(),
@@ -95,7 +96,7 @@ describe('start-up modules do not import the den shop statically', () => {
   });
 
   it('main.js hands the lazy shop the live-placement function and the bus (so the chunk imports neither)', () => {
-    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const main = readSource('src/main.js');
     expect(main).toMatch(/createLazyDenShop\(\{[^}]*applyDenSpot[^}]*bus/s);
     const view = readFileSync(new URL('../src/ui/denshopview.js', import.meta.url), 'utf8');
     expect(view).not.toMatch(/from '\.\.\/game\/denlive\.js'/);
@@ -156,7 +157,7 @@ describe('the home screen and the pad through the stub (den shop UX M4)', () => 
 });
 
 describe('main.js wiring (den shop UX M4)', () => {
-  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const main = readSource('src/main.js');
   it('Y opens the panel through yOpensDen, the home button through openHome, and the pad menu asks the panel first', () => {
     expect(main).toContain('yOpensDen(name, denShop.isActive, session?.cameraMode)');
     expect(main).toContain('onOpenDen: (o) => denShop.openHome(o)');

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { raceCourse, createRace, RING_Y, NEAR_FADE, PAD_LOOK } from '../src/race.js';
 import { mulberry32 } from '../src/rng.js';
+import { readSource } from './helpers/readsrc.js';
 
 // Mirrors the real world files' pois shape (8 entries, x/z only) — see
 // src/world/neighborhood.js's areaData.pois.
@@ -128,7 +129,7 @@ describe('createRace', () => {
   });
 
   it('main.js pays the finish under the race\'s own name', () => {
-    const src = readFileSync(fileURLToPath(new URL('../src/main.js', import.meta.url)), 'utf8');
+    const src = readSource('src/main.js');
     expect(src).toContain("log.awardOnce('goal', 'race-done', session.race.finishLabel)");
   });
 

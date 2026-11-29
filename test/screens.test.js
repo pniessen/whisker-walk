@@ -4,6 +4,7 @@ import { pauseCardHtml, chatHintLine } from '../src/game/walk.js';
 import { DEFAULT_LOOK, presetFor } from '../src/customcats.js';
 import { summaryCheer, countUp, bestWalkConfetti, prefersReducedMotion, summaryStatsHtml, settingsSwitchHtml } from '../src/ui/screencards.js';
 import { readFileSync } from 'node:fs';
+import { readSource } from './helpers/readsrc.js';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -179,7 +180,7 @@ describe('summary cards (screencards.js)', () => {
 });
 
 describe('walk summary markup (walk.js source)', () => {
-  const src = () => readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const src = () => readSource('src/game/walk.js');
   it('sits on the panel with her cat, cheer, stats, and counts up after mount', () => {
     const s = src();
     const at = s.indexOf('const summaryHtml');
@@ -200,7 +201,7 @@ describe('walk summary markup (walk.js source)', () => {
 
 describe('Settings: switches, soft sliders, pill selects', () => {
   const css = () => readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
-  const hb = () => readFileSync(new URL('../src/ui/homebase.js', import.meta.url), 'utf8');
+  const hb = () => readSource('src/ui/homebase.js');
   // The body of the first rule whose selector list contains `sel`.
   const rule = (sel) => {
     const s = css();

@@ -15,6 +15,7 @@ import { PREFIXES, CAT_PREFIXES } from '../src/clanwords.js';
 import { prefixFor } from '../src/clannames.js';
 import { emptyColony, feedCat, canFeed, tamingProgress } from '../src/colony.js';
 import { KIT_NAMES, LEGENDARY_NAMES, isStrayName, strayBreed, STRAY_BREEDS } from '../src/straynames.js';
+import { readSource } from './helpers/readsrc.js';
 
 function fakeScene() {
   const objects = new Set();
@@ -1209,7 +1210,7 @@ describe('createStrayCats — a legendary extra (v21 3b)', () => {
       expect(g.scale.x).toBeCloseTo(top.scale, 12);
     }
     // and the walk passes the setting in
-    const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/walk.js');
     const call = src.slice(src.indexOf('const strayCats = createStrayCats('), src.indexOf('});', src.indexOf('const strayCats = createStrayCats(')));
     expect(call).toMatch(/\breducedMotion,/);
   });
@@ -1251,7 +1252,7 @@ describe('createStrayCats — a legendary extra (v21 3b)', () => {
 // behave exactly as it does today, so the roll and the extra live entirely
 // behind colonyWalk (solo, or partner-only) and never in the den.
 describe('game/walk.js — where a legendary cat may appear', () => {
-  const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const src = readSource('src/game/walk.js');
 
   // "a walk with a non-partner never passes extras" was a pin on walk.js's
   // lines; it is behaviour now, on real walks: test/walkcast.test.js "the legend
@@ -1275,7 +1276,7 @@ describe('game/walk.js — where a legendary cat may appear', () => {
     expect(src.split('wanderArrivalLine(').length - 1).toBe(1);
     // main.js toasts it once, on the first engage after Ready? (pointer lock
     // or the touch engage both emit player:lockchange with locked: true).
-    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const main = readSource('src/main.js');
     const on = main.indexOf("bus.on('player:lockchange'");
     const handler = main.slice(on, main.indexOf('});', on));
     expect(handler).toContain('if (session && locked) {');
@@ -1626,7 +1627,7 @@ describe('a colony cat whose saved spot is now inside the camp', () => {
   });
 
   it('walk.js hands it the camp\'s den and rock', () => {
-    const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/walk.js');
     expect(src).toMatch(/colonyAvoid: campDiscs\(areaId\)/);
   });
 });

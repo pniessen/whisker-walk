@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { readSource } from './helpers/readsrc.js';
 import {
   createFrameGuard, mayAutoReload, claimAutoReload, stuckNoticeHtml,
   TRIP_STREAK, TRIP_IN_WINDOW, WINDOW_MS, RELOAD_KEY, RELOAD_GAP_MS, WALK_ENDED_LINE, RELOAD_BUTTON_ID,
@@ -125,7 +126,7 @@ describe('what the child sees', () => {
 // main.js's handling of a lost graphics context, pinned by its text. The
 // frame guard's wiring is tested by running the frame (test/frameorder.test.js).
 describe('main.js (source pins)', () => {
-  const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const src = readSource('src/main.js');
 
   it('handles the main canvas losing its context with a guarded reload', () => {
     expect(src).toContain("canvas.addEventListener('webglcontextlost', (e) => {");

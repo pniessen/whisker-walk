@@ -10,6 +10,7 @@ import {
 } from '../src/enemies.js';
 import { AWARDS } from '../src/discoveries.js';
 import { CAT_NAMES, friendRungs } from '../src/straycats.js';
+import { readSource } from './helpers/readsrc.js';
 
 // A save shaped exactly like the one the greet path holds, with only the
 // fields the predicate under test reads. Everything else absent on purpose —
@@ -81,7 +82,7 @@ describe('the hostility chance', () => {
 // ===========================================================================
 describe('the hostility roll', () => {
   it('draws from neither walkRng nor Math.random', () => {
-    const src = readFileSync(new URL('../src/enemies.js', import.meta.url), 'utf8');
+    const src = readSource('src/enemies.js');
     // Strip comments — the RNG rule is discussed at length in this file and
     // the discussion must not be what satisfies (or fails) the test.
     const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -305,7 +306,7 @@ describe('the scuffle', () => {
     // retired in v21 3b Task 16 (the yard dog freezes nobody), so the
     // scuffle's is now the game's only freeze.
     expect(SCUFFLE_FREEZE).toBe(1.5);
-    const mainSrc = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const mainSrc = readSource('src/main.js');
     expect(mainSrc).not.toContain('session.freezeTime = 1.5;');
   });
 

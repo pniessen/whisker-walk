@@ -5,10 +5,11 @@ import { readFileSync } from 'node:fs';
 import { LINES } from '../src/ui/freshcatwords.js';
 import { phrase, addPhrases } from '../src/clanphrases.js';
 import { withOffWords, bannedLeaks } from './helpers/offwords.js';
+import { readSource } from './helpers/readsrc.js';
 
 addPhrases(LINES);
 const chunk = readFileSync('src/ui/freshcat.js', 'utf8');
-const home = readFileSync('src/ui/homebase.js', 'utf8');
+const home = readSource('src/ui/homebase.js');
 const say = () => Object.fromEntries(Object.keys(LINES).map((id) => [id, phrase(id, 'A', 'B')]));
 
 describe('Start a fresh cat: the words', () => {

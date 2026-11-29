@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { NO_TRAVERSAL } from '../src/traversallive.js';
 import { clanName, patrolClanFor } from '../src/clanhomes.js';
 import { rivalFor, patrolPath, isTrespassing, borderMarks } from '../src/rivalclans.js';
+import { readSource } from './helpers/readsrc.js';
 import {
   patrolAt, chaseOutcome, findLanding, createRivalPatrol, chaseAllowed,
   NOTICE_DIST, LANDING_OFFSET, PATROL_SPEED, SCAMPER_TIME, SCAMPER_TIME_REDUCED, CHASE_COOLDOWN,
@@ -354,7 +355,7 @@ describe('createRivalPatrol', () => {
   });
 
   test("walk.js gates the chase with chaseAllowed over the walk's own player and session", () => {
-    const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/walk.js');
     expect(src).toContain('canChase: () => chaseAllowed(player, session)');
   });
 
@@ -378,7 +379,7 @@ test('a chase has no channel to progress at all', () => {
 });
 
 test('the walk.js chase branch touches no progress, colony, log or points', () => {
-  const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const src = readSource('src/game/walk.js');
   const a = src.indexOf("The rival's border and its patrol");
   const b = src.indexOf('session.rival = {');
   expect(a).toBeGreaterThan(0);

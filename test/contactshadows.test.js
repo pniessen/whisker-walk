@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 // render/contactshadows.js paints its gradient onto a canvas at first use.
 // Installed before the module is imported, because the texture is memoised
@@ -472,7 +473,7 @@ describe('dispose', () => {
 // pin the contract, not the implementation. main.js's once-a-frame update is
 // test/frameorder.test.js's.
 describe('wiring', () => {
-  const walkSrc = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const walkSrc = readSource('src/game/walk.js');
   // The cast/receive sweep lives in render/rig.js; walk.js calls it.
   const rigSrc = readFileSync(new URL('../src/render/rig.js', import.meta.url), 'utf8');
 

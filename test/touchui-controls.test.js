@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createTouchUI, CLIMB_LABEL } from '../src/ui/touchui.js';
+import { readSource } from './helpers/readsrc.js';
 
 // The lighter walk controls (controls review, 2026-11-19): no yarn button, the
 // photo button named "Photo", the paw's climb badge, the zoom pair opt-in.
@@ -83,7 +84,7 @@ describe('the chat tray', () => {
     expect(src).toMatch(/document\.removeEventListener\('pointerdown', onOtherButton, true\)/);
   });
   it('shows only on a walk together', () => {
-    const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/walk.js');
     expect(src).toContain('chatWheel.setVisible(!!session.net);');
     expect(src).not.toContain('chatWheel.setVisible(true);');
   });

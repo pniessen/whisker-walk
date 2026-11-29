@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { readSource } from './helpers/readsrc.js';
 
 // Child-safety pass on the walk's co-walk wiring (game/walk.js). startWalk
 // needs a renderer, so the wiring is pinned as source; what it calls is tested
 // for real in netevents.safety, netsafety and metplayers.
 
-const src = () => readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+const src = () => readSource('src/game/walk.js');
 const rosterBlock = () => {
   const s = src();
   const a = s.indexOf('net.onRoster((roster) => {');

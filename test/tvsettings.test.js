@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createTvLoader, tvWanted, tvState, resetTv } from '../src/tvseam.js';
 import { createSettings } from '../src/settings.js';
 import { line, hasLine } from '../src/tutorialwords.js';
+import { readSource } from './helpers/readsrc.js';
 
 function memStorage() {
   const map = new Map();
@@ -113,7 +114,7 @@ describe('a forced load and the switch', () => {
 
   it('the switch shows what is in force: pending counts as on, ?tv=0 with a saved on shows off', async () => {
     const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('../src/ui/homebase.js', import.meta.url), 'utf8');
+    const src = readSource('src/ui/homebase.js');
     expect(src).toMatch(/settingsSwitchHtml\('set-tv-mode', !!\(tvState\.on \|\| tvState\.pending\)/);
     let release;
     const loader = createTvLoader({ load: () => new Promise((r) => { release = () => r({ start: async () => ({ stop() {} }) }); }), ctx: () => ({}), settings: createSettings(memStorage()) });
@@ -144,10 +145,10 @@ describe('the TV words that start-up carries', () => {
 describe('the Sound & controls switch', () => {
   it('homebase draws set-tv-mode with its words, and wires it to onTvChange (source check)', async () => {
     const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('../src/ui/homebase.js', import.meta.url), 'utf8');
+    const src = readSource('src/ui/homebase.js');
     expect(src).toMatch(/settingsSwitchHtml\('set-tv-mode', !!\(tvState\.on \|\| tvState\.pending\), tutorialLine\('pad\.settings\.tv'\)\)/);
     expect(src).toMatch(/e\.target\.id === 'set-tv-mode'[\s\S]{0,200}onTvChange\?\.\(/);
-    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const main = readSource('src/main.js');
     expect(main).toMatch(/onTvChange: \(on\) => tvLoader\.apply\(on\)/);
     // the chunk is reached through one dynamic import and nothing static
     expect(main).toMatch(/import\('\.\/tv\/index\.js'\)/);

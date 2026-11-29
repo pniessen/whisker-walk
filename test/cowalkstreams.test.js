@@ -4,6 +4,7 @@ import { createStrayCats, strayStream } from '../src/straycats.js';
 import { mulberry32 } from '../src/rng.js';
 import { rollTreats } from '../src/scent.js';
 import { createGoals } from '../src/goals.js';
+import { readSource } from './helpers/readsrc.js';
 
 const fakeScene = () => ({ add: () => {}, remove: () => {} });
 const AREA = { bounds: { minX: -50, maxX: 50, minZ: -50, maxZ: 50 } };
@@ -58,7 +59,7 @@ describe('strays and the shared walkRng', () => {
     expect(after(0)).toEqual(after(22));
   });
   it('walk.js hands createStrayCats its own stream, not walkRng', () => {
-    const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/walk.js');
     const start = src.indexOf('createStrayCats(scene');
     const args = src.slice(start, src.indexOf('});', start));
     expect(args).toContain('strayStream(roomSeed ?? soloSeed)'); // solo: the walk's own seed (mid-walk resume)

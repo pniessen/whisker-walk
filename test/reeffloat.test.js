@@ -12,6 +12,7 @@ import { liftForState } from '../src/remotecats.js';
 import { stepPad, createPadState, PAD_BUTTONS } from '../src/gamepadinput.js';
 import { createGoldMice, GOLD_MICE } from '../src/goldmice.js';
 import { waterPose } from '../src/cat/waterlook.js';
+import { readSource } from './helpers/readsrc.js';
 
 const DT = 1 / 60;
 function rig({ place = 'reef', x = 0, z = 36 } = {}) {
@@ -112,7 +113,7 @@ describe('where the float is read (and nowhere else)', () => {
     const base = avatarBaseY(ground, cat, { perchY: 0, hopY: 0, floatY: 0 }, {});
     expect(avatarBaseY(ground, cat, { perchY: 0, hopY: 0, floatY: 1.5 }, {})).toBeCloseTo(base + 1.5, 9);
     expect(avatarBaseY(ground, cat, { perchY: 0.7, hopY: 0.1, floatY: 0 }, {})).toBeCloseTo(base + 0.8, 9); // other places: as ever
-    expect(readFileSync('src/main.js', 'utf8')).toMatch(/player\.perchY \+ floatLift/);
+    expect(readSource('src/main.js')).toMatch(/player\.perchY \+ floatLift/);
     expect(liftForState(0, null, 1.5)).toEqual({ h: 1.5 });
     expect(liftForState(0.72, null)).toEqual({ h: 0.72 });
     expect(liftForState(0, null)).toEqual({});
@@ -188,7 +189,7 @@ describe('the buttons', () => {
     const src = readFileSync('src/ui/touchui.js', 'utf8');
     expect(src).toMatch(/setKick\(on\)/);
     expect(src).toMatch(/paw\.addEventListener\('touchstart'/);
-    expect(readFileSync('src/main.js', 'utf8')).toMatch(/touchUI\.setKick\(isTouch && player\.canFloat\)/);
-    expect(readFileSync('src/main.js', 'utf8')).toMatch(/onKick: \(v\) => player\.setKick\(v\)/);
+    expect(readSource('src/main.js')).toMatch(/touchUI\.setKick\(isTouch && player\.canFloat\)/);
+    expect(readSource('src/main.js')).toMatch(/onKick: \(v\) => player\.setKick\(v\)/);
   });
 });

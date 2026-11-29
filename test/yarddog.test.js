@@ -5,6 +5,7 @@ import { createYardDog, NO_DOG } from '../src/yarddog.js';
 import { inYard, DOG_COOLDOWN } from '../src/dogs.js';
 import { chaseAllowed } from '../src/rivalcats.js';
 import { propsFor } from '../src/propsets.js';
+import { readSource } from './helpers/readsrc.js';
 
 const YARD = { x: 10, z: -5, r: 4, kennel: { x: 8, z: -7 } };
 const DT = 1 / 60;
@@ -242,7 +243,7 @@ test('the dog takes nothing: its modules import nothing that stores progress', (
 });
 
 test('the walk.js dog block pays and takes nothing, and leaves the carried item alone', () => {
-  const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const src = readSource('src/game/walk.js');
   const a = src.indexOf('The dog in its yard');
   const b = src.indexOf('session.dog = dog;');
   expect(a).toBeGreaterThan(0);
@@ -269,7 +270,7 @@ test('the walk.js dog block pays and takes nothing, and leaves the carried item 
 
 // The render loop driving it after the rival is test/frameorder.test.js's.
 test('endWalk frees the dog once, before the scene traversal', () => {
-  const walk = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const walk = readSource('src/game/walk.js');
   const end = walk.indexOf('function freeWalk'); // endWalk's teardown (world map step 3)
   const at = walk.indexOf('session.dog.dispose()', end);
   expect(at).toBeGreaterThan(end);

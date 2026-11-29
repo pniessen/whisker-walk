@@ -9,6 +9,7 @@ import { rivalFor } from '../src/rivalclans.js';
 import { clanName, patrolClanFor } from '../src/clanhomes.js';
 import { createProgression } from '../src/progression.js';
 import { memoryStorage as fakeStorage } from './helpers/storage.js';
+import { readSource } from './helpers/readsrc.js';
 
 // v21 3b Task 12 — the rival clan scents over your marks near its border.
 
@@ -249,7 +250,7 @@ describe('createMarkContest: the rival scents over your marks', () => {
 // The walk wires both halves around the 3a chase slice, which stays clean
 // (rivalcats.test.js scans it for banned words).
 it('walk.js reads my saved border marks before the rival slice and contests after it, holding the toast through a chase', () => {
-  const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const src = readSource('src/game/walk.js');
   const a = src.indexOf("The rival's border and its patrol");
   const b = src.indexOf('session.rival = {', a);
   const saved = src.indexOf('const myBorderIds');

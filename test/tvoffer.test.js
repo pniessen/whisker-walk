@@ -6,6 +6,7 @@ import { offer } from '../src/tv/offer.js';
 import { createSettings } from '../src/settings.js';
 import { CONFIRM_DELAY_MS } from '../src/ui/colonypanel.js';
 import { createConfirmCard } from '../src/ui/confirmcard.js';
+import { readSource } from './helpers/readsrc.js';
 
 const memStorage = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
 const win = (o = {}) => ({ screen: { width: 1920, height: 1080 }, innerWidth: 1920, innerHeight: 1080, document: { fullscreenElement: null }, ...o });
@@ -54,7 +55,7 @@ describe('when the offer is made', () => {
   it('never without a pad use: nothing asks until check() is called (main.js calls it only from onPadUse)', () => {
     const r = rig();
     expect(r.onOffer).not.toHaveBeenCalled();
-    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const main = readSource('src/main.js');
     expect(main.match(/tvOffer\(\)/g)).toHaveLength(1);
     expect(main).toMatch(/onPadUse: \(i\) => \{ if \(tvHooks\.padUse\) tvHooks\.padUse\(i\); else padHintsOn\(i\); tvOffer\(\); \}/);
   });
@@ -173,7 +174,7 @@ describe('the offer card', () => {
     const e = fakeEnv();
     const { card } = offer(e.ctx);
     // main.js's padBack, as written there: the TV card first, then the home base's own layers
-    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const main = readSource('src/main.js');
     expect(main).toMatch(/function padBack\(\) \{\s*if \(tvHooks\.back\?\.\(\)\) return;/);
     const homeBack = vi.fn(() => false);
     const padBack = () => { if (tvHooks.back?.()) return; homeBack(); };
