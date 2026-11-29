@@ -60,6 +60,7 @@
 // Reduced motion: one still picture.
 // PASS 32 adds (18 more dots): a rare kingfisher (blue back, orange breast, long dark beak) on the fountain rim's east side by day that sits turning its head, dives into the basin, splashes, comes back with a silver fish and gulps it
 // (it is gone at once if she comes close); and four fireflies (a core and a soft halo each) that rise from the south lawn at dusk and after dark, blinking, not in winter or heavy rain. No sound. Reduced motion: one still picture.
+// PASS 39 adds (15 more dots; the praying mantis moved onto the lavender's shortest spike, where lime shows against purple, with two more dots for its upper arm and hooked claw tip): a rare grass snake that slides across the south lawn by day (not in winter, heavy rain, or with her close) in an S, olive with a yellow collar and a flicking tongue. No sound. Reduced motion: one still picture.
 // PASS 38 adds (8 more dots; the pass 37 dragonfly redrawn: a bright blue head, a thin four-dot body and four wings spread in an X; the gloves now show in half the walks): a rare praying mantis on the tomato cane by day (not in winter or heavy rain) that sways, turns its head, and now and then strikes with its folded forearms; if she comes close it rears and spreads its arms. No sound. Reduced motion: one still picture.
 // PASS 37 adds (29 more dots): the chrysalis pod redrawn bigger, olive-green with a gold band; a pair of gardener's gloves on the grass on the south lawn with a mouse that pops up out of one cuff, looks about, twitches its nose and ducks back (by day, not in heavy rain, ducks if she comes close); and a rare dragonfly that perches on the seed packet's stick with its wings flat, flicks them, darts off and comes back. No sound. Reduced motion: one still picture.
 // PASS 36 adds (21 more dots): the hummingbird's wings become two blur arcs; a rare chrysalis on a stem darkens and splits, a butterfly crawls out, dries its wings, basks and flies off (by day, not in winter or heavy rain); the wren feeds a chick at the birdhouse door. No sound. Reduced motion: one still picture.
@@ -80,7 +81,7 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 867; // 8 of pass 38 (a praying mantis on the tomato cane);    29 of pass 37 (gardener's gloves with a mouse in the cuff, a dragonfly perching on the seed packet stick);    21 of pass 36 (wing arcs for the hummingbird, a chrysalis that splits and lets out a butterfly, a chick at the birdhouse door);   16 of pass 35 (rare hummingbird at the lavender, a pond skater on the fountain);    24 of pass 34 (cricket 1.5x with legs and feelers, hedgehog with spines and snout, a newt by the fountain);   24 of pass 33 (rare hedgehog drinking at the fountain, cricket chirping on a stone);   18 of pass 32 (rare kingfisher dives at the fountain, fireflies rise from the lawn at dusk);  15 of pass 31 (skep and toad redrawn, grasshopper on the lawn);  46 of pass 30 (bee skep with streaming bees, rare toad under the can, rare robin's nest with a chick);  97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
+export const LIVING_COUNT = 882; // 15 of pass 39 (a rare grass snake slithering across the south lawn; the mantis moved to the lavender with two more dots);    8 of pass 38 (a praying mantis on the tomato cane);    29 of pass 37 (gardener's gloves with a mouse in the cuff, a dragonfly perching on the seed packet stick);    21 of pass 36 (wing arcs for the hummingbird, a chrysalis that splits and lets out a butterfly, a chick at the birdhouse door);   16 of pass 35 (rare hummingbird at the lavender, a pond skater on the fountain);    24 of pass 34 (cricket 1.5x with legs and feelers, hedgehog with spines and snout, a newt by the fountain);   24 of pass 33 (rare hedgehog drinking at the fountain, cricket chirping on a stone);   18 of pass 32 (rare kingfisher dives at the fountain, fireflies rise from the lawn at dusk);  15 of pass 31 (skep and toad redrawn, grasshopper on the lawn);  46 of pass 30 (bee skep with streaming bees, rare toad under the can, rare robin's nest with a chick);  97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
 export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
@@ -293,9 +294,23 @@ export const GLOVES = Object.freeze({ x: 24.6, z: 24.0, cycle: 15, scare: 2.4 })
 export const ROLL_PERCH = 0.3, ROLL_GLOVES = 0.5;
 export const PERCHER = Object.freeze({ cycle: 26, rest: 15, off: 1.4, gone: 6, back: 3.6, scare: 2.8 });
 // pass 38: a rare praying mantis on the tomato cane; its slots follow the dragonfly's
-export const MANTIS_AT = PERCH_AT + PERCH_DOTS, MANTIS_DOTS = 8;
+export const MANTIS_AT = PERCH_AT + PERCH_DOTS, MANTIS_DOTS = 10;
 export const ROLL_MANTIS = 0.3;
-export const MANTIS = Object.freeze({ cycle: 14, strike: 9, scare: 2.2 });
+// pass 39: the mantis stands on the lavender's shortest spike (lime against purple); two more dots, the upper arm and the claw's hooked tip
+export const MANTIS = Object.freeze({ cycle: 14, strike: 9, scare: 2.2, x: LAVENDER.x - 0.1, z: LAVENDER.z + 0.3, y: 0.42 });
+// pass 39: a rare grass snake that slides across the south lawn in an S, flicking its tongue; its slots follow the mantis's
+export const SNAKE_AT = MANTIS_AT + MANTIS_DOTS, SNAKE_DOTS = 13;
+export const ROLL_SNAKE = 0.25;
+export const SNAKE = Object.freeze({ x0: 26.6, x1: 31.6, z: 23.2, amp: 0.42, wave: 2.8, cycle: 26, go: 11, seg: 0.21, scare: 2.8 });
+/** the snake's head along its path: x (west to east), a tongue flick 0..1 (short flicks while it moves, a slow one at rest), vis 0..1 (fades at the lawn's two ends); still: lying mid-lawn */
+export function snakeAt(clock, still = false) {
+  const c = SNAKE, span = c.x1 - c.x0;
+  if (still) return { x: c.x0 + span * 0.62, tongue: 1, vis: 1 };
+  const t = ((clock % c.cycle) + c.cycle) % c.cycle, k = clamp01(t / c.go), x = c.x0 - 3.2 + (span + 3.2 + 3.2) * k; // the whole body slides in and out
+  return { x, tongue: Math.sin(clock * 9) > 0.55 ? 1 : 0, vis: t < c.go ? 1 : 0 };
+}
+/** the lawn path's z at x: a sine, so each body dot follows the one in front */
+export const snakeZ = (x) => SNAKE.z + SNAKE.amp * Math.sin(x * SNAKE.wave);
 /** the mantis: sway (a slow rock), look -1..1 (its head turns), strike 0..1 (the folded forearms snap out and back); still: standing, arms folded */
 export function mantisAt(clock, still = false) {
   if (still) return { sway: 0, look: 0, strike: 0 };
@@ -507,10 +522,11 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const hummerOn = force && force.hummer !== undefined && force.hummer !== null ? !!force.hummer : hash01(visits, 62, SALT) < ROLL_HUMMER;
   const emergeOn = force && force.emerge !== undefined && force.emerge !== null ? !!force.emerge : hash01(visits, 63, SALT) < ROLL_EMERGE;
   const gloveOn = force && force.gloves !== undefined && force.gloves !== null ? !!force.gloves : hash01(visits, 64, SALT) < ROLL_GLOVES;
+  const snakeOn = force && force.snake !== undefined && force.snake !== null ? !!force.snake : hash01(visits, 67, SALT) < ROLL_SNAKE;
   const mantisOn = force && force.mantis !== undefined && force.mantis !== null ? !!force.mantis : hash01(visits, 66, SALT) < ROLL_MANTIS;
   const perchOn = force && force.perch !== undefined && force.perch !== null ? !!force.perch : hash01(visits, 65, SALT) < ROLL_PERCH;
   const kingOn = force && force.king !== undefined && force.king !== null ? !!force.king : hash01(visits, 60, SALT) < ROLL_KING;
-  Object.assign(st, { mantis: mantisOn, gloves: gloveOn, perch: perchOn, emerge: emergeOn, wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn, king: kingOn, sip: sipOn, hummer: hummerOn });
+  Object.assign(st, { snake: snakeOn, mantis: mantisOn, gloves: gloveOn, perch: perchOn, emerge: emergeOn, wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn, king: kingOn, sip: sipOn, hummer: hummerOn });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -1567,19 +1583,37 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         }
       }
     }
-    // ---- pass 38: a rare praying mantis on the tomato cane by day (not in winter or heavy rain): it sways, turns its head and now and then snaps its folded forearms out and back; it rears and spreads its arms if she comes close (reduced motion: standing, arms folded)
+    // ---- pass 38 (moved to the lavender in pass 39): a rare praying mantis on the lavender's shortest spike by day (not in winter or heavy rain): it sways, turns its head and now and then snaps its folded forearms out and back; it rears and spreads its arms if she comes close (reduced motion: standing, arms folded)
     {
-      const C = CANE, mt = mantisAt(clock, still), near = !still && cat ? Math.hypot(cat.x - C.x, cat.z - C.z) < MANTIS.scare : false;
+      const C = MANTIS, mt = mantisAt(clock, still), near = !still && cat ? Math.hypot(cat.x - C.x, cat.z - C.z) < MANTIS.scare : false;
       const on = mantisOn && (still || (day && season !== 'winter' && rain < 0.6));
       if (!on) { for (let q = 0; q < MANTIS_DOTS; q++) hide(j++); }
       else {
-        const e = 0.97, GRN = [0.45, 0.9, 0.12], DK = [0.15, 0.55, 0.08], rear = near ? 1 : 0, mx = C.x + 0.1 + 0.02 * mt.sway, mz = C.z + 0.3, y0 = SOIL + 0.1 + C.h * 0.55 + 0.04 * rear, lk = 0.04 * mt.look;
+        const e = 0.97, GRN = [0.5, 0.95, 0.1], DK = [0.1, 0.45, 0.06], rear = near ? 1 : 0, mx = C.x + 0.02 * mt.sway, mz = C.z, y0 = C.y + 0.04 * rear, lk = 0.04 * mt.look;
         put(j++, mx - 0.06 + lk, y0 + 0.28, mz, GRN, e, 0.38); // the head
         if (lite) hide(j++); else put(j++, mx - 0.15 + lk, y0 + 0.3, mz + 0.07, ink, e, 0.12); // an eye
         put(j++, mx - 0.01, y0 + 0.13, mz, DK, e, 0.26); put(j++, mx, y0, mz, DK, e, 0.26); put(j++, mx + 0.1, y0 - 0.14, mz, GRN, e, 0.34); // the long body, the abdomen angled back
         put(j++, mx - 0.27 - 0.1 * rear, y0 + 0.05 + 0.08 * rear, mz + 0.06, [0.1, 0.45, 0.08], e, 0.2); // the forearm's elbow
         put(j++, mx - 0.29 - 0.3 * mt.strike - 0.15 * rear, y0 + 0.3 - 0.2 * mt.strike + 0.1 * rear, mz + 0.06, [0.75, 0.95, 0.3], e, 0.2); // the claw: folded up, or snapped out, or spread
         put(j++, mx + 0.04, y0 - 0.25, mz, DK, e, 0.16); // a back leg
+        put(j++, mx - 0.14 - 0.05 * rear, y0 + 0.2 - 0.03 * rear, mz + 0.06, GRN, e, 0.17); // the upper arm, shoulder to elbow
+        put(j++, mx - 0.36 - 0.34 * mt.strike - 0.17 * rear, y0 + 0.2 - 0.26 * mt.strike + 0.12 * rear, mz + 0.06, ink, e, 0.1); // the claw's hooked tip
+      }
+    }
+    // ---- pass 39: a rare grass snake that slides across the south lawn by day (not in winter or heavy rain, and not with her close): a long S of olive dots, a yellow collar, a dark flicking tongue; each dot follows the path of the one before (reduced motion: lying still mid-lawn)
+    {
+      const S = SNAKE, sn = snakeAt(clock, still), near = !still && cat ? Math.hypot(cat.x - (S.x0 + S.x1) / 2, cat.z - S.z) < S.scare + 2.5 : false;
+      const on = snakeOn && (still || (day && !near && season !== 'winter' && rain < 0.6)) && sn.vis > 0;
+      if (!on) { for (let q = 0; q < SNAKE_DOTS; q++) hide(j++); }
+      else {
+        const e = 0.97, OL = [0.3, 0.42, 0.08], OD = [0.1, 0.18, 0.05], YL = [1, 0.9, 0.2], lawn = (x) => (x > S.x0 - 0.2 && x < S.x1 + 0.2 ? 1 : 0), y = 0.1;
+        const at = (q, c, sz, al = 1) => { const x = sn.x - q * S.seg; const a = e * al * lawn(x); if (a < 0.05) hide(j++); else put(j++, x, y + 0.04 * (q === 0), snakeZ(x), c, a, sz); };
+        at(0, OL, 0.75); // the head
+        if (lite || !lawn(sn.x)) hide(j++); else put(j++, sn.x + 0.06, y + 0.2, snakeZ(sn.x + 0.06), ink, e, 0.14); // an eye on the head
+        if (lite || !sn.tongue) hide(j++); else put(j++, sn.x + 0.42, y + 0.04, snakeZ(sn.x + 0.42), [0.9, 0.08, 0.2], e * lawn(sn.x), 0.16);
+        at(1, YL, 0.62); // the yellow collar
+        for (let q = 2; q < 10; q++) at(q, q % 2 ? OL : OD, 0.7 - 0.04 * q); // the body, tapering
+        at(10, OD, 0.2); // the tail's tip
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
