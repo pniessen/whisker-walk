@@ -333,6 +333,13 @@ function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's 
     g.strokeStyle = '#33260f'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(50, 22); g.lineTo(50, 50); g.moveTo(20, 60); g.lineTo(84, 60); g.moveTo(30, 36); g.lineTo(36, 60); g.moveTo(70, 36); g.lineTo(64, 60); g.stroke();
     eli(50, 42, 13, 9, 0, '#c4aa5a'); blob(() => g.rect(8, 84, 88, 10), '#4a3a1c', E, 2.6); if (tuck) { dot(90, 90, 4, E); dot(90, 88, 1.6, '#d8d098'); } };
   at(48, () => tort(0)); at(49, () => tort(1));
+  const ants = (ph) => { // pass 32: three ants in file facing right, each holding a bright crumb or green leaf-piece over its head; 50 and 51 swap the legs (a walking pair of frames)
+    const E = '#1c0e08'; const B = '#a8401e';
+    [[22, '#7fd050'], [64, '#f4ecc8'], [106, '#7fd050']].forEach(([x, c], i) => { const q = (i + ph) % 2 ? 4 : -4;
+      for (const d of [-9, 0, 8]) { ln(E, 3.4, x + d, 98, x + d + q * (d === 0 ? -1 : 1), 112); ln(B, 1.6, x + d, 98, x + d + q * (d === 0 ? -1 : 1), 112); }
+      ln(E, 2.4, x + 11, 92, x + 17, 82); blob(() => g.ellipse(x - 11, 98, 9, 7, 0, 0, TAU), B, E, 2.4); blob(() => g.ellipse(x, 97, 5.5, 4.5, 0, 0, TAU), B, E, 2.2); blob(() => g.ellipse(x + 10, 95, 6, 5.5, 0, 0, TAU), B, E, 2.4);
+      ln(E, 3, x + 12, 91, x + 14, 82); blob(() => g.ellipse(x + 9, 76, 12, 6, -0.35, 0, TAU), c, E, 2.4); ln(E, 1.4, x - 1, 80, x + 19, 72); }); };
+  at(50, () => ants(0)); at(51, () => ants(1));
 }
 function paintChair(g) {
   g.clearRect(0, 0, 96, 96);
