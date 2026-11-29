@@ -16,6 +16,11 @@
 // PASS 17 adds (17 more dots): a spider that lowers itself on a thread from the shed's eave by day; an earthworm on the path after rain or in the
 // morning dew; the watering can's slow drip (a falling drop and a splash ring, day and night); and, rare by the walk's hash, a lizard sunning on a
 // cold frame that darts off if she comes close. Polish: the dragonfly, bee, caterpillar, thistledown and sparrow read a little larger.
+// PASS 18 adds (64 more dots): fairy-ring toadstools that pop up on the lawn after rain or in the morning dew; a dew-lit cobweb on the shed's wall
+// (glints that twinkle); a little wind chime at the shed's eave that swings with the weather's wind (and, once in a long while on a strong gust,
+// rings one soft note on the walk's own audio, unmuted, under the voice ceiling); a puddle on the path with ripples while it rains; and, rare by the
+// walk's hash, a tortoise plodding across the lawn by day that tucks its head in and stops if she comes close. Pass 17's drip bug is fixed: the
+// can's drip shows only while the can hangs at its hook (not while she carries it for the watering job).
 // Pure functions of the walk's seconds, the hour handed in and the hash of the walk (no random number, no clock of its own).
 // =============================================================================
 import { hash01 } from './warehouselook.js';
@@ -28,9 +33,9 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 100; // 60 of pass 15 (one spare), 23 of pass 16 and 17 of pass 17
+export const LIVING_COUNT = 164; // 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17 and 64 of pass 18
 export const SOIL = 0.18; // the kitchen bed's earth: its top
-export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3;
+export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
 export const SUNFLOWER = Object.freeze({ x: P.KITCHEN_BED.x + 1.7, z: P.KITCHEN_BED.z - 0.88, near: 5.5 });
 export const SNAIL = Object.freeze({ x0: 17.4, x1: 19.4, z: 17.4, speed: 0.012 });
@@ -45,6 +50,13 @@ export const SPIDER = Object.freeze({ x: P.SHED.x - 2.6, z: P.SHED.z + P.SHED.d 
 export const WORM = Object.freeze({ x0: 14.3, x1: 15.3, z: 19.7, speed: 0.01 });
 export const CAN_DRIP = Object.freeze({ x: P.POTTING.canHome.x + 0.34, z: P.POTTING.canHome.z, y0: 0.3, every: 1.9 }); // under the spout of the can at its hook
 export const LIZARD = Object.freeze({ x: P.COLD_FRAMES[0].x + 0.4, z: P.COLD_FRAMES[0].z - 0.1, y: P.COLD_FRAMES[0].h + 0.05, scare: 3.2 });
+// ---- pass 18 (every height is a lift above the ground or a fraction of a plan height)
+export const LIFT = Object.freeze({ ground: 0.1, cap: 0.16, stem: 0.07 });
+export const RING = Object.freeze({ x: WORM.x0 - 1.7, z: WORM.z + 0.9, r: 0.42, n: 3, grow: 14 }); // the toadstool ring, beside the worm's path
+export const WEB = Object.freeze({ x: P.SHED.x + 1.6, z: P.SHED.z + P.SHED.d / 2 + 0.35, y: P.SHED.roof * 0.74, r: 0.36 }); // above the rain barrel, on the shed's south wall
+export const CHIME = Object.freeze({ x: P.SHED.door.x - 0.4, z: P.SHED.door.z + 1.1, top: P.SHED.roof * 0.86, rods: 5, gust: 0.55, gap: 30 });
+export const PUDDLE = Object.freeze({ x: WORM.x1 + 1.4, z: WORM.z + 0.3, r: 0.8, rain: 0.3 });
+export const TORTOISE = Object.freeze({ x0: 22, x1: 27, z: 7, speed: 0.07, scare: 3.2, shell: 0.17 });
 export const GLASS = Object.freeze({ z: P.PALM_HOUSE.z1 + 0.12, x0: P.PALM_HOUSE.x0 + 1.5, x1: P.PALM_HOUSE.x1 - 1.5, gap: 2.2, top: 3.2, bottom: 0.7 });
 
 /** how grown the seedlings are after `clock` seconds (0.25..1; reduced motion: a still, half-grown picture) */
@@ -90,18 +102,29 @@ export function glassWet(rain, hour, still = false) {
   return Math.max(clamp01(+rain || 0), h >= 5 && h < 9 ? 0.5 : 0);
 }
 
+/** the tortoise's place along its stretch from how far it has walked (it goes there and back); dir is +1 eastward */
+export function tortoiseAt(walked, still = false) {
+  const L = TORTOISE.x1 - TORTOISE.x0;
+  if (still) return { x: TORTOISE.x0 + 0.4 * L, dir: 1 };
+  const u = ((walked % (2 * L)) + 2 * L) % (2 * L);
+  return u < L ? { x: TORTOISE.x0 + u, dir: 1 } : { x: TORTOISE.x0 + 2 * L - u, dir: -1 };
+}
+/** how far the chime swings (radians) in the wind at `clock`; reduced motion hangs still */
+export const chimeSwing = (clock, wind, still = false) => (still ? 0 : (0.04 + 0.25 * clamp01(wind)) * Math.sin(clock * (1.7 + 2 * clamp01(wind))));
+
 export function createLiving({ reducedMotion = false, lite = false, hour = 12, dusk = false, visits = 0, audio = null, force = null } = {}) {
   const sparrowOn = force && force.sparrow !== undefined && force.sparrow !== null ? !!force.sparrow : hash01(visits, 19, SALT) < ROLL_SPARROW;
   const sunOn = force && force.sunflower !== undefined && force.sunflower !== null ? !!force.sunflower : hash01(visits, 17, SALT) < ROLL_SUNFLOWER;
   const mouseOn = force && force.mouse !== undefined && force.mouse !== null ? !!force.mouse : hash01(visits, 18, SALT) < ROLL_MOUSE;
   const lizardOn = force && force.lizard !== undefined && force.lizard !== null ? !!force.lizard : hash01(visits, 26, SALT) < ROLL_LIZARD;
-  const st = { lizard: lizardOn, dart: 0, bloom: 0, chimed: false, duck: 0, grow: 0, wet: 0, sparrow: sparrowOn, flee: 0, cycle: -1, peeped: false, sunflower: sunOn, mouse: mouseOn };
+  const tortoiseOn = force && force.tortoise !== undefined && force.tortoise !== null ? !!force.tortoise : hash01(visits, 27, SALT) < ROLL_TORTOISE;
+  const st = { tortoise: tortoiseOn, tuck: 0, walked: 0, mush: 0, rang: -1e9, rings: 0, lizard: lizardOn, dart: 0, bloom: 0, chimed: false, duck: 0, grow: 0, wet: 0, sparrow: sparrowOn, flee: 0, cycle: -1, peeped: false, sunflower: sunOn, mouse: mouseOn };
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
   const ink = [0.08, 0.06, 0.06];
   let lastClock = 0;
-  function dots({ put, hide, j0, clock, cat = null, rain = 0 }) {
+  function dots({ put, hide, j0, clock, cat = null, rain = 0, wind = 0, canHome = true }) {
     let j = j0;
     const dt = Math.min(0.25, Math.max(0, clock - lastClock)); lastClock = clock;
     const still = reducedMotion, mv = still ? 0 : 1;
@@ -263,9 +286,11 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     // ---- pass 17: the watering can's drip (a drop falls from its spout, a ring spreads where it lands)
     {
       const C = CAN_DRIP, d = dripAt(clock, still);
+      if (!canHome) { hide(j++); hide(j++); hide(j++); hide(j++); } else {
       if (d.splash === 0) put(j++, C.x, C.y0 - (C.y0 - 0.04) * d.fall * d.fall, C.z, DROP, 0.9, 0.17); else hide(j++);
       if (d.splash > 0) { put(j++, C.x + 0.12 * d.splash, 0.03, C.z, DROP, 0.6 * (1 - d.splash), 0.2); put(j++, C.x - 0.12 * d.splash, 0.03, C.z, DROP, 0.6 * (1 - d.splash), 0.2); } else { hide(j++); hide(j++); }
       put(j++, C.x, 0.025, C.z, DROP, 0.28, 0.3); // the little wet patch under the spout
+    }
     }
     // ---- pass 17: the rare lizard sunning on the cold frame's lid (by day; darts off when she comes close)
     {
@@ -279,6 +304,82 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         put(j++, x, Z.y, Z.z, g, a, 0.26); put(j++, x + 0.2, Z.y + 0.015, Z.z, [0.4, 0.6, 0.3], a, 0.19);
         put(j++, x - 0.2, Z.y - 0.01, Z.z + 0.04 + flick, g, a, 0.14); put(j++, x - 0.34, Z.y - 0.01, Z.z + 0.08 + 2 * flick, g, a, 0.1);
         put(j++, x + 0.27, Z.y + 0.06, Z.z - 0.03, ink, a, 0.05);
+      }
+    }
+    // ---- pass 18: fairy-ring toadstools after rain or in the morning dew (they pop up over a few seconds; reduced motion: standing)
+    {
+      const R = RING, wetNow = glassWet(rain, hour, false) > 0.3 && !dusk;
+      if (still) st.mush = 1; else st.mush += ((wetNow ? 1 : 0) - st.mush) * Math.min(1, dt / R.grow * 3);
+      const up = sst(st.mush);
+      for (let q = 0; q < R.n; q++) {
+        const a = q * (TAU / R.n) + 0.5, mx = R.x + Math.cos(a) * R.r, mz = R.z + Math.sin(a) * R.r * 0.7, k = up * (0.85 + 0.15 * hash01(q, 28, SALT));
+        if (up < 0.04) { hide(j++); hide(j++); hide(j++); continue; }
+        put(j++, mx, LIFT.stem * 0.5 * k, mz, [0.97, 0.94, 0.84], 0.97, 0.2 * k);
+        put(j++, mx, LIFT.stem * 1.2 * k, mz, [0.9, 0.18, 0.15], 0.97, 0.3 * k);
+        put(j++, mx + 0.03, LIFT.stem * 1.6 * k, mz - 0.06, [1, 1, 0.97], 0.97, 0.1 * k); // the white spot on the cap
+      }
+    }
+    // ---- pass 18: a cobweb on the shed's wall, bright with dew (it twinkles); fainter and plain when dry (a rim of twelve dots, six inner, a hub, three glints)
+    {
+      const W = WEB, wetW = glassWet(rain, hour, still), glint = still ? 0.8 : 0.5 + 0.5 * Math.sin(clock * 2.3), silk = [0.97, 0.98, 1];
+      for (let q = 0; q < 12; q++, j++) {
+        const a = q * (TAU / 12) + 0.3, rr = W.r * (0.94 + 0.06 * hash01(q, 29, SALT));
+        put(j, W.x + Math.cos(a) * rr, W.y + Math.sin(a) * rr, W.z, silk, 0.55 + 0.3 * wetW, 0.12);
+      }
+      for (let q = 0; q < 6; q++, j++) { const a = q * (TAU / 6) + 0.8, rr = W.r * 0.5; put(j, W.x + Math.cos(a) * rr, W.y + Math.sin(a) * rr, W.z, silk, 0.45 + 0.3 * wetW, 0.09); }
+      put(j++, W.x, W.y, W.z, silk, 0.55 + 0.3 * wetW, 0.1); // the hub
+      for (let q = 0; q < 3; q++, j++) {
+        if (wetW < 0.2) { hide(j); continue; }
+        const a = q * (TAU / 3) + 1.1, rr = W.r * (0.5 + 0.45 * (q % 2)), tw = still ? 0.8 : 0.5 + 0.5 * Math.sin(clock * 2.3 + q * 2.1);
+        put(j, W.x + Math.cos(a) * rr, W.y + Math.sin(a) * rr, W.z + 0.02, DROP, 0.6 + 0.4 * wetW * (0.4 + 0.6 * (q === 0 ? glint : tw)), 0.2 + 0.14 * tw);
+      }
+    }
+    // ---- pass 18: a wind chime at the shed's eave: a ring, a cord, a wooden plate and five brass rods (two dots each) that swing with the wind; a strong gust rings one soft note now and then
+    {
+      const C = CHIME, sw = chimeSwing(clock, wind, still), brass = [0.22, 0.38, 0.45], tip = [1, 0.93, 0.62], wood = [0.4, 0.26, 0.13];
+      put(j++, C.x, C.top, C.z, wood, 0.97, 0.18); // the ring it hangs from
+      put(j++, C.x + sw * 0.04, C.top - 0.1, C.z, wood, 0.97, 0.07); put(j++, C.x + sw * 0.08, C.top - 0.2, C.z, wood, 0.97, 0.07); // the cord
+      put(j++, C.x + sw * 0.12, C.top - 0.3, C.z, wood, 0.97, 0.3); // the plate
+      for (let q = 0; q < C.rods; q++) {
+        const len = 0.2 + 0.07 * ((q * 2) % C.rods), a = (q / C.rods) * TAU, hx = Math.cos(a) * 0.1, hz = Math.sin(a) * 0.08, ph = still ? 0 : 0.5 * q;
+        const s2 = (sw * Math.sin(ph + clock * 0.4) + sw * 0.5) * len, x = C.x + hx + s2 + sw * 0.12, y = C.top - 0.4 - len;
+        put(j++, x, y + len * 0.5, C.z + hz, brass, 0.97, 0.12); put(j++, x + s2 * 0.2, y, C.z + hz, tip, 0.97, 0.15);
+      }
+      if (!still && wind > C.gust && clock - st.rang > C.gap) {
+        st.rang = clock;
+        try { if (audio && typeof audio === 'object' && audio.isMuted?.() === false && voiceFree(audio, 0.9)) audio.chime?.(); } catch { /* sound is optional */ }
+      }
+    }
+    // ---- pass 18: a puddle on the path (seven low dots in a flat oval, a glint) and two ripples while it rains (reduced motion: the puddle with a still ring)
+    {
+      const U = PUDDLE, rainy = still || rain > U.rain, f = still ? 0.4 : (clock * 0.7) % 1, f2 = still ? 0.8 : (clock * 0.7 + 0.5) % 1;
+      for (let q = 0; q < 7; q++, j++) {
+        if (!rainy) { hide(j); continue; }
+        const a = q * (TAU / 6), c0 = q === 6 ? 0 : 1;
+        put(j, U.x + Math.cos(a) * U.r * 0.45 * c0, LIFT.ground, U.z + Math.sin(a) * U.r * 0.25 * c0, [0.5, 0.68, 0.88], 0.9, 0.4);
+      }
+      if (!rainy) { hide(j++); hide(j++); hide(j++); }
+      else {
+        put(j++, U.x - 0.15, LIFT.ground * 1.3, U.z - 0.05, [1, 1, 1], 0.85, 0.1); // the sky's glint
+        put(j++, U.x + 0.3 - 0.2 * f, LIFT.ground * 1.2, U.z + 0.1, [0.9, 0.95, 1], 0.8 * (1 - f), 0.12 + 0.3 * f);
+        put(j++, U.x - 0.3 + 0.2 * f2, LIFT.ground * 1.2, U.z - 0.12, [0.9, 0.95, 1], 0.8 * (1 - f2), 0.12 + 0.3 * f2);
+      }
+    }
+    // ---- pass 18: the rare tortoise on the lawn (by day; tucks its head in and stops if she comes close)
+    {
+      const T = TORTOISE, nearT = cat ? Math.hypot(cat.x - tortoiseAt(st.walked).x, cat.z - T.z) : 1e9;
+      if (tortoiseOn && !still) { st.tuck += ((nearT < T.scare ? 1 : 0) - st.tuck) * Math.min(1, dt * 3); st.walked += dt * T.speed * (1 - st.tuck) * (day ? 1 : 0); }
+      else if (still) st.tuck = 0;
+      const pos2 = tortoiseAt(st.walked, still), on = tortoiseOn && day, out = 1 - st.tuck, x = pos2.x, dir = pos2.dir, sh = T.shell;
+      if (!on) for (let q = 0; q < 9; q++) hide(j++);
+      else {
+        const step = still ? 0 : 0.03 * Math.sin(st.walked * 14) * out, plate = [0.9, 0.76, 0.42], leg = [0.5, 0.68, 0.3];
+        put(j++, x, sh + 0.04, T.z, [0.36, 0.28, 0.13], 0.97, 0.52); // the shell
+        put(j++, x, sh + 0.14, T.z, plate, 0.97, 0.26); put(j++, x - 0.14 * dir, sh + 0.08, T.z + 0.04, plate, 0.97, 0.2); put(j++, x + 0.14 * dir, sh + 0.08, T.z + 0.04, plate, 0.97, 0.2); // its plates
+        put(j++, x + dir * (0.26 + 0.1 * out), sh + 0.01 + 0.03 * out, T.z, leg, 0.97, 0.08 + 0.14 * out); // the head
+        if (out > 0.15) put(j++, x + dir * (0.34 + 0.1 * out), sh + 0.05, T.z - 0.05, ink, 0.97 * out, 0.045); else hide(j++); // its eye
+        for (let s3 = -1; s3 <= 1; s3 += 2) { if (out > 0.15) put(j++, x + 0.15 * s3 * dir + step * s3, LIFT.stem, T.z + 0.06, leg, 0.97 * out, 0.15); else hide(j++); }
+        put(j++, x - dir * 0.3, sh - 0.04, T.z, leg, 0.97 * out, 0.08 + 0.02 * out); // the tail
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
