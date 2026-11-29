@@ -231,7 +231,7 @@ export function createHouseLife(scene, house, {
   const beds = glowLive && !dusk && audio ? ST.story.createHouseBeds({ audio, rain: rainy, rhythm: rhy }) : null;
   const wonder = festive && voice ? ST.story.createHouseWonder({ voice, audio, reducedMotion, low, lite: !!tier && tier.name === 'lite', part, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), now: clockNow }) : null;
   // beauty pass 13 (housenooks.js, the story stage): the fish tank, the bath's bubbles, the library's bookworm, the hall's paper plane and the cellar's shy friend; same gate as the wonder room
-  const nooks = festive && voice ? ST.story.createHouseNooks({ voice, audio, reducedMotion, low, lite: !!tier && tier.name === 'lite', dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate() }) : null;
+  const nooks = festive && voice ? ST.story.createHouseNooks({ voice, audio, reducedMotion, low, lite: !!tier && tier.name === 'lite', now: clockNow, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate() }) : null;
   const surprises = glowLive ? ST.story.createSurprises({ scene, audio, reducedMotion, low, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), floorY: (x, z) => floor.y(x, z) }) : null;
   const glowOpts = { still: reducedMotion, dusk: !!dusk, low, part: dusk ? null : part, rain: rainK, burst: 0, energy: 0, season: ST.story.seasonOf(day0), box: 0, cuckoo: 0, fireK: rhy.fire, warm: 1, mood: mood?.update(0, 0) };
   // beauty pass 5 (housealive.js): the creatures (none on a dusk walk), and the hall wall's standing for the robin's sill

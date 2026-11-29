@@ -7,6 +7,13 @@
 //   * THE BOOKWORM (library): now and then a green worm with white eyes wriggles out along the top of the north bookcase and goes back in.
 //   * A PAPER PLANE (hall; about one day in three, the first time she has been in the hall a moment): a plane glides in from the far end, swoops, and lands on the red rug, where it lies a while.
 //   * A SHY FRIEND (cellar; about two days in five, when she has been in the cellar a moment): a small grey face with two green eyes peeks over the barrels, blinks twice, with one soft mew, and ducks away.
+// PASS 14 (2026-11-28) adds five more small lives to the same run of slots, and the paper plane is drawn about twice as large (it read small):
+//   * A RUBBER DUCK bobs in the bath among the bubbles (it squeaks, tiny, when she comes up to the tub);
+//   * A LADYBIRD walks a slow loop on the kitchen table and stops still while she is close;
+//   * A BUTTERFLY drifts through the solarium by day (the hour comes from the walk's own clock) and rests a while on the side table;
+//   * A JAR OF FIREFLIES glows on the cellar's crates, three lights pulsing;
+//   * A RAINBOW (rare: about one day in five, by day, the first time she has been in the hall a moment) is thrown on the hall floor by the window's glass for a few seconds, with a tiny pip.
+// Under reduced motion the duck, ladybird, butterfly and jar stand still (the same at every hour) and there is no rainbow.
 // Reduced motion: everything stands still (the fish and the bubbles at one pose, the worm half out, no plane, no friend): one picture at every hour and on every date. Lite: fewer slots. Bare rung: the pool's
 // Points are hidden in one place (render/baregate.js) and the house life does not make this at all. Pure numbers from the date (hash01), no random draw, no clock read here (the day's key comes in).
 // Sounds: optional-safe `peep` calls on the audio object (never playTune: the hall clock's strike owns that, and a co-walk counts its tunes), silent while it is muted, one event at most every 0.6 s across all of them and each quiet. Nothing is allocated per frame and nothing grows; the slots are
@@ -28,6 +35,10 @@ export const NOOKS = Object.freeze({
   worm: Object.freeze({ x: -12.95, z: 2.88, y: 2.31, reach: 8, cycle: 38, out: 15, len: 16 }), // the top of the library's north bookcase (library-books-n1, 2.25 m)
   plane: Object.freeze({ chance: 0.33, wait: 2, len: 6.5, rest: 9, fade: 2, hall: Object.freeze({ minX: -4, maxX: 4, minZ: 2, maxZ: 12 }) }),
   friend: Object.freeze({ chance: 0.4, wait: 2, len: 10, x: 24.4, z: -0.82, top: CELLAR + 0.95, reach: 6.5 }), // the cellar's barrels, 0.95 m
+  lady: Object.freeze({ x: 9, z: -3.2, y: 0.8, reach: 7, near: 1.6 }), // the kitchen table's top (kitchen-table, 0.76 m)
+  fly: Object.freeze({ x: 26, z: 7, y: 1.3, rx: 2.2, rz: 2, reach: 9, rest: Object.freeze({ x: 25.1, z: 9.9, y: 0.7 }), cycle: 70, from: 7, to: 18 }), // the solarium; it rests on the side table
+  jar: Object.freeze({ x: 28.95, z: -0.85, y: CELLAR + 1.3, reach: 9 }), // on the cellar's crates (1.25 m)
+  rain: Object.freeze({ chance: 0.2, wait: 3, len: 16, fade: 3, x0: 0.4, x1: 2.9, z: 8.6, from: 9, to: 16 }), // the hall floor under the south window
   fade: 1.5, spacing: 0.6,
 });
 const near = (c, y0, x, z, r) => !!c && Number.isFinite(c.y) && Math.abs(c.y - y0) < 1.7 && Math.hypot(c.x - x, c.z - z) < r;
@@ -37,9 +48,11 @@ const ORANGE = lin([1, 0.55, 0.15]), ORANGE2 = lin([0.95, 0.35, 0.12]), GOLDF = 
 const IRIS = [lin([0.78, 0.95, 1]), lin([1, 0.82, 0.95]), lin([0.86, 1, 0.84]), lin([1, 0.96, 0.7])];
 const WORM = lin([0.42, 0.85, 0.22]), WORMH = lin([0.7, 0.95, 0.3]), WHITE = lin([1, 1, 1]);
 const WING = lin([0.84, 0.9, 1]), WINGB = lin([0.55, 0.65, 0.95]), NOSE = lin([0.9, 0.3, 0.3]);
+const DUCK = lin([1, 0.85, 0.15]), BEAK = lin([1, 0.5, 0.1]), LADY = lin([0.92, 0.12, 0.08]), LADYH = lin([0.14, 0.12, 0.12]), WINGO = lin([1, 0.5, 0.1]), WINGP = lin([0.45, 0.55, 1]), FLYB = lin([0.25, 0.18, 0.15]);
+const JARG = lin([0.95, 0.95, 0.5]), FIRE = lin([0.75, 1, 0.3]), ARCS = [lin([1, 0.3, 0.3]), lin([1, 0.9, 0.3]), lin([0.4, 0.95, 0.4]), lin([0.4, 0.7, 1]), lin([0.75, 0.5, 1])];
 const FACE = lin([0.5, 0.48, 0.5]), EAR = lin([0.32, 0.3, 0.34]), EYE = lin([0.55, 1, 0.45]);
 // how many of each, by rung (high, low, lite)
-const COUNTS = { fishA: [2, 2, 2], fishB: [2, 0, 0], tankBubbles: [4, 3, 2], bathBubbles: [6, 4, 2], worm: [4, 4, 0], wormEyes: [2, 1, 0], plane: [4, 4, 3], friend: [5, 4, 0] };
+const COUNTS = { fishA: [2, 2, 2], fishB: [2, 0, 0], tankBubbles: [4, 3, 2], bathBubbles: [6, 4, 2], worm: [4, 4, 0], wormEyes: [2, 1, 0], plane: [4, 4, 3], friend: [5, 4, 0], duck: [3, 3, 2], lady: [2, 2, 1], fly: [3, 3, 2], jar: [4, 3, 2], rain: [5, 5, 3] };
 
 const T = (list, dur = 0.06) => Object.freeze(list.map(([freq, at]) => Object.freeze({ freq, at, dur })));
 const POP = T([[2093, 0]], 0.04), WHEE = T([[784, 0], [988, 0.14], [880, 0.3]], 0.1), BLIP = T([[1318, 0], [1760, 0.06]], 0.04), MEW = T([[1175, 0], [1568, 0.18], [1318, 0.34]], 0.14), PIP = T([[1568, 0], [1976, 0.08]], 0.05);
@@ -57,15 +70,24 @@ export function nooksPlan(rung = 0) {
   for (let i = 0; i < COUNTS.worm[rung]; i++) add('worm', i, W.x, W.y, W.z, i === 0 ? 0.5 : 0.4, i === 0 ? WORMH : WORM, 1);
   for (let i = 0; i < COUNTS.wormEyes[rung]; i++) add('wormEye', i, W.x, W.y, W.z, 0.26, WHITE, 1);
   if (COUNTS.plane[rung]) {
-    add('planeBody', 0, 0, 0, 0, 0.75, WINGB, 1); add('planeWing', 0, 0, 0, 0, 0.85, WING, 1); add('planeWing', 1, 0, 0, 0, 0.85, WING, 1);
-    if (COUNTS.plane[rung] > 3) add('planeNose', 0, 0, 0, 0, 0.45, NOSE, 1);
+    add('planeBody', 0, 0, 0, 0, 1.3, WINGB, 1); add('planeWing', 0, 0, 0, 0, 1.5, WING, 1); add('planeWing', 1, 0, 0, 0, 1.5, WING, 1);
+    if (COUNTS.plane[rung] > 3) add('planeNose', 0, 0, 0, 0, 0.8, NOSE, 1);
   }
   if (COUNTS.friend[rung]) {
     add('friendFace', 0, F.x, F.top, F.z, 1.3, FACE, 1); add('friendEye', 0, F.x - 0.1, F.top, F.z, 0.34, EYE, 1); add('friendEye', 1, F.x + 0.1, F.top, F.z, 0.34, EYE, 1);
     if (COUNTS.friend[rung] > 4) { add('friendEar', 0, F.x - 0.18, F.top, F.z, 0.5, EAR, 1); add('friendEar', 1, F.x + 0.18, F.top, F.z, 0.5, EAR, 1); }
   }
+  const L = NOOKS.lady, Y = NOOKS.fly, J = NOOKS.jar;
+  const nD = COUNTS.duck[rung]; add('duckBody', 0, B.x, B.y + 0.6, B.z, 1.25, DUCK, 1); if (nD > 2) add('duckHead', 0, B.x, B.y + 0.6, B.z, 0.8, DUCK, 1); if (nD > 1) add('duckBeak', 0, B.x, B.y + 0.6, B.z, 0.4, BEAK, 1);
+  add('ladyBody', 0, L.x, L.y, L.z, 0.6, LADY, 1); if (COUNTS.lady[rung] > 1) add('ladyHead', 0, L.x, L.y, L.z, 0.3, LADYH, 1);
+  add('flyWing', 0, Y.x, Y.y, Y.z, 0.7, WINGO, 1); add('flyWing', 1, Y.x, Y.y, Y.z, 0.7, WINGP, 1); if (COUNTS.fly[rung] > 2) add('flyBody', 0, Y.x, Y.y, Y.z, 0.14, FLYB, 1);
+  for (let i = 0; i < COUNTS.jar[rung]; i++) add(i === 0 ? 'jarGlow' : 'jarFly', i, J.x, J.y, J.z, i === 0 ? 1.7 : 0.4, i === 0 ? JARG : FIRE, i === 0 ? 0.5 : 1, i === 0 ? 0 : 0.7, 1.7 + 0.8 * i);
+  for (let i = 0; i < COUNTS.rain[rung]; i++) add('rain', i, NOOKS.rain.x0, 0.04, NOOKS.rain.z, 1.5, ARCS[COUNTS.rain[rung] < 5 ? i * 2 : i], 0.75);
   return out;
 }
+
+/** whether this date has the rainbow (about one in five). Pure. */
+export const rainDay = (dayKey) => hash01(dayKey, 35, SALT) < NOOKS.rain.chance;
 
 /** whether this date has the paper plane (about one in three) and the cellar friend (about two in five). Pure. */
 export const planeDay = (dayKey) => hash01(dayKey, 31, SALT) < NOOKS.plane.chance;
@@ -80,13 +102,13 @@ export function planeAt(u, o = { x: 0, y: 0, z: 0, dx: 0, dz: 1 }) {
 }
 
 /**
- * createHouseNooks({ voice, audio, reducedMotion, low, lite, dayKey }) -> { out, update(dt, cat), state, slots, force(kind, age) }.
+ * createHouseNooks({ voice, audio, reducedMotion, low, lite, dayKey, now }) -> { out, update(dt, cat), state, slots, force(kind, age) }.
  * `voice` housevoice.js's (its `nooks` slots), `dayKey` the walk's date key.
  */
-export function createHouseNooks({ voice = null, audio = null, reducedMotion = false, low = false, lite = false, dayKey = 0 } = {}) {
+export function createHouseNooks({ voice = null, audio = null, reducedMotion = false, low = false, lite = false, dayKey = 0, now = null } = {}) {
   const rung = lite ? 2 : low ? 1 : 0, motion = !reducedMotion;
-  const out = { tank: 0, bath: 0, worm: 0, plane: 0, friend: 0, wormOut: 0, friendUp: 0 };
-  const st = { clock: 0, t: 0, placed: 0, fishX: [0, 0], fishDir: [1, -1], pops: 0, blips: 0, planes: 0, friends: 0, worms: 0, planeAge: -1, planeDone: false, planeNear: 0, friendAge: -1, friendDone: false, friendNear: 0, soundAt: -9, wormOn: false };
+  const out = { tank: 0, bath: 0, worm: 0, plane: 0, friend: 0, wormOut: 0, friendUp: 0, lady: 0, fly: 0, jar: 0, flyRest: 0, rainUp: 0 };
+  const st = { clock: 0, t: 0, placed: 0, fishX: [0, 0], fishDir: [1, -1], pops: 0, blips: 0, planes: 0, friends: 0, worms: 0, planeAge: -1, planeDone: false, planeNear: 0, friendAge: -1, friendDone: false, friendNear: 0, soundAt: -9, wormOn: false, ladyPh: 0.7, duckNear: false, duckAt: -99, hour: 12, hourAt: -9, rainAge: -1, rainDone: false, rainNear: 0, rains: 0, squeaks: 0 };
   const slots = nooksPlan(rung).slice(0, voice?.nooks?.length ?? 0);
   const fx = voice?.nooks ?? [];
   slots.forEach((s, i) => { const f = fx[i]; Object.assign(f, { x: s.bx, y: s.by, z: s.bz, size: s.size, rgb: s.rgb, g: 0, fl: motion ? s.fl : 0, fw: s.fw, ph: i * 1.3, on: 0 }); s.f = f; });
@@ -159,8 +181,8 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     for (let k = 0; k < slots.length; k++) {
       const s = slots[k];
       if (s.kind === 'planeBody') place(s, on * (fade > 0 ? 1 : 0), fade, P.x, P.y, P.z);
-      else if (s.kind === 'planeWing') { const sd = s.k ? 1 : -1; place(s, on * (fade > 0 ? 1 : 0), fade, P.x + px * 0.2 * sd - P.dx * 0.08, P.y + sd * bank + (flying ? 0.03 : 0) - 0.01 * lie, P.z + pz * 0.2 * sd - P.dz * 0.08); }
-      else if (s.kind === 'planeNose') place(s, on * (fade > 0 ? 1 : 0), fade, P.x + P.dx * 0.22, P.y, P.z + P.dz * 0.22);
+      else if (s.kind === 'planeWing') { const sd = s.k ? 1 : -1; place(s, on * (fade > 0 ? 1 : 0), fade, P.x + px * 0.34 * sd - P.dx * 0.12, P.y + sd * bank + (flying ? 0.03 : 0) - 0.01 * lie, P.z + pz * 0.34 * sd - P.dz * 0.12); }
+      else if (s.kind === 'planeNose') place(s, on * (fade > 0 ? 1 : 0), fade, P.x + P.dx * 0.38, P.y, P.z + P.dz * 0.38);
     }
     out.planeFly = flying ? u : 0;
   }
@@ -178,6 +200,48 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     }
   }
 
+  function hourNow() { try { const h = now?.()?.getHours?.(); return Number.isFinite(h) ? h : 12; } catch { return 12; } }
+  const slotsOf = (kind) => { const r = []; for (let k = 0; k < slots.length; k++) if (slots[k].kind === kind) r.push(slots[k]); return r; };
+  const sDuck = slotsOf('duckBody').concat(slotsOf('duckHead'), slotsOf('duckBeak')), sLady = slotsOf('ladyBody').concat(slotsOf('ladyHead')), sFly = slotsOf('flyWing').concat(slotsOf('flyBody'));
+  const sJar = slotsOf('jarGlow').concat(slotsOf('jarFly')), sRain = slotsOf('rain');
+
+  function duck(cat) {
+    const B = NOOKS.bath, on = out.bath, t = st.t, close = near(cat, B.y, B.x, B.z, B.near + 0.6);
+    const ph = motion ? 0.45 * t : 0.4, z = B.z + 0.3 * Math.sin(ph), x = B.x + (motion ? 0.1 * Math.sin(t * 0.31 + 1) : -0.05), dir = Math.cos(ph) >= 0 ? 1 : -1;
+    const y = B.y + 0.62 + (motion ? 0.025 * Math.sin(t * 1.7) + (close ? 0.025 * Math.sin(t * 7) : 0) : 0);
+    for (let k = 0; k < sDuck.length; k++) { const s = sDuck[k]; place(s, on, 1, x, s.kind === 'duckBody' ? y : y + (s.kind === 'duckHead' ? 0.13 : 0.1), s.kind === 'duckBody' ? z : z + dir * (s.kind === 'duckHead' ? 0.1 : 0.2)); }
+    if (motion && close && !st.duckNear && out.bath > 0.5 && st.clock - st.duckAt > 20 && say(PIP, 0.06)) { st.duckAt = st.clock; st.squeaks++; }
+    st.duckNear = close;
+  }
+
+  function lady(cat, dt) {
+    const L = NOOKS.lady, on = out.lady, close = near(cat, 0, L.x, L.z, L.near + 1.2);
+    if (motion && !close && dt > 0) st.ladyPh += dt * 0.35;
+    const a = st.ladyPh, x = L.x + 0.55 * Math.sin(a), z = L.z + 0.3 * Math.sin(2 * a), dx = 0.55 * Math.cos(a), dz = 0.6 * Math.cos(2 * a), l = Math.hypot(dx, dz) || 1;
+    for (let k = 0; k < sLady.length; k++) { const s = sLady[k], h = s.kind === 'ladyHead'; place(s, on, 1, x + (h ? 0.05 * dx / l : 0), L.y + (h ? 0.0 : 0.012), z + (h ? 0.05 * dz / l : 0)); }
+  }
+
+  function butterfly() {
+    const Y = NOOKS.fly, on = out.fly, t = st.t, ph = motion ? t % Y.cycle : 0;
+    const e = motion ? sst((ph - 50) / 4) * (1 - sst((ph - 60) / 4)) : 1; out.flyRest = e;
+    const fx = Y.x + Y.rx * Math.sin(0.31 * t), fz = Y.z + Y.rz * Math.sin(0.23 * t + 1), fy = Y.y + 0.35 * Math.sin(0.9 * t), R = Y.rest;
+    let dx = 0.31 * Y.rx * Math.cos(0.31 * t), dz = 0.23 * Y.rz * Math.cos(0.23 * t + 1); const l = Math.hypot(dx, dz) || 1; dx = motion ? dx / l : 1; dz = motion ? dz / l : 0;
+    const x = fx + (R.x - fx) * e, y = fy + (R.y - fy) * e, z = fz + (R.z - fz) * e;
+    const flap = motion ? 0.5 + 0.5 * Math.sin(t * (e > 0.5 ? 4 : 15)) : 1, w = 0.09 + 0.1 * flap;
+    for (let k = 0; k < sFly.length; k++) { const s = sFly[k]; if (s.kind === 'flyBody') place(s, on, 1, x, y, z); else { const sd = s.k ? 1 : -1; place(s, on, 1, x - dz * w * sd, y + 0.02, z + dx * w * sd); s.f.size = 0.45 + 0.4 * flap; } }
+  }
+
+  function jar() {
+    const J = NOOKS.jar, on = out.jar, t = st.t;
+    for (let k = 0; k < sJar.length; k++) { const s = sJar[k]; if (s.kind === 'jarGlow') place(s, on, s.g, J.x, J.y + 0.1, J.z); else { const a = (motion ? t * (0.5 + 0.2 * s.k) : 0) + s.k * 2.1; place(s, on, 1, J.x + 0.09 * Math.sin(a), J.y + 0.1 + 0.07 * Math.sin(a * 1.3 + s.k), J.z + 0.09 * Math.cos(a)); } }
+  }
+
+  function rainbow() {
+    const R = NOOKS.rain, a = st.rainAge, on = out.plane, n = sRain.length;
+    const env = a < 0 ? 0 : sst(a / R.fade) * sst((R.len - a) / R.fade); out.rainUp = env;
+    for (let k = 0; k < n; k++) { const f = n > 1 ? k / (n - 1) : 0; place(sRain[k], on * (env > 0.02 ? 1 : 0), 0.75 * env, R.x0 + (R.x1 - R.x0) * f + (a > 0 ? 0.03 * a : 0), 0.04, R.z - 0.4 * Math.sin(Math.PI * f)); }
+  }
+
   function events(dt, cat) {
     const N = NOOKS.plane, hall = N.hall, F = NOOKS.friend;
     if (st.planeAge >= 0) { st.planeAge += dt; if (st.planeAge >= N.len + N.rest + N.fade) st.planeAge = -1; }
@@ -185,6 +249,13 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
       const inHall = Number.isFinite(cat.y) && Math.abs(cat.y) < 1.6 && cat.x >= hall.minX && cat.x <= hall.maxX && cat.z >= hall.minZ && cat.z <= hall.maxZ;
       st.planeNear = inHall ? st.planeNear + dt : 0;
       if (motion && !st.planeDone && planeDay(dayKey) && st.planeNear >= N.wait && slots.some((s) => s.kind === 'planeBody')) startPlane();
+    }
+    const RN = NOOKS.rain;
+    if (st.rainAge >= 0) { st.rainAge += dt; if (st.rainAge >= RN.len) st.rainAge = -1; }
+    else {
+      const inHall = Number.isFinite(cat.y) && Math.abs(cat.y) < 1.6 && cat.x >= hall.minX && cat.x <= hall.maxX && cat.z >= hall.minZ && cat.z <= hall.maxZ;
+      st.rainNear = inHall ? st.rainNear + dt : 0;
+      if (motion && !st.rainDone && rainDay(dayKey) && st.rainNear >= RN.wait && st.hour >= RN.from && st.hour < RN.to && sRain.length) startRain();
     }
     if (st.friendAge >= 0) { st.friendAge += dt; if (st.friendAge >= F.len) st.friendAge = -1; }
     else {
@@ -194,12 +265,13 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     if (st.friendAge >= 3 && st.friendAge - dt < 3) say(MEW, 0.08);
   }
   function startPlane() { st.planeDone = true; st.planeAge = 0; st.planes++; say(WHEE, 0.07); }
+  function startRain() { st.rainDone = true; st.rainAge = 0; st.rains++; say(PIP, 0.05); }
   function startFriend() { st.friendDone = true; st.friendAge = 0; st.friends++; }
 
   return {
     out, state: st, slots,
     /** the picture page's and tests' hand: 'plane' or 'friend' starts that moment now, `age` s in. */
-    force(kind, age = 0) { if (!motion) return; if (kind === 'plane') { st.planeDone = true; st.planeAge = age; st.planes++; } else if (kind === 'friend') { st.friendDone = true; st.friendAge = age; st.friends++; } },
+    force(kind, age = 0) { if (!motion) return; if (kind === 'plane') { st.planeDone = true; st.planeAge = age; st.planes++; } else if (kind === 'rainbow') { st.rainDone = true; st.rainAge = age; st.rains++; } else if (kind === 'friend') { st.friendDone = true; st.friendAge = age; st.friends++; } },
     update(dt, cat) {
       if (!voice || !(dt >= 0) || !cat || !Number.isFinite(cat.y)) return out;
       if (dt > 0) { st.clock += dt; if (motion) st.t += dt; }
@@ -210,8 +282,13 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
       const H = NOOKS.plane.hall;
       out.plane = at(Math.abs(cat.y) < 1.6 && cat.x >= H.minX - 2 && cat.x <= H.maxX + 2 && cat.z >= H.minZ - 2 && cat.z <= H.maxZ + 2, out.plane);
       out.friend = at(near(cat, CELLAR, NOOKS.friend.x, NOOKS.friend.z, 10), out.friend);
+      if (st.clock - st.hourAt >= 2 || st.hourAt < 0) { st.hour = hourNow(); st.hourAt = st.clock; }
+      const day = !motion || (st.hour >= NOOKS.fly.from && st.hour < NOOKS.fly.to);
+      out.lady = at(near(cat, 0, NOOKS.lady.x, NOOKS.lady.z, NOOKS.lady.reach), out.lady);
+      out.fly = at(day && near(cat, 0, NOOKS.fly.x, NOOKS.fly.z, NOOKS.fly.reach), out.fly);
+      out.jar = at(near(cat, CELLAR, NOOKS.jar.x, NOOKS.jar.z, NOOKS.jar.reach), out.jar);
       if (dt > 0) events(dt, cat);
-      tank(cat, dt); bath(cat); worm(cat); plane(dt); friend();
+      tank(cat, dt); bath(cat); worm(cat); plane(dt); friend(); duck(cat); lady(cat, dt); butterfly(); jar(); rainbow();
       return out;
     },
     counts: { slots: slots.length },
