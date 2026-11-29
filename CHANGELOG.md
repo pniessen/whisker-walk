@@ -20,6 +20,9 @@ changes are marked **Changed** and **Fixed**.
   legacy names (accents, digits) are kept.
 
 ### Added
+- Checks on pull requests (.github/workflows/ci.yml): the same static checks, sharded test suite and build as the deploy workflow, run before a merge, with no secrets and no deploy; test/ciworkflow.test.js keeps it in step with deploy.yml.
+- Recovery plan (docs/RECOVERY.md): what is lost if what, the Supabase Pro backups to confirm, an encrypted offline dump script (scripts/backup-cloud.sh) that refuses to write inside the public repo, a rebuild-from-migrations path and a restore drill. Corrected the live function count in supabase/README.md (35, not 36).
+- Security tooling: CodeQL code scanning (.github/workflows/codeql.yml), .github/SECURITY.md for private reports, and docs/security-settings.md listing the repository settings only the owner can switch on (secret scanning with push protection, Dependabot alerts, branch protection).
 - Seven stricter type checks on at no cost (alwaysStrict, strictBindCallApply, useUnknownInCatchVariables, noFallthroughCasesInSwitch, noImplicitReturns, noImplicitThis, strictFunctionTypes); docs/strictness-plan.md has the plan for strictNullChecks and noImplicitAny.
 
 - **Type-check ratchet** (`npm run typecheck`, `jsconfig.json` with `checkJs`, `scripts/typecheck-baseline.json`):
