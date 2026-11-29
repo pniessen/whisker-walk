@@ -120,6 +120,7 @@ function writePose(storage, pose) {
   try { storage?.setItem?.(BUILDER_POSE_KEY, pose); } catch { /* private window: this visit only */ }
 }
 
+/** @param {any} opts */
 export function createDressingRoom({
   progression, catalog = CATALOG, stage = null, sync = null, thumbs = null,
   onChange = () => {}, onOpenSheet = null, onProfileChange = () => {}, snapCustom = customThumbnails, now = () => Date.now(),
@@ -441,9 +442,9 @@ export function createDressingRoom({
       no: 'Not now',
       yes: phrase('cats.removeYes'),
       danger: true,
-      returnFocus: () => q('[data-dr-remove-cats]') || q('[data-dr-make]'),
+      returnFocus: () => /** @type {any} */ (q('[data-dr-remove-cats]')) || q('[data-dr-make]'),
       onYes: () => {
-        if (!progression.removeOtherCats()) return;
+        if (!/** @type {any} */ (progression.removeOtherCats())) return;
         autoSync();
         inClick = true;
         try { onChange(); } finally { inClick = false; }

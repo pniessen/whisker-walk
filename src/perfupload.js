@@ -150,6 +150,7 @@ export function livePerfSender({ url, key, nav = globalThis.navigator }) {
   };
 }
 
+/** @param {{ settings: any, storage: any, send: any, isApp: any, now?: any }} opts */
 export function startPerfUpload({ settings, storage, send, isApp, now }) {
   return createPerfUploader({ enabled: () => settings?.get?.('crashUpload') === true, send, storage, isApp, now });
 }

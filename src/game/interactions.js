@@ -146,6 +146,7 @@ export function yarnInReach(s, catP) {
   return Math.hypot(p.x - catP.x, p.z - catP.z) <= CARRY_REACH;
 }
 
+/** @param {any} opts */
 export function createInteractions({
   // getIsTouch, not a captured boolean: a hybrid device upgrades into touch
   // mode mid-session (onFirstTouch), and setPrompt must see that upgrade.
@@ -297,7 +298,7 @@ export function createInteractions({
     // both behave exactly as they do today. Read live off the save, same as
     // the budget above, so the 25th vantage perch enables the wall-run on
     // the very next press.
-    const budget = placeBudget(progression.state, session.areaId);
+    const budget = /** @type {any} */ (placeBudget(progression.state, session.areaId));
     // Gorge part 1 (R5): perch heights are metres above the ground at the
     // perch; bestPerch compares world heights and never leaves the cat's level.
     const ground = session.ground ?? FLAT_GROUND;
