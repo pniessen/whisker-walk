@@ -4,23 +4,20 @@
 // on the baker's ridge: it faces one way, fades as the wind turns, and faces the other, with a tiny sway.
 // Reduced motion = still (the flag down, the cat faces right); identical at every hour and date. Lite = no snow lump. Draws no random number, reads no clock (time as `t`, the hour's dusk as `night`). No sound.
 import * as P from './snowvilleplan.js';
-import { sm, BLACK, cellPen, slotKit } from './snowvillesmallkit.js';
+import { sm, BLACK, cott, toWorld, cellPen, slotKit } from './snowvillesmallkit.js';
 import { DOT } from './snowvilletales.js';
 import { CELLS as PREV } from './snowvillesmall21.js';
 export const MAIL = PREV; export const FLAGUP = PREV + 1; export const FLAGDN = PREV + 2; export const VANE = PREV + 3; export const CELLS = PREV + 4; // (pass 22's atlas cells, after pass 21's)
 
 export const SMALL22 = Object.freeze({ mail: 'gate1', side: 0.5, along: 0.7, out: 2.6, size: 1.3, flagEvery: 52, flagUp: 0.4, vane: 'baker', vaneX: -0.3, vaneSize: 1.4, turn: 0.17, sway: 0.02 });
 const BOX = [0.03, 0.045, 0.11]; const RED = [0.95, 0.04, 0.03]; const SNOWC = [0.93, 0.96, 1];
-const cot = (id) => P.COTTAGES.find((k) => k.id === id);
 /** Where the mailbox stands (world x, z, the ground under it). Pure. */
 export function mailSpot() {
-  const K = SMALL22; const c = cot(K.mail); const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); const lx = K.side * c.w + K.along; const lz = c.d / 2 + K.out;
-  const x = c.x + lx * co + lz * s; const z = c.z - lx * s + lz * co; return { x, z, y: P.snowY(x, z) };
+  const K = SMALL22; const c = cott(K.mail); const w = toWorld(c, K.side * c.w + K.along, c.d / 2 + K.out); return { x: w.x, z: w.z, y: P.snowY(w.x, w.z) };
 }
 /** Where the weathervane's foot stands on the baker's ridge (the roof's own rise, as the cottage is built). Pure. */
 export function vaneSpot() {
-  const K = SMALL22; const c = cot(K.vane); const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); const rise = Math.min(c.w, c.d) * 0.36 + 0.4; const lx = K.vaneX * c.w;
-  return { x: c.x + lx * co, z: c.z - lx * s, y: P.snowY(c.x, c.z) + c.h + rise + 0.1 };
+  const K = SMALL22; const c = cott(K.vane); const w = toWorld(c, K.vaneX * c.w, 0); return { x: w.x, z: w.z, y: P.snowY(c.x, c.z) + c.h + Math.min(c.w, c.d) * 0.36 + 0.5 };
 }
 
 /** Draw pass 22's four cells (64 px each, from x = MAIL * 64): grey levels tint the colour; the shapes face screen-right. */
