@@ -91,7 +91,7 @@ export function makeCat(actorCtx, opts, k) {
 // The mouse of the brambles: the critter model, a good deal bigger than life (it must read from a few metres), that pops up and squeaks while it waits unhunted.
 export function makeMouse(actorCtx, opts, k) {
   const base = createCritterActor(actorCtx, { type: 'mouse', at: opts.at, yaw: opts.yaw ?? 0 });
-  base.group.scale.setScalar(opts.scale ?? 2.4);
+  base.group.scale.setScalar(opts.scale ?? 3);
   const home = { x: base.group.position.x, z: base.group.position.z };
   let t = (opts.phase ?? 0) * 2, next = 0.8;
   const update = base.update;

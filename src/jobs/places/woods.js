@@ -39,17 +39,17 @@ const MOTHER_GAZE = { x: -2, y: 0.3, z: 52 }; // down the faint trail
 
 const KITTEN = Object.freeze({
   id: 'woods-kitten', place: 'woods', icon: 'kitten', premise: 'woods.job.kitten.premise', finish: 'woods.job.kitten.finish', ending: 'woods-kitten-home', needs: ['grow'],
-  cast: [look(MOTHER_START), mother(), kitten()], // the mother is by the spawn from the glimpse on, the kitten sits in the hollow all the while
+  cast: [look({ x: 4, z: 15.5 }), mother(), kitten()], // the mother is by the spawn from the glimpse on, the kitten sits in the hollow all the while; her first view looks west, between the mother and the column over the trailhead
   // the mother cat calling on the path by the spawn, then the sandy hollow with the kitten in it, where the lead begins
   glimpse: [
     { x: 42, y: 3.4, z: 3.5, lookX: 37, lookY: 0.9, lookZ: 8.8 },
-    { x: -3, y: 9, z: 56, lookX: -13.5, lookY: 0.3, lookZ: 69.5 },
+    { x: -10.2, y: 3.0, z: 65.2, lookX: -14.4, lookY: 0.5, lookZ: 70.2 },
   ],
   steps: [
     { // 1. the mother cat calls, then trots off along the paths toward a column of light, and sits there staring down the faint trail
       kind: 'listen', where: { x: TRAILHEAD.x, z: TRAILHEAD.z, r: 3.2 },
       handoff: { sight: 'A mother cat on the path beside her calls out, then trots away along the path toward a column of light and stops there to look back at her', at: at2(MOTHER_START), sound: 'call', actor: { who: 'mother', act: 'flee', to: { ...at2(MOTHER_WAIT), route: 'trail', look: MOTHER_GAZE } } },
-      beacon: { sight: 'a column of light over the bend in the long path where the mother cat waits, rings spreading from her as she stares down a faint trail', at: at2(TRAILHEAD), sound: 'mew', shaftScale: 1.4, actor: { who: 'mother', act: 'call' } },
+      beacon: { sight: 'a column of light over the bend in the long path where the mother cat waits, rings spreading from her as she stares down a faint trail', at: at2(TRAILHEAD), sound: 'mew', shaftScale: 1.4, shaftBoost: 1.6, actor: { who: 'mother', act: 'call' } },
       notice: { x: MOTHER_START.x, y: 0.7, z: MOTHER_START.z }, state: 'she is where the faint trail leaves the long path', stamp: '👂',
       kidSays: 'A mama cat is calling and running down the path, and there is a light over there where she stops!',
       fx: ['shaft', 'callring'],
@@ -93,7 +93,7 @@ const BORDER = Object.freeze({
   cast: [look(WARRIOR_AT), warrior()], // she sniffs and bristles on the north path from the glimpse to the ending
   // the sniffing cat on the north path, then the border: the trees where the stranger lurks and the two posts
   glimpse: [
-    { x: 47.5, y: 2.8, z: -9, lookX: 46.6, lookY: 0.8, lookZ: -19.8 },
+    { x: 47.8, y: 2.4, z: -12.5, lookX: 46.6, lookY: 0.8, lookZ: -19.8 },
     { x: 33, y: 6.5, z: -33, lookX: 40, lookY: 0.9, lookZ: -45.5 },
   ],
   steps: [
@@ -141,10 +141,10 @@ const mouse = (extra = {}) => ({ type: 'woods-mouse', who: 'mouse', at: at2(MOUS
 const ELDERS = Object.freeze({
   id: 'woods-elders', place: 'woods', icon: 'mouse', premise: 'woods.job.elders.premise', finish: 'woods.job.elders.finish', ending: 'woods-elders',
   cast: [look(BRAMBLES), elder(0), elder(1)], // the camp's own old cats sit up and stare south from the glimpse to the ending
-  // the old cats at camp sitting up and staring south, then the brambles where they are staring
+  // the brambles with the mouse, then the old cats at camp sitting up and staring south toward them, where the job ends
   glimpse: [
-    { x: 5.5, y: 2.4, z: -32.5, lookX: 0.3, lookY: 0.6, lookZ: -39 },
-    { x: 1, y: 5, z: 17, lookX: -6.5, lookY: 0.4, lookZ: 27.5 },
+    { x: 1, y: 4.2, z: 19.5, lookX: -6.5, lookY: 0.4, lookZ: 27.5 },
+    { x: 5.8, y: 3.4, z: -32.5, lookX: 0.4, lookY: 0.5, lookZ: -40 },
   ],
   steps: [
     { // 1. a mouse pops up and squeaks in the brambles, a column of light over it

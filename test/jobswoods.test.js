@@ -431,6 +431,7 @@ describe('the Woods jobs: what is on screen at once (budgets)', () => {
     }
     expect(rows).toHaveLength(12);
     process.env.WOODS_BUDGET_ROWS = rows.join('\n');
+    if (process.env.PRINT_BUDGET) console.info(rows.join('\n'));
   });
 });
 
