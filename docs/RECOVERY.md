@@ -19,9 +19,10 @@ The cloud is a **synced copy**, not the only copy: a child with Cloud save on st
 
 The project is on the Pro plan. As far as the documentation says (check the current Supabase pages, they change): Pro keeps **daily backups for 7 days**; **point-in-time recovery** is a paid add-on, not included. Look at: *Supabase dashboard > Database > Backups*. Write down here what you see:
 
-- Daily backups on? ______ Retention: ______ days
-- Point-in-time recovery on? ______
-- Last restore drill: ______ (see below)
+- Daily backups on? **Yes.** Checked 2026-11-29 in the dashboard (Database > Backups > Scheduled backups): one "physical" backup per day, taken about 12:50 to 13:10 UTC ("around midnight of the project's region"). Eight were listed, 22 to 29 November, so retention is at least 7 days.
+- Point-in-time recovery on? Not recorded. The tab exists; it is a paid add-on and is most likely off. Look at the *Point in time* tab and write it here.
+- Last restore drill: none yet (see below).
+- The page notes that **Storage objects are not included** in database backups. The game keeps nothing in Supabase Storage (its tables and functions only), so this does not apply today.
 
 That covers "someone ran a bad query yesterday". It does **not** cover: the project being deleted or suspended, the account being locked, or a backup you need that is older than the window. For those, keep your own copy (next section).
 
@@ -55,6 +56,7 @@ AGE_RECIPIENT=age1...  scripts/backup-cloud.sh        # or have gpg and it will 
 
 A backup nobody has restored is a hope. Once:
 
+0. The easiest drill needs no dump at all: Database > Backups > **Restore to new project (Beta)** restores one of the scheduled backups into a *new* project and leaves the live one alone. It may add a second project's cost while it exists (check the price shown before you confirm; the feature is in Beta, so the wording may change). Use it for steps 2 and 3 below; then delete the new project. The script's dump is still worth a drill of its own once, because it is the copy that survives losing the account.
 1. Take a dump with the script. 
 2. Create a throwaway Supabase project. Apply the eight migrations. Restore the dump into it as in way 3, step 2.
 3. In the SQL editor of the scratch project check: `select count(*) from saves;` and `from profiles;` roughly match the live counts; `select count(*) from pg_proc where pronamespace = 'public'::regnamespace;` is 35; every public table has row level security (`select relname from pg_class where relkind='r' and relnamespace='public'::regnamespace and not relrowsecurity;` returns nothing).
