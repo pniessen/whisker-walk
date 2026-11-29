@@ -31,6 +31,8 @@
 // PASS 21 adds (32 more dots, and the gnome's beard is now a narrow white wedge below the face, not dots that read as cheeks): a scarecrow by the kitchen bed (pole,
 // crossbar arms with straw hands and tufts, patched shirt, sack face, a hat that tips in the wind); and, rare by the walk's hash, a crow that lands on the scarecrow's arm by
 // day and flaps off if she comes close, and a little bat that flits over the lawn at dusk and night. No sound. Reduced motion: one still picture.
+// PASS 22 adds (28 more dots, and the bat redrawn bigger with a clear wing outline: shoulder, raised elbow, drooping tip): a birdhouse on a pole east of the shed with, rare by the walk's
+// hash, a wren on its roof by day (bobs, cocks its tail, hops off if she comes close); a rare shooting star at night; a rare hot-air balloon drifting over the far sky by day. No sound.
 // Pure functions of the walk's seconds, the hour handed in and the hash of the walk (no random number, no clock of its own).
 // =============================================================================
 import { hash01 } from './warehouselook.js';
@@ -43,7 +45,7 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 281; // 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
+export const LIVING_COUNT = 309; // 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
 export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
@@ -83,6 +85,21 @@ export const SCARECROW = Object.freeze({ x: P.KITCHEN_BED.x + 3.3, z: P.KITCHEN_
 export const CROW = Object.freeze({ cycle: 50, land: 3, leave: 17, gone: 19, scare: 3.4 });
 export const BAT = Object.freeze({ x: 21, z: 11.5, r: 4.2, y: 2.3 });
 export const ROLL_CROW = 0.3, ROLL_BAT = 0.3;
+export const BIRDHOUSE = Object.freeze({ x: 33.8, z: 15.2, pole: 1.5, period: 26, show: 15, scare: 3 });
+export const STAR = Object.freeze({ cycle: 38, dur: 1.8, dx: 14, dy: -5, dz: 3.5 });
+export const BALLOON = Object.freeze({ x0: 4, x1: 46, z: 5, y: 6.5, speed: 0.5 });
+export const ROLL_WREN = 0.3, ROLL_STAR = 0.3, ROLL_BALLOON = 0.3;
+/** the shooting star's streak at `clock`: where its head is, how far along (0..1, or -1 when none); still: a fixed streak (k 0.5) */
+export function starAt(clock, still = false) {
+  const k = still ? 0.5 : (clock % STAR.cycle) / STAR.dur;
+  return k >= 0 && k <= 1 ? k : -1;
+}
+/** the balloon's place at `clock`; still: hanging above the lawn */
+export function balloonAt(clock, still = false) {
+  if (still) return { x: 24, y: BALLOON.y + 0.3, z: BALLOON.z };
+  const L = BALLOON.x1 - BALLOON.x0;
+  return { x: BALLOON.x0 + (((clock * BALLOON.speed) % L) + L) % L, y: BALLOON.y + 0.4 * Math.sin(clock * 0.3), z: BALLOON.z + 0.8 * Math.sin(clock * 0.11) };
+}
 export const ROBIN = Object.freeze({ cycle: 40, land: 3, leave: 15, gone: 17, scare: 3, dx: -0.2 });
 export const GLASS = Object.freeze({ z: P.PALM_HOUSE.z1 + 0.12, x0: P.PALM_HOUSE.x0 + 1.5, x1: P.PALM_HOUSE.x1 - 1.5, gap: 2.2, top: 3.2, bottom: 0.7 });
 
@@ -152,7 +169,7 @@ export function crowPhase(clock, still = false) {
 }
 /** the bat's flit over the lawn at `clock` (still: hanging in the air at a fixed place, wings open) */
 export function batAt(clock, still = false) {
-  if (still) return { x: BAT.x + 1.5, y: BAT.y, z: BAT.z + 0.6, flap: 0.6 };
+  if (still) return { x: BAT.x + 1.5, y: BAT.y, z: BAT.z + 0.6, flap: 0.1 };
   const a = clock * 0.5 + 0.9 * Math.sin(clock * 0.7);
   return { x: BAT.x + Math.cos(a) * BAT.r, y: BAT.y + 0.5 * Math.sin(clock * 1.9) + 0.2 * Math.sin(clock * 6), z: BAT.z + Math.sin(a * 1.6) * BAT.r * 0.7, flap: Math.sin(clock * 16) };
 }
@@ -180,6 +197,10 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const moleOn = force && force.mole !== undefined && force.mole !== null ? !!force.mole : hash01(visits, 37, SALT) < ROLL_MOLE;
   const st = { hedge: hedgeOn, mole: moleOn, hwalked: 0, curl: 0, spin: 0, molePop: 0, gnome: gnomeOn, robin: robinOn, rcycle: -1, rpeeped: false, rflee: 0, fluff: 1, burstAt: -1e9, tortoise: tortoiseOn, tuck: 0, walked: 0, mush: 0, rang: -1e9, rings: 0, lizard: lizardOn, dart: 0, bloom: 0, chimed: false, duck: 0, grow: 0, wet: 0, sparrow: sparrowOn, flee: 0, cycle: -1, peeped: false, sunflower: sunOn, mouse: mouseOn };
   Object.assign(st, { crow: crowOn, bat: batOn, ccycle: -1, cflee: 0 });
+  const wrenOn = force && force.wren !== undefined && force.wren !== null ? !!force.wren : hash01(visits, 40, SALT) < ROLL_WREN;
+  const starOn = force && force.star !== undefined && force.star !== null ? !!force.star : hash01(visits, 41, SALT) < ROLL_STAR;
+  const balloonOn = force && force.balloon !== undefined && force.balloon !== null ? !!force.balloon : hash01(visits, 42, SALT) < ROLL_BALLOON;
+  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0 });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -602,15 +623,59 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         put(j++, bx - 0.02, y - 0.22, bz, [0.4, 0.3, 0.22], al, 0.08); // a foot on the arm
       }
     }
-    // ---- pass 21: the rare bat over the lawn at dusk and night: body, ears, two beating wings (reduced motion: one still, wings open)
+    // ---- pass 21 (redrawn in pass 22): the rare bat over the lawn at dusk and night: body, head, two ears and two big wings of three dots each (shoulder, a raised elbow, a drooping tip) so the "M" of its outline reads; reduced motion: one still, wings open
     {
-      const b = batAt(clock, still), on = batOn && (still || night), BR = [0.3, 0.22, 0.4], WG = [0.62, 0.54, 0.76];
-      if (!on) { for (let q = 0; q < 8; q++) hide(j++); }
+      const b = batAt(clock, still), on = batOn && (still || night), BR = [0.3, 0.22, 0.4], WG = [0.62, 0.5, 0.82];
+      if (!on) { for (let q = 0; q < 10; q++) hide(j++); }
       else {
         const f = b.flap;
-        put(j++, b.x, b.y, b.z, BR, 0.97, 0.34); put(j++, b.x, b.y + 0.14, b.z, BR, 0.97, 0.22); // body and head
-        for (let s2 = -1; s2 <= 1; s2 += 2) put(j++, b.x + s2 * 0.08, b.y + 0.27, b.z, BR, 0.97, 0.1); // two pointed ears
-        for (let s2 = -1; s2 <= 1; s2 += 2) { put(j++, b.x + s2 * 0.26, b.y + 0.04 + 0.1 * f, b.z, WG, 0.97, 0.26); put(j++, b.x + s2 * 0.52, b.y - 0.05 + 0.2 * f, b.z, WG, 0.97, 0.22); } // wings: an arm and a drooping tip
+        put(j++, b.x, b.y, b.z, BR, 0.97, 1.3); put(j++, b.x, b.y + 0.18, b.z, BR, 0.97, 0.85); // body and head
+        for (let s2 = -1; s2 <= 1; s2 += 2) put(j++, b.x + s2 * 0.09, b.y + 0.34, b.z, BR, 0.97, 0.45); // two pointed ears
+        for (let s2 = -1; s2 <= 1; s2 += 2) {
+          put(j++, b.x + s2 * 0.24, b.y + 0.06 + 0.08 * f, b.z, WG, 0.97, 1.1); // the shoulder
+          put(j++, b.x + s2 * 0.5, b.y + 0.34 + 0.25 * f, b.z, WG, 0.97, 1.0); // the raised elbow
+          put(j++, b.x + s2 * 0.78, b.y - 0.24 + 0.4 * f, b.z, WG, 0.97, 0.8); // the drooping tip
+        }
+      }
+    }
+    // ---- pass 22: a birdhouse on a pole east of the shed (always); rare by the walk's hash, a wren sits on its roof by day, bobs, cocks its tail and hops off if she comes close
+    {
+      const B = BIRDHOUSE, WOOD = [0.45, 0.3, 0.16], ph = still ? 1 : (clock % B.period) < B.show ? 1 : 0, dB = cat ? Math.hypot(cat.x - B.x, cat.z - B.z) : 1e9, top = B.pole + 0.98;
+      for (let q = 0; q < 3; q++) put(j++, B.x, B.pole * (0.15 + 0.25 * q), B.z, WOOD, 0.97, 0.7); // the pole
+      put(j++, B.x, B.pole + 0.3, B.z, [0.78, 0.28, 0.22], 0.97, 1.8); // the house
+      put(j++, B.x - 0.25, B.pole + 0.32, B.z, ink, 0.97, 0.5); // the round doorway, on the west face
+      put(j++, B.x, top, B.z, [0.28, 0.2, 0.14], 0.97, 1.0); for (let s2 = -1; s2 <= 1; s2 += 2) put(j++, B.x, top - 0.22, B.z + s2 * 0.26, [0.28, 0.2, 0.14], 0.97, 1.2); // the roof: a ridge and two eaves, a gable seen from the side
+      if (!still) st.wflee += ((dB < B.scare ? 1 : 0) - st.wflee) * Math.min(1, dt * 3); else st.wflee = 0;
+      const on = wrenOn && (still || day) && ph > 0 && st.wflee < 0.5;
+      if (!on) { for (let q = 0; q < 4; q++) hide(j++); }
+      else {
+        const bob = still ? 0 : 0.03 * Math.max(0, Math.sin(clock * 3.1)), cock = still ? 0.1 : 0.1 + 0.08 * Math.sin(clock * 1.3), WR = [0.55, 0.38, 0.22];
+        const wy = top + 0.3 + bob;
+        put(j++, B.x, wy, B.z, WR, 0.97, 1.0); put(j++, B.x - 0.14, wy + 0.14, B.z, WR, 0.97, 0.68); // body and head
+        put(j++, B.x + 0.18, wy + 0.18 + cock, B.z, [0.46, 0.3, 0.17], 0.97, 0.6); // the tail, cocked up
+        put(j++, B.x - 0.27, wy + 0.15, B.z, [0.96, 0.82, 0.35], 0.97, 0.26); // beak
+      }
+    }
+    // ---- pass 22: the rare shooting star at night: a bright head and a fading, thinning tail slide down the sky now and then (relative to where she is; reduced motion: one still streak)
+    {
+      const k = starAt(clock, still), on = starOn && (still || night) && k >= 0, ax = cat && !still ? cat.x - 7 : BAT.x - 7, az = cat && !still ? cat.z - 12 : BAT.z - 12, ay = cat && !still ? 11 : 9;
+      const NT = lite ? 3 : 5;
+      for (let q = 0; q < 6; q++) {
+        if (!on || q > NT) { hide(j++); continue; }
+        const kk = Math.max(0, k - q * 0.03), fade = q === 0 ? 1 : 1 - q / 6, e = still ? 1 : Math.sin(Math.PI * k);
+        put(j++, ax + STAR.dx * kk, ay + STAR.dy * kk, az + STAR.dz * kk, q === 0 ? [1, 0.97, 0.8] : [0.9, 0.92, 1], 0.97 * fade * (still ? 1 : Math.min(1, e * 2)), q === 0 ? 1.9 : 1.6 - q * 0.2);
+      }
+    }
+    // ---- pass 22: the rare hot-air balloon drifting across the far sky by day: striped envelope, basket and two ropes (reduced motion: hanging still)
+    {
+      const bl = balloonAt(clock, still), on = balloonOn && (still || day), RED = [0.9, 0.22, 0.2], YEL = [1, 0.8, 0.2];
+      if (!on) { for (let q = 0; q < 8; q++) hide(j++); }
+      else {
+        put(j++, bl.x, bl.y + 1.0, bl.z, RED, 0.97, 2.6); put(j++, bl.x, bl.y + 0.2, bl.z, YEL, 0.97, 3.4); // the cap and the belly
+        put(j++, bl.x - 0.7, bl.y + 0.25, bl.z, RED, 0.97, 2.6); put(j++, bl.x + 0.7, bl.y + 0.25, bl.z, RED, 0.97, 2.6); // the red stripes either side
+        put(j++, bl.x, bl.y - 0.7, bl.z, [0.9, 0.5, 0.2], 0.97, 2.2); // the narrowing skirt
+        put(j++, bl.x, bl.y - 1.7, bl.z, [0.4, 0.26, 0.14], 0.97, 0.9); // the basket
+        put(j++, bl.x - 0.2, bl.y - 1.3, bl.z, ink, lite ? 0 : 0.97, 0.22); put(j++, bl.x + 0.2, bl.y - 1.3, bl.z, ink, lite ? 0 : 0.97, 0.22); // the ropes
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);

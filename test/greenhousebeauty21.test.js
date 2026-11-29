@@ -13,7 +13,7 @@ afterEach(() => { vi.useRealTimers(); });
 
 const collect = (g, clock, extra = {}) => { const w = new Map(); g.dots({ put: (j, x, y, z, c, a, sz) => w.set(j, [x, y, z, a, sz]), hide: (j) => w.set(j, null), j0: 0, clock, ...extra }); return w; };
 const shown = (w, a, b) => [...w.entries()].filter(([j, v]) => j >= a && j < b && v && v[3] > 0.05).length;
-const GNO = [192, 210], SCA = [249, 266], CRO = [266, 273], BAT = [273, 281];
+const GNO = [192, 210], SCA = [249, 266], CRO = [266, 273], BAT = [273, 283];
 
 describe('pass 21: the frame stays net zero', () => {
   it('no more meshes or triangles than before, at noon, 22:00 and Christmas Eve', () => {
@@ -34,7 +34,7 @@ describe('pass 21: the frame stays net zero', () => {
     const w = []; const g = L.createLiving({ hour: 22, visits: 3, force: { gnome: 1, crow: 1, bat: 1 } });
     expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5, wind: 0.8 })).toBe(L.LIVING_COUNT);
     expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    expect(L.LIVING_COUNT).toBe(BAT[1]);
+    expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(BAT[1]);
   });
 });
 
@@ -79,8 +79,8 @@ describe('the rare crow', () => {
 describe('the rare bat', () => {
   it('is rare by the hash, out at dusk and night only, flaps its wings, and is a still picture in reduced motion', () => {
     let n = 0; for (let v = 0; v < 200; v++) if (L.createLiving({ visits: v }).state.bat) n++; expect(n).toBeGreaterThan(20); expect(n).toBeLessThan(110);
-    expect(shown(collect(L.createLiving({ hour: 22, force: { bat: 1 } }), 4), ...BAT)).toBe(8);
-    expect(shown(collect(L.createLiving({ hour: 18.5, dusk: true, force: { bat: 1 } }), 4), ...BAT)).toBe(8);
+    expect(shown(collect(L.createLiving({ hour: 22, force: { bat: 1 } }), 4), ...BAT)).toBe(10);
+    expect(shown(collect(L.createLiving({ hour: 18.5, dusk: true, force: { bat: 1 } }), 4), ...BAT)).toBe(10);
     expect(shown(collect(L.createLiving({ hour: 12, force: { bat: 1 } }), 4), ...BAT)).toBe(0);
     expect(shown(collect(L.createLiving({ hour: 22, force: { bat: 0 } }), 4), ...BAT)).toBe(0);
     const g = L.createLiving({ hour: 22, force: { bat: 1 } }); const ys = new Set(); let minx = 1e9, maxx = -1e9;
