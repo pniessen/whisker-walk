@@ -69,6 +69,9 @@
 //   * A FLYING BOOK (library; rare, about one day in five, after a moment there): the red book on the desk opens its white pages like wings, lifts, flaps once round the room trailing two gold sparks, and settles back on the desk, with one tiny pip;
 //   * A SNOW GLOBE (bedroom; on the chest of drawers): a glass dome over a tiny cream house, three flakes drifting down; still under reduced motion, a bare house and dome on the lite rung.
 // The book is not drawn under reduced motion (all the same at every hour and date) or on the lite rung.
+// PASS 27 (2026-11-29) redraws the book's resting pose (a dark spine down its left, a cream page strip with three tan edge lines under the cover, a gold cross on the cover; the wings and sparks of its flight are the same) and adds one small ambient thing in the kids' room:
+//   * A TEDDY BEAR (kids' room; sitting on the bed's pillow, a red bow at its neck): it sways a little, turns its head to look at her when she is near, and blinks now and then; still with eyes open under reduced motion (the same at every hour and date), none on the lite rung.
+// The shared state of the rare moments is made in one loop and the ambient things' "on while she is near" lines are one table (AMB).
 // Under reduced motion no bat, ball or marble, the drop hangs still without rings, and the snail stands still; all the same at every hour and date. Under reduced motion also no frog or dust bunny, and the hummingbird hovers still at its plant (the same at every hour), the pie's steam stands still. Under reduced motion the duck, ladybird, butterfly and jar stand still (the same at every hour) and there is no rainbow. Under reduced motion also the owl sits eyes open looking ahead (the same at every hour), the cricket sits, the pinwheel stands still and there is no spinning top.
 // Reduced motion: everything stands still (the fish and the bubbles at one pose, the worm half out, no plane, no friend): one picture at every hour and on every date. Lite: fewer slots. Bare rung: the pool's
 // Points are hidden in one place (render/baregate.js) and the house life does not make this at all. Pure numbers from the date (hash01), no random draw, no clock read here (the day's key comes in).
@@ -127,7 +130,8 @@ export const NOOKS = Object.freeze({
   cake: Object.freeze({ chance: 0.2, wait: 3, len: 9, rest: 3, fade: 2, x: 9.0, y: 0.76, z: -3.2, blow: 4.5, near: 5.5 }), // the kitchen table (0.76 m)
   globe: Object.freeze({ x: -5.2, y: 0.78, z: 10.9, r: 0.46, reach: 6 }), // round the library's globe (1.0 m)
   robot: Object.freeze({ chance: 0.2, wait: 3, len: 6.4, rest: 3.5, fade: 2, start: 0.9, walk: 5.5, x0: 5.4, x1: 9.2, z: 4.3, near: 5.5 }), // across the parlour floor (the rug is at x 10-12.4, z 5.4-8.6)
-  book: Object.freeze({ chance: 0.2, wait: 3, len: 9, rest: 3.5, fade: 2, lift: 0.6, cx: -9, cz: 7.9, r: 3.6, y: 0.86, near: 6.5 }), // round the library from the desk (library-desk, 0.8 m)
+  book: Object.freeze({ chance: 0.2, wait: 3, len: 9, rest: 3.5, fade: 2, lift: 0.6, cx: -9, cz: 7.9, r: 3.6, y: 0.9, near: 6.5 }), // round the library from the desk (library-desk, 0.8 m)
+  teddy: Object.freeze({ x: 43.2, y: UP + 0.52, z: 11.3, reach: 7 }), // the kids' bed's pillow (kids-bed, 0.5 m)
   snow: Object.freeze({ x: -1.0, y: UP + 0.95, z: -15.5, reach: 6.5 }), // the bedroom's chest of drawers (bedroom-drawers, 0.95 m)
   candle: Object.freeze({ x: 18.25, y: 0.42, z: 6.1, reach: 6.5 }), // the living room's coffee table (living-coffee, 0.42 m)
   cup: Object.freeze({ x: 10.5, y: 0.62, z: 7.0, reach: 6 }), // the parlour's side table (0.62 m)
@@ -139,8 +143,11 @@ const near = (c, y0, x, z, r) => !!c && Number.isFinite(c.y) && Math.abs(c.y - y
 
 // kinds drawn with the voice's crisp round cell (pass 17: they have a clear shape); the rest stay soft
 // the shapes: 1 crisp round, 2 crisp bevelled square, 3 crisp star (pass 22; the voice's atlas cells)
-const SQUARE = /^(jackBox|trunkFlap|cake(Base|Top)|globeShip|robot(Body|Head|Foot)|candleJar|bookCover|snow(Base|House)|block|toastSlice|toasterBody|bootLeg|bootToe)/, STAR = /^(bookSpark|mobStar|trunkCoin|dreamStar|meteorHead)/;
-const HARD = /^(meteorTail|cake(Plate|Flame)|globeSail|robot(Eye|Key|Ant)|candle(Wax|Flame)|bookPage|snowFlake|jack(Spring|Head|Hat|Nose)|trunkGlow|cup(Body|Saucer|Handle)|dream(Trail|Cloud)|mouse(Head|Ear|Nose|Eye)|mobHub|mobString|pie(Tin|Crust|Fill|Lat)|snail(Shell|Swirl|Body|Tail|Stalk)|bunnyEar|bee(Body|Stripe)|boat|bloon(Body|Knot|String)|owl(Eye|Pupil|Beak|Ear|Belly|Feather)|mothBody|top(Body|Band|Knob|Tip)|cricket|pin(Vane|Hub|Stick)|egg|chick|yarn|letter|note|block|bloom)/;
+const SQUARE = /^(jackBox|trunkFlap|cake(Base|Top)|globeShip|robot(Body|Head|Foot)|candleJar|book(Cover|Spine)|snow(Base|House)|block|toastSlice|toasterBody|bootLeg|bootToe)/, STAR = /^(bookSpark|mobStar|trunkCoin|dreamStar|meteorHead)/;
+const HARD = /^(meteorTail|cake(Plate|Flame)|globeSail|robot(Eye|Key|Ant)|candle(Wax|Flame)|book(Page|Mark|Line)|snowFlake|teddy|jack(Spring|Head|Hat|Nose)|trunkGlow|cup(Body|Saucer|Handle)|dream(Trail|Cloud)|mouse(Head|Ear|Nose|Eye)|mobHub|mobString|pie(Tin|Crust|Fill|Lat)|snail(Shell|Swirl|Body|Tail|Stalk)|bunnyEar|bee(Body|Stripe)|boat|bloon(Body|Knot|String)|owl(Eye|Pupil|Beak|Ear|Belly|Feather)|mothBody|top(Body|Band|Knob|Tip)|cricket|pin(Vane|Hub|Stick)|egg|chick|yarn|letter|note|block|bloom)/;
+// the ambient things that are on while she is near: [kind, level, reach (NOOKS' own when left out)]
+const AMB = [['tank', 0], ['bath', UP], ['worm', 0], ['friend', CELLAR, 10], ['lady', 0], ['jar', CELLAR], ['bat', ATTIC], ['drip', CELLAR], ['owl', 0], ['egg', 0], ['note', 0, 7], ['tower', UP, 8], ['bloom', 0, 8], ['meteor', ATTIC, 7], ['cake', 0, 7], ['snow', UP], ['candle', 0], ['globe', 0], ['jack', UP, 7], ['teddy', UP], ['trunk', ATTIC, 7], ['dream', UP, 7], ['cup', 0], ['toast', 0, 7], ['mobile', UP], ['pin', UP], ['pie', 0], ['snail', 0]];
+const BKX = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]; // the book's gold cross: centre and four arms
 const lin = (c) => c.map((v) => v ** 2.2); // the points' vertex colours are linear
 const ORANGE = lin([1, 0.55, 0.15]), ORANGE2 = lin([0.95, 0.35, 0.12]), GOLDF = lin([1, 0.88, 0.3]), GOLDF2 = lin([0.9, 0.7, 0.15]), BUBBLE = lin([0.86, 0.97, 1]);
 const IRIS = [lin([0.78, 0.95, 1]), lin([1, 0.82, 0.95]), lin([0.86, 1, 0.84]), lin([1, 0.96, 0.7])];
@@ -165,10 +172,11 @@ const STEAM2 = lin([0.6, 0.72, 0.88]), JACKC = lin([0.2, 0.5, 0.9]), CLOWN = lin
 const CAKEP = lin([1, 0.55, 0.72]), CAKEC = lin([1, 0.95, 0.8]), PLATEC = lin([0.85, 0.88, 0.95]), FLAMEC = lin([1, 0.75, 0.2]), METEC = lin([1, 0.95, 0.6]), SHIPC = lin([0.85, 0.15, 0.15]);
 const TINR = lin([0.55, 0.68, 0.82]), TINH = lin([0.7, 0.8, 0.9]), ROBEYE = lin([1, 0.95, 0.35]), ROBKEY = lin([0.95, 0.7, 0.15]), ROBANT = lin([0.95, 0.2, 0.2]), ROBFOOT = lin([0.3, 0.38, 0.5]);
 const BOOKC = lin([0.62, 0.12, 0.14]), PAGEC = lin([1, 0.98, 0.9]), SPARKC = lin([1, 0.85, 0.3]), SNOWB = lin([0.45, 0.28, 0.14]), SNOWH = lin([1, 0.93, 0.78]), DOMEC = lin([0.45, 0.72, 0.98]);
+const SPINEC = lin([0.36, 0.06, 0.09]), LINEC = lin([0.72, 0.6, 0.4]), TEDB = lin([0.7, 0.46, 0.26]), TEDS = lin([0.95, 0.82, 0.62]);
 const CANJ = lin([0.85, 0.5, 0.15]), CANW = lin([1, 0.97, 0.85]), CANF = lin([1, 0.8, 0.25]), CANG = lin([1, 0.7, 0.3]);
 const FACE = lin([0.5, 0.48, 0.5]), EAR = lin([0.32, 0.3, 0.34]), EYE = lin([0.55, 1, 0.45]);
 // how many of each, by rung (high, low, lite)
-const COUNTS = { fishA: [2, 2, 2], fishB: [2, 0, 0], tankBubbles: [4, 3, 2], bathBubbles: [6, 4, 2], worm: [4, 4, 0], wormEyes: [2, 1, 0], plane: [4, 4, 3], friend: [5, 4, 0], duck: [3, 3, 2], lady: [2, 2, 1], fly: [3, 3, 2], jar: [4, 3, 2], rain: [5, 5, 3], bat: [9, 3, 0], drip: [3, 3, 2], snail: [6, 4, 2], ball: [2, 2, 1], marble: [2, 2, 1], hummer: [5, 4, 3], frog: [4, 3, 3], pie: [10, 8, 5], bunny: [8, 6, 0], bee: [4, 3, 2], boat: [5, 4, 3], balloon: [6, 4, 2], owl: [9, 6, 0], top: [3, 3, 0], cricket: [5, 4, 2], pin: [6, 5, 3], moth: [2, 2, 0], feather: [1, 1, 0], egg: [8, 6, 0], yarn: [5, 3, 0], letter: [3, 2, 0], note: [9, 6, 0], block: [4, 4, 0], bloom: [12, 10, 0], toast: [6, 5, 0], boot: [12, 12, 0], mobile: [7, 5, 0], jack: [7, 6, 0], trunk: [8, 8, 0], dream: [5, 4, 0], cup: [5, 4, 0], meteor: [4, 4, 0], cake: [7, 6, 0], globe: [3, 3, 0], robot: [9, 7, 0], candle: [5, 4, 2], book: [5, 4, 0], snow: [6, 5, 3] };
+const COUNTS = { fishA: [2, 2, 2], fishB: [2, 0, 0], tankBubbles: [4, 3, 2], bathBubbles: [6, 4, 2], worm: [4, 4, 0], wormEyes: [2, 1, 0], plane: [4, 4, 3], friend: [5, 4, 0], duck: [3, 3, 2], lady: [2, 2, 1], fly: [3, 3, 2], jar: [4, 3, 2], rain: [5, 5, 3], bat: [9, 3, 0], drip: [3, 3, 2], snail: [6, 4, 2], ball: [2, 2, 1], marble: [2, 2, 1], hummer: [5, 4, 3], frog: [4, 3, 3], pie: [10, 8, 5], bunny: [8, 6, 0], bee: [4, 3, 2], boat: [5, 4, 3], balloon: [6, 4, 2], owl: [9, 6, 0], top: [3, 3, 0], cricket: [5, 4, 2], pin: [6, 5, 3], moth: [2, 2, 0], feather: [1, 1, 0], egg: [8, 6, 0], yarn: [5, 3, 0], letter: [3, 2, 0], note: [9, 6, 0], block: [4, 4, 0], bloom: [12, 10, 0], toast: [6, 5, 0], boot: [12, 12, 0], mobile: [7, 5, 0], jack: [7, 6, 0], trunk: [8, 8, 0], dream: [5, 4, 0], cup: [5, 4, 0], meteor: [4, 4, 0], cake: [7, 6, 0], globe: [3, 3, 0], robot: [9, 7, 0], candle: [5, 4, 2], book: [19, 13, 0], snow: [6, 5, 3], teddy: [9, 8, 0] };
 
 const T = (list, dur = 0.06) => Object.freeze(list.map(([freq, at]) => Object.freeze({ freq, at, dur })));
 const POP = T([[2093, 0]], 0.04), WHEE = T([[784, 0], [988, 0.14], [880, 0.3]], 0.1), BLIP = T([[1318, 0], [1760, 0.06]], 0.04), MEW = T([[1175, 0], [1568, 0.18], [1318, 0.34]], 0.14), PIP = T([[1568, 0], [1976, 0.08]], 0.05);
@@ -247,7 +255,9 @@ export function nooksPlan(rung = 0) {
   rows([['robotBody', 0, TINR, 0.5], ['robotHead', 0, TINH, 0.34], ['robotEye', 0, ROBEYE, 0.1], ['robotEye', 1, ROBEYE, 0.1], ['robotKey', 0, ROBKEY, 0.15], ['robotKey', 1, ROBKEY, 0.15], ['robotAnt', 0, ROBANT, 0.1], ['robotFoot', 0, ROBFOOT, 0.2], ['robotFoot', 1, ROBFOOT, 0.2]], COUNTS.robot[rung], RB.x0, 0.3, RB.z);
   rows([['candleJar', 0, CANJ, 0.4], ['candleFlame', 0, CANF, 0.24], ['candleWax', 0, CANW, 0.2], ['candleGlow', 0, CANG, 0.95], ['candleSmoke', 0, STEAM2, 0.26]], COUNTS.candle[rung], CN.x, CN.y, CN.z, (kd) => kd === 'candleGlow' ? 0.4 : 1);
   const BK = NOOKS.book, SW = NOOKS.snow;
-  rows([['bookCover', 0, BOOKC, 0.46], ['bookPage', 0, PAGEC, 0.2], ['bookPage', 1, PAGEC, 0.2], ['bookSpark', 0, SPARKC, 0.24], ['bookSpark', 1, SPARKC, 0.18]], COUNTS.book[rung], BK.cx, BK.y, BK.cz + BK.r);
+  rows([['bookCover', 0, BOOKC, 0.36], ['bookPage', 0, PAGEC, 0.09], ['bookPage', 1, PAGEC, 0.09], ['bookSpark', 0, SPARKC, 0.24], ...[0, 1, 2].map((k) => ['bookSpine', k, SPINEC, 0.12]), ...BKX.map((_, k) => ['bookMark', k, SPARKC, 0.045]), ['bookSpark', 1, SPARKC, 0.18], ...[0, 1, 2, 3, 4, 5].map((k) => ['bookLine', k, LINEC, 0.022])], COUNTS.book[rung], BK.cx, BK.y, BK.cz + BK.r);
+  const TD = NOOKS.teddy;
+  rows([['teddyBody', 0, TEDB, 0.42], ['teddyHead', 0, TEDB, 0.32], ['teddyEar', 0, TEDB, 0.14], ['teddyEar', 1, TEDB, 0.14], ['teddySnout', 0, TEDS, 0.14], ['teddyEye', 0, OWLP, 0.045], ['teddyEye', 1, OWLP, 0.045], ['teddyNose', 0, OWLP, 0.05], ['teddyBow', 0, HULL, 0.1]], COUNTS.teddy[rung], TD.x, TD.y, TD.z);
   rows([['snowBase', 0, SNOWB, 0.22], ['snowDome', 0, DOMEC, 0.62], ['snowHouse', 0, SNOWH, 0.12], ...[0, 1, 2].map((k) => ['snowFlake', k, WHITE, 0.05])], COUNTS.snow[rung], SW.x, SW.y, SW.z, (kd) => kd === 'snowDome' ? 0.7 : 1);
   return out;
 }
@@ -324,8 +334,10 @@ export function planeAt(u, o = { x: 0, y: 0, z: 0, dx: 0, dz: 1 }) {
  */
 export function createHouseNooks({ voice = null, audio = null, reducedMotion = false, low = false, lite = false, dayKey = 0, now = null } = {}) {
   const rung = lite ? 2 : low ? 1 : 0, motion = !reducedMotion;
-  const out = { book: 0, snow: 0, robot: 0, candle: 0, meteor: 0, cake: 0, globe: 0, jack: 0, trunk: 0, dream: 0, cup: 0, toast: 0, boot: 0, mobile: 0, egg: 0, yarn: 0, note: 0, tower: 0, bloom: 0, owl: 0, top: 0, cricket: 0, pin: 0, tank: 0, bath: 0, worm: 0, plane: 0, friend: 0, wormOut: 0, friendUp: 0, lady: 0, fly: 0, jar: 0, flyRest: 0, rainUp: 0, bat: 0, batOpen: 0, drip: 0, snail: 0, stairs: 0, hum: 0, pie: 0, bee: 0 };
-  const st = { clock: 0, t: 0, placed: 0, fishX: [0, 0], fishDir: [1, -1], pops: 0, blips: 0, planes: 0, friends: 0, worms: 0, planeAge: -1, planeDone: false, planeNear: 0, friendAge: -1, friendDone: false, friendNear: 0, soundAt: -9, wormOn: false, ladyPh: 0.7, duckNear: false, duckAt: -99, hour: 12, hourAt: -9, rainAge: -1, rainDone: false, rainNear: 0, rains: 0, squeaks: 0, ballAge: -1, ballDone: false, ballNear: 0, balls: 0, ballF: 0, marbleAge: -1, marbleDone: false, marbleNear: 0, marbles: 0, dripAt: -1, batForce: false, frogAge: -1, frogDone: false, frogNear: 0, frogs: 0, frogF: 0, bunnyAge: -1, bunnyDone: false, bunnyNear: 0, bunnies: 0, bunnyF: 0, balloonAge: -1, balloonDone: false, balloonNear: 0, balloons: 0, topAge: -1, topDone: false, topNear: 0, tops: 0, topF: 0, owlNear: false, owlAt: -99, hoots: 0, hopN: -1, crickets: 0, pinA: 0.4, pinW: 0, eggAge: -1, eggDone: false, eggNear: 0, eggs: 0, eggPrev: -1, yarnAge: -1, yarnDone: false, yarnNear: 0, yarns: 0, letterAge: -1, letterDone: false, letterNear: 0, letters: 0, letterPrev: -1, jackAge: -1, jackDone: false, jackNear: 0, jacks: 0, trunkAge: -1, trunkDone: false, trunkNear: 0, trunks: 0, dreamAge: -1, dreamDone: false, dreamNear: 0, dreams: 0, meteorAge: -1, meteorDone: false, meteorNear: 0, meteors: 0, meteorPrev: -1, bookAge: -1, bookDone: false, bookNear: 0, books: 0, bookPrev: -1, robotAge: -1, robotDone: false, robotNear: 0, robots: 0, robotPrev: -1, cakeAge: -1, cakeDone: false, cakeNear: 0, cakes: 0, cakePrev: -1, jackPrev: -1, trunkPrev: -1, dreamPrev: -1, toastAge: -1, toastDone: false, toastNear: 0, toasts: 0, toastPrev: -1, bootAge: -1, bootDone: false, bootNear: 0, boots: 0, bootPrev: -1, noteAge: -1, noteDone: false, noteNear: 0, notes: 0, towerAge: -1, towerDone: false, towerNear: 0, towers: 0, bloomAge: -1, bloomDone: false, bloomNear: 0, blooms: 0 };
+  const out = { teddy: 0, book: 0, snow: 0, robot: 0, candle: 0, meteor: 0, cake: 0, globe: 0, jack: 0, trunk: 0, dream: 0, cup: 0, toast: 0, boot: 0, mobile: 0, egg: 0, yarn: 0, note: 0, tower: 0, bloom: 0, owl: 0, top: 0, cricket: 0, pin: 0, tank: 0, bath: 0, worm: 0, plane: 0, friend: 0, wormOut: 0, friendUp: 0, lady: 0, fly: 0, jar: 0, flyRest: 0, rainUp: 0, bat: 0, batOpen: 0, drip: 0, snail: 0, stairs: 0, hum: 0, pie: 0, bee: 0 };
+  const st = { clock: 0, t: 0, placed: 0, fishX: [0,0], fishDir: [1,-1], pops: 0, blips: 0, worms: 0, soundAt: -9, wormOn: false, ladyPh: 0.7, duckNear: false, duckAt: -99, hour: 12, hourAt: -9, squeaks: 0, ballF: 0, dripAt: -1, batForce: false, frogF: 0, bunnyF: 0, topF: 0, owlNear: false, owlAt: -99, hoots: 0, hopN: -1, crickets: 0, pinA: 0.4, pinW: 0 };
+  // the rare moments' shared state: <m>Age (-1 not started), <m>Done, <m>Near, <m>Prev and the count (<m>s; "bunny:bunnies" names an odd plural)
+  for (const w of 'plane friend rain ball marble frog bunny:bunnies balloon top egg yarn letter jack trunk dream meteor book robot cake toast boot note tower bloom'.split(' ')) { const [a, p = a + 's'] = w.split(':'); Object.assign(st, { [a + 'Age']: -1, [a + 'Done']: false, [a + 'Near']: 0, [a + 'Prev']: -1, [p]: 0 }); }
   const slots = nooksPlan(rung).slice(0, voice?.nooks?.length ?? 0);
   const fx = voice?.nooks ?? [];
   slots.forEach((s, i) => { const f = fx[i]; Object.assign(f, { x: s.bx, y: s.by, z: s.bz, size: s.size, rgb: s.rgb, g: 0, fl: motion ? s.fl : 0, fw: s.fw, ph: i * 1.3, on: 0, hard: s.hard }); s.f = f; });
@@ -797,7 +809,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     }
   }
 
-  const sJack = slotsOf('jackSpring', 'jackHead', 'jackHat', 'jackNose', 'jackBox'), sTrunk = slotsOf('trunkGlow', 'trunkCoin', 'trunkFlap'), sMeteor = slotsOf('meteorTail', 'meteorHead'), sCake = slotsOf('cakePlate', 'cakeBase', 'cakeTop', 'cakeFlame', 'cakeSmoke'), sGlobe = slotsOf('globeWake', 'globeShip', 'globeSail'), sDream = slotsOf('dreamTrail', 'dreamCloud', 'dreamStar'), sCup = slotsOf('cupSaucer', 'cupBody', 'cupHandle', 'cupWisp'), sRobot = slotsOf('robotBody', 'robotHead', 'robotEye', 'robotKey', 'robotAnt', 'robotFoot'), sCandle = slotsOf('candleJar', 'candleFlame', 'candleWax', 'candleGlow', 'candleSmoke'), sBook = slotsOf('bookCover', 'bookPage', 'bookSpark'), sSnow = slotsOf('snowBase', 'snowDome', 'snowHouse', 'snowFlake');
+  const sJack = slotsOf('jackSpring', 'jackHead', 'jackHat', 'jackNose', 'jackBox'), sTrunk = slotsOf('trunkGlow', 'trunkCoin', 'trunkFlap'), sMeteor = slotsOf('meteorTail', 'meteorHead'), sCake = slotsOf('cakePlate', 'cakeBase', 'cakeTop', 'cakeFlame', 'cakeSmoke'), sGlobe = slotsOf('globeWake', 'globeShip', 'globeSail'), sDream = slotsOf('dreamTrail', 'dreamCloud', 'dreamStar'), sCup = slotsOf('cupSaucer', 'cupBody', 'cupHandle', 'cupWisp'), sRobot = slotsOf('robotBody', 'robotHead', 'robotEye', 'robotKey', 'robotAnt', 'robotFoot'), sCandle = slotsOf('candleJar', 'candleFlame', 'candleWax', 'candleGlow', 'candleSmoke'), sBook = slotsOf('bookCover', 'bookPage', 'bookSpark', 'bookSpine', 'bookMark', 'bookLine'), sTeddy = slotsOf('teddyBody', 'teddyHead', 'teddyEar', 'teddySnout', 'teddyEye', 'teddyNose', 'teddyBow'), sSnow = slotsOf('snowBase', 'snowDome', 'snowHouse', 'snowFlake');
 
   function robot() {
     const D = NOOKS.robot, a = st.robotAge, [fade, v] = phase(D, a, out.robot), u = clamp01((a - D.start) / D.walk), e = 1 - (1 - u) * (1 - u), dist = (D.x1 - D.x0) * e, walking = u > 0 && u < 1;
@@ -816,15 +828,32 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   }
 
   function book() {
-    const D = NOOKS.book, a = st.bookAge, [fade, v] = phase(D, a, out.book), u = clamp01((a - D.lift) / (D.len - 1.2 - D.lift)), th = Math.PI / 2 + TAU * sst(u), p = a < 0 ? 0 : sst((a - D.lift) / 1.2) * sst((D.len - a) / 1.2), fl = Math.sin(a * 14) * p;
+    const D = NOOKS.book, a = st.bookAge, [fade, v] = phase(D, a, out.book), u = clamp01((a - D.lift) / (D.len - 1.2 - D.lift)), th = Math.PI / 2 + TAU * sst(u), p = a < 0 ? 0 : sst((a - D.lift) / 1.2) * sst((D.len - a) / 1.2), fl = Math.sin(a * 14) * p, q = 1 - p;
     if (a >= 0 && st.bookPrev < D.lift && a >= D.lift) say(PIP, 0.04);
     st.bookPrev = a;
-    const ca = Math.cos(th), sa = Math.sin(th), x = D.cx + D.r * ca, z = D.cz + D.r * sa, y = D.y + p * (0.75 + 0.12 * Math.sin(a * 2.2));
+    const ca = Math.cos(th), sa = Math.sin(th), x = D.cx + D.r * ca, z = D.cz + D.r * sa, y = D.y + p * (0.75 + 0.12 * Math.sin(a * 2.2)), rx = ca * p + q, rz = sa * p;
     for (let k = 0; k < sBook.length; k++) {
-      const s = sBook[k], sd = s.k ? 1 : -1;
-      if (s.kind === 'bookCover') place(s, v, fade, x, y, z);
-      else if (s.kind === 'bookPage') { const o = 0.085 + p * (0.14 + 0.06 * fl); place(s, v, fade, x + (ca * p + 1 - p) * o * sd, y + 0.02 + p * 0.1 * (0.5 + 0.5 * fl), z + sa * p * o * sd); }
+      const s = sBook[k], sd = s.k ? 1 : -1, kd = s.kind, at = (o, dy, g = fade) => place(s, v, g, x + rx * o, y + dy, z + rz * o);
+      if (kd === 'bookCover') place(s, v, fade, x, y, z);
+      else if (kd === 'bookPage') { at(-0.125 * q + sd * p * (0.225 + 0.06 * fl), 0.04 * sd * q + p * (0.12 + 0.1 * (0.5 + 0.5 * fl))); s.f.size = 0.09 + 0.11 * p; }
+      else if (kd === 'bookSpine') at(0.07, 0.07 * (s.k - 1));
+      else if (kd === 'bookMark') at(0.026 * BKX[s.k][0], 0.026 * BKX[s.k][1]);
+      else if (kd === 'bookLine') at(-0.125 + 0.015 * (s.k % 2 * 2 - 1), 0.04 * ((s.k >> 1) - 1), fade * q);
       else { const b = 0.35 + 0.35 * s.k; place(s, p > 0.05 ? v : 0, fade * p * 0.9, x + sa * b, y - 0.05, z - ca * b); s.f.size = (0.24 - 0.06 * s.k) * (0.75 + 0.25 * Math.sin(a * 9 + s.k * 2)); }
+    }
+  }
+
+  function teddy(cat) {
+    const D = NOOKS.teddy, on = out.teddy, t = st.t, look = motion && near(cat, UP, D.x, D.z, D.reach) ? clamp01(Math.abs(cat.x - D.x) / 4) * Math.sign(cat.x - D.x) : 0, sw = motion ? 0.012 * Math.sin(t * 0.8) : 0, open = motion && frac(t / 6 + 0.5) < 0.03 ? 0 : 1;
+    for (let k = 0; k < sTeddy.length; k++) {
+      const s = sTeddy[k], sd = s.k ? 1 : -1, kd = s.kind, hx = D.x + sw + look * 0.025;
+      if (kd === 'teddyBody') { place(s, on, 1, D.x + sw * 0.4, D.y + 0.1, D.z); s.f.size = s.size + (motion ? 0.012 * Math.sin(t * 1.5) : 0); }
+      else if (kd === 'teddyHead') place(s, on, 1, hx, D.y + 0.28, D.z);
+      else if (kd === 'teddyEar') place(s, on, 1, hx + sd * 0.085, D.y + 0.37 + sw * sd, D.z);
+      else if (kd === 'teddySnout') place(s, on, 1, hx + look * 0.015, D.y + 0.25, D.z);
+      else if (kd === 'teddyEye') place(s, open ? on : 0, 1, hx + sd * 0.045 + look * 0.015, D.y + 0.31, D.z);
+      else if (kd === 'teddyNose') place(s, on, 1, hx + look * 0.02, D.y + 0.27, D.z);
+      else place(s, on, 1, D.x + sw * 0.6, D.y + 0.17, D.z);
     }
   }
 
@@ -968,48 +997,22 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
       if (!voice || !(dt >= 0) || !cat || !Number.isFinite(cat.y)) return out;
       if (dt > 0) { st.clock += dt; if (motion) st.t += dt; }
       const k = !motion || dt <= 0 ? 1 : Math.min(1, dt * NOOKS.fade), at = (cond, v) => { const n = v + ((cond ? 1 : 0) - v) * k; return n < 0.003 ? 0 : n; };
-      out.tank = at(near(cat, 0, NOOKS.tank.x, NOOKS.tank.z, NOOKS.tank.reach), out.tank);
-      out.bath = at(near(cat, UP, NOOKS.bath.x, NOOKS.bath.z, NOOKS.bath.reach), out.bath);
-      out.worm = at(near(cat, 0, NOOKS.worm.x, NOOKS.worm.z, NOOKS.worm.reach), out.worm);
+      for (const [k, y0, r] of AMB) out[k] = at(near(cat, y0, NOOKS[k].x, NOOKS[k].z, r ?? NOOKS[k].reach), out[k]); // the rooms' ambient things: on near the cat
       const H = NOOKS.plane.hall;
       out.plane = at(Math.abs(cat.y) < 1.6 && cat.x >= H.minX - 2 && cat.x <= H.maxX + 2 && cat.z >= H.minZ - 2 && cat.z <= H.maxZ + 2, out.plane);
-      out.friend = at(near(cat, CELLAR, NOOKS.friend.x, NOOKS.friend.z, 10), out.friend);
       if (st.clock - st.hourAt >= 2 || st.hourAt < 0) { st.hour = hourNow(); st.hourAt = st.clock; }
       const day = !motion || (st.hour >= NOOKS.fly.from && st.hour < NOOKS.fly.to);
-      out.lady = at(near(cat, 0, NOOKS.lady.x, NOOKS.lady.z, NOOKS.lady.reach), out.lady);
       out.fly = at(day && near(cat, 0, NOOKS.fly.x, NOOKS.fly.z, NOOKS.fly.reach), out.fly);
-      out.jar = at(near(cat, CELLAR, NOOKS.jar.x, NOOKS.jar.z, NOOKS.jar.reach), out.jar);
-      out.bat = at(near(cat, ATTIC, NOOKS.bat.x, NOOKS.bat.z, NOOKS.bat.reach), out.bat);
-      out.drip = at(near(cat, CELLAR, NOOKS.drip.x, NOOKS.drip.z, NOOKS.drip.reach), out.drip);
       out.hum = at(day && near(cat, 0, NOOKS.hummer.x, NOOKS.hummer.z, NOOKS.hummer.reach), out.hum);
       out.bee = at(day && near(cat, 0, NOOKS.bee.x, NOOKS.bee.z, NOOKS.bee.reach), out.bee);
-      out.owl = at(near(cat, 0, NOOKS.owl.x, NOOKS.owl.z, NOOKS.owl.reach), out.owl);
       out.top = at(near(cat, ATTIC, NOOKS.top.x, NOOKS.top.z, NOOKS.top.reach + 3), out.top);
       out.cricket = at(near(cat, CELLAR, NOOKS.cricket.x + 1.5, NOOKS.cricket.z, NOOKS.cricket.reach), out.cricket);
-      out.egg = at(near(cat, 0, NOOKS.egg.x, NOOKS.egg.z, NOOKS.egg.reach), out.egg);
       out.yarn = at(near(cat, UP, NOOKS.yarn.x, (NOOKS.yarn.z0 + NOOKS.yarn.z1) / 2, NOOKS.yarn.reach), out.yarn);
-      out.note = at(near(cat, 0, NOOKS.note.x, NOOKS.note.z, 7), out.note);
-      out.tower = at(near(cat, UP, NOOKS.tower.x, NOOKS.tower.z, 8), out.tower);
-      out.bloom = at(near(cat, 0, NOOKS.bloom.x, NOOKS.bloom.z, 8), out.bloom);
-      out.meteor = at(near(cat, ATTIC, NOOKS.meteor.x, NOOKS.meteor.z, 7), out.meteor);
-      out.cake = at(near(cat, 0, NOOKS.cake.x, NOOKS.cake.z, 7), out.cake);
       out.book = at(near(cat, 0, NOOKS.book.cx, NOOKS.book.cz, 8), out.book);
-      out.snow = at(near(cat, UP, NOOKS.snow.x, NOOKS.snow.z, NOOKS.snow.reach), out.snow);
       out.robot = at(near(cat, 0, 7.4, NOOKS.robot.z, 8), out.robot);
-      out.candle = at(near(cat, 0, NOOKS.candle.x, NOOKS.candle.z, NOOKS.candle.reach), out.candle);
-      out.globe = at(near(cat, 0, NOOKS.globe.x, NOOKS.globe.z, NOOKS.globe.reach), out.globe);
-      out.jack = at(near(cat, UP, NOOKS.jack.x, NOOKS.jack.z, 7), out.jack);
-      out.trunk = at(near(cat, ATTIC, NOOKS.trunk.x, NOOKS.trunk.z, 7), out.trunk);
-      out.dream = at(near(cat, UP, NOOKS.dream.x, NOOKS.dream.z, 7), out.dream);
-      out.cup = at(near(cat, 0, NOOKS.cup.x, NOOKS.cup.z, NOOKS.cup.reach), out.cup);
-      out.toast = at(near(cat, 0, NOOKS.toast.x, NOOKS.toast.z, 7), out.toast);
-      out.mobile = at(near(cat, UP, NOOKS.mobile.x, NOOKS.mobile.z, NOOKS.mobile.reach), out.mobile);
-      out.pin = at(near(cat, UP, NOOKS.pin.x, NOOKS.pin.z, NOOKS.pin.reach), out.pin);
-      out.pie = at(near(cat, 0, NOOKS.pie.x, NOOKS.pie.z, NOOKS.pie.reach), out.pie);
-      out.snail = at(near(cat, 0, NOOKS.snail.x, NOOKS.snail.z, NOOKS.snail.reach), out.snail);
       out.stairs = at(Number.isFinite(cat.y) && cat.y > -1 && cat.y < 3 && Math.abs(cat.x) < 7 && cat.z > -8 && cat.z < 13, out.stairs);
       if (dt > 0) events(dt, cat);
-      tank(cat, dt); bath(cat); worm(cat); plane(dt); friend(); duck(cat); lady(cat, dt); butterfly(); jar(); rainbow(); bat(); drip(dt); snail(cat); ball(); marble(); hummer(); frog(); pie(); bunny(); bee(); boat(cat); balloon(); owl(cat); moth(); feather(); top(); cricket(cat); pinwheel(cat, dt); egg(); yarn(); letter(); notes(); tower(); bloom(); toast(); boots(); mobile(); meteor(); cake(); robot(); book(); snow(); candle(); globe(); jack(); trunk(); dream(); cup();
+      tank(cat, dt); bath(cat); worm(cat); plane(dt); friend(); duck(cat); lady(cat, dt); butterfly(); jar(); rainbow(); bat(); drip(dt); snail(cat); ball(); marble(); hummer(); frog(); pie(); bunny(); bee(); boat(cat); balloon(); owl(cat); moth(); feather(); top(); cricket(cat); pinwheel(cat, dt); egg(); yarn(); letter(); notes(); tower(); bloom(); toast(); boots(); mobile(); meteor(); cake(); robot(); book(); snow(); teddy(cat); candle(); globe(); jack(); trunk(); dream(); cup();
       return out;
     },
     counts: { slots: slots.length },
