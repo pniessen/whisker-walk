@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Place jobs: a real Docks walk with a test job</title>
+<!-- The REAL game in a full-page frame, started at the Docks with ?jobs=1&jobdev=test-carry (src/jobs/index.js: the dev recipe), so the glimpse caption,
+     the job box and the pause card can be photographed as a player sees them. Needs a dev server (window.__ww is a dev-build handle).
+       npx vite --port 5183 --strictPort
+       node scripts/record-page.mjs --url http://localhost:5183/tools/verify/jobs-dev.html --size 390x844 --out tools/verify/jobs-dev-pics --shots glimpse,box,pause
+       node scripts/record-page.mjs --url 'http://localhost:5183/tools/verify/jobs-dev.html?tv=1&touch=1' --size 1920x1080 --out tools/verify/jobs-dev-pics-tv --shots glimpse,box,pause
+     ?game=<query> replaces the frame's query (default jobs=1&jobdev=test-carry; ?tv=1 on this page is passed on; ?touch=1 or 0 forces the first-touch switch, which is on by itself below 700 px wide: a desktop walk
+     needs a real click for pointer lock, so a headless picture of the pause card needs the touch walk, whose pause button the page can press). Shots, in order: glimpse (the caption while the
+     camera drifts), box (the first step done: one stamp filled), pause (Esc: the pause card with its extras). -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const f = document.getElementById('g');
+  f.src = '/?' + (here.get('game') ?? 'jobs=1&jobdev=test-carry') + (here.get('tv') === '1' ? '&tv=1' : '');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card'); // the overlay keeps its last card while hidden
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 40000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    p.state.unlocked.areas.push('docks'); // the dev walk wants the Docks (a pilot place), no unlocking story
+    p.setArea('docks');
+    if (here.get('touch') === '1' || (here.get('touch') !== '0' && innerWidth < 700)) { // a phone: the game's own first-touch switch (touch controls, "Tap to explore")
+      doc().dispatchEvent(new (win().Event)('touchstart', { bubbles: true }));
+    }
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  const shots = {
+    async glimpse() {
+      button(/Explore/).click();
+      // a touch walk starts engaged; a desktop one waits behind the "Start exploring" card
+      await until(() => card() || doc().getElementById('hud-job-caption'), 'the walk to start');
+      if (card()) {
+        (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+        await sleep(1200);
+        if (card()) win().__ww.player.setTouchEngaged(true); // headless: no pointer lock without a real click, so engage the way a touch walk does
+        await until(() => !card(), 'the walk to engage');
+      }
+      await until(() => doc().getElementById('hud-job-caption')?.classList.contains('on'), 'the glimpse caption');
+      await sleep(700); // mid-glimpse, the caption fully in
+    },
+    async box() {
+      await until(() => !doc().getElementById('hud-job-caption') && win().__ww.session?.job?.active, 'the glimpse to end');
+      // The test recipe's first step sits inside a solid thing in the Docks (the cat cannot stand there), so the step is credited the way a co-walker's
+      // finished step is (job.credit): the same stamp, pop and hand-off to the next step as a real finish.
+      win().__ww.session.job.credit({ v: 1, type: 'job-step', job: 'test-carry', step: 0 });
+      await until(() => [...doc().querySelectorAll('.hud-job li')].some((li) => li.textContent !== '\u25cb'), 'a stamp', 15000);
+      await sleep(1500); // the pop settles
+    },
+    async pause() {
+      const tap = doc().getElementById('tui-pause'); // a phone's pause button; a desktop walk pauses on Esc
+      if (tap) tap.click();
+      else for (const t of [doc(), win()]) t.dispatchEvent(new (win().KeyboardEvent)('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+      await until(() => doc().querySelector('#overlay:not(.hidden) .pause-extras'), 'the pause card extras', 8000);
+      await sleep(400);
+    },
+  };
+  window.__shot = async (name) => { await shots[name](); return name; };
+</script>
+</body>
+</html>
