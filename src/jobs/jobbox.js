@@ -2,8 +2,7 @@
 // place. A heading (the job's premise) and one numbered blank a step; a done
 // step shows its small picture (a "stamp"), never words. Lives in the lazy
 // jobs chunk, so it brings its own CSS. All text goes in by textContent.
-import { phrase } from '../clanphrases.js';
-import './jobwords.js';
+import { phrase } from './tools.js';
 const STYLE_ID = 'hud-job-style';
 const CSS = `
 .hud-job {

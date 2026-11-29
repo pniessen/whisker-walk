@@ -19,8 +19,7 @@ import { createWatcher } from './watcher.js';
 import { createWatcherLive } from './watcherlive.js';
 import { followMover, leadMover, fleeMover } from './movers.js';
 import { createCatActor, createPersonActor, createCritterActor } from './actors.js';
-import { phrase } from '../clanphrases.js';
-import './jobwords.js';
+import { phrase } from './tools.js';
 
 // ENDINGS[recipe.ending](ctx) -> { update(dt) -> true when over, dispose() } | null. A place registers its finish scenes here (2 to 4 s; a still pose when reduced).
 export const ENDINGS = {};

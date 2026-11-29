@@ -10,7 +10,7 @@
 // seeded stream, never the walk's.
 // =============================================================================
 import { JOB_SPARKLE_COLOR } from './sparkle.js';
-import { mulberry32 } from '../rng.js';
+import { mulberry32 } from './tools.js';
 
 export const PERK_SECONDS = 1.5; // one perk's length
 export const PERK_EVERY = 6; // seconds between perks while rung 1 holds

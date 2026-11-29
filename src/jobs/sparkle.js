@@ -10,7 +10,7 @@
 // Size is in world units and attenuates with distance. Brightness is the per-point
 // alpha of a 4-component vertex colour, so each id can pulse on its own; the
 // material has a single size, which follows the strongest live pulse.
-import * as THREE from 'three';
+import { THREE } from './tools.js';
 
 // Warm white (0xfff2c8) beat mint (0x7cf2c8) and sky cyan (0x8ee6ff) on the picture
 // sheet (tools/verify/jobs-sparkle-pics/): it is by far the lightest mark on all

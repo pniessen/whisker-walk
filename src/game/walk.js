@@ -33,6 +33,7 @@ import { moonShortcut } from '../moonflag.js';
 import { reefShortcut } from '../reefflag.js';
 import { jobsApply, jobsOn } from '../jobs/jobflag.js';
 import { growOn } from '../grow.js';
+import { recordJobDone } from '../jobs/jobsave.js';
 import { crystalShortcut, crystalDeepOn } from '../crystalflag.js';
 import { snowvilleShortcut } from '../snowvilleflag.js';
 import { jungleShortcut } from '../jungleflag.js';
@@ -43,6 +44,8 @@ import { hideToastFor } from './labels.js';
 import { clearSpot } from '../world/spots.js';
 import { puddle as puddleProp, onAnyDeck } from '../world/builder.js';
 import { applyDusk, duskEnv, addCollarGlow, tintDuskLawn, createLampPools } from '../render/dusk.js';
+import { animateCat } from '../cat/animator.js';
+import { aimHead } from '../cat/headaim.js';
 import { buildCat, CAT_LOOK_Y, catDims, coatColor, effectiveWear } from '../cat/model.js';
 import { setCatScars } from '../cat/scarmesh.js';
 import { disposeHenRig } from '../cat/henfight.js';
@@ -55,7 +58,7 @@ import { attachOwnTag } from './owntag.js';
 import { SAY_ROLES } from '../catrole.js';
 import { PERSONALITIES } from '../cat/brain.js';
 import { cameraOffset } from '../catcam.js';
-import { createCritters, goatForDay, questMarkerY } from '../critters.js';
+import { createCritters, goatForDay, questMarkerY, buildCritter } from '../critters.js';
 import { createStrayCats, strayStream, capStrayCount } from '../straycats.js';
 import { createClanCats } from '../clancats.js';
 import { castFor, CLAN_COLOURS, clanCountFor, clanHomeFor, lonersFor, roamHomes, borderWarriorFor } from '../clancast.js';
@@ -111,7 +114,7 @@ import { crossingOutcome } from '../bordercross.js';
 import { pickOnCrossing, gateStatus, viaPlan, walkOnMove, GATE_MOMENT_MS, gateMomentHtml, nextRoomSeed, stateIsHere } from '../gatecross.js';
 import { placeName, effectiveArea } from '../edition.js';
 import { picksOf, homeWelcome } from '../clanhomes.js';
-import { phrase } from '../clanphrases.js';
+import { phrase, addPhrases } from '../clanphrases.js';
 import { newWalkSeed, newClearSeed, restoreGoals, restoreTallies, resumeWelcome } from './walkresume.js';
 import { lessonFor, buildFirstLesson, placeCampGuide, headingToward, lessonOpen } from './guidewalk.js';
 import { findPath } from '../pathfind.js';
@@ -675,12 +678,14 @@ export function createWalkLifecycle({
   }
   // Place jobs (src/jobs/, a lazy chunk): fetched beside the place's own when ?jobs=1 and this walk gets a job (jobsApply). A failed fetch never stops the walk: it goes without a job.
   let jobsMod = null;
+  // The parts of three.js the jobs chunk draws with (handed in, not imported there; the whole namespace must not be passed or the bundler keeps all of three).
+  const JOB_THREE = { BufferAttribute: THREE.BufferAttribute, BufferGeometry: THREE.BufferGeometry, CanvasTexture: THREE.CanvasTexture, Color: THREE.Color, DoubleSide: THREE.DoubleSide, Group: THREE.Group, Mesh: THREE.Mesh, MeshBasicMaterial: THREE.MeshBasicMaterial, NormalBlending: THREE.NormalBlending, Points: THREE.Points, PointsMaterial: THREE.PointsMaterial, SRGBColorSpace: THREE.SRGBColorSpace, Sphere: THREE.Sphere, Vector3: THREE.Vector3 };
   let jobsLoad = null;
   function loadJobs(areaId, inRoom) {
     if (!jobsOn() || jobsMod) return null;
     const plan = lessonFor(progression.state, { areaId, room: inRoom, resume: null, hasCamp: !!campLayout(areaId) });
     if (!jobsApply({ areaId, isDen: areaId === 'den', lesson: plan, roomCaps: false, reefStep: progression.state.reef?.step ?? 0, roomSeed: inRoom ? 0 : undefined })) return null;
-    jobsLoad ??= import('../jobs/index.js').then((m) => { jobsMod = m; }, (err) => { jobsLoad = null; note('area', err); });
+    jobsLoad ??= import('../jobs/index.js').then((m) => { m.useJobTools({ THREE: JOB_THREE, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, recordJobDone }); jobsMod = m; }, (err) => { jobsLoad = null; note('area', err); });
     return jobsLoad;
   }
   // Every startWalk counts itself, so a walk-on's moment can tell whether a
@@ -2113,7 +2118,7 @@ export function createWalkLifecycle({
     session.jobsMod = jobsMod; // Task 10 calls startJob from it when jobsApply says so; null without the flag
     setSession(session);
     // The walk's place job (src/jobs/live.js): one per walk, torn down in freeWalk. No text until its finish.
-    session.job = jobPick ? jobsMod.startJob({ session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, hudRoot: document.getElementById('hud'), recipe: jobPick, saved: resume?.job ?? null, roomSeed, sendEvent: areaLifeSender(getSession, areaId), note }) : null;
+    session.job = jobPick ? jobsMod.startJob({ session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, hudRoot: document.getElementById('hud'), recipe: jobPick, saved: resume?.job ?? null, split: location.search.includes('split=1'), roomSeed, sendEvent: areaLifeSender(getSession, areaId), note }) : null;
     // The birthday Gathering, now that the walk's fx and HUD are here. A
     // birthday visit to a Pines she has not opened is not counted as a Pines
     // walk (endWalk), so her progress stays as it was.

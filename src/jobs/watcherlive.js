@@ -1,6 +1,6 @@
 // The watcher's body and its faint view cone (THREE). The actor is any object with
 // `group` and `lookAt(point)`; `act(name)` and `voice` are used when present.
-import * as THREE from 'three';
+import { THREE } from './tools.js';
 
 const NEAR = 8, FAN_ALPHA = 0.18, FADE_RATE = 6, HEAD_Y = 1, LOOK_AHEAD = 5, CHIN_LIFT = 1.2, TELL_RATE = 8;
 
@@ -16,7 +16,7 @@ export function createWatcherLive({ scene, watcher, actor, reduced = false, cues
     if (i > 0) idxs.push(0, i, i + 1);
   }
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
   geo.setIndex(idxs);
   const mat = new THREE.MeshBasicMaterial({
     color: 0xffd166, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide,

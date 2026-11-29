@@ -1,7 +1,7 @@
 // A sneak step's watcher (pure): a slow, seeded rhythm of facing directions, a
 // chin-lift "tell" before each turn, and a fair sight rule (a cone, hides, height,
 // stalking, and a short grace). No THREE, no DOM, no Math.random, no Date.now.
-import { mulberry32 } from '../rng.js';
+import { mulberry32 } from './tools.js';
 
 export const WATCHER = Object.freeze({
   DEPTH: 7, HALF: 0.7, STALK_SHARE: 0.6, HOLD: Object.freeze([3, 5]), TELL: 0.8, TURN_S: 0.6, GRACE_S: 0.25,

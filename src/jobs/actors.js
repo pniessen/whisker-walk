@@ -9,11 +9,8 @@
 //   { group, voice, lookAt(p), faceTo(p), walkTo(p, speed), sit(), call(), act(name), update(dt), dispose() }
 // No actor casts a shadow; every group is userData.noMerge. dispose() removes the
 // group from its parent and frees only the geometry and materials the actor made.
-import * as THREE from 'three';
-import { buildCat } from '../cat/model.js';
-import { animateCat } from '../cat/animator.js';
-import { aimHead } from '../cat/headaim.js';
-import { buildCritter } from '../critters.js';
+import { THREE } from './tools.js';
+import { buildCat, animateCat, aimHead, buildCritter } from './tools.js';
 
 const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
 const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the model faces -z
