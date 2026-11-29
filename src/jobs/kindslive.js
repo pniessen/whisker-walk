@@ -9,6 +9,7 @@ import { followMover, leadMover, fleeMover } from './movers.js';
 import { createCatActor, createPersonActor, createCritterActor } from './actors.js';
 import { createWatcher } from './watcher.js';
 import { createWatcherLive } from './watcherlive.js';
+import { buildItemMesh, itemLabel } from './itemmeshes.js';
 
 const MOVER_FACTORIES = { follow: followMover, lead: leadMover, flee: fleeMover };
 const MOVER_SPEED = { follow: 1.6, lead: 1.8, flee: 3 };
@@ -158,25 +159,38 @@ function baseUpdate(k, h, dt, c, facts, part) {
 }
 
 // ---- carry: the item lies in the world on entry and on resume ---------------------------------
+// The item (step.item; a reach step's step.holding) lies at step.itemAt, drawn by itemmeshes.js and named in the prompts. A step that follows a
+// grab finds it already in her mouth: it is then neither put back nor taken away.
+const heldNow = (k, id) => k.session.carry?.mouth?.held?.id === id;
+function enterItem(k, step, h, id) {
+  const items = k.session.carry?.items;
+  h.itemId = id;
+  const at = step.itemAt;
+  if (!items?.addHidden || !id || !at) return;
+  items.addHidden({ id, kind: step.itemKind, x: at.x, z: at.z, label: itemLabel(step.itemKind), mesh: buildItemMesh(step.itemKind) });
+  if (!heldNow(k, id)) items.placeAt?.(id, at.x, at.z);
+}
 const carry = {
-  enter(k, step, i, h) {
-    const items = k.session.carry?.items;
-    h.itemId = step.item;
-    const at = step.itemAt ?? step.handoff.at;
-    if (items?.addHidden && step.item) {
-      items.addHidden({ id: step.item, kind: step.itemKind ?? 'ball', x: at.x, z: at.z });
-      items.placeAt?.(step.item, at.x, at.z);
-    }
-  },
+  enter(k, step, i, h) { enterItem(k, step, h, step.item); },
   update() { return null; },
   exit(h, reason, k) {
     const items = k.session.carry?.items, mouth = k.session.carry?.mouth;
     if (!items || !h.itemId) return;
     if (reason === 'done') {
+      if (h.step.grab === true) return; // picked up: it stays in her mouth for the steps that follow
       // delivered: it stays where it was put, no longer something to pick up
       if (mouth?.held?.id === h.itemId) { mouth.held = null; mouth.grip = 0; }
       items.showAt?.(h.itemId, h.step.where.x, h.step.where.z);
     } else if (mouth?.held?.id !== h.itemId) items.take?.(h.itemId);
+  },
+};
+// A reach with `holding` is a reach with the item in her mouth: the item is set up like a carry's, and left alone when the step ends.
+const reach = {
+  enter(k, step, i, h) { if (step.holding) enterItem(k, step, h, step.holding); },
+  update() { return null; },
+  exit(h, reason, k) {
+    const items = k.session.carry?.items, mouth = k.session.carry?.mouth;
+    if (reason !== 'done' && h.itemId && items && mouth?.held?.id !== h.itemId) items.take?.(h.itemId);
   },
 };
 
@@ -259,7 +273,7 @@ const repeat = {
 };
 
 const none = { enter() {}, update() { return null; }, exit() {} };
-export const KINDS_LIVE = { listen: none, reach: none, wade: none, sneak: none, follow: none, lead: none, hunt: none, carry, search, repeat };
+export const KINDS_LIVE = { listen: none, reach, wade: none, sneak: none, follow: none, lead: none, hunt: none, carry, search, repeat };
 
 export function enterKind(k, step, i) {
   const h = { kind: step.kind, step, i, k, all: [], actors: new Map(), lookers: [], pacers: [], timers: [], keyHit: false, near: { x: 0, z: 0, running: false, stalking: false, pounced: false, interacted: false },

@@ -137,3 +137,109 @@ describe('item 9: the tests draw with the same three.js members as the real walk
     expect([...used.keys()]).toEqual([]);
   });
 });
+
+describe('item 6: the job item\'s mesh and label', () => {
+  it('every item kind builds a small mesh (300 triangles at most, the kitten exempt), with no casters, and has a label', async () => {
+    const { buildItemMesh, itemLabel } = await import('../src/jobs/itemmeshes.js');
+    const { ITEM_KINDS } = await import('../src/jobs/recipe.js');
+    for (const kind of ITEM_KINDS) {
+      const m = buildItemMesh(kind);
+      expect(m?.isObject3D, kind).toBe(true);
+      let tris = 0, meshes = 0;
+      m.traverse((o) => {
+        if (!o.isMesh) return;
+        meshes += 1;
+        expect(o.castShadow, `${kind} casts`).toBe(false);
+        const g = o.geometry;
+        tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+      });
+      expect(meshes, kind).toBeGreaterThan(0);
+      if (kind !== 'kitten') expect(tris, kind).toBeLessThanOrEqual(300);
+      const box = new THREE.Box3().setFromObject(m);
+      const size = box.getSize(new THREE.Vector3());
+      expect(Math.max(size.x, size.y, size.z), `${kind} size`).toBeLessThan(0.5);
+      expect(itemLabel(kind), kind).toMatch(/\S/);
+    }
+    expect(buildItemMesh('ball')).toBeNull();
+  });
+});
+
+describe('item 5/6 live: the item\'s own mesh and label reach the world; a grab step hands the item on in her mouth', () => {
+  const grabRecipe = () => {
+    const r = JSON.parse(JSON.stringify(TEST_RECIPES.carry));
+    r.steps[1] = { ...r.steps[1], where: { x: 14, z: 0, r: 2 }, grab: true, itemAt: { x: 12, z: 3 }, autoDrop: undefined };
+    r.steps.splice(2, 0, { ...JSON.parse(JSON.stringify(TEST_RECIPES.carry.steps[1])), where: { x: 20, z: 0, r: 2 }, handoff: { sight: 'a small light', at: { x: 20, z: 0 } }, beacon: { sight: 'a small light', at: { x: 20, z: 0 } }, notice: { x: 20, y: 0.5, z: 0 }, itemAt: { x: 12, z: 3 }, autoDrop: true });
+    return r;
+  };
+  it('a grab step then a delivery step: the item is set down once, not put back while held, and showAt only at the delivery', () => {
+    const r = rig(grabRecipe());
+    toMiddle(r);
+    expect(r.items.addHidden).toHaveBeenCalledTimes(1);
+    const arg = r.items.addHidden.mock.calls[0][0];
+    expect(arg).toMatchObject({ id: 'test-ball', kind: 'fish', x: 12, z: 3, label: 'fish' });
+    expect(arg.mesh.isObject3D).toBe(true);
+    expect(r.placed).toEqual([{ id: 'test-ball', x: 12, z: 3 }]);
+    r.at(12, 0, 3); r.frame();
+    expect(r.job.run.index).toBe(1);
+    r.session.carry.mouth.held = { id: 'test-ball', job: true, label: 'fish' };
+    r.frame(); // grabbed: that step is done wherever she stands
+    expect(r.job.run.index).toBe(2);
+    expect(r.items.showAt).not.toHaveBeenCalled();
+    expect(r.items.take).not.toHaveBeenCalled();
+    expect(r.placed).toHaveLength(1); // not put back on the ground under her mouth
+    expect(r.session.carry.mouth.held).not.toBeNull();
+    r.at(20, 0, 0); r.frame(); // delivered
+    expect(r.items.showAt).toHaveBeenCalledWith('test-ball', 20, 0);
+    expect(r.job.run.index).toBe(3);
+  });
+});
+
+describe('ladder target: the item until it is held, then the delivery spot', () => {
+  const recipe = () => { const r = JSON.parse(JSON.stringify(TEST_RECIPES.carry)); r.steps[1].itemAt = { x: 12, z: 3 }; return r; };
+  const idle = (r, secs) => { for (let i = 0; i < secs; i++) r.frame(1); };
+
+  it('rung 2 trots toward the item; rung 3 lays its trail toward the item, then toward the spot once the item is in her mouth', () => {
+    const r = rig(recipe());
+    toMiddle(r);
+    idle(r, 95);
+    expect(r.session.autoTrot.to).toEqual({ x: 12, z: 3 });
+    r.job.ask();
+    expect(r.session.scent.trailTo).toHaveBeenLastCalledWith({ x: 6, z: 0 }, { x: 12, z: 3 }, expect.anything());
+    r.session.carry.mouth.held = { id: 'test-ball', job: true };
+    r.frame(1); // she has it: that is progress, and the ladder starts again
+    r.job.ask();
+    expect(r.session.scent.trailTo).toHaveBeenLastCalledWith({ x: 6, z: 0 }, { x: 14, z: 0 }, expect.anything());
+  });
+
+  it('with the item held, rung 2 trots toward the delivery spot', () => {
+    const r = rig(recipe());
+    toMiddle(r);
+    r.session.carry.mouth.held = { id: 'test-ball', job: true };
+    idle(r, 95);
+    expect(r.session.autoTrot.to).toEqual({ x: 14, z: 0 });
+  });
+
+  it('a step with no item aims at where', () => {
+    const r = rig(TEST_RECIPES.listen);
+    toMiddle(r);
+    idle(r, 95);
+    expect(r.session.autoTrot.to).toEqual({ x: 14, z: 0 });
+  });
+});
+
+describe('reach holding, live', () => {
+  it('done only while the item is in her mouth; the item is set up like a carry\'s and left in her mouth when the step ends', () => {
+    const r0 = JSON.parse(JSON.stringify(TEST_RECIPES.reach));
+    r0.steps[1] = { ...r0.steps[1], holding: 'test-ball', itemAt: { x: 10, z: 2 }, itemKind: 'key' };
+    const r = rig(r0);
+    toMiddle(r);
+    expect(r.items.addHidden).toHaveBeenCalledWith(expect.objectContaining({ id: 'test-ball', kind: 'key', label: 'key' }));
+    r.at(14, 2, 0); r.frames(2);
+    expect(r.job.run.index).toBe(1); // up there, but empty-mouthed
+    r.session.carry.mouth.held = { id: 'test-ball', job: true };
+    r.frame();
+    expect(r.job.run.index).toBe(2);
+    expect(r.session.carry.mouth.held).not.toBeNull();
+    expect(r.items.take).not.toHaveBeenCalled();
+  });
+});

@@ -17,6 +17,9 @@ export const BANNED_STEP_KEYS = ['text', 'line', 'hint', 'label', 'say', 'toast'
 // (a copy of jobid.js's pattern: that file is start-up code, and this lazy chunk must not import it)
 export const JOB_ID_RE = /^[a-z]+-[a-z0-9-]{1,20}$/;
 
+// The things a carry step can carry (src/jobs/itemmeshes.js draws each and names it in jobwords).
+export const ITEM_KINDS = ['sardine', 'key', 'kitten', 'mouse', 'fish', 'sea-glass', 'camera'];
+
 const ACTS = ['look', 'call', 'stand', 'pace', 'walkTo', 'peek', 'flee', 'show'];
 
 const num = (n) => typeof n === 'number' && Number.isFinite(n);
@@ -70,6 +73,12 @@ function checkStep(s, i, prev, out) {
   if (s.kind === 'search' && !(Array.isArray(s.items) && s.items.length > 0 && s.items.every((p) => isObj(p) && num(p.x) && num(p.z)))) out.push(`${n}.items must be a non-empty list of {x, z} for a search step`);
   if (s.kind === 'repeat' && !(Array.isArray(s.order) && s.order.length > 0 && s.order.every((v) => Number.isInteger(v) && v >= 0))) out.push(`${n}.order must be a non-empty list of whole numbers (0 or more) for a repeat step`);
   if (s.kind === 'carry' && !str(s.item)) out.push(`${n}.item must be a non-empty string for a carry step`);
+  if (s.holding !== undefined && (s.kind !== 'reach' || !str(s.holding))) out.push(`${n}.holding must be a non-empty item id, on a reach step only`);
+  if (s.grab !== undefined && (s.kind !== 'carry' || typeof s.grab !== 'boolean')) out.push(`${n}.grab must be true or false, on a carry step only`);
+  if (s.kind === 'carry' || (s.kind === 'reach' && s.holding !== undefined)) {
+    if (!(isObj(s.itemAt) && num(s.itemAt.x) && num(s.itemAt.z))) out.push(`${n}.itemAt needs a finite x and z (where the item lies)`);
+    if (!ITEM_KINDS.includes(s.itemKind)) out.push(`${n}.itemKind must be one of ${ITEM_KINDS.join(', ')}`);
+  }
   // The next handoff must be seen (or heard) from where the last step ended.
   if (prev && isObj(prev.where) && isObj(s.handoff) && isObj(s.handoff.at) && num(prev.where.x) && num(prev.where.z) && num(s.handoff.at.x) && num(s.handoff.at.z)) {
     const range = str(s.handoff.sound) ? HEAR_RANGE : SIGHT_RANGE;

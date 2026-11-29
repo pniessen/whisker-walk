@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateJob, STEP_KINDS, BANNED_STEP_KEYS, JOB_ID_RE } from '../src/jobs/recipe.js';
+import { validateJob, ITEM_KINDS, STEP_KINDS, BANNED_STEP_KEYS, JOB_ID_RE } from '../src/jobs/recipe.js';
 
 const step = (o = {}) => ({ kind: 'listen', where: { x: 0, z: 0, r: 2 },
   handoff: { sight: 'puff', at: { x: 0, z: 0 } }, beacon: { sight: 'sparkle', at: { x: 0, z: 0 } },
@@ -85,6 +85,24 @@ describe('job recipe validation', () => {
     expect(bad({ kind: 'repeat', order: [2, 0, 7] })).toBe('');
     expect(bad({ kind: 'carry' })).toMatch(/item/);
     expect(bad({ kind: 'carry', item: '' })).toMatch(/item/);
-    expect(bad({ kind: 'carry', item: 'fish' })).toBe('');
+    expect(bad({ kind: 'carry', item: 'fish' })).toMatch(/itemAt/);
+    expect(bad({ kind: 'carry', item: 'fish', itemAt: { x: 1, z: 2 } })).toMatch(/itemKind/);
+    expect(bad({ kind: 'carry', item: 'fish', itemAt: { x: 1 }, itemKind: 'fish' })).toMatch(/itemAt/);
+    expect(bad({ kind: 'carry', item: 'fish', itemAt: { x: 1, z: NaN }, itemKind: 'fish' })).toMatch(/itemAt/);
+    expect(bad({ kind: 'carry', item: 'fish', itemAt: { x: 1, z: 2 }, itemKind: '' })).toMatch(/itemKind/);
+    expect(bad({ kind: 'carry', item: 'fish', itemAt: { x: 1, z: 2 }, itemKind: 'ball' })).toMatch(/itemKind/);
+    for (const k of ITEM_KINDS) expect(bad({ kind: 'carry', item: 'fish', itemAt: { x: 1, z: 2 }, itemKind: k })).toBe('');
+    expect(bad({ kind: 'carry', item: 'fish', itemAt: { x: 1, z: 2 }, itemKind: 'fish', grab: true })).toBe('');
+    expect(bad({ kind: 'carry', item: 'fish', itemAt: { x: 1, z: 2 }, itemKind: 'fish', grab: 'yes' })).toMatch(/grab/);
+  });
+  it('a reach with holding needs the item\'s place and kind too; holding and grab belong to their own kinds', () => {
+    const bad = (o) => validateJob(job({ steps: [step({ retry: { x: 1, z: 1 }, ...o }), step(), step()] })).join();
+    expect(bad({ kind: 'reach' })).toBe('');
+    expect(bad({ kind: 'reach', holding: 'fish' })).toMatch(/itemAt/);
+    expect(bad({ kind: 'reach', holding: 'fish', itemAt: { x: 1, z: 2 } })).toMatch(/itemKind/);
+    expect(bad({ kind: 'reach', holding: 'fish', itemAt: { x: 1, z: 2 }, itemKind: 'fish' })).toBe('');
+    expect(bad({ kind: 'reach', holding: '', itemAt: { x: 1, z: 2 }, itemKind: 'fish' })).toMatch(/holding/);
+    expect(bad({ kind: 'listen', holding: 'fish' })).toMatch(/holding/);
+    expect(bad({ kind: 'listen', grab: true })).toMatch(/grab/);
   });
 });

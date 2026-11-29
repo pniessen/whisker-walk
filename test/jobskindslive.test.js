@@ -82,7 +82,8 @@ describe('each kind completes with scripted facts', () => {
     r.frame();
     expect(r.items.addHidden).not.toHaveBeenCalled(); // not yet: the step has not begun
     r.at(6, 0, 0); r.frame();
-    expect(r.items.addHidden).toHaveBeenCalledWith({ id: 'test-ball', kind: 'ball', x: 14, z: 0 }); // the item id equals step.item
+    expect(r.items.addHidden).toHaveBeenCalledWith(expect.objectContaining({ id: 'test-ball', kind: 'fish', x: 14, z: 0, label: 'fish' })); // the item id equals step.item
+    expect(r.items.addHidden.mock.calls[0][0].mesh.isObject3D).toBe(true); // drawn by the jobs chunk
     expect(r.placed).toEqual([{ id: 'test-ball', x: 14, z: 0 }]);
     r.at(14, 0, 0); r.frames(2);
     expect(r.job.run.index).toBe(1); // not carrying: not done

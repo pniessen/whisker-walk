@@ -17,6 +17,14 @@ export const PERK_EVERY = 6; // seconds between perks while rung 1 holds
 export const LOUD = 1.6; // the cue's loudness at rung 1
 export const TROT_METRES = 3.5;
 
+// Where the ladder points for a step: a carry step (or a reach with `holding`) aims at the item, step.itemAt, until it is in her mouth, and at
+// step.where after. heldId = the id of what she holds now (or null).
+export function ladderAim(step, heldId) {
+  const id = step?.kind === 'carry' ? step.item : step?.kind === 'reach' ? step.holding : null;
+  if (id && step.itemAt && heldId !== id) return step.itemAt;
+  return step?.where ?? null;
+}
+
 // apply(rung, step, beacon, ask) is idempotent: the same rung, step and beacon again does nothing
 // (no re-perk, no new trot). Rung 3 lays a trail only when `ask` (a counter the caller raises on
 // each ask, e.g. 1, 2, 3) is higher than the last one seen.
@@ -52,7 +60,7 @@ export function createLadderLive({ session, sparkle, cues, scent, seed = 1, cloc
       if (r === 3) { // the player asked: a trail, once per new ask
         if (!(ask > lastAsk)) return;
         lastAsk = ask;
-        const to = nextStep?.where;
+        const to = ladderAim(nextStep, session.carry?.mouth?.held?.id ?? null);
         const from = session.cat?.position;
         if (to && from) scent?.trailTo({ x: from.x, z: from.z }, { x: to.x, z: to.z }, { color: JOB_SPARKLE_COLOR, rand });
         return;
@@ -67,8 +75,9 @@ export function createLadderLive({ session, sparkle, cues, scent, seed = 1, cloc
         beacon?.cueHandle?.setLoud?.(LOUD);
         if (r === 1) perk();
       }
-      if (r === 2 && step?.where && !player?.inputActive) {
-        session.autoTrot = { to: { x: step.where.x, z: step.where.z }, left: TROT_METRES };
+      const aim = r === 2 ? ladderAim(step, session.carry?.mouth?.held?.id ?? null) : null;
+      if (aim && !player?.inputActive) {
+        session.autoTrot = { to: { x: aim.x, z: aim.z }, left: TROT_METRES };
       }
     },
     clear() {

@@ -11,6 +11,9 @@ export const NEAR = 1.6;
 // Kinds use facts.cat.running (the game's own rule), not this number; it is exported for the live layer and tests.
 export const RUN_SPEED = 3.5 * 0.85;
 
+// Metres above or below where.y that a carry delivery still counts as at that height.
+export const DELIVER_HEIGHT = 0.6;
+
 const isNum = (n) => typeof n === 'number' && Number.isFinite(n);
 const fin = (state, done = false, failed = false) => ({ state, done: !!done, failed: !!failed });
 
@@ -32,8 +35,10 @@ const simple = (verdict) => ({
 export const KINDS = {
   listen: simple((f, step, cat) => ({ done: within(cat, step.where) })),
 
+  // `holding: itemId` makes it a reach with the item in her mouth: done only while she holds it.
   reach: simple((f, step, cat) => {
     const y = step.where && isNum(step.where.y) ? step.where.y : 0;
+    if (step.holding && (!cat || cat.carrying !== step.holding)) return {};
     return { done: within(cat, step.where) && !!cat && isNum(cat.y) && cat.y >= y - 0.3 };
   }),
 
@@ -44,8 +49,13 @@ export const KINDS = {
     return { done: within(cat, step.where) };
   }),
 
+  // `grab: true`: picking the item up is the whole step (done the moment it is in her mouth, wherever she is).
+  // Otherwise she delivers it: by the spot (and, when where.y is set, at that height, within DELIVER_HEIGHT either way) and put down.
   carry: simple((f, step, cat) => {
-    if (!step.item || !cat || cat.carrying !== step.item || !within(cat, step.where)) return {};
+    if (!step.item || !cat || cat.carrying !== step.item) return {};
+    if (step.grab === true) return { done: true };
+    if (!within(cat, step.where)) return {};
+    if (isNum(step.where.y) && !(isNum(cat.y) && Math.abs(cat.y - step.where.y) <= DELIVER_HEIGHT)) return {};
     return { done: step.autoDrop === true || f.interacted === true };
   }),
 

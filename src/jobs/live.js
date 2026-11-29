@@ -13,7 +13,7 @@ import { finishJob } from './finish.js';
 import { createJobBox } from './jobbox.js';
 import { createCueSounds } from './cuesound.js';
 import { createSparkle } from './sparkle.js';
-import { createLadderLive } from './ladderlive.js';
+import { createLadderLive, ladderAim } from './ladderlive.js';
 import { createGlimpseLive } from './glimpselive.js';
 import { enterKind, updateKind, exitKind, resetKind, canInteract } from './kindslive.js';
 import { phrase } from './tools.js';
@@ -96,6 +96,7 @@ function buildJob(ctx, undo) {
   let handle = null; // the step's kindslive handle
   let beacon = null; // { sparkleId, cueHandle }, stable for the step (the ladder compares identity)
   let best = Infinity, trotting = false, topRung = 0, retries = 0, stepSecs = 0, lastRung = 0;
+  let aim = null; // where the help ladder points: the item until it is held (carry steps), then step.where
   let hop = null; // { from, to, t } the hop back after a failed step
   let dir = null; // a Vector3 borrowed from the camera on first use (the cue sounds want its heading)
   // ONE people kit for the whole job (its steps' person actors and the ending): made on first use, with the camera for its LOD, ticked every
@@ -121,7 +122,8 @@ function buildJob(ctx, undo) {
     stepIndex = i;
     topRung = 0; retries = 0; stepSecs = 0; lastRung = 0; trotting = false; hop = null;
     const cat = session.cat.position;
-    best = step?.where ? dist2d(cat, step.where) : Infinity;
+    aim = step ? ladderAim(step, session.carry?.mouth?.held?.id ?? null) : null;
+    best = aim ? dist2d(cat, aim) : Infinity;
     clock.reset();
     showBox();
     if (!step) return;
@@ -250,12 +252,15 @@ function buildJob(ctx, undo) {
         else hop = { from: { x: from.x, y: from.y, z: from.z }, to: { x: to.x, y: groundY(to.x, to.z), z: to.z }, t: 0 };
         resetKind(handle);
         session.autoTrot = null;
-        best = dist2d(to, step.where);
+        aim = ladderAim(step, f.cat.carrying);
+        best = dist2d(to, aim);
       }
       if (r.stepDone !== undefined) { stepDone(r.stepDone, !!r.jobDone); return; }
       // the help ladder: progress = a step event (handled above) or getting 3 m closer; the auto-trot's gain never counts
-      const d = dist2d(f.cat, step.where);
+      const nowAim = ladderAim(step, f.cat.carrying);
       let progressed = false;
+      if (nowAim !== aim) { aim = nowAim; best = dist2d(f.cat, aim); progressed = true; } // the item is in her mouth: that was progress
+      const d = dist2d(f.cat, aim);
       if (session.autoTrot) trotting = true;
       else if (trotting) { trotting = false; best = d; } // what the trot gained is absorbed
       else if (d <= best - LADDER.closer) { best = d; progressed = true; }

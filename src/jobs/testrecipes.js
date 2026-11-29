@@ -17,7 +17,7 @@ export const TEST_RECIPE = Object.freeze({
   glimpse: [{ x: 0, y: 3, z: 0, lookX: 10, lookY: 0, lookZ: 0 }],
   steps: [
     step('listen', 10, 0),
-    step('carry', 20, 0, { item: 'test-ball', autoDrop: true }),
+    step('carry', 20, 0, { item: 'test-ball', itemAt: { x: 16, z: 0 }, itemKind: 'fish', autoDrop: true }),
     step('reach', 30, 0, { where: { x: 30, y: 2, z: 0, r: 2 }, retry: { x: 28, z: 0 } }),
   ],
 });
@@ -35,7 +35,7 @@ export const TEST_RECIPES = Object.freeze({
   reach: wrap('reach', 'test-reach', { where: { x: 14, y: 2, z: 0, r: 2 }, retry: { x: 12, z: 0 } }),
   wade: wrap('wade', 'test-wade', { where: at(14, 0) }),
   sneak: wrap('sneak', 'test-sneak', { where: at(14, 0), retry: { x: 8, z: 0 }, watcher: { at: { x: 14, z: 7 }, yaws: [0] } }),
-  carry: wrap('carry', 'test-carry', { where: at(14, 0), item: 'test-ball', autoDrop: true }),
+  carry: wrap('carry', 'test-carry', { where: at(14, 0), item: 'test-ball', itemAt: { x: 14, z: 0 }, itemKind: 'fish', autoDrop: true }),
   search: wrap('search', 'test-search', { where: at(14, 0, 6), items: [{ x: 14, z: 4 }, { x: 14, z: -4 }, { x: 18, z: 0 }] }),
   repeat: wrap('repeat', 'test-repeat', { where: at(14, 0, 6), points: [{ x: 12, z: 4 }, { x: 12, z: -4 }, { x: 16, z: 0 }], order: [0, 2, 1] }),
   follow: wrap('follow', 'test-follow', {

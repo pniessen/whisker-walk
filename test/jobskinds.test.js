@@ -54,6 +54,36 @@ describe('sneak', () => {
   });
 });
 
+describe('carry options (seams S1)', () => {
+  const base = { kind: 'carry', item: 'fish', where: W };
+  it('grab: done the moment the item is in her mouth, wherever she is; not done without it', () => {
+    const g = { ...base, grab: true };
+    expect(run('carry', g, facts({ cat: cat({ carrying: 'fish', x: 90 }) })).done).toBe(true);
+    expect(run('carry', g, facts({ cat: cat({ carrying: null }) })).done).toBe(false);
+    expect(run('carry', g, facts({ cat: cat({ carrying: 'key' }) })).done).toBe(false);
+  });
+  it('where.y: the delivery must be at that height, within 0.6 m either way', () => {
+    const up = { ...base, where: { ...W, y: 3 }, autoDrop: true };
+    const at = (y) => run('carry', up, facts({ cat: cat({ carrying: 'fish', y }) })).done;
+    expect(at(0)).toBe(false);
+    expect(at(2.3)).toBe(false);
+    expect(at(2.5)).toBe(true);
+    expect(at(3.5)).toBe(true);
+    expect(at(3.7)).toBe(false);
+    expect(run('carry', { ...base, autoDrop: true }, facts({ cat: cat({ carrying: 'fish', y: 9 }) })).done).toBe(true); // no where.y: any height
+  });
+});
+
+describe('reach holding (seams S1)', () => {
+  const step = { kind: 'reach', where: { ...W, y: 2 }, holding: 'fish' };
+  it('done only while holding that item', () => {
+    expect(run('reach', step, facts({ cat: cat({ y: 2.5, carrying: 'fish' }) })).done).toBe(true);
+    expect(run('reach', step, facts({ cat: cat({ y: 2.5, carrying: null }) })).done).toBe(false);
+    expect(run('reach', step, facts({ cat: cat({ y: 2.5, carrying: 'key' }) })).done).toBe(false);
+    expect(run('reach', { ...step, holding: undefined }, facts({ cat: cat({ y: 2.5 }) })).done).toBe(true);
+  });
+});
+
 describe('carry', () => {
   const step = { kind: 'carry', item: 'fish', where: W };
   it('needs the drop press', () => expect(run('carry', step, facts({ cat: cat({ carrying: 'fish' }) })).done).toBe(false));
