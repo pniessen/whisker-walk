@@ -8,7 +8,7 @@
 // Reduced motion = still (the dog asleep, the mouse peeking, the bunny, no ridge, no z drift, no reindeer); identical at every hour and date. Lite = fewer slots. Draws no random number and reads no clock (the date comes in
 // as `now`, time as `t`). Everything is pooled: nothing grows; dispose has nothing left running (the sounds are one-shots under the chime voice cap). Colours are darker and bluer than they look (the layer blends normally).
 import * as P from './snowvilleplan.js';
-import { sm, hash, cellPen, slotKit } from './snowvillesmallkit.js';
+import { sm, hash, cellPen, slotKit, count, blip, ping, SHADE } from './snowvillesmallkit.js';
 import { sleighBells, takeVoice, soundCtx, noiseBuffer } from './snowvillesound.js';
 import { DOT, STAR, BALL } from './snowvilletales.js';
 import { EAR } from './snowvillesmall18.js';
@@ -23,7 +23,7 @@ export const SMALL = Object.freeze({
   deer: Object.freeze({ x0: 34, z0: 8, x1: 33, z1: -12, from: 28, secs: 22, plain: 0.22, rich: 0.4, last: 500 }),
 });
 const TAN = [0.32, 0.17, 0.05]; const TAN2 = [0.3, 0.15, 0.05]; const BROWN = [0.12, 0.06, 0.03]; const CREAM = [0.74, 0.6, 0.4]; const BOWL = [0.18, 0.34, 0.7]; const NOSE = [0.03, 0.03, 0.05]; const ZZ = [0.36, 0.5, 0.9];
-const RIDGE = [0.6, 0.7, 0.95]; const EARC = [0.34, 0.42, 0.78]; const GREY = [0.22, 0.21, 0.27]; const EARP = [0.95, 0.55, 0.62]; const HOLE = [0.04, 0.05, 0.1]; const WH = [0.88, 0.92, 1]; const SHADE = [0.36, 0.48, 0.82]; const RED = [0.78, 0.1, 0.14]; const CARROT = [0.95, 0.45, 0.08];
+const RIDGE = [0.6, 0.7, 0.95]; const EARC = [0.34, 0.42, 0.78]; const GREY = [0.22, 0.21, 0.27]; const EARP = [0.95, 0.55, 0.62]; const HOLE = [0.04, 0.05, 0.1]; const WH = [0.88, 0.92, 1]; const RED = [0.78, 0.1, 0.14]; const CARROT = [0.95, 0.45, 0.08];
 const DEER = [0.3, 0.17, 0.08]; const DEERL = [0.22, 0.13, 0.07]; const ANT = [0.2, 0.13, 0.08]; const BREATH = [0.8, 0.86, 1];
 
 /** Is this a day the reindeer walks? The date's own draw (the same at every hour). Pure. */
@@ -80,13 +80,11 @@ export function dogHuff(audio, k = 0, gain = 1) { // one soft sleepy huff: a sho
   src.connect(f); f.connect(g); g.connect(outOf(audio, ac)); src.start(now); src.stop(now + 0.5); return true;
 }
 export function mouseSqueak(audio, k = 0, gain = 1) { // a tiny high squeak: a sine that jumps up
-  const ac = soundCtx(audio); if (!ac || !takeVoice(ac, 0.3)) return false;
-  const now = ac.currentTime; const o = ac.createOscillator(); const g = ac.createGain(); const f0 = 4200 * (1 + 0.06 * hash(k + 6));
-  o.type = 'sine'; o.frequency.setValueAtTime(f0, now); o.frequency.exponentialRampToValueAtTime(f0 * 1.3, now + 0.09); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.004 * gain + 0.0001, now + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-  o.connect(g); g.connect(outOf(audio, ac)); o.start(now); o.stop(now + 0.2); return true;
+  const f0 = 4200 * (1 + 0.06 * hash(k + 6));
+  return blip(audio, 0.3, 'sine', 0.2, (fr, gp, now) => { fr.setValueAtTime(f0, now); fr.exponentialRampToValueAtTime(f0 * 1.3, now + 0.09); ping(gp, now, 0.004 * gain, 0.02, 0.16); });
 }
 
-export function smallCount(rung = 'high') { return createSmall({ put: () => {}, rung, dry: true }).count; }
+export const smallCount = count(createSmall);
 export function createSmall({ put, audio = null, rung = 'high', motion = true, now = null, rich = false, dry = false }) {
   const K = SMALL.scale[rung]; const date = now ?? new Date(); const lite = K < 0.5; const nRidge = lite ? 3 : 5; const nZ = lite ? 1 : 3; const nDeer = lite ? 2 : 5;
   const o = {}; let N = 0; const take = (k, c) => { o[k] = N; N += c; };

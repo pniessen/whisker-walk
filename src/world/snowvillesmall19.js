@@ -8,8 +8,7 @@
 // Draws no random number, reads no clock (time as `t`, the hour's dusk as `night`). Pooled: nothing grows; the note is a one-shot under the chime voice cap. Colours are darker and bluer than they look (the layer blends
 // normally, so the black and the red read against the bright snow).
 import * as P from './snowvilleplan.js';
-import { sm, BLACK, cellPen, slotKit } from './snowvillesmallkit.js';
-import { takeVoice, soundCtx } from './snowvillesound.js';
+import { sm, BLACK, cellPen, slotKit, count, blip, ping, SHADE } from './snowvillesmallkit.js';
 import { DOT } from './snowvilletales.js';
 export const CROW = 18; export const CROWFLY = 19; export const KITE = 20; export const CELLS = 21; // (pass 19's atlas cells: a crow walking, a crow flying, a kite; drawn facing screen-right, a negative number mirrors)
 
@@ -17,7 +16,7 @@ export const SMALL19 = Object.freeze({
   crow: Object.freeze({ spots: Object.freeze([[9.2, 10.4], [10.6, 9.2], [9.2, 8.2]]), leg: 6.5, scare: 3.6, back: 7, size: 0.8, rise: 3.2, away: 4.2 }), // (the open snow east of the cocoa stall, clear of the drifts and the east cottage)
   kite: Object.freeze({ ax: 10.5, az: -7.5, dx: -3.4, dz: -1.2, high: 0.82, size: 1.25, tail: 4, tailLite: 3, line: 18, lineLite: 10 }), // (anchor at the hill's foot; `high` is a share of the village fir's own height; the kite stands off the stake by dx, dz)
 });
-const RED = [0.66, 0.07, 0.09]; const CREAM = [0.62, 0.64, 0.78]; const LINE = [0.07, 0.09, 0.2]; const SHADE = [0.36, 0.48, 0.82];
+const RED = [0.66, 0.07, 0.09]; const CREAM = [0.62, 0.64, 0.78]; const LINE = [0.07, 0.09, 0.2];
 
 /** The crow `u` seconds into its rounds: { x, z, bob (0 .. 1 mid-stride), peck (0 .. 1 head down), spot, face (1 right, -1 left) }. Pure; still (its first spot) without motion. */
 export function crowAt(u, motion = true) {
@@ -47,13 +46,11 @@ export function drawSmall19Cells(g) {
 
 // ---- sound (optional: nothing without a real, unmuted audio object; one chime voice under the cap) ----------------------------------------------------------------------------------------------------
 export function crowKah(audio, k = 0, gain = 1) { // one dry low "kah": a short falling note, a little rough
-  const ac = soundCtx(audio); if (!ac || !takeVoice(ac, 0.4)) return false;
-  const now = ac.currentTime; const o = ac.createOscillator(); const g = ac.createGain(); o.type = 'triangle'; const f0 = 420 + 30 * (k % 3);
-  o.frequency.setValueAtTime(f0, now); o.frequency.exponentialRampToValueAtTime(f0 * 0.62, now + 0.2); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.0045 * gain + 0.0001, now + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
-  o.connect(g); g.connect(audio.getMaster?.() ?? ac.destination); o.start(now); o.stop(now + 0.3); return true;
+  const f0 = 420 + 30 * (k % 3);
+  return blip(audio, 0.4, 'triangle', 0.3, (fr, gp, now) => { fr.setValueAtTime(f0, now); fr.exponentialRampToValueAtTime(f0 * 0.62, now + 0.2); ping(gp, now, 0.0045 * gain, 0.02, 0.24); });
 }
 
-export function small19Count(rung = 'high') { return createSmall19({ put: () => {}, rung, dry: true }).count; }
+export const small19Count = count(createSmall19);
 export function createSmall19({ put, audio = null, rung = 'high', motion = true, dry = false }) {
   const lite = rung === 'lite'; const K = SMALL19.kite; const nT = lite ? K.tailLite : K.tail; const nL = lite ? K.lineLite : K.line;
   const o = {}; let N = 0; const take = (k, c) => { o[k] = N; N += c; }; take('crow', 2); take('kite', 1 + nT + nL);

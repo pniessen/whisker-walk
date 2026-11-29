@@ -8,8 +8,7 @@
 // Reduced motion = still (the window cats sit, the step cat sleeps; no breath, blink, turn, twitch, mew); identical at every hour and date. Lite = one window cat and no breath. Draws no random number, reads no clock
 // (time as `t`, the hour's dusk as `night`). Pooled: nothing grows; the mew is a one-shot under the chime voice cap. Colours are darker and bluer than they look (the layer blends normally, so the black reads on the snow).
 import * as P from './snowvilleplan.js';
-import { sm, BLACK, cott, toWorld, cellPen, slotKit } from './snowvillesmallkit.js';
-import { takeVoice, soundCtx } from './snowvillesound.js';
+import { sm, BLACK, cott, toWorld, cellPen, slotKit, count, blip, ping, SHADE } from './snowvillesmallkit.js';
 import { DOT } from './snowvilletales.js';
 export const CATSIT = 21; export const CATLOAF = 22; export const CELLS = 23; // (pass 20's atlas cells: a cat sitting, a cat in a loaf; drawn facing screen-right, a negative number mirrors)
 
@@ -18,7 +17,7 @@ export const SMALL20 = Object.freeze({
   step: Object.freeze({ id: 'north1', side: 1.15, out: 0.8, size: 0.74, near: 3.2, back: 5 }), // (the doorstep: a metre to the right of the door, just off the wall)
   look: 5.2, mew: 0.5,
 });
-const SLATE = [0.07, 0.08, 0.16]; const EYE = [0.9, 0.85, 0.2]; const BREATH = [0.8, 0.88, 1]; const SHADE = [0.36, 0.48, 0.82];
+const SLATE = [0.07, 0.08, 0.16]; const EYE = [0.9, 0.85, 0.2]; const BREATH = [0.8, 0.88, 1];
 
 /** Where a window cat sits (world x, z, the sill's height above the ground, the sideways step and the outward normal). Pure. */
 export function windowSpot(i) { const W = SMALL20.windows[i]; const c = cott(W.id); const w = toWorld(c, W.side * c.w * 0.32, c.d / 2 + 0.26); return { ...w, y: P.snowY(c.x, c.z) - 0.08 + c.h * 0.55 - 0.12 }; }
@@ -39,13 +38,11 @@ export function drawSmall20Cells(g) {
 
 // ---- sound (optional: nothing without a real, unmuted audio object; one chime voice under the cap) ----------------------------------------------------------------------------------------------------
 export function catMew(audio, k = 0, gain = 1) { // one tiny "mew": a short rising then falling note
-  const ac = soundCtx(audio); if (!ac || !takeVoice(ac, 0.45)) return false;
-  const now = ac.currentTime; const o = ac.createOscillator(); const g = ac.createGain(); o.type = 'triangle'; const f0 = 640 + 40 * (k % 3);
-  o.frequency.setValueAtTime(f0, now); o.frequency.exponentialRampToValueAtTime(f0 * 1.5, now + 0.1); o.frequency.exponentialRampToValueAtTime(f0 * 0.9, now + 0.3); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.004 * gain + 0.0001, now + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
-  o.connect(g); g.connect(audio.getMaster?.() ?? ac.destination); o.start(now); o.stop(now + 0.4); return true;
+  const f0 = 640 + 40 * (k % 3);
+  return blip(audio, 0.45, 'triangle', 0.4, (fr, gp, now) => { fr.setValueAtTime(f0, now); fr.exponentialRampToValueAtTime(f0 * 1.5, now + 0.1); fr.exponentialRampToValueAtTime(f0 * 0.9, now + 0.3); ping(gp, now, 0.004 * gain, 0.05, 0.34); });
 }
 
-export function small20Count(rung = 'high') { return createSmall20({ put: () => {}, rung, dry: true }).count; }
+export const small20Count = count(createSmall20);
 export function createSmall20({ put, audio = null, rung = 'high', motion = true, dry = false }) {
   const lite = rung === 'lite'; const nW = lite ? 1 : SMALL20.windows.length; const nB = lite ? 0 : 2;
   const o = {}; let N = 0; const take = (k, c) => { o[k] = N; N += c; }; take('win', nW * 3); take('step', 3 + nB);

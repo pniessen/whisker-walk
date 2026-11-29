@@ -4,7 +4,7 @@
 // on the baker's ridge: it faces one way, fades as the wind turns, and faces the other, with a tiny sway.
 // Reduced motion = still (the flag down, the cat faces right); identical at every hour and date. Lite = no snow lump. Draws no random number, reads no clock (time as `t`, the hour's dusk as `night`). No sound.
 import * as P from './snowvilleplan.js';
-import { sm, BLACK, cott, toWorld, cellPen, slotKit } from './snowvillesmallkit.js';
+import { sm, BLACK, cott, toWorld, cellPen, slotKit, count } from './snowvillesmallkit.js';
 import { DOT } from './snowvilletales.js';
 import { CELLS as PREV } from './snowvillesmall21.js';
 export const MAIL = PREV; export const FLAGUP = PREV + 1; export const FLAGDN = PREV + 2; export const VANE = PREV + 3; export const CELLS = PREV + 4; // (pass 22's atlas cells, after pass 21's)
@@ -29,7 +29,7 @@ export function drawSmall22Cells(g) {
   at(VANE, () => { L(32, 64, 32, 34, 2.6, 200); L(10, 52, 54, 52, 1.8, 200); T([54, 52, 48, 49, 48, 55], 200); E(31, 25, 9, 9.5, 255, 0.2); E(41, 13, 6.2, 5.8, 255); T([36, 10, 37, 1, 42, 7], 255); T([44, 9, 47, 1, 49, 9], 255); L(24, 30, 14, 25, 3.4, 255); L(14, 25, 12, 15, 3, 255); });
 }
 
-export function small22Count(rung = 'high') { return createSmall22({ put: () => {}, rung, dry: true }).count; }
+export const small22Count = count(createSmall22);
 export function createSmall22({ put, rung = 'high', motion = true, dry = false }) {
   const N = rung === 'lite' ? 3 : 4; const st = { count: N, shown: { all: 0 }, pos: { mx: 0, my: 0, mz: 0, vx: 0, vy: 0, vz: 0 }, flag: 0, face: 1 };
   if (dry) return { count: N, offsets: { all: 0 }, state: st };
