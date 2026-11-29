@@ -8,12 +8,12 @@
 // Reduced motion = still (the cardinal sits on its first spot, the lanterns lit steady; no mate, no hop, no note, no flicker); identical at every hour and date. Lite = fewer lanterns, no mate. Draws no random number,
 // reads no clock (the date comes in as `now`, time as `t`). Pooled: nothing grows; the note is a one-shot under the chime voice cap. Colours are darker and bluer than they look (the layer blends normally).
 import * as P from './snowvilleplan.js';
+import { sm, cellPen, slotKit } from './snowvillesmallkit.js';
 import { takeVoice, soundCtx } from './snowvillesound.js';
 import { DOT, BALL } from './snowvilletales.js';
 export const CARD = 14; export const CARDUP = 15; export const CELLS = 16; // (pass 17's atlas cells: a cardinal sitting, a cardinal with wings up; drawn facing screen-right, a negative number mirrors)
 
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 export const SMALL17 = Object.freeze({
   card: Object.freeze({ spots: Object.freeze([[-9.4, 0.4], [-10.6, 1.4], [-8.6, 2.2]]), hop: 4.4, scare: 3.4, back: 9, mate: 0.3, mateRich: 0.5 }),
   lamps: Object.freeze({ spots: Object.freeze([[-3.8, -1], [-1.5, -1.6], [0.8, -1], [2.5, 0.7], [3.1, 3], [2.5, 5.3]]), n: 6, nLite: 3 }), // (a clear arc round the village hearth's south and east side)
@@ -33,10 +33,7 @@ export function lampSpot(j, n = SMALL17.lamps.n) { return SMALL17.lamps.spots[n 
 
 /** Draw pass 17's two cells (64 px each, from x = 14 * 64): grey levels tint the colour (white = full, darker = shade, black = the mask and eye); the shapes face screen-right. */
 export function drawSmall17Cells(g) {
-  const gr = (v) => `rgb(${v},${v},${v})`; const E = (x, y, rx, ry, v, rot = 0) => { g.fillStyle = gr(v); g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill(); };
-  const L = (x0, y0, x1, y1, w, v) => { g.strokeStyle = gr(v); g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
-  const T = (pts, v) => { g.fillStyle = gr(v); g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); };
-  const at = (c, f) => { g.save(); g.translate(c * 64, 0); g.beginPath(); g.rect(0, 0, 64, 64); g.clip(); f(); g.restore(); };
+  const { E, L, T, at } = cellPen(g);
   const head = (hx, hy) => { E(hx, hy, 9, 8.5, 245); T([hx - 3, hy - 6, hx - 9, hy - 17, hx + 2, hy - 8], 235); E(hx + 3.2, hy + 1.2, 6.2, 5, 10); E(hx + 4, hy - 0.6, 1.5, 1.5, 255); T([hx + 7, hy - 1, hx + 16, hy + 3, hx + 7, hy + 6], 215); }; // (round head, a crest, a black mask, an eye, a stout beak)
   at(CARD, () => { // sitting: a plump body, a long tail, a stout beak, a black mask
     T([6, 36, 22, 28, 22, 44], 225); L(8, 44, 2, 58, 5, 215); E(30, 38, 19, 14, 240); E(26, 40, 11, 8, 205, -0.3); head(44, 22); L(27, 50, 26, 59, 2.2, 90); L(35, 50, 36, 59, 2.2, 90);
@@ -62,9 +59,7 @@ export function createSmall17({ put, audio = null, rung = 'high', motion = true,
   take('card', 2); take('lamp', nL * 3);
   const st = { count: N, mate: rareMate(now ?? new Date(), rich), scare: 0, away: 0, last: -1, notes: 0, pos: { x: 0, y: 0, z: 0, mx: 0, my: 0, mz: 0 }, nextNote: 9, shown: { card: 0, lamp: 0 } };
   if (dry) return { count: N, offsets: o, state: st };
-  st.vis = new Uint8Array(N); const P_ = (i, cell, x, y, z, rgb, a, s) => { st.vis[i] = a > 0.01 ? 1 : 0; put(i, cell, x, y, z, rgb, a, s); };
-  const tmp = [0, 0, 0]; const rcol = (a, g) => { tmp[0] = a[0] * g; tmp[1] = a[1] * g; tmp[2] = a[2] * Math.min(1, g * 1.06); return tmp; };
-  const cnt = (k, from, c) => { let s = 0; for (let i = 0; i < c; i++) if (st.vis[from + i]) s++; st.shown[k] = s; };
+  const { P_, rcol, cnt } = slotKit(st, put);
   const C = SMALL17.card; const L = SMALL17.lamps;
 
   function step({ t, cat, night = 0 }) {

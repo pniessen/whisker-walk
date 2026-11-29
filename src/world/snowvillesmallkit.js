@@ -1,0 +1,19 @@
+// SNOWVILLE SMALL-LIFE KIT: the helpers passes 16 to 20 each carried a copy of (one smoothstep, the grey-level pen for the 64 px atlas cells, the pooled-slot writer with its tint and count). Pure; no state of its own.
+export const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+/** The pen for one atlas drawing: grey levels tint the colour. E ellipse, L round line, T polygon, at(cell, draw) clips draw to the 64 px cell. */
+export function cellPen(g) {
+  const gr = (v) => `rgb(${v},${v},${v})`;
+  const E = (x, y, rx, ry, v, rot = 0) => { g.fillStyle = gr(v); g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill(); };
+  const L = (x0, y0, x1, y1, w, v) => { g.strokeStyle = gr(v); g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+  const T = (pts, v) => { g.fillStyle = gr(v); g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); };
+  const at = (c, f) => { g.save(); g.translate(c * 64, 0); g.beginPath(); g.rect(0, 0, 64, 64); g.clip(); f(); g.restore(); };
+  return { gr, E, L, T, at };
+}
+/** The slot writer of one voice: P_ puts a slot and notes whether it shows (st.vis), rcol tints a colour (one reused array), cnt counts the shown slots of a group into st.shown[k]. Gives st.vis its one bounded array. */
+export function slotKit(st, put) {
+  st.vis = new Uint8Array(st.count);
+  const P_ = (i, cell, x, y, z, rgb, a, s) => { st.vis[i] = a > 0.01 ? 1 : 0; put(i, cell, x, y, z, rgb, a, s); };
+  const tmp = [0, 0, 0]; const rcol = (a, g) => { tmp[0] = a[0] * g; tmp[1] = a[1] * g; tmp[2] = a[2] * Math.min(1, g * 1.06); return tmp; };
+  const cnt = (k, from, c) => { let s = 0; for (let i = 0; i < c; i++) if (st.vis[from + i]) s++; st.shown[k] = s; };
+  return { P_, rcol, cnt };
+}

@@ -8,11 +8,11 @@
 // Draws no random number, reads no clock (time as `t`, the hour's dusk as `night`). Pooled: nothing grows; the note is a one-shot under the chime voice cap. Colours are darker and bluer than they look (the layer blends
 // normally, so the black and the red read against the bright snow).
 import * as P from './snowvilleplan.js';
+import { sm, cellPen, slotKit } from './snowvillesmallkit.js';
 import { takeVoice, soundCtx } from './snowvillesound.js';
 import { DOT } from './snowvilletales.js';
 export const CROW = 18; export const CROWFLY = 19; export const KITE = 20; export const CELLS = 21; // (pass 19's atlas cells: a crow walking, a crow flying, a kite; drawn facing screen-right, a negative number mirrors)
 
-const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 export const SMALL19 = Object.freeze({
   crow: Object.freeze({ spots: Object.freeze([[9.2, 10.4], [10.6, 9.2], [9.2, 8.2]]), leg: 6.5, scare: 3.6, back: 7, size: 0.8, rise: 3.2, away: 4.2 }), // (the open snow east of the cocoa stall, clear of the drifts and the east cottage)
   kite: Object.freeze({ ax: 10.5, az: -7.5, dx: -3.4, dz: -1.2, high: 0.82, size: 1.25, tail: 4, tailLite: 3, line: 18, lineLite: 10 }), // (anchor at the hill's foot; `high` is a share of the village fir's own height; the kite stands off the stake by dx, dz)
@@ -31,10 +31,7 @@ export function kiteSpot() { const K = SMALL19.kite; return { ax: K.ax, az: K.az
 
 /** Draw pass 19's three cells (64 px each, from x = 18 * 64): grey levels tint the colour (white = full, darker = shade); the shapes face screen-right. */
 export function drawSmall19Cells(g) {
-  const gr = (v) => `rgb(${v},${v},${v})`; const E = (x, y, rx, ry, v, rot = 0) => { g.fillStyle = gr(v); g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill(); };
-  const L = (x0, y0, x1, y1, w, v) => { g.strokeStyle = gr(v); g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
-  const T = (pts, v) => { g.fillStyle = gr(v); g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); };
-  const at = (c, f) => { g.save(); g.translate(c * 64, 0); g.beginPath(); g.rect(0, 0, 64, 64); g.clip(); f(); g.restore(); };
+  const { E, L, T, at } = cellPen(g);
   at(CROW, () => { // striding: a long body sloping down to a fanned tail, a heavy head and beak, long legs
     T([15, 34, 3, 47, 7, 50, 20, 42], 225); E(30, 36, 16, 10.5, 245, 0.18); E(27, 37, 10, 6, 205, 0.1); E(46, 28, 7.5, 7, 250); T([51, 24, 63, 29, 51, 33], 235);
     L(29, 45, 27, 59, 2.6, 255); L(36, 45, 38, 59, 2.6, 255); L(24, 59, 30, 59, 2, 255); L(35, 59, 42, 59, 2, 255);
@@ -62,9 +59,7 @@ export function createSmall19({ put, audio = null, rung = 'high', motion = true,
   const o = {}; let N = 0; const take = (k, c) => { o[k] = N; N += c; }; take('crow', 2); take('kite', 1 + nT + nL);
   const st = { count: N, scare: 0, away: 0, last: -1, kahs: 0, fled: 0, fx: 1, fz: 0, shown: { crow: 0, kite: 0 }, pos: { x: 0, y: 0, z: 0, kx: 0, ky: 0, kz: 0, ax: 0, ay: 0, az: 0 } };
   if (dry) return { count: N, offsets: o, state: st };
-  st.vis = new Uint8Array(N); const P_ = (i, cell, x, y, z, rgb, a, s) => { st.vis[i] = a > 0.01 ? 1 : 0; put(i, cell, x, y, z, rgb, a, s); };
-  const tmp = [0, 0, 0]; const rcol = (a, g) => { tmp[0] = a[0] * g; tmp[1] = a[1] * g; tmp[2] = a[2] * Math.min(1, g * 1.06); return tmp; };
-  const cnt = (k, from, c) => { let s = 0; for (let i = 0; i < c; i++) if (st.vis[from + i]) s++; st.shown[k] = s; };
+  const { P_, rcol, cnt } = slotKit(st, put);
   const C = SMALL19.crow; const KS = kiteSpot();
 
   function step({ t, cat, night = 0 }) {

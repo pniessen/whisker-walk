@@ -93,7 +93,7 @@ describe('snowville beauty pass 19: the drawings and the sound', () => {
   it('the cells are new and fit the atlas; the shader reads the wider atlas; drawing does not throw', async () => {
     expect(S.CELLS).toBe(21); expect(S.CROW).toBeGreaterThanOrEqual(S18.CELLS); expect(S.KITE).toBeLessThan(S.CELLS);
     expect(() => { const g = new Proxy({}, { get: () => () => {}, set: () => true }); S.drawSmall19Cells(g); }).not.toThrow();
-    const { n } = mk(12); run(n, 1, 2); expect(n.points.material.map.image.width).toBe(64 * (await import('../src/world/snowvillesmall20.js')).CELLS);
+    const { n } = mk(12); run(n, 1, 2); expect(n.points.material.map.image.width).toBe(64 * (await import('../src/world/snowvillesmall21.js')).CELLS);
   });
   it('the kah takes one chime voice under the cap and nothing without a real, unmuted audio object', () => {
     const ac = fakeAudio(); expect(S.crowKah(ac, 1)).toBe(true); expect(ac.log.osc).toBe(1); expect(S.crowKah({ isMuted: () => true, getContext: () => ac.ac }, 1)).toBe(false); expect(S.crowKah(null)).toBe(false); expect(S.crowKah({})).toBe(false);

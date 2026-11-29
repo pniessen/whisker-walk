@@ -23,7 +23,8 @@ import { createSmall, smallCount, drawSmallCells } from './snowvillesmall.js';
 import { createSmall17, small17Count, drawSmall17Cells } from './snowvillesmall17.js';
 import { createSmall18, small18Count, drawSmall18Cells } from './snowvillesmall18.js';
 import { createSmall19, small19Count, drawSmall19Cells } from './snowvillesmall19.js';
-import { createSmall20, small20Count, drawSmall20Cells, CELLS } from './snowvillesmall20.js';
+import { createSmall20, small20Count, drawSmall20Cells } from './snowvillesmall20.js';
+import { createSmall21, small21Count, drawSmall21Cells, CELLS } from './snowvillesmall21.js';
 
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
@@ -105,6 +106,7 @@ function atlas() {
   drawSmall18Cells(g); // pass 18: a bunny's ear and a squirrel sitting up
   drawSmall19Cells(g); // pass 19: a crow walking and flying, a kite
   drawSmall20Cells(g); // pass 20: a cat sitting, a cat in a loaf
+  drawSmall21Cells(g); // pass 21: a hanging bird feeder
   const tex = new THREE.CanvasTexture(cv); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
   _atlas = tex; return tex;
 }
@@ -115,7 +117,7 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
   const nWin = nc * (K < 0.5 ? 1 : 2); const nPuff = NIGHT.puffs[rung]; const nLamp = P.LAMPS.length; const nLum = K < 0.5 ? 6 : NIGHT.lane + NIGHT.pond; const nMoon = NIGHT.moon[rung];
   const o = {}; let N = 0; const take = (k, n) => { o[k] = N; N += n; };
   take('win', nWin); take('smoke', nc * nPuff); take('lamp', nLamp * 3); take('lum', nLum * 2); take('lighter', 8); take('skate', 2 * 9); take('moon', nMoon);
-  const talesN = talesCount(rung); const fest = festOf(holidayDecor, now ?? new Date()); take('small20', small20Count(rung)); take('small19', small19Count(rung)); take('small18', small18Count(rung)); take('small17', small17Count(rung)); take('small', smallCount(rung)); take('tales', talesN); take('folk', folkCount(rung, fest)); // (pass 14: the town's people and the season's rhythm, slots of this same Points)
+  const talesN = talesCount(rung); const fest = festOf(holidayDecor, now ?? new Date()); take('small21', small21Count(rung)); take('small20', small20Count(rung)); take('small19', small19Count(rung)); take('small18', small18Count(rung)); take('small17', small17Count(rung)); take('small', smallCount(rung)); take('tales', talesN); take('folk', folkCount(rung, fest)); // (pass 14: the town's people and the season's rhythm, slots of this same Points)
   const pos = new Float32Array(N * 3); const col = new Float32Array(N * 4); const scl = new Float32Array(N); const cell = new Float32Array(N);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.setAttribute('aS', new THREE.BufferAttribute(scl, 1)); geo.setAttribute('aK', new THREE.BufferAttribute(cell, 1));
@@ -129,13 +131,15 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
   scene.add(pts);
   const set = (i, c, x, y, z, rgb, a, s) => { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; col[i * 4] = rgb[0]; col[i * 4 + 1] = rgb[1]; col[i * 4 + 2] = rgb[2]; col[i * 4 + 3] = a; cell[i] = c; scl[i] = a > 0.01 ? s * SZ : 0; };
 
-  const tales = createTales({ put: (i, c, x, y, z, rgb, a, sz) => set(o.tales + i, c, x, y, z, rgb, a, sz), audio, rung, motion, now, rich }); // pass 15: the sound of the town and tiny stories
-  const small = createSmall({ put: (i, c, x, y, z, rgb, a, sz) => set(o.small + i, c, x, y, z, rgb, a, sz), audio, rung, motion, now, rich }); // pass 16: small living things and a rare visitor
-  const small17 = createSmall17({ put: (i, c, x, y, z, rgb, a, sz) => set(o.small17 + i, c, x, y, z, rgb, a, sz), audio, rung, motion, now, rich }); // pass 17: a cardinal and the ice lanterns
-  const small18 = createSmall18({ put: (i, c, x, y, z, rgb, a, sz) => set(o.small18 + i, c, x, y, z, rgb, a, sz), audio, rung, motion, rich }); // pass 18: a squirrel and a clump of snow
-  const small19 = createSmall19({ put: (i, c, x, y, z, rgb, a, sz) => set(o.small19 + i, c, x, y, z, rgb, a, sz), audio, rung, motion }); // pass 19: a crow and a kite
-  const small20 = createSmall20({ put: (i, c, x, y, z, rgb, a, sz) => set(o.small20 + i, c, x, y, z, rgb, a, sz), audio, rung, motion }); // pass 20: cats at the windows and on a step
-  const folk = createFolk({ put: (i, c, x, y, z, rgb, a, sz) => set(o.folk + i, c, x, y, z, rgb, a, sz), audio, rung, motion, fest, now, rich });
+  const putAt = (base) => (i, c, x, y, z, rgb, a, sz) => set(base + i, c, x, y, z, rgb, a, sz); // (one slot writer per voice, offset into the one Points)
+  const tales = createTales({ put: putAt(o.tales), audio, rung, motion, now, rich }); // pass 15: the sound of the town and tiny stories
+  const small = createSmall({ put: putAt(o.small), audio, rung, motion, now, rich }); // pass 16: small living things and a rare visitor
+  const small17 = createSmall17({ put: putAt(o.small17), audio, rung, motion, now, rich }); // pass 17: a cardinal and the ice lanterns
+  const small18 = createSmall18({ put: putAt(o.small18), audio, rung, motion, rich }); // pass 18: a squirrel and a clump of snow
+  const small19 = createSmall19({ put: putAt(o.small19), audio, rung, motion }); // pass 19: a crow and a kite
+  const small20 = createSmall20({ put: putAt(o.small20), audio, rung, motion }); // pass 20: cats at the windows and on a step
+  const small21 = createSmall21({ put: putAt(o.small21), rung, motion }); // pass 21: a bird feeder on the village fir
+  const folk = createFolk({ put: putAt(o.folk), audio, rung, motion, fest, now, rich });
 
   // ---- fixed places -------------------------------------------------------------------------------------------------------------------------------------
   const wins = []; // each window: world x, y, z, the sideways step (right vector), a phase, a period, whether this slot is in the gentle set
@@ -244,12 +248,13 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
     small18.step({ t, cat: { x: cx, z: cz }, night }); // pass 18
     small19.step({ t, cat: { x: cx, z: cz }, night }); // pass 19
     small20.step({ t, cat: { x: cx, z: cz }, night }); // pass 20
+    small21.step({ t, night }); // pass 21
     st.glow = Math.min(0.5, (glow / (nLamp + 4)) * 0.6 + Math.min(0.2, fg) + Math.min(0.1, tg));
     geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = geo.attributes.aS.needsUpdate = geo.attributes.aK.needsUpdate = true;
   }
   return {
-    points: pts, step, state: st, count: N, folk, tales, small, small17, small18, small19, small20, fest,
+    points: pts, step, state: st, count: N, folk, tales, small, small17, small18, small19, small20, small21, fest,
     get glow() { return st.glow; },
-    dispose() { tales.dispose(); small.dispose(); small17.dispose(); small18.dispose(); small19.dispose(); small20.dispose(); scene.remove(pts); geo.dispose(); mat.dispose(); SHARED.night = 0; },
+    dispose() { tales.dispose(); small.dispose(); small17.dispose(); small18.dispose(); small19.dispose(); small20.dispose(); small21.dispose(); scene.remove(pts); geo.dispose(); mat.dispose(); SHARED.night = 0; },
   };
 }
