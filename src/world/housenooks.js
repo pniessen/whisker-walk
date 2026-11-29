@@ -33,6 +33,7 @@
 //   * A SPINNING TOP (attic; rare, about one day in four, after a moment in the attic) spins across the rug in a widening wobble, red and white bands flashing, and tips over with one tiny tick, lying a while;
 //   * A CRICKET (cellar floor) sits, then hops to a new spot every few seconds on long hind legs, feelers twitching, with a small chirp every third hop when she is near;
 //   * A PINWHEEL (bedroom; in a cup on the bedside table) with four coloured vanes that spins faster when she comes up to it.
+// PASS 19 (2026-11-29) is a trim (one hall test, one fade and one rare-moment timer shared; one row helper for the plan; one slot picker) plus two small things: a moth round the cellar firefly jar (tawny wings beat), and a cream feather that falls from the owl's perch every so often; the feather is not drawn under reduced motion, the moth stands still.
 // Under reduced motion no bat, ball or marble, the drop hangs still without rings, and the snail stands still; all the same at every hour and date. Under reduced motion also no frog or dust bunny, and the hummingbird hovers still at its plant (the same at every hour), the pie's steam stands still. Under reduced motion the duck, ladybird, butterfly and jar stand still (the same at every hour) and there is no rainbow. Under reduced motion also the owl sits eyes open looking ahead (the same at every hour), the cricket sits, the pinwheel stands still and there is no spinning top.
 // Reduced motion: everything stands still (the fish and the bubbles at one pose, the worm half out, no plane, no friend): one picture at every hour and on every date. Lite: fewer slots. Bare rung: the pool's
 // Points are hidden in one place (render/baregate.js) and the house life does not make this at all. Pure numbers from the date (hash01), no random draw, no clock read here (the day's key comes in).
@@ -74,13 +75,15 @@ export const NOOKS = Object.freeze({
   owl: Object.freeze({ x: -11.6, z: 2.88, y: 2.31, reach: 8, near: 3, from: 9, to: 16 }), // beside the bookworm on the library's north bookcase top (2.25 m)
   top: Object.freeze({ chance: 0.23, wait: 4, len: 10, rest: 6, fade: 2, x: -19.5, z: -12.2, reach: 7 }), // on the attic rug
   cricket: Object.freeze({ x: 24.2, z: -4.9, w: 3, d: 0.7, reach: 7, near: 3.2, cycle: 2.7 }), // the cellar floor
+  moth: Object.freeze({ r: 0.34, up: 0.22 }), // a moth round the cellar's firefly jar (the jar's own place)
+  feather: Object.freeze({ cycle: 19, fall: 6.5 }), // from the owl's perch to the library floor, now and then
   pin: Object.freeze({ x: 1.62, z: -13.25, y: UP + 0.62, reach: 7, near: 2.6 }), // in a cup on the bedside table (0.62 m)
   fade: 1.5, spacing: 0.6,
 });
 const near = (c, y0, x, z, r) => !!c && Number.isFinite(c.y) && Math.abs(c.y - y0) < 1.7 && Math.hypot(c.x - x, c.z - z) < r;
 
 // kinds drawn with the voice's crisp round cell (pass 17: they have a clear shape); the rest stay soft
-const HARD = /^(pie(Tin|Crust|Fill|Lat)|snail(Shell|Swirl|Body|Tail|Stalk)|bunnyEar|bee(Body|Stripe)|boat|bloon(Body|Knot|String)|owl(Eye|Pupil|Beak|Ear|Belly)|top(Body|Band|Knob|Tip)|cricket|pin(Vane|Hub|Stick))/;
+const HARD = /^(pie(Tin|Crust|Fill|Lat)|snail(Shell|Swirl|Body|Tail|Stalk)|bunnyEar|bee(Body|Stripe)|boat|bloon(Body|Knot|String)|owl(Eye|Pupil|Beak|Ear|Belly|Feather)|mothBody|top(Body|Band|Knob|Tip)|cricket|pin(Vane|Hub|Stick))/;
 const lin = (c) => c.map((v) => v ** 2.2); // the points' vertex colours are linear
 const ORANGE = lin([1, 0.55, 0.15]), ORANGE2 = lin([0.95, 0.35, 0.12]), GOLDF = lin([1, 0.88, 0.3]), GOLDF2 = lin([0.9, 0.7, 0.15]), BUBBLE = lin([0.86, 0.97, 1]);
 const IRIS = [lin([0.78, 0.95, 1]), lin([1, 0.82, 0.95]), lin([0.86, 1, 0.84]), lin([1, 0.96, 0.7])];
@@ -98,9 +101,10 @@ const OWL = lin([0.3, 0.19, 0.1]), OWLB = lin([0.78, 0.64, 0.42]), OWLE = lin([1
 const TOPR = lin([0.9, 0.1, 0.1]), TOPW = lin([1, 0.97, 0.9]);
 const CRIK = lin([0.45, 0.6, 0.15]), CRIKH = lin([0.6, 0.75, 0.25]), CRIKL = lin([0.28, 0.38, 0.08]);
 const PINV = [lin([0.95, 0.15, 0.15]), lin([1, 0.85, 0.15]), lin([0.2, 0.5, 1]), lin([0.2, 0.8, 0.3])], PINS = lin([0.62, 0.42, 0.22]);
+const MOTH = lin([0.3, 0.18, 0.1]), MOTHW = lin([0.85, 0.5, 0.15]), FEATH = lin([1, 0.95, 0.8]);
 const FACE = lin([0.5, 0.48, 0.5]), EAR = lin([0.32, 0.3, 0.34]), EYE = lin([0.55, 1, 0.45]);
 // how many of each, by rung (high, low, lite)
-const COUNTS = { fishA: [2, 2, 2], fishB: [2, 0, 0], tankBubbles: [4, 3, 2], bathBubbles: [6, 4, 2], worm: [4, 4, 0], wormEyes: [2, 1, 0], plane: [4, 4, 3], friend: [5, 4, 0], duck: [3, 3, 2], lady: [2, 2, 1], fly: [3, 3, 2], jar: [4, 3, 2], rain: [5, 5, 3], bat: [9, 3, 0], drip: [3, 3, 2], snail: [6, 4, 2], ball: [2, 2, 1], marble: [2, 2, 1], hummer: [5, 4, 3], frog: [4, 3, 3], pie: [10, 8, 5], bunny: [8, 6, 0], bee: [4, 3, 2], boat: [5, 4, 3], balloon: [6, 4, 2], owl: [9, 6, 0], top: [3, 3, 0], cricket: [5, 4, 2], pin: [6, 5, 3] };
+const COUNTS = { fishA: [2, 2, 2], fishB: [2, 0, 0], tankBubbles: [4, 3, 2], bathBubbles: [6, 4, 2], worm: [4, 4, 0], wormEyes: [2, 1, 0], plane: [4, 4, 3], friend: [5, 4, 0], duck: [3, 3, 2], lady: [2, 2, 1], fly: [3, 3, 2], jar: [4, 3, 2], rain: [5, 5, 3], bat: [9, 3, 0], drip: [3, 3, 2], snail: [6, 4, 2], ball: [2, 2, 1], marble: [2, 2, 1], hummer: [5, 4, 3], frog: [4, 3, 3], pie: [10, 8, 5], bunny: [8, 6, 0], bee: [4, 3, 2], boat: [5, 4, 3], balloon: [6, 4, 2], owl: [9, 6, 0], top: [3, 3, 0], cricket: [5, 4, 2], pin: [6, 5, 3], moth: [2, 2, 0], feather: [1, 1, 0] };
 
 const T = (list, dur = 0.06) => Object.freeze(list.map(([freq, at]) => Object.freeze({ freq, at, dur })));
 const POP = T([[2093, 0]], 0.04), WHEE = T([[784, 0], [988, 0.14], [880, 0.3]], 0.1), BLIP = T([[1318, 0], [1760, 0.06]], 0.04), MEW = T([[1175, 0], [1568, 0.18], [1318, 0.34]], 0.14), PIP = T([[1568, 0], [1976, 0.08]], 0.05);
@@ -110,6 +114,7 @@ export const PLANE_TUNE = WHEE, MEW_TUNE = MEW;
 export function nooksPlan(rung = 0) {
   const out = [];
   const add = (kind, k, bx, by, bz, size, rgb, g, fl = 0, fw = 6) => out.push({ kind, k, bx, by, bz, size, rgb, g, fl, fw, hard: HARD.test(kind) ? 1 : 0 });
+  const rows = (list, n, x, y, z, g = () => 1) => list.slice(0, n).forEach(([kd, k, c, size]) => add(kd, k, x, y, z, size, c, g(kd)));
   const T0 = NOOKS.tank, B = NOOKS.bath, W = NOOKS.worm, F = NOOKS.friend;
   add('fishBody', 0, T0.x, 0.9, T0.glass, 0.8, ORANGE, 1); add('fishTail', 0, T0.x, 0.9, T0.glass, 0.52, ORANGE2, 1);
   if (COUNTS.fishB[rung]) { add('fishBody', 1, T0.x, 0.8, T0.glass, 0.58, GOLDF, 1); add('fishTail', 1, T0.x, 0.8, T0.glass, 0.4, GOLDF2, 1); }
@@ -132,25 +137,27 @@ export function nooksPlan(rung = 0) {
   for (let i = 0; i < COUNTS.jar[rung]; i++) add(i === 0 ? 'jarGlow' : 'jarFly', i, J.x, J.y, J.z, i === 0 ? 1.7 : 0.4, i === 0 ? JARG : FIRE, i === 0 ? 0.5 : 1, i === 0 ? 0 : 0.7, 1.7 + 0.8 * i);
   for (let i = 0; i < COUNTS.rain[rung]; i++) add('rain', i, NOOKS.rain.x0, 0.04, NOOKS.rain.z, 1.5, ARCS[COUNTS.rain[rung] < 5 ? i * 2 : i], 0.75);
   const BT = NOOKS.bat, DR = NOOKS.drip, SN = NOOKS.snail, BL = NOOKS.ball, MB = NOOKS.marble;
-  [['batBody', 0, BATC, 0.8], ['batWing', 0, BATW, 0.7], ['batWing', 1, BATW, 0.7], ['batEye', 0, BATE, 0.24], ['batEye', 1, BATE, 0.24], ['batMid', 0, BATW, 0.6], ['batMid', 1, BATW, 0.6], ['batTip', 0, BATTIP, 0.46], ['batTip', 1, BATTIP, 0.46]].slice(0, COUNTS.bat[rung]).forEach(([kd, k, c, z]) => add(kd, k, BT.x, ATTIC + BT.hang, BT.z, z, c, 1));
+  rows([['batBody', 0, BATC, 0.8], ['batWing', 0, BATW, 0.7], ['batWing', 1, BATW, 0.7], ['batEye', 0, BATE, 0.24], ['batEye', 1, BATE, 0.24], ['batMid', 0, BATW, 0.6], ['batMid', 1, BATW, 0.6], ['batTip', 0, BATTIP, 0.46], ['batTip', 1, BATTIP, 0.46]], COUNTS.bat[rung], BT.x, ATTIC + BT.hang, BT.z);
   [['dripDrop', DROP, 1.05, 1], ['dripRing', DROP, 0.9, 0.7], ['dripRing', DROP, 0.9, 0.7]].slice(0, COUNTS.drip[rung]).forEach(([kd, c, z, g], i) => add(kd, Math.max(0, i - 1), DR.x, CELLAR + 0.03, DR.z, z, c, g));
   [['snailShell', SHELL, 1.0, 1], ['snailBody', SNAILB, 0.7, 1], ['snailStalk', SNAILB, 0.2, 1], ['snailStalk', SNAILB, 0.2, 1], ['snailSwirl', SWIRL, 0.38, 1], ['snailTail', SNAILB, 0.46, 1]].slice(0, COUNTS.snail[rung]).forEach(([kd, c, z, g], i) => add(kd, kd === 'snailStalk' ? i - 2 : 0, SN.x, SN.y, SN.z, z, c, g));
   [['ballBody', BALL, 0.9, 1], ['ballStripe', STRIPE, 0.38, 1]].slice(0, COUNTS.ball[rung]).forEach(([kd, c, z, g], i) => add(kd, i, 0, 0, BL.z0, z, c, g));
   [['marble', MARB, 0.5, 1], ['marbleGlint', STRIPE, 0.18, 1]].slice(0, COUNTS.marble[rung]).forEach(([kd, c, z, g], i) => add(kd, i, MB.x0, 0.1, MB.z, z, c, g));
   const HM = NOOKS.hummer, FR = NOOKS.frog, PI = NOOKS.pie, BN = NOOKS.bunny;
   [['hummerBody', HUMB, 0.7, 1], ['hummerWing', HUMW, 0.6, 0.8], ['hummerWing', HUMW, 0.6, 0.8], ['hummerThroat', HUMT, 0.36, 1], ['hummerBill', HUMBILL, 0.2, 1]].slice(0, COUNTS.hummer[rung]).forEach(([kd, c, z, g], i) => add(kd, kd === 'hummerWing' ? i - 1 : 0, HM.x, HM.y, HM.z, z, c, g));
-  [['frogBody', 0, FROG, 0.9], ['frogEye', 0, FROGE, 0.3], ['frogEye', 1, FROGE, 0.3], ['frogLeg', 0, FROGL, 0.5]].slice(0, COUNTS.frog[rung]).forEach(([kd, k, c, z]) => add(kd, k, FR.x0, UP, FR.z, z, c, 1));
-  [['pieTin', 0, TIN, 1.5], ['pieCrust', 0, CRUST, 1.2], ['pieFill', 0, CHERRY, 0.78], ['pieLat', 0, LATT, 0.15], ['pieLat', 1, LATT, 0.15], ['pieLat', 2, LATT, 0.15], ['pieLat', 3, LATT, 0.15], ['pieSteam', 0, STEAM, 0.9], ['pieSteam', 1, STEAM, 0.9], ['pieSteam', 2, STEAM, 0.9]].slice(0, COUNTS.pie[rung]).forEach(([kd, k, c, z]) => add(kd, k, PI.x, PI.y, PI.z, z, c, 1));
-  [['bunnyBody', 0, BUNNY, 1.35], ['bunnyBody', 1, BUNNY, 0.95], ['bunnyEye', 0, BUNNYE, 0.3], ['bunnyEye', 1, BUNNYE, 0.3], ['bunnyEar', 0, EARB, 0.45], ['bunnyEar', 1, EARB, 0.45], ['bunnyEarTip', 0, EARTIP, 0.3], ['bunnyEarTip', 1, EARTIP, 0.3]].slice(0, COUNTS.bunny[rung]).forEach(([kd, k, c, z]) => add(kd, k, BN.x0, 0.1, BN.z, z, c, 1));
+  rows([['frogBody', 0, FROG, 0.9], ['frogEye', 0, FROGE, 0.3], ['frogEye', 1, FROGE, 0.3], ['frogLeg', 0, FROGL, 0.5]], COUNTS.frog[rung], FR.x0, UP, FR.z);
+  rows([['pieTin', 0, TIN, 1.5], ['pieCrust', 0, CRUST, 1.2], ['pieFill', 0, CHERRY, 0.78], ['pieLat', 0, LATT, 0.15], ['pieLat', 1, LATT, 0.15], ['pieLat', 2, LATT, 0.15], ['pieLat', 3, LATT, 0.15], ['pieSteam', 0, STEAM, 0.9], ['pieSteam', 1, STEAM, 0.9], ['pieSteam', 2, STEAM, 0.9]], COUNTS.pie[rung], PI.x, PI.y, PI.z);
+  rows([['bunnyBody', 0, BUNNY, 1.35], ['bunnyBody', 1, BUNNY, 0.95], ['bunnyEye', 0, BUNNYE, 0.3], ['bunnyEye', 1, BUNNYE, 0.3], ['bunnyEar', 0, EARB, 0.45], ['bunnyEar', 1, EARB, 0.45], ['bunnyEarTip', 0, EARTIP, 0.3], ['bunnyEarTip', 1, EARTIP, 0.3]], COUNTS.bunny[rung], BN.x0, 0.1, BN.z);
   const BE = NOOKS.bee, BO = NOOKS.boat, BA = NOOKS.balloon;
-  [['beeBody', 0, BEEB, 0.42], ['beeStripe', 0, BEES, 0.17], ['beeWing', 0, BEEW, 0.4], ['beeWing', 1, BEEW, 0.4]].slice(0, COUNTS.bee[rung]).forEach(([kd, k, c, z]) => add(kd, k, BE.x, BE.y, BE.z, z, c, kd === 'beeWing' ? 0.8 : 1));
-  [['boatHull', 0, HULL, 0.6], ['boatSail', 0, SAIL, 0.55], ['boatSail', 1, SAIL, 0.4], ['boatHull', 1, HULL, 0.5], ['boatSail', 2, SAIL, 0.26]].slice(0, COUNTS.boat[rung]).forEach(([kd, k, c, z]) => add(kd, k, B.x, B.y + 0.6, B.z, z, c, 1));
-  [['bloonBody', 0, BALLB, 1.2], ['bloonShine', 0, WHITE, 0.32], ['bloonKnot', 0, BALLK, 0.18], ['bloonString', 0, STRING, 0.13], ['bloonString', 1, STRING, 0.13], ['bloonString', 2, STRING, 0.13]].slice(0, COUNTS.balloon[rung]).forEach(([kd, k, c, z]) => add(kd, k, BA.x, 0.3, BA.z, z, c, kd === 'bloonShine' ? 0.7 : 1));
+  rows([['beeBody', 0, BEEB, 0.42], ['beeStripe', 0, BEES, 0.17], ['beeWing', 0, BEEW, 0.4], ['beeWing', 1, BEEW, 0.4]], COUNTS.bee[rung], BE.x, BE.y, BE.z, (kd) => kd === 'beeWing' ? 0.8 : 1);
+  rows([['boatHull', 0, HULL, 0.6], ['boatSail', 0, SAIL, 0.55], ['boatSail', 1, SAIL, 0.4], ['boatHull', 1, HULL, 0.5], ['boatSail', 2, SAIL, 0.26]], COUNTS.boat[rung], B.x, B.y + 0.6, B.z);
+  rows([['bloonBody', 0, BALLB, 1.2], ['bloonShine', 0, WHITE, 0.32], ['bloonKnot', 0, BALLK, 0.18], ['bloonString', 0, STRING, 0.13], ['bloonString', 1, STRING, 0.13], ['bloonString', 2, STRING, 0.13]], COUNTS.balloon[rung], BA.x, 0.3, BA.z, (kd) => kd === 'bloonShine' ? 0.7 : 1);
   const OW = NOOKS.owl, TP = NOOKS.top, CK = NOOKS.cricket, PN = NOOKS.pin;
-  [['owlBody', 0, OWL, 1.5], ['owlBelly', 0, OWLB, 0.95], ['owlEye', 0, OWLE, 0.36], ['owlEye', 1, OWLE, 0.36], ['owlPupil', 0, OWLP, 0.17], ['owlPupil', 1, OWLP, 0.17], ['owlEar', 0, OWLT, 0.3], ['owlEar', 1, OWLT, 0.3], ['owlBeak', 0, OWLK, 0.14]].slice(0, COUNTS.owl[rung]).forEach(([kd, k, c, z]) => add(kd, k, OW.x, OW.y, OW.z, z, c, 1));
-  [['topBody', 0, TOPR, 0.95], ['topBand', 0, TOPW, 0.6], ['topKnob', 0, GOLDF, 0.28]].slice(0, COUNTS.top[rung]).forEach(([kd, k, c, z]) => add(kd, k, TP.x, ATTIC, TP.z, z, c, 1));
-  [['cricketBody', 0, CRIK, 0.64], ['cricketHead', 0, CRIKH, 0.36], ['cricketLeg', 0, CRIKL, 0.22], ['cricketFeeler', 0, CRIKL, 0.08], ['cricketFeeler', 1, CRIKL, 0.08]].slice(0, COUNTS.cricket[rung]).forEach(([kd, k, c, z]) => add(kd, k, CK.x, CELLAR + 0.04, CK.z, z, c, 1));
-  [['pinHub', 0, WHITE, 0.2], ['pinVane', 0, PINV[0], 0.55], ['pinVane', 2, PINV[2], 0.55], ['pinVane', 1, PINV[1], 0.55], ['pinVane', 3, PINV[3], 0.55], ['pinStick', 0, PINS, 0.2]].slice(0, COUNTS.pin[rung]).forEach(([kd, k, c, z]) => add(kd, k, PN.x, PN.y, PN.z, z, c, 1));
+  rows([['owlBody', 0, OWL, 1.5], ['owlBelly', 0, OWLB, 0.95], ['owlEye', 0, OWLE, 0.36], ['owlEye', 1, OWLE, 0.36], ['owlPupil', 0, OWLP, 0.17], ['owlPupil', 1, OWLP, 0.17], ['owlEar', 0, OWLT, 0.3], ['owlEar', 1, OWLT, 0.3], ['owlBeak', 0, OWLK, 0.14]], COUNTS.owl[rung], OW.x, OW.y, OW.z);
+  rows([['topBody', 0, TOPR, 0.95], ['topBand', 0, TOPW, 0.6], ['topKnob', 0, GOLDF, 0.28]], COUNTS.top[rung], TP.x, ATTIC, TP.z);
+  rows([['cricketBody', 0, CRIK, 0.64], ['cricketHead', 0, CRIKH, 0.36], ['cricketLeg', 0, CRIKL, 0.22], ['cricketFeeler', 0, CRIKL, 0.08], ['cricketFeeler', 1, CRIKL, 0.08]], COUNTS.cricket[rung], CK.x, CELLAR + 0.04, CK.z);
+  rows([['pinHub', 0, WHITE, 0.2], ['pinVane', 0, PINV[0], 0.55], ['pinVane', 2, PINV[2], 0.55], ['pinVane', 1, PINV[1], 0.55], ['pinVane', 3, PINV[3], 0.55], ['pinStick', 0, PINS, 0.2]], COUNTS.pin[rung], PN.x, PN.y, PN.z);
+  rows([['mothBody', 0, MOTH, 0.24], ['mothWing', 0, MOTHW, 0.42]], COUNTS.moth[rung], NOOKS.jar.x, NOOKS.jar.y, NOOKS.jar.z);
+  rows([['owlFeather', 0, FEATH, 0.42]], COUNTS.feather[rung], OW.x, OW.y, OW.z);
   return out;
 }
 
@@ -211,6 +218,8 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   const tankN = slots.filter((s) => s.kind === 'tankBubble').length, bathN = slots.filter((s) => s.kind === 'bathBubble').length;
   const prevU = new Float64Array(8);
   const P = { x: 0, y: 0, z: 0, dx: 0, dz: 1 }, Q = { x: 0, y: 0, z: 0, bounce: 0 };
+  const inHall = (c) => Number.isFinite(c.y) && Math.abs(c.y) < 1.6 && c.x >= NOOKS.plane.hall.minX && c.x <= NOOKS.plane.hall.maxX && c.z >= NOOKS.plane.hall.minZ && c.z <= NOOKS.plane.hall.maxZ;
+  const fadeOf = (a, len, rest, fade) => a < 0 ? 0 : a < len + rest ? 1 : Math.max(0, 1 - (a - len - rest) / fade);
   const place = (s, on, g, x = s.bx, y = s.by, z = s.bz) => { const f = s.f; f.on = on; f.g = on > 0 ? g : 0; f.x = x; f.y = y; f.z = z; };
 
   function tank(cat, dt) {
@@ -269,7 +278,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     const a = st.planeAge, N = NOOKS.plane, on = out.plane;
     const flying = a >= 0 && a < N.len, u = a >= 0 ? Math.min(1, a / N.len) : 0;
     planeAt(u, P);
-    const fade = a < 0 ? 0 : a < N.len + N.rest ? 1 : Math.max(0, 1 - (a - N.len - N.rest) / N.fade);
+    const fade = fadeOf(a, N.len, N.rest, N.fade);
     const px = -P.dz, pz = P.dx; // sideways
     const bank = flying ? 0.07 * Math.sin(u * TAU * 1.3) : 0, lie = flying ? 0 : 1;
     for (let k = 0; k < slots.length; k++) {
@@ -295,9 +304,9 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   }
 
   function hourNow() { try { const h = now?.()?.getHours?.(); return Number.isFinite(h) ? h : 12; } catch { return 12; } }
-  const slotsOf = (kind) => { const r = []; for (let k = 0; k < slots.length; k++) if (slots[k].kind === kind) r.push(slots[k]); return r; };
-  const sDuck = slotsOf('duckBody').concat(slotsOf('duckHead'), slotsOf('duckBeak')), sLady = slotsOf('ladyBody').concat(slotsOf('ladyHead')), sFly = slotsOf('flyWing').concat(slotsOf('flyBody'));
-  const sJar = slotsOf('jarGlow').concat(slotsOf('jarFly')), sRain = slotsOf('rain');
+  const slotsOf = (...kinds) => kinds.flatMap((kind) => slots.filter((s) => s.kind === kind));
+  const sDuck = slotsOf('duckBody', 'duckHead', 'duckBeak'), sLady = slotsOf('ladyBody', 'ladyHead'), sFly = slotsOf('flyWing', 'flyBody');
+  const sJar = slotsOf('jarGlow', 'jarFly'), sRain = slotsOf('rain');
 
   function duck(cat) {
     const B = NOOKS.bath, on = out.bath, t = st.t, close = near(cat, B.y, B.x, B.z, B.near + 0.6);
@@ -336,8 +345,8 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     for (let k = 0; k < n; k++) { const f = n > 1 ? k / (n - 1) : 0; place(sRain[k], on * (env > 0.02 ? 1 : 0), 0.75 * env, R.x0 + (R.x1 - R.x0) * f + (a > 0 ? 0.03 * a : 0), 0.04, R.z - 0.4 * Math.sin(Math.PI * f)); }
   }
 
-  const sBat = slotsOf('batBody').concat(slotsOf('batWing'), slotsOf('batMid'), slotsOf('batTip'), slotsOf('batEye')), sDrip = slotsOf('dripDrop').concat(slotsOf('dripRing')), sSnail = slotsOf('snailShell').concat(slotsOf('snailBody'), slotsOf('snailStalk'), slotsOf('snailSwirl'), slotsOf('snailTail'));
-  const sBall = slotsOf('ballBody').concat(slotsOf('ballStripe')), sMarble = slotsOf('marble').concat(slotsOf('marbleGlint'));
+  const sBat = slotsOf('batBody', 'batWing', 'batMid', 'batTip', 'batEye'), sDrip = slotsOf('dripDrop', 'dripRing'), sSnail = slotsOf('snailShell', 'snailBody', 'snailStalk', 'snailSwirl', 'snailTail');
+  const sBall = slotsOf('ballBody', 'ballStripe'), sMarble = slotsOf('marble', 'marbleGlint');
 
   function bat() {
     const B = NOOKS.bat, on = out.bat * (motion && (st.batForce || batDay(dayKey)) ? 1 : 0), ph = motion ? st.t % B.cycle : 0, e = sst((ph - B.at) / 0.8) * sst((B.at + B.len - ph) / 0.8); out.batOpen = on > 0 ? e : 0;
@@ -377,7 +386,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   function ball() {
     const B = NOOKS.ball, a = st.ballAge, on = out.stairs, flying = a >= 0 && a < B.len, u = a >= 0 ? Math.min(1, a / B.len) : 0;
     ballAt(u, Q);
-    const fade = a < 0 ? 0 : a < B.len + B.rest ? 1 : Math.max(0, 1 - (a - B.len - B.rest) / B.fade);
+    const fade = fadeOf(a, B.len, B.rest, B.fade);
     if (flying && Q.bounce < st.ballF && u < 0.88) say(PIP, 0.05);
     st.ballF = flying ? Q.bounce : 1;
     for (let k = 0; k < sBall.length; k++) { const s = sBall[k]; place(s, on * (fade > 0 ? 1 : 0), fade, Q.x + (s.kind === 'ballStripe' ? 0.04 : 0), Q.y + (s.kind === 'ballStripe' ? 0.07 : 0), Q.z - (s.kind === 'ballStripe' ? 0.05 : 0)); }
@@ -385,13 +394,13 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
 
   function marble() {
     const M = NOOKS.marble, a = st.marbleAge, on = out.plane, u = a >= 0 ? Math.min(1, a / M.len) : 0, x = M.x0 + (M.x1 - M.x0) * (1 - (1 - u) ** 2);
-    const fade = a < 0 ? 0 : a < M.len + M.rest ? 1 : Math.max(0, 1 - (a - M.len - M.rest) / M.fade), spin = a * (1 - u) * 14;
+    const fade = fadeOf(a, M.len, M.rest, M.fade), spin = a * (1 - u) * 14;
     for (let k = 0; k < sMarble.length; k++) { const s = sMarble[k]; place(s, on * (fade > 0 ? 1 : 0), fade, x + (s.kind === 'marbleGlint' ? 0.05 * Math.cos(spin) : 0), 0.1 + (s.kind === 'marbleGlint' ? 0.06 + 0.03 * Math.sin(spin) : 0), M.z - (s.kind === 'marbleGlint' ? 0.05 : 0)); }
   }
 
-  const sHum = slotsOf('hummerBody').concat(slotsOf('hummerWing'), slotsOf('hummerThroat'), slotsOf('hummerBill')), sFrog = slotsOf('frogBody').concat(slotsOf('frogEye'), slotsOf('frogLeg'));
-  const sPie = slotsOf('pieTin').concat(slotsOf('pieCrust'), slotsOf('pieFill'), slotsOf('pieLat'), slotsOf('pieSteam')), sBunny = slotsOf('bunnyBody').concat(slotsOf('bunnyEye'), slotsOf('bunnyEar'), slotsOf('bunnyEarTip'));
-  const sBee = slotsOf('beeBody').concat(slotsOf('beeStripe'), slotsOf('beeWing')), sBoat = slotsOf('boatHull').concat(slotsOf('boatSail')), sBalloon = slotsOf('bloonBody').concat(slotsOf('bloonShine'), slotsOf('bloonKnot'), slotsOf('bloonString'));
+  const sHum = slotsOf('hummerBody', 'hummerWing', 'hummerThroat', 'hummerBill'), sFrog = slotsOf('frogBody', 'frogEye', 'frogLeg');
+  const sPie = slotsOf('pieTin', 'pieCrust', 'pieFill', 'pieLat', 'pieSteam'), sBunny = slotsOf('bunnyBody', 'bunnyEye', 'bunnyEar', 'bunnyEarTip');
+  const sBee = slotsOf('beeBody', 'beeStripe', 'beeWing'), sBoat = slotsOf('boatHull', 'boatSail'), sBalloon = slotsOf('bloonBody', 'bloonShine', 'bloonKnot', 'bloonString');
 
   function hummer() {
     const H = NOOKS.hummer, on = out.hum, t = st.t, ph = motion ? t % H.cycle : 0;
@@ -409,7 +418,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
 
   function frog() {
     const F = NOOKS.frog, a = st.frogAge, on = out.bath, flying = a >= 0 && a < F.len, u = a >= 0 ? Math.min(1, a / F.len) : 0;
-    const fade = a < 0 ? 0 : a < F.len + F.rest ? 1 : Math.max(0, 1 - (a - F.len - F.rest) / F.fade), f = flying ? frac(u * F.hops) : 0, j = Math.min(1, f * 1.6), prog = flying ? (Math.floor(u * F.hops) + sst(j)) / F.hops : 1;
+    const fade = fadeOf(a, F.len, F.rest, F.fade), f = flying ? frac(u * F.hops) : 0, j = Math.min(1, f * 1.6), prog = flying ? (Math.floor(u * F.hops) + sst(j)) / F.hops : 1;
     if (flying && f < st.frogF && u > 0.02) say(PIP, 0.05);
     st.frogF = flying ? f : 1;
     const x = F.x0 + (F.x1 - F.x0) * prog, arc = flying ? 0.22 * Math.sin(Math.PI * j) : 0, y = UP + 0.05 + arc;
@@ -473,7 +482,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   }
 
   function balloon() {
-    const B = NOOKS.balloon, a = st.balloonAge, on = out.plane, fade = a < 0 ? 0 : a < B.len + B.rest ? 1 : Math.max(0, 1 - (a - B.len - B.rest) / B.fade);
+    const B = NOOKS.balloon, a = st.balloonAge, on = out.plane, fade = fadeOf(a, B.len, B.rest, B.fade);
     const top = WALL_H - 0.55, h = 0.4 + (top - 0.4) * sst(a / B.rise), sway = a > 0 ? 0.25 * Math.sin(a * 0.5) * sst(a / 3) : 0, x = B.x + sway, z = B.z, bob = a > B.rise ? 0.05 * Math.sin((a - B.rise) * 1.1) : 0, y = h + bob;
     for (let k = 0; k < sBalloon.length; k++) {
       const s = sBalloon[k], v = on * (fade > 0 ? 1 : 0);
@@ -484,8 +493,8 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     }
   }
 
-  const sOwl = slotsOf('owlBody').concat(slotsOf('owlBelly'), slotsOf('owlEye'), slotsOf('owlPupil'), slotsOf('owlEar'), slotsOf('owlBeak')), sTop = slotsOf('topBody').concat(slotsOf('topBand'), slotsOf('topKnob'));
-  const sCrick = slotsOf('cricketBody').concat(slotsOf('cricketHead'), slotsOf('cricketLeg'), slotsOf('cricketFeeler')), sPin = slotsOf('pinStick').concat(slotsOf('pinHub'), slotsOf('pinVane'));
+  const sOwl = slotsOf('owlBody', 'owlBelly', 'owlEye', 'owlPupil', 'owlEar', 'owlBeak'), sTop = slotsOf('topBody', 'topBand', 'topKnob');
+  const sMoth = slotsOf('mothBody', 'mothWing'), sFeath = slotsOf('owlFeather'), sCrick = slotsOf('cricketBody', 'cricketHead', 'cricketLeg', 'cricketFeeler'), sPin = slotsOf('pinStick', 'pinHub', 'pinVane');
   const C1 = { x: 0, z: 0 }, C2 = { x: 0, z: 0 };
 
   function owl(cat) {
@@ -508,7 +517,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
 
   function top() {
     const T = NOOKS.top, a = st.topAge, on = out.top, flying = a >= 0 && a < T.len, u = a >= 0 ? Math.min(1, a / T.len) : 0;
-    const fade = a < 0 ? 0 : a < T.len + T.rest ? 1 : Math.max(0, 1 - (a - T.len - T.rest) / T.fade), lie = sst((u - 0.84) / 0.08), wob = flying ? 0.02 + 0.07 * u * u : 0;
+    const fade = fadeOf(a, T.len, T.rest, T.fade), lie = sst((u - 0.84) / 0.08), wob = flying ? 0.02 + 0.07 * u * u : 0;
     const cx = T.x + 0.55 * Math.sin(u * 5.2) * (1 - 0.4 * u), cz = T.z + 0.35 * Math.sin(u * 3.4 + 1), spin = a * 22, y0 = ATTIC + 0.03;
     if (flying && lie > 0.5 && st.topF < 0.5) say(PIP, 0.05);
     st.topF = flying ? lie : 1;
@@ -518,6 +527,16 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
       else if (s.kind === 'topBand') { place(s, v, fade, cx + w + 0.07 * lie, y0 + 0.11 - 0.07 * lie, cz); s.f.rgb = flying && lie < 0.5 && frac(spin / TAU * 2) < 0.5 ? TOPR : TOPW; }
       else place(s, v, fade, cx + 2 * w + 0.15 * lie, y0 + 0.16 - 0.12 * lie, cz);
     }
+  }
+
+  function moth() {
+    const J = NOOKS.jar, M = NOOKS.moth, on = out.jar, a = motion ? st.t : 0, flap = motion ? 0.5 + 0.5 * Math.sin(st.t * 17) : 1;
+    for (let k = 0; k < sMoth.length; k++) { const s = sMoth[k]; place(s, on, 1, J.x + M.r * Math.sin(0.7 * a + 1) + 0.1, J.y + M.up + 0.12 * Math.sin(1.9 * a), J.z + M.r * Math.cos(0.7 * a + 1)); if (k) s.f.size = 0.26 + 0.24 * flap; }
+  }
+
+  function feather() {
+    const O = NOOKS.owl, F = NOOKS.feather, u = motion ? (st.t % F.cycle) / F.fall : 2, v = u < 1 ? 1 : 0;
+    for (let k = 0; k < sFeath.length; k++) place(sFeath[k], out.owl * v, 0.8 * sst(u * 8) * sst((1 - u) * 8), O.x + 0.12 + 0.2 * Math.sin(u * 9), O.y - u * (O.y - 0.04), O.z + 0.2 + 0.1 * Math.sin(u * 5));
   }
 
   function cricket(cat) {
@@ -546,54 +565,27 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     }
   }
 
+  // one rare moment: ages while it plays, else counts her time in its place and starts once when the day, the place and the slots allow
+  function arm(key, total, dt, inside, wait, ok, go) {
+    const A = key + 'Age', N = key + 'Near';
+    if (st[A] >= 0) { st[A] += dt; if (st[A] >= total) st[A] = -1; return; }
+    st[N] = inside ? st[N] + dt : 0;
+    if (motion && !st[key + 'Done'] && ok && st[N] >= wait) { st[key + 'Done'] = true; st[A] = 0; st[key.replace(/y$/, 'ie') + 's']++; go(); }
+  }
+  const span = (o) => o.len + o.rest + o.fade;
   function events(dt, cat) {
-    { const T = NOOKS.top;
-      if (st.topAge >= 0) { st.topAge += dt; if (st.topAge >= T.len + T.rest + T.fade) st.topAge = -1; }
-      else { st.topNear = near(cat, ATTIC, T.x, T.z, T.reach) ? st.topNear + dt : 0; if (motion && !st.topDone && topDay(dayKey) && st.topNear >= T.wait && sTop.length) { st.topDone = true; st.topAge = 0; st.tops++; st.topF = 0; } }
-    }
-    { const B = NOOKS.ball, M = NOOKS.marble, H2 = NOOKS.plane.hall;
-      const inH = Number.isFinite(cat.y) && Math.abs(cat.y) < 1.6 && cat.x >= H2.minX && cat.x <= H2.maxX && cat.z >= H2.minZ && cat.z <= H2.maxZ;
-      if (st.ballAge >= 0) { st.ballAge += dt; if (st.ballAge >= B.len + B.rest + B.fade) st.ballAge = -1; }
-      else { st.ballNear = inH ? st.ballNear + dt : 0; if (motion && !st.ballDone && ballDay(dayKey) && st.ballNear >= B.wait && sBall.length) { st.ballDone = true; st.ballAge = 0; st.balls++; st.ballF = 1; } }
-      if (st.marbleAge >= 0) { st.marbleAge += dt; if (st.marbleAge >= M.len + M.rest + M.fade) st.marbleAge = -1; }
-      else { st.marbleNear = inH ? st.marbleNear + dt : 0; if (motion && !st.marbleDone && marbleDay(dayKey) && st.marbleNear >= M.wait && sMarble.length) { st.marbleDone = true; st.marbleAge = 0; st.marbles++; say(PIP, 0.04); } }
-    }
-    { const FR = NOOKS.frog, BN = NOOKS.bunny, H3 = NOOKS.plane.hall;
-      if (st.frogAge >= 0) { st.frogAge += dt; if (st.frogAge >= FR.len + FR.rest + FR.fade) st.frogAge = -1; }
-      else { st.frogNear = near(cat, UP, 41.2, -0.5, 4.5) ? st.frogNear + dt : 0; if (motion && !st.frogDone && frogDay(dayKey) && st.frogNear >= FR.wait && sFrog.length) { st.frogDone = true; st.frogAge = 0; st.frogs++; st.frogF = 0; } }
-      const inH = Number.isFinite(cat.y) && Math.abs(cat.y) < 1.6 && cat.x >= H3.minX && cat.x <= H3.maxX && cat.z >= H3.minZ && cat.z <= H3.maxZ;
-      if (st.bunnyAge >= 0) { st.bunnyAge += dt; if (st.bunnyAge >= BN.len) st.bunnyAge = -1; }
-      else { st.bunnyNear = inH ? st.bunnyNear + dt : 0; if (motion && !st.bunnyDone && bunnyDay(dayKey) && st.bunnyNear >= BN.wait && sBunny.length) { st.bunnyDone = true; st.bunnyAge = 0; st.bunnies++; st.bunnyF = 0; } }
-    }
-    { const BA = NOOKS.balloon, H4 = NOOKS.plane.hall;
-      const inH = Number.isFinite(cat.y) && Math.abs(cat.y) < 1.6 && cat.x >= H4.minX && cat.x <= H4.maxX && cat.z >= H4.minZ && cat.z <= H4.maxZ;
-      if (st.balloonAge >= 0) { st.balloonAge += dt; if (st.balloonAge >= BA.len + BA.rest + BA.fade) st.balloonAge = -1; }
-      else { st.balloonNear = inH ? st.balloonNear + dt : 0; if (motion && !st.balloonDone && balloonDay(dayKey) && st.balloonNear >= BA.wait && sBalloon.length) { st.balloonDone = true; st.balloonAge = 0; st.balloons++; say(PIP, 0.04); } }
-    }
-    const N = NOOKS.plane, hall = N.hall, F = NOOKS.friend;
-    if (st.planeAge >= 0) { st.planeAge += dt; if (st.planeAge >= N.len + N.rest + N.fade) st.planeAge = -1; }
-    else {
-      const inHall = Number.isFinite(cat.y) && Math.abs(cat.y) < 1.6 && cat.x >= hall.minX && cat.x <= hall.maxX && cat.z >= hall.minZ && cat.z <= hall.maxZ;
-      st.planeNear = inHall ? st.planeNear + dt : 0;
-      if (motion && !st.planeDone && planeDay(dayKey) && st.planeNear >= N.wait && slots.some((s) => s.kind === 'planeBody')) startPlane();
-    }
-    const RN = NOOKS.rain;
-    if (st.rainAge >= 0) { st.rainAge += dt; if (st.rainAge >= RN.len) st.rainAge = -1; }
-    else {
-      const inHall = Number.isFinite(cat.y) && Math.abs(cat.y) < 1.6 && cat.x >= hall.minX && cat.x <= hall.maxX && cat.z >= hall.minZ && cat.z <= hall.maxZ;
-      st.rainNear = inHall ? st.rainNear + dt : 0;
-      if (motion && !st.rainDone && rainDay(dayKey) && st.rainNear >= RN.wait && st.hour >= RN.from && st.hour < RN.to && sRain.length) startRain();
-    }
-    if (st.friendAge >= 0) { st.friendAge += dt; if (st.friendAge >= F.len) st.friendAge = -1; }
-    else {
-      st.friendNear = near(cat, CELLAR, F.x, F.z, F.reach) ? st.friendNear + dt : 0;
-      if (motion && !st.friendDone && friendDay(dayKey) && st.friendNear >= NOOKS.friend.wait && slots.some((s) => s.kind === 'friendFace')) startFriend();
-    }
+    const T = NOOKS.top, B = NOOKS.ball, M = NOOKS.marble, FR = NOOKS.frog, BN = NOOKS.bunny, BA = NOOKS.balloon, N = NOOKS.plane, RN = NOOKS.rain, F = NOOKS.friend, hall = inHall(cat);
+    arm('top', span(T), dt, near(cat, ATTIC, T.x, T.z, T.reach), T.wait, topDay(dayKey) && sTop.length, () => { st.topF = 0; });
+    arm('ball', span(B), dt, hall, B.wait, ballDay(dayKey) && sBall.length, () => { st.ballF = 1; });
+    arm('marble', span(M), dt, hall, M.wait, marbleDay(dayKey) && sMarble.length, () => say(PIP, 0.04));
+    arm('frog', span(FR), dt, near(cat, UP, 41.2, -0.5, 4.5), FR.wait, frogDay(dayKey) && sFrog.length, () => { st.frogF = 0; });
+    arm('bunny', BN.len, dt, hall, BN.wait, bunnyDay(dayKey) && sBunny.length, () => { st.bunnyF = 0; });
+    arm('balloon', span(BA), dt, hall, BA.wait, balloonDay(dayKey) && sBalloon.length, () => say(PIP, 0.04));
+    arm('plane', span(N), dt, hall, N.wait, planeDay(dayKey) && slots.some((s) => s.kind === 'planeBody'), () => say(WHEE, 0.07));
+    arm('rain', RN.len, dt, hall, RN.wait, rainDay(dayKey) && st.hour >= RN.from && st.hour < RN.to && sRain.length, () => say(PIP, 0.05));
+    arm('friend', F.len, dt, near(cat, CELLAR, F.x, F.z, F.reach), F.wait, friendDay(dayKey) && slots.some((s) => s.kind === 'friendFace'), () => {});
     if (st.friendAge >= 3 && st.friendAge - dt < 3) say(MEW, 0.08);
   }
-  function startPlane() { st.planeDone = true; st.planeAge = 0; st.planes++; say(WHEE, 0.07); }
-  function startRain() { st.rainDone = true; st.rainAge = 0; st.rains++; say(PIP, 0.05); }
-  function startFriend() { st.friendDone = true; st.friendAge = 0; st.friends++; }
 
   return {
     out, state: st, slots,
@@ -626,7 +618,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
       out.snail = at(near(cat, 0, NOOKS.snail.x, NOOKS.snail.z, NOOKS.snail.reach), out.snail);
       out.stairs = at(Number.isFinite(cat.y) && cat.y > -1 && cat.y < 3 && Math.abs(cat.x) < 7 && cat.z > -8 && cat.z < 13, out.stairs);
       if (dt > 0) events(dt, cat);
-      tank(cat, dt); bath(cat); worm(cat); plane(dt); friend(); duck(cat); lady(cat, dt); butterfly(); jar(); rainbow(); bat(); drip(dt); snail(cat); ball(); marble(); hummer(); frog(); pie(); bunny(); bee(); boat(cat); balloon(); owl(cat); top(); cricket(cat); pinwheel(cat, dt);
+      tank(cat, dt); bath(cat); worm(cat); plane(dt); friend(); duck(cat); lady(cat, dt); butterfly(); jar(); rainbow(); bat(); drip(dt); snail(cat); ball(); marble(); hummer(); frog(); pie(); bunny(); bee(); boat(cat); balloon(); owl(cat); moth(); feather(); top(); cricket(cat); pinwheel(cat, dt);
       return out;
     },
     counts: { slots: slots.length },
