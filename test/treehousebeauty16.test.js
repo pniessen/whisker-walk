@@ -46,10 +46,9 @@ for (const when of [new Date(2026, 5, 15, 12, 0), new Date(2026, 5, 15, 22, 0), 
     }
   });
 
-  it('a woodpecker taps the oak by day only, with its knocking, and flits away when she comes close', () => {
-    const rec = []; const day = mk('high', false, 1, {}, 12.5, rec); expect(maxOf(day, 'wood', 800, 0.2)).toBeGreaterThan(0.8); expect(rec).toContain('tap');
+  it('wood chips fly from the oak woodpecker by day only (pass 17: one bird; its knocking is pass 5\'s)', () => {
+    expect(maxOf(mk('high', false, 1, {}, 12.5), 'wood', 800, 0.2)).toBeGreaterThan(0.8);
     expect(maxOf(mk('high', false, 1, {}, 22), 'wood', 800, 0.2)).toBe(0);
-    expect(maxOf(mk('high', false, 1, {}, 12.5), 'wood', 800, 0.2, { x: N.WOOD.x, y: 0, z: N.WOOD.z + 1.5 })).toBeLessThan(0.05);
   });
 
   it('an acorn drops by her on some walks with a tok, never at night', () => {

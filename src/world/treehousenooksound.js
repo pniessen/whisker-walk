@@ -1,3 +1,4 @@
+// Treehouse beauty pass 17 adds glowNote (two soft pings when she comes close to the glowing mushrooms).
 // Treehouse beauty pass 16: four small optional sounds (a woodpecker's tapping, an acorn's tok, leaves in a gust, a rope's creak). Each is silent when the walk's audio is absent or muted, takes one of the
 // shared transient voices (treehousecaps.takeVoice, at most four at once) and is quiet. Nothing is made until one is asked for.
 import { takeVoice } from './treehousecaps.js';
@@ -42,5 +43,15 @@ export function ropeNote(audio, k = 0) {
   o.type = 'sawtooth'; o.frequency.setValueAtTime(b, at); o.frequency.linearRampToValueAtTime(b * 1.18, at + 0.3); o.frequency.linearRampToValueAtTime(b * 0.9, at + 0.75);
   f.type = 'lowpass'; f.frequency.value = 380; f.Q.value = 4; env(g, at, 0.007, 0.12, 0.8);
   o.connect(f); f.connect(g); g.connect(out(audio, ac)); o.start(at); o.stop(at + 0.85);
+  return true;
+}
+/** the glowing mushrooms notice her: two small soft pings, a third apart */
+export function glowNote(audio, k = 0) {
+  const ac = ctxOf(audio); if (!ac || !ac.createOscillator || !takeVoice(ac.currentTime, 0.7)) return false;
+  for (let i = 0; i < 2; i++) {
+    const at = ac.currentTime + i * 0.16; const o = ac.createOscillator(); const g = ac.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime((i ? 1318 : 988) * (1 + 0.03 * (k % 3)), at); env(g, at, 0.008, 0.01, 0.3);
+    o.connect(g); g.connect(out(audio, ac)); o.start(at); o.stop(at + 0.34);
+  }
   return true;
 }
