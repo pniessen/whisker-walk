@@ -31,7 +31,7 @@ import { BufferGeometry, BufferAttribute, BoxGeometry, ConeGeometry, CylinderGeo
 const DECOR_THREE = [BufferGeometry, BufferAttribute, BoxGeometry, ConeGeometry, CylinderGeometry, OctahedronGeometry, TorusGeometry, Mesh, MeshStandardMaterial, MeshBasicMaterial, Group];
 import { moonShortcut } from '../moonflag.js';
 import { reefShortcut } from '../reefflag.js';
-import { jobsApply } from '../jobs/jobflag.js';
+import { jobsApply, jobsOn } from '../jobs/jobflag.js';
 import { crystalShortcut, crystalDeepOn } from '../crystalflag.js';
 import { snowvilleShortcut } from '../snowvilleflag.js';
 import { jungleShortcut } from '../jungleflag.js';
@@ -670,7 +670,7 @@ export function createWalkLifecycle({
   let jobsMod = null;
   let jobsLoad = null;
   function loadJobs(areaId, inRoom) {
-    if (jobsMod) return null;
+    if (!jobsOn() || jobsMod) return null;
     const plan = lessonFor(progression.state, { areaId, room: inRoom, resume: null, hasCamp: !!campLayout(areaId) });
     if (!jobsApply({ areaId, isDen: areaId === 'den', lesson: plan, roomCaps: false, reefStep: progression.state.reef?.step ?? 0, roomSeed: inRoom ? 0 : undefined })) return null;
     jobsLoad ??= import('../jobs/index.js').then((m) => { jobsMod = m; }, (err) => { jobsLoad = null; note('area', err); });
@@ -710,7 +710,7 @@ export function createWalkLifecycle({
       if (waiting === token) waiting = null;
       getHomebase()?.setGettingReady?.(false);
     };
-    return Promise.all([areas.ensure(areaId), decorP && Promise.race([decorP, new Promise((r) => setTimeout(r, 4000))]), jobsP]).then(
+    return Promise.all([areas.ensure(areaId), decorP && Promise.race([decorP, new Promise((r) => setTimeout(r, 4000))]), jobsP && Promise.race([jobsP, new Promise((r) => setTimeout(r, 4000))])]).then(
       () => {
         const stale = waiting !== token;
         done();
