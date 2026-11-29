@@ -1,0 +1,90 @@
+// =============================================================================
+// PLACE JOBS: THE STEP MACHINES (pure core, task 3). No THREE, no DOM, no game imports.
+// KINDS[kind] = { init(step) -> state, tick(state, facts, step) -> { state, done, failed } }.
+// The runner (task 4) calls tick every frame with a `facts` object the live layer builds. tick never mutates the state it is given.
+// Distances are horizontal (x, z) unless a kind says height. Missing or garbage facts mean "not done, not failed", never a throw.
+// =============================================================================
+
+// Metres: how close counts as "right by it" for the live layer's nudges and hand-offs.
+export const NEAR = 1.6;
+// Running speed in m/s: the player's base pace (src/player.js line 543, `let pace = 3.5`) times the 0.85 run ratio (zoomState, src/player.js line 242).
+// Kinds use facts.cat.running (the game's own rule), not this number; it is exported for the live layer and tests.
+export const RUN_SPEED = 3.5 * 0.85;
+
+const isNum = (n) => typeof n === 'number' && Number.isFinite(n);
+const fin = (state, done = false, failed = false) => ({ state, done: !!done, failed: !!failed });
+
+function within(cat, where) {
+  if (!cat || !where || !isNum(cat.x) || !isNum(cat.z) || !isNum(where.x) || !isNum(where.z) || !isNum(where.r)) return false;
+  return Math.hypot(cat.x - where.x, cat.z - where.z) <= where.r;
+}
+
+// Kinds with no memory: state is an empty object, the verdict comes from this frame's facts.
+const simple = (verdict) => ({
+  init: () => ({}),
+  tick: (state, facts, step) => {
+    const f = facts || {};
+    const v = verdict(f, step || {}, f.cat);
+    return fin({ ...state }, v.done, v.failed);
+  },
+});
+
+export const KINDS = {
+  listen: simple((f, step, cat) => ({ done: within(cat, step.where) })),
+
+  reach: simple((f, step, cat) => {
+    const y = step.where && isNum(step.where.y) ? step.where.y : 0;
+    return { done: within(cat, step.where) && !!cat && isNum(cat.y) && cat.y >= y - 0.3 };
+  }),
+
+  wade: simple((f, step, cat) => ({ done: within(cat, step.where) && !!cat && typeof cat.water === 'string' && cat.water !== 'dry' })),
+
+  sneak: simple((f, step, cat) => {
+    if (f.seen) return { failed: true };
+    return { done: within(cat, step.where) };
+  }),
+
+  carry: simple((f, step, cat) => {
+    if (!step.item || !cat || cat.carrying !== step.item || !within(cat, step.where)) return {};
+    return { done: step.autoDrop === true || f.interacted === true };
+  }),
+
+  follow: simple((f, step) => {
+    const m = f.mover;
+    if (!m || typeof m !== 'object') return {};
+    if (m.done === true) return { done: true };
+    return { failed: step.failOnLose === true && m.lost === true };
+  }),
+
+  lead: simple((f) => ({ done: !!f.mover && f.mover.done === true })),
+
+  hunt: simple((f) => ({ done: !!f.mover && f.mover.caught === true })),
+
+  search: {
+    init: () => ({ found: [] }),
+    tick: (state, facts, step) => {
+      const n = step && Array.isArray(step.items) ? step.items.length : 0;
+      const fresh = facts && facts.items && Array.isArray(facts.items.found) ? facts.items.found : [];
+      const all = [...(state.found || []), ...fresh].filter((i) => Number.isInteger(i) && i >= 0 && i < n);
+      const found = [...new Set(all)].sort((a, b) => a - b);
+      return fin({ ...state, found }, n > 0 && found.length === n);
+    },
+  },
+
+  repeat: {
+    init: () => ({ shown: false, at: 0 }),
+    tick: (state, facts, step) => {
+      const order = step && Array.isArray(step.order) ? step.order : [];
+      const r = facts && facts.repeat ? facts.repeat : {};
+      const shown = r.shown === true;
+      let at = state.at || 0;
+      let outShown = shown;
+      // Presses only count once the pattern has been shown; a wrong one starts the show over.
+      if (shown && r.pressed !== null && r.pressed !== undefined) {
+        if (r.pressed === order[at]) at += 1;
+        else { at = 0; outShown = false; }
+      }
+      return fin({ ...state, shown: outShown, at }, order.length > 0 && at === order.length);
+    },
+  },
+};
