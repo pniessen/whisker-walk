@@ -1,8 +1,8 @@
 // Greenhouse beauty pass 7: photogenic vistas and the golden moment. One pooled Points; no mesh, triangle or caster.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const V = await import('../src/world/greenhousevista.js');
@@ -26,7 +26,7 @@ describe('pass 7: the build', () => {
     expect(triangles).toBeLessThanOrEqual(BEFORE.triangles);
   });
   it('uses no random number, no clock and never the forbidden word', () => {
-    const src = readFileSync(new URL('../src/world/greenhousevista.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/greenhousevista.js');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture/);
   });
 });

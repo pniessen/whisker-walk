@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -475,7 +474,7 @@ describe('dispose', () => {
 describe('wiring', () => {
   const walkSrc = readSource('src/game/walk.js');
   // The cast/receive sweep lives in render/rig.js; walk.js calls it.
-  const rigSrc = readFileSync(new URL('../src/render/rig.js', import.meta.url), 'utf8');
+  const rigSrc = readSource('src/render/rig.js');
 
   it('walk.js excludes the decals from the cast/receive traversal', () => {
     expect(rigSrc).toMatch(/obj\.isMesh\s*&&\s*!obj\.userData\.contactDecal/);

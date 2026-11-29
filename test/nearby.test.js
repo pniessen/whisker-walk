@@ -545,7 +545,7 @@ describe('nothing on the local network until the device is online by choice', ()
 describe('main.js wiring', async () => {
   const { readFileSync } = await import('node:fs');
   const main = readSource('src/main.js');
-  const mod = readFileSync(new URL('../src/game/nearby.js', import.meta.url), 'utf8');
+  const mod = readSource('src/game/nearby.js');
   it('made after the rooms and before the home base, which is handed it', () => {
     const made = main.indexOf('const nearby = createNearby({');
     expect(made).toBeGreaterThan(main.indexOf('} = createRooms({'));

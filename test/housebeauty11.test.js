@@ -126,8 +126,8 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 10, 21], [12, 2026, 11, 24], [22, 
 
   it('the shader carries the new pieces and one extra uniform, and the new life code is not in a start-up file', async () => {
     for (const w of ['uFest.x', 'uFest.y', 'uFest.z', 'uBreeze']) expect(STORY_FUNCS).toContain(w);
-    const glow = (await import('node:fs')).readFileSync(new URL('../src/world/houseglow.js', import.meta.url), 'utf8'); expect(glow).toContain('uniform vec3 uFest;');
+    const glow = readSource('src/world/houseglow.js'); expect(glow).toContain('uniform vec3 uFest;');
     const walk = readSource('src/game/walk.js'); expect(walk).not.toContain('housefest');
-    const house = (await import('node:fs')).readFileSync(new URL('../src/world/house.js', import.meta.url), 'utf8'); expect(house).not.toContain('housefest');
+    const house = readSource('src/world/house.js'); expect(house).not.toContain('housefest');
   });
 });

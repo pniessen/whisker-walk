@@ -18,6 +18,7 @@ import { createProgression, SAVE_KEY } from '../src/progression.js';
 import { phrase, hasPhrase } from '../src/clanphrases.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { memoryStorage } from './helpers/storage.js';
+import { readSource } from './helpers/readsrc.js';
 
 // ---- the rig: the real Lumi and the real wing, a stand-in log that counts the pay ----------------------------------------------------------------
 const sess = () => ({ cat: { rotation: { y: 0 } } });
@@ -269,7 +270,7 @@ describe('(d) the distance from where she was to the next target', () => {
       const cue = CUES.find((c) => c.step === step);
       expect(cue.lines.some((id) => /\.(find|hint)$/.test(id) || /find/.test(id)), `${name} is beyond the fog and has no find line`).toBe(true);
     }
-    expect(readFileSync(new URL('../src/world/crystallife.js', import.meta.url), 'utf8')).not.toMatch(/ring\.visible\s*=\s*[^;]*dist\(/);
+    expect(readSource('src/world/crystallife.js')).not.toMatch(/ring\.visible\s*=\s*[^;]*dist\(/);
   });
   it('the sky stone is the one leg the plan says is long, and the cave\'s own glint hangs over it', () => {
     expect(S.STONES[1].hideBehind).toBeTruthy();

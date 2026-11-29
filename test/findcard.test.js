@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
 import { bus } from '../src/events.js';
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
 import { createProgression } from '../src/progression.js';
 import { pauseCardFor } from '../src/game/walk.js';
 import { buildCat } from '../src/cat/model.js';
@@ -228,10 +227,8 @@ describe('redressSessionCat', () => {
     expect(freedMat).not.toHaveBeenCalled();
   });
 
-  it('the Farm scarecrow\'s hat is flagged as borrowed where it is made', () => {
-    const src = readFileSync(new URL('../src/farmanimals.js', import.meta.url), 'utf8');
-    expect(src).toMatch(/catHat\.name = 'farm-scarecrow-hat';\s*\n(?:\s*\/\/[^\n]*\n)*\s*catHat\.userData\.borrowed = true;/);
-  });
+  // 'the Farm scarecrow's hat is flagged as borrowed where it is made' is a behaviour test now:
+  // test/farmanimals.test.js (it also checks redressSessionCat keeps the hat).
 
   it('shadowMinPartNow: the walk\'s tier, or the rung the walk has stepped down to since', () => {
     expect(shadowMinPartNow({ shadowMinPart: 0 }, null)).toBe(0);

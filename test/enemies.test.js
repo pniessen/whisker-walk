@@ -11,6 +11,7 @@ import {
 import { AWARDS } from '../src/discoveries.js';
 import { CAT_NAMES, friendRungs } from '../src/straycats.js';
 import { readSource } from './helpers/readsrc.js';
+import { mulberry32 } from '../src/rng.js';
 
 // A save shaped exactly like the one the greet path holds, with only the
 // fields the predicate under test reads. Everything else absent on purpose —
@@ -88,9 +89,26 @@ describe('the hostility roll', () => {
     const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     expect(code).not.toMatch(/Math\.random/);
     expect(code).not.toMatch(/walkRng/);
-    // The seed is derived from (walkStamp, name) through rng.js instead.
-    expect(code).toMatch(/seedFromCode/);
-    expect(code).toMatch(/mulberry32/);
+  });
+
+  // The seed is derived from (walkStamp, name) through rng.js instead (this was a source pin on
+  // `seedFromCode` and `mulberry32`; now it is the behaviour: the roll IS one draw of mulberry32
+  // seeded on the pair, and it never touches Math.random).
+  it('is one draw of mulberry32 on hostileSeed(walkStamp, name), with Math.random off the table', () => {
+    const real = Math.random;
+    Math.random = () => { throw new Error('Math.random must not be read by the hostility roll'); };
+    try {
+      for (const [stamp, name] of [HOSTILE_PAIR, FRIENDLY_PAIR, ['walk-7', 'Mochi'], ['walk-8', 'Mochi']]) {
+        const draw = mulberry32(hostileSeed(stamp, name))();
+        expect(rollHostile(stamp, name)).toBe(draw < HOSTILE_CHANCE);
+        expect(rollHostile(stamp, name, { charmer: true })).toBe(draw < CHARMER_HOSTILE_CHANCE);
+      }
+      // both halves of the pair move the seed
+      expect(hostileSeed('walk-1', 'Mochi')).not.toBe(hostileSeed('walk-2', 'Mochi'));
+      expect(hostileSeed('walk-1', 'Mochi')).not.toBe(hostileSeed('walk-1', 'Pickles'));
+    } finally {
+      Math.random = real;
+    }
   });
 
   it('is a pure function of (walkStamp, name) — stable within a walk', () => {

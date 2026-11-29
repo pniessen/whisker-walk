@@ -1,6 +1,5 @@
 import { describe, test, expect } from 'vitest';
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 
@@ -507,7 +506,7 @@ test('the walk wires push-throughs in: solid frames, no wire, no points', () => 
   expect(freed).toBeGreaterThan(0);
   expect(freed).toBeLessThan(code.indexOf('session.scene.traverse('));
   // the module itself never awards, records or sends anything
-  const mod = readFileSync(new URL('../src/pushthrough.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+  const mod = readSource('src/pushthrough.js').replace(/\/\/.*$/gm, '');
   expect(mod).not.toMatch(/award|recordFeat|progression|netevents|send\(|Math\.random|walkRng/);
 });
 

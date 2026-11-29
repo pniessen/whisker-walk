@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, afterEach, beforeAll, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { createInteractions, TREAT_COST, GOAT_SPOT } from '../src/game/interactions.js';
 import { createTippables } from '../src/tippables.js';
@@ -868,7 +867,7 @@ describe('updateInteractions — Big Swat does not shadow other prompts', () => 
         const bundle = src.slice(src.indexOf('const carry = {'), src.indexOf('};', src.indexOf('const carry = {')));
         expect(bundle).toContain('onDeck: (x, z) => onAnyDeck(areaData.waters, x, z)');
         // and interactions.js never imports the world builder
-        const inter = readFileSync(new URL('../src/game/interactions.js', import.meta.url), 'utf8');
+        const inter = readSource('src/game/interactions.js');
         expect(inter).not.toMatch(/from '\.\.\/world\//);
       });
     });
@@ -984,7 +983,7 @@ describe('updateInteractions — Big Swat does not shadow other prompts', () => 
       });
 
       it('in the prompt chain, carry comes after every people prompt and before mark, border-mark, rest, gift-leave and drop', () => {
-        const src = readFileSync(new URL('../src/game/interactions.js', import.meta.url), 'utf8');
+        const src = readSource('src/game/interactions.js');
         const body = src.slice(src.indexOf('function updateInteractions('));
         const at = (kind) => {
           const i = body.indexOf(`s.prompt = { kind: '${kind}'`);

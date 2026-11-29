@@ -16,6 +16,8 @@ const { SESSION_FIELDS } = await import('../src/game/session.js');
 const { createInteractions } = await import('../src/game/interactions.js');
 const { createDiscoveryLog, AWARDS } = await import('../src/discoveries.js');
 const { createProgression } = await import('../src/progression.js');
+const { buildCat } = await import('../src/cat/model.js');
+const { redressSessionCat } = await import('../src/game/findcard.js');
 const { labelFor } = await import('../src/game/labels.js');
 
 const DT = 1 / 30;
@@ -180,6 +182,31 @@ describe('the Farm\'s animals in the walk: what they cost to draw', () => {
     expect(w.farm.spottable).toHaveLength(w.farm.sim.all.length);
     expect(new Set(w.farm.spottable.map((s) => s.type))).toEqual(new Set(FARM_ANIMAL_TYPES));
     for (const s of w.farm.spottable) expect(s.pos.isVector3).toBe(true);
+  });
+});
+
+describe('the scarecrow\'s hat the cat tries on', () => {
+  // Was a source pin on `catHat.userData.borrowed = true` in farmanimals.js (test/findcard.test.js).
+  // The behaviour that matters: the hat the Farm really makes is flagged borrowed, so a redress
+  // mid-walk (game/findcard.js) lifts it off and puts it back on her new head, unfreed.
+  it('is flagged as borrowed, so a mid-walk redress keeps it on her new head and frees nothing', () => {
+    const w2 = world();
+    const hat = w2.farm.extras.find((o) => o.name === 'farm-scarecrow-hat');
+    expect(hat).toBeTruthy();
+    expect(hat.userData.borrowed).toBe(true);
+    const progression = createProgression({ getItem: () => null, setItem: () => {} });
+    progression.recordFoundWear('acorncap');
+    progression.equipAccessory('acorncap');
+    const cat = buildCat('tabby', { collar: 'bell', head: null, face: null, neck: null, body: null, back: null, feet: null });
+    const oldHead = cat.userData.parts.head;
+    oldHead.add(hat);
+    const freed = [];
+    hat.geometry.addEventListener('dispose', () => freed.push('geometry'));
+    hat.material.addEventListener('dispose', () => freed.push('material'));
+    redressSessionCat({ cat, scene: new THREE.Scene() }, progression);
+    expect(cat.userData.parts.head).not.toBe(oldHead);
+    expect(hat.parent).toBe(cat.userData.parts.head);
+    expect(freed).toEqual([]);
   });
 });
 

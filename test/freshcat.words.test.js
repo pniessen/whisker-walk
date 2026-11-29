@@ -1,14 +1,13 @@
 // The words of Start a fresh cat: every line is used, short enough to read one at a time, the same in both word sets,
 // and says nothing that belongs to the series. The two Settings buttons are plain words in the start-up door.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { LINES } from '../src/ui/freshcatwords.js';
 import { phrase, addPhrases } from '../src/clanphrases.js';
 import { withOffWords, bannedLeaks } from './helpers/offwords.js';
 import { readSource } from './helpers/readsrc.js';
 
 addPhrases(LINES);
-const chunk = readFileSync('src/ui/freshcat.js', 'utf8');
+const chunk = readSource('src/ui/freshcat.js');
 const home = readSource('src/ui/homebase.js');
 const say = () => Object.fromEntries(Object.keys(LINES).map((id) => [id, phrase(id, 'A', 'B')]));
 

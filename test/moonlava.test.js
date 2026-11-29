@@ -12,6 +12,7 @@ import { caveGeometry, fillGeometry, massifGeometry, INNER, profile, station } f
 import { createRover, stepRover, dismountSpot, ROVER } from '../src/world/moonrover.js';
 import { CAT_RADIUS } from '../src/player.js';
 import { WINGS, createZones, wingNear, NEAR } from '../src/world/moonzones.js';
+import { readSource } from './helpers/readsrc.js';
 
 const built = () => { const scene = new THREE.Scene(); const area = build(scene); return { scene, area }; };
 
@@ -343,7 +344,7 @@ describe('start-up: nothing outside the Moon\'s files names the Lava Tube (zero 
     for (const m of mine) expect(files, m).toContain(`src/world/${m}.js`);
     const allowed = /^(three|three\/examples\/jsm\/utils\/BufferGeometryUtils\.js|\.\/moon[a-z]*\.js|\.\.\/clanphrases\.js|\.\.\/events\.js)$/;
     for (const m of mine) {
-      const text = readFileSync(`src/world/${m}.js`, 'utf8');
+      const text = readSource(`src/world/${m}.js`);
       for (const imp of text.matchAll(/^import .* from '([^']+)';/gm)) expect(imp[1], `${m} imports ${imp[1]}`).toMatch(allowed);
     }
   });

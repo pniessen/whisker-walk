@@ -155,7 +155,7 @@ describe('a fenced yard: out through the opening', () => {
   };
 
   test('the fence this test checks against is the one neighborhood.js builds', () => {
-    const src = readFileSync(new URL('../src/world/neighborhood.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/neighborhood.js');
     for (const [x1, z1, x2, z2] of FENCE) expect(src).toContain(`b.fenceRun(${x1}, ${z1}, ${x2}, ${z2})`);
     // only the neighborhood's yard is fenced
     expect(propsFor('neighborhood').dogYard.exit).toEqual({ x: 0, z: 1 });
@@ -226,7 +226,7 @@ describe('each area has exactly one dog', () => {
       const src = readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
       expect(src, f).not.toContain('critter:scare');
     }
-    const critters = readFileSync(new URL('../src/critters.js', import.meta.url), 'utf8');
+    const critters = readSource('src/critters.js');
     expect(critters).not.toMatch(/type === 'dog'/);
     const main = readSource('src/main.js');
     expect(main).not.toMatch(/freezeTime\s*=[^=]/); // main.js only reads it now
@@ -338,7 +338,7 @@ describe('removing the critter dogs shifts no walkRng draw', () => {
     expect(readers).toEqual(['critters.js', 'game/walk.js', 'goals.js']);
     // critters.js's goatForDay (Gorge G9) only drops the goat on a no-goat
     // day, by the date alone: it takes no rng and draws nothing.
-    const crit = readFileSync(new URL('../src/critters.js', import.meta.url), 'utf8')
+    const crit = readSource('src/critters.js')
       .split('\n').filter((l) => l.includes('critterSpawns') && !l.trim().startsWith('//'));
     expect(crit).toEqual([
       '  const { critterSpawns, moments } = area;',
@@ -348,7 +348,7 @@ describe('removing the critter dogs shifts no walkRng draw', () => {
     // goals.js only asks whether the area has a villager (no draw, and the
     // rain filter above never drops one), to keep head scratches off the
     // Woods' goal list
-    const goals = readFileSync(new URL('../src/goals.js', import.meta.url), 'utf8')
+    const goals = readSource('src/goals.js')
       .split('\n').filter((l) => l.includes('critterSpawns') && !l.trim().startsWith('//'));
     expect(goals).toEqual([
       "  if (goal.type === 'pet') return (areaData.critterSpawns ?? []).some((c) => c.type === 'villager');",

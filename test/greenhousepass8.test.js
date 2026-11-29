@@ -1,8 +1,8 @@
 // Greenhouse beauty pass 8: the house answers her voice and moves. One pooled Points and soft tones; no mesh, triangle or caster.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const V = await import('../src/world/greenhousevoice.js');
@@ -25,7 +25,7 @@ describe('pass 8: the build', () => {
     expect(meshes).toBeLessThanOrEqual(BEFORE.meshes); expect(triangles).toBeLessThanOrEqual(BEFORE.triangles);
   });
   it('uses no random number, no clock and no new three.js symbol', () => {
-    const src = readFileSync(new URL('../src/world/greenhousevoice.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/greenhousevoice.js');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture/);
   });
 });

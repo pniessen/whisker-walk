@@ -1,5 +1,4 @@
 import { test, expect, describe } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { NO_TRAVERSAL } from '../src/traversallive.js';
 import { clanName, patrolClanFor } from '../src/clanhomes.js';
@@ -203,7 +202,7 @@ describe('createRivalPatrol', () => {
     expect(() => { 'use strict'; api.pos = { x: 0, z: 0 }; }).toThrow();
     // no rival: no position
     expect(createRivalPatrol(new THREE.Scene(), 'den').pos).toBeNull();
-    const src = readFileSync(new URL('../src/rivalcats.js', import.meta.url), 'utf8');
+    const src = readSource('src/rivalcats.js');
     const specs = [...src.matchAll(/^import .* from '([^']+)';/gm)].map((m) => m[1]).sort();
     // The border patrol fight (2026-11-04) adds three leaves: the scar mesh,
     // the name tag and the cast (none stores anything).
@@ -371,7 +370,7 @@ test('a chase has no channel to progress at all', () => {
   // Structural, because this is an anti-goal rather than a behaviour: the
   // module cannot take anything away if it cannot reach anything that stores
   // progress. An exact allowlist of imports, as enemies.js does for its own.
-  const src = readFileSync(new URL('../src/rivalcats.js', import.meta.url), 'utf8');
+  const src = readSource('src/rivalcats.js');
   const specs = [...src.matchAll(/^import .* from '([^']+)';/gm)].map((m) => m[1]).sort();
   // The border patrol fight (2026-11-04) adds three leaves: the scar mesh,
   // the name tag and the cast (none stores anything).

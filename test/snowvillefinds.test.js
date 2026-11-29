@@ -8,6 +8,7 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { floodFrom } from './helpers/flood.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -244,7 +245,7 @@ describe('three golden mice', () => {
     expect(GOLD.map((m) => m.id)).toEqual(['gm-snowville-1', 'gm-snowville-2', 'gm-snowville-3']);
     for (const m of GOLD) { expect(m.id).toMatch(/^gm-[a-z]{1,24}-[1-9]$/); expect(KNOWN_GOLD.has(m.id)).toBe(true); }
     expect(Q.SNOWVILLE_GOLD.map((m) => ({ ...m }))).toEqual(GOLD);
-    expect(readFileSync(new URL('../src/world/snowvilleplan.js', import.meta.url), 'utf8')).not.toMatch(/gm-snowville/);
+    expect(readSource('src/world/snowvilleplan.js')).not.toMatch(/gm-snowville/);
   });
   it('in the bounds, clear of colliders, finds, collectibles, scarf spots and the spawn, and reached on foot', () => {
     const b = area0.bounds;

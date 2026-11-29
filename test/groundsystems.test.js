@@ -349,7 +349,7 @@ describe('perches and finds sit on the ground under them', () => {
   });
 
   it('the perched collectible and knock prompts compare world heights', () => {
-    const src = readFileSync(new URL('../src/game/interactions.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/interactions.js');
     expect(src).toMatch(/s\.knockables\.nearest\(catP, perchWorldY, KNOCK_REACH\)/);
     expect(src).toMatch(/Math\.abs\(perchWorldY - \(g\.flat \? \(c\.y \?\? 0\) : g\.y\(c\.x, c\.z\) \+ \(c\.y \?\? 0\)\)\) < 0\.9/);
   });
@@ -449,7 +449,7 @@ describe('the camera keeps out of rock', () => {
   });
 
   it('on flat ground the camera block runs exactly today’s lines', () => {
-    const src = readFileSync(new URL('../src/player.js', import.meta.url), 'utf8');
+    const src = readSource('src/player.js');
     expect(src).toMatch(
       /camera\.position\.copy\(avatar\.position\)\.add\(camOff\);\n\s+camera\.position\.x \+= climbOff\.x; camera\.position\.y \+= climbOff\.y; camera\.position\.z \+= climbOff\.z;[^\n]*\n\s+if \(camera\.position\.y < MIN_CAMERA_Y\) camera\.position\.y = MIN_CAMERA_Y;\n\s+if \(!ground\.flat\) placeCameraOnGround\(/,
     );
@@ -1281,7 +1281,7 @@ describe('cats lean into slopes', () => {
   });
 
   it('updateAvatar hands its eased slope tilt to applyWaterLook', () => {
-    const src = readFileSync(new URL('../src/game/avatar.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/avatar.js');
     // after the fight's tilt (9th argument, R7: a fight's tilt wins)
     expect(src).toMatch(/applyWaterLook\(cat, ws, t, dt, reducedMotion, avatarBaseY\(s\.ground, cat, player, s\), amount,\s*s\.fight \? fightTilt : null, avatarSlopeTilt\(s\.ground, cat, player, s, dt\)\);/);
   });

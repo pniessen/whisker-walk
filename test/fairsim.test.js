@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
 // The Fairground, step 2: the rides move and carry the cat
@@ -1545,11 +1544,7 @@ describe('the walk: a cat on the helter-skelter', () => {
     expect(landing.z).toBeCloseTo(m.cat.position.z, 9);
     expect(m.live.groundSpot()).toBeNull();
     expect(NO_FAIR.groundSpot()).toBeNull();
-    // and the note itself takes it (game/walkresume.js)
-    const src = readFileSync(new URL('../src/game/walkresume.js', import.meta.url), 'utf8');
-    expect(src).toMatch(/const down = session\.fair\?\.groundSpot\?\.\(\) \?\? session\.traversal\?\.groundSpot\?\.\(\) \?\? null;/);
-    expect(src).toMatch(/x: down \? down\.x : session\.cat\.position\.x,/);
-    expect(src).toMatch(/z: down \? down\.z : session\.cat\.position\.z,/);
+    // and the note itself takes it: test/walkresume.test.js ('on a ride or a crossing the note holds the ground spot')
   });
 });
 

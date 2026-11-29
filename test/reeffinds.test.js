@@ -6,6 +6,7 @@ import { readFileSync, globSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -49,7 +50,7 @@ describe('each find is found by its rule', () => {
     }
   });
   it('the float height never matters: the rule reads where she stands and how still, not floatY', () => {
-    const code = readFileSync('src/world/reeffinds.js', 'utf8').replace(/\/\/.*$/gm, '');
+    const code = readSource('src/world/reeffinds.js').replace(/\/\/.*$/gm, '');
     expect(code).not.toMatch(/floatY/);
     for (const f of globSync('src/world/reeffind*.js')) expect(readFileSync(f, 'utf8').replace(/\/\/.*$/gm, ''), f).not.toMatch(/\bfloatY\b/);
   });

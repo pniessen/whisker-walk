@@ -15,6 +15,7 @@ import { canReach, BASE_CLIMB_BUDGET } from '../src/climbing.js';
 import { bus } from '../src/events.js';
 import { memoryStorage } from './helpers/storage.js';
 import { GOLD_MICE } from '../src/goldmice.js';
+import { readSource } from './helpers/readsrc.js';
 
 const B = P.CRYSTAL_BOUNDS;
 const rec = (step, sparks = M.SPARKS_AT[step]) => ({ step, sparks, album: 0 });
@@ -235,7 +236,7 @@ describe('chapters two and three on a walk', () => {
     expect(w2.life.lumi.state.carrying).toBe(null);
     expect(w2.life.lumi.state.stoneModes[1]).toBe('home');
     w2.life.dispose(); w2.off(); w.off();
-    const src = readFileSync('src/world/crystalwing.js', 'utf8') + readFileSync('src/world/crystallife.js', 'utf8');
+    const src = readSource('src/world/crystalwing.js') + readSource('src/world/crystallife.js');
     expect(src).not.toMatch(/state\.crystal\.carrying|carrying:/);
   });
   it('the Heart sleeps until step 6, the action button wakes it from step 5, the show pays crystalstory once and gives the gem, a replay pays nothing', () => {

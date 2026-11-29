@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { createInteractions } from '../src/game/interactions.js';
 import { createDiscoveryLog } from '../src/discoveries.js';
@@ -180,7 +179,7 @@ describe('clanmates: touch noses and boop (Clan Life Task 5)', () => {
   });
 
   it('the clan branches touch no colony, recordGreet or grudge', () => {
-    const src = readFileSync(new URL('../src/game/interactions.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/interactions.js');
     const a = src.indexOf("s.prompt.kind === 'clan-greet'");
     expect(a).toBeGreaterThan(0);
     const clanFamily = (k) => /^clan-/.test(k);

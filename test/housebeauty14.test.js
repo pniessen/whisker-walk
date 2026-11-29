@@ -2,6 +2,7 @@
 // as `now`, so the suite chooses it (and the whole file runs under TZ=UTC as CI does).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { readSource } from './helpers/readsrc.js';
 vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
 const { createHouseNooks, nooksPlan, NOOKS, rainDay, planeDay } = await import('../src/world/housenooks.js');
 const { createHouseVoice, VX } = await import('../src/world/housevoice.js');
@@ -91,7 +92,7 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 10, 21], [12, 2026, 11, 24], [22, 
   });
 
   it('the file reads no clock or random number itself, makes no texture, uses none of the banned words and is in no start-up file', () => {
-    const src = readFileSync(new URL('../src/world/housenooks.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+    const src = readSource('src/world/housenooks.js').replace(/\/\/.*$/gm, '');
     expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|DataTexture|new THREE|CanvasTexture/);
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
     for (const f of ['src/game/walk.js', 'src/world/house.js', 'src/main.js']) expect(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).not.toContain('housenooks');

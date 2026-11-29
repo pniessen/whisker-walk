@@ -2,9 +2,9 @@
 // No file of a place is edited by this: the lend is a second asking of the place's own life, the pillion rides on cat one's seat record.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { phrase } from '../src/clanphrases.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const { loadSeat } = await import('../src/coop/seats.js');
@@ -97,7 +97,7 @@ describe('the pillion: cat two on the back of cat one\'s ride', () => {
   };
 
   it('every id is one a ride really sets (read from the ride files, so a renamed id cannot slip past)', () => {
-    const src = ['crystalriverlive', 'crystalcartlive', 'snowvillesledlive', 'snowvilleskislive', 'snowvillemobilelive', 'moonsledlive'].map((f) => readFileSync(new URL(`../src/world/${f}.js`, import.meta.url), 'utf8')).join('\n');
+    const src = ['crystalriverlive', 'crystalcartlive', 'snowvillesledlive', 'snowvilleskislive', 'snowvillemobilelive', 'moonsledlive'].map((f) => readSource(`src/world/${f}.js`)).join('\n');
     for (const id of PILLION_RIDES) expect(src, id).toContain(`'${id}'`);
   });
 

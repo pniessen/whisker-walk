@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { lightBasis, snapToTexelGrid, fitCentre, createShadowFit, SHADOW_SOFTNESS_M, SHADOW_INTENSITY } from '../src/render/shadowfit.js';
 import { resolveQuality } from '../src/render/quality.js';
@@ -318,7 +317,7 @@ describe('the shadow fit and the hemisphere fill are actually wired up', () => {
   const walkSrc = readSource('src/game/walk.js');
   const mainSrc = readSource('src/main.js');
   // The key light and the fill are built in render/rig.js, which walk.js calls.
-  const rigSrc = readFileSync(new URL('../src/render/rig.js', import.meta.url), 'utf8');
+  const rigSrc = readSource('src/render/rig.js');
 
   it('asks three for PCFShadowMap by name (0.185 maps PCFSoftShadowMap to it with a warning)', () => {
     expect(mainSrc).toMatch(/shadowMap\.type = THREE\.PCFShadowMap;/);

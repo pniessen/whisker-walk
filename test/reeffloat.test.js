@@ -62,16 +62,16 @@ describe('the float', () => {
     expect(player.floatY).toBe(0);
   });
   it('the keyboard\'s Space is the held kick: read from the held keys, nothing in the pounce path', () => {
-    const src = readFileSync('src/player.js', 'utf8');
+    const src = readSource('src/player.js');
     expect(src).toMatch(/keys\.has\('Space'\)/);
-    expect(readFileSync('src/game/interactions.js', 'utf8')).toMatch(/if \(player\.canFloat\) return;/); // no pounce hop under the sea
+    expect(readSource('src/game/interactions.js')).toMatch(/if \(player\.canFloat\) return;/); // no pounce hop under the sea
   });
   it('below 0.3 m she walks the sand, above it she paddles (the swim pose); the pose map only changes the water poses', () => {
     expect(FLOAT_PADDLE).toBe(0.3);
     const swim = { mode: 'swim', shake: 0, sink: 0 };
     for (const pose of ['follow', 'stalk']) expect(waterPose(pose, swim)).toBe('swim');
     expect(waterPose('pounce', swim)).toBe('pounce');
-    expect(readFileSync('src/game/avatar.js', 'utf8')).toMatch(/floating \? FLOAT_STATE : ws/);
+    expect(readSource('src/game/avatar.js')).toMatch(/floating \? FLOAT_STATE : ws/);
   });
   it('another place has no float row: the kick does nothing there, and no place but the Reef has a row', () => {
     for (const place of ['seaside', 'moon', 'neighborhood']) {
@@ -100,7 +100,7 @@ describe('the float', () => {
     expect(player.perchY).toBe(0.7); // and the float never wrote it
   });
   it('a rest or a perch on the walk clears it (avatar.js), and she is never idle while she floats', () => {
-    const src = readFileSync('src/game/avatar.js', 'utf8');
+    const src = readSource('src/game/avatar.js');
     expect(src).toMatch(/if \(s\.rest \|\| s\.perched\) player\.clearFloat\(\)/);
     expect(src).toMatch(/else s\.idleTime = 0/);
   });
@@ -186,7 +186,7 @@ describe('the buttons', () => {
     expect(stepPad(createPadState(), pad(true), DT, { engaged: false }).kick).toBeUndefined();
   });
   it('the touch kick button takes the pounce slot only where the place floats, and is held (touchstart to touchend)', () => {
-    const src = readFileSync('src/ui/touchui.js', 'utf8');
+    const src = readSource('src/ui/touchui.js');
     expect(src).toMatch(/setKick\(on\)/);
     expect(src).toMatch(/paw\.addEventListener\('touchstart'/);
     expect(readSource('src/main.js')).toMatch(/touchUI\.setKick\(isTouch && player\.canFloat\)/);

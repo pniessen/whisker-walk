@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { createBackStack, walkBackAction, padBackAction, posOf, BACK_KEY, attachBackStack } from '../src/ui/backstack.js';
 import { readSource } from './helpers/readsrc.js';
 
@@ -12,9 +11,11 @@ function fakeHistory({ entries = [null], index = 0 } = {}) {
     left: false, // went back past the page's own entry: the page is gone
     queue: [],
     urls: [],
+    titles: [],
     get state() { return h.entries[h.index]; },
     pushState(state, title, url) {
       h.urls.push(url);
+      h.titles.push(title);
       h.entries = h.entries.slice(0, h.index + 1);
       h.entries.push(state);
       h.index += 1;
@@ -88,6 +89,10 @@ describe('createBackStack', () => {
     expect(h.entries.length).toBe(3);
     expect(h.index).toBe(2);
     expect(h.urls).toEqual([undefined, undefined]);
+    // each entry carries its depth under BACK_KEY (the old source pin on
+    // `pushState({ [BACK_KEY]: pos + 1 }, '')`), and no title
+    expect(h.entries.slice(1)).toEqual([{ [BACK_KEY]: 1 }, { [BACK_KEY]: 2 }]);
+    expect(h.titles).toEqual(['', '']);
   });
 
   it('Back closes the top layer, one level at a time, then leaves from home', () => {
@@ -356,10 +361,10 @@ describe('wiring', () => {
     expect(home).toMatch(/if \(openSheet\) \{ sheetBack\(\); return true; \}/);
   });
   it('nothing in src changes the address', () => {
-    const src = readFileSync(new URL('../src/ui/backstack.js', import.meta.url), 'utf8');
+    const src = readSource('src/ui/backstack.js');
     expect(src).not.toMatch(/location\.(hash|href|assign|replace)/);
     expect(src).not.toMatch(/replaceState/);
-    expect(src).toMatch(/pushState\(\{ \[BACK_KEY\]: pos \+ 1 \}, ''\)/);
+    // (what it pushes is a behaviour test now: 'adds one entry per open layer and never names a URL')
   });
 });
 

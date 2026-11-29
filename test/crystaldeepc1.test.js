@@ -1,6 +1,5 @@
 // Milestone C1 of the Crystal Cave second story: the pure rules (mission and unlock, prism puzzle, wall phrase, Tink follower, errand plan). No THREE, no clock.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as M from '../src/world/crystaldeepmission.js';
 import * as PR from '../src/world/crystaldeepprism.js';
 import * as W from '../src/world/crystaldeepwall.js';
@@ -10,6 +9,7 @@ import * as P from '../src/world/crystalplan.js';
 import * as S from '../src/world/crystalstory.js';
 import { CRYSTAL_COLLECTIBLES, CRYSTAL_GOLD, CRYSTAL_FIND_ZONES } from '../src/world/crystalfindsplan.js';
 import { PADS, newRun, advance, TIMING, PAD_COUNT } from '../src/world/crystalsongplan.js';
+import { readSource } from './helpers/readsrc.js';
 
 const OPEN = { step: 7, songs: 7, album: 3, deep: 0 };
 
@@ -270,13 +270,13 @@ describe('hygiene', () => {
   const files = ['crystaldeepmission', 'crystaldeepprism', 'crystaldeepwall', 'crystaldeeptink', 'crystaldeeperrand'];
   it('are pure: no THREE, no clock, no random number, no storage', () => {
     for (const f of files) {
-      const src = readFileSync(new URL(`../src/world/${f}.js`, import.meta.url), 'utf8');
+      const src = readSource(`src/world/${f}.js`);
       expect(src, f).not.toMatch(/from 'three'|Math\.random|Date\.now|performance\.now|localStorage|document\./);
     }
   });
   it('have no apostrophe in a comment', () => {
     for (const f of files) {
-      for (const line of readFileSync(new URL(`../src/world/${f}.js`, import.meta.url), 'utf8').split('\n')) {
+      for (const line of readSource(`src/world/${f}.js`).split('\n')) {
         const c = line.match(/\/\/(.*)$/);
         if (c) expect(c[1], `${f}: ${line}`).not.toMatch(/'/);
       }
@@ -284,7 +284,7 @@ describe('hygiene', () => {
   });
   it('are not imported by start-up (stage code only)', () => {
     for (const f of ['main', 'areas', 'progression', 'walk']) {
-      let src = ''; try { src = readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'); } catch { continue; }
+      let src = ''; try { src = readSource(`src/${f}.js`); } catch { continue; }
       expect(src, f).not.toMatch(/crystaldeep(mission|prism|wall|tink|errand)/);
     }
   });

@@ -90,7 +90,7 @@ describe('start-up modules do not import the den shop statically', () => {
       expect(src, f).not.toMatch(/import[^;]*from\s+'[^']*denshopview(\.js)?'/);
       expect(src, f).not.toMatch(/import[^;]*from\s+'[^']*\/denshop(\.js)?'/);
     }
-    const stub = readFileSync(new URL('../src/ui/denshoplazy.js', import.meta.url), 'utf8');
+    const stub = readSource('src/ui/denshoplazy.js');
     expect(stub).not.toMatch(/^import .*denshop/m);
     expect(stub).toMatch(/import\('\.\/denshopview\.js'\)/);
   });
@@ -98,7 +98,7 @@ describe('start-up modules do not import the den shop statically', () => {
   it('main.js hands the lazy shop the live-placement function and the bus (so the chunk imports neither)', () => {
     const main = readSource('src/main.js');
     expect(main).toMatch(/createLazyDenShop\(\{[^}]*applyDenSpot[^}]*bus/s);
-    const view = readFileSync(new URL('../src/ui/denshopview.js', import.meta.url), 'utf8');
+    const view = readSource('src/ui/denshopview.js');
     expect(view).not.toMatch(/from '\.\.\/game\/denlive\.js'/);
     expect(view).not.toMatch(/from '\.\.\/events\.js'/);
   });

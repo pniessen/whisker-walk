@@ -1,7 +1,6 @@
 // The perch-climb jump is draw-only: game logic (cat.position, the paw button's reach, the net payload) never sees it.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
 import { createProgression } from '../src/progression.js';
 import { createDiscoveryLog } from '../src/discoveries.js';
 import { createInteractions } from '../src/game/interactions.js';
@@ -79,7 +78,7 @@ describe('the climb jump never reaches game logic', () => {
     expect(cat.position.toArray()).toEqual([1, 2, 3]);
   });
   it('nothing writes the offset into avatar.position, and the net payload reads cat.position', () => {
-    const pl = readFileSync(new URL('../src/player.js', import.meta.url), 'utf8');
+    const pl = readSource('src/player.js');
     expect(pl).not.toMatch(/avatar\.position\.[xyz]\s*[+-]=\s*climb/);
     const main = readSource('src/main.js');
     expect(main).toMatch(/cat\.position/);

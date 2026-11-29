@@ -1,8 +1,8 @@
 import { describe, test, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import {
   MOVES, BUTTONS, COUNTER, CLUES, NEUTRAL_POSE, TIMING, LONGER_LOOK, EDGE_BY_SPECIAL, edgeFor, createFight,
 } from '../src/fight.js';
+import { readSource } from './helpers/readsrc.js';
 
 const seq = (moves) => { let i = 0; return () => (MOVES.indexOf(moves[i++ % moves.length]) + 0.5) / 3; };
 const run = (f, s) => { const out = []; let t = 0; while (t < s) { out.push(...f.step(1 / 30)); t += 1 / 30; } return out; };
@@ -212,7 +212,7 @@ describe('fight rules', () => {
   });
 
   test('fight.js imports nothing', () => {
-    const src = readFileSync(new URL('../src/fight.js', import.meta.url), 'utf8');
+    const src = readSource('src/fight.js');
     expect(src).not.toMatch(/^\s*import\s/m);
     expect(src).not.toMatch(/\bimport\s*\(/);
     expect(src).not.toMatch(/\brequire\s*\(/);

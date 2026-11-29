@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { createMarkContest, contestToast, CONTEST_EVERY } from '../src/markcontest.js';
 import { createPlayerMarks } from '../src/render/playermarks.js';
@@ -239,7 +238,7 @@ describe('createMarkContest: the rival scents over your marks', () => {
   });
 
   it('is a leaf: no THREE, no DOM, nothing that stores or sends but what it is handed', () => {
-    const src = readFileSync(new URL('../src/markcontest.js', import.meta.url), 'utf8');
+    const src = readSource('src/markcontest.js');
     const specs = [...src.matchAll(/^import .* from '([^']+)';/gm)].map((m) => m[1]).sort();
     // 2026-11-16 (series switch, phase 1): pin updated. The toast's words come from the phrase
     // table (src/clanphrases.js: words only, no THREE, no DOM, stores nothing).

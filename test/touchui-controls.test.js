@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { createTouchUI, CLIMB_LABEL } from '../src/ui/touchui.js';
 import { readSource } from './helpers/readsrc.js';
 
@@ -78,7 +77,7 @@ describe('the touch buttons', () => {
 
 describe('the chat tray', () => {
   it('closes when any other button is pressed', () => {
-    const src = readFileSync(new URL('../src/ui/chatwheel.js', import.meta.url), 'utf8');
+    const src = readSource('src/ui/chatwheel.js');
     expect(src).toMatch(/document\.addEventListener\('pointerdown', onOtherButton, true\)/);
     expect(src).toMatch(/if \(btn && !wrap\.contains\(btn\)\) closeTray\(\)/);
     expect(src).toMatch(/document\.removeEventListener\('pointerdown', onOtherButton, true\)/);

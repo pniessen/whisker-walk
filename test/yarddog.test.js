@@ -279,13 +279,13 @@ test('endWalk frees the dog once, before the scene traversal', () => {
 });
 
 test('the journal says how to meet this dog: from outside its lawn', () => {
-  const src = readFileSync(new URL('../src/journal.js', import.meta.url), 'utf8');
+  const src = readSource('src/journal.js');
   expect(src).not.toContain('Walk up calmly');
   expect(src).toContain("{ id: 'dog', emoji: '🐕', name: 'Friendly Dog', hint: 'Spot it from outside its lawn — it chases cats off the grass!' }");
 });
 
 test('photo mode can still frame the dog: the yard dog is the critter-dog subject', () => {
-  const src = readFileSync(new URL('../src/game/photo.js', import.meta.url), 'utf8');
+  const src = readSource('src/game/photo.js');
   expect(src).toContain('const dogAt = s.dog?.spotPos;');
   expect(src).toContain("if (dogAt) candidates.push({ key: 'critter-dog', label: labelFor('dog'), pos: new THREE.Vector3(dogAt.x, 0, dogAt.z) });");
 });

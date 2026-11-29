@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -784,7 +785,7 @@ describe('ducklings', () => {
 
 describe('nothing at the Farm can be hunted, and each animal has its journal page', () => {
   it('none of them is a creature critters.js knows how to chase, stalk or pounce on', async () => {
-    const src = (await import('node:fs')).readFileSync(new URL('../src/critters.js', import.meta.url), 'utf8');
+    const src = readSource('src/critters.js');
     const sets = Object.fromEntries(['CHASEABLE', 'STALKABLE', 'PREY'].map((name) => {
       const m = src.match(new RegExp(`const ${name} = new Set\\(\\[([^\\]]*)\\]\\)`));
       return [name, m[1].split(',').map((s) => s.trim().replace(/'/g, ''))];

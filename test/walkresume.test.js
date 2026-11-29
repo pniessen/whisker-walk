@@ -69,6 +69,24 @@ describe('snapshotWalk', () => {
     });
   });
 
+  // Behaviour replacement for the pins fairsim.test.js used to hold on walkresume.js's text
+  // (`const down = session.fair?.groundSpot?.() ?? session.traversal?.groundSpot?.() ?? null;`
+  // and the `x: down ? down.x : cat.x` lines).
+  it('on a ride or a crossing the note holds the ground spot beside it, not the cat\'s own place', () => {
+    const fair = { groundSpot: () => ({ x: 1.5, z: 2.5 }) };
+    const traversal = { groundSpot: () => ({ x: -3, z: 9 }) };
+    expect(snap({ fair })).toMatchObject({ x: 1.5, z: 2.5 });
+    expect(snap({ traversal })).toMatchObject({ x: -3, z: 9 });
+    // the Fairground's ride wins when both answer
+    expect(snap({ fair, traversal })).toMatchObject({ x: 1.5, z: 2.5 });
+    // a ride that is not under her (null), or no ride at all: the cat's own spot
+    expect(snap({ fair: { groundSpot: () => null }, traversal: { groundSpot: () => null } })).toMatchObject({ x: 4.26, z: -7.5 });
+    expect(snap({ fair: { groundSpot: () => null }, traversal })).toMatchObject({ x: -3, z: 9 });
+    expect(snap({ fair: {}, traversal: {} })).toMatchObject({ x: 4.26, z: -7.5 });
+    // a ground spot at 0,0 is a real spot (not "no spot")
+    expect(snap({ fair: { groundSpot: () => ({ x: 0, z: 0 }) } })).toMatchObject({ x: 0, z: 0 });
+  });
+
   it('takes no note of a walk together, the den, or no walk at all', () => {
     expect(snap({ net: {} })).toBeNull();
     expect(snap({ areaId: 'den' })).toBeNull();

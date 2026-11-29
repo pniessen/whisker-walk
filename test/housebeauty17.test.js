@@ -1,7 +1,7 @@
 // The Old House, beauty pass 17: the pie, snail and dust bunny drawn larger with a clearer shape, and the solarium's bee, the bath's paper boat and the hall's red balloon. Numbers and the voice's pooled points only;
 // the hour comes in as `now` (nothing here reads it) and the whole file runs under TZ=UTC as CI does.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readSource } from './helpers/readsrc.js';
 vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
 const { createHouseNooks, nooksPlan, NOOKS, balloonDay, bunnyDay } = await import('../src/world/housenooks.js');
 const { createHouseVoice, VX } = await import('../src/world/housevoice.js');
@@ -93,7 +93,7 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 10, 21], [12, 2026, 11, 24], [22, 
   });
 
   it('the file reads no clock or random number itself, makes no texture, uses none of the banned words', () => {
-    const src = readFileSync(new URL('../src/world/housenooks.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+    const src = readSource('src/world/housenooks.js').replace(/\/\/.*$/gm, '');
     expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|DataTexture|new THREE|CanvasTexture|playTune/);
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
   });
