@@ -11,7 +11,7 @@ const at = (w, k) => w.get(L.KITE_AT + k);
 
 describe('pass 55 kite', () => {
   it('flies a diamond high over the lawn with a tail below it and a string down to the peg', () => {
-    const w = run(12), d = [...Array(13).keys()].map((k) => at(w, k)), tail = [13, 14, 15, 16].map((k) => at(w, k)), str = [17, 18, 19].map((k) => at(w, k));
+    const w = run(12), d = [...Array(13).keys()].map((k) => at(w, k)), tail = [13, 14, 15, 16].map((k) => at(w, k)), str = [17, 18, 19, 20, 21, 22].map((k) => at(w, k));
     for (const p of [...d, ...tail, ...str]) { expect(p).not.toBeNull(); expect(p.a).toBeGreaterThan(0.3); }
     expect(d[0].y).toBeGreaterThan(d[1].y + 1); // top above bottom
     expect(d[3].x).toBeGreaterThan(d[2].x + 0.8); // right wider than left
@@ -30,7 +30,7 @@ describe('pass 55 kite', () => {
     expect(pic(12, 1)).toBe(pic(3, 99));
   });
   it('keeps the frame, with no clock, random number, playTune or banned word', () => {
-    expect(L.KITE_END).toBe(L.LIVING_COUNT); expect(L.KITE_AT).toBe(L.PLANE_END); expect(L.KITE_DOTS).toBe(20);
+    expect(L.KITE_END).toBe(L.SLUG_AT); expect(L.KITE_AT).toBe(L.PLANE_END); expect(L.KITE_DOTS).toBe(23);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture|playTune/);
     expect(src.toLowerCase()).not.toMatch(/moonflow|great oak|bark|hiss/);
