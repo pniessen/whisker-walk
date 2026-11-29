@@ -39,7 +39,7 @@ const MOTHER_GAZE = { x: -2, y: 0.3, z: 52 }; // down the faint trail
 
 const KITTEN = Object.freeze({
   id: 'woods-kitten', place: 'woods', icon: 'kitten', premise: 'woods.job.kitten.premise', finish: 'woods.job.kitten.finish', ending: 'woods-kitten-home', needs: ['grow'],
-  cast: [look({ x: 4, z: 15.5 }), mother(), kitten()], // the mother is by the spawn from the glimpse on, the kitten sits in the hollow all the while; her first view looks west, between the mother and the column over the trailhead
+  cast: [look({ x: 8, z: 22 }), mother(), kitten()], // the mother is by the spawn from the glimpse on, the kitten sits in the hollow all the while; her first view looks west, between the mother and the column over the trailhead
   // the mother cat calling on the path by the spawn, then the sandy hollow with the kitten in it, where the lead begins
   glimpse: [
     { x: 42, y: 3.4, z: 3.5, lookX: 37, lookY: 0.9, lookZ: 8.8 },
@@ -49,7 +49,7 @@ const KITTEN = Object.freeze({
     { // 1. the mother cat calls, then trots off along the paths toward a column of light, and sits there staring down the faint trail
       kind: 'listen', where: { x: TRAILHEAD.x, z: TRAILHEAD.z, r: 3.2 },
       handoff: { sight: 'A mother cat on the path beside her calls out, then trots away along the path toward a column of light and stops there to look back at her', at: at2(MOTHER_START), sound: 'call', actor: { who: 'mother', act: 'flee', to: { ...at2(MOTHER_WAIT), route: 'trail', look: MOTHER_GAZE } } },
-      beacon: { sight: 'a column of light over the bend in the long path where the mother cat waits, rings spreading from her as she stares down a faint trail', at: at2(TRAILHEAD), sound: 'mew', shaftScale: 1.4, shaftBoost: 1.6, actor: { who: 'mother', act: 'call' } },
+      beacon: { sight: 'a column of light over the bend in the long path where the mother cat waits, rings spreading from her as she stares down a faint trail', at: at2(TRAILHEAD), sound: 'mew', shaftScale: 2.2, shaftBoost: 2.2, actor: { who: 'mother', act: 'call' } },
       notice: { x: MOTHER_START.x, y: 0.7, z: MOTHER_START.z }, state: 'she is where the faint trail leaves the long path', stamp: '👂',
       kidSays: 'A mama cat is calling and running down the path, and there is a light over there where she stops!',
       fx: ['shaft', 'callring'],
@@ -74,10 +74,10 @@ const KITTEN = Object.freeze({
       kind: 'lead', where: { x: KITTEN_HOME.x, z: KITTEN_HOME.z, r: 3.5 }, trotWet: wetAt, trotVia: LOG_VIA.map(at2),
       mover: { type: 'lead', start: at2(KITTEN_AT), home: at2(KITTEN_HOME), near: 1.6, far: 7, call: 11, speed: 1.9, trail: true, wet: wetAt, way: LEAD_WAY.map(at2), actor: { type: 'woods-cat', who: 'kitten' } },
       handoff: { sight: 'The kitten stands up and trots to her; far away over the river the mother cat has run back home and stands calling under a column of light', at: at2(KITTEN_AT), sound: 'mew', actor: { who: 'mother', act: 'flee', to: { ...at2(MOTHER_CAMP), route: 'home', look: { x: 4.6, y: 0.4, z: -30 } } } },
-      beacon: { sight: 'a column of light over their home where the mother cat sits calling, rings spreading from her; the kitten trots after the cat', at: at2(MOTHER_CAMP), shaftScale: 3, shaftBoost: 1.5, actor: { who: 'mother', act: 'call' } },
+      beacon: { sight: 'a column of light over their home where the mother cat sits calling, rings spreading from her; the kitten trots after the cat', at: at2(MOTHER_CAMP), shaftScale: 4, shaftBoost: 2.4, actor: { who: 'mother', act: 'call' } },
       notice: { x: MOTHER_CAMP.x, y: 1, z: MOTHER_CAMP.z }, state: 'the kitten is beside its mother at home', stamp: '🏠',
       kidSays: 'The kitten follows me! The mama cat is waiting far away under a light, so I walk slowly and take the kitten home over the log.',
-      fx: ['shaft', 'callring'],
+      fx: ['shaft', 'callring', 'woods-prints'],
     },
   ],
 });
@@ -86,7 +86,7 @@ const KITTEN = Object.freeze({
 // W2: border trouble
 // =============================================================================================================
 const warrior = () => ({ type: 'woods-cat', who: 'sniffer', coat: COATS.warrior, scale: 1.1, at: at2(WARRIOR_AT), yaw: yawFacing(WARRIOR_AT, SNIFF_AT), cycle: [['sniff', 3.2], ['arch', 1.5]], faceOnLook: true });
-const stranger = (extra = {}) => ({ type: 'woods-cat', who: 'moor', name: 'Stranger', coat: COATS.moor, scale: 1.05, at: at2(MOOR_CAT), yaw: MOOR_YAWS[0] + Math.PI, pose: 'stalk', ...extra });
+const stranger = (extra = {}) => ({ type: 'woods-cat', who: 'moor', name: 'Stranger', coat: COATS.moor, scale: 1.05, at: at2(MOOR_CAT), yaw: MOOR_YAWS[0] + Math.PI, pose: 'stalk', eyes: true, ...extra });
 
 const BORDER = Object.freeze({
   id: 'woods-border', place: 'woods', icon: 'sniffer', premise: 'woods.job.border.premise', finish: 'woods.job.border.finish', ending: 'woods-border',
@@ -108,17 +108,17 @@ const BORDER = Object.freeze({
     { // 2. the cat looks at her, and a pale violet puff lies at her paws; standing still there (or sniffing) lays violet paw prints to a column of light
       kind: 'listen', where: { x: SCENT_END.x, z: SCENT_END.z, r: 2.4 }, sniff: { at: at2(SNIFF_AT), r: SNIFF_R },
       handoff: { sight: 'The cat stops sniffing and looks straight at her, and a pale violet puff of strange scent hangs over the ground at her paws', at: at2(SNIFF_AT), actor: { who: 'sniffer', act: 'look' } },
-      beacon: { sight: 'twinkles on the violet puff; when she stands still there, violet paw prints appear one by one and lead along the path to a column of light', at: at2(SNIFF_AT), shaft: at2(SCENT_END), shaftScale: 1.2, actor: { who: 'sniffer', act: 'look' } },
+      beacon: { sight: 'twinkles on the violet puff; when she stands still there, violet paw prints appear one by one and lead along the path to a column of light', at: at2(SNIFF_AT), shaft: at2(SCENT_END), shaftScale: 1.2, pools: [{ x: SNIFF_AT.x, z: SNIFF_AT.z, r: 1.7 }], actor: { who: 'sniffer', act: 'look' } },
       notice: { x: SNIFF_AT.x, y: 0.15, z: SNIFF_AT.z }, state: 'she has followed the violet paw prints to their end', stamp: '🐾',
       kidSays: 'A purple smoky smell lies on the ground. When I stand still and sniff it, purple pawprints show me the way!',
-      fx: ['woods-scent', 'shaft'],
+      fx: ['woods-scent', 'shaft', 'lightpool'],
     },
     { // 3. a pale stranger crouches among the trees inside the border, watching on a slow rhythm; creep close round the trunks while it looks away
       kind: 'sneak', where: { x: SNEAK_TO.x, z: SNEAK_TO.z, r: 1.7 }, retry: at2(SNEAK_RETRY),
       watcher: { at: at2(MOOR_CAT), yaws: MOOR_YAWS.slice(), hold: [3, 5], depth: 6.5, half: 0.55, hides: MOOR_HIDES.map((h) => ({ ...h })), actor: stranger() },
       handoff: { sight: 'A pale grey stranger crouches in the trees just ahead, watching, and a faint cone on the ground shows where it looks', at: at2(MOOR_CAT) },
-      beacon: { sight: 'twinkles at the foot of a tree close beside the stranger, with trunks to creep behind; the cat from the path follows a long way behind, staying out of it', at: at2(SNEAK_TO), actor: { who: 'sniffer', act: 'walkTo', to: at2(WARRIOR_BACK) } },
-      notice: { x: MOOR_CAT.x, y: 0.5, z: MOOR_CAT.z }, state: 'she is close to the stranger and it never saw her', stamp: '🤫',
+      beacon: { sight: 'a slim column of light and twinkles at the foot of a tree close beside the stranger, with trunks to creep behind and two bright eyes glinting; the cat from the path follows a long way behind, staying out of it', at: at2(SNEAK_TO), shaft: { x: SNEAK_TO.x, z: SNEAK_TO.z, scale: 0.45 }, actor: { who: 'sniffer', act: 'walkTo', to: at2(WARRIOR_BACK) } },
+      notice: { x: MOOR_CAT.x, y: 0.5, z: MOOR_CAT.z }, state: 'she is close to the stranger and it never saw her', stamp: '🤫', fx: ['shaft'],
       kidSays: 'There is a strange pale cat hiding in the trees, watching! I creep up behind the trunks when it looks away.',
     },
     { // 4. it bolts out past the post and over the border; a column of light over each of the two posts: she scratches her own mark at each
@@ -150,7 +150,7 @@ const ELDERS = Object.freeze({
     { // 1. a mouse pops up and squeaks in the brambles, a column of light over it
       kind: 'listen', where: { x: BRAMBLES.x, z: BRAMBLES.z, r: 5.5 },
       handoff: { sight: 'A mouse pops up in the brambles far ahead, squeaks and ducks down again, under a tall column of light', at: at2(BRAMBLES), sound: 'squeak', actor: { who: 'mouse', act: 'peek' } },
-      beacon: { sight: 'a column of light over the brambles, the mouse popping up and rings spreading from it as it squeaks', at: at2(BRAMBLES), sound: 'squeak', shaftScale: 1.4, actor: { who: 'mouse', act: 'call' } },
+      beacon: { sight: 'a column of light over the brambles, the mouse popping up and rings spreading from it as it squeaks', at: at2(BRAMBLES), sound: 'squeak', shaftScale: 1.6, shaftBoost: 2.2, actor: { who: 'mouse', act: 'call' } },
       notice: { x: BRAMBLES.x, y: 0.4, z: BRAMBLES.z }, state: 'she is at the brambles, where the mouse lives', stamp: '🐭',
       kidSays: 'A little mouse keeps popping up over there under a light! The old cats were staring this way, so I think they want it.',
       actors: [mouse({ peek: true })], fx: ['shaft', 'callring'],
@@ -175,7 +175,7 @@ const ELDERS = Object.freeze({
     { // 4. back to the camp by the log bridge (the river will not let her through), to the food pile where the old cats wait under a column of light
       kind: 'carry', item: 'woods-mouse', itemKind: 'mouse', itemAt: at2(BRAMBLES), autoDrop: true, trotWet: wetAt, trotVia: LOG_VIA.map(at2), where: { x: PILE_STAND.x, z: PILE_STAND.z, r: 1.7 },
       handoff: { sight: 'Far away over the river the old cats spring up and call to her, and a tall column of light stands over their food pile', at: at2(BRAMBLES), sound: 'chime', actor: { who: 'old0', act: 'call' } },
-      beacon: { sight: 'a column of light over the food pile, rings spreading from the old cats as they call', at: at2(FOOD_PILE), shaftScale: 3, shaftBoost: 1.5, actor: { who: 'old0', act: 'call' } },
+      beacon: { sight: 'a column of light over the food pile, rings spreading from the old cats as they call', at: at2(FOOD_PILE), shaftScale: 4.2, shaftBoost: 2.4, actor: { who: 'old0', act: 'call' } },
       notice: { x: FOOD_PILE.x, y: 1.5, z: FOOD_PILE.z }, state: 'the mouse is on the food pile', stamp: '🍖',
       kidSays: 'The old cats are waiting far away, and the light is over their food pile! I carry the mouse there over the log.',
       fx: ['shaft', 'callring'],

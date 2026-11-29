@@ -7,7 +7,7 @@
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding } from '../live.js';
 import { createCatActor, createCritterActor, createAdoptActor } from '../actors.js';
-import { animateCat, aimHead } from '../tools.js';
+import { THREE, animateCat, aimHead } from '../tools.js';
 import { buildShaft } from '../fx.js';
 import { glowMesh, freeProp } from './docksprops.js';
 import {
@@ -42,6 +42,9 @@ export function makeCat(actorCtx, opts, k) {
   let forced = opts.pose ?? null, cycle = opts.cycle ?? null, look = null, route = null, leg = 0, routeSpeed = 1.5, endLook = null, vanish = false, shoo = 0, t = 0;
   let lastX = g.position.x, lastZ = g.position.z, gone = false;
   if (opts.sit) base.sit();
+  if (opts.eyes) { // two bright glints at the eyes: a cat in the shade of a trunk still shows where it is looking
+    for (const sx of [-0.07, 0.07]) { const e = glowMesh(flatDisc(0, 0, 0, 0.035, 6), 0xfff08a, 0.95); e.rotation.x = Math.PI / 2; e.position.set(sx, 0.44, -0.34); e.scale.setScalar(1.6); g.add(e); }
+  }
   base.lookAt = (p) => {
     look = p ? { x: p.x, y: p.y ?? g.position.y + 0.35, z: p.z } : null;
     raw.lookAt(p);
@@ -91,7 +94,7 @@ export function makeCat(actorCtx, opts, k) {
 // The mouse of the brambles: the critter model, a good deal bigger than life (it must read from a few metres), that pops up and squeaks while it waits unhunted.
 export function makeMouse(actorCtx, opts, k) {
   const base = createCritterActor(actorCtx, { type: 'mouse', at: opts.at, yaw: opts.yaw ?? 0 });
-  base.group.scale.setScalar(opts.scale ?? 3);
+  base.group.scale.setScalar(opts.scale ?? 4);
   const home = { x: base.group.position.x, z: base.group.position.z };
   let t = (opts.phase ?? 0) * 2, next = 0.8;
   const update = base.update;
@@ -170,9 +173,9 @@ const scent = {
     trail.geometry.setDrawRange(0, 0);
     trail.renderOrder = 2;
     k.scene.add(trail);
-    const mist = [0, 1, 2].map((i) => {
-      const m = glowMesh(flatDisc(0, 0, 0, 0.55 - i * 0.12, 9), MOOR_SCENT, 0.4);
-      m.position.set(SNIFF_AT.x, gy(k, SNIFF_AT.x, SNIFF_AT.z) + 0.07 + i * 0.35, SNIFF_AT.z);
+    const mist = [0, 1, 2, 3, 4].map((i) => {
+      const m = glowMesh(flatDisc(0, 0, 0, 1.25 - i * 0.2, 10), MOOR_SCENT, 0.45);
+      m.position.set(SNIFF_AT.x, gy(k, SNIFF_AT.x, SNIFF_AT.z) + 0.07 + i * 0.4, SNIFF_AT.z);
       k.scene.add(m);
       return m;
     });
@@ -216,27 +219,53 @@ const marks = {
       const at = { x: post.x + (dx / d) * 0.55, z: post.z + (dz / d) * 0.55 };
       const yaw = Math.atan2(dx, dz);
       const tris = [-0.22, 0, 0.22].flatMap((u) => { const c = Math.cos(yaw), s = Math.sin(yaw); return [[[u * c - 0.2 * s, 0, -u * s - 0.2 * c], [u * c + 0.22 * s + 0.04 * c, 0, -u * s + 0.22 * c - 0.04 * s], [u * c + 0.22 * s - 0.04 * c, 0, -u * s + 0.22 * c + 0.04 * s]]]; });
-      const m = glowMesh(tris.map((t) => t.map(([x, , z]) => [x, 0.05, z])), PLAYER_MARK, 0.95);
+      const m = glowMesh(tris.map((t) => t.map(([x, , z]) => [x, 0.05, z])), PLAYER_MARK, 0.35); // a dim outline of the mark to make: it brightens when she has made it
       m.position.set(at.x, gy(k, at.x, at.z), at.z);
-      m.visible = false;
+      m.scale.setScalar(1.8);
       k.scene.add(m);
       return { m, shown: 0 };
     });
     // a column of light over each post until she has marked it (the two are 18 m apart: one column would not say both)
-    const shafts = POST_ITEMS.map((_, i) => { const p = posts[i], s = buildShaft({ x: p.x, y: gy(k, p.x, p.z), z: p.z }, { reduced: k.reduced, scale: 0.9 }); k.scene.add(s.group); return { s, t: 0 }; });
+    const shafts = POST_ITEMS.map((_, i) => { const p = posts[i], s = buildShaft({ x: p.x, y: gy(k, p.x, p.z), z: p.z }, { reduced: k.reduced, scale: 1.4, boost: 1.9 }); k.scene.add(s.group); return { s, t: 0 }; });
     return { k, h, decals, shafts, seen: new Set() };
   },
   update(f, dt) {
     const found = f.h.s?.found;
-    if (found) for (const n of found) if (!f.seen.has(n)) { f.seen.add(n); f.decals[n].m.visible = true; f.decals[n].shown = f.k.reduced ? 1 : 0; }
+    if (found) for (const n of found) if (!f.seen.has(n)) { f.seen.add(n); f.decals[n].m.material.opacity = 0.95; f.decals[n].lit = true; f.decals[n].shown = f.k.reduced ? 1 : 0; }
     f.shafts.forEach((e, i) => { if (e.s) { e.t += dt; e.s.update(e.t); if (f.seen.has(i)) { e.s.dispose(); e.s = null; } } });
     for (const d of f.decals) {
-      if (!d.m.visible) continue;
+      if (!d.lit) continue;
       d.shown = Math.min(1, d.shown + dt * 2.5);
-      d.m.scale.setScalar(0.4 + 0.6 * d.shown);
+      d.m.scale.setScalar(1.8 + 0.6 * Math.sin(d.shown * Math.PI) - 0.6 * (1 - d.shown) * 0);
     }
   },
   exit(f) { f.decals.forEach((d) => freeProp(d.m)); f.shafts.forEach((e) => e.s?.dispose()); },
+};
+
+// W1 step 4: the kitten trots behind her and small paw prints appear where it has stepped (the last ten, one mesh: positions rewritten as it goes).
+const PRINTS = 10, PRINT_V = 20 * 3;
+const prints = {
+  enter(k, step, h) {
+    const pos = new Float32Array(PRINTS * PRINT_V * 3);
+    const m = glowMesh([[[0, 0, 0], [0, 0, 0], [0, 0, 0]]], 0xfff2c8, 0.8);
+    m.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    m.frustumCulled = false;
+    k.scene.add(m);
+    return { m, pos, h, i: 0, last: null };
+  },
+  update(f) {
+    const a = f.h.actors.get('kitten');
+    const p = a?.group?.position;
+    if (!p) return;
+    if (f.last && dist2(p, f.last) < 0.9) return;
+    const yaw = f.last ? Math.atan2(p.x - f.last.x, p.z - f.last.z) : 0;
+    f.last = { x: p.x, z: p.z };
+    const t = printTris(p.x, p.y + 0.06, p.z, yaw).flat(2);
+    f.pos.set(t, f.i * PRINT_V * 3);
+    f.i = (f.i + 1) % PRINTS;
+    f.m.geometry.attributes.position.needsUpdate = true;
+  },
+  exit(f) { freeProp(f.m); },
 };
 
 // W3 step 2: remembers where the hunt ended, so the mouse lies there; the job sparkle follows the mouse as it dashes about.
@@ -356,6 +385,7 @@ export function registerWoodsActs() {
   registerStepFx('woods-scent', scent);
   registerStepFx('woods-marks', marks);
   registerStepFx('woods-hunt', hunt);
+  registerStepFx('woods-prints', prints);
   registerStepFx('woods-drop', drop);
   registerEnding('woods-kitten-home', kittenEnding);
   registerEnding('woods-border', borderEnding);

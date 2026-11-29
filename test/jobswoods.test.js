@@ -693,7 +693,7 @@ describe('W2: the strange scent, the stranger and the two posts', () => {
     for (let i = 0; i < 3; i++) { r.job.credit({ job: recipe.id, step: i }); r.frames(3); }
     const shafts = () => scene.children.filter((o) => o.name === 'job-shaft').length;
     expect(shafts()).toBe(2);
-    const marks = () => scene.children.filter((o) => o.isMesh && o.material?.color?.getHex?.() === 0xe0782f && o.visible);
+    const marks = () => scene.children.filter((o) => o.isMesh && o.material?.color?.getHex?.() === 0xe0782f && o.visible && o.material.opacity > 0.9); // (a dim outline of each mark shows from the start)
     expect(marks()).toHaveLength(0);
     r.frames(80); // the stranger has run out of the bounds and is gone
     const cats = scene.children.filter((o) => o.userData?.breed && o.visible);

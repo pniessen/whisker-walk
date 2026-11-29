@@ -89,6 +89,10 @@
         const a = path.at(-1), b = path.at(-2), d = Math.hypot(b.x - a.x, b.z - a.z) || 1;
         from = { x: a.x + ((b.x - a.x) / d) * 2.5, z: a.z + ((b.z - a.z) / d) * 2.5 };
       }
+      if (prev?.grab) { // she has picked the item up: it is in her mouth in the picture (no pick-up prompt)
+        const it = S().carry?.items?.list?.find((x) => x.id === prev.item);
+        if (it && S().carry?.mouth) { S().carry.mouth.held = it; S().carry.mouth.grip = 1; }
+      }
       if (prev?.grab) { // just picked something up: she has taken a few steps toward where she is going (and the camera is not against the wall behind her)
         const d = Math.hypot(steps[i].handoff.at.x - from.x, steps[i].handoff.at.z - from.z) || 1;
         from = { x: from.x + ((steps[i].handoff.at.x - from.x) / d) * 2.5, z: from.z + ((steps[i].handoff.at.z - from.z) / d) * 2.5 };
