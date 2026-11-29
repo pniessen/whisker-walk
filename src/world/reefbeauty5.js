@@ -22,11 +22,10 @@ import { makeGlow, glintPose } from './reefbeauty2.js';
 import { glowDisc, TINT } from './reefbeauty4.js';
 import { paint } from './reefparts.js';
 import { hash01 } from './reefcritters.js';
+import { TAU, smooth, chainShader } from './reefkit.js';
 
 const SALT = 0x72656635;
 const H = (i, k) => hash01(i + k * 1597, SALT);
-const smooth = (u) => { const t = Math.min(1, Math.max(0, u)); return t * t * (3 - 2 * t); };
-const TAU = 6.2832;
 
 // after dark by the real clock: 8 pm to 5 am (the same hours as the Market's night)
 export const clockNight = (d) => { const h = d.getHours(); return h >= 20 || h < 5; };
@@ -107,12 +106,9 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
   for (let i = 0; i < 4; i++) if (w[i] > 0) { k.setHex(SEASON_LIGHT[i]); lean.r += k.r * w[i]; lean.g += k.g * w[i]; lean.b += k.b * w[i]; k.setHex(TINT[i]); tint.r += k.r * w[i]; tint.g += k.g * w[i]; tint.b += k.b * w[i]; }
   const duskSun = new THREE.Color(DUSK_SUN); const moonlight = new THREE.Color(0x9ab8ff); const silver = new THREE.Color(0xbcd4ff); const navy = new THREE.Color(0x0c2a4a);
   const uni = { uNight: { value: ni }, uAur: { value: w[3] }, uT: { value: 0 }, uMoon: { value: new THREE.Vector2(0, 0) } };
-  let prevCompile = null; let prevKey = null;
+  let unhook = null;
   if (ceil?.material) { // the ceiling's fragment: curtains of aurora (winter) and the moon with slow rays (night), over the ripple lines it already draws
-    const m = ceil.material; prevCompile = m.onBeforeCompile; prevKey = m.customProgramCacheKey;
-    m.onBeforeCompile = (sh, r) => {
-      prevCompile?.call(m, sh, r);
-      Object.assign(sh.uniforms, uni);
+    unhook = chainShader(ceil.material, uni, () => 'reef-shimmer-night', (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform float uAur; uniform float uT; uniform vec2 uMoon;')
         .replace('#include <map_fragment>', `#include <map_fragment>
   { vec2 q = vMapUv;
@@ -128,8 +124,7 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
     float ray = pow(0.5 + 0.5 * sin(atan(dm.y, dm.x) * 9.0 + uT * 0.05 + sin(atan(dm.y, dm.x) * 3.0) * 1.5), 3.0) * exp(-dd / 26.0) * 0.45 * smoothstep(3.5, 8.0, dd);
     float mo = (smoothstep(5.0, 3.2, dd) + exp(-dd / 9.0) * 0.35 + ray) * uNight;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.96, 1.0), clamp(mo, 0.0, 0.95)); diffuseColor.a = max(diffuseColor.a, clamp(mo, 0.0, 1.0) * 0.9); }`);
-    };
-    m.customProgramCacheKey = () => 'reef-shimmer-night'; m.needsUpdate = true;
+    });
   }
 
   // the turtle (appended to reef:decor; its vertex range is rewritten in place)
@@ -330,7 +325,7 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
       for (const kp of [sunK, fillK]) if (kp) { kp.l.color.copy(kp.c); kp.l.intensity = kp.i; }
       for (const [m, c0, o0] of shafts) { m.material.color.copy(c0); if (reducedMotion) m.material.opacity = o0; }
       if (groundBase) ground.material.color.copy(groundBase);
-      if (ceil?.material) { if (ceilBase) ceil.material.color.copy(ceilBase); ceil.material.onBeforeCompile = prevCompile ?? (() => {}); ceil.material.customProgramCacheKey = prevKey ?? (() => ''); ceil.material.needsUpdate = true; }
+      if (ceil?.material) { if (ceilBase) ceil.material.color.copy(ceilBase); unhook?.(); }
       if (decor && ownGeo && origGeo) { decor.geometry = origGeo; ownGeo.dispose(); }
     },
   };

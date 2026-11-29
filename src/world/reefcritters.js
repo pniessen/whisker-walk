@@ -18,14 +18,8 @@ import * as P from './reefplan.js';
 // One salt per stream, all different (test/reefcritters.test.js).
 export const SALTS = Object.freeze({ fish: 0x66697368, school: 0x73636f6c, turtle: 0x73656c61, crab: 0x63726162, bubble: 0x62756262, seep: 0x73656570 });
 
-// A whole number and a salt to a number from 0 to 1, by integer arithmetic only (the same on every device).
-export function hash01(n, salt) {
-  let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul((salt | 0) + 0x7f4a7c15, 0x85ebca6b)) | 0;
-  h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d);
-  h ^= h >>> 12; h = Math.imul(h, 0x297a2d39);
-  h ^= h >>> 15;
-  return (h >>> 0) / 4294967296;
-}
+import { hash01 } from './reefhash.js';
+export { hash01 };
 
 // 'high' | 'low' | 'lite' from the walk's quality tier (as the Moon reads it: the lite rung has no shadows; the low rungs are 3 and over).
 export function reefTier(tier) {

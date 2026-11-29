@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reef beauty pass 7 picture page</title>
+<!-- The Reef (real build and real life), picture page for beauty pass 7. URL params: size=WxH (default 960x540); night=1 forces the night; weather=calm|rain|storm; date=2026-12-24T22:00 (the walk's own clock);
+     decor=auto|christmas|hanukkah|off; reduced=1; dusk=1 (the page's own clock starts at 19:59:55). The page also runs on the pass-6 code (the BEFORE pictures: the stars and the glass fish are simply not there). NOT in the game's page.
+     window.__shot(name) with scripts/record-page.mjs. Shots: calmplay rainplay stormplay rainup duskplay xmasplay xmasstar xmasstarplay stars1 stars4 starsall glass glassup. -->
+<style>html,body{margin:0;background:#0b2a3a;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}body>*:not(canvas){display:none!important}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { scatterTufts } from '/src/world/reefdecor.js';
+  import { loadReefStages } from '/src/world/reefstages.js';
+  const params = new URLSearchParams(location.search);
+  const RealDate = Date; let fakeMs = null; // the dusk still: a clock the page can move (the game's own real-clock reads see it)
+  globalThis.Date = class extends RealDate { constructor(...a) { if (a.length === 0 && fakeMs != null) super(fakeMs); else super(...a); } static now() { return fakeMs ?? RealDate.now(); } };
+  if (params.get('dusk') === '1') fakeMs = new RealDate(2026, 5, 10, 19, 59, 55).getTime();
+  const [W, H] = (params.get('size') || '960x540').split('x').map(Number);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  document.body.prepend(renderer.domElement);
+  await loadReefStages();
+  const { build } = await import('/src/world/reef.js');
+  const P = await import('/src/world/reefplan.js');
+  const { createProgression } = await import('/src/progression.js');
+  const { bus } = await import('/src/events.js');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1f6a80);
+  scene.fog = new THREE.Fog(0x3a88a8, 6, 40); // the game's own fog (the depth tint writes its colour)
+  scene.add(new THREE.HemisphereLight(0xcdeeff, 0x2a5a60, 1.6));
+  const sun = new THREE.DirectionalLight(0xfff2d0, 2.4); sun.position.set(-30, 60, 20); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xbfe0ff, 0.6); fill.position.set(20, 30, -20); scene.add(fill);
+  const area = build(scene, { water: { quality: { name: 'high', shadows: true } } });
+  const memory = { _m: {}, getItem(k) { return this._m[k] ?? null; }, setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+  const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 300);
+  const cat = new THREE.Group(); cat.position.set(0, 0, 30);
+  const player = { perchY: 0, floatY: 0, inputActive: false, kickHeld: false, dir: { x: 0, z: 0 }, halt() {}, clearFloat() {}, inputDirection() { return { x: 0, z: 0 }; } };
+  let life = null; let t = 0;
+  try { life = area.life({ scene, progression: createProgression(memory), player, reducedMotion: params.get('reduced') === '1', visits: 1, doc: null, season: params.get('season') || 'summer', night: params.get('dusk') === '1' ? null : params.get('night') === '1' || params.get('dark') === '1', now: params.get('date') ? new Date(params.get('date')) : undefined, sun, fill, holidayDecor: params.get('decor') || 'auto', reefWeather: params.get('weather') || null, pass6: params.get('before') !== '1' }); } catch (e) { console.warn('no life', e); }
+  const session = { cat, perched: null, perchHold: null, idleTime: 0, fair: { riding: null } };
+  const step = (n) => { for (let i = 0; i < n; i++) { t += 1 / 30; life?.update(1 / 30, t, cat.position, camera, session); session.fair?.update?.(1 / 30, t, { cat, player, session }); } };
+  const look = (pos, tgt, fov = 55) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...pos); camera.lookAt(...tgt); renderer.render(scene, camera); };
+  const Y = (x, z) => P.reefY(x, z);
+  const before = params.get('before') === '1';
+  
+  const play = (dist = 4.6, up = 2.4, ahead = 3, fov = 55) => { // the play camera: behind and above her, looking a little ahead
+    camera.fov = fov; camera.updateProjectionMatrix();
+    camera.position.set(cat.position.x, cat.position.y + up, cat.position.z + dist);
+    camera.lookAt(cat.position.x, cat.position.y + 0.3, cat.position.z - ahead); renderer.render(scene, camera);
+  };
+  const walk = (x0, z0, x1, z1, secs, swim = 0) => { // she moves in a line; the world is stepped each frame with the camera behind her
+    const n = Math.round(secs * 30);
+    for (let i = 0; i <= n; i++) { const u = i / n; cat.position.set(x0 + (x1 - x0) * u, Y(x0 + (x1 - x0) * u, z0 + (z1 - z0) * u) + swim, z0 + (z1 - z0) * u); camera.position.set(cat.position.x, cat.position.y + 2.4, cat.position.z + 4.6); camera.lookAt(cat.position.x, cat.position.y + 0.3, cat.position.z - 3); step(1); }
+  };
+  const at = (x, z, secs = 2.5, swim = 0) => { walk(x + 0.0, z + 3.5, x, z, secs, swim); };
+  const look6 = (cx, cy, cz, tx, ty, tz, fov = 55) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(cx, cy, cz); camera.lookAt(tx, ty, tz); renderer.render(scene, camera); };
+  const SITE = { x: 4, z: 23 };
+  const up = (secs = 8) => { at(0, 20, 2.5, 1.2); step(Math.round(secs * 30)); look6(cat.position.x, cat.position.y + 2.0, cat.position.z + 4.6, cat.position.x, 8.8, cat.position.z - 4, 78); };
+  const b7 = '/src/world/reefbeauty7.js'; const B7 = await import(/* @vite-ignore */ b7).catch(() => null); // (a variable path: the pass-6 code has no such file)
+  const spots = B7 ? B7.starSpots() : Array.from({ length: 7 }, (_, k) => ({ x: -14 + (k - 3) * 1.1, z: 0 }));
+  const shots = {
+    calmplay: () => { at(-10, 26); step(240); play(4.6, 2.4, 3, 58); },
+    rainplay: () => { at(-10, 26); step(240); play(4.6, 2.4, 3, 58); },
+    stormplay: () => { at(-10, 26); step(240); play(4.6, 2.4, 3, 58); },
+    rainup: () => up(),
+    duskplay: () => { at(-10, 26, 2.5, 0); fakeMs = new RealDate(2026, 5, 10, 20, 0, 31).getTime(); step(879); play(4.6, 2.4, 3, 58); }, // (its own page load: the night check runs 30 s of walk after the start, then the water turns over 3.6 s; this is 1.8 s in)
+    xmasplay: () => { walk(9, -14, 9, -20, 3, 0); step(60); play(5.4, 2.4, 6, 62); },
+    xmasstar: () => { const k = P.scatterCoral().filter((c) => c.kind === 'branch').sort((a, b) => b.s - a.s)[0]; walk(k.x, k.z + 7, k.x, k.z + 4, 2.5, 0); step(40); look6(k.x + 1.5, Y(k.x, k.z) + 2.6, k.z + 5, k.x, Y(k.x, k.z) + 2.4, k.z, 55); },
+    xmasstarplay: () => { const k = P.scatterCoral().filter((c) => c.kind === 'branch').sort((a, b) => b.s - a.s)[0]; walk(k.x + 1, k.z + 12, k.x + 1, k.z + 8.5, 3, 0); step(40); play(4.6, 2.4, 3, 58); },
+    stars1: () => { const s = spots; walk(s[0].x - 1, s[0].z + 4, s[0].x + 0.2, s[0].z + 0.4, 2, 0); step(20); walk(s[0].x + 0.2, s[0].z + 0.4, s[1].x + 0.3, s[1].z + 0.3, 1.6, 0); step(40); play(5.2, 2.6, 3.5, 60); },
+    stars4: () => { const s = spots; walk(s[0].x - 1, s[0].z + 4, s[0].x, s[0].z, 2, 0); for (let k = 1; k <= 3; k++) walk(s[k - 1].x, s[k - 1].z, s[k].x, s[k].z, 1.4, 0); step(40); play(5.2, 2.6, 3.5, 60); },
+    starsall: () => { const s = spots; walk(s[0].x - 1, s[0].z + 4, s[0].x, s[0].z, 2, 0); for (let k = 1; k < 7; k++) walk(s[k - 1].x, s[k - 1].z, s[k].x, s[k].z, 1.4, 0); walk(s[6].x, s[6].z, s[6].x + 1, s[6].z + 4, 1.5, 0); step(75); look6(-14, Y(-14, 0) + 5.5, 6.5, -14, Y(-14, 0), -0.6, 62); },
+    glass: () => { at(-10, 26); step(60); life?.voice?.sea?.force?.('glass'); step(80); play(3.6, 1.6, 2.2, 62); },
+    glassup: () => { at(-10, 26); step(60); life?.voice?.sea?.force?.('glass'); step(80); look6(cat.position.x + 0.4, cat.position.y + 3.2, cat.position.z + 3.6, cat.position.x, cat.position.y + 0.6, cat.position.z, 60); },
+  };
+  window.__shot = (name) => { shots[name]?.(); return name; };
+  window.__scene = scene; window.__area = area; window.__life = life; window.__step = step;
+  window.__ready = true;
+</script>
+</body>
+</html>

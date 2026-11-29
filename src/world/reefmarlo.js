@@ -19,6 +19,7 @@ import { softDisc } from './reeflight.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
+import { say, smooth, plain, radialTexture } from './reefkit.js';
 import * as M from '../reefmission.js';
 import * as S from './reefstory.js';
 import * as K from './reefparts.js';
@@ -36,10 +37,7 @@ const COLORS = Object.freeze({
 });
 const PAGE_OF_EFFECT = Object.freeze({ third: 'rfshells', lit: 'rflanterns', parade: 'rfparade' });
 const ICON_BY_KIND = Object.freeze({ question: 'question', shell: 'shell', heart: 'heart' });
-const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-// ('greenhousenote' is the whole-sentence, no-points toast type the start-up HUD already knows.)
 
 // ---- the ledge (static, drawn with the seabed's kit by world/reef.js) -------------------------------------------------------
 export function drawLedge(kit, M2) {
@@ -72,7 +70,7 @@ function makeSnailHome(M2) {
   for (const sx of [-1, 1]) { const eye = new THREE.SphereGeometry(0.025, 4, 3); eye.translate(sx * 0.05, 0.19, 0.48); parts.push(K.paint(eye, COLORS.eye)); }
   const snail = new THREE.Mesh(mergeGeometries(parts), M2.paint);
   snail.name = 'reef:snail';
-  for (const m of [old, snail]) { m.castShadow = false; m.receiveShadow = false; Object.assign(m.userData, { noMerge: true, noCast: true, noContactShadow: true }); }
+  [old, snail].forEach(plain);
   g.add(old, snail);
   g.visible = false;
   return g;
@@ -106,7 +104,7 @@ function makeMarlo(M2) {
   const old = makeOldShell(M2);
   old.position.set(0, 0, 0);
   old.name = 'reef:marlo:old';
-  for (const m of [body, claw, old]) { m.castShadow = false; m.receiveShadow = false; m.userData.noMerge = true; m.userData.noCast = true; m.userData.noContactShadow = true; }
+  [body, claw, old].forEach(plain);
   g.add(body, claw, old);
   g.userData.claw = claw;
   g.userData.old = old;
@@ -132,8 +130,7 @@ function makeShell(id, M2) {
   const tip = new THREE.SphereGeometry(0.05, 5, 4); tip.translate(0, 0.2, -0.3); parts.push(K.paint(tip, dark));
   const mesh = new THREE.Mesh(mergeGeometries(parts), M2.paint);
   mesh.name = `reef:shell${id}`;
-  mesh.castShadow = false; mesh.receiveShadow = false;
-  mesh.userData.noMerge = true; mesh.userData.noCast = true; mesh.userData.noContactShadow = true;
+  plain(mesh);
   const g = new THREE.Group();
   g.name = `reef:shellgroup${id}`;
   g.add(mesh);
@@ -142,19 +139,7 @@ function makeShell(id, M2) {
   return g;
 }
 
-function glintTexture() {
-  const doc = globalThis.document;
-  const cv = doc?.createElement?.('canvas');
-  const g = cv?.getContext?.('2d');
-  if (!g) return null;
-  cv.width = cv.height = 64;
-  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.25, 'rgba(255,244,200,.7)'); grd.addColorStop(1, 'rgba(255,244,200,0)');
-  g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
+const glintTexture = () => radialTexture('rgba(255,244,200,.7)', 0.25);
 
 // Marlo's picture over his head: one emoji in a round white bubble.
 function makeBubble() {
