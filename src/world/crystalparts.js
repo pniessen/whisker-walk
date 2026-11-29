@@ -373,20 +373,20 @@ export function drawClusters(kit, M) {
 export const GREATS_UNLIT = Object.freeze({ grey: 0.5, dim: 0.5, glow: 0.07 });
 export function greatsMaterial() {
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
-  const u = { uLit: { value: new THREE.Vector3(0, 0, 0) }, uPulse: { value: 0 } };
+  const u = { uLit: { value: new THREE.Vector3(0, 0, 0) }, uPulse: { value: 0 }, uDim: { value: 1 } }; // (pass 14: uDim, the lullaby's dim, 1 = none)
   mat.userData.great = u;
-  mat.customProgramCacheKey = () => 'crystal-greats';
+  mat.customProgramCacheKey = () => 'crystal-greats2';
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uLit = u.uLit; sh.uniforms.uPulse = u.uPulse;
+    sh.uniforms.uLit = u.uLit; sh.uniforms.uPulse = u.uPulse; sh.uniforms.uDim = u.uDim;
     sh.vertexShader = sh.vertexShader
-      .replace('void main() {', 'attribute float aGreat;\nuniform vec3 uLit;\nuniform float uPulse;\nvoid main() {')
+      .replace('void main() {', 'attribute float aGreat;\nuniform vec3 uLit;\nuniform float uPulse;\nuniform float uDim;\nvoid main() {')
       .replace('#include <color_vertex>', `#include <color_vertex>
   vec3 selG = vec3(step(abs(aGreat), 0.5), step(abs(aGreat - 1.0), 0.5), step(abs(aGreat - 2.0), 0.5));
   float litG = dot(selG, uLit);
   float lumG = dot(vColor.rgb, vec3(0.3, 0.59, 0.11));
   vec3 dullG = mix(vec3(lumG), vColor.rgb, ${GREATS_UNLIT.grey.toFixed(2)}) * ${GREATS_UNLIT.dim.toFixed(2)} + vColor.rgb * ${GREATS_UNLIT.glow.toFixed(2)};
   vec3 brightG = mix(vec3(lumG), vColor.rgb, 1.25) * (1.14 + 0.1 * uPulse);
-  vColor.rgb = mix(dullG, brightG, litG);`);
+  vColor.rgb = mix(dullG, brightG, litG) * uDim;`);
   };
   return mat;
 }

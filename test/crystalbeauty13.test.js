@@ -14,10 +14,10 @@ const { calm } = await import('../src/world/crystalcalm.js');
 const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
 const mkAudio = (rings) => { const node = () => ({ connect() {}, gain: param(), frequency: param(), start() { rings.push(1); }, stop() {} }); return { isMuted: () => false, getContext: () => ({ currentTime: 0, destination: {}, createGain: node, createOscillator: node }) }; };
 const at = (iso) => () => new Date(iso);
-const mk = (o = {}) => { const scene = new THREE.Scene(); const v = E.createCrystalEcho({ scene, now: at('2026-12-21T12:30:00'), ...o }); return { scene, v }; };
+const mk = (o = {}) => { const scene = new THREE.Scene(); const v = E.createCrystalEcho({ scene, now: at('2026-12-21T12:30:00'), holidayDecor: 'off', ...o }); return { scene, v }; };
 const stay = (v, t0, x, z, s) => { let t = t0; for (let i = 0; i < Math.round(s * 30); i++) { t += 1 / 30; v.update(1 / 30, t, { x, y: 0, z }, null, null); } return t; };
 const lit = (v, t, a, b) => { const o = { x: 0, y: 0, z: 0, a: 0, rgb: [0, 0, 0], s: 1 }; let n = 0; for (let i = a; i < b; i++) { v.at(i, t, o); if (o.a > 0.004) n++; } return n; };
-const base = (v) => v.points.geometry.attributes.position.count - v.grow.n;
+const base = (v) => v.points.geometry.attributes.position.count - v.grow.n - v.fest.n;
 afterEach(() => { vi.useRealTimers(); calm.reset(); });
 
 // every check runs with the system clock at noon and at night: nothing here may depend on the hour
@@ -50,7 +50,7 @@ for (const hour of ['2026-12-21T12:00:00', '2026-12-21T22:00:00']) {
       const { v } = mk({ now: at(hour) }); const g = v.grow; const b = base(v);
       let t = stay(v, 0, 5, 5, 15); expect(g.st.lulls).toBe(0); expect(g.st.dim).toBe(1);
       t = stay(v, t, 5, 5, 8); expect(g.st.lulls).toBe(1);
-      t = stay(v, t, 5, 5, 8); expect(g.st.dim).toBeLessThan(0.8); expect(lit(v, t, b + G.CG.clusters.high * 3, v.points.geometry.attributes.position.count)).toBeGreaterThan(2);
+      t = stay(v, t, 5, 5, 8); expect(g.st.dim).toBeLessThan(0.8); expect(lit(v, t, b + G.CG.clusters.high * 3, b + v.grow.n)).toBeGreaterThan(2);
       t = stay(v, t, 5, 5, 30); expect(g.st.lulls).toBe(1); expect(lit(v, t, b + 24, b + g.n)).toBe(0);
       t = stay(v, t, 5, 5, 20); expect(g.st.lulls).toBe(1); // still there: not again
       t = stay(v, t, -12, 18, 2); expect(g.st.dim).toBeGreaterThan(0.8); t = stay(v, t, -12, 18, 22); expect(g.st.lulls).toBe(2);

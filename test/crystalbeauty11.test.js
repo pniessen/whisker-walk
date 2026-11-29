@@ -11,7 +11,7 @@ const { bus } = await import('../src/events.js');
 
 const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
 const mkAudio = (rings) => { const node = () => ({ connect() {}, gain: param(), frequency: param(), start() { rings.push(1); }, stop() {} }); return { isMuted: () => false, getContext: () => ({ currentTime: 0, destination: {}, createGain: node, createOscillator: node }) }; };
-const mk = (o = {}) => { const scene = new THREE.Scene(); const v = E.createCrystalEcho({ scene, ...o }); return { scene, v }; };
+const mk = (o = {}) => { const scene = new THREE.Scene(); const v = E.createCrystalEcho({ scene, holidayDecor: 'off', ...o }); return { scene, v }; };
 const walk = (v, t0, x0, z0, x1, z1, s) => { let t = t0; const n = Math.round(s * 30); for (let i = 1; i <= n; i++) { t += 1 / 30; v.update(1 / 30, t, { x: x0 + ((x1 - x0) * i) / n, y: 0, z: z0 + ((z1 - z0) * i) / n }, null, null); } return t; };
 const lit = (v, t) => { const o = { x: 0, y: 0, z: 0, a: 0, rgb: [0, 0, 0] }; let n = 0; for (let i = 0; i < v.points.geometry.attributes.position.count; i++) { v.at(i, t, o); if (o.a > 0.004) n++; } return n; };
 
@@ -26,7 +26,7 @@ describe('crystal beauty pass 11', () => {
   it('walking lays prints that fade away; the ring never grows', () => {
     const { v } = mk(); let t = walk(v, 0, -10, 20, 10, 20, 12);
     expect(v.state.laid).toBeGreaterThan(10); expect(lit(v, t)).toBeGreaterThan(10);
-    const len = v.pr.length; t = walk(v, t, 10, 20, -10, 20, 60); expect(v.pr.length).toBe(len); expect(v.points.geometry.attributes.position.count).toBeLessThan(260);
+    const len = v.pr.length; t = walk(v, t, 10, 20, -10, 20, 60); expect(v.pr.length).toBe(len); expect(v.points.geometry.attributes.position.count).toBeLessThan(260 + v.fest.n);
     t += 100; expect(v.pr.filter((q) => t - q.t0 < E.CE.life).length).toBe(0);
     v.dispose();
   });

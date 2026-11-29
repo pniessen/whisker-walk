@@ -14,7 +14,7 @@ const { bus } = await import('../src/events.js');
 const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
 const mkAudio = (rings) => { const node = () => ({ connect() {}, gain: param(), frequency: param(), start() { rings.push(1); }, stop() {} }); return { isMuted: () => false, getContext: () => ({ currentTime: 0, destination: {}, createGain: node, createOscillator: node }) }; };
 const at = (iso) => () => new Date(iso);
-const mk = (o = {}) => { const scene = new THREE.Scene(); const v = E.createCrystalEcho({ scene, now: at('2026-12-21T12:30:00'), ...o }); return { scene, v }; };
+const mk = (o = {}) => { const scene = new THREE.Scene(); const v = E.createCrystalEcho({ scene, now: at('2026-12-21T12:30:00'), holidayDecor: 'off', ...o }); return { scene, v }; };
 const stay = (v, t0, x, z, s) => { let t = t0; for (let i = 0; i < Math.round(s * 30); i++) { t += 1 / 30; v.update(1 / 30, t, { x, y: 0, z }, null, null); } return t; };
 const lit = (v, t, a, b) => { const o = { x: 0, y: 0, z: 0, a: 0, rgb: [0, 0, 0], s: 1 }; let n = 0; for (let i = a; i < b; i++) { v.at(i, t, o); if (o.a > 0.004) n++; } return n; };
 
@@ -35,18 +35,18 @@ describe('crystal beauty pass 12', () => {
     const day = mk(); const night = mk({ now: at('2026-12-21T21:30:00') }); 
     const nW = day.v.ext.worms.length; const BD = S.CS.beamDots; const beams = [nW, nW + 3 * BD];
     const t1 = stay(day.v, 0, 0, 0, 1); const t2 = stay(night.v, 0, 0, 0, 1);
-    expect(lit(day.v, t1, day.v.points.geometry.attributes.position.count - day.v.ext.n - day.v.grow.n + beams[0], day.v.points.geometry.attributes.position.count - day.v.ext.n - day.v.grow.n + beams[1])).toBeGreaterThan(8);
-    expect(lit(night.v, t2, night.v.points.geometry.attributes.position.count - night.v.ext.n - night.v.grow.n + beams[0], night.v.points.geometry.attributes.position.count - night.v.ext.n - night.v.grow.n + beams[1])).toBe(0);
+    expect(lit(day.v, t1, day.v.points.geometry.attributes.position.count - day.v.ext.n - day.v.grow.n - day.v.fest.n + beams[0], day.v.points.geometry.attributes.position.count - day.v.ext.n - day.v.grow.n - day.v.fest.n + beams[1])).toBeGreaterThan(8);
+    expect(lit(night.v, t2, night.v.points.geometry.attributes.position.count - night.v.ext.n - night.v.grow.n - night.v.fest.n + beams[0], night.v.points.geometry.attributes.position.count - night.v.ext.n - night.v.grow.n - night.v.fest.n + beams[1])).toBe(0);
     day.v.dispose(); night.v.dispose();
   });
   it('a call lifts the bats, which flutter off and are gone by the end; one per gap', () => {
-    const { v } = mk(); const base = v.points.geometry.attributes.position.count - v.ext.n - v.grow.n; const b0 = base + v.ext.worms.length + 3 * S.CS.beamDots; const bats = (t) => lit(v, t, b0, b0 + 4);
+    const { v } = mk(); const base = v.points.geometry.attributes.position.count - v.ext.n - v.grow.n - v.fest.n; const b0 = base + v.ext.worms.length + 3 * S.CS.beamDots; const bats = (t) => lit(v, t, b0, b0 + 4);
     let t = stay(v, 0, 0, 20, 1); expect(bats(t)).toBe(0); bus.emit('tip:did', { id: 'call' }); t = stay(v, t, 0, 20, 2); expect(v.ext.st.bats).toBe(1); expect(bats(t)).toBeGreaterThan(1);
     bus.emit('tip:did', { id: 'call' }); t = stay(v, t, 0, 20, 0.3); expect(v.ext.st.bats).toBe(1);
     t = stay(v, t, 0, 20, 4); expect(bats(t)).toBe(0); v.dispose();
   });
   it('the secret: still beside the stone cat, the stars appear once, fade, and come back only after she has left and returned', () => {
-    const rings = []; const { v } = mk({ audio: mkAudio(rings) }); const ext = v.ext; const base = v.points.geometry.attributes.position.count - ext.n - v.grow.n;
+    const rings = []; const { v } = mk({ audio: mkAudio(rings) }); const ext = v.ext; const base = v.points.geometry.attributes.position.count - ext.n - v.grow.n - v.fest.n;
     const stars = (t) => lit(v, t, base + ext.o0.t, base + ext.n);
     let t = stay(v, 0, STATUE.x - 2, STATUE.z, 2); expect(ext.st.secretCount).toBe(0);
     t = stay(v, t, STATUE.x - 2, STATUE.z, 3); expect(ext.st.secretCount).toBe(1); expect(rings.length).toBeGreaterThan(3);

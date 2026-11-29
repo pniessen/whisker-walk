@@ -94,7 +94,7 @@ export function build(scene) {
         const mood = ST.story.createCrystalMood({ scene: ctx.scene, decor, audio: ctx.audio, tier: ctx.tier, reducedMotion: ctx.reducedMotion });
         const cave = ST.story.createCaveLife(ctx);
         const voice = ST.story.createCrystalVoice?.({ scene: ctx.scene, decor, audio: ctx.audio, tier: ctx.tier, reducedMotion: ctx.reducedMotion }) ?? null; // pass 9
-        const echo = ST.story.createCrystalEcho?.({ scene: ctx.scene, decor, now: ctx.now, audio: ctx.audio, tier: ctx.tier, reducedMotion: ctx.reducedMotion }) ?? null; // pass 11
+        const echo = ST.story.createCrystalEcho?.({ scene: ctx.scene, decor, now: ctx.now, holidayDecor: ctx.holidayDecor ?? 'auto', audio: ctx.audio, tier: ctx.tier, reducedMotion: ctx.reducedMotion }) ?? null; // pass 11 (pass 14: the Settings choice for the festive evenings)
         const lumi = createLumi({ scene: ctx.scene, progression: ctx.progression, audio: ctx.audio, reducedMotion: ctx.reducedMotion });
         const wingLife = createWing({ scene: ctx.scene, lumi, progression: ctx.progression, log: ctx.log, audio: ctx.audio, tier: ctx.tier, reducedMotion: ctx.reducedMotion, send: ctx.sendEvent });
         const finds = createCrystalFindsLife(ctx); // the six discoveries (milestone C3)
