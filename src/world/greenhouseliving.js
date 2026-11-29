@@ -60,6 +60,7 @@
 // Reduced motion: one still picture.
 // PASS 32 adds (18 more dots): a rare kingfisher (blue back, orange breast, long dark beak) on the fountain rim's east side by day that sits turning its head, dives into the basin, splashes, comes back with a silver fish and gulps it
 // (it is gone at once if she comes close); and four fireflies (a core and a soft halo each) that rise from the south lawn at dusk and after dark, blinking, not in winter or heavy rain. No sound. Reduced motion: one still picture.
+// PASS 35 adds (16 more dots): a rare hummingbird (green back, red throat, long dark beak, blurred wings) that darts in by day and hovers at the lavender, sipping from one spike then the next, and zips off; and a pond skater (a dark body, four pale legs) on the fountain's basin that darts a little way and leaves a ring on the water, by day, not in winter or heavy rain. No sound. Reduced motion: one still picture.
 // PASS 34 adds (24 more dots): the pass 33 cricket drawn 1.5x with four legs and two feelers; the hedgehog with six dark spine tips and a pale snout; and a newt on the damp stones east of the fountain by day (not in winter) that walks a little way, stops, lifts its head and swishes its tail. No sound. Reduced motion: one still picture.
 // PASS 33 adds (24 more dots): a rare hedgehog drinking at a small spill by the fountain's west wall at dusk and night (it laps, a drop falls from the rim and rings the spill, and it rolls into a ball if she comes close);
 // a cricket on a little stone heap on the south lawn at dusk and after dark that raises its wings and chirps in bursts (pale arcs show the song; feelers wave); and the fireflies' cores and halos brighter and bigger. No sound.
@@ -76,7 +77,7 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 793; // 24 of pass 34 (cricket 1.5x with legs and feelers, hedgehog with spines and snout, a newt by the fountain);   24 of pass 33 (rare hedgehog drinking at the fountain, cricket chirping on a stone);   18 of pass 32 (rare kingfisher dives at the fountain, fireflies rise from the lawn at dusk);  15 of pass 31 (skep and toad redrawn, grasshopper on the lawn);  46 of pass 30 (bee skep with streaming bees, rare toad under the can, rare robin's nest with a chick);  97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
+export const LIVING_COUNT = 809; // 16 of pass 35 (rare hummingbird at the lavender, a pond skater on the fountain);    24 of pass 34 (cricket 1.5x with legs and feelers, hedgehog with spines and snout, a newt by the fountain);   24 of pass 33 (rare hedgehog drinking at the fountain, cricket chirping on a stone);   18 of pass 32 (rare kingfisher dives at the fountain, fireflies rise from the lawn at dusk);  15 of pass 31 (skep and toad redrawn, grasshopper on the lawn);  46 of pass 30 (bee skep with streaming bees, rare toad under the can, rare robin's nest with a chick);  97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
 export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
@@ -275,6 +276,25 @@ export function newtAt(clock, still = false) {
   const c = ((clock % NEWT.cycle) + NEWT.cycle) % NEWT.cycle, fw = c < 4, bk = c >= 10 && c < 14, mv = fw || bk, p = fw ? sst(c / 4) : bk ? 1 - sst((c - 10) / 4) : c < 10 ? 1 : 0;
   return { u: p, dir: c >= 10 && c < 20 ? -1 : 1, head: mv ? 0 : sst(Math.min(1, ((c % 10) - 4) / 0.8)) * (1 - 0.3 * Math.abs(Math.sin(clock * 0.7))), sw: Math.sin(clock * (mv ? 5 : 1.6)) * (mv ? 1 : 0.5), step: mv ? 0.5 + 0.5 * Math.sin(clock * 7) : 0.5 };
 }
+// pass 35: a rare hummingbird at the lavender by day; a pond skater on the fountain's basin by day. Their slots follow pass 34's (named, so later tests need no literals)
+export const HUMMING_AT = 793, HUMMING_DOTS = 9, SKATER_AT = HUMMING_AT + HUMMING_DOTS, SKATER_DOTS = 7;
+export const HUMMER = Object.freeze({ cycle: 26, in: 1.4, hop: 5, out: 8.6, gone: 10, scare: 3 });
+export const ROLL_HUMMER = 0.3;
+export const SKATER = Object.freeze({ x: P.FOUNTAIN.x - 1.2, z: P.FOUNTAIN.z - 1.5, y: 0.7, cycle: 3.2, dart: 0.45, reach: 0.45 });
+/** the hummingbird: k 0..1 how near the spike (0 away at the east, 1 hovering), sp 0..1 which spike (it hops from the first to the second), wing -1..1 the beat; still: hovering at the first spike */
+export function hummerAt(clock, still = false) {
+  if (still) return { on: true, k: 1, sp: 0, wing: 0.6, dip: 0.5 };
+  const H = HUMMER, t = ((clock % H.cycle) + H.cycle) % H.cycle;
+  const k = t < H.in ? sst(t / H.in) : t < H.out ? 1 : t < H.gone ? 1 - sst((t - H.out) / (H.gone - H.out)) : 0;
+  return { on: t < H.gone, k, sp: sst((t - H.hop) / 0.5), wing: Math.sin(clock * 90), dip: 0.5 + 0.5 * Math.sin(clock * 2.3) };
+}
+/** the pond skater: x, z its place, d the angle it faces, ring 0..1 how far its last ring has spread (0 none); still: resting with a ring half spread */
+export function skaterAt(clock, still = false) {
+  const S = SKATER, spot = (n) => ({ x: S.x + S.reach * Math.cos(n * 2.4), z: S.z + S.reach * Math.sin(n * 1.7) });
+  if (still) { const a = spot(1), b = spot(2); return { x: b.x, z: b.z, d: Math.atan2(b.z - a.z, b.x - a.x), ring: 0.5 }; }
+  const n = Math.floor(clock / S.cycle), t = ((clock % S.cycle) + S.cycle) % S.cycle, a = spot(n), b = spot(n + 1), u = sst(t / S.dart);
+  return { x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u, d: Math.atan2(b.z - a.z, b.x - a.x), ring: t > S.dart ? clamp01((t - S.dart) / (S.cycle - S.dart)) : 0 };
+}
 /** bee `i` of the skep: out of the door, a lazy loop over the garden, back in (al fades to nothing at the door); still: each bee at its own place on its loop */
 export function hiveBee(i, clock, still = false) {
   const T = 7 + 1.3 * i, u = still ? 0.2 + 0.15 * i : (((clock / T + i * 0.37) % 1) + 1) % 1, s = Math.sin(Math.PI * u), a = i * 1.9 + 0.6;
@@ -438,8 +458,9 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const toadOn = force && force.toad !== undefined && force.toad !== null ? !!force.toad : hash01(visits, 58, SALT) < ROLL_TOAD;
   const nestOn = force && force.nest !== undefined && force.nest !== null ? !!force.nest : hash01(visits, 59, SALT) < ROLL_NEST;
   const sipOn = force && force.sip !== undefined && force.sip !== null ? !!force.sip : hash01(visits, 61, SALT) < ROLL_SIP;
+  const hummerOn = force && force.hummer !== undefined && force.hummer !== null ? !!force.hummer : hash01(visits, 62, SALT) < ROLL_HUMMER;
   const kingOn = force && force.king !== undefined && force.king !== null ? !!force.king : hash01(visits, 60, SALT) < ROLL_KING;
-  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn, king: kingOn, sip: sipOn });
+  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn, king: kingOn, sip: sipOn, hummer: hummerOn });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -1389,6 +1410,35 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         put(j++, nx - 0.1 * m * d, 0.08 * m, nz - 0.12 * m, [1, 0.5, 0.08], e, 0.15 * k); // the orange flank
         put(j++, nx - 0.15 * m * d, 0.23 * m, nz, [0.78, 0.82, 0.3], e, 0.08 * k); // the crest
         put(j++, nx + 0.08 * m * d + 0.06 * m * (na.step - 0.5) * d, 0.04 * m, nz - 0.1 * m, OD, e, 0.09 * k); put(j++, nx - 0.3 * m * d - 0.06 * m * (na.step - 0.5) * d, 0.04 * m, nz - 0.1 * m, OD, e, 0.09 * k); // two legs
+      }
+    }
+    // ---- pass 35: a rare hummingbird at the lavender by day (not in winter, heavy rain, or with her close): darts in from the east, hovers with blurred wings and sips from one spike then the next, zips off (reduced motion: hovering at the first spike)
+    {
+      const H = HUMMER, ha = hummerAt(clock, still), sa = lavenderSprig(0), sb = lavenderSprig(1), near = cat ? Math.hypot(cat.x - sa.x, cat.z - sa.z) < H.scare : false;
+      const on = hummerOn && day && ha.on && !near && (still || (season !== 'winter' && rain < 0.4));
+      if (!on) { for (let q = 0; q < HUMMING_DOTS; q++) hide(j++); }
+      else {
+        const e = 0.97, k = 2.4, m = 0.4, away = 1 - ha.k, ax = away * 3.2, ay = away * 1.1 + 0.03 * Math.sin(ha.dip * 6) * ha.k, hx = sa.x + (sb.x - sa.x) * ha.sp, hz = sa.z + (sb.z - sa.z) * ha.sp, hh = sa.h + (sb.h - sa.h) * ha.sp;
+        const bx = hx + 0.66 + ax, by = hh + 0.2 + ay - 0.05 * ha.dip, bz = hz + 0.25 - away * 0.9, GR = [0.1, 0.62, 0.38], HW = [0.78, 0.86, 0.78];
+        put(j++, bx, by, bz, GR, e, 0.3 * k); // the green body
+        put(j++, bx - 0.2 * m, by - 0.12 * m, bz + 0.12, [0.95, 0.12, 0.3], e, 0.14 * k); // the red throat
+        put(j++, bx - 0.3 * m, by + 0.1 * m, bz + 0.05, [0.08, 0.45, 0.3], e, 0.2 * k); // the head
+        put(j++, bx - 0.5 * m, by + 0.1 * m, bz + 0.05, ink, e, 0.1 * k); put(j++, bx - 0.85 * m, by + (0.09 - 0.05 * ha.dip) * m, bz + 0.05, ink, e, 0.08 * k); // the long dark beak
+        put(j++, bx + 0.32 * m, by - 0.12 * m, bz, [0.2, 0.45, 0.28], e, 0.16 * k); // the tail
+        put(j++, bx - 0.34 * m, by + 0.16 * m, bz + 0.1, [1, 1, 0.95], e, 0.04 * k); // the eye's glint
+        const w = ha.wing; put(j++, bx + 0.08 * m, by + 0.3 * m, bz, HW, lite ? 0.5 : still ? 0.6 : 0.7 * (0.5 + 0.5 * w), 0.4 * k); put(j++, bx + 0.1 * m, by + 0.18 * m, bz, HW, lite ? 0 : still ? 0.5 : 0.7 * (0.5 - 0.5 * w), 0.34 * k); // two blurred wings, beating in turns
+      }
+    }
+    // ---- pass 35: a pond skater on the fountain's basin by day (not in winter or heavy rain): darts a little way and leaves a ring on the water (reduced motion: resting, ring half spread)
+    {
+      const S = SKATER, sk = skaterAt(clock, still), on = day && (still || (season !== 'winter' && rain < 0.3));
+      if (!on) { for (let q = 0; q < SKATER_DOTS; q++) hide(j++); }
+      else {
+        const e = 0.97, c = Math.cos(sk.d), s = Math.sin(sk.d), at = (f, sd) => [sk.x + c * f - s * sd, sk.z + s * f + c * sd], LEG = [0.55, 0.5, 0.38], y = S.y;
+        let p = at(0, 0); put(j++, p[0], y + 0.03, p[1], [0.22, 0.17, 0.1], e, 0.5); // the dark body
+        p = at(-0.26, 0); put(j++, p[0], y + 0.03, p[1], [0.3, 0.22, 0.12], e, 0.3); // its tail end
+        for (let q = 0; q < 4; q++) { const f = q < 2 ? 0.26 : -0.12, sd = (q & 1 ? -1 : 1) * (q < 2 ? 0.34 : 0.4); p = at(f, sd); put(j++, p[0], y + 0.01, p[1], LEG, e, 0.18); } // four pale legs splayed on the water
+        if (sk.ring > 0.01) { p = at(0, 0); put(j++, p[0], y - 0.01, p[1], [1, 1, 1], 0.8 * (1 - sk.ring), 0.5 + 1.6 * sk.ring); } else hide(j++); // the ring it leaves
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
