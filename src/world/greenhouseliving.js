@@ -60,6 +60,7 @@
 // Reduced motion: one still picture.
 // PASS 32 adds (18 more dots): a rare kingfisher (blue back, orange breast, long dark beak) on the fountain rim's east side by day that sits turning its head, dives into the basin, splashes, comes back with a silver fish and gulps it
 // (it is gone at once if she comes close); and four fireflies (a core and a soft halo each) that rise from the south lawn at dusk and after dark, blinking, not in winter or heavy rain. No sound. Reduced motion: one still picture.
+// PASS 40 adds (21 more dots): a rare sparrow that dust-bathes on a bare patch of the south lawn by day (flies in, rocks and flutters in the dust, puffs rise, shakes and flies off; not in rain or with her close) and a rare bat that sleeps upside down under the shed's eave by day, now and then stretching a wing and twitching an ear. No sound. Reduced motion: one still picture.
 // PASS 39 adds (15 more dots; the praying mantis moved onto the lavender's shortest spike, where lime shows against purple, with two more dots for its upper arm and hooked claw tip): a rare grass snake that slides across the south lawn by day (not in winter, heavy rain, or with her close) in an S, olive with a yellow collar and a flicking tongue. No sound. Reduced motion: one still picture.
 // PASS 38 adds (8 more dots; the pass 37 dragonfly redrawn: a bright blue head, a thin four-dot body and four wings spread in an X; the gloves now show in half the walks): a rare praying mantis on the tomato cane by day (not in winter or heavy rain) that sways, turns its head, and now and then strikes with its folded forearms; if she comes close it rears and spreads its arms. No sound. Reduced motion: one still picture.
 // PASS 37 adds (29 more dots): the chrysalis pod redrawn bigger, olive-green with a gold band; a pair of gardener's gloves on the grass on the south lawn with a mouse that pops up out of one cuff, looks about, twitches its nose and ducks back (by day, not in heavy rain, ducks if she comes close); and a rare dragonfly that perches on the seed packet's stick with its wings flat, flicks them, darts off and comes back. No sound. Reduced motion: one still picture.
@@ -81,7 +82,7 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 882; // 15 of pass 39 (a rare grass snake slithering across the south lawn; the mantis moved to the lavender with two more dots);    8 of pass 38 (a praying mantis on the tomato cane);    29 of pass 37 (gardener's gloves with a mouse in the cuff, a dragonfly perching on the seed packet stick);    21 of pass 36 (wing arcs for the hummingbird, a chrysalis that splits and lets out a butterfly, a chick at the birdhouse door);   16 of pass 35 (rare hummingbird at the lavender, a pond skater on the fountain);    24 of pass 34 (cricket 1.5x with legs and feelers, hedgehog with spines and snout, a newt by the fountain);   24 of pass 33 (rare hedgehog drinking at the fountain, cricket chirping on a stone);   18 of pass 32 (rare kingfisher dives at the fountain, fireflies rise from the lawn at dusk);  15 of pass 31 (skep and toad redrawn, grasshopper on the lawn);  46 of pass 30 (bee skep with streaming bees, rare toad under the can, rare robin's nest with a chick);  97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
+export const LIVING_COUNT = 903; // 21 of pass 40 (a sparrow dust-bathing on the south lawn, a bat roosting under the shed eave);     15 of pass 39 (a rare grass snake slithering across the south lawn; the mantis moved to the lavender with two more dots);    8 of pass 38 (a praying mantis on the tomato cane);    29 of pass 37 (gardener's gloves with a mouse in the cuff, a dragonfly perching on the seed packet stick);    21 of pass 36 (wing arcs for the hummingbird, a chrysalis that splits and lets out a butterfly, a chick at the birdhouse door);   16 of pass 35 (rare hummingbird at the lavender, a pond skater on the fountain);    24 of pass 34 (cricket 1.5x with legs and feelers, hedgehog with spines and snout, a newt by the fountain);   24 of pass 33 (rare hedgehog drinking at the fountain, cricket chirping on a stone);   18 of pass 32 (rare kingfisher dives at the fountain, fireflies rise from the lawn at dusk);  15 of pass 31 (skep and toad redrawn, grasshopper on the lawn);  46 of pass 30 (bee skep with streaming bees, rare toad under the can, rare robin's nest with a chick);  97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
 export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
@@ -301,6 +302,26 @@ export const MANTIS = Object.freeze({ cycle: 14, strike: 9, scare: 2.2, x: LAVEN
 // pass 39: a rare grass snake that slides across the south lawn in an S, flicking its tongue; its slots follow the mantis's
 export const SNAKE_AT = MANTIS_AT + MANTIS_DOTS, SNAKE_DOTS = 13;
 export const ROLL_SNAKE = 0.25;
+// pass 40: a rare sparrow dust-bathing on a bare patch of the south lawn, and a rare bat asleep under the shed's eave; slots follow the snake's
+export const DUST_AT = SNAKE_AT + SNAKE_DOTS, DUST_DOTS = 12, ROOST_AT = DUST_AT + DUST_DOTS, ROOST_DOTS = 9;
+export const ROLL_DUST = 0.25, ROLL_ROOST = 0.25;
+export const DUST = Object.freeze({ x: 22.4, z: 26.0, cycle: 30, come: 2.2, bathe: 11.5, go: 13.7, scare: 2.8 });
+export const ROOST = Object.freeze({ x: P.SHED.x + 0.2, z: P.SHED.z + P.SHED.d / 2 + 0.3, y: P.SHED.roof - 0.42, gap: 16 });
+/** the dust-bath's phase: ph 0 away, 1 flying in, 2 bathing, 3 flying off; k 0..1 through it, t seconds into the cycle (still: bathing) */
+export function dustAt(clock, still = false) {
+  const c = DUST, t = still ? 5 : ((clock % c.cycle) + c.cycle) % c.cycle;
+  if (still) return { ph: 2, k: 0.5, t };
+  if (t < c.come) return { ph: 1, k: t / c.come, t };
+  if (t < c.bathe) return { ph: 2, k: (t - c.come) / (c.bathe - c.come), t };
+  if (t < c.go) return { ph: 3, k: (t - c.bathe) / (c.go - c.bathe), t };
+  return { ph: 0, k: 0, t };
+}
+/** the sleeping bat: stretch 0..1 (a wing opens and folds), ear 0..1 (a twitch); still: asleep */
+export function roostAt(clock, still = false) {
+  if (still) return { stretch: 0, ear: 0 };
+  const t = ((clock % ROOST.gap) + ROOST.gap) % ROOST.gap;
+  return { stretch: t > 9 && t < 12.5 ? Math.sin(Math.PI * (t - 9) / 3.5) : 0, ear: Math.sin(clock * 2.3) > 0.92 ? 1 : 0 };
+}
 export const SNAKE = Object.freeze({ x0: 26.6, x1: 31.6, z: 23.2, amp: 0.42, wave: 2.8, cycle: 26, go: 11, seg: 0.21, scare: 2.8 });
 /** the snake's head along its path: x (west to east), a tongue flick 0..1 (short flicks while it moves, a slow one at rest), vis 0..1 (fades at the lawn's two ends); still: lying mid-lawn */
 export function snakeAt(clock, still = false) {
@@ -523,10 +544,12 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const emergeOn = force && force.emerge !== undefined && force.emerge !== null ? !!force.emerge : hash01(visits, 63, SALT) < ROLL_EMERGE;
   const gloveOn = force && force.gloves !== undefined && force.gloves !== null ? !!force.gloves : hash01(visits, 64, SALT) < ROLL_GLOVES;
   const snakeOn = force && force.snake !== undefined && force.snake !== null ? !!force.snake : hash01(visits, 67, SALT) < ROLL_SNAKE;
+  const dustOn = force && force.dust !== undefined && force.dust !== null ? !!force.dust : hash01(visits, 68, SALT) < ROLL_DUST;
+  const roostOn = force && force.roost !== undefined && force.roost !== null ? !!force.roost : hash01(visits, 69, SALT) < ROLL_ROOST;
   const mantisOn = force && force.mantis !== undefined && force.mantis !== null ? !!force.mantis : hash01(visits, 66, SALT) < ROLL_MANTIS;
   const perchOn = force && force.perch !== undefined && force.perch !== null ? !!force.perch : hash01(visits, 65, SALT) < ROLL_PERCH;
   const kingOn = force && force.king !== undefined && force.king !== null ? !!force.king : hash01(visits, 60, SALT) < ROLL_KING;
-  Object.assign(st, { snake: snakeOn, mantis: mantisOn, gloves: gloveOn, perch: perchOn, emerge: emergeOn, wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn, king: kingOn, sip: sipOn, hummer: hummerOn });
+  Object.assign(st, { dust: dustOn, roost: roostOn, snake: snakeOn, mantis: mantisOn, gloves: gloveOn, perch: perchOn, emerge: emergeOn, wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn, king: kingOn, sip: sipOn, hummer: hummerOn });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -1614,6 +1637,43 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         at(1, YL, 0.62); // the yellow collar
         for (let q = 2; q < 10; q++) at(q, q % 2 ? OL : OD, 0.7 - 0.04 * q); // the body, tapering
         at(10, OD, 0.2); // the tail's tip
+      }
+    }
+    // ---- pass 40: a rare sparrow that dust-bathes on a bare patch of the south lawn by day (not in rain or with her close): flies in, rocks and flutters, dust puffs rise, it flies off east; the patch stays (reduced motion: bathing, still)
+    {
+      const D = DUST, du = dustAt(clock, still), e = 0.97, y = 0.1, wet = !still && rain > 0.3, near = !still && cat ? Math.hypot(cat.x - D.x, cat.z - D.z) < D.scare : false;
+      const here = dustOn && (still || (day && !wet));
+      if (!here) { for (let q = 0; q < DUST_DOTS; q++) hide(j++); }
+      else {
+        put(j++, D.x, y - 0.03, D.z, [0.78, 0.66, 0.45], 0.85, 0.66); // the bare patch
+        if (du.ph === 0 || near) { for (let q = 0; q < DUST_DOTS - 1; q++) hide(j++); }
+        else {
+          const rock = du.ph === 2 && !still ? Math.sin(du.t * 7) : 0, a = du.ph === 1 ? 1 - sst(du.k) : du.ph === 3 ? sst(du.k) : 0, fly = du.ph === 2 ? 0 : 1;
+          const bx = D.x + (du.ph === 1 ? -5 : 5) * a + 0.05 * rock, by = y + 0.1 + 1.8 * a + 0.03 * Math.abs(rock), bz = D.z - (du.ph === 1 ? 0.4 : 0.6) * a;
+          const flap = fly ? 0.1 * Math.sin(clock * 40) : 0.12 * Math.abs(rock);
+          put(j++, bx, by, bz, [0.62, 0.45, 0.28], e, 0.48); put(j++, bx + 0.14, by + 0.06 + 0.04 * fly, bz, [0.42, 0.3, 0.2], e, 0.32); put(j++, bx + 0.26, by + 0.04, bz, [0.95, 0.7, 0.2], e, 0.1);
+          if (lite) hide(j++); else put(j++, bx + 0.19, by + 0.1, bz - 0.05, ink, e, 0.05);
+          put(j++, bx - 0.2, by - 0.02 + 0.04 * fly, bz, [0.4, 0.3, 0.22], e, 0.15);
+          put(j++, bx - 0.02, by + 0.06 + flap, bz - 0.1, [0.3, 0.2, 0.12], e, 0.26); put(j++, bx - 0.02, by + 0.06 + flap, bz + 0.1, [0.3, 0.2, 0.12], e, 0.26);
+          for (let q = 0; q < 4; q++) { // dust puffs: rise, spread and fade; one frozen frame in reduced motion
+            const u = du.ph === 2 ? (still ? 0.25 * q + 0.1 : (du.t * 1.6 + q * 0.25) % 1) : 1;
+            if (u >= 1) hide(j++); else put(j++, D.x + (q - 1.5) * 0.18 * (0.4 + u) + 0.08 * Math.sin(du.t * 5 + q), y + 0.12 + 0.4 * u, D.z + 0.12 * (q % 2 - 0.5), [0.95, 0.88, 0.7], 0.6 * (1 - u), 0.16 + 0.2 * u);
+          }
+        }
+      }
+    }
+    // ---- pass 40: a rare bat asleep upside down under the shed's eave by day: wings folded round its body, an ear that twitches, and now and then one wing opens in a stretch (reduced motion: asleep, still)
+    {
+      const R = ROOST, rs = roostAt(clock, still), on = roostOn && (still || day);
+      if (!on) { for (let q = 0; q < ROOST_DOTS; q++) hide(j++); }
+      else {
+        const e = 0.97, BC = [0.28, 0.18, 0.3], st2 = rs.stretch, fx = R.x, y = R.y;
+        put(j++, fx, y, R.z, BC, e, 0.5); // the folded body, a teardrop
+        put(j++, fx, y - 0.42, R.z + 0.02, [0.62, 0.45, 0.5], e, 0.3); // the head, hanging lowest
+        put(j++, fx - 0.08, y - 0.56 + 0.04 * rs.ear, R.z, [0.45, 0.28, 0.35], e, 0.14); put(j++, fx + 0.08, y - 0.56, R.z, [0.45, 0.28, 0.35], e, 0.14); // the ears
+        if (lite) hide(j++); else put(j++, fx, y - 0.4, R.z + 0.14, ink, e, 0.06); // the closed eye
+        put(j++, fx - 0.09, y - 0.12, R.z + 0.04, [0.2, 0.12, 0.22], e, 0.34); put(j++, fx + 0.09 + 0.3 * st2, y - 0.12 - 0.05 * st2, R.z + 0.04, [0.2, 0.12, 0.22], e, 0.34 + 0.1 * st2); // the wings wrapped round
+        put(j++, fx - 0.04, y - 0.28, R.z + 0.04, [0.2, 0.12, 0.22], e, 0.24); put(j++, fx + 0.04 + 0.45 * st2, y - 0.28 - 0.1 * st2, R.z + 0.04, [0.2, 0.12, 0.22], e, 0.24); // the wing tips, meeting below
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
