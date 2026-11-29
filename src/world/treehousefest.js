@@ -147,7 +147,7 @@ function paintFolk(g) { // a villager (pass 14): a ginger cat in a blue coat and
   g.fillStyle = '#c0607a'; g.beginPath(); g.moveTo(61, 52); g.lineTo(67, 52); g.lineTo(64, 56); g.fill(); // the nose
   g.strokeStyle = '#d8822f'; g.lineWidth = 3; for (const x of [58, 64, 70]) { g.beginPath(); g.moveTo(x, 22); g.lineTo(x, 29); g.stroke(); } // forehead stripes
 }
-function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's painted lives): 0 flying squirrel, 1 butterfly open, 2 butterfly folded, 3 hummingbird, 4 caterpillar arched, 5 caterpillar flat, 6 straw hive, 7 bee, 8 jay, 9 envelope, 10 hedgehog walking, 11 hedgehog curled; pass 20: 12 jar by day, 13 jar lit with fireflies, 14 squirrel upright with an acorn, 15 squirrel digging, 16 snail, 17 earth mound; pass 21: 18 dragonfly, 19 tree frog sitting, 20 tree frog with its throat swollen; pass 22: 21 pale moth, wings spread; pass 24: 25 a chickadee, 26 two mice at a stump table with acorn-cap cups, 27 a leaf (pale, tinted by its point), 28 the leaf turned edge-on; pass 25: 29 a cocoa mug with marshmallows on a ledge, 30 a dewy spiderweb, 31 a hooded night walker holding a lantern; pass 26 (row two): 32 a hawk's shadow, 33 and 34 a berry bush (summer, autumn), 35 a twig nest; pass 27: 37 tandem dragonflies, 38 an owlet, 39 the owlet with wings spread; pass 29: 43 a snowflake, 44 a glowing toadstool; pass 28: 40 a far hot-air balloon, 41 and 42 a cardinal (perched, wings up), 36 a bluebird with a twig; pass 23: 22 and 23 a pinwheel on a stake (two turns, a half-step apart), 24 a woodpecker chick in its hole with its beak wide
+function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's painted lives): 0 flying squirrel, 1 butterfly open, 2 butterfly folded, 3 hummingbird, 4 caterpillar arched, 5 caterpillar flat, 6 straw hive, 7 bee, 8 jay, 9 envelope, 10 hedgehog walking, 11 hedgehog curled; pass 20: 12 jar by day, 13 jar lit with fireflies, 14 squirrel upright with an acorn, 15 squirrel digging, 16 snail, 17 earth mound; pass 21: 18 dragonfly, 19 tree frog sitting, 20 tree frog with its throat swollen; pass 22: 21 pale moth, wings spread; pass 24: 25 a chickadee, 26 two mice at a stump table with acorn-cap cups, 27 a leaf (pale, tinted by its point), 28 the leaf turned edge-on; pass 25: 29 a cocoa mug with marshmallows on a ledge, 30 a dewy spiderweb, 31 a hooded night walker holding a lantern; pass 26 (row two): 32 a hawk's shadow, 33 and 34 a berry bush (summer, autumn), 35 a twig nest; pass 27: 37 tandem dragonflies, 38 an owlet, 39 the owlet with wings spread; pass 29: 43 a snowflake, 44 a glowing toadstool; pass 30: 45 a rabbit sitting up, 46 nibbling, 47 mid-leap; pass 28: 40 a far hot-air balloon, 41 and 42 a cardinal (perched, wings up), 36 a bluebird with a twig; pass 23: 22 and 23 a pinwheel on a stake (two turns, a half-step apart), 24 a woodpecker chick in its hole with its beak wide
   g.clearRect(0, 0, 4096, 256); g.lineJoin = 'round'; g.lineCap = 'round';
   const at = (c, fn) => { g.save(); g.translate((c % 32) * 128, (c >> 5) * 128); fn(); g.restore(); };
   const dot = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
@@ -304,6 +304,23 @@ function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's 
     const gr = g.createRadialGradient(64, 82, 4, 64, 82, 60); gr.addColorStop(0, 'rgba(120,255,225,0.6)'); gr.addColorStop(1, 'rgba(120,255,225,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
     blob(() => g.rect(55, 84, 18, 32), '#f2e8c8', '#6a5a3a', 2.4); blob(() => { g.moveTo(24, 90); g.quadraticCurveTo(64, 14, 104, 90); g.closePath(); }, '#2fb8a8', '#0e4a52', 3);
     for (const [x, y, r] of [[48, 68, 6], [70, 56, 7], [86, 76, 5], [60, 80, 4]]) dot(x, y, r, '#e8fff2'); });
+  const bunny = (pose) => { // pass 30: a wild rabbit facing right; a dark rim first so it reads on pale grass and on dark ground. 0 sitting up (ears tall), 1 nibbling (head down), 2 mid-leap (stretched, ears back)
+    const R = '#a98d6e'; const L = '#c9b08c'; const E = '#3a2418';
+    if (pose === 2) {
+      blob(() => g.ellipse(62, 72, 34, 15, -0.12, 0, TAU), R, E, 3); blob(() => g.ellipse(30, 70, 12, 11, 0, 0, TAU), L, E, 2.4); // body, the white-ish tail
+      blob(() => g.ellipse(30, 92, 20, 8, -0.6, 0, TAU), R, E, 3); blob(() => g.ellipse(96, 88, 17, 6.5, 0.5, 0, TAU), R, E, 3); blob(() => g.ellipse(18, 104, 8, 5, -0.3, 0, TAU), L, E, 2); blob(() => g.ellipse(110, 98, 6, 4.5, 0.4, 0, TAU), L, E, 2); // hind and fore legs thrown out, with paws
+      blob(() => g.ellipse(94, 58, 15, 12, 0, 0, TAU), R, E, 3); blob(() => { g.moveTo(88, 50); g.quadraticCurveTo(64, 28, 50, 36); g.quadraticCurveTo(70, 46, 84, 56); g.closePath(); }, L, E, 2.4); // head, one ear laid back
+    } else {
+      const hy = pose ? 88 : 56; const hx = pose ? 94 : 86;
+      blob(() => g.ellipse(58, 88, 30, 26, 0, 0, TAU), R, E, 3); blob(() => g.ellipse(34, 96, 11, 11, 0, 0, TAU), L, E, 2.4); blob(() => g.ellipse(46, 104, 22, 9, 0, 0, TAU), L, E, 2.4); // body, tail puff, the folded hind foot
+      blob(() => g.ellipse(hx - 6, hy + 14, 9, 22, pose ? -0.5 : 0.1, 0, TAU), R, E, 2.4);
+      blob(() => g.ellipse(hx, hy, 17, 14, 0, 0, TAU), R, E, 3);
+      if (pose) { blob(() => g.ellipse(hx - 14, hy - 8, 7, 18, -1.1, 0, TAU), R, E, 2.6); blob(() => g.ellipse(hx - 10, hy - 14, 5, 12, -1.0, 0, TAU), '#d99aa0', '#d99aa0', 1); }
+      else { blob(() => g.ellipse(hx - 8, hy - 26, 7, 22, -0.15, 0, TAU), R, E, 2.6); blob(() => g.ellipse(hx - 8, hy - 26, 3.4, 15, -0.15, 0, TAU), '#d99aa0', '#d99aa0', 1); blob(() => g.ellipse(hx + 4, hy - 24, 6.5, 20, 0.3, 0, TAU), R, E, 2.6); }
+      dot(hx + 17, hy + 3, 3.2, '#c0607a'); dot(hx + 6, hy - 3, 3, '#1a1010'); dot(hx + 7, hy - 4, 1, '#fff'); // nose, eye
+      blob(() => g.ellipse(hx + 4, hy + 20, 7, 5, 0, 0, TAU), L, E, 2); // a fore paw
+    } };
+  at(45, () => bunny(0)); at(46, () => bunny(1)); at(47, () => bunny(2));
 }
 function paintChair(g) {
   g.clearRect(0, 0, 96, 96);
