@@ -20,7 +20,7 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 11, 24]])('pass 30 with the system
   afterEach(() => { vi.useRealTimers(); });
 
   it('the old painted train on the rug is gone from the shader; the moving one stays', () => {
-    for (const k of ['abs(p.y-2.42)', 'vec2(43.,7.)', 'e=d/vec2(1.25,.85)']) expect(STORY_FUNCS.includes(k), k).toBe(false);
+    for (const k of ['e=d/vec2(1.25,.85)', 'th=tm*.45', 'vec3(.95,.1,.08)']) expect(STORY_FUNCS.includes(k), k).toBe(false);
     expect(nooksPlan(0).filter((s) => s.kind === 'trainBoiler').length).toBe(1);
   });
 

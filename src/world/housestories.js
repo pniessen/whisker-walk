@@ -225,6 +225,8 @@ c=M(c,vec3(.9,.5,.15),(E(u,vec2(40.5,3.86),vec2(.065,.05),0.)+D(u,vec2(40.5,3.97
 vec2 g=u-vec2(41.18,3.68);float rr=length(g);
 c=M(c,rr<.057?vec3(.9,.25,.25):rr<.084?vec3(.95,.8,.2):vec3(.3,.5,.9),r*step(g.y,.02)*step(.03,rr)*step(rr,.11));
 c=M(c,vec3(.8,.15,.15),D(u,vec2(39.7,3.92),.012)+D(u,vec2(40.52,4.1),.012)+D(u,vec2(41.18,3.88),.012));}
+if(up&&abs(p.y-2.42)<.05&&abs(p.x-43.)<1.5&&abs(p.z-7.)<1.1){vec2 d=q-vec2(43.,7.);float dd=abs(length(d/vec2(1.22,.92))-1.)*.9,ag=atan(d.y,d.x);
+c=M(c,vec3(.62,.38,.18),(1.-smoothstep(.09,.105,dd))*step(fract(ag*6.),.5));c=M(c,vec3(.9,.92,.97),1.-smoothstep(.014,.026,abs(dd-.055)));}
 if(uNight>0.&&up&&abs(p.y-.55)<.07&&abs(p.x-18.6)<.85&&abs(p.z-3.)<.5){vec2 d=(q-vec2(18.55,3.05))/1.5;float k=smoothstep(.2,.7,uNight),bd=E(d,vec2(0.),vec2(.34,.23)*(1.+.035*sin(tm*1.7)),.25),bl=B(d,vec2(0.,-.01),vec2(.43,.26));
 c=M(c,vec3(.96,.88,.7),bl*k*.92);c=M(c,vec3(.78,.3,.28),(B(d,vec2(0.,-.2),vec2(.43,.025))+B(d,vec2(0.,.17),vec2(.43,.025)))*bl*k);
 c=M(c,vec3(.9,.5,.2),bd*k);c=M(c,vec3(1.,.74,.4),E(d,vec2(-.03,.02),vec2(.22,.12),.25)*bd*k);c=M(c,vec3(.5,.24,.1),(L(d,vec2(-.2,-.1),vec2(.1,.12),.03)+L(d,vec2(-.12,-.15),vec2(.17,.06),.03))*bd*k*.8);
