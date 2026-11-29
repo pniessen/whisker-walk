@@ -20,7 +20,7 @@ export const itemLabel = (kind) => LABELS[kind]?.() ?? '';
 
 const KITTEN_SCALE = 0.3;
 
-function geometry(pos, index) {
+export function geometry(pos, index) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
   g.setIndex(index);
@@ -31,7 +31,7 @@ function geometry(pos, index) {
 }
 
 // A box w x h x d (12 triangles).
-function boxGeo(w, h, d) {
+export function boxGeo(w, h, d) {
   const x = w / 2, y = h / 2, z = d / 2;
   const pos = [-x, -y, -z, x, -y, -z, x, y, -z, -x, y, -z, -x, -y, z, x, -y, z, x, y, z, -x, y, z];
   const index = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 6, 2, 3, 7, 6, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5];
@@ -39,7 +39,7 @@ function boxGeo(w, h, d) {
 }
 
 // A fish-like spindle along x: tips at +-len/2, a ring of `sides` points in the middle, ry tall and rz wide (2 * sides triangles).
-function spindleGeo(len, ry, rz, sides = 6) {
+export function spindleGeo(len, ry, rz, sides = 6) {
   const pos = [-len / 2, 0, 0, len / 2, 0, 0];
   for (let i = 0; i < sides; i++) { const a = (i / sides) * Math.PI * 2; pos.push(0, Math.sin(a) * ry, Math.cos(a) * rz); }
   const index = [];
@@ -48,7 +48,7 @@ function spindleGeo(len, ry, rz, sides = 6) {
 }
 
 // A prism standing on y, `sides` round, radius r, height h, capped (4 * sides triangles).
-function prismGeo(sides, r, h) {
+export function prismGeo(sides, r, h) {
   const pos = [0, -h / 2, 0, 0, h / 2, 0];
   for (let i = 0; i < sides; i++) { const a = (i / sides) * Math.PI * 2; pos.push(Math.cos(a) * r, -h / 2, Math.sin(a) * r); }
   for (let i = 0; i < sides; i++) { const a = (i / sides) * Math.PI * 2; pos.push(Math.cos(a) * r, h / 2, Math.sin(a) * r); }

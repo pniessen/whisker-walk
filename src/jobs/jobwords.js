@@ -13,5 +13,12 @@ export const LINES = Object.freeze({
   'job.item.fish': 'fish',
   'job.item.sea-glass': 'piece of sea glass',
   'job.item.camera': 'camera',
+  // The Docks' three jobs (src/jobs/places/docks.js): one premise on the Ready card, one finish line.
+  'docks.job.sardine.premise': 'Old Salty is hungry, and the fish market is full of sardines.',
+  'docks.job.sardine.finish': "Old Salty purrs. He'll remember that.",
+  'docks.job.key.premise': "A sneaky rat has run off with the old barge's key.",
+  'docks.job.key.finish': 'The barge door swings open. What a cosy surprise!',
+  'docks.job.kitten.premise': 'A kitten is stuck up high, and its mother is calling.',
+  'docks.job.kitten.finish': 'Safe at last! Mother nuzzles her kitten.',
 });
 

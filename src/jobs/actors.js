@@ -77,9 +77,10 @@ function attach(ctx, group) {
 }
 
 // ---- the cat ----------------------------------------------------------------------
-export function createCatActor(ctx, { breed = 'tabby', coat, scale = 1, at, yaw = 0, name } = {}) {
+export function createCatActor(ctx, { breed = 'tabby', coat, scale = 1, at, yaw = 0, name, scars } = {}) {
   const opts = { simple: true };
   if (coat && typeof coat === 'object') opts.style = coat;
+  if (Array.isArray(scars) && scars.length) opts.scars = scars; // scars.js render entries ({ site, stage, side }): a nicked ear, a scratched brow
   const group = buildCat(breed, undefined, opts);
   group.scale.multiplyScalar(scale);
   group.rotation.y = yaw;
