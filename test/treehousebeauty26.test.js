@@ -35,7 +35,7 @@ for (const when of [new Date(2026, 5, 15, 12, 0), new Date(2026, 5, 15, 22, 0), 
 
   it('adds no triangle, mesh or caster; forty slots over thirty-seven cells, a per-point size attribute, two atlas rows', () => {
     const r = measureWithLife(build); expect(r.whole.meshes).toBe(23); expect(r.whole.casters).toBe(1); expect(r.whole.triangles).toBe(60413);
-    const m = mk('high', false, 1, 12.5); const g = art(m).geometry.attributes; expect(g.aCell.count).toBe(44); expect(g.aScale.count).toBe(44); expect(art(m).material.map.image.height).toBe(256); expect(N.ART.cells).toBe(43); expect(m.scene.children.length).toBe(5);
+    const m = mk('high', false, 1, 12.5); const g = art(m).geometry.attributes; expect(g.aCell.count).toBe(56); expect(g.aScale.count).toBe(56); expect(art(m).material.map.image.height).toBe(256); expect(N.ART.cells).toBe(45); expect(m.scene.children.length).toBe(5);
     expect(art(m).material.map.isDataTexture).toBeFalsy(); expect(art(m).material.blending).toBe(THREE.NormalBlending); expect(art(m).castShadow).toBe(false);
   });
 
