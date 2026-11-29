@@ -47,7 +47,7 @@ export function createSlots22(i, rung, h) {
       if (!n) return;
       const sun = (1 - day.night) * (1 - Math.min(1, rain * 1.6)); const w = sst((sun - 0.4) / 0.3); if (w < 0.02) return;
       const k = mo ? kingAt(t % V22.every) : { a: 1, drop: 0 }; const a = w * k.a; if (a < 0.02) return;
-      const sz = 2.1 * (1 - 0.35 * k.drop); put(i, V22.x, g(V22.x, V22.z) + V22.perch + 0.5 * sz - 0.55 * k.drop, V22.z, sz, Math.min(0.97, a), CELL22.kingfisher, 1);
+      const sz = 2.75 * (1 - 0.35 * k.drop); put(i, V22.x, g(V22.x, V22.z) + V22.perch + 0.5 * sz - 0.55 * k.drop, V22.z, sz, Math.min(0.97, a), CELL22.kingfisher, 1);
     },
   };
 }
