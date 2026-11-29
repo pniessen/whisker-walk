@@ -33,7 +33,7 @@ for (const when of [new Date(2026, 5, 15, 12, 0), new Date(2026, 5, 15, 22, 0), 
 
   it('adds no triangle, mesh or caster; one art Points of twenty-four slots', () => {
     const r = measureWithLife(build); expect(r.whole.meshes).toBe(23); expect(r.whole.casters).toBe(1); expect(r.whole.triangles).toBe(60413);
-    const m = mk('high', false, 1, 12.5); expect(art(m).geometry.attributes.aCell.count).toBe(42); expect(N.ART.pinw).toBe(22); expect(N.ART.chick).toBe(23); expect(m.scene.children.length).toBe(5);
+    const m = mk('high', false, 1, 12.5); expect(art(m).geometry.attributes.aCell.count).toBe(44); expect(N.ART.pinw).toBe(22); expect(N.ART.chick).toBe(23); expect(m.scene.children.length).toBe(5);
   });
 
   it('the pinwheel turns by day (both cells), also on lite, not at night, not in reduced motion', () => {
