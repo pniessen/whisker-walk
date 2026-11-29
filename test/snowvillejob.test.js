@@ -13,6 +13,7 @@ stubCanvasDocument();
 
 const { createProgression, CATALOG, sanitizeSave } = await import('../src/progression.js');
 const { mergeSaves, useSaveTools } = await import('../src/catmerge.js');
+const { mergeJobs } = await import('../src/jobs/jobsave.js');
 const { mergeColony } = await import('../src/colony.js');
 const { mergeUsage } = await import('../src/usage.js');
 const { sanitizeMarks, MARK_AREAS } = await import('../src/marks.js');
@@ -34,7 +35,7 @@ const { renderJournalHtml } = await import('../src/journal.js');
 const { setSnowville } = await import('../src/snowvilleflag.js');
 const { isWalkableAt } = await import('../src/player.js');
 
-useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const B = P.SNOWVILLE_BOUNDS;
 

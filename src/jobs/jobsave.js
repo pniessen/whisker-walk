@@ -30,8 +30,10 @@ export function sanitizeJobs(v) {
 export function mergeJobs(L, C) {
   const done = { ...C.done };
   for (const id of Object.keys(L.done)) done[id] = Math.max(L.done[id], done[id] ?? 0);
+  const last = {};
+  for (const p of JOB_PLACES) last[p] = L.last[p] || C.last[p]; // local's if it has one, else the cloud's
   return sanitizeJobs({
-    last: L.last,
+    last,
     done,
     album: { docks: L.album.docks | C.album.docks, woods: L.album.woods | C.album.woods },
   });
@@ -41,9 +43,10 @@ const lowestUnset = (bits) => { for (let i = 0; i < 12; i++) if (!(bits & (1 << 
 
 // A job was finished: counts it, remembers it as the place's last, adds the next postcard. Pays nothing itself. -> { first }
 export function recordJobDone(progression, jobId, place) {
+  if (typeof jobId !== 'string' || !JOB_ID_RE.test(jobId)) return { first: false };
   const s = progression.state;
   const jobs = sanitizeJobs(s.jobs);
-  const first = !jobs.done[jobId];
+  const first = !Object.hasOwn(jobs.done, jobId);
   jobs.done[jobId] = Math.min(MAX_COUNT, (jobs.done[jobId] ?? 0) + 1);
   if (JOB_PLACES.includes(place)) jobs.last[place] = jobId;
   if (place === 'reef') s.reef = { ...(s.reef ?? {}), album: lowestUnset(s.reef?.album ?? 0) };

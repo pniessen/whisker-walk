@@ -20,6 +20,7 @@ import { mergeUsage } from '../usage.js';
 import { sanitizeMarks, MARK_AREAS } from '../marks.js';
 import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../customcats.js';
 import { OUTFIT_IDS, sameWear } from '../outfits.js';
+import { mergeJobs } from '../jobs/jobsave.js';
 
 // A toast surface that stays visible on the home base screen (unlike
 // #hud, which is display:none whenever no walk is in progress) — cloud
@@ -235,7 +236,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
   let catLoad = null;
   function runCat(kind) {
     catLoad ??= loadCatSync().then((m) => m.createCatSync({
-      tools: { CATALOG, sanitizeSave, note, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear }, storage, getCloud: saveCloud, readLink: readCloudLink, progression,
+      tools: { CATALOG, sanitizeSave, note, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs }, storage, getCloud: saveCloud, readLink: readCloudLink, progression,
       compose: composeCloudPayload, atHome, toast: cloudToast, onApplied,
       setStatus: (s) => { catState = s; try { onCatStatus(s); } catch { /* the sheet is only a view */ } },
     }));

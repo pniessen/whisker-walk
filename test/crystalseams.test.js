@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { crystalOn, setCrystal } from '../src/crystalflag.js';
 import { createProgression, sanitizeSave, JOURNAL_TYPES, freshStateKeys, CATALOG, SAVE_KEY } from '../src/progression.js';
 import { mergeSaves, MERGE_RULES, trimBase, useSaveTools } from '../src/catmerge.js';
+import { mergeJobs } from '../src/jobs/jobsave.js';
 import { mergeColony } from '../src/colony.js';
 import { mergeUsage } from '../src/usage.js';
 import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
@@ -24,7 +25,7 @@ import { createGoals } from '../src/goals.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { memoryStorage } from './helpers/storage.js';
 
-useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 const fresh = (over = {}) => sanitizeSave({ version: 4, ...over });
 const read = (f) => readFileSync(f, 'utf8');
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sanitizeJobs, freshJobs, recordJobDone } from '../src/jobs/jobsave.js';
+import { sanitizeJobs, freshJobs, recordJobDone, mergeJobs } from '../src/jobs/jobsave.js';
 import { sanitizeSave, createProgression, freshStateKeys } from '../src/progression.js';
 import { mergeSaves, useSaveTools, BASE_KEYS, MERGE_RULES } from '../src/catmerge.js';
 import { CATALOG } from '../src/progression.js';
@@ -11,7 +11,7 @@ import { OUTFIT_IDS, sameWear } from '../src/outfits.js';
 import { AWARDS } from '../src/discoveries.js';
 import { memoryStorage } from './helpers/storage.js';
 
-useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 const good = { last: { docks: 'docks-lost-kitten', reef: '', woods: 'woods-berry' }, done: { 'docks-lost-kitten': 3 }, album: { docks: 5, woods: 1 } };
 
 describe('sanitizeJobs', () => {
@@ -53,6 +53,12 @@ describe('merge', () => {
     expect(j.album).toEqual({ docks: 3, woods: 8 });
     expect(j.last.docks).toBe('docks-a');
   });
+  it('last falls back to the cloud when the local place is empty', () => {
+    const local = sanitizeSave({ version: 4, jobs: { last: { docks: 'docks-a' } } });
+    const cloud = sanitizeSave({ version: 4, jobs: { last: { docks: 'docks-c', woods: 'woods-q' } } });
+    const j = mergeSaves({ local, cloud }).save.jobs;
+    expect(j.last).toEqual({ docks: 'docks-a', reef: '', woods: 'woods-q' });
+  });
 });
 
 describe('awards', () => {
@@ -79,6 +85,11 @@ describe('recordJobDone', () => {
     expect(p.state.reef.album).toBe(0b111);
     expect(p.state.jobs.album).toEqual({ docks: 0, woods: 0 });
     expect(p.state.jobs.last.reef).toBe('reef-x');
+  });
+  it('refuses a bad job id and changes nothing', () => {
+    const p = make();
+    for (const bad of ['', 'nope', 'Docks-A', '__proto__', null, 7]) expect(recordJobDone(p, bad, 'docks')).toEqual({ first: false });
+    expect(p.state.jobs).toEqual(freshJobs());
   });
   it('persists and pays no points', () => {
     const p = make(); const before = p.state.points;

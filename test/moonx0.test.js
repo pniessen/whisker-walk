@@ -10,12 +10,13 @@ import { withOffWords, bannedIn } from './helpers/offwords.js';
 
 const { sanitizeSave, JOURNAL_TYPES, CATALOG, moonRelay } = await import('../src/progression.js');
 const { mergeSaves, useSaveTools } = await import('../src/catmerge.js');
+const { mergeJobs } = await import('../src/jobs/jobsave.js');
 const { mergeColony } = await import('../src/colony.js');
 const { mergeUsage } = await import('../src/usage.js');
 const { sanitizeMarks, MARK_AREAS } = await import('../src/marks.js');
 const { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } = await import('../src/customcats.js');
 const { OUTFIT_IDS, sameWear } = await import('../src/outfits.js');
-useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 const { phrase } = await import('../src/clanphrases.js');
 const { MOON_WING_PAGES, MOON_PAGE_WORDS, MOON_HINTS, WING_LIVE, wingPageShown } = await import('../src/moonpages.js');
 const { GOLD_MICE, KNOWN_GOLD, goldForEdition } = await import('../src/goldmice.js');

@@ -10,6 +10,7 @@ import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { isWalkableAt } from '../src/player.js';
 import { sanitizeSave, CATALOG } from '../src/progression.js';
 import { mergeSaves, useSaveTools } from '../src/catmerge.js';
+import { mergeJobs } from '../src/jobs/jobsave.js';
 import { mergeColony } from '../src/colony.js';
 import { mergeUsage } from '../src/usage.js';
 import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
@@ -19,7 +20,7 @@ import { createDiscoveryLog, AWARDS } from '../src/discoveries.js';
 import { buildCat } from '../src/cat/model.js';
 
 stubCanvasDocument();
-useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 const { build } = await import('../src/world/reef.js');
 const P = await import('../src/world/reefplan.js');
 const W = await import('../src/world/reefwreckplan.js');

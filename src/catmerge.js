@@ -18,12 +18,12 @@
 // in by the caller (cloudsync.js), not imported: this file is a lazy chunk, and
 // a lazy chunk that imports several start-up modules makes the bundler split
 // the start-up code into more files (about 1 kB gzipped more to download).
-import { mergeJobs } from './jobs/jobsave.js'; // already in the start-up bundle (progression.js uses it)
 let T = null;
 export function useSaveTools(t) { T = t; }
 const CATALOG = new Proxy({}, { get: (_t, k) => T.CATALOG[k] });
 const sanitizeSave = (v) => T.sanitizeSave(v);
 const sameWear = (a, b) => T.sameWear(a, b);
+const mergeJobs = (a, b) => T.mergeJobs(a, b);
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);

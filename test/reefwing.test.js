@@ -14,6 +14,7 @@ import { createHousewarming, PEARL_ID } from '../src/world/reefhouse.js';
 import { build } from '../src/world/reef.js';
 import { sanitizeSave, createProgression, CATALOG } from '../src/progression.js';
 import { mergeSaves, useSaveTools } from '../src/catmerge.js';
+import { mergeJobs } from '../src/jobs/jobsave.js';
 import { mergeColony } from '../src/colony.js';
 import { mergeUsage } from '../src/usage.js';
 import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
@@ -141,7 +142,7 @@ describe('steps 4 to 7 of the pure machine', () => {
     }
     const L = { version: 4, reef: { step: 4, shells: 7, album: 1 } };
     const C = { version: 4, reef: { step: 6, shells: 7, album: 2 } };
-    useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+    useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
     const m = mergeSaves({ local: sanitizeSave(L), cloud: sanitizeSave(C) }).save;
     expect(m.reef).toMatchObject({ step: 6, shells: 7, album: 3 });
     for (let s = 0; s <= 7; s++) expect(M.normalize({ step: s }).shells).toBe(M.SHELLS_AT[s]);
