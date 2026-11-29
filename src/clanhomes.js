@@ -26,9 +26,11 @@
 // an entry in TRUCE_AREAS.
 import { words, inEachWordSet } from './wordset.js';
 import { phrase } from './clanphrases.js';
+/** @typedef {import('./types/save.js').ClanHome} ClanHome */
 
 const row = (neighbours, pickable) => Object.freeze({ neighbours: Object.freeze(neighbours), pickable });
 
+/** @type {Readonly<Record<string, ClanHome>>} */
 export const HOMES = Object.freeze({
   woods: row(['moor', 'river'], true),
   river: row(['pines', 'woods'], true),

@@ -24,6 +24,7 @@
 // few lines. Nothing takes paws, progress or a cat away.
 import { RANK_KEYS, SET_SHAPE } from './wordids.js';
 import { rankShown, wordRule, words } from './wordset.js';
+/** @typedef {import('./types/save.js').CatRole} CatRole */
 
 // ---- the ONE table of numbers (change thresholds here and nowhere else) ------
 export const ROLE_RULES = Object.freeze({
@@ -84,6 +85,7 @@ const PREFIX_COUNT = SET_SHAPE.PREFIXES.length;
 export const DEFAULT_ROLE = Object.freeze({ born: 0, pick: null, stem: null, seen: 0 });
 
 // Any input -> a whole, trusted catRole. Total: junk gives the default.
+/** @param {unknown} v @returns {CatRole} */
 export function sanitizeCatRole(v) {
   if (!isObj(v)) return DEFAULT_ROLE;
   const stem = own(v, 'stem');
@@ -96,11 +98,13 @@ export function sanitizeCatRole(v) {
   };
 }
 
+/** @param {CatRole} r @returns {boolean} */
 export function isDefaultRole(r) {
   return r.born === 0 && r.pick === null && r.stem === null && r.seen === 0;
 }
 
 // The walks of a save: every area's count added up (junk counts as 0).
+/** @param {unknown} walks @returns {number} */
 export function totalWalks(walks) {
   if (!isObj(walks)) return 0;
   let n = 0;
@@ -112,6 +116,7 @@ export function totalWalks(walks) {
 }
 
 // This cat's own walks: the save's total less the total when she was made.
+/** @param {unknown} total @param {unknown} role @returns {number} */
 export function catWalks(total, role) {
   const t = typeof total === 'number' && Number.isFinite(total) && total > 0 ? Math.floor(total) : 0;
   return Math.max(0, t - sanitizeCatRole(role).born);
@@ -155,7 +160,7 @@ export function walksToGo(role, walks) {
 export function pickableRoles(facts) {
   const f = isObj(facts) ? facts : {};
   return PICK_ROLES.filter((id) => {
-    const rule = /** @type {any} */ (ROLE_RULES.picks[id]);
+    const rule = /** @type {{ walks: number, homeGroup?: boolean, adopted?: boolean }} */ (ROLE_RULES.picks[id]);
     return rankShown(id) === id
       && walksToGo(id, f.walks) === 0
       && (!rule.homeGroup || f.homeGroup === true)

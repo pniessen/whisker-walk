@@ -1,6 +1,9 @@
 // The visit schedule: which visits are milestones, and what each one wins.
 // Pure and import-free so progression.js can use it.
 
+/** @typedef {import('./types/save.js').VisitStyle} VisitStyle */
+/** @typedef {import('./types/save.js').VisitPrize} VisitPrize */
+
 // Award order: milestone index 0..9 (visits 1, 5, 10, 20 ... 80).
 export const VISIT_PRIZES = Object.freeze([
   'partycrown', 'confetticape', 'starshades', 'leafcrown', 'balloonbunch',
@@ -31,12 +34,14 @@ export function latestMilestoneUpTo(n) {
 }
 
 // Visit 1 is the cat greeting (C); after that A, B, C take turns.
+/** @param {number} index @returns {VisitStyle} */
 export function styleFor(index) {
   if (index === 0) return 'C';
-  return ['A', 'B', 'C'][(index - 1) % 3];
+  return /** @type {VisitStyle} */ (['A', 'B', 'C'][(index - 1) % 3]);
 }
 
 // Each prize is won once; after that the list cycles through ones already owned.
+/** @param {number} index @returns {VisitPrize} */
 export function prizeFor(index) {
   return { id: VISIT_PRIZES[index % VISIT_PRIZES.length], isNew: index < VISIT_PRIZES.length };
 }

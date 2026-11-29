@@ -15,6 +15,15 @@ import { CODE_ALPHABET } from './codealphabet.js';
 import { note } from './diagnostics.js';
 import { IS_FAMILY } from './familyflag.js';
 
+/** @typedef {import('./types/net.js').PresenceProfile} PresenceProfile */
+/** @typedef {import('./types/net.js').Transport} Transport */
+/** @typedef {import('./types/net.js').Net} Net */
+/** @typedef {import('./types/net.js').NetOptions} NetOptions */
+/** @typedef {import('./types/net.js').TokenBucket} TokenBucket */
+/** @typedef {import('./types/net.js').RateLimit} RateLimit */
+/** @typedef {import('./types/net.js').RateLimits} RateLimits */
+/** @typedef {import('./types/net.js').FakeHub} FakeHub */
+
 const ROOM_CODE_ALPHABET = CODE_ALPHABET; // no I/O/0/1
 const MAX_MESSAGE_BYTES = 2048;
 
@@ -35,6 +44,7 @@ export const MAX_ROOM_CATS = 4;
 //          pick-up, a dig) or a fixed pair (border-cross resend); a few a
 //          second at the very most.
 //   chat   the sender's own 1.5 s cooldown (walk.js sendGate): under 1/s.
+/** @type {RateLimits} */
 export const RATE_LIMITS = {
   state: { burst: 24, perSec: 16 },
   meow: { burst: 12, perSec: 6 },
@@ -132,6 +142,11 @@ export function safeRemoteBreed(raw, fallback = 'cat') {
 // createTokenBucket({ burst, perSec }, now) -> { take(key) → boolean }
 // One bucket per key (a sender's id): it starts full and refills at perSec.
 // take() spends a token, false when empty. forget(key) drops a key's bucket.
+/**
+ * @param {RateLimit} limit
+ * @param {() => number} [now]
+ * @returns {TokenBucket}
+ */
 export function createTokenBucket({ burst, perSec }, now = defaultClock) {
   const buckets = new Map(); // key -> { tokens, at }
   return {
@@ -166,6 +181,11 @@ function defaultClock() {
 // string id and repeat ids are dropped. If I am not among them I am still
 // listed for myself (my own cat is never hidden from me), but nobody else's
 // device counts me.
+/**
+ * @param {PresenceProfile[]} list
+ * @param {string | null} [selfId]
+ * @returns {PresenceProfile[]}
+ */
 export function capRoster(list, selfId) {
   const seen = new Set();
   const clean = [];
@@ -249,7 +269,12 @@ function sortRoster(list) {
 // its id is in the capped roster (a cat this device is showing), and each id
 // gets its own rate limit. Both are computed from shared presence, so every
 // device drops the same messages.
-export function createNet(transport, { now = defaultClock } = /** @type {any} */ ({})) {
+/**
+ * @param {Transport} transport
+ * @param {NetOptions} [opts]
+ * @returns {Net}
+ */
+export function createNet(transport, { now = defaultClock } = /** @type {NetOptions} */ ({})) {
   let selfId = null;
   let roster = [];
   let members = new Set(); // ids in the capped roster
@@ -408,6 +433,7 @@ export function createNet(transport, { now = defaultClock } = /** @type {any} */
  * that's createNet's job, and testing through the fake hub is what proves
  * createNet does it without relying on transport cooperation.
  */
+/** @returns {FakeHub} */
 export function createFakeHub() {
   const rooms = new Map(); // code -> Map(playerId -> { profile, handlers })
 
@@ -519,6 +545,11 @@ export async function getSupabaseClient(url, key) {
  * This path is intentionally thin — no validation, no host logic, no roster
  * sorting — all of that lives in createNet. It's exercised against a live
  * Supabase project in Task 6, not by unit tests here.
+ */
+/**
+ * @param {string} url
+ * @param {string} key
+ * @returns {Transport}
  */
 export function createSupabaseTransport(url, key) {
   let client = null;
