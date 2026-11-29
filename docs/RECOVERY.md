@@ -26,7 +26,10 @@ The project is on the Pro plan. As far as the documentation says (check the curr
 
 That covers "someone ran a bad query yesterday". It does **not** cover: the project being deleted or suspended, the account being locked, or a backup you need that is older than the window. For those, keep your own copy (next section).
 
-## Your own offline copy
+## Your own offline copy (optional; the owner has chosen not to keep one)
+
+**Decision, 2026-11-29:** the owner does not intend to take offline dumps regularly. The accepted risk: if the Supabase project or account were lost, the cloud saves, friend links and shared colonies would be gone (devices keep their own saves, because the game is offline-first, and an empty backend can be rebuilt from `supabase/migrations`). What covers the likely problems instead is the daily backups above (about 7 days, restorable in place or into a new project). The cheap extra step is a second member on the Supabase organization, so one lost login is not the end. The script below stays in the repo for anyone who wants a copy, or for a one-off before a risky change.
+
 
 `scripts/backup-cloud.sh` writes an encrypted dump **outside the repository**, to `~/whisker-walk-backups/` by default. Why outside and encrypted: this repository is public, so its workflow artifacts and logs are public too, and the data is children's saves. Never commit a dump, never attach one to an issue, never make a workflow that uploads one.
 
