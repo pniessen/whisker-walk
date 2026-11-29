@@ -8,6 +8,7 @@ import { buildCat } from '../../src/cat/model.js';
 import { animateCat } from '../../src/cat/animator.js';
 import { aimHead } from '../../src/cat/headaim.js';
 import { buildCritter } from '../../src/critters.js';
+import { litMaterial } from '../../src/render/materials.js';
 import { recordJobDone } from '../../src/jobs/jobsave.js';
 
 // The three.js members the real walk hands the jobs chunk (JOB_THREE in src/game/walk.js), read from its source so a test can never
@@ -21,6 +22,6 @@ export function jobThreeMembers() {
 const THREE = Object.fromEntries(jobThreeMembers().map((k) => [k, THREE_ALL[k]]));
 
 export function installJobTools() {
-  useJobTools({ THREE, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, recordJobDone });
+  useJobTools({ THREE, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone });
 }
 installJobTools();

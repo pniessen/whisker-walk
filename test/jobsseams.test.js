@@ -243,3 +243,31 @@ describe('reach holding, live', () => {
     expect(r.items.take).not.toHaveBeenCalled();
   });
 });
+
+describe('item meshes are lit and have normals', () => {
+  it('every part uses a lit (standard) material over a geometry with normals; a grab step\'s second step builds no second drawing', async () => {
+    const { buildItemMesh } = await import('../src/jobs/itemmeshes.js');
+    const { ITEM_KINDS } = await import('../src/jobs/recipe.js');
+    for (const kind of ITEM_KINDS.filter((k) => k !== 'kitten')) {
+      buildItemMesh(kind).traverse((o) => {
+        if (!o.isMesh) return;
+        expect(o.material.isMeshStandardMaterial, kind).toBe(true);
+        expect(o.geometry.attributes.normal?.count, kind).toBe(o.geometry.attributes.position.count);
+      });
+    }
+    // a second step for an item already in the world builds no drawing; one built but not taken is freed
+    const r0 = JSON.parse(JSON.stringify(TEST_RECIPES.carry));
+    r0.steps[1] = { ...r0.steps[1], grab: true, autoDrop: undefined };
+    r0.steps.splice(2, 0, { ...JSON.parse(JSON.stringify(TEST_RECIPES.carry.steps[1])), where: { x: 20, z: 0, r: 2 }, handoff: { sight: 'a small light', at: { x: 20, z: 0 } }, beacon: { sight: 'a small light', at: { x: 20, z: 0 } }, notice: { x: 20, y: 0.5, z: 0 }, autoDrop: true });
+    const r = rig(r0);
+    r.items.list = [];
+    r.items.addHidden.mockImplementation((c) => { r.items.added.push(c); if (!r.items.list.some((i) => i.id === c.id)) r.items.list.push({ id: c.id, mesh: c.mesh }); return r.items.list.find((i) => i.id === c.id); });
+    toMiddle(r);
+    r.session.carry.mouth.held = { id: 'test-ball', job: true };
+    r.frame();
+    expect(r.job.run.index).toBe(2);
+    expect(r.items.addHidden).toHaveBeenCalledTimes(2);
+    expect(r.items.addHidden.mock.calls[0][0].mesh.isObject3D).toBe(true);
+    expect(r.items.addHidden.mock.calls[1][0].mesh).toBeUndefined();
+  });
+});

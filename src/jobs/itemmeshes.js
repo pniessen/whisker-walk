@@ -2,9 +2,9 @@
 // PLACE JOBS: WHAT A CARRIED JOB ITEM LOOKS LIKE (seams S1, item 6). Lazy jobs chunk only.
 // buildItemMesh(kind) -> a small prebuilt Object3D (origin at its middle) handed to carryables.addHidden({ mesh }); itemLabel(kind) -> the plain
 // string the carry prompts say ("E — pick up the sardine"). kinds = recipe.js's ITEM_KINDS. Each mesh is low-poly (300 triangles at most; the
-// kitten is a whole small cat), lit by nothing (basic material) and casts no shadow. Only the three.js members walk.js hands the chunk are used.
+// kitten is a whole small cat), lit like the world (the walk's litMaterial; flat normals) and casts no shadow. Only the three.js members walk.js hands the chunk are used.
 // =============================================================================
-import { THREE, buildCat, phrase } from './tools.js';
+import { THREE, buildCat, litMaterial, phrase } from './tools.js';
 
 // One literal phrase() call per id (the phrase-table guard reads them); the lines live in jobwords.js.
 const LABELS = {
@@ -24,7 +24,10 @@ function geometry(pos, index) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
   g.setIndex(index);
-  return g;
+  const flat = g.toNonIndexed(); // one normal per face: the low-poly look, and a lit material has something to shade
+  g.dispose();
+  flat.computeVertexNormals();
+  return flat;
 }
 
 // A box w x h x d (12 triangles).
@@ -58,7 +61,7 @@ function prismGeo(sides, r, h) {
 }
 
 function part(group, geo, color, { at = [0, 0, 0], rot = [0, 0, 0], opacity = 1 } = {}) {
-  const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(color), transparent: opacity < 1, opacity });
+  const mat = litMaterial(color, opacity < 1 ? { transparent: true, opacity } : {});
   const m = new THREE.Mesh(geo, mat);
   m.position.set(...at);
   m.rotation.set(...rot);

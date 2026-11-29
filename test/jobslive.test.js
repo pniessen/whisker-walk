@@ -280,7 +280,9 @@ describe('startJob', () => {
     expect(r.job.snapshot()).toEqual({ id: 'test-ball', done: true });
     r.job.dispose();
     const again = rig({ saved: { id: 'test-ball', done: true } });
-    expect(again.job).toBeNull();
+    expect(again.job.active).toBe(false); // a finished stand-in, not a job
+    expect(again.job.snapshot()).toEqual({ id: 'test-ball', done: true }); // a second interruption keeps it finished
+    again.job.update(0.1, 1); again.job.dispose();
     expect(again.awarded).toEqual([]);
     expect(scene.children.length).toBe(base);
   });

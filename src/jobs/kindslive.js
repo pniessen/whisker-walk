@@ -167,8 +167,14 @@ function enterItem(k, step, h, id) {
   h.itemId = id;
   const at = step.itemAt;
   if (!items?.addHidden || !id || !at) return;
-  items.addHidden({ id, kind: step.itemKind, x: at.x, z: at.z, label: itemLabel(step.itemKind), mesh: buildItemMesh(step.itemKind) });
+  const exists = items.list?.some((it) => it.id === id); // already in the world (a grab step's item): no second drawing
+  const mesh = exists ? undefined : buildItemMesh(step.itemKind);
+  const made = items.addHidden({ id, kind: step.itemKind, x: at.x, z: at.z, label: itemLabel(step.itemKind), mesh });
+  if (mesh && made && made.mesh !== mesh) freeMesh(mesh); // built but not used
   if (!heldNow(k, id)) items.placeAt?.(id, at.x, at.z);
+}
+function freeMesh(root) {
+  root.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? [].concat(o.material) : []) m.dispose?.(); });
 }
 const carry = {
   enter(k, step, i, h) { enterItem(k, step, h, step.item); },

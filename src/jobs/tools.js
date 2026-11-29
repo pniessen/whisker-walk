@@ -16,6 +16,7 @@ export const buildCat = (...a) => T.buildCat(...a);
 export const animateCat = (...a) => T.animateCat(...a);
 export const aimHead = (...a) => T.aimHead(...a);
 export const buildCritter = (...a) => T.buildCritter(...a);
+export const litMaterial = (...a) => T.litMaterial(...a);
 export const recordJobDone = (...a) => T.recordJobDone(...a);
 
 // A copy of src/rng.js's mulberry32 (same numbers), so the chunk does not import it.

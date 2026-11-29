@@ -685,7 +685,7 @@ export function createWalkLifecycle({
     if (!jobsOn() || jobsMod) return null;
     const plan = lessonFor(progression.state, { areaId, room: inRoom, resume: null, hasCamp: !!campLayout(areaId) });
     if (!jobsApply({ areaId, isDen: areaId === 'den', lesson: plan, roomCaps: inRoom && jobsAgreed(getPendingRoom()?.roster, pid, growOn()), reefStep: progression.state.reef?.step ?? 0, roomSeed: inRoom ? 0 : undefined })) return null;
-    jobsLoad ??= import('../jobs/index.js').then((m) => { m.useJobTools({ THREE: JOB_THREE, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, recordJobDone }); jobsMod = m; }, (err) => { jobsLoad = null; note('area', err); });
+    jobsLoad ??= import('../jobs/index.js').then((m) => { m.useJobTools({ THREE: JOB_THREE, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone }); jobsMod = m; }, (err) => { jobsLoad = null; note('area', err); });
     return jobsLoad;
   }
   // Every startWalk counts itself, so a walk-on's moment can tell whether a
