@@ -76,7 +76,7 @@ describe('lighthouse sound beds', () => {
     expect(made).toEqual([]);
     const s = createLighthouseSound(mk(false));
     s.beds(1, { x: 30, y: 0, z: 30 });
-    expect(made.filter((v) => typeof v === 'number').length).toBe(3);
+    expect(made.filter((v) => typeof v === 'number').length).toBe(4);
     expect(Math.max(...made.filter((v) => typeof v === 'number'))).toBeLessThanOrEqual(BEDS.surf);
     createLighthouseSound(null).beds(1, { x: 0, y: 0, z: 0 });
     s.dispose();
