@@ -18,12 +18,12 @@ The fix: **every walk in a place deals one job that only that place can give —
 
 A walk at the Docks, told from the kid's side:
 
-1. The Ready card shows today's job in one line, the **premise**: *"Lord Lantern is hungry, and the fish market is full of sardines."* Tapping Start plays a 3-second **glimpse**: the camera drifts past the crane where Lord Lantern sits, then over the fish market, then settles behind the cat. Now the kid knows *where it ends* before working out *how*.
+1. The Ready card shows today's job in one line, the **premise**: *"Old Salty is hungry, and the fish market is full of sardines."* Tapping Start plays a 3-second **glimpse**: the camera drifts past the crane where Lord Lantern sits, then over the fish market, then settles behind the cat. Now the kid knows *where it ends* before working out *how*.
 2. The goals box is now the job: the premise as its heading and four numbered blanks (①○ ②○ ③○ ④○). Each blank fills with a small picture when that step is done. No instructions.
-3. Gulls wheel over the fish-market roof; a faint smell-puff drifts from it; Lord Lantern's head follows the market. The kid walks over.
+3. Gulls wheel over the fish-market roof; a faint smell-puff drifts from it; Old Salty's head follows the market. The kid walks over.
 4. At the shed the fishmonger stands by the sardine crate, turning his head on a slow rhythm. When he's about to turn, he lifts his chin first. Stacked crates and a barrow make hiding places. The kid creeps (stalk), waits for the turn, slips behind the crates. If he spots her: he stamps and shoos, she hops back to the last crate she hid behind, nothing lost. She tries again.
-5. She has the sardine in her mouth. Lord Lantern stands up on the crane and calls (the sound comes from his direction). She climbs the crane's crates and container, four hops, and drops the sardine at his paws.
-6. Finish: a 3-second scene (he eats, purrs, gives her a slow blink), one line (*"Lord Lantern purrs. He'll remember that."*), the reward, and a postcard for the place's album.
+5. She has the sardine in her mouth. Old Salty stands up on the crane and calls (the sound comes from his direction). She climbs the crane's crates and container, four hops, and drops the sardine at his paws.
+6. Finish: a 3-second scene (he eats, purrs, gives her a slow blink), one line (*"Old Salty purrs. He'll remember that."*), the reward, and a postcard for the place's album.
 
 **No text appears between the premise and the finish.** If she had stood around confused, her cat would have pricked its ears and turned its head toward the market, then the gulls would have got louder, then the cat would have taken a few steps toward the shed and looked back at her. Only if she *asked* (sniff key / tap the job row) would a scent trail have appeared.
 
@@ -100,7 +100,7 @@ A **job** is a recipe (plain data, one file per place):
 {
   id: 'docks-sardine',
   place: 'docks',
-  icon: 'lordlantern',          // picture on the goal row and card
+  icon: 'oldsalty',             // picture on the job box and Ready card
   premise: 'docks.job.sardine.premise',   // ONE line, phrase id
   finish:  'docks.job.sardine.finish',    // ONE line, phrase id
   glimpse: [ {x,y,z,lookAt}, ... ],       // 2-3 camera stops, ends at the goal
@@ -172,10 +172,12 @@ Nine jobs. Coordinates are from the recon (x east, z south). Exact spots, rhythm
 
 ### The Docks (town harbour; chunk has room; small new props allowed)
 
-**D1 — Lord Lantern's sardine** (sneak, carry, climb)
-1. *Listen/See* — Lord Lantern on the crane cab (-17,-13,y5.4) stares at the fish market; gulls wheel over the shed (6.5,-23.5). Reach the market yard. Kid: "The cat wants the fish!"
+**D1 — Old Salty's sardine** (sneak, carry, climb)
+
+*Old Salty* is a new job-only dock cat (owner, 2026-11-29): a big, scruffy, one-ear-nicked harbour tom made from the cat body, present on the crane only on walks dealt this job. "Old Salty" is a placeholder; the kids may rename him. Lord Lantern, the Docks' rare legendary stray, is untouched and still turns up on his usual odds (if both are present, they are two different cats).
+1. *Listen/See* — Old Salty on the crane cab (-17,-13,y5.4) stares at the fish market; gulls wheel over the shed (6.5,-23.5). Reach the market yard. Kid: "The cat wants the fish!"
 2. *Sneak* — the fishmonger watches the sardine crate; crates and a barrow are hides. Reach the crate unseen.
-3. *Carry* — sardine in mouth; Lord Lantern stands and calls from the crane (positional).
+3. *Carry* — sardine in mouth; Old Salty stands and calls from the crane (positional).
 4. *Reach high* — climb chain C (crate → container → deck → cab, 4 hops) and drop it at his paws.
 Ending: he eats, purrs, slow blink.
 
@@ -263,7 +265,7 @@ Ending: the elders eat and share tongues with her.
 
 **Owner, later in the conversation:** while a job runs the goals box *is* the job (premise heading, numbered blank steps filled with a picture stamp when done, finish line at the end); the three goals become extras on the pause card until the job is done.
 
-**Open for the owner:** who wants the sardine in D1 — a new job-only dock cat (my pick; keeps Lord Lantern a rare legendary find; placeholder name the kids can replace) or Lord Lantern himself.
+**Owner chose:** D1's sardine goes to a new job-only dock cat (placeholder "Old Salty"); Lord Lantern stays a rare legendary find.
 
 **My calls (owner to check while reading):**
 - The job pays 60 🐾 + postcard; +20 on a job's first completion ever; the jackpot stays "all three extras".
