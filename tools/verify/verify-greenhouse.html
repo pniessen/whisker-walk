@@ -360,6 +360,13 @@
     p28_mouse: { at: [22, 11], face: [1, 0], secs: 4, cam: { pos: [29.0, 0.8, 11.0], look: [28.9, 0.4, 12.8], fov: 50 }, hold: true },
     p28_squirrel: { at: [4, 33], face: [0, -1], secs: 12.5, cam: { pos: [12.6, 1.2, 19.9], look: [11.2, 0.4, 22.6], fov: 50 }, hold: true },
     p28_lavender: { at: [10, 33], face: [0, -1], secs: 2, cam: { pos: [17.7, 0.9, 14.5], look: [18.2, 0.5, 12.6], fov: 50 }, hold: true },
+    // beauty pass 29: the spider spinning a web on the north hedge (?hour=12; each shot on its own page load: secs 12 = spokes, 28 = rings, 43 = finished), the rare bat stream from the shed roof (?hour=19&dusk=1&fx=bats:1), the rare rabbit at the clover (?hour=12&fx=rabbit:1)
+    p29_spokes: { at: [12, 14], face: [0, -1], secs: 12, cam: { pos: [12.1, 0.8, 9.4], look: [12, 0.55, 7.78], fov: 48 }, hold: true },
+    p29_spiral: { at: [12, 14], face: [0, -1], secs: 28, cam: { pos: [12.1, 0.8, 9.4], look: [12, 0.55, 7.78], fov: 48 }, hold: true },
+    p29_web: { at: [12, 14], face: [0, -1], secs: 43, cam: { pos: [12.1, 0.8, 9.4], look: [12, 0.55, 7.78], fov: 48 }, hold: true },
+    p29_bats: { at: [16, 24], face: [1, 0], secs: 5.5, cam: { pos: [20, 1.4, 25.5], look: [19, 4.5, 17], fov: 50 }, hold: true },
+    p29_rabbit: { at: [20, 20], face: [-1, 0], secs: 3, cam: { pos: [15.9, 0.8, 26.7], look: [14.4, 0.35, 28.2], fov: 45 }, hold: true },
+    p29_hop: { at: [20, 20], face: [-1, 0], secs: 36, cam: { pos: [15.9, 0.8, 26.7], look: [13.2, 0.4, 28.2], fov: 50 }, hold: true },
     palms: { at: [-6, -9], face: [-1, 0], cam: { pos: [12, 2.4, -2.2], look: [-6, 4, -12], fov: 60 }, hold: true },
   };
   window.__shot = (name) => {

@@ -49,6 +49,9 @@
 // PASS 28 adds (30 more dots; the cane's ladybirds are gone, they repeated the hibiscus parade, and their six slots now hold a frog): a rare frog on a lily pad in the fountain's basin whose throat swells in bursts of croaks;
 // the pass 27 packet mouse redrawn bigger with ears, a tail and a pale belly (4 more dots); a rare squirrel that bounds across the lawn by day, digs, buries an acorn, sits up and bounds off (it goes if she comes close);
 // and a lavender clump by the potting bench with a bumblebee that hops between the spikes (dry and grey in winter). No sound. Reduced motion: one still picture.
+// PASS 29 adds (97 more dots): a spider spinning an orb web on the north hedge strand by strand (spokes, then the spiral, then a rest with dew, then the web fades and it starts over); a rare stream of five bats that
+// pour from the shed's roof at dusk and fly off into the sky one after another; and a rare rabbit nibbling clover on the south lawn that sits up with its ears high now and then and hops away if she comes close.
+// No sound. Reduced motion: one still picture.
 // Pure functions of the walk's seconds, the hour handed in and the hash of the walk (no random number, no clock of its own).
 // =============================================================================
 import { hash01 } from './warehouselook.js';
@@ -61,7 +64,7 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 569; // 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
+export const LIVING_COUNT = 666; // 97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
 export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
@@ -179,6 +182,33 @@ export const lavenderSprig = (q) => ({ x: LAVENDER.x + [0, 0.24, -0.22, 0.06][q]
 export function lavenderBee(clock, still = false) {
   const n = Math.floor(clock / LAVENDER.hop), u = sst(((clock - n * LAVENDER.hop) / 1.1)), a = lavenderSprig(still ? 0 : ((n - 1) % 4 + 4) % 4), b = lavenderSprig(still ? 0 : n % 4), k = still ? 1 : u;
   return { x: a.x + (b.x - a.x) * k + 0.05, y: a.h + (b.h - a.h) * k + 0.1 + 0.2 * Math.sin(Math.PI * k) * (still ? 0 : 1), z: a.z + (b.z - a.z) * k - 0.03 };
+}
+// pass 29: a spider spinning an orb web on the north hedge, a rare stream of bats leaving the shed roof at dusk, a rare rabbit nibbling clover
+export const SPIN = Object.freeze({ x: 12, z: 7.78, y: 0.55, r: 0.42, cycle: 56, spokes: 6, rings: 24, beads: 6 });
+export const BATS = Object.freeze({ n: 5, cycle: 34, gap: 1.1, fly: 13, x: P.SHED.x, z: P.SHED.z, y: P.SHED.roof + 0.1 });
+export const RABBIT = Object.freeze({ x: 14.4, z: 28.2, cycle: 52, stay: 38, scare: 3 });
+export const ROLL_BATS = 0.3, ROLL_RABBIT = 0.3;
+/** how far the web is spun at `clock`: spokes 0..1 (one by one), rings 0..1 (round and round), fade 1..0 (still: finished) */
+export function spinAt(clock, still = false) {
+  if (still) return { spokes: 1, rings: 1, fade: 1, p: 0.85 };
+  const p = (((clock % SPIN.cycle) + SPIN.cycle) % SPIN.cycle) / SPIN.cycle;
+  return { spokes: clamp01(p / 0.3), rings: clamp01((p - 0.3) / 0.45), fade: p < 0.88 ? 1 : 1 - sst((p - 0.88) / 0.12), p };
+}
+/** where web ring dot `q` of `n` is: the spiral winds in from the rim; returns (dx, dy) from the hub */
+export function webSpiral(q, n) { const sp = SPIN.spokes, ring = Math.floor(q / sp), s2 = q % sp, a = Math.PI * 0.5 + (s2 + 0.5 + 0.1 * ring) * (Math.PI * 2 / sp), r = SPIN.r * (0.94 - (0.78 * ring) / Math.max(1, n / sp - 1) * 0.9); return { dx: Math.cos(a) * r, dy: Math.sin(a) * r }; }
+/** where bat `i` of the stream is `t` seconds after its start: leaves the roof, climbs and curves off west (u 0..1 of its flight; still: spread along the way) */
+export function batStream(i, t, still = false) {
+  const u = still ? 0.1 + 0.16 * i : clamp01(t / BATS.fly);
+  const wob = Math.sin(u * 9 + i * 1.7) * 0.5 * u;
+  return { u, x: BATS.x - 3 - 15 * u, y: BATS.y + 0.4 + 3.6 * Math.pow(u, 0.6) + wob * 0.3, z: BATS.z + 1 + 5 * u + 1.2 * Math.sin(u * 3 + i), flap: still ? 0.3 : Math.sin(t * 15 + i * 2) };
+}
+/** the rabbit's day: ph 0 away, 1 nibbling, 2 head up (ears high), 3 hopping off; k is how far through the hop (still: nibbling) */
+export function rabbitAt(clock, still = false) {
+  if (still) return { cycle: 0, ph: 1, k: 0, t: 0 };
+  const R = RABBIT, cycle = Math.floor(clock / R.cycle), t = clock - cycle * R.cycle;
+  if (t >= R.stay + 1.4) return { cycle, ph: 0, k: 0, t };
+  if (t >= R.stay) return { cycle, ph: 3, k: (t - R.stay) / 1.4, t };
+  return { cycle, ph: (t % 9) > 7 ? 2 : 1, k: 0, t };
 }
 /** where the trailing blossoms of the basket on court lamp `li` hang from: (x, y, z) */
 export const basketAnchor = (li) => { const l = P.COURT_LAMPS[li], dir = l.x < 0 ? 1 : -1; return { x: l.x + dir * 0.66, y: 1.7, z: l.z }; };
@@ -304,6 +334,8 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const rainbowOn = force && force.rainbow !== undefined && force.rainbow !== null ? !!force.rainbow : hash01(visits, 53, SALT) < ROLL_RAINBOW;
   const padOn = force && force.pad !== undefined && force.pad !== null ? !!force.pad : hash01(visits, 54, SALT) < ROLL_PAD;
   const squirrelOn = force && force.squirrel !== undefined && force.squirrel !== null ? !!force.squirrel : hash01(visits, 55, SALT) < ROLL_SQUIRREL;
+  const batsOn = force && force.bats !== undefined && force.bats !== null ? !!force.bats : hash01(visits, 56, SALT) < ROLL_BATS;
+  const rabbitOn = force && force.rabbit !== undefined && force.rabbit !== null ? !!force.rabbit : hash01(visits, 57, SALT) < ROLL_RABBIT;
   const frostForce = force && force.frost !== undefined && force.frost !== null ? !!force.frost : null;
   const sparrowOn = force && force.sparrow !== undefined && force.sparrow !== null ? !!force.sparrow : hash01(visits, 19, SALT) < ROLL_SPARROW;
   const sunOn = force && force.sunflower !== undefined && force.sunflower !== null ? !!force.sunflower : hash01(visits, 17, SALT) < ROLL_SUNFLOWER;
@@ -321,7 +353,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const wrenOn = force && force.wren !== undefined && force.wren !== null ? !!force.wren : hash01(visits, 40, SALT) < ROLL_WREN;
   const starOn = force && force.star !== undefined && force.star !== null ? !!force.star : hash01(visits, 41, SALT) < ROLL_STAR;
   const balloonOn = force && force.balloon !== undefined && force.balloon !== null ? !!force.balloon : hash01(visits, 42, SALT) < ROLL_BALLOON;
-  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0 });
+  Object.assign(st, { wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0 });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -1071,6 +1103,59 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         const bz = lavenderBee(clock, still), hov = still ? 0 : 0.012 * Math.sin(clock * 17);
         put(j++, bz.x, bz.y + hov, bz.z - 0.02, [0.98, 0.78, 0.12], 0.97, 0.4); put(j++, bz.x + 0.1, bz.y + hov - 0.01, bz.z - 0.02, ink, 0.97, 0.27); put(j++, bz.x + 0.18, bz.y + hov - 0.02, bz.z - 0.02, [1, 0.98, 0.9], 0.97, 0.14); // fuzzy thorax, dark band, white tail
         put(j++, bz.x - 0.02, bz.y + hov + 0.1, bz.z + 0.03, WING, lite ? 0 : still ? 0.45 : 0.6 * (0.5 + 0.5 * Math.sin(clock * 40)), 0.3); // a blurred wing
+      }
+    }
+    // ---- pass 29: a spider spinning an orb web on the north hedge by day: six spokes laid one by one (six fine dots along each), then a spiral of twenty-four dots winding in, a rest with dew, the web fading and the spider off to start again (reduced motion: the finished web, the spider at its hub)
+    {
+      const W = SPIN, sp = spinAt(clock, still), SILK = [0.96, 0.97, 1], on = day, ph = sp.p, nS = W.spokes, nR = W.rings;
+      let ex = W.x, ey = W.y; // where the spider is: it follows the leading edge of its work
+      for (let q = 0; q < nS; q++) {
+        const a = Math.PI * 0.5 + q * (Math.PI * 2 / nS), k = clamp01(sp.spokes * nS - q);
+        for (let m = 1; m <= W.beads; m++) {
+          const f = m / W.beads, kk = clamp01(k * W.beads - (m - 1)), al = on ? 0.9 * kk * sp.fade : 0;
+          if (al > 0.03) put(j++, W.x + Math.cos(a) * W.r * f, W.y + Math.sin(a) * W.r * f, W.z, SILK, al, 0.055); else hide(j++);
+        }
+        if (k > 0 && k < 1) { ex = W.x + Math.cos(a) * W.r * k; ey = W.y + Math.sin(a) * W.r * k; }
+      }
+      for (let q = 0; q < nR; q++) {
+        const k = clamp01(sp.rings * nR - q), w = webSpiral(q, nR), al = on ? 0.85 * k * sp.fade : 0;
+        if (al > 0.03) put(j++, W.x + w.dx, W.y + w.dy, W.z, SILK, al * (0.8 + 0.2 * (still ? 1 : Math.sin(clock * 2 + q))), 0.06); else hide(j++);
+        if (k > 0 && k < 1) { ex = W.x + w.dx; ey = W.y + w.dy; }
+      }
+      if (sp.spokes >= 1 && sp.rings >= 1) { ex = W.x; ey = W.y - 0.03; } // finished: the spider waits at the hub
+      if (!still && ph >= 0.88) { const g2 = (ph - 0.88) / 0.12; ex = W.x + g2 * 0.5; ey = W.y - 0.03 - g2 * 0.5; } // and leaves
+      if (on && sp.fade > 0.05) { put(j++, ex, ey, W.z + 0.02, [0.22, 0.14, 0.1], 0.97, 0.22); put(j++, ex + 0.04, ey + 0.05, W.z + 0.02, [0.3, 0.2, 0.14], 0.97, 0.12); } else { hide(j++); hide(j++); }
+      for (let q = 0; q < 2; q++) { // dew on the finished web, twinkling
+        const k = sst((sp.rings - 0.9) * 10), w = webSpiral(2 + 3 * q, nR);
+        if (on && k > 0.05) put(j++, W.x + w.dx, W.y + w.dy + 0.02, W.z + 0.01, [1, 1, 1], 0.9 * k * sp.fade * (still ? 0.8 : 0.5 + 0.5 * Math.sin(clock * 2.7 + q * 2)), 0.1); else hide(j++);
+      }
+    }
+    // ---- pass 29: the rare stream of five bats from the shed's roof at dusk: one after another they drop off the ridge and flap away into the sky (a body and two wing dots each); it comes round every half minute (reduced motion: five bats spread along the way)
+    {
+      const B = BATS, on = batsOn && (still || (dusk || (hour >= 17.5 && hour < 20.5))), c0 = still ? 0 : clock % B.cycle, WG2 = [0.62, 0.5, 0.82], BR2 = [0.22, 0.16, 0.3];
+      for (let i = 0; i < B.n; i++) {
+        const t = c0 - i * B.gap, fl = batStream(i, t, still), vis = on && (still || (t > 0 && t < B.fly + 0.5));
+        if (!vis) { for (let q = 0; q < 5; q++) hide(j++); continue; }
+        const al = 0.97 * (still ? 1 : Math.min(1, t * 2, (B.fly + 0.5 - t) * 1.5)), f = fl.flap, sz = 0.8 + 0.2 * Math.min(1, fl.u * 2);
+        put(j++, fl.x, fl.y, fl.z, [0.3, 0.22, 0.4], al, 1.0 * sz); // body
+        for (let s2 = -1; s2 <= 1; s2 += 2) { put(j++, fl.x + s2 * 0.3 * sz, fl.y + (0.05 + 0.12 * f) * sz, fl.z, WG2, al, 0.7 * sz); put(j++, fl.x + s2 * 0.66 * sz, fl.y + (-0.1 + 0.3 * f) * sz, fl.z, WG2, al, 0.55 * sz); } // each wing: the shoulder and a drooping, flapping tip
+      }
+    }
+    // ---- pass 29: the rare rabbit on the south lawn nibbling clover by day: its head dips in bursts, every nine seconds it sits up with its ears high, and it hops away at the end of its stay or if she comes close (reduced motion: nibbling)
+    {
+      const R = RABBIT, rb = rabbitAt(clock, still), dc = cat ? Math.hypot(cat.x - R.x, cat.z - R.z) : 1e9;
+      if (rb.cycle !== st.rbCycle) { st.rbCycle = rb.cycle; st.rbFlee = 0; }
+      if (!still && rb.ph > 0 && (dc < R.scare || st.rbFlee > 0)) st.rbFlee = Math.min(1, st.rbFlee + dt * 1.2); // once she has startled it, it keeps hopping off till the next visit
+      const away = st.rbFlee > 0 ? sst(st.rbFlee) : rb.ph === 3 ? sst(rb.k) : 0, on = rabbitOn && day && rb.ph > 0 && st.rbFlee < 0.99;
+      if (!on) { for (let q = 0; q < 8; q++) hide(j++); }
+      else {
+        const x = R.x - 4.5 * away, arc = away > 0 ? 0.3 * Math.abs(Math.sin(away * 9)) : 0, y0 = 0.05 + arc, z = R.z, up = rb.ph === 2 && away === 0 ? 1 : 0;
+        const nib = rb.ph === 1 && !still ? Math.max(0, Math.sin(clock * 5)) : 0, hy = y0 + 0.3 + 0.2 * up - 0.12 * nib, al = 0.97;
+        const FURR = [0.62, 0.52, 0.4];
+        put(j++, x, y0 + 0.2, z, FURR, al, 0.8); put(j++, x + 0.22, y0 + 0.13, z - 0.02, [0.55, 0.45, 0.34], al, 0.5); // body, haunch
+        put(j++, x - 0.26, hy, z - 0.02, FURR, al, 0.46); put(j++, x - 0.38, hy - 0.04, z - 0.04, [0.9, 0.55, 0.58], al, 0.09); put(j++, x - 0.33, hy + 0.05, z - 0.07, ink, al, 0.07); // head, nose, eye
+        put(j++, x - 0.2, hy + 0.26 + 0.1 * up, z - 0.02, FURR, al, 0.2); put(j++, x - 0.27, hy + 0.3 + 0.1 * up - 0.05 * (1 - up), z + 0.03, [0.9, 0.7, 0.68], al, 0.16); // two long ears
+        put(j++, x + 0.4, y0 + 0.2, z, [1, 0.97, 0.92], al, 0.22); // the white scut
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
