@@ -110,7 +110,7 @@ function stepAutoTrot(s, player, cat, dt) {
     return 0;
   };
   if (!a || !a.to || !(a.left > 0)) return stop(false);
-  if (player.inputActive || s.freezeTime > 0 || s.perched || s.fight || s.chasing || s.rest || s.traversal?.busy || player.inWater || s.pounceTime > 0) return stop(false);
+  if (player.inputActive || s.freezeTime > 0 || s.perched || s.fight || s.chasing || s.rest || s.glimpseHold || s.climbT > 0 || s.traversal?.busy || player.inWater || s.pounceTime > 0) return stop(false);
   const dx = a.to.x - cat.position.x;
   const dz = a.to.z - cat.position.z;
   const d = Math.hypot(dx, dz);

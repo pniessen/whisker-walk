@@ -48,8 +48,11 @@ describe('help ladder live', () => {
   });
   it('rung 3 lays one trail in the job colour with its own rand', () => {
     const r = rig();
-    r.live.apply(3, r.step, r.beacon);
+    r.live.apply(3, r.step, r.beacon, 1);
+    r.live.apply(3, r.step, r.beacon, 1);
     expect(r.scent.trailTo).toHaveBeenCalledTimes(1);
+    r.live.apply(3, r.step, r.beacon, 2);
+    expect(r.scent.trailTo).toHaveBeenCalledTimes(2);
     const [from, to, opts] = r.scent.trailTo.mock.calls[0];
     expect(from).toEqual({ x: 0, z: 0 });
     expect(to).toEqual({ x: 10, z: 0 });
@@ -71,6 +74,20 @@ describe('help ladder live', () => {
     r.session.notice = null;
     r.live.update(20);
     expect(r.session.notice).toBeNull(); // no more perks
+  });
+  it('apply is idempotent for the same rung and step', () => {
+    const r = rig();
+    r.live.apply(1, r.step, r.beacon);
+    r.session.notice = null;
+    r.live.apply(1, r.step, r.beacon);
+    expect(r.session.notice).toBeNull();
+    r.live.apply(2, r.step, r.beacon);
+    r.session.autoTrot.left = 1;
+    r.live.apply(2, r.step, r.beacon);
+    expect(r.session.autoTrot.left).toBe(1);
+  });
+  it('needs the walk clock', () => {
+    expect(() => createLadderLive({ session: {}, sparkle: {}, cues: {}, scent: {} })).toThrow(/clock/);
   });
   it('never touches the HUD', () => {
     const src = readFileSync(new URL('../src/jobs/ladderlive.js', import.meta.url), 'utf8');

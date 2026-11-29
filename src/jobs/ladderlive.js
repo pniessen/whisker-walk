@@ -17,13 +17,18 @@ export const PERK_EVERY = 6; // seconds between perks while rung 1 holds
 export const LOUD = 1.6; // the cue's loudness at rung 1
 export const TROT_METRES = 3.5;
 
-// ctx: { session, sparkle, cues, scent, seed, clock?, player? }
-//   clock(): the walk clock avatar.js reads for notice.until (default: seconds summed from update(dt))
+// apply(rung, step, beacon, ask) is idempotent: the same rung, step and beacon again does nothing
+// (no re-perk, no new trot). Rung 3 lays a trail only when `ask` (a counter the caller raises on
+// each ask, e.g. 1, 2, 3) is higher than the last one seen.
+//
+// ctx: { session, sparkle, cues, scent, seed, clock, player? }
+//   clock(): REQUIRED, the walk clock avatar.js reads for notice.until (clock.elapsedTime); throws if missing
 //   player: read for inputActive, so rung 2 never starts under the player's hand
-export function createLadderLive({ session, sparkle, cues, scent, seed = 1, clock = null, player = null }) {
+export function createLadderLive({ session, sparkle, cues, scent, seed = 1, clock, player = null }) {
+  if (typeof clock !== 'function') throw new Error('createLadderLive needs clock: () => walk clock seconds (clock.elapsedTime)');
   const rand = mulberry32((seed >>> 0) || 1);
-  let own = 0;
-  const now = () => (clock ? clock() : own);
+  const now = () => clock();
+  let lastAsk = 0;
   let rung = 0;
   let step = null;
   let beacon = null;
@@ -43,13 +48,16 @@ export function createLadderLive({ session, sparkle, cues, scent, seed = 1, cloc
   }
 
   return {
-    apply(r, nextStep, nextBeacon) {
-      if (r === 3) { // the player asked: a trail, once per ask
+    apply(r, nextStep, nextBeacon, ask = 0) {
+      if (r === 3) { // the player asked: a trail, once per new ask
+        if (!(ask > lastAsk)) return;
+        lastAsk = ask;
         const to = nextStep?.where;
         const from = session.cat?.position;
         if (to && from) scent?.trailTo({ x: from.x, z: from.z }, { x: to.x, z: to.z }, { color: JOB_SPARKLE_COLOR, rand });
         return;
       }
+      if (r === rung && nextStep === step && nextBeacon === beacon) return;
       if (nextStep !== step || nextBeacon !== beacon) undoRung12();
       step = nextStep ?? null;
       beacon = nextBeacon ?? null;
@@ -71,7 +79,6 @@ export function createLadderLive({ session, sparkle, cues, scent, seed = 1, cloc
       sincePerk = 0;
     },
     update(dt) {
-      own += dt;
       if (rung !== 1) return;
       sincePerk += dt;
       if (sincePerk >= PERK_EVERY) perk();
