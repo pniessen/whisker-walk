@@ -190,3 +190,18 @@ describe('fleeMover', () => {
     }
   });
 });
+
+describe('a long frame', () => {
+  it('is clamped to 0.1 s in every mover', () => {
+    const f = followMover({ path: PATH_L });
+    let s = f.step(f.init(), cat({ x: 1 }), 0.1);
+    s = f.step(s, cat({ x: 50 }), 30);
+    expect(s.lost).toBe(false);
+    expect(s.x).toBeLessThanOrEqual(0.16 + 0.16 + 1e-9);
+    const l = leadMover({ start: { x: 0, z: 0 }, home: { x: 30, z: 0 } });
+    expect(l.step(l.init(), cat({ x: 5 }), 30).x).toBeCloseTo(0.18);
+    const r = fleeMover({ spots: [{ x: 0, z: 0 }, { x: 20, z: 0 }] });
+    expect(r.step(r.init(), cat({ x: 2 }), 30).x).toBeCloseTo(0.3);
+  });
+});
+const PATH_L = [{ x: 0, z: 0 }, { x: 10, z: 0 }];

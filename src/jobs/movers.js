@@ -6,6 +6,8 @@
 // A creature never teleports: every move is at most speed * dt.
 // Lazy jobs chunk only.
 
+// A long frame (a hitch, a tab resume) counts as at most this long.
+export const MAX_DT = 0.1;
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 
 // Move (x,z) toward (tx,tz) by at most `most` metres.
@@ -28,6 +30,7 @@ export function followMover({ path, wake = 4.5, lag = 9, speed = 1.6, hides = []
       return { x: path[0].x, z: path[0].z, i: Math.min(1, last), mode: 'wait', hideLeft: 0, hideTo: null, started: false, beyond: 0, lost: false, done: last <= 0 };
     },
     step(s, cat, dt) {
+      dt = Math.min(dt, MAX_DT);
       if (s.done) return { ...s };
       const n = { ...s };
       const d = dist(s.x, s.z, cat.x, cat.z);
@@ -75,6 +78,7 @@ export function leadMover({ start, home, near = 2.5, far = 6, call = 10, speed =
   return {
     init() { return { x: start.x, z: start.z, mode: 'wait', done: false }; },
     step(s, cat, dt) {
+      dt = Math.min(dt, MAX_DT);
       if (s.done) return { ...s };
       const n = { ...s };
       const d = dist(s.x, s.z, cat.x, cat.z);
@@ -96,6 +100,7 @@ export function fleeMover({ spots, spook = 3, speed = FLEE.SPEED }) {
   return {
     init() { return { x: spots[0].x, z: spots[0].z, i: 0, mode: 'idle', caught: false }; },
     step(s, cat, dt) {
+      dt = Math.min(dt, MAX_DT);
       if (s.caught) return { ...s };
       const n = { ...s };
       const d = dist(s.x, s.z, cat.x, cat.z);
