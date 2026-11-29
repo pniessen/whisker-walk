@@ -8,7 +8,7 @@
 // Reduced motion = still (the window cats sit, the step cat sleeps; no breath, blink, turn, twitch, mew); identical at every hour and date. Lite = one window cat and no breath. Draws no random number, reads no clock
 // (time as `t`, the hour's dusk as `night`). Pooled: nothing grows; the mew is a one-shot under the chime voice cap. Colours are darker and bluer than they look (the layer blends normally, so the black reads on the snow).
 import * as P from './snowvilleplan.js';
-import { sm, BLACK, cellPen, slotKit } from './snowvillesmallkit.js';
+import { sm, BLACK, cott, toWorld, cellPen, slotKit } from './snowvillesmallkit.js';
 import { takeVoice, soundCtx } from './snowvillesound.js';
 import { DOT } from './snowvilletales.js';
 export const CATSIT = 21; export const CATLOAF = 22; export const CELLS = 23; // (pass 20's atlas cells: a cat sitting, a cat in a loaf; drawn facing screen-right, a negative number mirrors)
@@ -20,8 +20,6 @@ export const SMALL20 = Object.freeze({
 });
 const SLATE = [0.07, 0.08, 0.16]; const EYE = [0.9, 0.85, 0.2]; const BREATH = [0.8, 0.88, 1]; const SHADE = [0.36, 0.48, 0.82];
 
-const toWorld = (c, lx, lz) => { const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); return { x: c.x + lx * co + lz * s, z: c.z - lx * s + lz * co, rx: co, rz: -s, nx: s, nz: co }; };
-const cott = (id) => P.COTTAGES.find((k) => k.id === id);
 /** Where a window cat sits (world x, z, the sill's height above the ground, the sideways step and the outward normal). Pure. */
 export function windowSpot(i) { const W = SMALL20.windows[i]; const c = cott(W.id); const w = toWorld(c, W.side * c.w * 0.32, c.d / 2 + 0.26); return { ...w, y: P.snowY(c.x, c.z) - 0.08 + c.h * 0.55 - 0.12 }; }
 /** Where the step cat lies (world x, z, the ground there) and the way the doorway faces. Pure. */
