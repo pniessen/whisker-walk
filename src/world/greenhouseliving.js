@@ -307,7 +307,18 @@ export const DUST_AT = SNAKE_AT + SNAKE_DOTS, DUST_DOTS = 12, ROOST_AT = DUST_AT
 export const ROLL_DUST = 0.25, ROLL_ROOST = 0.25;
 // pass 41: a rare fox cub that trots across the south lawn at dusk and dawn, sniffs, looks up and trots on; its slots follow the roosting bat's
 export const FOX_AT = ROOST_AT + ROOST_DOTS, FOX_DOTS = 12, ROLL_FOX = 0.2;
-export const LIVING_COUNT = FOX_AT + FOX_DOTS;
+// pass 42: a rare grey heron that stands on the fountain's north rim by day, turns its head, now and then strikes down at the water and comes up with a fish; flies off if she comes close
+export const HERON_AT = FOX_AT + FOX_DOTS, HERON_DOTS = 14, ROLL_HERON = 0.2;
+export const LIVING_COUNT = HERON_AT + HERON_DOTS;
+export const HERON = Object.freeze({ cycle: 34, strike: 9, down: 0.5, hold: 1.1, up: 1.1, gulp: 3, scare: 3.4, dz: 2.5 });
+/** the heron's neck: s 0 (standing tall) to 1 (head down at the water), fish 0/1 (a fish in the beak), gulp 0..1 (swallowing), turn (head sway); still: standing tall */
+export function heronAt(clock, still = false) {
+  const c = HERON, n = Math.floor(clock / c.cycle), t = ((clock % c.cycle) + c.cycle) % c.cycle - c.strike;
+  if (still) return { s: 0, fish: 0, gulp: 0, turn: 0 };
+  const e1 = c.down, e2 = e1 + c.hold, e3 = e2 + c.up, s = t < 0 ? 0 : t < e1 ? sst(t / e1) : t < e2 ? 1 : t < e3 ? 1 - sst((t - e2) / c.up) : 0;
+  const fish = n % 2 === 0 && t >= e2 && t < e3 + c.gulp ? 1 : 0;
+  return { s, fish, gulp: fish ? sst((t - e3 - 1.4) / (c.gulp - 1.4)) : 0, turn: t < 0 || t > e3 ? Math.sin(clock * 0.8) : 0 };
+}
 export const FOX = Object.freeze({ x0: 11.4, x1: 17.4, z: 28.4, stop: 14.6, cycle: 40, come: 5, sniff: 12, look: 15.5, go: 21, scare: 4.5 });
 /** the fox cub: x along the lawn (west to east), head 0 (nose down, sniffing) to 1 (up), step a 0..1 trot cycle (0 when still), wag, vis; still: standing mid-lawn, head up */
 export function foxAt(clock, still = false) {
@@ -559,11 +570,11 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const gloveOn = roll('gloves', 64, ROLL_GLOVES);
   const snakeOn = roll('snake', 67, ROLL_SNAKE);
   const dustOn = roll('dust', 68, ROLL_DUST);
-  const roostOn = roll('roost', 69, ROLL_ROOST), foxOn = roll('fox', 70, ROLL_FOX);
+  const roostOn = roll('roost', 69, ROLL_ROOST), foxOn = roll('fox', 70, ROLL_FOX), heronOn = roll('heron', 71, ROLL_HERON);
   const mantisOn = roll('mantis', 66, ROLL_MANTIS);
   const perchOn = roll('perch', 65, ROLL_PERCH);
   const kingOn = roll('king', 60, ROLL_KING);
-  Object.assign(st, { fox: foxOn, dust: dustOn, roost: roostOn, snake: snakeOn, mantis: mantisOn, gloves: gloveOn, perch: perchOn, emerge: emergeOn, wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn, king: kingOn, sip: sipOn, hummer: hummerOn });
+  Object.assign(st, { heron: heronOn, fox: foxOn, dust: dustOn, roost: roostOn, snake: snakeOn, mantis: mantisOn, gloves: gloveOn, perch: perchOn, emerge: emergeOn, wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn, king: kingOn, sip: sipOn, hummer: hummerOn });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -1708,6 +1719,22 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         put(j++, x - 0.46, 0.3 + 0.06 * fx.wag, z, O, a, 0.66); put(j++, x - 0.66, 0.32 + 0.1 * fx.wag, z, C, a, 0.38); // the brush, with its white tip
         put(j++, x + 0.18 + st3, 0.13, z - 0.06, DK, a, 0.26); put(j++, x - 0.18 - st3, 0.13, z - 0.06, DK, a, 0.26); // dark stockings, front and back
         put(j++, x + 0.2, 0.22, z - 0.2, C, a, 0.3); // the pale chest
+      }
+    }
+    // ---- pass 42: a rare grey heron on the fountain's north rim by day (not in rain or with her close): stands tall turning its head, now and then strikes at the water and rises, sometimes with a fish it swallows; flies off if she comes close (reduced motion: standing tall)
+    {
+      const H = HERON, ha = heronAt(clock, still), cx = FLY_AT.x, cz = FLY_AT.z - H.dz, y0 = KING.y, wet = !still && rain > 0.3, near = !still && cat ? Math.hypot(cat.x - cx, cat.z - cz) < H.scare : false, m = 0.6; // m: the bird's scale against the rim
+      if (!(heronOn && (still || (day && !wet)) && !near)) { for (let q = 0; q < HERON_DOTS; q++) hide(j++); }
+      else {
+        const e = 0.97, s = ha.s, lp = (a, b) => (a + (b - a) * s) * m, G = [0.55, 0.62, 0.7], PL = [0.93, 0.93, 0.9], YL = [0.95, 0.75, 0.2];
+        const dot = (f, h, c, sz, w = 0) => put(j++, cx + 0.1 * ha.turn * w, y0 + lp(f[1], h[1]), cz + lp(f[0], h[0]), c, e, sz); // an upper dot: (forward, up) standing and striking
+        put(j++, cx, y0 + 0.85 * m, cz - 0.1 * m, G, e, 0.75); put(j++, cx + 0.12, y0 + 0.82 * m, cz - 0.12 * m, [0.38, 0.45, 0.55], e, 0.32); put(j++, cx, y0 + 0.72 * m, cz - 0.55 * m, [0.4, 0.46, 0.55], e, 0.2); // the body, the darker wing, the tail
+        put(j++, cx + 0.04, y0 + 0.1, cz - 0.03, [0.9, 0.72, 0.25], e, 0.12); put(j++, cx + 0.04, y0 + 0.3, cz - 0.03, [0.9, 0.72, 0.25], e, 0.12); // the long thin yellow leg
+        dot([0.2, 1.15], [0.4, 1.0], PL, 0.42); dot([0.05, 1.4], [0.85, 0.75], PL, 0.36); dot([0.15, 1.62], [1.15, 0.35], PL, 0.34); // the S-curved neck
+        dot([0.3, 1.78], [1.3, 0.0], PL, 0.4, 1); dot([0.2, 1.84], [1.2, 0.08], [0.1, 0.1, 0.14], 0.18, 1); // the head and its black crest
+        dot([0.5, 1.74], [1.5, -0.1], YL, 0.14, 1); dot([0.66, 1.7], [1.68, -0.2], YL, 0.11, 1); // the long yellow beak
+        if (lite) hide(j++); else dot([0.37, 1.8], [1.37, 0.03], ink, 0.08, 1); // an eye
+        if (ha.fish > 0.5) dot([0.8, 1.68], [1.84, -0.28], [0.85, 0.9, 0.95], 0.2 * (1 - 0.7 * ha.gulp), 1); else hide(j++); // the silver fish in its beak
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
