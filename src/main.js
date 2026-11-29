@@ -12,7 +12,6 @@ import { teleLoad } from './telehook.js';
 import { moonOn } from './moonflag.js';
 import { reefOn } from './reefflag.js';
 import { crystalOn } from './crystalflag.js';
-import { PERSONALITIES } from './cat/brain.js';
 import { createProgression, rankFor, CATALOG, SAVE_KEY } from './progression.js';
 import { RAW_STORAGE, PLAYER_BOOT } from './playerboot.js';
 import { colonyNews, tradeEffect } from './colony.js';
@@ -68,7 +67,7 @@ import { createTips, climbBadge } from './game/tips.js';
 import { createGuideWalk } from './game/guidewalk.js';
 import { createGuideBubble } from './ui/guidebubble.js';
 import { createButtonUses } from './ui/buttonwords.js';
-import { tickAutoSniff } from './game/autosniff.js';
+import { tickAutoSniff, keySniff } from './game/autosniff.js';
 import { createAreaLoader } from './game/areaload.js';
 import { effectiveArea } from './edition.js';
 import { seriesMode, setSeriesMode, seriesAvailable } from './wordset.js';
@@ -1119,10 +1118,7 @@ function init() {
     if (e.code === 'KeyE' && session && player.engaged && !e.repeat) {
       if (session.prompt) handleInteract(session);
       else {
-        session.sniffTime = 1;
-        const range = PERSONALITIES[session.cat.userData.breed].special === 'keenNose' ? 30 : 18;
-        const found = session.scent.sniff(session.cat.position, range);
-        hud.toast(found ? 'You smell something… follow the paw prints! 👃' : 'Nothing on the breeze.');
+        keySniff(session, (m) => hud.toast(m));
       }
     }
     if (e.code === 'KeyV' && session && player.engaged && !e.repeat) {

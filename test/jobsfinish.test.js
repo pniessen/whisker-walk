@@ -1,0 +1,69 @@
+// The place job's finish (src/jobs/finish.js) and its words (src/jobs/jobwords.js).
+import { describe, it, expect } from 'vitest';
+import { finishJob } from '../src/jobs/finish.js';
+import { LINES } from '../src/jobs/jobwords.js';
+import { addPhrases, phrase } from '../src/clanphrases.js';
+import { createDiscoveryLog, AWARDS } from '../src/discoveries.js';
+import { createProgression } from '../src/progression.js';
+import { bus } from '../src/events.js';
+import { memoryStorage } from './helpers/storage.js';
+import { withOffWords, bannedIn } from './helpers/offwords.js';
+
+addPhrases({ 'test.job.finish': 'All done, thank you!' });
+const recipe = { id: 'docks-lanterns', finish: 'test.job.finish' };
+
+function rig() {
+  const progression = createProgression(memoryStorage());
+  const log = createDiscoveryLog(progression);
+  const toasts = [];
+  const off = bus.on('discovery', (e) => toasts.push(e.label));
+  const views = [];
+  const box = { set: (v) => views.push(v) };
+  const waits = [];
+  const wait = (ms) => { waits.push(ms); views.push('wait'); return Promise.resolve(); };
+  const run = (extra = {}) => finishJob({ log, progression, box, recipe, place: 'docks', heading: 'H', stamps: ['a', 'b', 'c'], wait, ...extra });
+  return { progression, log, toasts, views, waits, run, off };
+}
+
+describe('finishJob', () => {
+  it('pays 60, plus 20 the first time ever for that job id', async () => {
+    const r = rig();
+    expect(await r.run()).toEqual({ paid: 80, first: true });
+    r.log.startWalk(); // a new walk: awardOnce keys are per walk
+    expect(await r.run()).toEqual({ paid: 60, first: false });
+    r.off();
+  });
+  it('the box gets the finish view, then null after the 6 s wait', async () => {
+    const r = rig();
+    await r.run();
+    expect(r.views).toEqual([{ heading: 'H', stamps: ['a', 'b', 'c'], current: 3, finish: 'All done, thank you!' }, 'wait', null]);
+    expect(r.waits).toEqual([6000]);
+    r.off();
+  });
+  it('the finish line reaches the child exactly once (the first-time bonus has its own short label)', async () => {
+    const r = rig();
+    await r.run();
+    expect(r.toasts.filter((t) => t === 'All done, thank you!')).toHaveLength(1);
+    expect(r.toasts).toContain('A first time! 🌟');
+    r.off();
+  });
+  it('records the job as done', async () => {
+    const r = rig();
+    await r.run();
+    expect(r.progression.state.jobs.done['docks-lanterns']).toBe(1);
+    expect(AWARDS.placejob).toBe(60);
+    r.off();
+  });
+});
+
+describe('the words', () => {
+  it('are short, in the table, and free of series words in the everyday set', () => {
+    expect(Object.keys(LINES).sort()).toEqual(['job.extras', 'job.first']);
+    for (const id of Object.keys(LINES)) {
+      expect(phrase(id).length).toBeLessThanOrEqual(90);
+      withOffWords(() => { expect(bannedIn(phrase(id)), id).toBeNull(); });
+    }
+    expect(phrase('job.first')).toBe('A first time! 🌟');
+    expect(phrase('job.extras')).toBe("Today's extras");
+  });
+});
