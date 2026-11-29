@@ -43,8 +43,8 @@ export function planEve({ sd, fest, n, trunks }) {
   L.trunkM = L.trunkN.reduce((a, b) => a + b, 0); L.trunkG = L.trunkM;
   L.winN = sd === 3 ? 0 : 3; L.sil = 3;
   L.wxKind = sd < 2 ? 'shower' : sd === 2 ? 'mist' : 'flurry';
-  L.drops = L.wxKind === 'shower' ? n(8) : 0; L.splash = L.wxKind === 'shower' ? n(8) : 0; L.band = L.wxKind === 'shower' ? n(28) : 0; L.mistG = L.wxKind === 'mist' ? n(9) : 0; L.flakes = L.wxKind === 'flurry' ? n(26) : 0;
-  L.s = L.tail + L.sil + L.splash + L.flakes; L.m = L.strM + L.trunkM + L.sil + L.drops; L.g = L.strG + L.trunkG + L.winN + L.mistG + 3 * L.band;
+  L.drops = L.wxKind === 'shower' ? n(8) : 0; L.splash = L.wxKind === 'shower' ? n(8) : 0; L.band = L.wxKind === 'shower' ? n(36) : 0; L.mistG = L.wxKind === 'mist' ? n(9) : 0; L.flakes = L.wxKind === 'flurry' ? n(26) : 0;
+  L.s = L.tail + L.sil + L.splash + L.flakes; L.m = L.strM + L.trunkM + L.sil + L.drops; L.g = L.strG + L.trunkG + L.winN + L.mistG + 4 * L.band;
   return L;
 }
 
@@ -68,7 +68,8 @@ export function createEve(h) {
     const base = still ? 0.85 : 0.18 + 0.82 * f.dusk; const harv = L.harvest;
     for (let b = 0; b < 2; b++) for (let i = 0; i < L.nb; i++) {
       const p = (i + 1) / (L.nb + 1); railAt(b, p, b ? -0.62 : 0.62, live); const sag = 0.2 * Math.sin(Math.PI * fr(p * (L.nb + 1) / 3)); const k = b * L.nb + i; const c = paletteOf(fest, i);
-      const tw = still ? 0.9 : 0.55 + 0.45 * Math.max(0, Math.sin(t * 2.4 - i * 0.95 - b * 1.7)) ** 2; // a ripple of brightness running along the string
+      const lk = f.lit ? f.lit(b, p) : 1; // pass 14: the lantern-lighter lights the string as he goes (1 when no round is on)
+      const tw = (still ? 0.9 : 0.55 + 0.45 * Math.max(0, Math.sin(t * 2.4 - i * 0.95 - b * 1.7)) ** 2) * (0.12 + 0.88 * lk); // a ripple of brightness running along the string
       const sw = f.sway * Math.sin(5 * t + k) * 0.12; const a = base * tw * (1 + 0.5 * f.pulse);
       put(M, o.strM + k, live.x + sw, live.y + 0.1 - sag, live.z + sw * 0.4, c[0], c[1], c[2], Math.min(1, a));
       if (harv) put(S, o.tail + k, live.x + sw, live.y - 0.06 - sag, live.z + sw * 0.4, 0.8, 0.4 + 0.2 * hx(k, 5), 0.14, Math.min(1, base * 0.9));
@@ -88,13 +89,14 @@ export function createEve(h) {
       }
     }
   }
-  function windowsAt(t, f) { // the windows glow warm at night with a figure that moves behind them now and then
+  function windowsAt(t, f) { // the windows glow warm at night with a figure that moves behind them now and then (pass 14: the glow thins while the figure shows, so the dark shape reads from the play camera)
     const glow = still ? 0.8 : sm((f.rh.gold + f.rh.night) * 1.2);
     for (let w = 0; w < 3; w++) {
-      const q = windows[w]; if (L.winN) put(G, o.winN + w, q.x, q.y, q.z, 1, 0.74, 0.38, Math.min(0.9, 0.3 + 0.55 * glow) * (still ? 1 : 0.94 + 0.06 * Math.sin(t * 1.9 + w)));
+      const q = windows[w];
       const u = still ? 0.3 : fr(t / 23 + w * 0.31); const show = glow * (still ? 1 : sm(u * 8) * (1 - sm((u - 0.55) / 0.1))) * (still ? 0.8 : 1);
+      if (L.winN) put(G, o.winN + w, q.x, q.y, q.z, 1, 0.74, 0.38, Math.min(0.95, 0.35 + 0.6 * glow) * (1 - 0.6 * show) * (still ? 1 : 0.94 + 0.06 * Math.sin(t * 1.9 + w)));
       const dx = still ? 0 : 0.1 * Math.sin(t * 0.5 + w * 2);
-      put(M, o.sil + w, q.x + dx, q.y - 0.12, q.z + 0.03, 0.16, 0.1, 0.08, show * 0.85); put(S, o.silH + w, q.x + dx, q.y + 0.1, q.z + 0.03, 0.16, 0.1, 0.08, show * 0.9);
+      put(M, o.sil + w, q.x + dx, q.y - 0.12, q.z + 0.03, 0.08, 0.05, 0.04, show * 0.95); put(S, o.silH + w, q.x + dx, q.y + 0.1, q.z + 0.03, 0.08, 0.05, 0.04, show * 0.95);
     }
   }
   function weather(t) {
@@ -105,11 +107,11 @@ export function createEve(h) {
       for (let i = 0; i < L.splash; i++) { const u = fr(t / 1.7 + hx(i, 7)); const d = h.decks[i % h.decks.length]; // splashes on the deck tops
         put(S, o.splash + i, d.x + (hx(i, 10) - 0.5) * d.w * 0.8, d.y + 0.08 + 0.4 * u * (1 - u), d.z + (hx(i, 11) - 0.5) * d.d * 0.8, 0.85, 0.95, 1, w * (1 - u) * 0.9); }
       const rb = sm((age - 38) / 14) * (1 - sm((age - 62) / 8)) * w; // the rainbow comes as the shower thins
-      if (age < 3 || !bow.on) { bow.on = true; bow.x = c.x + hd.x * 16; bow.z = c.z + hd.z * 16; bow.y = gy(bow.x, bow.z); } // it stands where she was heading when the shower began, and stays there
-      const half = 15; const mx = bow.x; const mz = bow.z; const dxu = -hd.z; const dzu = hd.x;
-      const cols = [[1, 0.35, 0.3], [1, 0.85, 0.35], [0.4, 0.6, 1]]; const y0 = bow.y;
-      for (let bd = 0; bd < 3; bd++) for (let i = 0; i < L.band; i++) { const th = Math.PI * (i / Math.max(1, L.band - 1)); const r = half - bd * 0.7; const k = cols[bd];
-        put(G, o.band + bd * L.band + i, mx + Math.cos(th) * dxu * r, y0 + Math.sin(th) * r * 0.8, mz + Math.cos(th) * dzu * r, k[0], k[1], k[2], rb); }
+      if (age < 3 || !bow.on) { bow.on = true; bow.x = c.x + hd.x * 14; bow.z = c.z + hd.z * 14; bow.y = gy(bow.x, bow.z); } // it stands where she was heading when the shower began, and stays there
+      const half = 8; const mx = bow.x; const mz = bow.z; const dxu = -hd.z; const dzu = hd.x;
+      const cols = [[1, 0.3, 0.28], [1, 0.82, 0.3], [0.4, 0.9, 0.45], [0.35, 0.55, 1]]; const y0 = bow.y;
+      for (let bd = 0; bd < 4; bd++) for (let i = 0; i < L.band; i++) { const th = Math.PI * (i / Math.max(1, L.band - 1)); const r = half - bd * 0.7; const k = cols[bd]; // pass 14: four bands, wider and higher a smaller arc, nearer, so the whole of it sits in the play camera's picture
+        put(G, o.band + bd * L.band + i, mx + Math.cos(th) * dxu * r, y0 + Math.sin(th) * r * 0.8, mz + Math.cos(th) * dzu * r, k[0], k[1], k[2], Math.min(1, rb * 1.15)); }
     } else if (L.wxKind === 'mist') {
       for (let i = 0; i < L.mistG; i++) { const q = t * 0.04 + i * 1.7; const d = h.decks[i % h.decks.length];
         put(G, o.mistG + i, d.x + 3 * Math.sin(q) + (hx(i, 9) - 0.5) * 4, d.y + 0.6 + 0.3 * Math.sin(q * 1.3), d.z + 3 * Math.cos(q * 0.8), 0.95, 0.9, 0.82, w * 0.5); }

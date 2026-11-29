@@ -1,3 +1,4 @@
+// BEAUTY PASS 14 (2026-11-28), villagers, sound and surprises: treehousefolk.js (a baker, kids on swings, a lantern-lighter, a hedgehog, a paper balloon, a knothole post office), more readable rainbow and windows.
 // BEAUTY PASS 12 (2026-11-28), voice and moves, and pass 11 made readable (same pooled Points, still no mesh, caster or gameplay): the meow is answered (the bell's soft echo, the lanterns' glow pulse,
 //   the chicks open their beaks, a squirrel pops up at a tree's foot); a pounce sifts dust down from a bridge and drops a few leaves; a landing on a platform gives a small wooden knock and a puff of leaf-dust;
 //   the nests (a painted twig cup with two fluffy chicks, beaks that open, a warm halo), big petals and big leaves, and the model and post box are larger; and on rare dusks a lantern-lit tea party (a fourth little Points,
@@ -21,6 +22,7 @@ import { rhythm, hourOf } from './treehouseliving.js';
 import { takeVoice, gate } from './treehousecaps.js';
 import { planProps } from './treehouseprops.js';
 import { planEve, createEve, eveFestival, NIGHT_BELL_GAP } from './treehouseeve.js';
+import { planFolk, createFolk } from './treehousefolk.js';
 
 const TAU = Math.PI * 2;
 const fr = (v) => v - Math.floor(v);
@@ -125,6 +127,23 @@ function paintNest(g) {
   g.fillStyle = '#8f5a2c'; g.beginPath(); g.ellipse(64, 100, 56, 20, 0, 0, Math.PI); g.fill(); // the cup's front rim
   g.strokeStyle = '#5a3418'; g.lineWidth = 3; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(14 + i * 16, 96); g.lineTo(22 + i * 16, 114); g.stroke(); } // twigs
 }
+function paintFolk(g) { // a villager (pass 14): a ginger cat in a blue coat and a cream apron, outlined so it reads against pale walls; vertex colours tint it a little (the kids are pink and green)
+  g.clearRect(0, 0, 128, 128); g.lineJoin = 'round'; g.strokeStyle = '#3a2418'; g.lineWidth = 3.5;
+  const blob = (fn, fill) => { g.beginPath(); fn(); g.fillStyle = fill; g.fill(); g.stroke(); };
+  g.beginPath(); g.lineWidth = 8; g.strokeStyle = '#e59a50'; g.moveTo(88, 112); g.quadraticCurveTo(116, 108, 108, 80); g.stroke(); g.lineWidth = 3.5; g.strokeStyle = '#3a2418'; // the tail
+  blob(() => g.ellipse(64, 94, 29, 33, 0, 0, TAU), '#4f86d6'); // the coat
+  blob(() => g.ellipse(64, 102, 15, 22, 0, 0, TAU), '#fff4de'); // the apron
+  blob(() => g.ellipse(33, 94, 8, 18, 0.1, 0, TAU), '#4f86d6'); blob(() => g.ellipse(95, 94, 8, 18, -0.1, 0, TAU), '#4f86d6'); // the arms
+  blob(() => g.ellipse(32, 113, 7, 6, 0, 0, TAU), '#f2ad61'); blob(() => g.ellipse(96, 113, 7, 6, 0, 0, TAU), '#f2ad61'); // paws
+  blob(() => g.ellipse(50, 125, 10, 5, 0, 0, TAU), '#f2ad61'); blob(() => g.ellipse(78, 125, 10, 5, 0, 0, TAU), '#f2ad61'); // feet
+  blob(() => { g.moveTo(40, 36); g.lineTo(44, 8); g.lineTo(62, 22); g.closePath(); }, '#f2ad61'); blob(() => { g.moveTo(88, 36); g.lineTo(84, 8); g.lineTo(66, 22); g.closePath(); }, '#f2ad61'); // ears
+  blob(() => g.arc(64, 46, 26, 0, TAU), '#f2ad61'); // the head
+  g.fillStyle = '#e58a8a'; g.beginPath(); g.moveTo(46, 28); g.lineTo(47, 16); g.lineTo(56, 24); g.fill(); g.beginPath(); g.moveTo(82, 28); g.lineTo(81, 16); g.lineTo(72, 24); g.fill(); // inner ears
+  g.fillStyle = '#fff0d6'; g.beginPath(); g.ellipse(64, 57, 12, 8, 0, 0, TAU); g.fill(); // the muzzle
+  g.fillStyle = '#2a1a14'; g.beginPath(); g.ellipse(54, 44, 3.2, 4.6, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(74, 44, 3.2, 4.6, 0, 0, TAU); g.fill(); // eyes
+  g.fillStyle = '#c0607a'; g.beginPath(); g.moveTo(61, 52); g.lineTo(67, 52); g.lineTo(64, 56); g.fill(); // the nose
+  g.strokeStyle = '#d8822f'; g.lineWidth = 3; for (const x of [58, 64, 70]) { g.beginPath(); g.moveTo(x, 22); g.lineTo(x, 29); g.stroke(); } // forehead stripes
+}
 function paintChair(g) {
   g.clearRect(0, 0, 96, 96);
   g.fillStyle = '#8a5a34'; g.fillRect(24, 10, 6, 52); g.fillRect(66, 10, 6, 52); // the back's two posts
@@ -155,9 +174,11 @@ export function createFest(ctx, env) {
   o.sift = A('s', nSift); o.puff = A('s', nPuff); o.drop = A('s', nDrop); o.pop = A('m', 2); if (tea) { o.steam = A('s', nSteam); o.teaB = A('s', 6); o.teaL = A('m', 2); o.teaG = A('g', 3); }
   // pass 13 (treehouseeve.js): the season's weather event, the night's strings and windows, the festive evening; and a halo and a pale belly and tail tip so a squirrel reads from the play camera
   const festival = env.festival !== undefined ? env.festival : eveFestival(ctx.holidayDecor, ctx.now ?? new Date(), sd === 2); const L = planEve({ sd, fest: festival, n, trunks: 3 });
-  o.tail = A('s', L.tail); o.silH = A('s', L.sil); o.splash = A('s', L.splash); o.band = A('g', 3 * L.band); o.flakes = A('s', L.flakes); o.sqS = A('s', 4);
+  o.tail = A('s', L.tail); o.silH = A('s', L.sil); o.splash = A('s', L.splash); o.band = A('g', 4 * L.band); o.flakes = A('s', L.flakes); o.sqS = A('s', 4);
   o.strM = A('m', L.strM); o.trunkM = A('m', L.trunkM); o.sil = A('m', L.sil); o.drops = A('m', L.drops);
   o.strG = A('g', L.strG); o.trunkG = A('g', L.trunkG); o.winN = A('g', L.winN); o.mistG = A('g', L.mistG); o.sqG = A('g', 2);
+  // pass 14 (treehousefolk.js): the baker, the kids on their swings, the lantern-lighter, a hedgehog, a paper balloon, the knothole post office (some walks), the windows' bright panes
+  const FK = planFolk({ n, post: ctx.post !== undefined ? !!ctx.post : hx(ctx.roomSeed ?? 0, 910) < 0.35 }); o.fS = A('s', FK.s); o.fM = A('m', FK.m); o.fG = A('g', FK.g);
 
   const mk = (count, name, size, map, opacity = 1, cut = 0.02, fog = true) => {
     const pos = new Float32Array(count * 3); const col = new Float32Array(count * 4);
@@ -174,7 +195,8 @@ export function createFest(ctx, env) {
   const paint = (w, h, fn) => { if (!doc) return dot; const cv = doc.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); fn(g); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return tx; };
   const TT = tea ? mk(1, 'treehouse:teatable', TEA_PLAN.table.size, paint(128, 128, paintTable), 1, 0.3) : null; const TC = tea ? mk(3, 'treehouse:teachairs', TEA_PLAN.chairs[0].size, paint(96, 96, paintChair), 1, 0.3) : null;
   const NST = sd === 0 ? mk(nNest, 'treehouse:nests', 1.3, paint(128, 128, paintNest), 1, 0.3) : null; // (spring walks only)
-  const PTS = [S, M, G]; if (NST) PTS.push(NST); if (tea) PTS.push(TT, TC);
+  const FP = mk(FK.p, 'treehouse:folk', 1.35, paint(128, 128, paintFolk), 1, 0.3); // the painted villagers (pass 14): the baker, two kids on swings, the lantern-lighter
+  const PTS = [S, M, G, FP]; if (NST) PTS.push(NST); if (tea) PTS.push(TT, TC);
   const put = (G, i, x, y, z, r, g, b, a = 1) => { G.pos[i * 3] = x; G.pos[i * 3 + 1] = y; G.pos[i * 3 + 2] = z; G.col[i * 4] = r; G.col[i * 4 + 1] = g; G.col[i * 4 + 2] = b; G.col[i * 4 + 3] = a; };
   const away = (G, i) => { G.pos[i * 3 + 1] = -200; G.col[i * 4 + 3] = 0; };
   const awayRange = (G, i0, c) => { for (let i = i0; i < i0 + c; i++) away(G, i); };
@@ -405,13 +427,16 @@ export function createFest(ctx, env) {
     }
   }
   const EV = createEve({ S, M, G, put, o, L, still, sd, fest: festival, ground: ctx.ground, railAt, trees: [TREES[0], TREES[7], TREES[8]], windows: WINDOWS, decks: P.DECKS, seed: ctx.roomSeed ?? 0, forced: ctx.eve ?? null });
+  const FOLK = createFolk({ S, M, G, P: FP, put, base: { s: o.fS, m: o.fM, g: o.fG }, L: FK, still, railAt, ground: ctx.ground, windows: WINDOWS });
+  const drawFolk = (t) => { ef.dusk = dusk; FOLK.draw(t, ef, gate, cat); };
   const drawEve = (t) => { ef.dusk = dusk; ef.dim = dim; ef.night = nightK; ef.sway = swayAt(t); ef.pulse = still ? 0 : pulseAt(t); EV.draw(t, ef, gate.eve, cat); };
   let nextNightBell = 20;
-  clock(0); drawEve(0); drawSeason(0); drawEvent(0); drawProps(0); drawSquirrel(0, 0); drawBell(0); drawPeek(0); drawBursts(0); drawPop(0); drawTea(0); for (const Gx of PTS) { Gx.geo.attributes.position.needsUpdate = true; Gx.geo.attributes.color.needsUpdate = true; }
+  clock(0); drawFolk(0); drawEve(0); drawSeason(0); drawEvent(0); drawProps(0); drawSquirrel(0, 0); drawBell(0); drawPeek(0); drawBursts(0); drawPop(0); drawTea(0); for (const Gx of PTS) { Gx.geo.attributes.position.needsUpdate = true; Gx.geo.attributes.color.needsUpdate = true; }
 
   let lastX = 0; let lastZ = 0; let haveLast = false;
   return {
-    counts: { s: cnt.s, m: cnt.m, g: cnt.g, season: SEASON_NAMES[sd], festival: festival?.kind ?? null },
+    counts: { s: cnt.s, m: cnt.m, g: cnt.g, season: SEASON_NAMES[sd], festival: festival?.kind ?? null, post: FK.post },
+    folk: FOLK.out, folkAt: { s: o.fS, m: o.fM, g: o.fG, plan: FK },
     get eveOn() { return EV.out.wx > 0.05; }, eve: EV.out,
     state: { sq, pk, pop, bst, get ringAt() { return ringAt; }, get meowAt() { return meowAt; } },
     /** she meowed: the next frame answers (the bell's soft echo, the lanterns' pulse, a chick's call, maybe a squirrel) */
@@ -425,7 +450,7 @@ export function createFest(ctx, env) {
       } else cat.ok = false;
       moves(t, session); surprises(t);
       if (rh.night > 0.6 && t >= nextNightBell && !busy() && t - ringAt > 3.2) { nextNightBell = t + NIGHT_BELL_GAP * (0.8 + 0.5 * hx(Math.floor(t), 9)); ring(t, true); } // a distant bell now and then at night
-      drawEve(t); drawSeason(t); drawEvent(t); drawProps(t); drawSquirrel(t, dt); drawBell(t); drawPeek(t); drawBursts(t); drawPop(t); drawTea(t);
+      drawFolk(t); drawEve(t); drawSeason(t); drawEvent(t); drawProps(t); drawSquirrel(t, dt); drawBell(t); drawPeek(t); drawBursts(t); drawPop(t); drawTea(t);
       for (const Gx of PTS) { Gx.geo.attributes.position.needsUpdate = true; Gx.geo.attributes.color.needsUpdate = true; }
     },
     /** she has landed: lanterns and the swing sway (harder the nearer she is), a tiny ting */

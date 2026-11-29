@@ -24,3 +24,8 @@ export function takeVoice(now, dur = 1) {
   live.push(now + dur); return true;
 }
 export function resetVoices() { live.length = 0; }
+
+// Pass 14: the sound beds that follow where she stands (wind in the canopy, the stream under the bridge, the low forest, crickets, rain) share one ceiling. capBeds(gains, max) scales every gain by the same factor
+// if their sum is over `max`, so a storm or a busy corner never piles the beds up; it changes the object it is given and returns it.
+export const BED_MAX = 0.07;
+export function capBeds(g, max = BED_MAX) { let s = 0; for (const k in g) s += g[k]; if (s <= max || s <= 0) return g; const f = max / s; for (const k in g) g[k] *= f; return g; }
