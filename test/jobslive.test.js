@@ -1,4 +1,4 @@
-import './helpers/jobtools.js';
+import { installJobTools } from './helpers/jobtools.js';
 // The job, live (place jobs Task 10): src/jobs/live.js with the real core and stub machinery edges.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
@@ -302,11 +302,12 @@ describe('resume (Task 12)', () => {
 });
 
 describe('tools cleared', () => {
-  // Last: it clears the injected tools for the rest of the file.
+  // It clears the injected tools and puts them back, whatever the order.
   it('a job that cannot be built (no tools, or unregistered text) makes no job, says why, and leaves nothing behind', () => {
     const { clearJobTools } = tools;
     clearJobTools();
-    const a = rig();
+    let a;
+    try { a = rig(); } finally { installJobTools(); }
     expect(a.job).toBeNull();
     expect(a.note).toHaveBeenCalled();
     expect(scene.children.length).toBe(base);

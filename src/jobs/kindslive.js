@@ -1,0 +1,295 @@
+// =============================================================================
+// PLACE JOBS: EVERY STEP KIND, LIVE (task 19). Lazy jobs chunk only. No text: every hand-off and beacon is a picture, a sound or a character.
+// KINDS_LIVE[kind] = { enter(k, step, i, h), update(h, dt, catPos, facts) -> partialFacts, exit(h, reason) }. enterKind / updateKind / exitKind
+// wrap the part every step shares (the hand-off, the beacon, the step's watcher, mover and actors, a recipe act mapped onto an actor)
+// around the kind's own part. live.js stays the orchestrator: it owns the facts, the runner, the ladder and the finish.
+// k = { session, cues, sparkle, scene, reduced, groundY, actorCtx, note, now(), seed, saved() -> the step's saved state }.
+// =============================================================================
+import { followMover, leadMover, fleeMover } from './movers.js';
+import { createCatActor, createPersonActor, createCritterActor } from './actors.js';
+import { createWatcher } from './watcher.js';
+import { createWatcherLive } from './watcherlive.js';
+
+const MOVER_FACTORIES = { follow: followMover, lead: leadMover, flee: fleeMover };
+const MOVER_SPEED = { follow: 1.6, lead: 1.8, flee: 3 };
+const ACTORS = { cat: createCatActor, person: createPersonActor, critter: createCritterActor };
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+export const SEARCH = Object.freeze({ REVEAL: 5, FOUND: 1.5, STILL: 0.6, STILL_SPEED: 0.3 });
+export const REPEAT = Object.freeze({ LIT: 0.8, GAP: 0.2, PAUSE: 0.6, DIM: 0.8, TOUCH: 1.8, STILL: 0.5, PRESS_LIT: 0.5 });
+export const HANDOFF_SECONDS = 1.2;
+const PEEK = 1.2;
+const FLEE_SPEED = 3;
+
+// ---- actors and the recipe's acts --------------------------------------------------------
+function makeActor(k, h, spec) {
+  const make = ACTORS[spec?.type ?? 'person'];
+  if (!make) return null;
+  const { type: _t, who, critter, ...opts } = spec; // `type` picks the actor; `critter` names the animal (mouse, rabbit, ...)
+  if (critter) opts.type = critter;
+  try {
+    const a = make(k.actorCtx, opts);
+    h.all.push(a);
+    if (who) h.actors.set(who, a);
+    return a;
+  } catch (err) { k.note?.('job', err); return null; }
+}
+
+const here = (a) => a?.group?.position ?? null;
+
+// Recipe acts (look, call, stand, pace, walkTo, peek, flee, show) onto actor methods. Every call tolerates a missing method.
+function applyAct(k, h, cue, step) {
+  const spec = cue?.actor;
+  const a = spec ? h.actors.get(spec.who) : null;
+  if (!a) return;
+  const to = spec.to ?? cue.at;
+  switch (spec.act) {
+    case 'look': h.lookers.push(a); break; // keeps looking at the cat
+    case 'call': a.call?.(); break;
+    case 'stand': a.act?.('stand'); break;
+    case 'pace': {
+      const p = here(a);
+      if (!p) break;
+      const from = { x: p.x, z: p.z }, far = spec.to ?? { x: p.x + 3, z: p.z };
+      h.pacers.push({ a, pts: [far, from], i: 0 });
+      a.walkTo?.(far, 1);
+      break;
+    }
+    case 'walkTo': a.walkTo?.(to, 1.4); break;
+    case 'peek':
+      if (a.type) a.act?.('hop'); // a critter pops up
+      else { a.act?.('sit'); h.timers.push({ t: PEEK, fn: () => a.act?.('stand') }); } // a cat or a person sits up, then settles
+      break;
+    case 'flee': {
+      const p = here(a);
+      if (spec.to) a.walkTo?.(spec.to, FLEE_SPEED);
+      else if (p) {
+        const c = k.session.cat.position, d = Math.hypot(p.x - c.x, p.z - c.z) || 1;
+        a.walkTo?.({ x: p.x + ((p.x - c.x) / d) * 12, z: p.z + ((p.z - c.z) / d) * 12 }, FLEE_SPEED);
+      }
+      break;
+    }
+    case 'show': a.call?.(); a.faceTo?.(spec.to ?? step.where); break;
+    default: break;
+  }
+}
+
+// ---- the interact key (E): the one input the job reads itself (search, repeat, hunt) -----------------
+function listenKey(h) {
+  const doc = globalThis.document;
+  if (!doc?.addEventListener) return;
+  h.keyFn = (e) => { if (e?.code === 'KeyE' && !e.repeat) h.keyHit = true; };
+  doc.addEventListener('keydown', h.keyFn);
+}
+
+// ---- the part every kind shares ------------------------------------------------------------------
+function baseEnter(k, step, i, h) {
+  const { session, cues, sparkle } = k;
+  session.notice = { at: { x: step.notice.x, y: step.notice.y, z: step.notice.z }, until: k.now() + HANDOFF_SECONDS, kind: 'perk' };
+  const c = step.handoff;
+  if (c.sound) h.handoffHandle = cues.play(c.sound, c.at, { loop: false });
+  if (step.watcher) {
+    const w = step.watcher;
+    const actor = (w.actor ? makeActor(k, h, w.actor) : null) ?? { voice: 'call' };
+    h.watcher = createWatcher({ ...w, actor: undefined, seed: (k.seed + i) >>> 0 });
+    h.watcherLive = createWatcherLive({ scene: k.scene, watcher: h.watcher, actor, reduced: k.reduced, cues, groundY: k.groundY });
+  }
+  for (const spec of step.actors ?? []) makeActor(k, h, spec);
+  if (step.mover && MOVER_FACTORIES[step.mover.type]) {
+    h.moverSpec = { ...step.mover };
+    h.mover = MOVER_FACTORIES[h.moverSpec.type](h.moverSpec);
+    const spec = h.moverSpec.actor ?? step.actor;
+    if (spec) h.moverActor = makeActor(k, h, spec);
+    initMover(k, h);
+  }
+  applyAct(k, h, step.handoff, step);
+  if (step.beacon.actor) h.timers.push({ t: step.handoff.actor ? HANDOFF_SECONDS : 0, fn: () => applyAct(k, h, step.beacon, step) });
+  const id = `step${i}`;
+  sparkle.show(id, step.beacon.at);
+  h.beacon = { sparkleId: id, cueHandle: step.beacon.sound ? cues.play(step.beacon.sound, step.beacon.at, { loop: true }) : null };
+}
+
+function initMover(k, h) {
+  if (!h.mover) return;
+  h.moverState = h.mover.init();
+  h.moverActor?.group?.position?.set?.(h.moverState.x, k.groundY(h.moverState.x, h.moverState.z), h.moverState.z);
+}
+
+// Movers key on the nearest cat, mine or a partner's. A partner's run and stalk are not on the wire, so they read false.
+function moverCat(k, h, c, facts, keyHit) {
+  const n = h.near;
+  const ms = h.moverState;
+  n.x = c.x; n.z = c.z; n.running = c.running; n.stalking = c.stalking; n.pounced = facts.pounced; n.interacted = facts.interacted || keyHit;
+  let bestD = Math.hypot(c.x - ms.x, c.z - ms.z);
+  const list = k.session.remotes?.list;
+  if (Array.isArray(list)) {
+    for (const r of list) {
+      const p = r?.group?.position;
+      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z) || r.group.visible === false) continue;
+      const d = Math.hypot(p.x - ms.x, p.z - ms.z);
+      if (d < bestD) { bestD = d; n.x = p.x; n.z = p.z; n.running = false; n.stalking = false; }
+    }
+  }
+  return n;
+}
+
+function baseUpdate(k, h, dt, c, facts, part) {
+  for (const a of h.all) a.update?.(dt);
+  for (const t of h.timers) t.t -= dt;
+  if (h.timers.some((t) => t.t <= 0)) { const due = h.timers.filter((t) => t.t <= 0); h.timers = h.timers.filter((t) => t.t > 0); for (const t of due) t.fn(); }
+  for (const l of h.lookers) l.lookAt?.(c);
+  for (const p of h.pacers) {
+    const at = here(p.a);
+    if (at && Math.hypot(at.x - p.pts[p.i].x, at.z - p.pts[p.i].z) < 0.2) { p.i = 1 - p.i; p.a.walkTo?.(p.pts[p.i], 1); }
+  }
+  if (h.watcherLive) {
+    part.seen = h.watcherLive.update(dt, c, { high: c.high, stalking: c.stalking }).seen;
+    if (part.seen) h.watcherLive.spotted();
+  }
+  if (h.mover && h.moverState) {
+    h.moverState = h.mover.step(h.moverState, moverCat(k, h, c, facts, h.keyHit), dt);
+    part.mover = h.moverState;
+    h.moverActor?.walkTo?.({ x: h.moverState.x, z: h.moverState.z }, (h.moverSpec.speed ?? MOVER_SPEED[h.moverSpec.type]) * (h.moverState.mode === 'hide' ? 2 : 1));
+  }
+}
+
+// ---- carry: the item lies in the world on entry and on resume ---------------------------------
+const carry = {
+  enter(k, step, i, h) {
+    const items = k.session.carry?.items;
+    h.itemId = step.item;
+    const at = step.itemAt ?? step.handoff.at;
+    if (items?.addHidden && step.item) {
+      items.addHidden({ id: step.item, kind: step.itemKind ?? 'ball', x: at.x, z: at.z });
+      items.placeAt?.(step.item, at.x, at.z);
+    }
+  },
+  update() { return null; },
+  exit(h, reason, k) {
+    const items = k.session.carry?.items, mouth = k.session.carry?.mouth;
+    if (!items || !h.itemId) return;
+    if (reason === 'done') {
+      // delivered: it stays where it was put, no longer something to pick up
+      if (mouth?.held?.id === h.itemId) { mouth.held = null; mouth.grip = 0; }
+      items.showAt?.(h.itemId, h.step.where.x, h.step.where.z);
+    } else if (mouth?.held?.id !== h.itemId) items.take?.(h.itemId);
+  },
+};
+
+// ---- search: an item shows itself within 5 m; found by standing by it or pressing E ---------------
+const search = {
+  enter(k, step, i, h) {
+    const done = new Set(Array.isArray(k.saved()?.found) ? k.saved().found : []);
+    h.s = { found: done, shown: new Set(done), still: step.items.map(() => 0) };
+  },
+  update(h, dt, c, facts, k) {
+    const s = h.s, items = h.step.items;
+    const speed = c.speed ?? 0;
+    items.forEach((p, n) => {
+      if (s.found.has(n)) return;
+      const d = dist(c, p);
+      if (d <= SEARCH.REVEAL && !s.shown.has(n)) {
+        s.shown.add(n);
+        k.cues.play('rattle', p, { loop: false }); // a rustle
+        k.sparkle.show(`item${n}`, p); // a small glint
+      }
+      if (d > SEARCH.FOUND) { s.still[n] = 0; return; }
+      s.still[n] = speed < SEARCH.STILL_SPEED ? s.still[n] + dt : 0;
+      if (h.keyHit || facts.interacted || s.still[n] >= SEARCH.STILL) {
+        s.found.add(n);
+        k.sparkle.hide(`item${n}`);
+        k.cues.play('chime', p, { loop: false });
+      }
+    });
+    return { items: { found: [...s.found] } };
+  },
+  exit(h, reason, k) { h.s?.shown.forEach((n) => k.sparkle.hide(`item${n}`)); },
+};
+
+// ---- repeat: show the order, then read the touches ---------------------------------------------
+export function repeatPoints(step) {
+  if (Array.isArray(step.points) && step.points.length) return step.points;
+  const n = Math.max(2, Math.max(...step.order) + 1);
+  return Array.from({ length: n }, (_, j) => ({ x: step.where.x + Math.cos((j / n) * Math.PI * 2) * 3, z: step.where.z + Math.sin((j / n) * Math.PI * 2) * 3 }));
+}
+const repeat = {
+  enter(k, step, i, h) {
+    // the saved order progress is kept, but the pattern is always shown again first: a resumed walk never starts mid-pattern unseen
+    const at = Number.isInteger(k.saved()?.at) ? k.saved().at : 0;
+    h.r = { points: repeatPoints(step), phase: 'show', j: 0, t: 0, at, latch: -1, dwell: 0, lit: null, pressLit: 0 };
+  },
+  update(h, dt, c, facts, k) {
+    const r = h.r, order = h.step.order;
+    const light = (p) => { k.sparkle.show('rep', r.points[p]); if (!k.reduced) k.sparkle.pulse('rep', 1); k.cues.play('chime', r.points[p], { loop: false }); };
+    const dim = () => k.sparkle.hide('rep');
+    let pressed = null;
+    const playing = r.phase === 'play'; // a press is read as made while the pattern was up, even when it ends that phase
+    if (r.phase === 'show') {
+      // each target lights in turn (steady under reduced motion), then a pause
+      const cycle = REPEAT.LIT + REPEAT.GAP;
+      if (r.t === 0 && r.j < order.length) light(order[r.j]);
+      r.t += dt;
+      if (r.j < order.length && r.t >= REPEAT.LIT && r.lit !== r.j) { r.lit = r.j; dim(); }
+      if (r.j < order.length && r.t >= cycle) { r.j += 1; r.t = 0; r.lit = null; }
+      else if (r.j >= order.length) { if (r.t >= REPEAT.PAUSE) { r.phase = 'play'; r.latch = -1; } }
+    } else if (r.phase === 'dim') {
+      r.t += dt;
+      if (r.t >= REPEAT.DIM) { r.phase = 'show'; r.j = 0; r.t = 0; r.lit = null; }
+    } else {
+      if (r.pressLit > 0) { r.pressLit -= dt; if (r.pressLit <= 0) dim(); }
+      let near = -1, nd = REPEAT.TOUCH;
+      r.points.forEach((p, n) => { const d = dist(c, p); if (d <= nd) { nd = d; near = n; } });
+      if (near < 0) { r.latch = -1; r.dwell = 0; }
+      else if (near !== r.latch) {
+        r.dwell = (c.speed ?? 0) < SEARCH.STILL_SPEED ? r.dwell + dt : 0;
+        if (h.keyHit || facts.interacted || r.dwell >= REPEAT.STILL) {
+          pressed = near; r.latch = near; r.dwell = 0;
+          if (near === order[r.at]) { r.at += 1; r.pressLit = REPEAT.PRESS_LIT; light(near); }
+          else { r.at = 0; r.phase = 'dim'; r.t = 0; r.pressLit = 0; dim(); } // everything dims, then the order plays again
+        }
+      }
+    }
+    return { repeat: { shown: playing, pressed } };
+  },
+  exit(h, reason, k) { k.sparkle.hide('rep'); },
+};
+
+const none = { enter() {}, update() { return null; }, exit() {} };
+export const KINDS_LIVE = { listen: none, reach: none, wade: none, sneak: none, follow: none, lead: none, hunt: none, carry, search, repeat };
+const NEEDS_KEY = new Set(['search', 'repeat', 'hunt']);
+
+export function enterKind(k, step, i) {
+  const h = { kind: step.kind, step, i, k, all: [], actors: new Map(), lookers: [], pacers: [], timers: [], keyHit: false, keyFn: null, near: { x: 0, z: 0, running: false, stalking: false, pounced: false, interacted: false },
+    watcher: null, watcherLive: null, mover: null, moverState: null, moverSpec: null, moverActor: null, handoffHandle: null, beacon: null };
+  baseEnter(k, step, i, h);
+  if (NEEDS_KEY.has(step.kind) && !h.keyFn) listenKey(h);
+  (KINDS_LIVE[step.kind] ?? none).enter(k, step, i, h);
+  return h;
+}
+
+// -> the facts this kind adds this frame ({ seen, mover, items, repeat }), or {}.
+export function updateKind(h, dt, c, facts) {
+  const part = {};
+  baseUpdate(h.k, h, dt, c, facts, part);
+  Object.assign(part, (KINDS_LIVE[h.kind] ?? none).update(h, dt, c, facts, h.k));
+  h.keyHit = false;
+  return part;
+}
+
+// A failed step starts again: the watcher and the mover go back to their start.
+export function resetKind(h) {
+  h.watcher?.reset();
+  initMover(h.k, h);
+}
+
+export function exitKind(h, reason) {
+  (KINDS_LIVE[h.kind] ?? none).exit(h, reason, h.k);
+  if (h.keyFn) globalThis.document?.removeEventListener?.('keydown', h.keyFn);
+  h.keyFn = null;
+  h.k.sparkle.hide(h.beacon?.sparkleId);
+  h.beacon?.cueHandle?.stop?.();
+  h.handoffHandle?.stop?.();
+  h.watcherLive?.dispose();
+  for (const a of h.all) a.dispose?.();
+  h.all.length = 0; h.actors.clear();
+}

@@ -15,10 +15,7 @@ import { createCueSounds } from './cuesound.js';
 import { createSparkle } from './sparkle.js';
 import { createLadderLive } from './ladderlive.js';
 import { createGlimpseLive } from './glimpselive.js';
-import { createWatcher } from './watcher.js';
-import { createWatcherLive } from './watcherlive.js';
-import { followMover, leadMover, fleeMover } from './movers.js';
-import { createCatActor, createPersonActor, createCritterActor } from './actors.js';
+import { enterKind, updateKind, exitKind, resetKind } from './kindslive.js';
 import { phrase } from './tools.js';
 
 // ENDINGS[recipe.ending](ctx) -> { update(dt) -> true when over, dispose() } | null. A place registers its finish scenes here (2 to 4 s; a still pose when reduced).
@@ -27,9 +24,8 @@ export const registerEnding = (id, fn) => { ENDINGS[id] = fn; };
 export const ENDING_SECONDS = 2.5;
 export const ENDING_MAX = 4;
 const HIGH_METRES = 1; // above the ground by this much counts as up high for a watcher
-const MOVER_FACTORIES = { follow: followMover, lead: leadMover, flee: fleeMover };
-const MOVER_SPEED = { follow: 1.6, lead: 1.8, flee: 3 };
-const ACTORS = { cat: createCatActor, person: createPersonActor, critter: createCritterActor };
+const HOP_SECONDS = 0.5; // the hop back to the retry spot after a failed step
+const HOP_HEIGHT = 0.6;
 
 const hashOf = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const dist2d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -92,112 +88,43 @@ function buildJob(ctx, undo) {
   const showBox = () => box.set({ heading: premiseText, stamps: run.stamps(), current: run.index });
   showBox();
 
-  // ---- per-step machinery ---------------------------------------------------------
+  // ---- per-step machinery: kindslive.js owns the hand-off, beacon, watcher, mover, actors and the kind's own part ----------
   let stepIndex = -1;
+  let handle = null; // the step's kindslive handle
   let beacon = null; // { sparkleId, cueHandle }, stable for the step (the ladder compares identity)
-  let handoffHandle = null;
-  let watcher = null, watcherLive = null;
-  let mover = null, moverState = null, moverSpec = null;
-  const actors = new Map(); // who -> actor, for this step
   let best = Infinity, trotting = false, topRung = 0, retries = 0, stepSecs = 0, lastRung = 0;
+  let hop = null; // { from, to, t } the hop back after a failed step
   let dir = null; // a Vector3 borrowed from the camera on first use (the cue sounds want its heading)
   const actorCtx = { scene, people: ctx.people, reducedMotion: reduced, groundY };
-
-  function makeActor(spec) {
-    const make = ACTORS[spec?.type ?? 'person'];
-    if (!make) return null;
-    const { type: _t, who, ...opts } = spec;
-    try {
-      const a = make(actorCtx, opts);
-      if (who) actors.set(who, a);
-      return a;
-    } catch (err) { ctx.note?.('job', err); return null; }
-  }
-  const stubActor = { voice: 'call' };
-
-  function disposeStepMachinery() {
-    watcherLive?.dispose();
-    watcher = null; watcherLive = null;
-    mover = null; moverState = null; moverSpec = null;
-    for (const a of actors.values()) a.dispose?.();
-    actors.clear();
-  }
-
-  function initMover() {
-    if (!mover) return;
-    moverState = mover.init();
-    const a = moverSpec?.actorOf;
-    a?.group?.position?.set?.(moverState.x, groundY(moverState.x, moverState.z), moverState.z);
-  }
+  const kctx = { session, cues, sparkle, scene, reduced, groundY, actorCtx, note: ctx.note, now: () => now, seed, saved: () => run.snapshot().state };
 
   function leaveStep(reason) {
     if (stepIndex < 0) return;
-    sparkle.hide(`step${stepIndex}`);
-    beacon?.cueHandle?.stop?.();
-    handoffHandle?.stop?.();
     ladder.clear();
     clock.reset();
     session.notice = null;
     session.autoTrot = null;
-    disposeStepMachinery();
+    if (handle) exitKind(handle, reason);
     if (reason === 'done') jobLog.stepEnd({ job: recipe.id, step: stepIndex, secs: Math.round(stepSecs), rung: topRung, retries });
-    beacon = null; handoffHandle = null; stepIndex = -1;
+    beacon = null; handle = null; stepIndex = -1; hop = null;
   }
 
   function enterStep(i) {
     const step = recipe.steps[i];
     stepIndex = i;
-    topRung = 0; retries = 0; stepSecs = 0; lastRung = 0; trotting = false;
+    topRung = 0; retries = 0; stepSecs = 0; lastRung = 0; trotting = false; hop = null;
     const cat = session.cat.position;
     best = step?.where ? dist2d(cat, step.where) : Infinity;
     clock.reset();
     showBox();
     if (!step) return;
-    // hand-off: the moment the last step ends. The cat notices; a sound once; a character's act.
-    session.notice = { at: { x: step.notice.x, y: step.notice.y, z: step.notice.z }, until: now + 1.2, kind: 'perk' };
-    const h = step.handoff;
-    if (h.sound) handoffHandle = cues.play(h.sound, h.at, { loop: false });
-    // the step's watcher or mover, if the recipe gives one (Task 19 fills in the rest of the kinds)
-    if (step.watcher) {
-      const w = step.watcher;
-      const actor = w.actor ? (makeActor(w.actor) ?? stubActor) : stubActor;
-      watcher = createWatcher({ ...w, actor: undefined, seed: (seed + i) >>> 0 });
-      watcherLive = createWatcherLive({ scene, watcher, actor, reduced, cues, groundY });
-    }
-    if (step.mover && MOVER_FACTORIES[step.mover.type]) {
-      moverSpec = { ...step.mover };
-      mover = MOVER_FACTORIES[moverSpec.type](moverSpec);
-      if (moverSpec.actor) moverSpec.actorOf = makeActor(moverSpec.actor);
-      initMover();
-    }
-    const a = h.actor ? actors.get(h.actor.who) : null;
-    if (a?.act) a.act(h.actor.act);
-    // the beacon: a steady cue in the world
-    const id = `step${i}`;
-    sparkle.show(id, step.beacon.at);
-    const cueHandle = step.beacon.sound ? cues.play(step.beacon.sound, step.beacon.at, { loop: true }) : null;
-    beacon = { sparkleId: id, cueHandle };
+    handle = enterKind(kctx, step, i);
+    beacon = handle.beacon;
   }
 
   // ---- facts ------------------------------------------------------------------------
   const facts = { cat: { x: 0, y: 0, z: 0, speed: 0, stalking: false, running: false, high: false, water: 'dry', carrying: null }, pounced: false, interacted: false, seen: false, mover: null, items: null, repeat: null };
   let prevPounce = 0, prevHeld = null;
-  // Movers key on the nearest cat, mine or a partner's. A partner's run and stalk are not on the wire, so they read false.
-  const near = { x: 0, z: 0, running: false, stalking: false, pounced: false, interacted: false };
-  function moverCat(c) {
-    near.x = c.x; near.z = c.z; near.running = c.running; near.stalking = c.stalking; near.pounced = facts.pounced; near.interacted = facts.interacted;
-    let bestD = Math.hypot(c.x - (moverState?.x ?? c.x), c.z - (moverState?.z ?? c.z));
-    const list = session.remotes?.list;
-    if (Array.isArray(list)) {
-      for (const r of list) {
-        const p = r?.group?.position;
-        if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z) || r.group.visible === false) continue;
-        const d = Math.hypot(p.x - (moverState?.x ?? c.x), p.z - (moverState?.z ?? c.z));
-        if (d < bestD) { bestD = d; near.x = p.x; near.z = p.z; near.running = false; near.stalking = false; }
-      }
-    }
-    return near;
-  }
   function buildFacts(dt) {
     const c = facts.cat, p = session.cat.position;
     c.x = p.x; c.y = p.y; c.z = p.z;
@@ -214,18 +141,8 @@ function buildJob(ctx, undo) {
     prevPounce = pt;
     facts.interacted = !!prevHeld && !!prevHeld.job && !held;
     prevHeld = held;
-    facts.seen = false;
-    if (watcherLive) {
-      facts.seen = watcherLive.update(dt, c, { high: c.high, stalking: c.stalking }).seen;
-      if (facts.seen) watcherLive.spotted();
-    }
-    facts.mover = null;
-    if (mover && moverState) {
-      moverState = mover.step(moverState, moverCat(c), dt);
-      facts.mover = moverState;
-      const act = moverSpec.actorOf;
-      if (act) act.walkTo({ x: moverState.x, z: moverState.z }, (moverSpec.speed ?? MOVER_SPEED[moverSpec.type]) * (moverState.mode === 'hide' ? 2 : 1));
-    }
+    facts.seen = false; facts.mover = null; facts.items = null; facts.repeat = null;
+    if (handle) Object.assign(facts, updateKind(handle, dt, c, facts));
     return facts;
   }
 
@@ -291,8 +208,6 @@ function buildJob(ctx, undo) {
       now = t;
       cues.update(catPos, (camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-dir.x, -dir.z)) : 0));
       sparkle.update(dt);
-      for (const a of actors.values()) a.update?.(dt);
-      moverSpec?.actorOf?.update?.(dt);
       if (sessionEnd) { sessionEnd.left -= dt; if (sessionEnd.left <= 0) { const r = sessionEnd.resolve; sessionEnd = null; r(); } }
       if (finishing) {
         if (endingLeft >= 0) {
@@ -307,16 +222,26 @@ function buildJob(ctx, undo) {
       if (stepIndex < 0) return;
       const step = recipe.steps[stepIndex];
       stepSecs += dt;
+      if (hop) {
+        hop.t = Math.min(HOP_SECONDS, hop.t + dt);
+        const k = hop.t / HOP_SECONDS;
+        session.cat.position.set(hop.from.x + (hop.to.x - hop.from.x) * k, hop.from.y + (hop.to.y - hop.from.y) * k + HOP_HEIGHT * Math.sin(k * Math.PI), hop.from.z + (hop.to.z - hop.from.z) * k);
+        if (hop.t >= HOP_SECONDS) { session.cat.position.set(hop.to.x, hop.to.y, hop.to.z); hop = null; } // lands exactly
+        for (const a of handle?.all ?? []) a.update?.(0);
+        return;
+      }
       const f = buildFacts(dt);
       const r = run.tick(f);
       if (r.failed) {
         retries += 1;
         const to = r.failed.retry;
-        session.cat.position.set(to.x, groundY(to.x, to.z), to.z);
-        watcher?.reset();
-        initMover();
+        const from = session.cat.position;
+        // a short hop back to the retry spot (a plain move under reduced motion)
+        if (reduced) from.set(to.x, groundY(to.x, to.z), to.z);
+        else hop = { from: { x: from.x, y: from.y, z: from.z }, to: { x: to.x, y: groundY(to.x, to.z), z: to.z }, t: 0 };
+        resetKind(handle);
         session.autoTrot = null;
-        best = dist2d(session.cat.position, step.where);
+        best = dist2d(to, step.where);
       }
       if (r.stepDone !== undefined) { stepDone(r.stepDone, !!r.jobDone); return; }
       // the help ladder: progress = a step event (handled above) or getting 3 m closer; the auto-trot's gain never counts
