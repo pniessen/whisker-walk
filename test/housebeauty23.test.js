@@ -20,7 +20,7 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 11, 24]])('pass 23 with the system
   it('the plan fits the pool on every rung; squares, stars and round cells are chosen; lite has none', () => {
     for (const [rung, name] of [[0, 'high'], [1, 'low'], [2, 'lite']]) { expect(nooksPlan(rung).length).toBeLessThanOrEqual(VX.nooks[name]); expect(createHouseVoice({ low: rung === 1, lite: rung === 2 }).nooks.length).toBe(VX.nooks[name]); }
     const p = nooksPlan(0), h = (k) => p.find((s) => s.kind === k).hard;
-    for (const k of ['jackBox', 'trunkLid']) expect(h(k), k).toBe(2);
+    expect(h('jackBox')).toBe(2);
     for (const k of ['trunkCoin', 'dreamStar']) expect(h(k), k).toBe(3);
     for (const k of ['jackSpring', 'jackHead', 'jackHat', 'jackNose', 'trunkGlow', 'dreamTrail', 'dreamCloud', 'cupBody', 'cupSaucer', 'cupHandle']) expect(h(k), k).toBe(1);
     expect(h('cupWisp')).toBe(0);
@@ -50,9 +50,9 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 11, 24]])('pass 23 with the system
 
   it('the trunk opens with a pip, glows and three stars rise and hang', () => {
     const pips = []; const audio = { isMuted: () => false, peep: (v) => pips.push(v) }; const voice = createHouseVoice({}); const n = createHouseNooks({ voice, audio, dayKey: 3, now: at(12) });
-    n.force('trunk', 0); run(n, 0.8, inAttic); expect(live(n, 'trunkLid').length).toBe(1); expect(live(n, 'trunkCoin').length).toBe(0); const y0 = one(n, 'trunkLid').y;
-    run(n, 4, inAttic); expect(pips.length).toBe(1); expect(one(n, 'trunkLid').y).toBeGreaterThan(y0 + 0.1); expect(live(n, 'trunkGlow').length).toBe(1); expect(live(n, 'trunkCoin').length).toBe(3);
-    expect(one(n, 'trunkCoin', 0).y).toBeGreaterThan(one(n, 'trunkLid').y - 0.1); run(n, 14, inAttic); expect(live(n, 'trunk').length).toBe(0);
+    n.force('trunk', 0); run(n, 0.8, inAttic); expect(live(n, 'trunkFlap').length).toBe(4); expect(live(n, 'trunkCoin').length).toBe(0); const y0 = one(n, 'trunkFlap', 2).y;
+    run(n, 4, inAttic); expect(pips.length).toBe(1); expect(one(n, 'trunkFlap', 2).y).toBeGreaterThan(y0 + 0.1); expect(live(n, 'trunkGlow').length).toBe(1); expect(live(n, 'trunkCoin').length).toBe(3);
+    expect(one(n, 'trunkCoin', 0).y).toBeGreaterThan(one(n, 'trunkFlap', 2).y - 0.8); run(n, 14, inAttic); expect(live(n, 'trunk').length).toBe(0);
   });
 
   it('the dream climbs bubble by bubble to a cloud with a star, one pip', () => {
