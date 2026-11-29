@@ -20,5 +20,12 @@ export const LINES = Object.freeze({
   'docks.job.key.finish': 'The barge door swings open. What a cosy surprise!',
   'docks.job.kitten.premise': 'A kitten is stuck up high, and its mother is calling.',
   'docks.job.kitten.finish': 'Safe at last! Mother nuzzles her kitten.',
+  // The Reef's three jobs (src/jobs/places/reef.js)
+  'reef.job.hatchling.premise': 'Sela keeps circling the kelp. Her little one is missing.',
+  'reef.job.hatchling.finish': 'The little turtle snuggles under Sela. Safe and sound!',
+  'reef.job.camera.premise': 'Something is flashing by the octopus. It looks like a diver\'s camera!',
+  'reef.job.camera.finish': 'Click! The divers take her picture. What a catch!',
+  'reef.job.lanterns.premise': 'The lantern corals have gone dark, and the Glow Cave is shining.',
+  'reef.job.lanterns.finish': 'The lanterns light up and the whole reef celebrates!',
 });
 

@@ -1,0 +1,349 @@
+// =============================================================================
+// PLACE JOBS, THE REEF: ACTORS, STEP EFFECTS AND FINISH SCENES (task 21). Lazy jobs chunk only. registerReefActs() is called once, from reef.js.
+// No new static geometry: the cast is the Reef's own creatures. Sela is ADOPTED (the adopt contract of actors.js: reefcritters.js honours userData.jobHeld), the hatchling is a
+// small clone of Sela's model (shared geometry, one more draw per part), the divers and the octopus are soups the Reef redraws every frame, so they are reached through the
+// few hooks the Reef's story life puts up (scene.userData.reefJob, see world/reefstorylife.js): nothing here imports from src/world/. The glowing school is a small job mesh
+// (one draw, about 300 triangles). No text: every effect is a picture.
+// =============================================================================
+import { registerActor, registerStepFx } from '../kindslive.js';
+import { registerEnding } from '../live.js';
+import { createAdoptActor } from '../actors.js';
+import { buildItemMesh } from '../itemmeshes.js';
+import { THREE } from '../tools.js';
+import { bake, prismTris, glowMesh, freeProp } from './docksprops.js';
+import { DEN, MOUTH, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, SCHOOL_LIFT, LANTERNS, LANTERN_MID, DIVER_PIN, OFFSHORE } from './reefdata.js';
+
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const yawFace = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the adopted objects face -z
+const hooksOf = (k) => k?.scene?.userData?.reefJob ?? null;
+const gy = (k, x, z) => (k?.groundY ? k.groundY(x, z) : 0);
+const findGroup = (scene, name) => { let g = null; scene?.traverse?.((o) => { if (!g && o.isGroup && o.name === name) g = o; }); return g; };
+
+// An octahedron's triangles (a soft blob: a flash, an ink cloud, a glint), radius r.
+function blob(r) {
+  const v = [[r, 0, 0], [-r, 0, 0], [0, r, 0], [0, -r, 0], [0, 0, r], [0, 0, -r]];
+  return [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]].map((f) => f.map((i) => v[i]));
+}
+
+// The Reef's models face +z, the adopt contract's objects face -z: this view of an object turns its yaw by `offset` both ways, so the adopt wrapper (which writes yaw as if the
+// object faced -z) turns Sela the right way round. Position, visibility and userData are the object's own.
+function facingProxy(real, offset) {
+  const rot = {
+    get x() { return real.rotation.x; }, set x(v) { real.rotation.x = v; },
+    get y() { return real.rotation.y + offset; }, set y(v) { real.rotation.y = v - offset; },
+    get z() { return real.rotation.z; }, set z(v) { real.rotation.z = v; },
+    set(x, y, z) { real.rotation.set(x, y - offset, z); },
+  };
+  return { position: real.position, rotation: rot, get visible() { return real.visible; }, set visible(v) { real.visible = v; }, get userData() { return real.userData; }, real };
+}
+
+// An adopted swimmer: adopt.js's walking and turning, plus a height over the seabed (every walkTo target gets the ground there plus `lift`), an optional loop of points she
+// swims round until told to stand, and a per-frame `tick` for her flippers. `act('stand')` ends the loop.
+function swimmer(actorCtx, k, obj, { at, yaw, lift, loop = null, speed = 1.3, tick = null, onDispose = null }) {
+  const inner = createAdoptActor(actorCtx, { find: () => obj }, k);
+  if (!inner) return null;
+  const high = (p) => ({ x: p.x, y: gy(k, p.x, p.z) + lift, z: p.z });
+  if (at) { const p = high(at); obj.position.set(p.x, p.y, p.z); }
+  if (yaw !== undefined) obj.rotation.y = yaw;
+  let path = loop && loop.length ? { pts: loop, i: 0, started: false } : null;
+  let t = 0;
+  const actor = {
+    group: obj, adopted: true, voice: 'call',
+    lookAt: (p) => inner.lookAt(p),
+    faceTo: (p) => inner.faceTo(p),
+    walkTo(p, s = 1.2) { path = null; inner.walkTo(high(p), s); },
+    sit() { path = null; inner.sit(); },
+    call() { inner.call(); },
+    act(a) { if (a === 'stand' || a === 'sit') { path = null; inner.sit(); } else inner.act(a); },
+    update(dt) {
+      t += dt;
+      if (path) {
+        const target = path.pts[path.i];
+        if (!path.started || Math.hypot(obj.position.x - target.x, obj.position.z - target.z) < 0.35) {
+          if (path.started) path.i = (path.i + 1) % path.pts.length;
+          path.started = true;
+          inner.walkTo(high(path.pts[path.i]), speed);
+        }
+      }
+      inner.update(dt);
+      tick?.(dt, t, !!path || !!inner.moving);
+    },
+    dispose() { inner.dispose(); onDispose?.(); },
+  };
+  return actor;
+}
+
+// ---- Sela, adopted ---------------------------------------------------------------------------------------------------------
+// opts: { at, yaw, loop: [points] (she swims round them, fast, until 'stand'), speed }. The Reef's own loop is paused while she is held (reefcritters.js) and she swims home after.
+export function makeSela(actorCtx, opts, k) {
+  const real = findGroup(k.scene, 'reef:sela');
+  if (!real) return null;
+  return swimmer(actorCtx, k, facingProxy(real, Math.PI), { at: opts.at, yaw: opts.yaw, lift: SELA_LIFT, loop: opts.loop, speed: opts.speed ?? 1.4 });
+}
+
+// ---- the hatchling: a small clone of Sela's model --------------------------------------------------------------------------------
+// The clone shares Sela's geometry and materials (nothing to free but the wrapper); the wrapper faces -z like every adopted object, so the clone inside is turned round.
+// opts: { at, yaw }. Its flippers paddle while it moves and rest when it does not.
+export function makeHatchling(actorCtx, opts, k) {
+  const src = findGroup(k.scene, 'reef:sela');
+  if (!src) return null;
+  const body = src.clone(true);
+  body.userData = {};
+  body.position.set(0, 0, 0);
+  body.rotation.set(0, Math.PI, 0);
+  const outer = new THREE.Group();
+  outer.name = 'reef-hatchling';
+  outer.userData.noMerge = true;
+  outer.scale.setScalar(HATCH_SCALE);
+  outer.add(body);
+  body.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; o.userData.noMerge = true; o.frustumCulled = false; } });
+  const [, head, right, left] = body.children;
+  k.scene.add(outer);
+  const rest = !!actorCtx?.reducedMotion;
+  let last = null, moving = false;
+  const tick = (dt, t) => {
+    const p = outer.position;
+    moving = !!last && Math.hypot(p.x - last.x, p.z - last.z) > dt * 0.05;
+    last = last ?? { x: p.x, z: p.z }; last.x = p.x; last.z = p.z;
+    const flap = rest ? 0.05 : moving ? 0.6 * Math.sin(t * 6) : 0.06 + 0.05 * Math.sin(t * 1.4);
+    right?.rotation.set(0, 0.15, flap); left?.rotation.set(0, -0.15, -flap);
+    head?.rotation.set(0, rest ? 0 : 0.18 * Math.sin(t * 1.1), 0);
+  };
+  const actor = swimmer(actorCtx, k, outer, { at: opts.at, yaw: opts.yaw, lift: HATCH_LIFT, tick, onDispose: () => outer.parent?.remove(outer) });
+  if (!actor) { outer.parent?.remove(outer); return null; }
+  return actor;
+}
+
+// ---- the octopus: a stand-in for the Reef's coral-den octopus ------------------------------------------------------------------
+// The octopus itself is a soup the Reef draws (world/reefsealslive.js); this holds it out of its den (hooks.octo[0].hide = 0) and carries what it holds: the camera (a diver's, with a
+// flash that pulses), or the sea-glass it swapped for it. act('shoo') (the watcher saw her) inks and jets back into the den for a couple of seconds. opts: { camera, glass }.
+const INK_SECONDS = 2.6;
+export function makeOcto(actorCtx, opts, k) {
+  const hooks = hooksOf(k);
+  const slot = hooks?.octo?.[DEN.id] ?? null;
+  if (slot) slot.hide = 0;
+  const group = new THREE.Group();
+  group.name = 'reef-octo-props';
+  group.userData.noMerge = true;
+  group.rotation.y = DEN.yaw;
+  const out = { x: MOUTH.x + Math.sin(DEN.yaw) * 0.45, z: MOUTH.z + Math.cos(DEN.yaw) * 0.45 };
+  group.position.set(out.x, gy(k, out.x, out.z) + 0.5, out.z);
+  const held = new THREE.Group();
+  group.add(held);
+  let camera = null, flash = null, glass = null, glassGlow = null;
+  if (opts.camera) {
+    camera = buildItemMesh('camera');
+    camera.scale.setScalar(4);
+    held.add(camera);
+    flash = glowMesh(blob(0.32), 0xffffff, 0.85);
+    flash.position.set(0, 0.06, 0.32);
+    held.add(flash);
+  }
+  if (opts.glass) {
+    glass = buildItemMesh('sea-glass');
+    glass.scale.setScalar(4);
+    held.add(glass);
+    glassGlow = glowMesh(blob(0.22), 0x9ff0dc, 0.35);
+    held.add(glassGlow);
+  }
+  const ink = glowMesh(blob(0.7), 0x151c33, 0.0);
+  ink.position.set(0, 0.1, 0.4);
+  ink.visible = false;
+  group.add(ink);
+  k.scene.add(group);
+  const reduced = !!actorCtx?.reducedMotion;
+  let t = 0, burst = 0, jet = 0, disposed = false;
+  const actor = {
+    group, voice: 'call',
+    lookAt() {}, faceTo() {}, sit() {}, walkTo() {},
+    call() { burst = 1.4; },
+    act(a) {
+      if (a === 'call') actor.call();
+      else if (a === 'shoo') { jet = INK_SECONDS; if (slot) slot.hide = 1; ink.visible = true; }
+    },
+    update(dt) {
+      if (disposed) return;
+      t += dt;
+      burst = Math.max(0, burst - dt);
+      if (jet > 0) {
+        jet = Math.max(0, jet - dt);
+        const u = 1 - jet / INK_SECONDS; // 0 as it jets, 1 as it comes back
+        ink.scale.setScalar(reduced ? 1.6 : 0.6 + 1.8 * Math.min(1, u * 2.2));
+        ink.material.opacity = 0.75 * Math.max(0, 1 - u * 1.15);
+        held.visible = u > 0.55; // the camera goes into the den with it
+        if (jet === 0) { ink.visible = false; held.visible = true; if (slot) slot.hide = 0; }
+        return;
+      }
+      held.visible = true;
+      held.position.y = reduced ? 0 : 0.03 * Math.sin(t * 1.6);
+      if (flash) {
+        // a flash about every 1.7 s (a long glow while it calls); steady and small when still
+        const ph = (t % 1.7) / 1.7;
+        const k2 = reduced ? 0.45 : Math.max(burst > 0 ? 0.6 + 0.4 * Math.sin(t * 18) : 0, ph < 0.22 ? 1 - ph / 0.22 : 0);
+        flash.scale.setScalar(0.4 + 1.4 * k2);
+        flash.material.opacity = 0.15 + 0.7 * k2;
+      }
+      if (glassGlow) glassGlow.material.opacity = 0.2 + (reduced ? 0.1 : 0.12 * Math.sin(t * 2.4)) + (burst > 0 ? 0.3 : 0);
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      if (slot) slot.hide = null; // its own shyness again
+      freeProp(group);
+    },
+  };
+  return actor;
+}
+
+// ---- the glowing school -----------------------------------------------------------------------------------------------------
+// Nine little fish in one merged mesh (one draw) that glows gold. Asleep (opts.sleeping) it is dim and still until she is within 6 m; awake it is bright and swirls. Adopted so it
+// can walk and lead like the others. opts: { at, yaw, sleeping }.
+const FISH = 9;
+function schoolGeometry() {
+  const parts = [];
+  for (let i = 0; i < FISH; i++) {
+    const a = i * 2.399963; // the golden angle: a loose, even cloud
+    const r = 0.25 + 0.95 * Math.sqrt((i + 0.5) / FISH);
+    parts.push({ tris: prismTris(5, 0.1, 0.55, 0.01), color: [0xffc94a, 0xffe08a, 0xff9f43][i % 3], at: [Math.cos(a) * r, ((i * 5) % 7) * 0.12 - 0.35, Math.sin(a) * r], rot: [-Math.PI / 2, a + 1.2, 0] });
+  }
+  return bake(parts);
+}
+export function makeSchool(actorCtx, opts, k) {
+  const geo = schoolGeometry();
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.userData.noMerge = true; mesh.userData.noCast = true; mesh.castShadow = false; mesh.frustumCulled = false;
+  const outer = new THREE.Group();
+  outer.name = 'reef-school';
+  outer.userData.noMerge = true;
+  outer.scale.setScalar(1.35);
+  outer.add(mesh);
+  k.scene.add(outer);
+  const reduced = !!actorCtx?.reducedMotion;
+  let bright = opts.sleeping ? 0.3 : 1;
+  const tick = (dt, t) => {
+    if (opts.sleeping) {
+      const c = k.session?.cat?.position;
+      bright = 0.3 + 0.7 * (c ? clamp01((9 - dist2(c, outer.position)) / 3) : 0); // she comes near and it wakes (and brightens)
+    } else bright = Math.min(1, bright + dt);
+    mat.color.setScalar(bright);
+    mesh.rotation.y = reduced ? 0 : t * (0.35 + 0.6 * bright);
+    mesh.position.y = reduced ? 0 : 0.1 * Math.sin(t * 1.3);
+  };
+  const a = swimmer(actorCtx, k, outer, { at: opts.at, yaw: opts.yaw, lift: SCHOOL_LIFT, tick, onDispose: () => { outer.parent?.remove(outer); geo.dispose(); mat.dispose(); } });
+  if (!a) { outer.parent?.remove(outer); geo.dispose(); mat.dispose(); return null; }
+  return a;
+}
+
+// ---- job-wide holders (cast): the dark lanterns and the hovering divers -----------------------------------------------------------
+// Logic-only actors: they put a hook up when the job starts and take it down when it is over (the ending may adopt them to keep it up a little longer).
+const holder = (down) => ({ group: null, voice: 'call', update() {}, dispose: down });
+export function makeDark(actorCtx, opts, k) {
+  const h = hooksOf(k);
+  if (h?.lanterns) h.lanterns.fill(0);
+  return holder(() => { if (h?.lanterns) h.lanterns.fill(null); });
+}
+export function makeDivers(actorCtx, opts, k) {
+  const h = hooksOf(k);
+  if (h) h.diver = { x: DIVER_PIN.x, z: DIVER_PIN.z, level: DIVER_PIN.level };
+  return holder(() => { if (h) h.diver = null; });
+}
+
+// ---- step effects ---------------------------------------------------------------------------------------------------------------
+// 'reef-lanterns' (R3's repeat step): the real lantern corals show the order. While the pattern plays, the one that is its turn glows (and the school swims to it); once she plays it,
+// each lantern she got right stays lit; a wrong one dims them all, then the order plays again. (kindslive.js's repeat keeps its state on h.r.)
+const lanterns = {
+  enter(k, step, h) { return { k, h, hooks: hooksOf(k), at: -1 }; },
+  update(f) {
+    const r = f.h.r, order = f.h.step.order;
+    if (!r || !f.hooks?.lanterns) return;
+    const lv = [0, 0, 0];
+    if (r.phase === 'show') {
+      if (r.j < order.length && r.lit !== r.j) lv[order[r.j]] = 1;
+      if (r.j < order.length && f.at !== r.j) { f.at = r.j; f.h.actors.get('school')?.walkTo(LANTERNS[order[r.j]], 5); }
+    } else if (r.phase === 'play') {
+      for (let n = 0; n < r.at; n++) lv[order[n]] = 1;
+      if (r.pressLit > 0 && r.latch >= 0) lv[r.latch] = 1;
+      f.at = -1;
+    }
+    for (let i = 0; i < 3; i++) f.hooks.lanterns[i] = lv[i];
+  },
+  exit() {},
+};
+
+// ---- the finish scenes ------------------------------------------------------------------------------------------------------------
+// Step actors are gone by now: Sela (and the divers, the dark lanterns) are cast members the ending may adopt (ctx.cast.adopt(who)), and then it owns them.
+function kOf(ctx) { return { scene: ctx.scene, groundY: ctx.groundY, actorCtx: ctx.actorCtx, session: ctx.session, note: ctx.note }; }
+
+// R1: the hatchling swims to Sela, tucks in under her flipper, and the two swim off together (a still pair when reduced).
+function hatchlingEnding(ctx) {
+  const k = kOf(ctx);
+  const sela = ctx.cast?.adopt?.('sela') ?? null;
+  const kid = makeHatchling(ctx.actorCtx, { at: HATCH_HOME, yaw: yawFace(HATCH_HOME, SELA_HOME) }, k); // where the lead left it: beside Sela
+  const sp = sela?.group?.position ?? SELA_HOME;
+  const under = { x: sp.x + 0.35, z: sp.z + 0.1 };
+  let t = 0, tucked = false;
+  if (ctx.reduced) { kid?.group.position.set(under.x, gy(k, under.x, under.z) + 0.55, under.z); sela?.sit?.(); }
+  else { kid?.walkTo(under, 2.4); sela?.act?.('stand'); sela?.lookAt?.(kid?.group?.position ?? HATCH_HOME); }
+  return {
+    update(dt) {
+      t += dt;
+      sela?.update?.(dt); kid?.update?.(dt);
+      if (ctx.reduced) return false;
+      if (!tucked && t > 0.9) { tucked = true; sela?.walkTo?.(OFFSHORE, 1.9); kid?.walkTo?.({ x: OFFSHORE.x + 0.4, z: OFFSHORE.z + 0.2 }, 1.9); } // tucked in: off they swim
+      return false;
+    },
+    dispose() { kid?.dispose?.(); },
+  };
+}
+
+// R2: a diver's flash and a second one, the diver turns to her and waves (the divers' own wave when she is near), bubbles burst: the photo. (The photo mode's album cannot be reached from here:
+// the picture that goes in her album is the Reef's postcard, the one every Reef job sets.)
+function photoEnding(ctx) {
+  const k = kOf(ctx);
+  ctx.cast?.adopt?.('divers');
+  const p = { x: DIVER_PIN.x, z: DIVER_PIN.z };
+  const y = gy(k, p.x, p.z) + DIVER_PIN.level;
+  const flash = glowMesh(blob(1), 0xffffff, 0.0);
+  flash.position.set(p.x, y + 0.2, p.z);
+  ctx.scene.add(flash);
+  let t = 0;
+  return {
+    update(dt) {
+      t += dt;
+      const f = ctx.reduced ? (t < 1.2 ? 0.8 : 0) : Math.max(0, 1 - Math.abs(((t - 0.35) % 0.9) - 0.0) / 0.3) * (t < 2.2 ? 1 : 0); // two quick flashes
+      flash.scale.setScalar(1 + 5 * f);
+      flash.material.opacity = 0.85 * f;
+      return false;
+    },
+    dispose() { freeProp(flash); },
+  };
+}
+
+// R3: the lanterns light (the dark holder goes with the cast) and the coral parade, played 2.5 times faster (8 s), starts; the world owns it from here, so it runs on behind the finish box.
+function paradeEnding(ctx) {
+  const hooks = hooksOf(ctx);
+  let t = 0, started = false;
+  return {
+    update(dt) {
+      t += dt;
+      if (!started) { started = true; hooks?.parade?.(2.5); }
+      return false;
+    },
+    dispose() {},
+  };
+}
+
+export function registerReefActs() {
+  registerActor('reef-sela', makeSela);
+  registerActor('reef-hatchling', makeHatchling);
+  registerActor('reef-octo', makeOcto);
+  registerActor('reef-school', makeSchool);
+  registerActor('reef-dark', makeDark);
+  registerActor('reef-divers', makeDivers);
+  registerStepFx('reef-lanterns', lanterns);
+  registerEnding('reef-hatchling-home', hatchlingEnding);
+  registerEnding('reef-photo', photoEnding);
+  registerEnding('reef-parade', paradeEnding);
+}

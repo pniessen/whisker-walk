@@ -3,11 +3,12 @@ import { pickJob } from './pick.js';
 import { TEST_RECIPE, TEST_RECIPES } from './testrecipes.js';
 import './fx.js'; // the shared sight cues (shaft, callring)
 import { RECIPES as DOCKS_RECIPES } from './places/docks.js';
+import { RECIPES as REEF_RECIPES } from './places/reef.js';
 export { startJob } from './live.js';
 export { useJobTools } from './tools.js';
 export { registerActor, registerStepFx, atGround } from './kindslive.js';
 export { registerEnding } from './live.js';
-export const RECIPES_BY_PLACE = Object.freeze({ docks: DOCKS_RECIPES }); // Tasks 21 and 22 add the Reef and the Woods
+export const RECIPES_BY_PLACE = Object.freeze({ docks: DOCKS_RECIPES, reef: REEF_RECIPES }); // Task 22 adds the Woods
 
 // DEV AID: ?jobs=1&jobdev=<recipe-id> deals that recipe in any pilot place, whatever the place's own list says, so a real walk can be played and
 // photographed. The id is a TEST recipe (src/jobs/testrecipes.js: test-ball, test-carry, test-search, ...) or a REAL one (docks-sardine, ...).

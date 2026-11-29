@@ -34,7 +34,9 @@ export function createReefDiversLive(kit, { scene, Vec3, reducedMotion = false, 
 
   const drawDivers = () => {
     diverSoup.begin();
-    divers.forEach((d, i) => { V.diverPose(d, reducedMotion ? 0 : clock, cat, pose); waves[i] = pose.wave; drawDiver(diverSoup, pose); diverSpots[i].pos.set(pose.x, pose.y, pose.z); });
+    // a place job (reefstorylife.js) may hold the two drifting divers hovering over one spot ({ x, z, level }: metres over the seabed), the second a little aside and higher
+    const pin = scene.userData.reefJob?.diver;
+    divers.forEach((d, i) => { V.diverPose(pin && d.kind === 'drift' ? { ...d, kind: 'hover', x: pin.x + d.id * 1.6, z: pin.z + d.id * 0.7, y: reefY(pin.x + d.id * 1.6, pin.z + d.id * 0.7) + pin.level + d.id * 0.4, face: Math.PI } : d, reducedMotion ? 0 : clock, cat, pose); waves[i] = pose.wave; drawDiver(diverSoup, pose); diverSpots[i].pos.set(pose.x, pose.y, pose.z); });
   };
   const drawSharkNow = () => {
     sharkSoup.begin();
