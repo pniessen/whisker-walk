@@ -19,14 +19,14 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 11, 24]])('pass 34 with the system
   it('the plan fits the pool on every rung (read from the constants); the clock is crisp and has no lite look', () => {
     for (const [rung, name] of [[0, 'high'], [1, 'low'], [2, 'lite']]) { expect(nooksPlan(rung).length).toBeLessThanOrEqual(VX.nooks[name]); expect(createHouseVoice({ low: rung === 1, lite: rung === 2 }).nooks.length).toBe(VX.nooks[name]); }
     const p = nooksPlan(0).filter((s) => s.kind.startsWith('clk'));
-    expect(p.length).toBe(6); for (const s of p) expect(s.hard, s.kind).toBeGreaterThan(0);
+    expect(p.length).toBe(8); for (const s of p) expect(s.hard, s.kind).toBeGreaterThan(0);
     expect(nooksPlan(2).some((s) => s.kind.startsWith('clk'))).toBe(false);
-    expect(nooksPlan(1).filter((s) => s.kind.startsWith('clk')).length).toBe(5);
+    expect(nooksPlan(1).filter((s) => s.kind.startsWith('clk')).length).toBe(7);
   });
 
   it('it is alive in the bedroom only, stands on the chest and shakes while it rings', () => {
     const { n } = mk(); run(n, 3, nowhere); expect(live(n).length).toBe(0);
-    run(n, 3, inParlour); expect(live(n).length).toBe(6);
+    run(n, 3, inParlour); expect(live(n).length).toBe(8);
     const b = n.slots.find((s) => s.kind === 'clkBody'), bell = n.slots.find((s) => s.kind === 'clkBell'); let lo = 9, hi = -9, blo = 9, bhi = -9;
     for (let i = 0; i < 900; i++) { run(n, 0.03, inParlour, 0.03); lo = Math.min(lo, b.f.x); hi = Math.max(hi, b.f.x); blo = Math.min(blo, bell.f.y); bhi = Math.max(bhi, bell.f.y); }
     expect(hi - lo).toBeGreaterThan(0.008); expect(hi - lo).toBeLessThan(0.02); expect(bhi - blo).toBeGreaterThan(0.005);
@@ -37,7 +37,7 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 11, 24]])('pass 34 with the system
   it('reduced motion: still, the same at every hour and date', () => {
     const snap = (h, key) => { const m = mk({ reducedMotion: true, dayKey: key, now: at(h) }); run(m.n, 8, inParlour); return m.voice.nooks.map((s) => [s.on, s.fl, s.g, s.x, s.y, s.z, s.size, s.rgb.join()].join()); };
     expect(snap(8, 3)).toEqual(snap(23, 99));
-    const m = mk({ reducedMotion: true }); run(m.n, 3, inParlour); const ys = live(m.n).map((s) => [s.f.x, s.f.y]); run(m.n, 30, inParlour); expect(live(m.n).map((s) => [s.f.x, s.f.y])).toEqual(ys); expect(ys.length).toBe(6);
+    const m = mk({ reducedMotion: true }); run(m.n, 3, inParlour); const ys = live(m.n).map((s) => [s.f.x, s.f.y]); run(m.n, 30, inParlour); expect(live(m.n).map((s) => [s.f.x, s.f.y])).toEqual(ys); expect(ys.length).toBe(8);
   });
 
   it('lite draws none; no sound, no tune, no clock read; everything stays the same size', () => {
