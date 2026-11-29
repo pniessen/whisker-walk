@@ -413,3 +413,36 @@ describe('a seed for a clear day', () => {
     expect(src.slice(made + 10, rolled)).not.toMatch(/walkRng\(\)|\(walkRng[,)]/); // nothing draws in between
   });
 });
+
+// 2026-11-29, place jobs (Task 12): a walk with a job running resumes at the same job and step.
+describe('the place job in the note', () => {
+  const job = (over = {}) => ({ active: true, snapshot: () => ({ id: 'farm-hen', index: 2, state: { found: [0, 1], n: 3 } }), ...over });
+  const readJ = (note) => { const storage = memStorage(); writeResume(storage, note); return readResume(storage, { now: NOW + 60_000, areaIds: AREAS })?.data; };
+
+  it('a running job is in the note and reads back', () => {
+    const note = snap({ job: job() });
+    expect(note.job).toEqual({ id: 'farm-hen', index: 2, state: { found: [0, 1], n: 3 } });
+    expect(readJ(note).job).toEqual(note.job);
+  });
+
+  it('no job, or a job in its finish wait, leaves no key', () => {
+    expect(Object.hasOwn(snap(), 'job')).toBe(false);
+    expect(Object.hasOwn(snap({ job: job({ active: false }) }), 'job')).toBe(false);
+  });
+
+  it('junk in the job field gives no job and the walk still resumes', () => {
+    const base = snap();
+    for (const bad of ['x', 7, [], { id: 'Bad Id', index: 1, state: {} }, { id: 'farm-hen', index: 5, state: {} }, { id: 'farm-hen', index: 1.5, state: {} }, { id: 'farm-' + 'x'.repeat(30), index: 0, state: {} }]) {
+      const data = readJ({ ...base, job: bad });
+      expect(data).toBeTruthy();
+      expect(Object.hasOwn(data, 'job')).toBe(false);
+    }
+  });
+
+  it('the reader keeps only numbers, booleans, short strings and short lists of those', () => {
+    const state = { n: 2, ok: true, s: 'abc', long: 'x'.repeat(40), nan: null, big: [1, 2, 3, 4, 5, 6, 7, 8, 9], mixed: [1, {}], obj: { a: 1 }, ok2: [1, 'a', false] };
+    const data = readJ({ ...snap(), job: { id: 'farm-hen', index: 0, state } });
+    expect(data.job.state).toEqual({ n: 2, ok: true, s: 'abc', ok2: [1, 'a', false] });
+    expect(readJ({ ...snap(), job: { id: 'farm-hen', index: 0, state: 'junk' } }).job).toEqual({ id: 'farm-hen', index: 0, state: {} });
+  });
+});

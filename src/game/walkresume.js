@@ -21,6 +21,7 @@
 // Points need none of this: they are saved as they are earned.
 
 import { sanitizeAway } from '../awayfights.js';
+import { JOB_ID_RE } from '../jobs/jobid.js';
 
 export const RESUME_KEY = 'whisker-walk-resume';
 // A walk waits this long. Past it the walk is settled instead (it counts as a
@@ -116,7 +117,30 @@ export function snapshotWalk(session, { yaw, now, paid = [] }) {
     // Away fights (awayfights.js): which roaming cats have decided what, and
     // her wins (the key is only there in another clan's territory).
     ...(session.awayFights ? { away: session.awayFights.snapshot() } : {}),
+    // The walk's place job (src/jobs/live.js): its id, step and step state. Only while it runs: a job in its finish wait counts as done
+    // (the finish already paid), and a walk with no job has no key.
+    ...(session.job?.active ? { job: session.job.snapshot() } : {}),
   };
+}
+
+// The job part of a note, checked like any outside data: id like a job id, step 0..4, a state of plain numbers, booleans, short strings
+// and short lists of those. Anything else is dropped; junk gives no job (the walk resumes without one, the pick deals fresh).
+const JOB_STR_MAX = 32;
+const JOB_LIST_MAX = 8;
+const jobAtom = (v) => (typeof v === 'number' ? Number.isFinite(v) : typeof v === 'boolean' || (typeof v === 'string' && v.length <= JOB_STR_MAX));
+function sanitizeJob(j) {
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return null;
+  if (typeof j.id !== 'string' || j.id.length > 24 || !JOB_ID_RE.test(j.id)) return null;
+  if (!Number.isInteger(j.index) || j.index < 0 || j.index > 4) return null;
+  const state = {};
+  if (j.state && typeof j.state === 'object' && !Array.isArray(j.state)) {
+    for (const [k, v] of Object.entries(j.state)) {
+      if (k === '__proto__' || k.length > JOB_STR_MAX) continue;
+      if (jobAtom(v)) state[k] = v;
+      else if (Array.isArray(v) && v.length <= JOB_LIST_MAX && v.every(jobAtom)) state[k] = [...v];
+    }
+  }
+  return { id: j.id, index: j.index, state };
 }
 
 const count = (v) => (Number.isInteger(v) && v >= 0 && v <= COUNT_MAX ? v : 0);
@@ -164,6 +188,7 @@ function sanitize(raw, areaIds) {
     enemies: { scuffled: strings(raw.enemies?.scuffled), forgiven: strings(raw.enemies?.forgiven) },
     ...(sanitizeGuide(raw.guide) ? { guide: sanitizeGuide(raw.guide) } : {}),
     ...(sanitizeAway(raw.away) ? { away: sanitizeAway(raw.away) } : {}),
+    ...(sanitizeJob(raw.job) ? { job: sanitizeJob(raw.job) } : {}),
   };
 }
 

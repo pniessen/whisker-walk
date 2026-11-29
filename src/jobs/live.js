@@ -36,6 +36,14 @@ const dist2d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // ctx = the area-life ctx plus { session, hud, camera, recipe, saved, roomSeed, net, hudRoot, progression, log, audio, player, scene, people,
 //   ground, reducedMotion, scent, sendEvent, jobLog, skipGlimpse, split, note }. -> JobLive, or null when the recipe is not good.
+const CARRY_FLAGS = ['carrying', 'carried', 'held', 'inMouth'];
+export function resumedState(saved) {
+  if (!saved || typeof saved !== 'object') return null;
+  const state = { ...(saved.state && typeof saved.state === 'object' ? saved.state : {}) };
+  for (const k of CARRY_FLAGS) delete state[k];
+  return { ...saved, state };
+}
+
 export function startJob(ctx) {
   const undo = []; // what a half-built job has made so far, undone in reverse if building it throws
   const kids = ctx?.scene?.children?.length ?? 0;
@@ -69,7 +77,9 @@ function buildJob(ctx, undo) {
   let entered = false;
   let askCount = 0;
   let sessionEnd = null; // { left, resolve } the finish's wait, driven by update
-  const run = createJobRun(recipe, ctx.saved ?? null);
+  // A walk picked up again (walkresume.js): the job item is back at its pickup spot and nothing is in the cat's mouth (the mouth is never
+  // saved), so a saved step state must not believe the cat still holds it: any carrying flag is dropped and the step's own init fills it in.
+  const run = createJobRun(recipe, resumedState(ctx.saved));
 
   const cues = createCueSounds(ctx.audio);
   undo.push(() => cues.dispose());

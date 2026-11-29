@@ -254,7 +254,53 @@ describe('startJob', () => {
     const ends = r.jobLog.jobEnd.mock.calls.map((c) => c[0].outcome);
     expect(ends).toEqual(['left']);
   });
+});
 
+describe('resume (Task 12)', () => {
+  const saved = (over = {}) => ({ id: 'test-ball', index: 1, state: {}, ...over });
+
+  it('starts at the saved step with its stamps, no glimpse, and the ladder clock at 0', () => {
+    const r = rig({ saved: saved(), skipGlimpse: false, camera: new THREE.PerspectiveCamera() });
+    expect(r.job.run.index).toBe(1);
+    expect(r.job.run.stamps()).toEqual(['🐾', null, null]);
+    expect(hudRoot.textContent).toContain('🐾');
+    at(r, 20, 0, 0);
+    frame(r); // no glimpse holds the walk: the step is entered at once
+    expect(r.job.rung).toBe(0);
+    expect(r.session.notice?.kind).toBe('perk');
+    frames(r, 39, 1);
+    expect(r.job.rung).toBe(0);
+    frames(r, 3, 1);
+    expect(r.job.rung).toBe(1);
+  });
+
+  it('the carried item is back at its spot: nothing in the mouth, and a stale carrying flag is dropped', () => {
+    const r = rig({ saved: saved({ state: { carrying: true, held: true, keep: 3 } }) });
+    frame(r);
+    expect(r.session.carry.mouth.held).toBeNull();
+    expect(r.job.snapshot().state).toEqual({ keep: 3 });
+    // it needs picking up again: standing at the spot without the item does not finish the step
+    at(r, 20, 0, 0); frames(r, 3);
+    expect(r.job.run.index).toBe(1);
+  });
+
+  it('a saved job of another id starts the recipe fresh', () => {
+    const r = rig({ saved: saved({ id: 'test-other' }) });
+    expect(r.job.run.index).toBe(0);
+  });
+
+  it('snapshot then resume lands on the same step', () => {
+    const a = rig();
+    frame(a); at(a, 10, 0, 0); frame(a);
+    const snap = a.job.snapshot();
+    expect(snap).toMatchObject({ id: 'test-ball', index: 1 });
+    a.job.dispose();
+    const b = rig({ saved: snap });
+    expect(b.job.run.index).toBe(1);
+  });
+});
+
+describe('tools cleared', () => {
   // Last: it clears the injected tools for the rest of the file.
   it('a job that cannot be built (no tools, or unregistered text) makes no job, says why, and leaves nothing behind', () => {
     const { clearJobTools } = tools;
