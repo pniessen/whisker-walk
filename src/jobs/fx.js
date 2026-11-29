@@ -1,0 +1,112 @@
+// =============================================================================
+// PLACE JOBS: SHARED SIGHT CUES (lazy jobs chunk). Step effects every place may ask for by name in a step's `fx` list; no text, only pictures.
+//   'shaft'     a tall soft column of light at a target, visible from far off (50 m and more). Target: step.beacon.shaft, else step.beacon.at.
+//               step.beacon.shaftScale (default 1) widens it for a target very far away.
+//   'callring'  pale rings that spread from an actor each time it calls: a visible "sound", one per 2.5 s like the beacon's looped cue.
+//               Actor: step.beacon.actor.who, else step.handoff.actor.who (a step actor or a cast member). Rings start on the first frame.
+// Both are lit-friendly flat colours (basic material, transparent, depthWrite false), cast no shadow, and keep still under reduced motion (the shaft
+// does not sway; a ring is drawn once, half spread).
+// =============================================================================
+import { registerStepFx } from './kindslive.js';
+import { THREE } from './tools.js';
+
+const COLOUR = 0xffe08a; // the job sparkle's own colour: everything that belongs to today's job is this
+const free = (o) => { o.parent?.remove(o); o.geometry?.dispose?.(); o.material?.dispose?.(); };
+
+function tube(sides, r0, r1, h) { // an open cone-ish column standing on y = 0, wider at the foot
+  const pos = [], idx = [];
+  for (let i = 0; i < sides; i++) { const a = (i / sides) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); pos.push(c * r0, 0, s * r0, c * r1, h, s * r1); }
+  for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; idx.push(i * 2, i * 2 + 1, j * 2 + 1, i * 2, j * 2 + 1, j * 2); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.setIndex(idx);
+  return g;
+}
+function mesh(geo, opacity) {
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: COLOUR, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  m.castShadow = false; m.receiveShadow = false;
+  m.userData.noMerge = true; m.userData.noCast = true;
+  return m;
+}
+
+export const SHAFT = Object.freeze({ height: 26, foot: 3.2, top: 2.0 });
+// -> { group, update(t), dispose() }: also used by place code and tests directly.
+export function buildShaft(at, { reduced = false, groundY = 0, scale = 1 } = {}) {
+  const group = new THREE.Group();
+  group.name = 'job-shaft';
+  group.userData.noMerge = true;
+  const outer = mesh(tube(12, SHAFT.foot, SHAFT.top, SHAFT.height), 0.36);
+  const core = mesh(tube(10, SHAFT.foot * 0.45, SHAFT.top * 0.4, SHAFT.height), 0.5);
+  group.add(outer, core);
+  group.position.set(at.x, (at.y ?? groundY), at.z);
+  group.scale.set(scale, 1, scale);
+  const far = scale > 1; // a shaft for something very far off is brighter
+  if (far) { outer.material.opacity = 0.5; core.material.opacity = 0.65; }
+  const t0 = 0;
+  return {
+    group,
+    update(t) {
+      if (reduced) return;
+      const s = Math.sin(t * 0.8 + t0);
+      group.rotation.z = 0.012 * s; group.rotation.x = 0.012 * Math.cos(t * 0.6);
+      core.material.opacity = (far ? 0.65 : 0.5) + 0.06 * Math.sin(t * 1.7);
+    },
+    dispose() { free(outer); free(core); group.parent?.remove(group); },
+  };
+}
+
+const RING_EVERY = 2.5, RING_LIFE = 1.3, RING_MAX = 3.2;
+function ringGeo(r0, r1, sides = 20) { // a flat annulus lying in x-z
+  const pos = [], idx = [];
+  for (let i = 0; i < sides; i++) { const a = (i / sides) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); pos.push(c * r0, 0, s * r0, c * r1, 0, s * r1); }
+  for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; idx.push(i * 2, i * 2 + 1, j * 2 + 1, i * 2, j * 2 + 1, j * 2); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.setIndex(idx);
+  return g;
+}
+// Rings spread from `follow()` (a point). -> { emit(), update(dt), dispose() }
+export function buildRings(scene, follow, { reduced = false, every = RING_EVERY, lift = 0.5 } = {}) {
+  const rings = [0, 1, 2].map(() => { const m = mesh(ringGeo(0.9, 1), 0); m.visible = false; scene.add(m); return { m, age: -1 }; });
+  let since = every; // emit at once
+  const place = (r, u) => { const p = follow(); if (!p) return; r.m.position.set(p.x, (p.y ?? 0) + lift, p.z); r.m.scale.setScalar(0.3 + (RING_MAX - 0.3) * u); r.m.material.opacity = 0.5 * (1 - u); };
+  const api = {
+    emit() { const r = rings.find((x) => x.age < 0); if (!r) return; r.age = reduced ? RING_LIFE * 0.5 : 0; r.m.visible = true; place(r, r.age / RING_LIFE); },
+    update(dt) {
+      since += dt;
+      if (since >= every) { since = 0; api.emit(); }
+      for (const r of rings) {
+        if (r.age < 0) continue;
+        if (!reduced) r.age += dt;
+        else if (since > RING_LIFE) r.age = RING_LIFE; // still: shown half spread for a moment, then gone until the next
+        if (r.age >= RING_LIFE) { r.age = -1; r.m.visible = false; continue; }
+        place(r, r.age / RING_LIFE);
+      }
+    },
+    dispose() { for (const r of rings) free(r.m); },
+  };
+  return api;
+}
+
+registerStepFx('shaft', {
+  enter(k, step) {
+    const at = step.beacon?.shaft ?? step.beacon?.at ?? step.where;
+    // it always rises from the ground (a target on a roof is seen by the column passing it, from below)
+    const s = buildShaft({ x: at.x, y: k.groundY ? k.groundY(at.x, at.z) : 0, z: at.z }, { reduced: k.reduced, scale: step.beacon?.shaftScale ?? 1 });
+    k.scene.add(s.group);
+    return { s, t: 0 };
+  },
+  update(f, dt) { f.t += dt; f.s.update(f.t); },
+  exit(f) { f.s.dispose(); },
+});
+
+registerStepFx('callring', {
+  enter(k, step, h) {
+    const who = step.beacon?.actor?.who ?? step.handoff?.actor?.who;
+    const f = { rings: null, h, who, k };
+    f.rings = buildRings(k.scene, () => { const a = h.actors.get(who); return a?.group?.visible === false ? null : a?.group?.position; }, { reduced: k.reduced });
+    return f;
+  },
+  update(f, dt) { f.rings.update(dt); },
+  exit(f) { f.rings.dispose(); },
+});

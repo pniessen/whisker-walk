@@ -199,6 +199,8 @@ function buildJob(ctx, undo) {
     try { scene2 = ENDINGS[recipe.ending]?.({ ...ctx, recipe, session, scene, reduced, actorCtx, people: actorCtx.people, groundY, sparkle, cues, cast: castApi, tools: TOOLS }) ?? null; } catch (err) { ctx.note?.('job', err); }
     ending = scene2;
     for (const a of cast.all.slice()) if (!adopted.has(a)) { try { a.dispose?.(); } catch (err) { ctx.note?.('job', err); } } // the ones the ending did not adopt are gone
+    cast.all.splice(0, cast.all.length, ...cast.all.filter((a) => adopted.has(a)));
+    for (const [who, a] of [...cast.actors]) if (!adopted.has(a)) cast.actors.delete(who);
     endingLeft = reduced ? 1.5 : ENDING_SECONDS;
     // Paid now, at the last step: the ending scene and the finish box follow, and leaving during them is leaving a finished job.
     try {

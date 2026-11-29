@@ -18,7 +18,7 @@ const LABELS = {
 };
 export const itemLabel = (kind) => LABELS[kind]?.() ?? '';
 
-const KITTEN_SCALE = 0.3;
+const KITTEN_SCALE = 0.6; // big enough to read as a kitten from across a quay
 
 export function geometry(pos, index) {
   const g = new THREE.BufferGeometry();

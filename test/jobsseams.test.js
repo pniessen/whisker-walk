@@ -157,7 +157,7 @@ describe('item 6: the job item\'s mesh and label', () => {
       if (kind !== 'kitten') expect(tris, kind).toBeLessThanOrEqual(300);
       const box = new THREE.Box3().setFromObject(m);
       const size = box.getSize(new THREE.Vector3());
-      expect(Math.max(size.x, size.y, size.z), `${kind} size`).toBeLessThan(0.5);
+      expect(Math.max(size.x, size.y, size.z), `${kind} size`).toBeLessThan(kind === 'kitten' ? 1.1 : 0.5); // (the kitten is half a cat: it must read as a kitten from across a quay)
       expect(itemLabel(kind), kind).toMatch(/\S/);
     }
     expect(buildItemMesh('ball')).toBeNull();

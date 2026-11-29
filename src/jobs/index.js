@@ -1,6 +1,7 @@
 // Place jobs, lazy side: fetched beside the place's own chunk only when jobsApply says so (never imported by start-up code).
 import { pickJob } from './pick.js';
 import { TEST_RECIPE, TEST_RECIPES } from './testrecipes.js';
+import './fx.js'; // the shared sight cues (shaft, callring)
 import { RECIPES as DOCKS_RECIPES } from './places/docks.js';
 export { startJob } from './live.js';
 export { useJobTools } from './tools.js';

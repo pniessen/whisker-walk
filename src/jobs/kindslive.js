@@ -87,7 +87,8 @@ function applyAct(k, h, cue, step) {
     case 'pace': {
       const p = here(a);
       if (!p) break;
-      const from = { x: p.x, z: p.z }, far = spec.to ?? { x: p.x + 3, z: p.z };
+      const far = spec.to ?? { x: p.x + 3, z: p.z };
+      const from = Number.isFinite(far.y) ? { x: p.x, y: p.y, z: p.z } : { x: p.x, z: p.z }; // a pacer on a roof comes back to the roof
       h.pacers.push({ a, pts: [far, from], i: 0 });
       a.walkTo?.(far, 1);
       break;

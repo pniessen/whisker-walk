@@ -121,10 +121,10 @@ describe('watcherlive', () => {
     expect(m.userData.noMerge).toBe(true);
     expect(m.material.isMeshBasicMaterial).toBe(true);
   });
-  it('fan opacity is 0.18 near and unhidden, 0 when hidden or far', () => {
+  it('fan opacity is 0.26 near and unhidden, 0 when hidden or far', () => {
     const { live } = setup({ watcher: mk({ yaws: [0], hides: [{ x: 0, z: 3, r: 0.8 }] }) });
     live.update(0.1, { x: 2, z: 5 }, {});
-    expect(live.cone.material.opacity).toBeCloseTo(0.18, 5);
+    expect(live.cone.material.opacity).toBeCloseTo(0.26, 5);
     live.update(0.1, { x: 0, z: 5.5 }, {});
     expect(live.cone.material.opacity).toBe(0);
     live.update(0.1, { x: 2, z: 5 }, { high: true });
@@ -173,7 +173,7 @@ describe('watcherlive', () => {
     const { live } = setup({ reduced: false });
     live.update(0.05, { x: 2, z: 5 }, {});
     expect(live.cone.material.opacity).toBeGreaterThan(0);
-    expect(live.cone.material.opacity).toBeLessThan(0.18);
+    expect(live.cone.material.opacity).toBeLessThan(0.26);
   });
   it('update reports seen after the grace and drives the actor head', () => {
     const { live, actor } = setup();

@@ -2,7 +2,7 @@
 // `group` and `lookAt(point)`; `act(name)` and `voice` are used when present.
 import { THREE } from './tools.js';
 
-const NEAR = 8, FAN_ALPHA = 0.18, FADE_RATE = 6, HEAD_Y = 1, LOOK_AHEAD = 5, CHIN_LIFT = 1.2, TELL_RATE = 8;
+const NEAR = 8, FAN_ALPHA = 0.26, FADE_RATE = 6, HEAD_Y = 1, LOOK_AHEAD = 5, CHIN_LIFT = 1.2, TELL_RATE = 8;
 
 const FAN_LIFT = 0.04; // metres above the ground the fan lies
 const LIFTED = (groundY, x, z) => (groundY ? groundY(x, z) : 0) + FAN_LIFT;
