@@ -113,3 +113,23 @@ describe('stairglow and lightpool', () => {
     expect(scene.children).toHaveLength(0);
   });
 });
+
+describe('clearzone', () => {
+  it('eases strays out of the step\'s spots, stops them wandering back, and leaves far ones alone', async () => {
+    const { pushStrays, clearSpots, CLEAR } = await import('../src/jobs/fx.js');
+    expect(hasStepFx('clearzone')).toBe(true);
+    const spots = clearSpots({ where: { x: 0, z: 0, r: 2 }, beacon: { at: { x: 1, z: 1 }, shaft: [{ x: 20, z: 0 }] } });
+    expect(spots).toHaveLength(3);
+    const near = { group: new THREE.Group(), target: { x: 0, z: 0 }, state: 'wander' };
+    near.group.position.set(2, 0, 0);
+    const far = { group: new THREE.Group(), target: { x: 5, z: 5 }, state: 'wander' };
+    far.group.position.set(-30, 0, 0);
+    for (let i = 0; i < 100; i++) pushStrays([near, far], spots.slice(0, 2), 0.1);
+    expect(Math.hypot(near.group.position.x, near.group.position.z)).toBeGreaterThanOrEqual(CLEAR.radius - 0.5);
+    expect(near.state).toBe('idle');
+    expect(near.target).toBe(null);
+    expect(far.group.position.x).toBe(-30);
+    expect(far.state).toBe('wander');
+    pushStrays(undefined, spots, 0.1); // no strays: nothing happens
+  });
+});

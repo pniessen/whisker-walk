@@ -34,7 +34,7 @@ function mesh(geo, opacity) {
 
 export const SHAFT = Object.freeze({ height: 26, foot: 3.2, top: 2.0 });
 // -> { group, update(t), dispose() }: also used by place code and tests directly.
-export function buildShaft(at, { reduced = false, groundY = 0, scale = 1, boost = 1 } = {}) {
+export function buildShaft(at, { reduced = false, groundY = 0, scale = 1, boost = 1, height = SHAFT.height } = {}) {
   const group = new THREE.Group();
   group.name = 'job-shaft';
   group.userData.noMerge = true;
@@ -42,7 +42,7 @@ export function buildShaft(at, { reduced = false, groundY = 0, scale = 1, boost 
   const core = mesh(tube(10, SHAFT.foot * 0.45, SHAFT.top * 0.4, SHAFT.height), 0.5);
   group.add(outer, core);
   group.position.set(at.x, (at.y ?? groundY), at.z);
-  group.scale.set(scale, 1, scale);
+  group.scale.set(scale, height / SHAFT.height, scale); // a short, bright shaft for something close
   const far = scale > 1; // a shaft for something very far off is brighter
   if (far) { outer.material.opacity = 0.5; core.material.opacity = 0.65; }
   outer.material.opacity = Math.min(0.9, outer.material.opacity * boost);
@@ -97,7 +97,7 @@ registerStepFx('shaft', {
     const raw = step.beacon?.shaft ?? step.beacon?.at ?? step.where; // one target, or a list of them
     // it always rises from the ground (a target on a roof is seen by the column passing it, from below)
     const list = (Array.isArray(raw) ? raw : [raw]).map((at) => {
-      const s = buildShaft({ x: at.x, y: k.groundY ? k.groundY(at.x, at.z) : 0, z: at.z }, { reduced: k.reduced, scale: at.scale ?? step.beacon?.shaftScale ?? 1, boost: step.beacon?.shaftBoost ?? 1 }); // (a target in a list may carry its own `scale`: a slim one beside the cat)
+      const s = buildShaft({ x: at.x, y: k.groundY ? k.groundY(at.x, at.z) : 0, z: at.z }, { reduced: k.reduced, scale: at.scale ?? step.beacon?.shaftScale ?? 1, height: at.height ?? SHAFT.height, boost: step.beacon?.shaftBoost ?? 1 }); // (a target in a list may carry its own `scale`: a slim one beside the cat)
       k.scene.add(s.group);
       return s;
     });
@@ -127,7 +127,7 @@ export function buildStairs(points, { reduced = false } = {}) {
   group.name = 'job-stairs';
   group.userData.noMerge = true;
   const pads = points.map((p) => { // one mesh each: a glowing cone that rises from the perch
-    const spark = mesh(tube(8, 0.5, 0.06, 0.9), 0.3);
+    const spark = mesh(tube(8, 0.75, 0.08, 1.4), 0.4);
     spark.position.set(p.x, p.y + 0.04, p.z);
     group.add(spark);
     return { spark };
@@ -172,4 +172,33 @@ registerStepFx('lightpool', {
   },
   update(f, dt) { f.t += dt; for (const p of f.pools) p.update(f.t); },
   exit(f) { for (const p of f.pools) p.dispose(); },
+});
+
+// ---- strays keep clear ------------------------------------------------------------------------------------------------------
+// 'clearzone': while the step runs, wandering strays are eased out of CLEAR.radius of the step's spots (where, beacon.at, each shaft, ringAt), so a
+// stray cat never stands in the picture. No effect without strays (a walk with no stray list). Nothing changes when no job runs.
+export const CLEAR = Object.freeze({ radius: 8, speed: 2.5 });
+export function clearSpots(step) {
+  const raw = step.beacon?.shaft;
+  const list = [step.where, step.beacon?.at, step.beacon?.ringAt, ...(Array.isArray(raw) ? raw : [raw])];
+  return list.filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.z)).map((p) => ({ x: p.x, z: p.z }));
+}
+export function pushStrays(strays, spots, dt, { radius = CLEAR.radius, speed = CLEAR.speed } = {}) {
+  for (const s of strays ?? []) {
+    const g = s?.group?.position;
+    if (!g || s.group.visible === false) continue;
+    for (const p of spots) {
+      const dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz);
+      if (d >= radius) continue;
+      const k = d < 1e-6 ? 1 : 1 / d;
+      g.x += (d < 1e-6 ? 1 : dx * k) * speed * dt; g.z += (d < 1e-6 ? 0 : dz * k) * speed * dt;
+      s.target = null; s.state = 'idle'; // it stops wandering back in
+      break;
+    }
+  }
+}
+registerStepFx('clearzone', {
+  enter(k, step) { return { k, spots: clearSpots(step) }; },
+  update(f, dt) { pushStrays(f.k.session?.strayCats?.strays, f.spots, dt); },
+  exit() {},
 });

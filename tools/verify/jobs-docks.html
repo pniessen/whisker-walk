@@ -92,15 +92,23 @@
         const a = path.at(-1), b = path.at(-2), d = Math.hypot(b.x - a.x, b.z - a.z) || 1;
         from = { x: a.x + ((b.x - a.x) / d) * 5, z: a.z + ((b.z - a.z) / d) * 5 }; // far enough back that a cornered creature is not spooked yet
       }
-      if (prev?.grab) { // just picked something up: she has taken a few steps toward where she is going (and the camera is not against the wall behind her)
-        const d = Math.hypot(steps[i].handoff.at.x - from.x, steps[i].handoff.at.z - from.z) || 1;
-        from = { x: from.x + ((steps[i].handoff.at.x - from.x) / d) * 6, z: from.z + ((steps[i].handoff.at.z - from.z) / d) * 6 };
+      if (prev?.grab) { // just picked something up and carrying it: she is well on her way (the camera is not against the wall behind her), the item in her mouth
+        const d = Math.hypot(steps[i].handoff.at.x - from.x, steps[i].handoff.at.z - from.z) || 1, go = Math.min(14, d * 0.5);
+        from = { x: from.x + ((steps[i].handoff.at.x - from.x) / d) * go, z: from.z + ((steps[i].handoff.at.z - from.z) / d) * go };
+        if (steps[i - 1].where.z > 3.5 && steps[i].handoff.at.z < -3.5) from = { x: 0.3, z: 9 }; // the way back crosses the canal: she is at the main bridge's north end
+        try { const m = S().carry; m.mouth.held = { id: prev.item, kind: prev.itemKind, job: true, label: prev.itemKind }; m.items.hold?.(prev.item, S().cat); } catch { /* no mouth */ }
+      }
+      let wait = i === 0 ? 900 : 1500;
+      const step = steps[i];
+      if (step.kind === 'sneak' && step.retry) from = { ...step.retry }; // a sneak begins where she is put back: in the yard, facing him
+      if (step.kind === 'carry' && step.grab && prev?.where?.y > 1) { // the kitten has scrambled down: the picture is taken at the crate foot, after it
+        from = { x: step.where.x - 4.3, z: step.where.z - 3.4 }; wait = 6500;
       }
       if (here.get('at')) { const [ax, az] = here.get('at').split(',').map(Number); from = { x: ax, z: az }; } // a different spot for a close look
       // the first picture looks toward where the job's goal lies (beacon); the others toward the new hand-off
       const toward = i === 0 || (steps[i].kind === 'carry' && steps[i].grab) ? steps[i].beacon.at : steps[i].handoff.at;
       stand(from, toward);
-      await sleep(i === 0 ? 900 : 1500);
+      await sleep(wait);
       stand(from, toward);
       await sleep(i === 0 ? 300 : 400);
     },

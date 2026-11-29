@@ -27,7 +27,7 @@ export const YARD_COLLIDERS = Object.freeze([
   { x: BARROW.x, z: BARROW.z, r: 0.5 },
   { x: SARDINE_CRATE.x, z: SARDINE_CRATE.z, r: 0.4 },
 ].map((c) => Object.freeze(c)));
-export const MONGER_YAWS = Object.freeze([Math.atan2(SARDINE_CRATE.x - MONGER.x, SARDINE_CRATE.z - MONGER.z), 1.9]); // guarding the crate, then looking away
+export const MONGER_YAWS = Object.freeze([-1.7, 1.9]); // guarding the crate and the approach to it, facing the cat coming up from the yard, then looking away
 export const D1_RETRY = Object.freeze({ x: 4.2, z: -33.4 });
 export const SAFE_SPOT = Object.freeze({ x: 5.0, z: -30.3, r: 0.9 }); // right behind the crate stack as the fishmonger sees it: the hide
 export const D1_PATH = Object.freeze([ // chain C, ground to cab (docks.js perches; one hop each)
