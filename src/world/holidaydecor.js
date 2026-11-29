@@ -387,7 +387,7 @@ function houseSill(kit, set, base) {
 const PLACES = { neighborhood, park, farm, market, house, snowville };
 
 // The parts of one place, not yet meshes: { solid, glow, items } or null for a place that has no decor.
-export function partsFor(areaId, set, { sparse = false, base = 0 } = /** @type {any} */ ({})) {
+export function partsFor(areaId, set, /** @type {{ sparse?: boolean, base?: number }} */ { sparse = false, base = 0 } = {}) {
   const make = PLACES[areaId];
   if (!make || !set) return null;
   return withLocalUuids(`holiday-decor-uuids-${areaId}`, () => {

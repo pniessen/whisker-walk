@@ -1151,7 +1151,7 @@ const tag = (mesh, receive = true) => {
 // (rule 2), and later dressing reads it.
 // `reducedMotion` (walk.js's setting, via docks.js's water options) leaves the
 // gulls perfectly still: no shader patch, no per-frame hook.
-export function dressDocks(scene, area, { reducedMotion = false } = /** @type {any} */ ({})) {
+export function dressDocks(scene, area, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   const meshes = withLocalUuids(DRESSING_SEED, () => {
     const parts = [];
     for (const c of CLUSTERS) parts.push(...partsOf(c));

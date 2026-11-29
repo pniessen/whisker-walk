@@ -162,7 +162,7 @@ export const teleName = (to, edition, catalog) => H.placeName(to, edition, catal
 
 // The gates this walk draws and offers: none without ?gates=1; a row whose place beyond is not built is dormant for
 // good (as liveEndsFor); a 'canon' row only in the main edition, an 'all' row in both.
-export function liveTeleEnds(areaId, catalog, { clan = true } = /** @type {any} */ ({})) {
+export function liveTeleEnds(areaId, catalog, /** @type {{ clan?: boolean }} */ { clan = true } = {}) {
   if (!H.teleOn()) return [];
   return teleEnds(areaId).filter((e) => placeLive(e.to, catalog) && (e.edition === 'all' || clan) && !(e.to === 'jungle' && !jungleOn()));
 }
@@ -183,7 +183,7 @@ export function teleNear(areaId, x, z, catalog, { clan = true, reach = GATE_REAC
 // takes the room through, as at a map gate). 'coop': a cat two on the couch stays out of a gate only while one of the
 // two places is not couch-ready yet (then she has nowhere to play); `couch` means cat two is in the walk. lineId is
 // the phrase the refusal says.
-export function teleStatus(end, state, catalog, { couch = false } = /** @type {any} */ ({})) {
+export function teleStatus(end, state, catalog, /** @type {{ couch?: boolean }} */ { couch = false } = {}) {
   const to = end.to;
   const base = { to, name: teleName(to, state && state.edition, catalog), lineId: null };
   const host = endById(end.twin, TELE_ENDS)?.end.to;

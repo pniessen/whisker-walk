@@ -601,7 +601,7 @@ export function createClanCats(scene, area, cast, {
     // or apprentice of this walk with no buddy already. `remote` marks one
     // started from the wire (a co-walker's patrol): its end calls no
     // onBuddyEnd here.
-    startBuddy(cat, target, { remote = false } = /** @type {any} */ ({})) {
+    startBuddy(cat, target, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
       if (!cat || !list.includes(cat) || cat.buddy || !PATROL_RANKS.has(cat.rank)) return false;
       const tp = target?.position;
       if (!tp || !Number.isFinite(tp.x) || !Number.isFinite(tp.z)) return false;

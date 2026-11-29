@@ -336,7 +336,7 @@ export const FLAT_POUNCE_ARC = Object.freeze({ height: 0, time: POUNCE_HOP_TIME 
 // hop is decoration on top of a pounce that is otherwise byte-identical —
 // same lunge, same speed, same cooldown, same landing thump, same mid-air
 // catch window — so removing it costs the player nothing but the bounce.
-export function pounceArc(state, { reducedMotion = false } = /** @type {any} */ ({})) {
+export function pounceArc(state, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   if (reducedMotion) return FLAT_POUNCE_ARC;
   return hasSkill(state, 'spring-paws') ? SPRING_POUNCE_ARC : BASE_POUNCE_ARC;
 }
@@ -535,7 +535,7 @@ function pushIntoShallow(pos, waters) {
   return true;
 }
 
-export function createPlayer(camera, canvas, { headless = false } = /** @type {any} */ ({})) {
+export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} */ { headless = false } = {}) {
   let yaw = 0;
   let pitch = DEFAULT_PITCH;
   let enabled = false;
@@ -926,7 +926,7 @@ export function createPlayer(camera, canvas, { headless = false } = /** @type {a
     // Camera zoom step (camzoom.js). `instant` skips the ease — walk start
     // uses it so a walk never opens with the camera gliding out. Under
     // reducedMotion every change is instant.
-    setCameraZoom(step, { instant = false } = /** @type {any} */ ({})) {
+    setCameraZoom(step, /** @type {{ instant?: boolean }} */ { instant = false } = {}) {
       camTarget = clampZoomStep(step);
       if (instant || reducedMotion) {
         camLevel = camTarget;

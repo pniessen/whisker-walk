@@ -146,7 +146,7 @@ function bar(P, drop, ...args) {
 // A turned shape: `profile` [[radius, y], ...] bottom to top, turned round
 // the y axis in `sides` steps and set at (x, y, z). `inside` turns it inside
 // out (the inside of a tub). Smooth-shaded, one colour.
-function lathe(P, profile, sides, hex, x, y, z, { inside = false, shade = 1 } = /** @type {any} */ ({})) {
+function lathe(P, profile, sides, hex, x, y, z, /** @type {{ inside?: boolean, shade?: number }} */ { inside = false, shade = 1 } = {}) {
   let g = /** @type {any} */ (new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), sides));
   const nonIndexed = g.toNonIndexed();
   g.dispose();
@@ -975,7 +975,7 @@ export function setOnTrack(group, track, s) {
 // bends, up to every fourth where it runs nearly straight (the middle
 // point of a skipped pair is never more than `tol` off the straight line).
 // The train still runs on every point; only the drawing is thinner.
-export function railPoints(pts, { tol = 0.02, most = 4 } = /** @type {any} */ ({})) {
+export function railPoints(pts, /** @type {{ tol?: number, most?: number }} */ { tol = 0.02, most = 4 } = {}) {
   const n = pts.length;
   const off = (a, b, p) => {
     const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;

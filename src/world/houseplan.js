@@ -509,7 +509,7 @@ export function houseLedgeGuards(scale = 1) {
 }
 
 // `ledges: false` is the floor alone (houseFloorGround): what the level drawing reads (D3).
-function groundSpec(plan, { ledges = true } = /** @type {any} */ ({})) {
+function groundSpec(plan, /** @type {{ ledges?: boolean }} */ { ledges = true } = {}) {
   const levelY = levelYOf(plan);
   const roomById = roomByIdOf(plan);
   const strips = [];

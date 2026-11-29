@@ -74,7 +74,7 @@ export function createSamples(baseUrl, { fetchFn = fetch, decode, playBuffer } =
     has(name) {
       return decoded.has(name);
     },
-    play(name, { rate = 1, volume = 1 } = /** @type {any} */ ({})) {
+    play(name, /** @type {{ rate?: number, volume?: number }} */ { rate = 1, volume = 1 } = {}) {
       const buf = decoded.get(name);
       if (!buf || !playBuffer) return;
       playBuffer(buf, { rate, volume });

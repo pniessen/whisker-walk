@@ -55,7 +55,7 @@ export function countUp(root, {
 
 // A new best walk gets a shower of confetti, the same every time for the
 // same score. None under reduced motion.
-export function bestWalkConfetti(earned, { reduced = false } = /** @type {any} */ ({})) {
+export function bestWalkConfetti(earned, /** @type {{ reduced?: boolean }} */ { reduced = false } = {}) {
   if (reduced) return '';
   return confettiHtml(0, mulberry32(seedFromCode(`best-walk-${earned}`)), 40);
 }

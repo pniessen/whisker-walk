@@ -841,7 +841,7 @@ export function uprightTag(tag, pitch, roll, anchorY = 0) {
 //
 // opts.fit: the wide pill, so a long typed name (16 letters) fits at the
 // shrink-to-fit floor. Off by default; kept on userData.fit for repaints.
-export function makeNameTag(name, { cross = false, legend = false, sub = '', fit = false, top = false } = /** @type {any} */ ({})) {
+export function makeNameTag(name, /** @type {{ cross?: boolean, legend?: boolean, sub?: string, fit?: boolean, top?: boolean }} */ { cross = false, legend = false, sub = '', fit = false, top = false } = {}) {
   if (typeof document === 'undefined') return null;
   const twoLine = typeof sub === 'string' && sub.length > 0;
   const tagCanvas = document.createElement('canvas');
@@ -900,7 +900,7 @@ export function makeNameTag(name, { cross = false, legend = false, sub = '', fit
 // It deliberately does NOT touch `tag.visible`. Reveal is the caller's
 // decision; what this updates is `userData.revealRange`, the distance that
 // decision should be made at.
-export function setNameTagMood(tag, { cross = false } = /** @type {any} */ ({})) {
+export function setNameTagMood(tag, /** @type {{ cross?: boolean }} */ { cross = false } = {}) {
   if (!tag || !tag.userData || !tag.userData.tagCtx) return tag ?? null;
   const next = !!cross;
   if (tag.userData.cross === next) return tag;

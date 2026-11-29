@@ -213,7 +213,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
   }
   // deep-cloned snapshot: composed once per RPC call so an in-flight
   // fire-and-forget send can't pick up a further mutation mid-flight.
-  function composeCloudPayload({ album: withAlbum = true } = /** @type {any} */ ({})) {
+  function composeCloudPayload(/** @type {{ album?: boolean }} */ { album: withAlbum = true } = {}) {
     // savedAt says which side was saved later, for a choice both devices changed.
     // The photos go up with a plain save; a catch-up leaves them where they are.
     const payload = { save: progression.state, savedAt: Date.now() };

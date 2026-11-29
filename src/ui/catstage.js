@@ -487,7 +487,7 @@ export function createCatStage({
   // it again (a standing cat is longer and lower than a sitting one); the spin
   // angle and any turn are kept. { redraw: false } only records the pose, for
   // a caller about to show() a new cat anyway. true = the pose changed.
-  stage.setPose = function setPose(next, { redraw = true } = /** @type {any} */ ({})) {
+  stage.setPose = function setPose(next, /** @type {{ redraw?: boolean }} */ { redraw = true } = {}) {
     const p = normalizePose(next);
     if (p === pose) return false;
     pose = p;

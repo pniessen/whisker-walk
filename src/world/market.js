@@ -237,7 +237,7 @@ const _e = new THREE.Euler();
 const _q = new THREE.Quaternion();
 const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
-function mat4(x, y, z, { yaw = 0, pitch = 0, roll = 0, sx = 1, sy = 1, sz = 1 } = /** @type {any} */ ({})) {
+function mat4(x, y, z, /** @type {{ yaw?: number, pitch?: number, roll?: number, sx?: number, sy?: number, sz?: number }} */ { yaw = 0, pitch = 0, roll = 0, sx = 1, sy = 1, sz = 1 } = {}) {
   _e.set(pitch, yaw, roll, 'YXZ');
   return new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromEuler(_e), _s.set(sx, sy, sz));
 }

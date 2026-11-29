@@ -68,7 +68,7 @@ export function targets(catPos, { under = false, raining = false, sun = 0, dusk 
   return { bees, water, chime, creak, crickets, drip, can: canLevel, vents };
 }
 
-export function createBeds(audio, { hour = 12, dusk = false, reducedMotion = false } = /** @type {any} */ ({})) {
+export function createBeds(audio, /** @type {{ hour?: number, dusk?: boolean, reducedMotion?: boolean }} */ { hour = 12, dusk = false, reducedMotion = false } = {}) {
   let ac = null, master = null, broken = false, disposed = false;
   const live = new Set();
   const lv = { bees: 0, water: 0, chime: 0, creak: 0, crickets: 0, drip: 0, can: 0, vents: 0 };

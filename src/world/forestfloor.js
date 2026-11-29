@@ -24,7 +24,7 @@ import { Tris, bothSidesLit, smoothField, smoothstep, lerp3, lin, scale3, unit }
 // (scaled with the tree), fading to 0 by 3.2 m. The darkest tree wins.
 // `inner` / `outer` change those two radii (polish-floors: the Woods' tint
 // asks for a wider, softer shade; the Pines and the placement keep these).
-export function canopyShade(trees, x, z, { inner = 1.2, outer = 3.2 } = /** @type {any} */ ({})) {
+export function canopyShade(trees, x, z, /** @type {{ inner?: number, outer?: number }} */ { inner = 1.2, outer = 3.2 } = {}) {
   let best = 0;
   for (const t of trees) {
     const s = t.scale ?? 1;
@@ -43,7 +43,7 @@ export function canopyShade(trees, x, z, { inner = 1.2, outer = 3.2 } = /** @typ
 // trunk, fading out by about 3.3 m (scaled with the tree) with a wobbly edge,
 // so the patches are drifts rather than discs. The deepest tree wins.
 // `outer` moves that 3.3 m fade (the Woods' tint reaches further).
-export function litterDepth(trees, x, z, { outer = 3.3 } = /** @type {any} */ ({})) {
+export function litterDepth(trees, x, z, /** @type {{ outer?: number }} */ { outer = 3.3 } = {}) {
   const wob = 1 + 0.28 * smoothField(x, z, 113, 2.6);
   let best = 0;
   for (const t of trees) {

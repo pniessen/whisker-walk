@@ -148,7 +148,7 @@ export const replyReady = (sinceLaunch) => sinceLaunch === null || sinceLaunch =
 // ---- the smoke pool: a deterministic function of the puff's number and the time -----------------------------------------------------------
 
 // smokeCount(lite, low, reduced): how many puffs the pool holds on this tier.
-export const smokeCount = ({ lite = false, low = false, reduced = false } = /** @type {any} */ ({})) => (reduced || lite ? SMOKE.lite : low ? SMOKE.low : SMOKE.high);
+export const smokeCount = (/** @type {{ lite?: boolean, low?: boolean, reduced?: boolean }} */ { lite = false, low = false, reduced = false } = {}) => (reduced || lite ? SMOKE.lite : low ? SMOKE.low : SMOKE.high);
 
 // smokePuff(i, n, t) -> { alive, x, y, z, size, alpha } relative to the pad's middle, for puff i of n, `t` seconds after T0. Puffs are born one after
 // another over SMOKE.span seconds from ignition, spread out along the ground (a golden angle apart) and rise slowly; each lives SMOKE.life seconds.

@@ -95,7 +95,7 @@ class Detail {
   }
   quad(a, b, c, d, hex, n) { this.tri(a, b, c, hex, n); this.tri(a, c, d, hex, n); }
   // a ribbon along `dirs`, `w` wide, closed into a ring when `closed`
-  ribbon(dirs, w, hex, { lift = 0.012, closed = false } = /** @type {any} */ ({})) {
+  ribbon(dirs, w, hex, /** @type {{ lift?: number, closed?: boolean }} */ { lift = 0.012, closed = false } = {}) {
     const P = dirs.map((d) => this.at(d, lift)), n = P.length, L = [], R = [];
     for (let i = 0; i < n; i++) {
       const a = P[closed ? (i + n - 1) % n : Math.max(0, i - 1)].p, b = P[closed ? (i + 1) % n : Math.min(n - 1, i + 1)].p;

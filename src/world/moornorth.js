@@ -473,7 +473,7 @@ const ICO_TOP = 0.8507; // IcosahedronGeometry(1, 0)'s highest vertex
 // A granite rock as moordress.js draws one: a squashed icosahedron, its top
 // at y0 + h, part of it buried, grey, lighter toward the top, lichen on one
 // in five.
-function rock(x, z, r, h, salt, { buried = 0.5, y0 = 0 } = /** @type {any} */ ({})) {
+function rock(x, z, r, h, salt, /** @type {{ buried?: number, y0?: number }} */ { buried = 0.5, y0 = 0 } = {}) {
   const g = new THREE.IcosahedronGeometry(1, 0);
   const sy = ((1 + buried) * h) / (2 * ICO_TOP);
   g.scale(r, sy, r * 0.85);

@@ -135,7 +135,7 @@ const strip = (x0, z0, x1, z1) => {
 // The secret wonder room and its stair are left off until the kids' wardrobe has been opened (`open`), and the wardrobe's line is a wall
 // like the bookcase's; once it is open the line goes and the room and its stair are drawn (house.js `reveal` swaps the list in).
 const SECRET_OWNERS = new Set(['wonder', 'wonderstair']);
-export function houseMapShapes({ open = false } = /** @type {any} */ ({})) {
+export function houseMapShapes(/** @type {{ open?: boolean }} */ { open = false } = {}) {
   const out = [];
   const hidden = (id) => !open && SECRET_OWNERS.has(id);
   for (const r of HOUSE_ROOMS) if (!hidden(r.id)) out.push({ minX: r.minX, maxX: r.maxX, minZ: r.minZ, maxZ: r.maxZ, tone: 'ledge' });
@@ -194,7 +194,7 @@ function sideNormal(l, px, pz, qx, qz) {
   return [nx, nz];
 }
 
-export function toyStop(px, pz, x, z, { secretOpen = false, wardrobeOpen = false } = /** @type {any} */ ({})) {
+export function toyStop(px, pz, x, z, /** @type {{ secretOpen?: boolean, wardrobeOpen?: boolean }} */ { secretOpen = false, wardrobeOpen = false } = {}) {
   if (regionAt(px, pz) === regionAt(x, z)) return null;
   const all = wallLines();
   const walls = secretOpen && wardrobeOpen ? all : [...all, ...(secretOpen ? [] : [shut]), ...(wardrobeOpen ? [] : [shutWardrobe])];

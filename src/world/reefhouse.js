@@ -200,7 +200,7 @@ export function createHousewarming(ctx) {
     } else say('reef-lantern-lit', phrase('reef.lantern.lit'));
   }
   // start the parade (T0 = now); `elapsed` (a partner's start, some seconds ago on their clock) joins one already going
-  function start({ own = true, elapsed = 0 } = /** @type {any} */ ({})) {
+  function start(/** @type {{ own?: boolean, elapsed?: number }} */ { own = true, elapsed = 0 } = {}) {
     if (disposed || par) return false;
     const e = Number.isFinite(elapsed) ? Math.min(Math.max(0, elapsed), PARADE.secs) : 0;
     par = { t0: clock - e, paid: false };

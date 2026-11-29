@@ -45,7 +45,7 @@ const SPEND_WORDS = {
   slots: { verb: 'Unlock', yes: 'Yes, unlock them' },
 };
 const whole = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
-export function spendAsk({ kind = 'item', name = '', price = 0, points = 0 } = /** @type {any} */ ({})) {
+export function spendAsk(/** @type {{ kind?: string, name?: string, price?: number, points?: number }} */ { kind = 'item', name = '', price = 0, points = 0 } = {}) {
   const w = Object.hasOwn(SPEND_WORDS, kind) ? SPEND_WORDS[kind] : SPEND_WORDS.item;
   const p = whole(price);
   return {

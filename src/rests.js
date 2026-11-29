@@ -64,7 +64,7 @@ export function startRest(kind) {
 // is due. `stirred` is anything that moves the cat — a nap or a sip ends the
 // moment it is true, so nothing can keep a cat lying there. A NaN or negative
 // dt winds nothing. Never throws.
-export function tickRest(rest, dt, { stirred = false } = /** @type {any} */ ({})) {
+export function tickRest(rest, dt, /** @type {{ stirred?: boolean }} */ { stirred = false } = {}) {
   if (!rest || !isRestKind(rest.kind)) return { rest: null, purr: false };
   if (stirred) return { rest: null, purr: false };
   const step = dt > 0 ? dt : 0;

@@ -79,7 +79,7 @@ export const FLOW_KEYS = Object.freeze(Object.keys(FLOW_DOC)); // every transiti
 export const MUTED = new Set();
 
 // The lines of a transition (the second rocket leaves out the story's own), in order: [{ at, k, text(kind) }].
-export const rowLines = (key, { second = false } = /** @type {any} */ ({})) => (MUTED.has(key) ? [] : (FLOW[key]?.lines ?? []).filter((l) => !(second && l.story)));
+export const rowLines = (key, /** @type {{ second?: boolean }} */ { second = false } = {}) => (MUTED.has(key) ? [] : (FLOW[key]?.lines ?? []).filter((l) => !(second && l.story)));
 // ...and said for the goal kind now: [{ at, k, text }] (an empty line is left out).
 export const linesFor = (key, kind, opts) => rowLines(key, opts).map((l) => ({ at: l.at, k: l.k, text: l.text(kind) })).filter((l) => l.text);
 

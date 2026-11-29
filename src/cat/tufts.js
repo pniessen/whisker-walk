@@ -88,7 +88,7 @@ export function tuftSeed(s) {
 
 // Which regions grow fur, for style row `s` wearing `acc` (see the block
 // comment). `cheekShort`: the cheek ruff ends above a collar.
-export function tuftPlan(s, acc = {}, { simple = false, kitten = false } = /** @type {any} */ ({})) {
+export function tuftPlan(s, acc = {}, /** @type {{ simple?: boolean, kitten?: boolean }} */ { simple = false, kitten = false } = {}) {
   const shell = bodyKind(acc.body) === 'shell';
   const cape = bodyKind(acc.body) === 'cape';
   const pack = isPack(acc.back);
@@ -305,7 +305,7 @@ export function torsoTufts(s, coat, bs, plan, seed, lowPoses = []) {
   };
   // a band along the path `at(k)` (k 0..1, a unit direction), the fur lying
   // along `dirAt(k)`; `hang`: the fur hangs free of the body
-  const band = (at, dirAt, lobes, per, len, mid, { hang = false, edge = 0, free = 0.65 } = /** @type {any} */ ({})) => {
+  const band = (at, dirAt, lobes, per, len, mid, /** @type {{ hang?: boolean, edge?: number, free?: number }} */ { hang = false, edge = 0, free = 0.65 } = {}) => {
     const reach = lobeReach(rand, lobes, per), turn = (rand() - 0.5) * 0.3;
     const stations = reach.r.map((r, j) => {
       const k = reach.k[j], st = rootAt(at(k)), d = norm(dirAt(k));

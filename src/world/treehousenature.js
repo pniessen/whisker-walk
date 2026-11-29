@@ -81,7 +81,7 @@ export function tube(pts, sides, hexA, hexB) {
 const droop = (x, y, z, r, len, hex) => paint(placed(new THREE.ConeGeometry(r, len, 4), x, y - len / 2, z, { pitch: Math.PI }), hex);
 
 // Stamp a stored geometry at a place (cloned, so the stored one stays at the origin), with an optional small tone shift per stamp.
-function stamp(g, x, y, z, { yaw = 0, s = 1, tone = 1 } = /** @type {any} */ ({})) {
+function stamp(g, x, y, z, /** @type {{ yaw?: number, s?: number, tone?: number }} */ { yaw = 0, s = 1, tone = 1 } = {}) {
   const c = g.clone();
   c.applyMatrix4(_m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(0, yaw, 0)), _s.set(s, s, s)));
   if (tone !== 1) { const a = c.attributes.color; for (let i = 0; i < a.count; i++) a.setXYZ(i, Math.min(1, a.getX(i) * tone), Math.min(1, a.getY(i) * tone), Math.min(1, a.getZ(i) * tone)); }

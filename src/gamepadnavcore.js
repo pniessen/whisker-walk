@@ -78,7 +78,7 @@ export function nearestTo(point, candidates) {
 
 // Key-repeat: fire at once on press, again after `first` ms, then every
 // `every` ms while held; release resets. State is opaque; pass undefined first.
-export function repeatGate(state, now, held, { first = 400, every = 140 } = /** @type {any} */ ({})) {
+export function repeatGate(state, now, held, /** @type {{ first?: number, every?: number }} */ { first = 400, every = 140 } = {}) {
   if (!held) return { fire: false, state: { held: false, next: 0 } };
   if (!state || !state.held) return { fire: true, state: { held: true, next: now + first } };
   if (now >= state.next) return { fire: true, state: { held: true, next: now + every } };

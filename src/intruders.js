@@ -489,7 +489,7 @@ export function createIntruders(scene, areaId, {
     // The walk's one contact-shadow follower (see above).
     anchor,
     current: snapshot,
-    hold(visit, holderId, facePos, { local = false } = /** @type {any} */ ({})) {
+    hold(visit, holderId, facePos, /** @type {{ local?: boolean }} */ { local = false } = {}) {
       if (!isCurrent(visit) || cur.fled || cur.state === 'gone') return;
       // Ruling R11: while my own fight holds it, it keeps facing me; a
       // co-walker's hold never turns it away. With no local holder, the

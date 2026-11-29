@@ -125,7 +125,7 @@ export function sheet(P, pts, hex, o = {}) {
 // A gable roof over a w (across the ridge) by d (along it) footprint: two
 // slabs meeting at a ridge `rise` above y, overhanging by `over` all round.
 // The ridge runs along z, or along x with `alongX`.
-export function gableRoof(P, w, d, rise, x, y, z, hex, { over = 0.4, t = 0.14, alongX = false } = /** @type {any} */ ({})) {
+export function gableRoof(P, w, d, rise, x, y, z, hex, /** @type {{ over?: number, t?: number, alongX?: boolean }} */ { over = 0.4, t = 0.14, alongX = false } = {}) {
   const run = w / 2;
   const ang = Math.atan2(rise, run);
   const len = Math.hypot(run, rise) + over;

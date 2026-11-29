@@ -212,7 +212,7 @@ function appleMesh(n, spec = APPLES, name = 'marketApples') {
 }
 
 // createApples(scene, paths, { reducedMotion }) -> { start(), update(dt), mesh, dispose() }.
-export function createApples(scene, paths, { reducedMotion = false } = /** @type {any} */ ({})) {
+export function createApples(scene, paths, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   return createRollers(scene, paths, { reducedMotion, spec: APPLES, salt: MARKET_APPLE_SALT, colours: APPLE_REDS, name: 'marketApples' });
 }
 // createRollers: the same, for any spec (the wool's balls roll like the apples, in their own colours).

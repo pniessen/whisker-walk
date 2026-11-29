@@ -18,7 +18,7 @@ const CRATES = [C.yellow, C.red, C.steel];
 // A piece sits at (x, z) on the ground, `yaw` about the vertical; `geo` is built round its own origin, `dy` over the ground.
 function putter(kit, M, it) {
   const gy = moonY(it.x, it.z);
-  return (geo, hex, dy = 0, { flat = false, glow = false, dx = 0, dz = 0 } = /** @type {any} */ ({})) => {
+  return (geo, hex, dy = 0, /** @type {{ flat?: boolean, glow?: boolean, dx?: number, dz?: number }} */ { flat = false, glow = false, dx = 0, dz = 0 } = {}) => {
     if (dx || dz) geo.translate(dx, 0, dz);
     geo.rotateY(it.yaw);
     geo.translate(it.x, gy + dy, it.z);

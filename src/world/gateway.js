@@ -124,7 +124,7 @@ function kit() {
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     parts.push(geo);
   };
-  const place = (geo, x, y, z, { rx = 0, ry = 0, rz = 0 } = /** @type {any} */ ({})) => {
+  const place = (geo, x, y, z, /** @type {{ rx?: number, ry?: number, rz?: number }} */ { rx = 0, ry = 0, rz = 0 } = {}) => {
     if (rx) geo.rotateX(rx);
     if (rz) geo.rotateZ(rz);
     if (ry) geo.rotateY(ry);

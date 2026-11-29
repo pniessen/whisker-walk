@@ -306,7 +306,7 @@ export function dismountSpot(cow, toward, { colliders = [], bounds = null, water
 //   env   { ducks: [{ x, z }] }   the pond's ducks (critters.js's), for the ducklings
 // After a step, `events` holds what happened in it (the caller plays sounds
 // and shows toasts) and `nudge` the head-butt's small push, or null.
-export function createFarmSim(area, { seed = 'farm-animals' } = /** @type {any} */ ({})) {
+export function createFarmSim(area, /** @type {{ seed?: string }} */ { seed = 'farm-animals' } = {}) {
   const rng = mulberry32(seedFromCode(String(seed)));
   const A = area.anchors;
   const colliders = area.colliders ?? [];

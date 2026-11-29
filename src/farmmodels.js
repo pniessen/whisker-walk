@@ -53,7 +53,7 @@ export function farmAnimalMaterial() {
   return litMaterial(0xffffff, { vertexColors: true, map: coatTexture(COW_COAT, DARK) });
 }
 
-function mesh(geo, material, { cast = false } = /** @type {any} */ ({})) {
+function mesh(geo, material, /** @type {{ cast?: boolean }} */ { cast = false } = {}) {
   const m = new THREE.Mesh(geo, material);
   if (!cast) m.userData.noCast = true;
   return m;
@@ -90,7 +90,7 @@ function lids(material, r, x, y, z, color) {
 
 // A leaf of an ear, its root at the origin, out along +x on the animal's
 // right, its hollow (pink) to the front.
-function earLeaf(len, wide, color, inner, { droop = 0.12, back = 0.25 } = /** @type {any} */ ({})) {
+function earLeaf(len, wide, color, inner, /** @type {{ droop?: number, back?: number }} */ { droop = 0.12, back = 0.25 } = {}) {
   return put(loft([
     { y: 0, z: 0, w: wide * 0.5, up: wide * 0.42, down: wide * 0.42 },
     { y: len * 0.32, z: 0, w: wide, up: wide * 0.36, down: wide * 0.3 },
@@ -937,7 +937,7 @@ const tube = (rTop, rBottom, len, sides = 7) => new THREE.CylinderGeometry(rTop,
 const cone = (r, len, sides = 6) => new THREE.ConeGeometry(r, len, sides);
 // A barrel lying along z: a capsule, its back a little flat and its belly a
 // little full.
-function barrel(r, len, { radial = 12, cap = 5, rings = 6 } = /** @type {any} */ ({})) {
+function barrel(r, len, /** @type {{ radial?: number, cap?: number, rings?: number }} */ { radial = 12, cap = 5, rings = 6 } = {}) {
   const g = new THREE.CapsuleGeometry(r, len, cap, radial, rings);
   g.rotateX(Math.PI / 2);
   const pos = g.getAttribute('position');

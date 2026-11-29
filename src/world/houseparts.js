@@ -598,7 +598,7 @@ export function kitBox(kit, x0, x1, y0, y1, z0, z1, cell, { tile = null, skip = 
   if (!no('y+')) kitFace(kit, 'y', y1, 1, rect(x0, x1, z0, z1), cell, tile);
 }
 
-function finish(mesh, { cast = true } = /** @type {any} */ ({})) {
+function finish(mesh, /** @type {{ cast?: boolean }} */ { cast = true } = {}) {
   mesh.castShadow = cast;
   mesh.receiveShadow = true;
   if (!cast) mesh.userData.noCast = true;

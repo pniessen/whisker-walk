@@ -13,7 +13,7 @@ export const COL = Object.freeze({ stone: 0x9b9899, top: 0xb4b2b1, band: 0x7c7a7
 const TAU = Math.PI * 2;
 
 /** drawStation(M, { lite }) -> { far: Group, near: Group, glow: material }: nothing here is added to a scene. */
-export function drawStation(M = moonMaterials(), { lite = false } = /** @type {any} */ ({})) {
+export function drawStation(M = moonMaterials(), /** @type {{ lite?: boolean }} */ { lite = false } = {}) {
   const rng = mulberry32(0x72656c61); // 'rela': the walls' heights, one value a circle in a fixed order
   const far = createKit('moonE');
   const near = createKit('moonE');

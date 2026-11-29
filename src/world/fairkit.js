@@ -187,7 +187,7 @@ let season = seasonOf();
 export const fairSeason = () => season;
 export const setFairSeason = (name) => { season = SEASONS[name] ? name : seasonOf(); };
 export const seasonLook = () => SEASONS[season];
-export function bunting(P, a, b, { sag = 0.5, every = 0.55, size = 0.34, salt = 0, wire = 0x5a4a3a } = /** @type {any} */ ({})) {
+export function bunting(P, a, b, /** @type {{ sag?: number, every?: number, size?: number, salt?: number, wire?: number }} */ { sag = 0.5, every = 0.55, size = 0.34, salt = 0, wire = 0x5a4a3a } = {}) {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   const n = Math.max(2, Math.round(len / every));
   const pts = catenary(a, b, sag, n);
@@ -451,7 +451,7 @@ const glsl = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 // has a sway of 0 and stands still; every canvas mesh carries the attribute,
 // so they all still merge with one another (render/mergeprops.js keys on it).
 // The swing is drawn only: no collider or perch reads a pennant.
-export function canvasOf(P, name, { noCast = false } = /** @type {any} */ ({})) {
+export function canvasOf(P, name, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
   for (const g of P) if (!g.attributes[SWAY]) setFloat(g, SWAY, new Float32Array(g.attributes.position.count));
   const m = meshOf(P, name, { roughness: 0.95, noCast, side: THREE.DoubleSide });
   m.material.onBeforeCompile = flutterShader;

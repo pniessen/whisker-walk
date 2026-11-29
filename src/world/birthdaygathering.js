@@ -270,7 +270,7 @@ export function wrapLines(text, measure, maxW = BUBBLE_W - 70, maxLines = 3) {
   if (cur) out.push(cur);
   return out;
 }
-function makeBubble(text, { big = false } = /** @type {any} */ ({})) {
+function makeBubble(text, /** @type {{ big?: boolean }} */ { big = false } = {}) {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');

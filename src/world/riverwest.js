@@ -147,7 +147,7 @@ const rimward = (x) => clamp01((WEST.maxX - x) / (WEST.maxX - WEST.minX));
 
 // A low thing (reed, tussock, flower, stone): dry, off the trail, off the
 // fallen willow and its spots.
-function lowFits(x, z, { water = 0.3, trail = 1.3, find = 1.6 } = /** @type {any} */ ({})) {
+function lowFits(x, z, /** @type {{ water?: number, trail?: number, find?: number }} */ { water = 0.3, trail = 1.3, find = 1.6 } = {}) {
   return inStrip(x, z) && waterDist(x, z) >= water && trailDist(x, z) >= trail
     && trunkDist(x, z) >= 1.5 && findDist(x, z) >= find;
 }

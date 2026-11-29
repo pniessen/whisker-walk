@@ -113,7 +113,7 @@ export function windPhase(x, z) {
 // thing a caller ever needs to do to a registered object is stop swaying
 // everything at once, which dispose() covers (see main.js's other per-area
 // systems — skyLife, weather, fx — for the same shape).
-export function createWind({ reducedMotion = false } = /** @type {any} */ ({})) {
+export function createWind(/** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   const entries = [];
 
   // add(object3d, opts) — register one object for sway.

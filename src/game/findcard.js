@@ -54,7 +54,7 @@ export function shadowMinPartNow(tier, rung) {
 // geometry and material are never freed, and put back on the same part of the
 // new build where it was. Her own hat under it stays hidden as long as she
 // wears his (farmanimals.js poseJobs sees the new head and hides it).
-export function redressSessionCat(s, progression, { minPart = 0 } = /** @type {any} */ ({})) {
+export function redressSessionCat(s, progression, /** @type {{ minPart?: number }} */ { minPart = 0 } = {}) {
   const cat = s?.cat;
   if (!cat) return null;
   const state = progression.state;

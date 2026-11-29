@@ -35,7 +35,7 @@ function finish(g) {
 }
 // Beauty round 2: light a tinted geometry from below (a darker foot, a brighter crown) and, for a ribbed body, darken every other
 // vertical column a little. Multiplies the vertex colours already there; the geometry stays one mesh's worth.
-export function shade(g, { foot = 0.78, crown = 1.1, ribs = 0, ribDepth = 0.12 } = /** @type {any} */ ({})) {
+export function shade(g, /** @type {{ foot?: number, crown?: number, ribs?: number, ribDepth?: number }} */ { foot = 0.78, crown = 1.1, ribs = 0, ribDepth = 0.12 } = {}) {
   const pos = g.attributes.position, col = g.attributes.color;
   g.computeBoundingBox();
   const { min, max } = g.boundingBox;
@@ -212,7 +212,7 @@ export function collector() {
       parts.push(c);
     },
     // a prebuilt matrix (for children of a leaning plant)
-    addM(g, mat, { k = 1, warm = 0 } = /** @type {any} */ ({})) {
+    addM(g, mat, /** @type {{ k?: number, warm?: number }} */ { k = 1, warm = 0 } = {}) {
       const c = g.clone();
       if (k !== 1 || warm) {
         const col = c.attributes.color;
@@ -341,7 +341,7 @@ const BIRD_BLUE = memo(() => frondGeometry({ len: 0.34, width: 0.07, segs: 2, ri
 
 export function foliage() {
   const col = collector();
-  const radial = (g, x, y, z, n, { yaw0 = 0, scale = 1, tilt = 0, jit = 0.2, seed = 0 } = /** @type {any} */ ({})) => {
+  const radial = (g, x, y, z, n, /** @type {{ yaw0?: number, scale?: number, tilt?: number, jit?: number, seed?: number }} */ { yaw0 = 0, scale = 1, tilt = 0, jit = 0.2, seed = 0 } = {}) => {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU + yaw0 + (h01(x + i, z, seed) - 0.5) * jit;
       const s = scale * lerp(0.82, 1.14, h01(x, z + i * 1.7, seed + 1));

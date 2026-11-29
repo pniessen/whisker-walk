@@ -278,7 +278,7 @@ export function swallowsCanvasClick(s) {
       .then(() => settle(s, c));
   }
 
-  function settle(s, c, { timedOut = false } = /** @type {any} */ ({})) {
+  function settle(s, c, /** @type {{ timedOut?: boolean }} */ { timedOut = false } = {}) {
     const room = c.room;
     if (!room) return;
     if (room.done || getSession() !== s || s.crossing !== c) { room.off(); return; }

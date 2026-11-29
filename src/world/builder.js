@@ -785,7 +785,7 @@ export function pieceKit(colored) {
     parts.push(geo);
   };
   return {
-    box(w, h, d, x, y, z, hex, { rz = 0, turn = 0 } = /** @type {any} */ ({})) {
+    box(w, h, d, x, y, z, hex, /** @type {{ rz?: number, turn?: number }} */ { rz = 0, turn = 0 } = {}) {
       const geo = new THREE.BoxGeometry(w, h, d);
       if (rz) geo.rotateZ(rz);
       geo.translate(x, y, z);
@@ -1228,7 +1228,7 @@ function irregularLobe(x, z, radius, salt, detail = 1) {
 // that could in principle share an (x, z) don't also land on the same
 // "random" shape by coincidence — cheap hygiene, never actually load-bearing
 // in this game's placement data.
-export function blobGeometry(x, z, radius, { lobes = 1, saltBase = 0 } = /** @type {any} */ ({})) {
+export function blobGeometry(x, z, radius, /** @type {{ lobes?: number, saltBase?: number }} */ { lobes = 1, saltBase = 0 } = {}) {
   // Primary lobe carries the detail (80 faces, detail 1) since it defines
   // most of the silhouette and needs enough vertices for the displacement
   // above to read as an irregular hull rather than a regular one nudged
@@ -2223,7 +2223,7 @@ function mound(r, ht, faceColor, h) {
 
 // An open cone (a sapling, a pine's tier): n side faces, its
 // apex leaning by (lx, lz). Base ring at local y `y0`.
-function cone(r, ht, n, faceColor, { y0 = 0, lx = 0, lz = 0, a0 = 0 } = /** @type {any} */ ({})) {
+function cone(r, ht, n, faceColor, /** @type {{ y0?: number, lx?: number, lz?: number, a0?: number }} */ { y0 = 0, lx = 0, lz = 0, a0 = 0 } = {}) {
   const base = ringPts(n, r, y0, a0);
   const apex = [lx, y0 + ht, lz];
   const tris = base.map((p, i) => [p, base[(i + 1) % n], apex]);
@@ -2295,7 +2295,7 @@ function wallBlock(L, d0, d1, hMid, greyLo, greyHi, cap, h) {
 // A square beam of width w from point a to point b (local [x, y, z]), its
 // four sides and a cap at b (the foot end is sunk or out of sight): 10
 // triangles in one colour, wound out from its own middle.
-function beam(a, b, w, col, { capA = false } = /** @type {any} */ ({})) {
+function beam(a, b, w, col, /** @type {{ capA?: boolean }} */ { capA = false } = {}) {
   const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
   const up = Math.abs(d.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
   const u = new THREE.Vector3().crossVectors(d, up).normalize().multiplyScalar(w / 2);
@@ -4764,7 +4764,7 @@ function logTrunkGeometry(len, sec, seed) {
 // higher and lower, so stones that overlap never fight for the same pixels)
 // and sides (an octagon by default; a rounder stone's dry edge sits closer to
 // its drawn edge, which matters when a deck has to match what is drawn).
-export function steppingStones(x1, z1, x2, z2, n = 5, { rMin = 0.38, rMax = 0.52, jitter = 0.3, stagger = 0, sides = 8 } = /** @type {any} */ ({})) {
+export function steppingStones(x1, z1, x2, z2, n = 5, /** @type {{ rMin?: number, rMax?: number, jitter?: number, stagger?: number, sides?: number }} */ { rMin = 0.38, rMax = 0.52, jitter = 0.3, stagger = 0, sides = 8 } = {}) {
   const geoms = [];
   for (let i = 0; i < n; i++) {
     const f = n === 1 ? 0.5 : i / (n - 1);
@@ -4847,7 +4847,7 @@ export function fallenLog(x, z, length, yaw) {
 // geometry, widest at the foot (radius r, the same r a collider would use) and
 // narrowing to a top at height h. A real solid a cat climbs, so unlike the
 // beds it casts a shadow.
-export function tor(x, z, { r = 1.2, h = 1.2, seed = 0 } = /** @type {any} */ ({})) {
+export function tor(x, z, /** @type {{ r?: number, h?: number, seed?: number }} */ { r = 1.2, h = 1.2, seed = 0 } = {}) {
   // [radius share, bottom share of h, height share of h, sideways drift in r]
   const blocks = [[1, 0, 0.5, 0], [0.7, 0.35, 0.45, 0.15], [0.5, 0.65, 0.35, 0.12]];
   const geoms = blocks.map(([rs, bottom, tall, drift], i) => {

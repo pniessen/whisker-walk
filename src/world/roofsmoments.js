@@ -272,7 +272,7 @@ const MOON_FACE = [
 // and its toasts stay over it and every tap goes through. show() starts it (again), hide()
 // takes it out from wherever it is, update(dt) runs it; hidden (display
 // none) at 0.
-export function createMoonOverlay(doc, { reducedMotion = false } = /** @type {any} */ ({})) {
+export function createMoonOverlay(doc, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   if (!doc?.createElement) return null;
   const el = doc.createElement('div');
   const disc = doc.createElement('div');

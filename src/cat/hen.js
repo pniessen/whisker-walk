@@ -131,7 +131,7 @@ const smooth = (a, b, x) => {
 // A tube along `curve` with radius radius(u) and `sides` sides, closed at the
 // far end with a cone to `tipOut` beyond the last ring (0: open). Rings are
 // framed by the curve's Frenet frames. Returns an indexed geometry.
-function tube(curve, rings, sides, radius, { flatX = 1, closeEnd = 0 } = /** @type {any} */ ({})) {
+function tube(curve, rings, sides, radius, /** @type {{ flatX?: number, closeEnd?: number }} */ { flatX = 1, closeEnd = 0 } = {}) {
   const frames = curve.computeFrenetFrames(rings - 1, false);
   const pos = [];
   const idx = [];
@@ -353,7 +353,7 @@ function henWing(s) {
 // { wings: false } (polish-hen Task 1): the body without its folded wings,
 // for the fight, where henfight.js hangs each wing (henWingGeometry) on its
 // own hinge so it can flap. With no argument, exactly today's merge.
-export function henBodyGeometry({ wings = true } = /** @type {any} */ ({})) {
+export function henBodyGeometry(/** @type {{ wings?: boolean }} */ { wings = true } = {}) {
   const [sx, sy, sz] = HEN_BODY.SCALE;
   if (!wings) {
     const { geo, ranges } = merge([henCore(), henHackles()]);

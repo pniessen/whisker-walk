@@ -262,7 +262,7 @@ export function createMarlo(ctx) {
     pr.state.reef = { ...(pr.state.reef ?? {}), step: next.step, shells: next.shells };
     pr.addPoints?.(0); // the save's own "persist now": it adds nothing
   }
-  function perform(ev, { remote = false } = /** @type {any} */ ({})) {
+  function perform(ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     const r = remote ? M.credit(progression?.state?.reef, ev) : M.apply(progression?.state?.reef, ev);
     if (!r.changed) return null;
     commit(r.reef);

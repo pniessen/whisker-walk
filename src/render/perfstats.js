@@ -27,12 +27,12 @@
 
 // Frame timing. tick(now) once per animation frame, work(ms) with the CPU
 // time of the tick body.
-export function createFrameStats({
+export function createFrameStats(/** @type {{ capacity?: number, windowMs?: number, smoothing?: number, pauseMs?: number }} */ {
   capacity = 512,
   windowMs = 3000,
   smoothing = 0.1,
   pauseMs = 1000,
-} = /** @type {any} */ ({})) {
+} = {}) {
   const stamps = new Float64Array(capacity);
   const gaps = new Float64Array(capacity);
   let head = 0;       // next slot to write

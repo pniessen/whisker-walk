@@ -111,7 +111,7 @@ const exploreLine = (touch) => (touch ? 'Tap to explore' : padText(padFix('Click
 // the save only. An area the catalog does not have is 'coming soon'.
 // touch: the device is a touch screen (the caller's to know; this stays
 // device-free), for the words "tap" or "click".
-export function placeState(state, catalog, areaId, { touch = false } = /** @type {any} */ ({})) {
+export function placeState(state, catalog, areaId, /** @type {{ touch?: boolean }} */ { touch = false } = {}) {
   const offer = areaOffer(state, catalog, areaId);
   if (!offer) return { owned: false, selected: false, locked: false, canOpen: false, price: 0, line: SOON_LINE.soon, mapLine: SOON_LINE.soon };
   const areas = catalog.areas;
@@ -141,7 +141,7 @@ export function placeState(state, catalog, areaId, { touch = false } = /** @type
 
 // What the map shows for this save.
 // touch: as placeState's.
-export function territoryMapModel(state, catalog, { touch = false } = /** @type {any} */ ({})) {
+export function territoryMapModel(state, catalog, /** @type {{ touch?: boolean }} */ { touch = false } = {}) {
   const edition = state?.edition;
   const areas = catalog.areas;
 

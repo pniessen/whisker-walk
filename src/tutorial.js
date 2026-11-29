@@ -119,7 +119,7 @@ export function createTutorial({ step = STEP.walk, did = {} } = /** @type {any} 
 
     // The thing just happened. `guide` is true when it was done to the guide
     // cat (a hello, a fish). Returns the effects.
-    note(what, { guide = false } = /** @type {any} */ ({})) {
+    note(what, /** @type {{ guide?: boolean }} */ { guide = false } = {}) {
       const out = [];
       if (at >= STEP.finish) return out;
       if (what === 'greet') {

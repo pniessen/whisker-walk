@@ -149,7 +149,7 @@ function flatten(groups) {
 
 // Each segment's two ends, classed 'joined' | 'edge' | 'free' (see
 // trailSegments). Returned as [[kindOfEnd1, kindOfEnd2], ...] in input order.
-export function endKinds(groups, { edge = 50 } = /** @type {any} */ ({})) {
+export function endKinds(groups, /** @type {{ edge?: number }} */ { edge = 50 } = {}) {
   const all = flatten(groups);
   const kindOf = (i, x, z) => {
     for (let j = 0; j < all.length; j++) {

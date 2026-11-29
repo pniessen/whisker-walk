@@ -132,7 +132,7 @@ export function createDenShopView({
     sheet.querySelector('.ds-done')?.focus?.();
   }
 
-  function hide({ walkOn = true } = /** @type {any} */ ({})) {
+  function hide(/** @type {{ walkOn?: boolean }} */ { walkOn = true } = {}) {
     if (!open) return;
     confirm.close(); // unanswered: nothing is bought
     stage = null; // a piece in hand goes back on the shelf (still hers)

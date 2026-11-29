@@ -265,7 +265,7 @@ export function createGuideWalk({
   }
   // `hints` false keeps the hints held back a little longer: at the finish
   // they wait until the finish line and the way home have been read.
-  function switchOn(session, { hints = true } = /** @type {any} */ ({})) {
+  function switchOn(session, /** @type {{ hints?: boolean }} */ { hints = true } = {}) {
     session.strayCats?.setCalm?.(false);
     if (hints) session.hints?.setBlocked?.(false);
     hud.setToastCap?.(null);

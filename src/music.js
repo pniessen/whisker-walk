@@ -269,7 +269,7 @@ export function createMusic(getCtx, getMaster) {
     // `pendingStart` preserved. External callers (main.js at walk end)
     // default to clearing it, so a later volume tweak made outside a walk
     // (e.g. at homebase) doesn't resurrect a finished walk's song.
-    stop({ keepPending = false } = /** @type {any} */ ({})) {
+    stop(/** @type {{ keepPending?: boolean }} */ { keepPending = false } = {}) {
       startToken++;
       if (intervalId) { clearInterval(intervalId); intervalId = null; }
       killPad();

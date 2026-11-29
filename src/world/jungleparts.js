@@ -134,7 +134,7 @@ export function drawGround() {
 export function createKit(prefix) {
   const buckets = new Map();
   return {
-    put(key, mat, geo, { noCast = false } = /** @type {any} */ ({})) {
+    put(key, mat, geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
       const id = key + (noCast ? ':soft' : '');
       let b = buckets.get(id);
       if (!b) buckets.set(id, (b = { key, mat, noCast, geos: [] }));

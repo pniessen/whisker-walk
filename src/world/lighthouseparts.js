@@ -93,7 +93,7 @@ export const cy = (x, z, y0, y1, r0, r1, hex, seg = 12) => {
   if (onGround(y0)) g = dropBase(g);
   return paint(g, hex);
 };
-export const sp = (x, y, z, r, hex, { sx = 1, sy = 1, sz = 1, seg = 8, rings = 6 } = /** @type {any} */ ({})) => {
+export const sp = (x, y, z, r, hex, /** @type {{ sx?: number, sy?: number, sz?: number, seg?: number, rings?: number }} */ { sx = 1, sy = 1, sz = 1, seg = 8, rings = 6 } = {}) => {
   const g = new THREE.SphereGeometry(r, seg, rings);
   g.scale(sx, sy, sz);
   g.translate(x, y, z);
@@ -141,7 +141,7 @@ export function createKit(prefix) {
   return {
     // a finished mesh of its own (a glow, a contact shadow): added to the place as it stands
     addExtra(mesh) { extras.push(mesh); },
-    put(key, mat, geo, { noCast = false } = /** @type {any} */ ({})) {
+    put(key, mat, geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
       const k = `${key}${noCast ? ':nc' : ''}`;
       let b = buckets.get(k);
       if (!b) buckets.set(k, (b = { key, mat, noCast, geos: [] }));
@@ -276,7 +276,7 @@ export const vnoise = (x, z, size, salt) => {
 
 // A top of grass: a grid of cells whose colours swell from lush to sun-dry over metres, with a fine mottle on top.
 // The uvs are metres over the grass tile, so the game's own lawn texture lies under the vertex colours.
-export function grassCap(x0, x1, z0, z1, y, { cell = 1.8, salt = 1, shade: k = 1 } = /** @type {any} */ ({})) {
+export function grassCap(x0, x1, z0, z1, y, /** @type {{ cell?: number, salt?: number, shade?: number }} */ { cell = 1.8, salt = 1, shade: k = 1 } = {}) {
   const nx = Math.max(1, Math.round((x1 - x0) / cell));
   const nz = Math.max(1, Math.round((z1 - z0) / cell));
   const pos = [];

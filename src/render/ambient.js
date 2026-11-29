@@ -117,7 +117,7 @@ export const SUNSET_TINT = Object.freeze([0.82, 0.74, 0.62]);
 const WEATHER_EASE = 2;
 
 // ambientKind(areaId, { dusk }) — which effect an area gets, or null.
-export function ambientKind(areaId, { dusk = false } = /** @type {any} */ ({})) {
+export function ambientKind(areaId, /** @type {{ dusk?: boolean }} */ { dusk = false } = {}) {
   switch (areaId) {
     case 'park':
     case 'woods': return 'leaves';

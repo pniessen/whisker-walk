@@ -542,7 +542,7 @@ export function createRivalPatrol(scene, areaId, {
       snap.state = st;
       return snap;
     },
-    hold(v, holderId, facePos, { local = false } = /** @type {any} */ ({})) {
+    hold(v, holderId, facePos, /** @type {{ local?: boolean }} */ { local = false } = {}) {
       if (!isMine(v)) return;
       const mine = heldByMe();
       setHolder(String(holderId), { since: now(), local: local === true });

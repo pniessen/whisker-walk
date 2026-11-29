@@ -133,7 +133,7 @@ export function createBackStack({ hist, depth, closeTop, later = () => null, can
 //   photo       photo mode is on
 //   started     the walk has begun (the card behind it is "Paused", not "Ready?")
 //   touch       a touch walk (a paused one can walk on without a click)
-export function walkBackAction({ summary = false, walking = false, home = false, walkingOn = false, shopAsk = false, placing = false, shop = false, findCard = false, crossing = false, engaged = false, photo = false, started = false, touch = false } = /** @type {any} */ ({})) {
+export function walkBackAction(/** @type {{ summary?: boolean, walking?: boolean, home?: boolean, walkingOn?: boolean, shopAsk?: boolean, placing?: boolean, shop?: boolean, findCard?: boolean, crossing?: boolean, engaged?: boolean, photo?: boolean, started?: boolean, touch?: boolean }} */ { summary = false, walking = false, home = false, walkingOn = false, shopAsk = false, placing = false, shop = false, findCard = false, crossing = false, engaged = false, photo = false, started = false, touch = false } = {}) {
   // The den sheet opened from the home screen (no walk): the same ladder, then the sheet closes.
   if (!walking && home) return shopAsk ? 'shop-not-now' : placing ? 'shop-later' : 'shop-done';
   if (!walking) return summary ? 'continue' : null;
@@ -157,7 +157,7 @@ export function walkBackAction({ summary = false, walking = false, home = false,
 // the fight sheet has no back (Back off is the pill's Circle), the summary is
 // left with A on Continue, and the Ready? and pause cards walk on, as Start does.
 // -> 'none' | 'resume' | 'back' (then the usual walkBack).
-export function padBackAction({ fight = false, summary = false, walking = false, walkingOn = false, cardUp = false, shopAsk = false, placing = false, shop = false, findCard = false, crossing = false } = /** @type {any} */ ({})) {
+export function padBackAction(/** @type {{ fight?: boolean, summary?: boolean, walking?: boolean, walkingOn?: boolean, cardUp?: boolean, shopAsk?: boolean, placing?: boolean, shop?: boolean, findCard?: boolean, crossing?: boolean }} */ { fight = false, summary = false, walking = false, walkingOn = false, cardUp = false, shopAsk = false, placing = false, shop = false, findCard = false, crossing = false } = {}) {
   if (fight || summary) return 'none';
   if (walking && !walkingOn && cardUp && !shopAsk && !placing && !shop && !findCard && !crossing) return 'resume';
   return 'back';

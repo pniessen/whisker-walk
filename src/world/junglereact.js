@@ -58,7 +58,7 @@ export function brushOffset(p, react, ax, az, t, out) {
 }
 
 /** A pool of ripple rings and petal bursts, all light-points. Pure state; the caller reads `points(fn)` once a frame. */
-export function createPool({ ripples = 3, bursts = 2 } = /** @type {any} */ ({})) {
+export function createPool(/** @type {{ ripples?: number, bursts?: number }} */ { ripples = 3, bursts = 2 } = {}) {
   const rings = Array.from({ length: ripples }, () => ({ on: false, x: 0, y: 0, z: 0, age: 0, big: 1 }));
   const burstSet = Array.from({ length: bursts }, () => ({ on: false, age: 0, x: 0, y: 0, z: 0, rgb: [1, 1, 1], seed: 0 }));
   const rest = new Map(); // shrub index -> time it may bloom again

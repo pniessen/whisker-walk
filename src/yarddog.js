@@ -358,7 +358,7 @@ export function createYardDog(scene, yard, {
     return moved;
   }
 
-  function update(dt, catPos, avatar, { stalking = false } = /** @type {any} */ ({})) {
+  function update(dt, catPos, avatar, /** @type {{ stalking?: boolean }} */ { stalking = false } = {}) {
     if (disposed || !(dt >= 0) || !catPos) return;
     clock += dt;
     cooldown = Math.max(0, cooldown - dt);

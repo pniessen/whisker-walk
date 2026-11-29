@@ -80,7 +80,7 @@ export const RELOAD_BUTTON_ID = 'btn-reload';
 // The last resort, when the game cannot carry on in this page: the loop is
 // stopped and only a reload is offered. Plain words, no blame. touch: a
 // touch screen says Tap, a desktop Click.
-export function stuckNoticeHtml(kind = 'error', { touch = false } = /** @type {any} */ ({})) {
+export function stuckNoticeHtml(kind = 'error', /** @type {{ touch?: boolean }} */ { touch = false } = {}) {
   const line = kind === 'gl'
     ? 'The game’s pictures stopped working.'
     : 'Something went wrong, sorry!';

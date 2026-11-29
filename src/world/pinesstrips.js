@@ -623,7 +623,7 @@ const LINE_PAD = 0.15; // treefade.js's
 const DOWN_RATE = (1 - FADE_OPACITY) / 0.2;
 const UP_RATE = (1 - FADE_OPACITY) / 0.4;
 
-export function createStandFade(scene, { meshes, pines: list, seed }, { reducedMotion = false } = /** @type {any} */ ({})) {
+export function createStandFade(scene, { meshes, pines: list, seed }, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   const n = list.length;
   if (!n || meshes.length === 0) return { update() {}, dispose() {}, faded: () => 0 };
   // each pine's vertex range in each mesh (builder.pineStand: every pine has

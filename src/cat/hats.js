@@ -1307,7 +1307,7 @@ export function lyingClip(id) {
 
 // centred: a brimmed found hat built round the middle of the head rather than
 // set back off the eyes (Hagrid's, src/cat/foundhead.js).
-export function buildHat(id, { simple = false, centred = false } = /** @type {any} */ ({})) {
+export function buildHat(id, /** @type {{ simple?: boolean, centred?: boolean }} */ { simple = false, centred = false } = {}) {
   if (centred && Object.hasOwn(BRIM_HATS, id ?? '')) return brimHat(id, { ...BRIM_HATS[id], at: [0, 0] }, simple);
   const make = Object.hasOwn(BUILD, id ?? '') ? BUILD[id] : null;
   return make ? make(simple) : null;

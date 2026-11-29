@@ -67,7 +67,7 @@ const wing = (side) => {
 
 const inRoom = (x, z) => x > BUTTERFLY_ROOM.x0 && x < BUTTERFLY_ROOM.x1 && z > BUTTERFLY_ROOM.z0 && z < BUTTERFLY_ROOM.z1;
 
-export function createButterflies({ reducedMotion = false, lite = false } = /** @type {any} */ ({})) {
+export function createButterflies(/** @type {{ reducedMotion?: boolean, lite?: boolean }} */ { reducedMotion = false, lite = false } = {}) {
   const count = CHASERS + CLOUD + POLLINATORS;
   const L = wing(-1), Rg = wing(1);
   const merged = new THREE.BufferGeometry();

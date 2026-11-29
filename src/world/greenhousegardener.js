@@ -34,7 +34,7 @@ const SPOT = Object.freeze({ x: P.POTTING.x + 0.4, z: P.POTTING.z + 1.2 }); // w
 const PARK = Object.freeze({ x: 23.6, z: 18.8 }); // the barrow parked by the shed
 
 /** which part of his day it is, 0..1 each, and how lit the lamps are (a pure function of the hour; reduced motion is one still picture) */
-export function phaseOf(hour, { dusk = false, reducedMotion = false } = /** @type {any} */ ({})) {
+export function phaseOf(hour, /** @type {{ dusk?: boolean, reducedMotion?: boolean }} */ { dusk = false, reducedMotion = false } = {}) {
   if (reducedMotion) return { water: 0, barrow: 0, radio: 0, lamps: 0.5, still: 1 };
   const h = Number.isFinite(hour) ? ((hour % 24) + 24) % 24 : 12;
   const night = h >= 17 ? sst((h - 17) / 2) : h < 6 ? 1 : 1 - sst((h - 6) / 1.5);

@@ -918,7 +918,7 @@ export function chamberRockAt(cave) {
 // The chamber's dressing (caveroom.js): the rounded liner with its cove,
 // stalactites, moss, and the Snug Cave's nest. Seeded by the cave's name.
 // The walls and moss catch the crystals' glow (glow: false leaves it out).
-export function caveRoomFor(caveId, { glow = true } = /** @type {any} */ ({})) {
+export function caveRoomFor(caveId, /** @type {{ glow?: boolean }} */ { glow = true } = {}) {
   const cave = GORGE_CAVES.find((c) => c.id === caveId);
   return caveRoom(cave, {
     clear: (x, z, reach) => caveClear(cave, x, z, reach),
@@ -1469,7 +1469,7 @@ export { GORGE_BIRD_Y };
 // masses) is remembered per masses array, so the walk's later starts reuse it.
 const HIDE_STEP = 0.25;
 const hiddenCache = new WeakMap(); // masses -> { verts, count, keep: Uint16Array|Uint32Array, dropped }
-export function trimHiddenGround(plane, masses, { cache = true } = /** @type {any} */ ({})) {
+export function trimHiddenGround(plane, masses, /** @type {{ cache?: boolean }} */ { cache = true } = {}) {
   plane.updateMatrixWorld();
   const g = plane.geometry;
   const pos = g.attributes.position;

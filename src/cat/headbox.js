@@ -45,7 +45,7 @@ export function earsOffMidline(parts, out = []) {
 }
 
 // The head's box (head frame) into `box`: { worn } as above.
-export function headBoxIn(parts, box, { worn: wearing = true } = /** @type {any} */ ({})) {
+export function headBoxIn(parts, box, /** @type {{ worn?: boolean }} */ { worn: wearing = true } = {}) {
   const head = parts.head;
   const off = earsOffMidline(parts);
   return boxInFrame(head, head, box.makeEmpty(), (o) => off.some((ear) => within(o, ear)) || (!wearing && worn(o, head)));

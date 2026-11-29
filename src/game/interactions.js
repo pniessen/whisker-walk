@@ -1682,7 +1682,7 @@ export function createInteractions({
   // slip reaches co-walkers too. Never over a raised deck (R42): the prompt
   // and the rain both hold off there already, and this refuses too, so an E
   // pressed on the frame the cat steps onto the pier keeps the thing held.
-  function putDownCarried(s, { kick = true } = /** @type {any} */ ({})) {
+  function putDownCarried(s, /** @type {{ kick?: boolean }} */ { kick = true } = {}) {
     if (overDeck(s)) return null;
     if (s.carry.mouth.held?.toy) return putDownYarn(s, kick);
     const item = s.carry.items.list.find((it) => it.id === s.carry.mouth.held?.id);

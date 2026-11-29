@@ -1034,7 +1034,7 @@ export function crystalGlow(color) {
   const h = _glowHsl.h < L.warmHue ? _glowHsl.h * L.warmHueMul : _glowHsl.h;
   return c.setHSL(h, Math.min(1, _glowHsl.s * L.glowSat + L.glowSatAdd), _glowHsl.l * L.glowLight).getHex();
 }
-export function crystalClusters(spots, seed, { color = 0x9fc7d8, size = 1, id = 'cave' } = /** @type {any} */ ({})) {
+export function crystalClusters(spots, seed, /** @type {{ color?: number, size?: number, id?: string }} */ { color = 0x9fc7d8, size = 1, id = 'cave' } = {}) {
   const pos = [], col = [], idx = [];
   // vertex colours shade the material's own colour: darker at the foot
   const foot = new THREE.Color(...CRYSTAL_LOOK.foot), tone = new THREE.Color(...CRYSTAL_LOOK.tone), tip = new THREE.Color(...CRYSTAL_LOOK.tip);

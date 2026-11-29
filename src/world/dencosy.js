@@ -442,7 +442,7 @@ function meshOf(geometry, material, name, { noCast }) {
   return mesh;
 }
 
-export function cosyShell({ wallX = 9, wallZ = 9, wallH = 3.2, winHalf = 2.2, sillY = 1.0, winTop = 2.6 } = /** @type {any} */ ({})) {
+export function cosyShell(/** @type {{ wallX?: number, wallZ?: number, wallH?: number, winHalf?: number, sillY?: number, winTop?: number }} */ { wallX = 9, wallZ = 9, wallH = 3.2, winHalf = 2.2, sillY = 1.0, winTop = 2.6 } = {}) {
   const opts = { wallX, wallZ, wallH, winHalf, sillY, winTop };
   const rnd = mulberry32(seedFromCode('DENCOSY'));
   const lit = () => litMaterial(0xffffff, { vertexColors: true });

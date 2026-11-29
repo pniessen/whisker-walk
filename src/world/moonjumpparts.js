@@ -93,7 +93,7 @@ export function makeScreen(doc) {
   return {
     sprite,
     // draw({ last, best, record, name }): last and best in whole centimetres (0 = none); `record` puts a gold star by the hop
-    draw({ last = 0, best = 0, record = false, name = '' } = /** @type {any} */ ({})) {
+    draw(/** @type {{ last?: number, best?: number, record?: boolean, name?: string }} */ { last = 0, best = 0, record = false, name = '' } = {}) {
       const key = `${last}|${best}|${record}|${name}`;
       if (key === shown) return false;
       shown = key;

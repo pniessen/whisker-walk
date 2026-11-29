@@ -73,7 +73,7 @@ export function atlasTex() {
 }
 
 /** Makes a solid Points material pick its cell by the `aKind` attribute (and keep its aSize); `crisp` for the little bodies. */
-export function patchAtlas(material, { size = true, crisp = true } = /** @type {any} */ ({})) {
+export function patchAtlas(material, /** @type {{ size?: boolean, crisp?: boolean }} */ { size = true, crisp = true } = {}) {
   material.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('void main() {', `${size ? 'attribute float aSize;\n' : ''}attribute float aKind;\nvarying float vKind;\nvoid main() {\nvKind = aKind;`);
     if (size) sh.vertexShader = sh.vertexShader.replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;');

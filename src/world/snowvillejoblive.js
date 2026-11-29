@@ -160,7 +160,7 @@ export function createSnowErrandLive(ctx) {
   }
 
   // ---- done ---------------------------------------------------------------------------------------------------------------------------
-  function complete({ remote = false } = /** @type {any} */ ({})) {
+  function complete(/** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     if (!active()) return false;
     done = true;
     const paid = log ? log.awardOnce('snowjob', E.ERRAND_KEY, SAY['snowville.job.pay']()) : 0;

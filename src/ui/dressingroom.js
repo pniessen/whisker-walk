@@ -537,7 +537,7 @@ export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '',
 // its own Menu tile. (Legacy Edition's picture cards are gone with the edition.)
 // clanLineHtml (the clan in one line) is the owner's, verbatim.
 // hintHtml (the map's first-time line) shows above the map frame only.
-export function renderPlacesSheetHtml(model, { clanLineHtml = '', hintHtml = '' } = /** @type {any} */ ({})) {
+export function renderPlacesSheetHtml(model, /** @type {{ clanLineHtml?: string, hintHtml?: string }} */ { clanLineHtml = '', hintHtml = '' } = {}) {
   const m = model;
   const card = m.placeCard ? renderPlaceCardHtml(m.placeCard, { picture: PLACE_PICTURE(m.placeCard.id) }) : '';
   const zoom = '<div class="wm-zoom"><button type="button" class="wm-zoom-in" data-wm-zoom="in" aria-label="Zoom in">＋</button>'

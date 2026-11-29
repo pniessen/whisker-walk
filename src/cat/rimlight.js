@@ -255,7 +255,7 @@ const noRender = THREE.Material.prototype.onBeforeRender;
 // Idempotent: a material already given a rim is left alone. Only
 // MeshStandardMaterial (litMaterial) is touched; lines, eyes etc. are never
 // passed in.
-export function addCatRim(materials, { dark = false, scale = 1 } = /** @type {any} */ ({})) {
+export function addCatRim(materials, /** @type {{ dark?: boolean, scale?: number }} */ { dark = false, scale = 1 } = {}) {
   const strength = (dark ? RIM.dark : RIM.light) * scale;
   for (const m of materials) {
     if (!m?.isMeshStandardMaterial || m.userData.catRim) continue;

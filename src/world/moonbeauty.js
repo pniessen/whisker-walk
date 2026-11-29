@@ -329,7 +329,7 @@ export function dustGeometry(geo, groundY = P.moonY, { reach = DUST_REACH, gain 
 
 // (beauty round 4) A machine's tone, baked into vertex colours: faces that look up are a little brighter, the undersides greyer, and a ragged scuff darkens some of the lower
 // side faces, so a flat panel is not one colour all over. `rag` makes the scuff (a function of the vertex's own position; pure). Pure on the geometry; no draw, no texture.
-export function machineTone(geo, { lo = 0.86, up = 0.14, scuff = 0.2 } = /** @type {any} */ ({})) {
+export function machineTone(geo, /** @type {{ lo?: number, up?: number, scuff?: number }} */ { lo = 0.86, up = 0.14, scuff = 0.2 } = {}) {
   const pos = geo.attributes.position; const nor = geo.attributes.normal; const col = geo.attributes.color;
   if (!pos || !nor || !col) return geo;
   for (let i = 0; i < pos.count; i++) {

@@ -229,7 +229,7 @@ function tileTrees(tile) {
 // edge where the sun gets in; stones in twos and threes; marsh marigolds
 // (kingcups) in the wet ground round the spring, and a few reeds on its far
 // side.
-function lowFits(x, z, { water = 0.3, trail = 1.2, find = 1.6 } = /** @type {any} */ ({})) {
+function lowFits(x, z, /** @type {{ water?: number, trail?: number, find?: number }} */ { water = 0.3, trail = 1.2, find = 1.6 } = {}) {
   return inStrip(x, z) && springGap(x, z) >= water && trailDist(x, z) >= trail
     && stumpDist(x, z) >= 1.9 && findDist(x, z) >= find && ovalAt(x, z) > 1.18;
 }

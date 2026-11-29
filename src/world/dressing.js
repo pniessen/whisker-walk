@@ -110,7 +110,7 @@ export function bothSidesLit(material) {
 }
 
 // Flat paint just above the ground: every vertex is put on PAINT_Y.
-export function paintMesh(geoms, { name = 'groundPaint' } = /** @type {any} */ ({})) {
+export function paintMesh(geoms, /** @type {{ name?: string }} */ { name = 'groundPaint' } = {}) {
   const geo = mergeParts(geoms);
   const p = geo.attributes.position;
   if (p) {
@@ -154,7 +154,7 @@ function resample(points, step) {
 
 // A flat ribbon in XZ at y 0 facing +y, along a polyline, with an irregular
 // edge: each side's half-width wobbles per sample.
-export function ribbon(points, halfW, { salt = 0, wobble = 0.35, step = 0.8 } = /** @type {any} */ ({})) {
+export function ribbon(points, halfW, /** @type {{ salt?: number, wobble?: number, step?: number }} */ { salt = 0, wobble = 0.35, step = 0.8 } = {}) {
   const pts = resample(points, step);
   const n = pts.length;
   const L = [];
@@ -195,7 +195,7 @@ function flatGeometry(pos) {
 }
 
 // A flat irregular disc in XZ at y 0 facing +y: a fan of n triangles.
-export function blob(x, z, r, { n = 8, salt = 0, wobble = 0.3 } = /** @type {any} */ ({})) {
+export function blob(x, z, r, /** @type {{ n?: number, salt?: number, wobble?: number }} */ { n = 8, salt = 0, wobble = 0.3 } = {}) {
   const rim = [];
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;

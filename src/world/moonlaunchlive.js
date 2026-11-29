@@ -183,7 +183,7 @@ export function createLaunchLive(ctx) {
     pr.state.moon = { ...(pr.state.moon ?? {}), step: next.step, cells: next.cells, scope: M.scopeBits(next), stamp: M.stampOf(next) };
     pr.addPoints?.(0); // the save's own "persist now": adds nothing
   }
-  function perform(ev, { remote = false } = /** @type {any} */ ({})) {
+  function perform(ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     const r = remote ? M.credit(progression?.state?.moon, ev) : M.apply(progression?.state?.moon, ev);
     if (!r.changed) return null;
     commit(r.moon);

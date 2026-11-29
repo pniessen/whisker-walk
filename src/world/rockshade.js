@@ -224,7 +224,7 @@ const inject = (src, anchor, code) => {
 // Note: mergeprops' material key ignores this patch, so two meshes whose
 // materials differ only in `flutes` must not share material parameters (or
 // the merge folds them together); give such a mesh userData.noMerge.
-export function patchRockMaterial(material, { flutes = true } = /** @type {any} */ ({})) {
+export function patchRockMaterial(material, /** @type {{ flutes?: boolean }} */ { flutes = true } = {}) {
   const prev = material.onBeforeCompile;
   material.onBeforeCompile = function onBeforeCompile(shader, renderer) {
     if (typeof prev === 'function') prev.call(this, shader, renderer);
