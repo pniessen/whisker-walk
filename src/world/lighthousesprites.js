@@ -1,3 +1,4 @@
+// (Pass 14 adds two cells: the keeper's dark shape and a seal's head.)
 // (Pass 13 adds six cells: a regatta sail, a bunting pennant, a wreath and its bow, a Hanukkah lamp and the keeper's cat sitting up.)
 // LIGHTHOUSE POINT: BEAUTY PASS 12, the little shapes (2026-11-28). One small canvas atlas of drawn silhouettes for the pooled normal-blend Points (lighthousetide.js and
 // lighthouseseasons.js), so a starfish reads as a starfish and the keeper's cat as a sleeping cat instead of a coloured dot. A point's kind (an attribute) picks a cell. CanvasTexture only,
@@ -5,8 +6,8 @@
 // tinted by the vertex colour.
 import * as THREE from 'three';
 
-export const KIND = Object.freeze({ dot: 0, star: 1, crab: 2, cat: 3, bottle: 4, gull: 5, kite: 6, dolphin: 7, dolphinL: 8, mug: 9, hat: 10, scarf: 11, wisp: 12, bud: 13, egg: 14, tuft: 15, sail: 16, flag: 17, wreath: 18, lamp: 19, catUp: 20, bow: 21 });
-const CELLS = 22; const PX = 64;
+export const KIND = Object.freeze({ dot: 0, star: 1, crab: 2, cat: 3, bottle: 4, gull: 5, kite: 6, dolphin: 7, dolphinL: 8, mug: 9, hat: 10, scarf: 11, wisp: 12, bud: 13, egg: 14, tuft: 15, sail: 16, flag: 17, wreath: 18, lamp: 19, catUp: 20, bow: 21, keeper: 22, seal: 23 });
+const CELLS = 24; const PX = 64;
 const g = (v) => `rgb(${v},${v},${v})`;
 const draw = {
   [KIND.dot]: (x) => { const r = x.createRadialGradient(32, 32, 0, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,0.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); },
@@ -31,6 +32,8 @@ draw[KIND.wreath] = (x) => { x.strokeStyle = '#fff'; x.lineWidth = 12; x.beginPa
 draw[KIND.lamp] = (x) => { x.fillStyle = '#fff'; x.fillRect(12, 56, 40, 5); x.fillRect(30, 34, 4, 24); x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.arc(32, 36, 22, 0, Math.PI); x.stroke(); for (let i = 0; i < 9; i++) { const u = 10 + i * 5.5; const top = i === 4 ? 16 : 26; x.fillStyle = '#fff'; x.fillRect(u - 1.6, top, 3.2, i === 4 ? 24 : 14 + (4 - Math.abs(i - 4)) * 1.5); x.fillStyle = g(235); x.beginPath(); x.ellipse(u, top - 3, 2.2, 3.4, 0, 0, 7); x.fill(); } };
 draw[KIND.catUp] = (x) => { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(28, 48, 20, 13, 0, 0, 7); x.fill(); x.beginPath(); x.arc(42, 26, 12, 0, 7); x.fill(); for (const d of [0, 11]) { x.beginPath(); x.moveTo(32 + d, 20); x.lineTo(36 + d, 5); x.lineTo(43 + d, 18); x.fill(); } x.strokeStyle = '#fff'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.moveTo(8, 54); x.quadraticCurveTo(2, 60, 18, 61); x.stroke(); x.fillStyle = g(235); x.beginPath(); x.ellipse(36, 44, 7, 9, 0, 0, 7); x.fill(); x.fillStyle = g(110); for (const d of [-4, 4]) { x.beginPath(); x.arc(42 + d, 26, 1.8, 0, 7); x.fill(); } };
 draw[KIND.bow] = (x) => { x.fillStyle = '#fff'; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(32, 30); x.quadraticCurveTo(32 + s * 30, 6, 32 + s * 28, 28); x.quadraticCurveTo(32 + s * 30, 46, 32, 30); x.fill(); } x.beginPath(); x.moveTo(30, 32); x.lineTo(22, 58); x.lineTo(30, 52); x.fill(); x.beginPath(); x.moveTo(34, 32); x.lineTo(42, 58); x.lineTo(34, 52); x.fill(); x.fillStyle = g(180); x.beginPath(); x.arc(32, 30, 5, 0, 7); x.fill(); };
+draw[KIND.keeper] = (x) => { x.fillStyle = '#fff'; x.beginPath(); x.arc(32, 16, 8, 0, 7); x.fill(); x.fillRect(22, 8, 20, 5); x.fillRect(19, 12, 26, 3); x.beginPath(); x.moveTo(22, 26); x.lineTo(42, 26); x.lineTo(46, 62); x.lineTo(18, 62); x.closePath(); x.fill(); };
+draw[KIND.seal] = (x) => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(8, 60); x.quadraticCurveTo(6, 14, 34, 12); x.quadraticCurveTo(52, 12, 60, 38); x.lineTo(56, 60); x.closePath(); x.fill(); x.fillStyle = g(120); for (const dx of [26, 42]) { x.beginPath(); x.arc(dx, 28, 3.4, 0, 7); x.fill(); } x.beginPath(); x.ellipse(52, 40, 5, 3.5, 0, 0, 7); x.fill(); x.strokeStyle = g(190); x.lineWidth = 1.6; for (const dy of [-3, 3]) { x.beginPath(); x.moveTo(46, 44 + dy); x.lineTo(34, 42 + dy * 2); x.stroke(); } };
 draw[KIND.dolphinL] = (x) => { x.translate(PX, 0); x.scale(-1, 1); draw[KIND.dolphin](x); };
 
 /** The shared atlas texture (a CanvasTexture; the caller disposes it). */

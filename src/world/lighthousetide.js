@@ -16,6 +16,7 @@ import { dotTex } from './lighthouseweather.js';
 import { POOLS as PLAN_POOLS } from './lighthouseplan.js';
 import { atlasTex, patchAtlas, KIND } from './lighthousesprites.js';
 import { bus } from '../events.js';
+import { drawNight, NT } from './lighthousenight.js';
 
 const POOLS = PLAN_POOLS.map((q) => [q.x, q.z, q.r]); // the plan's six rock pools (x, z, radius)
 
@@ -46,12 +47,12 @@ export function ferryAt(t, still = false) {
   const ph = (t + 70) % TD.ferryEvery; return { on: ph < TD.ferrySpan, k: ph / TD.ferrySpan };
 }
 
-export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, seed = null, reducedMotion = false, lite = false, bottle = null, season = null } = {}) {
+export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, wx = null, shoot = null, seed = null, reducedMotion = false, lite = false, bottle = null, season = null } = {}) {
   const motion = !reducedMotion; const frozen = clock === 'off'; const gy = (x, z) => (ground?.y ? ground.y(x, z) : 0);
-  const NS = lite ? 32 : 64; const NG = lite ? 10 : 22; const N = NS + NG;
+  const NS = (lite ? 32 : 64) + (lite ? NT.solidLite : NT.solid); const NG = (lite ? 10 : 22) + (lite ? NT.glowLite : NT.glow); const N = NS + NG;
   const cold = season === 'winter'; // (in winter the keeper's hat and scarf hang on the line instead: lighthouseseasons.js)
   const ref = { v: 0, level: 0.5 }; // v: -1 low .. 1 high, read by the sea's foam (lighthousealive.js)
-  const st = { hour: Number.isFinite(+hour) ? +hour : 12, tide: 0.5, day: dayAt(12), ferry: 0, horned: -1, bottle: 0, bottleOn: bottle === 'now' || bottleWalk(seed), meowAt: -99, counts: { horn: 0, meow: 0 } };
+  const st = { hour: Number.isFinite(+hour) ? +hour : 12, tide: 0.5, day: dayAt(12), ferry: 0, horned: -1, bottle: 0, bottleOn: bottle === 'now' || bottleWalk(seed), meowAt: -99, counts: { horn: 0, meow: 0, sweep: 0, wish: 0 }, night: { d: 0, pass: 0, wished: false }, shoot: 0 };
   let meowed = false; const offMeow = bus.on('tip:did', (e) => { if (e && e.id === 'call') meowed = true; }); // pass 13: her meow, answered by the crabs (they scuttle) and the keeper's cat (it lifts its head)
   const forced = tide !== null && tide !== undefined && tide !== '' && Number.isFinite(+tide) ? +tide : null;
   const pos = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const col = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const siz = [new Float32Array(NS), new Float32Array(NG)]; const kind = new Float32Array(NS); // (kind: which drawn shape of lighthousesprites.js a solid point wears)
@@ -61,6 +62,7 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
     pos[a][i * 3] = x; pos[a][i * 3 + 1] = y; pos[a][i * 3 + 2] = z; siz[a][i] = s; if (!add) kind[i] = kd; const q = add ? 1 : 2.2; col[a][i * 3] = r ** q; col[a][i * 3 + 1] = g ** q; col[a][i * 3 + 2] = b ** q; // (vertex colours are linear: the solids' sRGB-ish picks are lowered to read as painted)
   };
 
+  let view = null; // pass 14: the lamp's beam and the camera, from the life (the sweep)
   function frame(t, gk) {
     nS = 0; nG = 0; gw = 0; if (meowed) { meowed = false; st.meowAt = t; st.counts.meow++; }
     const T = st.tide; const low = sst((0.5 - T) / 0.4); const D = st.day;
@@ -105,8 +107,10 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
         else { const q = (u - 0.55) / 0.45; const e = sst(q / 0.15) * sst((1 - q) / 0.3); put(0, x + 8 * q, y + 0.5 + 0.25 * Math.sin(q * 14), z + 1.5 * Math.sin(q * 5), 0.24 * e, 0.98, 0.95, 0.85); } // the paper lifts off the water and drifts out
       }
     }
+    // pass 14: the keeper's evening and the night sea (lighthousenight.js)
+    gw += drawNight({ put, st, t, hour: st.hour, motion, lite, wx, view, sound, tideV: ref.v, shoot, seed, frozen });
     // the shared caps: the ferry raises the surprise level, the additive points count in the glow budget
-    const cp = sound?.caps; if (cp) { cp.raise('surprise', st.ferry * 0.5); cp.glow('tide', gw); }
+    const cp = sound?.caps; if (cp) { cp.raise('surprise', Math.max(st.ferry * 0.5, st.shoot * 0.6)); cp.glow('tide', gw); }
     const gk2 = cp ? cp.gk() : 1;
     for (let i = 0; i < nG * 3; i++) col[1][i] *= gk2;
     for (let i = nS; i < NS; i++) siz[0][i] = 0;
@@ -125,8 +129,8 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
   const solid = mk(NS, 'lighthouse:tide-solid', false, 0); const glow = mk(NG, 'lighthouse:tide-glow', true, 1);
 
   /** One frame: t is the walk's seconds, dt the frame's. */
-  function update(dt, t) {
-    if (disposed) return;
+  function update(dt, t, v = null) {
+    if (disposed) return; view = v;
     st.hour = (Number.isFinite(+hour) ? +hour : 12) + (frozen ? 0 : t / 3600);
     const target = forced !== null ? forced : tideAt(st.hour); st.tide += (target - st.tide) * (1 - Math.exp(-Math.max(0, dt) / 1.5)); if (frozen || forced !== null) st.tide = target;
     st.day = dayAt(st.hour); ref.v = (st.tide - 0.5) * 2; ref.level = st.tide;

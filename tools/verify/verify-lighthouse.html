@@ -119,7 +119,7 @@
   const FEST = { christmas: { kind: 'christmas', christmas: true, hanukkah: false, night: 0 }, hanukkah: { kind: 'hanukkah', christmas: false, hanukkah: true, night: 3 }, both: { kind: 'both', christmas: true, hanukkah: true, night: 3 }, winter: { kind: 'winter', christmas: false, hanukkah: false, night: 0 }, harvest: { kind: 'harvest', christmas: false, hanukkah: false, night: 0 }, off: null }[params.get('holiday')];
   function remakeLife() {
     lamp?.dispose();
-    lamp = PLACE ? area.life({ scene, sun, fill, wx: params.get('wx'), ground: area.ground, audio: null, log: null, progression: {}, reducedMotion: rm, tier: { name: 'high' }, roomSeed: undefined, visits: visitsNow, critters, wonder: params.get('wonder'), tide: params.get('notide') === '1' ? 0.5 : params.get('tide'), bottle: params.get('bottle'), dolphins: params.get('dolphins'), rainbow: params.get('rainbow'), regatta: params.get('regatta'), fest: FEST, clock: 'off' }) : null;
+    lamp = PLACE ? area.life({ scene, sun, fill, wx: params.get('wx'), ground: area.ground, audio: null, log: null, progression: {}, reducedMotion: rm, tier: { name: 'high' }, roomSeed: undefined, visits: visitsNow, critters, wonder: params.get('wonder'), tide: params.get('notide') === '1' ? 0.5 : params.get('tide'), bottle: params.get('bottle'), dolphins: params.get('dolphins'), rainbow: params.get('rainbow'), regatta: params.get('regatta'), fest: FEST, hour: params.get('hour') !== null ? Number(params.get('hour')) : undefined, nonight: params.get('nonight') === '1', shoot: params.get('shoot') ?? undefined, clock: 'off' }) : null;
     if (params.get('notide') === '1') scene.traverse((o) => { if (o.name?.startsWith('lighthouse:tide')) Object.defineProperty(o, 'visible', { get: () => false, set() {} }); }); // the BEFORE pictures of pass 11: its points never drawn, the tide level (and so the foam) at the old middle
     if (params.get('noseason') === '1') scene.traverse((o) => { if (o.name?.startsWith('lighthouse:season')) Object.defineProperty(o, 'visible', { get: () => false, set() {} }); }); // the BEFORE pictures of pass 12: its points never drawn
     if (params.get('novoice') === '1') scene.traverse((o) => { if (o.name?.startsWith('lighthouse:voice')) Object.defineProperty(o, 'visible', { get: () => false, set() {} }); }); // the BEFORE pictures: pass 9's points never drawn
@@ -414,6 +414,18 @@
     se_dolphins: { at: [30, 22], face: [1, -0.3], secs: 0, lit: true, warm: 20, keepCat: true, cam: { pos: [30, 2.4, 22], look: [58, 1.2, 16], fov: 50 } },
     se_rainbow: { at: [30, 22], face: [1, -0.3], secs: 0, lit: true, warm: 2, keepCat: true, cam: { pos: [26, 2.4, 22], look: [96, 14, 8], fov: 60 } },
     // beauty pass 13 (2026-11-28): festive evenings (?holiday=), her voice and moves, the regatta (?regatta=now), the pass 12 shapes at the PLAY camera (f13_pc_*: no cam entry)
+    // beauty pass 14 (2026-11-28): the keeper's world and night (?hour=19|22); n14_* shots (n14_pc_*: the PLAY camera)
+    n14_reg: { at: [30, 0], face: [1, 0], secs: 0, lit: true, warm: 50 },
+    n14_tower_s: { at: [-22, 6], face: [0, -1], secs: 0, lit: true, warm: 8, keepCat: true, cam: { pos: [-22, 7.4, 4], look: [-22, 10.5, -20], fov: 50 } },
+    n14_tower_w: { at: [-40, -20], face: [1, 0], secs: 0, lit: true, warm: 8, keepCat: true, cam: { pos: [-37, 8.2, -20], look: [-22, 11.5, -20], fov: 50 } },
+    n14_shoot: { at: [30, 22], face: [1, -0.3], secs: 0, lit: true, warm: 1.9, keepCat: true, cam: { pos: [30, 2.6, 22], look: [70, 14, 4], fov: 70 } },
+    n14_pc_beach: { at: [30, 22], face: [1, -0.1], secs: 0, lit: true, warm: 14 },
+    n14_pc_pools: { at: [20, 33], face: [0.1, -1], secs: 0, lit: true, warm: 8 },
+    n14_pc_kites: { at: [14, 36], face: [0.5, -1], secs: 0, lit: true, warm: 8 },
+    n14_pc_porch: { at: [-24, 2], face: [-1, -0.4], secs: 0, lit: true, warm: 8 },
+    n14_tower: { at: [-4, 6], face: [-1, -1.2], secs: 0, lit: true, warm: 8, keepCat: true, cam: { pos: [-6, 7.6, -2], look: [-22, 11, -20], fov: 58 } },
+    n14_sea: { at: [30, 22], face: [1, -0.3], secs: 0, lit: true, warm: 14, keepCat: true, cam: { pos: [30, 2.6, 22], look: [66, 5, 12], fov: 62 } },
+    n14_porch: { at: [-24, 2], face: [-1, -0.5], secs: 0, lit: true, warm: 8, keepCat: true, cam: { pos: [-22, 8.6, 1.5], look: [-31.5, 7.6, -6.5], fov: 52 } },
     f13_gallery: { at: [14, 36], face: [0.3, -1], secs: 0, lit: true, warm: 3, keepCat: true, cam: { pos: [-4, 9.5, -2], look: [-22, 14.2, -20], fov: 55 } },
     f13_cottage: { at: [-24, 2], face: [-1, -0.5], secs: 0, lit: true, warm: 3, keepCat: true, cam: { pos: [-22, 8.6, 1.5], look: [-31.5, 7.6, -6.5], fov: 52 } },
     f13_lantern: { at: [-8, -12], face: [-1, -0.3], secs: 0, lit: true, warm: 3, keepCat: true, cam: { pos: [-8, 13, -12], look: [-20.4, 15, -19.3], fov: 38 } },

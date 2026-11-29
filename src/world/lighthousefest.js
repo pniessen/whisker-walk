@@ -96,7 +96,7 @@ export function drawRegatta({ put, t0, level, motion }) {
   for (let k = 0; k < RG.boats; k++) {
     const x = 47 + 3.1 * k + 1.8 * Math.sin(k * 2.1); const z = zc + (k - 2.5) * 3.8 + 1.5 * Math.sin(k * 3.3);
     const y = 0.95 + (motion ? 0.07 * Math.sin(t0 * 0.9 + k * 1.3) : 0); const c = SAILS[k % SAILS.length];
-    put(0, x, y, z, 4.4 * level, c[0], c[1], c[2], KIND.sail);
+    put(0, x, y, z, 6.2 * level, c[0], c[1], c[2], KIND.sail);
   }
   return level;
 }
