@@ -26,6 +26,9 @@ class FakeEl {
     }
     return null;
   }
+  setAttribute(k, v) { (this.attrs ??= {})[k] = v; }
+  addEventListener(t, f) { ((this.ls ??= {})[t] ??= []).push(f); }
+  fire(t, e = {}) { (this.ls?.[t] ?? []).forEach((f) => f(e)); }
   find(cls) { return this.children.flatMap((c) => (c.classList.contains(cls) ? [c] : []).concat(c.find(cls))); }
 }
 
@@ -117,5 +120,28 @@ describe('the job box', () => {
     expect(box()).toBeUndefined();
     expect(hud.classList.contains('job-on')).toBe(false);
     expect(styles.length).toBe(1);
+  });
+
+  it('with onTap: the box is a button for screen readers, takes the tap, and keeps the pointer-down from the camera drag', () => {
+    let taps = 0, stopped = 0;
+    const jb = createJobBox(hud, { onTap: () => { taps++; } });
+    const b = box();
+    expect(b.attrs.role).toBe('button');
+    expect(b.attrs['aria-label']).toBe('Sniff for a clue');
+    expect(b.classList.contains('tap')).toBe(true);
+    b.fire('pointerdown', { stopPropagation: () => { stopped++; } });
+    expect(stopped).toBe(1);
+    b.fire('click', { stopPropagation() {} });
+    expect(taps).toBe(1);
+    expect(styles[0].text).toMatch(/\.hud-job\.tap \{ pointer-events: auto/);
+    jb.dispose();
+  });
+  it('without onTap: no button, no pointer events', () => {
+    const jb = createJobBox(hud);
+    expect(box().attrs).toBeUndefined();
+    expect(box().classList.contains('tap')).toBe(false);
+    expect(jb.disposed).toBe(false);
+    jb.dispose();
+    expect(jb.disposed).toBe(true);
   });
 });

@@ -1,9 +1,10 @@
 // Sniffing during a place job: quiet. (src/game/autosniff.js keySniff / tickAutoSniff, src/game/tips.js)
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeAll, vi } from 'vitest';
 import { keySniff, tickAutoSniff, sniffRange, AUTO_SNIFF_STILL_S } from '../src/game/autosniff.js';
 import { createTips } from '../src/game/tips.js';
 import { createProgression } from '../src/progression.js';
 import { bus } from '../src/events.js';
+import { areas, makeWalk, makeFrameRunner, rngFor } from './helpers/crashhunt.js';
 import { memoryStorage } from './helpers/storage.js';
 
 const offs = [];
@@ -51,6 +52,28 @@ describe('the stand-still sniff', () => {
   });
 });
 
+describe('the pad (handleTouchAction interact)', () => {
+  beforeAll(async () => { await areas.ensureAll(['neighborhood']); }, 60000);
+  it('with no prompt: quiet ask during a job, nothing outside one', () => {
+    const walkRig = makeWalk({ areaId: 'neighborhood', who: { breed: 'tabby' }, seed: 1 });
+    const runner = makeFrameRunner(walkRig, rngFor(1));
+    walkRig.player.setTouchEngaged(true);
+    const s = walkRig.session;
+    const ask = vi.fn();
+    s.prompt = null;
+    runner.inter.handleTouchAction('interact');
+    expect(ask).not.toHaveBeenCalled();
+    s.job = { active: true, ask };
+    s.prompt = null;
+    runner.inter.handleTouchAction('interact');
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(s.sniffTime).toBe(1);
+    s.job.active = false;
+    runner.inter.handleTouchAction('interact');
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('hints', () => {
   function rig() {
     let clock = 0;
@@ -76,5 +99,14 @@ describe('hints', () => {
     s.job.active = false;
     r.tick(s);
     expect(s.hints.blocked).toBe(false);
+  });
+  it('a block the job did not set (a lesson\'s) is not lifted when the job ends', () => {
+    const r = rig();
+    const s = { ...base(), job: { active: false } };
+    r.t.begin(s);
+    s.hints.setBlocked(true); // the guided walk's
+    s.job.active = true; r.tick(s);
+    s.job.active = false; r.tick(s);
+    expect(s.hints.blocked).toBe(true);
   });
 });

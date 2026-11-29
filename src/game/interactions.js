@@ -28,6 +28,7 @@ import { isLegendaryName } from '../legendary.js';
 import { shouldTurnHostile, SCUFFLE_COST, SCUFFLE_FREEZE } from '../enemies.js';
 import { labelFor, critterLabel } from './labels.js';
 import { questTrailStep } from '../questscent.js';
+import { keySniff } from './autosniff.js';
 import { canFeed, outsideTag, feedsHere } from '../colony.js';
 import { CATALOG } from '../progression.js';
 import { placeName } from '../edition.js';
@@ -432,7 +433,9 @@ export function createInteractions({
     } else if (name === 'camera') {
       doCameraToggle();
     } else if (name === 'interact') {
-      handleInteract(session);
+      // the pad's X with nothing to do, during a place job: the job's quiet ask (same as the E-key sniff, no words)
+      if (!session.prompt && session.job?.active) keySniff(session, () => {});
+      else handleInteract(session);
     } else if (name === 'tapWorld') {
       if (session.cameraMode) snapPhoto(session);
     }

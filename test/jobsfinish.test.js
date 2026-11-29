@@ -56,9 +56,19 @@ describe('finishJob', () => {
   });
 });
 
+describe('a disposed box', () => {
+  it('is not set to null again after the wait', async () => {
+    const r = rig();
+    const box = { disposed: false, set: (v) => r.views.push(v) };
+    await finishJob({ log: r.log, progression: r.progression, box, recipe, place: 'docks', heading: 'H', stamps: ['a'], wait: async () => { box.disposed = true; } });
+    expect(r.views).toHaveLength(1);
+    r.off();
+  });
+});
+
 describe('the words', () => {
   it('are short, in the table, and free of series words in the everyday set', () => {
-    expect(Object.keys(LINES).sort()).toEqual(['job.extras', 'job.first']);
+    expect(Object.keys(LINES).sort()).toEqual(['job.ask', 'job.extras', 'job.first']);
     for (const id of Object.keys(LINES)) {
       expect(phrase(id).length).toBeLessThanOrEqual(90);
       withOffWords(() => { expect(bannedIn(phrase(id)), id).toBeNull(); });

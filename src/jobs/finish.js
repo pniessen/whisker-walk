@@ -15,6 +15,6 @@ export async function finishJob({ log, progression, box, recipe, place, heading,
   if (first) paid += log.awardOnce('placejobfirst', 'place-job-first', phrase('job.first')) || 0;
   box.set({ heading, stamps, current: stamps.length, finish: line });
   await wait(FINISH_SHOW_MS);
-  box.set(null);
+  if (!box.disposed) box.set(null);
   return { paid, first };
 }

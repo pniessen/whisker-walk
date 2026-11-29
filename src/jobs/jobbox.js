@@ -2,6 +2,8 @@
 // place. A heading (the job's premise) and one numbered blank a step; a done
 // step shows its small picture (a "stamp"), never words. Lives in the lazy
 // jobs chunk, so it brings its own CSS. All text goes in by textContent.
+import { phrase } from '../clanphrases.js';
+import './jobwords.js';
 const STYLE_ID = 'hud-job-style';
 const CSS = `
 .hud-job {
@@ -10,6 +12,7 @@ const CSS = `
   font-size: 14px; max-width: 300px; text-shadow: 0 1px 1px rgba(0,0,0,0.6);
 }
 .hud-job.hidden { display: none; }
+.hud-job.tap { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
 #hud.job-on #hud-goals { display: none; }
 .hud-job .job-head { font-weight: 700; margin-bottom: 4px; overflow-wrap: anywhere; }
 .hud-job ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
@@ -30,7 +33,7 @@ html.tv .hud-job { font-size: 22px; max-width: 420px; }
 html.tv .hud-job li { min-width: 40px; height: 40px; line-height: 40px; font-size: 28px; }
 `;
 
-export function createJobBox(hudRoot, { reduced = false } = {}) {
+export function createJobBox(hudRoot, { reduced = false, onTap = null } = {}) {
   const doc = hudRoot.ownerDocument ?? document;
   if (!doc.getElementById(STYLE_ID)) {
     const st = doc.createElement('style');
@@ -42,7 +45,16 @@ export function createJobBox(hudRoot, { reduced = false } = {}) {
   el.className = 'hud-job hidden' + (reduced ? ' reduced' : '');
   const goals = hudRoot.querySelector('#hud-goals');
   if (goals && typeof goals.after === 'function') goals.after(el); else hudRoot.appendChild(el);
+  if (typeof onTap === 'function') {
+    // Tapping the box asks for help (the pad's X and E do the same). Only the box takes pointer events; the camera-look drag underneath must not start from it.
+    el.classList.add('tap');
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', phrase('job.ask'));
+    el.addEventListener('pointerdown', (e) => { e.stopPropagation?.(); });
+    el.addEventListener('click', (e) => { e.stopPropagation?.(); onTap(); });
+  }
   let prev = [];
+  let disposed = false;
 
   function set(view) {
     if (!view) {
@@ -79,8 +91,9 @@ export function createJobBox(hudRoot, { reduced = false } = {}) {
     hudRoot.classList.add('job-on');
   }
   function dispose() {
+    disposed = true;
     el.remove();
     hudRoot.classList.remove('job-on');
   }
-  return { set, dispose };
+  return { set, dispose, get disposed() { return disposed; } };
 }
