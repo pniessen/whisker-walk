@@ -8,26 +8,17 @@ const L = await import('../src/world/greenhouseliving.js');
 
 const collect = (g, clock, extra = {}) => { const w = new Map(); g.dots({ put: (j, x, y, z, c, a, sz) => w.set(j, [x, y, z, a, sz, c]), hide: (j) => w.set(j, null), j0: 0, clock, ...extra }); return w; };
 const shown = (w, a, b) => [...w.entries()].filter(([j, v]) => j >= a && j < b && v && v[3] > 0.05).length;
-const E = L.LIVING_COUNT, LADY = [E - 42, E - 36], VINE = [E - 36, E - 27], MOUSE = [E - 27, E - 21], SWAL = [E - 21, E - 14], DANCE = [E - 14, E - 9], RAIN = [E - 9, E];
+const E = L.LIVING_COUNT, B = 497, VINE = [B + 6, B + 15], MOUSE = [B + 15, B + 25], SWAL = [B + 25, B + 32], DANCE = [B + 32, B + 37], RAIN = [B + 37, B + 46]; // pass 28 replaced the cane's ladybirds (the first six slots), grew the mouse by 4 and added more after
 const mk = (o = {}) => L.createLiving({ hour: 12, ...o });
 
 describe('pass 27 frame', () => {
-  it('42 more dots, filled exactly; no clock, random number, playTune or banned word', () => {
-    expect(E).toBe(539);
+  it('pass 27\'s dots, filled exactly; no clock, random number, playTune or banned word', () => {
+    expect(E).toBeGreaterThanOrEqual(543);
     const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
     expect(new Set(w).size).toBe(E); expect(Math.max(...w)).toBe(7 + E - 1);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture|playTune/);
     expect(src.toLowerCase()).not.toMatch(/moonflow|great oak|bark|hiss/);
-  });
-});
-
-describe('ladybirds on the cane', () => {
-  it('three climb the cane, always, and wrap round', () => {
-    const c = (t) => collect(mk(), t);
-    expect(shown(c(12), ...LADY)).toBeGreaterThanOrEqual(4);
-    expect(c(20).get(LADY[0])[1]).toBeGreaterThan(c(10).get(LADY[0])[1]);
-    expect(shown(collect(mk({ reducedMotion: true }), 5), ...LADY)).toBe(6);
   });
 });
 
@@ -46,8 +37,8 @@ describe('rare mouse at the seed packet', () => {
   it('is rare, comes out after dark only, and the seed falls', () => {
     let n = 0; for (let v = 0; v < 200; v++) if (mk({ visits: v }).state.nibble) n++; expect(n).toBeGreaterThan(30); expect(n).toBeLessThan(100);
     const M = (c, o = {}) => collect(mk({ hour: 22, force: { nibble: 1 }, ...o }), c);
-    expect(shown(M(4), ...MOUSE)).toBe(6); expect(shown(M(4, { hour: 12 }), ...MOUSE)).toBe(0); expect(shown(M(4, { force: { nibble: 0 } }), ...MOUSE)).toBe(0);
-    expect(M(1.9).get(MOUSE[0] + 5)[1]).toBeLessThan(M(0.2).get(MOUSE[0] + 5)[1]);
+    expect(shown(M(4), ...MOUSE)).toBe(10); expect(shown(M(4, { hour: 12 }), ...MOUSE)).toBe(0); expect(shown(M(4, { force: { nibble: 0 } }), ...MOUSE)).toBe(0);
+    expect(M(1.9).get(MOUSE[0] + 9)[1]).toBeLessThan(M(0.2).get(MOUSE[0] + 9)[1]);
   });
 });
 
