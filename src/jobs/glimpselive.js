@@ -56,17 +56,26 @@ export function createGlimpseLive({ camera, hudRoot, premise, stops, reduced = f
   if (session) session.glimpseHold = true;
 
   const events = ['keydown', 'pointerdown', 'touchstart', 'mousedown'];
-  // The input that started the walk must not skip it: pointer-ish events are ignored for a short grace, and an autorepeating key never counts.
+  // The input that started the walk must not skip it: every input is ignored for a short grace (keys and pointers alike), and an autorepeating
+  // key never counts. The listeners (and the pad's baseline) are attached on the FIRST update(), which only runs once the walk is engaged:
+  // the key or button that started the walk can then never reach them (it is long up, or inside the grace).
   const GRACE = 0.25;
   const onInput = (e) => {
     if (e?.repeat) return;
-    if (e?.type !== 'keydown' && elapsed < GRACE) return;
+    if (elapsed < GRACE) return;
     skip();
   };
-  for (const e of events) doc?.addEventListener?.(e, onInput, true);
+  let attached = false;
+  function attach() {
+    if (attached) return;
+    attached = true;
+    for (const e of events) doc?.addEventListener?.(e, onInput, true);
+    padScan(true);
+  }
 
   function release() {
-    for (const e of events) doc?.removeEventListener?.(e, onInput, true);
+    if (attached) for (const e of events) doc?.removeEventListener?.(e, onInput, true);
+    attached = false;
     caption?.remove();
     caption = null;
     if (session) session.glimpseHold = false;
@@ -94,7 +103,6 @@ export function createGlimpseLive({ camera, hudRoot, premise, stops, reduced = f
     }
     return fresh;
   }
-  padScan(true);
   function skip() { path.skip(); }
   function put(r) {
     camera.position.set(r.pos.x, r.pos.y, r.pos.z);
@@ -103,6 +111,7 @@ export function createGlimpseLive({ camera, hudRoot, premise, stops, reduced = f
 
   function update(dt) {
     if (!alive) return;
+    attach();
     if (padScan(false)) path.skip();
     const r = path.tick(dt);
     elapsed += Math.max(0, dt) || 0;

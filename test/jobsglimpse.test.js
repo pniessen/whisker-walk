@@ -137,6 +137,7 @@ describe('the live glimpse', () => {
     g.skip(); g.update(0.016);
     expect(calls).toBe(1);
     const h = make();
+    h.update(0.3);
     listeners.keydown[0]({ type: 'keydown' });
     h.update(0.016);
     expect(calls).toBe(2);
@@ -166,6 +167,7 @@ describe('the live glimpse', () => {
   });
   it('a repeating key never skips', () => {
     const g = make();
+    g.update(0.3);
     listeners.keydown[0]({ type: 'keydown', repeat: true });
     g.update(0.016);
     expect(g.active).toBe(true);
@@ -175,6 +177,7 @@ describe('the live glimpse', () => {
   });
   it('a pointerdown inside the first 0.25 s is ignored, after it skips', () => {
     const g = make();
+    g.update(0.016);
     listeners.pointerdown[0]({ type: 'pointerdown' });
     g.update(0.016);
     expect(g.active).toBe(true);
@@ -195,6 +198,51 @@ describe('the live glimpse', () => {
       pad.buttons[1].pressed = true;
       g.update(0.1);
       expect(calls).toBe(1);
+    } finally { Object.defineProperty(globalThis, 'navigator', { value: prev, configurable: true }); }
+  });
+  it('attaches its listeners on the first update, not at construction (the starting key cannot reach them)', () => {
+    const g = make();
+    expect(listeners.keydown ?? []).toHaveLength(0);
+    expect(listeners.pointerdown ?? []).toHaveLength(0);
+    g.update(0.016);
+    expect(listeners.keydown).toHaveLength(1);
+    g.dispose();
+    expect(listeners.keydown).toHaveLength(0);
+  });
+  it('a keydown inside the first 0.25 s does not skip; a later press does', () => {
+    const g = make();
+    g.update(0.016);
+    listeners.keydown[0]({ type: 'keydown' }); // the key that started the walk, arriving late
+    g.update(0.016);
+    expect(g.active).toBe(true);
+    g.update(0.3);
+    listeners.keydown[0]({ type: 'keydown' });
+    g.update(0.016);
+    expect(calls).toBe(1);
+  });
+  it('a pad A held while the walk engages does not skip, released and pressed again does', () => {
+    const prev = globalThis.navigator;
+    const pad = { buttons: [{ pressed: true }] };
+    Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => [pad] }, configurable: true });
+    try {
+      const g = make(); // built while A is still down (the card was dismissed with it), engaged later
+      pad.buttons[0].pressed = false; // released before the walk engages
+      g.update(0.1);
+      expect(g.active).toBe(true);
+      pad.buttons[0].pressed = true;
+      g.update(0.1);
+      expect(calls).toBe(1);
+    } finally { Object.defineProperty(globalThis, 'navigator', { value: prev, configurable: true }); }
+  });
+  it('a pad A still held at the first update is a baseline, not a skip', () => {
+    const prev = globalThis.navigator;
+    const pad = { buttons: [{ pressed: true }] };
+    Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => [pad] }, configurable: true });
+    try {
+      const g = make();
+      g.update(0.1);
+      g.update(0.1);
+      expect(g.active).toBe(true);
     } finally { Object.defineProperty(globalThis, 'navigator', { value: prev, configurable: true }); }
   });
 });

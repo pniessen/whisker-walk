@@ -125,6 +125,8 @@ describe('startJob', () => {
 
   it('dispose mid-job pays nothing and leaves no scene children, listeners or audio handles', () => {
     const r = rig({ skipGlimpse: false, camera: new THREE.PerspectiveCamera() });
+    expect(listeners.get('keydown')).toBe(0); // the glimpse listens only once the walk is engaged (its first update)
+    r.job.afterCamera(0.016);
     expect(listeners.get('keydown')).toBe(1);
     r.job.afterCamera(10); // the glimpse ends
     frame(r);
