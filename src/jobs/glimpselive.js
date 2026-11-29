@@ -1,0 +1,104 @@
+// The opening glimpse, live (place jobs, Task 9). While it runs the camera
+// drifts through the job's stops and the job's one-line premise shows as a
+// caption (#hud-job-caption). Any key, pointer, touch or pad button skips it.
+// Lives in the lazy jobs chunk.
+//
+// HOW IT HOLDS THE GAME. Like the fight camera (src/fightcam.js) it writes the
+// camera AFTER player.update has placed the follow camera each frame, so the
+// caller runs update(dt) there; once it is done it simply stops writing and the
+// follow rig is back next frame. The cat stands still through session.glimpseHold
+// (game/avatar.js sets speedFactor 0 on it, as for a fight or a perch).
+import { createGlimpse } from './glimpse.js';
+import { ensureJobStyle } from './jobbox.js';
+
+const FADE_OUT = 0.5; // seconds before the end the caption starts to fade
+const CSS = `
+#hud-job-caption {
+  position: absolute; left: 50%; top: calc(max(16px, env(safe-area-inset-top)) + 64px); transform: translateX(-50%);
+  max-width: min(520px, calc(100vw - 48px)); text-align: center; pointer-events: none;
+  background: rgba(20,26,38,0.6); border-radius: 12px; padding: 8px 14px; font-size: 18px; font-weight: 700;
+  text-shadow: 0 1px 1px rgba(0,0,0,0.6); overflow-wrap: anywhere; opacity: 0; transition: opacity 0.5s ease;
+}
+#hud-job-caption.on { opacity: 1; }
+#hud-job-caption.reduced { transition: none; }
+html.tv #hud-job-caption { font-size: 30px; max-width: 800px; }
+`;
+
+const FALLBACK_REACH = 6; // metres ahead of the camera for the starting look target
+
+export function createGlimpseLive({ camera, hudRoot, premise, stops, reduced = false, session = null, onDone = null } = {}) {
+  const doc = hudRoot?.ownerDocument ?? globalThis.document;
+  let finished = false;
+  let alive = true;
+  let elapsed = 0;
+
+  // Start from where the player's view is.
+  const p = camera.position;
+  let look = { x: p.x, y: p.y, z: p.z - FALLBACK_REACH };
+  if (typeof camera.getWorldDirection === 'function') {
+    const d = camera.getWorldDirection({ x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } });
+    if (d && Number.isFinite(d.x)) look = { x: p.x + d.x * FALLBACK_REACH, y: p.y + d.y * FALLBACK_REACH, z: p.z + d.z * FALLBACK_REACH };
+  }
+  const path = createGlimpse(stops, { reduced, from: { pos: { x: p.x, y: p.y, z: p.z }, look } });
+  const total = reduced ? 2.0 : 3.0;
+
+  let caption = null;
+  if (hudRoot && premise) {
+    ensureJobStyle(hudRoot, CSS);
+    caption = doc.createElement('div');
+    caption.id = 'hud-job-caption';
+    caption.className = reduced ? 'reduced' : '';
+    caption.textContent = premise;
+    hudRoot.appendChild(caption);
+    if (reduced) caption.classList.add('on');
+  }
+  if (session) session.glimpseHold = true;
+
+  const events = ['keydown', 'pointerdown', 'touchstart', 'mousedown'];
+  const onInput = () => skip();
+  for (const e of events) doc?.addEventListener?.(e, onInput, true);
+
+  function release() {
+    for (const e of events) doc?.removeEventListener?.(e, onInput, true);
+    caption?.remove();
+    caption = null;
+    if (session) session.glimpseHold = false;
+  }
+  function finish() {
+    if (finished) return;
+    finished = true;
+    alive = false;
+    release();
+    if (typeof onDone === 'function') onDone();
+  }
+  function padPressed() {
+    const pads = globalThis.navigator?.getGamepads?.();
+    if (!pads) return false;
+    for (const g of pads) if (g?.buttons?.some((b) => b?.pressed)) return true;
+    return false;
+  }
+  function skip() { path.skip(); }
+  function put(r) {
+    camera.position.set(r.pos.x, r.pos.y, r.pos.z);
+    camera.lookAt(r.look.x, r.look.y, r.look.z);
+  }
+
+  function update(dt) {
+    if (!alive) return;
+    if (padPressed()) path.skip();
+    const r = path.tick(dt);
+    elapsed += Math.max(0, dt) || 0;
+    if (r.done) { finish(); return; }
+    put(r);
+    if (caption && !reduced) {
+      if (elapsed >= total - FADE_OUT) caption.classList.remove('on'); else caption.classList.add('on');
+    }
+  }
+  function dispose() {
+    if (finished) return;
+    finished = true;
+    alive = false;
+    release();
+  }
+  return { update, skip, dispose, get active() { return alive; } };
+}

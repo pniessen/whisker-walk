@@ -33,14 +33,24 @@ html.tv .hud-job { font-size: 22px; max-width: 420px; }
 html.tv .hud-job li { min-width: 40px; height: 40px; line-height: 40px; font-size: 28px; }
 `;
 
-export function createJobBox(hudRoot, { reduced = false, onTap = null } = {}) {
+// One style element for everything the jobs chunk draws. `extra` is appended once (keyed by its first selector).
+export function ensureJobStyle(hudRoot, extra = '') {
   const doc = hudRoot.ownerDocument ?? document;
-  if (!doc.getElementById(STYLE_ID)) {
-    const st = doc.createElement('style');
+  let st = doc.getElementById(STYLE_ID);
+  if (!st) {
+    st = doc.createElement('style');
     st.id = STYLE_ID;
     st.textContent = CSS;
     (doc.head ?? hudRoot).appendChild(st);
   }
+  const key = extra.trim().split(/\s*\{/)[0];
+  if (extra && !st.textContent.includes(key)) st.textContent += extra;
+  return st;
+}
+
+export function createJobBox(hudRoot, { reduced = false, onTap = null } = {}) {
+  const doc = hudRoot.ownerDocument ?? document;
+  ensureJobStyle(hudRoot);
   const el = doc.createElement('div');
   el.className = 'hud-job hidden' + (reduced ? ' reduced' : '');
   const goals = hudRoot.querySelector('#hud-goals');
