@@ -176,7 +176,8 @@ export function createCueSounds(audio) {
     const dx = cue.at.x - last.pos.x;
     const dz = cue.at.z - last.pos.z;
     const pan = panFor(last.pos, last.yaw, cue.at);
-    const gain = cue.volume * cue.loud * gainFor(Math.hypot(dx, dz));
+    const muted = audio && audio.isMuted && audio.isMuted();
+    const gain = muted ? 0 : cue.volume * cue.loud * gainFor(Math.hypot(dx, dz));
     if (instant) {
       cue.pan.pan.value = pan;
       cue.gain.gain.value = gain;
@@ -225,11 +226,15 @@ export function createCueSounds(audio) {
       gain.gain.value = 0;
       gain.connect(pan);
       pan.connect(master);
-      const cue = { ac, voice, at: { x: at.x, z: at.z }, loop, every: Math.max(0.2, every), volume, loud: 1, pan, gain, shots: [], nextAt: 0, dead: false };
+      const cue = { ac, voice, at: { x: at.x, z: at.z }, loop, every: Math.max(0.2, every), volume, loud: 1, pan, gain, shots: [], nextAt: 0, pending: false, dead: false };
       cues.add(cue);
-      aim(cue, true);
-      trigger(cue);
-      cue.nextAt = ac.currentTime + cue.every;
+      if (last) {
+        aim(cue, true);
+        trigger(cue);
+        cue.nextAt = ac.currentTime + cue.every;
+      } else {
+        cue.pending = true; // no listener yet: start on the first update(), correctly panned
+      }
       return {
         stop() { kill(cue); },
         setLoud(k) { cue.loud = Math.max(0, Number(k) || 0); aim(cue, false); },
@@ -242,6 +247,13 @@ export function createCueSounds(audio) {
       const muted = audio && audio.isMuted && audio.isMuted();
       for (const cue of [...cues]) {
         const now = cue.ac.currentTime;
+        if (cue.pending) {
+          cue.pending = false;
+          aim(cue, true);
+          trigger(cue);
+          cue.nextAt = now + cue.every;
+          continue;
+        }
         aim(cue, false);
         reap(cue, now, false);
         if (cue.loop && !muted && now >= cue.nextAt) {

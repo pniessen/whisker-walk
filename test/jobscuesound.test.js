@@ -76,6 +76,7 @@ describe('createCueSounds', () => {
     const cs = createCueSounds(fakeAudio(ctx));
     cs.play('chime', { x: 5, z: 0 }, { loop: true, every: 2 });
     const oscs = () => ctx.all.filter((n) => n.frequency).length;
+    cs.update(origin, 0);
     const first = oscs();
     expect(first).toBeGreaterThan(0);
     ctx.currentTime = 1; cs.update(origin, 0);
@@ -127,5 +128,46 @@ describe('createCueSounds', () => {
   it('no context: no-op', () => {
     const cs = createCueSounds({ getContext: () => null, getMaster: () => null, isMuted: () => false });
     expect(() => { cs.play('mew', origin).stop(); cs.update(origin, 0); cs.dispose(); }).not.toThrow();
+  });
+
+  it('a play() before the first update() waits and starts correctly panned', () => {
+    const ctx = fakeCtx();
+    const cs = createCueSounds(fakeAudio(ctx));
+    cs.play('chime', { x: 10, z: 0 });
+    expect(ctx.all.filter((n) => n.frequency).length).toBe(0);
+    cs.update(origin, 0);
+    const pan = ctx.all.find((n) => n.pan);
+    const gain = ctx.all.find((n) => n.gain && n.connected.has(pan));
+    expect(ctx.all.filter((n) => n.frequency).length).toBeGreaterThan(0);
+    expect(pan.pan.value).toBeCloseTo(1);
+    expect(gain.gain.value).toBeGreaterThan(0);
+  });
+
+  it('mute is instant: gain targets 0 on the next update', () => {
+    const ctx = fakeCtx();
+    const audio = fakeAudio(ctx);
+    let muted = false;
+    audio.isMuted = () => muted;
+    const cs = createCueSounds(audio);
+    cs.play('call', { x: 5, z: 0 }, { loop: true });
+    cs.update(origin, 0);
+    const pan = ctx.all.find((n) => n.pan);
+    const gain = ctx.all.find((n) => n.gain && n.connected.has(pan));
+    expect(gain.gain.value).toBeGreaterThan(0);
+    muted = true;
+    cs.update(origin, 0);
+    expect(gain.gain.value).toBe(0);
+  });
+
+  it('live node count stays bounded across 20 loop repeats', () => {
+    const ctx = fakeCtx();
+    const cs = createCueSounds(fakeAudio(ctx));
+    cs.play('rattle', { x: 5, z: 0 }, { loop: true, every: 1 });
+    cs.update(origin, 0);
+    const live = () => ctx.all.filter((n) => n !== ctx.master && !n.disconnected).length;
+    let max = 0;
+    for (let i = 1; i <= 20; i++) { ctx.currentTime = i * 1.05; cs.update(origin, 0); max = Math.max(max, live()); }
+    expect(ctx.all.length).toBeGreaterThan(40);
+    expect(max).toBeLessThan(40);
   });
 });
