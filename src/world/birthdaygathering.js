@@ -129,7 +129,7 @@ const edgeGap = (p, c) => Math.hypot(p.x - c.x, p.z - c.z) - c.r;
  *   cats   the cast members, seats[i] being cats[i]'s
  * Pure over the built Pines area (its colliders, waters and bounds).
  */
-export function planGathering(area, { speaker = null, perClan = PER_CLAN } = {}) {
+export function planGathering(area, { speaker = null, perClan = PER_CLAN } = /** @type {any} */ ({})) {
   const rock = gatheringRock();
   const colliders = area?.colliders ?? [];
   const ground = gatheringGround(area, true);
@@ -270,7 +270,7 @@ export function wrapLines(text, measure, maxW = BUBBLE_W - 70, maxLines = 3) {
   if (cur) out.push(cur);
   return out;
 }
-function makeBubble(text, { big = false } = {}) {
+function makeBubble(text, { big = false } = /** @type {any} */ ({})) {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
@@ -389,7 +389,7 @@ export function planShow(reducedMotion = false) {
   return { bursts: freeze(bursts), lanterns: freeze(lanterns), S };
 }
 
-function createShow(scene, { reducedMotion = false, boom = () => {}, groundY = () => 0, pixelRatio = 1 } = {}) {
+function createShow(scene, { reducedMotion = false, boom = () => {}, groundY = () => 0, pixelRatio = 1 } = /** @type {any} */ ({})) {
   const { bursts, lanterns, S } = planShow(reducedMotion);
   const rnd = mulberry32((seedFromCode('bday-island-sparks') ^ FIREWORK_SALT) >>> 0);
   const per = S.sparks + 1; // the rocket, then its sparks
@@ -565,7 +565,7 @@ export function createBirthdayGathering(scene, plan, {
   name = '', showNames = true, reducedMotion = false, ground = null,
   burst = () => {}, toast = () => {}, onBlown = () => {},
   boom = () => {}, onPhoto = () => {}, pixelRatio = 1,
-} = {}) {
+} = /** @type {any} */ ({})) {
   const { rock, cake: spot, seats } = plan;
   const gy = (x, z) => (ground && !ground.flat && typeof ground.y === 'function' ? ground.y(x, z) : 0);
   const cake = withLocalUuids('bday-cake', buildCake);

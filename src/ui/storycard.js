@@ -49,7 +49,7 @@ const deepOpen = (c) => stepOf(c, 'sparks') >= 7 && int(c?.songs, 0, 7) === 7 &&
 
 // Where she is in a place's story, from the save alone: { place, keys, ctx, finished }. keys are chapter ids in the table (their lines are joined, four at most).
 // Job places answer { place, jobs: true, done: [ids], next: id|null, finished }.
-export function chapterFor(place, state, { deepOn = false } = {}) {
+export function chapterFor(place, state, { deepOn = false } = /** @type {any} */ ({})) {
   const s = state && typeof state === 'object' ? state : {};
   if (JOB_PAGES[place]) {
     const pages = JOB_PAGES[place];

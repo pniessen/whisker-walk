@@ -249,7 +249,7 @@ function sortRoster(list) {
 // its id is in the capped roster (a cat this device is showing), and each id
 // gets its own rate limit. Both are computed from shared presence, so every
 // device drops the same messages.
-export function createNet(transport, { now = defaultClock } = {}) {
+export function createNet(transport, { now = defaultClock } = /** @type {any} */ ({})) {
   let selfId = null;
   let roster = [];
   let members = new Set(); // ids in the capped roster

@@ -220,7 +220,7 @@ function greatPineRootsGeometry() {
  * itself (builder.pine, swaying) and its roots, spring stones, bed and needle
  * drift as one mesh. The caller tags it and adds the colliders and perches.
  */
-export function addGreatPine(scene, { wind } = {}) {
+export function addGreatPine(scene, { wind } = /** @type {any} */ ({})) {
   const tree = b.pine(GREAT_PINE.x, GREAT_PINE.z, GREAT_PINE.scale, { wind });
   tree.name = 'greatPine';
   scene.add(tree);

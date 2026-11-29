@@ -64,7 +64,7 @@ export function createRelayLive(ctx) {
     pr.state.moon = { ...(pr.state.moon ?? {}), relay };
     pr.addPoints?.(0); // the save's own "persist now": it adds nothing
   }
-  function celebrate(effect, { remote = false } = {}) {
+  function celebrate(effect, { remote = false } = /** @type {any} */ ({})) {
     const m = moon();
     const n = R.partsIn(m);
     if (effect === 'part') say('moon-relay-part', phrase('moon.ws.relay.got', n));

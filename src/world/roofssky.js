@@ -254,7 +254,7 @@ const CLOUD = Object.freeze({
 });
 
 // createRoofsSkyDress() -> { skyTexture(top, horizon, e), update(dt, walk, e, camera, scene), dispose() }
-export function createRoofsSkyDress({ reducedMotion = false } = {}) {
+export function createRoofsSkyDress({ reducedMotion = false } = /** @type {any} */ ({})) {
   let stars = null;
   let starMat = null;
   let starGeo = null;

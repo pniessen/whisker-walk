@@ -387,7 +387,7 @@ function houseSill(kit, set, base) {
 const PLACES = { neighborhood, park, farm, market, house, snowville };
 
 // The parts of one place, not yet meshes: { solid, glow, items } or null for a place that has no decor.
-export function partsFor(areaId, set, { sparse = false, base = 0 } = {}) {
+export function partsFor(areaId, set, { sparse = false, base = 0 } = /** @type {any} */ ({})) {
   const make = PLACES[areaId];
   if (!make || !set) return null;
   return withLocalUuids(`holiday-decor-uuids-${areaId}`, () => {
@@ -427,7 +427,7 @@ function meshesOf(solid, glow, name, { reducedMotion, sparse }) {
 }
 
 // Dress a walk's place. Returns { meshes, items } or null. Never throws into the walk (the caller wraps it, too).
-export function dress(areaId, scene, areaData, { pick = 'auto', now = new Date(), reducedMotion = false, sparse = false } = {}) {
+export function dress(areaId, scene, areaData, { pick = 'auto', now = new Date(), reducedMotion = false, sparse = false } = /** @type {any} */ ({})) {
   const set = decorSet(pick, now);
   if (!set || !PLACES[areaId]) return null;
   // every Object3D, geometry and material made here takes its uuid from a local stream, so no real Math.random draw moves

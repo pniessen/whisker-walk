@@ -299,7 +299,7 @@ function glowTint(m, crystals, y0, from, to) {
 // `raw: true` returns the arrays ({ pos, col, idx, nor }, normals by
 // normalsOf) instead of a BufferGeometry, which would draw Math.random for
 // its uuid in a build.
-export function caveRoom(cave, { clear, rockAt, seed, crystals, look = {}, raw = false } = {}) {
+export function caveRoom(cave, { clear, rockAt, seed, crystals, look = {}, raw = false } = /** @type {any} */ ({})) {
   const r = cave.rects.find((q) => q.tag.endsWith('-chamber'));
   const y0 = cave.y;
   const headroom = look.headroom ?? CHAMBER_HEADROOM;
@@ -654,7 +654,7 @@ function vaultHeight(au) {
 // mouth's end frame start in `color` (the sandstone round the mouth) at s = 0
 // and blend to the cave's own colours by s = len (smoothstep), so the warm
 // arch outside does not frame a cold box. Without it, as before.
-export function caveTunnel(cave, { clear, seed, crystals, mouthTint } = {}) {
+export function caveTunnel(cave, { clear, seed, crystals, mouthTint } = /** @type {any} */ ({})) {
   const y0 = cave.y;
   const [p0, pc, p2] = cave.path;
   const L1 = Math.hypot(pc[0] - p0[0], pc[1] - p0[1]);
@@ -1034,7 +1034,7 @@ export function crystalGlow(color) {
   const h = _glowHsl.h < L.warmHue ? _glowHsl.h * L.warmHueMul : _glowHsl.h;
   return c.setHSL(h, Math.min(1, _glowHsl.s * L.glowSat + L.glowSatAdd), _glowHsl.l * L.glowLight).getHex();
 }
-export function crystalClusters(spots, seed, { color = 0x9fc7d8, size = 1, id = 'cave' } = {}) {
+export function crystalClusters(spots, seed, { color = 0x9fc7d8, size = 1, id = 'cave' } = /** @type {any} */ ({})) {
   const pos = [], col = [], idx = [];
   // vertex colours shade the material's own colour: darker at the foot
   const foot = new THREE.Color(...CRYSTAL_LOOK.foot), tone = new THREE.Color(...CRYSTAL_LOOK.tone), tip = new THREE.Color(...CRYSTAL_LOOK.tip);

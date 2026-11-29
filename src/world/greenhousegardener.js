@@ -34,7 +34,7 @@ const SPOT = Object.freeze({ x: P.POTTING.x + 0.4, z: P.POTTING.z + 1.2 }); // w
 const PARK = Object.freeze({ x: 23.6, z: 18.8 }); // the barrow parked by the shed
 
 /** which part of his day it is, 0..1 each, and how lit the lamps are (a pure function of the hour; reduced motion is one still picture) */
-export function phaseOf(hour, { dusk = false, reducedMotion = false } = {}) {
+export function phaseOf(hour, { dusk = false, reducedMotion = false } = /** @type {any} */ ({})) {
   if (reducedMotion) return { water: 0, barrow: 0, radio: 0, lamps: 0.5, still: 1 };
   const h = Number.isFinite(hour) ? ((hour % 24) + 24) % 24 : 12;
   const night = h >= 17 ? sst((h - 17) / 2) : h < 6 ? 1 : 1 - sst((h - 6) / 1.5);
@@ -70,7 +70,7 @@ export function frogAt(clock, still = false) {
   return { x: p[0] + (q[0] - p[0]) * u, z: p[1] + (q[1] - p[1]) * u, lift: air ? 0.28 * 4 * f * (1 - f) : 0 };
 }
 
-export function createGardener({ reducedMotion = false, lite = false, hour = 12, dusk = false, visits = 0, season = 'summer', audio = null, force = null } = {}) {
+export function createGardener({ reducedMotion = false, lite = false, hour = 12, dusk = false, visits = 0, season = 'summer', audio = null, force = null } = /** @type {any} */ ({})) {
   const ph = phaseOf(hour, { dusk, reducedMotion });
   const frogOn = force && force.frog !== undefined && force.frog !== null ? !!force.frog : hash01(visits, 15, SALT) < ROLL_FROG;
   const orchidOn = force && force.orchid !== undefined && force.orchid !== null ? !!force.orchid : hash01(visits, 16, SALT) < ROLL_ORCHID;

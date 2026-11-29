@@ -979,21 +979,21 @@ function init() {
     }
   }, true);
   overlay.addEventListener('click', (e) => {
-    if (e.target.id === 'btn-resume') resumeWalk();
-    if (e.target.id === 'btn-story') { session?.storyCard?.open(); resumeWalk(); }
-    if (e.target.id === 'btn-end') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'btn-resume') resumeWalk();
+    if (/** @type {HTMLElement} */ (e.target).id === 'btn-story') { session?.storyCard?.open(); resumeWalk(); }
+    if (/** @type {HTMLElement} */ (e.target).id === 'btn-end') {
       // She found the way home by herself: that hint is never needed.
       if (session) progression.knowHint('home');
       endWalk();
     }
     // Sound and Music on the pause card: the switch has already flipped.
-    if (e.target.id === PAUSE_SOUND_ID) {
-      settings.set('muted', !e.target.checked);
+    if (/** @type {HTMLElement} */ (e.target).id === PAUSE_SOUND_ID) {
+      settings.set('muted', !/** @type {HTMLElement} */ (e.target).checked);
       applySettings();
       homebase.refresh();
     }
-    if (e.target.id === PAUSE_MUSIC_ID) {
-      setPauseMusic(e.target.checked);
+    if (/** @type {HTMLElement} */ (e.target).id === PAUSE_MUSIC_ID) {
+      setPauseMusic(/** @type {HTMLElement} */ (e.target).checked);
       applySettings();
       homebase.refresh();
     }
@@ -1012,18 +1012,18 @@ function init() {
       }
     }
     // "Skip the lesson": one tap, nothing asked; the card is redrawn without it.
-    if (e.target.id === SKIP_LESSON_ID && session) guideWalk.skip(session);
-    if (e.target.id === 'btn-back') crossing.back();
-    if (e.target.id === 'btn-cross-yes') crossing.confirm();
-    if (e.target.id === 'btn-cross-no') crossing.cancel();
+    if (/** @type {HTMLElement} */ (e.target).id === SKIP_LESSON_ID && session) guideWalk.skip(session);
+    if (/** @type {HTMLElement} */ (e.target).id === 'btn-back') crossing.back();
+    if (/** @type {HTMLElement} */ (e.target).id === 'btn-cross-yes') crossing.confirm();
+    if (/** @type {HTMLElement} */ (e.target).id === 'btn-cross-no') crossing.cancel();
     // A gate's "Get it?" card (gatecross.js gateBuyHtml): Yes only from a
     // deliberate tap (crossing.buyYes reads the click), Not now buys nothing.
-    if (e.target.id === 'confirm-card-yes') crossing.buyYes(e);
-    if (e.target.id === 'confirm-card-no') crossing.cancel();
-    if (e.target.id === 'btn-find-wear') findCard.wear();
-    if (e.target.id === 'btn-find-later') findCard.later();
-    if (e.target.id === RELOAD_BUTTON_ID) window.location.reload();
-    if (e.target.id === 'btn-summary-continue') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'confirm-card-yes') crossing.buyYes(e);
+    if (/** @type {HTMLElement} */ (e.target).id === 'confirm-card-no') crossing.cancel();
+    if (/** @type {HTMLElement} */ (e.target).id === 'btn-find-wear') findCard.wear();
+    if (/** @type {HTMLElement} */ (e.target).id === 'btn-find-later') findCard.later();
+    if (/** @type {HTMLElement} */ (e.target).id === RELOAD_BUTTON_ID) window.location.reload();
+    if (/** @type {HTMLElement} */ (e.target).id === 'btn-summary-continue') {
       overlay.classList.add('hidden');
       // takeCrossing() also clears the crossing. A crossing that picked the new
       // place lands on home, whose Today's walk card already shows it; one

@@ -24,7 +24,7 @@ export function createFollow() {
   let idle = 0, going = false;
   return {
     get going() { return going; },
-    step(dt, { stick = 0, apart = 0, on = true, far = FOLLOW_FAR, stop = FOLLOW_STOP } = {}) {
+    step(dt, { stick = 0, apart = 0, on = true, far = FOLLOW_FAR, stop = FOLLOW_STOP } = /** @type {any} */ ({})) {
       if (!on || stick > 0) { idle = 0; going = false; return false; }
       idle += Math.max(dt, 0);
       if (going) { if (apart <= stop) going = false; }

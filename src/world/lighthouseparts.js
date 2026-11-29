@@ -93,7 +93,7 @@ export const cy = (x, z, y0, y1, r0, r1, hex, seg = 12) => {
   if (onGround(y0)) g = dropBase(g);
   return paint(g, hex);
 };
-export const sp = (x, y, z, r, hex, { sx = 1, sy = 1, sz = 1, seg = 8, rings = 6 } = {}) => {
+export const sp = (x, y, z, r, hex, { sx = 1, sy = 1, sz = 1, seg = 8, rings = 6 } = /** @type {any} */ ({})) => {
   const g = new THREE.SphereGeometry(r, seg, rings);
   g.scale(sx, sy, sz);
   g.translate(x, y, z);
@@ -141,7 +141,7 @@ export function createKit(prefix) {
   return {
     // a finished mesh of its own (a glow, a contact shadow): added to the place as it stands
     addExtra(mesh) { extras.push(mesh); },
-    put(key, mat, geo, { noCast = false } = {}) {
+    put(key, mat, geo, { noCast = false } = /** @type {any} */ ({})) {
       const k = `${key}${noCast ? ':nc' : ''}`;
       let b = buckets.get(k);
       if (!b) buckets.set(k, (b = { key, mat, noCast, geos: [] }));
@@ -276,7 +276,7 @@ export const vnoise = (x, z, size, salt) => {
 
 // A top of grass: a grid of cells whose colours swell from lush to sun-dry over metres, with a fine mottle on top.
 // The uvs are metres over the grass tile, so the game's own lawn texture lies under the vertex colours.
-export function grassCap(x0, x1, z0, z1, y, { cell = 1.8, salt = 1, shade: k = 1 } = {}) {
+export function grassCap(x0, x1, z0, z1, y, { cell = 1.8, salt = 1, shade: k = 1 } = /** @type {any} */ ({})) {
   const nx = Math.max(1, Math.round((x1 - x0) / cell));
   const nz = Math.max(1, Math.round((z1 - z0) / cell));
   const pos = [];
@@ -371,7 +371,7 @@ function convexMesh(tris, colors) {
 
 // A sloped path: a prism along a strip from (x0, z0, y0) to (x1, z1, y1), `w` wide, its top the ground's
 // own height, its sides down to y -0.05. The top is earth, the sides rock.
-export function pathPrism({ x0, z0, x1, z1, y0, y1 }, w, { top = COL.earth, side = COL.rock[1] } = {}) {
+export function pathPrism({ x0, z0, x1, z1, y0, y1 }, w, { top = COL.earth, side = COL.rock[1] } = /** @type {any} */ ({})) {
   const len = Math.hypot(x1 - x0, z1 - z0);
   const px = (-(z1 - z0) / len) * (w / 2);
   const pz = ((x1 - x0) / len) * (w / 2);

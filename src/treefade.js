@@ -199,7 +199,7 @@ function cloneFor(m) {
   return c;
 }
 
-export function createTreeFade(occluders = [], { reducedMotion = false } = {}) {
+export function createTreeFade(occluders = [], { reducedMotion = false } = /** @type {any} */ ({})) {
   const trees = [];
   const stands = new Map(); // stand Group → its state (see prepareStand)
   const standTrees = [];

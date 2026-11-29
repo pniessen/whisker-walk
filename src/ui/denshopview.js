@@ -39,7 +39,7 @@ export function createDenShopView({
   applyDenSpot = () => {},
   onHomeClosed = () => {},
   doc = document,
-} = {}) {
+} = /** @type {any} */ ({})) {
   const button = doc.createElement('button');
   button.type = 'button';
   button.id = 'btn-den-shop';
@@ -132,7 +132,7 @@ export function createDenShopView({
     sheet.querySelector('.ds-done')?.focus?.();
   }
 
-  function hide({ walkOn = true } = {}) {
+  function hide({ walkOn = true } = /** @type {any} */ ({})) {
     if (!open) return;
     confirm.close(); // unanswered: nothing is bought
     stage = null; // a piece in hand goes back on the shelf (still hers)
@@ -293,7 +293,7 @@ export function createDenShopView({
       e.preventDefault();
     }
   }, true);
-  bus?.on?.('player:lockchange', ({ locked } = {}) => {
+  bus?.on?.('player:lockchange', ({ locked } = /** @type {any} */ ({})) => {
     if (open && locked) hide({ walkOn: false });
   });
   //  * player.js preventDefaults Arrow/Space on every keydown while enabled,

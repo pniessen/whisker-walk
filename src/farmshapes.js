@@ -122,7 +122,7 @@ const ring = (k) => {
 
 // A ring for a body lying along z, given as its top, its underside and its
 // widest height: at(z, top, bottom, halfWidth, { mid, nt, nb, pinch }).
-export function at(z, top, bottom, w, { mid = (top + bottom) / 2, ...rest } = {}) {
+export function at(z, top, bottom, w, { mid = (top + bottom) / 2, ...rest } = /** @type {any} */ ({})) {
   return { z, y: mid, w, up: top - mid, down: mid - bottom, ...rest };
 }
 
@@ -145,7 +145,7 @@ export function at(z, top, bottom, w, { mid = (top + bottom) / 2, ...rest } = {}
 //                 where it lies, square to the spine: the bones that show under
 //                 a hide (a cow's hip bones, her shoulder blades, the hollow in
 //                 front of her hips) for no more corners than the skin has
-export function loft(keys, { around = 10, along = keys.length, level = false, color = 0xffffff, uv = null, tipStart = 0, tipEnd = 0, bulge = null } = {}) {
+export function loft(keys, { around = 10, along = keys.length, level = false, color = 0xffffff, uv = null, tipStart = 0, tipEnd = 0, bulge = null } = /** @type {any} */ ({})) {
   const ks = keys.map(ring);
   const last = ks.length - 1;
   const rings = [];
@@ -237,7 +237,7 @@ export function loft(keys, { around = 10, along = keys.length, level = false, co
 }
 
 // A ball (an egg, a bean: `scale` stretches it), its middle at the origin.
-export function ball(r, { around = 8, rings = 5, color = 0xffffff, scale = null } = {}) {
+export function ball(r, { around = 8, rings = 5, color = 0xffffff, scale = null } = /** @type {any} */ ({})) {
   const keys = [];
   for (let i = 1; i <= rings; i++) {
     const a = (i / (rings + 1)) * Math.PI;
@@ -268,7 +268,7 @@ export function solid(geo, color) {
 
 // Turn (x, then y, then z), then move, a geometry where it belongs. `pre`
 // moves it first (a limb by its own length, so it turns about its end).
-export function put(g, { scale, pre, rot, at: to } = {}) {
+export function put(g, { scale, pre, rot, at: to } = /** @type {any} */ ({})) {
   if (scale) g.scale(...scale);
   if (pre) g.translate(...pre);
   if (rot) { if (rot[0]) g.rotateX(rot[0]); if (rot[1]) g.rotateY(rot[1]); if (rot[2]) g.rotateZ(rot[2]); }

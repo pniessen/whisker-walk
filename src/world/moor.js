@@ -569,7 +569,7 @@ export function moorDressItems() {
   ];
 }
 
-export function build(scene, { water = {}, wind } = {}) {
+export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const G = growOn() ? grownMoor() : null;
   const waters = G ? G.waters : MOOR_WATERS;
   const bounds = G ? G.bounds : BOUNDS;

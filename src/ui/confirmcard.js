@@ -15,7 +15,7 @@ export const CONFIRM_ATTR = 'data-confirm';
 // CONFIRM_DELAY_MS of the card going up. The one rule for every "Get it?"
 // card (this one, and a gate's in game/crossing.js). Fails closed on a
 // missing or odd time.
-export function deliberateTap({ detail, shownAt, now } = {}) {
+export function deliberateTap({ detail, shownAt, now } = /** @type {any} */ ({})) {
   if (typeof detail === 'number' && detail > 1) return false;
   if (typeof shownAt !== 'number' || typeof now !== 'number' || !Number.isFinite(shownAt) || !Number.isFinite(now)) return false;
   return now - shownAt >= CONFIRM_DELAY_MS;
@@ -23,7 +23,7 @@ export function deliberateTap({ detail, shownAt, now } = {}) {
 
 // The card's markup. "Not now" comes first and takes focus: the safe answer
 // is the one an Enter or a stray tap reaches.
-export function confirmCardHtml({ text, note = '', yes, no = 'Not now', danger = false } = {}) {
+export function confirmCardHtml({ text, note = '', yes, no = 'Not now', danger = false } = /** @type {any} */ ({})) {
   return `<div class="colony-news-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-card-line"${note ? ' aria-describedby="confirm-card-note"' : ''} tabindex="-1">`
     + `<p class="colony-notice-line" id="confirm-card-line">${esc(text)}</p>`
     + (note ? `<p class="colony-news-sub" id="confirm-card-note">${esc(note)}</p>` : '')
@@ -45,7 +45,7 @@ const SPEND_WORDS = {
   slots: { verb: 'Unlock', yes: 'Yes, unlock them' },
 };
 const whole = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
-export function spendAsk({ kind = 'item', name = '', price = 0, points = 0 } = {}) {
+export function spendAsk({ kind = 'item', name = '', price = 0, points = 0 } = /** @type {any} */ ({})) {
   const w = Object.hasOwn(SPEND_WORDS, kind) ? SPEND_WORDS[kind] : SPEND_WORDS.item;
   const p = whole(price);
   return {
@@ -59,7 +59,7 @@ export function spendAsk({ kind = 'item', name = '', price = 0, points = 0 } = {
 // mount(el): puts the card on the page. blocked(): another card is up.
 // onClosed(answer): after the card is gone ('yes', 'no'; not after close()).
 // doc: the document to build it in (the den shop passes its own).
-export function createConfirmCard({ mount, blocked = () => false, onClosed = () => {}, now = () => Date.now(), doc = null } = {}) {
+export function createConfirmCard({ mount, blocked = () => false, onClosed = () => {}, now = () => Date.now(), doc = null } = /** @type {any} */ ({})) {
   const d = () => doc ?? document;
   let el = null;
   let asked = null;

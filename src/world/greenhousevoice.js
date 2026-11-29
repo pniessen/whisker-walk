@@ -36,7 +36,7 @@ export const BLOOMS = Object.freeze([
   ...P.ORCHID_BENCHES.map((b) => ({ x: b.x, z: b.z, y: b.h + 0.4 })),
 ].map((b) => Object.freeze(b)));
 
-export function createVoice({ scene, audio = null, reducedMotion = false, lite = false, yawn = null, lift = null } = {}) {
+export function createVoice({ scene, audio = null, reducedMotion = false, lite = false, yawn = null, lift = null } = /** @type {any} */ ({})) {
   const N = lite ? 22 : 60; // (pass 13: 44 -> 60 for the lifted butterflies, the chime glints and the pollen puffs)
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 4), size = new Float32Array(N);
   const geo = new THREE.BufferGeometry();

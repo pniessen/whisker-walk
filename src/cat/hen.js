@@ -97,7 +97,7 @@ function paint(geo, fn) {
 const solid = (geo, colour) => { const c = colour.isColor ? colour : hexColour(colour); return paint(geo, (v, out) => out.copy(c)); };
 
 // Scale, then rotate (Euler XYZ), then move: a mesh's own transform order.
-function place(geo, { scale = [1, 1, 1], rot = [0, 0, 0], pos = [0, 0, 0] } = {}) {
+function place(geo, { scale = [1, 1, 1], rot = [0, 0, 0], pos = [0, 0, 0] } = /** @type {any} */ ({})) {
   const m = new THREE.Matrix4().compose(
     new THREE.Vector3(...pos),
     new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)),
@@ -131,7 +131,7 @@ const smooth = (a, b, x) => {
 // A tube along `curve` with radius radius(u) and `sides` sides, closed at the
 // far end with a cone to `tipOut` beyond the last ring (0: open). Rings are
 // framed by the curve's Frenet frames. Returns an indexed geometry.
-function tube(curve, rings, sides, radius, { flatX = 1, closeEnd = 0 } = {}) {
+function tube(curve, rings, sides, radius, { flatX = 1, closeEnd = 0 } = /** @type {any} */ ({})) {
   const frames = curve.computeFrenetFrames(rings - 1, false);
   const pos = [];
   const idx = [];
@@ -353,7 +353,7 @@ function henWing(s) {
 // { wings: false } (polish-hen Task 1): the body without its folded wings,
 // for the fight, where henfight.js hangs each wing (henWingGeometry) on its
 // own hinge so it can flap. With no argument, exactly today's merge.
-export function henBodyGeometry({ wings = true } = {}) {
+export function henBodyGeometry({ wings = true } = /** @type {any} */ ({})) {
   const [sx, sy, sz] = HEN_BODY.SCALE;
   if (!wings) {
     const { geo, ranges } = merge([henCore(), henHackles()]);

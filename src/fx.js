@@ -116,7 +116,7 @@ function slashGeometry() {
   return g;
 }
 
-export function createFx(scene, { reducedMotion = false, makeText = defaultMakeText } = {}) {
+export function createFx(scene, { reducedMotion = false, makeText = defaultMakeText } = /** @type {any} */ ({})) {
   /** @type {Array<{ obj: THREE.Object3D, life: number, ttl: number, kind: 'popup' | 'burst', velocities?: Float32Array, key?: string | null, total?: number }>} */
   const effects = [];
   let lastCamera = null; // the camera update() last saw, so a new popup starts clamped
@@ -245,7 +245,7 @@ export function createFx(scene, { reducedMotion = false, makeText = defaultMakeT
   // `ttl`/`size` shape how long the cloud lives and how big each mote reads.
   // burst()'s original numbers are the defaults, so its behaviour is
   // byte-identical to before this was factored out.
-  function spawnParticles(position, color, count, { ttl = 0.7, gravity = 3, speed = 1, size = 0.09 } = {}) {
+  function spawnParticles(position, color, count, { ttl = 0.7, gravity = 3, speed = 1, size = 0.09 } = /** @type {any} */ ({})) {
     if (reducedMotion) return;
     const positions = new Float32Array(count * 3);
     const velocities = new Float32Array(count * 3);

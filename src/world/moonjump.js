@@ -25,7 +25,7 @@ export function takeoffOk(x, z, perched, lane = JUMP_LANE) {
 }
 
 // measureHop(from, to, { perched, groundFrom, groundTo }) -> whole centimetres from the line to the landing, or null when the hop is not measured.
-export function measureHop(from, to, { perched = false, groundFrom = 0, groundTo = 0, lane = JUMP_LANE } = {}) {
+export function measureHop(from, to, { perched = false, groundFrom = 0, groundTo = 0, lane = JUMP_LANE } = /** @type {any} */ ({})) {
   if (!from || !to) return null;
   if (![from.x, from.z, to.x, to.z, groundFrom, groundTo].every(Number.isFinite)) return null;
   if (!takeoffOk(from.x, from.z, perched, lane)) return null;

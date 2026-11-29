@@ -144,7 +144,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z)
 // with `pos` or `group.position`, skipped while `flying` or `fleeing`;
 // `musician` their pitch ({ x, z }) or null; `stalls` the four treat stalls'
 // middles ({ x, z }). `t` (the walk's seconds) is not read: the clocks run on dt.
-export function createMarketSound(audio, { pigeons = [], musician = null, stalls = [], chimes = [], zones = null } = {}) {
+export function createMarketSound(audio, { pigeons = [], musician = null, stalls = [], chimes = [], zones = null } = /** @type {any} */ ({})) {
   let walk = 0;
   let ac = null;
   let master = null;

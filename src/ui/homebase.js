@@ -1078,7 +1078,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     newsEl.setAttribute?.('data-pad-layer', '');
     newsEl.innerHTML = html;
     newsEl.addEventListener('click', (e) => {
-      if (e.target.id === 'colony-news-ok') closeNews(true);
+      if (/** @type {HTMLElement} */ (e.target).id === 'colony-news-ok') closeNews(true);
     });
     newsEl.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closeNews(true);
@@ -1345,7 +1345,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   }
   // force: Change place's clan line (shown even after "Not yet", and with a
   // clan already picked, to change it: that line is the only way to).
-  function showClanMoment({ force = false } = {}) {
+  function showClanMoment({ force = false } = /** @type {any} */ ({})) {
     if (!shown || momentEl || newsEl || noticeEl || visitOpen() || confirmCard.isOpen() || !homeVisible() || dressing?.ui?.builder) return false;
     // home, or Change place (a border crossing lands there); never over another sheet
     if (!force && openSheet && openSheet !== 'places') return false;
@@ -1366,7 +1366,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
         closeClanMoment(true); // so focus lands on the new Start
         return;
       }
-      if (e.target.closest?.('.join-moment-later')) closeClanMoment(true);
+      if (/** @type {HTMLElement} */ (e.target).closest?.('.join-moment-later')) closeClanMoment(true);
     });
     momentEl.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { closeClanMoment(true); return; }
@@ -1475,7 +1475,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // A milestone shows the celebration and returns true; onClosed(reason) runs
   // once when it closes ('done', or 'walk' when a walk started over it).
   // Otherwise the welcome line shows, it returns false, and onClosed is not called.
-  function showVisit(result, { onClosed } = {}) {
+  function showVisit(result, { onClosed } = /** @type {any} */ ({})) {
     greeted = true;
     // The birthday: confetti on every open while it is on, and the song armed.
     if (partyOn() && homeVisible()) { party.burst(); armSong(); }
@@ -2120,11 +2120,11 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       return;
     }
     if (dressing && dressing.handleClick(e)) return;
-    if (e.target.closest?.('#hb-back')) {
+    if (/** @type {HTMLElement} */ (e.target).closest?.('#hb-back')) {
       sheetBack();
       return;
     }
-    if (e.target.closest?.('#hb-home')) {
+    if (/** @type {HTMLElement} */ (e.target).closest?.('#hb-home')) {
       setSheet(null);
       return;
     }
@@ -2133,7 +2133,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       showClanMoment({ force: true });
       return;
     }
-    const buyMoveBtn = e.target.closest?.('[data-buy-move]');
+    const buyMoveBtn = /** @type {HTMLElement} */ (e.target).closest?.('[data-buy-move]');
     if (buyMoveBtn) {
       // Learn now only asks; Yes is the same buyMove as before.
       const id = buyMoveBtn.dataset.buyMove;
@@ -2158,29 +2158,29 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       return;
     }
     // Colony, no walking name yet: its button leads to the name box.
-    if (e.target.id === 'colony-pair-name') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'colony-pair-name') {
       needName('colony');
       return;
     }
-    if (e.target.id === 'colony-pair-open') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'colony-pair-open') {
       await runPairing(() => colonySync.pairing.open());
       return;
     }
-    if (e.target.id === 'colony-pair-join') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'colony-pair-join') {
       const input = root.querySelector('#colony-pair-code');
       pairCode = sanitizeInviteCode(input ? input.value : pairCode);
       await runPairing(() => colonySync.pairing.join(pairCode), () => { pairCode = ''; });
       return;
     }
-    if (e.target.id === 'colony-pair-yes' || e.target.id === 'colony-pair-no') {
-      const accept = e.target.id === 'colony-pair-yes';
+    if (/** @type {HTMLElement} */ (e.target).id === 'colony-pair-yes' || /** @type {HTMLElement} */ (e.target).id === 'colony-pair-no') {
+      const accept = /** @type {HTMLElement} */ (e.target).id === 'colony-pair-yes';
       await runPairing(() => colonySync.pairing.answer(accept));
       return;
     }
     // Trading. Every button carries data-trade-action. "accept" (the Swap!
     // button) only asks "are you sure?": it must NOT answer. The swap is final,
     // so the answer goes out only from "confirm" (Yes — swap forever).
-    const tradeBtn = e.target.closest('[data-trade-action]');
+    const tradeBtn = /** @type {HTMLElement} */ (e.target).closest('[data-trade-action]');
     if (tradeBtn && colonySync) {
       const action = tradeBtn.dataset.tradeAction;
       const id = Number(tradeBtn.dataset.tradeId);
@@ -2213,7 +2213,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       }
       return;
     }
-    if (e.target.id === 'btn-start') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'btn-start') {
       if (dressing && !dressing.startAllowed({ detail: e.detail })) return; // the tail of a double-tap on Done
       const dusk = root.querySelector('#dusk-toggle');
       // A previewed cat or a tried-on accessory is never walked: the walk
@@ -2229,15 +2229,15 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       onStartWalk({ duskMode });
       return;
     }
-    if (e.target.closest?.('#btn-play-together')) {
+    if (/** @type {HTMLElement} */ (e.target).closest?.('#btn-play-together')) {
       setSheet('together');
       return;
     }
-    if (e.target.closest?.('#btn-have-cat')) {
+    if (/** @type {HTMLElement} */ (e.target).closest?.('#btn-have-cat')) {
       haveCat();
       return;
     }
-    if (e.target.closest?.('#btn-visit-den') || e.target.closest?.('#btn-my-den')) {
+    if (/** @type {HTMLElement} */ (e.target).closest?.('#btn-visit-den') || /** @type {HTMLElement} */ (e.target).closest?.('#btn-my-den')) {
       openDen();
       return;
     }
@@ -2246,19 +2246,19 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     // save can bring back; the album's photos are not kept.
     // "Play the first walk again": the next solo walk on the street is the
     // guided first walk (no second gift: progression gives it once a save).
-    if (e.target.id === 'set-replay-first' || e.target.closest?.('#set-replay-first')) { // the tap may land on its icon or words
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-replay-first' || /** @type {HTMLElement} */ (e.target).closest?.('#set-replay-first')) { // the tap may land on its icon or words
       progression.setTutorialFirst?.(null);
       replayNote = true;
       render();
       return;
     }
-    if (e.target.id === 'btn-fresh' || e.target.id === 'btn-fresh-back') {
-      openFresh(e.target.id === 'btn-fresh-back');
+    if (/** @type {HTMLElement} */ (e.target).id === 'btn-fresh' || /** @type {HTMLElement} */ (e.target).id === 'btn-fresh-back') {
+      openFresh(/** @type {HTMLElement} */ (e.target).id === 'btn-fresh-back');
       return;
     }
-    const swBtn = e.target.closest?.('[data-switch-player]');
+    const swBtn = /** @type {HTMLElement} */ (e.target).closest?.('[data-switch-player]');
     if (swBtn && !swBtn.disabled) { switchPlayerTo(swBtn.getAttribute('data-switch-player')); return; }
-    if (e.target.id === 'btn-reset') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'btn-reset') {
       confirmCard.ask({
         text: 'Erase all progress and start over?',
         note: sync && sync.available ? 'A copy is kept, so Cloud save ☁️ can bring it back. Photos are not kept.' : '',
@@ -2278,7 +2278,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       return;
     }
     // Cloud save's kept copies: put one back, after asking.
-    const restoreBtn = e.target.closest?.('[data-backup-restore]');
+    const restoreBtn = /** @type {HTMLElement} */ (e.target).closest?.('[data-backup-restore]');
     if (restoreBtn) {
       const kind = restoreBtn.getAttribute('data-backup-restore');
       if (!Object.hasOwn(BACKUP_ASK, kind)) return;
@@ -2304,7 +2304,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     }
     // A picked star name goes through the same validated path as the text
     // field: the chosen name IS state.petName (no new field, spec §6.1).
-    const starPick = e.target.dataset?.topName;
+    const starPick = /** @type {HTMLElement} */ (e.target).dataset?.topName;
     if (starPick !== undefined) {
       if (goodNewPetName(starPick)) {
         progression.setPetName(starPick);
@@ -2318,7 +2318,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     }
     // "Use {her cat's name}": the offer is worked out again from the save,
     // never read back from the page.
-    if (e.target.id === 'wt-petname-use') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'wt-petname-use') {
       const offer = offeredWalkingName(progression.state);
       if (offer) {
         progression.setPetName(offer);
@@ -2328,7 +2328,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       return;
     }
     // TV mode: the walking name is typed with the letter picker (same rule as Save).
-    if (e.target.id === 'wt-petname-open') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'wt-petname-open') {
       Promise.resolve(tvHooks.picker?.({ initial: root.querySelector('#wt-petname-input')?.value ?? '', valid: goodNewPetName, titleId: 'pad.picker.title.walker' }))
         .catch(() => null)
         .then((picked) => {
@@ -2341,7 +2341,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
         });
       return;
     }
-    if (e.target.id === 'wt-petname-save') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'wt-petname-save') {
       const input = root.querySelector('#wt-petname-input');
       const name = (input?.value ?? '').trim();
       if (goodNewPetName(name)) {
@@ -2355,7 +2355,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       return;
     }
     // The ✏️ on her saved friend name: the box again, her name in it.
-    if (e.target.id === 'wt-name-edit') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'wt-name-edit') {
       editingName = true;
       petNameError = null;
       render();
@@ -2365,7 +2365,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     // Join a room: the room-code box opens under the two choices, and she is
     // put in it. With no name yet its Join leads to the name box (below). A
     // second tap closes it again; what she typed is kept for this visit.
-    if (e.target.id === 'wt-join-open') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'wt-join-open') {
       if (joinOpen) {
         const typed = root.querySelector('#wt-join-code')?.value;
         if (typeof typed === 'string') joinCodeDraft = typed.slice(0, 4);
@@ -2381,15 +2381,15 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     }
     // Host or Join with no cat name yet: say so above the name box and go
     // there, as a nearby Join does, instead of a dead button.
-    if ((e.target.id === 'wt-host' || e.target.id === 'wt-join') && !validPetName(progression.state.petName ?? '')) {
-      if (e.target.id === 'wt-join') {
+    if ((/** @type {HTMLElement} */ (e.target).id === 'wt-host' || /** @type {HTMLElement} */ (e.target).id === 'wt-join') && !validPetName(progression.state.petName ?? '')) {
+      if (/** @type {HTMLElement} */ (e.target).id === 'wt-join') {
         const typed = root.querySelector('#wt-join-code')?.value; // kept for when she has a name
         if (typeof typed === 'string') joinCodeDraft = typed.slice(0, 4);
       }
       needName();
       return;
     }
-    if (e.target.id === 'wt-host') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'wt-host') {
       nearby?.noteOptIn(); // hosting is what makes this device findable nearby
       joinError = null;
       e.target.disabled = true;
@@ -2398,7 +2398,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       render();
       return;
     }
-    if (e.target.id === 'wt-join') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'wt-join') {
       const input = root.querySelector('#wt-join-code');
       if (typeof input?.value === 'string') joinCodeDraft = input.value.slice(0, 4);
       const code = (input?.value ?? '').trim().toUpperCase();
@@ -2415,12 +2415,12 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       return;
     }
     // A room found nearby: its row's Join.
-    const nearbyCode = e.target.dataset?.nearbyCode;
+    const nearbyCode = /** @type {HTMLElement} */ (e.target).dataset?.nearbyCode;
     if (nearbyCode !== undefined && nearby?.available) {
       await joinNearby(nearbyCode, e.target);
       return;
     }
-    if (e.target.id === 'wt-pair-walk') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'wt-pair-walk') {
       joinError = null;
       e.target.disabled = true;
       const res = await rooms.walkWithPartner();
@@ -2428,12 +2428,12 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       render();
       return;
     }
-    if (e.target.id === 'wt-leave') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'wt-leave') {
       await rooms.leave();
       render();
       return;
     }
-    if (e.target.dataset.action === 'hide-player') {
+    if (/** @type {HTMLElement} */ (e.target).dataset.action === 'hide-player') {
       // Unilateral-friendship mitigation (Task 3, final fix wave): stop
       // showing this visitor in the roster (and, on future walks, as a
       // ghost) on THIS device — see src/blocklist.js for why this can't be
@@ -2441,7 +2441,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       // re-filters the roster rather than just removing the DOM row, so the
       // "No player pets yet…" empty state appears correctly if this was the
       // last one.
-      const id = e.target.dataset.playerId;
+      const id = /** @type {HTMLElement} */ (e.target).dataset.playerId;
       const name = playerPetNames.get(id) ?? 'this cat';
       const q = String(id).replace(/["\\]/g, '');
       confirmCard.ask({
@@ -2456,12 +2456,12 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       });
       return;
     }
-    if (e.target.dataset.action === 'unhide-player') {
-      cloud.unblockPlayer?.(e.target.dataset.playerId);
+    if (/** @type {HTMLElement} */ (e.target).dataset.action === 'unhide-player') {
+      cloud.unblockPlayer?.(/** @type {HTMLElement} */ (e.target).dataset.playerId);
       loadPlayerPets();
       return;
     }
-    if (e.target.id === 'friend-code-add') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'friend-code-add') {
       const input = root.querySelector('#friend-code-input');
       const prefix = normalizeFriendCode(input?.value ?? '');
       friendCodeError = null;
@@ -2491,7 +2491,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       render();
       return;
     }
-    if (e.target.id === 'friend-code-confirm') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'friend-code-confirm') {
       friendCodeBusy = true;
       render();
       try {
@@ -2530,7 +2530,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       render();
       return;
     }
-    if (e.target.id === 'friend-code-cancel') {
+    if (/** @type {HTMLElement} */ (e.target).id === 'friend-code-cancel') {
       friendCodeCandidate = null;
       render();
       return;
@@ -2538,8 +2538,8 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     // The My role card's taps are handled by its lazy chunk (src/ui/rolecard.js).
     if (openSheet === 'role' && rolecard?.click(e, { progression, state: progression.state, ui: roleUi, render: () => render(), changed: () => rooms?.retrackProfile?.() })) return;
     // The Cloud save sheet's own taps are handled by its lazy chunk (src/ui/catlogin.js).
-    if (/^(sync|catlogin)-(?!delete)/.test(e.target.id) && await (await loadCatlogin())?.click(e, cl, catApi)) return;
-    if (e.target.id === 'sync-delete-online') {
+    if (/^(sync|catlogin)-(?!delete)/.test(/** @type {HTMLElement} */ (e.target).id) && await (await loadCatlogin())?.click(e, cl, catApi)) return;
+    if (/** @type {HTMLElement} */ (e.target).id === 'sync-delete-online') {
       if (!onlineDelete?.available || cl.busy || onlineDeleteBlocked()) return;
       confirmCard.ask({
         ...onlineDeleteAsk(sync?.getCode?.() ?? null),
@@ -2561,8 +2561,8 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       });
       return;
     }
-    if (e.target.id === 'set-crash-upload' && settings) { settings.set('crashUpload', e.target.checked === true); onSettingsChange?.(); render(); return; }
-    if (e.target.closest?.('#set-crash-copy')) {
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-crash-upload' && settings) { settings.set('crashUpload', /** @type {HTMLElement} */ (e.target).checked === true); onSettingsChange?.(); render(); return; }
+    if (/** @type {HTMLElement} */ (e.target).closest?.('#set-crash-copy')) {
       // The report (sanitised, bounded) is read from this device's crash log, in its own small chunk.
       try {
         const m = await import('../crashlog.js');
@@ -2576,9 +2576,9 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       render();
       return;
     }
-    if (e.target.closest?.('#set-perf-show, #set-perf-copy, #set-perf-clear')) {
+    if (/** @type {HTMLElement} */ (e.target).closest?.('#set-perf-show, #set-perf-copy, #set-perf-clear')) {
       // The performance log is read from this device's own storage, in its own small chunk.
-      const id = e.target.closest('#set-perf-show, #set-perf-copy, #set-perf-clear').id;
+      const id = /** @type {HTMLElement} */ (e.target).closest('#set-perf-show, #set-perf-copy, #set-perf-clear').id;
       try {
         const m = await import('../perflog.js');
         const store = globalThis.localStorage;
@@ -2598,65 +2598,65 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       render();
       return;
     }
-    if (e.target.id === 'set-muted') {
-      settings.set('muted', e.target.checked);
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-muted') {
+      settings.set('muted', /** @type {HTMLElement} */ (e.target).checked);
       onSettingsChange?.();
       render();
       return;
     }
-    if (e.target.id === 'set-haptics') {
-      settings.set('haptics', e.target.checked);
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-haptics') {
+      settings.set('haptics', /** @type {HTMLElement} */ (e.target).checked);
       onSettingsChange?.();
       render();
       return;
     }
-    if (e.target.id === 'set-invert-y') {
-      settings.set('invertY', e.target.checked);
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-invert-y') {
+      settings.set('invertY', /** @type {HTMLElement} */ (e.target).checked);
       onSettingsChange?.();
       render();
       return;
     }
-    if (e.target.id === 'set-zoom-buttons') {
-      settings.set('zoomButtons', e.target.checked);
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-zoom-buttons') {
+      settings.set('zoomButtons', /** @type {HTMLElement} */ (e.target).checked);
       onSettingsChange?.();
       render();
       return;
     }
-    if (e.target.id === 'set-left-handed') {
-      settings.set('leftHanded', e.target.checked);
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-left-handed') {
+      settings.set('leftHanded', /** @type {HTMLElement} */ (e.target).checked);
       onSettingsChange?.();
       render();
       return;
     }
-    if (e.target.id === 'set-reduced-motion') {
-      settings.set('reducedMotion', e.target.checked);
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-reduced-motion') {
+      settings.set('reducedMotion', /** @type {HTMLElement} */ (e.target).checked);
       onSettingsChange?.();
       render();
       return;
     }
     // "Show tips": the hint lines on a walk (src/hints.js). Read live by the
     // walk, so there is nothing to push.
-    if (e.target.id === 'set-show-tips') {
-      settings.set('showTips', e.target.checked);
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-show-tips') {
+      settings.set('showTips', /** @type {HTMLElement} */ (e.target).checked);
       render();
       return;
     }
-    if (e.target.id === 'set-hide-chat') {
-      settings.set('hideChat', e.target.checked);
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-hide-chat') {
+      settings.set('hideChat', /** @type {HTMLElement} */ (e.target).checked);
       onSettingsChange?.();
       render();
       return;
     }
     // TV mode: the chunk loads (or leaves) live, no reload. A failed load puts
     // the switch back off through refresh() (main.js).
-    if (e.target.id === 'set-tv-mode') {
-      settings.set('tvMode', e.target.checked);
-      onTvChange?.(!!e.target.checked);
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-tv-mode') {
+      settings.set('tvMode', /** @type {HTMLElement} */ (e.target).checked);
+      onTvChange?.(!!/** @type {HTMLElement} */ (e.target).checked);
       render();
       return;
     }
-    if (e.target.id === 'set-perf-readout') {
-      settings.set('perfReadout', e.target.checked);
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-perf-readout') {
+      settings.set('perfReadout', /** @type {HTMLElement} */ (e.target).checked);
       onSettingsChange?.();
       render();
       return;
@@ -2667,7 +2667,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // box and button are disabled, so a second submit cannot return the first
   // result. A thrown error reads as the kind 'unsupported' line.
   root.addEventListener('submit', async (e) => {
-    if (!e.target.classList || !e.target.classList.contains('redeem-form')) return;
+    if (!/** @type {HTMLElement} */ (e.target).classList || !/** @type {HTMLElement} */ (e.target).classList.contains('redeem-form')) return;
     e.preventDefault();
     if (redeemBusy) return;
     // The tap that may open a birthday: sound may start now, not after the hash.
@@ -2706,27 +2706,27 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   root.addEventListener('input', (e) => {
     if (dressing?.handleInput(e)) return;
     if (catlogin?.typing(e.target, cl, catApi)) return;
-    if (e.target.id === 'redeem-input') {
-      redeemText = e.target.value;
+    if (/** @type {HTMLElement} */ (e.target).id === 'redeem-input') {
+      redeemText = /** @type {HTMLElement} */ (e.target).value;
       return;
     }
-    if (e.target.id === 'wt-join-code') {
-      joinCodeDraft = String(e.target.value ?? '').slice(0, 4);
+    if (/** @type {HTMLElement} */ (e.target).id === 'wt-join-code') {
+      joinCodeDraft = String(/** @type {HTMLElement} */ (e.target).value ?? '').slice(0, 4);
       return;
     }
     // The pairing code box: uppercase, invite characters only, 6 at most. The
     // draft is kept so a re-render does not lose it; the box is only written
     // to when cleaning changed something, to leave the cursor alone otherwise.
-    if (e.target.id === 'colony-pair-code') {
-      pairCode = sanitizeInviteCode(e.target.value);
-      if (e.target.value !== pairCode) e.target.value = pairCode;
+    if (/** @type {HTMLElement} */ (e.target).id === 'colony-pair-code') {
+      pairCode = sanitizeInviteCode(/** @type {HTMLElement} */ (e.target).value);
+      if (/** @type {HTMLElement} */ (e.target).value !== pairCode) /** @type {HTMLElement} */ (e.target).value = pairCode;
       return;
     }
     if (!settings) return;
     // Looks only: the pink fill under a Settings slider follows the thumb.
     if (e.target.classList?.contains('settings-range')) e.target.style.setProperty('--fill', `${e.target.value}%`);
-    if (e.target.id === 'set-volume') {
-      const vol = Number(e.target.value) / 100;
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-volume') {
+      const vol = Number(/** @type {HTMLElement} */ (e.target).value) / 100;
       settings.set('volume', vol);
       onSettingsChange?.();
       const label = root.querySelector('#set-volume-value');
@@ -2735,8 +2735,8 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     }
     // Music slider: same dedicated-'input'-listener pattern as the volume
     // slider above (live updates + label patch, no full render() mid-drag).
-    if (e.target.id === 'set-music-volume') {
-      const vol = Number(e.target.value) / 100;
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-music-volume') {
+      const vol = Number(/** @type {HTMLElement} */ (e.target).value) / 100;
       settings.set('musicVolume', vol);
       onSettingsChange?.();
       const label = root.querySelector('#set-music-volume-value');
@@ -2750,36 +2750,36 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // this setting at walk start (Task 5), so this never applies live — just
   // persist it and re-render to reflect the chosen value.
   root.addEventListener('change', (e) => {
-    if (e.target.id === 'dusk-toggle') { duskWanted = e.target.checked; return; }
-    if (e.target.id === 'set-quality' && settings) {
-      settings.set('quality', e.target.value);
+    if (/** @type {HTMLElement} */ (e.target).id === 'dusk-toggle') { duskWanted = /** @type {HTMLElement} */ (e.target).checked; return; }
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-quality' && settings) {
+      settings.set('quality', /** @type {HTMLElement} */ (e.target).value);
       onSettingsChange?.();
       render();
       return;
     }
-    if (e.target.id === 'set-couch') { settings.set('couchMode', e.target.value === 'On'); onSettingsChange?.(); return; }
-    if (e.target.id === 'set-holiday' && settings) { settings.set('holidayDecor', e.target.value); onSettingsChange?.(); render(); return; }
-    if (e.target.id === 'set-map-mode') {
-      progression.setMapMode(e.target.value);
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-couch') { settings.set('couchMode', /** @type {HTMLElement} */ (e.target).value === 'On'); onSettingsChange?.(); return; }
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-holiday' && settings) { settings.set('holidayDecor', /** @type {HTMLElement} */ (e.target).value); onSettingsChange?.(); render(); return; }
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-map-mode') {
+      progression.setMapMode(/** @type {HTMLElement} */ (e.target).value);
       render();
       return;
     }
-    if (e.target.id === 'set-family-words') {
-      progression.setWordSet(e.target.checked ? 'on' : 'off');
+    if (/** @type {HTMLElement} */ (e.target).id === 'set-family-words') {
+      progression.setWordSet(/** @type {HTMLElement} */ (e.target).checked ? 'on' : 'off');
       onWordsChange?.();
       render();
       return;
     }
     // Trade pickers: remember the choice so a re-render (a poll, a sync) keeps it.
-    if (e.target.matches && e.target.matches('[data-trade-give]')) { tradeGive = e.target.value; return; }
-    if (e.target.matches && e.target.matches('[data-trade-want]')) { tradeWant = e.target.value; return; }
+    if (/** @type {HTMLElement} */ (e.target).matches && /** @type {HTMLElement} */ (e.target).matches('[data-trade-give]')) { tradeGive = /** @type {HTMLElement} */ (e.target).value; return; }
+    if (/** @type {HTMLElement} */ (e.target).matches && /** @type {HTMLElement} */ (e.target).matches('[data-trade-want]')) { tradeWant = /** @type {HTMLElement} */ (e.target).value; return; }
     // Colony dressing: a finder gives one of their cats an accessory they own
     // ("" = nothing). colonySync.dress does the save and, when paired, the
     // push; its onChange re-renders the home base (main.js wires that to
     // refresh()), and a bad item is refused there, not here.
-    const dressCat = e.target.dataset.colonyDress;
+    const dressCat = /** @type {HTMLElement} */ (e.target).dataset.colonyDress;
     if (dressCat) {
-      Promise.resolve(colonySync?.dress(dressCat, e.target.value || null))
+      Promise.resolve(colonySync?.dress(dressCat, /** @type {HTMLElement} */ (e.target).value || null))
         .then((r) => { if (r && !r.ok) render(); }, () => render()); // a refusal puts the select back
     }
   });

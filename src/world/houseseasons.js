@@ -25,7 +25,7 @@ const bump = (x) => { const c = x < 0 ? 0 : x > 1 ? 1 : x; return Math.sin(c * M
 export function inKitchen(cat) { const k = TALES.kitchen; return !!cat && cat.y < k.maxY && cat.x >= k.minX && cat.x <= k.maxX && cat.z >= k.minZ && cat.z <= k.maxZ; }
 
 /** createHouseTales({ audio, reducedMotion, rainy, dayKey, mood, voice }) -> { out: { puzzle, gust }, update(dt, cat), visits }. `mood`: housemood's live out (a storm night keeps its own thunder). */
-export function createHouseTales({ audio = null, reducedMotion = false, rainy = false, dayKey = 0, mood = null, voice = null } = {}) {
+export function createHouseTales({ audio = null, reducedMotion = false, rainy = false, dayKey = 0, mood = null, voice = null } = /** @type {any} */ ({})) {
   const out = { puzzle: 0, gust: 1 };
   let clock = 0, inside = false, away = TALES.leaveGap, visits = 0, nextGust = TALES.gustEvery * (0.5 + hash01(dayKey, 3, 0x9a1)), gustAt = -1, nextThunder = TALES.thunderFirst + 30 * hash01(dayKey, 4, 0x9a2), strikes = 0;
   const say = (fn) => { try { fn(); } catch { /* the walk's audio only, and optional */ } };

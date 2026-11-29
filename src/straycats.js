@@ -146,7 +146,7 @@ export { friendRungs };
 //
 // With charmer=false this reproduces recordGreet's 1/3/6 return values
 // exactly, one greet at a time; test/straycats.test.js pins that.
-export function friendRungCrossed(before, after, { charmer = false } = {}) {
+export function friendRungCrossed(before, after, { charmer = false } = /** @type {any} */ ({})) {
   if (!(after > before)) return null;
   const rungs = friendRungs(charmer);
   for (const level of ['best', 'friend', 'met']) {
@@ -509,7 +509,7 @@ export function capStrayCount(cap, n, tierStrays) {
 export function createStrayCats(scene, area, count = 3, rng = Math.random, {
   grudges = [], roomSeed, colonyCats = [], excludeNames = [], extras = [], reducedMotion = false, collarFor = () => null, colonyAvoid = [],
   ground = groundOf(area), homes = [],
-} = {}) {
+} = /** @type {any} */ ({})) {
   const strays = [];
   // An area record with `strays: false` (the Rooftops) has no cats at all: no
   // loners, no colony cats, no visitor. walk.js also asks for none; this is
@@ -838,7 +838,7 @@ export function createStrayCats(scene, area, count = 3, rng = Math.random, {
     //     so far, so a rule that reads the save is not run 22 times a frame
     //     for cats across the map. Same answer as asking it first, because it
     //     only ever removes a cat.
-    nearest(pos, maxDist, { ungreetedOnly = false, crossOnly = false, excludeCross = false, promptable = false, where = null } = {}) {
+    nearest(pos, maxDist, { ungreetedOnly = false, crossOnly = false, excludeCross = false, promptable = false, where = null } = /** @type {any} */ ({})) {
       let best = null;
       let bestD = maxDist;
       for (const s of strays) {
@@ -926,7 +926,7 @@ export function createStrayCats(scene, area, count = 3, rng = Math.random, {
     // paid out its one friendship award, and a meow that could set it would
     // turn Far Call into a greet vector that out-farms walking up to the cat.
     // Nothing here awards, greets, or increments anything.
-    reactToMeow(pos, { far = false } = {}) {
+    reactToMeow(pos, { far = false } = /** @type {any} */ ({})) {
       const reach = far ? FAR_CALL_RADIUS : MEOW_RADIUS;
       let count = 0;
       for (const s of strays) {

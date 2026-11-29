@@ -64,7 +64,7 @@ export function startRest(kind) {
 // is due. `stirred` is anything that moves the cat — a nap or a sip ends the
 // moment it is true, so nothing can keep a cat lying there. A NaN or negative
 // dt winds nothing. Never throws.
-export function tickRest(rest, dt, { stirred = false } = {}) {
+export function tickRest(rest, dt, { stirred = false } = /** @type {any} */ ({})) {
   if (!rest || !isRestKind(rest.kind)) return { rest: null, purr: false };
   if (stirred) return { rest: null, purr: false };
   const step = dt > 0 ? dt : 0;
@@ -244,7 +244,7 @@ const lookOf = (r) => (typeof r.id === 'string' && Object.hasOwn(REST_LOOKS, r.i
 // that is not an array, and any entry without a rest kind or a finite
 // position, is skipped: never a throw.
 // Gorge part 1: a rest's floor is metres above `ground` there (R4).
-export function createRests(scene, rests, { ground = FLAT_GROUND } = {}) {
+export function createRests(scene, rests, { ground = FLAT_GROUND } = /** @type {any} */ ({})) {
   const list = [];
   const colliders = [];
   const added = []; // everything this put in the scene, to take back out

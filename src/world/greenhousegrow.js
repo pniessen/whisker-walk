@@ -76,7 +76,7 @@ function pointsOf(n, map, key, size) {
   return { pos, col, sz, geo, mat, points };
 }
 
-export function createGrow({ scene, reducedMotion = false, lite = false, visits = 0 } = {}) {
+export function createGrow({ scene, reducedMotion = false, lite = false, visits = 0 } = /** @type {any} */ ({})) {
   const NB = lite ? 12 : BUDS, NR = lite ? 1 : RINGS, NP = lite ? 24 : PRINTS;
   const nDots = NB + VINE + SPROUTS + NR * RING_DOTS + 1;
   const sprite = dotSprite(), paw = pawSprite();

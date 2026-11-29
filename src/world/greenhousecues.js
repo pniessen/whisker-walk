@@ -31,7 +31,7 @@ function column(p, y0, n, salt) {
 }
 
 // createFindCues({ scene, ground, quality, reducedMotion }) -> { mesh, update(t), setFound(ids), dispose() }
-export function createFindCues({ scene, ground = { y: () => 0 }, quality = 'high', reducedMotion = false, ids } = {}) {
+export function createFindCues({ scene, ground = { y: () => 0 }, quality = 'high', reducedMotion = false, ids } = /** @type {any} */ ({})) {
   const all = ids ?? Object.keys(GREENHOUSE_FIND_ZONES);
   const per = quality === 'low' ? 3 : 6;
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false, fog: false });

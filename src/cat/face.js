@@ -415,7 +415,7 @@ export const SHELL_EAR = Object.freeze({
   rows: 4, cols: 6, simpleRows: 3, simpleCols: 2,
   tuft: Object.freeze({ from: 0.74, len: 0.2, back: 0.12, shade: 0.55 }), // in ear heights
 });
-export function shellEarGeometry(r, h, { simple = false, tuft = false, backShade = 0.7, pink = ONE } = {}) {
+export function shellEarGeometry(r, h, { simple = false, tuft = false, backShade = 0.7, pink = ONE } = /** @type {any} */ ({})) {
   const E = SHELL_EAR, sp = soup();
   const N = simple ? E.simpleRows : E.rows, M = simple ? E.simpleCols : E.cols;
   const w = r * E.width;

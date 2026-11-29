@@ -20,7 +20,7 @@ const MIDDLE_C = 261.6256;
 // birthdayTune({ beat, octave }) -> [{ at, freq, dur }]: when each note starts
 // (seconds from now), its pitch (Hz) and how long it rings. beat is one
 // quarter note; 0.44 s puts the whole song at about 11.5 s.
-export function birthdayTune({ beat = 0.44, octave = 1 } = {}) {
+export function birthdayTune({ beat = 0.44, octave = 1 } = /** @type {any} */ ({})) {
   const out = [];
   let t = 0;
   for (const [semi, beats] of HAPPY_BIRTHDAY) {

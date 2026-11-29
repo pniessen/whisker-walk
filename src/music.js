@@ -39,7 +39,7 @@ function shuffled(rng, arr) {
 // scale. `rng` is caller-owned (mulberry32 in practice) so the same seed
 // always yields the same phrase — createMusic derives a fresh rng per
 // phrase from mulberry32(seed + phraseIndex).
-export function composePhrase(rng, { mood = 'day', area, lib } = {}) {
+export function composePhrase(rng, { mood = 'day', area, lib } = /** @type {any} */ ({})) {
   const root = ROOTS[mood] ?? ROOTS.day;
   // A themed area (musicthemes.js, loaded on first use so start-up stays small; `lib` is that module) composes its own phrase; no theme (the
   // neighborhood, an unknown id, no area) falls through to the original.
@@ -269,7 +269,7 @@ export function createMusic(getCtx, getMaster) {
     // `pendingStart` preserved. External callers (main.js at walk end)
     // default to clearing it, so a later volume tweak made outside a walk
     // (e.g. at homebase) doesn't resurrect a finished walk's song.
-    stop({ keepPending = false } = {}) {
+    stop({ keepPending = false } = /** @type {any} */ ({})) {
       startToken++;
       if (intervalId) { clearInterval(intervalId); intervalId = null; }
       killPad();

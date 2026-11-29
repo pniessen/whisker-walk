@@ -36,7 +36,7 @@ export const meowEnv = (s) => (s < 0 ? 0 : sstep(s / 0.35) * (1 - sstep((s - 1.2
 
 export const voicePoints = (rung) => Array.from({ length: CV.pool[rung] }, (_x, i) => ({ kind: 'cv', i }));
 
-export function createCrystalVoice({ scene, decor = null, audio = null, tier = null, reducedMotion = false } = {}) {
+export function createCrystalVoice({ scene, decor = null, audio = null, tier = null, reducedMotion = false } = /** @type {any} */ ({})) {
   const rung = tier && tier.rung >= 5 ? 'lite' : tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3) ? 'low' : 'high';
   const N = CV.pool[rung]; const K = CV.scale[rung]; const U = decor?.uniforms;
   const sites = planBeauty2('high').hero.map((h) => ({ x: h.x, z: h.z, s: h.s, hue: h.hue, top: crystalY(h.x, h.z) + 1.6 + h.s * 1.3 }));

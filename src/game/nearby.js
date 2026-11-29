@@ -83,7 +83,7 @@ export function pickBridge(win = globalThis) {
 // a name passes the check a pet name does (letters, spaces and hyphens: no
 // markup can get through it), one row per code, and a short list. This
 // device's own room is dropped. Never throws.
-export function sanitizeNearby(raw, { ownCode = null, validName = validPetName, max = MAX_NEARBY } = {}) {
+export function sanitizeNearby(raw, { ownCode = null, validName = validPetName, max = MAX_NEARBY } = /** @type {any} */ ({})) {
   const out = [];
   let list;
   try { list = raw && typeof raw === 'object' ? raw.rooms : null; } catch { return out; }
@@ -123,7 +123,7 @@ export function createNearby({
   getName = () => null,
   validName = validPetName,
   onlineAllowed = () => false,
-} = {}) {
+} = /** @type {any} */ ({})) {
   const available = !!bridge && typeof bridge.postMessage === 'function';
   let screen = 'hidden';
   let visible = true;

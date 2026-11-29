@@ -48,7 +48,7 @@ export function wandererFor(areaId, ymd, colonyNames = []) {
 
 // A colony walk is partner-only, so the colony is shared; off one the roll
 // reads only the date and the area, so every co-walker agrees.
-export function walkWanderer(state, areaId, { ymd, colonyWalk, isDen } = {}) {
+export function walkWanderer(state, areaId, { ymd, colonyWalk, isDen } = /** @type {any} */ ({})) {
   if (isDen) return null;
   const cats = state?.colony?.cats;
   const names = colonyWalk && Array.isArray(cats) ? cats.map((c) => c?.name) : [];

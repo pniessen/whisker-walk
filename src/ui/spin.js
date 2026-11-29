@@ -7,7 +7,7 @@ const WINDOW_MS = 80;
 const MAX_SPEED = 20; // rad/s, so a wild flick can't whirl the cat forever
 const STOP_SPEED = 0.01; // rad/s
 
-export function createSpin({ radPerPx = 0.012, friction = 4, rest = -0.45 } = {}) {
+export function createSpin({ radPerPx = 0.012, friction = 4, rest = -0.45 } = /** @type {any} */ ({})) {
   let angle = rest;
   let lastX = 0;
   let holding = false;

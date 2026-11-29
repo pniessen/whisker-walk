@@ -35,7 +35,7 @@ export function countUp(root, {
   raf = globalThis.requestAnimationFrame,
   now = () => performance.now(),
   ms = 900,
-} = {}) {
+} = /** @type {any} */ ({})) {
   const items = [...(root?.querySelectorAll?.('[data-count]') ?? [])].map((el) => ({
     el, n: Number(el.dataset.count) || 0, suffix: el.dataset.suffix ?? '',
   }));
@@ -55,7 +55,7 @@ export function countUp(root, {
 
 // A new best walk gets a shower of confetti, the same every time for the
 // same score. None under reduced motion.
-export function bestWalkConfetti(earned, { reduced = false } = {}) {
+export function bestWalkConfetti(earned, { reduced = false } = /** @type {any} */ ({})) {
   if (reduced) return '';
   return confettiHtml(0, mulberry32(seedFromCode(`best-walk-${earned}`)), 40);
 }

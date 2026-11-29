@@ -39,7 +39,7 @@ export function noteReefFind(id, { log, progression }) {
 
 // findAt(spot, zones, { all }) -> id | null. spot = { x, z, still }: her paws on the seabed and how long she has stood still (s). The first find that
 // matches wins, in REEF_FIND_IDS order; a zone with `active: false` is skipped unless `all` (the tests). Pure.
-export function findAt(spot, zones = REEF_FIND_ZONES, { all = false } = {}) {
+export function findAt(spot, zones = REEF_FIND_ZONES, { all = false } = /** @type {any} */ ({})) {
   if (!spot) return null;
   for (const id of REEF_FIND_IDS) {
     for (const z of zones[id] ?? []) {

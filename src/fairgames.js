@@ -110,7 +110,7 @@ const TIN_ORDER = Object.freeze([5, 4, 3, 2, 1, 0]);
 //   { type: 'wisp' }  { type: 'juggler-drop' }  { type: 'ball-thud' }  { type: 'ball-bat' }
 //   { type: 'balloon-caught', x, z }
 // =============================================================================
-export function createFairGames(area, { seed = 'fair-games' } = {}) {
+export function createFairGames(area, { seed = 'fair-games' } = /** @type {any} */ ({})) {
   const rng = mulberry32(seedFromCode(String(seed)));
   const A = area.anchors;
   const colliders = area.colliders ?? [];

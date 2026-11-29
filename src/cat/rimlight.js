@@ -106,7 +106,7 @@ const shared = {
 // Called once per walk from the walk's lighting block, after dusk is resolved
 // (and after setTextureTier, which the walk calls before it builds anything).
 // `fur` forces the grain on or off; left out, the walk's tier decides.
-export function setCatRimLight({ dusk = false, fur } = {}) {
+export function setCatRimLight({ dusk = false, fur } = /** @type {any} */ ({})) {
   shared.catRimGain.value = dusk ? RIM.dusk : 1;
   shared.catRimCool.value = dusk ? RIM.duskCool : 0;
   shared.catFurOn.value = (fur ?? getTextureTier() !== 'low') ? 1 : 0;
@@ -255,7 +255,7 @@ const noRender = THREE.Material.prototype.onBeforeRender;
 // Idempotent: a material already given a rim is left alone. Only
 // MeshStandardMaterial (litMaterial) is touched; lines, eyes etc. are never
 // passed in.
-export function addCatRim(materials, { dark = false, scale = 1 } = {}) {
+export function addCatRim(materials, { dark = false, scale = 1 } = /** @type {any} */ ({})) {
   const strength = (dark ? RIM.dark : RIM.light) * scale;
   for (const m of materials) {
     if (!m?.isMeshStandardMaterial || m.userData.catRim) continue;

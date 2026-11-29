@@ -556,7 +556,7 @@ export function applySky(scene, top, horizon) {
 // per-vertex hash01 input is the plane's real world (x, z), matching the
 // rest of this file's convention (tree/wind hashing always keys off world
 // position, never local mesh-space coordinates).
-export function ground(size, color, { surface } = {}) {
+export function ground(size, color, { surface } = /** @type {any} */ ({})) {
   const segs = segsFor(size);
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(size, size, segs, segs),
@@ -579,7 +579,7 @@ export function ground(size, color, { surface } = {}) {
 // plane's, and its macro patches are the same field (the main plane's own
 // wavelength), so the join cannot be seen. The caller wraps this in
 // withLocalUuids and tints it as it tinted the main plane.
-export function groundPatch(main, rect, { surface } = {}) {
+export function groundPatch(main, rect, { surface } = /** @type {any} */ ({})) {
   const size = main.geometry.parameters.width;
   const step = size / segsFor(size);
   const w = rect.maxX - rect.minX;
@@ -618,7 +618,7 @@ export function groundPatch(main, rect, { surface } = {}) {
 // walk.js's wet/dusk lists and the water/grass/gorge tests all read 'path'
 // meshes. It makes exactly the same Three objects as a visible strip, so the
 // Math.random draw count is identical either way.
-export function path(x1, z1, x2, z2, w = 2, { surface, color = 0xcbb8a0, footprint = false } = {}) {
+export function path(x1, z1, x2, z2, w = 2, { surface, color = 0xcbb8a0, footprint = false } = /** @type {any} */ ({})) {
   const len = Math.hypot(x2 - x1, z2 - z1);
   // Segmented along both axes — see segsFor()/GROUND-PLANE MACRO VARIATION
   // further down this file. Width gets at most a handful of segments (paths run 1-5m
@@ -785,7 +785,7 @@ export function pieceKit(colored) {
     parts.push(geo);
   };
   return {
-    box(w, h, d, x, y, z, hex, { rz = 0, turn = 0 } = {}) {
+    box(w, h, d, x, y, z, hex, { rz = 0, turn = 0 } = /** @type {any} */ ({})) {
       const geo = new THREE.BoxGeometry(w, h, d);
       if (rz) geo.rotateZ(rz);
       geo.translate(x, y, z);
@@ -1228,7 +1228,7 @@ function irregularLobe(x, z, radius, salt, detail = 1) {
 // that could in principle share an (x, z) don't also land on the same
 // "random" shape by coincidence — cheap hygiene, never actually load-bearing
 // in this game's placement data.
-export function blobGeometry(x, z, radius, { lobes = 1, saltBase = 0 } = {}) {
+export function blobGeometry(x, z, radius, { lobes = 1, saltBase = 0 } = /** @type {any} */ ({})) {
   // Primary lobe carries the detail (80 faces, detail 1) since it defines
   // most of the silhouette and needs enough vertices for the displacement
   // above to read as an irregular hull rather than a regular one nudged
@@ -2223,7 +2223,7 @@ function mound(r, ht, faceColor, h) {
 
 // An open cone (a sapling, a pine's tier): n side faces, its
 // apex leaning by (lx, lz). Base ring at local y `y0`.
-function cone(r, ht, n, faceColor, { y0 = 0, lx = 0, lz = 0, a0 = 0 } = {}) {
+function cone(r, ht, n, faceColor, { y0 = 0, lx = 0, lz = 0, a0 = 0 } = /** @type {any} */ ({})) {
   const base = ringPts(n, r, y0, a0);
   const apex = [lx, y0 + ht, lz];
   const tris = base.map((p, i) => [p, base[(i + 1) % n], apex]);
@@ -2295,7 +2295,7 @@ function wallBlock(L, d0, d1, hMid, greyLo, greyHi, cap, h) {
 // A square beam of width w from point a to point b (local [x, y, z]), its
 // four sides and a cap at b (the foot end is sunk or out of sight): 10
 // triangles in one colour, wound out from its own middle.
-function beam(a, b, w, col, { capA = false } = {}) {
+function beam(a, b, w, col, { capA = false } = /** @type {any} */ ({})) {
   const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
   const up = Math.abs(d.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
   const u = new THREE.Vector3().crossVectors(d, up).normalize().multiplyScalar(w / 2);
@@ -2469,7 +2469,7 @@ function buildEdge(out, edge, salt, avoid, groundAt) {
   // soft.c in the piece's frame): a hedge's clipped top and a scrub mound
   // read as leafy masses instead of green prisms. The mesh then shades from
   // these normals (see edgeMesh).
-  const place = (g0, x, z, yaw, r, { gate = false, soft = null } = {}) => {
+  const place = (g0, x, z, yaw, r, { gate = false, soft = null } = /** @type {any} */ ({})) => {
     const g = edgePart(g0);
     g.computeVertexNormals(); // non-indexed: flat
     if (soft) softenFoliageNormals(g, soft.s, soft.r, soft.c);
@@ -2920,7 +2920,7 @@ export function horizonBand({
   shoreLip = null,
   rect = null,
   windowGap = 1,
-} = {}) {
+} = /** @type {any} */ ({})) {
   // Bigger areas: `rect` ({ cx, cz, ex, ez }, see rectAt) rings a rectangle
   // instead of the square. Hills only so far (the River's): a skyline or
   // rooftops would need their blocks placed the same way.
@@ -3680,7 +3680,7 @@ export function billboard(x, z, rotY = 0, title = 'THE DAD SHOW', subtitle = 'no
 // different densities on top of each other, the one way to make a tiled
 // surface look like a mistake. That is why the Docks' two sidewalks use
 // 'flagstone' instead (Stream 4 round two): big slabs, not a second grid.
-export function sidewalk(x1, z1, x2, z2, w = 1.2, { surface, color = 0xd8d0c0 } = {}) {
+export function sidewalk(x1, z1, x2, z2, w = 1.2, { surface, color = 0xd8d0c0 } = /** @type {any} */ ({})) {
   // a lighter strip beside a street — reuses path() geometry with pavement color
   const len = Math.hypot(x2 - x1, z2 - z1);
   // Segmented the same way path() is — see its comment and segsFor() above.
@@ -3753,7 +3753,7 @@ export function bike(x, z, rotY = 0) {
 // dock timber, the neighborhood's and the seaside's are whatever they already
 // were, and neither should have to change for the other. Pass `undefined` for
 // `color` to keep the default while still reaching the options object.
-export function platform(x, z, yTop, yBottom = 0, size = 1.2, color = 0xc8a678, { surface } = {}) {
+export function platform(x, z, yTop, yBottom = 0, size = 1.2, color = 0xc8a678, { surface } = /** @type {any} */ ({})) {
   const h = yTop - yBottom;
   const m = surface ? surfBox(size, h, size, color, surface) : box(size, h, size, color);
   m.position.set(x, yBottom + h / 2, z);
@@ -4764,7 +4764,7 @@ function logTrunkGeometry(len, sec, seed) {
 // higher and lower, so stones that overlap never fight for the same pixels)
 // and sides (an octagon by default; a rounder stone's dry edge sits closer to
 // its drawn edge, which matters when a deck has to match what is drawn).
-export function steppingStones(x1, z1, x2, z2, n = 5, { rMin = 0.38, rMax = 0.52, jitter = 0.3, stagger = 0, sides = 8 } = {}) {
+export function steppingStones(x1, z1, x2, z2, n = 5, { rMin = 0.38, rMax = 0.52, jitter = 0.3, stagger = 0, sides = 8 } = /** @type {any} */ ({})) {
   const geoms = [];
   for (let i = 0; i < n; i++) {
     const f = n === 1 ? 0.5 : i / (n - 1);
@@ -4847,7 +4847,7 @@ export function fallenLog(x, z, length, yaw) {
 // geometry, widest at the foot (radius r, the same r a collider would use) and
 // narrowing to a top at height h. A real solid a cat climbs, so unlike the
 // beds it casts a shadow.
-export function tor(x, z, { r = 1.2, h = 1.2, seed = 0 } = {}) {
+export function tor(x, z, { r = 1.2, h = 1.2, seed = 0 } = /** @type {any} */ ({})) {
   // [radius share, bottom share of h, height share of h, sideways drift in r]
   const blocks = [[1, 0, 0.5, 0], [0.7, 0.35, 0.45, 0.15], [0.5, 0.65, 0.35, 0.12]];
   const geoms = blocks.map(([rs, bottom, tall, drift], i) => {

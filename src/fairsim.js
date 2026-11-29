@@ -143,7 +143,7 @@ const FAN_AHEAD = 7; // the first seven: straight on, and up to 67.5 degrees eit
 //   area   src/world/fair.js's record: rides, anchors, colliders, bounds, waters, perches.
 // Read once, while the models stand as they were built (the horses' places,
 // the gondolas' angles); nothing of the models is kept but numbers.
-export function createFairSim(area, { reducedMotion = false } = {}) {
+export function createFairSim(area, { reducedMotion = false } = /** @type {any} */ ({})) {
   const R = area.rides;
   const seats = [];
   const angles = { boat: 0, mgr: 0, mgrDrum: 0, mgrBob: new Float64Array(R.merryGoRound.horses.length), wheel: 0, cups: 0, cupSpin: 0 };

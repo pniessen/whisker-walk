@@ -67,7 +67,7 @@ export function balloonsHtml(since = 0) {
 // balloons in the hero stage (again after every render, which rebuilds it);
 // unmount() takes them away; burst(line?) throws confetti over the whole
 // screen, with an optional big line in the middle.
-export function createHomeParty({ doc = globalThis.document, reduced = () => false } = {}) {
+export function createHomeParty({ doc = globalThis.document, reduced = () => false } = /** @type {any} */ ({})) {
   const t0 = Date.now();
   let burstEl = null;
   let burstTimer = null;

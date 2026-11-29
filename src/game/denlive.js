@@ -52,7 +52,7 @@ function free(object3d) {
  * True when the running den changed. False (and nothing touched) when this is
  * not a den walk, the spot is unknown, or that piece is already there.
  */
-export function applyDenSpot(session, spotId, itemId, { player } = {}) {
+export function applyDenSpot(session, spotId, itemId, { player } = /** @type {any} */ ({})) {
   const furniture = session?.areaData?.furniture;
   if (!furniture || typeof furniture.place !== 'function') return false;
   const { added, removed, removedPerches } = furniture.place(spotId, itemId ?? null, { prepare: mergeOne });

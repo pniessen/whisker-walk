@@ -612,7 +612,7 @@ function mesh(id, geo, side) {
 // wing mesh (userData.wing -1 | 1 and userData.hinge { point, dir, low } in
 // the pivot's body-scaled frame, for animator.js's flutter). Every mesh has
 // userData.backItem = id.
-export function buildBackItem(id, { bodyScale = TORSO.SCALE, cover = 'fur', simple = false } = {}) {
+export function buildBackItem(id, { bodyScale = TORSO.SCALE, cover = 'fur', simple = false } = /** @type {any} */ ({})) {
   const fx = bodyScale[0] / TORSO.SCALE[0];
   const opts = { bodyScale, cover, simple, fx };
   if (id === 'backpack') return backpack(opts).map((g) => mesh(id, g));
@@ -778,7 +778,7 @@ function drawstring(side, [top, bottom], bodyScale, simple) {
 
 // The hood's geometry, body-local: its scoop over `dir` and the drawstrings,
 // if any.
-export function hoodGeometry(color, { bodyScale = TORSO.SCALE, simple = false, drawstrings = false, dir = HOOD.dir, flat = 1, trim } = {}) {
+export function hoodGeometry(color, { bodyScale = TORSO.SCALE, simple = false, drawstrings = false, dir = HOOD.dir, flat = 1, trim } = /** @type {any} */ ({})) {
   const scoop = hoodScoop(color, simple, trim);
   // pressed flat, the scoop's underside sits at y >= -flat·H; lift it onto 0
   let low = Infinity;
@@ -819,7 +819,7 @@ export function hoodGeometry(color, { bodyScale = TORSO.SCALE, simple = false, d
 // With a back item on (`tuck`), the spot it slides to is under the backpack
 // or jetpack, behind the wings' roots, so as it slides it is also pressed
 // flat (height × 1 → HOOD.tuck), tucked under the pack like a patch of coat.
-export function buildHood(color, { bodyScale = TORSO.SCALE, simple = false, drawstrings = false, tuck = false, trim } = {}) {
+export function buildHood(color, { bodyScale = TORSO.SCALE, simple = false, drawstrings = false, tuck = false, trim } = /** @type {any} */ ({})) {
   const opts = { bodyScale, simple, drawstrings, trim };
   const geo = hoodGeometry(color, { ...opts, dir: HOOD.dir });
   const a = geo.attributes.position.array, targets = [];

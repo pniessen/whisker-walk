@@ -377,7 +377,7 @@ async function realSelect(client, table, filterType, ...args) {
  * the realtime co-walk transport reuse one connection instead of each
  * creating their own.
  */
-export function createLiveCloud(url, key, { getSecret } = {}) {
+export function createLiveCloud(url, key, { getSecret } = /** @type {any} */ ({})) {
   // The private family build never goes online: no client is made, every call answers as an empty server.
   if (IS_FAMILY) return createCloud({ rpc: async () => null, select: async () => [], getSecret });
   return createCloud({

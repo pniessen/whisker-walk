@@ -77,7 +77,7 @@ export function usageRows(usage) {
 
 // The grown-ups' readout in Game settings. `walks` is the save's own count of
 // finished walks; `visits` its count of game opens. All numbers, no free text.
-export function usageHtml(usage, { visits = 0, walks = 0 } = {}) {
+export function usageHtml(usage, { visits = 0, walks = 0 } = /** @type {any} */ ({})) {
   const v = whole(visits);
   const rows = usageRows(usage).map((r) => `
             <tr${r.n === 0 ? ' class="never"' : ''}><th scope="row">${r.name}</th><td>${r.n}</td><td>${r.n === 0 ? 'never' : r.last > 0 ? `visit ${r.last}` : '–'}</td></tr>`).join('');

@@ -128,7 +128,7 @@ const PETAL_COLOURS = [0xf8c8d8, 0xffffff, 0xf3a8c2, 0xfde6ee, 0xf8e08a];
 const BF_COLOURS = [0xf3a8c2, 0xf8d84a, 0xb8a0e8, 0xffffff];
 
 // createCreatures(scene, { reducedMotion, tier }) -> { points, update(dt, t, catPos, o), arrive(t), dispose() } | null
-export function createCreatures(scene, { reducedMotion = false, tier = null } = {}) {
+export function createCreatures(scene, { reducedMotion = false, tier = null } = /** @type {any} */ ({})) {
   if (!scene) return null;
   const lite = rungLite(tier);
   const N = CREATURE_COUNT;
@@ -293,7 +293,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
     },
     get arrived() { return arrived; },
     // part: 0 morning .. 1 evening; tone: the day's tone (vec3) for the sprites' colour
-    update(dt, t, catPos = null, { part = 0.3, tone = null, dusk = false } = {}) {
+    update(dt, t, catPos = null, { part = 0.3, tone = null, dusk = false } = /** @type {any} */ ({})) {
       if (tone) mat.uniforms.uTone.value.set(tone.x, tone.y, tone.z);
       if (!lowFx) {
         // the cat on the crates: breathes asleep, stretches when she passes, then settles again

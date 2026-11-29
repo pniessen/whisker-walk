@@ -252,7 +252,7 @@ export function createDressingRoom({
     return out;
   }
 
-  function html({ headerHtml = '', startHtml = '', extrasHtml = '', rankTitle = '' } = {}) {
+  function html({ headerHtml = '', startHtml = '', extrasHtml = '', rankTitle = '' } = /** @type {any} */ ({})) {
     const state = progression.state;
     const t = getThumbs();
     const m = model();
@@ -784,7 +784,7 @@ export function createDressingRoom({
   // Start, just after Done: the dock's Start sits where Done was, so the tail
   // of a double-tap (detail > 1, or within CONFIRM_DELAY_MS of Done, like
   // confirmClickAllowed) must not start a walk.
-  function startAllowed({ detail = 1 } = {}) {
+  function startAllowed({ detail = 1 } = /** @type {any} */ ({})) {
     if (typeof detail === 'number' && detail > 1) return false;
     return doneAt === null || now() - doneAt >= CONFIRM_DELAY_MS;
   }

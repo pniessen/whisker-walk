@@ -658,7 +658,7 @@ export function rippleHeight(u, v, phases) {
 
 // --- texture builders --------------------------------------------------------
 
-function dataTexture(buf, width, height, { srgb = false, repeat = false } = {}) {
+function dataTexture(buf, width, height, { srgb = false, repeat = false } = /** @type {any} */ ({})) {
   const tex = new THREE.DataTexture(buf, width, height, THREE.RGBAFormat, THREE.UnsignedByteType);
   // DataTexture defaults to NearestFilter and no mipmaps, which on a surface
   // this large would alias into a shimmering mess at any distance. Everything

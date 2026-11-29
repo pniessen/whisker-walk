@@ -92,7 +92,7 @@ export function burstTime(k) {
 }
 
 // createDrift(scene, { season, reducedMotion, tier, ground }) -> { update(t, catPos, sound), burst(t), points, dispose() } | null (the lite rung)
-export function createDrift(scene, { season = 'autumn', reducedMotion = false, tier = null } = {}) {
+export function createDrift(scene, { season = 'autumn', reducedMotion = false, tier = null } = /** @type {any} */ ({})) {
   if (rungLite(tier) || !scene) return null;
   const nA = Math.round(DRIFT.ambient[season] ?? 0);
   const nB = DRIFT.burst;

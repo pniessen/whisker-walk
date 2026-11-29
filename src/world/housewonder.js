@@ -62,7 +62,7 @@ export const CROSSFADE = 0.7; // per second: about 1.5 s to fade a bed in or out
 /**
  * createHouseBeds({ audio, rain, rhythm }) -> { out { gains, total, sounds }, update(dt, cat) }. `rhythm` houseglow.js's {day, lamp, fire}; `rain` true on a rainy day (the birds hush). Nothing allocated per frame.
  */
-export function createHouseBeds({ audio = null, rain = false, rhythm = null } = {}) {
+export function createHouseBeds({ audio = null, rain = false, rhythm = null } = /** @type {any} */ ({})) {
   const n = BEDS12.length;
   const gain = new Float64Array(n), timer = new Float64Array(n), count = new Int32Array(n);
   for (let i = 0; i < n; i++) timer[i] = 0.8 + 1.7 * i;
@@ -160,7 +160,7 @@ export const beamDay = (dayKey) => hash01(dayKey, 21, SALT) < WONDER.beam.chance
  * createHouseWonder({ voice, audio, reducedMotion, low, lite, part, dayKey, now }) -> { out, update(dt, cat), state, slots, force(kind) }.
  * `voice` housevoice.js's (its `wonder` slots and `emit`), `part` the day's live look (houseglow.js dayPart), `now` the walk's clock (a function giving a Date), polled every two seconds.
  */
-export function createHouseWonder({ voice = null, audio = null, reducedMotion = false, low = false, lite = false, part = null, dayKey = 0, now = null } = {}) {
+export function createHouseWonder({ voice = null, audio = null, reducedMotion = false, low = false, lite = false, part = null, dayKey = 0, now = null } = /** @type {any} */ ({})) {
   const rung = lite ? 2 : low ? 1 : 0, motion = !reducedMotion;
   const out = { room: 0, attic: 0, beam: 0, spider: 0, dew: 0, stars: 0 };
   const st = { clock: 0, t: 0, roomIn: 0, atticIn: 0, hour: -1, poll: 0, beamAge: -1, beamDone: false, beamNear: 0, motes: 0, spiderAge: -1, spiderNear: 0, spiderIn: 0, jingles: 0, spiders: 0, wobbles: 0, placed: 0, jingleAt: -9, moteIn: 0 };

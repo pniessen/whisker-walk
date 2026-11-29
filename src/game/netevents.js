@@ -50,7 +50,7 @@ export function areaLifeSender(getSession, areaId) {
   };
 }
 
-export function takeHeldItemsWithRemotes(remotes, items, localCat, { getClanCats = () => null } = {}) {
+export function takeHeldItemsWithRemotes(remotes, items, localCat, { getClanCats = () => null } = /** @type {any} */ ({})) {
   function release() {
     let live = null;
     for (const it of items.list) {

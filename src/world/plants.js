@@ -346,7 +346,7 @@ function birchTrunkGeometry(x, z) {
 // rigid body — which is the entire point of wind.js's rotation-only design:
 // `g.position.x/z` never moves, so the collider and the perch this tree may
 // carry stay exactly where the area declared them.
-export function tree(x, z, scale = 1, { wind, kind } = {}) {
+export function tree(x, z, scale = 1, { wind, kind } = /** @type {any} */ ({})) {
   if (!CANOPY_KINDS[kind]) kind = canopyKind(x, z);
   const K = CANOPY_KINDS[kind];
   const g = new THREE.Group();
@@ -860,7 +860,7 @@ function shrubGeometry(x, z) {
 // same origin every compound prop here already has — with the mesh at local
 // y 0.5, so the bush is in exactly the same place either way and no geometry,
 // collider or hide-spot record moves a millimetre.
-export function bush(x, z, { wind, style, kind: forceKind } = {}) {
+export function bush(x, z, { wind, style, kind: forceKind } = /** @type {any} */ ({})) {
   // 'foliage', same as a tree canopy and map-less for the same reason. The
   // shape is shrubGeometry() above (leaf clusters round a core, hashed from
   // the bush's own spot, so no two neighbouring bushes match).
@@ -916,7 +916,7 @@ export function bush(x, z, { wind, style, kind: forceKind } = {}) {
 // The blooms and stems stay FLAT: nothing here is over 8cm, and the whole
 // patch is smaller than one tile of any surface in the vocabulary. The stems
 // take 'foliage' rather than a map for the same reason a canopy does.
-export function flowerPatch(x, z, { wind } = {}) {
+export function flowerPatch(x, z, { wind } = /** @type {any} */ ({})) {
   const g = new THREE.Group();
   const colors = [0xf2a0c0, 0xf2e04e, 0xffffff, 0xe07040];
   for (let i = 0; i < 6; i++) {
@@ -1173,7 +1173,7 @@ const BRAMBLE_LEAVES = 7;
 const BRAMBLE_LEAF = new THREE.Color(0x52783a).toArray();
 // gorse wears the same fringe as narrow dark spines (see gorseBed)
 const GORSE_SPINE = new THREE.Color(0x3a5530).toArray();
-function brambleLeaves(lobe, r, i, k, seed, { leaf = BRAMBLE_LEAF, width = 0.4 } = {}) {
+function brambleLeaves(lobe, r, i, k, seed, { leaf = BRAMBLE_LEAF, width = 0.4 } = /** @type {any} */ ({})) {
   const names = ['position', 'normal', 'uv', 'color'];
   const add = { position: [], normal: [], uv: [], color: [] };
   const H = (n, m) => hash01(i * 13 + n, k * 7 + m, seed + 40);
@@ -1568,7 +1568,7 @@ export function gorseBed(spots, seed) {
 // hash01, never Math.random, so every client builds the same tree. No collider
 // here; the area declares one, as for tree().
 const WILLOW_STRANDS = 18;
-export function willow(x, z, scale = 1, { wind, curtainFloor = 1.2 } = {}) {
+export function willow(x, z, scale = 1, { wind, curtainFloor = 1.2 } = /** @type {any} */ ({})) {
   const g = new THREE.Group();
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 2, TRUNK_SIDES),
     surfMat(0x7a5230, 'bark'));
@@ -1773,7 +1773,7 @@ function pineParts(x = 0, z = 0) {
 // A pine: a short flared bark trunk under five tiers of ragged boughs (see
 // pineParts), merged into one foliage mesh. Taller and narrower than an oak
 // and it sheds no leaves, so it carries no `canopy` tag. No collider here.
-export function pine(x, z, scale = 1, { wind } = {}) {
+export function pine(x, z, scale = 1, { wind } = /** @type {any} */ ({})) {
   const g = new THREE.Group();
   const { trunk: trunkGeo, cones } = pineParts(x, z);
   // this pine's own materials, so turning their vertex colours on (the

@@ -48,7 +48,7 @@ export function capBeds(levels) {
 }
 
 /** where each bed WANTS to be now, 0..1 (pure): her place, whether she is under the glass, the weather, the hour */
-export function targets(catPos, { under = false, raining = false, sun = 0, dusk = false, hour = 12, wind = 0, can = null } = {}) {
+export function targets(catPos, { under = false, raining = false, sun = 0, dusk = false, hour = 12, wind = 0, can = null } = /** @type {any} */ ({})) {
   const h = Number.isFinite(hour) ? ((hour % 24) + 24) % 24 : 12;
   const day = !dusk && h >= 6.5 && h < 18;
   let bees = 0;
@@ -68,7 +68,7 @@ export function targets(catPos, { under = false, raining = false, sun = 0, dusk 
   return { bees, water, chime, creak, crickets, drip, can: canLevel, vents };
 }
 
-export function createBeds(audio, { hour = 12, dusk = false, reducedMotion = false } = {}) {
+export function createBeds(audio, { hour = 12, dusk = false, reducedMotion = false } = /** @type {any} */ ({})) {
   let ac = null, master = null, broken = false, disposed = false;
   const live = new Set();
   const lv = { bees: 0, water: 0, chime: 0, creak: 0, crickets: 0, drip: 0, can: 0, vents: 0 };

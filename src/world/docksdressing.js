@@ -263,7 +263,7 @@ export function mergeParts(parts) {
   return g;
 }
 
-export function dressingMaterial({ roughness, metalness = 0, emissive } = {}) {
+export function dressingMaterial({ roughness, metalness = 0, emissive } = /** @type {any} */ ({})) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: roughness ?? 0.85, metalness });
   if (emissive !== undefined) m.emissive.set(emissive);
   return m;
@@ -1151,7 +1151,7 @@ const tag = (mesh, receive = true) => {
 // (rule 2), and later dressing reads it.
 // `reducedMotion` (walk.js's setting, via docks.js's water options) leaves the
 // gulls perfectly still: no shader patch, no per-frame hook.
-export function dressDocks(scene, area, { reducedMotion = false } = {}) {
+export function dressDocks(scene, area, { reducedMotion = false } = /** @type {any} */ ({})) {
   const meshes = withLocalUuids(DRESSING_SEED, () => {
     const parts = [];
     for (const c of CLUSTERS) parts.push(...partsOf(c));

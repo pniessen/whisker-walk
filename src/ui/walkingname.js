@@ -25,7 +25,7 @@ export const WALKING_NAME_RULE = 'A friend name is 2–16 letters, spaces, or hy
 // Above the name box while none is saved. `why` is what she was trying to do
 // when she was sent here ('walk', 'colony'), or falsy when she just opened it.
 // touch: a touch screen says "tap Save", a desktop "click Save".
-export function walkingNameIntro(why, { touch = false } = {}) {
+export function walkingNameIntro(why, { touch = false } = /** @type {any} */ ({})) {
   const save = touch ? 'tap Save' : 'click Save';
   if (why === 'colony') return phrase('mycats.nameIntro', save); // the word table's: the everyday words say "your cats"
   if (why) return `You need a friend name before you can play together. Type one here and ${save}:`;

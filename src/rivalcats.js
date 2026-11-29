@@ -148,7 +148,7 @@ export function chaseOutcome(areaId, catPos, patrolPos) {
 // over a rim. No ground (null) is flat ground. This module deliberately
 // imports nothing new (the import allowlist below), so it takes the ground
 // object as given rather than importing FLAT_GROUND.
-export function findLanding(areaId, to, isWalkable, { ground = null, from = null } = {}) {
+export function findLanding(areaId, to, isWalkable, { ground = null, from = null } = /** @type {any} */ ({})) {
   const rival = rivalFor(areaId);
   if (!rival || !isPt(to) || typeof isWalkable !== 'function') return null;
   const { cx, cz, r } = rival;
@@ -264,7 +264,7 @@ export function createRivalPatrol(scene, areaId, {
   ground = null,
   foe: foeIn = null,
   intercept = () => false,
-} = {}) {
+} = /** @type {any} */ ({})) {
   const rival = rivalFor(areaId, picks);
   if (!rival) return NO_PATROL;
   const { cx, cz } = rival;
@@ -542,7 +542,7 @@ export function createRivalPatrol(scene, areaId, {
       snap.state = st;
       return snap;
     },
-    hold(v, holderId, facePos, { local = false } = {}) {
+    hold(v, holderId, facePos, { local = false } = /** @type {any} */ ({})) {
       if (!isMine(v)) return;
       const mine = heldByMe();
       setHolder(String(holderId), { since: now(), local: local === true });

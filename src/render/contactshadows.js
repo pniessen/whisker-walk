@@ -486,7 +486,7 @@ export function createContactShadows(scene, {
   moverOpacity = MOVER_OPACITY,
   moverCapacity = MOVER_CAPACITY,
   ground = FLAT_GROUND,
-} = {}) {
+} = /** @type {any} */ ({})) {
   const footprints = scanFootprints(scene, ground);
 
   let staticMesh = null;

@@ -177,7 +177,7 @@ function closedLine(points) {
 // its way.
 // step(dt, cat): cat { x, z, y, speed }.
 // meow(pos) → how many said hello.
-export function createFairVisitors(area, { count = VISITOR.MAX, seed = 'fair-visitors', swept = () => false } = {}) {
+export function createFairVisitors(area, { count = VISITOR.MAX, seed = 'fair-visitors', swept = () => false } = /** @type {any} */ ({})) {
   const rng = mulberry32(seedFromCode(String(seed)));
   const A = area.anchors;
   const colliders = area.colliders ?? [];

@@ -100,7 +100,7 @@ function stubInLine(s, view) {
 // first picture is never of a wall. Allocates nothing.
 // `covers` (optional): the ids of the sections the cellar's lid caps; while view.lidOn they
 // are `capped` for wantsDown.
-export function createWallSink(sections, { reducedMotion = false, covers = null } = {}) {
+export function createWallSink(sections, { reducedMotion = false, covers = null } = /** @type {any} */ ({})) {
   const n = sections.length;
   const index = new Map();
   const capped = sections.map((s) => !!covers && covers.includes(s.id));

@@ -128,7 +128,7 @@ function townNoteFor(areaId, state) {
 }
 
 // touch: a touch screen (the home screen's getIsTouch), for "tap" or "click".
-export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard, touch = false } = {}) {
+export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard, touch = false } = /** @type {any} */ ({})) {
   const points = num(state?.points);
   const equippedCat = plain(state?.equipped).cat;
   const ownedCats = ownedList(state, 'cats');
@@ -473,7 +473,7 @@ function todayHtml(m, extrasHtml = '') {
 // from the owner (homebase), inserted verbatim, once each. rankTitle is plain
 // text, in the page but not shown (every screen shows the cat's personality
 // under its name; the rank is in the Menu).
-export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '', extrasHtml = '', rankTitle = '', ui = {}, thumbs } = {}) {
+export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '', extrasHtml = '', rankTitle = '', ui = {}, thumbs } = /** @type {any} */ ({})) {
   const m = model;
   const h = m.hero;
   const building = typeof ui.builderHtml === 'string' && ui.builderHtml !== '';
@@ -537,7 +537,7 @@ export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '',
 // its own Menu tile. (Legacy Edition's picture cards are gone with the edition.)
 // clanLineHtml (the clan in one line) is the owner's, verbatim.
 // hintHtml (the map's first-time line) shows above the map frame only.
-export function renderPlacesSheetHtml(model, { clanLineHtml = '', hintHtml = '' } = {}) {
+export function renderPlacesSheetHtml(model, { clanLineHtml = '', hintHtml = '' } = /** @type {any} */ ({})) {
   const m = model;
   const card = m.placeCard ? renderPlaceCardHtml(m.placeCard, { picture: PLACE_PICTURE(m.placeCard.id) }) : '';
   const zoom = '<div class="wm-zoom"><button type="button" class="wm-zoom-in" data-wm-zoom="in" aria-label="Zoom in">＋</button>'

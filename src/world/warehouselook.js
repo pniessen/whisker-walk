@@ -128,7 +128,7 @@ export function pieceBuffer() {
    * wall, a bottom on the ground, ends that butt into a neighbour. `top`
    * overrides the +y face's colour.
    */
-  function box(cx, cy, cz, sx, sy, sz, rgb, { skip = [], uvScale, top, uvFixed } = {}) {
+  function box(cx, cy, cz, sx, sy, sz, rgb, { skip = [], uvScale, top, uvFixed } = /** @type {any} */ ({})) {
     const c = [cx, cy, cz];
     const half = [sx / 2, sy / 2, sz / 2];
     for (const key of Object.keys(FACES)) {

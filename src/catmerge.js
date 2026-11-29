@@ -333,7 +333,7 @@ export function trimBase(save) {
  * sides changed; `localAt` defaults to `now` and `cloudAt` to 0, so this device
  * wins a tie.
  */
-export function mergeSaves({ local, cloud, base = null, now = Date.now(), localAt = now, cloudAt = 0 } = {}) {
+export function mergeSaves({ local, cloud, base = null, now = Date.now(), localAt = now, cloudAt = 0 } = /** @type {any} */ ({})) {
   const L0 = sanitizeSave(local);
   const C = sanitizeSave(cloud);
   const B = isObj(base) ? base : null;

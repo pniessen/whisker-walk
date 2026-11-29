@@ -108,7 +108,7 @@ export function bigBowl(g, cx, cy, R, str = 1) {
 }
 
 // Paints the whole ground on a canvas context (S px square for the 130 m ground). `shade`: [{ x, z, s }] the rocks whose smudge goes on the dust.
-export function paintRegolith(g, S, { lite = false, shade = [] } = {}) {
+export function paintRegolith(g, S, { lite = false, shade = [] } = /** @type {any} */ ({})) {
   const k = S / P.GROUND_SIZE;
   const h = P.GROUND_SIZE / 2;
   const px = (x) => (x + h) * k;
@@ -194,7 +194,7 @@ export function paintGrain(g, S = 128) {
 export const GRAIN_TILE = 1.6; // metres one grain tile covers
 
 // The one ground material (vertex colours for the broad tone, the canvas for the regolith, the grain for the close speckle), or null with no canvas.
-export function regolithMaterial({ lite = false, shade = [] } = {}) {
+export function regolithMaterial({ lite = false, shade = [] } = /** @type {any} */ ({})) {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = lite ? 512 : 1024;
@@ -312,7 +312,7 @@ export function dustAmount(h, ny, x, z, reach = DUST_REACH, gain = 1) {
 
 // Bakes that dust into a vertex-coloured geometry that is already in world coordinates (the Moon's kit is): the colour goes toward the dust by dustAmount.
 // Pure on the geometry and the height function; no draw call, no texture.
-export function dustGeometry(geo, groundY = P.moonY, { reach = DUST_REACH, gain = 1 } = {}) {
+export function dustGeometry(geo, groundY = P.moonY, { reach = DUST_REACH, gain = 1 } = /** @type {any} */ ({})) {
   const pos = geo.attributes.position;
   const nor = geo.attributes.normal;
   const col = geo.attributes.color;
@@ -329,7 +329,7 @@ export function dustGeometry(geo, groundY = P.moonY, { reach = DUST_REACH, gain 
 
 // (beauty round 4) A machine's tone, baked into vertex colours: faces that look up are a little brighter, the undersides greyer, and a ragged scuff darkens some of the lower
 // side faces, so a flat panel is not one colour all over. `rag` makes the scuff (a function of the vertex's own position; pure). Pure on the geometry; no draw, no texture.
-export function machineTone(geo, { lo = 0.86, up = 0.14, scuff = 0.2 } = {}) {
+export function machineTone(geo, { lo = 0.86, up = 0.14, scuff = 0.2 } = /** @type {any} */ ({})) {
   const pos = geo.attributes.position; const nor = geo.attributes.normal; const col = geo.attributes.color;
   if (!pos || !nor || !col) return geo;
   for (let i = 0; i < pos.count; i++) {

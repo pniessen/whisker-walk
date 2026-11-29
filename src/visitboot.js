@@ -11,7 +11,7 @@ import { note } from './diagnostics.js';
 // window.__splashDone and fires 'splash-hidden'). Resolves at once when there
 // is no splash (tests, harness pages) or it is already gone. A fallback timer
 // makes sure a missed event can never hold the greeting forever.
-export function whenSplashGone({ win = globalThis.window, doc = globalThis.document, fallbackMs = 5000 } = {}) {
+export function whenSplashGone({ win = globalThis.window, doc = globalThis.document, fallbackMs = 5000 } = /** @type {any} */ ({})) {
   return new Promise((resolve) => {
     if (!win || !doc || win.__splashDone || !doc.getElementById?.('splash')) { resolve(); return; }
     let done = false;

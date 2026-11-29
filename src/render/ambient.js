@@ -117,7 +117,7 @@ export const SUNSET_TINT = Object.freeze([0.82, 0.74, 0.62]);
 const WEATHER_EASE = 2;
 
 // ambientKind(areaId, { dusk }) — which effect an area gets, or null.
-export function ambientKind(areaId, { dusk = false } = {}) {
+export function ambientKind(areaId, { dusk = false } = /** @type {any} */ ({})) {
   switch (areaId) {
     case 'park':
     case 'woods': return 'leaves';
@@ -337,7 +337,7 @@ const NO_AMBIENT = Object.freeze({
 export function createAmbient(scene, {
   areaId, areaData, tier, camera, dusk = false, reducedMotion = false, cat = null,
   keepOut = [], weather = null, seed, prewarm = true,
-} = {}) {
+} = /** @type {any} */ ({})) {
   if (reducedMotion) return NO_AMBIENT;
   const kind = ambientKind(areaId, { dusk });
   const cap = ambientCapacity(kind, tier);

@@ -356,7 +356,7 @@ const quiet = (mesh, name, animated) => {
 // Adds the upper water, drops and ripples to `fountain` (the group park.js
 // built), all under local uuids. Returns { upperWater, drops, ripples,
 // uniforms }.
-export function dressFountain(fountain, { reducedMotion = false } = {}) {
+export function dressFountain(fountain, { reducedMotion = false } = /** @type {any} */ ({})) {
   return withLocalUuids(FOUNTAIN_SEED, () => {
     const uniforms = { uFountainTime: { value: FROZEN_TIME } };
     const tick = reducedMotion

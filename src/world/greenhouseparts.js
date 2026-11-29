@@ -22,7 +22,7 @@ const TAU = Math.PI * 2;
 
 // The Park's two-tier fountain: three constructor slots (basin, water disc, spire), then dressFountain adds the upper
 // water, the falling drops and the ripples (one clock, frozen by reduced motion).
-export function fountainCourt({ reducedMotion = false } = {}) {
+export function fountainCourt({ reducedMotion = false } = /** @type {any} */ ({})) {
   return withLocalUuids('greenhouse-fountain', () => {
     const stone = () => Object.assign(litMaterial(FOUNTAIN_STONE.color, surfaceProps('cobble')), { roughness: FOUNTAIN_STONE.roughness });
     const fountain = new THREE.Group();

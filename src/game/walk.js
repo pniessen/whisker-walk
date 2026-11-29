@@ -341,7 +341,7 @@ export function chatHintLine(touch) {
 // an entity) and wraps each line in its own tag. Every other character is a
 // literal or a number, so nothing else needs escaping. null where a line
 // does not apply.
-export function bankedLines({ isRecord, streak, mochiArrived, broughtHome }, { html = false } = {}) {
+export function bankedLines({ isRecord, streak, mochiArrived, broughtHome }, { html = false } = /** @type {any} */ ({})) {
   const name = html ? escapeHtml(carryLabel(broughtHome)) : carryLabel(broughtHome);
   const paw = html ? PAW : '🐾';
   const nbsp = html ? '&nbsp;' : '\u00a0';
@@ -734,7 +734,7 @@ export function createWalkLifecycle({
   // wins over the arrival's yaw); the spawn still seeds the race pad, the
   // kitten, the wanderer and the guided walk, and no stream is drawn from
   // differently.
-  function startWalk({ duskMode = false, roomSeed, areaOverride, resume = null, arrive = null, birthday = false, suitUp = false, cameFrom = null } = {}) {
+  function startWalk({ duskMode = false, roomSeed, areaOverride, resume = null, arrive = null, birthday = false, suitUp = false, cameFrom = null } = /** @type {any} */ ({})) {
     walksStarted += 1;
     // The place's pack (F6), before anything touches the save: a start whose
     // place has not come is a mistake in the caller (every start goes
@@ -2914,7 +2914,7 @@ export function createWalkLifecycle({
   // counted, scars, a crossing's pick, skills, the streak, the profile push,
   // the record, the kitten, what the cat carried home. The session is still
   // live throughout.
-  function bankWalk(session, { together = null, crossTo = null, ledBy = null } = {}) {
+  function bankWalk(session, { together = null, crossTo = null, ledBy = null } = /** @type {any} */ ({})) {
     // Who was here, read before the teardown below drops the room.
     const walkedWithNames = session.net ? session.remotes.list.map((r) => r.petName) : [];
     // session.areaId is the area actually walked (set in startWalk from
@@ -3005,7 +3005,7 @@ export function createWalkLifecycle({
   // freeWalk(session, { keepRoom }): the whole teardown, in this order. Every
   // way a walk ends comes through here. Without keepRoom the room is left too;
   // a walk-on in a room keeps it for the next walk.
-  function freeWalk(session, { keepRoom = false } = {}) {
+  function freeWalk(session, { keepRoom = false } = /** @type {any} */ ({})) {
     // co-walk rooms are per-walk: leaving here means the footer's "Host a
     // walk"/"Join" flow is available again next time everyone's back on the
     // home base screen. Fire-and-forget: endWalk must finish tearing down
@@ -3200,7 +3200,7 @@ export function createWalkLifecycle({
     }
   }
 
-  function endWalk({ crossTo = null, ledBy = null, together = null } = {}) {
+  function endWalk({ crossTo = null, ledBy = null, together = null } = /** @type {any} */ ({})) {
     const session = getSession();
     if (!session) return;
     crumb(`leave:${session.areaId}`);
@@ -3293,7 +3293,7 @@ export function createWalkLifecycle({
   // nothing). A place she owns becomes her place, a free open one is taken
   // (price 0, solo only), and anything else is walked this once
   // (gatecross.js walkOnMove: a walk-on never buys).
-  function walkOn({ via, ledBy = null, guest = false } = {}) {
+  function walkOn({ via, ledBy = null, guest = false } = /** @type {any} */ ({})) {
     const s = getSession();
     // A teleport gate (?gates=1, src/teleport.js) is planned by its own table; the map's gates and posts by the map's.
     const tp = typeof via === 'string' && tele.kit ? tele.kit.walkOn(via, progression.state, !!settings.get('reducedMotion')) : null;

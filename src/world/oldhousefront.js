@@ -382,7 +382,7 @@ function colliders() {
 // buildOldHouseFront(scene, { wind }) -> { group, colliders }: adds the house's
 // front to `scene` (one top-level group, 'oldhousefront'). `wind` is taken so
 // it reads like the town's other builders and is unused: nothing on it sways.
-export function buildOldHouseFront(scene, { wind } = {}) { // eslint-disable-line no-unused-vars
+export function buildOldHouseFront(scene, { wind } = /** @type {any} */ ({})) { // eslint-disable-line no-unused-vars
   const group = withLocalUuids('oldhousefront', () => {
     const g = new THREE.Group();
     g.name = 'oldhousefront';

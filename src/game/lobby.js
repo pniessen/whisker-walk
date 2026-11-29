@@ -66,7 +66,7 @@ export function partnerOlder(roster, selfId) {
 
 // unknownPlaceFrom(ev, { roster, selfId, inWalk, knownAreas }) → the sender's id when a walk-config
 // from a room member names a place this build does not know (decideLobbyEvent drops it), else null.
-export function unknownPlaceFrom(ev, { roster, selfId, inWalk, knownAreas } = {}) {
+export function unknownPlaceFrom(ev, { roster, selfId, inWalk, knownAreas } = /** @type {any} */ ({})) {
   if (!ev || typeof ev !== 'object' || inWalk || ev.type !== 'walk-config') return null;
   if (typeof ev.id !== 'string' || ev.id === '' || ev.id === selfId) return null;
   if (!Array.isArray(roster) || !Array.isArray(knownAreas)) return null;
@@ -74,7 +74,7 @@ export function unknownPlaceFrom(ev, { roster, selfId, inWalk, knownAreas } = {}
   return roster.some((p) => p?.playerId === ev.id) ? ev.id : null;
 }
 
-export function decideLobbyEvent(ev, { roster, selfId, inWalk, knownAreas, unlockedAreas } = {}) {
+export function decideLobbyEvent(ev, { roster, selfId, inWalk, knownAreas, unlockedAreas } = /** @type {any} */ ({})) {
   if (!ev || typeof ev !== 'object' || inWalk) return null;
   if (typeof ev.id !== 'string' || ev.id === '' || ev.id === selfId) return null;
   if (!Array.isArray(roster) || !Array.isArray(knownAreas)) return null;

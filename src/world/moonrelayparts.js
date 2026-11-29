@@ -12,7 +12,7 @@ const L = (geo, x, z, dy = 0, ry = 0) => { if (ry) geo.rotateY(ry); geo.translat
 const group = (kit, name) => { const g = new THREE.Group(); g.name = name; for (const m of kit.meshes()) g.add(m); return g; };
 
 /** drawPart(M, { lite }) -> Group at the origin (a part resting on its own foot, 0.5 m across). One mesh. */
-export function drawPart(M = moonMaterials(), { lite = false } = {}) {
+export function drawPart(M = moonMaterials(), { lite = false } = /** @type {any} */ ({})) {
   const kit = createKit('moonR');
   kit.put('paint', M.paint, paint(L(box(0.42, 0.06, 0.32), 0, 0, 0.03), COL.foot));
   kit.put('paint', M.paint, paint(L(box(0.34, 0.05, 0.24), 0, 0, 0.085), COL.board));
@@ -26,7 +26,7 @@ export function drawPart(M = moonMaterials(), { lite = false } = {}) {
 }
 
 /** drawPost(M, { lite }) -> { group, lamp } at the origin: the lamp is the unlit mesh (`group` holds it; the live shows it once the station is awake). */
-export function drawPost(M = moonMaterials(), { lite = false } = {}) {
+export function drawPost(M = moonMaterials(), { lite = false } = /** @type {any} */ ({})) {
   const kit = createKit('moonR');
   kit.put('paint', M.paint, paint(L(cyl(0.3, 0.36, 0.14, 8), 0, 0, 0.07), COL.foot));
   kit.put('paint', M.paint, paint(L(cyl(0.05, 0.07, 1.1, 5), 0, 0, 0.65), COL.steel));

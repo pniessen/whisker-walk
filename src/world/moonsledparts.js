@@ -22,7 +22,7 @@ const named = (kit, prefix, name, noCastAll = false) => {
 };
 
 /** drawRack(M, yaw, { lite }) -> Group at the origin; the bay is round (RACK.x, RACK.z), the sled facing `yaw` (the lane's heading there). */
-export function drawRack(M = moonMaterials(), yaw = 0, { lite = false } = {}) {
+export function drawRack(M = moonMaterials(), yaw = 0, { lite = false } = /** @type {any} */ ({})) {
   const kit = createKit('moonS');
   const rx = Math.cos(yaw);
   const rz = -Math.sin(yaw); // sideways (the sled's own left-right axis) in world x, z
@@ -46,7 +46,7 @@ export function drawRack(M = moonMaterials(), yaw = 0, { lite = false } = {}) {
 }
 
 /** drawSled(M, { lite }) -> Group at the origin (the nose toward +z, the seat's middle at x 0, z -0.1). The live puts it on the lane. */
-export function drawSled(M = moonMaterials(), { lite = false } = {}) {
+export function drawSled(M = moonMaterials(), { lite = false } = /** @type {any} */ ({})) {
   const kit = createKit('moonSled');
   const H = SLED.len;
   // the body: a low pale tray with a rounded nose, the seat's cushion and a handle
@@ -77,7 +77,7 @@ export function drawSled(M = moonMaterials(), { lite = false } = {}) {
 }
 
 /** drawLamps(M, { lite }) -> Group of two meshes: the posts (lit) and the lamp balls (unlit), every one a lamp along the lane's outer edges. */
-export function drawLamps(M = moonMaterials(), { lite = false } = {}) {
+export function drawLamps(M = moonMaterials(), { lite = false } = /** @type {any} */ ({})) {
   const kit = createKit('moonSL');
   LAMPS.forEach((l, i) => {
     if (lite && i % 2) return;

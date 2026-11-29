@@ -918,7 +918,7 @@ export function chamberRockAt(cave) {
 // The chamber's dressing (caveroom.js): the rounded liner with its cove,
 // stalactites, moss, and the Snug Cave's nest. Seeded by the cave's name.
 // The walls and moss catch the crystals' glow (glow: false leaves it out).
-export function caveRoomFor(caveId, { glow = true } = {}) {
+export function caveRoomFor(caveId, { glow = true } = /** @type {any} */ ({})) {
   const cave = GORGE_CAVES.find((c) => c.id === caveId);
   return caveRoom(cave, {
     clear: (x, z, reach) => caveClear(cave, x, z, reach),
@@ -932,7 +932,7 @@ export function caveRoomFor(caveId, { glow = true } = {}) {
 // Its walls by the chamber catch the crystals' glow as the chamber's do.
 // mouthTint (a hex, mouthTintsFor's): the liner's first metres start in the
 // sandstone round the mouth (polish-gorge5); unset, as before.
-export function caveTunnelFor(caveId, { glow = true, mouthTint } = {}) {
+export function caveTunnelFor(caveId, { glow = true, mouthTint } = /** @type {any} */ ({})) {
   const cave = GORGE_CAVES.find((c) => c.id === caveId);
   return caveTunnel(cave, {
     clear: (x, z, reach) => caveClear(cave, x, z, reach),
@@ -1469,7 +1469,7 @@ export { GORGE_BIRD_Y };
 // masses) is remembered per masses array, so the walk's later starts reuse it.
 const HIDE_STEP = 0.25;
 const hiddenCache = new WeakMap(); // masses -> { verts, count, keep: Uint16Array|Uint32Array, dropped }
-export function trimHiddenGround(plane, masses, { cache = true } = {}) {
+export function trimHiddenGround(plane, masses, { cache = true } = /** @type {any} */ ({})) {
   plane.updateMatrixWorld();
   const g = plane.geometry;
   const pos = g.attributes.position;
@@ -1761,7 +1761,7 @@ export function paintGorgeDay(scene) {
   return n;
 }
 
-export function build(scene, { water = {}, wind } = {}) {
+export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const ground = gorgeGround();
   const colliders = [];
   const perches = [];

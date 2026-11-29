@@ -78,7 +78,7 @@ const LAND_EVENT = Object.freeze({ water: false }); // one shared frozen payload
 // What a traversal event does in the game: the whoosh as she springs, and at
 // touchdown the dust, the thump and the 'pounce:land' that src/haptics.js taps
 // for. fx and audio may be missing (a stand-in, a headless walk).
-export function traversalEventEffects(e, { audio, fx, cat, bus, tally } = {}) {
+export function traversalEventEffects(e, { audio, fx, cat, bus, tally } = /** @type {any} */ ({})) {
   switch (e?.type) {
     case 'leap':
     case 'climb':
@@ -125,7 +125,7 @@ export const NO_TRAVERSAL = Object.freeze({
   dispose() {},
 });
 
-export function createTraversalLive(trav, { ground, reducedMotion = false, abilities = () => BASE_ABILITIES, onEvent = () => {} } = {}) {
+export function createTraversalLive(trav, { ground, reducedMotion = false, abilities = () => BASE_ABILITIES, onEvent = () => {} } = /** @type {any} */ ({})) {
   const mountEvents = new Map();
   const crossEvents = new Map();
   for (const c of trav.crossings) {

@@ -207,7 +207,7 @@ const hollowAt = (x, z) => 1 - Math.hypot((x - SOUTH_HOLLOW.x) / SOUTH_HOLLOW.rx
 
 // A low thing (tussock, flower, reed, stone): dry, off the trail, off the
 // bank and its spots.
-function lowFits(x, z, { water = 0.3, trail = 1.3, find = 1.6, bank = 0.3 } = {}) {
+function lowFits(x, z, { water = 0.3, trail = 1.3, find = 1.6, bank = 0.3 } = /** @type {any} */ ({})) {
   return inStrip(x, z) && waterDist(x, z) >= water && trailDist(x, z) >= trail
     && bankDist(x, z) >= bank && findDist(x, z) >= find;
 }
@@ -390,7 +390,7 @@ export const southTreeColliders = () => southTrees().map(({ x, z, r }) => ({ x, 
 export const southTreePerches = () => southTrees().map(({ x, z, scale }) => sureClawsTreePerch(x, z, scale));
 
 // One strip tree as the core builds its own (builder.willow, builder.tree).
-export function buildSouthTree(t, { wind } = {}) {
+export function buildSouthTree(t, { wind } = /** @type {any} */ ({})) {
   return t.kind === 'willow' ? b.willow(t.x, t.z, t.scale, { wind }) : b.tree(t.x, t.z, t.scale, { wind });
 }
 

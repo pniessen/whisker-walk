@@ -128,7 +128,7 @@ export function clanMomentDue(state, catalog) {
 // The words are read from the phrase table when the card is drawn.
 
 // touch: a touch screen's change card says Tap, a desktop's Click.
-export function renderClanMomentHtml(model, partnerName, { touch = false } = {}) {
+export function renderClanMomentHtml(model, partnerName, { touch = false } = /** @type {any} */ ({})) {
   const change = !!model.mine;
   const ask = !change ? phrase('pick.momentAsk') : touch ? phrase('pick.changeAsk') : phrase('pick.changeAskClick');
   return `<div class="join-moment-card" role="dialog" aria-modal="true" aria-labelledby="join-moment-title" tabindex="-1">`
@@ -144,7 +144,7 @@ export function renderClanMomentHtml(model, partnerName, { touch = false } = {})
 // Change place's one line about her clan: who she is (and who her sibling is),
 // or, before a pick, a way back to the moment once the Woods is open. Either
 // way it is the one door to the clan cards, so a picked line is a button too.
-export function clanLineHtml(model, partnerName, { canChoose = false } = {}) {
+export function clanLineHtml(model, partnerName, { canChoose = false } = /** @type {any} */ ({})) {
   if (model.mine) {
     const mine = model.cards.find((c) => c.mine);
     const name = mine ? mine.name : clanName(model.mine);

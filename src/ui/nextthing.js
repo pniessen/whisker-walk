@@ -44,7 +44,7 @@ const inSentence = (name) => String(name).replace(/^The /, 'the ');
 //   birthday         her birthday Gathering is waiting (src/birthday.js
 //                    birthdayDue): the line says so and a tap is Explore,
 //                    which takes her to the bridge to the island
-export function nextThing(state, { catalog = CATALOG, present = false, toldNow = null, denVisitedToday = false, guideName = null, now = Date.now(), touch = false, birthday = false } = {}) {
+export function nextThing(state, { catalog = CATALOG, present = false, toldNow = null, denVisitedToday = false, guideName = null, now = Date.now(), touch = false, birthday = false } = /** @type {any} */ ({})) {
   const s = state && typeof state === 'object' ? state : {};
   const edition = s.edition;
   const areas = catalog.areas;

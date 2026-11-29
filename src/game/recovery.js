@@ -22,7 +22,7 @@ export const WINDOW_MS = 10_000;
 
 // fail(now) → 'skip' (note it, carry on) or 'trip' (stop this). Numbers
 // only, nothing allocated: ok() runs on every good frame.
-export function createFrameGuard({ streak = TRIP_STREAK, inWindow = TRIP_IN_WINDOW, windowMs = WINDOW_MS } = {}) {
+export function createFrameGuard({ streak = TRIP_STREAK, inWindow = TRIP_IN_WINDOW, windowMs = WINDOW_MS } = /** @type {any} */ ({})) {
   let run = 0;
   let windowStart = 0;
   let windowCount = 0;
@@ -80,7 +80,7 @@ export const RELOAD_BUTTON_ID = 'btn-reload';
 // The last resort, when the game cannot carry on in this page: the loop is
 // stopped and only a reload is offered. Plain words, no blame. touch: a
 // touch screen says Tap, a desktop Click.
-export function stuckNoticeHtml(kind = 'error', { touch = false } = {}) {
+export function stuckNoticeHtml(kind = 'error', { touch = false } = /** @type {any} */ ({})) {
   const line = kind === 'gl'
     ? 'The game’s pictures stopped working.'
     : 'Something went wrong, sorry!';

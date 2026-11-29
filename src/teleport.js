@@ -162,12 +162,12 @@ export const teleName = (to, edition, catalog) => H.placeName(to, edition, catal
 
 // The gates this walk draws and offers: none without ?gates=1; a row whose place beyond is not built is dormant for
 // good (as liveEndsFor); a 'canon' row only in the main edition, an 'all' row in both.
-export function liveTeleEnds(areaId, catalog, { clan = true } = {}) {
+export function liveTeleEnds(areaId, catalog, { clan = true } = /** @type {any} */ ({})) {
   if (!H.teleOn()) return [];
   return teleEnds(areaId).filter((e) => placeLive(e.to, catalog) && (e.edition === 'all' || clan) && !(e.to === 'jungle' && !jungleOn()));
 }
 
-export function teleNear(areaId, x, z, catalog, { clan = true, reach = GATE_REACH } = {}) {
+export function teleNear(areaId, x, z, catalog, { clan = true, reach = GATE_REACH } = /** @type {any} */ ({})) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
   let best = null;
   let bestD = Infinity;
@@ -183,7 +183,7 @@ export function teleNear(areaId, x, z, catalog, { clan = true, reach = GATE_REAC
 // takes the room through, as at a map gate). 'coop': a cat two on the couch stays out of a gate only while one of the
 // two places is not couch-ready yet (then she has nowhere to play); `couch` means cat two is in the walk. lineId is
 // the phrase the refusal says.
-export function teleStatus(end, state, catalog, { couch = false } = {}) {
+export function teleStatus(end, state, catalog, { couch = false } = /** @type {any} */ ({})) {
   const to = end.to;
   const base = { to, name: teleName(to, state && state.edition, catalog), lineId: null };
   const host = endById(end.twin, TELE_ENDS)?.end.to;
@@ -208,7 +208,7 @@ export function planFor(via) {
 // Woods); the Moon has no row, so it is walked as an override and nothing is bought);
 // `suit` is the draw-time look the place beyond puts on her (suitOf; never saved, never worn); a room is kept
 // together and `seedFrom` is the id its next seed derives from (gatecross.nextRoomSeed), else null.
-export function teleHandoff({ via, state, catalog, inRoom = false, guest = false } = {}) {
+export function teleHandoff({ via, state, catalog, inRoom = false, guest = false } = /** @type {any} */ ({})) {
   const plan = planFor(via);
   if (!plan) return null;
   return {
@@ -255,7 +255,7 @@ export function warm(areaId) { return suitWanted(areaId) ? loadSuitKit() : Promi
 // The first-arrival montage: the body, the pack and the helmet pop on one by one as the swirl opens. Visibility only (the
 // pieces are the cat's own meshes), nothing saved. Reduced motion: no montage, the suit is simply on. Returns the pieces.
 export const SUIT_MONTAGE = Object.freeze(['body', 'pack', 'helmet']);
-export function suitUp(cat, { calm = false, later = setTimeout, startMs = 300, gapMs = 220 } = {}) {
+export function suitUp(cat, { calm = false, later = setTimeout, startMs = 300, gapMs = 220 } = /** @type {any} */ ({})) {
   if (calm || !cat || !cat.traverse) return 0;
   const steps = SUIT_MONTAGE.map(() => []);
   cat.traverse((o) => {

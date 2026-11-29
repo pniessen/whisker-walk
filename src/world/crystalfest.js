@@ -122,7 +122,7 @@ export function earTip(sd, out = {}) {
   out.x = STATUE.x + lx * c + lz * s; out.z = STATUE.z - lx * s + lz * c; out.y = crystalY(STATUE.x, STATUE.z) + 0.49 * k; return out;
 }
 
-export function createFestLayer({ rung = 'high', reducedMotion = false, audio = null, now = null, holidayDecor = 'auto' } = {}) {
+export function createFestLayer({ rung = 'high', reducedMotion = false, audio = null, now = null, holidayDecor = 'auto' } = /** @type {any} */ ({})) {
   const when = typeof now === 'function' ? now() : now instanceof Date ? now : new Date();
   const fest = festivalOf(holidayDecor, when, autumnOf(when)); const rm = reducedMotion;
   const TR = CF.tiers[rung]; const NL = CF.lights[rung]; const NK = CF.sparks[rung]; const NG = CF.glints[rung]; const NP = CF.puff[rung]; const NA = CF.aurora[rung];

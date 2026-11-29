@@ -874,7 +874,7 @@ export function pinesReedItems() {
   return all.slice(0, all.length - islandReeds().length).map(({ x, z }) => ({ x, z, r: 0 }));
 }
 
-export function build(scene, { water = {}, wind } = {}) {
+export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const G = growOn() ? grownPines() : null;
   tintGrown = !!G;
   const waters = G ? G.waters : PINES_WATERS;

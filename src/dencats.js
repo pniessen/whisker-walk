@@ -307,7 +307,7 @@ const KNOCKED_R = 0.22;     // a knocked-over cup or pot, so a little one never 
 // `body` is the cat model inside it (what is animated), `tag` its name tag (if
 // one was made), `phase` the per-name idle-animation offset, and `breed` is
 // strayBreed(name), the little one's own stored-name breed.
-export function createDenCats(scene, cats, { reducedMotion = false, obstacles = [], kits = [] } = {}) {
+export function createDenCats(scene, cats, { reducedMotion = false, obstacles = [], kits = [] } = /** @type {any} */ ({})) {
   const list = [];
   const props = [];
   const propSpots = []; // small floor props (knocked-over things) the little ones avoid

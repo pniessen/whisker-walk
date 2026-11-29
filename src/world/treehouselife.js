@@ -203,7 +203,7 @@ export function createNutmeg(ctx) {
     pr.state.treehouse = { ...(pr.state.treehouse ?? {}), step: next.step, letters: next.letters };
     pr.addPoints?.(0); // the save's own "persist now": it adds nothing
   }
-  function perform(ev, { remote = false } = {}) {
+  function perform(ev, { remote = false } = /** @type {any} */ ({})) {
     const r = remote ? M.credit(progression?.state?.treehouse, ev) : M.apply(progression?.state?.treehouse, ev);
     if (!r.changed) return null;
     const before = rec().step;

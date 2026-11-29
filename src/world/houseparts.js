@@ -588,7 +588,7 @@ export function kitFace(kit, axis, at, sign, poly, cell, tile = null) {
 const rect = (s0, s1, t0, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
 
 // An axis-aligned box; `skip` names faces left out ('x-', 'x+', 'y-', 'y+', 'z-', 'z+').
-export function kitBox(kit, x0, x1, y0, y1, z0, z1, cell, { tile = null, skip = null } = {}) {
+export function kitBox(kit, x0, x1, y0, y1, z0, z1, cell, { tile = null, skip = null } = /** @type {any} */ ({})) {
   const no = (f) => skip && skip.includes(f);
   if (!no('x-')) kitFace(kit, 'x', x0, -1, rect(z0, z1, y0, y1), cell, tile);
   if (!no('x+')) kitFace(kit, 'x', x1, 1, rect(z0, z1, y0, y1), cell, tile);
@@ -598,7 +598,7 @@ export function kitBox(kit, x0, x1, y0, y1, z0, z1, cell, { tile = null, skip = 
   if (!no('y+')) kitFace(kit, 'y', y1, 1, rect(x0, x1, z0, z1), cell, tile);
 }
 
-function finish(mesh, { cast = true } = {}) {
+function finish(mesh, { cast = true } = /** @type {any} */ ({})) {
   mesh.castShadow = cast;
   mesh.receiveShadow = true;
   if (!cast) mesh.userData.noCast = true;
@@ -644,7 +644,7 @@ function flatFace(kit, W, y, sign, u0, u1, v0, v1, cell, tile = null) {
   kitFace(kit, 'y', y, sign, poly, cell, tile);
 }
 // A box in wall terms; skip uses 'u-', 'u+', 'v-', 'v+', 'y-', 'y+'.
-function wallBox(kit, W, u0, u1, y0, y1, v0, v1, cell, { tile = null, skip = [] } = {}) {
+function wallBox(kit, W, u0, u1, y0, y1, v0, v1, cell, { tile = null, skip = [] } = /** @type {any} */ ({})) {
   const map = { 'u-': `${W.run}-`, 'u+': `${W.run}+`, 'v-': `${W.across}-`, 'v+': `${W.across}+`, 'y-': 'y-', 'y+': 'y+' };
   const sk = skip.map((f) => map[f]);
   if (W.run === 'x') kitBox(kit, u0, u1, y0, y1, W.fixed + v0, W.fixed + v1, cell, { tile, skip: sk });
@@ -1184,7 +1184,7 @@ function stairWall(kit, s, sections, deco) {
 // One wall section as one mesh: its base at local y 0, the mesh at the section's base.
 // openDoor: a front-door leaf in it is its own mesh on a pivot at its hinge
 // (userData.doorPivot, named houseFrontLeaf), turned about y by house life.
-export function sectionMesh(section, material, { sections = houseSections(), openDoor = false } = {}) {
+export function sectionMesh(section, material, { sections = houseSections(), openDoor = false } = /** @type {any} */ ({})) {
   const kit = new Kit();
   const meta = { openDoor, deco: new Kit() }; // deco: the dressing, a second material group the sink hides (houselife)
   if (section.kind === 'stair') stairWall(kit, section, sections, meta.deco);

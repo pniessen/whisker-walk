@@ -184,7 +184,7 @@ export function pairingPending(status) {
 // The poll runs only while a pairing is pending, the Colony tab is showing, the
 // home base is on screen and no walk is under way. (Visible already implies no
 // walk; the flag is the belt to that braces.)
-export function shouldPollPairing(status, { tab, visible, inWalk = false } = {}) {
+export function shouldPollPairing(status, { tab, visible, inWalk = false } = /** @type {any} */ ({})) {
   return pairingPending(status) && tab === 'colony' && visible === true && inWalk !== true;
 }
 
@@ -217,7 +217,7 @@ export function theySaidNo(prev, next) {
 
 // renderPairingHtml(status, { busy, error, hasPetName, code }) -> HTML string.
 // Every name is escaped once, here. `error` is plain text (see pairingErrorLine).
-export function renderPairingHtml(status, { busy = false, error = null, hasPetName = true, code = '' } = {}) {
+export function renderPairingHtml(status, { busy = false, error = null, hasPetName = true, code = '' } = /** @type {any} */ ({})) {
   if (!status) return '';
   const mode = status.mode;
   const err = error ? `<p class="colony-pair-error" role="alert">${escapeHtml(error)}</p>` : '';
@@ -283,7 +283,7 @@ export function renderPairingHtml(status, { busy = false, error = null, hasPetNa
 // `pairing` ({ busy, error, hasPetName, code }) feeds renderPairingHtml; the
 // pairing area sits right under the header so it is never buried under a long
 // list of cats. With nothing to show it is still the same empty placeholder.
-export function renderColonyHtml({ colony, me, members = 1, now, status, owned, catalog, pairing, trades, clanRoles, clanName, alliesName, edition } = {}) {
+export function renderColonyHtml({ colony, me, members = 1, now, status, owned, catalog, pairing, trades, clanRoles, clanName, alliesName, edition } = /** @type {any} */ ({})) {
   const cats = Array.isArray(colony && colony.cats) ? colony.cats : [];
   const safeColony = { ...(colony || {}), cats, feeds: Array.isArray(colony && colony.feeds) ? colony.feeds : [] };
   const partner = colony && colony.partner && typeof colony.partner === 'object' ? colony.partner : null;
@@ -361,7 +361,7 @@ export function tradeErrorLine(word) {
 // confirm step is showing, not as part of a multi-click (`detail` > 1), and not
 // within CONFIRM_DELAY_MS of the step appearing. Fails closed on anything odd.
 export const CONFIRM_DELAY_MS = 600;
-export function confirmClickAllowed({ confirmId, id, shownAt, now, detail = 1 } = {}) {
+export function confirmClickAllowed({ confirmId, id, shownAt, now, detail = 1 } = /** @type {any} */ ({})) {
   if (!Number.isSafeInteger(id) || confirmId !== id) return false;
   if (typeof shownAt !== 'number' || typeof now !== 'number' || !Number.isFinite(shownAt) || !Number.isFinite(now)) return false;
   if (typeof detail === 'number' && detail > 1) return false;
@@ -387,7 +387,7 @@ function itemSelect(attr, label, ids, catalog, chosen, off) {
 
 // renderTradesHtml({ colony, me, owned, catalog, state }) -> HTML string, or ''
 // unless the colony is paired. `state` = { give, want, confirmId, busy, error }.
-export function renderTradesHtml({ colony, me, owned, catalog, state } = {}) {
+export function renderTradesHtml({ colony, me, owned, catalog, state } = /** @type {any} */ ({})) {
   const partner = colony && colony.partner && typeof colony.partner === 'object' ? colony.partner : null;
   if (!partner || !colony.id) return '';
   const st = state && typeof state === 'object' ? state : {};
@@ -488,7 +488,7 @@ const partnerNameOf = (partner) => (partner && partner.petName ? String(partner.
 // person took a cat for a walk; the owner asked for "Explore".
 // gettingReady: a place's code is still loading (F6), so Start waits, disabled,
 // and says so. "Starting…" in a room still wins over it.
-export function renderStartButtonHtml(room, { as = null, gettingReady = false } = {}) {
+export function renderStartButtonHtml(room, { as = null, gettingReady = false } = /** @type {any} */ ({})) {
   const who = typeof as === 'string' && as ? escapeHtml(as) : null;
   if (gettingReady && !room?.starting) return `<button id="btn-start" class="primary" disabled>${escapeHtml(phrase('start.gettingReady'))}</button>`;
   if (!room) return `<button id="btn-start" class="primary">${who ? `Explore as ${who}` : 'Explore'} ${PAW}</button>`;
@@ -499,7 +499,7 @@ export function renderStartButtonHtml(room, { as = null, gettingReady = false } 
 // One button, no code to type: only while paired (status.mode is 'local'
 // whenever multiplayer is off) and not already in a room. The quiet outlined
 // style, not .primary: the one bright button on home is Start (Explore).
-export function renderPartnerWalkHtml({ status, colony, room } = {}) {
+export function renderPartnerWalkHtml({ status, colony, room } = /** @type {any} */ ({})) {
   const partner = partnerOf(colony);
   if (!status || status.mode !== 'paired' || !partner || room) return '';
   return `<button id="wt-pair-walk">${PAW} Explore with ${escapeHtml(partnerNameOf(partner))}</button>`;

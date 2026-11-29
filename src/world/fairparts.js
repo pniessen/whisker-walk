@@ -255,7 +255,7 @@ function teddy(P, x, y, z, hex) {
   blob(P, 0.02, x, y + 0.365, z + 0.15, 0x2a2228, { detail: 0 });
 }
 
-export function stall(K, { top = 'flat', colors = [C.red, C.cream], goods = 'plain', salt = 0 } = {}) {
+export function stall(K, { top = 'flat', colors = [C.red, C.cream], goods = 'plain', salt = 0 } = /** @type {any} */ ({})) {
   const P = K.solid;
   const { w, d, counterY, counterZ, roofY } = STALL;
   const hw = w / 2;

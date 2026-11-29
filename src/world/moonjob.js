@@ -58,7 +58,7 @@ const pickOf = (a, b, salt, n) => {
 
 // planMoonJob(roomSeed, visits, { bound }) -> { kind, guest, glove }. Pure: the same seed (or, solo, the same count) always answers the same. `guest` is the
 // index of the day's guest picture (0..11), `glove` the index of the glove's spot (0..5); both are always answered (only the kind's own is used).
-export function planMoonJob(roomSeed, visits = 0, { bound = MOON_BOUND_ON } = {}) {
+export function planMoonJob(roomSeed, visits = 0, { bound = MOON_BOUND_ON } = /** @type {any} */ ({})) {
   const [a, b] = keyOf(roomSeed, visits);
   let kind = JOB_KINDS[pickOf(a, b, JOB_SALT, JOB_KINDS.length)];
   if (kind === 'bound' && !bound) kind = 'pebbles'; // the bound is not built: the errand is swapped for the first

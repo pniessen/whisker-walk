@@ -90,7 +90,7 @@ const nearEdge = (p, b) => !!b
 // 'camp' and 'edge' are armed only once the target has been outside them
 // (buddy.armed, set in update), so a patrol started at the camp or by the
 // border does not end the instant it begins.
-export function buddyEnded(cat, { areaId, bounds } = {}) {
+export function buddyEnded(cat, { areaId, bounds } = /** @type {any} */ ({})) {
   const b = cat?.buddy;
   if (!b) return null;
   if (b.seconds >= BUDDY_TIME) return 'time';
@@ -138,7 +138,7 @@ export function createClanCats(scene, area, cast, {
   // Fight moves and scars: a cast member's scars (scars.js render entries),
   // applied at build. A member without any is built exactly as before.
   scarsFor = () => [],
-} = {}) {
+} = /** @type {any} */ ({})) {
   const bounds = area?.bounds ?? null;
   const wanderBase = (roomSeed ?? (Math.random() * 2 ** 31)) >>> 0;
   const ok = (x, z) => isWalkable(x, z) === true;
@@ -575,7 +575,7 @@ export function createClanCats(scene, area, cast, {
     // nearest(pos, maxDist, { where }) -> the closest clan cat in range, or
     // null. `where` is asked last, only of a cat nearer than the best so far,
     // as straycats.nearest's is.
-    nearest(pos, maxDist, { where = null } = {}) {
+    nearest(pos, maxDist, { where = null } = /** @type {any} */ ({})) {
       let best = null;
       let bestD = maxDist;
       for (const c of list) {
@@ -601,7 +601,7 @@ export function createClanCats(scene, area, cast, {
     // or apprentice of this walk with no buddy already. `remote` marks one
     // started from the wire (a co-walker's patrol): its end calls no
     // onBuddyEnd here.
-    startBuddy(cat, target, { remote = false } = {}) {
+    startBuddy(cat, target, { remote = false } = /** @type {any} */ ({})) {
       if (!cat || !list.includes(cat) || cat.buddy || !PATROL_RANKS.has(cat.rank)) return false;
       const tp = target?.position;
       if (!tp || !Number.isFinite(tp.x) || !Number.isFinite(tp.z)) return false;

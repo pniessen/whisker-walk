@@ -73,7 +73,7 @@ export const lessonOpen = (s) => s?.lesson?.open === true;
 //          the bubble only.
 // Pure over the save and the walk's facts.
 // ---------------------------------------------------------------------------
-export function lessonFor(state, { areaId, room = false, resume = null, hasCamp = false } = {}) {
+export function lessonFor(state, { areaId, room = false, resume = null, hasCamp = false } = /** @type {any} */ ({})) {
   const t = state?.tutorial ?? {};
   if (!room && areaId === 'neighborhood') {
     if (resume) {
@@ -122,7 +122,7 @@ function spotNear(areaData, at, dist) {
 // same cat as before (a walk picked up again, a second try); `near` stands
 // her beside the child instead of ahead of the start. Moves one cat; draws
 // nothing. null when the walk has no stray to be a guide.
-export function placeGuide(strayCats, areaData, { name = null, near = null } = {}) {
+export function placeGuide(strayCats, areaData, { name = null, near = null } = /** @type {any} */ ({})) {
   const named = typeof name === 'string' ? strayCats.strays.find((s) => s.name === name && !s.cross) : null;
   const stray = named ?? strayCats.pickGuide?.() ?? null;
   if (!stray) return null;
@@ -186,7 +186,7 @@ export function createGuideWalk({
   canFeedStray = () => true,
   // The pause card is rebuilt when the lesson's state changes under it.
   onLessonChange = () => {},
-} = {}) {
+} = /** @type {any} */ ({})) {
   let rt = null; // the live lesson's running state
 
   const reduced = (s) => !!s?.reducedMotion || settings?.get?.('reducedMotion') === true;
@@ -223,7 +223,7 @@ export function createGuideWalk({
       replan: 0,
       // Walk to the child and sit `standoff` metres off, round whatever is in
       // the way; looked at again every REPLAN_S while the child moves.
-      comeTo(child, { standoff = 1.5, speed = WALK_SPEED } = {}) {
+      comeTo(child, { standoff = 1.5, speed = WALK_SPEED } = /** @type {any} */ ({})) {
         e.coming = { standoff, speed };
         e.replan = REPLAN_S;
         leader.goTo(way(leader.pos, child), { standoff, speed });
@@ -265,7 +265,7 @@ export function createGuideWalk({
   }
   // `hints` false keeps the hints held back a little longer: at the finish
   // they wait until the finish line and the way home have been read.
-  function switchOn(session, { hints = true } = {}) {
+  function switchOn(session, { hints = true } = /** @type {any} */ ({})) {
     session.strayCats?.setCalm?.(false);
     if (hints) session.hints?.setBlocked?.(false);
     hud.setToastCap?.(null);

@@ -343,7 +343,7 @@ function onRail(crossing, x, z) {
 // through a tour, one call per frame BEFORE the walk's frame. step() returns
 // the same { done, failed, caption } each time: failed is the index of the
 // step that ran past STEP_LIMIT (and done is then true), else null.
-export function createYardPilot(tour, { setAbilities = () => {} } = {}) {
+export function createYardPilot(tour, { setAbilities = () => {} } = /** @type {any} */ ({})) {
   const steps = tour.steps;
   const result = { done: false, failed: null, caption: null };
   const touch = { x: 0, z: 0, mag: 1 };

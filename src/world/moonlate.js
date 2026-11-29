@@ -27,7 +27,7 @@ async function fetchStage(id, imports) {
   return false;
 }
 /** Fetches the stages not yet in, in STAGE_ORDER, all at once (so on a normal connection nothing is ever seen arriving); the same promise every time. */
-export function startMoonStages({ imports = IMPORTS } = {}) {
+export function startMoonStages({ imports = IMPORTS } = /** @type {any} */ ({})) {
   started ??= Promise.all(STAGE_ORDER.filter((id) => !stageReady(id)).map((id) => fetchStage(id, imports))).then(() => (imports.station ? fetchStage('station', imports) : null)).then(() => ST); // the Old Relay Station (wing E) comes last (its own closed-off disc and arrival: stationBegin, applyStation below; its relay, sled and riding slots read null until it is in)
   return started;
 }

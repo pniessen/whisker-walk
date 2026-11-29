@@ -282,7 +282,7 @@ export const FARM_HIDES = Object.freeze([
   pt(6.5, 21.5),                                  // under the bush at the orchard's corner
 ]);
 
-export function build(scene, { water = {}, wind, gateEnds = [] } = {}) {
+export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {any} */ ({})) {
   // A bright farm morning: a clear blue over a pale, hazy horizon.
   b.applySky(scene, 0x9ad0ee, 0xdcefe4);
   const lawn = b.ground(120, FARM_GRASS, { surface: 'grass' });

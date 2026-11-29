@@ -830,7 +830,7 @@ function emptyTutorial() {
 //   camp   true when she has ever walked on her home land.
 // A cloud save comes through here too (replaceFromPayload -> loadState), so
 // the same rules hold for it.
-export function sanitizeTutorial(v, { walked = false, earned = false, homeWalked = false } = {}) {
+export function sanitizeTutorial(v, { walked = false, earned = false, homeWalked = false } = /** @type {any} */ ({})) {
   const firstFor = () => (walked || earned ? 'old' : null);
   if (!isPlainObject(v)) return { ...emptyTutorial(), first: firstFor(), camp: !!homeWalked };
   const hints = {};
@@ -1917,7 +1917,7 @@ export function createProgression(storage) {
     },
     // Cat builder. A custom cat is a name, a personality (one of the six
     // CUSTOM_PERSONALITIES) and a look; ids come from CUSTOM_IDS in order.
-    createCustomCat({ name, personality, look } = {}) {
+    createCustomCat({ name, personality, look } = /** @type {any} */ ({})) {
       if (state.customCats.length >= api.catSlots()) return null;
       if (!validPetName(name) || !Object.hasOwn(CUSTOM_PERSONALITIES, personality)) return null;
       const id = CUSTOM_IDS.slice(0, api.catSlots()).find((i) => !state.customCats.some((c) => c.id === i));
@@ -1943,7 +1943,7 @@ export function createProgression(storage) {
       save();
       return true;
     },
-    updateCustomCat(id, { name, personality, look } = {}) {
+    updateCustomCat(id, { name, personality, look } = /** @type {any} */ ({})) {
       const cat = state.customCats.find((c) => c.id === id);
       if (!cat) return false;
       if (!validPetName(name) || !Object.hasOwn(CUSTOM_PERSONALITIES, personality)) return false;
@@ -2271,7 +2271,7 @@ export function createProgression(storage) {
     // before, incrementing nothing new.
     // `countArea` false (her birthday visit to a place she has not opened,
     // src/birthday.js) leaves that place's walk count as it was.
-    completeWalk(areaId = state.area, { dusk = false, countArea = true } = {}) {
+    completeWalk(areaId = state.area, { dusk = false, countArea = true } = /** @type {any} */ ({})) {
       if (countArea !== false) state.walks[areaId] += 1;
       // A walk on her home land: the first camp walk has happened.
       if (areaId === state.clanPick.mine) state.tutorial.camp = true;
@@ -2731,7 +2731,7 @@ export function createProgression(storage) {
     // non-stray name, unknown area, bad id/stamp or spot) writes nothing.
     // `friends` is read with an own-property check, so '__proto__' and other
     // inherited keys read as strangers (and are refused as 'bad' anyway).
-    feedColonyCat({ name, by, walk, area, x, z } = {}) {
+    feedColonyCat({ name, by, walk, area, x, z } = /** @type {any} */ ({})) {
       const f = isStrayName(name) && Object.hasOwn(state.friends, name) ? state.friends[name] : null;
       const greets = asFiniteNonNegInt(f?.greets, 0);
       const prior = Math.max(0, greets - (f && f.lastWalk === walk ? 1 : 0));
@@ -2801,7 +2801,7 @@ export function createProgression(storage) {
     // can't drop the id; an explicit null clears it, which is how a pull that
     // finds the owner unpaired us unlinks ({ id: null, partner: null }). The
     // cats and feeds are never touched.
-    setColonyLink({ id, partner } = {}) {
+    setColonyLink({ id, partner } = /** @type {any} */ ({})) {
       const c = state.colony;
       state.colony = sanitizeColony({ ...c,
         id: id === undefined ? c.id : id,

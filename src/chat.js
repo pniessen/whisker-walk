@@ -42,7 +42,7 @@ export function isValidChatMsg(msg) {
 
 // Per-sender minimum interval. `allow(id)` returns false (and does NOT reset the
 // clock) when called again inside perMs of that sender's last allowed call.
-export function createChatRateLimiter({ perMs = 1200, now = () => Date.now() } = {}) {
+export function createChatRateLimiter({ perMs = 1200, now = () => Date.now() } = /** @type {any} */ ({})) {
   const last = new Map();
   return {
     allow(senderId) {

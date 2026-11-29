@@ -612,7 +612,7 @@ function groundOpenCheck(segs) {
     return true;
   };
 }
-export function build(scene, { water = {}, wind, gateEnds = [] } = {}) {
+export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {any} */ ({})) {
   // A bright fair day: a clear blue over a pale horizon.
   b.applySky(scene, 0x8fcbf0, 0xe4f1e2);
   const lawn = b.ground(120, FAIR_GRASS, { surface: 'grass' });

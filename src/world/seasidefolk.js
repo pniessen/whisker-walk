@@ -60,7 +60,7 @@ function swimDef(e, kind) {
   };
 }
 
-export function createSeasideFolk({ people, lodNear, reducedMotion = false, rung = 0 } = {}) {
+export function createSeasideFolk({ people, lodNear, reducedMotion = false, rung = 0 } = /** @type {any} */ ({})) {
   if (typeof people !== 'function') return NO_FOLK;
   const maxRank = RANK_FOR_RUNG(rung);
   const group = withLocalUuids('seaside-folk-group', () => new THREE.Group());

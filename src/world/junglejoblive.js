@@ -152,7 +152,7 @@ export function createJungleErrandLive(ctx) {
   }
 
   // ---- done ---------------------------------------------------------------------------------------------------------------------------
-  function complete({ remote = false } = {}) {
+  function complete({ remote = false } = /** @type {any} */ ({})) {
     if (!active()) return false;
     done = true;
     const paid = log ? log.awardOnce('junglejob', E.ERRAND_KEY, SAY['jungle.job.pay']()) : 0;

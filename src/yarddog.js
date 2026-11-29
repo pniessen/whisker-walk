@@ -253,7 +253,7 @@ export function createYardDog(scene, yard, {
   onChase = () => {},
   onSettled = () => {},
   ground = null,
-} = {}) {
+} = /** @type {any} */ ({})) {
   const ok = yard !== null && typeof yard === 'object'
     && [yard.x, yard.z, yard.r].every(Number.isFinite) && yard.r > 0
     && yard.kennel && Number.isFinite(yard.kennel.x) && Number.isFinite(yard.kennel.z);
@@ -358,7 +358,7 @@ export function createYardDog(scene, yard, {
     return moved;
   }
 
-  function update(dt, catPos, avatar, { stalking = false } = {}) {
+  function update(dt, catPos, avatar, { stalking = false } = /** @type {any} */ ({})) {
     if (disposed || !(dt >= 0) || !catPos) return;
     clock += dt;
     cooldown = Math.max(0, cooldown - dt);

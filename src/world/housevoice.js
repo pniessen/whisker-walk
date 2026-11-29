@@ -59,7 +59,7 @@ export const atPiano = (x, y, z) => { const p = SPOTS.piano; return Math.abs(y -
 const NOTES = Object.freeze([1046.5, 1174.7, 1318.5, 1568, 1760]); // a pentatonic row: a piano key never sounds wrong
 const CLOCK_TUNE = Object.freeze([[392, 0], [330, 0.75]].map(([freq, at]) => Object.freeze({ freq, at, dur: 0.9 })));
 
-export function createHouseVoice({ scene = null, audio = null, reducedMotion = false, lite = false, low = false } = {}) {
+export function createHouseVoice({ scene = null, audio = null, reducedMotion = false, lite = false, low = false } = /** @type {any} */ ({})) {
   const rung = lite ? 'lite' : low ? 'low' : 'high'; const K = VX.scale[rung]; const N = VX.n[rung]; const motion = !reducedMotion;
   // beauty pass 11: F more slots at the end of the same pool stand still for the festive evenings (housefest.js fills them once; they are never taken by the rotating head)
   const F = VX.fixed[rung]; const W = VX.wonder[rung]; const NK = VX.nooks[rung]; const NT = N + F + W + NK;

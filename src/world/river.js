@@ -563,7 +563,7 @@ export function riverDressItems() {
   ];
 }
 
-export function build(scene, { water = {}, wind } = {}) {
+export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const G = growOn() ? grownRiver() : null;
   const waters = G ? G.waters : RIVER_WATERS;
   const bounds = G ? G.bounds : BOUNDS;

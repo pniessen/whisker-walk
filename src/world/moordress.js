@@ -447,7 +447,7 @@ function addGrass(tris) {
 const GRANITE = [lin(0x8e8c88), lin(0x9a968e), lin(0x7f7d78)];
 const LICHEN = lin(0xb8b48a);
 const ICO_TOP = 0.8507; // IcosahedronGeometry(1, 0)'s highest vertex
-function rockPart(x, z, r, h, salt, { wet = false, buried = 0.5, y0 = 0, shade = 1 } = {}) {
+function rockPart(x, z, r, h, salt, { wet = false, buried = 0.5, y0 = 0, shade = 1 } = /** @type {any} */ ({})) {
   const g = new THREE.IcosahedronGeometry(1, 0);
   const sy = ((1 + buried) * h) / (2 * ICO_TOP);
   g.scale(r, sy, r * 0.85);

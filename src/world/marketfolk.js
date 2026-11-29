@@ -121,7 +121,7 @@ const _m = new THREE.Matrix4();
 const UP = new THREE.Vector3(0, 1, 0);
 const X = new THREE.Vector3(1, 0, 0);
 
-export function createMusician(scene, spot, { figure = marketFigure, people, lodNear, reducedMotion = false, y } = {}) {
+export function createMusician(scene, spot, { figure = marketFigure, people, lodNear, reducedMotion = false, y } = /** @type {any} */ ({})) {
   const k = figure({ x: spot.x, y, z: spot.z, yaw: spot.yaw, people, mode: 'juggle', ...(lodNear ? { lodNear } : {}) });
   const group = k.group;
   group.name = 'marketMusician';

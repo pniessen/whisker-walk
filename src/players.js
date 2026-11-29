@@ -78,7 +78,7 @@ export function setActive(raw, id) {
  * next id to the list and make it the player. Nothing of the current player is changed or removed. The
  * caller reloads the page. -> { ok, id } or { ok: false, error: 'full' | 'nocopy' | 'nowrite' }.
  */
-export function addPlayer(raw, { saveKey } = {}) {
+export function addPlayer(raw, { saveKey } = /** @type {any} */ ({})) {
   const idx = readIndex(raw);
   if (idx.players.length >= MAX_PLAYERS) return { ok: false, error: 'full' };
   const id = ['p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9'].find((c) => !idx.players.some((p) => p.id === c));
@@ -166,7 +166,7 @@ export function summarizeSave(rawSave, nameOf = () => null) {
 }
 
 /** The list for the Switch player screen: [{ id, label, points, active }], from the raw storage. */
-export function listPlayers(raw, { saveKey, nameOf } = {}) {
+export function listPlayers(raw, { saveKey, nameOf } = /** @type {any} */ ({})) {
   const idx = readIndex(raw);
   return idx.players.map((p, i) => {
     let text = null;

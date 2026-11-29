@@ -183,7 +183,7 @@ diffuseColor.a *= vFade * smoothstep(0.1, 0.8, abs(dot(normalize(vNormal), norma
 // The smoke over `pots` ([{ x, y, z }]): one InstancedMesh (roofsSmoke) of
 // SMOKE.perPot puffs each, an icosahedron (20 triangles) with smooth normals.
 // update(t) takes walk seconds and allocates nothing.
-export function createRoofsSmoke(scene, pots, { reducedMotion = false } = {}) {
+export function createRoofsSmoke(scene, pots, { reducedMotion = false } = /** @type {any} */ ({})) {
   const count = pots.length * SMOKE.perPot;
   const fade = new Float32Array(count);
   const mesh = withLocalUuids('roofs-smoke', () => {
@@ -275,7 +275,7 @@ export function ringAt(u, out = {}) {
 // the puff) tilted RING_TILT toward it, turned about the up axis to face it,
 // so the camera sees the hole; update(dt) takes the frame's seconds and
 // allocates nothing.
-export function createSmokeRing(scene, pot, { reducedMotion = false } = {}) {
+export function createSmokeRing(scene, pot, { reducedMotion = false } = /** @type {any} */ ({})) {
   const mesh = withLocalUuids('roofs-ring', () => {
     const m = new THREE.Mesh(
       new THREE.TorusGeometry(0.16, 0.045, 8, 20),

@@ -24,7 +24,7 @@ export function voiceFor(breed) {
 // meows. `turn` alternates cluck and crow across calls.
 export const isChicken = (breed) => breed === 'hagrid';
 let callTurn = 0;
-export function callVoice(audio, breed, { volume = 1, pitch = 1 } = {}) {
+export function callVoice(audio, breed, { volume = 1, pitch = 1 } = /** @type {any} */ ({})) {
   if (isChicken(breed)) {
     const p = pitch * voiceFor(breed).pitch;
     callTurn += 1;

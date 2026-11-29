@@ -18,7 +18,7 @@ const L = P.TREE_LOOK;
 export function createKit(prefix) {
   const buckets = new Map();
   return {
-    put(key, mat, geo, { noCast = false } = {}) {
+    put(key, mat, geo, { noCast = false } = /** @type {any} */ ({})) {
       let k = buckets.get(key);
       if (!k) buckets.set(key, (k = { key, mat, noCast, geos: [] }));
       k.geos.push(geo);

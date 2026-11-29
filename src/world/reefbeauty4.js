@@ -45,7 +45,7 @@ export function seasonOf(date) {
   else if (since < FADE) { const s = smooth(0.5 - since / (2 * FADE)); w[prev] += s; w[cur] -= s; }
   return w;
 }
-export const seasonWeights = ({ season = null, now = null } = {}) => (SEASONS.includes(season) ? SEASONS.map((s) => (s === season ? 1 : 0)) : seasonOf(now ?? new Date()));
+export const seasonWeights = ({ season = null, now = null } = /** @type {any} */ ({})) => (SEASONS.includes(season) ? SEASONS.map((s) => (s === season ? 1 : 0)) : seasonOf(now ?? new Date()));
 export const TINT = Object.freeze([0x4fb890, 0x2a98c8, 0x78905a, 0x3a5ea8]); // the water's colour in each season (leaned on, never replaced)
 export const TINT_MIX = 0.62; // (pass 5: 0.4 -> 0.62, the season read too softly at the play camera)
 export const SHAFT_BY = Object.freeze([1.0, 1.2, 1.05, 0.85]); // each season's sunbeam strength

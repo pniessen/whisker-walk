@@ -241,7 +241,7 @@ function worldUV(g, tile) {
   uv.needsUpdate = true;
 }
 
-function prep(geo, { color = null, tile = 0 } = {}) {
+function prep(geo, { color = null, tile = 0 } = /** @type {any} */ ({})) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   for (const k of Object.keys(g.attributes)) if (!KEEP.has(k)) g.deleteAttribute(k);
   g.morphAttributes = {};
@@ -432,7 +432,7 @@ function makeKit(prefix) {
     // `sway`, if given ({ lineY, nx, nz, phase }), is a thing on a line's
     // (roofsair.js swayAttribute); every piece on the washing's material
     // carries aSway, still (zeros) where none is given
-    put(key, mat, geo, { noCast = false, color = null, tile = 0, mark = null, item = null, sway = null } = {}) {
+    put(key, mat, geo, { noCast = false, color = null, tile = 0, mark = null, item = null, sway = null } = /** @type {any} */ ({})) {
       const full = noCast ? `${key}` : `${key}:cast`;
       let k = buckets.get(full);
       if (!k) buckets.set(full, (k = { key, mat, noCast, geos: [], count: 0, ranges: [], items: [] }));
@@ -459,7 +459,7 @@ function makeKit(prefix) {
 }
 
 // One mesh of its own, from pieces, tagged for the tests.
-function own(name, mat, pieces, { noCast = false, color = null, tile = 0, tag = {} } = {}) {
+function own(name, mat, pieces, { noCast = false, color = null, tile = 0, tag = {} } = /** @type {any} */ ({})) {
   const geos = pieces.map((p) => prep(p.geo ?? p, { color: p.color ?? color ?? mat.userData.vcBase ?? null, tile }));
   const m = finish(new THREE.Mesh(merged(geos, name), mat), noCast);
   m.name = name;
@@ -534,7 +534,7 @@ const warmCell = (x, z) => PLAIN_WARM[Math.floor(hash01(x, z, 23) * PLAIN_WARM.l
 const SKY_SUNSET = Object.freeze({ top: 0x55609a, horizon: 0xe8925a });
 const SKY_DUSK = Object.freeze({ top: 0x24305c, horizon: 0x765266 });
 
-export function build(scene, { water, wind } = {}) { // eslint-disable-line no-unused-vars
+export function build(scene, { water, wind } = /** @type {any} */ ({})) { // eslint-disable-line no-unused-vars
   const plan = roofsArea();
   const { ground, traversal } = plan;
   return withLocalUuids('roofs-models', () => {

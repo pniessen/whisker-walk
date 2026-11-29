@@ -552,7 +552,7 @@ const NO_CLOUDS = Object.freeze({ mesh: null, clouds: [], night: null, update() 
 // the colours themselves still follow the live fog.
 export function createClouds(scene, {
   areaId, tier, camera, reducedMotion = false, dusk = false, sunset = false, centre,
-} = {}) {
+} = /** @type {any} */ ({})) {
   const count = tier?.cloudCount ?? 0;
   if (!CLOUD_AREAS.includes(areaId) || !camera) return NO_CLOUDS;
   const night = dusk ? createNightSky(scene, { areaId, camera, reducedMotion }) : null;

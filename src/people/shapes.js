@@ -13,7 +13,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 // by a rounded cap so two limbs overlap smoothly at the elbow or knee. The
 // caps meet the axis at a point, so their tips are zero-area triangles that
 // dropDegenerate removes.
-export function limbGeo(len, r0, r1, { bulge = 0, bulgeAt = 0.3, segs = 8, rings = 6, capTop = 1, capBot = 1, capN = 2 } = {}) {
+export function limbGeo(len, r0, r1, { bulge = 0, bulgeAt = 0.3, segs = 8, rings = 6, capTop = 1, capBot = 1, capN = 2 } = /** @type {any} */ ({})) {
   const pts = [];
   for (let i = 0; i <= capN; i++) { // the bottom cap, from the tip up
     const a = (i / capN) * (Math.PI / 2);

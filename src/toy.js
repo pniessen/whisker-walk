@@ -64,7 +64,7 @@ export function buildYarnBall() {
 //            (game/avatar.js).
 //   spot     where it was found, for the roll home when it ends up somewhere
 //            no cat can reach.
-export function createToy(scene, { ground = FLAT_GROUND, rng = Math.random } = {}) {
+export function createToy(scene, { ground = FLAT_GROUND, rng = Math.random } = /** @type {any} */ ({})) {
   const mesh = buildYarnBall();
   mesh.visible = false;
   scene.add(mesh);

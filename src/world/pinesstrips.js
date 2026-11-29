@@ -206,7 +206,7 @@ function tileSnags(sid, tile, pinesHere) {
 
 // A low thing: in the strip, dry, off the trail and the landmarks, off every
 // trunk.
-const lowFits = (x, z, trunks, { water = 1.0, trail = TRAIL_W / 2 + 0.8, keep = 0.5 } = {}) => !inCore(x, z)
+const lowFits = (x, z, trunks, { water = 1.0, trail = TRAIL_W / 2 + 0.8, keep = 0.5 } = /** @type {any} */ ({})) => !inCore(x, z)
   && inRect(GROWN, x, z) && waterDist(x, z) >= water && trailDist(x, z) >= trail && keepDist(x, z) >= keep
   && trunks.every((t) => Math.hypot(x - t.x, z - t.z) >= 0.9 * t.scale);
 
@@ -508,7 +508,7 @@ const STAND_SEED = seedFromCode('pines-strip-stand');
  * trail-side pines are tagged to stream (world/streamcore.js); the ground,
  * the waters, the trails and the two landmarks are whole.
  */
-export function addPinesStrips(scene, { groundMesh, water = {}, wind } = {}) {
+export function addPinesStrips(scene, { groundMesh, water = {}, wind } = /** @type {any} */ ({})) {
   return withLocalUuids('pines-strips', () => {
     const tag = (o, id = 'strips') => { o.userData.strip = id; return o; };
     const waters = grownWaters();
@@ -623,7 +623,7 @@ const LINE_PAD = 0.15; // treefade.js's
 const DOWN_RATE = (1 - FADE_OPACITY) / 0.2;
 const UP_RATE = (1 - FADE_OPACITY) / 0.4;
 
-export function createStandFade(scene, { meshes, pines: list, seed }, { reducedMotion = false } = {}) {
+export function createStandFade(scene, { meshes, pines: list, seed }, { reducedMotion = false } = /** @type {any} */ ({})) {
   const n = list.length;
   if (!n || meshes.length === 0) return { update() {}, dispose() {}, faded: () => 0 };
   // each pine's vertex range in each mesh (builder.pineStand: every pine has

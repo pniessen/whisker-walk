@@ -50,7 +50,7 @@ export function createPadHub() {
      * Returns { events, two, pressed }: `pressed[slot]` says that seat's pad had a new button or a firm stick push this frame (who is using the menu); events are { type: 'seat' | 'join' | 'back' | 'lost' | 'turn' | 'start' | 'hop' | 'groom', slot, dir? };
      * `two` is stepPad's answer for slot 1's pad ({ move, actions }) or null.
      */
-    step(pads, { joinOpen = false, engaged = true, dt = 1 / 60 } = {}) {
+    step(pads, { joinOpen = false, engaged = true, dt = 1 / 60 } = /** @type {any} */ ({})) {
       const events = [];
       const byIndex = new Map(pads.map((p) => [p.index, p]));
       for (let i = 0; i < 2; i++) {

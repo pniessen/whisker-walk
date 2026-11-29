@@ -124,7 +124,7 @@ function kit() {
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     parts.push(geo);
   };
-  const place = (geo, x, y, z, { rx = 0, ry = 0, rz = 0 } = {}) => {
+  const place = (geo, x, y, z, { rx = 0, ry = 0, rz = 0 } = /** @type {any} */ ({})) => {
     if (rx) geo.rotateX(rx);
     if (rz) geo.rotateZ(rz);
     if (ry) geo.rotateY(ry);
@@ -134,7 +134,7 @@ function kit() {
   return {
     box(w, h, d, x, y, z, hex, turn) { add(place(new THREE.BoxGeometry(w, h, d), x, y, z, turn), hex); },
     // A round post or ring: `open` leaves the caps off (a stripe inside a post).
-    cyl(rTop, rBot, h, seg, x, y, z, hex, { open = false, ...turn } = {}) {
+    cyl(rTop, rBot, h, seg, x, y, z, hex, { open = false, ...turn } = /** @type {any} */ ({})) {
       add(place(new THREE.CylinderGeometry(rTop, rBot, h, seg, 1, open), x, y, z, turn), hex);
     },
     cone(r, h, seg, x, y, z, hex) { add(place(new THREE.ConeGeometry(r, h, seg), x, y, z), hex); },
@@ -452,7 +452,7 @@ const gateMaterial = () => litMaterial(0xffffff, { vertexColors: true, ...surfac
 // The look for one end, or null for 'none'.
 // `nameFor(end)`, if given, is the shown name of the place the end leads to;
 // only an end with `sign` reads it, for its board.
-export function buildGateLook(end, { ground = FLAT_GROUND, nameFor = null } = {}) {
+export function buildGateLook(end, { ground = FLAT_GROUND, nameFor = null } = /** @type {any} */ ({})) {
   const draw = LOOKS[end.look];
   if (!draw) return null;
   const body = kit();
@@ -496,7 +496,7 @@ export const NO_GATES = Object.freeze({ colliders: Object.freeze([]), attach() {
 //              unknown ids are ignored; before attach it only records.
 //   dispose()  a no-op (the walk's scene sweep frees the meshes; kept so
 //              endWalk has one door to call).
-export function addGatewayDressing(scene, areaId, { ground = FLAT_GROUND, ends = endsFor(areaId), isOpen = () => false, nameFor = null } = {}) {
+export function addGatewayDressing(scene, areaId, { ground = FLAT_GROUND, ends = endsFor(areaId), isOpen = () => false, nameFor = null } = /** @type {any} */ ({})) {
   const colliders = [];
   const gates = new Map(); // endId -> { hinge, blocks, open }
   let live = null;

@@ -120,7 +120,7 @@ export const CRITTER_INFO = [
 // chasedOff (Clan Life Part 2): the lifetime intruders-chased-off tally
 // (state.feats.intruder). The line shows only when it is passed (homebase does
 // so in Clan Edition); anything but a finite non-negative number reads 0.
-export function renderJournalHtml(journal, goldenFound, goldenTotal, { chasedOff } = {}) {
+export function renderJournalHtml(journal, goldenFound, goldenTotal, { chasedOff } = /** @type {any} */ ({})) {
   const j = journal && typeof journal === 'object' ? journal : {};
   const found = Number.isFinite(goldenFound) ? goldenFound : 0;
   const total = Number.isFinite(goldenTotal) ? goldenTotal : 0;

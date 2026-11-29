@@ -41,7 +41,7 @@ const FLOOR = 0.0001;
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-export function createGreenhouseSound(audio, { weather = null, dusk = false, reducedMotion = false } = {}) {
+export function createGreenhouseSound(audio, { weather = null, dusk = false, reducedMotion = false } = /** @type {any} */ ({})) {
   let ac = null;
   let master = null;
   let broken = false;

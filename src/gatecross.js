@@ -47,7 +47,7 @@ export function gateStatus(end, state, catalog) {
 }
 
 // The prompt a gate shows. Only a solo cat or a room's host can choose.
-export function gatePrompt(status, { inRoom = false, isHost = false } = {}) {
+export function gatePrompt(status, { inRoom = false, isHost = false } = /** @type {any} */ ({})) {
   const guest = inRoom && !isHost;
   if (status.kind === 'go') {
     if (guest) return { text: phrase('gate.thisWay', status.name), kind: 'gate-info' };
@@ -89,7 +89,7 @@ export function gateMomentHtml({ name, ledBy = null }) {
 // How a walk-on lands on this save: 'set' (an owned place she may walk),
 // 'take' (a free open place, a solo cat only), else 'override' (walk it this
 // once without owning it, as room starts do).
-export function walkOnMove(state, catalog, to, { guest = false } = {}) {
+export function walkOnMove(state, catalog, to, { guest = false } = /** @type {any} */ ({})) {
   const ps = placeState(state, catalog, to);
   if (ps.owned) return 'set';
   if (!guest && !ps.owned && !ps.locked && ps.price === 0) return 'take';
@@ -98,7 +98,7 @@ export function walkOnMove(state, catalog, to, { guest = false } = {}) {
 
 // Makes the place hers when it may be: sets an owned one, takes a free one,
 // and never buys a priced one. Returns 'set' | 'take', or false.
-export function pickOnCrossing(progression, catalog, to, { guest = false } = {}) {
+export function pickOnCrossing(progression, catalog, to, { guest = false } = /** @type {any} */ ({})) {
   const move = walkOnMove(progression.state, catalog, to, { guest });
   if (move === 'override') return false;
   if (move === 'take' && !progression.buy('areas', to)) return false;
@@ -170,7 +170,7 @@ function liveEnd(areaId, via, catalog, tele = null) {
 // A guest follows a walk-on only when it is well formed, for this walk's
 // area, through one of its live gates or posts, from the room's host, with the seed
 // every device derives.
-export function decideWalkOn(ev, { areaId, selfId, remoteIds, catalog, roomSeed, tele } = {}) {
+export function decideWalkOn(ev, { areaId, selfId, remoteIds, catalog, roomSeed, tele } = /** @type {any} */ ({})) {
   if (!isObj(ev) || ev.v !== 1 || ev.type !== 'walk-on' || ev.from !== areaId) return null;
   if (typeof ev.via !== 'string' || typeof ev.seed !== 'number') return null;
   const end = liveEnd(areaId, ev.via, catalog, tele);
@@ -189,7 +189,7 @@ const MAX_VIA = 64;
 // not have (a newer build's gate), or about one to a place it has no row
 // for, gets { via, to: null }: the guest says no at once, so the host need
 // not wait. A way this build has, but of another place, is stale: null.
-export function decideWalkOnAsk(ev, { areaId, selfId, remoteIds, catalog, tele } = {}) {
+export function decideWalkOnAsk(ev, { areaId, selfId, remoteIds, catalog, tele } = /** @type {any} */ ({})) {
   if (!isObj(ev) || ev.v !== 1 || ev.type !== 'walk-on-ask' || ev.from !== areaId) return null;
   if (typeof ev.via !== 'string' || ev.via.length === 0 || ev.via.length > MAX_VIA) return null;
   if (!fromHost(ev.id, selfId, remoteIds)) return null;
@@ -209,7 +209,7 @@ export function decideWalkOnAsk(ev, { areaId, selfId, remoteIds, catalog, tele }
 // friend still in the room has said it can; else { kind: 'wait', waiting }
 // (the friends not yet heard from). Only answers for this place's live gate or post
 // `via`, from a remote in the room, to the room's host, count.
-export function decideWalkOnHave(haves, { areaId, via, selfId, remoteIds, catalog, ready = false, tele } = {}) {
+export function decideWalkOnHave(haves, { areaId, via, selfId, remoteIds, catalog, ready = false, tele } = /** @type {any} */ ({})) {
   const remotes = Array.isArray(remoteIds) ? remoteIds : [];
   const counts = !!liveEnd(areaId, via, catalog, tele) && isHostOf(selfId, remotes);
   const yes = new Set();
@@ -226,7 +226,7 @@ export function decideWalkOnHave(haves, { areaId, via, selfId, remoteIds, catalo
 // Ruling R15: a guest who said it has the place follows the host on when,
 // both walk-on copies lost, the host's own state shows it already there: a
 // state from `hostId`, still the room's host, tagged with the place `to`.
-export function decideHostThere(state, { hostId, to, selfId, remoteIds } = {}) {
+export function decideHostThere(state, { hostId, to, selfId, remoteIds } = /** @type {any} */ ({})) {
   if (!isObj(state) || state.id !== hostId || typeof to !== 'string' || state.area !== to) return null;
   if (!fromHost(hostId, selfId, remoteIds)) return null;
   return { to };
@@ -235,7 +235,7 @@ export function decideHostThere(state, { hostId, to, selfId, remoteIds } = {}) {
 // A room with a member on an older build crosses at a gate as at a border
 // post (the walk ends): a guest on this build follows that border-cross when
 // it names a place one of this walk's live gates leads to, from the host.
-export function decideGateCross(ev, { areaId, selfId, remoteIds, catalog, tele } = {}) {
+export function decideGateCross(ev, { areaId, selfId, remoteIds, catalog, tele } = /** @type {any} */ ({})) {
   if (!isObj(ev) || ev.type !== 'border-cross' || ev.from !== areaId || typeof ev.to !== 'string') return null;
   if (!liveEndsFor(areaId, catalog).some((e) => e.to === ev.to) && !(tele && tele.ends(areaId).some((e) => e.to === ev.to))) return null;
   if (!fromHost(ev.id, selfId, remoteIds)) return null;

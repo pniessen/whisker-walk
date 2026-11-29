@@ -151,7 +151,7 @@ function partnerPlaying(colony, feeder, now) {
 //                      playing, so they cannot strand it either.
 // `now` is epoch ms (callers pass Date.now()); it is a parameter so this stays
 // pure. Without it the shy rule never holds.
-export function tamingProgress(colony, name, { members = 1, now } = {}) {
+export function tamingProgress(colony, name, { members = 1, now } = /** @type {any} */ ({})) {
   const need = TAME_FEEDS;
   const cat = colony.cats.find((c) => c.name === name);
   const feeds = colony.feeds.filter((f) => f.cat === name);
@@ -184,7 +184,7 @@ export function tamingProgress(colony, name, { members = 1, now } = {}) {
 //   'full'          can't add it: the colony already holds colonyCap(members)
 //                   cats (SOLO_MAX alone, COLONY_MAX as a pair)
 //   'ok'
-export function canFeed(colony, name, by, walk, { members = 1, now } = {}) {
+export function canFeed(colony, name, by, walk, { members = 1, now } = /** @type {any} */ ({})) {
   if (!isStrayName(name) || !isPlayerId(by) || !isWalkStamp(walk)) return 'bad';
   const cat = colony.cats.find((c) => c.name === name);
   if (!cat) return colony.cats.length >= colonyCap(members) ? 'full' : 'ok';
@@ -217,7 +217,7 @@ export function canFeed(colony, name, by, walk, { members = 1, now } = {}) {
 // clamped to ±200 m) is fixed for good — later feeds never move it. The area
 // and spot are checked on every feed, not just the first, so a malformed call
 // is refused the same way whether or not the cat already exists.
-export function feedCat(colony, { name, by, walk, area, x, z, head }, { members = 1, now } = {}) {
+export function feedCat(colony, { name, by, walk, area, x, z, head }, { members = 1, now } = /** @type {any} */ ({})) {
   const ctx = { members, now };
   const refuse = (result) => ({ colony, result, tamedNow: false, progress: tamingProgress(colony, name, ctx) });
   if (!COLONY_AREAS.includes(area) || !Number.isFinite(x) || !Number.isFinite(z)) return refuse('bad');
@@ -252,7 +252,7 @@ export function feedCat(colony, { name, by, walk, area, x, z, head }, { members 
 // same cat, the server keeps whichever tamed_by lands first and the merge
 // adopts it. Pure: `colony` is untouched, and with nothing to settle it is
 // returned as is.
-export function settleTaming(colony, me, { members = 1, now } = {}) {
+export function settleTaming(colony, me, { members = 1, now } = /** @type {any} */ ({})) {
   if (!isPlayerId(me)) return { colony, settled: [] };
   const settled = [];
   for (const cat of colony.cats) {
@@ -435,7 +435,7 @@ function sanitizePartner(v, knownItems) {
 //                 ids, and a YYYY-MM-DD day or null
 //   wear / wardrobe items must be in `knownItems`. Without it every item is
 //                 dropped: it fails closed.
-export function sanitizeColony(v, { knownItems } = {}) {
+export function sanitizeColony(v, { knownItems } = /** @type {any} */ ({})) {
   try {
     return sanitizeColonyUnsafe(v, knownItems instanceof Set ? knownItems : new Set());
   } catch {
@@ -531,7 +531,7 @@ const SAFE_PET_NAME = 'your partner';
 
 const mapEach = (list, f) => asArray(list).map((x) => (isPlainObject(x) ? f(x) : x));
 
-export function sanitizeSnapshot(raw, { me, knownItems } = {}) {
+export function sanitizeSnapshot(raw, { me, knownItems } = /** @type {any} */ ({})) {
   try {
     return sanitizeSnapshotUnsafe(raw, me, knownItems instanceof Set ? knownItems : new Set());
   } catch {
@@ -600,7 +600,7 @@ function sanitizeSnapshotUnsafe(raw, me, knownItems) {
 // idempotent. Past COLONY_MAX the cap never takes a tamed cat (on either
 // side): it trims untamed cats from the end, so local-only untamed cats go
 // before remote untamed ones (final review C1).
-export function mergeColony(local, remote, { knownItems } = {}) {
+export function mergeColony(local, remote, { knownItems } = /** @type {any} */ ({})) {
   const opts = { knownItems };
   const l = sanitizeColony(local, opts);
   const r = sanitizeColony(isPlainObject(remote)
@@ -707,7 +707,7 @@ export const NEWS_LINES_MAX = 8;   // the card never shows more than this many l
 // on dismiss: anything that arrived while the card sat open, or fell under
 // "…and k more", stays unread. Cats I tamed are included (they are excluded
 // by rule, not hidden). Never throws: bad input reads as nothing to say.
-export function colonyNews(colony, { me, ymd, rewards = [], accessories } = {}) {
+export function colonyNews(colony, { me, ymd, rewards = [], accessories } = /** @type {any} */ ({})) {
   const nothing = () => ({ lines: [], any: false, seen: { feedKeys: [], tamed: [], trades: [], day: null } });
   try {
     const cats = asArray(colony?.cats).filter(isPlainObject);

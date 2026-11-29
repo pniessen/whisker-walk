@@ -270,7 +270,7 @@ export function litSpots() {
   return out;
 }
 
-export function drawBeauty(kit, M, { low = false } = {}) {
+export function drawBeauty(kit, M, { low = false } = /** @type {any} */ ({})) {
   scatterShrubs().forEach((k, ci) => {
     for (let i = 0; i < k.n; i++) {
       const a = k.yaw + i * 2.2;

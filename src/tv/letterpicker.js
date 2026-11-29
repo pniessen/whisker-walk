@@ -9,7 +9,7 @@ const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const SPLIT = new Set([' ', '-']);
 
 /** { alphabet: a regex character-class body, max, min, initial, valid(text) -> bool }. */
-export function newPicker({ alphabet = 'A-Za-z -', max = 16, min = 2, initial = '', valid = null } = {}) {
+export function newPicker({ alphabet = 'A-Za-z -', max = 16, min = 2, initial = '', valid = null } = /** @type {any} */ ({})) {
   const allow = new RegExp(`^[${alphabet}]$`);
   const ok = (t) => (typeof valid === 'function' ? !!valid(t) : t.length >= min);
   const start = [...String(initial ?? '')].filter((c) => allow.test(c)).join('').slice(0, max);

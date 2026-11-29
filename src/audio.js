@@ -30,7 +30,7 @@ export const CROW_NOTES = [
   [600, 800, 760, 1700, 0.2, 0.34, 0.07],
   [760, 900, 520, 1500, 0.55, 0.58, 0.08],
 ];
-export function meowParams(kind = 'meow', { volume = 1, pitch = 1, rate = 1, gain = 1 } = {}) {
+export function meowParams(kind = 'meow', { volume = 1, pitch = 1, rate = 1, gain = 1 } = /** @type {any} */ ({})) {
   const k = MEOW_KINDS[kind] ?? MEOW_KINDS.meow;
   const sf = (x) => (Number.isFinite(x) && x > 0 ? x : 1);
   const p = sf(pitch), r = sf(rate), formant = Math.pow(p, 0.6);
@@ -45,7 +45,7 @@ export function meowParams(kind = 'meow', { volume = 1, pitch = 1, rate = 1, gai
   };
 }
 
-export function createAudio({ contextFactory = () => new (window.AudioContext || window.webkitAudioContext)() } = {}) {
+export function createAudio({ contextFactory = () => new (window.AudioContext || window.webkitAudioContext)() } = /** @type {any} */ ({})) {
   let ctx = null;
   let muted = false;
   // Master volume factor (0..1), driven live by settings.volume — see
@@ -126,7 +126,7 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
 
   // `attack` (seconds) ramps the gain up from silence instead of starting at
   // full gain; 0 (every caller but the cave drips) is the old hard start.
-  function tone(freq, dur, { type = 'sine', gain = 0.12, slideTo = null, delay = 0, attack = 0 } = {}) {
+  function tone(freq, dur, { type = 'sine', gain = 0.12, slideTo = null, delay = 0, attack = 0 } = /** @type {any} */ ({})) {
     if (muted) return;
     const ac = ensure();
     const osc = ac.createOscillator();
@@ -301,7 +301,7 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
   // gain and cutoff default to the generic wind, so every existing area sounds
   // the same; the Moor passes a stronger, brighter one. `scale(m)`, when given,
   // multiplies the gain by the live mix (the Gorge's wind rises up high).
-  function windLayer({ gain = 0.03, cutoff = 300, scale = null } = {}) {
+  function windLayer({ gain = 0.03, cutoff = 300, scale = null } = /** @type {any} */ ({})) {
     const ac = ensure();
     const src = loopedNoiseSource(2);
     const filter = ac.createBiquadFilter();
@@ -396,7 +396,7 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
   // instead of long rollers arriving. Quieter than the seaside too — the
   // canal is a narrow strip of water, not the sea. `scale(m)` as windLayer's
   // (the Gorge's stream fades as she climbs away from it).
-  function waterLapLayer({ scale = null } = {}) {
+  function waterLapLayer({ scale = null } = /** @type {any} */ ({})) {
     const ac = ensure();
     const src = loopedNoiseSource(2);
     const filter = ac.createBiquadFilter();
@@ -554,7 +554,7 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
     // identical); volume is a 0..1 multiplier on top of a fixed ~0.5 "voice"
     // level, matched roughly to meow()'s amp so samples and synth don't jump
     // in loudness when a family recording is added later.
-    playBuffer(audioBuffer, { rate = 1, volume = 1 } = {}) {
+    playBuffer(audioBuffer, { rate = 1, volume = 1 } = /** @type {any} */ ({})) {
       if (muted || !audioBuffer) return;
       const ac = ensure();
       const src = ac.createBufferSource();
@@ -969,7 +969,7 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
     findChime() {
       [1568, 1976, 2349].forEach((f, i) => tone(f, 0.16, { type: 'sine', gain: 0.03, delay: i * 0.09 }));
     },
-    startAmbient(areaKey, { dusk = false, rain = false } = {}) {
+    startAmbient(areaKey, { dusk = false, rain = false } = /** @type {any} */ ({})) {
       api.stopAmbient();
       if (muted) return;
       const layers = [];

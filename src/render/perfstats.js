@@ -32,7 +32,7 @@ export function createFrameStats({
   windowMs = 3000,
   smoothing = 0.1,
   pauseMs = 1000,
-} = {}) {
+} = /** @type {any} */ ({})) {
   const stamps = new Float64Array(capacity);
   const gaps = new Float64Array(capacity);
   let head = 0;       // next slot to write

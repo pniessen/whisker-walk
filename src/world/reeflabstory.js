@@ -73,7 +73,7 @@ export function createLabStory({ scene, reefY, lab, player = null, reducedMotion
     return r.effect;
   }
   // the dome show (T0 = now); `elapsed` (a partner's start, some seconds ago on their clock) joins one already going
-  function startShow({ own = true, elapsed = 0 } = {}) {
+  function startShow({ own = true, elapsed = 0 } = /** @type {any} */ ({})) {
     if (disposed || showRun) return false;
     const e = Number.isFinite(elapsed) ? Math.min(Math.max(0, elapsed), SHOW.secs) : 0;
     showRun = { t0: clock - e, seen: false };

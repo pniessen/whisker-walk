@@ -115,7 +115,7 @@ const TUMBLE_SPOTS = 16; // points round the tumble's circle: 0.31 m apart at th
 // `terrain` (the walk's ground, src/ground.js; null or flat is flat) also
 // drops every spot off my anchor's level (Gorge part 1, R11); a spot's `y`
 // stays relative to the ground under it.
-export function fightReach(spot, foeAt, ok = () => true, { actions = false, reachY = null, terrain = null } = {}) {
+export function fightReach(spot, foeAt, ok = () => true, { actions = false, reachY = null, terrain = null } = /** @type {any} */ ({})) {
   let nx = spot.x - foeAt.x;
   let nz = spot.z - foeAt.z;
   const gap = Math.hypot(nx, nz);

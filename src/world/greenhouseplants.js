@@ -35,7 +35,7 @@ function finish(g) {
 }
 // Beauty round 2: light a tinted geometry from below (a darker foot, a brighter crown) and, for a ribbed body, darken every other
 // vertical column a little. Multiplies the vertex colours already there; the geometry stays one mesh's worth.
-export function shade(g, { foot = 0.78, crown = 1.1, ribs = 0, ribDepth = 0.12 } = {}) {
+export function shade(g, { foot = 0.78, crown = 1.1, ribs = 0, ribDepth = 0.12 } = /** @type {any} */ ({})) {
   const pos = g.attributes.position, col = g.attributes.color;
   g.computeBoundingBox();
   const { min, max } = g.boundingBox;
@@ -200,7 +200,7 @@ export function collector() {
   return {
     // add(geometry, x, y, z, { yaw, tilt, roll, scale, sy }) -- yaw about y, then tilt about x (lean), roll about z
     // Beauty round 3: `k` (a brightness) and `warm` (toward yellow-green, negative toward blue-green) vary one placed copy's colours.
-    add(g, x, y, z, { yaw = 0, tilt = 0, roll = 0, scale = 1, sy = scale, k = 1, warm = 0 } = {}) {
+    add(g, x, y, z, { yaw = 0, tilt = 0, roll = 0, scale = 1, sy = scale, k = 1, warm = 0 } = /** @type {any} */ ({})) {
       const c = g.clone();
       if (k !== 1 || warm) {
         const col = c.attributes.color;
@@ -212,7 +212,7 @@ export function collector() {
       parts.push(c);
     },
     // a prebuilt matrix (for children of a leaning plant)
-    addM(g, mat, { k = 1, warm = 0 } = {}) {
+    addM(g, mat, { k = 1, warm = 0 } = /** @type {any} */ ({})) {
       const c = g.clone();
       if (k !== 1 || warm) {
         const col = c.attributes.color;
@@ -279,7 +279,7 @@ export const swayMat = () => {
   m.customProgramCacheKey = () => 'greenhouse-sway-v3';
   return m;
 };
-export const finishMesh = (name, geometry, { cast = false, material = plantMat() } = {}) => {
+export const finishMesh = (name, geometry, { cast = false, material = plantMat() } = /** @type {any} */ ({})) => {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = name;
   mesh.userData.noMerge = true;
@@ -341,7 +341,7 @@ const BIRD_BLUE = memo(() => frondGeometry({ len: 0.34, width: 0.07, segs: 2, ri
 
 export function foliage() {
   const col = collector();
-  const radial = (g, x, y, z, n, { yaw0 = 0, scale = 1, tilt = 0, jit = 0.2, seed = 0 } = {}) => {
+  const radial = (g, x, y, z, n, { yaw0 = 0, scale = 1, tilt = 0, jit = 0.2, seed = 0 } = /** @type {any} */ ({})) => {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU + yaw0 + (h01(x + i, z, seed) - 0.5) * jit;
       const s = scale * lerp(0.82, 1.14, h01(x, z + i * 1.7, seed + 1));
@@ -488,7 +488,7 @@ const ORCHID_COLOURS = Object.freeze([0xff4fa6, 0xfff6fa, 0x9a4cf0, 0xffa31a, 0x
 const ORCHID_LEAF = memo(() => frondGeometry({ len: 0.5, width: 0.1, segs: 3, rise: 0.6, droop: 1.0, fold: 0.3, base: 0x2f7a3a, tip: 0x5aa84a, belly: 0.5 }));
 const BENCH_WOOD = 0xa07a52;
 // (`benches` and `name` are the stage-B Orchid Room's: its two benches.)
-export function orchids({ benches = P.ORCHID_BENCHES, name = 'ghOrchids' } = {}) {
+export function orchids({ benches = P.ORCHID_BENCHES, name = 'ghOrchids' } = /** @type {any} */ ({})) {
   const col = collector();
   // beauty pass: the pot stands ON the bench (it was half sunk), open at both ends (the soil covers the top, nobody sees the foot), soil without its underside
   const pot = shade(tint(new THREE.CylinderGeometry(0.15, 0.11, 0.2, 8, 1, true), 0xb8613c), { foot: 0.74, crown: 1.12 });

@@ -47,7 +47,7 @@ export function flashAt(clock, a = 0, b = 0) {
 }
 
 // what the weather is doing now, 0..1 each. `hour` is the real clock, `night` the day's own 0..1 (lighthouseday.js)
-export function eventsAt(clock, { hour = 18.5, night = 0, seed = 0, rain = false, reducedMotion = false, force = null } = {}) {
+export function eventsAt(clock, { hour = 18.5, night = 0, seed = 0, rain = false, reducedMotion = false, force = null } = /** @type {any} */ ({})) {
   const s = Number(seed);
   const a = Number.isFinite(s) ? s % 9973 : 0;
   const b = Number.isFinite(s) ? (s >>> 4) % 7919 : 0;
@@ -87,7 +87,7 @@ const streakTex = () => sprite((x, w, h) => { const g = x.createLinearGradient(0
 
 // `scene`, the walk's `sun` and `fill` (found in the scene when not handed in), the `waterFx` handles of the two seas, the `weather` the walk
 // made (a rainy walk is a storm of 0.5 at least), `hour` and `night` from lighthouseday.js, `force` ('storm'|'fog'|'sunset'|'night') for the picture page.
-export function createLighthouseWeather({ scene, sun = null, fill = null, waterFx = [], weather = null, hour = 18.5, night = 0, seed = 0, reducedMotion = false, lite = false, force = null, waters = [] } = {}) {
+export function createLighthouseWeather({ scene, sun = null, fill = null, waterFx = [], weather = null, hour = 18.5, night = 0, seed = 0, reducedMotion = false, lite = false, force = null, waters = [] } = /** @type {any} */ ({})) {
   const state = { storm: 0, fog: 0, sunset: 0, stars: 0, flash: 0, clock: 0 };
   const still = !!reducedMotion;
   let disposed = false;

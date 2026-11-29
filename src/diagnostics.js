@@ -82,7 +82,7 @@ export function whereFromStack(err) {
   return null;
 }
 
-export function createDiagnostics({ capacity = DIAG_CAPACITY, now = () => Date.now() } = {}) {
+export function createDiagnostics({ capacity = DIAG_CAPACITY, now = () => Date.now() } = /** @type {any} */ ({})) {
   const entries = []; // oldest first; the newest (or newest repeat) is last
   const readings = []; // memory counts, oldest first
   let total = 0;

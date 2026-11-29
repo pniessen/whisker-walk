@@ -125,7 +125,7 @@ export function sheet(P, pts, hex, o = {}) {
 // A gable roof over a w (across the ridge) by d (along it) footprint: two
 // slabs meeting at a ridge `rise` above y, overhanging by `over` all round.
 // The ridge runs along z, or along x with `alongX`.
-export function gableRoof(P, w, d, rise, x, y, z, hex, { over = 0.4, t = 0.14, alongX = false } = {}) {
+export function gableRoof(P, w, d, rise, x, y, z, hex, { over = 0.4, t = 0.14, alongX = false } = /** @type {any} */ ({})) {
   const run = w / 2;
   const ang = Math.atan2(rise, run);
   const len = Math.hypot(run, rise) + over;
@@ -151,7 +151,7 @@ export function placed(P, x, y, z, yaw, fn) {
   for (const g of sub) { g.applyMatrix4(m); P.push(g); }
 }
 
-export function meshOf(P, name, { roughness = 0.9, noCast = false, side = THREE.FrontSide } = {}) {
+export function meshOf(P, name, { roughness = 0.9, noCast = false, side = THREE.FrontSide } = /** @type {any} */ ({})) {
   const geo = P.length === 1 ? P[0] : mergeGeometries(P, false);
   if (P.length > 1) for (const g of P) g.dispose();
   geo.computeBoundingBox();

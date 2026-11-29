@@ -328,7 +328,7 @@ const NO_PRINTS = Object.freeze({ mesh: null, capacity: 0, count: 0, update() {}
 // tier with prints off.
 // With `glitter` (the birthday) the ring is GLITTER_PRINTS on every tier and
 // place; `reducedMotion` then means fewer specks, twinkling slowly.
-export function createPawPrints(scene, { areaId, areaData, tier, glitter = false, reducedMotion = false } = {}) {
+export function createPawPrints(scene, { areaId, areaData, tier, glitter = false, reducedMotion = false } = /** @type {any} */ ({})) {
   const capacity = glitter ? GLITTER_PRINTS : Math.floor(tier?.pawPrints ?? 0);
   const life = glitter ? GLITTER_LIFE : tier?.pawFade ?? 0;
   if ((!glitter && !AREA_RULES[areaId]) || !(capacity > 0) || !(life > 0)) return NO_PRINTS;
@@ -522,7 +522,7 @@ float pawDist(vec2 p) {
   // so the render loop passes the same one every frame. Returns the print
   // laid this frame ({ x, z, yaw, side, seq, kind }, a reused object), or
   // null (for tests).
-  function update(dt = 0, { x, z, grounded = true } = {}) {
+  function update(dt = 0, { x, z, grounded = true } = /** @type {any} */ ({})) {
     now += Math.max(0, dt || 0);
     uniforms.uTime.value = now;
     if (!Number.isFinite(x) || !Number.isFinite(z)) return null;

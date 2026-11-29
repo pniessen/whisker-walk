@@ -29,7 +29,7 @@ const H = (i, k) => hash01(i + k * 1597, SALT);
 
 // after dark by the real clock: 8 pm to 5 am (the same hours as the Market's night)
 export const clockNight = (d) => { const h = d.getHours(); return h >= 20 || h < 5; };
-export const nightOn = ({ night = null, force = null, now = null } = {}) => (force === 'night' ? true : force === 'day' ? false : typeof night === 'boolean' ? night : clockNight(now instanceof Date ? now : new Date()));
+export const nightOn = ({ night = null, force = null, now = null } = /** @type {any} */ ({})) => (force === 'night' ? true : force === 'day' ? false : typeof night === 'boolean' ? night : clockNight(now instanceof Date ? now : new Date()));
 
 export const SITE = Object.freeze({ x: 4, z: 23, yaw: 2.2 }); // the sleeping turtle (clear of every decor piece and path, off the first walk's line)
 export const TURTLE = Object.freeze({ near: 3.2, touch: 1.4, linger: 7, rush: 3.2, stir: 1.6, glide: 48, speed: 0.85, back: 42 });

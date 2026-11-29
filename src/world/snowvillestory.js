@@ -63,7 +63,7 @@ export function pushOut(p, colliders, pad = TILLY.radius) {
 
 // One step of Tilly, in place: m = { x, z, yaw, moving, chasing }. `follow` false: she stays where she is (not met yet). A shy follower: hops after her when she is far, stops
 // when near, backs off a little when crowded. No fail, no clock.
-export function tillyStep(m, cat, dt, { follow = true, colliders = storyColliders() } = {}) {
+export function tillyStep(m, cat, dt, { follow = true, colliders = storyColliders() } = /** @type {any} */ ({})) {
   const step = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
   m.moving = false;
   if (!follow || !cat || step === 0) return m;

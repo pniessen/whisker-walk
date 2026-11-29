@@ -31,7 +31,7 @@ const takenKey = (id) => `hf:${id}`;
 
 // planHolidayFinds({ areaId, set, seed, ... }) -> [{ id, kind, holiday, x, z }]: at most two, or none (the den, the guided first
 // walk, a place with no spots, no usable seed, Winter Lights alone). Three draws from the find's own stream, always in this order.
-export function planHolidayFinds({ areaId, set, seed, isDen = false, lessonKind = null, spots = HOLIDAY_FIND_SPOTS } = {}) {
+export function planHolidayFinds({ areaId, set, seed, isDen = false, lessonKind = null, spots = HOLIDAY_FIND_SPOTS } = /** @type {any} */ ({})) {
   if (isDen || lessonKind === 'first' || !set || (!set.christmas && !set.hanukkah)) return [];
   if (typeof seed !== 'number' || !Number.isFinite(seed)) return [];
   const list = typeof areaId === 'string' && Object.hasOwn(spots, areaId) ? spots[areaId] : null;
@@ -54,7 +54,7 @@ const ORNAMENT_COLOURS = [0xc23a3a, 0x2f7a4a, 0x2f5fa8, 0xb48ad8];
 // createHolidayFinds(scene, { plan, ground, reducedMotion, onNear }) -> { finds, update(dt, t, frame), arrive(arrival, ctx), restore(log), dispose() }
 //   frame { x, z, pawsY, camera, remotes, busy }, the same object found outfits use; update returns the arrival { find, by, petName }
 //   (one object, reused) or null.
-export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reducedMotion = false, onNear = () => {} } = {}) {
+export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reducedMotion = false, onNear = () => {} } = /** @type {any} */ ({})) {
   const THREE = KIT.three();
   const finds = [];
   KIT.withLocalUuids(`holiday-finds-${plan[0]?.id ?? 'none'}`, () => {
@@ -159,7 +159,7 @@ export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reduc
 
 // holidayFinds(scene, { areaId, pick, seed, now, ... }) -> the walk's finds, or null when it has none (outside a window, Off, no
 // spots, the den, the guided first walk).
-export function holidayFinds(scene, { areaId, pick = 'auto', seed, now = new Date(), isDen = false, lessonKind = null, ground, reducedMotion = false, onNear } = {}) {
+export function holidayFinds(scene, { areaId, pick = 'auto', seed, now = new Date(), isDen = false, lessonKind = null, ground, reducedMotion = false, onNear } = /** @type {any} */ ({})) {
   const plan = planHolidayFinds({ areaId, set: decorSet(pick, now), seed, isDen, lessonKind });
   return plan.length ? createHolidayFinds(scene, { plan, ground, reducedMotion, onNear }) : null;
 }

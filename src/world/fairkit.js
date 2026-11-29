@@ -187,7 +187,7 @@ let season = seasonOf();
 export const fairSeason = () => season;
 export const setFairSeason = (name) => { season = SEASONS[name] ? name : seasonOf(); };
 export const seasonLook = () => SEASONS[season];
-export function bunting(P, a, b, { sag = 0.5, every = 0.55, size = 0.34, salt = 0, wire = 0x5a4a3a } = {}) {
+export function bunting(P, a, b, { sag = 0.5, every = 0.55, size = 0.34, salt = 0, wire = 0x5a4a3a } = /** @type {any} */ ({})) {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   const n = Math.max(2, Math.round(len / every));
   const pts = catenary(a, b, sag, n);
@@ -258,7 +258,7 @@ export function bulb(P, x, y, z, hex = BULB_COLORS[0], r = 0.072) {
 }
 // Bulbs strung along the line a -> b, with its wire. At dusk the chase runs
 // along the string from a to b.
-export function bulbString(P, W, a, b, { sag = 0.4, every = 0.7, salt = 0, wire = 0x4a4038, colors = seasonLook().bulb } = {}) {
+export function bulbString(P, W, a, b, { sag = 0.4, every = 0.7, salt = 0, wire = 0x4a4038, colors = seasonLook().bulb } = /** @type {any} */ ({})) {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   const n = Math.max(2, Math.round(len / every));
   const pts = catenary(a, b, sag, n);
@@ -329,7 +329,7 @@ function chaseBulbs(P) {
 // turn. The quads are the same either way: a band costs no triangle. (Bands
 // are for an open sweep: on a `closed` one the last band meets the first
 // evenly only if the quads divide by every x the number of lists.)
-export function sweep(P, pts, profile, hex, { closed = false, colors = null, sides = null, bands = null } = {}) {
+export function sweep(P, pts, profile, hex, { closed = false, colors = null, sides = null, bands = null } = /** @type {any} */ ({})) {
   const n = pts.length;
   const frames = [];
   const up = new THREE.Vector3(0, 1, 0);
@@ -374,7 +374,7 @@ function merged(P) {
   return geo;
 }
 
-export function meshOf(P, name, { roughness = 0.9, noCast = false, side = THREE.FrontSide } = {}) {
+export function meshOf(P, name, { roughness = 0.9, noCast = false, side = THREE.FrontSide } = /** @type {any} */ ({})) {
   const m = new THREE.Mesh(merged(P), new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0, side }));
   m.name = name;
   m.receiveShadow = true;
@@ -451,7 +451,7 @@ const glsl = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 // has a sway of 0 and stands still; every canvas mesh carries the attribute,
 // so they all still merge with one another (render/mergeprops.js keys on it).
 // The swing is drawn only: no collider or perch reads a pennant.
-export function canvasOf(P, name, { noCast = false } = {}) {
+export function canvasOf(P, name, { noCast = false } = /** @type {any} */ ({})) {
   for (const g of P) if (!g.attributes[SWAY]) setFloat(g, SWAY, new Float32Array(g.attributes.position.count));
   const m = meshOf(P, name, { roughness: 0.95, noCast, side: THREE.DoubleSide });
   m.material.onBeforeCompile = flutterShader;

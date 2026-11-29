@@ -34,7 +34,7 @@ function tone(geo, lo, hi, top) {
   return g;
 }
 // put it on the floor at (x, z): scaled, turned, leaned, set on the floor's height
-function put(geo, x, z, { yaw = 0, lean = 0, sx = 1, sy = 1, sz = 1, dy = 0 } = {}) {
+function put(geo, x, z, { yaw = 0, lean = 0, sx = 1, sy = 1, sz = 1, dy = 0 } = /** @type {any} */ ({})) {
   geo.scale(sx, sy, sz); geo.rotateX(lean); geo.rotateY(yaw); geo.translate(x, P.crystalY(x, z) + dy, z);
   return geo;
 }

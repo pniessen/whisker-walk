@@ -51,7 +51,7 @@ export function project(lon, lat, view = VIEW) {
 
 // The coast with bays and capes: each edge cut every `step` degrees, each point pushed about by a fractal wobble (three octaves) of up to ~amp degrees.
 // Returns [lon, lat] points.
-export function roughCoast(pts, { step = 1.6, amp = 1.8 } = {}) {
+export function roughCoast(pts, { step = 1.6, amp = 1.8 } = /** @type {any} */ ({})) {
   const out = [];
   for (let i = 0; i < pts.length; i++) {
     const [ax, ay] = pts[i];

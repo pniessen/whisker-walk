@@ -36,7 +36,7 @@ export function placeCardFor(worldModel, areaId, points) {
   return { id: r.areaId, name: r.name, line, locked: !!r.locked, action, label };
 }
 
-export function renderPlaceCardHtml(card, { picture } = {}) {
+export function renderPlaceCardHtml(card, { picture } = /** @type {any} */ ({})) {
   const c = card;
   const id = escapeHtml(c.id);
   const button = c.action === 'go'
