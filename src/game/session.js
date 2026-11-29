@@ -76,6 +76,8 @@ const FIELDS = [
   ['pose', 'the wire pose this frame (avatar.js), sent to co-walkers'],
   ['idleTime', 'seconds standing still (avatar.js)'],
   ['lookAt', "late (marketlive.js): where her head turns to look (the Market's coo; avatar.js aims her head at it), or null"],
+  ['notice', 'late (jobs/ladderlive.js): { at, until, kind } a job cue she perks at, until on the walk clock; avatar.js ages it out, or null'],
+  ['autoTrot', 'late (jobs/ladderlive.js): { to, left } the help ladder rung 2 trot; avatar.js walks it and clears it, or null'],
   ['freezeTime', 'seconds the cat is frozen (a scuffle, a fright)'],
   ['boxTime', 'seconds sitting in a box'],
   ['perched', 'the perch the cat is on, or null'],
