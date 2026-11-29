@@ -14,7 +14,7 @@ const S = (c, o = {}, x = {}) => collect(mk(o), c, x);
 
 describe('pass 40 frame', () => {
   it('fills the frame exactly; no clock, random number, playTune or banned word', () => {
-    expect(RA[1]).toBe(L.LIVING_COUNT);
+    expect(RA[1]).toBe(L.FOX_AT); expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(RA[1]); // later passes append after
     const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
     expect(new Set(w).size).toBe(L.LIVING_COUNT);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
@@ -44,7 +44,7 @@ describe('the dust-bathing sparrow', () => {
 describe('the roosting bat', () => {
   it('hangs under the eave with head lowest, twitches an ear and stretches a wing; day only', () => {
     const w = S(2), st = S(10.75);
-    expect(shown(w, ...RA)).toBe(9); expect(shown(S(2, { lite: true }), ...RA)).toBe(8);
+    expect(shown(w, ...RA)).toBe(L.ROOST_DOTS); expect(shown(S(2, { lite: true }), ...RA)).toBe(L.ROOST_DOTS - 1);
     expect(w.get(RA[0] + 1)[1]).toBeLessThan(w.get(RA[0])[1]); // head below body
     expect(Math.abs(w.get(RA[0])[2] - (L.ROOST.z))).toBeLessThan(1e-6);
     expect(st.get(RA[0] + 6)[0]).toBeGreaterThan(w.get(RA[0] + 6)[0] + 0.2); // the wing opens
@@ -60,7 +60,7 @@ describe('reduced motion', () => {
     const ref = pic(12, 1, 0, false, 0, 'summer');
     for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(12, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
     expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
-    const w = collect(mk({ reducedMotion: true }), 5); expect(shown(w, ...DA)).toBeGreaterThanOrEqual(11); expect(shown(w, ...RA)).toBe(9);
+    const w = collect(mk({ reducedMotion: true }), 5); expect(shown(w, ...DA)).toBeGreaterThanOrEqual(11); expect(shown(w, ...RA)).toBe(L.ROOST_DOTS);
     expect(L.dustAt(1, true)).toEqual(L.dustAt(99, true)); expect(L.roostAt(1, true)).toEqual(L.roostAt(99, true));
   });
 });

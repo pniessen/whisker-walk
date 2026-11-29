@@ -82,7 +82,7 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 903; // 21 of pass 40 (a sparrow dust-bathing on the south lawn, a bat roosting under the shed eave);     15 of pass 39 (a rare grass snake slithering across the south lawn; the mantis moved to the lavender with two more dots);    8 of pass 38 (a praying mantis on the tomato cane);    29 of pass 37 (gardener's gloves with a mouse in the cuff, a dragonfly perching on the seed packet stick);    21 of pass 36 (wing arcs for the hummingbird, a chrysalis that splits and lets out a butterfly, a chick at the birdhouse door);   16 of pass 35 (rare hummingbird at the lavender, a pond skater on the fountain);    24 of pass 34 (cricket 1.5x with legs and feelers, hedgehog with spines and snout, a newt by the fountain);   24 of pass 33 (rare hedgehog drinking at the fountain, cricket chirping on a stone);   18 of pass 32 (rare kingfisher dives at the fountain, fireflies rise from the lawn at dusk);  15 of pass 31 (skep and toad redrawn, grasshopper on the lawn);  46 of pass 30 (bee skep with streaming bees, rare toad under the can, rare robin's nest with a chick);  97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
+// LIVING_COUNT (below, after the last area's slots) is the sum of: 16 of pass 41 (a fox cub, 12; four more dots on the sleeping bat);     21 of pass 40 (a sparrow dust-bathing on the south lawn, a bat roosting under the shed eave);     15 of pass 39 (a rare grass snake slithering across the south lawn; the mantis moved to the lavender with two more dots);    8 of pass 38 (a praying mantis on the tomato cane);    29 of pass 37 (gardener's gloves with a mouse in the cuff, a dragonfly perching on the seed packet stick);    21 of pass 36 (wing arcs for the hummingbird, a chrysalis that splits and lets out a butterfly, a chick at the birdhouse door);   16 of pass 35 (rare hummingbird at the lavender, a pond skater on the fountain);    24 of pass 34 (cricket 1.5x with legs and feelers, hedgehog with spines and snout, a newt by the fountain);   24 of pass 33 (rare hedgehog drinking at the fountain, cricket chirping on a stone);   18 of pass 32 (rare kingfisher dives at the fountain, fireflies rise from the lawn at dusk);  15 of pass 31 (skep and toad redrawn, grasshopper on the lawn);  46 of pass 30 (bee skep with streaming bees, rare toad under the can, rare robin's nest with a chick);  97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
 export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
@@ -303,8 +303,21 @@ export const MANTIS = Object.freeze({ cycle: 14, strike: 9, scare: 2.2, x: LAVEN
 export const SNAKE_AT = MANTIS_AT + MANTIS_DOTS, SNAKE_DOTS = 13;
 export const ROLL_SNAKE = 0.25;
 // pass 40: a rare sparrow dust-bathing on a bare patch of the south lawn, and a rare bat asleep under the shed's eave; slots follow the snake's
-export const DUST_AT = SNAKE_AT + SNAKE_DOTS, DUST_DOTS = 12, ROOST_AT = DUST_AT + DUST_DOTS, ROOST_DOTS = 9;
+export const DUST_AT = SNAKE_AT + SNAKE_DOTS, DUST_DOTS = 12, ROOST_AT = DUST_AT + DUST_DOTS, ROOST_DOTS = 13;
 export const ROLL_DUST = 0.25, ROLL_ROOST = 0.25;
+// pass 41: a rare fox cub that trots across the south lawn at dusk and dawn, sniffs, looks up and trots on; its slots follow the roosting bat's
+export const FOX_AT = ROOST_AT + ROOST_DOTS, FOX_DOTS = 12, ROLL_FOX = 0.2;
+export const LIVING_COUNT = FOX_AT + FOX_DOTS;
+export const FOX = Object.freeze({ x0: 11.4, x1: 17.4, z: 28.4, stop: 14.6, cycle: 40, come: 5, sniff: 12, look: 15.5, go: 21, scare: 4.5 });
+/** the fox cub: x along the lawn (west to east), head 0 (nose down, sniffing) to 1 (up), step a 0..1 trot cycle (0 when still), wag, vis; still: standing mid-lawn, head up */
+export function foxAt(clock, still = false) {
+  const c = FOX;
+  if (still) return { x: c.stop, head: 1, step: 0, wag: 0, vis: 1 };
+  const t = ((clock % c.cycle) + c.cycle) % c.cycle, k = sst(t / c.come), g = sst((t - c.look) / (c.go - c.look)), walking = t < c.come || (t > c.look && t < c.go);
+  const x = t < c.look ? c.x0 - 1.5 + (c.stop - c.x0 + 1.5) * k : c.stop + (c.x1 + 1.5 - c.stop) * g;
+  const head = t < c.come ? 1 : t < c.sniff ? 0.15 + 0.15 * Math.sin(t * 3.1) : t < c.look ? sst((t - c.sniff) / 1.2) : 1;
+  return { x, head, step: walking ? (t * 3.2) % 1 : 0, wag: t > c.look - 4 && t < c.look ? Math.sin(t * 9) : 0, vis: t < c.go ? 1 : 0 };
+}
 export const DUST = Object.freeze({ x: 22.4, z: 26.0, cycle: 30, come: 2.2, bathe: 11.5, go: 13.7, scare: 2.8 });
 export const ROOST = Object.freeze({ x: P.SHED.x + 0.2, z: P.SHED.z + P.SHED.d / 2 + 0.3, y: P.SHED.roof - 0.42, gap: 16 });
 /** the dust-bath's phase: ph 0 away, 1 flying in, 2 bathing, 3 flying off; k 0..1 through it, t seconds into the cycle (still: bathing) */
@@ -505,51 +518,52 @@ export function robinPhase(clock, still = false) {
 }
 
 export function createLiving({ reducedMotion = false, lite = false, hour = 12, dusk = false, visits = 0, audio = null, force = null, season = 'summer' } = {}) {
-  const raceOn = force && force.race !== undefined && force.race !== null ? !!force.race : hash01(visits, 43, SALT) < ROLL_RACE;
-  const tabbyOn = force && force.tabby !== undefined && force.tabby !== null ? !!force.tabby : hash01(visits, 44, SALT) < ROLL_TABBY;
-  const beetleOn = force && force.beetle !== undefined && force.beetle !== null ? !!force.beetle : hash01(visits, 45, SALT) < ROLL_BEETLE;
-  const pelletOn = force && force.pellet !== undefined && force.pellet !== null ? !!force.pellet : hash01(visits, 46, SALT) < ROLL_PELLET;
-  const hogletsOn = force && force.hoglets !== undefined && force.hoglets !== null ? !!force.hoglets : hash01(visits, 47, SALT) < ROLL_HOGLETS;
-  const fledgeOn = force && force.fledge !== undefined && force.fledge !== null ? !!force.fledge : hash01(visits, 48, SALT) < ROLL_FLEDGE;
-  const duckOn = force && force.duck !== undefined && force.duck !== null ? !!force.duck : hash01(visits, 49, SALT) < ROLL_DUCK;
-  const wormOn = force && force.worm !== undefined && force.worm !== null ? !!force.worm : hash01(visits, 50, SALT) < ROLL_WORMER;
-  const nibbleOn = force && force.nibble !== undefined && force.nibble !== null ? !!force.nibble : hash01(visits, 51, SALT) < ROLL_NIBBLE;
-  const swallowOn = force && force.swallow !== undefined && force.swallow !== null ? !!force.swallow : hash01(visits, 52, SALT) < ROLL_SWALLOW;
-  const rainbowOn = force && force.rainbow !== undefined && force.rainbow !== null ? !!force.rainbow : hash01(visits, 53, SALT) < ROLL_RAINBOW;
-  const padOn = force && force.pad !== undefined && force.pad !== null ? !!force.pad : hash01(visits, 54, SALT) < ROLL_PAD;
-  const squirrelOn = force && force.squirrel !== undefined && force.squirrel !== null ? !!force.squirrel : hash01(visits, 55, SALT) < ROLL_SQUIRREL;
-  const batsOn = force && force.bats !== undefined && force.bats !== null ? !!force.bats : hash01(visits, 56, SALT) < ROLL_BATS;
-  const rabbitOn = force && force.rabbit !== undefined && force.rabbit !== null ? !!force.rabbit : hash01(visits, 57, SALT) < ROLL_RABBIT;
+  const roll = (k, n, p) => (force && force[k] != null ? !!force[k] : hash01(visits, n, SALT) < p); // a rare one: forced on or off, else this visit's roll
+  const raceOn = roll('race', 43, ROLL_RACE);
+  const tabbyOn = roll('tabby', 44, ROLL_TABBY);
+  const beetleOn = roll('beetle', 45, ROLL_BEETLE);
+  const pelletOn = roll('pellet', 46, ROLL_PELLET);
+  const hogletsOn = roll('hoglets', 47, ROLL_HOGLETS);
+  const fledgeOn = roll('fledge', 48, ROLL_FLEDGE);
+  const duckOn = roll('duck', 49, ROLL_DUCK);
+  const wormOn = roll('worm', 50, ROLL_WORMER);
+  const nibbleOn = roll('nibble', 51, ROLL_NIBBLE);
+  const swallowOn = roll('swallow', 52, ROLL_SWALLOW);
+  const rainbowOn = roll('rainbow', 53, ROLL_RAINBOW);
+  const padOn = roll('pad', 54, ROLL_PAD);
+  const squirrelOn = roll('squirrel', 55, ROLL_SQUIRREL);
+  const batsOn = roll('bats', 56, ROLL_BATS);
+  const rabbitOn = roll('rabbit', 57, ROLL_RABBIT);
   const frostForce = force && force.frost !== undefined && force.frost !== null ? !!force.frost : null;
-  const sparrowOn = force && force.sparrow !== undefined && force.sparrow !== null ? !!force.sparrow : hash01(visits, 19, SALT) < ROLL_SPARROW;
-  const sunOn = force && force.sunflower !== undefined && force.sunflower !== null ? !!force.sunflower : hash01(visits, 17, SALT) < ROLL_SUNFLOWER;
-  const mouseOn = force && force.mouse !== undefined && force.mouse !== null ? !!force.mouse : hash01(visits, 18, SALT) < ROLL_MOUSE;
-  const lizardOn = force && force.lizard !== undefined && force.lizard !== null ? !!force.lizard : hash01(visits, 26, SALT) < ROLL_LIZARD;
-  const tortoiseOn = force && force.tortoise !== undefined && force.tortoise !== null ? !!force.tortoise : hash01(visits, 27, SALT) < ROLL_TORTOISE;
-  const gnomeOn = force && force.gnome !== undefined && force.gnome !== null ? !!force.gnome : hash01(visits, 31, SALT) < ROLL_GNOME;
-  const robinOn = force && force.robin !== undefined && force.robin !== null ? !!force.robin : hash01(visits, 32, SALT) < ROLL_ROBIN;
-  const hedgeOn = force && force.hedgehog !== undefined && force.hedgehog !== null ? !!force.hedgehog : hash01(visits, 36, SALT) < ROLL_HEDGEHOG;
-  const crowOn = force && force.crow !== undefined && force.crow !== null ? !!force.crow : hash01(visits, 38, SALT) < ROLL_CROW;
-  const batOn = force && force.bat !== undefined && force.bat !== null ? !!force.bat : hash01(visits, 39, SALT) < ROLL_BAT;
-  const moleOn = force && force.mole !== undefined && force.mole !== null ? !!force.mole : hash01(visits, 37, SALT) < ROLL_MOLE;
+  const sparrowOn = roll('sparrow', 19, ROLL_SPARROW);
+  const sunOn = roll('sunflower', 17, ROLL_SUNFLOWER);
+  const mouseOn = roll('mouse', 18, ROLL_MOUSE);
+  const lizardOn = roll('lizard', 26, ROLL_LIZARD);
+  const tortoiseOn = roll('tortoise', 27, ROLL_TORTOISE);
+  const gnomeOn = roll('gnome', 31, ROLL_GNOME);
+  const robinOn = roll('robin', 32, ROLL_ROBIN);
+  const hedgeOn = roll('hedgehog', 36, ROLL_HEDGEHOG);
+  const crowOn = roll('crow', 38, ROLL_CROW);
+  const batOn = roll('bat', 39, ROLL_BAT);
+  const moleOn = roll('mole', 37, ROLL_MOLE);
   const st = { hedge: hedgeOn, mole: moleOn, hwalked: 0, curl: 0, spin: 0, molePop: 0, gnome: gnomeOn, robin: robinOn, rcycle: -1, rpeeped: false, rflee: 0, fluff: 1, burstAt: -1e9, tortoise: tortoiseOn, tuck: 0, walked: 0, mush: 0, rang: -1e9, rings: 0, lizard: lizardOn, dart: 0, bloom: 0, chimed: false, duck: 0, grow: 0, wet: 0, sparrow: sparrowOn, flee: 0, cycle: -1, peeped: false, sunflower: sunOn, mouse: mouseOn };
   Object.assign(st, { crow: crowOn, bat: batOn, ccycle: -1, cflee: 0 });
-  const wrenOn = force && force.wren !== undefined && force.wren !== null ? !!force.wren : hash01(visits, 40, SALT) < ROLL_WREN;
-  const starOn = force && force.star !== undefined && force.star !== null ? !!force.star : hash01(visits, 41, SALT) < ROLL_STAR;
-  const balloonOn = force && force.balloon !== undefined && force.balloon !== null ? !!force.balloon : hash01(visits, 42, SALT) < ROLL_BALLOON;
-  const toadOn = force && force.toad !== undefined && force.toad !== null ? !!force.toad : hash01(visits, 58, SALT) < ROLL_TOAD;
-  const nestOn = force && force.nest !== undefined && force.nest !== null ? !!force.nest : hash01(visits, 59, SALT) < ROLL_NEST;
-  const sipOn = force && force.sip !== undefined && force.sip !== null ? !!force.sip : hash01(visits, 61, SALT) < ROLL_SIP;
-  const hummerOn = force && force.hummer !== undefined && force.hummer !== null ? !!force.hummer : hash01(visits, 62, SALT) < ROLL_HUMMER;
-  const emergeOn = force && force.emerge !== undefined && force.emerge !== null ? !!force.emerge : hash01(visits, 63, SALT) < ROLL_EMERGE;
-  const gloveOn = force && force.gloves !== undefined && force.gloves !== null ? !!force.gloves : hash01(visits, 64, SALT) < ROLL_GLOVES;
-  const snakeOn = force && force.snake !== undefined && force.snake !== null ? !!force.snake : hash01(visits, 67, SALT) < ROLL_SNAKE;
-  const dustOn = force && force.dust !== undefined && force.dust !== null ? !!force.dust : hash01(visits, 68, SALT) < ROLL_DUST;
-  const roostOn = force && force.roost !== undefined && force.roost !== null ? !!force.roost : hash01(visits, 69, SALT) < ROLL_ROOST;
-  const mantisOn = force && force.mantis !== undefined && force.mantis !== null ? !!force.mantis : hash01(visits, 66, SALT) < ROLL_MANTIS;
-  const perchOn = force && force.perch !== undefined && force.perch !== null ? !!force.perch : hash01(visits, 65, SALT) < ROLL_PERCH;
-  const kingOn = force && force.king !== undefined && force.king !== null ? !!force.king : hash01(visits, 60, SALT) < ROLL_KING;
-  Object.assign(st, { dust: dustOn, roost: roostOn, snake: snakeOn, mantis: mantisOn, gloves: gloveOn, perch: perchOn, emerge: emergeOn, wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn, king: kingOn, sip: sipOn, hummer: hummerOn });
+  const wrenOn = roll('wren', 40, ROLL_WREN);
+  const starOn = roll('star', 41, ROLL_STAR);
+  const balloonOn = roll('balloon', 42, ROLL_BALLOON);
+  const toadOn = roll('toad', 58, ROLL_TOAD);
+  const nestOn = roll('nest', 59, ROLL_NEST);
+  const sipOn = roll('sip', 61, ROLL_SIP);
+  const hummerOn = roll('hummer', 62, ROLL_HUMMER);
+  const emergeOn = roll('emerge', 63, ROLL_EMERGE);
+  const gloveOn = roll('gloves', 64, ROLL_GLOVES);
+  const snakeOn = roll('snake', 67, ROLL_SNAKE);
+  const dustOn = roll('dust', 68, ROLL_DUST);
+  const roostOn = roll('roost', 69, ROLL_ROOST), foxOn = roll('fox', 70, ROLL_FOX);
+  const mantisOn = roll('mantis', 66, ROLL_MANTIS);
+  const perchOn = roll('perch', 65, ROLL_PERCH);
+  const kingOn = roll('king', 60, ROLL_KING);
+  Object.assign(st, { fox: foxOn, dust: dustOn, roost: roostOn, snake: snakeOn, mantis: mantisOn, gloves: gloveOn, perch: perchOn, emerge: emergeOn, wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn, king: kingOn, sip: sipOn, hummer: hummerOn });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -1657,7 +1671,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
           put(j++, bx - 0.02, by + 0.06 + flap, bz - 0.1, [0.3, 0.2, 0.12], e, 0.26); put(j++, bx - 0.02, by + 0.06 + flap, bz + 0.1, [0.3, 0.2, 0.12], e, 0.26);
           for (let q = 0; q < 4; q++) { // dust puffs: rise, spread and fade; one frozen frame in reduced motion
             const u = du.ph === 2 ? (still ? 0.25 * q + 0.1 : (du.t * 1.6 + q * 0.25) % 1) : 1;
-            if (u >= 1) hide(j++); else put(j++, D.x + (q - 1.5) * 0.18 * (0.4 + u) + 0.08 * Math.sin(du.t * 5 + q), y + 0.12 + 0.4 * u, D.z + 0.12 * (q % 2 - 0.5), [0.95, 0.88, 0.7], 0.6 * (1 - u), 0.16 + 0.2 * u);
+            if (u >= 1) hide(j++); else put(j++, D.x + (q - 1.5) * 0.18 * (0.4 + u) + 0.08 * Math.sin(du.t * 5 + q), y + 0.42 + 0.4 * u, D.z + 0.34 + 0.12 * (q % 2), [0.95, 0.88, 0.7], 0.6 * (1 - u), 0.16 + 0.2 * u);
           }
         }
       }
@@ -1670,10 +1684,30 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         const e = 0.97, BC = [0.28, 0.18, 0.3], st2 = rs.stretch, fx = R.x, y = R.y;
         put(j++, fx, y, R.z, BC, e, 0.5); // the folded body, a teardrop
         put(j++, fx, y - 0.42, R.z + 0.02, [0.62, 0.45, 0.5], e, 0.3); // the head, hanging lowest
-        put(j++, fx - 0.08, y - 0.56 + 0.04 * rs.ear, R.z, [0.45, 0.28, 0.35], e, 0.14); put(j++, fx + 0.08, y - 0.56, R.z, [0.45, 0.28, 0.35], e, 0.14); // the ears
+        put(j++, fx - 0.1, y - 0.54 + 0.05 * rs.ear, R.z - 0.02, [0.5, 0.32, 0.4], e, 0.1); put(j++, fx + 0.1, y - 0.54, R.z - 0.02, [0.5, 0.32, 0.4], e, 0.1); // the tiny ears, pricked either side of the head
         if (lite) hide(j++); else put(j++, fx, y - 0.4, R.z + 0.14, ink, e, 0.06); // the closed eye
         put(j++, fx - 0.09, y - 0.12, R.z + 0.04, [0.2, 0.12, 0.22], e, 0.34); put(j++, fx + 0.09 + 0.3 * st2, y - 0.12 - 0.05 * st2, R.z + 0.04, [0.2, 0.12, 0.22], e, 0.34 + 0.1 * st2); // the wings wrapped round
         put(j++, fx - 0.04, y - 0.28, R.z + 0.04, [0.2, 0.12, 0.22], e, 0.24); put(j++, fx + 0.04 + 0.45 * st2, y - 0.28 - 0.1 * st2, R.z + 0.04, [0.2, 0.12, 0.22], e, 0.24); // the wing tips, meeting below
+        const wf = [0.62, 0.46, 0.68];
+        for (let q = 0; q < 2; q++) { put(j++, fx + (q ? 0.11 + 0.3 * st2 : -0.11), y - 0.04 - 0.2 * q, R.z - 0.03, wf, e, 0.13); put(j++, fx + (q ? 0.09 : -0.09), y + 0.1, R.z - 0.02, [0.95, 0.7, 0.72], e, 0.1); } // the wing folds' pale ridges, and two pink feet gripping the eave
+      }
+    }
+    // ---- pass 41: a rare fox cub that trots across the south lawn at dusk and dawn (not in rain, or with her close): it sniffs the grass, looks up with a wagging tail and trots on (reduced motion: standing, head up)
+    {
+      const F = FOX, fx = foxAt(clock, still), cx = (F.x0 + F.x1) / 2, near = !still && cat ? Math.hypot(cat.x - cx, cat.z - F.z) < F.scare : false;
+      const lawn = (x) => (x > F.x0 - 0.2 && x < F.x1 + 0.2 ? 1 : 0), a = 0.97 * lawn(fx.x), glow = still || dusk || hour >= 17.5 || hour < 7.5;
+      if (!(foxOn && glow && fx.vis && !near && (still || rain < 0.5)) || a < 0.05) { for (let q = 0; q < FOX_DOTS; q++) hide(j++); }
+      else {
+        const x = fx.x, z = F.z, O = [0.92, 0.45, 0.1], C = [1, 0.95, 0.85], DK = [0.22, 0.12, 0.08], hy = 0.3 + 0.2 * fx.head, st3 = Math.sin(fx.step * TAU) * 0.07;
+        put(j++, x, 0.3, z, O, a, 0.85); // the body
+        put(j++, x + 0.36, hy, z, O, a, 0.6); // the head, lowered to sniff
+        put(j++, x + 0.54, hy - 0.04, z, C, a, 0.3); // the pale muzzle
+        put(j++, x + 0.63, hy - 0.03, z, ink, a, 0.12); // the nose
+        put(j++, x + 0.3, hy + 0.2, z - 0.09, DK, a, 0.2); put(j++, x + 0.3, hy + 0.2, z + 0.09, DK, a, 0.2); // dark-tipped ears
+        if (lite) hide(j++); else put(j++, x + 0.5, hy + 0.08, z - 0.15, ink, a, 0.07); // an eye
+        put(j++, x - 0.46, 0.3 + 0.06 * fx.wag, z, O, a, 0.66); put(j++, x - 0.66, 0.32 + 0.1 * fx.wag, z, C, a, 0.38); // the brush, with its white tip
+        put(j++, x + 0.18 + st3, 0.13, z - 0.06, DK, a, 0.26); put(j++, x - 0.18 - st3, 0.13, z - 0.06, DK, a, 0.26); // dark stockings, front and back
+        put(j++, x + 0.2, 0.22, z - 0.2, C, a, 0.3); // the pale chest
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
