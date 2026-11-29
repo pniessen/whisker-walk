@@ -24,6 +24,10 @@
 //   * A FROG (bath; rare, about three days in ten, after a moment in the bath) hops in four hops across the bath mat, eyes up, a tiny pip at each landing, and sits a while;
 //   * A CHERRY PIE (the kitchen's counter by the sink) cools with three wisps of steam curling up;
 //   * A DUST BUNNY (hall; rare, about one day in five, after a longer moment in the hall) skitters across the hall's north end in small hops, stops to look with two black eyes, and goes on into the shadows.
+// // PASS 17 (2026-11-28) draws the pass-16 cherry pie, kitchen snail and dust bunny about 1.5x larger with a clearer shape (the pie: a silver tin, a gold crust and a lattice of gold dots over the cherries; the snail: a swirled shell, a body and tail and two eye stalks; the bunny: two long ears), and adds three more:
+//   * A BEE (solarium, by day; the hour comes from the walk's own clock) loops a buzzing figure-eight around the side flowers, wings a blur, yellow and black;
+//   * A PAPER BOAT (the bath) drifts across the water with a white sail and a red hull, rocking a little;
+//   * A RED BALLOON (rare: about one day in six, after a longer moment in the hall) floats up from the hall rug to the ceiling with its string trailing, drifts a while, with one tiny pip, and fades.
 // Under reduced motion no bat, ball or marble, the drop hangs still without rings, and the snail stands still; all the same at every hour and date. Under reduced motion also no frog or dust bunny, and the hummingbird hovers still at its plant (the same at every hour), the pie's steam stands still. Under reduced motion the duck, ladybird, butterfly and jar stand still (the same at every hour) and there is no rainbow.
 // Reduced motion: everything stands still (the fish and the bubbles at one pose, the worm half out, no plane, no friend): one picture at every hour and on every date. Lite: fewer slots. Bare rung: the pool's
 // Points are hidden in one place (render/baregate.js) and the house life does not make this at all. Pure numbers from the date (hash01), no random draw, no clock read here (the day's key comes in).
@@ -31,7 +35,7 @@
 // the voice's, disposed with it.
 // =============================================================================
 import { hash01 } from './builder.js';
-import { HOUSE_LEVELS } from './houseplan.js';
+import { HOUSE_LEVELS, WALL_H } from './houseplan.js';
 
 const lvl = (id) => HOUSE_LEVELS.find((l) => l.id === id).y;
 const CELLAR = lvl('cellar'), UP = lvl('upstairs'), ATTIC = lvl('attic');
@@ -58,11 +62,16 @@ export const NOOKS = Object.freeze({
   hummer: Object.freeze({ x: 28.6, y: 1.35, z: 10.7, bx: 27.6, by: 1.05, bz: 10.1, reach: 9, cycle: 9, from: 8, to: 18 }), // the solarium's corner plant (1.35 m) and its bird bath (0.9 m)
   frog: Object.freeze({ chance: 0.3, wait: 3, len: 8, rest: 7, fade: 2, hops: 4, x0: 39.7, x1: 42.3, z: 0.4 }), // across the bath mat
   pie: Object.freeze({ x: 7.45, z: -7.55, y: 0.94, reach: 6 }), // the kitchen's counter by the sink (kitchen-counter-a, 0.92 m)
+  bee: Object.freeze({ x: 25.6, y: 1.0, z: 8.4, rx: 0.65, rz: 0.4, reach: 9, from: 8, to: 18 }), // beside the solarium's side table
+  boat: Object.freeze({ dx: -0.22, dz: 0.34 }), // across the bath, beside the duck's course
+  balloon: Object.freeze({ chance: 0.17, wait: 6, len: 12, rest: 14, fade: 2, x: 1.2, z: 7.4, rise: 8 }), // up from the hall rug
   bunny: Object.freeze({ chance: 0.2, wait: 8, len: 8, fade: 1.2, x0: 3.4, x1: -3.2, z: 4.6 }), // along the hall's north end, in front of the stairs' foot
   fade: 1.5, spacing: 0.6,
 });
 const near = (c, y0, x, z, r) => !!c && Number.isFinite(c.y) && Math.abs(c.y - y0) < 1.7 && Math.hypot(c.x - x, c.z - z) < r;
 
+// kinds drawn with the voice's crisp round cell (pass 17: they have a clear shape); the rest stay soft
+const HARD = /^(pie(Tin|Crust|Fill|Lat)|snail(Shell|Swirl|Body|Tail|Stalk)|bunnyEar|bee(Body|Stripe)|boat|bloon(Body|Knot|String))/;
 const lin = (c) => c.map((v) => v ** 2.2); // the points' vertex colours are linear
 const ORANGE = lin([1, 0.55, 0.15]), ORANGE2 = lin([0.95, 0.35, 0.12]), GOLDF = lin([1, 0.88, 0.3]), GOLDF2 = lin([0.9, 0.7, 0.15]), BUBBLE = lin([0.86, 0.97, 1]);
 const IRIS = [lin([0.78, 0.95, 1]), lin([1, 0.82, 0.95]), lin([0.86, 1, 0.84]), lin([1, 0.96, 0.7])];
@@ -74,9 +83,11 @@ const BATC = lin([0.3, 0.22, 0.22]), BATW = lin([0.22, 0.15, 0.2]), BATE = lin([
 const DROP = lin([0.35, 0.65, 1]);
 const HUMB = lin([0.1, 0.72, 0.5]), HUMT = lin([0.95, 0.1, 0.25]), HUMW = lin([0.92, 0.96, 1]), HUMBILL = lin([0.2, 0.2, 0.2]), FROG = lin([0.25, 0.8, 0.2]), FROGL = lin([0.12, 0.5, 0.15]), FROGE = lin([1, 0.95, 0.4]);
 const CRUST = lin([0.6, 0.34, 0.12]), CHERRY = lin([0.8, 0.08, 0.15]), STEAM = lin([0.96, 0.96, 1]), BUNNY = lin([0.62, 0.6, 0.64]), BUNNYE = lin([0.04, 0.04, 0.05]), BATTIP = lin([0.34, 0.2, 0.36]);
+const TIN = lin([0.8, 0.82, 0.88]), LATT = lin([0.95, 0.75, 0.38]), SWIRL = lin([0.36, 0.1, 0.05]), EARB = lin([0.82, 0.66, 0.72]), EARTIP = lin([0.5, 0.42, 0.5]);
+const BEEB = lin([1, 0.8, 0.1]), BEES = lin([0.1, 0.08, 0.06]), BEEW = lin([0.9, 0.97, 1]), HULL = lin([0.85, 0.15, 0.12]), SAIL = lin([1, 0.97, 0.88]), BALLB = lin([0.95, 0.1, 0.1]), BALLK = lin([0.55, 0.05, 0.05]), STRING = lin([0.9, 0.9, 0.85]);
 const FACE = lin([0.5, 0.48, 0.5]), EAR = lin([0.32, 0.3, 0.34]), EYE = lin([0.55, 1, 0.45]);
 // how many of each, by rung (high, low, lite)
-const COUNTS = { fishA: [2, 2, 2], fishB: [2, 0, 0], tankBubbles: [4, 3, 2], bathBubbles: [6, 4, 2], worm: [4, 4, 0], wormEyes: [2, 1, 0], plane: [4, 4, 3], friend: [5, 4, 0], duck: [3, 3, 2], lady: [2, 2, 1], fly: [3, 3, 2], jar: [4, 3, 2], rain: [5, 5, 3], bat: [9, 3, 0], drip: [3, 3, 2], snail: [4, 2, 2], ball: [2, 2, 1], marble: [2, 2, 1], hummer: [5, 4, 3], frog: [4, 3, 3], pie: [5, 4, 3], bunny: [4, 3, 0] };
+const COUNTS = { fishA: [2, 2, 2], fishB: [2, 0, 0], tankBubbles: [4, 3, 2], bathBubbles: [6, 4, 2], worm: [4, 4, 0], wormEyes: [2, 1, 0], plane: [4, 4, 3], friend: [5, 4, 0], duck: [3, 3, 2], lady: [2, 2, 1], fly: [3, 3, 2], jar: [4, 3, 2], rain: [5, 5, 3], bat: [9, 3, 0], drip: [3, 3, 2], snail: [6, 4, 2], ball: [2, 2, 1], marble: [2, 2, 1], hummer: [5, 4, 3], frog: [4, 3, 3], pie: [10, 8, 5], bunny: [8, 6, 0], bee: [4, 3, 2], boat: [5, 4, 3], balloon: [6, 4, 2] };
 
 const T = (list, dur = 0.06) => Object.freeze(list.map(([freq, at]) => Object.freeze({ freq, at, dur })));
 const POP = T([[2093, 0]], 0.04), WHEE = T([[784, 0], [988, 0.14], [880, 0.3]], 0.1), BLIP = T([[1318, 0], [1760, 0.06]], 0.04), MEW = T([[1175, 0], [1568, 0.18], [1318, 0.34]], 0.14), PIP = T([[1568, 0], [1976, 0.08]], 0.05);
@@ -85,7 +96,7 @@ export const PLANE_TUNE = WHEE, MEW_TUNE = MEW;
 /** the slots, cut to the rung: { kind, k, bx, by, bz, size, rgb, g, fl, fw }. Pure. */
 export function nooksPlan(rung = 0) {
   const out = [];
-  const add = (kind, k, bx, by, bz, size, rgb, g, fl = 0, fw = 6) => out.push({ kind, k, bx, by, bz, size, rgb, g, fl, fw });
+  const add = (kind, k, bx, by, bz, size, rgb, g, fl = 0, fw = 6) => out.push({ kind, k, bx, by, bz, size, rgb, g, fl, fw, hard: HARD.test(kind) ? 1 : 0 });
   const T0 = NOOKS.tank, B = NOOKS.bath, W = NOOKS.worm, F = NOOKS.friend;
   add('fishBody', 0, T0.x, 0.9, T0.glass, 0.8, ORANGE, 1); add('fishTail', 0, T0.x, 0.9, T0.glass, 0.52, ORANGE2, 1);
   if (COUNTS.fishB[rung]) { add('fishBody', 1, T0.x, 0.8, T0.glass, 0.58, GOLDF, 1); add('fishTail', 1, T0.x, 0.8, T0.glass, 0.4, GOLDF2, 1); }
@@ -110,16 +121,23 @@ export function nooksPlan(rung = 0) {
   const BT = NOOKS.bat, DR = NOOKS.drip, SN = NOOKS.snail, BL = NOOKS.ball, MB = NOOKS.marble;
   [['batBody', 0, BATC, 0.8], ['batWing', 0, BATW, 0.7], ['batWing', 1, BATW, 0.7], ['batEye', 0, BATE, 0.24], ['batEye', 1, BATE, 0.24], ['batMid', 0, BATW, 0.6], ['batMid', 1, BATW, 0.6], ['batTip', 0, BATTIP, 0.46], ['batTip', 1, BATTIP, 0.46]].slice(0, COUNTS.bat[rung]).forEach(([kd, k, c, z]) => add(kd, k, BT.x, ATTIC + BT.hang, BT.z, z, c, 1));
   [['dripDrop', DROP, 1.05, 1], ['dripRing', DROP, 0.9, 0.7], ['dripRing', DROP, 0.9, 0.7]].slice(0, COUNTS.drip[rung]).forEach(([kd, c, z, g], i) => add(kd, Math.max(0, i - 1), DR.x, CELLAR + 0.03, DR.z, z, c, g));
-  [['snailShell', SHELL, 1.2, 1], ['snailBody', SNAILB, 0.84, 1], ['snailStalk', SNAILB, 0.21, 1], ['snailStalk', SNAILB, 0.21, 1]].slice(0, COUNTS.snail[rung]).forEach(([kd, c, z, g], i) => add(kd, Math.max(0, i - 2), SN.x, SN.y, SN.z, z, c, g));
+  [['snailShell', SHELL, 1.0, 1], ['snailBody', SNAILB, 0.7, 1], ['snailStalk', SNAILB, 0.2, 1], ['snailStalk', SNAILB, 0.2, 1], ['snailSwirl', SWIRL, 0.38, 1], ['snailTail', SNAILB, 0.46, 1]].slice(0, COUNTS.snail[rung]).forEach(([kd, c, z, g], i) => add(kd, kd === 'snailStalk' ? i - 2 : 0, SN.x, SN.y, SN.z, z, c, g));
   [['ballBody', BALL, 0.9, 1], ['ballStripe', STRIPE, 0.38, 1]].slice(0, COUNTS.ball[rung]).forEach(([kd, c, z, g], i) => add(kd, i, 0, 0, BL.z0, z, c, g));
   [['marble', MARB, 0.5, 1], ['marbleGlint', STRIPE, 0.18, 1]].slice(0, COUNTS.marble[rung]).forEach(([kd, c, z, g], i) => add(kd, i, MB.x0, 0.1, MB.z, z, c, g));
   const HM = NOOKS.hummer, FR = NOOKS.frog, PI = NOOKS.pie, BN = NOOKS.bunny;
   [['hummerBody', HUMB, 0.7, 1], ['hummerWing', HUMW, 0.6, 0.8], ['hummerWing', HUMW, 0.6, 0.8], ['hummerThroat', HUMT, 0.36, 1], ['hummerBill', HUMBILL, 0.2, 1]].slice(0, COUNTS.hummer[rung]).forEach(([kd, c, z, g], i) => add(kd, kd === 'hummerWing' ? i - 1 : 0, HM.x, HM.y, HM.z, z, c, g));
   [['frogBody', 0, FROG, 0.9], ['frogEye', 0, FROGE, 0.3], ['frogEye', 1, FROGE, 0.3], ['frogLeg', 0, FROGL, 0.5]].slice(0, COUNTS.frog[rung]).forEach(([kd, k, c, z]) => add(kd, k, FR.x0, UP, FR.z, z, c, 1));
-  [['pieCrust', 0, CRUST, 1.5], ['pieFill', 0, CHERRY, 0.75], ['pieSteam', 0, STEAM, 0.7], ['pieSteam', 1, STEAM, 0.7], ['pieSteam', 2, STEAM, 0.7]].slice(0, COUNTS.pie[rung]).forEach(([kd, k, c, z]) => add(kd, k, PI.x, PI.y, PI.z, z, c, 1));
-  [['bunnyBody', 0, BUNNY, 0.9], ['bunnyBody', 1, BUNNY, 0.62], ['bunnyEye', 0, BUNNYE, 0.2], ['bunnyEye', 1, BUNNYE, 0.2]].slice(0, COUNTS.bunny[rung]).forEach(([kd, k, c, z]) => add(kd, k, BN.x0, 0.1, BN.z, z, c, 1));
+  [['pieTin', 0, TIN, 1.5], ['pieCrust', 0, CRUST, 1.2], ['pieFill', 0, CHERRY, 0.78], ['pieLat', 0, LATT, 0.15], ['pieLat', 1, LATT, 0.15], ['pieLat', 2, LATT, 0.15], ['pieLat', 3, LATT, 0.15], ['pieSteam', 0, STEAM, 0.9], ['pieSteam', 1, STEAM, 0.9], ['pieSteam', 2, STEAM, 0.9]].slice(0, COUNTS.pie[rung]).forEach(([kd, k, c, z]) => add(kd, k, PI.x, PI.y, PI.z, z, c, 1));
+  [['bunnyBody', 0, BUNNY, 1.35], ['bunnyBody', 1, BUNNY, 0.95], ['bunnyEye', 0, BUNNYE, 0.3], ['bunnyEye', 1, BUNNYE, 0.3], ['bunnyEar', 0, EARB, 0.45], ['bunnyEar', 1, EARB, 0.45], ['bunnyEarTip', 0, EARTIP, 0.3], ['bunnyEarTip', 1, EARTIP, 0.3]].slice(0, COUNTS.bunny[rung]).forEach(([kd, k, c, z]) => add(kd, k, BN.x0, 0.1, BN.z, z, c, 1));
+  const BE = NOOKS.bee, BO = NOOKS.boat, BA = NOOKS.balloon;
+  [['beeBody', 0, BEEB, 0.42], ['beeStripe', 0, BEES, 0.17], ['beeWing', 0, BEEW, 0.4], ['beeWing', 1, BEEW, 0.4]].slice(0, COUNTS.bee[rung]).forEach(([kd, k, c, z]) => add(kd, k, BE.x, BE.y, BE.z, z, c, kd === 'beeWing' ? 0.8 : 1));
+  [['boatHull', 0, HULL, 0.6], ['boatSail', 0, SAIL, 0.55], ['boatSail', 1, SAIL, 0.4], ['boatHull', 1, HULL, 0.5], ['boatSail', 2, SAIL, 0.26]].slice(0, COUNTS.boat[rung]).forEach(([kd, k, c, z]) => add(kd, k, B.x, B.y + 0.6, B.z, z, c, 1));
+  [['bloonBody', 0, BALLB, 1.2], ['bloonShine', 0, WHITE, 0.32], ['bloonKnot', 0, BALLK, 0.18], ['bloonString', 0, STRING, 0.13], ['bloonString', 1, STRING, 0.13], ['bloonString', 2, STRING, 0.13]].slice(0, COUNTS.balloon[rung]).forEach(([kd, k, c, z]) => add(kd, k, BA.x, 0.3, BA.z, z, c, kd === 'bloonShine' ? 0.7 : 1));
   return out;
 }
+
+/** whether this date has the red balloon (about one in six). Pure. */
+export const balloonDay = (dayKey) => hash01(dayKey, 47, SALT) < NOOKS.balloon.chance;
 
 /** whether this date has the frog (about three in ten) and the dust bunny (one in five). Pure. */
 export const frogDay = (dayKey) => hash01(dayKey, 43, SALT) < NOOKS.frog.chance;
@@ -159,11 +177,11 @@ export function planeAt(u, o = { x: 0, y: 0, z: 0, dx: 0, dz: 1 }) {
  */
 export function createHouseNooks({ voice = null, audio = null, reducedMotion = false, low = false, lite = false, dayKey = 0, now = null } = {}) {
   const rung = lite ? 2 : low ? 1 : 0, motion = !reducedMotion;
-  const out = { tank: 0, bath: 0, worm: 0, plane: 0, friend: 0, wormOut: 0, friendUp: 0, lady: 0, fly: 0, jar: 0, flyRest: 0, rainUp: 0, bat: 0, batOpen: 0, drip: 0, snail: 0, stairs: 0, hum: 0, pie: 0 };
-  const st = { clock: 0, t: 0, placed: 0, fishX: [0, 0], fishDir: [1, -1], pops: 0, blips: 0, planes: 0, friends: 0, worms: 0, planeAge: -1, planeDone: false, planeNear: 0, friendAge: -1, friendDone: false, friendNear: 0, soundAt: -9, wormOn: false, ladyPh: 0.7, duckNear: false, duckAt: -99, hour: 12, hourAt: -9, rainAge: -1, rainDone: false, rainNear: 0, rains: 0, squeaks: 0, ballAge: -1, ballDone: false, ballNear: 0, balls: 0, ballF: 0, marbleAge: -1, marbleDone: false, marbleNear: 0, marbles: 0, dripAt: -1, batForce: false, frogAge: -1, frogDone: false, frogNear: 0, frogs: 0, frogF: 0, bunnyAge: -1, bunnyDone: false, bunnyNear: 0, bunnies: 0, bunnyF: 0 };
+  const out = { tank: 0, bath: 0, worm: 0, plane: 0, friend: 0, wormOut: 0, friendUp: 0, lady: 0, fly: 0, jar: 0, flyRest: 0, rainUp: 0, bat: 0, batOpen: 0, drip: 0, snail: 0, stairs: 0, hum: 0, pie: 0, bee: 0 };
+  const st = { clock: 0, t: 0, placed: 0, fishX: [0, 0], fishDir: [1, -1], pops: 0, blips: 0, planes: 0, friends: 0, worms: 0, planeAge: -1, planeDone: false, planeNear: 0, friendAge: -1, friendDone: false, friendNear: 0, soundAt: -9, wormOn: false, ladyPh: 0.7, duckNear: false, duckAt: -99, hour: 12, hourAt: -9, rainAge: -1, rainDone: false, rainNear: 0, rains: 0, squeaks: 0, ballAge: -1, ballDone: false, ballNear: 0, balls: 0, ballF: 0, marbleAge: -1, marbleDone: false, marbleNear: 0, marbles: 0, dripAt: -1, batForce: false, frogAge: -1, frogDone: false, frogNear: 0, frogs: 0, frogF: 0, bunnyAge: -1, bunnyDone: false, bunnyNear: 0, bunnies: 0, bunnyF: 0, balloonAge: -1, balloonDone: false, balloonNear: 0, balloons: 0 };
   const slots = nooksPlan(rung).slice(0, voice?.nooks?.length ?? 0);
   const fx = voice?.nooks ?? [];
-  slots.forEach((s, i) => { const f = fx[i]; Object.assign(f, { x: s.bx, y: s.by, z: s.bz, size: s.size, rgb: s.rgb, g: 0, fl: motion ? s.fl : 0, fw: s.fw, ph: i * 1.3, on: 0 }); s.f = f; });
+  slots.forEach((s, i) => { const f = fx[i]; Object.assign(f, { x: s.bx, y: s.by, z: s.bz, size: s.size, rgb: s.rgb, g: 0, fl: motion ? s.fl : 0, fw: s.fw, ph: i * 1.3, on: 0, hard: s.hard }); s.f = f; });
   st.placed = slots.length;
   const say = (_notes, v) => { try { if (audio && !audio.isMuted?.() && st.clock - st.soundAt >= NOOKS.spacing) { st.soundAt = st.clock; audio.peep?.(v); return true; } } catch { /* the walk's audio only, and optional */ } return false; };
   const tankN = slots.filter((s) => s.kind === 'tankBubble').length, bathN = slots.filter((s) => s.kind === 'bathBubble').length;
@@ -294,7 +312,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     for (let k = 0; k < n; k++) { const f = n > 1 ? k / (n - 1) : 0; place(sRain[k], on * (env > 0.02 ? 1 : 0), 0.75 * env, R.x0 + (R.x1 - R.x0) * f + (a > 0 ? 0.03 * a : 0), 0.04, R.z - 0.4 * Math.sin(Math.PI * f)); }
   }
 
-  const sBat = slotsOf('batBody').concat(slotsOf('batWing'), slotsOf('batMid'), slotsOf('batTip'), slotsOf('batEye')), sDrip = slotsOf('dripDrop').concat(slotsOf('dripRing')), sSnail = slotsOf('snailShell').concat(slotsOf('snailBody'), slotsOf('snailStalk'));
+  const sBat = slotsOf('batBody').concat(slotsOf('batWing'), slotsOf('batMid'), slotsOf('batTip'), slotsOf('batEye')), sDrip = slotsOf('dripDrop').concat(slotsOf('dripRing')), sSnail = slotsOf('snailShell').concat(slotsOf('snailBody'), slotsOf('snailStalk'), slotsOf('snailSwirl'), slotsOf('snailTail'));
   const sBall = slotsOf('ballBody').concat(slotsOf('ballStripe')), sMarble = slotsOf('marble').concat(slotsOf('marbleGlint'));
 
   function bat() {
@@ -324,9 +342,11 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     const S = NOOKS.snail, on = out.snail, t = st.t, close = near(cat, 0, S.x, S.z, S.near), a = motion ? 0.045 * t : 0, x = S.x + S.span * Math.sin(a), dir = motion ? (Math.cos(a) >= 0 ? 1 : -1) : 1;
     for (let k = 0; k < sSnail.length; k++) {
       const s = sSnail[k];
-      if (s.kind === 'snailShell') place(s, on, 1, x - dir * 0.03, S.y + 0.1, S.z);
-      else if (s.kind === 'snailBody') place(s, on, 1, x + dir * 0.045, S.y + 0.045, S.z);
-      else { place(s, on, 1, x + dir * (close ? 0.105 : 0.15), S.y + (close ? 0.075 : 0.135), S.z + (s.k ? 0.04 : -0.04)); }
+      if (s.kind === 'snailShell') place(s, on, 1, x - dir * 0.06, S.y + 0.3, S.z);
+      else if (s.kind === 'snailSwirl') place(s, on, 1, x - dir * 0.06, S.y + 0.32, S.z + 0.05);
+      else if (s.kind === 'snailBody') place(s, on, 1, x + dir * 0.15, S.y + 0.22, S.z);
+      else if (s.kind === 'snailTail') place(s, on, 1, x - dir * 0.22, S.y + 0.2, S.z);
+      else place(s, on, 1, x + dir * (close ? 0.2 : 0.24), S.y + (close ? 0.27 : 0.36), S.z + (s.k ? 0.06 : -0.06));
     }
   }
 
@@ -346,7 +366,8 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   }
 
   const sHum = slotsOf('hummerBody').concat(slotsOf('hummerWing'), slotsOf('hummerThroat'), slotsOf('hummerBill')), sFrog = slotsOf('frogBody').concat(slotsOf('frogEye'), slotsOf('frogLeg'));
-  const sPie = slotsOf('pieCrust').concat(slotsOf('pieFill'), slotsOf('pieSteam')), sBunny = slotsOf('bunnyBody').concat(slotsOf('bunnyEye'));
+  const sPie = slotsOf('pieTin').concat(slotsOf('pieCrust'), slotsOf('pieFill'), slotsOf('pieLat'), slotsOf('pieSteam')), sBunny = slotsOf('bunnyBody').concat(slotsOf('bunnyEye'), slotsOf('bunnyEar'), slotsOf('bunnyEarTip'));
+  const sBee = slotsOf('beeBody').concat(slotsOf('beeStripe'), slotsOf('beeWing')), sBoat = slotsOf('boatHull').concat(slotsOf('boatSail')), sBalloon = slotsOf('bloonBody').concat(slotsOf('bloonShine'), slotsOf('bloonKnot'), slotsOf('bloonString'));
 
   function hummer() {
     const H = NOOKS.hummer, on = out.hum, t = st.t, ph = motion ? t % H.cycle : 0;
@@ -380,9 +401,11 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     const P2 = NOOKS.pie, on = out.pie, t = st.t;
     for (let k = 0; k < sPie.length; k++) {
       const s = sPie[k];
-      if (s.kind === 'pieCrust') place(s, on, 1, P2.x, P2.y + 0.04, P2.z);
-      else if (s.kind === 'pieFill') place(s, on, 1, P2.x, P2.y + 0.07, P2.z);
-      else { const u = frac((motion ? t / 3.4 : 0.1) + s.k / 3); place(s, on, 0.45 * sst(u * 4) * sst((1 - u) * 3), P2.x + 0.12 * (s.k - 1) + 0.07 * Math.sin(u * 7 + s.k * 2), P2.y + 0.14 + 0.6 * u, P2.z); s.f.size = 0.6 + 0.6 * u; }
+      if (s.kind === 'pieTin') place(s, on, 1, P2.x, P2.y + 0.2, P2.z);
+      else if (s.kind === 'pieCrust') place(s, on, 1, P2.x, P2.y + 0.215, P2.z);
+      else if (s.kind === 'pieFill') place(s, on, 1, P2.x, P2.y + 0.23, P2.z);
+      else if (s.kind === 'pieLat') place(s, on, 1, P2.x + (s.k === 0 || s.k === 3 ? -0.06 : 0.06), P2.y + 0.25 + (s.k === 0 || s.k === 2 ? 0.07 : -0.07), P2.z);
+      else { const u = frac((motion ? t / 3.4 : 0.1) + s.k / 3); place(s, on, 0.45 * sst(u * 4) * sst((1 - u) * 3), P2.x + 0.12 * (s.k - 1) + 0.07 * Math.sin(u * 7 + s.k * 2), P2.y + 0.4 + 0.6 * u, P2.z); s.f.size = 0.8 + 0.8 * u; }
     }
   }
 
@@ -395,8 +418,45 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     const x = N.x0 + (N.x1 - N.x0) * p, dir = N.x1 > N.x0 ? 1 : -1;
     for (let k = 0; k < sBunny.length; k++) {
       const s = sBunny[k], v = on * (fade > 0 ? 1 : 0);
-      if (s.kind === 'bunnyBody') place(s, v, fade, x - (s.k ? dir * 0.11 : 0), 0.12 + hop + (s.k ? 0.05 : 0), N.z);
-      else place(s, v, fade, x + dir * 0.04 + (s.k ? 0.07 : -0.07), 0.19 + hop + (still ? 0.02 : 0), N.z + 0.09);
+      if (s.kind === 'bunnyBody') place(s, v, fade, x - (s.k ? dir * 0.16 : 0), 0.15 + hop + (s.k ? 0.05 : 0), N.z);
+      else if (s.kind === 'bunnyEye') place(s, v, fade, x + dir * 0.05 + (s.k ? 0.1 : -0.1), 0.24 + hop + (still ? 0.02 : 0), N.z + 0.13);
+      else if (s.kind === 'bunnyEar') place(s, v, fade, x + dir * 0.03 + (s.k ? 0.09 : -0.09), 0.44 + hop + (still ? 0.04 : 0), N.z + 0.02);
+      else place(s, v, fade, x + dir * 0.03 + (s.k ? 0.13 : -0.13), 0.58 + hop + (still ? 0.05 : 0) + (motion ? 0.01 * Math.sin(st.t * 9 + s.k) : 0), N.z + 0.02);
+    }
+  }
+
+  function bee() {
+    const E = NOOKS.bee, on = out.bee, t = st.t, a = motion ? t : 0;
+    const x = E.x + E.rx * Math.sin(0.8 * a), z = E.z + E.rz * Math.sin(1.6 * a), y = E.y + 0.1 * Math.sin(2.3 * a);
+    let dx = motion ? E.rx * 0.8 * Math.cos(0.8 * a) : 1, dz = motion ? E.rz * 1.6 * Math.cos(1.6 * a) : 0; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    const flap = motion ? 0.5 + 0.5 * Math.sin(t * 40) : 1;
+    for (let k = 0; k < sBee.length; k++) {
+      const s = sBee[k];
+      if (s.kind === 'beeBody') place(s, on, 1, x, y, z);
+      else if (s.kind === 'beeStripe') place(s, on, 1, x + dx * 0.045, y + 0.015, z + dz * 0.045);
+      else { const sd = s.k ? 1 : -1; place(s, on, 0.8, x - dz * 0.09 * sd - dx * 0.03, y + 0.07, z + dx * 0.09 * sd - dz * 0.03); s.f.size = 0.25 + 0.3 * flap; }
+    }
+  }
+
+  function boat(cat) {
+    const B = NOOKS.bath, O = NOOKS.boat, on = out.bath, t = st.t, close = near(cat, B.y, B.x, B.z, B.near + 0.6);
+    const sw = motion ? Math.sin(0.28 * t + 2) : 0.3, x = B.x + O.dx + (motion ? 0.06 * Math.sin(0.5 * t) : 0), z = B.z + O.dz * sw, rock = motion ? 0.025 * Math.sin(t * (close ? 2.6 : 1.4)) : 0, y = B.y + 0.6 + (motion ? 0.015 * Math.sin(t * 1.9 + 1) : 0);
+    for (let k = 0; k < sBoat.length; k++) {
+      const s = sBoat[k];
+      if (s.kind === 'boatHull') place(s, on, 1, x + (s.k ? 0.11 : -0.07), y, z);
+      else place(s, on, 1, x - 0.03 + rock * (s.k + 1) * 2, y + 0.1 + 0.095 * s.k + (s.k === 2 ? 0.01 : 0), z);
+    }
+  }
+
+  function balloon() {
+    const B = NOOKS.balloon, a = st.balloonAge, on = out.plane, fade = a < 0 ? 0 : a < B.len + B.rest ? 1 : Math.max(0, 1 - (a - B.len - B.rest) / B.fade);
+    const top = WALL_H - 0.55, h = 0.4 + (top - 0.4) * sst(a / B.rise), sway = a > 0 ? 0.25 * Math.sin(a * 0.5) * sst(a / 3) : 0, x = B.x + sway, z = B.z, bob = a > B.rise ? 0.05 * Math.sin((a - B.rise) * 1.1) : 0, y = h + bob;
+    for (let k = 0; k < sBalloon.length; k++) {
+      const s = sBalloon[k], v = on * (fade > 0 ? 1 : 0);
+      if (s.kind === 'bloonBody') place(s, v, fade, x, y, z);
+      else if (s.kind === 'bloonShine') place(s, v, 0.7 * fade, x - 0.09, y + 0.12, z + 0.1);
+      else if (s.kind === 'bloonKnot') place(s, v, fade, x, y - 0.25, z);
+      else place(s, v, fade, x - 0.05 * Math.sin(a * 0.9 + s.k) * (s.k + 1) * 0.5, y - 0.38 - 0.16 * s.k, z);
     }
   }
 
@@ -414,6 +474,11 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
       const inH = Number.isFinite(cat.y) && Math.abs(cat.y) < 1.6 && cat.x >= H3.minX && cat.x <= H3.maxX && cat.z >= H3.minZ && cat.z <= H3.maxZ;
       if (st.bunnyAge >= 0) { st.bunnyAge += dt; if (st.bunnyAge >= BN.len) st.bunnyAge = -1; }
       else { st.bunnyNear = inH ? st.bunnyNear + dt : 0; if (motion && !st.bunnyDone && bunnyDay(dayKey) && st.bunnyNear >= BN.wait && sBunny.length) { st.bunnyDone = true; st.bunnyAge = 0; st.bunnies++; st.bunnyF = 0; } }
+    }
+    { const BA = NOOKS.balloon, H4 = NOOKS.plane.hall;
+      const inH = Number.isFinite(cat.y) && Math.abs(cat.y) < 1.6 && cat.x >= H4.minX && cat.x <= H4.maxX && cat.z >= H4.minZ && cat.z <= H4.maxZ;
+      if (st.balloonAge >= 0) { st.balloonAge += dt; if (st.balloonAge >= BA.len + BA.rest + BA.fade) st.balloonAge = -1; }
+      else { st.balloonNear = inH ? st.balloonNear + dt : 0; if (motion && !st.balloonDone && balloonDay(dayKey) && st.balloonNear >= BA.wait && sBalloon.length) { st.balloonDone = true; st.balloonAge = 0; st.balloons++; say(PIP, 0.04); } }
     }
     const N = NOOKS.plane, hall = N.hall, F = NOOKS.friend;
     if (st.planeAge >= 0) { st.planeAge += dt; if (st.planeAge >= N.len + N.rest + N.fade) st.planeAge = -1; }
@@ -443,7 +508,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   return {
     out, state: st, slots,
     /** the picture page's and tests' hand: 'plane' or 'friend' starts that moment now, `age` s in. */
-    force(kind, age = 0) { if (!motion) return; if (kind === 'plane') { st.planeDone = true; st.planeAge = age; st.planes++; } else if (kind === 'rainbow') { st.rainDone = true; st.rainAge = age; st.rains++; } else if (kind === 'friend') { st.friendDone = true; st.friendAge = age; st.friends++; } else if (kind === 'ball') { st.ballDone = true; st.ballAge = age; st.balls++; st.ballF = 1; } else if (kind === 'marble') { st.marbleDone = true; st.marbleAge = age; st.marbles++; } else if (kind === 'frog') { st.frogDone = true; st.frogAge = age; st.frogs++; st.frogF = 0; } else if (kind === 'bunny') { st.bunnyDone = true; st.bunnyAge = age; st.bunnies++; st.bunnyF = 0; } else if (kind === 'bat') { st.batForce = true; st.t = NOOKS.bat.at + age; } },
+    force(kind, age = 0) { if (!motion) return; if (kind === 'plane') { st.planeDone = true; st.planeAge = age; st.planes++; } else if (kind === 'rainbow') { st.rainDone = true; st.rainAge = age; st.rains++; } else if (kind === 'friend') { st.friendDone = true; st.friendAge = age; st.friends++; } else if (kind === 'ball') { st.ballDone = true; st.ballAge = age; st.balls++; st.ballF = 1; } else if (kind === 'marble') { st.marbleDone = true; st.marbleAge = age; st.marbles++; } else if (kind === 'frog') { st.frogDone = true; st.frogAge = age; st.frogs++; st.frogF = 0; } else if (kind === 'bunny') { st.bunnyDone = true; st.bunnyAge = age; st.bunnies++; st.bunnyF = 0; } else if (kind === 'balloon') { st.balloonDone = true; st.balloonAge = age; st.balloons++; } else if (kind === 'bat') { st.batForce = true; st.t = NOOKS.bat.at + age; } },
     update(dt, cat) {
       if (!voice || !(dt >= 0) || !cat || !Number.isFinite(cat.y)) return out;
       if (dt > 0) { st.clock += dt; if (motion) st.t += dt; }
@@ -462,11 +527,12 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
       out.bat = at(near(cat, ATTIC, NOOKS.bat.x, NOOKS.bat.z, NOOKS.bat.reach), out.bat);
       out.drip = at(near(cat, CELLAR, NOOKS.drip.x, NOOKS.drip.z, NOOKS.drip.reach), out.drip);
       out.hum = at(day && near(cat, 0, NOOKS.hummer.x, NOOKS.hummer.z, NOOKS.hummer.reach), out.hum);
+      out.bee = at(day && near(cat, 0, NOOKS.bee.x, NOOKS.bee.z, NOOKS.bee.reach), out.bee);
       out.pie = at(near(cat, 0, NOOKS.pie.x, NOOKS.pie.z, NOOKS.pie.reach), out.pie);
       out.snail = at(near(cat, 0, NOOKS.snail.x, NOOKS.snail.z, NOOKS.snail.reach), out.snail);
       out.stairs = at(Number.isFinite(cat.y) && cat.y > -1 && cat.y < 3 && Math.abs(cat.x) < 7 && cat.z > -8 && cat.z < 13, out.stairs);
       if (dt > 0) events(dt, cat);
-      tank(cat, dt); bath(cat); worm(cat); plane(dt); friend(); duck(cat); lady(cat, dt); butterfly(); jar(); rainbow(); bat(); drip(dt); snail(cat); ball(); marble(); hummer(); frog(); pie(); bunny();
+      tank(cat, dt); bath(cat); worm(cat); plane(dt); friend(); duck(cat); lady(cat, dt); butterfly(); jar(); rainbow(); bat(); drip(dt); snail(cat); ball(); marble(); hummer(); frog(); pie(); bunny(); bee(); boat(cat); balloon();
       return out;
     },
     counts: { slots: slots.length },

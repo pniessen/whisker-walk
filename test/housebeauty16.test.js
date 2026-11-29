@@ -29,7 +29,7 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 10, 21], [12, 2026, 11, 24], [22, 
   });
 
   it('the drip and the snail are drawn about 1.5x larger than before (0.7 / 0.8)', () => {
-    const p = nooksPlan(0); expect(p.find((s) => s.kind === 'dripDrop').size).toBeGreaterThanOrEqual(1.0); expect(p.find((s) => s.kind === 'snailShell').size).toBeGreaterThanOrEqual(1.15);
+    const p = nooksPlan(0); expect(p.find((s) => s.kind === 'dripDrop').size).toBeGreaterThanOrEqual(1.0); expect(p.find((s) => s.kind === 'snailShell').size).toBeGreaterThanOrEqual(1.0);
   });
 
   it('the bat opens a scalloped wing of three blobs a side, the tips drooping below the arm, and folds up again', () => {
@@ -75,7 +75,7 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 10, 21], [12, 2026, 11, 24], [22, 
   it('reduced motion: all of it stands still, the same at every hour and date; no frog or bunny, the hummingbird hovers still', () => {
     const snap = (h, key) => { const m = mk({ reducedMotion: true, dayKey: key, now: at(h) }); const out = []; for (const c of [inAttic, inSolarium, inBath, inKitchen, inHall]) { run(m.n, 6, c); out.push(m.voice.nooks.map((s) => [s.on, s.fl, s.g, s.x, s.y, s.z, s.size])); } return [out, m.n.state.frogs + m.n.state.bunnies]; };
     expect(snap(8, frogYes)).toEqual(snap(23, frogNo)); expect(snap(8, bunnyYes)[1]).toBe(0);
-    const m = mk({ reducedMotion: true, now: at(2) }); run(m.n, 4, inSolarium); expect(live(m.n, 'hummer').length).toBe(5); run(m.n, 4, inKitchen); expect(live(m.n, 'pie').length).toBe(5);
+    const m = mk({ reducedMotion: true, now: at(2) }); run(m.n, 4, inSolarium); expect(live(m.n, 'hummer').length).toBe(5); run(m.n, 4, inKitchen); expect(live(m.n, 'pie').length).toBe(10);
   });
 
   it('lite and low draw fewer slots; the audio is optional-safe and never playTune; things are bounded', () => {

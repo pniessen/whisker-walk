@@ -32,7 +32,7 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 10, 21], [12, 2026, 11, 24], [22, 
     const { n } = mk({ dayKey: batYes });
     n.update(0.1, nowhere); expect(n.slots.filter((s) => s.f.on > 0).map((s) => s.kind)).toEqual([]);
     run(n, 3, inAttic); expect(live(n, 'bat').length).toBeGreaterThanOrEqual(3); run(n, 8, { ...inAttic, y: 0 }); expect(live(n, 'bat').length).toBe(0);
-    run(n, 3, inCellar); expect(live(n, 'drip').length).toBeGreaterThan(0); run(n, 3, inCounter); expect(live(n, 'snail').length).toBe(4);
+    run(n, 3, inCellar); expect(live(n, 'drip').length).toBeGreaterThan(0); run(n, 3, inCounter); expect(live(n, 'snail').length).toBe(6);
     for (const s of n.slots.filter((x) => x.f.on > 0)) expect(Number.isFinite(s.f.x + s.f.y + s.f.z + s.f.g + s.f.size)).toBe(true);
   });
 
@@ -76,7 +76,7 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 10, 21], [12, 2026, 11, 24], [22, 
   it('reduced motion: all of it stands still, the same at every hour and date; no bat, ball or marble', () => {
     const snap = (h, key) => { const m = mk({ reducedMotion: true, dayKey: key, now: at(h) }); const out = []; for (const c of [inAttic, inCellar, inCounter, inHall]) { run(m.n, 6, c); out.push(m.voice.nooks.map((s) => [s.on, s.fl, s.g, s.x, s.y, s.z, s.size])); } return [out, m.n.state.balls + m.n.state.marbles]; };
     expect(snap(8, batYes)).toEqual(snap(23, batNo)); expect(snap(8, ballYes)[1]).toBe(0);
-    const m = mk({ reducedMotion: true, dayKey: batYes }); run(m.n, 2, inAttic); expect(live(m.n, 'bat').length).toBe(0); run(m.n, 2, inCounter); expect(live(m.n, 'snail').length).toBe(4);
+    const m = mk({ reducedMotion: true, dayKey: batYes }); run(m.n, 2, inAttic); expect(live(m.n, 'bat').length).toBe(0); run(m.n, 2, inCounter); expect(live(m.n, 'snail').length).toBe(6);
   });
 
   it('lite and low draw fewer slots; the audio is optional-safe and never playTune; things are bounded', () => {
