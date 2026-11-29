@@ -11,8 +11,7 @@
 import { KIND } from './lighthousesprites.js';
 import { BOAT } from './lighthouseplan.js';
 
-const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+import { sst, hash } from './lighthousemath.js';
 export const D20 = Object.freeze({ solid: 7, glow: 4, solidLite: 1, glowLite: 0, shipEvery: 3, kiteEvery: 5, shipAt: 20, shipLen: 240, shipX: 92, shipZ: 62 });
 const NETS = Object.freeze({ x: BOAT.x + 4.4, z: BOAT.z - 3.4 });
 const CHILD = Object.freeze({ x: 29.4, z: 19 });

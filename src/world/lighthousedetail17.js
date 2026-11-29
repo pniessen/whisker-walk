@@ -13,8 +13,7 @@
 import { KIND } from './lighthousesprites.js';
 import { TOWER, GALLERY_Y, POOLS } from './lighthouseplan.js';
 
-const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+import { sst, hash } from './lighthousemath.js';
 export const D17 = Object.freeze({ solid: 10, glow: 4, solidLite: 1, glowLite: 0, otterAt: 35, otterLen: 40, otterEvery: 8, rabbitAt: 20, rabbitLen: 60, rabbitEvery: 6, heronEvery: 3 });
 const LAMP = Object.freeze({ x: -29.3, y: 7.95, z: -6.2 }); // the cottage door's lantern (as lighthousetide.js)
 const RABBIT = Object.freeze([[-6, 9], [-9, 11.5], [-12, 9.5], [-9.5, 7]]); // where it sits, in turn (open lawn, clear of the bench and bell)
