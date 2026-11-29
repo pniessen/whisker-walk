@@ -244,7 +244,7 @@ const LEGEND_PULSE_SCALE = [0.95, 1.05];
 // smooth, and total: a non-finite t reads as the top of the breath.
 export function legendPulse(t) {
   const k = Number.isFinite(t) ? 0.5 + 0.5 * Math.cos((2 * Math.PI * t) / LEGEND_PULSE_PERIOD) : 1;
-  const lerp = ([lo, hi]) => lo + (hi - lo) * k;
+  const lerp = (/** @type {any} */ [lo, hi]) => lo + (hi - lo) * k;
   return { opacity: lerp(LEGEND_PULSE_OPACITY), scale: lerp(LEGEND_PULSE_SCALE) };
 }
 
@@ -577,7 +577,7 @@ export function createStrayCats(scene, area, count = 3, rng = Math.random, {
     const wear = fixed?.wear && typeof fixed.wear.slot === 'string' && typeof fixed.wear.id === 'string'
       ? { [fixed.wear.slot]: fixed.wear.id }
       : typeof collarId === 'string' ? { collar: collarId } : undefined;
-    const group = buildCat(coatRow ? coatRow.eyes ?? breed : breed, wear, coatRow ? { simple: true, style: coatRow } : { simple: true });
+    const group = buildCat(coatRow ? coatRow.eyes ?? breed : breed, /** @type {any} */ (wear), coatRow ? { simple: true, style: coatRow } : { simple: true });
     group.userData.blinkSeed = (i * 0.618034) % 1; // cat-beauty A1: a crowd does not blink in step
     noCastCollar(group);
     group.scale.multiplyScalar(0.85); // strays read as slightly smaller than your cat
@@ -686,7 +686,7 @@ export function createStrayCats(scene, area, count = 3, rng = Math.random, {
     const name = ex.name;
     const breed = strayBreed(name);
     const exCollar = collarFor(name);
-    const group = buildCat(breed, typeof exCollar === 'string' ? { collar: exCollar } : undefined, { simple: true });
+    const group = buildCat(breed, /** @type {any} */ (typeof exCollar === 'string' ? { collar: exCollar } : undefined), { simple: true });
     noCastCollar(group);
     group.scale.multiplyScalar(0.85);
     // Both position draws are taken either way, so an extra with a spot (the

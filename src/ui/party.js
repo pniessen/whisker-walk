@@ -57,7 +57,7 @@ const BURST_MS = 3800;
 // The balloons' markup (no text in it).
 export function balloonsHtml(since = 0) {
   return BALLOONS.map(([x, y, c, s, d], i) => {
-    const delay = -((since / 1000 + i * 0.9) % d);
+    const delay = -((since / 1000 + i * 0.9) % /** @type {number} */ (d));
     return `<span class="party-balloon" style="left:${x}%;top:${y}%;--c:${c};--s:${s};--d:${d}s;animation-delay:${delay.toFixed(2)}s"></span>`;
   }).join('');
 }

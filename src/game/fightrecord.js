@@ -7,7 +7,7 @@
 import { unlockToast } from '../fightmoves.js';
 import { isCastId } from '../scars.js';
 
-export function createFightRecord({
+/** @param {any} opts */ export function createFightRecord({
   progression, hud, scarKey = null,
   setMyScars = () => {}, setIntruderScars = () => {}, onScarsChanged = () => {},
 }) {

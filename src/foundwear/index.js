@@ -83,7 +83,7 @@ export function foundWearIn(areaId) {
 
 // One record by id, or null.
 export function foundRecord(id) {
-  return (typeof id === 'string' && BY_ID.get(id)) || null;
+  return (typeof id === 'string' && BY_ID.get(/** @type {any} */ (id))) || null;
 }
 
 // Every problem with a set of record files, one line each; [] when there is

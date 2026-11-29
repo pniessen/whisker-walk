@@ -112,6 +112,7 @@ function addIds(list, ids) {
 // atHome, onCatStatus and onApplied are optional (cat login, milestone 2): whether the
 // home screen is up (a catch-up never changes the save in a walk), and what to
 // do when the catch-up's state changes or its merge was applied.
+/** @param {any} opts */
 export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, progression, album, cloudToast, makeCloud = createLiveCloud, pid = null, met = null, blocked = null, atHome = () => true, onCatStatus = () => {}, onApplied = () => {}, loadCatSync = () => import('./catsync.js') }) {
   // the capability secret that authorizes profile/friendship writes (and, for
   // a freshly-created save row, doubles as that row's initial secret) —

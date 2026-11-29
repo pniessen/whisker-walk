@@ -103,7 +103,7 @@ export function nextThing(state, { catalog = CATALOG, present = false, toldNow =
     const req = offer(id).requires;
     return !owned.includes(id) && areaShown(areas[id]) && !!req && req.area === here
       && count(walks[here]) === req.walks - 1;
-  }).sort((a, b) => (count(offer(a).price) > 0) - (count(offer(b).price) > 0));
+  }).sort((a, b) => /** @type {any} */ (count(offer(a).price) > 0) - /** @type {any} */ (count(offer(b).price) > 0));
   // Two places that both cost coins are a choice, so the line names both
   // (the Park opens the Farm and the Docks, once the Fairground is hers). A
   // free place opens by itself and is named alone, as it always was.

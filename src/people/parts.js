@@ -73,7 +73,7 @@ function part(geo, color, joint, tag) {
   return { geo, tag, joint };
 }
 
-const SIDES = [[-1, 'L'], [1, 'R']]; // the figure's left is -x (it faces -z)
+const SIDES = /** @type {[number, string][]} */ ([[-1, 'L'], [1, 'R']]); // the figure's left is -x (it faces -z)
 
 // The flares a look wears (a skirt or a dress, then a coat's skirt), bottom
 // to top: [{ pts: [[r, y], ...] (the hem first), sz (depth over width),
@@ -146,7 +146,7 @@ export const DRAPE = Object.freeze({
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth01 = (v) => { const c = clamp01(v); return c * c * (3 - 2 * c); };
 // a share down the flare: 0 at the waist, `hip` at the hips, `hem` at the hem
-const shareDown = (k, kHip, [hip, hem]) => (k <= kHip ? hip * smooth01(k / kHip) : hip + (hem - hip) * smooth01((k - kHip) / (1 - kHip)));
+const shareDown = (k, kHip, /** @type {any} */ [hip, hem]) => (k <= kHip ? hip * smooth01(k / kHip) : hip + (hem - hip) * smooth01((k - kHip) / (1 - kHip)));
 export function drapeWeights(look, hemY, x, y, z, out) {
   const d = look.dims;
   const zn = z / 0.8; // the flares' depth over width

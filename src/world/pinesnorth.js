@@ -61,7 +61,7 @@ const at = (i, d) => ({ x: r2(GREAT_PINE.x + rootDir(i).x * d), z: r2(GREAT_PINE
 // below (the lookout). Each over the root's own collider.
 const STEPS = [3.4, 2.4, 1.45];
 export const NORTH_PERCHES = Object.freeze(STEPS.map((d, i) => {
-  const p = { ...at(0, d), y: r2(longTop(d)), kind: 'tree' };
+  const p = /** @type {any} */ ({ ...at(0, d), y: r2(longTop(d)), kind: 'tree' });
   if (i === STEPS.length - 1) {
     Object.defineProperty(p, 'label', { enumerable: true, get() { return phrase('pines.north.lookout'); } });
     p.vantage = true;

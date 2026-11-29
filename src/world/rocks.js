@@ -387,7 +387,7 @@ function rockArrays({ walks, masses, ceilings, seed, relief, keep, dressing, mou
         const capTop = cap ? cap.top : Infinity;
         const a = (t) => solid.lo(...xz(t));
         const b = (t) => solid.hi(...xz(t));
-        const bands = [[(t) => Math.max(a(t), g(t)), (t) => Math.min(b(t), ceil), [(t) => a(t) - g(t), (t) => b(t) - ceil]]];
+        const bands = /** @type {any[]} */ ([[(t) => Math.max(a(t), g(t)), (t) => Math.min(b(t), ceil), [(t) => a(t) - g(t), (t) => b(t) - ceil]]]);
         if (Number.isFinite(capTop)) bands.push([(t) => Math.max(a(t), capTop), b, [(t) => a(t) - capTop]]);
         for (const [L, U, kinks] of bands) {
           // split where L or U changes branch, then where the band closes

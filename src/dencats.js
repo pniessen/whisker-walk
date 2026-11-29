@@ -320,7 +320,7 @@ export function createDenCats(scene, cats, { reducedMotion = false, obstacles = 
     // The full model, not the simple one: a lying cat in the simple rig reads as
     // a hollow ring from the spawn camera, and the den is indoors with at most
     // 24 cats and no strays, so the extra meshes are affordable.
-    const group = buildCat(c.breed, wear);
+    const group = buildCat(c.breed, /** @type {any} */ (wear));
     const { act, spot } = c.moment;
     const anchor = (spot === 'home' ? c.home : spotXZ(spot)) ?? c.home;
     const base = standOff(anchor);
@@ -396,7 +396,7 @@ export function createDenCats(scene, cats, { reducedMotion = false, obstacles = 
       // cat whose breed is hashed from that name everywhere, so borrowing its
       // mother's coat would change its colour the moment it is fed.
       const breed = strayBreed(name);
-      const body = buildCat(breed, {});
+      const body = buildCat(breed, /** @type {any} */ ({}));
       body.scale.setScalar(LITTLE_SCALE);
       body.userData.parts.head.scale.multiplyScalar(LITTLE_HEAD); // on top of the cat's own head scale
       holder.add(body);

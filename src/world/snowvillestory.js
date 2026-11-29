@@ -71,7 +71,7 @@ export function tillyStep(m, cat, dt, { follow = true, colliders = storyCollider
   const dz = cat.z - m.z;
   const d = hyp(dx, dz);
   let dir = 0;
-  let speed = TILLY.speed;
+  let speed = /** @type {number} */ (TILLY.speed);
   if (d > TILLY.far || (m.chasing && d > TILLY.near)) {
     dir = 1;
     m.chasing = true;

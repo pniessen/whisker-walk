@@ -90,10 +90,10 @@ export function createButterflies({ reducedMotion = false, lite = false } = /** 
   const pa0 = { x: 0, y: 0, z: 0 }, pa1 = { x: 0, y: 0, z: 0 };
 
   const anchorPos = (k) => ({ x: BUTTERFLY_ANCHORS[k][0], y: BUTTERFLY_ANCHORS[k][2], z: BUTTERFLY_ANCHORS[k][1] });
-  const chasers = Array.from({ length: CHASERS }, (_, i) => {
+  const chasers = /** @type {any[]} */ (Array.from({ length: CHASERS }, (_, i) => {
     const a = anchorPos(BUTTERFLY_HOME[i % BUTTERFLY_HOME.length]);
     return { i, anchor: BUTTERFLY_HOME[i % BUTTERFLY_HOME.length], x: a.x, y: a.y, z: a.z, mode: 'rest', yaw: i * 1.7, flutters: 0, landedAt: -1, landX: 0, landZ: 0 };
-  });
+  }));
   // the cloud: each drifts on a slow Lissajous over the room, its own speeds and heights
   const cloud = Array.from({ length: CLOUD }, (_, i) => ({
     i,

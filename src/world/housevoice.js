@@ -88,7 +88,7 @@ export function createHouseVoice({ scene = null, audio = null, reducedMotion = f
   Object.assign(points.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene?.add(points);
 
-  const ps = Array.from({ length: N }, () => ({ t0: -1, life: 0 }));
+  const ps = Array.from({ length: N }, () => /** @type {any} */ ({ t0: -1, life: 0 }));
   const c = { x: 0, y: 0, z: 0, fx: 0, fz: 1, hx: 0, hz: 1 };
   const st = { meowed: false, landed: false, prevPounce: 0, zoomOn: false, zoomT: 0, nextTrail: 0, last: null, counts: { meow: 0, land: 0, zoom: 0 }, answered: null };
   const cool = {}; const queue = [];
@@ -124,7 +124,7 @@ export function createHouseVoice({ scene = null, audio = null, reducedMotion = f
 
   function meow() {
     if (motion) for (let i = 0; i < n(7); i++) take(3.2, { mode: 1, a0: h(50 + i) * TAU + i, spin: (i % 2 ? 1.6 : -1.3), r0: 0.5, r1: 1.3 + 0.2 * h(51 + i), y0: c.y + 0.2 + 0.1 * i, y1: c.y + 0.9 + 0.12 * i, dur: 2.4, size: 0.32, rgb: PALE, g: 0.9, fl: 0.4, fw: 6 + i, fade: 1.2, delay: 0.05 * i });
-    const ask = [['box', SPOTS.box], ['clock', SPOTS.clock], ['wardrobe', SPOTS.wardrobe]].map(([id, s]) => ({ id, s, d: Math.abs(c.y - s.y) <= s.tol + 0.9 ? Math.hypot(s.x - c.x, s.z - c.z) : 1e9 })).filter((o) => o.d < VX.reach).sort((a, b) => a.d - b.d).slice(0, 2);
+    const ask = /** @type {[string, any][]} */ ([['box', SPOTS.box], ['clock', SPOTS.clock], ['wardrobe', SPOTS.wardrobe]]).map(([id, s]) => ({ id, s, d: Math.abs(c.y - s.y) <= s.tol + 0.9 ? Math.hypot(s.x - c.x, s.z - c.z) : 1e9 })).filter((o) => o.d < VX.reach).sort((a, b) => a.d - b.d).slice(0, 2);
     st.answered = ask.map((o) => o.id);
     for (const o of ask) {
       if (o.id === 'box') { if (motion) glints(o.s.x, o.s.y + 0.15, o.s.z, n(4), 2.2); say(0.5, 'bell1'); say(0.95, 'bell2'); }

@@ -147,14 +147,14 @@ export function chamferFor(w, h, d) {
 // had. (Handing the shrunken face a full 0..1 instead would compress the tile
 // by 2r/w — 1% on a house wall, but 17% on a 30cm one.)
 const AXIS = { x: 0, y: 1, z: 2 };
-const BOX_FACES = [
+const BOX_FACES = /** @type {any[][]} */ ([
   ['x', +1, 'z', -1, 'y', -1], // px
   ['x', -1, 'z', +1, 'y', -1], // nx
   ['y', +1, 'x', +1, 'z', +1], // py
   ['y', -1, 'x', +1, 'z', -1], // ny
   ['z', +1, 'x', +1, 'y', -1], // pz
   ['z', -1, 'x', -1, 'y', -1], // nz
-];
+]);
 
 // A chamfered box, built by hand: 6 inset face quads + 12 edge bevel quads +
 // 8 corner triangles = 44 triangles, NON-INDEXED so every facet keeps its own
@@ -180,7 +180,7 @@ function chamferedBoxGeometry(w, h, d, r) {
 
   // The uv projection for one face, applied to any point in space. Used for
   // the face's own quad AND for the bevels and corners that borrow it.
-  const projector = ([, , uAxis, uDir, vAxis, vDir]) => {
+  /** @type {(face: any) => any} */ const projector = ([, , uAxis, uDir, vAxis, vDir]) => {
     const iu = AXIS[uAxis];
     const iv = AXIS[vAxis];
     return (p) => [0.5 + (p[iu] * uDir) / ext[iu], 0.5 - (p[iv] * vDir) / ext[iv]];
@@ -2187,7 +2187,7 @@ function facetGeo(tris, faceColor, centre) {
 
 // A ring of n points at height y, radius r, starting at angle a0, each radius
 // nudged by `wob` (a hash per point, so the outline is not a regular polygon).
-function ringPts(n, r, y, a0, wob = () => 1) {
+function ringPts(n, r, y, a0, /** @type {any} */ wob = () => 1) {
   return Array.from({ length: n }, (_, i) => {
     const a = a0 + (i / n) * Math.PI * 2;
     const rr = r * wob(i);

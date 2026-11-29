@@ -280,7 +280,7 @@ export function flockPerches({ traversal, ground, drawn = [], smoking = [] }) {
   }
   for (const [blockId, spots] of Object.entries(PECK_SPOTS)) {
     spots.forEach((spot, n) => {
-      const { x, z } = peckSpot(blockId, spot, ground, traversal);
+      const { x, z } = peckSpot(blockId, /** @type {any} */ (spot), ground, traversal);
       add(`roof:${blockId}:${n}`, 'roof', x, BLOCK[blockId].y, z);
     });
   }
@@ -565,10 +565,10 @@ export function chooseFlight(graph, index, bird, cat, taken) {
     // the plan's hash01(index, flights, 7), offset by where the link lands
     // so that it breaks ties between links rather than adding the same to all
     const tie = TIE * hash01(bird.index + to.x, bird.flights + to.z, TIE_SALT);
-    const move = l.kind === 'move';
+    const move = /** @type {any} */ (l.kind === 'move');
     const there = graph.homeDist.get(to.id);
     const waits = graph.moveEnds.has(to.id) && (move || there <= here); // at a move end of hers
-    const score = K.leads ? 2 * move + (there < here) + END * waits + tie : -Math.abs(l.d - 5) / 5 + tie;
+    const score = K.leads ? 2 * move + /** @type {any} */ (there < here) + END * /** @type {any} */ (waits) + tie : -Math.abs(l.d - 5) / 5 + tie;
     if (score > bestScore) { best = l; bestScore = score; }
   }
   if (!best) return null;

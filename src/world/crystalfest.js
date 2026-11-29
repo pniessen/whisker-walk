@@ -160,7 +160,7 @@ export function createFestLayer({ rung = 'high', reducedMotion = false, audio = 
       st.landed = false;
       if (t >= st.puffAt + 0.6) { st.puffAt = t; st.px = c.x; st.pz = c.z; st.puffs++; }
       if (t >= st.lastPlink + CF.plinkGap) { // a landing by a stalagmite group, or on a stepping crystal (perched), plinks one pentatonic note
-        let near = -1; let bd = CF.stagR;
+        let near = -1; let bd = /** @type {number} */ (CF.stagR);
         for (let i = 0; i < stag.length; i++) { const d = Math.hypot(stag[i].x - c.x, stag[i].z - c.z); if (d < bd) { bd = d; near = i; } }
         if (near >= 0 || (session && session.perched)) {
           st.lastPlink = t; const k = near >= 0 ? near : st.plinks; st.plinkI = k; st.plinkAt = t; st.plinks++;

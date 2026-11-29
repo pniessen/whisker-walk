@@ -75,7 +75,7 @@ export function createAlive({ scene, tier = null, reducedMotion = false, audio =
   Object.assign(pts.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(pts);
 
-  const feet = Array.from({ length: nFeet }, () => ({ t0: -1e9 })); let nextFoot = 0; let side = 1;
+  const feet = /** @type {any[]} */ (Array.from({ length: nFeet }, () => ({ t0: -1e9 }))); let nextFoot = 0; let side = 1;
   const puffs = Array.from({ length: nPuffs }, () => ({ live: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, a: 0, life: 1, s0: 0.5, breath: false })); let nextPuff = 0;
   const st = { feet: 0, puffs: 0, shaken: 0, jingles: 0, stars: 0, walked: 0, lx: 0, lz: 0, have: false, speed: 0, nextBreath: 2, nextStar: STAR.first, starT: -1, starK: 0, cool: new Map() };
   const tint = [0, 0, 0]; const sp = { x: 0, y: 0, z: 0 };

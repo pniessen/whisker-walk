@@ -187,7 +187,7 @@ const AREA_KNOBS = Object.freeze({
     riffleClear: 0.1,
   }),
 });
-const NO_KNOBS = Object.freeze({});
+const NO_KNOBS = Object.freeze(/** @type {Record<string, any>} */ ({}));
 
 // Stones: low-poly, grey-brown, about one every STONE_EVERY metres of bank.
 const STONE_EVERY = 4;

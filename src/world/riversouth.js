@@ -99,7 +99,7 @@ const backOf = (h) => 0.35 + 0.75 * h;
 // from the meadow, the last the lookout over the pool and the meadow.
 const CLIMB = [20, 31, 44, 60].map((d) => BANK.from + d * DEG);
 export const SOUTH_PERCHES = Object.freeze(CLIMB.map((a, i) => {
-  const p = { ...polar(a, CREST), y: r2(bankHeight(a)), kind: 'stone' };
+  const p = /** @type {any} */ ({ ...polar(a, CREST), y: r2(bankHeight(a)), kind: 'stone' });
   if (i === CLIMB.length - 1) {
     Object.defineProperty(p, 'label', { enumerable: true, get() { return phrase('river.south.lookout'); } });
     p.vantage = true;
@@ -605,7 +605,7 @@ export function coarseGround(geo, seams) {
  * Each top-level object is tagged userData.strip = 'south'. Returns
  * { waterFx } for the pool.
  */
-export function addSouthStrip(scene, { groundMesh, water = {}, waters, waterColor }) {
+export function addSouthStrip(scene, { groundMesh, water = /** @type {any} */ ({}), waters, waterColor }) {
   return withLocalUuids('river-south-strip', () => {
     const tag = (o) => { o.userData.strip = SOUTH.id; return o; };
     // more of the same ground, tinted as the core's is

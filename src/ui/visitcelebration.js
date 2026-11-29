@@ -233,7 +233,7 @@ export function createVisitCelebration(mount, {
   function handleClick(ev) {
     if (!root || !current) return;
     const btn = ev?.target?.closest ? /** @type {HTMLElement} */ (ev.target).closest('[data-vc]') : null;
-    const action = btn?.dataset?.vc;
+    const action = /** @type {HTMLElement | null} */ (btn)?.dataset?.vc;
     const { milestone } = current;
     if (action === 'open' && !current.opened) {
       current.opened = true;

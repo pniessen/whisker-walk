@@ -140,7 +140,7 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
     tt.geo.dispose();
   }
   const sy = P.reefY(SITE.x, SITE.z);
-  const tur = { state: 'sleep', t: 0, x: SITE.x, z: SITE.z, h: SITE.yaw, near: 0, scale: 1, lift: 0, speed: 0, dx: 0, dz: 0, wakes: 0, glides: 0 };
+  const tur = /** @type {any} */ ({ state: 'sleep', t: 0, x: SITE.x, z: SITE.z, h: SITE.yaw, near: 0, scale: 1, lift: 0, speed: 0, dx: 0, dz: 0, wakes: 0, glides: 0 });
   let flush = false; let heard = 0;
   const writeTurtle = (clock) => {
     if (!rest) return;

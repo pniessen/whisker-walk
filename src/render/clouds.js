@@ -236,7 +236,7 @@ export function bankSeed(areaId) {
 //   { bank: true, bearing, dist, base, scale, swing, phase, yaw: 0, puffs }
 // stratified round the compass. baseAt(bearing, halfAngle, farDist) gives a
 // bank's base (default: the BASE_MIN floor, for tests of the shapes alone).
-export function layoutBanks(areaId, count, baseAt = () => BASE_MIN) {
+export function layoutBanks(areaId, count, /** @type {(...a: any[]) => number} */ baseAt = () => BASE_MIN) {
   const rng = mulberry32(bankSeed(areaId));
   const banks = [];
   for (let i = 0; i < count; i++) {
@@ -478,7 +478,7 @@ const PEACH = new THREE.Color(0xf2b08c);
 const SUNLIT = new THREE.Color(0xffe2c4);
 const LILAC = new THREE.Color(0xa48cc0);
 const GOLD = new THREE.Color(0xffa860);
-export function cloudPalette(horizon, mood = false, out = null) {
+export function cloudPalette(horizon, /** @type {any} */ mood = false, out = null) {
   const h = horizon instanceof THREE.Color ? horizon : new THREE.Color(horizon);
   const p = out ?? { top: new THREE.Color(), under: new THREE.Color(), haze: new THREE.Color(), bankUnder: new THREE.Color() };
   p.bankUnder ??= new THREE.Color();

@@ -50,7 +50,7 @@ export function pickerKeys() {
   const keys = [];
   const glyphs = [...LETTERS, '-'];
   glyphs.forEach((g, i) => keys.push({ id: g === '-' ? 'hyphen' : g, kind: 'letter', ch: g, row: Math.floor(i / COLS), col: (i % COLS) + 1, span: 1 }));
-  const bottom = [['shift', 2, { type: 'shift' }], ['space', 2, { type: 'add', ch: ' ' }], ['back', 1, { type: 'back' }], ['cancel', 2, { type: 'cancel' }], ['ok', 2, { type: 'ok' }]];
+  const bottom = /** @type {any[][]} */ ([['shift', 2, { type: 'shift' }], ['space', 2, { type: 'add', ch: ' ' }], ['back', 1, { type: 'back' }], ['cancel', 2, { type: 'cancel' }], ['ok', 2, { type: 'ok' }]]);
   let col = 1;
   for (const [id, span, action] of bottom) {
     keys.push({ id, kind: 'func', action, row: 3, col, span });

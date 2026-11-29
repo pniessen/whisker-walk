@@ -293,7 +293,7 @@ export const GORGE_GROUND_SPEC = Object.freeze({
 });
 
 export function gorgeGround() {
-  return createGround(GORGE_GROUND_SPEC);
+  return createGround(/** @type {any} */ (GORGE_GROUND_SPEC));
 }
 
 // For the corner map: the rock (masses, lips, and the roofed caves and dens)

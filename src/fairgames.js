@@ -193,7 +193,7 @@ export function createFairGames(area, { seed = 'fair-games' } = /** @type {any} 
   const duckInReach = (cat) => {
     if (cat.perched || dist(cat, pool) > pool.r + 0.1) return null;
     let best = null;
-    let bestD = GAME.DUCK_PICK_R;
+    let bestD = /** @type {number} */ (GAME.DUCK_PICK_R);
     for (const d of ducks) {
       const q = dist(cat, d);
       if (!d.held && q < bestD) { best = d; bestD = q; }

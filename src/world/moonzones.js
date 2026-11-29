@@ -29,7 +29,7 @@ export function createZones(wings = WINGS) {
   for (const id of Object.keys(wings)) on[id] = false;
   return {
     update(x, z) {
-      for (const [id, w] of Object.entries(wings)) on[id] = wingNear(Math.hypot(x - w.x, z - w.z), on[id], w.near ?? NEAR);
+      for (const [id, w] of Object.entries(wings)) on[id] = wingNear(Math.hypot(x - w.x, z - w.z), on[id], /** @type {any} */ (w).near ?? NEAR);
       return on;
     },
     near: (id) => !!on[id],

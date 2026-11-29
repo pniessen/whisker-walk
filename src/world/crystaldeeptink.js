@@ -51,7 +51,7 @@ export function tinkStep(m, cat, dt, { follow = true, colliders = [] } = /** @ty
   const dz = cat.z - m.z;
   const d = Math.hypot(dx, dz);
   let dir = 0;
-  let speed = TINK.speed;
+  let speed = /** @type {number} */ (TINK.speed);
   if (d > TINK.far || (m.chasing && d > TINK.near)) {
     dir = 1;
     m.chasing = true;

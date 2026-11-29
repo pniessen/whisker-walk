@@ -35,7 +35,7 @@ const TONES = {
   reed: 0x7a8a3c, cattail: 0x5a3a22, pad: 0x4a8a48, padLo: 0x3c7440, brass: 0xc8a050,
 };
 
-function distSeg(px, pz, [x1, z1, x2, z2]) {
+function distSeg(px, pz, /** @type {any} */ [x1, z1, x2, z2]) {
   const dx = x2 - x1, dz = z2 - z1;
   const t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / (dx * dx + dz * dz)));
   return Math.hypot(px - (x1 + t * dx), pz - (z1 + t * dz));

@@ -1689,7 +1689,7 @@ function pineParts(x = 0, z = 0) {
   const base = new THREE.Color(PINE_FOLIAGE_COLOR);
   const tinted = base.clone().offsetHSL((H(2103) - 0.5) * (8 / 360), 0, (H(2104) - 0.5) * 0.08);
   const tint = [tinted.r / base.r, tinted.g / base.g, tinted.b / base.b];
-  const shade = (s, [r, g, b] = [1, 1, 1]) => [s * r * tint[0], s * g * tint[1], s * b * tint[2]];
+  const shade = (s, [r, g, b] = /** @type {number[]} */ ([1, 1, 1])) => [s * r * tint[0], s * g * tint[1], s * b * tint[2]];
   // tips go a little yellow-green
   const TIP = [1.1, 1.0, 0.72];
 

@@ -117,7 +117,7 @@ function slashGeometry() {
 }
 
 export function createFx(scene, { reducedMotion = false, makeText = defaultMakeText } = /** @type {any} */ ({})) {
-  /** @type {Array<{ obj: THREE.Object3D, life: number, ttl: number, kind: 'popup' | 'burst', velocities?: Float32Array, key?: string | null, total?: number }>} */
+  /** @type {Array<{ obj: THREE.Object3D, life: number, ttl: number, kind: 'popup' | 'burst', velocities?: Float32Array, key?: string | null, total?: number, gravity?: number }>} */
   const effects = [];
   let lastCamera = null; // the camera update() last saw, so a new popup starts clamped
 

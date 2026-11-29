@@ -153,7 +153,7 @@ export function rawStorageOf(win, installed) {
 }
 
 /** A player's save as { name, points } for the list. `nameOf(catId)` and the save's own custom cats give the name. */
-export function summarizeSave(rawSave, nameOf = () => null) {
+export function summarizeSave(rawSave, nameOf = /** @type {any} */ (() => null)) {
   let s = null;
   try { s = JSON.parse(rawSave); } catch { return { name: null, points: 0 }; }
   if (!s || typeof s !== 'object') return { name: null, points: 0 };

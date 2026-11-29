@@ -642,14 +642,14 @@ export function createFairVisitors(area, { count = VISITOR.MAX, seed = 'fair-vis
   // Whether the child may stand at (x, z): free ground by its own radius, and
   // never within `keep` (KEEP) of a cat who is about (null: up high, out of
   // anyone's way).
-  const childOk = (x, z, cat, keep = VISITOR.KEEP) => freeFor(x, z, PAIR.CHILD_R) && !(cat && Math.hypot(x - cat.x, z - cat.z) < keep);
+  const childOk = (x, z, cat, /** @type {number} */ keep = VISITOR.KEEP) => freeFor(x, z, PAIR.CHILD_R) && !(cat && Math.hypot(x - cat.x, z - cat.z) < keep);
   // Whether the child may step to (x, z): good ground, with its grown-up (never
   // through it, never further than PAIR.TRAIL), and never a step towards a cat
   // who is within arm's length (`gap`: how far she is from where it stands).
   // `keep`: how near her it may end the step (KEEP; nearer only while she is
   // already within KEEP and the step takes it further from her); `apart`, the
   // same for its grown-up (who may walk up against it while it is pinned).
-  const stepOk = (v, x, z, cat, gap, keep = VISITOR.KEEP, apart = PAIR.APART) => {
+  const stepOk = (v, x, z, cat, gap, /** @type {number} */ keep = VISITOR.KEEP, /** @type {number} */ apart = PAIR.APART) => {
     const d = Math.hypot(x - v.x, z - v.z);
     if (d > PAIR.TRAIL || d < apart || !childOk(x, z, cat, keep)) return false;
     return !(cat && gap < VISITOR.NEAR && Math.hypot(x - cat.x, z - cat.z) < gap);

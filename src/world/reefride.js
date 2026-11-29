@@ -54,7 +54,7 @@ export function createRide(kindId, x, z, heading = 0, seabedY = 0) {
 }
 
 // Is a point of this radius clear of every collider and keepOut rectangle, and inside the bounds?
-export function isFree(x, z, env = {}, radius = RIDES.scooter.radius, inset = RIDE.inset) {
+export function isFree(x, z, env = {}, radius = RIDES.scooter.radius, inset = /** @type {number} */ (RIDE.inset)) {
   const b = env.bounds ?? REEF_BOUNDS;
   if (x < b.minX + inset - 1e-6 || x > b.maxX - inset + 1e-6 || z < b.minZ + inset - 1e-6 || z > b.maxZ - inset + 1e-6) return false;
   const cs = env.colliders ?? [];

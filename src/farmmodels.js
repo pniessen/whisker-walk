@@ -62,9 +62,9 @@ function mesh(geo, material, { cast = false } = /** @type {any} */ ({})) {
 // A fixed frame inside a moving one: a head built nose-forward, hung nose-down.
 function frame(parent, { at: to = [0, 0, 0], rot = 0, scale = 1 } = /** @type {any} */ ({})) {
   const g = new THREE.Group();
-  g.position.set(...to);
+  g.position.set(.../** @type {[number, number, number]} */ (to));
   g.rotation.x = rot;
-  if (Array.isArray(scale)) g.scale.set(...scale); else g.scale.setScalar(scale);
+  if (Array.isArray(scale)) g.scale.set(.../** @type {[number, number, number]} */ (scale)); else g.scale.setScalar(scale);
   parent.add(g);
   return g;
 }
@@ -368,7 +368,7 @@ export function buildCow(lookName, material) {
   ]), { scale: [thin, 1, thin] });
   const legs = [];
   const shins = [];
-  for (const [lx, lz, fore] of [[-0.23, 0.5, true], [0.23, 0.5, true], [-0.23, -0.54, false], [0.23, -0.54, false]]) {
+  for (const [lx, lz, fore] of /** @type {[number, number, boolean][]} */ ([[-0.23, 0.5, true], [0.23, 0.5, true], [-0.23, -0.54, false], [0.23, -0.54, false]])) {
     const px = lx * slim, pz = lz * short;
     const upper = fore ? upperFore() : upperHind();
     // the patches run on down her shoulder and thigh, where the leg lies against her
@@ -542,7 +542,7 @@ export function buildGoat(lookName, material) {
     { y: -0.43, z: -0.004, w: 0.028, up: 0.03, down: 0.03 },
   ], -0.004);
   const legs = [];
-  for (const [lx, lz, geo] of [[-0.1, 0.27, fore], [0.1, 0.27, fore], [-0.1, -0.3, hind], [0.1, -0.3, hind]]) {
+  for (const [lx, lz, geo] of /** @type {[number, number, any][]} */ ([[-0.1, 0.27, fore], [0.1, 0.27, fore], [-0.1, -0.3, hind], [0.1, -0.3, hind]])) {
     const leg = mesh(geo, material);
     leg.position.set(lx, 0.48, lz);
     body.add(leg);
@@ -705,7 +705,7 @@ export function buildSheepdog(material) {
     fluff(0, -0.06, -0.075, 0.03, 0.12, -0.2, 0, BLACK),
   ]);
   const legs = [];
-  for (const [lx, lz, geo] of [[-0.09, 0.26, fore], [0.09, 0.26, fore], [-0.09, -0.26, hind], [0.09, -0.26, hind]]) {
+  for (const [lx, lz, geo] of /** @type {[number, number, any][]} */ ([[-0.09, 0.26, fore], [0.09, 0.26, fore], [-0.09, -0.26, hind], [0.09, -0.26, hind]])) {
     const leg = mesh(geo, material);
     leg.position.set(lx, 0.37, lz);
     body.add(leg);

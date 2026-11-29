@@ -629,10 +629,10 @@ export function rectMinusDiscs(box, discs, segments) {
 
   // Walk the perimeter: each corner not inside a notch, and each notch's arc
   // in its place.
-  const events = [
+  const events = /** @type {any[]} */ ([
     ...[0, W, W + H, 2 * W + H].map((s) => ({ s, corner: pointAt(s) })),
     ...notches.map((nt) => ({ s: nt.start, notch: nt })),
-  ].sort((p, q) => p.s - q.s);
+  ]).sort((p, q) => p.s - q.s);
   const outline = [];
   for (const e of events) {
     if (e.notch) outline.push(...e.notch.arc);
@@ -756,7 +756,7 @@ function buildRippleTexture(seed) {
  * darker) operation than the one these numbers were picked against.
  */
 export function waterRamp(base, style = 'clear') {
-  const hsl = {};
+  const hsl = /** @type {any} */ ({});
   new THREE.Color(base).getHSL(hsl, THREE.SRGBColorSpace);
   const rgb = (c) => {
     const t = {};
@@ -903,13 +903,13 @@ function islandGeometry(w, box, segments) {
 /**
  * createWater(footprint, options) — the visual for one `waters` record.
  *
- * @param {object} footprint  a `waters` entry: { id, kind: 'circle', x, z, r }
+ * @param {any} footprint  a `waters` entry: { id, kind: 'circle', x, z, r }
  *                            or { id, kind: 'rect', minX, maxX, minZ, maxZ }.
  *                            `decks` is ignored: a deck is dry structure that
  *                            the area draws itself (the pier, the bridges),
  *                            and it stands ABOVE this surface rather than
  *                            cutting a hole in it.
- * @param {object} [options]
+ * @param {any} [options]
  *   y            {number}  surface height. Defaults to 0.03; pass each area's
  *                          existing value (pond 0.02, canal 0.04, sea 0.05) so
  *                          nothing re-stacks against the paths and quays.
@@ -970,7 +970,7 @@ function islandGeometry(w, box, segments) {
  *                          one ripples identically on every walk and on every
  *                          co-walker's machine.
  *
- * @returns {{ mesh, material, textures, animated, update(dt), dispose() }}
+ * @returns {{ mesh, material, textures, animated, update(dt), dispose(), [k: string]: any }}
  */
 export function createWater(footprint, options = {}) {
   const {

@@ -87,7 +87,7 @@ export const FALLEN_WILLOW = Object.freeze({ root: ROOT, tip: TIP, length: TRUNK
 
 const WILLOW_STEPS = [6.4, 4.6, 2.6, 0.6];
 export const WEST_PERCHES = Object.freeze(WILLOW_STEPS.map((s, i) => {
-  const p = { ...along(s), y: r2(trunkTop(s)), kind: 'tree' };
+  const p = /** @type {any} */ ({ ...along(s), y: r2(trunkTop(s)), kind: 'tree' });
   if (i === WILLOW_STEPS.length - 1) {
     Object.defineProperty(p, 'label', { enumerable: true, get() { return phrase('river.west.lookout'); } });
     p.vantage = true;
@@ -540,7 +540,7 @@ function westPaintParts() {
  * is tagged userData.strip, so a test (and the budget) can tell the strip
  * from the core. Returns { waterFx } for the still pool.
  */
-export function addWestStrip(scene, { groundMesh, water = {}, waters, waterColor }) {
+export function addWestStrip(scene, { groundMesh, water = /** @type {any} */ ({}), waters, waterColor }) {
   return withLocalUuids('river-west-strip', () => {
     const tag = (o) => { o.userData.strip = WEST.id; return o; };
     // more of the same ground, tinted as the core's is

@@ -218,7 +218,7 @@ function chalkboardPixel(x, y) {
   if (x < 1 || y < 1 || x > 30 || y > 30) return BOARD_WOOD;
   // slate, with the faint smudge of old chalk wiped off
   let c = mixc(SLATE, CHALK.white, 0.05 * hash01(Math.floor(x / 3), Math.floor(y / 2), 151));
-  for (const [test, col] of CHALK_DOODLES) if (test(x + 0.5, y + 0.5)) c = col; // beauty pass 4: doodles between the pictures
+  for (const [test, col] of /** @type {any} */ (CHALK_DOODLES)) if (test(x + 0.5, y + 0.5)) c = col; // beauty pass 4: doodles between the pictures
   for (const [test, col] of CHALKBOARD) if (test(x + 0.5, y + 0.5)) c = col;
   return c;
 }

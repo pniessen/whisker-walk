@@ -757,8 +757,8 @@ function meadowMesh() {
     const ox = t.x - t.nx * t.d / 2, oz = t.z - t.nz * t.d / 2;
     const y = FLOOR + MEADOW_LIFT;
     // the outer corners take the depths shared with the neighbouring cells
-    const q = [[ox - tx, oz - tz, gravel], [ox + tx, oz + tz, gravel],
-      [ox + tx + t.nx * t.dp, oz + tz + t.nz * t.dp, sand], [ox - tx + t.nx * t.dm, oz - tz + t.nz * t.dm, sand]];
+    const q = /** @type {any[][]} */ ([[ox - tx, oz - tz, gravel], [ox + tx, oz + tz, gravel],
+      [ox + tx + t.nx * t.dp, oz + tz + t.nz * t.dp, sand], [ox - tx + t.nx * t.dm, oz - tz + t.nz * t.dm, sand]]);
     for (const tri of [[0, 1, 2], [0, 2, 3]]) {
       const [a, b, c] = tri.map((i) => q[i]);
       // wound to face up whichever way the wall faces
@@ -1276,7 +1276,7 @@ function computeMouthArches(rockFaces) {
       if (cave) return caveClear(cave, x, z, reach);
       return spots.every((s) => Math.hypot(x - s.x, z - s.z) >= reach + s.r + ARCH_CAMP_CLEAR);
     };
-    const m = caveMouth({ ...a, seed: seedFromCode(`gorge-mouth-${a.id}`), surface, clear });
+    const m = caveMouth(/** @type {any} */ ({ ...a, seed: seedFromCode(`gorge-mouth-${a.id}`), surface, clear }));
     stones[a.id] = m.stones.map((s) => Object.freeze({ ...s }));
     byId[a.id] = m.idx.length / 3;
     misses[a.id] = miss;
@@ -1535,7 +1535,7 @@ const GORGE_NARROWS_MIX = 0.6;
 // STONE_WARM's multipliers, fully under satFull, not at all over satNone
 // (HSL saturation of the linear colour), so a pale band reads as sandstone.
 export const ROCK_KNEE = Object.freeze({ at: 0.36, keep: 0.5, satFull: 0.22, satNone: 0.34 });
-const _rk = new THREE.Color(), _rkHsl = {};
+const _rk = new THREE.Color(), _rkHsl = /** @type {any} */ ({});
 function gorgeRockTint(x, y, z, rgb, recess, foot) {
   const t = narrowsTint(x, y, z, rgb, recess / 3, foot);
   let out = [0, 1, 2].map((i) => rgb[i] + (t[i] - rgb[i]) * GORGE_NARROWS_MIX);
@@ -1554,7 +1554,7 @@ const GORGE_ROCK_TINT_KEY = `${NARROWS_TINT_KEY}/gorgewall-1/gorgelight-2`;
 // less where it is already warm, so the lip stones and the grey scree chunks
 // stop reading as cool grey blocks. Colour only.
 export const STONE_WARM = Object.freeze({ mul: Object.freeze([1.08, 1.0, 0.84]), satFull: 0.12, satNone: 0.4 });
-const _hsl = {};
+const _hsl = /** @type {any} */ ({});
 export function warmStones(geo) {
   const c = geo?.getAttribute('color');
   if (!c) return geo;
@@ -1703,7 +1703,7 @@ function paintMesh(mesh, mul) {
   geo.setAttribute('color', new THREE.BufferAttribute(out, 3));
   return true;
 }
-const _ph = {};
+const _ph = /** @type {any} */ ({});
 const greyWeight = (r, g, bl, satNone) => {
   _rk.setRGB(r, g, bl).getHSL(_ph);
   return 1 - smoothstep(satNone * 0.5, satNone, _ph.s);
@@ -1778,8 +1778,8 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
 
   // --- the rock ---------------------------------------------------------------
   const rock = b.rockTerrain({
-    walks: ROCK_WALKS, masses: MASSES, ceilings: CEILINGS, seed: seedFromCode('gorge-rock'), keep: GORGE_ROCK_KEEP,
-    mouths: GORGE_ROCK_MOUTHS, tint: gorgeRockTint, tintKey: GORGE_ROCK_TINT_KEY,
+    walks: ROCK_WALKS, masses: MASSES, ceilings: CEILINGS, seed: seedFromCode('gorge-rock'), keep: /** @type {any} */ (GORGE_ROCK_KEEP),
+    mouths: /** @type {any} */ (GORGE_ROCK_MOUTHS), tint: gorgeRockTint, tintKey: GORGE_ROCK_TINT_KEY,
   });
   rock.name = 'gorgeRock';
   // The lip stones and bands warm, not grey (polish-gorgelight; colour only,

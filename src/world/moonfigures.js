@@ -107,7 +107,7 @@ export function ceilingFigureGeometry(R = 4.0, m = 1.05, lineW = 0.05, starS = 0
   const facing = (p) => p.clone().normalize().negate();
   chain(Q, GREAT_CAT.outline.map(onDome), facing, lineW, starS, true);
   chain(Q, GREAT_CAT.tail.map(onDome), facing, lineW, starS);
-  for (const e of GREAT_CAT.eyes) { const p = onDome(e); Q.dot(p, facing(p), starS * 1.5); }
+  for (const e of GREAT_CAT.eyes) { const p = onDome(/** @type {any} */ (e)); Q.dot(p, facing(p), starS * 1.5); }
   return Q.finish();
 }
 

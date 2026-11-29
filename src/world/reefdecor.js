@@ -130,6 +130,10 @@ export const SHELL_TONES = Object.freeze([0xf2e6d0, 0xe8c4b8, 0xe8d6a8, 0xd8b8c0
 
 // ---- the scatter -------------------------------------------------------------------------------------------------------------------------------
 // A patch family: drop `n` patch centres where `likes` accepts, at least `sep` apart, each filled with lo..hi items within `rad`.
+/**
+ * @param {any} fam
+ * @param {any} opts
+ */
 function scatterFamily(fam, { n, sep = 3, rad, lo, hi, foot, placed, edge = 3 }) {
   const rng = mulberry32(DECOR_SALT[fam]);
   const patches = [];

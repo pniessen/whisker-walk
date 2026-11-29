@@ -158,7 +158,7 @@ const _o = new THREE.Vector3();
 const _ax = new THREE.Vector3();
 const _ay = new THREE.Vector3();
 const _n = new THREE.Vector3();
-export function groundStrips(scene, ground = FLAT_GROUND) {
+export function groundStrips(scene, /** @type {any} */ ground = FLAT_GROUND) {
   const out = [];
   for (const child of scene.children) {
     if (!child.isMesh || child.isInstancedMesh || child.geometry?.type !== 'PlaneGeometry') continue;

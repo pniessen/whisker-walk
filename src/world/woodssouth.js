@@ -752,7 +752,7 @@ function hollowPaintParts() {
  * tagged to stream (streamSmall) like the core's. Returns { waterFx } for the
  * spring.
  */
-export function addSouthStrip(scene, { groundMesh, groundTint, water = {}, waters, waterColor }) {
+export function addSouthStrip(scene, { groundMesh, groundTint, water = /** @type {any} */ ({}), waters, waterColor }) {
   return withLocalUuids('woods-south-strip', () => {
     const tag = (o) => { o.userData.strip = SOUTH.id; return o; };
     // more of the same ground, tinted as the core's is

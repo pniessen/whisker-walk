@@ -100,7 +100,7 @@ export const STALE_S = 10; // a found line this old is never shown late
  * push({ key, slot, one, both }): `one` is the line for a single finder, `both` for two.
  * tick(dt) moves the clock and lets the next waiting line out when the screen line is done.
  */
-export function createToastQueue({ emit, life = () => 3000 }) {
+export function createToastQueue({ emit, life = /** @type {any} */ (() => 3000) }) {
   let clock = 0, freeAt = 0, shown = null; // shown: { key, slot, at, both }
   const wait = [];
   const out = (item) => { freeAt = clock + life(item.text) / 1000; emit(item); };

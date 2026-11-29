@@ -160,7 +160,7 @@ export function boatPieces(env) {
     put(`rib${i}`, pl.geo());
   }
   // the rail: a gunwale along each side's rim, as far as that side's strake runs
-  for (const [name, j, sg] of [['railL', 0, -1], ['railR', M - 1, 1]]) {
+  for (const [name, j, sg] of /** @type {any[][]} */ ([['railL', 0, -1], ['railR', M - 1, 1]])) {
     const E = STERN_END[j];
     const pl = pile(THREE);
     const sec = (i) => { const t = tAt(i); const hw = Math.max(0.001, D.hullHalf(t)); const rim = D.hullRim(t); const x = t * Lh; return [[x, rim - 0.03, sg * (hw + 0.05)], [x, rim + 0.07, sg * (hw + 0.05)], [x, rim + 0.07, sg * Math.max(0.001, hw - T - 0.06)], [x, rim - 0.03, sg * Math.max(0.001, hw - T - 0.06)]]; };

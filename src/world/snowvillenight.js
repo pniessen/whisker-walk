@@ -52,7 +52,7 @@ export function eveningAt(h) { return h < 6 ? 1 : h < 7.5 ? 1 - sm((h - 6) / 1.5
 export function duskAt(h, rich = false) { const end = rich ? 22 : 19.4; return sm((h - 15.6) / 0.6) * (1 - sm((h - end) / (rich ? 0.5 : 0.8))); }
 /** The lamps in the order he lights them (nearest next, from the court's end), and his timeline: arrival, lit and leave times in seconds from the tour's start. Pure. */
 export function lampTour() {
-  const T = NIGHT.tour; const left = P.LAMPS.slice(); let cur = T.from; const stops = []; let t = T.delay;
+  const T = NIGHT.tour; const left = P.LAMPS.slice(); let cur = /** @type {{ x: number, z: number }} */ (T.from); const stops = []; let t = T.delay;
   const baker = P.COTTAGES.find((c) => c.id === 'baker'); const door = { x: baker.x + Math.sin(baker.yaw) * (baker.d / 2 + 0.5), z: baker.z + Math.cos(baker.yaw) * (baker.d / 2 + 0.5) };
   while (left.length) {
     let bi = 0; let bd = 1e9; left.forEach((l, i) => { const d = Math.hypot(l.x - cur.x, l.z - cur.z); if (d < bd) { bd = d; bi = i; } });

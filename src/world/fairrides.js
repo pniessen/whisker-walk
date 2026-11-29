@@ -147,7 +147,7 @@ function bar(P, drop, ...args) {
 // the y axis in `sides` steps and set at (x, y, z). `inside` turns it inside
 // out (the inside of a tub). Smooth-shaded, one colour.
 function lathe(P, profile, sides, hex, x, y, z, { inside = false, shade = 1 } = /** @type {any} */ ({})) {
-  let g = new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), sides);
+  let g = /** @type {any} */ (new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), sides));
   const nonIndexed = g.toNonIndexed();
   g.dispose();
   g = nonIndexed;

@@ -164,7 +164,7 @@ function buildDog() {
   ], mat));
   const head = new THREE.Group();
   head.position.set(0, 0.22, 0.38);
-  const earL = [-0.145, -0.07, -0.02];
+  const earL = /** @type {[number, number, number]} */ ([-0.145, -0.07, -0.02]);
   head.add(skin([
     piece(ball, COAT, [0, 0, 0], [0.135, 0.125, 0.135]),                 // skull
     piece(ball, COAT, [0, -0.045, 0.16], [0.075, 0.06, 0.11]),           // muzzle, tapering

@@ -494,7 +494,7 @@ export function henCombHalves(points = COMB_POINTS) {
   const front = [blade(-0.011), ...points.slice(0, 3).map(combPoint)];
   const back = [blade(0.011), ...points.slice(3).map(combPoint)];
   const comb = hexColour(HEN.COMB);
-  return [[front, -1], [back, 1]].map(([parts, s]) => {
+  return /** @type {[any[], number][]} */ ([[front, -1], [back, 1]]).map(([parts, s]) => {
     const g = mergeGeometries(parts, false);
     parts.forEach((x) => x.dispose());
     g.translate(-HEN_COMB.PIVOT[0], -HEN_COMB.PIVOT[1], -HEN_COMB.PIVOT[2]);

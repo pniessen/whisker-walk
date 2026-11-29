@@ -247,7 +247,7 @@ export function ball(r, { around = 8, rings = 5, color = 0xffffff, scale = null 
   let paint = color;
   if (scale && typeof color === 'function') paint = (x, y, z, u, v) => color(x * scale[0], y * scale[1], z * scale[2], u, v);
   const g = loft(keys, { around, level: true, color: paint, tipStart: tip, tipEnd: tip });
-  if (scale) g.scale(...scale);
+  if (scale) g.scale(.../** @type {[number, number, number]} */ (scale));
   return g;
 }
 

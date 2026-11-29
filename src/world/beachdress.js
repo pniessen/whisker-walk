@@ -1013,7 +1013,7 @@ function addBoardwalkEdge(P, area, keep) {
   });
   const post = lin(0x6c5c4a);
   const skip = postSkip(area);
-  for (const [x, east] of [[17.88, false], [22.12, true]]) {
+  for (const [x, east] of /** @type {[number, boolean][]} */ ([[17.88, false], [22.12, true]])) {
     for (let i = 0; i < 12; i++) {
       const z = -41.25 + 7.5 * i;
       if ([...skip, [area.spawn.x, area.spawn.z]].some(([px, pz]) => Math.hypot(x - px, z - pz) < 1.6)) continue;

@@ -82,13 +82,13 @@ function dropBase(g) {
   return out;
 }
 export const bx = (x0, x1, y0, y1, z0, z1, hex) => {
-  let g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
+  let g = /** @type {any} */ (new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0));
   g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
   if (onGround(y0)) g = dropBase(g);
   return paint(g, hex);
 };
 export const cy = (x, z, y0, y1, r0, r1, hex, seg = 12) => {
-  let g = new THREE.CylinderGeometry(r1, r0, y1 - y0, seg);
+  let g = /** @type {any} */ (new THREE.CylinderGeometry(r1, r0, y1 - y0, seg));
   g.translate(x, (y0 + y1) / 2, z);
   if (onGround(y0)) g = dropBase(g);
   return paint(g, hex);

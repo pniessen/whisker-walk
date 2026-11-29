@@ -219,7 +219,7 @@ export function createGuideWalk({
     });
     const e = {
       cat, leader, way,
-      coming: false,   // walking to the child
+      coming: /** @type {any} */ (false),   // walking to the child
       replan: 0,
       // Walk to the child and sit `standoff` metres off, round whatever is in
       // the way; looked at again every REPLAN_S while the child moves.

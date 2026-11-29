@@ -35,7 +35,7 @@ export function createMobileLive(ctx) {
 
   let ground = null;
   const gy = (x, z) => (ground ? ground.y(x, z) : P.snowY(x, z));
-  const fresh = (s = 0) => createPathRide(M.MOBILE_PATH, M.MOBILE_SPEC, s);
+  const fresh = (s = 0) => createPathRide(M.MOBILE_PATH, /** @type {any} */ (M.MOBILE_SPEC), s);
   let ride = fresh();
   let mode = 'parked'; // 'parked' (at the garage, or under a partner who rides) or 'riding' (she is on it)
   let seat = 0;
@@ -156,7 +156,7 @@ export function createMobileLive(ctx) {
   function advance(dt, input, cat, player, session) {
     if (mode !== 'riding') return;
     const prev = ride.s;
-    ride = stepPath(ride, input, dt, M.MOBILE_SPEC, M.MOBILE_PATH);
+    ride = stepPath(ride, input, dt, /** @type {any} */ (M.MOBILE_SPEC), M.MOBILE_PATH);
     travelled += wrap(ride.s - prev);
     if (!reducedMotion) { chug += dt; if (chug >= CHUG) { chug -= CHUG; audio?.tick?.(0.18); } }
     if (travelled >= length - M.FINISH && cat) getOut(cat, player, session, M.MOBILE_HOPS, true); // home: set down at the garage, with a cheer

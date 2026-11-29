@@ -513,7 +513,7 @@ export function addPinesStrips(scene, { groundMesh, water = {}, wind } = /** @ty
     const tag = (o, id = 'strips') => { o.userData.strip = id; return o; };
     const waters = grownWaters();
     // more of the same ground, tinted as the core's is
-    for (const [rect, id, name] of [[NORTH_GROUND, NORTH.id, 'stripGroundNorth'], [WEST_GROUND, WEST.id, 'stripGroundWest']]) {
+    for (const [rect, id, name] of /** @type {[any, string, string][]} */ ([[NORTH_GROUND, NORTH.id, 'stripGroundNorth'], [WEST_GROUND, WEST.id, 'stripGroundWest']])) {
       const patch = b.groundPatch(groundMesh, rect, { surface: 'grass' });
       patch.updateMatrix();
       const attr = patch.geometry.attributes.color;

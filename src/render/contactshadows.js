@@ -239,7 +239,7 @@ export const MAX_SPAN = 6.5;
 
 // Gorge part 1: rule 2 is measured from the ground under the box's centre
 // (0 on every shipped map, where it is exactly the test it always was).
-export function qualifies(box, ground = FLAT_GROUND) {
+export function qualifies(box, ground = /** @type {any} */ (FLAT_GROUND)) {
   if (!box || box.isEmpty()) return false;                    // lights, empty groups
   if (box.max.y - box.min.y < MIN_HEIGHT) return false;       // 1. lying flat
   const base = ground.flat ? 0 : ground.y((box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2);

@@ -383,7 +383,7 @@ function woodwork(opts, rnd) {
     // camera looks down on it), lit-inside colour from below.
     const cm = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
     cm.setPosition(LAMP.x, top, LAMP.z);
-    for (const [hex, flip] of [[SHADE, false], [SHADE_INNER, true]]) {
+    for (const [hex, flip] of /** @type {[number, boolean][]} */ ([[SHADE, false], [SHADE_INNER, true]])) {
       const cap = new THREE.CircleGeometry(0.12, 8);
       cap.deleteAttribute('uv');
       s.geometry(cap, cm, hex, flip);

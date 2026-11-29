@@ -93,7 +93,7 @@ export function createLighthouseVoice({ scene, ground = null, audio = null, soun
   const onRock = () => ROCKS.some((p) => Math.hypot(c.x - p[0], c.z - p[1]) < p[2]);
   const marks = (t, big) => { if (onPlank()) say(t, 0.02, 'tick'); if (motion && onRock()) puff(t); void big; }; // (a plank's tick sounds even in reduced motion; the puff is a motion)
   function sniff(t) {
-    let best = null; let bd = VX.reach;
+    let best = null; let bd = /** @type {number} */ (VX.reach);
     for (const o of [...POOLS.map((p) => ({ x: p[0], z: p[1], y: 0.35 })), DOOR]) { const d = Math.hypot(o.x - c.x, o.z - c.z); if (d < bd && d > 1.2 && ((o.x - c.x) * c.fx + (o.z - c.z) * c.fz) / d > 0.2) { bd = d; best = o; } }
     const dur = 2.2 + Math.min(1.8, bd * 0.08);
     for (let i = 0; i < n(9); i++) {

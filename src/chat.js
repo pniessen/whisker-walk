@@ -62,7 +62,7 @@ export function shouldShowIncomingChat(
   { hideChat = false, isMuted = () => false, isBlocked = () => false } = {},
 ) {
   if (hideChat) return false;
-  if (isBlocked(senderId)) return false;
-  if (isMuted(senderId)) return false;
+  if (/** @type {any} */ (isBlocked)(senderId)) return false;
+  if (/** @type {any} */ (isMuted)(senderId)) return false;
   return true;
 }

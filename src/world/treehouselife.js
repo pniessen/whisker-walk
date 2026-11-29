@@ -167,7 +167,7 @@ export function createNutmeg(ctx) {
   let goalAt = -100;
   const told = new Set();
   const nutmeg = { x: S.NUTMEG.start.x, z: S.NUTMEG.start.z, yaw: Math.PI, moving: false };
-  const lit = HOUSES.map((h) => (M.delivered(progression?.state?.treehouse, h.id) ? 1 : 0)); // each window's light, 0 to 1 (rises when posted)
+  const lit = HOUSES.map((h) => /** @type {number} */ (M.delivered(progression?.state?.treehouse, h.id) ? 1 : 0)); // each window's light, 0 to 1 (rises when posted)
 
   const group = makeNutmeg();
   group.position.set(nutmeg.x, 0, nutmeg.z);

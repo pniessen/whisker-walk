@@ -106,7 +106,7 @@ const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const near2 = (p, x, z, r) => !!p && (p.x - x) ** 2 + (p.z - z) ** 2 < r * r;
 
 // where the things are (the plan's own spots: the crates by the bench, the café, the butcher's side, the flowers)
-const stackAt = MARKET_CLUTTER.find((c) => c.id === 'stack-mid');
+const stackAt = /** @type {any} */ (MARKET_CLUTTER.find((c) => c.id === 'stack-mid'));
 const CAT_AT = Object.freeze({
   x: stackAt.x + 0.34 * Math.cos(stackAt.yaw), z: stackAt.z - 0.34 * Math.sin(stackAt.yaw), y: 0.62 + 0.26,
 });
@@ -178,7 +178,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
   }
 
   // sparrows: each sits a while, then hops to a spot near its home; flown ones return after a rest
-  const fly = Array.from({ length: N_SPARROW }, () => ({ t: -1, dx: 0, dz: 0, away: -1 }));
+  const fly = /** @type {any[]} */ (Array.from({ length: N_SPARROW }, () => ({ t: -1, dx: 0, dz: 0, away: -1 })));
   // the cat stretches for CAT_STRETCH s when she comes within CAT_NEAR, then waits CAT_REST before it can again
   let stretchT = -1;
   let stretchWait = 0;

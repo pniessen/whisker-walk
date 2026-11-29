@@ -719,7 +719,7 @@ export function crops(beds, extra = []) {
 // tuft is two crossed fans of three thin blades, green at the foot and gold at
 // the ear. WHEAT.h is its tallest: a cat (0.4 m) shows over it.
 export const WHEAT = Object.freeze({ step: 0.62, hMin: 0.4, hMax: 0.52 });
-export function wheatSpots(field, skip = () => false) {
+export function wheatSpots(field, skip = /** @type {(x: number, z: number) => boolean} */ (() => false)) {
   const spots = [];
   for (let z = field.minZ + WHEAT.step / 2; z < field.maxZ; z += WHEAT.step) {
     for (let x = field.minX + WHEAT.step / 2; x < field.maxX; x += WHEAT.step) {

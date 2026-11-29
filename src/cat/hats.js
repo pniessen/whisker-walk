@@ -172,7 +172,7 @@ function blob(r, w, h, at, scale, colour, shape) {
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geo.scale(...scale);
+  geo.scale(.../** @type {[number, number, number]} */ (scale));
   geo.translate(at.x, at.y, at.z);
   geo.computeVertexNormals();
   return geo;
@@ -211,7 +211,7 @@ function star(outer, inner, depth, at, n, up, hex) {
 // (radius from the centre, distance off the skull, colour, +1 for a row whose
 // face points away from the head). `wave(theta, f)` adds to d (f = 0 inner
 // edge .. 1 outer edge): a floppy brim.
-function drapedBrim(cx, cz, profile, segs, wave = () => 0) {
+function drapedBrim(cx, cz, profile, segs, /** @type {any} */ wave = () => 0) {
   return grid(segs, profile.length, { wrapU: true }, (i, j) => {
     const th = (i / segs) * Math.PI * 2, row = profile[j];
     const f = (row.r - profile[0].r) / (profile[profile.length - 1].r - profile[0].r || 1);
@@ -519,7 +519,7 @@ function crown(simple) {
     colour: (i, a) => (Math.cos(2 * (a + (twists * i * Math.PI * 2) / segs)) > 0 ? PRIZE_LEAF[0] : PRIZE_LEAF[2]),
   });
   const parts = [vine];
-  FLOWER_AT.forEach((at, k) => parts.push(...flower(at, FLOWERS[k % 3], FLOWER_SIZE, simple, FLOWER_TILT[k])));
+  FLOWER_AT.forEach((at, k) => parts.push(...flower(/** @type {any} */ (at), /** @type {any} */ (FLOWERS[k % 3]), FLOWER_SIZE, simple, FLOWER_TILT[k])));
   return finish('crown', parts);
 }
 
@@ -806,7 +806,7 @@ function oakLeaf(simple) {
 // `slope` per unit out, shorter toward its ends. `top` paints the upper face
 // by its share of the way out (a stitch line, a shine), with a row of its own
 // at each share in `marks`; the underside and the edge are a shade darker.
-function frontPeak(baseAt, span, len, slope, hex, n, top = () => hex, marks = []) {
+function frontPeak(baseAt, span, len, slope, hex, n, /** @type {any} */ top = () => hex, marks = []) {
   const dirAt = (th) => new THREE.Vector3(Math.sin(th), 0, -Math.cos(th));
   const rows = [[0, -0.002, -1], [1, -0.002, -1], [1.02, 0.0015, 0], [1, 0.005, 1], ...marks.map((w) => [w, 0.008 - 0.003 * w, 1]), [0, 0.008, 1]];
   return grid(n, rows.length, {}, (i, j) => {

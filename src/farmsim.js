@@ -926,7 +926,7 @@ export function createFarmSim(area, { seed = 'farm-animals' } = /** @type {any} 
     // nearest one moos. Returns that cow, or null.
     meow(pos) {
       let nearest = null;
-      let best = COW.MOO_RANGE;
+      let best = /** @type {number} */ (COW.MOO_RANGE);
       for (const cow of cows) {
         const d = dist(pos, cow);
         if (d >= COW.MOO_RANGE) continue;

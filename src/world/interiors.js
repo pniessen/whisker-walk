@@ -515,10 +515,10 @@ export function petBowls(x, z, rotY = 0) {
   // it is car paint. The WATER bowl's fill takes the 'water' preset (the same
   // one the puddles get) and the food bowl's does not, which is the whole
   // reason the surface is carried in the tuple rather than assumed.
-  for (const [bx, color, fill, fillSurface] of [
+  for (const [bx, color, fill, fillSurface] of /** @type {any[][]} */ ([
     [-0.22, 0xd8504e, 0xb08a58, 'matte'],
     [0.22, 0x4a8ec8, 0x8ac8e0, 'water'],
-  ]) {
+  ])) {
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.13, 0.1, 18),
       surfMat(color, 'paintedMetal'));
     bowl.position.set(bx, 0.07, 0);

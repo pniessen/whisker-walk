@@ -155,7 +155,7 @@ export function walksToGo(role, walks) {
 export function pickableRoles(facts) {
   const f = isObj(facts) ? facts : {};
   return PICK_ROLES.filter((id) => {
-    const rule = ROLE_RULES.picks[id];
+    const rule = /** @type {any} */ (ROLE_RULES.picks[id]);
     return rankShown(id) === id
       && walksToGo(id, f.walks) === 0
       && (!rule.homeGroup || f.homeGroup === true)

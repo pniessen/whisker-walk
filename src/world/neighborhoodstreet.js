@@ -241,7 +241,7 @@ function bake(mesh, more, own = true) {
   const put = (geo, pos, rot, scale) => {
     let g = geo.clone();
     if (g.index) g = g.toNonIndexed(); // one layout for every piece, so they merge
-    bakeMatrix.compose(new THREE.Vector3(...pos), bakeQuat.setFromEuler(bakeEuler.set(...rot)), new THREE.Vector3(...scale));
+    bakeMatrix.compose(new THREE.Vector3(.../** @type {[number, number, number]} */ (pos)), bakeQuat.setFromEuler(bakeEuler.set(.../** @type {[number, number, number]} */ (rot))), new THREE.Vector3(.../** @type {[number, number, number]} */ (scale)));
     g.applyMatrix4(bakeMatrix);
     for (const name of Object.keys(g.attributes)) if (!(name in mesh.geometry.attributes)) g.deleteAttribute(name);
     list.push(g);

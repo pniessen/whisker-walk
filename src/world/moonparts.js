@@ -104,7 +104,7 @@ export function groundGeometry(base = COL.dust) {
 export function drawGround(lowTier = false) {
   const shade = Object.values(rockLists(lowTier)).flat().map((r) => ({ x: r.x, z: r.z, s: r.s }));
   const mat = regolithMaterial({ lite: lowTier, shade });
-  const m = new THREE.Mesh(groundGeometry(mat ? 0xffffff : COL.dust), mat ?? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1 }));
+  const m = new THREE.Mesh(groundGeometry(/** @type {any} */ (mat ? 0xffffff : COL.dust)), mat ?? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1 }));
   m.name = 'moon:ground';
   m.receiveShadow = true;
   Object.assign(m.userData, { ground: true, noCast: true, noContactShadow: true, noMerge: true });
@@ -159,7 +159,7 @@ export function rockLists(lowTier) {
 // a hashed grain at two scales from the stone's own (object space) position, so it turns and scales with the stone, and a pale dusting that clings to the
 // up-facing faces. A few ALU on the rocks' pixels; no texture, no draw.
 export const ROCK_GRAIN = Object.freeze({ fine: 26, blotch: 5.5, amount: 0.34 });
-export function rockGrain(mat, amount = ROCK_GRAIN.amount, strata = 0) {
+export function rockGrain(mat, /** @type {number} */ amount = ROCK_GRAIN.amount, strata = 0) {
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vRockP;')
@@ -184,7 +184,7 @@ export function drawRocks(lowTier = false) {
   const eu = new THREE.Euler();
   const pos = new THREE.Vector3();
   const sc = new THREE.Vector3();
-  for (const [name, big, salt, list] of specs) {
+  for (const [name, big, salt, list] of /** @type {any[][]} */ (specs)) {
     if (!list.length) continue;
     const mat = litMaterial(0xffffff, { roughness: 1, flatShading: true, vertexColors: true });
     rockGrain(mat);

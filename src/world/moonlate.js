@@ -56,7 +56,7 @@ export function waiting(L, catPos, dt = 0, t = 0) {
   if (w) {
     w.fader?.update(dt);
     w.live?.update(dt, t, catPos);
-    if (!w.live && catPos && !w.said && nearRegion(catPos.x, catPos.z, ['s'], WAIT_NEAR, { s: [STATION_GATE] })) { w.said = true; L.base.notice('station'); }
+    if (!w.live && catPos && !w.said && nearRegion(catPos.x, catPos.z, ['s'], WAIT_NEAR, /** @type {any} */ ({ s: [STATION_GATE] }))) { w.said = true; L.base.notice('station'); }
   }
   if (!L.closed.size || !catPos) return;
   const id = nearRegion(catPos.x, catPos.z, [...L.closed]);

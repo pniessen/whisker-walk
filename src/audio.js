@@ -45,7 +45,7 @@ export function meowParams(kind = 'meow', { volume = 1, pitch = 1, rate = 1, gai
   };
 }
 
-export function createAudio({ contextFactory = () => new (window.AudioContext || window.webkitAudioContext)() } = /** @type {any} */ ({})) {
+export function createAudio({ contextFactory = () => new (window.AudioContext || /** @type {any} */ (window).webkitAudioContext)() } = /** @type {any} */ ({})) {
   let ctx = null;
   let muted = false;
   // Master volume factor (0..1), driven live by settings.volume — see
@@ -212,7 +212,7 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
       bp.connect(bg).connect(mix);
       return bp;
     });
-    [['sawtooth', 1, 1], ['sawtooth', 2, 0.3], ['sine', 3, 0.12]].forEach(([type, mul, lvl]) => {
+    /** @type {any[][]} */ ([['sawtooth', 1, 1], ['sawtooth', 2, 0.3], ['sine', 3, 0.12]]).forEach(([type, mul, lvl]) => {
       const o = ac.createOscillator();
       o.type = type;
       o.frequency.setValueAtTime(a * mul, t0);

@@ -41,7 +41,7 @@ const C = FAIR_PAINT;
 // icosahedron (80 at detail 1). Same options as the kit's pieces: yaw, pitch,
 // roll, sx/sy/sz, shade. Painted and non-indexed, ready for a kit list.
 function blob(P, r, x, y, z, hex, o = {}) {
-  let g = new THREE.OctahedronGeometry(r, o.detail ?? 1);
+  let g = /** @type {THREE.BufferGeometry} */ (new THREE.OctahedronGeometry(r, o.detail ?? 1));
   if (g.index) { const n = g.toNonIndexed(); g.dispose(); g = n; }
   if (g.attributes.uv) g.deleteAttribute('uv');
   g.applyMatrix4(new THREE.Matrix4().compose(

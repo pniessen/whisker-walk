@@ -87,12 +87,16 @@ export function skullFrontZ(x, y) {
 // The skull mesh's own sphere (radius SKULL.R, scaled by `scale`) or a marking
 // patch on it (a hair larger), reshaped in place. Normals are re-derived for
 // the skull (`normals`); a thin patch keeps the sphere's.
+/**
+ * @param {any} geo
+ * @param {any} scale
+ */
 export function shapeSkull(geo, scale, normals = true) {
   if (FACE.profile !== 'profile') return geo;
   const p = geo.attributes.position, n = geo.attributes.normal;
   const v = new THREE.Vector3(), w = new THREE.Vector3(), nn = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i).multiply(w.set(...scale));
+    v.fromBufferAttribute(p, i).multiply(w.set(.../** @type {[number, number, number]} */ (scale)));
     const lift = profileLift(v.x, v.y, v.z);
     if (!lift) continue;
     if (normals) faceNormal(v, nn);
@@ -385,14 +389,14 @@ export function eyeGeometry(side, kind, eyeColour) {
   };
   const OUT = new THREE.Vector3(0, 0, -1);
   const centre = place(0, 0, E.lift.centre, irisIn);
-  const rings = [
+  const rings = /** @type {any[][]} */ ([
     [E.rings[0], E.lift.centre * 0.6 + E.lift.iris * 0.4, irisIn],
     [E.rings[1], E.lift.iris, irisOut],
     [E.rings[1], E.lift.iris, rimC],
     [0.94, E.lift.rim, rimC],
     [1, E.lift.edge + 0.0012, rimC],
     [1.05, E.lift.skirt, rimC],
-  ].map(([r, lift, c]) => Array.from({ length: o.seg }, (_, j) => { const [u, v] = outline(j); return place(u * r, v * r, lift, c); }));
+  ]).map(([r, lift, c]) => Array.from({ length: o.seg }, (_, j) => { const [u, v] = outline(j); return place(u * r, v * r, lift, c); }));
   for (let j = 0; j < o.seg; j++) sp.tri(centre, rings[0][j], rings[0][(j + 1) % o.seg], OUT);
   for (let r = 0; r < rings.length - 1; r++) {
     if (r === 1) continue; // the iris ends and the rim begins in one place

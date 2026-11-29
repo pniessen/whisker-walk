@@ -115,7 +115,7 @@ export const ROCK_DAY_SHADE = Object.freeze({
 const S = ROCK_SHADE;
 const strataMean = (T) => [0, 1, 2].map((i) => Math.round(((T.strataRust[i] + T.strataCream[i] + T.strataOchre[i]) / 3) * 1000) / 1000);
 const f = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
-const v3 = ([a, b, c]) => `vec3( ${f(a)}, ${f(b)}, ${f(c)} )`;
+const v3 = (/** @type {number[]} */ [a, b, c]) => `vec3( ${f(a)}, ${f(b)}, ${f(c)} )`;
 
 const PARS = /* glsl */`
 varying vec3 vRockW;

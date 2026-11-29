@@ -222,7 +222,7 @@ export function lidInLine(lid, view, pad = 0) {
 export function createCellarLid(lid, sections) {
   const covers = sections.filter((s) => s.owner === lid.owner).map((s) => s.id);
   let wanted = false;
-  let unwanted = SINK.holdS;
+  let unwanted = /** @type {number} */ (SINK.holdS);
   let shown = true;
   const standing = (sink) => {
     for (let i = 0; i < covers.length; i++) if (sink.fraction(covers[i]) < 1) return false;

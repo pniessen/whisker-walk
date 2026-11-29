@@ -77,7 +77,7 @@ export function createReefWreckLife({ scene, THREE, reducedMotion = false, tier 
       clock += dt > 0 ? Math.min(dt, 1) : 0;
       if (!reducedMotion && (!lite || (frame++ & 1) === 0)) shape(clock);
       hunt.update(dt, t, catPos);
-      chest.update(dt, t, catPos);
+      /** @type {any} */ (chest).update(dt, t, catPos);
       if (!catPos || !say) return;
       if (W.cabinInside(catPos.x, catPos.z)) tell('cabin', () => phrase('reef.wreck.cabin'));
       else if (W.deckInside(catPos.x, catPos.z)) tell('deck', () => phrase('reef.wreck.deck'));

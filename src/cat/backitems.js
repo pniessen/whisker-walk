@@ -222,7 +222,7 @@ function rbPoint(q, h, r, off = 0) {
   return [inner.addScaledVector(n, r + off), n];
 }
 function roundedBox(h, r, segs, colour) {
-  let geo = new THREE.BoxGeometry(2 * h[0], 2 * h[1], 2 * h[2], ...segs);
+  let geo = /** @type {any} */ (new THREE.BoxGeometry(2 * h[0], 2 * h[1], 2 * h[2], ...segs));
   geo.deleteAttribute('uv');
   geo.deleteAttribute('normal');
   geo = mergeVertices(geo);
@@ -392,7 +392,7 @@ function basketColour(h) {
 }
 // two twine bands round the bale's short way (in y-z), loose stalks out of its top and ends
 // (one band where bandX is 0: the basket's handle, over its middle)
-function hayTrims(h, lift, simple, L = HAY) {
+function hayTrims(h, lift, simple, /** @type {any} */ L = HAY) {
   const around = simple ? 12 : 24;
   const bands = (L.bandX ? [-1, 1] : [1]).map((side) => grid(around, 2, { wrapU: true }, (i, j) => {
     const th = (2 * Math.PI * i) / around + Math.PI / 4;
@@ -548,7 +548,7 @@ function outline(shape, t) {
   }
   return shape[shape.length - 1][1];
 }
-function wingPanel(W, { body, spots }, side, simple, layer) {
+function wingPanel(W, /** @type {any} */ { body, spots }, side, simple, layer) {
   const spokes = simple ? 8 : 13, rings = simple ? [0, 0.4, 0.7, 0.86, 1] : [0, 0.3, 0.55, 0.75, 0.88, 1];
   const r0 = 0.012;
   const veinEvery = simple ? 2 : 3;
@@ -754,7 +754,7 @@ function drape(geo, anchor, cover, bodyScale, gap) {
 
 // A drawstring hanging down the chest: a thin cord on the shell from `top` to
 // `bottom` (unit-direction heights) at side x, and a toggle at its end.
-function drawstring(side, [top, bottom], bodyScale, simple) {
+function drawstring(side, /** @type {number[]} */ [top, bottom], bodyScale, simple) {
   const S = DRAWSTRING, steps = simple ? 4 : 7, sides = simple ? 4 : 5;
   const C = [];
   for (let k = 0; k <= steps; k++) {

@@ -192,7 +192,7 @@ export const COASTER_TRACK = rides.coasterTrackPoints(COASTER_CONTROLS);
 export const COASTER_STATION_S = 12.4;
 
 // The helter-skelter's numbers in the world.
-const helterWorld = ([lx, y, lz]) => Object.freeze({ ...world(HELTER_AT, HELTER_YAW, lx, lz), y });
+const helterWorld = (/** @type {any} */ [lx, y, lz]) => Object.freeze({ ...world(HELTER_AT, HELTER_YAW, lx, lz), y });
 export const HELTER_STAIRS = Object.freeze(HELTER.stairs.map(helterWorld));
 export const HELTER_TOP = helterWorld(HELTER.top);
 // The slide's centre line, top to bottom: world points { x, y, z }.
@@ -608,7 +608,7 @@ function groundOpenCheck(segs) {
     if (fairBare(x, z) || fairWear(x, z) < 0.35) return false;
     for (const [cx, cz, r] of circles) if (Math.hypot(x - cx, z - cz) < r + m) return false;
     for (const q of blocks) if (rectDist(q, x, z) < m) return false;
-    if (trailField(segs, x, z, 'sawdust').sd < m + 0.4) return false;
+    if (trailField(segs, x, z, /** @type {any} */ ('sawdust')).sd < m + 0.4) return false;
     return true;
   };
 }
@@ -735,7 +735,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
     out.push(parts.fortuneTent(FORTUNE_AT.x, FORTUNE_AT.z, WEST, glow));
     const fortune = parts.fortuneTable(FORTUNE_AT.x, FORTUNE_AT.z, WEST);
     out.push(fortune.group);
-    RIDGE_TENTS.forEach((t, i) => parts.into(K, t.x, t.z, EAST, (L) => parts.ridgeTent(L, i ? [FAIR_PAINT.cream, FAIR_PAINT.sky] : [FAIR_PAINT.cream, FAIR_PAINT.red])));
+    RIDGE_TENTS.forEach((t, i) => parts.into(K, t.x, t.z, EAST, (L) => parts.ridgeTent(L, /** @type {any} */ (i ? [FAIR_PAINT.cream, FAIR_PAINT.sky] : [FAIR_PAINT.cream, FAIR_PAINT.red]))));
     parts.into(K, JUGGLER_AT.x, JUGGLER_AT.z, -0.4, (L) => parts.jugglerSpot(L));
     parts.washingLine(K, [14.4, 25.2], [20.2, 26.4]);
 
@@ -743,8 +743,8 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
     parts.bandstand(K, BANDSTAND_AT.x, BANDSTAND_AT.z, BANDSTAND_YAW);
     out.push(parts.bandstandRoof(BANDSTAND_AT.x, BANDSTAND_AT.z, BANDSTAND_YAW, glow));
     for (const t of PICNIC_TABLES) parts.into(K, t.x, t.z, t.yaw, (L) => parts.picnicTable(L));
-    PICNIC_RUGS.forEach((t, i) => parts.into(K, t.x, t.z, t.yaw, (L) => parts.picnicRug(L, i ? [FAIR_PAINT.sky, FAIR_PAINT.white] : [FAIR_PAINT.red, FAIR_PAINT.white])));
-    WAGONS.forEach((t, i) => parts.into(K, t.x, t.z, t.yaw, (L) => parts.wagon(L, i ? [FAIR_PAINT.green, FAIR_PAINT.gold] : [FAIR_PAINT.red, FAIR_PAINT.gold])));
+    PICNIC_RUGS.forEach((t, i) => parts.into(K, t.x, t.z, t.yaw, (L) => parts.picnicRug(L, /** @type {any} */ (i ? [FAIR_PAINT.sky, FAIR_PAINT.white] : [FAIR_PAINT.red, FAIR_PAINT.white]))));
+    WAGONS.forEach((t, i) => parts.into(K, t.x, t.z, t.yaw, (L) => parts.wagon(L, /** @type {any} */ (i ? [FAIR_PAINT.green, FAIR_PAINT.gold] : [FAIR_PAINT.red, FAIR_PAINT.gold]))));
     parts.into(K, BALLOON_CART_AT.x, BALLOON_CART_AT.z, 0.5, (L) => {
       parts.balloonCart(L);
       parts.balloonBunch(L, 0.3, 2.5, 0, 7, 23);
@@ -765,13 +765,13 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
     parts.balloonBunch(K, STATION_DECK.minX + 0.06, STATION.deckY + 0.8, STATION_DECK.minZ + 0.1, 4, 31);
 
     // the edges: corner flags, bins, queue rails, bales
-    CORNER_FLAGS.forEach((f, i) => parts.into(K, f.x, f.z, 0, (L) => edge.cornerFlag(L, f.colors, f.lines, i * 3)));
+    CORNER_FLAGS.forEach((f, i) => parts.into(K, f.x, f.z, 0, (L) => edge.cornerFlag(L, /** @type {any} */ (f.colors), f.lines, i * 3)));
     for (const t of FAIR_BINS) parts.into(K, t.x, t.z, 0, (L) => edge.litterBin(L));
     for (const [x, z, yaw, len] of QUEUE_RAILS) parts.into(K, x, z, yaw, (L) => edge.queueRail(L, len));
     BALE_SEATS.forEach((t, i) => edge.hayBale(K.solid, t.x, 0, t.z, t.yaw, 60 + i));
     BALE_STACKS.forEach((t, i) => parts.into(K, t.x, t.z, t.yaw, (L) => edge.baleStack(L, 2, 70 + i * 4)));
     parts.into(K, LORRY_AT.x, LORRY_AT.z, LORRY_AT.yaw, (L) => edge.showLorry(L, [FAIR_PAINT.blue, FAIR_PAINT.gold]));
-    parts.into(K, VAN_AT.x, VAN_AT.z, VAN_AT.yaw, (L) => edge.livingVan(L, [FAIR_PAINT.red, FAIR_PAINT.cream]));
+    parts.into(K, VAN_AT.x, VAN_AT.z, VAN_AT.yaw, (L) => edge.livingVan(L, /** @type {any} */ ([FAIR_PAINT.red, FAIR_PAINT.cream])));
     {
       // the cable runs to the big wheel's west foot, in the generator's frame
       const foot = { x: FERRIS_AT.x - FERRIS.legX + 0.5, z: FERRIS_AT.z - FERRIS.frameZ - 0.6 };
@@ -849,7 +849,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
 
   // --- benches, trees and small green things -------------------------------------------------
   for (const t of BENCHES) scene.add(b.bench(t.x, t.z, t.yaw));
-  for (const [x, z, scale, kind] of TREES) {
+  for (const [x, z, scale, kind] of /** @type {any[][]} */ (TREES)) {
     scene.add(b.tree(x, z, scale, { wind, kind }));
     addC(x, z, 0.7);
     clawPerches.push(sureClawsTreePerch(x, z, scale));

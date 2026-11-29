@@ -17,7 +17,7 @@ export const HUM = Object.freeze({ low: 49, high: 73.5, gain: 0.008, fade: 3 });
 export const DRIP_EAR = 16;
 export const PLINK_GAIN = 0.018;
 // the great crystals and which of the soft notes each one sings (the Heart sings the Rose's)
-export const GREATS = Object.freeze([[ROSE_GREAT, 0], [BLUE_GREAT, 1], [GOLD_GREAT, 2], [HEART_GREAT, 0]].map(([g, note]) => Object.freeze({ x: g.x, z: g.z, note, reach: g.s * 0.55 + 1.6, away: g.s * 0.55 + 4 })));
+export const GREATS = Object.freeze(/** @type {[any, number][]} */ ([[ROSE_GREAT, 0], [BLUE_GREAT, 1], [GOLD_GREAT, 2], [HEART_GREAT, 0]]).map(([g, note]) => Object.freeze({ x: g.x, z: g.z, note, reach: g.s * 0.55 + 1.6, away: g.s * 0.55 + 4 })));
 // beauty pass 5: the pitches CLIMB along the path (rose, the Blue Pool, the Gold Gallery, then the Heart on top), so the soundscape tells how far in she is; the entry's note sits below them all
 export const HUE_PITCH = Object.freeze({ rose: 1, blue: 1.122, gold: 1.26, heart: 1.498 });
 export const ZONE_PITCH = Object.freeze({ entry: 0.891, court: 0.891, rose: 1, pool: 1.122, gold: 1.26, heart: 1.498 });
@@ -132,7 +132,7 @@ export function createCrystalSound({ audio }) {
           else if (d > g.away) near[i] = false;
         });
         // the shimmer: one very quiet sine whose loudness follows how near she is to a hero crystal and whose pitch is that crystal's colour; gone when far (no node until she is near)
-        let best = null; let bd = SHIMMER.reach;
+        let best = null; let bd = /** @type {number} */ (SHIMMER.reach);
         for (const g of HERO_CHIMES) { const d = Math.hypot(catPos.x - g.x, catPos.z - g.z); if (d < bd) { bd = d; best = g; } }
         const want = best ? 1 - bd / SHIMMER.reach : 0;
         try {

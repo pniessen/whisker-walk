@@ -717,7 +717,7 @@ const box = (w, h, d, x, y, z, hex, jitter = 0.03) => paint(new THREE.BoxGeometr
 // out. polish-quayside: each pane now sits in a lighter frame (`frames`), with
 // a glazing bar across it and a sill under it standing 0.1 m proud, the
 // language docks2 gave the quay warehouses (warehouselook.js), read at 45 m.
-function windows(tris, span, eave, face, out, salt, skip = () => false, maxRows = 3, frames = null, lit = null) {
+function windows(tris, span, eave, face, out, salt, /** @type {(...a: any[]) => boolean} */ skip = () => false, maxRows = 3, frames = null, lit = null) {
   const bays = Math.floor((span - 1.0) / 2.3);
   if (bays < 1) return;
   const u0 = -((bays - 1) * 2.3) / 2;

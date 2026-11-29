@@ -1002,12 +1002,12 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // Each one merged mesh (two for the toadstools' stems and caps) out of the
   // shadow pass, and no colliders: a cat pushes through.
   const { ferns, toadstools } = pinesUndergrowth();
-  const beds = [
+  const beds = /** @type {any[][]} */ ([
     ['ferns', b.fernBed(ferns, seedFromCode('pines-ferns'))],
     ['toadstools', b.toadstools(toadstools, seedFromCode('pines-toadstools'))],
     ['reeds', b.reedBed(pinesReeds(), seedFromCode('pines-reeds'))],
     ['lilyPads', b.lilyPads(pinesLilyPads(), seedFromCode('pines-lilies'))],
-  ];
+  ]);
   for (const [name, bed] of beds) {
     bed.name = name;
     scene.add(bed);

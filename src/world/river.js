@@ -610,7 +610,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   scene.add(stones);
 
   // --- the paths --------------------------------------------------------------
-  addTrails(scene, [{ segs: RIVER_PATHS, w: PATH_W }], PATH_STYLE, 'river', { decks: RIVER_WATERS.flatMap((w) => w.decks ?? []), waters: RIVER_WATERS });
+  addTrails(scene, [{ segs: RIVER_PATHS, w: PATH_W }], PATH_STYLE, 'river', { decks: RIVER_WATERS.flatMap((/** @type {any} */ w) => w.decks ?? []), waters: RIVER_WATERS });
 
   // --- the reeds and the lily pads -------------------------------------------------
   const reedSpots = riverReeds();
