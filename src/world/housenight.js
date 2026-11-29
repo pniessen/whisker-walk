@@ -8,7 +8,7 @@
 //   * the hall clock strikes the hour by the REAL clock (the count of the hour, 1-12, soft, nearer louder); its tick is housesound.js's
 //   * the old icebox in the pantry hums, and its motor clicks now and then, while she is in the kitchen at night
 //   * one stair step in the main stair creaks twice, low, when she crosses it at night, with a puff of dust from the pooled Points (housevoice.js lends them)
-//   * a mouse scampers along a skirting board now and then at night: a few hops, four points of the same pool (body, head, a pink tail), a small squeak; none under reduced motion or on the bare rung
+//   * a mouse scampers along a skirting board now and then at night: a few hops, up to six points of the same pool (body, back, pink ears, a pink tail and nose; pass 12 made it bigger and lighter), a small squeak; none under reduced motion or on the bare rung
 // Seeded by the date (no random draw); the clock is `now()` (the walk's own, so the picture page and tests choose the hour), polled every two seconds, and the sum of dt. Every audio call is optional-safe on
 // the game's own audio object and silent while it is muted. Nothing is allocated per frame and nothing grows.
 // =============================================================================
@@ -30,7 +30,7 @@ const lerpTo = (a, b, k) => a + (b - a) * (k > 1 ? 1 : k);
 export const STRIKES = Object.freeze(Array.from({ length: 13 }, (_, n) => Object.freeze(Array.from({ length: n }, (_, i) => Object.freeze({ freq: 261.6, at: i * 0.95, dur: 1.3 })))));
 export const STAR_TUNE = Object.freeze([[1318.5, 0], [1568, 0.2], [2093, 0.4]].map(([freq, at]) => Object.freeze({ freq, at, dur: 0.6 })));
 const HUM = Object.freeze([Object.freeze({ freq: 98, at: 0, dur: 2.1 })]);
-const PINK = Object.freeze([0.8, 0.4, 0.45]), MOUSE = Object.freeze([0.22, 0.19, 0.17]), SHADE = Object.freeze([0.03, 0.02, 0.015]), EARS = Object.freeze([0.14, 0.12, 0.1]), WOOD = Object.freeze([0.5, 0.38, 0.27]);
+const PINK = Object.freeze([0.85, 0.42, 0.48]), MOUSE = Object.freeze([0.3, 0.25, 0.21]), SHADE = Object.freeze([0.04, 0.03, 0.02]), EARS = Object.freeze([0.62, 0.34, 0.34]), NOSE = Object.freeze([1, 0.55, 0.6]), BACK = Object.freeze([0.5, 0.43, 0.36]), WOOD = Object.freeze([0.5, 0.38, 0.27]);
 
 /** night 0..1 from dayPart's result (its lamp warmth is 0 by day and 1.6 deep in the night). Pure. */
 export const nightOf = (part) => (part ? sst((part.lampK - 0.7) / 0.8) : 0);
@@ -141,10 +141,12 @@ export function createHouseNight({ audio = null, reducedMotion = false, low = fa
   function hop() {
     const M = NIGHT.mouse, v = M.speed, life = M.hop / v + M.rest + 0.05, hold = M.hop / v;
     const px = run.x, pz = run.z, dx = run.dx, dz = run.dz, y = run.y + 0.1; // the points stand a little up, so the floor does not cut the lower half of them (the colours are linear: darker than they look)
-    if (!low) voice.emit(life, { x: px, y: y - 0.1, z: pz, vx: dx * v, vz: dz * v, hold, size: 0.95, rgb: SHADE, g: 0.5, fade: 0.12 }); // a soft shadow under it, so a grey mouse reads on a pale floor
-    voice.emit(life, { x: px, y, z: pz, vx: dx * v, vz: dz * v, hold, size: 0.72, rgb: MOUSE, g: 0.95, fade: 0.12 });
-    voice.emit(life, { x: px + dx * 0.15, y, z: pz + dz * 0.15, vx: dx * v, vz: dz * v, hold, size: 0.5, rgb: EARS, g: 0.95, fade: 0.12 });
-    voice.emit(life, { x: px - dx * 0.2, y, z: pz - dz * 0.2, vx: dx * v, vz: dz * v, hold, size: 0.28, rgb: PINK, g: 0.9, fade: 0.12 });
+    if (!low) voice.emit(life, { x: px, y: y - 0.1, z: pz, vx: dx * v, vz: dz * v, hold, size: 1.4, rgb: SHADE, g: 0.55, fade: 0.12 }); // a soft shadow under it, so a grey mouse reads on a pale floor
+    voice.emit(life, { x: px, y, z: pz, vx: dx * v, vz: dz * v, hold, size: 1.05, rgb: MOUSE, g: 1, fade: 0.12 });
+    if (!low) voice.emit(life, { x: px, y: y + 0.04, z: pz, vx: dx * v, vz: dz * v, hold, size: 0.55, rgb: BACK, g: 0.9, fade: 0.12 }); // pass 12: a lighter back
+    voice.emit(life, { x: px + dx * 0.2, y: y + 0.02, z: pz + dz * 0.2, vx: dx * v, vz: dz * v, hold, size: 0.7, rgb: EARS, g: 1, fade: 0.12 });
+    voice.emit(life, { x: px - dx * 0.26, y, z: pz - dz * 0.26, vx: dx * v, vz: dz * v, hold, size: 0.4, rgb: PINK, g: 0.95, fade: 0.12 });
+    if (!low) voice.emit(life, { x: px + dx * 0.34, y, z: pz + dz * 0.34, vx: dx * v, vz: dz * v, hold, size: 0.2, rgb: NOSE, g: 1, fade: 0.12 });
     run.x += dx * M.hop; run.z += dz * M.hop;
     say((a) => a.tick?.(0.25));
   }
