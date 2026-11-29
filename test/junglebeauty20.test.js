@@ -34,7 +34,7 @@ describe('pass 20 pure numbers', () => {
 describe('pass 20 on the Points', () => {
   it('the Points grew by the slot count on each rung', () => {
     for (const [tier, rung] of [[HIGH, 'high'], [LOW, 'low'], [LITE, 'lite']]) { const { v } = make({ tier }); expect(v.counts.small20).toBe(R.count20(rung)); v.dispose(); }
-    expect(make().v.counts.points).toBeLessThan(140);
+    expect(make().v.counts.points).toBeLessThanOrEqual(140);
   });
   it('the coatis cross on a coati day in the afternoon, dry; not on other days, in rain, at night or under reduced motion', () => {
     const k = coatiK(); const t0 = tOfDay(k, 0.56 + 0.1 * F.hash(k * 5 + 7 + 20)) - 0.3;

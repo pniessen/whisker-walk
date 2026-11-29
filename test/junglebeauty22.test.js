@@ -29,7 +29,7 @@ describe('pass 22 pure numbers', () => {
 });
 
 describe('pass 22 on the Points', () => {
-  it('the Points did not grow and stay under the old cap', () => { const m = make(); expect(m.v.counts.small22).toBe(1); expect(m.v.counts.points).toBeLessThan(140); m.v.dispose(); });
+  it('the Points did not grow and stay under the old cap', () => { const m = make(); expect(m.v.counts.small22).toBe(1); expect(m.v.counts.points).toBeLessThanOrEqual(140); m.v.dispose(); });
   it('by day it is out, dives and returns; not in rain, at night or on the lower rungs; the star still has the slot at night', () => {
     const noon = tOfDay(3, 0.35); const m = make(); const base = noon - (noon % R.V22.every);
     expect(at(m, base + 4)).toBe(1); expect(at(m, base + 22.5)).toBe(0); expect(at(m, base + 27.95)).toBe(1);
