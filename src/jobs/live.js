@@ -26,6 +26,8 @@ export const ENDING_MAX = 4;
 const HIGH_METRES = 1; // above the ground by this much counts as up high for a watcher
 const HOP_SECONDS = 0.5; // the hop back to the retry spot after a failed step
 const HOP_HEIGHT = 0.6;
+const RUN_RATIO = 1.15; // faster than this times the cat's own pace is running (full stick is about 1.0 times it; the zoomies charge is 1.55)
+const DEFAULT_PACE = 2.6; // 2.2 + 0.4: only when the walk did not pass the cat's pace
 
 const hashOf = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const dist2d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -59,6 +61,7 @@ function buildJob(ctx, undo) {
   const problems = validateJob(recipe);
   if (problems.length) { ctx.note?.('job', new Error(`job ${recipe?.id}: ${problems.join('; ')}`)); return null; }
   const reduced = !!ctx.reducedMotion;
+  const pace = Number.isFinite(ctx.pace) && ctx.pace > 0 ? ctx.pace : DEFAULT_PACE; // the cat's real pace (walk.js: breed speed, the place's multiplier)
   const jobLog = ctx.jobLog ?? createJobLog();
   const groundY = (x, z) => (ctx.ground?.y ? ctx.ground.y(x, z) : 0);
   const seed = (hashOf(recipe.id) ^ ((Number(ctx.roomSeed) || 0) >>> 0)) >>> 0 || 1;
@@ -130,7 +133,7 @@ function buildJob(ctx, undo) {
     c.x = p.x; c.y = p.y; c.z = p.z;
     c.speed = player?.speed ?? 0;
     c.stalking = !!player?.stalking;
-    c.running = !c.stalking && !!player?.inputActive && (player?.zooming || c.speed > 3.0);
+    c.running = !c.stalking && !!player?.inputActive && (!!player?.zooming || c.speed > RUN_RATIO * pace);
     c.high = p.y - groundY(p.x, p.z) > HIGH_METRES;
     c.water = player?.water ?? 'dry';
     const held = session.carry?.mouth?.held ?? null;
