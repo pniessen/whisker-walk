@@ -258,11 +258,30 @@ function poser(ctx, spec) {
   };
 }
 
+// The same, around a cat group a step already has (an adopted cast member): its own actor is no longer ticked, so this drives its pose.
+function posedActor(ctx, actor) {
+  const group = actor.group;
+  let t = 0, state = 'follow', look = null;
+  const w = {
+    group,
+    pose(s) { state = s; },
+    lookAt(p) { look = p ? { x: p.x, y: p.y ?? group.position.y + 0.4, z: p.z } : null; },
+    face(p) { group.rotation.y = yawTo(group.position, p); },
+    update(dt) { t += dt; animateCat(group, state, t + (w.poseT0 ?? 0), 0, ctx.reduced); aimHead(group, look, dt, state, 0); },
+    dispose() { actor.dispose?.(); },
+  };
+  return w;
+}
+const castOr = (ctx, who, make) => { const a = ctx.cast?.adopt?.(who); return a ? posedActor(ctx, a) : make(); };
+
 // D1: Old Salty eats the sardine, purrs and gives a slow blink.
 function eatsEnding(ctx) {
   const { reduced, session, cues, scene } = ctx;
   const cat = session.cat.position;
-  const salty = poser(ctx, { breed: 'mainecoon', coat: SALTY_COAT, scars: SALTY_SCARS, at: SALTY, yaw: yawTo(SALTY, CAB), pose: reduced ? 'requestPet' : 'sniff', t0: 11.3 - 1.3 });
+  const salty = castOr(ctx, 'salty', () => poser(ctx, { breed: 'mainecoon', coat: SALTY_COAT, scars: SALTY_SCARS, at: SALTY, yaw: yawTo(SALTY, CAB), pose: 'follow', t0: 10 }));
+  salty.pose(reduced ? 'requestPet' : 'sniff');
+  salty.group.rotation.y = yawTo(SALTY, CAB);
+  salty.poseT0 = 10; // the slow blink falls in the second half of the scene
   salty.lookAt({ x: cat.x, y: cat.y + 0.3, z: cat.z });
   const fish = buildItemMesh('sardine');
   const paws = { x: SALTY.x + (CAB.x - SALTY.x) * 0.38, z: SALTY.z + (CAB.z - SALTY.z) * 0.38 };
@@ -344,7 +363,9 @@ function nuzzleEnding(ctx) {
   ctx.session.carry?.items?.take?.('docks-kitten'); // the kitten she set down is these two's now
   const spot = { x: MOTHER.x, z: MOTHER.z };
   const cat = ctx.session.cat.position;
-  const mother = poser(ctx, { breed: 'calico', at: spot, yaw: yawTo(spot, cat), pose: 'requestPet' });
+  const mother = castOr(ctx, 'mother', () => poser(ctx, { breed: 'calico', at: spot, yaw: yawTo(spot, cat), pose: 'requestPet' }));
+  mother.pose('requestPet');
+  mother.face(cat);
   const to = { x: spot.x + 0.45, z: spot.z + 0.25 };
   const kit = poser(ctx, { breed: 'tabby', scale: 0.3, at: reduced ? to : { x: cat.x, z: cat.z }, yaw: 0, pose: 'follow' });
   const from = { x: kit.group.position.x, z: kit.group.position.z };

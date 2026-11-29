@@ -66,6 +66,14 @@ function makeActor(k, h, spec) {
 
 const here = (a) => a?.group?.position ?? null;
 
+// The job-wide cast (recipe.cast: [actor spec, ...]): built once at job start (before the glimpse), alive for every step, named by `who` in any step's
+// handoff, beacon, watcher or mover. -> { actors: Map(who -> actor), all: [actor], dispose() }.
+export function makeCast(k, specs) {
+  const h = { all: [], actors: new Map() };
+  for (const spec of Array.isArray(specs) ? specs : []) makeActor(k, h, spec);
+  return { actors: h.actors, all: h.all, dispose() { for (const a of h.all.splice(0)) { try { a.dispose?.(); } catch (err) { k.note?.('job', err); } } h.actors.clear(); } };
+}
+
 // Recipe acts (look, call, stand, pace, walkTo, peek, flee, show) onto actor methods. Every call tolerates a missing method.
 function applyAct(k, h, cue, step) {
   const spec = cue?.actor;
@@ -330,7 +338,7 @@ const none = { enter() {}, update() { return null; }, exit() {} };
 export const KINDS_LIVE = { listen: none, reach, wade: none, sneak: none, follow: none, lead: none, hunt: none, carry, search, repeat };
 
 export function enterKind(k, step, i) {
-  const h = { kind: step.kind, step, i, k, all: [], fx: [], actors: new Map(), lookers: [], pacers: [], timers: [], keyHit: false, near: { x: 0, z: 0, running: false, stalking: false, pounced: false, interacted: false },
+  const h = { kind: step.kind, step, i, k, all: [], fx: [], actors: new Map(k.cast?.actors ?? []), lookers: [], pacers: [], timers: [], keyHit: false, near: { x: 0, z: 0, running: false, stalking: false, pounced: false, interacted: false },
     watcher: null, watcherLive: null, mover: null, moverState: null, moverSpec: null, moverActor: null, handoffHandle: null, beacon: null };
   baseEnter(k, step, i, h);
   (KINDS_LIVE[step.kind] ?? none).enter(k, step, i, h);

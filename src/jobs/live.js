@@ -15,7 +15,7 @@ import { createCueSounds } from './cuesound.js';
 import { createSparkle } from './sparkle.js';
 import { createLadderLive, ladderAim } from './ladderlive.js';
 import { createGlimpseLive } from './glimpselive.js';
-import { enterKind, updateKind, exitKind, resetKind, canInteract } from './kindslive.js';
+import { enterKind, updateKind, exitKind, resetKind, canInteract, makeCast } from './kindslive.js';
 import { phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone } from './tools.js';
 
 // ENDINGS[recipe.ending](ctx) -> { update(dt) -> true when over, dispose() } | null. A place registers its finish scenes here (2 to 4 s; a still pose when reduced).
@@ -131,6 +131,14 @@ function buildJob(ctx, undo) {
   const tickCrowd = () => { if (crowd && ctx.camera) { try { crowd.update(); } catch (err) { ctx.note?.('job', err); } } };
   const kctx = { session, cues, sparkle, scene, reduced, groundY, actorCtx, note: ctx.note, now: () => now, seed, saved: () => run.snapshot().state };
 
+  // recipe.cast: the characters that span steps (Old Salty, the mother cat), built now, before the glimpse, and alive until the ending starts.
+  // An ending may adopt some (ctx.cast.adopt(who) -> the actor) and then owns them: they are freed when the ending is.
+  const cast = makeCast(kctx, recipe.cast);
+  kctx.cast = cast;
+  undo.push(() => cast.dispose());
+  const adopted = new Set();
+  const castApi = { get: (who) => cast.actors.get(who) ?? null, adopt: (who) => { const a = cast.actors.get(who) ?? null; if (a) adopted.add(a); return a; } };
+
   function leaveStep(reason) {
     if (stepIndex < 0) return;
     ladder.clear();
@@ -188,8 +196,9 @@ function buildJob(ctx, undo) {
     session.autoTrot = null;
     session.notice = null;
     let scene2 = null;
-    try { scene2 = ENDINGS[recipe.ending]?.({ ...ctx, recipe, session, scene, reduced, actorCtx, people: actorCtx.people, groundY, sparkle, cues, tools: TOOLS }) ?? null; } catch (err) { ctx.note?.('job', err); }
+    try { scene2 = ENDINGS[recipe.ending]?.({ ...ctx, recipe, session, scene, reduced, actorCtx, people: actorCtx.people, groundY, sparkle, cues, cast: castApi, tools: TOOLS }) ?? null; } catch (err) { ctx.note?.('job', err); }
     ending = scene2;
+    for (const a of cast.all.slice()) if (!adopted.has(a)) { try { a.dispose?.(); } catch (err) { ctx.note?.('job', err); } } // the ones the ending did not adopt are gone
     endingLeft = reduced ? 1.5 : ENDING_SECONDS;
     // Paid now, at the last step: the ending scene and the finish box follow, and leaving during them is leaving a finished job.
     try {
@@ -200,6 +209,7 @@ function buildJob(ctx, undo) {
   }
   function endEnding() {
     ending?.dispose?.();
+    cast.dispose();
     ending = null;
     const wait = (ms) => new Promise((resolve) => { sessionEnd = { left: ms / 1000, resolve }; });
     if (!paid) { box.set(null); endingLeft = -1; return; } // the pay failed: nothing to show
@@ -260,6 +270,7 @@ function buildJob(ctx, undo) {
         }
         return;
       }
+      for (const a of cast.all) a.update?.(dt); // the cast lives through the glimpse and every step
       if (glimpseLive?.active) return; // the glimpse holds the walk; the ladder clock waits too
       if (!entered) { entered = true; enterStep(run.index); }
       if (stepIndex < 0) return;
@@ -325,6 +336,7 @@ function buildJob(ctx, undo) {
       leaveStep('left');
       glimpseLive?.dispose(); glimpseLive = null;
       ending?.dispose?.(); ending = null;
+      cast.dispose();
       try { crowd?.dispose?.(); } catch (err) { ctx.note?.('job', err); }
       crowd = null;
       if (sessionEnd) { const r = sessionEnd.resolve; sessionEnd = null; r(); }

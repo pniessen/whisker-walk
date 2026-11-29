@@ -34,7 +34,7 @@ const at2 = (p) => ({ x: p.x, z: p.z });
 const salty = (extra = {}) => ({ type: 'cat', who: 'salty', breed: 'mainecoon', coat: SALTY_COAT, scars: SALTY_SCARS, name: 'Old Salty', at: SALTY, yaw: yawFacing(SALTY, SHED), ...extra });
 
 const SARDINE = Object.freeze({
-  id: 'docks-sardine', place: 'docks', icon: 'oldsalty', premise: 'docks.job.sardine.premise', finish: 'docks.job.sardine.finish', ending: 'docks-eats',
+  id: 'docks-sardine', place: 'docks', icon: 'oldsalty', premise: 'docks.job.sardine.premise', finish: 'docks.job.sardine.finish', ending: 'docks-eats', cast: [salty()], // Old Salty is on the crane from the glimpse to the ending
   // the camera drifts over the fish market's yard, then to the crane, where it ends: on Old Salty
   glimpse: [
     { x: 14, y: 7, z: -38, lookX: 7.5, lookY: 0.6, lookZ: -28 },
@@ -47,7 +47,7 @@ const SARDINE = Object.freeze({
       beacon: { sight: 'twinkles in the market yard; the gulls keep wheeling and Old Salty keeps staring', at: { x: YARD.x + 1.0, z: YARD.z + 0.4 }, sound: 'gull' },
       notice: { x: SHED.x, y: 2.4, z: SHED.z }, state: 'she is in the market yard, where the fishmonger works', stamp: '🐟',
       kidSays: 'The big cat up on the crane is staring at the fish market, and the gulls are circling it!',
-      actors: [salty()], fx: ['docks-gulls', 'docks-yard'],
+      fx: ['docks-gulls', 'docks-yard'],
     },
     { // 2. the fishmonger guards the sardine crate on a slow rhythm: lift of the chin, turn, look. Crates and a barrow to hide behind.
       kind: 'sneak', where: { x: SARDINE_CRATE.x, z: SARDINE_CRATE.z, r: 0.9 }, retry: at2(D1_RETRY),
@@ -59,7 +59,7 @@ const SARDINE = Object.freeze({
       beacon: { sight: 'twinkles over the sardine crate, a crate stack and a barrow to hide behind', at: at2(SARDINE_CRATE) },
       notice: { x: MONGER.x, y: 1.6, z: MONGER.z }, state: 'she is at the sardine crate and he never saw her', stamp: '🤫',
       kidSays: 'The fishmonger is watching the fish crate. I creep behind the crates and barrow when he looks away, then I sneak to the crate!',
-      actors: [salty()], fx: ['docks-gulls', 'docks-yard'],
+      fx: ['docks-gulls', 'docks-yard'],
     },
     { // 3. the sardine in her mouth; Old Salty stands and calls from the crane
       kind: 'carry', item: 'docks-sardine', itemKind: 'sardine', itemAt: at2(SARDINE_ITEM), grab: true, where: { x: SARDINE_ITEM.x, z: SARDINE_ITEM.z, r: 1.4 },
@@ -67,7 +67,7 @@ const SARDINE = Object.freeze({
       beacon: { sight: 'a sparkle on the sardine lying by the crate; Old Salty watches her from the crane', at: at2(SARDINE_ITEM), actor: { who: 'salty', act: 'look' } },
       notice: { x: SARDINE_ITEM.x, y: 0.2, z: SARDINE_ITEM.z }, state: 'the sardine is in her mouth', stamp: '🐟',
       kidSays: 'The sardine is right there by the crate, and the big cat is calling for it. I pick it up in my mouth!',
-      actors: [salty(), { type: 'person', who: 'monger', kind: 'adult', at: at2(MONGER), yaw: MONGER_YAWS[1] }], fx: ['docks-yard'],
+      actors: [{ type: 'person', who: 'monger', kind: 'adult', at: at2(MONGER), yaw: MONGER_YAWS[1] }], fx: ['docks-yard'],
     },
     { // 4. up the crane: crate, container, deck, cab (chain C); the sardine goes down at his paws
       kind: 'carry', item: 'docks-sardine', itemKind: 'sardine', itemAt: at2(SARDINE_ITEM), autoDrop: true, where: { x: CAB.x, y: CAB.y, z: CAB.z, r: 1.4 },
@@ -75,7 +75,7 @@ const SARDINE = Object.freeze({
       beacon: { sight: 'twinkles on the crane cab and Old Salty calling from up there', at: { x: CAB.x, y: CAB.y, z: CAB.z }, sound: 'call', actor: { who: 'salty', act: 'look' } },
       notice: { x: SALTY.x, y: SALTY.y + 0.5, z: SALTY.z }, state: 'the sardine lies at his paws', stamp: '🐱',
       kidSays: 'The cat wants the sardine up on the crane! I climb the crates and the container and the crane to him.',
-      actors: [salty()], fx: ['docks-yard'],
+      fx: ['docks-yard'],
     },
   ],
 });
@@ -150,7 +150,7 @@ const mother = (extra = {}) => ({ type: 'cat', who: 'mother', breed: 'calico', n
 const kitten = (extra = {}) => ({ type: 'dock-kitten', who: 'kitten', at: KITTEN_ROOF, yaw: yawFacing(KITTEN_ROOF, MOTHER), ...extra });
 
 const KITTEN = Object.freeze({
-  id: 'docks-kitten', place: 'docks', icon: 'kitten', premise: 'docks.job.kitten.premise', finish: 'docks.job.kitten.finish', ending: 'docks-nuzzle',
+  id: 'docks-kitten', place: 'docks', icon: 'kitten', premise: 'docks.job.kitten.premise', finish: 'docks.job.kitten.finish', ending: 'docks-nuzzle', cast: [mother()], // the mother cat is on the bridge road from the glimpse to the ending
   // the big north warehouse and its crates, then the mother on the quay, where it ends
   glimpse: [
     { x: 8, y: 6, z: 3, lookX: 17, lookY: 4.5, lookZ: 11.5 },
@@ -163,7 +163,6 @@ const KITTEN = Object.freeze({
       beacon: { sight: 'twinkles at the foot of the warehouse crates, with a thin mew from up there', at: { x: 16.5, z: 8.4 }, sound: 'mew' },
       notice: { x: 17.5, y: 4.0, z: 12.0 }, state: 'she is at the foot of the warehouse crates', stamp: '👂',
       kidSays: 'A mama cat is calling and staring at that warehouse. I hear a kitten mewing over there!',
-      actors: [mother()],
     },
     { // 2. the kitten peeks over the parapet; climb chain A (crate, crate top, fire-escape landing, parapet)
       kind: 'reach', where: { x: PARAPET.x, y: PARAPET.y, z: PARAPET.z, r: 1.6 }, retry: at2(D3_RETRY),
@@ -171,7 +170,7 @@ const KITTEN = Object.freeze({
       beacon: { sight: 'twinkles on the roof edge where the kitten sits looking down at her', at: { x: KITTEN_ROOF.x, y: KITTEN_ROOF.y + 0.1, z: KITTEN_ROOF.z }, sound: 'mew' },
       notice: { x: KITTEN_ROOF.x, y: KITTEN_ROOF.y + 0.3, z: KITTEN_ROOF.z }, state: 'she is on the roof edge beside the kitten', stamp: '🧗',
       kidSays: 'There is the kitten up on the roof! I climb the crates and the fire escape to reach it.',
-      actors: [kitten(), mother()],
+      actors: [kitten()],
     },
     { // 3. the kitten scrambles down ahead of her to the foot of the crates; pick it up in her mouth
       kind: 'carry', item: 'docks-kitten', itemKind: 'kitten', itemAt: at2(KITTEN_LAND), grab: true, where: { x: KITTEN_LAND.x, z: KITTEN_LAND.z, r: 1.4 },
@@ -179,7 +178,7 @@ const KITTEN = Object.freeze({
       beacon: { sight: 'twinkles on the little kitten waiting at the foot of the crates', at: at2(KITTEN_LAND), sound: 'mew' },
       notice: { x: KITTEN_LAND.x, y: 0.2, z: KITTEN_LAND.z }, state: 'the kitten is in her mouth', stamp: '🐈',
       kidSays: 'The kitten ran down to the ground! I pick it up gently in my mouth.',
-      actors: [kitten({ route: KITTEN_ROUTE.map((p) => ({ ...p })), itemId: 'docks-kitten' }), mother()],
+      actors: [kitten({ route: KITTEN_ROUTE.map((p) => ({ ...p })), itemId: 'docks-kitten' })],
     },
     { // 4. back across the main bridge to its mother on the south quay
       kind: 'carry', item: 'docks-kitten', itemKind: 'kitten', itemAt: at2(KITTEN_LAND), autoDrop: true, where: { x: MOTHER.x, z: MOTHER.z, r: 1.6 },
@@ -187,7 +186,6 @@ const KITTEN = Object.freeze({
       beacon: { sight: 'twinkles by the mother cat, who keeps watching her and calling', at: at2(MOTHER), sound: 'call', actor: { who: 'mother', act: 'look' } },
       notice: { x: MOTHER.x, y: 0.5, z: MOTHER.z }, state: 'the kitten is with its mother', stamp: '💛',
       kidSays: 'The mama cat is calling from across the bridge! I carry the kitten back to her.',
-      actors: [mother()],
     },
   ],
 });

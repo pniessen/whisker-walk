@@ -109,6 +109,7 @@ export function validateJob(job) {
   else job.glimpse.forEach((g, i) => {
     if (!isObj(g) || !['x', 'y', 'z', 'lookX', 'lookY', 'lookZ'].every((k) => num(g[k]))) out.push(`glimpse[${i}] needs finite x, y, z, lookX, lookY, lookZ`);
   });
+  if (job.cast !== undefined && !(Array.isArray(job.cast) && job.cast.every((a) => isObj(a) && str(a.who)))) out.push('cast must be a list of actor specs, each with a who, when present');
   if (job.needs !== undefined && !(Array.isArray(job.needs) && job.needs.every(str))) out.push('needs must be a list of non-empty strings when present');
   if (!Array.isArray(job.steps) || job.steps.length < 3 || job.steps.length > 5) out.push('steps needs 3 to 5 steps');
   else job.steps.forEach((s, i) => checkStep(s, i, i > 0 ? job.steps[i - 1] : null, out));

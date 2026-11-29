@@ -17,13 +17,18 @@ function checkOne(r) {
   const out = [];
   if (!r || !Array.isArray(r.steps)) return ['recipe has no steps'];
   if (!ENDINGS[r.ending]) out.push(`unknown ending "${r.ending}"`);
+  const cast = new Set();
+  for (const a of r.cast ?? []) {
+    if (a.who) cast.add(a.who);
+    if (!hasActorType(a.type ?? 'person')) out.push(`cast: unknown actor type "${a.type}"`);
+  }
   r.steps.forEach((s, i) => {
     const n = `steps[${i}]`;
     for (const [where, list] of [['fx', s.fx], ['handoff.fx', s.handoff?.fx], ['beacon.fx', s.beacon?.fx]]) {
       for (const f of list ?? []) if (!hasStepFx(f)) out.push(`${n}.${where}: unknown fx "${f}"`);
     }
     const specs = [...(s.actors ?? []), s.watcher?.actor, s.mover?.actor, s.actor].filter(Boolean);
-    const declared = new Set();
+    const declared = new Set(cast);
     for (const a of specs) {
       if (a.who) declared.add(a.who);
       if (!hasActorType(a.type ?? 'person')) out.push(`${n}: unknown actor type "${a.type}"`);
