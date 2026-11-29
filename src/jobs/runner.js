@@ -1,0 +1,55 @@
+// =============================================================================
+// PLACE JOBS: THE STEP RUNNER (pure core, task 4). No THREE, no DOM, no timers.
+// Walks a recipe's steps in order using KINDS. Never ticks a finished step.
+// =============================================================================
+import { KINDS } from './kinds.js';
+
+const isPlain = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+
+export function createJobRun(recipe, saved = null) {
+  const steps = (recipe && Array.isArray(recipe.steps)) ? recipe.steps : [];
+  const fresh = (i) => KINDS[steps[i].kind].init(steps[i]);
+
+  let index = 0;
+  let state = steps.length ? fresh(0) : {};
+  if (isPlain(saved) && recipe && saved.id === recipe.id && Number.isInteger(saved.index) && saved.index >= 0 && saved.index < steps.length) {
+    index = saved.index;
+    state = isPlain(saved.state) ? saved.state : fresh(index);
+  }
+  let done = steps.length === 0;
+
+  const finishStep = () => {
+    if (index >= steps.length - 1) { done = true; return; }
+    index += 1;
+    state = fresh(index);
+  };
+
+  const run = {
+    recipe,
+    get index() { return index; },
+    get done() { return done; },
+    stamps: () => steps.map((s, i) => (done || i < index ? s.stamp : null)),
+    current: () => (done ? null : steps[index]),
+    tick(facts) {
+      if (done) return {};
+      const step = steps[index];
+      const r = KINDS[step.kind].tick(state, facts, step);
+      if (r.failed) {
+        state = fresh(index);
+        return { failed: { retry: step.retry } };
+      }
+      state = r.state;
+      if (!r.done) return {};
+      const i = index;
+      finishStep();
+      return done ? { stepDone: i, jobDone: true } : { stepDone: i };
+    },
+    credit(i) {
+      if (done || i !== index) return false;
+      finishStep();
+      return true;
+    },
+    snapshot: () => ({ id: recipe ? recipe.id : undefined, index, state: JSON.parse(JSON.stringify(state)) }),
+  };
+  return run;
+}
