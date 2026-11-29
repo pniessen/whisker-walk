@@ -11,7 +11,7 @@
 // Reduced motion: the sounds only. Lite: fewer points. The bare rung hides Points in one place (render/baregate.js). No random number (a hash of a counter) and no clock of its own (summed dt).
 // Where things are comes from the plan's own rows (houseplan.js): nothing is invented, nothing is drawn.
 // Pass 12 (housewonder.js) adds a second run of FIXED slots (VX.wonder, `voice.wonder`) that its owner moves each frame: the wonder room's mobile, toys, ceiling stars and fairy lights, and the attic window's web and beam.
-// Pass 13 (housenooks.js) adds a third run (VX.nooks, `voice.nooks`): the fish tank's fish and bubbles, the bath's soap bubbles, the library's bookworm, the hall's paper plane and the cellar's shy friend; pass 14 adds the bath's duck, the kitchen's ladybird, the solarium's butterfly, the cellar's firefly jar and the hall's rainbow; pass 15 adds the attic's bat, the cellar's drip, the pantry's snail, the stair's ball and the hall closet's marble.
+// Pass 13 (housenooks.js) adds a third run (VX.nooks, `voice.nooks`): the fish tank's fish and bubbles, the bath's soap bubbles, the library's bookworm, the hall's paper plane and the cellar's shy friend; pass 14 adds the bath's duck, the kitchen's ladybird, the solarium's butterfly, the cellar's firefly jar and the hall's rainbow; pass 15 adds the attic's bat, the cellar's drip, the pantry's snail, the stair's ball and the hall closet's marble. Pass 16 adds the solarium hummingbird, the bath frog, the kitchen pie and the hall dust bunny.
 // Pass 10 lends the pool out (emit, glints, puff, facing) to housenight.js (a mouse along the skirting) and houseseasons.js (a sparkle when a jigsaw piece goes in).
 // =============================================================================
 import * as THREE from 'three';
@@ -20,7 +20,7 @@ import { bus } from '../events.js';
 import { HOUSE_FURNITURE, HOUSE_LAMPS, HOUSE_WINDOWS, HOUSE_ROOMS } from './houseplan.js';
 
 const TAU = Math.PI * 2;
-export const VX = Object.freeze({ gap: 1.5, n: Object.freeze({ high: 56, low: 36, lite: 22 }), fixed: Object.freeze({ high: 90, low: 72, lite: 48 }), wonder: Object.freeze({ high: 96, low: 66, lite: 38 }), nooks: Object.freeze({ high: 62, low: 49, lite: 25 }), scale: Object.freeze({ high: 1, low: 0.7, lite: 0.5 }), reach: 13, seatR: 0.85 });
+export const VX = Object.freeze({ gap: 1.5, n: Object.freeze({ high: 56, low: 36, lite: 22 }), fixed: Object.freeze({ high: 90, low: 72, lite: 48 }), wonder: Object.freeze({ high: 96, low: 66, lite: 38 }), nooks: Object.freeze({ high: 84, low: 63, lite: 34 }), scale: Object.freeze({ high: 1, low: 0.7, lite: 0.5 }), reach: 13, seatR: 0.85 });
 const SALT = 0x48a8;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const DUST = [0.93, 0.84, 0.68], HAZE = [0.95, 0.88, 0.72], GOLD = [1, 0.84, 0.46], PALE = [1, 0.95, 0.8], WOOD = [0.5, 0.38, 0.27];
