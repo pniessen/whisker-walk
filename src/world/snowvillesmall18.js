@@ -7,11 +7,11 @@
 // Reduced motion = still (the squirrel sits by the fir, the clump rests on its branch; no turn, no run, no fall, no puff, no tick); identical at every hour and date. Lite = a smaller puff. Draws no random number, reads no clock
 // (time as `t`). Pooled: nothing grows; the chitter is a one-shot under the chime voice cap. Colours are darker and bluer than they look (the layer blends normally).
 import * as P from './snowvilleplan.js';
+import { sm, cellPen, slotKit } from './snowvillesmallkit.js';
 import { takeVoice, soundCtx } from './snowvillesound.js';
 import { DOT, BALL } from './snowvilletales.js';
 export const EAR = 16; export const SQUIRREL = 17; export const CELLS = 18; // (pass 18's atlas cells: a bunny's ear, a squirrel sitting up; drawn facing screen-right, a negative number mirrors)
 
-const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 export const SMALL18 = Object.freeze({
   squirrel: Object.freeze({ x: -10.6, z: 21.4, tx: -11.5, tz: 22.35, scare: 3.2, back: 6, look: 6.5, up: 0.5 }), // (it sits out on the open snow by the scatter fir at the west cottages; its run ends at the edge of the fir's skirt, in plain view, and the fade is there; pass 19 moved it out from under the boughs)
   clump: Object.freeze({ dx: 0.9, dz: 1.4, out: 0.9, at: 0.31, gap: 34, first: 14, near: 6, fall: 0.8, burst: 2.2, puffs: 5, puffsLite: 3 }), // (a branch of the village fir, SQUARE_FIR; offsets from its trunk)
@@ -28,9 +28,7 @@ export function clumpSpot() { const F = P.SQUARE_FIR; const C = SMALL18.clump; c
 
 /** Draw pass 18's cells (64 px each, from x = 16 * 64): grey levels tint the colour (white = full, darker = shade, black = rim and eye); the shapes face screen-right. */
 export function drawSmall18Cells(g) {
-  const gr = (v) => `rgb(${v},${v},${v})`; const E = (x, y, rx, ry, v, rot = 0) => { g.fillStyle = gr(v); g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill(); };
-  const T = (pts, v) => { g.fillStyle = gr(v); g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); };
-  const at = (c, f) => { g.save(); g.translate(c * 64, 0); g.beginPath(); g.rect(0, 0, 64, 64); g.clip(); f(); g.restore(); };
+  const { E, T, at } = cellPen(g);
   at(EAR, () => { E(30, 33, 11.5, 30, 60, 0.16); E(30, 34, 8.8, 27, 255, 0.16); E(31, 38, 4.2, 19, 150, 0.16); }); // (a tall ear: a dark rim, a pale body, a darker inside; leaning a little to the right)
   at(SQUIRREL, () => { // sitting up on its haunches, a big tail curled up behind its back, a nut in its paws
     E(15, 30, 9.5, 21, 175, -0.25); E(13, 28, 4.5, 15, 130, -0.25); E(22, 46, 9, 8, 215);
@@ -53,9 +51,7 @@ export function createSmall18({ put, audio = null, rung = 'high', motion = true,
   const o = {}; let N = 0; const take = (k, c) => { o[k] = N; N += c; }; take('sq', 1); take('clump', 2 + nP);
   const st = { count: N, scare: 0, away: 0, last: -1, chits: 0, fled: 0, dropAt: -1, next: SMALL18.clump.first, drops: 0, shown: { sq: 0, clump: 0 }, pos: { sx: 0, sy: 0, sz: 0, cx: 0, cy: 0, cz: 0 } };
   void rich; if (dry) return { count: N, offsets: o, state: st };
-  st.vis = new Uint8Array(N); const P_ = (i, cell, x, y, z, rgb, a, s) => { st.vis[i] = a > 0.01 ? 1 : 0; put(i, cell, x, y, z, rgb, a, s); };
-  const tmp = [0, 0, 0]; const rcol = (a, g) => { tmp[0] = a[0] * g; tmp[1] = a[1] * g; tmp[2] = a[2] * Math.min(1, g * 1.06); return tmp; };
-  const cnt = (k, from, c) => { let s = 0; for (let i = 0; i < c; i++) if (st.vis[from + i]) s++; st.shown[k] = s; };
+  const { P_, rcol, cnt } = slotKit(st, put);
   const Q = SMALL18.squirrel; const C = SMALL18.clump; const F = clumpSpot();
 
   function step({ t, cat, night = 0 }) {

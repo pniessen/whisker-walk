@@ -8,13 +8,13 @@
 // Reduced motion = still (the dog asleep, the mouse peeking, the bunny, no ridge, no z drift, no reindeer); identical at every hour and date. Lite = fewer slots. Draws no random number and reads no clock (the date comes in
 // as `now`, time as `t`). Everything is pooled: nothing grows; dispose has nothing left running (the sounds are one-shots under the chime voice cap). Colours are darker and bluer than they look (the layer blends normally).
 import * as P from './snowvilleplan.js';
+import { sm, cellPen, slotKit } from './snowvillesmallkit.js';
 import { sleighBells, takeVoice, soundCtx, noiseBuffer } from './snowvillesound.js';
 import { DOT, STAR, BALL } from './snowvilletales.js';
 import { EAR } from './snowvillesmall18.js';
 export const DOGZ = 9; export const DOGUP = 10; export const MOUSEC = 11; export const DEERA = 12; export const DEERB = 13; export const CELLS = 14; // (pass 16's atlas cells: a curled dog, a dog with its head up, a mouse's face, a reindeer in two strides; drawn facing screen-right, a NEGATIVE cell number mirrors it)
 
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 const clamp01 = (u) => (u < 0 ? 0 : u > 1 ? 1 : u);
 export const SMALL = Object.freeze({
   scale: Object.freeze({ high: 1, low: 0.7, lite: 0.4 }),
@@ -46,11 +46,8 @@ export const dogWake = (d) => sm(1 - (d - 1.5) / (SMALL.dog.wake - 1.5));
 
 /** Draw pass 16's five silhouette cells into the night atlas (64 px each, from x = 9 * 64). Grey levels tint the colour (white = full, darker = shade, black = eyes and nose); the shapes face screen-right. */
 export function drawSmallCells(g) {
-  const gr = (v) => `rgb(${v},${v},${v})`; const E = (x, y, rx, ry, v, rot = 0) => { g.fillStyle = gr(v); g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill(); };
-  const L = (x0, y0, x1, y1, w, v) => { g.strokeStyle = gr(v); g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+  const { gr, E, L, T, at } = cellPen(g);
   const Q = (x0, y0, cx, cy, x1, y1, w, v) => { g.strokeStyle = gr(v); g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); g.stroke(); };
-  const T = (pts, v) => { g.fillStyle = gr(v); g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); };
-  const at = (c, f) => { g.save(); g.translate(c * 64, 0); g.beginPath(); g.rect(0, 0, 64, 64); g.clip(); f(); g.restore(); };
   at(DOGZ, () => { // a dog curled asleep, nose on its paws
     Q(7, 50, -1, 44, 6, 32, 6, 215); E(26, 46, 23, 13, 235); E(17, 45, 14, 12, 210); E(49, 48, 11, 9, 245); E(58, 50, 6, 4.5, 255); E(61, 49, 2.4, 2, 10); E(52, 56, 9, 3.4, 255);
     E(45, 41, 4.5, 8, 70, 0.5); g.strokeStyle = gr(20); g.lineWidth = 1.8; g.beginPath(); g.arc(54, 46, 3, 0.2, Math.PI - 0.2); g.stroke(); // (a closed eye)
@@ -98,10 +95,7 @@ export function createSmall({ put, audio = null, rung = 'high', motion = true, n
   const st = { count: N, rare: rareDeer(date, rich), wake: 0, armed: true, huffs: 0, last: -1, scare: 0, cycle: -1, squeaks: 0, deerAt: -1, deers: 0, shown: { dog: 0, mouse: 0, bunny: 0, deer: 0 } };
   if (dry) return { count: N, offsets: o, state: st };
   const D = SMALL.dog; const dy = P.snowY(D.x, D.z); const M = SMALL.mouse; const hy = P.snowY(M.bx, M.bz); const B = SMALL.bunny; const by = P.snowY(B.x, B.z); const R = SMALL.deer;
-  const tmp = [0, 0, 0]; const rcol = (a, g) => { tmp[0] = a[0] * g; tmp[1] = a[1] * g; tmp[2] = a[2] * Math.min(1, g * 1.06); return tmp; };
-  const cnt = (k, from, c) => { let s = 0; for (let i = 0; i < c; i++) if (st.vis[from + i]) s++; st.shown[k] = s; };
-  st.vis = new Uint8Array(N); // (which slot is drawn, for the test and the picture page; bounded)
-  const P_ = (i, cell, x, y, z, rgb, a, s) => { st.vis[i] = a > 0.01 ? 1 : 0; put(i, cell, x, y, z, rgb, a, s); };
+  const { P_, rcol, cnt } = slotKit(st, put);
 
   function step({ t, cat, night = 0 }) {
     const T = motion ? t : 0; const cx = cat?.x ?? 0; const cz = cat?.z ?? 0; const dt = st.last < 0 ? 0 : Math.min(0.2, Math.max(0, t - st.last)); st.last = t; const ease = (v, to, r) => v + (to - v) * (1 - Math.exp(-r * dt));

@@ -8,11 +8,11 @@
 // Reduced motion = still (the window cats sit, the step cat sleeps; no breath, blink, turn, twitch, mew); identical at every hour and date. Lite = one window cat and no breath. Draws no random number, reads no clock
 // (time as `t`, the hour's dusk as `night`). Pooled: nothing grows; the mew is a one-shot under the chime voice cap. Colours are darker and bluer than they look (the layer blends normally, so the black reads on the snow).
 import * as P from './snowvilleplan.js';
+import { sm, cellPen, slotKit } from './snowvillesmallkit.js';
 import { takeVoice, soundCtx } from './snowvillesound.js';
 import { DOT } from './snowvilletales.js';
 export const CATSIT = 21; export const CATLOAF = 22; export const CELLS = 23; // (pass 20's atlas cells: a cat sitting, a cat in a loaf; drawn facing screen-right, a negative number mirrors)
 
-const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 export const SMALL20 = Object.freeze({
   windows: Object.freeze([Object.freeze({ id: 'baker', side: 1, size: 0.85, per: 11, ph: 2 }), Object.freeze({ id: 'west2', side: -1, size: 0.85, per: 14, ph: 7 })]), // (side: -1 left, 1 right window as seen from the front)
   step: Object.freeze({ id: 'north1', side: 1.15, out: 0.8, size: 0.74, near: 3.2, back: 5 }), // (the doorstep: a metre to the right of the door, just off the wall)
@@ -29,10 +29,7 @@ export function stepSpot() { const S = SMALL20.step; const c = cott(S.id); const
 
 /** Draw pass 20's two cells (64 px each, from x = 21 * 64): grey levels tint the colour (white = full, darker = shade); the shapes face screen-right. */
 export function drawSmall20Cells(g) {
-  const gr = (v) => `rgb(${v},${v},${v})`; const E = (x, y, rx, ry, v, rot = 0) => { g.fillStyle = gr(v); g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill(); };
-  const L = (x0, y0, x1, y1, w, v) => { g.strokeStyle = gr(v); g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
-  const T = (pts, v) => { g.fillStyle = gr(v); g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); };
-  const at = (c, f) => { g.save(); g.translate(c * 64, 0); g.beginPath(); g.rect(0, 0, 64, 64); g.clip(); f(); g.restore(); };
+  const { E, L, T, at } = cellPen(g);
   at(CATSIT, () => { // sitting, seen a little from the side: pointed ears, a round head, a pear body, the tail curled round the front
     L(40, 58, 54, 57, 5, 225); L(54, 57, 58, 46, 5, 225); L(58, 46, 54, 38, 4.4, 225);
     E(28, 44, 14, 17, 245, 0.08); E(30, 22, 10.5, 9.5, 255); T([20, 19, 21, 3, 29, 14], 255); T([40, 19, 38, 3, 31, 14], 255); E(24, 59, 7, 3, 215); E(35, 59, 7, 3, 215);
@@ -56,9 +53,7 @@ export function createSmall20({ put, audio = null, rung = 'high', motion = true,
   const o = {}; let N = 0; const take = (k, c) => { o[k] = N; N += c; }; take('win', nW * 3); take('step', 3 + nB);
   const st = { count: N, last: -1, mews: 0, near: new Array(nW).fill(0), up: new Array(nW).fill(0), stepUp: 0, stepAway: 0, stepFled: 0, shown: { win: 0, step: 0 }, pos: { wx: 0, wy: 0, wz: 0, sx: 0, sy: 0, sz: 0 } };
   if (dry) return { count: N, offsets: o, state: st };
-  st.vis = new Uint8Array(N); const P_ = (i, cell, x, y, z, rgb, a, s) => { st.vis[i] = a > 0.01 ? 1 : 0; put(i, cell, x, y, z, rgb, a, s); };
-  const tmp = [0, 0, 0]; const rcol = (a, g) => { tmp[0] = a[0] * g; tmp[1] = a[1] * g; tmp[2] = a[2] * Math.min(1, g * 1.06); return tmp; };
-  const cnt = (k, from, c) => { let s = 0; for (let i = 0; i < c; i++) if (st.vis[from + i]) s++; st.shown[k] = s; };
+  const { P_, rcol, cnt } = slotKit(st, put);
   const spots = []; for (let i = 0; i < nW; i++) spots.push(windowSpot(i)); const SS = stepSpot(); const SP = SMALL20;
 
   function step({ t, cat, night = 0 }) {
