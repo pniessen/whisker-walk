@@ -68,8 +68,15 @@ function festive(g, i, w, h) {
   const rect = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(x, y, a, b); };
   const disc = (c, x, y, r, ry = r) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, 6.3); g.fill(); };
   if (i === 0 && f.hanukkah) {
-    rect('#e6c25a', 6, 66, w - 12, 4); rect('#e6c25a', w / 2 - 1.5, 52, 3, 14);
-    for (let k = 0; k < 9; k++) { const x = 8 + k * ((w - 16) / 8); const sh = k === 4; const lit = sh || (k < 4 ? k : k - 1) < Math.max(1, f.night); rect('#f4e8c0', x - 1.3, sh ? 44 : 54, 2.6, sh ? 22 : 12); if (lit) { disc('rgba(255,240,170,0.55)', x, sh ? 40 : 50, 6, 9); disc('#ffe27a', x, sh ? 41 : 51, 3.6, 6); disc('#ff9a1a', x, sh ? 42 : 52, 2.2, 4); } }
+    // pass 12: the menorah fills the window (it was a small row of sticks): a warm glow behind it, thick candles, big flames
+    disc('rgba(30,48,120,0.62)', w / 2, 62, 30, 38); disc('rgba(255,200,90,0.35)', w / 2, 52, 22, 20); // a deep blue night behind it, so the gold and the flames stand out of the lit window
+    rect('#7a5614', 4, 80, w - 8, 6); rect('#e6b23a', 4, 79, w - 8, 3); rect('#e6b23a', w / 2 - 3, 63, 6, 17); disc('#e6b23a', w / 2, 78, 7, 3.4);
+    for (let k = 0; k < 9; k++) {
+      const x = 7 + k * ((w - 14) / 8); const sh = k === 4; const lit = sh || (k < 4 ? k : k - 1) < Math.max(1, f.night);
+      const top = sh ? 44 : 58;
+      rect('#e6b23a', x - 3, 76, 6, 4); rect('#e8f0ff', x - 2.2, top, 4.4, 77 - top); rect('#9db8f0', x + 0.7, top, 1.5, 77 - top);
+      if (lit) { disc('rgba(255,236,140,0.7)', x, top - 6, 9.5, 13.5); disc('#ffd23a', x, top - 5, 4.6, 8); disc('#ff8a10', x, top - 3.4, 2.8, 5); disc('#ffffff', x, top - 2.6, 1.3, 2.4); }
+    }
   }
   if (i === 2 && (f.christmas || f.kind === 'winter')) {
     g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(2, 6); g.quadraticCurveTo(w / 2, 22, w - 2, 6); g.stroke();

@@ -388,17 +388,31 @@
     // beauty pass 6: ?force=rain|clearing|mist|golden|festival|gust holds that one weather event at full (force=off: no weather, the square as pass 5 drew it); ?festival=1 makes it a festival day
     // beauty pass 11: ?keepers=1 makes the stallholders (so the left arm's wave and the lunch bun show), ?now=2026-12-20 the date, ?hd=off|auto|christmas|hanukkah the Settings choice, ?parade=1 the rare parade
     if (params.get('keepers') === '1') window.__keepers = createMarketLive(scene, area, { seed: 7, now: () => 36000, ground: FLAT_GROUND, isFree: (x, z) => isWalkableAt(area, x, z), people: createPeopleKit, onEvent() {} });
-    const plife = area.life({ scene, dusk: DUSK, reducedMotion: params.get('still') === '1', tier, critters: { list: [] }, now: params.has('now') ? new Date(`${params.get('now')}T12:00:00`) : new Date(2026, 9, 15), holidayDecor: params.get('hd') || undefined, parade: params.has('parade') ? params.get('parade') === '1' : undefined, visits: Number(params.get('visits') || 0), festive: params.get('festive') || undefined, sun, fill, force: params.get('force') || undefined, festival: params.has('festival') ? params.get('festival') === '1' : undefined, vista: params.get('vista') || undefined, vgold: params.get('vgold') === '1', night: params.has('night') ? params.get('night') === '1' : undefined, rhythm: params.get('rhythm') || undefined, season: SEASON || undefined });
+    const plife = area.life({ scene, dusk: DUSK, reducedMotion: params.get('still') === '1', tier, critters: { list: [] }, now: params.has('now') ? new Date(`${params.get('now')}T12:00:00`) : new Date(2026, 9, 15), holidayDecor: params.get('hd') || undefined, parade: params.has('parade') ? params.get('parade') === '1' : undefined, visits: Number(params.get('visits') || 0), festive: params.get('festive') || undefined, sun, fill, force: params.get('force') || undefined, festival: params.has('festival') ? params.get('festival') === '1' : undefined, vista: params.get('vista') || undefined, vgold: params.get('vgold') === '1', night: params.has('night') ? params.get('night') === '1' : undefined, rhythm: params.get('rhythm') || undefined, voice: params.get('voice') || undefined, vforce: params.get('vforce') || undefined, season: SEASON || undefined });
     // beauty pass 7: ?vista=off is the square without the vistas, ?vgold=1 a quick golden moment, ?lead=<s> how long she stands at ?cat (default 1.5), ?away=x,z where she was before
     const aw = params.has('away') ? params.get('away').split(',').map(Number) : [MARKET_SPAWN.x, MARKET_SPAWN.z];
     const away = { x: aw[0], y: 0, z: aw[1] };
-    const here = { x: xz[0], y: 0, z: xz[1] };
+    const here = { x: xz[0], y: Number(params.get('cy') || 0), z: xz[1] };
     const lead = params.get('arrive') === '1' ? 0 : params.has('lead') ? Number(params.get('lead')) : 1.5;
     window.__shot(params.has('cam') ? 'view' : 'spawn'); // the camera where the shot will be, for the life's look at the lens
     let tt = 0;
     for (; tt < LT - lead; tt += 0.05) plife.update(0.05, tt, away, camera, {});
     for (; tt < LT; tt += 0.05) plife.update(0.05, tt, here, camera, {});
+    // beauty pass 12: ?do=meow|land her voice or landing at ?cat, then ?after=<s> more seconds (default 1.2); ?run=x0,z0,x1,z1 runs her from one spot to the other over those seconds
+    if (params.has('do') || params.has('run')) {
+      const AF = params.has('after') ? Number(params.get('after')) : 1.2;
+      if (params.get('do') === 'meow') plife.meow();
+      if (params.get('do') === 'land') plife.land();
+      const rn = params.has('run') ? params.get('run').split(',').map(Number) : null;
+      for (let u = 0; u < AF; u += 0.05, tt += 0.05) {
+        const k = Math.min(1, (u + 0.05) / AF);
+        const at = rn ? { x: rn[0] + (rn[2] - rn[0]) * k, y: 0, z: rn[1] + (rn[3] - rn[1]) * k } : here;
+        plife.update(0.05, tt, at, camera, {});
+        if (rn) { cat.visible = true; cat.position.set(at.x, 0, at.z); }
+      }
+    }
     window.__life = plife;
+    if (params.has('vdbg')) { const v = plife.fest?.voice?.state; window.__dbg = v ? `meows ${v.meows} lands ${v.lands} knocks ${v.knocks} apples ${v.apples} splashes ${v.splashes} tarps ${v.tarps} cat ${v.cat.toFixed(2)} bike ${v.bike} steam ${v.steam.toFixed(2)}` : 'no voice'; }
     if (params.has('dbg')) { const b = area.keepers?.[params.get('dbg')]?.live?.person?.bones; window.__dbg = b ? `${b.upperArmL.rotation.x.toFixed(2)},${b.upperArmL.rotation.z.toFixed(2)}` : 'nobones'; }
   }
   if (LIVE) startLivePage();

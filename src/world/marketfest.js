@@ -21,6 +21,7 @@ import { STALLS, MUSICIAN, awningHeight, fromStall } from './marketplan.js';
 import { seasonOf } from './marketseason.js';
 import { makeSheet, VERT, FRAG, CELL, COLS } from './marketrhythm.js';
 import { BARE_RUNG } from '../render/quality.js';
+import { VN, VCELLS, paintVoice, createVoice } from './marketvoice.js';
 
 export const FSALT = 613;
 const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -81,6 +82,7 @@ function paintSheet(g) {
   at(FCELLS.conf, () => R('#ffffff', 7, 8, 18, 15));
   at(FCELLS.confLong, () => R('#ffffff', 2, 11, 28, 9));
   at(FCELLS.sparkle, () => { glow(16, 16, 11, '255,240,190', 0.9); R('#fffbe8', 15, 5, 2, 22); R('#fffbe8', 5, 15, 22, 2); });
+  paintVoice({ g, at, R, E }); // beauty pass 12 (marketvoice.js): cells 18 to 27
 }
 
 // the bulbs' and bunting's colours (linear tints; the sheet's bulbs and flags are white)
@@ -95,7 +97,7 @@ const CONF = [[1, 0.25, 0.3], [1, 0.8, 0.2], [0.3, 0.7, 1], [0.4, 0.9, 0.4], [1,
 const SHOPS = STALLS.filter((s) => s.w > 0);
 const NS = SHOPS.length;
 const PER = 6;
-const N = { bulb: NS * PER, roaster: 1, steam: 3, box: 1, boxGlow: 1, dancer: 1, note: 3, kid: PARADE.kids, conf: 34 };
+const N = { bulb: NS * PER, roaster: 1, steam: 3, box: 1, boxGlow: 1, dancer: 1, note: 3, kid: PARADE.kids, conf: 34, ...VN };
 const I = {};
 let total = 0;
 for (const k of Object.keys(N)) { I[k] = total; total += N[k]; }
@@ -110,10 +112,11 @@ export function createFest(scene, ctx = {}) {
   const lite = !!tier && (tier.shadows === false || tier.name === 'low' || (tier.rung ?? 0) >= 3);
   if (lite || (tier?.rung ?? 0) >= BARE_RUNG) return null;
   const reduced = !!ctx.reducedMotion;
-  const fest = ctx.fest ?? null;
+  const festOn = ctx.festive !== 'off'; // a picture's 'before': no festive evening
+  const fest = festOn ? ctx.fest ?? null : null;
   const night = !!ctx.night;
   const base = night ? 1 : ctx.dusk ? 0.85 : 0; // how dark it is before the day's own part is added
-  const parade = !reduced && !night && (ctx.parade ?? paradeOn(ctx.visits));
+  const parade = festOn && !reduced && !night && (ctx.parade ?? paradeOn(ctx.visits));
   const gy = ctx.ground?.y ? ctx.ground.y(0, 0) : 0;
   const pos = new Float32Array(total * 3); const cell = new Float32Array(total); const size = new Float32Array(total);
   const flip = new Float32Array(total); const alpha = new Float32Array(total); const tint = new Float32Array(total * 3).fill(1);
@@ -130,9 +133,13 @@ export function createFest(scene, ctx = {}) {
   Object.assign(points.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(points);
   const tone = mat.uniforms.uTone.value;
+  let rx = 1; let rz = 0; // the camera's right, on the ground
   const put = (j, x, y, z, s, c, a, f = 0) => { pos[j * 3] = x; pos[j * 3 + 1] = y + s * 0.5; pos[j * 3 + 2] = z; size[j] = s; cell[j] = c; alpha[j] = a; flip[j] = f; };
   const tintOf = (j, c) => { tint[j * 3] = c[0]; tint[j * 3 + 1] = c[1]; tint[j * 3 + 2] = c[2]; };
 
+  const flipOf = (dx, dz) => (dx * rx + dz * rz < 0 ? 1 : 0);
+  // beauty pass 12 (marketvoice.js): her voice and moves, the shower's canopies, the cafe's steam, the market cat and the delivery bicycle
+  const voice = ctx.voice === 'off' ? null : createVoice({ put, alpha, tintOf, I, gy, reduced, night, force: ctx.vforce ?? null, puddles: (ctx.puddles ?? []).map((p) => ({ x: p[0], z: p[1], rx: p[2], rz: p[3] })) });
   // the bulbs or bunting along every awning's front edge: where they hang and their colours, set once
   const bx = new Float32Array(N.bulb); const by = new Float32Array(N.bulb); const bz = new Float32Array(N.bulb);
   const lights = fest && fest.kind !== 'harvest';
@@ -157,9 +164,7 @@ export function createFest(scene, ctx = {}) {
   const roast = fest && (fest.christmas || fest.kind === 'winter');
   const PAR = { start: PARADE.from + hash01(Math.floor(ctx.visits ?? 0), 4, FSALT) * PARADE.spread, dir: hash01(Math.floor(ctx.visits ?? 0), 5, FSALT) < 0.5 ? -1 : 1, len: 2 * PARADE.span / PARADE.speed };
   const state = { kind: kind ?? null, glow: 0, box: { t: -1, next: 10, still: 0 }, parade: { on: parade, ...PAR } };
-  let rx = 1; let rz = 0;
   let gone = false;
-  const flipOf = (dx, dz) => (dx * rx + dz * rz < 0 ? 1 : 0);
 
   function bulbs(t) {
     if (!fest) return;
@@ -178,16 +183,17 @@ export function createFest(scene, ctx = {}) {
     const lx = 0.95; const lz = s.d / 2 + 0.12;
     const p = fromStall(s, lx, lz);
     const on = roast ? 1 : 0;
-    put(I.roaster, p.x, gy + 0.9, p.z, 0.6, FCELLS.roaster, on);
+    put(I.roaster, p.x, gy + 0.9, p.z, 0.7, FCELLS.roaster, on);
     for (let q = 0; q < N.steam; q++) {
       const f = reduced ? (q + 0.5) / N.steam : (t * 0.3 + q / N.steam) % 1;
-      put(I.steam + q, p.x + Math.sin(t * 0.9 + q * 2) * 0.05 * (reduced ? 0 : 1), gy + 1.45 + f * 0.9, p.z, 0.3 + 0.3 * f, FCELLS.puff, on * (reduced ? 0.35 : 0.55 * Math.sin(PI * f)));
+      tintOf(I.steam + q, [0.9, 0.93, 1]);
+      put(I.steam + q, p.x + Math.sin(t * 0.9 + q * 2) * 0.05 * (reduced ? 0 : 1), gy + 1.5 + f * 1.2, p.z, 0.5 + 0.5 * f, VCELLS.steam, on * (reduced ? 0.6 : 0.95 * Math.sin(PI * f))); // pass 12: bigger and greyer-edged, so it reads over the lantern's glare
     }
   }
 
   function box(t, dt, cat, still, sound) {
     const b = state.box;
-    put(I.box, BOX.x, gy, BOX.z, 0.42, b.t >= 0 ? FCELLS.boxOpen : FCELLS.boxShut, 1);
+    put(I.box, BOX.x, gy, BOX.z, 0.42, b.t >= 0 ? FCELLS.boxOpen : FCELLS.boxShut, festOn ? 1 : 0);
     for (let q = 0; q < N.note; q++) alpha[I.note + q] = 0;
     alpha[I.boxGlow] = alpha[I.dancer] = 0;
     if (!cat || reduced) return;
@@ -235,8 +241,11 @@ export function createFest(scene, ctx = {}) {
   const api = {
     points,
     state,
+    voice,
+    meow() { voice?.meow(); },
+    land() { voice?.land(); },
     // update(dt, t, cat, camera, toneVec, part, still, sound)
-    update(dt, t, cat, camera, toneVec, part = 0.35, still = 0, sound = null) {
+    update(dt, t, cat, camera, toneVec, part = 0.35, still = 0, sound = null, wet = 0) {
       if (gone) return;
       if (typeof window !== 'undefined' && window.innerHeight) mat.uniforms.uPx.value = window.innerHeight * Math.min(window.devicePixelRatio || 1, 2) * 0.5;
       if (toneVec) tone.copy(toneVec);
@@ -247,6 +256,7 @@ export function createFest(scene, ctx = {}) {
       roaster(t);
       box(t, reduced ? 0 : dt, cat, still, sound);
       paradeTo(t);
+      voice?.update(reduced ? 0 : dt, t, cat, part, reduced ? 0 : wet, sound, flipOf);
       for (const a of ['position', 'aCell', 'aSize', 'aFlip', 'aAlpha', 'aTint']) geo.attributes[a].needsUpdate = true;
     },
     dispose() {
