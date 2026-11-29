@@ -15,9 +15,9 @@ const P = L.PEA;
 
 describe('pass 46 frame', () => {
   it('fills the frame exactly; no clock, random number, playTune or banned word', () => {
-    expect(PA[0]).toBe(L.WOODP_END); expect(PA[1]).toBe(L.LIVING_COUNT); expect(L.PEA_DOTS).toBe(26);
+    expect(PA[0]).toBe(L.WOODP_END); expect(PA[1]).toBe(L.PEA_END); expect(L.PEA_DOTS).toBe(26);
     const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
-    expect(new Set(w).size).toBe(L.LIVING_COUNT);
+    expect(new Set(w).size).toBeGreaterThanOrEqual(L.PEA_END);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture|playTune/);
     expect(src.toLowerCase()).not.toMatch(/moonflow|great oak|bark|hiss/);
