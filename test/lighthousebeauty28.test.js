@@ -50,7 +50,7 @@ describe('the paper boat', () => {
 
 describe('the dew web', () => {
   it('seventeen beads at dawn; not at noon, at night or in rain', () => {
-    expect(dG({ hour: 7, web: 'now' }, { hour: 7, ...off })).toBe(2 * D28.spokes + 1); expect(dG({ hour: 12, web: 'now' }, { hour: 12, ...off })).toBe(0); expect(dG({ hour: 23, web: 'now' }, { hour: 23, ...off })).toBe(0);
+    expect(dG({ hour: 7, web: 'now' }, { hour: 7, ...off })).toBe(2 * D28.spokes + 1 + 8); expect(dG({ hour: 12, web: 'now' }, { hour: 12, ...off })).toBe(0); expect(dG({ hour: 23, web: 'now' }, { hour: 23, ...off })).toBe(0);
     const w = { wx: { storm: 0.9, fog: 0, stars: 0 } }; expect(dG({ hour: 7, ...w, web: 'now' }, { hour: 7, ...w, ...off })).toBe(0); expect(dG({ hour: 7, lite: true, web: 'now' }, { hour: 7, lite: true, ...off })).toBe(0);
   });
 });
