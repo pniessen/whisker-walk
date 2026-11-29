@@ -75,7 +75,7 @@ describe('moths and bats', () => {
 
 describe('the rare ones', () => {
   it('an otter floats in the bay by day and taps its shell once (sound.tick): not at night, in a storm, lite or still', () => {
-    const go = (o, hour = 12) => { const tick = vi.fn(() => true); const m = make({ hour, clock: null, sound: { caps: createCaps(), tick }, ...o }); let seen = 0; for (let t = 0; t < 80; t += 0.25) { m.s.update(0.25, t); if (count(m.s, KIND.otter)) seen++; } return { tick, seen, m }; };
+    const go = (o, hour = 12) => { const tick = vi.fn(() => true); const m = make({ hour, clock: null, mend: 'off', sound: { caps: createCaps(), tick }, ...o }); let seen = 0; for (let t = 0; t < 80; t += 0.25) { m.s.update(0.25, t); if (count(m.s, KIND.otter)) seen++; } return { tick, seen, m }; };
     const a = go({ otter: 'now' }); expect(a.tick).toHaveBeenCalledTimes(1); expect(a.seen).toBeGreaterThan(100); expect(a.m.s.state.counts.tap).toBe(1);
     expect(go({}).seen).toBe(0); expect(go({ otter: 'now' }, 23).seen).toBe(0); expect(go({ otter: 'now', lite: true }).seen).toBe(0); expect(go({ otter: 'now', reducedMotion: true }).seen).toBe(0); expect(go({ otter: 'now', wx: { storm: 0.8, fog: 0, stars: 0 } }).seen).toBe(0);
     let seed = 1; while (!otterWalk(seed)) seed++; expect(go({ seed }).tick).toHaveBeenCalledTimes(1);
