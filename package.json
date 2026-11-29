@@ -21,14 +21,17 @@
     "series:code": "node scripts/series.mjs code",
     "series:seal": "node scripts/series.mjs seal",
     "ios:refresh": "node ios/refresh.mjs",
-    "ios:schedule": "node ios/schedule.mjs"
+    "ios:schedule": "node ios/schedule.mjs",
+    "typecheck": "node scripts/typecheck.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.111.0",
     "three": "^0.185.1"
   },
   "devDependencies": {
+    "@types/three": "^0.185.4",
     "three-mesh-bvh": "^0.9.18",
+    "typescript": "^7.0.2",
     "vite": "^8.2.0",
     "vitest": "^4.1.10"
   },
