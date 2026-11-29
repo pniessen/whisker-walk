@@ -8,13 +8,13 @@ const L = await import('../src/world/greenhouseliving.js');
 
 const collect = (g, clock, extra = {}) => { const w = new Map(); g.dots({ put: (j, x, y, z, c, a, sz) => w.set(j, [x, y, z, a, sz, c]), hide: (j) => w.set(j, null), j0: 0, clock, ...extra }); return w; };
 const shown = (w, a, b) => [...w.entries()].filter(([j, v]) => j >= a && j < b && v && v[3] > 0.05).length;
-const E = L.LIVING_COUNT, B0 = 666, HIVE = [B0, B0 + 15], TOAD = [B0 + 15, B0 + 27], NEST = [B0 + 27, B0 + 46];
+const E = L.LIVING_COUNT, B0 = 666, HIVE = [B0, B0 + 20], TOAD = [B0 + 20, B0 + 35], NEST = [B0 + 35, B0 + 54];
 const mk = (o = {}) => L.createLiving({ hour: 12, ...o });
 const rate = (key) => { let n = 0; for (let v = 0; v < 200; v++) if (mk({ visits: v }).state[key]) n++; return n; };
 
 describe('pass 30 frame', () => {
   it('712 dots, filled exactly; no clock, random number, playTune or banned word', () => {
-    expect(E).toBe(712);
+    expect(E).toBe(727); // the total after pass 31 (pass 30 owns slots 666-717); bump when a later pass appends
     const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
     expect(new Set(w).size).toBe(E); expect(Math.max(...w)).toBe(7 + E - 1);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
@@ -26,9 +26,9 @@ describe('pass 30 frame', () => {
 describe('the bee skep', () => {
   it('stands by day with bees leaving and returning; asleep in winter and rain; nothing at night', () => {
     const H = (c, o = {}, x = {}) => collect(mk(o), c, x);
-    expect(shown(H(3), ...HIVE)).toBeGreaterThanOrEqual(12); // board, coils, door, landing board, bees
-    expect(shown(H(3, { hour: 22 }), ...HIVE)).toBe(8); // the skep alone
-    expect(shown(H(3, { season: 'winter' }), ...HIVE)).toBe(9); // one dozing at the door
+    expect(shown(H(3), ...HIVE)).toBeGreaterThanOrEqual(17); // board, coils, door, landing board, bees
+    expect(shown(H(3, { hour: 22 }), ...HIVE)).toBe(13); // the skep alone (board, coils, door, landing board, arch, knob, three seams)
+    expect(shown(H(3, { season: 'winter' }), ...HIVE)).toBe(14); // one dozing at the door
     expect(shown(H(3), ...HIVE)).toBeGreaterThan(shown(H(3, {}, { rain: 1 }), ...HIVE));
     expect(shown(H(3, { lite: true }), ...HIVE)).toBeLessThan(shown(H(3), ...HIVE));
     for (let i = 0; i < L.HIVE.bees; i++) {
@@ -45,14 +45,14 @@ describe('the rare toad by the can', () => {
   it('is rare, at dusk and morning, sits, flicks its tongue at a gnat and gulps; goes when the can is carried', () => {
     expect(rate('toad')).toBeGreaterThan(30); expect(rate('toad')).toBeLessThan(100);
     const T = (c, o = {}, x = {}) => collect(mk({ hour: 19, dusk: true, force: { toad: 1 }, ...o }), c, x);
-    expect(shown(T(1), ...TOAD)).toBe(9); // sitting: no tongue, no gnat
-    expect(shown(T(5), ...TOAD)).toBe(10); // a gnat hovers
-    expect(shown(T(6.1), ...TOAD)).toBe(12); // tongue out, the gnat still there
-    expect(shown(T(7), ...TOAD)).toBe(9); // gulp
+    expect(shown(T(1), ...TOAD)).toBe(12); // sitting: no tongue, no gnat
+    expect(shown(T(5), ...TOAD)).toBe(13); // a gnat hovers
+    expect(shown(T(6.1), ...TOAD)).toBe(15); // tongue out, the gnat still there
+    expect(shown(T(7), ...TOAD)).toBe(12); // gulp
     const out = T(6.1); const tipx = out.get(TOAD[0] + 10)[0]; expect(tipx).toBeLessThan(L.TOAD.x - 0.6); // the tip reaches toward the gnat
     expect(T(7).get(TOAD[0] + 6)[4]).toBeGreaterThan(T(1).get(TOAD[0] + 6)[4] - 0.2); // the throat swells at the gulp
     expect(shown(T(1, { hour: 13, dusk: false }), ...TOAD)).toBe(0);
-    expect(shown(T(1, { hour: 13, dusk: false }, { rain: 1 }), ...TOAD)).toBe(9);
+    expect(shown(T(1, { hour: 13, dusk: false }, { rain: 1 }), ...TOAD)).toBe(12);
     expect(shown(T(1, {}, { canHome: false }), ...TOAD)).toBe(0); expect(shown(collect(mk({ hour: 19, dusk: true, force: { toad: 0 } }), 1), ...TOAD)).toBe(0);
   });
 });
@@ -76,6 +76,6 @@ describe('reduced motion', () => {
   it('is one still picture at every hour, rain, wind and date', () => {
     const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { toad: 1, nest: 1, bats: 1, rabbit: 1, hedgehog: 1 } }), c, { rain, wind }).entries()]);
     const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
-    const w = collect(mk({ reducedMotion: true, force: { toad: 1, nest: 1 } }), 5); expect(shown(w, ...HIVE)).toBe(15); expect(shown(w, ...TOAD)).toBe(9); expect(shown(w, ...NEST)).toBe(19);
+    const w = collect(mk({ reducedMotion: true, force: { toad: 1, nest: 1 } }), 5); expect(shown(w, ...HIVE)).toBe(20); expect(shown(w, ...TOAD)).toBe(12); expect(shown(w, ...NEST)).toBe(19);
   });
 });
