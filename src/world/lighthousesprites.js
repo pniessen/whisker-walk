@@ -8,8 +8,8 @@
 // tinted by the vertex colour.
 import * as THREE from 'three';
 
-export const KIND = Object.freeze({ dot: 0, star: 1, crab: 2, cat: 3, bottle: 4, gull: 5, kite: 6, dolphin: 7, dolphinL: 8, mug: 9, hat: 10, scarf: 11, wisp: 12, bud: 13, egg: 14, tuft: 15, sail: 16, flag: 17, wreath: 18, lamp: 19, catUp: 20, bow: 21, keeper: 22, seal: 23, whale: 24, whaleFin: 25, fluke: 26, butterfly: 27, turtle: 28, balloon: 29, heron: 30, heronDip: 31, bat: 32, otter: 33, rabbit: 34, moth: 35, vane: 36, vaneL: 37, vaneEnd: 38, chick: 39, hermit: 40, hammer: 41, sandcastle: 42, mender: 43, nets: 44, ship: 45, kidkite: 46, duel: 47, postboat: 48, puffin: 49, pup: 50, surfer: 51, cloud: 52, print: 53, swallow: 54, sailor: 55, tern: 56, buoy: 57, trawler: 58, dog: 59, goose: 60, gooseD: 61, chip: 62, fish: 63, scallop: 64, spiral: 65, duck: 66, duckL: 67, hog: 68, hogL: 69, owl: 70, owlB: 71, snail: 72, dragon: 73, dragonF: 74, dragonL: 75, dragonLF: 76, robin: 77, robinP: 78, robinL: 79, robinPL: 80 });
-const CELLS = 64; const PX = 64; const ROWS = 2; const TOTAL = 81; // (pass 30: a second row of 64 cells, kinds 64 and up; row one is unchanged)
+export const KIND = Object.freeze({ dot: 0, star: 1, crab: 2, cat: 3, bottle: 4, gull: 5, kite: 6, dolphin: 7, dolphinL: 8, mug: 9, hat: 10, scarf: 11, wisp: 12, bud: 13, egg: 14, tuft: 15, sail: 16, flag: 17, wreath: 18, lamp: 19, catUp: 20, bow: 21, keeper: 22, seal: 23, whale: 24, whaleFin: 25, fluke: 26, butterfly: 27, turtle: 28, balloon: 29, heron: 30, heronDip: 31, bat: 32, otter: 33, rabbit: 34, moth: 35, vane: 36, vaneL: 37, vaneEnd: 38, chick: 39, hermit: 40, hammer: 41, sandcastle: 42, mender: 43, nets: 44, ship: 45, kidkite: 46, duel: 47, postboat: 48, puffin: 49, pup: 50, surfer: 51, cloud: 52, print: 53, swallow: 54, sailor: 55, tern: 56, buoy: 57, trawler: 58, dog: 59, goose: 60, gooseD: 61, chip: 62, fish: 63, scallop: 64, spiral: 65, duck: 66, duckL: 67, hog: 68, hogL: 69, owl: 70, owlB: 71, snail: 72, dragon: 73, dragonF: 74, dragonL: 75, dragonLF: 76, robin: 77, robinP: 78, robinL: 79, robinPL: 80, frog: 81, frogJ: 82, frogL: 83, frogJL: 84 });
+const CELLS = 64; const PX = 64; const ROWS = 2; const TOTAL = 85; // (pass 30: a second row of 64 cells, kinds 64 and up; row one is unchanged)
 const g = (v) => `rgb(${v},${v},${v})`;
 const draw = {
   [KIND.dot]: (x) => { const r = x.createRadialGradient(32, 32, 0, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,0.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); },
@@ -143,3 +143,16 @@ const robinDraw = (peck, flip) => (x) => {
   x.fillStyle = g(15); x.beginPath(); x.arc(peck ? 51 : 47, peck ? 38 : 20, 1.7, 0, 7); x.fill();
 };
 draw[KIND.robin] = robinDraw(false, false); draw[KIND.robinP] = robinDraw(true, false); draw[KIND.robinL] = robinDraw(false, true); draw[KIND.robinPL] = robinDraw(true, true);
+
+// pass 36 (row two): a frog from the side, facing right (squat round body, folded hind leg, two eyes on top of the head): sitting, or leaping with the hind legs stretched out behind; and the same facing left
+const frogDraw = (leap, flip) => (x) => {
+  if (flip) { x.translate(64, 0); x.scale(-1, 1); }
+  x.lineCap = 'round'; x.strokeStyle = g(120); x.lineWidth = 5;
+  x.beginPath(); if (leap) { x.moveTo(22, 38); x.lineTo(8, 46); x.lineTo(2, 58); x.moveTo(44, 40); x.lineTo(56, 47); x.lineTo(62, 54); } else { x.moveTo(20, 50); x.lineTo(14, 58); x.lineTo(28, 58); x.moveTo(44, 50); x.lineTo(46, 58); } x.stroke();
+  x.fillStyle = g(150); x.beginPath(); if (leap) x.ellipse(32, 38, 17, 9, -0.35, 0, 7); else x.ellipse(30, 46, 17, 12, 0, 0, 7); x.fill();
+  x.fillStyle = g(235); x.beginPath(); if (leap) x.ellipse(36, 42, 11, 4, -0.35, 0, 7); else x.ellipse(36, 51, 10, 5, 0, 0, 7); x.fill();
+  x.fillStyle = g(150); x.beginPath(); if (leap) x.ellipse(46, 30, 9, 6, -0.2, 0, 7); else x.ellipse(42, 38, 11, 8, 0.1, 0, 7); x.fill();
+  const ex = leap ? 47 : 43; const ey = leap ? 24 : 30; x.fillStyle = g(150); x.beginPath(); x.arc(ex, ey, 5, 0, 7); x.fill();
+  x.fillStyle = g(250); x.beginPath(); x.arc(ex + 1, ey, 3, 0, 7); x.fill(); x.fillStyle = g(10); x.beginPath(); x.arc(ex + 1.5, ey, 1.6, 0, 7); x.fill();
+};
+draw[KIND.frog] = frogDraw(false, false); draw[KIND.frogJ] = frogDraw(true, false); draw[KIND.frogL] = frogDraw(false, true); draw[KIND.frogJL] = frogDraw(true, true);
