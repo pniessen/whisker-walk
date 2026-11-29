@@ -13,5 +13,6 @@ import { createHouseTales } from './houseseasons.js';
 import { createHouseNight } from './housenight.js';
 import { createHouseFest, festivalOf } from './housefest.js';
 import { createHouseBeds, createHouseWonder } from './housewonder.js';
+import { createHouseNooks } from './housenooks.js';
 
-ST.story = Object.freeze({ createHouseGlow, FIRE, dayPart, seasonOf, createSurprises, createHouseSound, createHouseAir, createHouseCreatures, rhythm, gustAt, HALL_LAMP, createHouseMood, createHouseVista, createHouseVoice, createHouseTales, createHouseNight, createHouseFest, festivalOf, createHouseBeds, createHouseWonder });
+ST.story = Object.freeze({ createHouseGlow, FIRE, dayPart, seasonOf, createSurprises, createHouseSound, createHouseAir, createHouseCreatures, rhythm, gustAt, HALL_LAMP, createHouseMood, createHouseVista, createHouseVoice, createHouseTales, createHouseNight, createHouseFest, festivalOf, createHouseBeds, createHouseWonder, createHouseNooks });

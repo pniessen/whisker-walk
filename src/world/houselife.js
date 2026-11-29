@@ -230,6 +230,8 @@ export function createHouseLife(scene, house, {
   // beauty pass 12 (housewonder.js, the story stage): sound beds that follow her from room to room, the wonder room's mobile, toys, stars and fairy lights, and the attic window's web, spider and rare sunbeam; none on a dusk walk, the bare rung hides the points
   const beds = glowLive && !dusk && audio ? ST.story.createHouseBeds({ audio, rain: rainy, rhythm: rhy }) : null;
   const wonder = festive && voice ? ST.story.createHouseWonder({ voice, audio, reducedMotion, low, lite: !!tier && tier.name === 'lite', part, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), now: clockNow }) : null;
+  // beauty pass 13 (housenooks.js, the story stage): the fish tank, the bath's bubbles, the library's bookworm, the hall's paper plane and the cellar's shy friend; same gate as the wonder room
+  const nooks = festive && voice ? ST.story.createHouseNooks({ voice, audio, reducedMotion, low, lite: !!tier && tier.name === 'lite', dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate() }) : null;
   const surprises = glowLive ? ST.story.createSurprises({ scene, audio, reducedMotion, low, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), floorY: (x, z) => floor.y(x, z) }) : null;
   const glowOpts = { still: reducedMotion, dusk: !!dusk, low, part: dusk ? null : part, rain: rainK, burst: 0, energy: 0, season: ST.story.seasonOf(day0), box: 0, cuckoo: 0, fireK: rhy.fire, warm: 1, mood: mood?.update(0, 0) };
   // beauty pass 5 (housealive.js): the creatures (none on a dusk walk), and the hall wall's standing for the robin's sill
@@ -326,6 +328,7 @@ export function createHouseLife(scene, house, {
     if (night) { const o = night.update(0, catPos); glowOpts.night = o.night; glowOpts.star = o.star; }
     if (festive) glowOpts.fest = festive.update(0, catPos);
     wonder?.update(0, catPos);
+    nooks?.update(0, catPos);
     glow?.update(0, catPos, glowOpts);
     holdFades(catPos, camera.position);
     guard(catPos);
@@ -379,6 +382,7 @@ export function createHouseLife(scene, house, {
       if (night) { const o = night.update(dt, catPos); glowOpts.night = o.night; glowOpts.star = o.star; }
       if (festive) glowOpts.fest = festive.update(dt, catPos);
       wonder?.update(dt, catPos);
+      nooks?.update(dt, catPos);
       beds?.update(dt, catPos);
       glow?.update(t, catPos, glowOpts);
       finds.update(dt, t, catPos, camera.position, partners); // after the camera's move: the bookcase's fade hold
@@ -396,6 +400,7 @@ export function createHouseLife(scene, house, {
     night, // beauty pass 10: the picture page forces the star and the mouse through it
     tales, // beauty pass 9: the picture page sets the jigsaw's pieces through it
     festive, // beauty pass 11: the picture page plays the carol through it
+    nooks, // beauty pass 13: the picture page sends the plane and the shy friend through it
     wonder, // beauty pass 12: the picture page sends the sunbeam and the spider through it
     beds, // beauty pass 12
     dispose() {

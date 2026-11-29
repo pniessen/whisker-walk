@@ -11,6 +11,7 @@
 // Reduced motion: the sounds only. Lite: fewer points. The bare rung hides Points in one place (render/baregate.js). No random number (a hash of a counter) and no clock of its own (summed dt).
 // Where things are comes from the plan's own rows (houseplan.js): nothing is invented, nothing is drawn.
 // Pass 12 (housewonder.js) adds a second run of FIXED slots (VX.wonder, `voice.wonder`) that its owner moves each frame: the wonder room's mobile, toys, ceiling stars and fairy lights, and the attic window's web and beam.
+// Pass 13 (housenooks.js) adds a third run (VX.nooks, `voice.nooks`): the fish tank's fish and bubbles, the bath's soap bubbles, the library's bookworm, the hall's paper plane and the cellar's shy friend.
 // Pass 10 lends the pool out (emit, glints, puff, facing) to housenight.js (a mouse along the skirting) and houseseasons.js (a sparkle when a jigsaw piece goes in).
 // =============================================================================
 import * as THREE from 'three';
@@ -19,7 +20,7 @@ import { bus } from '../events.js';
 import { HOUSE_FURNITURE, HOUSE_LAMPS, HOUSE_WINDOWS, HOUSE_ROOMS } from './houseplan.js';
 
 const TAU = Math.PI * 2;
-export const VX = Object.freeze({ gap: 1.5, n: Object.freeze({ high: 56, low: 36, lite: 22 }), fixed: Object.freeze({ high: 90, low: 72, lite: 48 }), wonder: Object.freeze({ high: 96, low: 66, lite: 38 }), scale: Object.freeze({ high: 1, low: 0.7, lite: 0.5 }), reach: 13, seatR: 0.85 });
+export const VX = Object.freeze({ gap: 1.5, n: Object.freeze({ high: 56, low: 36, lite: 22 }), fixed: Object.freeze({ high: 90, low: 72, lite: 48 }), wonder: Object.freeze({ high: 96, low: 66, lite: 38 }), nooks: Object.freeze({ high: 32, low: 24, lite: 12 }), scale: Object.freeze({ high: 1, low: 0.7, lite: 0.5 }), reach: 13, seatR: 0.85 });
 const SALT = 0x48a8;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const DUST = [0.93, 0.84, 0.68], HAZE = [0.95, 0.88, 0.72], GOLD = [1, 0.84, 0.46], PALE = [1, 0.95, 0.8], WOOD = [0.5, 0.38, 0.27];
@@ -61,9 +62,10 @@ const CLOCK_TUNE = Object.freeze([[392, 0], [330, 0.75]].map(([freq, at]) => Obj
 export function createHouseVoice({ scene = null, audio = null, reducedMotion = false, lite = false, low = false } = {}) {
   const rung = lite ? 'lite' : low ? 'low' : 'high'; const K = VX.scale[rung]; const N = VX.n[rung]; const motion = !reducedMotion;
   // beauty pass 11: F more slots at the end of the same pool stand still for the festive evenings (housefest.js fills them once; they are never taken by the rotating head)
-  const F = VX.fixed[rung]; const W = VX.wonder[rung]; const NT = N + F + W;
+  const F = VX.fixed[rung]; const W = VX.wonder[rung]; const NK = VX.nooks[rung]; const NT = N + F + W + NK;
   const fixed = Array.from({ length: F }, () => ({ on: 0, g: 0, x: 0, y: 0, z: 0, size: 0.1, rgb: PALE, fl: 0, fw: 6, ph: 0 }));
   const wonder = Array.from({ length: W }, () => ({ on: 0, g: 0, x: 0, y: 0, z: 0, size: 0.1, rgb: PALE, fl: 0, fw: 6, ph: 0 })); // pass 12: moved each frame by housewonder.js
+  const nooks = Array.from({ length: NK }, () => ({ on: 0, g: 0, x: 0, y: 0, z: 0, size: 0.1, rgb: PALE, fl: 0, fw: 6, ph: 0 })); // pass 13: moved each frame by housenooks.js
   const pos = new Float32Array(NT * 3); const col = new Float32Array(NT * 4); const size = new Float32Array(NT);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
@@ -184,7 +186,7 @@ export function createHouseVoice({ scene = null, audio = null, reducedMotion = f
     step(dt, cat, session, fwd);
     let any = false;
     for (let i = 0; i < NT; i++) {
-      if (i < N) at(i, _o); else fixedAt(i < N + F ? fixed[i - N] : wonder[i - N - F], _o);
+      if (i < N) at(i, _o); else fixedAt(i < N + F ? fixed[i - N] : i < N + F + W ? wonder[i - N - F] : nooks[i - N - F - W], _o);
       const a = _o.a > 0.004;
       if (a) { any = true; pos[i * 3] = _o.x; pos[i * 3 + 1] = _o.y; pos[i * 3 + 2] = _o.z; col[i * 4] = _o.rgb[0]; col[i * 4 + 1] = _o.rgb[1]; col[i * 4 + 2] = _o.rgb[2]; col[i * 4 + 3] = _o.a; }
       size[i] = a ? _o.size : 0;
@@ -195,5 +197,5 @@ export function createHouseVoice({ scene = null, audio = null, reducedMotion = f
   function dispose() { if (disposed) return; disposed = true; offs.forEach((o) => o?.()); scene?.remove(points); geo.dispose(); mat.dispose(); dot?.dispose?.(); }
   // beauty pass 10 (housenight.js, housetales): the same pool lends a few points to the night's small life (a mouse, a sparkle at the jigsaw). `emit(life, o)` takes one point (`hold`: s after which it stops moving); nothing is allocated.
   const emit = (life, o) => { if (disposed) return null; return take(life, o); };
-  return { update, dispose, step, at, live, ps, queue, fixed, wonder, state: st, points, emit, glints, puff, get facing() { return c; }, meow() { st.meowed = true; }, land() { st.landed = true; }, get size() { return N; } };
+  return { update, dispose, step, at, live, ps, queue, fixed, wonder, nooks, state: st, points, emit, glints, puff, get facing() { return c; }, meow() { st.meowed = true; }, land() { st.landed = true; }, get size() { return N; } };
 }

@@ -127,13 +127,13 @@ export function wonderPlan(rung = 0) {
   const M = WONDER.mobile;
   add('mobile', 0, M.x, M.y + 0.05, M.z, 1.3, lin([1, 0.85, 0.55]), 0.12, 0.1, 1.2); add('mobile', 1, M.x, M.y + 0.02, M.z, 0.2, lin([0.9, 0.75, 0.3]), 1);
   for (let i = 0; i < 3; i++) add('string', i, M.x, M.y + 0.2 + 0.16 * i, M.z, 0.1, lin([0.8, 0.65, 0.3]), 0.9);
-  for (let i = 0; i < 5; i++) add('charm', i, M.x, M.y - 0.2, M.z, 0.62, CHARM[i], 1, 0.15, 3 + i);
+  for (let i = 0; i < 5; i++) add('charm', i, M.x, M.y - 0.2, M.z, 0.95, CHARM[i], 1, 0.15, 3 + i); // pass 13: charms bigger, so the mobile reads from the play camera
   WONDER.toys.forEach((t, i) => { add('toy', i, t.x, ATTIC + 0.1, t.z, 0.85, TOYC[t.id], 1); add('shine', i, t.x, ATTIC + 0.18, t.z, 0.3, WHITE, 0.85); });
   const ns = COUNTS.stars[rung];
   for (let i = 0; i < ns; i++) {
     const north = i % 3 !== 2, u = hash01(i, 1, SALT), v = hash01(i, 2, SALT);
     const x = north ? 41.8 + 9.6 * ((i * 0.381966 + 0.5 * u) % 1) : 51.72, z = north ? -13.9 : -13.2 + 8.2 * ((i * 0.618 + 0.4 * u) % 1);
-    add('star', i, x, ATTIC + 1.45 + 0.9 * v, z, 0.42 + 0.3 * u, MINT, 1, 0.55, 2 + 4 * hash01(i, 3, SALT));
+    add('star', i, x, ATTIC + 1.45 + 0.9 * v, z, 0.62 + 0.4 * u, MINT, 1, 0.55, 2 + 4 * hash01(i, 3, SALT));
   }
   add('moon', 0, 49.4, ATTIC + 2.0, -13.9, 1.8, CREAM, 0.34, 0.1, 1.5); add('moon', 1, 49.4, ATTIC + 2.0, -13.9, 0.85, CREAM, 1); add('moon', 2, 49.3, ATTIC + 2.04, -13.9, 0.3, lin([1, 1, 0.9]), 0.9);
   const nf = COUNTS.fairy[rung];
@@ -144,7 +144,7 @@ export function wonderPlan(rung = 0) {
     const a = (s / sp) * TAU + 0.26, rr = r * (W.r * 0.95 / (rung === 0 ? 3 : 2));
     add('web', s * 3 + r, W.x, W.y + Math.sin(a) * rr, W.z + Math.cos(a) * rr, 0.12, SILK, 0.5);
   }
-  if (COUNTS.spider[rung]) { add('body', 0, W.x, W.y, W.z, 0.52, BROWN, 1); add('eye', 0, W.x, W.y, W.z, 0.17, WHITE, 1); add('eye', 1, W.x, W.y, W.z, 0.17, WHITE, 1); add('leg', 0, W.x, W.y, W.z, 0.1, BROWN, 1); add('leg', 1, W.x, W.y, W.z, 0.1, BROWN, 1); add('thread', 0, W.x, W.y, W.z, 0.07, SILK, 0.8); add('thread', 1, W.x, W.y, W.z, 0.07, SILK, 0.8); }
+  if (COUNTS.spider[rung]) { add('body', 0, W.x, W.y, W.z, 0.8, BROWN, 1); add('eye', 0, W.x, W.y, W.z, 0.24, WHITE, 1); add('eye', 1, W.x, W.y, W.z, 0.24, WHITE, 1); add('leg', 0, W.x, W.y, W.z, 0.16, BROWN, 1); add('leg', 1, W.x, W.y, W.z, 0.16, BROWN, 1); add('thread', 0, W.x, W.y, W.z, 0.07, SILK, 0.8); add('thread', 1, W.x, W.y, W.z, 0.07, SILK, 0.8); }
   for (let i = 0; i < COUNTS.beam[rung]; i++) add('beam', i, W.x, W.y, W.z, 1.3, SUN, 0.14);
   for (let i = 0; i < COUNTS.dew[rung]; i++) add('dew', i, W.x, W.y, W.z, 0.26, WHITE, 0.9, 0.8, 7 + 1.7 * i);
   return out;

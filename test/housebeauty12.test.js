@@ -33,7 +33,7 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 10, 21], [12, 2026, 11, 24], [22, 
       const { w } = mk({ low: rung === 1, lite: rung === 2 }); expect(w.state.placed).toBeLessThanOrEqual(VX.wonder[name]); expect(w.state.placed).toBeGreaterThanOrEqual(Math.min(plan.length, VX.wonder[name]) - 0);
     }
     expect(wonderPlan(0).length).toBeLessThanOrEqual(VX.wonder.high);
-    const { voice, w } = mk(); w.update(0.1, inRoom); expect(voice.points.geometry.attributes.position.count).toBe(VX.n.high + VX.fixed.high + VX.wonder.high);
+    const { voice, w } = mk(); w.update(0.1, inRoom); expect(voice.points.geometry.attributes.position.count).toBe(VX.n.high + VX.fixed.high + VX.wonder.high + VX.nooks.high);
     voice.update(0.1, inRoom, null, null); expect(voice.points.visible).toBe(true); voice.dispose();
   });
 
