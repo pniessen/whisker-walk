@@ -11,7 +11,7 @@ const P = L.PEA, at = (w, k) => w.get(L.PEA_AT + k);
 
 describe('pass 47 peacock', () => {
   it('keeps the frame: still 26 dots', () => {
-    expect(L.PEA_END).toBe(L.LIVING_COUNT); expect(L.PEA_DOTS).toBe(26);
+    expect(L.PEA_END).toBeLessThanOrEqual(L.LIVING_COUNT); expect(L.PEA_DOTS).toBe(26);
   });
   it('lowered: a drooping curve of 6 dots then 3 big teal eyespots at the end', () => {
     const w = collect(mk(), P.up - 1), body = at(w, 0)[0];
