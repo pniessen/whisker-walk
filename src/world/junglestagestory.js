@@ -9,6 +9,7 @@ import { drawBeauty4 } from './junglebeauty4.js';
 import { drawBeauty12, createJungleAfterRain } from './junglebeauty12.js';
 import { createJungleVisitors } from './junglebeauty13.js';
 import { createRoomBeds } from './junglebeauty15.js';
+import { createSmallSounds } from './junglebeauty16.js';
 import { dayAt } from './junglereact.js';
 
 Object.assign(ST, {
@@ -21,7 +22,8 @@ Object.assign(ST, {
       const three = createJungleAfterRain({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion, frogs: two.crit?.frogs ?? [], sing: two.sing }); // pass 12: the leaves let go of the shower, the frogs answer
       const four = createJungleVisitors({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion, date: ctx.date ?? null, quarter: ctx.quarter ?? null, frogs: two.crit?.frogs ?? [], sing: two.sing, voice: two.voice, now: ctx.now ?? null, holidayDecor: ctx.holidayDecor ?? 'auto', seed: ctx.roomSeed ?? ctx.visits ?? 0 }); // pass 14 adds the festive evening, her voice answered and the rare night chorus to pass 13: the season, the day's visitors, the rainbow on the bridge, the frog chorus
       const five = createRoomBeds(ctx.audio ?? null, { voice: two.voice, dayAt }); // pass 15: the sound beds that follow her and the lodge's small sounds (the rooms' drawing is pass 13's Points)
-      return { one, two, three, four, five, update(dt, t, catPos, rain, camera, session) { one.update(dt, t, catPos, rain); two.update(dt, t, catPos, rain, camera, session); three.update(dt, t, catPos, rain, camera); four.update(dt, t, catPos, rain, camera, three.state.active); five.update(dt, t, catPos, rain); }, dispose() { five.dispose(); four.dispose(); three.dispose(); two.dispose(); one.dispose(); } };
+      const six = createSmallSounds(ctx.audio ?? null, { voice: two.voice, beds: five, seed: ctx.roomSeed ?? ctx.visits ?? 0 }); // pass 16: the macaws' call and the dragonfly's wing-buzz, under pass 15's one ceiling (the drawing is pass 13's Points)
+      return { one, two, three, four, five, six, update(dt, t, catPos, rain, camera, session) { one.update(dt, t, catPos, rain); two.update(dt, t, catPos, rain, camera, session); three.update(dt, t, catPos, rain, camera); four.update(dt, t, catPos, rain, camera, three.state.active); five.update(dt, t, catPos, rain); six.update(dt, t, catPos, rain, dayAt(t)); }, dispose() { six.dispose(); five.dispose(); four.dispose(); three.dispose(); two.dispose(); one.dispose(); } };
     },
   }),
 });

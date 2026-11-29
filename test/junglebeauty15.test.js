@@ -77,23 +77,23 @@ describe('the rooms alive on the Points', () => {
     const room = (r) => { const n = attrs(make({ reducedMotion: true }).v).position.count; return { a: r.a.slice(0, n * 3), b: r.b.slice(0, n * 3) }; };
     expect(room(noon).a).toEqual(room(noon).b); expect(nine.a).toEqual(noon.a); expect(xmas.a).toEqual(noon.a);
   });
-  it('a dry parade day shows the lanterns at dusk and not by day; rain or none-day hides them; reduced motion stands still', () => {
+  it('a dry parade day shows the lanterns at dusk and not by day; a none-day hides them (rain only dims them, pass 16); reduced motion stands still', () => {
     const k = firstDay((kk, s) => R.paradeDay(kk, s)); const kn = firstDay((kk, s) => !R.paradeDay(kk, s));
     const on = make(); run(on.v, tOfDay(k, 0.8), 6); expect(slots(on.v, 18).length).toBeGreaterThan(2); expect(slots(on.v, 9).length).toBeGreaterThan(2);
     const day = make(); run(day.v, tOfDay(k, 0.42), 6); const dayLan = slots(day.v, 18).filter((i) => attrs(day.v).position.array[i * 3 + 1] > -10).length; expect(dayLan).toBe(0);
-    const wet = make(); run(wet.v, tOfDay(k, 0.84), 6, 1); expect(slots(wet.v, 18).length).toBe(0);
+    const wet = make(); run(wet.v, tOfDay(k, 0.84), 6, 1); expect(slots(wet.v, 18).length).toBeGreaterThan(2); /* pass 16: a shower only dims the parade */
     const no = make(); run(no.v, tOfDay(kn, 0.84), 6); expect(slots(no.v, 18).length).toBe(0);
     const r = make({ reducedMotion: true }); run(r.v, tOfDay(k, 0.8), 2); const a = [...attrs(r.v).position.array]; run(r.v, tOfDay(k, 0.8) + 2, 5); expect([...attrs(r.v).position.array]).toEqual(a); expect(slots(r.v, 18).length).toBeGreaterThan(2);
     for (const m of [on, day, wet, no, r]) m.v.dispose();
   });
-  it('the sloth: on a sloth day it climbs down over a minute, rests low, is gone by evening; none on other days or in rain', () => {
+  it('the sloth: on a sloth day it climbs down over a minute, rests low, is gone by evening; none on other days; in rain it shows dimmer', () => {
     const k = firstDay((kk, s) => R.slothDay(kk, s)); const kn = firstDay((kk, s) => !R.slothDay(kk, s));
     const m = make(); const y = (t) => { run(m.v, t, 1.2); const i = slots(m.v, R.CELL15.sloth)[0]; return i === undefined ? null : attrs(m.v).position.array[i * 3 + 1]; };
     const a = y(tOfDay(k, 0.325)); const b = y(tOfDay(k, 0.325) + 30); const c = y(tOfDay(k, 0.325) + 70);
     expect(a).not.toBe(null); expect(b).not.toBe(null); expect(c).not.toBe(null); expect(a).toBeGreaterThan(b); expect(b).toBeGreaterThan(c);
     expect(y(tOfDay(k, 0.8))).toBe(null);
     const n = make(); run(n.v, tOfDay(kn, 0.4), 3); expect(slots(n.v, R.CELL15.sloth).length).toBe(0);
-    const w = make(); run(w.v, tOfDay(k, 0.4), 3, 1); expect(slots(w.v, R.CELL15.sloth).length).toBe(0);
+    const w = make(); run(w.v, tOfDay(k, 0.4), 3, 1); expect(slots(w.v, R.CELL15.sloth).length).toBe(1); /* pass 16: a shower only dims the sloth */
     const s = make({ reducedMotion: true }); run(s.v, tOfDay(k, 0.4), 2); expect(slots(s.v, R.CELL15.sloth).length).toBe(1); const p0 = attrs(s.v).position.array[slots(s.v, R.CELL15.sloth)[0] * 3 + 1]; run(s.v, tOfDay(k, 0.4) + 2, 20); expect(attrs(s.v).position.array[slots(s.v, R.CELL15.sloth)[0] * 3 + 1]).toBe(p0);
     for (const q of [m, n, w, s]) q.v.dispose();
   });
