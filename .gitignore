@@ -76,3 +76,4 @@ whisker-walk-backups/
 *.dump
 *.dump.age
 *.dump.gpg
+*.dump.enc

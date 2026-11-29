@@ -68,3 +68,36 @@ describe('the recovery docs', () => {
     for (const p of ['backups/', '*.dump', '*.dump.age', '*.dump.gpg']) expect(g).toContain(p);
   });
 });
+
+describe('scripts/backup-cloud.sh with only openssl to encrypt (no age, no gpg)', () => {
+  const real = (t) => ['/usr/bin', '/bin'].map((d) => `${d}/${t}`).find((f) => existsSync(f)) || spawnSync('bash', ['-c', `command -v ${t}`], { encoding: 'utf8' }).stdout.trim();
+  const hasOpenssl = !!real('openssl');
+
+  it.runIf(hasOpenssl)('encrypts the dump, removes the plaintext, and the passphrase decrypts it', () => {
+    const bin = mkdtempSync(join(tmpdir(), 'fakebin-'));
+    for (const t of ['bash', 'sh', 'date', 'mkdir', 'rm', 'chmod', 'wc', 'tr', 'git', 'env', 'dirname', 'basename', 'openssl']) {
+      const p = real(t);
+      if (p) spawnSync('ln', ['-s', p, join(bin, t)]);
+    }
+    writeFileSync(join(bin, 'pg_dump'), '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = "--file" ] && { echo "pretend-dump-contents" > "$2"; }; shift; done\n');
+    chmodSync(join(bin, 'pg_dump'), 0o755);
+    const out = mkdtempSync(join(tmpdir(), 'bk-'));
+    const r = spawnSync('/bin/bash', [script], { env: { PATH: bin, HOME: out, BACKUP_DIR: out, SUPABASE_DB_URL: 'postgresql://u:secret-pw@h/db', BACKUP_PASSPHRASE: 'correct horse' }, encoding: 'utf8' });
+    expect(r.status, r.stderr).toBe(0);
+    const files = readdirSync(out);
+    const enc = files.find((f) => f.endsWith('.dump.enc'));
+    expect(enc).toBeTruthy();
+    expect(files.filter((f) => f.endsWith('.dump'))).toEqual([]); // no plaintext left behind
+    expect(readFileSync(join(out, enc)).includes('pretend-dump-contents')).toBe(false); // really encrypted
+    expect(r.stderr + r.stdout).not.toContain('secret-pw');
+    expect(r.stderr + r.stdout).not.toContain('correct horse');
+    const dec = spawnSync(real('openssl'), ['enc', '-d', '-aes-256-cbc', '-pbkdf2', '-iter', '600000', '-pass', 'pass:correct horse', '-in', join(out, enc)], { encoding: 'utf8' });
+    expect(dec.stdout.trim()).toBe('pretend-dump-contents');
+    const bad = spawnSync(real('openssl'), ['enc', '-d', '-aes-256-cbc', '-pbkdf2', '-iter', '600000', '-pass', 'pass:wrong', '-in', join(out, enc)], { encoding: 'utf8' });
+    expect(bad.status).not.toBe(0); // the wrong passphrase does not decrypt it
+  });
+
+  it('git ignores the .enc dumps too', () => {
+    expect(read('.gitignore')).toContain('*.dump.enc');
+  });
+});

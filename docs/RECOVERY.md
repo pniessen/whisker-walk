@@ -32,14 +32,15 @@ That covers "someone ran a bad query yesterday". It does **not** cover: the proj
 
 ```
 scripts/backup-cloud.sh --check                       # which tools you have (connects to nothing)
-SUPABASE_DB_URL='postgresql://postgres:...@db.<ref>.supabase.co:5432/postgres' \
-AGE_RECIPIENT=age1...  scripts/backup-cloud.sh        # or have gpg and it will ask for a passphrase
+read -rs SUPABASE_DB_URL; export SUPABASE_DB_URL      # paste the connection string; nothing is echoed or saved in history
+scripts/backup-cloud.sh                               # asks for a passphrase (openssl, built into macOS)
+# or: AGE_RECIPIENT=age1... scripts/backup-cloud.sh   (an age key, if you use age); gpg is used if present and neither is set
 ```
 
 - The connection string is the **database password URL** (dashboard > Project settings > Database > Connection string). It is a secret. Not the anon key: that one is public and cannot read these tables.
-- You need `pg_dump` **17 or newer** (the project is on Postgres 17) and `age` or `gpg`.
+- You need `pg_dump` **17 or newer** (the project is on Postgres 17). Encryption needs nothing extra: the script uses `openssl`, which macOS has (`--check` confirms it supports the passphrase mode). `pg_dump` is the only thing to install, and a language package manager such as `uv` or `pip` will not give you it: the easy ways are [Postgres.app](https://postgresapp.com) (add `/Applications/Postgres.app/Contents/Versions/17/bin` to `PATH`), Homebrew's `postgresql@17`, or Docker's `postgres:17` image.
 - It dumps the `public` schema (tables and functions) and skips the throwaway rate-limit counters (`ww_rate`, `ww_counts`).
-- Store the result somewhere that is not this computer only (an encrypted drive, a password manager's file storage). Keep the passphrase or `age` key separately from the dump.
+- Store the result somewhere that is not this computer only (an encrypted drive, a password manager's file storage). Keep the passphrase (or `age` key) in a password manager, separate from the dump. A forgotten passphrase means an unreadable backup.
 - How often: monthly is plenty for a game this size, and before any migration you apply by hand.
 
 ## Restore, three ways (smallest first)
@@ -48,7 +49,7 @@ AGE_RECIPIENT=age1...  scripts/backup-cloud.sh        # or have gpg and it will 
 2. **One table or a few rows:** restore the dump into a **scratch** project (below), then copy only what you need across with SQL (`insert ... select` through `dblink`, or export and import the rows). Do not restore over the live database.
 3. **The project is gone:** make a new project, then rebuild.
    1. Create the project (Postgres 17). Apply `supabase/migrations/0001` to `0008` in order in the SQL editor (the apply order, and the three-step v11 caveat, are in `supabase/README.md`; on a fresh project they can run as a batch).
-   2. Load the data: `pg_restore --no-owner --data-only --dbname "$NEW_DB_URL" <dump>` (decrypt first: `age -d -i key.txt file.age > file.dump` or `gpg -d file.gpg > file.dump`). If `ww_salt` or `ww_limits` complain about existing rows, the migrations seeded them: restore with `--disable-triggers` for those tables or skip them (`-T public.ww_salt -T public.ww_limits`), the defaults are fine.
+   2. Load the data: `pg_restore --no-owner --data-only --dbname "$NEW_DB_URL" <dump>` (decrypt first: `openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in file.dump.enc -out file.dump`, or `age -d -i key.txt file.age > file.dump`, or `gpg -d file.gpg > file.dump`). If `ww_salt` or `ww_limits` complain about existing rows, the migrations seeded them: restore with `--disable-triggers` for those tables or skip them (`-T public.ww_salt -T public.ww_limits`), the defaults are fine.
    3. Point the game at it: change the repository secrets `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (GitHub > Settings > Secrets and variables > Actions) and re-run `deploy.yml`. The URL is also what the Content-Security-Policy allows (docs/csp.md), so the build must be remade, not just the secret changed. The iOS app bundles its own copy: rebuild and reinstall it (ios/README.md).
    4. Update `.github/workflows/keepalive.yml`'s secrets the same way (it pings the project so the free tier never pauses; harmless on Pro but keep it correct).
 
