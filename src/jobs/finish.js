@@ -4,12 +4,13 @@
 import { phrase } from '../clanphrases.js';
 import { recordJobDone } from './jobsave.js';
 import './jobwords.js';
+import { jobText } from './jobtext.js';
 
 export const FINISH_SHOW_MS = 6000;
 
 // -> Promise<{ paid, first }>. `box` is the job box (jobbox.js): box.set(view | null).
 export async function finishJob({ log, progression, box, recipe, place, heading, stamps, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
-  const line = phrase(recipe.finish);
+  const line = jobText(recipe, 'finish');
   let paid = log.awardOnce('placejob', 'place-job', line) || 0;
   const { first } = recordJobDone(progression, recipe.id, place);
   if (first) paid += log.awardOnce('placejobfirst', 'place-job-first', phrase('job.first')) || 0;

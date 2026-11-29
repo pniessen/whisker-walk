@@ -86,6 +86,21 @@ describe('help ladder live', () => {
     r.live.apply(2, r.step, r.beacon);
     expect(r.session.autoTrot.left).toBe(1);
   });
+  it('a lower rung on the same step undoes rung 1 and 2 effects', () => {
+    const r = rig();
+    r.live.apply(1, r.step, r.beacon);
+    r.live.apply(0, r.step, r.beacon);
+    expect(r.pulses.at(-1)).toEqual(['b1', 0]);
+    expect(r.loud.at(-1)).toBe(1);
+    expect(r.session.autoTrot).toBeNull();
+  });
+  it('a lower rung (2 to 0) also drops the trot', () => {
+    const r = rig();
+    r.live.apply(2, r.step, r.beacon);
+    expect(r.session.autoTrot).not.toBeNull();
+    r.live.apply(0, r.step, r.beacon);
+    expect(r.session.autoTrot).toBeNull();
+  });
   it('needs the walk clock', () => {
     expect(() => createLadderLive({ session: {}, sparkle: {}, cues: {}, scent: {} })).toThrow(/clock/);
   });

@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { finishJob } from '../src/jobs/finish.js';
 import { LINES } from '../src/jobs/jobwords.js';
 import { addPhrases, phrase } from '../src/clanphrases.js';
+import { registerJobText, jobText } from '../src/jobs/jobtext.js';
 import { createDiscoveryLog, AWARDS } from '../src/discoveries.js';
 import { createProgression } from '../src/progression.js';
 import { bus } from '../src/events.js';
@@ -10,7 +11,9 @@ import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 
 addPhrases({ 'test.job.finish': 'All done, thank you!' });
-const recipe = { id: 'docks-lanterns', finish: 'test.job.finish' };
+const recipe = { id: 'docks-lanterns', premise: 'test.job.premise', finish: 'test.job.finish' };
+addPhrases({ 'test.job.premise': 'Lanterns are out.' });
+registerJobText({ 'test.job.finish': () => phrase('test.job.finish'), 'test.job.premise': () => phrase('test.job.premise') });
 
 function rig() {
   const progression = createProgression(memoryStorage());
@@ -53,6 +56,14 @@ describe('finishJob', () => {
     expect(r.progression.state.jobs.done['docks-lanterns']).toBe(1);
     expect(AWARDS.placejob).toBe(60);
     r.off();
+  });
+});
+
+describe('jobText', () => {
+  it('resolves premise and finish through the registered literals, and throws on an unknown id', () => {
+    expect(jobText(recipe, 'premise')).toBe('Lanterns are out.');
+    expect(jobText(recipe, 'finish')).toBe('All done, thank you!');
+    expect(() => jobText({ finish: 'nope.id' }, 'finish')).toThrow(/no job text/);
   });
 });
 

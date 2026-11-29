@@ -4,7 +4,10 @@ import * as THREE from 'three';
 
 const NEAR = 8, FAN_ALPHA = 0.18, FADE_RATE = 6, HEAD_Y = 1, LOOK_AHEAD = 5, CHIN_LIFT = 1.2, TELL_RATE = 8;
 
-export function createWatcherLive({ scene, watcher, actor, reduced = false, cues }) {
+const FAN_LIFT = 0.04; // metres above the ground the fan lies
+const LIFTED = (groundY, x, z) => (groundY ? groundY(x, z) : 0) + FAN_LIFT;
+
+export function createWatcherLive({ scene, watcher, actor, reduced = false, cues, groundY = null }) {
   const SEG = 14, r = watcher.depth, h = watcher.half;
   const pos = [0, 0, 0], idxs = [];
   for (let i = 0; i <= SEG; i++) {
@@ -22,7 +25,8 @@ export function createWatcherLive({ scene, watcher, actor, reduced = false, cues
   const cone = new THREE.Mesh(geo, mat);
   cone.castShadow = false; cone.receiveShadow = false;
   cone.userData.noMerge = true;
-  cone.position.set(watcher.at.x, 0.04, watcher.at.z);
+  const fanY = LIFTED(groundY, watcher.at.x, watcher.at.z); // the fan follows the ground under the watcher
+  cone.position.set(watcher.at.x, fanY, watcher.at.z);
   cone.renderOrder = 2;
   scene.add(cone);
 
@@ -38,12 +42,14 @@ export function createWatcherLive({ scene, watcher, actor, reduced = false, cues
     tellK = reduced ? goal : tellK + (goal - tellK) * Math.min(1, TELL_RATE * dt);
     target.set(watcher.at.x + Math.sin(yaw) * LOOK_AHEAD, HEAD_Y + CHIN_LIFT * tellK, watcher.at.z + Math.cos(yaw) * LOOK_AHEAD);
     actor.lookAt?.(target);
+    actor.faceTo?.(target); // the whole body turns to the cone's yaw
     cone.rotation.y = yaw;
 
     cat.x = catPos.x; cat.z = catPos.z; cat.high = !!catState.high; cat.stalking = !!catState.stalking;
     // the drawn fan is the real reach: it shrinks while the cat stalks, eased like the opacity
     const wantK = watcher.reach(cat) / watcher.depth;
-    scaleK = reduced ? wantK : scaleK + (wantK - scaleK) * Math.min(1, FADE_RATE * dt);
+    // grows at once (never smaller than the real reach), eases only the shrink
+    scaleK = reduced || wantK >= scaleK ? wantK : scaleK + (wantK - scaleK) * Math.min(1, FADE_RATE * dt);
     if (Math.abs(scaleK - wantK) < 0.002) scaleK = wantK;
     cone.scale.set(scaleK, 1, scaleK);
     const near = Math.hypot(cat.x - watcher.at.x, cat.z - watcher.at.z) <= NEAR;
@@ -61,7 +67,7 @@ export function createWatcherLive({ scene, watcher, actor, reduced = false, cues
     if (latched) return; // once per sighting
     latched = true;
     if (actor.act) actor.act('shoo');
-    cues?.play(actor.voice || 'call');
+    cues?.play(actor.voice || 'call', { x: watcher.at.x, y: fanY, z: watcher.at.z });
   }
 
   function dispose() {

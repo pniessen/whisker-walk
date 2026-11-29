@@ -75,6 +75,29 @@ describe('createCatActor', () => {
   });
   it('triangle count', () => { const a = createCatActor({}, {}); console.log('cat actor triangles', tris(a.group)); a.dispose(); });
 });
+describe('faceTo turns the whole body', () => {
+  it('cat, critter: a turn to yaw pi lands the group on it (reduced motion snaps, else eased)', () => {
+    for (const make of [createCatActor, (c, o) => createCritterActor(c, { ...o, type: 'mouse' })]) {
+      const snap = make({ reducedMotion: true }, { at: { x: 0, z: 0 } });
+      snap.faceTo({ x: 0, z: 5 }); // watcher yaw pi: the model faces -z, so facing +z is rotation 2pi = 0
+      snap.faceTo({ x: 0, z: -5 });
+      expect(Math.abs(Math.sin(snap.group.rotation.y / 2))).toBeLessThan(0.01);
+      snap.dispose();
+      const eased = make({}, { at: { x: 0, z: 0 } });
+      eased.faceTo({ x: 5, z: 0 });
+      for (let i = 0; i < 60; i++) eased.update(0.05);
+      expect(Math.abs(Math.sin((eased.group.rotation.y - (Math.atan2(5, 0) + Math.PI)) / 2))).toBeLessThan(0.01);
+      eased.dispose();
+    }
+  });
+  it('person: faceTo turns the group', () => {
+    const crowd = createPeopleKit({ camera: camera() });
+    const a = createPersonActor({ people: crowd, reducedMotion: true }, { kind: 'adult' });
+    a.faceTo({ x: 4, z: 0 });
+    expect(Math.abs(Math.sin((a.group.rotation.y - (Math.PI / 2 + Math.PI)) / 2))).toBeLessThan(0.01);
+    a.dispose(); crowd.dispose();
+  });
+});
 const wrapNear = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 0.01;
 
 describe('createPersonActor', () => {

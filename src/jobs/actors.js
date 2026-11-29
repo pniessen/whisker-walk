@@ -1,12 +1,12 @@
 // Job actors (THREE): characters and creatures that act out a job's story, on
 // the game's existing models. createCatActor (buildCat + animateCat + aimHead),
-// createPersonActor (the people kit's jointed figure) and createCritterActor
+// createPersonActor (the people factory's jointed figure) and createCritterActor
 // (the critter mesh builder behind createCritters). Lazy jobs chunk only.
 //
-// ctx = { scene?, people?, reducedMotion?, groundY?(x, z) }. `people` is the people kit
+// ctx = { scene?, people?, reducedMotion?, groundY?(x, z) }. `people` is the people factory
 // (createPeopleKit's result), or a function that makes one; the actor never
-// disposes a kit it was handed. Every actor:
-//   { group, voice, lookAt(p), walkTo(p, speed), sit(), call(), act(name), update(dt), dispose() }
+// disposes a factory it was handed. Every actor:
+//   { group, voice, lookAt(p), faceTo(p), walkTo(p, speed), sit(), call(), act(name), update(dt), dispose() }
 // No actor casts a shadow; every group is userData.noMerge. dispose() removes the
 // group from its parent and frees only the geometry and materials the actor made.
 import * as THREE from 'three';
@@ -62,7 +62,11 @@ function makeMotion(ctx, group, at) {
       if (Math.abs(dy) <= most) m.yawGoal = null;
     }
   };
-  m.faceTo = (x, z) => { m.yawGoal = yawTo(group.position.x, group.position.z, x, z); };
+  // turn the whole body to face (x, z): eased by step(); snapped under reduced motion
+  m.faceTo = (x, z) => {
+    m.yawGoal = yawTo(group.position.x, group.position.z, x, z);
+    if (ctx?.reducedMotion) { group.rotation.y = m.yawGoal; m.yawGoal = null; }
+  };
   return m;
 }
 
@@ -87,6 +91,7 @@ export function createCatActor(ctx, { breed = 'tabby', coat, scale = 1, at, yaw 
   const actor = {
     group, name, voice: 'mew',
     lookAt(p) { look = p ? { x: p.x, y: p.y ?? group.position.y + 0.35, z: p.z } : null; },
+    faceTo(p) { if (p) m.faceTo(p.x, p.z); },
     walkTo(p, speed = 1.5) { sitting = false; m.dest = { x: p.x, z: p.z }; m.speed = speed; },
     sit() { sitting = true; m.dest = null; },
     call() { callT = CALL; },
@@ -125,16 +130,16 @@ export function createCatActor(ctx, { breed = 'tabby', coat, scale = 1, at, yaw 
 // ---- the person ---------------------------------------------------------------------
 const _look = new THREE.Vector3();
 export function createPersonActor(ctx, { kind = 'adult', at, yaw = 0 } = {}) {
-  const kit = typeof ctx?.people === 'function' ? (ctx.people = ctx.people()) : ctx?.people;
-  if (!kit?.buildSpot) throw new Error('createPersonActor needs ctx.people (the people kit)');
+  const crowd = typeof ctx?.people === 'function' ? (ctx.people = ctx.people()) : ctx?.people;
+  if (!crowd?.buildSpot) throw new Error('createPersonActor needs ctx.people (the people factory)');
   const x = at?.x ?? 0, z = at?.z ?? 0;
-  const spot = kit.buildSpot({ x, z, kind });
+  const spot = crowd.buildSpot({ x, z, kind });
   // a child's spot is a pair: keep the child, let the grown-up go
   const person = kind === 'child' && spot.people[1] ? spot.people[1] : spot.people[0];
   for (const p of spot.people) {
     if (p === person) continue;
-    const i = kit.people.indexOf(p);
-    if (i >= 0) kit.people.splice(i, 1);
+    const i = crowd.people.indexOf(p);
+    if (i >= 0) crowd.people.splice(i, 1);
     p.dispose();
   }
   const group = new THREE.Group();
@@ -144,13 +149,14 @@ export function createPersonActor(ctx, { kind = 'adult', at, yaw = 0 } = {}) {
   prepare(group);
   const m = makeMotion(ctx, group, at);
   attach(ctx, group);
-  const gaze = kit.createGaze(person.look);
+  const gaze = crowd.createGaze(person.look);
   const spec = { mode: 'stand', t: 0, walked: 0, reducedMotion: !!ctx?.reducedMotion };
   const gazeOpts = { target: null, near: null, turnBody: false, reducedMotion: !!ctx?.reducedMotion };
   let t = 0, kneel = false, callT = 0, shooT = 0, look = null, disposed = false;
   const actor = {
     group, voice: 'call', person,
     lookAt(p) { look = p ? { x: p.x, y: p.y, z: p.z } : null; },
+    faceTo(p) { if (p) m.faceTo(p.x, p.z); },
     walkTo(p, speed = 1.2) { kneel = false; m.dest = { x: p.x, z: p.z }; m.speed = speed; },
     sit() { kneel = true; m.dest = null; },
     call() { callT = 1.8; },
@@ -169,20 +175,20 @@ export function createPersonActor(ctx, { kind = 'adult', at, yaw = 0 } = {}) {
       const walking = m.speedNow > 0;
       spec.mode = shooT > 0 || callT > 0 ? 'wave' : walking ? 'walk' : kneel ? 'kneel' : 'stand';
       spec.t = t; spec.walked = m.moved;
-      kit.pose(person, spec);
-      kit.applyPose(person, dt);
+      crowd.pose(person, spec);
+      crowd.applyPose(person, dt);
       // the stamp of a shoo: the figure drops a little, three times a second
       person.figure.position.y = shooT > 0 && !spec.reducedMotion ? -0.03 * Math.max(0, Math.sin(shooT * Math.PI * 6)) : 0;
       gazeOpts.target = look ? _look.set(look.x, look.y ?? group.position.y + person.look.height * 0.9, look.z) : null;
-      kit.stepGaze(person, gaze, dt, t, gazeOpts);
+      crowd.stepGaze(person, gaze, dt, t, gazeOpts);
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       group.parent?.remove(group);
-      const i = kit.people.indexOf(person);
-      if (i >= 0) kit.people.splice(i, 1);
-      person.dispose(); // its geometries and skeleton; the kit's shared material stays
+      const i = crowd.people.indexOf(person);
+      if (i >= 0) crowd.people.splice(i, 1);
+      person.dispose(); // its geometries and skeleton; the factory's shared material stays
     },
   };
   return actor;
@@ -201,6 +207,7 @@ export function createCritterActor(ctx, { type = 'mouse', at, yaw = 0 } = {}) {
   const actor = {
     group, type, voice: CRITTER_VOICE[type] ?? 'squeak',
     lookAt(p) { look = p ? { x: p.x, z: p.z } : null; if (look) m.faceTo(look.x, look.z); },
+    faceTo(p) { if (p) m.faceTo(p.x, p.z); },
     walkTo(p, speed = 1.2) { m.dest = { x: p.x, z: p.z }; m.speed = speed; },
     sit() { m.dest = null; },
     call() { callT = 0.8; },

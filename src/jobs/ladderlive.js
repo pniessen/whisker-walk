@@ -58,7 +58,7 @@ export function createLadderLive({ session, sparkle, cues, scent, seed = 1, cloc
         return;
       }
       if (r === rung && nextStep === step && nextBeacon === beacon) return;
-      if (nextStep !== step || nextBeacon !== beacon) undoRung12();
+      if (nextStep !== step || nextBeacon !== beacon || r < rung) undoRung12();
       step = nextStep ?? null;
       beacon = nextBeacon ?? null;
       rung = r;

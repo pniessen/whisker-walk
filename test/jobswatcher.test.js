@@ -150,6 +150,24 @@ describe('watcherlive', () => {
     live.spotted();
     expect(cues.play).toHaveBeenCalledTimes(2);
   });
+  it('the fan lies on the ground under the watcher', () => {
+    const { live } = setup({ groundY: () => 2 });
+    expect(live.cone.position.y).toBeCloseTo(2.04, 5);
+  });
+  it('the fan grows at once and eases only the shrink', () => {
+    const { live } = setup({ reduced: false });
+    for (let i = 0; i < 100; i++) live.update(0.05, { x: 2, z: 5 }, { stalking: true });
+    expect(live.cone.scale.x).toBeCloseTo(0.6, 2);
+    live.update(0.01, { x: 2, z: 5 }, {});
+    expect(live.cone.scale.x).toBeCloseTo(1, 5);
+  });
+  it('the body is driven to the cone yaw (faceTo gets the look target)', () => {
+    const faceTo = vi.fn();
+    const { live, watcher } = setup({ actor: { group: new THREE.Group(), lookAt: vi.fn(), faceTo } });
+    live.update(0.05, { x: 20, z: 20 }, {});
+    const p = faceTo.mock.calls.at(-1)[0];
+    expect(Math.atan2(p.x - watcher.at.x, p.z - watcher.at.z)).toBeCloseTo(live.cone.rotation.y, 5);
+  });
   it('eases the fan when not reduced', () => {
     const { live } = setup({ reduced: false });
     live.update(0.05, { x: 2, z: 5 }, {});
@@ -170,10 +188,10 @@ describe('watcherlive', () => {
     expect(maxY).toBeGreaterThan(minY + 0.5);
   });
   it('spotted plays the reaction once and one cue; no act() is fine', () => {
-    const { live, actor, cues } = setup();
+    const { live, actor, cues, watcher } = setup();
     expect(live.spotted()).toBeUndefined();
     expect(actor.act).toHaveBeenCalledWith('shoo'); expect(cues.play).toHaveBeenCalledTimes(1);
-    expect(cues.play).toHaveBeenCalledWith('call');
+    expect(cues.play).toHaveBeenCalledWith('call', { x: watcher.at.x, y: 0.04, z: watcher.at.z });
     const bare = { group: new THREE.Group(), lookAt() {} };
     const l2 = createWatcherLive({ scene: new THREE.Scene(), watcher: mk(), actor: bare, reduced: true });
     expect(() => l2.spotted()).not.toThrow();
