@@ -340,6 +340,13 @@ function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's 
       ln(E, 2.4, x + 11, 92, x + 17, 82); blob(() => g.ellipse(x - 11, 98, 9, 7, 0, 0, TAU), B, E, 2.4); blob(() => g.ellipse(x, 97, 5.5, 4.5, 0, 0, TAU), B, E, 2.2); blob(() => g.ellipse(x + 10, 95, 6, 5.5, 0, 0, TAU), B, E, 2.4);
       ln(E, 3, x + 12, 91, x + 14, 82); blob(() => g.ellipse(x + 9, 76, 12, 6, -0.35, 0, TAU), c, E, 2.4); ln(E, 1.4, x - 1, 80, x + 19, 72); }); };
   at(50, () => ants(0)); at(51, () => ants(1));
+  const beetle = (ph) => { // pass 33: a dung beetle (blue-black shell, pale rim) pushing a big round ball ahead of it, facing right; 52 and 53 swap the legs and turn the ball's marks
+    const E = '#14100c';
+    for (const d of [-12, -1, 10]) { const q = (d + ph * 7) % 2 ? 5 : -5; ln(E, 3.4, 36 + d, 90, 36 + d + q, 108); }
+    blob(() => g.arc(86, 76, 27, 0, TAU), '#7a5430', E, 3); const r = ph ? 0.9 : 0; for (const [a, d] of [[0.3, 15], [2.1, 12], [3.9, 17], [5.3, 9]]) dot(86 + Math.cos(a + r) * d, 76 + Math.sin(a + r) * d, 3.6, '#4a3018'); dot(78, 64, 5, '#9a7448');
+    blob(() => g.ellipse(36, 82, 24, 17, 0, 0, TAU), '#23304a', E, 3); ln('#8fa8d0', 2, 22, 72, 44, 70); blob(() => g.ellipse(58, 80, 8, 8.5, 0, 0, TAU), '#23304a', E, 3); ln(E, 2.6, 62, 90, 70, 100);
+    ln(E, 2.2, 36, 66, 36, 96); dot(63, 77, 1.8, '#f4ecc8'); };
+  at(52, () => beetle(0)); at(53, () => beetle(1));
 }
 function paintChair(g) {
   g.clearRect(0, 0, 96, 96);
