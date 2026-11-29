@@ -28,7 +28,7 @@ class FakeEl {
     return null;
   }
   setAttribute() {}
-  addEventListener() {}
+  addEventListener(e, f) { (this.on ??= {})[e] = f; }
   get offsetWidth() { return 0; }
 }
 
@@ -83,6 +83,7 @@ export function makeRig(start, { dom, recipe, scene, audio, ...extra }) {
     frame(dt = 0.1) { t += dt; job.update(dt, t, session.cat.position, null, session); },
     frames(n, dt = 0.1) { for (let i = 0; i < n; i++) r.frame(dt); },
     at(x, y, z) { session.cat.position.set(x, y, z); },
+    tapBox() { const el = dom.hudRoot.children.find((c) => c.classList.contains('hud-job')); el.on.click({}); }, // the job box's own tap
     hudCalls() { return Object.values(hud).reduce((n, f) => n + f.mock.calls.length, 0); } };
   return r;
 }

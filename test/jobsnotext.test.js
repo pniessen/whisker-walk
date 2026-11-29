@@ -18,8 +18,8 @@ const { jobText } = await import('../src/jobs/jobtext.js');
 const ROOT = new URL('../src/jobs/', import.meta.url).pathname;
 const files = (dir) => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? files(join(dir, n)) : n.endsWith('.js') ? [join(dir, n)] : []));
 const noComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
-const TEXT_SURFACES = ['hud.toast', 'setHint', 'setObjective', 'guide(', "'discovery'"];
-const ALLOWED = new Set(['finish.js', 'glimpselive.js']); // the finish says the one line; the glimpse shows the premise
+const TEXT_SURFACES = ['hud.toast', 'toast(', 'setHint', 'setObjective', 'guide(', "'discovery'", '"discovery"', '`discovery`', 'showDiscovery', 'innerText'];
+const ALLOWED = new Set(['finish.js', 'glimpselive.js', 'jobbox.js']); // the finish says the one line; the glimpse shows the premise
 
 describe('no text: static', () => {
   const all = files(ROOT);

@@ -122,7 +122,7 @@ describe('each kind completes with scripted facts', () => {
     const r = rig(withStep('search', { items: [{ x: 14, z: 4 }] })); toMiddle(r);
     r.player.speed = 3; r.at(14, 0, 4.5); r.frames(10);
     expect(r.job.run.index).toBe(1);
-    dom.press('KeyE'); r.frame();
+    r.job.ask(); r.frame();
     expect(r.job.run.index).toBe(2);
   });
 
@@ -148,6 +148,41 @@ describe('each kind completes with scripted facts', () => {
   });
 });
 
+describe('one press means interact near a target, ask elsewhere', () => {
+  for (const via of ['ask', 'tapBox']) {
+    it(`${via}: by an unfound search item it finds the item and lays no trail`, () => {
+      const r = rig(withStep('search', { items: [{ x: 14, z: 4 }] })); toMiddle(r);
+      r.player.speed = 3; r.at(14, 0, 4.5); r.frames(3);
+      via === 'ask' ? r.job.ask() : r.tapBox();
+      r.frame();
+      expect(r.job.run.index).toBe(2);
+      expect(r.session.scent.trailTo).not.toHaveBeenCalled();
+    });
+    it(`${via}: away from every target it is an ask and lays a trail`, () => {
+      const r = rig(withStep('search', { items: [{ x: 14, z: 4 }] })); toMiddle(r);
+      r.at(14, 0, -6); r.frame();
+      via === 'ask' ? r.job.ask() : r.tapBox();
+      expect(r.session.scent.trailTo).toHaveBeenCalledTimes(1);
+      expect(r.job.rung).toBe(3);
+      r.frame();
+      expect(r.job.run.index).toBe(1);
+    });
+  }
+  it('an interact leaves the ladder alone: the next far press is still the first ask', () => {
+    const r = rig(withStep('search', { items: [{ x: 14, z: 4 }, { x: 14, z: -20 }] })); toMiddle(r);
+    r.player.speed = 3; r.at(14, 0, 4.5); r.job.ask(); r.frame();
+    expect(r.job.rung).toBe(0);
+    r.at(14, 0, -6); r.job.ask();
+    expect(r.session.scent.trailTo).toHaveBeenCalledTimes(1);
+  });
+  it('repeat: a press by a point only counts once the order is shown; before that it is an ask', () => {
+    const r = rig(TEST_RECIPES.repeat); toMiddle(r);
+    const p = TEST_RECIPES.repeat.steps[1].points[0];
+    r.at(p.x, 0, p.z); r.frame(); r.job.ask();
+    expect(r.session.scent.trailTo).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('repeat', () => {
   const step = TEST_RECIPES.repeat.steps[1];
   const showSecs = step.order.length * (REPEAT.LIT + REPEAT.GAP) + REPEAT.PAUSE + 0.3;
@@ -161,7 +196,7 @@ describe('repeat', () => {
     r.frames(Math.ceil(showSecs / 0.1));
     expect(lit).toEqual(step.order); // each target in turn
     press(r, 0);
-    dom.press('KeyE'); r.at(step.points[2].x, 0, step.points[2].z); r.frame();
+    r.at(step.points[2].x, 0, step.points[2].z); r.job.ask(); r.frame();
     expect(r.job.run.index).toBe(1);
     press(r, 1);
     expect(r.job.run.index).toBe(2);
@@ -258,7 +293,7 @@ describe('follow, lead and hunt', () => {
     expect(r.job.run.index).toBe(2);
     r = rig(TEST_RECIPES.hunt); toMiddle(r);
     r.player.stalking = true; r.at(14.3, 0, 0); r.frame();
-    dom.press('KeyE'); r.frame();
+    r.job.ask(); r.frame();
     expect(r.job.run.index).toBe(2);
   });
 

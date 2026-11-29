@@ -15,7 +15,7 @@ import { createCueSounds } from './cuesound.js';
 import { createSparkle } from './sparkle.js';
 import { createLadderLive } from './ladderlive.js';
 import { createGlimpseLive } from './glimpselive.js';
-import { enterKind, updateKind, exitKind, resetKind } from './kindslive.js';
+import { enterKind, updateKind, exitKind, resetKind, canInteract } from './kindslive.js';
 import { phrase } from './tools.js';
 
 // ENDINGS[recipe.ending](ctx) -> { update(dt) -> true when over, dispose() } | null. A place registers its finish scenes here (2 to 4 s; a still pose when reduced).
@@ -196,6 +196,7 @@ function buildJob(ctx, undo) {
     recipe, run, premiseText, extrasLabel,
     ask() {
       if (disposed || !active || stepIndex < 0) return;
+      if (handle && canInteract(handle, session.cat.position)) { handle.keyHit = true; return; } // by a target the press is an interact, not an ask
       askCount += 1;
       clock.ask();
       topRung = Math.max(topRung, 3);

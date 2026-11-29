@@ -74,12 +74,16 @@ function applyAct(k, h, cue, step) {
   }
 }
 
-// ---- the interact key (E): the one input the job reads itself (search, repeat, hunt) -----------------
-function listenKey(h) {
-  const doc = globalThis.document;
-  if (!doc?.addEventListener) return;
-  h.keyFn = (e) => { if (e?.code === 'KeyE' && !e.repeat) h.keyHit = true; };
-  doc.addEventListener('keydown', h.keyFn);
+// ---- interact: one press means interact near a target, ask elsewhere -------------------------------------
+// live.js's ask() (the E key with no prompt, the pad button, a tap on the job box) calls this first. True: the press is the cat's interact
+// (h.keyHit, read on the next update) and the help ladder is left alone. False: it is a plain ask.
+export function canInteract(h, c) {
+  if (!h || !c) return false;
+  const near = (p, r) => Math.hypot(c.x - p.x, c.z - p.z) <= r;
+  if (h.kind === 'search') return h.step.items.some((p, n) => !h.s.found.has(n) && near(p, SEARCH.FOUND));
+  if (h.kind === 'repeat') return h.r.phase === 'play' && h.r.points.some((p) => near(p, REPEAT.TOUCH));
+  if (h.kind === 'hunt') return !!h.moverState && near(h.moverState, 1.2);
+  return false;
 }
 
 // ---- the part every kind shares ------------------------------------------------------------------
@@ -256,13 +260,11 @@ const repeat = {
 
 const none = { enter() {}, update() { return null; }, exit() {} };
 export const KINDS_LIVE = { listen: none, reach: none, wade: none, sneak: none, follow: none, lead: none, hunt: none, carry, search, repeat };
-const NEEDS_KEY = new Set(['search', 'repeat', 'hunt']);
 
 export function enterKind(k, step, i) {
-  const h = { kind: step.kind, step, i, k, all: [], actors: new Map(), lookers: [], pacers: [], timers: [], keyHit: false, keyFn: null, near: { x: 0, z: 0, running: false, stalking: false, pounced: false, interacted: false },
+  const h = { kind: step.kind, step, i, k, all: [], actors: new Map(), lookers: [], pacers: [], timers: [], keyHit: false, near: { x: 0, z: 0, running: false, stalking: false, pounced: false, interacted: false },
     watcher: null, watcherLive: null, mover: null, moverState: null, moverSpec: null, moverActor: null, handoffHandle: null, beacon: null };
   baseEnter(k, step, i, h);
-  if (NEEDS_KEY.has(step.kind) && !h.keyFn) listenKey(h);
   (KINDS_LIVE[step.kind] ?? none).enter(k, step, i, h);
   return h;
 }
@@ -284,8 +286,6 @@ export function resetKind(h) {
 
 export function exitKind(h, reason) {
   (KINDS_LIVE[h.kind] ?? none).exit(h, reason, h.k);
-  if (h.keyFn) globalThis.document?.removeEventListener?.('keydown', h.keyFn);
-  h.keyFn = null;
   h.k.sparkle.hide(h.beacon?.sparkleId);
   h.beacon?.cueHandle?.stop?.();
   h.handoffHandle?.stop?.();
