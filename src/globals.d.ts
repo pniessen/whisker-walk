@@ -10,6 +10,25 @@ declare global {
     querySelector<E extends HTMLElement = HTMLElement>(selectors: string): E | null;
     querySelectorAll<E extends HTMLElement = HTMLElement>(selectors: string): NodeListOf<E>;
   }
+
+  // Event handlers read `e.target.id`, `.closest(...)`, `.value` and the like straight off the click/input
+  // target, which the DOM lib types as the bare EventTarget. Every one of those targets is one of the game's own
+  // elements, so give EventTarget the element members the handlers use (all optional; no runtime effect).
+  interface EventTarget {
+    id?: string;
+    value?: any;
+    checked?: boolean;
+    disabled?: boolean;
+    dataset?: DOMStringMap;
+    classList?: DOMTokenList;
+    style?: CSSStyleDeclaration;
+    closest?(selectors: string): HTMLElement | null;
+    matches?(selectors: string): boolean;
+  }
+  interface Event { detail?: any }
+  // The form controls the panels build are queried as plain elements.
+  interface HTMLElement { value?: any; checked?: boolean; disabled?: boolean }
+  interface Window { webkit?: any }
 }
 
 // Code walks scene children and tests `.isMesh` before touching `.geometry` / `.material`.
