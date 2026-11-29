@@ -34,7 +34,7 @@ for (const when of [new Date(2026, 5, 15, 12, 0), new Date(2026, 5, 15, 22, 0), 
 
   it('adds no triangle, mesh or caster, and keeps one art Points of nineteen slots', () => {
     const r = measureWithLife(build); expect(r.whole.meshes).toBe(23); expect(r.whole.casters).toBe(1); expect(r.whole.triangles).toBe(60413);
-    const m = mk('high', false, 1, {}, 12.5); expect(art(m).geometry.attributes.aCell.count).toBe(19); expect(m.scene.children.length).toBe(5);
+    const m = mk('high', false, 1, {}, 12.5); expect(art(m).geometry.attributes.aCell.count).toBe(21); expect(m.scene.children.length).toBe(5);
   });
 
   it('two jars hang dim by day and light up (fireflies blinking) from dusk to night; one jar on lite', () => {
@@ -73,7 +73,7 @@ for (const when of [new Date(2026, 5, 15, 12, 0), new Date(2026, 5, 15, 22, 0), 
   });
 
   it('reduced motion hides every pass 20 slot at every hour', () => {
-    for (const h of [3, 6.5, 12.5, 19.5, 22]) { const m = mk('high', true, 1, {}, h); AT(m, 0, 30, 0.1, NEAR); for (let i = 12; i < 19; i++) expect(slot(m, i).a, `${h} h slot ${i}`).toBe(0); }
+    for (const h of [3, 6.5, 12.5, 19.5, 22]) { const m = mk('high', true, 1, {}, h); AT(m, 0, 30, 0.1, NEAR); for (let i = 12; i < 21; i++) expect(slot(m, i).a, `${h} h slot ${i}`).toBe(0); }
   });
 
   it('keeps its words honest, reads no clock, no DataTexture, no playTune, no literal Math.random', () => {
