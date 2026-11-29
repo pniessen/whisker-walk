@@ -1279,6 +1279,15 @@ function ymdToUTCms(ymd) {
 // homebase interpolates the name/breed into innerHTML, so every key/value
 // is type- and shape-checked here rather than trusted wholesale — a bad
 // name/breed is dropped (name) or coerced to a safe default (breed).
+// A pet name restored from a save is not trusted to have come through validPetName (net.js). Names typed in are only
+// letters, spaces and hyphens, so those pass through unchanged and so does any other harmless legacy name; the
+// characters that mean something in HTML are dropped, so a markup string cannot survive a load.
+/** @param {unknown} v @returns {string | null} */
+function sanitizePetName(v) {
+  if (typeof v !== 'string') return null;
+  return v.replace(/[<>&"'`/\\]/g, '').slice(0, 16);
+}
+
 /** @param {Untrusted} v @returns {Record<string, Friend>} */
 function sanitizeFriends(v) {
   if (!isPlainObject(v)) return {};
@@ -1456,7 +1465,7 @@ function sanitizeState(parsed) {
     lifetimePoints: asFiniteNonNeg(parsed.lifetimePoints, 0),
     bestWalk: asFiniteNonNeg(parsed.bestWalk, 0),
     friends: sanitizeFriends(parsed.friends),
-    petName: typeof parsed.petName === 'string' ? parsed.petName.slice(0, 16) : null,
+    petName: sanitizePetName(parsed.petName),
     journal: sanitizeJournal(parsed.journal),
     golden: sanitizeGolden(parsed.golden),
     streak: sanitizeStreak(parsed.streak),
