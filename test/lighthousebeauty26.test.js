@@ -23,7 +23,7 @@ describe('the pure rules', () => {
     const n = { g: 0, u: 0, f: 0 }; for (let i = 0; i < 600; i++) { if (geeseWalk(i)) n.g++; if (gullWalk(i)) n.u++; if (fishWalk(i)) n.f++; }
     expect(n.g).toBeGreaterThan(100); expect(n.g).toBeLessThan(200); expect(n.u).toBeGreaterThan(100); expect(n.u).toBeLessThan(200); expect(n.f).toBeGreaterThan(80); expect(n.f).toBeLessThan(160); expect(fishWalk(null)).toBe(false);
     expect(flockAt(0).e).toBe(0); expect(flockAt(45).e).toBe(1); expect(flockAt(D26.flockRound + 45).x).toBe(flockAt(45).x); expect(flockAt(60).x).toBeGreaterThan(flockAt(30).x);
-    expect(gooseSlot(0).dx + 0).toBe(0); expect(gooseSlot(0).dz + 0).toBe(0); expect(gooseSlot(1).dz).toBe(-gooseSlot(2).dz); expect(gooseSlot(3).dx).toBeLessThan(gooseSlot(1).dx);
+    expect(gooseSlot(0).dx + 0).toBe(0); expect(gooseSlot(0).dy + 0).toBe(0); expect(gooseSlot(1).dy).toBe(-gooseSlot(2).dy); expect(gooseSlot(3).dx).toBeLessThan(gooseSlot(1).dx);
     expect(gullAt(0).mode).toBe(1); expect(gullAt(10).mode).toBe(2); expect(gullAt(10).chip).toBe(1); expect(gullAt(16).mode).toBe(3); expect(gullAt(16).chip).toBe(2); expect(gullAt(30).mode).toBe(0); expect(gullAt(30).chip).toBe(0); expect(gullAt(3).x).toBeGreaterThan(gullAt(6).x);
     expect(fishAt(0, 0).u).toBe(0); expect(fishAt(1.1, 0).y).toBeGreaterThan(1.5); expect(fishAt(1.1, 0).y).toBeGreaterThan(fishAt(0.2, 0).y); expect(fishAt(10, 0).u).toBe(-1); expect(fishAt(0.1, 2).u).toBe(-1);
     for (let t = 0; t < 120; t += 0.5) for (const e of [flockAt(t).e, gullAt(t).e]) { expect(e).toBeGreaterThanOrEqual(0); expect(e).toBeLessThanOrEqual(1); }

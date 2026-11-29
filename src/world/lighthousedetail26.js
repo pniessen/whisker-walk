@@ -22,8 +22,8 @@ export const gullHour = (h) => span(h, 7, 18, 0.8);
 export const fishHour = (h) => span(h, 10, 16, 1);
 /** The flock's leader at walk second t: { x, e (0..1 seen) }, west to east, then gone for the rest of the round. Pure. */
 export const flockAt = (t) => { const r = (((t % D26.flockRound) + D26.flockRound) % D26.flockRound); return { x: -70 + r * 2.1, e: sst(r / 4) * sst((88 - r) / 4) }; };
-/** Goose k's place behind the leader: { dx, dz } (a V, pairs stepping back and out). Pure. */
-export const gooseSlot = (k) => { const n = Math.ceil(k / 2); return { dx: -1.9 * n, dz: (k % 2 ? 1 : -1) * 1.3 * n }; };
+/** Goose k's place behind the leader: { dx, dy, dz } (pass 27: a clear V as the sky shows it, the lead at the point and two even arms trailing up and down, pairs stepping back and out; no depth). Pure. */
+export const gooseSlot = (k) => { const n = Math.ceil(k / 2); return { dx: -2.1 * n, dy: (k % 2 ? 1 : -1) * 1.25 * n, dz: 0 }; };
 /** The gull at walk second t: { mode 0 away / 1 gliding in / 2 on the bench / 3 flying off, x, y (above the seat), chip 0 gone / 1 on the bench / 2 in its beak, e }. Pure. */
 export const gullAt = (t) => {
   const r = (((t % D26.gullRound) + D26.gullRound) % D26.gullRound); const bx = D26.benchX;
@@ -42,7 +42,7 @@ export function drawDetail26({ put, t, hour, motion, lite, wx, seed, gy, season,
   const gk = geeseHour(h24) * calm;
   if (q(geese, geeseWalk) && (geese === 'now' || season === 'spring' || season === 'autumn') && gk > 0.05) {
     const a = motion ? flockAt(t + 12) : { x: 20, e: 1 }; const e = a.e * gk;
-    if (e > 0.02) for (let k = 0; k < D26.flock; k++) { const s = gooseSlot(k); put(0, a.x + s.dx, D26.flockY + (motion ? 0.35 * Math.sin(t * 0.8 + k) : 0), D26.flockZ + s.dz, 3.6 * e, 0.3, 0.29, 0.28, motion && Math.sin(t * 3.2 + k * 0.8) < 0 ? KIND.gooseD : KIND.goose); }
+    if (e > 0.02) for (let k = 0; k < D26.flock; k++) { const s = gooseSlot(k); put(0, a.x + s.dx, D26.flockY + s.dy + (motion ? 0.3 * Math.sin(t * 0.8) : 0), D26.flockZ + s.dz, 3.6 * e, 0.3, 0.29, 0.28, motion && Math.sin(t * 3.2 + k * 0.8) < 0 ? KIND.gooseD : KIND.goose); }
   }
   // ---- THE GULL and the chip on the bench's end
   const lk = gullHour(h24) * calm;
