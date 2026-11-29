@@ -48,7 +48,7 @@ export function capBeds(levels) {
 }
 
 /** where each bed WANTS to be now, 0..1 (pure): her place, whether she is under the glass, the weather, the hour */
-export function targets(catPos, { under = false, raining = false, sun = 0, dusk = false, hour = 12, wind = 0 } = {}) {
+export function targets(catPos, { under = false, raining = false, sun = 0, dusk = false, hour = 12, wind = 0, can = null } = {}) {
   const h = Number.isFinite(hour) ? ((hour % 24) + 24) % 24 : 12;
   const day = !dusk && h >= 6.5 && h < 18;
   let bees = 0;
@@ -61,9 +61,11 @@ export function targets(catPos, { under = false, raining = false, sun = 0, dusk 
   if (!day || dusk) for (const [x, z] of CRICKET_SPOTS) crickets = Math.max(crickets, loudness(dist(catPos, x, z), EAR.crickets) * (raining ? 0.3 : 1));
   const drip = Math.min(1, loudness(dist(catPos, P.RAIN_BARREL.x, P.RAIN_BARREL.z), EAR.drip) * (raining ? 1.6 : 0.6));
   // pass 17: the can's drip by the potting bench (day or night, quieter in rain), and the breeze in the roof vents (under the glass, stronger with wind)
-  const can = loudness(dist(catPos, P.POTTING.canHome.x, P.POTTING.canHome.z), EAR.can) * (raining ? 0.4 : 0.8);
+  // (pass 19: it follows the can itself: handed its place and whether it hangs at its hook, the drip is heard only while the can is home, and from where it hangs)
+  const canAt = can && Number.isFinite(can.x) && Number.isFinite(can.z) ? can : { x: P.POTTING.canHome.x, z: P.POTTING.canHome.z, home: true };
+  const canLevel = canAt.home === false ? 0 : loudness(dist(catPos, canAt.x, canAt.z), EAR.can) * (raining ? 0.4 : 0.8);
   const vents = under ? Math.min(1, 0.35 + 0.65 * Math.max(0, Math.min(1, +wind || 0))) : 0;
-  return { bees, water, chime, creak, crickets, drip, can, vents };
+  return { bees, water, chime, creak, crickets, drip, can: canLevel, vents };
 }
 
 export function createBeds(audio, { hour = 12, dusk = false, reducedMotion = false } = {}) {

@@ -375,7 +375,7 @@ export function createGreenhouseLife(ctx) {
       const under = camera?.position ? P.underGlass(camera.position.x, camera.position.y, camera.position.z) : false;
       if (weather && camera?.position && under !== sheltered) { sheltered = under; weather.setSheltered(under); }
       sound?.update(dt, catPos, under, wx.state);
-      beds?.update(dt, catPos, { under, raining: !!weather?.isRaining?.(), sun: wx.state.sun, wind: wx.state.wind });
+      beds?.update(dt, catPos, { under, raining: !!weather?.isRaining?.(), sun: wx.state.sun, wind: wx.state.wind, can: { x: can.position.x, z: can.position.z, home: !held } });
       // the shy orchid and the cactus flower open with a small overshoot, and stay open the walk
       for (const pop of Object.values(pops)) {
         if (pop.at < 0 || !pop.mesh) continue;
