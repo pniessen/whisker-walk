@@ -64,7 +64,7 @@ describe('snowville beauty pass 19: the pictures in the Points', () => {
     const sp = S.SMALL19.crow.spots[0]; const { n } = mk(12); run(n, 0.1, 0.4, { x: 0, y: 0, z: 28 }); const y0 = A(n, 'position', slot(n, 'crow') * 3 + 1);
     let top = y0; let cell = 0; for (let t = 0.4; t < 1.6; t += 1 / 15) { n.step(1 / 15, t, { x: sp[0] - 1.5, y: 0, z: sp[1] - 1.5 }, null); if (A(n, 'aS', slot(n, 'crow')) > 0) { top = Math.max(top, A(n, 'position', slot(n, 'crow') * 3 + 1)); cell = Math.abs(A(n, 'aK', slot(n, 'crow'))); } }
     expect(top).toBeGreaterThan(y0 + 0.6); expect(cell).toBe(S.CROWFLY);
-    const kk = mk(12); run(kk.n, 1, 3); expect(shown(kk.n, 'kite', S.small19Count('high') - 2)).toBe(S.small19Count('high') - 2); expect(Math.abs(A(kk.n, 'aK', slot(kk.n, 'kite', 0)))).toBe(S.KITE);
+    const kk = mk(12); run(kk.n, 1, 3); expect(shown(kk.n, 'kite', S.small19Count('high') - 2)).toBe(S.small19Count('high') - 2); expect(S.SMALL19.kite.line).toBeGreaterThanOrEqual(16); expect(Math.abs(A(kk.n, 'aK', slot(kk.n, 'kite', 0)))).toBe(S.KITE);
     expect(A(kk.n, 'position', slot(kk.n, 'kite', 0) * 3 + 1)).toBeGreaterThan(P.snowY(S.SMALL19.kite.ax, S.SMALL19.kite.az) + 2);
   });
   it('the kite sways and its tail flicks over time', () => {
@@ -90,10 +90,10 @@ describe('snowville beauty pass 19: the pictures in the Points', () => {
 });
 
 describe('snowville beauty pass 19: the drawings and the sound', () => {
-  it('the cells are new and fit the atlas; the shader reads the wider atlas; drawing does not throw', () => {
+  it('the cells are new and fit the atlas; the shader reads the wider atlas; drawing does not throw', async () => {
     expect(S.CELLS).toBe(21); expect(S.CROW).toBeGreaterThanOrEqual(S18.CELLS); expect(S.KITE).toBeLessThan(S.CELLS);
     expect(() => { const g = new Proxy({}, { get: () => () => {}, set: () => true }); S.drawSmall19Cells(g); }).not.toThrow();
-    const { n } = mk(12); run(n, 1, 2); expect(n.points.material.map.image.width).toBe(64 * S.CELLS);
+    const { n } = mk(12); run(n, 1, 2); expect(n.points.material.map.image.width).toBe(64 * (await import('../src/world/snowvillesmall20.js')).CELLS);
   });
   it('the kah takes one chime voice under the cap and nothing without a real, unmuted audio object', () => {
     const ac = fakeAudio(); expect(S.crowKah(ac, 1)).toBe(true); expect(ac.log.osc).toBe(1); expect(S.crowKah({ isMuted: () => true, getContext: () => ac.ac }, 1)).toBe(false); expect(S.crowKah(null)).toBe(false); expect(S.crowKah({})).toBe(false);

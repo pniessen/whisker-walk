@@ -15,9 +15,9 @@ export const CROW = 18; export const CROWFLY = 19; export const KITE = 20; expor
 const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 export const SMALL19 = Object.freeze({
   crow: Object.freeze({ spots: Object.freeze([[9.2, 10.4], [10.6, 9.2], [9.2, 8.2]]), leg: 6.5, scare: 3.6, back: 7, size: 0.8, rise: 3.2, away: 4.2 }), // (the open snow east of the cocoa stall, clear of the drifts and the east cottage)
-  kite: Object.freeze({ ax: 10.5, az: -7.5, dx: -3.4, dz: -1.2, high: 0.82, size: 1.25, tail: 4, tailLite: 3, line: 9, lineLite: 5 }), // (anchor at the hill's foot; `high` is a share of the village fir's own height; the kite stands off the stake by dx, dz)
+  kite: Object.freeze({ ax: 10.5, az: -7.5, dx: -3.4, dz: -1.2, high: 0.82, size: 1.25, tail: 4, tailLite: 3, line: 18, lineLite: 10 }), // (anchor at the hill's foot; `high` is a share of the village fir's own height; the kite stands off the stake by dx, dz)
 });
-const BLACK = [0.03, 0.035, 0.08]; const RED = [0.66, 0.07, 0.09]; const CREAM = [0.62, 0.64, 0.78]; const LINE = [0.22, 0.26, 0.42]; const SHADE = [0.36, 0.48, 0.82];
+const BLACK = [0.03, 0.035, 0.08]; const RED = [0.66, 0.07, 0.09]; const CREAM = [0.62, 0.64, 0.78]; const LINE = [0.07, 0.09, 0.2]; const SHADE = [0.36, 0.48, 0.82];
 
 /** The crow `u` seconds into its rounds: { x, z, bob (0 .. 1 mid-stride), peck (0 .. 1 head down), spot, face (1 right, -1 left) }. Pure; still (its first spot) without motion. */
 export function crowAt(u, motion = true) {
@@ -88,7 +88,7 @@ export function createSmall19({ put, audio = null, rung = 'high', motion = true,
     const kx = KS.kx + sw * (1.1 * Math.sin(T * 0.55) + 0.4 * Math.sin(T * 1.3)); const kz = KS.kz + sw * 0.8 * Math.sin(T * 0.43 + 2); const ky = P.snowY(kx, kz) + KS.up + sw * (0.35 * Math.sin(T * 0.9 + 1) + 0.15 * Math.sin(T * 2.1));
     P_(ki, KITE * (motion && Math.sin(T * 0.55 + 0.5) < 0 ? -1 : 1), kx, ky, kz, rcol(RED, tone), day, K.size);
     for (let j = 0; j < nT; j++) { const w = sw * Math.sin(T * 2.4 - j * 1.1) * (0.12 + 0.08 * j); P_(ki + 1 + j, DOT, kx + w - 0.1 * j, ky - 0.78 - 0.38 * j, kz + w * 0.4, j % 2 ? rcol(CREAM, tone) : rcol(RED, tone), 0.95 * day, 0.3); }
-    for (let j = 0; j < nL; j++) { const f = (j + 1) / (nL + 1); const sag = sw ? 0.5 + 0.2 * Math.sin(T * 0.8) : 0.5; P_(ki + 1 + nT + j, DOT, ax + (kx - ax) * f, ay + (ky - 0.5 - ay) * f - sag * Math.sin(f * Math.PI), az + (kz - az) * f, rcol(LINE, tone), 0.9 * day, 0.22); }
+    for (let j = 0; j < nL; j++) { const f = (j + 1) / (nL + 1); const sag = sw ? 0.5 + 0.2 * Math.sin(T * 0.8) : 0.5; P_(ki + 1 + nT + j, DOT, ax + (kx - ax) * f, ay + (ky - 0.5 - ay) * f - sag * Math.sin(f * Math.PI), az + (kz - az) * f, rcol(LINE, tone), day, 0.3); }
     cnt('kite', ki, 1 + nT + nL); st.pos.kx = kx; st.pos.ky = ky; st.pos.kz = kz; st.pos.ax = ax; st.pos.ay = ay; st.pos.az = az;
     return 0;
   }
