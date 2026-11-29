@@ -86,7 +86,7 @@ export function stallDay(i, m, day, out = { porter: -1, loaded: false, crate: 0,
 }
 
 // the season's goods and which cell shows them
-export const CELLS = Object.freeze({ crate: 0, sack: 1, shutter: 2, porterA: 3, porterB: 4, kid: 5, kidCrouch: 6, kidWaveA: 7, kidWaveB: 8, shopA: 9, shopB: 10, bagA: 11, bagB: 12, haggle: 13, standBag: 14, pigeon: 15, pigeonWalk: 16, pigeonPeck: 17, cartA: 18, cartB: 19, tray: 20, bun: 21, note: 22, glow: 23, pumpkin: 24, bucket: 25, iceCream: 26, wreath: 27, coin: 29 });
+export const CELLS = Object.freeze({ crate: 0, sack: 1, shutter: 2, porterA: 3, porterB: 4, kid: 5, kidCrouch: 6, kidWaveA: 7, kidWaveB: 8, shopA: 9, shopB: 10, bagA: 11, bagB: 12, haggle: 13, standBag: 14, pigeon: 15, pigeonWalk: 16, pigeonPeck: 17, cartA: 18, cartB: 19, tray: 20, bun: 21, note: 22, glow: 23, pumpkin: 24, bucket: 25, iceCream: 26, wreath: 27, pigeonFly: 28, coin: 29, waveArc: 30 });
 export const SEASON_CELL = Object.freeze({ spring: CELLS.bucket, summer: CELLS.iceCream, autumn: CELLS.pumpkin, winter: CELLS.wreath });
 
 // ---- the sheet: 8 x 4 cells of 32 px, painted once with a few shapes each
@@ -130,6 +130,7 @@ function paintSheet(g) {
   at(CELLS.pigeon, () => pigeon(15, 0));
   at(CELLS.pigeonWalk, () => pigeon(16, 1.5));
   at(CELLS.pigeonPeck, () => pigeon(22, 0));
+  at(CELLS.pigeonFly, () => { pigeon(14, 0); g.fillStyle = '#a6aec0'; g.beginPath(); g.moveTo(13, 17); g.quadraticCurveTo(10, 5, 20, 2); g.quadraticCurveTo(21, 10, 19, 18); g.fill(); g.fillStyle = '#7e889e'; g.beginPath(); g.moveTo(18, 18); g.quadraticCurveTo(22, 8, 30, 8); g.quadraticCurveTo(26, 14, 23, 20); g.fill(); });
   const cart = (a) => () => {
     R('#8a5a30', 4, 12, 24, 9); R('#6a4220', 4, 12, 24, 2); R('#5a3a1c', 0, 15, 5, 2);
     E('#d8c8a0', 11, 10, 6, 5); E('#cdbd92', 20, 10, 6, 5);
@@ -144,6 +145,7 @@ function paintSheet(g) {
   at(CELLS.bucket, () => { R('#5a8a3a', 14, 8, 2, 12); R('#5a8a3a', 9, 10, 2, 10); R('#5a8a3a', 21, 9, 2, 11); E('#f06a9a', 10, 8, 4, 4); E('#f8d84a', 16, 6, 4, 4); E('#e84a4a', 22, 7, 4, 4); E('#ffffff', 16, 12, 3, 3); R('#6a8aa8', 7, 18, 18, 13); R('#8aaac8', 7, 18, 18, 2); R('#4a6a88', 7, 27, 18, 2); });
   at(CELLS.iceCream, () => { g.fillStyle = '#d8a860'; g.beginPath(); g.moveTo(9, 17); g.lineTo(23, 17); g.lineTo(16, 31); g.fill(); R('#b88840', 12, 20, 8, 1); E('#f4a0b8', 16, 12, 7.5, 5.5); E('#fff4d8', 16, 8, 6, 4.5); E('#d83a3a', 16, 3.5, 2, 2); });
   at(CELLS.wreath, () => { g.strokeStyle = '#2f6a3a'; g.lineWidth = 6; g.beginPath(); g.arc(16, 16, 10, 0, 6.3); g.stroke(); g.strokeStyle = '#4a8a4a'; g.lineWidth = 2; g.beginPath(); g.arc(16, 16, 11, 0.4, 5.6); g.stroke(); E('#d83a3a', 13, 7, 2, 2); E('#d83a3a', 21, 24, 2, 2); E('#d83a3a', 8, 20, 2, 2); R('#d83a3a', 12, 24, 3, 5); R('#d83a3a', 17, 24, 3, 5); E('#a82020', 16, 25, 2.5, 2.5); });
+  at(CELLS.waveArc, () => { g.lineCap = 'round'; g.strokeStyle = 'rgba(40,30,20,0.55)'; g.lineWidth = 4.2; g.beginPath(); g.arc(16, 18, 11, 3.6, 5.8); g.stroke(); g.beginPath(); g.arc(16, 18, 6.5, 3.8, 5.6); g.stroke(); g.strokeStyle = '#fff6c8'; g.lineWidth = 2.4; g.beginPath(); g.arc(16, 18, 11, 3.6, 5.8); g.stroke(); g.beginPath(); g.arc(16, 18, 6.5, 3.8, 5.6); g.stroke(); });
   at(CELLS.coin, () => { E('#e8b830', 16, 16, 5, 5); E('#fff0a0', 14, 14, 1.6, 1.6); });
 }
 
@@ -208,9 +210,11 @@ const CART = { period: 96, arrive: 12, unload: 12, leave: 11 };
 const TRAY = { period: 38, out: 1.6, stay: 8, back: 1.6 };
 const WAVE = { near: 3.6, far: 1.1, speed: 3.3, secs: 2.7, gap: 45, ease: 7 };
 const KID = { near: 3.4, secs: 2.6, gap: 30 };
-const PGN = { scare: 2.0, away: 1.9, speed: 1.1, back: 0.7, calm: 3.4 };
+const PGN = { scare: 2.0, away: 1.9, speed: 1.1, back: 0.7, calm: 3.4, flutter: 1.5, hear: 12 };
+const GLANCE = { near: 8, secs: 1.7, up: 0.32, turn: 0.8 };
 const BARS = { still: 2.2, near: 4.4, secs: 6, gap: 40 };
 const PI = Math.PI;
+const HAND = new THREE.Vector3(); // pass 12: scratch, the waving hand's place
 const LEFT = { up: [0.12, 0, -2.4], eat: [0.65, 0, -0.22], eatFore: [2.2, 0, 0] };
 
 // createRhythm(scene, area, { reducedMotion, tier, season, dusk, night, ground }) -> { points, update(...), state, dispose() } | null
@@ -246,7 +250,7 @@ export function createRhythm(scene, area, ctx = {}) {
   for (let j = 0; j < N.pigeon; j++) { const v = 0.85 + 0.25 * hash01(j, 7, RSALT); tintOf(I.pigeon + j, v, v, v + 0.05); }
 
   // the keepers (marketlive.js leaves each one's handle on area.keepers[id].live): their left arm, which the sneak game never touches
-  const keep = ORDER.map((s) => ({ s, rec: null, bones: null, rest: new Float32Array(9), w: 0, on: false, waveT: -1, lastWave: -999, eat: 0, grabbed: false }));
+  const keep = ORDER.map((s) => ({ s, rec: null, bones: null, rest: new Float32Array(9), w: 0, on: false, waveT: -1, lastWave: -999, eat: 0, grabbed: false, gl: -1, head: null, headOn: false, headRest: [0, 0, 0] }));
   const BONES = ['upperArmL', 'forearmL', 'handL'];
   function grab(k) {
     if (k.grabbed) return k.bones !== null;
@@ -257,6 +261,7 @@ export function createRhythm(scene, area, ctx = {}) {
     if (!b || !b.upperArmL || !b.forearmL) return false;
     k.rec = live;
     k.bones = [b.upperArmL, b.forearmL, b.handL ?? null];
+    k.head = b.head ?? null;
     return true;
   }
   const saveRest = (k) => { for (let q = 0; q < 3; q++) { const r = k.bones[q]?.rotation; if (r) { k.rest[q * 3] = r.x; k.rest[q * 3 + 1] = r.y; k.rest[q * 3 + 2] = r.z; } } k.on = true; };
@@ -270,9 +275,10 @@ export function createRhythm(scene, area, ctx = {}) {
   const busy = { crowd: 0, lull: 0, rush: 0 };
   const sd = { porter: -1, loaded: false, crate: 0, closed: 0, lamp: 0 };
   const kid = [{ t: -1, last: -999, ix: RIDX.flowers }, { t: -1, last: -999, ix: RIDX.fruit }];
-  const pg = Array.from({ length: N.pigeon }, (_, j) => ({ x: PIGEONS_AT.x + (hash01(j, 8, RSALT) - 0.5) * 2.2, z: PIGEONS_AT.z + (hash01(j, 9, RSALT) - 0.5) * 1.6, hx: 0, hz: 0, tx: 0, tz: 0, mode: 0, calm: 0, fx: 0 }));
+  const pg = Array.from({ length: N.pigeon }, (_, j) => ({ x: PIGEONS_AT.x + (hash01(j, 8, RSALT) - 0.5) * 2.2, z: PIGEONS_AT.z + (hash01(j, 9, RSALT) - 0.5) * 1.6, hx: 0, hz: 0, tx: 0, tz: 0, mode: 0, calm: 0, fx: 0, fl: 0 }));
   for (const p of pg) { p.hx = p.x; p.hz = p.z; p.tx = p.x; p.tz = p.z; }
   const bars = { t: -1, next: 8, still: 0, lx: 0, lz: 0, moved: false };
+  const glance = { n: 0 }; // pass 12: how many stallholders glanced up at her meow (the tests read it)
   let rx = 1; let rz = 0; // the camera's right, on the ground
   let gone = false;
 
@@ -365,11 +371,13 @@ export function createRhythm(scene, area, ctx = {}) {
         if (wave >= lunch && wave > 0) {
           const wv = Math.sin(t * 7);
           setBone(k, 0, LEFT.up[0], LEFT.up[1], LEFT.up[2], k.w);
-          setBone(k, 1, 0, 0, -(PI + LEFT.up[2] + 0.26 * wv), k.w);
+          setBone(k, 1, 0, 0, -(PI + LEFT.up[2] + 0.5 * wv), k.w); // pass 12: a wider wave, and two little arcs beside the hand that swing with it
+          const hb = k.bones[2] ?? k.bones[1];
+          if (typeof hb?.getWorldPosition === 'function') { hb.getWorldPosition(HAND); put(wI, HAND.x, HAND.y - 0.5, HAND.z, 0.6, CELLS.waveArc, 0.9 * k.w * ss(0.2, 0.6, k.w), wv > 0 ? 1 : 0); }
         } else {
           setBone(k, 0, LEFT.eat[0], LEFT.eat[1], LEFT.eat[2], k.w);
           setBone(k, 1, LEFT.eatFore[0], LEFT.eatFore[1], LEFT.eatFore[2], k.w);
-          put(wI, p.x + fxs * 0.24, (k.rec.group.position.y) + 1.38, p.z + fzs * 0.24, 0.3, CELLS.bun, k.w);
+          put(wI, p.x + fxs * 0.24, (k.rec.group.position.y) + 1.34, p.z + fzs * 0.26, 0.42, CELLS.bun, k.w); // pass 12: the bun 0.42 m, so it reads
         }
       }
     }
@@ -486,6 +494,12 @@ export function createRhythm(scene, area, ctx = {}) {
         if (dc > PGN.calm) p.calm += dt; else p.calm = 0;
         if (p.calm > 1.3) p.mode = 2;
       } else cl = Math.floor(t * 1.7 + j * 2.3) % 4 === 0 ? CELLS.pigeonPeck : CELLS.pigeon;
+      if (p.fl > 0) { // pass 12: her meow: they flutter up a hand's breadth and settle, wings out
+        p.fl -= dt;
+        const u = Math.max(0, p.fl) / PGN.flutter;
+        cl = Math.floor(t * 9 + j) % 2 ? CELLS.pigeonFly : CELLS.pigeon;
+        bob += 0.16 * Math.abs(Math.sin(t * 9 + j * 1.3)) * Math.min(1, u * 3);
+      }
       put(k, p.x, gy + bob, p.z, 0.36, cl, night ? 0 : 1, p.fx);
     }
   }
@@ -505,9 +519,38 @@ export function createRhythm(scene, area, ctx = {}) {
     }
   }
 
+  // pass 12: a stallholder's glance up at her meow: the head turns toward her and tips up a little (the keepers' heads are never the sneak game's:
+  // it moves the right arm and the bubbles; the rest pose is saved and put back)
+  function glances(dt, cat) {
+    for (let i = 0; i < NS; i++) {
+      const k = keep[i];
+      if (k.gl < 0 || !k.head) continue;
+      const r = k.head.rotation;
+      if (!k.headOn) { k.headRest[0] = r.x; k.headRest[1] = r.y; k.headRest[2] = r.z; k.headOn = true; }
+      k.gl += dt;
+      const u = k.gl / GLANCE.secs;
+      if (u >= 1 || night) { r.set(k.headRest[0], k.headRest[1], k.headRest[2]); k.headOn = false; k.gl = -1; continue; }
+      const w = Math.sin(PI * u) ** 0.6;
+      const yaw = k.rec ? Math.atan2(cat.x - k.rec.group.position.x, cat.z - k.rec.group.position.z) - k.rec.group.rotation.y : 0;
+      const rel = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+      r.set(k.headRest[0] - GLANCE.up * w, k.headRest[1] + Math.max(-GLANCE.turn, Math.min(GLANCE.turn, rel)) * w, k.headRest[2]);
+    }
+  }
+
   const api = {
     points,
-    state: { day, busy, bars, pg, kid, keep },
+    state: { day, busy, bars, pg, kid, keep, glance },
+    // pass 12: her meow. The pigeons flutter (those within earshot of her), the nearby stallholders glance up. Nothing under reduced motion.
+    meow(cat) {
+      if (gone || reduced || night || !cat) return 0;
+      let n = 0;
+      for (let j = 0; j < N.pigeon; j++) { if (Math.hypot(pg[j].x - cat.x, pg[j].z - cat.z) < PGN.hear) { pg[j].fl = PGN.flutter * (0.8 + 0.4 * hash01(j, 12, RSALT)); n++; } }
+      for (let i = 0; i < NS; i++) {
+        const k = keep[i];
+        if (k.gl < 0 && k.rec && k.head && calm(k) && Math.hypot(cat.x - k.rec.group.position.x, cat.z - k.rec.group.position.z) < GLANCE.near) { k.gl = 0; glance.n++; }
+      }
+      return n;
+    },
     // update(dt, t, cat, camera, session, sound, toneVec, speed, still)
     update(dt, t, cat, camera, session, sound, toneVec, speed = 0, still = 0) {
       if (gone) return;
@@ -516,7 +559,7 @@ export function createRhythm(scene, area, ctx = {}) {
       const e = camera?.matrixWorld?.elements;
       if (e) { const l = Math.hypot(e[0], e[2]) || 1; rx = e[0] / l; rz = e[2] / l; }
       rhythm(t, reduced ? 0 : dt, camera, cat, speed, session, sound);
-      if (!reduced) { pigeons(t, dt, cat); listen(t, dt, cat, still, sound); } else { for (let j = 0; j < N.pigeon; j++) put(I.pigeon + j, pg[j].hx, gy, pg[j].hz, 0.36, CELLS.pigeon, 1); }
+      if (!reduced) { pigeons(t, dt, cat); listen(t, dt, cat, still, sound); if (cat) glances(dt, cat); } else { for (let j = 0; j < N.pigeon; j++) put(I.pigeon + j, pg[j].hx, gy, pg[j].hz, 0.36, CELLS.pigeon, 1); }
       if (sound) sound.crowd?.(night ? 0 : busy.rush - 0.6 * busy.lull);
       geo.attributes.position.needsUpdate = true; geo.attributes.aCell.needsUpdate = true; geo.attributes.aSize.needsUpdate = true;
       geo.attributes.aFlip.needsUpdate = true; geo.attributes.aAlpha.needsUpdate = true; geo.attributes.aTint.needsUpdate = true;
@@ -524,7 +567,7 @@ export function createRhythm(scene, area, ctx = {}) {
     dispose() {
       if (gone) return;
       gone = true;
-      for (const k of keep) freeArm(k);
+      for (const k of keep) { freeArm(k); if (k.headOn && k.head) k.head.rotation.set(k.headRest[0], k.headRest[1], k.headRest[2]); }
       scene.remove(points);
       geo.dispose(); mat.dispose(); tex?.dispose();
     },

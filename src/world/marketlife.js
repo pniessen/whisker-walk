@@ -108,6 +108,7 @@ import { seasonOf, applySeason, createDrift } from './marketseason.js';
 import { createRhythm } from './marketrhythm.js';
 import { createFest } from './marketfest.js';
 import { nightOn } from './marketnight.js';
+import { bus } from '../events.js';
 
 export const MARKET_BUCKET_ID = 'market-bucket-1';
 const CRATE_KIND = 'applecrate';
@@ -190,7 +191,11 @@ export function createMarketLife(area, ctx = {}) {
   // beauty pass 10 (marketrhythm.js): the square's people and rhythm, one pooled Points and the stallholders' left arm
   const rhythm = scene && react && ctx.rhythm !== 'off' ? createRhythm(scene, area, { reducedMotion, tier: ctx.tier, season, dusk: ctx.dusk, night: nightOn(ctx), ground: ctx.ground }) : null;
   // beauty pass 11 (marketfest.js): the real holiday's evening lights, the music box and the rare parade, one pooled Points (ctx.fest comes from marketstagelife.js)
-  const fest = scene && react && ctx.rhythm !== 'off' && ctx.festive !== 'off' ? createFest(scene, { reducedMotion, tier: ctx.tier, fest: ctx.fest, dusk: ctx.dusk, night: nightOn(ctx), visits: ctx.visits, parade: ctx.parade, ground: ctx.ground }) : null;
+  const fest = scene && react && ctx.rhythm !== 'off' && (ctx.festive !== 'off' || ctx.voice !== 'off') ? createFest(scene, { reducedMotion, tier: ctx.tier, fest: ctx.fest, festive: ctx.festive, voice: ctx.voice, vforce: ctx.vforce, puddles: (react.uMkPud?.value ?? []).filter((v) => v.x < 1e3).map((v) => [v.x, v.y, v.z, v.w]), dusk: ctx.dusk, night: nightOn(ctx), visits: ctx.visits, parade: ctx.parade, ground: ctx.ground }) : null;
+  // beauty pass 12 (marketvoice.js): her voice and moves. The game's own events, heard here once each frame: a meow (the 'call' tip) and a landing
+  let meowed = false;
+  let landed = false;
+  const offVoice = fest || rhythm ? [bus.on('tip:did', (e) => { if (e && e.id === 'call') meowed = true; }), bus.on('pounce:land', () => { landed = true; })] : [];
   let greeted = false;
   const still = reducedMotion || lite;
   const smoke = scene && !lite && area?.chimneys?.length ? createRoofsSmoke(scene, area.chimneys, { reducedMotion }) : null;
@@ -321,6 +326,9 @@ export function createMarketLife(area, ctx = {}) {
   return {
     get musician() { return musician; },
     get sound() { return sound; },
+    get fest() { return fest; }, // beauty pass 12: the fest's voice (state), for the tests and the pictures
+    get rhythm() { return rhythm; },
+    meow() { meowed = true; }, land() { landed = true; }, // beauty pass 12: a picture's or a test's own meow and landing
     get vista() { return vista; }, // beauty pass 7: the vista (state, done), for the tests and the pictures
     // Couch play's cat two (src/coop/finds.js), once a frame: its spot, speed and mouth for the six missions; null when it leaves.
     second(p, session = null) { errands?.second(p, session); },
@@ -373,7 +381,10 @@ export function createMarketLife(area, ctx = {}) {
         if (area?.look?.lantern && (!ctx.dusk || weather)) area.look.lantern.emissiveIntensity = (ctx.dusk ? LANTERN_MAX : LANTERN_DAY + (LANTERN_MAX - LANTERN_DAY) * close * 0.85) + (weather?.glow ?? 0);
         creatures?.update(dt, t, catPos, { part, tone: react.uMkTone.value, dusk: !!ctx.dusk });
         rhythm?.update(dt, t, catPos, camera, session, sound, react.uMkTone.value, spot.speed, spot.still);
-        fest?.update(dt, t, catPos, camera, react.uMkTone.value, part, spot.still, sound);
+        if (catPos && meowed) { rhythm?.meow(catPos); fest?.meow(); }
+        if (landed) fest?.land();
+        meowed = landed = false;
+        fest?.update(dt, t, catPos, camera, react.uMkTone.value, part, spot.still, sound, weather?.mood?.wet ?? 0);
         sound?.zones(dt, catPos);
         if (!greeted && catPos && sound) greeted = sound.greetNear(catPos);
         if (!reducedMotion) react.uMkR.value = t;
@@ -433,6 +444,7 @@ export function createMarketLife(area, ctx = {}) {
       creatures?.dispose();
       rhythm?.dispose();
       fest?.dispose();
+      for (const off of offVoice) off?.();
       weather?.dispose();
       apples?.dispose();
       wool?.dispose();

@@ -104,6 +104,13 @@ export const ZONES = Object.freeze({
   bells: Object.freeze({ id: 'baker', ear: 11, gain: 0.014, every: Object.freeze([8, 15]) }),
   greet: Object.freeze({ near: 2.6, f: Object.freeze([523.25, 659.25, 783.99]), gain: 0.02 }),
 });
+// beauty pass 12: [from Hz, to Hz, start s, length s] for each little sound (marketvoice.js asks for them through voice())
+export const VOICE = Object.freeze({
+  coo: Object.freeze({ type: 'sine', ear: 9, gain: 0.012, attack: 0.04, notes: Object.freeze([[420, 360, 0.1, 0.22], [450, 380, 0.4, 0.26], [420, 340, 0.8, 0.3]]) }),
+  fiddle: Object.freeze({ type: 'triangle', ear: 11, gain: 0.02, attack: 0.03, notes: Object.freeze([[659.25, 659.25, 0.9, 0.3], [783.99, 783.99, 1.25, 0.55]]) }),
+  knock: Object.freeze({ type: 'sine', ear: 7, gain: 0.03, attack: 0.004, notes: Object.freeze([[190, 130, 0, 0.09], [310, 220, 0.015, 0.06]]) }),
+  bike: Object.freeze({ type: 'sine', ear: 15, gain: 0.02, attack: 0.004, notes: Object.freeze([[2093, 2093, 0, 0.7], [4186, 4186, 0, 0.4], [2093, 2093, 0.22, 0.7], [4186, 4186, 0.22, 0.4]]) }),
+});
 const BIRD_N = 40;
 const LOOKAHEAD = 0.1; // s: a note is made this far ahead of its time
 const LATE = 0.2; // s: a note this late (a long frame) is skipped, not played
@@ -556,6 +563,16 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
       const l = loudness(d, MUSICBOX.ear);
       if (!(l > 0)) return;
       withBus((c, now) => MUSICBOX.notes.forEach(([f, at, len]) => tone(c, 'sine', f, f, now + at, len, 0.01, MUSICBOX.gain * l)));
+    },
+    // beauty pass 12 (marketvoice.js): her voice and moves, each a soft little sound by her distance d: 'coo' (the pigeons answer a meow),
+    // 'fiddle' (the fiddler's two answering notes), 'knock' (a landing on a crate), 'bike' (the delivery bicycle's bell, two dings)
+    voice(kind, d = 0) {
+      if (gone || muted()) return;
+      const spec = VOICE[kind];
+      if (!spec) return;
+      const l = loudness(d, spec.ear);
+      if (!(l > 0)) return;
+      withBus((c, now) => spec.notes.forEach(([f, to, at, len]) => tone(c, spec.type, f, to, now + at, len, spec.attack, spec.gain * l)));
     },
     // the part of the day: 0 morning .. 1 evening (marketlife.js)
     setPart(p) {
