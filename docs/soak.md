@@ -83,7 +83,7 @@ When the machine is not healthy the lanes adapt, and the report says so:
    fatal). If any plant is missed the night stops with exit 2 and a red **detector blind** report. Takes roughly
    6 to 20 minutes (the run lengths are set in `selftest.mjs`). The `leak` plant needs 10 home samples, so it
    runs with `--cycle 3` and the bot goes home and straight back to the same place (a change of place loads a
-   whole area, about a minute under software GL, and only one or two home samples would fit). Self-test runs live in
+   whole area, about a minute under software GL, and only one or two home samples would fit). A missed `leak` is run once more before it counts. `stuck` is **experimental**: if missed, a WARN line is logged and `night.json` `selfTest.experimentalMissed` lists it, but the night carries on (it once aborted a whole night on a real box). The `stuck` plant waits up to 90 s after its two losses for the notice and recovery. Self-test runs live in
    `soak-out/<night>/selftest/` and never join the crash groups. It runs once per night; a restart skips it.
 3. **The queue** (`soak-out/queue.json`, resumable). Only one child runs; it is the only process the night ever
    stops. Repeat and skip rules:

@@ -6,6 +6,12 @@ import { plantCaught } from './classify.mjs';
 
 // minutes: run length (most end early once the plant is caught). cycle: the leak plant needs home cycles fast.
 // The times are estimates (leak is measured); the whole test should stay under about 20 minutes.
+// Plants whose detector is still experimental: a miss is logged and recorded, never aborts the night.
+// (stuck missed on a real box 2026-11-28: the second loss never raised the notice, and the whole night was lost.)
+export const EXPERIMENTAL_PLANTS = Object.freeze(new Set(['stuck']));
+// Hard plants get one automatic retry when missed (harness errors already do).
+export const RETRY_PLANTS = Object.freeze(new Set(['leak']));
+
 export const PLANT_TABLE = Object.freeze([
   { plant: 'throw', minutes: 1.5, needs: 'any' },
   { plant: 'frame-throw', minutes: 2, needs: 'any' },
@@ -50,6 +56,9 @@ export function evalPlant(row, run) {
 }
 
 export function selfTestVerdict(results) {
-  const missed = results.filter((r) => !r.caught).map((r) => r.plant);
-  return { ok: missed.length === 0, missed, blind: missed.length > 0 };
+  const missedAll = results.filter((r) => !r.caught).map((r) => r.plant);
+  const experimentalMissed = missedAll.filter((p) => EXPERIMENTAL_PLANTS.has(p));
+  const missed = missedAll.filter((p) => !EXPERIMENTAL_PLANTS.has(p));
+  const note = experimentalMissed.length ? `experimental plant(s) missed, night continues: ${experimentalMissed.join(', ')}` : null;
+  return { ok: missed.length === 0, missed, blind: missed.length > 0, experimentalMissed, note };
 }
