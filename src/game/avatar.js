@@ -13,7 +13,8 @@
 import * as THREE from 'three';
 import { PERSONALITIES } from '../cat/brain.js';
 import { animateCat } from '../cat/animator.js';
-import { aimHead } from '../cat/headaim.js';
+import { aimHead, aimNotice } from '../cat/headaim.js';
+import { aimEars } from '../cat/earaim.js';
 import { henFightState } from '../cat/henfight.js';
 import { waterPose, applyWaterLook } from '../cat/waterlook.js';
 import { shakeProgress } from '../waterstate.js';
@@ -300,6 +301,12 @@ export function createAvatarUpdater({
     animateCat(cat, s.fight && cat.userData.breed === 'hagrid' ? henFightState(drawn) : drawn, t, speed, reducedMotion, amount);
     // Her head turned to look (the Market's coo sets s.lookAt): opt-in, nothing without a target (cat/headaim.js).
     aimHead(cat, s.lookAt, dt, drawn, speed);
+    // A job's cue makes her notice (s.notice = { at, until, kind }, until on the walk clock): head, then ears.
+    if (s.notice && t >= s.notice.until) s.notice = null;
+    if (s.notice || cat.userData.noticeAim?.w > 0) {
+      const nw = aimNotice(cat, s.notice?.at ?? null, dt, speed, { kind: s.notice?.kind, pose: drawn });
+      aimEars(cat, cat.userData.noticeAim?.at, nw);
+    }
     // Sets y outright: ground + perchY + hopY (where player.js drew it) − sink + bob.
     // A fight (game/clanfight.js) lifts, pitches and rolls the cat through
     // s.fightLift / s.fightPitch / s.fightRoll; applyWaterLook sets them. The
