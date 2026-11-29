@@ -7,13 +7,13 @@
 //   * AN ECHO AFTER HER: a few seconds after she walks away from a crystal it hums once, very softly, and glows for a moment (once per crystal per 25 s, never over two louder events).
 //   * THE RETURNING WAVE: when she lands from a jump (the bus's pounce:land) a shimmer runs out from where she came down, turns and comes back (3 s, once per 2.5 s).
 //   * THE CAVE KNOWS HER: the more of the cave she has walked this walk (a coarse 8 m grid, 88 cells), the more the FAR crystals brighten. It starts again each walk.
+// PASS 14 adds slots too (crystalfest.js: festive evenings, her voice and moves answered, a calm aurora) and a sprite atlas (a soft dot, a faceted crystal, a four-point star, an ear: one CanvasTexture, a shape per point; shape 4 is the soft dot again, hardly fogged, for the aurora).
 // PASS 13 adds slots too (crystalgrow.js: sprouts that grow where she lingers, and a lullaby with a falling star after a long stillness).
 // PASS 12 adds slots to the same Points (crystalseason.js: the date's glow, ceiling glow-worms, noon beams, bats, glass moths, the salamander's blink, drips, a secret constellation).
 // Reduced motion: the dust, the warmth and the far glow stay (they only fade slowly); no wave and no pulse; the hum is kept. Lite: smaller pools. Bare rung: nothing is built.
 // Draws no random number and reads no clock (time arrives as `t`). Memory is fixed: every array here is made once. Audio is the game's own object and optional-safe.
 // =============================================================================
 import * as THREE from 'three';
-import { dotTexture } from './crystalparts.js';
 import { planBeauty2, ZONE_RGB } from './crystaldecor.js';
 import { crystalY, CRYSTAL_BOUNDS } from './crystalplan.js';
 import { humNote } from './crystallife.js';
@@ -21,6 +21,7 @@ import { floorCalm } from './crystalvoice.js';
 import { calm } from './crystalcalm.js';
 import { createSeasonLayer } from './crystalseason.js'; // beauty pass 12: the date, small creatures and one secret share this Points
 import { createGrowLayer } from './crystalgrow.js'; // beauty pass 13: new crystals sprout where she lingers; a lullaby after a long stillness
+import { createFestLayer } from './crystalfest.js'; // beauty pass 14: festive evenings, her voice and moves answered, a calm aurora
 import { bus } from '../events.js';
 
 const TAU = Math.PI * 2;
@@ -40,19 +41,33 @@ export const printGlow = (s, often) => (s < 0 || s > CE.life ? 0 : Math.min(1, s
 /** A hum glow s seconds after it: up in 0.4 s, gone by 3.4 s. Pure. */
 export const humEnv = (s) => (s < 0 ? 0 : sstep(s / 0.4) * (1 - sstep((s - 0.6) / 2.8)));
 
-export function createCrystalEcho({ scene, audio = null, tier = null, reducedMotion = false, decor = null, now = null } = {}) {
+/** The sprite atlas (pass 14): one CanvasTexture, four 64 px cells side by side: a soft dot, a faceted crystal, a four-point star, an ear. White on clear: the vertex colour tints it. */
+export function spriteAtlas() {
+  const cv = globalThis.document?.createElement?.('canvas'); if (!cv) return new THREE.CanvasTexture(null); // (a headless test has no document: an empty atlas)
+  cv.width = 256; cv.height = 64; const g = cv.getContext('2d'); g.clearRect(0, 0, 256, 64);
+  const dot = g.createRadialGradient(32, 32, 0, 32, 32, 31); [[0, 1], [0.25, 0.66], [0.5, 0.38], [0.75, 0.14], [1, 0]].forEach(([o, a]) => dot.addColorStop(o, `rgba(255,255,255,${a})`)); g.fillStyle = dot; g.fillRect(0, 0, 64, 64);
+  const poly = (pts, ox, shade) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(ox + x, y) : g.moveTo(ox + x, y))); g.closePath(); g.fillStyle = `rgb(${shade},${shade},${shade})`; g.fill(); };
+  poly([[32, 2], [21, 16], [32, 14]], 64, 255); poly([[32, 2], [32, 14], [43, 16]], 64, 214); poly([[21, 16], [32, 14], [32, 62], [18, 58]], 64, 232); poly([[32, 14], [43, 16], [46, 58], [32, 62]], 64, 168); // a pointed prism, lit from the left
+  poly([[32, 3], [37, 27], [61, 32], [37, 37], [32, 61], [27, 37], [3, 32], [27, 27]], 128, 255); // a four-point star
+  const glow = g.createRadialGradient(160, 32, 0, 160, 32, 12); glow.addColorStop(0, 'rgba(255,255,255,0.9)'); glow.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = glow; g.fillRect(148, 20, 24, 24);
+  poly([[32, 4], [50, 58], [14, 58]], 192, 255); // an ear
+  const tex = new THREE.CanvasTexture(cv); tex.needsUpdate = true; return tex;
+}
+
+export function createCrystalEcho({ scene, audio = null, tier = null, reducedMotion = false, decor = null, now = null, holidayDecor = 'auto' } = {}) {
   const rung0 = tier?.rung ?? 0;
   if (rung0 >= 6) return { points: null, state: {}, step() {}, update() {}, at() {}, dispose() {} }; // the bare rung: nothing is built
   const rung = rung0 >= 5 ? 'lite' : tier && (tier.name === 'low' || tier.shadows === false || rung0 >= 3) ? 'low' : 'high';
   const NP = CE.prints[rung]; const NW = CE.wave[rung];
   const sites = planBeauty2('high').hero.map((h) => ({ x: h.x, z: h.z, top: crystalY(h.x, h.z) + 1.4 + h.s * 1.2, mid: crystalY(h.x, h.z) + 0.7 + h.s * 0.5, rgb: (ZONE_RGB[h.hue] ?? WARM).map((v) => v * 0.5 + 0.5) }));
-  const NS = sites.length; const N0 = NP + NW + NS * 2; const ext = createSeasonLayer({ rung, reducedMotion, audio, now }); const grow = createGrowLayer({ rung, reducedMotion, audio }); const N1 = N0 + ext.n; const N = N1 + grow.n; const SE = decor?.uniforms?.season;
+  const NS = sites.length; const N0 = NP + NW + NS * 2; const ext = createSeasonLayer({ rung, reducedMotion, audio, now }); const fest = createFestLayer({ rung, reducedMotion, audio, now, holidayDecor }); const grow = createGrowLayer({ rung, reducedMotion, audio }); const N1 = N0 + ext.n; const N2 = N1 + grow.n; const N = N2 + fest.n; const SE = decor?.uniforms?.season;
+  const GU = scene?.getObjectByName?.('crystal:greats')?.material?.userData?.great?.uDim ?? null; const cam = { x: 0, y: 0, z: 0 }; grow.cam = cam; const _x = { fx: 0, fz: -1, lull: 0 };
   const pr = Array.from({ length: NP }, () => ({ t0: -1, x: 0, z: 0, y: 0, often: 1 })); let head = 0;
   const warm = new Float32Array(NS); const was = new Uint8Array(NS); const pend = new Float32Array(NS).fill(-1); const humAt = new Float32Array(NS).fill(-99); const nextHum = new Float32Array(NS).fill(-99);
   const cells = new Uint8Array(GX * GZ); let seen = 0;
   const st = { landed: false, waveAt: -99, wx: 0, wz: 0, wy: 0, nextWave: -1, lastX: 1e9, lastZ: 1e9, side: 1, know: 0, hums: 0, waves: 0, laid: 0 };
   const c = { x: 0, y: 0, z: 0 };
-  const _o = { x: 0, y: -50, z: 0, a: 0, rgb: PALE, s: 1 };
+  const _o = { x: 0, y: -50, z: 0, a: 0, rgb: PALE, s: 1, h: 0 };
 
   function lay(t) {
     let often = 1; for (const q of pr) if (q.t0 >= 0 && t - q.t0 < CE.life && Math.hypot(q.x - c.x, q.z - c.z) < CE.ribbonR) often++;
@@ -75,7 +90,7 @@ export function createCrystalEcho({ scene, audio = null, tier = null, reducedMot
         if (calm.allow('song')) { try { humNote(audio, i % 3, 2, 0, { level: 0.2 }); } catch { /* the walk's audio only, and optional */ } }
       }
     }
-    ext.step(dt, t, cat, session); grow.step(dt, t, cat, session, ext.st.fx, ext.st.fz);
+    ext.step(dt, t, cat, session); _x.fx = ext.st.fx; _x.fz = ext.st.fz; _x.lull = grow.st.lull; fest.step(dt, t, cat, session, _x); grow.step(dt, t, cat, session, ext.st.fx, ext.st.fz);
     if (st.landed) { st.landed = false; if (t >= st.nextWave && !reducedMotion) { st.nextWave = t + CE.waveGap; st.waveAt = t + CE.waveDelay; st.wx = c.x; st.wz = c.z; st.wy = crystalY(c.x, c.z); st.waves++; } }
   }
   /** Point i at time t: fills out { x, y, z, a, rgb }. Pure but for the shared `out`. */
@@ -98,31 +113,36 @@ export function createCrystalEcho({ scene, audio = null, tier = null, reducedMot
     out.x = s.x; out.z = s.z; out.y = k & 1 ? s.mid : s.top; out.rgb = s.rgb; out.a = g * (k & 1 ? 0.55 : 0.8) * calm.dim('voice'); return out;
   }
 
-  const at = (i, t, out) => (i < N0 ? at0(i, t, out) : i < N1 ? ext.at(i - N0, t, out) : grow.at(i - N1, t, out));
-  const pos = new Float32Array(N * 3).fill(-999); const col = new Float32Array(N * 4); const sz = new Float32Array(N).fill(1);
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.setAttribute('aSz', new THREE.BufferAttribute(sz, 1));
-  const mat = new THREE.PointsMaterial({ map: dotTexture(), alphaTest: 0.02, size: 1.0, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 1, blending: THREE.NormalBlending, depthWrite: false, fog: true });
-  mat.customProgramCacheKey = () => 'crystalEchoSz'; // (pass 12: a size for each point, so a ceiling star is bigger and a salamander's eye smaller)
-  mat.onBeforeCompile = (sh) => { sh.vertexShader = `attribute float aSz;\n${sh.vertexShader}`.replace('gl_PointSize = size;', 'gl_PointSize = size * aSz;'); };
+  const at = (i, t, out) => (i < N0 ? at0(i, t, out) : i < N1 ? ext.at(i - N0, t, out) : i < N2 ? grow.at(i - N1, t, out) : fest.at(i - N2, t, out));
+  const pos = new Float32Array(N * 3).fill(-999); const col = new Float32Array(N * 4); const sz = new Float32Array(N).fill(1); const shp = new Float32Array(N);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.setAttribute('aSz', new THREE.BufferAttribute(sz, 1)); geo.setAttribute('aShape', new THREE.BufferAttribute(shp, 1));
+  const atlas = spriteAtlas(); const mat = new THREE.PointsMaterial({ map: atlas, alphaTest: 0.02, size: 1.0, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 1, blending: THREE.NormalBlending, depthWrite: false, fog: true });
+  mat.customProgramCacheKey = () => 'crystalEchoSh'; // (pass 12: a size for each point, so a ceiling star is bigger and a salamander's eye smaller; pass 14: and a sprite SHAPE, a cell of the atlas)
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = `attribute float aSz;\nattribute float aShape;\nvarying float vShape;\n${sh.vertexShader}`.replace('gl_PointSize = size;', 'gl_PointSize = size * aSz; vShape = aShape;');
+    sh.fragmentShader = `varying float vShape;\n${sh.fragmentShader}`.replace('#include <map_particle_fragment>', 'float sh = floor(vShape + 0.5); diffuseColor *= texture2D(map, vec2((gl_PointCoord.x + (sh > 3.5 ? 0.0 : sh)) * 0.25, 1.0 - gl_PointCoord.y));').replace('#include <fog_fragment>', 'float fogK = smoothstep(fogNear, fogFar, vFogDepth) * (floor(vShape + 0.5) > 3.5 ? 0.12 : 1.0); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogK);'); // (shape 4 is the soft dot that keeps its colour through the haze: the aurora)
+  };
   const points = new THREE.Points(geo, mat);
   points.name = 'crystal:echo'; points.frustumCulled = false; points.visible = false; points.renderOrder = 4; Object.assign(points.userData, { noCast: true, noContactShadow: true, noMerge: true });
   if (scene) scene.add(points);
   const off = [bus.on('pounce:land', () => { st.landed = true; })];
   return {
-    points, state: st, ext, grow, step, at, pr, warm, cells,
+    points, state: st, ext, fest, grow, step, at, pr, warm, cells,
     land() { st.landed = true; },
     update(dt, t, catPos, _camera, session) {
       if (!catPos) return;
       step(dt, t, catPos, session);
       let any = false;
       for (let i = 0; i < N; i++) {
-        _o.s = 1; at(i, t, _o); sz[i] = _o.s; pos[i * 3] = _o.x; pos[i * 3 + 1] = _o.y; pos[i * 3 + 2] = _o.z;
+        _o.s = 1; _o.h = 0; at(i, t, _o); sz[i] = _o.s; shp[i] = _o.h; pos[i * 3] = _o.x; pos[i * 3 + 1] = _o.y; pos[i * 3 + 2] = _o.z;
         col[i * 4] = _o.rgb[0]; col[i * 4 + 1] = _o.rgb[1]; col[i * 4 + 2] = _o.rgb[2]; col[i * 4 + 3] = _o.a; if (_o.a > 0.004) any = true;
       }
-      points.visible = any; geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; geo.attributes.aSz.needsUpdate = true;
-      if (SE) SE.value.set(ext.tint[0] * grow.st.dim, ext.tint[1] * grow.st.dim, ext.tint[2] * grow.st.dim); // (the lullaby dims the crystals through the same glow-temperature uniform)
+      points.visible = any; geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; geo.attributes.aSz.needsUpdate = true; geo.attributes.aShape.needsUpdate = true;
+      if (_camera?.position) { cam.x = _camera.position.x; cam.y = _camera.position.y; cam.z = _camera.position.z; }
+      if (GU) GU.value = grow.st.dim; // (the lullaby dims the big pillars through their own uniform: they are lit by their own shader, not the glow-temperature one)
+      if (SE) SE.value.set(Math.min(1.5, ext.tint[0] * fest.tint[0]) * grow.st.dim, Math.min(1.5, ext.tint[1] * fest.tint[1]) * grow.st.dim, Math.min(1.5, ext.tint[2] * fest.tint[2]) * grow.st.dim); // (the lullaby dims the crystals through the same glow-temperature uniform)
       if (scene?.fog) { const f = scene.fog.color; const dk = 0.5 + 0.5 * grow.st.dim; f.r = Math.min(1, f.r * dk * (1 + (ext.tint[0] - 1) * 1.3)); f.g = Math.min(1, f.g * dk * (1 + (ext.tint[1] - 1) * 1.3)); f.b = Math.min(1, f.b * dk * (1 + (ext.tint[2] - 1) * 1.3)); } // (the cave's haze takes a little of the season: the colour grade sets it afresh every frame, before this)
     },
-    dispose() { ext.dispose(); grow.dispose(); if (SE) SE.value.set(1, 1, 1); for (const o of off) { try { o?.(); } catch { /* gone */ } } scene?.remove(points); geo.dispose(); points.material.dispose(); },
+    dispose() { ext.dispose(); fest.dispose(); grow.dispose(); if (SE) SE.value.set(1, 1, 1); if (GU) GU.value = 1; for (const o of off) { try { o?.(); } catch { /* gone */ } } scene?.remove(points); geo.dispose(); atlas.dispose(); points.material.dispose(); },
   };
 }

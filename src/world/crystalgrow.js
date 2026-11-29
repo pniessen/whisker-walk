@@ -14,8 +14,8 @@ import { calm } from './crystalcalm.js';
 
 const sstep = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 export const CG = Object.freeze({
-  clusters: Object.freeze({ high: 8, low: 6, lite: 4 }), perCluster: 3, trail: Object.freeze({ high: 7, low: 5, lite: 3 }), sparks: Object.freeze({ high: 8, low: 6, lite: 4 }),
-  linger: 5, lingerR: 1.5, space: 2.4, reach: 1.3, grow: 60, chimeGap: 4, chimeNear: 16, stillFor: 20, away: 10, dimLen: 28, dim: 0.7, starDelay: 3, starLen: 9,
+  clusters: Object.freeze({ high: 8, low: 6, lite: 4 }), perCluster: 3, trail: Object.freeze({ high: 14, low: 10, lite: 6 }), sparks: Object.freeze({ high: 8, low: 6, lite: 4 }),
+  linger: 5, lingerR: 1.5, space: 2.4, reach: 1.3, grow: 60, chimeGap: 4, chimeNear: 16, stillFor: 20, away: 10, dimLen: 28, dim: 0.7, starDelay: 3, starLen: 13,
 });
 const PENTA = Object.freeze([1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2]); // a major pentatonic: one fixed note per cluster, so any two together agree
 const H = Object.freeze([0.5, 0.34, 0.27]); const OX = Object.freeze([0, 0.3, -0.26]); const OZ = Object.freeze([0, -0.12, 0.2]);
@@ -25,6 +25,7 @@ export const inChamber = (x, z) => x > CRYSTAL_BOUNDS.minX && x < CRYSTAL_BOUNDS
 export const growth = (s) => sstep(s / CG.grow);
 
 export function createGrowLayer({ rung = 'high', reducedMotion = false, audio = null } = {}) {
+  let cam = null; // the play camera's place (the echo hands it in), so the falling star can melt away when it passes close
   const NC = CG.clusters[rung]; const NT = CG.trail[rung]; const NS = CG.sparks[rung]; const NP = NC * CG.perCluster; const n = NP + 1 + NT + NS;
   const hero = planBeauty2('high').hero;
   const cl = Array.from({ length: NC }, () => ({ t0: -1, x: 0, z: 0, y: 0, rgb: [1, 1, 1], chimed: true, pulse: -99 }));
@@ -72,23 +73,27 @@ export function createGrowLayer({ rung = 'high', reducedMotion = false, audio = 
   function at(j, t, out) {
     out.a = 0; out.y = -50; out.x = c.x; out.z = c.z; out.s = 1;
     if (j < NP) {
+      out.h = 1; // (pass 14: a small faceted crystal sprite, not a soft orb)
       const i = (j / CG.perCluster) | 0; const m = j - i * CG.perCluster; const q = cl[i]; if (q.t0 < 0) return out;
       const u = growth(t - q.t0); const ch = t - q.pulse; const pulse = reducedMotion || ch < 0 || ch > 3 ? 0 : sstep(ch / 0.3) * (1 - sstep((ch - 0.3) / 2.7));
       out.x = q.x + OX[m]; out.z = q.z + OZ[m]; out.y = q.y + 0.08 + H[m] * u; out.rgb = q.rgb; out.s = (0.4 + 0.9 * u + 0.3 * pulse) * (1 - m * 0.2);
       out.a = Math.min(1, (t - q.t0) * 0.5) * (0.95 + 0.05 * u) * (reducedMotion ? 1 : 0.9 + 0.1 * Math.sin(t * 2.3 + i * 1.7 + m)); return out;
     }
     const age = t - st.lullAt - CG.starDelay; if (age < 0 || age > CG.starLen || st.lulls < 1) return out;
-    const e = sstep(age / 0.8) * (1 - sstep((age - 7) / 2)); const f = age / (CG.starLen - 1); const k = j - NP;
+    const e = sstep(age / 1.8) * (1 - sstep((age - (CG.starLen - 4.5)) / 3.5)); const f = age / (CG.starLen - 1); const k = j - NP; const tail = CG.starLen - 6;
     const L = 44; const mx = st.lullX; const mz = st.lullZ;
     const px = (u) => mx + DIR[0] * (-L / 2 + L * u); const pz = (u) => mz + DIR[1] * (-L / 2 + L * u);
     if (k < 1 + NT) { // the star and its train (not under reduced motion: nothing travels)
       if (reducedMotion) return out;
       const u = Math.min(1, f) - k * 0.02; if (u < 0) return out;
-      out.x = px(u); out.z = pz(u); out.y = domeY(Math.hypot(out.x, out.z)) - 1.4; out.rgb = k ? [1, 0.9, 0.62] : [1, 0.97, 0.8]; out.s = k ? 1.5 - k * 0.12 : 2.4; out.a = e * (k ? 0.7 * (1 - k / (NT + 1)) : 1); return out;
+      out.x = px(u); out.z = pz(u); out.y = domeY(Math.hypot(out.x, out.z)) - 1.4; out.rgb = k ? [1, 0.9, 0.62 - 0.02 * k] : [1, 0.96, 0.8];
+      // (pass 14: softer and longer: a smaller, gentler head and a train of 14 that thins and shrinks; and it melts away when she is looking at it close up)
+      const dc = cam ? Math.hypot(out.x - cam.x, out.y - cam.y, out.z - cam.z) : 99; const soft = sstep((dc - 4) / 12);
+      out.s = k ? 1.35 - k * 0.07 : 1.9; out.a = e * soft * (k ? 0.55 * (1 - k / (NT + 1)) ** 1.5 : 0.7); return out;
     }
-    const i = k - 1 - NT; const fi = (i + 0.5) / NS; const w = sstep((f - fi) / 0.15) * (1 - sstep((age - 7) / 2.4)); if (w <= 0) return out;
+    const i = k - 1 - NT; const fi = (i + 0.5) / NS; const w = sstep((f - fi) / 0.15) * (1 - sstep((age - tail - 0.5) / 3.4)); if (w <= 0) return out;
     out.x = px(fi) + Math.sin(i * 7.3) * 2.5; out.z = pz(fi) + Math.cos(i * 5.1) * 2.5; out.y = domeY(Math.hypot(out.x, out.z)) - 1.8 - (i % 3) * 0.7;
     out.rgb = [1, 0.93, 0.7]; out.s = 1.6; out.a = w * (reducedMotion ? 0.8 : 0.6 + 0.4 * Math.sin(age * 4 + i * 2.3)); return out;
   }
-  return { n, step, at, st, cl, dispose() {} };
+  return { n, step, at, st, cl, get cam() { return cam; }, set cam(v) { cam = v; }, dispose() {} };
 }
