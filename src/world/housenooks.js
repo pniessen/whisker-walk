@@ -34,6 +34,11 @@
 //   * A CRICKET (cellar floor) sits, then hops to a new spot every few seconds on long hind legs, feelers twitching, with a small chirp every third hop when she is near;
 //   * A PINWHEEL (bedroom; in a cup on the bedside table) with four coloured vanes that spins faster when she comes up to it.
 // PASS 19 (2026-11-29) is a trim (one hall test, one fade and one rare-moment timer shared; one row helper for the plan; one slot picker) plus two small things: a moth round the cellar firefly jar (tawny wings beat), and a cream feather that falls from the owl's perch every so often; the feather is not drawn under reduced motion, the moth stands still.
+// PASS 20 (2026-11-29) goes to the pantry, the upstairs landing and the front door mat, three rare moments with a clear silhouette (all drawn with the crisp round cell, no sound but one tiny peep each):
+//   * AN EGG (kitchen; on the pantry cupboard's top; rare, about two days in nine, after a moment in the kitchen) wobbles, cracks, and a yellow chick climbs out of the shells, peeps, hops twice along the top and blinks;
+//   * A BALL OF YARN (upstairs landing, beyond the stair's head; rare, about one day in four, after a moment there) rolls along the floor and unwinds a thread of pink dots, and lies still;
+//   * A LETTER (hall; by day; rare, about one day in five, after a moment in the hall) flutters in at the front door and lands on the doormat with a red seal, with one tiny pip.
+// None is drawn under reduced motion (all the same at every hour and date) or on the lite rung.
 // Under reduced motion no bat, ball or marble, the drop hangs still without rings, and the snail stands still; all the same at every hour and date. Under reduced motion also no frog or dust bunny, and the hummingbird hovers still at its plant (the same at every hour), the pie's steam stands still. Under reduced motion the duck, ladybird, butterfly and jar stand still (the same at every hour) and there is no rainbow. Under reduced motion also the owl sits eyes open looking ahead (the same at every hour), the cricket sits, the pinwheel stands still and there is no spinning top.
 // Reduced motion: everything stands still (the fish and the bubbles at one pose, the worm half out, no plane, no friend): one picture at every hour and on every date. Lite: fewer slots. Bare rung: the pool's
 // Points are hidden in one place (render/baregate.js) and the house life does not make this at all. Pure numbers from the date (hash01), no random draw, no clock read here (the day's key comes in).
@@ -77,13 +82,16 @@ export const NOOKS = Object.freeze({
   cricket: Object.freeze({ x: 24.2, z: -4.9, w: 3, d: 0.7, reach: 7, near: 3.2, cycle: 2.7 }), // the cellar floor
   moth: Object.freeze({ r: 0.34, up: 0.22 }), // a moth round the cellar's firefly jar (the jar's own place)
   feather: Object.freeze({ cycle: 19, fall: 6.5 }), // from the owl's perch to the library floor, now and then
+  egg: Object.freeze({ chance: 0.22, wait: 3, len: 9, rest: 8, fade: 2, hatch: 4.2, x: 13.65, z: -1.6, y: 2.0, reach: 6, near: 4.5 }), // the pantry cupboard's top (kitchen-pantry, 2.0 m)
+  yarn: Object.freeze({ chance: 0.25, wait: 3, len: 7, rest: 9, fade: 2, x: -0.9, z0: -7.0, z1: -9.8, reach: 7, near: 4.5 }), // along the upstairs landing's floor past the stair's head
+  letter: Object.freeze({ chance: 0.2, wait: 4, len: 3.5, rest: 12, fade: 2, x: 0.2, z: 11.5, z0: 11.9, from: 8, to: 17 }), // from the front door onto the hall mat
   pin: Object.freeze({ x: 1.62, z: -13.25, y: UP + 0.62, reach: 7, near: 2.6 }), // in a cup on the bedside table (0.62 m)
   fade: 1.5, spacing: 0.6,
 });
 const near = (c, y0, x, z, r) => !!c && Number.isFinite(c.y) && Math.abs(c.y - y0) < 1.7 && Math.hypot(c.x - x, c.z - z) < r;
 
 // kinds drawn with the voice's crisp round cell (pass 17: they have a clear shape); the rest stay soft
-const HARD = /^(pie(Tin|Crust|Fill|Lat)|snail(Shell|Swirl|Body|Tail|Stalk)|bunnyEar|bee(Body|Stripe)|boat|bloon(Body|Knot|String)|owl(Eye|Pupil|Beak|Ear|Belly|Feather)|mothBody|top(Body|Band|Knob|Tip)|cricket|pin(Vane|Hub|Stick))/;
+const HARD = /^(pie(Tin|Crust|Fill|Lat)|snail(Shell|Swirl|Body|Tail|Stalk)|bunnyEar|bee(Body|Stripe)|boat|bloon(Body|Knot|String)|owl(Eye|Pupil|Beak|Ear|Belly|Feather)|mothBody|top(Body|Band|Knob|Tip)|cricket|pin(Vane|Hub|Stick)|egg(Body|Top|Speck)|chick|yarn|letter)/;
 const lin = (c) => c.map((v) => v ** 2.2); // the points' vertex colours are linear
 const ORANGE = lin([1, 0.55, 0.15]), ORANGE2 = lin([0.95, 0.35, 0.12]), GOLDF = lin([1, 0.88, 0.3]), GOLDF2 = lin([0.9, 0.7, 0.15]), BUBBLE = lin([0.86, 0.97, 1]);
 const IRIS = [lin([0.78, 0.95, 1]), lin([1, 0.82, 0.95]), lin([0.86, 1, 0.84]), lin([1, 0.96, 0.7])];
@@ -102,9 +110,10 @@ const TOPR = lin([0.9, 0.1, 0.1]), TOPW = lin([1, 0.97, 0.9]);
 const CRIK = lin([0.45, 0.6, 0.15]), CRIKH = lin([0.6, 0.75, 0.25]), CRIKL = lin([0.28, 0.38, 0.08]);
 const PINV = [lin([0.95, 0.15, 0.15]), lin([1, 0.85, 0.15]), lin([0.2, 0.5, 1]), lin([0.2, 0.8, 0.3])], PINS = lin([0.62, 0.42, 0.22]);
 const MOTH = lin([0.3, 0.18, 0.1]), MOTHW = lin([0.85, 0.5, 0.15]), FEATH = lin([1, 0.95, 0.8]);
+const EGGC = lin([0.98, 0.84, 0.6]), SPECK = lin([0.6, 0.35, 0.2]), YARNC = lin([0.9, 0.25, 0.6]), LETC = lin([0.97, 0.93, 0.82]);
 const FACE = lin([0.5, 0.48, 0.5]), EAR = lin([0.32, 0.3, 0.34]), EYE = lin([0.55, 1, 0.45]);
 // how many of each, by rung (high, low, lite)
-const COUNTS = { fishA: [2, 2, 2], fishB: [2, 0, 0], tankBubbles: [4, 3, 2], bathBubbles: [6, 4, 2], worm: [4, 4, 0], wormEyes: [2, 1, 0], plane: [4, 4, 3], friend: [5, 4, 0], duck: [3, 3, 2], lady: [2, 2, 1], fly: [3, 3, 2], jar: [4, 3, 2], rain: [5, 5, 3], bat: [9, 3, 0], drip: [3, 3, 2], snail: [6, 4, 2], ball: [2, 2, 1], marble: [2, 2, 1], hummer: [5, 4, 3], frog: [4, 3, 3], pie: [10, 8, 5], bunny: [8, 6, 0], bee: [4, 3, 2], boat: [5, 4, 3], balloon: [6, 4, 2], owl: [9, 6, 0], top: [3, 3, 0], cricket: [5, 4, 2], pin: [6, 5, 3], moth: [2, 2, 0], feather: [1, 1, 0] };
+const COUNTS = { fishA: [2, 2, 2], fishB: [2, 0, 0], tankBubbles: [4, 3, 2], bathBubbles: [6, 4, 2], worm: [4, 4, 0], wormEyes: [2, 1, 0], plane: [4, 4, 3], friend: [5, 4, 0], duck: [3, 3, 2], lady: [2, 2, 1], fly: [3, 3, 2], jar: [4, 3, 2], rain: [5, 5, 3], bat: [9, 3, 0], drip: [3, 3, 2], snail: [6, 4, 2], ball: [2, 2, 1], marble: [2, 2, 1], hummer: [5, 4, 3], frog: [4, 3, 3], pie: [10, 8, 5], bunny: [8, 6, 0], bee: [4, 3, 2], boat: [5, 4, 3], balloon: [6, 4, 2], owl: [9, 6, 0], top: [3, 3, 0], cricket: [5, 4, 2], pin: [6, 5, 3], moth: [2, 2, 0], feather: [1, 1, 0], egg: [7, 5, 0], yarn: [5, 3, 0], letter: [3, 2, 0] };
 
 const T = (list, dur = 0.06) => Object.freeze(list.map(([freq, at]) => Object.freeze({ freq, at, dur })));
 const POP = T([[2093, 0]], 0.04), WHEE = T([[784, 0], [988, 0.14], [880, 0.3]], 0.1), BLIP = T([[1318, 0], [1760, 0.06]], 0.04), MEW = T([[1175, 0], [1568, 0.18], [1318, 0.34]], 0.14), PIP = T([[1568, 0], [1976, 0.08]], 0.05);
@@ -158,8 +167,17 @@ export function nooksPlan(rung = 0) {
   rows([['pinHub', 0, WHITE, 0.2], ['pinVane', 0, PINV[0], 0.55], ['pinVane', 2, PINV[2], 0.55], ['pinVane', 1, PINV[1], 0.55], ['pinVane', 3, PINV[3], 0.55], ['pinStick', 0, PINS, 0.2]], COUNTS.pin[rung], PN.x, PN.y, PN.z);
   rows([['mothBody', 0, MOTH, 0.24], ['mothWing', 0, MOTHW, 0.42]], COUNTS.moth[rung], NOOKS.jar.x, NOOKS.jar.y, NOOKS.jar.z);
   rows([['owlFeather', 0, FEATH, 0.42]], COUNTS.feather[rung], OW.x, OW.y, OW.z);
+  const EG = NOOKS.egg, YN = NOOKS.yarn, LT = NOOKS.letter;
+  rows([['eggBody', 0, EGGC, 0.55], ['eggTop', 0, EGGC, 0.42], ['chickBody', 0, DUCK, 0.62], ['chickHead', 0, DUCK, 0.4], ['chickBeak', 0, BEAK, 0.13], ['chickEye', 0, OWLP, 0.08], ['eggSpeck', 0, SPECK, 0.06]], COUNTS.egg[rung], EG.x, EG.y, EG.z);
+  rows([['yarnBall', 0, YARNC, 0.42], ['yarnThread', 0, YARNC, 0.1], ['yarnThread', 1, YARNC, 0.1], ['yarnThread', 2, YARNC, 0.1], ['yarnThread', 3, YARNC, 0.1]], COUNTS.yarn[rung], YN.x, UP + 0.07, YN.z0);
+  rows([['letterBody', 0, LETC, 0.55], ['letterBody', 1, LETC, 0.55], ['letterSeal', 0, HULL, 0.17]], COUNTS.letter[rung], LT.x, 0.05, LT.z);
   return out;
 }
+
+/** whether this date has the pantry egg (about two in nine), the landing's yarn (one in four) and the doormat letter (one in five). Pure. */
+export const eggDay = (dayKey) => hash01(dayKey, 55, SALT) < NOOKS.egg.chance;
+export const yarnDay = (dayKey) => hash01(dayKey, 57, SALT) < NOOKS.yarn.chance;
+export const letterDay = (dayKey) => hash01(dayKey, 59, SALT) < NOOKS.letter.chance;
 
 /** whether this date has the attic's spinning top (about one in four). Pure. */
 export const topDay = (dayKey) => hash01(dayKey, 49, SALT) < NOOKS.top.chance;
@@ -208,8 +226,8 @@ export function planeAt(u, o = { x: 0, y: 0, z: 0, dx: 0, dz: 1 }) {
  */
 export function createHouseNooks({ voice = null, audio = null, reducedMotion = false, low = false, lite = false, dayKey = 0, now = null } = {}) {
   const rung = lite ? 2 : low ? 1 : 0, motion = !reducedMotion;
-  const out = { owl: 0, top: 0, cricket: 0, pin: 0, tank: 0, bath: 0, worm: 0, plane: 0, friend: 0, wormOut: 0, friendUp: 0, lady: 0, fly: 0, jar: 0, flyRest: 0, rainUp: 0, bat: 0, batOpen: 0, drip: 0, snail: 0, stairs: 0, hum: 0, pie: 0, bee: 0 };
-  const st = { clock: 0, t: 0, placed: 0, fishX: [0, 0], fishDir: [1, -1], pops: 0, blips: 0, planes: 0, friends: 0, worms: 0, planeAge: -1, planeDone: false, planeNear: 0, friendAge: -1, friendDone: false, friendNear: 0, soundAt: -9, wormOn: false, ladyPh: 0.7, duckNear: false, duckAt: -99, hour: 12, hourAt: -9, rainAge: -1, rainDone: false, rainNear: 0, rains: 0, squeaks: 0, ballAge: -1, ballDone: false, ballNear: 0, balls: 0, ballF: 0, marbleAge: -1, marbleDone: false, marbleNear: 0, marbles: 0, dripAt: -1, batForce: false, frogAge: -1, frogDone: false, frogNear: 0, frogs: 0, frogF: 0, bunnyAge: -1, bunnyDone: false, bunnyNear: 0, bunnies: 0, bunnyF: 0, balloonAge: -1, balloonDone: false, balloonNear: 0, balloons: 0, topAge: -1, topDone: false, topNear: 0, tops: 0, topF: 0, owlNear: false, owlAt: -99, hoots: 0, hopN: -1, crickets: 0, pinA: 0.4, pinW: 0 };
+  const out = { egg: 0, yarn: 0, owl: 0, top: 0, cricket: 0, pin: 0, tank: 0, bath: 0, worm: 0, plane: 0, friend: 0, wormOut: 0, friendUp: 0, lady: 0, fly: 0, jar: 0, flyRest: 0, rainUp: 0, bat: 0, batOpen: 0, drip: 0, snail: 0, stairs: 0, hum: 0, pie: 0, bee: 0 };
+  const st = { clock: 0, t: 0, placed: 0, fishX: [0, 0], fishDir: [1, -1], pops: 0, blips: 0, planes: 0, friends: 0, worms: 0, planeAge: -1, planeDone: false, planeNear: 0, friendAge: -1, friendDone: false, friendNear: 0, soundAt: -9, wormOn: false, ladyPh: 0.7, duckNear: false, duckAt: -99, hour: 12, hourAt: -9, rainAge: -1, rainDone: false, rainNear: 0, rains: 0, squeaks: 0, ballAge: -1, ballDone: false, ballNear: 0, balls: 0, ballF: 0, marbleAge: -1, marbleDone: false, marbleNear: 0, marbles: 0, dripAt: -1, batForce: false, frogAge: -1, frogDone: false, frogNear: 0, frogs: 0, frogF: 0, bunnyAge: -1, bunnyDone: false, bunnyNear: 0, bunnies: 0, bunnyF: 0, balloonAge: -1, balloonDone: false, balloonNear: 0, balloons: 0, topAge: -1, topDone: false, topNear: 0, tops: 0, topF: 0, owlNear: false, owlAt: -99, hoots: 0, hopN: -1, crickets: 0, pinA: 0.4, pinW: 0, eggAge: -1, eggDone: false, eggNear: 0, eggs: 0, eggPrev: -1, yarnAge: -1, yarnDone: false, yarnNear: 0, yarns: 0, letterAge: -1, letterDone: false, letterNear: 0, letters: 0, letterPrev: -1 };
   const slots = nooksPlan(rung).slice(0, voice?.nooks?.length ?? 0);
   const fx = voice?.nooks ?? [];
   slots.forEach((s, i) => { const f = fx[i]; Object.assign(f, { x: s.bx, y: s.by, z: s.bz, size: s.size, rgb: s.rgb, g: 0, fl: motion ? s.fl : 0, fw: s.fw, ph: i * 1.3, on: 0, hard: s.hard }); s.f = f; });
@@ -565,6 +583,51 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     }
   }
 
+  const sEgg = slotsOf('eggBody', 'eggTop', 'chickBody', 'chickHead', 'chickBeak', 'chickEye', 'eggSpeck'), sYarn = slotsOf('yarnBall', 'yarnThread'), sLetter = slotsOf('letterBody', 'letterSeal');
+
+  function egg() {
+    const E = NOOKS.egg, a = st.eggAge, on = out.egg, fade = fadeOf(a, E.len, E.rest, E.fade), v = on * (fade > 0 ? 1 : 0), cracked = a >= E.hatch;
+    if (a >= 0) for (const c of [E.hatch, 6.2]) if (st.eggPrev < c && a >= c) say(PIP, 0.05);
+    st.eggPrev = a;
+    const wob = a > 1.4 && !cracked ? 0.03 * Math.sin(a * 15) * sst((a - 1.4) / 1) : 0, h = sst((a - E.hatch) / 0.8), y0 = E.y + 0.04;
+    const hop = (c) => a > c && a < c + 0.5 ? 0.1 * Math.sin(Math.PI * (a - c) / 0.5) : 0;
+    const cz = E.z - 0.1 + 0.25 * sst((a - 6.2) / 0.5) - 0.2 * sst((a - 8) / 0.5), dir = a > 8.5 ? -1 : 1, cy = y0 + 0.02 + 0.1 * h + hop(6.2) + hop(8);
+    const blink = frac(a / 2.6) < 0.06 ? 0 : 1;
+    for (let k = 0; k < sEgg.length; k++) {
+      const s = sEgg[k];
+      if (s.kind === 'eggBody') { place(s, v, fade, E.x, y0, E.z + wob); s.f.size = cracked ? 0.38 : s.size; }
+      else if (s.kind === 'eggTop') { place(s, v, fade, E.x, cracked ? y0 + 0.05 : y0 + 0.07, E.z + wob + (cracked ? 0.13 : 0)); s.f.size = cracked ? 0.2 : s.size; }
+      else if (s.kind === 'eggSpeck') place(s, v * (cracked ? 0 : 1), fade, E.x - 0.04, y0 + 0.07, E.z + wob - 0.02);
+      else if (!cracked) place(s, 0, fade);
+      else if (s.kind === 'chickBody') place(s, v, fade, E.x, cy, cz);
+      else if (s.kind === 'chickHead') place(s, v, fade, E.x, cy + 0.12, cz + dir * 0.05);
+      else if (s.kind === 'chickBeak') place(s, v, fade, E.x, cy + 0.12, cz + dir * 0.12);
+      else place(s, v * blink, fade, E.x - 0.04, cy + 0.14, cz + dir * 0.07);
+    }
+  }
+
+  function yarn() {
+    const Y = NOOKS.yarn, a = st.yarnAge, on = out.yarn, fade = fadeOf(a, Y.len, Y.rest, Y.fade), v = on * (fade > 0 ? 1 : 0), u = a >= 0 ? Math.min(1, a / Y.len) : 0, e = 1 - (1 - u) ** 2;
+    const px = (q) => Y.x + 0.25 * Math.sin(q * 5), pz = (q) => Y.z0 + (Y.z1 - Y.z0) * q;
+    for (let k = 0; k < sYarn.length; k++) {
+      const s = sYarn[k];
+      if (s.kind === 'yarnBall') place(s, v, fade, px(e), UP + 0.1 + (u < 1 ? 0.012 * Math.sin(a * 18) : 0), pz(e));
+      else { const q = Math.max(0, e - 0.1 * (s.k + 1)); place(s, v * (q > 0 ? 1 : 0), fade, px(q), UP + 0.025, pz(q)); }
+    }
+  }
+
+  function letter() {
+    const L = NOOKS.letter, a = st.letterAge, on = out.plane, fade = fadeOf(a, L.len, L.rest, L.fade), v = on * (fade > 0 ? 1 : 0), u = a >= 0 ? Math.min(1, a / L.len) : 0;
+    if (a >= 0 && st.letterPrev < L.len && a >= L.len) say(PIP, 0.05);
+    st.letterPrev = a;
+    const x = L.x * u + 0.12 * Math.sin(u * 9) * (1 - u), y = 0.05 + 0.9 * (1 - u) ** 1.6, z = L.z0 + (L.z - L.z0) * u, tilt = u < 1 ? 0.05 * Math.sin(a * 7) : 0;
+    for (let k = 0; k < sLetter.length; k++) {
+      const s = sLetter[k];
+      if (s.kind === 'letterBody') place(s, v, fade, x + (s.k ? 0.08 : -0.08), y + (s.k ? tilt : -tilt), z);
+      else place(s, v, fade, x, y + 0.01, z + 0.01);
+    }
+  }
+
   // one rare moment: ages while it plays, else counts her time in its place and starts once when the day, the place and the slots allow
   function arm(key, total, dt, inside, wait, ok, go) {
     const A = key + 'Age', N = key + 'Near';
@@ -575,6 +638,10 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   const span = (o) => o.len + o.rest + o.fade;
   function events(dt, cat) {
     const T = NOOKS.top, B = NOOKS.ball, M = NOOKS.marble, FR = NOOKS.frog, BN = NOOKS.bunny, BA = NOOKS.balloon, N = NOOKS.plane, RN = NOOKS.rain, F = NOOKS.friend, hall = inHall(cat);
+    const EG = NOOKS.egg, YN = NOOKS.yarn, LT = NOOKS.letter;
+    arm('egg', span(EG), dt, near(cat, 0, EG.x, EG.z, EG.near), EG.wait, eggDay(dayKey) && sEgg.length, () => {});
+    arm('yarn', span(YN), dt, near(cat, UP, YN.x, (YN.z0 + YN.z1) / 2, YN.near), YN.wait, yarnDay(dayKey) && sYarn.length, () => {});
+    arm('letter', span(LT), dt, hall, LT.wait, letterDay(dayKey) && st.hour >= LT.from && st.hour < LT.to && sLetter.length, () => {});
     arm('top', span(T), dt, near(cat, ATTIC, T.x, T.z, T.reach), T.wait, topDay(dayKey) && sTop.length, () => { st.topF = 0; });
     arm('ball', span(B), dt, hall, B.wait, ballDay(dayKey) && sBall.length, () => { st.ballF = 1; });
     arm('marble', span(M), dt, hall, M.wait, marbleDay(dayKey) && sMarble.length, () => say(PIP, 0.04));
@@ -590,7 +657,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   return {
     out, state: st, slots,
     /** the picture page's and tests' hand: 'plane' or 'friend' starts that moment now, `age` s in. */
-    force(kind, age = 0) { if (!motion) return; if (kind === 'plane') { st.planeDone = true; st.planeAge = age; st.planes++; } else if (kind === 'rainbow') { st.rainDone = true; st.rainAge = age; st.rains++; } else if (kind === 'friend') { st.friendDone = true; st.friendAge = age; st.friends++; } else if (kind === 'ball') { st.ballDone = true; st.ballAge = age; st.balls++; st.ballF = 1; } else if (kind === 'marble') { st.marbleDone = true; st.marbleAge = age; st.marbles++; } else if (kind === 'frog') { st.frogDone = true; st.frogAge = age; st.frogs++; st.frogF = 0; } else if (kind === 'bunny') { st.bunnyDone = true; st.bunnyAge = age; st.bunnies++; st.bunnyF = 0; } else if (kind === 'balloon') { st.balloonDone = true; st.balloonAge = age; st.balloons++; } else if (kind === 'top') { st.topDone = true; st.topAge = age; st.tops++; st.topF = 0; } else if (kind === 'bat') { st.batForce = true; st.t = NOOKS.bat.at + age; } },
+    force(kind, age = 0) { if (!motion) return; if (kind === 'plane') { st.planeDone = true; st.planeAge = age; st.planes++; } else if (kind === 'rainbow') { st.rainDone = true; st.rainAge = age; st.rains++; } else if (kind === 'friend') { st.friendDone = true; st.friendAge = age; st.friends++; } else if (kind === 'ball') { st.ballDone = true; st.ballAge = age; st.balls++; st.ballF = 1; } else if (kind === 'marble') { st.marbleDone = true; st.marbleAge = age; st.marbles++; } else if (kind === 'frog') { st.frogDone = true; st.frogAge = age; st.frogs++; st.frogF = 0; } else if (kind === 'bunny') { st.bunnyDone = true; st.bunnyAge = age; st.bunnies++; st.bunnyF = 0; } else if (kind === 'balloon') { st.balloonDone = true; st.balloonAge = age; st.balloons++; } else if (kind === 'top') { st.topDone = true; st.topAge = age; st.tops++; st.topF = 0; } else if (kind === 'egg') { st.eggDone = true; st.eggAge = age; st.eggs++; } else if (kind === 'yarn') { st.yarnDone = true; st.yarnAge = age; st.yarns++; } else if (kind === 'letter') { st.letterDone = true; st.letterAge = age; st.letters++; } else if (kind === 'bat') { st.batForce = true; st.t = NOOKS.bat.at + age; } },
     update(dt, cat) {
       if (!voice || !(dt >= 0) || !cat || !Number.isFinite(cat.y)) return out;
       if (dt > 0) { st.clock += dt; if (motion) st.t += dt; }
@@ -613,12 +680,14 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
       out.owl = at(near(cat, 0, NOOKS.owl.x, NOOKS.owl.z, NOOKS.owl.reach), out.owl);
       out.top = at(near(cat, ATTIC, NOOKS.top.x, NOOKS.top.z, NOOKS.top.reach + 3), out.top);
       out.cricket = at(near(cat, CELLAR, NOOKS.cricket.x + 1.5, NOOKS.cricket.z, NOOKS.cricket.reach), out.cricket);
+      out.egg = at(near(cat, 0, NOOKS.egg.x, NOOKS.egg.z, NOOKS.egg.reach), out.egg);
+      out.yarn = at(near(cat, UP, NOOKS.yarn.x, (NOOKS.yarn.z0 + NOOKS.yarn.z1) / 2, NOOKS.yarn.reach), out.yarn);
       out.pin = at(near(cat, UP, NOOKS.pin.x, NOOKS.pin.z, NOOKS.pin.reach), out.pin);
       out.pie = at(near(cat, 0, NOOKS.pie.x, NOOKS.pie.z, NOOKS.pie.reach), out.pie);
       out.snail = at(near(cat, 0, NOOKS.snail.x, NOOKS.snail.z, NOOKS.snail.reach), out.snail);
       out.stairs = at(Number.isFinite(cat.y) && cat.y > -1 && cat.y < 3 && Math.abs(cat.x) < 7 && cat.z > -8 && cat.z < 13, out.stairs);
       if (dt > 0) events(dt, cat);
-      tank(cat, dt); bath(cat); worm(cat); plane(dt); friend(); duck(cat); lady(cat, dt); butterfly(); jar(); rainbow(); bat(); drip(dt); snail(cat); ball(); marble(); hummer(); frog(); pie(); bunny(); bee(); boat(cat); balloon(); owl(cat); moth(); feather(); top(); cricket(cat); pinwheel(cat, dt);
+      tank(cat, dt); bath(cat); worm(cat); plane(dt); friend(); duck(cat); lady(cat, dt); butterfly(); jar(); rainbow(); bat(); drip(dt); snail(cat); ball(); marble(); hummer(); frog(); pie(); bunny(); bee(); boat(cat); balloon(); owl(cat); moth(); feather(); top(); cricket(cat); pinwheel(cat, dt); egg(); yarn(); letter();
       return out;
     },
     counts: { slots: slots.length },
