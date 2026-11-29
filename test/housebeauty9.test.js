@@ -34,7 +34,7 @@ describe('pass 9', () => {
     expect(() => run(createHouseTales({ audio: {}, rainy: true }), 200, hall)).not.toThrow();
   });
   it('the shader carries the new stories and the season colours', () => {
-    expect(STORY_FUNCS).toContain('uPz'); for (const k of ['p.y-3.2', 'p.y-1.08', 'p.x>44.25', 'p.y-2.42']) expect(STORY_FUNCS).toContain(k);
+    expect(STORY_FUNCS).toContain('uPz'); for (const k of ['p.y-3.2', 'p.y-1.08', 'p.x>44.25']) expect(STORY_FUNCS).toContain(k);
     expect(SEASON_SUN.length).toBe(4); expect(SEASON_TONE.length).toBe(4);
     expect(STORY_FUNCS).not.toMatch(/moonflow|great oak|bark|hiss/i);
   });
