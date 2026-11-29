@@ -15,7 +15,7 @@ const at = (w, k) => w.get(L.FISH_AT + k);
 
 describe('pass 49 frame', () => {
   it('ends the frame; no clock, random number, playTune or banned word', () => {
-    expect(FA[0]).toBe(L.HEN_END); expect(FA[1]).toBe(L.LIVING_COUNT); expect(L.FISH_DOTS).toBe(7);
+    expect(FA[0]).toBe(L.HEN_END); expect(FA[1]).toBe(L.DOVE_AT); expect(L.FISH_DOTS).toBe(7);
     const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
     expect(new Set(w).size).toBe(L.LIVING_COUNT);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
@@ -53,7 +53,7 @@ describe('the goldfish', () => {
 
 describe('reduced motion', () => {
   it('is one still picture at every hour, rain, wind, date and clock', () => {
-    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.FISH_AT));
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.FISH_AT && j < L.FISH_END));
     const ref = pic(12, 1, 0, false, 0, 'summer');
     for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
     expect(L.fishAt(1, true)).toEqual(L.fishAt(99, true)); expect(shown(collect(mk({ reducedMotion: true }), 5), ...FA)).toBe(L.FISH_DOTS - 1); // the still fish has no ring
