@@ -40,7 +40,7 @@ for (const when of [new Date(2026, 5, 15, 12, 0), new Date(2026, 5, 15, 22, 0), 
 
   it('makes one more Points (the painted villagers), never a caster, with the same arrays frame after frame, and frees them', () => {
     for (let sd = 0; sd < 4; sd++) {
-      const m = mk('high', false, sd, { now: DEC24 }); expect(m.scene.children.length).toBe(4 + (sd === 0 ? 1 : 0)); expect(pt(m, 'treehouse:folk').isPoints).toBe(true);
+      const m = mk('high', false, sd, { now: DEC24 }); expect(m.scene.children.length).toBe(5 + (sd === 0 ? 1 : 0)); expect(pt(m, 'treehouse:folk').isPoints).toBe(true);
       const before = m.scene.children.map((p) => [p.geometry.attributes.position.array, p.geometry.attributes.color.array]);
       run(m, 0, 60);
       m.scene.children.forEach((p, i) => { expect(p.castShadow).toBe(false); expect(p.geometry.attributes.position.array).toBe(before[i][0]); expect(p.geometry.attributes.color.array).toBe(before[i][1]); });

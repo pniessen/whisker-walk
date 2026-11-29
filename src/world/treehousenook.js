@@ -1,3 +1,8 @@
+// BEAUTY PASS 18 (2026-11-28), the flying squirrel is drawn, and a few new little lives (one small painted Points, 'treehouse:nookart': ONE tiny CanvasTexture atlas of six cells, each point picks its cell; no mesh, caster or triangle):
+//   * THE FLYING SQUIRREL READS: it was a few soft dots. Now a painted squirrel with its membrane held out wide, four paws, big dark eyes and a long flat tail glides oak to rail (the dots stay only where the atlas is not made).
+//   * NEW LITTLE LIVES: two butterflies drift over the walk's start by day in the warm seasons (wings open, then folded, and they rise if she comes close); a caterpillar inches along the first bridge's rail by day
+//     (an arch, then flat); and, rare, a hummingbird hovers at a bridge's rail for a few seconds by day and darts away if she comes near.
+// Reduced motion: none of the new things; lite: one butterfly. No new sound. The hour and date come in through the caller; nothing here reads a clock.
 // BEAUTY PASS 17 (2026-11-28), the nook grows again (same pooled Points, no mesh, caster or triangle; a few more slots in the same three arrays):
 //   * THE WOODPECKER, ONE BIRD: pass 16 drew a second woodpecker (its soft pink cap showed beside pass 5's crisp one at the oak: the pink blob). That body is gone; this file now only adds wood chips that fly
 //     from pass 5's woodpecker each time it taps (same 9 s beat, by day). Its knocking stays pass 5's own.
@@ -36,6 +41,7 @@ export const CHIME = Object.freeze({ x: CROWN.hut.x + 1.0, y: CROWN.y + 2.3, z: 
 export const WOOD = Object.freeze({ x: -0.7, y: P.LEVELS[2] + 0.6, z: P.OAK.z + P.OAK.r + 0.1 }); // pass 5's woodpecker (treehouseliving.js): the chips fly from here
 export const SPIDER = Object.freeze({ every: 120, last: 26, line: 0, p: 0.3 });
 export const GLIDE = Object.freeze({ every: 210, last: 9, dur: 2.4, from: Object.freeze({ x: 0.3, y: P.LEVELS[3] + 2.4, z: P.OAK.z + P.OAK.r + 0.3 }) });
+export const ART = Object.freeze({ cells: 6, glide: 0, butt: 1, hum: 3, cat: 4 }); // slots of the art Points: the squirrel, two butterflies, the hummingbird, the caterpillar
 export const SHROOM = Object.freeze({ x: -2.6, z: P.ANCHORS.postBox.z - 1.6 }); // by the walk's start, a few steps from the post box, where she is at night
 export const ACORN = Object.freeze({ every: 80, last: 9 });
 export const BLUEBIRD = Object.freeze({ every: 70, last: 20, line: 1 });
@@ -43,7 +49,7 @@ const MOUSE_AT = Object.freeze({ x: P.OAK.x + 1.6, z: P.OAK.z + P.OAK.r * 0.98 }
 
 /** the slots the plan wants. Layout in each Points follows `layout`. */
 export function planNook({ n }) {
-  const L = { dew: n(6), nStar: 4 + n(6), nWish: n(8), nGust: n(4), nTailM: n(5) }; let s = 0; let m = 0; let g = 0; const at = (c) => { const v = s; s += c; return v; }; const atM = (c) => { const v = m; m += c; return v; }; const atG = (c) => { const v = g; g += c; return v; };
+  const L = { art: 5, dew: n(6), nStar: 4 + n(6), nWish: n(8), nGust: n(4), nTailM: n(5) }; let s = 0; let m = 0; let g = 0; const at = (c) => { const v = s; s += c; return v; }; const atM = (c) => { const v = m; m += c; return v; }; const atG = (c) => { const v = g; g += c; return v; };
   L.iNap = at(5); L.iZ = at(3); L.iTail = at(1); L.iLady = at(3); L.iMouse = at(5); L.iMoth = at(2); L.iCord = at(2); L.iDew = at(L.dew); L.iStar = at(L.nStar); L.iWish = at(L.nWish);
   L.iTubeS = at(6); L.iClap = at(1); L.iRing = at(4); L.iGust = at(L.nGust); L.iChip = at(3); L.iSpiderS = at(8); L.iFeather = at(1); L.iSpore = at(3); L.iStem = at(16); L.iGlideS = at(7); L.iPuff = at(3); L.iBirdS = at(2); L.iMote = at(2);
   L.iGlint = atM(1); L.iHead = atM(1); L.iTubeM = atM(3); L.iSpiderM = atM(2); L.iShroom = atM(4); L.iGlideM = atM(2); L.iAcorn = atM(1); L.iBird = atM(2); L.iTailM = atM(L.nTailM); L.iWishM = atM(3);
@@ -54,12 +60,14 @@ export function planNook({ n }) {
 
 /** createNook(h) -> { draw(t, f, gates, cat), out }. h: { S, M, G, put, base: { s, m, g }, L, still, railAt, voice }; f: { dusk, rh }; cat: { x, y, z, ok } */
 export function createNook(h) {
-  const { S, M, G, put, base, L, still, railAt, voice, bridgeAt } = h; const live = { x: 0, y: 0, z: 0 };
+  const { S, M, G, put, base, L, still, railAt, voice, bridgeAt, A: AR = null, sd = 1 } = h; const live = { x: 0, y: 0, z: 0 };
   const pS = (i, x, y, z, r, g, b, a = 1) => put(S, base.s + i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
   const pM = (i, x, y, z, r, g, b, a = 1) => put(M, base.m + i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
   const pG = (i, x, y, z, r, g, b, a = 1) => put(G, base.g + i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
+  const pA = (i, x, y, z, r, g, b, a, cell) => { put(AR, i, x, y, z, r, g, b, Math.max(0, Math.min(1, a))); AR.cell[i] = cell; };
+  const hideA = (i) => pA(i, 0, -200, 0, 0, 0, 0, 0, 0);
   const hideS = (i0, c) => { for (let i = 0; i < c; i++) pS(i0 + i, 0, -200, 0, 0, 0, 0, 0); };
-  const out = { nap: 0, mouse: 0, lady: 0, star: 0, dew: 0, chime: 0, moth: 0, wood: 0, acorn: 0, bird: 0, gust: 0, spider: 0, feather: 0, shroom: 0, glide: 0 };
+  const out = { nap: 0, mouse: 0, lady: 0, star: 0, dew: 0, chime: 0, moth: 0, wood: 0, butt: 0, hum: 0, worm: 0, acorn: 0, bird: 0, gust: 0, spider: 0, feather: 0, shroom: 0, glide: 0 };
   const dist = (cat, x, z) => (cat.ok ? Math.hypot(cat.x - x, cat.z - z) : 99);
   // ---- the napping cat ----
   function nap(t, f, cat) {
@@ -231,7 +239,7 @@ export function createNook(h) {
   // ---- rare: a flying squirrel glides from the oak to the first bridge's rail ----
   let glideRang = -1; const gp = { x: 0, y: 0, z: 0 };
   function glide(t, f, cat, gate) {
-    const off = () => { hideS(L.iGlideS, 7); pM(L.iGlideM, 0, -200, 0, 0, 0, 0, 0); pM(L.iGlideM + 1, 0, -200, 0, 0, 0, 0, 0); out.glide = 0; };
+    const off = () => { hideS(L.iGlideS, 7); if (AR) hideA(ART.glide); pM(L.iGlideM, 0, -200, 0, 0, 0, 0, 0); pM(L.iGlideM + 1, 0, -200, 0, 0, 0, 0, 0); out.glide = 0; };
     if (still) return off();
     const k = Math.floor(t / GLIDE.every); const a = t - k * GLIDE.every - (15 + 120 * hx(k, 1051)); const tw = sm((f.rh.gold + f.rh.dawn + 0.8 * f.rh.night - 0.3) / 0.3);
     if (hx(k, 1050) >= 0.4 || a < 0 || a > GLIDE.last || tw < 0.05 || gate.visitor <= 0 || !cat.ok || dist(cat, 0, 2) > 18) return off();
@@ -239,10 +247,48 @@ export function createNook(h) {
     if (v < 0.02) return off(); out.glide = v;
     const x = A.x + (gp.x - A.x) * u; const z = A.z + (gp.z - A.z) * u; const y = A.y + (gp.y + 0.06 - A.y) * (0.75 * u + 0.25 * u * u) - 0.35 * Math.sin(Math.PI * u);
     const dx = gp.x - A.x; const dz = gp.z - A.z; const n = Math.hypot(dx, dz); const px = -dz / n; const pz = dx / n; const sp = 0.5 * (1 - 0.6 * sm((u - 0.8) / 0.2));
-    const ux = dx / n; const uz = dz / n; const spread = sp * 1.5; pM(L.iGlideM, x, y, z, 0.82, 0.66, 0.5, v); pM(L.iGlideM + 1, x + ux * 0.14, y + 0.04, z + uz * 0.14, 0.9, 0.74, 0.58, v); // a clear body and a head ahead of it
-    for (let i = 0; i < 4; i++) { const sd = i % 2 ? 1 : -1; const r = 0.4 + 0.6 * (i >> 1); pS(L.iGlideS + i, x + px * spread * r * sd - ux * 0.05 * (i >> 1), y - 0.03 * (i >> 1), z + pz * spread * r * sd - uz * 0.05 * (i >> 1), 0.98, 0.92, 0.8, v * 0.9); } // the membrane held out to each side, two dots a side
-    for (let i = 0; i < 3; i++) pS(L.iGlideS + 4 + i, x - ux * (0.2 + 0.16 * i), y + 0.03 + 0.03 * i, z - uz * (0.2 + 0.16 * i), 0.38 + 0.2 * (i === 2 ? 1 : 0), 0.28 + 0.2 * (i === 2 ? 1 : 0), 0.22 + 0.2 * (i === 2 ? 1 : 0), v); // a long dark bushy tail with a paler tip
+    const ux = dx / n; const uz = dz / n; const spread = sp * 1.5; const dots = AR ? 0 : 1; const sh = 1 - 0.4 * f.rh.night; // (the painted squirrel replaces the dots where the art Points exists; the slots stay, unseen)
+    pM(L.iGlideM, x, y, z, 0.82, 0.66, 0.5, v * dots); pM(L.iGlideM + 1, x + ux * 0.14, y + 0.04, z + uz * 0.14, 0.9, 0.74, 0.58, v * dots); // a clear body and a head ahead of it
+    if (AR) pA(ART.glide, x, y + 0.04, z, sh, sh, sh, v, 0); // the drawn squirrel: membrane out wide, paws, big eyes, a long flat tail
+    for (let i = 0; i < 4; i++) { const sd = i % 2 ? 1 : -1; const r = 0.4 + 0.6 * (i >> 1); pS(L.iGlideS + i, x + px * spread * r * sd - ux * 0.05 * (i >> 1), y - 0.03 * (i >> 1), z + pz * spread * r * sd - uz * 0.05 * (i >> 1), 0.98, 0.92, 0.8, v * 0.9 * dots); } // the membrane held out to each side, two dots a side
+    for (let i = 0; i < 3; i++) pS(L.iGlideS + 4 + i, x - ux * (0.2 + 0.16 * i), y + 0.03 + 0.03 * i, z - uz * (0.2 + 0.16 * i), 0.38 + 0.2 * (i === 2 ? 1 : 0), 0.28 + 0.2 * (i === 2 ? 1 : 0), 0.22 + 0.2 * (i === 2 ? 1 : 0), v * dots); // a long dark bushy tail with a paler tip
     if (glideRang !== k) { glideRang = k; if (voice) voice.rustle?.(k); }
+  }
+  // ---- two butterflies drift over the walk's start by day, in spring, summer and (fewer) autumn; they rise if she comes close ----
+  const WARM = [1, 1, 0.45, 0]; const BUTT_AT = Object.freeze({ x: SHROOM.x + 2.6, z: SHROOM.z + 0.2 });
+  function butterflies(t, f, cat, gate) {
+    const off = () => { if (AR) { hideA(ART.butt); hideA(ART.butt + 1); } out.butt = 0; };
+    if (still || !AR) return off();
+    const day = sm((f.rh.noon + 0.8 * f.rh.dawn + 0.7 * f.rh.gold - 0.35) / 0.35) * (1 - f.rh.night) * WARM[sd] * (gate.visitor > 0 ? 1 : 0); out.butt = day; if (day < 0.05) return off();
+    const gy = h.ground?.y ? h.ground.y(BUTT_AT.x, BUTT_AT.z) : 0; const shy = cat.ok && cat.y - gy < 2 ? 1 - sm((dist(cat, BUTT_AT.x, BUTT_AT.z) - 1.6) / 1.6) : 0;
+    for (let i = 0; i < 2; i++) {
+      if (i === 1 && L.lite) { hideA(ART.butt + 1); continue; }
+      const w = t * (0.33 + 0.05 * i) + i * 2.4; const x = BUTT_AT.x + 1.7 * Math.sin(w) + 0.5 * Math.sin(w * 2.7 + i); const z = BUTT_AT.z + 1.3 * Math.cos(w * 0.8 + i) + 0.4 * Math.sin(w * 3.1);
+      const y = gy + 0.9 + 0.35 * Math.sin(t * 0.9 + i * 2) + 1.6 * shy + 0.12 * Math.sin(t * 7 + i); const open = fr(t * (3.4 + 0.5 * i) + i * 0.4) < 0.55;
+      pA(ART.butt + i, x, y, z, i ? 0.95 : 1, i ? 0.95 : 1, i ? 1.0 : 1, day * (1 - 0.5 * shy), open ? 1 : 2);
+    }
+  }
+  // ---- a caterpillar inches along the first bridge's rail by day (an arch, then flat) ----
+  const WORM = Object.freeze({ every: 160, last: 30, line: 0 });
+  function caterpillar(t, f, cat, gate) {
+    const off = () => { if (AR) hideA(ART.cat); out.worm = 0; };
+    if (still || !AR) return off();
+    const k = Math.floor(t / WORM.every); const a = t - k * WORM.every - (6 + 60 * hx(k, 1061)); const day = sm((f.rh.noon + 0.8 * f.rh.dawn + 0.7 * f.rh.gold - 0.35) / 0.35) * (1 - f.rh.night) * (sd === 3 ? 0 : 1);
+    if (hx(k, 1060) >= 0.6 || a < 0 || a > WORM.last || day < 0.05 || gate.visitor <= 0) return off();
+    const v = sm(a / 2) * (1 - sm((a - (WORM.last - 3)) / 3)) * day; out.worm = v; const p = 0.56 + 0.1 * a / WORM.last; railAt(WORM.line, p, 0.12, live);
+    const inch = fr(a * 0.9) < 0.5; pA(ART.cat, live.x, live.y + 0.1, live.z, 1, 1, 1, v, inch ? 4 : 5); // arched, then stretched flat
+  }
+  // ---- rare: a hummingbird hovers at the second bridge's rail for a few seconds by day, and darts away if she is close ----
+  const HUM = Object.freeze({ every: 130, last: 13, line: 1, p: 0.62 }); let humFled = -1; let humAt = 0;
+  function hummer(t, f, cat, gate) {
+    const off = () => { if (AR) hideA(ART.hum); out.hum = 0; };
+    if (still || !AR) return off();
+    const k = Math.floor(t / HUM.every); const a = t - k * HUM.every - (10 + 70 * hx(k, 1071)); const day = sm((f.rh.noon + 0.8 * f.rh.dawn + 0.5 * f.rh.gold - 0.3) / 0.35) * (1 - f.rh.night) * (sd === 3 ? 0 : 1);
+    if (hx(k, 1070) >= 0.5 || a < 0 || a > HUM.last || day < 0.05 || gate.visitor <= 0) return off();
+    railAt(HUM.line, HUM.p, 0.7, live); if (humFled !== k && cat.ok && dist(cat, live.x, live.z) < 3.4 && Math.abs(cat.y - live.y) < 3) { humFled = k; humAt = a; }
+    const fl = humFled === k ? a - humAt : -1; if (fl > 1.6) return off();
+    const come = 1 - sm(a / 1.4); const go = fl >= 0 ? fl * fl * 7 : 0; const hov = fl >= 0 ? 0 : 1; const v = day * sm(a / 0.5) * (1 - sm((a - (HUM.last - 1.5)) / 1.5)) * (fl >= 0 ? 1 - sm(fl / 1.6) : 1); out.hum = v; if (v < 0.02) return off();
+    pA(ART.hum, live.x + 3.2 * come + 4 * go + 0.1 * hov * Math.sin(t * 2.3), live.y + 0.9 + 1.2 * come + 2 * go + 0.06 * hov * Math.sin(t * 31) + 0.08 * hov * Math.sin(t * 1.7), live.z - 1.5 * come - 3 * go, 1, 1, 1, v, 3);
   }
   // ---- the bridge eases under her: a rope's slow creak ----
   let ropeAt = 5; let ropes = 0; const q = { p: 0, d: 0, y: 0 };
@@ -250,5 +296,5 @@ export function createNook(h) {
     if (still || !voice || !bridgeAt || !cat.ok || gate.visitor <= 0 || t < ropeAt) return;
     for (let li = 0; li < 2; li++) { bridgeAt(li, cat.x, cat.z, q); if (q.d < 0.7 && Math.abs(cat.y - q.y) < 1.2 && q.p > 0.2 && q.p < 0.85) { ropes++; ropeAt = t + 14 + 10 * hx(ropes, 1031); voice.rope?.(ropes); return; } }
   }
-  return { out, draw(t, f, gates, cat) { nap(t, f, cat); chime(t, f, cat, gates); lady(t, f, cat, gates); mouse(t, f, cat); moth(t, f); dew(t, f); star(t, f, cat, gates); wood(t, f); acorn(t, f, cat, gates); bluebird(t, f, cat, gates); spider(t, f, cat, gates); feather(t); shrooms(t, f, cat); glide(t, f, cat, gates); rope(t, cat, gates); } };
+  return { out, draw(t, f, gates, cat) { nap(t, f, cat); chime(t, f, cat, gates); lady(t, f, cat, gates); mouse(t, f, cat); moth(t, f); dew(t, f); star(t, f, cat, gates); wood(t, f); acorn(t, f, cat, gates); bluebird(t, f, cat, gates); spider(t, f, cat, gates); feather(t); shrooms(t, f, cat); glide(t, f, cat, gates); butterflies(t, f, cat, gates); caterpillar(t, f, cat, gates); hummer(t, f, cat, gates); rope(t, cat, gates); } };
 }
