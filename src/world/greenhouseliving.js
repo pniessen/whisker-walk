@@ -60,6 +60,7 @@
 // Reduced motion: one still picture.
 // PASS 32 adds (18 more dots): a rare kingfisher (blue back, orange breast, long dark beak) on the fountain rim's east side by day that sits turning its head, dives into the basin, splashes, comes back with a silver fish and gulps it
 // (it is gone at once if she comes close); and four fireflies (a core and a soft halo each) that rise from the south lawn at dusk and after dark, blinking, not in winter or heavy rain. No sound. Reduced motion: one still picture.
+// PASS 34 adds (24 more dots): the pass 33 cricket drawn 1.5x with four legs and two feelers; the hedgehog with six dark spine tips and a pale snout; and a newt on the damp stones east of the fountain by day (not in winter) that walks a little way, stops, lifts its head and swishes its tail. No sound. Reduced motion: one still picture.
 // PASS 33 adds (24 more dots): a rare hedgehog drinking at a small spill by the fountain's west wall at dusk and night (it laps, a drop falls from the rim and rings the spill, and it rolls into a ball if she comes close);
 // a cricket on a little stone heap on the south lawn at dusk and after dark that raises its wings and chirps in bursts (pale arcs show the song; feelers wave); and the fireflies' cores and halos brighter and bigger. No sound.
 // Reduced motion: one still picture.
@@ -75,7 +76,7 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 769; // 24 of pass 33 (rare hedgehog drinking at the fountain, cricket chirping on a stone);   18 of pass 32 (rare kingfisher dives at the fountain, fireflies rise from the lawn at dusk);  15 of pass 31 (skep and toad redrawn, grasshopper on the lawn);  46 of pass 30 (bee skep with streaming bees, rare toad under the can, rare robin's nest with a chick);  97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
+export const LIVING_COUNT = 793; // 24 of pass 34 (cricket 1.5x with legs and feelers, hedgehog with spines and snout, a newt by the fountain);   24 of pass 33 (rare hedgehog drinking at the fountain, cricket chirping on a stone);   18 of pass 32 (rare kingfisher dives at the fountain, fireflies rise from the lawn at dusk);  15 of pass 31 (skep and toad redrawn, grasshopper on the lawn);  46 of pass 30 (bee skep with streaming bees, rare toad under the can, rare robin's nest with a chick);  97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
 export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
@@ -265,6 +266,14 @@ export function cricketAt(clock, still = false) {
   if (still) return { s: 1, feel: 0 };
   const C = CRICKET, ph = ((clock % C.burst) + C.burst) % C.burst;
   return { s: ph < C.len ? Math.abs(Math.sin(Math.PI * ph / (C.len / 3))) : 0, feel: Math.sin(clock * 3.3) };
+}
+// pass 34: a newt on the damp stones east of the fountain by day
+export const NEWT = Object.freeze({ x: P.FOUNTAIN.x + 3.5, z: P.FOUNTAIN.z - 2.2, run: 0.9, cycle: 20 });
+/** the newt's walk: u 0..1 along its stones, dir +1/-1 (which way it faces), head 0..1 (lifted to look), sw -1..1 tail swish, step 0..1 leg swing; still: mid-way, head up, tail straight */
+export function newtAt(clock, still = false) {
+  if (still) return { u: 0.5, dir: 1, head: 1, sw: 0, step: 0.5 };
+  const c = ((clock % NEWT.cycle) + NEWT.cycle) % NEWT.cycle, fw = c < 4, bk = c >= 10 && c < 14, mv = fw || bk, p = fw ? sst(c / 4) : bk ? 1 - sst((c - 10) / 4) : c < 10 ? 1 : 0;
+  return { u: p, dir: c >= 10 && c < 20 ? -1 : 1, head: mv ? 0 : sst(Math.min(1, ((c % 10) - 4) / 0.8)) * (1 - 0.3 * Math.abs(Math.sin(clock * 0.7))), sw: Math.sin(clock * (mv ? 5 : 1.6)) * (mv ? 1 : 0.5), step: mv ? 0.5 + 0.5 * Math.sin(clock * 7) : 0.5 };
 }
 /** bee `i` of the skep: out of the door, a lazy loop over the garden, back in (al fades to nothing at the door); still: each bee at its own place on its loop */
 export function hiveBee(i, clock, still = false) {
@@ -1338,14 +1347,16 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     // ---- pass 33: the rare hedgehog drinking at a small spill by the fountain's west wall at dusk and night: laps (head down), a drop falls from the rim and rings the spill; rolls into a ball when she comes close (reduced motion: head down, still)
     {
       const Z = SIP, sa = sipAt(clock, still), near = cat ? Math.hypot(cat.x - Z.x, cat.z - Z.z) < Z.scare : false, ball = near ? 1 : 0, dark = still || dusk || hour >= 17.5 || hour < 6, on = sipOn && dark;
-      if (!on) { for (let q = 0; q < 13; q++) hide(j++); }
+      if (!on) { for (let q = 0; q < 20; q++) hide(j++); }
       else {
         const SP = [0.33, 0.24, 0.17], TIP = [0.62, 0.5, 0.36], FACE = [0.88, 0.75, 0.6], k = 1.7, hx = Z.x, hz = Z.z, sx = hx + 0.62 * k;
         for (let q = 0; q < 5; q++) { const f = q / 4; put(j++, hx - (0.2 - 0.2 * Math.cos(Math.PI * f)) * k * (1 - 0.3 * ball) + 0.1 * k, (0.12 + 0.14 * Math.sin(Math.PI * f) + 0.06 * ball) * k, hz, q % 2 ? SP : TIP, 0.97, 0.3 * k); } // the arch of spines
         put(j++, hx + 0.1 * k, 0.1 * k, hz + 0.04, [0.45, 0.33, 0.22], 0.97, 0.42 * k); // the body
+        for (let q = 0; q < 6; q++) { const f = (q + 0.5) / 6; put(j++, hx - (0.2 - 0.2 * Math.cos(Math.PI * f)) * k * (1 - 0.3 * ball) + 0.1 * k, (0.12 + 0.14 * Math.sin(Math.PI * f) + 0.06 * ball + 0.1 + 0.03 * (q % 2)) * k, hz + 0.06, [0.1, 0.07, 0.05], 0.97, 0.09 * k); } // dark spine tips standing up from the back
         const out = ball ? 0 : 0.97, hy = (0.11 - 0.05 * sa.dip) * k;
         put(j++, hx + 0.38 * k, hy, hz + 0.04, FACE, out, 0.2 * k); put(j++, sx - 0.12, hy - 0.01, hz + 0.04, ink, out, 0.07 * k); put(j++, hx + 0.4 * k, hy + 0.05 * k, hz - 0.03, ink, out, 0.05 * k); // face, nose, an eye
         put(j++, hx + 0.3 * k, 0.03, hz + 0.08, FACE, out, 0.1 * k); // a front foot
+        put(j++, hx + 0.5 * k, hy - 0.02 * k, hz + 0.05, [1, 0.9, 0.78], out, 0.13 * k); // the pale snout
         put(j++, sx, 0.06, hz + 0.04, [0.6, 0.82, 1], 0.7, 0.5); // the little spill, shining
         if (sa.drop > 0.01) put(j++, sx, 0.74 - 0.7 * sa.drop * sa.drop, hz + 0.04, [0.75, 0.9, 1], 0.9, 0.09); else hide(j++); // a drop falling from the rim
         if (sa.ring > 0.01) put(j++, sx, 0.08, hz + 0.04, [0.9, 0.97, 1], 0.6 * (1 - sa.ring), 0.4 + 0.5 * sa.ring); else hide(j++); // its ring
@@ -1354,14 +1365,30 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     // ---- pass 33: a cricket on a little stone heap on the south lawn at dusk and after dark: raises its wings and chirps in bursts of three, pale arcs showing the song, feelers waving; not in winter or heavy rain (lite: no arcs; reduced motion: mid-chirp)
     {
       const C = CRICKET, ca = cricketAt(clock, still), dark = still || dusk || hour >= 17.5 || hour < 6, on = dark && (still || (season !== 'winter' && rain < 0.4)), BR = [0.32, 0.22, 0.1];
-      if (!on) { for (let q = 0; q < 11; q++) hide(j++); }
+      if (!on) { for (let q = 0; q < 16; q++) hide(j++); }
       else {
-        put(j++, C.x, 0.09, C.z, [0.5, 0.5, 0.52], 0.97, 0.6); put(j++, C.x + 0.28, 0.07, C.z + 0.06, [0.42, 0.42, 0.45], 0.97, 0.42); put(j++, C.x - 0.3, 0.06, C.z - 0.04, [0.58, 0.57, 0.55], 0.97, 0.38); // the stones
-        const k = 2, y0 = -0.06; // the cricket sits on the stones' top, drawn bigger so it reads
-        put(j++, C.x + 0.1 * k, y0 + (0.1 + 0.05 * ca.s) * k, C.z, [0.62, 0.42, 0.16], 0.97, 0.3 * k); put(j++, C.x - 0.1 * k, y0 + 0.08 * k, C.z, BR, 0.97, 0.26 * k); put(j++, C.x - 0.27 * k, y0 + 0.11 * k, C.z, [0.22, 0.15, 0.07], 0.97, 0.17 * k); // wings, body, head
-        put(j++, C.x + 0.2 * k, 0.06, C.z + 0.1, [0.78, 0.6, 0.3], 0.97, 0.13 * k); // the bent hind leg
-        for (let s2 = 0; s2 < 2; s2++) put(j++, C.x - (0.4 + 0.13 * s2) * k, y0 + (0.14 + 0.05 * s2 + 0.03 * ca.feel * (s2 + 1)) * k, C.z, [0.2, 0.15, 0.1], 0.97, 0.06 * k); // the feelers
+        put(j++, C.x, 0.22, C.z, [0.5, 0.5, 0.52], 0.97, 0.9); put(j++, C.x + 0.42, 0.18, C.z + 0.09, [0.42, 0.42, 0.45], 0.97, 0.63); put(j++, C.x - 0.45, 0.17, C.z - 0.06, [0.58, 0.57, 0.55], 0.97, 0.57); // the stones
+        const k = 3, m = 1.9, y0 = 0.26; // the cricket sits on the stones' top, drawn 1.5x so it reads
+        put(j++, C.x + 0.1 * m, y0 + (0.1 + 0.05 * ca.s) * m, C.z, [0.62, 0.42, 0.16], 0.97, 0.3 * k); put(j++, C.x - 0.1 * m, y0 + 0.08 * m, C.z, BR, 0.97, 0.26 * k); put(j++, C.x - 0.27 * m, y0 + 0.11 * m, C.z, [0.22, 0.15, 0.07], 0.97, 0.17 * k); // wings, body, head
+        put(j++, C.x + 0.2 * m, y0 + 0.05 * m, C.z + 0.1, [0.78, 0.6, 0.3], 0.97, 0.13 * k); put(j++, C.x + 0.3 * m, y0 + 0.13 * m, C.z + 0.1, [0.7, 0.5, 0.22], 0.97, 0.08 * k); // the bent hind leg, knee up
+        put(j++, C.x - 0.2 * m, y0 + 0.01 * m, C.z + 0.08, [0.7, 0.55, 0.3], 0.97, 0.08 * k); put(j++, C.x - 0.05 * m, y0, C.z + 0.08, [0.7, 0.55, 0.3], 0.97, 0.07 * k); // front legs
+        for (let s2 = 0; s2 < 4; s2++) { const a2 = s2 >> 1, z2 = a2 ? 0.07 * m : -0.04 * m; put(j++, C.x - (0.36 + 0.14 * (s2 & 1)) * m, y0 + (0.15 + 0.06 * (s2 & 1) + 0.04 * ca.feel * (s2 & 1) * (a2 ? -1 : 1)) * m, C.z + z2, [0.78, 0.66, 0.4], 0.97, 0.06 * k); } // two feelers, two dots each
         for (let s2 = 1; s2 <= 2; s2++) { if (lite || ca.s < 0.05) hide(j++); else put(j++, C.x + 0.2 + 0.4 * s2, y0 + 0.3 + 0.2 * s2, C.z, [1, 0.97, 0.7], 0.6 * ca.s / s2, 0.2 + 0.08 * s2); } // the song, in arcs
+      }
+    }
+    // ---- pass 34: a newt on the damp stones east of the fountain by day (not in winter): walks a little way, stops, lifts its head and swishes its tail, walks back (reduced motion: mid-way, head up, tail straight)
+    {
+      const N = NEWT, na = newtAt(clock, still), on = day && (still || season !== 'winter');
+      if (!on) { for (let q = 0; q < 12; q++) hide(j++); }
+      else {
+        const e = 0.97, k = 1.8, m = 1.1, d = na.dir, nx = N.x + N.run * na.u, nz = N.z, OL = [0.3, 0.38, 0.14], OD = [0.2, 0.26, 0.1], hy = 0.1 + 0.12 * na.head * m;
+        put(j++, nx, 0.13 * m, nz, OL, e, 0.27 * k); put(j++, nx - 0.15 * m * d, 0.12 * m, nz, OL, e, 0.27 * k); put(j++, nx - 0.3 * m * d, 0.11 * m, nz, OD, e, 0.22 * k); // the long body
+        put(j++, nx - 0.43 * m * d, 0.09 * m, nz + 0.07 * m * na.sw, OD, e, 0.16 * k); put(j++, nx - 0.56 * m * d, 0.07 * m, nz + 0.16 * m * na.sw, OD, e, 0.11 * k); // the swishing tail
+        put(j++, nx + 0.17 * m * d, hy + 0.02, nz, [0.4, 0.5, 0.18], e, 0.21 * k); put(j++, nx + 0.24 * m * d, hy + 0.08, nz - 0.07 * m, ink, e, 0.05 * k); // the head, an eye
+        put(j++, nx + 0.15 * m * d, hy - 0.05 * m, nz - 0.05 * m, [1, 0.8, 0.25], e, 0.1 * k); // the yellow throat
+        put(j++, nx - 0.1 * m * d, 0.08 * m, nz - 0.12 * m, [1, 0.5, 0.08], e, 0.15 * k); // the orange flank
+        put(j++, nx - 0.15 * m * d, 0.23 * m, nz, [0.78, 0.82, 0.3], e, 0.08 * k); // the crest
+        put(j++, nx + 0.08 * m * d + 0.06 * m * (na.step - 0.5) * d, 0.04 * m, nz - 0.1 * m, OD, e, 0.09 * k); put(j++, nx - 0.3 * m * d - 0.06 * m * (na.step - 0.5) * d, 0.04 * m, nz - 0.1 * m, OD, e, 0.09 * k); // two legs
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
