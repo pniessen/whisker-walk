@@ -33,7 +33,7 @@ describe('treehouse beauty pass 11', () => {
   it('makes three pooled Points, none a caster, and every rung has fewer slots than the one above', () => {
     for (let sd = 0; sd < 4; sd++) {
       const a = mk('high', false, sd); const b = mk('low', false, sd); const c = mk('lite', false, sd);
-      expect(a.scene.children.length).toBe(4 + (sd === 0 ? 1 : 0)); // (pass 12 adds the painted nests Points in spring; pass 14 adds the painted villagers Points)
+      expect(a.scene.children.length).toBe(5 + (sd === 0 ? 1 : 0)); // (pass 18 adds the nook art Points; pass 12 adds the painted nests Points in spring; pass 14 adds the painted villagers Points)
       for (const p of a.scene.children) { expect(p.isPoints).toBe(true); expect(p.userData.noCast).toBe(true); expect(p.castShadow).toBe(false); expect(p.material.blending).toBe(THREE.NormalBlending); }
       const tot = (x) => x.fest.counts.s + x.fest.counts.m + x.fest.counts.g;
       expect(tot(c)).toBeLessThan(tot(b)); expect(tot(b)).toBeLessThanOrEqual(tot(a));

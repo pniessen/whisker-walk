@@ -147,6 +147,39 @@ function paintFolk(g) { // a villager (pass 14): a ginger cat in a blue coat and
   g.fillStyle = '#c0607a'; g.beginPath(); g.moveTo(61, 52); g.lineTo(67, 52); g.lineTo(64, 56); g.fill(); // the nose
   g.strokeStyle = '#d8822f'; g.lineWidth = 3; for (const x of [58, 64, 70]) { g.beginPath(); g.moveTo(x, 22); g.lineTo(x, 29); g.stroke(); } // forehead stripes
 }
+function paintArt(g) { // pass 18: one atlas of six 128 px cells (the nook's painted lives): 0 flying squirrel, 1 butterfly open, 2 butterfly folded, 3 hummingbird, 4 caterpillar arched, 5 caterpillar flat
+  g.clearRect(0, 0, 768, 128); g.lineJoin = 'round'; g.lineCap = 'round';
+  const at = (c, fn) => { g.save(); g.translate(c * 128, 0); fn(); g.restore(); };
+  const blob = (fn, fill, line = '#3a2418', w = 3) => { g.beginPath(); fn(); g.fillStyle = fill; g.fill(); g.lineWidth = w; g.strokeStyle = line; g.stroke(); };
+  at(0, () => { // seen from below and a little ahead: the membrane out like a kite, four paws, a round head with huge dark eyes, a long flat tail trailing down
+    for (const sd of [-1, 1]) { const X = (x) => 64 + sd * (64 - x); // mirror helper: x given for the left side
+      blob(() => { g.moveTo(X(52), 52); g.lineTo(X(5), 34); g.quadraticCurveTo(X(2), 72, X(24), 96); g.lineTo(X(52), 92); g.closePath(); }, '#d9c3a0'); // the membrane
+      g.strokeStyle = '#b9a07c'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(50), 60); g.lineTo(X(12), 48); g.moveTo(X(50), 80); g.lineTo(X(24), 88); g.stroke(); // its folds
+      blob(() => g.ellipse(X(8), 34, 7, 6, 0, 0, TAU), '#8a6a4c'); blob(() => g.ellipse(X(26), 98, 8, 6, 0, 0, TAU), '#8a6a4c'); } // the four paws
+    blob(() => { g.moveTo(52, 90); g.quadraticCurveTo(40, 112, 54, 126); g.lineTo(74, 126); g.quadraticCurveTo(88, 112, 76, 90); g.closePath(); }, '#8f7456'); // the flat feathery tail
+    g.strokeStyle = '#c4aa86'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(64, 96); g.lineTo(64, 122); g.stroke();
+    blob(() => g.ellipse(64, 72, 15, 24, 0, 0, TAU), '#b8946c'); blob(() => g.ellipse(64, 78, 9, 16, 0, 0, TAU), '#f2e4cc', '#b8946c', 1.5); // the body and its pale belly
+    blob(() => g.arc(64, 38, 16, 0, TAU), '#c9a77e'); blob(() => g.arc(51, 26, 6, 0, TAU), '#c9a77e'); blob(() => g.arc(77, 26, 6, 0, TAU), '#c9a77e'); // the head and two round ears
+    g.fillStyle = '#e6a0a0'; g.beginPath(); g.arc(51, 26, 2.6, 0, TAU); g.arc(77, 26, 2.6, 0, TAU); g.fill();
+    g.fillStyle = '#1c1210'; g.beginPath(); g.ellipse(57, 38, 5, 6.4, 0, 0, TAU); g.ellipse(71, 38, 5, 6.4, 0, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(58.5, 36, 1.8, 0, TAU); g.arc(72.5, 36, 1.8, 0, TAU); g.fill(); // big dark eyes
+    g.fillStyle = '#d27f86'; g.beginPath(); g.ellipse(64, 46, 2.4, 1.8, 0, 0, TAU); g.fill(); });
+  at(1, () => { for (const sd of [-1, 1]) { const X = (x) => 64 + sd * x; // wings open: two orange upper, two smaller lower, dark edge, pale spots
+      blob(() => { g.moveTo(64, 62); g.quadraticCurveTo(X(46), 8, X(42), 36); g.quadraticCurveTo(X(40), 56, 64, 66); g.closePath(); }, '#f08a24', '#2a1608', 2.5);
+      blob(() => { g.moveTo(64, 66); g.quadraticCurveTo(X(40), 62, X(34), 84); g.quadraticCurveTo(X(24), 100, 64, 74); g.closePath(); }, '#f7b03a', '#2a1608', 2.5);
+      g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(X(30), 30, 3, 0, TAU); g.arc(X(25), 84, 2.4, 0, TAU); g.fill(); }
+    blob(() => g.ellipse(64, 66, 3, 15, 0, 0, TAU), '#2a1608', '#2a1608', 1); g.strokeStyle = '#2a1608'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(63, 50); g.lineTo(55, 40); g.moveTo(65, 50); g.lineTo(73, 40); g.stroke(); }); // the body and feelers
+  at(2, () => { blob(() => g.ellipse(58, 62, 9, 24, -0.15, 0, TAU), '#f08a24', '#2a1608', 2.5); blob(() => g.ellipse(69, 66, 7, 19, 0.2, 0, TAU), '#f7b03a', '#2a1608', 2.5); // wings folded up: two narrow ones
+    g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(58, 52, 2.4, 0, TAU); g.fill(); blob(() => g.ellipse(64, 70, 2.6, 13, 0, 0, TAU), '#2a1608', '#2a1608', 1); });
+  at(3, () => { // a hummingbird from the side, facing left: a green back, a ruby throat, a long thin beak, and a pale blur of wing
+    g.fillStyle = 'rgba(210,240,230,0.7)'; g.beginPath(); g.ellipse(74, 40, 30, 11, -0.9, 0, TAU); g.fill(); g.beginPath(); g.ellipse(84, 44, 26, 9, -0.35, 0, TAU); g.fill(); // the wing blur
+    blob(() => { g.moveTo(88, 62); g.lineTo(112, 84); g.lineTo(98, 88); g.lineTo(82, 74); g.closePath(); }, '#1f8a6a'); // the tail
+    blob(() => g.ellipse(76, 66, 20, 12, 0.4, 0, TAU), '#2fb584'); blob(() => g.arc(52, 58, 11, 0, TAU), '#2fb584'); // the body and the head
+    g.fillStyle = '#d82a44'; g.beginPath(); g.ellipse(56, 66, 7, 5, 0.3, 0, TAU); g.fill(); // the ruby throat
+    g.strokeStyle = '#2a1a14'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(42, 56); g.lineTo(8, 50); g.stroke(); g.fillStyle = '#10100e'; g.beginPath(); g.arc(49, 55, 2.2, 0, TAU); g.fill(); }); // beak and eye
+  const seg = (xs, ys, rs, fill) => { for (let i = xs.length - 1; i >= 0; i--) blob(() => g.arc(xs[i], ys[i], rs[i], 0, TAU), i === 0 ? '#e3b13a' : fill, '#24401a', 2.2); };
+  at(4, () => { seg([42, 52, 63, 74, 85], [70, 54, 48, 54, 70], [9, 9, 9, 9, 9], '#7fcf4a'); g.fillStyle = '#1a1a14'; g.beginPath(); g.arc(39, 67, 1.8, 0, TAU); g.fill(); g.strokeStyle = '#24401a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(40, 61); g.lineTo(35, 54); g.stroke(); }); // arched
+  at(5, () => { seg([32, 44, 56, 68, 80, 92], [66, 66, 66, 66, 66, 66], [9, 9, 9, 9, 9, 8], '#7fcf4a'); g.fillStyle = '#1a1a14'; g.beginPath(); g.arc(29, 63, 1.8, 0, TAU); g.fill(); g.strokeStyle = '#24401a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(31, 58); g.lineTo(26, 51); g.stroke(); }); // stretched flat
+}
 function paintChair(g) {
   g.clearRect(0, 0, 96, 96);
   g.fillStyle = '#8a5a34'; g.fillRect(24, 10, 6, 52); g.fillRect(66, 10, 6, 52); // the back's two posts
@@ -200,7 +233,18 @@ export function createFest(ctx, env) {
   const TT = tea ? mk(1, 'treehouse:teatable', TEA_PLAN.table.size, paint(128, 128, paintTable), 1, 0.3) : null; const TC = tea ? mk(3, 'treehouse:teachairs', TEA_PLAN.chairs[0].size, paint(96, 96, paintChair), 1, 0.3) : null;
   const NST = sd === 0 ? mk(nNest, 'treehouse:nests', 1.3, paint(128, 128, paintNest), 1, 0.3) : null; // (spring walks only)
   const FP = mk(FK.p, 'treehouse:folk', 1.35, paint(128, 128, paintFolk), 1, 0.3); // the painted villagers (pass 14): the baker, two kids on swings, the lantern-lighter
-  const PTS = [S, M, G, FP]; if (NST) PTS.push(NST); if (tea) PTS.push(TT, TC);
+  // pass 18: the nook's painted lives (the flying squirrel, butterflies, a hummingbird, a caterpillar): ONE tiny Points over a six-cell atlas; each point's own cell is a vertex attribute the shader reads. Not made without a canvas.
+  const ART = doc ? mk(NK.art, 'treehouse:nookart', 1.1, paint(768, 128, paintArt), 1, 0.3) : null;
+  if (ART) {
+    ART.cell = new Float32Array(NK.art); ART.geo.setAttribute('aCell', new THREE.BufferAttribute(ART.cell, 1));
+    ART.pts.material.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', 'attribute float aCell;\nvarying float vCell;\n#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCell = aCell;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', 'varying float vCell;\n#include <common>').replace('#include <map_particle_fragment>', 'diffuseColor *= texture2D( map, vec2( ( gl_PointCoord.x + vCell ) / 6.0, 1.0 - gl_PointCoord.y ) );');
+    };
+    ART.pts.material.customProgramCacheKey = () => 'nookart6';
+  }
+  NK.lite = rung === 'lite';
+  const PTS = [S, M, G, FP]; if (ART) PTS.push(ART); if (NST) PTS.push(NST); if (tea) PTS.push(TT, TC);
   const put = (G, i, x, y, z, r, g, b, a = 1) => { G.pos[i * 3] = x; G.pos[i * 3 + 1] = y; G.pos[i * 3 + 2] = z; G.col[i * 4] = r; G.col[i * 4 + 1] = g; G.col[i * 4 + 2] = b; G.col[i * 4 + 3] = a; };
   const away = (G, i) => { G.pos[i * 3 + 1] = -200; G.col[i * 4 + 3] = 0; };
   const awayRange = (G, i0, c) => { for (let i = i0; i < i0 + c; i++) away(G, i); };
@@ -432,11 +476,11 @@ export function createFest(ctx, env) {
   }
   const EV = createEve({ S, M, G, put, o, L, still, sd, fest: festival, ground: ctx.ground, railAt, trees: [TREES[0], TREES[7], TREES[8]], windows: WINDOWS, decks: P.DECKS, seed: ctx.roomSeed ?? 0, forced: ctx.eve ?? null });
   const FOLK = createFolk({ S, M, G, P: FP, put, base: { s: o.fS, m: o.fM, g: o.fG }, L: FK, still, railAt, ground: ctx.ground, windows: WINDOWS });
-  const NOOK = createNook({ S, M, G, put, base: { s: o.nS, m: o.nM, g: o.nG }, L: NK, still, railAt, ground: ctx.ground, windows: WINDOWS, voice, bridgeAt: bridgeParam });
+  const NOOK = createNook({ S, M, G, A: ART, sd, put, base: { s: o.nS, m: o.nM, g: o.nG }, L: NK, still, railAt, ground: ctx.ground, windows: WINDOWS, voice, bridgeAt: bridgeParam });
   const drawFolk = (t) => { ef.dusk = dusk; FOLK.draw(t, ef, gate, cat); NOOK.draw(t, ef, gate, cat); };
   const drawEve = (t) => { ef.dusk = dusk; ef.dim = dim; ef.night = nightK; ef.sway = swayAt(t); ef.pulse = still ? 0 : pulseAt(t); EV.draw(t, ef, gate.eve, cat); };
   let nextNightBell = 20;
-  clock(0); drawFolk(0); drawEve(0); drawSeason(0); drawEvent(0); drawProps(0); drawSquirrel(0, 0); drawBell(0); drawPeek(0); drawBursts(0); drawPop(0); drawTea(0); for (const Gx of PTS) { Gx.geo.attributes.position.needsUpdate = true; Gx.geo.attributes.color.needsUpdate = true; }
+  clock(0); drawFolk(0); drawEve(0); drawSeason(0); drawEvent(0); drawProps(0); drawSquirrel(0, 0); drawBell(0); drawPeek(0); drawBursts(0); drawPop(0); drawTea(0); for (const Gx of PTS) { Gx.geo.attributes.position.needsUpdate = true; Gx.geo.attributes.color.needsUpdate = true; if (Gx.cell) Gx.geo.attributes.aCell.needsUpdate = true; }
 
   let lastX = 0; let lastZ = 0; let haveLast = false;
   return {
@@ -456,7 +500,7 @@ export function createFest(ctx, env) {
       moves(t, session); surprises(t);
       if (rh.night > 0.6 && t >= nextNightBell && !busy() && t - ringAt > 3.2) { nextNightBell = t + NIGHT_BELL_GAP * (0.8 + 0.5 * hx(Math.floor(t), 9)); ring(t, true); } // a distant bell now and then at night
       drawFolk(t); drawEve(t); drawSeason(t); drawEvent(t); drawProps(t); drawSquirrel(t, dt); drawBell(t); drawPeek(t); drawBursts(t); drawPop(t); drawTea(t);
-      for (const Gx of PTS) { Gx.geo.attributes.position.needsUpdate = true; Gx.geo.attributes.color.needsUpdate = true; }
+      for (const Gx of PTS) { Gx.geo.attributes.position.needsUpdate = true; Gx.geo.attributes.color.needsUpdate = true; if (Gx.cell) Gx.geo.attributes.aCell.needsUpdate = true; }
     },
     /** she has landed: lanterns and the swing sway (harder the nearer she is), a tiny ting */
     land(t, catPos) {
