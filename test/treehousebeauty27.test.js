@@ -35,7 +35,7 @@ for (const when of [new Date(2026, 5, 15, 12, 0), new Date(2026, 5, 15, 22, 0), 
 
   it('adds no triangle, mesh or caster; forty-two slots over forty cells', () => {
     const r = measureWithLife(build); expect(r.whole.meshes).toBe(23); expect(r.whole.casters).toBe(1); expect(r.whole.triangles).toBe(60413);
-    const m = mk('high', false, 1, 12.5); expect(art(m).geometry.attributes.aCell.count).toBe(44); expect(N.ART.cells).toBe(43); expect(N.ART.pair).toBe(40); expect(N.ART.owlet).toBe(41); expect(m.scene.children.length).toBe(5);
+    const m = mk('high', false, 1, 12.5); expect(art(m).geometry.attributes.aCell.count).toBe(56); expect(N.ART.cells).toBe(45); expect(N.ART.pair).toBe(40); expect(N.ART.owlet).toBe(41); expect(m.scene.children.length).toBe(5);
     expect(art(m).material.map.isDataTexture).toBeFalsy(); expect(art(m).material.blending).toBe(THREE.NormalBlending);
   });
 
