@@ -1,0 +1,87 @@
+// =============================================================================
+// PLACE JOBS: THE RECIPE SCHEMA AND ITS CHECKER (pure core, task 1). No THREE, no DOM, no imports from the rest of the game.
+// A job is plain data: a premise, 3 to 5 steps, an ending. The kids never read a step; every step shows itself with a picture, a sound or a cat.
+// validateJob(job) returns one plain sentence per problem, each naming its field; an empty list means the recipe is good.
+// Kind-specific options (item, items, order ...) are not checked here; the step machines own those.
+// =============================================================================
+
+export const STEP_KINDS = ['listen', 'reach', 'sneak', 'follow', 'lead', 'carry', 'search', 'repeat', 'hunt', 'wade'];
+// Kinds that can fail, so they must say where the cat is put back (retry).
+export const RETRY_KINDS = ['reach', 'sneak', 'follow', 'hunt'];
+// Metres: how far away a handoff may be seen, or heard when it has a sound.
+export const SIGHT_RANGE = 30;
+export const HEAR_RANGE = 45;
+// No words on a step: the pictures do the talking.
+export const BANNED_STEP_KEYS = ['text', 'line', 'hint', 'label', 'say', 'toast', 'title', 'words', 'caption'];
+// One source for the job id shape (the save sanitiser imports this too).
+export const JOB_ID_RE = /^[a-z]+-[a-z0-9-]{1,20}$/;
+
+const ACTS = ['look', 'call', 'stand', 'pace', 'walkTo', 'peek', 'flee', 'show'];
+
+const num = (n) => typeof n === 'number' && Number.isFinite(n);
+const str = (s) => typeof s === 'string' && s.trim().length > 0;
+const isObj = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
+
+function oneGrapheme(s) {
+  if (typeof s !== 'string' || !s) return false;
+  return [...new Intl.Segmenter().segment(s)].length === 1;
+}
+
+function checkCue(cue, name, out) {
+  if (!isObj(cue)) { out.push(`${name} must be an object with a sight part`); return; }
+  if (!str(cue.sight)) out.push(`${name}.sight must be a non-empty string`);
+  if (!isObj(cue.at) || !num(cue.at.x) || !num(cue.at.z) || (cue.at.y !== undefined && !num(cue.at.y))) out.push(`${name}.at needs a finite x and z`);
+  if (cue.sound !== undefined && !str(cue.sound)) out.push(`${name}.sound must be a non-empty string when present`);
+  if (cue.actor !== undefined) {
+    const a = cue.actor;
+    if (!isObj(a) || !str(a.who)) out.push(`${name}.actor.who must be a non-empty string`);
+    else {
+      if (!ACTS.includes(a.act)) out.push(`${name}.actor.act must be one of ${ACTS.join(', ')}`);
+      if (a.to !== undefined && (!isObj(a.to) || !num(a.to.x) || !num(a.to.z))) out.push(`${name}.actor.to needs a finite x and z`);
+    }
+  }
+}
+
+function checkStep(s, i, prev, out) {
+  const n = `steps[${i}]`;
+  if (!isObj(s)) { out.push(`${n} must be an object`); return; }
+  for (const k of BANNED_STEP_KEYS) if (Object.prototype.hasOwnProperty.call(s, k)) out.push(`${n} may not carry a "${k}" key (pictures only, no words)`);
+  if (!STEP_KINDS.includes(s.kind)) out.push(`${n}.kind must be one of ${STEP_KINDS.join(', ')}`);
+  const w = s.where;
+  if (!isObj(w) || !num(w.x) || !num(w.z) || !num(w.r) || w.r <= 0 || (w.y !== undefined && !num(w.y))) out.push(`${n}.where needs finite x, z and r above 0`);
+  checkCue(s.handoff, `${n}.handoff`, out);
+  checkCue(s.beacon, `${n}.beacon`, out);
+  const t = s.notice;
+  if (!isObj(t) || !num(t.x) || !num(t.y) || !num(t.z)) out.push(`${n}.notice needs finite x, y and z`);
+  if (!str(s.state)) out.push(`${n}.state must be a non-empty string`);
+  if (!oneGrapheme(s.stamp)) out.push(`${n}.stamp must be exactly one picture`);
+  if (!str(s.kidSays)) out.push(`${n}.kidSays must be a non-empty string`);
+  if (RETRY_KINDS.includes(s.kind) && !(isObj(s.retry) && num(s.retry.x) && num(s.retry.z))) out.push(`${n}.retry (x, z) is required for a ${s.kind} step`);
+  else if (s.retry !== undefined && !(isObj(s.retry) && num(s.retry.x) && num(s.retry.z))) out.push(`${n}.retry needs a finite x and z`);
+  // The next handoff must be seen (or heard) from where the last step ended.
+  if (prev && isObj(prev.where) && isObj(s.handoff) && isObj(s.handoff.at) && num(prev.where.x) && num(prev.where.z) && num(s.handoff.at.x) && num(s.handoff.at.z)) {
+    const range = str(s.handoff.sound) ? HEAR_RANGE : SIGHT_RANGE;
+    const d = Math.hypot(s.handoff.at.x - prev.where.x, s.handoff.at.z - prev.where.z);
+    if (d > range) out.push(`${n}.handoff is ${d.toFixed(1)} m from the end of the last step (limit ${range} m)`);
+  }
+}
+
+export function validateJob(job) {
+  const out = [];
+  if (!isObj(job)) return ['job must be an object'];
+  if (typeof job.id !== 'string' || !JOB_ID_RE.test(job.id)) out.push('id must be lower-case, like "docks-lost-kitten" (place, a dash, up to 20 more characters)');
+  else if (!str(job.place) || !job.id.startsWith(`${job.place}-`)) out.push(`id must start with the place and a dash ("${job.place}-")`);
+  if (!str(job.place)) out.push('place must be a non-empty string');
+  if (!str(job.icon)) out.push('icon must be a non-empty string');
+  if (!str(job.premise)) out.push('premise must be a non-empty string');
+  if (!str(job.finish)) out.push('finish must be a non-empty string');
+  if (!str(job.ending)) out.push('ending must be a non-empty string');
+  if (!Array.isArray(job.glimpse) || job.glimpse.length < 1 || job.glimpse.length > 3) out.push('glimpse needs 1 to 3 stops');
+  else job.glimpse.forEach((g, i) => {
+    if (!isObj(g) || !['x', 'y', 'z', 'lookX', 'lookY', 'lookZ'].every((k) => num(g[k]))) out.push(`glimpse[${i}] needs finite x, y, z, lookX, lookY, lookZ`);
+  });
+  if (job.needs !== undefined && !(Array.isArray(job.needs) && job.needs.every(str))) out.push('needs must be a list of non-empty strings when present');
+  if (!Array.isArray(job.steps) || job.steps.length < 3 || job.steps.length > 5) out.push('steps needs 3 to 5 steps');
+  else job.steps.forEach((s, i) => checkStep(s, i, i > 0 ? job.steps[i - 1] : null, out));
+  return out;
+}

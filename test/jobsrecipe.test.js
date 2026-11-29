@@ -1,0 +1,61 @@
+import { describe, it, expect } from 'vitest';
+import { validateJob, STEP_KINDS, BANNED_STEP_KEYS, JOB_ID_RE } from '../src/jobs/recipe.js';
+
+const step = (o = {}) => ({ kind: 'listen', where: { x: 0, z: 0, r: 2 },
+  handoff: { sight: 'puff', at: { x: 0, z: 0 } }, beacon: { sight: 'sparkle', at: { x: 0, z: 0 } },
+  notice: { x: 0, y: 0.5, z: 0 }, state: 'arrived', stamp: '🐾', kidSays: 'I hear something!', ...o });
+const job = (o = {}) => ({ id: 'docks-test', place: 'docks', icon: 'x', premise: 'p.id', finish: 'f.id',
+  glimpse: [{ x: 0, y: 3, z: 0, lookX: 1, lookY: 0, lookZ: 1 }], ending: 'e', steps: [step(), step(), step()], ...o });
+
+describe('job recipe validation', () => {
+  it('accepts a well-formed job', () => expect(validateJob(job())).toEqual([]));
+  it('needs 3 to 5 steps', () => {
+    expect(validateJob(job({ steps: [step(), step()] })).length).toBeGreaterThan(0);
+    expect(validateJob(job({ steps: Array(6).fill(0).map(() => step()) })).length).toBeGreaterThan(0);
+  });
+  it('refuses any text-like key on a step', () => {
+    for (const k of BANNED_STEP_KEYS) expect(validateJob(job({ steps: [step({ [k]: 'go here' }), step(), step()] })).join()).toMatch(k);
+  });
+  it('needs a sight part on every handoff and beacon', () => {
+    expect(validateJob(job({ steps: [step(), step({ handoff: { sound: 'mew', at: { x: 0, z: 0 } } }), step()] })).join()).toMatch(/sight/);
+    expect(validateJob(job({ steps: [step({ beacon: { at: { x: 0, z: 0 } } }), step(), step()] })).join()).toMatch(/beacon/);
+  });
+  it('needs retry on reach, sneak, follow and hunt', () => {
+    expect(validateJob(job({ steps: [step({ kind: 'sneak' }), step(), step()] })).join()).toMatch(/retry/);
+    expect(validateJob(job({ steps: [step({ kind: 'sneak', retry: { x: 1, z: 1 } }), step(), step()] }))).toEqual([]);
+  });
+  it('needs kidSays and a one-picture stamp', () => {
+    expect(validateJob(job({ steps: [step({ kidSays: '' }), step(), step()] })).join()).toMatch(/kidSays/);
+    expect(validateJob(job({ steps: [step({ stamp: 'paw' }), step(), step()] })).join()).toMatch(/stamp/);
+  });
+  it('checks each handoff is perceivable from where the last step ended', () => {
+    const far = step({ handoff: { sight: 'puff', at: { x: 31, z: 0 } } });
+    expect(validateJob(job({ steps: [step(), far, step()] })).join()).toMatch(/handoff/);
+    const heard = step({ handoff: { sight: 'puff', sound: 'mew', at: { x: 40, z: 0 } } });
+    expect(validateJob(job({ steps: [step(), heard, step()] }))).toEqual([]);
+  });
+  it('job ids are lower-case place-prefixed and at most 24 chars', () => {
+    expect(validateJob(job({ id: 'Docks Test' })).length).toBeGreaterThan(0);
+    expect(validateJob(job({ id: 'reef-x' })).join()).toMatch(/place/);
+    expect(JOB_ID_RE.test('docks-test')).toBe(true);
+    expect(JOB_ID_RE.test('docks-' + 'a'.repeat(21))).toBe(false);
+  });
+  it('rejects unknown kinds, bad where, bad notice, empty premise, bad glimpse', () => {
+    expect(validateJob(job({ steps: [step({ kind: 'dance' }), step(), step()] })).join()).toMatch(/kind/);
+    expect(validateJob(job({ steps: [step({ where: { x: 0, z: 0, r: 0 } }), step(), step()] })).join()).toMatch(/where/);
+    expect(validateJob(job({ steps: [step({ notice: { x: 0, z: 0 } }), step(), step()] })).join()).toMatch(/notice/);
+    expect(validateJob(job({ premise: '' })).join()).toMatch(/premise/);
+    expect(validateJob(job({ glimpse: [] })).join()).toMatch(/glimpse/);
+    expect(validateJob(job({ glimpse: Array(4).fill(job().glimpse[0]) })).join()).toMatch(/glimpse/);
+    expect(STEP_KINDS).toContain('wade');
+  });
+  it('needs is optional but must be an array of non-empty strings', () => {
+    expect(validateJob(job({ needs: ['boat'] }))).toEqual([]);
+    expect(validateJob(job({ needs: 'boat' })).join()).toMatch(/needs/);
+    expect(validateJob(job({ needs: [''] })).join()).toMatch(/needs/);
+  });
+  it('does not throw on junk', () => {
+    expect(validateJob(null).length).toBeGreaterThan(0);
+    expect(validateJob(job({ steps: [null, step(), step()] })).length).toBeGreaterThan(0);
+  });
+});
