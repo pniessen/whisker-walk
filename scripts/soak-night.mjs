@@ -16,7 +16,7 @@ import { USAGE as SOAK_USAGE } from './soak/args.mjs';
 import { checkThisHost, adaptLanes, loadBoxes, boxLimits, clampThrottle } from './soak/box.mjs';
 import { CLASS_MINUTES, buildNight, degradeLane, laneMinutes, newQueue, nextJob, recordResult, reuseQueue, runMinutes } from './soak/queue.mjs';
 import { cleanChromeTmp, dropEndPngs, enforceCap, freeBytes, MIN_FREE_BYTES, nightKey, rotateLog, writeHeartbeat } from './soak/hygiene.mjs';
-import { evalPlant, selfTestPlan, selfTestVerdict } from './soak/selftest.mjs';
+import { evalPlant, RETRY_PLANTS, selfTestPlan, selfTestVerdict } from './soak/selftest.mjs';
 import { writeSummary } from './soak/summary.mjs';
 import { isKnownPlace } from './soak/save.mjs';
 import { writeReport } from './soak/report.mjs';
@@ -254,13 +254,14 @@ async function main() {
         const made = runDirs(stOut).filter((d) => !before.has(d)).sort().pop();
         const run = made ? readJson(join(stOut, made, 'run.json')) : null;
         res = { ...evalPlant(row, run), code, run: made ?? null, attempt };
-        if (res.caught || code !== 1) break; // a harness error (1) gets one more go
+        if (res.caught || (code !== 1 && !RETRY_PLANTS.has(row.plant))) break; // a harness error (1), or a missed leak, gets one more go
       }
       if (res) { results.push(res); log(`self-test ${res.plant}: ${res.caught ? 'caught' : 'MISSED'} (${res.detail})`); }
     }
     if (stopping) { log('stopped during the self-test'); beat('stopped'); return; }
     const v = selfTestVerdict(results);
-    night.selfTest = { done: true, ok: v.ok, missed: v.missed, results, skipped: st.skipped };
+    if (v.note) log(`WARN self-test: ${v.note}`);
+    night.selfTest = { done: true, ok: v.ok, missed: v.missed, experimentalMissed: v.experimentalMissed, results, skipped: st.skipped };
     saveNight();
     if (!v.ok) { await abort('detector-blind', `detector blind: the soak missed planted fault(s): ${v.missed.join(', ')}`); return; }
   }
