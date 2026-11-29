@@ -1844,18 +1844,20 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
       const Q = PEA, pe = peaAt(clock, still), a = 0.97 * pe.a, wet = !still && rain > 0.3, near = !still && cat ? Math.hypot(cat.x - Q.stop, cat.z - Q.z) < Q.scare : false;
       if (!(peaOn && (still || (day && !wet)) && !near) || a < 0.05) { for (let q = 0; q < PEA_DOTS; q++) hide(j++); }
       else {
-        const k = pe.fan, bob = 0.025 * Math.abs(Math.sin(pe.step * TAU)), sh = pe.shiver ? 0.025 * Math.sin(clock * 29) : 0, bx = pe.x, bz = Q.z, BL = [0.12, 0.28, 0.72], NK = [0.1, 0.4, 0.85];
+        const k = pe.fan, bob = 0.025 * Math.abs(Math.sin(pe.step * TAU)), sh = pe.shiver ? 0.025 * Math.sin(clock * 29) : 0, bx = pe.x, bz = Q.z, BL = [0.1, 0.22, 0.6], NK = [0.06, 0.45, 1], BRZ = [0.62, 0.5, 0.16], GRN = [0.22, 0.5, 0.24];
         const pb = (dx, y, dz, c, sz) => put(j++, bx - dx - 0.6, y + bob, bz + dz, c, a, sz); // a dot in the bird's frame (it stands just west of the fan's centre, so its head clears the feathers): forward (west), up, toward the viewer
-        pb(0, 0.36, 0, BL, 0.75); pb(0.24, 0.62, -0.02, NK, 0.26); pb(0.3, 0.8, -0.04, NK, 0.2); pb(0.28, 0.93, -0.04, [0.3, 0.5, 0.9], 0.1); // the body, the long neck, the head, the crest
-        if (lite) hide(j++); else pb(0.34, 0.82, -0.1, ink, 0.07); // an eye
+        pb(0, 0.36, 0, BL, 0.75); pb(0.22, 0.6, -0.06, NK, 0.4); pb(0.29, 0.78, -0.08, NK, 0.32); pb(0.28, 0.93, -0.06, [0.3, 0.5, 0.9], 0.12); // the body, the long bright-blue neck (pass 47: thicker, in front of the body), the head, the crest
+        if (lite) hide(j++); else pb(0.34, 0.82, -0.14, ink, 0.07); // an eye
         pb(0.06, 0.1, -0.02, [0.6, 0.55, 0.5], 0.1); pb(-0.06, 0.1, -0.02, [0.6, 0.55, 0.5], 0.1); // the legs
         const rings = [[9, 0.95, [0.1, 0.6, 0.64], 0.62], [6, 0.64, [0.74, 0.6, 0.18], 0.8], [4, 0.33, [0.22, 0.56, 0.26], 0.8]]; // outer eyespot tips, the bronze middle, the green heart
         let i = 0;
         for (const [n, r, c, sz] of rings) for (let q = 0; q < n; q++, i++) {
           const ang = (q / (n - 1) - 0.5) * 2.9 + (pe.shiver ? 0.02 * Math.sin(clock * 31 + i) : 0), rr = r + sh;
           const ux = Math.sin(ang) * rr, uy = 0.62 + Math.cos(ang) * rr, uz = 0.24; // raised: an arc behind the body
-          const dx = 0.35 + 0.075 * i + r * 0.25, dy = 0.1 + 0.08 * (1 - i / 19), dz = 0.04 * (q - n / 2); // lowered: a train trailing east on the grass
-          put(j++, bx + ux * k + dx * (1 - k), uy * k + dy * (1 - k) + bob, bz + uz * k + dz * (1 - k), c, a, sz * (0.8 + 0.2 * k));
+          // pass 47, lowered: the train is a drooping curve of 6 dots (the outer ring's 4th to 9th) ending in 3 teal eyespots (its first 3), the other ten a thin second strand along it
+          const e = i < 3, m = !e && i < 9, s = e ? 1.06 + 0.13 * i : m ? (i - 3) / 5 : 0.05 + (i - 9) / 10, dx = 0.4 + 1.5 * s, dy = 0.38 - 0.34 * s * s + 0.06 * s, dz = e ? 0.07 * (i - 1) : m ? 0 : 0.09 * (i % 2 ? 1 : -1);
+          const lc = e ? c : m ? BRZ : GRN, ls = e ? 0.85 : m ? 0.48 : 0.26, f = 1 - k;
+          put(j++, bx + ux * k + dx * f, uy * k + dy * f + bob, bz + uz * k + dz * f, [lc[0] * f + c[0] * k, lc[1] * f + c[1] * k, lc[2] * f + c[2] * k], a, (ls * f + sz * k) * (0.8 + 0.2 * k));
         }
       }
     }
