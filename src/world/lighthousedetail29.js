@@ -49,7 +49,7 @@ export function drawDetail29({ put, t, hour, motion, lite, wx, seed, gy, tideLev
   const low = sst((0.5 - (tideLevel ?? 0.5)) / 0.4); const sk = shellHour(h24) * calm * low;
   if (q(shells, shellWalk) && sk > 0.3) for (let k = 0; k < D29.shells; k++) {
     const u = motion ? shellAt(t, k) : 1; if (u < 0.02) continue; const x = D29.shellX + 0.3 * Math.sin(k * 2.1) + 1.6 * (1 - u); const z = D29.shellZ + 2.8 * k; const c = SH[k];
-    put(0, x, gy(x, z) + 0.12 + (motion ? 0.03 * (1 - u) * Math.sin(t * 5 + k) : 0), z, 0.9 * sk, c[0], c[1], c[2], KIND.egg);
+    put(0, x, gy(x, z) + 0.12 + (motion ? 0.03 * (1 - u) * Math.sin(t * 5 + k) : 0), z, 0.9 * sk, c[0], c[1], c[2], k % 2 ? KIND.spiral : KIND.scallop); // (pass 30: drawn shells from the atlas's second row)
   }
   // ---- THE STRANDS of pass 28's web, between its beads
   const wk = webHour(h24) * (1 - Math.min(1, storm * 3));
