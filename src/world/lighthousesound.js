@@ -120,6 +120,10 @@ export function createLighthouseSound(audio) {
   const fog = () => accent(1.2, () => play((c, master, now) => { voice(c, master, { type: 'triangle', f: 104, to: 98, at: 0, dur: 1.1, gain: 0.014, attack: 0.18, now }); voice(c, master, { type: 'triangle', f: 156, to: 147, at: 0, dur: 1.1, gain: 0.005, attack: 0.18, now }); }));
   const tick = () => accent(0.2, () => play((c, master, now) => { voice(c, master, { type: 'triangle', f: 460, to: 330, at: 0, dur: 0.07, gain: 0.02, attack: 0.004, now }); voice(c, master, { type: 'sine', f: 190, to: 150, at: 0.01, dur: 0.09, gain: 0.012, attack: 0.004, now }); }));
   const click = () => accent(0.6, () => play((c, master, now) => { voice(c, master, { type: 'sine', f: 1900, to: 2600, at: 0, dur: 0.09, gain: 0.008, attack: 0.01, now }); voice(c, master, { type: 'sine', f: 2100, to: 2900, at: 0.14, dur: 0.09, gain: 0.006, attack: 0.01, now }); }));
+  // beauty pass 14: the lamp's soft sweep as its beam turns past her (two low sines, a slow rise and fall), a distant bell buoy (two soft clangs), a shooting star's chime (a bright rising triad); each one slot of the four accents
+  const sweep = () => accent(2.4, () => play((c, master, now) => { voice(c, master, { f: 150, to: 230, at: 0, dur: 2.2, gain: 0.011, attack: 0.9, now }); voice(c, master, { type: 'triangle', f: 300, to: 440, at: 0.1, dur: 2.0, gain: 0.004, attack: 0.9, now }); }));
+  const buoy = () => accent(3.6, () => play((c, master, now) => { for (const at of [0, 0.95]) for (const [mul, k] of [[1, 1], [2.76, 0.4]]) voice(c, master, { f: 262 * mul, at, dur: 2.2, gain: 0.011 * k, attack: 0.01, now }); }));
+  const wish = () => accent(1.8, () => play((c, master, now) => { [[1319, 0], [1760, 0.13], [2349, 0.26]].forEach(([f, at]) => voice(c, master, { f, at, dur: 1.4, gain: 0.012, attack: 0.02, now })); }));
   let hushGulls = false; // fog: the gulls fall silent (lighthouseweather.js)
   const gull = () => !hushGulls && accent(1.1, () => play((c, master, now) => { for (const p of GULL.parts) voice(c, master, { type: 'sawtooth', ...p, gain: GULL.gain, attack: 0.02, now }); }));
   // a swell of surf as a foam row lands (lighthousealive.js times it): deterministic noise (a small LCG, never Math.random) through a
@@ -154,7 +158,7 @@ export function createLighthouseSound(audio) {
   let stormK = 0; let fogK = 0; // the weather's (lighthouseweather.js): the wind bed rises into a howl in a storm
   // the ambient sounds (the beds, the arrival's call and wash) belong to the game's own audio only (it has playBuffer and setVolume); a bare stub never has them asked of it
   const ambient = typeof audio?.playBuffer === 'function' && typeof audio?.setVolume === 'function';
-  let bed = null; let bedAcc = 0; let nextCliffGull = 6; let bedClock = 0;
+  let bed = null; let bedAcc = 0; let nextCliffGull = 6; let bedClock = 0; let nextBuoy = 40; const COTTAGE_AT = { x: -33, z: -7 };
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
   // [filter type, Hz, Q, gain, zone(cat) -> 0..1]: surf by the nearest shore, wind by height and the tower, creak by the quays and the post
   const ZONES = [
@@ -187,7 +191,8 @@ export function createLighthouseSound(audio) {
       if (!bed && on) bed = makeBed();
       if (!bed) return;
       ZONES.forEach(([, , , gain, zone], i) => { const wxk = i === 1 ? 1 + 6 * stormK + 1.5 * fogK : i === 0 ? 1 + 2.2 * stormK : 1; bed.voices[i].g.gain.setTargetAtTime(on ? gain * zone(cat) * wxk : 0, bed.c.currentTime, BEDS.glide); if (i === 1) bed.voices[i].fl.frequency.setTargetAtTime?.(760 + 520 * stormK, bed.c.currentTime, 1.2); });
-      if (on && cat.x < -4 && bedClock > nextCliffGull) { nextCliffGull = bedClock + 14 + 9 * ((bedClock * 7.31) % 1); gull(); } // (gulls over the cliffs, now and then)
+      if (on && cat.x < -4 && bedClock > nextCliffGull) { const near = Math.hypot(cat.x - COTTAGE_AT.x, cat.z - COTTAGE_AT.z) < 16; nextCliffGull = bedClock + (near ? 8 : 14) + 9 * ((bedClock * 7.31) % 1); gull(); } // (and more near the cottage)
+      if (on && cat.x > 0 && bedClock > nextBuoy) { nextBuoy = bedClock + 70 + 50 * ((bedClock * 3.17) % 1); buoy(); } // (a bell buoy, far out, rarely) // (gulls over the cliffs, now and then)
     } catch { dead = true; }
   }
 
@@ -195,5 +200,5 @@ export function createLighthouseSound(audio) {
   const chime = () => accent(1.9, () => play((c, master, now) => { [[784, 0], [1175, 0.16]].forEach(([f, at]) => voice(c, master, { f, at, dur: 1.7, gain: 0.022, attack: 0.02, now })); }));
   const weather = (storm = 0, fog = 0) => { stormK = storm; fogK = fog; };
   const quiet = (on) => { hushGulls = !!on; };
-  return { caps, accent, weather, quiet, chime, horn, ferry, click, fog, tick, bell, echo, gull, surf, mew, purr, beds, ambient, dispose() { dead = true; hush(); bed = null; } };
+  return { caps, accent, weather, quiet, chime, sweep, buoy, wish, horn, ferry, click, fog, tick, bell, echo, gull, surf, mew, purr, beds, ambient, dispose() { dead = true; hush(); bed = null; } };
 }
