@@ -10,6 +10,8 @@ stubCanvasDocument();
 const G = await import('../src/world/greenhousegardener.js');
 const B = await import('../src/world/greenhousebeds.js');
 const S = await import('../src/world/greenhouseseasons.js');
+const LV = await import('../src/world/greenhouseliving.js');
+const FE = await import('../src/world/greenhousefeast.js');
 const { build } = await import('../src/world/greenhouse.js');
 const BEFORE = { meshes: 87, triangles: 59981 };
 afterEach(() => { vi.useRealTimers(); });
@@ -77,7 +79,7 @@ describe('his day', () => {
     const put = () => {}, hide = () => {};
     const spray = (hour, o = {}) => { const g = G.createGardener({ hour, ...o }); g.dots({ put, hide, j0: 0, clock: 5 }); return g.state.spray; };
     expect(spray(8)).toBeGreaterThan(0.9); expect(spray(12)).toBe(0); expect(spray(16)).toBe(0); expect(spray(22)).toBe(0); expect(spray(8, { reducedMotion: true })).toBe(0); expect(spray(8, { dusk: true })).toBeGreaterThan(0.9);
-    const lit = (hour, o = {}) => { const { s } = mk({ hour, visits: 1, season: 'autumn', force: { lizard: 0, tortoise: 0 }, ...o }); run(s, 1); return tail(s).col.filter((v, i) => i % 4 === 3 && v > 0.3).length; };
+    const lit = (hour, o = {}) => { const { s } = mk({ hour, visits: 1, season: 'autumn', force: { lizard: 0, tortoise: 0, gnome: 0, robin: 0 }, ...o }); run(s, 1); const t = tail(s), upTo = t.n - LV.LIVING_COUNT - FE.FEAST_COUNT; return t.col.filter((v, i) => i % 4 === 3 && i >> 2 < upTo && v > 0.3).length; }; // (the gardener's and the seasons' own slots; the little living things have their own tests)
     expect(lit(22)).toBeGreaterThan(lit(12)); expect(lit(12, { dusk: true })).toBeGreaterThan(lit(12));
     const barrow = (clock) => { const w = []; G.createGardener({ hour: 12, visits: 1 }).dots({ put: (j, x, y, z) => w.push([j, x, z]), hide() {}, j0: 0, clock }); return w; };
     expect(JSON.stringify(barrow(0))).not.toBe(JSON.stringify(barrow(20)));

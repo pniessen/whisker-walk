@@ -21,6 +21,10 @@
 // rings one soft note on the walk's own audio, unmuted, under the voice ceiling); a puddle on the path with ripples while it rains; and, rare by the
 // walk's hash, a tortoise plodding across the lawn by day that tucks its head in and stops if she comes close. Pass 17's drip bug is fixed: the
 // can's drip shows only while the can hangs at its hook (not while she carries it for the watering job).
+// PASS 19 adds (43 more dots): a line of ants carrying leaf bits home across the path on a dry day; a dandelion clock on the lawn whose seeds blow off
+// in a gust or when she comes close (and grow back slowly); a bee asleep on a marigold at dusk and night (two little z's); and, rare by the walk's hash,
+// a garden gnome by the toadstool ring whose lantern glows after dark, and a robin that lands on the rain barrel's rim by day (one small peep, walk
+// audio only, unmuted, under the voice ceiling; it leaves early if she comes close). All of it in the same pooled Points.
 // Pure functions of the walk's seconds, the hour handed in and the hash of the walk (no random number, no clock of its own).
 // =============================================================================
 import { hash01 } from './warehouselook.js';
@@ -33,9 +37,9 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 164; // 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17 and 64 of pass 18
+export const LIVING_COUNT = 207; // 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19
 export const SOIL = 0.18; // the kitchen bed's earth: its top
-export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3;
+export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
 export const SUNFLOWER = Object.freeze({ x: P.KITCHEN_BED.x + 1.7, z: P.KITCHEN_BED.z - 0.88, near: 5.5 });
 export const SNAIL = Object.freeze({ x0: 17.4, x1: 19.4, z: 17.4, speed: 0.012 });
@@ -57,6 +61,12 @@ export const WEB = Object.freeze({ x: P.SHED.x + 1.6, z: P.SHED.z + P.SHED.d / 2
 export const CHIME = Object.freeze({ x: P.SHED.door.x - 0.4, z: P.SHED.door.z + 1.1, top: P.SHED.roof * 0.86, rods: 5, gust: 0.55, gap: 30 });
 export const PUDDLE = Object.freeze({ x: WORM.x1 + 1.4, z: WORM.z + 0.3, r: 0.8, rain: 0.3 });
 export const TORTOISE = Object.freeze({ x0: 22, x1: 27, z: 7, speed: 0.07, scare: 3.2, shell: 0.17 });
+// ---- pass 19
+export const ANTS = Object.freeze({ x0: 15.2, x1: 17.0, z: 18.6, n: 7, speed: 0.05 });
+export const DANDELION = Object.freeze({ x: 20.4, z: 8.6, stem: 0.55, near: 1.6, gust: 0.5, burst: 7, regrow: 70 });
+export const SLEEP_FLOWER = 6; // the bee sleeps on this marigold of the bed's back row
+export const GNOME = Object.freeze({ x: RING.x - 1.2, z: RING.z + 0.15, h: 0.62 });
+export const ROBIN = Object.freeze({ cycle: 40, land: 3, leave: 15, gone: 17, scare: 3, dx: -0.2 });
 export const GLASS = Object.freeze({ z: P.PALM_HOUSE.z1 + 0.12, x0: P.PALM_HOUSE.x0 + 1.5, x1: P.PALM_HOUSE.x1 - 1.5, gap: 2.2, top: 3.2, bottom: 0.7 });
 
 /** how grown the seedlings are after `clock` seconds (0.25..1; reduced motion: a still, half-grown picture) */
@@ -112,13 +122,27 @@ export function tortoiseAt(walked, still = false) {
 /** how far the chime swings (radians) in the wind at `clock`; reduced motion hangs still */
 export const chimeSwing = (clock, wind, still = false) => (still ? 0 : (0.04 + 0.25 * clamp01(wind)) * Math.sin(clock * (1.7 + 2 * clamp01(wind))));
 
+/** one ant's place on its line (they march east and start over); still: spread evenly */
+export const antX = (q, clock, still = false) => { const L = ANTS.x1 - ANTS.x0; return ANTS.x0 + ((still ? q / ANTS.n * L : (clock * ANTS.speed + q * L / ANTS.n)) % L + L) % L; };
+/** the robin's visit at `clock`: 0 away, 1 arriving, 2 perched, 3 leaving (still: perched) */
+export function robinPhase(clock, still = false) {
+  if (still) return { cycle: 0, ph: 2, k: 0.5, t: 5 };
+  const c = Math.floor(clock / ROBIN.cycle), t = clock - c * ROBIN.cycle, R = ROBIN;
+  if (t < R.land) return { cycle: c, ph: 1, k: t / R.land, t };
+  if (t < R.leave) return { cycle: c, ph: 2, k: (t - R.land) / (R.leave - R.land), t };
+  if (t < R.gone) return { cycle: c, ph: 3, k: (t - R.leave) / (R.gone - R.leave), t };
+  return { cycle: c, ph: 0, k: 0, t };
+}
+
 export function createLiving({ reducedMotion = false, lite = false, hour = 12, dusk = false, visits = 0, audio = null, force = null } = {}) {
   const sparrowOn = force && force.sparrow !== undefined && force.sparrow !== null ? !!force.sparrow : hash01(visits, 19, SALT) < ROLL_SPARROW;
   const sunOn = force && force.sunflower !== undefined && force.sunflower !== null ? !!force.sunflower : hash01(visits, 17, SALT) < ROLL_SUNFLOWER;
   const mouseOn = force && force.mouse !== undefined && force.mouse !== null ? !!force.mouse : hash01(visits, 18, SALT) < ROLL_MOUSE;
   const lizardOn = force && force.lizard !== undefined && force.lizard !== null ? !!force.lizard : hash01(visits, 26, SALT) < ROLL_LIZARD;
   const tortoiseOn = force && force.tortoise !== undefined && force.tortoise !== null ? !!force.tortoise : hash01(visits, 27, SALT) < ROLL_TORTOISE;
-  const st = { tortoise: tortoiseOn, tuck: 0, walked: 0, mush: 0, rang: -1e9, rings: 0, lizard: lizardOn, dart: 0, bloom: 0, chimed: false, duck: 0, grow: 0, wet: 0, sparrow: sparrowOn, flee: 0, cycle: -1, peeped: false, sunflower: sunOn, mouse: mouseOn };
+  const gnomeOn = force && force.gnome !== undefined && force.gnome !== null ? !!force.gnome : hash01(visits, 31, SALT) < ROLL_GNOME;
+  const robinOn = force && force.robin !== undefined && force.robin !== null ? !!force.robin : hash01(visits, 32, SALT) < ROLL_ROBIN;
+  const st = { gnome: gnomeOn, robin: robinOn, rcycle: -1, rpeeped: false, rflee: 0, fluff: 1, burstAt: -1e9, tortoise: tortoiseOn, tuck: 0, walked: 0, mush: 0, rang: -1e9, rings: 0, lizard: lizardOn, dart: 0, bloom: 0, chimed: false, duck: 0, grow: 0, wet: 0, sparrow: sparrowOn, flee: 0, cycle: -1, peeped: false, sunflower: sunOn, mouse: mouseOn };
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -380,6 +404,85 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         if (out > 0.15) put(j++, x + dir * (0.34 + 0.1 * out), sh + 0.05, T.z - 0.05, ink, 0.97 * out, 0.045); else hide(j++); // its eye
         for (let s3 = -1; s3 <= 1; s3 += 2) { if (out > 0.15) put(j++, x + 0.15 * s3 * dir + step * s3, LIFT.stem, T.z + 0.06, leg, 0.97 * out, 0.15); else hide(j++); }
         put(j++, x - dir * 0.3, sh - 0.04, T.z, leg, 0.97 * out, 0.08 + 0.02 * out); // the tail
+      }
+    }
+    const night = !still && (dusk || hour >= 17.5 || hour < 6);
+    // ---- pass 19: ants carrying leaf bits home along the path (dry day; reduced motion: the same line, still)
+    {
+      const A = ANTS, on = still || (day && rain < 0.3);
+      for (let q = 0; q < A.n; q++, j++) {
+        if (!on) { hide(j); continue; }
+        put(j, antX(q, clock, still), 0.09, A.z + (still ? 0.04 * Math.sin(q * 2) : 0.05 * Math.sin(clock * 1.7 + q * 2.3)), [0.1, 0.06, 0.04], 0.97, 0.2);
+      }
+      for (let q = 0; q < 3; q++, j++) {
+        if (!on) { hide(j); continue; }
+        const w = q * 2; put(j, antX(w, clock, still), 0.17, A.z + (still ? 0.04 * Math.sin(w * 2) : 0.05 * Math.sin(clock * 1.7 + w * 2.3)), [0.2, 0.7, 0.15], 0.97, 0.3); // a leaf bit held high
+      }
+      if (on) put(j++, A.x1 + 0.12, 0.07, A.z, [0.55, 0.38, 0.22], 0.97, 0.3); else hide(j++); // the anthill's mouth
+    }
+    // ---- pass 19: a dandelion clock; a gust or her coming close blows the seeds off, and they grow back slowly (reduced motion: a full head, still)
+    {
+      const D = DANDELION, nearD = cat ? Math.hypot(cat.x - D.x, cat.z - D.z) : 1e9;
+      if (still) { st.fluff = 1; st.burstAt = -1e9; }
+      else {
+        st.fluff = Math.min(1, st.fluff + dt / D.regrow);
+        if (st.fluff > 0.6 && (nearD < D.near || (wind > D.gust && rain < 0.3))) { st.fluff = 0.15; st.burstAt = clock; }
+      }
+      const sway = still ? 0 : 0.04 * Math.sin(clock * 1.3) * (0.4 + wind), f = st.fluff;
+      put(j++, D.x, 0.1, D.z, LEAF, 0.97, 0.26); put(j++, D.x + sway * 0.3, D.stem * 0.5, D.z, STEM, 0.97, 0.12); put(j++, D.x + sway * 0.7, D.stem * 0.8, D.z, STEM, 0.97, 0.12);
+      for (let q = 0; q < 5; q++, j++) {
+        const a = q * (TAU / 5) + 0.4, rr = q === 4 ? 0 : 0.14 * f;
+        put(j, D.x + sway + Math.cos(a) * rr, D.stem + Math.sin(a) * rr * 0.9, D.z + 0.02, [1, 0.99, 0.95], 0.95, (q === 4 ? 0.3 : 0.24) * (0.3 + 0.7 * f));
+      }
+      const age = clock - st.burstAt;
+      for (let q = 0; q < 5; q++, j++) {
+        if (still || age < 0 || age > D.burst) { hide(j); continue; }
+        const u = age / D.burst, h1 = hash01(q, 33, SALT), h2 = hash01(q, 34, SALT);
+        put(j, D.x + sway + (0.6 + 1.6 * h1) * u * 1.4, D.stem + 0.25 * Math.sin(u * 3 + q) + 0.5 * u * (0.5 + h2), D.z + (h2 - 0.5) * 0.9 * u, [1, 0.99, 0.95], 0.85 * (1 - u), 0.24);
+      }
+    }
+    // ---- pass 19: a bee asleep on a marigold at dusk and at night (two little z's float up from it); reduced motion: asleep, still
+    {
+      const f = flowerAt(SLEEP_FLOWER), on = still || !day, zz = still ? 0.5 : (clock * 0.35) % 1;
+      if (!on) { for (let q = 0; q < 4; q++) hide(j++); }
+      else {
+        put(j++, f.x, f.y + 0.1, f.z - 0.06, [0.98, 0.78, 0.1], 0.97, 0.27); put(j++, f.x + 0.06, f.y + 0.1, f.z - 0.06, ink, 0.97, 0.15);
+        put(j++, f.x + 0.12, f.y + 0.28 + 0.2 * zz, f.z - 0.1, [0.85, 0.9, 1], 0.8 * (1 - zz), 0.12 + 0.08 * zz); put(j++, f.x + 0.2, f.y + 0.2 + 0.2 * ((zz + 0.5) % 1), f.z - 0.1, [0.85, 0.9, 1], 0.7 * (1 - ((zz + 0.5) % 1)), 0.1 + 0.08 * ((zz + 0.5) % 1));
+      }
+    }
+    // ---- pass 19: the rare garden gnome (blue coat, tall red hat, white beard, a lantern that glows after dark)
+    {
+      const G = GNOME, a = 0.97;
+      if (!gnomeOn) { for (let q = 0; q < 9; q++) hide(j++); }
+      else {
+        const lit = still ? 0.7 : night ? 0.65 + 0.35 * Math.sin(clock * 5) * Math.sin(clock * 3.1) : 0;
+        put(j++, G.x, G.h * 0.2, G.z, [0.2, 0.32, 0.72], a, 0.56); put(j++, G.x, G.h * 0.4, G.z, [0.22, 0.34, 0.75], a, 0.46);
+        put(j++, G.x, G.h * 0.62, G.z, [0.86, 0.12, 0.1], a, 0.36); put(j++, G.x, G.h * 0.77, G.z, [0.88, 0.14, 0.12], a, 0.24); put(j++, G.x, G.h * 0.9, G.z, [0.9, 0.16, 0.14], a, 0.13); // the tall hat
+        put(j++, G.x, G.h * 0.45, G.z - 0.14, [0.97, 0.97, 0.95], a, 0.3); put(j++, G.x, G.h * 0.52, G.z - 0.2, [0.95, 0.6, 0.55], a, 0.1); // beard and nose
+        put(j++, G.x + 0.3, G.h * 0.22, G.z - 0.05, [1, 0.85, 0.4], a, 0.13); // the lantern
+        if (lit > 0.02) put(j++, G.x + 0.3, G.h * 0.22, G.z - 0.05, [1, 0.8, 0.3], 0.5 * lit, 0.7 + 0.2 * lit); else hide(j++);
+      }
+    }
+    // ---- pass 19: the rare robin on the rain barrel's rim (by day): lands, sings one peep, flits off; leaves early if she comes close
+    {
+      const R = ROBIN, rp = robinPhase(clock, still), px = P.RAIN_BARREL.x + R.dx, pz = P.RAIN_BARREL.z - 0.1, py = P.RAIN_BARREL.h + 0.09;
+      const catR = cat ? Math.hypot(cat.x - px, cat.z - pz) : 1e9;
+      if (rp.cycle !== st.rcycle) { st.rcycle = rp.cycle; st.rpeeped = false; st.rflee = 0; }
+      if (!still && rp.ph === 2) st.rflee += ((catR < R.scare ? 1 : 0) - st.rflee) * Math.min(1, dt * 3);
+      const ours = Math.max(0, 1 - 1.6 * st.rflee), on = robinOn && day && rp.ph > 0 && ours > 0.02;
+      if (!on) { for (let q = 0; q < 6; q++) hide(j++); }
+      else {
+        let lift = 0, out = 0;
+        if (rp.ph === 1) { const e = 1 - sst(rp.k); out = 4 * e; lift = 1.6 * e; } else if (rp.ph === 3) { const e = sst(rp.k); out = 4 * e; lift = 2 * e; } else lift = 1.4 * st.rflee;
+        const bx = px - out * 0.8, bz = pz + out * 0.5, hop = rp.ph === 2 && !still ? 0.02 * Math.abs(Math.sin(rp.t * 3.2)) : 0, y = py + lift + hop, al = 0.97 * ours;
+        const sing = rp.ph === 2 && !still ? Math.max(0, Math.sin(rp.t * 1.6)) ** 4 : 0;
+        put(j++, bx, y, bz, [0.45, 0.33, 0.24], al, 0.52); put(j++, bx + 0.03, y - 0.02, bz - 0.07, [0.95, 0.42, 0.18], al, 0.4); // body and the orange breast
+        put(j++, bx - 0.07, y + 0.11 + 0.02 * sing, bz - 0.05, [0.5, 0.38, 0.28], al, 0.32); put(j++, bx - 0.19, y + 0.1 + 0.05 * sing, bz - 0.05, [1, 0.8, 0.2], al, 0.1); // head, beak (open when it sings)
+        put(j++, bx + 0.2, y - 0.01, bz + 0.03, [0.35, 0.26, 0.2], al, 0.14); put(j++, bx - 0.11, y + 0.14, bz - 0.1, ink, al, 0.04); // tail, eye
+        if (rp.ph === 1 && rp.k > 0.85 && !st.rpeeped && !still) {
+          st.rpeeped = true;
+          try { if (audio && typeof audio === 'object' && audio.isMuted?.() === false && voiceFree(audio, 0.6)) audio.peep?.(0.7); } catch { /* sound is optional */ }
+        }
       }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
