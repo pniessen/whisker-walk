@@ -17,6 +17,7 @@ import { POOLS as PLAN_POOLS } from './lighthouseplan.js';
 import { atlasTex, patchAtlas, KIND } from './lighthousesprites.js';
 import { bus } from '../events.js';
 import { drawNight, nightAt, NT } from './lighthousenight.js';
+import { drawDetail18, D18 } from './lighthousedetail18.js'; // pass 18: a weather vane, gull chicks, tide-pool life, a rare first hop
 import { drawDetail17, D17 } from './lighthousedetail17.js'; // pass 17: a heron, moths, bats, a rare otter and rabbit
 import { drawDetail16, D16 } from './lighthousedetail16.js'; // pass 16: butterflies, fireflies, a rare turtle and balloon, the whale's long back
 import { drawDetail15, D15, SIZE } from './lighthousedetail15.js'; // pass 15: the keeper's rooms, a dinghy, a shoal, jellyfish, a rare whale, rain ripples
@@ -50,12 +51,12 @@ export function ferryAt(t, still = false) {
   const ph = (t + 70) % TD.ferryEvery; return { on: ph < TD.ferrySpan, k: ph / TD.ferrySpan };
 }
 
-export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, wx = null, shoot = null, whale = null, turtle = null, balloon = null, heron = null, otter = null, rabbit = null, seed = null, reducedMotion = false, lite = false, bottle = null, season = null } = {}) {
+export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, wx = null, shoot = null, whale = null, turtle = null, balloon = null, heron = null, otter = null, rabbit = null, chicks = null, fledge = null, seed = null, reducedMotion = false, lite = false, bottle = null, season = null } = {}) {
   const motion = !reducedMotion; const frozen = clock === 'off'; const gy = (x, z) => (ground?.y ? ground.y(x, z) : 0);
-  const NS = (lite ? 32 : 64) + (lite ? NT.solidLite + D15.solidLite + D16.solidLite + D17.solidLite : NT.solid + D15.solid + D16.solid + D17.solid); const NG = (lite ? 10 : 22) + (lite ? NT.glowLite + D15.glowLite + D16.glowLite + D17.glowLite : NT.glow + D15.glow + D16.glow + D17.glow); const N = NS + NG;
+  const NS = (lite ? 32 : 64) + (lite ? NT.solidLite + D15.solidLite + D16.solidLite + D17.solidLite + D18.solidLite : NT.solid + D15.solid + D16.solid + D17.solid + D18.solid); const NG = (lite ? 10 : 22) + (lite ? NT.glowLite + D15.glowLite + D16.glowLite + D17.glowLite + D18.glowLite : NT.glow + D15.glow + D16.glow + D17.glow + D18.glow); const N = NS + NG;
   const cold = season === 'winter'; // (in winter the keeper's hat and scarf hang on the line instead: lighthouseseasons.js)
   const ref = { v: 0, level: 0.5 }; // v: -1 low .. 1 high, read by the sea's foam (lighthousealive.js)
-  const st = { hour: Number.isFinite(+hour) ? +hour : 12, tide: 0.5, day: dayAt(12), ferry: 0, horned: -1, bottle: 0, bottleOn: bottle === 'now' || bottleWalk(seed), meowAt: -99, counts: { horn: 0, meow: 0, sweep: 0, wish: 0, whale: 0, puff: 0, tap: 0 }, night: { d: 0, pass: 0, wished: false }, shoot: 0, whale: 0, hearth: 0, d15: { sang: false } };
+  const st = { hour: Number.isFinite(+hour) ? +hour : 12, tide: 0.5, day: dayAt(12), ferry: 0, horned: -1, bottle: 0, bottleOn: bottle === 'now' || bottleWalk(seed), meowAt: -99, counts: { horn: 0, meow: 0, sweep: 0, wish: 0, whale: 0, puff: 0, tap: 0, hop: 0 }, night: { d: 0, pass: 0, wished: false }, shoot: 0, whale: 0, hearth: 0, d15: { sang: false } };
   let meowed = false; const offMeow = bus.on('tip:did', (e) => { if (e && e.id === 'call') meowed = true; }); // pass 13: her meow, answered by the crabs (they scuttle) and the keeper's cat (it lifts its head)
   const forced = tide !== null && tide !== undefined && tide !== '' && Number.isFinite(+tide) ? +tide : null;
   const pos = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const col = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const siz = [new Float32Array(NS), new Float32Array(NG)]; const kind = new Float32Array(NS); // (kind: which drawn shape of lighthousesprites.js a solid point wears)
@@ -118,9 +119,11 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
     gw += drawDetail16({ put, st, t, hour: st.hour, motion, lite, wx, sound, seed, gy, turtle, balloon, cold, nt: nightAt(st.hour), frozen });
     // pass 17: a heron, moths, bats, a rare otter and rabbit (lighthousedetail17.js)
     gw += drawDetail17({ put, st, t, hour: st.hour, motion, lite, wx, sound, seed, gy, heron, otter, rabbit, cold, tideLevel: st.tide, frozen });
+    // pass 18: a weather vane, gull chicks, tide-pool life, a rare first hop (lighthousedetail18.js)
+    gw += drawDetail18({ put, st, t, hour: st.hour, motion, lite, wx, sound, seed, gy, chicks, fledge, season, tideLevel: st.tide, frozen });
     // the shared caps: the ferry raises the surprise level, the additive points count in the glow budget
     try { sound?.hearth?.(st.hearth); } catch { /* optional */ }
-    const cp = sound?.caps; if (cp) { cp.raise('surprise', Math.max(st.ferry * 0.5, st.shoot * 0.6, st.whale * 0.5, (st.turtle || 0) * 0.4, (st.balloon || 0) * 0.4, (st.otter || 0) * 0.4, (st.rabbit || 0) * 0.3)); cp.glow('tide', gw); }
+    const cp = sound?.caps; if (cp) { cp.raise('surprise', Math.max(st.ferry * 0.5, st.shoot * 0.6, st.whale * 0.5, (st.turtle || 0) * 0.4, (st.balloon || 0) * 0.4, (st.otter || 0) * 0.4, (st.rabbit || 0) * 0.3, (st.fledge || 0) * 0.3)); cp.glow('tide', gw); }
     const gk2 = cp ? cp.gk() : 1;
     for (let i = 0; i < nG * 3; i++) col[1][i] *= gk2;
     for (let i = nS; i < NS; i++) siz[0][i] = 0;
