@@ -100,11 +100,11 @@ function buildJob(ctx, undo) {
   let aim = null; // where the help ladder points: the item until it is held (carry steps), then step.where
   let hop = null; // { from, to, t } the hop back after a failed step
   let dir = null; // a Vector3 borrowed from the camera on first use (the cue sounds want its heading)
-  // ONE people kit for the whole job (its steps' person actors and the ending): made on first use, with the camera for its LOD, ticked every
-  // frame and freed with the job. A person actor swaps ctx.people for the kit itself the first time it asks.
-  let kit = null;
-  const actorCtx = { scene, people: typeof ctx.people === 'function' ? () => (kit ??= ctx.people({ camera: ctx.camera, reducedMotion: reduced })) : ctx.people, reducedMotion: reduced, groundY };
-  const tickKit = () => { if (kit && ctx.camera) { try { kit.update(); } catch (err) { ctx.note?.('job', err); } } };
+  // ONE crowd (the people factory's result) for the whole job (its steps' person actors and the ending): made on first use, with the camera for its LOD, ticked every
+  // frame and freed with the job. A person actor swaps ctx.people for the crowd itself the first time it asks.
+  let crowd = null;
+  const actorCtx = { scene, people: typeof ctx.people === 'function' ? () => (crowd ??= ctx.people({ camera: ctx.camera, reducedMotion: reduced })) : ctx.people, reducedMotion: reduced, groundY };
+  const tickCrowd = () => { if (crowd && ctx.camera) { try { crowd.update(); } catch (err) { ctx.note?.('job', err); } } };
   const kctx = { session, cues, sparkle, scene, reduced, groundY, actorCtx, note: ctx.note, now: () => now, seed, saved: () => run.snapshot().state };
 
   function leaveStep(reason) {
@@ -226,7 +226,7 @@ function buildJob(ctx, undo) {
       now = t;
       cues.update(catPos, (camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-dir.x, -dir.z)) : 0));
       sparkle.update(dt);
-      tickKit();
+      tickCrowd();
       if (sessionEnd) { sessionEnd.left -= dt; if (sessionEnd.left <= 0) { const r = sessionEnd.resolve; sessionEnd = null; r(); } }
       if (finishing) {
         if (endingLeft >= 0) {
@@ -301,8 +301,8 @@ function buildJob(ctx, undo) {
       leaveStep('left');
       glimpseLive?.dispose(); glimpseLive = null;
       ending?.dispose?.(); ending = null;
-      try { kit?.dispose?.(); } catch (err) { ctx.note?.('job', err); }
-      kit = null;
+      try { crowd?.dispose?.(); } catch (err) { ctx.note?.('job', err); }
+      crowd = null;
       if (sessionEnd) { const r = sessionEnd.resolve; sessionEnd = null; r(); }
       cues.dispose();
       sparkle.dispose();

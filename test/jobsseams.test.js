@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { makeDom, makeRig } from './helpers/joblive.js';
 
-const rec = { moverCats: [], kits: 0, kitDisposed: 0, kitUpdates: 0, kitArgs: [], personCalls: 0, trails: [] };
+const rec = { moverCats: [], crowds: 0, crowdDisposed: 0, crowdUpdates: 0, crowdArgs: [], personCalls: 0, trails: [] };
 vi.mock('../src/jobs/cuesound.js', () => ({
   createCueSounds: () => ({ play() { return { stop() {}, setLoud() {} }; }, update() {}, dispose() {} }),
 }));
@@ -35,7 +35,7 @@ const { TEST_RECIPES, TEST_RECIPE } = await import('../src/jobs/testrecipes.js')
 let dom, scene;
 beforeEach(() => {
   dom = makeDom(); scene = new THREE.Scene();
-  Object.assign(rec, { moverCats: [], kits: 0, kitDisposed: 0, kitUpdates: 0, kitArgs: [], personCalls: 0 });
+  Object.assign(rec, { moverCats: [], crowds: 0, crowdDisposed: 0, crowdUpdates: 0, crowdArgs: [], personCalls: 0 });
   registerEnding('test-ending', () => ({ update: () => false, dispose() {} }));
 });
 afterEach(() => dom.restore());
@@ -72,9 +72,9 @@ describe('item 2: running is judged against the cat\'s real pace', () => {
   });
 });
 
-describe('item 3: one people kit per job', () => {
-  const fakeKit = () => ({ update: () => { rec.kitUpdates += 1; }, dispose: () => { rec.kitDisposed += 1; }, people: [] });
-  const people = vi.fn((opts) => { rec.kits += 1; rec.kitArgs.push(opts); return fakeKit(); });
+describe('item 3: one crowd per job', () => {
+  const fakeCrowd = () => ({ update: () => { rec.crowdUpdates += 1; }, dispose: () => { rec.crowdDisposed += 1; }, people: [] });
+  const people = vi.fn((opts) => { rec.crowds += 1; rec.crowdArgs.push(opts); return fakeCrowd(); });
   const withPeople = () => {
     const r = JSON.parse(JSON.stringify(TEST_RECIPES.listen));
     r.steps[1].actors = [{ type: 'person', who: 'a', at: { x: 1, z: 1 } }, { type: 'person', who: 'b', at: { x: 2, z: 2 } }];
@@ -83,7 +83,7 @@ describe('item 3: one people kit per job', () => {
   };
   beforeEach(() => people.mockClear());
 
-  it('two person actors, a later step and an ending share one kit, built with the camera and reduced motion; dispose frees it', () => {
+  it('two person actors, a later step and an ending share one crowd, built with the camera and reduced motion; dispose frees it', () => {
     const camera = new THREE.PerspectiveCamera();
     let ended = null;
     registerEnding('test-ending', (c) => { ended = c; c.actorCtx.people && (typeof c.actorCtx.people === 'function' ? (c.actorCtx.people = c.actorCtx.people()) : 0); return { update: () => false, dispose() {} }; });
@@ -98,21 +98,21 @@ describe('item 3: one people kit per job', () => {
     expect(r.job.done).toBe(true);
     expect(ended.actorCtx).toBeTruthy();
     expect(people).toHaveBeenCalledTimes(1);
-    expect(rec.kits).toBe(1);
-    expect(rec.kitDisposed).toBe(0);
+    expect(rec.crowds).toBe(1);
+    expect(rec.crowdDisposed).toBe(0);
     r.job.dispose();
-    expect(rec.kitDisposed).toBe(1);
+    expect(rec.crowdDisposed).toBe(1);
     r.job.dispose();
-    expect(rec.kitDisposed).toBe(1);
+    expect(rec.crowdDisposed).toBe(1);
   });
 
-  it('the kit\'s LOD is updated every frame, and a job with no people never builds one', () => {
+  it('the crowd\'s LOD is updated every frame, and a job with no people never builds one', () => {
     const camera = new THREE.PerspectiveCamera();
     const r = rig(withPeople(), { people, camera });
     toMiddle(r);
-    const before = rec.kitUpdates;
+    const before = rec.crowdUpdates;
     r.frames(3);
-    expect(rec.kitUpdates).toBe(before + 3);
+    expect(rec.crowdUpdates).toBe(before + 3);
     const q = rig(TEST_RECIPES.listen, { people, camera });
     people.mockClear(); toMiddle(q); q.job.dispose();
     expect(people).not.toHaveBeenCalled();
