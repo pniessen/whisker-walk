@@ -10,6 +10,7 @@
 //   diver          reefdiverslive.js: { x, z, level } holds the first diver there (null: its own loop)
 //   lanterns[i]    reefhouse.js: 0..1 overrides lantern coral i's lit or dark (null: the story's own)
 //   parade(rate)   starts the parade now, played `rate` times faster (the job's finish); paradeOn() says whether it is running
+//   viewYaw        the walk's own { get, set } of the player's view heading (or null): the job turns the first view toward its first cue (the arch ahead hides it otherwise)
 // With no job the hooks do not exist and every line below is today's.
 // =============================================================================
 
@@ -28,7 +29,7 @@ export function createReefStoryLife(ctx) {
     onParade: () => house?.start({ own: true }),
     paradeOn: () => !!house?.paradeOn(),
   });
-  const hooks = ctx.jobActive ? { octo: [{ hide: null }, { hide: null }], diver: null, lanterns: [null, null, null], parade: (rate) => !!house?.start({ own: false, rate }), paradeOn: () => !!house?.paradeOn() } : null;
+  const hooks = ctx.jobActive ? { octo: [{ hide: null }, { hide: null }], diver: null, lanterns: [null, null, null], parade: (rate) => !!house?.start({ own: false, rate }), paradeOn: () => !!house?.paradeOn(), viewYaw: ctx.viewYaw ?? null } : null;
   if (hooks) scene.userData.reefJob = hooks;
   house = createHousewarming({ scene, marlo, progression, log, audio, tier, reducedMotion, send: ctx.sendEvent, jobHooks: hooks });
   // a job walk has no errand (the stand-in answers every question the life and the written guide ask with "nothing waits", and `quiet` keeps the written guide silent)

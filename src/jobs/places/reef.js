@@ -35,17 +35,17 @@ const sela = (extra = {}) => ({ type: 'reef-sela', who: 'sela', at: at2(SELA_LOO
 const hatchling = (at, yaw = 0) => ({ type: 'reef-hatchling', who: 'hatch', at: at2(at), yaw });
 
 const HATCHLING = Object.freeze({
-  id: 'reef-hatchling', place: 'reef', icon: 'sela', premise: 'reef.job.hatchling.premise', finish: 'reef.job.hatchling.finish', ending: 'reef-hatchling-home', cast: [sela()], // Sela circles from the glimpse to the ending
+  id: 'reef-hatchling', place: 'reef', icon: 'sela', premise: 'reef.job.hatchling.premise', finish: 'reef.job.hatchling.finish', ending: 'reef-hatchling-home', cast: [sela(), { type: 'reef-look', who: 'look', at: at2(SELA_HOME), turn: -6 }], // Sela circles from the glimpse to the ending; her first view looks at her (a little to one side of the arch's pillars)
   // the Kelp Garden from the sand, then Sela circling at its edge, where the job ends
   glimpse: [
     { x: -3, y: 4.2, z: 32, lookX: -21, lookY: 1.4, lookZ: 16 },
-    { x: 1, y: 2.6, z: 23, lookX: -6.5, lookY: 2.0, lookZ: 13.5 },
+    { x: -2, y: 3.0, z: 25, lookX: -12.5, lookY: 2.0, lookZ: 17 },
   ],
   steps: [
     { // 1. Sela, who always glides slowly over the Sandy Flats, swims fast circles at the edge of the kelp, a column of light over her
       kind: 'listen', where: { x: SELA_TO.x, z: SELA_TO.z, r: 4 },
       handoff: { sight: 'Sela the turtle circles fast at the edge of the Kelp Garden and keeps turning toward the kelp, a pale column of light standing over her', at: at2(SELA_HOME), sound: 'bubble', actor: { who: 'sela', act: 'call' } },
-      beacon: { sight: 'a column of light and twinkles over Sela as she circles, rings spreading from her', at: at2(SELA_HOME), shaftScale: 1.6, shaftBoost: 1.5, sound: 'bubble', actor: { who: 'sela', act: 'call' } },
+      beacon: { sight: 'a column of light and twinkles over Sela as she circles, rings spreading from her', at: at2(SELA_HOME), shaftScale: 1.6, shaftBoost: 2, sound: 'bubble', actor: { who: 'sela', act: 'call' } },
       notice: { x: SELA_HOME.x, y: 2, z: SELA_HOME.z }, state: 'she is beside Sela at the kelp', stamp: '🐢',
       kidSays: 'The turtle is swimming round and round, fast, and looking at the seaweed!',
       fx: ['shaft', 'callring'],
@@ -86,7 +86,7 @@ const octo = (extra = {}) => ({ type: 'reef-octo', who: 'octo', ...extra });
 const MOUTH_AT = at2(MOUTH);
 
 const CAMERA = Object.freeze({
-  id: 'reef-camera', place: 'reef', icon: 'camera', premise: 'reef.job.camera.premise', finish: 'reef.job.camera.finish', ending: 'reef-photo', cast: [{ type: 'reef-divers', who: 'divers' }], // the divers hover over the sand from the glimpse
+  id: 'reef-camera', place: 'reef', icon: 'camera', premise: 'reef.job.camera.premise', finish: 'reef.job.camera.finish', ending: 'reef-photo', cast: [{ type: 'reef-divers', who: 'divers' }, { type: 'reef-look', who: 'look', at: at2(MOUTH), turn: -18 }], // the divers hover over the sand from the glimpse; her first view looks at the den
   // the octopus's den with a white flash coming from it, then the divers hovering over the sand, where it ends
   glimpse: [
     { x: 18, y: 3.6, z: 8, lookX: 11, lookY: 0.9, lookZ: -6.3 },
@@ -96,7 +96,7 @@ const CAMERA = Object.freeze({
     { // 1. a white flash pulses from the octopus's den; a column of light stands over it
       kind: 'listen', where: { x: R2_TO.x, z: R2_TO.z, r: 3.5 },
       handoff: { sight: 'A white flash pulses from the octopus\'s den, over and over, under a tall column of light', at: at2(MOUTH), sound: 'chime', actor: { who: 'octo', act: 'call' } },
-      beacon: { sight: 'a column of light and twinkles over the den, the white flash pulsing from the octopus', at: at2(MOUTH), shaftScale: 2.6, shaftBoost: 1.5, sound: 'chime', actor: { who: 'octo', act: 'call' } },
+      beacon: { sight: 'a column of light and twinkles over the den, the white flash pulsing from the octopus', at: at2(MOUTH), shaftScale: 2.6, shaftBoost: 2, sound: 'chime', actor: { who: 'octo', act: 'call' } },
       notice: { x: MOUTH.x, y: 1, z: MOUTH.z }, state: 'she is near the octopus\'s den', stamp: '📸',
       kidSays: 'Something is flashing over there, by the rocks!',
       actors: [octo({ camera: true })], fx: ['shaft', 'callring'],
@@ -148,7 +148,7 @@ const R3_STEPS = [
   { // 1. a glow pulses in the Glow Cave's cleft; the three lantern corals are dark
     kind: 'listen', where: { x: CAVE_MOUTH.x, z: CAVE_MOUTH.z, r: 3 },
     handoff: { sight: 'A soft glow pulses from the Glow Cave\'s cleft, under a tall column of light; the lantern corals are dark', at: at2(CAVE_GLOW), sound: 'bubble' },
-    beacon: { sight: 'a column of light and twinkles at the cave\'s mouth, the glow pulsing inside', at: at2(CAVE_MOUTH), shaft: at2(CAVE_GLOW), shaftScale: 3, shaftBoost: 1.5, sound: 'bubble' },
+    beacon: { sight: 'a column of light and twinkles at the cave\'s mouth, the glow pulsing inside', at: at2(CAVE_MOUTH), shaft: at2(CAVE_GLOW), shaftScale: 3, shaftBoost: 2, sound: 'bubble' },
     notice: { x: CAVE_GLOW.x, y: 1, z: CAVE_GLOW.z }, state: 'she is at the mouth of the Glow Cave', stamp: '✨',
     kidSays: 'The lantern lights went out! But there is a glow far over there in the cave.',
     actors: [school(SCHOOL_START, { sleeping: true })], fx: ['shaft'],
@@ -165,7 +165,7 @@ const R3_STEPS = [
     kind: 'lead', where: { x: LANTERN_MID.x, z: LANTERN_MID.z, r: 2 },
     mover: { type: 'lead', start: at2(SCHOOL_START), home: at2(LANTERN_MID), near: 2.5, far: 6, call: 10, speed: 1.8, actor: school(SCHOOL_START) },
     handoff: { sight: 'The glowing fish wake up in a bright swirl and swim to her', at: at2(SCHOOL_START), sound: 'bubble', actor: { who: 'school', act: 'call' } },
-    beacon: { sight: 'the bright school swims after the cat; far away a column of light stands over the dark lanterns', at: at2(SCHOOL_START), shaft: at2(LANTERN_MID), shaftScale: 3, shaftBoost: 1.5 },
+    beacon: { sight: 'the bright school swims after the cat; far away a column of light stands over the dark lanterns', at: at2(SCHOOL_START), shaft: at2(LANTERN_MID), shaftScale: 3, shaftBoost: 2 },
     notice: { x: SCHOOL_START.x, y: 1.4, z: SCHOOL_START.z }, state: 'the school is at the lanterns', stamp: '💛',
     kidSays: 'The glowing fish woke up and swim after me! I lead them to the dark lanterns.',
     fx: ['shaft'],
@@ -183,7 +183,7 @@ const R3_STEPS = [
 const orderFor = (seed) => { const p = PERMS[(seed >>> 0) % PERMS.length]; return [...p, p[0]]; };
 
 const LANTERNS_JOB = Object.freeze({
-  id: 'reef-lanterns', place: 'reef', icon: 'lantern', premise: 'reef.job.lanterns.premise', finish: 'reef.job.lanterns.finish', ending: 'reef-parade', cast: [dark], // the corals stay dark from the glimpse until the ending
+  id: 'reef-lanterns', place: 'reef', icon: 'lantern', premise: 'reef.job.lanterns.premise', finish: 'reef.job.lanterns.finish', ending: 'reef-parade', cast: [dark, { type: 'reef-look', who: 'look', at: at2(CAVE_GLOW), turn: -10 }], // the corals stay dark from the glimpse until the ending; her first view looks at the cave
   // the glow in the cave first, then the dark lantern corals, where it ends
   glimpse: [
     { x: -31, y: 3.2, z: -27, lookX: -41.5, lookY: 1, lookZ: -37 },

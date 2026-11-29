@@ -97,6 +97,7 @@
       if (here.get('at')) { const [ax, az] = here.get('at').split(',').map(Number); from = { x: ax, z: az }; } // a different spot for a close look
       // the first picture is the walk's own start (facing the arch); the others look toward the new hand-off
       const toward = i === 0 ? { x: from.x, z: from.z - 10 } : steps[i].handoff.at; // (the first picture is the one every walk starts in: facing north, the arch ahead)
+      if (i === 0) { await sleep(3500); return; } // the walk's own first view, as the job turned it toward its first cue: nothing is moved
       for (let k = 0; k < 14; k++) { stand(from, toward); await sleep(250); if (here.get('debug')) console.warn('VIEW', k, win().__ww.player.viewYaw().toFixed(2), S().cat.rotation.y.toFixed(2), S().cat.position.x.toFixed(1), S().cat.position.z.toFixed(1)); } // (the chase camera swings round behind her slowly: hold her there until it settles)
     },
     async finish() {

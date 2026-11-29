@@ -314,7 +314,7 @@ afterEach(() => { dom.restore(); setJobsForced(null); });
 const M = await import('../src/reefmission.js');
 const save = (step) => ({ step, shells: M.SHELLS_AT[step] });
 const awards = [];
-function reefRig(recipeOrNull, { reducedMotion = false, jobActive = true, step = 7 } = {}) {
+function reefRig(recipeOrNull, { reducedMotion = false, jobActive = true, step = 7, viewYaw = undefined } = {}) {
   const progression = createProgression(memoryStorage());
   progression.state.reef = { ...progression.state.reef, ...save(step) };
   const scene = new THREE.Scene();
@@ -323,7 +323,7 @@ function reefRig(recipeOrNull, { reducedMotion = false, jobActive = true, step =
   const mk = page.doc.createElement;
   page.doc.createElement = (tag) => Object.assign(mk(tag), { append(...k) { for (const c of k) this.appendChild(c); } });
   const log = { awardOnce: (kind, key, text) => { awards.push({ kind, key, text }); return 60; }, count: () => 0, mark() {} };
-  const life = area.life({ jobActive, scene, ground: area.ground, audio: null, log, progression, reducedMotion, tier: { name: 'high' }, doc: page.doc, win: page.win, visits: 3, roomSeed: undefined, sendEvent: () => {} });
+  const life = area.life({ jobActive, viewYaw, scene, ground: area.ground, audio: null, log, progression, reducedMotion, tier: { name: 'high' }, doc: page.doc, win: page.win, visits: 3, roomSeed: undefined, sendEvent: () => {} });
   const before = new Set(scene.children);
   const camera = new THREE.PerspectiveCamera(50, 1.6, 0.1, 600);
   const rig = { scene, area, life, progression, camera, before, page, hooks: scene.userData.reefJob ?? null, log };
@@ -401,7 +401,7 @@ describe('a job walk has no errand of the day, and the written guide says nothin
   it('the hooks go with the life', () => {
     const rig = reefRig(null, { jobActive: true });
     expect(rig.scene.userData.reefJob).toBeTruthy();
-    expect(Object.keys(rig.scene.userData.reefJob).sort()).toEqual(['diver', 'lanterns', 'octo', 'parade', 'paradeOn']);
+    expect(Object.keys(rig.scene.userData.reefJob).sort()).toEqual(['diver', 'lanterns', 'octo', 'parade', 'paradeOn', 'viewYaw']);
     rig.life.dispose();
     expect(rig.scene.userData.reefJob).toBeUndefined();
   });
@@ -436,6 +436,7 @@ describe('the Reef jobs: what is on screen at once (budgets)', () => {
       rig.life.dispose();
     }
     process.env.REEF_BUDGET_ROWS = rows.join('\n');
+    if (process.env.PRINT_ROWS) console.log('ROWS\n' + rows.join('\n'));
     expect(rows.length).toBe(13);
   });
   it('every Reef thing a job held is let go on dispose: Sela, the octopus, the divers, the lanterns', () => {
@@ -869,6 +870,29 @@ describe('R3: the lanterns, the school and the parade', () => {
     expect(rig.hooks.parade(2.5)).toBe(false);
     rig.frames(120);
     expect(awards.length).toBe(before);
+    rig.life.dispose();
+  });
+});
+
+describe('the first view looks at the first cue (the arch ahead would hide it)', () => {
+  const cueOf = { 'reef-hatchling': R.SELA_HOME, 'reef-camera': R.MOUTH, 'reef-lanterns': R.CAVE_GLOW };
+  it('on a job walk the job sets the player\'s view heading toward the first cue, once, at the start; the Reef\'s own heading is left alone without a job', () => {
+    for (const recipe of RECIPES) {
+      const seen = [];
+      const viewYaw = { get: () => 0, set: (v) => seen.push(v) };
+      const rig = reefRig(recipe, { viewYaw });
+      expect(seen, recipe.id).toHaveLength(1);
+      const cue = cueOf[recipe.id];
+      const want = Math.atan2(-(cue.x - 0), -(cue.z - 0)) + (recipe.cast.find((a) => a.type === 'reef-look').turn * Math.PI) / 180; // (the rig's cat stands at the origin when the job starts; the walk's, at the spawn)
+      expect(seen[0]).toBeCloseTo(want, 6);
+      rig.frames(20);
+      expect(seen, recipe.id).toHaveLength(1);
+      rig.dispose();
+    }
+    const seen = [];
+    const rig = reefRig(null, { jobActive: false, viewYaw: { get: () => 0, set: (v) => seen.push(v) } });
+    rig.frames(20);
+    expect(seen).toEqual([]);
     rig.life.dispose();
   });
 });

@@ -273,6 +273,18 @@ export function makeDivers(actorCtx, opts, k) {
   return holder(() => { if (h) h.diver = null; });
 }
 
+// The walk starts facing the spawn's arch, which hides the first cue (a column of light 15 to 30 degrees to the side). This turns her first view toward it: a logic-only cast member that
+// sets the view heading once, at the job's start (opts.at is the first cue, opts.turn turns it that many degrees off the cue so that the arch's pillars are not in the way). The glimpse plays first and the follow camera then comes back to this heading.
+export function makeLook(actorCtx, opts, k) {
+  const h = hooksOf(k);
+  const c = k.session?.cat?.position;
+  if (h?.viewYaw && c && opts.at) {
+    const yaw = Math.atan2(-(opts.at.x - c.x), -(opts.at.z - c.z)) + ((opts.turn ?? 0) * Math.PI) / 180; // opts.turn (degrees): keeps the cue clear of the arch's pillars
+    if (Number.isFinite(yaw)) h.viewYaw.set(yaw);
+  }
+  return holder(() => {});
+}
+
 // ---- step effects ---------------------------------------------------------------------------------------------------------------
 // 'reef-lanterns' (R3's repeat step): the real lantern corals show the order. While the pattern plays, the one that is its turn glows (and the school swims to it); once she plays it,
 // each lantern she got right stays lit; a wrong one dims them all, then the order plays again. (kindslive.js's repeat keeps its state on h.r.)
@@ -366,6 +378,7 @@ export function registerReefActs() {
   registerActor('reef-school', makeSchool);
   registerActor('reef-dark', makeDark);
   registerActor('reef-divers', makeDivers);
+  registerActor('reef-look', makeLook);
   registerStepFx('reef-lanterns', lanterns);
   registerEnding('reef-hatchling-home', hatchlingEnding);
   registerEnding('reef-photo', photoEnding);

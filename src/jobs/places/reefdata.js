@@ -9,17 +9,17 @@ const P = (x, z) => Object.freeze({ x, z });
 
 // ---- R1: Sela's lost hatchling --------------------------------------------------------------------------------------------
 // Sela circles at the Kelp Garden's east edge (its middle is (-24, 16), radius 12) and keeps turning toward the kelp, where her little one hides.
-export const SELA_HOME = P(-6.5, 13.5); // the middle of her circle, and where she waits at the end: 15 degrees left of straight ahead from the spawn, so the first cue is in the picture she starts in (and clear of the job box in the corner)
-export const SELA_LOOP = Object.freeze([P(-6.5, 10.3), P(-3.3, 13.5), P(-6.5, 16.7), P(-9.7, 13.5)]);
+export const SELA_HOME = P(-12.5, 17); // the middle of her circle, and where she waits at the end
+export const SELA_LOOP = Object.freeze([P(-12.5, 13.5), P(-9, 17), P(-12.5, 20.5), P(-16, 17)]);
 export const SELA_LIFT = 1.5; // metres over the seabed she swims at (reefcritters.js)
-export const SELA_TO = P(-5, 16); // step 1 ends within 4 m of here
+export const SELA_TO = P(-9.5, 19); // step 1 ends within 4 m of here
 export const HATCH = Object.freeze([P(-18, 13), P(-21.5, 20), P(-26.5, 16)]); // the three clumps she checks; the hatchling is in the last
 export const HATCH_LIFT = 0.9;
 export const HATCH_SCALE = 0.5; // of Sela's own model (which is drawn 1.15 times its plan): a 0.7 m shell, flippers spanning about 1.6 m
 export const HATCH_PATH = Object.freeze([P(-26.5, 16), P(-28.5, 22), P(-23.5, 26), P(-20.5, 22.5)]); // darts through the kelp to the open sand
 export const HATCH_HIDES = Object.freeze([P(-29.5, 19), P(-25, 24.5)]);
 export const HATCH_END = HATCH_PATH.at(-1);
-export const HATCH_HOME = P(-8.35, 14.7); // where the hatchling counts as home: 2.2 m short of Sela, on the way it comes (it trails the cat by 2.5 m, so she walks right up to Sela)
+export const HATCH_HOME = P(-14.3, 18.3); // where the hatchling counts as home: 2.2 m short of Sela, on the way it comes (it trails the cat by 2.5 m, so she walks right up to Sela)
 export const R1_RETRY = Object.freeze({ search: P(-14.5, 17.5), follow: P(-24.5, 18.5), lead: P(-17.5, 21) });
 export const OFFSHORE = P(-40, 11); // the two swim off toward the Kelp Garden's far side, into the fog
 
