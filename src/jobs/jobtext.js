@@ -9,6 +9,7 @@ export function registerJobText(thunks) {
 
 // jobText(recipe, 'premise' | 'finish') -> the line, in the word set now chosen.
 export function jobText(recipe, which) {
+  if (which !== 'premise' && which !== 'finish') throw new Error(`jobText only reads a job's premise or finish, never "${which}"`); // no step text, structurally
   const id = recipe?.[which];
   const fn = TABLE.get(id);
   if (!fn) throw new Error(`no job text registered for ${which} "${id}"`);

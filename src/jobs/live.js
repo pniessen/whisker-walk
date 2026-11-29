@@ -1,0 +1,307 @@
+// =============================================================================
+// PLACE JOBS: THE JOB, LIVE (task 10). Lazy jobs chunk only. One job per walk.
+// Wires the pure core (recipe, kinds, runner, ladder, pick, jobsave, joblog, jobtext) to the machinery (cue sounds, sparkle, watchers,
+// movers, actors, the help ladder, the opening glimpse, the job box, the finish). The hard rule: NO text between the premise and the finish.
+// The world, the cat's body and sound guide the player; this file never calls hud.toast, hud.setHint or hud.setObjective.
+// =============================================================================
+import { validateJob } from './recipe.js';
+import { createJobRun } from './runner.js';
+import { createLadder, LADDER } from './ladder.js';
+import { createJobLog } from './joblog.js';
+import { jobText } from './jobtext.js';
+import { finishJob } from './finish.js';
+import { createJobBox } from './jobbox.js';
+import { createCueSounds } from './cuesound.js';
+import { createSparkle } from './sparkle.js';
+import { createLadderLive } from './ladderlive.js';
+import { createGlimpseLive } from './glimpselive.js';
+import { createWatcher } from './watcher.js';
+import { createWatcherLive } from './watcherlive.js';
+import { followMover, leadMover, fleeMover } from './movers.js';
+import { createCatActor, createPersonActor, createCritterActor } from './actors.js';
+import { phrase } from '../clanphrases.js';
+import './jobwords.js';
+
+// ENDINGS[recipe.ending](ctx) -> { update(dt) -> true when over, dispose() } | null. A place registers its finish scenes here (2 to 4 s; a still pose when reduced).
+export const ENDINGS = {};
+export const registerEnding = (id, fn) => { ENDINGS[id] = fn; };
+export const ENDING_SECONDS = 2.5;
+export const ENDING_MAX = 4;
+const HIGH_METRES = 1; // above the ground by this much counts as up high for a watcher
+const MOVER_FACTORIES = { follow: followMover, lead: leadMover, flee: fleeMover };
+const MOVER_SPEED = { follow: 1.6, lead: 1.8, flee: 3 };
+const ACTORS = { cat: createCatActor, person: createPersonActor, critter: createCritterActor };
+
+const hashOf = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const dist2d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+// ctx = the area-life ctx plus { session, hud, camera, recipe, saved, roomSeed, net, hudRoot, progression, log, audio, player, scene, people,
+//   ground, reducedMotion, scent, sendEvent, jobLog, skipGlimpse, split, note }. -> JobLive, or null when the recipe is not good.
+export function startJob(ctx) {
+  const { session, recipe, scene, player } = ctx;
+  const problems = validateJob(recipe);
+  if (problems.length) { ctx.note?.('job', new Error(`job ${recipe?.id}: ${problems.join('; ')}`)); return null; }
+  const reduced = !!ctx.reducedMotion;
+  const jobLog = ctx.jobLog ?? createJobLog();
+  const groundY = (x, z) => (ctx.ground?.y ? ctx.ground.y(x, z) : 0);
+  const seed = (hashOf(recipe.id) ^ ((Number(ctx.roomSeed) || 0) >>> 0)) >>> 0 || 1;
+  const premiseText = jobText(recipe, 'premise');
+  const extrasLabel = phrase('job.extras');
+
+  let now = 0; // the walk clock, from update's t (the ladder wants clock.elapsedTime)
+  let disposed = false;
+  let active = true;
+  let finishing = false;
+  let finished = false;
+  let entered = false;
+  let askCount = 0;
+  let sessionEnd = null; // { left, resolve } the finish's wait, driven by update
+  const run = createJobRun(recipe, ctx.saved ?? null);
+
+  const cues = createCueSounds(ctx.audio);
+  const sparkle = createSparkle(scene, { reduced });
+  const clock = createLadder();
+  const ladder = createLadderLive({ session, sparkle, cues, scent: session.scent, seed, clock: () => now, player });
+  const box = createJobBox(ctx.hudRoot, { reduced, onTap: () => api.ask() });
+  const showBox = () => box.set({ heading: premiseText, stamps: run.stamps(), current: run.index });
+  showBox();
+
+  // ---- per-step machinery ---------------------------------------------------------
+  let stepIndex = -1;
+  let beacon = null; // { sparkleId, cueHandle }, stable for the step (the ladder compares identity)
+  let handoffHandle = null;
+  let watcher = null, watcherLive = null;
+  let mover = null, moverState = null, moverSpec = null;
+  const actors = new Map(); // who -> actor, for this step
+  let best = Infinity, trotting = false, topRung = 0, retries = 0, stepSecs = 0, lastRung = 0;
+  let dir = null; // a Vector3 borrowed from the camera on first use (the cue sounds want its heading)
+  const actorCtx = { scene, people: ctx.people, reducedMotion: reduced, groundY };
+
+  function makeActor(spec) {
+    const make = ACTORS[spec?.type ?? 'person'];
+    if (!make) return null;
+    const { type: _t, who, ...opts } = spec;
+    try {
+      const a = make(actorCtx, opts);
+      if (who) actors.set(who, a);
+      return a;
+    } catch (err) { ctx.note?.('job', err); return null; }
+  }
+  const stubActor = { voice: 'call' };
+
+  function disposeStepMachinery() {
+    watcherLive?.dispose();
+    watcher = null; watcherLive = null;
+    mover = null; moverState = null; moverSpec = null;
+    for (const a of actors.values()) a.dispose?.();
+    actors.clear();
+  }
+
+  function initMover() {
+    if (!mover) return;
+    moverState = mover.init();
+    const a = moverSpec?.actorOf;
+    a?.group?.position?.set?.(moverState.x, groundY(moverState.x, moverState.z), moverState.z);
+  }
+
+  function leaveStep(reason) {
+    if (stepIndex < 0) return;
+    sparkle.hide(`step${stepIndex}`);
+    beacon?.cueHandle?.stop?.();
+    handoffHandle?.stop?.();
+    ladder.clear();
+    clock.reset();
+    session.notice = null;
+    session.autoTrot = null;
+    disposeStepMachinery();
+    if (reason === 'done') jobLog.stepEnd({ job: recipe.id, step: stepIndex, secs: Math.round(stepSecs), rung: topRung, retries });
+    beacon = null; handoffHandle = null; stepIndex = -1;
+  }
+
+  function enterStep(i) {
+    const step = recipe.steps[i];
+    stepIndex = i;
+    topRung = 0; retries = 0; stepSecs = 0; lastRung = 0; trotting = false;
+    const cat = session.cat.position;
+    best = step?.where ? dist2d(cat, step.where) : Infinity;
+    clock.reset();
+    showBox();
+    if (!step) return;
+    // hand-off: the moment the last step ends. The cat notices; a sound once; a character's act.
+    session.notice = { at: { x: step.notice.x, y: step.notice.y, z: step.notice.z }, until: now + 1.2, kind: 'perk' };
+    const h = step.handoff;
+    if (h.sound) handoffHandle = cues.play(h.sound, h.at, { loop: false });
+    // the step's watcher or mover, if the recipe gives one (Task 19 fills in the rest of the kinds)
+    if (step.watcher) {
+      const w = step.watcher;
+      const actor = w.actor ? (makeActor(w.actor) ?? stubActor) : stubActor;
+      watcher = createWatcher({ ...w, actor: undefined, seed: (seed + i) >>> 0 });
+      watcherLive = createWatcherLive({ scene, watcher, actor, reduced, cues, groundY });
+    }
+    if (step.mover && MOVER_FACTORIES[step.mover.type]) {
+      moverSpec = { ...step.mover };
+      mover = MOVER_FACTORIES[moverSpec.type](moverSpec);
+      if (moverSpec.actor) moverSpec.actorOf = makeActor(moverSpec.actor);
+      initMover();
+    }
+    const a = h.actor ? actors.get(h.actor.who) : null;
+    if (a?.act) a.act(h.actor.act);
+    // the beacon: a steady cue in the world
+    const id = `step${i}`;
+    sparkle.show(id, step.beacon.at);
+    const cueHandle = step.beacon.sound ? cues.play(step.beacon.sound, step.beacon.at, { loop: true }) : null;
+    beacon = { sparkleId: id, cueHandle };
+  }
+
+  // ---- facts ------------------------------------------------------------------------
+  const facts = { cat: { x: 0, y: 0, z: 0, speed: 0, stalking: false, running: false, high: false, water: 'dry', carrying: null }, pounced: false, interacted: false, seen: false, mover: null, items: null, repeat: null };
+  let prevPounce = 0, prevHeld = null;
+  function buildFacts(dt) {
+    const c = facts.cat, p = session.cat.position;
+    c.x = p.x; c.y = p.y; c.z = p.z;
+    c.speed = player?.speed ?? 0;
+    c.stalking = !!player?.stalking;
+    c.running = !c.stalking && !!player?.inputActive && (player?.zooming || c.speed > 3.0);
+    c.high = p.y - groundY(p.x, p.z) > HIGH_METRES;
+    c.water = player?.water ?? 'dry';
+    const held = session.carry?.mouth?.held ?? null;
+    c.carrying = held ? held.id : null;
+    // one frame each: a pounce starting, a job item put down
+    const pt = session.pounceTime || 0;
+    facts.pounced = pt > 0 && prevPounce <= 0;
+    prevPounce = pt;
+    facts.interacted = !!prevHeld && !!prevHeld.job && !held;
+    prevHeld = held;
+    facts.seen = false;
+    if (watcherLive) {
+      facts.seen = watcherLive.update(dt, c, { high: c.high, stalking: c.stalking }).seen;
+      if (facts.seen) watcherLive.spotted();
+    }
+    facts.mover = null;
+    if (mover && moverState) {
+      moverState = mover.step(moverState, { x: c.x, z: c.z, running: c.running, stalking: c.stalking, pounced: facts.pounced, interacted: facts.interacted }, dt);
+      facts.mover = moverState;
+      const act = moverSpec.actorOf;
+      if (act) act.walkTo({ x: moverState.x, z: moverState.z }, (moverSpec.speed ?? MOVER_SPEED[moverSpec.type]) * (moverState.mode === 'hide' ? 2 : 1));
+    }
+    return facts;
+  }
+
+  // ---- finishing ----------------------------------------------------------------------
+  let ending = null, endingLeft = 0;
+  function beginEnding() {
+    active = false;
+    finishing = true;
+    session.autoTrot = null;
+    session.notice = null;
+    let scene2 = null;
+    try { scene2 = ENDINGS[recipe.ending]?.({ ...ctx, session, scene, reduced }) ?? null; } catch (err) { ctx.note?.('job', err); }
+    ending = scene2;
+    endingLeft = reduced ? 1.5 : ENDING_SECONDS;
+  }
+  function endEnding() {
+    ending?.dispose?.();
+    ending = null;
+    const wait = (ms) => new Promise((resolve) => { sessionEnd = { left: ms / 1000, resolve }; });
+    finishJob({ log: ctx.log, progression: ctx.progression, box, recipe, place: recipe.place, heading: premiseText, stamps: run.stamps(), wait })
+      .then(() => { finished = true; jobLog.jobEnd({ job: recipe.id, outcome: 'done' }); }, (err) => ctx.note?.('job', err));
+    endingLeft = -1;
+  }
+
+  // ---- the API ------------------------------------------------------------------------
+  const glimpse = !ctx.skipGlimpse && !ctx.saved && !ctx.split && ctx.camera && ctx.hudRoot
+    ? createGlimpseLive({ camera: ctx.camera, hudRoot: ctx.hudRoot, premise: premiseText, stops: recipe.glimpse, reduced, session, onDone: () => { glimpseLive = null; } })
+    : null;
+  let glimpseLive = glimpse;
+
+  function stepDone(i, jobDone) {
+    ctx.sendEvent?.({ kind: 'job-step', i });
+    leaveStep('done');
+    if (jobDone) { showBox(); beginEnding(); return; }
+    enterStep(run.index);
+  }
+
+  const api = {
+    get active() { return active && !disposed; },
+    get done() { return run.done || finished; },
+    get rung() { return clock.rung; },
+    recipe, run, premiseText, extrasLabel,
+    ask() {
+      if (disposed || !active || stepIndex < 0) return;
+      askCount += 1;
+      clock.ask();
+      topRung = Math.max(topRung, 3);
+      lastRung = 3;
+      ladder.apply(3, recipe.steps[stepIndex], beacon, askCount);
+    },
+    afterCamera(dt) { glimpseLive?.update(dt); },
+    update(dt, t, catPos, camera, _session) {
+      if (disposed) return;
+      now = t;
+      cues.update(catPos, (camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-dir.x, -dir.z)) : 0));
+      sparkle.update(dt);
+      for (const a of actors.values()) a.update?.(dt);
+      moverSpec?.actorOf?.update?.(dt);
+      if (sessionEnd) { sessionEnd.left -= dt; if (sessionEnd.left <= 0) { const r = sessionEnd.resolve; sessionEnd = null; r(); } }
+      if (finishing) {
+        if (endingLeft >= 0) {
+          const over = ending?.update?.(dt) === true;
+          endingLeft -= dt;
+          if (over || endingLeft <= 0) endEnding();
+        }
+        return;
+      }
+      if (glimpseLive?.active) return; // the glimpse holds the walk; the ladder clock waits too
+      if (!entered) { entered = true; enterStep(run.index); }
+      if (stepIndex < 0) return;
+      const step = recipe.steps[stepIndex];
+      stepSecs += dt;
+      const f = buildFacts(dt);
+      const r = run.tick(f);
+      if (r.failed) {
+        retries += 1;
+        const to = r.failed.retry;
+        session.cat.position.set(to.x, groundY(to.x, to.z), to.z);
+        watcher?.reset();
+        initMover();
+        session.autoTrot = null;
+        best = dist2d(session.cat.position, step.where);
+      }
+      if (r.stepDone !== undefined) { stepDone(r.stepDone, !!r.jobDone); return; }
+      // the help ladder: progress = a step event (handled above) or getting 3 m closer; the auto-trot's gain never counts
+      const d = dist2d(f.cat, step.where);
+      let progressed = false;
+      if (session.autoTrot) trotting = true;
+      else if (trotting) { trotting = false; best = d; } // what the trot gained is absorbed
+      else if (d <= best - LADDER.closer) { best = d; progressed = true; }
+      else if (d < best) { /* closer, but not by enough to count yet: keep the old best */ }
+      const paused = !!(session.fair?.riding || session.rest);
+      const rung = clock.tick(dt, { progressed, paused, playerMoving: !!player?.inputActive });
+      if (rung !== lastRung) { topRung = Math.max(topRung, rung); lastRung = rung; ladder.apply(rung, step, beacon, askCount); }
+      ladder.update(dt);
+    },
+    credit(ev) {
+      if (disposed || !active || ev?.kind !== 'job-step' || !Number.isInteger(ev.i)) return;
+      if (ev.i !== run.index || stepIndex !== ev.i) return;
+      if (run.credit(ev.i)) stepDone(ev.i, run.done);
+    },
+    snapshot: () => run.snapshot(),
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      const wasDone = finished;
+      active = false;
+      if (!wasDone) jobLog.jobEnd({ job: recipe.id, outcome: 'left' });
+      leaveStep('left');
+      glimpseLive?.dispose(); glimpseLive = null;
+      ending?.dispose?.(); ending = null;
+      if (sessionEnd) { const r = sessionEnd.resolve; sessionEnd = null; r(); }
+      cues.dispose();
+      sparkle.dispose();
+      box.dispose();
+      session.notice = null;
+      session.autoTrot = null;
+    },
+  };
+  return api;
+}

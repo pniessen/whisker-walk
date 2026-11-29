@@ -36,7 +36,7 @@ export function createGlimpseLive({ camera, hudRoot, premise, stops, reduced = f
   const p = camera.position;
   let look = { x: p.x, y: p.y, z: p.z - FALLBACK_REACH };
   if (typeof camera.getWorldDirection === 'function') {
-    const d = camera.getWorldDirection({ x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } });
+    const d = camera.getWorldDirection(camera.position.clone());
     if (d && Number.isFinite(d.x)) look = { x: p.x + d.x * FALLBACK_REACH, y: p.y + d.y * FALLBACK_REACH, z: p.z + d.z * FALLBACK_REACH };
   }
   const path = createGlimpse(stops, { reduced, from: { pos: { x: p.x, y: p.y, z: p.z }, look } });

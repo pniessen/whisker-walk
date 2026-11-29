@@ -1493,6 +1493,7 @@ function init() {
       session.weather.update(dt, camera.position, camera);
       // After the weather: a rainbow's sun write becomes the base the Gorge shades.
       session.areaLife.update(dt, t, session.cat.position, camera, session);
+      session.job?.update(dt, t, session.cat.position, camera, session); // the place job (src/jobs/live.js)
       session.secrets.update(dt, t, session.cat.position, player.speed);
       session.goldMice.update(t);
       // After player.update: a chase scamper overrides the cat's position.
@@ -1519,6 +1520,7 @@ function init() {
         subject: session.clanFight.cameraSubject, cameraMode: session.cameraMode, camera, cat: session.cat.position,
         sheetTop: session.clanFight.cameraSubject ? sheetTopFrom(parseFloat(hudEl?.style.getPropertyValue('--fight-sheet-h')), window.innerHeight) : null,
       });
+      session.job?.afterCamera(dt); // the job's opening glimpse writes the camera last
       // The tree fade, over the camera's final place this frame: a tree between
       // it and the cat (at CAT_LOOK_Y, the fight camera's look) turns
       // see-through. Materials only; the den's list is empty.

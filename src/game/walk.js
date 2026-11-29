@@ -32,6 +32,7 @@ const DECOR_THREE = [BufferGeometry, BufferAttribute, BoxGeometry, ConeGeometry,
 import { moonShortcut } from '../moonflag.js';
 import { reefShortcut } from '../reefflag.js';
 import { jobsApply, jobsOn } from '../jobs/jobflag.js';
+import { growOn } from '../grow.js';
 import { crystalShortcut, crystalDeepOn } from '../crystalflag.js';
 import { snowvilleShortcut } from '../snowvilleflag.js';
 import { jungleShortcut } from '../jungleflag.js';
@@ -1936,8 +1937,11 @@ export function createWalkLifecycle({
     // to move its birds, how many walks she has had there, the log and progression its finds are noted with,
     // her view heading (the tower view turns it), and the Old House's yarn toy.
     // The Market's takes the pack's people factory (its street musician) and its rung's near distance.
+    // Place jobs: which job this walk gets, decided before the area's life (the Reef's errand stays quiet on a job walk). The lesson is the real one here.
+    const jobPick = jobsMod && jobsApply({ areaId, isDen, lesson, roomCaps: false, reefStep: state.reef?.step ?? 0, roomSeed })
+      ? jobsMod.planJob(areaId, { roomSeed, visits: state.walks[areaId] ?? 0, last: state.jobs?.last?.[areaId], can: (n) => (n === 'grow' ? growOn() : true) }) : null;
     const lifeViewYaw = { get: () => player.viewYaw(), set: (v) => player.setViewYaw(v) };
-    const areaLife = areaData.life?.({ scene, sun, fill, ground, reducedMotion, audio, weather, dusk: eveningLook, critters, visits: state.walks[areaId] ?? 0, holidayDecor: settings.get('holidayDecor'), player, log, toy, progression, tier, roomSeed, viewYaw: lifeViewYaw, sendEvent: areaLifeSender(getSession, areaId), people: createPeopleKit, lodNear: () => lodNearFor?.(qualityAdapter.status?.rung) }) ?? NO_AREA_LIFE;
+    const areaLife = areaData.life?.({ jobActive: !!jobPick, scene, sun, fill, ground, reducedMotion, audio, weather, dusk: eveningLook, critters, visits: state.walks[areaId] ?? 0, holidayDecor: settings.get('holidayDecor'), player, log, toy, progression, tier, roomSeed, viewYaw: lifeViewYaw, sendEvent: areaLifeSender(getSession, areaId), people: createPeopleKit, lodNear: () => lodNearFor?.(qualityAdapter.status?.rung) }) ?? NO_AREA_LIFE;
     if (areaLife.musician) decals.follow(areaLife.musician.group); // the Market's street musician, a contact shadow like the stallholders'
     crumb(`walk:${areaId}`);
     const session = createSession({
@@ -2108,6 +2112,8 @@ export function createWalkLifecycle({
     });
     session.jobsMod = jobsMod; // Task 10 calls startJob from it when jobsApply says so; null without the flag
     setSession(session);
+    // The walk's place job (src/jobs/live.js): one per walk, torn down in freeWalk. No text until its finish.
+    session.job = jobPick ? jobsMod.startJob({ session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, hudRoot: document.getElementById('hud'), recipe: jobPick, saved: resume?.job ?? null, roomSeed, sendEvent: areaLifeSender(getSession, areaId), note }) : null;
     // The birthday Gathering, now that the walk's fx and HUD are here. A
     // birthday visit to a Pines she has not opened is not counted as a Pines
     // walk (endWalk), so her progress stays as it was.
@@ -3066,6 +3072,7 @@ export function createWalkLifecycle({
     session.duskLawn.dispose();
     // Hands the sun and fill back and takes the area's birds out, before the
     // traversal below. Every way a walk ends comes through here.
+    session.job?.dispose(); // before the traversal: its sparkle, watcher and actors are scene children
     session.areaLife.dispose();
     // Water frees the normal and roughness maps the traversal below cannot
     // reach (it only looks at `m.map`); wind puts every swayed object back on
