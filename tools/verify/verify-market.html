@@ -411,6 +411,8 @@
         if (rn) { cat.visible = true; cat.position.set(at.x, 0, at.z); }
       }
     }
+    // beauty pass 13: ?near=1 shows every stallholder at the near level of detail (the walk does that within a few metres), so the eyes and the mouth show
+    if (params.get('near') === '1') for (const kk of Object.values(area.keepers ?? {})) kk?.live?.person?.setDetail?.('near');
     window.__life = plife;
     if (params.has('vdbg')) { const v = plife.fest?.voice?.state; window.__dbg = v ? `meows ${v.meows} lands ${v.lands} knocks ${v.knocks} apples ${v.apples} splashes ${v.splashes} tarps ${v.tarps} cat ${v.cat.toFixed(2)} bike ${v.bike} steam ${v.steam.toFixed(2)}` : 'no voice'; }
     if (params.has('dbg')) { const b = area.keepers?.[params.get('dbg')]?.live?.person?.bones; window.__dbg = b ? `${b.upperArmL.rotation.x.toFixed(2)},${b.upperArmL.rotation.z.toFixed(2)}` : 'nobones'; }
