@@ -1,4 +1,6 @@
 // SNOWVILLE SMALL-LIFE KIT: the helpers passes 16 to 20 each carried a copy of (one smoothstep, the grey-level pen for the 64 px atlas cells, the pooled-slot writer with its tint and count). Pure; no state of its own.
+export const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+export const BLACK = [0.03, 0.035, 0.08]; // (the crow's and the cats' near-black)
 export const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 /** The pen for one atlas drawing: grey levels tint the colour. E ellipse, L round line, T polygon, at(cell, draw) clips draw to the 64 px cell. */
 export function cellPen(g) {

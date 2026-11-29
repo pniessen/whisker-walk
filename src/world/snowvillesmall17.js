@@ -8,12 +8,11 @@
 // Reduced motion = still (the cardinal sits on its first spot, the lanterns lit steady; no mate, no hop, no note, no flicker); identical at every hour and date. Lite = fewer lanterns, no mate. Draws no random number,
 // reads no clock (the date comes in as `now`, time as `t`). Pooled: nothing grows; the note is a one-shot under the chime voice cap. Colours are darker and bluer than they look (the layer blends normally).
 import * as P from './snowvilleplan.js';
-import { sm, cellPen, slotKit } from './snowvillesmallkit.js';
+import { sm, hash, cellPen, slotKit } from './snowvillesmallkit.js';
 import { takeVoice, soundCtx } from './snowvillesound.js';
 import { DOT, BALL } from './snowvilletales.js';
 export const CARD = 14; export const CARDUP = 15; export const CELLS = 16; // (pass 17's atlas cells: a cardinal sitting, a cardinal with wings up; drawn facing screen-right, a negative number mirrors)
 
-const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 export const SMALL17 = Object.freeze({
   card: Object.freeze({ spots: Object.freeze([[-9.4, 0.4], [-10.6, 1.4], [-8.6, 2.2]]), hop: 4.4, scare: 3.4, back: 9, mate: 0.3, mateRich: 0.5 }),
   lamps: Object.freeze({ spots: Object.freeze([[-3.8, -1], [-1.5, -1.6], [0.8, -1], [2.5, 0.7], [3.1, 3], [2.5, 5.3]]), n: 6, nLite: 3 }), // (a clear arc round the village hearth's south and east side)
