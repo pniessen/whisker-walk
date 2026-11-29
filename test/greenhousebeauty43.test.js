@@ -15,7 +15,7 @@ const M = L.MAGPIE;
 
 describe('pass 43 frame', () => {
   it('fills the frame exactly; no clock, random number, playTune or banned word', () => {
-    expect(MA[1]).toBe(L.LIVING_COUNT); expect(MA[0]).toBe(L.HERON_END);
+    expect(MA[1]).toBe(L.MAGPIE_END); expect(MA[0]).toBe(L.HERON_END);
     const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
     expect(new Set(w).size).toBe(L.LIVING_COUNT);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
