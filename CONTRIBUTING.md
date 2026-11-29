@@ -26,6 +26,11 @@ From package.json:
 
 Before opening a PR, run test, typecheck, lint, anycheck and build.
 
+## Formatting
+
+Prettier is enforced on changed files only; the existing code is not reformatted. `npm run format` fixes the files you changed
+against `origin/main`, `npm run format:check` verifies them (`--base <ref>` picks another base). See `docs/formatting.md`.
+
 ## Ratchets
 
 Both ratchets only allow numbers to go down.

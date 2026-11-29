@@ -83,6 +83,8 @@ jobs:
         run: npm run lint
       - if: steps.stale.outputs.stale != 'true'
         run: npm run anycheck
+      - if: steps.stale.outputs.stale != 'true'
+        run: npm run filesize
 
   # The whole suite, split over four machines that run side by side. One
   # machine took about 12 minutes; a quarter each takes about a quarter of
