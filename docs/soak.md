@@ -38,6 +38,20 @@ browser. The shares are in `boxes.json`:
 | Intel MacBook | **R** | 50% | Chrome on the Mac's GPU | Frame-time baselines |
 | | **W** | 50% | Safari | WebKit (H1). Folds into R when Safari is not available |
 
+**Per-box limits.** A box in `boxes.json` may carry `"limits"` for a machine too weak for the defaults:
+`maxThrottle` (the queue never gives a job a CPU throttle above it, also for jobs resumed from an older queue),
+`evalTimeoutS` (how long a page answer may take before it counts as a hang), `bootEvalTimeoutS` (the same while the page
+boots or loads) and `areaLoadWaitS` (a place being loaded waits at least this long for an answer). They go to `soak.mjs` as
+`--throttle`, `--eval-timeout`, `--boot-eval-timeout`, `--area-load-wait`; `--eval-timeout` on the night's own command line wins.
+Set today: `pniessen-gigabyte` maxThrottle 1, eval 45 s, boot 240 s, area-load 60 s; the Mac mini maxThrottle 2, eval 35 s.
+The game's own 15 s area-load timer is in `src/game/areaload.js` and is not changed; `areaLoadWaitS` only stretches the harness's
+wait.
+
+**`box-overloaded`.** A `hang` (or an `AreaLoadError ... timeout` that ends the walk) while long tasks took more than 12% of the
+time in the page's last frame window (`longtaskMs / window`, whole-run share if no window yet) is recorded as the harness kind
+`box-overloaded`: not a crash, never in the crash count or a verdict, not retried. Not applied while a fault is being injected
+(or under `--plant hang`), where the hang is the thing under test. Any other hang stays `hang`.
+
 Run classes: **S** 4 min (one place), **L** 45 min (3 places on rotation), **X** 60 min (leak cycle, fixed set
 reef, moon, house, a return home every 240 s, no faults), **M** 180 min (every place, about 45 changes, faults on
 a timer). Reef and Moon weigh x3 when places are drawn. A job carries `{class, lane, gpu, angle, browser, build,

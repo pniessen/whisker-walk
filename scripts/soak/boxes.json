@@ -1,5 +1,5 @@
 {
-  "note": "The machines the overnight soak may run on, picked by hostname (first label, case-insensitive). Anything else is refused, and so is any Apple-silicon CPU, so it can never run on the owner's M2 Mac where the kids play. Shares are percent of a night's minutes (soak-plan-v2-gpu-rev2).",
+  "note": "The machines the overnight soak may run on, picked by hostname (first label, case-insensitive). Anything else is refused, and so is any Apple-silicon CPU, so it can never run on the owner's M2 Mac where the kids play. Shares are percent of a night's minutes (soak-plan-v2-gpu-rev2). A box may carry \"limits\" (maxThrottle, evalTimeoutS, bootEvalTimeoutS, areaLoadWaitS) for a machine too weak for the defaults.",
   "boxes": {
     "P3630": {
       "kind": "dell",
@@ -83,7 +83,13 @@
           "share": 40,
           "what": "control: mirrors the I lane's Reef and Moon S seeds"
         }
-      ]
+      ],
+      "limits": {
+        "maxThrottle": 1,
+        "evalTimeoutS": 45,
+        "bootEvalTimeoutS": 240,
+        "areaLoadWaitS": 60
+      }
     },
     "Macs-Mac-mini": {
       "cpu": "Intel(R) Core(TM) i5-4278U CPU @ 2.60GHz",
@@ -106,7 +112,11 @@
           "share": 50,
           "what": "WebKit (Safari 15.6.1 on Monterey: an older engine than the MacBook's Safari 18)"
         }
-      ]
+      ],
+      "limits": {
+        "maxThrottle": 2,
+        "evalTimeoutS": 35
+      }
     }
   }
 }

@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { USAGE as SOAK_USAGE } from './soak/args.mjs';
-import { checkThisHost, adaptLanes, loadBoxes } from './soak/box.mjs';
+import { checkThisHost, adaptLanes, loadBoxes, boxLimits, clampThrottle } from './soak/box.mjs';
 import { CLASS_MINUTES, buildNight, degradeLane, laneMinutes, newQueue, nextJob, recordResult, reuseQueue, runMinutes } from './soak/queue.mjs';
 import { cleanChromeTmp, dropEndPngs, enforceCap, freeBytes, MIN_FREE_BYTES, nightKey, rotateLog, writeHeartbeat } from './soak/hygiene.mjs';
 import { evalPlant, selfTestPlan, selfTestVerdict } from './soak/selftest.mjs';
@@ -74,7 +74,7 @@ export function resolveBuilds({ root, updateFailed = null, exists = existsSync, 
 export const soakSupports = (flag, usage = SOAK_USAGE) => usage.includes(flag);
 
 export function jobArgs(job, o, minutes, { builds = { web: 'dist' }, usage = SOAK_USAGE } = {}) {
-  const a = ['--seed', job.seed, '--place', job.place, '--cat', job.cat, '--tv', job.tv, '--throttle', job.throttle, '--couch', job.couch,
+  const a = ['--seed', job.seed, '--place', job.place, '--cat', job.cat, '--tv', job.tv, '--throttle', clampThrottle(job.throttle, o.limits), '--couch', job.couch,
     '--hidden-tab', job.hiddenTab, '--minutes', minutes.toFixed(2), '--out', o.out, '--gpu', job.gpu, '--profile', job.profile, '--audio', job.audio ?? 'on'];
   if (job.angle) a.push('--angle', job.angle);
   if (job.rung !== null && job.rung !== undefined) a.push('--rung', job.rung);
@@ -88,7 +88,12 @@ export function jobArgs(job, o, minutes, { builds = { web: 'dist' }, usage = SOA
   if (o.chrome) a.push('--chrome', o.chrome);
   if (o.size) a.push('--size', o.size);
   if (o.quality) a.push('--quality', o.quality);
-  if (o.evalTimeout) a.push('--eval-timeout', o.evalTimeout);
+  // a box's own limits (boxes.json) unless the operator said otherwise on the command line
+  const lim = o.limits ?? {};
+  const evalS = o.evalTimeout || lim.evalTimeoutS;
+  if (evalS) a.push('--eval-timeout', evalS);
+  if (lim.bootEvalTimeoutS && soakSupports('--boot-eval-timeout', usage)) a.push('--boot-eval-timeout', lim.bootEvalTimeoutS);
+  if (lim.areaLoadWaitS && soakSupports('--area-load-wait', usage)) a.push('--area-load-wait', lim.areaLoadWaitS);
   return a;
 }
 
@@ -146,6 +151,7 @@ async function main() {
   } else host = checkThisHost(boxes);
   if (!host.ok) { console.error(`soak-night: ${host.reason}`); process.exit(2); }
   const box = host.box;
+  o.limits = boxLimits(box);
 
   const out = resolve(o.out);
   o.out = out; o.root = REPO;
@@ -169,12 +175,13 @@ async function main() {
   const build = (readText(join(out, 'build.txt')) ?? '').trim() || 'unknown';
   if (!builds.web && !o.plan) { log('soak-night: no build to play (dist missing); run scripts/soak/ops/soak-update.sh'); process.exit(2); }
   const st = selfTestPlan({ box, lanes });
-  const jobs = buildNight({ box: box.name, lanes, key, hours: o.hours, builds: builds.web ? builds : { web: 'dist' }, places: o.places, perRunS: o.perRun, selfTestMinutes: st.minutes });
+  const jobs = buildNight({ box: box.name, lanes, key, hours: o.hours, builds: builds.web ? builds : { web: 'dist' }, places: o.places, perRunS: o.perRun, selfTestMinutes: st.minutes, limits: o.limits });
   const hasSoftware = lanes.some((l) => l.gpu === 'software');
 
   if (o.plan) {
     console.log(`night ${key} on ${box.name}: ${jobs.length} jobs, builds ${JSON.stringify(builds)}; self-test ${st.plan.map((p) => p.plant).join(',')} (~${st.minutes} min)`);
     for (const n of notes) console.log(`note: ${n}`);
+    if (Object.values(o.limits).some(Boolean)) console.log(`note: box limits ${JSON.stringify(o.limits)}`);
     console.log(`minutes per lane: ${JSON.stringify(laneMinutes(jobs))}`);
     for (const j of jobs) console.log(`${j.id}\t${j.class}\t${j.minutes}\t${j.lane}\t${j.gpu}${j.angle ? `+${j.angle}` : ''}\t${j.browser}\t${j.build}\t${j.profile}\trung ${j.rung ?? 'auto'}\t${j.places.join('>')}\t${j.faults.join(',')}`);
     return;

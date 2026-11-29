@@ -5,14 +5,14 @@ import { GPU_LANES } from './classify.mjs';
 import { PROFILES, PROFILE_NAMES } from './profiles.mjs';
 import { parseFaults } from './faultplan.mjs';
 
-export const USAGE = 'usage: soak.mjs --seed N --place reef|moon|<id> --cat <preset|custom> [--tv 0|1] [--throttle K] [--minutes M] [--couch 0|1] [--out dir] [--chrome path] [--headed] [--hidden-tab 0|1] [--touch 0|1] [--self-test] [--eval-timeout S] [--size WxH] [--quality low|auto] [--gpu software|intel|amd|mac] [--angle vulkan] [--profile desk|ipad7|phone|tv] [--rung 0-7] [--audio on|off] [--split 0|1] [--cycle SECONDS] [--plant throw|frame-throw|hang|crash|egress|fallback|wronggpu|leak|lose|stuck] [--browser chrome|safari] [--build web|ios] [--inject server|cdp] [--serve-only] [--lan] [--port N] [--faults all|none|F1,F3,...] [--fault-rate PER_MIN] [--fault-scale X] [--mem-cap 3G] [--rss-limit MB] [--stub-port N]';
+export const USAGE = 'usage: soak.mjs --seed N --place reef|moon|<id> --cat <preset|custom> [--tv 0|1] [--throttle K] [--minutes M] [--couch 0|1] [--out dir] [--chrome path] [--headed] [--hidden-tab 0|1] [--touch 0|1] [--self-test] [--eval-timeout S] [--boot-eval-timeout S] [--area-load-wait S] [--size WxH] [--quality low|auto] [--gpu software|intel|amd|mac] [--angle vulkan] [--profile desk|ipad7|phone|tv] [--rung 0-7] [--audio on|off] [--split 0|1] [--cycle SECONDS] [--plant throw|frame-throw|hang|crash|egress|fallback|wronggpu|leak|lose|stuck] [--browser chrome|safari] [--build web|ios] [--inject server|cdp] [--serve-only] [--lan] [--port N] [--faults all|none|F1,F3,...] [--fault-rate PER_MIN] [--fault-scale X] [--mem-cap 3G] [--rss-limit MB] [--stub-port N]';
 
 export const PLANTS = Object.freeze(['throw', 'frame-throw', 'hang', 'crash', 'egress', 'fallback', 'wronggpu', 'leak', 'lose', 'stuck']);
 // mac on darwin, software on linux, unless --gpu says otherwise
 export const defaultGpu = (platform = process.platform) => (platform === 'darwin' ? 'mac' : 'software');
 
 export const DEFAULTS = Object.freeze({
-  seed: 1, place: 'reef', cat: 'tabby', tv: 0, throttle: 1, minutes: 5, couch: 0, out: 'soak-out', chrome: null, headed: false, selfTest: false, evalTimeout: 20, size: '1280x720', quality: 'auto', hiddenTab: 0, touch: 0, dist: 'dist',
+  seed: 1, place: 'reef', cat: 'tabby', tv: 0, throttle: 1, minutes: 5, couch: 0, out: 'soak-out', chrome: null, headed: false, selfTest: false, evalTimeout: 20, bootEvalTimeout: 120, areaLoadWait: null, size: '1280x720', quality: 'auto', hiddenTab: 0, touch: 0, dist: 'dist',
   gpu: null, angle: null, profile: 'desk', rung: null, audio: 'on', split: 0, plant: null, cycle: 0,
   browser: 'chrome', build: 'web', inject: 'server', serveOnly: false, lan: false, port: 0,
   faults: [], faultRate: 1, faultScale: 1, memCap: null, rssLimit: null, stubPort: 0,
@@ -55,6 +55,8 @@ export function parseSoakArgs(argv, platform = process.platform) {
     else if (a === '--headed') o.headed = true;
     else if (a === '--self-test') o.selfTest = true;
     else if (a === '--eval-timeout') o.evalTimeout = int(val(++i, a), a, 5, 3600);
+    else if (a === '--boot-eval-timeout') o.bootEvalTimeout = int(val(++i, a), a, 5, 3600);
+    else if (a === '--area-load-wait') o.areaLoadWait = int(val(++i, a), a, 5, 3600);
     else if (a === '--size') { o.size = val(++i, a); parseSize(o.size); }
     else if (a === '--quality') { o.quality = val(++i, a); if (!['low', 'auto'].includes(o.quality)) throw new Error('--quality is low or auto'); }
     else if (a === '--gpu') { o.gpu = val(++i, a); if (!GPU_LANES.includes(o.gpu)) throw new Error(`--gpu is ${GPU_LANES.join('|')}, not "${o.gpu}"`); }
@@ -129,6 +131,8 @@ export function replayCommand(o) {
   if (o.inject !== 'server') parts.push('--inject', o.inject);
   if (o.headed && o.gpu !== 'intel' && o.gpu !== 'amd') parts.push('--headed');
   if (o.evalTimeout !== DEFAULTS.evalTimeout) parts.push('--eval-timeout', o.evalTimeout);
+  if (o.bootEvalTimeout !== DEFAULTS.bootEvalTimeout) parts.push('--boot-eval-timeout', o.bootEvalTimeout);
+  if (o.areaLoadWait !== DEFAULTS.areaLoadWait) parts.push('--area-load-wait', o.areaLoadWait);
   if (o.size !== DEFAULTS.size) parts.push('--size', o.size);
   if (o.quality !== DEFAULTS.quality) parts.push('--quality', o.quality);
   return parts.join(' ');

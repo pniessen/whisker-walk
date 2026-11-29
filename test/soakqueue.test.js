@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, utimesSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { adaptLanes, checkHost, isAppleSilicon, loadBoxes } from '../scripts/soak/box.mjs';
+import { adaptLanes, boxLimits, checkHost, clampThrottle, isAppleSilicon, loadBoxes } from '../scripts/soak/box.mjs';
 import { buildNight, degradeLane, laneMinutes, markDone, newQueue, nextJob, recordResult, reuseQueue, runMinutes, HEAVY, LEAK_SET } from '../scripts/soak/queue.mjs';
 import { cleanChromeTmp, dropEndPngs, enforceCap, heartbeatStale, nightKey, rotateLog } from '../scripts/soak/hygiene.mjs';
 import { evalPlant, selfTestPlan, selfTestVerdict } from '../scripts/soak/selftest.mjs';
@@ -360,5 +360,48 @@ describe('soak power restore', () => {
     expect(readFileSync(join(home, 'soak', 'power-restored.txt'), 'utf8')).toMatch(/restored from power-orig.txt \(5 keys, checked\)/);
     expect(existsSync(join(home, 'soak', 'power-orig.txt.restored'))).toBe(true);
     rmSync(home, { recursive: true });
+  });
+});
+
+describe('per-box limits', () => {
+  const gig = { name: 'pniessen-gigabyte', ...boxes['pniessen-gigabyte'] };
+  const mini = { name: 'Macs-Mac-mini', ...boxes['Macs-Mac-mini'] };
+  it('boxes.json sets the weak boxes and leaves the Dell and the Intel MacBook alone', () => {
+    expect(boxLimits(gig)).toEqual({ maxThrottle: 1, evalTimeoutS: 45, bootEvalTimeoutS: 240, areaLoadWaitS: 60 });
+    expect(boxLimits(mini)).toMatchObject({ maxThrottle: 2, evalTimeoutS: 35 });
+    expect(boxes.P3630.limits).toBeUndefined();
+    expect(boxes['Peters-MacBook-Pro-754'].limits).toBeUndefined();
+    expect(boxLimits(dell)).toEqual({ maxThrottle: null, evalTimeoutS: null, bootEvalTimeoutS: null, areaLoadWaitS: null });
+  });
+  it('clampThrottle holds a throttle to the ceiling, and no ceiling changes nothing', () => {
+    expect(clampThrottle(6, { maxThrottle: 1 })).toBe(1);
+    expect(clampThrottle(4, { maxThrottle: 2 })).toBe(2);
+    expect(clampThrottle(1, { maxThrottle: 2 })).toBe(1);
+    expect(clampThrottle(6, boxLimits(dell))).toBe(6);
+  });
+  it('a night built with limits never exceeds maxThrottle and otherwise matches the unlimited night', () => {
+    const lanes = adaptLanes(gig, {}).lanes;
+    const base = buildNight({ box: gig.name, lanes, key: '2026-12-01-a', hours: 10, selfTestMinutes: 15 });
+    for (const lim of [boxLimits(gig), boxLimits(mini)]) {
+      const limited = buildNight({ box: gig.name, lanes, key: '2026-12-01-a', hours: 10, selfTestMinutes: 15, limits: lim });
+      expect(limited.length).toBe(base.length);
+      expect(Math.max(...limited.map((j) => j.throttle))).toBeLessThanOrEqual(lim.maxThrottle);
+      expect(limited.map((j) => ({ ...j, throttle: 0 }))).toEqual(base.map((j) => ({ ...j, throttle: 0 })));
+    }
+    expect(Math.max(...base.map((j) => j.throttle))).toBeGreaterThan(1);
+  });
+  it('jobArgs clamps a saved job, and passes the box timeouts unless the operator gave one', () => {
+    const job = { seed: 5, place: 'reef', cat: 'tabby', tv: 0, throttle: 4, couch: 0, hiddenTab: 0, gpu: 'intel', profile: 'desk', faults: [], places: ['reef'], build: 'web' };
+    const a = jobArgs(job, { out: 'o', limits: boxLimits(gig) }, 4);
+    expect(a[a.indexOf('--throttle') + 1]).toBe(1);
+    expect(a[a.indexOf('--eval-timeout') + 1]).toBe(45);
+    expect(a[a.indexOf('--boot-eval-timeout') + 1]).toBe(240);
+    expect(a[a.indexOf('--area-load-wait') + 1]).toBe(60);
+    const b = jobArgs(job, { out: 'o', limits: boxLimits(gig), evalTimeout: '90' }, 4);
+    expect(b[b.indexOf('--eval-timeout') + 1]).toBe('90');
+    const c = jobArgs(job, { out: 'o', limits: boxLimits(dell) }, 4);
+    expect(c[c.indexOf('--throttle') + 1]).toBe(4);
+    expect(c).not.toContain('--eval-timeout');
+    expect(c).not.toContain('--area-load-wait');
   });
 });

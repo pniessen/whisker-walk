@@ -11,6 +11,7 @@ import { ALL_PLACES, PRESET_CATS } from './save.mjs';
 import { PROFILES } from './profiles.mjs';
 import { mulberry32 } from './rng.mjs';
 import { TRANSIENT_HARNESS_KINDS } from './classify.mjs';
+import { clampThrottle } from './box.mjs';
 
 export const QUEUE_VERSION = 2;
 export const CLASS_MINUTES = Object.freeze({ S: 4, L: 45, X: 60, M: 180 });
@@ -58,7 +59,7 @@ const sample = (rng, pairs, n) => {
 const shuffled = (rng, list) => { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // One job for a lane. Everything random comes from `rng`, so the list is a pure function of the night.
-function makeJob({ lane, def, cls, minutes, n, rng, builds, places }) {
+function makeJob({ lane, def, cls, minutes, n, rng, builds, places, limits = null }) {
   const recipe = RECIPES[lane.lane] ?? RECIPES.R;
   const profile = pickWeighted(rng, recipe.profiles);
   const heavy = cls === 'S' ? !!(recipe.onlyHeavy || (recipe.sFromHeavy && rng() < 0.85)) : cls === 'L' && (recipe.heavyOnly ?? []).includes('L');
@@ -79,7 +80,7 @@ function makeJob({ lane, def, cls, minutes, n, rng, builds, places }) {
   const prof = PROFILES[profile];
   let rung = profile === 'ipad7' && lane.lane === 'A' ? 7 : pick(rng, RUNGS);
   if (profile === 'ipad7' && rung === null) rung = 7; // the bridge picks rung 7 itself; say it
-  const throttle = profile === 'ipad7' ? 6 : pickWeighted(rng, [[1, 6], [4, 2], [6, 1]]);
+  const throttle = clampThrottle(profile === 'ipad7' ? 6 : pickWeighted(rng, [[1, 6], [4, 2], [6, 1]]), limits); // the pick is drawn first, so the rest of the night's rng stream is the same with or without a ceiling
   void prof;
   let faults = [];
   // the leak-cycle runs (X) carry no faults, so a reload cannot muddy the slopes
@@ -104,7 +105,7 @@ function makeJob({ lane, def, cls, minutes, n, rng, builds, places }) {
 }
 
 // A lane's jobs for `budget` minutes. Classes in order M, X, L (within the caps and what is left), then S.
-export function laneJobs({ lane, budget, rng, builds, places, perRunS = CLASS_MINUTES.S, start = 0 }) {
+export function laneJobs({ lane, budget, rng, builds, places, perRunS = CLASS_MINUTES.S, start = 0, limits = null }) {
   const recipe = RECIPES[lane.lane] ?? RECIPES.R;
   const jobs = [];
   let left = budget;
@@ -113,20 +114,20 @@ export function laneJobs({ lane, budget, rng, builds, places, perRunS = CLASS_MI
   for (const cls of ['M', 'X', 'L']) {
     let count = 0;
     while (count < (caps[cls] ?? 0) && left >= CLASS_MINUTES[cls] && !(cls === 'M' && left < CLASS_MINUTES.M + 60)) {
-      jobs.push(makeJob({ lane, cls, minutes: CLASS_MINUTES[cls], n: ++n, rng, builds, places }));
+      jobs.push(makeJob({ lane, cls, minutes: CLASS_MINUTES[cls], n: ++n, rng, builds, places, limits }));
       left -= CLASS_MINUTES[cls]; count += 1;
     }
   }
   while (left >= 2) {
     const m = Math.min(perRunS, Math.round(left * 100) / 100);
-    jobs.push(makeJob({ lane, cls: 'S', minutes: m, n: ++n, rng, builds, places }));
+    jobs.push(makeJob({ lane, cls: 'S', minutes: m, n: ++n, rng, builds, places, limits }));
     left -= m;
   }
   return jobs;
 }
 
 // The whole night for one box. lanes: from adaptLanes. hours: the night's length; selfTestMinutes comes off the front.
-export function buildNight({ box, lanes, key, hours = 10, builds = { web: 'dist' }, places = null, perRunS = CLASS_MINUTES.S, selfTestMinutes = 0 }) {
+export function buildNight({ box, lanes, key, hours = 10, builds = { web: 'dist' }, places = null, perRunS = CLASS_MINUTES.S, selfTestMinutes = 0, limits = null }) {
   const totalMin = Math.max(0, hours * 60 - selfTestMinutes);
   const shareSum = lanes.reduce((n, l) => n + l.share, 0) || 1;
   const byLane = {};
@@ -137,8 +138,8 @@ export function buildNight({ box, lanes, key, hours = 10, builds = { web: 'dist'
     const rng = mulberry32(hashSeed(`${box}|${key}|${lane.lane}`));
     const budget = (totalMin * lane.share) / shareSum;
     if (lane.lane === 'C' || (RECIPES[lane.lane]?.mirror)) {
-      byLane[lane.lane] = mirrorJobs({ lane, budget, rng, builds, places, perRunS, sources: [...(byLane.A ?? []), ...(byLane.I ?? [])] });
-    } else byLane[lane.lane] = laneJobs({ lane, budget, rng, builds, places, perRunS });
+      byLane[lane.lane] = mirrorJobs({ lane, budget, rng, builds, places, perRunS, limits, sources: [...(byLane.A ?? []), ...(byLane.I ?? [])] });
+    } else byLane[lane.lane] = laneJobs({ lane, budget, rng, builds, places, perRunS, limits });
     seq += byLane[lane.lane].length;
   }
   void seq;
@@ -147,7 +148,7 @@ export function buildNight({ box, lanes, key, hours = 10, builds = { web: 'dist'
 
 // Lane C: a copy of the Reef and Moon S runs of the hardware lanes (same seed, place, cat, profile), on SwiftShader.
 // What the mirrors do not fill is made up with S runs of its own.
-export function mirrorJobs({ lane, budget, rng, builds, places, perRunS, sources }) {
+export function mirrorJobs({ lane, budget, rng, builds, places, perRunS, sources, limits = null }) {
   const out = [];
   let left = budget;
   let n = 0;
@@ -158,7 +159,7 @@ export function mirrorJobs({ lane, budget, rng, builds, places, perRunS, sources
     out.push({ ...s, id: `${lane.lane}${String(++n).padStart(2, '0')}-S-${s.place}-s${s.seed}`, lane: lane.lane, gpu: lane.gpu, angle: lane.angle ?? null, browser: lane.browser ?? 'chrome', faults: [], build: s.build === 'stub' ? 'web' : s.build, minutes: m, mirrorOf: s.id });
     left -= m;
   }
-  if (left >= 2) out.push(...laneJobs({ lane, budget: left, rng, builds, places, perRunS, start: n }));
+  if (left >= 2) out.push(...laneJobs({ lane, budget: left, rng, builds, places, perRunS, start: n, limits }));
   return out;
 }
 

@@ -4,8 +4,10 @@ export const BOOT_EVAL_TIMEOUT_MS = 120e3;
 const BOOT_PHASES = new Set(['boot', 'loading', 'home']);
 
 // A page that is still starting (or loading a place) gets the long wait.
-export function evalTimeoutFor(phase, evalTimeoutMs) {
-  return phase === undefined || BOOT_PHASES.has(phase) ? Math.max(BOOT_EVAL_TIMEOUT_MS, evalTimeoutMs) : evalTimeoutMs;
+// bootMs: the boot wait (default BOOT_EVAL_TIMEOUT_MS; a weak box raises it); areaLoadMs: a place being loaded ('loading') waits at least this long.
+export function evalTimeoutFor(phase, evalTimeoutMs, { bootMs = BOOT_EVAL_TIMEOUT_MS, areaLoadMs = 0 } = {}) {
+  if (phase === undefined || BOOT_PHASES.has(phase)) return Math.max(bootMs, evalTimeoutMs, phase === 'loading' ? areaLoadMs : 0);
+  return evalTimeoutMs;
 }
 
 export function parseSize(text) {

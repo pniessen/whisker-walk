@@ -16,7 +16,7 @@ import { launchSafari, safariTab } from './soak/safari.mjs';
 import { BOOT_EVAL_TIMEOUT_MS, consoleLine, createRing, evalTimeoutFor, formatMetrics, isSoftwareGl, logLine, parseSize } from './soak/diagnose.mjs';
 import { mergeEntries } from './soak/groups.mjs';
 import { writeSummary } from './soak/summary.mjs';
-import { createGlWatch, glIsSoftware, glUnreadable, isHarness, normalizeKind, plantCaught, verdict } from './soak/classify.mjs';
+import { createGlWatch, glIsSoftware, glUnreadable, isHarness, normalizeKind, plantCaught, reclassifyOverload, verdict } from './soak/classify.mjs';
 import { profileSettings } from './soak/profiles.mjs';
 import { createTouchState, touchCommands } from './soak/touch.mjs';
 import { NO_FRAMES_MESSAGE, noFrames } from './soak/display.mjs';
@@ -219,6 +219,12 @@ export async function runSoak(opts, log = console.log) {
     const eventLog = []; // every bot event, for warnings
     const recovery = createStuckRecovery();
     const frameWatch = createFrameWatch();
+    // a hang (or the game's area-load timer) while the machine itself is saturated is a harness kind, unless a fault was being injected
+    const settleOverload = (c) => {
+      const o = reclassifyOverload(c, { lt: last.lt ?? null, faultActive: !!faults?.busy || opts.plant === 'hang' });
+      if (o) log(`HARNESS box-overloaded: ${c.kind} reclassified (${o.message})`);
+      return o ?? c;
+    };
     while (Date.now() < deadline && !crash) {
       await sleep(POLL_MS);
       // what the fault runner found (a walk not picked up again) and what the emulated kill did
@@ -246,13 +252,14 @@ export async function runSoak(opts, log = console.log) {
       if (unexpectedReload) { crash = { kind: 'reload-unexpected', message: `the page navigated by itself to ${unexpectedReload}`, entries: [{ kind: 'reload-unexpected', message: unexpectedReload, source: '', line: 0, count: 1 }] }; break; }
       let r;
       try {
-        const limit = evalTimeoutFor(last.phase === 'boot' && !last.step ? undefined : last.phase, opts.evalTimeout * 1000);
-        const text = await withTimeout(evalIn(tab, 'window.__soak ? JSON.stringify({ step: __soak.step, phase: __soak.phase, events: __soak.events, diag: __soak.diag || null, hops: __soak.hops, places: __soak.places, hides: __soak.hides, frames: __soak.frames, marks: __soak.marks, gl: __soak.gl, glInfo: __soak.glInfo || null, glHistory: __soak.glHistory || [], pauses: __soak.pauses, prompt: __soak.lastPrompt, phases: __soak.phaseCounts, touchSent: __soak.touchSent || 0, cycles: __soak.cycles || 0, net: (window.__soakM && __soakM.net) ? __soakM.net.blocked : null, fs: (window.__soakM && __soakM.faults) ? __soakM.faults.state() : null }) : null'), limit, 'page answer');
+        const limit = evalTimeoutFor(last.phase === 'boot' && !last.step ? undefined : last.phase, opts.evalTimeout * 1000, { bootMs: opts.bootEvalTimeout * 1000, areaLoadMs: (opts.areaLoadWait ?? 0) * 1000 });
+        const text = await withTimeout(evalIn(tab, 'window.__soak ? JSON.stringify({ step: __soak.step, phase: __soak.phase, events: __soak.events, diag: __soak.diag || null, hops: __soak.hops, places: __soak.places, hides: __soak.hides, frames: __soak.frames, marks: __soak.marks, gl: __soak.gl, glInfo: __soak.glInfo || null, glHistory: __soak.glHistory || [], pauses: __soak.pauses, prompt: __soak.lastPrompt, phases: __soak.phaseCounts, touchSent: __soak.touchSent || 0, cycles: __soak.cycles || 0, net: (window.__soakM && __soakM.net) ? __soakM.net.blocked : null, fs: (window.__soakM && __soakM.faults) ? __soakM.faults.state() : null, lt: (window.__soakM && __soakM.frames) ? { winMs: __soakM.frames.latest ? __soakM.frames.latest.at : 0, winLongMs: __soakM.frames.latest ? __soakM.frames.latest.longtaskMs : 0, totalMs: Date.now() - __soak.started, totalLongMs: __soakM.frames.longtaskMs } : null }) : null'), limit, 'page answer');
         r = text ? JSON.parse(text) : null;
       } catch (e) {
         if (oomPending || crashExpected || inReloadWindow(10e3)) continue; // a page on its way out or back, by design
         const kind = renderer ? 'renderer-crashed' : tab.closed ? 'renderer-crashed' : 'hang';
         crash = { kind, message: renderer ?? e.message, entries: [{ kind, message: renderer ?? e.message, source: '', line: 0 }] };
+        crash = settleOverload(crash);
         break;
       }
       if (!r) { if (Date.now() - loadSince > LOAD_TIMEOUT) crash = { kind: 'never-started', message: 'the bot never came up', entries: [] }; continue; }
@@ -344,7 +351,7 @@ export async function runSoak(opts, log = console.log) {
         const have = new Set(warnings.filter((x) => x.kind === 'external-request').map((x) => x.message));
         for (const [host, url] of externals) if (!have.has(host)) warnings.push({ kind: 'external-request', message: host, source: url, line: 0, count: 1, at: since() });
       }
-      if (ended) crash = { kind: 'walk-ended', message: warnings[0]?.message ?? 'the Home again card showed', entries: mergeEntries([{ kind: 'walk-ended', message: ended.message, source: '', line: 0, count: 1 }, ...warnings.filter((x) => x.kind !== 'external-request').map((x) => ({ ...x, kind: 'error' }))]) };
+      if (ended) crash = settleOverload({ kind: 'walk-ended', message: warnings[0]?.message ?? 'the Home again card showed', entries: mergeEntries([{ kind: 'walk-ended', message: ended.message, source: '', line: 0, count: 1 }, ...warnings.filter((x) => x.kind !== 'external-request').map((x) => ({ ...x, kind: 'error' }))]) });
     }
     rss?.stop();
     await faults?.stop({ restore: !crash }); // undo what is still in force (network, viewport, filled storage)
@@ -356,7 +363,7 @@ export async function runSoak(opts, log = console.log) {
     // the run's identity: the last read that gave a string (a context loss at the very end leaves 'unknown' as the latest read)
     const glInfo = [...(last.glHistory ?? [])].reverse().find((h) => !glUnreadable(h)) ?? last.glInfo ?? null;
     const gl = { lane: opts.gpu, angle: opts.angle, renderer: glInfo?.renderer ?? null, vendor: glInfo?.vendor ?? null, version: glInfo?.version ?? null, webgl2: glInfo?.webgl2 ?? null, software: glInfo ? glIsSoftware(glInfo.renderer) : null };
-    const where = { gl: last.gl ?? null, softwareGl: last.gl ? isSoftwareGl(last.gl) : null, glInfo: gl, glHistory: last.glHistory ?? [], size: `${w}x${h}`, quality: opts.quality, evalTimeoutS: opts.evalTimeout, bootEvalTimeoutS: BOOT_EVAL_TIMEOUT_MS / 1000, frames: last.frames ?? 0, pageMarksMs: last.marks ?? {}, nodeTimingsMs: timings };
+    const where = { gl: last.gl ?? null, softwareGl: last.gl ? isSoftwareGl(last.gl) : null, glInfo: gl, glHistory: last.glHistory ?? [], size: `${w}x${h}`, quality: opts.quality, evalTimeoutS: opts.evalTimeout, bootEvalTimeoutS: opts.bootEvalTimeout, areaLoadWaitS: opts.areaLoadWait, frames: last.frames ?? 0, pageMarksMs: last.marks ?? {}, nodeTimingsMs: timings };
     // the last sample, then leak detection over the post-GC home samples (a short run just says it had too few cycles)
     // (a dead or hung page has nothing to sample)
     try { if (!crash) await withTimeout(sampler?.final() ?? Promise.resolve(), 20e3, 'final sample'); } catch (e) { log(`sampler: ${e.message}`); }

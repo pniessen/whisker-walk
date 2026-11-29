@@ -8,13 +8,37 @@ export const NON_FATAL_KINDS = Object.freeze(['console-error', 'diag-note', 'ext
 export const INFO_KINDS = Object.freeze(['oom-emulated', 'gl-identity-unreadable', 'expected-stuck-recovered']);
 export const POST_RUN_KINDS = Object.freeze(['leak', 'perf-regression']);
 // Harness problems: they stop the run (within 30 s; display-asleep within 90 s) but never count towards a build verdict.
-export const HARNESS_KINDS = Object.freeze(['gl-fallback', 'gl-wrong-gpu', 'gl-renderer-changed', 'gl-renderer-unreadable', 'display-asleep', 'frames-frozen']);
+export const HARNESS_KINDS = Object.freeze(['gl-fallback', 'gl-wrong-gpu', 'gl-renderer-changed', 'gl-renderer-unreadable', 'display-asleep', 'frames-frozen', 'box-overloaded']);
 // Harness kinds that are known transients of the lane's GPU: a second try on the same job is worth it, and twice moves the lane to
 // software. Every other harness kind (display-asleep, an unknown one) is not about the game and not about luck: no retry, next job.
 export const TRANSIENT_HARNESS_KINDS = Object.freeze(['gl-fallback', 'gl-wrong-gpu', 'gl-renderer-changed', 'gl-renderer-unreadable']);
 // Harness kinds that say the GPU was NOT the lane's GPU while the run played: its minutes do not count for the lane. (An unreadable
 // identity after a good boot read played on the lane's GPU as far as anyone knows, so those minutes do count.)
 export const WRONG_LANE_KINDS = Object.freeze(['gl-fallback', 'gl-wrong-gpu', 'gl-renderer-changed', 'display-asleep']);
+
+// A box that is itself saturated (long tasks take more than this share of the wall time) cannot tell a hung game from a slow machine.
+export const OVERLOAD_RATIO = 0.12;
+// lt: the page's { winMs, winLongMs, totalMs, totalLongMs } (last frame window and the whole run); the last window wins, the whole run is the fallback.
+export function overloadRatio(lt) {
+  if (!lt) return null;
+  if (lt.winMs > 0 && Number.isFinite(lt.winLongMs)) return lt.winLongMs / lt.winMs;
+  if (lt.totalMs > 0 && Number.isFinite(lt.totalLongMs)) return lt.totalLongMs / lt.totalMs;
+  return null;
+}
+const AREA_TIMEOUT = /AreaLoadError[^\n]*timeout|Area [\w-]+: timeout/;
+// A crash that only says "the machine was too busy": a page that stopped answering (hang), or the game's own area-load timer running out
+// (AreaLoadError ... timeout, surfaced as a walk-ended or stuck-error), while long tasks ate more than OVERLOAD_RATIO of the time and no fault
+// was being injected. Returns the harness crash that replaces it, or null (keep the original kind).
+export function reclassifyOverload(crash, { lt = null, faultActive = false } = {}) {
+  if (!crash || faultActive || crash.harness) return null;
+  const texts = [crash.message, ...(crash.entries ?? []).map((e) => e?.message)].filter(Boolean).join('\n');
+  const hang = crash.kind === 'hang';
+  const area = ['walk-ended', 'stuck-error', 'hang'].includes(crash.kind) && AREA_TIMEOUT.test(texts);
+  if (!hang && !area) return null;
+  const ratio = overloadRatio(lt);
+  if (ratio === null || ratio <= OVERLOAD_RATIO) return null;
+  return { kind: 'box-overloaded', harness: true, message: `${crash.kind} while the machine was saturated (long tasks ${Math.round(ratio * 100)}% of the time, over ${Math.round(OVERLOAD_RATIO * 100)}%): ${String(crash.message ?? '').slice(0, 200)}`, entries: [], was: crash.kind };
+}
 
 export const isInfo = (kind) => INFO_KINDS.includes(kind);
 export const isFatal = (kind) => FATAL_KINDS.includes(kind);
