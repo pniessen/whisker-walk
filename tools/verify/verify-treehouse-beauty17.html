@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treehouse beauty picture page, pass 17</title>
+<!-- Pass 17 shots (wood chips, spider, feather, shrooms (hour=23), glide (hour=23)) are timed for a FRESH page each; woodfix is pass 16's woodpecker view: ONE bird now, no pink blob.
+     Pass 16 shots (wood, acorn, bluebird, chime2, star2) are timed for a FRESH page each (t starts at 0); hour=0..24; still=1.
+     Pass 15 shots (nap, chime, lady, mouse, moth, dew, star, hedge2, knot2) are timed for a FRESH page each (t starts at 0); params as pass 13 plus still=1 (reduced motion), hour=0..24. Pass 13 params: date=YYYY-MM-DD (the village's date; default 15 June), deco=auto|christmas|hanukkah|off (the Settings choice holidayDecor), eve=on|off (force the season's weather event), hour, tier, tea=1; shots as pass 12 plus 'win' (the Bakery deck's windows).
+     The Treehouse village, picture page for beauty pass 16 (2026-11-28): the REAL build and life at the PLAY camera (behind the cat, 7 m back and 3.8 m up, the walk's own zoom step 2). NOT in the game's page.
+     Shots: props (the Bookshop deck's table, model, drawings), oak (the first landing looking up the oak: nests, blossom), bridge (the branch walk), post (the post box), nest and table (close-ups), tea (the far platform at dusk: the lantern-lit
+     tea party; tea=1 forces it), meow (she meows on the branch walk: the lanterns glow, the bell echoes, a squirrel pops up), hop (a pounce on the branch walk: dust sifts, leaves drop). URL params: season=spring|summer|autumn|winter,
+     hour=0..24 (default 12.5), fest=0 (pass 15 off is NOT possible: the BEFORE shots come from the pass 11 commit's own code), size=WxH, tier=high|low|lite, tea=1. -->
+<style>html,body{margin:0;background:#2a1a30;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier } from '/src/render/textures.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { facingYaw } from '/src/traversal.js';
+  import { applyDusk, duskEnv, tintDuskLawn } from '/src/render/dusk.js';
+  import { effectiveWear } from '/src/suithook.js';
+  import { mergeStaticProps } from '/src/render/mergeprops.js';
+  import { build } from '/src/world/treehouse.js';
+  import { ST, loadTreehouseStages } from '/src/world/treehousestages.js';
+  import * as K from '/src/world/treehouseparts.js';
+  import { drawBeauty } from '/src/world/treehousebeauty.js';
+  import { createProgression } from '/src/progression.js';
+  import { createDiscoveryLog } from '/src/discoveries.js';
+  import { createFx } from '/src/fx.js';
+  import { FEST } from '/src/world/treehousefest.js';
+  import { PROPS } from '/src/world/treehouseprops.js';
+  import { railAt } from '/src/world/treehousefest.js';
+  import { bus } from '/src/events.js';
+
+  const params = new URLSearchParams(location.search);
+  const [W0, H0] = (params.get('size') || '960x540').split('x').map(Number);
+  const TIER = params.get('tier') || 'high';
+  const DT = 1 / 30;
+  const STILL = params.get('still') === '1'; const SEASON = params.get('season') || null; const SURPRISE = params.get('surprise') || null; const ADV = Number(params.get('adv') || 0); const DUSKY = params.get('dusk') === '1'; const HOUR = Number(params.get('hour') || 12.5); const FESTON = params.get('fest') !== '0';
+  const tier = TIER === 'lite' ? { name: 'low', rung: 5, shadows: false, envIntensity: 0.3 } : TIER === 'low' ? { name: 'low', rung: 3, shadows: true, envIntensity: 0.3 } : { name: 'high', shadows: true, envIntensity: 0.3 };
+  let W = W0, H = H0;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = tier.shadows; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+  document.body.prepend(renderer.domElement);
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun(); scene.add(sun);
+  const fill = createFill(0x8d8c93); scene.add(fill);
+  await loadTreehouseStages(); FEST.on = FESTON; PROPS.on = FESTON;
+  if (params.get('old') === '1') ST.lift = Object.freeze({ draw: (kit, M) => { K.drawFerns(kit, M); K.drawRim(kit, M); K.drawCanopy(kit, M); drawBeauty(kit, M); } });
+  const area = build(scene);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  tintDuskLawn({ ground: scene.children.filter((c) => c.isMesh && (c.userData.ground || c.userData.duskTint)), grass: null, look });
+  scene.environmentIntensity = duskEnv(scene.environmentIntensity, look);
+  const ground = area.ground;
+  const wear = effectiveWear({ collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null }, 'treehouse');
+  const cat = buildCat('tabby', wear); scene.add(cat);
+  const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 300);
+  const shadows = tier.shadows ? createShadowFit(sun, camera, { radius: 20, mapSize: tier.rung >= 3 ? 1024 : 2048 }) : null;
+  sun.shadow.bias = SUN_BIAS; sun.castShadow = tier.shadows;
+  assignShadowCasters(scene);
+  mergeStaticProps(scene);
+  const fx = createFx(scene, { reducedMotion: STILL });
+  const store = new Map();
+  const STEP = Number(params.get('step') ?? 2);
+  const progression = createProgression({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) });
+  const log = createDiscoveryLog(progression); log.startWalk();
+  const player = { floatY: 0 };
+  const lctx = { roomSeed: 7, sendEvent: () => {}, scene, sun, fill, ground, reducedMotion: STILL, tier, progression, log, audio: null, doc: document, win: window, clock: () => 250, visits: 3, player, season: SEASON, surprise: SURPRISE, surpriseAt: 1, dusk: DUSKY, now: (() => { const d = (params.get('date') || '2026-06-15').split('-').map(Number); return new Date(d[0], d[1] - 1, d[2], 20, 0); })(), holidayDecor: params.get('deco') || 'auto', eve: params.get('eve') || null, wx: params.get('wx') || undefined, weather: { condition: 'clear' }, hour: HOUR, post: params.get('post') === '1' ? true : params.get('post') === '0' ? false : undefined, tea: params.get('tea') === '1' ? true : params.get('tea') === '0' ? false : undefined }; const life = area.life(lctx);
+  let t = 0;
+  const lookAt = (pos, tgt, fov = 70) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...pos); camera.lookAt(...tgt); };
+  let lock = null;
+  function frame() {
+    t += DT;
+    if (lock) lookAt(...lock);
+    life.update(DT, t, cat.position, camera, SESS);
+    fx.update(DT, camera);
+    animateCat(cat, 'idle', t, 0, false);
+    if (shadows) shadows.update(0, DT);
+    renderer.render(scene, camera);
+  }
+  const settle = (n) => { for (let i = 0; i < n; i++) frame(); };
+  const advance = (sec) => { for (let i = 0; i < sec * 30; i++) { t += DT; if (lock) lookAt(...lock); life.update(DT, t, cat.position, camera, SESS); } };
+  let advanced = false;
+  const put = (x, z, fx_, fz_, lift = 0) => { cat.position.set(x, ground.y(x, z) + lift, z); cat.rotation.set(0, facingYaw(fx_, fz_), 0); };
+  const cam = (pos, tgt, fov = 70, size = null) => { if (size) { W = size[0]; H = size[1]; } else { W = W0; H = H0; } renderer.setSize(W, H); camera.aspect = W / H; lock = [pos, tgt, fov]; };
+  // [cat x, z, facing dx, dz]
+  let SESS = { hopLift: 0, pounceTime: 0 };
+  const V = { props: [7.4, 3.0, 1, -0.1], oak: [-5.0, 8.1, 0.34, -0.94], bridge: [-1.5, 6.3, 0.9, -0.5] };
+  window.__shot = (name) => {
+    lock = null; put(0, 25, 0, -1, 0); advance(1); if (ADV && !advanced) { advanced = true; advance(ADV); }
+    if (name === 'bell') { // the high bridge: walk across its middle, then look back at the Crown's bell
+      const A = [5.0, -7.6]; const B = [2.6, -11.5];
+      for (let i = 0; i <= 40; i++) { const p = i / 60; put(A[0] + (B[0] - A[0]) * p, A[1] + (B[1] - A[1]) * p, -0.4, -0.9, 0); cat.position.y = 4.2; t += DT; life.update(DT, t, cat.position, camera, SESS); }
+      for (let i = 0; i < 6; i++) { t += DT; life.update(DT, t, cat.position, camera, SESS); }
+      const gy = 4.2; const ux = -0.4; const uz = -0.9; const x = cat.position.x; const z = cat.position.z;
+      cam([x - ux * 7, gy + 3.8, z - uz * 7], [x + ux * 2, gy + 2.6, z + uz * 2], 62); settle(4); return name;
+    }
+    const play = (x, z, dx, dz) => { const n = Math.hypot(dx, dz); const ux = dx / n; const uz = dz / n; const gy = ground.y(x, z); put(x, z, dx, dz, 0); advance(3); cam([x - ux * 7, gy + 3.8, z - uz * 7], [x + ux * 2, gy + 0.8, z + uz * 2], 62); };
+    const until = (T) => { while (t < T) { t += DT; if (lock) lookAt(...lock); life.update(DT, t, cat.position, camera, SESS); } };
+    if (name === 'nap') { put(-8.5, 12.5, 0, -1, 0); advance(2); cam([-9.6, 2.9, 14.8], [-11.6, 1.7, 10.6], 44); settle(10); return name; }
+    if (name === 'chime') { put(1.0, -13.0, 0, -1, 0); cat.position.y = 5.6; advance(3); cam([2.6, 7.6, -12.4], [1.0, 7.7, -16.0], 40); settle(10); return name; }
+    if (name === 'lady') { const a = railAt(0, 0.41, 0, {}); put(a.x + 2, a.z + 2, 0.9, -0.5, 0); advance(1); until(40); cam([a.x + 0.5, a.y + 0.9, a.z + 1.6], [a.x, a.y, a.z], 40); settle(8); return name; }
+    if (name === 'mouse') { until(14.5); cam([1.6, 1.3, 1.6], [1.6, 0.4, -3.1], 42); settle(6); return name; }
+    if (name === 'moth') { put(0, -12.5, 0, -1, 0); cat.position.y = 5.6; until(8); cam([1.8, 8.0, -12.2], [0, 8.3, -16.0], 46); settle(6); return name; }
+    if (name === 'dew') { const a = railAt(0, 0.5, 0, {}); put(a.x, a.z, 0.9, -0.5, 0); cat.position.y = a.y - 0.93; advance(3); cam([a.x - 3.0, a.y + 2.2, a.z + 3.6], [a.x + 0.6, a.y - 0.2, a.z - 0.8], 52); settle(6); return name; }
+    if (name === 'star') { const Mp = () => scene.getObjectByName('treehouse:festfriends'); let sp = null; const seen = () => { const c = Mp().geometry.attributes.color.array; const q = Mp().geometry.attributes.position.array; for (let i = 0; i < c.length; i += 4) if (c[i + 1] > 0.96 && c[i + 1] < 0.98 && c[i + 3] > 0.9) { sp = [q[i / 4 * 3], q[i / 4 * 3 + 1], q[i / 4 * 3 + 2]]; return true; } return false; }; for (let i = 0; i < 4000 && !seen(); i++) { t += DT; life.update(DT, t, cat.position, camera, SESS); } put(0, 25, 0, -1, 0); cam([sp[0] + 1.5, 3.4, sp[2] + 6.5], [sp[0], sp[1] - 1.2, sp[2]], 55); settle(2); return name; }
+    if (name === 'hedge2') { const a = railAt(0, 0.3, 0, {}); put(a.x, a.z, 0.9, -0.5, 0); cat.position.y = a.y - 0.93; advance(110); const q = railAt(0, 0.46, 0.28, {}); cam([a.x - 1.0, a.y + 2.2, a.z + 3.2], [q.x, q.y - 0.9, q.z], 55); settle(6); return name; }
+    if (name === 'wood') { put(0, 25, 0, -1, 0); advance(1); const Mp = () => scene.getObjectByName('treehouse:festfriends'); const seen = () => { const c = Mp().geometry.attributes.color.array; const q = Mp().geometry.attributes.position.array; for (let i = 0; i < c.length; i += 4) if (c[i] > 0.9 && c[i + 1] < 0.15 && c[i + 3] > 0.9 && q[i / 4 * 3 + 1] > 0) return [q[i / 4 * 3], q[i / 4 * 3 + 1], q[i / 4 * 3 + 2]]; return null; }; let sp = null; for (let i = 0; i < 6000 && !sp; i++) { t += DT; life.update(DT, t, cat.position, camera, SESS); sp = seen(); } cam([sp[0] + 5.0, sp[1] + 1.0, sp[2] + 11.0], [sp[0], sp[1] - 0.2, sp[2]], 30); settle(2); return name; }
+    if (name === 'acorn') { put(-1.5, 6.3, 0.9, -0.5, 0); let ok = false; for (let i = 0; i < 9000 && !ok; i++) { t += DT; life.update(DT, t, cat.position, camera, SESS); const c = scene.getObjectByName('treehouse:festfriends').geometry.attributes.color.array; const q = scene.getObjectByName('treehouse:festfriends').geometry.attributes.position.array; for (let j = 0; j < c.length; j += 4) if (Math.abs(c[j] - 0.72) < 0.01 && Math.abs(c[j + 1] - 0.5) < 0.01 && c[j + 3] > 0.9 && q[j / 4 * 3 + 1] > 0 && q[j / 4 * 3 + 1] < 4) { ok = true; } } for (let i = 0; i < 20; i++) { t += DT; life.update(DT, t, cat.position, camera, SESS); } const gy = ground.y(-1.5, 6.3); cam([-3.2, gy + 3.0, 12.0], [-1.5, gy + 0.3, 5.0], 52); settle(2); return name; }
+    if (name === 'bluebird') { put(0, 25, 0, -1, 0); const Mp = () => scene.getObjectByName('treehouse:festfriends'); const seen = () => { const c = Mp().geometry.attributes.color.array; const q = Mp().geometry.attributes.position.array; for (let i = 0; i < c.length; i += 4) if (Math.abs(c[i] - 0.22) < 0.01 && Math.abs(c[i + 1] - 0.46) < 0.01 && c[i + 3] > 0.9 && q[i / 4 * 3 + 1] > 0) return [q[i / 4 * 3], q[i / 4 * 3 + 1], q[i / 4 * 3 + 2]]; return null; }; let sp = null; for (let i = 0; i < 9000 && !sp; i++) { t += DT; life.update(DT, t, cat.position, camera, SESS); sp = seen(); } cam([sp[0] + 1.6, sp[1] + 0.9, sp[2] + 3.4], [sp[0], sp[1] - 0.1, sp[2]], 30); settle(2); return name; }
+    if (name === 'chime2') { put(1.0, -13.0, 0, -1, 0); cat.position.y = 5.6; advance(2); let best = 0; for (let i = 0; i < 600; i++) { t += DT; life.update(DT, t, cat.position, camera, SESS); } cam([2.6, 7.6, -12.4], [1.0, 7.7, -16.0], 40); settle(1); const run1 = () => { t += DT; life.update(DT, t, cat.position, camera, SESS); }; for (let i = 0; i < 400; i++) { run1(); const g = scene.getObjectByName('treehouse:festglow').geometry.attributes.color.array; let on = false; for (let j = 0; j < g.length; j += 4) if (Math.abs(g[j] - 1) < 0.001 && Math.abs(g[j + 1] - 0.9) < 0.001 && Math.abs(g[j + 2] - 0.6) < 0.001 && g[j + 3] > 0.3) on = true; if (on) { for (let k = 0; k < 12; k++) run1(); break; } } lookAt(...lock); settle(1); return name; }
+    if (name === 'star2') { const Mp = () => scene.getObjectByName('treehouse:festfriends'); let sp = null; const seen = () => { const c = Mp().geometry.attributes.color.array; const q = Mp().geometry.attributes.position.array; for (let i = 0; i < c.length; i += 4) if (c[i + 1] > 0.96 && c[i + 1] < 0.98 && c[i + 3] > 0.9) { sp = [q[i / 4 * 3], q[i / 4 * 3 + 1], q[i / 4 * 3 + 2]]; return true; } return false; }; for (let i = 0; i < 4000 && !seen(); i++) { t += DT; life.update(DT, t, cat.position, camera, SESS); } put(0, 25, 0, -1, 0); cam([0, 3.8, 29.0], [0, 8.0, 21.0], 62); settle(2); return name; }
+    if (name === 'wish2') { const Mp = () => scene.getObjectByName('treehouse:festfriends'); let sp = null; const seen = () => { const c = Mp().geometry.attributes.color.array; const q = Mp().geometry.attributes.position.array; for (let i = 0; i < c.length; i += 4) if (c[i + 1] > 0.96 && c[i + 1] < 0.98 && c[i + 3] > 0.9) { sp = [q[i / 4 * 3], q[i / 4 * 3 + 1], q[i / 4 * 3 + 2]]; return true; } return false; }; for (let i = 0; i < 4000 && !seen(); i++) { t += DT; life.update(DT, t, cat.position, camera, SESS); } for (let i = 0; i < 150; i++) { t += DT; life.update(DT, t, cat.position, camera, SESS); } cam([0, 3.8, 29.0], [0, 8.0, 21.0], 62); settle(1); return name; }
+    const findIn = (pool, pred, at = null, rad = 3) => { const P = scene.getObjectByName(pool); const c = P.geometry.attributes.color.array; const q = P.geometry.attributes.position.array; for (let i = 0; i < c.length; i += 4) if (c[i + 3] > 0.5 && q[i / 4 * 3 + 1] > 0 && pred(c[i], c[i + 1], c[i + 2], c[i + 3]) && (!at || Math.hypot(q[i / 4 * 3] - at[0], q[i / 4 * 3 + 1] - at[1], q[i / 4 * 3 + 2] - at[2]) < rad)) return [q[i / 4 * 3], q[i / 4 * 3 + 1], q[i / 4 * 3 + 2]]; return null; };
+    const near = (a, b) => Math.abs(a - b) < 0.012;
+    const wait = (fn, n = 9000) => { let r = null; for (let i = 0; i < n && !r; i++) { t += DT; life.update(DT, t, cat.position, camera, SESS); r = fn(); } return r; };
+    if (name === 'woodfix') { put(0, 25, 0, -1, 0); advance(1); until(Math.ceil(t / 9) * 9 + 0.9); cam([2.9, 4.0, 4.1], [-0.7, 3.4, -2.9], 30); settle(2); return name; }
+    if (name === 'chips') { put(0, 25, 0, -1, 0); advance(1); const sp = wait(() => findIn('treehouse:festsparks', (r, g, b) => near(r, 0.95) && near(g, 0.82) && near(b, 0.55))); cam([sp[0] + 1.4, sp[1] + 0.5, sp[2] + 2.2], [sp[0], sp[1] - 0.15, sp[2]], 30); settle(1); return name; }
+    if (name === 'spider') { put(0, 25, 0, -1, 0); advance(1); const R = railAt(0, 0.3, 0, {}); const C0 = railAt(0, 0.3, 1.5, {}); const isSp = (r, g, b) => near(r, 0.3) && near(g, 0.2) && near(b, 0.14); wait(() => findIn('treehouse:festfriends', isSp, [R.x, R.y - 0.8, R.z], 1.2)); advance(5); const s2 = findIn('treehouse:festfriends', isSp, [R.x, R.y - 0.8, R.z], 1.2) || [R.x, R.y - 0.8, R.z]; cam([C0.x, R.y + 0.1, C0.z], [s2[0], s2[1] + 0.2, s2[2]], 24); settle(1); return name; }
+    if (name === 'feather') { put(0, 25, 0, -1, 0); advance(1); const sp = wait(() => findIn('treehouse:festfriends', (r, g, b) => near(r, 0.22) && near(g, 0.46))); put(sp[0], sp[2], 0.9, -0.5, 0); cat.position.y = sp[1] - 0.5; const isF = (r, g, b) => near(r, 0.78) && near(g, 0.88) && near(b, 1); advance(3); wait(() => findIn('treehouse:festsparks', isF, sp, 3), 900); advance(1.5); const f2 = findIn('treehouse:festsparks', isF, sp, 3) || sp; cat.position.set(f2[0] + 3, f2[1] + 5, f2[2]); cam([f2[0] + 0.7, f2[1] + 0.4, f2[2] + 1.3], [f2[0], f2[1] - 0.2, f2[2]], 30); settle(1); return name; }
+    if (name === 'shrooms') { put(-4.4, 22.6, 1, -0.6, 0); advance(3); cam([-1.2, 0.55, 23.6], [-2.6, 0.25, 21.4], 40); settle(8); return name; }
+    if (name === 'shroomsfar') { put(0, 25, 0, -1, 0); advance(3); cam([0, 3.0, 29.5], [-2.6, 0.3, 21.6], 52); settle(8); return name; }
+    if (name === 'glide') { put(0, 3, 0, -1, 0); advance(1); const sp = wait(() => findIn('treehouse:festfriends', (r, g, b) => near(r, 0.82) && near(g, 0.66) && near(b, 0.5)), 30000); advance(0.9); const s2 = findIn('treehouse:festfriends', (r, g, b) => near(r, 0.82) && near(g, 0.66) && near(b, 0.5), sp, 4) || sp; cam([s2[0] + 1.5, s2[1] + 0.2, s2[2] + 2.8], [s2[0], s2[1] - 0.2, s2[2]], 34); settle(1); return name; }
+    if (name === 'bow') { play(0, 25, 0, -1); settle(20); return name; }
+    if (name === 'win2') { play(-8.5, 14.5, 0, -1); advance(6); cam([-12.6, 3.0, 13.8], [-10.8, 2.9, 9.2], 40); settle(10); return name; }
+    if (name === 'win') { play(-8.5, 14.5, 0, -1); settle(10); return name; }
+    if (name === 'tea') { play(7.7, -3.7, 0, -1); settle(20); return name; }
+    if (name === 'meow') { play(-1.5, 6.3, 0.9, -0.5); bus.emit('tip:did', { id: 'call' }); advance(0.9); settle(6); return name; }
+    if (name === 'hop') { play(-1.5, 6.3, 0.9, -0.5); SESS = { hopLift: 0, pounceTime: 0.3 }; advance(0.1); SESS = { hopLift: 0, pounceTime: 0 }; advance(0.5); settle(4); return name; }
+    if (name === 'baker') { play(-6.2, 11.0, 0, -1); advance(5); cam([-8.2, 2.9, 14.2], [-10.2, 2.0, 9.8], 44); settle(8); return name; }
+    if (name === 'bakerfar') { play(-8.0, 11.2, 0, -1); advance(5); settle(8); return name; }
+    if (name === 'kids') { put(8.0, 7.5, 0, -1, 0); advance(4); cam([8.0, 3.2, 12.5], [8.0, 1.6, 3.6], 55); settle(8); return name; }
+    if (name === 'lighter') { const a = railAt(0, 0.08, 0, {}); put(a.x, a.z, 0.9, -0.5, 0); cat.position.y = a.y - 0.93; advance(40); const q = railAt(0, 0.5, 0, {}); cam([a.x - 3.5, a.y + 2.8, a.z + 5.5], [q.x, q.y - 0.8, q.z], 62); settle(6); return name; }
+    if (name === 'hedge') { const a = railAt(0, 0.3, 0, {}); put(a.x, a.z, 0.9, -0.5, 0); cat.position.y = a.y - 0.93; advance(110); const q = railAt(0, 0.46, 0.28, {}); cam([a.x - 1.0, a.y + 2.2, a.z + 3.2], [q.x, q.y - 0.9, q.z], 55); settle(6); return name; }
+    if (name === 'balloon') { put(0, 25, 0, -1, 0); advance(25); cam([6.5, 4.6, -3.5], [4.0, 9.0, -13.5], 58); settle(4); return name; }
+    if (name === 'knot') { put(3.5, -0.5, -0.4, -0.9, 0); advance(12.0); while (t < 15.4) { t += DT; life.update(DT, t, cat.position, camera, SESS); } cam([5.6, 2.8, -0.4], [2.0, 1.5, -3.6], 46); settle(8); return name; }
+    if (name === 'knotOLD') { put(-7.0, 21.5, -0.9, 0.5, 0); advance(12.0); while (t < 15.4) { t += DT; life.update(DT, t, cat.position, camera, SESS); } cam([-7.6, 2.0, 22.2], [-12, 0.9, 24], 50); settle(8); return name; }
+    const CL = { nest: [[2.5, 3.9, -1.0], [1.3, 3.45, -3.5], 40], swing: [[6.5, 1.8, 8.5], [10, 1.5, 3.5], 50], lantern: [[-3, 4.4, 9], [2, 3.2, 4.5], 55], rail: [[-1.5, 4.2, 8.5], [1.5, 3.2, 4.7], 50], tea2: [[8.4, 5.3, -4.0], [8.0, 4.6, -6.4], 50], nestA: [[-2.6, 3.9, 2.0], [-0.9, 3.5, -3.3], 38] };
+    if (CL[name]) { put(-5, 8.1, 0.34, -0.94, 0); advance(3); cam(...CL[name]); settle(20); return name; }
+    if (name === 'table') { put(7.6, 3.0, 1, -0.15, 0); advance(3); cam([8.0, 4.4, 6.4], [9.6, 3.3, 2.4], 50); settle(20); return name; }
+    if (name === 'post') { put(2.8, 24.6, 1, -0.4, 0); advance(3); cam([2.6, 2.6, 26.5], [4, 1.3, 23], 55); settle(20); return name; }
+   
+    const [x, z, dx, dz] = V[name]; const n = Math.hypot(dx, dz); const ux = dx / n; const uz = dz / n; const gy = ground.y(x, z);
+    put(x, z, dx, dz, 0); advance(3);
+    cam([x - ux * 7, gy + 3.8, z - uz * 7], [x + ux * 2, gy + 0.8, z + uz * 2], 62);
+    settle(20);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
+</body>
+</html>

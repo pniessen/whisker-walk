@@ -1,3 +1,10 @@
+// BEAUTY PASS 17 (2026-11-28), the nook grows again (same pooled Points, no mesh, caster or triangle; a few more slots in the same three arrays):
+//   * THE WOODPECKER, ONE BIRD: pass 16 drew a second woodpecker (its soft pink cap showed beside pass 5's crisp one at the oak: the pink blob). That body is gone; this file now only adds wood chips that fly
+//     from pass 5's woodpecker each time it taps (same 9 s beat, by day). Its knocking stays pass 5's own.
+//   * NEW LITTLE LIVES: a spider lowers on a silk thread from the first bridge's rail and climbs back (quickly, if she comes close); a pale feather drifts down where the blue bird flew off; a ring of glowing
+//     mushrooms breathes by the post box at night and lets a few spores rise when she is near (one soft ping, optional).
+//   * A RARE SURPRISE: at twilight and by night a flying squirrel glides from the oak's trunk to the first bridge's rail (a soft hush of leaves as it launches), sits a moment and is gone.
+// Reduced motion: none of the new things (the picture is the same at every hour). All sounds are the caller's voice, if any (voice.rustle, voice.glow), each optional.
 // BEAUTY PASS 16 (2026-11-28), the nook grows (same pooled Points, no mesh, caster or triangle; a few more slots in the same three arrays):
 //   * NEW LITTLE LIVES: a woodpecker taps the oak's trunk by day (dry knocking, chips fly; she comes near and it flits away); an acorn drops from the canopy by her on some walks (a tok, a tok, and a puff); a small blue bird
 //     hops along the second bridge's rail and chirps, and flies off if she comes close; a rope's slow creak as the bridge eases under her (quiet, once in a while).
@@ -26,7 +33,10 @@ const TAILM = [0.1, 0.24, 0.55, 0.95, 1.4];
 const BAKERY = P.deckOf('bakery'); const CROWN = P.deckOf('crown');
 export const NAP = Object.freeze({ x: BAKERY.x - BAKERY.w / 2 + 0.9, y: BAKERY.y, z: BAKERY.z + BAKERY.d / 2 - 0.9 }); // the deck's south-west corner, clear of the stairs and the baker
 export const CHIME = Object.freeze({ x: CROWN.hut.x + 1.0, y: CROWN.y + 2.3, z: CROWN.hut.z + CROWN.hut.r - 0.05 }); // hangs from a peg on the Crown hut's face, beside the door
-export const WOOD = Object.freeze({ every: 95, last: 13, x: P.OAK.x - 1.0, y: P.LEVELS[2] + 0.5, z: P.OAK.z + Math.sqrt(P.OAK.r * P.OAK.r - 1.0) + 0.12 }); // a woodpecker on the oak's south face, above the first landing
+export const WOOD = Object.freeze({ x: -0.7, y: P.LEVELS[2] + 0.6, z: P.OAK.z + P.OAK.r + 0.1 }); // pass 5's woodpecker (treehouseliving.js): the chips fly from here
+export const SPIDER = Object.freeze({ every: 120, last: 26, line: 0, p: 0.3 });
+export const GLIDE = Object.freeze({ every: 210, last: 9, dur: 2.4, from: Object.freeze({ x: 0.3, y: P.LEVELS[3] + 2.4, z: P.OAK.z + P.OAK.r + 0.3 }) });
+export const SHROOM = Object.freeze({ x: -2.6, z: P.ANCHORS.postBox.z - 1.6 }); // by the walk's start, a few steps from the post box, where she is at night
 export const ACORN = Object.freeze({ every: 80, last: 9 });
 export const BLUEBIRD = Object.freeze({ every: 70, last: 20, line: 1 });
 const MOUSE_AT = Object.freeze({ x: P.OAK.x + 1.6, z: P.OAK.z + P.OAK.r * 0.98 }); // a hole between the oak's roots, on its south side
@@ -35,9 +45,9 @@ const MOUSE_AT = Object.freeze({ x: P.OAK.x + 1.6, z: P.OAK.z + P.OAK.r * 0.98 }
 export function planNook({ n }) {
   const L = { dew: n(6), nStar: 4 + n(6), nWish: n(8), nGust: n(4), nTailM: n(5) }; let s = 0; let m = 0; let g = 0; const at = (c) => { const v = s; s += c; return v; }; const atM = (c) => { const v = m; m += c; return v; }; const atG = (c) => { const v = g; g += c; return v; };
   L.iNap = at(5); L.iZ = at(3); L.iTail = at(1); L.iLady = at(3); L.iMouse = at(5); L.iMoth = at(2); L.iCord = at(2); L.iDew = at(L.dew); L.iStar = at(L.nStar); L.iWish = at(L.nWish);
-  L.iTubeS = at(6); L.iClap = at(1); L.iRing = at(4); L.iGust = at(L.nGust); L.iChip = at(2); L.iPuff = at(3); L.iBirdS = at(2); L.iMote = at(2);
-  L.iGlint = atM(1); L.iHead = atM(1); L.iTubeM = atM(3); L.iWood = atM(5); L.iAcorn = atM(1); L.iBird = atM(2); L.iTailM = atM(L.nTailM); L.iWishM = atM(3);
-  L.iNapG = atG(1); L.iStarG = atG(1); L.iStarG2 = atG(1); L.iChimeG = atG(1);
+  L.iTubeS = at(6); L.iClap = at(1); L.iRing = at(4); L.iGust = at(L.nGust); L.iChip = at(3); L.iSpiderS = at(3); L.iFeather = at(1); L.iSpore = at(3); L.iStem = at(4); L.iGlideS = at(3); L.iPuff = at(3); L.iBirdS = at(2); L.iMote = at(2);
+  L.iGlint = atM(1); L.iHead = atM(1); L.iTubeM = atM(3); L.iSpiderM = atM(1); L.iShroom = atM(4); L.iGlideM = atM(1); L.iAcorn = atM(1); L.iBird = atM(2); L.iTailM = atM(L.nTailM); L.iWishM = atM(3);
+  L.iNapG = atG(1); L.iStarG = atG(1); L.iStarG2 = atG(1); L.iChimeG = atG(1); L.iShroomG = atG(1);
   L.s = s; L.m = m; L.g = g;
   return L;
 }
@@ -49,7 +59,7 @@ export function createNook(h) {
   const pM = (i, x, y, z, r, g, b, a = 1) => put(M, base.m + i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
   const pG = (i, x, y, z, r, g, b, a = 1) => put(G, base.g + i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
   const hideS = (i0, c) => { for (let i = 0; i < c; i++) pS(i0 + i, 0, -200, 0, 0, 0, 0, 0); };
-  const out = { nap: 0, mouse: 0, lady: 0, star: 0, dew: 0, chime: 0, moth: 0, wood: 0, acorn: 0, bird: 0, gust: 0 };
+  const out = { nap: 0, mouse: 0, lady: 0, star: 0, dew: 0, chime: 0, moth: 0, wood: 0, acorn: 0, bird: 0, gust: 0, spider: 0, feather: 0, shroom: 0, glide: 0 };
   const dist = (cat, x, z) => (cat.ok ? Math.hypot(cat.x - x, cat.z - z) : 99);
   // ---- the napping cat ----
   function nap(t, f, cat) {
@@ -141,20 +151,14 @@ export function createNook(h) {
     if (starRang !== k) { starRang = k; starNote = 0; } const notes = [78, 85, 90]; const at = [0, 0.45, 0.95];
     while (starNote < 3 && w >= at[starNote] - 0.2 && voice) { voice.chime(notes[starNote], 2.2 - 0.3 * starNote); starNote++; }
   }
-  // ---- the woodpecker on the oak ----
-  let woodBurst = -1; let woodFled = -1;
-  function wood(t, f, cat, gate) {
-    const i0 = L.iWood; const off = () => { pM(i0, 0, -200, 0, 0, 0, 0, 0); pM(i0 + 1, 0, -200, 0, 0, 0, 0, 0); pM(i0 + 2, 0, -200, 0, 0, 0, 0, 0); pM(i0 + 3, 0, -200, 0, 0, 0, 0, 0); pM(i0 + 4, 0, -200, 0, 0, 0, 0, 0); hideS(L.iChip, 2); out.wood = 0; };
+  // ---- wood chips from pass 5's woodpecker (pass 17: one bird only; its own knocking is pass 5's) ----
+  function wood(t, f) {
+    const off = () => { hideS(L.iChip, 3); out.wood = 0; };
     if (still) return off();
-    const k = Math.floor(t / WOOD.every); const a = t - k * WOOD.every - (6 + 30 * hx(k, 1001)); const day = sm((f.rh.noon + 0.6 * f.rh.dawn + 0.6 * f.rh.gold - 0.3) / 0.4) * (1 - f.rh.night);
-    if (hx(k, 1000) >= 0.6 || a < 0 || a > WOOD.last || day < 0.05 || gate.visitor <= 0) return off();
-    if (dist(cat, WOOD.x, WOOD.z) < 3.2) woodFled = k; const gone = woodFled === k ? 1 : 0; // she comes close and it flits away for this visit
-    const v = sm(a / 0.6) * (1 - sm((a - (WOOD.last - 1.5)) / 1.5)) * day * (1 - gone); out.wood = v; if (v < 0.02) return off();
-    const ph = (a % 2.6); const tapping = ph < 1.1; const bob = tapping ? Math.max(0, Math.sin(ph * 14 * Math.PI)) : 0; const burst = Math.floor(a / 2.6);
-    if (tapping && burst !== woodBurst) { woodBurst = burst; if (voice && cat.ok && dist(cat, WOOD.x, WOOD.z) < 16) voice.tap?.(burst); }
-    const x = WOOD.x; const z = WOOD.z; const y = WOOD.y; const lean = 0.07 * bob; const tilt = tapping ? 0.04 : 0;
-    pM(i0, x + 0.02, y, z + 0.02 + tilt, 0.1, 0.1, 0.13, v); pM(i0 + 3, x + 0.02, y - 0.1, z + 0.03 + tilt, 0.1, 0.1, 0.13, v); pM(i0 + 1, x + 0.08, y - 0.05, z + 0.1 + tilt, 0.93, 0.9, 0.8, v * 0.9); pM(i0 + 2, x - 0.02, y + 0.2, z + 0.06 - lean, 0.92, 0.12, 0.1, v); pM(i0 + 4, x - 0.02, y + 0.17, z + 0.07 - lean, 0.95, 0.15, 0.1, v); // dark back, pale breast, a red cap
-    for (let i = 0; i < 2; i++) { const c = tapping && bob > 0.3 ? bob : 0; const q = fr(a * 7 + i * 0.5); pS(L.iChip + i, x + (i ? 0.2 : -0.22) * (0.4 + q), y + 0.15 - 0.4 * q, z + 0.2 + 0.1 * q, 0.85, 0.72, 0.5, c * (1 - q)); } // wood chips flicked out
+    const c = fr(t / 9); const day = sm((f.rh.noon + 0.6 * f.rh.dawn + 0.6 * f.rh.gold - 0.3) / 0.4) * (1 - f.rh.night);
+    if (day < 0.2 || c >= 0.18) return off();
+    out.wood = day; const ph = c / 0.18;
+    for (let i = 0; i < 3; i++) { const q = fr(ph * 4 + i * 0.37); pS(L.iChip + i, WOOD.x + (i % 2 ? 0.12 : -0.14) * (0.4 + q), WOOD.y + 0.08 - 0.4 * q, WOOD.z + 0.16 + 0.1 * q, 0.95, 0.82, 0.55, day * 0.9 * (1 - q)); } // pale chips flicked out, falling
   }
   // ---- an acorn drops ----
   let acornK = -1; let acornAt = null; let tokked = -1;
@@ -170,14 +174,14 @@ export function createNook(h) {
     const b = a - fall; for (let i = 0; i < 3; i++) { const q = b >= 0 && b < 1 ? b : -1; if (q < 0) pS(L.iPuff + i, 0, -200, 0, 0, 0, 0, 0); else pS(L.iPuff + i, A.x + (i - 1) * 0.3 * q, A.y + 0.15 + 0.4 * q, A.z + 0.1 * (i - 1) * q, 0.9, 0.82, 0.62, (1 - q) * 0.8); } // a puff of dust where it lands
   }
   // ---- a blue bird hops along the second bridge's rail ----
-  let birdFled = -1; let fleeAt = 0; let chirpAt = -99;
+  let birdFled = -1; let fleeAt = 0; let chirpAt = -99; let drop = null;
   function bluebird(t, f, cat, gate) {
     const i0 = L.iBird; const off = () => { pM(i0, 0, -200, 0, 0, 0, 0, 0); pM(i0 + 1, 0, -200, 0, 0, 0, 0, 0); hideS(L.iBirdS, 2); out.bird = 0; };
     if (still) return off();
     const k = Math.floor(t / BLUEBIRD.every); const a = t - k * BLUEBIRD.every - (5 + 25 * hx(k, 1021)); const day = sm((f.rh.noon + 0.7 * f.rh.dawn + 0.5 * f.rh.gold - 0.3) / 0.4) * (1 - f.rh.night);
     if (hx(k, 1020) >= 0.55 || a < 0 || a > BLUEBIRD.last || day < 0.05 || gate.visitor <= 0) return off();
     const p = 0.36 + 0.02 * Math.floor(a * 0.8) + 0.0; railAt(BLUEBIRD.line, p, 0, live);
-    if (birdFled !== k && dist(cat, live.x, live.z) < 2.6 && Math.abs(cat.y - live.y) < 2.5) { birdFled = k; fleeAt = a; }
+    if (birdFled !== k && dist(cat, live.x, live.z) < 2.6 && Math.abs(cat.y - live.y) < 2.5) { birdFled = k; fleeAt = a; drop = { t0: t, x: live.x, y: live.y, z: live.z }; }
     const fl = birdFled === k ? a - fleeAt : -1; if (fl > 2) return off();
     const hop = fl >= 0 ? 0 : Math.abs(Math.sin(a * 2.5 * Math.PI)) * 0.1; const fly = fl >= 0 ? fl : 0; const v = (sm(a / 0.5) * (1 - sm((a - (BLUEBIRD.last - 1.5)) / 1.5)) * day) * (fl >= 0 ? 1 - sm(fl / 2) : 1); out.bird = v; if (v < 0.02) return off();
     const x = live.x + 2.4 * fly; const y = live.y + 0.12 + hop + 1.4 * fly; const z = live.z - 1.2 * fly; const wing = fl >= 0 ? 0.06 * Math.sin(t * 40) : 0;
@@ -185,11 +189,60 @@ export function createNook(h) {
     pS(L.iBirdS, x - 0.12, y + 0.05 + wing, z, 0.14, 0.3, 0.6, v); pS(L.iBirdS + 1, x + 0.1, y + 0.1, z + 0.02, 0.32, 0.55, 0.95, v); // tail and head
     if (fl < 0 && t - chirpAt > 4 && voice && cat.ok && dist(cat, live.x, live.z) < 14) { chirpAt = t; voice.bird(k + Math.floor(a)); }
   }
+  // ---- a spider lowers on a silk thread from the first bridge's rail ----
+  let spLen = 0; let spT = 0;
+  function spider(t, f, cat, gate) {
+    const off = () => { hideS(L.iSpiderS, 3); pM(L.iSpiderM, 0, -200, 0, 0, 0, 0, 0); out.spider = 0; spLen = 0; };
+    if (still) return off();
+    const k = Math.floor(t / SPIDER.every); const a = t - k * SPIDER.every - (8 + 40 * hx(k, 1041));
+    if (hx(k, 1040) >= 0.55 || a < 0 || a > SPIDER.last || f.rh.night > 0.5 || gate.visitor <= 0) return off();
+    railAt(SPIDER.line, SPIDER.p, 0, live); const v = sm(a / 2) * (1 - sm((a - (SPIDER.last - 2)) / 2)); out.spider = v;
+    const shy = dist(cat, live.x, live.z) < 2.5 && Math.abs(cat.y - live.y) < 3 ? 1 : 0; const want = 0.9 * sm(a / 9) * (1 - sm((a - (SPIDER.last - 9)) / 9)) * (1 - 0.85 * shy);
+    spLen += (want - spLen) * (1 - Math.exp(-Math.min(0.5, Math.max(0, t - spT)) * (shy ? 7 : 2))); spT = t; const y = live.y - spLen - 0.03 * Math.sin(t * 1.3);
+    for (let i = 0; i < 3; i++) pS(L.iSpiderS + i, live.x, live.y - spLen * (0.25 + 0.25 * i), live.z, 0.95, 0.96, 1, v * 0.75); // the silk
+    pM(L.iSpiderM, live.x, y, live.z, 0.3, 0.2, 0.14, v); // the little body
+  }
+  // ---- a pale feather drifts down where the blue bird flew off ----
+  function feather(t) {
+    const off = () => { pS(L.iFeather, 0, -200, 0, 0, 0, 0, 0); out.feather = 0; };
+    if (still || !drop) return off();
+    const q = (t - drop.t0 - 0.4) / 5; if (q < 0 || q > 1) return off();
+    const v = sm(q * 6) * (1 - sm((q - 0.8) / 0.2)); out.feather = v; const deck = drop.y - P.RAIL_H - 0.03;
+    pS(L.iFeather, drop.x + 0.35 * Math.sin(q * 9), Math.max(deck, drop.y + 0.2 - 1.6 * q), drop.z + 0.2 * Math.cos(q * 7), 0.78, 0.88, 1, v * 0.9);
+  }
+  // ---- glow mushrooms at the oak's roots, by night ----
+  let pinged = -99;
+  const CAPS = [[0, 0.0, 0.3, 0.15, 0.85, 0.72], [0.32, 0.12, 0.22, 0.55, 0.35, 0.95], [-0.28, 0.18, 0.26, 0.2, 0.75, 0.9], [0.1, 0.34, 0.18, 0.7, 0.4, 0.9]]; // x, z, height, then the cap's colour: teal and violet
+  function shrooms(t, f, cat) {
+    const off = () => { for (let i = 0; i < 4; i++) pM(L.iShroom + i, 0, -200, 0, 0, 0, 0, 0); hideS(L.iSpore, 3); hideS(L.iStem, 4); pG(L.iShroomG, 0, -200, 0, 0, 0, 0, 0); out.shroom = 0; };
+    const v = still ? 0 : sm((f.rh.night - 0.35) / 0.4); out.shroom = v; if (v < 0.02) return off();
+    const gy = h.ground?.y ? h.ground.y(SHROOM.x, SHROOM.z) : 0; const near = cat.ok && cat.y - gy < 1.5 ? 1 - sm((dist(cat, SHROOM.x, SHROOM.z) - 1.5) / 2.5) : 0;
+    for (let i = 0; i < 4; i++) { const c = CAPS[i]; const br = 0.7 + 0.3 * Math.sin(t * (0.9 + 0.2 * i) + i * 1.9 + 2.5 * near); pM(L.iShroom + i, SHROOM.x + c[0], gy + 0.1 + 0.24 * c[2], SHROOM.z + c[1], c[3], c[4], c[5], v * br); }
+    for (let i = 0; i < 4; i++) pS(L.iStem + i, SHROOM.x + CAPS[i][0], gy + 0.05 + 0.04 * CAPS[i][2], SHROOM.z + CAPS[i][1], 0.88, 0.95, 0.92, v * 0.9); // pale stems under the caps
+    pG(L.iShroomG, SHROOM.x, gy + 0.2, SHROOM.z + 0.15, 0.2, 0.75, 0.8, v * (0.07 + 0.1 * near));
+    for (let i = 0; i < 3; i++) { const q = fr(t * 0.35 + i / 3); pS(L.iSpore + i, SHROOM.x + CAPS[i][0] + 0.12 * Math.sin(q * 6 + i), gy + 0.3 + 0.9 * q, SHROOM.z + CAPS[i][1], 0.7, 1, 0.95, v * near * Math.sin(q * Math.PI) * 0.8); }
+    if (voice && near > 0.7 && cat.ok && t - pinged > 30) { pinged = t; voice.glow?.(Math.floor(t)); }
+  }
+  // ---- rare: a flying squirrel glides from the oak to the first bridge's rail ----
+  let glideRang = -1; const gp = { x: 0, y: 0, z: 0 };
+  function glide(t, f, cat, gate) {
+    const off = () => { hideS(L.iGlideS, 3); pM(L.iGlideM, 0, -200, 0, 0, 0, 0, 0); out.glide = 0; };
+    if (still) return off();
+    const k = Math.floor(t / GLIDE.every); const a = t - k * GLIDE.every - (15 + 120 * hx(k, 1051)); const tw = sm((f.rh.gold + f.rh.dawn + 0.8 * f.rh.night - 0.3) / 0.3);
+    if (hx(k, 1050) >= 0.4 || a < 0 || a > GLIDE.last || tw < 0.05 || gate.visitor <= 0 || !cat.ok || dist(cat, 0, 2) > 18) return off();
+    const A = GLIDE.from; railAt(0, 0.4, -0.15, gp); const u = Math.min(1, a / GLIDE.dur); const hold = a - GLIDE.dur; const v = tw * sm(a / 0.3) * (1 - sm((hold - 2) / 1));
+    if (v < 0.02) return off(); out.glide = v;
+    const x = A.x + (gp.x - A.x) * u; const z = A.z + (gp.z - A.z) * u; const y = A.y + (gp.y + 0.06 - A.y) * (0.75 * u + 0.25 * u * u) - 0.35 * Math.sin(Math.PI * u);
+    const dx = gp.x - A.x; const dz = gp.z - A.z; const n = Math.hypot(dx, dz); const px = -dz / n; const pz = dx / n; const sp = 0.3 * (1 - 0.6 * sm((u - 0.8) / 0.2));
+    pM(L.iGlideM, x, y, z, 0.82, 0.66, 0.5, v);
+    pS(L.iGlideS, x + px * sp, y, z + pz * sp, 0.95, 0.88, 0.78, v * 0.85); pS(L.iGlideS + 1, x - px * sp, y, z - pz * sp, 0.95, 0.88, 0.78, v * 0.85); pS(L.iGlideS + 2, x - dx / n * 0.18, y + 0.02, z - dz / n * 0.18, 0.4, 0.32, 0.26, v);
+    if (glideRang !== k) { glideRang = k; if (voice) voice.rustle?.(k); }
+  }
   // ---- the bridge eases under her: a rope's slow creak ----
   let ropeAt = 5; let ropes = 0; const q = { p: 0, d: 0, y: 0 };
   function rope(t, cat, gate) {
     if (still || !voice || !bridgeAt || !cat.ok || gate.visitor <= 0 || t < ropeAt) return;
     for (let li = 0; li < 2; li++) { bridgeAt(li, cat.x, cat.z, q); if (q.d < 0.7 && Math.abs(cat.y - q.y) < 1.2 && q.p > 0.2 && q.p < 0.85) { ropes++; ropeAt = t + 14 + 10 * hx(ropes, 1031); voice.rope?.(ropes); return; } }
   }
-  return { out, draw(t, f, gates, cat) { nap(t, f, cat); chime(t, f, cat, gates); lady(t, f, cat, gates); mouse(t, f, cat); moth(t, f); dew(t, f); star(t, f, cat, gates); wood(t, f, cat, gates); acorn(t, f, cat, gates); bluebird(t, f, cat, gates); rope(t, cat, gates); } };
+  return { out, draw(t, f, gates, cat) { nap(t, f, cat); chime(t, f, cat, gates); lady(t, f, cat, gates); mouse(t, f, cat); moth(t, f); dew(t, f); star(t, f, cat, gates); wood(t, f); acorn(t, f, cat, gates); bluebird(t, f, cat, gates); spider(t, f, cat, gates); feather(t); shrooms(t, f, cat); glide(t, f, cat, gates); rope(t, cat, gates); } };
 }
