@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 # No workflow-level concurrency: that would cancel the deploy job mid-upload.
-# Instead each pre-deploy job (gate, test shard, build) cancels its own older
+# Instead each pre-deploy job (gate, static, test shard, build) cancels its own older
 # run on the same ref, with a distinct group per job so jobs of one run never
 # queue behind each other (and each shard has its own group). Only `deploy`
 # uses the `pages` group, and it is never cancelled (GitHub's advice for Pages).
@@ -23,7 +23,7 @@ jobs:
   # this commit, the run is stale and every job below is skipped. It fails open:
   # if the lookup fails, or this is a manual run of another branch, the run goes
   # ahead as before. The newest commit always passes, so it is always tested and
-  # deployed in full. A stale run can never reach deploy (build needs test).
+  # deployed in full. A stale run can never reach deploy (build needs static and test).
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -44,12 +44,52 @@ jobs:
           fi
           echo "current=$current" >> "$GITHUB_OUTPUT"
 
+  # Cheap early checks (type-check ratchet, lint, any-ratchet), run once here
+  # rather than in `build`. A typing or lint failure stops the run before the
+  # four test shards start. Type-check ratchet: jsconfig.json and
+  # scripts/typecheck-baseline.json; it fails only if a file gets MORE errors
+  # than its baseline.
+  static:
+    needs: gate
+    if: needs.gate.outputs.current == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ci-static-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - name: Stale check (fails open)
+        id: stale
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          stale=false
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            head=$(git ls-remote "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | cut -f1) || head=""
+            if [ -n "$head" ] && [ "$head" != "$GITHUB_SHA" ]; then stale=true; echo "stale: main is $head"; fi
+          fi
+          echo "stale=$stale" >> "$GITHUB_OUTPUT"
+      - if: steps.stale.outputs.stale != 'true'
+        uses: actions/checkout@v4
+      - if: steps.stale.outputs.stale != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - if: steps.stale.outputs.stale != 'true'
+        run: npm ci
+      - if: steps.stale.outputs.stale != 'true'
+        run: npm run typecheck
+      - if: steps.stale.outputs.stale != 'true'
+        run: npm run lint
+      - if: steps.stale.outputs.stale != 'true'
+        run: npm run anycheck
+
   # The whole suite, split over four machines that run side by side. One
   # machine took about 12 minutes; a quarter each takes about a quarter of
   # that. `--shard` is vitest's own split, so the four parts together are
   # exactly `npm test`. If any part fails, nothing is built or deployed.
   test:
-    needs: gate
+    needs: [gate, static]
     if: needs.gate.outputs.current == 'true'
     runs-on: ubuntu-latest
     concurrency:
@@ -84,7 +124,7 @@ jobs:
         run: npx vitest run --shard=${{ matrix.shard }}/4
 
   build:
-    needs: test
+    needs: [static, test]
     runs-on: ubuntu-latest
     concurrency:
       group: ci-build-${{ github.ref }}
@@ -112,13 +152,6 @@ jobs:
           cache: npm
       - if: steps.stale.outputs.stale != 'true'
         run: npm ci
-      # Type-check ratchet (jsconfig.json, scripts/typecheck-baseline.json): fails only if a file gets MORE errors than its baseline.
-      - if: steps.stale.outputs.stale != 'true'
-        run: npm run typecheck
-      - if: steps.stale.outputs.stale != 'true'
-        run: npm run lint
-      - if: steps.stale.outputs.stale != 'true'
-        run: npm run anycheck
       # The family's word set is sealed in src/seriesvault.js: refuse a vault no code opens or one that is
       # older than the words it holds (needs no secret; scripts/series.mjs).
       - if: steps.stale.outputs.stale != 'true'
