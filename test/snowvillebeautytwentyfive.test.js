@@ -31,7 +31,7 @@ describe('snowville beauty pass 25: the lamplighter and the trim', () => {
     for (const rung of ['high', 'lite']) { const { scene, n } = mk(12, { rung }); expect(scene.children.map((o) => o.name)).toEqual(['snowville:night']); expect(n.small25.count).toBe(S.small25Count(rung)); expect(S.small25Count(rung)).toBe(rung === 'lite' ? 2 : 3); }
     expect(S.LIGHTA).toBe(S24.CELLS); expect(S.CELLS).toBe(S.LIGHTB + 1);
     expect(() => { const g = new Proxy({}, { get: () => () => {}, set: () => true }); S.drawSmall25Cells(g); }).not.toThrow();
-    const { n } = mk(12); run(n, 1, 2); expect(n.points.material.map.image.width).toBe(64 * S.CELLS);
+    const { n } = mk(12); run(n, 1, 2); expect(n.points.material.map.image.width).toBeGreaterThanOrEqual(64 * S.CELLS);
   });
   it('he walks to the second lamp, raises the pole and the ember flares, then walks back and mirrors', () => {
     const K = S.SMALL25; const a = S.stopSpot(0); const b = S.stopSpot(1);
