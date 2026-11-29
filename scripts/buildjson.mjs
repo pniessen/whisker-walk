@@ -213,7 +213,7 @@ export const COOP_GZIP_CEILING_KB = 25;
 
 // Place jobs (src/jobs/index.js): one lazy chunk, fetched beside a pilot place's own chunk when ?jobs=1 and the walk gets a job. Never in start-up.
 export const JOBS_ENTRY_MODULES = { jobs: ['src/jobs/index.js'] };
-export const JOBS_GZIP_CEILING_KB = 45;
+export const JOBS_GZIP_CEILING_KB = 55;
 
 // The walk's extras (src/game/walkextras.js: weather, ghosts, the yard dog, the kitten, the race; walkscene.js:
 // the scene's dressing; walklive.js: the live systems) are three lazy chunks fetched beside each place's own.

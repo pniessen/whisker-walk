@@ -73,7 +73,7 @@ function playStep(r, step) {
       break;
     }
     case 'follow': track([...step.mover.path, { x: step.mover.path.at(-1).x + 2, z: step.mover.path.at(-1).z }]); break;
-    case 'lead': track([step.mover.start, step.mover.home, { x: step.mover.home.x + 3, z: step.mover.home.z }]); break;
+    case 'lead': track([step.mover.start, ...(step.mover.way ?? []), step.mover.home, { x: step.mover.home.x + 3, z: step.mover.home.z }]); break; // (a lead that must go round water names its way)
     case 'hunt': { // the critter sits at its first spot: a stalking cat pounces on it
       const s = step.mover.spots[0];
       r.player.stalking = true; r.at(s.x, 0, s.z); r.frame(); r.session.pounceTime = 1; r.frame(); r.session.pounceTime = 0; r.player.stalking = false; break;

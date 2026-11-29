@@ -696,6 +696,13 @@ export function createClanCats(scene, area, cast, {
           c.tag.visible = op !== undefined;
           if (op !== undefined && c.tag.material) c.tag.material.opacity = op;
         }
+        // Place jobs (task 22): a cat a job has adopted (userData.jobHeld) is placed and turned by the job, which also says how fast it walks
+        // (userData.jobSpeed); this module only animates it. Never set without a job.
+        if (c.group.userData.jobHeld) {
+          const sp = c.group.userData.jobSpeed;
+          animateCat(c.group, sp ? 'follow' : 'requestPet', t, sp || 0);
+          continue;
+        }
         if (c.buddy) {
           updateBuddy(c, dt, t);
           continue;

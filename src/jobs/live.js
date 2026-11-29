@@ -129,7 +129,7 @@ function buildJob(ctx, undo) {
   let crowd = null;
   const actorCtx = { scene, people: typeof ctx.people === 'function' ? () => (crowd ??= ctx.people({ camera: ctx.camera, reducedMotion: reduced })) : ctx.people, reducedMotion: reduced, groundY };
   const tickCrowd = () => { if (crowd && ctx.camera) { try { crowd.update(); } catch (err) { ctx.note?.('job', err); } } };
-  const kctx = { session, cues, sparkle, scene, reduced, groundY, actorCtx, note: ctx.note, now: () => now, seed, saved: () => run.snapshot().state, resumed: !!ctx.saved };
+  const kctx = { session, player, cues, sparkle, scene, reduced, groundY, actorCtx, note: ctx.note, now: () => now, seed, saved: () => run.snapshot().state, resumed: !!ctx.saved };
 
   // recipe.cast: the characters that span steps (Old Salty, the mother cat), built now, before the glimpse, and alive until the ending starts.
   // An ending may adopt some (ctx.cast.adopt(who) -> the actor) and then owns them: they are freed when the ending is.

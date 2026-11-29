@@ -121,6 +121,7 @@ export function canInteract(h, c) {
   if (h.kind === 'search') return h.step.items.some((p, n) => !h.s.found.has(n) && near(p, SEARCH.FOUND));
   if (h.kind === 'repeat') return h.r.phase === 'play' && h.r.points.some((p) => near(p, REPEAT.TOUCH));
   if (h.kind === 'hunt') return !!h.moverState && near(h.moverState, 1.2);
+  if (h.step.sniff) return near(h.step.sniff.at, h.step.sniff.r ?? SEARCH.FOUND); // a step with something to sniff: the press by it is a sniff, not an ask
   return false;
 }
 
@@ -141,7 +142,8 @@ function baseEnter(k, step, i, h) {
     h.moverSpec = { ...step.mover };
     h.mover = MOVER_FACTORIES[h.moverSpec.type](h.moverSpec);
     const spec = h.moverSpec.actor ?? step.actor;
-    if (spec) h.moverActor = makeActor(k, h, spec);
+    // a mover whose actor names a member of the job's cast drives that very actor (the Woods' kitten sits in the cast from the glimpse on and is then led home)
+    if (spec) h.moverActor = (spec.who && k.cast?.actors?.get(spec.who)) || makeActor(k, h, spec);
     initMover(k, h);
   }
   applyAct(k, h, step.handoff, step);

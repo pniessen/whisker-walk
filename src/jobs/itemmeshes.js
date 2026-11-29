@@ -82,6 +82,7 @@ const BUILDERS = {
     part(g, boxGeo(0.04, 0.03, 0.002), 0xc66d24, { at: [0.0, 0.05, 0] });
   },
   mouse(g) {
+    g.scale.setScalar(1.8); // (the Woods' hunted mouse: big enough to see lying in the leaves)
     part(g, spindleGeo(0.1, 0.035, 0.035, 6), 0x9a9aa6, { at: [0.01, 0, 0] });
     part(g, boxGeo(0.012, 0.03, 0.03), 0xd98a9a, { at: [0.03, 0.03, 0.02] });
     part(g, boxGeo(0.012, 0.03, 0.03), 0xd98a9a, { at: [0.03, 0.03, -0.02] });

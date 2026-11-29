@@ -292,7 +292,7 @@ const bargeLocked = {
 
 // ---- the finish scenes ----------------------------------------------------------------------------------------------
 // A cat for a finish scene, posed by name ('follow', 'requestPet', 'sniff', 'groom') with its head aimed at a point. Step actors are gone by now.
-function poser(ctx, spec) {
+export function poser(ctx, spec) {
   const opts = { simple: true };
   if (spec.coat) opts.style = spec.coat;
   if (spec.scars) opts.scars = spec.scars;
@@ -315,7 +315,7 @@ function poser(ctx, spec) {
 }
 
 // The same, around a cat group a step already has (an adopted cast member): its own actor is no longer ticked, so this drives its pose.
-function posedActor(ctx, actor) {
+export function posedActor(ctx, actor) {
   const group = actor.group;
   let t = 0, state = 'follow', look = null;
   const w = {
@@ -328,7 +328,7 @@ function posedActor(ctx, actor) {
   };
   return w;
 }
-const castOr = (ctx, who, make) => { const a = ctx.cast?.adopt?.(who); return a ? posedActor(ctx, a) : make(); };
+export const castOr = (ctx, who, make) => { const a = ctx.cast?.adopt?.(who); return a ? posedActor(ctx, a) : make(); };
 
 // D1: Old Salty eats the sardine, purrs and gives a slow blink.
 function eatsEnding(ctx) {

@@ -276,6 +276,7 @@ export function createAdoptActor(ctx, opts = {}, k) {
       obj.position.y -= lift;
       hopT = Math.max(0, hopT - dt);
       m.step(dt);
+      obj.userData.jobSpeed = m.speedNow; // (a camp cat's own code reads it to walk or sit the cat it no longer places)
       lift = !reduced && hopT > 0 ? 0.12 * Math.sin((1 - hopT / 0.35) * Math.PI) : 0;
       obj.position.y += lift;
     },
@@ -286,6 +287,7 @@ export function createAdoptActor(ctx, opts = {}, k) {
       obj.rotation.set(was.rx, was.ry, was.rz);
       obj.visible = was.visible;
       if (was.held === undefined) delete obj.userData.jobHeld; else obj.userData.jobHeld = was.held;
+      delete obj.userData.jobSpeed;
       hold(false);
     },
   };

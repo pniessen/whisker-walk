@@ -73,21 +73,41 @@ export function followMover({ path, wake = 4.5, lag = 9, speed = 1.6, hides = []
   };
 }
 
-// state = { x, z, mode: 'follow'|'stop'|'call'|'wait', done }
-export function leadMover({ start, home, near = 2.5, far = 6, call = 10, speed = 1.8 }) {
+// state = { x, z, mode: 'follow'|'stop'|'call'|'wait', done, crumbs? }
+// `trail: true` makes the creature follow the way the cat actually walked (her footprints, one every 0.6 m) instead of cutting straight across to her, so a
+// river she crossed by a log is crossed by the log; `wet(x, z) -> true` is a place the creature will not step into (it waits, calling, until she comes back).
+export const CRUMB_EVERY = 0.6;
+const CRUMB_MAX = 400;
+export function leadMover({ start, home, near = 2.5, far = 6, call = 10, speed = 1.8, trail = false, wet = null }) {
   return {
-    init() { return { x: start.x, z: start.z, mode: 'wait', done: false }; },
+    init() { return { x: start.x, z: start.z, mode: 'wait', done: false, ...(trail ? { crumbs: [] } : {}) }; },
     step(s, cat, dt) {
       dt = Math.min(dt, MAX_DT);
       if (s.done) return { ...s };
       const n = { ...s };
       const d = dist(s.x, s.z, cat.x, cat.z);
+      if (trail) {
+        const last = s.crumbs[s.crumbs.length - 1];
+        if (!last || dist(last.x, last.z, cat.x, cat.z) >= CRUMB_EVERY) n.crumbs = [...s.crumbs, { x: cat.x, z: cat.z }].slice(-CRUMB_MAX);
+        else n.crumbs = s.crumbs;
+      }
       if (dist(s.x, s.z, home.x, home.z) <= LEAD.HOME && d <= far) { n.done = true; n.mode = 'wait'; return n; }
       if (d > call) { n.mode = 'call'; return n; }
       if (d > far) { n.mode = 'wait'; return n; }
       if (cat.running) { n.mode = 'stop'; return n; }
       if (d > near) {
-        const m = toward(s.x, s.z, cat.x, cat.z, Math.min(speed * dt, d - near));
+        // its goal: the next footprint of hers it has not reached, or her (the footprints are 0.6 m apart and always dry)
+        let goal = { x: cat.x, z: cat.z };
+        let most = Math.min(speed * dt, d - near);
+        if (trail) {
+          let i = 0;
+          while (i < n.crumbs.length - 1 && dist(s.x, s.z, n.crumbs[i].x, n.crumbs[i].z) < 0.35) i++;
+          if (n.crumbs.length && dist(s.x, s.z, n.crumbs[i].x, n.crumbs[i].z) >= 0.35) goal = n.crumbs[i];
+          if (i > 0) n.crumbs = n.crumbs.slice(i);
+          most = Math.min(speed * dt, dist(s.x, s.z, goal.x, goal.z));
+        }
+        const m = toward(s.x, s.z, goal.x, goal.z, most);
+        if (wet && wet(m.x, m.z)) { n.mode = 'call'; return n; }
         n.x = m.x; n.z = m.z; n.mode = 'follow';
       } else n.mode = 'wait';
       return n;

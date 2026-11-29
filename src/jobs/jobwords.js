@@ -9,7 +9,7 @@ export const LINES = Object.freeze({
   'job.item.sardine': 'sardine',
   'job.item.key': 'key',
   'job.item.kitten': 'kitten',
-  'job.item.mouse': 'toy mouse',
+  'job.item.mouse': 'mouse',
   'job.item.fish': 'fish',
   'job.item.sea-glass': 'piece of sea glass',
   'job.item.camera': 'camera',
@@ -27,5 +27,12 @@ export const LINES = Object.freeze({
   'reef.job.camera.finish': 'Click! The divers take her picture. What a catch!',
   'reef.job.lanterns.premise': 'The lantern corals have gone dark, and the Glow Cave is shining.',
   'reef.job.lanterns.finish': 'The lanterns light up and the whole reef celebrates!',
+  // The Woods' three jobs (src/jobs/places/woods.js). No clan or series word (nor camp): "the old cats", "a stranger", "home".
+  'woods.job.kitten.premise': 'A little kitten has wandered off, and its mother is calling.',
+  'woods.job.kitten.finish': 'Home at last! Mother licks her kitten clean.',
+  'woods.job.border.premise': 'Something smells strange on the north path, and a cat is bristling.',
+  'woods.job.border.finish': 'The stranger is gone, and the border is safe again.',
+  'woods.job.elders.premise': 'The old cats are hungry, and the brambles are full of mice.',
+  'woods.job.elders.finish': 'The old cats feast and purr. Thank you!',
 });
 

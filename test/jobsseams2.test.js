@@ -320,9 +320,9 @@ describe('item 13: ?jobdev', () => {
     expect(devRecipe('?jobs=1&jobdev=nope')).toBeNull();
     expect(devRecipe('?jobs=1')).toBeNull();
     expect(devRecipe(undefined)).toBeNull();
-    expect(planJob('woods', { search: '?jobs=1' })).toBeNull(); // a place with no recipes yet
-    expect(Object.keys(RECIPES_BY_PLACE).sort()).toEqual(['docks', 'reef']); // the dev switch never adds to the lists (Task 22 adds the Woods)
-    expect(validateJob(planJob('woods', { search: '?jobs=1&jobdev=test-search' }))).toEqual([]);
+    expect(planJob('park', { search: '?jobs=1' })).toBeNull(); // a place with no recipes
+    expect(Object.keys(RECIPES_BY_PLACE).sort()).toEqual(['docks', 'reef', 'woods']); // the dev switch never adds to the lists
+    expect(validateJob(planJob('park', { search: '?jobs=1&jobdev=test-search' }))).toEqual([]);
   });
 });
 
