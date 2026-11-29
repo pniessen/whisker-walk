@@ -90,7 +90,7 @@ export function folkCount(rung = 'high', fest = null) {
 }
 
 // ---- colours (linear: darker and bluer than they look, since the layer blends normally over bright snow) ------------------------------------------------------
-const GLOW = [1, 0.7, 0.32]; const COAT_S = [0.1, 0.24, 0.12]; const COAT_P = [0.1, 0.16, 0.42]; const SACK = [0.42, 0.28, 0.14]; const HATC = [0.07, 0.07, 0.12]; const SKIN = [0.95, 0.74, 0.58]; const WOOD = [0.38, 0.22, 0.1];
+const GLOW = [1, 0.7, 0.32]; const SPILL = [1, 0.58, 0.2]; const COAT_S = [0.1, 0.24, 0.12]; const COAT_P = [0.1, 0.16, 0.42]; const SACK = [0.42, 0.28, 0.14]; const HATC = [0.07, 0.07, 0.12]; const SKIN = [0.95, 0.74, 0.58]; const WOOD = [0.38, 0.22, 0.1];
 const COATS = [[0.62, 0.16, 0.2], [0.12, 0.45, 0.5]]; const SLED = [0.7, 0.14, 0.12]; const LOAF = [0.7, 0.42, 0.14]; const STEAMC = [0.7, 0.74, 0.86]; const POWDER = [0.55, 0.68, 0.95];
 const GREENW = [0.08, 0.36, 0.14]; const BOWS = [[0.82, 0.08, 0.1], [0.9, 0.62, 0.12], [0.1, 0.55, 0.3], [0.9, 0.9, 0.95]]; const BLUEW = [0.18, 0.4, 0.85]; const SILVER = [0.8, 0.86, 0.96]; const GOLDW = [0.9, 0.7, 0.22];
 const TREEC = [[0.9, 0.12, 0.12], [0.95, 0.7, 0.15], [0.15, 0.7, 0.3], [0.95, 0.92, 0.8], [0.2, 0.45, 0.95]]; const FLAME = [1, 0.8, 0.35]; const GLOBEC = [[0.86, 0.6, 0.12], [0.3, 0.55, 0.95], [0.95, 0.85, 0.5], [0.6, 0.8, 1]];
@@ -127,9 +127,9 @@ export function createFolk({ put, audio = null, rung = 'high', motion = true, fe
       const s = shops[i]; const k = o.shop + i * SHOP_CELLS; const sw = openSwell(i, T, morn, motion); const a = openD * sw; doorsOn += a; st.door[i] = a;
       if (motion && morn > 0.5 && !st.opened[i] && t >= FOLK.openStart + i * FOLK.openGap) { st.opened[i] = true; st.bells++; sound(t, cat, s.door[0], s.door[1], 'bell', i); }
       const puff = motion && morn > 0.5 ? Math.sin(Math.min(1, Math.max(0, (T - FOLK.openStart - i * FOLK.openGap) / 4.5)) * Math.PI) : 0;
-      put(k, POOL, s.spill[0], s.y + 0.07, s.spill[1], GLOW, 0.5 * a * (0.55 + 0.45 * day), 3.6);
-      put(k + 1, DOT, s.door[0], s.y + 0.95, s.door[1], GLOW, 0.8 * a * (0.55 + 0.45 * day), 1.6);
-      put(k + 2, DOT, s.door[0], s.y + 1.2 + 0.5 * puff, s.door[1], [1, 0.82, 0.5], 0.7 * puff * a, 0.7 + 0.8 * puff);
+      put(k, POOL, s.spill[0], s.y + 0.07, s.spill[1], SPILL, 0.72 * a * (0.6 + 0.4 * day), 4.6); // (pass 15: a deeper amber, wider and stronger, so the morning's warm light reads at the play camera; normal blending cannot blow the snow out)
+      put(k + 1, DOT, s.door[0], s.y + 0.95, s.door[1], GLOW, 0.95 * a * (0.6 + 0.4 * day), 2.1);
+      put(k + 2, DOT, s.door[0], s.y + 1.2 + 0.5 * puff, s.door[1], [1, 0.8, 0.46], 0.9 * puff * a, 0.9 + 1.0 * puff);
     }
     st.shown.doors = doorsOn;
     // ---- the baker's tray (three loaves on the window sill) and its steam

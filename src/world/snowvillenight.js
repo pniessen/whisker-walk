@@ -9,6 +9,7 @@
 //   Festival evenings (18-24 Dec, 31 Dec, 1 Jan) are RICH (every slot shows, the lanterns turn amber / rose / gold / ice, the skaters carry lanterns and stay out till 22:00, the lamplighter leaves sparkles);
 //   ordinary days are GENTLER (about two thirds of the slots, warm amber only). One atlas (CanvasTexture: dot, person, bust, star, bar), normal blending with darker, bluer tints (additive washes out on snow).
 //   PASS 13: her meow makes the chimneys puff (the smoke swells for a couple of seconds, SHARED.hear is the cue); the warm pools on the snow (lamps and lane lanterns) use a POOL cell whose lower edge fades out, so no cut shows where the sprite meets the ground.
+//   PASS 15 (snowvilletales.js, slots of this same Points, the atlas gains a snow-ball and a paw cell): sound beds that follow where she stands, a snow fort, a bird feeder, a mitten, a fox's tracks, the pond's skate-light and a shooting star on a rare night.
 //   Reduced motion = still (silhouettes at the windows, smoke fixed, lamps lit, skaters mid-glide, no tour, no twinkle). Lite = fewer slots; the bare rung's gate hides the draw and this skips its frame.
 //   Draws no random number, reads no clock (the hour arrives from the weather, time as `t`). Everything is pooled: nothing grows.
 import * as THREE from 'three';
@@ -17,6 +18,7 @@ import { SHARED } from './snowvillealive.js';
 import { owlHoot, farSleigh } from './snowvillesound.js';
 import { bareGateOn } from '../render/baregate.js';
 import { createFolk, folkCount, festOf } from './snowvillefolk.js';
+import { createTales, talesCount } from './snowvilletales.js';
 
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
@@ -80,7 +82,7 @@ let _atlas = null;
 function atlas() {
   if (_atlas) return _atlas;
   if (typeof document === 'undefined') return null;
-  const cv = document.createElement('canvas'); cv.width = 448; cv.height = 64;
+  const cv = document.createElement('canvas'); cv.width = 576; cv.height = 64;
   const g = cv.getContext('2d'); if (!g) return null;
   const blob = (cx, cy, rx, ry, a = 1) => { g.save(); g.translate(cx, cy); g.scale(rx, ry); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(0.6, `rgba(255,255,255,${a * 0.75})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
   blob(32, 32, 30, 30); // dot
@@ -91,6 +93,8 @@ function atlas() {
   blob(256 + 32, 32, 3.4, 30); // bar: a pole
   { g.save(); g.beginPath(); g.rect(320, 0, 64, 64); g.clip(); blob(320 + 32, 32, 31, 31); g.globalCompositeOperation = 'destination-out'; const fd = g.createLinearGradient(0, 11, 0, 34); fd.addColorStop(0, 'rgba(0,0,0,0)'); fd.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = fd; g.fillRect(320, 11, 64, 53); g.restore(); } // pool: a soft glow whose lower edge (where it meets the ground) fades out
   { g.strokeStyle = '#fff'; g.lineWidth = 9; g.beginPath(); g.arc(384 + 32, 32, 21, 0, TAU); g.stroke(); g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.arc(384 + 32, 32, 27, 0, TAU); g.stroke(); } // ring (pass 14): a wreath
+  { const gr = g.createRadialGradient(448 + 25, 24, 2, 448 + 32, 32, 28); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, '#eef4ff'); gr.addColorStop(1, '#9db2d6'); g.fillStyle = gr; g.beginPath(); g.arc(448 + 32, 32, 28, 0, TAU); g.fill(); } // snow ball (pass 15)
+  blob(512 + 32, 42, 15, 11); for (const [x, y] of [[-14, 18], [-5, 9], [5, 9], [14, 18]]) blob(512 + 32 + x, y + 8, 7, 8); // paw: a pad and four toes, toes up (pass 15)
   const tex = new THREE.CanvasTexture(cv); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
   _atlas = tex; return tex;
 }
@@ -101,20 +105,21 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
   const nWin = nc * (K < 0.5 ? 1 : 2); const nPuff = NIGHT.puffs[rung]; const nLamp = P.LAMPS.length; const nLum = K < 0.5 ? 6 : NIGHT.lane + NIGHT.pond; const nMoon = NIGHT.moon[rung];
   const o = {}; let N = 0; const take = (k, n) => { o[k] = N; N += n; };
   take('win', nWin); take('smoke', nc * nPuff); take('lamp', nLamp * 3); take('lum', nLum * 2); take('lighter', 8); take('skate', 2 * 9); take('moon', nMoon);
-  const fest = festOf(holidayDecor, now ?? new Date()); take('folk', folkCount(rung, fest)); // (pass 14: the town's people and the season's rhythm, slots of this same Points)
+  const talesN = talesCount(rung); const fest = festOf(holidayDecor, now ?? new Date()); take('tales', talesN); take('folk', folkCount(rung, fest)); // (pass 14: the town's people and the season's rhythm, slots of this same Points)
   const pos = new Float32Array(N * 3); const col = new Float32Array(N * 4); const scl = new Float32Array(N); const cell = new Float32Array(N);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.setAttribute('aS', new THREE.BufferAttribute(scl, 1)); geo.setAttribute('aK', new THREE.BufferAttribute(cell, 1));
   const mat = new THREE.PointsMaterial({ map: atlas(), alphaTest: 0.01, size: 1, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 1, depthWrite: false, fog: true });
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aS;\nattribute float aK;\nvarying float vK;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aS;\n\tvK = aK;');
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vK;\nvoid main() {').replace('#include <map_particle_fragment>', 'diffuseColor *= texture2D( map, vec2( ( gl_PointCoord.x + vK ) * 0.142857, 1.0 - gl_PointCoord.y ) );');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vK;\nvoid main() {').replace('#include <map_particle_fragment>', 'diffuseColor *= texture2D( map, vec2( ( gl_PointCoord.x + vK ) * 0.111111, 1.0 - gl_PointCoord.y ) );');
   };
   const pts = new THREE.Points(geo, mat); pts.name = 'snowville:night'; pts.frustumCulled = false; pts.renderOrder = 7;
   Object.assign(pts.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(pts);
   const set = (i, c, x, y, z, rgb, a, s) => { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; col[i * 4] = rgb[0]; col[i * 4 + 1] = rgb[1]; col[i * 4 + 2] = rgb[2]; col[i * 4 + 3] = a; cell[i] = c; scl[i] = a > 0.01 ? s * SZ : 0; };
 
+  const tales = createTales({ put: (i, c, x, y, z, rgb, a, sz) => set(o.tales + i, c, x, y, z, rgb, a, sz), audio, rung, motion, now, rich }); // pass 15: the sound of the town and tiny stories
   const folk = createFolk({ put: (i, c, x, y, z, rgb, a, sz) => set(o.folk + i, c, x, y, z, rgb, a, sz), audio, rung, motion, fest, now, rich });
 
   // ---- fixed places -------------------------------------------------------------------------------------------------------------------------------------
@@ -130,12 +135,12 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
 
   // ---- state -----------------------------------------------------------------------------------------------------------------------------------------------
   const st = { has: false, t0: -1, tour0: -1, hour: 12, eve: 0, night: 0, dusk: 0, skate: 0, glow: 0, nextOwl: NIGHT.owl.first, nextFar: NIGHT.far.first, owls: 0, fars: 0, lighter: { x: 0, z: 0, a: 0, pose: 2, lamp: -1, hx: 1, hz: 0, lit: new Array(nLamp).fill(0) }, silhouettes: 0, winA: new Float32Array(nWin), rich };
-  const sk = { x: 0, z: 0, hx: 1, hz: 0 }; const q = { x: 0, z: 0, hx: 0, hz: 0 }; const sc = [0, 0, 0]; const cA = [0, 0, 0];
+  const sk = { x: 0, z: 0, hx: 1, hz: 0 }; const q = { x: 0, z: 0, hx: 0, hz: 0 }; const sc = [0, 0, 0]; const cA = [0, 0, 0]; const skp = [{ x: 0, z: 0 }, { x: 0, z: 0 }];
   // a person sprite H metres tall standing at (x, y, z): the sprite's size and centre, and where the head and the neck fall
   const body = (k, x, y, z, H, rgb, a, extra) => { const S = H / 0.86; set(k, PERSON, x, y + 0.45 * S + extra, z, rgb, a, S); return S; };
 
   function step(dt, t, cat, fwd = null) {
-    if (bareGateOn()) return; // (the bottom rung draws no Points: nothing to do)
+    if (bareGateOn()) { tales.hush(); return; } // (the bottom rung draws no Points: nothing to do)
     if (!st.has) { st.has = true; st.t0 = t; }
     const T = motion ? t : 0;
     const h = weather?.state?.hour ?? 12; st.hour = h;
@@ -205,7 +210,7 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
     const cp = NIGHT.skate.on + NIGHT.skate.off; const cph = t % cp;
     const skOn = dusk * (motion ? sm((cph - 1) / 3) * (1 - sm((cph - NIGHT.skate.on) / 3)) : 1); st.skate = skOn;
     for (let who = 0; who < 2; who++) {
-      const k = o.skate + who * 9; const tt = motion ? t : who * 3 + 1; skaterAt(who, tt, sk); const y = P.snowY(sk.x, sk.z) + 0.05;
+      const k = o.skate + who * 9; const tt = motion ? t : who * 3 + 1; skaterAt(who, tt, sk); skp[who].x = sk.x; skp[who].z = sk.z; const y = P.snowY(sk.x, sk.z) + 0.05;
       const bob = motion ? 0.02 * Math.sin(T * 3 + who) : 0; const S = body(k, sk.x, y, sk.z, who ? 0.95 : 1.15, COATS[who], skOn, bob); // (the second is the smaller)
       set(k + 1, DOT, sk.x, y + 0.45 * S + 0.3 * S + bob, sk.z, SKIN, skOn, 0.2 * S); set(k + 2, DOT, sk.x, y + 0.45 * S + 0.14 * S + bob, sk.z, SCARVES[who], skOn, 0.17 * S);
       set(k + 3, DOT, sk.x + sk.hx * 0.3, y + 0.62 * S * 0.8, sk.z + sk.hz * 0.3, FLAME, rich ? skOn * 0.95 : 0, 0.2); // (a lantern in her hand on a festival evening)
@@ -218,12 +223,13 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
       set(o.moon + i, STAR, x, P.snowY(x, z) + 0.05, z, MOONC, night * 0.62 * twk, 0.7 + 0.06 * d);
     }
     const fg = folk.step({ t, cat: { x: cx, z: cz }, h, eve, night, fwd, busy: !!weather?.state?.kind }); // pass 14
-    st.glow = Math.min(0.5, (glow / (nLamp + 4)) * 0.6 + Math.min(0.2, fg));
+    const tg = tales.step({ t, cat: { x: cx, z: cz }, h, eve, night, fwd, busy: !!weather?.state?.kind, kind: weather?.state?.kind ?? null, gust: Math.min(1, (weather?.w?.bl ?? 0) + 0.25 + (motion ? 0.2 * Math.sin(t * 0.13) : 0)), skaters: skp, skOn }); // pass 15
+    st.glow = Math.min(0.5, (glow / (nLamp + 4)) * 0.6 + Math.min(0.2, fg) + Math.min(0.1, tg));
     geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = geo.attributes.aS.needsUpdate = geo.attributes.aK.needsUpdate = true;
   }
   return {
-    points: pts, step, state: st, count: N, folk, fest,
+    points: pts, step, state: st, count: N, folk, tales, fest,
     get glow() { return st.glow; },
-    dispose() { scene.remove(pts); geo.dispose(); mat.dispose(); SHARED.night = 0; },
+    dispose() { tales.dispose(); scene.remove(pts); geo.dispose(); mat.dispose(); SHARED.night = 0; },
   };
 }

@@ -3,12 +3,16 @@
 //   * ONE EVENT RULE (eventGains): at most two event effects show at full strength; priority voice > golden moment > weather event > surprise > festival; the rest ease to 30%.
 //   * pass 12: the night life (snowvillenight.js) adds its lamps and lanterns to the glow sum (at most 0.5) and its owl and far bells take voices under the same cap.
 //   * pass 14: the town's people and the snow-globe moment (snowvillefolk.js, slots of the same night Points) add up to 0.2 more to the night's glow ask (still capped at 0.5 in all); their squeal, door bell and globe chime take voices under the same cap, one soft sound at a time.
+//   * pass 15: the steady sound beds (hearth, pines; snowvilletales.js) share one ceiling, capBeds; the short sounds take chime voices as before.
 //   * (the sound cap lives in snowvillesound.js: at most four chime voices at once)
 import { SHARED } from './snowvillealive.js';
 
 export const GLOW = Object.freeze({ cap: 2.6, floor: 0.62 });
 export const EVENT_ORDER = Object.freeze(['voice', 'golden', 'weather', 'surprise', 'festival']);
 export const EASE_TO = 0.3;
+/** Pass 15: the steady sound beds (the hearth's hush, the wind in the pines) share ONE ceiling: the sum of their levels never passes BED_CAP, they ease down together (never a switch). Pure; sets out. */
+export const BED_CAP = 0.02;
+export function capBeds(asks, cap = BED_CAP, out = []) { let s = 0; for (const a of asks) s += a; const k = s > cap ? cap / s : 1; for (let i = 0; i < asks.length; i++) out[i] = asks[i] * k; return out; }
 
 /** Gains 1 or EASE_TO per event for the set of events now on (an object of booleans). Pure. */
 export function eventGains(on, out = {}) {
