@@ -82,7 +82,7 @@ const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-// LIVING_COUNT (below, after the last area's slots) is the sum of: 9 of pass 45 (a woodpecker on the birdhouse pole; the fawn's body, legs and spots redrawn with 9 more dots in its 24);     15 of pass 44 (a spotted fawn on the south lawn);     16 of pass 41 (a fox cub, 12; four more dots on the sleeping bat);     21 of pass 40 (a sparrow dust-bathing on the south lawn, a bat roosting under the shed eave);     15 of pass 39 (a rare grass snake slithering across the south lawn; the mantis moved to the lavender with two more dots);    8 of pass 38 (a praying mantis on the tomato cane);    29 of pass 37 (gardener's gloves with a mouse in the cuff, a dragonfly perching on the seed packet stick);    21 of pass 36 (wing arcs for the hummingbird, a chrysalis that splits and lets out a butterfly, a chick at the birdhouse door);   16 of pass 35 (rare hummingbird at the lavender, a pond skater on the fountain);    24 of pass 34 (cricket 1.5x with legs and feelers, hedgehog with spines and snout, a newt by the fountain);   24 of pass 33 (rare hedgehog drinking at the fountain, cricket chirping on a stone);   18 of pass 32 (rare kingfisher dives at the fountain, fireflies rise from the lawn at dusk);  15 of pass 31 (skep and toad redrawn, grasshopper on the lawn);  46 of pass 30 (bee skep with streaming bees, rare toad under the can, rare robin's nest with a chick);  97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
+// LIVING_COUNT (below, after the last area's slots) is the sum of: 26 of pass 46 (a rare peacock fanning its train on the south lawn; the fawn's body dots 1.2x and lighter);     9 of pass 45 (a woodpecker on the birdhouse pole; the fawn's body, legs and spots redrawn with 9 more dots in its 24);     15 of pass 44 (a spotted fawn on the south lawn);     16 of pass 41 (a fox cub, 12; four more dots on the sleeping bat);     21 of pass 40 (a sparrow dust-bathing on the south lawn, a bat roosting under the shed eave);     15 of pass 39 (a rare grass snake slithering across the south lawn; the mantis moved to the lavender with two more dots);    8 of pass 38 (a praying mantis on the tomato cane);    29 of pass 37 (gardener's gloves with a mouse in the cuff, a dragonfly perching on the seed packet stick);    21 of pass 36 (wing arcs for the hummingbird, a chrysalis that splits and lets out a butterfly, a chick at the birdhouse door);   16 of pass 35 (rare hummingbird at the lavender, a pond skater on the fountain);    24 of pass 34 (cricket 1.5x with legs and feelers, hedgehog with spines and snout, a newt by the fountain);   24 of pass 33 (rare hedgehog drinking at the fountain, cricket chirping on a stone);   18 of pass 32 (rare kingfisher dives at the fountain, fireflies rise from the lawn at dusk);  15 of pass 31 (skep and toad redrawn, grasshopper on the lawn);  46 of pass 30 (bee skep with streaming bees, rare toad under the can, rare robin's nest with a chick);  97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
 export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3, ROLL_LIZARD = 0.3, ROLL_TORTOISE = 0.3, ROLL_GNOME = 0.3, ROLL_ROBIN = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
@@ -317,7 +317,9 @@ export const MAGPIE_AT = HERON_END, MAGPIE_DOTS = 12, MAGPIE_END = MAGPIE_AT + M
 export const FAWN_AT = MAGPIE_END, FAWN_DOTS = 24, FAWN_END = FAWN_AT + FAWN_DOTS, ROLL_FAWN = 0.2;
 // pass 45: a rare woodpecker clings to the birdhouse pole by day, climbs it in hops and drums with a red-capped head (a tiny tick per burst); gone when she is close or in rain
 export const WOODP_AT = FAWN_END, WOODP_DOTS = 9, WOODP_END = WOODP_AT + WOODP_DOTS, ROLL_WOODP = 0.2;
-export const LIVING_COUNT = WOODP_END;
+// pass 46: a rare peacock walks onto the south lawn's east end by day, stands, raises a fan of eyespot-tipped feathers, shivers it and lowers it again; gone when she is close or in rain
+export const PEA_AT = WOODP_END, PEA_DOTS = 26, PEA_END = PEA_AT + PEA_DOTS, ROLL_PEA = 0.2;
+export const LIVING_COUNT = PEA_END;
 export const MAGPIE = Object.freeze({ x: P.SHED.x - 1.3, z: P.SHED.z - 1.9, y: P.SHED.roof + 0.1, cycle: 36, land: 2.5, hop: 9, pick: 10.5, up: 12, fly: 14, gone: 16.5, reach: 1.0, scare: 3.6 });
 /** the magpie: x/y/z offsets from its stand, head 0 (up) to 1 (down at the bead), cock (head tilt), bob (tail), carry 0/1 (bead in the beak), bead 0..1 (the bead on the roof), vis; still: standing, bead at its feet */
 export function magpieAt(clock, still = false) {
@@ -350,6 +352,15 @@ export function heronAt(clock, still = false) {
 }
 export const FOX = Object.freeze({ x0: 11.4, x1: 17.4, z: 28.4, stop: 14.6, cycle: 40, come: 5, sniff: 12, look: 15.5, go: 21, scare: 4.5 });
 /** the woodpecker on the birdhouse pole: a 0..1 fade, h its height up the pole (hops), tap a 0..1 head-forward drum, burst the 3 s window's number (a tick sounds once per window); still: clinging mid-pole */
+export const PEA = Object.freeze({ x0: 34, x1: 23, stop: 29, z: 27.6, cycle: 46, come: 6, up: 10, down: 25, go: 30, walk: 8, scare: 3.8 });
+/** the peacock: x along the lawn (it faces west), fan 0 (train trailing) to 1 (raised), shiver 0/1 while the fan stands, step a 0..1 stride cycle (0 when still), a 0..1 fade at the lawn's ends; still: standing with the fan up */
+export function peaAt(clock, still = false) {
+  const c = PEA;
+  if (still) return { x: c.stop, fan: 1, shiver: 0, step: 0, a: 1 };
+  const t = ((clock % c.cycle) + c.cycle) % c.cycle, x = t < c.go ? c.x0 + 1.5 + (c.stop - c.x0 - 1.5) * sst(t / c.come) : c.stop + (c.x1 - 1.5 - c.stop) * sst((t - c.go) / c.walk);
+  const fan = sst((t - c.up) / 2.5) * (1 - sst((t - c.down) / 2.5));
+  return { x, fan, shiver: fan > 0.98 ? 1 : 0, step: t < c.come || (t > c.go && t < c.go + c.walk) ? (t * 1.7) % 1 : 0, a: sst((c.x0 + 1.5 - x) / 1.5) * sst((x - (c.x1 - 1.5)) / 1.5) };
+}
 export const WOODP = Object.freeze({ cycle: 42, from: 5, to: 31, win: 3, drum: 1.3, scare: 3.2, zOff: 0.42, xOff: -0.34 });
 export function woodpAt(clock, still = false) {
   const c = WOODP;
@@ -608,10 +619,10 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const snakeOn = roll('snake', 67, ROLL_SNAKE);
   const dustOn = roll('dust', 68, ROLL_DUST);
   const roostOn = roll('roost', 69, ROLL_ROOST), foxOn = roll('fox', 70, ROLL_FOX), heronOn = roll('heron', 71, ROLL_HERON), magpieOn = roll('magpie', 72, ROLL_MAGPIE), fawnOn = roll('fawn', 73, ROLL_FAWN);
-  const mantisOn = roll('mantis', 66, ROLL_MANTIS), woodpOn = roll('woodp', 74, ROLL_WOODP);
+  const mantisOn = roll('mantis', 66, ROLL_MANTIS), woodpOn = roll('woodp', 74, ROLL_WOODP), peaOn = roll('peacock', 75, ROLL_PEA);
   const perchOn = roll('perch', 65, ROLL_PERCH);
   const kingOn = roll('king', 60, ROLL_KING);
-  Object.assign(st, { woodp: woodpOn, wpBurst: -1, fawn: fawnOn, magpie: magpieOn, heron: heronOn, fox: foxOn, dust: dustOn, roost: roostOn, snake: snakeOn, mantis: mantisOn, gloves: gloveOn, perch: perchOn, emerge: emergeOn, wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn, king: kingOn, sip: sipOn, hummer: hummerOn });
+  Object.assign(st, { peacock: peaOn, woodp: woodpOn, wpBurst: -1, fawn: fawnOn, magpie: magpieOn, heron: heronOn, fox: foxOn, dust: dustOn, roost: roostOn, snake: snakeOn, mantis: mantisOn, gloves: gloveOn, perch: perchOn, emerge: emergeOn, wren: wrenOn, star: starOn, balloon: balloonOn, wflee: 0, race: raceOn, tabby: tabbyOn, beetle: beetleOn, pellet: pelletOn, hoglets: hogletsOn, fledge: fledgeOn, duck: duckOn, worm: wormOn, nibble: nibbleOn, swallow: swallowOn, rainbow: rainbowOn, pad: padOn, squirrel: squirrelOn, sqCycle: -1, sqFlee: 0, bats: batsOn, rabbit: rabbitOn, rbCycle: -1, rbFlee: 0, toad: toadOn, nest: nestOn, king: kingOn, sip: sipOn, hummer: hummerOn });
   const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
@@ -1796,9 +1807,9 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
       const F = FAWN, fa = fawnAt(clock, still), a = 0.97 * fa.a, wet = !still && rain > 0.3, near = !still && cat ? Math.hypot(cat.x - F.stop, cat.z - F.z) < F.scare : false;
       if (!(fawnOn && (still || (day && !wet)) && !near) || a < 0.05) { for (let q = 0; q < FAWN_DOTS; q++) hide(j++); }
       else {
-        const m = 0.85, x = fa.x, z = F.z, T = [0.78, 0.5, 0.26], D = [0.55, 0.34, 0.18], C = [1, 0.96, 0.86], hx = 0.5 + 0.1 * fa.head, hy = 0.36 + 0.5 * fa.head, st4 = Math.sin(fa.step * TAU) * 0.1;
+        const m = 0.85, x = fa.x, z = F.z, T = [0.78, 0.5, 0.26], D = [0.55, 0.34, 0.18], B2 = [0.86, 0.62, 0.38], C = [1, 0.96, 0.86], hx = 0.5 + 0.1 * fa.head, hy = 0.36 + 0.5 * fa.head, st4 = Math.sin(fa.step * TAU) * 0.1;
         const pt = (dx, y, dz, c, sz) => put(j++, x + dx * m, y * m, z + dz * m, c, a, sz); // a dot in the fawn's own frame: forward, up, toward the viewer; m scales its frame
-        pt(0, 0.7, 0, T, 0.85); // the body's middle
+        pt(0, 0.7, 0, B2, 1.02); // the body's middle
         pt(-0.2, 0.9, -0.2, [1, 1, 0.92], 0.26); pt(0.15, 0.88, -0.2, [1, 1, 0.92], 0.22); // the pale spots on its back
         pt((0.35 + hx) / 2, (0.78 + hy) / 2 + 0.04, -0.05, T, 0.42); // the neck, long and slim
         pt(hx, hy, -0.1, T, 0.55); pt(hx + 0.18, hy - 0.07, -0.1, C, 0.28); pt(hx + 0.29, hy - 0.06, -0.12, ink, 0.12); // the head, the pale muzzle, the nose
@@ -1806,7 +1817,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         if (lite) hide(j++); else pt(hx + 0.1, hy + 0.08, -0.25, ink, 0.11); // an eye
         pt(-0.5, 0.78 + 0.16 * fa.wag, 0, [1, 0.98, 0.94], 0.42); // the white tail, flagging
         for (const [lx, lz, c] of [[0.34 + st4, -0.2, T], [-0.34 - st4, -0.2, T], [0.34 - st4, 0.1, D], [-0.34 + st4, 0.1, D]]) pt(lx, 0.42, lz, c, 0.3); // four slim legs, the far pair darker (pass 45: the upper halves)
-        pt(-0.3, 0.68, 0, T, 0.75); pt(0.3, 0.7, 0, T, 0.75); pt(-0.55, 0.74, 0, T, 0.5); pt(0.52, 0.78, 0, T, 0.5); // pass 45: the body is a five-dot ellipse, deep in the middle and tapering to rump and shoulder
+        pt(-0.3, 0.68, 0, B2, 0.9); pt(0.3, 0.7, 0, B2, 0.9); pt(-0.55, 0.74, 0, B2, 0.6); pt(0.52, 0.78, 0, B2, 0.6); // pass 45: the body is a five-dot ellipse, deep in the middle and tapering to rump and shoulder
         pt(0.02, 0.9, -0.2, [1, 1, 0.92], 0.2); // a third white spot
         for (const [lx, lz] of [[0.34 + st4 * 1.6, -0.2], [-0.34 - st4 * 1.6, -0.2], [0.34 - st4 * 1.6, 0.1], [-0.34 + st4 * 1.6, 0.1]]) pt(lx, 0.14, lz, D, 0.2); // the long lower legs and dark hooves
       }
@@ -1825,6 +1836,26 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         if (!still && wa.burst >= 0 && wa.burst !== st.wpBurst) {
           st.wpBurst = wa.burst;
           try { if (audio && typeof audio === 'object' && audio.isMuted?.() === false && voiceFree(audio, 0.4)) audio.tick?.(0.7); } catch { /* sound is optional */ }
+        }
+      }
+    }
+    // ---- pass 46: a rare peacock on the south lawn's east end by day (not in rain or with her close): walks in facing west, stands, raises a fan of eyespot-tipped feathers, shivers it, lowers it and walks off (reduced motion: standing, fan up)
+    {
+      const Q = PEA, pe = peaAt(clock, still), a = 0.97 * pe.a, wet = !still && rain > 0.3, near = !still && cat ? Math.hypot(cat.x - Q.stop, cat.z - Q.z) < Q.scare : false;
+      if (!(peaOn && (still || (day && !wet)) && !near) || a < 0.05) { for (let q = 0; q < PEA_DOTS; q++) hide(j++); }
+      else {
+        const k = pe.fan, bob = 0.025 * Math.abs(Math.sin(pe.step * TAU)), sh = pe.shiver ? 0.025 * Math.sin(clock * 29) : 0, bx = pe.x, bz = Q.z, BL = [0.12, 0.28, 0.72], NK = [0.1, 0.4, 0.85];
+        const pb = (dx, y, dz, c, sz) => put(j++, bx - dx - 0.6, y + bob, bz + dz, c, a, sz); // a dot in the bird's frame (it stands just west of the fan's centre, so its head clears the feathers): forward (west), up, toward the viewer
+        pb(0, 0.36, 0, BL, 0.75); pb(0.24, 0.62, -0.02, NK, 0.26); pb(0.3, 0.8, -0.04, NK, 0.2); pb(0.28, 0.93, -0.04, [0.3, 0.5, 0.9], 0.1); // the body, the long neck, the head, the crest
+        if (lite) hide(j++); else pb(0.34, 0.82, -0.1, ink, 0.07); // an eye
+        pb(0.06, 0.1, -0.02, [0.6, 0.55, 0.5], 0.1); pb(-0.06, 0.1, -0.02, [0.6, 0.55, 0.5], 0.1); // the legs
+        const rings = [[9, 0.95, [0.1, 0.6, 0.64], 0.62], [6, 0.64, [0.74, 0.6, 0.18], 0.8], [4, 0.33, [0.22, 0.56, 0.26], 0.8]]; // outer eyespot tips, the bronze middle, the green heart
+        let i = 0;
+        for (const [n, r, c, sz] of rings) for (let q = 0; q < n; q++, i++) {
+          const ang = (q / (n - 1) - 0.5) * 2.9 + (pe.shiver ? 0.02 * Math.sin(clock * 31 + i) : 0), rr = r + sh;
+          const ux = Math.sin(ang) * rr, uy = 0.62 + Math.cos(ang) * rr, uz = 0.24; // raised: an arc behind the body
+          const dx = 0.35 + 0.075 * i + r * 0.25, dy = 0.1 + 0.08 * (1 - i / 19), dz = 0.04 * (q - n / 2); // lowered: a train trailing east on the grass
+          put(j++, bx + ux * k + dx * (1 - k), uy * k + dy * (1 - k) + bob, bz + uz * k + dz * (1 - k), c, a, sz * (0.8 + 0.2 * k));
         }
       }
     }
