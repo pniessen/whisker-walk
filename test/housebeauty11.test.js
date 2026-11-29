@@ -39,7 +39,7 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 10, 21], [12, 2026, 11, 24], [22, 
 
   it('the slots: every festival fits the fixed slots of every rung; the tree is a fir with lights, the menorah lights one more each night, the string is 22 bulbs', () => {
     expect(stringSlots('christmas').length).toBe(22); expect(treeSlots().length).toBeLessThanOrEqual(36); expect(menorahSlots(1).length).toBe(19);
-    const flames = (n) => menorahSlots(n).filter((s) => s.size === 0.38 && s.g > 0).length;
+    const flames = (n) => menorahSlots(n).filter((s) => s.size === 0.78 && s.g > 0).length;
     expect([1, 2, 5, 8].map(flames)).toEqual([2, 3, 6, 9]); expect(flames(0)).toBe(2); expect(flames(12)).toBe(9); // the shamash is always lit
     for (const rung of ['high', 'low', 'lite']) for (const kind of ['christmas', 'hanukkah', 'both', 'winter', 'harvest']) {
       const fest = { kind, christmas: kind === 'christmas' || kind === 'both', hanukkah: kind === 'hanukkah' || kind === 'both', night: 3 };
@@ -70,7 +70,7 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 10, 21], [12, 2026, 11, 24], [22, 
 
   it('the voice\'s points draw the fixed slots (one pooled Points, same arrays), none when nothing is lit', () => {
     const { voice, f } = mk({}); f.update(0, parlour);
-    expect(voice.points.geometry.attributes.position.count).toBe(VX.n.high + VX.fixed.high);
+    expect(voice.points.geometry.attributes.position.count).toBe(VX.n.high + VX.fixed.high + VX.wonder.high);
     voice.update(0.1, parlour, null, null); expect(voice.points.visible).toBe(true);
     const off = mk({ fest: null }); off.f.update(0, parlour); off.night.night = 0; off.f.update(0.1, parlour); off.voice.update(0.1, parlour, null, null); expect(off.voice.points.visible).toBe(false);
     voice.dispose();
