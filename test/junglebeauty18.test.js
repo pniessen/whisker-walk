@@ -78,7 +78,7 @@ describe('the file, the polish and the shared note', () => {
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
   });
   it('the ants\' leaves are drawn bigger and greener', () => {
-    const src = readFileSync('src/world/junglebeauty17.js', 'utf8'); expect(src).toMatch(/an\.z, 0\.8, a, cell\.leaf/); expect(src).toMatch(/0x4fae2c/);
+    const src = readFileSync('src/world/junglebeauty17.js', 'utf8'); expect(src).toMatch(/an\.z, 1\.7, a, cell\.carry/); expect(src).toMatch(/0x4fae2c/);
   });
   it('passes 14-17 share one note and one sound gate', () => {
     expect(readFileSync('src/world/junglebeauty14.js', 'utf8')).toMatch(/export function note\(/);
