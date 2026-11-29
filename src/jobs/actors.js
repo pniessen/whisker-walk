@@ -107,7 +107,7 @@ export function createCatActor(ctx, { breed = 'tabby', coat, scale = 1, at, yaw 
         // gentle: the back arches and she steps forward a little; no sound
         shooT = Math.max(0, shooT - dt);
         poseName = 'arch';
-        const f = (SHOO_STEP / SHOO) * dt, y = group.rotation.y;
+        const f = reduced ? 0 : (SHOO_STEP / SHOO) * dt, y = group.rotation.y; // no lunge under reduced motion: the arch alone
         group.position.x -= Math.sin(y) * f; group.position.z -= Math.cos(y) * f;
       } else m.step(callT > 0 ? 0 : dt);
       const speed = shooT > 0 ? 0 : m.speedNow;
@@ -201,6 +201,7 @@ export function createCritterActor(ctx, { type = 'mouse', at, yaw = 0 } = {}) {
   const m = makeMotion(ctx, group, at);
   attach(ctx, group);
   let t = 0, hopT = 0, callT = 0, look = null, disposed = false;
+  const reduced = !!ctx?.reducedMotion; // no bob, hop or call lift: the critter only walks and turns
   const actor = {
     group, type, voice: CRITTER_VOICE[type] ?? 'squeak',
     lookAt(p) { look = p ? { x: p.x, z: p.z } : null; if (look) m.faceTo(look.x, look.z); },
@@ -217,9 +218,9 @@ export function createCritterActor(ctx, { type = 'mouse', at, yaw = 0 } = {}) {
       m.step(dt);
       const gy = group.position.y;
       // a moving critter scurries (a quick low bob); a hop is a small arc
-      const bob = m.speedNow > 0 ? 0.015 * Math.abs(Math.sin(t * 18)) : 0;
-      const hop = hopT > 0 ? 0.12 * Math.sin((1 - hopT / 0.35) * Math.PI) : 0;
-      const call = callT > 0 ? 0.02 * Math.abs(Math.sin(t * 14)) : 0;
+      const bob = !reduced && m.speedNow > 0 ? 0.015 * Math.abs(Math.sin(t * 18)) : 0;
+      const hop = !reduced && hopT > 0 ? 0.12 * Math.sin((1 - hopT / 0.35) * Math.PI) : 0;
+      const call = !reduced && callT > 0 ? 0.02 * Math.abs(Math.sin(t * 14)) : 0;
       group.userData.lift = bob + hop + call;
       group.children.forEach((c) => { c.userData.baseY ??= c.position.y; c.position.y = c.userData.baseY + group.userData.lift; });
       group.position.y = gy;

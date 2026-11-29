@@ -135,3 +135,31 @@ describe('createCritterActor', () => {
     for (const type of ['mouse', 'rat', 'seagull']) { const a = createCritterActor({}, { type }); console.log(`critter ${type} triangles`, tris(a.group)); a.dispose(); }
   });
 });
+
+describe('reduced motion (place jobs Task 19)', () => {
+  const lift = (reducedMotion, act) => {
+    const a = createCritterActor({ reducedMotion }, { type: 'mouse', at: { x: 0, z: 0 } });
+    let max = 0;
+    if (act) a.act(act);
+    a.walkTo({ x: 5, z: 0 }, 1.5);
+    for (let i = 0; i < 20; i++) { a.update(0.02); max = Math.max(max, a.group.userData.lift ?? 0); }
+    a.dispose();
+    return max;
+  };
+  it('a critter\'s bob, hop and call lift are gated', () => {
+    expect(lift(false, 'hop')).toBeGreaterThan(0);
+    expect(lift(true, 'hop')).toBe(0);
+    expect(lift(true, 'call')).toBe(0);
+  });
+  it('a cat\'s shoo is an arch without the step forward', () => {
+    const run = (reducedMotion) => {
+      const a = createCatActor({ reducedMotion }, { at: { x: 0, z: 0 } });
+      a.act('shoo'); for (let i = 0; i < 40; i++) a.update(0.02);
+      const d = Math.hypot(a.group.position.x, a.group.position.z);
+      a.dispose();
+      return d;
+    };
+    expect(run(false)).toBeGreaterThan(0.1);
+    expect(run(true)).toBe(0);
+  });
+});
