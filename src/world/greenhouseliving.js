@@ -7,6 +7,10 @@
 //   * THE GLASS: beads of water gather on the Palm House's south wall and slide down in the rain (a few at dawn dew too);
 //   * SURPRISES, by the walk's hash (rare): a sunflower seed in the kitchen bed's corner springs up and opens when she comes near (a soft chime,
 //     once a walk, only on the walk's own audio and only while unmuted); a mouse peeks from the pot stack at dusk and ducks when she comes close.
+// PASS 16 adds: a bee that visits the kitchen bed's marigolds by day (and the sunflower's open head); thistledown drifting across the lawn on a dry
+// bright day; a caterpillar inching along the bed's board; and, rare by the walk's hash, a sparrow that lands on the fountain's rim, drinks, and
+// flies off (a small peep when it lands, only on the walk's own audio, unmuted, under the voice ceiling; it flies off early if she comes close).
+// Pass 15's two nits: the seedlings now sit on the soil, and the sunflower stands forward in the bed's front corner, taller and bigger.
 // Reduced motion: ONE still picture at every hour and date (seedlings half grown with the tomato, dragonfly hovering, snail resting, beads in
 // place, sunflower open, mouse peeking). Lite: fewer beads and no wing shimmer. The bare rung hides the Points (render/baregate.js).
 // Pure functions of the walk's seconds, the hour handed in and the hash of the walk (no random number, no clock of its own).
@@ -14,19 +18,26 @@
 import { hash01 } from './warehouselook.js';
 import { GH_STORY_SALT } from './greenhousestory.js';
 import * as P from './greenhouseplan.js';
+import { voiceFree } from './greenhousebudget.js';
 
 const SALT = GH_STORY_SALT + 150;
 const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export const LIVING_COUNT = 60;
-export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3;
+export const LIVING_COUNT = 83; // 60 of pass 15 (one spare) and 23 of pass 16
+export const SOIL = 0.18; // the kitchen bed's earth: its top
+export const ROLL_SUNFLOWER = 0.3, ROLL_MOUSE = 0.3, ROLL_SPARROW = 0.3;
 export const GROW_SECS = 150; // the seedlings take this long to reach full height
-export const SUNFLOWER = Object.freeze({ x: P.KITCHEN_BED.x + 1.7, z: P.KITCHEN_BED.z - 0.75, near: 5.5 });
+export const SUNFLOWER = Object.freeze({ x: P.KITCHEN_BED.x + 1.7, z: P.KITCHEN_BED.z - 0.88, near: 5.5 });
 export const SNAIL = Object.freeze({ x0: 17.4, x1: 19.4, z: 17.4, speed: 0.012 });
 export const FLY_AT = Object.freeze({ x: P.FOUNTAIN.x, z: P.FOUNTAIN.z, r: 4.6 });
 export const MOUSE_AT = Object.freeze({ x: P.POT_STACKS[0].x - 0.55, z: P.POT_STACKS[0].z + 0.1, h: P.POT_STACKS[0].h, scare: 3.4 });
+export const BED_FLOWERS = 8; // the back row of marigolds and zinnias along the board (greenhouseparts.js kitchenBed)
+export const flowerAt = (i) => ({ x: P.KITCHEN_BED.x - P.KITCHEN_BED.w / 2 + 0.3 + i * ((P.KITCHEN_BED.w - 0.6) / (BED_FLOWERS - 1)), z: P.KITCHEN_BED.z - P.KITCHEN_BED.d / 2 + 0.3, y: 0.52 });
+export const CATERPILLAR = Object.freeze({ x0: P.KITCHEN_BED.x - 1.7, x1: P.KITCHEN_BED.x - 0.3, z: P.KITCHEN_BED.z - P.KITCHEN_BED.d / 2, y: 0.33, speed: 0.012 });
+export const DOWN_SEEDS = 6, DOWN_AT = Object.freeze({ x0: 21, x1: 31, z0: 5, z1: 9 });
+export const SPARROW = Object.freeze({ cycle: 45, land: 2.5, leave: 13, gone: 15.5, rim: 2.5, y: 0.74, scare: 2.8 });
 export const GLASS = Object.freeze({ z: P.PALM_HOUSE.z1 + 0.12, x0: P.PALM_HOUSE.x0 + 1.5, x1: P.PALM_HOUSE.x1 - 1.5, gap: 2.2, top: 3.2, bottom: 0.7 });
 
 /** how grown the seedlings are after `clock` seconds (0.25..1; reduced motion: a still, half-grown picture) */
@@ -41,6 +52,27 @@ export function flyAt(clock) {
 /** where the snail is after `clock` seconds (it creeps along and starts over) */
 export const snailX = (clock, still = false) => { const L = SNAIL.x1 - SNAIL.x0; return SNAIL.x0 + (still ? 0.55 * L : (clock * SNAIL.speed) % L); };
 /** how much water shows on the glass: rain, or the dew of the first hours (still: a constant little) */
+/** the bee's place at `clock`: it rests on one flower, then hums to another picked by hash (a pure function of the clock) */
+export function beeAt(clock, still = false) {
+  if (still) { const f = flowerAt(3); return { x: f.x, y: f.y + 0.08, z: f.z - 0.05 }; }
+  const t = clock / 5, n = Math.floor(t), fr = t - n, pick = (k) => Math.floor(hash01(k, 21, SALT) * BED_FLOWERS) % BED_FLOWERS;
+  const a = flowerAt(pick(n)), b = flowerAt(pick(n + 1)), m = sst((fr - 0.7) / 0.3);
+  return { x: a.x + (b.x - a.x) * m, y: a.y + 0.08 + (b.y - a.y) * m + 0.12 * Math.sin(Math.PI * m) + 0.015 * Math.sin(clock * 7), z: a.z + (b.z - a.z) * m - 0.05 + 0.02 * Math.sin(clock * 5) };
+}
+/** one seed of thistledown: where it floats and how visible (it drifts east on a faint breeze, rises and falls, fades at both ends of its drift) */
+export function downAt(i, clock, still = false) {
+  const h = hash01(i, 22, SALT), h2 = hash01(i, 23, SALT), u = still ? 0.15 + 0.14 * i : (clock * (0.018 + 0.01 * h) + h) % 1, W = DOWN_AT.x1 - DOWN_AT.x0;
+  return { x: DOWN_AT.x0 + W * u, y: 0.9 + 0.9 * h2 + (still ? 0 : 0.25 * Math.sin(clock * 0.7 + i * 2.1)), z: DOWN_AT.z0 + (DOWN_AT.z1 - DOWN_AT.z0) * hash01(i, 24, SALT) + (still ? 0 : 0.35 * Math.sin(clock * 0.45 + i)), a: still ? 0.8 : Math.sin(Math.PI * u) ** 0.6 };
+}
+/** the sparrow's visit at `clock`: which phase it is in (0 away, 1 arriving, 2 perched, 3 leaving) and how far into it (still: perched) */
+export function sparrowPhase(clock, still = false) {
+  if (still) return { cycle: 0, ph: 2, k: 0.5, t: 5 };
+  const c = Math.floor(clock / SPARROW.cycle), t = clock - c * SPARROW.cycle, S = SPARROW;
+  if (t < S.land) return { cycle: c, ph: 1, k: t / S.land, t };
+  if (t < S.leave) return { cycle: c, ph: 2, k: (t - S.land) / (S.leave - S.land), t };
+  if (t < S.gone) return { cycle: c, ph: 3, k: (t - S.leave) / (S.gone - S.leave), t };
+  return { cycle: c, ph: 0, k: 0, t };
+}
 export function glassWet(rain, hour, still = false) {
   if (still) return 0.7;
   const h = Number.isFinite(hour) ? ((hour % 24) + 24) % 24 : 12;
@@ -48,10 +80,11 @@ export function glassWet(rain, hour, still = false) {
 }
 
 export function createLiving({ reducedMotion = false, lite = false, hour = 12, dusk = false, visits = 0, audio = null, force = null } = {}) {
+  const sparrowOn = force && force.sparrow !== undefined && force.sparrow !== null ? !!force.sparrow : hash01(visits, 19, SALT) < ROLL_SPARROW;
   const sunOn = force && force.sunflower !== undefined && force.sunflower !== null ? !!force.sunflower : hash01(visits, 17, SALT) < ROLL_SUNFLOWER;
   const mouseOn = force && force.mouse !== undefined && force.mouse !== null ? !!force.mouse : hash01(visits, 18, SALT) < ROLL_MOUSE;
-  const st = { bloom: 0, chimed: false, duck: 0, grow: 0, wet: 0, sunflower: sunOn, mouse: mouseOn };
-  const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.82, 0.15], BROWN = [0.4, 0.25, 0.12];
+  const st = { bloom: 0, chimed: false, duck: 0, grow: 0, wet: 0, sparrow: sparrowOn, flee: 0, cycle: -1, peeped: false, sunflower: sunOn, mouse: mouseOn };
+  const STEM = [0.2, 0.55, 0.2], LEAF = [0.35, 0.78, 0.3], TOM = [0.95, 0.2, 0.15], SUN = [1, 0.72, 0.05], BROWN = [0.4, 0.25, 0.12];
   const FLY = [0.1, 0.55, 0.8], WING = [0.85, 0.97, 1], SHELL = [0.72, 0.5, 0.3], BODY = [0.85, 0.8, 0.6], SLIME = [0.9, 0.95, 1];
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
   const ink = [0.08, 0.06, 0.06];
@@ -64,12 +97,12 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     const g = growthAt(clock, still); st.grow = g;
     P.SPROUT_SPOTS.forEach(([x, z], i) => {
       const k = 0.85 + 0.15 * hash01(i, 1, SALT), gi = clamp01(g * k), sway = still ? 0 : 0.03 * Math.sin(clock * 1.1 + i * 1.7);
-      put(j++, x + sway * 0.5, 0.4 + 0.1 * gi, z, STEM, 0.97, 0.12 + 0.07 * gi);
-      put(j++, x + sway, 0.44 + 0.2 * gi, z, LEAF, 0.97, 0.16 + 0.24 * gi);
+      put(j++, x + sway * 0.5, SOIL + 0.06 + 0.08 * gi, z, STEM, 0.97, 0.12 + 0.07 * gi); // seated on the soil
+      put(j++, x + sway, SOIL + 0.1 + 0.16 * gi, z, LEAF, 0.97, 0.16 + 0.24 * gi);
     });
     {
       const [x, z] = P.SPROUT_SPOTS[2], ripe = still ? 1 : sst((g - 0.82) / 0.18);
-      if (ripe > 0.02) put(j++, x + 0.12, 0.5 + 0.1 * g, z + 0.12, TOM, 0.97 * ripe, 0.16 + 0.14 * ripe); else hide(j++);
+      if (ripe > 0.02) put(j++, x + 0.12, SOIL + 0.14 + 0.1 * g, z + 0.12, TOM, 0.97 * ripe, 0.16 + 0.14 * ripe); else hide(j++);
     }
     // ---- the rare sunflower in the bed's corner
     const sx = SUNFLOWER.x, sz = SUNFLOWER.z, near = cat ? Math.hypot(cat.x - sx, cat.z - sz) : 1e9;
@@ -82,14 +115,14 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
         if (want && bloom > 0.5 && !st.chimed) { st.chimed = true; try { if (audio && typeof audio === 'object' && audio.isMuted?.() === false) audio.chime?.(); } catch { /* sound is optional */ } }
       }
     }
-    const sa = sunOn ? Math.max(0.35, bloom) : 0, sh = 0.3 + 0.5 * sa; // the green shoot is always up; the head rises and opens
-    for (let k = 0; k < 5; k++, j++) { if (!sunOn) { hide(j); continue; } put(j, sx + (still ? 0 : 0.02 * Math.sin(clock * 0.9 + k)), 0.47 + sh * (k + 1) / 5, sz, STEM, 0.97, 0.2 + 0.02 * k); }
+    const sa = sunOn ? Math.max(0.35, bloom) : 0, sh = 0.55 + 0.7 * sa; // the green shoot is always up; the head rises and opens
+    for (let k = 0; k < 5; k++, j++) { if (!sunOn) { hide(j); continue; } put(j, sx + (still ? 0 : 0.02 * Math.sin(clock * 0.9 + k)), SOIL + 0.1 + sh * (k + 1) / 5, sz, STEM, 0.97, 0.26 + 0.03 * k); }
     for (let k = 0; k < 6; k++, j++) {
       if (!sunOn) { hide(j); continue; }
-      const a = (k / 6) * TAU, r = 0.1 + 0.3 * bloom;
-      put(j, sx + Math.cos(a) * r, 0.47 + sh * 0.5 + 0.0, sz + Math.sin(a) * r * 0.3 + 0.02, SUN, 0.97 * Math.min(1, 0.3 + bloom), 0.34 + 0.4 * bloom);
+      const a = (k / 6) * TAU, r = 0.12 + 0.4 * bloom;
+      put(j, sx + Math.cos(a) * r, SOIL + 0.1 + sh, sz + Math.sin(a) * r * 0.3 - 0.02, SUN, 0.97 * Math.min(1, 0.3 + bloom), 0.5 + 0.55 * bloom);
     }
-    if (sunOn) put(j, sx, 0.47 + sh * 0.5, sz + 0.05, BROWN, 0.97, 0.3 + 0.25 * bloom); else hide(j); j++;
+    if (sunOn) put(j, sx, SOIL + 0.1 + sh, sz - 0.04, BROWN, 0.97, 0.4 + 0.3 * bloom); else hide(j); j++;
     // ---- the dragonfly over the fountain (by day; reduced motion: one still hover)
     {
       const on = still || flyDay(hour, dusk);
@@ -136,6 +169,67 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
       const a = 0.97 * (peek > 0.05 ? 1 : 0);
       put(j++, x, y, z, MOUSEC, a, 0.42); put(j++, x - 0.1, y + 0.2, z, EAR, a, 0.2); put(j++, x + 0.1, y + 0.2, z, EAR, a, 0.2);
       put(j++, x - 0.06, y + 0.04, z - 0.14, ink, a, 0.1); put(j++, x + 0.06, y + 0.04, z - 0.14, ink, a, 0.1);
+    }
+    const day = still || flyDay(hour, dusk);
+    // ---- pass 16: the bee at the marigolds (by day), and at the sunflower's open head
+    {
+      const b = beeAt(clock, still), buzz = still ? 0.8 : 0.55 + 0.45 * Math.sin(clock * 45);
+      if (!day) for (let q = 0; q < 4; q++) hide(j++);
+      else {
+        put(j++, b.x, b.y, b.z, [0.98, 0.78, 0.1], 0.97, 0.2); put(j++, b.x + 0.07, b.y, b.z, ink, 0.97, 0.13);
+        for (let s2 = -1; s2 <= 1; s2 += 2) { if (!lite) put(j++, b.x - 0.02, b.y + 0.07, b.z + 0.07 * s2, WING, 0.7 * buzz, 0.2); else hide(j++); }
+      }
+      const open = sunOn && day && bloom > 0.6;
+      if (!open) for (let q = 0; q < 3; q++) hide(j++);
+      else {
+        const a = still ? 0.8 : clock * 1.4, cx = sx + Math.cos(a) * 0.45 * bloom, cy = SOIL + 0.1 + sh + 0.22 + (still ? 0 : 0.05 * Math.sin(clock * 6)), cz = sz - 0.12 + Math.sin(a) * 0.1;
+        put(j++, cx, cy, cz, [0.98, 0.78, 0.1], 0.97, 0.17);
+        for (let s2 = -1; s2 <= 1; s2 += 2) { if (!lite) put(j++, cx, cy + 0.06, cz + 0.06 * s2, WING, 0.7 * buzz, 0.17); else hide(j++); }
+      }
+    }
+    // ---- pass 16: thistledown drifting on a dry bright day (reduced motion: the same few seeds, still)
+    {
+      const on = day && (still || rain < 0.1), nd = lite ? 3 : DOWN_SEEDS;
+      for (let i = 0; i < DOWN_SEEDS; i++, j++) {
+        if (!on || i >= nd) { hide(j); continue; }
+        const d = downAt(i, clock, still); put(j, d.x, d.y, d.z, [1, 0.99, 0.95], 0.8 * d.a, 0.17);
+      }
+    }
+    // ---- pass 16: a caterpillar inching along the bed's board (humps travel down its five segments)
+    {
+      const C = CATERPILLAR, L = C.x1 - C.x0, hx = C.x0 + (still ? 0.5 * L : (clock * C.speed) % L);
+      for (let q = 0; q < 5; q++, j++) {
+        if (!day) { hide(j); continue; }
+        const hump = still ? 0.5 : 0.5 + 0.5 * Math.sin(clock * 2.4 - q * 0.9);
+        put(j, hx - q * (0.07 + 0.025 * hump), C.y + 0.04 * hump * (q > 0 ? 1 : 0.3), C.z, q === 0 ? [0.3, 0.5, 0.15] : [0.55, 0.82, 0.25], 0.97, q === 0 ? 0.13 : 0.15);
+      }
+    }
+    // ---- pass 16: the rare sparrow at the fountain's rim: arrives, drinks (dips its head), flies off; flees early if she comes close
+    {
+      const sp = sparrowPhase(clock, still), S = SPARROW;
+      const a0 = 0.35 * Math.PI + 0.5 * hash01(sp.cycle, 25, SALT), ix = Math.cos(a0), iz = Math.sin(a0);
+      const px = FLY_AT.x + ix * S.rim, pz = FLY_AT.z + iz * S.rim, cat2 = cat ? Math.hypot(cat.x - px, cat.z - pz) : 1e9;
+      if (sp.cycle !== st.cycle) { st.cycle = sp.cycle; st.peeped = false; st.flee = 0; }
+      if (!still && sp.ph === 2) st.flee += ((cat2 < S.scare ? 1 : 0) - st.flee) * Math.min(1, dt * 3);
+      const on = sparrowOn && day && sp.ph > 0, ours = Math.max(0, 1 - 1.6 * st.flee);
+      if (!on || ours < 0.02) for (let q = 0; q < 6; q++) hide(j++);
+      else {
+        let lift = 0, out = 0;
+        if (sp.ph === 1) { const e = 1 - sst(sp.k); out = 6 * e; lift = 2.2 * e; } else if (sp.ph === 3) { const e = sst(sp.k); out = 6 * e; lift = 2.4 * e; } else lift = 1.6 * st.flee;
+        const fl = sp.ph === 2 ? 0 : 1, bx = px - ix * out * 0.9 + iz * out * 0.4 * fl, bz = pz - iz * out * 0.9 - ix * out * 0.4 * fl, by = S.y + 0.04 + lift;
+        const peck = sp.ph === 2 && !still ? Math.max(0, Math.sin(sp.t * 2.4)) ** 3 : 0, hop = sp.ph === 2 && !still ? 0.025 * Math.abs(Math.sin(sp.t * 4.8)) : 0;
+        const al = 0.97 * ours, flap = fl && !still ? 0.1 * Math.sin(clock * 40) : 0;
+        put(j++, bx, by + hop, bz, [0.62, 0.45, 0.28], al, 0.4);                                         // body
+        put(j++, bx - ix * 0.14, by + hop + 0.1 - 0.1 * peck, bz - iz * 0.14, [0.42, 0.3, 0.2], al, 0.26);  // head (toward the water)
+        put(j++, bx - ix * 0.26, by + hop + 0.09 - 0.14 * peck, bz - iz * 0.26, [0.95, 0.7, 0.2], al, 0.1); // beak
+        put(j++, bx + ix * 0.2, by + hop - 0.02 + (fl ? 0.04 : 0), bz + iz * 0.2, [0.4, 0.3, 0.22], al, 0.15); // tail
+        put(j++, bx - ix * 0.19 - iz * 0.05, by + hop + 0.13 - 0.1 * peck, bz - iz * 0.19 + ix * 0.05, ink, al, 0.05); // eye
+        put(j++, bx + iz * 0.02, by + hop + 0.04 + flap + (fl ? 0.1 : 0), bz - ix * 0.02, [0.3, 0.2, 0.12], al, fl ? 0.3 : 0.2); // wing
+        if (sp.ph === 1 && sp.k > 0.85 && !st.peeped && !still) {
+          st.peeped = true;
+          try { if (audio && typeof audio === 'object' && audio.isMuted?.() === false && voiceFree(audio, 0.6)) audio.peep?.(0.8); } catch { /* sound is optional */ }
+        }
+      }
     }
     for (; j < j0 + LIVING_COUNT; j++) hide(j);
     return j - j0;
