@@ -31,7 +31,7 @@ describe('the paper plane', () => {
     expect(b.x).toBeGreaterThan(a.x); expect(c.x).toBeCloseTo(P.x1, 5); expect(c.y).toBe(0); expect(c.air).toBe(0); expect(a.air).toBe(1);
     expect(a.y).toBeGreaterThan(b.y); expect(b.y).toBeGreaterThan(0);
     for (let t = 1.2; t < P.land; t += 0.4) { const p = L.planeAt(t); expect(p.x).toBeGreaterThanOrEqual(P.x0 - 0.01); expect(p.x).toBeLessThanOrEqual(P.x1 + 0.01); expect(p.y).toBeGreaterThanOrEqual(-0.01); expect(Math.abs(p.z - P.z)).toBeLessThan(0.6); }
-    const w = S(4), nose = at(w, 0), tail = at(w, 2), wl = at(w, 3), wr = at(w, 4);
+    const w = S(4), nose = at(w, 0), tail = at(w, 1), wl = at(w, 2), wr = at(w, 3);
     expect(nose[0]).toBeGreaterThan(tail[0]); expect(wl[2]).toBeGreaterThan(wr[2]); expect(shown(w, ...UA)).toBe(8); expect(at(w, 7)[3]).toBeGreaterThan(0.2);
   });
   it('rests, then fades, and is gone until the next throw', () => {

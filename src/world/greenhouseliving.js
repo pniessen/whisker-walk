@@ -81,6 +81,8 @@ const SALT = GH_STORY_SALT + 150;
 const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const md = (a, m) => ((a % m) + m) % m;
+const hr24 = (h) => (Number.isFinite(h) ? md(h, 24) : 12);
 
 // LIVING_COUNT (below, after the last area's slots) is the sum of: 8 of pass 53 (a rare paper plane thrown across the south lawn);     8 of pass 52 (a rare chain of four soap bubbles floating up off the fountain);     8 of pass 51 (a rare paper boat drifting round the fountain basin) and 3 more for the dove (eye ring, two grey wing tips; 14 in all);     11 of pass 50 (a rare white dove on the west court lamp);     7 of pass 49 (a goldfish circling the fountain basin);     16 of pass 48 (a rare hen leading three chicks across the south lawn);     26 of pass 46 (a rare peacock fanning its train on the south lawn; the fawn's body dots 1.2x and lighter);     9 of pass 45 (a woodpecker on the birdhouse pole; the fawn's body, legs and spots redrawn with 9 more dots in its 24);     15 of pass 44 (a spotted fawn on the south lawn);     16 of pass 41 (a fox cub, 12; four more dots on the sleeping bat);     21 of pass 40 (a sparrow dust-bathing on the south lawn, a bat roosting under the shed eave);     15 of pass 39 (a rare grass snake slithering across the south lawn; the mantis moved to the lavender with two more dots);    8 of pass 38 (a praying mantis on the tomato cane);    29 of pass 37 (gardener's gloves with a mouse in the cuff, a dragonfly perching on the seed packet stick);    21 of pass 36 (wing arcs for the hummingbird, a chrysalis that splits and lets out a butterfly, a chick at the birdhouse door);   16 of pass 35 (rare hummingbird at the lavender, a pond skater on the fountain);    24 of pass 34 (cricket 1.5x with legs and feelers, hedgehog with spines and snout, a newt by the fountain);   24 of pass 33 (rare hedgehog drinking at the fountain, cricket chirping on a stone);   18 of pass 32 (rare kingfisher dives at the fountain, fireflies rise from the lawn at dusk);  15 of pass 31 (skep and toad redrawn, grasshopper on the lawn);  46 of pass 30 (bee skep with streaming bees, rare toad under the can, rare robin's nest with a chick);  97 of pass 29 (spider spinning a web, rare bat stream from the shed roof, rare rabbit at the clover); 30 of pass 28 (frog on a lily pad in the fountain replacing the cane ladybirds, mouse redrawn with 4 more, rare squirrel, lavender + bumblebee); 42 of pass 27 (ladybirds on the cane, pumpkin vine, rare packet mouse, rare swallowtail, waggle dance, rare can rainbow); 32 of pass 26 (fledglings redrawn with 12 dots for 6, tomato cane of 6, rare wind-up duck, rare robin pulling a worm); 42 of pass 25 (basket blossoms, firefly jars, rare hoglets, rare fledglings); 71 of pass 24 (frost ferns redrawn with 72 dots for 18, moths at the court lamps, rare dung beetle, rare owl pellet on the shed roof);  43 of pass 23 (seed packet, rare snail race, rare tabby in the seed tray, frost ferns on the glass on a cold winter morning); 28 of pass 22 (bat redrawn with 10, birdhouse + rare wren, shooting star, rare balloon); 32 of pass 21 (scarecrow, crow, bat); 60 of pass 15 (one spare), 23 of pass 16, 17 of pass 17, 64 of pass 18 and 43 of pass 19 (the gnome redrawn: 9 more) and 33 of pass 20 (hedgehog, pinwheel, mole hill)
 export const SOIL = 0.18; // the kitchen bed's earth: its top
@@ -149,14 +151,14 @@ export const ROLL_DUCK = 0.3, ROLL_WORMER = 0.3;
 /** the wind-up duck at `clock`: how far along its walk (0..1), its speed (0..1: full, slowing, stopped), its key's turn (radians) and how visible it is (fades when the cycle starts over) */
 export function duckAt(clock, still = false) {
   if (still) return { u: 0.5, v: 0, key: 0.6, a: 1 };
-  const D = DUCK, t = ((clock % D.cycle) + D.cycle) % D.cycle, tw = D.wind - D.walk;
+  const D = DUCK, t = md(clock, D.cycle), tw = D.wind - D.walk;
   const dist = t < D.walk ? t : t < D.wind ? D.walk + (t - D.walk) * (1 - (t - D.walk) / (2 * tw)) : D.walk + tw / 2, v = t < D.walk ? 1 : t < D.wind ? 1 - (t - D.walk) / tw : 0;
   return { u: dist / (D.walk + tw / 2), v, key: dist * 1.7, a: Math.min(1, t / 1, (D.cycle - t) / 1.5) };
 }
 /** the worm-pulling robin at `clock`: whether it is there, how hard it pulls (0..1), how far the worm is swallowed (0..1); still: mid-pull */
 export function wormerAt(clock, still = false) {
   if (still) return { on: true, pull: 0.7, gulp: 0, hop: 0 };
-  const W = WORMER, t = ((clock % W.cycle) + W.cycle) % W.cycle;
+  const W = WORMER, t = md(clock, W.cycle);
   if (t < W.in || t >= W.gone) return { on: false, pull: 0, gulp: 0, hop: 0 };
   return { on: true, pull: t < W.pull0 ? 0 : t < W.pull1 ? sst((t - W.pull0) / (W.pull1 - W.pull0)) : t < W.swallow ? 1 - sst((t - W.pull1) / (W.swallow - W.pull1)) : 0, gulp: sst((t - W.pull1 - 1) / (W.swallow - W.pull1 - 0.5)), hop: t < W.pull0 ? Math.max(0, Math.sin((t - W.in) * 5)) * (t < W.in + 1.3 ? 1 : 0) : 0 };
 }
@@ -175,7 +177,7 @@ export const wingsAt = (clock, still = false) => (still ? 0.8 : 0.55 + 0.45 * Ma
 /** how bright the can's rainbow is at `clock` (fades in, holds, fades out, then waits; still: shown) */
 export function rainbowAt(clock, still = false) {
   if (still) return 1;
-  const R = RAINBOW, t = ((clock % R.cycle) + R.cycle) % R.cycle;
+  const R = RAINBOW, t = md(clock, R.cycle);
   return t < R.in ? sst(t / R.in) : t < R.hold ? 1 : t < R.out ? 1 - sst((t - R.hold) / (R.out - R.hold)) : 0;
 }
 // pass 28: a frog on a lily pad in the fountain's basin, a squirrel burying an acorn on the lawn, a lavender clump with a bumblebee
@@ -209,7 +211,7 @@ export const ROLL_BATS = 0.3, ROLL_RABBIT = 0.3;
 /** how far the web is spun at `clock`: spokes 0..1 (one by one), rings 0..1 (round and round), fade 1..0 (still: finished) */
 export function spinAt(clock, still = false) {
   if (still) return { spokes: 1, rings: 1, fade: 1, p: 0.85 };
-  const p = (((clock % SPIN.cycle) + SPIN.cycle) % SPIN.cycle) / SPIN.cycle;
+  const p = (md(clock, SPIN.cycle)) / SPIN.cycle;
   return { spokes: clamp01(p / 0.3), rings: clamp01((p - 0.3) / 0.45), fade: p < 0.88 ? 1 : 1 - sst((p - 0.88) / 0.12), p };
 }
 /** where web ring dot `q` of `n` is: the spiral winds in from the rim; returns (dx, dy) from the hub */
@@ -238,7 +240,7 @@ export const HOPPER = Object.freeze({ x: 18.6, z: 27.4, dx: 1.9, dz: -0.7, cycle
 /** the grasshopper: u 0..1 how far from its first spot to its second, h the leap's height, crouch 0..1 before a leap, dir +1 facing the second spot, feel 0..1 the feelers' twitch; still: sitting at the first spot */
 export function hopperAt(clock, still = false) {
   if (still) return { u: 0, h: 0, crouch: 0, dir: 1, feel: 0.5, t: 0 };
-  const H = HOPPER, t = ((clock % H.cycle) + H.cycle) % H.cycle, half = H.cycle / 2, tl = t % half, there = t >= half, k = clamp01((tl - (half - H.leap)) / H.leap), leaping = tl >= half - H.leap;
+  const H = HOPPER, t = md(clock, H.cycle), half = H.cycle / 2, tl = t % half, there = t >= half, k = clamp01((tl - (half - H.leap)) / H.leap), leaping = tl >= half - H.leap;
   const u = leaping ? (there ? 1 - sst(k) : sst(k)) : there ? 1 : 0;
   return { u, h: leaping ? Math.sin(Math.PI * k) : 0, crouch: !leaping && tl > half - H.leap - 0.4 ? sst((tl - (half - H.leap - 0.4)) / 0.4) : 0, dir: leaping ? (there ? -1 : 1) : there ? -1 : 1, feel: 0.5 + 0.5 * Math.sin(t * 4.5), t };
 }
@@ -248,13 +250,13 @@ export const ROLL_KING = 0.3;
 /** the kingfisher: o 0..1 how far out over the water, dy its height change, fish 0..1 (in its beak), splash 0..1, gulp 0..1 (swallowing), wing 0..1 spread; still: perched */
 export function kingAt(clock, still = false) {
   if (still) return { cycle: 0, o: 0, dy: 0, fish: 0, splash: 0, gulp: 0, wing: 0, turn: 0 };
-  const K = KING, c = Math.floor(clock / K.cycle), t = ((clock % K.cycle) + K.cycle) % K.cycle - K.dive, out = t >= 0 && t < 0.7, back = t >= 1.5 && t < 2.2;
+  const K = KING, c = Math.floor(clock / K.cycle), t = md(clock, K.cycle) - K.dive, out = t >= 0 && t < 0.7, back = t >= 1.5 && t < 2.2;
   const o = out ? sst(t / 0.7) : t >= 0.7 && t < 1.5 ? 1 : back ? 1 - sst((t - 1.5) / 0.7) : 0;
   return { cycle: c, o, dy: (out || back) ? -0.28 * Math.sin(Math.PI * (out ? t / 0.7 : 1 - (t - 1.5) / 0.7) * 0.5) : t >= 0.7 && t < 1.5 ? -0.28 : 0, fish: t >= 1.2 && t < 3.2 ? 1 : 0, splash: t >= 0.7 && t < 1.5 ? Math.sin(Math.PI * (t - 0.7) / 0.8) : 0, gulp: t >= 2.6 && t < 3.2 ? (t - 2.6) / 0.6 : 0, wing: out || back ? 1 : 0, turn: Math.sin(clock * 0.9) };
 }
 /** firefly `i`: rises from its own spot on the lawn, blinking; u 0..1 the rise; still: part way up */
 export function fireflyAt(i, clock, still = false) {
-  const T = 6 + 1.1 * i, u = still ? 0.35 + 0.1 * i : (((clock / T + i * 0.29) % 1) + 1) % 1, a = i * 1.7 + 0.4;
+  const T = 6 + 1.1 * i, u = still ? 0.35 + 0.1 * i : md(clock / T + i * 0.29, 1), a = i * 1.7 + 0.4;
   return { x: 3 + 3.2 * i + 0.5 * Math.sin(a + (still ? 0 : clock * 0.4)), y: 0.25 + 1.4 * u, z: 25.2 + 1.1 * (i % 3) + 0.4 * Math.cos(a + (still ? 0 : clock * 0.3)), al: Math.sin(Math.PI * u) * (still ? 0.8 : 0.55 + 0.45 * Math.sin(clock * 3.1 + i * 2)) };
 }
 // pass 33: a rare hedgehog drinking at the fountain's west wall; a cricket chirping on a stone on the south lawn
@@ -264,13 +266,13 @@ export const ROLL_SIP = 0.3;
 /** the hedgehog's lapping: dip 0..1 (head down at the spill), drop 0..1 (a drop falling from the rim, then 1 at the spill with ring 0..1 spreading); still: head down, no drop */
 export function sipAt(clock, still = false) {
   if (still) return { dip: 1, drop: 0, ring: 0 };
-  const lap = Math.max(0, Math.sin(clock * 2.6)), c = ((clock % 5) + 5) % 5, f = c < 0.8 ? c / 0.8 : 0;
+  const lap = Math.max(0, Math.sin(clock * 2.6)), c = md(clock, 5), f = c < 0.8 ? c / 0.8 : 0;
   return { dip: lap * lap * 0.8 + 0.2, drop: f, ring: c >= 0.8 && c < 1.8 ? (c - 0.8) : 0 };
 }
 /** the cricket's chirp: s 0..1 how loud (pulses in bursts of three), feel -1..1 feeler sway; still: mid-chirp */
 export function cricketAt(clock, still = false) {
   if (still) return { s: 1, feel: 0 };
-  const C = CRICKET, ph = ((clock % C.burst) + C.burst) % C.burst;
+  const C = CRICKET, ph = md(clock, C.burst);
   return { s: ph < C.len ? Math.abs(Math.sin(Math.PI * ph / (C.len / 3))) : 0, feel: Math.sin(clock * 3.3) };
 }
 // pass 34: a newt on the damp stones east of the fountain by day
@@ -278,7 +280,7 @@ export const NEWT = Object.freeze({ x: P.FOUNTAIN.x + 3.5, z: P.FOUNTAIN.z - 2.2
 /** the newt's walk: u 0..1 along its stones, dir +1/-1 (which way it faces), head 0..1 (lifted to look), sw -1..1 tail swish, step 0..1 leg swing; still: mid-way, head up, tail straight */
 export function newtAt(clock, still = false) {
   if (still) return { u: 0.5, dir: 1, head: 1, sw: 0, step: 0.5 };
-  const c = ((clock % NEWT.cycle) + NEWT.cycle) % NEWT.cycle, fw = c < 4, bk = c >= 10 && c < 14, mv = fw || bk, p = fw ? sst(c / 4) : bk ? 1 - sst((c - 10) / 4) : c < 10 ? 1 : 0;
+  const c = md(clock, NEWT.cycle), fw = c < 4, bk = c >= 10 && c < 14, mv = fw || bk, p = fw ? sst(c / 4) : bk ? 1 - sst((c - 10) / 4) : c < 10 ? 1 : 0;
   return { u: p, dir: c >= 10 && c < 20 ? -1 : 1, head: mv ? 0 : sst(Math.min(1, ((c % 10) - 4) / 0.8)) * (1 - 0.3 * Math.abs(Math.sin(clock * 0.7))), sw: Math.sin(clock * (mv ? 5 : 1.6)) * (mv ? 1 : 0.5), step: mv ? 0.5 + 0.5 * Math.sin(clock * 7) : 0.5 };
 }
 // pass 35: a rare hummingbird at the lavender by day; a pond skater on the fountain's basin by day. Their slots follow pass 34's (named, so later tests need no literals)
@@ -337,7 +339,7 @@ export const MAGPIE = Object.freeze({ x: P.SHED.x - 1.3, z: P.SHED.z - 1.9, y: P
 export function magpieAt(clock, still = false) {
   const c = MAGPIE;
   if (still) return { x: 0, y: 0, head: 0, cock: 0, bob: 0, carry: 0, bead: 1, vis: 1 };
-  const t = ((clock % c.cycle) + c.cycle) % c.cycle, l = 1 - sst(t / c.land), hk = sst((t - c.hop) / 1.4), f = sst((t - c.fly) / (c.gone - c.fly));
+  const t = md(clock, c.cycle), l = 1 - sst(t / c.land), hk = sst((t - c.hop) / 1.4), f = sst((t - c.fly) / (c.gone - c.fly));
   const hopY = t > c.hop && t < c.pick ? 0.14 * Math.abs(Math.sin((t - c.hop) * 3.4)) : 0;
   const head = t < c.pick ? 0 : t < c.up ? sst((t - c.pick) / 0.5) * (1 - sst((t - c.up + 0.7) / 0.7)) : 0;
   return { x: -3.2 * l + c.reach * hk + 5 * f, y: 1.3 * l + hopY + 2.2 * f, head, cock: t > c.land && t < c.hop ? Math.sin(t * 2.1) : 0, bob: t > c.land && t < c.fly ? Math.sin(t * 3.3) : 0,
@@ -348,7 +350,7 @@ export const FAWN = Object.freeze({ x0: 5.5, x1: 17.5, z: 27.2, stop: 11.5, cycl
 export function fawnAt(clock, still = false) {
   const c = FAWN;
   if (still) return { x: c.stop, head: 1, step: 0, ear: 0, wag: 0, a: 1 };
-  const t = ((clock % c.cycle) + c.cycle) % c.cycle, k = sst(t / c.come), g = sst((t - c.up) / (c.go - c.up)), walking = t < c.come || (t > c.up && t < c.go);
+  const t = md(clock, c.cycle), k = sst(t / c.come), g = sst((t - c.up) / (c.go - c.up)), walking = t < c.come || (t > c.up && t < c.go);
   const x = t < c.up ? c.x0 - 1.5 + (c.stop - c.x0 + 1.5) * k : c.stop + (c.x1 + 1.5 - c.stop) * g;
   const head = t < c.come ? 1 : t < c.graze ? 0.1 + 0.1 * Math.sin(t * 2.3) : t < c.up ? sst((t - c.graze) / 1.2) : 1;
   return { x, head, step: walking ? (t * 2.6) % 1 : 0, ear: t > c.graze && t < c.up + 2 ? Math.sin(t * 11) : 0, wag: t > c.graze + 1 && t < c.up ? Math.sin(t * 8) : 0, a: sst((x - (c.x0 - 1.5)) / 1.5) * sst((c.x1 + 1.5 - x) / 1.5) };
@@ -356,7 +358,7 @@ export function fawnAt(clock, still = false) {
 export const HERON = Object.freeze({ cycle: 34, strike: 9, down: 0.5, hold: 1.1, up: 1.1, gulp: 3, scare: 3.4, dz: 2.5 });
 /** the heron's neck: s 0 (standing tall) to 1 (head down at the water), fish 0/1 (a fish in the beak), gulp 0..1 (swallowing), turn (head sway); still: standing tall */
 export function heronAt(clock, still = false) {
-  const c = HERON, n = Math.floor(clock / c.cycle), t = ((clock % c.cycle) + c.cycle) % c.cycle - c.strike;
+  const c = HERON, n = Math.floor(clock / c.cycle), t = md(clock, c.cycle) - c.strike;
   if (still) return { s: 0, fish: 0, gulp: 0, turn: 0 };
   const e1 = c.down, e2 = e1 + c.hold, e3 = e2 + c.up, s = t < 0 ? 0 : t < e1 ? sst(t / e1) : t < e2 ? 1 : t < e3 ? 1 - sst((t - e2) / c.up) : 0;
   const fish = n % 2 === 0 && t >= e2 && t < e3 + c.gulp ? 1 : 0;
@@ -369,7 +371,7 @@ export const PEA = Object.freeze({ x0: 34, x1: 23, stop: 29, z: 27.6, cycle: 46,
 export function peaAt(clock, still = false) {
   const c = PEA;
   if (still) return { x: c.stop, fan: 1, shiver: 0, step: 0, a: 1 };
-  const t = ((clock % c.cycle) + c.cycle) % c.cycle, x = t < c.go ? c.x0 + 1.5 + (c.stop - c.x0 - 1.5) * sst(t / c.come) : c.stop + (c.x1 - 1.5 - c.stop) * sst((t - c.go) / c.walk);
+  const t = md(clock, c.cycle), x = t < c.go ? c.x0 + 1.5 + (c.stop - c.x0 - 1.5) * sst(t / c.come) : c.stop + (c.x1 - 1.5 - c.stop) * sst((t - c.go) / c.walk);
   const fan = sst((t - c.up) / 2.5) * (1 - sst((t - c.down) / 2.5));
   return { x, fan, shiver: fan > 0.98 ? 1 : 0, step: t < c.come || (t > c.go && t < c.go + c.walk) ? (t * 1.7) % 1 : 0, a: sst((c.x0 + 1.5 - x) / 1.5) * sst((x - (c.x1 - 1.5)) / 1.5) };
 }
@@ -378,14 +380,14 @@ export const HEN = Object.freeze({ x0: 21.5, x1: 8.5, stop: 15.5, z: 29.5, cycle
 export function henAt(clock, still = false) {
   const c = HEN;
   if (still) return { x: c.stop, peck: 0, win: 0, step: 0, a: 1 };
-  const t = ((clock % c.cycle) + c.cycle) % c.cycle, walking = t < c.come || (t > c.go && t < c.go + c.walk), win = t > c.peck && t < c.go - 0.5 ? 1 : 0;
+  const t = md(clock, c.cycle), walking = t < c.come || (t > c.go && t < c.go + c.walk), win = t > c.peck && t < c.go - 0.5 ? 1 : 0;
   const x = t < c.go ? c.x0 + (c.stop - c.x0) * sst(t / c.come) : c.stop + (c.x1 - c.stop) * sst((t - c.go) / c.walk);
   return { x, peck: win ? Math.pow(Math.max(0, Math.sin(t * 4.4)), 2) : 0, win, step: walking ? (t * 1.9) % 1 : 0, a: sst(t / 0.8) * (1 - sst((t - c.go - c.walk + 0.8) / 0.8)) };
 }
 export const FISH = Object.freeze({ x: P.FOUNTAIN.x, z: P.FOUNTAIN.z, r: 1.75, y: 0.66, spin: 0.3, cycle: 14, rise: 9, up: 1.4, ring: 3.2 });
 /** the goldfish: x, z its place, d the way it faces, wag -1..1 the tail's sideways flick, rise 0..1 how far it has come to the surface, ring 0..1 how far the ring it leaves has spread (0 none); still: gliding, tail straight, no ring */
 export function fishAt(clock, still = false) {
-  const c = FISH, a = still ? 2.6 : 0.4 + clock * c.spin, t = still ? 0 : ((clock % c.cycle) + c.cycle) % c.cycle, u = clamp01((t - c.rise) / c.up);
+  const c = FISH, a = still ? 2.6 : 0.4 + clock * c.spin, t = still ? 0 : md(clock, c.cycle), u = clamp01((t - c.rise) / c.up);
   return { x: c.x + c.r * Math.cos(a), z: c.z + c.r * Math.sin(a), d: a + Math.PI / 2, wag: still ? 0 : Math.sin(clock * 7) * (1 - 0.7 * sst(u * 3)), rise: Math.sin(Math.PI * u), ring: t > c.rise + c.up / 2 ? clamp01((t - c.rise - c.up / 2) / c.ring) : 0 };
 }
 export const DOVE = Object.freeze({ x: P.COURT_LAMPS[0].x, z: P.COURT_LAMPS[0].z, y: 2.7, cycle: 32, land: 3, fluff: 10, go: 15, away: 18, scare: 3 });
@@ -393,7 +395,7 @@ export const DOVE = Object.freeze({ x: P.COURT_LAMPS[0].x, z: P.COURT_LAMPS[0].z
 export function doveAt(clock, still = false) {
   const c = DOVE;
   if (still) return { dx: 0, dy: 0, dz: 0, flap: 0, bob: 0, fan: 0, vis: 1 };
-  const t = ((clock % c.cycle) + c.cycle) % c.cycle, k = t < c.land ? 1 - sst(t / c.land) : t > c.go ? sst((t - c.go) / (c.away - c.go)) : 0, flying = t < c.land || (t > c.go && t < c.away), out = t > c.go ? 1 : -1;
+  const t = md(clock, c.cycle), k = t < c.land ? 1 - sst(t / c.land) : t > c.go ? sst((t - c.go) / (c.away - c.go)) : 0, flying = t < c.land || (t > c.go && t < c.away), out = t > c.go ? 1 : -1;
   return { dx: out * 7 * k * k, dy: 2.2 * k * (1 - 0.4 * k), dz: -3.5 * k * k, flap: flying ? 0.5 + 0.5 * Math.sin(t * 22) : 0, bob: t > c.land + 0.5 && t < c.go - 0.5 ? Math.pow(Math.max(0, Math.sin(t * 2.6)), 3) : 0, fan: t > c.fluff && t < c.fluff + 2 ? Math.sin(Math.PI * (t - c.fluff) / 2) : 0, vis: t < c.away ? 1 : 0 };
 }
 export const BOAT = Object.freeze({ x: P.FOUNTAIN.x, z: P.FOUNTAIN.z, r: 2.5, y: 0.66, spin: 0.12 });
@@ -405,7 +407,7 @@ export function boatAt(clock, still = false) {
 export const BUBBLE = Object.freeze({ x: P.FOUNTAIN.x, z: P.FOUNTAIN.z, y: 1.4, life: 6, gap: 2.5, cycle: 18, reach: 2.4, rise: 1.7 });
 /** soap bubble i (0..3): x, y, z its place, s 0..1.4 its size (swelling, then a pop that spreads and thins it), a 0..1 its opacity, vis; still: four bubbles at fixed ages */
 export function bubbleAt(clock, i, still = false) {
-  const c = BUBBLE, u = still ? [0.15, 0.4, 0.62, 0.8][i] : ((((clock - i * c.gap) % c.cycle) + c.cycle) % c.cycle) / c.life, pop = clamp01((u - 0.88) / 0.12), a = 0.6 + i * 1.5 + 0.35 * Math.sin(u * 3 + i), r = 0.25 + c.reach * u;
+  const c = BUBBLE, u = still ? [0.15, 0.4, 0.62, 0.8][i] : (md(clock - i * c.gap, c.cycle)) / c.life, pop = clamp01((u - 0.88) / 0.12), a = 0.6 + i * 1.5 + 0.35 * Math.sin(u * 3 + i), r = 0.25 + c.reach * u;
   return { x: c.x + r * Math.cos(a), y: c.y + c.rise * u + 0.12 * Math.sin(u * 11 + i), z: c.z + r * Math.sin(a), s: (0.45 + 0.4 * sst(u * 2)) * (1 + 0.5 * pop), a: u < 1 ? 1 - pop : 0, vis: u < 1 ? 1 : 0 };
 }
 export const PLANE = Object.freeze({ x0: 14.5, x1: 25, z: 29, y: 2.3, cycle: 32, throw: 1, land: 9, fade: 22, gone: 24 });
@@ -413,21 +415,21 @@ export const PLANE = Object.freeze({ x0: 14.5, x1: 25, z: 29, y: 2.3, cycle: 32,
 export function planeAt(clock, still = false) {
   const c = PLANE;
   if (still) return { x: c.x1, y: 0, z: c.z, pitch: 0, bank: 0, air: 0, a: 1 };
-  const t = ((clock % c.cycle) + c.cycle) % c.cycle, u = clamp01((t - c.throw) / (c.land - c.throw)), k = 1 - u, air = t > c.throw && t < c.land ? 1 : 0;
+  const t = md(clock, c.cycle), u = clamp01((t - c.throw) / (c.land - c.throw)), k = 1 - u, air = t > c.throw && t < c.land ? 1 : 0;
   return { x: c.x0 + (c.x1 - c.x0) * (1 - k * k), y: air ? c.y * k * k + 0.4 * Math.sin(u * 7) * k : t >= c.land ? 0 : c.y, z: c.z + 0.5 * Math.sin(u * 4), pitch: air ? 0.6 * Math.cos(u * 7) * k - 0.5 * u : 0, bank: air ? Math.sin(u * 9) * k : 0, air, a: sst(t / c.throw) * (1 - sst((t - c.fade) / (c.gone - c.fade))) };
 }
 export const WOODP = Object.freeze({ cycle: 42, from: 5, to: 31, win: 3, drum: 1.3, scare: 3.2, zOff: 0.42, xOff: -0.34 });
 export function woodpAt(clock, still = false) {
   const c = WOODP;
   if (still) return { a: 1, h: 0.5, tap: 0, burst: -1 };
-  const t = ((clock % c.cycle) + c.cycle) % c.cycle, u = t - c.from, w = u / c.win, k = Math.floor(w), r = (w - k) * c.win, drum = u >= 0 && r < c.drum;
+  const t = md(clock, c.cycle), u = t - c.from, w = u / c.win, k = Math.floor(w), r = (w - k) * c.win, drum = u >= 0 && r < c.drum;
   return { a: sst(u / 1.2) * sst((c.to - t) / 1.2), h: Math.min(1, Math.max(0, k) / 8), tap: drum ? 0.5 + 0.5 * Math.sin(r * 38) : 0, burst: u >= 0 && t < c.to && drum ? k : -1 };
 }
 /** the fox cub: x along the lawn (west to east), head 0 (nose down, sniffing) to 1 (up), step a 0..1 trot cycle (0 when still), wag, vis; still: standing mid-lawn, head up */
 export function foxAt(clock, still = false) {
   const c = FOX;
   if (still) return { x: c.stop, head: 1, step: 0, wag: 0, vis: 1 };
-  const t = ((clock % c.cycle) + c.cycle) % c.cycle, k = sst(t / c.come), g = sst((t - c.look) / (c.go - c.look)), walking = t < c.come || (t > c.look && t < c.go);
+  const t = md(clock, c.cycle), k = sst(t / c.come), g = sst((t - c.look) / (c.go - c.look)), walking = t < c.come || (t > c.look && t < c.go);
   const x = t < c.look ? c.x0 - 1.5 + (c.stop - c.x0 + 1.5) * k : c.stop + (c.x1 + 1.5 - c.stop) * g;
   const head = t < c.come ? 1 : t < c.sniff ? 0.15 + 0.15 * Math.sin(t * 3.1) : t < c.look ? sst((t - c.sniff) / 1.2) : 1;
   return { x, head, step: walking ? (t * 3.2) % 1 : 0, wag: t > c.look - 4 && t < c.look ? Math.sin(t * 9) : 0, vis: t < c.go ? 1 : 0 };
@@ -436,7 +438,7 @@ export const DUST = Object.freeze({ x: 22.4, z: 26.0, cycle: 30, come: 2.2, bath
 export const ROOST = Object.freeze({ x: P.SHED.x + 0.2, z: P.SHED.z + P.SHED.d / 2 + 0.3, y: P.SHED.roof - 0.42, gap: 16 });
 /** the dust-bath's phase: ph 0 away, 1 flying in, 2 bathing, 3 flying off; k 0..1 through it, t seconds into the cycle (still: bathing) */
 export function dustAt(clock, still = false) {
-  const c = DUST, t = still ? 5 : ((clock % c.cycle) + c.cycle) % c.cycle;
+  const c = DUST, t = still ? 5 : md(clock, c.cycle);
   if (still) return { ph: 2, k: 0.5, t };
   if (t < c.come) return { ph: 1, k: t / c.come, t };
   if (t < c.bathe) return { ph: 2, k: (t - c.come) / (c.bathe - c.come), t };
@@ -446,7 +448,7 @@ export function dustAt(clock, still = false) {
 /** the sleeping bat: stretch 0..1 (a wing opens and folds), ear 0..1 (a twitch); still: asleep */
 export function roostAt(clock, still = false) {
   if (still) return { stretch: 0, ear: 0 };
-  const t = ((clock % ROOST.gap) + ROOST.gap) % ROOST.gap;
+  const t = md(clock, ROOST.gap);
   return { stretch: t > 9 && t < 12.5 ? Math.sin(Math.PI * (t - 9) / 3.5) : 0, ear: Math.sin(clock * 2.3) > 0.92 ? 1 : 0 };
 }
 export const SNAKE = Object.freeze({ x0: 26.6, x1: 31.6, z: 23.2, amp: 0.42, wave: 2.8, cycle: 26, go: 11, seg: 0.21, scare: 2.8 });
@@ -454,7 +456,7 @@ export const SNAKE = Object.freeze({ x0: 26.6, x1: 31.6, z: 23.2, amp: 0.42, wav
 export function snakeAt(clock, still = false) {
   const c = SNAKE, span = c.x1 - c.x0;
   if (still) return { x: c.x0 + span * 0.62, tongue: 1, vis: 1 };
-  const t = ((clock % c.cycle) + c.cycle) % c.cycle, k = clamp01(t / c.go), x = c.x0 - 3.2 + (span + 3.2 + 3.2) * k; // the whole body slides in and out
+  const t = md(clock, c.cycle), k = clamp01(t / c.go), x = c.x0 - 3.2 + (span + 3.2 + 3.2) * k; // the whole body slides in and out
   return { x, tongue: Math.sin(clock * 9) > 0.55 ? 1 : 0, vis: t < c.go ? 1 : 0 };
 }
 /** the lawn path's z at x: a sine, so each body dot follows the one in front */
@@ -462,38 +464,38 @@ export const snakeZ = (x) => SNAKE.z + SNAKE.amp * Math.sin(x * SNAKE.wave);
 /** the mantis: sway (a slow rock), look -1..1 (its head turns), strike 0..1 (the folded forearms snap out and back); still: standing, arms folded */
 export function mantisAt(clock, still = false) {
   if (still) return { sway: 0, look: 0, strike: 0 };
-  const c = MANTIS, t = ((clock % c.cycle) + c.cycle) % c.cycle, s = t - c.strike;
+  const c = MANTIS, t = md(clock, c.cycle), s = t - c.strike;
   return { sway: Math.sin(clock * 0.8), look: Math.sin(clock * 0.45) * (Math.sin(clock * 0.21) > 0 ? 1 : 0.3), strike: s > 0 && s < 0.5 ? Math.sin(s * 2 * Math.PI) ** 2 * (s < 0.25 ? 1 : 0.6) : 0 };
 }
 /** the mouse in the glove's cuff: pop 0..1 (how far its head is up), look -1..1 (which way it peers), twitch 0..1 (nose); still: peeking, nose at rest */
 export function gloveMouseAt(clock, still = false) {
   if (still) return { pop: 0.75, look: 0, twitch: 0, stir: 0 };
-  const u = (((clock % GLOVES.cycle) + GLOVES.cycle) % GLOVES.cycle), up = sst((u - 3) / 0.8) * (1 - sst((u - 10.5) / 0.7));
+  const u = (md(clock, GLOVES.cycle)), up = sst((u - 3) / 0.8) * (1 - sst((u - 10.5) / 0.7));
   return { pop: up, look: up * Math.sin((u - 4) * 1.3), twitch: up > 0.9 ? 0.5 + 0.5 * Math.sin(clock * 17) : 0, stir: u > 2.3 && u < 3 ? Math.sin(u * 60) : 0 };
 }
 /** the dragonfly: k 1 perched .. 0 away, fl 0..1 wings blurring (leaving, returning), flick 0..1 (a wing flick while resting); still: perched, wings flat */
 export function perchAt(clock, still = false) {
   if (still) return { k: 1, fl: 0, flick: 0, on: true };
-  const c = PERCHER, t = ((clock % c.cycle) + c.cycle) % c.cycle, k = t < c.rest ? 1 : t < c.rest + c.off ? 1 - sst((t - c.rest) / c.off) : t < c.rest + c.off + c.gone ? 0 : sst((t - c.rest - c.off - c.gone) / c.back);
+  const c = PERCHER, t = md(clock, c.cycle), k = t < c.rest ? 1 : t < c.rest + c.off ? 1 - sst((t - c.rest) / c.off) : t < c.rest + c.off + c.gone ? 0 : sst((t - c.rest - c.off - c.gone) / c.back);
   return { k, fl: k > 0.01 && k < 0.99 ? 1 : 0, flick: t > 8 && t < 8.5 ? Math.sin((t - 8) * 12.6) : t > 11 && t < 11.4 ? Math.sin((t - 11) * 15.7) : 0, on: true };
 }
 /** the chrysalis' hour: pod 0..1 (whole), dark 0..1 (it clears and darkens), husk 0..1 (the split shell), bf 0..1 (the butterfly shows), crawl 0..1 (out and hanging), ex 0..1 (wings expanded), open 0..1 (wings spread), fly 0..1 (away); still: the butterfly drying its wings by the husk */
 export function emergeAt(clock, still = false) {
   if (still) return { pod: 0, dark: 1, husk: 1, bf: 1, crawl: 1, ex: 1, open: 0.8, fly: 0 };
-  const t = ((clock % CHRY.cycle) + CHRY.cycle) % CHRY.cycle, bt = t - 8.2;
+  const t = md(clock, CHRY.cycle), bt = t - 8.2;
   return { pod: t < 9 ? sst(t / 1.5) : 0, dark: sst((t - 4) / 4), husk: t >= 9 ? (t < 55 ? 1 : 1 - sst((t - 55) / 2)) : 0, bf: bt > 0 && t < 34.5 ? Math.min(sst(bt / 0.6), 1 - sst((t - 33) / 1.5)) : 0, crawl: sst((t - 8) / 2.5), ex: sst((t - 10.5) / 11), open: t < 22 ? 0.55 : t < 31 ? 0.55 + 0.45 * Math.sin((t - 22) * 0.9) : 0.5 + 0.5 * Math.sin(clock * 20), fly: sst((t - 31) / 3.5) };
 }
 /** the wren at the birdhouse door: fd 0..1 (hopped down to the doorway), gape 0..1 (the chick's beak open), bug 1 (in her beak); still: on the roof, the chick peeking */
 export function feedAt(clock, still = false) {
   if (still) return { fd: 0, gape: 0.4, bug: 0 };
-  const u = (((clock % 10) + 10) % 10) / 10, fd = u < 0.3 ? 0 : u < 0.4 ? sst((u - 0.3) / 0.1) : u < 0.62 ? 1 : u < 0.72 ? 1 - sst((u - 0.62) / 0.1) : 0;
+  const u = (md(clock, 10)) / 10, fd = u < 0.3 ? 0 : u < 0.4 ? sst((u - 0.3) / 0.1) : u < 0.62 ? 1 : u < 0.72 ? 1 - sst((u - 0.62) / 0.1) : 0;
   return { fd, gape: Math.max(0.25 + 0.1 * Math.sin(clock * 2.6), sst((u - 0.34) / 0.06) * (1 - sst((u - 0.58) / 0.1))), bug: u > 0.12 && u < 0.5 ? 1 : 0 };
 }
 export const SKATER = Object.freeze({ x: P.FOUNTAIN.x - 1.2, z: P.FOUNTAIN.z - 1.5, y: 0.7, cycle: 3.2, dart: 0.45, reach: 0.45 });
 /** the hummingbird: k 0..1 how near the spike (0 away at the east, 1 hovering), sp 0..1 which spike (it hops from the first to the second), wing -1..1 the beat; still: hovering at the first spike */
 export function hummerAt(clock, still = false) {
   if (still) return { on: true, k: 1, sp: 0, wing: 0.6, dip: 0.5 };
-  const H = HUMMER, t = ((clock % H.cycle) + H.cycle) % H.cycle;
+  const H = HUMMER, t = md(clock, H.cycle);
   const k = t < H.in ? sst(t / H.in) : t < H.out ? 1 : t < H.gone ? 1 - sst((t - H.out) / (H.gone - H.out)) : 0;
   return { on: t < H.gone, k, sp: sst((t - H.hop) / 0.5), wing: Math.sin(clock * 90), dip: 0.5 + 0.5 * Math.sin(clock * 2.3) };
 }
@@ -501,24 +503,24 @@ export function hummerAt(clock, still = false) {
 export function skaterAt(clock, still = false) {
   const S = SKATER, spot = (n) => ({ x: S.x + S.reach * Math.cos(n * 2.4), z: S.z + S.reach * Math.sin(n * 1.7) });
   if (still) { const a = spot(1), b = spot(2); return { x: b.x, z: b.z, d: Math.atan2(b.z - a.z, b.x - a.x), ring: 0.5 }; }
-  const n = Math.floor(clock / S.cycle), t = ((clock % S.cycle) + S.cycle) % S.cycle, a = spot(n), b = spot(n + 1), u = sst(t / S.dart);
+  const n = Math.floor(clock / S.cycle), t = md(clock, S.cycle), a = spot(n), b = spot(n + 1), u = sst(t / S.dart);
   return { x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u, d: Math.atan2(b.z - a.z, b.x - a.x), ring: t > S.dart ? clamp01((t - S.dart) / (S.cycle - S.dart)) : 0 };
 }
 /** bee `i` of the skep: out of the door, a lazy loop over the garden, back in (al fades to nothing at the door); still: each bee at its own place on its loop */
 export function hiveBee(i, clock, still = false) {
-  const T = 7 + 1.3 * i, u = still ? 0.2 + 0.15 * i : (((clock / T + i * 0.37) % 1) + 1) % 1, s = Math.sin(Math.PI * u), a = i * 1.9 + 0.6;
+  const T = 7 + 1.3 * i, u = still ? 0.2 + 0.15 * i : md(clock / T + i * 0.37, 1), s = Math.sin(Math.PI * u), a = i * 1.9 + 0.6;
   return { x: HIVE.x - 2.2 * s * Math.cos(a) * (0.6 + 0.1 * i) + 0.25 * Math.sin(u * 17 + i), y: 0.32 + 0.55 * s * (0.6 + 0.1 * i) + 0.1 * Math.sin(u * 23 + i), z: HIVE.z + HIVE.door - 2.4 * s * Math.sin(a) * 0.7, al: still ? 1 : Math.min(1, u * 10, (1 - u) * 10) };
 }
 /** the toad's moment: fly 0..1 along its hover (0 not there), tongue 0..1 (out and back), gulp 0..1 (throat swell), blink 1 (eyes shut); still: sitting, throat half swollen */
 export function toadAt(clock, still = false) {
   if (still) return { fly: 0, tongue: 0, gulp: 0.5, blink: 0, t: 0 };
-  const T = TOAD, t = ((clock % T.cycle) + T.cycle) % T.cycle, tg = t - 6.2;
+  const T = TOAD, t = md(clock, T.cycle), tg = t - 6.2;
   return { fly: t > 3.6 && t < 6.15 ? sst((t - 3.6) / 0.6) : 0, tongue: t >= 6 && t < 6.3 ? Math.sin(Math.PI * (t - 6) / 0.3) : 0, gulp: tg > 0.3 && tg < 1.2 ? Math.sin(Math.PI * (tg - 0.3) / 0.9) : 0, blink: t > 8.5 && t < 8.7 ? 1 : 0, t };
 }
 /** the robin's nest: beg 0..1 (the chick gapes), mom 0 away, 0..1 flying in, 1 landed, then flying off (fly -1..0), feed 1 while she gives the worm, wob the egg's rock; still: she is feeding */
 export function nestAt(clock, still = false) {
   if (still) return { beg: 1, mom: 1, feed: 1, wob: 0, t: 0 };
-  const t = ((clock % NEST.cycle) + NEST.cycle) % NEST.cycle, arr = clamp01((t - 13.5) / 1.4), dep = clamp01((t - 19.2) / 1.2);
+  const t = md(clock, NEST.cycle), arr = clamp01((t - 13.5) / 1.4), dep = clamp01((t - 19.2) / 1.2);
   return { beg: t > 9 && t < 19 ? sst((t - 9) / 1) * (0.75 + 0.25 * Math.sin(t * 9)) : 0, mom: dep >= 1 ? 0 : dep > 0 ? -dep : arr, feed: t >= 15.2 && t < 18.4 ? 1 : 0, wob: t > 28 && t < 29.2 ? Math.sin((t - 28) * 16) * (1 - (t - 28) / 1.2) : 0, t };
 }
 /** where the trailing blossoms of the basket on court lamp `li` hang from: (x, y, z) */
@@ -528,13 +530,13 @@ export const beetleX = (clock, still = false) => { const L = BEETLE.x1 - BEETLE.
 /** how far each racer has crept (0..1) at `clock`; still: a fixed mid-race picture. The race starts over every cycle. */
 export function raceAt(clock, still = false) {
   if (still) return { a: 0.55, b: 0.32 };
-  const t = ((clock % RACE.cycle) + RACE.cycle) % RACE.cycle;
+  const t = md(clock, RACE.cycle);
   return { a: Math.min(1, t / RACE.durA), b: Math.min(1, t / RACE.durB) };
 }
 /** is the glass frosted: a winter morning (the hour is handed in; still: always, so the picture is the same at every hour and date) */
 export function frostOn(season, hour, dusk = false, still = false) {
   if (still) return true;
-  const h = Number.isFinite(hour) ? ((hour % 24) + 24) % 24 : 12;
+  const h = hr24(hour);
   return season === 'winter' && !dusk && h >= FROST.hour0 && h < FROST.hour1;
 }
 /** the shooting star's streak at `clock`: where its head is, how far along (0..1, or -1 when none); still: a fixed streak (k 0.5) */
@@ -546,7 +548,7 @@ export function starAt(clock, still = false) {
 export function balloonAt(clock, still = false) {
   if (still) return { x: 24, y: BALLOON.y + 0.3, z: BALLOON.z };
   const L = BALLOON.x1 - BALLOON.x0;
-  return { x: BALLOON.x0 + (((clock * BALLOON.speed) % L) + L) % L, y: BALLOON.y + 0.4 * Math.sin(clock * 0.3), z: BALLOON.z + 0.8 * Math.sin(clock * 0.11) };
+  return { x: BALLOON.x0 + md(clock * BALLOON.speed, L), y: BALLOON.y + 0.4 * Math.sin(clock * 0.3), z: BALLOON.z + 0.8 * Math.sin(clock * 0.11) };
 }
 export const ROBIN = Object.freeze({ cycle: 40, land: 3, leave: 15, gone: 17, scare: 3, dx: -0.2 });
 export const GLASS = Object.freeze({ z: P.PALM_HOUSE.z1 + 0.12, x0: P.PALM_HOUSE.x0 + 1.5, x1: P.PALM_HOUSE.x1 - 1.5, gap: 2.2, top: 3.2, bottom: 0.7 });
@@ -554,7 +556,7 @@ export const GLASS = Object.freeze({ z: P.PALM_HOUSE.z1 + 0.12, x0: P.PALM_HOUSE
 /** how grown the seedlings are after `clock` seconds (0.25..1; reduced motion: a still, half-grown picture) */
 export const growthAt = (clock, still = false) => (still ? 0.7 : 0.25 + 0.75 * sst(clock / GROW_SECS));
 /** is it a day the dragonfly is out (pure; the hour arrives as a number) */
-export const flyDay = (hour, dusk = false) => { const h = Number.isFinite(hour) ? ((hour % 24) + 24) % 24 : 12; return !dusk && h >= 8 && h < 18; };
+export const flyDay = (hour, dusk = false) => { const h = hr24(hour); return !dusk && h >= 8 && h < 18; };
 /** the dragonfly's place after `clock` seconds: a wide slow circle with quick darts */
 export function flyAt(clock) {
   const a = clock * 0.45 + 0.6 * Math.sin(clock * 1.3);
@@ -590,7 +592,7 @@ export function sparrowPhase(clock, still = false) {
 }
 export function glassWet(rain, hour, still = false) {
   if (still) return 0.7;
-  const h = Number.isFinite(hour) ? ((hour % 24) + 24) % 24 : 12;
+  const h = hr24(hour);
   return Math.max(clamp01(+rain || 0), h >= 5 && h < 9 ? 0.5 : 0);
 }
 
@@ -686,8 +688,9 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   function dots({ put, hide, j0, clock, cat = null, rain = 0, wind = 0, canHome = true }) {
     let j = j0;
     const skip = (n) => { for (let q = 0; q < n; q++) hide(j++); };
+    const fr = (x, y, z, m, sm, al, pt = 0) => (f, h, sd, col, sz, a2 = al) => put(j++, x + f * m, y + (h + f * pt) * m, z + sd * m, col, a2, sz * sm); // a dot in a creature's own frame: forward, up, toward the viewer (m scales the frame, sm the dot, pt the pitch)
     const dt = Math.min(0.25, Math.max(0, clock - lastClock)); lastClock = clock;
-    const still = reducedMotion, mv = still ? 0 : 1;
+    const still = reducedMotion, mv = still ? 0 : 1, rainy = !still && rain > 0.3, nearC = (x, z, r) => !still && cat ? Math.hypot(cat.x - x, cat.z - z) < r : false; // rainy: rain; nearC: her close to a place
     // ---- the kitchen bed's seedlings
     const g = growthAt(clock, still); st.grow = g;
     P.SPROUT_SPOTS.forEach(([x, z], i) => {
@@ -766,6 +769,8 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
       put(j++, x - 0.06, y + 0.04, z - 0.14, ink, a, 0.1); put(j++, x + 0.06, y + 0.04, z - 0.14, ink, a, 0.1);
     }
     const day = still || flyDay(hour, dusk);
+    const fine = day && !rainy; // a fine day (reduced motion: always)
+    const gate = (ok, n, a = 1) => { const on = ok && fine && a >= 0.05; if (!on) skip(n); return on; }; // true when the creature is out (else its n dots are hidden)
     // ---- pass 16: the bee at the marigolds (by day), and at the sunflower's open head
     {
       const b = beeAt(clock, still), buzz = still ? 0.8 : 0.55 + 0.45 * Math.sin(clock * 45);
@@ -1737,7 +1742,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     }
     // ---- pass 38 (moved to the lavender in pass 39): a rare praying mantis on the lavender's shortest spike by day (not in winter or heavy rain): it sways, turns its head and now and then snaps its folded forearms out and back; it rears and spreads its arms if she comes close (reduced motion: standing, arms folded)
     {
-      const C = MANTIS, mt = mantisAt(clock, still), near = !still && cat ? Math.hypot(cat.x - C.x, cat.z - C.z) < MANTIS.scare : false;
+      const C = MANTIS, mt = mantisAt(clock, still), near = nearC(C.x, C.z, MANTIS.scare);
       const on = mantisOn && (still || (day && season !== 'winter' && rain < 0.6));
       if (!on) { skip(MANTIS_DOTS); }
       else {
@@ -1754,7 +1759,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     }
     // ---- pass 39: a rare grass snake that slides across the south lawn by day (not in winter or heavy rain, and not with her close): a long S of olive dots, a yellow collar, a dark flicking tongue; each dot follows the path of the one before (reduced motion: lying still mid-lawn)
     {
-      const S = SNAKE, sn = snakeAt(clock, still), near = !still && cat ? Math.hypot(cat.x - (S.x0 + S.x1) / 2, cat.z - S.z) < S.scare + 2.5 : false;
+      const S = SNAKE, sn = snakeAt(clock, still), near = nearC((S.x0 + S.x1) / 2, S.z, S.scare + 2.5);
       const on = snakeOn && (still || (day && !near && season !== 'winter' && rain < 0.6)) && sn.vis > 0;
       if (!on) { skip(SNAKE_DOTS); }
       else {
@@ -1770,8 +1775,8 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     }
     // ---- pass 40: a rare sparrow that dust-bathes on a bare patch of the south lawn by day (not in rain or with her close): flies in, rocks and flutters, dust puffs rise, it flies off east; the patch stays (reduced motion: bathing, still)
     {
-      const D = DUST, du = dustAt(clock, still), e = 0.97, y = 0.1, wet = !still && rain > 0.3, near = !still && cat ? Math.hypot(cat.x - D.x, cat.z - D.z) < D.scare : false;
-      const here = dustOn && (still || (day && !wet));
+      const D = DUST, du = dustAt(clock, still), e = 0.97, y = 0.1, near = nearC(D.x, D.z, D.scare);
+      const here = dustOn && fine;
       if (!here) { skip(DUST_DOTS); }
       else {
         put(j++, D.x, y - 0.03, D.z, [0.78, 0.66, 0.45], 0.85, 0.66); // the bare patch
@@ -1809,7 +1814,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     }
     // ---- pass 41: a rare fox cub that trots across the south lawn at dusk and dawn (not in rain, or with her close): it sniffs the grass, looks up with a wagging tail and trots on (reduced motion: standing, head up)
     {
-      const F = FOX, fx = foxAt(clock, still), cx = (F.x0 + F.x1) / 2, near = !still && cat ? Math.hypot(cat.x - cx, cat.z - F.z) < F.scare : false;
+      const F = FOX, fx = foxAt(clock, still), cx = (F.x0 + F.x1) / 2, near = nearC(cx, F.z, F.scare);
       const lawn = (x) => (x > F.x0 - 0.2 && x < F.x1 + 0.2 ? 1 : 0), a = 0.97 * lawn(fx.x), glow = still || dusk || hour >= 17.5 || hour < 7.5;
       if (!(foxOn && glow && fx.vis && !near && (still || rain < 0.5)) || a < 0.05) { skip(FOX_DOTS); }
       else {
@@ -1827,9 +1832,8 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     }
     // ---- pass 42: a rare grey heron on the fountain's north rim by day (not in rain or with her close): stands tall turning its head, now and then strikes at the water and rises, sometimes with a fish it swallows; flies off if she comes close (reduced motion: standing tall)
     {
-      const H = HERON, ha = heronAt(clock, still), cx = FLY_AT.x, cz = FLY_AT.z - H.dz, y0 = KING.y, wet = !still && rain > 0.3, near = !still && cat ? Math.hypot(cat.x - cx, cat.z - cz) < H.scare : false, m = 0.6; // m: the bird's scale against the rim
-      if (!(heronOn && (still || (day && !wet)) && !near)) { skip(HERON_DOTS); }
-      else {
+      const H = HERON, ha = heronAt(clock, still), cx = FLY_AT.x, cz = FLY_AT.z - H.dz, y0 = KING.y, near = nearC(cx, cz, H.scare), m = 0.6; // m: the bird's scale against the rim
+      if (gate(heronOn && !near, HERON_DOTS)) {
         const e = 0.97, s = ha.s, lp = (a, b) => (a + (b - a) * s) * m, G = [0.55, 0.62, 0.7], PL = [0.93, 0.93, 0.9], YL = [0.95, 0.75, 0.2];
         const dot = (f, h, c, sz, w = 0) => put(j++, cx + 0.1 * ha.turn * w, y0 + lp(f[1], h[1]), cz + lp(f[0], h[0]), c, e, sz); // an upper dot: (forward, up) standing and striking
         put(j++, cx, y0 + 0.85 * m, cz - 0.1 * m, G, e, 0.75); put(j++, cx + 0.12, y0 + 0.82 * m, cz - 0.12 * m, [0.38, 0.45, 0.55], e, 0.32); put(j++, cx, y0 + 0.72 * m, cz - 0.55 * m, [0.4, 0.46, 0.55], e, 0.2); // the body, the darker wing, the tail
@@ -1844,9 +1848,8 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     }
     // ---- pass 43: a rare magpie on the shed's flat roof by day (not in rain or with her close): lands, cocks its head, tail bobbing, hops to a shiny bead, picks it up and flies off with it (reduced motion: standing by the bead)
     {
-      const M = MAGPIE, ma = magpieAt(clock, still), wet = !still && rain > 0.3, near = !still && cat ? Math.hypot(cat.x - P.SHED.x, cat.z - P.SHED.z) < M.scare : false;
-      if (!(magpieOn && (still || (day && !wet)) && !near && ma.vis)) { skip(MAGPIE_DOTS); }
-      else {
+      const M = MAGPIE, ma = magpieAt(clock, still), near = nearC(P.SHED.x, P.SHED.z, M.scare);
+      if (gate(magpieOn && !near && ma.vis, MAGPIE_DOTS)) {
         const e = 0.97, x = M.x + ma.x, y = M.y + ma.y, z = M.z, up = ma.y > 0.25 ? Math.sin(clock * 18) : 0, K = [0.07, 0.08, 0.14], TL = [0.1, 0.35, 0.35], BL = [0.1, 0.3, 0.5], WH = [0.97, 0.97, 0.94];
         const hx = x + 0.14 + 0.1 * ma.head, hy = y + 0.25 - 0.2 * ma.head;
         put(j++, x, y + 0.16, z, K, e, 0.34); put(j++, x + 0.07, y + 0.06, z + 0.07, WH, e, 0.27); // the black body and its big white belly
@@ -1860,9 +1863,8 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     }
     // ---- pass 44: a rare spotted fawn on the south lawn's west end by day (not in rain or with her close): steps in, grazes, lifts its head with flicking ears and a flagging white tail, and trots on (reduced motion: standing, head up)
     {
-      const F = FAWN, fa = fawnAt(clock, still), a = 0.97 * fa.a, wet = !still && rain > 0.3, near = !still && cat ? Math.hypot(cat.x - F.stop, cat.z - F.z) < F.scare : false;
-      if (!(fawnOn && (still || (day && !wet)) && !near) || a < 0.05) { skip(FAWN_DOTS); }
-      else {
+      const F = FAWN, fa = fawnAt(clock, still), a = 0.97 * fa.a, near = nearC(F.stop, F.z, F.scare);
+      if (gate(fawnOn && !near, FAWN_DOTS, a)) {
         const m = 0.85, x = fa.x, z = F.z, T = [0.78, 0.5, 0.26], D = [0.55, 0.34, 0.18], B2 = [0.86, 0.62, 0.38], C = [1, 0.96, 0.86], hx = 0.5 + 0.1 * fa.head, hy = 0.36 + 0.5 * fa.head, st4 = Math.sin(fa.step * TAU) * 0.1;
         const pt = (dx, y, dz, c, sz) => put(j++, x + dx * m, y * m, z + dz * m, c, a, sz); // a dot in the fawn's own frame: forward, up, toward the viewer; m scales its frame
         pt(0, 0.7, 0, B2, 1.02); // the body's middle
@@ -1880,8 +1882,8 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     }
     // ---- pass 45: a rare woodpecker clings to the birdhouse pole by day (not in rain or with her close): climbs in hops, drums its red-capped head in bursts with one tiny tick each (reduced motion: clinging, still)
     {
-      const B = BIRDHOUSE, W = WOODP, wa = woodpAt(clock, still), a = 0.97 * wa.a, wet = !still && rain > 0.3, near = !still && cat ? Math.hypot(cat.x - B.x, cat.z - B.z) < W.scare : false;
-      if (!(woodpOn && (still || (day && !wet)) && !near) || a < 0.05) { st.wpBurst = -1; skip(WOODP_DOTS); }
+      const B = BIRDHOUSE, W = WOODP, wa = woodpAt(clock, still), a = 0.97 * wa.a, near = nearC(B.x, B.z, W.scare);
+      if (!(woodpOn && fine && !near) || a < 0.05) { st.wpBurst = -1; skip(WOODP_DOTS); }
       else {
         const x = B.x + W.xOff, y = 0.62 + 0.62 * wa.h, z = B.z + W.zOff, tp = 0.07 * wa.tap, K2 = [0.1, 0.1, 0.13], R = [0.92, 0.12, 0.1], WH = [0.97, 0.97, 0.94], g = 1.5;
         const pw = (dx, dy, dz, c, sz) => put(j++, x + dx * g, y + dy * g, z + dz, c, a, sz * g); // a dot in the bird's own frame (g scales it up so it reads against the thick pole)
@@ -1897,9 +1899,8 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     }
     // ---- pass 46: a rare peacock on the south lawn's east end by day (not in rain or with her close): walks in facing west, stands, raises a fan of eyespot-tipped feathers, shivers it, lowers it and walks off (reduced motion: standing, fan up)
     {
-      const Q = PEA, pe = peaAt(clock, still), a = 0.97 * pe.a, wet = !still && rain > 0.3, near = !still && cat ? Math.hypot(cat.x - Q.stop, cat.z - Q.z) < Q.scare : false;
-      if (!(peaOn && (still || (day && !wet)) && !near) || a < 0.05) { skip(PEA_DOTS); }
-      else {
+      const Q = PEA, pe = peaAt(clock, still), a = 0.97 * pe.a, near = nearC(Q.stop, Q.z, Q.scare);
+      if (gate(peaOn && !near, PEA_DOTS, a)) {
         const k = pe.fan, bob = 0.025 * Math.abs(Math.sin(pe.step * TAU)), sh = pe.shiver ? 0.025 * Math.sin(clock * 29) : 0, bx = pe.x, bz = Q.z, BL = [0.1, 0.22, 0.6], NK = [0.06, 0.45, 1], BRZ = [0.62, 0.5, 0.16], GRN = [0.22, 0.5, 0.24];
         const pb = (dx, y, dz, c, sz) => put(j++, bx - dx - 0.6, y + bob, bz + dz, c, a, sz); // a dot in the bird's frame (it stands just west of the fan's centre, so its head clears the feathers): forward (west), up, toward the viewer
         pb(0, 0.36, 0, BL, 0.75); pb(0.22, 0.6, -0.06, NK, 0.4); pb(0.29, 0.78, -0.08, NK, 0.32); pb(0.28, 0.93, -0.06, [0.3, 0.5, 0.9], 0.12); // the body, the long bright-blue neck (pass 47: thicker, in front of the body), the head, the crest
@@ -1919,9 +1920,8 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     }
     // ---- pass 48: a rare hen on the south lawn by day (not in rain or with her close): walks in leading three chicks, scratches and pecks, then walks on west (reduced motion: standing, head up, chicks about her)
     {
-      const H = HEN, he = henAt(clock, still), a = 0.97 * he.a, wet = !still && rain > 0.3, near = !still && cat ? Math.hypot(cat.x - H.stop, cat.z - H.z) < H.scare : false;
-      if (!(henOn && (still || (day && !wet)) && !near) || a < 0.05) { skip(HEN_DOTS); }
-      else {
+      const H = HEN, he = henAt(clock, still), a = 0.97 * he.a, near = nearC(H.stop, H.z, H.scare);
+      if (gate(henOn && !near, HEN_DOTS, a)) {
         const bob = 0.02 * Math.abs(Math.sin(he.step * TAU)), pk = he.peck, hx = 0.27 + 0.1 * pk, hy = 0.44 - 0.27 * pk, RU = [0.72, 0.38, 0.16], YL = [1, 0.85, 0.28];
         const m = 1.5, ph = (dx, y, dz, c, sz) => put(j++, he.x - dx * m, y * m + bob, H.z + dz * m, c, a, sz * m); // a dot in the hen's frame (m scales it up): forward (west), up, toward the viewer
         ph(0, 0.22, 0, RU, 0.5); ph(0.16, 0.25, 0.02, [0.86, 0.56, 0.26], 0.38); ph(-0.02, 0.27, 0.1, [0.5, 0.26, 0.1], 0.3); // body, pale breast, darker wing
@@ -1949,10 +1949,9 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     }
     // ---- pass 50: a rare white dove on the west court lamp's globe by day (not in rain or with her close): flies in, sits bobbing its head, fluffs and fans its tail, flies off (reduced motion: sitting)
     {
-      const D = DOVE, dv = doveAt(clock, still), wet = !still && rain > 0.3, near = !still && cat ? Math.hypot(cat.x - D.x, cat.z - D.z) < D.scare : false;
-      if (!(doveOn && (still || (day && !wet)) && !near && dv.vis)) skip(DOVE_DOTS);
-      else {
-        const x0 = D.x + dv.dx, y0 = D.y + dv.dy, z0 = D.z + dv.dz, WH = [1, 0.94, 0.9], fl = dv.flap, b = dv.bob, m = 0.8, pd = (f, h, sd, col, sz) => put(j++, x0 + f * m, y0 + h * m, z0 + sd * m, col, 0.97, sz * 1.4); // a dot (m: the bird's scale against the lamp): forward (east), up, toward the viewer
+      const D = DOVE, dv = doveAt(clock, still), near = nearC(D.x, D.z, D.scare);
+      if (gate(doveOn && !near && dv.vis, DOVE_DOTS)) {
+        const x0 = D.x + dv.dx, y0 = D.y + dv.dy, z0 = D.z + dv.dz, WH = [1, 0.94, 0.9], fl = dv.flap, b = dv.bob, m = 0.8, pd = fr(x0, y0, z0, m, 1.4, 0.97); // a dot (m: the bird's scale against the lamp): forward (east), up, toward the viewer
         pd(0, 0.1, 0, WH, 0.8); pd(-0.06, 0.12 + 0.3 * fl, 0.06, [0.42, 0.47, 0.64], 0.5 - 0.12 * fl); // the plump body, the grey-blue wing (it lifts when beating)
         pd(-0.3, 0.12 + 0.06 * dv.fan - 0.08 * fl, 0, WH, 0.4 + 0.12 * dv.fan); pd(-0.46, 0.1 + 0.08 * dv.fan, 0.04, [0.38, 0.42, 0.58], 0.28 + 0.1 * dv.fan); // the tail, its grey tip (both fan out)
         pd(0.24 + 0.06 * b, 0.3 - 0.1 * b, 0, WH, 0.42); pd(0.4 + 0.08 * b, 0.28 - 0.13 * b, 0, [1, 0.58, 0.12], 0.18); // the head (it bobs), an orange beak
@@ -1966,10 +1965,9 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     }
     // ---- pass 51: a rare red paper boat drifts round the fountain basin by day (not in rain): a folded hull, a leaning yellow sail, a faint wake (reduced motion: resting)
     {
-      const B = BOAT, bt = boatAt(clock, still), wet = !still && rain > 0.3;
-      if (!(boatOn && (still || (day && !wet)))) skip(BOAT_DOTS);
-      else {
-        const m = 1.6, y = B.y + 0.03 * bt.bob, pb = (f, h, sd, col, sz, al = 0.97) => put(j++, bt.x + f * m, y + h * m, bt.z + sd * m, col, al, sz * m), RD = [0.88, 0.2, 0.16], SL = [1, 0.84, 0.28];
+      const B = BOAT, bt = boatAt(clock, still);
+      if (gate(boatOn, BOAT_DOTS)) {
+        const m = 1.6, y = B.y + 0.03 * bt.bob, pb = fr(bt.x, y, bt.z, m, m, 0.97), RD = [0.88, 0.2, 0.16], SL = [1, 0.84, 0.28];
         pb(0, 0.04, 0, RD, 0.5); pb(0.24, 0.1 + 0.04 * bt.bob, 0, RD, 0.4); pb(-0.24, 0.1, 0, RD, 0.4); // the hull: a low red crescent, bow lifting
         pb(0.04 * bt.lean, 0.3, 0.02, SL, 0.34); pb(0.07 * bt.lean, 0.5, 0.02, SL, 0.24); pb(0.1 * bt.lean, 0.66, 0.02, [1, 0.94, 0.55], 0.14); // the sail: a yellow triangle narrowing upward
         pb(-0.5 - 0.2 * bt.wake, -0.02, 0.04, [1, 1, 1], 0.3 + 0.2 * bt.wake, 0.6 * (1 - bt.wake)); pb(-0.75 - 0.3 * bt.wake, -0.02, -0.04, [1, 1, 1], 0.24 + 0.2 * bt.wake, 0.45 * (1 - bt.wake)); // the wake spreading and fading
@@ -1977,9 +1975,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     }
     // ---- pass 52: a rare chain of four soap bubbles floats up off the fountain's top by day (not in rain): each swells, drifts out over the basin and pops in a spreading ring; a white glint on each (none on lite). Reduced motion: four bubbles, still
     {
-      const wet = !still && rain > 0.3;
-      if (!(bubOn && (still || (day && !wet)))) skip(BUB_DOTS);
-      else {
+            if (gate(bubOn, BUB_DOTS)) {
         const TINT = [[1, 0.42, 0.72], [0.3, 0.66, 1], [0.68, 0.46, 1], [0.35, 0.95, 0.66]];
         for (let q = 0; q < 4; q++) {
           const bb = bubbleAt(clock, q, still);
@@ -1991,13 +1987,11 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
     }
     // ---- pass 53: a rare folded paper plane is thrown across the south lawn by day (not in rain or with her close): swoops, banks, lands on its belly, rests and fades (reduced motion: resting on the lawn)
     {
-      const PL = PLANE, pl = planeAt(clock, still), wet = !still && rain > 0.3, near = !still && cat ? Math.hypot(cat.x - PL.x1, cat.z - PL.z) < 3 : false, a = 0.97 * pl.a;
-      if (!(planeOn && (still || (day && !wet)) && !near) || a < 0.05) skip(PLANE_DOTS);
-      else {
-        const m = 2, pf = (f, h, sd, col, sz, al = a) => put(j++, pl.x + f * m, pl.y + (h + f * pl.pitch) * m + LIFT.ground, pl.z + sd * m, col, al, sz * m * 1.6), sp = 0.16 - 0.04 * Math.abs(pl.bank), WH = [1, 1, 0.96], SK = [0.3, 0.55, 0.98];
-        pf(0.17, 0, 0, [0.12, 0.2, 0.55], 0.15); pf(0.04, 0.02, 0, WH, 0.26); pf(-0.11, 0.08, 0, [0.9, 0.95, 1], 0.16); // the dark sharp nose, the body, the tail fin
-        pf(-0.03, 0.08 + 0.1 * pl.bank, sp, SK, 0.3); pf(-0.03, 0.08 - 0.1 * pl.bank, -sp, SK, 0.3); // the two sky-blue swept wings, raised in a V (a wing dips in a bank)
-        pf(0, -0.04, 0, [0.12, 0.2, 0.55], 0.08); // the navy fold along the belly
+      const PL = PLANE, pl = planeAt(clock, still), near = nearC(PL.x1, PL.z, 3), a = 0.97 * pl.a;
+      if (gate(planeOn && !near, PLANE_DOTS, a)) {
+        const m = 2.8, pf = fr(pl.x, pl.y + LIFT.ground, pl.z, m, m * 1.6, a, pl.pitch), sp = 0.24 - 0.05 * Math.abs(pl.bank), WH = [0.96, 0.97, 1], NV = [0.12, 0.2, 0.55];
+        pf(0.26, 0, 0, WH, 0.11); pf(-0.02, 0.03, 0, WH, 0.17); pf(-0.14, 0.09 + 0.1 * pl.bank, sp, WH, 0.17); pf(-0.14, 0.09 - 0.1 * pl.bank, -sp, WH, 0.17); // the white folded triangle: nose, body, two wings raised in a V (a wing dips in a bank)
+        pf(0.12, 0.05, 0, NV, 0.06); pf(-0.06, 0.07, 0, NV, 0.06); // the darker fold down its centre
         put(j++, pl.x, LIFT.ground, pl.z, [0.15, 0.3, 0.15], 0.22 * a * (pl.air ? 0.6 : 1), 0.36 * m); // its shadow on the grass
         if (pl.air) pf(-0.45, 0, 0, WH, 0.2, 0.4 * a); else hide(j++); // a faint swish behind it in flight
       }
