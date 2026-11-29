@@ -97,3 +97,12 @@ One parameterised test that feeds the sentinel `"><img src=x onerror=window.__pw
 - The family build (`IS_FAMILY`, sealed word sets, `seriescrypto.js`): read only to confirm key storage; the crypto itself was not reviewed.
 - `dist/` and `ios/web/` build output, `tools/`, `scripts/` (dev only).
 - Dependency vulnerabilities (`npm audit`).
+
+## Regression check (built)
+
+Layers 1 and 2 above now exist. See `docs/htmlsink-check.md` for the how-to.
+
+- **Layer 1** is in `eslint.config.js` and runs with `npm run lint`: `no-eval`, `no-new-func`, `no-implied-eval`, `no-restricted-properties` (`document.write`/`writeln`) and `no-restricted-syntax` (`innerHTML +=`, `outerHTML =`, non-literal `insertAdjacentHTML`, `href`/`srcdoc` assignment, `setAttribute` of `href`/`src`/`srcdoc`/`style`/`on*`/`formaction` with a non-literal). Two scoped exceptions, both from the sinks table above: `outerHTML =` in `src/ui/homebase.js`, `insertAdjacentHTML` in `src/ui/freshcat.js` and `src/main.js`. Not banned: `setAttribute` with a computed name (three.js `geometry.setAttribute` makes it unusable).
+- **Layer 2** is `test/htmlsink.scan.test.js` (scanner in `test/helpers/htmlsink.js`, allowlist in `test/htmlsink.allow.json`). It resolves local `const`s, private-function parameters and array pushes, so the allowlist holds only what needs a judgement. A new `${expr}` in an HTML template that is neither provably safe nor listed fails the test; a listed entry that no longer matches also fails (the list only shrinks).
+- A bare identifier that looks like player text (`name`, `label`, `text`, `caption`, ...) can never be allowlisted: escape it in `src/`.
+- The test also pins the audit findings that are not interpolations (`F3` today; `F2` was fixed by `sanitizePetName`). Fixing `F3` makes the test ask you to delete it from `KNOWN_FINDINGS`.
