@@ -13,6 +13,10 @@ import { THREE } from '../tools.js';
 import { bake, prismTris, glowMesh, freeProp } from './docksprops.js';
 import { DEN, MOUTH, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, SCHOOL_LIFT, LANTERNS, LANTERN_MID, DIVER_PIN, OFFSHORE } from './reefdata.js';
 
+// offsets inside an actor's own group (the camera's flash and the ink cloud in front of the octopus, a clone's origin), not heights in the world
+const LOCAL_ORIGIN = [0, 0, 0];
+const LOCAL_FLASH = [0, 0.06, 0.32];
+const LOCAL_INK = [0, 0.1, 0.4];
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const yawFace = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the adopted objects face -z
@@ -90,7 +94,7 @@ export function makeHatchling(actorCtx, opts, k) {
   if (!src) return null;
   const body = src.clone(true);
   body.userData = {};
-  body.position.set(0, 0, 0);
+  body.position.set(...LOCAL_ORIGIN);
   body.rotation.set(0, Math.PI, 0);
   const outer = new THREE.Group();
   outer.name = 'reef-hatchling';
@@ -137,7 +141,7 @@ export function makeOcto(actorCtx, opts, k) {
     camera.scale.setScalar(4);
     held.add(camera);
     flash = glowMesh(blob(0.32), 0xffffff, 0.85);
-    flash.position.set(0, 0.06, 0.32);
+    flash.position.set(...LOCAL_FLASH);
     held.add(flash);
   }
   if (opts.glass) {
@@ -148,7 +152,7 @@ export function makeOcto(actorCtx, opts, k) {
     held.add(glassGlow);
   }
   const ink = glowMesh(blob(0.7), 0x151c33, 0.0);
-  ink.position.set(0, 0.1, 0.4);
+  ink.position.set(...LOCAL_INK);
   ink.visible = false;
   group.add(ink);
   k.scene.add(group);

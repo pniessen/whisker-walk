@@ -64,7 +64,7 @@ function playStep(r, step) {
     case 'carry':
       r.at(step.itemAt?.x ?? step.handoff.at.x, 0, step.itemAt?.z ?? step.handoff.at.z); r.frame();
       r.session.carry.mouth.held = { id: step.item, job: true };
-      r.at(to.x, to.y ?? 0, to.z); r.frames(3); r.session.carry.mouth.held = null; r.frames(2); break; // (a delivery at height: on the perch)
+      r.at(to.x, to.y ?? 0, to.z); r.frames(3); if (!step.grab) r.session.carry.mouth.held = null; r.frames(2); break; // (a delivery at height: on the perch; a grab stays in her mouth for the step after it)
     case 'search': for (const p of step.items) { r.at(p.x, 0, p.z); stillFor(r, 0.7); } break;
     case 'repeat': {
       const pts = repeatPoints(step);
@@ -79,7 +79,7 @@ function playStep(r, step) {
       r.player.stalking = true; r.at(s.x, 0, s.z); r.frame(); r.session.pounceTime = 1; r.frame(); r.session.pounceTime = 0; r.player.stalking = false; break;
     }
     case 'wade': r.player.water = 'wading'; r.at(to.x, 0, to.z); r.frames(2); r.player.water = 'dry'; break;
-    case 'reach': r.at(to.x, to.y ?? 0, to.z); r.frames(2); break;
+    case 'reach': if (step.holding) r.session.carry.mouth.held = { id: step.holding, job: true }; r.at(to.x, to.y ?? 0, to.z); r.frames(2); break; // (a reach with the item in her mouth)
     case 'sneak': r.player.stalking = true; r.at(to.x, 0, to.z); r.frames(3); r.player.stalking = false; break; // (a recipe's watcher must let a stalking cat reach the goal)
     default: r.at(to.x, 0, to.z); r.frames(2);
   }
@@ -92,7 +92,7 @@ async function playThrough(recipe, extra = {}) {
   r.frame();
   for (let guard = 0; guard < recipe.steps.length * 4 && !r.job.done; guard++) {
     expect(r.hudCalls(), `${recipe.id}: the HUD spoke before the finish`).toBe(0);
-    playStep(r, recipe.steps[r.job.run.index]);
+    playStep(r, r.job.recipe.steps[r.job.run.index]); // (the recipe as this walk resolved it: a seeded one plays its own order)
   }
   expect(r.job.done, `${recipe.id} did not complete`).toBe(true);
   // the job is paid at its last step, so the one finish toast may already be up; nothing else is

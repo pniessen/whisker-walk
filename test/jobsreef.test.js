@@ -286,10 +286,17 @@ describe('the sneak: a fair route to the octopus exists for every rhythm', () =>
     expect(w.depth).toBeLessThanOrEqual(6); // soft: a short fan
     expect(mkWatcher(1).tell).toBeCloseTo(0.8, 5);
   });
-  it('the fan starts at the den\'s mouth and its middle looks out of it', () => {
-    expect(w.at).toEqual({ x: R.MOUTH.x, z: R.MOUTH.z });
+  it('the fan starts at the den\'s middle; its two looks overlap in front of the mouth, so she goes round to the den\'s side, which is outside both', () => {
+    expect(w.at).toEqual({ x: R.DEN.x, z: R.DEN.z });
     const mid = (w.yaws[0] + w.yaws[1]) / 2;
     expect(mid).toBeCloseTo(R.DEN.yaw, 5);
+    const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    const angleOf = (p) => Math.atan2(p.x - w.at.x, p.z - w.at.z);
+    for (const yaw of w.yaws) {
+      expect(Math.abs(wrap(angleOf(R.MOUTH) - yaw)), 'the mouth is in both looks').toBeLessThan(w.half);
+      expect(Math.abs(wrap(angleOf(sneak.where) - yaw)), 'the side is out of both').toBeGreaterThan(w.half + 0.3);
+    }
+    expect(Math.hypot(sneak.where.x - R.MOUTH.x, sneak.where.z - R.MOUTH.z) + sneak.where.r).toBeLessThan(R.MOUTH.x - R.MOUTH.x + 3.5); // and still beside the mouth
   });
 });
 
@@ -616,5 +623,252 @@ describe('R1: Sela and her hatchling', () => {
     expect(Math.hypot(g.position.x - a.x, g.position.z - a.z), 'and they swim off').toBeGreaterThan(0.5);
     expect(errors(rig)).toEqual([]);
     rig.dispose();
+  });
+});
+
+describe('R2: the octopus, the camera and the divers', () => {
+  const cam = byId['reef-camera'];
+  const spots = (rig, type) => rig.life.spottable.filter((s) => s.type === type);
+  const octoProps = (rig) => rig.scene.children.find((o) => o.name === 'reef-octo-props');
+  const octoSum = (rig) => { const m = rig.scene.getObjectByName('reef:octopuses'); const a = m.geometry.attributes.position.array; let n = 0; for (let i = 0; i < m.geometry.drawRange.count * 3 && i < a.length; i++) n += a[i] * (1 + (i % 7)); return Math.round(n * 100) / 100; };
+  it('from the glimpse on the two drifting divers hover over (22, -1) at 3 m, higher than she can float, a little aside of each other; let go on dispose', () => {
+    const rig = reefRig(cam);
+    rig.frames(20);
+    const ds = spots(rig, 'rfdivers').slice(0, 2);
+    for (const [i, d] of ds.entries()) {
+      expect(Math.hypot(d.pos.x - (R.DIVER_PIN.x + i * 1.6), d.pos.z - (R.DIVER_PIN.z + i * 0.7)), `diver ${i}`).toBeLessThan(2.3); // (they ease aside when she is near, and bob)
+      expect(d.pos.y - P.reefY(d.pos.x, d.pos.z), `diver ${i}`).toBeGreaterThan(R.FLOAT_MAX);
+    }
+    rig.job.dispose();
+    rig.frames(300); // her own loop again (the first diver drifts about (24, 8))
+    expect(Math.hypot(spots(rig, 'rfdivers')[0].pos.x - R.DIVER_PIN.x, spots(rig, 'rfdivers')[0].pos.z - R.DIVER_PIN.z)).toBeGreaterThan(0.5);
+    rig.life.dispose();
+  });
+  it('the octopus is held out of its den for the job (it would step back when she is within 2 m), and goes back to its own shyness after', () => {
+    const rig = reefRig(cam);
+    rig.credit(0); rig.credit(1); rig.frames(3);
+    expect(rig.hooks.octo[0].hide).toBe(0);
+    expect(rig.hooks.octo[1].hide).toBeNull(); // the kelp den's octopus is nobody's business
+    rig.put(R.MOUTH.x + 0.6, R.MOUTH.z + 0.6); rig.frames(40);
+    const held = octoSum(rig);
+    rig.job.dispose();
+    expect(rig.hooks.octo[0].hide).toBeNull();
+    rig.frames(40); // the cat is still right at the mouth: it ducks in
+    expect(octoSum(rig)).not.toBe(held);
+    rig.life.dispose();
+  });
+  it('step 1: the camera flashes in the octopus\'s arms at the den\'s mouth, a diver\'s camera of a real size', () => {
+    const rig = reefRig(cam);
+    rig.frames(5);
+    const g = octoProps(rig);
+    expect(g).toBeTruthy();
+    expect(Math.hypot(g.position.x - R.MOUTH.x, g.position.z - R.MOUTH.z)).toBeLessThan(0.8);
+    const flashes = new Set();
+    const lamp = []; g.traverse((o) => { if (o.isMesh && o.material?.transparent) lamp.push(o); });
+    expect(lamp.length).toBeGreaterThan(0);
+    for (let i = 0; i < 40; i++) { rig.frames(1); flashes.add(lamp[0].material.opacity.toFixed(2)); }
+    expect(flashes.size).toBeGreaterThan(3); // it pulses
+    const box = new THREE.Box3().setFromObject(g);
+    expect(box.getSize(new THREE.Vector3()).x).toBeGreaterThan(0.3);
+    rig.dispose();
+  });
+  it('step 2: seen creeping up in the fan, the octopus inks and jets into its den for a moment, the camera with it, and she is put back; it comes out again', () => {
+    const rig = reefRig(cam);
+    rig.credit(0); rig.frames(3);
+    const w = cam.steps[1].watcher;
+    // stand in its sight, upright, close: it sees at once (the watcher's own rule)
+    const inFront = { x: w.at.x + Math.sin(w.yaws[0]) * 3, z: w.at.z + Math.cos(w.yaws[0]) * 3 };
+    let jetted = false, backAt = null;
+    for (let i = 0; i < 200 && !jetted; i++) { rig.put(inFront.x, inFront.z); rig.frames(1); jetted = rig.hooks.octo[0].hide === 1; }
+    expect(jetted).toBe(true);
+    const g = octoProps(rig);
+    for (let i = 0; i < 12; i++) rig.frames(1);
+    expect(g.children[0].visible, 'the camera went into the den with it').toBe(false);
+    for (let i = 0; i < 40; i++) rig.frames(1); // hopped back to the retry spot, out of the fan
+    backAt = rig.r.session.cat.position;
+    expect(Math.hypot(backAt.x - cam.steps[1].retry.x, backAt.z - cam.steps[1].retry.z)).toBeLessThan(3.5);
+    for (let i = 0; i < 40; i++) rig.frames(1);
+    expect(rig.hooks.octo[0].hide).toBe(0); // it is out again, holding the camera
+    expect(octoProps(rig).children[0].visible).toBe(true);
+    expect(rig.job.run.index).toBe(1); // the step did not finish and nothing was lost
+    expect(w).toBeTruthy();
+    rig.dispose();
+  });
+  it('step 2: floating over it, more than a metre up, it never sees her (the engine\'s height rule), and she gets there', () => {
+    const rig = reefRig(cam);
+    rig.credit(0); rig.frames(3);
+    rig.put(R.R2_TO.x, R.R2_TO.z, 1.8);
+    let jetted = false;
+    rig.walk({ x: R.SIDE.x, z: R.SIDE.z }, { speed: 1.2, lift: 1.8, secs: 40, stop: () => { jetted = jetted || rig.hooks.octo[0].hide === 1; return rig.job.run.index !== 1; } });
+    expect(jetted).toBe(false);
+    expect(rig.job.run.index).toBe(2);
+    rig.dispose();
+  });
+  it('step 3: the sea-glass lies by the collectible one and not on it; she takes it to the octopus, who holds the glass afterwards and puts the camera on the sand', () => {
+    const rig = reefRig(cam);
+    rig.credit(0); rig.credit(1); rig.frames(4);
+    const added = rig.r.items.added.find((a) => a.id === 'reef-glass');
+    expect(added).toMatchObject({ kind: 'sea-glass', x: R.GLASS.x, z: R.GLASS.z });
+    rig.put(R.GLASS.x, R.GLASS.z); rig.r.session.carry.mouth.held = { id: 'reef-glass', job: true }; rig.frames(3);
+    rig.walk({ x: R.MOUTH.x + 0.7, z: R.MOUTH.z + 0.9 }, { speed: 1.5, secs: 30, stop: () => rig.job.run.index === 3 });
+    expect(rig.job.run.index).toBe(3);
+    rig.frames(3);
+    const cameraAt = rig.r.items.added.find((a) => a.id === 'reef-camera');
+    expect(cameraAt).toMatchObject({ kind: 'camera' });
+    expect(Math.hypot(cameraAt.x - R.CAMERA_AT.x, cameraAt.z - R.CAMERA_AT.z)).toBeLessThan(0.01);
+    const g = octoProps(rig);
+    expect(g.children[0].children.some((c) => c.name === 'job-item-sea-glass')).toBe(true); // the glass in its arm
+    expect(g.children[0].children.some((c) => c.name === 'job-item-camera')).toBe(false);
+    rig.dispose();
+  });
+  it('step 5: only a float at the divers\' height with the camera in her mouth finishes it, and the ending is the diver\'s flash', () => {
+    const rig = reefRig(cam);
+    for (let i = 0; i < 4; i++) rig.credit(i);
+    rig.frames(3);
+    expect(rig.job.run.index).toBe(4);
+    const w = cam.steps[4].where;
+    rig.put(w.x, w.z, 2.2); rig.frames(5);
+    expect(rig.job.run.index, 'no camera in her mouth').toBe(4);
+    rig.r.session.carry.mouth.held = { id: 'reef-camera', job: true };
+    rig.put(w.x, w.z, 0.3); rig.frames(5);
+    expect(rig.job.run.index, 'on the sand').toBe(4);
+    rig.put(w.x, w.z, 1.2); rig.frames(5);
+    expect(rig.job.run.index, 'a float of 1.2 m is too low').toBe(4);
+    rig.put(w.x, w.z, 2.0); rig.frames(5);
+    expect(rig.job.done).toBe(true);
+    // the flash: a glowing blob at the diver, white, that comes and goes
+    const flash = rig.scene.children.find((o) => !rig.before.has(o) && o.isMesh && o.material?.transparent);
+    expect(flash).toBeTruthy();
+    const seen = new Set();
+    for (let i = 0; i < 25; i++) { rig.frames(1); seen.add(flash.material.opacity > 0.1); }
+    expect(seen.size).toBe(2);
+    expect(errors(rig)).toEqual([]);
+    rig.dispose();
+  });
+  it('the diver\'s hover is reachable: a floating cat at the hand-off height is within a metre or two of a diver', () => {
+    const rig = reefRig(cam);
+    rig.frames(30);
+    const w = cam.steps[4].where;
+    const top = P.reefY(w.x, w.z) + R.FLOAT_MAX;
+    const d = spots(rig, 'rfdivers')[0].pos;
+    expect(Math.hypot(d.x - w.x, d.z - w.z)).toBeLessThan(w.r + 1);
+    expect(d.y - top).toBeLessThan(2.2);
+    rig.dispose();
+  });
+});
+
+describe('R3: the lanterns, the school and the parade', () => {
+  const lan = byId['reef-lanterns'];
+  const house = (rig) => rig.life.house;
+  const level = (rig, i) => house(rig).orbs[i].level;
+  const school = (rig) => rig.scene.children.find((o) => o.name === 'reef-school');
+  it('the three lantern corals are dark from the glimpse on (the story had lit them), light again when the job is left', () => {
+    const rig = reefRig(lan);
+    rig.frames(60);
+    for (let i = 0; i < 3; i++) expect(level(rig, i), `lantern ${i}`).toBeLessThan(0.05);
+    rig.job.dispose();
+    rig.frames(60);
+    for (let i = 0; i < 3; i++) expect(level(rig, i), `lantern ${i}`).toBeGreaterThan(0.9);
+    rig.life.dispose();
+  });
+  it('without the job the lanterns are lit (step 7: the story has lit them): the job changes nothing it does not own', () => {
+    const rig = reefRig(null, { jobActive: false });
+    rig.frames(60);
+    for (let i = 0; i < 3; i++) expect(rig.life.house.orbs[i].level).toBeGreaterThan(0.9);
+    rig.life.dispose();
+  });
+  it('steps 1 and 2: the school sleeps dim in the cave and brightens as she comes in', () => {
+    const rig = reefRig(lan);
+    rig.frames(3);
+    let s = school(rig);
+    expect(s).toBeTruthy();
+    expect(Math.hypot(s.position.x - R.SCHOOL_START.x, s.position.z - R.SCHOOL_START.z)).toBeLessThan(0.5);
+    rig.put(-20, -30); rig.frames(5);
+    const far = s.children[0].material.color.r;
+    expect(far).toBeLessThan(0.45);
+    rig.put(R.CAVE_BACK.x + 2.5, R.CAVE_BACK.z); rig.frames(5);
+    s = school(rig); // (the step changed: the next step's school lies in the same spot)
+    expect(s.children[0].material.color.r).toBeGreaterThan(far + 0.3);
+    expect(s.position.y - P.reefY(s.position.x, s.position.z)).toBeGreaterThan(1); // it floats above the sand where she can see it
+    rig.dispose();
+  });
+  it('step 3: the awake school follows her, bright, out of the cave and through the Deep to the lanterns', () => {
+    const rig = reefRig(lan);
+    rig.credit(0); rig.credit(1); rig.frames(4);
+    expect(rig.job.run.index).toBe(2);
+    rig.put(R.CAVE_BACK.x + 1, R.CAVE_BACK.z); rig.frames(5);
+    const s = school(rig);
+    expect(s.children[0].material.color.r).toBeGreaterThan(0.9);
+    const route = [{ x: -36, z: -37 }, { x: -28, z: -22 }, { x: -12, z: -22 }, { x: 5, z: -20 }, { x: 14, z: -17 }];
+    for (const p of route) rig.walk(p, { speed: 1.5, secs: 40, stop: () => rig.job.run.index === 3 });
+    rig.walk({ x: R.LANTERN_MID.x + 1.5, z: R.LANTERN_MID.z + 1 }, { speed: 1.2, secs: 40, stop: () => rig.job.run.index === 3 });
+    expect(rig.job.run.index).toBe(3);
+    expect(errors(rig)).toEqual([]);
+    rig.dispose();
+  });
+  it('step 4: the lanterns show the order, light as she touches them right, and dim for a wrong one; the whole order lights the corals and starts the parade', () => {
+    const rig = reefRig(lan);
+    const seed = jobSeed(lan, undefined, 3); // the rig's visits (3) are the recipe's walk count, as planJob hands it
+    const recipe = { ...lan, visits: 3 };
+    rig.dispose();
+    const rig2 = reefRig(recipe);
+    const order = lan.resolve(seed).steps[3].order;
+    for (let i = 0; i < 3; i++) rig2.credit(i);
+    rig2.frames(3);
+    expect(rig2.job.run.index).toBe(3);
+    expect(rig2.job.recipe.steps[3].order).toEqual(order);
+    // the pattern plays: each lantern in the order glows in turn while the others stay dark
+    const glowed = [];
+    for (let i = 0; i < 60; i++) {
+      rig2.frames(1);
+      const lit = [0, 1, 2].filter((n) => rig2.hooks.lanterns[n] === 1);
+      if (lit.length === 1 && glowed.at(-1) !== lit[0]) glowed.push(lit[0]);
+      if (rig2.job.recipe && glowed.length >= 4) break;
+    }
+    expect(glowed.slice(0, 4)).toEqual(order);
+    rig2.frames(15); // ... and the pattern is done: play
+    // touch the first right, then a wrong one: all dim, and the order shows again
+    const at = (n) => R.LANTERNS[n];
+    const touch = (n) => { rig2.put(at(n).x + 1.2, at(n).z + 0.5); rig2.frames(8); };
+    touch(order[0]);
+    expect(rig2.hooks.lanterns[order[0]]).toBe(1);
+    const wrong = [0, 1, 2].find((n) => n !== order[1] && n !== order[0]);
+    touch(wrong);
+    rig2.frames(2);
+    expect(rig2.hooks.lanterns.every((v) => v === 0)).toBe(true);
+    rig2.frames(40);
+    // the whole order, right
+    let tries = 0;
+    while (rig2.job.active && tries++ < 12) {
+      rig2.frames(50); // the pattern shows again (about 4 s) and then it is her turn
+      for (const n of order) { if (!rig2.job.active) break; touch(n); }
+    }
+    expect(rig2.job.done).toBe(true);
+    rig2.frames(3);
+    expect(house(rig2).paradeOn(), 'the parade is on').toBe(true);
+    for (let i = 0; i < 3; i++) expect(level(rig2, i), `lantern ${i}`).toBeGreaterThan(0.5); // lit
+    // played 2.5 times faster: over in 8 s, not 20
+    rig2.frames(95);
+    expect(house(rig2).paradeOn()).toBe(false);
+    expect(errors(rig2)).toEqual([]);
+    rig2.dispose();
+  });
+  it('the parade at a normal speed is untouched: 20 s, no job (the story\'s own replay)', () => {
+    const rig = reefRig(null, { jobActive: false });
+    expect(rig.life.house.start({ own: true })).toBe(true);
+    rig.frames(150);
+    expect(rig.life.house.paradeOn()).toBe(true);
+    rig.frames(60);
+    expect(rig.life.house.paradeOn()).toBe(false);
+    rig.life.dispose();
+  });
+  it('the parade a job starts says nothing and pays nothing (a replay), and a started one is not restarted', () => {
+    const rig = reefRig(null, { jobActive: true });
+    const before = awards.length;
+    expect(rig.hooks.parade(2.5)).toBe(true);
+    expect(rig.hooks.parade(2.5)).toBe(false);
+    rig.frames(120);
+    expect(awards.length).toBe(before);
+    rig.life.dispose();
   });
 });

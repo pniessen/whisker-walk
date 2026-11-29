@@ -11,7 +11,7 @@ import { phrase } from '../tools.js';
 import { registerReefActs } from './reefacts.js';
 import {
   SELA_HOME, SELA_LOOP, SELA_TO, HATCH, HATCH_PATH, HATCH_HIDES, HATCH_END, HATCH_HOME, R1_RETRY,
-  DEN, MOUTH, R2_TO, R2_RETRY, GLASS, CAMERA_AT, DIVER_PIN, DIVER_WHERE,
+  DEN, MOUTH, SIDE, R2_TO, R2_RETRY, GLASS, CAMERA_AT, DIVER_PIN, DIVER_WHERE,
   LANTERNS, LANTERN_MID, CAVE_MOUTH, CAVE_BACK, CAVE_GLOW, SCHOOL_START, R3_RETRY, PERMS,
 } from './reefdata.js';
 
@@ -102,12 +102,12 @@ const CAMERA = Object.freeze({
       actors: [octo({ camera: true })], fx: ['shaft', 'callring'],
     },
     { // 2. the octopus watches, holding the camera; a pale fan on the sand shows where it looks; creep up when it looks away, or float over it
-      kind: 'sneak', where: { x: MOUTH.x, z: MOUTH.z, r: 1.9 }, retry: at2(R2_RETRY),
-      watcher: { at: at2(MOUTH), yaws: [DEN.yaw - 0.9, DEN.yaw + 0.9], hold: [3.5, 5.5], depth: 5.5, half: 0.6, hides: [], actor: octo({ camera: true }) },
+      kind: 'sneak', where: { x: SIDE.x, z: SIDE.z, r: 1.3 }, retry: at2(R2_RETRY),
+      watcher: { at: at2(DEN), yaws: [DEN.yaw - 0.45, DEN.yaw + 0.45], hold: [3.5, 5.5], depth: 5.5, half: 0.6, hides: [], actor: octo({ camera: true }) }, // (the fan starts at the den's middle, 0.9 m behind its mouth: a cat at the mouth is outside the two looks)
       handoff: { sight: 'The octopus holds the camera and looks left, then right, a pale fan on the sand showing where it looks', at: at2(MOUTH), sound: 'bubble', actor: { who: 'octo', act: 'call' } },
       beacon: { sight: 'twinkles at the den\'s mouth, the camera flashing in the octopus\'s arms', at: at2(MOUTH) },
-      notice: { x: MOUTH.x, y: 0.9, z: MOUTH.z }, state: 'she is at the den and the octopus never jetted away', stamp: '🤫',
-      kidSays: 'The octopus is holding the camera and watching! I creep up when it looks the other way, or I float over it.',
+      notice: { x: MOUTH.x, y: 0.9, z: MOUTH.z }, state: 'she is beside the den and the octopus never jetted away', stamp: '🤫',
+      kidSays: 'The octopus is holding the camera and watching in front of its den! I creep round to its side, low and slow, or I float over it.',
       fx: ['callring'],
     },
     { // 3. it will not give the camera up; it eyes a glint far off: a piece of sea-glass lies by the sand there (the collectible beside it stays collectible)

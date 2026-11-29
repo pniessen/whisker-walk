@@ -27,6 +27,7 @@ export const OFFSHORE = P(-40, 11); // the two swim off toward the Kelp Garden's
 // The coral den's octopus (reefseals.js OCTOPI[0]) holds the camera. (The design's (-36.3, -24.5) and (7, -10) are the moray eels' cracks, not octopus dens.)
 export const DEN = Object.freeze({ id: 0, x: 10.5, z: -7, yaw: 0.67 });
 export const MOUTH = P(DEN.x + Math.sin(DEN.yaw) * 0.9, DEN.z + Math.cos(DEN.yaw) * 0.9); // reefseals.js denMouth
+export const SIDE = P(DEN.x + Math.sin(DEN.yaw + Math.PI / 2) * 1.9, DEN.z + Math.cos(DEN.yaw + Math.PI / 2) * 1.9); // beside the den (outside both of the octopus's looks), where the sneak ends
 export const R2_TO = P(15, -1.5); // step 1 ends within 3.5 m of here, off to the side of the den's view
 export const R2_RETRY = P(14.5, -2.5);
 export const GLASS = Object.freeze({ x: 7.4, z: -24.4 }); // 1.5 m from the collectible sea-glass reef-8 at (6, -24), which stays collectible
