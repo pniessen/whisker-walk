@@ -28,6 +28,7 @@ const FIELDS = [
   ['areaData', 'the area definition (bounds, colliders, spawn, scenics…) the walk was built from'],
   ['areaId', 'late (walk.js): the area id, set beside the race'],
   ['swim', 'late (game/avatar.js): the Reef swim pose blend, 0 on the sand to 1 when floating'],
+  ['jobsMod', 'late (walk.js): the lazily loaded place-jobs module (src/jobs/index.js), null when this walk got no job chunk'],
   ['swimMod', 'late (game/avatar.js): the lazily loaded swim pose module (src/cat/reefswim.js), null until a place floats'],
   ['ground', "the area's ground (groundOf(areaData)) every system stands on"],
   ['tier', "the render quality tier this walk was built at"],

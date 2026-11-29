@@ -211,6 +211,10 @@ export const FRESH_GZIP_CEILING_KB = 30;
 export const COOP_ENTRY_MODULES = { coop: ['src/coop/index.js'] };
 export const COOP_GZIP_CEILING_KB = 25;
 
+// Place jobs (src/jobs/index.js): one lazy chunk, fetched beside a pilot place's own chunk when ?jobs=1 and the walk gets a job. Never in start-up.
+export const JOBS_ENTRY_MODULES = { jobs: ['src/jobs/index.js'] };
+export const JOBS_GZIP_CEILING_KB = 45;
+
 // The walk's extras (src/game/walkextras.js: weather, ghosts, the yard dog, the kitten, the race; walkscene.js:
 // the scene's dressing; walklive.js: the live systems) are three lazy chunks fetched beside each place's own.
 // None may fold into start-up, and each has its own ceiling.
@@ -239,7 +243,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   writeFileSync(join(dir, 'build.json'), JSON.stringify(buildInfo()) + '\n');
   console.log(`wrote ${dir}/build.json`);
   const manifest = JSON.parse(readFileSync(join(dir, '.vite', 'manifest.json'), 'utf8'));
-  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES)];
+  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES)];
   problems.push(...wordProblems(dir));
   const start = startupFiles(manifest);
   const startBytes = start.reduce((n, f) => n + gzipOf(dir, f), 0);
@@ -269,6 +273,9 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const coopKb = (areaDownloads(manifest, COOP_ENTRY_MODULES).coop ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
   problems.push(...areaSizeProblems({ coop: coopKb }, COOP_GZIP_CEILING_KB));
   console.log(`  coop chunk    ${coopKb.toFixed(1)} kB gzipped (ceiling ${COOP_GZIP_CEILING_KB} kB)`);
+  const jobsKb = (areaDownloads(manifest, JOBS_ENTRY_MODULES).jobs ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
+  problems.push(...areaSizeProblems({ jobs: jobsKb }, JOBS_GZIP_CEILING_KB));
+  console.log(`  jobs chunk    ${jobsKb.toFixed(1)} kB gzipped (ceiling ${JOBS_GZIP_CEILING_KB} kB)`);
   const teleDl = areaDownloads(manifest, TELE_ENTRY_MODULES);
   const teleKbs = Object.fromEntries(Object.keys(TELE_ENTRY_MODULES).map((k) => [k, (teleDl[k] ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
   problems.push(...areaSizeProblems(teleKbs, TELE_GZIP_CEILING_KB));

@@ -31,6 +31,7 @@ import { BufferGeometry, BufferAttribute, BoxGeometry, ConeGeometry, CylinderGeo
 const DECOR_THREE = [BufferGeometry, BufferAttribute, BoxGeometry, ConeGeometry, CylinderGeometry, OctahedronGeometry, TorusGeometry, Mesh, MeshStandardMaterial, MeshBasicMaterial, Group];
 import { moonShortcut } from '../moonflag.js';
 import { reefShortcut } from '../reefflag.js';
+import { jobsApply } from '../jobs/jobflag.js';
 import { crystalShortcut, crystalDeepOn } from '../crystalflag.js';
 import { snowvilleShortcut } from '../snowvilleflag.js';
 import { jungleShortcut } from '../jungleflag.js';
@@ -665,6 +666,16 @@ export function createWalkLifecycle({
     decorLoad ??= import('../world/holidayfinds.js').then((m) => { m.bind(DECOR_THREE); decorMod = m; }, () => { decorLoad = null; });
     return decorLoad;
   }
+  // Place jobs (src/jobs/, a lazy chunk): fetched beside the place's own when ?jobs=1 and this walk gets a job (jobsApply). A failed fetch never stops the walk: it goes without a job.
+  let jobsMod = null;
+  let jobsLoad = null;
+  function loadJobs(areaId, inRoom) {
+    if (jobsMod) return null;
+    const plan = lessonFor(progression.state, { areaId, room: inRoom, resume: null, hasCamp: !!campLayout(areaId) });
+    if (!jobsApply({ areaId, isDen: areaId === 'den', lesson: plan, roomCaps: false, reefStep: progression.state.reef?.step ?? 0, roomSeed: inRoom ? 0 : undefined })) return null;
+    jobsLoad ??= import('../jobs/index.js').then((m) => { jobsMod = m; }, (err) => { jobsLoad = null; note('area', err); });
+    return jobsLoad;
+  }
   // Every startWalk counts itself, so a walk-on's moment can tell whether a
   // walk began some other way while it showed.
   let walksStarted = 0;
@@ -678,7 +689,8 @@ export function createWalkLifecycle({
     const roomAtCall = getPendingRoom();
     if (waiting !== null) return Promise.resolve('busy');
     const decorP = loadHolidayDecor();
-    if (areas.loaded(areaId) && !decorP) {
+    const jobsP = loadJobs(areaId, inRoom);
+    if (areas.loaded(areaId) && !decorP && !jobsP) {
       startWalk(opts);
       failures = 0;
       return Promise.resolve('started');
@@ -698,7 +710,7 @@ export function createWalkLifecycle({
       if (waiting === token) waiting = null;
       getHomebase()?.setGettingReady?.(false);
     };
-    return Promise.all([areas.ensure(areaId), decorP && Promise.race([decorP, new Promise((r) => setTimeout(r, 4000))])]).then(
+    return Promise.all([areas.ensure(areaId), decorP && Promise.race([decorP, new Promise((r) => setTimeout(r, 4000))]), jobsP]).then(
       () => {
         const stale = waiting !== token;
         done();
@@ -2088,6 +2100,7 @@ export function createWalkLifecycle({
       stretchTime: 0,
       sniffTime: 0,
     });
+    session.jobsMod = jobsMod; // Task 10 calls startJob from it when jobsApply says so; null without the flag
     setSession(session);
     // The birthday Gathering, now that the walk's fx and HUD are here. A
     // birthday visit to a Pines she has not opened is not counted as a Pines
