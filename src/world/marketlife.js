@@ -91,7 +91,7 @@
 // and the apples write into their one InstancedMesh.
 // =============================================================================
 import { setMarketDusk, LANTERN_DAY, LANTERN_MAX } from './marketdusk.js';
-import { MARKET_REGISTRATION, marketArea, MUSICIAN, PIGEON_PATCH, TREAT_STALLS, STALLS, stallById } from './marketplan.js';
+import { MARKET_REGISTRATION, marketArea, MUSICIAN, PIGEON_PATCH, TREAT_STALLS, STALLS, stallById, CAFE } from './marketplan.js';
 import { applePaths, createApples, createPetals, createBucketBlooms, rollPaths, createRollers, WOOL, WOOL_COLOURS, MARKET_WOOL_SALT } from './marketfruit.js';
 import { inWatchZone } from '../marketrules.js';
 import { createMusician } from './marketfolk.js';
@@ -191,7 +191,7 @@ export function createMarketLife(area, ctx = {}) {
   // beauty pass 10 (marketrhythm.js): the square's people and rhythm, one pooled Points and the stallholders' left arm
   const rhythm = scene && react && ctx.rhythm !== 'off' ? createRhythm(scene, area, { reducedMotion, tier: ctx.tier, season, dusk: ctx.dusk, night: nightOn(ctx), ground: ctx.ground }) : null;
   // beauty pass 11 (marketfest.js): the real holiday's evening lights, the music box and the rare parade, one pooled Points (ctx.fest comes from marketstagelife.js)
-  const fest = scene && react && ctx.rhythm !== 'off' && (ctx.festive !== 'off' || ctx.voice !== 'off') ? createFest(scene, { reducedMotion, tier: ctx.tier, fest: ctx.fest, festive: ctx.festive, voice: ctx.voice, vforce: ctx.vforce, puddles: (react.uMkPud?.value ?? []).filter((v) => v.x < 1e3).map((v) => [v.x, v.y, v.z, v.w]), dusk: ctx.dusk, night: nightOn(ctx), visits: ctx.visits, parade: ctx.parade, ground: ctx.ground }) : null;
+  const fest = scene && react && ctx.rhythm !== 'off' && (ctx.festive !== 'off' || ctx.voice !== 'off') ? createFest(scene, { reducedMotion, tier: ctx.tier, fest: ctx.fest, festive: ctx.festive, voice: ctx.voice, vforce: ctx.vforce, street: ctx.street, onToll: () => rhythm?.flutter(), puddles: (react.uMkPud?.value ?? []).filter((v) => v.x < 1e3).map((v) => [v.x, v.y, v.z, v.w]), dusk: ctx.dusk, night: nightOn(ctx), visits: ctx.visits, parade: ctx.parade, ground: ctx.ground }) : null;
   // beauty pass 12 (marketvoice.js): her voice and moves. The game's own events, heard here once each frame: a meow (the 'call' tip) and a landing
   let meowed = false;
   let landed = false;
@@ -207,7 +207,7 @@ export function createMarketLife(area, ctx = {}) {
   const pigeons = (ctx.critters?.list ?? []).filter((c) => c?.type === 'bird' && c.def?.labelAs === 'pigeon');
   const pigeonWas = pigeons.map((c) => !!c.fleeing);
   let sound = ctx.audio
-    ? createMarketSound(ctx.audio, { pigeons: pigeons.length ? pigeons : [PIGEON_PATCH], musician: MUSICIAN, stalls: TREAT_STALLS.map((id) => stallById(id).at), chimes: STALLS.filter((st) => st.w > 0).map((st) => st.at), zones: { bees: stallById('flowers').at, gulls: stallById('fish').at, bells: stallById('baker').at } })
+    ? createMarketSound(ctx.audio, { pigeons: pigeons.length ? pigeons : [PIGEON_PATCH], musician: MUSICIAN, stalls: TREAT_STALLS.map((id) => stallById(id).at), chimes: STALLS.filter((st) => st.w > 0).map((st) => st.at), zones: { bees: stallById('flowers').at, gulls: stallById('fish').at, bells: stallById('baker').at, till: stallById('milk').at, accordion: CAFE.tables[0] } })
     : null;
 
   // finding

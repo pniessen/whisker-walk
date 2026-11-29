@@ -102,6 +102,11 @@ export const ZONES = Object.freeze({
   bees: Object.freeze({ id: 'flowers', ear: 6, gain: 0.0045 }),
   gulls: Object.freeze({ id: 'fish', ear: 13, gain: 0.02, every: Object.freeze([3.5, 7]) }),
   bells: Object.freeze({ id: 'baker', ear: 11, gain: 0.014, every: Object.freeze([8, 15]) }),
+  // beauty pass 13: more beds that follow where she stands: the fountain's bubbling, the fish stall's banter, an accordion drifting from the
+  // cafe, and a till's coins now and then; all share one ceiling (capBeds), so a busy corner never piles them up
+  burble: Object.freeze({ ear: 8, gain: 0.006 }), banter: Object.freeze({ ear: 9, gain: 0.008 }),
+  accordion: Object.freeze({ ear: 10, gain: 0.0065, every: 9, chords: Object.freeze([[220, 277.2, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 207.7, 246.9]]) }),
+  till: Object.freeze({ ear: 7, gain: 0.011, every: Object.freeze([5, 11]) }),
   greet: Object.freeze({ near: 2.6, f: Object.freeze([523.25, 659.25, 783.99]), gain: 0.02 }),
 });
 // beauty pass 12: [from Hz, to Hz, start s, length s] for each little sound (marketvoice.js asks for them through voice())
@@ -109,8 +114,15 @@ export const VOICE = Object.freeze({
   coo: Object.freeze({ type: 'sine', ear: 9, gain: 0.012, attack: 0.04, notes: Object.freeze([[420, 360, 0.1, 0.22], [450, 380, 0.4, 0.26], [420, 340, 0.8, 0.3]]) }),
   fiddle: Object.freeze({ type: 'triangle', ear: 11, gain: 0.02, attack: 0.03, notes: Object.freeze([[659.25, 659.25, 0.9, 0.3], [783.99, 783.99, 1.25, 0.55]]) }),
   knock: Object.freeze({ type: 'sine', ear: 7, gain: 0.03, attack: 0.004, notes: Object.freeze([[190, 130, 0, 0.09], [310, 220, 0.015, 0.06]]) }),
+  // beauty pass 13: the church bell far off tolls once (a bell's partials, the 5th number of a note its share of the gain), and a neighbour's 'psst'
+  toll: Object.freeze({ type: 'sine', ear: 60, gain: 0.02, attack: 0.012, notes: Object.freeze([[196, 196, 0, 3.4], [196 * 2.4, 196 * 2.4, 0, 2.2, 0.45], [196 * 4.1, 196 * 4.1, 0, 1.4, 0.2]]) }),
+  psst: Object.freeze({ type: 'triangle', ear: 8, gain: 0.008, attack: 0.01, notes: Object.freeze([[3100, 2700, 0, 0.14], [3300, 2800, 0.2, 0.12]]) }),
   bike: Object.freeze({ type: 'sine', ear: 15, gain: 0.02, attack: 0.004, notes: Object.freeze([[2093, 2093, 0, 0.7], [4186, 4186, 0, 0.4], [2093, 2093, 0.22, 0.7], [4186, 4186, 0.22, 0.4]]) }),
 });
+// beauty pass 13: capBeds(g, max) scales every bed's gain by one factor when their sum is over max (the Treehouse's pass 14 pattern)
+export const BED_MAX = 0.04;
+export function capBeds(g, max = BED_MAX) { let s = 0; for (const k in g) s += g[k]; if (s <= max || s <= 0) return g; const f = max / s; for (const k in g) g[k] *= f; return g; }
+const MAX_SOUNDING = 16; // a transient sound may start only while fewer than this are sounding
 const BIRD_N = 40;
 const LOOKAHEAD = 0.1; // s: a note is made this far ahead of its time
 const LATE = 0.2; // s: a note this late (a long frame) is skipped, not played
@@ -327,7 +339,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
   // call now and then (a gull's cry, a bakery bell) at that loudness. All off while muted.
   let nightW = 0;
   const nightAt = { cricket: 0, box: 12, murmur: 0 };
-  const bed = { air: null, made: false, water: null, bees: null, wGain: 0, bGain: 0, gullDue: 0, bellDue: 0, gullN: 0, bellN: 0, greeted: false };
+  const bed = { air: null, made: false, extra: null, tillDue: 6, tillN: 0, chord: -1, water: null, bees: null, wGain: 0, bGain: 0, gullDue: 0, bellDue: 0, gullN: 0, bellN: 0, greeted: false };
   function makeBeds(c) {
     bed.made = true;
     try {
@@ -361,8 +373,28 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
       o.start();
       lfo.start();
       bed.bees = { o, lfo, g: g2 };
+      // beauty pass 13: the fountain's bubbling (noise through a narrow band that sweeps, chopped quickly), the fish stall's banter (a murmur
+      // through a vowel-like band, chopped at a syllable's pace) and an accordion (three triangles in a chord that changes slowly, a little tremolo)
+      const mk = (kind, band, q, lfos) => {
+        const src = c.createBufferSource(); src.buffer = noiseBuffer(c); src.loop = true;
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = band; bp.Q.value = q;
+        const am = c.createGain(); am.gain.value = 0.5;
+        const g = c.createGain(); g.gain.value = 0;
+        src.connect(bp).connect(am).connect(g).connect(master);
+        const osc = [];
+        for (const [to, f, depth] of lfos) { const l = c.createOscillator(); l.frequency.value = f; const lg = c.createGain(); lg.gain.value = depth; l.connect(lg).connect(to === 'f' ? bp.frequency : am.gain); l.start(); osc.push(l); }
+        src.start();
+        return { kind, src, osc, g };
+      };
+      const acc = c.createGain(); acc.gain.value = 0;
+      const alp = c.createBiquadFilter(); alp.type = 'lowpass'; alp.frequency.value = 1500; alp.Q.value = 0.4;
+      const am = c.createGain(); am.gain.value = 0.85; const trem = c.createOscillator(); trem.frequency.value = 5.2; const tg = c.createGain(); tg.gain.value = 0.15; trem.connect(tg).connect(am.gain);
+      const voices = ZONES.accordion.chords[0].map((f, i) => { const o = c.createOscillator(); o.type = i === 1 ? 'sawtooth' : 'triangle'; o.frequency.value = f; o.connect(alp); o.start(); return o; });
+      alp.connect(am).connect(acc).connect(master);
+      trem.start();
+      bed.extra = { burble: mk('burble', 1100, 5, [['f', 3.1, 380], ['a', 6.3, 0.5]]), banter: mk('banter', 520, 1.4, [['f', 0.37, 140], ['a', 3.9, 0.5]]), accordion: { kind: 'accordion', src: null, osc: [...voices, trem], g: acc } };
     } catch {
-      bed.water = bed.bees = null; // no beds on a context that cannot make them; the rest plays on
+      bed.water = bed.bees = bed.extra = null; // no beds on a context that cannot make them; the rest plays on
     }
   }
   const ease = (node, to, now) => {
@@ -572,7 +604,8 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
       if (!spec) return;
       const l = loudness(d, spec.ear);
       if (!(l > 0)) return;
-      withBus((c, now) => spec.notes.forEach(([f, to, at, len]) => tone(c, spec.type, f, to, now + at, len, spec.attack, spec.gain * l)));
+      if (kind === 'toll' && sounding.length >= MAX_SOUNDING) return;
+      withBus((c, now) => spec.notes.forEach(([f, to, at, len, k = 1]) => tone(c, spec.type, f, to, now + at, len, spec.attack, spec.gain * l * k)));
     },
     // the part of the day: 0 morning .. 1 evening (marketlife.js)
     setPart(p) {
@@ -587,11 +620,29 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
       try {
         if (!bed.made) makeBeds(c);
         const now = c.currentTime;
-        const w = quiet ? 0 : (1 + 0.6 * nightW) * ZONES.water.gain * loudness(Math.hypot(catPos.x - ZONES.water.at.x, catPos.z - ZONES.water.at.z), ZONES.water.ear);
-        const b = quiet ? 0 : ZONES.bees.gain * loudness(dist(catPos, zones.bees), ZONES.bees.ear);
-        if (bed.water) ease(bed.water.g, w, now);
-        if (bed.bees) ease(bed.bees.g, b, now);
+        const fd = Math.hypot(catPos.x - ZONES.water.at.x, catPos.z - ZONES.water.at.z);
+        const gains = {
+          water: quiet ? 0 : (1 + 0.6 * nightW) * ZONES.water.gain * loudness(fd, ZONES.water.ear),
+          bees: quiet ? 0 : ZONES.bees.gain * loudness(dist(catPos, zones.bees), ZONES.bees.ear),
+          burble: quiet ? 0 : ZONES.burble.gain * loudness(fd, ZONES.burble.ear),
+          banter: quiet || !zones.gulls ? 0 : ZONES.banter.gain * (1 + 0.8 * crowd) * loudness(dist(catPos, zones.gulls), ZONES.banter.ear) * (1 - nightW),
+          accordion: quiet || !zones.accordion ? 0 : ZONES.accordion.gain * loudness(dist(catPos, zones.accordion), ZONES.accordion.ear) * (1 - nightW),
+        };
+        capBeds(gains);
+        if (bed.water) ease(bed.water.g, gains.water, now);
+        if (bed.bees) ease(bed.bees.g, gains.bees, now);
+        if (bed.extra) {
+          ease(bed.extra.burble.g, gains.burble, now); ease(bed.extra.banter.g, gains.banter, now); ease(bed.extra.accordion.g, gains.accordion, now);
+          const chord = Math.floor(walk / ZONES.accordion.every) % ZONES.accordion.chords.length;
+          if (chord !== bed.chord) { bed.chord = chord; bed.extra.accordion.osc.slice(0, 3).forEach((o, i) => { try { o.frequency.setTargetAtTime(ZONES.accordion.chords[chord][i], now, 0.5); } catch { /* an odd node */ } }); }
+        }
         if (quiet) return;
+        if (zones.till && walk >= bed.tillDue) { // a till's coins now and then, near the milk stall
+          const l = loudness(dist(catPos, zones.till), ZONES.till.ear);
+          if (l > 0) withBus((cc, n0) => [[3400, 0], [4500, 0.07], [3400, 0.19]].forEach(([f, at]) => tone(cc, 'sine', f, f * 0.97, n0 + at, 0.16, 0.002, ZONES.till.gain * l)));
+          bed.tillN++;
+          bed.tillDue = walk + gapOf(80 + bed.tillN % 7, bed.tillN, ZONES.till.every);
+        }
         if (walk >= bed.gullDue) {
           const l = loudness(dist(catPos, zones.gulls), ZONES.gulls.ear);
           if (l > 0) chirp(CALLS.gull, l * ZONES.gulls.gain / CALLS.gull.gain);
@@ -610,7 +661,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
           bed.bellDue = walk + gapOf(70 + bed.bellN % 7, bed.bellN, ZONES.bells.every);
         }
       } catch {
-        bed.water = bed.bees = null;
+        bed.water = bed.bees = bed.extra = null;
       }
     },
     // the arrival: a soft flutter of wings (bright quick sines) as the pigeons go up
@@ -633,9 +684,9 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
     dispose() {
       hush();
       gone = true;
-      for (const v of [bed.water, bed.bees, bed.air]) {
+      for (const v of [bed.water, bed.bees, bed.air, ...(bed.extra ? Object.values(bed.extra) : [])]) {
         if (!v) continue;
-        for (const n of [v.src, v.o, v.lfo]) { try { n?.stop(); n?.disconnect(); } catch { /* done */ } }
+        for (const n of [v.src, v.o, v.lfo, ...(v.osc ?? [])]) { try { n?.stop(); n?.disconnect(); } catch { /* done */ } }
         try { v.g.disconnect(); } catch { /* done */ }
       }
     },
