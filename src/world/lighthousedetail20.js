@@ -11,20 +11,20 @@
 import { KIND } from './lighthousesprites.js';
 import { BOAT } from './lighthouseplan.js';
 
-import { sst, hash } from './lighthousemath.js';
+import { sst, walk, span } from './lighthousemath.js';
 export const D20 = Object.freeze({ solid: 7, glow: 4, solidLite: 1, glowLite: 0, shipEvery: 3, kiteEvery: 5, shipAt: 20, shipLen: 240, shipX: 92, shipZ: 62 });
 const NETS = Object.freeze({ x: BOAT.x + 4.4, z: BOAT.z - 3.4 });
 const CHILD = Object.freeze({ x: 29.4, z: 19 });
 const KITE = Object.freeze({ x: 37.6, y: 7.4, z: 13.5 });
 
 /** Whether a walk in room `seed` sees the night ship (1 in 3) / the kite on the strand (1 in 5). Pure. */
-export const shipWalk = (seed) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * 23 + 5) * D20.shipEvery) === 0;
-export const kiteWalk = (seed) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * 29 + 13) * D20.kiteEvery) === 0;
+export const shipWalk = (seed) => walk(seed, 23, 5, D20.shipEvery);
+export const kiteWalk = (seed) => walk(seed, 29, 13, D20.kiteEvery);
 /** The ship at 0..1 of its passing: { z, e (fade 0..1) }. It crosses the whole east sea from the south end to the north end. Pure. */
 export const shipAt = (u) => ({ z: D20.shipZ - 2 * D20.shipZ * u, e: sst(u / 0.08) * sst((1 - u) / 0.08) });
 /** The hours the nets hang out (0..1), the kite flies (0..1) and the ship may pass (0..1). Pure. */
-export const netsHour = (h) => { const x = ((h % 24) + 24) % 24; return x >= 7 && x < 19 ? sst((x - 7) / 0.8) * sst((19 - x) / 0.8) : 0; };
-export const kiteHour = (h) => { const x = ((h % 24) + 24) % 24; return x >= 8 && x < 17.5 ? sst((x - 8) / 0.6) * sst((17.5 - x) / 0.6) : 0; };
+export const netsHour = (h) => span(h, 7, 19, 0.8);
+export const kiteHour = (h) => span(h, 8, 17.5, 0.6);
 export const shipHour = (h) => { const x = ((h % 24) + 24) % 24; return x >= 19.6 ? sst((x - 19.6) / 0.5) : x < 4.8 ? sst((4.8 - x) / 0.5) : 0; };
 
 /** One frame of pass 20. `put` is the tide module's; `st` its state. Returns the glow weight. */
