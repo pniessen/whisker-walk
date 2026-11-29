@@ -261,7 +261,24 @@ Ending: the elders eat and share tongues with her.
 
 **Left to the builder (with the plan's guidance):** exact spots, radii, rhythms, cue voices, the sparkle colour (by contrast check), finish-scene staging, the D2 barge surprise, file layout within the constraints above.
 
-## 14. Done looks like
+## 14. Settled after the builder check
+
+A reviewer read this doc as the builder. Its questions, and the answers (all my calls unless marked):
+
+1. **The job is a real goal object.** `{ id: <job id>, type: 'job', job: true, text: <job name>, target: <step count>, progress: <steps done>, done }`. No discovery award ever has type `'job'`, so `goals.note()` never advances it; the job engine advances it through a new `goals.setJob(progress)` and gets back the same `{completed, jackpot}` result shape so `applyGoalResult` pays and celebrates as for any goal. Jackpot logic (`goals.every(done)`) is unchanged.
+2. **Resume.** `restoreGoals` learns to rebuild a saved `job: true` row from the place's recipe list (by id) instead of `GOAL_POOL`; an unknown job id drops the job for that walk (falls back to the rolled goal) rather than crashing. Job step state is saved beside it (§12).
+3. **Rooms.** In a place with a job: slot 0 = job, slot 1 = the duo goal (replacing the first random goal), slot 2 = random. In places without a job (or with `?jobs` off) rooms keep today's behaviour exactly. Still exactly three `walkRng` draws.
+4. **Sound is never the only cue.** Validation requires every `handoff` and every `beacon` to include a **sight** component; sound is an extra. Muted play must pass the blind test with pictures alone. Examples: D2's rattle comes with a tin can wobbling and dust puffing at the alley mouth; W1's mew comes with the mother cat walking to the trailhead and staring down the trail, and ferns twitching at the hollow.
+5. **Who the characters are.** Job NPCs reuse existing models: cats from the cat body (any coat; kittens at the Ribbonkit kitten scale), people from the shared people kit (the Docks already loads it, so the fishmonger is a people-kit figure with a head-turn), rats/mice/fish from the critter kit, Reef creatures from their existing models. Small Docks props (sardine crate, key, barge cabin door with a tiny interior) are inside the Docks budget. The Woods and Reef get no new static geometry.
+6. **The cat notices.** `aimHead` gains a separate `notice` mode (allowed while walking at stalk/walk speed, may look down) without changing the existing `follow`/`requestPet` behaviour, which keeps its tests. Ears get a new aim blend in the animator. Both are tested on all breeds including Hagrid (a hen: ears are skipped).
+7. **Reef entry.** "Story finished" = the same check the errand uses (`normalize(state.reef).step >= STEP.done`). When a Reef walk has a job, the errand of the day is simply not created (one check where the Reef's story life builds the errand), so its once-a-walk log key is never used. `?jobs=0` restores the errand.
+8. **Reef reuse.** R2's sea-glass is a job carryable placed at one sea-glass spot (not the collectible itself, which stays collectible). R3's "glowfish" are the errand's fish-school mover recoloured to glow (no new mesh); the ending reuses `world/reefparade.js` `paradeAt(k)` shortened.
+9. **Saved state** follows the existing per-place state pattern (`state.reef`-style field per place, sanitiser in `progression.js`, union/max in `catmerge.js`). Bump the save version only if that pattern requires it.
+10. **Reward total.** A finished job pays **60 🐾 in all**: the goal row's normal 15 plus a `placejob` award of 45. First completion of a job ever: +20. (Errands paid 25; the bigger payout is intended.)
+11. **W2.** The rival's scent uses the rival clan's existing colour. The lurking Moor cat stands inside the Woods (x 40, z −45; Woods bounds are ±50), so no border-crossing machinery is involved; it leaves past the posts as scenery.
+12. **W1 needs the Woods' south strip,** which exists only with "bigger areas" on (on by default in browsers and the app; `?grow=0` turns it off). With the strip off, W1 is left out of the Woods' rotation.
+
+## 15. Done looks like
 
 - With `?jobs=1`, each pilot place deals one of its three jobs per walk, never the same one twice running; each job is playable start to finish on keyboard, touch and pad; co-walk shares progress; resume restores the step.
 - No text appears between premise and finish (test enforced).
