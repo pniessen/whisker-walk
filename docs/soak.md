@@ -183,7 +183,7 @@ The report is also written at the night's end; run it again in the morning to ad
 **Verdict.** Green only if all of these hold:
 - zero fatal groups (`expected-stuck` does not count); no leak flag; the self-test caught every plant;
 - each required lane ran at least 120 minutes (Dell: A and I; Mac: R and W);
-- no `gl-fallback`, `gl-wrong-gpu` or `display-asleep` left after the retry (harness problems never count as crashes);
+- no `gl-fallback`, `gl-wrong-gpu`, `display-asleep` or `frames-frozen` left after the retry (harness problems never count as crashes);
 - perf on the hardware lanes (A, I, V, R): the night's p95 per place and rung stays within 1.25x of the median of
   the last 3 green nights **and** within 4 ms of it, in at least 2 of 3 runs; the software lane only at 1.5x;
 - the update did not fail (a failed update is shown in red and the build is not the latest main).
@@ -241,3 +241,10 @@ Night jobs pass `--dist dist|dist-ios|dist-stub`, and pass `--browser`, `--fault
   `display-asleep` and the plant counted as missed ("detector blind").
 - `--plant wronggpu` (needs `--gpu amd`): stays headed on Wayland with the Intel render node, so the lane check reports
   `gl-wrong-gpu`.
+
+## Stuck notice, minimum loss gap, frozen frames (fix 4)
+
+- F3 never injects two context losses within 90 s (`MIN_LOSS_GAP_MS`; the schedule swaps a too-close F3 for another fault, and the runner skips it too). The game's designed stuck notice (a second loss inside 60 s) therefore only comes from `--plant stuck`, which is in the self-test.
+- If the notice does show, the driver ends that fault episode like a player: it clicks "Start again", and if the walk is not drawing again within 45 s it opens a fresh tab (same seed and place). The run goes on and records an info event `expected-stuck-recovered`; if neither works the run ends as `harness` (`frames-frozen`).
+- Frames that do not advance for 120 s outside a planned fault, recovery or reload end the run as `harness` / `frames-frozen`, so a dead page no longer idles for hours.
+- Code: `scripts/soak/stuck.mjs`, tests `test/soakstuck.test.js`.

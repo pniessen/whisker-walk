@@ -15,6 +15,7 @@ export const RESUME_WAIT_MS = 60e3;   // "Welcome back" within this after a reop
 export const RESUME_NOTES_MS = 10e3;  // no frame notes within this after the walk is back
 export const GL_RELOAD_GAP_MS = 60e3; // recovery.js RELOAD_GAP_MS: a second loss inside it gives the stuck notice
 export const FAULT_RING = 20;
+export const MIN_LOSS_GAP_MS = 90e3; // marathon profile: never two injected context losses closer than this (the game's stuck notice comes inside 60 s)
 
 // "all" | "none" | "F1,F3,f4" -> ['F1','F3','F4'] in id order. hasStub: the run has a stub cloud (F8 allowed).
 export function parseFaults(text, { hasStub = false } = {}) {
@@ -58,7 +59,7 @@ export function drawParams(id, rnd, scale = 1) {
 // The whole timetable for a run, from the seed alone: [{ n, atMs, id, params }]. atMs counts from the walk's start.
 // rate: faults per minute on average (gaps are 0.5-1.5 times the mean). The same seed, list, rate and length give
 // the same table, which is what a replay line relies on.
-export function buildSchedule({ seed, faults, ratePerMin = 1, minutes = 5, scale = 1, firstAtS = 15 }) {
+export function buildSchedule({ seed, faults, ratePerMin = 1, minutes = 5, scale = 1, firstAtS = 15, minLossGapMs = MIN_LOSS_GAP_MS }) {
   if (!faults?.length) return [];
   if (!(ratePerMin > 0)) throw new Error('the fault rate must be above 0');
   const rnd = mulberry32((seed ^ 0xfa17) >>> 0);
@@ -66,8 +67,15 @@ export function buildSchedule({ seed, faults, ratePerMin = 1, minutes = 5, scale
   const end = minutes * 60e3;
   const out = [];
   let at = firstAtS * 1000 * scale + mean * rnd() * 0.5;
+  let lastLossAt = -Infinity;
   while (at < end && out.length < 5000) {
-    const id = pick(rnd, faults);
+    let id = pick(rnd, faults);
+    if (id === 'F3' && at - lastLossAt < minLossGapMs) {
+      const others = faults.filter((x) => x !== 'F3');
+      if (others.length) id = others[Math.floor(rnd() * others.length)];
+      else { at = lastLossAt + minLossGapMs; if (at >= end) break; } // only F3 listed: push it out to the gap
+    }
+    if (id === 'F3') lastLossAt = at;
     out.push({ n: out.length + 1, atMs: Math.round(at), id, params: drawParams(id, rnd, scale) });
     at += mean * (0.5 + rnd());
   }

@@ -5,10 +5,10 @@ export const FATAL_KINDS = Object.freeze(['walk-ended', 'stuck-error', 'stuck-gl
 export const NON_FATAL_KINDS = Object.freeze(['console-error', 'diag-note', 'external-request', 'expected-stuck']);
 // Info events: an injected fault that was handled, reported but never a warning or a failure. (oom-emulated was fatal
 // before 2026-11-28; the walk not coming back is the fatal part, as resume-failed.)
-export const INFO_KINDS = Object.freeze(['oom-emulated', 'gl-identity-unreadable']);
+export const INFO_KINDS = Object.freeze(['oom-emulated', 'gl-identity-unreadable', 'expected-stuck-recovered']);
 export const POST_RUN_KINDS = Object.freeze(['leak', 'perf-regression']);
 // Harness problems: they stop the run (within 30 s; display-asleep within 90 s) but never count towards a build verdict.
-export const HARNESS_KINDS = Object.freeze(['gl-fallback', 'gl-wrong-gpu', 'gl-renderer-changed', 'gl-renderer-unreadable', 'display-asleep']);
+export const HARNESS_KINDS = Object.freeze(['gl-fallback', 'gl-wrong-gpu', 'gl-renderer-changed', 'gl-renderer-unreadable', 'display-asleep', 'frames-frozen']);
 // Harness kinds that are known transients of the lane's GPU: a second try on the same job is worth it, and twice moves the lane to
 // software. Every other harness kind (display-asleep, an unknown one) is not about the game and not about luck: no retry, next job.
 export const TRANSIENT_HARNESS_KINDS = Object.freeze(['gl-fallback', 'gl-wrong-gpu', 'gl-renderer-changed', 'gl-renderer-unreadable']);
@@ -138,6 +138,7 @@ export const PLANT_EXPECTED = Object.freeze({
 // Did the harness catch the planted fault? kinds: the kinds of everything the run recorded (normalized or not).
 export function plantCaught(plant, kinds) {
   const got = kinds.map(normalizeKind);
+  if (plant === 'stuck') return got.includes('expected-stuck') && !got.some(isFatal); // the designed notice must show, and be survived
   if (plant === 'lose') return !got.some(isFatal); // one context loss is survivable: the plant passes by NOT being fatal
   const want = PLANT_EXPECTED[plant];
   if (!want) return null;
