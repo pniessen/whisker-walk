@@ -77,7 +77,7 @@ describe('his day', () => {
     const put = () => {}, hide = () => {};
     const spray = (hour, o = {}) => { const g = G.createGardener({ hour, ...o }); g.dots({ put, hide, j0: 0, clock: 5 }); return g.state.spray; };
     expect(spray(8)).toBeGreaterThan(0.9); expect(spray(12)).toBe(0); expect(spray(16)).toBe(0); expect(spray(22)).toBe(0); expect(spray(8, { reducedMotion: true })).toBe(0); expect(spray(8, { dusk: true })).toBeGreaterThan(0.9);
-    const lit = (hour, o = {}) => { const { s } = mk({ hour, visits: 1, season: 'autumn', ...o }); run(s, 1); return tail(s).col.filter((v, i) => i % 4 === 3 && v > 0.3).length; };
+    const lit = (hour, o = {}) => { const { s } = mk({ hour, visits: 1, season: 'autumn', force: { lizard: 0 }, ...o }); run(s, 1); return tail(s).col.filter((v, i) => i % 4 === 3 && v > 0.3).length; };
     expect(lit(22)).toBeGreaterThan(lit(12)); expect(lit(12, { dusk: true })).toBeGreaterThan(lit(12));
     const barrow = (clock) => { const w = []; G.createGardener({ hour: 12, visits: 1 }).dots({ put: (j, x, y, z) => w.push([j, x, z]), hide() {}, j0: 0, clock }); return w; };
     expect(JSON.stringify(barrow(0))).not.toBe(JSON.stringify(barrow(20)));
