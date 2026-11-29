@@ -138,6 +138,6 @@ describe('the leak plant gets enough home cycles (found on the first live self-t
     expect(leak.minutes).toBeGreaterThanOrEqual(5);
     expect(PLANT_TABLE.reduce((n, r) => n + r.minutes, 0)).toBeLessThan(20);
     const bot = readFileSync(join(process.cwd(), 'scripts/soak/pagebot.js'), 'utf8');
-    expect(bot).toMatch(/plan\.travelling = cfg\.plant === 'leak' \? 0 : 1/);
+    expect(bot).toMatch(/plan\.travelling = \(cfg\.plant === 'leak' \|\| cfg\.stay\) \? 0 : 1/);
   });
 });
