@@ -65,12 +65,12 @@ describe('pooled and bounded', () => {
     const p = tide.solid.geometry.attributes.position.array; const g = tide.glow.geometry.attributes.position.array;
     for (let t = 0; t < 2000; t += 0.1) { tide.update(0.1, t); caps.frame(0.1); }
     expect(tide.solid.geometry.attributes.position.array).toBe(p); expect(tide.glow.geometry.attributes.position.array).toBe(g);
-    expect(p.length).toBe((64 + 8) * 3); expect(caps.state.glowSum).toBeGreaterThan(0);
+    expect(p.length).toBe((64 + 8 + 20) * 3); expect(caps.state.glowSum).toBeGreaterThan(0);
   });
   it('reduced motion holds still poses; lite uses fewer slots', () => {
     const a = make({ tide: 0, hour: 9, reducedMotion: true }); a.tide.update(0.03, 1); const x = Array.from(a.tide.solid.geometry.attributes.position.array);
     a.tide.update(0.03, 50); expect(Array.from(a.tide.solid.geometry.attributes.position.array)).toEqual(x);
-    const l = make({ lite: true }); expect(l.tide.solid.geometry.attributes.position.array.length).toBe((32 + 6) * 3);
+    const l = make({ lite: true }); expect(l.tide.solid.geometry.attributes.position.array.length).toBe((32 + 6 + 12) * 3);
   });
   it('is no mesh and casts no shadow; dispose leaves the scene clean', () => {
     const { scene, tide } = make(); expect(scene.children.length).toBe(2);

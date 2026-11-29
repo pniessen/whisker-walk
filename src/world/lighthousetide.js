@@ -16,7 +16,8 @@ import { dotTex } from './lighthouseweather.js';
 import { POOLS as PLAN_POOLS } from './lighthouseplan.js';
 import { atlasTex, patchAtlas, KIND } from './lighthousesprites.js';
 import { bus } from '../events.js';
-import { drawNight, NT } from './lighthousenight.js';
+import { drawNight, nightAt, NT } from './lighthousenight.js';
+import { drawDetail15, D15, SIZE } from './lighthousedetail15.js'; // pass 15: the keeper's rooms, a dinghy, a shoal, jellyfish, a rare whale, rain ripples
 
 const POOLS = PLAN_POOLS.map((q) => [q.x, q.z, q.r]); // the plan's six rock pools (x, z, radius)
 
@@ -47,12 +48,12 @@ export function ferryAt(t, still = false) {
   const ph = (t + 70) % TD.ferryEvery; return { on: ph < TD.ferrySpan, k: ph / TD.ferrySpan };
 }
 
-export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, wx = null, shoot = null, seed = null, reducedMotion = false, lite = false, bottle = null, season = null } = {}) {
+export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, wx = null, shoot = null, whale = null, seed = null, reducedMotion = false, lite = false, bottle = null, season = null } = {}) {
   const motion = !reducedMotion; const frozen = clock === 'off'; const gy = (x, z) => (ground?.y ? ground.y(x, z) : 0);
-  const NS = (lite ? 32 : 64) + (lite ? NT.solidLite : NT.solid); const NG = (lite ? 10 : 22) + (lite ? NT.glowLite : NT.glow); const N = NS + NG;
+  const NS = (lite ? 32 : 64) + (lite ? NT.solidLite + D15.solidLite : NT.solid + D15.solid); const NG = (lite ? 10 : 22) + (lite ? NT.glowLite + D15.glowLite : NT.glow + D15.glow); const N = NS + NG;
   const cold = season === 'winter'; // (in winter the keeper's hat and scarf hang on the line instead: lighthouseseasons.js)
   const ref = { v: 0, level: 0.5 }; // v: -1 low .. 1 high, read by the sea's foam (lighthousealive.js)
-  const st = { hour: Number.isFinite(+hour) ? +hour : 12, tide: 0.5, day: dayAt(12), ferry: 0, horned: -1, bottle: 0, bottleOn: bottle === 'now' || bottleWalk(seed), meowAt: -99, counts: { horn: 0, meow: 0, sweep: 0, wish: 0 }, night: { d: 0, pass: 0, wished: false }, shoot: 0 };
+  const st = { hour: Number.isFinite(+hour) ? +hour : 12, tide: 0.5, day: dayAt(12), ferry: 0, horned: -1, bottle: 0, bottleOn: bottle === 'now' || bottleWalk(seed), meowAt: -99, counts: { horn: 0, meow: 0, sweep: 0, wish: 0, whale: 0 }, night: { d: 0, pass: 0, wished: false }, shoot: 0, whale: 0, hearth: 0, d15: { sang: false } };
   let meowed = false; const offMeow = bus.on('tip:did', (e) => { if (e && e.id === 'call') meowed = true; }); // pass 13: her meow, answered by the crabs (they scuttle) and the keeper's cat (it lifts its head)
   const forced = tide !== null && tide !== undefined && tide !== '' && Number.isFinite(+tide) ? +tide : null;
   const pos = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const col = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const siz = [new Float32Array(NS), new Float32Array(NG)]; const kind = new Float32Array(NS); // (kind: which drawn shape of lighthousesprites.js a solid point wears)
@@ -69,8 +70,8 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
     // THE POOLS at low tide: two starfish and a tiny crab at each, the crab sidling a little; the strand's wet sheen
     if (low > 0.02) for (let p = 0; p < POOLS.length; p++) {
       const [x, z, r] = POOLS[p]; const y = gy(x, z) + 0.2;
-      for (let s = 0; s < 2; s++) { const a = hash(p * 5 + s) * TAU; const d = r * (0.15 + 0.4 * hash(p * 7 + s)); put(0, x + Math.cos(a) * d, y, z + Math.sin(a) * d, 1.7 * low, s ? 0.98 : 0.84, s ? 0.4 : 0.2, s ? 0.1 : 0.46, KIND.star); }
-      const sc = motion ? sst(1 - (t - st.meowAt) / 2.6) : 0; const w = motion ? Math.sin(t * 0.5 + p * 1.7) + sc * 2.2 * Math.sin(t * 9 + p * 2.3) : 0; const a = hash(p * 11) * TAU; put(0, x + Math.cos(a) * r * 0.45 + w * 0.3, y + 0.03, z + Math.sin(a) * r * 0.45, 1.5 * low, 0.9, 0.16, 0.08, KIND.crab);
+      for (let s = 0; s < 2; s++) { const a = hash(p * 5 + s) * TAU; const d = r * (0.15 + 0.4 * hash(p * 7 + s)); put(0, x + Math.cos(a) * d, y, z + Math.sin(a) * d, SIZE.starfish * low, s ? 0.98 : 0.84, s ? 0.4 : 0.2, s ? 0.1 : 0.46, KIND.star); }
+      const sc = motion ? sst(1 - (t - st.meowAt) / 2.6) : 0; const w = motion ? Math.sin(t * 0.5 + p * 1.7) + sc * 2.2 * Math.sin(t * 9 + p * 2.3) : 0; const a = hash(p * 11) * TAU; put(0, x + Math.cos(a) * r * 0.45 + w * 0.3, y + 0.03, z + Math.sin(a) * r * 0.45, SIZE.crab * low, 0.9, 0.16, 0.08, KIND.crab);
       if (!lite) { put(1, x, y + 0.04, z, 1.4 * low, 0.5, 0.62, 0.7); gw += 0.02 * low; } // (a wet shine on the pool's rim)
     }
     if (!lite && low > 0.02) for (let i = 0; i < 10; i++) { // wet sand: sheen glints low down the strand, twinkling
@@ -80,7 +81,7 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
     // THE KEEPER'S DAY
     if (D.wash > 0.02 && !cold) for (let k = 0; k < 3; k++) { const sw = motion ? 0.07 * Math.sin(t * 1.2 + k * 1.9) : 0; const c = CLOTH[k]; put(0, LINE.x + sw, LINE.y, LINE.z[k], 0.5 * D.wash, c[0], c[1], c[2]); put(0, LINE.x + sw, LINE.y - 0.3, LINE.z[k], 0.5 * D.wash, c[0], c[1], c[2]); }
     if (D.tea > 0.02) {
-      put(0, MUG.x, MUG.y + 0.08, MUG.z, 0.42 * D.tea, 0.3, 0.5, 0.8, KIND.mug);
+      put(0, MUG.x, MUG.y + 0.08, MUG.z, SIZE.mugBench * D.tea, 0.3, 0.5, 0.8, KIND.mug);
       for (let k = 0; k < 3; k++) { const u = motion ? ((t * 0.45 + k / 3) % 1) : (k + 0.5) / 3; put(0, MUG.x + 0.05 * Math.sin(u * 6 + k), MUG.y + 0.3 + 0.8 * u, MUG.z, (0.3 + 0.35 * u) * D.tea * Math.sin(u * Math.PI), 0.98, 0.98, 0.99, KIND.wisp); }
     }
     if (D.dusk > 0.02) { const fl = motion ? 0.85 + 0.15 * Math.sin(t * 5.3) * Math.sin(t * 2.1) : 0.9; put(1, LAMP.x, LAMP.y, LAMP.z, 0.75 * D.dusk * fl, 1, 0.74, 0.38); gw += 0.1 * D.dusk; put(1, LAMP.x, LAMP.y - 1.5, LAMP.z + 0.2, 1.7 * D.dusk * fl, 0.5, 0.34, 0.15); } // (a pool of warm light on the step)
@@ -103,14 +104,17 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
       const u = (t - (bottle === 'now' ? 1 : TD.bottleAt)) / TD.bottleLife;
       if (u > 0 && u < 1) {
         const z = 8 + 24 * hash((Number(seed) || 0) + 5); const a = motion ? sst(u / 0.1) : 1; const x = 35.6 + 0.5 * a; const y = gy(x, z) + 0.14; st.bottle = a;
-        if (u < 0.55 || !motion) { put(0, x, y + 0.18, z, 1.5 * a, 0.42, 0.78, 0.55, KIND.bottle); const tw = motion ? 0.55 + 0.45 * Math.sin(t * 2.6) : 0.8; put(1, x, y + 0.25, z, 0.8 * a * tw * (u < 0.5 ? 1 : sst((0.55 - u) / 0.05)), 1, 0.95, 0.75); gw += 0.04 * a; }
+        if (u < 0.55 || !motion) { put(0, x, y + 0.18, z, SIZE.bottle * a, 0.42, 0.78, 0.55, KIND.bottle); const tw = motion ? 0.55 + 0.45 * Math.sin(t * 2.6) : 0.8; put(1, x, y + 0.25, z, 0.8 * a * tw * (u < 0.5 ? 1 : sst((0.55 - u) / 0.05)), 1, 0.95, 0.75); gw += 0.04 * a; }
         else { const q = (u - 0.55) / 0.45; const e = sst(q / 0.15) * sst((1 - q) / 0.3); put(0, x + 8 * q, y + 0.5 + 0.25 * Math.sin(q * 14), z + 1.5 * Math.sin(q * 5), 0.24 * e, 0.98, 0.95, 0.85); } // the paper lifts off the water and drifts out
       }
     }
     // pass 14: the keeper's evening and the night sea (lighthousenight.js)
     gw += drawNight({ put, st, t, hour: st.hour, motion, lite, wx, view, sound, tideV: ref.v, shoot, seed, frozen });
+    // pass 15: small living details and rare surprises (lighthousedetail15.js)
+    gw += drawDetail15({ put, st, t, hour: st.hour, motion, lite, wx, sound, seed, whale, nt: nightAt(st.hour), frozen });
     // the shared caps: the ferry raises the surprise level, the additive points count in the glow budget
-    const cp = sound?.caps; if (cp) { cp.raise('surprise', Math.max(st.ferry * 0.5, st.shoot * 0.6)); cp.glow('tide', gw); }
+    try { sound?.hearth?.(st.hearth); } catch { /* optional */ }
+    const cp = sound?.caps; if (cp) { cp.raise('surprise', Math.max(st.ferry * 0.5, st.shoot * 0.6, st.whale * 0.5)); cp.glow('tide', gw); }
     const gk2 = cp ? cp.gk() : 1;
     for (let i = 0; i < nG * 3; i++) col[1][i] *= gk2;
     for (let i = nS; i < NS; i++) siz[0][i] = 0;

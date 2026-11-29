@@ -23,6 +23,7 @@
 // =============================================================================
 
 import { createCaps } from './lighthousecaps.js';
+import { capBeds } from './lighthousedetail15.js';
 export const HORN = Object.freeze({
   gain: 0.05,
   toots: Object.freeze([
@@ -42,6 +43,8 @@ export const MEW = Object.freeze({ gain: 0.05, f: 700, to: 1050, dur: 0.3 });
 // pass five: the sound beds (always faint, cross-faded by where she stands: surf at the shore, wind up at the tower and on the plateau, a creak of
 // rope and wood at the quay and the harbour post, a gull now and then over the cliffs). A bed never starts while muted or before the context runs.
 export const BEDS = Object.freeze({ surf: 0.016, wind: 0.011, creak: 0.007, shore: Object.freeze({ east: 36, west: -40 }), tower: Object.freeze({ x: -22, z: -20 }), quays: Object.freeze([[35, -12], [35, 21], [11.6, 32.6]]), glide: 0.9 });
+// beauty pass 15: the hearth's crackle by the cottage joins the beds under one ceiling (capBeds: the beds' summed gain never passes BEDS.ceil; each still glides)
+export const HEARTH = Object.freeze({ gain: 0.004, f: 2300, q: 1.4, near: 11, at: Object.freeze({ x: -33, z: -7 }), ceil: 0.034 });
 export const PURR = Object.freeze({ gain: 0.035, f: 48, dur: 1.6, tremolo: 22 });
 
 export function createLighthouseSound(audio) {
@@ -159,12 +162,14 @@ export function createLighthouseSound(audio) {
   // the ambient sounds (the beds, the arrival's call and wash) belong to the game's own audio only (it has playBuffer and setVolume); a bare stub never has them asked of it
   const ambient = typeof audio?.playBuffer === 'function' && typeof audio?.setVolume === 'function';
   let bed = null; let bedAcc = 0; let nextCliffGull = 6; let bedClock = 0; let nextBuoy = 40; const COTTAGE_AT = { x: -33, z: -7 };
+  let hearthK = 0; // pass 15: how brightly the cottage's fire burns (the tide module says, 0..1)
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
   // [filter type, Hz, Q, gain, zone(cat) -> 0..1]: surf by the nearest shore, wind by height and the tower, creak by the quays and the post
   const ZONES = [
     ['lowpass', 380, 0.7, BEDS.surf, (c) => clamp01(1 - Math.max(0, Math.min(BEDS.shore.east - c.x, c.x - BEDS.shore.west)) / 40)],
     ['bandpass', 760, 0.6, BEDS.wind, (c) => clamp01(0.25 + 0.5 * clamp01(((c.y ?? 0) - 4) / 9) + 0.4 * clamp01(1 - Math.hypot(c.x - BEDS.tower.x, c.z - BEDS.tower.z) / 22))],
     ['bandpass', 250, 9, BEDS.creak, (c) => clamp01(1 - Math.min(...BEDS.quays.map(([x, z]) => Math.hypot(c.x - x, c.z - z))) / 14)],
+    ['bandpass', HEARTH.f, HEARTH.q, HEARTH.gain, (c) => hearthK * clamp01(1 - Math.hypot(c.x - HEARTH.at.x, c.z - HEARTH.at.z) / HEARTH.near)], // pass 15: the hearth's crackle by the cottage
   ];
   function makeBed() {
     const c = audio.getContext();
@@ -190,15 +195,19 @@ export function createLighthouseSound(audio) {
       const on = audio.isMuted?.() === false;
       if (!bed && on) bed = makeBed();
       if (!bed) return;
-      ZONES.forEach(([, , , gain, zone], i) => { const wxk = i === 1 ? 1 + 6 * stormK + 1.5 * fogK : i === 0 ? 1 + 2.2 * stormK : 1; bed.voices[i].g.gain.setTargetAtTime(on ? gain * zone(cat) * wxk : 0, bed.c.currentTime, BEDS.glide); if (i === 1) bed.voices[i].fl.frequency.setTargetAtTime?.(760 + 520 * stormK, bed.c.currentTime, 1.2); });
+      const base = capBeds(ZONES.map(([, , , gain, zone]) => gain * zone(cat)), HEARTH.ceil); // (pass 15: the calm mix under one ceiling; the weather's rise comes after)
+      ZONES.forEach(([, , , gain, zone], i) => { const wxk = i === 1 ? 1 + 6 * stormK + 1.5 * fogK : i === 0 ? 1 + 2.2 * stormK : 1; bed.voices[i].g.gain.setTargetAtTime(on ? base[i] * wxk : 0, bed.c.currentTime, BEDS.glide); if (i === 1) bed.voices[i].fl.frequency.setTargetAtTime?.(760 + 520 * stormK, bed.c.currentTime, 1.2); });
       if (on && cat.x < -4 && bedClock > nextCliffGull) { const near = Math.hypot(cat.x - COTTAGE_AT.x, cat.z - COTTAGE_AT.z) < 16; nextCliffGull = bedClock + (near ? 8 : 14) + 9 * ((bedClock * 7.31) % 1); gull(); } // (and more near the cottage)
       if (on && cat.x > 0 && bedClock > nextBuoy) { nextBuoy = bedClock + 70 + 50 * ((bedClock * 3.17) % 1); buoy(); } // (a bell buoy, far out, rarely) // (gulls over the cliffs, now and then)
     } catch { dead = true; }
   }
 
   // the golden moment's one soft chime (beauty pass 7): a bright fifth, two sines that ring and fade
+  // beauty pass 15: a whale's one low soft note, far out (a slow rise and fall, one slot of the four accents), and the cottage fire's brightness for the crackle bed
+  const whale = () => accent(3.4, () => play((c, master, now) => { voice(c, master, { f: 92, to: 138, at: 0, dur: 3.0, gain: 0.012, attack: 1.0, now }); voice(c, master, { type: 'triangle', f: 184, to: 150, at: 0.4, dur: 2.6, gain: 0.004, attack: 1.0, now }); }));
+  const hearth = (k) => { hearthK = clamp01(+k || 0); };
   const chime = () => accent(1.9, () => play((c, master, now) => { [[784, 0], [1175, 0.16]].forEach(([f, at]) => voice(c, master, { f, at, dur: 1.7, gain: 0.022, attack: 0.02, now })); }));
   const weather = (storm = 0, fog = 0) => { stormK = storm; fogK = fog; };
   const quiet = (on) => { hushGulls = !!on; };
-  return { caps, accent, weather, quiet, chime, sweep, buoy, wish, horn, ferry, click, fog, tick, bell, echo, gull, surf, mew, purr, beds, ambient, dispose() { dead = true; hush(); bed = null; } };
+  return { caps, accent, weather, quiet, chime, sweep, buoy, wish, whale, hearth, horn, ferry, click, fog, tick, bell, echo, gull, surf, mew, purr, beds, ambient, dispose() { dead = true; hush(); bed = null; } };
 }

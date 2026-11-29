@@ -12,6 +12,7 @@
 // =============================================================================
 import { KIND } from './lighthousesprites.js';
 import { TOWER, GALLERY_Y, PLATEAU_Y } from './lighthouseplan.js';
+import { SIZE } from './lighthousedetail15.js';
 
 const TAU = Math.PI * 2;
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
@@ -51,13 +52,13 @@ export function drawNight({ put, st, t, hour, motion, lite, wx, view, sound, tid
   }
   if (any > 0.5) { // the keeper's dark shape climbs the stair behind the windows (still: one window)
     const k = motion ? keeperAt(t) : 1;
-    if (k >= 0 && k < 4) { slitAt(k, _p, 0.17); const on = windowOn(hour, k); if (on > 0.5) put(0, _p[0], _p[1] - 0.05, _p[2], 0.62 * on, 0.1, 0.07, 0.07, KIND.keeper); }
-    else if (k === 4 && windowOn(hour, 3) > 0.5) { const a = _d(200); put(0, TOWER.x + 1.9 * Math.cos(a), GALLERY_Y + 0.9, TOWER.z + 1.9 * Math.sin(a), 0.7, 0.1, 0.07, 0.07, KIND.keeper); }
+    if (k >= 0 && k < 4) { slitAt(k, _p, 0.17); const on = windowOn(hour, k); if (on > 0.5) put(0, _p[0], _p[1] - 0.05, _p[2], SIZE.keeper * 0.95 * on, 0.1, 0.07, 0.07, KIND.keeper); }
+    else if (k === 4 && windowOn(hour, 3) > 0.5) { const a = _d(200); put(0, TOWER.x + 1.9 * Math.cos(a), GALLERY_Y + 0.9, TOWER.z + 1.9 * Math.sin(a), SIZE.keeper, 0.1, 0.07, 0.07, KIND.keeper); }
   }
   // the porch's mug of tea, steaming, from the evening
   const h24 = ((hour % 24) + 24) % 24; const eve = h24 >= 12 ? sst((h24 - 17) / 0.8) : 1 - sst((h24 - 6) / 0.8);
   if (eve > 0.02) {
-    put(0, PORCH_MUG.x, PORCH_MUG.y, PORCH_MUG.z, 0.62 * eve, 0.3, 0.5, 0.8, KIND.mug);
+    put(0, PORCH_MUG.x, PORCH_MUG.y, PORCH_MUG.z, SIZE.mugPorch * eve, 0.3, 0.5, 0.8, KIND.mug);
     for (let k = 0; k < 3; k++) { const u = motion ? ((t * 0.4 + k / 3) % 1) : (k + 0.5) / 3; put(0, PORCH_MUG.x + 0.05 * Math.sin(u * 6 + k), PORCH_MUG.y + 0.3 + 0.8 * u, PORCH_MUG.z, (0.4 + 0.45 * u) * eve * Math.sin(u * Math.PI), 0.98, 0.98, 0.99, KIND.wisp); }
   }
   // the lamp's sweep: the lens flashes as the beam turns toward her; one soft sound on every second pass
@@ -95,7 +96,7 @@ export function drawNight({ put, st, t, hour, motion, lite, wx, view, sound, tid
   {
     const w = motion ? t * 0.045 : 0.6; const x = SEAL.x + SEAL.a * Math.cos(w); const z = SEAL.z + SEAL.b * Math.sin(w * 1.3);
     const dive = motion ? sst(1 - Math.abs(((t / 26) % 1) - 0.5) / 0.12) : 0; const up = (1 - dive) * sea; const y = 0.5 + (motion ? 0.07 * Math.sin(t * 1.3) : 0);
-    if (up > 0.02) { put(0, x, y, z, 1.25 * up, 0.5, 0.46, 0.44, KIND.seal); put(1, x, 0.32, z, 1.8 * up, 0.5, 0.62, 0.8); gw += 0.006 * up; }
+    if (up > 0.02) { put(0, x, y, z, SIZE.seal * up, 0.5, 0.46, 0.44, KIND.seal); put(1, x, 0.32, z, 1.8 * up, 0.5, 0.62, 0.8); gw += 0.006 * up; }
   }
   // the shooting star: a very rare clear night; one streak, one soft chime
   const eligible = !lite && motion && (shoot === 'now' || (!frozen && shootWalk(seed) && nt > 0.6)) && (!wx || (wx.storm < 0.05 && wx.fog < 0.05));
