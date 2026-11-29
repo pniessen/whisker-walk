@@ -14,7 +14,8 @@ export const HEAR_RANGE = 45;
 // No words on a step: the pictures do the talking.
 export const BANNED_STEP_KEYS = ['text', 'line', 'hint', 'label', 'say', 'toast', 'title', 'words', 'caption'];
 // One source for the job id shape (the save sanitiser imports this too).
-export const JOB_ID_RE = /^[a-z]+-[a-z0-9-]{1,20}$/;
+import { JOB_ID_RE } from './jobid.js';
+export { JOB_ID_RE };
 
 const ACTS = ['look', 'call', 'stand', 'pace', 'walkTo', 'peek', 'flee', 'show'];
 

@@ -1,0 +1,54 @@
+// The job part of the saved game (state.jobs): which job each place did last, how often each job was done, and the docks/woods postcards.
+// Kept tiny: the saved game loads it at start-up. Additive: SAVE_VERSION stays 4.
+import { JOB_ID_RE } from './jobid.js';
+
+export const JOB_PLACES = Object.freeze(['docks', 'reef', 'woods']);
+const ALBUM_PLACES = ['docks', 'woods']; // the Reef's job pays into the Reef's own album (state.reef.album)
+const MAX_DONE = 64, MAX_COUNT = 999, ALBUM_MAX = 4095;
+
+export const freshJobs = () => ({ last: { docks: '', reef: '', woods: '' }, done: {}, album: { docks: 0, woods: 0 } });
+
+const int = (x, hi) => (Number.isFinite(x) ? Math.min(hi, Math.max(0, Math.floor(x))) : 0);
+const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+export function sanitizeJobs(v) {
+  const out = freshJobs();
+  if (!plain(v)) return out;
+  if (plain(v.last)) for (const p of JOB_PLACES) if (typeof v.last[p] === 'string' && JOB_ID_RE.test(v.last[p])) out.last[p] = v.last[p];
+  if (plain(v.done)) {
+    for (const id of Object.keys(v.done)) {
+      if (id === '__proto__' || !JOB_ID_RE.test(id) || Object.keys(out.done).length >= MAX_DONE) continue;
+      const c = int(v.done[id], MAX_COUNT);
+      if (c > 0) out.done[id] = c;
+    }
+  }
+  if (plain(v.album)) for (const p of ALBUM_PLACES) out.album[p] = int(v.album[p], ALBUM_MAX);
+  return out;
+}
+
+// The merge of two sanitised job parts: last from local, done max per id, album bits OR-ed.
+export function mergeJobs(L, C) {
+  const done = { ...C.done };
+  for (const id of Object.keys(L.done)) done[id] = Math.max(L.done[id], done[id] ?? 0);
+  return sanitizeJobs({
+    last: L.last,
+    done,
+    album: { docks: L.album.docks | C.album.docks, woods: L.album.woods | C.album.woods },
+  });
+}
+
+const lowestUnset = (bits) => { for (let i = 0; i < 12; i++) if (!(bits & (1 << i))) return bits | (1 << i); return bits; };
+
+// A job was finished: counts it, remembers it as the place's last, adds the next postcard. Pays nothing itself. -> { first }
+export function recordJobDone(progression, jobId, place) {
+  const s = progression.state;
+  const jobs = sanitizeJobs(s.jobs);
+  const first = !jobs.done[jobId];
+  jobs.done[jobId] = Math.min(MAX_COUNT, (jobs.done[jobId] ?? 0) + 1);
+  if (JOB_PLACES.includes(place)) jobs.last[place] = jobId;
+  if (place === 'reef') s.reef = { ...(s.reef ?? {}), album: lowestUnset(s.reef?.album ?? 0) };
+  else if (ALBUM_PLACES.includes(place)) jobs.album[place] = lowestUnset(jobs.album[place]);
+  s.jobs = sanitizeJobs(jobs);
+  progression.addPoints?.(0); // the save's own "persist now": it adds nothing
+  return { first };
+}

@@ -18,6 +18,7 @@
 // in by the caller (cloudsync.js), not imported: this file is a lazy chunk, and
 // a lazy chunk that imports several start-up modules makes the bundler split
 // the start-up code into more files (about 1 kB gzipped more to download).
+import { mergeJobs } from './jobs/jobsave.js'; // already in the start-up bundle (progression.js uses it)
 let T = null;
 export function useSaveTools(t) { T = t; }
 const CATALOG = new Proxy({}, { get: (_t, k) => T.CATALOG[k] });
@@ -213,6 +214,8 @@ export const MERGE_RULES = Object.freeze({
     step: Math.max(r.L.reef.step, r.C.reef.step), shells: r.L.reef.shells | r.C.reef.shells, album: r.L.reef.album | r.C.reef.album,
     lab: r.L.reef.lab | r.C.reef.lab, wreck: r.L.reef.wreck | r.C.reef.wreck,
   }),
+  // Place jobs: the last job a place did is the local one, counts only go up (max per job), postcards are unions of bits.
+  jobs: (r) => mergeJobs(r.L.jobs, r.C.jobs),
   // The Crystal Cave: the story only moves on (step max), spark stones, rubbings, forge ingredients and tunes are unions of bits (the sanitiser fills the bits the circlet implies).
   crystal: (r) => ({
     step: Math.max(r.L.crystal.step, r.C.crystal.step), sparks: r.L.crystal.sparks | r.C.crystal.sparks, album: r.L.crystal.album | r.C.crystal.album,
@@ -313,7 +316,7 @@ export const MERGE_RULES = Object.freeze({
 // (Object keys, not strings: the word tests read string literals, and `clan` is a key here.)
 const BASE_WANTED = {
   points: 1, walks: 1, unlocked: 1, equipped: 1, customCats: 1, area: 1, lifetimePoints: 1, petName: 1, den: 1,
-  duskWalks: 1, moon: 1, reef: 1, crystal: 1, snowville: 1, treehouse: 1, jungle: 1, clan: 1, visits: 1, visitPrizesSeen: 1, visitPrizePending: 1, mapMode: 1, edition: 1, wordSet: 1, clanPick: 1, fightsWon: 1, sleepingCats: 1,
+  duskWalks: 1, moon: 1, reef: 1, jobs: 1, crystal: 1, snowville: 1, treehouse: 1, jungle: 1, clan: 1, visits: 1, visitPrizesSeen: 1, visitPrizePending: 1, mapMode: 1, edition: 1, wordSet: 1, clanPick: 1, fightsWon: 1, sleepingCats: 1,
 };
 export const BASE_KEYS = Object.freeze(Object.keys(BASE_WANTED));
 

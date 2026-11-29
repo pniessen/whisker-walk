@@ -8,6 +8,7 @@ import { sanitizeOutfits, wornNow, canSaveOutfit, nextOutfitId, OUTFIT_SLOTS } f
 import { sanitizeUsage, bumpUsage, mergeUsage } from './usage.js';
 import { validPetName } from './net.js';
 import { AWARDS } from './discoveries.js';
+import { sanitizeJobs, freshJobs } from './jobs/jobsave.js';
 import { SKILL_IDS, friendRungs, hasSkill } from './skills.js';
 // v20 Ruffled Fur. enemies.js owns the RULES half of the enemy system and is
 // pure (its only import is skills.js, which is zero-import), so this edge is
@@ -630,6 +631,8 @@ function defaultState() {
     // The Reef (docs/superpowers/plans/2026-11-26-reef.md, milestone R0): the story's step (0 to 7), the shells carried to Marlo (3 bits) and
     // the postcard album (12 bits). No errand: the day's errand is derived from the room seed. Additive: SAVE_VERSION stays 4.
     reef: { step: 0, shells: 0, album: 0, lab: 0, wreck: 0 },
+    // Place jobs (docs: 2026-11-29 place jobs plan, task 5): the last job each place did, how often each was done, the docks/woods postcards. Additive: SAVE_VERSION stays 4.
+    jobs: freshJobs(),
     // The Crystal Cave (docs/superpowers/plans/2026-11-26-crystal-cave.md, C0): the story's step (0 to 7), the spark stones carried (3 bits) and the
     // rubbings album (12 bits). Additive: SAVE_VERSION stays 4.
     crystal: { step: 0, sparks: 0, album: 0, forge: 0, songs: 0, deep: 0, chimes: 0 },
@@ -1370,6 +1373,7 @@ function sanitizeState(parsed) {
     race: sanitizeRace(parsed.race),
     moon: sanitizeMoon(parsed.moon),
     reef: sanitizeReef(parsed.reef),
+    jobs: sanitizeJobs(parsed.jobs),
     crystal: sanitizeCrystal(parsed.crystal),
     snowville: sanitizeSnowville(parsed.snowville),
     treehouse: sanitizeTreehouse(parsed.treehouse),

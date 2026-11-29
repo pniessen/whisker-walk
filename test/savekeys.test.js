@@ -50,6 +50,7 @@ const SENTINELS = {
   race: { date: '2026-01-01', area: 'park', bestMs: 5000 },
   moon: { step: 1 },
   reef: { step: 1 },
+  jobs: { done: { 'docks-lost-kitten': 2 } },
   crystal: { step: 1, deep: 1, chimes: 1 },
   snowville: { step: 2, candles: 1 },
   treehouse: { step: 2, letters: 1 },
