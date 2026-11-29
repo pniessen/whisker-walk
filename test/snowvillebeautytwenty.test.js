@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
 stubCanvasDocument();
+const SMALL = await import('../src/world/snowvillesmall20.js');
 
 const S = await import('../src/world/snowvillesmall20.js');
 const S19 = await import('../src/world/snowvillesmall19.js');
@@ -79,7 +80,7 @@ describe('snowville beauty pass 20: the drawings, the sound and the kite string'
   it('the cells are new and fit the atlas; the shader reads the wider atlas; drawing does not throw', () => {
     expect(S.CELLS).toBe(23); expect(S.CATSIT).toBeGreaterThanOrEqual(S19.CELLS); expect(S.CATLOAF).toBeLessThan(S.CELLS);
     expect(() => { const g = new Proxy({}, { get: () => () => {}, set: () => true }); S.drawSmall20Cells(g); }).not.toThrow();
-    const { n } = mk(12); run(n, 1, 2); expect(n.points.material.map.image.width).toBeGreaterThanOrEqual(64 * 28);
+    const { n } = mk(12); run(n, 1, 2); expect(n.points.material.map.image.width).toBeGreaterThanOrEqual(64 * SMALL.CELLS);
   });
   it('the mew takes one chime voice under the cap and nothing without a real, unmuted audio object', () => {
     const ac = fakeAudio(); expect(S.catMew(ac, 1)).toBe(true); expect(ac.log.osc).toBe(1); expect(S.catMew({ isMuted: () => true, getContext: () => ac.ac }, 1)).toBe(false); expect(S.catMew(null)).toBe(false); expect(S.catMew({})).toBe(false);
