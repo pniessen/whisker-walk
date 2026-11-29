@@ -1,3 +1,4 @@
+import './helpers/jobtools.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
 import { createSparkle, JOB_SPARKLE_COLOR, SPARKLE_POOL } from '../src/jobs/sparkle.js';

@@ -1,3 +1,4 @@
+import './helpers/jobtools.js';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { createCatActor, createPersonActor, createCritterActor } from '../src/jobs/actors.js';

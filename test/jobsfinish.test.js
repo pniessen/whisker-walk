@@ -1,3 +1,4 @@
+import './helpers/jobtools.js';
 // The place job's finish (src/jobs/finish.js) and its words (src/jobs/jobwords.js).
 import { describe, it, expect } from 'vitest';
 import { finishJob } from '../src/jobs/finish.js';

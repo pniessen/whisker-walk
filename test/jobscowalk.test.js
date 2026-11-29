@@ -1,3 +1,4 @@
+import './helpers/jobtools.js';
 // The job, live (place jobs Task 10): src/jobs/live.js with the real core and stub machinery edges.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';

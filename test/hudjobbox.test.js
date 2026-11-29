@@ -1,3 +1,4 @@
+import './helpers/jobtools.js';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createJobBox } from '../src/jobs/jobbox.js';
 

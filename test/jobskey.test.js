@@ -1,3 +1,4 @@
+import './helpers/jobtools.js';
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
 import { RECIPES_BY_PLACE } from '../src/jobs/index.js';

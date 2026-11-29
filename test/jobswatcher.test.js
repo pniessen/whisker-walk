@@ -1,3 +1,4 @@
+import './helpers/jobtools.js';
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { createWatcher } from '../src/jobs/watcher.js';
