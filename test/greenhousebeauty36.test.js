@@ -13,7 +13,7 @@ const mk = (o = {}) => L.createLiving({ hour: 12, force: { emerge: 1, wren: 1, h
 
 describe('pass 36 frame', () => {
   it('the frame is filled exactly; no clock, random number, playTune or banned word', () => {
-    expect(CK[1]).toBe(L.LIVING_COUNT);
+    expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(CK[1]); // later passes append after
     const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
     expect(new Set(w).size).toBe(L.LIVING_COUNT); expect(Math.max(...w)).toBe(7 + L.LIVING_COUNT - 1);
     const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');

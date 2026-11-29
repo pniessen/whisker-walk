@@ -57,6 +57,6 @@ describe('reduced motion', () => {
     const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind }).entries()]);
     const ref = pic(12, 1, 0, false, 0, 'summer'); for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(12, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
     expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
-    expect(shown(collect(mk({ reducedMotion: true }), 5), ...HUM)).toBe(13); expect(shown(collect(mk({ reducedMotion: true }), 5), ...SK)).toBe(7);
+    expect(shown(collect(mk({ reducedMotion: true }), 5), ...HUM)).toBe(L.HUMMING_DOTS); expect(shown(collect(mk({ reducedMotion: true }), 5), ...SK)).toBe(7);
   });
 });
