@@ -354,6 +354,13 @@ function paintArt(g) { // pass 18: one atlas of twelve 128 px cells (the nook's 
     blob(() => g.ellipse(58, 76, 30, 11, rot, 0, TAU), G, E, 3); blob(() => g.ellipse(leap ? 38 : 40, leap ? 66 : 70, 24, 6, rot - 0.1, 0, TAU), '#dff0b0', E, 2); blob(() => g.ellipse(88, leap ? 62 : 72, 11, 10, 0, 0, TAU), G, E, 3);
     dot(92, leap ? 59 : 69, 3.2, '#14100c'); ln(E, 1.6, 96, leap ? 56 : 66, 112, leap ? 34 : 50); ln('#e6d070', 2, 54, 72, 70, 70); if (!leap) { ln(E, 3.6, 46, 80, 34, 60); ln(E, 3.6, 34, 60, 58, 100); } };
   at(54, () => hopper(0)); at(55, () => hopper(1));
+  const toad = (puff) => { // pass 35: a warty brown toad (drawn facing right, mirrored when placed), gold eye, pale throat: 56 throat in, 57 throat puffed round
+    const E = '#2a1c10'; const B = '#8a6a3c';
+    ln(E, 4, 82, 98, 90, 110); ln(E, 4, 98, 98, 104, 110); blob(() => g.ellipse(40, 98, 18, 10, -0.25, 0, TAU), '#7a5a30', E, 3); ln(E, 3.4, 24, 106, 52, 108);
+    blob(() => g.ellipse(64, 84, 38, 25, 0, 0, TAU), B, E, 3); eli(58, 70, 20, 5, -0.1, '#b89a62');
+    for (const [x, y] of [[44, 82], [58, 86], [72, 80], [50, 94], [66, 94], [34, 88]]) dot(x, y, 2.6, '#5a4024');
+    blob(() => g.ellipse(98, 82, 18, 14, 0, 0, TAU), B, E, 3); blob(() => g.ellipse(100, 92, puff ? 15 : 8, puff ? 13 : 5, 0, 0, TAU), '#e4d6a4', E, 2);
+    dot(100, 68, 7, '#d9a520'); dot(101, 68, 3.4, '#14100c'); ln(E, 2, 108, 84, 114, 84); }; at(56, () => { g.translate(128, 0); g.scale(-1, 1); toad(0); }); at(57, () => { g.translate(128, 0); g.scale(-1, 1); toad(1); }); // mirrored: she faces west, the way she hops off
 }
 function paintChair(g) {
   g.clearRect(0, 0, 96, 96);
