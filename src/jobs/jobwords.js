@@ -100,4 +100,7 @@ export const LINES = Object.freeze({
   // The Moor's job (src/jobs/places/moor.js). The young cat's rank is read from the word set in use when the card is shown, never typed here; no other clan word.
   'moor.job.lost.premise': () => `A young ${rankWord(RANK_KEYS.apprentice)} is lost on the heath, and a storm is coming.`,
   'moor.job.lost.finish': 'Safe at home before the rain. Well done!',
+  // The River's job (src/jobs/places/river.js). No clan or series word ("the ducks", "the reeds").
+  'river.job.duckling.premise': 'A duckling drifted off into the reeds, and its mother is calling.',
+  'river.job.duckling.finish': 'Back with the family! The ducks paddle home.',
 });
