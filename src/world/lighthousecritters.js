@@ -30,7 +30,8 @@ const dist = (a, b, c, d) => Math.hypot(a - c, b - d);
 const lin = (v) => (v / 255) ** 2.2; // (the mesh's colours are linear: a plain sRGB number would draw too pale)
 const rgba = (hex, a = 1) => [lin((hex >> 16) & 255), lin((hex >> 8) & 255), lin(hex & 255), a];
 
-export function createCritters(/** @type {{ low?: boolean, still?: boolean }} */ { low = false, still = false } = {}) {
+export function createCritters(/** @type {{ low?: boolean, still?: boolean, crabsOff?: boolean }} */ { low = false, still = false, crabsOff = false } = {}) {
+  let crabsHidden = crabsOff; // a place job's thief is a crab of its own: on a job walk these are out of sight (setCrabs)
   const crabs = CRABS.slice(0, low ? 2 : 3).map((c, i) => ({ ...c, hx: c.x + 0.9 + 0.4 * i, hz: c.z - 0.7, x: c.x, z: c.z, mode: 'out', gone: 0, away: 0, dir: i % 2 ? -1 : 1, ph: hash01(i, 1, 5101) * 6 }));
   const pipers = PIPERS.slice(0, low ? 1 : 2).map((p, i) => ({ ...p, z: p.z0 + (p.z1 - p.z0) * (0.35 + 0.3 * i), dir: i ? -1 : 1, fly: -1, ph: hash01(i, 2, 5101) * 6 }));
   const seals = SEALS.slice(0, low ? 1 : 2);
@@ -61,7 +62,7 @@ export function createCritters(/** @type {{ low?: boolean, still?: boolean }} */
       const hole = [[c.hx - 0.16, 0.16, c.hz], [c.hx + 0.16, 0.16, c.hz - 0.06], [c.hx, 0.16, c.hz + 0.15]];
       const hc = rgba(0x4a3424, 0.6); const hs = rgba(0x6a4e36, 0.12);
       if (!emit(hole[0], hole[1], hole[2], hs, hs, hc)) return;
-      if (c.mode === 'gone') continue;
+      if (c.mode === 'gone' || crabsHidden) continue;
       const A = B(c.x, 0.2, c.z, 1.6);
       const shell = rgba(0xd2573a); const lite = rgba(0xf08a56); const dark = rgba(0x7a2c20);
       emit(A(-0.3, 0), A(0.3, 0), A(0.2, 0.22), dark, dark, shell);
@@ -126,7 +127,7 @@ export function createCritters(/** @type {{ low?: boolean, still?: boolean }} */
       emit(A(-0.12, 0), A(0.12, 0), A(0.03 * Math.sin(t + i), -0.4), rim, rim, tent);
     });
   }
-  return { update, crabs, pipers };
+  return { update, crabs, pipers, setCrabs(/** @type {boolean} */ on) { crabsHidden = !on; } };
 }
 
 // the tower door's warm glow: 0..1 by how near she is (she is walking up to a lit door)

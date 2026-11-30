@@ -124,7 +124,8 @@ export function createKeeperCats(ctx) {
   const index = kittenSpotIndex(ctx.roomSeed, ctx.visits ?? 0);
   const spot = KITTEN_SPOTS[index];
   const done0 = !!log && log.count(KITTEN_KEY) > 0;
-  let state = done0 ? 'home' : 'hidden'; // hidden -> following -> tumbling -> home
+  // PLACE JOBS (src/jobs/places/lighthouse.js): on a job walk the kitten job is quiet ('quiet': Pebble and her trail out of sight, no prompt, no mew, no offer) until restore() says the job did not start after all.
+  let state = done0 ? 'home' : ctx.jobActive ? 'quiet' : 'hidden'; // hidden -> following -> tumbling -> home
   let t = 0;
   let mewAt = 0;
   let heard = false;
@@ -147,11 +148,11 @@ export function createKeeperCats(ctx) {
   const y0 = (x, z) => ground.y(x, z);
   mother.position.set(KEEPER_PACE.b.x, y0(KEEPER_PACE.b.x, KEEPER_PACE.b.z), KEEPER_PACE.b.z);
   kitten.position.set(spot.x, y0(spot.x, spot.z), spot.z);
-  if (done0) kitten.visible = false;
+  if (done0 || state === 'quiet') kitten.visible = false;
   scene.add(mother, kitten);
   if (!done0) {
     const pts = trailPrints(spot, { ground, colliders, waters });
-    if (pts.length) { trail = withLocalUuids('lighthouse-prints', () => printsMesh(pts, ground)); scene.add(trail); }
+    if (pts.length) { trail = withLocalUuids('lighthouse-prints', () => printsMesh(pts, ground)); trail.visible = state !== 'quiet'; scene.add(trail); }
   }
 
   function motherAt(time) {
@@ -198,6 +199,7 @@ export function createKeeperCats(ctx) {
     get spot() { return spot; },
     get index() { return index; },
     get meshes() { return { mother, kitten, trail }; },
+    restore() { if (state === 'quiet') { state = 'hidden'; if (trail) trail.visible = true; } }, // the job did not start: the kitten job is back
     // the line for the action button, or null
     promptAt(catPos) {
       if (state !== 'hidden' || disposed) return null;
@@ -217,12 +219,17 @@ export function createKeeperCats(ctx) {
       t += dt > 0 ? dt : 0;
       const far = (o) => Math.hypot(catPos.x - o.position.x, catPos.z - o.position.z) > SHOW_R;
 
-      // the keeper's cat: a loop of walk seconds on the porch
+      // the keeper's cat: a loop of walk seconds on the porch (a place job that has adopted her, userData.jobHeld, places and turns her and says how fast she walks)
       const m = motherAt(t);
-      mother.position.set(m.x, y0(m.x, m.z), m.z);
-      mother.rotation.y = m.yaw;
-      mother.visible = !far(mother);
-      if (mother.visible) animateCat(mother, m.walking ? 'follow' : 'requestPet', t, m.walking ? PACE.speed : 0, reducedMotion);
+      if (mother.userData.jobHeld) {
+        const sp = mother.userData.jobSpeed || 0;
+        animateCat(mother, sp ? 'follow' : 'requestPet', t, sp, reducedMotion);
+      } else {
+        mother.position.set(m.x, y0(m.x, m.z), m.z);
+        mother.rotation.y = m.yaw;
+        mother.visible = !far(mother);
+        if (mother.visible) animateCat(mother, m.walking ? 'follow' : 'requestPet', t, m.walking ? PACE.speed : 0, reducedMotion);
+      }
       if (!offered && state === 'hidden' && Math.hypot(catPos.x - mother.position.x, catPos.z - mother.position.z) < OFFER_R) {
         offered = true;
         say('lighthouse-kitten-offer', phrase('lighthouse.kitten.offer', words().OUTSIDE_WORDS.house));
