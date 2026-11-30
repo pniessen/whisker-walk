@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Place jobs, the Greenhouse: the picture from every hand-off spot (the gardener and the bird really lead: the cat is stood where each step ends and the camera looks at what the step shows)</title>
+<!-- The REAL game in a full-page frame, started at ?place=<area> with ?jobs=1&jobdev=<job> (src/jobs/index.js: the dev recipe deals a real recipe by id), so every step can be
+     photographed as the kid sees it the moment the step before it ends: the camera behind the cat, standing where the last step ended, looking toward the new hand-off.
+       npx vite --port 5231 --strictPort
+       for J in docks-sardine docks-key docks-kitten; do node scripts/record-page.mjs --url "http://localhost:5231/tools/verify/jobs-place.html?place=docks&job=$J" --size 960x540 \
+         --out tools/verify/jobs-place-pics --shots glimpse-$J,hand-$J-0,hand-$J-1,hand-$J-2,hand-$J-3,hand-$J-4,finish-$J; done
+     (a job with four steps has no hand-<job>-4; ask only for the ones that exist). Shots run in order: the glimpse's last stop, then each step's hand-off (steps are credited
+     the way a co-walker's finished step is, job.credit: the same stamp and hand-off as a real finish), then the finish scene. -->
+<style>#g{} html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const PLACE = here.get('place') ?? 'docks';
+  const JOB = here.get('job') ?? `${PLACE}-sardine`;
+  const f = document.getElementById('g');
+  f.src = '/?jobs=1&jobdev=' + JOB;
+  // the game's own toasts (a border message, a friendly neighbour) are not the job: hidden in these pictures once the frame has loaded
+  f.addEventListener('load', () => { const st = f.contentDocument.createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; f.contentDocument.head.appendChild(st); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 40000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes(PLACE)) p.state.unlocked.areas.push(PLACE);
+    if (PLACE === 'reef') p.state.reef = { ...(p.state.reef ?? {}), step: 7, shells: 7 }; // Marlo's story is told: the Reef deals jobs
+    if (PLACE === 'neighborhood') p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' }; // the guided first walk is over: the street deals jobs
+    p.setArea(PLACE);
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  const S = () => win().__ww.session;
+  const job = () => S().job;
+  let started = false;
+  async function start() {
+    if (started) return;
+    started = true;
+    button(/Explore/).click();
+    await until(() => card() || doc().getElementById('hud-job-caption'), 'the walk to start');
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+  }
+  // stand the cat where the last step ended, camera behind it, looking toward `toward`
+  function stand(at, toward) {
+    const cat = S().cat;
+    win().__ww.player.perchY = at.y ?? 0; // a roof or a perch: the cat floats at that height, as a perched cat does
+    cat.position.set(at.x, at.y ?? S().ground.y(at.x, at.z), at.z); // on the ground (the walk draws her height from it and the float) unless a roof or perch height is given
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  const shots = {
+    async glimpse() {
+      await start();
+      await until(() => doc().getElementById('hud-job-caption')?.classList.contains('on'), 'the glimpse caption');
+      await sleep(2500); // the last stop, where the job ends
+    },
+    async hand(i) {
+      await start();
+      await until(() => !doc().getElementById('hud-job-caption') && job()?.active, 'the glimpse to end');
+      if (i > 0) {
+        for (let k = 0; k < i; k++) { job().credit({ v: 1, type: 'job-step', job: JOB, step: k }); await sleep(100); }
+      }
+      // where the last step ended, and what the step shows: [cat x, z, y?], [look x, z], ms to wait (the gardener and the bird walk and fly to their places)
+      const SPOTS = [
+        { at: { x: 0, z: 30 }, toward: { x: 13, z: 23 }, wait: 3600 }, // the court: the hatless gardener sets off for the shed, her arm up at its roof
+        { at: { x: 24.6, z: 23.6 }, toward: { x: 30, z: 17 }, wait: 900 }, // on the lawn by her: the bird in the hat on the roof, the stair of pots
+        { at: { x: 29.1, z: 17.4, y: 2.4 }, toward: { x: 21, z: 14 }, wait: Number(here.get('wait2') ?? 1700) }, // up on the roof: the bird takes off with the hat
+        { at: { x: 0, z: -4.2 }, toward: here.get('south') ? { x: 4.6, z: 21 } : { x: 0, z: -8 }, wait: 1800 }, // the island: the hat has fallen, the gardener waves far down the hall's axis (?south=1 turns her to face the door)
+      ];
+      const sp = SPOTS[i];
+      stand(sp.at, sp.toward);
+      await sleep(sp.wait);
+      stand(sp.at, sp.toward);
+      await sleep(400);
+    },
+    async finish() {
+      await start();
+      await until(() => !doc().getElementById('hud-job-caption') && job()?.active, 'the glimpse to end');
+      const steps = job().recipe.steps;
+      for (let i = job().run.index; i < steps.length; i++) { job().credit({ v: 1, type: 'job-step', job: JOB, step: i }); await sleep(60); }
+      await until(() => job().done, 'the job to finish');
+      stand({ x: 8, z: 26 }, { x: 4.6, z: 21 }); // the court, looking at the gardener getting her hat back
+      await sleep(1100);
+      stand({ x: 8, z: 26 }, { x: 4.6, z: 21 });
+      await sleep(100);
+    },
+  };
+  window.__shot = async (name) => {
+    const m = /^(glimpse|hand|finish)-[a-z-]+?(?:-(\d))?$/.exec(name);
+    if (!m) throw new Error('unknown shot ' + name);
+    if (m[1] === 'hand') await shots.hand(Number(m[2])); else await shots[m[1]]();
+    return name;
+  };
+</script>
+</body>
+</html>

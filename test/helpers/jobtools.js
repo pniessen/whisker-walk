@@ -28,4 +28,4 @@ installJobTools();
 
 // The places are lazy chunks in the game (src/jobs/places/registry.js); the tests that deal real recipes want them in, once the tools are.
 import { loadPlace } from '../../src/jobs/places/registry.js';
-for (const id of ['docks', 'reef', 'woods', 'park', 'farm', 'market', 'roofs', 'seaside', 'house', 'lighthouse']) await loadPlace(id);
+for (const id of ['docks', 'reef', 'woods', 'park', 'farm', 'market', 'roofs', 'seaside', 'house', 'lighthouse', 'greenhouse']) await loadPlace(id);

@@ -77,4 +77,7 @@ export const LINES = Object.freeze({
   // Lighthouse Point's job (src/jobs/places/lighthouse.js). No clan or series word.
   'lighthouse.job.glasses.premise': 'The keeper lost her glasses, and a crab is carrying them off!',
   'lighthouse.job.glasses.finish': 'The keeper can see again, and Biscuit purrs.',
+  // The Greenhouse's job (src/jobs/places/greenhouse.js). No clan or series word.
+  'greenhouse.job.hat.premise': 'A little bird took the gardener\'s straw hat for a nest!',
+  'greenhouse.job.hat.finish': 'The gardener has her hat back. Thank you, cat!',
 });
