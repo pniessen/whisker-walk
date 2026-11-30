@@ -253,6 +253,26 @@ describe('the River job: the reeds and the duckling', () => {
     r.job.dispose();
     expect(mine(scene)).toHaveLength(0);
   });
+  it('the three reed clumps use a one-sided material (no shader compiled mid-walk) and every face points outward, so none is seen from inside', () => {
+    const r = rig();
+    goTo(r, 2);
+    const clumps = scene.children.filter((o) => o.name === 'river-reeds');
+    expect(clumps).toHaveLength(3);
+    for (const c of clumps) {
+      expect(c.material.side).toBe(THREE.FrontSide);
+      const pos = c.geometry.attributes.position, nor = c.geometry.attributes.normal;
+      for (let b = 0; b + 8 < pos.count; b += 9) { // one blade: three side faces round its foot
+        let cx = 0, cz = 0;
+        for (let k = 0; k < 9; k++) { cx += pos.getX(b + k) / 9; cz += pos.getZ(b + k) / 9; }
+        for (let f = 0; f < 3; f++) {
+          const k = b + f * 3;
+          const mx = (pos.getX(k) + pos.getX(k + 1) + pos.getX(k + 2)) / 3 - cx, mz = (pos.getZ(k) + pos.getZ(k + 1) + pos.getZ(k + 2)) / 3 - cz;
+          expect(nor.getX(k) * mx + nor.getZ(k) * mz, `blade ${b / 9} face ${f}`).toBeGreaterThan(0);
+        }
+      }
+    }
+    r.job.dispose();
+  });
   it('the real clump sways harder than the others', () => {
     const r = rig();
     goTo(r, 2);

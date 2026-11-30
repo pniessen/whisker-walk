@@ -48,3 +48,17 @@ export const CAVES = Object.freeze([
     way: ps([41.5, -39.5], [41.5, -37], [41.5, -24.5], [34, -24.5], [30, -21], [14, -20], ...DOWN),
   }),
 ]);
+
+// ---- step 2: where the guide stands --------------------------------------------------------------------------------------------------------------------------------------------------
+// At the mouth of the cave the mew comes from, 2.2 m out along the cave's own way (from the mouth toward the floor), looking in. A point of the cave's open ground (the test walks it).
+export function mouthStand(c) {
+  const i = c.way.findIndex((p) => p.x === c.mouth.x && p.z === c.mouth.z);
+  const n = c.way[i + 1], d = Math.hypot(n.x - c.mouth.x, n.z - c.mouth.z) || 1;
+  return P(Math.round((c.mouth.x + ((n.x - c.mouth.x) / d) * 2.2) * 100) / 100, Math.round((c.mouth.z + ((n.z - c.mouth.z) / d) * 2.2) * 100) / 100);
+}
+// the way the cat walks from the east bank to a cave's mouth is the corridor a distant cat is kept out of during step 2: points every 7 m from the bank to the stand
+export const caveStretch = (c) => {
+  const a = BANK, b = mouthStand(c), n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 7)), out = [];
+  for (let j = 0; j <= n; j++) out.push(P(a.x + ((b.x - a.x) * j) / n, a.z + ((b.z - a.z) * j) / n));
+  return out;
+};

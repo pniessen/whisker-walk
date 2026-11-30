@@ -229,7 +229,7 @@ function clumpGeometry(seed) {
     const cx = Math.cos(a) * r, cz = Math.sin(a) * r, o = pos.length / 3;
     for (let j = 0; j < 3; j++) { const b = (j / 3) * Math.PI * 2; pos.push(cx + Math.cos(b) * 0.06, 0, cz + Math.sin(b) * 0.06); }
     pos.push(cx + lean, h, cz + lean * 0.5);
-    idx.push(o, o + 1, o + 3, o + 1, o + 2, o + 3, o + 2, o, o + 3);
+    idx.push(o, o + 3, o + 1, o + 1, o + 3, o + 2, o + 2, o + 3, o); // outward-facing, so one-sided is enough
   }
   return geometry(pos, idx);
 }
@@ -240,7 +240,7 @@ const PEEK = 5, PEEP_EVERY = 2.6;
 const reeds = {
   enter(k, step) {
     const real = step.items[0];
-    const material = litMaterial(0x7d9a4c, { side: THREE.DoubleSide });
+    const material = litMaterial(0x7d9a4c);
     const list = SPOTS.map((q, i) => {
       const mesh = new THREE.Mesh(clumpGeometry(23 + i * 5), material);
       mesh.position.set(q.x, gy(k, q.x, q.z), q.z);

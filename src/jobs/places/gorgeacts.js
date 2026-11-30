@@ -3,9 +3,10 @@
 // No new static geometry in the Gorge and no new actor types: the three cats are plain cat actors in CliffClan's coats (the job's cast), and the camp's own seated cats are left exactly as
 // they are. No text anywhere: every effect is a picture or a sound.
 // =============================================================================
-import { registerStepFx } from '../kindslive.js';
+import { registerStepFx, atGround } from '../kindslive.js';
+import { keepClear } from '../fx.js';
 import { registerEnding } from '../live.js';
-import { COATS, GUIDE_HOME, HOME } from './gorgedata.js';
+import { COATS, GUIDE_HOME, HOME, CAVES, mouthStand, caveStretch } from './gorgedata.js';
 import { createCatActor } from '../actors.js';
 
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -39,6 +40,50 @@ const away = (who) => ({
   enter(k) { const g = k.cast?.actors?.get(who)?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
   exit(f) { if (f.g && f.was !== null) f.g.visible = f.was; },
 });
+
+// ---- step 2: the cave the mew comes from ------------------------------------------------------------------------------------------------------------------
+// The guide is at that cave's mouth, looking in (she is put there as the step begins, the Gorge's floor being too long a run for the hand-off), a little dust stirs at the mouth (two of the job's own
+// sparkle points, on and off, no pillar), the mew from inside rings out louder than the ladder's own base (the ladder's rungs still scale it), and any other cat in the gorge is eased out of the
+// corridor between the bank and the mouth, so the only cat to follow is hers.
+const caveOf = (step) => CAVES.find((c) => c.mouth.x === step.handoff.at.x && c.mouth.z === step.handoff.at.z) ?? null;
+const ECHO_LOUD = 1.8;
+const mouth = {
+  enter(k, step, h) {
+    const c = caveOf(step);
+    if (!c) return null;
+    const stand = mouthStand(c), guide = k.cast?.actors?.get('guide');
+    if (guide?.group) {
+      const g = guide.group;
+      g.position.set(stand.x, gy(k, stand.x, stand.z), stand.z);
+      guide.walkTo?.(stand, 1); // (clears the walk it was on; it is there)
+      guide.faceTo?.(c.mouth);
+      g.rotation.y = Math.atan2(c.mouth.x - stand.x, c.mouth.z - stand.z) + Math.PI; // looking in already (the model faces -z)
+    }
+    const cue = h?.beacon?.cueHandle;
+    if (cue && !cue.loudened) {
+      const wrapped = { ...cue, loudened: true, setLoud: (v) => cue.setLoud?.(v * ECHO_LOUD) };
+      h.beacon.cueHandle = wrapped;
+      cue.setLoud?.(ECHO_LOUD);
+    }
+    const spots = [{ x: c.mouth.x - 0.6, z: c.mouth.z + 0.5 }, { x: c.mouth.x + 0.5, z: c.mouth.z - 0.6 }];
+    return { k, spots, t: 0, on: false, reduced: !!k.reduced };
+  },
+  update(f, dt) {
+    if (!f) return;
+    f.t += dt;
+    const on = f.reduced ? true : f.t % 1.4 < 0.7; // a flicker, on for a beat and off for a beat
+    if (on === f.on && f.t > dt) return;
+    f.on = on;
+    f.spots.forEach((p, n) => { if (on) f.k.sparkle.show(`dust${n}`, atGround(f.k, p, 0.3)); else f.k.sparkle.hide?.(`dust${n}`); });
+  },
+  exit(f) { if (f) f.spots.forEach((_, n) => f.k.sparkle.hide?.(`dust${n}`)); },
+};
+export const MOUTH_FX = mouth; // (the test drives it directly)
+const caveClear = {
+  enter(k, step) { const c = caveOf(step); if (!c) return null; const f = keepClear(k, caveStretch(c), { radius: 14, speed: 5 }); f.update(2); return f; },
+  update(f, dt) { f?.update(dt); },
+  exit(f) { f?.exit(); },
+};
 
 // ---- the finish scene -------------------------------------------------------------------------------------------------------------------
 // The young cat trots up to the clan cat on the Wide Ledge, who touches noses with her and sits beside her; both look at the cat. Reduced motion: they are just there, side by side.
@@ -74,6 +119,8 @@ export function registerGorgeActs() {
   if (registered) return;
   registered = true;
   registerStepFx('gorge-hush', hush);
+  registerStepFx('gorge-mouth', mouth);
+  registerStepFx('gorge-cave-clear', caveClear);
   registerStepFx('gorge-away-home', away('home'));
   registerStepFx('gorge-away-young', away('young'));
   registerStepFx('gorge-away-guide', away('guide'));

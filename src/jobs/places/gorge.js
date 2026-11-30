@@ -40,11 +40,11 @@ function stepsFor(c) {
     },
     { // 2. from the bank: a thin mew echoes from one of three caves, and the ginger cat turns to face that one
       kind: 'search', where: { ...c.where }, items: [at2(c.young)],
-      handoff: { sight: 'A thin mew echoes down the gorge from the mouth of one cave, and the ginger cat turns to face it, calling', at: at2(c.mouth), sound: 'mew', actor: { who: 'guide', act: 'show', to: at2(c.mouth) } },
+      handoff: { sight: 'A thin mew echoes down the gorge from the mouth of one cave, where the ginger cat stands facing in, calling', at: at2(c.mouth), sound: 'mew', actor: { who: 'guide', act: 'show', to: at2(c.mouth) } },
       beacon: { sight: 'twinkles at the mouth of the cave the mew comes from, rings spreading from the ginger cat who stands facing it', at: at2(c.mouth), sound: 'mew', actor: { who: 'guide', act: 'call' } },
       notice: { x: c.mouth.x, y: MOUTH_Y[c.id], z: c.mouth.z }, state: 'she is inside the cave beside the young cat', stamp: '🔍',
-      kidSays: 'Somebody is mewing in a cave far off, and the ginger cat is looking at it. I go into the cave and look for her.',
-      fx: [...FX, 'gorge-away-home'],
+      kidSays: 'Somebody is mewing in a cave far off, and the ginger cat is standing at its mouth, looking in, with a little dust stirring. I go into the cave and look for her.',
+      fx: [...FX, 'gorge-away-home', 'gorge-mouth', 'gorge-cave-clear'],
     },
     { // 3. the young cat trots after her, out of the cave and up the legs to the ledge, where a clan cat stands calling down
       kind: 'lead', where: { x: HOME.x, z: HOME.z, r: HOME_R },

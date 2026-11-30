@@ -284,6 +284,27 @@ describe('the lead keeps the kitten out of the water and takes it by the log', (
     expect(wet).toBe(0);
     expect(s.z).toBeLessThan(-17); // over the log
   });
+
+  // she swims over the river to the far bank (Sea Legs), walks along it, comes back by the log, then leads home the usual way: her far-bank footprints must not strand the lead
+  it('swims across, comes back by the log, done', () => {
+    const m = leadMover(MOVE);
+    let s = { ...m.init(), x: { x: -2, z: -7 }.x, z: { x: -2, z: -7 }.z }, c = { x: { x: -2, z: -7 }.x, z: { x: -2, z: -7 }.z }, wet = 0, t = 0;
+    const go = (to, waitFor) => {
+      for (let guard = 0; guard < 20000 && t < 900; guard++) {
+        const dd = Math.hypot(to.x - c.x, to.z - c.z), st = 1.4 * 0.1;
+        if (dd <= st) { c = { x: to.x, z: to.z }; return; }
+        if (!waitFor || Math.hypot(s.x - c.x, s.z - c.z) < 3.4) c = { x: c.x + ((to.x - c.x) / dd) * st, z: c.z + ((to.z - c.z) / dd) * st };
+        s = m.step(s, cat(c.x, c.z), 0.1); if (W.wetAt(s.x, s.z)) wet++; t += 0.1;
+      }
+    };
+    for (const p of [{ x: -8, z: -18 }, { x: -4.5, z: -18 }, { x: -4.5, z: -6 }]) go(p, false);
+    const back = [{ x: -2, z: -7 }, { x: -4.5, z: -6 }, { x: -4.5, z: -18 }, { x: -2.5, z: -30 }, { x: 2.5, z: -35 }, { x: 3.6, z: -40.6 }];
+    go(back[0], false); // she walks back to it first
+    for (const p of back.slice(1)) go(p, true);
+    for (let i = 0; i < 300 && !s.done; i++) { s = m.step(s, cat(c.x, c.z), 0.1); if (W.wetAt(s.x, s.z)) wet++; }
+    expect(wet).toBe(0);
+    expect(s.done).toBe(true);
+  });
   it('a wet crumb at the head of the queue is skipped, not waited for', () => {
     const m = leadMover({ ...MOVE, far: 12, call: 14 });
     let s = { ...m.init(), x: -4.5, z: -3, crumbs: [{ x: -8, z: -12 }, { x: -4.5, z: -8 }] };

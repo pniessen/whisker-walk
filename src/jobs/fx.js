@@ -191,7 +191,7 @@ export function clearSpots(step) {
   const list = [step.where, step.beacon?.at, step.beacon?.ringAt, ...(Array.isArray(raw) ? raw : [raw])];
   return list.filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.z)).map((p) => ({ x: p.x, z: p.z }));
 }
-export function pushStrays(strays, spots, dt, { radius = CLEAR.radius, speed = CLEAR.speed } = {}) {
+export function pushStrays(strays, spots, dt, /** @type {{ radius?: number, speed?: number }} */ { radius = CLEAR.radius, speed = CLEAR.speed } = {}) {
   for (const s of strays ?? []) {
     const g = s?.group?.position;
     if (!g || s.group.visible === false) continue;
@@ -204,6 +204,33 @@ export function pushStrays(strays, spots, dt, { radius = CLEAR.radius, speed = C
       break;
     }
   }
+}
+// keepClear(k, spots) -> { update(dt), exit() }: for a stretch of a step (the Moor's first, the Gorge's cave step), every wandering cat, strays and the clan's roamers (never a camp cat or a buddy),
+// is eased out of CLEAR.radius of the spots, and put back where it stood on exit when she cannot see it (15 m off). A walk with no such cats: nothing happens.
+/** @typedef {{ group?: { position: { x: number, z: number } }, camp?: boolean, buddy?: unknown, lead?: unknown }} Roamer */
+/** @typedef {{ session?: { cat?: { position: { x: number, z: number } }, strayCats?: { strays?: Roamer[] }, clanCats?: { list?: Roamer[] } } }} KeepCtx */
+export const roamers = (/** @type {KeepCtx['session']} */ session) => [...(session?.strayCats?.strays ?? []), ...(session?.clanCats?.list ?? []).filter((c) => !c.camp && !c.buddy && !c.lead)];
+export function keepClear(/** @type {KeepCtx} */ k, /** @type {{ x: number, z: number }[]} */ spots, /** @type {{ radius?: number, back?: number, speed?: number }} */ { radius = CLEAR.radius, back = 15, speed = CLEAR.speed } = {}) {
+  /** @type {Map<Roamer, { x: number, z: number }>} */
+  const origin = new Map();
+  return {
+    update(/** @type {number} */ dt) {
+      const list = roamers(k.session);
+      for (const c of list) {
+        const g = c?.group?.position;
+        if (g && !origin.has(c) && spots.some((p) => Math.hypot(g.x - p.x, g.z - p.z) < radius)) origin.set(c, { x: g.x, z: g.z });
+      }
+      pushStrays(list, spots, dt, { radius, speed });
+    },
+    exit() {
+      const me = k.session?.cat?.position;
+      for (const [c, o] of origin) {
+        const g = c?.group?.position;
+        if (g && me && Math.hypot(g.x - me.x, g.z - me.z) >= back) { g.x = o.x; g.z = o.z; }
+      }
+      origin.clear();
+    },
+  };
 }
 registerStepFx('clearzone', {
   enter(k, step) { return { k, spots: clearSpots(step) }; },

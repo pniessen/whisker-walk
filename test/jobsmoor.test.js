@@ -184,7 +184,7 @@ describe('the Moor job: the lead keeps the young cat out of the water and takes 
     for (let i = 0; i + 1 < way.length; i++) expect(legClear(way[i], way[i + 1], 0.35), `${JSON.stringify(way[i])} to ${JSON.stringify(way[i + 1])}`).toBe(true);
     expect(way.every((p) => !M.wetAt(p.x, p.z))).toBe(true);
     expect(way.some((p) => p.x === 4 && p.z > 0)).toBe(true); expect(way.some((p) => p.x === 4 && p.z < -5.5)).toBe(true); // the log's two ends
-    expect(MOVE.way).toEqual(M.LEAD_WAY.map(p2));
+    expect(MOVE.way).toEqual(M.LEAD_WAY.map(p2)); // (not read by the mover: the way the no-text driver walks the lead)
     expect(step(4).trotWet).toBe(M.wetAt);
     expect(step(4).trotVia).toEqual(M.LOG_VIA.map(p2));
   });
@@ -214,6 +214,27 @@ describe('the Moor job: the lead keeps the young cat out of the water and takes 
     expect(r.fastest).toBeLessThanOrEqual(MOVE.speed + 1e-6);
     expect(r.t).toBeLessThan(250);
     expect(Math.hypot(r.s.x - M.HOME.x, r.s.z - M.HOME.z)).toBeLessThanOrEqual(M.HOME_R + 4);
+  });
+
+  // she swims over the river to the far bank (Sea Legs), walks along it, comes back by the log, then leads home the usual way: her far-bank footprints must not strand the lead
+  it('swims across, comes back by the log, done', () => {
+    const m = leadMover(MOVE);
+    let s = { ...m.init(), x: M.APPRENTICE_AT.x, z: M.APPRENTICE_AT.z }, c = { x: M.APPRENTICE_AT.x, z: M.APPRENTICE_AT.z }, wet = 0, t = 0;
+    const go = (to, waitFor) => {
+      for (let guard = 0; guard < 20000 && t < 900; guard++) {
+        const dd = Math.hypot(to.x - c.x, to.z - c.z), st = 1.4 * 0.1;
+        if (dd <= st) { c = { x: to.x, z: to.z }; return; }
+        if (!waitFor || Math.hypot(s.x - c.x, s.z - c.z) < 3.4) c = { x: c.x + ((to.x - c.x) / dd) * st, z: c.z + ((to.z - c.z) / dd) * st };
+        s = m.step(s, cat(c.x, c.z), 0.1); if (M.wetAt(s.x, s.z)) wet++; t += 0.1;
+      }
+    };
+    for (const p of [{ x: -19, z: -8 }, { x: 4, z: -7.5 }, { x: 4, z: 3.2 }]) go(p, false);
+    const back = [{ x: -16, z: 3.2 }, { x: -8, z: 3.2 }, { x: 4, z: 3.2 }, { x: 4, z: -6.2 }, { x: 2, z: -20 }, { x: -1, z: -31 }, { x: M.HOME.x, z: M.HOME.z }];
+    go(back[0], false); // she walks back to it first
+    for (const p of back.slice(1)) go(p, true);
+    for (let i = 0; i < 300 && !s.done; i++) { s = m.step(s, cat(c.x, c.z), 0.1); if (M.wetAt(s.x, s.z)) wet++; }
+    expect(wet).toBe(0);
+    expect(s.done).toBe(true);
   });
   it('if she wades or swims on, it waits at the bank and is never in water, then follows her home over the log', () => {
     const m = leadMover(MOVE);
@@ -286,6 +307,48 @@ describe('the Moor job: on screen at once', () => {
     for (let i = 0; i < R.steps.length; i++) { r.frames(3); r.job.credit({ job: R.id, step: i }); r.frames(2); }
     r.frames(40);
     expect(r.note.mock.calls.map((c) => c[1]?.message)).toEqual([]);
+    r.job.dispose();
+  });
+});
+
+describe('the Moor job: the young cat is seen only from the tor, and the first stretch is the guide\'s alone', () => {
+  const young = () => scene.children.find((o) => o.name === 'Young cat');
+  it('the young cat is out of the picture for steps 1 to 3 (she is there in the glimpse and from step 4 on), and put back if the job is left', () => {
+    const r = rig();
+    r.frames(3);
+    for (let i = 0; i < 3; i++) { expect(young().visible, `step ${i + 1}`).toBe(false); r.job.credit({ job: R.id, step: i }); r.frames(3); }
+    expect(young().visible).toBe(true);
+    r.job.dispose();
+    const r2 = rig();
+    r2.frames(3);
+    expect(young().visible).toBe(false);
+    r2.job.dispose();
+  });
+  it('step 2\'s guide waits with her back to the cat, not looking at her', () => {
+    expect(step(1).beacon.actor.act).toBe('stand');
+  });
+  it('steps 1 and 2 ease strays and roaming clan cats off the way from the spawn to the first stop, never camp cats, and puts them back when she cannot see them', () => {
+    const grp = (x, z) => ({ position: new THREE.Vector3(x, 0, z), visible: true });
+    const stray = { group: grp(44, 38), state: 'wander', target: { x: 1, z: 1 } };
+    const roamer = { group: grp(40, 20), state: 'idle', camp: false, buddy: null };
+    const seated = { group: grp(44, 38), state: 'post', camp: true, buddy: null };
+    const elsewhere = { group: grp(-30, -30), state: 'wander', target: null };
+    const r = rig({ strayCats: { strays: [stray, elsewhere] }, clanCats: { list: [roamer, seated] } });
+    r.at(46, 0, 44);
+    r.frames(60);
+    const away = (c, p) => Math.hypot(c.group.position.x - p.x, c.group.position.z - p.z);
+    expect(away(stray, { x: 44, z: 38 })).toBeGreaterThan(3);
+    expect(Math.hypot(stray.group.position.x - 46, stray.group.position.z - 44)).toBeGreaterThan(8);
+    expect(stray.target).toBe(null);
+    expect(away(roamer, { x: 40, z: 20 })).toBeGreaterThan(3);
+    expect(seated.group.position.x).toBe(44); expect(seated.group.position.z).toBe(38); // a camp cat is never moved
+    expect(elsewhere.group.position.x).toBe(-30);
+    r.at(-30, 0, -30); // she is far off now: the step ends and the cats are put back where they stood
+    r.job.credit({ job: R.id, step: 0 });
+    r.job.credit({ job: R.id, step: 1 });
+    r.frames(3);
+    expect(away(stray, { x: 44, z: 38 })).toBeLessThan(1e-6);
+    expect(away(roamer, { x: 40, z: 20 })).toBeLessThan(1e-6);
     r.job.dispose();
   });
 });

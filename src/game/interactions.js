@@ -1173,7 +1173,7 @@ export function createInteractions({
         setPrompt(`E — pet ${dc.name}`);
       }
     }
-    if (!s.prompt && !lesson) {
+    if (!s.prompt && !lesson && !s.job?.active) { // (no zoomies race on a place-job walk: its pad is hidden there)
       const rp = s.race.promptAt(catP);
       if (rp) {
         s.prompt = { kind: 'race' };

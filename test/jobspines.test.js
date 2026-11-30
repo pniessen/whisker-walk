@@ -365,6 +365,17 @@ describe('the Pines job: the lake\'s own ducks and the duck-ring moment sit out,
     l2.dispose();
     expect(ducksOf(c2).every((d) => d.group.visible)).toBe(true); expect(ring(a2)).toBe(true);
   });
+  it('a duck the grow strips add to the list later is put into cover too (within a second), and comes back with the rest', () => {
+    const a = fresh(); const c = critters();
+    const life = a.life({ jobActive: true, critters: c, scene: new THREE.Scene() });
+    const late = { type: 'duck', hidden: false, spottable: true, group: { visible: true } };
+    c.list.push(late);
+    const session = { job: { done: false } };
+    for (let i = 0; i < 12; i++) life.update(0.1, i * 0.1, { x: 0, z: 0 }, null, session);
+    expect(late.group.visible).toBe(false); expect(late.hidden).toBe(true); expect(late.spottable).toBe(false);
+    life.restoreErrand();
+    expect(late.group.visible).toBe(true); expect(late.hidden).toBe(false); expect(late.spottable).toBe(true);
+  });
   it('a life made without critters (a stand-in) does not throw, and the world file keeps the jobs out of its own text but for the life\'s hook', () => {
     const a = fresh();
     expect(() => a.life({ jobActive: true, scene: new THREE.Scene() }).restoreErrand()).not.toThrow();

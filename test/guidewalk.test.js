@@ -442,6 +442,23 @@ describe('the first camp walk, played', () => {
     expect(h.calls.objective.at(-1)[1]).toBeCloseTo(Math.hypot(28, 38), 0);
   });
 
+  it('a walk with a place job does not begin the camp lesson (no line, trail or bubble, hints stay as they are); it waits for the next walk', () => {
+    const h = campHarness();
+    h.session.job = { active: true };
+    h.guideWalk.begin(h.session);
+    h.tick(2);
+    expect(h.calls.guide.filter(Boolean)).toEqual([]);
+    expect(h.calls.trails).toEqual([]);
+    expect(h.calls.blocked).toEqual([]);
+    expect(h.session.campMarker.pulse).toBeUndefined();
+    h.session.cat.position.set(6, 0, -40); // even at the camp: no gift, the lesson is not told
+    h.tick(2);
+    expect(h.progression.state.tutorial.camp).toBe(false);
+    const again = campHarness();
+    again.guideWalk.begin(again.session);
+    expect(again.line().text).toBe('Follow the paw prints to your camp.');
+  });
+
   it('with a cat of the group to follow, the line names it', () => {
     const cat = { name: 'Conkerbelly', group: { position: new THREE.Vector3(40, 0, 6), rotation: { y: 0 } }, camp: false };
     const h = campHarness({ cat });

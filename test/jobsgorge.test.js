@@ -278,6 +278,69 @@ const casters = (root) => { let n = 0; root.traverse((o) => { if (o.isMesh && o.
 const tris = (root) => { let n = 0; root.traverse((o) => { if (o.isMesh && o.geometry && drawn(o)) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
 const cats = (root) => root.children.filter((o) => drawn(o) && o.userData?.breed).length;
 
+describe('the Gorge job: step 2 is the cave the mew comes from', () => {
+  const guideOf = () => scene.children.find((o) => o.name === 'Guide');
+  it('the guide stands at that cave\'s mouth, looking in, on open ground a cat can reach; a little dust flickers there; nobody else is kept in that corridor', async () => {
+    const { MOUTH_FX } = await import('../src/jobs/places/gorgeacts.js');
+    for (const [n, rec] of ALL.entries()) {
+      const cave = G.CAVES[n], stand = G.mouthStand(cave);
+      expect(reach(stand), `cave ${n} stand reached`).toBe(true);
+      expect(legWalkable({ x: stand.x, z: stand.z }, { x: cave.mouth.x, z: cave.mouth.z }, 0.2), `cave ${n} stand to mouth`).toBe(true);
+      expect(Math.hypot(stand.x - cave.mouth.x, stand.z - cave.mouth.z)).toBeCloseTo(2.2, 1);
+      expect(rec.steps[1].fx).toEqual(expect.arrayContaining(['gorge-mouth', 'gorge-cave-clear']));
+      const r = rig(rec);
+      r.frames(3);
+      r.job.credit({ job: rec.id, step: 0 });
+      r.frames(40);
+      const g = guideOf();
+      expect(Math.hypot(g.position.x - stand.x, g.position.z - stand.z), `cave ${n} guide`).toBeLessThan(0.3);
+      // she faces the mouth: the model faces -z, so its forward is (-sin y... ) the vector from her to the mouth is along (sin(yaw+pi)... ) checked by yaw
+      const want = Math.atan2(cave.mouth.x - stand.x, cave.mouth.z - stand.z) + Math.PI;
+      const dy = Math.atan2(Math.sin(g.rotation.y - want), Math.cos(g.rotation.y - want));
+      expect(Math.abs(dy), `cave ${n} yaw`).toBeLessThan(0.05);
+      // dust: some tick of a second has the points up (the sparkle pool's points are drawn); a step later it is gone
+      r.job.dispose();
+    }
+    // the fx on its own: the cue is louder than the ladder's base and the ladder's rungs still scale it, the dust shows and hides
+    const calls = [];
+    const cue = { setLoud: (v) => calls.push(v), stop() {} };
+    const h = { beacon: { cueHandle: cue } };
+    const shown = new Set();
+    const k = { cast: { actors: new Map() }, groundY: () => 0, sparkle: { show: (id) => shown.add(id), hide: (id) => shown.delete(id) }, reduced: false };
+    const f = MOUTH_FX.enter(k, ALL[0].steps[1], h);
+    expect(calls).toEqual([1.8]);
+    h.beacon.cueHandle.setLoud(1); h.beacon.cueHandle.setLoud(1.6);
+    expect(calls).toEqual([1.8, 1.8, 1.8 * 1.6]);
+    MOUTH_FX.update(f, 0.1);
+    expect(shown.size).toBe(2);
+    MOUTH_FX.update(f, 0.7);
+    expect(shown.size).toBe(0);
+    MOUTH_FX.update(f, 0.7);
+    expect(shown.size).toBe(2);
+    MOUTH_FX.exit(f);
+    expect(shown.size).toBe(0);
+  });
+  it('a distant cat (a stray or a roaming clan cat) is eased out of the corridor to the cave during step 2 and put back when she cannot see it', () => {
+    const grp = (x, z) => ({ position: new THREE.Vector3(x, 0, z), visible: true });
+    const rec = ALL[0], stand = G.mouthStand(G.CAVES[0]);
+    const red = { group: grp(-10, 8), state: 'idle', camp: false, buddy: null }; // a roamer on the way to the echo cave
+    const seated = { group: grp(-10, 8), state: 'post', camp: true, buddy: null };
+    const r = rig(rec, { clanCats: { list: [red, seated] }, strayCats: { strays: [] } });
+    r.frames(3);
+    r.at(G.BANK.x, 0, G.BANK.z);
+    r.job.credit({ job: rec.id, step: 0 });
+    r.frames(80);
+    expect(Math.hypot(red.group.position.x + 10, red.group.position.z - 8)).toBeGreaterThan(3);
+    expect(seated.group.position.x).toBe(-10);
+    r.at(40, 0, -30);
+    r.job.credit({ job: rec.id, step: 1 });
+    r.frames(3);
+    expect(Math.hypot(red.group.position.x + 10, red.group.position.z - 8)).toBeLessThan(1e-6);
+    r.job.dispose();
+    void stand;
+  });
+});
+
 describe('the Gorge job: on screen at once', () => {
   for (const [n, rec] of ALL.entries()) {
     it(`cave ${n}: in every step at most two cats, no critter, no person, 60 draws, 13,000 triangles, no shadow caster, no error, no text`, () => {

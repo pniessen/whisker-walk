@@ -80,7 +80,7 @@ function buildJob(ctx, undo) {
   const { session, scene, player } = ctx;
   // This job was finished before the walk was put down: no job this walk (nothing is built, nothing paid, nothing resolved). A bare finished
   // stand-in stays on the session so that the walk's next snapshot still says { id, done: true } (a second interruption must not deal the job again).
-  if (ctx.saved?.done === true) return { active: false, done: true, premiseText: null, extrasLabel: '', snapshot: () => ({ id: ctx.saved.id, done: true }), update() {}, afterCamera() {}, ask() {}, credit() {}, dispose() {} };
+  if (ctx.saved?.done === true) return { active: false, done: true, premiseText: null, extrasLabel: '', snapshot: () => ({ id: ctx.saved.id, done: true }), over: true, update() {}, afterCamera() {}, ask() {}, credit() {}, dispose() {} };
   const seed = jobSeed(ctx.recipe, ctx.roomSeed, ctx.recipe?.visits);
   let recipe = ctx.recipe;
   try { recipe = resolveRecipe(ctx.recipe, seed); } catch (err) { ctx.note?.('job', err); return null; }
@@ -310,6 +310,7 @@ function buildJob(ctx, undo) {
   const api = {
     get active() { return active && !disposed; },
     get done() { return run.done || finished; },
+    get over() { return finished; }, // the finish box has come and gone: nothing of the job is on screen any more
     get rung() { return clock.rung; },
     recipe, run, premiseText, extrasLabel,
     ask() {

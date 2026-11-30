@@ -3346,6 +3346,22 @@ describe('Ruffled Fur — the enemy system (v20)', () => {
       if (typeof off === 'function') off();
     });
 
+    it('a place-job walk offers no race (the pad is hidden) and E starts none; a plain walk offers it as ever', () => {
+      const h = enemyHarness();
+      let begun = 0;
+      h.session.race = { promptAt: () => 'E — start today\'s zoomies race!', begin: () => { begun++; } };
+      h.session.job = { active: true };
+      h.walkTo(40, 40);
+      expect(h.session.prompt).toBe(null);
+      h.pressE();
+      expect(begun).toBe(0);
+      h.session.job = null;
+      h.scan();
+      expect(h.session.prompt.kind).toBe('race');
+      h.pressE();
+      expect(begun).toBe(1);
+    });
+
     it('the race, the lost kitten and a gift spot do not take the yellow button while the lesson is open', () => {
       const h = enemyHarness();
       h.session.race = { promptAt: () => 'E — start the daily zoomies race' };

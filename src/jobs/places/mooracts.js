@@ -6,7 +6,8 @@
 import { registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../live.js';
 import { createCatActor } from '../actors.js';
-import { COATS, HOME, WARRIOR_HOME } from './moordata.js';
+import { keepClear } from '../fx.js';
+import { COATS, HOME, WARRIOR_HOME, SPAWN, WARRIOR_AT, STOP_A, STOP_B } from './moordata.js';
 
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const gy = (ctx, x, z) => (ctx.groundY ? ctx.groundY(x, z) : 0);
@@ -14,6 +15,29 @@ const gy = (ctx, x, z) => (ctx.groundY ? ctx.groundY(x, z) : 0);
 // The daily race's hoop can stand on one of the Moor's nine points of interest, right by the guide's path: out of the way for the step, back when it ends (as the Park's).
 const hush = {
   enter(k) { const g = k.session?.race?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
+  exit(f) { if (f.g && f.was !== null) f.g.visible = f.was; },
+};
+
+// ---- the first stretch is the guide's alone ---------------------------------------------------------------------------------------------------
+// Steps 1 and 2: no stray and no roaming clan cat stands on the way from the spawn to the second stop (a bystander there is taken for the cat to follow); eased away, put back after.
+const stretch = (() => {
+  const pts = [SPAWN, WARRIOR_AT, STOP_A, STOP_B], out = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i], b = pts[i + 1], n = Math.max(1, Math.ceil(dist2(a, b) / 6));
+    for (let j = 0; j < n; j++) out.push({ x: a.x + ((b.x - a.x) * j) / n, z: a.z + ((b.z - a.z) * j) / n });
+  }
+  out.push({ x: STOP_B.x, z: STOP_B.z });
+  return out;
+})();
+const clearWay = {
+  enter(k) { const f = keepClear(k, stretch, { radius: 20, speed: 6 }); f.update(2); return f; }, // (at once: the job starts behind the glimpse, so nobody is seen to move),
+  update(f, dt) { f.update(dt); },
+  exit(f) { f.exit(); },
+};
+
+// The young cat is seen and heard only from the tor's top (step 4): out of the picture, silent, for the first three steps (she is a cast cat, there from the glimpse on).
+const youngAway = {
+  enter(k) { const g = k.cast?.actors?.get('young')?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
   exit(f) { if (f.g && f.was !== null) f.g.visible = f.was; },
 };
 
@@ -50,5 +74,7 @@ export function registerMoorActs() {
   if (registered) return;
   registered = true;
   registerStepFx('moor-hush', hush);
+  registerStepFx('moor-clearway', clearWay);
+  registerStepFx('moor-young-away', youngAway);
   registerEnding('moor-home', homeEnding);
 }
