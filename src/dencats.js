@@ -155,7 +155,7 @@ function findPlace(anchor, base, tangent, r, placed, obstacles, fit = {}) {
   const rings = fit.rings ?? RINGS;
   const step = fit.step ?? NUDGE_STEP;
   const apart = fit.apart ?? MIN_APART;
-  let best = null;
+  /** @type {{ x: number, z: number } | null} */ let best = null;
   let bestScore = -Infinity;
   for (const ring of rings) {
     for (const k of SIDES) {
@@ -256,11 +256,11 @@ const LITTLE_MARGIN = 0.2;   // a little one is this much nearer its mother than
 // all, the roomiest one, as findPlace degrades. Never stacks, never fails.
 function placeLittle(mp, footprint, others, placed, obstacles) {
   const s = footprint + 0.35;
-  let ruled = null;
+  /** @type {{ x: number, z: number } | null} */ let ruled = null;
   let ruledScore = Infinity;
-  let free = null;
+  /** @type {{ x: number, z: number } | null} */ let free = null;
   let freeDist = Infinity;
-  let snug = null;
+  /** @type {{ x: number, z: number } | null} */ let snug = null;
   let snugSlack = -Infinity;
   for (const ring of [s, s + 0.2, s + 0.4, s + 0.7, s + 1.0]) {
     for (let a = 0; a < LITTLE_ANGLES; a++) {

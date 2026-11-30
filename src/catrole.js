@@ -108,8 +108,8 @@ export function isDefaultRole(r) {
 export function totalWalks(walks) {
   if (!isObj(walks)) return 0;
   let n = 0;
-  for (const k of Object.keys(walks)) {
-    const v = walks[k];
+  for (const k of Object.keys(/** @type {object} */ (walks))) {
+    const v = /** @type {Record<string, unknown>} */ (walks)[k];
     if (typeof v === 'number' && Number.isFinite(v) && v > 0) n += Math.floor(v);
   }
   return Math.min(n, WALK_CAP);

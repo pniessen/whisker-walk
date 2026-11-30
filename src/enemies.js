@@ -82,8 +82,8 @@ function greetsFor(state, name) {
   const friends = state?.friends;
   if (!isPlainObject(friends) || typeof name !== 'string') return 0;
   if (!Object.prototype.hasOwnProperty.call(friends, name)) return 0;
-  const f = friends[name];
-  return isPlainObject(f) ? countOf(f.greets) : 0;
+  const f = /** @type {Record<string, unknown>} */ (friends)[name];
+  return isPlainObject(f) ? countOf(/** @type {Record<string, unknown>} */ (f).greets) : 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -297,7 +297,7 @@ export function grudgeNames(state) {
 /** @param {unknown} state @param {unknown} name @returns {boolean} */
 export function isHostilityImmune(state, name) {
   const rungs = friendRungs(hasSkill(state, 'charmer'));
-  return greetsFor(state, name) >= rungs.friend;
+  return greetsFor(/** @type {Partial<State> | null | undefined} */ (state), name) >= rungs.friend;
 }
 
 // shouldTurnHostile(state, name, walkStamp, opts) → bool. The single

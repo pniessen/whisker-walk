@@ -275,7 +275,7 @@ export function settleTaming(colony, me, { members = 1, now } = /** @type {Colon
     if (cat.tamedBy != null) continue;
     const p = tamingProgress(colony, cat.name, { members, now });
     if (p.have < p.need || p.needsSecondFeeder) continue;
-    let last = null;
+    /** @type {ColonyFeed | null} */ let last = null;
     for (const f of colony.feeds) {
       if (f.cat === cat.name && f.by === me && (!last || walkMs(f.walk) > walkMs(last.walk))) last = f;
     }
@@ -794,8 +794,8 @@ export function colonyNews(colony, { me, ymd, rewards = [], accessories } = /** 
     }
 
     for (const id of asArray(rewards)) {
-      if (typeof id !== 'string' || !isPlainObject(accessories) || !Object.hasOwn(accessories, id)) continue;
-      const name = accessories[id]?.name;
+      if (typeof id !== 'string' || !isPlainObject(accessories) || !Object.hasOwn(/** @type {object} */ (accessories), id)) continue;
+      const name = /** @type {NonNullable<typeof accessories>} */ (accessories)[id]?.name;
       if (typeof name === 'string' && name) add(`🎁 New for your wardrobe: ${name}`);
     }
 
