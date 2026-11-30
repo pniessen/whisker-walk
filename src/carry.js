@@ -32,7 +32,7 @@ export function pick(mouth, item) {
   // plaything, never a keepsake, and nothing on the save.
   // `treat`: a Market stall's treat (ruling M6). Eaten, not kept: never a den
   // keepsake, never slips in rain, no put-it-down prompt, no drop mark.
-  mouth.held = item.job ? { id: item.id, kind: item.kind, job: true }
+  mouth.held = item.job ? { id: item.id, kind: item.kind, job: true, label: item.label }
     : item.toy ? { id: item.id, kind: item.kind, toy: true }
       : item.treat ? { id: item.id, kind: item.kind, treat: true }
         : { id: item.id, kind: item.kind };
@@ -50,7 +50,7 @@ export function drop(mouth, x, z, home) {
   if (item.job || item.toy || item.treat) {
     mouth.held = null;
     mouth.grip = 0;
-    return item.job ? { id: item.id, kind: item.kind, job: true }
+    return item.job ? { id: item.id, kind: item.kind, job: true, label: item.label }
       : item.toy ? { id: item.id, kind: item.kind, toy: true }
         : { id: item.id, kind: item.kind, treat: true };
   }

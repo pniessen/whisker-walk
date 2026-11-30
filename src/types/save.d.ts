@@ -439,6 +439,8 @@ export interface State {
   race: Race;
   moon: MoonState;
   reef: ReefState;
+  /** place jobs (additive; SAVE_VERSION unchanged): the last job per place, the done counts, the postcards */
+  jobs?: { last: Record<string, string>; done: Record<string, number>; album: Record<string, number> };
   crystal: CrystalState;
   snowville: SnowvilleState;
   treehouse: TreehouseState;

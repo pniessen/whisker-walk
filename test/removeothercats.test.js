@@ -2,6 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { createProgression, sanitizeSave, CATALOG, freshStateKeys } from '../src/progression.js';
 import { mergeSaves, trimBase, useSaveTools } from '../src/catmerge.js';
+import { mergeJobs } from '../src/jobs/jobsave.js';
 import { mergeColony } from '../src/colony.js';
 import { mergeUsage } from '../src/usage.js';
 import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
@@ -12,7 +13,7 @@ import { addWordSet, removeWordSet, setSeriesMode, seriesModes, SERIES_ON } from
 import * as off from '../src/offclanwords.js';
 import { memoryStorage } from './helpers/storage.js';
 
-useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 const look = { coat: 'black', marks: 'white', pattern: 'socks', fur: 'long', eyes: 'gold', size: 0.9 };
 const made = (names) => {
   const p = createProgression(memoryStorage({}, { removeItem: true, expose: 'm' }));

@@ -13,7 +13,8 @@
 import * as THREE from 'three';
 import { PERSONALITIES } from '../cat/brain.js';
 import { animateCat } from '../cat/animator.js';
-import { aimHead } from '../cat/headaim.js';
+import { aimHead, aimNotice } from '../cat/headaim.js';
+import { aimEars } from '../cat/earaim.js';
 import { henFightState } from '../cat/henfight.js';
 import { waterPose, applyWaterLook } from '../cat/waterlook.js';
 import { shakeProgress } from '../waterstate.js';
@@ -90,6 +91,47 @@ function reachable(area, x, z) {
   return false;
 }
 
+// The help ladder's rung 2: session.autoTrot = { to:{x,z}, left } walks the cat a few metres toward
+// the clue at walk pace, only while the player gives no input. Any input, a freeze, a perch, a fight,
+// a chase, water, a collider or a drop stops it at once; at the end she sits facing the camera (the
+// idle sit already flicks its tail). Returns the gait speed this frame (0 when not moving).
+export const TROT_PACE = 1.4; // m/s, a walk
+const TROT_STOP = 0.8; // m from the target
+const TROT_DROP = 0.6; // m, the biggest step down she will take
+function stepAutoTrot(s, player, cat, dt) {
+  const a = s.autoTrot;
+  const stop = (sit) => {
+    s.autoTrot = null;
+    if (sit) {
+      s.idleTime = 11; // past the sit (a napper sits at 5)
+      const f = player.forward?.();
+      if (f) cat.rotation.y = Math.atan2(-f.x, -f.z) + Math.PI; // faces the camera
+    }
+    return 0;
+  };
+  if (!a || !a.to || !(a.left > 0)) return stop(false);
+  if (player.inputActive || s.freezeTime > 0 || s.perched || s.fight || s.chasing || s.rest || s.glimpseHold || s.climbT > 0 || s.traversal?.busy || player.inWater || s.pounceTime > 0) return stop(false);
+  const dx = a.to.x - cat.position.x;
+  const dz = a.to.z - cat.position.z;
+  const d = Math.hypot(dx, dz);
+  if (d <= TROT_STOP) return stop(true);
+  const step = Math.min(TROT_PACE * dt, a.left, d);
+  const nx = cat.position.x + (dx / d) * step;
+  const nz = cat.position.z + (dz / d) * step;
+  if (s.areaData && !isWalkableAt(s.areaData, nx, nz)) return stop(true);
+  const g = s.ground;
+  if (g && !g.flat) {
+    if (g.y(cat.position.x, cat.position.z) - g.y(nx, nz) > TROT_DROP || !g.canStep(cat.position.x, cat.position.z, nx, nz)) return stop(true);
+    cat.position.y = g.y(nx, nz) + player.perchY;
+  }
+  cat.position.x = nx;
+  cat.position.z = nz;
+  cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+  a.left -= step;
+  if (a.left <= 1e-6) return stop(true);
+  return TROT_PACE;
+}
+
 export function createAvatarUpdater({
   player, progression, settings, log, hud, audio,
   petNameFor, completeTag, noteBat,
@@ -147,7 +189,7 @@ export function createAvatarUpdater({
 
     if (s.freezeTime > 0) s.freezeTime -= dt;
     // Clan Life Part 2: a fight holds the cat still (game/clanfight.js moves it).
-    player.speedFactor = (s.freezeTime > 0 || s.perched || s.fight) ? 0 : (player.stalking ? 0.45 : 1) * (s.areaLife?.pace ?? 1); // a place may slow her (the Old House's crinkly tunnel)
+    player.speedFactor = (s.freezeTime > 0 || s.perched || s.fight || s.glimpseHold) ? 0 : (player.stalking ? 0.45 : 1) * (s.areaLife?.pace ?? 1); // a place may slow her (the Old House's crinkly tunnel)
     // a perch climb drawn as a jump (s.climbT, game/interactions.js) shares this pose window and the one landing thump
     const wasPouncing = s.pounceTime > 0 || s.climbT > 0;
     if (s.pounceTime > 0) s.pounceTime -= dt;
@@ -198,7 +240,8 @@ export function createAvatarUpdater({
     // A fight's walk-over runs at the fight's own gait (s.fightGait).
     // On a crossing or in a hop (traversallive.js) she is held (player.speed
     // is 0) and the moves say her pace.
-    const speed = s.chasing ? CHASE_GAIT_SPEED : s.fight ? (s.fightGait ?? 0) : s.traversal?.busy ? s.traversal.speed : player.speed;
+    const trotSpeed = s.autoTrot ? stepAutoTrot(s, player, cat, dt) : 0; // the help ladder's rung 2 (jobs/ladderlive.js)
+    const speed = trotSpeed > 0 ? trotSpeed : s.chasing ? CHASE_GAIT_SPEED : s.fight ? (s.fightGait ?? 0) : s.traversal?.busy ? s.traversal.speed : player.speed;
     // Swimming: no groom, sit or nap in the water, so the idle clock holds.
     // Nor in a fight.
     if (speed > 0.3 || player.inWater || s.fight) s.idleTime = 0;
@@ -300,6 +343,12 @@ export function createAvatarUpdater({
     animateCat(cat, s.fight && cat.userData.breed === 'hagrid' ? henFightState(drawn) : drawn, t, speed, reducedMotion, amount);
     // Her head turned to look (the Market's coo sets s.lookAt): opt-in, nothing without a target (cat/headaim.js).
     aimHead(cat, s.lookAt, dt, drawn, speed);
+    // A job's cue makes her notice (s.notice = { at, until, kind }, until on the walk clock): head, then ears.
+    if (s.notice && t >= s.notice.until) s.notice = null;
+    if (s.notice || cat.userData.noticeAim?.w > 0) {
+      const nw = aimNotice(cat, s.notice?.at ?? null, dt, speed, { kind: s.notice?.kind, pose: drawn });
+      aimEars(cat, cat.userData.noticeAim?.at, nw);
+    }
     // Sets y outright: ground + perchY + hopY (where player.js drew it) − sink + bob.
     // A fight (game/clanfight.js) lifts, pitches and rolls the cat through
     // s.fightLift / s.fightPitch / s.fightRoll; applyWaterLook sets them. The

@@ -7,6 +7,7 @@ import {
 } from '../src/foundwear/holidaywear.js';
 import { sanitizeSave, CATALOG } from '../src/progression.js';
 import { mergeSaves, useSaveTools } from '../src/catmerge.js';
+import { mergeJobs } from '../src/jobs/jobsave.js';
 import { mergeColony } from '../src/colony.js';
 import { mergeUsage } from '../src/usage.js';
 import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
@@ -59,7 +60,7 @@ describe('holiday save field', () => {
     const out = sanitizeSave({ version: 4, holidays: { winter2026: 3 } });
     expect(out.holidays).toEqual({ winter2026: 3 });
     expect(sanitizeSave({ version: 4 }).holidays).toEqual({});
-    useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+    useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
     const L = sanitizeSave({ version: 4, holidays: { winter2026: 1 } });
     const C = sanitizeSave({ version: 4, holidays: { winter2026: 2, christmas2026: 1 } });
     expect(mergeSaves({ local: L, cloud: C }).save.holidays).toEqual({ winter2026: 3, christmas2026: 1 });

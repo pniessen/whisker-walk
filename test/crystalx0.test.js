@@ -8,12 +8,13 @@ import { readSource } from './helpers/readsrc.js';
 
 const { sanitizeSave, JOURNAL_TYPES, CATALOG, reefLab } = await import('../src/progression.js');
 const { mergeSaves, useSaveTools } = await import('../src/catmerge.js');
+const { mergeJobs } = await import('../src/jobs/jobsave.js');
 const { mergeColony } = await import('../src/colony.js');
 const { mergeUsage } = await import('../src/usage.js');
 const { sanitizeMarks, MARK_AREAS } = await import('../src/marks.js');
 const { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } = await import('../src/customcats.js');
 const { OUTFIT_IDS, sameWear } = await import('../src/outfits.js');
-useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 const { phrase } = await import('../src/clanphrases.js');
 const { CRYSTAL_WING_PAGES, CRYSTAL_PAGE_WORDS, WING_LIVE, wingPageShown, CRYSTAL_HINTS } = await import('../src/crystalpages.js');
 const { GOLD_MICE, KNOWN_GOLD } = await import('../src/goldmice.js');

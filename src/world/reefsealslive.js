@@ -73,6 +73,8 @@ export function createReefSealsLife({ scene, reducedMotion = false, tier = null 
   [seals, octo, dol, rocks].forEach((soup, i) => commit(i, soup));
 
   const hideTarget = (o) => {
+    const jh = scene.userData.reefJob?.octo?.[o.id]?.hide; // a place job (reefstorylife.js) may hold an octopus in or out of its den; null: its own shyness
+    if (jh !== null && jh !== undefined) return jh;
     if (!cat) return 0;
     const m = S.denMouth(o);
     return S.smooth((2.0 - Math.hypot(cat.x - m.x, cat.z - m.z)) / 0.7); // all the way back by 1.3 m, not at all past 2 m

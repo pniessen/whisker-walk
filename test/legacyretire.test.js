@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createProgression, sanitizeSave, CATALOG } from '../src/progression.js';
 import { mergeSaves, useSaveTools } from '../src/catmerge.js';
+import { mergeJobs } from '../src/jobs/jobsave.js';
 import { mergeColony } from '../src/colony.js';
 import { mergeUsage } from '../src/usage.js';
 import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
@@ -13,7 +14,7 @@ import { sanitizeEdition } from '../src/edition.js';
 // test/fixtures/saves/save-legacy-2026-11-28.json is a real Legacy save written through the public API by the build
 // BEFORE the migration. It is never re-recorded. Everything in it must survive the move, and the only thing that
 // reads differently in memory is `edition`.
-useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 
 const SAVE_KEY = 'whisker-walk-save';
 const RAW = readFileSync(new URL('./fixtures/saves/save-legacy-2026-11-28.json', import.meta.url), 'utf8');

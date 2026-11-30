@@ -6,6 +6,7 @@ import * as S from '../src/world/reefstory.js';
 import * as P from '../src/world/reefplan.js';
 import { sanitizeSave, CATALOG } from '../src/progression.js';
 import { mergeSaves, useSaveTools } from '../src/catmerge.js';
+import { mergeJobs } from '../src/jobs/jobsave.js';
 import { mergeColony } from '../src/colony.js';
 import { mergeUsage } from '../src/usage.js';
 import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
@@ -113,7 +114,7 @@ describe('the saved record', () => {
     }
   });
   it('two devices merge to the furthest step and the union of the shells', () => {
-    useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+    useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
     const a = sanitizeSave({ version: 4, reef: { step: 2, shells: 1 } });
     const b = sanitizeSave({ version: 4, reef: { step: 3, shells: 3 } });
     const m = mergeSaves({ local: a, cloud: b }).save;

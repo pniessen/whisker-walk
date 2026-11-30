@@ -1,0 +1,364 @@
+// =============================================================================
+// PLACE JOBS: THE JOB, LIVE (task 10). Lazy jobs chunk only. One job per walk.
+// Wires the pure core (recipe, kinds, runner, ladder, pick, jobsave, joblog, jobtext) to the machinery (cue sounds, sparkle, watchers,
+// movers, actors, the help ladder, the opening glimpse, the job box, the finish). The hard rule: NO text between the premise and the finish.
+// The world, the cat's body and sound guide the player; this file never calls hud.toast, hud.setHint or hud.setObjective.
+// =============================================================================
+import { validateJob } from './recipe.js';
+import { createJobRun } from './runner.js';
+import { createLadder, LADDER } from './ladder.js';
+import { createJobLog } from './joblog.js';
+import { jobText } from './jobtext.js';
+import { finishJob, payJob } from './finish.js';
+import { createJobBox } from './jobbox.js';
+import { createCueSounds } from './cuesound.js';
+import { createSparkle } from './sparkle.js';
+import { createLadderLive, ladderAim } from './ladderlive.js';
+import { createGlimpseLive } from './glimpselive.js';
+import { enterKind, updateKind, exitKind, resetKind, canInteract, makeCast } from './kindslive.js';
+import { phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone } from './tools.js';
+
+// ENDINGS[recipe.ending](ctx) -> { update(dt) -> true when over, dispose() } | null. A place registers its finish scenes here (2 to 4 s; a still pose when reduced).
+// An ending is a SECOND, separate scene: nothing a step adopted is held any more (every step's actors were freed and adopted objects restored first).
+// ctx = the walk's job ctx plus { session, scene, reduced, actorCtx, people, groundY, sparkle, cues, tools }. THE STEP'S ACTORS ARE GONE by then (the last step
+// has exited): an ending builds whatever characters it needs from ctx.actorCtx (createCatActor and friends, or an adopt). live.js calls the ending's
+// dispose() when it is over or the job is left, and shuts sparkle and cues itself: the ending frees only what it made. `tools` is the jobs tools module
+// (THREE, buildCat, phrase, ...).
+export const ENDINGS = {};
+// (an explicit object, not `import * as`: a namespace import makes the bundler add a runtime helper to the start-up files)
+const TOOLS = Object.freeze({ phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone });
+export const registerEnding = (id, fn) => { ENDINGS[id] = fn; };
+export const ENDING_SECONDS = 2.5;
+export const ENDING_MAX = 4;
+const HIGH_METRES = 1; // above the ground by this much counts as up high for a watcher
+const HOP_SECONDS = 0.5; // the hop back to the retry spot after a failed step
+const HOP_HEIGHT = 0.6;
+const RUN_RATIO = 1.15; // faster than this times the cat's own pace is running (full stick is about 1.0 times it; the zoomies charge is 1.55)
+const DEFAULT_PACE = 2.6; // 2.2 + 0.4: only when the walk did not pass the cat's pace
+
+const hashOf = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const dist2d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+// ctx = the area-life ctx plus { session, hud, camera, recipe, saved, roomSeed, net, hudRoot, progression, log, audio, player, scene, people,
+//   ground, reducedMotion, scent, sendEvent, jobLog, skipGlimpse, split, note }. -> JobLive, or null when the recipe is not good.
+const CARRY_FLAGS = ['carrying', 'carried', 'held', 'inMouth'];
+export function resumedState(saved) {
+  if (!saved || typeof saved !== 'object') return null;
+  const state = { ...(saved.state && typeof saved.state === 'object' ? saved.state : {}) };
+  for (const k of CARRY_FLAGS) delete state[k];
+  return { ...saved, state };
+}
+
+export function startJob(ctx) {
+  const undo = []; // what a half-built job has made so far, undone in reverse if building it throws
+  const kids = ctx?.scene?.children?.length ?? 0;
+  try {
+    return buildJob(ctx, undo);
+  } catch (err) {
+    for (const f of undo.reverse()) { try { f(); } catch { /* keep undoing */ } }
+    const ch = ctx?.scene?.children;
+    if (ch) while (ch.length > kids) ctx.scene.remove(ch[ch.length - 1]);
+    try { ctx?.note?.('job', err); } catch { /* ignore */ }
+    return null;
+  }
+}
+
+// recipe.resolve(seed) -> recipe: an optional PURE function on a seeded recipe (no clock, no Math.random) that returns the plain recipe this walk
+// plays, e.g. a seeded step order or a seeded spot out of a few. It must keep the recipe's id and place (else: noted, no job). `seed` is the job seed:
+//   in a room  hash(recipe.id) ^ roomSeed          (the same number on every device in the room: they all play the same recipe)
+//   solo       hash(recipe.id) ^ (visits * 2654435761 >>> 0), visits = the place's walk count (planJob puts it on a recipe that has resolve as
+//              `visits`), so a solo player's order changes from walk to walk; a walk picked up again keeps its walk count, so keeps its order.
+// The result is what validateJob checks and what the job runs on; a recipe without resolve is used as it is.
+const resolveRecipe = (recipe, seed) => (typeof recipe?.resolve === 'function' ? recipe.resolve(seed) : recipe);
+export const jobSeed = (recipe, roomSeed, visits = 0) => {
+  const mix = roomSeed === undefined || roomSeed === null ? Math.imul(Number(visits) || 0, 2654435761) >>> 0 : (Number(roomSeed) || 0) >>> 0;
+  return (hashOf(recipe?.id) ^ mix) >>> 0 || 1;
+};
+
+function buildJob(ctx, undo) {
+  const { session, scene, player } = ctx;
+  // This job was finished before the walk was put down: no job this walk (nothing is built, nothing paid, nothing resolved). A bare finished
+  // stand-in stays on the session so that the walk's next snapshot still says { id, done: true } (a second interruption must not deal the job again).
+  if (ctx.saved?.done === true) return { active: false, done: true, premiseText: null, extrasLabel: '', snapshot: () => ({ id: ctx.saved.id, done: true }), update() {}, afterCamera() {}, ask() {}, credit() {}, dispose() {} };
+  const seed = jobSeed(ctx.recipe, ctx.roomSeed, ctx.recipe?.visits);
+  let recipe = ctx.recipe;
+  try { recipe = resolveRecipe(ctx.recipe, seed); } catch (err) { ctx.note?.('job', err); return null; }
+  if (recipe?.id !== ctx.recipe?.id || recipe?.place !== ctx.recipe?.place) { ctx.note?.('job', new Error(`job ${ctx.recipe?.id}: resolve() must keep the id and place`)); return null; }
+  const problems = validateJob(recipe);
+  if (problems.length) { ctx.note?.('job', new Error(`job ${recipe?.id}: ${problems.join('; ')}`)); return null; }
+  const reduced = !!ctx.reducedMotion;
+  const pace = Number.isFinite(ctx.pace) && ctx.pace > 0 ? ctx.pace : DEFAULT_PACE; // the cat's real pace (walk.js: breed speed, the place's multiplier)
+  const jobLog = ctx.jobLog ?? createJobLog();
+  const groundY = (x, z) => (ctx.ground?.y ? ctx.ground.y(x, z) : 0);
+  const premiseText = jobText(recipe, 'premise');
+  const extrasLabel = phrase('job.extras');
+
+  let now = 0; // the walk clock, from update's t (the ladder wants clock.elapsedTime)
+  let disposed = false;
+  let active = true;
+  let finishing = false;
+  let finished = false;
+  let entered = false;
+  let askCount = 0;
+  let sessionEnd = null; // { left, resolve } the finish's wait, driven by update
+  // A walk picked up again (walkresume.js): the job item is back at its pickup spot and nothing is in the cat's mouth (the mouth is never
+  // saved), so a saved step state must not believe the cat still holds it: any carrying flag is dropped and the step's own init fills it in.
+  const run = createJobRun(recipe, resumedState(ctx.saved));
+
+  const cues = createCueSounds(ctx.audio);
+  undo.push(() => cues.dispose());
+  const sparkle = createSparkle(scene, { reduced });
+  undo.push(() => sparkle.dispose());
+  const clock = createLadder();
+  const ladder = createLadderLive({ session, sparkle, cues, scent: session.scent, seed, clock: () => now, player });
+  const box = createJobBox(ctx.hudRoot, { reduced, onTap: () => api.ask() });
+  undo.push(() => box.dispose());
+  const showBox = () => box.set({ heading: premiseText, stamps: run.stamps(), current: run.index });
+  showBox();
+
+  // ---- per-step machinery: kindslive.js owns the hand-off, beacon, watcher, mover, actors and the kind's own part ----------
+  let stepIndex = -1;
+  let handle = null; // the step's kindslive handle
+  let beacon = null; // { sparkleId, cueHandle }, stable for the step (the ladder compares identity)
+  let best = Infinity, trotting = false, topRung = 0, retries = 0, stepSecs = 0, lastRung = 0;
+  let aim = null; // where the help ladder points: the item until it is held (carry steps), then step.where
+  let hop = null; // { from, to, t } the hop back after a failed step
+  let dir = null; // a Vector3 borrowed from the camera on first use (the cue sounds want its heading)
+  // ONE crowd (the people factory's result) for the whole job (its steps' person actors and the ending): made on first use, with the camera for its LOD, ticked every
+  // frame and freed with the job. A person actor swaps ctx.people for the crowd itself the first time it asks.
+  let crowd = null;
+  const actorCtx = { scene, people: typeof ctx.people === 'function' ? () => (crowd ??= ctx.people({ camera: ctx.camera, reducedMotion: reduced })) : ctx.people, reducedMotion: reduced, groundY };
+  const tickCrowd = () => { if (crowd && ctx.camera) { try { crowd.update(); } catch (err) { ctx.note?.('job', err); } } };
+  const kctx = { session, player, cues, sparkle, scene, reduced, groundY, actorCtx, note: ctx.note, now: () => now, seed, saved: () => run.snapshot().state, resumed: !!ctx.saved };
+
+  // recipe.cast: the characters that span steps (Old Salty, the mother cat), built now, before the glimpse, and alive until the ending starts.
+  // An ending may adopt some (ctx.cast.adopt(who) -> the actor) and then owns them: they are freed when the ending is.
+  const cast = makeCast(kctx, recipe.cast);
+  kctx.cast = cast;
+  undo.push(() => cast.dispose());
+  const adopted = new Set();
+  const castApi = { get: (who) => cast.actors.get(who) ?? null, adopt: (who) => { const a = cast.actors.get(who) ?? null; if (a) adopted.add(a); return a; } };
+
+  function leaveStep(reason) {
+    if (stepIndex < 0) return;
+    ladder.clear();
+    clock.reset();
+    session.notice = null;
+    session.autoTrot = null;
+    if (handle) exitKind(handle, reason);
+    if (reason === 'done') jobLog.stepEnd({ job: recipe.id, step: stepIndex, secs: Math.round(stepSecs), rung: topRung, retries });
+    beacon = null; handle = null; stepIndex = -1; hop = null;
+  }
+
+  function enterStep(i) {
+    const step = recipe.steps[i];
+    stepIndex = i;
+    topRung = 0; retries = 0; stepSecs = 0; lastRung = 0; trotting = false; hop = null;
+    const cat = session.cat.position;
+    aim = step ? ladderAim(step, session.carry?.mouth?.held?.id ?? null) : null;
+    best = aim ? dist2d(cat, aim) : Infinity;
+    clock.reset();
+    showBox();
+    if (!step) return;
+    handle = enterKind(kctx, step, i);
+    beacon = handle.beacon;
+  }
+
+  // ---- facts ------------------------------------------------------------------------
+  const facts = { cat: { x: 0, y: 0, z: 0, speed: 0, stalking: false, running: false, high: false, water: 'dry', carrying: null }, pounced: false, interacted: false, seen: false, mover: null, items: null, repeat: null };
+  let prevPounce = 0, prevHeld = null;
+  function buildFacts(dt) {
+    const c = facts.cat, p = session.cat.position;
+    c.x = p.x; c.y = p.y; c.z = p.z;
+    c.speed = player?.speed ?? 0;
+    c.stalking = !!player?.stalking;
+    c.running = !c.stalking && !!player?.inputActive && (!!player?.zooming || c.speed > RUN_RATIO * pace);
+    c.high = p.y - groundY(p.x, p.z) > HIGH_METRES;
+    c.water = player?.water ?? 'dry';
+    const held = session.carry?.mouth?.held ?? null;
+    c.carrying = held ? held.id : null;
+    // one frame each: a pounce starting, a job item put down
+    const pt = session.pounceTime || 0;
+    facts.pounced = pt > 0 && prevPounce <= 0;
+    prevPounce = pt;
+    facts.interacted = !!prevHeld && !!prevHeld.job && !held;
+    prevHeld = held;
+    facts.seen = false; facts.mover = null; facts.items = null; facts.repeat = null;
+    if (handle) Object.assign(facts, updateKind(handle, dt, c, facts));
+    return facts;
+  }
+
+  // ---- finishing ----------------------------------------------------------------------
+  let ending = null, endingLeft = 0, payResult = null, paid = false;
+  function beginEnding() {
+    active = false;
+    finishing = true;
+    session.autoTrot = null;
+    session.notice = null;
+    let scene2 = null;
+    try { scene2 = ENDINGS[recipe.ending]?.({ ...ctx, recipe, session, scene, reduced, actorCtx, people: actorCtx.people, groundY, sparkle, cues, cast: castApi, tools: TOOLS }) ?? null; } catch (err) { ctx.note?.('job', err); }
+    ending = scene2;
+    for (const a of cast.all.slice()) if (!adopted.has(a)) { try { a.dispose?.(); } catch (err) { ctx.note?.('job', err); } } // the ones the ending did not adopt are gone
+    cast.all.splice(0, cast.all.length, ...cast.all.filter((a) => adopted.has(a)));
+    for (const [who, a] of [...cast.actors]) if (!adopted.has(a)) cast.actors.delete(who);
+    endingLeft = reduced ? 1.5 : ENDING_SECONDS;
+    // Paid now, at the last step: the ending scene and the finish box follow, and leaving during them is leaving a finished job.
+    try {
+      payResult = payJob({ log: ctx.log, progression: ctx.progression, recipe, place: recipe.place });
+      jobLog.jobEnd({ job: recipe.id, outcome: 'done' });
+      paid = true;
+    } catch (err) { ctx.note?.('job', err); }
+  }
+  function endEnding() {
+    ending?.dispose?.();
+    cast.dispose();
+    ending = null;
+    const wait = (ms) => new Promise((resolve) => { sessionEnd = { left: ms / 1000, resolve }; });
+    if (!paid) { box.set(null); endingLeft = -1; return; } // the pay failed: nothing to show
+    finishJob({ log: ctx.log, progression: ctx.progression, box, recipe, place: recipe.place, heading: premiseText, stamps: run.stamps(), result: payResult, wait })
+      .then(() => { if (!disposed) finished = true; }, (err) => ctx.note?.('job', err));
+    endingLeft = -1;
+  }
+
+  // ---- the API ------------------------------------------------------------------------
+  const glimpse = !ctx.skipGlimpse && !ctx.saved && !ctx.split && ctx.camera && ctx.hudRoot
+    ? createGlimpseLive({ camera: ctx.camera, hudRoot: ctx.hudRoot, premise: premiseText, caption: !ctx.cardShowedPremise, stops: recipe.glimpse, reduced, session, onDone: () => { glimpseLive = null; } })
+    : null;
+  let glimpseLive = glimpse;
+  undo.push(() => glimpse?.dispose());
+
+  // Mine: tell the room (once per step; a credited step is never echoed). Credited: the partner's, so no send.
+  function stepDone(i, jobDone, credited = false) {
+    if (!credited && session.net) { try { session.net.sendEvent({ v: 1, id: session.playerId, type: 'job-step', job: recipe.id, step: i }); } catch (err) { ctx.note?.('job', err); } }
+    leaveStep('done');
+    if (jobDone) { showBox(); beginEnding(); return; }
+    enterStep(run.index);
+  }
+
+  function dropJobItem(step) {
+    if (step?.kind !== 'carry' || !step.item) return;
+    const mouth = session.carry?.mouth;
+    if (mouth?.held?.id === step.item) { mouth.held = null; mouth.grip = 0; }
+    session.carry?.items?.take?.(step.item);
+  }
+
+  function tickJob(dt, t, catPos, camera) {
+    now = t;
+    cues.update(catPos, (camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-dir.x, -dir.z)) : 0));
+    sparkle.update(dt);
+    tickCrowd();
+    if (sessionEnd) { sessionEnd.left -= dt; if (sessionEnd.left <= 0) { const r = sessionEnd.resolve; sessionEnd = null; r(); } }
+    if (finishing) {
+      if (endingLeft >= 0) {
+        const over = ending?.update?.(dt) === true;
+        endingLeft -= dt;
+        if (over || endingLeft <= 0) endEnding();
+      }
+      return;
+    }
+    for (const a of cast.all) a.update?.(dt); // the cast lives through the glimpse and every step
+    if (glimpseLive?.active) return; // the glimpse holds the walk; the ladder clock waits too
+    if (!entered) { entered = true; enterStep(run.index); }
+    if (stepIndex < 0) return;
+    const step = recipe.steps[stepIndex];
+    stepSecs += dt;
+    if (hop) {
+      hop.t = Math.min(HOP_SECONDS, hop.t + dt);
+      const k = hop.t / HOP_SECONDS;
+      session.cat.position.set(hop.from.x + (hop.to.x - hop.from.x) * k, hop.from.y + (hop.to.y - hop.from.y) * k + HOP_HEIGHT * Math.sin(k * Math.PI), hop.from.z + (hop.to.z - hop.from.z) * k);
+      if (hop.t >= HOP_SECONDS) { session.cat.position.set(hop.to.x, hop.to.y, hop.to.z); hop = null; } // lands exactly
+      for (const a of handle?.all ?? []) a.update?.(0);
+      return;
+    }
+    const f = buildFacts(dt);
+    const r = run.tick(f);
+    if (r.failed) {
+      retries += 1;
+      const to = r.failed.retry;
+      const from = session.cat.position;
+      // a short hop back to the retry spot (a plain move under reduced motion)
+      if (reduced) from.set(to.x, groundY(to.x, to.z), to.z);
+      else hop = { from: { x: from.x, y: from.y, z: from.z }, to: { x: to.x, y: groundY(to.x, to.z), z: to.z }, t: 0 };
+      resetKind(handle);
+      session.autoTrot = null;
+      aim = ladderAim(step, f.cat.carrying);
+      best = dist2d(to, aim);
+    }
+    if (r.stepDone !== undefined) { stepDone(r.stepDone, !!r.jobDone); return; }
+    // the help ladder: progress = a step event (handled above) or getting 3 m closer; the auto-trot's gain never counts
+    const nowAim = ladderAim(step, f.cat.carrying);
+    let progressed = false;
+    if (nowAim !== aim) { aim = nowAim; best = dist2d(f.cat, aim); progressed = true; } // the item is in her mouth: that was progress
+    const d = dist2d(f.cat, aim);
+    if (session.autoTrot) trotting = true;
+    else if (trotting) { trotting = false; best = d; } // what the trot gained is absorbed
+    else if (d <= best - LADDER.closer) { best = d; progressed = true; }
+    else if (d < best) { /* closer, but not by enough to count yet: keep the old best */ }
+    const paused = !!(session.fair?.riding || session.rest);
+    const rung = clock.tick(dt, { progressed, paused, playerMoving: !!player?.inputActive });
+    if (rung !== lastRung) { topRung = Math.max(topRung, rung); lastRung = rung; ladder.apply(rung, step, beacon, askCount); }
+    ladder.update(dt);
+  }
+
+  function crash(err) {
+    try { ctx.note?.('job', err); } catch { /* the note is only a note */ }
+    try { api.dispose(); } catch (e2) { disposed = true; active = false; try { ctx.note?.('job', e2); } catch { /* ignore */ } }
+  }
+
+  const api = {
+    get active() { return active && !disposed; },
+    get done() { return run.done || finished; },
+    get rung() { return clock.rung; },
+    recipe, run, premiseText, extrasLabel,
+    ask() {
+      if (disposed || !active || stepIndex < 0) return;
+      if (handle && canInteract(handle, session.cat.position)) { handle.keyHit = true; return; } // by a target the press is an interact, not an ask
+      askCount += 1;
+      clock.ask();
+      topRung = Math.max(topRung, 3);
+      lastRung = 3;
+      ladder.apply(3, recipe.steps[stepIndex], beacon, askCount);
+    },
+    // One throw inside a job (an actor, a fx, a hook) must never take the walk with it: it is noted, the job is torn down (that frees the glimpse's hold on the camera and the cat) and the walk goes on without it.
+    afterCamera(dt) { try { glimpseLive?.update(dt); } catch (err) { crash(err); } },
+    update(dt, t, catPos, camera, _session) {
+      if (disposed) return;
+      try { tickJob(dt, t, catPos, camera); } catch (err) { crash(err); }
+    },
+    // A partner finished step ev.step of job ev.job. A later step than ours catches us up through the gap; an earlier one, another job's, or
+    // garbage is ignored. Only one cat holds the job item: a carry step credited here takes the item off this device's world and mouth.
+    credit(ev) {
+      if (disposed || !active || finishing || ev?.job !== recipe.id || !Number.isInteger(ev.step)) return;
+      const from = run.index;
+      if (ev.step < from || ev.step >= recipe.steps.length) return;
+      if (!run.credit(ev.step)) return;
+      for (let k = from; k <= ev.step; k++) dropJobItem(recipe.steps[k]);
+      const wasIn = stepIndex >= 0;
+      if (wasIn) leaveStep('done');
+      if (run.done) { showBox(); beginEnding(); return; }
+      if (wasIn) enterStep(run.index); else showBox();
+    },
+    // A finished job (paid, in its ending or its finish box) is saved as just { id, done: true }: a walk picked up again has no job, and never pays twice.
+    snapshot: () => (run.done || finishing ? { id: recipe.id, done: true } : run.snapshot()),
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      active = false;
+      const safe = (f) => { try { f(); } catch (err) { try { ctx.note?.('job', err); } catch { /* ignore */ } } }; // one part failing to go must not leave the rest (the camera hold, the sparkle) up
+      safe(() => { if (!paid) jobLog.jobEnd({ job: recipe.id, outcome: 'left' }); });
+      safe(() => leaveStep('left'));
+      safe(() => { glimpseLive?.dispose(); }); glimpseLive = null;
+      safe(() => { ending?.dispose?.(); }); ending = null;
+      safe(() => cast.dispose());
+      safe(() => crowd?.dispose?.());
+      crowd = null;
+      safe(() => { if (sessionEnd) { const r = sessionEnd.resolve; sessionEnd = null; r(); } });
+      safe(() => cues.dispose());
+      safe(() => sparkle.dispose());
+      safe(() => box.dispose());
+      session.notice = null;
+      session.autoTrot = null;
+    },
+  };
+  return api;
+}

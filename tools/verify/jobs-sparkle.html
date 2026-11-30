@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job sparkle colour sheet</title>
+<!-- Picture page for src/jobs/sparkle.js: three candidate colours (mint, warm white, sky cyan) over flat planes in the Docks quay, Reef water and
+     Woods floor colours, each beside a violet quest-trail patch, a yellow nose-trail patch, a pink orb and a golden mouse. NOT in the game's page.
+     URL params: size=WxH (default 960x540); color=0xRRGGBB for the 'live' shots. window.__shot(name) with scripts/record-page.mjs.
+     Shots: <colour>-<ground>[-far], colour in mint|white|cyan, ground in docks|reef|woods. Also 'chosen-<ground>' using JOB_SPARKLE_COLOR. -->
+<style>html,body{margin:0;background:#222;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}body>*:not(canvas){display:none!important}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { createSparkle, JOB_SPARKLE_COLOR } from '/src/jobs/sparkle.js';
+  const params = new URLSearchParams(location.search);
+  const [W, H] = (params.get('size') || '960x540').split('x').map(Number);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  document.body.prepend(renderer.domElement);
+
+  const COLOURS = { mint: 0x7cf2c8, white: 0xfff2c8, cyan: 0x8ee6ff, chosen: JOB_SPARKLE_COLOR };
+  // Ground colours from the real places: Docks DOCKS_STONE (src/world/docks.js), Reef water 0x1f6a80 (the reef pages' water and fog, over a
+  // water-tinted seabed), Woods floor 0x5d8a55 (src/world/woods.js). Lighting is the beauty pages' hemisphere + sun.
+  const GROUNDS = {
+    docks: { floor: 0x5a524a, sky: 0x8e9aae, fog: 0.004, hemi: [0xffffff, 0x6a6a72] },
+    reef: { floor: 0x2a7a90, sky: 0x1f6a80, fog: 0.03, hemi: [0xcdeeff, 0x2a5a60] },
+    woods: { floor: 0x5d8a55, sky: 0x9ac0a8, fog: 0.004, hemi: [0xe8f4e0, 0x3a5a38] },
+  };
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 200);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ roughness: 1 }));
+  floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1.6); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff2d0, 2.4); sun.position.set(-30, 60, 20); scene.add(sun);
+
+  // Comparison marks, in the game's own colours: violet quest trail, yellow nose trail (flat glows), pink orb, golden mouse (goldmice.js 0xf2c14e / emissive 0x9a7a20).
+  const marks = new THREE.Group(); scene.add(marks);
+  const glow = (x, z, colour) => {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.22, 20), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.85, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, z); marks.add(m);
+  };
+  for (let i = 0; i < 5; i++) glow(-3.6 + i * 0.45, 0.6 - i * 0.12, 0xa64dff);
+  for (let i = 0; i < 5; i++) glow(-3.6 + i * 0.45, 1.5 - i * 0.12, 0xf2e04e);
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), new THREE.MeshStandardMaterial({ color: 0xf25c8a, emissive: 0xf25c8a, emissiveIntensity: 0.35 }));
+  orb.position.set(2.6, 0.7, 0.2); marks.add(orb);
+  const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshStandardMaterial({ color: 0xf2c14e, emissive: 0x9a7a20 }));
+  mouse.scale.set(1.4, 0.9, 0.9); mouse.position.set(3.5, 0.2, 0.9); marks.add(mouse);
+
+  let sparkle = null;
+  function setup(colourName, groundName) {
+    const G = GROUNDS[groundName];
+    floor.material.color.set(G.floor);
+    scene.background = new THREE.Color(G.sky);
+    scene.fog = new THREE.FogExp2(G.sky, G.fog);
+    hemi.color.set(G.hemi[0]); hemi.groundColor.set(G.hemi[1]);
+    sparkle?.dispose();
+    sparkle = createSparkle(scene, { reduced: false, color: COLOURS[colourName] });
+    sparkle.show('job', { x: 0, y: 0, z: 0 });
+    sparkle.show('job2', { x: 1.1, y: 0, z: 0.2 });
+    sparkle.show('job3', { x: -1.1, y: 0, z: -0.2 });
+    for (let i = 0; i < 40; i++) sparkle.update(0.05);
+    sparkle.pulse('job', 0.5);
+    sparkle.update(0.01);
+  }
+  const view = (far) => {
+    const d = far ? 13 : 6;
+    camera.position.set(0, d * 0.55, d); camera.lookAt(0, 0.6, 0.4);
+    renderer.render(scene, camera);
+  };
+  window.__shot = (name) => {
+    const [c, g, f] = name.split('-');
+    setup(c, g); view(f === 'far');
+    return name;
+  };
+  window.__ready = true;
+</script>
+</body>
+</html>

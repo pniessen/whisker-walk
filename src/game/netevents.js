@@ -17,6 +17,7 @@ import { FLAT_GROUND } from '../ground.js';
 import { safeRemoteName } from '../net.js';
 import { deviceMetPlayers } from '../metplayers.js';
 import { note } from '../diagnostics.js';
+import { JOB_ID_RE } from '../jobs/jobid.js';
 import { HANDOFF_GRACE_S } from './yarnshare.js';
 
 // Gorge part 1 (R13): the receiver's own ground under a streamed [x, z].
@@ -243,6 +244,15 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
   // silent mirror of the shared world (BLOCKED_WORLD_EVENTS) still runs, with
   // no toast, because my sister's device, which has not hidden her, applies
   // it too, and our two worlds must stay the same.
+  // Place jobs: a co-walker finished step `step` of job `job`. Sanitised here (a recipe id of at most 24 letters, digits and dashes; a step 0..4);
+  // the running job ignores another job's id, an earlier step and a repeat. Nothing is sent back.
+  function onJobStep(s, ev) {
+    if (typeof ev.job !== 'string' || ev.job.length > 24 || !JOB_ID_RE.test(ev.job)) return;
+    if (!Number.isInteger(ev.step) || ev.step < 0 || ev.step > 4) return;
+    if (!s.remotes?.list.some((r) => r.playerId === ev.id)) return; // only a co-walker in this walk
+    s.job?.credit?.({ job: ev.job, step: ev.step });
+  }
+
   function applyRemoteEvent(s, ev) {
     if (!s || !ev || typeof ev.type !== 'string') return;
     if (s.isBlocked?.(ev.id) && !BLOCKED_PROTOCOL_EVENTS.has(ev.type)) {
@@ -356,6 +366,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
       applyRemotePatrol(s, ev);
     } else if (ev.type === 'border-cross') onBorderCross(s, ev);
     else if (ev.type === 'area-life') { if (ev.area === s.areaId && ev.ev && typeof ev.ev === 'object') s.areaLife?.credit?.(ev.ev); } // a story step done by a partner (the Reef's fuse, lab show and hunt; the cave's show)
+    else if (ev.type === 'job-step') onJobStep(s, ev);
     else if (ev.type === 'walk-on') onWalkOn(s, ev);
     else if (ev.type === 'walk-on-ask') onWalkOnAsk(s, ev);
     else if (ev.type === 'walk-on-have') onWalkOnHave(s, ev);

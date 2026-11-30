@@ -2787,7 +2787,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   });
 
   root.addEventListener('focusout', (e) => { dressing?.onFocusOut?.(e, render); });
-
+  root.addEventListener('toggle', (e) => { const d = /** @type {HTMLDetailsElement} */ (e.target); if (d.id === 'hb-usage' && d.open) import('../jobs/logview.js').then((m) => m.showJobLog(d.querySelector('#hb-joblog'))).catch(() => {}); }, true); // the job log, grown-ups only
   // Enter starts the walk from home (Launch A), when nothing else would take
   // it: no sheet, no card over home, not the builder, and no control has
   // focus (a focused button's own Enter is its own, a field's is typing).

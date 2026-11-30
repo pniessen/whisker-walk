@@ -4,6 +4,14 @@
 // story needs from the rest of the place are handed over here and nowhere else:
 //   * the float height (the player's), because the shell on the coral ledge is reached only by floating: it goes to Marlo's pick-up rule as a number;
 // A step is saved by Marlo's life through the walk's progression, once, when it happens; nothing here is saved by the frame.
+// PLACE JOBS (src/jobs/places/reef.js): on a walk that has a job (ctx.jobActive) there is no errand of the day (a job replaces it; the written guide then has nothing
+// to say about one), and this life puts `scene.userData.reefJob` up: the few hooks the job reaches the Reef's own creatures through (the jobs chunk imports nothing from here).
+//   octo[i].hide   reefsealslive.js: a number 0..1 overrides octopus i's own shyness (null: its own)
+//   diver          reefdiverslive.js: { x, z, level } holds the first diver there (null: its own loop)
+//   lanterns[i]    reefhouse.js: 0..1 overrides lantern coral i's lit or dark (null: the story's own)
+//   parade(rate)   starts the parade now, played `rate` times faster (the job's finish); paradeOn() says whether it is running
+//   viewYaw        the walk's own { get, set } of the player's view heading (or null): the job turns the first view toward its first cue (the arch ahead hides it otherwise)
+// With no job the hooks do not exist and every line below is today's.
 // =============================================================================
 
 import { createReefLife } from './reeflife.js';
@@ -21,14 +29,31 @@ export function createReefStoryLife(ctx) {
     onParade: () => house?.start({ own: true }),
     paradeOn: () => !!house?.paradeOn(),
   });
-  house = createHousewarming({ scene, marlo, progression, log, audio, tier, reducedMotion, send: ctx.sendEvent });
-  const errand = createErrandLive({ scene, reducedMotion, progression, log, audio, roomSeed: ctx.roomSeed, visits: ctx.visits, marlo, lift: () => player?.floatY ?? 0 }); // R7: Marlo's errand of the day
+  const hooks = ctx.jobActive ? { octo: [{ hide: null }, { hide: null }], diver: null, lanterns: [null, null, null], parade: (rate) => !!house?.start({ own: false, rate }), paradeOn: () => !!house?.paradeOn(), viewYaw: ctx.viewYaw ?? null } : null;
+  if (hooks) scene.userData.reefJob = hooks;
+  house = createHousewarming({ scene, marlo, progression, log, audio, tier, reducedMotion, send: ctx.sendEvent, jobHooks: hooks });
+  // a job walk has no errand (the stand-in answers every question the life and the written guide ask with "nothing waits", and `quiet` keeps the written guide silent)
+  const realErrand = () => createErrandLive({ scene, reducedMotion, progression, log, audio, roomSeed: ctx.roomSeed, visits: ctx.visits, marlo, lift: () => player?.floatY ?? 0 }); // R7: Marlo's errand of the day
+  /** @type {ReturnType<typeof realErrand> | { quiet?: boolean, state: object, props: unknown[], plan?: object, promptAt: (c?: unknown) => unknown, interact: () => unknown, update: (...a: unknown[]) => void, dispose: () => void }} */
+  let errand;
+  let restoreErrand = null;
+  if (ctx.jobActive) {
+    // The job did not start after all (the walk says so through restoreErrand(), once): the walk gets its errand like any other, built then.
+    /** @type {{ quiet?: boolean, state: object, plan?: object, props?: unknown[], promptAt: (c?: unknown) => unknown, interact: () => unknown, update: (...a: unknown[]) => void, dispose: () => void }} */
+    let impl = { quiet: true, state: { eligible: false, done: true }, promptAt: () => null, interact: () => null, update() {}, dispose() {} };
+    errand = {
+      get quiet() { return impl.quiet; }, get state() { return impl.state; }, get props() { return impl.props ?? []; }, get plan() { return impl.plan; },
+      promptAt: (c) => impl.promptAt(c), interact: () => impl.interact(), update: (...a) => impl.update(...a), dispose: () => impl.dispose(),
+    };
+    restoreErrand = () => { if (impl.quiet) impl = realErrand(); };
+  } else errand = realErrand();
   let used = marlo; // whose prompt the action button is on now
   return {
     ...life,
     marlo,
     house,
     errand,
+    ...(restoreErrand ? { restoreErrand } : {}), // only on a job walk: the job did not start, so the errand is back
     // the action button's offers (Marlo's hello, a shell to take or to give) and a step done by anyone in the room
     promptAt(catPos) {
       const line = marlo.promptAt(catPos, player?.floatY ?? 0);
@@ -50,6 +75,7 @@ export function createReefStoryLife(ctx) {
       house.dispose();
       marlo.dispose();
       life.dispose();
+      if (hooks && scene.userData.reefJob === hooks) delete scene.userData.reefJob;
     },
   };
 }

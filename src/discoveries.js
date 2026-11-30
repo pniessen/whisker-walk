@@ -26,6 +26,9 @@ export const AWARDS = {
   // first time ever. Their feat tallies are the lifetime counts of both.
   farmjob: 25,
   farmfind: 12,
+  // Place jobs (2026-11-29): a job finished at the Docks, Woods or Reef, paid every time; the first time each job is ever finished pays a bonus on top.
+  placejob: 60,
+  placejobfirst: 20,
   // The Old House (step 2, D6): one of its six finds, once a walk.
   housefind: 12,
   // The Old House's east wing (2026-11-27): one of its discoveries, once a walk (the wardrobe's pays housefind's 12).

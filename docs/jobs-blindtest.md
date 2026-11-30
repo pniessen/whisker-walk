@@ -1,0 +1,283 @@
+# Place jobs: blind usability test (2026-11-29)
+
+# Round 1 (before the cue changes)
+
+## What was tested and how
+
+Nine place jobs (Docks: sardine, key, kitten; Reef: hatchling, camera, lanterns; Woods: kitten, border, elders) were tested blind. A fresh player, acting as a 9-year-old, saw only the job's one-line goal (a "glimpse" note), then for each step only the hand-off picture and a description of what could be heard. They said what they would do next and where. Answers were graded against the intended target and action in each `<place>-key.json`. Evidence: `.superpowers/sdd/2026-11-29-place-jobs/blind/`.
+
+Design rule: no text guides the player between the goal line and the finish. Every fix below is therefore non-text: a stronger sight cue in the world, an actor's act, a light shaft, call rings, a runner creature that heads toward the goal, or making a thing bigger, brighter or earlier.
+
+Grades: PASS = right target and action. PARTIAL = right direction or target, but vague or incomplete action, or they would get there with a little wandering. FAIL = wrong target, or "I don't know".
+
+Glimpse notes: all nine were understood well enough (the player stated the job correctly each time). Only reef-camera was slightly off (the player said "bring it back to the diver" without knowing the octopus holds it), which is acceptable.
+
+Caveats: the player only heard "from somewhere ahead", never a direction, so "swim toward the sound" is a weak signal that the test rewards a bit generously. Several hand-off pictures show an E prompt for the step before (see woods-elders:3), which can mislead.
+
+## Docks
+
+| job | step | what they said (short) | verdict | why |
+|---|---|---|---|---|
+| sardine | 0 listen | Follow the paw prints left, gull ahead | PARTIAL | Followed the trail (good), but nothing said "fish market yard, gulls circling"; the crane cat and gulls did not read as a target |
+| sardine | 1 sneak | Walk around the lady toward the calling cat | FAIL | Never noticed the fishmonger, crate or barrow; a lady in red blocked the view and the hiding rule was invisible |
+| sardine | 2 carry | Press E to pick up the sparkling sardine | PASS | Sparkle plus prompt worked |
+| sardine | 3 carry | Walk forward along the path toward the sound, unsure where Old Salty is | PARTIAL | Knew to find Old Salty, but did not see he is up the crane (vertical goal invisible) |
+| key | 0 listen | Keep walking straight toward the squeak | PARTIAL | Right direction, no alley or light picked out |
+| key | 1 search | Walk to the sparkle on the ground, watch for the rat | PARTIAL | Went to a sparkle; did not read the holes as "check each one" |
+| key | 2 follow | Walk to sparkles and the dark hole, rat may be in it | FAIL | Never saw the rat holding a key; no one to follow, so no follow behaviour |
+| key | 3 hunt | Go through the blue ring (jump) toward the sound | FAIL | Treated the tall ring as the goal; did not see a cornered rat to stalk |
+| key | 4 carry | Walk around the black cat toward the bell; unsure | FAIL | Did not see a dropped key or barge; a border message dominated the screen |
+| kitten | 0 listen | Walk to the white cat by the lamp post | PASS | Mother cat plus light worked |
+| kitten | 1 reach | Walk to the woman in purple, press E to meow; noted a ladder | PARTIAL | Neighbour with an E prompt out-shouted the crates, fire escape and roof; they did see a ladder |
+| kitten | 2 carry | Cannot see the kitten; walk along the ledge | FAIL | Kitten not visible in the picture; no cue at the crate foot |
+| kitten | 3 carry | Press E at the woman, maybe check the boat cat; unsure which is mother | FAIL | Mother not distinguished from other cats; no light or call ring at the bridge end |
+
+## Reef
+
+| job | step | what they said (short) | verdict | why |
+|---|---|---|---|---|
+| hatchling | 0 listen | Swim through the arch toward the light | PASS | Light plus chime led to Sela |
+| hatchling | 1 search | Swim forward-right into the kelp where the sound is | PASS | Went into the kelp |
+| hatchling | 2 follow | Swim into the kelp toward the sparkle and bubbles; saw a seahorse | PARTIAL | Little turtle read as a seahorse; no sense of going slowly or following it |
+| hatchling | 3 lead | Keep going forward toward the light column; unsure | PARTIAL | The light column is a fine target, but they did not know the little turtle follows them, so "lead it" is missing |
+| camera | 0 listen | Swim toward the ring of pebbles and the ladder area | PARTIAL | Chose a wrong landmark; the octopus's flashes were not the dominant cue |
+| camera | 1 sneak | Swim toward the dark rock with a white shape | PARTIAL | Right place, but no hint to approach low and slow or avoid the octopus's gaze |
+| camera | 2 carry | Swim into the rock pile, press C to take a photo | FAIL | Never saw the lilac sea glass; the swap idea is invisible |
+| camera | 3 carry | Press E to pick up the camera | PASS | Prompt plus sparkle |
+| camera | 4 reach | Swim to the bright column and the seal; unsure where the diver is | PARTIAL | Followed a light column (maybe correct), but divers hovering high are not obvious and the seal competes |
+| lanterns | 0 listen | Swim through the arch toward the glowing light | PASS | Glow drew them |
+| lanterns | 1 reach | Swim into the rocks gap toward the cave | PASS | Good |
+| lanterns | 2 lead | Look around inside the cave for the dark corals | PARTIAL | Did not notice the sleeping glow fish that should wake; thought the corals were inside |
+| lanterns | 3 repeat | In the garden, do not know which coral is the lantern | FAIL | The three lantern corals (and the fish lighting them) are not distinguishable in the picture |
+
+## Woods
+
+| job | step | what they said (short) | verdict | why |
+|---|---|---|---|---|
+| kitten | 0 listen | Walk up the path following the paw prints | PARTIAL | Right direction, but did not see the fork where the faint trail leaves the path |
+| kitten | 1 listen | Keep straight toward the tall light | PASS | Light shaft read as the goal |
+| kitten | 2 search | Walk into the clearing to the sparkling kitten, press E | PASS | Sparkling kitten is clear |
+| kitten | 3 lead | Do not know; go back or keep going | FAIL | No sight of the mother's light or of the kitten following them |
+| border | 0 listen | Walk up the path toward the calling cat | PASS | Good |
+| border | 1 listen | Go to the striped cat and press E | PARTIAL | Reached the right cat, but nothing prompted standing still and sniffing the violet puff |
+| border | 2 sneak | Walk up to the little white cat in the blue ring, press E | PARTIAL | Found the stranger, but would walk up openly instead of creeping behind trunks |
+| border | 3 search | Walk to the sparkles by the light beam past the tree | PARTIAL | Headed to the lights, but did not understand it is two posts to mark |
+| elders | 0 listen | Follow the path toward the squeak | PARTIAL | Right direction; the bramble light was not named as the place |
+| elders | 1 hunt | Keep walking forward; thinks the mouse was already caught | PARTIAL | Misread the picture; no stalking cue |
+| elders | 2 carry | Walk toward sparkles bottom right | PARTIAL | Sparkles read as "collect", right idea |
+| elders | 3 carry | Press E to pick up the mouse | PARTIAL | The picture still shows "E pick up the mouse" while the light column to the camp is visible but ignored; capture artifact likely, but the camp light was not noticed |
+
+## Summary
+
+| place | PASS | PARTIAL | FAIL | total |
+|---|---|---|---|---|
+| Docks | 2 | 5 | 6 | 13 |
+| Reef | 4 | 6 | 2 | 12 |
+| Woods | 4 | 7 | 1 | 12 |
+| Total | 10 | 18 | 9 | 37 |
+
+FAIL steps: docks-sardine:1, docks-key:2, docks-key:3, docks-key:4, docks-kitten:2, docks-kitten:3, reef-camera:2, reef-lanterns:3, woods-kitten:3.
+
+Pattern: "listen" and "pick up" steps work (sound, light shaft, sparkle plus E prompt). Steps that need a verb (sneak, follow, hunt, lead, repeat) or that hinge on an actor the player must see fail, because the actor or object is not in the picture or is outshone by a distractor (neighbour with an E prompt, blue ring, seal, border message).
+
+## Fixes (most important first)
+
+1. Docks key, steps 2 and 3: make the key rat visible in the hand-off. Give the key rat a big glinting gold key in its mouth and make it pause visibly at the alley mouth and at each plank-bridge end, looking back at the cat. Add a tin-can rattle and dust puffs at every pause. Remove or push the tall blue ring out of the sightline at the container yard, or make the cornered rat sit in a small bright light pool between containers with the ring moved well away.
+2. Docks key, step 4: show the dropped key as a large floating shiny key with a light shaft over it and a second shaft over the barge's locked door. Hold the border message back by one step or fade it quickly so it does not fill the screen.
+3. Docks kitten, steps 2 and 3: make the kitten visible. At step 2, have it jump down in view and sit under a shaft at the crate foot with a heartbeat-style pulse. At step 3, have the mother walk to the bridge end and stand under a taller light shaft, with call rings pulsing outward so she is the only calling cat; stop the woman in purple from showing an E prompt in the same shot (move her out of range or stop her waving).
+4. Docks kitten, step 1: make the roof route legible. Put a light shaft on the warehouse roof edge, make the kitten bigger and visible on the roof with call rings, and glow the crates and fire escape steps as a stair of sparkles. Move the neighbour away from the quay path.
+5. Docks sardine, step 1: put the fishmonger front and centre, big and watching, and make the sardine crate glow. Keep the lady in red off the sightline. Let a shaft mark the safe hiding spot behind the crate stack.
+6. Reef camera, step 2: make the lilac sea glass large and shining with its own bright shaft, and have the octopus stare at it and reach toward it so the swap is visible. Make the camera in the octopus's tentacle clearly flashing in step 0 and 1.
+7. Reef lanterns, step 3: make the three lantern corals tall with distinct halos, and light them one by one with big pulses visible from the cave exit. Have the glow fish hover over the lantern they will light. Step 2: make the sleeping fish brighter and bigger at the back of the cave.
+8. Woods kitten, step 3: have the kitten visibly trot after the cat with a trail of paw prints, and show a tall light shaft over the mother at the camp food pile (like in step 1) so the way home is clear. Add call rings from the mother.
+9. Woods kitten, step 0: put a light shaft at the fork where the faint trail leaves the main path, and have the mother stand there pointing down it.
+10. Reef camera, steps 0, 1, 4: put the white flashing light on the octopus's den (taller, pulsing) and make the pebble ring and ladder dimmer. At step 4, put a bright shaft or bubbles column over the two high divers and make them larger.
+11. Reef hatchling, steps 2 and 3: make the little turtle big and bright, with a short bubble trail, and have it wait and bob when the cat is far. At step 3, have it visibly swim behind the cat and Sela's light shaft grow brighter as they near.
+12. Woods border, steps 1 to 3: make the violet puff bigger and make the violet paw prints appear on standing still (the cat's sniffing is the cue). Make the pale stranger's eyes glint from behind trunks and have it face away occasionally so creeping reads. Put a bright shaft on each border post.
+13. Woods elders, steps 0 to 3: put a shaft on the bramble where the mouse pops up, make the mouse pop up and freeze in view. At step 3, draw the camp light shaft taller and brighter, and make sure the hand-off picture shows the cat already holding the mouse (shoot it after pickup, not before).
+14. Docks sardine, step 3: put Old Salty on the crane in a light shaft, with call rings pulsing, and make the crates and container a glowing staircase of sparkles up to him.
+15. Docks key steps 0 and 1: show a light shaft over the alley, and make each rat hole peek out a rat with a small bubble puff so the player sees "check every hole". Docks sardine step 0: make the gulls circle low over the market yard, with a light shaft, rather than the crane.
+
+
+# Round 2 (after the stronger on-screen cues)
+
+Same method and grading. The builders strengthened the cues and re-took the pictures; fresh players saw only each step's picture, the sound description and the goal line. Evidence: the `<place>-answers.json` files in the `blind/` folder (round 1 in `blind/round1/`). Pictures in `tools/verify/jobs-<place>-pics/` were consulted for borderline grades. The "change" column compares with the round 1 verdict above.
+
+## Docks
+
+| job | step | answer (short) | verdict | change | why |
+|---|---|---|---|---|---|
+| sardine | 0 listen | Walk forward along the path toward the yellow light and the crates | PASS | up (PARTIAL) | The light over the market yard drew them to the right place |
+| sardine | 1 sneak | Head left toward the stalls where two cats are, looking for the calling cat | FAIL | same | Called the fishmonger "a person in a red coat"; ignored the glowing crate right ahead; went for the cats instead; no sneaking idea |
+| sardine | 2 carry | Press E to grab a sardine | PASS | same | Sparkle plus prompt |
+| sardine | 3 carry | Walk left past the building toward a tabby and a white cat | FAIL | down (PARTIAL) | Went to two ground cats; the tall light shaft (the crane) behind the lamp post was not read as "up there" |
+| key | 0 listen | Walk toward the lamp post and the small white animal, following the squeak | PASS | up (PARTIAL) | Lamp light plus rat read as the target |
+| key | 1 search | Walk toward the sparkles by a barrel; cannot see the rat | PARTIAL | same | Right area, no "check each hole" idea |
+| key | 2 follow | Go forward past the barrels toward the small white creature with sparkles | PARTIAL | up (FAIL) | Now sees the rat and heads for it; "slowly, do not rush" is invisible |
+| key | 3 hunt | Walk toward the black cat and blue container, rat likely went that way | PARTIAL | up (FAIL) | Heads to the right spot (rat sits in a light pool by the container) but credits the black cat; no stalking |
+| key | 4 carry | Walk into the tall glowing column and look around for the bell or key | PARTIAL | up (FAIL) | Goes to the shaft, but does not know it marks the key, nor that the goal is the barge |
+| kitten | 0 listen | Walk to the white cat at the lamp post, look up for the kitten | PASS | same | Mother plus light |
+| kitten | 1 reach | Climb the crates, then the ladder, toward the mew | PASS | up (PARTIAL) | The crate and fire-escape stair now reads |
+| kitten | 2 carry | On the roof, keep forward toward the light column; kitten not in view | FAIL | same | Picture is taken on the roof; the kitten (small ringed cat bottom-left, far below) is not noticed; they keep going rather than going down |
+| kitten | 3 carry | Jump on the tugboat's crates to get past toward the calling cat | FAIL | same | Not carrying a kitten in their mind; ignored the light shaft over the mother at the bridge end (top left); chose the boat |
+
+## Reef
+
+| job | step | answer (short) | verdict | change | why |
+|---|---|---|---|---|---|
+| hatchling | 0 listen | Swim through the gap between the pillars toward the chime | PARTIAL | down (PASS) | Right direction; Sela and her light never named |
+| hatchling | 1 search | Swim forward to the kelp, look for something small hiding in it | PASS | same | Went to the kelp |
+| hatchling | 2 follow | Swim toward the glowing sparkly light in the kelp | PARTIAL | same | Goes to the light, no "follow slowly" |
+| hatchling | 3 lead | Swim up to the turtle in the light beam, look whether the little one is behind it | PARTIAL | same | Goes to the beam (Sela) but thinks it is the goal rather than a place to lead the little one to |
+| camera | 0 listen | Swim forward past the pillars toward the chime, watch for the flash | PARTIAL | same | No den or octopus named |
+| camera | 1 sneak | Swim forward to the colourful pink coral and light beams | PARTIAL | same | Forward is right (the den's bubble column is ahead) but they chose the pink coral and no creeping |
+| camera | 2 carry | Swim past the grey rock, look for the flash, check the dark hole on the left | FAIL | same | The lilac sea glass is not seen; the swap is invisible |
+| camera | 3 carry | Press E to pick up the camera | PASS | same | Prompt plus sparkle |
+| camera | 4 reach | Do not know; swim toward the bright sparkly light, maybe by the octopus | PARTIAL | same | The tall shaft is right (divers are in it) but not understood as "up to the divers" |
+| lanterns | 0 listen | Swim to the stone archway and the glowing area beyond | PARTIAL | down (PASS) | Right way, but unsure where the Glow Cave is |
+| lanterns | 1 reach | Swim into the glowing light between the two boulders | PASS | same | Went into the cave |
+| lanterns | 2 lead | Go deeper into the cave, look for the dark corals | PARTIAL | same | Still looking for the corals inside; sleeping fish not noticed |
+| lanterns | 3 repeat | Swim to the big pink glowing column in the background | PARTIAL | up (FAIL) | Heads for the lit coral garden; does not know to touch three in order |
+
+## Woods
+
+| job | step | answer (short) | verdict | change | why |
+|---|---|---|---|---|---|
+| kitten | 0 listen | Walk up the path toward the orange cat in the glowing ring, following paw prints | PASS | up (PARTIAL) | Mother at the fork plus ring |
+| kitten | 1 listen | Keep walking toward the bright pale light | PASS | same | Shaft reads |
+| kitten | 2 search | Walk into the clearing toward the sparkling kitten | PASS | same | Clear |
+| kitten | 3 lead | Do not know; walk to the far edge, listen, try V meow | FAIL | same | Kitten not visible, no mother's light or following cue in the picture |
+| border | 0 listen | Walk toward the ring of paw prints ahead | PASS | same | Good |
+| border | 1 listen | Walk to the brown cat next to the purple sparkly ring, meow; unsure what the ring does | PARTIAL | same | Reaches the cat; the standing-still cue is not read |
+| border | 2 sneak | Walk toward the small white cat in the blue ring near the pale trunk | PARTIAL | same | Finds the stranger, no creeping |
+| border | 3 search | Do not know; walk back to the path, look for the other cat | FAIL | down (PARTIAL) | White cat gone; a shaft and sparkle beside a tree (the post) were not read as a goal |
+| elders | 0 listen | Follow the path toward the squeak, which bends right | PARTIAL | same | Right direction, no named place |
+| elders | 1 hunt | Walk toward the small brown mouse on the right near the bushes | PARTIAL | same | Right target; no stalking |
+| elders | 2 carry | Press E to pick up the mouse | PASS | up (PARTIAL) | Picture now shows the mouse in front |
+| elders | 3 carry | Carry the mouse toward the bell chime and the old cats' bramble ring, press E near them | PASS | up (PARTIAL) | Now holds the mouse and follows the chime and light to the camp |
+
+## Summary
+
+| place | PASS | PARTIAL | FAIL | total | round 1 (P / Pa / F) |
+|---|---|---|---|---|---|
+| Docks | 5 | 4 | 4 | 13 | 2 / 5 / 6 |
+| Reef | 3 | 9 | 1 | 13 | 5 / 6 / 2 |
+| Woods | 6 | 4 | 2 | 12 | 3 / 8 / 1 |
+| Total | 14 | 17 | 7 | 38 | 10 / 19 / 9 |
+
+(Recount note: the round 1 tables hold 38 rows, not 37. Counting the rows, round 1 was Docks 2/5/6, Reef 5/6/2, Woods 3/8/1, which is 10 PASS, 19 PARTIAL, 9 FAIL. The round 2 table's last column shows the round 1 row counts for that reason, apart from the round 1 Summary above.)
+
+Net: 10 steps improved, 4 dropped one grade (sardine:3, hatchling:0, lanterns:0, border:3), the rest unchanged. FAILs fell from 9 to 7. The biggest gains are the docks key chase and the Woods elders carry; the Docks sardine and kitten jobs are still weak.
+
+FAIL steps remaining: docks-sardine:1, docks-sardine:3, docks-kitten:2, docks-kitten:3, reef-camera:2, woods-kitten:3, woods-border:3.
+
+## Remaining FAIL and PARTIAL: non-text fixes
+
+FAIL steps:
+
+- docks-sardine:1: make the fishmonger the biggest figure on screen, facing the cat, with a bright "eyes" cone (a lit view cone on the ground) so the danger is read; move the glowing sardine crate into the centre of the shot behind the barrow; the two ground cats at left should be moved out of the yard.
+- docks-sardine:3: the crane shaft must read as a destination: put Old Salty in the shaft, with call rings on him; spawn a sparkle stair (crate, container, deck) leading up toward the shaft. The ground cats (tabby, white) must not stand near the lamp post.
+- docks-kitten:2: take the picture at the crate foot, not on the roof; put the kitten in a short bright shaft with a heartbeat pulse at the crate foot, and glow the roof-edge drop (a ring of sparkles) so "go back down" reads. Remove the roof shaft once the kitten has scrambled down.
+- docks-kitten:3: add a small kitten icon trotting behind the cat and a stronger shaft with call rings over the mother at the bridge end; end of bridge visible. Hide or block the tugboat crates (or lower them) so "jump on the boat" is not a route.
+- reef-camera:2: put the lilac sea glass in its own tall shaft with a shimmer; have the octopus's eyes fix on it and one tentacle stretch toward it (visible from the picture); darken the rock and hole on the left.
+- woods-kitten:3: the kitten must be in the picture (following the cat, with a small paw-print trail); put a tall light shaft over the mother at the camp food pile and call rings; remove the hint icon from the hand-off shot.
+- woods-border:3: keep the stranger cat in view or leave it out entirely; put a pillar of light with sparkle burst on each of the two border posts (so the shot always shows at least one post), and a pulse ring that grows as the cat nears.
+
+PARTIAL steps:
+
+- docks-key:1, :2, :3: acceptable in part. A live player gets the squeak, rattle and the rat's own motion (it pauses and looks back), which a still cannot show. Still, a visible gold key glint on the rat should be bigger, and the black cat should be out of the sightline at step 3.
+- docks-key:4: put a second shaft over the barge's locked door so key and goal are both marked; show the key floating and spinning in the first shaft.
+- reef-hatchling:0, :2, :3: acceptable in part: the live player gets the chime, Sela's circling and the little turtle's bobbing. Fix for the stills: make Sela larger and stand in a taller shaft at step 0; at step 3 show the little turtle visibly trailing the cat.
+- reef-camera:0, :1: put the white flash on the den's top, bigger and pulsing; dim the pebble ring.
+- reef-camera:4: put the two divers (larger) at the top of the shaft with a bubble column; acceptable: live players can also see the shaft bubbles rise and hear the bell.
+- reef-lanterns:0: put a bigger glow pulse at the cave mouth. Lanterns:2: make the sleeping fish bigger and brighter. Lanterns:3: acceptable in part: the lit lantern corals light up in order in the live game, which a still cannot show; make each halo a different tint.
+- woods-border:1, :2: acceptable in part: the live cat turns its ear when still and the violet prints appear, and the stranger moves; these are motion cues. Make the violet puff bigger.
+- woods-elders:0, :1: put the shaft on the bramble where the mouse pops up; acceptable for the stalk: the live mouse freezes and flees when rushed, which the cat learns by doing.
+
+## Does anything block the pilot?
+
+No remaining step is a certain dead end, because every step has a sound, a prompt and the glimpse goal line, and wandering gets there eventually. But two jobs are likely to stall a child: Docks kitten (steps 2 and 3, the kitten and the mother are not visible when they matter) and Docks sardine (steps 1 and 3, the fishmonger and the crane goal are not read). I would fix those four before the pilot. The other three FAILs (reef-camera:2, woods-kitten:3, woods-border:3) are the next priority and should at least be noted in the pilot as "watch for a stall here".
+
+
+# Round 3 (last round, after the round-2 fixes)
+
+Same method and grading. Builders fixed the round-2 FAILs with non-text cues and re-took pictures; fresh players (as a 9-year-old) answered from the goal line, each step's picture and the sound description. Evidence: `blind/<place>-answers.json` (round 2 in `blind/round2/`, round 1 in `blind/round1/`). Grades come from the answers against each `<place>-key.json`; I did not re-open the pictures, because no grade sat on the edge of a picture-only question. "Change" compares with round 2.
+
+## Docks
+
+| job | step | answer (short) | verdict | change | why |
+|---|---|---|---|---|---|
+| sardine | 0 listen | Walk forward toward the gull cry and the tall yellow light | PASS | same | Light over the market yard drew them |
+| sardine | 1 sneak | Head toward the lady in orange and the boxes, the calling cat is near there | PARTIAL | up (FAIL) | Now goes to the right area (fishmonger and crates); no sneaking idea |
+| sardine | 2 carry | E to pick up the sardine by the box | PASS | same | Sparkle plus prompt |
+| sardine | 3 carry | E to touch noses with Dumpling, the black cat beside me | FAIL | same | The E prompt for the neighbouring cat out-shouts the crane; the crane is never mentioned |
+| key | 0 listen | Follow the sidewalk toward the small white figure | PASS | same | Rat read as the target |
+| key | 1 search | Go to the sparkle by the barrel and the small white object | PARTIAL | same | Right area, not "check each hole" |
+| key | 2 follow | Go to the sparkle by the wall and the dark hole, look there | PARTIAL | same | Goes to the spot, does not see a rat to follow slowly |
+| key | 3 hunt | Rat and running icons lit; go to the sparkle by the blue container | PARTIAL | same | Right place, no stalking |
+| key | 4 carry | Unsure; step further into the glowing column, try E | PARTIAL | same | Reaches the key's shaft; barge not known |
+| kitten | 0 listen | Walk to the white cat by the lamp post | PASS | same | Mother plus light |
+| kitten | 1 reach | Climb the crates, then the ladder | PASS | same | Stair of crates and fire escape reads |
+| kitten | 2 carry | Unsure; go to the glowing yellow spot by the brick building, look up | PARTIAL | up (FAIL) | Goes to the right spot (crate foot) but looks up, so does not see "pick up the kitten" |
+| kitten | 3 carry | E to put the kitten down, then go up the wooden steps toward the calling mother | PARTIAL | up (FAIL) | Now knows they are carrying the kitten and heads to the mother; would drop it too early |
+
+## Reef
+
+| job | step | answer (short) | verdict | change | why |
+|---|---|---|---|---|---|
+| hatchling | 0 listen | Swim through the arch toward the chime | PARTIAL | same | Right way; Sela not named |
+| hatchling | 1 search | Swim forward and right toward the turtle and the kelp | PASS | same | Goes into the kelp |
+| hatchling | 2 follow | Swim toward the sparkle in the kelp | PARTIAL | same | No "slowly, follow" |
+| hatchling | 3 lead | Swim up to the creature in the light beam, press E | PARTIAL | same | Knows it is the little one, but not that it should be led to Sela |
+| camera | 0 listen | Swim past the pillars toward the ring of stones and the glow | PARTIAL | same | No den or octopus named |
+| camera | 1 sneak | Head to the bubble column ahead where the chime comes from | PARTIAL | same | Right place (the den's bubble column); no creeping |
+| camera | 2 carry | Swim left to the dark cave with the octopus, since the camera is by the octopus | FAIL | same | Still never sees the lilac sea glass; goes to the octopus instead of fetching the glass |
+| camera | 3 carry | E to pick up the camera | PASS | same | Prompt plus sparkle |
+| camera | 4 reach | Unsure; swim past the sand wall toward the bubbles and sparkles | PARTIAL | same | Goes toward the divers' bubble shaft, not "up to the divers" |
+| lanterns | 0 listen | Swim forward through the arch toward the light | PASS | up (PARTIAL) | Glow at the cave mouth now read |
+| lanterns | 1 reach | Swim into the glowing cave following the tiny lights | PASS | same | Good |
+| lanterns | 2 lead | No lantern coral visible; keep going up the passage to the far end | PARTIAL | same | Does not notice sleeping fish to wake and lead |
+| lanterns | 3 repeat | Do not know; swim to the pink glowing column | PARTIAL | same | Goes to the lit garden; no "touch three in order" |
+
+## Woods
+
+| job | step | answer (short) | verdict | change | why |
+|---|---|---|---|---|---|
+| kitten | 0 listen | Follow the path toward the orange cat in the ring | PASS | same | Mother at the fork |
+| kitten | 1 listen | Keep walking up the path toward the pale tall shape and the mew | PASS | same | Shaft reads |
+| kitten | 2 search | Walk into the clearing to the sparkling kitten | PASS | same | Clear |
+| kitten | 3 lead | A striped kitten is right beside me; walk to it and press E | PARTIAL | up (FAIL) | The kitten is now in the picture, and they go to it; no sense of leading it home to the mother's light |
+| border | 0 listen | Walk over the paw-print ring toward the pale light and the calling cat | PASS | same | Good |
+| border | 1 listen | Walk to the dark cat, press E; unsure what the purple ring does | PARTIAL | same | Reaches the cat; standing-still cue not read |
+| border | 2 sneak | Walk to the white cat in the blue ring, press E | PARTIAL | same | Finds the stranger; would walk up openly |
+| border | 3 search | Walk into the sparkling pale spot past the big tree | PARTIAL | up (FAIL) | Now heads for the light at a post; no idea there are two to mark |
+| elders | 0 listen | Follow the path toward the squeak | PARTIAL | same | Right way, no named place |
+| elders | 1 hunt | Walk to the small brown mouse on the right near the bushes, press E | PARTIAL | same | Right target; would rush instead of stalking |
+| elders | 2 carry | E to pick up the mouse | PASS | same | Mouse in front |
+| elders | 3 carry | Holding the mouse; carry it toward the chime and the ring marker | PASS | same | Follows chime and light to camp |
+
+## Summary: all three rounds side by side
+
+| place | round 1 (P / Pa / F) | round 2 (P / Pa / F) | round 3 (P / Pa / F) | steps |
+|---|---|---|---|---|
+| Docks | 2 / 5 / 6 | 5 / 4 / 4 | 5 / 7 / 1 | 13 |
+| Reef | 5 / 6 / 2 | 3 / 9 / 1 | 4 / 8 / 1 | 13 |
+| Woods | 3 / 8 / 1 | 6 / 4 / 2 | 6 / 6 / 0 | 12 |
+| Total | 10 / 19 / 9 | 14 / 17 / 7 | 15 / 21 / 2 | 38 |
+
+Net since round 2: 6 steps up (sardine:1, kitten:2, kitten:3 at Docks; woods kitten:3 and border:3; reef lanterns:0), 0 down, the rest unchanged. FAILs fell 9 to 7 to 2. PASSes rose only 10 to 14 to 15: the gain came mostly from FAIL turning PARTIAL, as the player now sees the right actor or place, but the verb (sneak, follow, stalk, lead, repeat) is still not read from stills alone.
+
+## Remaining FAILs and a non-text fix for each
+
+- docks-sardine:3 (carry the sardine up the crane): the player presses E on the ground cat next to them. Fix: move Dumpling (and every cat with an E prompt) out of range at the hand-off so no neighbour prompt shows; put Old Salty in a tall shaft on the crane cab with call rings pulsing on him; lay a glowing sparkle stair (crate, container, deck) rising toward him, and make the carried sardine itself shine so the pair "sardine plus cat on high" reads.
+- reef-camera:2 (fetch the lilac sea glass for the octopus): the player goes to the octopus. Fix: put the lilac glass in its own tall shimmering shaft on the sand, well away from the den, and have the octopus's eyes track it with one tentacle reaching out toward it at the hand-off, then make the octopus pulse toward the cat's mouth once the glass is held. The camera could also be dropped from the octopus's grip only after the glass arrives, so the swap is seen.
+
+## Remaining PARTIAL: cheap improvements for the cue-only steps
+
+- docks-key:1 to 4, woods-elders:0 and :1, woods-border:1 to :3, reef-hatchling:0, :2, :3, reef-camera:0, :1, :4, reef-lanterns:2 and :3: all give the right area. The missing piece is the verb, which the live game teaches through motion (the rat pausing and looking back, the mouse freezing and fleeing if rushed, the violet prints that appear when still, the little turtle waiting, the glow fish waking and trailing, the coral lighting in order). No further still-image fix is worth another round for these.
+
+## Ready for the kids' playtest?
+
+Yes, with a short watch list. No step is a certain dead end: every step has a sound, a prompt and the goal line, and in all nine jobs a wandering child lands at the right place for each step except the two FAILs. The grades above are a floor for a still picture. A live child also gets what stills cannot show: motion (the rat that pauses, the mouse that bolts when rushed, the turtle that waits, the stranger cat that turns away), directional sound (the real game pans the sound, while the test said only "from ahead"), the cat's ear turning toward the sound or the violet smell, and the help ladder that escalates when the child stalls. Round 3 therefore probably understates how well the verbs land and could also overstate "go to the light" steps, which a still rewards generously.
+
+Watch these steps live, in this order: (1) docks-sardine:3 (does the child climb or stay on the ground; time how long before the help ladder fires), (2) reef-camera:2 (does the child ever find the lilac glass unaided), (3) docks-kitten:2 and :3 (does the child pick up the kitten at the crate foot, and carry rather than drop it), (4) woods-border:3 (do they find both posts), (5) woods-kitten:3 (does the kitten follow and does the child walk it home). Also note whether children take the verb steps (sneak, stalk, follow) slowly of their own accord or rush and trip the flee behaviour. If a child stalls more than about a minute at any of these without the help ladder making progress, the two fixes above are the first changes to make.

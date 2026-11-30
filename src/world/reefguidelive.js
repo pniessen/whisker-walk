@@ -149,7 +149,7 @@ export function createReefGuideLive(ctx) {
     const lg = lab?.goalNow?.();
     if (lg && ((gp?.g?.kind === 'rest' && !errandWaits()) || lab.state.inside || lab.carrying !== null)) gp = lg;
     if (lastCam) viewOf(lastCam, view);
-    const text = goalWords({ goal: gp, cat, fx: view.fx, fz: view.fz, metres: cat ? dist(cat, marlo.marlo) : 0, errand: errandWaits() });
+    const text = errand?.quiet ? '' : goalWords({ goal: gp, cat, fx: view.fx, fz: view.fz, metres: cat ? dist(cat, marlo.marlo) : 0, errand: errandWaits() }); // (a walk with a place job: the guide stays quiet, like every hint, while the job speaks in pictures)
     if (text !== live.text) {
       live.text = text;
       line.textContent = text;

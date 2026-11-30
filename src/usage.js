@@ -96,5 +96,6 @@ export function usageHtml(usage, { visits = 0, walks = 0 } = /** @type {{ visits
             <tbody>${rows}
             </tbody>
           </table>
+          <div class="hb-joblog" id="hb-joblog"></div>
         </details>`;
 }

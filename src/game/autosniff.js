@@ -27,6 +27,7 @@ export function sniffRange(breed) {
 export function tickAutoSniff(session, dt) {
   session.walkTime = (session.walkTime ?? 0) + dt;
   if (!session.scent?.standSniff) return null;
+  if (session.job?.active) return null; // a place job is open: no trail, no tip (the job's own sniff, keySniff, asks its help ladder)
   if ((session.idleTime ?? 0) < AUTO_SNIFF_STILL_S) return null;
   if (session.walkTime - (session.autoSniffAt ?? -Infinity) < AUTO_SNIFF_EVERY_S) return null;
   if (session.prompt?.kind === 'dig' || session.perched || session.cameraMode || session.fight || session.rest
@@ -36,5 +37,14 @@ export function tickAutoSniff(session, dt) {
   session.autoSniffAt = session.walkTime;
   session.sniffTime = 1; // the nose goes down (avatar.js plays the pose)
   bus.emit('tip', { id: 'sniff' });
+  return found;
+}
+
+// The E-key sniff. During a place job it is the job's quiet ask (pose only, no words, no trail of its own); otherwise today's: nose down, the trail, a toast.
+export function keySniff(session, toast) {
+  session.sniffTime = 1;
+  if (session.job?.active) { session.job.ask(); return null; }
+  const found = session.scent.sniff(session.cat.position, sniffRange(session.cat.userData.breed));
+  toast(found ? 'You smell something… follow the paw prints! 👃' : 'Nothing on the breeze.');
   return found;
 }

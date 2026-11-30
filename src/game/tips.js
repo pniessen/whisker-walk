@@ -226,6 +226,10 @@ export function createTips({ player, progression, settings, hud, getIsTouch, now
       const real = live.lastAt === null ? dt : Math.min(REAL_STEP_MAX_S, Math.max(0, (at - live.lastAt) / 1000));
       live.lastAt = at;
       if (coach && coached?.session === session) coach.update(session, real);
+      // A place job is open: no hints (and a lesson's own block is left alone, jobs never run in one)
+      const jobOpen = !!session.job?.active;
+      if (jobOpen && !live.jobBlocked && !live.engine.blocked) { live.jobBlocked = true; live.engine.setBlocked(true); }
+      else if (!jobOpen && live.jobBlocked) { live.jobBlocked = false; live.engine.setBlocked(false); } // only the job's own block is lifted
       f.t += real;
       // Turning the view (a drag, the mouse): once she has, she knows how.
       const yaw = player.viewYaw();

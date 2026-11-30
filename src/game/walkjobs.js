@@ -1,0 +1,52 @@
+// Place jobs, walk side (moved out of walk.js, which may only shrink). The jobs chunk (src/jobs/, lazy) is fetched beside the place's own when
+// ?jobs=1 and this walk gets a job (jobsApply). A failed fetch never stops the walk: it goes without a job.
+import { jobsApply, jobsOn, roomJobsAgreed } from '../jobs/jobflag.js';
+import { growOn } from '../grow.js';
+import { recordJobDone } from '../jobs/jobsave.js';
+import { animateCat } from '../cat/animator.js';
+import { aimHead } from '../cat/headaim.js';
+import { buildCat } from '../cat/model.js';
+import { buildCritter } from '../critters.js';
+import { litMaterial } from '../render/materials.js';
+import { phrase, addPhrases } from '../clanphrases.js';
+import { lessonFor } from './guidewalk.js';
+import { campLayout } from '../world/camplayout.js';
+import { goalRows } from '../goals.js';
+import { escapeHtml } from '../escapehtml.js';
+
+export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, note }) {
+  let mod = null, loading = null;
+  return {
+    get mod() { return mod; },
+    // a promise while the chunk is being fetched (the walk waits for it, at most 4 s), else null
+    load(areaId, inRoom) {
+      if (!jobsOn() || mod) return null;
+      const lesson = lessonFor(progression.state, { areaId, room: inRoom, resume: null, hasCamp: !!campLayout(areaId) });
+      if (!jobsApply({ areaId, isDen: areaId === 'den', lesson, roomCaps: inRoom && roomJobsAgreed(areaId, getPendingRoom()?.roster, pid, growOn()), reefStep: progression.state.reef?.step ?? 0, roomSeed: inRoom ? 0 : undefined })) return null;
+      loading ??= import('../jobs/index.js').then((m) => { m.useJobTools({ THREE: jobThree, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone }); mod = m; }, (err) => { loading = null; note('area', err); });
+      return loading;
+    },
+    // Which job this walk gets (a recipe or null), decided before the area's life (the Reef's errand stays quiet on a job walk). The lesson is the real one here.
+    pick({ areaId, isDen, lesson, roomSeed, roster, state, resume }) {
+      return mod && jobsApply({ areaId, isDen, lesson, roomCaps: roomSeed !== undefined && roomJobsAgreed(areaId, roster, pid, growOn()), reefStep: state.reef?.step ?? 0, roomSeed })
+        ? mod.planJob(areaId, { roomSeed, visits: state.walks[areaId] ?? 0, last: state.jobs?.last?.[areaId], resumeId: resume?.job?.id, can: (n) => (n === 'grow' ? growOn() : true) }) : null;
+    },
+    // The walk's job (src/jobs/live.js): one per walk. A saved job the pick would not deal now (recipes changed, another day) is ignored: a fresh job.
+    // Without one the Reef's errand of the day is back, as on any walk with no job.
+    start(recipe, ctx, resume, areaLife) {
+      const job = recipe ? mod.startJob({ ...ctx, recipe, saved: resume?.job && resume.job.id === recipe.id ? resume.job : null }) : null;
+      if (recipe && !job) areaLife.restoreErrand?.();
+      return job;
+    },
+    // A room member without the capability (an older build joining mid-walk) ends the job: it never shows for one child only.
+    roomCheck(session, areaId, roster) { if (session.job && !roomJobsAgreed(areaId, roster, session.playerId, growOn())) { session.job.dispose(); session.job = null; } },
+  };
+}
+
+// The pause card on a job walk: the premise, and the normal goals as "today's extras" until the job is done.
+export const jobPauseProps = (s) => ({ extras: s.job && !s.job.done ? goalRows(s.goals) : null, premise: s.job ? s.job.premiseText : null, extrasLabel: s.job?.extrasLabel ?? '' });
+const progressText = (g) => (g.target > 1 ? ' — ' + Math.min(g.progress, g.target) + '/' + g.target : '');
+export function jobPauseHtml({ mode, premise, extras, extrasLabel }) {
+  return `${premise && (mode === 'ready' || mode === 'back') ? `<p class="pause-premise">${escapeHtml(premise)}</p>` : ''}${extras ? `
+    <div class="pause-extras"><p class="pause-extras-head">${escapeHtml(extrasLabel)}</p>${extras.map((g) => `<div class="goal${g.done ? ' done' : ''}">${g.done ? '✓' : '○'} ${escapeHtml(g.text)}${escapeHtml(progressText(g))}</div>`).join('')}</div>` : ''}`;
+}

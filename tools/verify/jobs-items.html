@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Place-job items, lit, beside the cat</title>
+<!-- The seven job items (src/jobs/itemmeshes.js) in the game's lighting, in a row in front of a cat for scale.
+     Use with: node scripts/record-page.mjs --url http://localhost:5184/tools/verify/jobs-items.html --out tools/verify/jobs-items-pics --shots jobs-items
+     ?dusk=1 dims the sun to check the items follow the light. window.__ready / window.__shot(name) as record-page.mjs wants. -->
+<style>html,body{margin:0;height:100%;background:#bfd8ff;overflow:hidden}#gl{position:fixed;inset:0;width:100vw;height:100vh}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { aimHead } from '/src/cat/headaim.js';
+  import { createSun, createFill, DEFAULT_GROUND_BOUNCE } from '/src/render/rig.js';
+  import { buildEnvMap, litMaterial } from '/src/render/materials.js';
+  import { phrase, addPhrases } from '/src/clanphrases.js';
+  import { buildCritter } from '/src/critters.js';
+  import { useJobTools } from '/src/jobs/tools.js';
+
+  useJobTools({ THREE, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone: () => ({ first: false }) });
+  const { buildItemMesh, itemLabel } = await import('/src/jobs/itemmeshes.js');
+  const { ITEM_KINDS } = await import('/src/jobs/recipe.js');
+
+  const dusk = new URLSearchParams(location.search).get('dusk') === '1';
+  const canvas = document.createElement('canvas'); canvas.id = 'gl'; document.body.appendChild(canvas);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(dusk ? 0x2a2f4a : 0xbfd8ff);
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = dusk ? 0.12 : 0.4;
+  const sun = createSun(); sun.intensity *= dusk ? 0.25 : 1; scene.add(sun);
+  scene.add(createFill(DEFAULT_GROUND_BOUNCE));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), litMaterial(0x6a9a4a));
+  ground.rotation.x = -Math.PI / 2; scene.add(ground);
+
+  const cat = buildCat('tabby');
+  cat.position.set(-0.7, 0, -0.35);
+  cat.rotation.y = Math.PI / 2 * 0; // faces -z, toward the camera's far side; turned below
+  scene.add(cat);
+  animateCat(cat, 'follow', 1.3, 0);
+
+  const kinds = ITEM_KINDS;
+  kinds.forEach((kind, i) => {
+    const m = buildItemMesh(kind);
+    const box = new THREE.Box3().setFromObject(m);
+    m.position.set(i * 0.3, -box.min.y + 0.002, 0);
+    scene.add(m);
+  });
+  const cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 50);
+  cam.position.set(0.7, 0.55, 2.2); cam.lookAt(0.7, 0.1, 0);
+  const resize = () => { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
+  resize();
+  const render = () => renderer.render(scene, cam);
+  render();
+  window.__render = render;
+  window.__labels = kinds.map(itemLabel);
+  window.__shot = (name) => { render(); return name; };
+  window.__ready = true;
+</script>
+</body>
+</html>

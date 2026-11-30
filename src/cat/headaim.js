@@ -85,3 +85,55 @@ export function aimHead(cat, target, dt, pose, moveSpeed = 0) {
   refitNeck(cat, pose);
   if (ud.parts.scars || ud.parts.marks) fitScars(cat);
 }
+
+// THE NOTICE (place jobs, Task 14): a job's cue makes her own cat notice. A
+// 'perk' (a hand-off, a sound) snaps the head round in 0.15 s; a 'look' (an
+// idle hold) turns it softer and slower. Unlike aimHead she may look down a
+// little and turn a little further, and she may do it in any pose, but not at
+// a run. aimHead keeps priority: while its own look has weight this writes no
+// head turn (it still returns its weight, which the ears use). Same record
+// idea as aimHead: cat.userData.noticeAim = { w, yaw, up }. Returns the weight.
+// Walk pace: player.js `pace = 3.5` (line 543); a run is speedRatio > 0.85
+// (player.js zoomState, line 242): 3.5 * 0.85 = 2.975 m/s, above which it eases off.
+
+export const NOTICE_MAX_SPEED = 3.5 * 0.85;
+
+export function aimNotice(cat, target, dt, moveSpeed = 0, opts) {
+  const ud = cat?.userData;
+  const head = ud?.parts?.head;
+  if (!head) return 0;
+  let aim = ud.noticeAim;
+  if (!target && !(aim?.w > 0)) return 0;
+  const step = dt > 0 ? dt : 0;
+  const perk = opts?.kind !== 'look';
+  if (!aim) aim = ud.noticeAim = { w: 0, yaw: 0, up: 0 };
+  if (target) {
+    aim.at = { x: target.x, z: target.z }; // the ears fade out toward where it was
+    const s = cat.scale, ry = cat.rotation.y;
+    const c = Math.cos(ry), n = Math.sin(ry);
+    const px = head.position.x * s.x, pz = head.position.z * s.z;
+    const dx = target.x - (cat.position.x + px * c + pz * n);
+    const dy = target.y - (cat.position.y + head.position.y * s.y);
+    const dz = target.z - (cat.position.z - px * n + pz * c);
+    const yaw = clamp(wrap(Math.atan2(-dx, -dz) - ry), -1, 1);
+    const up = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.35, 0.55);
+    if (Number.isFinite(yaw) && Number.isFinite(up)) {
+      if (!(aim.w > 0)) { aim.yaw = yaw; aim.up = up; }
+      else { const most = 8 * step; aim.yaw += clamp(yaw - aim.yaw, -most, most); aim.up += clamp(up - aim.up, -most, most); }
+    }
+  }
+  const k = (perk ? 6.7 : 2.5) * step;
+  aim.w = target && !(moveSpeed > NOTICE_MAX_SPEED) ? Math.min(1, aim.w + k) : Math.max(0, aim.w - k);
+  if (!(aim.w > 0)) return 0;
+  const w = aim.w;
+  if (ud.headAim?.w > 0) return w; // aimHead has priority: no head write
+  const e = w * w * (3 - 2 * w) * (perk ? 1 : 0.8);
+  const a = aim.yaw * e, b = aim.up * e;
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+  head.rotation.x += Math.atan2(sb, ca * cb);
+  head.rotation.y += Math.asin(clamp(sa * cb, -1, 1));
+  head.rotation.z += Math.atan2(-sa * sb, ca);
+  refitNeck(cat, opts?.pose);
+  if (ud.parts.scars || ud.parts.marks) fitScars(cat);
+  return w;
+}
