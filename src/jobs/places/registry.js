@@ -19,6 +19,7 @@ export const PLACE_LOADERS = Object.freeze({
   crystal: () => import('./crystal.js'),
   moon: () => import('./moon.js'),
   snowville: () => import('./snowville.js'),
+  river: () => import('./river.js'),
 });
 
 /** @type {Record<string, readonly Record<string, unknown>[]>} */

@@ -94,4 +94,7 @@ export const LINES = Object.freeze({
   // Snowville's job (src/jobs/places/snowville.js). No clan or series word.
   'snowville.job.ginger.premise': "The baker's gingerbread went missing, and there are crumbs in the snow.",
   'snowville.job.ginger.finish': 'The gingerbread is back. The baker gives you a warm crumb!',
+  // The River's job (src/jobs/places/river.js). No clan or series word ("the ducks", "the reeds").
+  'river.job.duckling.premise': 'A duckling drifted off into the reeds, and its mother is calling.',
+  'river.job.duckling.finish': 'Back with the family! The ducks paddle home.',
 });
