@@ -45,7 +45,7 @@ export function createReefStoryLife(ctx) {
       get quiet() { return impl.quiet; }, get state() { return impl.state; }, get props() { return impl.props ?? []; }, get plan() { return impl.plan; },
       promptAt: (c) => impl.promptAt(c), interact: () => impl.interact(), update: (...a) => impl.update(...a), dispose: () => impl.dispose(),
     };
-    restoreErrand = () => { if (impl.quiet) impl = realErrand(); };
+    restoreErrand = (/** @type {{ midWalk?: boolean }} */ opt) => { if (!opt?.midWalk && impl.quiet) impl = realErrand(); }; // a job that ended mid-walk keeps the Reef quiet (its hooks are in the scene)
   } else errand = realErrand();
   let used = marlo; // whose prompt the action button is on now
   return {

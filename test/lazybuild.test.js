@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { realBuild } from './helpers/realbuild.js';
 import { AREA_ENTRY_MODULES } from '../src/world/areas.js';
-import { startupFiles, areaDownloads, lazyProblems, areaSizeProblems, sizeProblem, STAGED_AREAS, stageEntryModules, stagedAreaDownloads, JOBS_ENTRY_MODULES, JOBS_GZIP_CEILING_KB } from '../scripts/buildjson.mjs';
+import { startupFiles, areaDownloads, lazyProblems, areaSizeProblems, sizeProblem, STAGED_AREAS, stageEntryModules, stagedAreaDownloads, JOBS_ENTRY_MODULES, JOBS_GZIP_CEILING_KB, JOBS_PLACE_GZIP_CEILING_KB, jobsPlaceDownloads } from '../scripts/buildjson.mjs';
 
 let b;
 beforeAll(async () => { b = await realBuild('production'); }, 600_000);
@@ -35,6 +35,22 @@ describe('the real website build is split into start-up and places', () => {
     expect(startupFiles(b.manifest)).not.toContain(c.file);
     const kb = (areaDownloads(b.manifest, JOBS_ENTRY_MODULES).jobs ?? []).reduce((n, f) => n + b.gz(f), 0) / 1000;
     expect(kb).toBeLessThanOrEqual(JOBS_GZIP_CEILING_KB);
+  });
+
+  it('each jobs place is its own dynamic chunk, apart from the jobs core', () => {
+    const core = b.manifest['src/jobs/index.js'];
+    const files = new Set();
+    for (const id of ['docks', 'reef', 'woods']) {
+      const e = b.manifest[`src/jobs/places/${id}.js`];
+      expect(e?.isDynamicEntry, id).toBe(true);
+      expect(e.file, id).not.toBe(core.file);
+      expect(startupFiles(b.manifest), id).not.toContain(e.file);
+      expect(core.imports ?? [], id).not.toContain(`src/jobs/places/${id}.js`);
+      files.add(e.file);
+    }
+    expect(files.size).toBe(3);
+    const dl = jobsPlaceDownloads(b.manifest);
+    for (const id of ['docks', 'reef', 'woods']) expect(dl[id].reduce((n, f) => n + b.gz(f), 0) / 1000, id).toBeLessThanOrEqual(JOBS_PLACE_GZIP_CEILING_KB);
   });
 
   it('the people figure is in place chunks only, never in start-up', () => {

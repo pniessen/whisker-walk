@@ -1,0 +1,36 @@
+// The place recipes, one lazy chunk per place. Each loader is a literal import() so the build makes one chunk per place (add one line per new place).
+// loadPlace runs only after the jobs core got its tools (useJobTools), because a place file registers words, endings, actors and fx as it is imported.
+export const PLACE_LOADERS = Object.freeze({
+  docks: () => import('./docks.js'),
+  reef: () => import('./reef.js'),
+  woods: () => import('./woods.js'),
+  park: () => import('./park.js'),
+  neighborhood: () => import('./neighborhood.js'),
+  farm: () => import('./farm.js'),
+  market: () => import('./market.js'),
+  fair: () => import('./fair.js'),
+});
+
+/** @type {Record<string, readonly Record<string, unknown>[]>} */
+const loaded = {};
+// Places whose recipes are loaded (an unloaded place deals nothing): read-only, filled only by registerPlace (each list frozen).
+export const RECIPES_BY_PLACE = new Proxy(loaded, {
+  set: () => false,
+  defineProperty: () => false,
+  deleteProperty: () => false,
+});
+export function registerPlace(/** @type {string} */ areaId, /** @type {readonly Record<string, unknown>[]} */ recipes) { loaded[areaId] = Object.freeze(recipes); }
+/** Test seam: forget a place (a fake one a test registered). */
+export function unregisterPlace(/** @type {string} */ areaId) { delete loaded[areaId]; }
+
+const pending = new Map();
+// Imports the place once and registers its recipes. Resolves true when they are in, false (never throws) when the fetch failed or the place is unknown.
+// A failure is not remembered, so a later walk (back online) tries again. `loaders` is for tests.
+export function loadPlace(/** @type {string} */ areaId, /** @type {Record<string, () => Promise<{ RECIPES: readonly Record<string, unknown>[] }>>} */ loaders = PLACE_LOADERS) {
+  if (Object.hasOwn(RECIPES_BY_PLACE, areaId)) return Promise.resolve(true);
+  if (!Object.hasOwn(loaders, areaId)) return Promise.resolve(false);
+  if (pending.has(areaId)) return pending.get(areaId);
+  const p = loaders[areaId]().then((mod) => { registerPlace(areaId, mod.RECIPES); pending.delete(areaId); return true; }, () => { pending.delete(areaId); return false; });
+  pending.set(areaId, p);
+  return p;
+}

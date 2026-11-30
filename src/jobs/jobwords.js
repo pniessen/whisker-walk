@@ -13,6 +13,22 @@ export const LINES = Object.freeze({
   'job.item.fish': 'fish',
   'job.item.sea-glass': 'piece of sea glass',
   'job.item.camera': 'camera',
+  'job.item.seedbag': 'seed bag',
+  'job.item.sandwich': 'sandwich',
+  'job.item.pin': 'juggling pin',
+  'job.item.chick': 'chick',
+  'job.item.cheese': 'cheese',
+  'job.item.toymouse': 'toy mouse',
+  'job.item.flag': 'flag',
+  'job.item.glasses': 'glasses',
+  'job.item.kite': 'kite',
+  'job.item.hat': 'straw hat',
+  'job.item.egg': 'duck egg',
+  'job.item.gingerbread': 'gingerbread cat',
+  'job.item.parrotchick': 'parrot chick',
+  'job.item.batpup': 'bat pup',
+  'job.item.duckling': 'duckling',
+  'job.item.frog': 'frog',
   // The Docks' three jobs (src/jobs/places/docks.js): one premise on the Ready card, one finish line.
   'docks.job.sardine.premise': 'Old Salty is hungry, and the fish market is full of sardines.',
   'docks.job.sardine.finish': "Old Salty purrs. He'll remember that.",
@@ -34,5 +50,19 @@ export const LINES = Object.freeze({
   'woods.job.border.finish': 'The stranger is gone, and the border is safe again.',
   'woods.job.elders.premise': 'The old cats are hungry, and the brambles are full of mice.',
   'woods.job.elders.finish': 'The old cats feast and purr. Thank you!',
+  // The Park's job (src/jobs/places/park.js)
+  'park.job.picnic.premise': 'A squirrel stole the picnic sandwich, and a little girl is hungry.',
+  'park.job.picnic.finish': 'Lunch is saved. She shares the crust with you!',
+  // The Neighbourhood's seed job (src/jobs/places/neighborhood.js)
+  'neighborhood.job.seed.premise': 'A squirrel ran off with the bird seed, and the little birds are hungry.',
+  'neighborhood.job.seed.finish': 'The birds are eating again. They sing just for you!',
+  // The Farm's job (src/jobs/places/farm.js)
+  'farm.job.kitten.premise': "The barn cat's kitten wandered into the wheat, and she is calling for it.",
+  'farm.job.kitten.finish': 'Back in the hayloft, safe and warm with Mum.',
+  // The Market's job (src/jobs/places/market.js). No clan or series word, so it reads the same in every word set.
+  'market.job.cheese.premise': 'A cheese rolled off the cheese stall, and it is still rolling!',
+  'market.job.cheese.finish': 'The cheese is home. You get a tiny nibble!',
+  // The Fairground's juggler job (src/jobs/places/fair.js)
+  'fair.job.juggler.premise': "The juggler's pins flew everywhere, and the show starts soon.",
+  'fair.job.juggler.finish': 'The show goes on, and the crowd cheers for you!',
 });
-

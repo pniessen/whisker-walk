@@ -159,6 +159,7 @@ describe('item 6: the job item\'s mesh and label', () => {
       const size = box.getSize(new THREE.Vector3());
       expect(Math.max(size.x, size.y, size.z), `${kind} size`).toBeLessThan(kind === 'kitten' ? 1.1 : kind === 'key' ? 0.6 : 0.5); // (the kitten is half a cat and the key is big: both must read from across a quay)
       expect(itemLabel(kind), kind).toMatch(/\S/);
+      expect(itemLabel(kind), kind).not.toMatch(/\b(kit|clan|warrior|apprentice)\b/i); // everyday words only (no kit, no series words)
     }
     expect(buildItemMesh('ball')).toBeNull();
   });

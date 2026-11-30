@@ -16,15 +16,22 @@ import { escapeHtml } from '../escapehtml.js';
 
 export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, note }) {
   let mod = null, loading = null;
+  const placed = new Set(); // areas whose recipes are in (each place is its own lazy chunk)
   return {
     get mod() { return mod; },
-    // a promise while the chunk is being fetched (the walk waits for it, at most 4 s), else null
+    // a promise while the core and this area's place chunk are being fetched (the walk waits for them, at most 4 s), else null
     load(areaId, inRoom) {
-      if (!jobsOn() || mod) return null;
+      if (!jobsOn() || (mod && placed.has(areaId))) return null;
       const lesson = lessonFor(progression.state, { areaId, room: inRoom, resume: null, hasCamp: !!campLayout(areaId) });
       if (!jobsApply({ areaId, isDen: areaId === 'den', lesson, roomCaps: inRoom && roomJobsAgreed(areaId, getPendingRoom()?.roster, pid, growOn()), reefStep: progression.state.reef?.step ?? 0, roomSeed: inRoom ? 0 : undefined })) return null;
       loading ??= import('../jobs/index.js').then((m) => { m.useJobTools({ THREE: jobThree, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone }); mod = m; }, (err) => { loading = null; note('area', err); });
-      return loading;
+      // the place's chunk only after the tools went in: a place file registers its words, endings and actors as it is imported
+      return loading.then(() => (mod ? mod.loadPlace(areaId).then((ok) => { if (ok) placed.add(areaId); }) : undefined));
+    },
+    // load() for a walk that starts later (a gate walk's moment): a promise that is always fulfilled, after the chunks or `ms`, whichever first; null when nothing is to be fetched.
+    loadWithin(areaId, inRoom, ms = 4000) {
+      const p = this.load(areaId, inRoom);
+      return p && Promise.race([p.catch(() => {}), new Promise((r) => setTimeout(r, ms))]);
     },
     // Which job this walk gets (a recipe or null), decided before the area's life (the Reef's errand stays quiet on a job walk). The lesson is the real one here.
     pick({ areaId, isDen, lesson, roomSeed, roster, state, resume }) {
@@ -35,7 +42,13 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
     // Without one the Reef's errand of the day is back, as on any walk with no job.
     start(recipe, ctx, resume, areaLife) {
       const job = recipe ? mod.startJob({ ...ctx, recipe, saved: resume?.job && resume.job.id === recipe.id ? resume.job : null }) : null;
-      if (recipe && !job) areaLife.restoreErrand?.();
+      if (recipe && (!job || (job.done && !job.active))) areaLife.restoreErrand?.(); // no job, or one already finished before the walk was put down (a bare stand-in): the errand is back
+      else if (job) {
+        // A job disposed without being done (a crash noted in live.js, roomCheck, a walk left early) gives the errand back once: the farm's barn cat, the market's keeper, the missions.
+        const end = job.dispose.bind(job);
+        let given = false;
+        job.dispose = () => { const was = job.done; end(); if (!was && !given) { given = true; areaLife.restoreErrand?.({ midWalk: true }); } };
+      }
       return job;
     },
     // A room member without the capability (an older build joining mid-walk) ends the job: it never shows for one child only.

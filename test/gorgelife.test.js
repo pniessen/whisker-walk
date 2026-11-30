@@ -448,8 +448,8 @@ describe('gorge life: the caves', () => {
         setGrow(null);
       }
     };
-    expect(withLife(false)).toEqual(['crystal', 'gorge', 'greenhouse', 'house', 'jungle', 'lighthouse', 'market', 'moon', 'reef', 'river', 'roofs', 'seaside', 'snowville', 'treehouse']); // the Jungle's light (its rain, its mist) joins; the Treehouse village's light (its dapple and its one real light, milestone T1) joins; the Seaside's life (bathers, gulls, vendors) joins; the Moon's life (the sky, the camera's ease, the skip, the landing dust) joined in its milestone 1
-    expect(withLife(true)).toEqual(['crystal', 'gorge', 'greenhouse', 'house', 'jungle', 'lighthouse', 'market', 'moon', 'pines', 'reef', 'river', 'roofs', 'seaside', 'snowville', 'treehouse']);
+    expect(withLife(false)).toEqual(['crystal', 'farm', 'gorge', 'greenhouse', 'house', 'jungle', 'lighthouse', 'market', 'moon', 'neighborhood', 'park', 'reef', 'river', 'roofs', 'seaside', 'snowville', 'treehouse']); // the Farm, the Neighbourhood and the Park join with their place jobs (their life only quiets a moment or an errand on a job walk, and has no light); the Jungle's light (its rain, its mist) joins; the Treehouse village's light (its dapple and its one real light, milestone T1) joins; the Seaside's life (bathers, gulls, vendors) joins; the Moon's life (the sky, the camera's ease, the skip, the landing dust) joined in its milestone 1
+    expect(withLife(true)).toEqual(['crystal', 'farm', 'gorge', 'greenhouse', 'house', 'jungle', 'lighthouse', 'market', 'moon', 'neighborhood', 'park', 'pines', 'reef', 'river', 'roofs', 'seaside', 'snowville', 'treehouse']);
     expect(readFileSync(new URL('marshlife.js', dir), 'utf8')).not.toMatch(/Light\(/);
     const walk = readSource('src/game/walk.js');
     expect(walk).toMatch(/areaData\.life\?\.\(\{[^}]*\bweather\b[^}]*\}\) \?\? NO_AREA_LIFE/);

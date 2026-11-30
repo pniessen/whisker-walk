@@ -355,6 +355,8 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = {}) { // `wat
   // flower patches, mailboxes and lamps dressed. No new mesh or draw.
   dressStreet({ lawn, pavements, flowers, mailboxes, lamps, trees: streetTrees });
 
+  const raid = { id: 'feeder-raid', label: 'a squirrel raiding the bird feeder!', x: -12, z: 30, from: { x: -20, z: 22 } };
+  const moments = [raid, { id: 'mail-nap', label: 'a delivery drone bothering the mailbox birds', x: 12, z: 32, from: { x: 6, z: 40 } }];
   return {
     name: 'Cozy Neighborhood',
     colliders,
@@ -387,10 +389,14 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = {}) { // `wat
       { type: 'mouse', x: 16, z: 30, x2: 10, z2: 25 },
       { type: 'villager', x: -16, z: 12 }, { type: 'villager', x: 14, z: 34 },
     ],
-    moments: [
-      { id: 'feeder-raid', label: 'a squirrel raiding the bird feeder!', x: -12, z: 30, from: { x: -20, z: 22 } },
-      { id: 'mail-nap', label: 'a delivery drone bothering the mailbox birds', x: 12, z: 32, from: { x: 6, z: 40 } },
-    ],
+    moments,
+    // PLACE JOBS (src/jobs/places/neighborhood.js): the bird-seed job has a squirrel at the feeder, so the feeder-raid moment sits out on a job walk (restoreErrand() puts it back, as in the park).
+    life: (/** @type {{ jobActive?: boolean }} */ { jobActive } = {}) => {
+      if (!jobActive) return null;
+      const at = moments.indexOf(raid);
+      if (at >= 0) moments.splice(at, 1);
+      return { update() {}, dispose() {}, restoreErrand() { if (!moments.includes(raid)) moments.splice(0, 0, raid); } };
+    },
     puddles,
     // The colour the hemisphere fill bounces up off this area's floor
     // (game/walk.js). It is the LAWN's own hex from the b.ground() call at the

@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { AREA_ENTRY_MODULES } from '../src/world/areas.js';
 import { scanDir } from './bundlewords.mjs';
+import { JOB_PLACES } from '../src/jobs/jobflag.js';
 
 export function buildInfo(env = process.env, now = new Date()) {
   let commit = env.GITHUB_SHA || '';
@@ -211,9 +212,19 @@ export const FRESH_GZIP_CEILING_KB = 30;
 export const COOP_ENTRY_MODULES = { coop: ['src/coop/index.js'] };
 export const COOP_GZIP_CEILING_KB = 25;
 
-// Place jobs (src/jobs/index.js): one lazy chunk, fetched beside a pilot place's own chunk when ?jobs=1 and the walk gets a job. Never in start-up.
+// Place jobs (src/jobs/index.js): the core is one lazy chunk, fetched beside a place's own chunk when ?jobs=1 and the walk gets a job. Never in start-up.
+// Each place's recipes (src/jobs/places/<place>.js, listed in places/registry.js) are a lazy chunk of their own, fetched after the core for that walk's area.
 export const JOBS_ENTRY_MODULES = { jobs: ['src/jobs/index.js'] };
-export const JOBS_GZIP_CEILING_KB = 55;
+export const JOBS_GZIP_CEILING_KB = 40;
+export const JOBS_PLACES = [...JOB_PLACES];
+export const JOBS_PLACE_ENTRY_MODULES = Object.fromEntries(JOBS_PLACES.map((p) => [p, [`src/jobs/places/${p}.js`]]));
+// (13, not the plan's 12: a place's download counts the props chunk the three pilot places share, about 3 kB, which the plan's figure did not)
+export const JOBS_PLACE_GZIP_CEILING_KB = 13;
+/** Each place's own job files: what its entry downloads beyond start-up and beyond the core (which every place chunk imports). */
+export function jobsPlaceDownloads(manifest) {
+  const core = new Set(areaDownloads(manifest, JOBS_ENTRY_MODULES).jobs ?? []);
+  return Object.fromEntries(Object.entries(areaDownloads(manifest, JOBS_PLACE_ENTRY_MODULES)).map(([p, fs]) => [p, fs.filter((f) => !core.has(f))]));
+}
 
 // The walk's extras (src/game/walkextras.js: weather, ghosts, the yard dog, the kitten, the race; walkscene.js:
 // the scene's dressing; walklive.js: the live systems) are three lazy chunks fetched beside each place's own.
@@ -243,7 +254,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   writeFileSync(join(dir, 'build.json'), JSON.stringify(buildInfo()) + '\n');
   console.log(`wrote ${dir}/build.json`);
   const manifest = JSON.parse(readFileSync(join(dir, '.vite', 'manifest.json'), 'utf8'));
-  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES)];
+  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES)];
   problems.push(...wordProblems(dir));
   const start = startupFiles(manifest);
   const startBytes = start.reduce((n, f) => n + gzipOf(dir, f), 0);
@@ -276,6 +287,10 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const jobsKb = (areaDownloads(manifest, JOBS_ENTRY_MODULES).jobs ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
   problems.push(...areaSizeProblems({ jobs: jobsKb }, JOBS_GZIP_CEILING_KB));
   console.log(`  jobs chunk    ${jobsKb.toFixed(1)} kB gzipped (ceiling ${JOBS_GZIP_CEILING_KB} kB)`);
+  const jobsPlaceDl = jobsPlaceDownloads(manifest);
+  const jobsPlaceKb = Object.fromEntries(JOBS_PLACES.map((p) => [p, (jobsPlaceDl[p] ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
+  problems.push(...areaSizeProblems(Object.fromEntries(Object.entries(jobsPlaceKb).map(([p, v]) => [`jobs place ${p}`, v])), JOBS_PLACE_GZIP_CEILING_KB));
+  for (const [p, v] of Object.entries(jobsPlaceKb)) console.log(`  jobs ${p.padEnd(8)} ${v.toFixed(1)} kB gzipped (ceiling ${JOBS_PLACE_GZIP_CEILING_KB} kB)`);
   const teleDl = areaDownloads(manifest, TELE_ENTRY_MODULES);
   const teleKbs = Object.fromEntries(Object.keys(TELE_ENTRY_MODULES).map((k) => [k, (teleDl[k] ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
   problems.push(...areaSizeProblems(teleKbs, TELE_GZIP_CEILING_KB));

@@ -1,0 +1,70 @@
+// One lazy jobs chunk per place: the core (src/jobs/index.js) imports no place; src/jobs/places/registry.js loads each on demand.
+import './helpers/jobtools.js';
+import { describe, it, expect, vi } from 'vitest';
+import { readSource } from './helpers/readsrc.js';
+import { JOB_PLACES } from '../src/jobs/jobflag.js';
+import { PLACE_LOADERS, loadPlace, registerPlace, unregisterPlace, RECIPES_BY_PLACE } from '../src/jobs/places/registry.js';
+import * as core from '../src/jobs/index.js';
+
+const R = (id) => Object.freeze({ id, place: 'fakeland', steps: [] });
+
+describe('jobs places are lazy', () => {
+  it('no place module is imported statically by the jobs core', () => {
+    const src = readSource('src/jobs/index.js');
+    expect(src).not.toMatch(/from\s+['"]\.\/places\/(?!registry)/);
+    expect(src).not.toMatch(/import\s+['"]\.\/places\/(?!registry)/);
+    // the registry names each place only by a dynamic import()
+    expect(readSource('src/jobs/places/registry.js')).not.toMatch(/^\s*import\s[^(]*from\s+['"]\.\/(docks|reef|woods)/m);
+  });
+
+  it('every JOB_PLACES entry has a loader, and every loader a JOB_PLACES entry', () => {
+    expect(Object.keys(PLACE_LOADERS).sort()).toEqual([...JOB_PLACES].sort());
+  });
+
+  it('the core re-exports loadPlace and registerPlace', () => {
+    expect(core.loadPlace).toBe(loadPlace);
+    expect(core.registerPlace).toBe(registerPlace);
+    expect(core.RECIPES_BY_PLACE).toBe(RECIPES_BY_PLACE);
+  });
+
+  it('loadPlace registers the recipes once and planJob deals only from loaded places', async () => {
+    const recipes = [R('fake-a')];
+    const loader = vi.fn(async () => ({ RECIPES: recipes }));
+    const loaders = { fakeland: loader };
+    expect(core.planJob('fakeland', { visits: 0, search: '' })).toBeNull();
+    expect(await loadPlace('fakeland', loaders)).toBe(true);
+    expect(await loadPlace('fakeland', loaders)).toBe(true);
+    expect(loader).toHaveBeenCalledTimes(1);
+    expect(RECIPES_BY_PLACE.fakeland).toBe(recipes);
+    expect(core.planJob('fakeland', { visits: 0, search: '' })?.id).toBe('fake-a');
+    expect(core.devRecipe('?jobs=1&jobdev=fake-a')?.id).toBe('fake-a');
+    unregisterPlace('fakeland');
+  });
+
+  it('a failed place import resolves false and the walk gets no job', async () => {
+    const loaders = { brokenland: async () => { throw new Error('Failed to fetch dynamically imported module'); } };
+    expect(await loadPlace('brokenland', loaders)).toBe(false);
+    expect(core.planJob('brokenland', { visits: 0, search: '' })).toBeNull();
+    // and a later try (back online) may succeed: a failure is not remembered
+    loaders.brokenland = async () => ({ RECIPES: [R('b-1')] });
+    expect(await loadPlace('brokenland', loaders)).toBe(true);
+    unregisterPlace('brokenland');
+  });
+
+  it('the registry is read-only and each registered list is frozen', async () => {
+    expect(Reflect.set(RECIPES_BY_PLACE, 'hacked', [])).toBe(false);
+    expect(Object.hasOwn(RECIPES_BY_PLACE, 'hacked')).toBe(false);
+    expect(await loadPlace('docks')).toBe(true);
+    expect(Object.isFrozen(RECIPES_BY_PLACE.docks)).toBe(true);
+  });
+
+  it('a place nobody knows resolves false', async () => {
+    expect(await loadPlace('nowhere')).toBe(false);
+  });
+
+  it('the real loaders fill the real registry', async () => {
+    for (const id of JOB_PLACES) expect(await loadPlace(id)).toBe(true);
+    expect(Object.keys(RECIPES_BY_PLACE).sort()).toEqual([...JOB_PLACES].sort());
+    expect(core.devRecipe('?jobs=1&jobdev=docks-sardine')?.id).toBe('docks-sardine');
+  });
+});

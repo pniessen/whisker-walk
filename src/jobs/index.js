@@ -2,25 +2,27 @@
 import { pickJob } from './pick.js';
 import { TEST_RECIPE, TEST_RECIPES } from './testrecipes.js';
 import './fx.js'; // the shared sight cues (shaft, callring)
-import { RECIPES as DOCKS_RECIPES } from './places/docks.js';
-import { RECIPES as REEF_RECIPES } from './places/reef.js';
-import { RECIPES as WOODS_RECIPES } from './places/woods.js';
+import { RECIPES_BY_PLACE, registerPlace, loadPlace } from './places/registry.js';
 export { startJob } from './live.js';
 export { useJobTools } from './tools.js';
 export { registerActor, registerStepFx, atGround } from './kindslive.js';
 export { registerEnding } from './live.js';
-export const RECIPES_BY_PLACE = Object.freeze({ docks: DOCKS_RECIPES, reef: REEF_RECIPES, woods: WOODS_RECIPES });
+export { RECIPES_BY_PLACE, registerPlace, loadPlace }; // each place is its own lazy chunk (places/registry.js); only loaded places deal jobs
 
 // DEV AID: ?jobs=1&jobdev=<recipe-id> deals that recipe in any pilot place, whatever the place's own list says, so a real walk can be played and
 // photographed. The id is a TEST recipe (src/jobs/testrecipes.js: test-ball, test-carry, test-search, ...) or a REAL one (docks-sardine, ...).
 // It only works together with ?jobs=1 (jobsApply still decides whether a walk has a job at all), it never changes RECIPES_BY_PLACE and it is not a way to get paid
 // twice: the test recipes pay like any job, INTO THE REAL SAVE (dev use only, and single-device only: a room needs every member to run the same
 // recipe list, so never use it in a room). Returns null for an id nobody knows.
-const DEV_RECIPES = Object.freeze({ 'test-ball': TEST_RECIPE, ...Object.fromEntries(Object.values(TEST_RECIPES).map((r) => [r.id, r])), ...Object.fromEntries(Object.values(RECIPES_BY_PLACE).flat().map((r) => [r.id, r])) });
+// (a real id is found once its place is loaded; the test recipes always)
+const DEV_TEST_RECIPES = Object.freeze({ 'test-ball': TEST_RECIPE, ...Object.fromEntries(Object.values(TEST_RECIPES).map((r) => [r.id, r])) });
+const devRecipes = () => ({ ...Object.fromEntries(Object.values(RECIPES_BY_PLACE).flat().map((r) => [r.id, r])), ...DEV_TEST_RECIPES });
 export function devRecipe(search) {
   try {
     const q = new URLSearchParams(typeof search === 'string' ? search : '');
-    return q.get('jobs') === '1' ? (Object.hasOwn(DEV_RECIPES, q.get('jobdev')) ? DEV_RECIPES[q.get('jobdev')] : null) : null;
+    if (q.get('jobs') !== '1') return null;
+    const all = devRecipes();
+    return Object.hasOwn(all, q.get('jobdev')) ? all[q.get('jobdev')] : null;
   } catch { return null; }
 }
 

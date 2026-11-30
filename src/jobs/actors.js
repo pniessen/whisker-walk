@@ -132,11 +132,11 @@ export function createCatActor(ctx, /** @type {{ breed?: string, coat?: object, 
 
 // ---- the person ---------------------------------------------------------------------
 let _look = null; // made on first use: THREE is injected after this module loads (a top-level `new THREE.Vector3()` throws when the walk imports the chunk)
-export function createPersonActor(ctx, /** @type {{ kind?: string, at?: { x?: number, y?: number, z?: number }, yaw?: number, scale?: number }} */ { kind = 'adult', at, yaw = 0, scale = 1 } = {}) {
+export function createPersonActor(ctx, /** @type {{ kind?: string, at?: { x?: number, y?: number, z?: number }, yaw?: number, scale?: number, dress?: object }} */ { kind = 'adult', at, yaw = 0, scale = 1, dress } = {}) {
   const crowd = typeof ctx?.people === 'function' ? (ctx.people = ctx.people()) : ctx?.people;
   if (!crowd?.buildSpot) throw new Error('createPersonActor needs ctx.people (the people factory)');
   const x = at?.x ?? 0, z = at?.z ?? 0;
-  const spot = crowd.buildSpot({ x, z, kind });
+  const spot = crowd.buildSpot({ ...dress, x, z, kind }); // `dress`: a hand-dressed look (sex, height, top, bottom, hat), as the people kit takes it
   // a child's spot is a pair: keep the child, let the grown-up go
   const person = kind === 'child' && spot.people[1] ? spot.people[1] : spot.people[0];
   for (const p of spot.people) {
@@ -156,7 +156,7 @@ export function createPersonActor(ctx, /** @type {{ kind?: string, at?: { x?: nu
   const gaze = crowd.createGaze(person.look);
   const spec = { mode: 'stand', t: 0, walked: 0, reducedMotion: !!ctx?.reducedMotion };
   const gazeOpts = { target: null, near: null, turnBody: false, reducedMotion: !!ctx?.reducedMotion };
-  let t = 0, kneel = false, callT = 0, shooT = 0, look = null, disposed = false;
+  let t = 0, kneel = false, juggling = false, callT = 0, shooT = 0, look = null, disposed = false;
   const actor = {
     group, voice: 'call', person,
     lookAt(p) { look = p ? { x: p.x, y: p.y, z: p.z } : null; },
@@ -168,7 +168,8 @@ export function createPersonActor(ctx, /** @type {{ kind?: string, at?: { x?: nu
       if (a === 'shoo') shooT = 1.4;
       else if (a === 'call') actor.call();
       else if (a === 'sit') actor.sit();
-      else if (a === 'stand') kneel = false;
+      else if (a === 'juggle') { juggling = true; kneel = false; }
+      else if (a === 'stand') { kneel = false; juggling = false; }
     },
     update(dt) {
       if (disposed) return;
@@ -177,7 +178,7 @@ export function createPersonActor(ctx, /** @type {{ kind?: string, at?: { x?: nu
       shooT = Math.max(0, shooT - dt);
       m.step(shooT > 0 || callT > 0 ? 0 : dt);
       const walking = m.speedNow > 0;
-      spec.mode = shooT > 0 || callT > 0 ? 'wave' : walking ? 'walk' : kneel ? 'kneel' : 'stand';
+      spec.mode = shooT > 0 || callT > 0 ? 'wave' : walking ? 'walk' : kneel ? 'kneel' : juggling ? 'juggle' : 'stand';
       spec.t = t; spec.walked = m.moved;
       crowd.pose(person, spec);
       crowd.applyPose(person, dt);

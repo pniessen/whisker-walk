@@ -1090,7 +1090,7 @@ export function createMarketLive(scene, area, opts = {}) {
     groups,
     treats: 0,
     actionFor(s) {
-      if (disposed || !s) return null;
+      if (disposed || !s || area.jobFlags?.quiet) return null; // (a job walk: no treats offered)
       const cat = herCat(s);
       const mouth = s.carry?.mouth;
       if (!cat || !mouth || s.swimming || seen.player?.swimming) return null;

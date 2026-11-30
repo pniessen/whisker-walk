@@ -3314,9 +3314,9 @@ export function createWalkLifecycle({
       if (move === 'set') progression.setArea(to);
       else if (move === 'take' && progression.buy('areas', to)) progression.setArea(to);
       freeWalk(s, { keepRoom });
-      showMoment();
+      showMoment(); const jobsW = jobs.loadWithin(to, roomSeed !== undefined); // the destination's place-jobs chunk comes during the moment (at most 4 s)
       const startsAtMoment = walksStarted;
-      setTimeout(() => {
+      const launch = () => {
         if (getSession() || walksStarted !== startsAtMoment) return;
         try {
           startWalk({ duskMode, roomSeed, areaOverride: progression.state.area === to ? undefined : to, arrive, suitUp: !!tp?.montage, cameFrom: post || !twin ? null : plan.from });
@@ -3336,7 +3336,7 @@ export function createWalkLifecycle({
           next.startLines = [...(Array.isArray(next.startLines) ? next.startLines : []), ...lines];
           onWalkedOn([]);
         } else onWalkedOn(lines);
-      }, Math.max(0, momentMs - (Date.now() - shownAt)));
+      }; setTimeout(() => (jobsW ? jobsW.then(launch) : launch()), Math.max(0, momentMs - (Date.now() - shownAt)));
     };
     if (areas.loaded(to) && (!tp || tp.kitReady())) {
       go();

@@ -1,0 +1,110 @@
+// createWalkJobs (src/game/walkjobs.js) with a stubbed jobs core: each place is its own chunk, fetched for the walk's own area.
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+const loaded = new Set();
+const mocks = vi.hoisted(() => ({ loadPlace: vi.fn(), useJobTools: vi.fn(), planJob: vi.fn() }));
+vi.mock('../src/jobs/index.js', () => ({ loadPlace: mocks.loadPlace, useJobTools: mocks.useJobTools, planJob: mocks.planJob }));
+
+const { createWalkJobs } = await import('../src/game/walkjobs.js');
+const { setJobsForced } = await import('../src/jobs/jobflag.js');
+
+const progression = { state: { reef: { step: 7 }, walks: {}, tutorial: { first: 'done' } } };
+const make = () => createWalkJobs({ jobThree: {}, progression, pid: 'p', getPendingRoom: () => null, note: vi.fn() });
+const pickIn = (wj, areaId) => wj.pick({ areaId, isDen: false, lesson: null, roomSeed: undefined, roster: [], state: { walks: {}, reef: { step: 7 } }, resume: null });
+
+beforeEach(() => {
+  loaded.clear();
+  setJobsForced(true);
+  mocks.loadPlace.mockReset().mockImplementation(async (id) => { loaded.add(id); return true; });
+  mocks.planJob.mockReset().mockImplementation((id) => (loaded.has(id) ? { id: `${id}-job` } : null));
+});
+afterEach(() => { setJobsForced(null); vi.useRealTimers(); });
+
+describe('walkjobs.load, one place chunk per area', () => {
+  it('two walks in different areas each load their own place; a repeat loads nothing', async () => {
+    const wj = make();
+    await wj.load('docks', false);
+    expect(pickIn(wj, 'docks')?.id).toBe('docks-job');
+    expect(wj.load('docks', false)).toBeNull();
+    await wj.load('woods', false);
+    expect(mocks.loadPlace.mock.calls.map((c) => c[0])).toEqual(['docks', 'woods']);
+    expect(mocks.useJobTools).toHaveBeenCalledTimes(1);
+    expect(pickIn(wj, 'woods')?.id).toBe('woods-job');
+  });
+
+  it('a failed place import gives no job, and the walk proceeds', async () => {
+    mocks.loadPlace.mockImplementation(async () => false);
+    const wj = make();
+    await expect(wj.load('docks', false)).resolves.toBeUndefined();
+    expect(pickIn(wj, 'docks')).toBeNull();
+    // a later walk tries the place again
+    mocks.loadPlace.mockImplementation(async (id) => { loaded.add(id); return true; });
+    await wj.load('docks', false);
+    expect(pickIn(wj, 'docks')?.id).toBe('docks-job');
+  });
+
+  it('a place that arrives after the 4 s bound gives no job that walk', async () => {
+    vi.useFakeTimers();
+    let arrive;
+    mocks.loadPlace.mockImplementation((id) => new Promise((r) => { arrive = () => { loaded.add(id); r(true); }; }));
+    const wj = make();
+    let done = false;
+    const w = wj.loadWithin('docks', false).then(() => { done = true; });
+    await vi.advanceTimersByTimeAsync(3900);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    await w;
+    expect(done).toBe(true);
+    expect(pickIn(wj, 'docks')).toBeNull();
+    arrive();
+  });
+
+  it('loadWithin (the gate walk) loads the destination, and is null when nothing is to be fetched', async () => {
+    const wj = make();
+    await wj.loadWithin('reef', false);
+    expect(mocks.loadPlace).toHaveBeenCalledWith('reef');
+    expect(pickIn(wj, 'reef')?.id).toBe('reef-job');
+    expect(wj.loadWithin('reef', false)).toBeNull();
+    expect(wj.loadWithin('nowhere', false)).toBeNull(); // not a jobs place
+  });
+
+  it('the gate path in walk.js starts the destination load in the moment and waits for it', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    const src = readSource('src/game/walk.js');
+    expect(src).toMatch(/jobs\.loadWithin\(to, roomSeed !== undefined\)/);
+    expect(src).toMatch(/jobsW \? jobsW\.then\(launch\) : launch\(\)/);
+  });
+});
+
+describe('walkjobs.start gives the errand back', () => {
+  const rig = async (job) => {
+    const wj = make();
+    await wj.load('farm', false);
+    const mod = wj.mod;
+    mod.startJob = () => job;
+    return wj;
+  };
+  it('a job disposed without being done (a crash, roomCheck) gives the errand back once; a finished one does not', async () => {
+    const life = { restoreErrand: vi.fn() };
+    const job = { done: false, active: true, dispose: vi.fn() };
+    const wj = await rig(job);
+    expect(wj.start({ id: 'farm-kitten' }, {}, null, life)).toBe(job);
+    expect(life.restoreErrand).not.toHaveBeenCalled();
+    job.dispose(); job.dispose();
+    expect(life.restoreErrand).toHaveBeenCalledTimes(1);
+    expect(life.restoreErrand).toHaveBeenCalledWith({ midWalk: true });
+    const life2 = { restoreErrand: vi.fn() };
+    const done = { done: false, active: true, dispose: vi.fn() };
+    const wj2 = await rig(done);
+    wj2.start({ id: 'x' }, {}, null, life2);
+    done.done = true;
+    done.dispose();
+    expect(life2.restoreErrand).not.toHaveBeenCalled();
+  });
+  it('a resumed walk whose job was already finished (the inert stand-in) gets the errand back at the start', async () => {
+    const life = { restoreErrand: vi.fn() };
+    const wj = await rig({ done: true, active: false, dispose() {} });
+    wj.start({ id: 'farm-kitten' }, {}, { job: { id: 'farm-kitten', done: true } }, life);
+    expect(life.restoreErrand).toHaveBeenCalledTimes(1);
+  });
+});

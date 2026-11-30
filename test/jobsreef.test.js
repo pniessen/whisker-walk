@@ -391,6 +391,13 @@ describe('a job walk has no errand of the day, and the written guide says nothin
     rig.life.dispose();
     expect(reefRig(null, { jobActive: false }).life.restoreErrand).toBeUndefined();
   });
+  it('a job that ended mid-walk (crash, roomCheck) keeps the Reef quiet: restoreErrand({ midWalk: true }) builds nothing', () => {
+    const rig = reefRig(null, { jobActive: true });
+    rig.life.restoreErrand({ midWalk: true });
+    expect(rig.life.errand.quiet).toBe(true);
+    expect(rig.life.errand.state.eligible).toBe(false);
+    rig.life.dispose();
+  });
   it('the written guide at step 7 shows no line, no chip and no arrow (the \'rest\' case has no errand to mention)', () => {
     const rig = reefRig(null, { jobActive: true });
     const g = rig.life.guide;

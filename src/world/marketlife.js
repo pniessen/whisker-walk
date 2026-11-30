@@ -156,6 +156,7 @@ function findBy(list, key, value) {
 // `area` is the built record (its look and its anchors.apples). `musician`
 // and `sound` are marketfolk.js's and marketsound.js's, or null without a
 // people factory or an audio.
+const KEEPER_ID = 'cheese'; // the cheese stall's keeper, who sits out on a job walk (src/jobs/places/marketdata.js KEEPER_ID)
 export function createMarketLife(area, ctx = {}) {
   setMarketDusk(area, ctx.dusk ? 1 : 0);
   const scene = ctx.scene ?? null;
@@ -222,7 +223,12 @@ export function createMarketLife(area, ctx = {}) {
   let crateWas = null; // the crate's `tipped` last frame, once it is found
 
   // the six missions (marketerrandlive.js): only on a walk with a scene
-  const errands = scene ? createErrands({ scene, ground: ctx.ground, area, log, progression, reducedMotion }) : null;
+  // PLACE JOBS (src/jobs/places/market.js): on a job walk the missions and the stallholders' treats sit out and the cheese stall's own keeper too (the job's seller stands in for him: area.jobFlags,
+  // read by marketlive.js actionFor and below). restoreErrand() undoes it all (the job did not start after all); the job's ending lets the keeper back (jobFlags.keeperAway = false).
+  const jobFlags = area?.jobFlags ?? null;
+  const makeErrands = () => (scene ? createErrands({ scene, ground: ctx.ground, area, log, progression, reducedMotion }) : null);
+  let errands = ctx.jobActive ? null : makeErrands();
+  if (ctx.jobActive && jobFlags) { jobFlags.quiet = true; jobFlags.keeperAway = true; }
 
   // the bicycle
   const bicycle = area?.bicycle ?? null;
@@ -325,6 +331,7 @@ export function createMarketLife(area, ctx = {}) {
 
   return {
     get musician() { return musician; },
+    ...(ctx.jobActive ? { restoreErrand() { if (jobFlags) { jobFlags.quiet = false; jobFlags.keeperAway = false; } errands ??= makeErrands(); } } : {}), // only on a job walk: the job did not start, so the missions are back
     get sound() { return sound; },
     get fest() { return fest; }, // beauty pass 12: the fest's voice (state), for the tests and the pictures
     get rhythm() { return rhythm; },
@@ -334,6 +341,7 @@ export function createMarketLife(area, ctx = {}) {
     second(p, session = null) { errands?.second(p, session); },
     update(dt, t, catPos = null, camera = null, session = null) {
       if (disposed) return;
+      if (jobFlags) { const keeper = area.keepers?.[KEEPER_ID]?.live?.group; if (keeper && keeper.visible === jobFlags.keeperAway) keeper.visible = !jobFlags.keeperAway; }
       for (const u of flutter) u.uMkT.value = t;
       smoke?.update(t);
       drift?.update(t, catPos, sound, camera);
