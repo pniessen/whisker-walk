@@ -291,7 +291,7 @@ describe('the Gorge job: step 2 is the cave the mew comes from', () => {
       const r = rig(rec);
       r.frames(3);
       r.job.credit({ job: rec.id, step: 0 });
-      r.frames(40);
+      r.frames(300);
       const g = guideOf();
       expect(Math.hypot(g.position.x - stand.x, g.position.z - stand.z), `cave ${n} guide`).toBeLessThan(0.3);
       // she faces the mouth: the model faces -z, so its forward is (-sin y... ) the vector from her to the mouth is along (sin(yaw+pi)... ) checked by yaw
@@ -319,6 +319,38 @@ describe('the Gorge job: step 2 is the cave the mew comes from', () => {
     expect(shown.size).toBe(2);
     MOUTH_FX.exit(f);
     expect(shown.size).toBe(0);
+  });
+  it('the guide trots off from the cat and is moved to the mouth only out of view: never within 20 m of the cat and inside a 60 degree cone in front of the camera', () => {
+    for (const camYaw of [-Math.PI / 2, Math.PI / 2]) for (const [n, rec] of ALL.entries()) {
+      const cave = G.CAVES[n], stand = G.mouthStand(cave);
+      const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 500);
+      const r = rig(rec, {}, { camera });
+      r.at(G.BANK.x, 0, G.BANK.z);
+      camera.position.set(G.BANK.x, 1.5, G.BANK.z);
+      camera.rotation.set(0, camYaw, 0); camera.updateMatrixWorld(true); // yaw -pi/2 looks east, at her; pi/2 looks away from her
+      r.frames(3);
+      guideOf().position.set(G.STOP.x, 0, G.STOP.z); // step 1 ended with her here, 2 m from the cat, as in play
+      r.job.credit({ job: rec.id, step: 0 });
+      let prev = null, jumps = 0, early = false;
+      const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+      for (let i = 0; i < 400; i++) {
+        r.frame(0.1);
+        const g = guideOf().position;
+        if (prev && Math.hypot(g.x - prev.x, g.z - prev.z) > 4) { // the move
+          jumps++;
+          const dx = prev.x - G.BANK.x, dz = prev.z - G.BANK.z, d = Math.hypot(dx, dz) || 1; // where she was when seen last
+          const ang = Math.acos(Math.max(-1, Math.min(1, (dir.x * dx + dir.z * dz) / (Math.hypot(dir.x, dir.z) * d)))) * (180 / Math.PI);
+          expect(d < 20 && ang < 30, `cave ${n} yaw ${camYaw}: moved at ${d.toFixed(1)} m, ${ang.toFixed(0)} deg`).toBe(false);
+          expect(Math.hypot(g.x - stand.x, g.z - stand.z)).toBeLessThan(0.3);
+        }
+        if (Math.hypot(g.x - G.BANK.x, g.z - G.BANK.z) > 3 && !jumps) early = true; // she did trot off first (not placed at once) when the camera faces her way
+        prev = { x: g.x, z: g.z };
+      }
+      expect(jumps, `cave ${n} yaw ${camYaw}`).toBeLessThanOrEqual(1);
+      if (camYaw < 0) expect(early, `cave ${n}: she trots off in view first`).toBe(true);
+      expect(jumps, `cave ${n} yaw ${camYaw}: moved`).toBe(1);
+      r.job.dispose();
+    }
   });
   it('a distant cat (a stray or a roaming clan cat) is eased out of the corridor to the cave during step 2 and put back when she cannot see it', () => {
     const grp = (x, z) => ({ position: new THREE.Vector3(x, 0, z), visible: true });

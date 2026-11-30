@@ -131,7 +131,7 @@ function buildJob(ctx, undo) {
   const makePeople = ctx.people ?? jobPeopleKit(); // (the walk's own pack, else the one a place with a person loaded: places/registry.js)
   const actorCtx = { scene, people: typeof makePeople === 'function' ? () => (crowd ??= makePeople({ camera: ctx.camera, reducedMotion: reduced })) : makePeople, reducedMotion: reduced, groundY };
   const tickCrowd = () => { if (crowd && ctx.camera) { try { crowd.update(); } catch (err) { ctx.note?.('job', err); } } };
-  const kctx = { session, player, cues, sparkle, scene, reduced, groundY, actorCtx, note: ctx.note, now: () => now, seed, saved: () => run.snapshot().state, resumed: !!ctx.saved };
+  const kctx = { camera: ctx.camera, session, player, cues, sparkle, scene, reduced, groundY, actorCtx, note: ctx.note, now: () => now, seed, saved: () => run.snapshot().state, resumed: !!ctx.saved };
 
   // recipe.cast: the characters that span steps (Old Salty, the mother cat), built now, before the glimpse, and alive until the ending starts.
   // An ending may adopt some (ctx.cast.adopt(who) -> the actor) and then owns them: they are freed when the ending is.

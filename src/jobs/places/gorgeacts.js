@@ -42,23 +42,31 @@ const away = (who) => ({
 });
 
 // ---- step 2: the cave the mew comes from ------------------------------------------------------------------------------------------------------------------
-// The guide is at that cave's mouth, looking in (she is put there as the step begins, the Gorge's floor being too long a run for the hand-off), a little dust stirs at the mouth (two of the job's own
-// sparkle points, on and off, no pillar), the mew from inside rings out louder than the ladder's own base (the ladder's rungs still scale it), and any other cat in the gorge is eased out of the
-// corridor between the bank and the mouth, so the only cat to follow is hers.
+// The guide trots off from the cat toward the caves (calling first, and looking back once), and is moved to that cave's mouth, looking in, only while she is out of the cat's view:
+// farther than SEEN_M from the cat, or well off to the side or behind the camera (VIEW_DEG from where it looks). Never inside the frame. If the cat reaches the cave before she has been
+// moved, the move is skipped (she walks on to it). A dust flicker (two of the job's own sparkle points, on and off, no pillar) stirs at the mouth, the mew from inside rings out louder
+// than the ladder's own base (the ladder's rungs still scale it), and any other cat is eased out of the corridor between the bank and the mouth, so the only cat to follow is hers.
 const caveOf = (step) => CAVES.find((c) => c.mouth.x === step.handoff.at.x && c.mouth.z === step.handoff.at.z) ?? null;
 const ECHO_LOUD = 1.8;
+export const SEEN_M = 25, VIEW_DEG = 60, CLOSE_M = 8, LOOK_AT_S = 1.6, LOOK_FOR_S = 1.2;
+const _dir = { x: 0, y: 0, z: 0 };
+// is (p) out of the cat's view: far off, or more than VIEW_DEG from where the camera looks (no camera: distance only)
+export function outOfView(camera, cat, p) {
+  const dx = p.x - cat.x, dz = p.z - cat.z, d = Math.hypot(dx, dz);
+  if (d >= SEEN_M) return true;
+  if (!camera?.getWorldDirection) return false;
+  camera.getWorldDirection(_dir);
+  const fl = Math.hypot(_dir.x, _dir.z);
+  if (fl < 1e-6 || d < 1e-6) return false;
+  const cos = (_dir.x * dx + _dir.z * dz) / (fl * d);
+  return Math.acos(Math.max(-1, Math.min(1, cos))) * (180 / Math.PI) >= VIEW_DEG;
+}
 const mouth = {
   enter(k, step, h) {
     const c = caveOf(step);
     if (!c) return null;
     const stand = mouthStand(c), guide = k.cast?.actors?.get('guide');
-    if (guide?.group) {
-      const g = guide.group;
-      g.position.set(stand.x, gy(k, stand.x, stand.z), stand.z);
-      guide.walkTo?.(stand, 1); // (clears the walk it was on; it is there)
-      guide.faceTo?.(c.mouth);
-      g.rotation.y = Math.atan2(c.mouth.x - stand.x, c.mouth.z - stand.z) + Math.PI; // looking in already (the model faces -z)
-    }
+    guide?.walkTo?.(stand, 3); // she calls (the hand-off), then trots off toward the caves
     const cue = h?.beacon?.cueHandle;
     if (cue && !cue.loudened) {
       const wrapped = { ...cue, loudened: true, setLoud: (v) => cue.setLoud?.(v * ECHO_LOUD) };
@@ -66,17 +74,32 @@ const mouth = {
       cue.setLoud?.(ECHO_LOUD);
     }
     const spots = [{ x: c.mouth.x - 0.6, z: c.mouth.z + 0.5 }, { x: c.mouth.x + 0.5, z: c.mouth.z - 0.6 }];
-    return { k, spots, t: 0, on: false, reduced: !!k.reduced };
+    return { k, c, stand, guide, spots, t: 0, on: false, reduced: !!k.reduced, moved: false, looked: false };
   },
-  update(f, dt) {
+  update(f, dt, cat) {
     if (!f) return;
     f.t += dt;
+    const g = f.guide;
+    if (!f.moved && g?.group && cat) {
+      const p = g.group.position;
+      if (!f.looked && f.t >= LOOK_AT_S) { f.looked = true; g.lookAt?.(cat); f.lookUntil = f.t + LOOK_FOR_S; } // one look back
+      if (f.lookUntil !== undefined && f.t >= f.lookUntil) { g.lookAt?.(null); f.lookUntil = undefined; }
+      if (Math.hypot(f.stand.x - cat.x, f.stand.z - cat.z) < CLOSE_M) f.moved = true; // the cat is at the cave: no move, she walks on to it
+      else if (f.t > 0.3 && outOfView(f.k.camera, cat, p)) {
+        f.moved = true;
+        g.lookAt?.(null);
+        p.set(f.stand.x, gy(f.k, f.stand.x, f.stand.z), f.stand.z);
+        g.walkTo?.(f.stand, 1);
+        g.faceTo?.(f.c.mouth);
+        g.group.rotation.y = Math.atan2(f.c.mouth.x - f.stand.x, f.c.mouth.z - f.stand.z) + Math.PI;
+      }
+    }
     const on = f.reduced ? true : f.t % 1.4 < 0.7; // a flicker, on for a beat and off for a beat
     if (on === f.on && f.t > dt) return;
     f.on = on;
     f.spots.forEach((p, n) => { if (on) f.k.sparkle.show(`dust${n}`, atGround(f.k, p, 0.3)); else f.k.sparkle.hide?.(`dust${n}`); });
   },
-  exit(f) { if (f) f.spots.forEach((_, n) => f.k.sparkle.hide?.(`dust${n}`)); },
+  exit(f) { if (f) { f.guide?.lookAt?.(null); f.spots.forEach((_, n) => f.k.sparkle.hide?.(`dust${n}`)); } },
 };
 export const MOUTH_FX = mouth; // (the test drives it directly)
 const caveClear = {
