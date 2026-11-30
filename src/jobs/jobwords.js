@@ -91,4 +91,7 @@ export const LINES = Object.freeze({
   // The Moon's job (src/jobs/places/moon.js). No clan or series word.
   'moon.job.moonling.premise': 'A little moonling bounced away, and its mum is calling from the crater.',
   'moon.job.moonling.finish': 'Home! The moonlings glow brighter, just for you.',
+  // Snowville's job (src/jobs/places/snowville.js). No clan or series word.
+  'snowville.job.ginger.premise': "The baker's gingerbread went missing, and there are crumbs in the snow.",
+  'snowville.job.ginger.finish': 'The gingerbread is back. The baker gives you a warm crumb!',
 });

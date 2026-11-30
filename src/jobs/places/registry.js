@@ -18,6 +18,7 @@ export const PLACE_LOADERS = Object.freeze({
   jungle: () => import('./jungle.js'),
   crystal: () => import('./crystal.js'),
   moon: () => import('./moon.js'),
+  snowville: () => import('./snowville.js'),
 });
 
 /** @type {Record<string, readonly Record<string, unknown>[]>} */
