@@ -480,7 +480,7 @@ describe('the Farm job: the farm\'s own jobs and the nest cats sit out on a job 
 
 describe('the Farm job: it is dealt, on the flag only', () => {
   it('jobsApply deals the Farm with the flag on and not with it off, never in the den', () => {
-    const base = { areaId: 'farm', isDen: false, lesson: null, roomCaps: false, reefStep: 0, roomSeed: undefined };
+    const base = { areaId: 'farm', isDen: false, lesson: null, roomCaps: false, roomSeed: undefined };
     setJobsForced(true);
     expect(jobsApply(base)).toBe(true);
     expect(jobsApply({ ...base, isDen: true })).toBe(false);

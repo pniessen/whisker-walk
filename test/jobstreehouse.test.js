@@ -26,7 +26,7 @@ const { startJob, ENDINGS } = await import('../src/jobs/live.js');
 const { RECIPES_BY_PLACE, devRecipe, planJob } = await import('../src/jobs/index.js');
 const { LINES } = await import('../src/jobs/jobwords.js');
 const { jobText } = await import('../src/jobs/jobtext.js');
-const { JOB_PLACES, jobsApply, setJobsForced, roomJobsAgreed, reefDoneField, jobsCap } = await import('../src/jobs/jobflag.js');
+const { JOB_PLACES, jobsApply, jobsAgreed, setJobsForced, storyField, storyDone, jobsCap } = await import('../src/jobs/jobflag.js');
 const { phrase } = await import('../src/clanphrases.js');
 const { bus } = await import('../src/events.js');
 const { PLACE_LOADERS, jobPeopleKit } = await import('../src/jobs/places/registry.js');
@@ -257,29 +257,30 @@ describe('the story gate: no job until the letter story is told', () => {
   const base = { areaId: 'treehouse', isDen: false, lesson: null };
   it('is dealt only once the story is at its last step (7), and every earlier step deals nothing', () => {
     expect(M.STEP.done).toBe(7);
-    for (let step = 0; step < 7; step++) expect(jobsApply({ ...base, treeStep: step }), `step ${step}`).toBe(false);
-    expect(jobsApply({ ...base, treeStep: 7 })).toBe(true);
-    expect(jobsApply({ ...base })).toBe(false);
+    for (let step = 0; step < 7; step++) expect(jobsApply({ ...base, storyDone: storyDone('treehouse', { treehouse: { step } }) }), `step ${step}`).toBe(false);
+    expect(jobsApply({ ...base, storyDone: true })).toBe(true);
+    expect(jobsApply({ ...base, storyDone: storyDone('treehouse', {}) })).toBe(false); // no step saved
     expect(jobsApply({ areaId: 'farm', isDen: false, lesson: null })).toBe(true); // other places do not ask
   });
-  it('in a room it is dealt only when every member has told it (treeDone, sent only with the jobs flag on), like the Reef\'s story', () => {
+  it('in a room it is dealt only when every member has told it (sd list, sent only with the jobs flag on), like the Reef\'s story', () => {
     const me = { playerId: 'me', jobs: jobsCap() };
     const peer = (extra = {}) => ({ playerId: 'p', jobs: jobsCap(), ...extra });
-    expect(reefDoneField(7, false, 6)).toEqual({ reefDone: 1 });
-    expect(reefDoneField(0, false, 7)).toEqual({ treeDone: 1 });
-    expect(reefDoneField(6, false, 6)).toEqual({});
-    expect(reefDoneField(7, false, 7)).toEqual({ reefDone: 1, treeDone: 1 });
-    expect(roomJobsAgreed('treehouse', [me, peer({ treeDone: 1 })], 'me')).toBe(true);
-    expect(roomJobsAgreed('treehouse', [me, peer()], 'me'), 'a member who has not told it').toBe(false);
-    expect(roomJobsAgreed('treehouse', [me, peer({ reefDone: 1 })], 'me'), 'the Reef\'s story is not this one').toBe(false);
-    expect(roomJobsAgreed('farm', [me, peer()], 'me'), 'other places do not ask').toBe(true);
-    expect(jobsApply({ ...base, treeStep: 7, roomSeed: 5, roomCaps: false })).toBe(false);
-    expect(jobsApply({ ...base, treeStep: 7, roomSeed: 5, roomCaps: true })).toBe(true);
+    const f = (reef, tree) => storyField({ reef: { step: reef }, treehouse: { step: tree } });
+    expect(f(7, 6)).toEqual({ sd: ['reef'] });
+    expect(f(0, 7)).toEqual({ sd: ['treehouse'] });
+    expect(f(6, 6)).toEqual({ sd: [] });
+    expect(f(7, 7)).toEqual({ sd: ['reef', 'treehouse'] });
+    expect(jobsAgreed([me, peer({ sd: ['treehouse'] })], 'me', false, 'treehouse')).toBe(true);
+    expect(jobsAgreed([me, peer()], 'me', false, 'treehouse'), 'a member who has not told it').toBe(false);
+    expect(jobsAgreed([me, peer({ sd: ['reef'] })], 'me', false, 'treehouse'), 'the Reef\'s story is not this one').toBe(false);
+    expect(jobsAgreed([me, peer()], 'me', false, 'farm'), 'other places do not ask').toBe(true);
+    expect(jobsApply({ ...base, storyDone: true, roomSeed: 5, roomCaps: false })).toBe(false);
+    expect(jobsApply({ ...base, storyDone: true, roomSeed: 5, roomCaps: true })).toBe(true);
   });
   it('the walk passes the story step (the code that deals the job reads it from the save)', () => {
     const src = readSource('src/game/walkjobs.js');
-    expect(src.match(/treeStep: [a-z.]*treehouse\?\.step \?\? 0/g)).toHaveLength(2);
-    expect(readSource('src/game/rooms.js')).toMatch(/reefDoneField\(.*treehouse\?\.step/);
+    expect(src.match(/storyDone: storyDone\(areaId, /g)).toHaveLength(2);
+    expect(readSource('src/game/rooms.js')).toMatch(/storyField\(st,/);
   });
 });
 

@@ -84,7 +84,7 @@ beforeEach(() => {
 });
 afterEach(() => { if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc; });
 
-const { jobsAgreed, jobsApply, setJobsForced, JOBS_KEY, roomJobsAgreed, reefDoneField } = await import('../src/jobs/jobflag.js');
+const { jobsAgreed, jobsApply, setJobsForced, JOBS_KEY, storyField, storyDone } = await import('../src/jobs/jobflag.js');
 const { pickJob } = await import('../src/jobs/pick.js');
 const { createNetEvents } = await import('../src/game/netevents.js');
 
@@ -131,17 +131,17 @@ describe('the capability and the pick', () => {
     setJobsForced(false);
     expect(jobsAgreed(ok, 'me')).toBe(false); // my own build has jobs off
   });
-  it('the Reef job in a room needs every member to have finished the story (reefDone), and a member mid-lesson on one device never blocks it on that device alone', () => {
+  it('the Reef job in a room needs every member to have finished the story (sd list), and a member mid-lesson on one device never blocks it on that device alone', () => {
     setJobsForced(true);
     const mk = (pal, me = {}) => [{ playerId: 'pal', jobs: JOBS_KEY, ...pal }, { playerId: 'me', jobs: JOBS_KEY, ...me }];
-    const reef = { areaId: 'reef', isDen: false, lesson: null, roomSeed: 5, reefStep: 7 };
-    expect(jobsApply({ ...reef, roomCaps: roomJobsAgreed('reef', mk({ reefDone: 1 }), 'me') })).toBe(true);
-    expect(jobsApply({ ...reef, roomCaps: roomJobsAgreed('reef', mk({}), 'me') })).toBe(false); // her friend has not finished the Reef story
-    expect(roomJobsAgreed('docks', mk({}), 'me')).toBe(true); // the other places do not care
-    expect(reefDoneField(7)).toEqual({ reefDone: 1 });
-    expect(reefDoneField(6)).toEqual({});
+    const reef = { areaId: 'reef', isDen: false, lesson: null, roomSeed: 5, storyDone: true };
+    expect(jobsApply({ ...reef, roomCaps: jobsAgreed(mk({ sd: ['reef'] }), 'me', false, 'reef') })).toBe(true);
+    expect(jobsApply({ ...reef, roomCaps: jobsAgreed(mk({}), 'me', false, 'reef') })).toBe(false); // her friend has not finished the Reef story
+    expect(jobsAgreed(mk({}), 'me', false, 'docks')).toBe(true); // the other places do not care
+    expect(storyField({ reef: { step: 7 } })).toEqual({ sd: ['reef'] });
+    expect(storyField({ reef: { step: 6 } })).toEqual({ sd: [] });
     setJobsForced(false);
-    expect(reefDoneField(7)).toEqual({}); // flag off: the profile is as before
+    expect(storyField({ reef: { step: 7 } })).toEqual({}); // flag off: the profile is as before
     setJobsForced(true);
     const unfinished = { kind: 'camp', finished: false };
     const room = { areaId: 'docks', isDen: false, roomSeed: 5, roomCaps: true };
