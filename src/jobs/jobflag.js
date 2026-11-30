@@ -18,8 +18,9 @@ export const JOB_PLACES = ['docks', 'reef', 'woods'];
 // and in a room only when every member advertises the jobs capability (roomCaps).
 export function jobsApply({ areaId, isDen, lesson, roomCaps = false, reefStep = 0, roomSeed } = {}) {
   if (!jobsOn() || isDen || !JOB_PLACES.includes(areaId)) return false;
-  if (lesson && !lesson.finished) return false;
-  if (areaId === 'reef' && !(reefStep >= 7)) return false;
+  // (in a room the guided lesson never blocks: whether a member is mid-lesson is not the same on every device, and the job must be there for all or none)
+  if (roomSeed === undefined && lesson && !lesson.finished) return false;
+  if (areaId === 'reef' && !(reefStep >= REEF_STEP_DONE)) return false;
   if (roomSeed !== undefined && roomCaps !== true) return false;
   return true;
 }
@@ -37,3 +38,14 @@ export function jobsAgreed(roster, selfId, grow = false) {
   const others = Array.isArray(roster) ? roster.filter((m) => m?.playerId !== selfId) : [];
   return others.every((m) => m && m.jobs === mine);
 }
+
+// The Reef's errand is a job only after Marlo's story, and a room has the Reef job only when EVERY member has finished it (each device sends
+// reefDone: 1 in its room profile, only on a jobs build with the story done), so the job is there for all of them or for none.
+export const REEF_STEP_DONE = 7;
+export const reefDoneField = (reefStep = 0, grow = false) => (jobsCap(grow) && reefStep >= REEF_STEP_DONE ? { reefDone: 1 } : {});
+export function reefAgreed(roster, selfId) {
+  const others = Array.isArray(roster) ? roster.filter((m) => m?.playerId !== selfId) : [];
+  return others.every((m) => m && m.reefDone === 1);
+}
+// What a room needs for a job in this place: every member runs the same jobs list, and for the Reef every member has finished its story.
+export const roomJobsAgreed = (areaId, roster, selfId, grow = false) => jobsAgreed(roster, selfId, grow) && (areaId !== 'reef' || reefAgreed(roster, selfId));
