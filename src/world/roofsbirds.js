@@ -635,6 +635,13 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
   return {
     birds,
     meshes,
+    // PLACE JOBS: the job's own white pigeon stands in for the guide on a job walk (no two guides): hold(id, true) hides that bird, hold(id, false) brings it back.
+    hold(id, on) {
+      const i = byId.get(id);
+      if (i === undefined) return;
+      idle[i].scale = on ? 1e-4 : BIRD_KINDS[birds[i].kind].scale;
+      if (proxies[i]) proxies[i].group.visible = !on;
+    },
     // The follower's id, or null.
     get following() {
       return followI >= 0 ? birds[followI].id : null;

@@ -65,4 +65,7 @@ export const LINES = Object.freeze({
   // The Fairground's juggler job (src/jobs/places/fair.js)
   'fair.job.juggler.premise': "The juggler's pins flew everywhere, and the show starts soon.",
   'fair.job.juggler.finish': 'The show goes on, and the crowd cheers for you!',
+  // The Rooftops' job (src/jobs/places/roofs.js). No clan or series word.
+  'roofs.job.pigeon.premise': 'The youngest pigeon got lost on the clock tower and cannot fly home.',
+  'roofs.job.pigeon.finish': 'Home to the loft! The pigeons coo a thank-you.',
 });

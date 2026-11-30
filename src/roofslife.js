@@ -94,6 +94,7 @@ import { createClockTicker } from './world/clockhands.js';
 import { skyBackground } from './render/sky.js';
 import { BUS, ROOFS_SLEEPERS } from './world/roofsplan.js';
 import { createRoofsBirds } from './world/roofsbirds.js';
+import { GUIDE } from './world/roofsflock.js';
 import { WASH, createRoofsSmoke } from './world/roofsair.js';
 import { createRoofsMoments } from './world/roofsmoments.js';
 import { createRoofsSound } from './world/roofssound.js';
@@ -173,7 +174,7 @@ export function busAt(t, out = {}) {
 // critters, visits, reducedMotion, log, progression, viewYaw, ... }), or a picture
 // page's (which may add a `guideStore`).
 export function createRoofsLife(area) {
-  return ({ scene, sun, fill, critters, visits, reducedMotion, guideStore, log, progression, doc, audio, viewYaw, now }) => {
+  return ({ scene, sun, fill, critters, visits, reducedMotion, guideStore, log, progression, doc, audio, viewYaw, now, jobActive }) => {
     const from = area.skySunset;
     const to = area.skyDusk;
     const sunEnd = sun.intensity;
@@ -243,6 +244,12 @@ export function createRoofsLife(area) {
     const birds = area.birdPerches
       ? createRoofsBirds(area, { scene, critters: critters ?? null, visits: visits ?? 0, reducedMotion: reducedMotion ?? false, guideStore })
       : null;
+
+    // PLACE JOBS (src/jobs/places/roofs.js): on a job walk the job's own white pigeon leads, so the flock's guide sits out (hidden) until the job's ending lets it back
+    // (jobFlags.guideAway = false); restoreErrand() is the job not starting after all. The Rooftops have no errand, so that is all it quiets.
+    const jobFlags = (area.jobFlags ??= { guideAway: false });
+    jobFlags.guideAway = !!jobActive;
+    let guideHeld = false;
 
     const wash = area.washSway ?? null;
     const washAmp = reducedMotion ? 0 : WASH.amp;
@@ -322,10 +329,12 @@ export function createRoofsLife(area) {
           seen = camera;
           clock.update(dt);
         }
+        if (jobFlags.guideAway !== guideHeld) { guideHeld = jobFlags.guideAway; birds?.hold(GUIDE.bird, guideHeld); }
         birds?.update(dt, catPos, camera);
         moments?.update(dt, catPos, camera, session);
         sound?.update(dt, catPos);
       },
+      ...(jobActive ? { restoreErrand() { jobFlags.guideAway = false; } } : {}),
       dispose() {
         dress.dispose();
         sound?.dispose();
