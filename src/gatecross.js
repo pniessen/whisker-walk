@@ -35,6 +35,7 @@ export const GATE_MOMENT_MS = 1200;
 export const WALK_ON = 2;
 export const WALK_ON_MAP = 1;
 
+/** @template T @param {T} v @returns {v is NonNullable<T>} */
 const isObj = (v) => !!v && typeof v === 'object';
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
@@ -54,7 +55,7 @@ export function gateStatus(end, state, catalog) {
   const base = { to, name, price: ps.price, need: 0, line: '' };
   if (ps.owned) return { ...base, kind: 'go' };
   if (ps.locked) {
-    const req = areaOffer(state, catalog, to).requires;
+    const req = /** @type {{ area: string, walks: number }} */ (/** @type {NonNullable<ReturnType<typeof areaOffer>>} */ (areaOffer(state, catalog, to)).requires);
     const walks = isObj(state) && isObj(state.walks) ? state.walks : {};
     const have = num(Object.hasOwn(walks, req.area) ? walks[req.area] : 0);
     const line = phrase('gate.shut', req.walks, lower(placeName(req.area, edition, catalog) || req.area), req.walks - have);
@@ -207,6 +208,7 @@ function isHostOf(selfId, remoteIds) {
 // One of this place's live ways on, by id, else null: a gate end, or a
 // border post (Task 10) to a place this build has a catalog row for. Either
 // has the `to` a walk-on reads.
+/** @param {string} areaId @param {unknown} via @param {{ areas?: object | null } | null | undefined} catalog @param {TeleportLookup | null | undefined} [tele] */
 function liveEnd(areaId, via, catalog, tele = null) {
   if (typeof via !== 'string') return null;
   const end = liveEndsFor(areaId, catalog).find((e) => e.id === via);
@@ -229,9 +231,9 @@ function liveEnd(areaId, via, catalog, tele = null) {
 export function decideWalkOn(ev, { areaId, selfId, remoteIds, catalog, roomSeed, tele } = /** @type {WalkRoomContext} */ ({})) {
   if (!isObj(ev) || ev.v !== 1 || ev.type !== 'walk-on' || ev.from !== areaId) return null;
   if (typeof ev.via !== 'string' || typeof ev.seed !== 'number') return null;
-  const end = liveEnd(areaId, ev.via, catalog, tele);
+  const end = liveEnd(/** @type {string} */ (areaId), ev.via, catalog, tele);
   if (!end || !fromHost(ev.id, selfId, remoteIds)) return null;
-  if (ev.seed !== nextRoomSeed(roomSeed, ev.via)) return null;
+  if (ev.seed !== nextRoomSeed(/** @type {number} */ (roomSeed), ev.via)) return null;
   return { via: ev.via, to: end.to, seed: ev.seed };
 }
 
@@ -254,7 +256,7 @@ export function decideWalkOnAsk(ev, { areaId, selfId, remoteIds, catalog, tele }
   if (!isObj(ev) || ev.v !== 1 || ev.type !== 'walk-on-ask' || ev.from !== areaId) return null;
   if (typeof ev.via !== 'string' || ev.via.length === 0 || ev.via.length > MAX_VIA) return null;
   if (!fromHost(ev.id, selfId, remoteIds)) return null;
-  const end = liveEnd(areaId, ev.via, catalog, tele);
+  const end = liveEnd(/** @type {string} */ (areaId), ev.via, catalog, tele);
   if (end) return { via: ev.via, to: end.to };
   const known = endById(ev.via) ?? postById(ev.via);
   if (known && known.areaId !== areaId) return null;
@@ -277,7 +279,7 @@ export function decideWalkOnAsk(ev, { areaId, selfId, remoteIds, catalog, tele }
  */
 export function decideWalkOnHave(haves, { areaId, via, selfId, remoteIds, catalog, ready = false, tele } = /** @type {WalkRoomContext & { via?: string, ready?: boolean }} */ ({})) {
   const remotes = Array.isArray(remoteIds) ? remoteIds : [];
-  const counts = !!liveEnd(areaId, via, catalog, tele) && isHostOf(selfId, remotes);
+  const counts = !!liveEnd(/** @type {string} */ (areaId), via, catalog, tele) && isHostOf(selfId, remotes);
   const yes = new Set();
   for (const ev of Array.isArray(haves) ? haves : []) {
     if (!counts || !isObj(ev) || ev.v !== 1 || ev.type !== 'walk-on-have' || ev.via !== via) continue;
@@ -313,7 +315,7 @@ export function decideHostThere(state, { hostId, to, selfId, remoteIds } = /** @
  */
 export function decideGateCross(ev, { areaId, selfId, remoteIds, catalog, tele } = /** @type {WalkRoomContext} */ ({})) {
   if (!isObj(ev) || ev.type !== 'border-cross' || ev.from !== areaId || typeof ev.to !== 'string') return null;
-  if (!liveEndsFor(areaId, catalog).some((e) => e.to === ev.to) && !(tele && tele.ends(areaId).some((e) => e.to === ev.to))) return null;
+  if (!liveEndsFor(areaId, catalog).some((e) => e.to === ev.to) && !(tele && tele.ends(/** @type {string} */ (areaId)).some((e) => e.to === ev.to))) return null;
   if (!fromHost(ev.id, selfId, remoteIds)) return null;
   return { to: ev.to };
 }
