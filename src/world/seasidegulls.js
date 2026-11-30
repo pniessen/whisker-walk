@@ -93,11 +93,11 @@ function hash01(s) {
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 }
 
-export const NO_GULLS = Object.freeze({ mesh: null, gulls: Object.freeze([]), update() {}, dispose() {} });
+export const NO_GULLS = Object.freeze({ mesh: null, gulls: Object.freeze([]), update() {}, show() {}, dispose() {} });
 
 export const createSeasideGulls = (opts = {}) => withLocalUuids('seaside-gulls-build', () => buildGulls(opts));
 
-function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number }} */ { reducedMotion = false, rung = 0 } = {}) {
+function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number, hide?: string[] }} */ { reducedMotion = false, rung = 0, hide = [] } = {}) {
   const maxRank = RANK_FOR_RUNG(rung);
   const plan = SEASIDE_GULLS.filter((g) => g.rank <= maxRank && !(reducedMotion && g.mode === 'glide'));
   if (!plan.length) return NO_GULLS;
@@ -277,10 +277,16 @@ function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number }} */ { 
     }
   }
 
+  // PLACE JOBS: a gull the job borrows sits out under the sand (hidden by id, shown again by show()); the rest of the flock goes on
+  const hidden = new Set(hide);
   let frozen = false;
   function update(dt, t, cat) {
     if (frozen) return;
-    for (let i = 0; i < n; i++) { poseGull(gulls[i], reducedMotion ? 0 : t, reducedMotion ? 0 : dt, reducedMotion ? null : cat); write(i, gulls[i]); }
+    for (let i = 0; i < n; i++) {
+      poseGull(gulls[i], reducedMotion ? 0 : t, reducedMotion ? 0 : dt, reducedMotion ? null : cat);
+      if (hidden.has(gulls[i].g.id)) gulls[i].y = -50;
+      write(i, gulls[i]);
+    }
     geo.attributes.position.needsUpdate = true;
     if (reducedMotion) frozen = true; // the one write is the pose, held
   }
@@ -288,6 +294,7 @@ function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number }} */ { 
 
   return {
     mesh, gulls, update,
+    show() { hidden.clear(); if (frozen) { frozen = false; update(0, 0, null); } }, // the borrowed gulls are back
     dispose() {
       mesh.removeFromParent();
       geo.dispose();

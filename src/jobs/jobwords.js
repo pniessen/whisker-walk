@@ -68,4 +68,7 @@ export const LINES = Object.freeze({
   // The Rooftops' job (src/jobs/places/roofs.js). No clan or series word.
   'roofs.job.pigeon.premise': 'The youngest pigeon got lost on the clock tower and cannot fly home.',
   'roofs.job.pigeon.finish': 'Home to the loft! The pigeons coo a thank-you.',
+  // The Seaside's job (src/jobs/places/seaside.js). No clan or series word.
+  'seaside.job.flag.premise': 'A gull stole the flag off a sand castle, and the little boy is sad.',
+  'seaside.job.flag.finish': 'The castle has its flag again. Best castle on the beach!',
 });
