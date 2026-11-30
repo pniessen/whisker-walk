@@ -648,7 +648,9 @@ export function createWalkLifecycle({
     decorLoad ??= import('../world/holidayfinds.js').then((m) => { m.bind(DECOR_THREE); decorMod = m; }, () => { decorLoad = null; });
     return decorLoad;
   }
-  const jobs = createWalkJobs({ THREE, progression, pid, getPendingRoom, note }); // place jobs (src/jobs/, a lazy chunk), beside the place's own
+  // The parts of three.js the jobs chunk draws with (handed in, not imported there; the whole namespace must not be passed or the bundler keeps all of three).
+  const JOB_THREE = { BufferAttribute: THREE.BufferAttribute, BufferGeometry: THREE.BufferGeometry, CanvasTexture: THREE.CanvasTexture, Color: THREE.Color, DoubleSide: THREE.DoubleSide, Group: THREE.Group, Mesh: THREE.Mesh, MeshBasicMaterial: THREE.MeshBasicMaterial, NormalBlending: THREE.NormalBlending, Points: THREE.Points, PointsMaterial: THREE.PointsMaterial, SRGBColorSpace: THREE.SRGBColorSpace, Sphere: THREE.Sphere, Vector3: THREE.Vector3 };
+  const jobs = createWalkJobs({ jobThree: JOB_THREE, progression, pid, getPendingRoom, note }); // place jobs (src/jobs/, a lazy chunk), beside the place's own
   // Every startWalk counts itself, so a walk-on's moment can tell whether a
   // walk began some other way while it showed.
   let walksStarted = 0;
@@ -2075,7 +2077,7 @@ export function createWalkLifecycle({
       sniffTime: 0,
     });
     setSession(session);
-    session.jobsMod = jobs.mod; session.job = jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), cardShowedPremise: !getIsTouch(), split: location.search.includes('split=1'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
+    session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), cardShowedPremise: !getIsTouch(), split: location.search.includes('split=1'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
     // The birthday Gathering, now that the walk's fx and HUD are here. A
     // birthday visit to a Pines she has not opened is not counted as a Pines
     // walk (endWalk), so her progress stays as it was.

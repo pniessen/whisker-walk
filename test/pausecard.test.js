@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createPauseCardA11y } from '../src/ui/pausecard.js';
-import { pauseCardHtml } from '../src/game/walk.js';
+import { pauseCardHtml, pauseCardFor } from '../src/game/walk.js';
 
 // The pause / Ready card takes keyboard focus, the walk's HUD and touch buttons go inert behind it, and focus is
 // handed back when it closes (docs/a11y-audit.md finding 1). Driven with small fakes: the repo has no DOM library.

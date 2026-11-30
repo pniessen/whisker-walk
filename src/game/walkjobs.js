@@ -14,12 +14,8 @@ import { campLayout } from '../world/camplayout.js';
 import { goalRows } from '../goals.js';
 import { escapeHtml } from '../escapehtml.js';
 
-// The parts of three.js the jobs chunk draws with (handed in, not imported there; the whole namespace must not be passed or the bundler keeps all of three).
-const JOB_THREE_NAMES = ['BufferAttribute', 'BufferGeometry', 'CanvasTexture', 'Color', 'DoubleSide', 'Group', 'Mesh', 'MeshBasicMaterial', 'NormalBlending', 'Points', 'PointsMaterial', 'SRGBColorSpace', 'Sphere', 'Vector3'];
-
-export function createWalkJobs({ THREE, progression, pid, getPendingRoom, note }) {
+export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, note }) {
   let mod = null, loading = null;
-  const jobThree = Object.fromEntries(JOB_THREE_NAMES.map((k) => [k, THREE[k]]));
   return {
     get mod() { return mod; },
     // a promise while the chunk is being fetched (the walk waits for it, at most 4 s), else null
@@ -49,7 +45,8 @@ export function createWalkJobs({ THREE, progression, pid, getPendingRoom, note }
 
 // The pause card on a job walk: the premise, and the normal goals as "today's extras" until the job is done.
 export const jobPauseProps = (s) => ({ extras: s.job && !s.job.done ? goalRows(s.goals) : null, premise: s.job ? s.job.premiseText : null, extrasLabel: s.job?.extrasLabel ?? '' });
+const progressText = (g) => (g.target > 1 ? ' — ' + Math.min(g.progress, g.target) + '/' + g.target : '');
 export function jobPauseHtml({ mode, premise, extras, extrasLabel }) {
   return `${premise && (mode === 'ready' || mode === 'back') ? `<p class="pause-premise">${escapeHtml(premise)}</p>` : ''}${extras ? `
-    <div class="pause-extras"><p class="pause-extras-head">${escapeHtml(extrasLabel)}</p>${extras.map((g) => `<div class="goal${g.done ? ' done' : ''}">${g.done ? '✓' : '○'} ${escapeHtml(g.text)}${g.target > 1 ? ` — ${Math.min(g.progress, g.target)}/${g.target}` : ''}</div>`).join('')}</div>` : ''}`;
+    <div class="pause-extras"><p class="pause-extras-head">${escapeHtml(extrasLabel)}</p>${extras.map((g) => `<div class="goal${g.done ? ' done' : ''}">${g.done ? '✓' : '○'} ${escapeHtml(g.text)}${escapeHtml(progressText(g))}</div>`).join('')}</div>` : ''}`;
 }
