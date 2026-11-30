@@ -44,6 +44,8 @@ const DUSK_LIGHT = Object.freeze({
 });
 
 export function build(scene) {
+  // PLACE JOBS (src/jobs/places/crystal.js): on a job walk Lumi's errand and the written guide sit out; the job turns Lumi and makes her glow (jobFlags.lumi) and draws a handful of the glow-bugs where it says (jobFlags.bugs).
+  const jobFlags = { lumi: { on: false, glow: 0, yaw: 0, yawNow: 0, x: 0, z: 0 }, bugs: { on: false, n: 0, size: 1, pts: Array.from({ length: 12 }, () => ({ x: 0, y: 0, z: 0 })) } };
   return withLocalUuids('crystal-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     scene.add(K.drawGround());
@@ -86,6 +88,7 @@ export function build(scene) {
       strays: false,
       goalTypes: Object.freeze(['collectible', 'photo', 'scenic']),
       ground: P.createCrystalGround(),
+      jobFlags,
       // the fog, the pulse and the glints, with Lumi and chapter one (milestone C2) on top
       life: (ctx) => {
         const light = createCrystalLight(ctx);
@@ -95,27 +98,30 @@ export function build(scene) {
         const cave = ST.story.createCaveLife(ctx);
         const voice = ST.story.createCrystalVoice?.({ scene: ctx.scene, decor, audio: ctx.audio, tier: ctx.tier, reducedMotion: ctx.reducedMotion }) ?? null; // pass 9
         const echo = ST.story.createCrystalEcho?.({ scene: ctx.scene, decor, now: ctx.now, holidayDecor: ctx.holidayDecor ?? 'auto', audio: ctx.audio, tier: ctx.tier, reducedMotion: ctx.reducedMotion }) ?? null; // pass 11 (pass 14: the Settings choice for the festive evenings)
-        const lumi = createLumi({ scene: ctx.scene, progression: ctx.progression, audio: ctx.audio, reducedMotion: ctx.reducedMotion });
+        const lumi = createLumi({ scene: ctx.scene, progression: ctx.progression, audio: ctx.audio, reducedMotion: ctx.reducedMotion, jobFlags });
         const wingLife = createWing({ scene: ctx.scene, lumi, progression: ctx.progression, log: ctx.log, audio: ctx.audio, tier: ctx.tier, reducedMotion: ctx.reducedMotion, send: ctx.sendEvent });
         const finds = createCrystalFindsLife(ctx); // the six discoveries (milestone C3)
         const grotto = ST.grotto?.life(ctx) ?? null; // wing C's grotto and forge shell (C2)
         const deep = ST.deep?.life?.({ ...ctx, colliders: area.colliders }) ?? null; // the Echo Deep's hall shell (second story C2, behind ?deep=1)
         const song = ST.play?.createSong?.(ctx) ?? null; // wing C's singing chamber (C5): the pads, the tunes
-        const critters = createCrystalCritters(ctx); // glow-bugs, dust, drips (milestone C4)
+        const critters = createCrystalCritters({ ...ctx, jobFlags }); // glow-bugs, dust, drips (milestone C4)
         const sound = createCrystalSound(ctx); // the hum, the plinks, the crystals' notes
-        const errand = ST.story.createCaveErrandLive({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, progression: ctx.progression, log: ctx.log, audio: ctx.audio, roomSeed: ctx.roomSeed, visits: ctx.visits, lumi }); // C7
+        const makeErrand = () => ST.story.createCaveErrandLive({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, progression: ctx.progression, log: ctx.log, audio: ctx.audio, roomSeed: ctx.roomSeed, visits: ctx.visits, lumi }); // C7
+        let errandLive = ctx.jobActive ? null : makeErrand(); // (a job walk has no errand of the day, and none of its words)
         const intro = createCrystalIntro(ctx); // the arrival card (step 0 only)
         let forgeJob = null; // the forge job (C3), made below: the guide reads its goal when Lumi's is 'rest'
-        const guideLumi = Object.create(lumi, { goalNow: { value: () => { const g = forgeJob ? forgeJob.goalFor(lumi.goalNow()) : lumi.goalNow(); return ST.deep?.goalFor?.(g, errand.state) ?? g; } } });
-        const guide = createCrystalGuideLive({ doc: ctx.doc ?? globalThis.document, win: ctx.win ?? globalThis.window, lumi: guideLumi, errand, progression: ctx.progression });
+        const guideLumi = Object.create(lumi, { goalNow: { value: () => { const g = forgeJob ? forgeJob.goalFor(lumi.goalNow()) : lumi.goalNow(); return ST.deep?.goalFor?.(g, errandLive?.state) ?? g; } } });
+        const makeGuide = () => createCrystalGuideLive({ doc: ctx.doc ?? globalThis.document, win: ctx.win ?? globalThis.window, lumi: guideLumi, errand: errandLive, progression: ctx.progression });
+        let guide = ctx.jobActive ? null : makeGuide(); // (a "do this next" line or arrow must never show beside a job)
         // One arbiter picks the action button's line: Lumi, the errand's hand-in (it wins over the Heart's replay), wing B, then wing C's boat, cart, forge and pads
         // (stage slots that answer null until the stage fills them, so later milestones never edit this file).
         const slot = (get) => ({ promptAt: (p) => get()?.promptAt?.(p) ?? null, interact: () => get()?.interact?.() ?? null });
+        const errand = slot(() => errandLive); // (the errand's offer, whenever there is one: a job walk has none until it is handed back)
         // C1: the river boat (a live made here from the stage's factory); while she rides, its "Hop off" comes first, like the Moon's riding source
         const river = ST.wingc?.createRiverLive?.({ scene: ctx.scene, ground: area.ground, colliders: area.colliders, player: ctx.player, reducedMotion: ctx.reducedMotion, tier: ctx.tier, progression: ctx.progression }) ?? null;
         // C4: Lumi's cart (the play stage's factory); its "Hop off" comes first too while she rides it
         const cart = ST.play?.createCartLive?.({ scene: ctx.scene, ground: area.ground, player: ctx.player, reducedMotion: ctx.reducedMotion, tier: ctx.tier, progression: ctx.progression }) ?? null;
-        forgeJob = ST.wingc?.createForgeJobLive?.({ scene: ctx.scene, progression: ctx.progression, audio: ctx.audio, reducedMotion: ctx.reducedMotion, log: ctx.log, send: ctx.sendEvent, isRiding: () => !!river?.riding || !!cart?.riding, errand }) ?? null; // C3: the forge job
+        forgeJob = ST.wingc?.createForgeJobLive?.({ scene: ctx.scene, progression: ctx.progression, audio: ctx.audio, reducedMotion: ctx.reducedMotion, log: ctx.log, send: ctx.sendEvent, isRiding: () => !!river?.riding || !!cart?.riding, get errand() { return errandLive; } }) ?? null; // C3: the forge job
         const riding = { promptAt: (p) => (river?.riding ? river.promptAt(p) : cart?.riding ? cart.promptAt(p) : null), interact: () => river?.interact() ?? cart?.interact() ?? null };
         const arbiter = createPromptArbiter([riding, lumi, errand, wingLife, slot(() => river), slot(() => cart), slot(() => forgeJob), slot(() => ST.deep), slot(() => ST.play?.pads)]);
         return {
@@ -128,9 +134,9 @@ export function build(scene) {
           sound,
           lumi,
           intro,
-          guide,
+          get guide() { return guide; },
           wing: wingLife,
-          errand,
+          get errand() { return errandLive; },
           spottable: [...cave.spottable, ...(grotto?.spottable ?? []), ...(cart?.spottable ?? [])], // the creatures: photo and journal subjects (cavelifelive.js)
           promptAt: (catPos) => arbiter.promptAt(catPos),
           interact: () => arbiter.interact(),
@@ -142,8 +148,9 @@ export function build(scene) {
             if (typeof ev?.kind === 'string' && ev.kind.startsWith('wd-')) return ST.deep?.credit?.(ev); // the Echo Deep (second story): its steps, never Lumi's
             return lumi.credit(ev);
           },
-          update(dt, t, catPos, camera, session) { light.update(dt, t); decor.update(dt); alive.update(dt, t, catPos, camera); mood.update(dt, t, catPos, camera); voice?.update(dt, t, catPos, camera, session); echo?.update(dt, t, catPos, camera, session); sound.cue?.(alive.cues); lumi.update(dt, t, catPos, camera, session); wingLife.update(dt, t, catPos, camera, session); finds.update(dt, t, catPos, camera, session); critters.update(dt); cave.update(dt, t); sound.update(dt, catPos); errand.update(dt, t, catPos, camera, session); river?.update(dt, t, catPos, camera, session); cart?.update(dt, t, catPos, camera, session); forgeJob?.update(dt, t, catPos, camera, session); grotto?.update(dt); deep?.update(dt, t, catPos); song?.update(dt, t, catPos); intro.update(dt); guide.update(dt, t, catPos, camera); mood.late?.(catPos, camera); },
-          dispose() { deep?.dispose(); song?.dispose(); forgeJob?.dispose(); cart?.dispose(); grotto?.dispose(); river?.dispose(); cave.dispose(); voice?.dispose(); echo?.dispose(); mood.dispose(); alive.dispose(); decor.dispose(); guide.dispose(); intro.dispose(); errand.dispose(); sound.dispose(); critters.dispose(); finds.dispose(); wingLife.dispose(); lumi.dispose(); light.dispose(); },
+          update(dt, t, catPos, camera, session) { light.update(dt, t); decor.update(dt); alive.update(dt, t, catPos, camera); mood.update(dt, t, catPos, camera); voice?.update(dt, t, catPos, camera, session); echo?.update(dt, t, catPos, camera, session); sound.cue?.(alive.cues); lumi.update(dt, t, catPos, camera, session); wingLife.update(dt, t, catPos, camera, session); finds.update(dt, t, catPos, camera, session); critters.update(dt); cave.update(dt, t); sound.update(dt, catPos); errandLive?.update(dt, t, catPos, camera, session); river?.update(dt, t, catPos, camera, session); cart?.update(dt, t, catPos, camera, session); forgeJob?.update(dt, t, catPos, camera, session); grotto?.update(dt); deep?.update(dt, t, catPos); song?.update(dt, t, catPos); intro.update(dt); guide?.update(dt, t, catPos, camera); mood.late?.(catPos, camera); },
+          ...(ctx.jobActive ? { restoreErrand(/** @type {{ midWalk?: boolean }} */ opt) { jobFlags.lumi.on = false; jobFlags.bugs.on = false; if (!opt?.midWalk) errandLive ??= makeErrand(); guide ??= makeGuide(); } } : {}), // only on a job walk: the job did not start (or ended): Lumi and the glow-bugs are the cave's again, the guide is back, and Lumi's errand too unless the walk was cut short mid-way
+          dispose() { jobFlags.lumi.on = false; jobFlags.bugs.on = false; deep?.dispose(); song?.dispose(); forgeJob?.dispose(); cart?.dispose(); grotto?.dispose(); river?.dispose(); cave.dispose(); voice?.dispose(); echo?.dispose(); mood.dispose(); alive.dispose(); decor.dispose(); guide?.dispose(); intro.dispose(); errandLive?.dispose(); sound.dispose(); critters.dispose(); finds.dispose(); wingLife.dispose(); lumi.dispose(); light.dispose(); },
         };
       },
     };

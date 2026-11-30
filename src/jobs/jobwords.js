@@ -85,4 +85,7 @@ export const LINES = Object.freeze({
   'greenhouse.job.hat.finish': 'The gardener has her hat back. Thank you, cat!',
   'jungle.job.chick.premise': 'A baby parrot fell from its nest, and the parrots are calling.',
   'jungle.job.chick.finish': 'Back in the nest! The parrots sing a jungle song.',
+  // The Crystal Cave's job (src/jobs/places/crystal.js). No clan or series word.
+  'crystal.job.bat.premise': 'A baby bat is lost in the dark, and its mother is squeaking.',
+  'crystal.job.bat.finish': 'Mother and baby, together again. The crystals shine!',
 });

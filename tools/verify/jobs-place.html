@@ -45,6 +45,7 @@
     if (PLACE === 'reef') p.state.reef = { ...(p.state.reef ?? {}), step: 7, shells: 7 }; // Marlo's story is told: the Reef deals jobs
     if (PLACE === 'treehouse') p.state.treehouse = { ...(p.state.treehouse ?? {}), step: 7, letters: 7 }; // the letter story is told: the village deals jobs
     if (PLACE === 'jungle') p.state.jungle = { ...(p.state.jungle ?? {}), step: 7 }; // Mossy's story is told: the Lodge deals jobs
+    if (PLACE === 'crystal') p.state.crystal = { ...(p.state.crystal ?? {}), step: 7 }; // Lumi's story is told: the Cave deals jobs
     if (PLACE === 'neighborhood') p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' }; // the guided first walk is over: the street deals jobs
     p.setArea(PLACE);
     await sleep(500);
@@ -112,7 +113,8 @@
       if (here.get('wait')) wait = Number(here.get('wait')); // a longer wait: a creature that walks to its place in the step has time to get there
       if (here.get('at')) { const [ax, az] = here.get('at').split(',').map(Number); from = { x: ax, z: az }; } // a different spot for a close look
       // the first picture looks toward where the job's goal lies (beacon); the others toward the new hand-off
-      const toward = i === 0 || (steps[i].kind === 'carry' && steps[i].grab) ? steps[i].beacon.at : steps[i].handoff.at;
+      let toward = i === 0 || (steps[i].kind === 'carry' && steps[i].grab) ? steps[i].beacon.at : steps[i].handoff.at;
+      if (here.get('look')) { const [lx, lz] = here.get('look').split(',').map(Number); toward = { x: lx, z: lz }; } // ?look=x,z: face somewhere else (a hand-off a long way round)
       stand(from, toward);
       await sleep(wait);
       stand(from, toward);
