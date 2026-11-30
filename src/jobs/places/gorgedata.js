@@ -1,0 +1,64 @@
+// =============================================================================
+// PLACE JOBS, THE GORGE: WHERE THINGS ARE (lazy jobs chunk only). Plain numbers: no THREE, and nothing imported from src/world/ (a lazy jobs chunk must not pull a world stage or a
+// start-up module into itself). Every number copied from the Gorge's own plan (the caves, the legs, the camp disc, the clan coats) is held equal to its source by test/jobsgorge.test.js.
+// x east, z south (north is -z). Heights are the ground's own (the floor 0, the Lookout 4, the Wide Ledge and its turn 8, the clifftop 12).
+// =============================================================================
+const P = (x, z) => Object.freeze({ x, z });
+const ps = (...a) => Object.freeze(a.map(([x, z]) => P(x, z)));
+
+export const SPAWN = P(-44, -11);
+
+// ---- the clan's own coats (copied from clancast.js CLAN_COATS.gorge; the test holds them equal): gingers, russets and white ---------------------------------------------------------
+export const COATS = Object.freeze({
+  guide: Object.freeze({ eyes: 'tabby', base: 0xc8682a, belly: 0xf0d2b0, accent: 0x8a3e16, scale: 1, stripes: true, headStripes: true }), // CLAN_COATS.gorge[0]
+  home: Object.freeze({ eyes: 'tabby', base: 0xd9925a, belly: 0xf6e6d0, accent: 0xa4602c, scale: 1, stripes: true }), // CLAN_COATS.gorge[2]
+  young: Object.freeze({ eyes: 'calico', base: 0xf2ece6, belly: 0xfaf8f4, accent: 0xc8682a, scale: 1, patch2: 0x5a3a2a, patches: true }), // CLAN_COATS.gorge[3]: near white, it reads in a dark cave
+});
+
+// ---- the way to the caves: a cat of the clan comes down to meet her in the Narrows ----------------------------------------------------------------------------------------------
+// She waits just ahead of the spawn (up the corridor's north side, where the first frame has her), calls, and trots east along the Narrows, across the stream and waits on its east bank
+// (the floor's x -8 to 2.4), looking back. From the bank every cave is inside the 45 m a heard cue may be.
+export const GUIDE_AT = P(-41.5, -12.8);
+export const STOP = P(-3.5, -10.8);
+export const BANK = Object.freeze({ x: -5.5, z: -10.8, r: 2.5 }); // step 1 is done here, on the east bank by the stepping stones
+
+// ---- the three caves (gorgeshape.js GORGE_CAVES; the test holds the mouths and the chambers equal) -------------------------------------------------------------------------------
+// The lost young cat is in one, by the job seed. `young` is the middle of the chamber; `way` is how a cat walks her out and home (the cave's path, then the floor, the legs, the turn).
+// Every way ends at HOME, the turn between the legs (z 32 to 35.5, y 8: never the camp), and goes on to where the clan cat waits.
+export const HOME = P(11, 33.7); // the lead is done once she has trotted by here
+export const HOME_R = 3;
+export const GUIDE_HOME = P(15, 33.7); // the clan cat on the Wide Ledge's turn, outside the camp disc (centre (12, 41.5), r 5.2)
+export const CAMP = P(12, 41.5);
+export const CAMP_R = 5.2;
+// up Leg A (x 2.4..5.4, z 34 to -2), over the Lookout, up Leg B (x 5.8..8.8, z -2 to 32) to the turn
+const UP = [[3.9, 35], [3.9, 30], [3.9, 10], [3.9, -2], [4, -5], [7.3, -5], [7.3, -2], [7.3, 10], [7.3, 28], [7.3, 32.5], [9, 33.7], [11, 33.7], [15, 33.7]];
+// down Leg C (x 9.2..12.2, from the clifftop at z -18 to the turn at z 32)
+const DOWN = [[10.7, -18.5], [10.7, -10], [10.7, 10], [10.7, 21], [10.7, 30], [11, 33.7], [15, 33.7]];
+export const CAVES = Object.freeze([
+  Object.freeze({
+    id: 'echo', mouth: P(-18, 23.5), young: P(-28.5, 32.5), where: Object.freeze({ x: -28.5, z: 32.5, r: 3 }),
+    way: ps([-28.5, 32.5], [-27.5, 30], [-27.5, 23.5], [-18, 23.5], [-9, 28], [-2, 33], [0, 37], [3.9, 37], ...UP),
+  }),
+  Object.freeze({
+    id: 'snug', mouth: P(15, 20.2), young: P(22.5, 9.5), where: Object.freeze({ x: 22.5, z: 9.5, r: 3 }),
+    way: ps([22.5, 9.5], [22.5, 12], [22.5, 20.2], [15, 20.2], [13, 20.7], [10.7, 21], [10.7, 30], [11, 33.7], [15, 33.7]),
+  }),
+  Object.freeze({
+    id: 'glitter', mouth: P(34, -24.5), young: P(41.5, -39.5), where: Object.freeze({ x: 41.5, z: -39.5, r: 3 }),
+    way: ps([41.5, -39.5], [41.5, -37], [41.5, -24.5], [34, -24.5], [30, -21], [14, -20], ...DOWN),
+  }),
+]);
+
+// ---- step 2: where the guide stands --------------------------------------------------------------------------------------------------------------------------------------------------
+// At the mouth of the cave the mew comes from, 2.2 m out along the cave's own way (from the mouth toward the floor), looking in. A point of the cave's open ground (the test walks it).
+export function mouthStand(c) {
+  const i = c.way.findIndex((p) => p.x === c.mouth.x && p.z === c.mouth.z);
+  const n = c.way[i + 1], d = Math.hypot(n.x - c.mouth.x, n.z - c.mouth.z) || 1;
+  return P(Math.round((c.mouth.x + ((n.x - c.mouth.x) / d) * 2.2) * 100) / 100, Math.round((c.mouth.z + ((n.z - c.mouth.z) / d) * 2.2) * 100) / 100);
+}
+// the way the cat walks from the east bank to a cave's mouth is the corridor a distant cat is kept out of during step 2: points every 7 m from the bank to the stand
+export const caveStretch = (c) => {
+  const a = BANK, b = mouthStand(c), n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 7)), out = [];
+  for (let j = 0; j <= n; j++) out.push(P(a.x + ((b.x - a.x) * j) / n, a.z + ((b.z - a.z) * j) / n));
+  return out;
+};

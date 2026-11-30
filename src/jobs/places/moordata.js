@@ -1,0 +1,62 @@
+// =============================================================================
+// PLACE JOBS, THE MOOR: WHERE THINGS ARE (lazy jobs chunk only). Plain numbers: no THREE, and nothing imported from src/world/ (a lazy jobs chunk must not pull a world stage or a
+// start-up module into itself). Every number copied from the Moor's own plan (the waters, the log bridge, the stepping stones, the tor, the camp disc, the clan coats) is held equal to its
+// source by test/jobsmoor.test.js. x east, z south (north is -z); the core is x, z +-50 (the north strip, z -90..-50, is grow-only and never used here).
+// =============================================================================
+const P = (x, z) => Object.freeze({ x, z });
+const ps = (...a) => Object.freeze(a.map(([x, z]) => P(x, z)));
+
+export const SPAWN = P(46, 44);
+
+// ---- the clans' own coats (copied from clancast.js CLAN_COATS.moor; the test holds them equal): GaleClan's light greys and creams ------------
+export const COATS = Object.freeze({
+  guide: Object.freeze({ eyes: 'tabby', base: 0xc4bcac, belly: 0xebe6dc, accent: 0x8a8274, scale: 1, stripes: true }), // CLAN_COATS.moor[2]
+  young: Object.freeze({ eyes: 'tabby', base: 0xe6d6b4, belly: 0xf6efdc, accent: 0xc8b58e, scale: 1 }), // CLAN_COATS.moor[1]
+});
+
+// ---- the water the apprentice is kept out of (copied from moor.js; the test holds them equal) --------------------------------------------
+// Each rect is a footprint (minX, maxX, minZ, maxZ) and its decks (the log bridge, the stepping stones): a point is wet in a rect and not on a deck of it.
+const rect = (minX, maxX, minZ, maxZ) => Object.freeze({ minX, maxX, minZ, maxZ });
+export const LOG_BRIDGE = rect(3.1, 4.9, -5.5, 2.5); // LOG_X 4 +- 0.9
+export const STEPPING_STONES = rect(16.5, 24.5, 29.25, 30.75);
+export const WET = Object.freeze([
+  Object.freeze({ ...rect(-120, -14, 8, 66), decks: Object.freeze([]) }), // the lake
+  Object.freeze({ ...rect(18, 23, -4, 120), decks: Object.freeze([STEPPING_STONES]) }), // river-south
+  Object.freeze({ ...rect(-40, 23, -4, 1), decks: Object.freeze([LOG_BRIDGE]) }), // river-west
+  Object.freeze({ ...rect(-40, -35, -4, 10), decks: Object.freeze([]) }), // the river's mouth
+]);
+const inRect = (r, x, z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
+// Is (x, z) in water an apprentice will not walk into (the shallows too)?
+export const wetAt = (x, z) => WET.some((w) => inRect(w, x, z) && !w.decks.some((d) => inRect(d, x, z)));
+
+// ---- the way there ---------------------------------------------------------------------------------------------------------------------
+// A GaleClan warrior is on the heath ahead of the spawn (it faces north), calls, and trots to each stop in turn, three short legs of the long way round the end of the two rivers
+// (the heath north of the river is one piece with the spawn's side: the rivers meet at x 23, z -4, and the warrior goes wide of that corner) to the foot of High Tor.
+export const WARRIOR_AT = P(43, 33);
+export const STOP_A = P(34, 4.5); // the first wait, on the open heath east of the river
+export const STOP_B = P(14, -16.5); // the second, north of the river and level with the log bridge's north end
+export const TOR_FOOT = P(-15, -31); // the third, at the grey rock's foot below High Tor
+
+// ---- High Tor (moor.js CHAIN_PERCHES and HIGH_TOR; held equal by the test) ----------------------------------------------------------------
+export const TOR = Object.freeze({ x: -19, z: -35, y: 1.9 }); // the granite pillar's top; one hop from the grey rock (-18, -34, top 0.72), which is one hop from the heather
+export const TOR_ROCK = Object.freeze({ x: -18, z: -34, y: 0.72 });
+export const TOR_RETRY = P(-15.5, -31.5);
+
+// ---- across the river ------------------------------------------------------------------------------------------------------------------
+// The apprentice waits on the south bank of river-west, straight south of the tor, at the water's edge (the shore is z 1: the shallows are the 1.2 m inside it, where a cat without Sea Legs
+// may stand). The way there is the log bridge (x 4) and then along the bank.
+export const APPRENTICE_AT = P(-19, 2.7);
+export const SHALLOWS = P(-19, 0.55); // a paw-deep step into the shallows by the apprentice: the wade
+export const SHALLOWS_R = 0.8;
+export const LOG_VIA = ps([4, 3.2], [4, -6.2]); // the log bridge's two ends, south then north (what the help ladder's trot heads for when the straight line would cross the river)
+
+// ---- home ------------------------------------------------------------------------------------------------------------------------------
+// The camp disc (rivalclans.js DISCS.moor: centre (-1, -43), r 6) is where a patrol turns a trespasser out: the job ends just outside it, where the clan's own cats are in sight.
+export const CAMP = P(-1, -43);
+export const CAMP_R = 6;
+export const HOME = P(-1, -34.2);
+export const HOME_R = 3;
+export const WARRIOR_HOME = P(2, -36);
+// The way a cat walks the apprentice home (the south bank, the log bridge, the paths over the heath): what a test (and the no-text driver) plays the lead step along.
+// The mover does not read it: it follows whatever way she really walks.
+export const LEAD_WAY = ps([-19, 2.7], [-8, 3.2], [4, 3.2], [4, -6.2], [2, -20], [-1, -31], [1, -35]);

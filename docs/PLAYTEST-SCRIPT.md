@@ -76,11 +76,14 @@ A separate, shorter session for the place jobs (the small errands the cat does i
 
 ### What to ask them to do
 
-One job in each pilot place, per child:
+Every place now has a job (the Docks, the Reef and the Woods have three each; every other place has one). Pick four or five places per child per session, and let the first job that turns up be the job: "Go for a walk at the …".
 
-1. **Docks:** "Go for a walk at the Docks." Let the first job that turns up be the job.
-2. **Reef:** only after they have seen Marlo's story. "Go for a walk at the Reef."
-3. **Woods:** "Go for a walk in the Woods."
+- **Town:** the Neighbourhood (bird seed), the Park (picnic sandwich), the Farm (the barn cat's kitten), the Fairground (the juggler's pins), the Market Square (the runaway cheese), the Docks.
+- **High places and the shore:** the Rooftops (the lost pigeon chick), the Old House (Mochi's toy mouse), Seaside (the sand castle's flag), Lighthouse Point (the keeper's glasses), the Treehouse Village (the kite; only after the letter story).
+- **Far places** (each only once its own story is finished): the Greenhouse (the gardener's hat), the Jungle Lodge (the baby parrot), the Moon (the moonling), the Crystal Cave (the baby bat), Snowville (the gingerbread), the Reef (after Marlo's story).
+- **Clan territories:** the Woods, the River (the duckling), the Moor (the lost young cat), the Pines (the duck egg), the Gorge (the echo in the caves).
+
+Worth watching in particular (the last review's list): a cat that can swim crossing the river on the way home in the Moor or the Woods; walking past the race hoop near the start during a job; whether they find the right cave in the Gorge; carrying the egg over the island bridge in the Pines; and, on two devices together in a clan place, that both get the same job.
 
 Say nothing about what the job is. They should find out from the cat and the place. Stop a job after about two minutes of being stuck ("that's fine, let's go on").
 

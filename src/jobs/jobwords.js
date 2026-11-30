@@ -1,6 +1,9 @@
 // Place-job words (the lines the jobs chunk adds to the phrase table). A lazy file: imported only from src/jobs/. Job words may appear only at a job's
 // finish, so there are few here; each recipe brings its own finish line. test/jobsfinish.test.js checks them.
 
+import { rankWord } from '../wordset.js';
+import { RANK_KEYS } from '../wordids.js';
+
 export const LINES = Object.freeze({
   'job.first': 'A first time! 🌟',
   'job.ask': 'Sniff for a clue', // screen readers only (the job box's aria-label), never shown
@@ -94,4 +97,16 @@ export const LINES = Object.freeze({
   // Snowville's job (src/jobs/places/snowville.js). No clan or series word.
   'snowville.job.ginger.premise': "The baker's gingerbread went missing, and there are crumbs in the snow.",
   'snowville.job.ginger.finish': 'The gingerbread is back. The baker gives you a warm crumb!',
+  // The Moor's job (src/jobs/places/moor.js). The young cat's rank is read from the word set in use when the card is shown, never typed here; no other clan word.
+  'moor.job.lost.premise': () => `A young ${rankWord(RANK_KEYS.apprentice)} is lost on the heath, and a storm is coming.`,
+  'moor.job.lost.finish': 'Safe at home before the rain. Well done!',
+  // The Gorge's job (src/jobs/places/gorge.js). The young cat's rank is read from the word set in use when the card is shown, never typed here; no other clan word.
+  'gorge.job.echo.premise': () => `A young ${rankWord(RANK_KEYS.apprentice)} is lost in the caves, and her mew echoes.`,
+  'gorge.job.echo.finish': 'Up on the ledge, safe at home. What a climb!',
+  // The River's job (src/jobs/places/river.js). No clan or series word ("the ducks", "the reeds").
+  'river.job.duckling.premise': 'A duckling drifted off into the reeds, and its mother is calling.',
+  'river.job.duckling.finish': 'Back with the family! The ducks paddle home.',
+  // The Pines' job (src/jobs/places/pines.js). No clan or series word.
+  'pines.job.egg.premise': 'A duck egg rolled into the lake, and the ducks are worried.',
+  'pines.job.egg.finish': 'The egg is safe in the nest. Soon it will hatch!',
 });

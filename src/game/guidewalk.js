@@ -648,7 +648,7 @@ export function createGuideWalk({
       const L = session?.lesson;
       if (!L) return;
       if (L.kind === 'first' && L.stray && L.tutorial && !L.tutorial.skipped) beginFirst(session);
-      else if (L.kind === 'camp' && !L.finished) beginCamp(session);
+      else if (L.kind === 'camp' && !L.finished && !session.job) beginCamp(session); // (a co-walk with a place job: the camp walk waits for the next walk)
     },
     // Once a frame while the walk is played, with real seconds.
     update(session, dt) {

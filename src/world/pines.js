@@ -29,6 +29,8 @@ import { coreStreams, streamTree, streamSmall } from './streamcore.js';
 import * as grow from './pinesstrips.js';
 import * as north from './pinesnorth.js';
 import * as west from './pineswest.js';
+import { pinesLife } from './pinesjob.js';
+import { jobsOn } from '../jobs/jobflag.js';
 
 // =============================================================================
 // The Pines and Swamp.
@@ -1072,6 +1074,11 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     perches.push(...north.NORTH_PERCHES, ...west.WEST_PERCHES);
   }
 
+  const moments = [
+    { id: 'frog-plop', type: 'frog', label: 'a frog hopping for the bog', x: FROG_HIDES[0].x, z: FROG_HIDES[0].z, from: { x: -30, z: 22 } },
+    ...ISLAND_MOMENTS.map((m) => ({ ...m, from: { ...m.from } })),
+  ];
+
   return {
     name: 'The Pines and Swamp',
     colliders,
@@ -1097,10 +1104,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     scenics: [...[...SCENICS, ...ISLAND_SCENICS].map((c) => ({ ...c })),
       ...(G ? [...north.northScenics(), ...west.westScenics()] : [])],
     critterSpawns: [...critterSpawns(), ...ISLAND_CRITTERS.map((c) => ({ ...c }))],
-    moments: [
-      { id: 'frog-plop', type: 'frog', label: 'a frog hopping for the bog', x: FROG_HIDES[0].x, z: FROG_HIDES[0].z, from: { x: -30, z: 22 } },
-      ...ISLAND_MOMENTS.map((m) => ({ ...m, from: { ...m.from } })),
-    ],
+    moments,
     puddles: [...PUDDLES, ...ISLAND_PUDDLES].map((p) => ({ ...p })),
     waters,
     waterFx,
@@ -1112,15 +1116,8 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     keepOut: PINES_KEEP_OUT,
     // Bigger areas: the strips' still stand fades tree by tree as the core's
     // does (pinesstrips.js createStandFade), run by walk.js once a walk.
-    // Beauty PIN-1: the sun shafts' life (LOW/LITE hide them, reduced motion holds them) beside the stand fade's.
-    ...(standFade || shafts ? { life: (ctx) => {
-      const parts = [standFade ? grow.createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null].filter(Boolean);
-      return {
-        ...Object.assign({}, ...parts),
-        update: (...a) => { for (const p of parts) p.update?.(...a); },
-        dispose: () => { for (const p of parts) p.dispose?.(); },
-      };
-    } } : {}),
+    // Beauty PIN-1: the sun shafts' life and the stand fade's; on a walk with a place job, the lake's ducks and the duck-ring moment sit out (pinesjob.js).
+    ...(standFade || shafts || jobsOn() ? { life: pinesLife({ scene, standFade, shafts, moments }) } : {}), // (a life with the jobs switch on only: with it off nothing changes)
   };
 }
 

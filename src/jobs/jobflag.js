@@ -12,7 +12,7 @@ export function jobsOn() {
 }
 export function setJobsForced(v) { forced = v === null || v === undefined ? null : !!v; }
 
-export const JOB_PLACES = ['docks', 'reef', 'woods', 'park', 'neighborhood', 'farm', 'market', 'fair', 'roofs', 'seaside', 'house', 'lighthouse', 'treehouse', 'greenhouse', 'jungle', 'crystal', 'moon', 'snowville'];
+export const JOB_PLACES = ['docks', 'reef', 'woods', 'park', 'neighborhood', 'farm', 'market', 'fair', 'roofs', 'seaside', 'house', 'lighthouse', 'treehouse', 'greenhouse', 'jungle', 'crystal', 'moon', 'snowville', 'moor', 'river', 'pines', 'gorge'];
 
 // Pilot rules: a pilot place, never the den, not during an unfinished guided lesson, a place with a story (STORY_DONE_STEP) only once it is told, and in a room only when every member advertises the jobs capability (roomCaps).
 export function jobsApply(/** @type {{ areaId?: string, isDen?: boolean, lesson?: unknown, roomCaps?: boolean, storyDone?: boolean, roomSeed?: number }} */ { areaId, isDen, lesson, roomCaps = false, storyDone: done = true, roomSeed } = {}) {
@@ -26,7 +26,7 @@ export function jobsApply(/** @type {{ areaId?: string, isDen?: boolean, lesson?
 // The jobs capability a member advertises in the room profile: JOBS_KEY (bump it whenever the recipe list changes; test/jobskey.test.js enforces
 // that) plus 'g' when this device has the grow areas on (they change which recipes can be picked). A room walk has a job only when every member's
 // value EQUALS this device's, so all devices pick from the same list. An older build or a flag-off build sends nothing.
-export const JOBS_KEY = 'j9';
+export const JOBS_KEY = 'j10';
 export const jobsCap = (grow = false) => (jobsOn() ? JOBS_KEY + (grow ? 'g' : '') : null);
 // jobsAgreed(roster, selfId, grow, areaId) -> true when this device runs jobs and every other member carries the very same value (her own entry may not
 // have come back from presence yet, and her own build is what she plays with). An empty room is just her: true. With an areaId that has a story row, every other member must also have told that story.

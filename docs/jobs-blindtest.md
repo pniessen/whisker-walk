@@ -522,3 +522,67 @@ Fixes: step 2 (rig limit: the robin's hop is motion) frame two lamp posts in lin
 | Total | 8 / 9 / 3 | 20 |
 
 Remaining FAILs: jungle-chick:4 (not a rig limit; the north-flying parrot is a false lead), crystal-bat:1 (not a rig limit; the overhead squeak pulls the player to the mother), snowville-ginger:3 (partly a rig limit; the fox is not in the still).
+
+
+## Wave 4 — new areas (2026-11-30)
+
+### River (river-duckling): 1 PASS / 3 PARTIAL / 0 FAIL
+
+| job | step | answer | verdict | why |
+|---|---|---|---|---|
+| river-duckling | 1 listen | Run up the dirt path and bend right toward the quacking | PARTIAL | Right direction, but the mother duck is not seen as the one to follow |
+| river-duckling | 2 wade | Walk straight to the pond edge, toward the sparkles and the splash | PARTIAL | Right place, but stops at the edge; no wade-in verb |
+| river-duckling | 3 search | Go left into the tall reeds where the thin peep is | PASS | Peep and rustle led to the swaying reeds |
+| river-duckling | 4 lead | Press E to pick up the duckling and carry it back to the mother across the water | PARTIAL | Right target, wrong verb (carry, not lead); the duckling is too close to read as a follower |
+
+Fixes: step 1 have the mother duck waddle a few body-lengths up the path, stop, turn her head back at the cat and quack, so she is the moving thing in the picture. Step 2 put the mother duck out on the water with a ring of ripples and a small splash, and let a little wake trail from her to the shallows so the water reads as the way in. Step 4 (picture-rig limit: following is motion) place the duckling a few paces behind the cat's tail with its peeps trailing, and have the mother duck face it and quack at each peep so the pair reads as walk-it-home, not pick-it-up.
+
+### Moor (moor-apprentice): 0 PASS / 4 PARTIAL / 1 FAIL
+
+| job | step | answer | verdict | why |
+|---|---|---|---|---|
+| moor-apprentice | 1 listen | Walk forward along the path toward the calling and press E to touch noses with Baron von Fluff | PARTIAL | Right direction, but a bystander cat in front is taken as the target |
+| moor-apprentice | 2 listen | Head forward and cross the river toward the little cat on the far bank | FAIL | Crosses the river now; the guide leads round its end, and the young cat belongs to step 4 |
+| moor-apprentice | 3 reach | Walk forward and bear right toward the tall grey rock stack | PARTIAL | Right target, no hop-up verb |
+| moor-apprentice | 4 wade | Press E to pick up the gorse flower first, then head right toward the river | PARTIAL | Right direction, but a gorse prompt distracts and there is no log-bridge or wade verb |
+| moor-apprentice | 5 lead | Keep walking forward over the river toward the calling cat, the young cat trailing | PARTIAL | Sees the young cat follows, but goes back across the river instead of home to the guide |
+
+Fixes: step 1 (not a rig limit) keep Baron von Fluff out of the cat's line to the guide, or let the pale guide cat stand clear in front with her tail up and call, so she is the nearest and brightest cat. Step 2 (not a rig limit; the Moor's last picture also predates its final edit, so re-shoot before judging) have the guide run on along the near bank past the river's end and wait with her back to the cat, and quieten the faint far-bank call during this step so no young cat is heard before step 4. Step 3 put the low rock in the foreground as a step toward the tall rock, with the guide gazing up at its top and a skylark or small bird taking off from the summit. Step 4 keep the gorse out of the shot at the bank, put the log bridge between the cat and the young cat in the frame, and let the young cat mew and hop at the water's edge on the far side. Step 5 (rig limit: the follow is motion) put the young cat tight at the cat's tail, facing the camera, and the guide cat in front facing back toward the camp with her calls getting louder, and keep the river out of the frame.
+
+### Pines (pines-egg): 3 PASS / 2 PARTIAL / 0 FAIL
+
+| job | step | answer | verdict | why |
+|---|---|---|---|---|
+| pines-egg | 1 listen | Walk up the dirt path toward the green egg with the gold ring | PARTIAL | Right way (up the path), but heads for an egg-shaped pickup, not the duck |
+| pines-egg | 2 listen | Keep going up the path, then cut right onto the grass by the water where the ducks are fussing | PASS | Two fussing ducks and the egg read |
+| pines-egg | 3 wade | Head left toward the sparkles at the water's edge where the small white egg is | PARTIAL | Right target, stops at the edge; no wade-in verb |
+| pines-egg | 4 carry | Press E to pick up the duck egg | PASS | Prompt, chime and quack beside the paws read |
+| pines-egg | 5 carry | Carry the egg along the shore toward the dock and island, press E to put it down | PASS | Far quack across the bay led to the island |
+
+Fixes: step 1 have the mother duck waddle ahead on the path, stop and quack back at the cat, and keep the gold-ringed decoration out of the first picture so the duck is the only lead. Step 3 put one duck standing knee-deep in the shallows beside the egg, bobbing its head at it, and a ring of ripples round the egg so the shallows read as the way in.
+
+### Gorge (gorge-echo): 0 PASS / 2 PARTIAL / 1 FAIL
+
+| job | step | answer | verdict | why |
+|---|---|---|---|---|
+| gorge-echo | 1 listen | Walk forward and a little right toward the calling cat; leave the orange cat with the ring alone | PARTIAL | Right direction by sound, but the ginger guide is dismissed as a pickup and the stream crossing is missed |
+| gorge-echo | 2 search | Keep walking straight up the path toward the red cat in the distance; skip the orange cat | FAIL | Misses the cave entirely and follows a distant false lead |
+| gorge-echo | 3 lead | Turn around to find the young cat, then look for a high spot to reach the cat calling from up high | PARTIAL | Both ends of the job read, but no sense of leading her up the legs |
+
+Fixes: step 1 (not a rig limit) have the ginger guide stand on the far bank, facing the cat, calling with her tail up, and put the stepping stones in a clear line between them; keep the ring pickup out of her space. Step 2 (not a rig limit; the guide's gaze is a still) place the ginger guide at the cave mouth, facing into it, with a faint glow or a flicker of dust at the entrance, and make the echo louder from the cave side while the distant red cat falls silent; frame the camera on the cave mouth. Step 3 (rig limit: the follow is motion) put the young cat tight at the cat's tail looking up, and the clan cat on the ledge above, calling down, with the first leg of the climb in the frame.
+
+### Wave 4 totals
+
+| place | P / Pa / F | steps |
+|---|---|---|
+| River | 1 / 3 / 0 | 4 |
+| Moor | 0 / 4 / 1 | 5 |
+| Pines | 3 / 2 / 0 | 5 |
+| Gorge | 0 / 2 / 1 | 3 |
+| Total | 4 / 11 / 2 | 17 |
+
+Remaining FAILs: moor-apprentice:2 (not a rig limit; the far-bank call makes the young cat a false lead, and the Moor's last picture predates its final edit), gorge-echo:2 (not a rig limit; the distant red cat is a false lead and the cave mouth is not marked).
+
+### All waves
+
+Waves 1-4 (new areas): 32 PASS / 39 PARTIAL / 8 FAIL out of 79 steps (wave 1: 11 / 9 / 0, wave 2: 9 / 10 / 3, wave 3: 8 / 9 / 3, wave 4: 4 / 11 / 2).

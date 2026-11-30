@@ -276,5 +276,12 @@ describe('the Rooftops hint and a place job', () => {
       expect(said(r), JSON.stringify(job)).toBe(false);
     }
   });
+  it('once the finish box has come and gone the job no longer holds the hints off', () => {
+    const r = rig();
+    const s = roofsWalk({ active: false, done: true, over: true });
+    start(r, s);
+    r.play(s, 20);
+    expect(said(r)).toBe(true);
+  });
 });
 

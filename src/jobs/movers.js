@@ -110,7 +110,11 @@ export function leadMover({ start, home, near = 2.5, far = 6, call = 10, speed =
           most = Math.min(speed * dt, dist(s.x, s.z, goal.x, goal.z));
         }
         const m = toward(s.x, s.z, goal.x, goal.z, most);
-        if (wet && wet(m.x, m.z)) { n.mode = 'call'; return n; }
+        if (wet && wet(m.x, m.z)) {
+          // the next footprint lies across water (she swam over and came back by the log): drop the queue, so the next dry footprint near her is the goal
+          if (trail && n.crumbs.includes(goal)) n.crumbs = [];
+          n.mode = 'call'; return n;
+        }
         n.x = m.x; n.z = m.z; n.mode = 'follow';
       } else n.mode = 'wait';
       return n;
