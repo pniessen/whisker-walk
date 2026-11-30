@@ -3,7 +3,7 @@ import './helpers/jobtools.js';
 import { describe, it, expect, vi } from 'vitest';
 import { readSource } from './helpers/readsrc.js';
 import { JOB_PLACES } from '../src/jobs/jobflag.js';
-import { PLACE_LOADERS, loadPlace, registerPlace, RECIPES_BY_PLACE } from '../src/jobs/places/registry.js';
+import { PLACE_LOADERS, loadPlace, registerPlace, unregisterPlace, RECIPES_BY_PLACE } from '../src/jobs/places/registry.js';
 import * as core from '../src/jobs/index.js';
 
 const R = (id) => Object.freeze({ id, place: 'fakeland', steps: [] });
@@ -38,7 +38,7 @@ describe('jobs places are lazy', () => {
     expect(RECIPES_BY_PLACE.fakeland).toBe(recipes);
     expect(core.planJob('fakeland', { visits: 0, search: '' })?.id).toBe('fake-a');
     expect(core.devRecipe('?jobs=1&jobdev=fake-a')?.id).toBe('fake-a');
-    delete RECIPES_BY_PLACE.fakeland;
+    unregisterPlace('fakeland');
   });
 
   it('a failed place import resolves false and the walk gets no job', async () => {
@@ -48,7 +48,14 @@ describe('jobs places are lazy', () => {
     // and a later try (back online) may succeed: a failure is not remembered
     loaders.brokenland = async () => ({ RECIPES: [R('b-1')] });
     expect(await loadPlace('brokenland', loaders)).toBe(true);
-    delete RECIPES_BY_PLACE.brokenland;
+    unregisterPlace('brokenland');
+  });
+
+  it('the registry is read-only and each registered list is frozen', async () => {
+    expect(Reflect.set(RECIPES_BY_PLACE, 'hacked', [])).toBe(false);
+    expect(Object.hasOwn(RECIPES_BY_PLACE, 'hacked')).toBe(false);
+    expect(await loadPlace('docks')).toBe(true);
+    expect(Object.isFrozen(RECIPES_BY_PLACE.docks)).toBe(true);
   });
 
   it('a place nobody knows resolves false', async () => {

@@ -28,6 +28,11 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
       // the place's chunk only after the tools went in: a place file registers its words, endings and actors as it is imported
       return loading.then(() => (mod ? mod.loadPlace(areaId).then((ok) => { if (ok) placed.add(areaId); }) : undefined));
     },
+    // load() for a walk that starts later (a gate walk's moment): a promise that is always fulfilled, after the chunks or `ms`, whichever first; null when nothing is to be fetched.
+    loadWithin(areaId, inRoom, ms = 4000) {
+      const p = this.load(areaId, inRoom);
+      return p && Promise.race([p.catch(() => {}), new Promise((r) => setTimeout(r, ms))]);
+    },
     // Which job this walk gets (a recipe or null), decided before the area's life (the Reef's errand stays quiet on a job walk). The lesson is the real one here.
     pick({ areaId, isDen, lesson, roomSeed, roster, state, resume }) {
       return mod && jobsApply({ areaId, isDen, lesson, roomCaps: roomSeed !== undefined && roomJobsAgreed(areaId, roster, pid, growOn()), reefStep: state.reef?.step ?? 0, roomSeed })

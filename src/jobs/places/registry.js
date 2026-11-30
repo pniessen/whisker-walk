@@ -6,9 +6,17 @@ export const PLACE_LOADERS = Object.freeze({
   woods: () => import('./woods.js'),
 });
 
-/** @type {Record<string, readonly Record<string, unknown>[]>} places whose recipes are loaded (an unloaded place deals nothing) */
-export const RECIPES_BY_PLACE = {};
-export function registerPlace(/** @type {string} */ areaId, /** @type {readonly Record<string, unknown>[]} */ recipes) { RECIPES_BY_PLACE[areaId] = recipes; }
+/** @type {Record<string, readonly Record<string, unknown>[]>} */
+const loaded = {};
+// Places whose recipes are loaded (an unloaded place deals nothing): read-only, filled only by registerPlace (each list frozen).
+export const RECIPES_BY_PLACE = new Proxy(loaded, {
+  set: () => false,
+  defineProperty: () => false,
+  deleteProperty: () => false,
+});
+export function registerPlace(/** @type {string} */ areaId, /** @type {readonly Record<string, unknown>[]} */ recipes) { loaded[areaId] = Object.freeze(recipes); }
+/** Test seam: forget a place (a fake one a test registered). */
+export function unregisterPlace(/** @type {string} */ areaId) { delete loaded[areaId]; }
 
 const pending = new Map();
 // Imports the place once and registers its recipes. Resolves true when they are in, false (never throws) when the fetch failed or the place is unknown.
