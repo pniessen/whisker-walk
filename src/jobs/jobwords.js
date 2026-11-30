@@ -62,4 +62,7 @@ export const LINES = Object.freeze({
   // The Market's job (src/jobs/places/market.js). No clan or series word, so it reads the same in every word set.
   'market.job.cheese.premise': 'A cheese rolled off the cheese stall, and it is still rolling!',
   'market.job.cheese.finish': 'The cheese is home. You get a tiny nibble!',
+  // The Rooftops' job (src/jobs/places/roofs.js). No clan or series word.
+  'roofs.job.pigeon.premise': 'The youngest pigeon got lost on the clock tower and cannot fly home.',
+  'roofs.job.pigeon.finish': 'Home to the loft! The pigeons coo a thank-you.',
 });

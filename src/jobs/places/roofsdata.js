@@ -1,0 +1,62 @@
+// =============================================================================
+// PLACE JOBS, THE ROOFTOPS: WHERE THINGS ARE (lazy jobs chunk only). Pure numbers: no THREE, no imports. x east, z south, y the height of the roof it stands on.
+// The Rooftops' bounds are x -46..46, z -50..46; the spawn (4, 41) is in the back alley, facing north. Read with src/world/roofsplan.js (LEVELS, ROOFS_TRAVERSAL, the blocks)
+// and test/jobsroofs.test.js, which holds every number here to the plan's own and floods the walk. No step needs the Long Leap: the whole way is climbs, planks, ridges and drops.
+// =============================================================================
+const P = (x, y, z) => Object.freeze({ x, y, z });
+const list = (...pts) => Object.freeze(pts.map((p) => Object.freeze(p)));
+
+export const SPAWN = Object.freeze({ x: 4, z: 41 });
+// The white guide pigeon waits in the alley, 4.7 m ahead of the spawn (the same spot the flock's own guide waits on). The Rooftops' flock guide sits out on a job walk (the job's one stands in).
+export const GUIDE_START = P(5.5, 0, 36.5);
+
+// STEP 1, the first roof: bin lid, then the shed's roof, the way the first-roof tour goes (bin-up, shed-up). She is done when she is on the shed roof.
+export const SHED_ROOF = Object.freeze({ x: 14.5, y: 2.0, z: 31.5, r: 2.3 });
+export const ROUTE_SHED = list(P(14.5, 0.9, 35.2), P(13.4, 2.0, 30.2));
+
+// STEP 2, the way to the clock tower, perch by perch (never more than 12 m between two). Each is the roof the cat lands on after the move named beside it.
+// The guide's path begins where step 1 left it (the shed's far end) and ends on the clock tower's first ring, beside the belfry's climb.
+export const TOWER_PATH = list(
+  P(13.4, 2.0, 30.2), //                       the shed roof, plank-3's near end 2.6 m east of it
+  P(16.0, 3.6, 18.6), //                       over plank-3 (shed -> ext-10)
+  P(16.75, 5.1, 14.4), //                      out-10-up: the drainpipe onto the outrigger
+  P(17.0, 6.6, 9.6), //                        roofTerrace-up: the back window's sill onto the flat roof
+  P(19.9, 8.1, 7.5), //                        stack-20-up: the chimney stack
+  P(28.0, 8.1, 7.5), //                        ridge-6: along the ridge
+  P(32.5, 9.6, 7.0), //                        cornerShop-up: the corner shop's roof
+  P(34.0, 9.6, -2.0),
+  P(34.0, 9.6, -10.0),
+  P(33.5, 11.1, -16.5), //                     warehouse-up: the warehouse roof
+  P(31.0, 11.1, -23.0),
+  P(21.0, 11.1, -22.5),
+  P(22.5, 12.6, -19.0), //                     tower-1-up: the clock tower's first ring
+  P(25.0, 12.6, -20.5), //                     beside belfry-up
+);
+export const TOWER_FOOT = TOWER_PATH[TOWER_PATH.length - 1];
+export const TOWER_RETRY = Object.freeze({ x: 20.6, z: -22.0 }); // warehouse level, by tower-1's climb: where a failed follow puts her back (it never fails; the field is required)
+
+// STEP 3, the belfry (y 14.1): the climb (belfry-up) lands at (26, -19.5); the lost chick sits on the south strip beside it. The guide hops up to the belfry's edge and calls.
+export const BELFRY_Y = 14.1;
+export const BELFRY_UP = Object.freeze({ from: Object.freeze({ x: 26, z: -20.5 }), to: Object.freeze({ x: 26, z: -19.5 }) });
+export const CHICK_START = P(24.3, BELFRY_Y, -19.5);
+export const GUIDE_BELFRY = P(27.2, BELFRY_Y, -19.6);
+export const STAIR_BELFRY = list(P(26, 12.6, -20.5), P(26, BELFRY_Y, -19.5));
+
+// STEP 4, home: the guide flies on ahead across the warehouse roof (resting on the roof's own peck spots) to the pigeon loft (y 12.6), and the chick follows the cat.
+// Home is on the loft's roof, 2.3 m in from its south edge (the loft is x -36..-30, z -48..-43); the cat climbs loft-up (-33, -41.6 -> -33, -43.5) to bring it there.
+export const LOFT_Y = 12.6;
+export const LOFT_UP = Object.freeze({ from: Object.freeze({ x: -33, z: -41.6 }), to: Object.freeze({ x: -33, z: -43.5 }) });
+export const CHICK_HOME = Object.freeze({ x: -33, z: -45.3 });
+export const GUIDE_LOFT = P(-35.5, LOFT_Y, -43.6); // one of the loft's own perches
+export const ROUTE_HOME = list(
+  P(20.5, 11.1, -25.0),
+  P(9.0, 11.1, -25.5),
+  P(1.0, 11.1, -28.0),
+  P(-7.0, 11.1, -30.5),
+  P(-14.5, 11.1, -33.0),
+  P(-21.5, 11.1, -38.5),
+  P(-26.0, 11.1, -39.5),
+  P(-31.0, 11.1, -40.5), //                    the loft's foot, a hop from loft-up
+  GUIDE_LOFT,
+);
+export const HOME_RETRY = Object.freeze({ x: -14.5, z: -33.0 });
