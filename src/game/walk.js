@@ -31,9 +31,8 @@ import { BufferGeometry, BufferAttribute, BoxGeometry, ConeGeometry, CylinderGeo
 const DECOR_THREE = [BufferGeometry, BufferAttribute, BoxGeometry, ConeGeometry, CylinderGeometry, OctahedronGeometry, TorusGeometry, Mesh, MeshStandardMaterial, MeshBasicMaterial, Group];
 import { moonShortcut } from '../moonflag.js';
 import { reefShortcut } from '../reefflag.js';
-import { jobsApply, jobsOn, roomJobsAgreed } from '../jobs/jobflag.js';
-import { growOn } from '../grow.js';
-import { recordJobDone } from '../jobs/jobsave.js';
+import { pauseSoundHtml, pauseSoundOf } from './pausebits.js';
+import { createWalkJobs, jobPauseProps, jobPauseHtml } from './walkjobs.js';
 import { crystalShortcut, crystalDeepOn } from '../crystalflag.js';
 import { snowvilleShortcut } from '../snowvilleflag.js';
 import { jungleShortcut } from '../jungleflag.js';
@@ -44,21 +43,19 @@ import { hideToastFor } from './labels.js';
 import { clearSpot } from '../world/spots.js';
 import { puddle as puddleProp, onAnyDeck } from '../world/builder.js';
 import { applyDusk, duskEnv, addCollarGlow, tintDuskLawn, createLampPools } from '../render/dusk.js';
-import { animateCat } from '../cat/animator.js';
-import { aimHead } from '../cat/headaim.js';
 import { buildCat, CAT_LOOK_Y, catDims, coatColor, effectiveWear } from '../cat/model.js';
 import { setCatScars } from '../cat/scarmesh.js';
 import { disposeHenRig } from '../cat/henfight.js';
 import { setCatRimLight } from '../cat/rimlight.js';
 import { activeCat, scarKey } from '../customcats.js';
 import { herCatPortrait } from '../thumbnails.js';
-import { summaryCheer, summaryStatsHtml, bestWalkConfetti, countUp, prefersReducedMotion, settingsSwitchHtml } from '../ui/screencards.js';
+import { summaryCheer, summaryStatsHtml, bestWalkConfetti, countUp, prefersReducedMotion } from '../ui/screencards.js';
 import { PAW } from '../ui/pawicon.js';
 import { attachOwnTag } from './owntag.js';
 import { SAY_ROLES } from '../catrole.js';
 import { PERSONALITIES } from '../cat/brain.js';
 import { cameraOffset } from '../catcam.js';
-import { createCritters, goatForDay, questMarkerY, buildCritter } from '../critters.js';
+import { createCritters, goatForDay, questMarkerY } from '../critters.js';
 import { createStrayCats, strayStream, capStrayCount } from '../straycats.js';
 import { createClanCats } from '../clancats.js';
 import { castFor, CLAN_COLOURS, clanCountFor, clanHomeFor, lonersFor, roamHomes, borderWarriorFor } from '../clancast.js';
@@ -114,7 +111,7 @@ import { crossingOutcome } from '../bordercross.js';
 import { pickOnCrossing, gateStatus, viaPlan, walkOnMove, GATE_MOMENT_MS, gateMomentHtml, nextRoomSeed, stateIsHere } from '../gatecross.js';
 import { placeName, effectiveArea } from '../edition.js';
 import { picksOf, homeWelcome } from '../clanhomes.js';
-import { phrase, addPhrases } from '../clanphrases.js';
+import { phrase } from '../clanphrases.js';
 import { newWalkSeed, newClearSeed, restoreGoals, restoreTallies, resumeWelcome } from './walkresume.js';
 import { lessonFor, buildFirstLesson, placeCampGuide, headingToward, lessonOpen } from './guidewalk.js';
 import { findPath } from '../pathfind.js';
@@ -268,34 +265,10 @@ export function pauseCardFor(s, touch, sound = null, note = null) {
     oneLine: mode === 'ready' && !touch && L?.kind === 'first' && !L.skipped,
     story: !!s.storyOn, sound, view, room: !!s.net, note,
     // Back to where she came from: only after a gate or a gateway, started walk, solo or a room's host.
-    back: mode === 'paused' && s.arrivedVia && s.backName && (!s.net || s.net.isHost?.()) ? s.backName : null,
-    // A job running: its premise, and the normal goals as "today's extras" until it is done.
-    extras: s.job && !s.job.done ? goalRows(s.goals) : null,
-    premise: s.job ? s.job.premiseText : null,
-    extrasLabel: s.job?.extrasLabel ?? '',
+    back: mode === 'paused' && s.arrivedVia && s.backName && (!s.net || s.net.isHost?.()) ? s.backName : null, ...jobPauseProps(s), // (a job walk adds its premise and the day's extras)
   });
 }
-// The switches' state from settings: Sound is "Mute all sound" turned round,
-// Music is on while the music volume is above 0; `zoom` is the camera's step.
-// null (no switches) without a settings store.
-export function pauseSoundOf(settings) {
-  if (typeof settings?.get !== 'function') return null;
-  return { sound: !settings.get('muted'), music: settings.get('musicVolume') > 0, zoom: settings.get('cameraZoom') };
-}
-export const PAUSE_SOUND_ID = 'pause-sound';
-export const PAUSE_MUSIC_ID = 'pause-music';
-// The View chips: one button a step, close to far (camzoom.js ZOOM_STEPS).
-export const VIEW_WORDS = Object.freeze(['Close', 'Middle', 'Far', 'Farther']);
-export const PAUSE_VIEW_CLASS = 'pause-view-chip';
-function pauseSoundHtml(sound, view) {
-  return `
-      <div class="pause-sound">${settingsSwitchHtml(PAUSE_SOUND_ID, !!sound.sound, '🔊 Sound')}${settingsSwitchHtml(PAUSE_MUSIC_ID, !!sound.music, '🎵 Music')}</div>${view ? pauseViewHtml(view) : ''}`;
-}
-function pauseViewHtml({ step, max }) {
-  const chips = VIEW_WORDS.map((w, i) => `<button type="button" class="${PAUSE_VIEW_CLASS}" data-view-step="${i}" aria-pressed="${i === step}"${i > max ? ' disabled' : ''}>${w}</button>`).join('');
-  return `
-      <div class="pause-view" role="group" aria-label="View"><span class="pause-view-label">👀 View</span><div class="pause-view-chips">${chips}</div></div>`;
-}
+export { pauseSoundOf, PAUSE_SOUND_ID, PAUSE_MUSIC_ID, VIEW_WORDS, PAUSE_VIEW_CLASS } from './pausebits.js';
 export function pauseCardHtml({ welcome, touch, portrait = null, mode = 'ready', skip = false, oneLine = false, sound = null, view = null, room = false, note = null, back = null, story = false, extras = null, premise = null, extrasLabel = '' }) {
   // TV mode with the pad as the input: the pad's words, with button pictures (src/tv/padwords.js).
   const pad = (id) => (tvState.input === 'pad' ? tvState.padLine?.(id) : null);
@@ -305,9 +278,7 @@ export function pauseCardHtml({ welcome, touch, portrait = null, mode = 'ready',
     ${portrait ? `<img class="screen-cat" src="${escapeHtml(portrait)}" alt="">` : ''}
     <div class="screen-body"><h1 id="pause-title">${CARD_TITLE[mode] ?? CARD_TITLE.ready}</h1>
     ${welcome ? `<p class="home-welcome">${escapeHtml(tvState.on && mode === 'back' ? welcome.replace(/^Welcome back!\s*/, '') : welcome)}</p>` : ''}${note ? `
-    <p class="pause-note" role="status">${escapeHtml(note)}</p>` : ''}
-    ${premise && (mode === 'ready' || mode === 'back') ? `<p class="pause-premise">${escapeHtml(premise)}</p>` : ''}${extras ? `
-    <div class="pause-extras"><p class="pause-extras-head">${escapeHtml(extrasLabel)}</p>${extras.map((g) => `<div class="goal${g.done ? ' done' : ''}">${g.done ? '✓' : '○'} ${escapeHtml(g.text)}${g.target > 1 ? ` — ${Math.min(g.progress, g.target)}/${g.target}` : ''}</div>`).join('')}</div>` : ''}
+    <p class="pause-note" role="status">${escapeHtml(note)}</p>` : ''}${jobPauseHtml({ mode, premise, extras, extrasLabel })}
     <div class="screen-actions">
       <button id="btn-resume" class="primary">${(go && padHtml(go)) || resumeLabel(mode, touch)}</button>${sound && mode !== 'ready' ? pauseSoundHtml(sound, view) : ''}
       ${back ? `<button id="btn-back" class="secondary">${escapeHtml(phrase('walk.back', back))}</button>` : ''}${story ? '<button id="btn-story" class="secondary">Story so far</button>' : ''}<button id="btn-end" class="secondary">Head home</button>${skip ? `
@@ -677,18 +648,7 @@ export function createWalkLifecycle({
     decorLoad ??= import('../world/holidayfinds.js').then((m) => { m.bind(DECOR_THREE); decorMod = m; }, () => { decorLoad = null; });
     return decorLoad;
   }
-  // Place jobs (src/jobs/, a lazy chunk): fetched beside the place's own when ?jobs=1 and this walk gets a job (jobsApply). A failed fetch never stops the walk: it goes without a job.
-  let jobsMod = null;
-  // The parts of three.js the jobs chunk draws with (handed in, not imported there; the whole namespace must not be passed or the bundler keeps all of three).
-  const JOB_THREE = { BufferAttribute: THREE.BufferAttribute, BufferGeometry: THREE.BufferGeometry, CanvasTexture: THREE.CanvasTexture, Color: THREE.Color, DoubleSide: THREE.DoubleSide, Group: THREE.Group, Mesh: THREE.Mesh, MeshBasicMaterial: THREE.MeshBasicMaterial, NormalBlending: THREE.NormalBlending, Points: THREE.Points, PointsMaterial: THREE.PointsMaterial, SRGBColorSpace: THREE.SRGBColorSpace, Sphere: THREE.Sphere, Vector3: THREE.Vector3 };
-  let jobsLoad = null;
-  function loadJobs(areaId, inRoom) {
-    if (!jobsOn() || jobsMod) return null;
-    const plan = lessonFor(progression.state, { areaId, room: inRoom, resume: null, hasCamp: !!campLayout(areaId) });
-    if (!jobsApply({ areaId, isDen: areaId === 'den', lesson: plan, roomCaps: inRoom && roomJobsAgreed(areaId, getPendingRoom()?.roster, pid, growOn()), reefStep: progression.state.reef?.step ?? 0, roomSeed: inRoom ? 0 : undefined })) return null;
-    jobsLoad ??= import('../jobs/index.js').then((m) => { m.useJobTools({ THREE: JOB_THREE, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone }); jobsMod = m; }, (err) => { jobsLoad = null; note('area', err); });
-    return jobsLoad;
-  }
+  const jobs = createWalkJobs({ THREE, progression, pid, getPendingRoom, note }); // place jobs (src/jobs/, a lazy chunk), beside the place's own
   // Every startWalk counts itself, so a walk-on's moment can tell whether a
   // walk began some other way while it showed.
   let walksStarted = 0;
@@ -701,8 +661,7 @@ export function createWalkLifecycle({
     // (and perhaps another joined), or one joined, during the wait drops it.
     const roomAtCall = getPendingRoom();
     if (waiting !== null) return Promise.resolve('busy');
-    const decorP = loadHolidayDecor();
-    const jobsP = loadJobs(areaId, inRoom);
+    const decorP = loadHolidayDecor(), jobsP = jobs.load(areaId, inRoom);
     if (areas.loaded(areaId) && !decorP && !jobsP) {
       startWalk(opts);
       failures = 0;
@@ -1944,9 +1903,7 @@ export function createWalkLifecycle({
     // to move its birds, how many walks she has had there, the log and progression its finds are noted with,
     // her view heading (the tower view turns it), and the Old House's yarn toy.
     // The Market's takes the pack's people factory (its street musician) and its rung's near distance.
-    // Place jobs: which job this walk gets, decided before the area's life (the Reef's errand stays quiet on a job walk). The lesson is the real one here.
-    const jobPick = jobsMod && jobsApply({ areaId, isDen, lesson, roomCaps: roomSeed !== undefined && roomJobsAgreed(areaId, roomAtStart?.roster, pid, growOn()), reefStep: state.reef?.step ?? 0, roomSeed })
-      ? jobsMod.planJob(areaId, { roomSeed, visits: state.walks[areaId] ?? 0, last: state.jobs?.last?.[areaId], resumeId: resume?.job?.id, can: (n) => (n === 'grow' ? growOn() : true) }) : null;
+    const jobPick = jobs.pick({ areaId, isDen, lesson, roomSeed, roster: roomAtStart?.roster, state, resume }); // place jobs: before the area's life
     const lifeViewYaw = { get: () => player.viewYaw(), set: (v) => player.setViewYaw(v) };
     const areaLife = areaData.life?.({ jobActive: !!jobPick, scene, sun, fill, ground, reducedMotion, audio, weather, dusk: eveningLook, critters, visits: state.walks[areaId] ?? 0, holidayDecor: settings.get('holidayDecor'), player, log, toy, progression, tier, roomSeed, viewYaw: lifeViewYaw, sendEvent: areaLifeSender(getSession, areaId), people: createPeopleKit, lodNear: () => lodNearFor?.(qualityAdapter.status?.rung) }) ?? NO_AREA_LIFE;
     if (areaLife.musician) decals.follow(areaLife.musician.group); // the Market's street musician, a contact shadow like the stallholders'
@@ -2117,11 +2074,8 @@ export function createWalkLifecycle({
       stretchTime: 0,
       sniffTime: 0,
     });
-    session.jobsMod = jobsMod; // Task 10 calls startJob from it when jobsApply says so; null without the flag
     setSession(session);
-    // The walk's place job (src/jobs/live.js): one per walk, torn down in freeWalk. No text until its finish. A saved job the pick would not deal now (recipes changed, another day) is ignored: a fresh job.
-    session.job = jobPick ? jobsMod.startJob({ session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), recipe: jobPick, cardShowedPremise: !getIsTouch(), saved: resume?.job && resume.job.id === jobPick.id ? resume.job : null, split: location.search.includes('split=1'), roomSeed, note }) : null;
-    if (jobPick && !session.job) areaLife.restoreErrand?.(); // the job could not start: the Reef's errand of the day is back, as on any walk with no job
+    session.jobsMod = jobs.mod; session.job = jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), cardShowedPremise: !getIsTouch(), split: location.search.includes('split=1'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
     // The birthday Gathering, now that the walk's fx and HUD are here. A
     // birthday visit to a Pines she has not opened is not counted as a Pines
     // walk (endWalk), so her progress stays as it was.
@@ -2708,8 +2662,7 @@ export function createWalkLifecycle({
           session.find.dispose();
           session.find = NO_FIND;
         }
-        // Place jobs: the same rule. A member without the capability (an older build joining mid-walk) ends the job: it never shows for one child only.
-        if (session.job && !roomJobsAgreed(areaId, roster, session.playerId, growOn())) { session.job.dispose(); session.job = null; }
+        jobs.roomCheck(session, areaId, roster); // place jobs: the same rule
         const firstSync = rosterSeen === null;
         rosterSeen ??= new Set();
         for (const p of roster) {
@@ -3082,8 +3035,7 @@ export function createWalkLifecycle({
     session.duskLawn.dispose();
     // Hands the sun and fill back and takes the area's birds out, before the
     // traversal below. Every way a walk ends comes through here.
-    session.job?.dispose(); // before the traversal: its sparkle, watcher and actors are scene children
-    session.areaLife.dispose();
+    session.job?.dispose(); session.areaLife.dispose(); // (the job first: its sparkle, watcher and actors are scene children)
     // Water frees the normal and roughness maps the traversal below cannot
     // reach (it only looks at `m.map`); wind puts every swayed object back on
     // the rotation — and under the parent — it had before it was registered.

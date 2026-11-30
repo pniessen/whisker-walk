@@ -434,9 +434,7 @@ export function createInteractions({
     } else if (name === 'camera') {
       doCameraToggle();
     } else if (name === 'interact') {
-      // the pad's X with nothing to do, during a place job: the job's quiet ask (same as the E-key sniff, no words)
-      if (!session.prompt && session.job?.active) keySniff(session, () => {});
-      else handleInteract(session);
+      if (!session.prompt && session.job?.active) keySniff(session, () => {}); else handleInteract(session); // the pad's X with nothing to do, during a place job: the job's quiet ask (as the E-key sniff, no words)
     } else if (name === 'tapWorld') {
       if (session.cameraMode) snapPhoto(session);
     }
@@ -1314,8 +1312,7 @@ export function createInteractions({
     // pier, the Docks bridges; ruling R42): a drop is placed at ground height,
     // under the boards, where it cannot be seen. The cat just keeps holding it.
     if (!s.prompt && carry?.mouth.held && !carry.mouth.held.treat && !s.perched && !player.inWater && !overDeck(s)) {
-      s.prompt = { kind: 'drop' };
-      setPrompt(carry.mouth.held.job && !carry.mouth.held.label ? JOB_WORDS.goat.putPrompt() : `E — put the ${carry.mouth.held.label ?? carryLabel(carry.mouth.held.kind)} down`);
+      s.prompt = { kind: 'drop' }; setPrompt(carry.mouth.held.job && !carry.mouth.held.label ? JOB_WORDS.goat.putPrompt() : `E — put the ${carry.mouth.held.label ?? carryLabel(carry.mouth.held.kind)} down`);
     }
     if (!s.prompt) setPrompt(null);
 
@@ -1747,8 +1744,7 @@ export function createInteractions({
   function tickCarryRain(s, dt) {
     const carry = s.carry;
     if (!carry?.mouth.held) return;
-    if (s.perched || player.inWater || overDeck(s) || s.traversal?.busy) return;
-    if (carry.mouth.held.job && s.job?.active) return; // a place job's item stays in her mouth in the rain: no slip, no toast between a job's premise and its finish
+    if (s.perched || player.inWater || overDeck(s) || s.traversal?.busy || (carry.mouth.held.job && s.job?.active)) return; // (a place job's item stays in her mouth in the rain: no slip between its premise and its finish)
     const raining = s.weather?.isRaining?.() === true;
     if (!tickRain(carry.mouth, dt, raining)) return;
     const released = putDownCarried(s, { kick: false });
