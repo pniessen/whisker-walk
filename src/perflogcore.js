@@ -89,6 +89,9 @@ export function cleanRow(raw) {
   row.lowPower = raw.lowPower === true;
   row.draws = num(raw.draws, 0, 1e6, 0);
   row.triangles = num(raw.triangles, 0, 1e9, 0);
+  row.cpuMs = num(raw.cpuMs, 0, 1000, 1);
+  row.cpuP95Ms = num(raw.cpuP95Ms, 0, 1000, 1);
+  row.drawMs = num(raw.drawMs, 0, 1000, 1);
   return row;
 }
 
@@ -119,6 +122,7 @@ export function clearRows(storage) {
 export const CSV_COLUMNS = Object.freeze([
   'time', 'kind', 'device', 'place', 'rung', 'tier', 'medianMs', 'p95Ms', 'slowShare', 'frames',
   'thermal', 'lowPower', 'draws', 'triangles', 'memoryGB', 'app', 'firstFrameS', 'firstWalkS', 'build',
+  'cpuMs', 'cpuP95Ms', 'drawMs', // added last so older columns keep their places
 ]);
 
 export function toCsv(rows) {
@@ -154,6 +158,8 @@ export function summarize(rows) {
     const rungs = new Map();
     for (const r of list) rungs.set(r.rung, (rungs.get(r.rung) ?? 0) + w(r));
     const rung = [...rungs.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    const timed = list.filter((r) => typeof r.cpuMs === 'number'); // rows from before the cpu column have none
+    const drawn = list.filter((r) => typeof r.drawMs === 'number');
     out.push({
       place,
       windows: list.length,
@@ -162,6 +168,8 @@ export function summarize(rows) {
       slowShare: Math.round(list.reduce((n, r) => n + (r.slowShare ?? 0) * w(r), 0) / total * 1000) / 1000,
       lowShare: Math.round(list.filter((r) => (r.rung ?? 0) >= LOW_RUNG_FROM).reduce((n, r) => n + w(r), 0) / total * 1000) / 1000,
       rung,
+      cpuMs: timed.length ? Math.round(median(timed.map((r) => r.cpuMs)) * 10) / 10 : null,
+      drawMs: drawn.length ? Math.round(median(drawn.map((r) => r.drawMs)) * 10) / 10 : null,
     });
   }
   return out.sort((a, b) => a.place.localeCompare(b.place));
@@ -171,5 +179,6 @@ export function summarize(rows) {
 export function summaryLines(rows, wordFor = (s) => s) {
   const list = summarize(rows);
   if (!list.length) return [wordFor('Nothing recorded yet. Play a walk and look again.')];
-  return list.map((s) => `${s.place}: ${s.medianMs} ms usual, ${s.p95Ms} ms at its worst, setting ${s.rung}, ${Math.round(s.slowShare * 100)}% slow`);
+  const cpu = (s) => (s.cpuMs === null ? '' : `, cpu ${s.cpuMs} ms${s.drawMs === null ? '' : ` (draw ${s.drawMs})`}`);
+  return list.map((s) => `${s.place}: ${s.medianMs} ms usual, ${s.p95Ms} ms at its worst, setting ${s.rung}, ${Math.round(s.slowShare * 100)}% slow${cpu(s)}`);
 }

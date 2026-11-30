@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { memoryStorage } from './helpers/storage.js';
 import {
-  createGapTally, cleanRow, addRow, loadRows, saveRows, summarize, toCsv, CSV_COLUMNS, PERF_KEY, PERF_CAPACITY, minuteStamp,
+  createGapTally, cleanRow, addRow, loadRows, saveRows, summarize, summaryLines, toCsv, CSV_COLUMNS, PERF_KEY, PERF_CAPACITY, minuteStamp,
 } from '../src/perflogcore.js';
 import { startPerfLog } from '../src/perflog.js';
 import { classify } from '../src/savekeys.js';
@@ -73,6 +73,38 @@ describe('sampler', () => {
     expect(walks.length).toBeGreaterThanOrEqual(1);
     expect(walks[0]).toMatchObject({ place: 'river', rung: 3, tier: 'low', thermal: 'fair', lowPower: true });
     expect(walks[0].medianMs).toBeGreaterThan(30);
+  });
+  it('times each frame on the main thread: the whole work (cpu) and the draw call inside it', () => {
+    const st = memoryStorage();
+    let t = 0;
+    const log = startPerfLog({ storage: st, now: () => 1e12 + t });
+    const session = { areaId: 'river', scene: {} };
+    for (let i = 0; i < 1000; i++) {
+      t += 48.5;
+      log.frame(t, session);
+      log.end(t + 21.2, t + 12.1); // 21.2 ms of work, the last 9.1 of it in the draw
+    }
+    const w = loadRows(st).find((r) => r.kind === 'walk');
+    expect(w.medianMs).toBeGreaterThan(48);
+    expect(w.cpuMs).toBe(21.5); // 1 ms bins, the bin's middle
+    expect(w.cpuP95Ms).toBe(21.5);
+    expect(w.drawMs).toBe(9.5);
+    expect(summaryLines([w])[0]).toContain('cpu 21.5 ms (draw 9.5)');
+    expect(toCsv([w]).split('\n')[0].split(',').slice(-3)).toEqual(['cpuMs', 'cpuP95Ms', 'drawMs']);
+  });
+  it('a frame with no end() times (older callers, a frame that threw) leaves cpu empty, not zero', () => {
+    const st = memoryStorage();
+    let t = 0;
+    const log = startPerfLog({ storage: st, now: () => 1e12 + t });
+    for (let i = 0; i < 2500; i++) { t += 16.7; log.frame(t, { areaId: 'farm' }); log.end(); }
+    const w = loadRows(st).find((r) => r.kind === 'walk');
+    expect(w.cpuMs).toBeNull();
+    expect(w.drawMs).toBeNull();
+    expect(summaryLines([w])[0]).not.toContain('cpu');
+  });
+  it('old rows without the new fields still load and summarise', () => {
+    const s = summarize([cleanRow(walk())]);
+    expect(s[0]).toMatchObject({ place: 'river', cpuMs: null, drawMs: null });
   });
   it('the row never holds anything outside the known fields', () => {
     const st = memoryStorage();
