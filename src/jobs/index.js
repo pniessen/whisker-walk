@@ -25,7 +25,7 @@ export function devRecipe(search) {
 }
 
 // Which job this walk gets (or null): the pick for a place, filtered by what each recipe needs. `can(need)` says whether a need ('grow', ...) is met.
-export function planJob(areaId, { roomSeed, visits, last, resumeId, can = () => true, search = globalThis.location?.search } = {}) {
+export function planJob(areaId, /** @type {{ roomSeed?: number, visits?: number, last?: string, resumeId?: string, can?: (need: string) => boolean, search?: string }} */ { roomSeed, visits, last, resumeId, can = () => true, search = globalThis.location?.search } = {}) {
   const dev = devRecipe(search);
   if (dev) return dev;
   const ok = (j) => (j.needs ?? []).every((n) => can(n));

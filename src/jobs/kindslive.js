@@ -321,7 +321,7 @@ const repeat = {
       if (r.t >= REPEAT.DIM) { r.phase = 'show'; r.j = 0; r.t = 0; r.lit = null; }
     } else {
       if (r.pressLit > 0) { r.pressLit -= dt; if (r.pressLit <= 0) dim(); }
-      let near = -1, nd = REPEAT.TOUCH;
+      /** @type {number} */ let nd = REPEAT.TOUCH; let near = -1;
       r.points.forEach((p, n) => { const d = dist(c, p); if (d <= nd) { nd = d; near = n; } });
       if (near < 0) { r.latch = -1; r.dwell = 0; }
       else if (near !== r.latch) {

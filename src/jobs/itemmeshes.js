@@ -60,7 +60,7 @@ export function prismGeo(sides, r, h) {
   return geometry(pos, index);
 }
 
-function part(group, geo, color, { at = [0, 0, 0], rot = [0, 0, 0], opacity = 1 } = {}) {
+function part(group, geo, color, /** @type {{ at?: [number, number, number], rot?: [number, number, number], opacity?: number }} */ { at = [0, 0, 0], rot = [0, 0, 0], opacity = 1 } = {}) {
   const mat = litMaterial(color, opacity < 1 ? { transparent: true, opacity } : {});
   const m = new THREE.Mesh(geo, mat);
   m.position.set(...at);

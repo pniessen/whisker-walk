@@ -77,7 +77,7 @@ function attach(ctx, group) {
 }
 
 // ---- the cat ----------------------------------------------------------------------
-export function createCatActor(ctx, { breed = 'tabby', coat, scale = 1, at, yaw = 0, name, scars } = {}) {
+export function createCatActor(ctx, /** @type {{ breed?: string, coat?: object, scale?: number, at?: { x?: number, y?: number, z?: number }, yaw?: number, name?: string, scars?: unknown }} */ { breed = 'tabby', coat, scale = 1, at, yaw = 0, name, scars } = {}) {
   const opts = { simple: true };
   if (coat && typeof coat === 'object') opts.style = coat;
   if (Array.isArray(scars) && scars.length) opts.scars = scars; // scars.js render entries ({ site, stage, side }): a nicked ear, a scratched brow
@@ -132,7 +132,7 @@ export function createCatActor(ctx, { breed = 'tabby', coat, scale = 1, at, yaw 
 
 // ---- the person ---------------------------------------------------------------------
 let _look = null; // made on first use: THREE is injected after this module loads (a top-level `new THREE.Vector3()` throws when the walk imports the chunk)
-export function createPersonActor(ctx, { kind = 'adult', at, yaw = 0, scale = 1 } = {}) {
+export function createPersonActor(ctx, /** @type {{ kind?: string, at?: { x?: number, y?: number, z?: number }, yaw?: number, scale?: number }} */ { kind = 'adult', at, yaw = 0, scale = 1 } = {}) {
   const crowd = typeof ctx?.people === 'function' ? (ctx.people = ctx.people()) : ctx?.people;
   if (!crowd?.buildSpot) throw new Error('createPersonActor needs ctx.people (the people factory)');
   const x = at?.x ?? 0, z = at?.z ?? 0;
@@ -200,7 +200,7 @@ export function createPersonActor(ctx, { kind = 'adult', at, yaw = 0, scale = 1 
 
 // ---- the critter ----------------------------------------------------------------------
 const CRITTER_VOICE = { seagull: 'gull', bird: 'gull', duck: 'gull', mouse: 'squeak', rat: 'squeak', squirrel: 'squeak', rabbit: 'squeak' };
-export function createCritterActor(ctx, { type = 'mouse', at, yaw = 0 } = {}) {
+export function createCritterActor(ctx, /** @type {{ type?: string, at?: { x?: number, y?: number, z?: number }, yaw?: number }} */ { type = 'mouse', at, yaw = 0 } = {}) {
   const group = buildCritter(type, { x: at?.x ?? 0, z: at?.z ?? 0 });
   group.rotation.y = yaw;
   group.name = `critter-${type}`;

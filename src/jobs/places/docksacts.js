@@ -35,7 +35,7 @@ const itemOf = (k, id) => k.session?.carry?.items?.list?.find?.((it) => it.id ==
 //   mode 'shy' (a hole's rat): pops its head out now and then with a squeak while the cat is within a few metres, and dives into its hole when she is close.
 //   mode 'peek' (the key rat in its hole): the same, but it never dives: it waits at the hole with the key glinting.
 //   any other mode: a plain rat the movers drive.
-const IN_MOUTH = [0, 0.09, -0.2]; // the key, in the rat group's own frame: at the snout
+/** @type {[number, number, number]} */ const IN_MOUTH = [0, 0.09, -0.2]; // the key, in the rat group's own frame: at the snout
 function makeRat(actorCtx, opts, k) {
   const base = createCritterActor(actorCtx, { type: 'rat', at: opts.at, yaw: opts.yaw ?? 0 });
   base.group.scale.setScalar(opts.scale ?? 2);

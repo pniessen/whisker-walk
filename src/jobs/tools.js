@@ -2,22 +2,22 @@
 // imports makes the bundler split the start-up code into extra files (see src/catmerge.js). walk.js (and the tests' setup) call useJobTools once.
 import { LINES } from './jobwords.js';
 
-let T = null;
+/** @type {Record<string, Function> & { THREE?: Record<string, unknown> }} */ let T = {}; // (loose on purpose: the tools are whatever walk.js hands in)
 export function useJobTools(t) {
   T = t;
   t.addPhrases(LINES); // the job's own lines join the phrase table
 }
-export function clearJobTools() { T = null; } // for a test of a walk that never injected them
+export function clearJobTools() { T = {}; } // for a test of a walk that never injected them
 // Written so the phrase-table guard (which looks for literal phrase('id') calls) does not mistake the wrapper for a call.
-export const phrase = (...a) => T['phrase'](...a);
+export const phrase = (/** @type {unknown[]} */ ...a) => T['phrase'](...a);
 // three.js itself comes in the same way (a lazy chunk that imports it splits the bundler's three chunk in two).
-export const THREE = new Proxy({}, { get: (_t, k) => T.THREE[k] });
-export const buildCat = (...a) => T.buildCat(...a);
-export const animateCat = (...a) => T.animateCat(...a);
-export const aimHead = (...a) => T.aimHead(...a);
-export const buildCritter = (...a) => T.buildCritter(...a);
-export const litMaterial = (...a) => T.litMaterial(...a);
-export const recordJobDone = (...a) => T.recordJobDone(...a);
+export const THREE = /** @type {typeof import('three')} */ (new Proxy({}, { get: (_t, k) => (T.THREE || {})[/** @type {string} */ (k)] }));
+export const buildCat = (/** @type {unknown[]} */ ...a) => T.buildCat(...a);
+export const animateCat = (/** @type {unknown[]} */ ...a) => T.animateCat(...a);
+export const aimHead = (/** @type {unknown[]} */ ...a) => T.aimHead(...a);
+export const buildCritter = (/** @type {unknown[]} */ ...a) => T.buildCritter(...a);
+export const litMaterial = (/** @type {unknown[]} */ ...a) => T.litMaterial(...a);
+export const recordJobDone = (/** @type {unknown[]} */ ...a) => T.recordJobDone(...a);
 
 // A copy of src/rng.js's mulberry32 (same numbers), so the chunk does not import it.
 export function mulberry32(seed) {

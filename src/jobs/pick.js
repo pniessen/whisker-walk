@@ -22,7 +22,7 @@ const pickOf = (a, b, salt, n) => {
 };
 
 // pickJob(recipes, { roomSeed, visits, last, can }) -> recipe | null. `can(job)` filters (e.g. by job.needs); `last` is the id done on this device's previous walk here.
-export function pickJob(recipes, { roomSeed, visits = 0, last, can = () => true } = {}) {
+export function pickJob(recipes, /** @type {{ roomSeed?: number, visits?: number, last?: string, can?: (job: object) => boolean }} */ { roomSeed, visits = 0, last, can = () => true } = {}) {
   const ok = (Array.isArray(recipes) ? recipes : []).filter((j) => can(j));
   if (ok.length === 0) return null;
   const [a, b] = keyOf(roomSeed, visits);

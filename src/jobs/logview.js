@@ -58,7 +58,7 @@ async function defaultTitle() {
   } catch { return (id) => id; }
 }
 
-export async function showJobLog(el, { storage, title } = {}) {
+export async function showJobLog(el, /** @type {{ storage?: Storage, title?: Parameters<typeof renderJobLog>[2] }} */ { storage, title } = {}) {
   try {
     const entries = createJobLog(storage).entries();
     if (!summarize(entries).length) { el.textContent = ''; return; }

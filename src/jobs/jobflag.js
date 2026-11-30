@@ -16,10 +16,10 @@ export const JOB_PLACES = ['docks', 'reef', 'woods'];
 
 // Pilot rules: a pilot place, never the den, not during an unfinished guided lesson, the Reef only once Marlo's story is done (step 7),
 // and in a room only when every member advertises the jobs capability (roomCaps).
-export function jobsApply({ areaId, isDen, lesson, roomCaps = false, reefStep = 0, roomSeed } = {}) {
+export function jobsApply(/** @type {{ areaId?: string, isDen?: boolean, lesson?: unknown, roomCaps?: boolean, reefStep?: number, roomSeed?: number }} */ { areaId, isDen, lesson, roomCaps = false, reefStep = 0, roomSeed } = {}) {
   if (!jobsOn() || isDen || !JOB_PLACES.includes(areaId)) return false;
   // (in a room the guided lesson never blocks: whether a member is mid-lesson is not the same on every device, and the job must be there for all or none)
-  if (roomSeed === undefined && lesson && !lesson.finished) return false;
+  if (roomSeed === undefined && lesson && !(/** @type {{ finished?: boolean }} */ (lesson)).finished) return false;
   if (areaId === 'reef' && !(reefStep >= REEF_STEP_DONE)) return false;
   if (roomSeed !== undefined && roomCaps !== true) return false;
   return true;

@@ -17,9 +17,9 @@ import { DEN, MOUTH, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, 
 const LOCAL_ORIGIN = [0, 0, 0];
 const LOCAL_FLASH = [0, 0.2, 0.25];
 const LOCAL_ARM_Y = 0;
-const LOCAL_AURA = [0, 0.2, 0];
+/** @type {[number, number, number]} */ const LOCAL_AURA = [0, 0.2, 0];
 const LOCAL_TOWER = [0, 1.8, 0.3];
-const LOCAL_INK = [0, 0.1, 0.4];
+/** @type {[number, number, number]} */ const LOCAL_INK = [0, 0.1, 0.4];
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const yawFace = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the adopted objects face -z
