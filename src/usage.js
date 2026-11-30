@@ -90,5 +90,6 @@ export function usageHtml(usage, { visits = 0, walks = 0 } = {}) {
             <tbody>${rows}
             </tbody>
           </table>
+          <div class="hb-joblog" id="hb-joblog"></div>
         </details>`;
 }

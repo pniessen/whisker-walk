@@ -2785,6 +2785,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   });
 
   root.addEventListener('focusout', (e) => { dressing?.onFocusOut?.(e, render); });
+  root.addEventListener('toggle', (e) => { if (e.target.id === 'hb-usage' && e.target.open) import('../jobs/logview.js').then((m) => m.showJobLog(e.target.querySelector('#hb-joblog'))).catch(() => {}); }, true); // the job log, grown-ups only
 
   // Enter starts the walk from home (Launch A), when nothing else would take
   // it: no sheet, no card over home, not the builder, and no control has
