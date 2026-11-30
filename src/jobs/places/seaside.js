@@ -69,7 +69,7 @@ const FLAG = Object.freeze({
     { // 4. the flag in her mouth, back along the pier and up the beach to the mound; the boy jumps and waves
       kind: 'carry', item: 'seaside-flag', itemKind: 'flag', itemAt: at2(HUNT[0]), autoDrop: true, where: { x: DELIVER.x, z: DELIVER.z, r: DELIVER.r },
       handoff: { sight: 'The gull drops the flag on the deck and flaps away over the sea; the boy at the pier\'s landward end jumps up and down and waves', at: at2(KID_WAVE), sound: 'call', actor: { who: 'kid', act: 'call' } },
-      beacon: { sight: 'a sparkle on the flag lying on the deck, and the boy waving to her, pale rings spreading from him; once she has the flag he trots back up the beach to his sand mound, waiting when she falls back', at: { x: HUNT[0].x, y: DECK_Y + 0.3, z: HUNT[0].z }, actor: { who: 'kid', act: 'call' } },
+      beacon: { sight: 'a sparkle on the flag lying on the deck, and the boy waving to her, pale rings spreading from him; once she has the flag he trots back up the beach to his sand mound, waiting when she falls back', at: { x: HUNT[0].x, y: DECK_Y + 0.3, z: HUNT[0].z }, sound: 'call', soundAt: at2(KID_WAVE), actor: { who: 'kid', act: 'call' } }, // (his call sounds from where he stands, the pier's landward end, not from the flag)
       notice: { x: CASTLE.x, y: 0.6, z: CASTLE.z }, state: 'the flag is back at the sand castle', stamp: '🚩',
       kidSays: 'The flag is on the pier, and the boy is waving! I pick it up and follow him back to his sand castle.',
       fx: ['seaside-crates', 'seaside-drop', 'callring'],

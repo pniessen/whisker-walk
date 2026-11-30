@@ -10,7 +10,7 @@ import { registerActor } from '../kindslive.js';
 import { registerEnding } from '../live.js';
 import { createAdoptActor, createCatActor } from '../actors.js';
 import { THREE } from '../tools.js';
-import { ROUTE_STAIR, ROUTE_UP, ROUTE_DOWN, ROUTE_LEAD, MOCHI_REST, DELIVER, routeTarget } from './housedata.js';
+import { ROUTE_STAIR, ROUTE_UP, ROUTE_DOWN, ROUTE_LEAD, MOCHI_REST, DELIVER, DOG_AT, routeTarget } from './housedata.js';
 
 const ROUTES = { stair: ROUTE_STAIR, up: ROUTE_UP, down: ROUTE_DOWN };
 const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
@@ -121,10 +121,16 @@ function makeDog(actorCtx, opts, k) {
 function makeWard(actorCtx, opts, k) {
   const base = k?.cast?.actors?.get(opts.of);
   if (!base) return null;
+  let next = 0; // the soft tail thump while he watches the way (flags.dog.look at its top), none the moment he looks away
   return {
     group: base.group, voice: 'call',
     lookAt: (q) => base.lookAt?.(q), faceTo: () => {}, walkTo: () => {}, sit: () => {}, call: () => base.call?.(), act: (a) => base.act?.(a),
-    update() {}, dispose() { base.lookAt?.(null); }, // the step is over: he goes back to sleep
+    update(dt) {
+      if ((k?.session?.areaData?.jobFlags?.dog?.look ?? 0) < 0.9) { next = 0; return; }
+      next -= dt;
+      if (next <= 0) { next = 1.1; k?.cues?.play('thump', { x: DOG_AT.x, z: DOG_AT.z }, { loop: false, volume: 0.6 }); }
+    },
+    dispose() { base.lookAt?.(null); }, // the step is over: he goes back to sleep
   };
 }
 

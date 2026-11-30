@@ -282,6 +282,175 @@ Yes, with a short watch list. No step is a certain dead end: every step has a so
 
 Watch these steps live, in this order: (1) docks-sardine:3 (does the child climb or stay on the ground; time how long before the help ladder fires), (2) reef-camera:2 (does the child ever find the lilac glass unaided), (3) docks-kitten:2 and :3 (does the child pick up the kitten at the crate foot, and carry rather than drop it), (4) woods-border:3 (do they find both posts), (5) woods-kitten:3 (does the kitten follow and does the child walk it home). Also note whether children take the verb steps (sneak, stalk, follow) slowly of their own accord or rush and trip the flee behaviour. If a child stalls more than about a minute at any of these without the help ladder making progress, the two fixes above are the first changes to make.
 
+## Wave 1 — new areas (2026-11-30)
+
+Five areas, one job each, four steps each. Blind players saw only the premise, one picture and one sound line per step. Answers number steps 0..3; manifests number 1..4; matched by order. Pictures were not reopened: no answer was borderline enough to need them.
+
+### Neighborhood (neighborhood-seed)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| neighborhood-seed | 0 listen | Trot down the road to the squirrel and feeder | PASS | Right target and place |
+| neighborhood-seed | 1 follow | Sneak left after the squirrel, keep close | PASS | Follows, close, no rushing |
+| neighborhood-seed | 2 reach | Walk up the road, grab a seed, go to the tall sign where the scolding is | PARTIAL | Reads the billboard from the sound, but plans to walk, not climb the crates |
+| neighborhood-seed | 3 carry | Jump down, grab the bag, head up the street to the birds | PASS | Bag and birds both found |
+
+Fix for step 2: make the crates a staircase the squirrel uses. The squirrel hops crate to crate, pausing to chatter on each one so the child sees what it climbs. Frame the camera low so crates, billboard and squirrel are in one view. Add a thump-and-scrabble sound from the crates, panned toward them.
+
+### Park (park-picnic)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| park-picnic | 0 listen | Walk to the girl by the big tree, toward the squirrel | PASS | Girl and tree both found |
+| park-picnic | 1 reach | Walk past the bench to the big tree where the squirrel peeks | PARTIAL | Right tree, but no hop onto the bench and up |
+| park-picnic | 2 hunt | Run across the grass after the squirrel, bush to bush | PARTIAL | Right target; rushes instead of sneaking and pouncing |
+| park-picnic | 3 carry | Press E on the sandwich, take it to the girl | PASS | Pick-up and destination both right |
+
+Fix for step 1: the squirrel dangles the sandwich from the branch, and a second, smaller squirrel (a critter) hops from the bench up the limb as a demonstration. The girl turns and points at the bench, not the tree. Keep the bench and branch in one camera frame.
+
+Fix for step 2: the squirrel should stop, look back, and bolt if the cat comes at it fast, then freeze again. Add a rustle only when the cat is still. The girl should crouch low with a finger to her lips (a character act) to model sneaking.
+
+### Farm (farm-kitten)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| farm-kitten | 0 listen | Walk up the dirt path toward the red barn | PARTIAL | Follows the mew along the lane, but stops at the barn instead of the field edge |
+| farm-kitten | 1 search | Push into the wheat toward the swaying patch | PASS | Reads the sway and the mew |
+| farm-kitten | 2 carry | Press E to pick up the kitten | PASS | Prompt and kitten both seen |
+| farm-kitten | 3 carry | Follow the path past the barn corner toward the hay bales | PARTIAL | Goes to the bales, but no sign of climbing them to the loft |
+
+Fix for step 0: the barn cat trots past the barn, stops, and looks back at the child, ears toward the field. A crow or two lifts out of the wheat as she arrives. Frame the camera so the barn corner and the field edge are both visible.
+
+Fix for step 3: the barn cat jumps from bale to bale up to the loft opening and calls from the top, so the climb route is drawn by her act. A mew from above, panned to the loft. Keep the bale stair and loft in the camera frame at the hand-off.
+
+### Fair (fair-juggler)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| fair-juggler | 0 listen | Walk up the middle path to the juggler, toward the shiny pin | PASS | Juggler and pin both read |
+| fair-juggler | 1 search | Grab the sparkly pin by the candy stall, then follow the juggler | PARTIAL | Finds one pin; no sense there are two, and leaves with the juggler |
+| fair-juggler | 2 reach | Take the path to the striped tower for the gull; look at the sparkle on the way | PARTIAL | Reads the tower and gull, but not the climb inside |
+| fair-juggler | 3 carry | Slide down the slide, get the pin, carry it to the juggler | PASS | The pin and the juggler both found; the slide is a sensible reading |
+
+Fix for step 1: after the child picks up the first pin, the juggler holds up two fingers and glances toward the teacups (a character act). A second chime sounds from the teacups side only. Keep the teacups visible in the frame when the first pin is taken.
+
+Fix for step 2: the gull drops a feather down the tower stair, and a small mouse or bird (a critter) runs up the inside stair. The tower door stands open and its inside is framed with the first steps in view. A flapping-and-cry sound from the top, panned up.
+
+### Market (market-cheese)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| market-cheese | 0 listen | Chase the rolling cheese across the cobbles toward the fountain | PASS | Follows the rattle and the shouting man to the cheese |
+| market-cheese | 1 follow | Keep going toward the fountain, look around it for the cheese | PARTIAL | Right area; misses that the cheese ends at the fish stall, and does not read a walking pace |
+| market-cheese | 2 sneak | Walk over to the fish stall, check near the stray | PARTIAL | Right place; would walk in openly and be seen |
+| market-cheese | 3 carry | Press E on the cheese, carry it back to the seller | PASS | Pick-up and destination right |
+
+Fix for step 1: the cheese rolls in short stages and wobbles to a stop each time, so the child can catch up. Add a dull "bonk" from the fish stall end, panned there. The seller points at the fish stall (a character act) after the fountain bump.
+
+Fix for step 2: the stray cat sits facing the child with a visible turning head. It looks away while a gull or pigeon (a critter) lands on the other side of the stall, which shows when to move. The camera frames the crates and stall back as a shaded route.
+
+### Wave 1 summary
+
+| area | PASS | PARTIAL | FAIL |
+|---|---|---|---|
+| neighborhood | 3 | 1 | 0 |
+| park | 2 | 2 | 0 |
+| farm | 2 | 2 | 0 |
+| fair | 2 | 2 | 0 |
+| market | 2 | 2 | 0 |
+| total | 11 | 9 | 0 |
+
+No FAIL: every step led the player to the right place. The PARTIALs are the same verb problem as in the earlier rounds: climb, sneak and stalk are not read from a still, and the live game teaches them through motion. Watch these live first: park-picnic:1 and :2 (bench hop, sneak), market-cheese:2 (sneak past the stray), neighborhood-seed:2 (crate climb), farm-kitten:3 (bale climb).
+
+## Wave 2 — new areas (2026-11-30)
+
+Blind players saw only the premise, one picture and a sentence of sound per step. Pictures for house steps 1 and 4 and seaside step 4 predate the builders' Fix round 1; that is noted where it matters.
+
+### Roofs (roofs-pigeon)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| roofs-pigeon | 1 listen | Walk forward and a little left toward the white pigeon | PARTIAL | Right target and direction; no sense that the bin and shed roof are a climb |
+| roofs-pigeon | 2 follow | Jump the gap to the next roof toward the pigeon call | PASS | Roof-to-roof following read correctly; the nap pad was rightly ignored |
+| roofs-pigeon | 3 reach | Walk at the clock tower and look for a way up to the balcony | PASS | Tower, height and the cheeping above all read |
+| roofs-pigeon | 4 lead | Cross the roof toward the call, check the white figure on the way | PARTIAL | Right direction; does not read the chick as a follower to lead to the loft |
+
+Fix for step 1: the white pigeon hops onto the bin lid, then the shed roof, and looks back down at the cat (a character act), so the climb is drawn by her act. Keep the bin and shed roof in the frame.
+
+Fix for step 4: the chick visibly hops after the cat in the frame (a critter), the white pigeon flies a short hop ahead and lands facing the cat, and the loft call sounds panned from the far end of the roof. Frame the cat, the chick and the open roof beyond together.
+
+### House (house-toymouse)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| house-toymouse | 1 listen | Walk forward through the doorway toward the hallway where the kitten mews | PARTIAL | Right direction (the hall); stairs and "up" not read, the high squeak was ignored. Pre-fix picture had no Mochi in it |
+| house-toymouse | 2 reach | Follow the rug forward to the blue bedroom where the kitten is | PARTIAL | Follows the kitten, stops at the bedroom; the attic stair is not read |
+| house-toymouse | 3 carry | Walk to the sparkles near the boxes and the red figure | PASS | Toy pile reached; walking onto it picks it up |
+| house-toymouse | 4 sneak | Press E to put it down, then walk toward the kitten by the doorway | FAIL | Would drop the mouse too early and walk in without a sneak; the dog is not read and the stairs are skipped. Pre-fix picture (dog not lifted, Mochi absent); Fix round 1 drives the dog's head up as the tell and shows Mochi by the rug, which addresses it, but the new picture needs a re-test |
+| house-toymouse | 5 carry | Press E, walk to the green rug and the orange kitten by the fireplace | PASS | Target and drop both right |
+
+Fix for step 1: Mochi pauses at the foot of the stairs, looks back at the cat, then bounds up the first steps. A squeak from high up, panned up. Keep the staircase in the frame.
+
+Fix for step 2: Mochi stops at the bedroom's back door, looks up the attic stair, and mews from the top step; a squeak panned overhead. Keep the stair opening in view.
+
+Fix for step 4: the old dog lifts his chin (the tell) and lowers it while Mochi stays curled on the rug beside him. A soft "tick-tick" from the dog's tail when he is watching, silent when he looks away. Frame the dog and Mochi together, from behind the cat.
+
+### Seaside (seaside-flag)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| seaside-flag | 1 listen | Head up the boardwalk toward the pier and the gull; check the boy left | PASS | Pier and gull read, boy noted |
+| seaside-flag | 2 sneak | Walk up the pier ramp toward the gull at the far end | PARTIAL | Right place; would walk in openly, crates not read as cover |
+| seaside-flag | 3 hunt | Keep to the pier where the gull stands on the deck; ignore the nibble prompt | PARTIAL | Right place; no chase or pounce |
+| seaside-flag | 4 carry | Walk along the pier past the crate, cut back to the sand, look for the flag | FAIL | Never reads the flag on the deck or the boy waving; sounds sent the player to the beach end. Pre-fix picture: boy and a stray villager placed wrongly. Fix round 1 puts the boy at the pier's landward end, jumping and waving once the gull lets go, hides the stray villager, and the boy trots back ahead of the cat. This addresses the cause, but the re-shot picture cannot show it (the harness credits steps instantly), so it needs a live check |
+
+Fix for step 2: the gull turns its head away from the child on a regular beat, and a small crab (a critter) scuttles out from behind the crates just as it turns. The camera frames the crates as a dark strip leading to the post.
+
+Fix for step 3: the gull bolts along the deck with a flap-and-squawk sound that pans along the pier, stopping at each bolt-hole to look back. Frame the whole deck so the run is visible.
+
+Fix for step 4: the flag lies on the deck with the gull flying off, and the boy runs to the landward end waving and calling; the call sounds from the pier foot, not from the beach. Keep the boy and the flag in one frame.
+
+### Lighthouse (lighthouse-glasses)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| lighthouse-glasses | 1 listen | Head toward the mewing cat by the boat; the crab rattles in on the right | PARTIAL | Follows the cat, not the crab; picture was mostly empty so only sound carried it |
+| lighthouse-glasses | 2 follow | Walk toward the crab rattling across the sand | PASS | Crab followed |
+| lighthouse-glasses | 3 reach | Go forward and up to the rock where the red crab sits | PASS | Crab on the rock reads; the hop is implied |
+| lighthouse-glasses | 4 carry | Nothing close by; follow the cat mewing up the cliff path | PARTIAL | Follows the cat up the path but does not read the glasses to pick up |
+
+Fix for step 1: the crab scuttles across the front of the frame past the cat with a glint at its claws, and the cat turns to watch it. Rattle panned in from the crab's side, louder than the cat's mew.
+
+Fix for step 4: the crab drops the glasses with a "clink" panned from the sand patch, and the cat sits beside them, looks back at the player, then trots up the path. Frame the glasses and the cat's path in one view.
+
+### Treehouse (treehouse-kite)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| treehouse-kite | 1 listen | Run toward the treehouse with the yellow flag, where the call comes from | PARTIAL | Right general area; the girl and the stair foot are not named |
+| treehouse-kite | 2 reach | Climb the wooden staircase up toward the sound above | PASS | Stair and height both read |
+| treehouse-kite | 3 sneak | Follow the walkway to the high platform; a kite near the top right | PARTIAL | Kite and platform seen; no sneak or owl |
+| treehouse-kite | 4 carry | Press E to grab the kite | PASS | Pickup right |
+| treehouse-kite | 5 carry | Ring the bell beside me to get the child's attention | FAIL | Wrong action: the bell prompt on the walk distracted from carrying the kite down; the girl calling below was heard but not followed |
+
+Fix for step 1: the girl runs from the swings to the foot of the stair, stops, points up and jumps, and calls from there (a character act). Keep the stair foot and the girl in the frame.
+
+Fix for step 3: the owl turns its head away on a slow beat, and a leaf or a small bird (a critter) flutters past on the far side when it turns. Frame the owl and the bell tower pocket beyond it in one shot.
+
+Fix for step 5: the girl waves from the Bookshop deck and runs ahead down the walk, looking back each few steps; the kite is visibly held in the cat's mouth. Take the bell out of range of the carrying route, or frame the girl's run so she, not the bell, is the point. The girl's call sounds from below, panned ahead.
+
+### Wave 2 summary
+
+| area | PASS | PARTIAL | FAIL |
+|---|---|---|---|
+| roofs | 2 | 2 | 0 |
+| house | 2 | 2 | 1 |
+| seaside | 1 | 2 | 1 |
+| lighthouse | 2 | 2 | 0 |
+| treehouse | 2 | 2 | 1 |
+| total | 9 | 10 | 3 |
+
+Three FAILs. House:4 and seaside:4 use pre-fix pictures and Fix round 1 addresses their causes; both need a re-shoot and a live check. Treehouse:5 is a real wrong-action risk (the bell prompt), not covered by any fix round yet.
 ## Wave 3 — new areas (2026-11-30)
 
 Blind players (a 9-year-old shown only the picture, the one-line goal and a plain sentence of what is heard) graded against the keys. Stills cannot show motion, so "follow", "lead" and "sneak" steps are graded as a floor.
