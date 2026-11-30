@@ -276,7 +276,7 @@ describe('the Park job: the picnic-thief moment sits out on a job walk', () => {
 
 describe('the Park job: it is dealt, on the flag only', () => {
   it('jobsApply deals the Park with the flag on and not with it off, never in the den', () => {
-    const base = { areaId: 'park', isDen: false, lesson: null, roomCaps: false, reefStep: 0, roomSeed: undefined };
+    const base = { areaId: 'park', isDen: false, lesson: null, roomCaps: false, roomSeed: undefined };
     setJobsForced(true);
     expect(jobsApply(base)).toBe(true);
     expect(jobsApply({ ...base, isDen: true })).toBe(false);

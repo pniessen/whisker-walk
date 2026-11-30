@@ -80,4 +80,18 @@ export const LINES = Object.freeze({
   // The Treehouse Village's job (src/jobs/places/treehouse.js). No clan or series word.
   'treehouse.job.kite.premise': "The children's kite is stuck high in the treetops.",
   'treehouse.job.kite.finish': 'The kite flies again! The children wave to you.',
+  // The Greenhouse's job (src/jobs/places/greenhouse.js). No clan or series word.
+  'greenhouse.job.hat.premise': 'A little bird took the gardener\'s straw hat for a nest!',
+  'greenhouse.job.hat.finish': 'The gardener has her hat back. Thank you, cat!',
+  'jungle.job.chick.premise': 'A baby parrot fell from its nest, and the parrots are calling.',
+  'jungle.job.chick.finish': 'Back in the nest! The parrots sing a jungle song.',
+  // The Crystal Cave's job (src/jobs/places/crystal.js). No clan or series word.
+  'crystal.job.bat.premise': 'A baby bat is lost in the dark, and its mother is squeaking.',
+  'crystal.job.bat.finish': 'Mother and baby, together again. The crystals shine!',
+  // The Moon's job (src/jobs/places/moon.js). No clan or series word.
+  'moon.job.moonling.premise': 'A little moonling bounced away, and its mum is calling from the crater.',
+  'moon.job.moonling.finish': 'Home! The moonlings glow brighter, just for you.',
+  // Snowville's job (src/jobs/places/snowville.js). No clan or series word.
+  'snowville.job.ginger.premise': "The baker's gingerbread went missing, and there are crumbs in the snow.",
+  'snowville.job.ginger.finish': 'The gingerbread is back. The baker gives you a warm crumb!',
 });

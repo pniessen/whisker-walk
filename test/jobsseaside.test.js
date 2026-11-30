@@ -542,7 +542,7 @@ describe('the Seaside job: the beach\'s own boy, gull and gull-heist sit out on 
 
 describe('the Seaside job: it is dealt, on the flag only', () => {
   it('jobsApply deals the Seaside with the flag on and not with it off, never in the den', () => {
-    const base = { areaId: 'seaside', isDen: false, lesson: null, roomCaps: false, reefStep: 0, roomSeed: undefined };
+    const base = { areaId: 'seaside', isDen: false, lesson: null, roomCaps: false, roomSeed: undefined };
     setJobsForced(true);
     expect(jobsApply(base)).toBe(true);
     expect(jobsApply({ ...base, isDen: true })).toBe(false);

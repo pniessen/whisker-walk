@@ -88,8 +88,8 @@ function part(group, geo, color, /** @type {{ at?: [number, number, number], rot
 }
 
 // A fluffy round bird (a chick, a duckling, a parrot chick): a round body, a head on it, a bill, a wing each side, an optional crest. Origin at its middle.
-function fluffyBird(g, /** @type {{ body: number, wing: number, beak: number, bill: 'flat' | 'point', billSize?: number[], crest?: number }} */ { body, wing, beak, bill, billSize, crest }) {
-  g.scale.setScalar(1.8);
+function fluffyBird(g, /** @type {{ body: number, wing: number, beak: number, bill: 'flat' | 'point', billSize?: number[], crest?: number, size?: number }} */ { body, wing, beak, bill, billSize, crest, size = 1.8 }) {
+  g.scale.setScalar(size);
   part(g, prismGeo(10, 0.055, 0.07), body); // round body, y -0.035..0.035
   part(g, prismGeo(8, 0.04, 0.05), body, { at: [0.02, 0.06, 0] }); // head, y 0.035..0.085, sitting on the body
   if (bill === 'point') part(g, spindleGeo(0.03, 0.01, 0.01, 4), beak, { at: [0.06, 0.06, 0] }); // small pointed bill
@@ -130,7 +130,7 @@ const BUILDERS = {
     fluffyBird(g, { body: 0xffd83a, wing: 0xf2c52e, beak: 0xff8c1a, bill: 'flat', billSize: [0.045, 0.01, 0.04] });
   },
   parrotchick(g) {
-    fluffyBird(g, { body: 0x3bbf4a, wing: 0x2a9a3a, beak: 0xe0443a, bill: 'point', crest: 0xe0443a });
+    fluffyBird(g, { body: 0x3bbf4a, wing: 0x2a9a3a, beak: 0xe0443a, bill: 'point', crest: 0xe0443a, size: 3.6 }); // bigger than a chick (about 0.45 m): the jungle's baby parrot is a hopping character a child must spot across the grove
   },
   cheese(g) {
     g.scale.setScalar(2);
@@ -185,7 +185,7 @@ const BUILDERS = {
     }
   },
   gingerbread(g) {
-    g.scale.setScalar(1.6);
+    g.scale.setScalar(2.1); // (a child must spot it on the snow)
     part(g, boxGeo(0.1, 0.1, 0.02), 0xb8763a); // body, y -0.05..0.05
     part(g, boxGeo(0.07, 0.06, 0.02), 0xb8763a, { at: [0, 0.075, 0] }); // head, y 0.045..0.105
     for (const x of [-0.025, 0.025]) part(g, boxGeo(0.02, 0.02, 0.02), 0xb8763a, { at: [x, 0.11, 0], rot: [0, 0, Math.PI / 4] }); // ears

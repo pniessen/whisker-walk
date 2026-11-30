@@ -139,20 +139,26 @@ function makeDrips(scene, reducedMotion) {
 }
 
 // createCrystalCritters({ scene, tier, reducedMotion }) -> { counts, update(dt), dispose() }
-export function createCrystalCritters({ scene, tier = null, reducedMotion = false }) {
+export function createCrystalCritters({ scene, tier = null, reducedMotion = false, jobFlags = null }) {
   const rung = lifeTier(tier);
   const map = softDisc();
-  const bugs = makePoints(scene, 'crystal:bugs', BUG_COUNT[rung], 0.2, 0xd8ff9a, 0.9, bugPos, map);
+  // A place job (src/jobs/places/crystalacts.js) draws its first `n` glow-bugs where it says (jobFlags.bugs: on, n, size, pts[{x, y, z}]): a lit drift to follow; the other bugs go on as ever.
+  const J = jobFlags?.bugs ?? null;
+  const bugAt = J ? (i, t, out) => { if (J.on && i < J.n) { const q = J.pts[i]; out.x = q.x; out.y = q.y; out.z = q.z; out.glow = 1; return out; } return bugPos(i, t, out); } : bugPos;
+  const bugs = makePoints(scene, 'crystal:bugs', BUG_COUNT[rung], 0.2, 0xd8ff9a, 0.9, bugAt, map);
   const dust = makePoints(scene, 'crystal:dust', DUST_COUNT[rung], 0.07, 0xffe8d8, 0.5, dustPos, map);
   const drips = makeDrips(scene, reducedMotion);
   let clock = 0;
   let frozen = false;
-  const draw = () => { bugs.update(clock); dust.update(clock); drips.update(clock); };
+  let wasDriven = false;
+  const draw = () => { if (J) bugs.pts.material.size = J.on ? 0.2 * (J.size || 1) : 0.2; bugs.update(clock); dust.update(clock); drips.update(clock); };
   return {
     counts: { rung, bugs: bugs.count, dust: dust.count, drips: drips.count, draws: 3 },
     bugs, dust, drips,
     update(dt) {
-      if (reducedMotion) { if (!frozen) { frozen = true; draw(); } return; }
+      const driven = !!J?.on;
+      if (reducedMotion) { if (!frozen || driven || wasDriven) { frozen = true; draw(); } wasDriven = driven; return; } // (under reduced motion it draws only while a job drives the bugs, and once more when it lets go)
+      wasDriven = driven;
       clock += Math.max(0, Math.min(dt, 1)) || 0;
       draw();
     },

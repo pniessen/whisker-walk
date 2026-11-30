@@ -18,6 +18,7 @@ import './snowvillecritterwords.js';
 export const TAU = Math.PI * 2;
 export const hash01 = (n, s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul((s | 0) + 0x7f4a7c15, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; };
 const fr = (v) => v - Math.floor(v);
+const wrapPi = (a) => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
 const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 
 export const lifeRung = (tier) => (tier && tier.shadows === false ? 'lite' : isLowTier(tier) ? 'low' : 'high');
@@ -158,7 +159,7 @@ export function crunchNote(audio, k = 0) {
 }
 
 // createSnowvilleCritters(ctx) -> { spottable, update(dt, t, catPos), dispose(), counts }; ctx is walk.js's life context (scene, reducedMotion, tier, audio).
-export function createSnowvilleCritters({ scene, reducedMotion = false, tier = null, audio = null }) {
+export function createSnowvilleCritters({ scene, reducedMotion = false, tier = null, audio = null, jobFlags = null }) {
   const rung = lifeRung(tier);
   const N = COUNTS[rung];
   const lit = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -191,6 +192,8 @@ export function createSnowvilleCritters({ scene, reducedMotion = false, tier = n
   fox.position.set(FOX.x, P.snowY(FOX.x, FOX.z) - 0.02, FOX.z); fox.rotation.y = FOX.yaw;
   hare.position.set(HARE.x, P.snowY(HARE.x, HARE.z), HARE.z); hare.rotation.y = HARE.yaw;
 
+  // A place job (src/jobs/places/snowvilleacts.js) drives the robin (jobFlags.robin: where, which way, how big) and the fox (jobFlags.fox: look 0 asleep .. 1 head up and turned to yaw): the pose below is skipped while it does.
+  const JR = jobFlags?.robin ?? null; const JF = jobFlags?.fox ?? null;
   function draw(t) {
     for (let i = 0; i < otters.length; i++) {
       otterPose(i, t, pose);
@@ -201,11 +204,12 @@ export function createSnowvilleCritters({ scene, reducedMotion = false, tier = n
     hare.visible = up > 0.02;
     hare.position.y = P.snowY(HARE.x, HARE.z) - 0.5 * (1 - up);
     hare.rotation.x = reducedMotion ? 0 : 0.12 * Math.sin(t * 2.1) * up;
-    robinPose(t, pose);
-    robin.position.set(pose.x, pose.y, pose.z); robin.rotation.y = pose.yaw;
-    robin.rotation.x = pose.flying ? -0.3 : 0;
+    if (JR?.on) { robin.position.set(JR.x, JR.y, JR.z); robin.rotation.set(JR.flying ? -0.3 : 0, JR.yaw, 0); robin.scale.setScalar(JR.scale || 1); pose.x = JR.x; pose.y = JR.y; pose.z = JR.z; }
+    else { if (robin.scale.x !== 1) robin.scale.setScalar(1); robinPose(t, pose); robin.position.set(pose.x, pose.y, pose.z); robin.rotation.y = pose.yaw; robin.rotation.x = pose.flying ? -0.3 : 0; } // (a robin the job let go of is her own size again)
     spottable[1].pos.set(pose.x, pose.y, pose.z);
-    fox.scale.y = 1 + (reducedMotion ? 0 : 0.04 * Math.sin(t * 1.4)); // she breathes
+    const look = JF?.on ? JF.look : 0;
+    fox.rotation.y = look ? FOX.yaw + wrapPi(JF.yaw - Math.PI / 2 - FOX.yaw) * look : FOX.yaw; // (the fox's front is +x: a world heading h turns her to h - pi/2)
+    fox.scale.y = 1 + (reducedMotion ? 0 : 0.04 * Math.sin(t * 1.4)) + 0.3 * look; // she breathes; with her head up she stands taller
     let n = 0;
     for (let c = 0; c < CHIMNEYS.length; c++) {
       for (let j = 0; j < N.puffs; j++) {
@@ -221,6 +225,7 @@ export function createSnowvilleCritters({ scene, reducedMotion = false, tier = n
   }
   draw(0);
 
+  let wasDriven = false;
   let nextBell = BELL_GAP.first; let bells = 0; let steps = 0; let walked = 0; let lx = 0; let lz = 0; let have = false;
   return {
     rung,
@@ -228,7 +233,9 @@ export function createSnowvilleCritters({ scene, reducedMotion = false, tier = n
     counts: { rung, ...N, meshes: otters.length + 4 },
     update(dt, t, catPos) {
       const d = dt > 0 ? Math.min(dt, 1) : 0;
-      if (!reducedMotion) draw(t);
+      const driven = !!(JR?.on || JF?.on);
+      if (!reducedMotion || driven || wasDriven) draw(t); // (under reduced motion it draws only while a job drives the robin or the fox, and once more when it lets go)
+      wasDriven = driven;
       if (t >= nextBell) { bellNote(audio, bells); bells++; nextBell = t + BELL_GAP.min + BELL_GAP.span * hash01(bells, 32); } // (the schedule runs on while muted: no catching up)
       if (catPos && d > 0) {
         const moved = have ? Math.hypot(catPos.x - lx, catPos.z - lz) : 0;

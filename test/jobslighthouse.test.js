@@ -470,7 +470,7 @@ describe('the Lighthouse job: the lamp job, the kitten job, the pool\'s crab and
 
 describe('the Lighthouse job: it is dealt, on the flag only', () => {
   it('jobsApply deals Lighthouse Point with the flag on and not with it off, never in the den', () => {
-    const base = { areaId: 'lighthouse', isDen: false, lesson: null, roomCaps: false, reefStep: 0, roomSeed: undefined };
+    const base = { areaId: 'lighthouse', isDen: false, lesson: null, roomCaps: false, roomSeed: undefined };
     setJobsForced(true);
     expect(jobsApply(base)).toBe(true);
     expect(jobsApply({ ...base, isDen: true })).toBe(false);

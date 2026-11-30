@@ -181,7 +181,7 @@ export function callNote(audio, k = 0) {
 
 // createJungleCritters(ctx) -> { rung, spottable, counts, update(dt, t, catPos, rain), dispose() }; ctx is walk.js's life context (scene, reducedMotion, tier, audio). `rain` is junglelight.js's
 // `state` ({ strength, cover }); without it the sky is dry.
-export function createJungleCritters({ scene, reducedMotion = false, tier = null, audio = null }) {
+export function createJungleCritters({ scene, reducedMotion = false, tier = null, audio = null, jobFlags = null }) {
   const rung = lifeRung(tier);
   const N = { ...COUNTS[rung] };
   const lit = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -197,9 +197,13 @@ export function createJungleCritters({ scene, reducedMotion = false, tier = null
     { type: 'jw5', label: phrase('jungle.life.toucan'), pos: new THREE.Vector3(), range: RANGES.jw5 },
   ];
   const pose = {};
+  const J = jobFlags?.macaws ?? null; // a place job (src/jobs/places/jungleacts.js) draws a macaw where it says: that macaw sits out of the pose below
+  if (J) J.forEach((j, i) => { j.have = i < macaws.length; });
 
   function draw(t, rain) {
     for (let i = 0; i < macaws.length; i++) {
+      if (J?.[i]?.on) { const j = J[i]; macaws[i].position.set(j.x, j.y, j.z); macaws[i].rotation.set(0, j.yaw, j.flap); macaws[i].scale.setScalar(j.scale || 1); continue; }
+      if (macaws[i].scale.x !== 1) macaws[i].scale.setScalar(1); // (a macaw the job let go of is its own size again)
       birdPose(i, t, pose, reducedMotion);
       macaws[i].position.set(pose.x, pose.y + pose.bob, pose.z); macaws[i].rotation.set(pose.flying ? -0.2 : 0, pose.yaw, pose.flap);
     }
@@ -213,6 +217,7 @@ export function createJungleCritters({ scene, reducedMotion = false, tier = null
     spottable[0].pos.copy(macaws[0].position); spottable[1].pos.copy(frogs[0].position); spottable[2].pos.copy(toucan.position);
   }
   draw(0, 0);
+  let wasDriven = false;
 
   let nextPatter = 0; let nextCroak = 1; let croaks = 0; let nextCall = CALL_GAP.first; let calls = 0;
   return {
@@ -221,7 +226,9 @@ export function createJungleCritters({ scene, reducedMotion = false, tier = null
     counts: { rung, ...N, meshes: macaws.length + 1 + frogs.length },
     update(dt, t, catPos, rain) {
       const strength = rain?.strength ?? 0;
-      if (!reducedMotion) draw(t, strength);
+      const driven = !!J?.some((j) => j.on);
+      if (!reducedMotion || driven || wasDriven) draw(t, strength); // (under reduced motion it draws only while a job drives a macaw, and once more when it lets go)
+      wasDriven = driven;
       // (each schedule runs on while muted: no catching up)
       if (strength > 0.05) {
         if (t >= nextPatter) { patterNote(audio, strength, rain?.cover ?? 0); nextPatter = t + PATTER_GAP; }

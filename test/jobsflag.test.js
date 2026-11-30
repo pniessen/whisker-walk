@@ -1,8 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { jobsOn, setJobsForced, JOB_PLACES, jobsApply } from '../src/jobs/jobflag.js';
+import { jobsOn, setJobsForced, JOB_PLACES, jobsApply, storyDone } from '../src/jobs/jobflag.js';
 
 afterEach(() => setJobsForced(null));
-const base = { areaId: 'docks', isDen: false, lesson: null, roomCaps: false, reefStep: 0, roomSeed: undefined };
+const base = { areaId: 'docks', isDen: false, lesson: null, roomCaps: false, roomSeed: undefined };
 
 describe('the jobs flag', () => {
   it('is off by default (no address bar) and a test can force it', () => {
@@ -22,7 +22,7 @@ describe('the jobs flag', () => {
 });
 
 describe('jobsApply: when a walk gets a job', () => {
-  it('names the pilot places', () => { expect(JOB_PLACES).toEqual(['docks', 'reef', 'woods', 'park', 'neighborhood', 'farm', 'market', 'fair', 'roofs', 'seaside', 'house', 'lighthouse', 'treehouse']); });
+  it('names the pilot places', () => { expect(JOB_PLACES).toEqual(['docks', 'reef', 'woods', 'park', 'neighborhood', 'farm', 'market', 'fair', 'roofs', 'seaside', 'house', 'lighthouse', 'treehouse', 'greenhouse', 'jungle', 'crystal', 'moon', 'snowville']); });
   it('flag off: never', () => { expect(jobsApply(base)).toBe(false); });
   describe('flag on', () => {
     it('a pilot place applies; others do not', () => {
@@ -39,8 +39,8 @@ describe('jobsApply: when a walk gets a job', () => {
     });
     it('the Reef only from story step 7', () => {
       setJobsForced(true);
-      expect(jobsApply({ ...base, areaId: 'reef', reefStep: 6 })).toBe(false);
-      expect(jobsApply({ ...base, areaId: 'reef', reefStep: 7 })).toBe(true);
+      expect(jobsApply({ ...base, areaId: 'reef', storyDone: storyDone('reef', { reef: { step: 6 } }) })).toBe(false);
+      expect(jobsApply({ ...base, areaId: 'reef', storyDone: storyDone('reef', { reef: { step: 7 } }) })).toBe(true);
     });
     it('a room only when every member advertises the capability', () => {
       setJobsForced(true);

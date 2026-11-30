@@ -220,6 +220,8 @@ export function createLumi(ctx) {
   let goalAt = -100;
   const told = new Set();
   const lumi = { x: S.LUMI.start.x, z: S.LUMI.start.z, yaw: Math.PI, moving: false, chasing: false };
+  const jf = ctx.jobFlags?.lumi ?? null; // a place job (src/jobs/places/crystalacts.js) turns her and makes her glow: { on, yaw, glow 0..1 }; it reads her place and facing back (x, z, yawNow); jf.to {x, z} sends her there
+  let jfGlow = 0;
 
   const group = makeLumi();
   const stones = S.STONES.map((s) => makeStone(s.hue));
@@ -483,8 +485,19 @@ export function createLumi(ctx) {
       const near = catPos ? dist(catPos, lumi) : 1e9;
 
       // Lumi: waits until met, then follows
-      if (catPos) S.lumiStep(lumi, catPos, step, { follow: r.step >= M.STEP.met, colliders });
-      else lumi.moving = false;
+      if (catPos && !jf?.on) S.lumiStep(lumi, catPos, step, { follow: r.step >= M.STEP.met, colliders });
+      else {
+        lumi.moving = false;
+        if (jf?.on && jf.to && step > 0) { // (a job may send her to a spot: she drifts there and waits)
+          const dx = jf.to.x - lumi.x, dz = jf.to.z - lumi.z, d = Math.hypot(dx, dz);
+          if (d > 0.05) { const mv = Math.min(d, 1.7 * Math.min(step, 0.1)); lumi.x += (dx / d) * mv; lumi.z += (dz / d) * mv; S.pushOut(lumi, colliders); lumi.moving = true; }
+        }
+      }
+      if (jf) { // (only on a job walk: a driven Lumi stands still, faces where the job says, and her tail halo is bigger and brighter)
+        jf.x = lumi.x; jf.z = lumi.z; jf.yawNow = lumi.yaw;
+        if (jf.on) lumi.yaw = jf.yaw;
+        jfGlow = jf.on ? jf.glow : 0;
+      }
       if (catPos && !told.has('seen') && r.step < M.STEP.met && near < S.LUMI.seen) { told.add('seen'); showBubble('spark'); say('crystal-lumi-hello', phrase('crystal.lumi.hello')); }
       const wob = clock - wobble < 1.2 && !reducedMotion ? Math.sin((clock - wobble) * 12) * 0.25 * (1 - (clock - wobble) / 1.2) : 0;
       const bobY = lumi.moving && !reducedMotion ? 0.025 * Math.abs(Math.sin(clock * 9)) : 0;
@@ -497,6 +510,7 @@ export function createLumi(ctx) {
 
       for (let i = 0; i < stones.length; i++) placeStone(i, t, catPos, session);
       placeGlow(r.step, step, catPos);
+      if (jfGlow > 0) { tailHalo.scale.setScalar(tailHalo.scale.x + 1.7 * jfGlow); tailHalo.material.opacity = Math.min(1, tailHalo.material.opacity + 0.6 * jfGlow); } // (a job has her glowing)
       // all three stones set: a moment later the passages light (taken once, saved as step 5)
       if (r.step === M.STEP.gold) {
         if (litAt < 0) litAt = clock + PASSAGE_DELAY;

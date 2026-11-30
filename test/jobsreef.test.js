@@ -22,7 +22,7 @@ import { REEF_COLLECTIBLES } from '../src/world/reeffindsplan.js';
 import { build } from '../src/world/reef.js';
 import { createProgression } from '../src/progression.js';
 import { placeFloat } from '../src/placephysics.js';
-import { jobsApply, setJobsForced } from '../src/jobs/jobflag.js';
+import { jobsApply, setJobsForced, storyDone } from '../src/jobs/jobflag.js';
 
 const { RECIPES } = await import('../src/jobs/places/reef.js');
 const R = await import('../src/jobs/places/reefdata.js');
@@ -425,11 +425,11 @@ describe('a job walk has no errand of the day, and the written guide says nothin
     expect(rig.scene.userData.reefJob).toBeUndefined();
   });
   it('a Reef job is dealt only after Marlo\'s story (step 7), and only with ?jobs=1', () => {
-    expect(jobsApply({ areaId: 'reef', reefStep: 7 })).toBe(true);
-    expect(jobsApply({ areaId: 'reef', reefStep: 6 })).toBe(false);
-    expect(jobsApply({ areaId: 'reef', reefStep: 0 })).toBe(false);
+    expect(jobsApply({ areaId: 'reef', storyDone: storyDone('reef', { reef: { step: 7 } }) })).toBe(true);
+    expect(jobsApply({ areaId: 'reef', storyDone: storyDone('reef', { reef: { step: 6 } }) })).toBe(false);
+    expect(jobsApply({ areaId: 'reef', storyDone: storyDone('reef', { reef: { step: 0 } }) })).toBe(false);
     setJobsForced(false);
-    expect(jobsApply({ areaId: 'reef', reefStep: 7 })).toBe(false);
+    expect(jobsApply({ areaId: 'reef', storyDone: storyDone('reef', { reef: { step: 7 } }) })).toBe(false);
   });
 });
 

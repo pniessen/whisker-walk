@@ -9,7 +9,7 @@
 // faces (-sin yaw, -cos yaw) in (x, z); the view's right is (cos yaw, -sin yaw).
 // So a cue to the left of the screen has a negative pan.
 
-export const CUE_VOICES = ['mew', 'rattle', 'gull', 'bubble', 'squeak', 'call', 'chime', 'thump'];
+export const CUE_VOICES = ['mew', 'rattle', 'gull', 'bubble', 'squeak', 'call', 'chime', 'thump', 'snore'];
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -135,6 +135,17 @@ const VOICES = {
       osc(ac, track, 'sine', 2600, 3600, t0 + d, dur, g);
     });
     return 0.3;
+  },
+  // a sleeping animal's slow breath: a soft low swell of breathy noise over a faint rumble, one breath
+  snore: (ac, out, t0, track) => {
+    const dur = 0.78;
+    const g = env(ac, out, t0, 0.2, dur, 0.3);
+    track(g);
+    noise(ac, track, t0, dur, band(ac, track, 'lowpass', 380, 0.7, g));
+    const g2 = env(ac, out, t0, 0.08, dur, 0.3);
+    track(g2);
+    osc(ac, track, 'sawtooth', 64, 52, t0, dur, band(ac, track, 'lowpass', 220, 0.7, g2));
+    return dur;
   },
   // a tail thump: two soft low taps on a rug (a dog's tail, half asleep)
   thump: (ac, out, t0, track) => {
