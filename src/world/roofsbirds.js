@@ -272,7 +272,7 @@ function readGuide(store) {
 // -> { birds, meshes, update(dt, catPos, camera), dispose() }. `critters` is
 // the walk's (critters.js), or null; `visits` her walks here before this one;
 // `guideStore` as above (default deviceGuideStore()).
-export function createRoofsBirds(area, { scene, critters = null, visits = 0, reducedMotion = false, guideStore = deviceGuideStore() } = {}) {
+export function createRoofsBirds(area, { scene, critters = null, visits = 0, reducedMotion = false, guideStore = deviceGuideStore() } = /** @type {any} */ ({})) {
   const index = perchIndex(area.birdPerches);
   const memory = readGuide(guideStore);
   const guideWaits = !crossedThisPage && (memory.readable ? !memory.crossed : visits === 0);

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { SPECS, createPathRide, stepPath, posAt, pathLength, hopOffSpot, withStops } from '../src/world/pathride.js';
+import { readSource } from './helpers/readsrc.js';
 
 const ring = [{ x: 0, z: 0 }, { x: 20, z: 0 }, { x: 20, z: 15 }, { x: 0, z: 15 }];
 const line = [{ x: 0, z: 0 }, { x: 10, z: 0 }, { x: 10, z: 10 }, { x: 30, z: 10 }];
@@ -98,7 +98,7 @@ describe('pathride', () => {
   });
 
   it('the source has no forbidden calls', () => {
-    const src = readFileSync(new URL('../src/world/pathride.js', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    const src = readSource('src/world/pathride.js').replace(/^\s*\/\/.*$/gm, '');
     expect(src).not.toMatch(/Math\.random|Date\b|performance|THREE|^\s*import\s/m);
   });
 });

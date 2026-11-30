@@ -153,7 +153,7 @@ const NEAR_ROCKS = (x, z) => {
   return r(P.GULL_ROCK, 2.2) || r(P.PINNACLE, 2.2);
 };
 
-export function createLighthouseAlive({ scene, reducedMotion = false, tier = null, sound = null, seed = null, wonder = null, tone = null, night = 0, wx = null, tideRef = null } = {}) {
+export function createLighthouseAlive({ scene, reducedMotion = false, tier = null, sound = null, seed = null, wonder = null, tone = null, night = 0, wx = null, tideRef = null } = /** @type {any} */ ({})) {
   const W = wx ?? { storm: 0, fog: 0, sunset: 0, stars: 0 }; // the weather's state (lighthouseweather.js), read each frame
   const low = tier?.name === 'low';
   const TN = tone && tone.length === 3 ? tone : [1, 1, 1]; // the hour's colour (lighthouseday.js): the glints, sheen and lanterns follow the same clock as the sky

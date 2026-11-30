@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { keepOutPoint, dryGroundPoint, standSpot } from '../src/keepout.js';
 import { STAND_ON } from '../src/world/gorgeshape.js';
+import { readSource } from './helpers/readsrc.js';
 
 // Literal shapes, the same numbers the Pines' ISLAND_KEEP_OUT will carry: the
 // lake and the bay as solid boxes, and the bridge as a capsule.
@@ -159,7 +159,7 @@ describe('keepOutPoint', () => {
   });
 
   it('never mentions the edition, so both editions keep cats out the same way', () => {
-    const src = readFileSync(new URL('../src/keepout.js', import.meta.url), 'utf8');
+    const src = readSource('src/keepout.js');
     expect(src).not.toMatch(/edition/i);
   });
 });

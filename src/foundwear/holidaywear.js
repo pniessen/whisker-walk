@@ -48,14 +48,14 @@ export const HOLIDAY_WEAR = Object.freeze([
 export const HOLIDAY_WEAR_IDS = Object.freeze(HOLIDAY_WEAR.map((r) => r.id));
 
 // The earned pieces of one holiday, by bit (a hole is null).
-export function holidayPrizeIds(holiday, wear = HOLIDAY_WEAR) {
+export function holidayPrizeIds(holiday, wear = /** @type {any} */ (HOLIDAY_WEAR)) {
   const out = [];
   for (const r of wear) if (r.holiday === holiday) out[r.bit] = r.id;
   return Array.from(out, (id) => id ?? null);
 }
 
 // The CATALOG.accessories entries.
-export const HOLIDAY_CATALOG = Object.freeze(Object.fromEntries(HOLIDAY_WEAR.map((record) => [record.id, {
+export const HOLIDAY_CATALOG = Object.freeze(Object.fromEntries(/** @type {any[]} */ (HOLIDAY_WEAR).map((record) => [record.id, {
   get name() { return record.name(); },
   slot: record.slot,
   price: record.holiday ? 0 : record.price,

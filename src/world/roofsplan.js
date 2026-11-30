@@ -247,7 +247,7 @@ export const ALLEY_CRATES = Object.freeze([
   { x: -17.9, z: 35.15, y: 0, s: 0.55, yaw: -0.15 },
   { x: -18.3, z: 35.05, y: 0.6, s: 0.5, yaw: 0.4 },
   { x: 9.4, z: 35.0, y: 0, s: 0.6, yaw: -0.3 },
-].map(Object.freeze));
+].map((o) => Object.freeze(o)));
 
 // Beauty pass, Task D (drawn only, no colliders): the alley's clutter, under
 // the fire escape's high end. The ground there is the stair she walks over
@@ -476,7 +476,7 @@ export const ROOFS_POIS = Object.freeze([
   { x: -30, z: -24 }, // the warehouse roof, west
   { x: 0, z: -30 }, // the warehouse roof, the middle
   { x: 14, z: -32 }, // the warehouse roof, under the clock tower
-].map(Object.freeze));
+].map((o) => Object.freeze(o)));
 
 // Five golden finds, plain words: one in the alley, four on roofs reached
 // without Long Leap (an extension, the dormer, the corner shop, the belfry's
@@ -487,14 +487,14 @@ export const ROOFS_COLLECTIBLES = Object.freeze([
   { id: 'roofs-3', x: -7.6, z: 9.6, label: 'a stub of roofer’s pencil' },
   { id: 'roofs-4', x: 33, z: -5, label: 'a shiny bottle top' },
   { id: 'roofs-5', x: 23.5, z: -15, label: 'a little brass key' },
-].map(Object.freeze));
+].map((o) => Object.freeze(o)));
 
 // Three view spots, each on the roof it names.
 export const ROOFS_SCENICS = Object.freeze([
   { id: 'clock-tower', x: 22.5, z: -15, label: 'the clock tower' }, // on its first ring
   { id: 'warehouse-roof', x: -10, z: -30, label: 'the warehouse roof' },
   { id: 'terrace-roofs', x: 2.5, z: 4.5, label: 'the terrace roofs' }, // the flat-roofed house
-].map(Object.freeze));
+].map((o) => Object.freeze(o)));
 
 // The rooftop garden on the roof terrace (discovery A): a bench along the
 // back wall, tomato pots along the east side, a watering can.
@@ -514,7 +514,7 @@ export const ROOFS_PERCHES = Object.freeze([
   ...ALLEY_CRATES.map((c) => ({ x: c.x, z: c.z, y: c.y + c.s, kind: 'crate' })),
   { x: GARDEN.bench.x, z: GARDEN.bench.z, y: GARDEN.bench.seat, kind: 'furniture' },
   { x: TELESCOPE_CRATE.x, z: TELESCOPE_CRATE.z, y: TELESCOPE_CRATE.s, kind: 'crate' },
-].map(Object.freeze));
+].map((o) => Object.freeze(o)));
 
 // The six things to discover (spec, "Things to discover"): a spot on each, at
 // its ground's height. Step 4 gives them life.

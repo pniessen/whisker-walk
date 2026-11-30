@@ -3,7 +3,6 @@
 // the lighter rungs, the words in both sets, the pages, and the place being closed off until the stage arrives.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import * as P from '../src/world/moonplan.js';
 import * as SS from '../src/world/moonstationplan.js';
@@ -22,6 +21,7 @@ import { MOON_HINTS, MOON_PAGE_WORDS, WING_LIVE, wingPageShown } from '../src/mo
 import { JOURNAL_TYPES } from '../src/progression.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { mulberry32 } from '../src/rng.js';
+import { readSource } from './helpers/readsrc.js';
 
 await import('../src/world/moonstagestation.js');
 const sha = (v) => createHash('sha256').update(JSON.stringify(v, (k, x) => (typeof x === 'number' ? Math.round(x * 1e5) / 1e5 : x))).digest('hex'); // (rounded: the Linux CI's sin and cos differ in the last bits)
@@ -355,7 +355,7 @@ describe('the rack\'s rocks and the scatters', () => {
     r2.sled.dispose();
     P.MOON_CLEARS.length = 0;
     expect(sha(MP.rockLists(false))).toBe(before.plain);
-    const src = readFileSync(new URL('../src/world/moonsledlive.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/moonsledlive.js');
     expect(src).not.toMatch(/ROCK_KEEP_OUT/);
   });
 });
@@ -382,7 +382,7 @@ describe('the drawing, the lighter rungs and reduced motion', () => {
     expect(full.meshes.length).toBeLessThanOrEqual(7);
     for (const o of [full, low]) o.r.sled.dispose();
     for (const f of ['moonsledplan', 'moonsledparts', 'moonsledlive', 'moonsledwords']) {
-      const code = readFileSync(new URL(`../src/world/${f}.js`, import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+      const code = readSource(`src/world/${f}.js`).replace(/\/\/.*$/gm, '');
       expect(code, f).not.toMatch(/PointLight|SpotLight|Math\.random|Date\.now|performance\.now/);
       expect(code.replace(/Math\.ceil/g, ''), f).not.toMatch(/\bceil\b/i);
     }

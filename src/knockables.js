@@ -143,7 +143,7 @@ function collect(root, geos, mats) {
 // Gorge part 1: `ground` (FLAT_GROUND by default). A ledge's y and a fallTo's
 // y are metres above the ground at their own x, z; on flat ground every
 // number is exactly the one that shipped.
-export function createKnockables(scene, list, { ground = FLAT_GROUND } = {}) {
+export function createKnockables(scene, list, { ground = FLAT_GROUND } = /** @type {any} */ ({})) {
   const items = [];
   const motion = new Map(); // entry → its curated fall, kept off the public shape
   let disposed = false;

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
+import { readSource } from './helpers/readsrc.js';
 import {
   SUN_COLOR, SUN_POSITION, SUN_INTENSITY, SUN_BIAS,
   HEMI_SKY, HEMI_INTENSITY, DEFAULT_GROUND_BOUNCE,
@@ -182,7 +183,7 @@ describe('assignShadowCastersFor (one prop added after the sweep)', () => {
 });
 
 describe('walk.js builds from the rig', () => {
-  const walkSrc = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const walkSrc = readSource('src/game/walk.js');
 
   it("walk.js source no longer defines SUN_INTENSITY / CAST_FLAT_HEIGHT and imports from '../render/rig.js'", () => {
     expect(walkSrc).not.toMatch(/const SUN_INTENSITY\s*=/);

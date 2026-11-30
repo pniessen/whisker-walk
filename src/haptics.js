@@ -45,7 +45,7 @@ export const PURR_BEAT_MS = 420;  // one soft beat this often: a calm, breathing
 export const PURR_MAX_S = 6;      // no single ask purrs longer than this, whatever it says
 
 // Which output this page has: 'bridge', 'vibrate' or 'none'.
-export function pickOutput({ bridge = null, deviceHaptics = false, vibrate = null } = {}) {
+export function pickOutput({ bridge = null, deviceHaptics = false, vibrate = null } = /** @type {any} */ ({})) {
   if (bridge && typeof bridge.postMessage === 'function' && deviceHaptics === true) return 'bridge';
   if (typeof vibrate === 'function') return 'vibrate';
   return 'none';
@@ -79,7 +79,7 @@ export function createHaptics({
   // strongest of a same-moment pair is the one played.
   defer = (fn) => queueMicrotask(fn),
   enabled = true,
-} = {}) {
+} = /** @type {any} */ ({})) {
   const output = pickOutput({ bridge, deviceHaptics, vibrate });
   let on = enabled !== false;
   let pending = null;

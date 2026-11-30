@@ -31,7 +31,7 @@ export function chirp(audio, f, n, step, dur, gain) {
 }
 
 /** opts { rung, motion, voice { chime(k, pitch), bird(k), squirrel(k) }, sky (the glow's sky: .fx and .lampList), owl (state { hear }), squirrels (state { hear }), nearBridge(x, z) }. */
-export function createReact({ rung = 'high', motion = true, voice = null, sky = null, owl = null, squirrels = null, nearBridge = () => false }) {
+export function createReact({ rung = 'high', motion = true, voice = null, sky = null, owl = null, squirrels = null, nearBridge = /** @type {any} */ (() => false) }) {
   const NG = motion ? RX.glow[rung] : 0; const NL = motion ? RX.leaf[rung] : 0; const K = RX.scale[rung];
   const mkp = () => ({ t0: -1, life: 0, fade: 0.5, mode: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ay: 0, floor: -99, a0: 0, spin: 0, r0: 0, r1: 0, y0: 0, y1: 0, dur: 1, bob: 0, g: 0.6, fl: 0, fw: 10, ph: 0, rgb: BIRD[0] });
   const pools = [Array.from({ length: NG }, mkp), Array.from({ length: NL }, mkp)]; // 0 = glow (additive), 1 = leaves

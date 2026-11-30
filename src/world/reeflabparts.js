@@ -88,7 +88,7 @@ const mid = (id) => { const r = L.ROOMS[id]; return r.kind === 'circle' ? [r.x, 
 function wallGeometry(roomId, rivets) {
   const [tx, tz] = mid(roomId);
   const parts = [];
-  for (const w of L.wallLines()) {
+  for (const w of /** @type {any[]} */ (L.wallLines())) {
     if (!w.rooms.includes(roomId)) continue;
     const len = Math.hypot(w.x1 - w.x0, w.z1 - w.z0);
     const n = Math.max(1, Math.round(len / 1.2));
@@ -138,10 +138,10 @@ function ringQuads(r0, y0, y1, hex, inward, steps = 24) {
 
 // ---- the furniture and rooms ---------------------------------------------------------------------------------------------------------------------
 // [x, z, face, y] of each porthole (a brass ring with a soft blue glow) on a wall, the face the way it looks into the room.
-const PORTHOLES = Object.freeze([
+const PORTHOLES = Object.freeze(/** @type {any[][]} */ ([
   [7.6, -34.95, 's', 2.1], [9.4, -34.95, 's', 2.1], [-0.15, -33.6, 'e', 2.1], [-0.15, -36.5, 'e', 2.1], [2.0, -39.15, 's', 2.0], [6.4, -39.15, 's', 2.0],
   [18.15, -37.1, 'w', 2.0], [11.0, -35.05, 'n', 2.1], [12.2, -39.15, 's', 3.1], [16.0, -39.15, 's', 3.1],
-]);
+]));
 const LAMPS = Object.freeze([[2.4, -32.4], [6.6, -32.6], [8.8, -32.0], [11.7, -32.4], [3.4, -37.1], [6.2, -37.1], [8.1, -37.1], [11.2, -37.2], [14.0, -37.1], [17.0, -37.1]]);
 
 function fixtures() {

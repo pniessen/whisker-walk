@@ -1,6 +1,5 @@
 // The arrival cards of the Crystal Cave, the Moon and the Greenhouse (world/arrivalcard.js and the three *intro.js files).
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { fakePage } from './helpers/moonpage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { createCrystalIntro, introWords as crystalWords } from '../src/world/crystalintro.js';
@@ -10,6 +9,7 @@ import { CARD_SECS } from '../src/world/arrivalcard.js';
 import { LINES as CL } from '../src/world/crystalwords.js';
 import { LINES as ML } from '../src/world/moonwords.js';
 import { LINES as GL } from '../src/world/greenhousewords.js';
+import { readSource } from './helpers/readsrc.js';
 
 const prog = (key, v) => ({ state: { [key]: v } });
 const banned = /\b(dark|lost forever|trapped|stuck|collapse|cave-in|scary)\b/i;
@@ -26,7 +26,7 @@ describe('the line ids', () => {
   });
   it('the files use only literal ids', () => {
     for (const f of ['crystalintro', 'moonintro', 'greenhouseintro']) {
-      const src = readFileSync(`src/world/${f}.js`, 'utf8');
+      const src = readSource(`src/world/${f}.js`);
       for (const m of src.matchAll(/\bphrase\(([^)]*)\)/g)) expect(m[1]).toMatch(/^'[a-z0-9.]+'$/);
     }
   });
@@ -78,6 +78,6 @@ describe('the card', () => {
     expect(c.els.card.style.pointerEvents).toBe('none');
     expect(c.els.card.children[3].style.pointerEvents).toBe('auto');
     expect(JSON.stringify(c.els.card.style)).not.toMatch(/transition|animation/i);
-    expect(readFileSync('src/world/arrivalcard.js', 'utf8').replace(/\/\/.*$/gm, '')).not.toMatch(/transition|animation|requestAnimationFrame|Math\.random/);
+    expect(readSource('src/world/arrivalcard.js').replace(/\/\/.*$/gm, '')).not.toMatch(/transition|animation|requestAnimationFrame|Math\.random/);
   });
 });

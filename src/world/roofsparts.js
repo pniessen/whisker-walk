@@ -163,7 +163,7 @@ function cellPixel(cell, x, y) {
     const which = c.kind === 'plant' ? 'plant' : c.pose;
     const { ox, scale } = PLACE[which];
     if (which === 'plant') {
-      const [leaf, k] = plantCover(x, y - lo, ox, scale);
+      const [leaf, k] = /** @type {any} */ (plantCover(x, y - lo, ox, scale));
       if (k > 0) rgb = mix(rgb, leaf, k);
     } else {
       const k = cover(SHAPES[which], x, y - lo, ox, scale);

@@ -118,8 +118,8 @@ import { makeWashMaterial, swayAttribute, downwindSide } from './roofsair.js';
 // =============================================================================
 
 const BLOCK = Object.fromEntries(BLOCKS.map((k) => [k.id, k]));
-const STACKS = BLOCKS.filter((k) => k.id.startsWith('stack-'));
-const BUNKERS = BLOCKS.filter((k) => k.id.startsWith('bunker-'));
+const STACKS = /** @type {any[]} */ (BLOCKS.filter((k) => k.id.startsWith('stack-')));
+const BUNKERS = /** @type {any[]} */ (BLOCKS.filter((k) => k.id.startsWith('bunker-')));
 const TERRACE = BLOCK.terrace;
 const HOUSE_W = 5;
 const houseX0 = (k) => TERRACE.x0 + HOUSE_W * (k - 1);
@@ -241,7 +241,7 @@ function worldUV(g, tile) {
   uv.needsUpdate = true;
 }
 
-function prep(geo, { color = null, tile = 0 } = {}) {
+function prep(geo, { color = null, tile = 0 } = /** @type {any} */ ({})) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   for (const k of Object.keys(g.attributes)) if (!KEEP.has(k)) g.deleteAttribute(k);
   g.morphAttributes = {};
@@ -432,7 +432,7 @@ function makeKit(prefix) {
     // `sway`, if given ({ lineY, nx, nz, phase }), is a thing on a line's
     // (roofsair.js swayAttribute); every piece on the washing's material
     // carries aSway, still (zeros) where none is given
-    put(key, mat, geo, { noCast = false, color = null, tile = 0, mark = null, item = null, sway = null } = {}) {
+    put(key, mat, geo, { noCast = false, color = null, tile = 0, mark = null, item = null, sway = null } = /** @type {any} */ ({})) {
       const full = noCast ? `${key}` : `${key}:cast`;
       let k = buckets.get(full);
       if (!k) buckets.set(full, (k = { key, mat, noCast, geos: [], count: 0, ranges: [], items: [] }));
@@ -459,7 +459,7 @@ function makeKit(prefix) {
 }
 
 // One mesh of its own, from pieces, tagged for the tests.
-function own(name, mat, pieces, { noCast = false, color = null, tile = 0, tag = {} } = {}) {
+function own(name, mat, pieces, { noCast = false, color = null, tile = 0, tag = {} } = /** @type {any} */ ({})) {
   const geos = pieces.map((p) => prep(p.geo ?? p, { color: p.color ?? color ?? mat.userData.vcBase ?? null, tile }));
   const m = finish(new THREE.Mesh(merged(geos, name), mat), noCast);
   m.name = name;
@@ -534,7 +534,7 @@ const warmCell = (x, z) => PLAIN_WARM[Math.floor(hash01(x, z, 23) * PLAIN_WARM.l
 const SKY_SUNSET = Object.freeze({ top: 0x55609a, horizon: 0xe8925a });
 const SKY_DUSK = Object.freeze({ top: 0x24305c, horizon: 0x765266 });
 
-export function build(scene, { water, wind } = {}) { // eslint-disable-line no-unused-vars
+export function build(scene, { water, wind } = /** @type {any} */ ({})) { // eslint-disable-line no-unused-vars
   const plan = roofsArea();
   const { ground, traversal } = plan;
   return withLocalUuids('roofs-models', () => {
@@ -634,7 +634,7 @@ export function build(scene, { water, wind } = {}) { // eslint-disable-line no-u
       eveningLights: eveningLights(M),
       // where the birds perch: the plan's spots and the drawn ones (step 3),
       // less the pots that smoke and anything in their smoke (SMOKE_CLEAR)
-      birdPerches: flockPerches({ traversal: ROOFS_TRAVERSAL, ground, drawn, smoking: SMOKE_POTS }),
+      birdPerches: flockPerches({ traversal: ROOFS_TRAVERSAL, ground, drawn, smoking: /** @type {any} */ (SMOKE_POTS) }),
       // every chimney pot's top, and the three that smoke (roofsair.js; the life makes the smoke)
       potTops,
       smokePots: SMOKE_POTS.map((id) => {
@@ -1713,7 +1713,7 @@ function ridgeTiles(x0, x1, y, z) {
   const n = Math.ceil((x1 - x0) / R.len - 1e-9);
   const len = (x1 - x0) / n;
   const big = 1 + R.socket / RIDGE_CAP[RIDGE_CAP.length - 1][0];
-  const at = (x, [dz, dy], k) => [x, y + dy * k, z + dz * k];
+  /** @type {(x: any, p: any, k: any) => any} */ const at = (x, [dz, dy], k) => [x, y + dy * k, z + dz * k];
   const out = [];
   for (let i = 0; i < n; i++) {
     const [xs, xe] = [x0 + i * len, x0 + (i + 1) * len];
@@ -1967,10 +1967,10 @@ const PARAPET_MID = 0.125;
 const PARAPET_END = 0.1;
 function parapetPerches(drawn, blockId, k, runs) {
   const [w, d] = [k.x1 - k.x0, k.z1 - k.z0];
-  const sides = [
+  const sides = /** @type {any[][]} */ ([
     [w, (u) => [k.x0 + u, k.z0 - PARAPET_MID]], [d, (u) => [k.x1 + PARAPET_MID, k.z0 + u]],
     [w, (u) => [k.x1 - u, k.z1 + PARAPET_MID]], [d, (u) => [k.x0 - PARAPET_MID, k.z1 - u]],
-  ];
+  ]);
   const e = PARAPET_END;
   for (let n = 0; PARAPET_EVERY * n < 2 * (w + d); n++) {
     let t = PARAPET_EVERY * n;
@@ -2134,7 +2134,7 @@ const TANK_PLANK = Object.freeze({ thick: 0.018, wide: 0.26, color: 0xc9ad7e, ho
 // --- the warehouse, and what stands on its roof: the tank, the loft, the
 // lantern, roof lights; its stair down to the ginnel.
 function drawWarehouse(K, group, M, win, upWin, ground, drawn) {
-  const wall = (g, color = NORTH.warehouse) => K.put('wall', M.wall, g, { tile: TILE.brick, color }); // a darker brick (Task B)
+  const wall = (g, /** @type {number} */ color = NORTH.warehouse) => K.put('wall', M.wall, g, { tile: TILE.brick, color }); // a darker brick (Task B)
   const stone = (g) => K.put('stone', M.stone, g);
   const iron = (g, noCast = false) => K.put(noCast ? 'ironSmall' : 'iron', M.iron, g, { noCast });
   const painted = (g, color) => K.put('paint', M.paint, g, { color, noCast: true });
@@ -2307,7 +2307,7 @@ function climbedFace(r, x, z, nx, nz) {
 const LOUVRE = Object.freeze({ dy: [-0.3, -0.02, 0.26], len: 1.0, depth: 0.1, thick: 0.03, tilt: 0.6, out: 0.05 });
 const PINNACLE = Object.freeze({ off: 0.12, half: 0.09, y0: -0.45, y1: 0.42, cap: 0.45 }); // y from the belfry's top
 function drawTower(K, group, M, scene, drawn, hands) {
-  const stone = (g, color = TOWER.dressing) => K.put('stone', M.stone, g, { color });
+  const stone = (g, /** @type {number} */ color = TOWER.dressing) => K.put('stone', M.stone, g, { color });
   const painted = (g, color) => K.put('paint', M.paint, g, { color, noCast: true });
   const rail = (g) => K.put('ironSmall', M.iron, g, { noCast: true });
   const T1 = BLOCK['tower-1'];
@@ -2418,7 +2418,7 @@ function drawTower(K, group, M, scene, drawn, hands) {
     const hour = ((7 + 10 / 60) / 12) * Math.PI * 2;
     const minute = (10 / 60) * Math.PI * 2;
     // each hand keeps how to redraw itself (clockhands.js moves it with the real time)
-    for (const [len, r, which] of [[0.35, 0.035, 'hour'], [0.52, 0.024, 'minute']]) {
+    for (const [len, r, which] of /** @type {[number, number, string][]} */ ([[0.35, 0.035, 'hour'], [0.52, 0.024, 'minute']])) {
       const make = (theta) => press(rod(centre, at(theta, len * k), r, 5));
       hands.push({ ...painted(make(which === 'hour' ? hour : minute), TOWER.hands), which, make });
     }
@@ -2470,7 +2470,7 @@ function drawTower(K, group, M, scene, drawn, hands) {
     W: [[-0.5, 0.5, -0.25, -0.5], [-0.25, -0.5, 0, 0.2], [0, 0.2, 0.25, -0.5], [0.25, -0.5, 0.5, 0.5]],
   };
   const SIZE = 0.22;
-  for (const [ch, dx, dz] of [['N', 0, -1], ['S', 0, 1], ['E', 1, 0], ['W', -1, 0]]) {
+  for (const [ch, dx, dz] of /** @type {[string, number, number][]} */ ([['N', 0, -1], ['S', 0, 1], ['E', 1, 0], ['W', -1, 0]])) {
     const ox = VANE.x + dx * 0.7;
     const oz = VANE.z + dz * 0.7;
     const rx = dz; // the right of someone reading it from outside
@@ -2722,7 +2722,7 @@ function drawBus(scene) {
   glow.needsUpdate = true;
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1, emissive: 0xffffff, emissiveMap: glow, emissiveIntensity: 1.2 });
   const parts = [];
-  const add = (geo, color, u = BUS_GLOW.none) => {
+  const add = (geo, color, /** @type {number} */ u = BUS_GLOW.none) => {
     const g = prep(geo, { color });
     const uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, u, 0.5);
@@ -3216,7 +3216,7 @@ function drawSkyGlow(scene) {
     vertexColors: true, side: THREE.DoubleSide, fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });
   mat.forceSinglePass = true; // one draw, not three's two for a transparent double-sided material
-  mat.color.setRGB(...SKY_GLOW.sunset);
+  mat.color.setRGB(.../** @type {[number, number, number]} */ (SKY_GLOW.sunset));
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'roofsSkyGlow';
   mesh.position.set(cx, 0, cz);

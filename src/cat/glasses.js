@@ -177,7 +177,7 @@ export function buildGlasses(kind, spec) {
     : litMaterial(GLASS_TINT, { roughness: 0.3, transparent: true, opacity: GLASS_OPACITY, depthWrite: false });
   const lensMesh = new THREE.Mesh(lensGeometry(kind, spec, frames), lensMat);
   const glintMesh = new THREE.Mesh(glintGeometry(kind, spec, frames), new THREE.MeshBasicMaterial({ color: GLINT }));
-  const out = [[frameMesh, 'frames'], [lensMesh, 'lenses'], [glintMesh, 'glints']];
+  const out = /** @type {any[][]} */ ([[frameMesh, 'frames'], [lensMesh, 'lenses'], [glintMesh, 'glints']]);
   for (const [m, part] of out) {
     m.userData.glassesPart = part;
     m.castShadow = false;

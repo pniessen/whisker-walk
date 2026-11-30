@@ -113,7 +113,7 @@ function makeStudio() {
 
 function snapAccessory(snap, id) {
   const slot = CATALOG.accessories[id].slot;
-  const worn = buildCat('tabby', slot === 'collar' ? { collar: id } : { [slot]: id });
+  const worn = buildCat('tabby', /** @type {any} */ (slot === 'collar' ? { collar: id } : { [slot]: id }));
   const { closeUp, rotY } = accessoryFraming(id);
   return snap(worn, closeUp, rotY);
 }
@@ -296,7 +296,7 @@ export function herCatPortrait(state) {
     scene.add(sun, new THREE.AmbientLight(0xbfd8ff, 1.1));
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
     const snap = makeSnapper(renderer, scene, camera, canvas);
-    const url = snap(buildCat(e.breed, e.wear, e.look ? { look: e.look } : {}), portraitFraming);
+    const url = snap(buildCat(e.breed, /** @type {any} */ (e.wear), e.look ? { look: e.look } : /** @type {any} */ ({})), portraitFraming);
     portraitCache.set(e.key, url);
     return url;
   } catch (err) {

@@ -42,7 +42,7 @@ export function noteMarketFind(id, { log, progression }) {
 // propSet's rests), the musician's pitch, the bicycle basket's perch and the
 // apple crate's spot.
 const restOf = (id) => {
-  const r = MARKET_REGISTRATION.propSet.rests.find((row) => row.id === id);
+  const r = /** @type {any} */ (MARKET_REGISTRATION.propSet.rests).find((row) => row.id === id);
   return Object.freeze({ x: r.x, z: r.z });
 };
 export const MARKET_FIND_ANCHORS = Object.freeze({

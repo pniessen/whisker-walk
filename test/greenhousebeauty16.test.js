@@ -2,9 +2,9 @@
 // two nits (seedlings seated on the soil, the sunflower forward and bigger). Slots in the existing Points: the frame stays net zero. Clocks and dates
 // are handed in; the file also runs under TZ=UTC.
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const L = await import('../src/world/greenhouseliving.js');
@@ -31,7 +31,7 @@ describe('pass 16: the frame stays net zero, at any hour and date', () => {
     }
   });
   it('no clock, no random number, no DataTexture, no banned words, and not playTune', () => {
-    const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/greenhouseliving.js');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture|playTune/);
     expect(src.toLowerCase()).not.toMatch(/moonflow|great oak|bark|hiss/);
   });

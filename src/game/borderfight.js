@@ -37,6 +37,7 @@ export function borderWords(areaId) {
 
 // `patrol` is session.rival (its `foe` and `chaseNow`); everything else is
 // createClanFight's, as walk.js hands the home fight.
+/** @param {any} opts */
 export function createBorderFight({ patrol, areaId, onLost = () => {}, ...rest }) {
   return createClanFight({
     ...rest,

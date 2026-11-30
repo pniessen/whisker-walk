@@ -56,7 +56,7 @@ export function createRooms({
   // F6: every place is its own download (game/areaload.js). Each proposal the
   // room gathers starts fetching its place, so it is likely here when the
   // window closes. main.js passes the area loader's prefetch (never throws).
-  prefetchArea = () => {},
+  prefetchArea = /** @type {any} */ (() => {}),
 }) {
   // Room state lives OUTSIDE the walk session — a room can be formed on the
   // home base screen (host/join) before anyone has clicked Start, and

@@ -68,7 +68,7 @@ export function confettiHtml(visit, rng = Math.random, countOverride) {
 // The inner markup of the card for one stage: 'start' (what shows first) or
 // 'revealed' (after the present is opened). Cycle-backs have no present, so
 // they only ever use 'start'. Pure and escaped.
-export function celebrationHtml(milestone, { petName, stage = 'start', thumb } = {}) {
+export function celebrationHtml(milestone, { petName, stage = 'start', thumb } = /** @type {any} */ ({})) {
   const m = milestone || {};
   const n = Number(m.visit) || 0;
   const prize = m.prize || {};
@@ -131,7 +131,7 @@ function safe(fn, ...args) {
 export function createVisitCelebration(mount, {
   onOpen = () => {}, onWear = () => {}, onClose = () => {},
   setTimer = setTimeout, clearTimer = clearTimeout, rng = Math.random,
-} = {}) {
+} = /** @type {any} */ ({})) {
   let root = null;
   let card = null;
   let current = null;
@@ -232,8 +232,8 @@ export function createVisitCelebration(mount, {
 
   function handleClick(ev) {
     if (!root || !current) return;
-    const btn = ev?.target?.closest ? ev.target.closest('[data-vc]') : null;
-    const action = btn?.dataset?.vc;
+    const btn = ev?.target?.closest ? /** @type {HTMLElement} */ (ev.target).closest('[data-vc]') : null;
+    const action = /** @type {HTMLElement | null} */ (btn)?.dataset?.vc;
     const { milestone } = current;
     if (action === 'open' && !current.opened) {
       current.opened = true;
@@ -264,7 +264,7 @@ export function createVisitCelebration(mount, {
   }
 
   return {
-    show(milestone, { petName, anchor, thumb } = {}) {
+    show(milestone, { petName, anchor, thumb } = /** @type {any} */ ({})) {
       if (root || !milestone) return false;
       const style = ['A', 'B', 'C'].includes(milestone.style) ? milestone.style : 'A';
       const m = { ...milestone, style };

@@ -19,6 +19,14 @@
 // of their own so a reading can never push a failure out. They stay in
 // memory like everything else here: never stored, never sent.
 
+/** @typedef {import('./types/net.js').Diagnostics} Diagnostics */
+/** @typedef {import('./types/net.js').DiagnosticsOptions} DiagnosticsOptions */
+/** @typedef {import('./types/net.js').DiagEntry} DiagEntry */
+/** @typedef {import('./types/net.js').DiagWhere} DiagWhere */
+/** @typedef {import('./types/net.js').DiagSink} DiagSink */
+/** @typedef {import('./types/net.js').RendererInfo} RendererInfo */
+/** @typedef {import('./types/net.js').ErrorTarget} ErrorTarget */
+
 export const DIAG_CAPACITY = 30;
 export const DIAG_MESSAGE_MAX = 140;
 export const DIAG_MEMORY_CAPACITY = 5;
@@ -82,16 +90,25 @@ export function whereFromStack(err) {
   return null;
 }
 
-export function createDiagnostics({ capacity = DIAG_CAPACITY, now = () => Date.now() } = {}) {
+/**
+ * @param {DiagnosticsOptions} [opts]
+ * @returns {Diagnostics}
+ */
+export function createDiagnostics({ capacity = DIAG_CAPACITY, now = () => Date.now() } = /** @type {DiagnosticsOptions} */ ({})) {
+  /** @type {DiagEntry[]} */
   const entries = []; // oldest first; the newest (or newest repeat) is last
+  /** @type {import('./types/net.js').DiagMemoryReading[]} */
   const readings = []; // memory counts, oldest first
   let total = 0;
   // Breadcrumbs: the last few step names (a place id, a ride, a mission step),
   // never free text, kept so a crash can say what led up to it.
+  /** @type {string[]} */
   const crumbs = [];
   // The crash log (src/crashlog.js, a lazy chunk) listens here once it has
   // loaded; entries from earlier loads of the page are kept in `earlier`.
+  /** @type {DiagSink | null} */
   let sink = null;
+  /** @type {DiagEntry[]} */
   let earlier = [];
   // Bumped on every note and every reading, so a reader can skip a redraw
   // when nothing changed.
@@ -192,6 +209,12 @@ export function createDiagnostics({ capacity = DIAG_CAPACITY, now = () => Date.n
 // The game's one record. Modules note into it with note() below.
 export const diagnostics = createDiagnostics();
 
+/**
+ * @param {string} [kind]
+ * @param {unknown} [err]
+ * @param {DiagWhere} [where]
+ * @returns {DiagEntry | null}
+ */
 export function note(kind, err, where) {
   return diagnostics.note(kind, err, where);
 }
@@ -200,6 +223,7 @@ export function crumb(name) {
   diagnostics.crumb(name);
 }
 
+/** @param {RendererInfo | null} [info] */
 export function noteMemory(info) {
   diagnostics.noteMemory(info);
 }
@@ -207,6 +231,10 @@ export function noteMemory(info) {
 // window 'error' and 'unhandledrejection', recorded but not swallowed: no
 // preventDefault, so the browser still logs them to the console as before.
 // `target` is anything with addEventListener (window in the game).
+/**
+ * @param {ErrorTarget | null | undefined} target
+ * @param {Diagnostics} [diag]
+ */
 export function listenForErrors(target, diag = diagnostics) {
   if (!target || typeof target.addEventListener !== 'function') return;
   target.addEventListener('error', (e) => {

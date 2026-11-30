@@ -59,7 +59,7 @@ export function createVista({ scene, sun = null, fill = null, audio = null, redu
     return { o, g, m, pos, col, scl, set(i, x, y, z, r, gg, b, a, s) { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; col[i * 4] = r; col[i * 4 + 1] = gg; col[i * 4 + 2] = b; col[i * 4 + 3] = c01(a); scl[i] = a > 0.003 ? s : 0; } };
   };
   const A = layer(NA, 'snowville:vista', false); const B = layer(NC, 'snowville:vistaglow', true);
-  const c = new THREE.Color(); const fw = new THREE.Vector3(); const rt = new THREE.Vector3(); const up = new THREE.Vector3(); const tmp = { x: 0, y: 0, z: 0, a: 0 };
+  const c = new THREE.Color(); const fw = new THREE.Vector3(); const rt = new THREE.Vector3(); const up = new THREE.Vector3(); const tmp = /** @type {any} */ ({ x: 0, y: 0, z: 0, a: 0 });
   const EDGE = [[-1.2, 1.02], [0, 1.08], [1.2, 1.02], [-1.9, 0.5], [-2, -0.3], [1.9, 0.5], [2, -0.3], [-1.7, -0.95], [1.7, -0.95]];
   const warmFog = new THREE.Color(0xffc490);
   const sF = new THREE.Color(1, 1, 1); const nF = new THREE.Color();

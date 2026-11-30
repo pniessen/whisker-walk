@@ -159,7 +159,7 @@ function markersKey(markers) {
 
 // getIsTouch: the walk's touch flag, read each time the label is set (a
 // touch screen's label says Tap, a desktop's Click).
-export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle, getIsTouch = () => false } = {}) {
+export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle, getIsTouch = () => false } = /** @type {any} */ ({})) {
   // The layer is fixed for the map's life: whether it has islands, once.
   const hasIslands = !!layer?.water?.some((w) => w.islands?.length);
   // Markers slid out from under the badge this paint (a few, reused).
@@ -204,10 +204,10 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
     if (moved <= TAP_PX && quick) onToggle?.();
   };
   const onCancel = (e) => { e.stopPropagation(); down = null; };
-  const listeners = [
+  const listeners = /** @type {any[][]} */ ([
     ['pointerdown', onDown], ['pointerup', onUp], ['pointercancel', onCancel],
     ['pointermove', stop], ['mousedown', stop], ['click', stop],
-  ];
+  ]);
   for (const [type, fn] of listeners) canvas.addEventListener(type, fn);
 
   function paint(view, markers, size) {
@@ -447,7 +447,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
     } else if (m.kind === 'ladder') {
       // The Reef's ladder: two rails and three rungs, small and white-on-ink.
       ctx.lineCap = 'round';
-      for (const [col, w] of [[INK, 3.4], ['#fff', 1.8]]) {
+      for (const [col, w] of /** @type {any[][]} */ ([[INK, 3.4], ['#fff', 1.8]])) {
         ctx.strokeStyle = col;
         ctx.lineWidth = w;
         ctx.beginPath();

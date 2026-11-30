@@ -50,7 +50,7 @@ export function areaLifeSender(getSession, areaId) {
   };
 }
 
-export function takeHeldItemsWithRemotes(remotes, items, localCat, { getClanCats = () => null } = {}) {
+export function takeHeldItemsWithRemotes(remotes, items, localCat, { getClanCats = () => null } = /** @type {any} */ ({})) {
   function release() {
     let live = null;
     for (const it of items.list) {
@@ -116,10 +116,10 @@ const BOOP_CONFIRM_GRACE = 4;
 // (v21 Stream 2). Optional: without it no colony-feed is ever shown.
 // metPlayers (src/metplayers.js): a completed boop marks the other player as
 // met on this device, which is what lets her show in Player pets and as a ghost.
-export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, samples, catVoice, applyGoalResult, getPartner, onBorderCross = () => {},
+export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, samples, catVoice, applyGoalResult, getPartner, onBorderCross = /** @type {any} */ (() => {}),
   // World map step 3 (Task 9): the room's walk-on (the host's lead), the
   // host's ask before it, and each friend's answer (src/game/crossing.js).
-  onWalkOn = () => {}, onWalkOnAsk = () => {}, onWalkOnHave = () => {},
+  onWalkOn = /** @type {any} */ (() => {}), onWalkOnAsk = /** @type {any} */ (() => {}), onWalkOnHave = /** @type {any} */ (() => {}),
   metPlayers = null }) {
   function petNameFor(s, playerId) {
     return s.remotes.list.find((r) => r.playerId === playerId)?.petName ?? 'A friend';

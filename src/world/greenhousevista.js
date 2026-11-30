@@ -39,7 +39,7 @@ export function vistaAt(x, z) {
   return best ? { vista: best, k: sm(bk * 1.6) } : null;
 }
 
-export function createVistas({ scene, audio = null, reducedMotion = false, lite = false } = {}) {
+export function createVistas({ scene, audio = null, reducedMotion = false, lite = false } = /** @type {any} */ ({})) {
   const SP = lite ? 10 : 22, N = SP + 1; // slot 0: the halo
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 4), size = new Float32Array(N);
   const geo = new THREE.BufferGeometry();

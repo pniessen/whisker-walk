@@ -310,7 +310,7 @@ function farm(kit, set, { rng, sparse }) {
 const AWNING_FRONT_Y = 2.35 + 2.5 * (0.12 * -0.5 - 0.05);
 function market(kit, set, { rng, sparse }) {
   if (set.christmas) {
-    for (const [, sx, sz, fx, fz, , d] of MARKET_STALLS) {
+    for (const [, sx, sz, fx, fz, , d] of /** @type {any[][]} */ (MARKET_STALLS)) {
       const lz = d / 2 + 0.47;
       wreath(kit, sx + fx * lz, AWNING_FRONT_Y - 0.28, sz + fz * lz, Math.atan2(fx, fz), 0.22, sparse);
     }
@@ -352,7 +352,7 @@ function world(x, z, yaw, lx, ly, lz) {
 function snowville(kit, set, { rng, sparse }) {
   const colors = bulbColors(set);
   if (set.christmas) {
-    for (const [, cx, cz, yaw, w, d, h, dy] of SNOWVILLE.cabins) {
+    for (const [, cx, cz, yaw, w, d, h, dy] of /** @type {any[][]} */ (SNOWVILLE.cabins)) {
       const [wx, , wz] = world(cx, cz, yaw, -w * 0.32, 0, d / 2 + 0.1);
       wreath(kit, wx, h * 0.55 + dy, wz, yaw, 0.22, sparse);
     }
@@ -360,7 +360,7 @@ function snowville(kit, set, { rng, sparse }) {
     tree(kit, T.x, 0, T.z, 0, T.s, rng, sparse, BULBS_CHRISTMAS);
   }
   if (set.hanukkah) {
-    const [, cx, cz, yaw, w, d, h, dy] = SNOWVILLE.cabins.find((c) => c[0] === SNOWVILLE.menorahCabin);
+    const [, cx, cz, yaw, w, d, h, dy] = /** @type {any[][]} */ (SNOWVILLE.cabins).find((c) => c[0] === SNOWVILLE.menorahCabin);
     const [wx, , wz] = world(cx, cz, yaw, w * 0.32, 0, d / 2 + 0.12);
     menorah(kit, wx, h * 0.55 - 0.34 + dy, wz, yaw, 0.55, set.night);
   }
@@ -387,7 +387,7 @@ function houseSill(kit, set, base) {
 const PLACES = { neighborhood, park, farm, market, house, snowville };
 
 // The parts of one place, not yet meshes: { solid, glow, items } or null for a place that has no decor.
-export function partsFor(areaId, set, { sparse = false, base = 0 } = {}) {
+export function partsFor(areaId, set, /** @type {{ sparse?: boolean, base?: number }} */ { sparse = false, base = 0 } = {}) {
   const make = PLACES[areaId];
   if (!make || !set) return null;
   return withLocalUuids(`holiday-decor-uuids-${areaId}`, () => {
@@ -402,7 +402,7 @@ export function partsFor(areaId, set, { sparse = false, base = 0 } = {}) {
 function meshesOf(solid, glow, name, { reducedMotion, sparse }) {
   const out = [];
   if (solid.length) {
-    const m = new THREE.Mesh(mergeGeometries(solid, false), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0, vertexColors: true }));
+    const m = new THREE.Mesh(mergeGeometries(solid), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0, vertexColors: true }));
     m.name = `${name}Solid`;
     m.userData.noCast = true;
     m.userData.noMerge = true;
@@ -411,7 +411,7 @@ function meshesOf(solid, glow, name, { reducedMotion, sparse }) {
   }
   if (glow.length) {
     const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true });
-    const m = new THREE.Mesh(mergeGeometries(glow, false), mat);
+    const m = new THREE.Mesh(mergeGeometries(glow), mat);
     m.name = `${name}Glow`;
     m.userData.noCast = true;
     m.userData.noMerge = true;
@@ -427,7 +427,7 @@ function meshesOf(solid, glow, name, { reducedMotion, sparse }) {
 }
 
 // Dress a walk's place. Returns { meshes, items } or null. Never throws into the walk (the caller wraps it, too).
-export function dress(areaId, scene, areaData, { pick = 'auto', now = new Date(), reducedMotion = false, sparse = false } = {}) {
+export function dress(areaId, scene, areaData, { pick = 'auto', now = new Date(), reducedMotion = false, sparse = false } = /** @type {any} */ ({})) {
   const set = decorSet(pick, now);
   if (!set || !PLACES[areaId]) return null;
   // every Object3D, geometry and material made here takes its uuid from a local stream, so no real Math.random draw moves

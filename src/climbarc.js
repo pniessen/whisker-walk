@@ -2,7 +2,7 @@
 // behind its logical spot to draw it. Pure numbers: no THREE, no clock, no random.
 // climbArc(from, to, { height, time, reducedMotion }) -> arc; climbArcOffset(arc, elapsed) -> { x, y, z } to ADD to the
 // logical position. `height`/`time` are the place's pounce arc (placeArc), so Spring Paws and the Moon lift and slow it.
-export function climbArc(from, to, { height = 0.35, time = 0.3, reducedMotion = false, apexMul = 1, durMul = 1 } = {}) {
+export function climbArc(from, to, /** @type {{ height?: number, time?: number, reducedMotion?: boolean, apexMul?: number, durMul?: number }} */ { height = 0.35, time = 0.3, reducedMotion = false, apexMul = 1, durMul = 1 } = {}) {
   const dx = from.x - to.x, dy = from.y - to.y, dz = from.z - to.z;
   const d = Math.hypot(dx, dz);
   const rise = -dy;

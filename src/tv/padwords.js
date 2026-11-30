@@ -91,7 +91,7 @@ let busy = false;
  */
 export function padLine(id, slots = {}) {
   if (busy) return null; // the fallback below calls line(), which asks us again
-  const own = words().PAD_LINES;
+  const own = /** @type {any} */ (words()).PAD_LINES;
   const text = (own && Object.hasOwn(own, id) && own[id]) || (Object.hasOwn(PAD_WORDS, id) && PAD_WORDS[id]) || null;
   if (text == null) {
     busy = true;

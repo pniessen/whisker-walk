@@ -387,7 +387,7 @@ function rockArrays({ walks, masses, ceilings, seed, relief, keep, dressing, mou
         const capTop = cap ? cap.top : Infinity;
         const a = (t) => solid.lo(...xz(t));
         const b = (t) => solid.hi(...xz(t));
-        const bands = [[(t) => Math.max(a(t), g(t)), (t) => Math.min(b(t), ceil), [(t) => a(t) - g(t), (t) => b(t) - ceil]]];
+        const bands = /** @type {any[]} */ ([[(t) => Math.max(a(t), g(t)), (t) => Math.min(b(t), ceil), [(t) => a(t) - g(t), (t) => b(t) - ceil]]]);
         if (Number.isFinite(capTop)) bands.push([(t) => Math.max(a(t), capTop), b, [(t) => a(t) - capTop]]);
         for (const [L, U, kinks] of bands) {
           // split where L or U changes branch, then where the band closes
@@ -898,7 +898,7 @@ function chunkyScree(spots, seed) {
   return m;
 }
 
-export function scree(spots, seed, { chunky = false } = {}) {
+export function scree(spots, seed, /** @type {{ chunky?: boolean }} */ { chunky = false } = {}) {
   if (chunky) {
     const m = chunkyScree(spots, seed);
     m.name = 'scree';
@@ -964,7 +964,7 @@ export const CRYSTAL_SPREAD = 0.2;
 const CRYSTAL_OUT = 0.05;
 const CRYSTAL_STRETCH = 1.6;
 const CRYSTAL_LEAN = Object.freeze([0.1, 0.35]);
-export function caveCrystals(spots, seed, { color = 0x9fc7d8 } = {}) {
+export function caveCrystals(spots, seed, /** @type {{ color?: number }} */ { color = 0x9fc7d8 } = {}) {
   const geoms = [];
   const axis = new THREE.Vector3();
   const lean = new THREE.Matrix4();
@@ -1001,7 +1001,7 @@ export function caveCrystals(spots, seed, { color = 0x9fc7d8 } = {}) {
 // the face, facing out. One merged noCast mesh.
 export const FLECK_SIZE = Object.freeze([0.04, 0.09]);
 export const FLECK_OFF = 0.015;
-export function caveFlecks(spots, seed, { color = 0xe8b84a } = {}) {
+export function caveFlecks(spots, seed, /** @type {{ color?: number }} */ { color = 0xe8b84a } = {}) {
   const geoms = [];
   spots.forEach((sp, i) => {
     const s = FLECK_SIZE[0] + (FLECK_SIZE[1] - FLECK_SIZE[0]) * hash01(sp.x + sp.y, sp.z, seed + 1);

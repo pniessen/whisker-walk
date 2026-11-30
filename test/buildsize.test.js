@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { MAIN_GZIP_CEILING_KB, mainScript, sizeProblem, startupFiles, areaDownloads, lazyProblems, areaSizeProblems, TV_ENTRY_MODULES, TV_GZIP_CEILING_KB, tvDownloads, CAT_ENTRY_MODULES, WALK_ENTRY_MODULES, WALK_GZIP_CEILING_KB, FRESH_ENTRY_MODULES, FRESH_GZIP_CEILING_KB } from '../scripts/buildjson.mjs';
 import { precacheManifest } from '../scripts/precache.mjs';
+import { readSource } from './helpers/readsrc.js';
 
 const M = {
   'index.html': { file: 'assets/index.js', isEntry: true, imports: ['_three.js', 'src/world/park.js'], dynamicImports: ['src/world/woods.js'] },
@@ -148,6 +149,6 @@ describe('the layout profile stays tiny', () => {
   });
   it('src/profile.js imports nothing', async () => {
     const { readFileSync } = await import('node:fs');
-    expect(readFileSync(new URL('../src/profile.js', import.meta.url), 'utf8')).not.toMatch(/^\s*import\b/m);
+    expect(readSource('src/profile.js')).not.toMatch(/^\s*import\b/m);
   });
 });

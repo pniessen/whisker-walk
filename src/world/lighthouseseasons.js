@@ -39,7 +39,7 @@ export const goldenAt = (hour) => { const h = ((hour % 24) + 24) % 24; return ba
 export const rainbowAt = (since) => (since < 0 ? 0 : sst(since / SX.rainIn) * sst((SX.rainIn + SX.rainHold + SX.rainFade - since) / SX.rainFade));
 
 const SPRING_FLOWERS = Object.freeze([0xf6f1e4, 0xf2cf3a, 0xe892ae, 0xb98fd2]); // (the season table's own spring flowers; the life hands its own in)
-export function createLighthouseSeasons({ scene, ground = null, sound = null, wx = null, hour = 12, clock = null, season = 'summer', flowers = SPRING_FLOWERS, seed = null, dolphins = null, rainbow = null, regatta = null, fest, holidayDecor, now, reducedMotion = false, lite = false } = {}) {
+export function createLighthouseSeasons({ scene, ground = null, sound = null, wx = null, hour = 12, clock = null, season = 'summer', flowers = SPRING_FLOWERS, seed = null, dolphins = null, rainbow = null, regatta = null, fest, holidayDecor, now, reducedMotion = false, lite = false } = /** @type {any} */ ({})) {
   const motion = !reducedMotion; const frozen = clock === 'off'; const gy = (x, z) => (ground?.y ? ground.y(x, z) : 0);
   const SEA = ['spring', 'summer', 'autumn', 'winter'].includes(season) ? season : 'summer'; // (the date's season, named by the life: lighthouseseason.js stays in the landing chunk)
   // beauty pass 13: the festival (the picture page and the tests hand `fest` in; the walk hands the Settings choice and the date; nothing named: none) and the regatta's slots join the pools

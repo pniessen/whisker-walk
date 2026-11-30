@@ -44,7 +44,7 @@ export function vistaCounts(k, reducedMotion) {
   return k < 0.5 ? 3 + 3 + 2 + 6 : 9 + 6 + 2 + VISTA.sparkle;
 }
 
-export function createVistas({ scene, glow, pts = null, geo = null, k = 1, reducedMotion = false, ground, onEvent = () => {} }) {
+export function createVistas({ scene, glow, pts = null, geo = null, k = 1, reducedMotion = false, ground, onEvent = /** @type {(...a: any[]) => void} */ (() => {}) }) {
   const lite = k < 0.5; const nSpark = lite ? 6 : VISTA.sparkle; const nLat = lite ? 1 : 3; const nShaft = lite ? 3 : 6;
   const gy = (x, z) => (ground?.flat === false ? ground.y(x, z) : 0);
   let sun = null; let fill = null; let w = 0; let still = 0; let last = null; let gold = -99; let goldV = null; const had = new Set(); let lastV = null;

@@ -134,7 +134,7 @@ export function drawGround() {
 export function createKit(prefix) {
   const buckets = new Map();
   return {
-    put(key, mat, geo, { noCast = false } = {}) {
+    put(key, mat, geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
       const id = key + (noCast ? ':soft' : '');
       let b = buckets.get(id);
       if (!b) buckets.set(id, (b = { key, mat, noCast, geos: [] }));
@@ -303,7 +303,7 @@ export function drawSpawn(kit, M) {
 export function lodgeWallGeos() {
   const W = P.LODGE_WALL;
   const h = W.top - W.base;
-  const out = [[box(W.x1 - W.x0, h, W.z1 - W.z0).translate((W.x0 + W.x1) / 2, (W.base + W.top) / 2, (W.z0 + W.z1) / 2), 0xc29a68, 0]];
+  const out = /** @type {any[][]} */ ([[box(W.x1 - W.x0, h, W.z1 - W.z0).translate((W.x0 + W.x1) / 2, (W.base + W.top) / 2, (W.z0 + W.z1) / 2), 0xc29a68, 0]]);
   for (let i = 0; i < 5; i++) out.push([box(0.1, h, 0.06).translate(W.x0 + 1 + i * 2.25, (W.base + W.top) / 2, W.z1 + 0.04), COL.woodDark, 0]); // standing posts on the front wall
   return out;
 }

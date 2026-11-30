@@ -221,7 +221,7 @@ export function groundFlood(colliders = treehouseColliders(), bounds = TREEHOUSE
 
 // The cells a cat WALKING (no hop, no skill) can stand on from the spawn: the flat ground, then up every flight of stairs and along every deck and bridge. 0.25 m grid, eight
 // neighbours, every step asked of the ground's own canStep (ground.js: a step of more than 0.12 + 0.5 per metre is a wall) and of the colliders. [{ x, z, y }].
-export function walkFlood({ colliders = treehouseColliders(), bounds = TREEHOUSE_BOUNDS, spawn = TREEHOUSE_SPAWN, ground = TREEHOUSE_GROUND, step = 0.25 } = {}) {
+export function walkFlood({ colliders = treehouseColliders(), bounds = TREEHOUSE_BOUNDS, spawn = TREEHOUSE_SPAWN, ground = TREEHOUSE_GROUND, step = 0.25 } = /** @type {any} */ ({})) {
   const nx = Math.round((bounds.maxX - bounds.minX) / step) + 1;
   const nz = Math.round((bounds.maxZ - bounds.minZ) / step) + 1;
   const seen = new Uint8Array(nx * nz);
@@ -252,7 +252,7 @@ export function walkFlood({ colliders = treehouseColliders(), bounds = TREEHOUSE
 // The no-skills reach test: from every ground cell the cat can walk to (standing at y 0), follow canReach hops under `budget` (no skill: the baseline) across the perches.
 // { reached, missing, hops: { id: hops from the ground }, maxHop: the tallest gain in any hop used, maxSpan: the widest reach in any hop between two perches,
 //   down: perches that cannot step down to the lowest deck by hops that never climb (none) }.
-export function reachReport({ perches = TREEHOUSE_PERCHES, budget = BASE_CLIMB_BUDGET, ground = groundFlood() } = {}) {
+export function reachReport({ perches = TREEHOUSE_PERCHES, budget = BASE_CLIMB_BUDGET, ground = groundFlood() } = /** @type {any} */ ({})) {
   const hops = {};
   let maxHop = 0;
   let maxSpan = 0;

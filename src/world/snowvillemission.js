@@ -48,7 +48,7 @@ export function wantedCandle(rec) {
 }
 
 const LADDER = Object.freeze([Object.freeze({ kind: 'meet' }), ...[0, 1, 2].map((candle) => Object.freeze({ kind: 'light', candle })), ...['warm', 'glow', 'done'].map((kind) => Object.freeze({ kind }))]);
-const rungOf = (ev) => LADDER.findIndex((e) => e.kind === ev.kind && e.candle === ev.candle);
+const rungOf = (ev) => LADDER.findIndex((e) => e.kind === ev.kind && /** @type {any} */ (e).candle === ev.candle);
 
 // The next record after an event; `rec` itself is never touched and the other keys of the save record come back as they were.
 // events: { kind: 'meet' } (she said hello), { kind: 'light', candle: 0 | 1 | 2 } (a candle was set in its lantern), { kind: 'warm' } (by the hearth), { kind: 'glow' } (the show

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import fs from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -77,7 +78,7 @@ describe('the cactus rings block and the cacti draw no spikes', () => {
     }
   });
   it('the cactus house\'s mesh has no cone: nothing sharper than a capsule, an octahedron tuft and a box', () => {
-    const src = fs.readFileSync(new URL('../src/world/greenhouseroomparts.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/greenhouseroomparts.js');
     const cactusPart = src.slice(src.indexOf('export function cactusHouseDecor'), src.indexOf('export function butterflyRoomDecor'));
     expect(cactusPart).not.toMatch(/ConeGeometry/);
   });

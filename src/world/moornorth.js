@@ -219,7 +219,7 @@ const torDist = (x, z) => {
 };
 // A low thing (heather, gorse, grass, a flower, a stone): on the strip, off
 // the trail, the wall, the tors, the tarn, the stones and every spot to find.
-function lowFits(x, z, { trail = 1.3, wall = 0.9, tor = 0.4, tarn = 0.6, ring = RING_R + 1, find = 1.6 } = {}) {
+function lowFits(x, z, { trail = 1.3, wall = 0.9, tor = 0.4, tarn = 0.6, ring = RING_R + 1, find = 1.6 } = /** @type {any} */ ({})) {
   return inStrip(x, z) && trailDist(x, z) >= trail && wallDist(x, z) >= wall && torDist(x, z) >= tor
     && tarnDist(x, z) >= tarn && stonesDist(x, z) >= ring && findDist(x, z) >= find;
 }
@@ -365,7 +365,7 @@ export const northTreeColliders = () => northTrees().map(({ x, z, r }) => ({ x, 
 export const northTreePerches = () => northTrees().filter((t) => t.kind === 'thorn').map(({ x, z, scale }) => sureClawsTreePerch(x, z, scale));
 
 // One strip tree as the core builds its own (builder.tree, builder.pine).
-export function buildNorthTree(t, { wind } = {}) {
+export function buildNorthTree(t, { wind } = /** @type {any} */ ({})) {
   return t.kind === 'pine' ? b.pine(t.x, t.z, t.scale, { wind }) : b.tree(t.x, t.z, t.scale, { wind });
 }
 
@@ -473,7 +473,7 @@ const ICO_TOP = 0.8507; // IcosahedronGeometry(1, 0)'s highest vertex
 // A granite rock as moordress.js draws one: a squashed icosahedron, its top
 // at y0 + h, part of it buried, grey, lighter toward the top, lichen on one
 // in five.
-function rock(x, z, r, h, salt, { buried = 0.5, y0 = 0 } = {}) {
+function rock(x, z, r, h, salt, /** @type {{ buried?: number, y0?: number }} */ { buried = 0.5, y0 = 0 } = {}) {
   const g = new THREE.IcosahedronGeometry(1, 0);
   const sy = ((1 + buried) * h) / (2 * ICO_TOP);
   g.scale(r, sy, r * 0.85);
@@ -492,7 +492,7 @@ function rock(x, z, r, h, salt, { buried = 0.5, y0 = 0 } = {}) {
 
 // A box with its corners nudged (a quarried stone), its foot at y 0, turned
 // by `yaw` and leaning by `lean`, coloured from the foot up.
-function slab(x, z, w, d, h, yaw, lean, salt, { foot = 0, colours = GRANITE, top = null, segs = [1, 1] } = {}) {
+function slab(x, z, w, d, h, yaw, lean, salt, { foot = 0, colours = GRANITE, top = null, segs = [1, 1] } = /** @type {any} */ ({})) {
   const g = new THREE.BoxGeometry(w, h, d, segs[0], segs[1], 1);
   g.translate(0, h / 2 + foot, 0);
   const p = g.attributes.position;
@@ -522,7 +522,7 @@ function slab(x, z, w, d, h, yaw, lean, salt, { foot = 0, colours = GRANITE, top
 // sides nudged in and out (keyed on the corner, so it stays closed) and its
 // top pulled in and rounded, flat-shaded, each facet its own tone of grey.
 // `w` x `d` is its foot, `h` its height above `foot`.
-function roughStone(x, z, w, d, h, yaw, lean, salt, { foot = 0, sides = 7, rings = 3, roundTop = 0.35, colours = GRANITE } = {}) {
+function roughStone(x, z, w, d, h, yaw, lean, salt, { foot = 0, sides = 7, rings = 3, roundTop = 0.35, colours = GRANITE } = /** @type {any} */ ({})) {
   const pts = [];
   for (let j = 0; j <= rings; j++) {
     const t = j / rings;
@@ -720,7 +720,7 @@ export function northGroundTint(x, z) {
  * is tagged userData.strip, so a test (and the budget) can tell the strip
  * from the core. Returns { waterFx } for the tarn.
  */
-export function addNorthStrip(scene, { groundMesh, water = {}, waters, waterColor }) {
+export function addNorthStrip(scene, { groundMesh, water = /** @type {any} */ ({}), waters, waterColor }) {
   return withLocalUuids('moor-north-strip', () => {
     const tag = (o) => { o.userData.strip = NORTH.id; return o; };
     // more of the same ground, tinted as the core's is

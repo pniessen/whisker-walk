@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { createMarkContest, contestToast, CONTEST_EVERY } from '../src/markcontest.js';
 import { createPlayerMarks } from '../src/render/playermarks.js';
@@ -9,6 +8,7 @@ import { rivalFor } from '../src/rivalclans.js';
 import { clanName, patrolClanFor } from '../src/clanhomes.js';
 import { createProgression } from '../src/progression.js';
 import { memoryStorage as fakeStorage } from './helpers/storage.js';
+import { readSource } from './helpers/readsrc.js';
 
 // v21 3b Task 12 — the rival clan scents over your marks near its border.
 
@@ -238,7 +238,7 @@ describe('createMarkContest: the rival scents over your marks', () => {
   });
 
   it('is a leaf: no THREE, no DOM, nothing that stores or sends but what it is handed', () => {
-    const src = readFileSync(new URL('../src/markcontest.js', import.meta.url), 'utf8');
+    const src = readSource('src/markcontest.js');
     const specs = [...src.matchAll(/^import .* from '([^']+)';/gm)].map((m) => m[1]).sort();
     // 2026-11-16 (series switch, phase 1): pin updated. The toast's words come from the phrase
     // table (src/clanphrases.js: words only, no THREE, no DOM, stores nothing).
@@ -249,7 +249,7 @@ describe('createMarkContest: the rival scents over your marks', () => {
 // The walk wires both halves around the 3a chase slice, which stays clean
 // (rivalcats.test.js scans it for banned words).
 it('walk.js reads my saved border marks before the rival slice and contests after it, holding the toast through a chase', () => {
-  const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const src = readSource('src/game/walk.js');
   const a = src.indexOf("The rival's border and its patrol");
   const b = src.indexOf('session.rival = {', a);
   const saved = src.indexOf('const myBorderIds');

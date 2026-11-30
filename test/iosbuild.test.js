@@ -9,7 +9,7 @@ describe('vite config: the app build', () => {
     expect(web.base).toBe('/whisker-walk/');
     expect(web.build?.outDir).toBeUndefined(); // default dist/ untouched
     // The website build lists its files for the service worker and stamps sw.js; it never prunes like the app.
-    expect(web.plugins.map((p) => p.name)).toEqual(['precache-list']);
+    expect(web.plugins.map((p) => p.name)).toEqual(['csp-policy', 'precache-list']); // csp-policy writes the page's Content-Security-Policy (docs/csp.md) in every mode
   });
 
   it('builds the app version with a relative base into ios/web', () => {

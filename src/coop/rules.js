@@ -24,7 +24,7 @@ export function createFollow() {
   let idle = 0, going = false;
   return {
     get going() { return going; },
-    step(dt, { stick = 0, apart = 0, on = true, far = FOLLOW_FAR, stop = FOLLOW_STOP } = {}) {
+    step(dt, { stick = 0, apart = 0, on = true, far = FOLLOW_FAR, stop = FOLLOW_STOP } = /** @type {any} */ ({})) {
       if (!on || stick > 0) { idle = 0; going = false; return false; }
       idle += Math.max(dt, 0);
       if (going) { if (apart <= stop) going = false; }
@@ -100,7 +100,7 @@ export const STALE_S = 10; // a found line this old is never shown late
  * push({ key, slot, one, both }): `one` is the line for a single finder, `both` for two.
  * tick(dt) moves the clock and lets the next waiting line out when the screen line is done.
  */
-export function createToastQueue({ emit, life = () => 3000 }) {
+export function createToastQueue({ emit, life = /** @type {any} */ (() => 3000) }) {
   let clock = 0, freeAt = 0, shown = null; // shown: { key, slot, at, both }
   const wait = [];
   const out = (item) => { freeAt = clock + life(item.text) / 1000; emit(item); };

@@ -58,3 +58,22 @@ dist-prev/
 dist-stub/
 soak-reports/
 .measure-tmp/
+
+# Verification pictures and films (tools/verify/**): the harness pages and notes stay in git, the pictures they
+# produce do not (they were 594 MB across about 990 files). See tools/verify/README.md for where the old ones are.
+tools/verify/**/*.png
+tools/verify/**/*.jpg
+tools/verify/**/*.jpeg
+tools/verify/**/*.gif
+tools/verify/**/*.webp
+tools/verify/**/*.mp4
+tools/verify/**/*.mov
+tools/verify/**/*.webm
+
+# Backups of the live cloud data hold children's saves: never tracked (scripts/backup-cloud.sh writes outside the repo).
+backups/
+whisker-walk-backups/
+*.dump
+*.dump.age
+*.dump.gpg
+*.dump.enc

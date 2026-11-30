@@ -459,7 +459,7 @@ export const SEASIDE_HORIZON = Object.freeze({
   }),
 });
 
-export function build(scene, { water = {}, wind } = {}) {
+export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   b.applySky(scene, SKY_TOP, 0xe8e0d0);
   // Dry beach sand at roughness 0.92 — a step drier than the game's default,
   // and the tile is a fine speckle whose repeat comes from the plane's own

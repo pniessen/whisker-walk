@@ -31,7 +31,7 @@ export function createSeat(host) {
       if (seal >= 0) want = { kind: 'off', line: phrase('coop.seat.seal.off') };
       else if (wantOn < 0) {
         const mine = sr()?.state?.seal;
-        let best = -1, bd = SEAL.reach;
+        let best = -1, bd = /** @type {number} */ (SEAL.reach);
         seals().forEach((e, i) => {
           if (i === mine || Math.abs(c.y - e.pos.y) > 3) return;
           const d = Math.hypot(c.x - e.pos.x, c.z - e.pos.z);

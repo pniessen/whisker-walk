@@ -15,6 +15,7 @@ import { REGION_LINES } from '../src/regions.js';
 import { PASSPORT_LINES } from '../src/passport.js';
 import { RANK_WORDS, OUTSIDE_WORDS, PLACE_WORDS, CLAN_SUFFIX } from '../src/clanwords.js';
 import { contestToast } from '../src/markcontest.js';
+import { neutralise } from './helpers/readsrc.js';
 import { BORDER_ASK, borderWords } from '../src/game/borderfight.js';
 import { FIGHT_MOVES } from '../src/fightmoves.js';
 import { literalsIn } from './helpers/serieswords.js';
@@ -36,7 +37,7 @@ addPhrases(REGION_LINES); // the regions' names (src/regions.js)
 addPhrases(PASSPORT_LINES); // the passport page's title and empty line (src/passport.js)
 
 const FILES = globSync('src/**/*.js').map((f) => f.split('\\').join('/'));
-const read = (f) => readFileSync(f, 'utf8');
+const read = (f) => neutralise(readFileSync(f, 'utf8'));
 const noComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 // The source with its comments and its quoted and template text left out
 // (a template's ${...} is code, and kept).

@@ -110,7 +110,7 @@ export function createHouseCreatures({ scene, audio = null, reducedMotion = fals
   {
     const R = (minX, maxX, minZ, maxZ) => ({ minX, maxX, minZ, maxZ });
     const homes = [[3.4, 3.4, 'ground', R(-4, 4, 2, 12)], [-12.9, 10.9, 'ground', R(-14, -4, 2, 12)], [5.3, 3.0, 'ground', R(4, 14, 2, 12)], [-6.7, -7.6, 'upstairs', R(-8, 2, -16, -6.4)], [-15.4, -14.2, 'attic', R(-24, -14, -16, -6)]];
-    homes.forEach(([hx, hz, lvl, r], n) => {
+    /** @type {any[][]} */ (homes).forEach(([hx, hz, lvl, r], n) => {
       const body = add(0.84, 0.82, 0.78, 0.2), eye = adds(2, 0.1, 0.08, 0.08, 0.04);
       const b = { x: hx, z: hz, hx, hz, vx: 0, vz: 0, rest: 0, roll: n, r };
       const y = LEVEL_Y[lvl];

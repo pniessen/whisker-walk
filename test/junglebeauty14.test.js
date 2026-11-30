@@ -3,6 +3,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const F = await import('../src/world/junglebeauty14.js');
@@ -149,9 +150,9 @@ describe('the sounds and the polish', () => {
     v.dispose(); d.v.dispose();
   });
   it('the new files read no clock and no random number and no DataTexture, and use no banned word', () => {
-    const src = readFileSync(new URL('../src/world/junglebeauty14.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/junglebeauty14.js');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture/);
     for (const f of ['junglebeauty14.js', 'junglebeauty13.js']) expect(readFileSync(new URL(`../src/world/${f}`, import.meta.url), 'utf8')).not.toMatch(/moonflow|great oak|bark|hiss/i);
-    expect(readFileSync(new URL('../src/world/junglebeauty13.js', import.meta.url), 'utf8')).not.toMatch(/Math\.random|Date\.now|performance\.now|DataTexture/);
+    expect(readSource('src/world/junglebeauty13.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|DataTexture/);
   });
 });

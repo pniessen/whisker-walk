@@ -43,7 +43,7 @@ export function createSkisLive(ctx) {
 
   let ground = null;
   const gy = (x, z) => (ground ? ground.y(x, z) : P.snowY(x, z));
-  let ride = createPathRide(K.SKI_PATH, K.SKI_SPEC, 0);
+  let ride = createPathRide(K.SKI_PATH, /** @type {any} */ (K.SKI_SPEC), 0);
   let mode = 'parked'; // 'parked' (the skis hang in the rack) or 'riding' (she is gliding)
   let hookSession = null;
   let hookOrig = null;
@@ -106,7 +106,7 @@ export function createSkisLive(ctx) {
   function board(cat, player, session) {
     mode = 'riding';
     cleared = new Set();
-    ride = createPathRide(K.SKI_PATH, K.SKI_SPEC, 0);
+    ride = createPathRide(K.SKI_PATH, /** @type {any} */ (K.SKI_SPEC), 0);
     player.halt?.();
     session.perched = seatRec;
     if (session.fair) session.fair.riding = { id: 'snow-skis' };
@@ -131,14 +131,14 @@ export function createSkisLive(ctx) {
       if (all && giveGoggles()) { audio?.fanfare?.(); say('snowville-skis-goggles', phrase('snowville.skis.goggles')); } // every gate on one run: the Ski Goggles, once ever
       api.onRunEnd?.({ cleared: cleared.size, all, runs });
     }
-    ride = createPathRide(K.SKI_PATH, K.SKI_SPEC, 0);
+    ride = createPathRide(K.SKI_PATH, /** @type {any} */ (K.SKI_SPEC), 0);
   }
 
   // one step while she glides: her stick, then the gates she passed (a chime and a puff each)
   function advance(dt, input, cat, player, session) {
     if (mode !== 'riding') return;
     const prev = ride.s;
-    ride = stepPath(ride, input, dt, K.SKI_SPEC, K.SKI_PATH);
+    ride = stepPath(ride, input, dt, /** @type {any} */ (K.SKI_SPEC), K.SKI_PATH);
     for (const i of K.gatesCleared(prev, ride)) {
       if (cleared.has(i)) continue;
       cleared.add(i);

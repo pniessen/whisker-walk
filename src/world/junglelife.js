@@ -231,7 +231,7 @@ export function createMossy(ctx) {
     pr.state.jungle = { ...(pr.state.jungle ?? {}), step: next.step, fruit: next.fruit };
     pr.addPoints?.(0); // the save's own "persist now": it adds nothing
   }
-  function perform(ev, { remote = false } = {}) {
+  function perform(ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     const r = remote ? M.credit(progression?.state?.jungle, ev) : M.apply(progression?.state?.jungle, ev);
     if (!r.changed) return null;
     const before = rec().step;

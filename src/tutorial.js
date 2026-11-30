@@ -29,7 +29,7 @@ const NUDGES = { 1: 3, 2: 2, 3: 2, 4: 2, 5: 2 };
 
 // createTutorial({ step, did }) -> the machine. `step` and `did` are what a
 // walk picked up again carries (snapshot()); a second try starts at step 2.
-export function createTutorial({ step = STEP.walk, did = {} } = {}) {
+export function createTutorial({ step = STEP.walk, did = {} } = /** @type {any} */ ({})) {
   const done = {
     moved: !!did.moved || step > STEP.walk,
     hello: !!did.hello,
@@ -119,7 +119,7 @@ export function createTutorial({ step = STEP.walk, did = {} } = {}) {
 
     // The thing just happened. `guide` is true when it was done to the guide
     // cat (a hello, a fish). Returns the effects.
-    note(what, { guide = false } = {}) {
+    note(what, /** @type {{ guide?: boolean }} */ { guide = false } = {}) {
       const out = [];
       if (at >= STEP.finish) return out;
       if (what === 'greet') {
@@ -182,7 +182,7 @@ export function createTutorial({ step = STEP.walk, did = {} } = {}) {
     //   more   a second line under it (step 1 after 20 s)
     //   ring   'move' | 'prompt' | 'pounce' | 'pause' | null
     //   chip   null | 'paw' (picture only) | 'line' (the line, small)
-    view({ prompt = null } = {}) {
+    view({ prompt = null } = /** @type {any} */ ({})) {
       if (at === STEP.walk) return { id: 'guide.walk', more: more ? 'guide.walk-more' : null, ring: 'move', chip: null, grow, thumb };
       if (at === STEP.hello) {
         if (prompt === 'hello') return { id: 'guide.hello', more: null, ring: 'prompt', chip: null, grow, thumb };

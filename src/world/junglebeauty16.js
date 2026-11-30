@@ -124,7 +124,7 @@ export { SOUNDS16 };
  * The small sounds of pass 16: the macaws' call as they cross and a dragonfly's wing-buzz as it darts when she is near. Each is one soft accent, kept under the one ceiling: the more of the beds
  * (`beds.levels`, pass 15) are sounding, the quieter. update(dt, t, catPos, rain, day); dispose() at the walk's end.
  */
-export function createSmallSounds(audio, { voice = null, beds = null, seed = 0 } = {}) {
+export function createSmallSounds(audio, { voice = null, beds = null, seed = 0 } = /** @type {any} */ ({})) {
   let disposed = false; let lastMac = -1; let lastDart = -1; let calls = 0; let darts = 0;
   const { play, live, room } = soundKit(audio, voice, beds, () => disposed);
   return {

@@ -1,8 +1,8 @@
 // Greenhouse beauty pass 6: weather as events. Uniforms and one pooled Points; no new mesh, triangle or caster.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const W = await import('../src/world/greenhouseweather.js');
@@ -23,7 +23,7 @@ describe('pass 6: the build', () => {
     expect(triangles).toBeLessThanOrEqual(BEFORE.triangles);
   });
   it('uses no random number and no clock', () => {
-    expect(readFileSync(new URL('../src/world/greenhouseweather.js', import.meta.url), 'utf8')).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
+    expect(readSource('src/world/greenhouseweather.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
   });
 });
 

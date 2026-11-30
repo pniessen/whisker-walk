@@ -183,7 +183,7 @@ export function createLaunchLive(ctx) {
     pr.state.moon = { ...(pr.state.moon ?? {}), step: next.step, cells: next.cells, scope: M.scopeBits(next), stamp: M.stampOf(next) };
     pr.addPoints?.(0); // the save's own "persist now": adds nothing
   }
-  function perform(ev, { remote = false } = {}) {
+  function perform(ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     const r = remote ? M.credit(progression?.state?.moon, ev) : M.apply(progression?.state?.moon, ev);
     if (!r.changed) return null;
     commit(r.moon);
@@ -355,7 +355,7 @@ export function createLaunchLive(ctx) {
       return 'launch';
     },
     // the walk's own hook (the rover's, every frame): the cat is held where she stands while a page is open
-    frame(dt, t, { cat, player, session } = {}) {
+    frame(dt, t, { cat, player, session } = /** @type {any} */ ({})) {
       lastSession = session ?? lastSession;
       if (!(picker.isOpen || view.isOpen) || !sceneHold || !cat) return;
       cat.position.set(sceneHold.x, sceneHold.y, sceneHold.z);

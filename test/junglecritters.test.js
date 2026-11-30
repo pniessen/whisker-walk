@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { readFileSync, globSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -122,14 +123,14 @@ describe('the life on a walk', () => {
       const code = readFileSync(f, 'utf8').replace(/\/\/.*$/gm, '');
       expect(code, f).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|new THREE\.PointLight|SpotLight|createRainSchedule|rainSchedule/);
     }
-    const code = readFileSync('src/world/junglecritters.js', 'utf8').replace(/\/\/.*$/gm, '');
+    const code = readSource('src/world/junglecritters.js').replace(/\/\/.*$/gm, '');
     const upd = code.slice(code.indexOf('function draw(t, rain)'), code.indexOf('draw(0, 0);'));
     expect(upd).not.toMatch(/new THREE\.|new Float32Array|\.clone\(\)/);
     const upd2 = code.slice(code.indexOf('update(dt, t, catPos, rain)'), code.indexOf('dispose() {'));
     expect(upd2).not.toMatch(/new THREE\.|new Float32Array|\.clone\(\)|\.map\(|\.filter\(/);
   });
   it('the walk gives the critters the light\'s own rain state (one schedule)', () => {
-    const code = readFileSync('src/world/jungle.js', 'utf8');
+    const code = readSource('src/world/jungle.js');
     expect(code).toContain('critters?.update(dt, t, catPos, light.state)');
   });
 });

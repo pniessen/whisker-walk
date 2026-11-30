@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { DUSK, duskLook, applyDusk, duskEnv, addCollarGlow, duskLawnColor, tintDuskLawn, LAMP_LOOK, createLampPools } from '../src/render/dusk.js';
+import { readSource } from './helpers/readsrc.js';
 import {
   createSun, createFill, SUN_COLOR, SUN_INTENSITY, HEMI_SKY, HEMI_INTENSITY,
 } from '../src/render/rig.js';
@@ -220,7 +221,7 @@ describe('dusk lawns', () => {
     expect([c.r, c.g, c.b].every(Number.isFinite)).toBe(true);
   });
   it('walk.js wires the tint and its disposal', () => {
-    const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/walk.js');
     expect(src).toContain('tintDuskLawn(');
     expect(src).toContain('duskLawn.dispose()');
   });
@@ -430,7 +431,7 @@ describe('dusk lamps', () => {
   });
 
   it('walk.js lays the pools on dusk walks outside the den', () => {
-    const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/walk.js');
     expect(src).toContain('if (duskLookNow && !isDen) createLampPools(scene);');
   });
 

@@ -1,11 +1,11 @@
 import { describe, test, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import {
   AWAY_CHANCES, AWAY_COOLDOWN, AWAY_RETRY, AWAY_CHASE_DIST,
   awayChance, awayRoll, canChallengeRank, awayAllowed, createAwayLedger, sanitizeAway, awayLanding,
 } from '../src/awayfights.js';
 import { CAST_RANKS, clanCast, ROAM_SLOTS } from '../src/clancast.js';
 import { RANK_KEYS } from '../src/wordset.js';
+import { readSource } from './helpers/readsrc.js';
 
 // Away fights with the roaming cats: the rules, with no THREE.
 const IDS = Array.from({ length: 16 }, (_, i) => `moor-${i}`);
@@ -242,17 +242,17 @@ describe('the chase-off landing', () => {
 
 describe('structure', () => {
   test('awayfights.js is pure: no THREE, no DOM, nothing that stores progress, no shared stream', () => {
-    const src = readFileSync(new URL('../src/awayfights.js', import.meta.url), 'utf8');
+    const src = readSource('src/awayfights.js');
     const imports = [...src.matchAll(/from '([^']+)'/g)].map((m) => m[1]).sort();
     expect(imports).toEqual(['./clanhomes.js', './rng.js', './wordset.js']);
     expect(src).not.toMatch(/Math\.random|walkRng|document\.|localStorage/);
   });
 
   test('awayfight.js is handed no progression and sends nothing on the wire', () => {
-    const src = readFileSync(new URL('../src/game/awayfight.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/awayfight.js');
     const imports = [...src.matchAll(/from '([^']+)'/g)].map((m) => m[1]).sort();
     expect(imports).toEqual(['../awayfights.js', '../rivalcats.js', './borderfight.js', './clanfight.js']);
     expect(src).not.toMatch(/progression\.|Math\.random|localStorage/);
-    expect(src).toMatch(/sendEvent: \(\) => \{\}/);
+    // (that it sends nothing is a behaviour test: awayfight.test.js 'nothing goes on the wire', which hands the fight a recording sendEvent)
   });
 });

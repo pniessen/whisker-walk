@@ -106,7 +106,7 @@ export function grownWaters() {
 const TRAILS = Object.freeze([...north.NORTH_TRAIL, ...west.WEST_TRAIL]);
 const TRAIL_W = north.NORTH_TRAIL_W;
 const CAM_BACK = ZOOM_STEPS[2].dist;
-const stretched = ([x1, z1, x2, z2]) => {
+const stretched = /** @param {readonly number[]} p */ ([x1, z1, x2, z2]) => {
   const len = Math.hypot(x2 - x1, z2 - z1);
   const ux = ((x2 - x1) / len) * CAM_BACK, uz = ((z2 - z1) / len) * CAM_BACK;
   return [x1 - ux, z1 - uz, x2 + ux, z2 + uz];
@@ -206,7 +206,7 @@ function tileSnags(sid, tile, pinesHere) {
 
 // A low thing: in the strip, dry, off the trail and the landmarks, off every
 // trunk.
-const lowFits = (x, z, trunks, { water = 1.0, trail = TRAIL_W / 2 + 0.8, keep = 0.5 } = {}) => !inCore(x, z)
+const lowFits = (x, z, trunks, { water = 1.0, trail = TRAIL_W / 2 + 0.8, keep = 0.5 } = /** @type {any} */ ({})) => !inCore(x, z)
   && inRect(GROWN, x, z) && waterDist(x, z) >= water && trailDist(x, z) >= trail && keepDist(x, z) >= keep
   && trunks.every((t) => Math.hypot(x - t.x, z - t.z) >= 0.9 * t.scale);
 
@@ -508,12 +508,12 @@ const STAND_SEED = seedFromCode('pines-strip-stand');
  * trail-side pines are tagged to stream (world/streamcore.js); the ground,
  * the waters, the trails and the two landmarks are whole.
  */
-export function addPinesStrips(scene, { groundMesh, water = {}, wind } = {}) {
+export function addPinesStrips(scene, { groundMesh, water = {}, wind } = /** @type {any} */ ({})) {
   return withLocalUuids('pines-strips', () => {
     const tag = (o, id = 'strips') => { o.userData.strip = id; return o; };
     const waters = grownWaters();
     // more of the same ground, tinted as the core's is
-    for (const [rect, id, name] of [[NORTH_GROUND, NORTH.id, 'stripGroundNorth'], [WEST_GROUND, WEST.id, 'stripGroundWest']]) {
+    for (const [rect, id, name] of /** @type {[any, string, string][]} */ ([[NORTH_GROUND, NORTH.id, 'stripGroundNorth'], [WEST_GROUND, WEST.id, 'stripGroundWest']])) {
       const patch = b.groundPatch(groundMesh, rect, { surface: 'grass' });
       patch.updateMatrix();
       const attr = patch.geometry.attributes.color;
@@ -623,7 +623,7 @@ const LINE_PAD = 0.15; // treefade.js's
 const DOWN_RATE = (1 - FADE_OPACITY) / 0.2;
 const UP_RATE = (1 - FADE_OPACITY) / 0.4;
 
-export function createStandFade(scene, { meshes, pines: list, seed }, { reducedMotion = false } = {}) {
+export function createStandFade(scene, { meshes, pines: list, seed }, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   const n = list.length;
   if (!n || meshes.length === 0) return { update() {}, dispose() {}, faded: () => 0 };
   // each pine's vertex range in each mesh (builder.pineStand: every pine has

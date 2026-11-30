@@ -2,6 +2,18 @@
 // DOM-free and THREE-free. Everything read from a save or the wire is repaired
 // here, so the rest of the game can trust a Look.
 
+/** @typedef {import('./types/save.js').State} State */
+/** @typedef {import('./types/save.js').CatLook} CatLook */
+/** @typedef {import('./types/save.js').CustomCat} CustomCat */
+/** @typedef {import('./types/save.js').CatRole} CatRole */
+/** @typedef {import('./types/save.js').Equipped} Equipped */
+/** @typedef {import('./types/save.js').Swatch} Swatch */
+/** @typedef {import('./types/save.js').ActiveCat} ActiveCat */
+/** @typedef {import('./types/save.js').OwnRecord} OwnRecord */
+/** @typedef {import('./types/save.js').OwnRole} OwnRole */
+/** @typedef {import('./types/save.js').RoleFacts} RoleFacts */
+/** @typedef {import('./types/save.js').CatProfileFields} CatProfileFields */
+/** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
 import { validPetName } from './net.js';
 import { PERSONALITIES } from './cat/brain.js';
 import { sanitizeCatRole, isDefaultRole, effectiveRole, catWalks, totalWalks, roleScale, shownName, stepDue, pickableRoles } from './catrole.js';
@@ -15,6 +27,7 @@ export const MORE_SLOTS_PRICE = 30;
 export const FALLBACK_NAME = 'My Cat';
 export const DEFAULT_PERSONALITY = 'keenNose';
 
+/** @param {Record<string, Swatch>} o @returns {Readonly<Record<string, Readonly<Swatch>>>} */
 const table = (o) => Object.freeze(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Object.freeze(v)])));
 
 export const COATS = table({
@@ -42,24 +55,35 @@ export const EYES = table({
   copper: { hex: 0xc97a2a, label: 'Copper' },
 });
 
+/** @param {string[][]} a @returns {readonly (readonly string[])[]} */
 const pairs = (a) => Object.freeze(a.map((p) => Object.freeze(p)));
+/** @type {readonly (readonly string[])[]} */
 export const PATTERNS = pairs([['solid', 'Solid'], ['stripes', 'Tabby stripes'], ['points', 'Pointed'], ['patches', 'Patches'], ['socks', 'White socks']]);
 // Scars a child can give her cat (builder-scars, 2026-11-27): one small healed
 // mark, always on the cat's right. 'none' is the default and is never saved.
+/** @type {readonly (readonly string[])[]} */
 export const SCARS = pairs([['none', 'No scar'], ['nose', 'Nose scratch'], ['brow', 'Over the eye'], ['cheek', 'Cheek scratch'], ['nick', 'Nicked ear'], ['tip', 'Torn ear tip']]);
+/** @type {readonly (readonly string[])[]} */
 export const FURS = pairs([['short', 'Short'], ['fluffy', 'Fluffy'], ['long', 'Long-haired']]);
+/** @type {readonly (readonly string[])[]} */
 export const PERSONALITY_CHOICES = pairs([['keenNose', 'Keen nose'], ['chaser', 'Chaser'], ['pouncer', 'Pouncer'], ['napper', 'Napper'], ['fearless', 'Fearless'], ['steady', 'Steady']]);
+/** @type {Readonly<Record<string, string>>} */
 export const CUSTOM_PERSONALITIES = Object.freeze({
   keenNose: 'tabby', chaser: 'siamese', napper: 'persian', fearless: 'black', pouncer: 'calico', steady: 'mainecoon',
 });
 export const SIZE = Object.freeze({ MIN: 0.85, MAX: 1.15, STEP: 0.05 });
 export const TAIL_FLUFF = 1.3;
+/** @type {Readonly<CatLook>} */
 export const DEFAULT_LOOK = Object.freeze({ coat: 'ginger', marks: 'chocolate', pattern: 'stripes', fur: 'short', eyes: 'green', size: 1 });
 
+/** @param {unknown} x @returns {x is Record<string, unknown>} */
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+/** @param {unknown} o @param {string} k @returns {unknown} */
 const own = (o, k) => isObj(o) && Object.hasOwn(o, k) ? o[k] : undefined;
+/** @param {unknown} v @param {(v: string) => boolean} has @param {string | null} fallback @returns {string | null} */
 const pick = (v, has, fallback) => (typeof v === 'string' && has(v) ? v : fallback);
 
+/** @param {unknown} raw @returns {CatLook} */
 export function sanitizeLook(raw) {
   const coat = pick(own(raw, 'coat'), (v) => Object.hasOwn(COATS, v), DEFAULT_LOOK.coat);
   const marks = pick(own(raw, 'marks'), (v) => Object.hasOwn(MARKS, v), DEFAULT_LOOK.marks);
@@ -76,6 +100,7 @@ export function sanitizeLook(raw) {
   return scar ? { coat, marks, pattern, fur, eyes, size, scar } : { coat, marks, pattern, fur, eyes, size };
 }
 
+/** @param {unknown} raw @returns {CustomCat[]} */
 export function sanitizeCustomCats(raw) {
   if (!Array.isArray(raw)) return [];
   const out = [];
@@ -103,10 +128,12 @@ export function sanitizeCustomCats(raw) {
   return out;
 }
 
+/** @param {unknown} personality @returns {string} */
 export function presetFor(personality) {
   return typeof personality === 'string' && Object.hasOwn(CUSTOM_PERSONALITIES, personality) ? CUSTOM_PERSONALITIES[personality] : 'tabby';
 }
 
+/** @param {unknown} look @returns {Readonly<Record<string, any>>} */
 export function lookToStyle(look) {
   const l = sanitizeLook(look);
   const accent = MARKS[l.marks].hex;
@@ -122,11 +149,13 @@ export function lookToStyle(look) {
   return Object.freeze(s);
 }
 
+/** @param {unknown} look @returns {string} */
 export function lookKey(look) {
   const l = sanitizeLook(look);
   return JSON.stringify({ coat: l.coat, marks: l.marks, pattern: l.pattern, fur: l.fur, eyes: l.eyes, size: l.size, ...(l.scar && { scar: l.scar }) });
 }
 
+/** @param {Partial<State> | null | undefined} state @returns {ActiveCat} */
 export function activeCat(state) {
   const eq = state?.equipped;
   const cat = eq?.cat;
@@ -141,6 +170,7 @@ export function activeCat(state) {
 
 // The name on her own walk tag: null for a ready-made cat (no tag), else the
 // custom cat's name re-checked and clamped.
+/** @param {Partial<State> | null | undefined} state @returns {string | null} */
 export function ownTagName(state) {
   const a = activeCat(state);
   if (!a.custom) return null;
@@ -149,6 +179,7 @@ export function ownTagName(state) {
 
 // Her made cat's record in the save with its cleaned role: { cat, stored, walks } or null for a
 // ready-made cat. `walks` = this cat's own walks (the save's total less the total when she was made).
+/** @param {Partial<State> | null | undefined} state @returns {OwnRecord | null} */
 export function ownRecord(state) {
   const a = activeCat(state);
   if (!a.custom) return null;
@@ -159,12 +190,14 @@ export function ownRecord(state) {
 }
 
 // What the special roles ask of her game: this cat's walks, a home group picked, her colony adopted.
+/** @param {Partial<State> | null | undefined} state @param {number} walks @returns {RoleFacts} */
 export function roleFacts(state, walks) {
   return { walks, homeGroup: typeof state?.clanPick?.mine === 'string', adopted: state?.clan?.adopted === true };
 }
 
 // Her made cat's role for this walk (catrole.js): { id, role, scale, name, stem } or null for a
 // ready-made cat. Read-only: it works out the earned step from the cat's own walks.
+/** @param {Partial<State> | null | undefined} state @returns {OwnRole | null} */
 export function ownRole(state) {
   const rec = ownRecord(state);
   if (!rec) return null;
@@ -174,6 +207,8 @@ export function ownRole(state) {
 }
 
 // The earned step whose card she has not seen: { id, step } (step 1 apprentice, 2 warrior) or null.
+/** @param {Partial<State> | null | undefined} state @returns {{ id: string, step: number } | null} */
+/** @param {Partial<State> | null | undefined} state @returns {{ id: string, step: number } | null} */
 export function ownRoleStep(state) {
   const rec = ownRecord(state);
   const step = rec ? stepDue(rec.stored, rec.walks) : 0;
@@ -181,6 +216,7 @@ export function ownRoleStep(state) {
 }
 
 // The special roles her made cat may be offered now (for the picker and for refusing a pick).
+/** @param {Partial<State> | null | undefined} state @returns {string[]} */
 export function ownPickable(state) {
   const rec = ownRecord(state);
   return rec ? pickableRoles(roleFacts(state, rec.walks)) : [];
@@ -188,11 +224,13 @@ export function ownPickable(state) {
 
 // The one optional field her role adds to the room's profile: { role: <RANK_KEYS id> } for a made
 // cat, {} for a ready-made one (and for any build before this, which sends nothing).
+/** @param {Partial<State> | null | undefined} state @returns {{ role?: string | null }} */
 export function roleField(state) {
   const me = ownRole(state);
   return me ? { role: me.role } : {};
 }
 
+/** @param {unknown} accessories @returns {CatLook | null} */
 export function wireLook(accessories) {
   const l = own(accessories, 'look');
   return isObj(l) ? sanitizeLook(l) : null;
@@ -200,6 +238,7 @@ export function wireLook(accessories) {
 
 // The key her cat's scars are filed under: the active custom cat's id, else the
 // preset breed. Hagrid never scars, so he has no key.
+/** @param {Partial<State> | null | undefined} state @returns {string | null} */
 export function scarKey(state) {
   const a = activeCat(state);
   if (a.custom) return a.custom;
@@ -208,9 +247,10 @@ export function scarKey(state) {
 
 // `scars` are render entries [{ site, stage, side }]; they ride the wire only
 // when there is one, so an unscarred profile is byte-identical to before.
+/** @param {Partial<State> | null | undefined} state @param {RenderedScar[]} [scars] @returns {CatProfileFields} */
 export function catProfileFields(state, scars = []) {
   const a = activeCat(state);
-  const eq = state?.equipped ?? {};
+  const eq = state?.equipped ?? /** @type {Partial<Equipped>} */ ({});
   const accessories = {
     collar: eq.collar ?? null, head: eq.head ?? null, face: eq.face ?? null, neck: eq.neck ?? null,
     body: eq.body ?? null, back: eq.back ?? null, feet: eq.feet ?? null,

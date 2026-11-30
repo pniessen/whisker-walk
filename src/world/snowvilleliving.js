@@ -75,7 +75,7 @@ export function createLiving({ scene, tier = null, reducedMotion = false, audio 
   const groundMesh = scene.getObjectByName('snowville:ground');
   const gF = new THREE.Color(1, 1, 1); const sF = new THREE.Color(1, 1, 1); const nF = new THREE.Color(); // the factors now on the ground and the sun (whatever else sets their colour keeps working: each frame only the change is applied)
   const factor = (c, prev, next) => { if (c) { c.r *= next.r / prev.r; c.g *= next.g / prev.g; c.b *= next.b / prev.b; prev.copy(next); } };
-  const st = { arrivals: 0, t0: -1, lastIn: -1e9, was: false, seen: [false, false], hares: HARES.map((h, i) => ({ s: 8 * i, ph: 0, wait: 0, dir: i ? -1 : 1 })), hour: 1, ax: 0, az: 0, foxFirs, owlFirs };
+  const st = { arrivals: 0, t0: -1, lastIn: -1e9, was: false, seen: [false, false], hares: /** @type {any[]} */ (HARES.map((h, i) => ({ s: 8 * i, ph: 0, wait: 0, dir: i ? -1 : 1 }))), hour: 1, ax: 0, az: 0, foxFirs, owlFirs };
   const fw = new THREE.Vector3(); let nIdx = 0;
   const dot = (x, y, z, s, r, g, b, a) => { if (nIdx >= N || a <= 0.004) return; const o = nIdx * 3; pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; col[nIdx * 4] = r; col[nIdx * 4 + 1] = g; col[nIdx * 4 + 2] = b; col[nIdx * 4 + 3] = a; scl[nIdx] = s * K; nIdx++; };
   // a creature's dots in its own frame (forward = +z, turned by yaw), standing at (x, y, z)

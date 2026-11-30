@@ -125,7 +125,7 @@ export function sheet(P, pts, hex, o = {}) {
 // A gable roof over a w (across the ridge) by d (along it) footprint: two
 // slabs meeting at a ridge `rise` above y, overhanging by `over` all round.
 // The ridge runs along z, or along x with `alongX`.
-export function gableRoof(P, w, d, rise, x, y, z, hex, { over = 0.4, t = 0.14, alongX = false } = {}) {
+export function gableRoof(P, w, d, rise, x, y, z, hex, /** @type {{ over?: number, t?: number, alongX?: boolean }} */ { over = 0.4, t = 0.14, alongX = false } = {}) {
   const run = w / 2;
   const ang = Math.atan2(rise, run);
   const len = Math.hypot(run, rise) + over;
@@ -151,7 +151,7 @@ export function placed(P, x, y, z, yaw, fn) {
   for (const g of sub) { g.applyMatrix4(m); P.push(g); }
 }
 
-export function meshOf(P, name, { roughness = 0.9, noCast = false, side = THREE.FrontSide } = {}) {
+export function meshOf(P, name, { roughness = 0.9, noCast = false, side = THREE.FrontSide } = /** @type {any} */ ({})) {
   const geo = P.length === 1 ? P[0] : mergeGeometries(P, false);
   if (P.length > 1) for (const g of P) g.dispose();
   geo.computeBoundingBox();
@@ -719,7 +719,7 @@ export function crops(beds, extra = []) {
 // tuft is two crossed fans of three thin blades, green at the foot and gold at
 // the ear. WHEAT.h is its tallest: a cat (0.4 m) shows over it.
 export const WHEAT = Object.freeze({ step: 0.62, hMin: 0.4, hMax: 0.52 });
-export function wheatSpots(field, skip = () => false) {
+export function wheatSpots(field, skip = /** @type {(x: number, z: number) => boolean} */ (() => false)) {
   const spots = [];
   for (let z = field.minZ + WHEAT.step / 2; z < field.maxZ; z += WHEAT.step) {
     for (let x = field.minX + WHEAT.step / 2; x < field.maxX; x += WHEAT.step) {

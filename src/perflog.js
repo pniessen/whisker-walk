@@ -27,7 +27,7 @@ export function startPerfLog({ storage, renderer = null, build = '', now = () =>
   let firstWalkDone = false;
 
   const profile = () => { try { return device(); } catch { return null; } };
-  const mem = () => profile()?.memoryGB ?? (typeof globalThis.navigator?.deviceMemory === 'number' ? globalThis.navigator.deviceMemory : null);
+  const mem = () => profile()?.memoryGB ?? (typeof /** @type {any} */ (globalThis.navigator)?.deviceMemory === 'number' ? /** @type {any} */ (globalThis.navigator).deviceMemory : null);
   const model = () => profile()?.model ?? '';
   const write = (row) => {
     const rows = addRow(loadRows(storage), row);

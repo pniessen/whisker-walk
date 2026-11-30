@@ -84,7 +84,7 @@ export function drawAirlock(kit, M, B) {
   for (const s of [-1, 1]) for (const wx of [mid - 1.0, mid + 0.9]) kit.put('lamp', B.lamp, paint(at(box(0.7, 0.4, 0.02), wx, z + s * (half + 0.4), 1.55), 0xffffff), { noCast: true });
   kit.put('paint', M.paint, paint(at(box(0.5, 0.1, 0.05), x1 - 0.05, z + half + 0.05, 2.0).rotateY(0), 0x1c2a3a));
   // two door leaves that slide apart as she comes (a mesh each, so the life can move them)
-  for (const [key, s] of [['doorL', -1], ['doorR', 1]]) kit.put(key, M.paint, paint(at(box(0.14, 2.1, half - 0.1), x1, z + s * (half / 2 - 0.05), 1.05), BASE_COL.rail), { noCast: true }); // (beauty round 1) a sliding leaf casts no shadow: two draws fewer
+  for (const [key, s] of /** @type {[string, number][]} */ ([['doorL', -1], ['doorR', 1]])) kit.put(key, M.paint, paint(at(box(0.14, 2.1, half - 0.1), x1, z + s * (half / 2 - 0.05), 1.05), BASE_COL.rail), { noCast: true }); // (beauty round 1) a sliding leaf casts no shadow: two draws fewer
 }
 
 export function drawCore(kit, M, B) {

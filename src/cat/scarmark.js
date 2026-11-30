@@ -24,7 +24,7 @@ export function setCatMark(cat, id) {
   const base = coatBase(body.geometry);
   const out = { points: [], normals: [], under: [], strips: [], units: HEAD.SCALE };
   const skull = head.children.find((c) => c.isMesh && c.geometry.parameters?.radius === SKULL.R);
-  if (!(m.ear ? earR?.isMesh && layNick(earR, 1, out, m.ear, 0.02)
+  if (!(m.ear ? earR?.isMesh && layNick(earR, 1, out, m.ear, /** @type {any} */ (0.02))
     : layScar({ ...m, gap: 0, single: true }, 1, skullSurface(skull ? skull.material.color.clone() : base), out))) return;
   const full = fullColour(out.under, base);
   const rest = out.points.flatMap((p) => p.toArray());

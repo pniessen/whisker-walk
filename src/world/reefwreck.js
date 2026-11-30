@@ -37,7 +37,7 @@ const LADDER = Object.freeze([
   Object.freeze({ kind: 'map', bit: 1 }), Object.freeze({ kind: 'clue', clue: 0, bit: 2 }), Object.freeze({ kind: 'clue', clue: 1, bit: 4 }),
   Object.freeze({ kind: 'clue', clue: 2, bit: 8 }), Object.freeze({ kind: 'chest', bit: 16 }),
 ]);
-const rungOf = (ev) => (ev && typeof ev === 'object' ? LADDER.findIndex((e) => e.kind === ev.kind && e.clue === ev.clue) : -1);
+const rungOf = (ev) => (ev && typeof ev === 'object' ? /** @type {any[]} */ (LADDER).findIndex((e) => e.kind === ev.kind && e.clue === ev.clue) : -1);
 
 // The next record after an event; `reef` itself is never touched and the other keys of the save record come back as they were.
 // events: { kind: 'map' }, { kind: 'clue', clue: 0 | 1 | 2 } (in order), { kind: 'chest' } (after the third clue). Anything else, a step out of order, a step that

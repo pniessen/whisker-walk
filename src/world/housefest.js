@@ -110,7 +110,7 @@ export function stringSlots(kind) {
  * `voice` housevoice.js's (the fixed slots it lends and its meow's answers), `fest` festivalOf's answer (or null), `season` 0 winter .. 3 autumn, `part` the day's live look, `mood` housemood's out (snow),
  * `night` housenight.js's live out (the sofa cat shows, and purrs, by it), `cosy` the object housesound.js reads ({ fire, tick }, both 1 at rest).
  */
-export function createHouseFest({ voice = null, audio = null, reducedMotion = false, low = false, lite = false, fest = null, season = 0, part = null, mood = null, dayKey = 0, cosy = null, night = null } = {}) {
+export function createHouseFest({ voice = null, audio = null, reducedMotion = false, low = false, lite = false, fest = null, season = 0, part = null, mood = null, dayKey = 0, cosy = null, night = null } = /** @type {any} */ ({})) {
   const out = { xmas: fest && fest.christmas ? 1 : 0, harvest: fest && fest.kind === 'harvest' ? 1 : 0, cold: 0 };
   const st = { eve: -1, seated: 0, px: 0, pz: 0, seen: false, purrAt: -99, carolIn: -1, carolDone: false, carols: 0, purrs: 0, tickT: -1, meows: 0, popIn: 3, clock: 0, sounds: [], placed: 0, kind: fest?.kind ?? null, lit: 0 };
   const coldSeason = season === 0 || season === 3;

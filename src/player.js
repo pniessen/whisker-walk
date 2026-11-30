@@ -236,7 +236,7 @@ function tuningField(v, fallback) {
 // past 0.85 and falsely read as "still running". Requiring speedFactor > 0
 // here makes the reset correct regardless of whether a given freeze call
 // site (e.g. a puddle balk) remembers to also call player.halt().
-export function zoomState(prev, dt, { active, stalking, speedRatio, speedFactor = 1, chargeTime, holdTime } = {}) {
+export function zoomState(prev, dt, { active, stalking, speedRatio, speedFactor = 1, chargeTime, holdTime } = /** @type {any} */ ({})) {
   const charge = tuningField(chargeTime, ZOOM_CHARGE_TIME);
   const hold = tuningField(holdTime, ZOOM_HOLD_TIME);
   const running = active && !stalking && speedRatio > 0.85 && speedFactor > 0;
@@ -336,7 +336,7 @@ export const FLAT_POUNCE_ARC = Object.freeze({ height: 0, time: POUNCE_HOP_TIME 
 // hop is decoration on top of a pounce that is otherwise byte-identical —
 // same lunge, same speed, same cooldown, same landing thump, same mid-air
 // catch window — so removing it costs the player nothing but the bounce.
-export function pounceArc(state, { reducedMotion = false } = {}) {
+export function pounceArc(state, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   if (reducedMotion) return FLAT_POUNCE_ARC;
   return hasSkill(state, 'spring-paws') ? SPRING_POUNCE_ARC : BASE_POUNCE_ARC;
 }
@@ -535,7 +535,7 @@ function pushIntoShallow(pos, waters) {
   return true;
 }
 
-export function createPlayer(camera, canvas, { headless = false } = {}) {
+export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} */ { headless = false } = {}) {
   let yaw = 0;
   let pitch = DEFAULT_PITCH;
   let enabled = false;
@@ -926,7 +926,7 @@ export function createPlayer(camera, canvas, { headless = false } = {}) {
     // Camera zoom step (camzoom.js). `instant` skips the ease — walk start
     // uses it so a walk never opens with the camera gliding out. Under
     // reducedMotion every change is instant.
-    setCameraZoom(step, { instant = false } = {}) {
+    setCameraZoom(step, /** @type {{ instant?: boolean }} */ { instant = false } = {}) {
       camTarget = clampZoomStep(step);
       if (instant || reducedMotion) {
         camLevel = camTarget;

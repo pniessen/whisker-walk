@@ -43,7 +43,7 @@ function discSprite() {
   return t;
 }
 
-export function createCreatures({ scene, audio = null, reducedMotion = false, lite = false, dusk = false, seed = 0 } = {}) {
+export function createCreatures({ scene, audio = null, reducedMotion = false, lite = false, dusk = false, seed = 0 } = /** @type {any} */ ({})) {
   const FF = lite ? 8 : 16, POL = lite ? 10 : 20, NB = 64 + FF + POL, NX = nightSlots(lite), N = NB + NX; // (pass 9: NX spare slots at the end are the night life's, greenhousenight.js)
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 4), size = new Float32Array(N);
   const geo = new THREE.BufferGeometry();

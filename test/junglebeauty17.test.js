@@ -1,8 +1,8 @@
 // Jungle Lodge beauty pass 17: the gecko, the leaping fish, the leaf-cutter ants, the rare morpho, the bigger pass-16 polish.
 // No clock is read by the module: the walk's seconds `t` arrive as arguments, so every test passes at any hour and in any month (a test forces the system clock to 12:00, 22:00 and 24 December).
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const R = await import('../src/world/junglebeauty17.js');
@@ -92,10 +92,10 @@ describe('the small sounds', () => {
 
 describe('the file and the polish', () => {
   it('pass 17 reads no clock or random number, plays no tune and uses none of the banned words', () => {
-    const src = readFileSync('src/world/junglebeauty17.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|DataTexture|playTune/);
+    const src = readSource('src/world/junglebeauty17.js').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|DataTexture|playTune/);
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
   });
   it('pass 16\'s web, snail and dragonfly are drawn bigger', () => {
-    const src = readFileSync('src/world/junglebeauty16.js', 'utf8'); expect(src).toMatch(/W\.z, 1\.65, base/); expect(src).toMatch(/sn\.z, 0\.82, sa/); expect(src).toMatch(/d\.z, 1\.2, seen/);
+    const src = readSource('src/world/junglebeauty16.js'); expect(src).toMatch(/W\.z, 1\.65, base/); expect(src).toMatch(/sn\.z, 0\.82, sa/); expect(src).toMatch(/d\.z, 1\.2, seen/);
   });
 });

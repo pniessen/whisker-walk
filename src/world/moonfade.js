@@ -9,7 +9,7 @@ export const FADE_TIME = 1.0; // s
 const HOOK = '#include <dithering_fragment>';
 const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 
-export function createFader({ reducedMotion = false } = {}) {
+export function createFader(/** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   const batches = [];
   return {
     get active() { return batches.length; },

@@ -159,7 +159,7 @@ function skyFlags(obj) {
 
 // createNightSky(scene, { areaId, camera, reducedMotion }) — the stars and
 // moon, in the session's { update, dispose } shape. `moon` is null headless.
-export function createNightSky(scene, { areaId, camera, reducedMotion = false } = {}) {
+export function createNightSky(scene, { areaId, camera, reducedMotion = false } = /** @type {any} */ ({})) {
   const { dir, size, bright, phase } = layoutStars(areaId);
   const pos = new Float32Array(dir.length);
   for (let i = 0; i < dir.length; i++) pos[i] = dir[i] * STAR_RADIUS;

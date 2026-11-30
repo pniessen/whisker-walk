@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { neutralise } from './helpers/readsrc.js';
 
 stubCanvasDocument({ measureText: 10, pointerLock: true });
 
@@ -23,7 +24,7 @@ const { yardWalk } = await import('./helpers/traversalwalk.js');
 // Task 8 of Rooftops step 1: the traversal runtime wired into the walk, and
 // inert everywhere today (no shipped area returns `traversal`).
 
-const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+const read = (p) => neutralise(readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8'));
 const walk = read('game/walk.js');
 
 it('the session has a traversal field', () => expect(SESSION_FIELDS).toContain('traversal'));

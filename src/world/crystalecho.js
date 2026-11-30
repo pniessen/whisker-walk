@@ -54,7 +54,7 @@ export function spriteAtlas() {
   const tex = new THREE.CanvasTexture(cv); tex.needsUpdate = true; return tex;
 }
 
-export function createCrystalEcho({ scene, audio = null, tier = null, reducedMotion = false, decor = null, now = null, holidayDecor = 'auto' } = {}) {
+export function createCrystalEcho({ scene, audio = null, tier = null, reducedMotion = false, decor = null, now = null, holidayDecor = 'auto' } = /** @type {any} */ ({})) {
   const rung0 = tier?.rung ?? 0;
   if (rung0 >= 6) return { points: null, state: {}, step() {}, update() {}, at() {}, dispose() {} }; // the bare rung: nothing is built
   const rung = rung0 >= 5 ? 'lite' : tier && (tier.name === 'low' || tier.shadows === false || rung0 >= 3) ? 'low' : 'high';

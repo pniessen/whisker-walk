@@ -7,9 +7,9 @@ import { addPhrases, phrase } from './clanphrases.js';
 import { wordRule } from './wordset.js';
 
 // padTag, lower, escapeHtml: handed in by teleport.js setup (so this chunk pulls no start-up module into one of its own).
-let padTag = () => '';
-let lower = (s) => s;
-let escapeHtml = (s) => s;
+/** @type {(...a: any[]) => any} */ let padTag = () => '';
+/** @type {(...a: any[]) => any} */ let lower = (s) => s;
+/** @type {(...a: any[]) => any} */ let escapeHtml = (s) => s;
 export function setup(host) { ({ padTag, lower, escapeHtml } = host); }
 
 const stones = (look) => look === 'stonering';
@@ -86,7 +86,7 @@ export function nearly(root) {
 }
 
 // The swirl going away over the arrival: a screen of its own on the page, gone in under a second.
-export function opening({ calm = false, doc = globalThis.document, later = setTimeout } = {}) {
+export function opening({ calm = false, doc = globalThis.document, later = setTimeout } = /** @type {any} */ ({})) {
   try {
     ensureStyle(doc);
     const el = doc.createElement('div');

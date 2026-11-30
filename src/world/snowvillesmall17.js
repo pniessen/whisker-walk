@@ -27,7 +27,7 @@ export function cardAt(u, motion = true) {
   return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, lift: w < 0.2 ? 0.28 * Math.sin((w / 0.2) * Math.PI) : 0, peck: w > 0.35 && w < 0.85 ? Math.max(0, Math.sin(((w - 0.35) / 0.5) * Math.PI * 3)) : 0, spot: w < 0.2 ? k + 1 : k };
 }
 /** The arc of ice lanterns: lantern j of n at its place. Pure. */
-export function lampSpot(j, n = SMALL17.lamps.n) { return SMALL17.lamps.spots[n < SMALL17.lamps.n ? j * 2 : j]; }
+export function lampSpot(j, n = /** @type {number} */ (SMALL17.lamps.n)) { return SMALL17.lamps.spots[n < SMALL17.lamps.n ? j * 2 : j]; }
 
 /** Draw pass 17's two cells (64 px each, from x = 14 * 64): grey levels tint the colour (white = full, darker = shade, black = the mask and eye); the shapes face screen-right. */
 export function drawSmall17Cells(g) {

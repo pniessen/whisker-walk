@@ -12,6 +12,7 @@ import { createDiscoveryLog } from '../src/discoveries.js';
 import { bus } from '../src/events.js';
 import { mem } from './helpers/lighthouselife.js';
 import { fakePage } from './helpers/moonpage.js';
+import { readSource } from './helpers/readsrc.js';
 
 const gy = (x, z) => P.moonY(x, z);
 const L = P.JUMP_LANE;
@@ -513,7 +514,7 @@ describe('start-up: nothing outside the Moon\'s files names the errands, and the
     expect(files).toContain('src/world/moonjob.js');
     expect(files).toContain('src/world/moonjoblive.js');
     for (const f of ['moonjob', 'moonjoblive']) {
-      const src = readFileSync(`src/world/${f}.js`, 'utf8');
+      const src = readSource(`src/world/${f}.js`);
       for (const m of src.matchAll(/^import .*?from '(.+?)';/gm)) expect(m[1], `${f} imports ${m[1]}`).toMatch(/^(three|three\/examples\/jsm\/utils\/BufferGeometryUtils\.js|\.\/(builder|localuuids|moon[a-z]*)\.js|\.\.\/(clanphrases|events)\.js)$/);
     }
   });

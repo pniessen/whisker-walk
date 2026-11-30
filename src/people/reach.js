@@ -948,7 +948,7 @@ function stepClear(sc, P, f, vol, dt) {
 // costly step, 1-3 ms; the walk lets one person plan a frame), and
 // sc.wantPlan says one would have been; sc.planned says one was.
 // Returns the state: 'held' | 'reaching' | 'resting' | 'withdrawing'.
-export function stepScratch(person, sc, dt, opts = NO_OPTS) {
+export function stepScratch(person, sc, dt, /** @type {any} */ opts = NO_OPTS) {
   const headTop = opts.headTop ?? null;
   const vol = opts.volumes ?? null;
   const mayPlan = opts.mayPlan !== false;

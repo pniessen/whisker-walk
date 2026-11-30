@@ -45,6 +45,7 @@ export const sniffRange = (breed) => (PERSONALITIES[breed]?.special === 'keenNos
  * group (what a held thing hangs from); `said(slot, label, points)` lets the
  * chunk show the finder's chip and the +N over its head.
  */
+/** @param {any} opts */
 export function createFinds({ ctx, drawn, said = () => {}, pick, tally = [0, 0] }) {
   const mouth = createMouth(); // cat two's own
   let noseAt = 0, whiskerAt = 0, busy = false; // busy: an award cat two is paying right now (so the tally credits it, not cat one)

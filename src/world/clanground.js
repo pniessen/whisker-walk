@@ -38,7 +38,7 @@ function segDist(x, z, [x1, z1, x2, z2]) {
 
 function onTruceGround(x, z) {
   if (Math.hypot(x - BRIDGE_FOOT.x, z - BRIDGE_FOOT.z) < TRUCE_CLEAR) return true;
-  for (const s of TRUCE_PATH) if (segDist(x, z, s) < PATH_HALF + TRUCE_CLEAR) return true;
+  for (const s of /** @type {any} */ (TRUCE_PATH)) if (segDist(x, z, s) < PATH_HALF + TRUCE_CLEAR) return true;
   return false;
 }
 

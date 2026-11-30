@@ -9,6 +9,7 @@ import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { floodFrom } from './helpers/flood.js';
 import { perchHops } from './helpers/findreach.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -253,7 +254,7 @@ describe('three golden mice', () => {
     expect(GOLD.map((m) => m.id)).toEqual(['gm-treehouse-1', 'gm-treehouse-2', 'gm-treehouse-3']);
     for (const m of GOLD) { expect(m.id).toMatch(/^gm-[a-z]{1,24}-[1-9]$/); expect(KNOWN_GOLD.has(m.id)).toBe(true); }
     expect(Q.TREEHOUSE_GOLD.map((m) => ({ ...m }))).toEqual(GOLD);
-    expect(readFileSync(new URL('../src/world/treehouseplan.js', import.meta.url), 'utf8')).not.toMatch(/gm-treehouse/);
+    expect(readSource('src/world/treehouseplan.js')).not.toMatch(/gm-treehouse/);
   });
   it('in the bounds, clear of colliders, finds, collectibles, cap spots and the spawn; the ground one on foot, the two up on a perch within the plan\'s hops', () => {
     const b = area0.bounds;

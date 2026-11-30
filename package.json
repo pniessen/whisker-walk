@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -21,14 +24,26 @@
     "series:code": "node scripts/series.mjs code",
     "series:seal": "node scripts/series.mjs seal",
     "ios:refresh": "node ios/refresh.mjs",
-    "ios:schedule": "node ios/schedule.mjs"
+    "ios:schedule": "node ios/schedule.mjs",
+    "typecheck": "node scripts/typecheck.mjs",
+    "lint": "eslint src",
+    "anycheck": "node scripts/anyratchet.mjs",
+    "filesize": "node scripts/filesize.mjs",
+    "format": "node scripts/format-changed.mjs --write",
+    "format:check": "node scripts/format-changed.mjs",
+    "reports": "node scripts/reports-summary.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.111.0",
+    "@supabase/supabase-js": "^2.119.2",
     "three": "^0.185.1"
   },
   "devDependencies": {
+    "@types/three": "^0.185.4",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
     "three-mesh-bvh": "^0.9.18",
+    "typescript": "^7.0.2",
     "vite": "^8.2.0",
     "vitest": "^4.1.10"
   },

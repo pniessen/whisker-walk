@@ -5,6 +5,7 @@ import { createPlayerMarks, scratchFacing, CONTESTED_COLOR } from '../src/render
 import { propsFor } from '../src/propsets.js';
 import { markKey, markOpacity } from '../src/marks.js';
 import { buildCarryMesh } from '../src/carryables.js';
+import { readSource } from './helpers/readsrc.js';
 
 const SLOTS = propsFor('den').keepSlots;
 
@@ -585,7 +586,7 @@ describe('scratch facings in the real areas', () => {
 // own list after the scent is laid (treats stay where they were) and before
 // the session (and so the first frame) exists.
 test('walk.js makes the built posts solid, after the scent and before the first frame', () => {
-  const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const src = readSource('src/game/walk.js');
   const push = src.indexOf('for (const p of playerMarks.posts) areaData.colliders.push(');
   expect(push).toBeGreaterThan(-1);
   expect(push).toBeGreaterThan(src.indexOf('const scent = createScent('));

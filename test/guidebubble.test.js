@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createGuideBubble, ringBox, RING_TARGETS } from '../src/ui/guidebubble.js';
+import { readSource } from './helpers/readsrc.js';
 
 // A small recording DOM: only what the bubble touches.
 class El {
@@ -39,9 +40,9 @@ describe('the bubble', () => {
     expect(p.hints.at(-1)).toEqual(['Walk to <b>Biscuit</b>.', '🐾']); // hud.setHint writes textContent
     expect(p.hint.html).toBe(null); // and nothing here writes markup
     expect(p.root.html).toBe(null);
-    const hud = readFileSync(new URL('../src/ui/hud.js', import.meta.url), 'utf8');
+    const hud = readSource('src/ui/hud.js');
     expect(hud).toContain('<div class="hud-hint hidden" id="hud-hint" role="status" aria-live="polite">');
-    const src = readFileSync(new URL('../src/ui/guidebubble.js', import.meta.url), 'utf8');
+    const src = readSource('src/ui/guidebubble.js');
     expect(src).not.toMatch(/innerHTML|insertAdjacentHTML/);
     expect(src).not.toMatch(/createElement\('button'\)/); // not a button, no ✕
   });

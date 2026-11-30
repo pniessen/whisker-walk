@@ -25,7 +25,7 @@ export const QUIET_S = 1.5; // seconds with nothing to challenge before the chal
  * stays). oneCan / twoCan: that cat could be challenged this frame. quiet: seconds since
  * there was anything for cat two to be challenged by.
  */
-export function pickFighter(prev, { busy = false, oneCan = false, twoCan = false, quiet = 0 } = {}) {
+export function pickFighter(prev, /** @type {{ busy?: boolean, oneCan?: boolean, twoCan?: boolean, quiet?: number }} */ { busy = false, oneCan = false, twoCan = false, quiet = 0 } = {}) {
   if (busy) return prev;
   if (oneCan) return 0;
   if (twoCan) return 1;

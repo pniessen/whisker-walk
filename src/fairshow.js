@@ -87,7 +87,7 @@ const JUGGLE_COLORS = Object.freeze([0xe2433a, 0x4eb86a, 0xf7c93b]);
 export function createFairShow(scene, area, {
   swept = () => false, strays = 22, camera = null, portrait = () => null, coat = 0xc8a070,
   reducedMotion = false, onEvent = () => {}, ground = FLAT_GROUND, seed, people: makeKit, lodNear,
-} = {}) {
+} = /** @type {any} */ ({})) {
   const games = createFairGames(area, seed === undefined ? {} : { seed: `${seed}-games` });
   // (a visitor saying hello holds still: ruling R41, src/fairvisitors.js)
   const visitors = createFairVisitors(area, {

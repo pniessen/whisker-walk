@@ -282,7 +282,7 @@ export const FARM_HIDES = Object.freeze([
   pt(6.5, 21.5),                                  // under the bush at the orchard's corner
 ]);
 
-export function build(scene, { water = {}, wind, gateEnds = [] } = {}) {
+export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {any} */ ({})) {
   // A bright farm morning: a clear blue over a pale, hazy horizon.
   b.applySky(scene, 0x9ad0ee, 0xdcefe4);
   const lawn = b.ground(120, FARM_GRASS, { surface: 'grass' });
@@ -338,7 +338,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = {}) {
     kennel: parts.kennel(KENNEL_AT.x, KENNEL_AT.z, EAST),
     tractor: parts.tractor(TRACTOR_AT.x, TRACTOR_AT.z, WEST),
     bales: parts.hayBales([...BARN_BALES, ...ROUND_BALES]),
-    fences: parts.fences([...FENCE_RUNS, ...cutForGates(FRONT_RUNS, gateEnds)], GATES),
+    fences: parts.fences([...FENCE_RUNS, ...cutForGates(FRONT_RUNS, gateEnds)], /** @type {any} */ (GATES)),
     gate: parts.gateArch(GATE_AT.x, GATE_AT.z, 2.6),
     scarecrow: parts.scarecrow(SCARECROW_AT.x, SCARECROW_AT.z, 0.5),
     scarecrowHat: parts.scarecrowHat(SCARECROW_AT.x, SCARECROW_AT.z, 0.5),

@@ -99,7 +99,7 @@ function makePoints(count, size, additive, name, soft = false) {
 
 // createFairAlive({ scene, reducedMotion, scale }) -> { update(dt, T, catPos, lit, speed), counts, dispose() }
 // scale: the quality tier's ambientScale (1, 0.5, 0.25): the pools shrink with it.
-export function createFairAlive({ scene, reducedMotion = false, scale = 1, area = null, onEvent = () => {}, weather = null, ground, fest: festOpts = {} }) {
+export function createFairAlive({ scene, reducedMotion = false, scale = 1, area = null, onEvent = /** @type {any} */ (() => {}), weather = null, ground, fest: festOpts = {} }) {
   const k = Math.max(0.25, Math.min(1, Number.isFinite(scale) ? scale : 1));
   const nBits = reducedMotion ? 0 : Math.max(4, Math.round(ALIVE.bits * k));
   const nSteam = reducedMotion ? 0 : Math.max(2, Math.round(ALIVE.steam * k));

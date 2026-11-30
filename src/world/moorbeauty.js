@@ -26,7 +26,7 @@ const BOUNDS = 49;
 // --- where things may go ------------------------------------------------------
 // A scatter of `want` places out of `tries` seeded candidates: each must fit
 // the rule ctx.fits is given, pass `ok`, and keep `gap` from the ones kept.
-function scatter(ctx, { salt, tries, want, rule, ok = () => true, gap = 0, reach = 0 }) {
+/** @param {any} ctx @param {any} opts */ function scatter(ctx, { salt, tries, want, rule, ok = () => true, gap = 0, reach = 0 }) {
   const out = [];
   for (let i = 0; i < tries && out.length < want; i++) {
     const x = r2(-BOUNDS + 2 * BOUNDS * hash01(i, salt, 1));

@@ -106,7 +106,7 @@ function profileUnchanged(entry, profile) {
 // the start of the walk.
 // `ground` (Gorge part 1, R13): a co-walker stands at THIS device's ground
 // under its streamed [x, z], lifted by the `h` she sends (liftForState above).
-export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_GROUND, suitLook = null } = {}) {
+export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_GROUND, suitLook = null } = /** @type {any} */ ({})) {
   const rm = !!reducedMotion;
   const remotes = new Map(); // playerId -> entry
   const tiltTarget = { pitch: 0, roll: 0 }; // leanOf's scratch

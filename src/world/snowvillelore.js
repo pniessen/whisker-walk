@@ -39,7 +39,7 @@ export const SNOWLINGS = Object.freeze([
 export const FORT_SPOTS = Object.freeze([[-24, 7], [12, 10], [-12, 7], [9, 22], [-3, -8], [30, 4]]);
 export const fortSpot = () => FORT_SPOTS.find(([x, z]) => D.isOpen(x, z, 3.0, [])) ?? null;
 
-export function drawLore(kit, M, { low = false } = {}) {
+export function drawLore(kit, M, /** @type {{ low?: boolean }} */ { low = false } = {}) {
   const by = (id) => P.COTTAGES.find((c) => c.id === id);
   const on = (c, geo, hex, jit = 0) => kit.put(FINE, M.paint, stand(paint(geo, hex, jit), c.x, c.z, -0.08, c.yaw), { noCast: true });
   const zf = (c) => c.d / 2;

@@ -615,7 +615,7 @@ function sinkChest(body, underside, sitting) {
     // the chest's tufts are drawn in twice as far as the chest they lie on: under its surface, where the sit's plain shift had left them (out of it they show as dark flecks on the bib)
     if (ranges.tufts) spans.push([...ranges.tufts, true, 'points', null]);
     if (ranges.ruff) spans.push([...ranges.ruff, true, false, null]);
-    const cut = (a, [from, to]) => a.array.slice(from * 3, to * 3);
+    /** @type {(a: any, sp: any) => any} */ const cut = (a, [from, to]) => a.array.slice(from * 3, to * 3);
     const rest = spans.map((sp) => ({ pos: cut(pos, sp), nor: cut(nor, sp), col: cut(col, sp) }));
     _c.set(0, -SIT.chestSink, 0).applyQuaternion(_q.copy(body.quaternion).invert()).divide(body.scale).divide(underside.scale);
     const dx = _c.x, dy = _c.y, dz = _c.z, cz = ud.chestCentre[2];
@@ -634,7 +634,7 @@ function sinkChest(body, underside, sitting) {
         P[from * 3 + i + 1] = r[i + 1] + dy;
         P[from * 3 + i + 2] = cz + (r[i + 2] - cz) * SIT.chestFlat + dz;
       }
-      if (blend === 'points') { blendIntoTorso(P, from, to, scale, k, o, null, 2 * CHEST_BLEND.toe); return; }
+      if (blend === 'points') { blendIntoTorso(P, from, to, scale, k, o, null, /** @type {any} */ (2 * CHEST_BLEND.toe)); return; }
       const colourAt = paint && ud.sitColourAt?.[paint];
       if (!colourAt) return;
       blendIntoTorso(P, from, to, scale, k, o, (i, out, unit) => {

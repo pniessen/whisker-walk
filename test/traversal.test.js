@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { createGround } from '../src/ground.js';
 import * as T from '../src/traversal.js';
+import { readSource } from './helpers/readsrc.js';
 const level = createGround({ strips: [
   { x0: -6, z0: 0, x1: -2, z1: 0, width: 4, y0: 3 },   // roof A, x -6..-2
   { x0: 2, z0: 0, x1: 6, z1: 0, width: 4, y0: 3 },     // roof B, x 2..6
@@ -118,12 +119,12 @@ describe('moveAbilities', () => {
 
 it('SPOT_BODY is the player’s CAT_RADIUS', async () => {
   // player.js needs the document stub: read the number from source instead
-  const src = (await import('node:fs')).readFileSync(new URL('../src/player.js', import.meta.url), 'utf8');
+  const src = readSource('src/player.js');
   expect(src).toContain(`export const CAT_RADIUS = ${T.SPOT_BODY};`);
 });
 
 it('WALK_SPEED is the player’s walk pace', async () => {
-  const src = (await import('node:fs')).readFileSync(new URL('../src/player.js', import.meta.url), 'utf8');
+  const src = readSource('src/player.js');
   expect(src).toContain(`let pace = ${T.WALK_SPEED};`);
 });
 

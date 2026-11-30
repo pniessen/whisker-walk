@@ -34,6 +34,18 @@ import { DEN_SPOTS, DEN_HOMES } from './den.js';
 // DOM-free: net.js imports only chat.js. One definition of a valid pet name.
 import { validPetName } from './net.js';
 import { CODE_ALPHABET } from './codealphabet.js';
+/** @typedef {import('./types/save.js').Colony} Colony */
+/** @typedef {import('./types/save.js').TradeStatus} TradeStatus */
+/** @typedef {import('./types/save.js').ColonyCat} ColonyCat */
+/** @typedef {import('./types/save.js').ColonyFeed} ColonyFeed */
+/** @typedef {import('./types/save.js').ColonyTrade} ColonyTrade */
+/** @typedef {import('./types/save.js').ColonyPartner} ColonyPartner */
+/** @typedef {import('./types/save.js').ColonyOpts} ColonyOpts */
+/** @typedef {import('./types/save.js').KnownItemsOpts} KnownItemsOpts */
+/** @typedef {import('./types/save.js').TamingProgress} TamingProgress */
+/** @typedef {import('./types/save.js').CanFeedResult} CanFeedResult */
+/** @typedef {import('./types/save.js').ColonySnapshot} ColonySnapshot */
+/** @typedef {import('./types/save.js').ColonyNews} ColonyNews */
 
 export const TAME_FEEDS = 6;        // feeds that fill the bar from nothing
 export const HEAD_START_MAX = 3;    // most a past friendship can pre-fill
@@ -82,6 +94,7 @@ export const isPlayerId = (v) => typeof v === 'string' && PLAYER_ID.test(v);
 export const isColonyId = (v) => typeof v === 'string' && COLONY_ID.test(v);
 const isWalkStamp = (v) => typeof v === 'string' && WALK_STAMP.test(v);
 
+/** @returns {Colony} */
 export function emptyColony() {
   return {
     id: null,
@@ -151,7 +164,8 @@ function partnerPlaying(colony, feeder, now) {
 //                      playing, so they cannot strand it either.
 // `now` is epoch ms (callers pass Date.now()); it is a parameter so this stays
 // pure. Without it the shy rule never holds.
-export function tamingProgress(colony, name, { members = 1, now } = {}) {
+/** @param {Colony} colony @param {string} name @param {ColonyOpts} [opts] @returns {TamingProgress} */
+export function tamingProgress(colony, name, { members = 1, now } = /** @type {ColonyOpts} */ ({})) {
   const need = TAME_FEEDS;
   const cat = colony.cats.find((c) => c.name === name);
   const feeds = colony.feeds.filter((f) => f.cat === name);
@@ -184,7 +198,8 @@ export function tamingProgress(colony, name, { members = 1, now } = {}) {
 //   'full'          can't add it: the colony already holds colonyCap(members)
 //                   cats (SOLO_MAX alone, COLONY_MAX as a pair)
 //   'ok'
-export function canFeed(colony, name, by, walk, { members = 1, now } = {}) {
+/** @param {Colony} colony @param {string} name @param {string} by @param {string} walk @param {ColonyOpts} [opts] @returns {CanFeedResult} */
+export function canFeed(colony, name, by, walk, { members = 1, now } = /** @type {ColonyOpts} */ ({})) {
   if (!isStrayName(name) || !isPlayerId(by) || !isWalkStamp(walk)) return 'bad';
   const cat = colony.cats.find((c) => c.name === name);
   if (!cat) return colony.cats.length >= colonyCap(members) ? 'full' : 'ok';
@@ -217,7 +232,7 @@ export function canFeed(colony, name, by, walk, { members = 1, now } = {}) {
 // clamped to ±200 m) is fixed for good — later feeds never move it. The area
 // and spot are checked on every feed, not just the first, so a malformed call
 // is refused the same way whether or not the cat already exists.
-export function feedCat(colony, { name, by, walk, area, x, z, head }, { members = 1, now } = {}) {
+export function feedCat(colony, { name, by, walk, area, x, z, head }, { members = 1, now } = /** @type {ColonyOpts} */ ({})) {
   const ctx = { members, now };
   const refuse = (result) => ({ colony, result, tamedNow: false, progress: tamingProgress(colony, name, ctx) });
   if (!COLONY_AREAS.includes(area) || !Number.isFinite(x) || !Number.isFinite(z)) return refuse('bad');
@@ -252,7 +267,8 @@ export function feedCat(colony, { name, by, walk, area, x, z, head }, { members 
 // same cat, the server keeps whichever tamed_by lands first and the merge
 // adopts it. Pure: `colony` is untouched, and with nothing to settle it is
 // returned as is.
-export function settleTaming(colony, me, { members = 1, now } = {}) {
+/** @param {Colony} colony @param {string} me @param {ColonyOpts} [opts] @returns {{ colony: Colony, settled: { name: string, walk: string }[] }} */
+export function settleTaming(colony, me, { members = 1, now } = /** @type {ColonyOpts} */ ({})) {
   if (!isPlayerId(me)) return { colony, settled: [] };
   const settled = [];
   for (const cat of colony.cats) {
@@ -272,6 +288,7 @@ export function settleTaming(colony, me, { members = 1, now } = {}) {
 }
 
 // Untamed cats standing in an area, sorted by name.
+/** @param {Colony} colony @param {string} area @returns {ColonyCat[]} */
 export function catsInArea(colony, area) {
   return colony.cats.filter((c) => c.area === area && c.tamedBy == null).sort(byName);
 }
@@ -295,6 +312,7 @@ export function colonyWear(id, accessories) {
 // Tamed cats in the order they were tamed (walk stamp, which is a millisecond
 // clock), ties by name. This order fixes each cat's den home, so it must be
 // stable across devices.
+/** @param {Colony} colony @returns {ColonyCat[]} */
 export function tamedCats(colony) {
   return colony.cats
     .filter((c) => c.tamedBy != null)
@@ -374,6 +392,7 @@ function lastDistinct(v, ok, max) {
   return out.slice(Math.max(0, out.length - max));
 }
 
+/** @param {Set<string>} knownItems @returns {ColonyCat | null} */
 function sanitizeCat(c, knownItems) {
   if (!isPlainObject(c)) return null;
   const { name, finder, area } = c;
@@ -396,15 +415,17 @@ function sanitizeCat(c, knownItems) {
   };
 }
 
+/** @param {Set<string>} knownItems @returns {ColonyTrade | null} */
 function sanitizeTrade(t, knownItems) {
   if (!isPlainObject(t)) return null;
   const { id, from, to, give, want, status } = t;
   if (!isTradeId(id) || !isPlayerId(from) || !isPlayerId(to) || from === to) return null;
   if (typeof give !== 'string' || !knownItems.has(give) || typeof want !== 'string' || !knownItems.has(want)) return null;
   if (typeof status !== 'string' || !TRADE_STATUSES.has(status)) return null;
-  return { id, from, to, give, want, status };
+  return { id, from, to, give, want, status: /** @type {TradeStatus} */ (status) };
 }
 
+/** @param {Set<string>} knownItems @returns {ColonyPartner | null} */
 function sanitizePartner(v, knownItems) {
   if (!isPlainObject(v) || !isPlayerId(v.playerId)) return null;
   const wardrobe = [];
@@ -435,7 +456,8 @@ function sanitizePartner(v, knownItems) {
 //                 ids, and a YYYY-MM-DD day or null
 //   wear / wardrobe items must be in `knownItems`. Without it every item is
 //                 dropped: it fails closed.
-export function sanitizeColony(v, { knownItems } = {}) {
+/** @param v @param {KnownItemsOpts} [opts] @returns {Colony} */
+export function sanitizeColony(v, { knownItems } = /** @type {KnownItemsOpts} */ ({})) {
   try {
     return sanitizeColonyUnsafe(v, knownItems instanceof Set ? knownItems : new Set());
   } catch {
@@ -443,6 +465,7 @@ export function sanitizeColony(v, { knownItems } = {}) {
   }
 }
 
+/** @param {Set<string>} knownItems @returns {Colony} */
 function sanitizeColonyUnsafe(v, knownItems) {
   if (!isPlainObject(v)) return emptyColony();
 
@@ -531,7 +554,8 @@ const SAFE_PET_NAME = 'your partner';
 
 const mapEach = (list, f) => asArray(list).map((x) => (isPlainObject(x) ? f(x) : x));
 
-export function sanitizeSnapshot(raw, { me, knownItems } = {}) {
+/** @param raw @param {{ me?: string, knownItems?: Set<string> }} [opts] @returns {ColonySnapshot} */
+export function sanitizeSnapshot(raw, { me, knownItems } = /** @type {{ me?: string, knownItems?: Set<string> }} */ ({})) {
   try {
     return sanitizeSnapshotUnsafe(raw, me, knownItems instanceof Set ? knownItems : new Set());
   } catch {
@@ -539,6 +563,7 @@ export function sanitizeSnapshot(raw, { me, knownItems } = {}) {
   }
 }
 
+/** @param {Set<string>} knownItems @returns {ColonySnapshot} */
 function sanitizeSnapshotUnsafe(raw, me, knownItems) {
   // Without a valid `me` the partner can't be told apart from me, so fail
   // closed rather than guess.
@@ -600,7 +625,8 @@ function sanitizeSnapshotUnsafe(raw, me, knownItems) {
 // idempotent. Past COLONY_MAX the cap never takes a tamed cat (on either
 // side): it trims untamed cats from the end, so local-only untamed cats go
 // before remote untamed ones (final review C1).
-export function mergeColony(local, remote, { knownItems } = {}) {
+/** @param local @param remote @param {KnownItemsOpts} [opts] @returns {Colony} */
+export function mergeColony(local, remote, { knownItems } = /** @type {KnownItemsOpts} */ ({})) {
   const opts = { knownItems };
   const l = sanitizeColony(local, opts);
   const r = sanitizeColony(isPlainObject(remote)
@@ -707,7 +733,8 @@ export const NEWS_LINES_MAX = 8;   // the card never shows more than this many l
 // on dismiss: anything that arrived while the card sat open, or fell under
 // "…and k more", stays unread. Cats I tamed are included (they are excluded
 // by rule, not hidden). Never throws: bad input reads as nothing to say.
-export function colonyNews(colony, { me, ymd, rewards = [], accessories } = {}) {
+/** @returns {ColonyNews} */
+export function colonyNews(colony, { me, ymd, rewards = [], accessories } = /** @type {{ me?: string, ymd?: string, rewards?: string[], accessories?: Record<string, { name?: string, slot?: string }> }} */ ({})) {
   const nothing = () => ({ lines: [], any: false, seen: { feedKeys: [], tamed: [], trades: [], day: null } });
   try {
     const cats = asArray(colony?.cats).filter(isPlainObject);

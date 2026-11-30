@@ -27,7 +27,7 @@ const PLANKS = Object.freeze([[-28.4, -7, 1.7], [5.5, 30, 2.3]]);
 const ROCKS = Object.freeze([...BOULDERS.map((b) => [b.x, b.z, b.r + 1.6]), [GULL_ROCK.x, GULL_ROCK.z, GULL_ROCK.r + 1.6], [PINNACLE.x, PINNACLE.z, PINNACLE.r + 1.6]]);
 const WHITE = [1, 1, 1]; const GREY = [0.62, 0.64, 0.68]; const SAND = [0.86, 0.72, 0.5]; const WET = [0.4, 0.31, 0.22]; const FOAM = [0.9, 0.97, 1]; const SPRAY = [0.7, 0.9, 1]; const GOLD = [1, 0.85, 0.5];
 
-export function createLighthouseVoice({ scene, ground = null, audio = null, sound = null, crit = null, reducedMotion = false, lite = false, low = false } = {}) {
+export function createLighthouseVoice({ scene, ground = null, audio = null, sound = null, crit = null, reducedMotion = false, lite = false, low = false } = /** @type {any} */ ({})) {
   const rung = lite ? 'lite' : low ? 'low' : 'high'; const K = VX.scale[rung]; const motion = !reducedMotion;
   const NS = VX.solid[rung]; const NG = VX.glow[rung]; const N = NS + NG;
   const gy = (x, z) => (ground?.y ? ground.y(x, z) : 0);
@@ -93,7 +93,7 @@ export function createLighthouseVoice({ scene, ground = null, audio = null, soun
   const onRock = () => ROCKS.some((p) => Math.hypot(c.x - p[0], c.z - p[1]) < p[2]);
   const marks = (t, big) => { if (onPlank()) say(t, 0.02, 'tick'); if (motion && onRock()) puff(t); void big; }; // (a plank's tick sounds even in reduced motion; the puff is a motion)
   function sniff(t) {
-    let best = null; let bd = VX.reach;
+    let best = null; let bd = /** @type {number} */ (VX.reach);
     for (const o of [...POOLS.map((p) => ({ x: p[0], z: p[1], y: 0.35 })), DOOR]) { const d = Math.hypot(o.x - c.x, o.z - c.z); if (d < bd && d > 1.2 && ((o.x - c.x) * c.fx + (o.z - c.z) * c.fz) / d > 0.2) { bd = d; best = o; } }
     const dur = 2.2 + Math.min(1.8, bd * 0.08);
     for (let i = 0; i < n(9); i++) {

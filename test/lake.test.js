@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -111,7 +111,7 @@ describe('the lake: one island and one bridge', () => {
   });
 
   it('nothing in lake.js reads the edition', () => {
-    const src = readFileSync(new URL('../src/world/lake.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/lake.js');
     expect(src).not.toMatch(/edition/i);
   });
 });

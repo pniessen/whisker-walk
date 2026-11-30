@@ -120,6 +120,7 @@ function writePose(storage, pose) {
   try { storage?.setItem?.(BUILDER_POSE_KEY, pose); } catch { /* private window: this visit only */ }
 }
 
+/** @param {any} opts */
 export function createDressingRoom({
   progression, catalog = CATALOG, stage = null, sync = null, thumbs = null,
   onChange = () => {}, onOpenSheet = null, onProfileChange = () => {}, snapCustom = customThumbnails, now = () => Date.now(),
@@ -252,7 +253,7 @@ export function createDressingRoom({
     return out;
   }
 
-  function html({ headerHtml = '', startHtml = '', extrasHtml = '', rankTitle = '' } = {}) {
+  function html(/** @type {{ headerHtml?: string, startHtml?: string, extrasHtml?: string, rankTitle?: string }} */ { headerHtml = '', startHtml = '', extrasHtml = '', rankTitle = '' } = {}) {
     const state = progression.state;
     const t = getThumbs();
     const m = model();
@@ -441,9 +442,9 @@ export function createDressingRoom({
       no: 'Not now',
       yes: phrase('cats.removeYes'),
       danger: true,
-      returnFocus: () => q('[data-dr-remove-cats]') || q('[data-dr-make]'),
+      returnFocus: () => /** @type {any} */ (q('[data-dr-remove-cats]')) || q('[data-dr-make]'),
       onYes: () => {
-        if (!progression.removeOtherCats()) return;
+        if (!/** @type {any} */ (progression.removeOtherCats())) return;
         autoSync();
         inClick = true;
         try { onChange(); } finally { inClick = false; }
@@ -606,13 +607,13 @@ export function createDressingRoom({
   // asks before a changed cat is lost; Back on that question keeps making the
   // cat). Dress up: Done ✓. true when there was a layer to close.
   function back() {
+    const fromWardrobe = !ui.mapCard && !ui.builder && !!ui.wardrobe; // Escape from Dress up lands on the Dress up button, as Done does
     if (ui.mapCard) dispatch({ type: 'map-card', id: null });
     else if (ui.builder) {
       if (ui.builder.confirmLeave) builderStay();
       else onCancel();
-    } else if (ui.wardrobe) wardrobeDone();
-    else return false;
-    focusAfter = null;
+    } else if (ui.wardrobe) wardrobeDone(); else return false;
+    focusAfter = fromWardrobe ? '[data-dr-wardrobe]' : null;
     inClick = true;
     try { onChange(); } finally { inClick = false; }
     return true;
@@ -784,7 +785,7 @@ export function createDressingRoom({
   // Start, just after Done: the dock's Start sits where Done was, so the tail
   // of a double-tap (detail > 1, or within CONFIRM_DELAY_MS of Done, like
   // confirmClickAllowed) must not start a walk.
-  function startAllowed({ detail = 1 } = {}) {
+  function startAllowed(/** @type {{ detail?: number }} */ { detail = 1 } = {}) {
     if (typeof detail === 'number' && detail > 1) return false;
     return doneAt === null || now() - doneAt >= CONFIRM_DELAY_MS;
   }

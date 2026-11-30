@@ -176,7 +176,7 @@ export function hasLine(id) {
 // form (src/tv/padwords.js): button words, plain symbols by default. A caller
 // that can draw pictures (the hint pill) passes glyph: true and gets the
 // ⟦tokens⟧ to hand to padHtml().
-export function line(id, { touch = false, glyph = false, ...slots } = {}) {
+export function line(id, { touch = false, glyph = false, ...slots } = /** @type {any} */ ({})) {
   if (!hasLine(id)) return '';
   if (tvState.input === 'pad' && tvState.padLine) {
     const p = tvState.padLine(id, slots);
