@@ -53,6 +53,7 @@ export function bedWeights(x, z, mgrNear = 0) {
 }
 
 // createFairPals({ scene, reducedMotion, scale, makePoints, hub, onEvent, puff, ground }) -> { update(dt, T, catPos, lit, speed), counts, dispose() }
+/** @param {any} opts */
 export function createFairPals({ scene, reducedMotion = false, scale = 1, makePoints, hub = null, onEvent = () => {}, puff = () => {}, ground = null }) {
   const k = Math.max(0.25, Math.min(1, Number.isFinite(scale) ? scale : 1));
   const nBirds = reducedMotion ? 0 : Math.max(3, Math.round(PALS.birds * k));

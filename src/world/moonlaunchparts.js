@@ -196,7 +196,7 @@ function puffTexture() {
 }
 
 // drawLaunchWing(M, { lite, low, reduced }) -> { group, rocket, arm, plume, smoke, count, dispose }: the moving parts in one group (hidden until the life shows it).
-export function drawLaunchWing(M, { lite = false, low = false, reduced = false } = {}) {
+export function drawLaunchWing(M, /** @type {{ lite?: boolean, low?: boolean, reduced?: boolean }} */ { lite = false, low = false, reduced = false } = {}) {
   const group = new THREE.Group();
   group.name = 'moon:wingC';
   const flag = (m, extra = {}) => { m.castShadow = false; m.receiveShadow = false; Object.assign(m.userData, { noMerge: true, noCast: true, noContactShadow: true, ...extra }); return m; };

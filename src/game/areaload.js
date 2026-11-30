@@ -17,7 +17,7 @@ export class AreaLoadError extends Error {
   }
 }
 
-export function createAreaLoader({ loaders = AREA_LOADERS, timeoutMs = AREA_LOAD_TIMEOUT_MS, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+export function createAreaLoader({ loaders = AREA_LOADERS, timeoutMs = AREA_LOAD_TIMEOUT_MS, setTimer = setTimeout, clearTimer = clearTimeout } = /** @type {any} */ ({})) {
   const packs = new Map();
   const inflight = new Map();
 

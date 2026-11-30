@@ -112,7 +112,7 @@ function tri(T, a, b, c, ca, cb, cc, y) {
 // A painted stroke along a polyline [[x, z], ...]: tapered at both ends (so a
 // dash reads as a soft mark, not a bar), each edge wobbling per sample.
 // col(x, z) gives each vertex's colour.
-function stroke(T, pts, halfW, col, { salt = 0, wobble = 0.35, taper = 0.35 } = {}) {
+function stroke(T, pts, halfW, col, /** @type {{ salt?: number, wobble?: number, taper?: number }} */ { salt = 0, wobble = 0.35, taper = 0.35 } = {}) {
   const n = pts.length;
   if (n < 2) return;
   const L = [];
@@ -188,7 +188,7 @@ export function tideX(z) {
 // A thin flat sliver from (x0, z0) to (x1, z1): pointed at both ends, half
 // width w at its widest, its sides wobbling a little and its middle bowed
 // sideways by `bow`. Two triangles (one waist) or four (two waists).
-function sliver(T, x0, z0, x1, z1, w, col, { salt = 0, waists = 2, bow = 0 } = {}) {
+function sliver(T, x0, z0, x1, z1, w, col, /** @type {{ salt?: number, waists?: number, bow?: number }} */ { salt = 0, waists = 2, bow = 0 } = {}) {
   const dx = x1 - x0;
   const dz = z1 - z0;
   const len = Math.hypot(dx, dz) || 1;
@@ -536,7 +536,7 @@ const sandY = (x) => (x > 21.8 ? 0.008 : 0);
 
 // Places a prop's own-space points in the world: scale, tilt about x, then
 // about z, then yaw about y (three.js's sense), then move.
-function place({ x = 0, y = 0, z = 0, yaw = 0, tx = 0, tz = 0, s = 1 } = {}) {
+function place(/** @type {{ x?: number, y?: number, z?: number, yaw?: number, tx?: number, tz?: number, s?: number }} */ { x = 0, y = 0, z = 0, yaw = 0, tx = 0, tz = 0, s = 1 } = {}) {
   const [kx, ky, kz] = Array.isArray(s) ? s : [s, s, s];
   const cX = Math.cos(tx); const sX = Math.sin(tx);
   const cZ = Math.cos(tz); const sZ = Math.sin(tz);
@@ -573,7 +573,7 @@ const towards = (o) => (c) => sub(o, c);
 const faceUp = () => UP;
 
 // --- shapes, in a prop's own space (y up, sitting on y 0) ----------------
-function ringPts(n, r, y, { phase = 0, wob = 0, salt = 0, sz = 1 } = {}) {
+function ringPts(n, r, y, /** @type {{ phase?: number, wob?: number, salt?: number, sz?: number }} */ { phase = 0, wob = 0, salt = 0, sz = 1 } = {}) {
   const pts = [];
   for (let i = 0; i < n; i++) {
     const a = phase + (i / n) * Math.PI * 2;
@@ -593,7 +593,7 @@ function bandTris(lo, hi) {
 }
 const fanTris = (ring, apex) => ring.map((p, i) => [apex, p, ring[(i + 1) % ring.length]]);
 // An n-sided post or tower from y0 to y1 (radius r0 to r1), top cap optional.
-function prismTris(n, r0, r1, y0, y1, { top = true, phase = 0, wob = 0, salt = 0 } = {}) {
+function prismTris(n, r0, r1, y0, y1, /** @type {{ top?: boolean, phase?: number, wob?: number, salt?: number }} */ { top = true, phase = 0, wob = 0, salt = 0 } = {}) {
   const lo = ringPts(n, r0, y0, { phase, wob, salt });
   const hi = ringPts(n, r1, y1, { phase, wob, salt });
   const out = bandTris(lo, hi);
@@ -602,7 +602,7 @@ function prismTris(n, r0, r1, y0, y1, { top = true, phase = 0, wob = 0, salt = 0
 }
 // A box over y0..y0+h centred on x and z, no bottom; ends: false drops its
 // two z faces (a board butted against the next).
-function boxTris(w, h, d, { y0 = 0, ends = true, ox = 0, oz = 0 } = {}) {
+function boxTris(w, h, d, /** @type {{ y0?: number, ends?: boolean, ox?: number, oz?: number }} */ { y0 = 0, ends = true, ox = 0, oz = 0 } = {}) {
   const x0 = ox - w / 2; const x1 = ox + w / 2; const z0 = oz - d / 2; const z1 = oz + d / 2; const y1 = y0 + h;
   const quad = (a, b, c, e) => [[a, b, c], [a, c, e]];
   const out = [
@@ -1013,7 +1013,7 @@ function addBoardwalkEdge(P, area, keep) {
   });
   const post = lin(0x6c5c4a);
   const skip = postSkip(area);
-  for (const [x, east] of [[17.88, false], [22.12, true]]) {
+  for (const [x, east] of /** @type {[number, boolean][]} */ ([[17.88, false], [22.12, true]])) {
     for (let i = 0; i < 12; i++) {
       const z = -41.25 + 7.5 * i;
       if ([...skip, [area.spawn.x, area.spawn.z]].some(([px, pz]) => Math.hypot(x - px, z - pz) < 1.6)) continue;

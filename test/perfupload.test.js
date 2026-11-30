@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { memoryStorage } from './helpers/storage.js';
 import { saveRows, minuteStamp } from '../src/perflogcore.js';
 import { startPerfLog } from '../src/perflog.js';
 import { toPerfRow, createPerfUploader, dailySummary, makeToken, livePerfSender, UPLOAD_KEY, RUNG_ROWS_PER_SESSION } from '../src/perfupload.js';
 import { classify } from '../src/savekeys.js';
 import { fromTableRows, report } from '../scripts/perfreport.mjs';
+import { readSource } from './helpers/readsrc.js';
 
 const T0 = Date.parse('2026-11-28T10:31:40Z');
 const walk = (o = {}) => ({ kind: 'walk', time: minuteStamp(T0), device: 'iPad7,11', build: 'abc', memoryGB: 2.9, place: 'river', rung: 3, tier: 'low', medianMs: 33.5, p95Ms: 50.5, slowShare: 0.2, frames: 900, thermal: 'nominal', lowPower: false, draws: 120, triangles: 40000, ...o });
@@ -34,7 +34,7 @@ describe('the row allow-list', () => {
   });
   it('the kept key is classified as kept', () => { expect(classify(UPLOAD_KEY)).toBe('kept'); });
   it('the source names no cat, save or code fields', () => {
-    const src = readFileSync(new URL('../src/perfupload.js', import.meta.url), 'utf8');
+    const src = readSource('src/perfupload.js');
     expect(src).not.toMatch(/petName|catName|secret|cloudcode|getItem\('whisker-walk-(save|player)/);
   });
 });

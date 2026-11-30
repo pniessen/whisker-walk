@@ -401,7 +401,7 @@ const pathDist = (x, z) => Math.min(...PINES_PATHS.map((seg) => segDist(x, z, ..
 // corner. Each segment is stretched that far at both ends, and the canopy
 // rule measures from these, so no pine stands where the camera can swing.
 const CAM_BACK = ZOOM_STEPS[2].dist;
-function stretched([x1, z1, x2, z2]) {
+/** @param {readonly number[]} p */ function stretched([x1, z1, x2, z2]) {
   const len = Math.hypot(x2 - x1, z2 - z1);
   const ux = ((x2 - x1) / len) * CAM_BACK, uz = ((z2 - z1) / len) * CAM_BACK;
   return [x1 - ux, z1 - uz, x2 + ux, z2 + uz];
@@ -494,8 +494,8 @@ function placedPines() {
   return placedOnce;
 }
 const freezePines = ({ near, stand }) => Object.freeze({
-  near: Object.freeze(near.map(Object.freeze)),
-  stand: Object.freeze(stand.map(Object.freeze)),
+  near: Object.freeze(near.map((o) => Object.freeze(o))),
+  stand: Object.freeze(stand.map((o) => Object.freeze(o))),
 });
 function placePines() {
   const G = PINE_GRID;
@@ -874,7 +874,7 @@ export function pinesReedItems() {
   return all.slice(0, all.length - islandReeds().length).map(({ x, z }) => ({ x, z, r: 0 }));
 }
 
-export function build(scene, { water = {}, wind } = {}) {
+export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const G = growOn() ? grownPines() : null;
   tintGrown = !!G;
   const waters = G ? G.waters : PINES_WATERS;
@@ -1002,12 +1002,12 @@ export function build(scene, { water = {}, wind } = {}) {
   // Each one merged mesh (two for the toadstools' stems and caps) out of the
   // shadow pass, and no colliders: a cat pushes through.
   const { ferns, toadstools } = pinesUndergrowth();
-  const beds = [
+  const beds = /** @type {any[][]} */ ([
     ['ferns', b.fernBed(ferns, seedFromCode('pines-ferns'))],
     ['toadstools', b.toadstools(toadstools, seedFromCode('pines-toadstools'))],
     ['reeds', b.reedBed(pinesReeds(), seedFromCode('pines-reeds'))],
     ['lilyPads', b.lilyPads(pinesLilyPads(), seedFromCode('pines-lilies'))],
-  ];
+  ]);
   for (const [name, bed] of beds) {
     bed.name = name;
     scene.add(bed);

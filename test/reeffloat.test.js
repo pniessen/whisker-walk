@@ -12,6 +12,7 @@ import { liftForState } from '../src/remotecats.js';
 import { stepPad, createPadState, PAD_BUTTONS } from '../src/gamepadinput.js';
 import { createGoldMice, GOLD_MICE } from '../src/goldmice.js';
 import { waterPose } from '../src/cat/waterlook.js';
+import { readSource } from './helpers/readsrc.js';
 
 const DT = 1 / 60;
 function rig({ place = 'reef', x = 0, z = 36 } = {}) {
@@ -61,16 +62,16 @@ describe('the float', () => {
     expect(player.floatY).toBe(0);
   });
   it('the keyboard\'s Space is the held kick: read from the held keys, nothing in the pounce path', () => {
-    const src = readFileSync('src/player.js', 'utf8');
+    const src = readSource('src/player.js');
     expect(src).toMatch(/keys\.has\('Space'\)/);
-    expect(readFileSync('src/game/interactions.js', 'utf8')).toMatch(/if \(player\.canFloat\) return;/); // no pounce hop under the sea
+    expect(readSource('src/game/interactions.js')).toMatch(/if \(player\.canFloat\) return;/); // no pounce hop under the sea
   });
   it('below 0.3 m she walks the sand, above it she paddles (the swim pose); the pose map only changes the water poses', () => {
     expect(FLOAT_PADDLE).toBe(0.3);
     const swim = { mode: 'swim', shake: 0, sink: 0 };
     for (const pose of ['follow', 'stalk']) expect(waterPose(pose, swim)).toBe('swim');
     expect(waterPose('pounce', swim)).toBe('pounce');
-    expect(readFileSync('src/game/avatar.js', 'utf8')).toMatch(/floating \? FLOAT_STATE : ws/);
+    expect(readSource('src/game/avatar.js')).toMatch(/floating \? FLOAT_STATE : ws/);
   });
   it('another place has no float row: the kick does nothing there, and no place but the Reef has a row', () => {
     for (const place of ['seaside', 'moon', 'neighborhood']) {
@@ -99,7 +100,7 @@ describe('the float', () => {
     expect(player.perchY).toBe(0.7); // and the float never wrote it
   });
   it('a rest or a perch on the walk clears it (avatar.js), and she is never idle while she floats', () => {
-    const src = readFileSync('src/game/avatar.js', 'utf8');
+    const src = readSource('src/game/avatar.js');
     expect(src).toMatch(/if \(s\.rest \|\| s\.perched\) player\.clearFloat\(\)/);
     expect(src).toMatch(/else s\.idleTime = 0/);
   });
@@ -112,7 +113,7 @@ describe('where the float is read (and nowhere else)', () => {
     const base = avatarBaseY(ground, cat, { perchY: 0, hopY: 0, floatY: 0 }, {});
     expect(avatarBaseY(ground, cat, { perchY: 0, hopY: 0, floatY: 1.5 }, {})).toBeCloseTo(base + 1.5, 9);
     expect(avatarBaseY(ground, cat, { perchY: 0.7, hopY: 0.1, floatY: 0 }, {})).toBeCloseTo(base + 0.8, 9); // other places: as ever
-    expect(readFileSync('src/main.js', 'utf8')).toMatch(/player\.perchY \+ floatLift/);
+    expect(readSource('src/main.js')).toMatch(/player\.perchY \+ floatLift/);
     expect(liftForState(0, null, 1.5)).toEqual({ h: 1.5 });
     expect(liftForState(0.72, null)).toEqual({ h: 0.72 });
     expect(liftForState(0, null)).toEqual({});
@@ -185,10 +186,10 @@ describe('the buttons', () => {
     expect(stepPad(createPadState(), pad(true), DT, { engaged: false }).kick).toBeUndefined();
   });
   it('the touch kick button takes the pounce slot only where the place floats, and is held (touchstart to touchend)', () => {
-    const src = readFileSync('src/ui/touchui.js', 'utf8');
+    const src = readSource('src/ui/touchui.js');
     expect(src).toMatch(/setKick\(on\)/);
     expect(src).toMatch(/paw\.addEventListener\('touchstart'/);
-    expect(readFileSync('src/main.js', 'utf8')).toMatch(/touchUI\.setKick\(isTouch && player\.canFloat\)/);
-    expect(readFileSync('src/main.js', 'utf8')).toMatch(/onKick: \(v\) => player\.setKick\(v\)/);
+    expect(readSource('src/main.js')).toMatch(/touchUI\.setKick\(isTouch && player\.canFloat\)/);
+    expect(readSource('src/main.js')).toMatch(/onKick: \(v\) => player\.setKick\(v\)/);
   });
 });

@@ -47,7 +47,7 @@ export function objectiveDistance(dist) {
 // denser and bolder as the cat closes in (that gradient is the warmer/colder
 // signal). Reduced motion halves the prints but never removes the trail.
 // `scent` is passed in, not imported, to keep this module a leaf.
-export function questTrailStep({ quest, scent, catPos, since, reducedMotion = false } = {}) {
+export function questTrailStep({ quest, scent, catPos, since, reducedMotion = false } = /** @type {any} */ ({})) {
   const none = { laid: false, endpoint: null };
   if (!quest || quest.state !== 'active' || typeof scent?.trailTo !== 'function') return none;
   if (!quest.target || !catPos) return none;

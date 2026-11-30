@@ -547,7 +547,7 @@ describe("the pause card's line", () => {
     const plain = pauseCardHtml({ welcome: null, touch: true, mode: 'paused' });
     const noted = pauseCardHtml({ welcome: null, touch: true, mode: 'paused', note: "Pip's <game>" });
     expect(plain).not.toContain('pause-note');
-    expect(noted).toContain('<h1>Paused</h1>\n    \n    <p class="pause-note" role="status">Pip&#39;s &lt;game&gt;</p>');
+    expect(noted).toContain('<h1 id="pause-title">Paused</h1>\n    \n    <p class="pause-note" role="status">Pip&#39;s &lt;game&gt;</p>');
     expect(noted.replace(/\n    <p class="pause-note"[^\n]*<\/p>/, '')).toBe(plain);
     const s = { welcome: 'Hi', started: true, areaId: 'park' };
     expect(pauseCardFor(s, false, null, 'x')).toBe(pauseCardHtml({ welcome: null, touch: false, mode: 'paused', note: 'x' }));

@@ -188,7 +188,7 @@ export function liveEndsFor(areaId, catalog, table = GATEWAY_ENDS) {
   return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()));
 }
 
-export function gatewayNear(areaId, x, z, catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = {}) {
+export function gatewayNear(areaId, x, z, catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {any} */ ({})) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
   let best = null;
   let bestD = Infinity;

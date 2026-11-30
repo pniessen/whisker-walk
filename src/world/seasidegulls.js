@@ -97,7 +97,7 @@ export const NO_GULLS = Object.freeze({ mesh: null, gulls: Object.freeze([]), up
 
 export const createSeasideGulls = (opts = {}) => withLocalUuids('seaside-gulls-build', () => buildGulls(opts));
 
-function buildGulls({ reducedMotion = false, rung = 0 } = {}) {
+function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number }} */ { reducedMotion = false, rung = 0 } = {}) {
   const maxRank = RANK_FOR_RUNG(rung);
   const plan = SEASIDE_GULLS.filter((g) => g.rank <= maxRank && !(reducedMotion && g.mode === 'glide'));
   if (!plan.length) return NO_GULLS;

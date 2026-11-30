@@ -79,7 +79,7 @@ export function medicineOrder(tamed) {
     if (c && isStrayName(c.name)) cats.push({ name: c.name, ms: stampMs(c.tamedWalk) ?? 0 });
   }
   cats.sort((a, b) => a.ms - b.ms || byNameStr(a.name, b.name));
-  return cats.filter((c) => MEDICINE_ELIGIBLE.has(roleFor(c.name))).map((c) => c.name);
+  return cats.filter((c) => /** @type {Set<any>} */ (MEDICINE_ELIGIBLE).has(roleFor(c.name))).map((c) => c.name);
 }
 
 // The deputy is the cat that BECAME fed-by-two-different-players earliest:

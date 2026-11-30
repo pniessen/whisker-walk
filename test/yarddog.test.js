@@ -5,6 +5,7 @@ import { createYardDog, NO_DOG } from '../src/yarddog.js';
 import { inYard, DOG_COOLDOWN } from '../src/dogs.js';
 import { chaseAllowed } from '../src/rivalcats.js';
 import { propsFor } from '../src/propsets.js';
+import { readSource } from './helpers/readsrc.js';
 
 const YARD = { x: 10, z: -5, r: 4, kennel: { x: 8, z: -7 } };
 const DT = 1 / 60;
@@ -242,7 +243,7 @@ test('the dog takes nothing: its modules import nothing that stores progress', (
 });
 
 test('the walk.js dog block pays and takes nothing, and leaves the carried item alone', () => {
-  const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const src = readSource('src/game/walk.js');
   const a = src.indexOf('The dog in its yard');
   const b = src.indexOf('session.dog = dog;');
   expect(a).toBeGreaterThan(0);
@@ -269,7 +270,7 @@ test('the walk.js dog block pays and takes nothing, and leaves the carried item 
 
 // The render loop driving it after the rival is test/frameorder.test.js's.
 test('endWalk frees the dog once, before the scene traversal', () => {
-  const walk = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const walk = readSource('src/game/walk.js');
   const end = walk.indexOf('function freeWalk'); // endWalk's teardown (world map step 3)
   const at = walk.indexOf('session.dog.dispose()', end);
   expect(at).toBeGreaterThan(end);
@@ -278,13 +279,13 @@ test('endWalk frees the dog once, before the scene traversal', () => {
 });
 
 test('the journal says how to meet this dog: from outside its lawn', () => {
-  const src = readFileSync(new URL('../src/journal.js', import.meta.url), 'utf8');
+  const src = readSource('src/journal.js');
   expect(src).not.toContain('Walk up calmly');
   expect(src).toContain("{ id: 'dog', emoji: '🐕', name: 'Friendly Dog', hint: 'Spot it from outside its lawn — it chases cats off the grass!' }");
 });
 
 test('photo mode can still frame the dog: the yard dog is the critter-dog subject', () => {
-  const src = readFileSync(new URL('../src/game/photo.js', import.meta.url), 'utf8');
+  const src = readSource('src/game/photo.js');
   expect(src).toContain('const dogAt = s.dog?.spotPos;');
   expect(src).toContain("if (dogAt) candidates.push({ key: 'critter-dog', label: labelFor('dog'), pos: new THREE.Vector3(dogAt.x, 0, dogAt.z) });");
 });

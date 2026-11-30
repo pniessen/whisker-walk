@@ -73,7 +73,7 @@ export function skirtRun(room, cx, cz, fx, fz, flip, out = { x: 0, z: 0, dx: 0, 
  * createHouseNight({ audio, reducedMotion, low, bare, dayKey, now, part, voice, rooms, levels, stairs }) -> { out { night, star }, update(dt, cat), state }.
  * `part` the day's live look (houseglow.js dayPart; the house life refreshes it), `now` the walk's clock, `voice` housevoice.js's (the pooled points it lends: emit, puff), `rooms`/`levels`/`stairs` the plan's rows.
  */
-export function createHouseNight({ audio = null, reducedMotion = false, low = false, bare = false, dayKey = 0, now = null, part = null, voice = null, rooms = [], levels = [], stairs = [] } = {}) {
+export function createHouseNight({ audio = null, reducedMotion = false, low = false, bare = false, dayKey = 0, now = null, part = null, voice = null, rooms = [], levels = [], stairs = [] } = /** @type {any} */ ({})) {
   const out = { night: 0, star: -1 };
   const st = { seen: false, hour: -1, poll: 0, humIn: 0.5, hums: 0, mouseIn: NIGHT.mouse.first * (0.6 + 0.8 * hash01(dayKey, 12, SALT)), runs: 0, hops: 0, hopIn: 0, restIn: 0, starIn: 0, starAge: -1, starDone: false, creakAge: -1, creakAt: -9, stepP: -1, chimes: 0, squeaks: 0 };
   const run = { x: 0, z: 0, dx: 0, dz: 0, y: 0 };

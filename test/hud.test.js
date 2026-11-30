@@ -5,6 +5,7 @@ import { createGoals, GOAL_POOL } from '../src/goals.js';
 import { toastLifeMs } from '../src/ui/toastlife.js';
 import { bus } from '../src/events.js';
 import { MARKET_LINES } from '../src/marketwords.js';
+import { readSource } from './helpers/readsrc.js';
 
 // The project has no DOM environment (no jsdom/happy-dom); like den.test.js and
 // nametag.test.js this installs a small recording fake `document`. It models
@@ -587,7 +588,7 @@ describe('HUD layout (style.css)', () => {
       expect(rule('body.touch-mode .chat-wheel')).toContain(right);
       expect(rule('body.touch-mode .chat-wheel')).toContain(bottom);
       const coarse = block('@media (pointer: coarse) {\n  .chat-wheel');
-      expect(coarse).toMatch(new RegExp(`\\.chat-wheel \\{[^}]*${right.replace(/[()+.]/g, '\\$&')}`));
+      expect(coarse).toMatch(new RegExp(`\\.chat-wheel \\{[^}]*${right.replace(/[\\()+.]/g, '\\$&')}`));
       expect(coarse).toContain(bottom);
       expect(rule('body.touch-mode .chat-toggle')).toMatch(/width: 44px; height: 44px/);
       expect(coarse).toMatch(/\.chat-toggle \{[^}]*width: 44px; height: 44px/);
@@ -701,7 +702,7 @@ describe('a tapped toast stays', () => {
   it('the toast box is a polite live region', () => {
     createHud();
     expect(box()).toBeTruthy();
-    expect(readFileSync(new URL('../src/ui/hud.js', import.meta.url), 'utf8'))
+    expect(readSource('src/ui/hud.js'))
       .toContain('<div class="hud-toasts" id="hud-toasts" role="status" aria-live="polite"></div>');
     expect(readFileSync(new URL('../index.html', import.meta.url), 'utf8'))
       .toContain('<div id="cloud-toasts" class="hud-toasts" role="status" aria-live="polite"></div>');
@@ -826,7 +827,7 @@ describe('setHint', () => {
 describe('the hint line is announced politely and is never a button', () => {
   it('createHud draws it as a polite live region', async () => {
     const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('../src/ui/hud.js', import.meta.url), 'utf8');
+    const src = readSource('src/ui/hud.js');
     expect(src).toContain('<div class="hud-hint hidden" id="hud-hint" role="status" aria-live="polite">');
     expect(src).not.toMatch(/<button[^>]*hud-hint/);
   });

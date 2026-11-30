@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { readSource } from './helpers/readsrc.js';
 import {
   createHaptics, pickOutput, hapticsAvailable, hapticForDiscovery,
   BRIDGE_MESSAGES, VIBRATE_PATTERNS, MIN_GAP_MS, PURR_BEAT_MS, PURR_MAX_S, HAPTIC_KINDS,
@@ -264,7 +265,7 @@ describe('hapticForDiscovery — which awards buzz', () => {
 // main.js is the one place the game's moments meet the haptics: pinned here
 // by its text, since main.js boots the whole game and cannot run headless.
 describe('main.js wiring', () => {
-  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const main = readSource('src/main.js');
   it('listens on the bus for every moment, and calls nothing from game code', () => {
     expect(main).toContain('haptics.play(hapticForDiscovery(type));');
     expect(main).toContain("bus.on('pounce:land', () => haptics.play('tap'));");

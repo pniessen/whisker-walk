@@ -99,7 +99,7 @@ const backOf = (h) => 0.35 + 0.75 * h;
 // from the meadow, the last the lookout over the pool and the meadow.
 const CLIMB = [20, 31, 44, 60].map((d) => BANK.from + d * DEG);
 export const SOUTH_PERCHES = Object.freeze(CLIMB.map((a, i) => {
-  const p = { ...polar(a, CREST), y: r2(bankHeight(a)), kind: 'stone' };
+  const p = /** @type {any} */ ({ ...polar(a, CREST), y: r2(bankHeight(a)), kind: 'stone' });
   if (i === CLIMB.length - 1) {
     Object.defineProperty(p, 'label', { enumerable: true, get() { return phrase('river.south.lookout'); } });
     p.vantage = true;
@@ -207,7 +207,7 @@ const hollowAt = (x, z) => 1 - Math.hypot((x - SOUTH_HOLLOW.x) / SOUTH_HOLLOW.rx
 
 // A low thing (tussock, flower, reed, stone): dry, off the trail, off the
 // bank and its spots.
-function lowFits(x, z, { water = 0.3, trail = 1.3, find = 1.6, bank = 0.3 } = {}) {
+function lowFits(x, z, /** @type {{ water?: number, trail?: number, find?: number, bank?: number }} */ { water = 0.3, trail = 1.3, find = 1.6, bank = 0.3 } = {}) {
   return inStrip(x, z) && waterDist(x, z) >= water && trailDist(x, z) >= trail
     && bankDist(x, z) >= bank && findDist(x, z) >= find;
 }
@@ -390,7 +390,7 @@ export const southTreeColliders = () => southTrees().map(({ x, z, r }) => ({ x, 
 export const southTreePerches = () => southTrees().map(({ x, z, scale }) => sureClawsTreePerch(x, z, scale));
 
 // One strip tree as the core builds its own (builder.willow, builder.tree).
-export function buildSouthTree(t, { wind } = {}) {
+export function buildSouthTree(t, { wind } = /** @type {any} */ ({})) {
   return t.kind === 'willow' ? b.willow(t.x, t.z, t.scale, { wind }) : b.tree(t.x, t.z, t.scale, { wind });
 }
 
@@ -605,7 +605,7 @@ export function coarseGround(geo, seams) {
  * Each top-level object is tagged userData.strip = 'south'. Returns
  * { waterFx } for the pool.
  */
-export function addSouthStrip(scene, { groundMesh, water = {}, waters, waterColor }) {
+export function addSouthStrip(scene, { groundMesh, water = /** @type {any} */ ({}), waters, waterColor }) {
   return withLocalUuids('river-south-strip', () => {
     const tag = (o) => { o.userData.strip = SOUTH.id; return o; };
     // more of the same ground, tinted as the core's is

@@ -32,7 +32,7 @@ const GRASS = 0x6fae5a;
 const SKY = Object.freeze({ top: 0x8cc8ee, horizon: 0xe6f2e8 });
 const SKY_DUSK = Object.freeze({ top: 0x35456a, horizon: 0xd8a688 });
 
-export function build(scene, { water = {}, wind } = {}) {
+export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   void wind;
 
   const area = P.greenhouseArea();

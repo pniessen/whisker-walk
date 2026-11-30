@@ -460,7 +460,7 @@ const edgesOf = (r) => [
   [r.maxX, r.maxZ, r.minX, r.maxZ, 0, 1], [r.minX, r.maxZ, r.minX, r.minZ, -1, 0],
 ];
 // Circles every GUARD_STEP (or less) along x0,z0 -> x1,z1 moved `off` along (nx, nz).
-function guardRow(out, [x0, z0, x1, z1, nx, nz], off, reach, level) {
+function guardRow(out, /** @type {number[]} */ [x0, z0, x1, z1, nx, nz], off, reach, level) {
   const len = Math.hypot(x1 - x0, z1 - z0);
   const n = Math.max(1, Math.ceil(len / GUARD_STEP - 1e-9));
   const r = Math.hypot(off + reach, len / n / 2) - GUARD_BODY;
@@ -509,7 +509,7 @@ export function houseLedgeGuards(scale = 1) {
 }
 
 // `ledges: false` is the floor alone (houseFloorGround): what the level drawing reads (D3).
-function groundSpec(plan, { ledges = true } = {}) {
+function groundSpec(plan, /** @type {{ ledges?: boolean }} */ { ledges = true } = {}) {
   const levelY = levelYOf(plan);
   const roomById = roomByIdOf(plan);
   const strips = [];

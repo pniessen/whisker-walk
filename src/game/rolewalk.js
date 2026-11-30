@@ -8,7 +8,7 @@ import { roleSay, roleGoalLine } from '../rolelines.js';
 import { ROLE_GOAL, SAY_ROLES } from '../catrole.js';
 import { seedFromCode } from '../rng.js';
 
-export const hasRoleWalk = (role) => typeof role === 'string' && SAY_ROLES.includes(role);
+export const hasRoleWalk = (role) => typeof role === 'string' && SAY_ROLES.includes(/** @type {any} */ (role));
 
 // Whether this area can finish what the role's goal counts (the same test goals.js's goalFits
 // makes for the walk's own goals), so a place with nothing to find simply offers no row.

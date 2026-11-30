@@ -301,9 +301,9 @@ export function pauseCardHtml({ welcome, touch, portrait = null, mode = 'ready',
   const pad = (id) => (tvState.input === 'pad' ? tvState.padLine?.(id) : null);
   const padSegs = pad(oneLine ? 'ready.keys' : 'pad.pause.controls')?.split(' · ');
   const go = pad(mode === 'ready' ? 'pad.go' : 'pad.keep');
-  return `<div class="pause-card"><div class="screen-panel">
+  return `<div class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title"><div class="screen-panel">
     ${portrait ? `<img class="screen-cat" src="${escapeHtml(portrait)}" alt="">` : ''}
-    <div class="screen-body"><h1>${CARD_TITLE[mode] ?? CARD_TITLE.ready}</h1>
+    <div class="screen-body"><h1 id="pause-title">${CARD_TITLE[mode] ?? CARD_TITLE.ready}</h1>
     ${welcome ? `<p class="home-welcome">${escapeHtml(tvState.on && mode === 'back' ? welcome.replace(/^Welcome back!\s*/, '') : welcome)}</p>` : ''}${note ? `
     <p class="pause-note" role="status">${escapeHtml(note)}</p>` : ''}
     ${premise && (mode === 'ready' || mode === 'back') ? `<p class="pause-premise">${escapeHtml(premise)}</p>` : ''}${extras ? `
@@ -369,6 +369,7 @@ function hintHtml(segs) {
   return segs.map((t) => `<span class="hint-seg">${padHtml(t) ?? escapeHtml(t)}</span>`).join(tvState.on ? '' : ' · ');
 }
 
+/** @param {any} opts */
 export function createWalkLifecycle({
   MP, pid, coarse, envMap, overlay, blockList,
   renderer, camera, composerRig,
@@ -758,6 +759,7 @@ export function createWalkLifecycle({
   // wins over the arrival's yaw); the spawn still seeds the race pad, the
   // kitten, the wanderer and the guided walk, and no stream is drawn from
   // differently.
+  /** @param {any} [opts] */
   function startWalk({ duskMode = false, roomSeed, areaOverride, resume = null, arrive = null, birthday = false, suitUp = false, cameFrom = null } = {}) {
     walksStarted += 1;
     // The place's pack (F6), before anything touches the save: a start whose
@@ -1114,7 +1116,7 @@ export function createWalkLifecycle({
     // userData.duskTint (the camps' soft clearing floor) and the ford's stepping stones join it too,
     // or they glow pale in a dark scene.
     const duskGround = duskLookNow ? scene.children.filter((c) => c.isMesh && (c.userData.ground || c.userData.duskTint || c.name === 'path' || c.name === 'horizonBand' || c.name === 'steppingStones')) : [];
-    let weather = { condition: 'clear', rainbowVisible: false, rainbowPos: null, update() {}, setSheltered() {}, tintWet() {}, dispose() {} };
+    let weather = /** @type {any} */ ({ condition: 'clear', rainbowVisible: false, rainbowPos: null, update() {}, setSheltered() {}, tintWet() {}, dispose() {} });
     // No weather in an area that is always evening (no rain on the roofs).
     if (!duskActive && !indoor && areaData.evening !== true) {
       // The ground and paths in the scene right now (the area's own, before
@@ -1463,7 +1465,7 @@ export function createWalkLifecycle({
     // Task 6 (patrol together): set to interactions.js's endClanPatrol once
     // `session` exists below. The clan cats only call it from update, which
     // first runs after the session is built.
-    let onClanBuddyEnd = () => {};
+    let onClanBuddyEnd = /** @type {any} */ (() => {});
     const clanCats = clanCast.length ? createClanCats(scene, areaData, clanCast, {
       campLayout: campLayout(areaId),
       roamHomes: roamHomes(areaId, clanArea, clanWalkable),
@@ -2411,7 +2413,7 @@ export function createWalkLifecycle({
       session.clanFight = borderFight;
       borderIntercept = () => borderFight.uiShowing !== null || (!awayBusy() && borderFight.wouldChallenge(session));
       if (awayLedger) {
-        let awayFight = NO_CLAN_FIGHT;
+        let awayFight = /** @type {any} */ (NO_CLAN_FIGHT);
         const foes = createAwayFoes({
           clanCats, ledger: awayLedger, terrain: ground, reducedMotion,
           // A cat notices or challenges her only on the clan's own ground
@@ -2457,7 +2459,7 @@ export function createWalkLifecycle({
         });
         awayFight = createAwayFight({ ...fightOpts, foes, ...awayRecord });
         awayBusy = () => foes.busy;
-        session.clanFight = joinFights(borderFight, awayFight, foes);
+        session.clanFight = /** @type {any} */ (joinFights(borderFight, awayFight, foes));
       }
     }
     // The fight camera (src/fightcam.js): no tree hides either cat in a fight.
@@ -3327,6 +3329,7 @@ export function createWalkLifecycle({
   // nothing). A place she owns becomes her place, a free open one is taken
   // (price 0, solo only), and anything else is walked this once
   // (gatecross.js walkOnMove: a walk-on never buys).
+  /** @param {any} [opts] */
   function walkOn({ via, ledBy = null, guest = false } = {}) {
     const s = getSession();
     // A teleport gate (?gates=1, src/teleport.js) is planned by its own table; the map's gates and posts by the map's.

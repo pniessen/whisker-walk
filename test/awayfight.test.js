@@ -10,6 +10,7 @@ import { clanCast } from '../src/clancast.js';
 import { NOTICE_DIST, SCAMPER_TIME, chaseAllowed } from '../src/rivalcats.js';
 import { COUNTER, BUTTONS } from '../src/fight.js';
 import { RANK_KEYS } from '../src/wordset.js';
+import { readSource } from './helpers/readsrc.js';
 
 // Away fights with the roaming cats, end to end over the real clan cats and
 // the real fight (the border patrol fight's harness, test/borderfight.test.js):
@@ -497,7 +498,7 @@ describe('one fight at a time (joinFights)', () => {
 });
 
 describe('the walk wires it as designed', () => {
-  const walk = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const walk = readSource('src/game/walk.js');
   const at = walk.indexOf('const awayOn =');
   const slice = walk.slice(at, walk.indexOf('session.clanFight = joinFights', at));
 

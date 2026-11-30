@@ -120,7 +120,7 @@ function softSprite() {
   return new THREE.CanvasTexture(cv);
 }
 
-export function createMoments({ scene, audio = null, reducedMotion = false, lite = false, visits = 0 } = {}) {
+export function createMoments({ scene, audio = null, reducedMotion = false, lite = false, visits = 0 } = /** @type {any} */ ({})) {
   const pos = new Float32Array(CAP * 3), col = new Float32Array(CAP * 3), size = new Float32Array(CAP);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));

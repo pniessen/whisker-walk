@@ -141,7 +141,7 @@ export const SOUNDS = Object.freeze({
 const noiseBuf = (ac) => { const n = Math.floor(ac.sampleRate * 2); const b = ac.createBuffer(1, n, ac.sampleRate); const d = b.getChannelData(0); let last = 0; for (let i = 0; i < n; i++) { last = (last + 0.05 * (hash(i + 191) * 2 - 1)) / 1.05; d[i] = last * 6; } return b; };
 
 /** The walk's sound beds and the lodge's small sounds. update(dt, t, catPos, rain); dispose() at the walk's end. `voice.ambient(fn)` is the jungle's own voice gate (optional). */
-export function createRoomBeds(audio, { voice = null, dayAt = null } = {}) {
+export function createRoomBeds(audio, { voice = null, dayAt = null } = /** @type {any} */ ({})) {
   const lv = { river: 0, insects: 0, parrots: 0, falls: 0, creaks: 0, room: 0 };
   const count = { river: 0, insects: 0, parrots: 0, creaks: 0 }; const due = {};
   let walk = 0; let node = null; let broken = false; let disposed = false; let lastSec = -1; let lastBub = -1; let lastDr = -99; let first = true; let ticks = 0; let bubs = 0; let rus = 0;

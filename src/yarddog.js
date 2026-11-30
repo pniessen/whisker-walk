@@ -164,7 +164,7 @@ function buildDog() {
   ], mat));
   const head = new THREE.Group();
   head.position.set(0, 0.22, 0.38);
-  const earL = [-0.145, -0.07, -0.02];
+  const earL = /** @type {[number, number, number]} */ ([-0.145, -0.07, -0.02]);
   head.add(skin([
     piece(ball, COAT, [0, 0, 0], [0.135, 0.125, 0.135]),                 // skull
     piece(ball, COAT, [0, -0.045, 0.16], [0.075, 0.06, 0.11]),           // muzzle, tapering
@@ -253,7 +253,7 @@ export function createYardDog(scene, yard, {
   onChase = () => {},
   onSettled = () => {},
   ground = null,
-} = {}) {
+} = /** @type {any} */ ({})) {
   const ok = yard !== null && typeof yard === 'object'
     && [yard.x, yard.z, yard.r].every(Number.isFinite) && yard.r > 0
     && yard.kennel && Number.isFinite(yard.kennel.x) && Number.isFinite(yard.kennel.z);
@@ -358,7 +358,7 @@ export function createYardDog(scene, yard, {
     return moved;
   }
 
-  function update(dt, catPos, avatar, { stalking = false } = {}) {
+  function update(dt, catPos, avatar, /** @type {{ stalking?: boolean }} */ { stalking = false } = {}) {
     if (disposed || !(dt >= 0) || !catPos) return;
     clock += dt;
     cooldown = Math.max(0, cooldown - dt);

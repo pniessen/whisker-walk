@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { createWater, WATER_TUNING } from '../src/render/water.js';
+import { readSource } from './helpers/readsrc.js';
 
 // The sun's highlight (and the probe's hot facets) broke up through the
 // ripple into white patches on the near half of a lake at some sun angles.
@@ -35,8 +36,7 @@ describe('water glare', () => {
   });
 
   it('the seaside builds its sea with GLARE_SEA', async () => {
-    const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('../src/world/seaside.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/seaside.js');
     const call = src.slice(src.indexOf('createWater(SEA'), src.indexOf('});', src.indexOf('createWater(SEA')));
     expect(call).toContain('glare: WATER_TUNING.GLARE_SEA');
   });

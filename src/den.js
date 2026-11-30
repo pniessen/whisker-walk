@@ -5,6 +5,9 @@
 // objects). No import back to progression.js either, so there is no cycle:
 // progression.js -> den.js is one-directional.
 
+/** @typedef {import('./types/save.js').DenItem} DenItem */
+/** @typedef {import('./types/save.js').DenSpot} DenSpot */
+
 // THE CATALOG IS APPEND-ONLY. Every id here is somebody's bought furniture:
 // it is persisted in `state.den.owned` (an array of ids) and referenced by
 // `state.den.placed` (spot id -> item id), and progression.js's sanitizeDen
@@ -17,6 +20,7 @@
 // Prices follow the v17 ladder rather than inventing a second one: small
 // clutter 15-20, a real piece of furniture 25-40, a big statement piece
 // 50-60. The cat tree stays the most expensive thing in the room.
+/** @type {Record<string, DenItem>} */
 export const DEN_ITEMS = {
   // --- v17, shipped. Do not rename, do not remove. ---
   rug: { name: 'Sunbeam Rug', price: 30 },
@@ -78,6 +82,7 @@ export function clearsCamera(x, z, r = 0, h = 0) {
 // than 3 units off the centre line), and all twelve are far enough apart that
 // the room stays walkable with the widest piece in the catalog standing in
 // every one of them — test/den.test.js flood-fills exactly that case.
+/** @type {DenSpot[]} */
 export const DEN_SPOTS = [
   // --- v17, shipped. Do not rename, do not remove. ---
   { id: 'rug-spot', x: 0, z: 2 },
@@ -123,5 +128,5 @@ export const DEN_HOMES = Object.freeze([
     { id: 'home-plant', x: 5.3, z: 1.6 },        // beside the floor plant
     { id: 'home-fireside', x: -4.2, z: 6.5 },    // by the fireplace, outside the wedge
     { id: 'home-south-east', x: 4.4, z: 6.5 },   // the same on the east side
-  ].map(Object.freeze),
+  ].map((o) => Object.freeze(o)),
 ]);

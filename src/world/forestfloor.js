@@ -24,7 +24,7 @@ import { Tris, bothSidesLit, smoothField, smoothstep, lerp3, lin, scale3, unit }
 // (scaled with the tree), fading to 0 by 3.2 m. The darkest tree wins.
 // `inner` / `outer` change those two radii (polish-floors: the Woods' tint
 // asks for a wider, softer shade; the Pines and the placement keep these).
-export function canopyShade(trees, x, z, { inner = 1.2, outer = 3.2 } = {}) {
+export function canopyShade(trees, x, z, /** @type {{ inner?: number, outer?: number }} */ { inner = 1.2, outer = 3.2 } = {}) {
   let best = 0;
   for (const t of trees) {
     const s = t.scale ?? 1;
@@ -43,7 +43,7 @@ export function canopyShade(trees, x, z, { inner = 1.2, outer = 3.2 } = {}) {
 // trunk, fading out by about 3.3 m (scaled with the tree) with a wobbly edge,
 // so the patches are drifts rather than discs. The deepest tree wins.
 // `outer` moves that 3.3 m fade (the Woods' tint reaches further).
-export function litterDepth(trees, x, z, { outer = 3.3 } = {}) {
+export function litterDepth(trees, x, z, /** @type {{ outer?: number }} */ { outer = 3.3 } = {}) {
   const wob = 1 + 0.28 * smoothField(x, z, 113, 2.6);
   let best = 0;
   for (const t of trees) {
@@ -106,7 +106,7 @@ const ONE = [1, 1, 1];
 // half-size) it also fades back to [1, 1, 1] over the last 8 m before the
 // ground's edge, so the ground there is its plain base colour, the colour the
 // horizon band's near strip carries on with (no pale ring).
-export function woodsFloorTint(trees, clearing, { edge = null } = {}) {
+export function woodsFloorTint(trees, clearing, { edge = null } = /** @type {any} */ ({})) {
   return (x, z) => {
     const shade = canopyShade(trees, x, z, WOODS_SHADE_REACH);
     const drift = 0.85 * smoothstep(0.2, 0.6, smoothField(x, z, 91, 11)) * amongTrees(trees, x, z);
@@ -151,7 +151,7 @@ export const pinesMossField = (x, z) => smoothstep(0.25, 0.65, smoothField(x, z,
 // ground's edge, as the Woods' does, so the horizon's near strip carries on
 // the ground's own colour. `plain` lists discs ({ x, z, r }) kept the plain
 // floor (the island), fading in over 1.5 m outside each.
-export function pinesFloorTint(trees, { edge = null, plain = [] } = {}) {
+export function pinesFloorTint(trees, { edge = null, plain = [] } = /** @type {any} */ ({})) {
   return (x, z) => {
     const shade = canopyShade(trees, x, z);
     // beauty PIN-1: needle drifts lie further out than the canopy's shade
@@ -499,7 +499,7 @@ const SHAPES = { leaves: leaf, needles: needle, moss, mushrooms, bluebells, foxg
 // the normals as built on both faces (dressing.js bothSidesLit): thin
 // edge-on pieces under a standard material showed a pale grey sheen (the
 // fern pass found the same), Lambert keeps their true colours.
-export function forestFloorMesh(parts, { name = 'forestFloor', extra = null } = {}) {
+export function forestFloorMesh(parts, { name = 'forestFloor', extra = null } = /** @type {any} */ ({})) {
   const t = new Tris();
   for (const [kind, draw] of Object.entries(SHAPES)) {
     for (const p of parts?.[kind] ?? []) draw(t, p);

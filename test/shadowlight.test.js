@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -272,7 +273,7 @@ describe('the shadow rig can fade out and stop, for the live step to the lite ru
 });
 
 describe('walk.js builds the walk from the two new knobs', () => {
-  const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const src = readSource('src/game/walk.js');
 
   it('trims the casters right after the sweep, only on a rung that asks', () => {
     const sweep = src.indexOf('assignShadowCasters(scene);');

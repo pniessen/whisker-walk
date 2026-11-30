@@ -43,7 +43,7 @@ function pushOut(p, colliders, pad) {
 }
 
 /** One step of Tink, in place: m = { x, z, yaw, moving }. `follow` false: he stays where he is. Shy, never rushed, never past the floor. */
-export function tinkStep(m, cat, dt, { follow = true, colliders = [] } = {}) {
+export function tinkStep(m, cat, dt, { follow = true, colliders = [] } = /** @type {any} */ ({})) {
   const step = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
   m.moving = false;
   if (!follow || !cat || step === 0) return m;
@@ -51,7 +51,7 @@ export function tinkStep(m, cat, dt, { follow = true, colliders = [] } = {}) {
   const dz = cat.z - m.z;
   const d = Math.hypot(dx, dz);
   let dir = 0;
-  let speed = TINK.speed;
+  let speed = /** @type {number} */ (TINK.speed);
   if (d > TINK.far || (m.chasing && d > TINK.near)) {
     dir = 1;
     m.chasing = true;

@@ -3,8 +3,8 @@
 // case is run with the system clock forced to 12:00, 22:00 and 24 Dec and must give the same answer (the CI runner is UTC and may run at any hour).
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const F = await import('../src/world/marketfest.js');
@@ -40,7 +40,7 @@ describe('the pictures and the pool', () => {
     expect(make({ tier: { rung: 4 } }).r).toBe(null);
   });
   it('reads no clock and no Math.random in its new file', () => {
-    const src = readFileSync(new URL('../src/world/marketstreet.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/marketstreet.js');
     expect(src).not.toMatch(/Math\.random|new Date|Date\.now|performance\.now/);
   });
 });
@@ -220,7 +220,7 @@ describe('the stallholders\' faces and the psst', () => {
     });
   });
   it('the guarded stall\'s own state is read, never written', () => {
-    const src = readFileSync(new URL('../src/world/marketrhythm.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/marketrhythm.js');
     const m = src.match(/function psstTo[\s\S]*?\n  }\n/)[0];
     expect(m).not.toMatch(/st\.(treatOut|facing|cooing|shooT|watching|bubble)\s*=[^=]/);
   });

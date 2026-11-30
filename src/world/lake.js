@@ -74,7 +74,7 @@ export function islandBridgePlank(areaId) {
 // The island as a neighbour sees it across the water: the mound, the tree and
 // the plank, each added straight to the scene so a test can find what stands
 // at the island's centre.
-export function addIslandView(scene, areaId, { wind } = {}) {
+export function addIslandView(scene, areaId, { wind } = /** @type {any} */ ({})) {
   const I = fromWoodsDisc(areaId);
   // A flattened sphere, so only a low dome shows above the lake.
   const mound = new THREE.Mesh(

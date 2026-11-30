@@ -444,7 +444,7 @@ export function deformTorso(x, y, z, S = TORSO.SHAPE) {
 // One welded, deformed surface. Poles sit at nose and rump, the seam runs along
 // the belly. `userData.unit` keeps each vertex's undeformed direction.
 export function torsoGeometry(r, around, along) {
-  let geo = new THREE.SphereGeometry(r, around, along).rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
+  let geo = /** @type {any} */ (new THREE.SphereGeometry(r, around, along).rotateX(Math.PI / 2).rotateZ(Math.PI / 2));
   geo.deleteAttribute('uv');
   geo.deleteAttribute('normal');
   geo = mergeVertices(geo);

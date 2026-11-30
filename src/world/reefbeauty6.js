@@ -34,7 +34,7 @@ const CELLS_N = 7;
 export const VOICE = Object.freeze({ ring: 24, crown: 10, column: 12, rain: 30, gap: 1.2, life: 1.9, spread: 8, reachTurtle: 12, hum: Object.freeze({ x: 9, z: -34.5, hear: 38, hz: 196, gain: 0.022 }) });
 export const LIGHTS = Object.freeze({ bulbs: 24, swags: 3, x0: 0.2, x1: 18, z: -29.2, y: 4.55, sag: 0.55, lanterns: 8, lanternY: 3.5 });
 export const WEATHER = Object.freeze({ block: 3 * 3600 * 1000, storm: 0.12, rain: 0.38, ease: 0.12, every: 60 }); // (a block of the date: hash < storm is a storm, < rain a shower, else calm)
-export const weatherOf = (now) => { const t = now instanceof Date ? now.getTime() : Date.now(); const h = hash01(Math.floor(t / WEATHER.block), 1, SALT); return h < WEATHER.storm ? 'storm' : h < WEATHER.rain ? 'rain' : 'calm'; };
+export const weatherOf = (now) => { const t = now instanceof Date ? now.getTime() : Date.now(); const h = H(Math.floor(t / WEATHER.block), 1); return h < WEATHER.storm ? 'storm' : h < WEATHER.rain ? 'rain' : 'calm'; };
 
 // which festival the Reef wears: { kind: 'christmas'|'hanukkah'|'both'|'winter', christmas, hanukkah, night } or null. The same rule as marketfest.js festivalOf
 // (a chosen holiday that is not in its window falls back to Automatic; 'off' dresses nothing), kept here so the Reef does not load the Market (a test holds the two equal).

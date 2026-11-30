@@ -1,5 +1,8 @@
 import { bus } from './events.js';
+/** @typedef {import('./types/save.js').DiscoveryLog} DiscoveryLog */
+/** @typedef {import('./types/save.js').DiscoveryProgression} DiscoveryProgression */
 
+/** @type {Record<string, number>} */
 export const AWARDS = {
   critter: 5, collectible: 10, pet: 4, scenic: 8, moment: 12, perk: 3, friend: 6,
   play: 5, quest: 25, photo: 8, secret: 12, legend: 50, rainbow: 15,
@@ -99,7 +102,9 @@ export const AWARDS = {
   teamtreat: 6,
 };
 
+/** @param {DiscoveryProgression} progression @returns {DiscoveryLog} */
 export function createDiscoveryLog(progression) {
+  /** @type {Map<string, number>} */
   let seen = new Map();
 
   function pay(type, key, label, points, repeat) {

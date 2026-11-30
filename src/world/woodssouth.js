@@ -229,7 +229,7 @@ function tileTrees(tile) {
 // edge where the sun gets in; stones in twos and threes; marsh marigolds
 // (kingcups) in the wet ground round the spring, and a few reeds on its far
 // side.
-function lowFits(x, z, { water = 0.3, trail = 1.2, find = 1.6 } = {}) {
+function lowFits(x, z, /** @type {{ water?: number, trail?: number, find?: number }} */ { water = 0.3, trail = 1.2, find = 1.6 } = {}) {
   return inStrip(x, z) && springGap(x, z) >= water && trailDist(x, z) >= trail
     && stumpDist(x, z) >= 1.9 && findDist(x, z) >= find && ovalAt(x, z) > 1.18;
 }
@@ -319,7 +319,7 @@ export const southTreeColliders = () => southTrees().map(({ x, z, r }) => ({ x, 
 export const southTreePerches = () => southTrees().map(({ x, z, scale }) => sureClawsTreePerch(x, z, scale));
 
 // One strip tree as the core builds its own (builder.tree, the same crown).
-export function buildSouthTree(t, { wind } = {}) {
+export function buildSouthTree(t, { wind } = /** @type {any} */ ({})) {
   return b.tree(t.x, t.z, t.scale, { wind, kind: t.kind });
 }
 
@@ -752,7 +752,7 @@ function hollowPaintParts() {
  * tagged to stream (streamSmall) like the core's. Returns { waterFx } for the
  * spring.
  */
-export function addSouthStrip(scene, { groundMesh, groundTint, water = {}, waters, waterColor }) {
+export function addSouthStrip(scene, { groundMesh, groundTint, water = /** @type {any} */ ({}), waters, waterColor }) {
   return withLocalUuids('woods-south-strip', () => {
     const tag = (o) => { o.userData.strip = SOUTH.id; return o; };
     // more of the same ground, tinted as the core's is

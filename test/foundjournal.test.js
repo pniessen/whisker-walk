@@ -4,6 +4,7 @@ import { CATALOG } from '../src/progression.js';
 import { renderThingsToWearHtml } from '../src/foundwear/journal.js';
 import { foundWearIn } from '../src/foundwear/index.js';
 import { FIND_SPOTS } from '../src/foundwear/spots/index.js';
+import { readSource } from './helpers/readsrc.js';
 
 // A stand-in catalog with a Clan-only place's outfit beside the Park's cap.
 const withMoss = {
@@ -62,7 +63,7 @@ describe('Things to wear in the Journal', () => {
     expect(html).not.toContain('<script>');
   });
   it('the home Journal sheet shows it', () => {
-    const src = readFileSync(new URL('../src/ui/homebase.js', import.meta.url), 'utf8');
+    const src = readSource('src/ui/homebase.js');
     expect(src).toContain('renderThingsToWearHtml(s, CATALOG)');
   });
   it('the silhouette, the section and the find card have their styles', () => {

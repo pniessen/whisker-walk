@@ -36,12 +36,12 @@ export const meowEnv = (s) => (s < 0 ? 0 : sstep(s / 0.35) * (1 - sstep((s - 1.2
 
 export const voicePoints = (rung) => Array.from({ length: CV.pool[rung] }, (_x, i) => ({ kind: 'cv', i }));
 
-export function createCrystalVoice({ scene, decor = null, audio = null, tier = null, reducedMotion = false } = {}) {
+export function createCrystalVoice({ scene, decor = null, audio = null, tier = null, reducedMotion = false } = /** @type {any} */ ({})) {
   const rung = tier && tier.rung >= 5 ? 'lite' : tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3) ? 'low' : 'high';
   const N = CV.pool[rung]; const K = CV.scale[rung]; const U = decor?.uniforms;
   const sites = planBeauty2('high').hero.map((h) => ({ x: h.x, z: h.z, s: h.s, hue: h.hue, top: crystalY(h.x, h.z) + 1.6 + h.s * 1.3 }));
   const stone = { x: STATUE.x, z: STATUE.z, s: 1, hue: 'amber', top: crystalY(STATUE.x, STATUE.z) + 1.5 };
-  const ps = Array.from({ length: N }, () => ({ t0: -1, life: 0, size: 0.4, rgb: PALE }));
+  const ps = Array.from({ length: N }, () => /** @type {any} */ ({ t0: -1, life: 0, size: 0.4, rgb: PALE }));
   let head = 0; let seq = 1; const cool = {}; const queue = []; const c = { x: 0, y: 0, z: 0, fa: 0 };
   const st = { meowedAt: -99, meowed: false, landed: false, prevPounce: 0, prevSniff: 0, armedSit: true, zoomOn: false, zoomT: 0, nextTrail: 0, lean: null, counts: { meow: 0, land: 0, pounce: 0, sniff: 0, sit: 0, zoom: 0 } };
   const h = (k) => hash(seq * 7 + k * 13);

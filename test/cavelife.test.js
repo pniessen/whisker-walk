@@ -2,10 +2,10 @@
 // reduced motion, the rungs, photo and journal registration for all seven kinds, and the words in both sets.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { memoryStorage } from './helpers/storage.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const L = await import('../src/world/cavelife.js');
@@ -156,7 +156,7 @@ describe('photos and journal cards', () => {
     expect(renderJournalHtml({ clbat: 2 }, 0, 9)).not.toMatch(/Cave Bat/);
   });
   it('no gold mouse, no award and no save key is added for them', () => {
-    const src = ['cavelife', 'cavelifeparts', 'cavelifelive', 'cavelifewords'].map((f) => readFileSync(`src/world/${f}.js`, 'utf8')).join('\n');
+    const src = ['cavelife', 'cavelifeparts', 'cavelifelive', 'cavelifewords'].map((f) => readSource(`src/world/${f}.js`)).join('\n');
     expect(src).not.toMatch(/goldmice|recordGolden|AWARDS|localStorage|saveKey/);
   });
 });
@@ -175,18 +175,18 @@ describe('the words, in both sets', () => {
     expect(Object.keys(HINTS)).toEqual(IDS);
   });
   it('every phrase(...) call in the life\'s files is a literal id in the table, and the seven labels are all used', () => {
-    for (const f of ['cavelifelive', 'cavelifeparts', 'cavelife']) for (const m of readFileSync(`src/world/${f}.js`, 'utf8').replace(/\/\/.*$/gm, '').matchAll(/\bphrase\(([^)]*)\)/g)) { expect(m[1]).toMatch(/^'[a-z0-9.]+'$/); expect(ids).toContain(m[1].slice(1, -1)); }
-    const used = [...readFileSync('src/world/cavelifelive.js', 'utf8').matchAll(/phrase\('([a-z.]+)'\)/g)].map((m) => m[1]);
+    for (const f of ['cavelifelive', 'cavelifeparts', 'cavelife']) for (const m of readSource(`src/world/${f}.js`).replace(/\/\/.*$/gm, '').matchAll(/\bphrase\(([^)]*)\)/g)) { expect(m[1]).toMatch(/^'[a-z0-9.]+'$/); expect(ids).toContain(m[1].slice(1, -1)); }
+    const used = [...readSource('src/world/cavelifelive.js').matchAll(/phrase\('([a-z.]+)'\)/g)].map((m) => m[1]);
     expect([...new Set(used)].sort()).toEqual([...ids].sort());
   });
 });
 
 describe('the source rules', () => {
   it('draw no random number, read no clock; the plans import no THREE', () => {
-    for (const f of ['cavelife', 'cavelifeparts', 'cavelifelive', 'cavelifewords']) expect(readFileSync(`src/world/${f}.js`, 'utf8').replace(/\/\/.*$/gm, ''), f).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
-    expect(readFileSync('src/world/cavelife.js', 'utf8')).not.toMatch(/from 'three'/);
+    for (const f of ['cavelife', 'cavelifeparts', 'cavelifelive', 'cavelifewords']) expect(readSource(`src/world/${f}.js`).replace(/\/\/.*$/gm, ''), f).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
+    expect(readSource('src/world/cavelife.js')).not.toMatch(/from 'three'/);
   });
   it('adds no real light (the cave keeps one PointLight)', () => {
-    for (const f of ['cavelifeparts', 'cavelifelive', 'crystaldecorparts']) expect(readFileSync(`src/world/${f}.js`, 'utf8')).not.toMatch(/PointLight|SpotLight|DirectionalLight|AmbientLight/);
+    for (const f of ['cavelifeparts', 'cavelifelive', 'crystaldecorparts']) expect(readSource(`src/world/${f}.js`)).not.toMatch(/PointLight|SpotLight|DirectionalLight|AmbientLight/);
   });
 });

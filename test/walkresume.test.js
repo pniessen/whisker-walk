@@ -10,6 +10,7 @@ import { createDiscoveryLog } from '../src/discoveries.js';
 import { createProgression } from '../src/progression.js';
 import { mulberry32 } from '../src/rng.js';
 import { memoryStorage } from './helpers/storage.js';
+import { readSource } from './helpers/readsrc.js';
 
 const memStorage = () => memoryStorage({}, { removeItem: true });
 
@@ -66,6 +67,24 @@ describe('snapshotWalk', () => {
       paid: [['tip-bin-1', 1], ['greet-Biscuit', 2]],
       enemies: { scuffled: ['Biscuit'], forgiven: ['Biscuit'] },
     });
+  });
+
+  // Behaviour replacement for the pins fairsim.test.js used to hold on walkresume.js's text
+  // (`const down = session.fair?.groundSpot?.() ?? session.traversal?.groundSpot?.() ?? null;`
+  // and the `x: down ? down.x : cat.x` lines).
+  it('on a ride or a crossing the note holds the ground spot beside it, not the cat\'s own place', () => {
+    const fair = { groundSpot: () => ({ x: 1.5, z: 2.5 }) };
+    const traversal = { groundSpot: () => ({ x: -3, z: 9 }) };
+    expect(snap({ fair })).toMatchObject({ x: 1.5, z: 2.5 });
+    expect(snap({ traversal })).toMatchObject({ x: -3, z: 9 });
+    // the Fairground's ride wins when both answer
+    expect(snap({ fair, traversal })).toMatchObject({ x: 1.5, z: 2.5 });
+    // a ride that is not under her (null), or no ride at all: the cat's own spot
+    expect(snap({ fair: { groundSpot: () => null }, traversal: { groundSpot: () => null } })).toMatchObject({ x: 4.26, z: -7.5 });
+    expect(snap({ fair: { groundSpot: () => null }, traversal })).toMatchObject({ x: -3, z: 9 });
+    expect(snap({ fair: {}, traversal: {} })).toMatchObject({ x: 4.26, z: -7.5 });
+    // a ground spot at 0,0 is a real spot (not "no spot")
+    expect(snap({ fair: { groundSpot: () => ({ x: 0, z: 0 }) } })).toMatchObject({ x: 0, z: 0 });
   });
 
   it('takes no note of a walk together, the den, or no walk at all', () => {
@@ -405,7 +424,7 @@ describe('a seed for a clear day', () => {
 
   it('walk.js rolls the weather first off the walk\'s stream, so the seed\'s first draw is the weather', async () => {
     const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+    const src = readSource('src/game/walk.js').replace(/\/\/.*$/gm, '');
     const made = src.indexOf('const walkRng = mulberry32(roomSeed ?? soloSeed);');
     const rolled = src.indexOf('rollWeather(walkRng)');
     expect(made).toBeGreaterThan(0);

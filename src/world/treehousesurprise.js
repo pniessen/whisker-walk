@@ -18,7 +18,7 @@ const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 export const hash = (n, s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul((s | 0) + 0x7f4a7c15, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; };
 
 // What happens on this walk, if anything: { kind, at } or null. `forced` (a kind name) always happens, `forcedAt` seconds in.
-export function planSurprise({ seed = 0, visits = 0, dusk = false, raining = false, forced = null, forcedAt = 1 } = {}) {
+export function planSurprise({ seed = 0, visits = 0, dusk = false, raining = false, forced = null, forcedAt = 1 } = /** @type {any} */ ({})) {
   if (forced && KINDS.includes(forced)) return { kind: forced, at: forcedAt };
   const s = (Math.imul(seed | 0, 31) + (visits | 0)) | 0;
   if (hash(s, 301) >= CHANCE) return null;

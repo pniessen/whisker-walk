@@ -26,7 +26,7 @@
 const HASH_CELL = 2;
 export const MAX_PASSES = 6;
 
-export function conformTriangles(bins, { eps = 1e-6, tol = 10 * eps, stats = null } = {}) {
+export function conformTriangles(bins, { eps = 1e-6, tol = 10 * eps, stats = null } = /** @type {any} */ ({})) {
   const q = (v) => Math.round(v / eps) * eps;
   let cur = {};
   for (const [name, verts] of Object.entries(bins)) cur[name] = verts.map((p) => [q(p[0]), q(p[1]), q(p[2])]);

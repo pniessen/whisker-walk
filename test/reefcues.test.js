@@ -18,6 +18,7 @@ import { createProgression, SAVE_KEY } from '../src/progression.js';
 import { phrase, hasPhrase } from '../src/clanphrases.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { memoryStorage } from './helpers/storage.js';
+import { readSource } from './helpers/readsrc.js';
 
 // ---- the rig: the real Marlo and the real housewarming, a stand-in log that counts the pay ----------------------------------------------------
 const sess = () => ({ cat: { rotation: { y: 0 } } });
@@ -289,7 +290,7 @@ describe('(d) the distance from where she was to the next target', () => {
       expect(cue.lines.some((id) => /\.(find|float|cave|hint)$/.test(id)), `${name} is beyond the fog and has no find line`).toBe(true);
     }
     // the ring is drawn over the goal wherever it is: goalPoint has no distance test (see reefmarlo.js), so a goal far away still gets its column of bubbles
-    expect(readFileSync(new URL('../src/world/reefmarlo.js', import.meta.url), 'utf8')).not.toMatch(/ring\.visible\s*=\s*[^;]*dist\(/);
+    expect(readSource('src/world/reefmarlo.js')).not.toMatch(/ring\.visible\s*=\s*[^;]*dist\(/);
   });
 });
 

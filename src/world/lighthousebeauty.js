@@ -143,7 +143,7 @@ const segDist = (px, pz, ax, az, bx2, bz) => {
   return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
 };
 export const nearCollider = (x, z, pad) => P.LIGHTHOUSE_COLLIDERS.some((q) => Math.hypot(x - q.x, z - q.z) < q.r + pad);
-const nearPath = (x, z, pad) => PLATEAU_PATH_LINES.some(([pts, w]) => pts.some((p, i) => i + 1 < pts.length && segDist(x, z, p[0], p[1], pts[i + 1][0], pts[i + 1][1]) < w / 2 + pad));
+const nearPath = (x, z, pad) => PLATEAU_PATH_LINES.some((/** @type {any} */ [pts, w]) => pts.some((p, i) => i + 1 < pts.length && segDist(x, z, p[0], p[1], pts[i + 1][0], pts[i + 1][1]) < w / 2 + pad));
 const C0 = P.COTTAGE;
 const CX0 = C0.x - C0.w / 2; const CX1 = C0.x + C0.w / 2; const CZ0 = C0.z - C0.d / 2; const CZ1 = C0.z + C0.d / 2;
 export const lawnOk = (x, z) => x > -39.6 && x < -6.9 && z < 3.5 && z > -62

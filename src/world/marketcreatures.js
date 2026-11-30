@@ -106,7 +106,7 @@ const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const near2 = (p, x, z, r) => !!p && (p.x - x) ** 2 + (p.z - z) ** 2 < r * r;
 
 // where the things are (the plan's own spots: the crates by the bench, the café, the butcher's side, the flowers)
-const stackAt = MARKET_CLUTTER.find((c) => c.id === 'stack-mid');
+const stackAt = /** @type {any} */ (MARKET_CLUTTER.find((c) => c.id === 'stack-mid'));
 const CAT_AT = Object.freeze({
   x: stackAt.x + 0.34 * Math.cos(stackAt.yaw), z: stackAt.z - 0.34 * Math.sin(stackAt.yaw), y: 0.62 + 0.26,
 });
@@ -128,7 +128,7 @@ const PETAL_COLOURS = [0xf8c8d8, 0xffffff, 0xf3a8c2, 0xfde6ee, 0xf8e08a];
 const BF_COLOURS = [0xf3a8c2, 0xf8d84a, 0xb8a0e8, 0xffffff];
 
 // createCreatures(scene, { reducedMotion, tier }) -> { points, update(dt, t, catPos, o), arrive(t), dispose() } | null
-export function createCreatures(scene, { reducedMotion = false, tier = null } = {}) {
+export function createCreatures(scene, { reducedMotion = false, tier = null } = /** @type {any} */ ({})) {
   if (!scene) return null;
   const lite = rungLite(tier);
   const N = CREATURE_COUNT;
@@ -178,7 +178,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
   }
 
   // sparrows: each sits a while, then hops to a spot near its home; flown ones return after a rest
-  const fly = Array.from({ length: N_SPARROW }, () => ({ t: -1, dx: 0, dz: 0, away: -1 }));
+  const fly = /** @type {any[]} */ (Array.from({ length: N_SPARROW }, () => ({ t: -1, dx: 0, dz: 0, away: -1 })));
   // the cat stretches for CAT_STRETCH s when she comes within CAT_NEAR, then waits CAT_REST before it can again
   let stretchT = -1;
   let stretchWait = 0;
@@ -293,7 +293,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
     },
     get arrived() { return arrived; },
     // part: 0 morning .. 1 evening; tone: the day's tone (vec3) for the sprites' colour
-    update(dt, t, catPos = null, { part = 0.3, tone = null, dusk = false } = {}) {
+    update(dt, t, catPos = null, { part = 0.3, tone = null, dusk = false } = /** @type {any} */ ({})) {
       if (tone) mat.uniforms.uTone.value.set(tone.x, tone.y, tone.z);
       if (!lowFx) {
         // the cat on the crates: breathes asleep, stretches when she passes, then settles again

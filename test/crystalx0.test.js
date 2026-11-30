@@ -2,9 +2,9 @@
 // not see, the circlet prize, the prompt arbiter and the partner-event routing, the clears hook and the two empty lazy stages (docs/superpowers/plans/2026-11-27-crystal-moon-wave2.md).
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
+import { readSource } from './helpers/readsrc.js';
 
 const { sanitizeSave, JOURNAL_TYPES, CATALOG, reefLab } = await import('../src/progression.js');
 const { mergeSaves, useSaveTools } = await import('../src/catmerge.js');
@@ -114,7 +114,7 @@ describe('the prompt arbiter and the stages', () => {
     expect(createPromptArbiter([src('x', null)]).promptAt({})).toBeNull();
   });
   it('crystal.js routes the source order and the wc- events; empty stages change nothing', () => {
-    const code = readFileSync(new URL('../src/world/crystal.js', import.meta.url), 'utf8');
+    const code = readSource('src/world/crystal.js');
     expect(code).toContain("createPromptArbiter([riding, lumi, errand, wingLife, slot(() => river), slot(() => cart), slot(() => forgeJob), slot(() => ST.deep), slot(() => ST.play?.pads)])");
     expect(code).toContain("startsWith('wd-')");
     expect(code).toContain("startsWith('wc-')");

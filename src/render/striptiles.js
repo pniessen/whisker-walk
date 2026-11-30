@@ -283,7 +283,7 @@ function triangleCount(obj) {
 export function createStripTiles(scene, {
   strips = [], wind = null, treeFade = () => null, decals = null, occluders = null,
   tier = () => null, reducedMotion = false, now = null, frameTriangles, frameMs, compile = null,
-} = {}) {
+} = /** @type {any} */ ({})) {
   if (!strips.length) return NO_STRIP_TILES;
 
   // One writer, sized for the fullest tile of any strip.

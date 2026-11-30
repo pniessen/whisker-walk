@@ -126,7 +126,7 @@ export function recolorBulbs(scene, material, palette) {
 }
 
 // createFairFest({ scene, area, ground, reducedMotion, k, pick, date, calli, bulbs, onEvent, offset }) -> { update(dt, T, lit), cue(kind, x, z), dispose(), counts, state }
-export function createFairFest({ scene, area = null, ground = FLAT_GROUND, reducedMotion = false, k = 1, pick = 'auto', date = () => new Date(), calli = null, bulbs = [], onEvent = () => {}, offset = null } = {}) {
+export function createFairFest({ scene, area = null, ground = FLAT_GROUND, reducedMotion = false, k = 1, pick = 'auto', date = () => new Date(), calli = null, bulbs = [], onEvent = () => {}, offset = null } = /** @type {any} */ ({})) {
   const lite = k < 0.5;
   const now = date();
   const season = fairSeason();

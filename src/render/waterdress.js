@@ -187,7 +187,7 @@ const AREA_KNOBS = Object.freeze({
     riffleClear: 0.1,
   }),
 });
-const NO_KNOBS = Object.freeze({});
+const NO_KNOBS = Object.freeze(/** @type {Record<string, any>} */ ({}));
 
 // Stones: low-poly, grey-brown, about one every STONE_EVERY metres of bank.
 const STONE_EVERY = 4;
@@ -1467,7 +1467,7 @@ const STYLE_BUILDERS = { clear: genericRuns, bog: genericRuns, sea: seaRuns };
  * the docks, the den, the neighbourhood — get a no-op stub and
  * add nothing to the scene.
  */
-export function createWaterDressing(scene, { areaId, areaData, tier, reducedMotion = false, keepOut = [], evening = null, debug = false } = {}) {
+export function createWaterDressing(scene, { areaId, areaData, tier, reducedMotion = false, keepOut = [], evening = null, debug = false } = /** @type {any} */ ({})) {
   if (!DRESSED_AREAS.includes(areaId) || !areaData?.waterFx?.length) return NO_DRESSING;
   const low = (typeof tier === 'string' ? tier : tier?.name) === 'low';
   const bounds = areaData.bounds ?? { minX: -50, maxX: 50, minZ: -50, maxZ: 50 };

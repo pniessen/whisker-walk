@@ -31,7 +31,7 @@ const smooth = (x) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3
 
 // createHouseMood({ audio, reducedMotion, low, dayKey, rainy, force, scene, lights, part }) -> { out, pick(date), update(dt, t), dispose(), kind }
 // `lights` are the walk's own sun and fill (their intensity, and the image light's, follow the mood: a storm dims the house and each flash lights it; put back at dispose); `part` is the day's live look (houseglow.js dayPart).
-export function createHouseMood({ audio = null, reducedMotion = false, low = false, dayKey = 0, rainy = false, force = null, scene = null, lights = [], part = null } = {}) {
+export function createHouseMood({ audio = null, reducedMotion = false, low = false, dayKey = 0, rainy = false, force = null, scene = null, lights = [], part = null } = /** @type {any} */ ({})) {
   const out = { kind: '', flash: 0, lamp: 1, sconce: 1, fire: 1, draught: 1, sun: 1, crawl: 0, snow: 0, rain: 0, wob: 0, tr: 1, tg: 1, tb: 1, creak: 1, birds: 0, motes: 1, steam: 0, lightK: 1 };
   const i0 = lights.map((l) => l.intensity), env0 = scene?.environmentIntensity;
   const rest = () => { out.flash = out.crawl = out.snow = out.rain = out.wob = out.birds = out.steam = 0; out.lamp = out.sconce = out.fire = out.draught = out.sun = out.tr = out.tg = out.tb = out.creak = out.motes = out.lightK = 1; };

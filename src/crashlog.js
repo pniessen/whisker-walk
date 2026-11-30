@@ -216,6 +216,7 @@ export function liveSender({ url, key, nav = globalThis.navigator }) {
 
 // diag: the diagnostics record. context() → { place, build, tier, couch, room }.
 // settings: has get('crashUpload'). send: see liveSender (a fake in tests).
+/** @param {any} opts */
 export function startCrashLog({ diag, storage, settings, context, send, limit, now = () => Date.now() }) {
   try {
     diag.setEarlier(loadRecords(storage));

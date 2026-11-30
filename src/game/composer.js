@@ -166,7 +166,7 @@ export function createComposerRig(renderer, camera) {
   // ordinary daytime walk has to be handed the base exposure back, or the
   // second walk renders blown out. Returns the applied values for the caller
   // (and tests) to assert on.
-  function applyLighting(scene, { dusk = false, nightEyes = false, envIntensity } = {}) {
+  function applyLighting(scene, { dusk = false, nightEyes = false, envIntensity } = /** @type {any} */ ({})) {
     const lighting = nightEyesLighting({
       dusk, nightEyes, baseExposure, baseEnvIntensity: envIntensity,
     });

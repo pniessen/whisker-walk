@@ -18,9 +18,10 @@ import { GUIDE_KEY } from '../src/world/roofsbirds.js';
 import { BUILDER_POSE_KEY } from '../src/ui/dressingroomview.js';
 import { MOMENT_SEEN_KEY } from '../src/ui/clanpicker.js';
 import { memoryStorage } from './helpers/storage.js';
+import { neutralise } from './helpers/readsrc.js';
 
 const FILES = globSync('src/**/*.js').map((f) => f.split('\\').join('/'));
-const read = (f) => readFileSync(f, 'utf8');
+const read = (f) => neutralise(readFileSync(f, 'utf8'));
 
 // every 'whisker-walk-...' string literal in src/ (a template's ${...} part is turned into a letter so a built name still reads)
 function literalKeys() {

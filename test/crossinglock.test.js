@@ -4,6 +4,7 @@ import { createCrossing, swallowsCanvasClick, CROSS_END_MS } from '../src/game/c
 import { CATALOG } from '../src/progression.js';
 import { postStatus } from '../src/bordercross.js';
 import { postsFor } from '../src/borderposts.js';
+import { readSource } from './helpers/readsrc.js';
 
 // During the CROSS_END_MS "Off we go!" pause after a room's host confirms a
 // crossing, a click on the game canvas must not re-lock the pointer: the walk
@@ -51,7 +52,7 @@ describe('canvas clicks during "Off we go"', () => {
   });
 
   it('main.js stops such a click in the capture phase, before the player asks for the lock', () => {
-    const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const src = readSource('src/main.js');
     expect(src).toMatch(/document\.addEventListener\('click', \(e\) => \{\s*if \(e\.target === canvas && swallowsCanvasClick\(session\)\) \{\s*e\.stopPropagation\(\);\s*e\.preventDefault\(\);\s*\}\s*\}, true\);/);
     expect(src).toMatch(/import \{ createCrossing, swallowsCanvasClick \} from '\.\/game\/crossing\.js';/);
   });

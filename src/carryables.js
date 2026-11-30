@@ -158,7 +158,7 @@ export function placeInMouth(mesh, holder) {
   }
 }
 
-export function createCarryables(scene, list, { ground = FLAT_GROUND } = {}) {
+export function createCarryables(scene, list, { ground = FLAT_GROUND } = /** @type {any} */ ({})) {
   const items = [];
   const byId = new Map();
   let disposed = false;

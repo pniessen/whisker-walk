@@ -125,7 +125,7 @@ const PLAN_AREA = marketArea();
 const DASH_CLEAR = 0.6;
 function woolAvoid(x, z) {
   for (const id of TREAT_STALLS) {
-    const s = stallById(id);
+    const s = /** @type {any} */ (stallById(id));
     if (inWatchZone(s, x, z, false)) return true;
     const ax = s.hide.x, az = s.hide.z, bx = s.treat.x, bz = s.treat.z;
     const L2 = (bx - ax) ** 2 + (bz - az) ** 2;
@@ -161,7 +161,7 @@ export function createMarketLife(area, ctx = {}) {
   const scene = ctx.scene ?? null;
   const reducedMotion = ctx.reducedMotion ?? false;
   const crateAt = area?.anchors?.apples ?? null;
-  const bucketRow = MARKET_REGISTRATION.propSet.knockables.find((k) => k.id === MARKET_BUCKET_ID);
+  const bucketRow = /** @type {any} */ (MARKET_REGISTRATION.propSet.knockables).find((k) => k.id === MARKET_BUCKET_ID);
   let petals = scene && bucketRow ? createPetals(scene, bucketRow.fallTo) : null;
   let blooms = scene && bucketRow ? createBucketBlooms() : null;
   let bloomsIn = false;
@@ -341,7 +341,7 @@ export function createMarketLife(area, ctx = {}) {
       if (creatures && catPos && !creatures.arrived) { creatures.arrive(t); sound?.arrive(); }
       musician?.update(t);
       if (musician && catPos) musician.detail(Math.hypot(catPos.x - MUSICIAN.x, catPos.z - MUSICIAN.z));
-      sound?.update(dt, catPos, t);
+      sound?.update(dt, catPos);
       crate ??= findBy(session?.tippables?.list, 'kind', CRATE_KIND);
       const tippedNow = !!crate?.tipped;
       const wentOver = crateWas !== null && tippedNow && !crateWas;

@@ -179,7 +179,7 @@ function beam(k, a, b, w, d, n, hex) {
   _x.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   const len = _x.length();
   _x.normalize();
-  _z.set(...n).normalize();
+  _z.set(.../** @type {[number, number, number]} */ (n)).normalize();
   _y.crossVectors(_z, _x).normalize();
   _z.crossVectors(_x, _y);
   const geo = new THREE.BoxGeometry(len, w, d);
@@ -382,7 +382,7 @@ function colliders() {
 // buildOldHouseFront(scene, { wind }) -> { group, colliders }: adds the house's
 // front to `scene` (one top-level group, 'oldhousefront'). `wind` is taken so
 // it reads like the town's other builders and is unused: nothing on it sways.
-export function buildOldHouseFront(scene, { wind } = {}) { // eslint-disable-line no-unused-vars
+export function buildOldHouseFront(scene, { wind } = /** @type {any} */ ({})) { // eslint-disable-line no-unused-vars
   const group = withLocalUuids('oldhousefront', () => {
     const g = new THREE.Group();
     g.name = 'oldhousefront';

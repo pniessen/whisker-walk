@@ -223,7 +223,7 @@ export function createBaseLife(ctx) {
     pr.addPoints?.(0);
     board.setMarks(M.boardMarks(next));
   }
-  function perform(ev, { remote = false } = {}) {
+  function perform(ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     const r = remote ? M.credit(progression?.state?.moon, ev) : M.apply(progression?.state?.moon, ev);
     if (!r.changed) return null;
     commit(r.moon);

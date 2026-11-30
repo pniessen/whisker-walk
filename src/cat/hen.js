@@ -97,7 +97,7 @@ function paint(geo, fn) {
 const solid = (geo, colour) => { const c = colour.isColor ? colour : hexColour(colour); return paint(geo, (v, out) => out.copy(c)); };
 
 // Scale, then rotate (Euler XYZ), then move: a mesh's own transform order.
-function place(geo, { scale = [1, 1, 1], rot = [0, 0, 0], pos = [0, 0, 0] } = {}) {
+function place(geo, { scale = [1, 1, 1], rot = [0, 0, 0], pos = [0, 0, 0] } = /** @type {any} */ ({})) {
   const m = new THREE.Matrix4().compose(
     new THREE.Vector3(...pos),
     new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)),
@@ -131,7 +131,7 @@ const smooth = (a, b, x) => {
 // A tube along `curve` with radius radius(u) and `sides` sides, closed at the
 // far end with a cone to `tipOut` beyond the last ring (0: open). Rings are
 // framed by the curve's Frenet frames. Returns an indexed geometry.
-function tube(curve, rings, sides, radius, { flatX = 1, closeEnd = 0 } = {}) {
+function tube(curve, rings, sides, radius, /** @type {{ flatX?: number, closeEnd?: number }} */ { flatX = 1, closeEnd = 0 } = {}) {
   const frames = curve.computeFrenetFrames(rings - 1, false);
   const pos = [];
   const idx = [];
@@ -353,7 +353,7 @@ function henWing(s) {
 // { wings: false } (polish-hen Task 1): the body without its folded wings,
 // for the fight, where henfight.js hangs each wing (henWingGeometry) on its
 // own hinge so it can flap. With no argument, exactly today's merge.
-export function henBodyGeometry({ wings = true } = {}) {
+export function henBodyGeometry(/** @type {{ wings?: boolean }} */ { wings = true } = {}) {
   const [sx, sy, sz] = HEN_BODY.SCALE;
   if (!wings) {
     const { geo, ranges } = merge([henCore(), henHackles()]);
@@ -478,7 +478,7 @@ const COMB_POINTS = Object.freeze([
   [0.004, 0.027, 0.173],
   [0.008, 0.046, 0.168],
 ]);
-function combPoint([bz, tz, ty]) {
+/** @param {number[]} p */ function combPoint([bz, tz, ty]) {
   const base = new THREE.Vector3(0, 0.128, bz), tip = new THREE.Vector3(0, ty - 0.012, tz);
   const axis = tip.clone().sub(base);
   const half = axis.length() / 2 + 0.012;
@@ -494,7 +494,7 @@ export function henCombHalves(points = COMB_POINTS) {
   const front = [blade(-0.011), ...points.slice(0, 3).map(combPoint)];
   const back = [blade(0.011), ...points.slice(3).map(combPoint)];
   const comb = hexColour(HEN.COMB);
-  return [[front, -1], [back, 1]].map(([parts, s]) => {
+  return /** @type {[any[], number][]} */ ([[front, -1], [back, 1]]).map(([parts, s]) => {
     const g = mergeGeometries(parts, false);
     parts.forEach((x) => x.dispose());
     g.translate(-HEN_COMB.PIVOT[0], -HEN_COMB.PIVOT[1], -HEN_COMB.PIVOT[2]);

@@ -3,7 +3,6 @@
 // the camera's ease, the skip and the landing dust (on the frame the arc ends), the suit on the cat, and the rocks as
 // InstancedMeshes through the walk's own sweeps (the plan's spike question).
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import * as P from '../src/world/moonplan.js';
 import { build } from '../src/world/moon.js';
@@ -19,6 +18,7 @@ import { effectiveWear, isSuitId } from '../src/suithook.js';
 import { assignShadowCasters, castsFromBox } from '../src/render/rig.js';
 import { mergeStaticProps } from '../src/render/mergeprops.js';
 import { scanFootprints } from '../src/render/contactshadows.js';
+import { readSource } from './helpers/readsrc.js';
 
 const built = () => {
   const scene = new THREE.Scene();
@@ -456,11 +456,11 @@ describe('the suit', () => {
     for (const place of places) expect(SUIT_KIT.dress(own, place, false), String(place)).toBeNull();
   });
   it('the walk builds her cat through the registered kit (one call: her breed\'s own hen rule, her wear back when there is none) and start-up never names the suit kit', () => {
-    const walk = readFileSync('src/game/walk.js', 'utf8');
+    const walk = readSource('src/game/walk.js');
     expect(walk).toMatch(/suitKit\(\)\?\.dress\(worn, areaId, hen\) \?\? worn/);
     expect(walk).not.toMatch(/suitkit/); // (a gate's own suit goes through effectiveWear first: the teleport gates, src/teleport.js)
-    expect(readFileSync('src/main.js', 'utf8')).not.toMatch(/suitkit/);
-    expect(readFileSync('src/suithook.js', 'utf8')).toMatch(/LOOK_OF_PLACE = Object\.freeze\(\{ moon: 'space', reef: 'dive' \}\)/);
+    expect(readSource('src/main.js')).not.toMatch(/suitkit/);
+    expect(readSource('src/suithook.js')).toMatch(/LOOK_OF_PLACE = Object\.freeze\(\{ moon: 'space', reef: 'dive' \}\)/);
   });
   it('building the Moon registers the kit, and her cat is then drawn with the suit\'s live parts', async () => {
     const { suitKit } = await import('../src/suithook.js');
@@ -475,12 +475,12 @@ describe('the suit', () => {
 describe('what stays as it was', () => {
   it('the move row is the same as milestone 0 (the camera ease and the skip live in the Moon\'s own chunk)', () => {
     expect(placeBudget({}, 'moon').climb).toBeCloseTo(3.2, 6);
-    const src = readFileSync('src/placephysics.js', 'utf8');
+    const src = readSource('src/placephysics.js');
     expect(src).toMatch(/moon: Object\.freeze\(\{ medium: 'vacuum', pace: 0\.9, hopHeightMul: 4, hopTimeMul: 3\.6, climbMul: 2, reachMul: 1\.5, skip: 0\.1 \}\)/);
   });
   it('the Moon\'s files import no other place; the shared world kit is the builder, the suit kit and the ground rule only', () => {
     for (const f of ['moon', 'moonplan', 'moonparts', 'moonsky', 'moonlife']) {
-      const src = readFileSync(`src/world/${f}.js`, 'utf8');
+      const src = readSource(`src/world/${f}.js`);
       for (const m of src.matchAll(/^import .*?from '(.+?)';/gm)) {
         expect(m[1], `${f} imports ${m[1]}`).toMatch(/^(three|three\/examples\/jsm\/utils\/BufferGeometryUtils\.js|\.\/(builder|localuuids|promptarbiter|moon[a-z]*)\.js|\.\.\/(ground|rng|player|placephysics)\.js|\.\.\/render\/materials\.js|\.\.\/cat\/suitkit\.js)$/);
       }

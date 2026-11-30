@@ -102,7 +102,7 @@ export function atlasTex() {
 }
 
 /** Makes a solid Points material pick its cell by the `aKind` attribute (and keep its aSize); `crisp` for the little bodies. */
-export function patchAtlas(material, { size = true, crisp = true } = {}) {
+export function patchAtlas(material, /** @type {{ size?: boolean, crisp?: boolean }} */ { size = true, crisp = true } = {}) {
   material.onBeforeCompile = (sh, rend) => {
     sh.uniforms.uPtMax = { value: pointMax(rend) }; // pass 30: a point never asks for more than the GPU's own limit (iOS can be small)
     sh.vertexShader = sh.vertexShader.replace('void main() {', `${size ? 'attribute float aSize;\n' : ''}attribute float aKind;\nvarying float vKind;\nuniform float uPtMax;\nvoid main() {\nvKind = aKind;`);

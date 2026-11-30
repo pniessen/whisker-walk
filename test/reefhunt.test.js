@@ -4,7 +4,6 @@
 // load together, so nothing here assumes the other stage's regions are absent.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { isWalkableAt } from '../src/player.js';
@@ -18,6 +17,7 @@ import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../src/customcats.js';
 import { OUTFIT_IDS, sameWear } from '../src/outfits.js';
 import { createDiscoveryLog, AWARDS } from '../src/discoveries.js';
 import { buildCat } from '../src/cat/model.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
@@ -305,7 +305,7 @@ describe('the words and the source rules', () => {
     expect(ids).toEqual(['reef.hunt.map', 'reef.hunt.clue0', 'reef.hunt.clue1', 'reef.hunt.clue2', 'reef.hunt.chest', 'reef.hunt.chest.on']);
     for (const id of ids) expect(phrase(id).length, id).toBeGreaterThan(3);
     withOffWords(() => { for (const id of ids) expect(bannedIn(phrase(id)), id).toBeNull(); });
-    const src = readFileSync('src/world/reefhuntlive.js', 'utf8');
+    const src = readSource('src/world/reefhuntlive.js');
     for (const id of ids) expect(src.includes(`phrase('${id}')`), id).toBe(true);
   });
   it('the pages: the map and the chest are reserved ids with names and hints in both sets; the wing page switch is the galleon\'s (R16) and untouched', () => {
@@ -318,14 +318,14 @@ describe('the words and the source rules', () => {
   it('the files draw no random number, read no clock, add no light, and use no banned word', () => {
     const banned = /\b(dark|lost forever|trapped|stuck|collapse|cave-in|scary|Zissou|Belafonte|Aquatic|cap|beanie)\b/i;
     for (const f of ['reefwreck', 'reefhuntlive', 'reefhuntwords']) {
-      const text = readFileSync(`src/world/${f}.js`, 'utf8').replace(/\/\/.*$/gm, '');
+      const text = readSource(`src/world/${f}.js`).replace(/\/\/.*$/gm, '');
       expect(text, f).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|PointLight|setTimeout|requestAnimationFrame/);
       expect(text, f).not.toMatch(banned);
     }
-    const parts = readFileSync('src/cat/foundneck.js', 'utf8').match(/piratebandana[^\n]*/g).join('\n');
+    const parts = readSource('src/cat/foundneck.js').match(/piratebandana[^\n]*/g).join('\n');
     expect(parts).not.toMatch(banned);
   });
   it('the pure file imports only the plan, the hunt\'s live file only the wreck stage\'s own files', () => {
-    for (const f of ['reefwreck', 'reefhuntlive']) for (const [, spec] of readFileSync(`src/world/${f}.js`, 'utf8').matchAll(/^import .*?from '(.+?)';/gm)) expect(spec, f).toMatch(/^(\.\/reefwreck\w*\.js|\.\/reefhunt\w+\.js|\.\.\/clanphrases\.js)$/);
+    for (const f of ['reefwreck', 'reefhuntlive']) for (const [, spec] of readSource(`src/world/${f}.js`).matchAll(/^import .*?from '(.+?)';/gm)) expect(spec, f).toMatch(/^(\.\/reefwreck\w*\.js|\.\/reefhunt\w+\.js|\.\.\/clanphrases\.js)$/);
   });
 });

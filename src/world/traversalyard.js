@@ -300,7 +300,7 @@ export const YARD_TOURS = Object.freeze({
       { say: 'She can stop and turn round' }, { walk: [-6.0, -13] }, { wait: 0.6 }, { walk: [-1.2, -13] },
       { say: 'Along the washing line' }, { walk: [-1.4, -9] }, { walk: [-8.8, -9] },
       { say: 'Down in steps' }, { walk: [-12, -6.6] }, { jump: true }, { walk: [-8.6, 2] }, { jump: true },
-    ].map(Object.freeze)),
+    ].map((o) => Object.freeze(o))),
   }),
   leaps: Object.freeze({
     start: Object.freeze({ x: 2, z: -10, face: Object.freeze([1, 0]) }),
@@ -312,7 +312,7 @@ export const YARD_TOURS = Object.freeze({
       { say: 'Too far for her yet: she looks across' }, { walk: [14, 3.4] }, { jump: true }, { wait: 1.6 },
       { say: 'With Long Leap' }, { abilities: { longLeap: true } }, { jump: true },
       { say: 'Down to the yard' }, { walk: [14, 13.4] }, { jump: true },
-    ].map(Object.freeze)),
+    ].map((o) => Object.freeze(o))),
   }),
 });
 
@@ -343,7 +343,7 @@ function onRail(crossing, x, z) {
 // through a tour, one call per frame BEFORE the walk's frame. step() returns
 // the same { done, failed, caption } each time: failed is the index of the
 // step that ran past STEP_LIMIT (and done is then true), else null.
-export function createYardPilot(tour, { setAbilities = () => {} } = {}) {
+export function createYardPilot(tour, { setAbilities = () => {} } = /** @type {any} */ ({})) {
   const steps = tour.steps;
   const result = { done: false, failed: null, caption: null };
   const touch = { x: 0, z: 0, mag: 1 };

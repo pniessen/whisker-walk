@@ -83,14 +83,14 @@ export function foundWearIn(areaId) {
 
 // One record by id, or null.
 export function foundRecord(id) {
-  return (typeof id === 'string' && BY_ID.get(id)) || null;
+  return (typeof id === 'string' && BY_ID.get(/** @type {any} */ (id))) || null;
 }
 
 // Every problem with a set of record files, one line each; [] when there is
 // none. `groups` is { head, face, neck, body, feet }, each a file's records.
 // `areaIds` are the places an outfit may be hidden in (CATALOG.areas' ids);
 // `takenIds` are the accessory ids already used by something else.
-export function validateFoundWear(groups, { areaIds = [], takenIds = [] } = {}) {
+export function validateFoundWear(groups, { areaIds = [], takenIds = [] } = /** @type {any} */ ({})) {
   const problems = [];
   const areas = new Set(areaIds);
   const taken = new Set(takenIds);

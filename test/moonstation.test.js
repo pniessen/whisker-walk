@@ -3,7 +3,6 @@
 // the detail zone, the blink and reduced motion, the lighter rungs, the words in both sets and the page switch.
 import { describe, it, expect, afterEach } from 'vitest';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import * as P from '../src/world/moonplan.js';
 import * as S from '../src/world/moonstationplan.js';
@@ -25,6 +24,7 @@ import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { phrase } from '../src/clanphrases.js';
 import { MOON_HINTS, WING_LIVE, wingPageShown } from '../src/moonpages.js';
 import { GOLD_MICE } from '../src/goldmice.js';
+import { readSource } from './helpers/readsrc.js';
 
 await import('../src/world/moonstagestation.js'); // (the stage's code is in; HELD holds it back where a test wants it "not yet arrived")
 const sha = (v) => createHash('sha256').update(JSON.stringify(v, (k, x) => (typeof x === 'number' ? Math.round(x * 1e5) / 1e5 : x))).digest('hex');
@@ -90,7 +90,7 @@ describe('the plan', () => {
   it('the ground is flat under it, the walls are low (all under 2.2 m) and four ways lead in', () => {
     for (const c of S.STATION_COLLIDERS) expect(P.moonY(c.x, c.z)).toBeCloseTo(0, 6);
     expect(S.WALL_TOP.max).toBeLessThanOrEqual(2.2);
-    expect(readFileSync(new URL('../src/world/moonstationparts.js', import.meta.url), 'utf8')).toContain('cyl(S.ledgeR, S.ledgeR, 0.18, 14)'); // the ledge is a 0.18 m slab
+    expect(readSource('src/world/moonstationparts.js')).toContain('cyl(S.ledgeR, S.ledgeR, 0.18, 14)'); // the ledge is a 0.18 m slab
     expect(S.WALL_TOP.pier).toBeLessThanOrEqual(2.2);
     expect(S.WAYS).toHaveLength(4);
     expect(S.WALL.length).toBeGreaterThan(20);
@@ -132,7 +132,7 @@ describe('the floor flood, the ceiling and the camera', () => {
     const g = build(new THREE.Scene()).ground;
     for (const c of [S.STATION, ...S.STATION_COLLIDERS]) expect(g.ceil(c.x, c.z)).toBe(Infinity);
     for (const o of [...S.STATION_COLLIDERS, ...S.STATION_PERCHES]) expect(Object.keys(o).some((k) => /ceil/i.test(k))).toBe(false);
-    for (const f of ['moonstationplan', 'moonstationparts', 'moonstationlive', 'moonstagestation']) expect(readFileSync(new URL(`../src/world/${f}.js`, import.meta.url), 'utf8').replace(/\/\/.*$/gm, '')).not.toMatch(/(?<!Math\.)\bceil\b/i);
+    for (const f of ['moonstationplan', 'moonstationparts', 'moonstationlive', 'moonstagestation']) expect(readSource(`src/world/${f}.js`).replace(/\/\/.*$/gm, '')).not.toMatch(/(?<!Math\.)\bceil\b/i);
   });
   it('the camera is never inside a wall, the tower, its ledge or the console, at the four zoom steps (a cat on the dust or on the ledge)', () => {
     const solids = [

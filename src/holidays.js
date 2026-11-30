@@ -99,7 +99,7 @@ export function currentOverride() {
 
 // Is `id` in its window at `now`? `lead` extra days before the window count too (a shelf).
 // With an override: 'off' is never; a pinned holiday is always (the others are off).
-export function holidayOn(id, now = new Date(), { lead = 0, override = currentOverride() } = {}) {
+export function holidayOn(id, now = new Date(), { lead = 0, override = currentOverride() } = /** @type {any} */ ({})) {
   if (!HOLIDAY_IDS.includes(id)) return false;
   if (override?.holiday) return override.holiday === id;
   const t = asTime(now);
@@ -123,7 +123,7 @@ export function activeHolidays(now = new Date(), opts = {}) {
 
 // The calendar year a holiday window now open began in (the key of a save's `holidays` record), or null when it is not open.
 // A pinned override answers with the clock's own year.
-export function holidayYear(id, now = new Date(), { override = currentOverride() } = {}) {
+export function holidayYear(id, now = new Date(), { override = currentOverride() } = /** @type {any} */ ({})) {
   const t = asTime(now);
   if (Number.isNaN(t) || !HOLIDAY_IDS.includes(id)) return null;
   const y = new Date(t).getFullYear();
@@ -137,7 +137,7 @@ export function holidayYear(id, now = new Date(), { override = currentOverride()
 
 // Tonight's candle count, 1 to 8, counted by the local date for the whole day (the first night's date is night 1, a missed night
 // simply shows more candles the next day); the last day shows 8. 0 outside the window (the week before shows none).
-export function nightOf(now = new Date(), { override = currentOverride() } = {}) {
+export function nightOf(now = new Date(), { override = currentOverride() } = /** @type {any} */ ({})) {
   if (override?.holiday === 'hanukkah') return override.night ?? 1;
   if (override?.holiday) return 0;
   const t = asTime(now);

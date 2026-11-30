@@ -512,7 +512,7 @@
   "@media (min-width: 1000px) | max-width: min(1240px, 94vw)"
  ],
  ".hud-controls": [
-  "position: absolute;bottom: 16px;left: 50%;transform: translateX(-50%);background: rgba(20,26,38,0.55);font-size: 0.9rem;border-radius: 999px;padding: 6px 18px;white-space: nowrap",
+  "position: absolute;bottom: 16px;left: 50%;transform: translateX(-50%);background: rgba(20,26,38,0.7);font-size: 0.9rem;border-radius: 999px;padding: 6px 18px;white-space: nowrap",
   "@media (pointer: coarse) | display: none"
  ],
  ".hud-fight": [
@@ -569,7 +569,7 @@
   "@media (min-height: 501px) and (max-height: 760px) | min-height: 0"
  ],
  ".hud-goals": [
-  "position: absolute;top: calc(max(16px, env(safe-area-inset-top)) + 48px);left: max(16px, env(safe-area-inset-left));background: rgba(20,26,38,0.55);border-radius: 10px;padding: 8px 12px;font-size: 14px;display: flex;flex-direction: column;gap: 3px;max-width: 300px;text-shadow: 0 1px 1px rgba(0,0,0,0.6)",
+  "position: absolute;top: calc(max(16px, env(safe-area-inset-top)) + 48px);left: max(16px, env(safe-area-inset-left));background: rgba(20,26,38,0.7);border-radius: 10px;padding: 8px 12px;font-size: 14px;display: flex;flex-direction: column;gap: 3px;max-width: 300px;text-shadow: 0 1px 1px rgba(0,0,0,0.6)",
   "@media (pointer: coarse) and (max-height: 500px) | max-width: 220px",
   "@media (max-width: 480px) | font-size: 14px;line-height: 1.2;padding: 6px 9px;gap: 2px;max-width: calc(100vw - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)) - var(--map-size) - 12px)",
   "@media (max-width: 480px) | top: calc(max(16px, env(safe-area-inset-top)) + 76px)"
@@ -582,7 +582,7 @@
   "@media (max-width: 480px) | top: calc(max(16px, env(safe-area-inset-top)) + var(--map-size) + 44px)"
  ],
  ".hud-points": [
-  "background: rgba(20,26,38,0.55);padding: 6px 14px;border-radius: 999px",
+  "background: rgba(20,26,38,0.7);padding: 6px 14px;border-radius: 999px",
   "@media (max-width: 480px) | flex-shrink: 0"
  ],
  ".hud-points, .hud-rank": [
@@ -594,7 +594,7 @@
   "@media (pointer: coarse) and (max-height: 500px) | bottom: calc(96px + env(safe-area-inset-bottom))"
  ],
  ".hud-rank": [
-  "background: rgba(20,26,38,0.55);padding: 6px 14px;border-radius: 999px;font-size: 1rem;margin: 0 auto",
+  "background: rgba(20,26,38,0.7);padding: 6px 14px;border-radius: 999px;font-size: 1rem;margin: 0 auto",
   "@media (max-width: 480px) | font-size: 0.82rem;padding: 3px 8px;margin: 0;max-width: 100%;overflow: hidden;text-overflow: ellipsis"
  ],
  ".hud-rank .rank-cup": [

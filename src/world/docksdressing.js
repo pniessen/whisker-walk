@@ -263,7 +263,7 @@ export function mergeParts(parts) {
   return g;
 }
 
-export function dressingMaterial({ roughness, metalness = 0, emissive } = {}) {
+export function dressingMaterial({ roughness, metalness = 0, emissive } = /** @type {any} */ ({})) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: roughness ?? 0.85, metalness });
   if (emissive !== undefined) m.emissive.set(emissive);
   return m;
@@ -717,7 +717,7 @@ const box = (w, h, d, x, y, z, hex, jitter = 0.03) => paint(new THREE.BoxGeometr
 // out. polish-quayside: each pane now sits in a lighter frame (`frames`), with
 // a glazing bar across it and a sill under it standing 0.1 m proud, the
 // language docks2 gave the quay warehouses (warehouselook.js), read at 45 m.
-function windows(tris, span, eave, face, out, salt, skip = () => false, maxRows = 3, frames = null, lit = null) {
+function windows(tris, span, eave, face, out, salt, /** @type {(...a: any[]) => boolean} */ skip = () => false, maxRows = 3, frames = null, lit = null) {
   const bays = Math.floor((span - 1.0) / 2.3);
   if (bays < 1) return;
   const u0 = -((bays - 1) * 2.3) / 2;
@@ -1151,7 +1151,7 @@ const tag = (mesh, receive = true) => {
 // (rule 2), and later dressing reads it.
 // `reducedMotion` (walk.js's setting, via docks.js's water options) leaves the
 // gulls perfectly still: no shader patch, no per-frame hook.
-export function dressDocks(scene, area, { reducedMotion = false } = {}) {
+export function dressDocks(scene, area, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   const meshes = withLocalUuids(DRESSING_SEED, () => {
     const parts = [];
     for (const c of CLUSTERS) parts.push(...partsOf(c));

@@ -87,7 +87,7 @@ export const FALLEN_WILLOW = Object.freeze({ root: ROOT, tip: TIP, length: TRUNK
 
 const WILLOW_STEPS = [6.4, 4.6, 2.6, 0.6];
 export const WEST_PERCHES = Object.freeze(WILLOW_STEPS.map((s, i) => {
-  const p = { ...along(s), y: r2(trunkTop(s)), kind: 'tree' };
+  const p = /** @type {any} */ ({ ...along(s), y: r2(trunkTop(s)), kind: 'tree' });
   if (i === WILLOW_STEPS.length - 1) {
     Object.defineProperty(p, 'label', { enumerable: true, get() { return phrase('river.west.lookout'); } });
     p.vantage = true;
@@ -147,7 +147,7 @@ const rimward = (x) => clamp01((WEST.maxX - x) / (WEST.maxX - WEST.minX));
 
 // A low thing (reed, tussock, flower, stone): dry, off the trail, off the
 // fallen willow and its spots.
-function lowFits(x, z, { water = 0.3, trail = 1.3, find = 1.6 } = {}) {
+function lowFits(x, z, /** @type {{ water?: number, trail?: number, find?: number }} */ { water = 0.3, trail = 1.3, find = 1.6 } = {}) {
   return inStrip(x, z) && waterDist(x, z) >= water && trailDist(x, z) >= trail
     && trunkDist(x, z) >= 1.5 && findDist(x, z) >= find;
 }
@@ -325,7 +325,7 @@ export const westTreeColliders = () => westTrees().map(({ x, z, r }) => ({ x, z,
 export const westTreePerches = () => westTrees().map(({ x, z, scale }) => sureClawsTreePerch(x, z, scale));
 
 // One strip tree as the core builds its own (builder.willow, builder.tree).
-export function buildWestTree(t, { wind } = {}) {
+export function buildWestTree(t, { wind } = /** @type {any} */ ({})) {
   return t.kind === 'willow' ? b.willow(t.x, t.z, t.scale, { wind }) : b.tree(t.x, t.z, t.scale, { wind });
 }
 
@@ -540,7 +540,7 @@ function westPaintParts() {
  * is tagged userData.strip, so a test (and the budget) can tell the strip
  * from the core. Returns { waterFx } for the still pool.
  */
-export function addWestStrip(scene, { groundMesh, water = {}, waters, waterColor }) {
+export function addWestStrip(scene, { groundMesh, water = /** @type {any} */ ({}), waters, waterColor }) {
   return withLocalUuids('river-west-strip', () => {
     const tag = (o) => { o.userData.strip = WEST.id; return o; };
     // more of the same ground, tinted as the core's is

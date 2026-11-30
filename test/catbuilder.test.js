@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { newBuilder, editBuilder, reduceBuilder, isDirty, buildBuilderModel, renderBuilderHtml } from '../src/ui/catbuilder.js';
 import { DEFAULT_LOOK } from '../src/customcats.js';
 import { RANK_WORDS, OUTSIDE_WORDS, PLACE_WORDS, CLAN_SUFFIX } from '../src/clanwords.js';
+import { readSource } from './helpers/readsrc.js';
 
 const html = (b) => renderBuilderHtml(buildBuilderModel(b));
 
@@ -88,7 +89,7 @@ describe('the builder', () => {
     expect(foot).toMatch(/^<div class="cb-foot"><button data-cb-cancel>[^<]*<\/button><button class="cb-done cb-done-wait" data-cb-done>[^<]*<\/button><\/div>/);
   });
   it('the builder is the same in both editions and has no borrowed word', () => {
-    const src = readFileSync('src/ui/catbuilder.js', 'utf8');
+    const src = readSource('src/ui/catbuilder.js');
     expect(src).not.toMatch(/edition/);
     const h = html(reduceBuilder(newBuilder(), { type: 'ask-leave' })).toLowerCase();
     for (const w of [...Object.values(RANK_WORDS), ...Object.values(OUTSIDE_WORDS), ...Object.values(PLACE_WORDS), CLAN_SUFFIX]) {

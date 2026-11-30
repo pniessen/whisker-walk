@@ -18,6 +18,7 @@ import { canvasDocument } from './helpers/canvas.js';
 import { createProgression } from '../src/progression.js';
 import { mem } from './helpers/lighthouselife.js';
 import { readFileSync, globSync } from 'node:fs';
+import { readSource } from './helpers/readsrc.js';
 
 const built = () => { const scene = new THREE.Scene(); return { scene, area: build(scene) }; };
 
@@ -250,7 +251,7 @@ describe('start-up growth (the Moon\'s budget is spent: this milestone adds none
     }
   });
   it('the moonpages.js the journal reads and the flag are the whole of the Moon\'s start-up code, as milestone 0 left them', () => {
-    expect(readFileSync('src/moonpages.js', 'utf8')).not.toMatch(/^import/m);
-    expect(readFileSync('src/moonflag.js', 'utf8')).not.toMatch(/^import/m);
+    expect(readSource('src/moonpages.js')).not.toMatch(/^import/m);
+    expect(readSource('src/moonflag.js')).not.toMatch(/^import/m);
   });
 });

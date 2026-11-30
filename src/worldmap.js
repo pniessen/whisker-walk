@@ -128,7 +128,7 @@ export const ISLAND_HIT_R = 46;
 // from territoryMapModel), then the street places (kind 'street'), each with
 // its name from the word tables and its state from placeState. touch: as
 // placeState's (the home screen's getIsTouch).
-export function worldMapModel(state, catalog, { touch = false } = {}) {
+export function worldMapModel(state, catalog, /** @type {{ touch?: boolean }} */ { touch = false } = {}) {
   const board = territoryMapModel(state, catalog, { touch });
   const edition = state?.edition;
   const regions = [

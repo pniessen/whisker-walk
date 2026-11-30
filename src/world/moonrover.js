@@ -44,7 +44,7 @@ export function createRover(x, z, yaw = 0) {
 }
 
 // Is a point of the rover's radius (or `pad` more than a cat's) clear of every collider and inside the bounds?
-export function isFree(x, z, colliders, bounds = MOON_BOUNDS, radius = ROVER.radius, inset = ROVER.inset) {
+export function isFree(x, z, colliders, bounds = MOON_BOUNDS, radius = /** @type {number} */ (ROVER.radius), inset = /** @type {number} */ (ROVER.inset)) {
   if (x < bounds.minX + inset - 1e-6 || x > bounds.maxX - inset + 1e-6 || z < bounds.minZ + inset - 1e-6 || z > bounds.maxZ - inset + 1e-6) return false;
   for (let i = 0; i < colliders.length; i++) {
     const c = colliders[i];

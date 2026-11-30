@@ -102,7 +102,7 @@ const LEDGE_KILL = frozen({ gorge: frozen({ x: 9.4, z: 42.7 }) });
 // is every clump before the colliders dropped any (the height cap's).
 function ringCanes(cx, cz, ringR, gapA, span, clumps, placed, clear) {
   const arc = span * ringR;
-  const lerp = ([lo, hi], t) => lo + (hi - lo) * t;
+  const lerp = /** @type {(r: number[], t: number) => number} */ (([lo, hi], t) => lo + (hi - lo) * t);
   const runs = [];
   for (let layer = 0; layer < 2; layer++) {
     let s0 = -layer * CANE.stagger;
@@ -201,7 +201,7 @@ export function campDressing(areaId, colliders = []) {
   const span = Math.PI * 2 - RING_GAP_HALF * 2;
   const n = Math.round((span * ringR) / RING_STEP);
   const rng = mulberry32(seedFromCode(`camp-${areaId}`));
-  const lerp = ([lo, hi], t) => lo + (hi - lo) * t;
+  const lerp = /** @type {(r: number[], t: number) => number} */ (([lo, hi], t) => lo + (hi - lo) * t);
   const clumps = [];
   // every clump the layout keeps, before the colliders drop any: the canes'
   // height cap reads these, so a collider never moves a cane point it keeps
@@ -1497,7 +1497,7 @@ function ringMesh(ring, cx, cz, look) {
       }
       const mid = p.clone();
       const tris = [0, 1, 2].map((i) => {
-        const tri = [base[i].clone(), base[(i + 1) % 3].clone(), apex.clone()];
+        const tri = /** @type {any} */ ([base[i].clone(), base[(i + 1) % 3].clone(), apex.clone()]);
         tri.mid = mid;
         return tri;
       });
@@ -1629,7 +1629,7 @@ function clearingMesh(clearing, look) {
 
 // The nests: a moss cup under each elder and kit (NEST), bracken fronds
 // round its rim. One vertex-coloured mesh, out of the shadow pass.
-function nestsMesh(nests, look, groundY = () => 0, flat = 1, tone = NEST_TONE) {
+function nestsMesh(nests, look, groundY = /** @type {any} */ (() => 0), flat = 1, tone = NEST_TONE) {
   const parts = [];
   // `flat` < 1 presses a nest down towards the ground under it (the ledge's:
   // low enough, under 0.1 m, that the contact-shadow scan gives the bedding no
@@ -1684,7 +1684,7 @@ function nestsMesh(nests, look, groundY = () => 0, flat = 1, tone = NEST_TONE) {
       ? bracken.clone().lerp(new THREE.Color(tone.earth), tone.hollowEarth).multiplyScalar(tone.hollow)
       : moss.clone().lerp(bracken, NEST.hollowBrown).multiplyScalar(NEST.hollow);
     const straw = tone ? bracken.clone().lerp(new THREE.Color(tone.straw), tone.strawMix) : null;
-    const band = ([lo, hi], h) => lo + (hi - lo) * h;
+    const band = /** @type {(r: number[], h: number) => number} */ (([lo, hi], h) => lo + (hi - lo) * h);
     for (let v = 0; v < tris.length; v++) {
       const [lx, ly, lz] = tris[v];
       if (v < bodyVerts) {
@@ -1732,7 +1732,7 @@ function nestsMesh(nests, look, groundY = () => 0, flat = 1, tone = NEST_TONE) {
 // The fresh-kill pile: two mice and a bird side by side and a vole on top,
 // small lumps with a head (and a tail for the mice), all within ~0.3 m of the
 // spot and under 0.2 m tall. One vertex-coloured mesh, out of the shadow pass.
-function killMesh(kill, groundY = () => 0) {
+function killMesh(kill, groundY = /** @type {any} */ (() => 0)) {
   const parts = [];
   const turn = hash01(kill.x, 0, kill.z, 16) * Math.PI * 2;
   const lump = (ox, y, oz, sx, sy, sz, yaw, hex) => {
@@ -1743,7 +1743,7 @@ function killMesh(kill, groundY = () => 0) {
     parts.push(bake(new THREE.IcosahedronGeometry(1, 0), place(x, groundY(x, z) + y, z, sx, sy, sz, yaw - turn), solid(hex)));
   };
   // [x, z, yaw, colour, is a mouse]
-  for (const [ox, oz, yaw, hex, mouse] of [[0, 0, 0.3, KILL_LOOK.mouse, true], [0.14, 0.1, 2.1, KILL_LOOK.vole, true]]) {
+  for (const [ox, oz, yaw, hex, mouse] of /** @type {any[][]} */ ([[0, 0, 0.3, KILL_LOOK.mouse, true], [0.14, 0.1, 2.1, KILL_LOOK.vole, true]])) {
     lump(ox, 0.05, oz, 0.1, 0.055, 0.06, yaw, hex);
     lump(ox + Math.cos(-yaw) * 0.1, 0.045, oz + Math.sin(-yaw) * 0.1, 0.045, 0.04, 0.04, yaw, hex);
     if (mouse) lump(ox - Math.cos(-yaw) * 0.16, 0.015, oz - Math.sin(-yaw) * 0.16, 0.08, 0.012, 0.012, yaw, hex);

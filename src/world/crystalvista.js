@@ -112,7 +112,7 @@ export function createVista(ctx) {
   const dir = { x: 0, z: -1 };
   function setLook(v, kv, w, camera) {
     const p = v ? palette(v, w) : palette(VISTAS[0], w); const f = v ? v.f : { x: 0, y: -100, z: 0 };
-    U.uVa.value.set(kv * p.haze, kv * p.edge, lite ? 0 : kv * (1 + 0.8 * gold), kv); U.uHn.value.set(...p.near); U.uHm.value.set(...p.mid); U.uHf.value.set(...p.far); U.uKy.value.set(...p.key); U.uGr.value.set(1 + 0.1 * (v?.warm ?? 1), 1, 1 - 0.15 * (v?.warm ?? 1));
+    U.uVa.value.set(kv * p.haze, kv * p.edge, lite ? 0 : kv * (1 + 0.8 * gold), kv); U.uHn.value.set(.../** @type {[number, number, number]} */ (p.near)); U.uHm.value.set(.../** @type {[number, number, number]} */ (p.mid)); U.uHf.value.set(.../** @type {[number, number, number]} */ (p.far)); U.uKy.value.set(.../** @type {[number, number, number]} */ (p.key)); U.uGr.value.set(1 + 0.1 * (v?.warm ?? 1), 1, 1 - 0.15 * (v?.warm ?? 1));
     U.uVw.value.set(f.x, f.y, f.z, 0);
     if (camera?.projectionMatrix) { const e = camera.projectionMatrix.elements; U.uVp.value.set(e[0], e[5], 0, 0); _f.set(f.x, f.y, f.z).applyMatrix4(camera.matrixWorldInverse); U.uVb.value.set(_f.x, _f.y, _f.z, 11); }
     if (fog && v && kv > 0.01) fog.color.lerp(_c.setRGB(p.mid[0] * 0.6, p.mid[1] * 0.5, p.mid[2] * 0.7), 0.16 * kv); // the haze's middle colour tints the fog a little (alive.js sets the colour afresh every frame, so nothing builds up)

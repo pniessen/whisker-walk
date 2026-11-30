@@ -110,7 +110,7 @@ const TIN_ORDER = Object.freeze([5, 4, 3, 2, 1, 0]);
 //   { type: 'wisp' }  { type: 'juggler-drop' }  { type: 'ball-thud' }  { type: 'ball-bat' }
 //   { type: 'balloon-caught', x, z }
 // =============================================================================
-export function createFairGames(area, { seed = 'fair-games' } = {}) {
+export function createFairGames(area, /** @type {{ seed?: string }} */ { seed = 'fair-games' } = {}) {
   const rng = mulberry32(seedFromCode(String(seed)));
   const A = area.anchors;
   const colliders = area.colliders ?? [];
@@ -193,7 +193,7 @@ export function createFairGames(area, { seed = 'fair-games' } = {}) {
   const duckInReach = (cat) => {
     if (cat.perched || dist(cat, pool) > pool.r + 0.1) return null;
     let best = null;
-    let bestD = GAME.DUCK_PICK_R;
+    let bestD = /** @type {number} */ (GAME.DUCK_PICK_R);
     for (const d of ducks) {
       const q = dist(cat, d);
       if (!d.held && q < bestD) { best = d; bestD = q; }

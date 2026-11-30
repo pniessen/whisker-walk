@@ -10,6 +10,7 @@ import { createProgression } from '../src/progression.js';
 import { payloadBytes } from '../src/cloud.js';
 import { pickBridge } from '../src/game/nearby.js';
 import { readDeviceProfile } from '../src/render/deviceprofile.js';
+import { neutralise } from './helpers/readsrc.js';
 
 const brokenStorage = (what = 'quota full') => ({
   getItem: () => null,
@@ -77,7 +78,7 @@ describe('the remaining failure sites are noted', () => {
 });
 
 describe('wiring that needs a browser to exercise', () => {
-  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const read = (p) => neutralise(readFileSync(new URL(p, import.meta.url), 'utf8'));
   it('registering the service worker and creating the renderer note their failures', () => {
     const main = read('../src/main.js');
     expect(main).toContain(".catch((err) => note('sw', err))");

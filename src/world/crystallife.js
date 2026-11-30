@@ -163,7 +163,7 @@ export function claimVoice(ac, start, len) { // true when the note may sound (an
   live.push([start, start + len]); return true;
 }
 // One soft note, quiet, on the walk's audio context. Asks for nothing when muted (no context is requested and no node made).
-export function humNote(audio, stone = 0, ratio = 1, delay = 0, { level = 1, tail = 1 } = {}) { // (beauty pass 5: level scales the loudness, tail > 1 lengthens the echo and the ring, for the farewell when she leaves a chamber)
+export function humNote(audio, stone = 0, ratio = 1, delay = 0, /** @type {{ level?: number, tail?: number }} */ { level = 1, tail = 1 } = {}) { // (beauty pass 5: level scales the loudness, tail > 1 lengthens the echo and the ring, for the farewell when she leaves a chamber)
   if (!audio || typeof audio.getContext !== 'function' || audio.isMuted?.()) return false;
   const ac = audio.getContext();
   if (!ac) return false;
@@ -269,7 +269,7 @@ export function createLumi(ctx) {
     pr.state.crystal = { ...(pr.state.crystal ?? {}), step: next.step, sparks: next.sparks };
     pr.addPoints?.(0); // the save's own "persist now": it adds nothing
   }
-  function perform(ev, { remote = false } = {}) {
+  function perform(ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     const r = remote ? M.credit(progression?.state?.crystal, ev) : M.apply(progression?.state?.crystal, ev);
     if (!r.changed) return null;
     commit(r.crystal);

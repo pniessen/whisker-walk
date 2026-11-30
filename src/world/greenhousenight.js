@@ -32,7 +32,7 @@ export function nightLook(hour = 12) {
 // how strong each part is: the grade, the stars, the glows (a dusk walk) and the creatures (a dusk walk, or the real night, dimmer)
 
 
-export function createNight({ pool, scene = null, sun = null, fill = null, reducedMotion = false, lite = false, dusk = false, hour = 12, mist = [], hoot = null, enabled = true } = {}) {
+export function createNight({ pool, scene = null, sun = null, fill = null, reducedMotion = false, lite = false, dusk = false, hour = 12, mist = [], hoot = null, enabled = true } = /** @type {any} */ ({})) {
   const d = nightLook(hour), st = enabled ? { grade: dusk ? 0.6 + 0.4 * d : 0, life: dusk ? 1 : d >= 0.5 ? 0.7 * d : 0 } : { grade: 0, life: 0 }; // (enabled: false is the 'before' of the pictures)
   const rm = reducedMotion;
   let dim = 1;

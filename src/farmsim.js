@@ -266,7 +266,7 @@ export function ridePose(cow) {
 
 // Where a cat that gets off lands: beside the cow, on free ground inside the
 // bounds, never in water. `toward` (a direction, may be null) picks the side.
-export function dismountSpot(cow, toward, { colliders = [], bounds = null, waters = [] } = {}) {
+export function dismountSpot(cow, toward, { colliders = [], bounds = null, waters = [] } = /** @type {any} */ ({})) {
   const fx = Math.sin(cow.yaw);
   const fz = Math.cos(cow.yaw);
   const rx = fz;   // the cow's right
@@ -306,7 +306,7 @@ export function dismountSpot(cow, toward, { colliders = [], bounds = null, water
 //   env   { ducks: [{ x, z }] }   the pond's ducks (critters.js's), for the ducklings
 // After a step, `events` holds what happened in it (the caller plays sounds
 // and shows toasts) and `nudge` the head-butt's small push, or null.
-export function createFarmSim(area, { seed = 'farm-animals' } = {}) {
+export function createFarmSim(area, /** @type {{ seed?: string }} */ { seed = 'farm-animals' } = {}) {
   const rng = mulberry32(seedFromCode(String(seed)));
   const A = area.anchors;
   const colliders = area.colliders ?? [];
@@ -926,7 +926,7 @@ export function createFarmSim(area, { seed = 'farm-animals' } = {}) {
     // nearest one moos. Returns that cow, or null.
     meow(pos) {
       let nearest = null;
-      let best = COW.MOO_RANGE;
+      let best = /** @type {number} */ (COW.MOO_RANGE);
       for (const cow of cows) {
         const d = dist(pos, cow);
         if (d >= COW.MOO_RANGE) continue;
@@ -943,7 +943,7 @@ export function createFarmSim(area, { seed = 'farm-animals' } = {}) {
     // 'cow-arrived' event) say she is at the door. Nothing times it.
     // `see` is how near the cat must be for her to come (step 3's job asks for
     // more than FOLLOW_SEE, so she sets off for a cat waiting at the gate).
-    startCowFollow(cow = jobCow, route = cowRoute, { see = COW.FOLLOW_SEE } = {}) {
+    startCowFollow(cow = jobCow, route = cowRoute, { see = COW.FOLLOW_SEE } = /** @type {any} */ ({})) {
       if (cow.follow) return cow.follow;
       const points = [{ x: cow.x, z: cow.z }];
       // Across the field to the gate's approach: straight if nothing is in the

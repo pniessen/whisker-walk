@@ -56,7 +56,7 @@ const TACK = Object.freeze([PAINT.red, PAINT.sky, PAINT.green, PAINT.purple, PAI
 // carousel horse's saddle cloth and bridle are painted, not smeared from one
 // corner's colour to the next. `open` leaves off an end that is buried in
 // another part ('start', 'end' or 'both'); `x` sets the piece off to one side.
-function carve(P, keys, { around = 8, along = keys.length, level = false, tipStart = 0, tipEnd = 0, open = '', paint = 0xffffff, x = 0 } = {}) {
+function carve(P, keys, { around = 8, along = keys.length, level = false, tipStart = 0, tipEnd = 0, open = '', paint = 0xffffff, x = 0 } = /** @type {any} */ ({})) {
   const g = loft(keys, { around, along, level, tipStart, tipEnd });
   const idx = g.getIndex().array;
   const pos = g.getAttribute('position').array;
@@ -109,7 +109,7 @@ function decal(P, at, ax, ay, rx, ry, hex, n = 6, turn = 0) {
 // `sides` facets (a cyl or lathe from this file, facet 0 starting at +z and
 // running towards +x) between radius r0 at y0 and r1 at y1, its middle at
 // height y, flat on the facet so it never floats off it.
-function spot(P, sides, k, [r0, y0], [r1, y1], y, rx, ry, hex, { n = 8, at: [ox, oy, oz] = [0, 0, 0] } = {}) {
+function spot(P, sides, k, [r0, y0], [r1, y1], y, rx, ry, hex, { n = 8, at: [ox, oy, oz] = [0, 0, 0] } = /** @type {any} */ ({})) {
   const th = ((k + 0.5) / sides) * Math.PI * 2;
   const cosH = Math.cos(Math.PI / sides);
   const sx = Math.sin(th), sz = Math.cos(th);
@@ -146,8 +146,8 @@ function bar(P, drop, ...args) {
 // A turned shape: `profile` [[radius, y], ...] bottom to top, turned round
 // the y axis in `sides` steps and set at (x, y, z). `inside` turns it inside
 // out (the inside of a tub). Smooth-shaded, one colour.
-function lathe(P, profile, sides, hex, x, y, z, { inside = false, shade = 1 } = {}) {
-  let g = new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), sides);
+function lathe(P, profile, sides, hex, x, y, z, /** @type {{ inside?: boolean, shade?: number }} */ { inside = false, shade = 1 } = {}) {
+  let g = /** @type {any} */ (new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), sides));
   const nonIndexed = g.toNonIndexed();
   g.dispose();
   g = nonIndexed;
@@ -975,7 +975,7 @@ export function setOnTrack(group, track, s) {
 // bends, up to every fourth where it runs nearly straight (the middle
 // point of a skipped pair is never more than `tol` off the straight line).
 // The train still runs on every point; only the drawing is thinner.
-export function railPoints(pts, { tol = 0.02, most = 4 } = {}) {
+export function railPoints(pts, /** @type {{ tol?: number, most?: number }} */ { tol = 0.02, most = 4 } = {}) {
   const n = pts.length;
   const off = (a, b, p) => {
     const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
@@ -1001,7 +1001,7 @@ export function railPoints(pts, { tol = 0.02, most = 4 } = {}) {
   return out;
 }
 
-export function coasterTrack(track, { skip = () => false, glow = null } = {}) {
+export function coasterTrack(track, { skip = () => false, glow = null } = /** @type {any} */ ({})) {
   const pts = track.points;
   const P = [];
   const g = COASTER.gauge;

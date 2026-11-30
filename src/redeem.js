@@ -45,7 +45,7 @@ export const FIRST_REST_MS = 30000;
 export const MAX_REST_MS = 300000;
 export const FORGIVE_MS = 600000;
 
-export function createRedeemer({ progression, codes = REDEEM_CODES, hash = hashCode, now = Date.now, storage, family = null } = {}) {
+export function createRedeemer({ progression, codes = REDEEM_CODES, hash = hashCode, now = Date.now, storage, family = null } = /** @type {any} */ ({})) {
   const store = () => {
     try {
       return storage === undefined ? globalThis.localStorage : storage;

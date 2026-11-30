@@ -171,7 +171,7 @@ export function drawGround() {
 export function createKit(prefix) {
   const buckets = new Map();
   return {
-    put(key, mat, geo, { noCast = false } = {}) {
+    put(key, mat, geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
       if (key === 'paint') shadePaint(geo); // beauty round 1: contact darkening and a per-face tone on everything lit and painted
       let b = buckets.get(key);
       if (!b) buckets.set(key, (b = { key, mat, noCast, geos: [] }));

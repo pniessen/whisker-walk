@@ -799,7 +799,7 @@ function buildChicken(accessories = { collar: null, head: null, face: null, neck
 
   const body = new THREE.Mesh(henBodyGeometry(), painted);
   body.position.y = HEN_BODY.Y;
-  body.scale.set(...HEN_BODY.SCALE);
+  body.scale.set(.../** @type {[number, number, number]} */ (HEN_BODY.SCALE));
   g.add(body);
 
   const head = new THREE.Group();
@@ -816,8 +816,8 @@ function buildChicken(accessories = { collar: null, head: null, face: null, neck
   const [combFront, combBack] = henCombHalves();
   const earL = new THREE.Mesh(combFront, painted);
   const earR = new THREE.Mesh(combBack, painted);
-  for (const [ear, s] of [[earL, 1], [earR, -1]]) {
-    ear.position.set(...HEN_COMB.PIVOT);
+  for (const [ear, s] of /** @type {[any, number][]} */ ([[earL, 1], [earR, -1]])) {
+    ear.position.set(.../** @type {[number, number, number]} */ (HEN_COMB.PIVOT));
     ear.rotation.z = s * HEN_COMB.REST;
     head.add(ear);
   }
@@ -931,7 +931,7 @@ function buildChicken(accessories = { collar: null, head: null, face: null, neck
   // polish-catlooks 2026-11-02: the old forward-facing rings were edge-on to
   // anyone looking at his eyes, so they never showed)
   if (accessories.face === 'glasses' || accessories.face === 'sunglasses') {
-    for (const m of buildGlasses(accessories.face, GLASSES.hen)) head.add(m);
+    for (const m of /** @type {any[]} */ (buildGlasses(accessories.face, GLASSES.hen))) head.add(m);
   } else if (accessories.face === 'monocle') {
     // polish-catlooks (2026-11-02): the rim as thick as the glasses' frames
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.026, GLASSES.hen.tube, 6, 10), mat(GLASSES_FRAME));
@@ -1099,8 +1099,8 @@ export function undersideGeometry(s, coat, f = [1, 1, 1], opts = {}) {
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     return geo;
   };
-  const bellyAt = [0, TORSO.CENTRE_Y - 0.08 * fy, -0.06 * fz];
-  const chestAt = [0, TORSO.CENTRE_Y + CHEST.DY, CHEST.Z * fz];
+  const bellyAt = /** @type {[number, number, number]} */ ([0, TORSO.CENTRE_Y - 0.08 * fy, -0.06 * fz]);
+  const chestAt = /** @type {[number, number, number]} */ ([0, TORSO.CENTRE_Y + CHEST.DY, CHEST.Z * fz]);
   const parts = {
     belly: eased(toTorso(new THREE.SphereGeometry(0.26, w, h).scale(0.74 * fx, 0.58 * fy, 0.95 * fz)
       .translate(...bellyAt)), s.belly, bellyAt, UNDER_FRONT.belly, BELLY_BLEND),
@@ -1388,7 +1388,7 @@ export function buildCat(breed, accessories = { collar: null, head: null, face: 
   const body = new THREE.Mesh(
     paintCoat(torsoGeometry(BODY_R, ...TORSO.SEG[opts.simple ? 'simple' : 'full']), coat),
     litMaterial(0xffffff, { vertexColors: true }));
-  body.scale.set(...BODY_SCALE);
+  body.scale.set(.../** @type {[number, number, number]} */ (BODY_SCALE));
   body.position.y = TORSO.CENTRE_Y;
   body.userData.coat = coat; // the limbs' tops blend from it (limbs.js)
   g.add(body);
@@ -1438,7 +1438,7 @@ export function buildCat(breed, accessories = { collar: null, head: null, face: 
   const MUZZLE_SCALE = PADS ? CAT_MUZZLE.chinScale : [1.25, 0.75, 0.9];
   const MUZZLE_CENTRE = PADS ? CAT_MUZZLE.chinAt : [0, -0.06, -0.16];
   const muzzle = ball(MUZZLE_R, faceHex(s), ...MUZZLE_SCALE);
-  muzzle.position.set(...MUZZLE_CENTRE);
+  muzzle.position.set(.../** @type {[number, number, number]} */ (MUZZLE_CENTRE));
   head.add(muzzle);
   const noseColour = noseHex(s, opts.style || opts.look != null ? null : breed);
   let nose;
@@ -1470,7 +1470,7 @@ export function buildCat(breed, accessories = { collar: null, head: null, face: 
   // Vector3.toArray on a plain array, before the neck's per-frame calls on
   // typed arrays, doubled animateCat's time on a full cat, 14 -> 27 µs,
   // measured 2026-11-15.)
-  appendTufts(skull.geometry, cheekTufts(s, tufts.plan, tufts.seed, (x, y, z, c) => c.setRGB(1, 1, 1), skull.geometry.parameters.radius, [skull.scale.x, skull.scale.y, skull.scale.z]));
+  appendTufts(skull.geometry, cheekTufts(s, tufts.plan, tufts.seed, (x, y, z, c) => c.setRGB(1, 1, 1), /** @type {any} */ (skull.geometry).parameters.radius, [skull.scale.x, skull.scale.y, skull.scale.z]));
   if (s.points) paintPointMask(skull, s);
   head.add(nose);
   // `ears` grows the cone in its geometry (the animator writes ear rotation, so
@@ -1486,7 +1486,7 @@ export function buildCat(breed, accessories = { collar: null, head: null, face: 
       cheek.userData.cheek = true;
       cheek.position.set(side * 0.085, -0.07, -0.14);
       cheek.position.set(side * CAT_MUZZLE.padAt[0], CAT_MUZZLE.padAt[1], CAT_MUZZLE.padAt[2]);
-      cheek.scale.set(...CAT_MUZZLE.padScale);
+      cheek.scale.set(.../** @type {[number, number, number]} */ (CAT_MUZZLE.padScale));
       head.add(cheek);
     }
     // B6 (an option, face.js FACE.ears): the shell ear carries its own pink
@@ -1546,7 +1546,7 @@ export function buildCat(breed, accessories = { collar: null, head: null, face: 
     pupil.position.set(side * 0.083, 0.03, EYE_PUPIL_Z);
     if (lens) {
       // on the lens, upright (the pupil does not take the eye's slant)
-      pupil.scale.set(...EYES[eyeKind].pupil);
+      pupil.scale.set(.../** @type {[number, number, number]} */ (EYES[eyeKind].pupil));
       pupil.position.copy(lens.at).addScaledVector(lens.n, EYES.pupilLift);
       pupil.quaternion.copy(lens.flat);
     }
@@ -1620,10 +1620,10 @@ export function buildCat(breed, accessories = { collar: null, head: null, face: 
   const legHex = s.whiteLegs ? s.belly : pointColor;
   const limbTop = [];
   const legBars = coatDetail && s.stripes && !s.whiteLegs ? s.accent : null; // a striped coat's barred legs
-  const legSpots = [
+  const legSpots = /** @type {[number, number, boolean][]} */ ([
     [-LEGS.FRONT_X, LEGS.FRONT_Z, false], [LEGS.FRONT_X, LEGS.FRONT_Z, false], // front L, R
     [-LEGS.HIND_X, LEGS.HIND_Z, true], [LEGS.HIND_X, LEGS.HIND_Z, true], // back L, R
-  ];
+  ]);
   for (const [x, z, hind] of legSpots) {
     const leg = new THREE.Group();
     const topColour = coatColourAt(coat, legTopDir(x, z, [fx, fy, fz]));
@@ -1709,8 +1709,8 @@ export function buildCat(breed, accessories = { collar: null, head: null, face: 
     // The link runs from its pivot along +z: the cylinder's +y axis turned onto
     // +z. Open-ended; the balls below close every end. The blended link has
     // rings at each third of its length, for its colours to change along.
-    const parts = [new THREE.CylinderGeometry(tailRad((i + 1) / 5), tailRad(i / 5), TAIL.LINK, 12, blend ? 3 : ringed ? TAIL_RING.seg : 1, true)
-      .rotateX(Math.PI / 2).translate(0, 0, TAIL.LINK / 2)];
+    const parts = /** @type {any[]} */ ([new THREE.CylinderGeometry(tailRad((i + 1) / 5), tailRad(i / 5), TAIL.LINK, 12, blend ? 3 : ringed ? TAIL_RING.seg : 1, true)
+      .rotateX(Math.PI / 2).translate(0, 0, TAIL.LINK / 2)]);
     // A simple build (strays, rivals, ghosts) rounds them at 8×5: Digit's
     // simple cat sits at the 5,500-triangle cap once the chest is in.
     const [rw, rh, jw, jh] = opts.simple ? [8, 5, 8, 5] : [12, 8, 10, 6];
@@ -1940,7 +1940,7 @@ export function buildCat(breed, accessories = { collar: null, head: null, face: 
   // rims just in front of the eyes (glasses.js; polish-catlooks 2026-11-02:
   // the old 6 mm rings barely showed)
   if (accessories.face === 'glasses' || accessories.face === 'sunglasses') {
-    for (const m of buildGlasses(accessories.face, GLASSES.cat)) head.add(m);
+    for (const m of /** @type {any[]} */ (buildGlasses(accessories.face, GLASSES.cat))) head.add(m);
   } else if (accessories.face === 'monocle') {
     // polish-catlooks (2026-11-02): the rim as thick as the glasses' frames
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.032, GLASSES.cat.tube, 6, 10), mat(GLASSES_FRAME));
@@ -2142,7 +2142,7 @@ export function buildCat(breed, accessories = { collar: null, head: null, face: 
   const capeOn = (color, accent, paint = null) => {
     const material = paint ? litMaterial(0xffffff, { vertexColors: true }) : mat(color);
     material.side = THREE.DoubleSide;
-    const geo = sitPair(capeGeometry(opts.simple), capeGeometry(opts.simple, CAPE_SIT));
+    const geo = sitPair(capeGeometry(opts.simple), capeGeometry(opts.simple, /** @type {any} */ (CAPE_SIT)));
     if (paint) { paintCape(geo.stand, paint); paintCape(geo.sit, paint); }
     const cape = new THREE.Mesh(geo.stand, material);
     cape.userData.cape = true;

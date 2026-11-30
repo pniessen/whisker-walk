@@ -43,7 +43,7 @@ export function createFolk(h) {
   const pF = (i, x, y, z, r, g, b, a = 1) => put(PF, i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
   const pG = (i, x, y, z, r, g, b, a = 1) => put(G, base.g + i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
   const gy = (x, z) => (h.ground?.y ? h.ground.y(x, z) : 0);
-  const out = { lighter: 0, round: 0, lit: () => 1, hedge: 0, balloon: 0, post: 0 };
+  const out = { lighter: 0, round: 0, lit: /** @type {any} */ (() => 1), hedge: 0, balloon: 0, post: 0 };
   // ---- waving ----
   const wv = Array.from({ length: 6 }, () => ({ t0: -99, next: 0 }));
   const waveAt = (i, t, d) => { const w = wv[i]; if (t >= w.next && d < WAVE.reach) { w.t0 = t; w.next = t + WAVE.gap; } const a = t - w.t0; return a >= 0 && a < WAVE.len ? sm(a / 0.3) * (1 - sm((a - (WAVE.len - 0.4)) / 0.4)) : 0; };

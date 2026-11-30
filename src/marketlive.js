@@ -1110,7 +1110,7 @@ export function createMarketLive(scene, area, opts = {}) {
       a.prompt = TREAT_WORDS[plans[best.id].treat.kind].prompt;
       return a;
     },
-    act(action, s, { dropHeld } = {}) {
+    act(action, s, { dropHeld } = /** @type {any} */ ({})) {
       if (disposed || !action || action.kind !== 'grab' || !s) return false;
       return grab(action.stall, s, dropHeld, false);
     },

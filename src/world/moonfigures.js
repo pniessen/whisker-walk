@@ -98,7 +98,7 @@ export function tableFigureGeometry(ringR = 0.62, deg = 0.034, lineW = 0.035, st
 export function ceilingFigureGeometry(R = 4.0, m = 1.05, lineW = 0.05, starS = 0.14) {
   const Q = createQuads();
   Q.part('cat');
-  const onDome = ([x, y]) => {
+  const onDome = /** @param {readonly number[]} p */ ([x, y]) => {
     const px = x * m;
     const pz = -(y - 1.15) * m; // up the picture is toward the back (north)
     const py = Math.sqrt(Math.max(0.01, R * R - px * px - pz * pz));
@@ -107,7 +107,7 @@ export function ceilingFigureGeometry(R = 4.0, m = 1.05, lineW = 0.05, starS = 0
   const facing = (p) => p.clone().normalize().negate();
   chain(Q, GREAT_CAT.outline.map(onDome), facing, lineW, starS, true);
   chain(Q, GREAT_CAT.tail.map(onDome), facing, lineW, starS);
-  for (const e of GREAT_CAT.eyes) { const p = onDome(e); Q.dot(p, facing(p), starS * 1.5); }
+  for (const e of GREAT_CAT.eyes) { const p = onDome(/** @type {any} */ (e)); Q.dot(p, facing(p), starS * 1.5); }
   return Q.finish();
 }
 
@@ -148,6 +148,6 @@ export function setLevel(geo, key, k) {
 }
 
 // The material every figure mesh shares in kind: additive, vertex-coloured, double-sided, never writes depth (and one pass: milestone 6's draw-call margin).
-export function figureMaterial({ depthTest = true } = {}) {
+export function figureMaterial(/** @type {{ depthTest?: boolean }} */ { depthTest = true } = {}) {
   return new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest, side: THREE.DoubleSide, fog: false, toneMapped: false, forceSinglePass: true });
 }

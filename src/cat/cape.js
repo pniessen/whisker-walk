@@ -122,7 +122,7 @@ export function capeTieGeometry({ simple, clasp, throat, band, gold, shape, C = 
     const gem = new THREE.SphereGeometry(T.r * T.gem, simple ? 5 : 6, 4).scale(1, 1, 0.7).translate(0, 0, -T.r * T.flat * 0.75);
     const both = mergeGeometries([disc.deleteAttribute('uv').deleteAttribute('normal'), gem.deleteAttribute('uv').deleteAttribute('normal')]);
     both.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), new THREE.Vector3(...T.face).normalize()));
-    both.translate(...throat);
+    both.translate(.../** @type {[number, number, number]} */ (throat));
     template = Array.from(both.attributes.position.array);
     clIdx = Array.from(both.index.array);
     gemFrom = disc.attributes.position.count;

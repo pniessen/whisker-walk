@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 // createPlayer registers key / pointer-lock listeners on `document`, and the
 // world builders ask it for a canvas (test/pushthrough.test.js's stub).
@@ -227,7 +228,7 @@ test.each([['neighborhood', buildNeigh], ['park', buildPark]])('%s: the cat walk
 // after clearSpot has moved the POIs, before the session (and its first frame).
 test('the walk adds the birdbath colliders to the walk\'s collider list before the first frame', async () => {
   const { readFileSync } = await import('node:fs');
-  const code = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+  const code = readSource('src/game/walk.js').replace(/\/\/.*$/gm, '');
   expect(code.match(/createRests\(scene, propsFor\(areaId\)\.rests(, \{ ground \})?\)/g)).toHaveLength(1);
   const solid = code.indexOf('for (const c of rests.colliders) areaData.colliders.push(');
   expect(solid).toBeGreaterThan(code.indexOf('clearSpot(p, areaData.colliders'));

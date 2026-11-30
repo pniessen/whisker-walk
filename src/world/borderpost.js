@@ -73,7 +73,7 @@ function buildPost(p, ground) {
 // Adds the area's posts (and, for the Neighborhood, the footpath) to `scene`.
 // Returns the posts' colliders for walk.js to push; never touches area.colliders.
 // Gorge part 1: posts stand on `ground` (FLAT_GROUND: y 0).
-export function addBorderDressing(scene, areaId, { ground = FLAT_GROUND } = {}) {
+export function addBorderDressing(scene, areaId, { ground = FLAT_GROUND } = /** @type {any} */ ({})) {
   const list = postsFor(areaId);
   if (list.length === 0) return { colliders: [] };
   if (areaId === 'neighborhood') {

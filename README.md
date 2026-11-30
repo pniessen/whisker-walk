@@ -165,6 +165,8 @@ the repo's GitHub Actions secrets.
 
 ## Develop
 
+    npm ci                       # install exactly what package-lock.json says
+    npm run dev                  # dev server
     npm test                     # every unit test (Vitest); takes minutes
     npm run test:quick           # leaves out the slowest files (test/heavy.js), for a check while working
     npx vitest run test/x.test.js   # one file
@@ -174,12 +176,34 @@ the repo's GitHub Actions secrets.
 No counts in docs: the number of test files and tests changes every week, so
 leave it out.
 
-**Built with:** Three.js 0.185, Vite 8 and Vitest 4. There is no server of our
-own: the optional online parts (cloud save, friends, the shared colony and
-walking together) use a Supabase database and its realtime channel.
+**Before you push.** These gates run on every pull request and again on `main`,
+where a red one blocks the deploy. Run them first:
 
-**Deploying.** Every push to `main` runs the tests and deploys to GitHub Pages
-(`.github/workflows`).
+    npm run typecheck && npm run anycheck && npm run filesize && npm run lint
+    npm run test:quick
+    npm run build && npm run headroom
+
+`CONTRIBUTING.md` explains each one and how to fix a failure; `CLAUDE.md` is the
+same material for AI sessions, plus the merge policy.
+
+**Built with:** Three.js, Vite and Vitest (versions are in `package.json`), as
+plain JavaScript checked by TypeScript (`checkJs`, see `docs/typing-plan.md`).
+There is no server of our own: the optional online parts (cloud save, friends,
+the shared colony and walking together) use a Supabase database and its
+realtime channel (`supabase/`).
+
+**Deploying.** A pull request runs the checks (`.github/workflows/ci.yml`).
+Every push to `main` runs them again and deploys to GitHub Pages
+(`.github/workflows/deploy.yml`), about 12 minutes, then a smoke check of the
+live site. `main` only accepts changes through a pull request whose required
+checks are green (a branch ruleset). Dependabot sends dependency updates
+weekly (`.github/dependabot.yml`). Releases and how to undo a bad deploy are in
+`docs/RELEASING.md`; backups and recovery are in `docs/RECOVERY.md`.
+
+**Security.** The game runs under a Content-Security-Policy (`docs/csp.md`), and
+player text is always escaped before it reaches HTML
+(`docs/htmlsink-check.md`). See `docs/security-audit.md` and
+`.github/SECURITY.md` to report a problem.
 
 **Performance readout.** Add `?perf` to the URL to show frame time, draw calls
 and triangles on screen.

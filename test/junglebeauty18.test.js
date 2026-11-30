@@ -1,8 +1,8 @@
 // Jungle Lodge beauty pass 18: the dusk bat, the drifting leaf, the rare shooting star, the bigger greener ants' leaves, the shared note.
 // No clock is read by the module: the walk's seconds `t` arrive as arguments, so every test passes at any hour and in any month (a test forces the system clock to 12:00, 22:00 and 24 December).
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const R = await import('../src/world/junglebeauty18.js');
@@ -74,14 +74,14 @@ describe('pass 18 on the Points', () => {
 
 describe('the file, the polish and the shared note', () => {
   it('pass 18 reads no clock or random number, makes no sound, plays no tune and uses none of the banned words', () => {
-    const src = readFileSync('src/world/junglebeauty18.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|DataTexture|playTune|audio|createOscillator/);
+    const src = readSource('src/world/junglebeauty18.js').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|DataTexture|playTune|audio|createOscillator/);
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
   });
   it('the ants\' leaves are drawn bigger and greener', () => {
-    const src = readFileSync('src/world/junglebeauty17.js', 'utf8'); expect(src).toMatch(/an\.z, 1\.7, a, cell\.carry/); expect(src).toMatch(/0x4fae2c/);
+    const src = readSource('src/world/junglebeauty17.js'); expect(src).toMatch(/an\.z, 1\.7, a, cell\.carry/); expect(src).toMatch(/0x4fae2c/);
   });
   it('passes 14-17 share one note and one sound gate', () => {
-    expect(readFileSync('src/world/junglebeauty14.js', 'utf8')).toMatch(/export function note\(/);
-    for (const f of ['15', '16', '17']) expect(readFileSync(`src/world/junglebeauty${f}.js`, 'utf8')).not.toMatch(/createOscillator/);
+    expect(F.note).toBeTypeOf('function'); // (was a source pin on `export function note(`)
+    for (const f of ['15', '16', '17']) expect(readSource(`src/world/junglebeauty${f}.js`)).not.toMatch(/createOscillator/);
   });
 });

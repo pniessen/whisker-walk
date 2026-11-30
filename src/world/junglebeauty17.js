@@ -124,7 +124,7 @@ const SOUNDS17 = Object.freeze({
 });
 export { SOUNDS17 };
 /** The small sounds of pass 17: the gecko's chirp as it flicks and the fish's plip as it lands, when she is near; under pass 15's one ceiling. update(dt, t, catPos, rain, day); dispose(). */
-export function createSmallSounds17(audio, { voice = null, beds = null, seed = 0 } = {}) {
+export function createSmallSounds17(audio, { voice = null, beds = null, seed = 0 } = /** @type {any} */ ({})) {
   let disposed = false; let lastGe = -1; let lastFish = -1; let chirps = 0; let plips = 0;
   const { play, live, room } = soundKit(audio, voice, beds, () => disposed);
   return {

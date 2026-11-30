@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { readFileSync, globSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -112,7 +113,7 @@ describe('the life on a walk', () => {
       const code = readFileSync(f, 'utf8').replace(/\/\/.*$/gm, '');
       expect(code, f).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|new THREE\.PointLight|SpotLight/);
     }
-    const code = readFileSync('src/world/treehousecritters.js', 'utf8').replace(/\/\/.*$/gm, '');
+    const code = readSource('src/world/treehousecritters.js').replace(/\/\/.*$/gm, '');
     const upd = code.slice(code.indexOf('function draw(t)'), code.indexOf('draw(0);'));
     expect(upd).not.toMatch(/new THREE\.|new Float32Array|\.clone\(\)/);
     const nb = code.slice(code.indexOf('export function nearBridge'), code.indexOf('export function createTreehouseCritters'));

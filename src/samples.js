@@ -38,7 +38,7 @@
 
 const NAME_RE = /^[a-z0-9-]+\.(mp3|m4a|ogg)$/;
 
-export function createSamples(baseUrl, { fetchFn = fetch, decode, playBuffer } = {}) {
+export function createSamples(baseUrl, { fetchFn = fetch, decode, playBuffer } = /** @type {any} */ ({})) {
   const decoded = new Map(); // name -> AudioBuffer, populated only on decode success
 
   async function loadOne(file) {
@@ -74,7 +74,7 @@ export function createSamples(baseUrl, { fetchFn = fetch, decode, playBuffer } =
     has(name) {
       return decoded.has(name);
     },
-    play(name, { rate = 1, volume = 1 } = {}) {
+    play(name, /** @type {{ rate?: number, volume?: number }} */ { rate = 1, volume = 1 } = {}) {
       const buf = decoded.get(name);
       if (!buf || !playBuffer) return;
       playBuffer(buf, { rate, volume });

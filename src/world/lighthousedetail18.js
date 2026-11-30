@@ -52,7 +52,7 @@ export function drawDetail18({ put, st, t, hour, motion, lite, wx, sound, seed, 
     for (const X of [GULL_ROCK, PINNACLE]) put(0, X.x + 0.5, gy(X.x, X.z) + 0.38, X.z + 0.1, 1.3 * day, 0.95, 0.93, 0.88, KIND.gull);
     const hopOn = motion && (fledge === 'now' || (!frozen && fledgeWalk(seed))); const u = (t - (fledge === 'now' ? 1 : D18.hopAt)) / D18.hopLen;
     for (let k = 0; k < CHICKS.length; k++) {
-      const [X, dx, dz] = CHICKS[k]; const bob = motion ? 0.025 * Math.sin(t * 2.6 + k * 1.9) : 0; let up = 0;
+      const [X, dx, dz] = /** @type {any} */ (CHICKS[k]); const bob = motion ? 0.025 * Math.sin(t * 2.6 + k * 1.9) : 0; let up = 0;
       if (k === 0 && hopOn && u > 0 && u < 1) { up = 0.5 * Math.abs(Math.sin(u * Math.PI * 3)); st.fledge = Math.sin(u * Math.PI); if (!d.hopped && u > 0.1) { d.hopped = true; try { if (sound?.tick?.()) st.counts.hop = (st.counts.hop || 0) + 1; } catch { /* optional */ } } }
       put(0, X.x + dx, gy(X.x, X.z) + 0.38 + bob + up, X.z + dz, 0.9 * day, 0.66, 0.6, 0.52, KIND.chick);
     }

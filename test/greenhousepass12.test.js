@@ -1,8 +1,8 @@
 // Greenhouse beauty pass 12: seasons, three story props, the rainbow, the ladybirds. One pooled Points and one decal mesh; net-zero frame.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const S = await import('../src/world/greenhouseseasons.js');
@@ -22,7 +22,7 @@ describe('pass 12: the frame stays net zero', () => {
     expect(scene.getObjectByName('ghDecals').castShadow).toBe(false); expect(casters).toBeLessThanOrEqual(8);
   });
   it('uses no random number, no clock, no DataTexture', () => {
-    expect(readFileSync(new URL('../src/world/greenhouseseasons.js', import.meta.url), 'utf8')).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture/);
+    expect(readSource('src/world/greenhouseseasons.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture/);
   });
   it('is a noCast normal-blend Points', () => {
     const { s } = mk(); expect(s.points.userData.noCast).toBe(true); expect(s.points.material.blending).toBe(THREE.NormalBlending);

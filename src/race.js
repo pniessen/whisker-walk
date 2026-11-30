@@ -211,7 +211,7 @@ function padGeometry(groundAt) {
 // on that ring's level (ground.sameLevel; always true on flat ground, so every
 // other race is unchanged). kind 'climb' is the Gorge's fixed course; it only
 // changes the pad's prompt and what finishing it is called (finishLabel).
-export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 'daily', dusk = false } = {}) {
+export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 'daily', dusk = false } = /** @type {any} */ ({})) {
   const group = new THREE.Group();
 
   // start pad, offset from spawn so it doesn't sit directly under the cat's

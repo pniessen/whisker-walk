@@ -229,7 +229,7 @@ function lane(kit, M) { // snow banked along both edges of the trodden lane, and
   }
 }
 
-export function drawDetail(kit, M, { low = false } = {}) {
+export function drawDetail(kit, M, /** @type {{ low?: boolean }} */ { low = false } = {}) {
   LOW = !!low;
   P.COTTAGES.forEach((c, i) => houseDetail(kit, M, c, i));
   if (!LOW) { P.COTTAGES.forEach((c, i) => frost(kit, M, c, i)); lane(kit, M); }

@@ -32,7 +32,7 @@ const say = (key) => bus.emit('discovery', { type: 'greenhousenote', key, label:
 const ROW = Object.freeze({ x: 0, z: -17 });
 const FRESH = 0.06; // s: a pounce window this close to its full length is a press made since the last frame
 
-export function createBoundLive({ scene, reducedMotion = false, ground, colliders = P.MOON_COLLIDERS, perches = P.MOON_PERCHES, audio = null, progression = null, count = () => {}, on = P.MOON_BOUND_ON } = {}) {
+export function createBoundLive({ scene, reducedMotion = false, ground, colliders = P.MOON_COLLIDERS, perches = P.MOON_PERCHES, audio = null, progression = null, count = () => {}, on = P.MOON_BOUND_ON } = /** @type {any} */ ({})) {
   if (!on) return INERT;
   const gy = ground?.y ?? P.moonY;
   const sound = createMoonSound(audio);

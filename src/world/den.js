@@ -588,7 +588,7 @@ const BUILDERS = {
   dresser: buildDresser,
 };
 
-export function build(scene, { placed = {}, wind } = {}) {
+export function build(scene, { placed = {}, wind } = /** @type {any} */ ({})) {
   b.applySky(scene, 0x9fd4e8, 0xcfe8f0);
 
   // Flat, deliberately: floorSeams (below) already draws the floorboards as
@@ -715,7 +715,7 @@ export function build(scene, { placed = {}, wind } = {}) {
     at(spotId) {
       return pieces.get(spotId)?.itemId ?? null;
     },
-    place(spotId, itemId, { prepare } = {}) {
+    place(spotId, itemId, { prepare } = /** @type {any} */ ({})) {
       const spot = DEN_SPOTS.find((s) => s.id === spotId);
       if (!spot) return NOTHING();
       const known = typeof itemId === 'string' && Object.hasOwn(BUILDERS, itemId) ? itemId : null;

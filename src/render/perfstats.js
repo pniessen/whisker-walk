@@ -27,7 +27,7 @@
 
 // Frame timing. tick(now) once per animation frame, work(ms) with the CPU
 // time of the tick body.
-export function createFrameStats({
+export function createFrameStats(/** @type {{ capacity?: number, windowMs?: number, smoothing?: number, pauseMs?: number }} */ {
   capacity = 512,
   windowMs = 3000,
   smoothing = 0.1,

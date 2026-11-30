@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 // polish-daylight: a clear walk grades the area's pale day sky; rain, sunset,
 // dusk, the den and the Gorge keep their looks.
@@ -123,7 +124,7 @@ describe('the clear day exposure', () => {
 
   it('walk.js hands the clear walk\'s exposure to the composer right after the weather is built', async () => {
     const { readFileSync } = await import('node:fs');
-    const walk = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const walk = readSource('src/game/walk.js');
     expect(walk).toMatch(/weather = createWeather\([^\n]*\n[^\n]*\n\s*if \(weather\.exposureScale\) composerRig\.applyDayGrade\(weather\.exposureScale\);/);
   });
 });

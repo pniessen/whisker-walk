@@ -2,6 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Content-Security-Policy: docs/csp.md says why each directive is what it is. GitHub Pages cannot send
+         headers, so it is a <meta>; frame-ancestors, report-uri and sandbox are ignored there. The hash is of
+         the one inline script below (vite.config.js re-computes it at build and adds the Supabase origins to
+         connect-src; test/csp.test.js fails if the hash here is stale). -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iJbgo03JOxPxtLq4QGlc51JGBJ7fp/KFNl14t4xBkQY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Whisker Walk 2</title>
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -12,7 +17,7 @@
   </head>
   <body>
     <div id="app">
-      <canvas id="game"></canvas>
+      <canvas id="game" role="img" aria-label="Game view: your cat exploring. The menus around it can be read with a screen reader."></canvas>
       <div id="hud" class="hidden"></div>
       <div id="homebase" class="hidden"></div>
       <div id="overlay" class="hidden"></div>

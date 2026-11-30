@@ -1,8 +1,8 @@
 // Greenhouse beauty pass 11: the garden grows with her. Two pooled Points; no mesh, triangle or caster.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const G = await import('../src/world/greenhousegrow.js');
@@ -21,7 +21,7 @@ describe('pass 11: the build', () => {
     expect(meshes).toBeLessThanOrEqual(BEFORE.meshes); expect(triangles).toBeLessThanOrEqual(BEFORE.triangles);
   });
   it('uses no random number, no clock and no DataTexture', () => {
-    const src = readFileSync(new URL('../src/world/greenhousegrow.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/greenhousegrow.js');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture/);
   });
   it('is two noCast normal-blend Points', () => {
