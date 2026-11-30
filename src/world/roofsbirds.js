@@ -632,6 +632,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
   flock.instanceMatrix.needsUpdate = true;
   wings.instanceMatrix.needsUpdate = true;
 
+  /** @type {Map<number, boolean>} */ const held = new Map(); // the proxy visibility hold(id, true) found
   return {
     birds,
     meshes,
@@ -640,7 +641,10 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
       const i = byId.get(id);
       if (i === undefined) return;
       idle[i].scale = on ? 1e-4 : BIRD_KINDS[birds[i].kind].scale;
-      if (proxies[i]) proxies[i].group.visible = !on;
+      if (proxies[i]) {
+        if (on) { if (!held.has(i)) held.set(i, proxies[i].group.visible); proxies[i].group.visible = false; } // remember what it was (the LOD may have hidden it)
+        else if (held.has(i)) { proxies[i].group.visible = held.get(i); held.delete(i); }
+      }
     },
     // The follower's id, or null.
     get following() {

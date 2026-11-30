@@ -37,6 +37,7 @@ function checkCue(cue, name, out) {
   if (!str(cue.sight)) out.push(`${name}.sight must be a non-empty string`);
   if (!isObj(cue.at) || !num(cue.at.x) || !num(cue.at.z) || (cue.at.y !== undefined && !num(cue.at.y))) out.push(`${name}.at needs a finite x and z`);
   if (cue.sound !== undefined && !str(cue.sound)) out.push(`${name}.sound must be a non-empty string when present`);
+  if (cue.soundAt !== undefined && !(isObj(cue.soundAt) && num(cue.soundAt.x) && num(cue.soundAt.z))) out.push(`${name}.soundAt needs a finite x and z when present`);
   if (cue.actor !== undefined) {
     const a = cue.actor;
     if (!isObj(a) || !str(a.who)) out.push(`${name}.actor.who must be a non-empty string`);

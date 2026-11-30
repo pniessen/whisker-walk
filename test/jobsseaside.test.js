@@ -80,6 +80,17 @@ describe('the Seaside job: the recipe', () => {
   });
 });
 
+describe('the Seaside job: the boy\'s call comes from where he stands', () => {
+  it('step 4: the beacon sounds a call panned from the pier\'s landward end (his own place), not from the flag', () => {
+    const b = JOB.steps[3].beacon;
+    expect(b.sound).toBe('call');
+    expect(b.soundAt).toEqual({ x: D.KID_WAVE.x, z: D.KID_WAVE.z });
+    expect(Math.hypot(b.soundAt.x - b.at.x, b.soundAt.z - b.at.z)).toBeGreaterThan(5);
+    expect(validateJob(JOB)).toEqual([]);
+    expect(validateJob({ ...JOB, steps: JOB.steps.map((s, i) => (i === 3 ? { ...s, beacon: { ...s.beacon, soundAt: { x: 'a' } } } : s)) }).some((e) => /soundAt/.test(e))).toBe(true);
+  });
+});
+
 describe('the Seaside job: the words', () => {
   it('the premise and finish exist in the everyday set, fit in 90 characters, no series word, not the family word', () => {
     for (const which of ['premise', 'finish']) {

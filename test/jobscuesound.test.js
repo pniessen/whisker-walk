@@ -53,7 +53,7 @@ describe('gainFor', () => {
 
 describe('createCueSounds', () => {
   it('lists the seven voices', () => {
-    expect(CUE_VOICES).toEqual(['mew', 'rattle', 'gull', 'bubble', 'squeak', 'call', 'chime']);
+    expect(CUE_VOICES).toEqual(['mew', 'rattle', 'gull', 'bubble', 'squeak', 'call', 'chime', 'thump']);
   });
 
   it('pans and fades a cue as the cat moves', () => {

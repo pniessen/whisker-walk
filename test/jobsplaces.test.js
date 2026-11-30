@@ -51,6 +51,19 @@ describe('jobs places are lazy', () => {
     unregisterPlace('brokenland');
   });
 
+  it('a place that needs people whose kit import is rejected resolves false (never rejects) and is not left pending', async () => {
+    const loaders = { needy: async () => ({ RECIPES: [R('n-1')], NEEDS_PEOPLE: true }) };
+    vi.resetModules();
+    vi.doMock('../src/people/index.js', () => { throw new Error('Failed to fetch dynamically imported module'); });
+    try {
+      const reg = await import('../src/jobs/places/registry.js');
+      await expect(reg.loadPlace('needy', loaders)).resolves.toBe(false);
+      expect(Object.hasOwn(reg.RECIPES_BY_PLACE, 'needy')).toBe(false);
+      await expect(reg.loadPlace('needy', loaders)).resolves.toBe(false); // not stuck pending
+      expect(reg.jobPeopleKit()).toBeNull();
+    } finally { vi.doUnmock('../src/people/index.js'); vi.resetModules(); }
+  });
+
   it('the registry is read-only and each registered list is frozen', async () => {
     expect(Reflect.set(RECIPES_BY_PLACE, 'hacked', [])).toBe(false);
     expect(Object.hasOwn(RECIPES_BY_PLACE, 'hacked')).toBe(false);

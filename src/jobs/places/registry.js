@@ -39,7 +39,11 @@ export function loadPlace(/** @type {string} */ areaId, /** @type {Record<string
   if (!Object.hasOwn(loaders, areaId)) return Promise.resolve(false);
   if (pending.has(areaId)) return pending.get(areaId);
   // A place whose recipes have a person (NEEDS_PEOPLE) gets the people kit here, on a job walk only (its area pack carries it only for the places that always draw people): a failed fetch is a failed place, so no job.
-  const p = loaders[areaId]().then(async (mod) => { if (mod.NEEDS_PEOPLE && !peopleKit) peopleKit = (await import('../../people/index.js')).createPeopleKit; registerPlace(areaId, mod.RECIPES); pending.delete(areaId); return true; }, () => { pending.delete(areaId); return false; });
+  const fail = () => { pending.delete(areaId); return false; };
+  const p = loaders[areaId]().then(async (mod) => {
+    if (mod.NEEDS_PEOPLE && !peopleKit) peopleKit = (await import('../../people/index.js')).createPeopleKit;
+    registerPlace(areaId, mod.RECIPES); pending.delete(areaId); return true;
+  }).catch(fail);
   pending.set(areaId, p);
   return p;
 }

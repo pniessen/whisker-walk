@@ -439,7 +439,7 @@ export function createTreehouseCritters(ctx) {
       if (!reducedMotion) draw(t);
       drawReact(t, catPos, session, camera);
       const J = ctx.jobFlags?.owl; // a place job (src/jobs/places/treehouseacts.js) turns her and puffs her up (and she is a third bigger, to be seen from the stairs): she is asleep, then wide awake and looking
-      if (J?.on) { jobOwl = true; owl.rotation.y = J.yaw; owl.scale.set(OWL_SCALE * 1.35, OWL_SCALE * 1.35 * (1 + 0.12 * J.up + (reducedMotion ? 0 : 0.035 * Math.sin(t * 1.1))), OWL_SCALE * 1.35); } else if (jobOwl) { jobOwl = false; owl.scale.set(OWL_SCALE, OWL_SCALE, OWL_SCALE); }
+      if (J?.on) { jobOwl = true; owl.rotation.y = J.yaw; owl.scale.set(OWL_SCALE * 1.35, OWL_SCALE * 1.35 * (1 + 0.12 * J.up + (reducedMotion ? 0 : 0.035 * Math.sin(t * 1.1))), OWL_SCALE * 1.35); } else if (jobOwl) { jobOwl = false; owl.scale.set(OWL_SCALE, OWL_SCALE, OWL_SCALE); if (reducedMotion) owl.rotation.y = OWL.yaw; } // (with motion draw() sets her yaw each frame; still, nothing does)
       if (sky && catPos && sky.reaction.landedAt !== seenLand) { // she has just landed: a shower of leaves from the boughs over her and a soft thump (the leaves only when motion is allowed)
         seenLand = sky.reaction.landedAt;
         if (burst) { showerAt = t; sx = catPos.x; sy = catPos.y; sz = catPos.z; }

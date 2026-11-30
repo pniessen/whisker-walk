@@ -3,7 +3,7 @@ import './helpers/jobtools.js';
 // The recipe is good; every point is reachable on foot from the spawn; every number the job copies is the world's own; the ledge needs no skill and the glasses are not on its golden mouse;
 // the words and the ending hold; the budget holds; the crab, Biscuit and the keeper are the job's, never doubled (the lamp job, the kitten job, the pool's crab moment and the cove's little
 // crabs sit out on a job walk and come back through restoreErrand()); nothing glides.
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { makeDom, makeRig } from './helpers/joblive.js';
@@ -15,7 +15,7 @@ stubCanvasDocument();
 const plan = await import('../src/world/lighthouseplan.js');
 const { build } = await import('../src/world/lighthouse.js');
 const D = await import('../src/jobs/places/lighthousedata.js');
-const { RECIPES } = await import('../src/jobs/places/lighthouse.js');
+const { RECIPES, NEEDS_PEOPLE } = await import('../src/jobs/places/lighthouse.js');
 const { validateJob } = await import('../src/jobs/recipe.js');
 const { startJob, ENDINGS } = await import('../src/jobs/live.js');
 const { RECIPES_BY_PLACE, devRecipe, planJob } = await import('../src/jobs/index.js');
@@ -176,14 +176,16 @@ describe('the Lighthouse job: where things are', () => {
 });
 
 // ---- the live part -----------------------------------------------------------------------------------------
+it('the place asks for the people kit (its area pack has none)', () => { expect(NEEDS_PEOPLE).toBe(true); });
 let dom, scene, keeper;
+beforeAll(async () => { const { loadPlace } = await import('../src/jobs/places/registry.js'); expect(await loadPlace('lighthouse')).toBe(true); }); // the walk's own pack has no people kit: the place asks for it (NEEDS_PEOPLE)
 beforeEach(() => {
   dom = makeDom(); scene = new THREE.Scene();
   keeper = new THREE.Group(); keeper.name = 'lighthouse:keeper'; keeper.position.set(-27, 6, -7); scene.add(keeper); // the world's own Biscuit (a plain group stands in for the cat model)
 });
 afterEach(() => dom.restore());
 function rig(extra = {}) {
-  const r = makeRig((c) => startJob(c), { dom, recipe: JOB, scene, people: createPeopleKit, ground: { y: () => 0 }, ...extra });
+  const r = makeRig((c) => startJob(c), { dom, recipe: JOB, scene, people: undefined, ground: { y: () => 0 }, ...extra });
   expect(r.job, `did not start: ${r.note.mock.calls.map((c) => c[1]?.message)}`).not.toBeNull();
   return r;
 }
@@ -424,6 +426,21 @@ describe('the Lighthouse job: the lamp job, the kitten job, the pool\'s crab and
       else { expect(w.log.count('lighthouse-job-lamp')).toBeGreaterThan(0); expect(shipLine).toBe(true); }
       w.dispose();
     }
+  });
+  it('a lever pulled on a job walk that then ends early: restoreErrand() revives the lamp pay and the ship', () => {
+    const w = lightLife(true);
+    const lever = w.tippables.list.find((e) => e.kind === plan.LEVER_KIND);
+    w.step(0.2, { x: plan.LEVER.x, y: plan.GALLERY_Y, z: plan.LEVER.z });
+    lever.tipped = true;
+    w.step(8);
+    expect(w.life.lit).toBe(true);
+    expect(w.log.count('lighthouse-job-lamp')).toBe(0);
+    expect(w.events.some((e) => e.type === 'lighthouseship')).toBe(false);
+    w.life.restoreErrand();
+    w.step(12, { x: plan.LEVER.x, y: plan.GALLERY_Y, z: plan.LEVER.z });
+    expect(w.log.count('lighthouse-job-lamp')).toBeGreaterThan(0);
+    expect(w.events.some((e) => e.type === 'lighthouseship')).toBe(true);
+    w.dispose();
   });
   it('on a job walk the pool\'s find plays no crab, and the cove\'s little crabs are out of sight; restoreErrand() brings both back', () => {
     const w = lightLife(true);
