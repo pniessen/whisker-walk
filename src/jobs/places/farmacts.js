@@ -8,7 +8,7 @@ import { registerEnding } from '../live.js';
 import { createCatActor } from '../actors.js';
 import { geometry } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
-import { SPOTS, NEST, NEST_KITTEN, HAYLOFT, MUM, MUM_COAT } from './farmdata.js';
+import { SPOTS, NEST, NEST_KITTEN, HAYLOFT, MUM_LOFT, MUM_COAT } from './farmdata.js';
 
 const gy = (k, x, z) => (k.groundY ? k.groundY(x, z) : 0);
 const KITTEN_SCALE = 0.6; // the carried kitten (itemmeshes.js) is a tabby at this scale: the picture does not change when she picks it up
@@ -18,6 +18,43 @@ const KITTEN_SCALE = 0.6; // the carried kitten (itemmeshes.js) is a tabby at th
 function makeKitten(actorCtx, opts) {
   const base = createCatActor(actorCtx, { breed: 'tabby', scale: opts.scale ?? KITTEN_SCALE, at: opts.at, yaw: opts.yaw ?? 0, name: 'farm-kitten' });
   base.sit();
+  return base;
+}
+
+// ---- the barn cat -----------------------------------------------------------------------------------------------------
+// She waits where she is put until the child comes within LEAD_START metres, then trots along `routes.<name>` when told to walk to a point that names one ({ ..., route }),
+// stopping to look back (and sitting still) whenever the child is more than LEAD_FAR behind; at the end of a route she faces `gaze` and calls now and then. A walk to a
+// point with no route is a plain walk. She is never in a hurry for the child and never frightened of her.
+const LEAD_START = 16, LEAD_FAR = 9, LEAD_SPEED = 2.3, CALL_EVERY = 3.2;
+function makeMum(actorCtx, opts, k) {
+  const base = createCatActor(actorCtx, { breed: 'tabby', coat: MUM_COAT, scale: 1.15, at: opts.at, yaw: opts.yaw ?? 0, name: 'Barn cat' });
+  const baseWalk = base.walkTo, update = base.update;
+  let route = null, waits = false, leg = 0, going = false, paused = false, ended = false, t = 0, lastCall = 0;
+  const pos = base.group.position;
+  const catAt = () => k?.session?.cat?.position ?? null;
+  const far = (c, lim) => !!c && Math.hypot(c.x - pos.x, c.z - pos.z) > lim;
+  base.walkTo = (p, speed) => {
+    const list = p?.route ? opts.routes?.[p.route] : null;
+    if (!list) { baseWalk(p, speed); return; }
+    route = list; leg = 0; going = false; paused = true; ended = false;
+    waits = p.route === 'edge'; // the lane's walk waits for the child; the trot to the stair does not
+    if (!waits) { paused = false; going = true; baseWalk(route[0], 2.8); }
+  };
+  base.update = (dt) => {
+    t += dt;
+    const c = catAt();
+    if (route && !ended) {
+      if (waits) {
+        if (!going) { if (!far(c, LEAD_START)) { going = true; paused = false; baseWalk(route[0], LEAD_SPEED); } else if (c) base.lookAt(c); }
+        else if (far(c, LEAD_FAR) && !paused) { paused = true; base.sit(); if (c) { base.lookAt({ x: c.x, y: c.y + 0.3, z: c.z }); base.faceTo(c); } }
+        else if (!far(c, LEAD_FAR - 2) && paused) { paused = false; base.lookAt(null); baseWalk(route[leg], LEAD_SPEED); }
+      }
+      if (going && !paused && Math.hypot(route[leg].x - pos.x, route[leg].z - pos.z) < 0.15) {
+        if (leg + 1 < route.length) { leg += 1; baseWalk(route[leg], waits ? LEAD_SPEED : 2.8); } else { ended = true; base.faceTo(opts.gaze ?? route[leg]); lastCall = t; base.call(); }
+      }
+    } else if (ended && t - lastCall > CALL_EVERY) { lastCall = t; base.call(); }
+    update(dt);
+  };
   return base;
 }
 
@@ -33,10 +70,10 @@ function tuftGeometry(seed) {
   const pos = [], idx = [];
   let s = seed;
   const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  for (let i = 0; i < 9; i++) {
-    const a = rnd() * Math.PI * 2, r = 0.1 + rnd() * 0.4, h = 2.0 + rnd() * 0.6, lean = (rnd() - 0.5) * 0.3;
+  for (let i = 0; i < 16; i++) {
+    const a = rnd() * Math.PI * 2, r = 0.1 + rnd() * 0.6, h = 2.4 + rnd() * 0.8, lean = (rnd() - 0.5) * 0.3;
     const cx = Math.cos(a) * r, cz = Math.sin(a) * r, o = pos.length / 3;
-    for (let j = 0; j < 3; j++) { const b = (j / 3) * Math.PI * 2; pos.push(cx + Math.cos(b) * 0.045, 0, cz + Math.sin(b) * 0.045); }
+    for (let j = 0; j < 3; j++) { const b = (j / 3) * Math.PI * 2; pos.push(cx + Math.cos(b) * 0.09, 0, cz + Math.sin(b) * 0.09); }
     pos.push(cx + lean, h, cz + lean * 0.5);
     idx.push(o, o + 1, o + 3, o + 1, o + 2, o + 3, o + 2, o, o + 3);
   }
@@ -47,7 +84,7 @@ function tuftGeometry(seed) {
 const wheat = {
   enter(k, step) {
     const real = step.items[0];
-    const material = litMaterial(0xfff1b8);
+    const material = litMaterial(0xfffbe0, { side: THREE.DoubleSide });
     const list = SPOTS.map((p, i) => {
       const mesh = new THREE.Mesh(tuftGeometry(11 + i * 7), material);
       mesh.position.set(p.x, gy(k, p.x, p.z), p.z);
@@ -78,7 +115,7 @@ const wheat = {
 function nuzzleEnding(ctx) {
   const { reduced, session, cues, actorCtx } = ctx;
   const flags = session.areaData?.jobFlags;
-  const mum = ctx.cast?.adopt?.('mum') ?? createCatActor(actorCtx, { breed: 'tabby', coat: MUM_COAT, scale: 1.15, at: { x: MUM.x, y: MUM.y, z: MUM.z }, name: 'Barn cat' });
+  const mum = createCatActor(actorCtx, { breed: 'tabby', coat: MUM_COAT, scale: 1.15, at: { x: MUM_LOFT.x, y: MUM_LOFT.y, z: MUM_LOFT.z }, name: 'Barn cat' }); // she has gone up the bales ahead of the child: she is in the loft
   ctx.session.carry?.items?.take?.('farm-kitten'); // the kitten she set down is the barn cat's again
   const cat = session.cat.position;
   const kitten = createCatActor(actorCtx, { breed: 'tabby', scale: KITTEN_SCALE, at: { x: cat.x + 0.5, y: HAYLOFT.y, z: cat.z + 0.3 }, name: 'farm-kitten' });
@@ -105,6 +142,7 @@ export function registerFarmActs() {
   if (registered) return;
   registered = true;
   registerActor('farm-kitten', makeKitten);
+  registerActor('farm-mum', makeMum);
   registerStepFx('farm-hush', hush);
   registerStepFx('farm-wheat', wheat);
   registerEnding('farm-nuzzle', nuzzleEnding);

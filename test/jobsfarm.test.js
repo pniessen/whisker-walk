@@ -69,11 +69,12 @@ describe('the Farm job: the recipe', () => {
       expect([...new Intl.Segmenter().segment(s.stamp)]).toHaveLength(1);
     }
   });
-  it('uses one light pillar at most, only where the next place is behind the barn (the hay door, from the wheat), and the stair glow once', () => {
+  it('uses no light pillar at all (the barn cat is the cue), and the stair glow once', () => {
     const fx = (r) => r.steps.flatMap((s, i) => [...(s.fx ?? []), ...(s.handoff.fx ?? []), ...(s.beacon.fx ?? [])].map((f) => [i, f]));
     for (const v of variants) {
-      expect(fx(v).filter(([, f]) => f === 'shaft')).toEqual([[3, 'shaft']]);
-      expect(fx(v).filter(([, f]) => f === 'stairglow')).toHaveLength(1);
+      expect(fx(v).filter(([, f]) => f === 'shaft')).toEqual([]);
+      expect(fx(v).filter(([, f]) => f === 'stairglow')).toEqual([[3, 'stairglow']]);
+      for (const st of v.steps) expect(st.beacon.shaft).toBeUndefined();
     }
   });
   it('the kitten sits in a different tuft for different seeds, and always in one of the three', () => {
@@ -126,13 +127,34 @@ describe('the Farm job: where things are', () => {
     expect(loft).toMatchObject({ x: D.HAYLOFT.x, z: D.HAYLOFT.z, y: D.LOFT_Y });
     expect(KITTEN.steps[3].where).toMatchObject({ x: loft.x, z: loft.z, y: loft.y });
   });
-  it('the barn cat stands in the hay door: on the loft floor, in the barn, a hop from the hay door perch, not on the stair\'s own spots', () => {
+  it('the barn cat ends the job in the loft, by the hay door: on the loft floor, inside the barn, a hop from the hay door perch', () => {
     const door = area.anchors.baleRoute[2];
-    expect(D.MUM.y).toBe(door.y);
-    expect(Math.hypot(D.MUM.x - door.x, D.MUM.z - door.z)).toBeGreaterThan(1);
-    expect(Math.hypot(D.MUM.x - door.x, D.MUM.z - door.z)).toBeLessThan(2.5);
-    expect(D.MUM.z).toBeLessThan(-10.5); // behind the front wall
-    expect(D.MUM.x).toBeGreaterThan(-6); expect(D.MUM.x).toBeLessThan(6); // inside the barn
+    expect(D.MUM_LOFT.y).toBe(door.y);
+    expect(Math.hypot(D.MUM_LOFT.x - door.x, D.MUM_LOFT.z - door.z)).toBeGreaterThan(1);
+    expect(Math.hypot(D.MUM_LOFT.x - door.x, D.MUM_LOFT.z - door.z)).toBeLessThan(2.5);
+    expect(D.MUM_LOFT.z).toBeLessThan(-10.5);
+    expect(Math.abs(D.MUM_LOFT.x)).toBeLessThan(6);
+  });
+  it('she starts on the lane between the gate and the barn, 15 to 20 m from the spawn, in the open', () => {
+    const d = Math.hypot(D.MUM_START.x - area.spawn.x, D.MUM_START.z - area.spawn.z);
+    expect(d).toBeGreaterThanOrEqual(15); expect(d).toBeLessThanOrEqual(20);
+    expect(near(D.MUM_START, 0.3)).toBe(true);
+    expect(Math.abs(D.MUM_START.x)).toBeLessThan(4); // on the lane
+    expect(KITTEN.cast[0]).toMatchObject({ type: 'farm-mum', who: 'mum', at: { x: D.MUM_START.x, z: D.MUM_START.z } });
+  });
+  it('her two routes (to the field edge, then to the stair foot) are walkable the whole way: no collider, no water, in the bounds; the edge is step 1\'s end', () => {
+    for (const [name, list] of Object.entries(D.ROUTES)) {
+      const pts = name === 'edge' ? [D.MUM_START, ...list] : [D.FIELD_EDGE, ...list];
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i], n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.25);
+        for (let j = 0; j <= n; j++) { const x = a.x + ((b.x - a.x) * j) / n, z = a.z + ((b.z - a.z) * j) / n; expect(walkable(x, z), `${name} ${x.toFixed(1)},${z.toFixed(1)}`).toBe(true); }
+      }
+    }
+    const end = D.ROUTES.edge.at(-1);
+    for (const v of variants) expect(Math.hypot(end.x - v.steps[0].where.x, end.z - v.steps[0].where.z)).toBeLessThan(v.steps[0].where.r);
+    expect(KITTEN.steps[0].where.z).toBeGreaterThan(-23.5); // the field's edge, not in the wheat
+    expect(Math.hypot(D.STAIR_FOOT.x - D.CLIMB[0].x, D.STAIR_FOOT.z - D.CLIMB[0].z)).toBeLessThan(5); // the foot of the bales
+    expect(KITTEN.steps[3].handoff.at).toEqual({ x: D.STAIR_FOOT.x, z: D.STAIR_FOOT.z }); // the picture's camera aims at her
   });
   it('the three tufts are in the wheat, off the track and the scarecrow\'s clearing, and the kitten\'s nest slot is where the hayloft puts its orange kitten', () => {
     for (const p of D.SPOTS) {
@@ -145,7 +167,7 @@ describe('the Farm job: where things are', () => {
     expect(D.NEST_KITTEN.z).toBeCloseTo(D.NEST.z + Math.cos(TO + 0.15) * 0.72, 6);
   });
   it('every where, item and tuft is on ground the cat can reach from the spawn without swimming (the yard, then round the barn to the wheat)', () => {
-    const pts = [['the yard', D.YARD, 1.1]];
+    const pts = [['the field edge', D.FIELD_EDGE, 1.1], ['her start', D.MUM_START, 0.3], ['the stair foot', D.STAIR_FOOT, 0.3]];
     for (const [v, r] of variants.map((x, i) => [x, i])) {
       const s = v.steps;
       pts.push([`seed ${r} search where`, s[1].where, 1.1], [`seed ${r} item`, s[1].items[0], 0.3], [`seed ${r} carry`, s[2].itemAt, 0.3], [`seed ${r} carry where`, s[2].where, 1.1]);
@@ -153,7 +175,7 @@ describe('the Farm job: where things are', () => {
     for (const [i, p] of D.SPOTS.entries()) pts.push([`tuft ${i}`, p, 0.3]);
     pts.push(['the bale stair\'s foot', D.CLIMB[0], 1.3]);
     for (const [label, p, slack] of pts) expect(near(p, slack + 0.1), label).toBe(true);
-    expect(near(D.TRACK_MOUTH, 0.4)).toBe(true);
+    expect(near({ x: 10.5, z: -21 }, 0.4)).toBe(true); // the track into the wheat
   });
   it('each handoff is within sight (or hearing, with a sound) of where the last step ended, for every seed', () => {
     for (const v of variants) {
@@ -251,7 +273,7 @@ describe('the Farm job: what is on screen at once (budgets)', () => {
     r.frames(3);
     const cats = scene.children.filter((o) => o.userData?.breed);
     expect(cats).toHaveLength(1); // only the barn cat before the search
-    expect(cats[0].position.y).toBeCloseTo(D.LOFT_Y, 5);
+    same(cats[0].position, D.MUM_START);
     r.job.credit({ job: KITTEN.id, step: 0 }); r.frames(3);
     const kitten = scene.children.find((o) => o.name === 'farm-kitten');
     expect(kitten).toBeTruthy();
@@ -285,6 +307,46 @@ describe('the Farm job: what is on screen at once (budgets)', () => {
     const a = tufts.map((m) => m.rotation.z);
     r.frames(10);
     expect(tufts.map((m) => m.rotation.z)).toEqual(a);
+    r.job.dispose();
+  });
+});
+
+describe('the Farm job: the barn cat leads the way', () => {
+  const place = (r, x, z) => r.at(x, 0, z);
+  const mumOf = () => scene.getObjectByName('Barn cat');
+  it('she waits on the lane while the child is far off, and looks at her once she is within 16 m; she does not go until then', () => {
+    const r = rig();
+    place(r, 0, 47.8);
+    r.frames(60);
+    same(mumOf().position, D.MUM_START); // the spawn is 17.8 m away
+    place(r, 0, 36);
+    r.frames(25); // (her walk starts a moment after her call)
+    expect(Math.hypot(mumOf().position.x - D.MUM_START.x, mumOf().position.z - D.MUM_START.z)).toBeGreaterThan(0.5); // now she goes
+    r.job.dispose();
+  });
+  it('she trots to the field\'s edge, stops there, and step 1 ends there with her beside the child; she waits whenever the child falls back', () => {
+    const r = rig();
+    place(r, 0, 40);
+    r.frames(25);
+    // the child stays put: she goes a few metres and then sits (she waits for her)
+    r.frames(100);
+    const waited = mumOf().position.clone();
+    expect(Math.hypot(waited.x - D.MUM_START.x, waited.z - D.MUM_START.z)).toBeLessThan(6);
+    r.frames(50);
+    same(mumOf().position, waited);
+    // the child follows, 5 m behind her: she gets to the end of the route and the step is done there
+    const end = D.ROUTES.edge.at(-1);
+    for (let i = 0; i < 1200 && Math.hypot(mumOf().position.x - end.x, mumOf().position.z - end.z) > 0.1; i++) { const m = mumOf().position; place(r, m.x + (m.x - end.x) * 0.0, m.z + 5); r.frame(0.1); }
+    same(mumOf().position, D.ROUTES.edge.at(-1));
+    r.job.dispose();
+  });
+  it('after the pick-up she trots to the foot of the bale stair (no waiting) and stays there; she is a plain cat in the scene all the while', () => {
+    const r = rig();
+    for (const i of [0, 1, 2]) { r.job.credit({ job: KITTEN.id, step: i }); r.frames(3); }
+    r.frames(400);
+    same(mumOf().position, D.STAIR_FOOT);
+    expect(mumOf().position.y).toBeCloseTo(0, 5);
+    expect(scene.children.filter((o) => o.userData?.breed)).toHaveLength(1);
     r.job.dispose();
   });
 });
