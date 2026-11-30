@@ -394,7 +394,7 @@ describe('the Woods: the area record', () => {
 
   it("returns every key park.js returns, named 'The Woods'", () => {
     const park = buildPark(new THREE.Scene());
-    for (const k of Object.keys(park)) expect(area, k).toHaveProperty(k);
+    for (const k of Object.keys(park).filter((key) => key !== 'life')) expect(area, k).toHaveProperty(k); // life is an optional per-area hook
     expect(area.name).toBe('The Woods');
     expect(area.spawn).toEqual({ x: SPAWN.x, z: SPAWN.z });
     expect(area.bounds).toEqual({ minX: -50, maxX: 50, minZ: -50, maxZ: 50 });

@@ -51,7 +51,7 @@ function standableWithin(x, z, range) {
 describe('The Old Docks — the area contract', () => {
   it('returns every field park.js returns, with the same types', () => {
     const park = buildPark(new THREE.Scene());
-    for (const key of Object.keys(park)) {
+    for (const key of Object.keys(park).filter((k) => k !== 'life')) { // life is an optional per-area hook (the Reef, the Crystal, the Park's job walk...)
       expect(area, `missing contract field ${key}`).toHaveProperty(key);
       expect(typeof area[key], `${key} type`).toBe(typeof park[key]);
       if (Array.isArray(park[key])) expect(Array.isArray(area[key]), `${key} is an array`).toBe(true);

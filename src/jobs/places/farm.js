@@ -55,7 +55,7 @@ function stepsFor(spot) {
       handoff: { sight: 'The barn cat trots away round the corner of the barn to the foot of the hay bales, looking back at her, and sits there calling', at: at2(STAIR_FOOT), sound: 'mew', actor: { who: 'mum', act: 'walkTo', to: { ...at2(STAIR_FOOT), route: 'foot' } } },
       beacon: { sight: 'twinkles climb the hay bales from where the barn cat sits calling, bale, bale, hay door, loft', at: at2(CLIMB[0]), stairs: CLIMB.map((p) => ({ ...p })), sound: 'mew', actor: { who: 'mum', act: 'look' } },
       notice: { x: STAIR_FOOT.x, y: 0.6, z: STAIR_FOOT.z }, state: 'the kitten is in the hayloft with its mother', stamp: '🏠',
-      kidSays: 'The mama cat ran back to the hay bales by the barn! I carry the kitten up the bales to the loft.',
+      kidSays: 'The mama cat hurried to the hay bales by the barn! I carry the kitten up the bales to the loft.',
       fx: ['callring', 'stairglow', 'farm-hush', 'clearzone'],
     },
   ];
