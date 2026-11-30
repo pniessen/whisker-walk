@@ -467,7 +467,7 @@ function nuzzleEnding(ctx) {
   };
 }
 
-// The Docks' quest-giving villager, ADOPTED for the kitten job: her mesh walks off the warehouse crates (her spawn definition and her place in critterSpawns are never
+// The Docks' quest-giving villager, ADOPTED for the kitten job: her mesh walks off the warehouse crates (her spawn definition and her place in critter list are never
 // changed), and she is put back where she was found when the job ends or is left. Her E prompt measures from her figure, so it follows her. Null if she is not there.
 export function makeVillagerAway(actorCtx, opts, k) {
   const find = () => { let g = null; k.scene?.traverse?.((o) => { if (!g && o.isGroup && o.userData?.people && Math.hypot(o.position.x - VILLAGER_HOME.x, o.position.z - VILLAGER_HOME.z) < 0.6) g = o; }); return g; };
