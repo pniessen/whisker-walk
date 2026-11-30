@@ -103,4 +103,7 @@ export const LINES = Object.freeze({
   // The River's job (src/jobs/places/river.js). No clan or series word ("the ducks", "the reeds").
   'river.job.duckling.premise': 'A duckling drifted off into the reeds, and its mother is calling.',
   'river.job.duckling.finish': 'Back with the family! The ducks paddle home.',
+  // The Pines' job (src/jobs/places/pines.js). No clan or series word.
+  'pines.job.egg.premise': 'A duck egg rolled into the lake, and the ducks are worried.',
+  'pines.job.egg.finish': 'The egg is safe in the nest. Soon it will hatch!',
 });

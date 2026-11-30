@@ -176,7 +176,7 @@ const BUILDERS = {
     part(g, prismGeo(12, 0.042, 0.014), 0xd23c3c, { at: [0, 0.012, 0] }); // red band
   },
   egg(g) {
-    g.scale.setScalar(1.6);
+    g.scale.setScalar(2.6); // (a child must spot it bobbing on the water)
     part(g, prismGeo(10, 0.04, 0.05), 0xf3e3c3, { at: [0, -0.02, 0] }); // wide low part, y -0.045..0.005
     part(g, prismGeo(10, 0.03, 0.05), 0xf3e3c3, { at: [0, 0.025, 0] }); // narrow high part, y 0..0.05
     for (const [y, a] of [[-0.03, 0.4], [-0.015, 2.2], [0.0, 4.0], [0.02, 1.0], [0.035, 3.3], [-0.005, 5.3]]) {
