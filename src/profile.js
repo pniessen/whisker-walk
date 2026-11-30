@@ -4,7 +4,7 @@ export const PROFILES = ['phone', 'tablet', 'laptop', 'tv'];
 const has = (v) => PROFILES.includes(v);
 
 // First match wins. tv = ?tv=1 or saved tvMode, noTv = ?tv=0, tvOn = the tv chunk is running.
-export function profileFor({ query, tv, noTv, tvOn, override, coarse, points, side }) {
+export function profileFor({ query, tv = false, noTv, tvOn, override, coarse, points, side }) {
   if (has(query)) return query;
   if (tvOn || (tv && !noTv)) return 'tv';
   if (has(override) && !(noTv && override === 'tv')) return override;
@@ -12,13 +12,14 @@ export function profileFor({ query, tv, noTv, tvOn, override, coarse, points, si
   return 'laptop';
 }
 
-let cur = 'laptop', env = null, tvOn = false, touched = false, timer = 0;
+/** @type {{ win: Window, doc: Document, getOverride?: Function, done?: true } | null} */ let env = null;
+let cur = 'laptop', tvOn = false, touched = false, timer = 0;
 const ls = new Set();
 export const getProfile = () => cur;
 export const onProfile = (fn) => (ls.add(fn), () => ls.delete(fn));
 
 function decide() {
-  const { win, getOverride } = env;
+  const { win, getOverride } = /** @type {NonNullable<typeof env>} */ (env);
   const q = new URLSearchParams(win.location?.search || '');
   const coarse = touched || !!win.matchMedia?.('(pointer: coarse)').matches;
   return profileFor({
@@ -28,10 +29,11 @@ function decide() {
 }
 
 function apply(p) {
-  if (p === cur && env.done) return;
-  env.done = true;
+  const e = /** @type {NonNullable<typeof env>} */ (env);
+  if (p === cur && e.done) return;
+  e.done = true;
   cur = p;
-  const c = env.doc.documentElement?.classList;
+  const c = e.doc.documentElement?.classList;
   if (c) for (const n of PROFILES) c.toggle(n, n === p);
   ls.forEach((f) => { try { f(p); } catch { /* one listener must not stop the rest */ } });
 }

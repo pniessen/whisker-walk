@@ -448,8 +448,8 @@ export function createFakeHub() {
 
   let endpoints = 0;
   function transport() {
-    let code = null;
-    let playerId = null; // the room's key for this endpoint: the cat id and the endpoint (two devices, one cat)
+    /** @type {string | null} */ let code = null;
+    /** @type {string | null} */ let playerId = null; // the room's key for this endpoint: the cat id and the endpoint (two devices, one cat)
     let joined = false;
     const device = ++endpoints;
 
@@ -552,9 +552,9 @@ export async function getSupabaseClient(url, key) {
  * @returns {Transport}
  */
 export function createSupabaseTransport(url, key) {
-  let client = null;
-  let channel = null;
-  let current = null; // the profile to (re)track: join's, then any updateProfile
+  /** @type {Awaited<ReturnType<typeof getSupabaseClient>> | null} */ let client = null;
+  /** @type {ReturnType<NonNullable<typeof client>['channel']> | null} */ let channel = null;
+  /** @type {PresenceProfile | null} */ let current = null; // the profile to (re)track: join's, then any updateProfile
   const tag = deviceTag(); // this device's short tag, kept for this transport's life (a reconnect keeps its key)
 
   return {
