@@ -185,7 +185,7 @@ const BUILDERS = {
     }
   },
   gingerbread(g) {
-    g.scale.setScalar(1.6);
+    g.scale.setScalar(2.6); // (a child must spot it on the snow)
     part(g, boxGeo(0.1, 0.1, 0.02), 0xb8763a); // body, y -0.05..0.05
     part(g, boxGeo(0.07, 0.06, 0.02), 0xb8763a, { at: [0, 0.075, 0] }); // head, y 0.045..0.105
     for (const x of [-0.025, 0.025]) part(g, boxGeo(0.02, 0.02, 0.02), 0xb8763a, { at: [x, 0.11, 0], rot: [0, 0, Math.PI / 4] }); // ears
