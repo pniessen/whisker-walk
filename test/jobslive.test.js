@@ -97,6 +97,33 @@ const frame = (r, dt = 0.1) => { tNow += dt; r.job.update(dt, tNow, r.session.ca
 const frames = (r, n, dt = 0.1) => { for (let i = 0; i < n; i++) frame(r, dt); };
 const at = (r, x, y, z) => r.session.cat.position.set(x, y, z);
 
+describe('one throw inside a job never takes the walk with it', () => {
+  it('a throw in the step loop: the job ends quietly, is noted, the cue sounds are freed and the next frames do nothing', () => {
+    const r = rig();
+    frame(r);
+    const pos = r.session.cat.position;
+    Object.defineProperty(r.session.cat, 'position', { configurable: true, get() { throw new Error('boom'); } });
+    expect(() => { for (let i = 0; i < 3; i++) r.job.update(0.1, 1 + i, pos, null, r.session); }).not.toThrow();
+    expect(r.job.active).toBe(false);
+    expect(r.note).toHaveBeenCalledWith('job', expect.any(Error));
+    expect(r.session.glimpseHold).not.toBe(true);
+    Object.defineProperty(r.session.cat, 'position', { configurable: true, value: pos });
+    expect(() => frames(r, 3)).not.toThrow();
+    expect(cueState.live.size).toBe(0);
+  });
+  it('a throw while the glimpse runs (afterCamera) releases the cat and the camera', () => {
+    const camera = new THREE.PerspectiveCamera();
+    const r = rig({ skipGlimpse: false, camera });
+    frame(r);
+    expect(r.session.glimpseHold).toBe(true);
+    camera.position.set = () => { throw new Error('camera'); };
+    expect(() => r.job.afterCamera(0.1)).not.toThrow();
+    expect(r.job.active).toBe(false);
+    expect(r.session.glimpseHold).toBe(false);
+    expect(r.note).toHaveBeenCalledWith('job', expect.any(Error));
+  });
+});
+
 describe('startJob', () => {
   it('a scripted series of facts completes the job; the HUD hears nothing until the one finish toast', async () => {
     const r = rig();

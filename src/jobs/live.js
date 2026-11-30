@@ -242,6 +242,69 @@ function buildJob(ctx, undo) {
     session.carry?.items?.take?.(step.item);
   }
 
+  function tickJob(dt, t, catPos, camera) {
+    now = t;
+    cues.update(catPos, (camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-dir.x, -dir.z)) : 0));
+    sparkle.update(dt);
+    tickCrowd();
+    if (sessionEnd) { sessionEnd.left -= dt; if (sessionEnd.left <= 0) { const r = sessionEnd.resolve; sessionEnd = null; r(); } }
+    if (finishing) {
+      if (endingLeft >= 0) {
+        const over = ending?.update?.(dt) === true;
+        endingLeft -= dt;
+        if (over || endingLeft <= 0) endEnding();
+      }
+      return;
+    }
+    for (const a of cast.all) a.update?.(dt); // the cast lives through the glimpse and every step
+    if (glimpseLive?.active) return; // the glimpse holds the walk; the ladder clock waits too
+    if (!entered) { entered = true; enterStep(run.index); }
+    if (stepIndex < 0) return;
+    const step = recipe.steps[stepIndex];
+    stepSecs += dt;
+    if (hop) {
+      hop.t = Math.min(HOP_SECONDS, hop.t + dt);
+      const k = hop.t / HOP_SECONDS;
+      session.cat.position.set(hop.from.x + (hop.to.x - hop.from.x) * k, hop.from.y + (hop.to.y - hop.from.y) * k + HOP_HEIGHT * Math.sin(k * Math.PI), hop.from.z + (hop.to.z - hop.from.z) * k);
+      if (hop.t >= HOP_SECONDS) { session.cat.position.set(hop.to.x, hop.to.y, hop.to.z); hop = null; } // lands exactly
+      for (const a of handle?.all ?? []) a.update?.(0);
+      return;
+    }
+    const f = buildFacts(dt);
+    const r = run.tick(f);
+    if (r.failed) {
+      retries += 1;
+      const to = r.failed.retry;
+      const from = session.cat.position;
+      // a short hop back to the retry spot (a plain move under reduced motion)
+      if (reduced) from.set(to.x, groundY(to.x, to.z), to.z);
+      else hop = { from: { x: from.x, y: from.y, z: from.z }, to: { x: to.x, y: groundY(to.x, to.z), z: to.z }, t: 0 };
+      resetKind(handle);
+      session.autoTrot = null;
+      aim = ladderAim(step, f.cat.carrying);
+      best = dist2d(to, aim);
+    }
+    if (r.stepDone !== undefined) { stepDone(r.stepDone, !!r.jobDone); return; }
+    // the help ladder: progress = a step event (handled above) or getting 3 m closer; the auto-trot's gain never counts
+    const nowAim = ladderAim(step, f.cat.carrying);
+    let progressed = false;
+    if (nowAim !== aim) { aim = nowAim; best = dist2d(f.cat, aim); progressed = true; } // the item is in her mouth: that was progress
+    const d = dist2d(f.cat, aim);
+    if (session.autoTrot) trotting = true;
+    else if (trotting) { trotting = false; best = d; } // what the trot gained is absorbed
+    else if (d <= best - LADDER.closer) { best = d; progressed = true; }
+    else if (d < best) { /* closer, but not by enough to count yet: keep the old best */ }
+    const paused = !!(session.fair?.riding || session.rest);
+    const rung = clock.tick(dt, { progressed, paused, playerMoving: !!player?.inputActive });
+    if (rung !== lastRung) { topRung = Math.max(topRung, rung); lastRung = rung; ladder.apply(rung, step, beacon, askCount); }
+    ladder.update(dt);
+  }
+
+  function crash(err) {
+    try { ctx.note?.('job', err); } catch { /* the note is only a note */ }
+    try { api.dispose(); } catch (e2) { disposed = true; active = false; try { ctx.note?.('job', e2); } catch { /* ignore */ } }
+  }
+
   const api = {
     get active() { return active && !disposed; },
     get done() { return run.done || finished; },
@@ -256,64 +319,11 @@ function buildJob(ctx, undo) {
       lastRung = 3;
       ladder.apply(3, recipe.steps[stepIndex], beacon, askCount);
     },
-    afterCamera(dt) { glimpseLive?.update(dt); },
+    // One throw inside a job (an actor, a fx, a hook) must never take the walk with it: it is noted, the job is torn down (that frees the glimpse's hold on the camera and the cat) and the walk goes on without it.
+    afterCamera(dt) { try { glimpseLive?.update(dt); } catch (err) { crash(err); } },
     update(dt, t, catPos, camera, _session) {
       if (disposed) return;
-      now = t;
-      cues.update(catPos, (camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-dir.x, -dir.z)) : 0));
-      sparkle.update(dt);
-      tickCrowd();
-      if (sessionEnd) { sessionEnd.left -= dt; if (sessionEnd.left <= 0) { const r = sessionEnd.resolve; sessionEnd = null; r(); } }
-      if (finishing) {
-        if (endingLeft >= 0) {
-          const over = ending?.update?.(dt) === true;
-          endingLeft -= dt;
-          if (over || endingLeft <= 0) endEnding();
-        }
-        return;
-      }
-      for (const a of cast.all) a.update?.(dt); // the cast lives through the glimpse and every step
-      if (glimpseLive?.active) return; // the glimpse holds the walk; the ladder clock waits too
-      if (!entered) { entered = true; enterStep(run.index); }
-      if (stepIndex < 0) return;
-      const step = recipe.steps[stepIndex];
-      stepSecs += dt;
-      if (hop) {
-        hop.t = Math.min(HOP_SECONDS, hop.t + dt);
-        const k = hop.t / HOP_SECONDS;
-        session.cat.position.set(hop.from.x + (hop.to.x - hop.from.x) * k, hop.from.y + (hop.to.y - hop.from.y) * k + HOP_HEIGHT * Math.sin(k * Math.PI), hop.from.z + (hop.to.z - hop.from.z) * k);
-        if (hop.t >= HOP_SECONDS) { session.cat.position.set(hop.to.x, hop.to.y, hop.to.z); hop = null; } // lands exactly
-        for (const a of handle?.all ?? []) a.update?.(0);
-        return;
-      }
-      const f = buildFacts(dt);
-      const r = run.tick(f);
-      if (r.failed) {
-        retries += 1;
-        const to = r.failed.retry;
-        const from = session.cat.position;
-        // a short hop back to the retry spot (a plain move under reduced motion)
-        if (reduced) from.set(to.x, groundY(to.x, to.z), to.z);
-        else hop = { from: { x: from.x, y: from.y, z: from.z }, to: { x: to.x, y: groundY(to.x, to.z), z: to.z }, t: 0 };
-        resetKind(handle);
-        session.autoTrot = null;
-        aim = ladderAim(step, f.cat.carrying);
-        best = dist2d(to, aim);
-      }
-      if (r.stepDone !== undefined) { stepDone(r.stepDone, !!r.jobDone); return; }
-      // the help ladder: progress = a step event (handled above) or getting 3 m closer; the auto-trot's gain never counts
-      const nowAim = ladderAim(step, f.cat.carrying);
-      let progressed = false;
-      if (nowAim !== aim) { aim = nowAim; best = dist2d(f.cat, aim); progressed = true; } // the item is in her mouth: that was progress
-      const d = dist2d(f.cat, aim);
-      if (session.autoTrot) trotting = true;
-      else if (trotting) { trotting = false; best = d; } // what the trot gained is absorbed
-      else if (d <= best - LADDER.closer) { best = d; progressed = true; }
-      else if (d < best) { /* closer, but not by enough to count yet: keep the old best */ }
-      const paused = !!(session.fair?.riding || session.rest);
-      const rung = clock.tick(dt, { progressed, paused, playerMoving: !!player?.inputActive });
-      if (rung !== lastRung) { topRung = Math.max(topRung, rung); lastRung = rung; ladder.apply(rung, step, beacon, askCount); }
-      ladder.update(dt);
+      try { tickJob(dt, t, catPos, camera); } catch (err) { crash(err); }
     },
     // A partner finished step ev.step of job ev.job. A later step than ours catches us up through the gap; an earlier one, another job's, or
     // garbage is ignored. Only one cat holds the job item: a carry step credited here takes the item off this device's world and mouth.
@@ -334,17 +344,18 @@ function buildJob(ctx, undo) {
       if (disposed) return;
       disposed = true;
       active = false;
-      if (!paid) jobLog.jobEnd({ job: recipe.id, outcome: 'left' });
-      leaveStep('left');
-      glimpseLive?.dispose(); glimpseLive = null;
-      ending?.dispose?.(); ending = null;
-      cast.dispose();
-      try { crowd?.dispose?.(); } catch (err) { ctx.note?.('job', err); }
+      const safe = (f) => { try { f(); } catch (err) { try { ctx.note?.('job', err); } catch { /* ignore */ } } }; // one part failing to go must not leave the rest (the camera hold, the sparkle) up
+      safe(() => { if (!paid) jobLog.jobEnd({ job: recipe.id, outcome: 'left' }); });
+      safe(() => leaveStep('left'));
+      safe(() => { glimpseLive?.dispose(); }); glimpseLive = null;
+      safe(() => { ending?.dispose?.(); }); ending = null;
+      safe(() => cast.dispose());
+      safe(() => crowd?.dispose?.());
       crowd = null;
-      if (sessionEnd) { const r = sessionEnd.resolve; sessionEnd = null; r(); }
-      cues.dispose();
-      sparkle.dispose();
-      box.dispose();
+      safe(() => { if (sessionEnd) { const r = sessionEnd.resolve; sessionEnd = null; r(); } });
+      safe(() => cues.dispose());
+      safe(() => sparkle.dispose());
+      safe(() => box.dispose());
       session.notice = null;
       session.autoTrot = null;
     },
