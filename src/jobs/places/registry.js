@@ -22,6 +22,7 @@ export const PLACE_LOADERS = Object.freeze({
   moor: () => import('./moor.js'),
   river: () => import('./river.js'),
   pines: () => import('./pines.js'),
+  gorge: () => import('./gorge.js'),
 });
 
 /** @type {Record<string, readonly Record<string, unknown>[]>} */
