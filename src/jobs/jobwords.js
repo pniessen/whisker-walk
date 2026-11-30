@@ -53,4 +53,7 @@ export const LINES = Object.freeze({
   // The Park's job (src/jobs/places/park.js)
   'park.job.picnic.premise': 'A squirrel stole the picnic sandwich, and a little girl is hungry.',
   'park.job.picnic.finish': 'Lunch is saved. She shares the crust with you!',
+  // The Farm's job (src/jobs/places/farm.js)
+  'farm.job.kitten.premise': "The barn cat's kitten wandered into the wheat, and she is calling for it.",
+  'farm.job.kitten.finish': 'Back in the hayloft, safe and warm with Mum.',
 });

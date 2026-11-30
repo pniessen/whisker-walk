@@ -22,7 +22,7 @@ describe('the jobs flag', () => {
 });
 
 describe('jobsApply: when a walk gets a job', () => {
-  it('names the pilot places', () => { expect(JOB_PLACES).toEqual(['docks', 'reef', 'woods', 'park']); });
+  it('names the pilot places', () => { expect(JOB_PLACES).toEqual(['docks', 'reef', 'woods', 'park', 'farm']); });
   it('flag off: never', () => { expect(jobsApply(base)).toBe(false); });
   describe('flag on', () => {
     it('a pilot place applies; others do not', () => {
