@@ -485,12 +485,12 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
         const zz = ((m.z0 + (still ? 0 : t) * m.speed + 50) % 100 + 100) % 100 - 50;
         const fade = Math.sin(Math.PI * (zz + 50) / 100) ** 0.8;
         const cx = m.x + 2.5 * Math.sin((still ? 0 : t) * 0.07 + m.ph); const cyy = 1.3 + 0.2 * Math.sin((still ? 0 : t) * 0.11 + m.ph);
-        const W = m.w;
+        const mw = m.w; // (the bank's half-width: not `W`, which is the weather's state)
         const MIST = 0.8 * (1 + 0.9 * W.fog + 0.5 * W.storm);
         mistNow.copy(MISTC).lerp(MIST_STORM, W.storm).lerp(MIST_FOG, W.fog * 0.8);
         for (let q = 0; q < 6; q++) {
           const a0 = (q / 6) * TAU; const a1 = ((q + 1) / 6) * TAU;
-          const rim = (a) => [cx + flatRight.x * Math.cos(a) * W, cyy + Math.sin(a) * 2.6, zz + flatRight.z * Math.cos(a) * W];
+          const rim = (a) => [cx + flatRight.x * Math.cos(a) * mw, cyy + Math.sin(a) * 2.6, zz + flatRight.z * Math.cos(a) * mw];
           put(m.v + q * 3, 0, [cx, cyy, zz]); put(m.v + q * 3, 1, rim(a0)); put(m.v + q * 3, 2, rim(a1));
           tint(m.v + q * 3, 1, mistNow, MIST * fade); tint(m.v + q * 3 + 1, 2, MISTC, 0);
         }
