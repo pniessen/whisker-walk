@@ -11,7 +11,7 @@ import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../live.js';
 import { THREE, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp } from './docksprops.js';
-import { CRATER, MUM_AT, PIP_RIM, PIP_SPEED, PIP_WAIT_FAR, PIP_WAIT_NEAR, BOUNCE, standAt } from './moondata.js';
+import { CRATER, MUM_AT, PIP_RIM, PIP_SPEED, PIP_WAIT_FAR, PIP_WAIT_NEAR, BOUNCE, BOUNCE_PATH, BABY_START, BABY_RUN, PILLARS, standAt } from './moondata.js';
 
 const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
 const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the moonling model faces -z
@@ -83,17 +83,19 @@ export function makePip(actorCtx, opts, k) {
 // column pointing at the Deep Cell in the cave. All of it lives in the world's files, which stay as they are: this actor, which exists only on a job walk, switches it off from outside and puts it back when
 // it is disposed (the postcard excepted: it is disposed for the walk, like the Reef's errand when a job ends early).
 // What it does: disposes the life's postcard job (again every second: a stage that arrives late builds one), points base.goal() (the written guide, the arrow) and base.goalNow() (the idle ring) at nothing
-// ('done'), and hides the base's goal ring and light column after the base's own update. (The base's few lines it says by itself, the arrival greeting and the cave hint, are not touched: they would need
-// the event bus, a text surface no job file may use.)
+// ('done'), hides the base's goal ring and light column after the base's own update, and sets jobFlags.quiet (two bytes of hook in world/moonbaselive.js: no cave hint, and its goal is 'done'). The arrival greeting
+// stays (arrival, not instruction).
 const NO_GOAL = Object.freeze({ g: Object.freeze({ kind: 'done' }), x: 0, z: 0, y: 0 });
 export function makeQuiet(actorCtx, opts, k) {
   const life = lifeOf(k), base = life?.base ?? null;
   const root = new THREE.Group();
   root.name = 'moon-quiet';
   root.userData.noMerge = true;
+  const jf = k?.session?.areaData?.jobFlags ?? null;
   const was = base ? { goal: base.goal, goalNow: base.goalNow, update: base.update } : null;
   let every = 0, done = false;
   const postcard = () => { try { life?.job?.dispose?.(); } catch (err) { k?.note?.('job', err); } };
+  if (jf) jf.quiet = true; // the base's cave hint and its meow ring toward the cave stay off (world/moonbaselive.js reads it)
   if (base) {
     postcard();
     base.goal = () => null;
@@ -103,7 +105,7 @@ export function makeQuiet(actorCtx, opts, k) {
   return {
     group: root, voice: 'call', type: 'quiet',
     update(dt) { if (done) return; every -= dt; if (every <= 0) { every = 1; postcard(); } },
-    dispose() { if (done) return; done = true; if (base) Object.assign(base, was); },
+    dispose() { if (done) return; done = true; if (jf) jf.quiet = false; if (base) Object.assign(base, was); },
   };
 }
 
@@ -217,7 +219,7 @@ export function makeMoonling(actorCtx, opts, k) {
       } else if (Math.abs(want - s.base) > 0.45) s.leap = { t: 0, y0: s.base, y1: want, dur: BOUNCE.leap + 0.12 * Math.abs(want - s.base) };
       else s.base += (want - s.base) * Math.min(1, 14 * dt);
       const bounce = !reduced && s.moving && !s.leap ? BOUNCE.height * Math.abs(Math.sin(s.phase)) : 0;
-      const hop = !reduced && s.callT > 0 ? (mum ? 0.25 : 1.1) * Math.sin((1 - s.callT / 0.8) * Math.PI) : 0; // (a call is a big low-gravity hop: movement shows from far)
+      const hop = !reduced && s.callT > 0 ? (mum ? 0.25 : 1.6) * Math.sin((1 - s.callT / 0.8) * Math.PI) : 0; // (a call is a big low-gravity hop: movement shows from far)
       const rest = !reduced && !s.moving && !s.leap ? 0.025 * Math.sin(s.t * 2.2) : 0;
       p.y = s.base + bounce + hop + rest + arc;
       // the glow: the mum blinks, the little one pulses, a call flashes; a steady glow under reduced motion
@@ -227,7 +229,7 @@ export function makeMoonling(actorCtx, opts, k) {
       glowMat.color.setScalar(Math.min(1, 0.45 + 0.55 * lvl));
       halo.material.opacity = Math.min(0.9, 0.12 + 0.45 * lvl);
       const cat = k?.session?.cat?.position; // the glow swells with the distance to the cat, so it reads from across the plain (up close it is the size of the moonling)
-      if (cat) halo.material.size = haloSize + Math.min(6, 0.25 * Math.hypot(cat.x - p.x, cat.z - p.z));
+      if (cat) halo.material.size = haloSize + Math.min(14, 0.3 * Math.hypot(cat.x - p.x, cat.z - p.z));
     },
     dispose() { if (s.disposed) return; s.disposed = true; halo.material.map?.dispose?.(); freeProp(group); },
   };
@@ -237,27 +239,34 @@ const BOUNCE_SCALE_DEFAULT = 1.3;
 
 // ---- the choreography, step by step (the step effect 'moon-moves') ----------------------------------------------------------
 // 0: Pip turns toward the crater and rolls ahead of the cat to its south rim, waiting when she falls behind; the mum beeps and blinks in the bowl.
-// 1: Pip faces the rock the little one hides at and beeps; the little one's tips glow and it calls; the mum looks toward it.
+// 1: the little one springs out over the crater's north rim and bounces away over the plain and up Skip Ridge to the chosen pillar's top (its hops ARE the cue: they are followed by eye), then glows and
+//    squeaks there with a big hop every few seconds; Pip faces the ridge and beeps; the mum looks that way.
 // 2: the lead: the little one bounces after the cat (the mover drives it) and waits and calls when she falls behind; the mum calls from the bowl.
 const CALL_EVERY = 3;
 function enterMoves(k, step, h) {
   const pip = h.actors.get('pip'), mum = h.actors.get('mum'), baby = h.actors.get('baby');
-  const f = { k, h, pip, mum, baby, every: 0, babyEvery: 1.2, hide: step.beacon.at };
+  const f = { k, h, pip, mum, baby, every: 0, babyEvery: 1.2, route: [] };
   const i = h.i;
   const settle = (a, q) => { if (a && dist2(a.group.position, q) > 3) a.placeAt(q); }; // (a resumed walk starts a step with everyone elsewhere)
-  if (baby) baby.group.visible = i > 0; // (the little one is hidden until step 2: its glow would give the rock away)
+  if (baby) baby.group.visible = i > 0; // (the little one is hidden until step 2)
   if (i === 0) pip?.walkTo({ ...PIP_RIM, lead: true }, PIP_SPEED);
   else { settle(pip, PIP_RIM); pip?.lookAt(i === 1 ? step.beacon.at : MUM_AT); if (i === 1) pip?.call(); }
-  if (i === 2) mum?.lookAt(baby?.group.position ?? MUM_AT);
-  else if (i === 1) mum?.lookAt(step.beacon.at);
+  if (i === 1) {
+    mum?.lookAt(step.beacon.at);
+    const top = step.beacon.at, ride = [...BOUNCE_PATH, ...PILLARS.filter((p) => p.y <= top.y + 0.1)];
+    if (baby) { baby.placeAt(BABY_START); f.route = ride.slice(); f.run = true; baby.walkTo(f.route.shift(), BABY_RUN); }
+  } else if (i === 2) { mum?.lookAt(baby?.group.position ?? MUM_AT); baby?.lookAt(MUM_AT); }
   return f;
 }
 function updateMoves(f, dt, cat) {
   const { h, pip, mum, baby } = f;
   f.every -= dt; f.babyEvery -= dt;
   if (mum && f.every <= 0) { mum.call(); f.every = CALL_EVERY; if (h.i === 0) pip?.call(); }
-  if (h.i === 1 && baby && f.babyEvery <= 0) { baby.call(); f.babyEvery = 2.4; }
   if (h.i === 0 && pip) pip.lookAt(CRATER);
+  if (h.i === 1 && baby) {
+    if (f.route.length && !baby.moving) baby.walkTo(f.route.shift(), BABY_RUN); // the next bounce of its way up the ridge
+    else if (!f.route.length && !baby.moving && f.babyEvery <= 0) { baby.call(); f.babyEvery = 1.8; } // on top: a big hop and a squeak every few seconds
+  }
   if (h.i === 2) {
     const m = h.moverState?.mode;
     if (baby && (m === 'wait' || m === 'call') && f.babyEvery <= 0) { baby.lookAt(cat); baby.call(); f.babyEvery = m === 'call' ? 1.6 : 2.6; }

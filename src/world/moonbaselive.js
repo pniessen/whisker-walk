@@ -271,6 +271,7 @@ export function createBaseLife(ctx) {
   // (milestone 9) once the story is told, Pip's errand of the day is what the ring and the board point at (carrying the Deep Cell is still to the Core first)
   const jobGoal = () => (carrying === null && rec().step >= M.STEP.replied ? ctx.jobGoal?.() ?? null : null);
   function goalPoint() {
+    if (ctx.jf?.quiet) return { g: { kind: 'done' }, x: P.BOARD.x, z: P.BOARD.z, y: 0 }; // PLACE JOBS (src/jobs/places/moonacts.js): a job walk points at nothing but the job
     const jg = jobGoal();
     if (jg) {
       // (guide cues) the guest star picture's goal is the ramp's mouth; once she is on the ramp or the top it is the telescope
@@ -431,7 +432,7 @@ export function createBaseLife(ctx) {
           if (!told.has('dot') && !(r.cells & 2) && !ctx.held?.has('rover') && dist(catPos, P.DEPOT) < 24) { told.add('dot'); say('moon-dot-hint', phrase('moon.rover.hint')); }
         }
         // (milestone 8) the base is awake and a cell glows in the cave: a line once a walk when she comes near the mouth
-        if (r.step >= M.STEP.awake && carrying === null && !(r.cells & 4) && !told.has('deep') && dist(catPos, P.MOUTH) < 22) {
+        if (r.step >= M.STEP.awake && carrying === null && !(r.cells & 4) && !ctx.jf?.quiet && !told.has('deep') && dist(catPos, P.MOUTH) < 22) {
           told.add('deep');
           say('moon-deep-hint', phrase('moon.deep.hint'));
         }

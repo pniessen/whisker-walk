@@ -1,7 +1,7 @@
 // =============================================================================
 // PLACE JOBS, THE MOON: WHERE THINGS ARE (lazy jobs chunk only). Pure numbers: no THREE, no imports. x east, z south; north is -z.
-// Read with src/world/moonplan.js (Echo crater, the boulders, Skip Ridge, Pip's own numbers) and test/jobsmoon.test.js, which holds every number here equal to the world's own and walks every point.
-// The Moon's dust is open ground: the spawn, the crater and the three rocks are all on one plain, a cat walks from any of them to any other.
+// Read with src/world/moonplan.js (Echo crater, Skip Ridge, Pip's own numbers) and test/jobsmoon.test.js, which holds every number here equal to the world's own and walks every point.
+// The Moon's dust is open ground: the spawn, the crater and the ridge are on one plain, a cat walks from any of them to any other.
 // =============================================================================
 const P = (x, z) => Object.freeze({ x, z });
 
@@ -9,30 +9,20 @@ export const SPAWN = P(0, 45);
 
 // THE CRATER: Echo crater (moonplan.js CRATERS 'echo': x 16, z 12, r 8, floor 1.4 m under the dust). The mum moonling waits in its bowl, blinking and beeping.
 export const CRATER = Object.freeze({ x: 16, z: 12, r: 8 });
-export const MUM_AT = P(16, 10.5); // in the bowl, a little toward the far side so the whole of her shows over the near rim from the spawn
+export const MUM_AT = P(11.5, 11.5); // in the bowl's west side: the whole of her shows over the near rim from the spawn, and she is not in line with the ridge, which the cat sees over her from the south rim
 export const MUM_SCALE = 5;
 export const BABY_SCALE = 2.2;
 export const LISTEN_WHERE = Object.freeze({ x: CRATER.x, z: CRATER.z, r: 9 }); // the rim and the dust a stride outside it
-// where the little one counts as home: just short of its mum, on the way in (it stops LEAD.near short of the cat, who walks up to the mum)
-export const HOME_AT = P(16, 11);
-export const HOME_WHERE = Object.freeze({ x: 16, z: 11.5, r: 3.5 }); // the lead ends beside the mum, inside the bowl
+// where the little one counts as home: at its mum (it stops LEAD.near short of the cat, who walks up to the mum: from the ridge in the north or from the spawn side, it ends within 1.2 m of her)
+export const HOME_AT = MUM_AT;
+export const HOME_WHERE = Object.freeze({ x: 11.5, z: 11.5, r: 3.5 }); // the lead ends beside the mum, inside the bowl
 
-// THE THREE ROCKS: existing boulders (moonplan.js BOULDERS, colliders of 1.1 to 1.4 m radius) in a ring round the crater, 16 to 29 m from it. The moonling sits just beside one, on the side that
-// faces away from the crater's middle at an angle, so its glowing tips and belly show past the stone from the rim; which rock changes from walk to walk (resolve).
-export const ROCKS = Object.freeze([
-  Object.freeze({ x: 18, z: 28, r: 1.2, side: 1 }), // south, toward the spawn
-  Object.freeze({ x: 26, z: -2, r: 1.1, side: 1 }), // north-east
-  Object.freeze({ x: 10, z: -16, r: 1.2, side: 1 }), // north, 29 m: the far one (the Beam Hops' stones stand in the way east, so the boulder at 38, 12 is not used)
-]);
-// Where the moonling sits beside a rock (1.6 m off the stone, sideways from the way the cat comes) and where the search counts it found (1.0 m nearer the crater), per rock.
-export function hideAt(rock) {
-  const dx = CRATER.x - rock.x, dz = CRATER.z - rock.z, d = Math.hypot(dx, dz) || 1;
-  const ux = dx / d, uz = dz / d; // toward the crater
-  const px = -uz * rock.side, pz = ux * rock.side; // sideways
-  return P(Math.round((rock.x + px * (rock.r + 0.55) + ux * 0.2) * 100) / 100, Math.round((rock.z + pz * (rock.r + 0.55) + uz * 0.2) * 100) / 100);
-}
-export const HIDES = Object.freeze(ROCKS.map(hideAt));
-export const FOUND_RADIUS = 1.5; // kindslive.js SEARCH.FOUND
+// THE RIDGE: the little one bounces away from the crater, north over the plain, and up Skip Ridge (moonplan.js SKIP: two pillars of 2.6 and 5.0 m, the Moon's plain budget climbs them in one and two hops, no skill) to glow
+// and squeak on a pillar's top; which pillar changes from walk to walk (resolve). The cat must climb to it; it then bounces down after her and home.
+export const BABY_START = P(15, 1.5); // just over the crater's north rim: where it is first seen, springing away
+export const BOUNCE_PATH = Object.freeze([P(13, -14), P(9, -27), P(6.3, -32.1)]); // over the plain to the first pillar's foot (RIDGE_MARK), then up
+export const BABY_RUN = 4.5; // m/s: a bounce away, faster than it follows
+export const RETRY = P(6.3, -32.1); // the dust at the first pillar's south-west foot, where the climb begins (moonplan.js RIDGE_MARK)
 
 // PIP: the world's own little robot (moonpip.js), driven for the job through areaData.jobFlags.pip. He rolls ahead of the cat toward the crater and waits at its south rim.
 export const PIP_RIM = P(15, 22.5); // the south rim, 10.5 m from the crater's middle: far enough from the bowl that he does not roll into it, near enough to be in view of it

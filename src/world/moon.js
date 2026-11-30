@@ -131,7 +131,7 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
       ground: P.createMoonGround(),
       jobFlags: { life: null }, // PLACE JOBS (src/jobs/places/moonacts.js): the life of a job walk, for the job to quiet (the postcard, the written guide and arrow, the goal ring and column) and to drive Pip through
       // the stars, Earth, the camera's ease, the skip and the landing dust (world/moonlife.js)
-      life: (ctx) => { const life = createMoonLife({ ...ctx, colliders: area.colliders, perches: area.perches, stages: ctl }); if (ctx.jobActive) area.jobFlags.life = life; return life; },
+      life: (ctx) => { const life = createMoonLife({ ...ctx, colliders: area.colliders, perches: area.perches, stages: ctl, jf: area.jobFlags }); if (ctx.jobActive) area.jobFlags.life = life; return life; },
     };
     return area;
   });
