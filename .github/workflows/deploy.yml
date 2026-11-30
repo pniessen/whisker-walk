@@ -69,9 +69,9 @@ jobs:
           fi
           echo "stale=$stale" >> "$GITHUB_OUTPUT"
       - if: steps.stale.outputs.stale != 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - if: steps.stale.outputs.stale != 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
@@ -114,9 +114,9 @@ jobs:
           fi
           echo "stale=$stale" >> "$GITHUB_OUTPUT"
       - if: steps.stale.outputs.stale != 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - if: steps.stale.outputs.stale != 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
@@ -146,9 +146,9 @@ jobs:
           fi
           echo "stale=$stale" >> "$GITHUB_OUTPUT"
       - if: steps.stale.outputs.stale != 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - if: steps.stale.outputs.stale != 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
@@ -170,11 +170,11 @@ jobs:
         name: Refuse a bundle that holds the private edition
         run: if grep -rl "ww-private-family" dist; then echo "private edition token in the public build" && exit 1; fi
       - if: steps.stale.outputs.stale != 'true'
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
         with:
           enablement: true
       - if: steps.stale.outputs.stale != 'true'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
@@ -192,7 +192,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   # Fetch the live site and fail the run if it is broken or is not this commit.
   # Plain node (no npm ci): scripts/smoke.mjs uses only built-ins and GETs.
@@ -201,8 +201,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
       - name: Smoke check the live site
