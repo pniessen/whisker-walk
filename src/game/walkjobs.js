@@ -16,15 +16,17 @@ import { escapeHtml } from '../escapehtml.js';
 
 export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, note }) {
   let mod = null, loading = null;
+  const placed = new Set(); // areas whose recipes are in (each place is its own lazy chunk)
   return {
     get mod() { return mod; },
-    // a promise while the chunk is being fetched (the walk waits for it, at most 4 s), else null
+    // a promise while the core and this area's place chunk are being fetched (the walk waits for them, at most 4 s), else null
     load(areaId, inRoom) {
-      if (!jobsOn() || mod) return null;
+      if (!jobsOn() || (mod && placed.has(areaId))) return null;
       const lesson = lessonFor(progression.state, { areaId, room: inRoom, resume: null, hasCamp: !!campLayout(areaId) });
       if (!jobsApply({ areaId, isDen: areaId === 'den', lesson, roomCaps: inRoom && roomJobsAgreed(areaId, getPendingRoom()?.roster, pid, growOn()), reefStep: progression.state.reef?.step ?? 0, roomSeed: inRoom ? 0 : undefined })) return null;
       loading ??= import('../jobs/index.js').then((m) => { m.useJobTools({ THREE: jobThree, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone }); mod = m; }, (err) => { loading = null; note('area', err); });
-      return loading;
+      // the place's chunk only after the tools went in: a place file registers its words, endings and actors as it is imported
+      return loading.then(() => (mod ? mod.loadPlace(areaId).then((ok) => { if (ok) placed.add(areaId); }) : undefined));
     },
     // Which job this walk gets (a recipe or null), decided before the area's life (the Reef's errand stays quiet on a job walk). The lesson is the real one here.
     pick({ areaId, isDen, lesson, roomSeed, roster, state, resume }) {

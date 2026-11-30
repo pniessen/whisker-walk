@@ -25,3 +25,7 @@ export function installJobTools() {
   useJobTools({ THREE, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone });
 }
 installJobTools();
+
+// The places are lazy chunks in the game (src/jobs/places/registry.js); the tests that deal real recipes want them in, once the tools are.
+import { loadPlace } from '../../src/jobs/places/registry.js';
+for (const id of ['docks', 'reef', 'woods']) await loadPlace(id);
