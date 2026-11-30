@@ -659,7 +659,7 @@ export function createFest(ctx, env) {
     }
   }
   const EV = createEve({ S, M, G, put, o, L, still, sd, fest: festival, ground: ctx.ground, railAt, trees: [TREES[0], TREES[7], TREES[8]], windows: WINDOWS, decks: P.DECKS, seed: ctx.roomSeed ?? 0, forced: ctx.eve ?? null });
-  const FOLK = createFolk({ S, M, G, P: FP, put, base: { s: o.fS, m: o.fM, g: o.fG }, L: FK, still, railAt, ground: ctx.ground, windows: WINDOWS });
+  const FOLK = createFolk({ S, M, G, P: FP, put, base: { s: o.fS, m: o.fM, g: o.fG }, L: FK, still, railAt, ground: ctx.ground, windows: WINDOWS, jobFlags: ctx.jobFlags });
   const NOOK = createNook({ S, M, G, A: ART, sd, put, base: { s: o.nS, m: o.nM, g: o.nG }, L: NK, still, railAt, ground: ctx.ground, windows: WINDOWS, voice, bridgeAt: bridgeParam });
   const drawFolk = (t) => { ef.dusk = dusk; FOLK.draw(t, ef, gate, cat); NOOK.draw(t, ef, gate, cat); };
   const drawEve = (t) => { ef.dusk = dusk; ef.dim = dim; ef.night = nightK; ef.sway = swayAt(t); ef.pulse = still ? 0 : pulseAt(t); EV.draw(t, ef, gate.eve, cat); };

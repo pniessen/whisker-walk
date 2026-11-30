@@ -256,3 +256,25 @@ describe('TV mode: a hint on screen says itself again when the input changes', (
     }
   });
 });
+
+describe('the Rooftops hint and a place job', () => {
+  const roofsWalk = (job) => walk({ areaId: 'roofs', ...(job ? { job } : {}) });
+  const said = (r) => r.lines.some((l) => l?.text && /white pigeon/i.test(l.text));
+  it('a plain walk on the roofs says it', () => {
+    const r = rig();
+    const s = roofsWalk();
+    start(r, s);
+    r.play(s, 20);
+    expect(said(r)).toBe(true);
+  });
+  it('a job walk never says it: not while the job runs, not in its finish scene', () => {
+    for (const job of [{ active: true, done: false }, { active: false, done: true }]) {
+      const r = rig();
+      const s = roofsWalk(job);
+      start(r, s);
+      r.play(s, 20);
+      expect(said(r), JSON.stringify(job)).toBe(false);
+    }
+  });
+});
+

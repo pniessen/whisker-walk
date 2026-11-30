@@ -11,6 +11,7 @@ import { createJobLog } from './joblog.js';
 import { jobText } from './jobtext.js';
 import { finishJob, payJob } from './finish.js';
 import { createJobBox } from './jobbox.js';
+import { jobPeopleKit } from './places/registry.js';
 import { createCueSounds } from './cuesound.js';
 import { createSparkle } from './sparkle.js';
 import { createLadderLive, ladderAim } from './ladderlive.js';
@@ -127,7 +128,8 @@ function buildJob(ctx, undo) {
   // ONE crowd (the people factory's result) for the whole job (its steps' person actors and the ending): made on first use, with the camera for its LOD, ticked every
   // frame and freed with the job. A person actor swaps ctx.people for the crowd itself the first time it asks.
   let crowd = null;
-  const actorCtx = { scene, people: typeof ctx.people === 'function' ? () => (crowd ??= ctx.people({ camera: ctx.camera, reducedMotion: reduced })) : ctx.people, reducedMotion: reduced, groundY };
+  const makePeople = ctx.people ?? jobPeopleKit(); // (the walk's own pack, else the one a place with a person loaded: places/registry.js)
+  const actorCtx = { scene, people: typeof makePeople === 'function' ? () => (crowd ??= makePeople({ camera: ctx.camera, reducedMotion: reduced })) : makePeople, reducedMotion: reduced, groundY };
   const tickCrowd = () => { if (crowd && ctx.camera) { try { crowd.update(); } catch (err) { ctx.note?.('job', err); } } };
   const kctx = { session, player, cues, sparkle, scene, reduced, groundY, actorCtx, note: ctx.note, now: () => now, seed, saved: () => run.snapshot().state, resumed: !!ctx.saved };
 

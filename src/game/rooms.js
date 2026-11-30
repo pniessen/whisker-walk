@@ -97,7 +97,7 @@ export function createRooms({
     // finds: this build's find-spots key (foundwear/spots/index.js), a number.
     // A room walk has finds only when every member carries the same one.
     // jobs: 1 only on a build that runs place jobs (?jobs=1); absent otherwise, so a flag-off profile is byte-identical to before.
-    return { playerId: pid, petName: st.petName, ...catProfileFields(st, progression.catScars(scarKey(st))), ...roleField(st), finds: FIND_KEY, ...(jobsCap(growOn()) ? { jobs: jobsCap(growOn()) } : {}), ...reefDoneField(st.reef?.step ?? 0, growOn()), walkOn: WALK_ON, build: BUILD_STAMP, proto: COOP_PROTO };
+    return { playerId: pid, petName: st.petName, ...catProfileFields(st, progression.catScars(scarKey(st))), ...roleField(st), finds: FIND_KEY, ...(jobsCap(growOn()) ? { jobs: jobsCap(growOn()) } : {}), ...reefDoneField(st.reef?.step ?? 0, growOn(), st.treehouse?.step ?? 0), walkOn: WALK_ON, build: BUILD_STAMP, proto: COOP_PROTO };
   }
 
   // Re-publish the room profile (a cat or accessory changed while a room is

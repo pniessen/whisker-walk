@@ -65,4 +65,19 @@ export const LINES = Object.freeze({
   // The Fairground's juggler job (src/jobs/places/fair.js)
   'fair.job.juggler.premise': "The juggler's pins flew everywhere, and the show starts soon.",
   'fair.job.juggler.finish': 'The show goes on, and the crowd cheers for you!',
+  // The Rooftops' job (src/jobs/places/roofs.js). No clan or series word.
+  'roofs.job.pigeon.premise': 'The youngest pigeon got lost on the clock tower and cannot fly home.',
+  'roofs.job.pigeon.finish': 'Home to the loft! The pigeons coo a thank-you.',
+  // The Seaside's job (src/jobs/places/seaside.js). No clan or series word.
+  'seaside.job.flag.premise': 'A gull stole the flag off a sand castle, and the little boy is sad.',
+  'seaside.job.flag.finish': 'The castle has its flag again. Best castle on the beach!',
+  // The Old House's job (src/jobs/places/house.js). Mochi is a name, no clan or series word.
+  'house.job.toymouse.premise': 'Mochi lost her toy mouse, and she will not nap without it.',
+  'house.job.toymouse.finish': 'Mochi curls up with her mouse and falls asleep.',
+  // Lighthouse Point's job (src/jobs/places/lighthouse.js). No clan or series word.
+  'lighthouse.job.glasses.premise': 'The keeper lost her glasses, and a crab is carrying them off!',
+  'lighthouse.job.glasses.finish': 'The keeper can see again, and Biscuit purrs.',
+  // The Treehouse Village's job (src/jobs/places/treehouse.js). No clan or series word.
+  'treehouse.job.kite.premise': "The children's kite is stuck high in the treetops.",
+  'treehouse.job.kite.finish': 'The kite flies again! The children wave to you.',
 });

@@ -162,7 +162,7 @@ const BUILDERS = {
     for (const x of [-0.06, 0.06]) part(g, boxGeo(0.005, 0.005, 0.09), 0x2b2b33, { at: [x, 0, -0.035] }); // arms, from the outer rims back
   },
   kite(g) {
-    g.scale.setScalar(1.4);
+    g.scale.setScalar(1.9); // big: it is seen from across a village (the Treehouse job)
     part(g, spindleGeo(0.16, 0.06, 0.006, 4), 0xff7a1a, { rot: [0, 0, Math.PI / 2] }); // diamond, tips at y +-0.08
     part(g, boxGeo(0.008, 0.16, 0.004), 0xffffff); // upright spar
     part(g, boxGeo(0.08, 0.006, 0.004), 0xffffff, { at: [0, 0.02, 0] }); // cross spar, inside the diamond

@@ -136,11 +136,13 @@ export function createLighthouseLife(ctx = {}) {
   const seed = ctx.roomSeed;
   const lowTier = tier?.name === 'low';
   let disposed = false;
+  let quiet = !!ctx.jobActive; // a place job's walk: the lamp pays nothing and the ship stays out, the pool's crab stays down, the kitten job rests (restoreErrand puts them back)
   let t = 0; // walk seconds: the sum of the dt it has been given
   let lit = false;
   let litAt = 0;
   let shipDue = null;
   let shipDone = false;
+  let quietPull = false; // the lever was pulled on a quiet (job) walk: no pay, no ship then; restoreErrand gives both back
   let lever = null;
   let arm = null;
   let roof = null;
@@ -176,10 +178,10 @@ export function createLighthouseLife(ctx = {}) {
   const tide = withLocalUuids('lighthouse-tide', () => createLighthouseTide({ scene, ground, sound, hour: ctx.hour, clock: ctx.hour === undefined || ctx.wx === 'off' ? 'off' : (ctx.clock ?? null), tide: ctx.tide ?? null, wx: wx.state, shoot: ctx.shoot ?? null, whale: ctx.whale ?? null, turtle: ctx.turtle ?? null, balloon: ctx.balloon ?? null, heron: ctx.heron ?? null, otter: ctx.otter ?? null, rabbit: ctx.rabbit ?? null, mend: ctx.mend ?? null, ship: ctx.ship ?? null, kite: ctx.kite ?? null, duel: ctx.duel ?? null, post: ctx.post ?? null, aurora: ctx.aurora ?? null, puffin: ctx.puffin ?? null, pup: ctx.pup ?? null, surf: ctx.surf ?? null, mist: ctx.mist ?? null, sailor: ctx.sailor ?? null, tern: ctx.tern ?? null, buoy: ctx.buoy ?? null, boat: ctx.boat ?? null, plankton: ctx.plankton ?? null, dog: ctx.dog ?? null, geese: ctx.geese ?? null, gullchip: ctx.gullchip ?? null, fish: ctx.fish ?? null, trail: ctx.trail ?? null, drops: ctx.drops ?? null, climber: ctx.climber ?? null, cluster: ctx.cluster ?? null, paper: ctx.paper ?? null, web: ctx.web ?? null, duck: ctx.duck ?? null, hog: ctx.hog ?? null, owl: ctx.owl ?? null, snail: ctx.snail ?? null, dragon: ctx.dragon ?? null, robin: ctx.robin ?? null, frog: ctx.frog ?? null, lady: ctx.lady ?? null, feed: ctx.feed ?? null, shells: ctx.shells ?? null, prints: ctx.prints ?? null, swallows: ctx.swallows ?? null, heat: ctx.heat ?? null, chicks: ctx.chicks ?? null, fledge: ctx.fledge ?? null, bottle: ctx.bottle ?? null, season: getSeason(), seed, reducedMotion: !!ctx.reducedMotion, lite: lowTier }));
   // the date's season, the dolphins and the rainbow (lighthouseseasons.js, beauty pass 12): pooled points, read-only on the weather
   const seasons = withLocalUuids('lighthouse-seasons', () => createLighthouseSeasons({ scene, ground, sound, wx: wx.state, season: getSeason(), flowers: SEASONS.spring.flowers, hour: ctx.hour, clock: ctx.hour === undefined || ctx.wx === 'off' ? 'off' : (ctx.clock ?? null), dolphins: ctx.dolphins ?? null, rainbow: ctx.rainbow ?? null, regatta: ctx.regatta ?? null, fest: ctx.fest, holidayDecor: ctx.holidayDecor, now: ctx.now, seed, reducedMotion: !!ctx.reducedMotion, lite: lowTier }));
-  const alive = withLocalUuids('lighthouse-alive', () => createLighthouseAlive({ scene, reducedMotion: !!ctx.reducedMotion, tier, sound, seed, wonder: ctx.wonder ?? null, tone: ctx.tone ?? null, night: ctx.night ?? 0, wx: wx.state, tideRef: tide.ref }));
+  const alive = withLocalUuids('lighthouse-alive', () => createLighthouseAlive({ scene, reducedMotion: !!ctx.reducedMotion, tier, sound, seed, wonder: ctx.wonder ?? null, tone: ctx.tone ?? null, night: ctx.night ?? 0, wx: wx.state, tideRef: tide.ref, crabsOff: quiet }));
   const voice = withLocalUuids('lighthouse-voice', () => createLighthouseVoice({ scene, ground, audio, sound, crit: alive.critters, reducedMotion: !!ctx.reducedMotion, lite: lowTier })); // beauty pass 9: the coast answers her voice and moves
   const looks = createFindLooks({ scene, ground, reducedMotion: !!ctx.reducedMotion });
-  const cats = createKeeperCats({ scene, ground, colliders: ctx.colliders, waters: ctx.waters, sound, log, progression, roomSeed: seed, visits: ctx.visits, reducedMotion: !!ctx.reducedMotion });
+  const cats = createKeeperCats({ jobActive: quiet, scene, ground, colliders: ctx.colliders, waters: ctx.waters, sound, log, progression, roomSeed: seed, visits: ctx.visits, reducedMotion: !!ctx.reducedMotion });
   // her own meow button (game/interactions.js doMeow tells the bus): the cave's echo answers it
   let meowed = false;
   const offMeow = bus.on('tip:did', (e) => { if (e && e.id === 'call') meowed = true; });
@@ -210,8 +212,9 @@ export function createLighthouseLife(ctx = {}) {
       lever.group.position.y = lever.gy;
     }
     if (fresh) {
-      payDue = true; // paid to the cat who is in the lamp room (update), not to whoever's paw it was
-      shipDue = at + HORN_AFTER;
+      payDue = !quiet; // paid to the cat who is in the lamp room (update), not to whoever's paw it was
+      shipDue = quiet ? null : at + HORN_AFTER;
+      if (quiet) { shipDone = true; quietPull = true; }
     } else {
       shipDone = true;
     }
@@ -291,6 +294,7 @@ export function createLighthouseLife(ctx = {}) {
       armed.pool = false; armPos.pool = { x: catPos.x, z: catPos.z };
       // the crab comes up at the pool's rim a little way round from her
       const pool = nearestPool(catPos);
+      if (quiet) return; // (a job's walk has its own crab)
       const a = Math.atan2(catPos.z - pool.z, catPos.x - pool.x) + 0.9; // a little round the rim from her, so it is seen, not trodden on
       const rx = pool.x + Math.cos(a) * (pool.r + 0.15); const rz = pool.z + Math.sin(a) * (pool.r + 0.15);
       looks.crab(rx, ground ? ground.y(rx, rz) : 0, rz, Math.atan2(catPos.x - rx, catPos.z - rz));
@@ -312,6 +316,8 @@ export function createLighthouseLife(ctx = {}) {
     promptAt: (catPos) => cats.promptAt(catPos),
     interact: () => cats.interact(),
     get cats() { return cats; },
+    // The job did not start after all (or its walk was picked up again already done): everything the job quieted is back.
+    ...(ctx.jobActive ? { restoreErrand() { quiet = false; if (quietPull && lit) { quietPull = false; payDue = true; shipDone = false; shipDue = t + HORN_AFTER; } cats.restore(); alive.critters.setCrabs?.(true); } } : {}),
     get looks() { return looks; },
     get state() { return { lit, litAt, t, shipDone }; },
     update(dt, _t, catPos = null, camera = null, session = null) {
