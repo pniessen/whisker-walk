@@ -1796,9 +1796,11 @@ function init() {
     // would present a blank frame (a visible flash at a step-down).
     qualityAdapter.frame(session, performance.now());
     if (session && qualityAdapter.bareNow()) clampFog(session.scene, BARE.fogFar);
+    const drawAt = performance.now();
     renderFrame();
-    perfHud.frameEnd(session, performance.now());
-    perfLog?.end();
+    const doneAt = performance.now();
+    perfHud.frameEnd(session, doneAt);
+    perfLog?.end(doneAt, drawAt);
     // Mid-walk resume: note the walk every 5 s. After the draw on purpose: a
     // walk picked up again that cannot get through a frame never reaches
     // this, so it is never marked healthy, its count of failed tries stands

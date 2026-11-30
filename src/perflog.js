@@ -25,6 +25,13 @@ export function startPerfLog({ storage, renderer = null, build = '', now = () =>
   let counter = null;
   let pending = null;
   let firstWalkDone = false;
+  // Main-thread time per frame, from frame() to end(): the whole frame's work (cpu) and the part inside the draw
+  // call (draw). Read beside the frame gap: cpu near the gap means the processor holds the frame up; cpu well under
+  // it means the graphics chip does. Same 1 ms bins, same windows, same frames as the gap tally.
+  const work = createGapTally();
+  const draw = createGapTally();
+  let frameAt = -1;
+  const resetAll = () => { tally.reset(); work.reset(); draw.reset(); };
 
   const profile = () => { try { return device(); } catch { return null; } };
   const mem = () => profile()?.memoryGB ?? (typeof globalThis.navigator?.deviceMemory === 'number' ? globalThis.navigator.deviceMemory : null);
@@ -68,8 +75,10 @@ export function startPerfLog({ storage, renderer = null, build = '', now = () =>
       kind: 'walk', time: minuteStamp(now()), device: model(), build, memoryGB: mem(), place,
       rung: r.rung, tier: r.tier ?? '', medianMs: tally.percentile(0.5), p95Ms: tally.percentile(0.95),
       slowShare: tally.slowShare(), frames: tally.count, thermal: live.thermal, lowPower: live.lowPower,
+      cpuMs: work.count ? work.percentile(0.5) : null, cpuP95Ms: work.count ? work.percentile(0.95) : null,
+      drawMs: draw.count ? draw.percentile(0.5) : null,
     };
-    tally.reset();
+    resetAll();
     windowStart = nowMs;
     const info = renderer?.info;
     if (!info) { write(row); return; }
@@ -91,6 +100,7 @@ export function startPerfLog({ storage, renderer = null, build = '', now = () =>
     /** At the start of each walk frame (after the 30 fps cap's skip), with the clock and the walk (null at home). */
     frame(nowMs, session) {
       if (pending) { release(); finish(0, 0); } // the measured frame never finished: keep the row without counts
+      frameAt = -1; // a frame that threw before end() is not timed
       const prev = last;
       last = nowMs;
       if (!session) { windowStart = -1; return; }
@@ -98,7 +108,7 @@ export function startPerfLog({ storage, renderer = null, build = '', now = () =>
       const id = session.areaId ?? '';
       if (id !== place || windowStart < 0) {
         if (windowStart >= 0 && tally.count >= MIN_FRAMES) sample(nowMs, session);
-        tally.reset();
+        resetAll();
         place = typeof id === 'string' ? id : '';
         windowStart = nowMs;
         return;
@@ -107,11 +117,20 @@ export function startPerfLog({ storage, renderer = null, build = '', now = () =>
       if (prev >= 0 && dt > 0 && dt <= PAUSE_MS) tally.add(dt);
       if (nowMs - windowStart >= SAMPLE_MS) {
         if (tally.count >= MIN_FRAMES) sample(nowMs, session);
-        else { tally.reset(); windowStart = nowMs; }
+        else { resetAll(); windowStart = nowMs; }
       }
+      frameAt = nowMs;
     },
-    /** After the frame is drawn: finishes the one measured frame, if there is one. */
-    end() {
+    /**
+     * After the frame is drawn: times it (doneMs = the clock after the draw, drawMs = the clock just before it;
+     * both optional) and finishes the one measured frame, if there is one.
+     */
+    end(doneMs, drawMs) {
+      if (frameAt >= 0 && Number.isFinite(doneMs) && doneMs >= frameAt) {
+        work.add(doneMs - frameAt);
+        if (Number.isFinite(drawMs) && drawMs >= frameAt && drawMs <= doneMs) draw.add(doneMs - drawMs);
+      }
+      frameAt = -1;
       if (!pending || !counter) return;
       counter.endFrame();
       const { calls, triangles } = counter.frame;
