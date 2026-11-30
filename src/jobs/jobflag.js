@@ -41,9 +41,9 @@ export function jobsAgreed(roster, selfId, grow = false, areaId) {
 // A row only matters once its area is in JOB_PLACES. Sources:
 //   reef state.reef.step 7 (Marlo's story)   treehouse state.treehouse.step 7 (the letter story)
 //   jungle state.jungle.step 7: src/world/junglemission.js:6,16 (STEP.done)   moon state.moon.step 8: src/world/moonmission.js:6,17,29 (STEP.replied)
-//   crystal state.crystal.step 2 (chapter one): src/crystalmission.js:6,9,42 (STEP.rose)   snowville state.snowville.step 7: src/world/snowvillemission.js:6,14,22 (STEP.done)
+//   crystal state.crystal.step 7 (the whole of Lumi's story, STEP.done): src/crystalmission.js:22   snowville state.snowville.step 7: src/world/snowvillemission.js:6,14,22 (STEP.done)
 /** @type {Record<string, number>} */
-export const STORY_DONE_STEP = { reef: 7, treehouse: 7, jungle: 7, moon: 8, crystal: 2, snowville: 7 };
+export const STORY_DONE_STEP = { reef: 7, treehouse: 7, jungle: 7, moon: 8, crystal: 7, snowville: 7 };
 /** @typedef {Record<string, { step?: number } | undefined>} Save */
 export const storyDone = (/** @type {string} */ a, /** @type {Save | undefined} */ st) => !((st?.[a]?.step | 0) < STORY_DONE_STEP[a]);
 // A room has the job in a gated place only when EVERY member has told its story: each jobs device sends sd, the list of its done areas ,

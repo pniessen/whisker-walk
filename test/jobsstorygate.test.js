@@ -8,7 +8,7 @@ describe('the shared story gate', () => {
   const saveAt = (key, step) => ({ [key]: { step } });
 
   it('has the rows the later areas rely on', () => {
-    expect(STORY_DONE_STEP).toEqual({ reef: 7, treehouse: 7, jungle: 7, moon: 8, crystal: 2, snowville: 7 });
+    expect(STORY_DONE_STEP).toEqual({ reef: 7, treehouse: 7, jungle: 7, moon: 8, crystal: 7, snowville: 7 });
   });
   for (const [area, step] of rows) {
     it(`${area}: below step ${step} no job, at it a job (when the place is a job place)`, () => {
