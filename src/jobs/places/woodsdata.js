@@ -81,7 +81,7 @@ export const WARRIOR_BACK = P(41.8, -33.6); // the warrior follows the scent to 
 export const WARRIOR_BORDER = P(34.5, -43.5); // and trots over to the border, between the two posts, when the stranger has gone
 
 // ---- W3: hungry elders ------------------------------------------------------------------------------------------------------
-// Two of the camp's old cats sit up and stare south, over the clearing, toward the brambles where the Woods' own mouse lives (critterSpawns: (-9, 25) to (-4, 30)).
+// Two of the camp's old cats sit up and stare south, over the clearing, toward the brambles where the Woods' own mouse lives (the area's critter list: (-9, 25) to (-4, 30)).
 export const BRAMBLES = P(-6.5, 27.5);
 export const MOUSE_SPOTS = ps([-9, 25], [-4, 30], [-10, 31], [-3, 24]);
 export const MOUSE_START = MOUSE_SPOTS[0];
