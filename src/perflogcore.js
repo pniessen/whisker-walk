@@ -93,6 +93,7 @@ export function cleanRow(raw) {
   row.cpuP95Ms = num(raw.cpuP95Ms, 0, 1000, 1);
   row.drawMs = num(raw.drawMs, 0, 1000, 1);
   row.gpuWaitMs = num(raw.gpuWaitMs, 0, 1000, 1);
+  row.pxRatio = num(raw.pxRatio, 0.1, 8, 2);
   return row;
 }
 
@@ -123,7 +124,7 @@ export function clearRows(storage) {
 export const CSV_COLUMNS = Object.freeze([
   'time', 'kind', 'device', 'place', 'rung', 'tier', 'medianMs', 'p95Ms', 'slowShare', 'frames',
   'thermal', 'lowPower', 'draws', 'triangles', 'memoryGB', 'app', 'firstFrameS', 'firstWalkS', 'build',
-  'cpuMs', 'cpuP95Ms', 'drawMs', 'gpuWaitMs', // added last so older columns keep their places
+  'cpuMs', 'cpuP95Ms', 'drawMs', 'gpuWaitMs', 'pxRatio', // added last so older columns keep their places
 ]);
 
 export function toCsv(rows) {

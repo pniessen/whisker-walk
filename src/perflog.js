@@ -93,14 +93,16 @@ export function startPerfLog({ storage, renderer = null, build = '', now = () =>
       slowShare: tally.slowShare(), frames: tally.count, thermal: live.thermal, lowPower: live.lowPower,
       cpuMs: work.count ? work.percentile(0.5) : null, cpuP95Ms: work.count ? work.percentile(0.95) : null,
       drawMs: draw.count ? draw.percentile(0.5) : null,
+      pxRatio: renderer?.getPixelRatio?.() ?? null,
     };
     resetAll();
     windowStart = nowMs;
     const info = renderer?.info;
     if (!info) { write(row); return; }
     if (info.autoReset === false) {
-      // the Performance readout's counter is running: its last whole frame is still here; end() adds the wait
-      pending = { ...row, draws: info.render.calls, triangles: info.render.triangles };
+      // The Performance readout's counter is running. It reset the counts at this frame's start (perfhud frameStart
+      // runs first), so end() reads them after the draw, beside the wait.
+      pending = row;
       return;
     }
     // Otherwise measure this one frame, then let go again.
@@ -149,7 +151,11 @@ export function startPerfLog({ storage, renderer = null, build = '', now = () =>
       frameAt = -1;
       if (!pending) return;
       const gpuWaitMs = gpuWait();
-      if (!counter) { finish({ gpuWaitMs }); return; }
+      if (!counter) {
+        const done = renderer?.info?.render;
+        finish({ draws: done?.calls ?? null, triangles: done?.triangles ?? null, gpuWaitMs });
+        return;
+      }
       counter.endFrame();
       const { calls, triangles } = counter.frame;
       release();
