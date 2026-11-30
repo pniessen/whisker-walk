@@ -378,6 +378,19 @@ describe('a job walk has no errand of the day, and the written guide says nothin
     expect(rig.scene.children.some((o) => /^reef:errand/.test(o.name))).toBe(false);
     rig.life.dispose();
   });
+  it('a job that did not start (startJob gave null) gets the errand back: restoreErrand() builds it, the written guide mentions it, and a walk with no job has no such hook', () => {
+    const rig = reefRig(null, { jobActive: true });
+    expect(rig.life.errand.state.eligible).toBe(false);
+    expect(typeof rig.life.restoreErrand).toBe('function');
+    rig.life.restoreErrand();
+    rig.life.restoreErrand(); // once only
+    expect(rig.life.errand.quiet).toBeFalsy();
+    expect(rig.life.errand.state.eligible).toBe(true);
+    for (let i = 0; i < 60; i++) rig.frame(0.1);
+    expect(rig.life.guide.els.line.textContent).toMatch(/errand of the day/);
+    rig.life.dispose();
+    expect(reefRig(null, { jobActive: false }).life.restoreErrand).toBeUndefined();
+  });
   it('the written guide at step 7 shows no line, no chip and no arrow (the \'rest\' case has no errand to mention)', () => {
     const rig = reefRig(null, { jobActive: true });
     const g = rig.life.guide;

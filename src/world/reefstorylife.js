@@ -33,13 +33,25 @@ export function createReefStoryLife(ctx) {
   if (hooks) scene.userData.reefJob = hooks;
   house = createHousewarming({ scene, marlo, progression, log, audio, tier, reducedMotion, send: ctx.sendEvent, jobHooks: hooks });
   // a job walk has no errand (the stand-in answers every question the life and the written guide ask with "nothing waits", and `quiet` keeps the written guide silent)
-  const errand = ctx.jobActive ? { quiet: true, state: { eligible: false, done: true }, promptAt: () => null, interact: () => null, update() {}, dispose() {} } : createErrandLive({ scene, reducedMotion, progression, log, audio, roomSeed: ctx.roomSeed, visits: ctx.visits, marlo, lift: () => player?.floatY ?? 0 }); // R7: Marlo's errand of the day
+  const realErrand = () => createErrandLive({ scene, reducedMotion, progression, log, audio, roomSeed: ctx.roomSeed, visits: ctx.visits, marlo, lift: () => player?.floatY ?? 0 }); // R7: Marlo's errand of the day
+  let errand;
+  let restoreErrand = null;
+  if (ctx.jobActive) {
+    // The job did not start after all (the walk says so through restoreErrand(), once): the walk gets its errand like any other, built then.
+    let impl = { quiet: true, state: { eligible: false, done: true }, promptAt: () => null, interact: () => null, update() {}, dispose() {} };
+    errand = {
+      get quiet() { return impl.quiet; }, get state() { return impl.state; }, get props() { return impl.props ?? []; }, get plan() { return impl.plan; },
+      promptAt: (c) => impl.promptAt(c), interact: () => impl.interact(), update: (...a) => impl.update(...a), dispose: () => impl.dispose(),
+    };
+    restoreErrand = () => { if (impl.quiet) impl = realErrand(); };
+  } else errand = realErrand();
   let used = marlo; // whose prompt the action button is on now
   return {
     ...life,
     marlo,
     house,
     errand,
+    ...(restoreErrand ? { restoreErrand } : {}), // only on a job walk: the job did not start, so the errand is back
     // the action button's offers (Marlo's hello, a shell to take or to give) and a step done by anyone in the room
     promptAt(catPos) {
       const line = marlo.promptAt(catPos, player?.floatY ?? 0);

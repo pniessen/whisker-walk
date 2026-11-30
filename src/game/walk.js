@@ -2119,6 +2119,7 @@ export function createWalkLifecycle({
     setSession(session);
     // The walk's place job (src/jobs/live.js): one per walk, torn down in freeWalk. No text until its finish. A saved job the pick would not deal now (recipes changed, another day) is ignored: a fresh job.
     session.job = jobPick ? jobsMod.startJob({ session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), recipe: jobPick, saved: resume?.job && resume.job.id === jobPick.id ? resume.job : null, split: location.search.includes('split=1'), roomSeed, note }) : null;
+    if (jobPick && !session.job) areaLife.restoreErrand?.(); // the job could not start: the Reef's errand of the day is back, as on any walk with no job
     // The birthday Gathering, now that the walk's fx and HUD are here. A
     // birthday visit to a Pines she has not opened is not counted as a Pines
     // walk (endWalk), so her progress stays as it was.
