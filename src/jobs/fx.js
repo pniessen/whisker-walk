@@ -32,28 +32,36 @@ function mesh(geo, opacity) {
   return m;
 }
 
-export const SHAFT = Object.freeze({ height: 26, foot: 3.2, top: 2.0 });
-// -> { group, update(t), dispose() }: also used by place code and tests directly.
+export const SHAFT = Object.freeze({ height: 26, foot: 2.2, top: 1.4 });
+// Fainter, and fading up close (the owner, 2026-11-29: at full strength beside the cat it was a wall of light, a cue card made of light).
+// OPACITY: outer veil and core at rest (FAR: for a target very far off, scale > 1). Full strength from FADE.far metres off, FADE.nearLeft of it at FADE.near or closer.
+export const SHAFT_OPACITY = Object.freeze({ outer: 0.14, core: 0.2, farOuter: 0.22, farCore: 0.3 });
+export const SHAFT_FADE = Object.freeze({ near: 5, far: 22, nearLeft: 0.25 });
+export function shaftFade(d) {
+  if (!Number.isFinite(d)) return 1;
+  const u = Math.min(1, Math.max(0, (d - SHAFT_FADE.near) / (SHAFT_FADE.far - SHAFT_FADE.near)));
+  return SHAFT_FADE.nearLeft + (1 - SHAFT_FADE.nearLeft) * u * u * (3 - 2 * u);
+}
+// -> { group, update(t, catPos?), dispose() }: also used by place code and tests directly.
 export function buildShaft(at, { reduced = false, groundY = 0, scale = 1, boost = 1, height = SHAFT.height } = {}) {
   const group = new THREE.Group();
   group.name = 'job-shaft';
   group.userData.noMerge = true;
-  const outer = mesh(tube(12, SHAFT.foot, SHAFT.top, SHAFT.height), 0.36);
-  const core = mesh(tube(10, SHAFT.foot * 0.45, SHAFT.top * 0.4, SHAFT.height), 0.5);
+  const far = scale > 1; // a shaft for something very far off is a little brighter
+  const outerBase = Math.min(0.9, (far ? SHAFT_OPACITY.farOuter : SHAFT_OPACITY.outer) * boost), coreBase = far ? SHAFT_OPACITY.farCore : SHAFT_OPACITY.core;
+  const outer = mesh(tube(12, SHAFT.foot, SHAFT.top, SHAFT.height), outerBase);
+  const core = mesh(tube(10, SHAFT.foot * 0.45, SHAFT.top * 0.4, SHAFT.height), Math.min(1, coreBase * boost));
   group.add(outer, core);
   group.position.set(at.x, (at.y ?? groundY), at.z);
-  group.scale.set(scale, height / SHAFT.height, scale); // a short, bright shaft for something close
-  const far = scale > 1; // a shaft for something very far off is brighter
-  if (far) { outer.material.opacity = 0.5; core.material.opacity = 0.65; }
-  outer.material.opacity = Math.min(0.9, outer.material.opacity * boost);
-  const t0 = 0;
+  group.scale.set(scale, height / SHAFT.height, scale); // a short shaft for something close
   return {
     group,
-    update(t) {
+    update(t, cat) {
+      const fade = cat ? shaftFade(Math.hypot(cat.x - group.position.x, cat.z - group.position.z)) : 1;
+      outer.material.opacity = outerBase * fade;
+      core.material.opacity = Math.min(1, (coreBase + (reduced ? 0 : 0.03 * Math.sin(t * 1.7))) * boost) * fade;
       if (reduced) return;
-      const s = Math.sin(t * 0.8 + t0);
-      group.rotation.z = 0.012 * s; group.rotation.x = 0.012 * Math.cos(t * 0.6);
-      core.material.opacity = Math.min(1, ((far ? 0.65 : 0.5) + 0.06 * Math.sin(t * 1.7)) * boost);
+      group.rotation.z = 0.012 * Math.sin(t * 0.8); group.rotation.x = 0.012 * Math.cos(t * 0.6);
     },
     dispose() { free(outer); free(core); group.parent?.remove(group); },
   };
@@ -103,7 +111,7 @@ registerStepFx('shaft', {
     });
     return { list, t: 0 };
   },
-  update(f, dt) { f.t += dt; for (const s of f.list) s.update(f.t); },
+  update(f, dt, cat) { f.t += dt; for (const s of f.list) s.update(f.t, cat); },
   exit(f) { for (const s of f.list) s.dispose(); },
 });
 

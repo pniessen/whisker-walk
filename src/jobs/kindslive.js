@@ -30,7 +30,7 @@ export function registerActor(type, make) {
   if (typeof type !== 'string' || !type || typeof make !== 'function') throw new Error('registerActor(type, make): a name and a function');
   ACTORS[type] = make;
 }
-// registerStepFx(name, { enter(k, step, h) -> handle, update(handle, dt), exit(handle) }): a step effect a recipe asks for with step.fx: ['name'].
+// registerStepFx(name, { enter(k, step, h) -> handle, update(handle, dt, catPos), exit(handle) }): a step effect a recipe asks for with step.fx: ['name'].
 export function registerStepFx(name, fx) {
   if (typeof name !== 'string' || !name || !fx || typeof fx.enter !== 'function') throw new Error('registerStepFx(name, { enter, update, exit })');
   STEP_FX[name] = fx;
@@ -164,9 +164,9 @@ function startFx(k, step, h, name, secs) {
 function stopFx(k, e) {
   try { e.fx.exit?.(e.handle); } catch (err) { k.note?.('job', err); }
 }
-function updateFx(k, h, dt) {
+function updateFx(k, h, dt, c) {
   for (const e of h.fx.slice()) {
-    try { e.fx.update?.(e.handle, dt); } catch (err) { k.note?.('job', err); }
+    try { e.fx.update?.(e.handle, dt, c); } catch (err) { k.note?.('job', err); }
     e.left -= dt;
     if (e.left <= 0) { stopFx(k, e); h.fx.splice(h.fx.indexOf(e), 1); }
   }
@@ -198,7 +198,7 @@ function moverCat(k, h, c, facts, keyHit) {
 
 function baseUpdate(k, h, dt, c, facts, part) {
   for (const a of h.all) a.update?.(dt);
-  updateFx(k, h, dt);
+  updateFx(k, h, dt, c);
   for (const t of h.timers) t.t -= dt;
   if (h.timers.some((t) => t.t <= 0)) { const due = h.timers.filter((t) => t.t <= 0); h.timers = h.timers.filter((t) => t.t > 0); for (const t of due) t.fn(); }
   for (const l of h.lookers) l.lookAt?.(c);

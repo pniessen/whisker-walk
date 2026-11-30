@@ -6,7 +6,7 @@ import { makeDom, makeRig } from './helpers/joblive.js';
 
 const { startJob, registerEnding } = await import('../src/jobs/live.js');
 const { hasStepFx } = await import('../src/jobs/kindslive.js');
-const { buildShaft, buildRings, SHAFT } = await import('../src/jobs/fx.js');
+const { buildShaft, buildRings, SHAFT, SHAFT_FADE, shaftFade } = await import('../src/jobs/fx.js');
 const { TEST_RECIPES } = await import('../src/jobs/testrecipes.js');
 
 let dom, scene;
@@ -30,6 +30,25 @@ describe('shaft', () => {
     s.dispose();
     expect(scene.children).toHaveLength(0);
     expect(s.group.parent).toBe(null);
+  });
+  // The owner, 2026-11-29: the column was too strong, a wall of light beside the cat. It is faint, and fades further as the cat walks up.
+  it('is faint, fades as the cat comes near, and is back to its full (faint) strength from far off, reduced motion too', () => {
+    for (const reduced of [false, true]) {
+      const s = buildShaft({ x: 0, z: 0 }, { reduced });
+      const op = () => s.group.children.map((m) => m.material.opacity);
+      s.update(1, { x: 40, z: 0 });
+      const far = op();
+      for (const o of far) expect(o).toBeLessThanOrEqual(0.25);
+      s.update(1, { x: 2, z: 0 });
+      const near = op();
+      for (let i = 0; i < far.length; i++) { expect(near[i]).toBeLessThan(far[i] * 0.4); expect(near[i]).toBeGreaterThan(0); }
+      s.update(1, { x: 0, z: 30 });
+      expect(op()).toEqual(far);
+      s.dispose();
+    }
+    expect(shaftFade(Infinity)).toBe(1);
+    expect(shaftFade(SHAFT_FADE.far)).toBe(1);
+    expect(shaftFade(0)).toBe(SHAFT_FADE.nearLeft);
   });
   it('does not sway under reduced motion', () => {
     const s = buildShaft({ x: 0, z: 0 }, { reduced: true });
