@@ -1,0 +1,13 @@
+[
+ "src/catrole.js",
+ "src/clanhomes.js",
+ "src/colony.js",
+ "src/dencats.js",
+ "src/edition.js",
+ "src/enemies.js",
+ "src/marks.js",
+ "src/remotecats.js",
+ "src/savekeep.js",
+ "src/visits.js",
+ "src/wordset.js"
+]

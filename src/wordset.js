@@ -76,7 +76,7 @@ export function seriesAvailable() {
 
 // The tables of the set in use.
 export function words() {
-  return SETS.get(mode);
+  return /** @type {typeof off} */ (SETS.get(mode)); // 'off' is always held and mode is only ever a held id
 }
 
 // Whether the set in use carries this switch (see RULES in the header). A set

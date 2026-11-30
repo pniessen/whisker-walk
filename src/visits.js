@@ -48,7 +48,7 @@ export function prizeFor(index) {
 
 // Prize ids whose milestone visit is at or below `seen`.
 export function prizesWonBy(seen) {
-  return VISIT_PRIZES.filter((id) => prizeVisit(id) <= seen);
+  return VISIT_PRIZES.filter((id) => /** @type {number} */ (prizeVisit(id)) <= seen);
 }
 
 // The visit that first awards this prize, or null for an unknown id.

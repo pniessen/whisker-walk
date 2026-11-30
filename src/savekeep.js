@@ -6,7 +6,7 @@
 // Resolves true (kept), false (declined), or null (not asked, or not
 // possible). No DOM and no THREE here; the navigator comes in as a parameter.
 
-let asked = null;
+/** @type {Promise<boolean | null> | null} */ let asked = null;
 
 async function ask(nav) {
   const storage = nav?.storage;

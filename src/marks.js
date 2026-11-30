@@ -62,8 +62,8 @@ function cleanMark(m) {
   if (typeof kind !== 'string' || !MARK_KINDS.includes(kind)) return null;
   if (!isCoord(x) || !isCoord(z)) return null;
   if (typeof at !== 'number' || !Number.isFinite(at)) return null;
-  let cleanId = null;
-  let cleanItem = null;
+  /** @type {string | null} */ let cleanId = null;
+  /** @type {string | null} */ let cleanItem = null;
   if (kind === 'dig') {
     if (id != null) return null;
     if (item != null) return null;
@@ -93,7 +93,7 @@ export function markKey(m) {
     case 'den':
       return `${m.kind}:${m.id}:${m.at}`;
     case 'dig':
-      return `dig:${Math.round(m.x)},${Math.round(m.z)}`;
+      return `dig:${Math.round(/** @type {number} */ (m.x))},${Math.round(/** @type {number} */ (m.z))}`;
     default:
       return `${m?.kind}:${m?.id}`;
   }

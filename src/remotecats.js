@@ -114,11 +114,11 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
   // back one cached snapshot, rebuilt only when a cat joins or leaves
   // (Polish 3). A snapshot, not a live array: a holder of an older one (the
   // crossing's "who walks on with me") never sees it change underneath it.
-  let listCache = null;
+  /** @type {Array<ReturnType<typeof remotes.get>> | null} */ let listCache = null;
   // F6 (R16): the cats that have had a first state, the ones drawn (the
   // corner map's dots and the flaps they push read this). Cached like `list`,
   // rebuilt when a cat joins, leaves or is first placed.
-  let placedCache = null;
+  /** @type {Array<ReturnType<typeof remotes.get>> | null} */ let placedCache = null;
 
   // Remote profiles arrive over the network from other players' clients,
   // which may not have enforced the same validation the local client does
@@ -281,6 +281,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
 
   // update(dt, now, waters, rides): `rides` is the walk's Fairground rides
   // (src/fairlive.js seatById; NO_FAIR elsewhere), for a co-walker on a seat.
+  /** @param {{ seatById?: (id: string) => { x: number, y: number, z: number, yaw: number } | null } | null} [rides] */
   function update(dt, now, waters = null, rides = null) {
     // The cached snapshot, so a remove() mid-loop is safe and nothing is allocated.
     for (const entry of api.list) {
