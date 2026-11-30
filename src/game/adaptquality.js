@@ -76,6 +76,13 @@ export const BLOOM_FADE_MS = 1500;
 // frame is a pop a child sees; a second and a half of them thinning is not.
 export const SHADOW_FADE_MS = 1500;
 
+// TRIAL (2026-11-30, to revert or keep after one reading): inside the iPhone/iPad app only (a device profile at
+// boot), the bare rung draws at 0.5 instead of BARE's 0.75. Charlie's iPad 7 spends about 30 of its ~40 ms frame
+// waiting on the graphics side at 0.75; one Gorge walk at 0.5 says whether that cost is pixels (the wait falls to
+// about 13-15 ms, 44% of the pixels) or fixed per frame (it barely moves). The perf log's pxRatio column tells
+// the two readings apart. Browsers keep 0.75, and BARE itself is unchanged (quality.test.js pins it at 0.6 or more).
+export const BARE_APP_TRIAL_CAP = 0.5;
+
 export function createQualityAdapter({
   renderer,
   composerRig,
@@ -136,7 +143,8 @@ export function createQualityAdapter({
   // The composer is only ever set here, beside the renderer, and is built
   // from the renderer's ratio, so the two cannot drift apart while skipped.
   function applyPixelRatio(tier) {
-    const pr = Math.min(devicePixelRatio(), tier.pixelRatioCap);
+    const cap = tier.bare && deviceAtBoot ? Math.min(tier.pixelRatioCap, BARE_APP_TRIAL_CAP) : tier.pixelRatioCap;
+    const pr = Math.min(devicePixelRatio(), cap);
     if (pr === renderer.getPixelRatio()) return;
     renderer.setPixelRatio(pr);
     composerRig.setPixelRatio(renderer.getPixelRatio());

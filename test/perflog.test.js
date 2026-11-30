@@ -124,16 +124,25 @@ describe('sampler', () => {
     expect(walks[0].gpuWaitMs).toBe(31.2);
     expect(finishes).toBe(walks.length); // once per window, never every frame
     expect(summaryLines([walks[0]])[0]).toContain('graphics wait 31.2 ms');
-    expect(toCsv([walks[0]]).split('\n')[0].split(',').at(-1)).toBe('gpuWaitMs');
+    expect(toCsv([walks[0]]).split('\n')[0]).toContain('gpuWaitMs');
   });
-  it('with the Performance readout on, the row keeps its counts and still gets the wait', () => {
+  it('with the Performance readout on, the counts are read after the draw (the readout zeroes them at frame start)', () => {
     const st = memoryStorage();
     const clk = { t: 0 };
     let t = 0;
-    const log = startPerfLog({ storage: st, renderer: fakeRenderer(clk, 4.4, true), now: () => 1e12 + t, clock: () => clk.t });
-    for (let i = 0; i < 1000; i++) { t += 43.5; log.frame(t, { areaId: 'gorge', scene: {} }); log.end(t + 7.5, t + 3); }
+    const r = fakeRenderer(clk, 4.4, true);
+    r.getPixelRatio = () => 0.5;
+    const log = startPerfLog({ storage: st, renderer: r, now: () => 1e12 + t, clock: () => clk.t });
+    for (let i = 0; i < 1000; i++) {
+      t += 43.5;
+      r.info.render.calls = 0; r.info.render.triangles = 0; // the readout's beginFrame, before perfLog.frame
+      log.frame(t, { areaId: 'gorge', scene: {} });
+      r.info.render.calls = 77; r.info.render.triangles = 9000; // the draw
+      log.end(t + 7.5, t + 3);
+    }
     const w = loadRows(st).find((x) => x.kind === 'walk');
-    expect(w).toMatchObject({ draws: 77, triangles: 9000, gpuWaitMs: 4.4 });
+    expect(w).toMatchObject({ draws: 77, triangles: 9000, gpuWaitMs: 4.4, pxRatio: 0.5 });
+    expect(toCsv([w]).split('\n')[0].split(',').at(-1)).toBe('pxRatio');
   });
   it('no context (or one that throws) leaves the wait empty and still writes the row', () => {
     const st = memoryStorage();

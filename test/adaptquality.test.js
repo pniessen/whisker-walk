@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { createQualityAdapter } from '../src/game/adaptquality.js';
+import { createQualityAdapter, BARE_APP_TRIAL_CAP } from '../src/game/adaptquality.js';
 import { LADDER, BARE } from '../src/render/quality.js';
 import { MEMORY_KEY } from '../src/render/adaptive.js';
 import { readSource } from './helpers/readsrc.js';
@@ -727,12 +727,22 @@ describe('the device profile: where a device with no memory starts', () => {
 describe('the bottom rung (bare)', () => {
   const steady = (ms) => () => ms;
   const atLite = { rung: 5, steppedAt: WALL - DAY, walks: 2, waitDays: 7, retrying: false };
-  it('the measured iPad7,11 starts on it, at 0.75 pixels, with the 30 fps pacer on', () => {
+  it('the measured iPad7,11 starts on it, with the 30 fps pacer on, at the app trial\'s 0.5 pixels', () => {
     const { adapter, renderer, storage } = setup({ device: iPad7Measured });
     expect(begin(adapter)).toBe(BARE);
     expect(adapter.status).toMatchObject({ rung: 7, startRung: 7, startReason: 'device', cap30: true });
-    expect(renderer.getPixelRatio()).toBe(0.75);
+    expect(renderer.getPixelRatio()).toBe(BARE_APP_TRIAL_CAP);
     expect(stored(storage)).toMatchObject({ rung: 7, walks: 1 });
+  });
+  it('the half-pixel trial is the app\'s bare rung only: a browser on bare keeps 0.75, the app above bare keeps its tier', () => {
+    expect(BARE_APP_TRIAL_CAP).toBe(0.5);
+    const browser = setup({ memory: { rung: 7, steppedAt: WALL - DAY, walks: 2, waitDays: 7, retrying: false } });
+    expect(begin(browser.adapter)).toBe(BARE);
+    expect(browser.renderer.getPixelRatio()).toBe(0.75);
+    const appLite = setup({ device: iPad7Measured, forcedRung: 5 });
+    expect(begin(appLite.adapter)).toBe(LADDER[5]);
+    expect(appLite.renderer.getPixelRatio()).toBe(LADDER[5].pixelRatioCap);
+    expect(BARE.pixelRatioCap).toBe(0.75); // BARE itself is unchanged
   });
   it('lite frames that stay slow AND steady step down to it, remembered, with the pixels at once', () => {
     const { adapter, renderer, storage } = setup({ memory: atLite });
