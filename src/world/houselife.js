@@ -133,7 +133,7 @@ const TELEPORT = 25; // m/s: no ball rolls this fast
 const DOORS = [false, true].map((a) => [false, true].map((b) => Object.freeze({ secretOpen: a, wardrobeOpen: b })));
 
 export function createHouseLife(scene, house, {
-  reducedMotion = false, log = null, audio = null, toy = null, colliders = [], now, dusk = false, tier = null, rain = null, sun = null, fill = null, mood: moodForce = null, holidayDecor = 'auto',
+  reducedMotion = false, log = null, audio = null, toy = null, colliders = [], now, dusk = false, tier = null, rain = null, sun = null, fill = null, mood: moodForce = null, holidayDecor = 'auto', jobActive = false, jobFlags = null,
 } = /** @type {any} */ ({})) {
   const { sections, sectionMeshes, panes } = house;
   const P = house.plan ?? OLD_HOUSE_PLAN; // the plan this house was built from (house.js)
@@ -236,7 +236,9 @@ export function createHouseLife(scene, house, {
   const glowOpts = { still: reducedMotion, dusk: !!dusk, low, part: dusk ? null : part, rain: rainK, burst: 0, energy: 0, season: ST.story.seasonOf(day0), box: 0, cuckoo: 0, fireK: rhy.fire, warm: 1, mood: mood?.update(0, 0) };
   // beauty pass 5 (housealive.js): the creatures (none on a dusk walk), and the hall wall's standing for the robin's sill
   const hallS = ids.filter((id) => id.startsWith('hall-s-'));
-  const creatures = glowLive && !dusk ? ST.story.createHouseCreatures({ scene, audio, reducedMotion, low, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), lamps: P.lamps ?? NONE, rhythm: rhy, rain: rainy, mood: mood?.out, wallUp: () => hallS.reduce((m, id) => Math.min(m, sink.fraction(id)), 1) }) : null;
+  // PLACE JOBS (src/jobs/places/house.js): on a job walk the world's old dog sits out (his own lies on the rug); restoreErrand() puts him back if the job did not start or ended early. The house has no errand.
+  if (jobFlags) jobFlags.dogAway = !!jobActive;
+  const creatures = glowLive && !dusk ? ST.story.createHouseCreatures({ jobFlags, scene, audio, reducedMotion, low, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), lamps: P.lamps ?? NONE, rhythm: rhy, rain: rainy, mood: mood?.out, wallUp: () => hallS.reduce((m, id) => Math.min(m, sink.fraction(id)), 1) }) : null;
   let arriveT = -1; // s since she came in at the front door (the lamp warms, the door creaks, the clock chimes), -1 when she did not
   let ex = 0, ez = 0, eSeen = false, energy = 0; // her walking, as a smoothed 0..1 (the paws' dust and the curtains' swell)
   const guards = createLedgeGuards(colliders, floor);
@@ -397,6 +399,7 @@ export function createHouseLife(scene, house, {
       frontDoor.update(dt, catPos, partners);
     },
     guards,
+    ...(jobActive && jobFlags ? { restoreErrand() { jobFlags.dogAway = false; } } : {}), // only on a job walk
     night, // beauty pass 10: the picture page forces the star and the mouse through it
     tales, // beauty pass 9: the picture page sets the jigsaw's pieces through it
     festive, // beauty pass 11: the picture page plays the carol through it

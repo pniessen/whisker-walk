@@ -58,7 +58,7 @@ function roundTexture() {
 
 // createHouseCreatures({ scene, audio, reducedMotion, low, season, dayKey, lamps, rhythm, rain, wallUp }) -> { points, update(dt, cat, full), dispose }
 // `rhythm` is houseglow.js's live { day, lamp }; `wallUp()` is how far the hall's south wall stands (0..1; the robin's sill is on it); `lamps` is the plan's lamp list.
-export function createHouseCreatures({ scene, audio = null, reducedMotion = false, low = false, dayKey = 0, lamps = [], rhythm, rain = false, wallUp = () => 1, mood = null }) {
+export function createHouseCreatures({ scene, audio = null, reducedMotion = false, low = false, dayKey = 0, lamps = [], rhythm, rain = false, wallUp = () => 1, mood = null, jobFlags = null }) {
   const pos = [], col = [], siz = [];
   const lin = (c) => c * c * (0.35 + 0.65 * c); // an sRGB-looking colour (the way these are written) to the linear value the material wants
   const add = (r, g, b, s) => { pos.push(0, HIDE, 0); col.push(lin(r), lin(g), lin(b)); siz.push(s * K); return siz.length - 1; };
@@ -211,7 +211,9 @@ export function createHouseCreatures({ scene, audio = null, reducedMotion = fals
     const b = adds(3, 0.8, 0.62, 0.4, 0.34), head = add(0.84, 0.66, 0.44, 0.24), snout = add(0.88, 0.82, 0.74, 0.12), ear = adds(2, 0.46, 0.31, 0.19, 0.12), tail = add(0.8, 0.62, 0.4, 0.11);
     const white = adds(2, 1, 1, 0.96, 0.075), pupil = adds(2, 0.08, 0.05, 0.04, 0.04), zz = low ? -1 : adds(3, 0.8, 0.9, 1, 0.07);
     let open = 0, shut = 3 + 4 * seed(7);
+    const dogN = siz.length - b; // his points (a place job sits him out: its own old dog lies on the rug, src/jobs/places/houseacts.js)
     mk('ground', (c) => {
+      if (jobFlags?.dogAway) { hide(b, dogN); return; }
       const br = still ? 0 : 0.012 * Math.sin(T * 1.9), by = 0.17 + br;
       at(b, DX - 0.27, by, DZ); at(b + 1, DX, by + 0.02, DZ); at(b + 2, DX + 0.25, by, DZ);
       at(head, DX + 0.52, 0.13 + br * 0.5, DZ - 0.05); at(snout, DX + 0.67, 0.1, DZ - 0.07); at(ear, DX + 0.5, 0.25, DZ - 0.2); at(ear + 1, DX + 0.5, 0.25, DZ + 0.1); at(tail, DX - 0.5, 0.1, DZ + 0.12);

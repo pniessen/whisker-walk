@@ -751,7 +751,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       yarnSpots: T.yarnSpots.map((s) => ({ x: s.x, z: s.z, where: said[s.words] })), // D14
       goalTypes: HOUSE_GOAL_TYPES, // D11
       mapShapes: houseMapShapes(), // the floor plan (D12), without the wonder room and its stair until the kids' wardrobe has been opened (reveal)
-      mapVersion: 0, // the minimap repaints its floor plan when this moves (ui/minimap.js)
+      mapVersion: 0, jobFlags: { dogAway: false }, // place jobs (src/jobs/places/house.js; houselife.js sets it): the old dog sits out. The minimap repaints its floor plan when this moves (ui/minimap.js)
       mapGround: T.mapGround,
       moments: [],
       puddles: [],
@@ -807,8 +807,8 @@ function buildPlan(scene, P, { wind, gateEnds }) {
     // and the six finds, and the yarn ball kept out of the walls (step 2, Task 6): the walk's
     // log, sound and ball, and its live colliders (the bookcase's row swaps there)
     // `now` is the clock the clock strikes by (the picture page pins it; the walk passes none)
-    areaData.life = ({ scene: lifeScene, reducedMotion, log, audio, toy, dusk, now, rain, mood, sun, fill, tier, holidayDecor }) => createHouseLife(lifeScene, areaData.house, {
-      reducedMotion, log, audio, toy, dusk, now, rain, mood, sun, fill, tier, holidayDecor, colliders: areaData.colliders,
+    areaData.life = ({ scene: lifeScene, reducedMotion, log, audio, toy, dusk, now, rain, mood, sun, fill, tier, holidayDecor, jobActive }) => createHouseLife(lifeScene, areaData.house, {
+      reducedMotion, log, audio, toy, dusk, now, rain, mood, sun, fill, tier, holidayDecor, jobActive, jobFlags: areaData.jobFlags, colliders: areaData.colliders,
     });
     return areaData;
   });

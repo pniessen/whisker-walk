@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Old House job: the picture from every hand-off spot, with Mochi really leading</title>
+<!-- The REAL game in a full-page frame, started at ?place=<area> with ?jobs=1&jobdev=<job> (src/jobs/index.js: the dev recipe deals a real recipe by id), so every step can be
+     photographed as the kid sees it the moment the step before it ends: the camera behind the cat, standing where the last step ended, looking toward the new hand-off.
+       npx vite --port 5231 --strictPort
+       for J in docks-sardine docks-key docks-kitten; do node scripts/record-page.mjs --url "http://localhost:5231/tools/verify/jobs-place.html?place=docks&job=$J" --size 960x540 \
+         --out tools/verify/jobs-place-pics --shots glimpse-$J,hand-$J-0,hand-$J-1,hand-$J-2,hand-$J-3,hand-$J-4,finish-$J; done
+     (a job with four steps has no hand-<job>-4; ask only for the ones that exist). Shots run in order: the glimpse's last stop, then each step's hand-off (steps are credited
+     the way a co-walker's finished step is, job.credit: the same stamp and hand-off as a real finish), then the finish scene. -->
+<style>#g{} html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const PLACE = here.get('place') ?? 'docks';
+  const JOB = here.get('job') ?? `${PLACE}-sardine`;
+  const f = document.getElementById('g');
+  f.src = '/?jobs=1&jobdev=' + JOB;
+  // the game's own toasts (a border message, a friendly neighbour) are not the job: hidden in these pictures once the frame has loaded
+  f.addEventListener('load', () => { const st = f.contentDocument.createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; f.contentDocument.head.appendChild(st); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 40000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes(PLACE)) p.state.unlocked.areas.push(PLACE);
+    if (PLACE === 'reef') p.state.reef = { ...(p.state.reef ?? {}), step: 7, shells: 7 }; // Marlo's story is told: the Reef deals jobs
+    if (PLACE === 'house') { p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' }; p.state.kitten = { ...(p.state.kitten ?? {}), stage: 3 }; } // Mochi lives in the house: the job adopts her
+    if (PLACE === 'neighborhood') p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' }; // the guided first walk is over: the street deals jobs
+    p.setArea(PLACE);
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  const S = () => win().__ww.session;
+  const job = () => S().job;
+  let started = false;
+  async function start() {
+    if (started) return;
+    started = true;
+    button(/Explore/).click();
+    await until(() => card() || doc().getElementById('hud-job-caption'), 'the walk to start');
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+  }
+  // stand the cat where the last step ended, camera behind it, looking toward `toward`
+  function stand(at, toward) {
+    const cat = S().cat;
+    win().__ww.player.perchY = at.y ?? 0; // a roof or a perch: the cat floats at that height, as a perched cat does
+    cat.position.set(at.x, at.y ?? S().ground.y(at.x, at.z), at.z); // on the ground (the walk draws her height from it and the float) unless a roof or perch height is given
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  const sleep2 = sleep;
+  const HOUSE = { x: 0, z: 0 };
+  const mochi = () => S().kittenEnc?.group;
+  const trail = [];
+  // the cat follows Mochi the way a child does: ~2 m behind her on her own path (the game's own pacing makes her wait if it falls behind)
+  async function escort(until, ms = 90000) {
+    const end = Date.now() + ms;
+    while (!until()) {
+      if (Date.now() > end) throw new Error('timed out escorting Mochi');
+      const m = mochi().position;
+      trail.push({ x: m.x, y: m.y, z: m.z, t: Date.now() });
+      while (trail.length > 2 && Date.now() - trail[1].t > 800) trail.shift();
+      const c = trail[0];
+      const back = trail.length > 1 ? c : { x: m.x, y: m.y, z: m.z + 1.8 };
+      stand({ x: back.x, y: back.y, z: back.z }, { x: m.x, z: m.z });
+      await sleep(80);
+    }
+  }
+  const arrived = (p) => () => Math.hypot(mochi().position.x - p.x, mochi().position.z - p.z) < 0.15;
+  async function ready() {
+    await start();
+    await until(() => !doc().getElementById('hud-job-caption') && job()?.active, 'the glimpse to end');
+    await until(() => mochi(), 'Mochi');
+  }
+  const steps = () => job().recipe.steps;
+  const credit = async (i) => { job().credit({ v: 1, type: 'job-step', job: JOB, step: i }); await sleep(150); };
+  async function play(upTo) { // plays the steps before `upTo`, Mochi leading
+    const s = steps();
+    if (upTo > 0) { await escort(arrived(s[0].where)); await credit(0); }
+    if (upTo > 1) { await escort(arrived(s[1].retry && { x: -15.6, z: -13.3 })); await credit(1); }
+    if (upTo > 2) {
+      const at = s[2].itemAt; stand({ x: at.x, z: at.z }, { x: -15.6, z: -13.3 });
+      try { const m = S().carry; m.mouth.held = { id: s[2].item, kind: s[2].itemKind, job: true, label: s[2].itemKind }; m.items.hold?.(s[2].item, S().cat); } catch { /* no mouth */ }
+      await sleep(300); await credit(2);
+    }
+    if (upTo > 3) { await escort(arrived({ x: 7.9, z: 8.6 })); stand({ x: 6.3, z: 8.3 }, { x: 10.6, z: 8.2 }); await credit(3); }
+  }
+  const shots = {
+    async glimpse() {
+      await start();
+      await until(() => doc().getElementById('hud-job-caption')?.classList.contains('on'), 'the glimpse caption');
+      await sleep(2500);
+    },
+    async hand(i) {
+      await ready();
+      const s = steps();
+      await play(i);
+      const at = here.get('at') ? here.get('at').split(',').map(Number) : null;
+      const w = here.get('wait') ? Number(here.get('wait')) : 1800;
+      // where the camera stands and what it looks at, per step
+      const view = [
+        { from: { x: 0, z: 9.5 }, to: s[0].beacon.at },
+        { from: { x: -0.4, z: -5.6 }, to: { x: 0, z: -9 } },
+        { from: { x: -14.6, z: -11.6 }, to: s[2].beacon.at },
+        { from: { x: -15.8, z: -12.6 }, to: { x: -14, z: -11.5 } },
+        { from: { x: 4.3, z: 7.5 }, to: { x: 10.6, z: 8.2 } },
+      ][i];
+      const f = at ? { x: at[0], z: at[1] } : (i === 4 ? { x: 6.3, z: 8.3 } : view.from);
+      const lookAt = view.to;
+      // hand-off 0 is the spawn; the others the cat is already where the last step ended (play() put her there), so only the camera is aimed
+      if (i === 0 || at || i === 3) stand(f, lookAt);
+      else { const c = S().cat.position; const dx = lookAt.x - c.x, dz = lookAt.z - c.z; win().__ww.player.setViewYaw(Math.atan2(-dx, -dz)); }
+      await sleep(w);
+      if (i === 0 || at || i === 3) stand(f, lookAt);
+      await sleep(400);
+    },
+    async rug() { // the sneak's own picture: the cat in the hall at the retry spot, the old dog's rug ahead
+      await ready();
+      await play(3);
+      stand({ x: 2.4, z: 8.2 }, { x: 10.6, z: 8.2 });
+      await escort(arrived({ x: 7.9, z: 8.6 }), 90000).catch(() => {});
+      stand({ x: 2.4, z: 8.2 }, { x: 10.6, z: 8.2 });
+      await sleep(1800);
+    },
+    async finish() {
+      await ready();
+      await play(4);
+      await credit(4);
+      await until(() => job().done, 'the job to finish');
+      stand({ x: 5.6, z: 8.9 }, { x: 8.2, z: 8.6 });
+      await sleep(1100);
+      stand({ x: 5.6, z: 8.9 }, { x: 8.2, z: 8.6 });
+      await sleep(100);
+    },
+  };
+  window.__shot = async (name) => {
+    const m = /^(glimpse|hand|finish|rug)-[a-z-]+?(?:-(\d))?$/.exec(name);
+    if (!m) throw new Error('unknown shot ' + name);
+    if (m[1] === 'hand') await shots.hand(Number(m[2])); else await shots[m[1]]();
+    return name;
+  };
+</script>
+</body>
+</html>

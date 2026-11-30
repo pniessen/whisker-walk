@@ -188,6 +188,7 @@ function createHome(scene, spawn, ground) {
   return {
     group,
     update(dt) {
+      if (group.userData.jobHeld) return; // a place job (src/jobs/places/house.js) has adopted her: it walks and turns her, and she goes on from where her circle is when it lets go
       t += dt;
       const ang = t * 0.25;
       const px = group.position.x;

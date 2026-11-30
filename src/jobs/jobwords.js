@@ -68,4 +68,7 @@ export const LINES = Object.freeze({
   // The Rooftops' job (src/jobs/places/roofs.js). No clan or series word.
   'roofs.job.pigeon.premise': 'The youngest pigeon got lost on the clock tower and cannot fly home.',
   'roofs.job.pigeon.finish': 'Home to the loft! The pigeons coo a thank-you.',
+  // The Old House's job (src/jobs/places/house.js). Mochi is a name, no clan or series word.
+  'house.job.toymouse.premise': 'Mochi lost her toy mouse, and she will not nap without it.',
+  'house.job.toymouse.finish': 'Mochi curls up with her mouse and falls asleep.',
 });
