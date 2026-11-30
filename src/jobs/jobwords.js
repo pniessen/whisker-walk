@@ -83,4 +83,6 @@ export const LINES = Object.freeze({
   // The Greenhouse's job (src/jobs/places/greenhouse.js). No clan or series word.
   'greenhouse.job.hat.premise': 'A little bird took the gardener\'s straw hat for a nest!',
   'greenhouse.job.hat.finish': 'The gardener has her hat back. Thank you, cat!',
+  'jungle.job.chick.premise': 'A baby parrot fell from its nest, and the parrots are calling.',
+  'jungle.job.chick.finish': 'Back in the nest! The parrots sing a jungle song.',
 });
