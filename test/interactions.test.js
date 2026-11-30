@@ -648,6 +648,28 @@ describe('updateInteractions — Big Swat does not shadow other prompts', () => 
       expect(hat.prompts.at(-1)).toBe('E — put the straw hat down');
     });
 
+    it('rain never drops a place job\'s item while that job runs (no slip, no toast); the same item with no job running slips as before', () => {
+      const run = (jobActive) => {
+        const h = carryHarness();
+        h.session.carry.items.addHidden({ id: 'docks-sardine', kind: 'fish', x: 40, z: 40, label: 'sardine', job: true });
+        h.session.carry.items.placeAt('docks-sardine', 40, 40);
+        h.walkTo(40, 40.5);
+        h.press();
+        expect(h.session.carry.mouth.held?.job).toBe(true);
+        h.walkTo(60, 60);
+        h.session.weather = { isRaining: () => true };
+        h.session.job = jobActive ? { active: true } : null;
+        for (let t = 0; t < 60; t += 0.5) h.tickCarryRain(h.session, 0.5);
+        return h;
+      };
+      const on = run(true);
+      expect(on.session.carry.mouth.held?.id).toBe('docks-sardine');
+      expect(on.toasts).toEqual([]);
+      const off = run(false);
+      expect(off.session.carry.mouth.held).toBe(null);
+      expect(off.toasts.at(-1)).toContain('Slippery paws');
+    });
+
     it('holding something, with nothing else near: "E — put the stick down"', () => {
       const h = carryHarness();
       h.walkTo(5, 0.5);

@@ -1747,6 +1747,7 @@ export function createInteractions({
     const carry = s.carry;
     if (!carry?.mouth.held) return;
     if (s.perched || player.inWater || overDeck(s) || s.traversal?.busy) return;
+    if (carry.mouth.held.job && s.job?.active) return; // a place job's item stays in her mouth in the rain: no slip, no toast between a job's premise and its finish
     const raining = s.weather?.isRaining?.() === true;
     if (!tickRain(carry.mouth, dt, raining)) return;
     const released = putDownCarried(s, { kick: false });
