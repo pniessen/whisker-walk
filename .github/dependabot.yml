@@ -6,6 +6,12 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    ignore:
+      # vitest 5 hangs on the full suite (no output after 9 minutes, locally and
+      # in CI, 2026-11-30). Remove this entry once a fixed release is out and the
+      # full `npx vitest run` finishes under it.
+      - dependency-name: "vitest"
+        update-types: ["version-update:semver-major"]
     groups:
       # three, its types and three-mesh-bvh must move together. Majors and
       # minors of three can change rendering, so these PRs need the budget
