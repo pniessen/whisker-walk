@@ -83,7 +83,7 @@ export function createBadgeStrip({ root, hud, setTimer = setTimeout, clearTimer 
     return Math.max(3, Math.min(PHONE_MAX, PHONE_LINES * Math.floor((avail + 3) / 27)));
   }
 
-  // Under the goals pill when it shows, and clear of the objective and hint cards wherever they sit.
+  // Under the goals pill when it shows (or the place job's box, which stands in its place while a job runs), and clear of the objective and hint cards wherever they sit.
   function place() {
     el.style.top = '';
     const base = root.getBoundingClientRect();
@@ -99,7 +99,7 @@ export function createBadgeStrip({ root, hud, setTimer = setTimeout, clearTimer 
     // --hud-gap: the TV sheet asks for a roomier gap under the goals pill (px; 6 elsewhere).
     const gap = parseFloat((doc.defaultView?.getComputedStyle?.(el)?.getPropertyValue('--hud-gap') ?? '')) || 6;
     let top = me.top - base.top;
-    const goals = box('#hud-goals');
+    const goals = box('#hud-goals') ?? box('.hud-job');
     if (goals) top = Math.max(top, goals.b + gap);
     const others = ['#hud-objective', '#hud-hint'].map(box).filter(Boolean).sort((x, y) => x.t - y.t);
     for (const o of others) {
@@ -114,6 +114,11 @@ export function createBadgeStrip({ root, hud, setTimer = setTimeout, clearTimer 
     watcher = new win.ResizeObserver(place);
     for (const sel of ['#hud-goals', '#hud-objective', '#hud-hint']) { const o = root.querySelector(sel); if (o) watcher.observe(o); }
   }
+  // The job box arrives later (the lazy jobs chunk): watch for it, then follow its size like the goals pill's.
+  let jobEl = null;
+  const onKids = () => { const j = root.querySelector('.hud-job'); if (j && j !== jobEl) { jobEl = j; watcher?.observe(j); } place(); };
+  const kids = win && typeof win.MutationObserver === 'function' ? new win.MutationObserver(onKids) : null;
+  kids?.observe(root, { childList: true });
   const onResize = () => render();
   win?.addEventListener?.('resize', onResize);
 
@@ -152,6 +157,7 @@ export function createBadgeStrip({ root, hud, setTimer = setTimeout, clearTimer 
       for (const t of timers) clearTimer(t);
       timers = [];
       watcher?.disconnect();
+      kids?.disconnect();
       win?.removeEventListener?.('resize', onResize);
       el.remove();
     },
