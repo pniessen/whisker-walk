@@ -13,6 +13,7 @@ export const PLACE_LOADERS = Object.freeze({
   seaside: () => import('./seaside.js'),
   house: () => import('./house.js'),
   lighthouse: () => import('./lighthouse.js'),
+  treehouse: () => import('./treehouse.js'),
 });
 
 /** @type {Record<string, readonly Record<string, unknown>[]>} */
@@ -28,13 +29,17 @@ export function registerPlace(/** @type {string} */ areaId, /** @type {readonly 
 export function unregisterPlace(/** @type {string} */ areaId) { delete loaded[areaId]; }
 
 const pending = new Map();
+/** @type {typeof import("../../people/index.js").createPeopleKit | null} */ let peopleKit = null;
+/** The people factory a place with a person loaded (null when none did): the job uses it when the walk's own pack has none. */
+export const jobPeopleKit = () => peopleKit;
 // Imports the place once and registers its recipes. Resolves true when they are in, false (never throws) when the fetch failed or the place is unknown.
 // A failure is not remembered, so a later walk (back online) tries again. `loaders` is for tests.
-export function loadPlace(/** @type {string} */ areaId, /** @type {Record<string, () => Promise<{ RECIPES: readonly Record<string, unknown>[] }>>} */ loaders = PLACE_LOADERS) {
+export function loadPlace(/** @type {string} */ areaId, /** @type {Record<string, () => Promise<{ RECIPES: readonly Record<string, unknown>[], NEEDS_PEOPLE?: boolean }>>} */ loaders = PLACE_LOADERS) {
   if (Object.hasOwn(RECIPES_BY_PLACE, areaId)) return Promise.resolve(true);
   if (!Object.hasOwn(loaders, areaId)) return Promise.resolve(false);
   if (pending.has(areaId)) return pending.get(areaId);
-  const p = loaders[areaId]().then((mod) => { registerPlace(areaId, mod.RECIPES); pending.delete(areaId); return true; }, () => { pending.delete(areaId); return false; });
+  // A place whose recipes have a person (NEEDS_PEOPLE) gets the people kit here, on a job walk only (its area pack carries it only for the places that always draw people): a failed fetch is a failed place, so no job.
+  const p = loaders[areaId]().then(async (mod) => { if (mod.NEEDS_PEOPLE && !peopleKit) peopleKit = (await import('../../people/index.js')).createPeopleKit; registerPlace(areaId, mod.RECIPES); pending.delete(areaId); return true; }, () => { pending.delete(areaId); return false; });
   pending.set(areaId, p);
   return p;
 }

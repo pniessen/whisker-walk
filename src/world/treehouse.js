@@ -20,6 +20,9 @@ import { ST } from './treehousestages.js'; // the two later stages' slots (fille
 export { TREEHOUSE_NAME, TREEHOUSE_BOUNDS, TREEHOUSE_SPAWN } from './treehouseplan.js';
 
 export function build(scene) {
+  // PLACE JOBS (src/jobs/places/treehouse.js): on a job walk Nutmeg's post round sits out, the two painted kids on the swings sit out (the job's own kid stands in) and the sleepy owl is driven by the job (jobFlags.owl:
+  // yaw it faces, up 0..1 how alert it looks). The life sets them when ctx.jobActive and restoreErrand() undoes it all (the job did not start or ended early); the job's ending lets the kids back.
+  const jobFlags = { kids: false, owl: { on: false, yaw: 0, up: 0 } };
   return withLocalUuids('treehouse-build', () => {
     b.applySky(scene, P.TREE_LOOK.top, P.TREE_LOOK.horizon);
     scene.add(K.drawGround());
@@ -61,14 +64,17 @@ export function build(scene) {
       strays: false,
       goalTypes: Object.freeze(['photo', 'scenic', 'play', 'treasure']),
       // `ground` has no ceilings, and the camera keeps FLAT_GROUND (cameraGround above), so no ceiling ever pulls the camera in
+      jobFlags,
       life: (ctx) => {
         const light = createTreehouseLight(ctx);
         const nutmeg = createNutmeg({ scene: ctx.scene, progression: ctx.progression, audio: ctx.audio, reducedMotion: ctx.reducedMotion, send: ctx.sendEvent, light, tier: ctx.tier });
         const wing = ST.branches?.wing?.({ scene: ctx.scene, nutmeg, light, progression: ctx.progression, log: ctx.log, audio: ctx.audio, tier: ctx.tier, reducedMotion: ctx.reducedMotion, send: ctx.sendEvent }); // the bell, the strings of lights and the firefly supper (milestone T5)
-        const errand = ST.branches?.errand?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, progression: ctx.progression, log: ctx.log, audio: ctx.audio, roomSeed: ctx.roomSeed, visits: ctx.visits, send: ctx.sendEvent }); // Nutmeg's post round of the day (milestone T7, in the branches stage)
-        const prompts = createTreehousePrompts(nutmeg, wing, errand);
+        const makeErrand = () => ST.branches?.errand?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, progression: ctx.progression, log: ctx.log, audio: ctx.audio, roomSeed: ctx.roomSeed, visits: ctx.visits, send: ctx.sendEvent }); // Nutmeg's post round of the day (milestone T7, in the branches stage)
+        let errand = ctx.jobActive ? null : makeErrand(); // (a job walk has no post round, and so none of its words)
+        jobFlags.kids = !!ctx.jobActive;
+        const prompts = createTreehousePrompts(nutmeg, wing, { promptAt: (p) => errand?.promptAt(p) ?? null, interact: () => errand?.interact() ?? null });
         const finds = ST.branches?.finds?.life(ctx); // the six discoveries (milestone T3)
-        const critters = ST.story?.critters?.(ctx); // the songbirds, owl, fireflies, leaves, creak and chime (milestone T4)
+        const critters = ST.story?.critters?.({ ...ctx, jobFlags }); // the songbirds, owl, fireflies, leaves, creak and chime (milestone T4)
         const treeCats = ST.story?.cats?.(ctx); // the tree's own cats: a cushion, a rail, a limb and a hollow
         return {
           light,
@@ -81,7 +87,8 @@ export function build(scene) {
           // a step done by anyone in the room (a `th-` event): a round done by a partner is credited to ours, a supper begun by a partner starts ours, any other step is Nutmeg's
           credit: (ev) => errand?.credit(ev) ?? wing?.credit(ev) ?? nutmeg.credit(ev),
           update(dt, t, catPos, camera, session) { light.update(dt, t, catPos); nutmeg.update(dt, t, catPos, camera, session); wing?.update(dt, t); errand?.update(dt, t, catPos, camera, session); finds?.update(dt, t, catPos); critters?.update(dt, t, catPos, camera, session); treeCats?.update(dt, t, catPos); },
-          dispose() { treeCats?.dispose(); errand?.dispose(); critters?.dispose(); finds?.dispose(); wing?.dispose(); nutmeg.dispose(); light.dispose(); },
+          ...(ctx.jobActive ? { restoreErrand(/** @type {{ midWalk?: boolean }} */ opt) { jobFlags.kids = false; jobFlags.owl.on = false; if (!opt?.midWalk) errand ??= makeErrand() ?? null; } } : {}), // only on a job walk: the job did not start (or ended), so the village is as before (a job that ended mid-walk keeps the post round away)
+          dispose() { treeCats?.dispose(); errand?.dispose(); critters?.dispose(); finds?.dispose(); wing?.dispose(); nutmeg.dispose(); light.dispose(); jobFlags.kids = false; jobFlags.owl.on = false; },
         };
       },
     };

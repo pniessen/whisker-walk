@@ -35,7 +35,7 @@ export function planFolk({ n, post }) {
   return L;
 }
 
-/** createFolk(h) -> { draw(t, f, gates, cat), out }. h: { S, M, G, put, base: { s, m, g }, L, still, railAt, ground }; f: { dusk, rh }; cat: { x, y, z, ok } */
+/** createFolk(h) -> { draw(t, f, gates, cat), out }. h: { S, M, G, put, base: { s, m, g }, L, still, railAt, ground, jobFlags? }; f: { dusk, rh }; cat: { x, y, z, ok } */
 export function createFolk(h) {
   const { S, M, G, P: PF, put, base, L, still, railAt } = h; const FL = P.RAIL_H + 0.03; const live = { x: 0, y: 0, z: 0 };
   const pS = (i, x, y, z, r, g, b, a = 1) => put(S, base.s + i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
@@ -74,12 +74,13 @@ export function createFolk(h) {
   // ---- the kids on the swings ----
   function kids(t, f, cat) {
     const present = still ? 1 : (1 - f.rh.night) * (1 - 0.3 * f.rh.gold);
+    const away = h.jobFlags?.kids ? 0 : 1; // a place job (src/jobs/places/treehouse.js): the job's own kid stands in for these two, so the painted ones sit out (the ropes stay, empty)
     for (let k = 0; k < 2; k++) {
       const K = KIDS[k]; const i0 = L.iKid + 5 * k; const th = still ? 0.28 * (k ? -1 : 1) : (0.34 + 0.2 * Math.sin(t * 0.13 + k)) * Math.sin(TAU * t / (3.3 + 0.5 * k) + 1.9 * k); const c = Math.cos(th); const s = Math.sin(th);
       const sx = K.x; const sy = K.y - K.len * c; const sz = K.z + K.len * s;
       pS(i0, sx, K.y - K.len * 0.35 * c, K.z + K.len * 0.35 * s, 0.5, 0.36, 0.22, 0.95 * present); pS(i0 + 1, sx, K.y - K.len * 0.7 * c, K.z + K.len * 0.7 * s, 0.5, 0.36, 0.22, 0.95 * present); // the rope
-      const tint = k ? [0.75, 0.95, 0.85] : [1, 0.82, 0.9]; pF(1 + k, sx, sy + 0.36, sz + 0.05 * s, tint[0], tint[1], tint[2], present); // the kid, a painted cat tinted pink or green
-      const w = still ? 0 : waveAt(1 + k, t, dist(cat, K.x, K.z)); const sw = Math.sin(t * 10 + k) * 0.1;
+      const tint = k ? [0.75, 0.95, 0.85] : [1, 0.82, 0.9]; pF(1 + k, sx, sy + 0.36, sz + 0.05 * s, tint[0], tint[1], tint[2], present * away); // the kid, a painted cat tinted pink or green
+      const w = still || !away ? 0 : waveAt(1 + k, t, dist(cat, K.x, K.z)); const sw = Math.sin(t * 10 + k) * 0.1;
       if (w > 0.01) paw(i0 + 2, sx + (k ? 0.34 : -0.34), sy + 0.7 + 0.3 * w, sz + 0.05 * s, present * w, sw, FUR); else hidePaw(i0 + 2);
     }
   }

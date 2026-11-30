@@ -368,8 +368,8 @@ export function createTreehouseCritters(ctx) {
     }
     L.g.attributes.position.needsUpdate = true; L.g.attributes.color.needsUpdate = true;
   };
-  // the rare surprise (treehousesurprise.js): lanterns, rainbow, owl glide or a firefly heart; nothing at all under reduced motion
-  const spec = reducedMotion ? null : SU.planSurprise({ seed: ctx.roomSeed ?? 0, visits: ctx.visits ?? 0, dusk: !!ctx.dusk, raining: ctx.weather?.condition === 'rain', forced: ctx.surprise ?? null, forcedAt: ctx.surpriseAt ?? 1 });
+  // the rare surprise (treehousesurprise.js): lanterns, rainbow, owl glide or a firefly heart; nothing at all under reduced motion, nor on a job walk (the job drives the owl)
+  const spec = reducedMotion || ctx.jobActive ? null : SU.planSurprise({ seed: ctx.roomSeed ?? 0, visits: ctx.visits ?? 0, dusk: !!ctx.dusk, raining: ctx.weather?.condition === 'rain', forced: ctx.surprise ?? null, forcedAt: ctx.surpriseAt ?? 1 });
   const sur = { active: false, lifted: false, hooted: 0, anchor: { x: 0, y: 0, z: 0, rx: 1, rz: 0 }, have: false };
   const sp = {}; const cHeart = new THREE.Color(0xffc468);
   owl.rotation.order = 'YXZ';
@@ -424,7 +424,7 @@ export function createTreehouseCritters(ctx) {
     }
     F.g.attributes.position.needsUpdate = true; F.g.attributes.color.needsUpdate = true; L.g.attributes.position.needsUpdate = true; L.g.attributes.color.needsUpdate = true;
   }
-  let arrived = false; let arriveAt = -99; let stormChime = 0; let nextChime = CHIME_GAP.first; let nearUntil = 0; let wasNear = false; let chimes = 0; let steps = 0; let walked = 0; let lx = 0; let lz = 0; let have = false;
+  let jobOwl = false; let arrived = false; let arriveAt = -99; let stormChime = 0; let nextChime = CHIME_GAP.first; let nearUntil = 0; let wasNear = false; let chimes = 0; let steps = 0; let walked = 0; let lx = 0; let lz = 0; let have = false;
   return {
     rung,
     spottable,
@@ -438,6 +438,8 @@ export function createTreehouseCritters(ctx) {
       setEvents({ wx: !!sky && (sky.rk > 0.3 || sky.storm > 0.3), voice: react.fx.flare > 0.15, gold: vista.gold > 0.05, visitor: !!sky && sky.uniforms.uNt.value > 0.5 && vista.gold < 0.05, eve: !!fest?.eveOn }); // pass 10: at most two event effects at once (treehousecaps.js)
       if (!reducedMotion) draw(t);
       drawReact(t, catPos, session, camera);
+      const J = ctx.jobFlags?.owl; // a place job (src/jobs/places/treehouseacts.js) turns her and puffs her up (and she is a third bigger, to be seen from the stairs): she is asleep, then wide awake and looking
+      if (J?.on) { jobOwl = true; owl.rotation.y = J.yaw; owl.scale.set(OWL_SCALE * 1.35, OWL_SCALE * 1.35 * (1 + 0.12 * J.up + (reducedMotion ? 0 : 0.035 * Math.sin(t * 1.1))), OWL_SCALE * 1.35); } else if (jobOwl) { jobOwl = false; owl.scale.set(OWL_SCALE, OWL_SCALE, OWL_SCALE); }
       if (sky && catPos && sky.reaction.landedAt !== seenLand) { // she has just landed: a shower of leaves from the boughs over her and a soft thump (the leaves only when motion is allowed)
         seenLand = sky.reaction.landedAt;
         if (burst) { showerAt = t; sx = catPos.x; sy = catPos.y; sz = catPos.z; }
