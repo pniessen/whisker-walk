@@ -13,6 +13,7 @@ const CSS = `
 .hud-job.hidden { display: none; }
 .hud-job.tap { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
 #hud.job-on #hud-goals { display: none; }
+#hud.job-glimpse .hud-job { visibility: hidden; } /* the caption says the same words, and on a phone it would sit over the box */
 .hud-job .job-head { font-weight: 700; margin-bottom: 4px; overflow-wrap: anywhere; }
 .hud-job ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
 .hud-job li { min-width: 28px; height: 28px; line-height: 28px; text-align: center; font-size: 20px; border-radius: 8px; background: rgba(255,255,255,0.1); }
@@ -28,6 +29,12 @@ const CSS = `
     top: calc(max(16px, env(safe-area-inset-top)) + 76px); }
 }
 @media (max-width: 800px) and (max-height: 500px) { .hud-job { max-width: 220px; } }
+/* A phone (and a narrow or tablet touch screen) keeps the box small like the goals pill: the heading on ONE line with an ellipsis, then the stamp row; the box steps aside
+   while a hint bubble is up (the goals do the same). */
+html.phone .hud-job, body.touch-mode .hud-job { max-width: 220px; padding: 4px 10px; }
+html.phone .hud-job .job-head, body.touch-mode .hud-job .job-head { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-size: 13px; }
+html.phone .hud-job li, body.touch-mode .hud-job li { min-width: 24px; height: 24px; line-height: 24px; font-size: 16px; }
+@media (max-width: 900px) { body.touch-mode #hud.hinting:not(.hint-chip) .hud-job { display: none; } }
 html.tv .hud-job { font-size: 22px; max-width: 420px; }
 html.tv .hud-job li { min-width: 40px; height: 40px; line-height: 40px; font-size: 28px; }
 `;

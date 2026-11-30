@@ -52,6 +52,13 @@ afterEach(() => { if (prevDoc === undefined) delete globalThis.document; else gl
 const box = () => hud.children.find((c) => c.classList.contains('hud-job'));
 
 describe('the job box', () => {
+  it('on a phone the heading is one line with an ellipsis, the box steps aside while a hint shows, and it hides while the glimpse caption says the same words', () => {
+    createJobBox(hud);
+    const css = styles[0].text;
+    expect(css).toMatch(/html\.phone \.hud-job \.job-head[^{]*\{[^}]*white-space: nowrap[^}]*text-overflow: ellipsis/);
+    expect(css).toContain('body.touch-mode #hud.hinting:not(.hint-chip) .hud-job { display: none; }');
+    expect(css).toContain('#hud.job-glimpse .hud-job { visibility: hidden; }');
+  });
   it('sits next to the goals box, injects its style once, and starts hidden', () => {
     const jb = createJobBox(hud);
     createJobBox(hud);

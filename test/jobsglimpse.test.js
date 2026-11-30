@@ -116,6 +116,24 @@ describe('the live glimpse', () => {
     expect(cam.looked).not.toBeNull();
     expect(caption().classList.contains('on')).toBe(true);
   });
+  it('the caption and the box heading never show together: the hud is marked while the caption shows, and unmarked after', () => {
+    const g = make();
+    expect(hud.classList.contains('job-glimpse')).toBe(true);
+    g.update(3.5);
+    expect(hud.classList.contains('job-glimpse')).toBe(false);
+    const g2 = make();
+    g2.dispose();
+    expect(hud.classList.contains('job-glimpse')).toBe(false);
+  });
+  it('with caption: false (the Ready card already showed the premise) there is no caption and no mark, but the camera and the hold are the same', () => {
+    const g = make({ caption: false });
+    expect(caption()).toBeUndefined();
+    expect(hud.classList.contains('job-glimpse')).toBe(false);
+    expect(session.glimpseHold).toBe(true);
+    g.update(1.5);
+    expect(cam.position.x).toBeCloseTo(10, 5);
+    g.dispose();
+  });
   it('ends at the last stop after 3 s, fires onDone once, and clears everything', () => {
     const g = make();
     g.update(2.7);

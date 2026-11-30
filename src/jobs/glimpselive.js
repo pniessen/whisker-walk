@@ -26,7 +26,7 @@ html.tv #hud-job-caption { font-size: 30px; max-width: 800px; }
 
 const FALLBACK_REACH = 6; // metres ahead of the camera for the starting look target
 
-export function createGlimpseLive({ camera, hudRoot, premise, stops, reduced = false, session = null, onDone = null } = {}) {
+export function createGlimpseLive({ camera, hudRoot, premise, caption: wantCaption = true, stops, reduced = false, session = null, onDone = null } = {}) {
   const doc = hudRoot?.ownerDocument ?? globalThis.document;
   let finished = false;
   let alive = true;
@@ -43,13 +43,15 @@ export function createGlimpseLive({ camera, hudRoot, premise, stops, reduced = f
   const total = reduced ? 2.0 : 3.0;
 
   let caption = null;
-  if (hudRoot && premise) {
+  // (no caption when the Ready card already showed the premise: it would sit behind that card, and say it a second time)
+  if (hudRoot && premise && wantCaption) {
     ensureJobStyle(hudRoot, CSS);
     caption = doc.createElement('div');
     caption.id = 'hud-job-caption';
     caption.className = reduced ? 'reduced' : '';
     caption.textContent = premise;
     hudRoot.appendChild(caption);
+    hudRoot.classList?.add('job-glimpse'); // the job box's own heading is the same words: it waits while the caption shows
     if (reduced) caption.classList.add('on');
     else { void caption.offsetWidth; caption.classList.add('on'); } // flush style first so the fade-in runs
   }
@@ -78,6 +80,7 @@ export function createGlimpseLive({ camera, hudRoot, premise, stops, reduced = f
     attached = false;
     caption?.remove();
     caption = null;
+    hudRoot?.classList?.remove('job-glimpse');
     if (session) session.glimpseHold = false;
   }
   function finish() {
