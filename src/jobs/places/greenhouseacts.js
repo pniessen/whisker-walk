@@ -12,7 +12,7 @@ import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCritter, litMaterial } from '../tools.js';
 import { bake, boxTris, freeProp } from './docksprops.js';
 import {
-  ROOF, GARDENER_FROM, GARDENER_WAIT, GARDENER_END, HALL_POINT, GARDENER_SPEED, LEAD_FAR, LEAD_NEAR, BIRD_PATH, BIRD_SCALE, HAT_SCALE, HAT_AT, heightAt,
+  ROOF, GARDENER_FROM, GARDENER_WAIT, GARDENER_END, GARDENER_DOOR, GARDENER_VIA, GARDENER_BACK, HALL_POINT, GARDENER_SPEED, LEAD_FAR, LEAD_NEAR, BIRD_PATH, BIRD_SCALE, HAT_SCALE, HAT_AT, heightAt,
 } from './greenhousedata.js';
 
 const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
@@ -35,7 +35,7 @@ function makeGardener(actorCtx, opts, k) {
   const at = opts.at ?? GARDENER_FROM;
   root.position.set(at.x, gy(at.x, at.z), at.z);
   const reduced = !!actorCtx?.reducedMotion;
-  const s = { dest: null, speed: GARDENER_SPEED, lead: false, paused: false, point: null, face: { x: 0, z: -1 }, arm: 0, waveT: 0, walking: false, hat: false, t: 0, disposed: false };
+  const s = { queue: [], final: null, dest: null, speed: GARDENER_SPEED, lead: false, paused: false, point: null, face: { x: 0, z: -1 }, arm: 0, waveT: 0, walking: false, hat: false, t: 0, disposed: false };
   const catAt = () => k?.session?.cat?.position ?? null;
   const turn = (x, z) => { const l = Math.hypot(x, z); if (l > 1e-6) s.face = { x: x / l, z: z / l }; };
   const actor = {
@@ -45,7 +45,7 @@ function makeGardener(actorCtx, opts, k) {
     get hat() { return s.hat; },
     lookAt(p) { if (p) turn(p.x - root.position.x, p.z - root.position.z); },
     faceTo(p) { if (!p) return; turn(p.x - root.position.x, p.z - root.position.z); if (Number.isFinite(p.y) && p.y > 1) s.point = { x: p.x, y: p.y, z: p.z }; },
-    walkTo(p, speed = GARDENER_SPEED) { s.dest = { x: p.x, z: p.z }; s.speed = speed; s.lead = !!p.lead; s.paused = false; s.point = p.point ?? null; },
+    walkTo(p, speed = GARDENER_SPEED) { s.queue = (p.via ?? []).map((v) => ({ x: v.x, z: v.z })); s.dest = s.queue.shift() ?? { x: p.x, z: p.z }; s.final = { x: p.x, z: p.z }; s.speed = speed; s.lead = !!p.lead; s.paused = false; s.point = p.point ?? null; },
     sit() { s.dest = null; },
     call() { s.waveT = 1.3; },
     act(a) { if (a === 'call' || a === 'hop' || a === 'shoo') actor.call(); },
@@ -63,7 +63,7 @@ function makeGardener(actorCtx, opts, k) {
         if (s.paused) turn(cat.x - p.x, cat.z - p.z); // she waits and looks back
         else {
           const most = s.speed * dt;
-          if (d <= most || d < 1e-6) { p.x = s.dest.x; p.z = s.dest.z; s.dest = null; } else { p.x += ((s.dest.x - p.x) / d) * most; p.z += ((s.dest.z - p.z) / d) * most; s.walking = true; turn(s.dest.x - p.x, s.dest.z - p.z); }
+          if (d <= most || d < 1e-6) { p.x = s.dest.x; p.z = s.dest.z; s.dest = s.queue.shift() ?? (s.dest === s.final ? null : s.final); } else { p.x += ((s.dest.x - p.x) / d) * most; p.z += ((s.dest.z - p.z) / d) * most; s.walking = true; turn(s.dest.x - p.x, s.dest.z - p.z); }
         }
       }
       // her arm: up toward what she points at (the roof, the hall), or waving toward the cat; down otherwise (and while she waits for the cat, to look back)
@@ -180,8 +180,8 @@ function makeBird(actorCtx, opts, k) {
 
 // ---- the choreography, step by step (the step effect 'green-moves') -----------------------------------------------------
 // 0: the gardener walks out toward the shed with her arm up at the roof, waiting for the cat; the bird chirps in the hat on the roof.
-// 1: the climb: the bird chirps and looks down at the cat.   2: the mover flies the bird (the follow mover drives it); the gardener walks back to the court and points at the hall.
-// 3: the bird has let the hat fall by the fern island; the gardener waits in the court, waving. A resumed walk starts at any step: everything is put where that step needs it.
+// 1: the climb: the bird chirps and looks down at the cat.   2: the mover flies the bird (the follow mover drives it); the gardener walks to the hall's south door and points at it.
+// 3: the bird has let the hat fall by the fern island; the gardener waits at the Palm House's south door, in view, waving; once the hat is in the cat's mouth she leads the way back to the court. A resumed walk starts at any step: everything is put where that step needs it.
 const CHIRP_EVERY = 3.2, WAVE_EVERY = 3;
 function enterMoves(k, step, h) {
   const g = castOf(k, 'gardener'), b = castOf(k, 'bird');
@@ -190,8 +190,8 @@ function enterMoves(k, step, h) {
   const settle = (a, q) => { if (a && dist2(a.group.position, q) > 3) a.placeAt(q); }; // (a resumed walk starts a step with everyone elsewhere: put them there; in a normal run they are there already)
   if (i === 0) g?.walkTo({ ...GARDENER_WAIT, lead: true, point: ROOF }, GARDENER_SPEED);
   if (i === 1) { settle(g, GARDENER_WAIT); g?.faceTo(ROOF); }
-  if (i === 2) { settle(g, GARDENER_WAIT); g?.walkTo({ x: GARDENER_END.x, z: GARDENER_END.z, point: HALL_POINT }, GARDENER_SPEED); }
-  if (i === 3) { settle(g, GARDENER_END); g?.placeAt(g.group.position); settle(b, BIRD_PATH[BIRD_PATH.length - 1]); b?.dropHat(HAT_AT); b?.lookAt(GARDENER_END); }
+  if (i === 2) { settle(g, GARDENER_WAIT); g?.walkTo({ x: GARDENER_DOOR.x, z: GARDENER_DOOR.z, via: GARDENER_VIA, point: HALL_POINT }, GARDENER_SPEED); }
+  if (i === 3) { settle(g, GARDENER_DOOR); g?.placeAt(g.group.position); settle(b, BIRD_PATH[BIRD_PATH.length - 1]); b?.dropHat(HAT_AT); b?.lookAt(GARDENER_END); }
   return f;
 }
 function updateMoves(f, dt) {
@@ -199,6 +199,7 @@ function updateMoves(f, dt) {
   f.chirp -= dt; f.wave -= dt; f.every -= dt;
   if (h.i <= 1 && b && f.chirp <= 0) { b.call(); f.chirp = CHIRP_EVERY; }
   if (h.i <= 1 && b) b.lookAt(k.session.cat.position);
+  if (h.i === 3 && g && !f.led && k.session?.carry?.mouth?.held?.id === h.itemId) { f.led = true; g.walkTo({ x: GARDENER_END.x, z: GARDENER_END.z, via: GARDENER_BACK, lead: true }, GARDENER_SPEED); } // the hat is in her mouth: she walks back to the court ahead of the cat, waiting when it falls behind
   if (h.i === 3 && g && f.wave <= 0) { g.call(); f.wave = WAVE_EVERY; }
   if (h.i === 3 && g) g.lookAt(k.session.cat.position);
   if (h.i === 2 && b && f.every <= 0 && b.hasHat) { f.every = 0.45; k.sparkle.show(`step${h.i}`, { x: b.group.position.x, y: b.group.position.y + 0.55, z: b.group.position.z }); } // a twinkle on the hat the bird carries

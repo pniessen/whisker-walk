@@ -87,10 +87,10 @@
       }
       // where the last step ended, and what the step shows: [cat x, z, y?], [look x, z], ms to wait (the gardener and the bird walk and fly to their places)
       const SPOTS = [
-        { at: { x: 0, z: 30 }, toward: { x: 13, z: 23 }, wait: 3600 }, // the court: the hatless gardener sets off for the shed, her arm up at its roof
+        { at: { x: 0, z: 30 }, toward: { x: 20, z: 21 }, wait: 3600 }, // the court: the hatless gardener sets off for the shed, her arm up at its roof
         { at: { x: 24.6, z: 23.6 }, toward: { x: 30, z: 17 }, wait: 900 }, // on the lawn by her: the bird in the hat on the roof, the stair of pots
         { at: { x: 29.1, z: 17.4, y: 2.4 }, toward: { x: 21, z: 14 }, wait: Number(here.get('wait2') ?? 1700) }, // up on the roof: the bird takes off with the hat
-        { at: { x: 0, z: -4.2 }, toward: here.get('south') ? { x: 4.6, z: 21 } : { x: 0, z: -8 }, wait: 1800 }, // the island: the hat has fallen, the gardener waves far down the hall's axis (?south=1 turns her to face the door)
+        { at: { x: 0, z: -6.5 }, toward: { x: 1.2, z: 1.8 }, wait: 2500 }, // the island: the hat has fallen, the gardener waves far down the hall's axis (?south=1 turns her to face the door)
       ];
       const sp = SPOTS[i];
       stand(sp.at, sp.toward);

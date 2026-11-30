@@ -118,7 +118,7 @@ describe('the Greenhouse job: where things are', () => {
     expect(D.BIRD_PATH[5].y).toBeLessThan(palm[2]);
   });
   it('every where, retry, item and walking point is open ground the cat reaches on foot from the spawn', () => {
-    const ground = [D.LISTEN_WHERE, D.ROOF_RETRY, D.FOLLOW_RETRY, D.HAT_AT, D.GARDENER_END, D.GARDENER_FROM, D.GARDENER_WAIT];
+    const ground = [D.LISTEN_WHERE, D.ROOF_RETRY, D.FOLLOW_RETRY, D.HAT_AT, D.GARDENER_END, D.GARDENER_FROM, D.GARDENER_WAIT, D.GARDENER_DOOR];
     for (const p of ground) { expect(walk.walkable(p.x, p.z), JSON.stringify(p)).toBe(true); expect(walk.reachable(p.x, p.z, 0.6), JSON.stringify(p)).toBe(true); }
     expect(walk.reachable(D.FOLLOW_WHERE.x, D.FOLLOW_WHERE.z, D.FOLLOW_WHERE.r)).toBe(true); // the island's ring is solid: she stands within r of it
     for (const p of [D.ROOF_RETRY, D.FOLLOW_RETRY, D.HAT_AT, D.GARDENER_END]) {
@@ -136,7 +136,7 @@ describe('the Greenhouse job: where things are', () => {
     expect(walk.hopsTo(barrel, plan.GREENHOUSE_PERCHES, BASE_CLIMB_BUDGET)).toBeLessThanOrEqual(2);
   });
   it('the gardener\'s two walks run on open lawn and path (no wall, no pond, no hedge in the way), and the bird\'s perches are all near ground the cat can stand on', () => {
-    const legs = [[D.GARDENER_FROM, D.GARDENER_WAIT], [D.GARDENER_WAIT, D.GARDENER_END]];
+    const legs = [[D.GARDENER_FROM, D.GARDENER_WAIT], [D.GARDENER_WAIT, D.GARDENER_VIA[0]], [D.GARDENER_VIA[0], D.GARDENER_VIA[1]], [D.GARDENER_VIA[1], D.GARDENER_DOOR], [D.GARDENER_DOOR, D.GARDENER_BACK[0]], [D.GARDENER_BACK[0], D.GARDENER_END]];
     for (const [a, b] of legs) {
       const n = Math.ceil(near(a, b) / 0.5);
       for (let i = 0; i <= n; i++) { const x = a.x + ((b.x - a.x) * i) / n, z = a.z + ((b.z - a.z) * i) / n; expect(walk.walkable(x, z), `${x.toFixed(1)}, ${z.toFixed(1)}`).toBe(true); }
@@ -275,6 +275,30 @@ describe('the Greenhouse job: the gardener', () => {
     expect(restored).toBe(0);
     r.frames(60);
     expect(restored).toBe(1);
+  });
+});
+
+describe('the Greenhouse job: the gardener at the door', () => {
+  it('her door spot is in view of the hat: through the south door gap, within 12 m, and she waits there (not in the court) for the carry step', () => {
+    const door = plan.PALM_DOORS.find((d) => d.side === 'south');
+    const a = D.HAT_AT, b = D.GARDENER_DOOR, t = (door.z - a.z) / (b.z - a.z);
+    expect(Math.abs(a.x + (b.x - a.x) * t - door.x)).toBeLessThan(1.5);
+    expect(near(a, b)).toBeLessThan(12);
+    expect(near(b, door)).toBeLessThan(4);
+  });
+  it('on the carry step she waves at the door, then leads the way back to the court once the hat is in the cat\'s mouth, waiting when it falls behind', () => {
+    const r = rig();
+    r.frames(2);
+    for (let i = 0; i < 3; i++) { r.job.credit({ job: JOB.id, step: i }); r.frames(2); }
+    r.at(D.HAT_AT.x, 0, D.HAT_AT.z + 1);
+    r.frames(20);
+    expect(near(flags.gardener, D.GARDENER_DOOR)).toBeLessThan(0.5);
+    r.session.carry.mouth.held = { id: 'green-hat' };
+    r.frames(30); // she sets off ahead, the cat standing still: she stops within a few metres
+    const p = { x: flags.gardener.x, z: flags.gardener.z };
+    expect(near(p, D.GARDENER_DOOR)).toBeGreaterThan(1);
+    for (let i = 0; i < 400; i++) { r.at(flags.gardener.x, 0, flags.gardener.z + 3); r.frame(0.1); } // the cat keeps three metres behind
+    expect(near(flags.gardener, D.GARDENER_END)).toBeLessThan(2);
   });
 });
 

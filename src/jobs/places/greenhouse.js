@@ -12,7 +12,7 @@ import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
 import { registerGreenhouseActs } from './greenhouseacts.js';
 import {
-  ROOF, ROOF_WHERE, ROOF_RETRY, STAIRS, LISTEN_WHERE, GARDENER_FROM, GARDENER_END, BIRD_PATH, BIRD_HOME, BIRD_SPEED, FOLLOW_WHERE, FOLLOW_RETRY, HAT_AT, GLIMPSE,
+  ROOF, ROOF_WHERE, ROOF_RETRY, STAIRS, LISTEN_WHERE, GARDENER_FROM, GARDENER_DOOR, GARDENER_END, BIRD_PATH, BIRD_HOME, BIRD_SPEED, FOLLOW_WHERE, FOLLOW_RETRY, HAT_AT, GLIMPSE,
 } from './greenhousedata.js';
 
 registerJobText({
@@ -53,15 +53,15 @@ const JOB = Object.freeze({
       kind: 'follow', where: { ...FOLLOW_WHERE }, retry: at2(FOLLOW_RETRY),
       mover: { type: 'follow', path: BIRD_PATH.map((p) => (p.stop ? { x: p.x, z: p.z, stop: p.stop } : at2(p))), hides: [], wake: 4.5, lag: 9, speed: BIRD_SPEED, actor: { who: 'bird' } },
       handoff: { sight: 'The bird jumps up with the hat in its claws, flaps off the roof and perches on the potting bench, chirping back at her', at: { x: BIRD_HOME.x, y: ROOF.y + 0.5, z: BIRD_HOME.z }, sound: 'squeak', actor: { who: 'bird', act: 'call' } },
-      beacon: { sight: 'twinkles on the hat the bird carries, from the bench to the hedge to the Palm House door and a palm; it waits and chirps whenever she falls behind, while the gardener walks back to the court', at: at2(BIRD_PATH[1]) },
+      beacon: { sight: 'twinkles on the hat the bird carries, from the bench to the hedge to the Palm House door and a palm; it waits and chirps whenever she falls behind, while the gardener walks to the hall door', at: at2(BIRD_PATH[1]) },
       notice: { x: BIRD_END.x, y: 0.8, z: BIRD_END.z }, state: 'the bird has led her to the fern island and let go of the hat', stamp: '🐦',
       kidSays: 'The bird flies off with the hat and waits for me at every stop. I follow it into the big glass house!',
       fx: ['green-moves', 'clearzone'],
     },
-    { // 4. the hat has fallen by the fern island; the gardener waits in the court in a straight line from the hall's south door and waves
+    { // 4. the hat has fallen by the fern island; the gardener waits at the hall's south door, in view, and waves; she leads the way back to the court
       kind: 'carry', item: 'green-hat', itemKind: 'hat', itemAt: at2(HAT_AT), autoDrop: true, where: { x: GARDENER_END.x, z: GARDENER_END.z, r: GARDENER_END.r },
       handoff: { sight: 'The bird lets go of the hat beside the fern island and chirps; the straw hat lies there, twinkling', at: at2(BIRD_END), sound: 'squeak', actor: { who: 'bird', act: 'call' } },
-      beacon: { sight: 'the gardener far down the hall\'s long axis in the court, waving both arms, pale rings spreading from her, calling', at: at2(GARDENER_END), sound: 'call', actor: { who: 'gardener', act: 'call' } },
+      beacon: { sight: 'the gardener at the hall\'s south door in plain view of the island, waving both arms, pale rings spreading from her, calling; once she has the hat she walks back to the court ahead of her', at: at2(GARDENER_DOOR), sound: 'call', actor: { who: 'gardener', act: 'call' } },
       notice: { x: HAT_AT.x, y: 0.4, z: HAT_AT.z }, state: 'the hat is at the gardener\'s feet', stamp: '👒',
       kidSays: 'There is the hat! The gardener is waving from the court, so I carry it to her.',
       fx: ['callring', 'green-moves', 'clearzone'],
