@@ -383,7 +383,30 @@ describe('the Seaside job: the boy', () => {
     same(kid().position, D.KID_RUN);
     for (const i of [0, 1]) { r.job.credit({ job: JOB.id, step: i }); r.frames(2); }
     r.frames(300);
-    same(kid().position, D.KID_KNEEL);
+    same(kid().position, D.KID_WAVE); // on the hunt he runs up to the pier's landward end, to be in sight when it ends
+    r.job.dispose();
+  });
+  it('on the last step he waves at the pier end until she has the flag, then trots to his castle ahead of her, waiting when she falls back', () => {
+    const r = rig();
+    r.frames(2);
+    for (const i of [0, 1, 2]) { r.job.credit({ job: JOB.id, step: i }); r.frames(2); }
+    const kid = () => scene.children.find((o) => o.name === 'person-actor');
+    r.at(30, 0, -10);
+    r.frames(200);
+    same(kid().position, D.KID_WAVE);
+    expect(Math.hypot(D.KID_WAVE.x - 30, D.KID_WAVE.z + 10), 'in frame from where the hunt ends').toBeLessThan(13);
+    r.frames(20);
+    same(kid().position, D.KID_WAVE); // she has not the flag: he stays and waves
+    r.session.carry.mouth.held = { id: 'seaside-flag' };
+    r.at(D.KID_WAVE.x + 1, 0, D.KID_WAVE.z + 1); // close behind him
+    r.frames(40);
+    const mid = kid().position.clone();
+    expect(Math.hypot(mid.x - D.KID_WAVE.x, mid.z - D.KID_WAVE.z)).toBeGreaterThan(2); // he is off to the castle
+    r.at(mid.x + 12, 0, mid.z - 12); // she falls far back
+    r.frames(30);
+    expect(Math.hypot(kid().position.x - mid.x, kid().position.z - mid.z)).toBeLessThan(0.5); // he waits
+    for (let i = 0; i < 300; i++) { r.at(kid().position.x + 2, 0, kid().position.z - 2); r.frame(0.1); }
+    expect(Math.hypot(kid().position.x - D.KID_KNEEL.x, kid().position.z - D.KID_KNEEL.z)).toBeLessThan(1);
     r.job.dispose();
   });
 });
@@ -475,6 +498,22 @@ describe('the Seaside job: the beach\'s own boy, gull and gull-heist sit out on 
     life.restoreErrand();
     expect(hiddenGull(life, 'post-1')).toBe(false);
     life.dispose();
+  });
+  it('the world\'s villager on the pier (32, -10) is out of sight on a job walk, and comes back with restoreErrand() and with the job\'s finish, not touched without a job', () => {
+    const mk = () => ({ list: [{ type: 'villager', def: { x: 32, z: -10 }, hidden: false, group: { visible: true } }, { type: 'villager', def: { x: 18, z: 16 }, hidden: false, group: { visible: true } }] });
+    let a = build(new THREE.Scene()), cr = mk();
+    lifeOf(a, false, { critters: cr });
+    expect(cr.list.map((c) => c.hidden)).toEqual([false, false]);
+    for (const how of ['restoreErrand', 'finish']) {
+      a = build(new THREE.Scene()); cr = mk();
+      const life = lifeOf(a, true, { critters: cr });
+      expect(cr.list.map((c) => c.hidden), how).toEqual([true, false]); // only the pier's one
+      expect(cr.list[0].group.visible).toBe(false);
+      if (how === 'finish') a.jobFlags.restoreFolk(); else life.restoreErrand();
+      expect(cr.list.map((c) => c.hidden), how).toEqual([false, false]);
+      expect(cr.list[0].group.visible).toBe(true);
+      life.dispose();
+    }
   });
   it('without the people factory (the picture pages) the life still builds on a job walk and restores', () => {
     const a = build(new THREE.Scene());

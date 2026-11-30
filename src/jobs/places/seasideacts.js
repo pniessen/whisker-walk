@@ -13,7 +13,7 @@ import { buildItemMesh } from '../itemmeshes.js';
 import { buildRings } from '../fx.js';
 import { THREE, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp, buildCrateStack } from './docksprops.js';
-import { DECK, DECK_Y, CASTLE, KID_KNEEL, STACK, STACK_YAW, STACK_COLLIDERS } from './seasidedata.js';
+import { DECK, DECK_Y, CASTLE, KID_KNEEL, KID_WAVE, STACK, STACK_YAW, STACK_COLLIDERS } from './seasidedata.js';
 
 const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the cat, critter and person models face -z
 const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
@@ -25,6 +25,7 @@ const itemOf = (k, id) => k.session?.carry?.items?.list?.find?.((it) => it.id ==
 const unlit = (root) => root.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
 
 const GULL_SCALE = 2; // about a metre long: it must read from across the beach
+const KID_RUN_SPEED = 2.8, KID_TROT = 2.4, KID_WAIT = 6, KID_WAVE_EVERY = 2.6;
 const TURN = 6, HOP_SECONDS = 0.55, FLY_SPEED = 4.2, FLY_RISE = 2.4, FLY_SECONDS = 3.2;
 // What the last hunt left behind: where the gull was when she caught it (null on a resumed walk: the flag lies at the first bolt-hole).
 const LAST = { gull: null };
@@ -37,6 +38,9 @@ function lit(parts) {
   return m;
 }
 // Faces -z, stands on y = 0. -> { root, head, wings: [right, left] pivots, flag } (the flag, when the gull has it, is a child of the head).
+/** @type {[number, number, number]} */ const HEAD_AT = [0, 0.3, -0.17]; // the neck, in the gull's own frame
+/** @type {[number, number]} */ const SHOULDER = [0.27, 0.02]; // a wing's joint: height and z (its x is SHOULDER_X either side)
+const SHOULDER_X = 0.085;
 function buildGullBody(withFlag) {
   const root = new THREE.Group();
   root.add(lit([
@@ -49,7 +53,7 @@ function buildGullBody(withFlag) {
     ]),
   ]));
   const head = new THREE.Group();
-  head.position.set(0, 0.3, -0.17);
+  head.position.set(...HEAD_AT);
   head.add(lit([
     { tris: prismTris(6, 0.056, 0.11), color: WHITE, at: [0, 0.04, -0.03] },
     { tris: boxTris(0.032, 0.028, 0.11), color: YELLOW, at: [0, 0.03, -0.14] },
@@ -67,7 +71,7 @@ function buildGullBody(withFlag) {
   root.add(head);
   const wings = [1, -1].map((s) => {
     const pivot = new THREE.Group();
-    pivot.position.set(s * 0.085, 0.27, 0.02);
+    pivot.position.set(s * SHOULDER_X, SHOULDER[0], SHOULDER[1]);
     const w = lit([
       { tris: boxTris(0.5, 0.012, 0.24), color: GREY, at: [s * 0.25, 0, 0.02] },
       { tris: boxTris(0.12, 0.012, 0.2), color: TIP, at: [s * 0.56, 0, 0.04] },
@@ -231,6 +235,12 @@ const chase = {
   },
 };
 
+// The boy runs from wherever he stands to the pier's landward end while she hunts, so he is in sight when it ends.
+const boyRuns = {
+  enter(k) { k.cast?.actors?.get('kid')?.walkTo?.(KID_WAVE, KID_RUN_SPEED); return {}; },
+  exit() {},
+};
+
 // The flag falls where the gull was caught, and the gull flies off, unharmed. Until it is picked up the sparkle marks it; once it is in her mouth the sparkle goes to the boy.
 const drop = {
   enter(k, step, h) {
@@ -239,7 +249,9 @@ const drop = {
     const cat = k.session.cat.position;
     if (cast) { cast.group.visible = true; cast.group.position.set(at.x, floorAt(k, at.x, at.z), at.z); cast.dropFlag(); cast.flyAway({ x: cat.x, z: cat.z }); }
     k.cues?.play('gull', at, { loop: false });
-    return { k, step, h, at, placed: false, carried: false, t: 0, base: null };
+    const kid = k.cast?.actors?.get('kid') ?? null;
+    kid?.walkTo?.(KID_WAVE, KID_RUN_SPEED);
+    return { k, step, h, at, placed: false, carried: false, t: 0, base: null, kid, wave: 0, trot: false };
   },
   update(f, dt) {
     f.t += dt;
@@ -256,11 +268,28 @@ const drop = {
       if (!k.reduced) it.mesh.rotation.y += dt * 1.6;
     }
     const holding = h.itemId && heldNow(k, h.itemId);
+    boyActs(f, dt, holding);
     if (holding && !f.carried) { f.carried = true; k.sparkle.show(`step${h.i}`, atGround(k, f.step.where, 0.4)); }
     if (!holding && f.carried) { f.carried = false; k.sparkle.show(`step${h.i}`, { x: f.at.x, y: floorAt(k, f.at.x, f.at.z) + 0.1, z: f.at.z }); } // dropped on the way
   },
   exit() {},
 };
+
+// The boy waves at the pier's landward end until she has the flag; then he trots back to his castle ahead of her, and waits (looking back, waving) whenever she falls behind: following him is the step.
+function boyActs(f, dt, holding) {
+  const kid = f.kid;
+  if (!kid) return;
+  const cat = f.k.session.cat.position, p = kid.group.position;
+  if (holding) f.trot = true;
+  if (f.trot) {
+    if (Math.hypot(cat.x - p.x, cat.z - p.z) > KID_WAIT) { kid.walkTo({ x: p.x, z: p.z }, KID_TROT); kid.faceTo(cat); } // she has fallen back: he waits for her
+    else kid.walkTo(KID_KNEEL, KID_TROT);
+  }
+  const stopped = f.trot ? Math.hypot(cat.x - p.x, cat.z - p.z) > KID_WAIT : Math.hypot(p.x - KID_WAVE.x, p.z - KID_WAVE.z) < 0.5;
+  if (stopped && !f.trot) kid.faceTo(cat);
+  f.wave -= dt;
+  if (f.wave <= 0) { if (stopped) { kid.call(); f.wave = KID_WAVE_EVERY; } else f.wave = 0.5; }
+}
 
 // ---- the finish scene -----------------------------------------------------------------------------------------------
 // The boy kneels at his mound and plants the flag on it: it rises from his hands to the top of the castle, and a bell rings. Reduced motion: the flag simply stands there.
@@ -309,5 +338,6 @@ export function registerSeasideActs() {
   registerStepFx('seaside-crates', crates);
   registerStepFx('seaside-chase', chase);
   registerStepFx('seaside-drop', drop);
+  registerStepFx('seaside-boy', boyRuns);
   registerEnding('seaside-plant', plantEnding);
 }

@@ -15,6 +15,7 @@ export const CASTLE = P(7, 11.5);
 export const KID_START = P(16.8, 27.5); // 14.5 m ahead of the spawn, a little left of straight on, north of the billboard and south of the lemonade stand
 export const KID_RUN = P(14.5, 16); // the few steps he runs up the beach toward the pier
 export const KID_KNEEL = P(7, 12.5); // the old kneeling spot: south of the mound, facing it
+export const KID_WAVE = P(19.6, -6.5); // the boardwalk at the pier's landward end, ~11 m from where the hunt ends: where he runs to, jumping and waving, once the gull lets go
 export const DELIVER = Object.freeze({ x: 8.2, z: 12.2, r: 1.6 }); // the flag goes down by the boy's knee
 
 // STEP 1: the pier's landward end, where the boardwalk meets the deck.

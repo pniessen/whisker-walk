@@ -16,7 +16,7 @@ import { createSeasideGulls, NO_GULLS } from './seasidegulls.js';
 
 // PLACE JOBS (src/jobs/places/seaside.js): on a job walk the boy at the mound castle and the gull on the pier's first post are the job's own characters (in the Seaside's plan: SEASIDE_FOLK 'kneel-kid',
 // SEASIDE_GULLS 'post-1'), so these two sit out; his grown-up and the other gulls stay. restoreFolk() puts them back (the job's finish, or a job that did not start).
-export const JOB_BORROWS = Object.freeze({ folk: Object.freeze(['kneel-kid']), gulls: Object.freeze(['post-1']) });
+export const JOB_BORROWS = Object.freeze({ folk: Object.freeze(['kneel-kid']), gulls: Object.freeze(['post-1']), villager: Object.freeze({ x: 32, z: -10 }) });
 
 export function createSeasideLife(ctx = {}) {
   const scene = ctx.scene ?? null;
@@ -52,6 +52,10 @@ export function jobLife(area, life, ctx) {
   if (!ctx?.jobActive) return life;
   const at = area.moments.findIndex((m) => m.id === 'gull-heist');
   const heist = at >= 0 ? area.moments.splice(at, 1)[0] : null;
-  area.jobFlags = { restoreFolk: () => life.restoreFolk() };
-  return { ...life, restoreErrand() { life.restoreFolk(); if (heist && !area.moments.includes(heist)) area.moments.splice(0, 0, heist); } };
+  // the world's villager who stands on the pier beside the first post would read as part of the job: out of sight for it
+  const vill = (ctx.critters?.list ?? []).find((c) => c?.type === 'villager' && c.def?.x === JOB_BORROWS.villager.x && c.def?.z === JOB_BORROWS.villager.z && !c.hidden);
+  if (vill) { vill.hidden = true; vill.group.visible = false; }
+  const back = () => { life.restoreFolk(); if (vill) { vill.hidden = false; vill.group.visible = true; } };
+  area.jobFlags = { restoreFolk: back };
+  return { ...life, restoreFolk: back, restoreErrand() { back(); if (heist && !area.moments.includes(heist)) area.moments.splice(0, 0, heist); } };
 }
