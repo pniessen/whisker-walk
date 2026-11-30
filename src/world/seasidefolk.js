@@ -45,7 +45,7 @@ const TOSS_SECONDS = 2.6;
 const BALL_R = 0.15;
 const BALL_COLOURS = [0xe2433a, 0xf4efe4, 0x3d7cc9, 0xf4efe4, 0xf7c93b, 0xf4efe4];
 
-export const NO_FOLK = Object.freeze({ group: null, figures: Object.freeze([]), ball: null, update() {}, dispose() {} });
+export const NO_FOLK = Object.freeze({ group: null, figures: Object.freeze([]), ball: null, update() {}, hide() {}, dispose() {} });
 
 // what a bather wears: the swim top (the skin itself on a bare chest), shorts,
 // bare feet, a sunhat where the plan gives a colour
@@ -185,6 +185,8 @@ export function createSeasideFolk({ people, lodNear, reducedMotion = false, rung
 
   return {
     group, figures, ball, update,
+    // PLACE JOBS: a bather the job stands in for is out of sight (by plan id) while it has its own, and back when told so
+    hide(id, on = true) { const f = figures.find((q) => q.id === id); if (f) f.group.visible = !on; },
     dispose() {
       group.removeFromParent();
       if (ball) { ball.geometry.dispose(); ball.material.dispose(); }
