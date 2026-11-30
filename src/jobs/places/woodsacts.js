@@ -253,7 +253,7 @@ const marks = {
     });
     const found = f.h.s?.found;
     if (found) for (const n of found) if (!f.seen.has(n)) { f.seen.add(n); f.decals[n].m.material.opacity = 0.95; f.decals[n].lit = true; f.decals[n].shown = f.k.reduced ? 1 : 0; }
-    f.shafts.forEach((e, i) => { if (e.s) { e.t += dt; e.s.update(e.t); if (f.seen.has(i)) { e.s.dispose(); e.s = null; } } });
+    f.shafts.forEach((e, i) => { if (e.s) { e.t += dt; e.s.update(e.t, c); if (f.seen.has(i)) { e.s.dispose(); e.s = null; } } });
     for (const d of f.decals) {
       if (!d.lit) continue;
       d.shown = Math.min(1, d.shown + dt * 2.5);
