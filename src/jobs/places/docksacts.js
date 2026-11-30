@@ -5,7 +5,7 @@
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding } from '../live.js';
-import { createCatActor, createCritterActor } from '../actors.js';
+import { createCatActor, createCritterActor, createAdoptActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCat, animateCat, aimHead } from '../tools.js';
 import { buildRings } from '../fx.js';
@@ -14,7 +14,7 @@ import {
   prismTris, freeProp, BARGE_LANTERN,
 } from './docksprops.js';
 import {
-  YARD_COLLIDERS, MARKET_GOAL, SALTY, CAB, SHED, STACK, BARROW, SARDINE_CRATE, HOLES, CAN, BOX_AT, MOTHER_END, SALTY_COAT, SALTY_SCARS,
+  YARD_COLLIDERS, MARKET_GOAL, SALTY, CAB, SHED, STACK, BARROW, SARDINE_CRATE, HOLES, CAN, BOX_AT, MOTHER_END, SALTY_COAT, SALTY_SCARS, VILLAGER_HOME, VILLAGER_AWAY,
 } from './docksdata.js';
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -467,12 +467,22 @@ function nuzzleEnding(ctx) {
   };
 }
 
+// The Docks' quest-giving villager, ADOPTED for the kitten job: her mesh walks off the warehouse crates (her spawn definition and her place in critterSpawns are never
+// changed), and she is put back where she was found when the job ends or is left. Her E prompt measures from her figure, so it follows her. Null if she is not there.
+export function makeVillagerAway(actorCtx, opts, k) {
+  const find = () => { let g = null; k.scene?.traverse?.((o) => { if (!g && o.isGroup && o.userData?.people && Math.hypot(o.position.x - VILLAGER_HOME.x, o.position.z - VILLAGER_HOME.z) < 0.6) g = o; }); return g; };
+  const a = createAdoptActor(actorCtx, { find }, k);
+  a?.walkTo(VILLAGER_AWAY, 1.6);
+  return a;
+}
+
 let registered = false;
 export function registerDocksActs() {
   if (registered) return;
   registered = true;
   registerActor('dock-rat', makeRat);
   registerActor('dock-kitten', makeKitten);
+  registerActor('docks-villager', makeVillagerAway);
   registerStepFx('docks-yard', yard);
   registerStepFx('docks-gulls', gulls);
   registerStepFx('docks-alley', alley);

@@ -78,3 +78,8 @@ export const SALTY_SCARS = Object.freeze([Object.freeze({ site: 'face', stage: '
 export const STAIRS_A = Object.freeze([
   { x: 16.2, y: 1.15, z: 9.2 }, { x: 16.2, y: 2.4, z: 9.2 }, { x: 18.0, y: 3.9, z: 10.4 }, { x: 17.0, y: 5.3, z: 12.1 },
 ]);
+
+// The quest-giving villager stands at the warehouse crates (the first villager in the Docks' critterSpawns: never moved there). The kitten job walks her MESH to VILLAGER_AWAY
+// for its length (an adopted figure, restored when the job is over) so the crates are clear.
+export const VILLAGER_HOME = Object.freeze({ x: 14, z: 7 });
+export const VILLAGER_AWAY = Object.freeze({ x: 27, z: 6 });

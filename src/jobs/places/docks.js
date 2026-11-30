@@ -151,7 +151,7 @@ const mother = (extra = {}) => ({ type: 'cat', who: 'mother', breed: 'calico', s
 const kitten = (extra = {}) => ({ type: 'dock-kitten', who: 'kitten', at: KITTEN_ROOF, yaw: yawFacing(KITTEN_ROOF, FOOT), ...extra });
 
 const KITTEN = Object.freeze({
-  id: 'docks-kitten', place: 'docks', icon: 'kitten', premise: 'docks.job.kitten.premise', finish: 'docks.job.kitten.finish', ending: 'docks-nuzzle', cast: [mother()], // the mother cat is on the bridge road from the glimpse to the ending
+  id: 'docks-kitten', place: 'docks', icon: 'kitten', premise: 'docks.job.kitten.premise', finish: 'docks.job.kitten.finish', ending: 'docks-nuzzle', cast: [mother(), { type: 'docks-villager', who: 'villager' }], // the mother cat is on the bridge road from the glimpse to the ending
   // the big north warehouse and its crates, then the mother on the quay, where it ends
   glimpse: [
     { x: 8, y: 6, z: 3, lookX: 17, lookY: 4.5, lookZ: 11.5 },

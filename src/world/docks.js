@@ -465,7 +465,7 @@ export function build(scene, { water = {} } = {}) {
       // the journal entry never needs swimming.
       { type: 'duck', x: 5, z: 0 }, { type: 'duck', x: -8, z: 0 },
       { type: 'crab', x: -33, z: -5.2 },
-      { type: 'villager', x: 27, z: 6 }, { type: 'villager', x: -10, z: -8 },
+      { type: 'villager', x: 14, z: 7 }, { type: 'villager', x: -10, z: -8 },
       { type: 'butterfly', x: -6, z: 26 }, { type: 'butterfly', x: 20, z: -28 },
     ],
     moments: [

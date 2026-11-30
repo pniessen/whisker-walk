@@ -526,6 +526,16 @@ describe('D3: the kitten', () => {
     expect(mesh.visible).toBe(true);
     r.job.dispose();
   });
+  it('the quest-giving villager is walked off the crates for the job (her mesh only) and put back, E-prompt position and all, when the job is over or left', () => {
+    const vg = new THREE.Group(); vg.userData.people = [{}]; vg.position.set(D.VILLAGER_HOME.x, 0, D.VILLAGER_HOME.z); scene.add(vg);
+    const { r } = kittenRig();
+    r.frames(400);
+    expect(Math.hypot(vg.position.x - D.VILLAGER_AWAY.x, vg.position.z - D.VILLAGER_AWAY.z)).toBeLessThan(0.3);
+    expect(vg.userData.jobHeld).toBe(true);
+    r.job.dispose();
+    expect(vg.position.x).toBe(D.VILLAGER_HOME.x); expect(vg.position.z).toBe(D.VILLAGER_HOME.z);
+    expect(vg.userData.jobHeld).toBeUndefined();
+  });
   it('the mother cat is in view at the start, walks partway toward the warehouse, runs to the bridge end when the kitten comes home, and the ending has the two cats', () => {
     const { r, recipe } = kittenRig();
     const mother = scene.children.find((o) => o.userData?.breed);
@@ -616,7 +626,7 @@ describe('the blind-test pass', () => {
     expect(stops.some((p) => Math.abs(p.x + 24) < 0.5 && p.z < 0)).toBe(true);
   });
   it('the villager no longer stands at the warehouse crates, and both climbs and the key drop have their cues', () => {
-    expect(area.critterSpawns.filter((c) => c.type === 'villager').every((c) => Math.hypot(c.x - D.FOOT.x, c.z - D.FOOT.z) > 8)).toBe(true);
+    expect(area.critterSpawns.find((c) => c.type === 'villager')).toMatchObject({ x: 14, z: 7 }); // she is the first villager (the quest giver): never moved in the area
     expect(byId['docks-sardine'].steps[3].fx).toContain('stairglow');
     expect(byId['docks-kitten'].steps[1].fx).toContain('stairglow');
     expect(byId['docks-key'].steps[4].beacon.shaft).toHaveLength(2); // the key and the barge door
