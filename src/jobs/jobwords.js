@@ -71,4 +71,7 @@ export const LINES = Object.freeze({
   // The Seaside's job (src/jobs/places/seaside.js). No clan or series word.
   'seaside.job.flag.premise': 'A gull stole the flag off a sand castle, and the little boy is sad.',
   'seaside.job.flag.finish': 'The castle has its flag again. Best castle on the beach!',
+  // The Old House's job (src/jobs/places/house.js). Mochi is a name, no clan or series word.
+  'house.job.toymouse.premise': 'Mochi lost her toy mouse, and she will not nap without it.',
+  'house.job.toymouse.finish': 'Mochi curls up with her mouse and falls asleep.',
 });

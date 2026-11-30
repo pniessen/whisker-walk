@@ -58,7 +58,7 @@ function roundTexture() {
 
 // createHouseCreatures({ scene, audio, reducedMotion, low, season, dayKey, lamps, rhythm, rain, wallUp }) -> { points, update(dt, cat, full), dispose }
 // `rhythm` is houseglow.js's live { day, lamp }; `wallUp()` is how far the hall's south wall stands (0..1; the robin's sill is on it); `lamps` is the plan's lamp list.
-export function createHouseCreatures({ scene, audio = null, reducedMotion = false, low = false, dayKey = 0, lamps = [], rhythm, rain = false, wallUp = () => 1, mood = null }) {
+export function createHouseCreatures({ scene, audio = null, reducedMotion = false, low = false, dayKey = 0, lamps = [], rhythm, rain = false, wallUp = () => 1, mood = null, jobFlags = null }) {
   const pos = [], col = [], siz = [];
   const lin = (c) => c * c * (0.35 + 0.65 * c); // an sRGB-looking colour (the way these are written) to the linear value the material wants
   const add = (r, g, b, s) => { pos.push(0, HIDE, 0); col.push(lin(r), lin(g), lin(b)); siz.push(s * K); return siz.length - 1; };
@@ -212,13 +212,15 @@ export function createHouseCreatures({ scene, audio = null, reducedMotion = fals
     const white = adds(2, 1, 1, 0.96, 0.075), pupil = adds(2, 0.08, 0.05, 0.04, 0.04), zz = low ? -1 : adds(3, 0.8, 0.9, 1, 0.07);
     let open = 0, shut = 3 + 4 * seed(7);
     mk('ground', (c) => {
+      const J = jobFlags?.dog, jon = !!J?.on, lk = jon ? J.look : 0; // a place job (src/jobs/places/houseacts.js) drives HIS head and eye: look 0 asleep .. 1 watching
       const br = still ? 0 : 0.012 * Math.sin(T * 1.9), by = 0.17 + br;
       at(b, DX - 0.27, by, DZ); at(b + 1, DX, by + 0.02, DZ); at(b + 2, DX + 0.25, by, DZ);
-      at(head, DX + 0.52, 0.13 + br * 0.5, DZ - 0.05); at(snout, DX + 0.67, 0.1, DZ - 0.07); at(ear, DX + 0.5, 0.25, DZ - 0.2); at(ear + 1, DX + 0.5, 0.25, DZ + 0.1); at(tail, DX - 0.5, 0.1, DZ + 0.12);
+      at(head, DX + 0.52, 0.13 + br * 0.5 + 0.16 * lk, DZ - 0.05); at(snout, DX + 0.67, 0.1 + 0.1 * lk, DZ - 0.07); at(ear, DX + 0.5, 0.25 + 0.12 * lk, DZ - 0.2); at(ear + 1, DX + 0.5, 0.25 + 0.12 * lk, DZ + 0.1); at(tail, DX - 0.5, 0.1, DZ + 0.12);
       if (!still) { shut -= c.dt; if (c.y < 1 && c.dd < 4.2 && shut <= 0) { open = 1.5; shut = 14 + 6 * seed(8 + (T | 0)); } open = Math.max(0, open - c.dt); } else open = 0;
+      if (jon) open = lk > 0.5 ? 1 : 0;
       const o = open > 0 ? 1 : 0;
       for (let s = 0; s < 2; s++) {
-        const z = s ? DZ + 0.07 : DZ - 0.17, y = 0.2 + br * 0.5;
+        const z = s ? DZ + 0.07 : DZ - 0.17, y = 0.2 + br * 0.5 + 0.16 * lk;
         if (s === 0 && o > 0) { at(white, DX + 0.56, y, z); at(pupil, DX + 0.58, y, z - 0.03); SZ[pupil] = 0.045 * K; } else { hide(white + s, 1); at(pupil + s, DX + 0.56, y, z); SZ[pupil + s] = (s === 1 || o <= 0 ? 0.022 : 0.04) * K; }
       }
       if (zz >= 0) for (let k = 0; k < 3; k++) { const u = ((still ? 0.3 + k * 0.3 : T * 0.2 + k * 0.33) % 1); if (u < 0.1) hide(zz + k, 1); else { at(zz + k, DX + 0.62 + u * 0.35, 0.4 + u * 0.55, DZ - 0.15); SZ[zz + k] = 0.07 * K * (1 + u); } }
