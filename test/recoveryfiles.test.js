@@ -93,8 +93,12 @@ describe('scripts/backup-cloud.sh with only openssl to encrypt (no age, no gpg)'
     expect(r.stderr + r.stdout).not.toContain('correct horse');
     const dec = spawnSync(real('openssl'), ['enc', '-d', '-aes-256-cbc', '-pbkdf2', '-iter', '600000', '-pass', 'pass:correct horse', '-in', join(out, enc)], { encoding: 'utf8' });
     expect(dec.stdout.trim()).toBe('pretend-dump-contents');
-    const bad = spawnSync(real('openssl'), ['enc', '-d', '-aes-256-cbc', '-pbkdf2', '-iter', '600000', '-pass', 'pass:wrong', '-in', join(out, enc)], { encoding: 'utf8' });
-    expect(bad.status).not.toBe(0); // the wrong passphrase does not decrypt it
+    // A wrong passphrase must not recover the plaintext. Do NOT assert that openssl exits non-zero: with AES-CBC a wrong key
+    // yields valid PKCS#7 padding about 1 time in 256, so openssl then exits 0 with garbage output (a random flake).
+    for (const wrong of ['wrong', 'correct horse ', 'Correct Horse']) {
+      const bad = spawnSync(real('openssl'), ['enc', '-d', '-aes-256-cbc', '-pbkdf2', '-iter', '600000', '-pass', 'pass:' + wrong, '-in', join(out, enc)], { encoding: 'utf8' });
+      expect(bad.status !== 0 || !bad.stdout.includes('pretend-dump-contents')).toBe(true);
+    }
   });
 
   it('git ignores the .enc dumps too', () => {
