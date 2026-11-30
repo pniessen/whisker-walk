@@ -142,6 +142,7 @@ export function createLighthouseLife(ctx = {}) {
   let litAt = 0;
   let shipDue = null;
   let shipDone = false;
+  let quietPull = false; // the lever was pulled on a quiet (job) walk: no pay, no ship then; restoreErrand gives both back
   let lever = null;
   let arm = null;
   let roof = null;
@@ -213,7 +214,7 @@ export function createLighthouseLife(ctx = {}) {
     if (fresh) {
       payDue = !quiet; // paid to the cat who is in the lamp room (update), not to whoever's paw it was
       shipDue = quiet ? null : at + HORN_AFTER;
-      if (quiet) shipDone = true;
+      if (quiet) { shipDone = true; quietPull = true; }
     } else {
       shipDone = true;
     }
@@ -316,7 +317,7 @@ export function createLighthouseLife(ctx = {}) {
     interact: () => cats.interact(),
     get cats() { return cats; },
     // The job did not start after all (or its walk was picked up again already done): everything the job quieted is back.
-    ...(ctx.jobActive ? { restoreErrand() { quiet = false; cats.restore(); alive.critters.setCrabs?.(true); } } : {}),
+    ...(ctx.jobActive ? { restoreErrand() { quiet = false; if (quietPull && lit) { quietPull = false; payDue = true; shipDone = false; shipDue = t + HORN_AFTER; } cats.restore(); alive.critters.setCrabs?.(true); } } : {}),
     get looks() { return looks; },
     get state() { return { lit, litAt, t, shipDone }; },
     update(dt, _t, catPos = null, camera = null, session = null) {

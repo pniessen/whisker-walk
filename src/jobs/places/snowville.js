@@ -9,7 +9,7 @@ import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
 import { registerSnowvilleActs } from './snowvilleacts.js';
 import {
-  SPAWN, BAKER_AT, ROBIN_PATH, ROBIN_START, ROBIN_END, ROBIN_SPEED, LISTEN_WHERE, FOLLOW_WHERE, FOLLOW_RETRY, FOX_AT, GINGER_AT, SNEAK_WHERE, SNEAK_RETRY, WATCH_YAWS, WATCH, BRAZIER_HIDE, GRAB_WHERE,
+  SPAWN, BAKER_AT, ROBIN_PATH, ROBIN_START, ROBIN_END, ROBIN_SPEED, LISTEN_WHERE, FOLLOW_WHERE, FOLLOW_RETRY, FOX_AT, GINGER_AT, SNEAK_WHERE, SNEAK_RETRY, WATCH_YAWS, WATCH, BRAZIER_HIDE, BRAZIER, GRAB_WHERE,
   DELIVER_WHERE, GLIMPSE,
 } from './snowvilledata.js';
 
@@ -52,19 +52,19 @@ const JOB = Object.freeze({
       kidSays: 'The robin hops from lamp to lamp and waits for me every time I fall behind. I follow it all the way round to the gate court!',
       fx: ['callring', 'snow-moves'],
     },
-    { // 3. the fox sleeps in the brazier's glow with the gingerbread by her paws; she lifts her chin, turns her head and looks (a pale cone on the snow); the brazier is a place to creep behind
+    { // 3. the robin, on the last lamp, flies down to the brazier and perches there looking at the fox, then goes silent; the fox sleeps in the glow with the gingerbread by her paws, her slow snore the only sound; she lifts her chin, turns her head and looks (a pale cone on the snow); the brazier is a place to creep behind
       kind: 'sneak', where: { ...SNEAK_WHERE }, retry: at2(SNEAK_RETRY),
       watcher: { at: at2(FOX_AT), yaws: WATCH_YAWS.slice(), hold: WATCH.hold.slice(), depth: WATCH.depth, half: WATCH.half, hides: [{ ...BRAZIER_HIDE }], actor: { type: 'snow-ward', who: 'ward', of: 'fox' } },
-      handoff: { sight: 'A fox curled up asleep in the glow of the brazier, a gingerbread cat by her paws, her head turning now and then; a pale cone on the snow shows where she looks', at: at2(FOX_AT), sound: 'call', actor: { who: 'robin', act: 'call' } },
-      beacon: { sight: 'the robin chirping on the lamp post, looking at the fox; the brazier to creep behind, and the gingerbread cat by her paws', at: at2(GINGER_AT), actor: { who: 'robin', act: 'call' } },
+      handoff: { sight: 'The robin flies down from the lamp to perch by the glowing brazier, looking at a fox curled up asleep there with a gingerbread cat by her paws; a pale cone on the snow shows where she looks', at: at2(BRAZIER), sound: 'snore', actor: { who: 'fox', act: 'stand' } },
+      beacon: { sight: 'the robin perched silent by the brazier, looking at the sleeping fox; her slow snore from the brazier; the gingerbread cat by her paws, the brazier to creep behind', at: at2(BRAZIER), sound: 'snore', actor: { who: 'fox', act: 'stand' } },
       notice: { x: FOX_AT.x, y: 0.5, z: FOX_AT.z }, state: 'she is by the gingerbread and the fox never saw her', stamp: '🤫',
-      kidSays: 'The fox is asleep by the fire with the gingerbread! I creep up behind the brazier when she looks away.',
+      kidSays: 'The robin flew down and is staring at a sleeping fox by the fire, and I can hear her snore! The gingerbread is by her paws. I creep up behind the brazier when she looks away.',
       fx: ['callring', 'snow-moves'],
     },
     { // 4. the gingerbread cat lies on the snow by her paws; pick it up
       kind: 'carry', item: 'snowville-ginger', itemKind: 'gingerbread', itemAt: at2(GINGER_AT), grab: true, where: { ...GRAB_WHERE },
       handoff: { sight: 'The gingerbread cat lies on the snow by the sleeping fox, twinkling', at: at2(GINGER_AT), sound: 'call', actor: { who: 'robin', act: 'call' } },
-      beacon: { sight: 'a sparkle on the gingerbread cat, and the robin on the lamp post looking at it', at: at2(GINGER_AT), actor: { who: 'robin', act: 'call' } },
+      beacon: { sight: 'a sparkle on the gingerbread cat, and the robin perched by the brazier looking at it', at: at2(GINGER_AT), actor: { who: 'robin', act: 'call' } },
       notice: { x: GINGER_AT.x, y: 0.3, z: GINGER_AT.z }, state: 'the gingerbread is in her mouth', stamp: '🍪',
       kidSays: 'There is the gingerbread cat! I pick it up in my mouth, very softly.',
       fx: ['callring', 'snow-moves'],

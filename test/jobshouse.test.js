@@ -480,6 +480,29 @@ describe('the House job: the old dog (the world\'s own, driven)', () => {
     expect(scene.children.some((o) => o.isMesh && o.material?.color?.getHex() === 0xffd166)).toBe(true);
     r.job.dispose();
   });
+  it('while he watches his tail thumps softly (a cue sound from his rug), and it stops when he looks away', () => {
+    const param = (v = 0) => ({ value: v, setValueAtTime(x) { this.value = x; }, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime(x) { this.value = x; } });
+    let thumps = 0;
+    const node = (extra = {}) => ({ connect: (t) => t, disconnect() {}, start() {}, stop() {}, ...extra });
+    const ac = { currentTime: 0, sampleRate: 8000, createGain: () => node({ gain: param(1) }), createStereoPanner: () => node({ pan: param(0) }), createBiquadFilter: () => node({ frequency: param(), Q: param() }), createBuffer: (c, n) => ({ getChannelData: () => new Float32Array(n) }), createBufferSource: () => node({ buffer: null }),
+      createOscillator: () => { const o = node({ frequency: param(440), type: 'sine' }); const set = o.frequency.setValueAtTime; o.frequency.setValueAtTime = function (x, ...a) { if (x === 120 && o.type === 'sine') thumps++; return set.call(this, x, ...a); }; return o; } };
+    const master = node({});
+    const r = rig({ audio: { getContext: () => ac, getMaster: () => master, isMuted: () => false } });
+    const flags = r.session.areaData.jobFlags.dog;
+    r.frames(3);
+    for (const i of [0, 1, 2]) { r.job.credit({ job: JOB.id, step: i }); r.frames(2); }
+    r.at(D.SNEAK_RETRY.x, 0, D.SNEAK_RETRY.z);
+    let quietThumps = 0, watchThumps = 0, prev = 0;
+    for (let i = 0; i < 400; i++) {
+      const before = thumps, was = flags.look;
+      r.frame(0.1);
+      if (thumps > before) { if (flags.look > 0.9 && was > 0.9) watchThumps++; else if (flags.look < 0.3 && was < 0.3) quietThumps++; }
+      prev = flags.look;
+    }
+    expect(watchThumps, 'a thump while he watches').toBeGreaterThan(2);
+    expect(quietThumps, 'none while he looks away').toBe(0);
+    r.job.dispose();
+  });
   it('the sneak step\'s end sends him back to sleep', () => {
     const r = rig();
     r.frames(3);

@@ -469,6 +469,18 @@ describe('the Moon: Pip\'s postcard, the written guide, the arrow and the goal r
       w.life.dispose();
     }
   });
+  it('the quieted base update does not walk the scene every frame: the two meshes are found once (and looked for again about once a second while one is missing)', () => {
+    const w = mk(true);
+    const r = startOn(w);
+    frame(w, 3);
+    let calls = 0;
+    const orig = w.sc.getObjectByName.bind(w.sc);
+    w.sc.getObjectByName = (n) => { calls++; return orig(n); };
+    frame(w, 60); // about a second of frames
+    expect(calls).toBeLessThanOrEqual(4);
+    expect(w.sc.getObjectByName('moon:goalring').visible).toBe(false);
+    r.job.dispose();
+  });
   it('the meow ring on a job walk does not point at the cave: the base\'s goal is the quiet point, the ring and column stay hidden', () => {
     const w = mk(true);
     const r = startOn(w);

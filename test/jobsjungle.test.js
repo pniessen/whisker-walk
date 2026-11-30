@@ -79,8 +79,8 @@ describe('the Jungle job: the recipe', () => {
       expect(s.beacon.shaft).toBeUndefined();
     }
   });
-  it('the cast is the nest, the two parrots and the chick: no second copy of anything, and every step names only cast members', () => {
-    expect(JOB.cast.map((a) => a.who).sort()).toEqual(['chick', 'guide', 'mum', 'nest']);
+  it('the cast is the nest, the two parrots, the chick and the nest\'s own chick: no second copy of anything, and every step names only cast members', () => {
+    expect(JOB.cast.map((a) => a.who).sort()).toEqual(['chick', 'guide', 'mum', 'nest', 'sibling']);
     expect(JOB.cast.filter((a) => a.type === 'jungle-macaw').map((a) => a.slot).sort()).toEqual([0, 1]);
     for (const s of JOB.steps) {
       expect(s.actors ?? []).toEqual([]);
@@ -195,6 +195,7 @@ describe('the Jungle job: what is on screen at once (budgets)', () => {
       r.frames(5);
       expect(named('jungle-nest'), `step ${i}`).toHaveLength(1);
       expect(named('jungle-chick'), `step ${i}`).toHaveLength(1);
+      expect(named('jungle-sibling'), `step ${i}`).toHaveLength(1);
       expect(scene.children.filter((o) => o.name === 'person-actor')).toHaveLength(0);
       expect(draws(scene)).toBeLessThanOrEqual(60);
       expect(tris(scene)).toBeLessThanOrEqual(13000);
@@ -206,6 +207,7 @@ describe('the Jungle job: what is on screen at once (budgets)', () => {
     r.job.dispose();
     expect(named('jungle-nest')).toHaveLength(0);
     expect(named('jungle-chick')).toHaveLength(0);
+    expect(named('jungle-sibling')).toHaveLength(0);
     expect(flags.macaws.every((m) => !m.on)).toBe(true);
   });
 });
@@ -250,6 +252,32 @@ describe('the Jungle job: the parrots (the world\'s own macaws, driven)', () => 
     r.frames(60);
     expect(near(flags.macaws[1], D.NEST_AT)).toBeLessThan(D.MUM_NEAR.r + 1.5);
     expect(flags.macaws[1].y).toBeLessThan(D.BRANCH_Y + 4);
+    r.job.dispose();
+  });
+  it('the last step\'s lead is the nest: the nest\'s own chick is hidden until then, then peeps from the nest (hand-off and beacon point at it); the guide flies up the hill and lands beside the nest, calling', () => {
+    expect(DELIVER.handoff.actor.who).toBe('sibling');
+    expect(near(DELIVER.handoff.at, D.NEST_AT)).toBeLessThan(1);
+    expect(DELIVER.handoff.sound).toBeTruthy();
+    expect(DELIVER.handoff.sight).not.toMatch(/north|river/);
+    const r = rig();
+    r.at(0, 0, 32);
+    r.frames(3);
+    expect(named('jungle-sibling')[0].visible).toBe(false);
+    for (let i = 0; i < 2; i++) { r.job.credit({ job: JOB.id, step: i }); r.frames(2); }
+    expect(named('jungle-sibling')[0].visible).toBe(false);
+    r.job.credit({ job: JOB.id, step: 2 });
+    r.frames(3);
+    const sib = named('jungle-sibling')[0];
+    expect(sib.visible).toBe(true);
+    expect(near(sib.position, D.NEST_AT)).toBeLessThan(0.3);
+    expect(sib.position.y).toBeGreaterThan(D.NEST_AT.y);
+    const g = flags.macaws[0];
+    for (let i = 0; i < 1200; i++) { r.at(g.x, 0, g.z + 3); r.frame(0.1); if (near(g, D.PARROT_PERCH) < 0.3) break; }
+    expect(near(g, D.PARROT_PERCH)).toBeLessThan(0.3); // it led her up the hill and perched
+    expect(near(g, D.NEST_AT)).toBeLessThan(1.5);
+    expect(g.y).toBeLessThan(D.BRANCH_Y + 1);
+    r.frames(20);
+    expect(near(g, D.PARROT_PERCH)).toBeLessThan(0.3); // and stays
     r.job.dispose();
   });
   it('a rung with only one macaw (or none) gets a stand-in bird of the job\'s own for the missing one, freed with the job', () => {
@@ -399,5 +427,28 @@ describe('the Jungle job: Mossy\'s errand of the day sits out and comes back', (
       if (reducedMotion) expect(near(mesh.position, own)).toBeLessThan(1e-6);
       crit.dispose();
     }
+  });
+});
+
+describe('the Jungle job: Mossy\'s errand is reachable once restoreErrand() has built it', () => {
+  it('a job walk that does not start: after restoreErrand() the errand\'s prompts are offered (and a mid-walk end keeps them away)', () => {
+    const probe = (jobActive, restore, opt) => {
+      const progression = createProgression(memoryStorage());
+      progression.state.jungle = { ...progression.state.jungle, step: 7 };
+      progression.addPoints(0);
+      const sc = new THREE.Scene();
+      const placed = build(sc);
+      const life = placed.life({ scene: sc, progression, reducedMotion: false, tier: null, audio: null, roomSeed: 5, visits: 3, jobActive, sendEvent: () => {}, log: { count: () => 0, awardOnce: () => 0, startWalk() {} } });
+      if (restore) life.restoreErrand(opt);
+      let lines = 0;
+      const cat = { x: 0, y: 0, z: 30 };
+      for (let x = -40; x <= 40; x += 2) for (let z = -36; z <= 36; z += 2) { Object.assign(cat, { x, z }); life.update(0.1, 1, cat, null, { cat: { rotation: { y: 0 } } }); if (life.promptAt({ x, z })) lines++; }
+      life.dispose();
+      return lines;
+    };
+    const normal = probe(false), job = probe(true), back = probe(true, true), mid = probe(true, true, { midWalk: true });
+    expect(normal).toBeGreaterThan(job);
+    expect(back).toBe(normal);
+    expect(mid).toBe(job);
   });
 });

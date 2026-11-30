@@ -150,7 +150,7 @@ function baseEnter(k, step, i, h) {
   if (step.beacon.actor) h.timers.push({ t: step.handoff.actor ? HANDOFF_SECONDS : 0, fn: () => applyAct(k, h, step.beacon, step) });
   const id = `step${i}`;
   sparkle.show(id, atGround(k, step.beacon.at));
-  h.beacon = { sparkleId: id, cueHandle: step.beacon.sound ? cues.play(step.beacon.sound, step.beacon.at, { loop: true }) : null };
+  h.beacon = { sparkleId: id, cueHandle: step.beacon.sound ? cues.play(step.beacon.sound, step.beacon.soundAt ?? step.beacon.at, { loop: true }) : null };
   // Step effects: handoff.fx run from the entry for the hand-off's 1.2 s; beacon.fx and step.fx are held (and updated) until the step exits.
   for (const name of step.handoff.fx ?? []) startFx(k, step, h, name, HANDOFF_SECONDS);
   for (const name of [...(step.beacon.fx ?? []), ...(step.fx ?? [])]) startFx(k, step, h, name, Infinity);

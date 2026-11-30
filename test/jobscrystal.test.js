@@ -216,8 +216,12 @@ describe('the Crystal job: the bats', () => {
     const folded = wing.rotation.x;
     let moved = false;
     for (let i = 0; i < 40; i++) { r.frame(0.1); if (Math.abs(wing.rotation.x - folded) > 0.15) moved = true; }
-    expect(moved).toBe(true); // it calls every few seconds
-    for (let i = 0; i < 3; i++) { r.job.credit({ job: JOB.id, step: i }); r.frames(5); expect(near(m.position, D.MOTHER_AT)).toBeLessThan(0.01); expect(near(named('crystal-pup')[0].position, D.PUP_AT)).toBeLessThan(0.01); }
+    expect(moved).toBe(false); // (she hangs quiet through the first step: the lead is Lumi and the hall, not the mother's wings)
+    r.job.credit({ job: JOB.id, step: 0 });
+    r.frames(2);
+    for (let i = 0; i < 40; i++) { r.frame(0.1); if (Math.abs(wing.rotation.x - folded) > 0.15) moved = true; }
+    expect(moved).toBe(true); // she calls every few seconds in the steps after
+    for (let i = 1; i < 3; i++) { r.job.credit({ job: JOB.id, step: i }); r.frames(5); expect(near(m.position, D.MOTHER_AT)).toBeLessThan(0.01); expect(near(named('crystal-pup')[0].position, D.PUP_AT)).toBeLessThan(0.01); }
     r.job.dispose();
   });
   it('the pup, led, flutters after her over the real floor, from the shelf back to its mother, and a walked path never sticks it: it ends at its home within the lead\'s 1.5 m', () => {
@@ -291,7 +295,10 @@ describe('the Crystal job: the drift and Lumi (the cave\'s own, driven)', () => 
     const want = Math.atan2(D.HALL_LOOK.x - flags.lumi.x, D.HALL_LOOK.z - flags.lumi.z);
     expect(Math.abs(Math.atan2(Math.sin(flags.lumi.yaw - want), Math.cos(flags.lumi.yaw - want)))).toBeLessThan(0.2);
     r.frames(D.LUMI_HOLD * 10 + 20);
+    expect(flags.lumi.on).toBe(true); // (the first step has her wait at the hall's mouth longer)
+    r.frames((D.LUMI_WAIT - D.LUMI_HOLD) * 10 + 20);
     expect(flags.lumi.on).toBe(false);
+    expect(flags.lumi.to).toBeNull();
     expect(flags.lumi.glow).toBe(0);
     const r2 = rig();
     r2.frames(10);
@@ -328,6 +335,16 @@ describe('the Crystal job: the drift and Lumi (the cave\'s own, driven)', () => 
   });
 });
 
+describe('the Crystal job: the first step\'s lead is Lumi and the hall, not the mother', () => {
+  it('the hand-off and the beacon look and sound toward the hall\'s mouth (not the arch), by Lumi, and the mother\'s spread wings are not part of it', () => {
+    expect(LISTEN.handoff.actor.who).toBe('lumi');
+    expect(LISTEN.beacon.actor.who).toBe('lumi');
+    expect(LISTEN.handoff.sound).toBe('squeak');
+    for (const c of [LISTEN.handoff, LISTEN.beacon]) { expect(c.at.x).toBeLessThan(D.ARCH.x - 5); expect(near(c.at, D.ARCH)).toBeGreaterThan(8); }
+    expect(near(D.LUMI_PAUSE, D.LISTEN_WHERE)).toBeLessThan(D.LISTEN_WHERE.r);
+  });
+});
+
 describe('the Crystal job: Lumi\'s errand and the written guide sit out and come back', () => {
   const lifeFor = (jobActive) => {
     dom.restore(); // (the cave's life draws textures: the canvas document, not the rig's)
@@ -341,6 +358,19 @@ describe('the Crystal job: Lumi\'s errand and the written guide sit out and come
     const guideOn = () => !!globalThis.document?.querySelector?.('[data-crystal-guide]');
     return { life, sc, placed, props, guideOn };
   };
+  it('the cave\'s own Lumi drifts to the hall\'s mouth, pauses there, and is not walked through a collider', () => {
+    const c = lifeFor(true);
+    Object.assign(c.placed.jobFlags.lumi, { on: true, glow: 1, yaw: 0, to: { x: D.LUMI_PAUSE.x, z: D.LUMI_PAUSE.z } });
+    const cat = { x: 0, y: 0, z: 28 };
+    const f = c.placed.jobFlags.lumi;
+    c.life.update(0.1, 1, cat, null, { cat: { rotation: { y: 0 } } });
+    const start = { x: f.x, z: f.z };
+    for (let i = 0; i < 200; i++) c.life.update(0.1, 2 + i * 0.1, cat, null, { cat: { rotation: { y: 0 } } });
+    expect(near(f, D.LUMI_PAUSE)).toBeLessThan(0.6);
+    expect(near(start, D.LUMI_PAUSE)).toBeGreaterThan(near(f, D.LUMI_PAUSE));
+    f.on = false; f.to = null;
+    c.life.dispose();
+  });
   it('a normal walk has the errand and the guide and no restoreErrand; a job walk has neither until it is handed back', () => {
     const a = lifeFor(false);
     expect(a.props()).toBeGreaterThan(0);
@@ -359,6 +389,19 @@ describe('the Crystal job: Lumi\'s errand and the written guide sit out and come
     expect(b.life.errand).toBeTruthy();
     expect(b.life.guide).toBeTruthy();
     b.life.update(0.1, 2, { x: 0, y: 0, z: 28 }, null, { cat: { rotation: { y: 0 } } });
+    b.life.dispose();
+  });
+  it('a walk with no job gives the critters no job flags at all: the old glow-bug code runs (flags set from outside change nothing)', () => {
+    const a = lifeFor(false);
+    Object.assign(a.placed.jobFlags.bugs, { on: true, n: 5, size: 3 });
+    a.life.update(0.1, 1, { x: 0, y: 0, z: 28 }, null, { cat: { rotation: { y: 0 } } });
+    const bugs = a.sc.getObjectByName('crystal:bugs');
+    expect(bugs.material.size).toBeCloseTo(0.2, 6);
+    a.life.dispose();
+    const b = lifeFor(true);
+    Object.assign(b.placed.jobFlags.bugs, { on: true, n: 5, size: 3 });
+    b.life.update(0.1, 1, { x: 0, y: 0, z: 28 }, null, { cat: { rotation: { y: 0 } } });
+    expect(b.sc.getObjectByName('crystal:bugs').material.size).toBeCloseTo(0.6, 6); // (a job walk does)
     b.life.dispose();
   });
   it('a job that ended mid-walk (a crash, a walk left early) keeps the errand away, brings the guide back, and lets Lumi and the bugs go', () => {

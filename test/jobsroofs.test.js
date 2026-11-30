@@ -199,6 +199,23 @@ describe('the Rooftops job: the flock\'s own guide sits out on a job walk, so th
     birds.hold('no-such-bird', true); // a name nobody has: nothing happens
     birds.dispose();
   });
+  it('hold(id, false) restores the visibility hold(id, true) found (a proxy the LOD had hidden stays hidden)', () => {
+    const scene = new THREE.Scene();
+    const built = withStubDoc(() => build(scene));
+    const birds = createRoofsBirds(built, { scene, critters: null, visits: 0, reducedMotion: true });
+    const proxy = { def: { roofBird: GUIDE.bird }, group: new THREE.Group(), anchor: new THREE.Vector3(), anchorHome: new THREE.Vector3() };
+    const withProxy = createRoofsBirds(built, { scene, critters: { list: [proxy] }, visits: 0, reducedMotion: true });
+    proxy.group.visible = false; // the LOD had hidden it
+    withProxy.hold(GUIDE.bird, true);
+    withProxy.hold(GUIDE.bird, false);
+    expect(proxy.group.visible).toBe(false); // not forced to true
+    proxy.group.visible = true;
+    withProxy.hold(GUIDE.bird, true);
+    withProxy.hold(GUIDE.bird, false);
+    expect(proxy.group.visible).toBe(true);
+    withProxy.dispose();
+    birds.dispose();
+  });
   it('the Rooftops\' life holds the guide back on a job walk (jobFlags.guideAway), lets it back when the job says (or never started), and does nothing on a plain walk', () => {
     const scene = new THREE.Scene();
     const sun = new THREE.DirectionalLight(), fill = new THREE.AmbientLight();

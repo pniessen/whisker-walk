@@ -550,6 +550,15 @@ describe('the Treehouse village on a job walk: Nutmeg\'s post round sits out and
     expect(mid.rec.jobFlags.kids).toBe(false);
     mid.life.dispose();
   });
+  it('the carry down: while the cat holds the job\'s kite the bell beside her offers no ring prompt (she follows the girl); without the kite, or on a plain walk, it does', async () => {
+    const W = await import('../src/world/treehousewingplan.js');
+    const at = { x: W.RING_AT.x, y: W.RING_AT.y ?? 20, z: W.RING_AT.z };
+    const ask = (extra, session) => { const { life } = mkLife(extra); life.update(0.1, 0.1, at, null, session); const r = life.promptAt(at); life.dispose(); return r; };
+    expect(ask({ jobActive: true }, {}), 'the bell is offered here').toBeTypeOf('string');
+    expect(ask({ jobActive: true }, { carry: { mouth: { held: { id: 'kite', job: true } } } })).toBeNull();
+    expect(ask({ jobActive: true }, { carry: { mouth: { held: { id: 'acorn' } } } })).toBeTypeOf('string'); // an ordinary carry keeps it
+    expect(ask({}, { carry: { mouth: { held: { id: 'kite', job: true } } } })).toBeTypeOf('string'); // a plain walk is unchanged
+  });
   it('the owl and the kids are let go when the village is left, too', () => {
     const { rec, life } = mkLife({ jobActive: true });
     rec.jobFlags.owl.on = true;

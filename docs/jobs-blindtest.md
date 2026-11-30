@@ -281,3 +281,244 @@ Net since round 2: 6 steps up (sardine:1, kitten:2, kitten:3 at Docks; woods kit
 Yes, with a short watch list. No step is a certain dead end: every step has a sound, a prompt and the goal line, and in all nine jobs a wandering child lands at the right place for each step except the two FAILs. The grades above are a floor for a still picture. A live child also gets what stills cannot show: motion (the rat that pauses, the mouse that bolts when rushed, the turtle that waits, the stranger cat that turns away), directional sound (the real game pans the sound, while the test said only "from ahead"), the cat's ear turning toward the sound or the violet smell, and the help ladder that escalates when the child stalls. Round 3 therefore probably understates how well the verbs land and could also overstate "go to the light" steps, which a still rewards generously.
 
 Watch these steps live, in this order: (1) docks-sardine:3 (does the child climb or stay on the ground; time how long before the help ladder fires), (2) reef-camera:2 (does the child ever find the lilac glass unaided), (3) docks-kitten:2 and :3 (does the child pick up the kitten at the crate foot, and carry rather than drop it), (4) woods-border:3 (do they find both posts), (5) woods-kitten:3 (does the kitten follow and does the child walk it home). Also note whether children take the verb steps (sneak, stalk, follow) slowly of their own accord or rush and trip the flee behaviour. If a child stalls more than about a minute at any of these without the help ladder making progress, the two fixes above are the first changes to make.
+
+## Wave 1 — new areas (2026-11-30)
+
+Five areas, one job each, four steps each. Blind players saw only the premise, one picture and one sound line per step. Answers number steps 0..3; manifests number 1..4; matched by order. Pictures were not reopened: no answer was borderline enough to need them.
+
+### Neighborhood (neighborhood-seed)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| neighborhood-seed | 0 listen | Trot down the road to the squirrel and feeder | PASS | Right target and place |
+| neighborhood-seed | 1 follow | Sneak left after the squirrel, keep close | PASS | Follows, close, no rushing |
+| neighborhood-seed | 2 reach | Walk up the road, grab a seed, go to the tall sign where the scolding is | PARTIAL | Reads the billboard from the sound, but plans to walk, not climb the crates |
+| neighborhood-seed | 3 carry | Jump down, grab the bag, head up the street to the birds | PASS | Bag and birds both found |
+
+Fix for step 2: make the crates a staircase the squirrel uses. The squirrel hops crate to crate, pausing to chatter on each one so the child sees what it climbs. Frame the camera low so crates, billboard and squirrel are in one view. Add a thump-and-scrabble sound from the crates, panned toward them.
+
+### Park (park-picnic)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| park-picnic | 0 listen | Walk to the girl by the big tree, toward the squirrel | PASS | Girl and tree both found |
+| park-picnic | 1 reach | Walk past the bench to the big tree where the squirrel peeks | PARTIAL | Right tree, but no hop onto the bench and up |
+| park-picnic | 2 hunt | Run across the grass after the squirrel, bush to bush | PARTIAL | Right target; rushes instead of sneaking and pouncing |
+| park-picnic | 3 carry | Press E on the sandwich, take it to the girl | PASS | Pick-up and destination both right |
+
+Fix for step 1: the squirrel dangles the sandwich from the branch, and a second, smaller squirrel (a critter) hops from the bench up the limb as a demonstration. The girl turns and points at the bench, not the tree. Keep the bench and branch in one camera frame.
+
+Fix for step 2: the squirrel should stop, look back, and bolt if the cat comes at it fast, then freeze again. Add a rustle only when the cat is still. The girl should crouch low with a finger to her lips (a character act) to model sneaking.
+
+### Farm (farm-kitten)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| farm-kitten | 0 listen | Walk up the dirt path toward the red barn | PARTIAL | Follows the mew along the lane, but stops at the barn instead of the field edge |
+| farm-kitten | 1 search | Push into the wheat toward the swaying patch | PASS | Reads the sway and the mew |
+| farm-kitten | 2 carry | Press E to pick up the kitten | PASS | Prompt and kitten both seen |
+| farm-kitten | 3 carry | Follow the path past the barn corner toward the hay bales | PARTIAL | Goes to the bales, but no sign of climbing them to the loft |
+
+Fix for step 0: the barn cat trots past the barn, stops, and looks back at the child, ears toward the field. A crow or two lifts out of the wheat as she arrives. Frame the camera so the barn corner and the field edge are both visible.
+
+Fix for step 3: the barn cat jumps from bale to bale up to the loft opening and calls from the top, so the climb route is drawn by her act. A mew from above, panned to the loft. Keep the bale stair and loft in the camera frame at the hand-off.
+
+### Fair (fair-juggler)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| fair-juggler | 0 listen | Walk up the middle path to the juggler, toward the shiny pin | PASS | Juggler and pin both read |
+| fair-juggler | 1 search | Grab the sparkly pin by the candy stall, then follow the juggler | PARTIAL | Finds one pin; no sense there are two, and leaves with the juggler |
+| fair-juggler | 2 reach | Take the path to the striped tower for the gull; look at the sparkle on the way | PARTIAL | Reads the tower and gull, but not the climb inside |
+| fair-juggler | 3 carry | Slide down the slide, get the pin, carry it to the juggler | PASS | The pin and the juggler both found; the slide is a sensible reading |
+
+Fix for step 1: after the child picks up the first pin, the juggler holds up two fingers and glances toward the teacups (a character act). A second chime sounds from the teacups side only. Keep the teacups visible in the frame when the first pin is taken.
+
+Fix for step 2: the gull drops a feather down the tower stair, and a small mouse or bird (a critter) runs up the inside stair. The tower door stands open and its inside is framed with the first steps in view. A flapping-and-cry sound from the top, panned up.
+
+### Market (market-cheese)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| market-cheese | 0 listen | Chase the rolling cheese across the cobbles toward the fountain | PASS | Follows the rattle and the shouting man to the cheese |
+| market-cheese | 1 follow | Keep going toward the fountain, look around it for the cheese | PARTIAL | Right area; misses that the cheese ends at the fish stall, and does not read a walking pace |
+| market-cheese | 2 sneak | Walk over to the fish stall, check near the stray | PARTIAL | Right place; would walk in openly and be seen |
+| market-cheese | 3 carry | Press E on the cheese, carry it back to the seller | PASS | Pick-up and destination right |
+
+Fix for step 1: the cheese rolls in short stages and wobbles to a stop each time, so the child can catch up. Add a dull "bonk" from the fish stall end, panned there. The seller points at the fish stall (a character act) after the fountain bump.
+
+Fix for step 2: the stray cat sits facing the child with a visible turning head. It looks away while a gull or pigeon (a critter) lands on the other side of the stall, which shows when to move. The camera frames the crates and stall back as a shaded route.
+
+### Wave 1 summary
+
+| area | PASS | PARTIAL | FAIL |
+|---|---|---|---|
+| neighborhood | 3 | 1 | 0 |
+| park | 2 | 2 | 0 |
+| farm | 2 | 2 | 0 |
+| fair | 2 | 2 | 0 |
+| market | 2 | 2 | 0 |
+| total | 11 | 9 | 0 |
+
+No FAIL: every step led the player to the right place. The PARTIALs are the same verb problem as in the earlier rounds: climb, sneak and stalk are not read from a still, and the live game teaches them through motion. Watch these live first: park-picnic:1 and :2 (bench hop, sneak), market-cheese:2 (sneak past the stray), neighborhood-seed:2 (crate climb), farm-kitten:3 (bale climb).
+
+## Wave 2 — new areas (2026-11-30)
+
+Blind players saw only the premise, one picture and a sentence of sound per step. Pictures for house steps 1 and 4 and seaside step 4 predate the builders' Fix round 1; that is noted where it matters.
+
+### Roofs (roofs-pigeon)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| roofs-pigeon | 1 listen | Walk forward and a little left toward the white pigeon | PARTIAL | Right target and direction; no sense that the bin and shed roof are a climb |
+| roofs-pigeon | 2 follow | Jump the gap to the next roof toward the pigeon call | PASS | Roof-to-roof following read correctly; the nap pad was rightly ignored |
+| roofs-pigeon | 3 reach | Walk at the clock tower and look for a way up to the balcony | PASS | Tower, height and the cheeping above all read |
+| roofs-pigeon | 4 lead | Cross the roof toward the call, check the white figure on the way | PARTIAL | Right direction; does not read the chick as a follower to lead to the loft |
+
+Fix for step 1: the white pigeon hops onto the bin lid, then the shed roof, and looks back down at the cat (a character act), so the climb is drawn by her act. Keep the bin and shed roof in the frame.
+
+Fix for step 4: the chick visibly hops after the cat in the frame (a critter), the white pigeon flies a short hop ahead and lands facing the cat, and the loft call sounds panned from the far end of the roof. Frame the cat, the chick and the open roof beyond together.
+
+### House (house-toymouse)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| house-toymouse | 1 listen | Walk forward through the doorway toward the hallway where the kitten mews | PARTIAL | Right direction (the hall); stairs and "up" not read, the high squeak was ignored. Pre-fix picture had no Mochi in it |
+| house-toymouse | 2 reach | Follow the rug forward to the blue bedroom where the kitten is | PARTIAL | Follows the kitten, stops at the bedroom; the attic stair is not read |
+| house-toymouse | 3 carry | Walk to the sparkles near the boxes and the red figure | PASS | Toy pile reached; walking onto it picks it up |
+| house-toymouse | 4 sneak | Press E to put it down, then walk toward the kitten by the doorway | FAIL | Would drop the mouse too early and walk in without a sneak; the dog is not read and the stairs are skipped. Pre-fix picture (dog not lifted, Mochi absent); Fix round 1 drives the dog's head up as the tell and shows Mochi by the rug, which addresses it, but the new picture needs a re-test |
+| house-toymouse | 5 carry | Press E, walk to the green rug and the orange kitten by the fireplace | PASS | Target and drop both right |
+
+Fix for step 1: Mochi pauses at the foot of the stairs, looks back at the cat, then bounds up the first steps. A squeak from high up, panned up. Keep the staircase in the frame.
+
+Fix for step 2: Mochi stops at the bedroom's back door, looks up the attic stair, and mews from the top step; a squeak panned overhead. Keep the stair opening in view.
+
+Fix for step 4: the old dog lifts his chin (the tell) and lowers it while Mochi stays curled on the rug beside him. A soft "tick-tick" from the dog's tail when he is watching, silent when he looks away. Frame the dog and Mochi together, from behind the cat.
+
+### Seaside (seaside-flag)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| seaside-flag | 1 listen | Head up the boardwalk toward the pier and the gull; check the boy left | PASS | Pier and gull read, boy noted |
+| seaside-flag | 2 sneak | Walk up the pier ramp toward the gull at the far end | PARTIAL | Right place; would walk in openly, crates not read as cover |
+| seaside-flag | 3 hunt | Keep to the pier where the gull stands on the deck; ignore the nibble prompt | PARTIAL | Right place; no chase or pounce |
+| seaside-flag | 4 carry | Walk along the pier past the crate, cut back to the sand, look for the flag | FAIL | Never reads the flag on the deck or the boy waving; sounds sent the player to the beach end. Pre-fix picture: boy and a stray villager placed wrongly. Fix round 1 puts the boy at the pier's landward end, jumping and waving once the gull lets go, hides the stray villager, and the boy trots back ahead of the cat. This addresses the cause, but the re-shot picture cannot show it (the harness credits steps instantly), so it needs a live check |
+
+Fix for step 2: the gull turns its head away from the child on a regular beat, and a small crab (a critter) scuttles out from behind the crates just as it turns. The camera frames the crates as a dark strip leading to the post.
+
+Fix for step 3: the gull bolts along the deck with a flap-and-squawk sound that pans along the pier, stopping at each bolt-hole to look back. Frame the whole deck so the run is visible.
+
+Fix for step 4: the flag lies on the deck with the gull flying off, and the boy runs to the landward end waving and calling; the call sounds from the pier foot, not from the beach. Keep the boy and the flag in one frame.
+
+### Lighthouse (lighthouse-glasses)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| lighthouse-glasses | 1 listen | Head toward the mewing cat by the boat; the crab rattles in on the right | PARTIAL | Follows the cat, not the crab; picture was mostly empty so only sound carried it |
+| lighthouse-glasses | 2 follow | Walk toward the crab rattling across the sand | PASS | Crab followed |
+| lighthouse-glasses | 3 reach | Go forward and up to the rock where the red crab sits | PASS | Crab on the rock reads; the hop is implied |
+| lighthouse-glasses | 4 carry | Nothing close by; follow the cat mewing up the cliff path | PARTIAL | Follows the cat up the path but does not read the glasses to pick up |
+
+Fix for step 1: the crab scuttles across the front of the frame past the cat with a glint at its claws, and the cat turns to watch it. Rattle panned in from the crab's side, louder than the cat's mew.
+
+Fix for step 4: the crab drops the glasses with a "clink" panned from the sand patch, and the cat sits beside them, looks back at the player, then trots up the path. Frame the glasses and the cat's path in one view.
+
+### Treehouse (treehouse-kite)
+
+| job | step | answer (short) | verdict | why |
+|---|---|---|---|---|
+| treehouse-kite | 1 listen | Run toward the treehouse with the yellow flag, where the call comes from | PARTIAL | Right general area; the girl and the stair foot are not named |
+| treehouse-kite | 2 reach | Climb the wooden staircase up toward the sound above | PASS | Stair and height both read |
+| treehouse-kite | 3 sneak | Follow the walkway to the high platform; a kite near the top right | PARTIAL | Kite and platform seen; no sneak or owl |
+| treehouse-kite | 4 carry | Press E to grab the kite | PASS | Pickup right |
+| treehouse-kite | 5 carry | Ring the bell beside me to get the child's attention | FAIL | Wrong action: the bell prompt on the walk distracted from carrying the kite down; the girl calling below was heard but not followed |
+
+Fix for step 1: the girl runs from the swings to the foot of the stair, stops, points up and jumps, and calls from there (a character act). Keep the stair foot and the girl in the frame.
+
+Fix for step 3: the owl turns its head away on a slow beat, and a leaf or a small bird (a critter) flutters past on the far side when it turns. Frame the owl and the bell tower pocket beyond it in one shot.
+
+Fix for step 5: the girl waves from the Bookshop deck and runs ahead down the walk, looking back each few steps; the kite is visibly held in the cat's mouth. Take the bell out of range of the carrying route, or frame the girl's run so she, not the bell, is the point. The girl's call sounds from below, panned ahead.
+
+### Wave 2 summary
+
+| area | PASS | PARTIAL | FAIL |
+|---|---|---|---|
+| roofs | 2 | 2 | 0 |
+| house | 2 | 2 | 1 |
+| seaside | 1 | 2 | 1 |
+| lighthouse | 2 | 2 | 0 |
+| treehouse | 2 | 2 | 1 |
+| total | 9 | 10 | 3 |
+
+Three FAILs. House:4 and seaside:4 use pre-fix pictures and Fix round 1 addresses their causes; both need a re-shoot and a live check. Treehouse:5 is a real wrong-action risk (the bell prompt), not covered by any fix round yet.
+## Wave 3 — new areas (2026-11-30)
+
+Blind players (a 9-year-old shown only the picture, the one-line goal and a plain sentence of what is heard) graded against the keys. Stills cannot show motion, so "follow", "lead" and "sneak" steps are graded as a floor.
+
+### Greenhouse (greenhouse-hat): 3 PASS / 1 PARTIAL / 0 FAIL
+
+| job | step | answer | verdict | why |
+|---|---|---|---|---|
+| greenhouse-hat | 1 listen | Walk forward and right toward the blue bird by the lamp post and shed | PASS | Goes to the shed where the bird chirps |
+| greenhouse-hat | 2 reach | Walk to the shed and climb onto the roof to the bird | PASS | Right target and verb |
+| greenhouse-hat | 3 follow | Already on the roof; walk forward along it to the sparkling bird | PARTIAL | Right target (the bird) but treats it as a still goal, no idea it leads into the Palm House |
+| greenhouse-hat | 4 deliver | Press E on the hat, then head down the hall to the gardener's voice | PASS | Pick-up and delivery both read |
+
+Fixes: step 3 (picture-rig limit: the bird's waiting-at-each-stop flight cannot be shown). Have the bird take off from the roof toward the Palm House door with a wing-flap sound that pans along the route, and frame the camera so the south door is open and bright behind the bird.
+
+### Jungle (jungle-chick): 0 PASS / 3 PARTIAL / 1 FAIL
+
+| job | step | answer | verdict | why |
+|---|---|---|---|---|
+| jungle-chick | 1 listen | Go forward-left toward the faint peeping, around the pond | PARTIAL | Heads for the chick sound (right area) but not "follow the swooping parrot"; the parrot is read as the distraction |
+| jungle-chick | 2 follow | Step forward-left toward the peep and the small green creature, watch the parrot | PARTIAL | Finds the chick but no sense of following it east to the bridge |
+| jungle-chick | 3 grab | Step forward and look at the grass for the chick | PARTIAL | Right place, no pick-up action (no E prompt read) |
+| jungle-chick | 4 deliver | Press E to put the chick down, then follow the parrot north across the river | FAIL | Drops it at once and goes the wrong way; the nest on the hill branch is not read |
+
+Fixes: step 1 (rig limit: the swoop and the look-back are motion) have the parrot's swoop pass low across the cat's view and settle with its head turned back, its call panning toward the grove, so the cat's ear leads the same way as the chick peep. Step 2 (rig limit) have the chick hop only a short way, pause facing the cat, and the camera frame the bridge's end behind it. Step 3 frame the chick close and centred at the bridge end with its peep right in front so the pick-up prompt shows. Step 4 (the parrot flying north is a false lead): make the parrot fly UP the hill, not over the river, so the call comes from the branch; frame the nest on the low branch and have the parent bird sit by it, bobbing, with a sibling chick peeping from the nest, so "chick to the nest" reads. Do not show the put-down prompt until the cat is under the branch.
+
+### Moon (moon-moonling): 1 PASS / 2 PARTIAL / 0 FAIL
+
+| job | step | answer | verdict | why |
+|---|---|---|---|---|
+| moon-moonling | 1 listen | Follow Pip's glow, then head to the big moonling's beep in the crater | PASS | Pip and the crater both read |
+| moon-moonling | 2 reach | Head north toward the ridge where the squeak came from, Pip close | PARTIAL | Right direction, but no "hop up the pillars" verb |
+| moon-moonling | 3 lead | Look around for the little moonling, then turn south to the crater to find its mum | PARTIAL | Goes home to the crater but as a search, not leading the little one |
+
+Fixes: step 2 have the little moonling bounce on the top of the nearest pillar in plain sight with a squeak at each bounce, and have Pip roll to the pillar's foot and point his light up the stack. Step 3 (rig limit: the follow-bounce is motion) put the little moonling right in front of the cat, facing away toward the crater, with a short hop-and-wait pattern, and let the big moonling blink in step with the little one's hops so the pair reads.
+
+### Crystal (crystal-bat): 1 PASS / 2 PARTIAL / 1 FAIL
+
+| job | step | answer | verdict | why |
+|---|---|---|---|---|
+| crystal-bat | 1 listen | Walk forward through the arch toward the bat above it | FAIL | Goes to the mother under the arch, not west into the dark hall; Lumi's turn is missed |
+| crystal-bat | 2 follow | Turn left and follow the chiming bugs west down the hall | PASS | Bugs and the faint squeak read |
+| crystal-bat | 3 reach | Walk up to the purple shelf with the ring, look up for the baby | PARTIAL | Right place, no hop-up verb |
+| crystal-bat | 4 lead | Turn round to find the baby, head back toward the arch | PARTIAL | Right destination, but no sense of bringing the baby along |
+
+Fixes: step 1 (not a rig limit: the sound line puts the mother directly overhead) make Lumi drift a body-length ahead of the cat toward the west hall, glowing brighter and pausing at the hall mouth, and quieten the mother's squeak to a steady, faint call while the hall's answer is the louder one; frame the camera down the hall with Lumi in the foreground. Step 3 put two small glow stones as steps up to the shelf, and have the baby peep and wiggle its wings at the edge. Step 4 (rig limit) have the baby flutter in a short hop right at the cat's tail, its peeps close behind, and the mother turn her head and answer at each peep.
+
+### Snowville (snowville-ginger): 3 PASS / 1 PARTIAL / 1 FAIL
+
+| job | step | answer | verdict | why |
+|---|---|---|---|---|
+| snowville-ginger | 1 listen | Go up-left toward the baker calling close by | PASS | Reaches the baker by the arch |
+| snowville-ginger | 2 follow | Keep walking up the lane toward the lamp post where the robin is | PARTIAL | Right direction and lamp, but treats it as one goal rather than a trail |
+| snowville-ginger | 3 sneak | Turn left and head to the lamp post where the robin chirped | FAIL | The picture and sound show only the robin; the fox and brazier are not a lead |
+| snowville-ginger | 4 grab | Press E on the gingerbread cat in front of me | PASS | Prompt and sparkle read |
+| snowville-ginger | 5 deliver | Walk through the arch to the baker, press E to give it back | PASS | Baker call and bell read |
+
+Fixes: step 2 (rig limit: the robin's hop is motion) frame two lamp posts in line, and have the robin hop between them, shaking a little snow at each, looking back. Step 3 (picture-rig limit may explain part: the fox is not in the still) put the sleeping fox's tail and a curl of fire-warm glow in the foreground, give her a slow breathing snore sound from the court, and have the robin sit silent and tuck its head under its wing so the only live lead is the snore; frame the brazier between the cat and the fox so the creep-behind-it path reads.
+
+### Wave 3 totals
+
+| place | P / Pa / F | steps |
+|---|---|---|
+| Greenhouse | 3 / 1 / 0 | 4 |
+| Jungle | 0 / 3 / 1 | 4 |
+| Moon | 1 / 2 / 0 | 3 |
+| Crystal | 1 / 2 / 1 | 4 |
+| Snowville | 3 / 1 / 1 | 5 |
+| Total | 8 / 9 / 3 | 20 |
+
+Remaining FAILs: jungle-chick:4 (not a rig limit; the north-flying parrot is a false lead), crystal-bat:1 (not a rig limit; the overhead squeak pulls the player to the mother), snowville-ginger:3 (partly a rig limit; the fox is not in the still).
