@@ -123,7 +123,7 @@ export function createFest(scene, ctx = {}) {
   const pos = new Float32Array(total * 3); const cell = new Float32Array(total); const size = new Float32Array(total);
   const flip = new Float32Array(total); const alpha = new Float32Array(total); const tint = new Float32Array(total * 3).fill(1);
   const geo = new THREE.BufferGeometry();
-  for (const [name, arr, n] of [['position', pos, 3], ['aCell', cell, 1], ['aSize', size, 1], ['aFlip', flip, 1], ['aAlpha', alpha, 1], ['aTint', tint, 3]]) geo.setAttribute(name, new THREE.BufferAttribute(arr, n));
+  for (const [name, arr, n] of /** @type {any[][]} */ ([['position', pos, 3], ['aCell', cell, 1], ['aSize', size, 1], ['aFlip', flip, 1], ['aAlpha', alpha, 1], ['aTint', tint, 3]])) geo.setAttribute(name, new THREE.BufferAttribute(arr, n));
   const made = withLocalUuids('market-fest', () => {
     const tex = makeSheet(paintSheet);
     const mat = new THREE.ShaderMaterial({ uniforms: { uAtlas: { value: tex }, uPx: { value: 270 }, uTone: { value: new THREE.Vector3(1, 1, 1) } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });

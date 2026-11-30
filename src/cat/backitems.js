@@ -222,7 +222,7 @@ function rbPoint(q, h, r, off = 0) {
   return [inner.addScaledVector(n, r + off), n];
 }
 function roundedBox(h, r, segs, colour) {
-  let geo = new THREE.BoxGeometry(2 * h[0], 2 * h[1], 2 * h[2], ...segs);
+  let geo = /** @type {any} */ (new THREE.BoxGeometry(2 * h[0], 2 * h[1], 2 * h[2], ...segs));
   geo.deleteAttribute('uv');
   geo.deleteAttribute('normal');
   geo = mergeVertices(geo);
@@ -392,7 +392,7 @@ function basketColour(h) {
 }
 // two twine bands round the bale's short way (in y-z), loose stalks out of its top and ends
 // (one band where bandX is 0: the basket's handle, over its middle)
-function hayTrims(h, lift, simple, L = HAY) {
+function hayTrims(h, lift, simple, /** @type {any} */ L = HAY) {
   const around = simple ? 12 : 24;
   const bands = (L.bandX ? [-1, 1] : [1]).map((side) => grid(around, 2, { wrapU: true }, (i, j) => {
     const th = (2 * Math.PI * i) / around + Math.PI / 4;
@@ -548,7 +548,7 @@ function outline(shape, t) {
   }
   return shape[shape.length - 1][1];
 }
-function wingPanel(W, { body, spots }, side, simple, layer) {
+function wingPanel(W, /** @type {any} */ { body, spots }, side, simple, layer) {
   const spokes = simple ? 8 : 13, rings = simple ? [0, 0.4, 0.7, 0.86, 1] : [0, 0.3, 0.55, 0.75, 0.88, 1];
   const r0 = 0.012;
   const veinEvery = simple ? 2 : 3;
@@ -612,7 +612,7 @@ function mesh(id, geo, side) {
 // wing mesh (userData.wing -1 | 1 and userData.hinge { point, dir, low } in
 // the pivot's body-scaled frame, for animator.js's flutter). Every mesh has
 // userData.backItem = id.
-export function buildBackItem(id, { bodyScale = TORSO.SCALE, cover = 'fur', simple = false } = {}) {
+export function buildBackItem(id, { bodyScale = TORSO.SCALE, cover = 'fur', simple = false } = /** @type {any} */ ({})) {
   const fx = bodyScale[0] / TORSO.SCALE[0];
   const opts = { bodyScale, cover, simple, fx };
   if (id === 'backpack') return backpack(opts).map((g) => mesh(id, g));
@@ -754,7 +754,7 @@ function drape(geo, anchor, cover, bodyScale, gap) {
 
 // A drawstring hanging down the chest: a thin cord on the shell from `top` to
 // `bottom` (unit-direction heights) at side x, and a toggle at its end.
-function drawstring(side, [top, bottom], bodyScale, simple) {
+function drawstring(side, /** @type {number[]} */ [top, bottom], bodyScale, simple) {
   const S = DRAWSTRING, steps = simple ? 4 : 7, sides = simple ? 4 : 5;
   const C = [];
   for (let k = 0; k <= steps; k++) {
@@ -778,7 +778,7 @@ function drawstring(side, [top, bottom], bodyScale, simple) {
 
 // The hood's geometry, body-local: its scoop over `dir` and the drawstrings,
 // if any.
-export function hoodGeometry(color, { bodyScale = TORSO.SCALE, simple = false, drawstrings = false, dir = HOOD.dir, flat = 1, trim } = {}) {
+export function hoodGeometry(color, { bodyScale = TORSO.SCALE, simple = false, drawstrings = false, dir = HOOD.dir, flat = 1, trim } = /** @type {any} */ ({})) {
   const scoop = hoodScoop(color, simple, trim);
   // pressed flat, the scoop's underside sits at y >= -flat·H; lift it onto 0
   let low = Infinity;
@@ -819,7 +819,7 @@ export function hoodGeometry(color, { bodyScale = TORSO.SCALE, simple = false, d
 // With a back item on (`tuck`), the spot it slides to is under the backpack
 // or jetpack, behind the wings' roots, so as it slides it is also pressed
 // flat (height × 1 → HOOD.tuck), tucked under the pack like a patch of coat.
-export function buildHood(color, { bodyScale = TORSO.SCALE, simple = false, drawstrings = false, tuck = false, trim } = {}) {
+export function buildHood(color, { bodyScale = TORSO.SCALE, simple = false, drawstrings = false, tuck = false, trim } = /** @type {any} */ ({})) {
   const opts = { bodyScale, simple, drawstrings, trim };
   const geo = hoodGeometry(color, { ...opts, dir: HOOD.dir });
   const a = geo.attributes.position.array, targets = [];

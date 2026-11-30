@@ -175,7 +175,7 @@ function buildPeopleVillager(g, def, kit, area) {
   g.userData.people = people;
 }
 
-function buildCritter(type, def = {}, kit = null, area = null) {
+export function buildCritter(type, def = {}, kit = null, area = null) {
   const g = new THREE.Group();
   if (type === 'bird' || type === 'seagull') {
     const s = type === 'seagull' ? 1.6 : 1;
@@ -649,7 +649,7 @@ export function createCritters(scene, spawns, opts = {}) {
     // injected opts.rng precisely so two co-walkers on one room seed agree,
     // and a bare Math.random() in the draw would reintroduce that divergence.
     // Returns how many critters heard the call.
-    reactToMeow(pos, { far = false } = {}) {
+    reactToMeow(pos, /** @type {{ far?: boolean }} */ { far = false } = {}) {
       let count = 0;
       for (const c of list) {
         if (c.hidden) continue; // in cover for the walk: it hears nothing

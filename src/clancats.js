@@ -90,7 +90,7 @@ const nearEdge = (p, b) => !!b
 // 'camp' and 'edge' are armed only once the target has been outside them
 // (buddy.armed, set in update), so a patrol started at the camp or by the
 // border does not end the instant it begins.
-export function buddyEnded(cat, { areaId, bounds } = {}) {
+export function buddyEnded(cat, { areaId, bounds } = /** @type {any} */ ({})) {
   const b = cat?.buddy;
   if (!b) return null;
   if (b.seconds >= BUDDY_TIME) return 'time';
@@ -138,7 +138,7 @@ export function createClanCats(scene, area, cast, {
   // Fight moves and scars: a cast member's scars (scars.js render entries),
   // applied at build. A member without any is built exactly as before.
   scarsFor = () => [],
-} = {}) {
+} = /** @type {any} */ ({})) {
   const bounds = area?.bounds ?? null;
   const wanderBase = (roomSeed ?? (Math.random() * 2 ** 31)) >>> 0;
   const ok = (x, z) => isWalkable(x, z) === true;
@@ -501,7 +501,7 @@ export function createClanCats(scene, area, cast, {
       let next = [nx, nz];
       if (checked) {
         // Only a step that is on clan ground AND brings it closer to home.
-        const closer = ([x, z]) => okStep(p.x, p.z, x, z) && Math.hypot(to.x - x, to.z - z) < d - 1e-4;
+        const closer = /** @param {number[]} p */ ([x, z]) => okStep(p.x, p.z, x, z) && Math.hypot(to.x - x, to.z - z) < d - 1e-4;
         next = c.skirt ? null : [[nx, nz], [nx, p.z], [p.x, nz]].find(closer) ?? null;
         if (!next) next = skirtStep(c, dx / d, dz / d, s1, dt);
       }
@@ -575,7 +575,7 @@ export function createClanCats(scene, area, cast, {
     // nearest(pos, maxDist, { where }) -> the closest clan cat in range, or
     // null. `where` is asked last, only of a cat nearer than the best so far,
     // as straycats.nearest's is.
-    nearest(pos, maxDist, { where = null } = {}) {
+    nearest(pos, maxDist, { where = null } = /** @type {any} */ ({})) {
       let best = null;
       let bestD = maxDist;
       for (const c of list) {
@@ -601,7 +601,7 @@ export function createClanCats(scene, area, cast, {
     // or apprentice of this walk with no buddy already. `remote` marks one
     // started from the wire (a co-walker's patrol): its end calls no
     // onBuddyEnd here.
-    startBuddy(cat, target, { remote = false } = {}) {
+    startBuddy(cat, target, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
       if (!cat || !list.includes(cat) || cat.buddy || !PATROL_RANKS.has(cat.rank)) return false;
       const tp = target?.position;
       if (!tp || !Number.isFinite(tp.x) || !Number.isFinite(tp.z)) return false;
@@ -695,6 +695,13 @@ export function createClanCats(scene, area, cast, {
           const op = c.tagEntry ? shown.get(c.tagEntry) : undefined;
           c.tag.visible = op !== undefined;
           if (op !== undefined && c.tag.material) c.tag.material.opacity = op;
+        }
+        // Place jobs (task 22): a cat a job has adopted (userData.jobHeld) is placed and turned by the job, which also says how fast it walks
+        // (userData.jobSpeed); this module only animates it. Never set without a job.
+        if (c.group.userData.jobHeld) {
+          const sp = c.group.userData.jobSpeed;
+          animateCat(c.group, sp ? 'follow' : 'requestPet', t, sp || 0);
+          continue;
         }
         if (c.buddy) {
           updateBuddy(c, dt, t);

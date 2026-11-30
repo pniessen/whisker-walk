@@ -725,7 +725,7 @@ function grownBand(band, G) {
   return band;
 }
 
-export function build(scene, { water = {}, wind } = {}) {
+export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const G = growOn() ? grownWoods() : null;
   grownTint = G ? southTint() : null;
   b.applySky(scene, 0xa8d8c0, 0xd0ead8);

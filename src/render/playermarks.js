@@ -126,7 +126,7 @@ const finite = (n) => typeof n === 'number' && Number.isFinite(n);
 //      comes in;
 //   5. and with nothing to go on, +z.
 // Pure: no randomness, so a reload turns every mark the same way.
-export function scratchFacing(m, { colliders = [], isWalkable, spawn, dogYard } = {}) {
+export function scratchFacing(m, { colliders = [], isWalkable, spawn, dogYard } = /** @type {any} */ ({})) {
   const held = (Array.isArray(colliders) ? colliders : []).filter((c) => finite(c?.x) && finite(c?.z) && finite(c?.r)
     && Math.hypot(m.x - c.x, m.z - c.z) < c.r);
   if (held.length) {
@@ -326,7 +326,7 @@ function buildPost() {
 
 // Gorge part 1: every mark and post sits on `ground` (FLAT_GROUND: y 0); a
 // keep slot's at.y is metres above the ground there (R4).
-export function createPlayerMarks(scene, areaId, marks, { keepSlots = [], colliders = [], isWalkable, spawn, ground = FLAT_GROUND } = {}) {
+export function createPlayerMarks(scene, areaId, marks, { keepSlots = [], colliders = [], isWalkable, spawn, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
   const list = [];
   const posts = [];
   let disposed = false;

@@ -84,7 +84,7 @@ export function ringBox(rect, page, pad = RING_PAD, others = []) {
 const NEIGHBOURS = '.tui-btn, .tui-pause, .tui-zoom-btn, .chat-toggle';
 const WORD_BELOW = 14;
 
-export function createGuideBubble({ hud, root = document.getElementById('hud'), doc = document, getIsTouch = () => false, getReduced = () => false } = {}) {
+export function createGuideBubble({ hud, root = document.getElementById('hud'), doc = document, getIsTouch = () => false, getReduced = () => false } = /** @type {any} */ ({})) {
   const hintEl = root.querySelector('#hud-hint');
   const textEl = root.querySelector('#hud-hint-text');
   // Key shapes sit where the picture does; the second line under the first.

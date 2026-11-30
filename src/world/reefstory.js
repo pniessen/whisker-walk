@@ -82,7 +82,7 @@ export function pushOut(p, colliders, pad = MARLO.radius) {
 
 // One step of Marlo, in place: m = { x, z, yaw, moving }. `follow` false: he stays where he is (not met yet, or she is away). `eager`: a shell for
 // him is in her mouth. A shy follower: scuttles after her when she is far, stops when near, backs off when she crowds him. No fail, no clock.
-export function marloStep(m, cat, dt, { follow = true, eager = false, colliders = marloColliders() } = {}) {
+export function marloStep(m, cat, dt, { follow = true, eager = false, colliders = marloColliders() } = /** @type {any} */ ({})) {
   const step = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
   m.moving = false;
   if (!follow || !cat || step === 0) return m;

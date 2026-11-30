@@ -42,7 +42,7 @@ export function isValidChatMsg(msg) {
 
 // Per-sender minimum interval. `allow(id)` returns false (and does NOT reset the
 // clock) when called again inside perMs of that sender's last allowed call.
-export function createChatRateLimiter({ perMs = 1200, now = () => Date.now() } = {}) {
+export function createChatRateLimiter({ perMs = 1200, now = () => Date.now() } = /** @type {any} */ ({})) {
   const last = new Map();
   return {
     allow(senderId) {
@@ -57,12 +57,16 @@ export function createChatRateLimiter({ perMs = 1200, now = () => Date.now() } =
 
 // Pure visibility filter (no side effects). Rate limiting is applied separately
 // by the caller so this stays deterministic and re-checkable.
+/**
+ * @param {any} senderId
+ * @param {any} opts
+ */
 export function shouldShowIncomingChat(
   senderId,
   { hideChat = false, isMuted = () => false, isBlocked = () => false } = {},
 ) {
   if (hideChat) return false;
-  if (isBlocked(senderId)) return false;
-  if (isMuted(senderId)) return false;
+  if (/** @type {any} */ (isBlocked)(senderId)) return false;
+  if (/** @type {any} */ (isMuted)(senderId)) return false;
   return true;
 }

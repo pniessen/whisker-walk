@@ -91,7 +91,7 @@ const CAM_ELEVATION = Math.atan2(CAM_DIR.y - CAM_TARGET.y, Math.hypot(CAM_DIR.x 
 // The bounding cylinder is round, so only the camera's elevation matters: its
 // rim is projected exactly (perspective included) and the distance and aim
 // are refined until it fills the free window.
-export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = CAM_ELEVATION, bottomFrac = 0, margin = 1.04 } = {}) {
+export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = CAM_ELEVATION, bottomFrac = 0, margin = 1.04 } = /** @type {any} */ ({})) {
   const minY = Number.isFinite(bounds.minY) ? bounds.minY : 0;
   const maxY = Number.isFinite(bounds.maxY) ? Math.max(bounds.maxY, minY) : minY;
   const r = Math.max(0, Number.isFinite(bounds.radius) ? bounds.radius : 0);
@@ -487,7 +487,7 @@ export function createCatStage({
   // it again (a standing cat is longer and lower than a sitting one); the spin
   // angle and any turn are kept. { redraw: false } only records the pose, for
   // a caller about to show() a new cat anyway. true = the pose changed.
-  stage.setPose = function setPose(next, { redraw = true } = {}) {
+  stage.setPose = function setPose(next, /** @type {{ redraw?: boolean }} */ { redraw = true } = {}) {
     const p = normalizePose(next);
     if (p === pose) return false;
     pose = p;

@@ -1,0 +1,18 @@
+# Prettier is enforced only on files changed in a PR (scripts/format-changed.mjs), never repo-wide.
+# Generated, vendored or data files below are never formatted.
+node_modules/
+dist*/
+ios/web/
+ios/build/
+ios/last-good*/
+test/fixtures/
+supabase/
+**/*.sql
+docs/
+public/
+tools/verify/*.html
+package-lock.json
+*.json
+!.prettierrc.json
+!package.json
+!jsconfig.json

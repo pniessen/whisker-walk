@@ -35,7 +35,7 @@ export function vistaAt(x, y, z) {
 }
 
 // createHouseVista({ audio, reducedMotion, low, lights, air }) -> { out, update(dt, cat), rebase(), dispose() }. `lights`: the walk's { l, c, g } (houselife.js), whose fill gets the warm rim.
-export function createHouseVista({ audio = null, reducedMotion = false, low = false, lights = [], air = null } = {}) {
+export function createHouseVista({ audio = null, reducedMotion = false, low = false, lights = [], air = null } = /** @type {any} */ ({})) {
   const out = { k: 0, mx: 0, mz: 0, R: 4, fx: 0, fy: 0, fz: 0, gold: 0 };
   const fills = lights.filter((x) => x.l.isHemisphereLight);
   const base = fills.map((x) => ({ g: x.l.groundColor.clone() })); // the mood (housemood.js) owns the intensity: it sets it afresh each frame, so the boost below never builds up

@@ -114,7 +114,7 @@ export function ruffGeometry(s, simple = false) {
   });
   const parts = {};
   let at = 0;
-  for (const [k, list] of Object.entries({ bib, jaw, fringe })) {
+  for (const [k, list] of Object.entries(/** @type {Record<string, any>} */ ({ bib, jaw, fringe }))) {
     const n = list.reduce((sum, g) => sum + g.attributes.position.count, 0);
     parts[k] = [at, at + n];
     at += n;

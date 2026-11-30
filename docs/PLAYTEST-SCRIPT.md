@@ -64,3 +64,35 @@ Ask these after the tasks, and write the answers down word for word.
 - **Answers to question 2:** compare with the "What gets used" table in Game settings. A screen neither child mentions and the table shows unopened is a candidate to simplify or remove.
 
 Two sessions with two children is a complete study for this game. Repeat it after any large change to the screens.
+
+## Place jobs
+
+A separate, shorter session for the place jobs (the small errands the cat does in a place). Same rules as above: don't help, don't hint, write what they do. Use the same two children, one at a time.
+
+### Turning jobs on
+
+- In a browser, open the game with `?jobs=1` on the end of the address (for example `https://whiskerwalk.org/?jobs=1`). Without it there are no jobs.
+- The iOS app does not take a web address. It can't try jobs until the flag is switched on by default in a build, so use a browser on the child's iPad or phone for now.
+
+### What to ask them to do
+
+One job in each pilot place, per child:
+
+1. **Docks:** "Go for a walk at the Docks." Let the first job that turns up be the job.
+2. **Reef:** only after they have seen Marlo's story. "Go for a walk at the Reef."
+3. **Woods:** "Go for a walk in the Woods."
+
+Say nothing about what the job is. They should find out from the cat and the place. Stop a job after about two minutes of being stuck ("that's fine, let's go on").
+
+### What to note
+
+- **Every pause of more than about 20 seconds,** what they were looking at, and what they said out loud.
+- **Whether they used the help:** the cat's ears moving, the cat walking a few steps, or the scent trail after they pressed sniff. Write which one, and whether it made them say "oh!" or they ignored it.
+- Anything they tried that did nothing, and anything they read aloud wrongly.
+- Whether they finished, left early, or you stopped it.
+
+### Afterwards: read the job log
+
+On the same device, open Game settings and tap **What gets used**. If there are place-job entries, a second table appears below the screens: one row per job, with how many times it was finished or left early, the middle (median) seconds each step took, the highest help level reached on each step (a dot is none, 3 is the most), and the retries. The log stays on that device and is never sent anywhere.
+
+Compare it with your notes: a step with a long time or a help level of 2 or 3 is where the job taught poorly. A step both children paused at is worth fixing first.

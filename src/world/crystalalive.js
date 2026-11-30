@@ -112,7 +112,7 @@ export function createCrystalAlive({ scene, decor, tier = null, reducedMotion = 
   if (nTr) scene.add(meteor);
   const creatures = planCreatures(ALIVE.creatures).slice(0, nCr);
   const moths = mothSites(); const sprites = spriteSites().slice(0, nSpr); const eyes = eyeSpots(); const spriteVis = new Array(6).fill(0); const fishHue = [0.3, 0.8, 1];
-  const sparks = Array.from({ length: nSp }, () => ({ age: 99, x: 0, y: 0, z: 0, rgb: [1, 1, 1] }));
+  const sparks = Array.from({ length: nSp }, () => /** @type {any} */ ({ age: 99, x: 0, y: 0, z: 0, rgb: [1, 1, 1] }));
   let slot = 0; let walked = 0; let ringWalked = 0; let ringSlot = 0; let n = 0;
   let lastBloom = -2; let last = null; let glow = reducedMotion ? 1 : 0;
   const ringAge = [9, 9, 9]; let lastLanded = -2;

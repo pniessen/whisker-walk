@@ -10,6 +10,7 @@ import { createDiscoveryLog } from '../src/discoveries.js';
 import { createProgression } from '../src/progression.js';
 import { mulberry32 } from '../src/rng.js';
 import { memoryStorage } from './helpers/storage.js';
+import { readSource } from './helpers/readsrc.js';
 
 const memStorage = () => memoryStorage({}, { removeItem: true });
 
@@ -66,6 +67,24 @@ describe('snapshotWalk', () => {
       paid: [['tip-bin-1', 1], ['greet-Biscuit', 2]],
       enemies: { scuffled: ['Biscuit'], forgiven: ['Biscuit'] },
     });
+  });
+
+  // Behaviour replacement for the pins fairsim.test.js used to hold on walkresume.js's text
+  // (`const down = session.fair?.groundSpot?.() ?? session.traversal?.groundSpot?.() ?? null;`
+  // and the `x: down ? down.x : cat.x` lines).
+  it('on a ride or a crossing the note holds the ground spot beside it, not the cat\'s own place', () => {
+    const fair = { groundSpot: () => ({ x: 1.5, z: 2.5 }) };
+    const traversal = { groundSpot: () => ({ x: -3, z: 9 }) };
+    expect(snap({ fair })).toMatchObject({ x: 1.5, z: 2.5 });
+    expect(snap({ traversal })).toMatchObject({ x: -3, z: 9 });
+    // the Fairground's ride wins when both answer
+    expect(snap({ fair, traversal })).toMatchObject({ x: 1.5, z: 2.5 });
+    // a ride that is not under her (null), or no ride at all: the cat's own spot
+    expect(snap({ fair: { groundSpot: () => null }, traversal: { groundSpot: () => null } })).toMatchObject({ x: 4.26, z: -7.5 });
+    expect(snap({ fair: { groundSpot: () => null }, traversal })).toMatchObject({ x: -3, z: 9 });
+    expect(snap({ fair: {}, traversal: {} })).toMatchObject({ x: 4.26, z: -7.5 });
+    // a ground spot at 0,0 is a real spot (not "no spot")
+    expect(snap({ fair: { groundSpot: () => ({ x: 0, z: 0 }) } })).toMatchObject({ x: 0, z: 0 });
   });
 
   it('takes no note of a walk together, the den, or no walk at all', () => {
@@ -405,11 +424,53 @@ describe('a seed for a clear day', () => {
 
   it('walk.js rolls the weather first off the walk\'s stream, so the seed\'s first draw is the weather', async () => {
     const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+    const src = readSource('src/game/walk.js').replace(/\/\/.*$/gm, '');
     const made = src.indexOf('const walkRng = mulberry32(roomSeed ?? soloSeed);');
     const rolled = src.indexOf('rollWeather(walkRng)');
     expect(made).toBeGreaterThan(0);
     expect(rolled).toBeGreaterThan(made);
     expect(src.slice(made + 10, rolled)).not.toMatch(/walkRng\(\)|\(walkRng[,)]/); // nothing draws in between
+  });
+});
+
+// 2026-11-29, place jobs (Task 12): a walk with a job running resumes at the same job and step.
+describe('the place job in the note', () => {
+  const job = (over = {}) => ({ active: true, snapshot: () => ({ id: 'farm-hen', index: 2, state: { found: [0, 1], n: 3 } }), ...over });
+  const readJ = (note) => { const storage = memStorage(); writeResume(storage, note); return readResume(storage, { now: NOW + 60_000, areaIds: AREAS })?.data; };
+
+  it('a running job is in the note and reads back', () => {
+    const note = snap({ job: job() });
+    expect(note.job).toEqual({ id: 'farm-hen', index: 2, state: { found: [0, 1], n: 3 } });
+    expect(readJ(note).job).toEqual(note.job);
+  });
+
+  it('no job, or a job left unfinished, leaves no key', () => {
+    expect(Object.hasOwn(snap(), 'job')).toBe(false);
+    expect(Object.hasOwn(snap({ job: job({ active: false, done: false }) }), 'job')).toBe(false);
+  });
+
+  it('a finished job (in its ending or its finish box) is saved as { id, done: true } and reads back that way', () => {
+    const finished = job({ active: false, done: true, snapshot: () => ({ id: 'farm-hen', done: true }) });
+    const note = snap({ job: finished });
+    expect(note.job).toEqual({ id: 'farm-hen', done: true });
+    expect(readJ(note).job).toEqual({ id: 'farm-hen', done: true });
+    expect(readJ({ ...snap(), job: { id: 'Bad Id', done: true } })).toBeTruthy();
+    expect(Object.hasOwn(readJ({ ...snap(), job: { id: 'Bad Id', done: true } }), 'job')).toBe(false);
+  });
+
+  it('junk in the job field gives no job and the walk still resumes', () => {
+    const base = snap();
+    for (const bad of ['x', 7, [], { id: 'Bad Id', index: 1, state: {} }, { id: 'farm-hen', index: 5, state: {} }, { id: 'farm-hen', index: 1.5, state: {} }, { id: 'farm-' + 'x'.repeat(30), index: 0, state: {} }]) {
+      const data = readJ({ ...base, job: bad });
+      expect(data).toBeTruthy();
+      expect(Object.hasOwn(data, 'job')).toBe(false);
+    }
+  });
+
+  it('the reader keeps only numbers, booleans, short strings and short lists of those', () => {
+    const state = { n: 2, ok: true, s: 'abc', long: 'x'.repeat(40), nan: null, big: [1, 2, 3, 4, 5, 6, 7, 8, 9], mixed: [1, {}], obj: { a: 1 }, ok2: [1, 'a', false] };
+    const data = readJ({ ...snap(), job: { id: 'farm-hen', index: 0, state } });
+    expect(data.job.state).toEqual({ n: 2, ok: true, s: 'abc', ok2: [1, 'a', false] });
+    expect(readJ({ ...snap(), job: { id: 'farm-hen', index: 0, state: 'junk' } }).job).toEqual({ id: 'farm-hen', index: 0, state: {} });
   });
 });

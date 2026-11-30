@@ -147,7 +147,7 @@ export function narrowsRockTris(rockFaces) {
       nor.push(_fcb.x, _fcb.y, _fcb.z);
     }
   }
-  const tris = new Float32Array(out);
+  const tris = /** @type {any} */ (new Float32Array(out));
   tris.normals = new Float32Array(nor);
   return tris;
 }

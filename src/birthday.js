@@ -78,7 +78,7 @@ export function localDay(now = Date.now()) {
 }
 const defaultStore = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
 
-export function candlesBlownToday({ store = defaultStore(), now = Date.now() } = {}) {
+export function candlesBlownToday({ store = defaultStore(), now = Date.now() } = /** @type {any} */ ({})) {
   try {
     return store?.getItem?.(CANDLES_KEY) === localDay(now);
   } catch {
@@ -86,7 +86,7 @@ export function candlesBlownToday({ store = defaultStore(), now = Date.now() } =
   }
 }
 
-export function noteCandlesBlown({ store = defaultStore(), now = Date.now() } = {}) {
+export function noteCandlesBlown({ store = defaultStore(), now = Date.now() } = /** @type {any} */ ({})) {
   try {
     store?.setItem?.(CANDLES_KEY, localDay(now));
   } catch { /* a private window: this walk only */ }
@@ -94,7 +94,7 @@ export function noteCandlesBlown({ store = defaultStore(), now = Date.now() } = 
 
 // The birthday is on and today's candles are still lit: the home line shows,
 // Explore goes to the bridge, and a solo Pines walk has the Gathering.
-export function birthdayDue(progression, { store = defaultStore(), now = Date.now() } = {}) {
+export function birthdayDue(progression, { store = defaultStore(), now = Date.now() } = /** @type {any} */ ({})) {
   return birthdayActive(progression, now) && !candlesBlownToday({ store, now });
 }
 
@@ -133,7 +133,7 @@ export function bdayCountsWalk(state, areaId) {
 // the camera's own store), titled in the words in use. Once per save: an
 // Album that already has it gets no second one. true when it was added.
 export const BDAY_PHOTO_KEY = 'birthday-2026';
-export function saveBirthdayPhoto(album, { thumb, area = '', now = Date.now() } = {}) {
+export function saveBirthdayPhoto(album, { thumb, area = '', now = Date.now() } = /** @type {any} */ ({})) {
   if (!album || typeof thumb !== 'string' || !thumb.startsWith('data:image/')) return false;
   if (album.has(BDAY_PHOTO_KEY)) return false;
   return album.add({ key: BDAY_PHOTO_KEY, label: phrase('bday.photo'), area, thumb, date: localDay(now) }) === true;

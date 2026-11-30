@@ -816,7 +816,7 @@ export function blendClear(from, to, subject, occluders, aspect, fovY, ground = 
 // is on screen now; otherwise it is a cut. An ease in goes from a still
 // snapshot of the follow view, so the move is exactly the straight line that
 // was checked; a move between fight views goes from what is on screen.
-export function createFightCam({ occluders = [], colliders = [], bounds = null, reducedMotion = false, lookY = 0.6, ground = FLAT_GROUND } = {}) {
+export function createFightCam({ occluders = [], colliders = [], bounds = null, reducedMotion = false, lookY = 0.6, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
   let w = 0;            // 0 follow camera .. 1 fight camera
   let view = null;      // the chosen view
   let cur = null;       // where the fight camera is, easing toward view

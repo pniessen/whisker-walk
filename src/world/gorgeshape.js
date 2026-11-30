@@ -154,19 +154,19 @@ const caveRects = (id, y, corridor, bend, chamber) => Object.freeze([
 export const GORGE_CAVES = Object.freeze([
   Object.freeze({
     id: 'echo', name: 'the Echo Cave', mouth: Object.freeze({ x: -18, z: 23.5 }),
-    path: Object.freeze([[-18, 23.5], [-27.5, 23.5], [-27.5, 30], [-28.5, 32.5]].map(Object.freeze)),
+    path: Object.freeze([[-18, 23.5], [-27.5, 23.5], [-27.5, 30], [-28.5, 32.5]].map((o) => Object.freeze(o))),
     rects: caveRects('echo', FLOOR, [-26, -18, 22, 25], [-29, -26, 22, 30], [-32, -25, 30, 35]),
     y: FLOOR,
   }),
   Object.freeze({
     id: 'snug', name: 'the Snug Cave', mouth: Object.freeze({ x: 15, z: 20.2 }),
-    path: Object.freeze([[15, 20.2], [22.5, 20.2], [22.5, 12], [22.5, 9.5]].map(Object.freeze)),
+    path: Object.freeze([[15, 20.2], [22.5, 20.2], [22.5, 12], [22.5, 9.5]].map((o) => Object.freeze(o))),
     rects: caveRects('snug', SNUG_Y, [15, 24, 18.7, 21.7], [21, 24, 12, 21.7], [19, 26, 7, 12]),
     y: SNUG_Y,
   }),
   Object.freeze({
     id: 'glitter', name: 'the Glitter Cave', mouth: Object.freeze({ x: 34, z: -24.5 }),
-    path: Object.freeze([[34, -24.5], [41.5, -24.5], [41.5, -37], [41.5, -39.5]].map(Object.freeze)),
+    path: Object.freeze([[34, -24.5], [41.5, -24.5], [41.5, -37], [41.5, -39.5]].map((o) => Object.freeze(o))),
     rects: caveRects('glitter', CLIFFTOP, [34, 43, -26, -23], [40, 43, -37, -23], [38, 45, -42, -37]),
     y: CLIFFTOP,
   }),
@@ -256,7 +256,7 @@ function groundCeilings() {
       }));
     }
   }
-  return out.map(Object.freeze);
+  return out.map((o) => Object.freeze(o));
 }
 
 // Where strays and ghosts may stand (G7): open ground only, under no roof.
@@ -268,7 +268,7 @@ export const STAND_ON = Object.freeze([
   { minX: 2, maxX: 5.4, minZ: 34, maxZ: 50 }, // the approach
   { minX: -50, maxX: -18, minZ: -16, maxZ: -6 }, // the Narrows
   { minX: 2.4, maxX: 34, minZ: -40, maxZ: -18 }, // the clifftop
-].map(Object.freeze));
+].map((o) => Object.freeze(o)));
 
 // Where a clan cat may stand (K4): the strays' ground plus every open ledge
 // and path leg and the camp den. Never a lip, a deep cave, a small den or the
@@ -282,7 +282,7 @@ export const CLAN_STAND_ON = Object.freeze([
     { minX: 5.8, maxX: 20, minZ: 32, maxZ: 48 }, // the turn and the Wide Ledge
     { minX: 9.2, maxX: 12.2, minZ: -18, maxZ: 32 }, // leg C
     { minX: 20, maxX: 26, minZ: 37, maxZ: 43 }, // the camp den
-  ].map(Object.freeze),
+  ].map((o) => Object.freeze(o)),
 ]);
 
 export const GORGE_GROUND_SPEC = Object.freeze({
@@ -293,7 +293,7 @@ export const GORGE_GROUND_SPEC = Object.freeze({
 });
 
 export function gorgeGround() {
-  return createGround(GORGE_GROUND_SPEC);
+  return createGround(/** @type {any} */ (GORGE_GROUND_SPEC));
 }
 
 // For the corner map: the rock (masses, lips, and the roofed caves and dens)

@@ -28,7 +28,7 @@ export const STRIKES = Object.freeze([2, 10, 18]); // lightning: the seconds int
 export const THUNDER_LAG = 1.6; // s after a flash
 
 // { kind, at, dur } for this walk, or null. `force` (the picture page only) names a kind and starts it at once.
-export function wonderFor({ seed, season, force = null } = {}) {
+export function wonderFor({ seed, season, force = null } = /** @type {any} */ ({})) {
   if (force && KINDS.includes(force)) return { kind: force, at: 0, dur: DURATION[force] };
   const s = Number(seed);
   const a = Number.isFinite(s) ? s % 9973 : 0;

@@ -1,0 +1,37 @@
+// Place jobs, lazy side: fetched beside the place's own chunk only when jobsApply says so (never imported by start-up code).
+import { pickJob } from './pick.js';
+import { TEST_RECIPE, TEST_RECIPES } from './testrecipes.js';
+import './fx.js'; // the shared sight cues (shaft, callring)
+import { RECIPES as DOCKS_RECIPES } from './places/docks.js';
+import { RECIPES as REEF_RECIPES } from './places/reef.js';
+import { RECIPES as WOODS_RECIPES } from './places/woods.js';
+export { startJob } from './live.js';
+export { useJobTools } from './tools.js';
+export { registerActor, registerStepFx, atGround } from './kindslive.js';
+export { registerEnding } from './live.js';
+export const RECIPES_BY_PLACE = Object.freeze({ docks: DOCKS_RECIPES, reef: REEF_RECIPES, woods: WOODS_RECIPES });
+
+// DEV AID: ?jobs=1&jobdev=<recipe-id> deals that recipe in any pilot place, whatever the place's own list says, so a real walk can be played and
+// photographed. The id is a TEST recipe (src/jobs/testrecipes.js: test-ball, test-carry, test-search, ...) or a REAL one (docks-sardine, ...).
+// It only works together with ?jobs=1 (jobsApply still decides whether a walk has a job at all), it never changes RECIPES_BY_PLACE and it is not a way to get paid
+// twice: the test recipes pay like any job, INTO THE REAL SAVE (dev use only, and single-device only: a room needs every member to run the same
+// recipe list, so never use it in a room). Returns null for an id nobody knows.
+const DEV_RECIPES = Object.freeze({ 'test-ball': TEST_RECIPE, ...Object.fromEntries(Object.values(TEST_RECIPES).map((r) => [r.id, r])), ...Object.fromEntries(Object.values(RECIPES_BY_PLACE).flat().map((r) => [r.id, r])) });
+export function devRecipe(search) {
+  try {
+    const q = new URLSearchParams(typeof search === 'string' ? search : '');
+    return q.get('jobs') === '1' ? (Object.hasOwn(DEV_RECIPES, q.get('jobdev')) ? DEV_RECIPES[q.get('jobdev')] : null) : null;
+  } catch { return null; }
+}
+
+// Which job this walk gets (or null): the pick for a place, filtered by what each recipe needs. `can(need)` says whether a need ('grow', ...) is met.
+export function planJob(areaId, /** @type {{ roomSeed?: number, visits?: number, last?: string, resumeId?: string, can?: (need: string) => boolean, search?: string }} */ { roomSeed, visits, last, resumeId, can = () => true, search = globalThis.location?.search } = {}) {
+  const dev = devRecipe(search);
+  if (dev) return dev;
+  const ok = (j) => (j.needs ?? []).every((n) => can(n));
+  // A walk picked up again (resumeId: the saved job's id) is dealt THAT recipe, finished or not, so a finished job is not followed by a second, unpaid one.
+  const again = resumeId ? (RECIPES_BY_PLACE[areaId] ?? []).find((j) => j.id === resumeId && ok(j)) : null;
+  const r = again ?? pickJob(RECIPES_BY_PLACE[areaId], { roomSeed, visits, last, can: ok });
+  // A seeded recipe plays differently each solo walk: live.js seeds resolve() with the walk count, carried here (the start-up walk code is not touched).
+  return r && typeof r.resolve === 'function' && (roomSeed === undefined || roomSeed === null) ? { ...r, visits } : r;
+}

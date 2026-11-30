@@ -1,0 +1,70 @@
+name: Release
+
+# Drafts a GitHub release when a v* tag is pushed (see docs/RELEASING.md). It runs the
+# same gate as deploy.yml, builds, and attaches the build as dist.tar.gz. It deploys
+# NOTHING: the website deploys from main in deploy.yml, and a tag never does.
+# The release is created as a DRAFT; a person reads it and publishes it.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: release-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      # Fail early, before the slow checks, if the changelog has nothing for this tag.
+      # Tag v2026.11.29 reads the section "## [2026.11.29]" (a "v" inside the brackets
+      # is accepted too) up to the next "## [" heading.
+      - name: Extract the changelog section for the tag
+        run: |
+          ver="${TAG#v}"
+          awk -v ver="$ver" '
+            /^## \[/ {
+              if (found) exit
+              if (index($0, "## [" ver "]") == 1 || index($0, "## [v" ver "]") == 1) { found = 1; next }
+            }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no non-empty section '## [$ver]' for tag $TAG. Rename Unreleased to '## [$ver] - <date>' on main, then move the tag (see docs/RELEASING.md)."
+            exit 1
+          fi
+          echo "Release notes for $TAG:"
+          cat notes.md
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run anycheck
+      - run: npm test
+      # The family word set must be sealed and current, as in deploy.yml (needs no secret).
+      - name: Check the family word set is sealed and current
+        run: node scripts/series.mjs verify
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      - name: Refuse a bundle that holds the private edition
+        run: if grep -rl "ww-private-family" dist; then echo "private edition token in the public build" && exit 1; fi
+      - name: Pack the build
+        run: tar -czf dist.tar.gz -C dist .
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes-file notes.md dist.tar.gz

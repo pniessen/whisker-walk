@@ -73,7 +73,7 @@ export function inYard(yard, x, z) {
 // dogNotices(yard, catPos, { stalking }) → whether the dog sees the cat: on
 // its lawn, and — while stalking — within r * DOG_NOTICE_STALKED of the
 // centre. Never throws.
-export function dogNotices(yard, catPos, { stalking = false } = {}) {
+export function dogNotices(yard, catPos, /** @type {{ stalking?: boolean }} */ { stalking = false } = {}) {
   const y = yardOf(yard);
   if (!y || !isPt(catPos)) return false;
   const d = Math.hypot(catPos.x - y.x, catPos.z - y.z);

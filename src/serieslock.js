@@ -30,7 +30,7 @@ export function createFamilyLock({
   subtle = globalThis.crypto?.subtle,
   install = installSeriesSet,
   installed = seriesAvailable,
-} = {}) {
+} = /** @type {any} */ ({})) {
   const getVault = async () => vault ?? (await import('./seriesvault.js')).VAULT;
 
   // Opens the vault with the content key and installs the set. true when it is in.

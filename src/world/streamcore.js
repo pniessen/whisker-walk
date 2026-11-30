@@ -85,7 +85,7 @@ export function streamTree(group) {
 // (or by `layer`: 'fine' for a dense, costly stand such as a reedbed, drawn in
 // full only nearer still). `items`: [{ x, z, r? }]; `reach`: how far past r a
 // triangle may lie from its item's centre and still be that item's.
-export function streamSmall(mesh, items, { reach = 1.2, layer = 'small' } = {}) {
+export function streamSmall(mesh, items, /** @type {{ reach?: number, layer?: string }} */ { reach = 1.2, layer = 'small' } = {}) {
   mesh.userData.stream = 'small';
   mesh.userData.streamLayer = layer;
   mesh.userData.streamItems = items;

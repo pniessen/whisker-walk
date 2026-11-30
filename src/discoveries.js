@@ -1,5 +1,8 @@
 import { bus } from './events.js';
+/** @typedef {import('./types/save.js').DiscoveryLog} DiscoveryLog */
+/** @typedef {import('./types/save.js').DiscoveryProgression} DiscoveryProgression */
 
+/** @type {Record<string, number>} */
 export const AWARDS = {
   critter: 5, collectible: 10, pet: 4, scenic: 8, moment: 12, perk: 3, friend: 6,
   play: 5, quest: 25, photo: 8, secret: 12, legend: 50, rainbow: 15,
@@ -23,6 +26,9 @@ export const AWARDS = {
   // first time ever. Their feat tallies are the lifetime counts of both.
   farmjob: 25,
   farmfind: 12,
+  // Place jobs (2026-11-29): a job finished at the Docks, Woods or Reef, paid every time; the first time each job is ever finished pays a bonus on top.
+  placejob: 60,
+  placejobfirst: 20,
   // The Old House (step 2, D6): one of its six finds, once a walk.
   housefind: 12,
   // The Old House's east wing (2026-11-27): one of its discoveries, once a walk (the wardrobe's pays housefind's 12).
@@ -96,7 +102,9 @@ export const AWARDS = {
   teamtreat: 6,
 };
 
+/** @param {DiscoveryProgression} progression @returns {DiscoveryLog} */
 export function createDiscoveryLog(progression) {
+  /** @type {Map<string, number>} */
   let seen = new Map();
 
   function pay(type, key, label, points, repeat) {

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { memoryStorage } from './helpers/storage.js';
+import { neutralise } from './helpers/readsrc.js';
 
 // Offline first (2026-11-16): a device that has not been put online makes no
 // request and creates no Supabase client; a device that has behaves as before.
@@ -601,7 +602,7 @@ describe('the nearby search (the app, the local network) waits for the gate', ()
 // The places a request could start, pinned as source: a new one has to be
 // looked at against the gate before these pass again.
 describe('where the network can start', () => {
-  const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+  const read = (p) => neutralise(readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8'));
   it('the walk reaches the database only through the gated handle', () => {
     const walk = read('game/walk.js');
     const a = walk.indexOf('async function spawnGhosts(mySession) {');

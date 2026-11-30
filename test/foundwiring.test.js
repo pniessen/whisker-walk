@@ -9,6 +9,7 @@ import { FIND_KEY } from '../src/foundwear/spots/index.js';
 import { planFind, roomFindRoster, findsAgreed } from '../src/foundwear/rules.js';
 import { grantFind } from '../src/foundwear/play.js';
 import { memoryStorage as fakeStorage } from './helpers/storage.js';
+import { readSource } from './helpers/readsrc.js';
 
 // Found outfits step 1, Task 9: the find wired into the walk (walk.js plans
 // it at walk start and builds it, a resume puts it back, the walk's end
@@ -17,7 +18,7 @@ import { memoryStorage as fakeStorage } from './helpers/storage.js';
 // carry). Source scans read the code with its comments stripped, as
 // test/clanphrases.test.js does.
 
-const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+const read = (f) => readSource(f);
 const noComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 
 describe('found outfits: the wiring', () => {

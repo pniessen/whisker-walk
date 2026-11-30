@@ -1,8 +1,8 @@
 // Greenhouse beauty pass 4: stories in the details, the seasons, the rare surprise moments. No new meshes, no new casters, no new triangles.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const S = await import('../src/world/greenhousestory.js');
@@ -129,7 +129,7 @@ describe('the surprise moments', () => {
     expect(run()).toEqual(run());
   });
   it('uses no banned randomness or clock', () => {
-    const src = readFileSync(new URL('../src/world/greenhousestory.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+    const src = readSource('src/world/greenhousestory.js').replace(/\/\/.*$/gm, '');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });

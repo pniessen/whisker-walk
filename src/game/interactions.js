@@ -28,6 +28,7 @@ import { isLegendaryName } from '../legendary.js';
 import { shouldTurnHostile, SCUFFLE_COST, SCUFFLE_FREEZE } from '../enemies.js';
 import { labelFor, critterLabel } from './labels.js';
 import { questTrailStep } from '../questscent.js';
+import { keySniff } from './autosniff.js';
 import { canFeed, outsideTag, feedsHere } from '../colony.js';
 import { CATALOG } from '../progression.js';
 import { placeName } from '../edition.js';
@@ -146,6 +147,7 @@ export function yarnInReach(s, catP) {
   return Math.hypot(p.x - catP.x, p.z - catP.z) <= CARRY_REACH;
 }
 
+/** @param {any} opts */
 export function createInteractions({
   // getIsTouch, not a captured boolean: a hybrid device upgrades into touch
   // mode mid-session (onFirstTouch), and setPrompt must see that upgrade.
@@ -297,7 +299,7 @@ export function createInteractions({
     // both behave exactly as they do today. Read live off the save, same as
     // the budget above, so the 25th vantage perch enables the wall-run on
     // the very next press.
-    const budget = placeBudget(progression.state, session.areaId);
+    const budget = /** @type {any} */ (placeBudget(progression.state, session.areaId));
     // Gorge part 1 (R5): perch heights are metres above the ground at the
     // perch; bestPerch compares world heights and never leaves the cat's level.
     const ground = session.ground ?? FLAT_GROUND;
@@ -432,7 +434,7 @@ export function createInteractions({
     } else if (name === 'camera') {
       doCameraToggle();
     } else if (name === 'interact') {
-      handleInteract(session);
+      if (!session.prompt && session.job?.active) keySniff(session, () => {}); else handleInteract(session); // the pad's X with nothing to do, during a place job: the job's quiet ask (as the E-key sniff, no words)
     } else if (name === 'tapWorld') {
       if (session.cameraMode) snapPhoto(session);
     }
@@ -1212,7 +1214,7 @@ export function createInteractions({
       const item = carry.items.nearest(catP, CARRY_REACH);
       if (item) {
         s.prompt = { kind: 'carry', data: item };
-        setPrompt(item.job ? JOB_WORDS.goat.pickPrompt() : `E — pick up the ${carryLabel(item.kind)}`);
+        setPrompt(item.job && !item.label ? JOB_WORDS.goat.pickPrompt() : `E — pick up the ${item.label ?? carryLabel(item.kind)}`);
       }
     }
     // The found yarn ball (controls review, 2026-11-19): picked up through the
@@ -1310,8 +1312,7 @@ export function createInteractions({
     // pier, the Docks bridges; ruling R42): a drop is placed at ground height,
     // under the boards, where it cannot be seen. The cat just keeps holding it.
     if (!s.prompt && carry?.mouth.held && !carry.mouth.held.treat && !s.perched && !player.inWater && !overDeck(s)) {
-      s.prompt = { kind: 'drop' };
-      setPrompt(carry.mouth.held.job ? JOB_WORDS.goat.putPrompt() : `E — put the ${carryLabel(carry.mouth.held.kind)} down`);
+      s.prompt = { kind: 'drop' }; setPrompt(carry.mouth.held.job && !carry.mouth.held.label ? JOB_WORDS.goat.putPrompt() : `E — put the ${carry.mouth.held.label ?? carryLabel(carry.mouth.held.kind)} down`);
     }
     if (!s.prompt) setPrompt(null);
 
@@ -1681,7 +1682,7 @@ export function createInteractions({
   // slip reaches co-walkers too. Never over a raised deck (R42): the prompt
   // and the rain both hold off there already, and this refuses too, so an E
   // pressed on the frame the cat steps onto the pier keeps the thing held.
-  function putDownCarried(s, { kick = true } = {}) {
+  function putDownCarried(s, /** @type {{ kick?: boolean }} */ { kick = true } = {}) {
     if (overDeck(s)) return null;
     if (s.carry.mouth.held?.toy) return putDownYarn(s, kick);
     const item = s.carry.items.list.find((it) => it.id === s.carry.mouth.held?.id);
@@ -1743,11 +1744,11 @@ export function createInteractions({
   function tickCarryRain(s, dt) {
     const carry = s.carry;
     if (!carry?.mouth.held) return;
-    if (s.perched || player.inWater || overDeck(s) || s.traversal?.busy) return;
+    if (s.perched || player.inWater || overDeck(s) || s.traversal?.busy || (carry.mouth.held.job && s.job?.active)) return; // (a place job's item stays in her mouth in the rain: no slip between its premise and its finish)
     const raining = s.weather?.isRaining?.() === true;
     if (!tickRain(carry.mouth, dt, raining)) return;
     const released = putDownCarried(s, { kick: false });
-    if (released) hud.toast(`Slippery paws! You dropped the ${released.job ? JOB_WORDS.goat.hat() : carryLabel(released.kind)}. 💧`);
+    if (released) hud.toast(`Slippery paws! You dropped the ${released.label ?? (released.job ? JOB_WORDS.goat.hat() : carryLabel(released.kind))}. 💧`);
   }
 
   function handleInteract(s) {

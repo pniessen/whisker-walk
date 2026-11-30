@@ -36,7 +36,7 @@ const keyHint = (token, key) => (tvState.input === 'pad' && padHtml(`⟦${token}
 
 // `ask` and `off` (the border patrol, 2026-11-04) replace the pill's words;
 // without them it is today's pill exactly.
-export function renderChallengeHtml({ name, clan, ask = phrase('fight.homeAsk'), off = phrase('fight.homeOff') } = {}) {
+export function renderChallengeHtml({ name, clan, ask = phrase('fight.homeAsk'), off = phrase('fight.homeOff') } = /** @type {any} */ ({})) {
   return `<span class="fight-ask-text">${phrase('fight.challenge', escapeHtml(name), escapeHtml(clanName(clan)), escapeHtml(ask))}</span>`
     + '<span class="fight-ask-buttons">'
     + `<button type="button" class="hud-prompt-btn fight-ask-go" data-fight="go">Fight! ${PAW}${keyHint('interact', 'E')}</button>`
@@ -86,7 +86,7 @@ function shortOf(m) {
   return known ? known.short : m.name;
 }
 
-export function renderFightHtml({ phase, clue, wins, losses, line, specials = [] } = {}) {
+export function renderFightHtml({ phase, clue, wins, losses, line, specials = [] } = /** @type {any} */ ({})) {
   const sp = cleanSpecials(specials);
   const showClue = phase === 'clue' && clue && typeof clue.icon === 'string';
   const head = typeof line === 'string' && line ? line : showClue ? '' : FIGHT_READ;
@@ -117,7 +117,7 @@ export function answerChallenge(clanFight, name) {
   return true;
 }
 
-export function createFightUi(root, { onFight = () => {}, onBackOff = () => {}, onMove = () => {} } = {}) {
+export function createFightUi(root, { onFight = () => {}, onBackOff = () => {}, onMove = () => {} } = /** @type {any} */ ({})) {
   let ask = null;
   let sheet = null;
   let lastSheetHtml = null;

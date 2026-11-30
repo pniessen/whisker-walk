@@ -1,0 +1,414 @@
+// =============================================================================
+// PLACE JOBS, THE WOODS: ACTORS, STEP EFFECTS AND FINISH SCENES (task 22). Lazy jobs chunk only. registerWoodsActs() is called once, from woods.js.
+// No new static geometry in the Woods: the cats are cat actors in the clans' own coats, the camp's elders are the camp's own cats (adopted: clancats.js honours
+// userData.jobHeld), the mouse is the critter model, and the few things drawn (a puff of strange scent and its trail, the two scratch marks) are flat, unlit and gone with the step.
+// No text anywhere: every effect is a picture or a sound.
+// =============================================================================
+import { registerActor, registerStepFx, atGround } from '../kindslive.js';
+import { registerEnding } from '../live.js';
+import { createCatActor, createCritterActor, createAdoptActor } from '../actors.js';
+import { THREE, animateCat, aimHead } from '../tools.js';
+import { buildShaft } from '../fx.js';
+import { glowMesh, freeProp } from './docksprops.js';
+import {
+  MOOR_SCENT, SNIFF_AT, SNIFF_R, SCENT_TRAIL, SCENT_END, POST_ITEMS, POST_PATH, POST_RIVER, ELDER_SLOTS, ELDER_WALK, ELDER_LOOK, FOOD_PILE, KITTEN_HOME, MOTHER_CAMP,
+} from './woodsdata.js';
+
+const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const yawTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat and critter models face -z
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const gy = (k, x, z) => (k.groundY ? k.groundY(x, z) : 0);
+const PLAYER_MARK = 0xe0782f; // render/playermarks.js PLAYER_COLOR: the colour of her own paw on a border mark
+const heldNow = (k, id) => k.session?.carry?.mouth?.held?.id === id;
+
+// What the last hunt left behind: where the mouse was caught, so it lies there (null on a resumed walk: it lies at the step's own spot).
+const LAST = { mouse: null };
+export const resetWoodsState = () => { LAST.mouse = null; };
+
+// ---- actors ------------------------------------------------------------------------------------------------------------------
+const POSES = new Set(['sniff', 'arch', 'stalk', 'groom', 'requestPet', 'pounce']);
+
+// A cat in a clan's coat: the job cat actor plus
+//   opts.pose        a pose it holds whenever it stands still ('sniff', 'stalk', 'requestPet', ...); act(name) changes it
+//   opts.cycle       [[pose, seconds], ...] a still cat's poses in turn (the warrior's sniff, bristle, sniff)
+//   opts.routes      { name: [pts] } and walkTo({ x, z, route: name, look?, vanish? }) walks the whole route (round trees, over a log) and then sits looking at `look`
+//   opts.faceOnLook  looking at the cat turns the whole body
+//   opts.sit         starts sitting (a lost kitten)
+export function makeCat(actorCtx, opts, k) {
+  const base = createCatActor(actorCtx, { breed: opts.breed ?? 'tabby', coat: opts.coat, scale: opts.scale ?? 1, at: opts.at, yaw: opts.yaw ?? 0, name: opts.name ?? 'woods-cat' });
+  const reduced = !!k?.reduced;
+  const g = base.group;
+  const raw = { walkTo: base.walkTo, lookAt: base.lookAt, act: base.act, update: base.update };
+  let forced = opts.pose ?? null, cycle = opts.cycle ?? null, look = null, route = null, leg = 0, routeSpeed = 1.5, endLook = null, vanish = false, shoo = 0, t = 0;
+  let lastX = g.position.x, lastZ = g.position.z, gone = false;
+  if (opts.sit) base.sit();
+  if (opts.eyes) { // two bright glints at the eyes: a cat in the shade of a trunk still shows where it is looking
+    for (const sx of [-0.07, 0.07]) { const e = glowMesh(flatDisc(0, 0, 0, 0.035, 6), 0xfff08a, 0.95); e.rotation.x = Math.PI / 2; const at = [sx, 0.44, -0.34]; e.position.fromArray(at); e.scale.setScalar(1.6); g.add(e); }
+  }
+  base.lookAt = (p) => {
+    look = p ? { x: p.x, y: p.y ?? g.position.y + 0.35, z: p.z } : null;
+    raw.lookAt(p);
+    if (p) { cycle = null; if (opts.faceOnLook) base.faceTo(p); }
+  };
+  base.walkTo = (p, speed = 1.5) => {
+    forced = null; cycle = null;
+    if (p?.route && opts.routes?.[p.route]) {
+      route = opts.routes[p.route]; leg = 0; routeSpeed = speed; endLook = p.look ?? null; vanish = p.vanish === true;
+      raw.walkTo(route[0], speed);
+      return;
+    }
+    route = null;
+    raw.walkTo(p, speed);
+  };
+  base.act = (a) => {
+    if (POSES.has(a)) { forced = a; cycle = null; if (a === 'arch') shoo = 0; return; }
+    if (a === 'shoo') shoo = 0.8;
+    raw.act(a);
+  };
+  base.update = (dt) => {
+    if (gone) return;
+    raw.update(dt);
+    t += dt;
+    const sp = dt > 0 ? Math.hypot(g.position.x - lastX, g.position.z - lastZ) / dt : 0;
+    lastX = g.position.x; lastZ = g.position.z;
+    shoo = Math.max(0, shoo - dt);
+    if (route && dist2(g.position, route[leg]) < 0.3) {
+      if (leg + 1 < route.length) { leg += 1; raw.walkTo(route[leg], routeSpeed); }
+      else {
+        route = null;
+        if (vanish) { gone = true; g.visible = false; return; }
+        base.sit();
+        if (endLook) base.lookAt(endLook);
+      }
+    }
+    if (sp > 0.15 || shoo > 0) return; // walking, or arching at being seen: the actor's own pose
+    let name = forced;
+    if (cycle) { const total = cycle.reduce((n, c) => n + c[1], 0); let u = t % total; name = cycle[0][0]; for (const [p, s] of cycle) { if (u < s) { name = p; break; } u -= s; } }
+    if (!name) return;
+    animateCat(g, name, t, 0, reduced);
+    if (look) aimHead(g, look, dt, name, 0);
+  };
+  return base;
+}
+
+// The mouse of the brambles: the critter model, a good deal bigger than life (it must read from a few metres), that pops up and squeaks while it waits unhunted.
+export function makeMouse(actorCtx, opts, k) {
+  const base = createCritterActor(actorCtx, { type: 'mouse', at: opts.at, yaw: opts.yaw ?? 0 });
+  base.group.scale.setScalar(opts.scale ?? 4);
+  const home = { x: base.group.position.x, z: base.group.position.z };
+  let t = (opts.phase ?? 0) * 2, next = 0.8;
+  const update = base.update;
+  base.update = (dt) => {
+    update(dt);
+    if (!opts.peek) return;
+    t += dt;
+    if (t >= next) { next = t + 3; base.act('hop'); k.cues?.play('squeak', home, { loop: false, volume: 0.5 }); }
+  };
+  return base;
+}
+
+// A camp elder, by order of slot (the cast shows one on LOW, two on HIGH): the camp's own cat, adopted. It walks a little toward the brambles and sits there staring.
+const eldersOf = (k) => (k.session?.clanCats?.list ?? []).filter((c) => ELDER_SLOTS.includes(c.slot)).sort((a, b) => a.slot - b.slot);
+export function makeElder(actorCtx, opts, k) {
+  const cat = eldersOf(k)[opts.index ?? 0];
+  if (!cat?.group) return null;
+  const a = createAdoptActor(actorCtx, { find: () => cat.group }, k);
+  if (!a) return null;
+  if (!opts.stay) {
+    const p = a.group.position, d = dist2(p, ELDER_LOOK) || 1;
+    a.walkTo({ x: p.x + ((ELDER_LOOK.x - p.x) / d) * ELDER_WALK, z: p.z + ((ELDER_LOOK.z - p.z) / d) * ELDER_WALK }, 0.9);
+  }
+  return a;
+}
+
+// Her first view looks at the first cue (the walk starts looking along the path or the wood, and the cue may be behind her). Logic only: the glimpse plays first and the
+// follow camera then comes back to this heading. Not on a walk picked up again.
+export function makeLook(actorCtx, opts, k) {
+  const c = k.session?.cat?.position;
+  if (k.player?.setViewYaw && c && opts.at && !k.resumed) {
+    const yaw = Math.atan2(-(opts.at.x - c.x), -(opts.at.z - c.z)) + ((opts.turn ?? 0) * Math.PI) / 180;
+    if (Number.isFinite(yaw)) k.player.setViewYaw(yaw);
+  }
+  return { group: null, voice: 'call', update() {}, dispose() {} };
+}
+
+// ---- step effects -----------------------------------------------------------------------------------------------------------
+const flatDisc = (cx, y, cz, r, sides = 6) => {
+  const out = [];
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2;
+    out.push([[cx, y, cz], [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r], [cx + Math.cos(b) * r, y, cz + Math.sin(b) * r]]);
+  }
+  return out;
+};
+// A paw print: a pad and three toes, lying along `yaw`.
+const printTris = (x, y, z, yaw) => {
+  const c = Math.cos(yaw), s = Math.sin(yaw), at = (u, v) => [x + u * c + v * s, z - u * s + v * c];
+  const parts = [[0, 0, 0.13], [-0.1, 0.17, 0.065], [0, 0.2, 0.065], [0.1, 0.17, 0.065]];
+  return parts.flatMap(([u, v, r]) => { const [px, pz] = at(u, v); return flatDisc(px, y, pz, r, 5); });
+};
+// the trail's prints: one every 1.1 m along the polyline, left and right of the line in turn
+export function scentPrints(line) {
+  const out = [];
+  let carry = 0, side = 1;
+  for (let i = 0; i + 1 < line.length; i++) {
+    const a = line[i], b = line[i + 1], len = dist2(a, b);
+    if (!len) continue;
+    const ux = (b.x - a.x) / len, uz = (b.z - a.z) / len;
+    let d = carry;
+    for (; d < len; d += 1.1) { out.push({ x: a.x + ux * d - uz * 0.22 * side, z: a.z + uz * d + ux * 0.22 * side, yaw: Math.atan2(ux, uz) }); side = -side; }
+    carry = d - len;
+  }
+  return out;
+}
+
+// W2 step 2: the strange scent. A pale puff of the Moor's colour lies where the warrior sniffed; standing still by it (or pressing the sniff key) lays a trail of the
+// Moor's paw prints along the path to where the lurker waits, and the beacon's twinkles move to its end.
+const SNIFF_STILL = 0.6;
+const scent = {
+  enter(k, step, h) {
+    const prints = scentPrints(SCENT_TRAIL);
+    const tris = prints.flatMap((p) => printTris(p.x, gy(k, p.x, p.z) + 0.06, p.z, p.yaw));
+    const trail = glowMesh(tris, MOOR_SCENT, 0.85);
+    trail.geometry.setDrawRange(0, 0);
+    trail.renderOrder = 2;
+    k.scene.add(trail);
+    const mist = [0, 1, 2, 3, 4].map((i) => {
+      const m = glowMesh(flatDisc(0, 0, 0, 1.25 - i * 0.2, 10), MOOR_SCENT, 0.45);
+      m.position.set(SNIFF_AT.x, gy(k, SNIFF_AT.x, SNIFF_AT.z) + 0.07 + i * 0.4, SNIFF_AT.z);
+      k.scene.add(m);
+      return m;
+    });
+    const per = tris.length ? tris.length / prints.length : 0;
+    return { k, h, trail, mist, per, count: prints.length, still: 0, sniffed: false, shown: 0, t: 0, last: { x: k.session.cat.position.x, z: k.session.cat.position.z } };
+  },
+  update(f, dt) {
+    f.t += dt;
+    const { k, h } = f;
+    const c = k.session.cat.position;
+    const speed = dt > 0 ? Math.hypot(c.x - f.last.x, c.z - f.last.z) / dt : 0;
+    f.last.x = c.x; f.last.z = c.z;
+    if (!f.sniffed) {
+      f.mist.forEach((m, i) => { m.scale.setScalar(k.reduced ? 1 : 1 + 0.18 * Math.sin(f.t * 2 + i * 1.6)); });
+      if (dist2(c, SNIFF_AT) <= SNIFF_R) {
+        f.still = speed < 0.3 ? f.still + dt : 0;
+        if (h.keyHit || f.still >= SNIFF_STILL) {
+          f.sniffed = true;
+          k.session.notice = { at: { x: SCENT_END.x, y: 0.4, z: SCENT_END.z }, until: k.now() + 1.6, kind: 'perk' };
+          h.actors.get('sniffer')?.lookAt({ x: SCENT_END.x, y: 0.6, z: SCENT_END.z });
+          k.sparkle.show(`step${h.i}`, atGround(k, SCENT_END));
+        }
+      }
+    } else {
+      const want = f.count;
+      f.shown = k.reduced ? want : Math.min(want, f.shown + dt * 7); // the prints appear one after another, outward from the puff
+      f.trail.geometry.setDrawRange(0, Math.floor(f.shown) * f.per * 3);
+      f.mist.forEach((m) => { m.material.opacity = Math.max(0, m.material.opacity - dt * 0.4); });
+    }
+  },
+  exit(f) { freeProp(f.trail); f.mist.forEach(freeProp); },
+};
+
+const annulus = (r0, r1, sides = 24) => {
+  const out = [];
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2;
+    const p = (r, t) => [Math.cos(t) * r, 0, Math.sin(t) * r];
+    out.push([p(r0, a), p(r1, a), p(r1, b)], [p(r0, a), p(r1, b), p(r0, b)]);
+  }
+  return out;
+};
+
+// W2 step 4: the two border posts. She marks one by standing still by it (or pressing E): her own colour of paw scratches appears at its foot. (Reaching and pressing is the
+// whole mark: the game's own border-mark prompt belongs to the rival's scent ring, which this border does not carry.)
+const marks = {
+  enter(k, step, h) {
+    const posts = [POST_PATH, POST_RIVER];
+    const decals = POST_ITEMS.map((spot, i) => {
+      const post = posts[i], dx = spot.x - post.x, dz = spot.z - post.z, d = Math.hypot(dx, dz) || 1;
+      const at = { x: post.x + (dx / d) * 0.55, z: post.z + (dz / d) * 0.55 };
+      const yaw = Math.atan2(dx, dz);
+      const tris = [-0.22, 0, 0.22].flatMap((u) => { const c = Math.cos(yaw), s = Math.sin(yaw); return [[[u * c - 0.2 * s, 0, -u * s - 0.2 * c], [u * c + 0.22 * s + 0.04 * c, 0, -u * s + 0.22 * c - 0.04 * s], [u * c + 0.22 * s - 0.04 * c, 0, -u * s + 0.22 * c + 0.04 * s]]]; });
+      const m = glowMesh(tris.map((t) => t.map(([x, , z]) => [x, 0.05, z])), PLAYER_MARK, 0.35); // a dim outline of the mark to make: it brightens when she has made it
+      m.position.set(at.x, gy(k, at.x, at.z), at.z);
+      m.scale.setScalar(1.8);
+      k.scene.add(m);
+      return { m, shown: 0 };
+    });
+    // a column of light over each post until she has marked it (the two are 18 m apart: one column would not say both)
+    const shafts = POST_ITEMS.map((_, i) => { const p = posts[i], s = buildShaft({ x: p.x, y: gy(k, p.x, p.z), z: p.z }, { reduced: k.reduced, scale: 1.4, boost: 1.9 }); k.scene.add(s.group); return { s, t: 0 }; });
+    // a sparkle burst on each post and a pulse ring round it that grows as she comes near
+    const rings = posts.map((p) => { const m = glowMesh(annulus(0.7, 1), 0xfff2c8, 0.8); m.position.set(p.x, gy(k, p.x, p.z) + 0.08, p.z); k.scene.add(m); return m; });
+    posts.forEach((p, i) => k.sparkle.show(`post${i}`, atGround(k, p)));
+    return { k, h, decals, shafts, rings, posts, t: 0, seen: new Set() };
+  },
+  update(f, dt) {
+    f.t += dt;
+    const c = f.k.session.cat.position;
+    f.rings.forEach((m, i) => {
+      if (f.seen.has(i)) { m.visible = false; f.k.sparkle.hide(`post${i}`); return; }
+      const near = Math.min(1, Math.max(0, (24 - dist2(c, f.posts[i])) / 22)); // 0 far .. 1 beside it
+      m.scale.setScalar(1.2 + near * 2.6 + (f.k.reduced ? 0 : 0.25 * Math.sin(f.t * 4)));
+      m.material.opacity = 0.6 + 0.35 * near;
+    });
+    const found = f.h.s?.found;
+    if (found) for (const n of found) if (!f.seen.has(n)) { f.seen.add(n); f.decals[n].m.material.opacity = 0.95; f.decals[n].lit = true; f.decals[n].shown = f.k.reduced ? 1 : 0; }
+    f.shafts.forEach((e, i) => { if (e.s) { e.t += dt; e.s.update(e.t); if (f.seen.has(i)) { e.s.dispose(); e.s = null; } } });
+    for (const d of f.decals) {
+      if (!d.lit) continue;
+      d.shown = Math.min(1, d.shown + dt * 2.5);
+      d.m.scale.setScalar(1.8 + 0.6 * Math.sin(d.shown * Math.PI) - 0.6 * (1 - d.shown) * 0);
+    }
+  },
+  exit(f) { f.decals.forEach((d) => freeProp(d.m)); f.shafts.forEach((e) => e.s?.dispose()); f.rings.forEach(freeProp); f.posts.forEach((_, i) => f.k.sparkle.hide(`post${i}`)); },
+};
+
+// W1 step 4: the kitten trots behind her and small paw prints appear where it has stepped (the last ten, one mesh: positions rewritten as it goes).
+const PRINTS = 10, PRINT_V = 20 * 3;
+const prints = {
+  enter(k, step, h) {
+    const pos = new Float32Array(PRINTS * PRINT_V * 3);
+    const m = glowMesh([[[0, 0, 0], [0, 0, 0], [0, 0, 0]]], 0xfff2c8, 0.8);
+    m.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    m.frustumCulled = false;
+    k.scene.add(m);
+    return { m, pos, h, i: 0, last: null };
+  },
+  update(f) {
+    const a = f.h.actors.get('kitten');
+    const p = a?.group?.position;
+    if (!p) return;
+    if (f.last && dist2(p, f.last) < 0.9) return;
+    const yaw = f.last ? Math.atan2(p.x - f.last.x, p.z - f.last.z) : 0;
+    f.last = { x: p.x, z: p.z };
+    const t = printTris(p.x, p.y + 0.06, p.z, yaw).flat(2);
+    f.pos.set(t, f.i * PRINT_V * 3);
+    f.i = (f.i + 1) % PRINTS;
+    f.m.geometry.attributes.position.needsUpdate = true;
+  },
+  exit(f) { freeProp(f.m); },
+};
+
+// W3 step 2: remembers where the hunt ended, so the mouse lies there; the job sparkle follows the mouse as it dashes about.
+const hunt = {
+  enter(k, step, h) { return { k, h, every: 0 }; },
+  update(f, dt) {
+    f.every -= dt;
+    const s = f.h.moverState;
+    if (!s) return;
+    LAST.mouse = { x: s.x, z: s.z };
+    if (f.every <= 0) { f.every = 0.4; f.k.sparkle.show(`step${f.h.i}`, atGround(f.k, s)); }
+  },
+  exit() {},
+};
+
+// W3 step 3: the mouse lies where it was caught, marked by the sparkle; once it is in her mouth the sparkle moves to the camp's food pile.
+const drop = {
+  enter(k, step, h) { return { k, h, drop: LAST.mouse ?? { x: step.itemAt.x, z: step.itemAt.z }, placed: false, carried: false }; },
+  update(f) {
+    const { k, h } = f;
+    if (!f.placed && h.itemId) {
+      f.placed = true;
+      if (!heldNow(k, h.itemId)) k.session.carry?.items?.placeAt?.(h.itemId, f.drop.x, f.drop.z);
+      k.sparkle.show(`step${h.i}`, atGround(k, f.drop));
+    }
+    const holding = h.itemId && heldNow(k, h.itemId);
+    if (holding && !f.carried) { f.carried = true; k.sparkle.show(`step${h.i}`, atGround(k, FOOD_PILE)); }
+    if (!holding && f.carried) { f.carried = false; k.sparkle.show(`step${h.i}`, atGround(k, f.drop)); }
+  },
+  exit() {},
+};
+
+// ---- the finish scenes -------------------------------------------------------------------------------------------------------
+// The cast cat the scene adopts, or a stand-in made here (a walk the cast was lost on). Its update is the scene's to call.
+const cast = (ctx, who, make) => ctx.cast?.adopt?.(who) ?? make();
+const standIn = (ctx, opts) => makeCat(ctx.actorCtx, opts, { reduced: ctx.reduced });
+const at2 = (a) => ({ x: a.group.position.x, z: a.group.position.z });
+
+// W1: the mother grooms her kitten, who sits close; the camp's own little ones go on tumbling beside them.
+function kittenEnding(ctx) {
+  const { reduced, session } = ctx;
+  const items = session.carry?.items;
+  items?.take?.('woods-kitten');
+  const mother = cast(ctx, 'mother', () => standIn(ctx, { breed: 'tabby', scale: 1.25, at: MOTHER_CAMP, yaw: 0 }));
+  const kitten = cast(ctx, 'kitten', () => standIn(ctx, { breed: 'tabby', scale: 0.62, at: KITTEN_HOME, yaw: 0 }));
+  const spot = { x: kitten.group.position.x, z: kitten.group.position.z };
+  const to = { x: spot.x + 0.7, z: spot.z + 0.2 };
+  mother.act('stand');
+  if (reduced) { mother.group.position.set(to.x + 0.5, gy({ groundY: ctx.groundY }, to.x, to.z), to.z); mother.faceTo(spot); } else mother.walkTo(to, 1.6);
+  kitten.faceTo(to);
+  kitten.sit();
+  let t = 0, groomed = false;
+  return {
+    update(dt) {
+      t += dt;
+      if (!groomed && (reduced || (t > 1.1 && dist2(mother.group.position, to) < 0.35))) {
+        groomed = true;
+        mother.sit(); mother.faceTo(spot); mother.lookAt({ x: spot.x, y: 0.3, z: spot.z }); mother.act('groom');
+        ctx.cues?.play('mew', spot, { loop: false, volume: 0.6 });
+      }
+      mother.update(dt); kitten.update(dt);
+      return t >= 2.4;
+    },
+    dispose() { mother.dispose?.(); kitten.dispose?.(); },
+  };
+}
+
+// W2: the warrior comes over to her, touches noses (the bristles are gone) and sits down easy.
+function borderEnding(ctx) {
+  const { reduced, session } = ctx;
+  const cat = session.cat.position;
+  const warrior = cast(ctx, 'sniffer', () => standIn(ctx, { breed: 'tabby', at: { x: cat.x + 3, z: cat.z }, yaw: 0 }));
+  const from = at2(warrior), d = dist2(from, cat) || 1;
+  const stop = { x: cat.x + ((from.x - cat.x) / d) * 0.85, z: cat.z + ((from.z - cat.z) / d) * 0.85 };
+  warrior.act('stand');
+  warrior.lookAt({ x: cat.x, y: cat.y + 0.3, z: cat.z });
+  if (reduced) { warrior.group.position.set(stop.x, gy({ groundY: ctx.groundY }, stop.x, stop.z), stop.z); warrior.faceTo(cat); warrior.act('requestPet'); } else warrior.walkTo(stop, Math.max(1.3, Math.min(5, dist2(from, stop) / 1.5)));
+  let t = 0, touched = false;
+  return {
+    update(dt) {
+      t += dt;
+      if (!touched && !reduced && dist2(warrior.group.position, stop) < 0.1) { touched = true; warrior.faceTo(cat); warrior.act('sniff'); ctx.cues?.play('mew', stop, { loop: false, volume: 0.5 }); }
+      if (touched && t > 1.7) warrior.act('requestPet');
+      warrior.update(dt);
+      return t >= 2.4;
+    },
+    dispose() { warrior.dispose?.(); },
+  };
+}
+
+// W3: the elders walk to the food pile, the mouse is theirs, and they settle beside it to share it.
+function eldersEnding(ctx) {
+  const { reduced, session } = ctx;
+  session.carry?.items?.take?.('woods-mouse');
+  const elders = ['old0', 'old1'].map((who) => ctx.cast?.adopt?.(who)).filter(Boolean);
+  const spots = [{ x: FOOD_PILE.x - 0.95, z: FOOD_PILE.z + 0.9 }, { x: FOOD_PILE.x + 1.1, z: FOOD_PILE.z + 1.1 }];
+  elders.forEach((e, i) => { if (reduced) { e.group.position.set(spots[i].x, e.group.position.y, spots[i].z); e.faceTo(FOOD_PILE); } else { e.walkTo(spots[i], 2.2); } });
+  let t = 0;
+  return {
+    update(dt) {
+      t += dt;
+      elders.forEach((e, i) => { e.update(dt); if (!reduced && t > 1.8 && dist2(e.group.position, spots[i]) < 0.15) e.faceTo(FOOD_PILE); });
+      return t >= 2.4;
+    },
+    dispose() { elders.forEach((e) => e.dispose?.()); },
+  };
+}
+
+let registered = false;
+export function registerWoodsActs() {
+  if (registered) return;
+  registered = true;
+  registerActor('woods-cat', makeCat);
+  registerActor('woods-mouse', makeMouse);
+  registerActor('woods-old', makeElder);
+  registerActor('woods-look', makeLook);
+  registerStepFx('woods-scent', scent);
+  registerStepFx('woods-marks', marks);
+  registerStepFx('woods-hunt', hunt);
+  registerStepFx('woods-prints', prints);
+  registerStepFx('woods-drop', drop);
+  registerEnding('woods-kitten-home', kittenEnding);
+  registerEnding('woods-border', borderEnding);
+  registerEnding('woods-elders', eldersEnding);
+}

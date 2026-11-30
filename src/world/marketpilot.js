@@ -136,7 +136,7 @@ export function createMarketPilot(tour) {
         if (took !== true) { fail(L, driver); return; }
         over = true;
       } else {
-        const t = stallById(s.grab).treat;
+        const t = /** @type {any} */ (stallById(s.grab)).treat;
         const pace = s.pace ?? 'walk';
         // on toward the treat; its stand stops her short of it, so 'there' is never asked
         walkTo(L, t.x, t.z, PACE[pace], pace === 'creep', dt, driver, 0);
@@ -182,7 +182,7 @@ const at = (id, lx, lz) => {
   return freeze([+p.x.toFixed(3), +p.z.toFixed(3)]);
 };
 // a stall's hide, and the creep in from it: out past the corner post, then at the treat
-const hideOf = (id) => freeze([stallById(id).hide.x, stallById(id).hide.z]);
+const hideOf = (id) => freeze([/** @type {any} */ (stallById(id)).hide.x, /** @type {any} */ (stallById(id)).hide.z]);
 const creepIn = (id) => { const s = stallById(id); return at(id, s.w / 2 + 0.5, s.d / 2 + 0.6); };
 // where she takes a treat to munch it: out past the hide's side of the zone, toward the camera
 const munchSpot = (id) => { const s = stallById(id); return at(id, s.w / 2 + 1.3, s.d / 2 + 1.8); };
@@ -212,7 +212,7 @@ export const MARKET_TOURS = freeze({
       { say: 'Over to the baker' }, { walk: at('fish', 1.6, 5.2) }, { view: 'follow' }, { walk: [-4, -4] }, { walk: at('baker', -3.0, BAKER.d / 2 + 3.4) },
       { view: BAKER_VIEW },
       { say: 'What if she just walks straight in?' }, { until: { stall: 'baker', phase: 'serve' } },
-      { walk: [BAKER.treat.x, BAKER.treat.z], stopOn: 'shoo' }, { say: 'Spotted!' }, { wait: 1.0 },
+      { walk: [/** @type {any} */ (BAKER).treat.x, /** @type {any} */ (BAKER).treat.z], stopOn: 'shoo' }, { say: 'Spotted!' }, { wait: 1.0 },
       { say: 'Dash under the trestle!' }, { walk: at('baker', BAKER.w / 2 + 1.3, BAKER.d / 2 + 3.2), pace: 'dash' }, { walk: hideOf('baker'), pace: 'dash' },
       { say: 'Wait for the bubble…' }, { until: { stall: 'baker', bubble: true } }, { until: { stall: 'baker', watching: false } },
       { say: 'Now!' }, { walk: creepIn('baker'), pace: 'creep' }, { grab: 'baker', pace: 'creep' },

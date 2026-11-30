@@ -165,12 +165,12 @@ export function createLighthouseSound(audio) {
   let hearthK = 0; // pass 15: how brightly the cottage's fire burns (the tide module says, 0..1)
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
   // [filter type, Hz, Q, gain, zone(cat) -> 0..1]: surf by the nearest shore, wind by height and the tower, creak by the quays and the post
-  const ZONES = [
+  const ZONES = /** @type {any[][]} */ ([
     ['lowpass', 380, 0.7, BEDS.surf, (c) => clamp01(1 - Math.max(0, Math.min(BEDS.shore.east - c.x, c.x - BEDS.shore.west)) / 40)],
     ['bandpass', 760, 0.6, BEDS.wind, (c) => clamp01(0.25 + 0.5 * clamp01(((c.y ?? 0) - 4) / 9) + 0.4 * clamp01(1 - Math.hypot(c.x - BEDS.tower.x, c.z - BEDS.tower.z) / 22))],
     ['bandpass', 250, 9, BEDS.creak, (c) => clamp01(1 - Math.min(...BEDS.quays.map(([x, z]) => Math.hypot(c.x - x, c.z - z))) / 14)],
     ['bandpass', HEARTH.f, HEARTH.q, HEARTH.gain, (c) => hearthK * clamp01(1 - Math.hypot(c.x - HEARTH.at.x, c.z - HEARTH.at.z) / HEARTH.near)], // pass 15: the hearth's crackle by the cottage
-  ];
+  ]);
   function makeBed() {
     const c = audio.getContext();
     if (!c || c.state === 'suspended' || c.state === 'closed' || typeof c.createBuffer !== 'function' || typeof c.createBufferSource !== 'function' || typeof c.createBiquadFilter !== 'function') return null;

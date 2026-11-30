@@ -126,7 +126,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z)
 // `audio` is the game's (src/audio.js: getContext, getMaster, isMuted);
 // `birds` the flock (roofsbirds.js: its `birds`, { kind, flying, pos }, and
 // `following`); `loft` the loft's centre ({ x, y, z }), or null.
-export function createRoofsSound(audio, { birds, loft = null } = {}) {
+export function createRoofsSound(audio, { birds, loft = null } = /** @type {any} */ ({})) {
   const list = birds?.birds ?? [];
   let walk = 0;
   let ac = null;

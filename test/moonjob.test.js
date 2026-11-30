@@ -2,7 +2,6 @@
 // room, all six come up, the bound's errand is swapped when the bound is off, the places (glove, tray, posts) stand on open dust, the guest pictures are simple and clear of the five,
 // the album's count and its merge by maximum (the save's journal rule), and no Math.random or clock anywhere in the file.
 import { describe, it, expect, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import * as J from '../src/world/moonjob.js';
 import * as P from '../src/world/moonplan.js';
@@ -11,13 +10,15 @@ import { build } from '../src/world/moon.js';
 import { MOON_SPOTS } from '../src/foundwear/spots/moon.js';
 import { createProgression, sanitizeSave, CATALOG } from '../src/progression.js';
 import { mergeSaves, useSaveTools } from '../src/catmerge.js';
+import { mergeJobs } from '../src/jobs/jobsave.js';
 import { mergeColony } from '../src/colony.js';
 import { mergeUsage } from '../src/usage.js';
 import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
 import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../src/customcats.js';
 import { OUTFIT_IDS, sameWear } from '../src/outfits.js';
+import { readSource } from './helpers/readsrc.js';
 
-useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 
 describe('the pick', () => {
   it('is a pure function of the seed and the visits: the same answer every time, no random number, no clock', () => {
@@ -35,7 +36,7 @@ describe('the pick', () => {
     expect(rnd).not.toHaveBeenCalled();
     expect(now).not.toHaveBeenCalled();
     rnd.mockRestore(); now.mockRestore();
-    const src = readFileSync(new URL('../src/world/moonjob.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/moonjob.js');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
   });
   it('is the same for everyone in a room (the room\'s seed decides; one cat\'s walk count does not), and a solo cat\'s day is her walk count', () => {

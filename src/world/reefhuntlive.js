@@ -94,7 +94,7 @@ export function createReefHuntLife({ scene, THREE, progression = null, log = nul
     if (st?.equipped && st.equipped.neck == null) { st.equipped.neck = H.BANDANA_ID; return true; }
     return false;
   }
-  function perform(ev, { remote = false } = {}) {
+  function perform(ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     const r = remote ? H.credit(rec(), ev) : H.apply(rec(), ev);
     if (!r.changed) return null;
     commit(r.reef);

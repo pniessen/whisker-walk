@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { realBuild } from './helpers/realbuild.js';
 import { AREA_ENTRY_MODULES } from '../src/world/areas.js';
-import { startupFiles, areaDownloads, lazyProblems, areaSizeProblems, sizeProblem, STAGED_AREAS, stageEntryModules, stagedAreaDownloads } from '../scripts/buildjson.mjs';
+import { startupFiles, areaDownloads, lazyProblems, areaSizeProblems, sizeProblem, STAGED_AREAS, stageEntryModules, stagedAreaDownloads, JOBS_ENTRY_MODULES, JOBS_GZIP_CEILING_KB } from '../scripts/buildjson.mjs';
 
 let b;
 beforeAll(async () => { b = await realBuild('production'); }, 600_000);
@@ -25,6 +25,16 @@ describe('the real website build is split into start-up and places', () => {
     expect(Object.keys(dl).sort()).toEqual(Object.keys(AREA_ENTRY_MODULES).sort());
     const kb = Object.fromEntries(Object.entries(dl).map(([id, fs]) => [id, fs.reduce((n, f) => n + b.gz(f), 0) / 1000]));
     expect(areaSizeProblems(kb)).toEqual([]);
+  });
+
+  it('the place-jobs chunk is lazy, out of start-up, under its ceiling', () => {
+    expect(JOBS_ENTRY_MODULES).toEqual({ jobs: ['src/jobs/index.js'] });
+    expect(lazyProblems(b.manifest, JOBS_ENTRY_MODULES)).toEqual([]);
+    const c = b.manifest['src/jobs/index.js'];
+    expect(c?.isDynamicEntry).toBe(true);
+    expect(startupFiles(b.manifest)).not.toContain(c.file);
+    const kb = (areaDownloads(b.manifest, JOBS_ENTRY_MODULES).jobs ?? []).reduce((n, f) => n + b.gz(f), 0) / 1000;
+    expect(kb).toBeLessThanOrEqual(JOBS_GZIP_CEILING_KB);
   });
 
   it('the people figure is in place chunks only, never in start-up', () => {

@@ -148,7 +148,7 @@ function fishGeometry() {
 // camera, `now()` the wall clock in seconds.
 export function createFishJumps(scene, {
   areaId, areaData, reducedMotion = false, splash, cat, camera, now = () => Date.now() / 1000,
-} = {}) {
+} = /** @type {any} */ ({})) {
   if (reducedMotion) return NO_FISH;
   const spots = fishSpots(areaId, areaData);
   if (!spots.length) return NO_FISH;

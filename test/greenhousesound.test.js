@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as S from '../src/world/greenhousesound.js';
 import * as L from '../src/world/greenhouselife.js';
 import * as B from '../src/world/greenhousebutterflies.js';
 import * as PL from '../src/world/greenhouseplants.js';
 import * as PA from '../src/world/greenhouseparts.js';
 import * as RP from '../src/world/greenhouseroomparts.js';
+import { readSource } from './helpers/readsrc.js';
 
 function param() { return { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }; }
 function fakeAudio({ muted = false, state = 'running' } = {}) {
@@ -66,7 +66,7 @@ describe('greenhouse sound', () => {
     expect(a.oscs).toBe(b.oscs);
   });
   it('uses no banned randomness or clock', () => {
-    const src = readFileSync(new URL('../src/world/greenhousesound.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/greenhousesound.js');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
   });
   it('has salts distinct from every other greenhouse salt', () => {

@@ -19,6 +19,9 @@
 // reinstated it once water became solid; the history is on its entry below,
 // with a pointer at the end of SKILLS where the descope note used to sit.
 
+/** @typedef {import('./types/save.js').FriendRungs} FriendRungs */
+/** @typedef {import('./types/save.js').SkillProgress} SkillProgress */
+
 // ---------------------------------------------------------------------------
 // Hostile-state coercion
 //
@@ -119,9 +122,11 @@ function friendGreetCounts(state) {
 // once-per-cat-per-walk dedup guard is the only thing between the live
 // backend's greet counter and a farming exploit, and no ability may reach it.
 // ---------------------------------------------------------------------------
+/** @type {FriendRungs} */
 export const FRIEND_RUNGS = { met: 1, friend: 3, best: 6 };
 const CHARMER_RUNGS = { met: 1, friend: 2, best: 4 };
 
+/** @param {boolean} [charmer] @returns {FriendRungs} */
 export function friendRungs(charmer = false) {
   return charmer ? CHARMER_RUNGS : FRIEND_RUNGS;
 }
@@ -522,6 +527,7 @@ export function unlockedSkills(state) {
 // skillProgress(state, id) → { have, need } for one ability, or null for an
 // unknown id. Convenience wrapper so UI code never has to look the entry up
 // itself (and never has to handle a missing entry).
+/** @param {unknown} state @param {string} id @returns {SkillProgress | null} */
 export function skillProgress(state, id) {
   const skill = SKILL_BY_ID.get(id);
   if (!skill) return null;

@@ -25,7 +25,7 @@ const BASE_OPACITY = 0.6;
 const CONTESTED_OPACITY = 0.75;
 
 // Gorge part 1: each mark sits Y over `ground` (FLAT_GROUND: y 0).
-export function createBorderMarks(scene, areaId, { contested = [], maxMarks, ground = FLAT_GROUND } = {}) {
+export function createBorderMarks(scene, areaId, { contested = [], maxMarks, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
   // `ring` is each mark's index in borderMarks(areaId), kept through the tier
   // filter: a saved border mark of the player's names its ring (Task 12), and
   // finds its decal by it on either tier. `contested` and setContested take

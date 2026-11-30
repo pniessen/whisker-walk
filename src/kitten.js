@@ -222,7 +222,7 @@ function createHome(scene, spawn, ground) {
 // null, mirroring goldMice's own no-op-stub-otherwise pattern). `ground` is
 // the walk's (src/ground.js): Mochi and her trail stand on it, she stops at
 // rims, and her prompt is only offered on her own level (R9, R10).
-export function createKittenEncounter(scene, plan, spawn, { onMew, ground = FLAT_GROUND } = {}) {
+export function createKittenEncounter(scene, plan, spawn, { onMew, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
   if (plan.kind === 'trail') return createTrail(scene, ground);
   if (plan.kind === 'meet') return createMeet(scene, onMew, ground);
   return createHome(scene, spawn, ground);

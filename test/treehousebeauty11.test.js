@@ -1,8 +1,8 @@
 // The Treehouse, beauty pass 11 (2026-11-28): seasons, festivals and surprises round two. Pooled Points and numbers only: no new triangle, mesh or caster.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -99,7 +99,7 @@ describe('treehouse beauty pass 11', () => {
   });
 
   it('keeps its words and heights honest', () => {
-    const src = readFileSync(new URL('../src/world/treehousefest.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/treehousefest.js');
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase()).not.toContain(w);
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });

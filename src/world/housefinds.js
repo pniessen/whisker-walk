@@ -90,7 +90,7 @@ const SAY = {
 const ease = (k) => k * k * (3 - 2 * k);
 
 export function createHouseFinds({
-  finds, secret = null, colliders = [], parts = {}, log = null, audio = null, reducedMotion = false, now = () => new Date(),
+  finds, secret = null, colliders = [], parts = /** @type {any} */ ({}), log = null, audio = null, reducedMotion = false, now = () => new Date(),
 }) {
   const B = SECRET_BOOKCASE;
   const state = finds.map((f) => ({ f, done: false, ledge: f.ledge ? HOUSE_LEDGES.find((l) => l.id === f.ledge) : null }));

@@ -39,7 +39,7 @@ const DUSK_LIGHT = Object.freeze({
   lawnTint: Object.freeze({ desat: 0, dark: 1, cool: Object.freeze([1, 1, 1]) }),
 });
 
-export function build(scene, { water = {} } = {}) {
+export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   installSuitKit(); // the suit pieces her cat is drawn with here (effectiveWear: src/suithook.js)
   const quality = water.quality;
   const lowTier = !!quality && (quality.name === 'low' || quality.shadows === false || (quality.rung ?? 0) >= 3);

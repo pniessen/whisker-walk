@@ -12,7 +12,6 @@ import { teleLoad } from './telehook.js';
 import { moonOn } from './moonflag.js';
 import { reefOn } from './reefflag.js';
 import { crystalOn } from './crystalflag.js';
-import { PERSONALITIES } from './cat/brain.js';
 import { createProgression, rankFor, CATALOG, SAVE_KEY } from './progression.js';
 import { RAW_STORAGE, PLAYER_BOOT } from './playerboot.js';
 import { colonyNews, tradeEffect } from './colony.js';
@@ -68,13 +67,13 @@ import { createTips, climbBadge } from './game/tips.js';
 import { createGuideWalk } from './game/guidewalk.js';
 import { createGuideBubble } from './ui/guidebubble.js';
 import { createButtonUses } from './ui/buttonwords.js';
-import { tickAutoSniff } from './game/autosniff.js';
+import { tickAutoSniff, keySniff } from './game/autosniff.js';
 import { createAreaLoader } from './game/areaload.js';
 import { effectiveArea } from './edition.js';
 import { seriesMode, setSeriesMode, seriesAvailable } from './wordset.js';
 import { createFamilyLock, wordSetFor, startAfterFamily } from './serieslock.js';
 import { hasFamilyKey } from './serieskey.js';
-import { createWalkLifecycle, chatHintLine, pauseCardFor, takeStartLines, resumeLabel, cardMode, SKIP_LESSON_ID, PAUSE_SOUND_ID, PAUSE_MUSIC_ID, PAUSE_VIEW_CLASS, pauseSoundOf } from './game/walk.js';
+import { createWalkLifecycle, chatHintLine, pauseCardFor, takeStartLines, resumeLabel, cardMode, SKIP_LESSON_ID, PAUSE_SOUND_ID, PAUSE_MUSIC_ID, PAUSE_VIEW_CLASS, pauseSoundOf } from './game/walk.js'; import { createPauseCardA11y } from './ui/pausecard.js';
 import { applyDenSpot } from './game/denlive.js';
 import { createLazyDenShop } from './ui/denshoplazy.js';
 import { nowSec } from './game/util.js';
@@ -137,7 +136,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE
 const cloudToast = createCloudToast(document.getElementById('cloud-toasts'));
 
 const canvas = document.getElementById('game');
-const overlay = document.getElementById('overlay');
+const overlay = document.getElementById('overlay'); createPauseCardA11y({ overlay }).start(); // the pause card takes focus and the HUD behind it goes inert (docs/a11y-audit.md #1)
 
 let renderer = null;
 try {
@@ -1119,10 +1118,7 @@ function init() {
     if (e.code === 'KeyE' && session && player.engaged && !e.repeat) {
       if (session.prompt) handleInteract(session);
       else {
-        session.sniffTime = 1;
-        const range = PERSONALITIES[session.cat.userData.breed].special === 'keenNose' ? 30 : 18;
-        const found = session.scent.sniff(session.cat.position, range);
-        hud.toast(found ? 'You smell something… follow the paw prints! 👃' : 'Nothing on the breeze.');
+        keySniff(session, (m) => hud.toast(m));
       }
     }
     if (e.code === 'KeyV' && session && player.engaged && !e.repeat) {
@@ -1364,7 +1360,7 @@ function init() {
       onFrameError(err);
     }
   });
-  function walkFrame() {
+  /** @returns {boolean | void} */ function walkFrame() {
     // The 30 fps cap (game/adaptquality.js): a skipped refresh does nothing
     // at all, not even read the clock, so the next frame's dt covers both.
     if (session && !qualityAdapter.shouldRender(performance.now())) return false;
@@ -1497,6 +1493,7 @@ function init() {
       session.weather.update(dt, camera.position, camera);
       // After the weather: a rainbow's sun write becomes the base the Gorge shades.
       session.areaLife.update(dt, t, session.cat.position, camera, session);
+      session.job?.update(dt, t, session.cat.position, camera, session); // the place job (src/jobs/live.js)
       session.secrets.update(dt, t, session.cat.position, player.speed);
       session.goldMice.update(t);
       // After player.update: a chase scamper overrides the cat's position.
@@ -1523,6 +1520,7 @@ function init() {
         subject: session.clanFight.cameraSubject, cameraMode: session.cameraMode, camera, cat: session.cat.position,
         sheetTop: session.clanFight.cameraSubject ? sheetTopFrom(parseFloat(hudEl?.style.getPropertyValue('--fight-sheet-h')), window.innerHeight) : null,
       });
+      session.job?.afterCamera(dt); // the job's opening glimpse writes the camera last
       // The tree fade, over the camera's final place this frame: a tree between
       // it and the cat (at CAT_LOOK_Y, the fight camera's look) turns
       // see-through. Materials only; the den's list is empty.

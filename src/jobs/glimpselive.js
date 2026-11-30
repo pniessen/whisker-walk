@@ -1,0 +1,134 @@
+// The opening glimpse, live (place jobs, Task 9). While it runs the camera
+// drifts through the job's stops and the job's one-line premise shows as a
+// caption (#hud-job-caption). Any key, pointer, touch or pad button skips it.
+// Lives in the lazy jobs chunk.
+//
+// HOW IT HOLDS THE GAME. Like the fight camera (src/fightcam.js) it writes the
+// camera AFTER player.update has placed the follow camera each frame, so the
+// caller runs update(dt) there; once it is done it simply stops writing and the
+// follow rig is back next frame. The cat stands still through session.glimpseHold
+// (game/avatar.js sets speedFactor 0 on it, as for a fight or a perch).
+import { createGlimpse } from './glimpse.js';
+import { ensureJobStyle } from './jobbox.js';
+
+const FADE_OUT = 0.5; // seconds before the end the caption starts to fade
+const CSS = `
+#hud-job-caption {
+  position: absolute; left: 50%; top: calc(max(16px, env(safe-area-inset-top)) + 64px); transform: translateX(-50%);
+  max-width: min(520px, calc(100vw - 48px)); text-align: center; pointer-events: none;
+  background: rgba(20,26,38,0.6); border-radius: 12px; padding: 8px 14px; font-size: 18px; font-weight: 700;
+  text-shadow: 0 1px 1px rgba(0,0,0,0.6); overflow-wrap: anywhere; opacity: 0; transition: opacity 0.5s ease;
+}
+#hud-job-caption.on { opacity: 1; }
+#hud-job-caption.reduced { transition: none; }
+html.tv #hud-job-caption { font-size: 30px; max-width: 800px; }
+`;
+
+const FALLBACK_REACH = 6; // metres ahead of the camera for the starting look target
+
+export function createGlimpseLive(/** @type {{ camera?: import('three').Camera, hudRoot?: HTMLElement, premise?: string, caption?: boolean, stops?: unknown, reduced?: boolean, session?: { glimpseHold?: boolean } | null, onDone?: (() => void) | null }} */ { camera, hudRoot, premise, caption: wantCaption = true, stops, reduced = false, session = null, onDone = null } = {}) {
+  const doc = hudRoot?.ownerDocument ?? globalThis.document;
+  let finished = false;
+  let alive = true;
+  let elapsed = 0;
+
+  // Start from where the player's view is.
+  const p = camera.position;
+  let look = { x: p.x, y: p.y, z: p.z - FALLBACK_REACH };
+  if (typeof camera.getWorldDirection === 'function') {
+    const d = camera.getWorldDirection(camera.position.clone());
+    if (d && Number.isFinite(d.x)) look = { x: p.x + d.x * FALLBACK_REACH, y: p.y + d.y * FALLBACK_REACH, z: p.z + d.z * FALLBACK_REACH };
+  }
+  const path = createGlimpse(stops, { reduced, from: { pos: { x: p.x, y: p.y, z: p.z }, look } });
+  const total = reduced ? 2.0 : 3.0;
+
+  let caption = null;
+  // (no caption when the Ready card already showed the premise: it would sit behind that card, and say it a second time)
+  if (hudRoot && premise && wantCaption) {
+    ensureJobStyle(hudRoot, CSS);
+    caption = doc.createElement('div');
+    caption.id = 'hud-job-caption';
+    caption.className = reduced ? 'reduced' : '';
+    caption.textContent = premise;
+    hudRoot.appendChild(caption);
+    hudRoot.classList?.add('job-glimpse'); // the job box's own heading is the same words: it waits while the caption shows
+    if (reduced) caption.classList.add('on');
+    else { void caption.offsetWidth; caption.classList.add('on'); } // flush style first so the fade-in runs
+  }
+  if (session) session.glimpseHold = true;
+
+  const events = ['keydown', 'pointerdown', 'touchstart', 'mousedown'];
+  // The input that started the walk must not skip it: every input is ignored for a short grace (keys and pointers alike), and an autorepeating
+  // key never counts. The listeners (and the pad's baseline) are attached on the FIRST update(), which only runs once the walk is engaged:
+  // the key or button that started the walk can then never reach them (it is long up, or inside the grace).
+  const GRACE = 0.25;
+  const onInput = (e) => {
+    if (e?.repeat) return;
+    if (elapsed < GRACE) return;
+    skip();
+  };
+  let attached = false;
+  function attach() {
+    if (attached) return;
+    attached = true;
+    for (const e of events) doc?.addEventListener?.(e, onInput, true);
+    padScan(true);
+  }
+
+  function release() {
+    if (attached) for (const e of events) doc?.removeEventListener?.(e, onInput, true);
+    attached = false;
+    caption?.remove();
+    caption = null;
+    hudRoot?.classList?.remove('job-glimpse');
+    if (session) session.glimpseHold = false;
+  }
+  function finish() {
+    if (finished) return;
+    finished = true;
+    alive = false;
+    release();
+    if (typeof onDone === 'function') onDone();
+  }
+  // Buttons already down at construction (the one that dismissed the card) do not count until released; only a fresh up-to-down press skips.
+  const down = new Set();
+  function padScan(record) {
+    const pads = globalThis.navigator?.getGamepads?.();
+    let fresh = false;
+    if (!pads) return false;
+    for (let i = 0; i < pads.length; i++) {
+      const bs = pads[i]?.buttons;
+      if (!bs) continue;
+      for (let j = 0; j < bs.length; j++) {
+        const k = i * 64 + j;
+        if (bs[j]?.pressed) { if (!down.has(k)) { down.add(k); if (!record) fresh = true; } } else down.delete(k);
+      }
+    }
+    return fresh;
+  }
+  function skip() { path.skip(); }
+  function put(r) {
+    camera.position.set(r.pos.x, r.pos.y, r.pos.z);
+    camera.lookAt(r.look.x, r.look.y, r.look.z);
+  }
+
+  function update(dt) {
+    if (!alive) return;
+    attach();
+    if (padScan(false)) path.skip();
+    const r = path.tick(dt);
+    elapsed += Math.max(0, dt) || 0;
+    if (r.done) { finish(); return; }
+    put(r);
+    if (caption && !reduced) {
+      if (elapsed >= total - FADE_OUT) caption.classList.remove('on'); else caption.classList.add('on');
+    }
+  }
+  function dispose() {
+    if (finished) return;
+    finished = true;
+    alive = false;
+    release();
+  }
+  return { update, skip, dispose, get active() { return alive; } };
+}

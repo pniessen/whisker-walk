@@ -9,6 +9,7 @@ import { DEFAULT_LOOK } from '../src/customcats.js';
 import { PRESETS, fingerprintCat } from './helpers/catfingerprint.js';
 import { pokes as pokesOf, T1 } from './helpers/catpoke.js';
 import { flankLumps, tailRootAboveRump } from './helpers/catflank.js';
+import { readSource } from './helpers/readsrc.js';
 
 // Legs fold at the joints (body refinement Task 5, R1-R3): sitting tucks the
 // hind legs under the haunch with the foot flat in front, napping and being
@@ -455,7 +456,7 @@ describe('legs fold at the joints (Task 5)', () => {
   });
 
   it('applyFold allocates nothing', () => {
-    const src = fs.readFileSync(new URL('../src/cat/limbs.js', import.meta.url), 'utf8');
+    const src = readSource('src/cat/limbs.js');
     const start = src.indexOf('export function applyFold');
     expect(start).toBeGreaterThan(-1);
     let depth = 0, end = src.indexOf('{', start);

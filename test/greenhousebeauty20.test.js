@@ -1,9 +1,9 @@
 // Greenhouse beauty pass 20: the gnome redrawn, a pinwheel, a mole hill with a rare mole, and a rare hedgehog.
 // Dots in the existing Points: net zero frame. Clocks and dates are handed in; the file also runs under TZ=UTC.
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const L = await import('../src/world/greenhouseliving.js');
@@ -26,7 +26,7 @@ describe('pass 20: the frame stays net zero', () => {
     }
   });
   it('no clock, no random number, no DataTexture, no banned words, no playTune', () => {
-    const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/greenhouseliving.js');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture|playTune/);
     expect(src.toLowerCase()).not.toMatch(/moonflow|great oak|bark|hiss/);
   });

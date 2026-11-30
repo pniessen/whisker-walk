@@ -99,7 +99,7 @@ const pts = (size, att, name, n, rootScene) => {
 };
 
 /** The vistas' life: update(dt, t, catPos, wx (the weather: state + rig), sound) after the weather's own update; dispose(). */
-export function createLighthouseVistas({ scene, ground = null, reducedMotion = false, lite = false } = {}) {
+export function createLighthouseVistas({ scene, ground = null, reducedMotion = false, lite = false } = /** @type {any} */ ({})) {
   const R = lite ? V7.lite : V7.high; const still = !!reducedMotion;
   const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
   const nH = R[0]; const nG = R[1]; const n = { trail: R[2] }; const nS = n.trail + R[3];

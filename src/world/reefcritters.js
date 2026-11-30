@@ -203,13 +203,32 @@ function createTurtle(scene) {
   const sela = buildSela();
   scene.add(sela.group);
   const pose = {}; const later = {};
+  // A place job (src/jobs/places/reef.js) may ADOPT her (userData.jobHeld, the adopt contract of src/jobs/actors.js): while held the job places her and turns her, and only her
+  // flippers and head are moved here. When it lets her go she swims back to her own loop from where the job left her, at a turtle's pace (never a pop).
+  const SWIM_BACK = 2.2; // metres a second
+  const left = { x: 0, y: 0, z: 0, held: false, off: null };
   return {
     group: sela.group,
-    update(t, still) {
+    update(t, still, dt = 0) {
       const tt = still ? 0 : t;
+      const g = sela.group;
+      if (g.userData.jobHeld) {
+        left.x = g.position.x; left.y = g.position.y; left.z = g.position.z; left.held = true;
+        sela.update(tt, still, g.rotation.y, g.rotation.y);
+        return;
+      }
       selaPose(tt, pose);
       selaPose(tt + 0.6, later);
-      sela.group.position.set(pose.x, pose.y, pose.z);
+      if (left.held) { left.held = false; left.off = { x: left.x - pose.x, y: left.y - pose.y, z: left.z - pose.z }; }
+      let ox = 0, oy = 0, oz = 0;
+      if (left.off) {
+        const d = Math.hypot(left.off.x, left.off.y, left.off.z);
+        const k = d > 1e-6 ? Math.max(0, d - SWIM_BACK * dt) / d : 0;
+        left.off.x *= k; left.off.y *= k; left.off.z *= k;
+        ox = left.off.x; oy = left.off.y; oz = left.off.z;
+        if (k === 0) left.off = null;
+      }
+      g.position.set(pose.x + ox, pose.y + oy, pose.z + oz);
       sela.update(tt, still, pose.yaw, later.yaw);
     },
     dispose() { scene.remove(sela.group); sela.dispose(); },
@@ -328,7 +347,7 @@ export function createReefCritters({ scene, tier, reducedMotion = false }) {
   let frozen = false; // reduced motion: posed once at time zero
   const counts = { rung, fish: fish.count, crabs: crabs.count, bubbles: bubbles.count, meshes: (fish.mesh ? 1 : 0) + 4 + 1 + 1 };
   let catNow = null;
-  const draw = () => { fish.update(clock, catNow, lastDt); sela.update(clock, reducedMotion); crabs.update(clock); bubbles.update(clock); };
+  const draw = () => { fish.update(clock, catNow, lastDt); sela.update(clock, reducedMotion, lastDt); crabs.update(clock); bubbles.update(clock); };
   return {
     counts,
     fish, sela, crabs, bubbles,

@@ -128,7 +128,7 @@ export function pieceBuffer() {
    * wall, a bottom on the ground, ends that butt into a neighbour. `top`
    * overrides the +y face's colour.
    */
-  function box(cx, cy, cz, sx, sy, sz, rgb, { skip = [], uvScale, top, uvFixed } = {}) {
+  function box(cx, cy, cz, sx, sy, sz, rgb, { skip = [], uvScale, top, uvFixed } = /** @type {any} */ ({})) {
     const c = [cx, cy, cz];
     const half = [sx / 2, sy / 2, sz / 2];
     for (const key of Object.keys(FACES)) {
@@ -295,7 +295,7 @@ function bakeBody(w, d, h, rows, look, coping) {
   // Authored from the ground up; the body mesh sits at y = h / 2.
   geo.translate(0, -h / 2, 0);
   // viewclear2 reads the footprint off children[0].geometry.parameters.
-  geo.parameters = { width: w, height: h, depth: d };
+  /** @type {any} */ (geo).parameters = { width: w, height: h, depth: d };
   return geo;
 }
 
@@ -549,7 +549,7 @@ function tabUv(map) {
  * warehouse()'s fixed order: body, deck, four lips, panes..., door, lintel.
  * The cached roundedBox geometries are only dereferenced, never touched.
  */
-export function bakeWarehouse(g, { x, z, w, d, h, roofColor, look: opts = {} }) {
+export function bakeWarehouse(g, { x, z, w, d, h, roofColor, look: opts = /** @type {any} */ ({}) }) {
   const look = lookFor(x, z, w, d, h, opts.clear ?? []);
   const kids = g.children;
   const body = kids[0], deck = kids[1], lips = kids.slice(2, 6);

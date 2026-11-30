@@ -51,7 +51,7 @@ function balloonGeometry() {
 // createPartyBalloons(scene, { on, areaId, areaData, ground, reducedMotion, dusk })
 // — the per-walk rig in the session's { update, dispose } shape; the no-op
 // stub when the party is off or in the den.
-export function createPartyBalloons(scene, { on = false, areaId, areaData, ground = FLAT_GROUND, reducedMotion = false, dusk = false } = {}) {
+export function createPartyBalloons(scene, { on = false, areaId, areaData, ground = FLAT_GROUND, reducedMotion = false, dusk = false } = /** @type {any} */ ({})) {
   if (!on || areaId === 'den') return NO_BALLOONS;
   const colliders = areaData?.colliders ?? [];
   const bob = reducedMotion ? { amp: 0.025, rate: 0.7 } : { amp: 0.09, rate: 1.5 };
@@ -121,7 +121,7 @@ totalEmissiveRadiance += diffuseColor.rgb * ${dusk ? '0.4' : '0.12'};`);
 
   // update(dt, t, { x, y, z, yaw, hidden }) — once a frame with her cat's
   // pose; `hidden` while she swims or rides. Keeps no reference to the pose.
-  function update(dt, t, { x, y = 0, z, yaw = 0, hidden = false } = {}) {
+  function update(dt, t, { x, y = 0, z, yaw = 0, hidden = false } = /** @type {any} */ ({})) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return;
     const h = Math.min(Math.max(dt || 0, 0), 0.05);
     const jump = !Number.isFinite(last.x) || Math.hypot(x - last.x, z - last.z) > TELEPORT;

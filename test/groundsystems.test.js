@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { neutralise, readSource } from './helpers/readsrc.js';
 
 // Gorge part 1: every system that stands on the ground reads ground.y(x, z).
 // Proven on the test-only height fixture (test/fixtures/heightfield.js); the
@@ -139,7 +140,7 @@ describe('her cat stands on the ground', () => {
   });
 
   it('a spawn on raised ground starts the camera at the cat', () => {
-    const walkSrc = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const walkSrc = readSource('src/game/walk.js');
     expect(walkSrc).toMatch(/const ground = groundOf\(areaData\)/);
     expect(walkSrc).toMatch(/player\.setGround\(ground\)/);
     expect(walkSrc).toMatch(
@@ -318,7 +319,7 @@ describe('perches and finds sit on the ground under them', () => {
       delete GOLD_MICE.fixture;
     }
     // the collectible orb and the find check read the ground in the walk
-    const walkSrc = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const walkSrc = readSource('src/game/walk.js');
     expect(walkSrc).toContain('m.position.set(c.x, ground.y(c.x, c.z) + (c.y ?? 0) + 0.2, c.z);');
     // (review S2 added the mice's own phase stream beside the ground)
     expect(walkSrc).toMatch(/createGoldMice\(scene, areaId, new Set\(progression\.state\.golden\), \{\s*ground, rng: /);
@@ -348,7 +349,7 @@ describe('perches and finds sit on the ground under them', () => {
   });
 
   it('the perched collectible and knock prompts compare world heights', () => {
-    const src = readFileSync(new URL('../src/game/interactions.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/interactions.js');
     expect(src).toMatch(/s\.knockables\.nearest\(catP, perchWorldY, KNOCK_REACH\)/);
     expect(src).toMatch(/Math\.abs\(perchWorldY - \(g\.flat \? \(c\.y \?\? 0\) : g\.y\(c\.x, c\.z\) \+ \(c\.y \?\? 0\)\)\) < 0\.9/);
   });
@@ -448,7 +449,7 @@ describe('the camera keeps out of rock', () => {
   });
 
   it('on flat ground the camera block runs exactly today’s lines', () => {
-    const src = readFileSync(new URL('../src/player.js', import.meta.url), 'utf8');
+    const src = readSource('src/player.js');
     expect(src).toMatch(
       /camera\.position\.copy\(avatar\.position\)\.add\(camOff\);\n\s+camera\.position\.x \+= climbOff\.x; camera\.position\.y \+= climbOff\.y; camera\.position\.z \+= climbOff\.z;[^\n]*\n\s+if \(camera\.position\.y < MIN_CAMERA_Y\) camera\.position\.y = MIN_CAMERA_Y;\n\s+if \(!ground\.flat\) placeCameraOnGround\(/,
     );
@@ -754,7 +755,7 @@ describe('the walk’s other cats and critters stand on the ground', () => {
     expect(vols).toEqual([meowVolumeForDistance(0)]);
     expect(heard[0].toArray()).toEqual([8, 3, 0]);
     // the toy ghost and the handed-over yarn sit on the ground too
-    const mainSrc = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const mainSrc = readSource('src/main.js');
     expect(mainSrc).toContain('session.toyGhost.position.set(rx, session.ground.y(rx, rz) + 0.13, rz);');
   });
 
@@ -1057,7 +1058,7 @@ describe('a fight stands on the ground', () => {
   });
 
   it('walk.js hands the fight and its camera the walk’s ground', () => {
-    const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/walk.js');
     expect(src).toMatch(/createClanFight\(\{[\s\S]*?terrain: ground,[\s\S]*?\}\) : NO_CLAN_FIGHT/);
     expect(src).toMatch(/createFightCam\(\{[^}]*\bground\b[^}]*\}\)/);
   });
@@ -1280,7 +1281,7 @@ describe('cats lean into slopes', () => {
   });
 
   it('updateAvatar hands its eased slope tilt to applyWaterLook', () => {
-    const src = readFileSync(new URL('../src/game/avatar.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/avatar.js');
     // after the fight's tilt (9th argument, R7: a fight's tilt wins)
     expect(src).toMatch(/applyWaterLook\(cat, ws, t, dt, reducedMotion, avatarBaseY\(s\.ground, cat, player, s\), amount,\s*s\.fight \? fightTilt : null, avatarSlopeTilt\(s\.ground, cat, player, s, dt\)\);/);
   });
@@ -1291,7 +1292,7 @@ describe('cats lean into slopes', () => {
 // anywhere in src/ still writes a literal world height.
 describe('the whole branch stands on the ground', () => {
   const SRC = new URL('../src/', import.meta.url);
-  const read = (rel) => readFileSync(new URL(rel, SRC), 'utf8');
+  const read = (rel) => neutralise(readFileSync(new URL(rel, SRC), 'utf8'));
 
   // Every call of `name(` in src, as the balanced text from `name(` to its `)`.
   function callsOf(src, name) {

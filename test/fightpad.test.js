@@ -4,6 +4,7 @@ import { createGamepad } from '../src/gamepad.js';
 import { PAD_BUTTONS } from '../src/gamepadinput.js';
 import { createFightUi, answerChallenge } from '../src/ui/fightui.js';
 import { tvState } from '../src/tvseam.js';
+import { readSource } from './helpers/readsrc.js';
 
 // A recording fake DOM, enough for createFightUi.
 class FakeEl {
@@ -73,7 +74,7 @@ describe('answerChallenge', () => {
 
 describe('main.js wiring', () => {
   it('both the touch buttons and the pad route through answerChallenge', () => {
-    const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const src = readSource('src/main.js');
     expect(src.match(/answerChallenge\(session\?\.clanFight, name\)/g)?.length).toBe(2);
   });
 });

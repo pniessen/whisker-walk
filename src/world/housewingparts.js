@@ -82,7 +82,7 @@ export const WING_BUILDERS = {
     p.box(-hw, hw, h - 0.06, h, -hd, hd, 'darkWood', ['y-']); // the lid
     for (const sx of [-1, 1]) p.box(sx * (hw - 0.015) - 0.015, sx * (hw - 0.015) + 0.015, top + 0.03, h - 0.06, -hd, hd, 'white', ['y-', 'y+']); // glass corners
     p.box(-hw + 0.04, hw - 0.04, top + 0.03, top + 0.07, -hd + 0.04, hd - 0.04, 'ochre', ['y-']); // the gravel
-    [['ochre', -0.3, 0.88], ['red', 0.05, 0.78], ['gold', 0.35, 0.92]].forEach(([look, x, y]) => {
+    /** @type {any[][]} */ ([['ochre', -0.3, 0.88], ['red', 0.05, 0.78], ['gold', 0.35, 0.92]]).forEach(([look, x, y]) => {
       p.box(x - 0.05, x + 0.05, y - 0.03, y + 0.03, -0.04, 0.04, look);
       p.box(x + 0.05, x + 0.09, y - 0.045, y + 0.045, -0.02, 0.02, look); // the tail
     });

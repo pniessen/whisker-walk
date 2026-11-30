@@ -1,11 +1,11 @@
 import { describe, test, expect, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { createBorderFight, BORDER_CHALLENGE_WAIT, borderWords } from '../src/game/borderfight.js';
 import { createRivalPatrol, patrolAt, chaseAllowed, BORDER_VISIT } from '../src/rivalcats.js';
 import { rivalFor, isTrespassing } from '../src/rivalclans.js';
 import { borderWarriorFor } from '../src/clancast.js';
 import { COUNTER, BUTTONS } from '../src/fight.js';
+import { readSource } from './helpers/readsrc.js';
 
 // The border patrol fight, end to end over the real patrol: the frame order is
 // main.js's (the rival, then the clan fight).
@@ -170,7 +170,7 @@ describe('the border patrol fight', () => {
   });
 
   test('borderfight.js is handed no progression and imports only the fight, the border and the patrol', () => {
-    const src = readFileSync(new URL('../src/game/borderfight.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/borderfight.js');
     const specs = [...src.matchAll(/^import .* from '([^']+)';/gm)].map((m) => m[1]).sort();
     // 2026-11-16 (series switch, phase 1): pin updated. The fight's words come from the phrase
     // table (src/clanphrases.js: words only, stores nothing).

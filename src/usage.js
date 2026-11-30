@@ -12,6 +12,7 @@
 // the one verb (noteUse).
 
 import { phrase } from './clanphrases.js';
+/** @typedef {import('./types/save.js').Usage} Usage */
 
 // Every home sheet, plus the two parts of the dressing room that are not
 // sheets. Walks are not counted here: state.walks already counts them.
@@ -29,11 +30,13 @@ export const USAGE_NAME = Object.freeze({
 });
 export const USAGE_MAX = 1e6;
 
+/** @param {unknown} v @returns {v is Record<string, unknown>} */
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const whole = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(USAGE_MAX, Math.floor(v)) : 0);
 
 // A save read from disk or the cloud is outside data: known ids only, whole
 // numbers within bounds, and nothing kept for an id never opened.
+/** @param {unknown} raw @returns {Usage} */
 export function sanitizeUsage(raw) {
   const out = {};
   if (!isObj(raw)) return out;
@@ -48,6 +51,7 @@ export function sanitizeUsage(raw) {
 
 // One more open of `id` on visit `visit` → a new usage object, or the same
 // one when the id is not one we count.
+/** @param {Usage} usage @param {string} id @param {number} visit @returns {Usage} */
 export function bumpUsage(usage, id, visit) {
   if (!USAGE_IDS.includes(id)) return usage;
   const cur = Object.hasOwn(usage, id) ? usage[id] : { n: 0, last: 0 };
@@ -56,6 +60,7 @@ export function bumpUsage(usage, id, visit) {
 
 // Loading a cloud save: counts never go down, so each id keeps the larger of
 // this device's and the loaded save's.
+/** @param {Usage} a @param {Usage} b @returns {Usage} */
 export function mergeUsage(a, b) {
   const out = {};
   for (const id of USAGE_IDS) {
@@ -77,7 +82,8 @@ export function usageRows(usage) {
 
 // The grown-ups' readout in Game settings. `walks` is the save's own count of
 // finished walks; `visits` its count of game opens. All numbers, no free text.
-export function usageHtml(usage, { visits = 0, walks = 0 } = {}) {
+/** @param {Usage} usage @param {{ visits?: number, walks?: number }} [counts] @returns {string} */
+export function usageHtml(usage, { visits = 0, walks = 0 } = /** @type {{ visits?: number, walks?: number }} */ ({})) {
   const v = whole(visits);
   const rows = usageRows(usage).map((r) => `
             <tr${r.n === 0 ? ' class="never"' : ''}><th scope="row">${r.name}</th><td>${r.n}</td><td>${r.n === 0 ? 'never' : r.last > 0 ? `visit ${r.last}` : '–'}</td></tr>`).join('');
@@ -90,5 +96,6 @@ export function usageHtml(usage, { visits = 0, walks = 0 } = {}) {
             <tbody>${rows}
             </tbody>
           </table>
+          <div class="hb-joblog" id="hb-joblog"></div>
         </details>`;
 }

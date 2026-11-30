@@ -9,7 +9,7 @@ const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const SPLIT = new Set([' ', '-']);
 
 /** { alphabet: a regex character-class body, max, min, initial, valid(text) -> bool }. */
-export function newPicker({ alphabet = 'A-Za-z -', max = 16, min = 2, initial = '', valid = null } = {}) {
+export function newPicker({ alphabet = 'A-Za-z -', max = 16, min = 2, initial = '', valid = null } = /** @type {any} */ ({})) {
   const allow = new RegExp(`^[${alphabet}]$`);
   const ok = (t) => (typeof valid === 'function' ? !!valid(t) : t.length >= min);
   const start = [...String(initial ?? '')].filter((c) => allow.test(c)).join('').slice(0, max);
@@ -50,7 +50,7 @@ export function pickerKeys() {
   const keys = [];
   const glyphs = [...LETTERS, '-'];
   glyphs.forEach((g, i) => keys.push({ id: g === '-' ? 'hyphen' : g, kind: 'letter', ch: g, row: Math.floor(i / COLS), col: (i % COLS) + 1, span: 1 }));
-  const bottom = [['shift', 2, { type: 'shift' }], ['space', 2, { type: 'add', ch: ' ' }], ['back', 1, { type: 'back' }], ['cancel', 2, { type: 'cancel' }], ['ok', 2, { type: 'ok' }]];
+  const bottom = /** @type {any[][]} */ ([['shift', 2, { type: 'shift' }], ['space', 2, { type: 'add', ch: ' ' }], ['back', 1, { type: 'back' }], ['cancel', 2, { type: 'cancel' }], ['ok', 2, { type: 'ok' }]]);
   let col = 1;
   for (const [id, span, action] of bottom) {
     keys.push({ id, kind: 'func', action, row: 3, col, span });

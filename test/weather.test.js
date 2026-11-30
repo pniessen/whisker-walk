@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 // Headless canvas stub, same one test/builder.test.js and test/sky.test.js
 // use — createWeather now routes its background swaps through
@@ -280,7 +281,7 @@ describe('setSheltered', () => {
     }
     // the dusk (and den) walk's no-op weather, built in walk.js
     const { readFileSync } = await import('node:fs');
-    const walk = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const walk = readSource('src/game/walk.js');
     const still = walk.match(/let weather = (\{[^\n]*\});/);
     expect(still).not.toBeNull();
     expect(still[1]).toMatch(/setSheltered\(\) \{\}/);

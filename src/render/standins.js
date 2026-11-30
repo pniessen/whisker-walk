@@ -340,7 +340,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3
  * by keyOf(itemIndex) (default: all under one key, null). `owners`
  * (tilesplit.itemOwners' answer) may be handed in if it is known already.
  */
-export function proxiesOf(mesh, items, { reach = 1.2, keyOf = () => null, owners: known = null } = {}) {
+export function proxiesOf(mesh, items, { reach = 1.2, keyOf = () => null, owners: known = null } = /** @type {any} */ ({})) {
   mesh.updateMatrixWorld(true);
   const identity = mesh.matrixWorld.equals(IDENTITY);
   const owners = known ?? itemOwners(mesh.geometry, identity ? null : mesh.matrixWorld, items, reach);

@@ -7,15 +7,17 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
+import { readSource } from './helpers/readsrc.js';
 
 const { sanitizeSave, JOURNAL_TYPES, CATALOG, moonRelay } = await import('../src/progression.js');
 const { mergeSaves, useSaveTools } = await import('../src/catmerge.js');
+const { mergeJobs } = await import('../src/jobs/jobsave.js');
 const { mergeColony } = await import('../src/colony.js');
 const { mergeUsage } = await import('../src/usage.js');
 const { sanitizeMarks, MARK_AREAS } = await import('../src/marks.js');
 const { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } = await import('../src/customcats.js');
 const { OUTFIT_IDS, sameWear } = await import('../src/outfits.js');
-useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 const { phrase } = await import('../src/clanphrases.js');
 const { MOON_WING_PAGES, MOON_PAGE_WORDS, MOON_HINTS, WING_LIVE, wingPageShown } = await import('../src/moonpages.js');
 const { GOLD_MICE, KNOWN_GOLD, goldForEdition } = await import('../src/goldmice.js');
@@ -130,7 +132,7 @@ describe('the prompt arbiter and the partner events', () => {
   };
   const FAR = { x: -34, z: -3, y: 0 }; // nothing of the landing's offers reaches here
   it('the source order is riding, base, job, star, launch, station relay, rover, station sled', () => {
-    const code = readFileSync(new URL('../src/world/moonlife.js', import.meta.url), 'utf8');
+    const code = readSource('src/world/moonlife.js');
     expect(code).toContain("createPromptArbiter([{ promptAt: (p) => (rover.riding ? rover.promptAt(p) : null), interact: () => rover.interact() }, st('riding'), base, job, star, launch, st('relay'), rover, st('sled')])");
   });
   it('an empty station changes nothing; a filled slot answers in its place, the relay before the sled, riding before both', () => {

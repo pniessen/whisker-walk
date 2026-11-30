@@ -154,7 +154,7 @@ export function createScent(scene, area, rng) {
   // Math.random() alongside it either.)
   // `rand` is the wobble's source: the walk's stream unless a caller hands in
   // its own (the stand-still sniff, which must not draw from the stream).
-  function layTrail(from, to, { steps = 7, life = 8, peak = 0.85, color = 0xf2e04e, rand = rng } = {}) {
+  function layTrail(from, to, { steps = 7, life = 8, peak = 0.85, color = 0xf2e04e, rand = rng } = /** @type {any} */ ({})) {
     for (const p of trailPoints(from, to, rand, steps)) {
       const decal = new THREE.Mesh(
         new THREE.CircleGeometry(0.14, 8),
@@ -243,7 +243,7 @@ export function createScent(scene, area, rng) {
     // `to` is null or the cat is already standing on it.
     // `rand` (optional) is the wobble's own source, for a caller that must
     // not take a number from the walk's stream (the guided walk's trail).
-    trailTo(from, to, { maxDist = 6, steps = 5, life = 4, peak = 0.55, color = 0xf2e04e, rand } = {}) {
+    trailTo(from, to, { maxDist = 6, steps = 5, life = 4, peak = 0.55, color = 0xf2e04e, rand } = /** @type {any} */ ({})) {
       if (!to) return null;
       const dx = to.x - from.x;
       const dz = to.z - from.z;

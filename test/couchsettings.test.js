@@ -3,6 +3,7 @@ import { createSettings } from '../src/settings.js';
 import { coopMode, coopWanted } from '../src/coopseam.js';
 import { memoryStorage } from './helpers/storage.js';
 import { rig, pad, set, joined, find, reset, PAD_BUTTONS } from './helpers/couchrig.js';
+import { readSource } from './helpers/readsrc.js';
 
 afterEach(reset);
 const A = PAD_BUTTONS.A;
@@ -32,7 +33,7 @@ describe('Two-player couch mode: the Settings switch and the URL', () => {
 
   it('the Settings row is a select with Off and On, wired to couchMode', async () => {
     const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('../src/ui/homebase.js', import.meta.url), 'utf8');
+    const src = readSource('src/ui/homebase.js');
     expect(src).toContain('Two-player couch mode');
     expect(src).toContain("settings.set('couchMode', e.target.value === 'On')");
   });

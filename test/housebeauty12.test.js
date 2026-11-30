@@ -1,6 +1,7 @@
 // The Old House, beauty pass 12: sound beds and the wonder room. Numbers and the voice's pooled points only (no renderer). Every clock here is injected (the date, the day's look, `now`, dayKey), so these read
 // the same at any hour, on any date and in any zone: the suite runs with the system clock forced to noon and to 22:00, on 21 Nov and on 24 Dec (and the whole file under TZ=UTC in CI's way).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { readSource } from './helpers/readsrc.js';
 vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
 const W = await import('../src/world/housewonder.js');
 const { createHouseBeds, createHouseWonder, wonderPlan, WONDER, BEDS12, SPACING, dewOf, beamDay } = W;
@@ -113,6 +114,6 @@ describe.each([[12, 2026, 10, 21], [22, 2026, 10, 21], [12, 2026, 11, 24], [22, 
     for (const w of ['step(.72,h)', 'step(.74,h)', 'uNight*2.1', 'vec3(.98,.94,.8)']) expect(STORY_FUNCS).toContain(w);
     const fs = await import('node:fs');
     for (const f of ['src/game/walk.js', 'src/world/house.js', 'src/main.js']) { const text = fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'); expect(text).not.toContain('housewonder'); }
-    const src = fs.readFileSync(new URL('../src/world/housewonder.js', import.meta.url), 'utf8'); expect(src).not.toContain('DataTexture'); expect(src).not.toMatch(/Math\.random|new Date\(|Date\.now|performance\.now/);
+    const src = readSource('src/world/housewonder.js'); expect(src).not.toContain('DataTexture'); expect(src).not.toMatch(/Math\.random|new Date\(|Date\.now|performance\.now/);
   });
 });

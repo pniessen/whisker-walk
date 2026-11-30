@@ -91,7 +91,7 @@ export function personKeeper({ x, y, z, yaw = 0, people, mode = 'stand', lodNear
     const hand = { x: grip.x, y: grip.y, z: grip.z };
     const headY = new THREE.Box3().setFromObject(group).max.y;
     person.setDetail('far'); // until she comes close (detail)
-    group.position.set(x, Number.isFinite(y) ? y : FLAT_GROUND.y(x, z), z);
+    group.position.set(x, Number.isFinite(y) ? y : /** @type {any} */ (FLAT_GROUND).y(x, z), z);
     group.rotation.y = yaw;
     group.traverse((m) => {
       if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; m.userData.noCast = true; }

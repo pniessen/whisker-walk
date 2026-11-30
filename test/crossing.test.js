@@ -13,6 +13,7 @@ import { createClanFight } from '../src/game/clanfight.js';
 import { gateStatus, nextRoomSeed } from '../src/gatecross.js';
 import { endById } from '../src/gateways.js';
 import { CONFIRM_DELAY_MS } from '../src/ui/colonypanel.js';
+import { readSource } from './helpers/readsrc.js';
 
 // World map step 3 (Task 8): a gate's walk-on (walkOn answers `walkOnSays`),
 // the save a gate buys from (`state`; `buyOk` false refuses the buy), and the
@@ -395,7 +396,7 @@ describe('the prompt pill under the crossing card (Polish 3)', () => {
 describe('Continue after a crossing (main.js source pin)', () => {
   it('calls takeCrossing and opens Change place only when the place was not picked', async () => {
     const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const src = readSource('src/main.js');
     const at = src.indexOf("e.target.id === 'btn-summary-continue'");
     const body = src.slice(at, src.indexOf('pullThenNews();', at));
     expect(body).toContain('const c = takeCrossing();');

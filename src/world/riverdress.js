@@ -44,7 +44,7 @@ const waterDist = (x, z) => {
   for (const w of RIVER_WATERS) m = Math.min(m, waterGap(w, x, z));
   return m;
 };
-const byId = (id) => RIVER_WATERS.find((w) => w.id === id);
+const byId = (id) => /** @type {any} */ (RIVER_WATERS.find((w) => w.id === id));
 
 const trunks = once(() => { const t = riverTrees(); return [...t.willows, ...t.alders, ...t.pines]; });
 const openWaters = once(() => RIVER_WATERS.map((w) => ({ ...w, decks: [] })));

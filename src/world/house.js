@@ -587,7 +587,7 @@ const NO_THINGS = freeze({
 // stairs, glass and level drawing, over its own rooms. A plan with `dressing` (the Old House) also gets
 // the garden, the hedge, the neighbours and the things she does there; any other plan brings its own
 // furniture, lamps and `things` (optional rows, houseplan.js) or has none.
-export function build(scene, { wind, gateEnds = [], plan: given = OLD_HOUSE_PLAN } = {}) {
+export function build(scene, { wind, gateEnds = [], plan: given = OLD_HOUSE_PLAN } = /** @type {any} */ ({})) {
   const P = planOf(given);
   return withPlan(P, () => buildPlan(scene, P, { wind, gateEnds }));
 }

@@ -52,7 +52,7 @@ export function makeBubbleSprite(text) {
 // Manages at most one bubble per target Object3D. Bubbles are added as children
 // of the target so they follow the cat automatically. now() is injectable and
 // defaults to a monotonic clock.
-export function createChatBubbles(scene, { makeSprite = makeBubbleSprite, now } = {}) {
+export function createChatBubbles(scene, { makeSprite = makeBubbleSprite, now } = /** @type {any} */ ({})) {
   const clock = now || (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
   const active = new Map(); // target -> { sprite, bornAt }
 

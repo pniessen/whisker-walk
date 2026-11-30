@@ -282,3 +282,68 @@ describe('a mount that swims her (perched.swim)', () => {
     expect(await blend({ swim: true })).toBe(1);
   });
 });
+
+// The help ladder's rung 2 (session.autoTrot, src/game/avatar.js stepAutoTrot).
+describe('auto-trot', () => {
+  it('walks toward the target, at most `left` metres, then sits facing the camera', () => {
+    const h = harness();
+    h.at(10, 0);
+    h.s.autoTrot = { to: { x: 30, z: 0 }, left: 3.5 };
+    h.tick(6 * 60);
+    expect(h.s.autoTrot).toBeNull();
+    expect(h.cat.position.x - 10).toBeGreaterThan(3.3);
+    expect(h.cat.position.x - 10).toBeLessThanOrEqual(3.5 + 1e-6);
+    expect(h.s.idleTime).toBeGreaterThan(10);
+  });
+  it('the sit at the end faces the camera', () => {
+    const h = harness(); // the stand-in camera looks along -z, so the cat faces +z
+    h.at(10, 0);
+    h.s.autoTrot = { to: { x: 30, z: 0 }, left: 1 };
+    h.tick(3 * 60);
+    expect(h.s.autoTrot).toBeNull();
+    const facing = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), h.cat.rotation.y - Math.PI);
+    // rotation.y = atan2(vx, vz) + PI for a cat heading v, so heading = rotation.y - PI
+    expect(facing.dot(new THREE.Vector3(0, 0, 1))).toBeGreaterThan(0.99);
+  });
+  it('stops within 0.8 m of the target', () => {
+    const h = harness();
+    h.at(10, 0);
+    h.s.autoTrot = { to: { x: 12, z: 0 }, left: 3.5 };
+    h.tick(5 * 60);
+    expect(h.s.autoTrot).toBeNull();
+    expect(h.cat.position.x).toBeLessThan(12);
+    expect(h.cat.position.x).toBeGreaterThan(11.1);
+  });
+  it('any input stops it at once', () => {
+    const h = harness();
+    h.at(10, 0);
+    h.s.autoTrot = { to: { x: 30, z: 0 }, left: 3.5 };
+    h.tick(30);
+    h.player.inputActive = true;
+    const x = h.cat.position.x;
+    h.tick(1);
+    expect(h.s.autoTrot).toBeNull();
+    expect(h.cat.position.x).toBe(x);
+  });
+  it('never walks into the water', () => {
+    const h = harness();
+    h.s.areaData.waters = POND;
+    h.s.areaData.bounds = { minX: -50, maxX: 50, minZ: -50, maxZ: 50 };
+    h.s.areaData.colliders = [];
+    h.at(9, 0);
+    h.s.autoTrot = { to: { x: 0, z: 0 }, left: 3.5 };
+    h.tick(4 * 60);
+    expect(h.s.autoTrot).toBeNull();
+    expect(h.cat.position.x).toBeGreaterThan(5.4);
+    expect(h.player.inWater).toBe(false);
+  });
+  it('never steps off a ledge', () => {
+    const h = harness();
+    h.s.ground = { flat: false, y: (x) => (x > 11 ? -1 : 0), canStep: () => true, sameLevel: () => true, ceil: () => Infinity, gradient: (x, z, o) => { o.x = 0; o.z = 0; return o; }, slide: () => false };
+    h.at(10, 0);
+    h.s.autoTrot = { to: { x: 30, z: 0 }, left: 3.5 };
+    h.tick(4 * 60);
+    expect(h.s.autoTrot).toBeNull();
+    expect(h.cat.position.x).toBeLessThan(11.1);
+  });
+});

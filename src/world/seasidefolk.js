@@ -60,7 +60,7 @@ function swimDef(e, kind) {
   };
 }
 
-export function createSeasideFolk({ people, lodNear, reducedMotion = false, rung = 0 } = {}) {
+export function createSeasideFolk({ people, lodNear, reducedMotion = false, rung = 0 } = /** @type {any} */ ({})) {
   if (typeof people !== 'function') return NO_FOLK;
   const maxRank = RANK_FOR_RUNG(rung);
   const group = withLocalUuids('seaside-folk-group', () => new THREE.Group());
@@ -105,7 +105,7 @@ export function createSeasideFolk({ people, lodNear, reducedMotion = false, rung
     crowd.pose(pr, { mode: 'stand', t: 0, reducedMotion: true });
     const r = pr.target.rot;
     const J = (n) => pr.skeleton.bones.findIndex((b) => b.name === n) * 3;
-    for (const [side, s] of [['L', -1], ['R', 1]]) {
+    for (const [side, s] of /** @type {any[][]} */ ([['L', -1], ['R', 1]])) {
       r[J(`thigh${side}`)] = 1.5; r[J(`thigh${side}`) + 2] = s * 0.12;
       r[J(`shin${side}`)] = -0.12; r[J(`foot${side}`)] = 0.05;
       r[J(`upperArm${side}`)] = 0.42; r[J(`upperArm${side}`) + 2] = s * 0.1;

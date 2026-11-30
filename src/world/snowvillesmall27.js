@@ -15,7 +15,7 @@ const TROTTIP = [-0.47, -0.05]; const DIVETIP = [-0.42, 0.47]; // (the white tip
 const gy = (x) => P.snowY(x, SMALL27.z);
 /** Where the fox is at u seconds into the round: x, height above the ground (the leap's arc), which pose (0 trot A, 1 trot B, 2 standing, 3 airborne, 4 dived), and how much of it shows (0 .. 1). Pure. */
 export function foxAt(u) {
-  const K = SMALL27; let x = K.sx; let lift = 0; let pose = 2; let a = 1; const w = ((u % K.every) + K.every) % K.every;
+  const K = SMALL27; let x = /** @type {number} */ (K.sx); let lift = 0; let pose = 2; let a = 1; const w = ((u % K.every) + K.every) % K.every;
   if (w < K.come) { x = K.ax; a = 0; } else if (w < K.stop) { x = K.ax + (K.sx - K.ax) * sm((w - K.come) / (K.stop - K.come)); pose = 0; a = Math.min(1, (w - K.come) / 1.2); }
   else if (w < K.leap) pose = 2;
   else if (w < K.land) { const q = (w - K.leap) / (K.land - K.leap); x = K.sx + (K.hx - K.sx) * q; lift = K.arc * Math.sin(Math.PI * q); pose = 3; }

@@ -7,6 +7,7 @@ import * as S from '../src/world/reefsound.js';
 import * as P from '../src/world/reefplan.js';
 import { withLocalUuids } from '../src/world/localuuids.js';
 import { createReefLife } from '../src/world/reeflife.js';
+import { readSource } from './helpers/readsrc.js';
 
 const HIGH = { name: 'high', rung: 0, shadows: true };
 const LOW = { name: 'low', rung: 3, shadows: true };
@@ -125,7 +126,7 @@ describe('the rules of the make', () => {
     }
   });
   it('has no player-facing words (none to put in the word sets)', () => {
-    const code = readFileSync(new URL('../src/world/reefcritters.js', import.meta.url), 'utf8');
+    const code = readSource('src/world/reefcritters.js');
     expect(code).not.toMatch(/phrase\(|textContent/);
   });
   it('the life makes the creatures and takes them away again', () => {

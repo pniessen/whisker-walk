@@ -1,9 +1,9 @@
 // Greenhouse beauty pass 18: toadstool ring, dewy cobweb, wind chime, puddle, a rare tortoise, and pass 17's drip fix (the drip shows only while the
 // can hangs at its hook). Dots in the existing Points: net zero frame. Clocks and dates are handed in; the file also runs under TZ=UTC.
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const L = await import('../src/world/greenhouseliving.js');
@@ -26,7 +26,7 @@ describe('pass 18: the frame stays net zero', () => {
     }
   });
   it('no clock, no random number, no DataTexture, no banned words, no playTune', () => {
-    const src = readFileSync(new URL('../src/world/greenhouseliving.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/greenhouseliving.js');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|DataTexture|playTune/);
     expect(src.toLowerCase()).not.toMatch(/moonflow|great oak|bark|hiss/);
   });
@@ -46,8 +46,8 @@ describe('the can\'s drip fix', () => {
     }
   });
   it('the game hands the flag through: life passes canHome from the held state', () => {
-    const src = readFileSync(new URL('../src/world/greenhouselife.js', import.meta.url), 'utf8'); expect(src).toMatch(/canHome: !held/);
-    expect(readFileSync(new URL('../src/world/greenhouseseasons.js', import.meta.url), 'utf8')).toMatch(/canHome: o\.canHome !== false/);
+    const src = readSource('src/world/greenhouselife.js'); expect(src).toMatch(/canHome: !held/);
+    expect(readSource('src/world/greenhouseseasons.js')).toMatch(/canHome: o\.canHome !== false/);
   });
 });
 

@@ -101,7 +101,7 @@ export function planTrim() {
   const bk = P.deckOf('bakery'); const bt = P.deckOf('crown');
   plates.push({ x: bk.hut.x + bk.hut.r * 0.2, y: bk.y + 2.05, z: bk.hut.z + bk.hut.r + 0.07, kind: 'loaf' });
   plates.push({ x: bt.hut.x + 1.0, y: bt.y + 1.55, z: bt.hut.z + bt.hut.r * 0.95 + 0.07, kind: 'bell' });
-  for (const [id, a] of [['bakery', 0.8], ['books', -0.8]]) { const k = P.deckOf(id); const R = k.hut.r + 0.45; chimes.push({ x: k.hut.x + Math.sin(a) * (R - 0.15), y: k.y + k.hut.h - 0.02, z: k.hut.z + Math.cos(a) * (R - 0.15), id }); }
+  for (const [id, a] of /** @type {[string, number][]} */ ([['bakery', 0.8], ['books', -0.8]])) { const k = P.deckOf(id); const R = k.hut.r + 0.45; chimes.push({ x: k.hut.x + Math.sin(a) * (R - 0.15), y: k.y + k.hut.h - 0.02, z: k.hut.z + Math.cos(a) * (R - 0.15), id }); }
 
   // moss on the stilts, tufts of leaves under the great limbs
   const moss = [];

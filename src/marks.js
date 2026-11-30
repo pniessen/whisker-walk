@@ -31,6 +31,9 @@
 
 import { isPropId, CARRY_KINDS } from './propsets.js';
 import { rivalFor } from './rivalclans.js';
+/** @typedef {import('./types/save.js').Mark} Mark */
+/** @typedef {import('./types/save.js').MarkKind} MarkKind */
+/** @typedef {import('./types/save.js').Marks} Marks */
 
 export const MARK_KINDS = Object.freeze(['scratch', 'dig', 'drop', 'border', 'den']);
 export const MARKS_PER_AREA = 8;
@@ -40,6 +43,7 @@ const COORD_LIMIT = 200;
 // Ranks 0-5 (newest first) are full strength; the two oldest fade.
 const FADE = Object.freeze([1, 1, 1, 1, 1, 1, 0.55, 0.3]);
 
+/** @returns {Marks} */
 export function emptyMarks() {
   return { neighborhood: [], park: [], seaside: [], docks: [], woods: [], river: [], moor: [], pines: [], gorge: [], farm: [], fair: [], roofs: [], market: [], lighthouse: [], den: [] };
 }
@@ -51,6 +55,7 @@ function isCoord(n) {
 // cleanMark(m) → a fresh, plain mark, or null. Only reads own fields it names,
 // and the output is built from literals, so nothing from the payload is ever a
 // key or a prototype.
+/** @returns {Mark | null} */
 function cleanMark(m) {
   if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
   const { kind, id, x, z, at, contested, item } = m;
@@ -72,12 +77,13 @@ function cleanMark(m) {
       return null;
     }
   }
-  return { kind, id: cleanId, x, z, at, contested: contested === true, item: cleanItem };
+  return { kind: /** @type {MarkKind} */ (kind), id: cleanId, x, z, at, contested: contested === true, item: cleanItem };
 }
 
 // markKey(m) → the identity of a mark within its area. A scratch or border is
 // the same mark each time it is made; a carried drop is a new one each time
 // (the same stick can go home twice); a dig is the spot, to the metre.
+/** @param {Partial<Mark> | null | undefined} m @returns {string} */
 export function markKey(m) {
   switch (m?.kind) {
     case 'scratch':
@@ -95,6 +101,7 @@ export function markKey(m) {
 
 // settle(list) → clean marks deduped on key (newest `at` wins, a tie goes to
 // the later one), sorted oldest to newest, trimmed to the newest MARKS_PER_AREA.
+/** @param {Mark[]} list @returns {Mark[]} */
 function settle(list) {
   const byKey = new Map();
   for (const m of list) {
@@ -110,6 +117,7 @@ function settle(list) {
 // as fresh arrays of fresh objects. Areas are read as OWN properties of a plain
 // object, by the fixed MARK_AREAS list, so a '__proto__' or inherited key in the
 // payload can neither be read nor written.
+/** @param {unknown} v @returns {Marks} */
 export function sanitizeMarks(v) {
   const out = emptyMarks();
   if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
@@ -141,6 +149,7 @@ function isArea(area) {
 // contested cleared); a dig on the same metre is the same spot, and keeping one
 // entry per key is what a reload would do anyway. Everything else appends. The
 // oldest beyond the cap then fall off. A bad area or a bad mark changes nothing.
+/** @param {unknown} marks @param {string} area @param {unknown} mark @returns {{ marks: Marks, changed: boolean }} */
 export function addMark(marks, area, mark) {
   const base = sanitizeMarks(marks);
   const m = cleanMark(mark);
@@ -153,6 +162,7 @@ export function addMark(marks, area, mark) {
 // contestMark(marks, area, key) → { marks, changed }. Sets contested: true on
 // the mark with that key. Never removes. A border or den mark is never
 // contestable, and one already contested, or not there, changes nothing.
+/** @param {unknown} marks @param {string} area @param {string} key @returns {{ marks: Marks, changed: boolean }} */
 export function contestMark(marks, area, key) {
   const base = sanitizeMarks(marks);
   if (!isArea(area) || typeof key !== 'string') return { marks: base, changed: false };

@@ -11,6 +11,7 @@ import { climbBudget, canReach, bestPerch, BASE_CLIMB_BUDGET } from '../src/clim
 import { perchHops } from './helpers/findreach.js';
 import { sanitizeSave } from '../src/progression.js';
 import { mergeSaves, useSaveTools } from '../src/catmerge.js';
+import { mergeJobs } from '../src/jobs/jobsave.js';
 import { CATALOG } from '../src/progression.js';
 import { OUTFIT_IDS, sameWear } from '../src/outfits.js';
 import { mergeColony } from '../src/colony.js';
@@ -18,7 +19,7 @@ import { mergeUsage } from '../src/usage.js';
 import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
 import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../src/customcats.js';
 
-useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 
 const built = () => { const scene = new THREE.Scene(); return { scene, area: build(scene) }; };
 const stone = (p) => ({ ...p, kind: 'stone' });

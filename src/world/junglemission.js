@@ -48,7 +48,7 @@ export function wantedFruit(rec) {
 }
 
 const LADDER = Object.freeze([Object.freeze({ kind: 'meet' }), ...[0, 1, 2].map((fruit) => Object.freeze({ kind: 'deliver', fruit })), ...['set', 'supper', 'done'].map((kind) => Object.freeze({ kind }))]);
-const rungOf = (ev) => LADDER.findIndex((e) => e.kind === ev.kind && e.fruit === ev.fruit);
+const rungOf = (ev) => LADDER.findIndex((e) => e.kind === ev.kind && /** @type {any} */ (e).fruit === ev.fruit);
 
 // The next record after an event; `rec` itself is never touched and the other keys of the save record come back as they were.
 // events: { kind: 'meet' } (she said hello), { kind: 'deliver', fruit: 0 | 1 | 2 } (a fruit was set down on the table). Anything else, a fruit out of order, a fruit

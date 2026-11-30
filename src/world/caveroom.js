@@ -299,7 +299,7 @@ function glowTint(m, crystals, y0, from, to) {
 // `raw: true` returns the arrays ({ pos, col, idx, nor }, normals by
 // normalsOf) instead of a BufferGeometry, which would draw Math.random for
 // its uuid in a build.
-export function caveRoom(cave, { clear, rockAt, seed, crystals, look = {}, raw = false } = {}) {
+export function caveRoom(cave, { clear, rockAt, seed, crystals, look = {}, raw = false } = /** @type {any} */ ({})) {
   const r = cave.rects.find((q) => q.tag.endsWith('-chamber'));
   const y0 = cave.y;
   const headroom = look.headroom ?? CHAMBER_HEADROOM;
@@ -654,7 +654,7 @@ function vaultHeight(au) {
 // mouth's end frame start in `color` (the sandstone round the mouth) at s = 0
 // and blend to the cave's own colours by s = len (smoothstep), so the warm
 // arch outside does not frame a cold box. Without it, as before.
-export function caveTunnel(cave, { clear, seed, crystals, mouthTint } = {}) {
+export function caveTunnel(cave, { clear, seed, crystals, mouthTint } = /** @type {any} */ ({})) {
   const y0 = cave.y;
   const [p0, pc, p2] = cave.path;
   const L1 = Math.hypot(pc[0] - p0[0], pc[1] - p0[1]);
@@ -788,7 +788,7 @@ export function caveTunnel(cave, { clear, seed, crystals, mouthTint } = {}) {
     // the arch from (1.5, 1.55) over to (-1.5, 1.55); the bumps are tapered away here
     const arch = P.map(([u, h], k) => (k >= 2 && k <= 8 ? v(u, h) : -1));
     const top = v(0, CORRIDOR_HEADROOM);
-    for (const [sgn, ks] of [[1, [2, 3, 4, 5]], [-1, [8, 7, 6, 5]]]) {
+    for (const [sgn, ks] of /** @type {[number, number[]][]} */ ([[1, [2, 3, 4, 5]], [-1, [8, 7, 6, 5]]])) {
       const q = v(sgn * H, CORRIDOR_HEADROOM);
       for (let j = 0; j + 1 < ks.length; j++) facing('frames', q, arch[ks[j]], arch[ks[j + 1]], want);
       facing('frames', q, arch[5], top, want);
@@ -1026,7 +1026,7 @@ export const CRYSTAL_LOOK = Object.freeze({
   warmHue: 0.2, warmHueMul: 0.55, // a warm hue (under warmHue) leans this much toward orange: gold to amber
   foot: Object.freeze([0.42, 0.42, 0.42]), tone: Object.freeze([0.85, 0.85, 0.85]), tip: Object.freeze([1.25, 1.25, 1.25]),
 });
-const _glowHsl = {};
+const _glowHsl = /** @type {any} */ ({});
 export function crystalGlow(color) {
   const c = new THREE.Color(color);
   c.getHSL(_glowHsl);
@@ -1034,7 +1034,7 @@ export function crystalGlow(color) {
   const h = _glowHsl.h < L.warmHue ? _glowHsl.h * L.warmHueMul : _glowHsl.h;
   return c.setHSL(h, Math.min(1, _glowHsl.s * L.glowSat + L.glowSatAdd), _glowHsl.l * L.glowLight).getHex();
 }
-export function crystalClusters(spots, seed, { color = 0x9fc7d8, size = 1, id = 'cave' } = {}) {
+export function crystalClusters(spots, seed, /** @type {{ color?: number, size?: number, id?: string }} */ { color = 0x9fc7d8, size = 1, id = 'cave' } = {}) {
   const pos = [], col = [], idx = [];
   // vertex colours shade the material's own colour: darker at the foot
   const foot = new THREE.Color(...CRYSTAL_LOOK.foot), tone = new THREE.Color(...CRYSTAL_LOOK.tone), tip = new THREE.Color(...CRYSTAL_LOOK.tip);
@@ -1290,7 +1290,7 @@ function mouthOutline(opts, n) {
 }
 
 export function caveMouth({
-  x, z, y, nx, nz, half, headroom, seed, surface = () => 0, clear = () => true,
+  x, z, y, nx, nz, half, headroom, seed, surface = /** @type {any} */ (() => 0), clear = /** @type {any} */ (() => true),
   jitter = 1, lowIn = MOUTH_LOW_IN, tunnel, stones: stoneCount, mound, backFrame,
   camH = MOUTH_CAM_H, points,
 }) {

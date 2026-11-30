@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 // v21 3b Task 14 — cat flaps in garden gates and gaps in hedges. A cat that
 // pushes through swings the flap (or rustles the hedge) the way it went, and
@@ -492,7 +492,7 @@ test.each(AREAS)('%s: a cat walks through every opening, from both sides, straig
 // traversal, and nothing about a push goes on the wire or pays. The render
 // loop handing them my cat and every remote one is test/frameorder.test.js's.
 test('the walk wires push-throughs in: solid frames, no wire, no points', () => {
-  const walk = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+  const walk = readSource('src/game/walk.js');
   const code = walk.replace(/\/\/.*$/gm, '');
   expect(code.match(/createPushThroughs\(scene, propsFor\(areaId\)\.flaps, \{ reducedMotion(, ground)? \}\)/g)).toHaveLength(1);
   const solid = code.indexOf('for (const c of pushThroughs.colliders) areaData.colliders.push(');
@@ -506,7 +506,7 @@ test('the walk wires push-throughs in: solid frames, no wire, no points', () => 
   expect(freed).toBeGreaterThan(0);
   expect(freed).toBeLessThan(code.indexOf('session.scene.traverse('));
   // the module itself never awards, records or sends anything
-  const mod = readFileSync(new URL('../src/pushthrough.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+  const mod = readSource('src/pushthrough.js').replace(/\/\/.*$/gm, '');
   expect(mod).not.toMatch(/award|recordFeat|progression|netevents|send\(|Math\.random|walkRng/);
 });
 

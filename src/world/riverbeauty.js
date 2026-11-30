@@ -19,7 +19,7 @@ const FOAM = [lin(0xe8f0ee), lin(0xd6e4e4), lin(0xf2f6f2)];
 const GLINT = [lin(0xcfe4ec), lin(0xb9d6e2), lin(0xe0eef0)];
 const TROUGH = [lin(0x3f6f80), lin(0x4a7a86)];
 const LIFT = 0.012; // above the water plane, under the 0.05 the glint tests allow
-const waterY = (id) => RIVER_WATERS.find((w) => w.id === id);
+const waterY = (id) => /** @type {any} */ (RIVER_WATERS.find((w) => w.id === id));
 
 const Y = { 'river-east': 0.035, 'river-west': 0.035, lake: 0.03, pond: 0.045, 'pool-1': 0.03, 'pool-2': 0.03, 'pool-3': 0.03 };
 

@@ -78,7 +78,7 @@ export function createTinkLive(ctx) {
   const send = ctx.send ?? ctx.sendEvent;
   const rec = () => progression?.state?.crystal;
   const colliders = () => [...crystalColliders(), ...D.deepColliders()];
-  const m = { x: REST.x, z: REST.z, yaw: 0, moving: false, chasing: false };
+  const m = /** @type {any} */ ({ x: REST.x, z: REST.z, yaw: 0, moving: false, chasing: false });
   let y = 0;
   let clock = 0;
   let disposed = false;

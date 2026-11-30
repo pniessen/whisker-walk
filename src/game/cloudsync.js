@@ -20,6 +20,7 @@ import { mergeUsage } from '../usage.js';
 import { sanitizeMarks, MARK_AREAS } from '../marks.js';
 import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../customcats.js';
 import { OUTFIT_IDS, sameWear } from '../outfits.js';
+import { mergeJobs } from '../jobs/jobsave.js';
 
 // A toast surface that stays visible on the home base screen (unlike
 // #hud, which is display:none whenever no walk is in progress) — cloud
@@ -78,7 +79,7 @@ const BUSY_MESSAGE = 'The cloud is busy right now — try again later.';
 //
 // The name test is "any saved name", the same test rooms.pushProfileNow has
 // always used, so no device that publishes a profile today reads as offline.
-export function onlineOptedIn({ petName = null, cloudLinked = false } = {}) {
+export function onlineOptedIn({ petName = null, cloudLinked = false } = /** @type {any} */ ({})) {
   return cloudLinked === true || walkingNameSaved({ petName });
 }
 
@@ -87,7 +88,7 @@ export function onlineOptedIn({ petName = null, cloudLinked = false } = {}) {
 // greets, friend codes, the colony, rooms. A device that is only linked to a
 // cloud save has no walking name, so it talks to the database about its save
 // and about nothing else. See togetherAllowed in createCloudSync.
-export function walkingNameSaved({ petName = null } = {}) {
+export function walkingNameSaved({ petName = null } = /** @type {any} */ ({})) {
   return typeof petName === 'string' && petName.length > 0;
 }
 
@@ -112,6 +113,7 @@ function addIds(list, ids) {
 // atHome, onCatStatus and onApplied are optional (cat login, milestone 2): whether the
 // home screen is up (a catch-up never changes the save in a walk), and what to
 // do when the catch-up's state changes or its merge was applied.
+/** @param {any} opts */
 export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, progression, album, cloudToast, makeCloud = createLiveCloud, pid = null, met = null, blocked = null, atHome = () => true, onCatStatus = () => {}, onApplied = () => {}, loadCatSync = () => import('./catsync.js') }) {
   // the capability secret that authorizes profile/friendship writes (and, for
   // a freshly-created save row, doubles as that row's initial secret) —
@@ -212,7 +214,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
   }
   // deep-cloned snapshot: composed once per RPC call so an in-flight
   // fire-and-forget send can't pick up a further mutation mid-flight.
-  function composeCloudPayload({ album: withAlbum = true } = {}) {
+  function composeCloudPayload(/** @type {{ album?: boolean }} */ { album: withAlbum = true } = {}) {
     // savedAt says which side was saved later, for a choice both devices changed.
     // The photos go up with a plain save; a catch-up leaves them where they are.
     const payload = { save: progression.state, savedAt: Date.now() };
@@ -235,7 +237,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
   let catLoad = null;
   function runCat(kind) {
     catLoad ??= loadCatSync().then((m) => m.createCatSync({
-      tools: { CATALOG, sanitizeSave, note, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear }, storage, getCloud: saveCloud, readLink: readCloudLink, progression,
+      tools: { CATALOG, sanitizeSave, note, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs }, storage, getCloud: saveCloud, readLink: readCloudLink, progression,
       compose: composeCloudPayload, atHome, toast: cloudToast, onApplied,
       setStatus: (s) => { catState = s; try { onCatStatus(s); } catch { /* the sheet is only a view */ } },
     }));

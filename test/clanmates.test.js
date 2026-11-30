@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { createInteractions } from '../src/game/interactions.js';
 import { createDiscoveryLog } from '../src/discoveries.js';
@@ -11,6 +10,7 @@ import { clanCast } from '../src/clancast.js';
 import { RANK_KEYS } from '../src/wordids.js';
 import { PATROL_MIN } from '../src/clancats.js';
 import { memoryStorage as fakeStorage } from './helpers/storage.js';
+import { readSource } from './helpers/readsrc.js';
 
 // Task 5 (Clan Life Part 1): touch noses and boop with clan cats. The fake
 // session mirrors the colony feed harness in interactions.test.js; the clan
@@ -179,7 +179,7 @@ describe('clanmates: touch noses and boop (Clan Life Task 5)', () => {
   });
 
   it('the clan branches touch no colony, recordGreet or grudge', () => {
-    const src = readFileSync(new URL('../src/game/interactions.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/interactions.js');
     const a = src.indexOf("s.prompt.kind === 'clan-greet'");
     expect(a).toBeGreaterThan(0);
     const clanFamily = (k) => /^clan-/.test(k);
@@ -432,17 +432,17 @@ describe('patrol together (Clan Life Task 6)', () => {
   it('createInteractions returns endClanPatrol, and walk.js wires the buddy end to it', () => {
     const h = harness();
     expect(typeof h.api.endClanPatrol).toBe('function');
-    const walk = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const walk = readSource('src/game/walk.js');
     expect(walk).toMatch(/onClanBuddyEnd = \(cat, reason, secs\) => endClanPatrol\(session, cat, reason, secs\);/);
     // the clan cats know their territory, so a patrol can end at its camp
     const call = walk.slice(walk.indexOf('createClanCats(scene'), walk.indexOf('NO_CLAN_CATS;'));
     expect(call).toMatch(/^\s*areaId,$/m);
-    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const main = readSource('src/main.js');
     expect(main).toMatch(/endClanPatrol,/);
   });
 
   it('walk end pays nothing for an unfinished patrol (no award call in the release)', () => {
-    const walk = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const walk = readSource('src/game/walk.js');
     const a = walk.indexOf('// Patrol together: a walk-along still going');
     expect(a).toBeGreaterThan(0);
     const slice = walk.slice(a, walk.indexOf('\n\n', a));

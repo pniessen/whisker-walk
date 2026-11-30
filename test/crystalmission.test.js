@@ -2,6 +2,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, globSync } from 'node:fs';
 import * as M from '../src/crystalmission.js';
+import { createProgression, SAVE_KEY } from '../src/progression.js';
+import { memoryStorage } from './helpers/storage.js';
 import * as S from '../src/world/crystalstory.js';
 import * as P from '../src/world/crystalplan.js';
 import { LINES as LINES_A } from '../src/world/crystalwords.js';
@@ -62,8 +64,17 @@ describe('the step machine', () => {
     expect(M.credit(rec(), { kind: 'nonsense' }).changed).toBe(false);
   });
   it('the sparks table is the same one the save\'s sanitiser holds', () => {
-    const src = readFileSync('src/progression.js', 'utf8');
-    expect(src).toContain(`CRYSTAL_SPARKS_AT = [${M.SPARKS_AT.join(', ')}]`);
+    // (was a source pin on `CRYSTAL_SPARKS_AT = [...]` in progression.js; now: load a save through the real
+    // sanitiser at every step, with no sparks recorded, and it holds the sparks this module says that step implies)
+    for (let step = 0; step < M.SPARKS_AT.length; step++) {
+      const raw = JSON.stringify({
+        version: 4, points: 10, lifetimePoints: 10, walks: { neighborhood: 0, park: 0, seaside: 0 },
+        unlocked: { cats: ['tabby', 'siamese', 'persian'], accessories: ['bell', 'bandana'], areas: ['neighborhood'] },
+        equipped: { cat: 'tabby', collar: null }, area: 'neighborhood', crystal: { step, sparks: 0 },
+      });
+      const p = createProgression(memoryStorage({ [SAVE_KEY]: raw }));
+      expect(p.state.crystal, `step ${step}`).toMatchObject({ step, sparks: M.SPARKS_AT[step] });
+    }
   });
   it('the next goal is always one of four pictures, never nothing', () => {
     expect(M.nextGoal(rec(0))).toMatchObject({ kind: 'lumi', icon: 'heart' });

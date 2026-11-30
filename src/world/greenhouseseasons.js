@@ -96,7 +96,7 @@ function paintAtlas(season) {
   return c;
 }
 
-export function createSeasons({ scene, season = 'summer', reducedMotion = false, lite = false, visits = 0, dusk = false, hour = 12, audio = null, ground = null, roll = null, fest = null, force = null } = {}) {
+export function createSeasons({ scene, season = 'summer', reducedMotion = false, lite = false, visits = 0, dusk = false, hour = 12, audio = null, ground = null, roll = null, fest = null, force = null } = /** @type {any} */ ({})) {
   const atlas = new THREE.CanvasTexture(paintAtlas(season));
   atlas.colorSpace = THREE.SRGBColorSpace;
   const quad = (pos, uv, nor, reg, a, b, c, d, n) => {

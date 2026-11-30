@@ -1,0 +1,38 @@
+name: CodeQL
+
+# GitHub's code scanning, free for a public repository. It reads the source for the classic security bugs
+# (injection, unsafe URL handling, prototype pollution, ...) and reports them under Security > Code scanning.
+# It complements, and does not replace, test/htmlsink.scan.test.js (the escaping check built for this game).
+# It builds nothing and deploys nothing. Results appear on the repo's Security tab; it never blocks a deploy.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '23 4 * * 3' # weekly, Wednesday 04:23 UTC: new queries arrive without a code change
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:javascript-typescript

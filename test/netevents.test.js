@@ -11,6 +11,7 @@ import { createRemoteCats } from '../src/remotecats.js';
 import { createKnockables } from '../src/knockables.js';
 import { createToy } from '../src/toy.js';
 import { NO_MARKET, treatItemId, treatStallOf } from '../src/marketnone.js';
+import { readSource } from './helpers/readsrc.js';
 
 // v21 Stream 2, Task 12 — the receiving side of the live 'colony-feed' event
 // (game/interactions.js's feedStray sends it). netevents.js imports THREE but
@@ -632,7 +633,7 @@ describe('applyRemoteEvent: carry-pick and carry-drop', () => {
   });
 
   it('the walk wires the take-it-with-you rule to its remote cats, outside the rival slice', () => {
-    const src = readFileSync(new URL('../src/game/walk.js', import.meta.url), 'utf8');
+    const src = readSource('src/game/walk.js');
     const code = src.replace(/\/\/.*$/gm, '');
     expect(code.match(/takeHeldItemsWithRemotes\(remotes, carry\.items, cat, \{ getClanCats: \(\) => clanCats \}\)/g)).toHaveLength(1);
     const call = code.indexOf('takeHeldItemsWithRemotes(remotes');

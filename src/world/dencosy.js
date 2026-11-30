@@ -383,7 +383,7 @@ function woodwork(opts, rnd) {
     // camera looks down on it), lit-inside colour from below.
     const cm = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
     cm.setPosition(LAMP.x, top, LAMP.z);
-    for (const [hex, flip] of [[SHADE, false], [SHADE_INNER, true]]) {
+    for (const [hex, flip] of /** @type {[number, boolean][]} */ ([[SHADE, false], [SHADE_INNER, true]])) {
       const cap = new THREE.CircleGeometry(0.12, 8);
       cap.deleteAttribute('uv');
       s.geometry(cap, cm, hex, flip);
@@ -442,7 +442,7 @@ function meshOf(geometry, material, name, { noCast }) {
   return mesh;
 }
 
-export function cosyShell({ wallX = 9, wallZ = 9, wallH = 3.2, winHalf = 2.2, sillY = 1.0, winTop = 2.6 } = {}) {
+export function cosyShell(/** @type {{ wallX?: number, wallZ?: number, wallH?: number, winHalf?: number, sillY?: number, winTop?: number }} */ { wallX = 9, wallZ = 9, wallH = 3.2, winHalf = 2.2, sillY = 1.0, winTop = 2.6 } = {}) {
   const opts = { wallX, wallZ, wallH, winHalf, sillY, winTop };
   const rnd = mulberry32(seedFromCode('DENCOSY'));
   const lit = () => litMaterial(0xffffff, { vertexColors: true });

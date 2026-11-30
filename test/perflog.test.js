@@ -7,6 +7,7 @@ import {
 import { startPerfLog } from '../src/perflog.js';
 import { classify } from '../src/savekeys.js';
 import { report, parseCsv } from '../scripts/perfreport.mjs';
+import { neutralise } from './helpers/readsrc.js';
 
 const walk = (o = {}) => ({ kind: 'walk', time: '2026-11-28T10:31Z', device: 'iPad7,11', build: 'abc', memoryGB: 2.9, place: 'river', rung: 3, tier: 'low', medianMs: 33.5, p95Ms: 50.5, slowShare: 0.2, frames: 900, thermal: 'nominal', lowPower: false, draws: 120, triangles: 40000, ...o });
 
@@ -116,7 +117,7 @@ describe('sampler', () => {
 });
 
 describe('wiring', () => {
-  const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const read = (f) => neutralise(readFileSync(new URL(f, import.meta.url), 'utf8'));
   it('settings carries the Performance log rows and lazy-loads the sampler', () => {
     const hb = read('../src/ui/homebase.js');
     for (const id of ['set-perf-show', 'set-perf-copy', 'set-perf-clear']) expect(hb).toContain(id);

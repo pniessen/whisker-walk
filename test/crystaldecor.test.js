@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { floodFrom } from './helpers/flood.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const D = await import('../src/world/crystaldecor.js');
@@ -125,7 +126,7 @@ describe('the walk', () => {
   });
   it('the sources draw no random number and read no clock', () => {
     for (const f of ['src/world/crystaldecor.js', 'src/world/crystaldecorparts.js']) expect(readFileSync(f, 'utf8').replace(/\/\/.*$/gm, ''), f).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
-    expect(readFileSync('src/world/crystaldecor.js', 'utf8')).not.toMatch(/from 'three'/);
+    expect(readSource('src/world/crystaldecor.js')).not.toMatch(/from 'three'/);
   });
 });
 

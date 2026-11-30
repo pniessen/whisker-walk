@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 // Polish-water Task 3: the water dressing (src/render/waterdress.js) — a soft
 // wet-earth band and foam line along the REAL shore, a few half-sunk stones.
@@ -1307,9 +1308,8 @@ describe('water dressing', () => {
     }, 120_000);
 
     it('streams wear a quiet foam rim in their water ramp (foamStrength <= 0.1)', async () => {
-      const { readFileSync } = await import('node:fs');
       for (const id of STREAM_AREAS) {
-        const src = readFileSync(new URL(`../src/world/${id}.js`, import.meta.url), 'utf8');
+        const src = readSource(`src/world/${id}.js`);
         const look = src.slice(src.indexOf('const WATER_LOOK'));
         for (const wid of STREAMS[id]) {
           const m = look.match(new RegExp(`'${wid}': \\{[^}]*foamStrength: ([0-9.]+)`));

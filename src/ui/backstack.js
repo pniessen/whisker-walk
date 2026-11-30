@@ -44,7 +44,7 @@ function wanted(depth) {
 //   closeTop() close the top layer the way its own button does
 //   later(fn, ms) -> handle, cancel(handle): setTimeout / clearTimeout
 // sync(): make history match depth(). onPop(state): a popstate arrived.
-export function createBackStack({ hist, depth, closeTop, later = () => null, cancel = () => {} } = {}) {
+export function createBackStack({ hist, depth, closeTop, later = () => null, cancel = () => {} } = /** @type {any} */ ({})) {
   let dead = !hist || typeof hist.pushState !== 'function' || typeof hist.go !== 'function';
   let pos = 0;       // how many of our entries are under the current one
   let waiting = 0;   // steps back we asked for whose popstate has not arrived
@@ -133,7 +133,7 @@ export function createBackStack({ hist, depth, closeTop, later = () => null, can
 //   photo       photo mode is on
 //   started     the walk has begun (the card behind it is "Paused", not "Ready?")
 //   touch       a touch walk (a paused one can walk on without a click)
-export function walkBackAction({ summary = false, walking = false, home = false, walkingOn = false, shopAsk = false, placing = false, shop = false, findCard = false, crossing = false, engaged = false, photo = false, started = false, touch = false } = {}) {
+export function walkBackAction(/** @type {{ summary?: boolean, walking?: boolean, home?: boolean, walkingOn?: boolean, shopAsk?: boolean, placing?: boolean, shop?: boolean, findCard?: boolean, crossing?: boolean, engaged?: boolean, photo?: boolean, started?: boolean, touch?: boolean }} */ { summary = false, walking = false, home = false, walkingOn = false, shopAsk = false, placing = false, shop = false, findCard = false, crossing = false, engaged = false, photo = false, started = false, touch = false } = {}) {
   // The den sheet opened from the home screen (no walk): the same ladder, then the sheet closes.
   if (!walking && home) return shopAsk ? 'shop-not-now' : placing ? 'shop-later' : 'shop-done';
   if (!walking) return summary ? 'continue' : null;
@@ -157,7 +157,7 @@ export function walkBackAction({ summary = false, walking = false, home = false,
 // the fight sheet has no back (Back off is the pill's Circle), the summary is
 // left with A on Continue, and the Ready? and pause cards walk on, as Start does.
 // -> 'none' | 'resume' | 'back' (then the usual walkBack).
-export function padBackAction({ fight = false, summary = false, walking = false, walkingOn = false, cardUp = false, shopAsk = false, placing = false, shop = false, findCard = false, crossing = false } = {}) {
+export function padBackAction(/** @type {{ fight?: boolean, summary?: boolean, walking?: boolean, walkingOn?: boolean, cardUp?: boolean, shopAsk?: boolean, placing?: boolean, shop?: boolean, findCard?: boolean, crossing?: boolean }} */ { fight = false, summary = false, walking = false, walkingOn = false, cardUp = false, shopAsk = false, placing = false, shop = false, findCard = false, crossing = false } = {}) {
   if (fight || summary) return 'none';
   if (walking && !walkingOn && cardUp && !shopAsk && !placing && !shop && !findCard && !crossing) return 'resume';
   return 'back';
@@ -168,7 +168,7 @@ export function padBackAction({ fight = false, summary = false, walking = false,
 //   depth, closeTop   as above
 //   escape(e) -> true when Escape closed a layer (the home screen's; the
 //             walk's own Escape is left alone)
-export function attachBackStack({ win, depth, closeTop, escape = null, pollMs = 150 } = {}) {
+export function attachBackStack({ win, depth, closeTop, escape = null, pollMs = 150 } = /** @type {any} */ ({})) {
   let hist = null;
   try { hist = win?.history ?? null; } catch { hist = null; }
   const stack = createBackStack({

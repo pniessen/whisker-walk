@@ -42,7 +42,7 @@ const DUSK_LIGHT = Object.freeze({
 });
 export const SAND_DUSK_TINT = Object.freeze({ desat: 0.12, dark: 0.88, cool: Object.freeze([1.0, 0.98, 0.94]) });
 
-export function build(scene, { water = {}, wind, season, hour } = {}) {
+export function build(scene, { water = {}, wind, season, hour } = /** @type {any} */ ({})) {
   const SEASON = setSeason(season); // (the calendar's, from the date; only the picture page names one)
   const SD0 = seasonData(SEASON);
   const HOUR = hour != null && hour !== '' && Number.isFinite(Number(hour)) ? Number(hour) : hourNow();

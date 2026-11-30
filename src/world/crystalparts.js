@@ -217,7 +217,7 @@ export function drawStalactites() {
 export function createKit(prefix) {
   const buckets = new Map();
   return {
-    put(key, mat, geo, { noCast = false, pulse = null } = {}) {
+    put(key, mat, geo, { noCast = false, pulse = null } = /** @type {any} */ ({})) {
       let b = buckets.get(key);
       if (!b) buckets.set(key, (b = { key, mat, noCast, pulse, geos: [] }));
       b.geos.push(geo);

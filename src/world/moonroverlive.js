@@ -293,7 +293,7 @@ export function createRoverLive(ctx) {
       cat.rotation.x = tilt.pitch;
       cat.rotation.z = tilt.roll;
     },
-    jump({ cat, player, session } = {}) {
+    jump({ cat, player, session } = /** @type {any} */ ({})) {
       if (!riding) return hopDown(cat, player, session); // (the Skip Ridge fix) on a stone with no higher one in reach the press is a hop to the dust
       bounceAt = clock; // the paw button: a small bounce, render only
       return true;

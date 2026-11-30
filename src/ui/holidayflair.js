@@ -105,7 +105,7 @@ function addStyle(doc) {
 
 // Put the flair on whatever of home and the Menu header `root` holds now (called after every render, so it is idempotent:
 // a rebuilt root has none of it yet, a root it already dressed is left alone). `reduced` freezes the lights and the snow.
-export function mountFlair(root, { pick = 'auto', reduced = false, now = new Date() } = {}) {
+export function mountFlair(root, { pick = 'auto', reduced = false, now = new Date() } = /** @type {any} */ ({})) {
   const doc = root?.ownerDocument;
   const hol = pickHoliday(pick, now);
   if (!doc || !hol) return false;

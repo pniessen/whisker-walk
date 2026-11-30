@@ -23,7 +23,7 @@ export function createGroom() {
       on = true; t = 0;
       return true;
     },
-    step(dt, { apart = 0, moving = false } = {}) {
+    step(dt, /** @type {{ apart?: number, moving?: boolean }} */ { apart = 0, moving = false } = {}) {
       if (!on) return { active: false, done: false };
       if (moving || !(apart <= GROOM_STRETCH)) { on = false; t = 0; return { active: false, done: false }; }
       t += Math.max(dt, 0);

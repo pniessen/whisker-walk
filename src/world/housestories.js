@@ -79,7 +79,7 @@ function ghostTexture() {
 
 // createSurprises({ scene, audio, reducedMotion, low, dayKey, floorY }) -> { out { box, cuckoo }, start(name, age), update(dt, cat, full), dispose }
 // `out.box` and `out.cuckoo` are 0..1 (the shader's uBox and uCuckoo); the ghost is a sprite in the scene only while it shows. Nothing is allocated per frame.
-export function createSurprises({ scene, audio = null, reducedMotion = false, low = false, dayKey = 0, floorY = null } = {}) {
+export function createSurprises({ scene, audio = null, reducedMotion = false, low = false, dayKey = 0, floorY = null } = /** @type {any} */ ({})) {
   let t = 0, slot = 0, nextRoll = SURPRISE_FIRST, want = false, name = null, age = 0, call = 0, sprite = null;
   const out = { box: 0, cuckoo: 0 };
   const sy = () => (floorY ? floorY(SURPRISE_AT.stair.x, SURPRISE_AT.stair.z) : 0) + 0.7;

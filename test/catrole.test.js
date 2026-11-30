@@ -11,6 +11,7 @@ import { ROLE_LINES, ROLE_UI, roleSay, roleGoalLine } from '../src/rolelines.js'
 import { sanitizeCustomCats, activeCat, ownRole } from '../src/customcats.js';
 import { createProgression, sanitizeSave, freshStateKeys, CATALOG } from '../src/progression.js';
 import { mergeSaves, useSaveTools } from '../src/catmerge.js';
+import { mergeJobs } from '../src/jobs/jobsave.js';
 import { mergeColony } from '../src/colony.js';
 import { mergeUsage } from '../src/usage.js';
 import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
@@ -21,7 +22,7 @@ import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, offWords } from './helpers/offwords.js';
 import * as on from '../src/clanwords.js';
 
-useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 
 const LOOK = { coat: 'ginger', marks: 'chocolate', pattern: 'stripes', fur: 'short', eyes: 'green', size: 1 };
 const cat = (extra = {}) => ({ id: 'mine1', name: 'Pickles', personality: 'keenNose', look: LOOK, ...extra });

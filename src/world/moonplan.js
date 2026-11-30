@@ -25,7 +25,7 @@ export const CRATERS = Object.freeze([
   { id: 'twinE', x: 4, z: 7, r: 3.5, d: 0.9 },
   { id: 'great', x: -20, z: -4, r: 12, d: 2.0 },
   { id: 'pit', x: 30, z: -8, r: 5, d: 1.0 },
-].map(Object.freeze));
+].map((o) => Object.freeze(o)));
 
 // The Earthrise Ridge: a long low ridge along the north edge that Earth stands over (its ledge chain is milestone 2's).
 export const RIDGE = Object.freeze({ id: 'earthrise', x: -2, z: -47, h: 3.2, rx: 20, rz: 6.5 });

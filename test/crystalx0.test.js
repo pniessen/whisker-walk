@@ -2,18 +2,19 @@
 // not see, the circlet prize, the prompt arbiter and the partner-event routing, the clears hook and the two empty lazy stages (docs/superpowers/plans/2026-11-27-crystal-moon-wave2.md).
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
+import { readSource } from './helpers/readsrc.js';
 
 const { sanitizeSave, JOURNAL_TYPES, CATALOG, reefLab } = await import('../src/progression.js');
 const { mergeSaves, useSaveTools } = await import('../src/catmerge.js');
+const { mergeJobs } = await import('../src/jobs/jobsave.js');
 const { mergeColony } = await import('../src/colony.js');
 const { mergeUsage } = await import('../src/usage.js');
 const { sanitizeMarks, MARK_AREAS } = await import('../src/marks.js');
 const { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } = await import('../src/customcats.js');
 const { OUTFIT_IDS, sameWear } = await import('../src/outfits.js');
-useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 const { phrase } = await import('../src/clanphrases.js');
 const { CRYSTAL_WING_PAGES, CRYSTAL_PAGE_WORDS, WING_LIVE, wingPageShown, CRYSTAL_HINTS } = await import('../src/crystalpages.js');
 const { GOLD_MICE, KNOWN_GOLD } = await import('../src/goldmice.js');
@@ -113,7 +114,7 @@ describe('the prompt arbiter and the stages', () => {
     expect(createPromptArbiter([src('x', null)]).promptAt({})).toBeNull();
   });
   it('crystal.js routes the source order and the wc- events; empty stages change nothing', () => {
-    const code = readFileSync(new URL('../src/world/crystal.js', import.meta.url), 'utf8');
+    const code = readSource('src/world/crystal.js');
     expect(code).toContain("createPromptArbiter([riding, lumi, errand, wingLife, slot(() => river), slot(() => cart), slot(() => forgeJob), slot(() => ST.deep), slot(() => ST.play?.pads)])");
     expect(code).toContain("startsWith('wd-')");
     expect(code).toContain("startsWith('wc-')");

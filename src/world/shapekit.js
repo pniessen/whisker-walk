@@ -26,13 +26,13 @@ const Q = new THREE.Quaternion();
 const E = new THREE.Euler();
 const S = new THREE.Vector3();
 const V = new THREE.Vector3();
-export function placed(geo, x, y, z, { yaw = 0, pitch = 0, sx = 1, sy = 1, sz = 1 } = {}) {
+export function placed(geo, x, y, z, /** @type {{ yaw?: number, pitch?: number, sx?: number, sy?: number, sz?: number }} */ { yaw = 0, pitch = 0, sx = 1, sy = 1, sz = 1 } = {}) {
   Q.setFromEuler(E.set(pitch, yaw, 0, 'YXZ'));
   geo.applyMatrix4(M4.compose(V.set(x, y, z), Q, S.set(sx, sy, sz)));
   return geo;
 }
 // A box with its centre at (x, y, z).
-export const slab = (x, y, z, w, h, d, hex, { yaw = 0, pitch = 0, jitter = 0 } = {}) => paint(placed(new THREE.BoxGeometry(w, h, d), x, y, z, { yaw, pitch }), hex, jitter);
+export const slab = (x, y, z, w, h, d, hex, /** @type {{ yaw?: number, pitch?: number, jitter?: number }} */ { yaw = 0, pitch = 0, jitter = 0 } = {}) => paint(placed(new THREE.BoxGeometry(w, h, d), x, y, z, { yaw, pitch }), hex, jitter);
 // A beam from (x0,y0,z0) to (x1,y1,z1), `t` thick.
 export function beam(x0, y0, z0, x1, y1, z1, t, hex, jitter = 0) {
   const dx = x1 - x0; const dy = y1 - y0; const dz = z1 - z0;

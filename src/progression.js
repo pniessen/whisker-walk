@@ -1,3 +1,49 @@
+/** @typedef {import('./types/save.js').Untrusted} Untrusted */
+/** @typedef {import('./types/save.js').State} State */
+/** @typedef {import('./types/save.js').Equipped} Equipped */
+/** @typedef {import('./types/save.js').TutorialFirst} TutorialFirst */
+/** @typedef {import('./types/save.js').CustomCat} CustomCat */
+/** @typedef {import('./types/save.js').CatLook} CatLook */
+/** @typedef {import('./types/save.js').Friend} Friend */
+/** @typedef {import('./types/save.js').Streak} Streak */
+/** @typedef {import('./types/save.js').Race} Race */
+/** @typedef {import('./types/save.js').MoonState} MoonState */
+/** @typedef {import('./types/save.js').ReefState} ReefState */
+/** @typedef {import('./types/save.js').CrystalState} CrystalState */
+/** @typedef {import('./types/save.js').SnowvilleState} SnowvilleState */
+/** @typedef {import('./types/save.js').TreehouseState} TreehouseState */
+/** @typedef {import('./types/save.js').JungleState} JungleState */
+/** @typedef {import('./types/save.js').DenState} DenState */
+/** @typedef {import('./types/save.js').Gift} Gift */
+/** @typedef {import('./types/save.js').ClanName} ClanName */
+/** @typedef {import('./types/save.js').ClanPick} ClanPick */
+/** @typedef {import('./types/save.js').ClanRoles} ClanRoles */
+/** @typedef {import('./types/save.js').Tutorial} Tutorial */
+/** @typedef {import('./types/save.js').TutorialFacts} TutorialFacts */
+/** @typedef {import('./types/save.js').Rank} Rank */
+/** @typedef {import('./types/save.js').RankInfo} RankInfo */
+/** @typedef {import('./types/save.js').SavePreview} SavePreview */
+/** @typedef {import('./types/save.js').LoadedState} LoadedState */
+/** @typedef {import('./types/save.js').SaveBackup} SaveBackup */
+/** @typedef {import('./types/save.js').BackupInfo} BackupInfo */
+/** @typedef {import('./types/save.js').SaveStorage} SaveStorage */
+/** @typedef {import('./types/save.js').WalkOpts} WalkOpts */
+/** @typedef {import('./types/save.js').CustomCatInput} CustomCatInput */
+/** @typedef {import('./types/save.js').RedeemReward} RedeemReward */
+/** @typedef {import('./types/save.js').RedeemResult} RedeemResult */
+/** @typedef {import('./types/save.js').VisitResult} VisitResult */
+/** @typedef {import('./types/save.js').FriendLevel} FriendLevel */
+/** @typedef {import('./types/save.js').HolidayFindResult} HolidayFindResult */
+/** @typedef {import('./types/save.js').FairWinResult} FairWinResult */
+/** @typedef {import('./types/save.js').ColonyFeedResult} ColonyFeedResult */
+/** @typedef {import('./types/save.js').ColonyShown} ColonyShown */
+/** @typedef {import('./types/save.js').Colony} Colony */
+/** @typedef {import('./types/save.js').Mark} Mark */
+/** @typedef {import('./types/save.js').Scar} Scar */
+/** @typedef {import('./types/save.js').FedCat} FedCat */
+/** @typedef {import('./types/save.js').ColonyLink} ColonyLink */
+/** @typedef {import('./types/save.js').ScarSite} ScarSite */
+/** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
 import { DEN_ITEMS, DEN_SPOTS } from './den.js';
 import { isPlainObject } from './plainobject.js';
 import { note, crumb } from './diagnostics.js';
@@ -8,6 +54,7 @@ import { sanitizeOutfits, wornNow, canSaveOutfit, nextOutfitId, OUTFIT_SLOTS } f
 import { sanitizeUsage, bumpUsage, mergeUsage } from './usage.js';
 import { validPetName } from './net.js';
 import { AWARDS } from './discoveries.js';
+import { sanitizeJobs, freshJobs } from './jobs/jobsave.js';
 import { SKILL_IDS, friendRungs, hasSkill } from './skills.js';
 // v20 Ruffled Fur. enemies.js owns the RULES half of the enemy system and is
 // pure (its only import is skills.js, which is zero-import), so this edge is
@@ -255,6 +302,7 @@ const GRUDGES_MAX = 96;
 // player on update, which is the one thing this table may never do. v18
 // appends four tiers past the old 2000 dead end so the HUD's progress bar has
 // somewhere to go.
+/** @type {Rank[]} */
 export const RANKS = [
   { at: 0, title: 'House Cat' },
   { at: 150, title: 'Yard Prowler' },
@@ -267,6 +315,7 @@ export const RANKS = [
   { at: 12000, title: 'Whisker Legend' },
 ];
 
+/** @param {number} lifetimePoints @returns {RankInfo} */
 export function rankFor(lifetimePoints) {
   let current = RANKS[0];
   let next = null;
@@ -286,6 +335,7 @@ const RETIRED_CATS = { rosa: { name: 'Rosa', price: 40 } };
 
 // DRAFT wording, the owner signs it off. Kept in this one place so the line can
 // change without touching the logic; catName is the cat who takes over.
+/** @param {string} catName @returns {string} */
 export const ROSA_FAREWELL = (catName) =>
   `We'll always love Rosa. 💛 Your 40 points are back, and ${catName} is ready to play today.`;
 
@@ -369,6 +419,7 @@ export const BASE_ACCESSORY_IDS = Object.freeze(Object.keys(BASE_ACCESSORIES));
 // or prize item, and never thrown on: a mistake must not stop the game.
 // validateFoundWear reports it, so the test fails instead. Shallow: each
 // entry object, a getter name and all, is kept as made.
+/** @param {Record<string, any>} base @param {Record<string, any>} found @returns {Record<string, any>} */
 export function accessoriesWithFound(base, found) {
   const out = { ...base };
   for (const [id, entry] of Object.entries(found)) if (!Object.hasOwn(base, id)) out[id] = entry;
@@ -510,12 +561,14 @@ export const STARTER_ACCESSORIES = ['bell', 'bandana'];
 
 // A visit prize (CATALOG.accessories entry flagged `prize`). Own-property
 // lookup, so '__proto__' or 'toString' is never one.
+/** @param {unknown} id @returns {boolean} */
 export function isPrizeAccessory(id) {
   return typeof id === 'string' && Object.hasOwn(CATALOG.accessories, id) && CATALOG.accessories[id].prize === true;
 }
 
 // What may be offered in a colony trade: a known accessory that is neither a
 // starter (never traded away) nor a prize (won by visiting, so never lost).
+/** @param {unknown} id @returns {boolean} */
 export function isTradeableAccessory(id) {
   return typeof id === 'string' && KNOWN_ACCESSORY_IDS.has(id)
     && !STARTER_ACCESSORIES.includes(id) && !isPrizeAccessory(id);
@@ -531,6 +584,7 @@ export function isTradeableAccessory(id) {
 // card, and rank is always one of RANKS' own fixed titles. `s` itself may be
 // any type (string, null, array) since a hostile payload could replace the
 // whole `save` object — optional chaining below means that never throws.
+/** @param {Untrusted} s @returns {SavePreview} */
 export function summarizeSaveForPreview(s) {
   const points = asFiniteNonNeg(s?.points, 0);
   const lifetimePoints = asFiniteNonNeg(s?.lifetimePoints, 0);
@@ -543,12 +597,15 @@ export function summarizeSaveForPreview(s) {
 // hostile cloud payload's non-numeric points/lifetimePoints/bestWalk reach
 // homebase's innerHTML) can reuse the exact same coercion instead of
 // duplicating (and potentially drifting from) it.
+/** @template T @param {unknown} v @param {T} fallback @returns {number | T} */
 export function asFiniteNonNeg(v, fallback) {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback;
 }
+/** @template T @param {unknown} v @param {T} fallback @returns {number | T} */
 function asFiniteNonNegInt(v, fallback) {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : fallback;
 }
+/** @param {unknown} v @returns {string[]} */
 function asStringArray(v) {
   return Array.isArray(v) && v.every((x) => typeof x === 'string') ? v : [];
 }
@@ -557,6 +614,7 @@ function asStringArray(v) {
 export const REDEEMED_MAX = 500;
 const REDEEM_HASH_RE = /^[0-9a-f]{64}$/;
 // Valid, unique hex hashes only, keeping the newest REDEEMED_MAX.
+/** @param {Untrusted} v @returns {string[]} */
 function sanitizeRedeemed(v) {
   if (!Array.isArray(v)) return [];
   const ok = [...new Set(v.filter((h) => typeof h === 'string' && REDEEM_HASH_RE.test(h)))];
@@ -568,12 +626,14 @@ function sanitizeRedeemed(v) {
 export const FOUND_WEAR_MAX = 96;
 // Strings that name a find-only accessory (an own CATALOG key with `find`),
 // once each, oldest first, the first FOUND_WEAR_MAX.
+/** @param {Untrusted} v @returns {string[]} */
 function sanitizeFoundWear(v) {
   if (!Array.isArray(v)) return [];
   const ok = v.filter((id) => typeof id === 'string' && Object.hasOwn(CATALOG.accessories, id) && !!CATALOG.accessories[id].find);
   return [...new Set(ok)].slice(0, FOUND_WEAR_MAX);
 }
 
+/** @returns {State} */
 function defaultState() {
   return {
     version: SAVE_VERSION,
@@ -629,7 +689,7 @@ function defaultState() {
     moon: { step: 0, cells: 0, stamp: -1, scope: 0, jump: {}, relay: 0 },
     // The Reef (docs/superpowers/plans/2026-11-26-reef.md, milestone R0): the story's step (0 to 7), the shells carried to Marlo (3 bits) and
     // the postcard album (12 bits). No errand: the day's errand is derived from the room seed. Additive: SAVE_VERSION stays 4.
-    reef: { step: 0, shells: 0, album: 0, lab: 0, wreck: 0 },
+    reef: { step: 0, shells: 0, album: 0, lab: 0, wreck: 0 }, jobs: freshJobs(), // jobs: place jobs' last-done, counts, postcards (2026-11-29 plan, task 5); additive, SAVE_VERSION stays 4
     // The Crystal Cave (docs/superpowers/plans/2026-11-26-crystal-cave.md, C0): the story's step (0 to 7), the spark stones carried (3 bits) and the
     // rubbings album (12 bits). Additive: SAVE_VERSION stays 4.
     crystal: { step: 0, sparks: 0, album: 0, forge: 0, songs: 0, deep: 0, chimes: 0 },
@@ -809,6 +869,7 @@ function defaultState() {
 
 // The top-level keys of a fresh save: the list the merge's completeness test
 // (test/catmerge.test.js) holds the merge rules to.
+/** @returns {string[]} */
 export function freshStateKeys() {
   return Object.keys(defaultState());
 }
@@ -816,6 +877,7 @@ export function freshStateKeys() {
 export const TUTORIAL_FIRST = Object.freeze([null, 'part', 'done', 'skipped', 'old']);
 const TOLD_VISITS_MAX = 3;
 
+/** @returns {Tutorial} */
 function emptyTutorial() {
   return { first: null, camp: false, hints: {}, told: { thing: null, visits: 0 } };
 }
@@ -830,7 +892,9 @@ function emptyTutorial() {
 //   camp   true when she has ever walked on her home land.
 // A cloud save comes through here too (replaceFromPayload -> loadState), so
 // the same rules hold for it.
-export function sanitizeTutorial(v, { walked = false, earned = false, homeWalked = false } = {}) {
+/** @param {Untrusted} v @param {TutorialFacts} [facts] @returns {Tutorial} */
+export function sanitizeTutorial(v, { walked = false, earned = false, homeWalked = false } = /** @type {TutorialFacts} */ ({})) {
+  /** @type {() => TutorialFirst} */
   const firstFor = () => (walked || earned ? 'old' : null);
   if (!isPlainObject(v)) return { ...emptyTutorial(), first: firstFor(), camp: !!homeWalked };
   const hints = {};
@@ -864,6 +928,7 @@ export const TUTORIAL_GIFT = 20;
 // Total over any payload; ids are checked as own keys of HOMES, so a newer
 // build's clan survives and '__proto__' never does. A partner pick without a
 // valid partnerId is meaningless, so it is dropped.
+/** @param {Untrusted} v @returns {ClanPick} */
 export function sanitizeClanPick(v) {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const mine = isClanId(o.mine) ? o.mine : null;
@@ -887,6 +952,7 @@ export function sanitizeClanPick(v) {
 // clan built from that word AND un-adopts it: the stored "<Word>Clan" fails
 // here, loads as { name: null, adopted: false }, and ensureClanName re-mints
 // from the player's own id. Only append to PREFIXES once names have shipped.
+/** @param {Untrusted} v @returns {ClanName} */
 export function sanitizeClan(v) {
   const out = { name: null, adopted: false };
   if (!isPlainObject(v)) return out;
@@ -912,6 +978,7 @@ export function sanitizeClan(v) {
 // leak one in — the idiom greetsFor in enemies.js explains. Anything else is
 // null; the result always has exactly the two keys, so the field is total over
 // any payload.
+/** @param {Untrusted} v @returns {ClanRoles} */
 export function sanitizeClanRoles(v) {
   const out = { [RANK_KEYS.medicine]: null, [RANK_KEYS.deputy]: null };
   if (!isPlainObject(v)) return out;
@@ -926,6 +993,7 @@ export function sanitizeClanRoles(v) {
 // a finite non-negative integer, or the whole entry is dropped rather than
 // coerced/defaulted — an unknown critter type or a garbage count simply
 // never makes it into state.journal.
+/** @param {Untrusted} v @returns {Record<string, number>} */
 function sanitizeJournal(v) {
   if (!isPlainObject(v)) return {};
   const out = {};
@@ -941,6 +1009,7 @@ function sanitizeJournal(v) {
 // GOLD_ID_PATTERN above for why this replaces a KNOWN_GOLD import), plus
 // dedupe — a hostile or corrupted payload could otherwise list the same id
 // twice.
+/** @param {Untrusted} v @returns {string[]} */
 function sanitizeGolden(v) {
   if (!Array.isArray(v)) return [];
   const out = [];
@@ -955,12 +1024,14 @@ function sanitizeGolden(v) {
   return out;
 }
 
+/** @param {Untrusted} v @returns {Streak} */
 function sanitizeStreak(v) {
   const last = typeof v?.last === 'string' && YMD_PATTERN.test(v.last) ? v.last : null;
   const count = Math.min(STREAK_COUNT_MAX, asFiniteNonNegInt(v?.count, 0));
   return { last, count };
 }
 
+/** @param {Untrusted} v @returns {{ stage: number }} */
 function sanitizeKitten(v) {
   const stage = asFiniteNonNegInt(v?.stage, 0);
   return { stage: Math.min(3, stage) };
@@ -976,6 +1047,7 @@ function sanitizeKitten(v) {
 // discarding the whole race record — mirrors sanitizeFriends' per-field
 // approach, not sanitizeStreak's all-or-nothing one, because date/area/bestMs
 // aren't load-bearing on each other the way streak's last+count are.
+/** @param {Untrusted} v @returns {Race} */
 function sanitizeRace(v) {
   const date = typeof v?.date === 'string' && YMD_PATTERN.test(v.date) ? v.date : null;
   const knownAreas = new Set(Object.keys(CATALOG.areas));
@@ -988,7 +1060,9 @@ function sanitizeRace(v) {
 // The Moon's save key: every number clamped (a step over 9, a cell or scope bit that does not exist, a jump over
 // 2000 cm are cut back), the jump record kept for at most six cats whose ids look like a cat's.
 // The Relay Station's bits: 0-2 three relay parts, 3 the station awake (implies the parts), 4 the far station answered (implies all).
+/** @param {number} b @returns {number} */
 export const moonRelay = (b) => (b & 16 ? 31 : b & 8 ? 15 : b & 7);
+/** @param {Untrusted} v @returns {MoonState} */
 function sanitizeMoon(v) {
   const n = (x, hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
   const jump = {};
@@ -1004,7 +1078,9 @@ function sanitizeMoon(v) {
 // and 4 each delivered a shell), so a save cannot hold a later step with an earlier shell missing.
 const REEF_SHELLS_AT = [0, 0, 1, 3, 7, 7, 7, 7];
 const CRYSTAL_SPARKS_AT = [0, 0, 1, 3, 7, 7, 7, 7];
+/** @param {number} b @returns {number} */
 const crystalDeep = (b) => (b & 8 ? 15 : b & 4 ? 7 : b & 2 ? 3 : b & 1);
+/** @param {Untrusted} v @returns {CrystalState} */
 function sanitizeCrystal(v) {
   const n = (x, hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
   const step = n(v?.step, 7);
@@ -1013,23 +1089,27 @@ function sanitizeCrystal(v) {
   return { step, sparks: n(v?.sparks, 7) | CRYSTAL_SPARKS_AT[step], album: n(v?.album, 4095), forge: reefLab(n(v?.forge, 15)), songs: n(v?.songs, 7), deep: crystalDeep(n(v?.deep, 15)), chimes: n(v?.chimes, 4095) };
 }
 const SNOWVILLE_CANDLES_AT = [0, 0, 1, 3, 7, 7, 7, 7]; // the candles each step implies (src/world/snowvillemission.js pins the same table)
+/** @param {Untrusted} v @returns {SnowvilleState} */
 function sanitizeSnowville(v) {
   const n = (x, hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
   const step = n(v?.step, 7);
   return { step, candles: n(v?.candles, 7) | SNOWVILLE_CANDLES_AT[step], album: n(v?.album, 4095) };
 }
 const TREEHOUSE_LETTERS_AT = [0, 0, 1, 3, 7, 7, 7, 7]; // the letters each step implies (src/world/treehousemission.js pins the same table)
+/** @param {Untrusted} v @returns {TreehouseState} */
 function sanitizeTreehouse(v) {
   const n = (x, hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
   const step = n(v?.step, 7);
   return { step, letters: n(v?.letters, 7) | TREEHOUSE_LETTERS_AT[step], album: n(v?.album, 4095) };
 }
 const JUNGLE_FRUIT_AT = [0, 0, 1, 3, 7, 7, 7, 7]; // the fruit each step implies (src/world/junglemission.js pins the same table)
+/** @param {Untrusted} v @returns {JungleState} */
 function sanitizeJungle(v) {
   const n = (x, hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
   const step = n(v?.step, 7);
   return { step, fruit: n(v?.fruit, 7) | JUNGLE_FRUIT_AT[step], album: n(v?.album, 4095) };
 }
+/** @param {Untrusted} v @returns {ReefState} */
 function sanitizeReef(v) {
   const n = (x, hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
   const step = n(v?.step, 7);
@@ -1037,7 +1117,9 @@ function sanitizeReef(v) {
 }
 // The Reef's wings (R10 seams): lab = bits 0-2 the three fuses, bit 3 the dome show seen (which implies all three fuses); wreck = bit 0 the torn
 // map, bits 1-3 the clues in order, bit 4 the Captain's Chest (any set bit fills every bit below it). Also used by the merge after the OR.
+/** @param {number} b @returns {number} */
 export const reefLab = (b) => (b & 8 ? 15 : b & 7);
+/** @param {number} b @returns {number} */
 export const reefWreck = (b) => (b ? (1 << (32 - Math.clz32(b))) - 1 : 0);
 
 // Cloud-loaded (or otherwise externally supplied) den field: same untrusted
@@ -1049,6 +1131,7 @@ export const reefWreck = (b) => (b ? (1 << (32 - Math.clz32(b))) - 1 : 0);
 // in a spot but not actually owned (e.g. a payload edited after the fact, or
 // an id that got dropped from owned by the cap) is dropped rather than kept,
 // same "don't trust it just because it parses" rule as the rest of this file.
+/** @param {Untrusted} v @returns {DenState} */
 function sanitizeDen(v) {
   const ownedRaw = asStringArray(v?.owned).filter((id) => DEN_ITEM_IDS.has(id));
   const owned = [];
@@ -1079,6 +1162,7 @@ function sanitizeDen(v) {
 // than there are skills. The dedupe+known-id filter already bounds the
 // result, but the explicit cap is kept so the bound stays true if the
 // filter is ever loosened.
+/** @param {Untrusted} v @returns {string[]} */
 function sanitizeSkills(v) {
   if (!Array.isArray(v)) return [];
   const out = [];
@@ -1101,6 +1185,7 @@ function sanitizeSkills(v) {
 // visited, never assigned, and the output object only ever gains AWARDS
 // keys. Values go through the same finite-non-negative-integer coercion as
 // journal counts and are clamped at FEAT_COUNT_MAX.
+/** @param {Untrusted} v @returns {Record<string, number>} */
 function sanitizeFeats(v) {
   if (!isPlainObject(v)) return {};
   const out = {};
@@ -1136,6 +1221,7 @@ function sanitizeFeats(v) {
 // literal fields, so a '__proto__' area or spot value can only ever be
 // dropped by the area check or stored inertly as a string that matches no
 // scenic id.
+/** @param {Untrusted} v @returns {Gift[]} */
 function sanitizeGifts(v) {
   if (!Array.isArray(v)) return [];
   const out = [];
@@ -1170,6 +1256,7 @@ function sanitizeGifts(v) {
 // output is a fresh array of plain strings, so a '__proto__' entry can only
 // ever be stored inertly as a string that matches no stray name — the same
 // treatment a '__proto__' spot id gets.
+/** @param {Untrusted} v @returns {string[]} */
 function sanitizeGrudges(v) {
   if (!Array.isArray(v)) return [];
   const out = [];
@@ -1183,6 +1270,7 @@ function sanitizeGrudges(v) {
   return out;
 }
 
+/** @param {string} ymd @returns {number} */
 function ymdToUTCms(ymd) {
   const [y, m, d] = ymd.split('-').map(Number);
   return Date.UTC(y, m - 1, d);
@@ -1192,6 +1280,16 @@ function ymdToUTCms(ymd) {
 // homebase interpolates the name/breed into innerHTML, so every key/value
 // is type- and shape-checked here rather than trusted wholesale — a bad
 // name/breed is dropped (name) or coerced to a safe default (breed).
+// A pet name restored from a save is not trusted to have come through validPetName (net.js). Names typed in are only
+// letters, spaces and hyphens, so those pass through unchanged and so does any other harmless legacy name; the
+// characters that mean something in HTML are dropped, so a markup string cannot survive a load.
+/** @param {unknown} v @returns {string | null} */
+function sanitizePetName(v) {
+  if (typeof v !== 'string') return null;
+  return v.replace(/[<>&"'`/\\]/g, '').slice(0, 16);
+}
+
+/** @param {Untrusted} v @returns {Record<string, Friend>} */
 function sanitizeFriends(v) {
   if (!isPlainObject(v)) return {};
   const knownBreeds = new Set(Object.keys(CATALOG.cats));
@@ -1213,11 +1311,13 @@ const FIGHTS_WON_MAX = 1e6;
 // Moves the sanitiser granted on load (a save from before moves existed, or a
 // payload missing some it has earned) wait here, per state object, until
 // createProgression queues them for takeNewMoves (R18).
+/** @type {WeakMap<object, string[]>} */
 const ADDED_MOVES = new WeakMap();
 
 // fightMoves: known ids only, deduped, in catalogue order, plus every move
 // fightsWon has earned (R3: moves are never taken away). Returns the list and
 // the earned ones the raw list lacked.
+/** @param {Untrusted} raw @param {number} fightsWon @returns {{ moves: string[], added: string[] }} */
 function sanitizeFightMoves(raw, fightsWon) {
   const have = new Set(Array.isArray(raw) ? raw.filter((x) => typeof x === 'string') : []);
   const moves = [];
@@ -1232,6 +1332,7 @@ function sanitizeFightMoves(raw, fightsWon) {
 
 // scars: key -> list. A key survives only for a preset cat (not hagrid) or a
 // custom cat that still exists; lists are repaired and empty ones dropped.
+/** @param {Untrusted} raw @param {CustomCat[]} customCats @returns {Record<string, Scar[]>} */
 function sanitizeScars(raw, customCats) {
   const out = {};
   if (!isPlainObject(raw)) return out;
@@ -1253,6 +1354,7 @@ function sanitizeScars(raw, customCats) {
 // therefore individually type-checked here and either kept or defaulted —
 // never merged in wholesale.
 const SLEEPING_MAX = 8;
+/** @param {Untrusted} v @returns {CustomCat[]} */
 function sanitizeSleepingCats(v) {
   const out = [];
   if (!Array.isArray(v)) return out;
@@ -1265,8 +1367,10 @@ function sanitizeSleepingCats(v) {
 }
 
 // Cleans any save-shaped object the way a load does (a merge result goes through it).
+/** @param {Untrusted} parsed @returns {State} */
 export function sanitizeSave(parsed) { return sanitizeState(parsed); }
 
+/** @param {Untrusted} parsed @returns {State} */
 function sanitizeState(parsed) {
   const d = defaultState();
   if (!isPlainObject(parsed)) return d;
@@ -1353,7 +1457,7 @@ function sanitizeState(parsed) {
     points: asFiniteNonNeg(parsed.points, 0),
     walks,
     unlocked: { cats: unlockedCats, accessories: unlockedAcc, areas: unlockedAreas },
-    equipped: { cat: equippedCat, collar: equippedCollar, ...equippedSlots, custom: equippedCustom },
+    equipped: /** @type {Equipped} */ ({ cat: equippedCat, collar: equippedCollar, ...equippedSlots, custom: equippedCustom }),
     customCats,
     moreCatSlots,
     outfits: sanitizeOutfits(parsed.outfits, CATALOG),
@@ -1362,14 +1466,13 @@ function sanitizeState(parsed) {
     lifetimePoints: asFiniteNonNeg(parsed.lifetimePoints, 0),
     bestWalk: asFiniteNonNeg(parsed.bestWalk, 0),
     friends: sanitizeFriends(parsed.friends),
-    petName: typeof parsed.petName === 'string' ? parsed.petName.slice(0, 16) : null,
+    petName: sanitizePetName(parsed.petName),
     journal: sanitizeJournal(parsed.journal),
     golden: sanitizeGolden(parsed.golden),
     streak: sanitizeStreak(parsed.streak),
-    kitten: sanitizeKitten(parsed.kitten),
-    race: sanitizeRace(parsed.race),
+    kitten: sanitizeKitten(parsed.kitten), race: sanitizeRace(parsed.race),
     moon: sanitizeMoon(parsed.moon),
-    reef: sanitizeReef(parsed.reef),
+    reef: sanitizeReef(parsed.reef), jobs: sanitizeJobs(parsed.jobs),
     crystal: sanitizeCrystal(parsed.crystal),
     snowville: sanitizeSnowville(parsed.snowville),
     treehouse: sanitizeTreehouse(parsed.treehouse),
@@ -1390,8 +1493,8 @@ function sanitizeState(parsed) {
     visits,
     visitPrizesSeen,
     visitPrizePending: isPrizeAccessory(parsed.visitPrizePending) ? parsed.visitPrizePending : null,
-    mapMode: parsed.mapMode === 'turn' ? 'turn' : 'north',
-    edition: sanitizeEdition(parsed.edition),
+    mapMode: /** @type {State['mapMode']} */ (parsed.mapMode === 'turn' ? 'turn' : 'north'),
+    edition: /** @type {(v: unknown) => string} */ (sanitizeEdition)(parsed.edition),
     wordSet: parsed.wordSet === 'on' || parsed.wordSet === 'off' ? parsed.wordSet : null,
     clanPick,
     keptOffers: keptOffersOnLoad(parsed.keptOffers, { walks, owned: unlockedAreas }),
@@ -1429,6 +1532,7 @@ function sanitizeState(parsed) {
 // v2 branches below (a v2 save is migrated 2 → 3 → 4 by building the v3
 // shape and routing it through this same function, rather than duplicating
 // the re-homing logic).
+/** @param {Record<string, any>} parsed @returns {State} */
 function migrateV3ToV4(parsed) {
   // AUDIT CARVE-OUT: the only permitted live 'outfit' reads in src/ — this
   // migration must read the legacy field by name to re-home old saves.
@@ -1449,6 +1553,7 @@ function migrateV3ToV4(parsed) {
 // cat, `farewell` names it. Every retired id is marked afterwards, so this
 // happens once; sanitizeState then drops the id from `unlocked.cats` (it is no
 // longer in CATALOG) and falls the equipped cat back to Tabby.
+/** @param {Untrusted} parsed @returns {{ parsed: Untrusted, farewell: string | null }} */
 function retireCats(parsed) {
   if (!isPlainObject(parsed)) return { parsed, farewell: null };
   const done = asStringArray(parsed.retired);
@@ -1479,17 +1584,21 @@ export const BACKUP_KEYS = Object.freeze({
   merge: `${SAVE_KEY}.before-merge`, // what the first catch-up of the day replaced
 });
 
+/** @param {string | null} raw @returns {Untrusted} */
 function parseOrNull(raw) {
   try { return JSON.parse(raw); } catch { return null; }
 }
 // A save this build's loadState can read (v2 and v3 migrate).
+/** @param {Untrusted} parsed @returns {boolean} */
 function readableSave(parsed) {
   return isPlainObject(parsed) && [2, 3, SAVE_VERSION].includes(parsed.version);
 }
+/** @param {Untrusted} parsed @returns {boolean} */
 function newerSave(parsed) {
   return isPlainObject(parsed) && typeof parsed.version === 'number' && parsed.version > SAVE_VERSION;
 }
 
+/** @param {SaveStorage} storage @param {string} kind @returns {SaveBackup | null} */
 function readBackup(storage, kind) {
   try {
     const w = parseOrNull(storage.getItem(BACKUP_KEYS[kind]));
@@ -1502,6 +1611,7 @@ function readBackup(storage, kind) {
   }
 }
 // Never throws: a failed backup must not stop the game loading or playing.
+/** @param {SaveStorage} storage @param {string} kind @param {string} raw @returns {boolean} */
 function writeBackup(storage, kind, raw) {
   try {
     storage.setItem(BACKUP_KEYS[kind], JSON.stringify({ at: Date.now(), raw }));
@@ -1512,17 +1622,20 @@ function writeBackup(storage, kind, raw) {
     return false;
   }
 }
+/** @param {SaveStorage} storage @param {string} kind @returns {void} */
 function removeBackup(storage, kind) {
   try { storage.removeItem?.(BACKUP_KEYS[kind]); } catch (err) { console.warn('Whisker Walk: could not clear save backup', err); note('save', err); }
 }
 // The first unreadable save is kept until it is restored: a later one only
 // replaces it when the kept copy is not even JSON and the new one is.
+/** @param {SaveStorage} storage @param {string} raw @returns {void} */
 function backUpUnreadable(storage, raw) {
   const kept = readBackup(storage, 'unreadable');
   if (kept && (kept.raw === raw || isPlainObject(parseOrNull(kept.raw)) || !isPlainObject(parseOrNull(raw)))) return;
   writeBackup(storage, 'unreadable', raw);
 }
 // The current raw save, or null (absent, or storage refused).
+/** @param {SaveStorage} storage @returns {string | null} */
 function readRaw(storage) {
   try { return storage.getItem(SAVE_KEY); } catch { return null; }
 }
@@ -1541,6 +1654,7 @@ function readRaw(storage) {
 // also sets `keepMain`: this build plays fresh but must not write over it, so
 // the newer build finds it untouched (a stale cached build is the likely way
 // to get here).
+/** @param {SaveStorage} storage @returns {LoadedState} */
 function loadState(storage) {
   let raw = null;
   try {
@@ -1576,12 +1690,16 @@ function loadState(storage) {
   return { state: defaultState(), changed: false, farewell: null };
 }
 
+/** @param {SaveStorage} storage */
 export function createProgression(storage) {
+  /** @type {State} */
   let state;
   // The farewell line waits here until the UI asks for it (takeFarewell).
+  /** @type {string | null} */
   let pendingFarewell = null;
   let keyChanged = false; // an Undo changed the cat key: see takeKeyChanged
   // Moves the sanitiser added on load wait here for takeNewMoves (R18).
+  /** @type {string[]} */
   let pendingMoves = [];
   // A newer version's save is on the main key: leave it be (see loadState).
   // Only an explicit Start over, cloud load or restore writes over it, and
@@ -1591,6 +1709,7 @@ export function createProgression(storage) {
   // grown-up. A keepMain skip is not a write and leaves it as it was.
   let lastWriteFailed = false;
 
+  /** @returns {void} */
   const save = () => {
     if (keepMain) return;
     try {
@@ -1606,6 +1725,7 @@ export function createProgression(storage) {
   // One place for both load paths: adopt the loaded state, persist at once if
   // retirement rewrote it, and queue the farewell if the equipped cat was retired.
   // One write either way (Polish 3: the farewell path used to write twice).
+  /** @param {LoadedState} loaded @returns {void} */
   const adopt = (loaded) => {
     state = loaded.state;
     keepMain = !!loaded.keepMain;
@@ -1644,11 +1764,12 @@ export function createProgression(storage) {
   // triggered this. Where settling happens is R12a′ (see the callers). A
   // deputy verdict may name a cat that is not yet tamed: two feeders is the
   // whole qualification.
+  /** @param {Colony} colony @returns {boolean} */
   const settleRoles = (colony) => {
     let changed = false;
     const roles = state.clanRoles;
-    for (const [key, order] of [[RANK_KEYS.medicine, medicineOrder(tamedCats(colony))],
-      [RANK_KEYS.deputy, deputyOrder(colony.feeds)]]) {
+    for (const [key, order] of /** @type {[keyof ClanRoles, string[]][]} */ ([[RANK_KEYS.medicine, medicineOrder(tamedCats(colony))],
+      [RANK_KEYS.deputy, deputyOrder(colony.feeds)]])) {
       if (order.length === 0) continue;
       const stored = roles[key];
       // indexOf > 0: the stored cat is ranked, and order[0] is strictly earlier.
@@ -1664,6 +1785,7 @@ export function createProgression(storage) {
     get saveWriteFailed() {
       return lastWriteFailed;
     },
+    /** @param {number} n @returns {void} */
     addPoints(n) {
       state.points += n;
       state.lifetimePoints += n;
@@ -1674,6 +1796,7 @@ export function createProgression(storage) {
     // are unlocked, not equipped; ones already owned are refunded at price.
     // An area from a code skips its walk and price gates (the owner's way to
     // open an area directly, e.g. the Docks for a performance check).
+    /** @param {unknown} hash @param {RedeemReward | null | undefined} reward @returns {RedeemResult} */
     redeemCode(hash, reward) {
       if (typeof hash !== 'string' || !REDEEM_HASH_RE.test(hash)) return { ok: false, reason: 'bad-hash' };
       if (state.redeemed.includes(hash)) return { ok: false, reason: 'used' };
@@ -1717,6 +1840,7 @@ export function createProgression(storage) {
       save();
       // events (when it switched any on) and confetti (a one-time burst on
       // home, passed back, never kept) are there only when the code has them.
+      /** @type {Extract<RedeemResult, { ok: true }>} */
       const out = { ok: true, items, points };
       if (events.length) out.events = events;
       if (reward?.confetti === true) out.confetti = true;
@@ -1725,6 +1849,7 @@ export function createProgression(storage) {
     // hasEvent(id) -> true when a gift code has switched event `id` on for
     // this save (the camp gathering reads the birthday through this).
     // Whether its window is still open is giftevents.js eventWindowOpen's.
+    /** @param {string} id @returns {boolean} */
     hasEvent(id) {
       return isEventId(id) && state.events.includes(id);
     },
@@ -1732,6 +1857,7 @@ export function createProgression(storage) {
     // present, once per save: the save must have the event and not own the
     // cat yet. She owns the cat from now; the cat she plays as stays the same
     // (the owner, 2026-11-21: the kitten joins her cats, nothing is swapped).
+    /** @param {string} eventId @returns {string | null} */
     openPresent(eventId) {
       const cat = api.hasEvent(eventId) ? eventPresent(eventId) : null;
       if (!cat || !Object.hasOwn(CATALOG.cats, cat) || state.unlocked.cats.includes(cat)) return null;
@@ -1740,6 +1866,7 @@ export function createProgression(storage) {
       return cat;
     },
     // True while event `eventId`'s present is still wrapped for this save.
+    /** @param {string} eventId @returns {boolean} */
     presentWaiting(eventId) {
       const cat = api.hasEvent(eventId) ? eventPresent(eventId) : null;
       return !!cat && Object.hasOwn(CATALOG.cats, cat) && !state.unlocked.cats.includes(cat);
@@ -1776,6 +1903,7 @@ export function createProgression(storage) {
     // negative or zero n is a no-op rather than a sneaky way to ADD points
     // through the one method allowed to subtract.
     // -------------------------------------------------------------------
+    /** @param {unknown} n @returns {number} */
     deductPoints(n) {
       const amount = asFiniteNonNegInt(n, 0);
       if (amount <= 0) return 0;
@@ -1786,9 +1914,11 @@ export function createProgression(storage) {
       save();
       return before - after;
     },
+    /** @param {'cats' | 'accessories' | 'areas'} kind @param {string} id @returns {boolean} */
     isUnlocked(kind, id) {
       return state.unlocked[kind].includes(id);
     },
+    /** @param {'cats' | 'accessories' | 'areas'} kind @param {string} id @returns {boolean} */
     canBuy(kind, id) {
       const item = CATALOG[kind][id];
       if (!item || item.prize || api.isUnlocked(kind, id)) return false;
@@ -1802,6 +1932,7 @@ export function createProgression(storage) {
       if (kind === 'areas' && !areaShown(item)) return false;
       return true;
     },
+    /** @param {'cats' | 'accessories' | 'areas'} kind @param {string} id @returns {boolean} */
     buy(kind, id) {
       if (!api.canBuy(kind, id)) return false;
       state.points -= kind === 'areas' ? areaOffer(state, CATALOG, id).price : CATALOG[kind][id].price;
@@ -1813,6 +1944,7 @@ export function createProgression(storage) {
     },
     // A won clan fight: count it and add the moves that count has earned.
     // Returns the newly unlocked move ids, catalogue order.
+    /** @returns {string[]} */
     recordFightWon() {
       state.fightsWon = Math.min(FIGHTS_WON_MAX, state.fightsWon + 1);
       const earned = earnedMoves(state.fightsWon);
@@ -1821,15 +1953,18 @@ export function createProgression(storage) {
       save();
       return fresh;
     },
+    /** @returns {string[]} */
     ownedMoves() {
       return FIGHT_MOVE_IDS.filter((id) => state.fightMoves.includes(id));
     },
     // Only the two priced moves can be bought (R16).
+    /** @param {unknown} id @returns {boolean} */
     canBuyMove(id) {
       const m = moveById(id);
       if (!m || m.price === null || state.fightMoves.includes(m.id)) return false;
       return state.points >= m.price;
     },
+    /** @param {unknown} id @returns {boolean} */
     buyMove(id) {
       if (!api.canBuyMove(id)) return false;
       const m = moveById(id);
@@ -1840,6 +1975,7 @@ export function createProgression(storage) {
     },
     // Moves granted silently on load, returned once (R18). Taking them saves
     // the state that holds them, so the next load adds (and toasts) nothing.
+    /** @returns {string[]} */
     takeNewMoves() {
       const out = pendingMoves;
       pendingMoves = [];
@@ -1847,6 +1983,7 @@ export function createProgression(storage) {
       return out;
     },
     // A cat the player can scar: a preset except hagrid, or an existing custom cat.
+    /** @param {unknown} key @param {ScarSite} site @returns {boolean} */
     scarCat(key, site) {
       if (typeof key !== 'string' || !SCAR_SITES.includes(site)) return false;
       const ok = (Object.hasOwn(CATALOG.cats, key) && key !== 'hagrid') || state.customCats.some((c) => c.id === key);
@@ -1855,10 +1992,12 @@ export function createProgression(storage) {
       save();
       return true;
     },
+    /** @param {unknown} key @returns {RenderedScar[]} */
     catScars(key) {
       if (typeof key !== 'string' || !Object.hasOwn(state.scars, key)) return [];
       return renderScars(state.scars[key], key);
     },
+    /** @param {string} castId @param {ScarSite} site @returns {boolean} */
     scarIntruder(castId, site) {
       if (!isCastId(castId) || !SCAR_SITES.includes(site)) return false;
       const at = state.scarredIntruders.findIndex((e) => e.id === castId);
@@ -1868,6 +2007,7 @@ export function createProgression(storage) {
       save();
       return true;
     },
+    /** @param {string} castId @returns {RenderedScar[]} */
     intruderScars(castId) {
       const e = state.scarredIntruders.find((x) => x.id === castId);
       return e ? renderScars(e.scars, castId) : [];
@@ -1877,6 +2017,7 @@ export function createProgression(storage) {
     // already owned, enough points. Kept separate from buy() rather than
     // folded into CATALOG/kind because den furniture has no `requires` gate
     // and owned is a flat array, not a per-kind bucket under `unlocked`.
+    /** @param {string} id @returns {boolean} */
     buyDenItem(id) {
       const item = DEN_ITEMS[id];
       if (!item || state.den.owned.includes(id) || state.points < item.price) return false;
@@ -1892,6 +2033,7 @@ export function createProgression(storage) {
     // spot first removes it from any other spot it currently occupies —
     // there's only one Sunbeam Rug, it can't be in two places in the den at
     // the same time.
+    /** @param {string} spotId @param {string | null} itemId @returns {boolean} */
     placeDenItem(spotId, itemId) {
       if (!DEN_SPOT_IDS.has(spotId)) return false;
       if (itemId === null) {
@@ -1908,6 +2050,7 @@ export function createProgression(storage) {
       return true;
     },
     // true when it equipped (a ready-made pick also ends a custom choice).
+    /** @param {string} id @returns {boolean} */
     equipCat(id) {
       if (!api.isUnlocked('cats', id)) return false;
       state.equipped.cat = id;
@@ -1917,7 +2060,8 @@ export function createProgression(storage) {
     },
     // Cat builder. A custom cat is a name, a personality (one of the six
     // CUSTOM_PERSONALITIES) and a look; ids come from CUSTOM_IDS in order.
-    createCustomCat({ name, personality, look } = {}) {
+    /** @param {CustomCatInput} [input] @returns {string | null} */
+    createCustomCat({ name, personality, look } = /** @type {CustomCatInput} */ ({})) {
       if (state.customCats.length >= api.catSlots()) return null;
       if (!validPetName(name) || !Object.hasOwn(CUSTOM_PERSONALITIES, personality)) return null;
       const id = CUSTOM_IDS.slice(0, api.catSlots()).find((i) => !state.customCats.some((c) => c.id === i));
@@ -1930,12 +2074,15 @@ export function createProgression(storage) {
       return id;
     },
     // 3 slots, or 5 once slots 4 and 5 are bought (one purchase, both slots).
+    /** @returns {number} */
     catSlots() {
       return state.moreCatSlots ? CUSTOM_MAX : CUSTOM_BASE;
     },
+    /** @returns {boolean} */
     canBuyMoreSlots() {
       return !state.moreCatSlots && state.points >= MORE_SLOTS_PRICE;
     },
+    /** @returns {boolean} */
     buyMoreSlots() {
       if (!api.canBuyMoreSlots()) return false;
       state.points -= MORE_SLOTS_PRICE;
@@ -1943,7 +2090,8 @@ export function createProgression(storage) {
       save();
       return true;
     },
-    updateCustomCat(id, { name, personality, look } = {}) {
+    /** @param {string} id @param {CustomCatInput} [input] @returns {boolean} */
+    updateCustomCat(id, { name, personality, look } = /** @type {CustomCatInput} */ ({})) {
       const cat = state.customCats.find((c) => c.id === id);
       if (!cat) return false;
       if (!validPetName(name) || !Object.hasOwn(CUSTOM_PERSONALITIES, personality)) return false;
@@ -1957,6 +2105,7 @@ export function createProgression(storage) {
     // clears it. A pick is taken only if she may be offered it now (or already holds it), a stem only
     // as a position in the closed name list. Nothing else is touched: no walks, no paws. → true when
     // the cat's role changed.
+    /** @param {string} id @param {{ pick?: string | null, stem?: number | null }} [change] @returns {boolean} */
     setCatRole(id, change = {}) {
       const cat = state.customCats.find((c) => c.id === id);
       if (!cat || !change || typeof change !== 'object') return false;
@@ -1964,7 +2113,7 @@ export function createProgression(storage) {
       const next = { ...cur };
       if (Object.hasOwn(change, 'pick')) {
         const p = change.pick;
-        if (p !== null && !(typeof p === 'string' && (p === cur.pick || pickableRoles(roleFacts(state, catWalks(totalWalks(state.walks), cur))).includes(p)))) return false;
+        if (p !== null && !(typeof p === 'string' && (p === cur.pick || /** @type {readonly string[]} */ (pickableRoles(roleFacts(state, catWalks(totalWalks(state.walks), cur)))).includes(p)))) return false;
         next.pick = p;
       }
       if (Object.hasOwn(change, 'stem')) next.stem = change.stem;
@@ -1976,6 +2125,7 @@ export function createProgression(storage) {
       return true;
     },
     // The card for a step was shown (1 apprentice, 2 warrior): she does not see it again. Never lowers.
+    /** @param {string} id @param {number} step @returns {boolean} */
     markRoleSeen(id, step) {
       const cat = state.customCats.find((c) => c.id === id);
       if (!cat || !Number.isInteger(step) || step < 1 || step >= STEPS.length) return false;
@@ -1991,6 +2141,7 @@ export function createProgression(storage) {
     // preset). Sleeping cats go too, their scars with them. → how many went.
     // No new save key: the merge reads the base to tell this from a cat the
     // other device has not seen yet (src/catmerge.js).
+    /** @returns {number} */
     removeOtherCats() {
       const keep = state.equipped.custom;
       const gone = state.customCats.filter((c) => c.id !== keep);
@@ -2002,12 +2153,14 @@ export function createProgression(storage) {
       save();
       return gone.length + slept;
     },
+    /** @param {string} id @returns {boolean} */
     equipCustom(id) {
       if (!state.customCats.some((c) => c.id === id)) return false;
       state.equipped.custom = id;
       save();
       return true;
     },
+    /** @param {string} id @returns {void} */
     equipAccessory(id) {
       const item = CATALOG.accessories[id];
       if (item && api.isUnlocked('accessories', id)) {
@@ -2024,6 +2177,7 @@ export function createProgression(storage) {
     // the tap (A, C). Past prize 10 the milestone shows an owned prize again
     // (isNew false): nothing is granted, worn or held.
     // milestone: null | { visit, index, style, prize: { id, name, slot, isNew } }.
+    /** @returns {VisitResult} */
     recordVisit() {
       const wearNow = (id) => {
         const item = CATALOG.accessories[id];
@@ -2056,6 +2210,7 @@ export function createProgression(storage) {
     },
     // wearPendingVisitPrize() → the prize id put on, or null when none was
     // pending. The tap on the present in styles A and C.
+    /** @returns {string | null} */
     wearPendingVisitPrize() {
       const id = state.visitPrizePending;
       if (id === null) return null;
@@ -2064,11 +2219,13 @@ export function createProgression(storage) {
       save();
       return id;
     },
+    /** @param {string} slot @returns {void} */
     unequip(slot) {
       state.equipped[slot] = null;
       save();
     },
     // Every worn accessory off, in one save (Dress up's Remove all accessories).
+    /** @returns {void} */
     unequipAll() {
       for (const slot of OUTFIT_SLOTS) state.equipped[slot] = null;
       save();
@@ -2076,6 +2233,7 @@ export function createProgression(storage) {
     // Saved outfits (src/outfits.js). saveOutfit() keeps what the cat has on
     // now → the new outfit's id, or null when there is nothing on, it is
     // already saved, or all five are used.
+    /** @returns {string | null} */
     saveOutfit() {
       const wear = wornNow(state.equipped, CATALOG);
       if (canSaveOutfit(state.outfits, wear) !== 'ok') return null;
@@ -2089,6 +2247,7 @@ export function createProgression(storage) {
     // outfit's item, or bare. An item she no longer owns (traded away) is
     // left off; the outfit keeps it for when she has it again. → true when
     // the outfit exists.
+    /** @param {string} id @returns {boolean} */
     wearOutfit(id) {
       const outfit = state.outfits.find((o) => o.id === id);
       if (!outfit) return false;
@@ -2100,6 +2259,7 @@ export function createProgression(storage) {
       return true;
     },
     // One more open of a home screen (src/usage.js). Unknown ids are ignored.
+    /** @param {string} id @returns {boolean} */
     noteUse(id) {
       const next = bumpUsage(state.usage, id, state.visits);
       if (next === state.usage) return false;
@@ -2107,6 +2267,7 @@ export function createProgression(storage) {
       save();
       return true;
     },
+    /** @param {string} id @returns {boolean} */
     deleteOutfit(id) {
       const i = state.outfits.findIndex((o) => o.id === id);
       if (i < 0) return false;
@@ -2114,6 +2275,7 @@ export function createProgression(storage) {
       save();
       return true;
     },
+    /** @param {string} mode @returns {void} */
     setMapMode(mode) {
       if (mode === 'north' || mode === 'turn') {
         state.mapMode = mode;
@@ -2121,6 +2283,7 @@ export function createProgression(storage) {
       }
     },
     // The words this save reads in: 'on' or 'off'. Anything else is refused.
+    /** @param {string} id @returns {boolean} */
     setWordSet(id) {
       if (id !== 'on' && id !== 'off') return false;
       if (state.wordSet !== id) {
@@ -2130,6 +2293,7 @@ export function createProgression(storage) {
       return true;
     },
     // Only a pickable clan. Touches clanPick.mine and nothing else.
+    /** @param {string} id @returns {boolean} */
     setClanPick(id) {
       if (!pickableClans().includes(id)) return false;
       if (state.clanPick.mine !== id) {
@@ -2142,6 +2306,7 @@ export function createProgression(storage) {
     // pick also opens that land at once, whatever its gate says, and makes it
     // today's walk; a later change of group does neither. A group's id is its
     // land's area id. 'first' | 'changed' | false (refused, as setClanPick).
+    /** @param {string} id @returns {boolean | 'changed' | 'first'} */
     pickHome(id) {
       const first = state.clanPick.mine === null;
       if (!api.setClanPick(id)) return false;
@@ -2155,6 +2320,7 @@ export function createProgression(storage) {
     },
     // ---- The guided first walk and the hints (state.tutorial) ---------------
     // A hint went up: one more on its count (never past HINT_COUNT_MAX).
+    /** @param {string} id @returns {number} */
     countHint(id) {
       if (!HINT_IDS.includes(id)) return 0;
       const n = Math.min(HINT_COUNT_MAX, (state.tutorial.hints[id] ?? 0) + 1);
@@ -2165,6 +2331,7 @@ export function createProgression(storage) {
       return n;
     },
     // She did the thing without being told: that hint is never needed.
+    /** @param {string} id @returns {void} */
     knowHint(id) {
       if (!HINT_IDS.includes(id) || state.tutorial.hints[id] === HINT_COUNT_MAX) return;
       state.tutorial.hints[id] = HINT_COUNT_MAX;
@@ -2173,6 +2340,7 @@ export function createProgression(storage) {
     // Where the guided first walk stands (TUTORIAL_FIRST). For the guided
     // walk itself (step 3 of the build): 'part' when left half way, 'done' at
     // its finish, 'skipped', and null again for "Play the first walk again".
+    /** @param {TutorialFirst} v @returns {boolean} */
     setTutorialFirst(v) {
       if (!TUTORIAL_FIRST.includes(v) || state.tutorial.first === v) return false;
       state.tutorial.first = v;
@@ -2181,6 +2349,7 @@ export function createProgression(storage) {
     },
     // The guide cat of the guided first walk, by name (a stray's): the home
     // line of a walk left half way says who is waiting.
+    /** @param {string} name @returns {boolean} */
     setTutorialGuide(name) {
       if (!isStrayName(name) || state.tutorial.guide === name) return false;
       state.tutorial.guide = name;
@@ -2189,6 +2358,7 @@ export function createProgression(storage) {
     },
     // The finish gift: TUTORIAL_GIFT points, once per save. Returns the
     // points given (0 the second time, so a replay gives no second gift).
+    /** @returns {number} */
     giveTutorialGift() {
       if (state.tutorial.gift === true) return 0;
       state.tutorial.gift = true;
@@ -2198,6 +2368,7 @@ export function createProgression(storage) {
       return TUTORIAL_GIFT;
     },
     // The first camp walk has been shown (or skipped): never again.
+    /** @returns {boolean} */
     setTutorialCamp() {
       if (state.tutorial.camp === true) return false;
       state.tutorial.camp = true;
@@ -2206,6 +2377,7 @@ export function createProgression(storage) {
     },
     // The home line pointed at a thing to wear on this visit (nextthing.js
     // rule 8): counted per thing, so after three visits it stops saying so.
+    /** @param {unknown} thing @returns {void} */
     noteTold(thing) {
       if (typeof thing !== 'string' || !Object.hasOwn(CATALOG.accessories, thing)) return;
       const t = state.tutorial.told;
@@ -2216,6 +2388,7 @@ export function createProgression(storage) {
     },
     // The partner's pick, cached. A new partner replaces both fields; the same
     // partner with no valid id (an old build) never erases a known pick.
+    /** @param {string} partnerId @param {string} id @returns {boolean} */
     setPartnerClanPick(partnerId, id) {
       if (!isPlayerId(partnerId)) return false;
       const pick = isClanId(id) ? id : null;
@@ -2231,6 +2404,7 @@ export function createProgression(storage) {
       return true;
     },
     // A place behind a switch that is off cannot be chosen; refusing leaves state.area alone.
+    /** @param {string} id @returns {void} */
     setArea(id) {
       if (api.isUnlocked('areas', id) && areaShown(CATALOG.areas[id])) {
         state.area = id;
@@ -2240,8 +2414,10 @@ export function createProgression(storage) {
     // pickPlace(id) -> 'set' | 'bought' | false. The map's pick: set an owned
     // place, else take it when open and affordable, then report whether it
     // is now state.area (setArea refuses a place behind a switch that is off).
+    /** @param {unknown} id @returns {false | 'set' | 'bought'} */
     pickPlace(id) {
       if (typeof id !== 'string' || !Object.hasOwn(CATALOG.areas, id)) return false;
+      /** @type {false | 'set' | 'bought'} */
       let outcome = false;
       if (api.isUnlocked('areas', id)) {
         api.setArea(id);
@@ -2271,7 +2447,8 @@ export function createProgression(storage) {
     // before, incrementing nothing new.
     // `countArea` false (her birthday visit to a place she has not opened,
     // src/birthday.js) leaves that place's walk count as it was.
-    completeWalk(areaId = state.area, { dusk = false, countArea = true } = {}) {
+    /** @param {string} [areaId] @param {WalkOpts} [opts] @returns {void} */
+    completeWalk(areaId = state.area, { dusk = false, countArea = true } = /** @type {WalkOpts} */ ({})) {
       if (countArea !== false) state.walks[areaId] += 1;
       // A walk on her home land: the first camp walk has happened.
       if (areaId === state.clanPick.mine) state.tutorial.camp = true;
@@ -2293,6 +2470,7 @@ export function createProgression(storage) {
     // validates the caller's identity and nothing else, so the client-side
     // cap is what stops greet farming. v18's Charmer moves the RUNGS a count
     // lands on and has no reach in here — the accrual lines are untouched.
+    /** @param {string} name @param {string} breed @param {string} walkStamp @returns {'met' | 'friend' | 'best' | null} */
     recordGreet(name, breed, walkStamp) {
       const f = state.friends[name] ?? (state.friends[name] = { breed, greets: 0, lastWalk: null });
       if (f.lastWalk === walkStamp) return null;
@@ -2317,11 +2495,13 @@ export function createProgression(storage) {
     // icon (ui/homebase.js) and the best-friend gift roll (game/walk.js) —
     // still said ♥ for the same cat. It now reads the same rung table the
     // toast does.
+    /** @param {string} name @returns {FriendLevel} */
     friendLevel(name) {
       const g = state.friends[name]?.greets ?? 0;
       const rungs = friendRungs(hasSkill(state, 'charmer'));
       return g >= rungs.best ? 'best' : g >= rungs.friend ? 'friend' : g >= rungs.met ? 'met' : 'none';
     },
+    /** @param {number} points @returns {boolean} */
     recordWalkScore(points) {
       if (points > state.bestWalk) {
         state.bestWalk = points;
@@ -2332,6 +2512,7 @@ export function createProgression(storage) {
     },
     // Start over keeps a copy of what it erases. A save with no lifetime
     // points (a second Start over in a row) never replaces a kept copy.
+    /** @returns {void} */
     reset() {
       const raw = readRaw(storage);
       if (raw && !(readBackup(storage, 'reset') && summarizeSaveForPreview(parseOrNull(raw)).lifetimePoints === 0)) {
@@ -2341,6 +2522,7 @@ export function createProgression(storage) {
       state = defaultState();
       save();
     },
+    /** @param {string | null} name @returns {void} */
     setPetName(name) {
       state.petName = name;
       save();
@@ -2349,6 +2531,7 @@ export function createProgression(storage) {
     // critter type; unrecognized types (typos, future-removed types, or a
     // hostile caller) are silently ignored rather than polluting
     // state.journal with keys sanitizeState would strip on next load.
+    /** @param {string} type @returns {void} */
     recordSighting(type) {
       if (!JOURNAL_TYPES.includes(type)) return;
       // A crash breadcrumb for the pages that are missions, rides and finds (the animals come first in the list and would crowd the trail out).
@@ -2361,6 +2544,7 @@ export function createProgression(storage) {
     // owned from now on (rebuilt from the page on every load), and put on if
     // she wears nothing in that slot. Returns { first, prize, worn }: `prize`
     // is the accessory id on a first win, else null.
+    /** @param {string} game @returns {FairWinResult} */
     winFairGame(game) {
       if (!FAIR_GAME_IDS.includes(game)) return { first: false, prize: null, worn: false };
       const page = gameJournalId(game);
@@ -2382,6 +2566,7 @@ export function createProgression(storage) {
     // and in unlocked.accessories, in one save(). Never put on. True when she
     // did not own it before; a shop or prize id, or junk, is false and writes
     // nothing.
+    /** @param {unknown} id @returns {boolean} */
     recordFoundWear(id) {
       if (typeof id !== 'string' || !Object.hasOwn(CATALOG.accessories, id) || !CATALOG.accessories[id].find) return false;
       const isNew = !state.unlocked.accessories.includes(id);
@@ -2396,6 +2581,7 @@ export function createProgression(storage) {
     // the `holidays` record for this window's year (and kept for good), and the piece is owned in the same save().
     // Never put on. True when she did not own it before; an unknown holiday or bit, or a holiday outside its window
     // (unless a ?holiday= override pins it), is false and writes nothing.
+    /** @param {string} holiday @param {number} bit @param {Date} [now] @returns {boolean} */
     earnHolidayPiece(holiday, bit, now = new Date()) {
       const id = holidayPrizeIds(holiday)[bit];
       const year = holidayYear(holiday, now);
@@ -2409,6 +2595,7 @@ export function createProgression(storage) {
     // recordHolidayFind(holiday[, now]) — one find of the holiday errand kept (an ornament, a dreidel or a gelt coin; the walk counts one a
     // walk): { count, done, earned }. The third gives the holiday's earned piece (earned: true when it is new to her); more after that
     // change nothing. Null outside the holiday's window (a ?holiday= override counts) or for Winter Lights. No paws.
+    /** @param {string} holiday @param {Date} [now] @returns {HolidayFindResult | null} */
     recordHolidayFind(holiday, now = new Date()) {
       const year = holiday === 'winter' ? null : holidayYear(holiday, now);
       if (year === null) return null;
@@ -2455,6 +2642,7 @@ export function createProgression(storage) {
     // Unknown types are ignored rather than stored: state.feats' key
     // vocabulary is exactly AWARDS' keys, so anything else would just be
     // dropped again by sanitizeFeats on the next load.
+    /** @param {unknown} type @returns {void} */
     recordFeat(type) {
       if (typeof type !== 'string' || !FEAT_TYPES.has(type)) return;
       const cur = asFiniteNonNegInt(state.feats[type], 0);
@@ -2484,6 +2672,7 @@ export function createProgression(storage) {
     // the result is capped at the catalog length. save() only runs when
     // something actually changed, so a per-walk call on a player who has
     // unlocked nothing new is not a write.
+    /** @param {unknown} ids @returns {string[]} */
     recordSkillUnlocks(ids) {
       if (!Array.isArray(ids)) return [];
       const wanted = new Set(ids.filter((id) => typeof id === 'string' && KNOWN_SKILL_IDS.has(id)));
@@ -2514,6 +2703,7 @@ export function createProgression(storage) {
     // giftsIn(area) → the gifts stashed in one area, as fresh objects the
     // caller may keep. Returns [] for an unknown area (including 'den') and
     // for a state whose gifts field somehow isn't an array.
+    /** @param {unknown} area @returns {Gift[]} */
     giftsIn(area) {
       if (typeof area !== 'string' || !Array.isArray(state.gifts)) return [];
       return state.gifts.filter((g) => g?.area === area).map((g) => ({ area: g.area, spot: g.spot }));
@@ -2527,6 +2717,7 @@ export function createProgression(storage) {
     // The same validation as sanitizeGifts, applied on the way IN as well as
     // on the way out: a field that is only cleaned at load time spends the
     // rest of the session dirty.
+    /** @param {unknown} area @param {unknown} spot @returns {boolean} */
     leaveGift(area, spot) {
       if (typeof area !== 'string' || !KNOWN_AREA_IDS.has(area)) return false;
       if (typeof spot !== 'string' || spot.length === 0 || spot.length > 40) return false;
@@ -2542,6 +2733,7 @@ export function createProgression(storage) {
     // False when there was nothing there, so the finder's award can be
     // gated on an actual find and a double call (two frames inside the
     // proximity radius) cannot pay twice.
+    /** @param {unknown} area @param {unknown} spot @returns {boolean} */
     claimGift(area, spot) {
       if (!Array.isArray(state.gifts)) return false;
       const i = state.gifts.findIndex((g) => g?.area === area && g?.spot === spot);
@@ -2559,6 +2751,7 @@ export function createProgression(storage) {
     //
     // marksIn(area) → the area's marks, oldest to newest, as fresh objects a
     // caller may sort or edit without touching the save.
+    /** @param {unknown} area @returns {Mark[]} */
     marksIn(area) {
       if (typeof area !== 'string' || !MARK_AREAS.includes(area)) return [];
       const list = state.marks?.[area];
@@ -2567,6 +2760,7 @@ export function createProgression(storage) {
 
     // addMark(area, mark) → bool. See marks.addMark: a re-mark refreshes, the
     // oldest beyond the cap falls off, nothing else is ever removed.
+    /** @param {string} area @param {Mark} mark @returns {boolean} */
     addMark(area, mark) {
       const r = addMarkTo(state.marks, area, mark);
       if (!r.changed) return false;
@@ -2576,6 +2770,7 @@ export function createProgression(storage) {
     },
 
     // contestMark(area, key) → bool. Flags a mark contested; never deletes one.
+    /** @param {string} area @param {string} key @returns {boolean} */
     contestMark(area, key) {
       const r = contestMarkIn(state.marks, area, key);
       if (!r.changed) return false;
@@ -2601,6 +2796,7 @@ export function createProgression(storage) {
 
     // hasGrudge(name) → bool. Delegates to enemies.bearsGrudge so the live
     // save and a loose payload answer the same question the same way.
+    /** @param {unknown} name @returns {boolean} */
     hasGrudge(name) {
       return bearsGrudge(state, name);
     },
@@ -2608,6 +2804,7 @@ export function createProgression(storage) {
     // grudgeNames() → a fresh array of the names this save is cross with,
     // for the home-base roster. Fresh (like giftsIn) so a caller may sort or
     // splice it without reaching into the save.
+    /** @returns {string[]} */
     grudgeNames() {
       return Array.isArray(state.grudges) ? state.grudges.slice() : [];
     },
@@ -2625,6 +2822,7 @@ export function createProgression(storage) {
     // pets or ghost visitors) and D5 (a `friend`/`best` cat is immune) are
     // decided by enemies.shouldTurnHostile at the greet site; this method is
     // the writer, not the judge.
+    /** @param {unknown} name @returns {boolean} */
     recordGrudge(name) {
       if (!isGrudgeName(name)) return false;
       if (!Array.isArray(state.grudges)) state.grudges = [];
@@ -2640,6 +2838,7 @@ export function createProgression(storage) {
     // pay twice (two frames inside the offer radius, or a second gift to a
     // cat that already softened) and the caller knows whether to repaint the
     // name tag.
+    /** @param {string} name @returns {boolean} */
     forgiveGrudge(name) {
       if (!Array.isArray(state.grudges)) return false;
       const i = state.grudges.indexOf(name);
@@ -2652,6 +2851,7 @@ export function createProgression(storage) {
     // false (no-op) for an id that doesn't match GOLD_ID_PATTERN or one
     // already recorded, so callers can gate a "new find" toast on the
     // return value.
+    /** @param {unknown} id @returns {boolean} */
     recordGolden(id) {
       if (typeof id !== 'string' || !GOLD_ID_PATTERN.test(id) || state.golden.includes(id)) return false;
       state.golden.push(id);
@@ -2667,6 +2867,7 @@ export function createProgression(storage) {
     // min(5*count, 25), awarded only when the day actually changed — the
     // caller is responsible for adding bonus to points so it can show the
     // toast itself rather than this module reaching into addPoints.
+    /** @param {string} todayStr @returns {{ count: number, bonus: number }} */
     recordStreakWalk(todayStr) {
       const { last, count } = state.streak;
       if (last === todayStr) {
@@ -2682,6 +2883,7 @@ export function createProgression(storage) {
     // setKittenStage(n) — clamps to 0..3 and is monotonic: a lower/equal
     // stage than the current one is ignored, so a stale or out-of-order
     // call (e.g. two quest branches racing) can never regress growth.
+    /** @param {unknown} n @returns {void} */
     setKittenStage(n) {
       const v = asFiniteNonNegInt(n, undefined);
       if (v === undefined) return;
@@ -2698,6 +2900,7 @@ export function createProgression(storage) {
     // stored best resets outright. Same date+area: keep whichever ms is
     // smaller (faster), same "is this actually better" logic as
     // recordWalkScore's > check, just inverted (lower is better for a timer).
+    /** @param {string} dateStr @param {string} areaId @param {number} ms @returns {{ isBest: boolean }} */
     recordRace(dateStr, areaId, ms) {
       const r = state.race;
       if (r.date === dateStr && r.area === areaId && r.bestMs != null && r.bestMs <= ms) {
@@ -2718,6 +2921,7 @@ export function createProgression(storage) {
     // colonyMembers() → 1 | 2. Two only while linked to a partner (both the
     // colony id and the partner present). It is what switches the shy rule
     // on, so a solo player is never stuck waiting for a second feeder.
+    /** @returns {1 | 2} */
     colonyMembers() {
       return state.colony.id !== null && state.colony.partner !== null ? 2 : 1;
     },
@@ -2731,7 +2935,8 @@ export function createProgression(storage) {
     // non-stray name, unknown area, bad id/stamp or spot) writes nothing.
     // `friends` is read with an own-property check, so '__proto__' and other
     // inherited keys read as strangers (and are refused as 'bad' anyway).
-    feedColonyCat({ name, by, walk, area, x, z } = {}) {
+    /** @param {FedCat} [fed] @returns {ColonyFeedResult} */
+    feedColonyCat({ name, by, walk, area, x, z } = /** @type {FedCat} */ ({})) {
       const f = isStrayName(name) && Object.hasOwn(state.friends, name) ? state.friends[name] : null;
       const greets = asFiniteNonNegInt(f?.greets, 0);
       const prior = Math.max(0, greets - (f && f.lastWalk === walk ? 1 : 0));
@@ -2757,6 +2962,7 @@ export function createProgression(storage) {
     // A remote that isn't a plain object with a valid colony id is ignored
     // outright: mergeColony takes id/partner/trades from the remote, so a
     // failed or garbage response would otherwise clear the colony link.
+    /** @param {Untrusted} remote @returns {void} */
     mergeColonySnapshot(remote) {
       if (!remote || typeof remote !== 'object' || Array.isArray(remote) || !isColonyId(remote.id)) return;
       const next = mergeColony(state.colony, remote, { knownItems: KNOWN_ACCESSORY_IDS });
@@ -2773,6 +2979,7 @@ export function createProgression(storage) {
 
     // ensureClanName(playerId): mint the name from the player's own id if none
     // is set. A no-op once a name exists.
+    /** @param {unknown} playerId @returns {void} */
     ensureClanName(playerId) {
       if (state.clan.name !== null) return;
       // clanTitleFor falls back to a default title for an unusable seed; here
@@ -2788,6 +2995,7 @@ export function createProgression(storage) {
     // the smaller of the two player ids (R23). Both devices call it on every
     // successful paired sync; the device whose own id is smaller adopts its
     // own name. Invalid names are ignored, and it is a no-op once adopted.
+    /** @param {string} name @returns {void} */
     adoptClanName(name) {
       const word = clanWordOfTitle(name);
       if (state.clan.adopted || word === null) return;
@@ -2801,7 +3009,8 @@ export function createProgression(storage) {
     // can't drop the id; an explicit null clears it, which is how a pull that
     // finds the owner unpaired us unlinks ({ id: null, partner: null }). The
     // cats and feeds are never touched.
-    setColonyLink({ id, partner } = {}) {
+    /** @param {ColonyLink} [link] @returns {void} */
+    setColonyLink({ id, partner } = /** @type {ColonyLink} */ ({})) {
       const c = state.colony;
       state.colony = sanitizeColony({ ...c,
         id: id === undefined ? c.id : id,
@@ -2828,6 +3037,7 @@ export function createProgression(storage) {
     // the partner has not fed any cat for SHY_PARTNER_DAYS) and that `me` has
     // fed is tamed by `me`, so no cat is ever stuck full. Saves only when
     // something settled.
+    /** @param {string} me @returns {string[]} */
     settleColonyTaming(me) {
       const r = settleTaming(state.colony, me, { members: api.colonyMembers(), now: Date.now() });
       if (r.settled.length > 0) state.colony = sanitizeColony(r.colony, { knownItems: KNOWN_ACCESSORY_IDS });
@@ -2848,6 +3058,7 @@ export function createProgression(storage) {
     // was written. TEST-ONLY: no src/ module calls it (src settles inside
     // mergeColonySnapshot and settleColonyTaming, per R12a′); the role tests
     // use it to settle from a hand-built colony.
+    /** @param {Colony} colony @returns {void} */
     settleClanRoles(colony) {
       if (settleRoles(colony)) save();
     },
@@ -2855,6 +3066,7 @@ export function createProgression(storage) {
     // dressColonyCat(name, item, me) → bool. Only the cat's FINDER may dress
     // it, and only with an accessory they own; null takes the accessory off.
     // The item stays in the wardrobe (dressing is showing, not giving away).
+    /** @param {string} name @param {string | null} item @param {string} me @returns {boolean} */
     dressColonyCat(name, item, me) {
       if (!isStrayName(name)) return false;
       const cat = state.colony.cats.find((c) => c.name === name);
@@ -2874,6 +3086,7 @@ export function createProgression(storage) {
     // slot holding it is cleared, and so is the `wear` of any colony cat I
     // found. The incoming item is added if it is a known accessory and not a prize. All of it
     // lands in one save(); with nothing to do there is no write.
+    /** @param {string} me @returns {Colony['trades']} */
     applyColonyTrades(me) {
       const done = new Set(state.colony.tradesApplied);
       const applied = [];
@@ -2913,6 +3126,7 @@ export function createProgression(storage) {
     // Each due milestone (colony.rewardsDue) is recorded in colony.rewarded
     // even when its item is null (all three already owned), so it never
     // fires again — the reward toast cannot repeat.
+    /** @returns {string[]} */
     grantColonyRewards() {
       const due = rewardsDue(state.colony, state.unlocked.accessories);
       if (due.length === 0) return [];
@@ -2936,6 +3150,7 @@ export function createProgression(storage) {
     // returns it as `seen`): record ONLY what the card displayed, merged into
     // what was already seen (the sanitizer dedupes and applies the caps), so
     // anything that arrived while the card sat open stays unread.
+    /** @param {unknown} ymd @param {ColonyShown} [shown] @returns {void} */
     markColonySeen(ymd, shown) {
       const c = state.colony;
       const okDay = (d) => typeof d === 'string' && YMD_PATTERN.test(d);
@@ -2972,6 +3187,7 @@ export function createProgression(storage) {
     //
     // Found outfits are the same: foundWear keeps every outfit either side
     // found, this device's first, and each is owned again.
+    /** @param {Untrusted} rawSaveObject @returns {boolean} */
     replaceFromPayload(rawSaveObject) {
       const localFound = state.foundWear;
       const localEvents = state.events;
@@ -3044,6 +3260,7 @@ export function createProgression(storage) {
     // uses. What was here is kept first as the 'merge' copy, once a day (the
     // first catch-up of a day keeps the save the day started with). Nothing is
     // applied over a newer version's save. Returns whether the save changed.
+    /** @param {Untrusted} merged @returns {boolean} */
     applyMerged(merged) {
       if (keepMain || !isPlainObject(merged)) return false;
       const before = readRaw(storage);
@@ -3072,6 +3289,7 @@ export function createProgression(storage) {
     // The backups that exist, for the Cloud save sheet: [{ kind, at, newer,
     // restorable, points, lifetimePoints }]. `at` is ms or null; the numbers
     // are null when the copy is not a save at all.
+    /** @returns {BackupInfo[]} */
     backupInfo() {
       const out = [];
       for (const kind of Object.keys(BACKUP_KEYS)) {
@@ -3091,6 +3309,7 @@ export function createProgression(storage) {
     // restore can be undone); if that copy cannot be kept, nothing changes.
     // A used copy is cleared; restoring 'restore' itself swaps the two.
     // Returns whether the save was replaced.
+    /** @param {string} kind @returns {boolean} */
     restoreBackup(kind) {
       if (!Object.hasOwn(BACKUP_KEYS, kind)) return false;
       const b = readBackup(storage, kind);
@@ -3129,12 +3348,14 @@ export function createProgression(storage) {
     },
     // True once after an Undo that changed this device's cat id or secret: the
     // page reads both at boot, so the caller reloads. Then false.
+    /** @returns {boolean} */
     takeKeyChanged() {
       const was = keyChanged;
       keyChanged = false;
       return was;
     },
     // The one-time gentle line after a retired cat was equipped, then null.
+    /** @returns {string | null} */
     takeFarewell() {
       const line = pendingFarewell;
       pendingFarewell = null;

@@ -47,6 +47,7 @@ export function wxCounts(k, reducedMotion) {
 }
 
 /** createFairWx({ scene, area, k, onEvent, weather, hub, mgr, calli, bulbs, glow, bits, fire }) -> { update(dt, T, me, lit, dim) } (the pools: { pos, col, siz, at } each) */
+/** @param {any} opts */
 export function createFairWx({ scene, area, k = 1, onEvent = () => {}, weather = null, ground = FLAT_GROUND, hub, mgr, calli, bulbs, glow, bits, fire }) {
   const lite = k < 0.5; let base = -1; let walkT = 0; let rl = 0; let rw = 0; let cw = 0; let applied = -1;
   let lastThunder = -1; let nextDrum = 0; let gustN = -1; let lastK = -1; let wet = null; let rainbow = null;

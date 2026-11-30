@@ -34,7 +34,7 @@ export function seasonOf(date) {
 }
 export const weightsOf = (name) => SEASONS.map((s) => (s === name ? 1 : 0));
 // The season the walk shows: a named one (the picture page, a test) or the date's own.
-export function seasonWeights({ season = null, now = null } = {}) {
+export function seasonWeights({ season = null, now = null } = /** @type {any} */ ({})) {
   if (season && SEASONS.includes(season)) return weightsOf(season);
   return seasonOf(now ?? new Date());
 }

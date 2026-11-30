@@ -48,7 +48,7 @@ function kit() {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
   return {
     parts,
-    add(geo, color, x, y, z, { yaw = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0 } = {}) {
+    add(geo, color, x, y, z, /** @type {{ yaw?: number, sx?: number, sy?: number, sz?: number, rx?: number, rz?: number }} */ { yaw = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0 } = {}) {
       e.set(rx, yaw, rz, 'YXZ');
       q.setFromEuler(e);
       s.set(sx, sy, sz);

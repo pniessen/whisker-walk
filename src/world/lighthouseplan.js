@@ -178,7 +178,7 @@ export const GARDEN_WALLS = Object.freeze([
   { x0: -32.6, z0: -2.2, x1: -29, z1: -2.2 },
   { x0: -37, z0: -2.2, x1: -37, z1: 3.6 },
   { x0: -29, z0: -2.2, x1: -29, z1: 3.6 },
-].map(Object.freeze));
+].map((o) => Object.freeze(o)));
 const wallCircles = (s, r = 0.4, gap = 0.8) => {
   const len = Math.hypot(s.x1 - s.x0, s.z1 - s.z0);
   const n = Math.max(1, Math.ceil(len / gap));
@@ -236,7 +236,7 @@ export const LIGHTHOUSE_COLLECTIBLES = Object.freeze([
   { id: 'light-3', x: -4.2, z: -10, label: 'a little starfish' },
   { id: 'light-4', x: -27.5, z: -2, label: 'a pearly button' },
   { id: 'light-5', x: -14, z: 21, label: 'a bobbing cork float' },
-].map(Object.freeze));
+].map((o) => Object.freeze(o)));
 
 // The five special places (the gallery is the top of the stair; Gull Rock is Long Leap's, a bonus). The
 // ids are load-bearing once shipped (state.gifts stores them).
@@ -246,7 +246,7 @@ export const LIGHTHOUSE_SCENICS = Object.freeze([
   { id: 'lighthouse-cottage', x: -27.6, z: -7, label: 'the keeper’s porch' },
   { id: 'lighthouse-gallery', ...onTower(201, 3.6), label: 'the lighthouse balcony' },
   { id: 'lighthouse-gullrock', x: -45.2, z: -30, label: 'Gull Rock' },
-].map(Object.freeze));
+].map((o) => Object.freeze(o)));
 
 // Things to knock over: two crab pots, a bucket, a lobster crate, a bin, and the lamp lever in the lamp
 // room (its tip lights the lamp: world/lighthouselife.js; a partner's tip, by id, does the same). `look`
@@ -260,11 +260,11 @@ export const LIGHTHOUSE_TIPPABLES = Object.freeze([
   { x: LEVER.x, z: LEVER.z, kind: 'lever', look: 'lever' },
   // the fog bell's rope (its tip rings the bell: world/lighthouselife.js)
   { x: BELL.x + 1.0, z: BELL.z, kind: 'bell', look: 'bellrope' },
-].map(Object.freeze));
+].map((o) => Object.freeze(o)));
 // The lever is the one tippable the life reads: its entry in the walk's list is the one of this kind.
 export const LEVER_KIND = 'lever';
 export const BELL_KIND = 'bell';
-export const LIGHTHOUSE_BOXES = Object.freeze([{ x: 18, z: 38 }, { x: -20, z: 10 }].map(Object.freeze));
+export const LIGHTHOUSE_BOXES = Object.freeze([{ x: 18, z: 38 }, { x: -20, z: 10 }].map((o) => Object.freeze(o)));
 
 export const LIGHTHOUSE_NAME = 'Lighthouse Point';
 
@@ -319,13 +319,13 @@ export const LIGHTHOUSE_CRITTERS = Object.freeze([
   { type: 'seagull', x: 24, z: 34 }, { type: 'seagull', x: 30, z: 6 },
   { type: 'crab', x: 10.4, z: 17.6 }, { type: 'crab', x: 25.5, z: 19.5 }, { type: 'crab', x: 19, z: 27.2 }, { type: 'crab', x: 31.8, z: 13.5 },
   { type: 'crab', x: -4, z: -14 },
-].map(Object.freeze));
+].map((o) => Object.freeze(o)));
 // Two moments (the Seaside's kind): a crab scuttles out of a rock pool, a gull steals a chip. Their words are
 // `lighthouse.moment.*` (src/world/lighthousewords.js), put in by world/lighthouse.js.
 export const LIGHTHOUSE_MOMENTS = Object.freeze([
   { id: 'crab-pool', type: 'crab', x: 16, z: 18, from: { x: 19, z: 27.2 } },
   { id: 'gull-chip', type: 'seagull', x: 20, z: 30, from: { x: 24, z: 34 } },
-].map(Object.freeze));
+].map((o) => Object.freeze(o)));
 
 // The tippables gain the bell's rope (drawn by tippableLook('bellrope')): the lever and this are the two that
 // the place's life reads.

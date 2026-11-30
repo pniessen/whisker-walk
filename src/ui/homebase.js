@@ -53,6 +53,7 @@ import { createHomeParty, birthdayPartyOn, partyBannerText, partyCatName, presen
 import { BIRTHDAY_EVENT, localDay } from '../giftevents.js';
 import { birthdayDue } from '../birthday.js';
 import { activeHolidays } from '../holidays.js';
+import './placecard.js'; // installs the document-wide broken-picture fallback (data-remove-on-error); no inline onerror under the CSP
 
 const LEVEL_ICON = { best: '💕', friend: '♥', met: '♡' };
 
@@ -171,7 +172,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // She was sent to the name box with no friend name: Play together says
   // why above it until she has one. 'walk' (Host, Join, a nearby Join) or
   // 'colony' (the Colony sheet's button); false when she just opened it.
-  let nameNeeded = false;
+  let nameNeeded = /** @type {any} */ (false);
   // Play together's two view flags (menu review #8), both back to false when
   // the sheet closes: Join a room was tapped, so the room-code box shows under
   // the two choices; the ✏️ on her saved friend name was tapped, so the name
@@ -1129,7 +1130,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     ok.type = 'button';
     ok.className = 'colony-news-btn';
     ok.textContent = typeof opts.ok === 'string' && opts.ok ? opts.ok : 'OK';
-    ok.addEventListener('click', closeNotice);
+    ok.addEventListener('click', /** @type {any} */ (closeNotice));
     noticeEl.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closeNotice();
     });
@@ -1475,6 +1476,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // A milestone shows the celebration and returns true; onClosed(reason) runs
   // once when it closes ('done', or 'walk' when a walk started over it).
   // Otherwise the welcome line shows, it returns false, and onClosed is not called.
+  /** @param {any} result @param {{ onClosed?: any }} [opts] */
   function showVisit(result, { onClosed } = {}) {
     greeted = true;
     // The birthday: confetti on every open while it is on, and the song armed.
@@ -1969,7 +1971,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
         <div class="hb-sheet-head"><button id="hb-back" class="hb-back">${back}</button>${home}</div>
         ${renderSheetBody(openSheet, s, colonyStatus, roomState)}
         ${dock === 'none' ? '' : `<footer class="hb-sheet-dock">
-          <div class="where"><img src="${escapeHtml(PLACE_PICTURE(areaId))}" alt="" onerror="this.remove()">Going to <b>${escapeHtml(placeName(areaId, s.edition, CATALOG))}</b></div>
+          <div class="where"><img src="${escapeHtml(PLACE_PICTURE(areaId))}" alt="" data-remove-on-error>Going to <b>${escapeHtml(placeName(areaId, s.edition, CATALOG))}</b></div>
           ${dock === 'full' ? startRowHtml(roomState) : `<div class="dr-start-row">${renderStartButtonHtml(roomState, { as: startAs(), gettingReady })}</div>`}
         </footer>`}
       </div>`;
@@ -2785,7 +2787,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   });
 
   root.addEventListener('focusout', (e) => { dressing?.onFocusOut?.(e, render); });
-
+  root.addEventListener('toggle', (e) => { const d = /** @type {HTMLDetailsElement} */ (e.target); if (d.id === 'hb-usage' && d.open) import('../jobs/logview.js').then((m) => m.showJobLog(d.querySelector('#hb-joblog'))).catch(() => {}); }, true); // the job log, grown-ups only
   // Enter starts the walk from home (Launch A), when nothing else would take
   // it: no sheet, no card over home, not the builder, and no control has
   // focus (a focused button's own Enter is its own, a field's is typing).

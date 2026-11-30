@@ -186,7 +186,7 @@ function buildHedge(group, half, end, id) {
 // cat did), but it then comes to rest instead of swaying for good: the same
 // rule wind.js applies to the foliage.
 // Gorge part 1: each gate or hedge gap stands on `ground` (FLAT_GROUND: y 0).
-export function createPushThroughs(scene, flaps, { reducedMotion = false, ground = FLAT_GROUND } = {}) {
+export function createPushThroughs(scene, flaps, { reducedMotion = false, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
   const items = [];
   const rigs = new Map(); // entry → its geometry and its pieces, kept off the public shape
   const colliders = [];

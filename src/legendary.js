@@ -89,7 +89,7 @@ export function legendaryOdds(found) {
 // colony). My own greets play no part, so "a found cat always comes back" is
 // a solo-walk promise (a sister who met it but has not fed it sees it again
 // on her own walks). Solo walks keep the rule above exactly.
-export function legendaryFor(state, areaId, u, { shared = false } = {}) {
+export function legendaryFor(state, areaId, u, /** @type {{ shared?: boolean }} */ { shared = false } = {}) {
   if (typeof areaId !== 'string' || !Object.hasOwn(LEGENDARY_BY_AREA, areaId)) return null;
   if (!Number.isFinite(u)) return null;
   const name = LEGENDARY_BY_AREA[areaId];

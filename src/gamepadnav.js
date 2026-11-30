@@ -139,6 +139,7 @@ function keyOf(el) {
 const rectOf = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
 const middle = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 
+/** @param {any} opts */
 export function createNav({ doc, back, onActive, now = () => globalThis.performance?.now?.() ?? Date.now() }) {
   let cache = null; // { layer, list }
   let last = null; // centre of the last focused element

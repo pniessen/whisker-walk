@@ -15,7 +15,7 @@
 
 const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
-export function findPath(walkable, bounds, from, to, { cell = 1, canStep = null, maxCells = 40000, memo = null } = {}) {
+export function findPath(walkable, bounds, from, to, { cell = 1, canStep = null, maxCells = 40000, memo = null } = /** @type {any} */ ({})) {
   if (!bounds || !from || !to || typeof walkable !== 'function') return null;
   const w = Math.max(1, Math.floor((bounds.maxX - bounds.minX) / cell) + 1);
   const h = Math.max(1, Math.floor((bounds.maxZ - bounds.minZ) / cell) + 1);

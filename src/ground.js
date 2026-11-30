@@ -138,7 +138,7 @@ function cellOf(grid, x, z) {
 
 // `options.index: false` turns the bucket grid off (for the test that proves
 // it changes no answer).
-export function createGround({ base = 0, strips = [], discs = [], ceilings = [] } = {}, { index = true } = {}) {
+export function createGround({ base = 0, strips = [], discs = [], ceilings = [] } = {}, /** @type {{ index?: boolean }} */ { index = true } = {}) {
   const S = strips.map(prep);
   const D = discs.map((d) => ({ x: d.x, z: d.z, r2: d.r * d.r, y: d.y }));
   const C = ceilings.map(prep);
@@ -275,7 +275,7 @@ export function groundOf(areaData) {
 // Adds the ground under a placed prop's origin to its position.y. With
 // children: true each direct child of a group at the origin is seated instead
 // (addCamp builds such groups).
-export function seatOnGround(obj, ground, { children = false } = {}) {
+export function seatOnGround(obj, ground, /** @type {{ children?: boolean }} */ { children = false } = {}) {
   if (ground.flat) return obj;
   if (children) {
     for (let i = 0; i < obj.children.length; i++) {

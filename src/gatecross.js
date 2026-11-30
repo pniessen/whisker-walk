@@ -15,6 +15,19 @@ import { phrase } from './clanphrases.js';
 import { endById, liveEndsFor, arrivalFor, inwardOf, INWARD_YAW } from './gateways.js';
 import { postById, postArrival, postsFor, POST_ARRIVE_AT } from './borderposts.js';
 
+/** @typedef {import('./types/net.js').GateStatus} GateStatus */
+/** @typedef {import('./types/net.js').GateEnd} GateEnd */
+/** @typedef {import('./types/net.js').GatePrompt} GatePrompt */
+/** @typedef {import('./types/net.js').GatePromptOptions} GatePromptOptions */
+/** @typedef {import('./types/net.js').GateOffer} GateOffer */
+/** @typedef {import('./types/net.js').WalkOnMove} WalkOnMove */
+/** @typedef {import('./types/net.js').WalkRoomContext} WalkRoomContext */
+/** @typedef {import('./types/net.js').ViaPlan} ViaPlan */
+/** @typedef {import('./types/net.js').WalkOnDecision} WalkOnDecision */
+/** @typedef {import('./types/net.js').WalkOnAskReply} WalkOnAskReply */
+/** @typedef {import('./types/net.js').WalkOnHaveVerdict} WalkOnHaveVerdict */
+/** @typedef {import('./types/net.js').TeleportLookup} TeleportLookup */
+
 export const GATE_MOMENT_MS = 1200;
 // What a build that can walk on through a gate says about itself: 1 = the map's gates and posts, 2 = also a teleport
 // gate's id (src/teleport.js). A room with any member below 2 does not walk on through a teleport gate (it ends the
@@ -27,6 +40,12 @@ const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
 // { kind: 'go' | 'buy' | 'short' | 'shut', to, name, price, need, line } for
 // one gate end. A gate only offers what the save's offer says (areaoffer.js).
+/**
+ * @param {GateEnd | null | undefined} end
+ * @param {any} state
+ * @param {any} catalog
+ * @returns {GateStatus}
+ */
 export function gateStatus(end, state, catalog) {
   const to = end && typeof end.to === 'string' ? end.to : '';
   const edition = isObj(state) ? state.edition : undefined;
@@ -47,7 +66,12 @@ export function gateStatus(end, state, catalog) {
 }
 
 // The prompt a gate shows. Only a solo cat or a room's host can choose.
-export function gatePrompt(status, { inRoom = false, isHost = false } = {}) {
+/**
+ * @param {GateStatus} status
+ * @param {GatePromptOptions} [opts]
+ * @returns {GatePrompt}
+ */
+export function gatePrompt(status, { inRoom = false, isHost = false } = /** @type {GatePromptOptions} */ ({})) {
   const guest = inRoom && !isHost;
   if (status.kind === 'go') {
     if (guest) return { text: phrase('gate.thisWay', status.name), kind: 'gate-info' };
@@ -62,6 +86,7 @@ export function gatePrompt(status, { inRoom = false, isHost = false } = {}) {
 }
 
 // The crossing card; the buttons are the post card's, so one wiring serves both.
+/** @param {{ name: string, extras?: string[] }} card */
 export function gateCardHtml({ name, extras = [] }) {
   const lines = (Array.isArray(extras) ? extras : []).map((e) => `<p>${escapeHtml(e)}</p>`).join('');
   return `<div class="pause-card cross-card">
@@ -76,11 +101,13 @@ export function gateCardHtml({ name, extras = [] }) {
 // The usual "Get it?" card for a place. The shared card (spendAsk) keeps a
 // name as given, as the map's own card does ("Open The Old Docks"); the
 // gate's card lowers "The" mid-sentence, as every other gate line does.
+/** @param {GateOffer} offer */
 export function gateBuyHtml({ name, price, points }) {
   return `<div class="pause-card cross-card gate-buy">${confirmCardHtml(spendAsk({ kind: 'place', name: lower(name), price, points }))}</div>`;
 }
 
 // The short "Off to the Farm!" screen between two places.
+/** @param {{ name: string, ledBy?: string | null }} moment */
 export function gateMomentHtml({ name, ledBy = null }) {
   const lead = ledBy ? `<p>${escapeHtml(phrase('cross.leading', ledBy, lower(name)))}</p>` : '';
   return `<div class="pause-card cross-card gate-moment"><h1>${escapeHtml(phrase('gate.off', lower(name)))}</h1>${lead}</div>`;
@@ -89,7 +116,14 @@ export function gateMomentHtml({ name, ledBy = null }) {
 // How a walk-on lands on this save: 'set' (an owned place she may walk),
 // 'take' (a free open place, a solo cat only), else 'override' (walk it this
 // once without owning it, as room starts do).
-export function walkOnMove(state, catalog, to, { guest = false } = {}) {
+/**
+ * @param {any} state
+ * @param {any} catalog
+ * @param {string} to
+ * @param {{ guest?: boolean }} [opts]
+ * @returns {WalkOnMove}
+ */
+export function walkOnMove(state, catalog, to, { guest = false } = /** @type {{ guest?: boolean }} */ ({})) {
   const ps = placeState(state, catalog, to);
   if (ps.owned) return 'set';
   if (!guest && !ps.owned && !ps.locked && ps.price === 0) return 'take';
@@ -98,7 +132,14 @@ export function walkOnMove(state, catalog, to, { guest = false } = {}) {
 
 // Makes the place hers when it may be: sets an owned one, takes a free one,
 // and never buys a priced one. Returns 'set' | 'take', or false.
-export function pickOnCrossing(progression, catalog, to, { guest = false } = {}) {
+/**
+ * @param {any} progression
+ * @param {any} catalog
+ * @param {string} to
+ * @param {{ guest?: boolean }} [opts]
+ * @returns {'set' | 'take' | false}
+ */
+export function pickOnCrossing(progression, catalog, to, { guest = false } = /** @type {{ guest?: boolean }} */ ({})) {
   const move = walkOnMove(progression.state, catalog, to, { guest });
   if (move === 'override') return false;
   if (move === 'take' && !progression.buy('areas', to)) return false;
@@ -107,6 +148,11 @@ export function pickOnCrossing(progression, catalog, to, { guest = false } = {})
 }
 
 // One seed for the next room walk, the same on every device, drawing nothing.
+/**
+ * @param {number} roomSeed
+ * @param {string} via
+ * @returns {number}
+ */
 export function nextRoomSeed(roomSeed, via) {
   return seedFromCode(`${roomSeed >>> 0}>${via}`) >>> 0;
 }
@@ -116,6 +162,11 @@ export function nextRoomSeed(roomSeed, via) {
 // inside the post the place beyond has back (POST_ARRIVE), facing in (or at
 // that post's POST_ARRIVE_AT spot), or at its spawn (`arrive` null) when it
 // has none.
+/**
+ * @param {string} via
+ * @param {any} [table]
+ * @returns {ViaPlan | null}
+ */
 export function viaPlan(via, table) {
   const hit = endById(via, table);
   if (!hit) return postPlan(via);
@@ -170,7 +221,12 @@ function liveEnd(areaId, via, catalog, tele = null) {
 // A guest follows a walk-on only when it is well formed, for this walk's
 // area, through one of its live gates or posts, from the room's host, with the seed
 // every device derives.
-export function decideWalkOn(ev, { areaId, selfId, remoteIds, catalog, roomSeed, tele } = {}) {
+/**
+ * @param {import('./types/net.js').EventMsg | null | undefined} ev
+ * @param {WalkRoomContext} [ctx]
+ * @returns {WalkOnDecision | null}
+ */
+export function decideWalkOn(ev, { areaId, selfId, remoteIds, catalog, roomSeed, tele } = /** @type {WalkRoomContext} */ ({})) {
   if (!isObj(ev) || ev.v !== 1 || ev.type !== 'walk-on' || ev.from !== areaId) return null;
   if (typeof ev.via !== 'string' || typeof ev.seed !== 'number') return null;
   const end = liveEnd(areaId, ev.via, catalog, tele);
@@ -189,7 +245,12 @@ const MAX_VIA = 64;
 // not have (a newer build's gate), or about one to a place it has no row
 // for, gets { via, to: null }: the guest says no at once, so the host need
 // not wait. A way this build has, but of another place, is stale: null.
-export function decideWalkOnAsk(ev, { areaId, selfId, remoteIds, catalog, tele } = {}) {
+/**
+ * @param {import('./types/net.js').EventMsg | null | undefined} ev
+ * @param {WalkRoomContext} [ctx]
+ * @returns {WalkOnAskReply | null}
+ */
+export function decideWalkOnAsk(ev, { areaId, selfId, remoteIds, catalog, tele } = /** @type {WalkRoomContext} */ ({})) {
   if (!isObj(ev) || ev.v !== 1 || ev.type !== 'walk-on-ask' || ev.from !== areaId) return null;
   if (typeof ev.via !== 'string' || ev.via.length === 0 || ev.via.length > MAX_VIA) return null;
   if (!fromHost(ev.id, selfId, remoteIds)) return null;
@@ -209,7 +270,12 @@ export function decideWalkOnAsk(ev, { areaId, selfId, remoteIds, catalog, tele }
 // friend still in the room has said it can; else { kind: 'wait', waiting }
 // (the friends not yet heard from). Only answers for this place's live gate or post
 // `via`, from a remote in the room, to the room's host, count.
-export function decideWalkOnHave(haves, { areaId, via, selfId, remoteIds, catalog, ready = false, tele } = {}) {
+/**
+ * @param {import('./types/net.js').EventMsg[]} haves
+ * @param {WalkRoomContext & { via?: string, ready?: boolean }} [ctx]
+ * @returns {WalkOnHaveVerdict}
+ */
+export function decideWalkOnHave(haves, { areaId, via, selfId, remoteIds, catalog, ready = false, tele } = /** @type {WalkRoomContext & { via?: string, ready?: boolean }} */ ({})) {
   const remotes = Array.isArray(remoteIds) ? remoteIds : [];
   const counts = !!liveEnd(areaId, via, catalog, tele) && isHostOf(selfId, remotes);
   const yes = new Set();
@@ -226,7 +292,12 @@ export function decideWalkOnHave(haves, { areaId, via, selfId, remoteIds, catalo
 // Ruling R15: a guest who said it has the place follows the host on when,
 // both walk-on copies lost, the host's own state shows it already there: a
 // state from `hostId`, still the room's host, tagged with the place `to`.
-export function decideHostThere(state, { hostId, to, selfId, remoteIds } = {}) {
+/**
+ * @param {{ id?: string | number, area?: string } | null | undefined} state
+ * @param {{ hostId?: string | number, to?: string, selfId?: string | number, remoteIds?: Array<string | number> }} [ctx]
+ * @returns {{ to: string } | null}
+ */
+export function decideHostThere(state, { hostId, to, selfId, remoteIds } = /** @type {{ hostId?: string | number, to?: string, selfId?: string | number, remoteIds?: Array<string | number> }} */ ({})) {
   if (!isObj(state) || state.id !== hostId || typeof to !== 'string' || state.area !== to) return null;
   if (!fromHost(hostId, selfId, remoteIds)) return null;
   return { to };
@@ -235,7 +306,12 @@ export function decideHostThere(state, { hostId, to, selfId, remoteIds } = {}) {
 // A room with a member on an older build crosses at a gate as at a border
 // post (the walk ends): a guest on this build follows that border-cross when
 // it names a place one of this walk's live gates leads to, from the host.
-export function decideGateCross(ev, { areaId, selfId, remoteIds, catalog, tele } = {}) {
+/**
+ * @param {import('./types/net.js').EventMsg | null | undefined} ev
+ * @param {WalkRoomContext} [ctx]
+ * @returns {{ to: string } | null}
+ */
+export function decideGateCross(ev, { areaId, selfId, remoteIds, catalog, tele } = /** @type {WalkRoomContext} */ ({})) {
   if (!isObj(ev) || ev.type !== 'border-cross' || ev.from !== areaId || typeof ev.to !== 'string') return null;
   if (!liveEndsFor(areaId, catalog).some((e) => e.to === ev.to) && !(tele && tele.ends(areaId).some((e) => e.to === ev.to))) return null;
   if (!fromHost(ev.id, selfId, remoteIds)) return null;
@@ -244,12 +320,22 @@ export function decideGateCross(ev, { areaId, selfId, remoteIds, catalog, tele }
 
 // A room walks on together only when every member says it can: `need` is the version a way wants (WALK_ON_MAP for
 // the map's gates and posts, WALK_ON for a teleport gate).
+/**
+ * @param {import('./types/net.js').PresenceProfile[]} roster
+ * @param {number} [need]
+ * @returns {boolean}
+ */
 export function roomWalksOn(roster, need = WALK_ON_MAP) {
   return Array.isArray(roster) && roster.length > 0 && roster.every((m) => isObj(m) && typeof m.walkOn === 'number' && m.walkOn >= need);
 }
 
 // A state from a cat in another place is not drawn here. An older build sends
 // no area and always passes.
+/**
+ * @param {{ area?: string } | null | undefined} state
+ * @param {string} areaId
+ * @returns {boolean}
+ */
 export function stateIsHere(state, areaId) {
   return !(isObj(state) && typeof state.area === 'string' && state.area !== areaId);
 }

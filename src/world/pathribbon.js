@@ -149,7 +149,7 @@ function flatten(groups) {
 
 // Each segment's two ends, classed 'joined' | 'edge' | 'free' (see
 // trailSegments). Returned as [[kindOfEnd1, kindOfEnd2], ...] in input order.
-export function endKinds(groups, { edge = 50 } = {}) {
+export function endKinds(groups, /** @type {{ edge?: number }} */ { edge = 50 } = {}) {
   const all = flatten(groups);
   const kindOf = (i, x, z) => {
     for (let j = 0; j < all.length; j++) {
@@ -403,7 +403,7 @@ export const quadRadius = (h, look = TRAIL_LOOK) => h + maxWobble(h, look) + loo
 // One quad (two triangles, non-indexed) per segment, in world coordinates at
 // y = 0.01 (the mesh stays at the identity transform). uv = world (x, z) over
 // the surface's tile size, so the map tiles continuously across every quad.
-export function trailGeometry(segs, { surface, look } = {}) {
+export function trailGeometry(segs, { surface, look } = /** @type {any} */ ({})) {
   const tile = tileMetres(surface) ?? 1;
   const n = segs.length;
   const pos = new Float32Array(n * 18);
@@ -635,7 +635,7 @@ export function trailMaterial(color, surface, segs, look = TRAIL_LOOK) {
 // `style.look` (a TRAIL_LOOKS key, default 'trail') picks the trail's look;
 // it lands in mesh.userData.trailLook. `extend` (default EDGE_EXTEND) is how
 // far a map-edge end runs on.
-export function addTrails(scene, groups, style = {}, key = 'trail', { edge, decks, waters, extend } = {}) {
+export function addTrails(scene, groups, style = {}, key = 'trail', { edge, decks, waters, extend } = /** @type {any} */ ({})) {
   const { look: lookKey = 'trail', ...pathStyle } = style;
   for (const g of groups) {
     for (const s of g.segs) scene.add(path(...s, g.w, { ...pathStyle, footprint: true }));

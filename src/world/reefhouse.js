@@ -122,9 +122,10 @@ function makeShoal(mat, n) {
 }
 
 // createHousewarming(ctx) -> { update, start, credit, paradeOn, state, dispose }
-// ctx: { scene, marlo (world/reefmarlo.js's), progression, log, audio, tier, reducedMotion, send (optional: tells the room a parade began) }
+// ctx: { scene, marlo (world/reefmarlo.js's), progression, log, audio, tier, reducedMotion, send (optional: tells the room a parade began), jobHooks (a place job's: see reefstorylife.js) }
 export function createHousewarming(ctx) {
   const { scene, marlo, reducedMotion = false } = ctx;
+  const jobLights = ctx.jobHooks?.lanterns ?? null; // a place job's own say on which lantern corals are lit (0..1; null: the story's)
   const progression = ctx.progression ?? null;
   const audio = ctx.audio ?? null;
   const log = ctx.log ?? null;
@@ -200,11 +201,11 @@ export function createHousewarming(ctx) {
     } else say('reef-lantern-lit', phrase('reef.lantern.lit'));
   }
   // start the parade (T0 = now); `elapsed` (a partner's start, some seconds ago on their clock) joins one already going
-  function start({ own = true, elapsed = 0 } = {}) {
+  function start(/** @type {{ own?: boolean, elapsed?: number, rate?: number }} */ { own = true, elapsed = 0, rate = 1 } = {}) {
     if (disposed || par) return false;
     const e = Number.isFinite(elapsed) ? Math.min(Math.max(0, elapsed), PARADE.secs) : 0;
-    par = { t0: clock - e, paid: false };
-    if (e < 3) say('reef-parade-start', phrase('reef.parade.start'));
+    par = { t0: clock - e, paid: false, rate: Number.isFinite(rate) && rate > 0 ? Math.min(rate, 4) : 1 }; // (a place job plays it faster: its finish is short)
+    if (e < 3 && rate === 1) say('reef-parade-start', phrase('reef.parade.start'));
     if (own) ctx.send?.({ kind: 'parade', elapsed: 0 });
     return true;
   }
@@ -217,7 +218,8 @@ export function createHousewarming(ctx) {
     for (let i = 0; i < orbs.length; i++) {
       const o = orbs[i];
       const lit = litNow();
-      const on = r.step >= M.STEP.lit || i < lit ? 1 : 0;
+      const jl = jobLights?.[i];
+      const on = jl === null || jl === undefined ? (r.step >= M.STEP.lit || i < lit ? 1 : 0) : jl;
       const target = Math.max(on, g.glow);
       o.level += (target - o.level) * Math.min(1, (reducedMotion ? 1 : 0.12));
       const next = r.step === M.STEP.tried && i === lit && !on;
@@ -303,7 +305,7 @@ export function createHousewarming(ctx) {
       }
       let k = -1;
       if (par) {
-        k = clock - par.t0;
+        k = (clock - par.t0) * par.rate;
         if (k >= PARADE.payAt) pay();
         if (k > PARADE.secs) { par = null; k = -1; }
       }

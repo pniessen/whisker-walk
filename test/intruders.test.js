@@ -1,5 +1,4 @@
 import { describe, test, expect, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import {
   intruderAt, visitAt, routePoint, routeLength, INTRUDER_ROUTES,
   INTRUDER_PERIOD, ENTER_AT, INTRUDER_SPEED, ROUTE_MAX, FLEE_SPEED, CATCH_UP_SPEED,
@@ -10,6 +9,7 @@ import * as THREE from 'three';
 import { animateCat } from '../src/cat/animator.js';
 import { HOMES } from '../src/clanhomes.js';
 import { RAIDER_SLOTS, clanCast, CLAN_COATS } from '../src/clancast.js';
+import { readSource } from './helpers/readsrc.js';
 
 // The animator, spied on so a test can read the pose the intruder was given.
 vi.mock('../src/cat/animator.js', async (orig) => {
@@ -154,7 +154,7 @@ test('bad clocks give no intruder and never throw', () => {
 });
 
 test('intruders.js stays free of anything that stores progress', () => {
-  const src = readFileSync(new URL('../src/intruders.js', import.meta.url), 'utf8');
+  const src = readSource('src/intruders.js');
   const specs = [
     ...[...src.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]),
     ...[...src.matchAll(/^\s*import\s+'([^']+)'/gm)].map((m) => m[1]),
@@ -839,7 +839,7 @@ describe('the intruder in my fight (Task 6)', () => {
 // visitor's one staging object (and facing point) instead of a new one.
 describe('intruders.stage allocates nothing per call', () => {
   test('fills cur.stage and cur.face in place once they exist', () => {
-    const src = readFileSync(new URL('../src/intruders.js', import.meta.url), 'utf8');
+    const src = readSource('src/intruders.js');
     const start = src.indexOf('    stage(visit, st) {');
     expect(start).toBeGreaterThan(-1);
     const body = src.slice(start, src.indexOf('\n    },', start));

@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { sanitizeSave, CATALOG } from '../src/progression.js';
 import { mergeSaves, useSaveTools } from '../src/catmerge.js';
+import { mergeJobs } from '../src/jobs/jobsave.js';
 import { mergeColony } from '../src/colony.js';
 import { mergeUsage } from '../src/usage.js';
 import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
@@ -11,8 +12,9 @@ import { OUTFIT_IDS, sameWear } from '../src/outfits.js';
 import { CRYSTAL_DEEP_PAGES, WING_LIVE, wingPageShown, CRYSTAL_PAGE_WORDS } from '../src/crystalpages.js';
 import { crystalDeepOn, setCrystalDeep } from '../src/crystalflag.js';
 import { AWARDS } from '../src/discoveries.js';
+import { readSource } from './helpers/readsrc.js';
 
-useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear });
+useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 const fresh = (o = {}) => sanitizeSave({ version: 4, ...o });
 
 describe('crystal deep: the save keys', () => {
@@ -84,7 +86,7 @@ describe('crystal deep: pages, flag and the empty stage', () => {
     await S.loadCrystalStages();
     expect(Object.isFrozen(S.ST.deep)).toBe(true); expect([S.ST.deep.promptAt({ x: 0, z: 0 }), S.ST.deep.interact(), S.ST.deep.credit({ kind: 'wd-found' })]).toEqual([null, null, null]); // (C4: the slot answers, and with no walk made it is quiet)
     expect(S.CRYSTAL_STAGE_MODULES).toContain('src/world/crystalstagedeep.js');
-    const code = readFileSync(new URL('../src/world/crystalstagedeep.js', import.meta.url), 'utf8');
+    const code = readSource('src/world/crystalstagedeep.js');
     expect(code).toMatch(/crystalDeepOn/); // behind the flag
   });
   it('an empty slot answers null to the arbiter shape', () => {
@@ -93,7 +95,7 @@ describe('crystal deep: pages, flag and the empty stage', () => {
     expect([s.promptAt({}), s.interact()]).toEqual([null, null]);
   });
   it('crystal.js routes wd- events to the slot before Lumi', () => {
-    const code = readFileSync(new URL('../src/world/crystal.js', import.meta.url), 'utf8');
+    const code = readSource('src/world/crystal.js');
     expect(code.indexOf("startsWith('wd-')")).toBeGreaterThan(code.indexOf("startsWith('wc-')"));
     expect(code.indexOf("startsWith('wd-')")).toBeLessThan(code.indexOf('return lumi.credit(ev)'));
   });

@@ -321,7 +321,7 @@ describe('dressing-room renderer', () => {
     expect(count(html, /data-dr-sheet=/g)).toBe(1);
   });
   it('place pictures fall back to a gradient when the image fails', () => {
-    expect(render()).toContain(`onerror="this.style.display='none'"`);
+    expect(render()).toContain('data-hide-on-error'); // a delegated listener hides the picture (placecard.js watchBrokenPictures); no inline onerror, the CSP forbids it
   });
   it('thumbs are optional and used when given', () => {
     expect(render()).not.toContain('<img src="data:');

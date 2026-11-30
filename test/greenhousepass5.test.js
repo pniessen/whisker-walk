@@ -1,8 +1,8 @@
 // Greenhouse beauty pass 5: living creatures, the day's rhythm, the arrival. One pooled Points; no new mesh, triangle or caster.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const C = await import('../src/world/greenhousecreatures.js');
@@ -76,7 +76,7 @@ describe('creatures', () => {
     expect(mk({ lite: true }).c.points.geometry.attributes.position.count).toBeLessThan(mk().c.points.geometry.attributes.position.count);
   });
   it('uses no banned randomness or clock', () => {
-    const src = readFileSync(new URL('../src/world/greenhousecreatures.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/greenhousecreatures.js');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
   });
 });
