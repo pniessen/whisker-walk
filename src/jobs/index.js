@@ -25,10 +25,13 @@ export function devRecipe(search) {
 }
 
 // Which job this walk gets (or null): the pick for a place, filtered by what each recipe needs. `can(need)` says whether a need ('grow', ...) is met.
-export function planJob(areaId, { roomSeed, visits, last, can = () => true, search = globalThis.location?.search } = {}) {
+export function planJob(areaId, { roomSeed, visits, last, resumeId, can = () => true, search = globalThis.location?.search } = {}) {
   const dev = devRecipe(search);
   if (dev) return dev;
-  const r = pickJob(RECIPES_BY_PLACE[areaId], { roomSeed, visits, last, can: (j) => (j.needs ?? []).every((n) => can(n)) });
+  const ok = (j) => (j.needs ?? []).every((n) => can(n));
+  // A walk picked up again (resumeId: the saved job's id) is dealt THAT recipe, finished or not, so a finished job is not followed by a second, unpaid one.
+  const again = resumeId ? (RECIPES_BY_PLACE[areaId] ?? []).find((j) => j.id === resumeId && ok(j)) : null;
+  const r = again ?? pickJob(RECIPES_BY_PLACE[areaId], { roomSeed, visits, last, can: ok });
   // A seeded recipe plays differently each solo walk: live.js seeds resolve() with the walk count, carried here (the start-up walk code is not touched).
   return r && typeof r.resolve === 'function' && (roomSeed === undefined || roomSeed === null) ? { ...r, visits } : r;
 }

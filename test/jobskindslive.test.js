@@ -149,6 +149,17 @@ describe('each kind completes with scripted facts', () => {
   });
 });
 
+describe('a resumed walk keeps its own job', () => {
+  it('sneak resumes at its saved step on the same recipe, with no second job dealt', () => {
+    const r = rig(TEST_RECIPES.sneak, { saved: { id: 'test-sneak', index: 1, state: {} } });
+    r.frame();
+    expect(r.job.recipe).toBe(TEST_RECIPES.sneak);
+    expect(r.job.run.index).toBe(1);
+    r.at(14, 0, 0); r.frames(3);
+    expect(r.job.run.index).toBe(2);
+  });
+});
+
 describe('one press means interact near a target, ask elsewhere', () => {
   for (const via of ['ask', 'tapBox']) {
     it(`${via}: by an unfound search item it finds the item and lays no trail`, () => {

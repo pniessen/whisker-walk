@@ -311,6 +311,18 @@ describe('item 12: seeded recipes', () => {
   });
 });
 
+describe('a walk picked up again is dealt the saved job (finished or not), never a second one', () => {
+  it('planJob with resumeId returns that recipe of the place whatever the walk count says; an unknown id or a need not met deals the usual pick', () => {
+    for (const place of Object.keys(RECIPES_BY_PLACE)) {
+      for (const rcp of RECIPES_BY_PLACE[place]) {
+        for (const visits of [0, 1, 2, 3, 7]) expect(planJob(place, { visits, resumeId: rcp.id, search: '' })?.id, `${rcp.id} at ${visits}`).toBe(rcp.id);
+      }
+    }
+    expect(planJob('docks', { visits: 1, resumeId: 'nope', search: '' }).id).toBe(planJob('docks', { visits: 1, search: '' }).id);
+    expect(planJob('docks', { visits: 1, resumeId: 'reef-anything', search: '' }).place).toBe('docks');
+  });
+});
+
 describe('item 13: ?jobdev', () => {
   it('deals the named test recipe in any place, only together with ?jobs=1; never touches RECIPES_BY_PLACE', () => {
     expect(planJob('docks', { search: '?jobs=1&jobdev=test-carry' })).toBe(TEST_RECIPES.carry);

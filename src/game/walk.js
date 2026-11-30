@@ -1944,7 +1944,7 @@ export function createWalkLifecycle({
     // The Market's takes the pack's people factory (its street musician) and its rung's near distance.
     // Place jobs: which job this walk gets, decided before the area's life (the Reef's errand stays quiet on a job walk). The lesson is the real one here.
     const jobPick = jobsMod && jobsApply({ areaId, isDen, lesson, roomCaps: roomSeed !== undefined && jobsAgreed(roomAtStart?.roster, pid, growOn()), reefStep: state.reef?.step ?? 0, roomSeed })
-      ? jobsMod.planJob(areaId, { roomSeed, visits: state.walks[areaId] ?? 0, last: state.jobs?.last?.[areaId], can: (n) => (n === 'grow' ? growOn() : true) }) : null;
+      ? jobsMod.planJob(areaId, { roomSeed, visits: state.walks[areaId] ?? 0, last: state.jobs?.last?.[areaId], resumeId: resume?.job?.id, can: (n) => (n === 'grow' ? growOn() : true) }) : null;
     const lifeViewYaw = { get: () => player.viewYaw(), set: (v) => player.setViewYaw(v) };
     const areaLife = areaData.life?.({ jobActive: !!jobPick, scene, sun, fill, ground, reducedMotion, audio, weather, dusk: eveningLook, critters, visits: state.walks[areaId] ?? 0, holidayDecor: settings.get('holidayDecor'), player, log, toy, progression, tier, roomSeed, viewYaw: lifeViewYaw, sendEvent: areaLifeSender(getSession, areaId), people: createPeopleKit, lodNear: () => lodNearFor?.(qualityAdapter.status?.rung) }) ?? NO_AREA_LIFE;
     if (areaLife.musician) decals.follow(areaLife.musician.group); // the Market's street musician, a contact shadow like the stallholders'
