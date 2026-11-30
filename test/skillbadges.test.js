@@ -128,6 +128,26 @@ describe('the strip', () => {
     expect(s.waiting).toEqual([]);
     expect(ids(s)).toEqual(['spring-paws', 'charmer']);
   });
+  // A place job hides the goals pill and puts its own box there (src/jobs/jobbox.js); the badges used to sit on top of its step row.
+  it('sits under the place job box, and moves when the box arrives after the badges', () => {
+    let onKids = null;
+    const root = mk();
+    root.ownerDocument.defaultView = { MutationObserver: class { constructor(f) { onKids = f; } observe() {} disconnect() {} }, addEventListener() {}, removeEventListener() {} };
+    let job = null;
+    root.querySelector = (sel) => (sel === '.hud-job' ? job : null);
+    const s = createBadgeStrip({ root, hud: hudStub(), setTimer, clearTimer, profile: () => 'laptop' });
+    s.element.getBoundingClientRect = () => ({ left: 16, right: 300, top: 64, bottom: 88, width: 284, height: 24 });
+    s.set(['spring-paws', 'charmer']);
+    expect(s.element.style.top).toBe('64px');
+    job = new El();
+    job.offsetHeight = 60;
+    job.getBoundingClientRect = () => ({ left: 16, right: 316, top: 64, bottom: 124, width: 300, height: 60 });
+    onKids();
+    expect(s.element.style.top).toBe('130px');
+    job.cls.add('hidden');
+    onKids();
+    expect(s.element.style.top).toBe('64px');
+  });
 });
 
 describe('the wiring', () => {
