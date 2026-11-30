@@ -115,7 +115,7 @@ const BUILDERS = {
     part(g, boxGeo(0.14, 0.02, 0.11), 0xe0a85a, { at: [0, 0.02, 0] }); // top slice
   },
   pin(g) {
-    g.scale.setScalar(1.6);
+    g.scale.setScalar(2.4);
     part(g, prismGeo(8, 0.011, 0.064), 0x2b2b33, { at: [0, -0.07, 0] }); // thin handle, y -0.102..-0.038
     part(g, prismGeo(8, 0.03, 0.08), 0xe0443a); // fat body, y -0.04..0.04
     part(g, prismGeo(8, 0.031, 0.01), 0xffffff, { at: [0, -0.015, 0] }); // white stripes

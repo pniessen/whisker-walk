@@ -56,4 +56,7 @@ export const LINES = Object.freeze({
   // The Neighbourhood's seed job (src/jobs/places/neighborhood.js)
   'neighborhood.job.seed.premise': 'A squirrel ran off with the bird seed, and the little birds are hungry.',
   'neighborhood.job.seed.finish': 'The birds are eating again. They sing just for you!',
+  // The Fairground's juggler job (src/jobs/places/fair.js)
+  'fair.job.juggler.premise': "The juggler's pins flew everywhere, and the show starts soon.",
+  'fair.job.juggler.finish': 'The show goes on, and the crowd cheers for you!',
 });

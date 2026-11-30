@@ -12,7 +12,7 @@ export function jobsOn() {
 }
 export function setJobsForced(v) { forced = v === null || v === undefined ? null : !!v; }
 
-export const JOB_PLACES = ['docks', 'reef', 'woods', 'park', 'neighborhood'];
+export const JOB_PLACES = ['docks', 'reef', 'woods', 'park', 'neighborhood', 'fair'];
 
 // Pilot rules: a pilot place, never the den, not during an unfinished guided lesson, the Reef only once Marlo's story is done (step 7),
 // and in a room only when every member advertises the jobs capability (roomCaps).
