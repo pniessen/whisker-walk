@@ -43,6 +43,7 @@
     const p = win().__ww.progression;
     if (!p.state.unlocked.areas.includes(PLACE)) p.state.unlocked.areas.push(PLACE);
     if (PLACE === 'reef') p.state.reef = { ...(p.state.reef ?? {}), step: 7, shells: 7 }; // Marlo's story is told: the Reef deals jobs
+    if (PLACE === 'treehouse') p.state.treehouse = { ...(p.state.treehouse ?? {}), step: 7, letters: 7 }; // the letter story is told: the village deals jobs
     if (PLACE === 'neighborhood') p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' }; // the guided first walk is over: the street deals jobs
     p.setArea(PLACE);
     await sleep(500);

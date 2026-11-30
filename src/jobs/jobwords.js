@@ -74,4 +74,7 @@ export const LINES = Object.freeze({
   // The Old House's job (src/jobs/places/house.js). Mochi is a name, no clan or series word.
   'house.job.toymouse.premise': 'Mochi lost her toy mouse, and she will not nap without it.',
   'house.job.toymouse.finish': 'Mochi curls up with her mouse and falls asleep.',
+  // The Treehouse Village's job (src/jobs/places/treehouse.js). No clan or series word.
+  'treehouse.job.kite.premise': "The children's kite is stuck high in the treetops.",
+  'treehouse.job.kite.finish': 'The kite flies again! The children wave to you.',
 });

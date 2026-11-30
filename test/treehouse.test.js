@@ -233,7 +233,7 @@ describe('the way in: a catalog row after the Farm, a region, a map place, the F
   });
   it('has a loader and its own chunk, and the two stage modules are listed', () => {
     expect(typeof AREA_LOADERS.treehouse).toBe('function');
-    expect(AREA_ENTRY_MODULES.treehouse).toEqual(['src/world/treehouse.js']);
+    expect(AREA_ENTRY_MODULES.treehouse).toEqual(['src/world/treehouse.js', 'src/people/index.js']);
     expect(TREEHOUSE_STAGE_MODULES).toEqual(['src/world/treehousestagebranches.js', 'src/world/treehousestagelift.js', 'src/world/treehousestagestory.js']);
   });
   it('the Farm\'s north signpost and the village\'s own are twins, live only while the switch is on', () => {
