@@ -175,9 +175,9 @@ export function makeOcto(actorCtx, opts, k) {
     held.add(glassGlow);
   }
   let tower = null;
-  if (opts.camera && opts.tower) { tower = glowMesh(blob(0.3), 0xffffff, 0.3); tower.scale.set(1, 10, 1); tower.position.set(...LOCAL_TOWER); group.add(tower); } // a tall white light on the den that pulses with the flash
+  if (opts.camera && opts.tower) { tower = glowMesh(blob(0.5), 0xffffff, 0.3); tower.scale.set(1, 10, 1); tower.position.set(...LOCAL_TOWER); group.add(tower); } // a tall white light on the den that pulses with the flash
   const arm = glowMesh(blob(0.09), 0xc9607a, 0.95); // an arm that reaches toward what it wants (a long thin blob)
-  arm.scale.set(1, 1, 9);
+  arm.scale.set(1.6, 1.6, 16);
   arm.visible = false;
   group.add(arm);
   const ink = glowMesh(blob(0.7), 0x151c33, 0.0);
@@ -220,7 +220,7 @@ export function makeOcto(actorCtx, opts, k) {
       reach = Math.max(0, reach - dt);
       arm.visible = reach > 0;
       held.position.x = reach > 0 ? rx * 1.6 : 0; held.position.z = reach > 0 ? rz * 1.6 : 0;
-      if (reach > 0) { arm.position.set(rx * 0.85, LOCAL_ARM_Y, rz * 0.85); arm.rotation.y = Math.atan2(rx, rz); }
+      if (reach > 0) { arm.position.set(rx * 1.5, LOCAL_ARM_Y, rz * 1.5); arm.rotation.y = Math.atan2(rx, rz); }
       held.position.y = reduced ? 0 : 0.03 * Math.sin(t * 1.6);
       if (flash) {
         // a flash about every 1.7 s (a long glow while it calls); steady and small when still
@@ -418,7 +418,7 @@ const lanterns = {
     // a big halo on each coral's orb and a tall column over it, in its own colour: dim while dark, a big pulse when it is its turn (seen from far off)
     const marks = LANTERNS.map((p, i) => {
       const halo = glowMesh(blob(1.3), HALO[i], 0.12), column = glowMesh(blob(0.5), HALO[i], 0.1);
-      column.scale.set(1, 9, 1);
+      column.scale.set(1, 9, 1); halo.material.fog = false; column.material.fog = false;
       const y = gy(k, p.x, p.z);
       halo.position.set(p.x, y + 3.4, p.z); column.position.set(p.x, y + 5, p.z);
       k.scene.add(halo, column);
@@ -513,6 +513,29 @@ function paradeEnding(ctx) {
   };
 }
 
+// 'reef-glassbeam' (R2 step 3): the lilac sea-glass in its own tall shimmering lilac column with a big halo, so it is the brightest thing in the picture.
+const glassbeam = {
+  enter(k, step) {
+    const at = step.beacon.at, y = gy(k, at.x, at.z);
+    const beam = glowMesh(blob(1.6), 0xa070ff, 0.5); beam.scale.set(1, 16, 1); beam.material.fog = false; beam.position.set(at.x, y + 8, at.z);
+    const halo = glowMesh(blob(1.4), 0xe6d2ff, 0.5); halo.material.fog = false; halo.position.set(at.x, y + 0.9, at.z);
+    k.scene.add(beam, halo);
+    const n = 16, pos = new Float32Array(n * 3), geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({ color: 0xf2e6ff, size: 0.9, transparent: true, opacity: 0.95, depthWrite: false, fog: false });
+    const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.userData.noMerge = true; k.scene.add(pts);
+    return { k, at, y, beam, halo, pos, geo, mat, pts, n, t: 0 };
+  },
+  update(f, dt) {
+    f.t += f.k.reduced ? 0 : dt;
+    const sh = f.k.reduced ? 1 : 0.75 + 0.25 * Math.sin(f.t * 5);
+    f.beam.material.opacity = 0.45 + 0.35 * sh; f.halo.material.opacity = 0.35 + 0.35 * sh; f.halo.scale.setScalar(0.9 + 0.3 * sh);
+    for (let i = 0; i < f.n; i++) { const u = (i / f.n + f.t * 0.2) % 1, a = i * 2.4 + f.t; f.pos[i * 3] = f.at.x + Math.cos(a) * 0.9; f.pos[i * 3 + 1] = f.y + 0.3 + u * 7; f.pos[i * 3 + 2] = f.at.z + Math.sin(a) * 0.9; }
+    f.geo.attributes.position.needsUpdate = true;
+  },
+  exit(f) { freeProp(f.beam); freeProp(f.halo); f.pts.parent?.remove(f.pts); f.geo.dispose(); f.mat.dispose(); },
+};
+
 // 'reef-column' (R2's last step): a column of bubbles rising from the sand up to the hovering divers, a bright one at the top.
 const column = {
   enter(k, step) {
@@ -548,6 +571,7 @@ export function registerReefActs() {
   registerStepFx('reef-lanterns', lanterns);
   registerStepFx('reef-trail', trail);
   registerStepFx('reef-column', column);
+  registerStepFx('reef-glassbeam', glassbeam);
   registerEnding('reef-hatchling-home', hatchlingEnding);
   registerEnding('reef-photo', photoEnding);
   registerEnding('reef-parade', paradeEnding);

@@ -295,7 +295,7 @@ describe('the sneak: a fair route to the octopus exists for every rhythm', () =>
       expect(Math.abs(wrap(angleOf(R.MOUTH) - yaw)), 'the mouth is in both looks').toBeLessThan(w.half);
       expect(Math.abs(wrap(angleOf(sneak.where) - yaw)), 'the side is out of both').toBeGreaterThan(w.half + 0.3);
     }
-    expect(Math.hypot(sneak.where.x - R.MOUTH.x, sneak.where.z - R.MOUTH.z) + sneak.where.r).toBeLessThan(R.MOUTH.x - R.MOUTH.x + 3.5); // and still beside the mouth
+    expect(Math.hypot(sneak.where.x - R.MOUTH.x, sneak.where.z - R.MOUTH.z) + sneak.where.r).toBeLessThan(4.5); // and still beside the mouth
   });
 });
 

@@ -45,7 +45,7 @@ const HATCHLING = Object.freeze({
     { // 1. Sela, who always glides slowly over the Sandy Flats, swims fast circles at the edge of the kelp, a column of light over her
       kind: 'listen', where: { x: SELA_TO.x, z: SELA_TO.z, r: 4 },
       handoff: { sight: 'Sela the turtle circles fast at the edge of the Kelp Garden and keeps turning toward the kelp, a pale column of light standing over her', at: at2(SELA_HOME), sound: 'bubble', actor: { who: 'sela', act: 'call' } },
-      beacon: { sight: 'a column of light and twinkles over Sela as she circles, rings spreading from her', at: at2(SELA_HOME), shaftScale: 1.6, shaftBoost: 2, sound: 'bubble', actor: { who: 'sela', act: 'call' } },
+      beacon: { sight: 'a column of light and twinkles over Sela as she circles, rings spreading from her', at: at2(SELA_HOME), shaftScale: 2.2, shaftBoost: 2, sound: 'bubble', actor: { who: 'sela', act: 'call' } },
       notice: { x: SELA_HOME.x, y: 2, z: SELA_HOME.z }, state: 'she is beside Sela at the kelp', stamp: '🐢',
       kidSays: 'The turtle is swimming round and round, fast, and looking at the seaweed! A little fish swims that way too.',
       actors: [{ type: 'reef-lure', who: 'lure', at: at2(LURE_HATCH[0]), route: LURE_HATCH.map(at2), color: 0xc5dd7a, aura: 0xd9f09a }], fx: ['shaft', 'callring'],
@@ -116,7 +116,7 @@ const CAMERA = Object.freeze({
       beacon: { sight: 'a column of light and twinkles on the lilac sea-glass; the octopus waits, the camera still flashing', at: at2(GLASS), shaftScale: 2, shaftBoost: 2, actor: { who: 'octo', act: 'show', to: at2(GLASS) } },
       notice: { x: GLASS.x, y: 0.4, z: GLASS.z }, state: 'the sea-glass is at the octopus\'s den', stamp: '🔷',
       kidSays: 'The octopus keeps looking at that shiny lilac glass! I pick it up and take it to the octopus.',
-      actors: [octo({ camera: true, reachTo: GLASS })], fx: ['shaft', 'callring', 'lightpool'],
+      actors: [octo({ camera: true, reachTo: GLASS })], fx: ['callring', 'lightpool', 'reef-glassbeam'],
     },
     { // 4. the swap: the octopus holds the glass now, and the camera lies on the sand in front of the den
       kind: 'carry', item: 'reef-camera', itemKind: 'camera', itemAt: at2(CAMERA_AT), grab: true, where: { x: CAMERA_AT.x, z: CAMERA_AT.z, r: 1.4 },
