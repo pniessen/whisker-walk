@@ -13,9 +13,9 @@ const PAUSE_MS = 1000; // a longer gap is a backgrounded page, not a slow frame 
 
 /**
  * deps: storage, renderer, build, now() clock, rung() -> { rung, tier }, device() -> the app's profile or null,
- * paint() -> seconds to the first paint or null. Returns { frame, end, onDevice }.
+ * paint() -> seconds to the first paint or null, clock() the frame clock. Returns { frame, end, onDevice }.
  */
-export function startPerfLog({ storage, renderer = null, build = '', now = () => Date.now(), rung = () => ({}), device = () => null, paint = () => null, isApp = false, onSample = null, boot = () => performance.now() }) {
+export function startPerfLog({ storage, renderer = null, build = '', now = () => Date.now(), rung = () => ({}), device = () => null, paint = () => null, isApp = false, onSample = null, boot = () => performance.now(), clock = () => performance.now() }) {
   const tally = createGapTally();
   const launch = Math.floor(now() / 1000);
   let last = -1;
@@ -58,11 +58,27 @@ export function startPerfLog({ storage, renderer = null, build = '', now = () =>
     }
   }
 
-  function finish(calls, tris) {
+  function finish(extra) {
     const p = pending;
     pending = null;
     if (!p) return;
-    write({ ...p, draws: calls, triangles: tris });
+    write({ ...p, ...extra });
+  }
+
+  // The graphics wait: on the one measured frame per window, after its draw, reading back ONE pixel blocks until the
+  // graphics side has done everything sent so far (on iOS that includes WebKit's GPU process). Not gl.finish(): Chrome
+  // returns from that at once (measured: 0.00 ms where a one-pixel read waited 201.7 ms). A wait near the frame gap
+  // means graphics holds the frame up; a short one means the time goes somewhere else (the page's own work between
+  // frames). One frame in 30 s is held up by it, never more.
+  const pixel = new Uint8Array(4);
+  function gpuWait() {
+    try {
+      const gl = renderer?.getContext?.();
+      if (!gl || typeof gl.readPixels !== 'function') return null;
+      const t0 = clock();
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      return clock() - t0;
+    } catch { return null; }
   }
 
   function release() {
@@ -83,8 +99,8 @@ export function startPerfLog({ storage, renderer = null, build = '', now = () =>
     const info = renderer?.info;
     if (!info) { write(row); return; }
     if (info.autoReset === false) {
-      // the Performance readout's counter is running: its last whole frame is still here
-      write({ ...row, draws: info.render.calls, triangles: info.render.triangles });
+      // the Performance readout's counter is running: its last whole frame is still here; end() adds the wait
+      pending = { ...row, draws: info.render.calls, triangles: info.render.triangles };
       return;
     }
     // Otherwise measure this one frame, then let go again.
@@ -93,13 +109,13 @@ export function startPerfLog({ storage, renderer = null, build = '', now = () =>
       counter = createRenderCounter(renderer);
       counter.install();
       counter.beginFrame(session.scene);
-    } catch { release(); finish(0, 0); }
+    } catch { release(); finish({ draws: 0, triangles: 0 }); }
   }
 
   return {
     /** At the start of each walk frame (after the 30 fps cap's skip), with the clock and the walk (null at home). */
     frame(nowMs, session) {
-      if (pending) { release(); finish(0, 0); } // the measured frame never finished: keep the row without counts
+      if (pending) { const counted = !!counter; release(); finish(counted ? { draws: 0, triangles: 0 } : {}); } // the measured frame never finished: keep the row without counts or wait
       frameAt = -1; // a frame that threw before end() is not timed
       const prev = last;
       last = nowMs;
@@ -131,11 +147,13 @@ export function startPerfLog({ storage, renderer = null, build = '', now = () =>
         if (Number.isFinite(drawMs) && drawMs >= frameAt && drawMs <= doneMs) draw.add(doneMs - drawMs);
       }
       frameAt = -1;
-      if (!pending || !counter) return;
+      if (!pending) return;
+      const gpuWaitMs = gpuWait();
+      if (!counter) { finish({ gpuWaitMs }); return; }
       counter.endFrame();
       const { calls, triangles } = counter.frame;
       release();
-      finish(calls, triangles);
+      finish({ draws: calls, triangles, gpuWaitMs });
     },
     /** The app's 'whisker-device' event detail: heat and Low Power Mode. */
     onDevice(d) {

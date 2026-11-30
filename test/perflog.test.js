@@ -90,7 +90,7 @@ describe('sampler', () => {
     expect(w.cpuP95Ms).toBe(21.5);
     expect(w.drawMs).toBe(9.5);
     expect(summaryLines([w])[0]).toContain('cpu 21.5 ms (draw 9.5)');
-    expect(toCsv([w]).split('\n')[0].split(',').slice(-3)).toEqual(['cpuMs', 'cpuP95Ms', 'drawMs']);
+    expect(toCsv([w]).split('\n')[0].split(',').join(',')).toContain('cpuMs,cpuP95Ms,drawMs');
   });
   it('a frame with no end() times (older callers, a frame that threw) leaves cpu empty, not zero', () => {
     const st = memoryStorage();
@@ -101,6 +101,50 @@ describe('sampler', () => {
     expect(w.cpuMs).toBeNull();
     expect(w.drawMs).toBeNull();
     expect(summaryLines([w])[0]).not.toContain('cpu');
+  });
+  // A renderer with just enough for the measured frame: info, render, shadowMap, and a context whose one-pixel
+  // readPixels() takes `wait` ms on the injected clock.
+  const fakeRenderer = (clk, wait, hud = false) => ({
+    info: { autoReset: !hud, render: { calls: hud ? 77 : 0, triangles: hud ? 9000 : 0 }, reset() {} },
+    render() {}, shadowMap: { render() {} },
+    getContext: () => ({ RGBA: 1, UNSIGNED_BYTE: 2, readPixels() { clk.t += wait; } }),
+  });
+  it('waits for the graphics side once on the measured frame and logs how long it took', () => {
+    const st = memoryStorage();
+    const clk = { t: 0 };
+    let t = 0;
+    let finishes = 0;
+    const r = fakeRenderer(clk, 31.2);
+    const gl = r.getContext();
+    r.getContext = () => ({ ...gl, readPixels() { finishes++; gl.readPixels(); } });
+    const log = startPerfLog({ storage: st, renderer: r, now: () => 1e12 + t, clock: () => clk.t });
+    for (let i = 0; i < 1000; i++) { t += 43.5; log.frame(t, { areaId: 'gorge', scene: {} }); log.end(t + 7.5, t + 3); }
+    const walks = loadRows(st).filter((x) => x.kind === 'walk');
+    expect(walks.length).toBeGreaterThanOrEqual(1);
+    expect(walks[0].gpuWaitMs).toBe(31.2);
+    expect(finishes).toBe(walks.length); // once per window, never every frame
+    expect(summaryLines([walks[0]])[0]).toContain('graphics wait 31.2 ms');
+    expect(toCsv([walks[0]]).split('\n')[0].split(',').at(-1)).toBe('gpuWaitMs');
+  });
+  it('with the Performance readout on, the row keeps its counts and still gets the wait', () => {
+    const st = memoryStorage();
+    const clk = { t: 0 };
+    let t = 0;
+    const log = startPerfLog({ storage: st, renderer: fakeRenderer(clk, 4.4, true), now: () => 1e12 + t, clock: () => clk.t });
+    for (let i = 0; i < 1000; i++) { t += 43.5; log.frame(t, { areaId: 'gorge', scene: {} }); log.end(t + 7.5, t + 3); }
+    const w = loadRows(st).find((x) => x.kind === 'walk');
+    expect(w).toMatchObject({ draws: 77, triangles: 9000, gpuWaitMs: 4.4 });
+  });
+  it('no context (or one that throws) leaves the wait empty and still writes the row', () => {
+    const st = memoryStorage();
+    let t = 0;
+    const r = fakeRenderer({ t: 0 }, 0);
+    r.getContext = () => { throw new Error('lost'); };
+    const log = startPerfLog({ storage: st, renderer: r, now: () => 1e12 + t });
+    for (let i = 0; i < 1000; i++) { t += 43.5; log.frame(t, { areaId: 'gorge', scene: {} }); log.end(t + 7.5, t + 3); }
+    const w = loadRows(st).find((x) => x.kind === 'walk');
+    expect(w.gpuWaitMs).toBeNull();
+    expect(summaryLines([w])[0]).not.toContain('graphics wait');
   });
   it('old rows without the new fields still load and summarise', () => {
     const s = summarize([cleanRow(walk())]);
