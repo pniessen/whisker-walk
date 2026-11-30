@@ -44,6 +44,7 @@
     if (!p.state.unlocked.areas.includes(PLACE)) p.state.unlocked.areas.push(PLACE);
     if (PLACE === 'reef') p.state.reef = { ...(p.state.reef ?? {}), step: 7, shells: 7 }; // Marlo's story is told: the Reef deals jobs
     if (PLACE === 'treehouse') p.state.treehouse = { ...(p.state.treehouse ?? {}), step: 7, letters: 7 }; // the letter story is told: the village deals jobs
+    if (PLACE === 'moon') p.state.moon = { ...(p.state.moon ?? {}), step: 8, cells: 7 }; // the Moon's story is told: Pip is awake and the Moon deals jobs
     if (PLACE === 'neighborhood') p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' }; // the guided first walk is over: the street deals jobs
     p.setArea(PLACE);
     await sleep(500);
@@ -112,6 +113,7 @@
       if (here.get('at')) { const [ax, az] = here.get('at').split(',').map(Number); from = { x: ax, z: az }; } // a different spot for a close look
       // the first picture looks toward where the job's goal lies (beacon); the others toward the new hand-off
       const toward = i === 0 || (steps[i].kind === 'carry' && steps[i].grab) ? steps[i].beacon.at : steps[i].handoff.at;
+      if (here.get('debug')) console.warn('STEP', i, JSON.stringify({ from, toward, hand: steps[i].handoff.at }));
       stand(from, toward);
       await sleep(wait);
       stand(from, toward);

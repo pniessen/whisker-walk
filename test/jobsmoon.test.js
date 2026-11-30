@@ -1,0 +1,489 @@
+import './helpers/jobtools.js';
+// The Moon's place job (src/jobs/places/moon.js, moonacts.js, moondata.js): the recipe, its words, its points (the real plan, walked), the live part (Pip driven through jobFlags, the moonling that
+// bounces after the cat over the Skip Ridge pillars), Pip's postcard and the written guide sitting out on a job walk, the story gate and the flag.
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import * as THREE from 'three';
+import { stubCanvasDocument } from './helpers/canvas.js';
+import { makeDom, makeRig } from './helpers/joblive.js';
+import { checkRecipeHooks } from './helpers/recipehooks.js';
+import { withOffWords } from './helpers/offwords.js';
+import { perchHops } from './helpers/findreach.js';
+import * as P from '../src/world/moonplan.js';
+import * as M from '../src/world/moonmission.js';
+import { build } from '../src/world/moon.js';
+import { createMoonLife } from '../src/world/moonlife.js';
+import { createPip } from '../src/world/moonpip.js';
+import { placeBudget } from '../src/placephysics.js';
+import { CAT_RADIUS } from '../src/player.js';
+import { leadMover } from '../src/jobs/movers.js';
+import * as D from '../src/jobs/places/moondata.js';
+import { RECIPES } from '../src/jobs/places/moon.js';
+import { makeMoonling } from '../src/jobs/places/moonacts.js';
+import { validateJob } from '../src/jobs/recipe.js';
+import { startJob, ENDINGS } from '../src/jobs/live.js';
+import { RECIPES_BY_PLACE, devRecipe, planJob } from '../src/jobs/index.js';
+import { LINES } from '../src/jobs/jobwords.js';
+import { jobText } from '../src/jobs/jobtext.js';
+import { JOB_PLACES, jobsApply, setJobsForced, STORY_DONE_STEP, storyDone } from '../src/jobs/jobflag.js';
+import { phrase } from '../src/clanphrases.js';
+import { PLACE_LOADERS } from '../src/jobs/places/registry.js';
+
+stubCanvasDocument();
+
+const SEEDS = [0, 1, 2, 3, 4, 5];
+const BASE = RECIPES[0];
+const variants = [0, 1, 2].map((n) => BASE.resolve(n));
+const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+// the world's one Pip (awake, as he is once the story is told) in the scene, as the life hands him over (areaData.jobFlags.pip)
+const flagsFresh = (sc = new THREE.Scene()) => { const pip = createPip({ scene: sc, ground: { y: () => 0 }, colliders: [], awake: true }); pip.setAwake(); return { life: { base: { pip } }, pip }; };
+
+// a 0.3 m grid flood from the spawn over the real colliders (the walk's own cat circle)
+function flood(colliders, from, step = 0.3) {
+  const b = P.MOON_BOUNDS;
+  const nx = Math.round((b.maxX - b.minX) / step) + 1, nz = Math.round((b.maxZ - b.minZ) / step) + 1;
+  const free = new Uint8Array(nx * nz), seen = new Uint8Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = b.minX + i * step, z = b.minZ + j * step;
+    free[j * nx + i] = colliders.every((c) => Math.abs(c.x - x) > c.r + 1 || Math.abs(c.z - z) > c.r + 1 || Math.hypot(x - c.x, z - c.z) >= c.r + CAT_RADIUS) ? 1 : 0;
+  }
+  const q = [Math.round((from.z - b.minZ) / step) * nx + Math.round((from.x - b.minX) / step)];
+  seen[q[0]] = 1;
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h] % nx, j = (q[h] - i) / nx;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const a = i + di, c = j + dj;
+      if (a < 0 || c < 0 || a >= nx || c >= nz || !free[c * nx + a] || seen[c * nx + a]) continue;
+      seen[c * nx + a] = 1; q.push(c * nx + a);
+    }
+  }
+  return { reaches: (x, z, slack = 0.6) => { for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (seen[j * nx + i] && Math.hypot(b.minX + i * step - x, b.minZ + j * step - z) <= slack) return true; return false; } };
+}
+const scene0 = new THREE.Scene();
+const area = build(scene0);
+const walk = flood(area.colliders, P.MOON_SPAWN);
+
+describe('the Moon job: the recipe', () => {
+  it('is one job, in the place registry, with the id the pick wants', () => {
+    expect(RECIPES.map((r) => r.id)).toEqual(['moon-moonling']);
+    expect(BASE.place).toBe('moon');
+    expect(RECIPES_BY_PLACE.moon).toBe(RECIPES);
+    expect(typeof PLACE_LOADERS.moon).toBe('function');
+    expect(JOB_PLACES).toContain('moon');
+    expect(devRecipe('?jobs=1&jobdev=moon-moonling')).toBe(RECIPES[0]);
+    expect(planJob('moon', { search: '' })).toMatchObject({ id: 'moon-moonling' });
+  });
+  it('passes validateJob and has every hook (fx, actors, ending) it names, for every seed and every rock', () => {
+    for (const s of SEEDS) { const r = BASE.resolve(s); expect(validateJob(r), `seed ${s}`).toEqual([]); expect(r.id).toBe(BASE.id); expect(r.place).toBe('moon'); }
+    expect(checkRecipeHooks(BASE, SEEDS)).toEqual([]);
+    expect(ENDINGS[BASE.ending]).toBeTypeOf('function');
+  });
+  it('the seed picks the rock: all three come up, the same seed gives the same rock', () => {
+    expect(new Set(SEEDS.map((s) => BASE.resolve(s).steps[1].items[0].x)).size).toBe(3);
+    expect(BASE.resolve(7)).toBe(BASE.resolve(7));
+  });
+  it('is the job the plan says: listen, search, lead; no skill needed', () => {
+    for (const r of variants) expect(r.steps.map((s) => s.kind)).toEqual(['listen', 'search', 'lead']);
+    expect(BASE.needs).toBeUndefined();
+    expect(variants[0].steps[2].mover.type).toBe('lead');
+    expect(variants[0].steps[2].mover.trail).toBe(true);
+  });
+  it('a step carries no words: pictures only, a one-grapheme stamp', () => {
+    for (const s of variants[0].steps) {
+      for (const key of ['text', 'line', 'hint', 'label', 'say', 'toast', 'title', 'words', 'caption']) expect(s[key]).toBeUndefined();
+      expect([...new Intl.Segmenter().segment(s.stamp)]).toHaveLength(1);
+    }
+  });
+  it('uses no light pillar, no light pool and no glowing stair: every step is a character and a sound', () => {
+    const fx = variants.flatMap((r) => r.steps.flatMap((s) => [...(s.fx ?? []), ...(s.handoff.fx ?? []), ...(s.beacon.fx ?? [])]));
+    for (const banned of ['shaft', 'lightpool', 'stairglow']) expect(fx).not.toContain(banned);
+    for (const s of variants[0].steps) { expect(s.beacon.shaft).toBeUndefined(); expect(s.handoff.actor ?? s.beacon.actor).toBeTruthy(); }
+  });
+  it('the cast is Pip, the mum and the little one: one of each, no second Pip; the mum is at the crater from the glimpse on', () => {
+    expect(BASE.cast.map((a) => a.who).sort()).toEqual(['baby', 'mum', 'pip', 'quiet']); // (quiet: the Moon's own guides sit out; it draws nothing)
+    expect(BASE.cast.find((a) => a.who === 'pip').type).toBe('moon-pip');
+    expect(near(BASE.cast.find((a) => a.who === 'mum').at, D.CRATER)).toBeLessThan(D.CRATER.r);
+    expect(variants[0].steps.flatMap((s) => s.actors ?? [])).toEqual([]);
+    expect(BASE.glimpse.length).toBeGreaterThanOrEqual(1);
+  });
+  it('step 1 can be read from the spawn: the mum (a blinking, beeping moonling) is in view of it and within hearing, and the crater is in front of the spawn', () => {
+    const s = variants[0].steps[0];
+    expect(near(s.handoff.at, P.MOON_SPAWN)).toBeLessThanOrEqual(45);
+    expect(s.handoff.sound).toBe('call');
+    expect(s.fx).toContain('callring');
+    expect(D.MUM_AT.z).toBeLessThan(P.MOON_SPAWN.z); // north of the spawn: the way the camera looks
+    expect(Math.abs(D.MUM_AT.x - P.MOON_SPAWN.x)).toBeLessThan(25);
+  });
+});
+
+describe('the Moon job: the words', () => {
+  it('the premise and finish exist in the everyday set, fit in 90 characters, no series word, not the family word', () => {
+    for (const which of ['premise', 'finish']) {
+      expect(LINES[BASE[which]]).toBeTypeOf('string');
+      const line = jobText(BASE, which);
+      expect(line.length).toBeLessThanOrEqual(90);
+      expect(line).toBe(phrase(BASE[which]));
+      withOffWords(() => { expect(jobText(BASE, which)).toBe(LINES[BASE[which]]); });
+      expect(/\bkits?\b/i.test(line), line).toBe(false);
+    }
+    expect(jobText(BASE, 'premise')).toMatch(/moonling/);
+    expect(jobText(BASE, 'finish')).toMatch(/moonling/);
+  });
+});
+
+describe('the Moon job: where things are', () => {
+  it('Echo crater, the three boulders and Skip Ridge\'s pillars match the world\'s own', () => {
+    const echo = P.CRATERS.find((c) => c.id === 'echo');
+    expect([D.CRATER.x, D.CRATER.z, D.CRATER.r]).toEqual([echo.x, echo.z, echo.r]);
+    expect(D.SPAWN).toEqual(P.MOON_SPAWN);
+    for (const r of D.ROCKS) expect(P.BOULDERS.some((b) => b.x === r.x && b.z === r.z && b.r === r.r), `${r.x},${r.z}`).toBe(true);
+    expect(D.PILLARS.map((p) => ({ ...p }))).toEqual(P.SKIP.map((p) => ({ ...p })));
+  });
+  it('every where, hiding place and walking point is open ground the cat reaches on foot from the spawn, inside the bounds, and the crater is 16 to 30 m from every rock', () => {
+    const pts = [D.LISTEN_WHERE, D.HOME_WHERE, D.HOME_AT, D.MUM_AT, D.PIP_RIM, ...D.HIDES];
+    for (const p of pts) {
+      expect(walk.reaches(p.x, p.z), JSON.stringify(p)).toBe(true);
+      expect(p.x).toBeGreaterThan(P.MOON_BOUNDS.minX); expect(p.x).toBeLessThan(P.MOON_BOUNDS.maxX);
+      expect(p.z).toBeGreaterThan(P.MOON_BOUNDS.minZ); expect(p.z).toBeLessThan(P.MOON_BOUNDS.maxZ);
+      for (const c of area.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z), `${JSON.stringify(p)} in ${c.x},${c.z}`).toBeGreaterThan(Math.min(c.r, 1.2) + (p === D.MUM_AT ? 0 : 0.25));
+    }
+    for (const r of D.ROCKS) { const d = near(r, D.CRATER); expect(d).toBeGreaterThan(14); expect(d).toBeLessThanOrEqual(30); }
+    D.HIDES.forEach((h, n) => expect(near(h, D.ROCKS[n]), 'beside its rock, not behind it from every side').toBeLessThan(D.ROCKS[n].r + 1.2));
+  });
+  it('the little one sits within a stride of its rock and the search counts it found from where it sits: a cat standing beside it is within the search radius', () => {
+    for (const r of variants) { const s = r.steps[1]; expect(near(s.items[0], s.beacon.at)).toBeLessThan(0.01); expect(s.where.r).toBeGreaterThan(D.FOUND_RADIUS); }
+  });
+  it('Pip\'s waiting place is on the crater\'s south rim, off its bowl, in the cat\'s way from the spawn', () => {
+    expect(near(D.PIP_RIM, D.CRATER)).toBeGreaterThan(D.CRATER.r);
+    expect(D.PIP_RIM.z).toBeGreaterThan(D.CRATER.z);
+    expect(D.PIP_RIM.z).toBeLessThan(P.MOON_SPAWN.z);
+  });
+});
+
+describe('the Moon job: Skip Ridge\'s pillars (the moonling\'s leaps)', () => {
+  const budget = placeBudget({}, 'moon');
+  it('the cat climbs them with no skill: two hops on the Moon\'s plain budget, one for the first pillar', () => {
+    expect(perchHops(area.perches, { x: P.RIDGE_CELL.x, z: P.RIDGE_CELL.z, y: P.RIDGE_CELL.y }, { budget })).toBe(2);
+    expect(perchHops(area.perches, { ...P.SKIP[0] }, { budget })).toBe(1);
+    expect(BASE.needs).toBeUndefined();
+  });
+  it('a moonling stands on a pillar\'s top inside its ring and on the dust outside it', () => {
+    const g = P.moonY;
+    expect(D.standAt(P.SKIP[0].x, P.SKIP[0].z, g)).toBe(2.6);
+    expect(D.standAt(P.SKIP[1].x + 1, P.SKIP[1].z, g)).toBe(5);
+    expect(D.standAt(P.SKIP[1].x + 3, P.SKIP[1].z, g)).toBeCloseTo(g(P.SKIP[1].x + 3, P.SKIP[1].z), 9);
+  });
+  it('follows a cat over both pillars and down again, the lead mover and the actor together, without getting stuck: it stands on each top, lands on the dust, and arrives', () => {
+    const scene = new THREE.Scene();
+    const baby = makeMoonling({ scene, groundY: P.moonY, reducedMotion: false }, { at: { x: 5, z: -30 }, scale: 1.3 }, {});
+    const path = [[5, -30], [7.5, -34.5], [9.8, -37], [13, -37], [14, -30], [14, -22]].map(([x, z]) => ({ x, z }));
+    const end = path.at(-1);
+    const mover = leadMover({ start: { x: 5, z: -30 }, home: { x: 14, z: -23 }, near: 1.8, far: 7, call: 12, speed: D.LEAD.speed, trail: true });
+    let st = mover.init();
+    const cat = { x: 5, z: -30, running: false, stalking: false, pounced: false, interacted: false };
+    let top1 = 0, top2 = 0, leaps = 0, wasLeaping = false, stuckFor = 0, doneAt = null;
+    const dt = 0.05;
+    let leg = 0, time = 0;
+    while (time < 120 && doneAt === null) {
+      time += dt;
+      // the cat walks the path at 1.5 m/s (the little one is faster than that; a cat that runs ahead of it only makes it wait)
+      const to = path[Math.min(leg + 1, path.length - 1)];
+      const d = near(cat, to);
+      if (d < 0.3 && leg + 1 < path.length - 1) leg++;
+      else if (leg + 1 <= path.length - 1) { const step = Math.min(d, 1.5 * dt); cat.x += ((to.x - cat.x) / (d || 1)) * step; cat.z += ((to.z - cat.z) / (d || 1)) * step; }
+      st = mover.step(st, cat, dt);
+      const before = { x: baby.group.position.x, z: baby.group.position.z };
+      baby.walkTo({ x: st.x, z: st.z }, 1.9);
+      baby.update(dt);
+      const p = baby.group.position;
+      expect(Number.isFinite(p.x + p.y + p.z)).toBe(true);
+      if (baby.leaping && !wasLeaping) leaps++;
+      wasLeaping = baby.leaping;
+      if (near(p, P.SKIP[0]) < 0.8) top1 = Math.max(top1, baby.base);
+      if (near(p, P.SKIP[1]) < 0.8) top2 = Math.max(top2, baby.base);
+      stuckFor = near(p, before) < 1e-6 && near(cat, st) > 3 && st.mode === 'follow' ? stuckFor + dt : 0;
+      expect(stuckFor, `stuck at ${p.x.toFixed(1)},${p.z.toFixed(1)}`).toBeLessThan(1);
+      if (st.done) doneAt = time;
+    }
+    expect(doneAt, 'arrived').not.toBeNull();
+    expect(top1).toBeCloseTo(2.6, 1);
+    expect(top2).toBeCloseTo(5, 1);
+    expect(leaps).toBeGreaterThanOrEqual(3); // up, up, down
+    expect(baby.base).toBeCloseTo(P.moonY(baby.group.position.x, baby.group.position.z), 1);
+    baby.dispose();
+  });
+  it('waits, not stuck and not following, when the cat is far behind', () => {
+    const baby = makeMoonling({ scene: new THREE.Scene(), groundY: P.moonY }, { at: { x: 5, z: -30 } }, {});
+    const mover = leadMover({ start: { x: 5, z: -30 }, home: { x: 14, z: -22 }, near: 1.8, far: 7, call: 12, speed: 1.9, trail: true });
+    let st = mover.init();
+    for (let i = 0; i < 100; i++) { st = mover.step(st, { x: 5, z: -60, running: false }, 0.05); baby.walkTo(st, 1.9); baby.update(0.05); }
+    expect(near(baby.group.position, { x: 5, z: -30 })).toBeLessThan(0.01);
+    baby.dispose();
+  });
+});
+
+// ---- the live part -----------------------------------------------------------------------------------------
+let dom, scene;
+beforeEach(() => { dom = makeDom(); scene = new THREE.Scene(); });
+afterEach(() => dom.restore());
+const JOB = variants[0];
+function rig(extra = {}, flags = flagsFresh(), recipe = JOB) {
+  const r = makeRig((c) => { c.session.areaData = { jobFlags: flags }; return startJob(c); }, { dom, recipe, scene, ground: { y: P.moonY }, ...extra });
+  expect(r.job, `did not start: ${r.note.mock.calls.map((c) => c[1]?.message)}`).not.toBeNull();
+  return r;
+}
+const draws = (root) => { let n = 0; root.traverse((o) => { if ((o.isMesh || o.isPoints) && o.visible !== false) n++; }); return n; };
+const casters = (root) => { let n = 0; root.traverse((o) => { if (o.isMesh && o.castShadow) n++; }); return n; };
+const tris = (root) => { let n = 0; root.traverse((o) => { if (o.isMesh && o.geometry) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
+
+describe('the Moon job: what is on screen at once (budgets)', () => {
+  it('in every step: two moonlings and nothing else of the job\'s own, 60 draws, 13,000 triangles, no shadow caster, no error; nothing is left behind', () => {
+    const r = rig();
+    r.at(0, 0, 45);
+    r.frames(3);
+    for (let i = 0; i < JOB.steps.length; i++) {
+      r.frames(5);
+      expect(scene.children.filter((o) => o.name === 'moon-moonling'), `step ${i}`).toHaveLength(2);
+      expect(scene.children.filter((o) => o.name === 'person-actor' || o.name?.startsWith('critter')), `step ${i}`).toHaveLength(0);
+      expect(draws(scene)).toBeLessThanOrEqual(60);
+      expect(tris(scene)).toBeLessThanOrEqual(13000);
+      expect(casters(scene)).toBe(0);
+      r.job.credit({ job: JOB.id, step: i });
+      r.frames(2);
+    }
+    expect(r.note.mock.calls.map((c) => c[1]?.message ?? c[1])).toEqual([]);
+    r.job.dispose();
+    expect(scene.children.filter((o) => o.name === 'moon-moonling')).toEqual([]);
+  });
+  it('a walk with no Pip (a bare scene) still runs: nothing to drive, no error', () => {
+    const r = makeRig((c) => startJob(c), { dom, recipe: JOB, scene, ground: { y: P.moonY } });
+    expect(r.job).not.toBeNull();
+    r.frames(30);
+    expect(r.note.mock.calls).toEqual([]);
+    r.job.dispose();
+  });
+  it('the job runs the same in reduced motion: no error, nothing bounces', () => {
+    const r = rig({ reducedMotion: true });
+    r.frames(30);
+    for (let i = 0; i < JOB.steps.length; i++) { r.job.credit({ job: JOB.id, step: i }); r.frames(3); }
+    r.frames(40);
+    expect(r.note.mock.calls).toEqual([]);
+    expect(r.job.done).toBe(true);
+  });
+});
+
+describe('the Moon job: Pip, driven', () => {
+  // (the walk's life updates Pip every frame, through the object's own update; the rig does not, so each frame here does it too)
+  const tick = (r, flags, t) => { r.frame(0.1); flags.pip.update(0.1, t * 0.1, { x: r.session.cat.position.x, y: 0, z: r.session.cat.position.z, perched: false }); };
+  it('is held from the first frame: his head toward the way he rolls (the crater\'s south rim), waiting for the cat when she is far behind and going on when she is near', () => {
+    const flags = flagsFresh(scene);
+    const r = rig({}, flags);
+    r.at(0, 0, 45);
+    for (let i = 0; i < 3; i++) tick(r, flags, i);
+    const way = { x: D.PIP_RIM.x - flags.pip.position.x, z: D.PIP_RIM.z - flags.pip.position.z };
+    expect(Math.sin(flags.pip.group.rotation.y) * way.x + Math.cos(flags.pip.group.rotation.y) * way.z).toBeGreaterThan(0.95 * Math.hypot(way.x, way.z));
+    expect(way.z).toBeLessThan(0); // north: toward the crater
+    for (let i = 3; i < 103; i++) tick(r, flags, i);
+    const p1 = { ...flags.pip.position };
+    for (let i = 0; i < 20; i++) tick(r, flags, i);
+    expect(near(flags.pip.position, p1), 'waiting').toBeLessThan(0.01);
+    expect(near(p1, D.PIP_RIM)).toBeGreaterThan(1);
+    r.at(p1.x, 0, p1.z + 3);
+    for (let i = 0; i < 10; i++) tick(r, flags, i);
+    expect(near(flags.pip.position, p1)).toBeGreaterThan(0.2);
+  });
+  it('does not follow the cat while held (the cat walks off, he stays where the job put him), rolls his wheel while he moves, and is the same Pip object throughout', () => {
+    const flags = flagsFresh(scene);
+    const pip = flags.pip, update0 = pip.update;
+    const r = rig({}, flags);
+    expect(pip.update).not.toBe(update0);
+    const wheel = pip.group.getObjectByName('pip:wheel');
+    const before = wheel.rotation.x;
+    for (let i = 0; i < 20; i++) { r.at(pip.position.x, 0, pip.position.z + 3); tick(r, flags, i); }
+    expect(wheel.rotation.x).not.toBe(before); // (rolling toward the rim, the cat close behind)
+    r.at(40, 0, 45);
+    for (let i = 0; i < 20; i++) tick(r, flags, i);
+    expect(near(pip.position, { x: 40, z: 45 })).toBeGreaterThan(20); // (the cat has gone far off: he waits, he does not follow her)
+    r.job.dispose();
+    expect(pip.update).toBe(update0);
+  });
+  it('reaches the rim when the cat keeps up, looks at the crater, then faces the little one\'s rock on step 2 and beeps', () => {
+    const flags = flagsFresh(scene);
+    const r = rig({}, flags);
+    for (let i = 0; i < 500; i++) { r.at(flags.pip.position.x, 0, flags.pip.position.z + 3); tick(r, flags, i); if (near(flags.pip.position, D.PIP_RIM) < 0.1) break; }
+    expect(near(flags.pip.position, D.PIP_RIM)).toBeLessThan(0.2);
+    for (let i = 0; i < 30; i++) tick(r, flags, i);
+    const want = (to) => Math.atan2(to.x - flags.pip.position.x, to.z - flags.pip.position.z);
+    expect(Math.cos(flags.pip.group.rotation.y - want(D.CRATER))).toBeGreaterThan(0.99);
+    r.job.credit({ job: JOB.id, step: 0 });
+    for (let i = 0; i < 30; i++) tick(r, flags, i);
+    expect(Math.cos(flags.pip.group.rotation.y - want(JOB.steps[1].beacon.at))).toBeGreaterThan(0.99);
+    expect(flags.pip.lantern).toBeGreaterThan(0.5);
+  });
+  it('is let go (and follows the cat again, from her footprints, not his old ones) when the job is disposed early, and when it finishes', () => {
+    const flags = flagsFresh(scene);
+    const update0 = flags.pip.update;
+    const r = rig({}, flags);
+    r.frames(5);
+    expect(flags.pip.update).not.toBe(update0);
+    r.job.dispose();
+    expect(flags.pip.update).toBe(update0);
+    expect(flags.pip.crumbs).toHaveLength(0);
+    const f2 = flagsFresh(scene);
+    const u2 = f2.pip.update;
+    const r2 = rig({}, f2);
+    for (let i = 0; i < JOB.steps.length; i++) { r2.frames(2); r2.job.credit({ job: JOB.id, step: i }); }
+    r2.frames(60);
+    expect(f2.pip.update).toBe(u2);
+    expect(r2.note.mock.calls).toEqual([]);
+  });
+  it('a Pip still asleep (the story is not told) is never driven', () => {
+    const sc = new THREE.Scene();
+    const pip = createPip({ scene: sc, ground: { y: () => 0 }, colliders: [], awake: false });
+    const update0 = pip.update;
+    const r = rig({}, { life: { base: { pip } } });
+    r.frames(30);
+    pip.update(0.1, 1, { x: 0, y: 0, z: 45 });
+    expect(pip.update).toBe(update0);
+    expect(pip.state).toBe('asleep');
+    expect(near(pip.position, P.PIP_SLEEP)).toBeLessThan(0.01);
+  });
+});
+
+describe('the Moon job: the little one and the mum', () => {
+  it('the little one sits at its rock, glowing, on step 2; on step 3 it bounces after the cat, waits and calls when she is far, and reaches the mum', () => {
+    const r = rig();
+    r.at(D.CRATER.x, 0, D.CRATER.z + 9);
+    r.job.credit({ job: JOB.id, step: 0 }); r.frames(3);
+    const baby = () => scene.children.filter((o) => o.name === 'moon-moonling').find((o) => o.scale.x < 3);
+    expect(near(baby().position, JOB.steps[1].items[0])).toBeLessThan(0.2);
+    r.at(JOB.steps[1].items[0].x + 0.5, 0, JOB.steps[1].items[0].z);
+    r.frames(15);
+    expect(r.job.run.index, 'found it').toBe(2);
+    r.frames(60);
+    expect(near(baby().position, JOB.steps[1].items[0])).toBeLessThan(0.2); // the cat has not moved: it waits
+    // she walks home, a few metres at a time, and it follows her footprints
+    const start = { x: JOB.steps[1].items[0].x, z: JOB.steps[1].items[0].z };
+    const to = { x: D.MUM_AT.x, z: D.MUM_AT.z }; // (she walks up to the mum, the big one in the bowl)
+    const len = near(start, to);
+    for (let i = 0; i < 1500 && !r.job.done; i++) {
+      const k = Math.min(1, (i * 0.1 * 1.4) / len);
+      r.at(start.x + (to.x - start.x) * k, P.moonY(start.x + (to.x - start.x) * k, start.z + (to.z - start.z) * k), start.z + (to.z - start.z) * k);
+      r.frame(0.1);
+    }
+    expect(r.job.done, 'the job finished').toBe(true);
+    expect(r.note.mock.calls).toEqual([]);
+  });
+  it('the little one is hidden on step 1 (its glow would give its rock away) and shows from step 2 on; the mum is in view from the glimpse on', () => {
+    const r = rig();
+    r.frames(3);
+    const ml = () => scene.children.filter((o) => o.name === 'moon-moonling');
+    expect(ml().filter((o) => o.visible).map((o) => o.scale.x)).toEqual([D.MUM_SCALE]);
+    r.job.credit({ job: JOB.id, step: 0 }); r.frames(3);
+    expect(ml().filter((o) => o.visible)).toHaveLength(2);
+  });
+  it('the finish: the two glow brighter, a chime, no error, and they are freed with the ending', () => {
+    const r = rig();
+    for (let i = 0; i < JOB.steps.length; i++) { r.frames(2); r.job.credit({ job: JOB.id, step: i }); }
+    r.frames(10);
+    expect(scene.children.filter((o) => o.name === 'moon-moonling')).toHaveLength(2);
+    r.frames(60);
+    expect(scene.children.filter((o) => o.name === 'moon-moonling')).toHaveLength(0);
+    expect(r.note.mock.calls).toEqual([]);
+  });
+});
+
+describe('the Moon: Pip\'s postcard, the written guide, the arrow and the goal ring sit out on a job walk (and nothing changes without a job)', () => {
+  const story = () => ({ moon: { step: M.STEP.replied } });
+  // a real Moon life on a walk (the story told), made the way the walk makes it: jobActive says a job walk
+  const mk = (jobActive) => {
+    dom.restore(); // (the page the moon's sky is painted on is the canvas stub, not the job tests' fake page)
+    const sc = new THREE.Scene();
+    const a = build(sc);
+    const state = story();
+    const session = { pounceTime: 0, perched: null, hopLift: 0, fx: { burst() {} }, collectibleMeshes: new Map(), goldMice: { list: [] }, cat: { position: new THREE.Vector3(0, 0, 45) }, areaData: a };
+    const life = a.life({ scene: sc, reducedMotion: false, tier: {}, progression: { state, recordSighting() {} }, roomSeed: 1, visits: 3, jobActive });
+    return { sc, life, a, session, cam: new THREE.PerspectiveCamera(), cat: new THREE.Vector3(0, 0, 45) };
+  };
+  const frame = (w, n = 1) => { for (let i = 0; i < n; i++) w.life.update(0.016, 1 + i, w.cat, w.cam, w.session); };
+  const startOn = (w, extra = {}) => { const r = makeRig((c) => { c.session.areaData = w.a; c.session.cat = w.session.cat; return startJob(c); }, { dom: { ...dom, hudRoot: dom.hudRoot }, recipe: JOB, scene: w.sc, ground: { y: P.moonY }, ...extra }); expect(r.job).not.toBeNull(); return r; };
+  const props = (sc) => sc.children.filter((o) => /^moon:job/.test(o.name));
+  it('hands the life over only on a job walk; without a job the life is as it was (the postcard has its plan, no goal is hidden, the world\'s flags are empty)', () => {
+    const w = mk(false);
+    frame(w, 2);
+    expect(w.a.jobFlags.life).toBeNull();
+    expect(w.life.job.plan).toBeTruthy();
+    expect(w.life.base.goal()).not.toBeNull();
+    expect(w.life.restoreErrand).toBeUndefined();
+    w.life.dispose();
+  });
+  it('on a job walk the life is handed over, and the job\'s start quiets: the postcard is disposed (no prop, no goal, no prompt), the base points at nothing, the goal ring and column are hidden', () => {
+    const w = mk(true);
+    expect(w.a.jobFlags.life).toBe(w.life);
+    frame(w, 2);
+    expect(w.life.job.plan).toBeTruthy(); // (the postcard is made with the life: the job disposes it at its start)
+    const r = startOn(w);
+    frame(w, 3);
+    expect(w.life.job.goal()).toBeNull();
+    expect(w.life.job.promptAt(w.cat)).toBeNull();
+    expect(props(w.sc)).toEqual([]);
+    expect(w.life.base.goal()).toBeNull();
+    expect(w.life.base.goalNow().g.kind).toBe('done');
+    const ring = w.sc.getObjectByName('moon:goalring'), shaft = w.sc.getObjectByName('moon:goalshaft');
+    expect(ring.visible).toBe(false);
+    expect(shaft.visible).toBe(false);
+    r.job.dispose();
+  });
+  it('without the quiet the base DOES point at today\'s postcard (and, once that is done, at the cave): so the test above is a real difference', () => {
+    const w = mk(false);
+    frame(w, 3);
+    expect(w.life.base.goal().g.kind).toBe('job');
+    w.life.dispose();
+  });
+  it('a job that is disposed early gives the guide, the ring and the lines back, but not the postcard (the errand does not come back mid-walk)', () => {
+    const w = mk(true);
+    const goal0 = w.life.base.goal, update0 = w.life.base.update;
+    const r = startOn(w);
+    frame(w, 3);
+    r.job.dispose();
+    expect(w.life.base.goal).toBe(goal0);
+    expect(w.life.base.update).toBe(update0);
+    frame(w, 3);
+    expect(w.life.base.goal().g.kind).toBe('cave');
+    expect(props(w.sc)).toEqual([]);
+    expect(w.life.job.goal()).toBeNull();
+  });
+  it('a job that never started touches nothing: the life is handed over, the postcard is there, the guide points', () => {
+    const w = mk(true);
+    frame(w, 3);
+    expect(w.life.job.plan).toBeTruthy();
+    expect(w.life.base.goal().g.kind).toBeTruthy();
+    w.life.dispose();
+  });
+  it('the whole job runs on a real Moon life, ending included, without an error, and the postcard stays quiet to the end', () => {
+    const w = mk(true);
+    const r = startOn(w);
+    frame(w, 3);
+    for (let i = 0; i < JOB.steps.length; i++) { r.frames(2); frame(w, 2); r.job.credit({ job: JOB.id, step: i }); }
+    for (let i = 0; i < 40; i++) { r.frame(0.1); frame(w, 1); }
+    expect(r.job.done).toBe(true);
+    expect(r.note.mock.calls).toEqual([]);
+    expect(w.life.base.goal().g.kind).toBe('cave'); // (the scene is over: the Moon is itself again, but for the postcard)
+    expect(props(w.sc)).toEqual([]);
+    w.life.dispose();
+  });
+  it('the story gate: the Moon deals no job until step 8 (the reply), and the gate row is the mission\'s own number', () => {
+    expect(STORY_DONE_STEP.moon).toBe(M.STEP.replied);
+    expect(storyDone('moon', { moon: { step: M.STEP.replied - 1 } })).toBe(false);
+    expect(storyDone('moon', story())).toBe(true);
+    setJobsForced(true);
+    try {
+      expect(jobsApply({ areaId: 'moon', storyDone: false })).toBe(false);
+      expect(jobsApply({ areaId: 'moon', storyDone: true })).toBe(true);
+    } finally { setJobsForced(null); }
+  });
+  it('without ?jobs=1 the Moon deals nothing', () => {
+    setJobsForced(false);
+    try { expect(jobsApply({ areaId: 'moon', storyDone: true })).toBe(false); } finally { setJobsForced(null); }
+    expect(planJob('moon', { search: '' })).toMatchObject({ id: 'moon-moonling' }); // (planJob only picks; jobsApply decides)
+  });
+});

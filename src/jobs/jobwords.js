@@ -83,4 +83,7 @@ export const LINES = Object.freeze({
   // The Greenhouse's job (src/jobs/places/greenhouse.js). No clan or series word.
   'greenhouse.job.hat.premise': 'A little bird took the gardener\'s straw hat for a nest!',
   'greenhouse.job.hat.finish': 'The gardener has her hat back. Thank you, cat!',
+  // The Moon's job (src/jobs/places/moon.js). No clan or series word.
+  'moon.job.moonling.premise': 'A little moonling bounced away, and its mum is calling from the crater.',
+  'moon.job.moonling.finish': 'Home! The moonlings glow brighter, just for you.',
 });
