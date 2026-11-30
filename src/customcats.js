@@ -80,7 +80,7 @@ export const DEFAULT_LOOK = Object.freeze({ coat: 'ginger', marks: 'chocolate', 
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 /** @param {unknown} o @param {string} k @returns {unknown} */
 const own = (o, k) => isObj(o) && Object.hasOwn(o, k) ? o[k] : undefined;
-/** @param {unknown} v @param {(v: string) => boolean} has @param {string | null} fallback @returns {string | null} */
+/** @template {string | null} F @param {unknown} v @param {(v: string) => boolean} has @param {F} fallback @returns {string | F} */
 const pick = (v, has, fallback) => (typeof v === 'string' && has(v) ? v : fallback);
 
 /** @param {unknown} raw @returns {CatLook} */
@@ -212,7 +212,7 @@ export function ownRole(state) {
 export function ownRoleStep(state) {
   const rec = ownRecord(state);
   const step = rec ? stepDue(rec.stored, rec.walks) : 0;
-  return step ? { id: rec.cat.id, step } : null;
+  return step ? { id: /** @type {OwnRecord} */ (rec).cat.id, step } : null;
 }
 
 // The special roles her made cat may be offered now (for the picker and for refusing a pick).

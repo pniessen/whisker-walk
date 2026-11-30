@@ -1,7 +1,9 @@
 [
+ "src/catmerge.js",
  "src/catrole.js",
  "src/clanhomes.js",
  "src/colony.js",
+ "src/customcats.js",
  "src/dencats.js",
  "src/edition.js",
  "src/enemies.js",
@@ -11,6 +13,7 @@
  "src/profile.js",
  "src/remotecats.js",
  "src/savekeep.js",
+ "src/straycats.js",
  "src/visits.js",
  "src/wordset.js"
 ]

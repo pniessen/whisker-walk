@@ -526,8 +526,8 @@ function leash(v, home, roam) {
  * @returns {number}
  */
 export function capStrayCount(cap, n, tierStrays) {
-  if (!(cap > 0)) return n;
-  return Math.min(n, Math.max(1, Math.ceil(cap * Math.min(1, (Number.isFinite(tierStrays) ? tierStrays : 22) / 22))));
+  if (!(/** @type {number} */ (cap) > 0)) return n;
+  return Math.min(n, Math.max(1, Math.ceil(/** @type {number} */ (cap) * Math.min(1, (Number.isFinite(tierStrays) ? /** @type {number} */ (tierStrays) : 22) / 22))));
 }
 
 /**
@@ -579,7 +579,7 @@ export function createStrayCats(scene, area, count = 3, rng = Math.random, {
     colony.push({ ...c, ...outOfDiscs(c.x, c.z, colonyAvoid) });
   }
   const excluded = new Set(Array.isArray(excludeNames) ? excludeNames : []);
-  const homeList = (Array.isArray(homes) ? homes : []).map(homeOf).filter(Boolean);
+  const homeList = /** @type {NonNullable<ReturnType<typeof homeOf>>[]} */ ((Array.isArray(homes) ? homes : []).map(homeOf).filter(Boolean));
   // A home's own named cat (Snowville): used unless that cat is already on the walk as a colony cat or is excluded; kept out of the ordinary shuffle either way, so a name is never twice.
   for (const h of homeList) if (h.name && (colonyNames.has(h.name) || excluded.has(h.name))) h.name = null;
   const homeNames = new Set(homeList.map((h) => h.name).filter(Boolean));
@@ -830,7 +830,7 @@ export function createStrayCats(scene, area, count = 3, rng = Math.random, {
         THREE.MathUtils.clamp(z, b.minZ + 0.5, b.maxZ - 0.5));
       stray.group.position.set(p.x, ground.y(p.x, p.z), p.z);
       stray.home.set(p.x, ground.y(p.x, p.z), p.z);
-      if (Number.isFinite(yaw)) stray.group.rotation.y = yaw;
+      if (Number.isFinite(yaw)) stray.group.rotation.y = /** @type {number} */ (yaw);
       stray.target = null;
       stray.state = 'idle';
       return true;
@@ -872,7 +872,7 @@ export function createStrayCats(scene, area, count = 3, rng = Math.random, {
     //     for cats across the map. Same answer as asking it first, because it
     //     only ever removes a cat.
     nearest(pos, maxDist, { ungreetedOnly = false, crossOnly = false, excludeCross = false, promptable = false, where = null } = /** @type {StrayNearestOptions} */ ({})) {
-      let best = null;
+      /** @type {Stray | null} */ let best = null;
       let bestD = maxDist;
       for (const s of strays) {
         if (ungreetedOnly && s.greeted) continue;
@@ -1054,12 +1054,12 @@ export function createStrayCats(scene, area, count = 3, rng = Math.random, {
           }
           if (s.scurry > 0) {
             s.scurry -= dt;
-            s.group.position.addScaledVector(s.scurryDir, SCURRY_SPEED * dt);
+            s.group.position.addScaledVector(/** @type {THREE.Vector3} */ (s.scurryDir), SCURRY_SPEED * dt);
             s.group.position.x = THREE.MathUtils.clamp(s.group.position.x, b.minX + 0.5, b.maxX - 0.5);
             s.group.position.z = THREE.MathUtils.clamp(s.group.position.z, b.minZ + 0.5, b.maxZ - 0.5);
             keepOut(s, s.group.position, true);
             onGround(s.group.position, px, pz);
-            s.group.rotation.y = Math.atan2(s.scurryDir.x, s.scurryDir.z) + Math.PI;
+            s.group.rotation.y = Math.atan2(/** @type {THREE.Vector3} */ (s.scurryDir).x, /** @type {THREE.Vector3} */ (s.scurryDir).z) + Math.PI;
             animateCat(s.group, 'follow', t, SCURRY_SPEED);
             s.timer -= dt;
             continue;
