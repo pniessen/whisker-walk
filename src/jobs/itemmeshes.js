@@ -15,6 +15,22 @@ const LABELS = {
   fish: () => phrase('job.item.fish'),
   'sea-glass': () => phrase('job.item.sea-glass'),
   camera: () => phrase('job.item.camera'),
+  seedbag: () => phrase('job.item.seedbag'),
+  sandwich: () => phrase('job.item.sandwich'),
+  pin: () => phrase('job.item.pin'),
+  chick: () => phrase('job.item.chick'),
+  cheese: () => phrase('job.item.cheese'),
+  toymouse: () => phrase('job.item.toymouse'),
+  flag: () => phrase('job.item.flag'),
+  glasses: () => phrase('job.item.glasses'),
+  kite: () => phrase('job.item.kite'),
+  hat: () => phrase('job.item.hat'),
+  egg: () => phrase('job.item.egg'),
+  gingerbread: () => phrase('job.item.gingerbread'),
+  parrotchick: () => phrase('job.item.parrotchick'),
+  batpup: () => phrase('job.item.batpup'),
+  duckling: () => phrase('job.item.duckling'),
+  frog: () => phrase('job.item.frog'),
 };
 export const itemLabel = (kind) => LABELS[kind]?.() ?? '';
 
@@ -71,7 +87,120 @@ function part(group, geo, color, /** @type {{ at?: [number, number, number], rot
   return m;
 }
 
+// A fluffy round bird (a chick, a duckling, a parrot chick): a round body, a head, a beak, a wing each side, optional crest. Origin at its middle.
+function fluffyBird(g, /** @type {{ body: number, wing: number, beak: number, beakSize: number[], crest?: number }} */ { body, wing, beak, beakSize, crest }) {
+  g.scale.setScalar(1.8);
+  part(g, prismGeo(10, 0.055, 0.07), body);
+  part(g, prismGeo(8, 0.04, 0.05), body, { at: [0.02, 0.06, 0] });
+  part(g, boxGeo(...beakSize), beak, { at: [0.06, 0.06, 0] });
+  for (const z of [-0.028, 0.028]) part(g, boxGeo(0.012, 0.012, 0.012), 0x222222, { at: [0.045, 0.065, z] });
+  for (const z of [-0.056, 0.056]) part(g, boxGeo(0.05, 0.04, 0.012), wing, { at: [-0.01, 0, z] });
+  if (crest) part(g, prismGeo(3, 0.018, 0.02), crest, { at: [-0.01, 0.1, 0] });
+}
+
 const BUILDERS = {
+  seedbag(g) {
+    g.scale.setScalar(1.6);
+    part(g, prismGeo(8, 0.035, 0.06), 0xc9a46b); // burlap sack
+    part(g, boxGeo(0.03, 0.012, 0.03), 0x7a5a32, { at: [0, 0.04, 0] }); // gathered neck
+    part(g, prismGeo(6, 0.012, 0.01), 0xf2d15a, { at: [0, 0.052, 0] }); // seeds spilling from the top
+  },
+  sandwich(g) {
+    g.scale.setScalar(1.6);
+    part(g, boxGeo(0.14, 0.02, 0.11), 0xe0a85a, { at: [0, -0.02, 0] }); // bottom slice
+    part(g, boxGeo(0.13, 0.012, 0.1), 0x6fbf4a, { at: [0, -0.004, 0] }); // lettuce
+    part(g, boxGeo(0.13, 0.008, 0.1), 0xf5d04a, { at: [0, 0.006, 0] }); // cheese
+    part(g, boxGeo(0.14, 0.02, 0.11), 0xe0a85a, { at: [0, 0.02, 0] }); // top slice
+  },
+  pin(g) {
+    g.scale.setScalar(1.6);
+    part(g, prismGeo(8, 0.03, 0.09), 0xe0443a); // club body
+    part(g, prismGeo(8, 0.031, 0.012), 0xffffff, { at: [0, 0.02, 0] }); // white stripes
+    part(g, prismGeo(8, 0.031, 0.012), 0xffffff, { at: [0, -0.02, 0] });
+    part(g, prismGeo(8, 0.022, 0.03), 0x3a6fe0, { at: [0, 0.06, 0] }); // blue neck
+    part(g, prismGeo(8, 0.026, 0.02), 0xffe04a, { at: [0, 0.085, 0] }); // yellow top
+  },
+  chick(g) {
+    fluffyBird(g, { body: 0xffe04a, wing: 0xf2c52e, beak: 0xf08a24, beakSize: [0.03, 0.012, 0.02] });
+  },
+  duckling(g) {
+    fluffyBird(g, { body: 0xffd83a, wing: 0xf2c52e, beak: 0xf08a24, beakSize: [0.04, 0.012, 0.03] });
+  },
+  parrotchick(g) {
+    fluffyBird(g, { body: 0x3bbf4a, wing: 0x2a9a3a, beak: 0xe0443a, beakSize: [0.03, 0.012, 0.02], crest: 0xe0443a });
+  },
+  cheese(g) {
+    g.scale.setScalar(1.6);
+    part(g, prismGeo(12, 0.06, 0.05), 0xf2c94c); // truckle
+    part(g, prismGeo(12, 0.062, 0.008), 0xd49a1f, { at: [0, -0.021, 0] }); // rind
+    part(g, prismGeo(3, 0.03, 0.05), 0xffe27a, { at: [0.09, 0, 0] }); // the wedge cut off
+  },
+  toymouse(g) {
+    g.scale.setScalar(2.2);
+    part(g, spindleGeo(0.08, 0.03, 0.03, 6), 0x7f8a99); // felt body
+    for (const z of [-0.025, 0.025]) part(g, prismGeo(8, 0.016, 0.006), 0x7f8a99, { at: [0.03, 0.03, z], rot: [Math.PI / 2, 0, 0] }); // round ears
+    for (const z of [-0.012, 0.012]) part(g, boxGeo(0.005, 0.005, 0.005), 0x222222, { at: [0.045, 0.01, z] }); // eyes
+    part(g, boxGeo(0.1, 0.004, 0.004), 0xf2e6c9, { at: [-0.085, -0.01, 0] }); // string tail
+  },
+  flag(g) {
+    g.scale.setScalar(1.4);
+    part(g, boxGeo(0.008, 0.2, 0.008), 0x8a6a3a); // pole
+    part(g, prismGeo(3, 0.05, 0.005), 0xe03c3c, { at: [0.04, 0.08, 0], rot: [Math.PI / 2, 0, 0] }); // triangle flag
+    part(g, prismGeo(6, 0.012, 0.012), 0xffd24a, { at: [0, 0.1, 0] }); // ball on top
+  },
+  glasses(g) {
+    g.scale.setScalar(2);
+    for (const x of [-0.03, 0.03]) {
+      part(g, prismGeo(10, 0.03, 0.006), 0x2b2b33, { at: [x, 0, 0], rot: [Math.PI / 2, 0, 0] }); // frame
+      part(g, prismGeo(10, 0.024, 0.004), 0xbfe6ff, { at: [x, 0, 0.004], rot: [Math.PI / 2, 0, 0], opacity: 0.6 }); // lens
+    }
+    part(g, boxGeo(0.02, 0.004, 0.004), 0x2b2b33, { at: [0, 0.006, 0] }); // bridge
+    for (const x of [-0.06, 0.06]) part(g, boxGeo(0.005, 0.005, 0.08), 0x2b2b33, { at: [x, 0, -0.04] }); // arms
+  },
+  kite(g) {
+    g.scale.setScalar(1.4);
+    part(g, spindleGeo(0.16, 0.06, 0.006, 4), 0xff7a1a, { rot: [0, 0, Math.PI / 2] }); // diamond
+    part(g, boxGeo(0.008, 0.16, 0.004), 0xffffff); // upright spar
+    part(g, boxGeo(0.12, 0.006, 0.004), 0xffffff, { at: [0, 0.02, 0] }); // cross spar
+    for (let i = 0; i < 3; i++) part(g, boxGeo(0.012, 0.012, 0.004), i % 2 ? 0xe03c3c : 0x2a6fe0, { at: [0, -0.1 - i * 0.03, 0] }); // tail bows
+  },
+  hat(g) {
+    g.scale.setScalar(1.6);
+    part(g, prismGeo(14, 0.075, 0.01), 0xe6c46a); // brim
+    part(g, prismGeo(12, 0.04, 0.04), 0xf0d27a, { at: [0, 0.025, 0] }); // crown
+    part(g, prismGeo(12, 0.042, 0.014), 0xd23c3c, { at: [0, 0.012, 0] }); // red band
+  },
+  egg(g) {
+    g.scale.setScalar(1.6);
+    part(g, spindleGeo(0.1, 0.04, 0.04, 8), 0xf3e3c3, { rot: [0, 0, Math.PI / 2] }); // speckled shell, long side up
+    for (const [x, y, z] of [[0.03, 0.02, 0.025], [-0.02, -0.01, 0.035], [0, 0.03, -0.035], [0.025, -0.02, -0.02]]) part(g, boxGeo(0.008, 0.008, 0.008), 0x8a5a3a, { at: [x, y, z] });
+  },
+  gingerbread(g) {
+    g.scale.setScalar(1.6);
+    part(g, boxGeo(0.1, 0.1, 0.02), 0xb8763a); // body
+    part(g, boxGeo(0.07, 0.06, 0.02), 0xb8763a, { at: [0, 0.075, 0] }); // head
+    for (const x of [-0.025, 0.025]) part(g, boxGeo(0.02, 0.02, 0.02), 0xb8763a, { at: [x, 0.11, 0], rot: [0, 0, Math.PI / 4] }); // ears
+    part(g, boxGeo(0.02, 0.08, 0.02), 0xb8763a, { at: [-0.07, -0.02, 0] }); // tail
+    for (const x of [-0.012, 0.012]) part(g, boxGeo(0.012, 0.012, 0.004), 0xffffff, { at: [x, 0.08, 0.012] }); // icing eyes
+    part(g, boxGeo(0.04, 0.008, 0.004), 0xffffff, { at: [0, 0.055, 0.012] }); // icing smile
+    part(g, boxGeo(0.012, 0.012, 0.004), 0xffffff, { at: [0, -0.01, 0.012] }); // icing button
+  },
+  batpup(g) {
+    g.scale.setScalar(1.8);
+    part(g, prismGeo(8, 0.045, 0.06), 0x4a3560); // round body
+    for (const x of [-0.02, 0.02]) part(g, prismGeo(3, 0.014, 0.02), 0x4a3560, { at: [x, 0.05, 0] }); // ears
+    for (const z of [-0.05, 0.05]) part(g, boxGeo(0.08, 0.06, 0.012), 0x2e2440, { at: [0, -0.005, z] }); // folded wings
+    for (const z of [-0.02, 0.02]) part(g, boxGeo(0.012, 0.012, 0.012), 0xffe060, { at: [0.035, 0.01, z] }); // eyes
+  },
+  frog(g) {
+    g.scale.setScalar(1.8);
+    part(g, prismGeo(12, 0.06, 0.03), 0x4caf50); // squat body
+    for (const x of [-0.025, 0.025]) {
+      part(g, prismGeo(8, 0.022, 0.02), 0x7fd66a, { at: [x, 0.025, 0.025] }); // eye bumps
+      part(g, boxGeo(0.012, 0.012, 0.012), 0x111111, { at: [x, 0.04, 0.035] }); // pupils
+    }
+    for (const x of [-0.07, 0.07]) part(g, boxGeo(0.04, 0.02, 0.05), 0x3d9a42, { at: [x, -0.015, 0.04] }); // legs
+  },
   sardine(g) {
     part(g, spindleGeo(0.16, 0.02, 0.03), 0xa9bccb);
     part(g, boxGeo(0.002, 0.04, 0.02), 0x7d93a6, { at: [-0.09, 0, 0], rot: [0, 0, 0] });
