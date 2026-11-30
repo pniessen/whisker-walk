@@ -64,6 +64,19 @@ describe('the real website build is split into start-up and places', () => {
     }
   });
 
+  it('the Treehouse download has no people figure; only the jobs layer fetches it (a dynamic import), so a walk without ?jobs=1 never does', () => {
+    const people = b.manifest['src/people/index.js'];
+    expect(people).toBeTruthy();
+    expect(areaDownloads(b.manifest).treehouse, 'the Treehouse area').not.toContain(people.file);
+    // the jobs layer (its core and the shared chunk the registry sits in) loads it on demand: a dynamic import from a chunk that is not start-up
+    const start = new Set(startupFiles(b.manifest));
+    const loaders = Object.entries(b.manifest).filter(([k, e]) => k !== 'index.html' && (e.dynamicImports ?? []).includes('src/people/index.js'));
+    expect(loaders.length, 'the jobs layer fetches the figure itself').toBeGreaterThan(0);
+    for (const [, e] of loaders) expect(start.has(e.file), e.file).toBe(false);
+    expect(loaders.every(([, e]) => !areaDownloads(b.manifest).treehouse.includes(e.file))).toBe(true);
+    expect(startupFiles(b.manifest)).not.toContain(people.file);
+  });
+
   it('precache.json lists every emitted file under assets/, except the soak seam chunk', () => {
     const p = b.files.get('precache.json');
     expect(p).toBeTruthy();

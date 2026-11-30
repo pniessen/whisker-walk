@@ -1,7 +1,7 @@
 // =============================================================================
 // PLACE JOBS, THE TREEHOUSE VILLAGE: THE KITE IN THE TREETOPS (lazy jobs chunk only). Plain recipe data, no words but the premise and the finish.
 //   treehouse-kite  The children's kite is stuck   listen (a kid from the swings runs toward her, points up and leads her to the foot of the Bakery's stair), reach (up the decks and over the rope bridge to the Crown), sneak (past the sleepy owl by
-//   the bell), carry (grab: the kite, tail fluttering), carry (down to the children)
+//   the bell), carry (grab: the kite, tail fluttering), carry (down to the children: the kid waves from the Bookshop deck and trots ahead)
 // Where things are: treehousedata.js. What the kid, the owl, the kite and the finish look like and do: treehouseacts.js. Every step is found from where the last one ended by a CHARACTER or a sound: the kid
 // (who stands in for the two painted kids on the swings, who sit this walk out) runs toward her, points at the Crown, runs on to the Bakery stair's foot and keeps pointing up from there; the kite's ribbon flutters on the Crown deck while the
 // village's wind chime sounds up there; the village's own sleepy owl (driven, not replaced) turns and puffs up before each turn, and the pale cone on the deck shows where she looks. No light pillar anywhere.
@@ -11,7 +11,7 @@ import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
 import { registerTreehouseActs } from './treehouseacts.js';
 import {
-  KID_HOME, KID_OUT, KID_FOOT, LISTEN_WHERE, KITE_AT, STAIR_TOP, REACH_WHERE, OWL_AT, OWL_REST_YAW, OWL_YAWS, HUT, SNEAK_WHERE, SNEAK_RETRY, DELIVER, CROWN_Y,
+  KID_HOME, KID_OUT, KID_FOOT, KID_PERCH, LISTEN_WHERE, KITE_AT, STAIR_TOP, REACH_WHERE, OWL_AT, OWL_REST_YAW, OWL_YAWS, HUT, SNEAK_WHERE, SNEAK_RETRY, DELIVER, CROWN_Y,
 } from './treehousedata.js';
 
 registerJobText({
@@ -19,6 +19,7 @@ registerJobText({
   'treehouse.job.kite.finish': () => phrase('treehouse.job.kite.finish'),
 });
 registerTreehouseActs();
+export const NEEDS_PEOPLE = true; // the kid is a person: the jobs layer loads the people kit for this place (places/registry.js)
 
 const at2 = (p) => ({ x: p.x, z: p.z });
 const at3 = (p, y) => ({ x: p.x, y, z: p.z });
@@ -66,16 +67,16 @@ const JOB = Object.freeze({
     { // 4. the kite lies in the corner, tail fluttering, glinting; pick it up
       kind: 'carry', item: 'treehouse-kite', itemKind: 'kite', itemAt: at2(KITE_AT), grab: true, where: { x: KITE_AT.x, z: KITE_AT.z, r: 1.4 },
       handoff: { sight: 'the kite lies tangled in the corner by the rail, its ribbon fluttering', at: KITE_HIGH, sound: 'chime' },
-      beacon: { sight: 'a sparkle on the kite lying by the rail, a wind chime sounding', at: KITE_HIGH, sound: 'chime' },
+      beacon: { sight: 'a sparkle on the kite lying by the rail, a wind chime sounding; far below, the child starts up the stairs toward the Bookshop deck', at: KITE_HIGH, sound: 'chime', actor: { who: 'kid', act: 'walkTo', to: { x: KID_PERCH.x, z: KID_PERCH.z, route: 'climb' } } },
       notice: { x: KITE_AT.x, y: CROWN_Y + 0.4, z: KITE_AT.z }, state: 'the kite is in her mouth', stamp: '🪁',
       kidSays: 'There is the kite, all tangled up in the corner! I pick it up in my mouth.',
     },
     { // 5. down the stairs and the bridges to the children, who call and wave from the swings; the kite goes down at their feet
       kind: 'carry', item: 'treehouse-kite', itemKind: 'kite', itemAt: at2(KITE_AT), autoDrop: true, where: { ...DELIVER },
-      handoff: { sight: 'Far below at the foot of the stair the child jumps and waves, pale rings spreading from her', at: at2(KID_FOOT), sound: 'call', actor: { who: 'kid', act: 'call' } },
-      beacon: { sight: 'the child waving and calling at the foot of the stair far below, and calling again whenever she is far', at: at3(KID_FOOT, 1.4), sound: 'call', actor: { who: 'kid', act: 'walkTo', to: { x: KID_FOOT.x, z: KID_FOOT.z, route: 'greet' } } },
-      notice: { x: KID_FOOT.x, y: 1, z: KID_FOOT.z }, state: 'the kite is at the child\'s feet', stamp: '🎈',
-      kidSays: 'The girl is waving at me from the bottom of the stairs way down there! I carry the kite down to her.',
+      handoff: { sight: 'On the Bookshop deck below the child jumps and waves, pale rings spreading from her', at: at2(KID_PERCH), sound: 'call', actor: { who: 'kid', act: 'call' } },
+      beacon: { sight: 'the child waving and calling from the Bookshop deck, then trotting down ahead of her along the branch walk and the stairs to the foot of the Bakery stair, waiting when she falls behind', at: at3(KID_PERCH, 4.2), sound: 'call', actor: { who: 'kid', act: 'walkTo', to: { x: KID_FOOT.x, z: KID_FOOT.z, route: 'greet' } } },
+      notice: { x: KID_PERCH.x, y: 3.6, z: KID_PERCH.z }, state: 'the kite is at the child\'s feet', stamp: '🎈',
+      kidSays: 'The girl is waving from the Bookshop deck, and now she runs down the walk ahead of me! I follow her with the kite, down to the bottom of the stairs.',
       fx: ['callring'],
     },
   ],

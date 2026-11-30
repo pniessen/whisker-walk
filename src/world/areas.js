@@ -69,9 +69,7 @@ const loaders = {
   // The Crystal Cave (?crystal=1 and a catalog row behind the gates switch; milestone C0 is the seams and a stub floor).
   crystal: () => Promise.all([import('./crystal.js'), import('./crystalstages.js').then((s) => s.loadCrystalStages())]).then(([w]) => own('crystal', w)),
   // The Treehouse village (a catalog row, an ordinary place after the Farm; milestone T1 is the tree world and two empty stage slots).
-  // (the place job's kid is a person: the figure comes with the place, as it does for the Fair and the Market, src/jobs/places/treehouse.js)
-  treehouse: () => Promise.all([import('./treehouse.js'), import('./treehousestages.js').then((s) => s.loadTreehouseStages()), import('../people/index.js'), walkExtras()])
-    .then(([world, , p, walk]) => ({ id: 'treehouse', world, life: { walk, createPeopleKit: p.createPeopleKit, lodNearFor: p.lodNearFor } })),
+  treehouse: () => Promise.all([import('./treehouse.js'), import('./treehousestages.js').then((s) => s.loadTreehouseStages())]).then(([w]) => own('treehouse', w)),
   // Snowville (?snowville=1 and a catalog row behind the gates switch; milestone V1 is the snow world: the village square, the spawn court and its return arch).
   // The Jungle lodge (?jungle=1 and a catalog row behind the gates switch; milestone J1 is the jungle world: the lodge, the ring, the river and the rain).
   jungle: () => Promise.all([import('./jungle.js'), import('./junglestages.js').then((s) => s.loadJungleStages())]).then(([w]) => own('jungle', w)),
@@ -107,7 +105,7 @@ const entryModules = {
   greenhouse: Object.freeze(['src/world/greenhouse.js']),
   moon: Object.freeze(['src/world/moon.js']), // stage A, the only one the loader waits for; the three later stages and the late arrivals' code are MOON_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), fetched in the background after it
   reef: Object.freeze(['src/world/reef.js']), // stage A; the three stages are REEF_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
-  treehouse: Object.freeze(['src/world/treehouse.js', 'src/people/index.js']), // stage A; the two stages are TREEHOUSE_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
+  treehouse: Object.freeze(['src/world/treehouse.js']), // stage A; the two stages are TREEHOUSE_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
   crystal: Object.freeze(['src/world/crystal.js']), // stage A; the two stages are CRYSTAL_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
   jungle: Object.freeze(['src/world/jungle.js']), // stage A; the two stages are JUNGLE_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
   snowville: Object.freeze(['src/world/snowville.js']), // stage A; the two stages are SNOWVILLE_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above

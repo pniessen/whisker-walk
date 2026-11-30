@@ -30,3 +30,9 @@ export const SNEAK_RETRY = P(4.4, -8.6); // the rope bridge's middle where the s
 
 // STEP 4 and 5: the kite in her mouth, down the way she came (the same stairs and bridges), to the child waiting at the stair's foot.
 export const DELIVER = Object.freeze({ x: KID_FOOT.x, z: KID_FOOT.z, r: 2, y: 0 });
+
+// THE WAY DOWN: when the cat has the kite the child climbs to the Bookshop deck (the first deck on the cat's way down, in sight from the Crown deck), waves from there, and then trots down ahead of her
+// along the branch walk, the Bakery landing and the ladder-stair to the stair's foot, waiting when she falls behind (the same flights the cat takes: no hop, no skill).
+export const KID_PERCH = P(8.6, 3); // the Bookshop deck's front, by the foot of the stairs from the far platform (books-far begins at (7.7, 2.4))
+export const ROUTE_DOWN = Object.freeze([KID_PERCH, P(6.5, 1), P(4.825, 2.25), P(3.15, 3.5), P(1.475, 4.75), P(-0.2, 6), P(-2.4, 6.8), P(-4.4, 8), P(-5.5, 8.2), P(-9.4, 10.6), P(-9, 11.5), P(-9, 15.9), KID_FOOT]);
+export const KID_LEAD = Object.freeze({ far: 7, near: 4 }); // she waits when the cat is further behind than far, and goes on within near

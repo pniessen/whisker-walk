@@ -1,7 +1,8 @@
 // =============================================================================
 // PLACE JOBS, THE TREEHOUSE VILLAGE: ACTORS, THE KITE AND THE FINISH SCENE (lazy jobs chunk only). registerTreehouseActs() is called once, from treehouse.js.
 // THE KID (type 'tree-kid'): one child, a person actor with a small routine. At the swings (the painted pair sits out, world/treehousefolk.js, via areaData.jobFlags.kids) she calls, runs a few steps toward
-// the cat, points up at the kite (the wave pose, facing the Crown, eyes on the kite), runs on to the foot of the Bakery's stair and keeps pointing up from there; when the cat has the kite she waves it home.
+// the cat, points up at the kite (the wave pose, facing the Crown, eyes on the kite), runs on to the foot of the Bakery's stair and keeps pointing up from there; when the cat takes the kite she climbs to the
+// Bookshop deck, waves from there (in sight from the Crown deck), and trots down ahead of the cat along the way she must take, waiting when she falls behind, to the stair's foot, where she waves the kite home.
 // THE OWL (types 'tree-owl' and 'tree-ward'): the village's own sleepy owl is DRIVEN, never replaced (world/treehousecritters.js reads areaData.jobFlags.owl: yaw she faces, up 0..1 how alert she looks).
 // This actor is an empty marker in the cast whose update eases those two numbers; the sneak's watcher aims it through a ward (the same split as the Old House's dog). No second owl.
 // THE KITE (step fx 'tree-kite', and the item itself): the real kite item mesh, drawn big, on the Crown deck with a ribbon tail fluttering over the rail; the carry step swaps it for the item.
@@ -13,7 +14,7 @@ import { registerEnding } from '../live.js';
 import { createPersonActor } from '../actors.js';
 import { buildItemMesh, boxGeo } from '../itemmeshes.js';
 import { THREE } from '../tools.js';
-import { KITE_AT, KID_FOOT, OWL_AT, OWL_REST_YAW, CROWN_Y } from './treehousedata.js';
+import { KITE_AT, KID_FOOT, KID_PERCH, ROUTE_DOWN, KID_LEAD, OWL_AT, OWL_REST_YAW, CROWN_Y } from './treehousedata.js';
 
 const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
 const groundAt = (k, x, z) => (k?.groundY ? k.groundY(x, z) : 0);
@@ -28,6 +29,15 @@ function makeKid(actorCtx, opts, k) {
   const home = { x: opts.at.x, z: opts.at.z }, out = opts.out ?? home;
   let mode = 'idle', timer = 0;
   const foot = opts.foot ?? home;
+  let up = [], leg = 0, lead = [], paused = false;
+  // walks a list of points one after the other; true when the last is reached
+  const legs = (list = up) => {
+    const p = list[leg];
+    if (!p) return true;
+    if (Math.hypot(p.x - g.x, p.z - g.z) < 0.15) { leg += 1; if (list[leg]) inner.walkTo(list[leg], 3); return !list[leg]; }
+    return false;
+  };
+  const startClimb = () => { mode = 'climb'; up = [...ROUTE_DOWN].reverse().slice(1); leg = 0; inner.lookAt(null); inner.walkTo(up[0], 3); };
   const g = inner.group.position;
   const catAt = () => k?.session?.cat?.position ?? null;
   const point = () => { inner.faceTo(KITE_LOOK); inner.lookAt(KITE_LOOK); inner.call(); };
@@ -44,7 +54,7 @@ function makeKid(actorCtx, opts, k) {
       timer = 0;
       if (r === 'beckon') { mode = 'out'; inner.walkTo(out, 3); inner.lookAt(catAt()); } // she runs toward the cat
       else if (r === 'show') { mode = 'show'; timer = 0.6; if (Math.hypot(foot.x - g.x, foot.z - g.z) > 0.3) { mode = 'lead'; inner.walkTo(foot, 3); } } // at the stair's foot, pointing up, over and over
-      else if (r === 'greet') { mode = 'greet'; timer = 0.2; if (Math.hypot(foot.x - g.x, foot.z - g.z) > 0.3) inner.walkTo(foot, 3); } // the cat has the kite: waving it home (from the stair's foot, wherever she was)
+      else if (r === 'climb' || r === 'greet') { if (!['climb', 'perch', 'lead2', 'greet'].includes(mode)) startClimb(); } // the cat has the kite: up to the first deck on her way down, then ahead of her
       else { mode = 'idle'; inner.walkTo({ x: to.x, z: to.z }, speed); }
     },
     update(dt) {
@@ -52,7 +62,20 @@ function makeKid(actorCtx, opts, k) {
       else if (mode === 'point') { timer -= dt; if (timer <= 0) { mode = 'lead'; inner.lookAt(null); inner.walkTo(foot, 3); } }
       else if (mode === 'lead' && Math.hypot(foot.x - g.x, foot.z - g.z) < 0.15) { mode = 'show'; timer = 0.4; }
       else if (mode === 'show') { timer -= dt; if (timer <= 0) { timer = SHOW_GAP; point(); } }
-      else if (mode === 'greet') { timer -= dt; if (timer <= 0 && Math.hypot(foot.x - g.x, foot.z - g.z) < 0.3) { timer = 3; const c = catAt(); if (c) { inner.faceTo(c); inner.lookAt({ x: c.x, y: c.y + 0.3, z: c.z }); } inner.call(); } }
+      else if (mode === 'climb') { if (legs()) { mode = 'perch'; timer = 0; } }
+      else if (mode === 'perch') {
+        timer -= dt;
+        const c = catAt();
+        if (c && Math.hypot(c.x - g.x, c.z - g.z) < KID_LEAD.far) { mode = 'lead2'; lead = ROUTE_DOWN.slice(1); leg = 0; paused = false; inner.lookAt(null); inner.walkTo(lead[0], 3); }
+        else if (timer <= 0) { timer = 3; const t = c ?? KITE_LOOK; inner.faceTo(t); inner.lookAt({ x: t.x, y: (t.y ?? 0) + 0.3, z: t.z }); inner.call(); } // waving, in sight from the Crown deck
+      }
+      else if (mode === 'lead2') {
+        const c = catAt(), d = c ? Math.hypot(c.x - g.x, c.z - g.z) : 0;
+        if (!paused && d > KID_LEAD.far) { paused = true; inner.walkTo({ x: g.x, z: g.z }, 1); if (c) { inner.faceTo(c); inner.call(); } } // she waits for the cat
+        else if (paused && d < KID_LEAD.near) { paused = false; inner.walkTo(lead[leg], 3); }
+        if (!paused && legs(lead)) { mode = 'greet'; timer = 0.2; }
+      }
+      else if (mode === 'greet') { timer -= dt; if (timer <= 0) { timer = 3; const c = catAt(); if (c) { inner.faceTo(c); inner.lookAt({ x: c.x, y: c.y + 0.3, z: c.z }); } inner.call(); } }
       inner.update(dt);
     },
     dispose() { inner.dispose(); },

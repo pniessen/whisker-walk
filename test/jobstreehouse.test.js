@@ -29,7 +29,9 @@ const { jobText } = await import('../src/jobs/jobtext.js');
 const { JOB_PLACES, jobsApply, setJobsForced, roomJobsAgreed, reefDoneField, jobsCap } = await import('../src/jobs/jobflag.js');
 const { phrase } = await import('../src/clanphrases.js');
 const { bus } = await import('../src/events.js');
-const { PLACE_LOADERS } = await import('../src/jobs/places/registry.js');
+const { PLACE_LOADERS, jobPeopleKit } = await import('../src/jobs/places/registry.js');
+const { AREA_LOADERS, AREA_ENTRY_MODULES } = await import('../src/world/areas.js');
+const { createPeopleKit } = await import('../src/people/index.js');
 const { createWatcher } = await import('../src/jobs/watcher.js');
 const { isWalkableAt } = await import('../src/player.js');
 
@@ -165,6 +167,87 @@ describe('the Treehouse job: where things are', () => {
     for (const c of area.colliders) expect(Math.hypot(D.KITE_AT.x - c.x, D.KITE_AT.z - c.z), JSON.stringify(c)).toBeGreaterThanOrEqual(c.r + 0.35);
     expect(D.KITE_AT.x).toBeLessThan(D.HUT.x - D.HUT.r); // west of the tower
     expect(Math.hypot(D.KITE_AT.x - D.SNEAK_WHERE.x, D.KITE_AT.z - D.SNEAK_WHERE.z)).toBeLessThanOrEqual(D.SNEAK_WHERE.r);
+  });
+});
+
+describe('the Treehouse job: the people kit comes only with a job', () => {
+  it('the area pack carries no people (jobs off: nothing new is fetched), and the place asks for the kit itself', async () => {
+    const pack = await AREA_LOADERS.treehouse();
+    expect(pack.life.createPeopleKit).toBeUndefined();
+    expect(AREA_ENTRY_MODULES.treehouse).not.toContain('src/people/index.js');
+    expect((await import('../src/jobs/places/treehouse.js')).NEEDS_PEOPLE).toBe(true);
+    expect(readSource('src/jobs/places/registry.js')).toMatch(/import\('\.\.\/\.\.\/people\/index\.js'\)/); // a dynamic import: never in start-up
+  });
+  it('loading the place gives the jobs layer the kit (the walk passes none), and a job walk builds the kid without ctx.people', () => {
+    expect(jobPeopleKit()).toBe(createPeopleKit);
+    const r = makeRig(startJob, { dom, recipe: JOB, scene, ground: { y: () => 0 }, groundY: () => 0, people: undefined });
+    expect(r.job, `did not start: ${r.note.mock.calls.map((c) => c[1]?.message)}`).not.toBeNull();
+    r.session.areaData = { jobFlags: flagsOf() };
+    r.frames(3);
+    expect(scene.children.filter((o) => o.name === 'person-actor')).toHaveLength(1);
+    expect(r.note.mock.calls.map((c) => c[1]?.message)).toEqual([]);
+    r.job.dispose();
+  });
+  it('a place whose kit fails to load is no place: no job (loadPlace says false and nothing registers), never a throw', async () => {
+    const { loadPlace, unregisterPlace } = await import('../src/jobs/places/registry.js');
+    const bad = { fake: () => Promise.reject(new Error('offline')) };
+    await expect(loadPlace('fake', bad)).resolves.toBe(false);
+    unregisterPlace('fake');
+    expect(planJob('fake', { search: '' })).toBeNull();
+  });
+});
+
+describe('the Treehouse job: the way down (the kid climbs to the Bookshop deck, waves, and trots ahead)', () => {
+  it('the perch is on the Bookshop deck by the foot of the stairs from the far platform, in sight of the Crown deck; the route is the cat\'s own way down to the stair\'s foot, all on foot', () => {
+    const books = Plan.deckOf('books');
+    expect(Math.abs(D.KID_PERCH.x - books.x) <= books.w / 2 && Math.abs(D.KID_PERCH.z - books.z) <= books.d / 2).toBe(true);
+    expect(onFoot(D.KID_PERCH, 2.8, 0.3)).toBe(true);
+    expect(Math.hypot(D.KID_PERCH.x - D.KITE_AT.x, D.KID_PERCH.z - D.KITE_AT.z), 'near enough to be seen from the Crown').toBeLessThan(25);
+    const book = Plan.stairOf('books-far');
+    expect(Math.hypot(D.KID_PERCH.x - book.x0, D.KID_PERCH.z - book.z0)).toBeLessThan(2);
+    same(D.ROUTE_DOWN[0], D.KID_PERCH); same(D.ROUTE_DOWN.at(-1), D.KID_FOOT);
+    for (let i = 0; i < D.ROUTE_DOWN.length; i++) {
+      const p = D.ROUTE_DOWN[i];
+      expect(onFoot(p, area.ground.y(p.x, p.z), 0.3), JSON.stringify(p)).toBe(true);
+      if (i === 0) continue;
+      const a = D.ROUTE_DOWN[i - 1], n = Math.ceil(Math.hypot(p.x - a.x, p.z - a.z) / 0.1);
+      let px = a.x, pz = a.z;
+      for (let k = 1; k <= n; k++) { const x = a.x + ((p.x - a.x) * k) / n, z = a.z + ((p.z - a.z) * k) / n; expect(area.ground.canStep(px, pz, x, z), `leg ${i} at ${x.toFixed(1)},${z.toFixed(1)}`).toBe(true); px = x; pz = z; }
+    }
+    // the route passes the landing, the Bakery deck's stairs and the ladder-stair
+    for (const q of [{ x: Plan.LANDING.x, z: Plan.LANDING.z }, { x: Plan.stairOf('bakery-landing').x0, z: Plan.stairOf('bakery-landing').z0 }, { x: Plan.stairOf('bakery-front').x0, z: Plan.stairOf('bakery-front').z0 }]) expect(D.ROUTE_DOWN.some((p) => Math.hypot(p.x - q.x, p.z - q.z) < 1.2), JSON.stringify(q)).toBe(true);
+  });
+  it('step 4 sends her up, step 5 hands off from the Bookshop deck: she climbs there, waves, leads the cat down (waiting when it falls behind) and ends at the stair\'s foot', () => {
+    expect(GRAB.beacon.actor.to.route).toBe('climb');
+    same(DELIVER.handoff.at, D.KID_PERCH);
+    expect(DELIVER.beacon.actor.to.route).toBe('greet');
+    const r = makeRig(startJob, { dom, recipe: JOB, scene, people: createPeopleKit, ground: { y: () => 0 }, groundY: () => 0 });
+    r.session.areaData = { jobFlags: flagsOf() };
+    r.frames(3);
+    const kid = scene.children.find((o) => o.name === 'person-actor');
+    r.at(D.KITE_AT.x, 5.6, D.KITE_AT.z);
+    for (const i of [0, 1, 2]) { r.job.credit({ job: JOB.id, step: i }); r.frames(2); }
+    r.frames(200); // she climbs (the cat is far up on the Crown)
+    same(kid.position, D.KID_PERCH);
+    // the cat comes down: she waits at the perch until it is near, then goes ahead, and holds back when it falls behind
+    r.at(D.KID_PERCH.x - 3, 2.8, D.KID_PERCH.z - 3);
+    let waited = 0, maxAhead = 0, last = kid.position.clone();
+    const way = D.ROUTE_DOWN;
+    for (let i = 0; i < 1500; i++) {
+      r.frame(0.1);
+      const c = r.session.cat.position, d = Math.hypot(kid.position.x - c.x, kid.position.z - c.z);
+      maxAhead = Math.max(maxAhead, d);
+      if (kid.position.distanceTo(last) < 1e-6 && d > 5) waited++;
+      last = kid.position.clone();
+      // the cat follows her, 4 m behind, at a walk, but pauses now and then
+      if (i % 120 < 60 && i > 20) continue; // it stops for six seconds now and then
+      const tx = kid.position.x, tz = kid.position.z, dd = Math.hypot(tx - c.x, tz - c.z);
+      if (dd > 4) r.at(c.x + ((tx - c.x) / dd) * 0.25, 0, c.z + ((tz - c.z) / dd) * 0.25);
+    }
+    expect(maxAhead, 'she stays within reach: she waits for the cat').toBeLessThan(D.KID_LEAD.far + 3);
+    expect(waited, 'she waited when it fell behind').toBeGreaterThan(10);
+    same(kid.position, way.at(-1));
+    r.job.dispose();
   });
 });
 
