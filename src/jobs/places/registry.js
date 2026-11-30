@@ -28,7 +28,7 @@ export function registerPlace(/** @type {string} */ areaId, /** @type {readonly 
 export function unregisterPlace(/** @type {string} */ areaId) { delete loaded[areaId]; }
 
 const pending = new Map();
-/** @type {((...a: any[]) => any) | null} */ let peopleKit = null;
+/** @type {typeof import("../../people/index.js").createPeopleKit | null} */ let peopleKit = null;
 /** The people factory a place with a person loaded (null when none did): the job uses it when the walk's own pack has none. */
 export const jobPeopleKit = () => peopleKit;
 // Imports the place once and registers its recipes. Resolves true when they are in, false (never throws) when the fetch failed or the place is unknown.
