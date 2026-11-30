@@ -88,4 +88,7 @@ export const LINES = Object.freeze({
   // The Crystal Cave's job (src/jobs/places/crystal.js). No clan or series word.
   'crystal.job.bat.premise': 'A baby bat is lost in the dark, and its mother is squeaking.',
   'crystal.job.bat.finish': 'Mother and baby, together again. The crystals shine!',
+  // The Moon's job (src/jobs/places/moon.js). No clan or series word.
+  'moon.job.moonling.premise': 'A little moonling bounced away, and its mum is calling from the crater.',
+  'moon.job.moonling.finish': 'Home! The moonlings glow brighter, just for you.',
 });
