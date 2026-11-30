@@ -20,11 +20,12 @@ describe('CLAUDE.md', () => {
     for (const p of new Set(paths)) expect(existsSync(root + p), p).toBe(true);
   });
 
-  it('keeps the merge policy: conditions, the short ask-first list, self-revert and the hard nevers', () => {
+  it('keeps the merge policy: conditions, the short ask-first list (three things), self-revert and the hard nevers', () => {
     expect(md).toMatch(/Create a merge commit/);
     for (const check of ['static', 'test (1)', 'build', 'CodeQL']) expect(md).toContain(check);
-    expect(md).toMatch(/Ask the owner first, before merging, for these four things only/);
-    for (const w of ['live Supabase project', 'saved-game format', 'secret, key, backup', 'Privacy or legal wording', 'update of **`three`**']) expect(md).toContain(w);
+    expect(md).toMatch(/Ask the owner first, before merging, for these three things only/);
+    for (const w of ['live Supabase project', 'saved-game format', 'secret, key, backup', 'Privacy or legal wording', 'When a Dependabot update fails a check']) expect(md).toContain(w);
+    expect(md).not.toMatch(/\d\. An update of \*\*`three`\*\*/);
     expect(md).toMatch(/reverts the merge at once/);
     expect(md).toMatch(/merge on a red, skipped or still-running required check/);
     expect(md).toMatch(/pull\s+request from someone else/);
