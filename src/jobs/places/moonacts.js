@@ -100,7 +100,14 @@ export function makeQuiet(actorCtx, opts, k) {
     postcard();
     base.goal = () => null;
     base.goalNow = () => NO_GOAL;
-    base.update = (...a) => { was.update(...a); for (const n of ['moon:goalring', 'moon:goalshaft']) { const m = actorCtx?.scene?.getObjectByName(n); if (m) m.visible = false; } };
+    /** @type {(import('three').Object3D | null)[]} */
+    const rings = [null, null];
+    let lookIn = 0; // the two meshes are found once (and looked for again at most once a second while one is missing: the scene walk is not free)
+    base.update = (/** @type {number} */ dt, ...a) => {
+      was.update(dt, ...a);
+      if ((!rings[0] || !rings[1]) && (lookIn -= dt) <= 0) { lookIn = 1; ['moon:goalring', 'moon:goalshaft'].forEach((n, j) => { rings[j] ??= actorCtx?.scene?.getObjectByName(n) ?? null; }); }
+      for (const m of rings) if (m) m.visible = false;
+    };
   }
   return {
     group: root, voice: 'call', type: 'quiet',

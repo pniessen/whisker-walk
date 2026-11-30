@@ -14,6 +14,8 @@ export const MOTHER_AT = P3(0, 2.6, 25.15); // hanging upside down under the lin
 
 // THE DRIFT: ten of the cave's own glow-bugs gather by the arch's west pillar and drift west along the entry hall to the forge, waiting when she falls behind.
 export const HALL_LOOK = P(-14, 24); // where Lumi turns (the dark side hall)
+export const LUMI_PAUSE = P(-5.2, 26.2); // where Lumi drifts to ahead of the cat and waits, glowing: the west hall's mouth, a few steps from the listen spot (the first lead)
+export const HALL_MOUTH = P(-9.5, 25.2); // a little way into the hall: the faint pup squeak comes from here, and the first step's picture looks this way
 /** @type {readonly { x: number, z: number, stop?: number }[]} */
 export const BUG_PATH = Object.freeze([
   Object.freeze({ x: -3.2, z: 25.8 }),
@@ -49,6 +51,7 @@ export const PUP_HOVER = 1.15; // m over the floor while it flutters
 export const MOTHER_SCALE = 1.5;
 export const PUP_SCALE = 1.2; // (0.6 at least: a pup the child can spot)
 export const LUMI_HOLD = 7; // s she stays turned and bright
+export const LUMI_WAIT = 16; // s she waits at the hall's mouth (the first step only) before she is hers again
 
 export const GLIMPSE = Object.freeze([
   Object.freeze({ x: -7, y: 2.6, z: 33, lookX: PUP_AT.x, lookY: 1.5, lookZ: PUP_AT.z }), // the pup on the shelf, far across the hall

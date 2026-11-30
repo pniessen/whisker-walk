@@ -12,13 +12,14 @@ import { createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp } from './docksprops.js';
-import { SPAWN, BAKER_AT, BAKER_SCALE, TRAY_AT, LAMP_TOP, ROBIN_PERCH, LAMP_POSTS, ROBIN_SCALE, ROBIN_START, ROBIN_END, FLY_LIFT, FOX_AT, GINGER_AT, CRUMB_END } from './snowvilledata.js';
+import { SPAWN, BAKER_AT, BAKER_SCALE, TRAY_AT, LAMP_TOP, ROBIN_PERCH, LAMP_POSTS, ROBIN_SCALE, ROBIN_START, ROBIN_END, ROBIN_WATCH, FLY_LIFT, FOX_AT, GINGER_AT, CRUMB_END } from './snowvilledata.js';
 
 const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
 const castOf = (k, who) => k.cast?.actors?.get(who) ?? null;
 const flagsOf = (k, name) => k?.session?.areaData?.jobFlags?.[name] ?? null;
 const gy = (ctx, x, z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
 const COURT_YAW = Math.atan2(SPAWN.x - FOX_AT.x, SPAWN.z - FOX_AT.z); // from her to the gate court, where the cat comes from
+const SNOW_PERCH = 0.15; // m over the snow: a robin that waits away from a lamp sits down
 const lampDist = (x, z) => LAMP_POSTS.reduce((m, p) => Math.min(m, Math.hypot(p.x - x, p.z - z)), 99);
 
 // ---- the baker -------------------------------------------------------------------------------------------------------------------------------------------
@@ -61,7 +62,9 @@ function makeRobin(actorCtx, opts, k) {
   const reduced = !!actorCtx?.reducedMotion;
   let dest = null, speed = 1.9, heading = opts.yaw ?? 0.6, t = 0, callT = 0, moving = false, disposed = false;
   const perchK = () => 1 - Math.min(1, lampDist(p.x, p.z) / 1.5); // 1 on a lamp, 0 once she is 1.5 m away
-  const yAt = () => gy(actorCtx, p.x, p.z) + LAMP_TOP + (reduced ? 0 : FLY_LIFT * Math.min(1, lampDist(p.x, p.z) / 3)) + ROBIN_PERCH.dy * perchK();
+  let low = 0; // 0 up at the lamp's height, 1 down on the snow: she waits on the snow, never hanging in the air between two lamps
+  const wantLow = () => (!moving && lampDist(p.x, p.z) > 1.5 ? 1 : 0);
+  const yAt = () => { const hi = gy(actorCtx, p.x, p.z) + LAMP_TOP + (reduced ? 0 : FLY_LIFT * Math.min(1, lampDist(p.x, p.z) / 3)) + ROBIN_PERCH.dy * perchK(); return hi + (gy(actorCtx, p.x, p.z) + SNOW_PERCH - hi) * low; };
   const write = () => {
     const bob = !reduced && callT > 0 ? 0.12 * Math.sin((1 - callT / 0.7) * Math.PI) : 0;
     const y = yAt() + bob;
@@ -79,7 +82,7 @@ function makeRobin(actorCtx, opts, k) {
     sit() { dest = null; },
     call() { callT = 0.7; },
     act(a) { if (a === 'call' || a === 'hop') actor.call(); },
-    placeAt(q) { p.x = q.x; p.z = q.z; dest = null; write(); },
+    placeAt(q) { p.x = q.x; p.z = q.z; dest = null; moving = false; low = wantLow(); write(); },
     update(dt) {
       if (disposed) return;
       t += dt;
@@ -89,6 +92,8 @@ function makeRobin(actorCtx, opts, k) {
         const dx = dest.x - p.x, dz = dest.z - p.z, d = Math.hypot(dx, dz), most = (reduced ? speed * 2 : speed * 1.4) * dt;
         if (d <= most || d < 1e-6) { p.x = dest.x; p.z = dest.z; dest = null; } else { p.x += (dx / d) * most; p.z += (dz / d) * most; moving = true; heading = Math.atan2(dx, dz); }
       }
+      const goal = wantLow();
+      low = reduced ? goal : low + (goal - low) * Math.min(1, 3.5 * dt); // (eased down and back up: no pop)
       write();
     },
     dispose() { if (disposed) return; disposed = true; if (flag) flag.on = false; if (own) freeProp(group); }, // the world's robin is hers again (it was never hidden, only drawn by the job)
@@ -148,8 +153,11 @@ function enterMoves(k, step, h) {
   const i = h.i;
   if (f.robin) {
     if (i === 0) f.robin.placeAt(ROBIN_START);
-    if (i >= 2) f.robin.placeAt(ROBIN_END);
+    const near = (q) => Math.hypot(f.robin.group.position.x - q.x, f.robin.group.position.z - q.z) < 1;
+    if (i === 2 && !near(ROBIN_END)) f.robin.placeAt(ROBIN_END); // (a resumed walk starts her at the lamp: the fox step brings her down from there)
+    if (i >= 3 && !near(ROBIN_WATCH)) f.robin.placeAt(ROBIN_WATCH); // (the later steps find her where the fox step left her)
   }
+  if (i === 2) f.robin?.walkTo(ROBIN_WATCH, 4); // the fox step: the robin leaves her lamp and comes down by the brazier
   if (i <= 2) { // the gingerbread cat lies on the snow by her paws until the step that picks it up draws its own
     const m = buildItemMesh('gingerbread');
     if (m) {
@@ -180,7 +188,7 @@ function updateMoves(f, dt, catPos) {
   }
   if (robin) {
     if (i === 0 && every(f, 'rc', dt, 2.6)) robin.call();
-    if (i === 2 && every(f, 'rc', dt, 2.2, 1)) { robin.lookAt({ x: FOX_AT.x, z: FOX_AT.z }); robin.call(); }
+    if (i === 2 || i === 3) robin.lookAt({ x: FOX_AT.x, z: FOX_AT.z }); // by the brazier she looks at the fox, and says nothing: the only sound is the fox's breath
   }
   if (i === 4 && baker && every(f, 'bw', dt, 3.4, 1.2)) baker.call();
   if (f.prop && i >= 3) f.prop.visible = false;

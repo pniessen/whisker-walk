@@ -317,10 +317,53 @@ describe('the Snowville job: the robin (the world\'s own, driven)', () => {
     expect(near(flags.robin, D.ROBIN_END)).toBeLessThan(D.ROBIN_PERCH.dx + 0.1);
     r.job.dispose();
   });
+  it('a robin that waits away from a lamp sits down on the snow (never hangs in the air), eases back up when she goes on, and never pops', () => {
+    const r = rig();
+    r.job.credit({ job: JOB.id, step: 0 });
+    r.frames(2);
+    const gy = () => P.snowY(flags.robin.x, flags.robin.z);
+    const lampD = () => Math.min(...D.LAMP_POSTS.map((q) => near(q, flags.robin)));
+    let sat = false, last = null, maxJump = 0, rose = false;
+    for (let n = 0; n < 9000; n++) {
+      const c = n < 3000 ? { x: flags.robin.x - 1.5, z: flags.robin.z - 2.2 } : { x: flags.robin.x + 12, z: flags.robin.z + 12 }; // the cat keeps close, then falls far behind
+      if (n >= 3000 && n < 4800 && lampD() <= 1.5) { r.at(flags.robin.x - 1.5, 0, flags.robin.z - 2.2); } else r.at(c.x, 0, c.z);
+      r.frame(0.03);
+      if (last !== null) maxJump = Math.max(maxJump, Math.abs(flags.robin.y - last));
+      last = flags.robin.y;
+      if (lampD() > 1.5 && Math.abs(flags.robin.y - (gy() + 0.15)) < 0.02) { sat = true; break; }
+    }
+    expect(sat).toBe(true);
+    expect(maxJump).toBeLessThan(0.5); // eased (a frame at 30 fps moves a few tenths at most)
+    const seated = flags.robin.y;
+    r.at(flags.robin.x - 1.5, 0, flags.robin.z - 2.2);
+    for (let n = 0; n < 40; n++) { r.at(flags.robin.x - 1.5, 0, flags.robin.z - 2.2); r.frame(0.1); if (flags.robin.y > seated + 0.5) rose = true; }
+    expect(rose).toBe(true);
+    r.job.dispose();
+  });
+  it('the fox step: the robin comes down from her last lamp to the brazier, looks at the fox, and is silent; the snore is the lead', () => {
+    const FOXSTEP = JOB.steps[2];
+    expect(FOXSTEP.handoff.sound).toBe('snore');
+    expect(FOXSTEP.handoff.actor.who).not.toBe('robin');
+    expect(FOXSTEP.beacon.actor.who).not.toBe('robin');
+    expect(FOXSTEP.beacon.sound).toBe('snore');
+    expect(near(FOXSTEP.handoff.at, D.BRAZIER)).toBeLessThan(0.5);
+    expect(near(FOXSTEP.beacon.at, D.BRAZIER)).toBeLessThan(0.5);
+    const r = rig();
+    r.job.credit({ job: JOB.id, step: 0 }); r.frames(2);
+    r.job.credit({ job: JOB.id, step: 1 }); r.frames(2);
+    for (let n = 0; n < 60; n++) { r.at(-3.2, 0, 29.4); r.frame(0.1); }
+    expect(near(flags.robin, D.ROBIN_WATCH)).toBeLessThan(0.5);
+    expect(flags.robin.y).toBeCloseTo(P.snowY(flags.robin.x, flags.robin.z) + 0.15, 1);
+    expect(near(D.ROBIN_WATCH, D.BRAZIER)).toBeLessThan(2);
+    expect(flags.robin.flying).toBe(false);
+    const want = Math.atan2(D.FOX_AT.x - flags.robin.x, D.FOX_AT.z - flags.robin.z);
+    expect(Math.abs(Math.atan2(Math.sin(flags.robin.yaw - want), Math.cos(flags.robin.yaw - want)))).toBeLessThan(0.2);
+    r.job.dispose();
+  });
   it('under reduced motion it does not arc or bob, and still gets there', () => {
     const r = rig({ reducedMotion: true });
     r.job.credit({ job: JOB.id, step: 0 });
-    for (let n = 0; n < 2500 && !(r.job.run.index >= 2); n++) { r.at(flags.robin.x - 1.5, 0, flags.robin.z - 2.2); r.frame(0.1); expect(flags.robin.y).toBeLessThanOrEqual(P.snowY(flags.robin.x, flags.robin.z) + D.LAMP_TOP + 0.001); expect(flags.robin.y).toBeGreaterThan(P.snowY(flags.robin.x, flags.robin.z) + D.LAMP_TOP + D.ROBIN_PERCH.dy - 0.001); }
+    for (let n = 0; n < 2500 && !(r.job.run.index >= 2); n++) { r.at(flags.robin.x - 1.5, 0, flags.robin.z - 2.2); r.frame(0.1); expect(flags.robin.y).toBeLessThanOrEqual(P.snowY(flags.robin.x, flags.robin.z) + D.LAMP_TOP + 0.001); expect(Math.abs(flags.robin.y - (P.snowY(flags.robin.x, flags.robin.z) + 0.15)) < 1e-6 || flags.robin.y > P.snowY(flags.robin.x, flags.robin.z) + D.LAMP_TOP + D.ROBIN_PERCH.dy - 0.001).toBe(true); }
     expect(r.job.run.index).toBeGreaterThanOrEqual(2);
     r.job.dispose();
   });

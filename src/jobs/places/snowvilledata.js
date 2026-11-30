@@ -32,6 +32,7 @@ export const FOLLOW_RETRY = P(-3.4, 27.8);
 // THE FOX (the world's own: snowvillecritters.js FOX) lies curled in the brazier's glow, the gingerbread under her chin.
 export const FOX_AT = Object.freeze({ x: 6.4, z: 32.4, yaw: 2.4 });
 export const BRAZIER = P(4.5, 31);
+export const ROBIN_WATCH = P(3.4, 30.1); // where the robin comes down to when she is led here: on the snow by the brazier's near side, looking at the fox (silent), a stride from the cat's way in
 export const GINGER_AT = P(5.5, 33.3); // the gingerbread cat on the snow by her paws, a few crumbs round it
 export const SNEAK_WHERE = Object.freeze({ x: GINGER_AT.x - 0.4, z: GINGER_AT.z - 0.1, r: 1.5 });
 export const SNEAK_RETRY = P(-0.8, 31.2);

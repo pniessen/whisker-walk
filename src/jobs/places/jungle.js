@@ -10,7 +10,7 @@ import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
 import { registerJungleActs } from './jungleacts.js';
 import {
-  CHICK_START, CHICK_PATH, CHICK_END, CHICK_SPEED, LISTEN_WHERE, FOLLOW_WHERE, FOLLOW_RETRY, GRAB_WHERE, NEST_ROUTE, NEST_AT, NEST_WHERE, GUIDE_FROM, MUM_HIGH, GLIMPSE, BRANCH_Y,
+  CHICK_START, CHICK_PATH, CHICK_END, CHICK_SPEED, LISTEN_WHERE, FOLLOW_WHERE, FOLLOW_RETRY, GRAB_WHERE, NEST_ROUTE, NEST_AT, NEST_WHERE, SIBLING_AT, GUIDE_FROM, MUM_HIGH, GLIMPSE, BRANCH_Y,
 } from './jungledata.js';
 
 registerJobText({
@@ -30,6 +30,7 @@ const JOB = Object.freeze({
     { type: 'jungle-macaw', who: 'mum', slot: 1, at: { x: MUM_HIGH.x + MUM_HIGH.r, y: MUM_HIGH.y, z: MUM_HIGH.z } }, // the parent, over the canopy walk's tree
     { type: 'jungle-macaw', who: 'guide', slot: 0, at: at3(GUIDE_FROM), yaw: 3.6 }, // the guide, in the air north-east of the spawn
     { type: 'jungle-chick', who: 'chick', at: at2(CHICK_START) }, // the baby parrot, peeping in the grove
+    { type: 'jungle-chick', who: 'sibling', at: at2(SIBLING_AT), name: 'jungle-sibling' }, // a chick of the nest's own, peeping from it (seen and heard only in the last step)
   ],
   glimpse: GLIMPSE.map((g) => ({ ...g })),
   steps: [
@@ -60,10 +61,10 @@ const JOB = Object.freeze({
     },
     { // 4. over the log bridge and up the hill, the parrot flying ahead and waiting; the parent circles above the tall tree, then comes down to the nest on its low branch; one hop up onto the branch
       kind: 'carry', item: 'jungle-chick', itemKind: 'parrotchick', itemAt: at2(CHICK_END), autoDrop: true, where: { ...NEST_WHERE },
-      handoff: { sight: 'The parrot over the bridge flies north across the river, looking back at her and calling', at: { ...NEST_ROUTE[0] }, sound: 'call', actor: { who: 'guide', act: 'call' } },
-      beacon: { sight: 'the nest of twigs on the low branch of the tall tree on the hill, the parent parrot circling down to it, calling', at: NEST_HIGH, sound: 'call', actor: { who: 'mum', act: 'call' } },
+      handoff: { sight: 'The parrot over the bridge flies off up the hill to the tall tree and lands on its low branch beside a nest, calling; from the nest a small chick peeps', at: NEST_HIGH, sound: 'squeak', actor: { who: 'sibling', act: 'call' } },
+      beacon: { sight: 'the nest of twigs on the low branch of the tall tree on the hill, the parrot perched beside it calling and a small chick peeping from the twigs, the parent circling down', at: NEST_HIGH, sound: 'squeak', actor: { who: 'sibling', act: 'call' } },
       notice: { x: NEST_AT.x, y: NEST_AT.y + 0.3, z: NEST_AT.z }, state: 'the chick is in the nest on the low branch', stamp: '🪺',
-      kidSays: 'The parrot flies ahead over the bridge and up the hill, and the parent is calling by the nest! I hop up onto the low branch and put the chick in.',
+      kidSays: 'The parrot flies ahead up the hill to a nest on the low branch, and a little chick is peeping in it! I hop up onto the low branch and put the chick in.',
       fx: ['callring', 'jungle-moves'],
     },
   ],

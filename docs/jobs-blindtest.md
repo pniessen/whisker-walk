@@ -281,3 +281,75 @@ Net since round 2: 6 steps up (sardine:1, kitten:2, kitten:3 at Docks; woods kit
 Yes, with a short watch list. No step is a certain dead end: every step has a sound, a prompt and the goal line, and in all nine jobs a wandering child lands at the right place for each step except the two FAILs. The grades above are a floor for a still picture. A live child also gets what stills cannot show: motion (the rat that pauses, the mouse that bolts when rushed, the turtle that waits, the stranger cat that turns away), directional sound (the real game pans the sound, while the test said only "from ahead"), the cat's ear turning toward the sound or the violet smell, and the help ladder that escalates when the child stalls. Round 3 therefore probably understates how well the verbs land and could also overstate "go to the light" steps, which a still rewards generously.
 
 Watch these steps live, in this order: (1) docks-sardine:3 (does the child climb or stay on the ground; time how long before the help ladder fires), (2) reef-camera:2 (does the child ever find the lilac glass unaided), (3) docks-kitten:2 and :3 (does the child pick up the kitten at the crate foot, and carry rather than drop it), (4) woods-border:3 (do they find both posts), (5) woods-kitten:3 (does the kitten follow and does the child walk it home). Also note whether children take the verb steps (sneak, stalk, follow) slowly of their own accord or rush and trip the flee behaviour. If a child stalls more than about a minute at any of these without the help ladder making progress, the two fixes above are the first changes to make.
+
+## Wave 3 — new areas (2026-11-30)
+
+Blind players (a 9-year-old shown only the picture, the one-line goal and a plain sentence of what is heard) graded against the keys. Stills cannot show motion, so "follow", "lead" and "sneak" steps are graded as a floor.
+
+### Greenhouse (greenhouse-hat): 3 PASS / 1 PARTIAL / 0 FAIL
+
+| job | step | answer | verdict | why |
+|---|---|---|---|---|
+| greenhouse-hat | 1 listen | Walk forward and right toward the blue bird by the lamp post and shed | PASS | Goes to the shed where the bird chirps |
+| greenhouse-hat | 2 reach | Walk to the shed and climb onto the roof to the bird | PASS | Right target and verb |
+| greenhouse-hat | 3 follow | Already on the roof; walk forward along it to the sparkling bird | PARTIAL | Right target (the bird) but treats it as a still goal, no idea it leads into the Palm House |
+| greenhouse-hat | 4 deliver | Press E on the hat, then head down the hall to the gardener's voice | PASS | Pick-up and delivery both read |
+
+Fixes: step 3 (picture-rig limit: the bird's waiting-at-each-stop flight cannot be shown). Have the bird take off from the roof toward the Palm House door with a wing-flap sound that pans along the route, and frame the camera so the south door is open and bright behind the bird.
+
+### Jungle (jungle-chick): 0 PASS / 3 PARTIAL / 1 FAIL
+
+| job | step | answer | verdict | why |
+|---|---|---|---|---|
+| jungle-chick | 1 listen | Go forward-left toward the faint peeping, around the pond | PARTIAL | Heads for the chick sound (right area) but not "follow the swooping parrot"; the parrot is read as the distraction |
+| jungle-chick | 2 follow | Step forward-left toward the peep and the small green creature, watch the parrot | PARTIAL | Finds the chick but no sense of following it east to the bridge |
+| jungle-chick | 3 grab | Step forward and look at the grass for the chick | PARTIAL | Right place, no pick-up action (no E prompt read) |
+| jungle-chick | 4 deliver | Press E to put the chick down, then follow the parrot north across the river | FAIL | Drops it at once and goes the wrong way; the nest on the hill branch is not read |
+
+Fixes: step 1 (rig limit: the swoop and the look-back are motion) have the parrot's swoop pass low across the cat's view and settle with its head turned back, its call panning toward the grove, so the cat's ear leads the same way as the chick peep. Step 2 (rig limit) have the chick hop only a short way, pause facing the cat, and the camera frame the bridge's end behind it. Step 3 frame the chick close and centred at the bridge end with its peep right in front so the pick-up prompt shows. Step 4 (the parrot flying north is a false lead): make the parrot fly UP the hill, not over the river, so the call comes from the branch; frame the nest on the low branch and have the parent bird sit by it, bobbing, with a sibling chick peeping from the nest, so "chick to the nest" reads. Do not show the put-down prompt until the cat is under the branch.
+
+### Moon (moon-moonling): 1 PASS / 2 PARTIAL / 0 FAIL
+
+| job | step | answer | verdict | why |
+|---|---|---|---|---|
+| moon-moonling | 1 listen | Follow Pip's glow, then head to the big moonling's beep in the crater | PASS | Pip and the crater both read |
+| moon-moonling | 2 reach | Head north toward the ridge where the squeak came from, Pip close | PARTIAL | Right direction, but no "hop up the pillars" verb |
+| moon-moonling | 3 lead | Look around for the little moonling, then turn south to the crater to find its mum | PARTIAL | Goes home to the crater but as a search, not leading the little one |
+
+Fixes: step 2 have the little moonling bounce on the top of the nearest pillar in plain sight with a squeak at each bounce, and have Pip roll to the pillar's foot and point his light up the stack. Step 3 (rig limit: the follow-bounce is motion) put the little moonling right in front of the cat, facing away toward the crater, with a short hop-and-wait pattern, and let the big moonling blink in step with the little one's hops so the pair reads.
+
+### Crystal (crystal-bat): 1 PASS / 2 PARTIAL / 1 FAIL
+
+| job | step | answer | verdict | why |
+|---|---|---|---|---|
+| crystal-bat | 1 listen | Walk forward through the arch toward the bat above it | FAIL | Goes to the mother under the arch, not west into the dark hall; Lumi's turn is missed |
+| crystal-bat | 2 follow | Turn left and follow the chiming bugs west down the hall | PASS | Bugs and the faint squeak read |
+| crystal-bat | 3 reach | Walk up to the purple shelf with the ring, look up for the baby | PARTIAL | Right place, no hop-up verb |
+| crystal-bat | 4 lead | Turn round to find the baby, head back toward the arch | PARTIAL | Right destination, but no sense of bringing the baby along |
+
+Fixes: step 1 (not a rig limit: the sound line puts the mother directly overhead) make Lumi drift a body-length ahead of the cat toward the west hall, glowing brighter and pausing at the hall mouth, and quieten the mother's squeak to a steady, faint call while the hall's answer is the louder one; frame the camera down the hall with Lumi in the foreground. Step 3 put two small glow stones as steps up to the shelf, and have the baby peep and wiggle its wings at the edge. Step 4 (rig limit) have the baby flutter in a short hop right at the cat's tail, its peeps close behind, and the mother turn her head and answer at each peep.
+
+### Snowville (snowville-ginger): 3 PASS / 1 PARTIAL / 1 FAIL
+
+| job | step | answer | verdict | why |
+|---|---|---|---|---|
+| snowville-ginger | 1 listen | Go up-left toward the baker calling close by | PASS | Reaches the baker by the arch |
+| snowville-ginger | 2 follow | Keep walking up the lane toward the lamp post where the robin is | PARTIAL | Right direction and lamp, but treats it as one goal rather than a trail |
+| snowville-ginger | 3 sneak | Turn left and head to the lamp post where the robin chirped | FAIL | The picture and sound show only the robin; the fox and brazier are not a lead |
+| snowville-ginger | 4 grab | Press E on the gingerbread cat in front of me | PASS | Prompt and sparkle read |
+| snowville-ginger | 5 deliver | Walk through the arch to the baker, press E to give it back | PASS | Baker call and bell read |
+
+Fixes: step 2 (rig limit: the robin's hop is motion) frame two lamp posts in line, and have the robin hop between them, shaking a little snow at each, looking back. Step 3 (picture-rig limit may explain part: the fox is not in the still) put the sleeping fox's tail and a curl of fire-warm glow in the foreground, give her a slow breathing snore sound from the court, and have the robin sit silent and tuck its head under its wing so the only live lead is the snore; frame the brazier between the cat and the fox so the creep-behind-it path reads.
+
+### Wave 3 totals
+
+| place | P / Pa / F | steps |
+|---|---|---|
+| Greenhouse | 3 / 1 / 0 | 4 |
+| Jungle | 0 / 3 / 1 | 4 |
+| Moon | 1 / 2 / 0 | 3 |
+| Crystal | 1 / 2 / 1 | 4 |
+| Snowville | 3 / 1 / 1 | 5 |
+| Total | 8 / 9 / 3 | 20 |
+
+Remaining FAILs: jungle-chick:4 (not a rig limit; the north-flying parrot is a false lead), crystal-bat:1 (not a rig limit; the overhead squeak pulls the player to the mother), snowville-ginger:3 (partly a rig limit; the fox is not in the still).

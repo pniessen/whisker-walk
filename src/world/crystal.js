@@ -44,8 +44,8 @@ const DUSK_LIGHT = Object.freeze({
 });
 
 export function build(scene) {
-  // PLACE JOBS (src/jobs/places/crystal.js): on a job walk Lumi's errand and the written guide sit out; the job turns Lumi and makes her glow (jobFlags.lumi) and draws a handful of the glow-bugs where it says (jobFlags.bugs).
-  const jobFlags = { lumi: { on: false, glow: 0, yaw: 0, yawNow: 0, x: 0, z: 0 }, bugs: { on: false, n: 0, size: 1, pts: Array.from({ length: 12 }, () => ({ x: 0, y: 0, z: 0 })) } };
+  // PLACE JOBS (src/jobs/places/crystal.js): on a job walk Lumi's errand and the written guide sit out; the job turns Lumi, makes her glow and may send her to a spot (jobFlags.lumi.to) and draws a handful of the glow-bugs where it says (jobFlags.bugs).
+  const jobFlags = { lumi: { on: false, glow: 0, yaw: 0, yawNow: 0, x: 0, z: 0, to: /** @type {{ x: number, z: number } | null} */ (null) }, bugs: { on: false, n: 0, size: 1, pts: Array.from({ length: 12 }, () => ({ x: 0, y: 0, z: 0 })) } };
   return withLocalUuids('crystal-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     scene.add(K.drawGround());
@@ -104,7 +104,7 @@ export function build(scene) {
         const grotto = ST.grotto?.life(ctx) ?? null; // wing C's grotto and forge shell (C2)
         const deep = ST.deep?.life?.({ ...ctx, colliders: area.colliders }) ?? null; // the Echo Deep's hall shell (second story C2, behind ?deep=1)
         const song = ST.play?.createSong?.(ctx) ?? null; // wing C's singing chamber (C5): the pads, the tunes
-        const critters = createCrystalCritters({ ...ctx, jobFlags }); // glow-bugs, dust, drips (milestone C4)
+        const critters = createCrystalCritters(ctx.jobActive ? { ...ctx, jobFlags } : ctx); // glow-bugs, dust, drips (milestone C4)
         const sound = createCrystalSound(ctx); // the hum, the plinks, the crystals' notes
         const makeErrand = () => ST.story.createCaveErrandLive({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, progression: ctx.progression, log: ctx.log, audio: ctx.audio, roomSeed: ctx.roomSeed, visits: ctx.visits, lumi }); // C7
         let errandLive = ctx.jobActive ? null : makeErrand(); // (a job walk has no errand of the day, and none of its words)

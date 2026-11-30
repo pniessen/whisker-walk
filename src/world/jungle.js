@@ -82,7 +82,7 @@ export function build(scene) {
         const makeErrand = () => ST.story?.errand?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, progression: ctx.progression, log: ctx.log, audio: ctx.audio, roomSeed: ctx.roomSeed, visits: ctx.visits, send: ctx.sendEvent }); // Mossy's errand of the day (milestone J7, in stage b)
         let errand = ctx.jobActive ? null : makeErrand(); // (a job walk has no errand of the day, and so none of its words)
         const strays = ST.b?.strays?.({ scene: ctx.scene, ground: ctx.ground, tier: ctx.tier, roomSeed: ctx.roomSeed, reducedMotion: ctx.reducedMotion, colliders: area.colliders }); // the four jungle strays (round two, in stage b)
-        const prompts = createJunglePrompts(mossy, wing, errand, strays);
+        const prompts = createJunglePrompts(mossy, wing, { promptAt: (p) => errand?.promptAt(p) ?? null, interact: () => errand?.interact() ?? null }, strays); // (the errand by a getter: restoreErrand() builds it after this line)
         const finds = ST.b?.finds?.life(ctx); // the six discoveries (milestone J3)
         const critters = ST.story?.critters?.({ ...ctx, jobFlags }); // the macaws, toucan, frogs and the rain's patter (milestone J4)
         const air = ST.story?.air?.(ctx); // butterflies and fireflies (beauty pass 1)

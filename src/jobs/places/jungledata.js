@@ -35,6 +35,8 @@ export const PERCH = P3(26, BRANCH_Y, -26.5);
 export const NEST_AT = P3(26.55, BRANCH_Y + 0.02, -27.05);
 export const NEST_WHERE = Object.freeze({ x: PERCH.x, z: PERCH.z, r: 1.3, y: BRANCH_Y });
 export const NEST_TREE = P(28.3, -28.3);
+export const PARROT_PERCH = P3(NEST_AT.x + 0.8, BRANCH_Y + 0.35, NEST_AT.z - 0.7); // where the guide lands, on the trunk side of the nest, calling (the cat stands on the other side, at PERCH)
+export const SIBLING_AT = P3(NEST_AT.x - 0.1, NEST_AT.y + 0.2, NEST_AT.z + 0.1); // a chick of the nest's own, peeping from the twigs (the finish puts the one she carries beside it)
 
 // THE GUIDE PARROT (the world's macaw 0, driven): it starts in the air north-east of the spawn, dives low to the cat, circles her once, then leads, always above the next place, waiting when she falls behind.
 export const GUIDE_FROM = P3(11, 6.5, 21);

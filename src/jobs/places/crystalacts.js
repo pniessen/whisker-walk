@@ -11,7 +11,7 @@ import { registerEnding } from '../live.js';
 import { THREE, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp, glowMesh } from './docksprops.js';
 import {
-  MOTHER_AT, PUP_AT, BUG_START, BUG_COUNT, BUG_RING, BUG_HEIGHT, HALL_LOOK, PUP_HOVER, MOTHER_SCALE, PUP_SCALE, LUMI_HOLD, PUP_HOME,
+  MOTHER_AT, PUP_AT, BUG_START, BUG_COUNT, BUG_RING, BUG_HEIGHT, HALL_LOOK, LUMI_PAUSE, PUP_HOVER, MOTHER_SCALE, PUP_SCALE, LUMI_HOLD, LUMI_WAIT, PUP_HOME,
 } from './crystaldata.js';
 
 const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
@@ -208,20 +208,22 @@ function makeLumi(actorCtx, opts, k) {
   group.name = 'crystal-lumi-driver';
   group.userData.noMerge = true;
   let look = null, held = 0, t = 0, yaw = null, disposed = false;
-  const release = () => { if (flag) { flag.on = false; flag.glow = 0; } held = 0; look = null; yaw = null; };
-  const start = () => { if (held <= 0) held = LUMI_HOLD; };
+  let age = 0;
+  const release = () => { if (flag) { flag.on = false; flag.glow = 0; flag.to = null; } held = 0; look = null; yaw = null; age = 0; };
+  const start = () => { if (held <= 0) { held = LUMI_HOLD; age = 0; } };
   const actor = {
     group, voice: 'chime', type: 'lumi',
     get holding() { return held > 0; },
     lookAt() {},
     faceTo(q) { if (q) look = { x: q.x, z: q.z }; start(); },
     walkTo() {}, sit() {}, call() { start(); }, act(a) { if (a === 'call' || a === 'show') actor.call(); },
+    goTo(q) { start(); held = Math.max(held, LUMI_WAIT); if (flag) flag.to = q ? { x: q.x, z: q.z } : null; }, // drifts ahead to q and waits there glowing (the world's Lumi walks; a bare scene has none)
     placeAt() {}, release,
     update(dt) {
       if (disposed || !flag) return;
       t += dt;
       if (held <= 0) { if (flag.on) release(); return; }
-      held -= dt;
+      held -= dt; age += dt;
       group.position.set(flag.x, gy(actorCtx, flag.x, flag.z), flag.z);
       flag.on = true;
       if (look) {
@@ -231,7 +233,7 @@ function makeLumi(actorCtx, opts, k) {
         yaw += Math.abs(dy) <= most ? dy : Math.sign(dy) * most;
         flag.yaw = yaw;
       } else flag.yaw = flag.yawNow;
-      const up = Math.min(1, (LUMI_HOLD - held) / 0.8), down = Math.min(1, held / 0.8);
+      const up = Math.min(1, age / 0.8), down = Math.min(1, held / 0.8);
       flag.glow = Math.min(up, down) * (reduced ? 1 : 0.85 + 0.15 * Math.sin(t * 4));
     },
     dispose() { if (disposed) return; disposed = true; release(); },
@@ -253,13 +255,13 @@ function enterMoves(k, step, h) {
     if (i === 0) f.bugs.placeAt(BUG_START);
     if (i === 2) f.bugs.placeAt({ x: PUP_AT.x, z: PUP_AT.z, y: PUP_AT.y + 1.7 });
   }
-  if (i === 0) f.lumi?.faceTo(HALL_LOOK);
+  if (i === 0) { f.lumi?.faceTo(HALL_LOOK); f.lumi?.goTo(LUMI_PAUSE); }
   return f;
 }
 function updateMoves(f, dt) {
   const { h, mother, pup, bugs } = f;
   const i = h.i;
-  if (every(f, 'mc', dt, 3.2) && mother) mother.call();
+  if (i > 0 && every(f, 'mc', dt, 3.2) && mother) mother.call(); // (she hangs quiet while the first step leads into the hall: her spread wings under the arch would pull the eye there)
   if (i <= 2 && every(f, 'pc', dt, 2.4, 1.4) && pup) pup.call();
   if (i === 3 && every(f, 'pc', dt, 1.6, 1.2) && pup) pup.call();
   if (i === 0 && every(f, 'bc', dt, 3.6, 1) && bugs) bugs.call();

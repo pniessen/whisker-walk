@@ -11,7 +11,7 @@ import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCritter, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp } from './docksprops.js';
 import {
-  CHICK_START, CHICK_END, CHICK_SCALE, HOP_LEN, NEST_AT, PERCH, GUIDE_ROUTE, NEST_ROUTE, SWOOP_AT, CIRCLE_SECS, LEAD_FAR, LEAD_NEAR, GUIDE_SPEED, SWOOP_SPEED, MUM_HIGH, MUM_NEAR, MUM_COMES,
+  CHICK_START, CHICK_END, CHICK_SCALE, HOP_LEN, NEST_AT, PERCH, PARROT_PERCH, SIBLING_AT, GUIDE_ROUTE, NEST_ROUTE, SWOOP_AT, CIRCLE_SECS, LEAD_FAR, LEAD_NEAR, GUIDE_SPEED, SWOOP_SPEED, MUM_HIGH, MUM_NEAR, MUM_COMES,
 } from './jungledata.js';
 
 const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
@@ -91,7 +91,7 @@ function makeMacaw(actorCtx, opts, k) {
 function makeChick(actorCtx, opts) {
   const body = buildItemMesh('parrotchick');
   const group = new THREE.Group();
-  group.name = 'jungle-chick';
+  group.name = opts.name ?? 'jungle-chick';
   group.userData.noMerge = true;
   body.rotation.y = Math.PI / 2; // the item mesh faces +x; the group faces -z like every actor
   body.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
@@ -163,15 +163,16 @@ function makeNest(actorCtx, opts) {
 const CALL_EVERY = 3.1;
 const above = (p, y) => ({ x: p.x, y, z: p.z });
 function enterMoves(k, step, h) {
-  const g = castOf(k, 'guide'), m = castOf(k, 'mum'), c = castOf(k, 'chick');
-  const f = { k, h, g, m, c, phase: 'idle', leg: 0, wait: false, circleT: 0, call: 0, mumCall: 1.2, chickCall: 0.8 };
+  const g = castOf(k, 'guide'), m = castOf(k, 'mum'), c = castOf(k, 'chick'), sib = castOf(k, 'sibling');
+  const f = { k, h, g, m, c, sib, phase: 'idle', leg: 0, wait: false, circleT: 0, call: 0, mumCall: 1.2, chickCall: 0.8 };
   const i = h.i;
   const settle = (a, q) => { if (a && dist2(a.group.position, q) > 4) a.placeAt(q); };
+  if (sib) { sib.setHeight(SIBLING_AT.y); sib.group.visible = h.i >= 3; sib.lookAt(k.session.cat.position); } // the nest's own chick is in the twigs, seen and heard only once the last step starts
   if (m) m.orbit(MUM_HIGH.x, MUM_HIGH.y, MUM_HIGH.z, MUM_HIGH.r, 1.1);
   if (i === 0) { f.phase = 'swoop'; if (c) c.group.visible = true; }
   if (i === 1) { if (c) c.group.visible = true; settle(g, above(CHICK_START, 3.2)); f.phase = 'over'; }
   if (i === 2) { if (c) c.group.visible = false; settle(g, above(CHICK_END, 3.2)); f.phase = 'over'; g?.orbit(CHICK_END.x, 3.2, CHICK_END.z, 1.3, 1.5); }
-  if (i === 3) { if (c) c.group.visible = false; settle(g, above(CHICK_END, 3.2)); f.phase = 'lead'; f.leg = 0; f.route = NEST_ROUTE; }
+  if (i === 3) { if (c) c.group.visible = false; settle(g, above(CHICK_END, 3.2)); f.phase = 'lead'; f.leg = 0; f.route = NEST_ROUTE; f.sibCall = 0.5; }
   return f;
 }
 function lead(f, dt, cat, route, end) {
@@ -180,7 +181,7 @@ function lead(f, dt, cat, route, end) {
   const d = dist2(g.group.position, cat);
   if (f.wait) { if (d < LEAD_NEAR) f.wait = false; else return; }
   else if (d > LEAD_FAR) { f.wait = true; g.orbit(g.group.position.x, g.group.position.y, g.group.position.z, 1.2, 1.8); return; }
-  if (f.leg >= route.length) { if (end) g.orbit(end.x, end.y, end.z, end.r, 1.5); f.phase = 'there'; return; }
+  if (f.leg >= route.length) { if (end?.perch) g.flyTo(end.perch, GUIDE_SPEED); else if (end) g.orbit(end.x, end.y, end.z, end.r, 1.5); f.phase = 'there'; return; } // (the last end is a perch beside the nest: it lands there)
   const to = route[f.leg];
   if (!g.flying) g.flyTo(to, GUIDE_SPEED);
   if (dist2(g.group.position, to) < 0.7) f.leg++;
@@ -207,9 +208,11 @@ function updateMoves(f, dt) {
   if (h.i === 1 && g && c) g.orbit(c.group.position.x, c.group.position.y + 2.8, c.group.position.z, 1.1, 1.6);
   if (h.i === 2 && g && f.call <= 0) { g.call(); f.call = CALL_EVERY; }
   if (h.i === 3 && g) {
-    if (f.phase === 'lead') lead(f, dt, cat, NEST_ROUTE, { x: NEST_AT.x, y: PERCH.y + 2.2, z: NEST_AT.z, r: 1.3 });
+    if (f.phase === 'lead') lead(f, dt, cat, NEST_ROUTE, { perch: PARROT_PERCH });
+    if (f.phase === 'there' && !g.flying) g.lookAt(cat); // perched beside the nest, it watches her come
     if (f.call <= 0) { g.call(); f.call = CALL_EVERY; }
   }
+  if (h.i === 3 && f.sib) { f.sibCall = (f.sibCall ?? 0.5) - dt; if (f.sibCall <= 0) { f.sib.lookAt(cat); f.sib.call(); f.sibCall = 2.2; } }
   if (h.i === 3 && m && dist2(cat, NEST_AT) < MUM_COMES && !f.mumDown) { f.mumDown = true; m.orbit(MUM_NEAR.x, MUM_NEAR.y, MUM_NEAR.z, MUM_NEAR.r, 1.6); }
 }
 
@@ -217,11 +220,12 @@ function updateMoves(f, dt) {
 // The chick she brought sits in the nest, peeping; both parrots circle it, calling (three calls and a chime: "a jungle song"), twinkles over the nest. Reduced motion: a still pose, no circling.
 function nestEnding(ctx) {
   const { reduced, session, cues, cast, sparkle } = ctx;
-  const g = cast?.adopt?.('guide') ?? null, m = cast?.adopt?.('mum') ?? null, c = cast?.adopt?.('chick') ?? null;
+  const g = cast?.adopt?.('guide') ?? null, m = cast?.adopt?.('mum') ?? null, c = cast?.adopt?.('chick') ?? null, sib = cast?.adopt?.('sibling') ?? null;
   cast?.adopt?.('nest');
   session.carry?.items?.take?.('jungle-chick'); // the chick she carried is in the nest now (the actor, not the item)
   const here = { x: NEST_AT.x, y: NEST_AT.y + 0.6, z: NEST_AT.z };
-  if (c) { c.group.visible = true; c.placeAt({ x: NEST_AT.x, z: NEST_AT.z }); c.setHeight(NEST_AT.y + 0.2); c.lookAt({ x: session.cat.position.x, z: session.cat.position.z }); }
+  if (sib) { sib.group.visible = true; sib.setHeight(SIBLING_AT.y); sib.lookAt({ x: session.cat.position.x, z: session.cat.position.z }); }
+  if (c) { c.group.visible = true; c.placeAt({ x: NEST_AT.x + 0.2, z: NEST_AT.z - 0.1 }); c.setHeight(NEST_AT.y + 0.2); c.lookAt({ x: session.cat.position.x, z: session.cat.position.z }); }
   if (g) g.orbit(NEST_AT.x, NEST_AT.y + 1.5, NEST_AT.z, 1.2, 1.7);
   if (m) m.orbit(NEST_AT.x, NEST_AT.y + 2.3, NEST_AT.z, 1.6, -1.4);
   let t = 0, calls = 0, chimed = false;
@@ -230,14 +234,14 @@ function nestEnding(ctx) {
   return {
     update(dt) {
       t += dt;
-      if (calls < 3 && t > 0.3 + calls * 0.7) { calls++; (calls % 2 ? g : m)?.call(); c?.call(); cues?.play('call', here, { loop: false, volume: 0.7 }); }
+      if (calls < 3 && t > 0.3 + calls * 0.7) { calls++; (calls % 2 ? g : m)?.call(); c?.call(); sib?.call(); cues?.play('call', here, { loop: false, volume: 0.7 }); }
       if (!chimed && t > 0.5) { chimed = true; cues?.play('chime', here, { loop: false, volume: 0.6 }); }
-      g?.update?.(dt); m?.update?.(dt); c?.update?.(dt);
+      g?.update?.(dt); m?.update?.(dt); c?.update?.(dt); sib?.update?.(dt);
       return t >= (reduced ? 1.4 : 3);
     },
     dispose() {
       sparkle?.hide?.('jungle-end');
-      g?.dispose?.(); m?.dispose?.(); c?.dispose?.();
+      g?.dispose?.(); m?.dispose?.(); c?.dispose?.(); sib?.dispose?.();
       const nest = cast?.get?.('nest'); nest?.dispose?.(); // (the nest goes with the job, as the Docks' props do)
     },
   };
