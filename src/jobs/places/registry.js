@@ -4,6 +4,7 @@ export const PLACE_LOADERS = Object.freeze({
   docks: () => import('./docks.js'),
   reef: () => import('./reef.js'),
   woods: () => import('./woods.js'),
+  neighborhood: () => import('./neighborhood.js'),
 });
 
 /** @type {Record<string, readonly Record<string, unknown>[]>} */

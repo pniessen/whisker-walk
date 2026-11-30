@@ -50,5 +50,8 @@ export const LINES = Object.freeze({
   'woods.job.border.finish': 'The stranger is gone, and the border is safe again.',
   'woods.job.elders.premise': 'The old cats are hungry, and the brambles are full of mice.',
   'woods.job.elders.finish': 'The old cats feast and purr. Thank you!',
+  // The Neighbourhood's seed job (src/jobs/places/neighborhood.js)
+  'neighborhood.job.seed.premise': 'A squirrel ran off with the bird seed, and the little birds are hungry.',
+  'neighborhood.job.seed.finish': 'The birds are eating again. They sing just for you!',
 });
 
