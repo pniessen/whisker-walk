@@ -53,4 +53,7 @@ export const LINES = Object.freeze({
   // The Park's job (src/jobs/places/park.js)
   'park.job.picnic.premise': 'A squirrel stole the picnic sandwich, and a little girl is hungry.',
   'park.job.picnic.finish': 'Lunch is saved. She shares the crust with you!',
+  // The Neighbourhood's seed job (src/jobs/places/neighborhood.js)
+  'neighborhood.job.seed.premise': 'A squirrel ran off with the bird seed, and the little birds are hungry.',
+  'neighborhood.job.seed.finish': 'The birds are eating again. They sing just for you!',
 });

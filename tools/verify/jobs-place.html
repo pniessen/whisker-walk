@@ -43,6 +43,7 @@
     const p = win().__ww.progression;
     if (!p.state.unlocked.areas.includes(PLACE)) p.state.unlocked.areas.push(PLACE);
     if (PLACE === 'reef') p.state.reef = { ...(p.state.reef ?? {}), step: 7, shells: 7 }; // Marlo's story is told: the Reef deals jobs
+    if (PLACE === 'neighborhood') p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' }; // the guided first walk is over: the street deals jobs
     p.setArea(PLACE);
     await sleep(500);
     window.__ready = true;
@@ -100,7 +101,7 @@
         if (steps[i - 1].where.z > 3.5 && steps[i].handoff.at.z < -3.5) from = { x: 0.3, z: 9 }; // the way back crosses the canal: she is at the main bridge's north end
         try { const m = S().carry; m.mouth.held = { id: prev.item, kind: prev.itemKind, job: true, label: prev.itemKind }; m.items.hold?.(prev.item, S().cat); } catch { /* no mouth */ }
       }
-      let wait = i === 0 ? 900 : 1500;
+      let wait = i === 0 ? 3000 : here.get('wait') ? Number(here.get('wait')) : 1500; // (the first picture waits for the camera to turn to the feeder; ?wait=ms for a long camera glide)
       const step = steps[i];
       if (step.kind === 'sneak' && step.retry) from = { ...step.retry }; // a sneak begins where she is put back: in the yard, facing him
       if (step.kind === 'carry' && step.grab && prev?.where?.y > 1) { // the kitten has scrambled down: the picture is taken at the crate foot, after it
