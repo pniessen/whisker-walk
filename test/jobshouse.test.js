@@ -157,9 +157,17 @@ describe('the House job: where things are', () => {
       const from = { x: D.KITTEN_HOME.x + 3 * Math.cos((a / 12) * Math.PI * 2), z: D.KITTEN_HOME.z + 3 * Math.sin((a / 12) * Math.PI * 2) };
       expect(leg(from, D.STAIR_FOOT, 0.15), `from circle ${a}`).toBeNull();
     }
+    const run = (route) => route.map((_, i) => D.routeTarget(route, i)); // she runs a little to the cat's left: those are the points she really goes to
     expect(wayClear(D.ROUTE_STAIR)).toBeNull();
     expect(wayClear(D.ROUTE_UP, D.ROUTE_STAIR.at(-1))).toBeNull();
     expect(wayClear(D.ROUTE_DOWN, D.MOCHI_ATTIC)).toBeNull();
+    for (const [name, route, from] of [['stair', D.ROUTE_STAIR, D.STAIR_FOOT], ['up', D.ROUTE_UP, D.ROUTE_STAIR.at(-1)], ['down', D.ROUTE_DOWN, D.MOCHI_ATTIC]]) {
+      const pts = run(route);
+      for (let i = 1; i < pts.length; i++) expect(leg(pts[i - 1], pts[i], 0.1), `${name} leg ${i} (offset)`).toBeNull();
+      expect(leg(from, pts[0], 0.1), `${name} first leg (offset)`).toBeNull();
+      same(pts.at(-1), route.at(-1)); // the last point is her own spot, exact
+      expect(pts.some((q, i) => Math.hypot(q.x - route[i].x, q.z - route[i].z) > 0.3), `${name}: she runs to the side of her way`).toBe(true);
+    }
     same(D.ROUTE_UP.at(-1), D.MOCHI_ATTIC);
     same(D.ROUTE_DOWN.at(-1), D.MOCHI_REST);
   });
@@ -253,7 +261,7 @@ const kittenGroup = (x = 1.5, z = 7.5) => { const g = new THREE.Group(); g.name 
 function rig(extra = {}, kitten = { group: kittenGroup() }) { // kitten 'none': the walk has not made her yet
   const r = makeRig(startJob, { dom, recipe: JOB, scene, people: createPeopleKit, ground: { y: () => 0 }, ...extra });
   expect(r.job, `did not start: ${r.note.mock.calls.map((c) => c[1]?.message)}`).not.toBeNull();
-  r.session.areaData = { jobFlags: { dogAway: true } };
+  r.session.areaData = { jobFlags: { dog: { on: false, look: 0 } } };
   if (kitten !== 'none') r.session.kittenEnc = kitten;
   return r;
 }
@@ -269,7 +277,6 @@ const census = (root) => {
   }
   return c;
 };
-const dogOf = () => scene.getObjectByName('house-dog');
 
 describe('the House job: what is on screen at once (budgets)', () => {
   it('in every step: at most 2 cats, 3 critters, 1 person, 60 draws, 13,000 triangles, no shadow caster, no error; nothing of the job is left behind', () => {
@@ -330,7 +337,7 @@ describe('the House job: Mochi is the house\'s own kitten', () => {
       const sc = new THREE.Scene();
       const real = kittenGroup(2.1, 8.3); sc.add(real);
       const r = makeRig(startJob, { dom, recipe: JOB, scene: sc, people: createPeopleKit, ground: { y: () => 0 } });
-      r.session.areaData = { jobFlags: { dogAway: true } };
+      r.session.areaData = { jobFlags: { dog: { on: false, look: 0 } } };
       r.session.kittenEnc = { group: real };
       r.frames(3);
       r.job.credit({ job: JOB.id, step: 0 }); r.frames(60);
@@ -397,65 +404,108 @@ describe('the House job: Mochi is the house\'s own kitten', () => {
   });
 });
 
-describe('the House job: the old dog', () => {
-  it('lies on the rug at the world\'s dog\'s spot, head to the hall, asleep: eyes shut, head turned away', () => {
+describe('the House job: Mochi leads like a kitten', () => {
+  it('she hops as she runs (up to 7 cm), is level when still, runs to the cat\'s side of her way, and stops at a turn to look back', () => {
     const r = rig();
-    r.frames(5);
-    const d = dogOf();
-    expect(d).toBeTruthy();
-    same(d.position, D.DOG_AT);
-    const { head, shut, open } = d.userData.parts;
-    expect(shut.visible).toBe(true); expect(open.visible).toBe(false);
-    expect(Math.abs(head.rotation.y)).toBeGreaterThan(0.8);
+    const real = r.session.kittenEnc.group;
+    r.frames(3);
+    r.at(0, 0, 8.5);
+    let hop = 0, stoppedAtTurn = 0, still = 0;
+    let prev = real.position.clone();
+    for (let i = 0; i < 300; i++) {
+      r.frame(0.05);
+      const p = real.position;
+      if (p.y > 0.01) hop++;
+      expect(p.y).toBeLessThan(0.2); // (her own call-hop and the run's hop)
+      const moved = Math.hypot(p.x - prev.x, p.z - prev.z) > 1e-4;
+      if (!moved && p.y < 1e-9) still++;
+      if (!moved && Math.hypot(p.x - D.routeTarget(D.ROUTE_STAIR, 0).x, p.z - D.routeTarget(D.ROUTE_STAIR, 0).z) < 0.1) stoppedAtTurn++;
+      prev = p.clone();
+      r.at(p.x * 0.5, 0, Math.min(9.5, p.z + 2.5));
+    }
+    expect(hop, 'she hopped').toBeGreaterThan(10);
+    expect(still, 'level when still').toBeGreaterThan(0);
+    expect(stoppedAtTurn, 'she stopped at the turn (the first point of the way) to look back').toBeGreaterThan(5);
     r.job.dispose();
-    expect(dogOf()).toBeUndefined();
+    expect(real.position.y, 'the hop is taken off when the job lets go').toBeCloseTo(0, 5);
   });
-  it('on the sneak he lifts his chin before he turns, opens an eye when he looks along the rug, and shuts it when he looks away; the pale cone is there; spotted, he starts', () => {
+});
+
+describe('the House job: the old dog (the world\'s own, driven)', () => {
+  it('there is no second dog: nothing of his is drawn by the job, only the world dog\'s flags are driven; asleep at first, and let go with the job (finished, left early or crashed)', () => {
+    for (const how of ['left', 'finished']) {
+      const r = rig();
+      const flags = r.session.areaData.jobFlags.dog;
+      r.frames(5);
+      expect(scene.getObjectByName('house-dog')?.children.length ?? 0, 'no mesh').toBe(0);
+      expect(census(scene).cats + census(scene).critters).toBeLessThanOrEqual(1);
+      expect(flags.on).toBe(true); expect(flags.look).toBeCloseTo(0, 5);
+      if (how === 'finished') { for (let i = 0; i < JOB.steps.length; i++) { r.job.credit({ job: JOB.id, step: i }); r.frames(3); } r.frames(40); }
+      r.job.dispose();
+      expect(flags.on, how).toBe(false); expect(flags.look).toBe(0);
+    }
+  });
+  it('a job that crashes in the middle lets him go too (the actor\'s dispose), and so does a resumed walk whose job was finished', () => {
     const r = rig();
+    const flags = r.session.areaData.jobFlags.dog;
+    r.frames(3);
+    r.job.dispose(); // what the walk does when the job throws or the walk is left
+    expect(flags.on).toBe(false);
+    const sc2 = new THREE.Scene();
+    const done = makeRig(startJob, { dom, recipe: JOB, scene: sc2, people: createPeopleKit, ground: { y: () => 0 }, saved: { v: 1, id: JOB.id, done: true } });
+    done.session.areaData = { jobFlags: { dog: { on: false, look: 0 } } };
+    done.job?.dispose?.();
+    expect(done.session.areaData.jobFlags.dog.on).toBe(false);
+  });
+  it('on the sneak he lifts his chin (look 0.45) before he watches (look 1, an eye open), and sleeps again (look 0) when he looks away; the pale cone is there', () => {
+    const r = rig();
+    const flags = r.session.areaData.jobFlags.dog;
     r.frames(3);
     r.job.credit({ job: JOB.id, step: 0 }); r.job.credit({ job: JOB.id, step: 1 }); r.job.credit({ job: JOB.id, step: 2 });
     r.frames(2);
     r.at(D.SNEAK_RETRY.x, 0, D.SNEAK_RETRY.z);
-    const { head, shut, open } = dogOf().userData.parts;
-    let opened = 0, shutN = 0, lifted = 0;
+    let watching = 0, asleep = 0, tell = 0, last = 0, lifted = 0;
     for (let i = 0; i < 400; i++) {
       r.frame(0.1);
-      if (open.visible) opened++; else shutN++;
-      if (head.rotation.x > 0.1) lifted++;
+      if (flags.look > 0.9) watching++;
+      if (flags.look < 0.1) asleep++;
+      if (flags.look > 0.3 && flags.look < 0.6) tell++;
+      if (last < 0.3 && flags.look > 0.3) lifted++;
+      last = flags.look;
     }
-    expect(opened).toBeGreaterThan(20);
-    expect(shutN).toBeGreaterThan(20);
-    expect(lifted, 'a chin lift').toBeGreaterThan(3);
-    expect(scene.children.some((o) => o.isMesh && o.material?.color?.getHex() === 0xffd166)).toBe(true); // the watcher's pale cone
+    expect(watching).toBeGreaterThan(20);
+    expect(asleep).toBeGreaterThan(20);
+    expect(tell, 'a chin lift').toBeGreaterThan(3);
+    expect(lifted).toBeGreaterThan(0);
+    expect(scene.children.some((o) => o.isMesh && o.material?.color?.getHex() === 0xffd166)).toBe(true);
     r.job.dispose();
   });
-  it('the sneak step\'s ending sends him back to sleep', () => {
+  it('the sneak step\'s end sends him back to sleep', () => {
     const r = rig();
     r.frames(3);
     for (const i of [0, 1, 2]) { r.job.credit({ job: JOB.id, step: i }); r.frames(2); }
     r.frames(60);
     r.job.credit({ job: JOB.id, step: 3 });
-    r.frames(30);
-    const { shut } = dogOf().userData.parts;
-    expect(shut.visible).toBe(true);
+    r.frames(40);
+    expect(r.session.areaData.jobFlags.dog.look).toBeLessThan(0.1);
     r.job.dispose();
   });
 });
 
 describe('the House job: the finish', () => {
-  it('the scene runs about 2.5 seconds (1.5 reduced), with and without reduced motion, puts the world\'s dog back, takes the toy mouse off the floor, and leaves nothing', () => {
+  it('the scene runs about 2.5 seconds (1.5 reduced), with and without reduced motion, lets go of the world\'s dog, takes the toy mouse off the floor, and leaves nothing', () => {
     for (const reducedMotion of [false, true]) {
       const sc = new THREE.Scene();
       const r = makeRig(startJob, { dom, recipe: JOB, scene: sc, people: createPeopleKit, ground: { y: () => 0 }, reducedMotion });
-      const flags = { dogAway: true };
+      const flags = { dog: { on: false, look: 0 } };
       r.session.areaData = { jobFlags: flags };
       r.session.kittenEnc = { group: null };
       r.frames(2);
       for (let i = 0; i < JOB.steps.length; i++) { r.job.credit({ job: JOB.id, step: i }); r.frames(i === 1 || i === 3 ? 40 : 3); }
-      expect(flags.dogAway, 'he stays out while the scene runs').toBe(true);
+      expect(flags.dog.on, 'he is driven while the scene runs').toBe(true);
       let secs = 0;
-      while (secs < 6 && flags.dogAway) { r.frame(0.1); secs += 0.1; }
-      expect(flags.dogAway).toBe(false);
+      while (secs < 6 && flags.dog.on) { r.frame(0.1); secs += 0.1; }
+      expect(flags.dog.on).toBe(false);
       expect(secs).toBeGreaterThanOrEqual(reducedMotion ? 1 : 2); expect(secs).toBeLessThanOrEqual(2.6);
       r.frames(3);
       expect(r.note.mock.calls.map((c) => c[1]?.message ?? c[1])).toEqual([]);

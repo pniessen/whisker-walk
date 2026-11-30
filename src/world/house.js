@@ -751,7 +751,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       yarnSpots: T.yarnSpots.map((s) => ({ x: s.x, z: s.z, where: said[s.words] })), // D14
       goalTypes: HOUSE_GOAL_TYPES, // D11
       mapShapes: houseMapShapes(), // the floor plan (D12), without the wonder room and its stair until the kids' wardrobe has been opened (reveal)
-      mapVersion: 0, jobFlags: { dogAway: false }, // place jobs (src/jobs/places/house.js; houselife.js sets it): the old dog sits out. The minimap repaints its floor plan when this moves (ui/minimap.js)
+      mapVersion: 0, jobFlags: { dog: { on: false, look: 0 } }, // place jobs (src/jobs/places/house.js): the job drives the old dog's head and eye. The minimap repaints its floor plan when this moves (ui/minimap.js)
       mapGround: T.mapGround,
       moments: [],
       puddles: [],

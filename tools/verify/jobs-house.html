@@ -102,7 +102,7 @@
   const credit = async (i) => { job().credit({ v: 1, type: 'job-step', job: JOB, step: i }); await sleep(150); };
   async function play(upTo) { // plays the steps before `upTo`, Mochi leading
     const s = steps();
-    if (upTo > 0) { await escort(arrived(s[0].where)); await credit(0); }
+    if (upTo > 0) { await escort(arrived({ x: 0.9, z: -7.6 })); await credit(0); }
     if (upTo > 1) { await escort(arrived(s[1].retry && { x: -15.6, z: -13.3 })); await credit(1); }
     if (upTo > 2) {
       const at = s[2].itemAt; stand({ x: at.x, z: at.z }, { x: -15.6, z: -13.3 });
@@ -122,22 +122,22 @@
       const s = steps();
       await play(i);
       const at = here.get('at') ? here.get('at').split(',').map(Number) : null;
-      const w = here.get('wait') ? Number(here.get('wait')) : 1800;
+      const w = here.get('wait') ? Number(here.get('wait')) : (i === 1 ? 300 : i === 2 ? 500 : 1800);
       // where the camera stands and what it looks at, per step
       const view = [
         { from: { x: 0, z: 9.5 }, to: s[0].beacon.at },
-        { from: { x: -0.4, z: -5.6 }, to: { x: 0, z: -9 } },
-        { from: { x: -14.6, z: -11.6 }, to: s[2].beacon.at },
+        { from: { x: 0.3, z: -4.6 }, to: { x: 0, z: -9 } },
+        { from: { x: -15.2, z: -11.0 }, to: s[2].beacon.at },
         { from: { x: -15.8, z: -12.6 }, to: { x: -14, z: -11.5 } },
         { from: { x: 4.3, z: 7.5 }, to: { x: 10.6, z: 8.2 } },
       ][i];
       const f = at ? { x: at[0], z: at[1] } : (i === 4 ? { x: 6.3, z: 8.3 } : view.from);
       const lookAt = view.to;
       // hand-off 0 is the spawn; the others the cat is already where the last step ended (play() put her there), so only the camera is aimed
-      if (i === 0 || at || i === 3) stand(f, lookAt);
+      if (i === 0 || at || i === 1 || i === 2 || i === 3) stand(f, lookAt);
       else { const c = S().cat.position; const dx = lookAt.x - c.x, dz = lookAt.z - c.z; win().__ww.player.setViewYaw(Math.atan2(-dx, -dz)); }
       await sleep(w);
-      if (i === 0 || at || i === 3) stand(f, lookAt);
+      if (i === 0 || at || i === 1 || i === 2 || i === 3) stand(f, lookAt);
       await sleep(400);
     },
     async rug() { // the sneak's own picture: the cat in the hall at the retry spot, the old dog's rug ahead
