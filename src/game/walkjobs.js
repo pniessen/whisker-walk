@@ -1,6 +1,6 @@
 // Place jobs, walk side (moved out of walk.js, which may only shrink). The jobs chunk (src/jobs/, lazy) is fetched beside the place's own when
 // ?jobs=1 and this walk gets a job (jobsApply). A failed fetch never stops the walk: it goes without a job.
-import { jobsApply, jobsOn, roomJobsAgreed } from '../jobs/jobflag.js';
+import { jobsAgreed, jobsApply, jobsOn, storyDone } from '../jobs/jobflag.js';
 import { growOn } from '../grow.js';
 import { recordJobDone } from '../jobs/jobsave.js';
 import { animateCat } from '../cat/animator.js';
@@ -23,7 +23,7 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
     load(areaId, inRoom) {
       if (!jobsOn() || (mod && placed.has(areaId))) return null;
       const lesson = lessonFor(progression.state, { areaId, room: inRoom, resume: null, hasCamp: !!campLayout(areaId) });
-      if (!jobsApply({ areaId, isDen: areaId === 'den', lesson, roomCaps: inRoom && roomJobsAgreed(areaId, getPendingRoom()?.roster, pid, growOn()), reefStep: progression.state.reef?.step ?? 0, treeStep: progression.state.treehouse?.step ?? 0, roomSeed: inRoom ? 0 : undefined })) return null;
+      if (!jobsApply({ areaId, isDen: areaId === 'den', lesson, roomCaps: inRoom && jobsAgreed(getPendingRoom()?.roster, pid, growOn(), areaId), storyDone: storyDone(areaId, progression.state), roomSeed: inRoom ? 0 : undefined })) return null;
       loading ??= import('../jobs/index.js').then((m) => { m.useJobTools({ THREE: jobThree, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone }); mod = m; }, (err) => { loading = null; note('area', err); });
       // the place's chunk only after the tools went in: a place file registers its words, endings and actors as it is imported
       return loading.then(() => (mod ? mod.loadPlace(areaId).then((ok) => { if (ok) placed.add(areaId); }) : undefined));
@@ -35,7 +35,7 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
     },
     // Which job this walk gets (a recipe or null), decided before the area's life (the Reef's errand stays quiet on a job walk). The lesson is the real one here.
     pick({ areaId, isDen, lesson, roomSeed, roster, state, resume }) {
-      return mod && jobsApply({ areaId, isDen, lesson, roomCaps: roomSeed !== undefined && roomJobsAgreed(areaId, roster, pid, growOn()), reefStep: state.reef?.step ?? 0, treeStep: state.treehouse?.step ?? 0, roomSeed })
+      return mod && jobsApply({ areaId, isDen, lesson, roomCaps: roomSeed !== undefined && jobsAgreed(roster, pid, growOn(), areaId), storyDone: storyDone(areaId, state), roomSeed })
         ? mod.planJob(areaId, { roomSeed, visits: state.walks[areaId] ?? 0, last: state.jobs?.last?.[areaId], resumeId: resume?.job?.id, can: (n) => (n === 'grow' ? growOn() : true) }) : null;
     },
     // The walk's job (src/jobs/live.js): one per walk. A saved job the pick would not deal now (recipes changed, another day) is ignored: a fresh job.
@@ -52,7 +52,7 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
       return job;
     },
     // A room member without the capability (an older build joining mid-walk) ends the job: it never shows for one child only.
-    roomCheck(session, areaId, roster) { if (session.job && !roomJobsAgreed(areaId, roster, session.playerId, growOn())) { session.job.dispose(); session.job = null; } },
+    roomCheck(session, areaId, roster) { if (session.job && !jobsAgreed(roster, session.playerId, growOn(), areaId)) { session.job.dispose(); session.job = null; } },
   };
 }
 

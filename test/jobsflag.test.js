@@ -1,8 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { jobsOn, setJobsForced, JOB_PLACES, jobsApply } from '../src/jobs/jobflag.js';
+import { jobsOn, setJobsForced, JOB_PLACES, jobsApply, storyDone } from '../src/jobs/jobflag.js';
 
 afterEach(() => setJobsForced(null));
-const base = { areaId: 'docks', isDen: false, lesson: null, roomCaps: false, reefStep: 0, roomSeed: undefined };
+const base = { areaId: 'docks', isDen: false, lesson: null, roomCaps: false, roomSeed: undefined };
 
 describe('the jobs flag', () => {
   it('is off by default (no address bar) and a test can force it', () => {
@@ -39,8 +39,8 @@ describe('jobsApply: when a walk gets a job', () => {
     });
     it('the Reef only from story step 7', () => {
       setJobsForced(true);
-      expect(jobsApply({ ...base, areaId: 'reef', reefStep: 6 })).toBe(false);
-      expect(jobsApply({ ...base, areaId: 'reef', reefStep: 7 })).toBe(true);
+      expect(jobsApply({ ...base, areaId: 'reef', storyDone: storyDone('reef', { reef: { step: 6 } }) })).toBe(false);
+      expect(jobsApply({ ...base, areaId: 'reef', storyDone: storyDone('reef', { reef: { step: 7 } }) })).toBe(true);
     });
     it('a room only when every member advertises the capability', () => {
       setJobsForced(true);

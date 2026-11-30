@@ -14,14 +14,11 @@ export function setJobsForced(v) { forced = v === null || v === undefined ? null
 
 export const JOB_PLACES = ['docks', 'reef', 'woods', 'park', 'neighborhood', 'farm', 'market', 'fair', 'roofs', 'seaside', 'house', 'lighthouse', 'treehouse'];
 
-// Pilot rules: a pilot place, never the den, not during an unfinished guided lesson, the Reef only once Marlo's story is done (step 7),
-// the Treehouse only once the letter story is told (step 7), and in a room only when every member advertises the jobs capability (roomCaps).
-export function jobsApply(/** @type {{ areaId?: string, isDen?: boolean, lesson?: unknown, roomCaps?: boolean, reefStep?: number, treeStep?: number, roomSeed?: number }} */ { areaId, isDen, lesson, roomCaps = false, reefStep = 0, treeStep = 0, roomSeed } = {}) {
-  if (!jobsOn() || isDen || !JOB_PLACES.includes(areaId)) return false;
+// Pilot rules: a pilot place, never the den, not during an unfinished guided lesson, a place with a story (STORY_DONE_STEP) only once it is told, and in a room only when every member advertises the jobs capability (roomCaps).
+export function jobsApply(/** @type {{ areaId?: string, isDen?: boolean, lesson?: unknown, roomCaps?: boolean, storyDone?: boolean, roomSeed?: number }} */ { areaId, isDen, lesson, roomCaps = false, storyDone: done = true, roomSeed } = {}) {
+  if (!jobsOn() || isDen || !done || !JOB_PLACES.includes(areaId)) return false;
   // (in a room the guided lesson never blocks: whether a member is mid-lesson is not the same on every device, and the job must be there for all or none)
   if (roomSeed === undefined && lesson && !(/** @type {{ finished?: boolean }} */ (lesson)).finished) return false;
-  if (areaId === 'reef' && !(reefStep >= REEF_STEP_DONE)) return false;
-  if (areaId === 'treehouse' && !(treeStep >= REEF_STEP_DONE)) return false; // (the letter story ends at step 7 too)
   if (roomSeed !== undefined && roomCaps !== true) return false;
   return true;
 }
@@ -31,23 +28,24 @@ export function jobsApply(/** @type {{ areaId?: string, isDen?: boolean, lesson?
 // value EQUALS this device's, so all devices pick from the same list. An older build or a flag-off build sends nothing.
 export const JOBS_KEY = 'j7';
 export const jobsCap = (grow = false) => (jobsOn() ? JOBS_KEY + (grow ? 'g' : '') : null);
-// jobsAgreed(roster, selfId, grow) -> true when this device runs jobs and every other member carries the very same value (her own entry may not
-// have come back from presence yet, and her own build is what she plays with). An empty room is just her: true.
-export function jobsAgreed(roster, selfId, grow = false) {
+// jobsAgreed(roster, selfId, grow, areaId) -> true when this device runs jobs and every other member carries the very same value (her own entry may not
+// have come back from presence yet, and her own build is what she plays with). An empty room is just her: true. With an areaId that has a story row, every other member must also have told that story.
+export function jobsAgreed(roster, selfId, grow = false, areaId) {
   const mine = jobsCap(grow);
   if (!mine) return false;
   const others = Array.isArray(roster) ? roster.filter((m) => m?.playerId !== selfId) : [];
-  return others.every((m) => m && m.jobs === mine);
+  return others.every((m) => m && m.jobs === mine && (!STORY_DONE_STEP[areaId] || m.sd?.includes(areaId)));
 }
 
-// The Reef's errand is a job only after Marlo's story, and a room has the Reef job only when EVERY member has finished it (each device sends
-// reefDone: 1 in its room profile, only on a jobs build with the story done), so the job is there for all of them or for none.
-export const REEF_STEP_DONE = 7;
-// (the Treehouse's letter story likewise: treeDone, sent when its step is 7)
-export const reefDoneField = (reefStep = 0, grow = false, treeStep = 0) => (jobsCap(grow) ? { ...(reefStep >= REEF_STEP_DONE ? { reefDone: 1 } : {}), ...(treeStep >= REEF_STEP_DONE ? { treeDone: 1 } : {}) } : {});
-export function reefAgreed(roster, selfId, key = 'reefDone') {
-  const others = Array.isArray(roster) ? roster.filter((m) => m?.playerId !== selfId) : [];
-  return others.every((m) => m && m[key] === 1);
-}
-// What a room needs for a job in this place: every member runs the same jobs list, and for the Reef every member has finished its story.
-export const roomJobsAgreed = (areaId, roster, selfId, grow = false) => jobsAgreed(roster, selfId, grow) && (areaId !== 'reef' || reefAgreed(roster, selfId)) && (areaId !== 'treehouse' || reefAgreed(roster, selfId, 'treeDone'));
+// Places whose job waits for their story: area -> step at which the story is done (read from state[area].step: every save key is the area's id). 
+// A row only matters once its area is in JOB_PLACES. Sources:
+//   reef state.reef.step 7 (Marlo's story)   treehouse state.treehouse.step 7 (the letter story)
+//   jungle state.jungle.step 7: src/world/junglemission.js:6,16 (STEP.done)   moon state.moon.step 8: src/world/moonmission.js:6,17,29 (STEP.replied)
+//   crystal state.crystal.step 2 (chapter one): src/crystalmission.js:6,9,42 (STEP.rose)   snowville state.snowville.step 7: src/world/snowvillemission.js:6,14,22 (STEP.done)
+/** @type {Record<string, number>} */
+export const STORY_DONE_STEP = { reef: 7, treehouse: 7, jungle: 7, moon: 8, crystal: 2, snowville: 7 };
+/** @typedef {Record<string, { step?: number } | undefined>} Save */
+export const storyDone = (/** @type {string} */ a, /** @type {Save | undefined} */ st) => !((st?.[a]?.step | 0) < STORY_DONE_STEP[a]);
+// A room has the job in a gated place only when EVERY member has told its story: each jobs device sends sd, the list of its done areas ,
+// so the job is there for all or for none. A member sending no sd (an older build) means no job in a gated place.
+export const storyField = (state, grow = false) => (jobsCap(grow) ? { sd: Object.keys(STORY_DONE_STEP).filter((a) => storyDone(a, state)) } : {});
