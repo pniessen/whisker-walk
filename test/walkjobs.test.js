@@ -75,3 +75,36 @@ describe('walkjobs.load, one place chunk per area', () => {
     expect(src).toMatch(/jobsW \? jobsW\.then\(launch\) : launch\(\)/);
   });
 });
+
+describe('walkjobs.start gives the errand back', () => {
+  const rig = async (job) => {
+    const wj = make();
+    await wj.load('farm', false);
+    const mod = wj.mod;
+    mod.startJob = () => job;
+    return wj;
+  };
+  it('a job disposed without being done (a crash, roomCheck) gives the errand back once; a finished one does not', async () => {
+    const life = { restoreErrand: vi.fn() };
+    const job = { done: false, active: true, dispose: vi.fn() };
+    const wj = await rig(job);
+    expect(wj.start({ id: 'farm-kitten' }, {}, null, life)).toBe(job);
+    expect(life.restoreErrand).not.toHaveBeenCalled();
+    job.dispose(); job.dispose();
+    expect(life.restoreErrand).toHaveBeenCalledTimes(1);
+    expect(life.restoreErrand).toHaveBeenCalledWith({ midWalk: true });
+    const life2 = { restoreErrand: vi.fn() };
+    const done = { done: false, active: true, dispose: vi.fn() };
+    const wj2 = await rig(done);
+    wj2.start({ id: 'x' }, {}, null, life2);
+    done.done = true;
+    done.dispose();
+    expect(life2.restoreErrand).not.toHaveBeenCalled();
+  });
+  it('a resumed walk whose job was already finished (the inert stand-in) gets the errand back at the start', async () => {
+    const life = { restoreErrand: vi.fn() };
+    const wj = await rig({ done: true, active: false, dispose() {} });
+    wj.start({ id: 'farm-kitten' }, {}, { job: { id: 'farm-kitten', done: true } }, life);
+    expect(life.restoreErrand).toHaveBeenCalledTimes(1);
+  });
+});

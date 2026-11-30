@@ -7,7 +7,7 @@ import { registerActor, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding } from '../live.js';
 import { createCritterActor, createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
-import { RAIL_PIN, SLIDE, MAT } from './fairdata.js';
+import { RAIL_PIN, SLIDE, MAT, PIN1, PIN2 } from './fairdata.js';
 
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const itemOf = (k, id) => k.session?.carry?.items?.list?.find?.((it) => it.id === id) ?? null;
@@ -27,8 +27,10 @@ function pinMesh(scale = PIN_SCALE) {
 
 // ---- the fair's own juggler steps aside ----------------------------------------------------------------------------------
 // He practises behind the east tents (the fair's show moves him and his three balls every frame, so he cannot be adopted): for the job's walk his figure and balls are hidden.
-const HIDDEN = new Map(); // object -> how many job jugglers have hidden it
+const HIDDEN = new Map(); // object -> its visible flag before it was hidden (only for HIDDEN_SCENE: a walk in another scene starts afresh)
+let HIDDEN_SCENE = null;
 function hideReal(scene) {
+  if (HIDDEN_SCENE !== scene) { HIDDEN.clear(); HIDDEN_SCENE = scene; }
   const found = [];
   const pick = (name) => { const o = scene?.getObjectByName?.(name); if (o) found.push(o); };
   pick('fair-juggler');
@@ -54,7 +56,7 @@ const JUGGLER_DRESS = { sex: 'm', height: 2.1, top: { kind: 'tshirt', color: 0xe
 export function makeJuggler(actorCtx, opts = {}) {
   const base = createPersonActor(actorCtx, { kind: 'adult', at: opts.at, yaw: opts.yaw ?? 0, dress: JUGGLER_DRESS });
   const scene = actorCtx?.scene ?? null;
-  let want = opts.pins ?? 1, on = true, t = 0, hid = 0, retry = 0;
+  let want = opts.pins ?? 1, on = true, t = 0, hid = 0, retry = 0, between = false, swap = 0, flip = 0;
   base.group.name = 'fair-juggler-actor';
   base.act('juggle');
   hid = hideReal(scene);
@@ -66,7 +68,8 @@ export function makeJuggler(actorCtx, opts = {}) {
     ...base,
     group: base.group,
     setPins(n) { want = Math.max(0, Math.min(3, n)); },
-    act(a) { if (a === 'juggle') { on = true; base.act('juggle'); } else base.act(a); },
+    // 'between': he looks from one lost pin to the other, a hand up each time (two pins are lost); any other act ends it
+    act(a) { if (a === 'between') { between = true; swap = 0; } else { between = false; if (a === 'juggle') { on = true; base.act('juggle'); } else base.act(a); } },
     faceTo(p) { if (!p) return; on = false; base.act('stand'); base.faceTo(p); base.lookAt({ x: p.x, y: p.y ?? 1.2, z: p.z }); },
     walkTo(p, speed = 3.2) {
       on = false; base.act('stand');
@@ -78,6 +81,10 @@ export function makeJuggler(actorCtx, opts = {}) {
     update(dt) {
       t += dt;
       base.update(dt);
+      if (between) {
+        swap -= dt;
+        if (swap <= 0) { swap = 1.7; const q = flip++ % 2 ? PIN2 : PIN1; base.faceTo(q); base.lookAt({ x: q.x, y: 0.3, z: q.z }); }
+      }
       if (hid < 4) { retry -= dt; if (retry <= 0) { retry = 0.5; hid = hideReal(scene); } } // the fair's show may arrive after the job began
       if (queue.length) {
         const here = base.group.position;
@@ -115,6 +122,16 @@ function makeGull(actorCtx, opts = {}) {
 // ---- step effects ---------------------------------------------------------------------------------------------------------
 // The two pins in the grass: each lies there with a glint from the start (the search itself shows a glint within 5 m; here both can be seen from far, the way the pins glitter in the sun).
 // A found pin is gone.
+// The listen step shows both lost pins at once: each glints where it lies, and the juggler looks from one to the other.
+const glints = {
+  enter(k) {
+    const at = [PIN1, PIN2].map((p) => atGround(k, p, 0.2));
+    at.forEach((q, n) => k.sparkle.show(`glint${n}`, q));
+    k.cast?.actors?.get('juggler')?.act?.('between');
+    return { k };
+  },
+  exit(f) { f.k.sparkle.hide?.('glint0'); f.k.sparkle.hide?.('glint1'); f.k.cast?.actors?.get('juggler')?.act?.('stand'); },
+};
 const pins = {
   enter(k, step, h) {
     const list = step.items.map((p) => {
@@ -221,6 +238,7 @@ export function registerFairActs() {
   registerActor('fair-juggler', makeJuggler);
   registerActor('fair-gull', makeGull);
   registerStepFx('fair-pins', pins);
+  registerStepFx('fair-glints', glints);
   registerStepFx('fair-rail', rail);
   registerStepFx('fair-slide', slide);
   registerEnding('fair-show', showEnding);

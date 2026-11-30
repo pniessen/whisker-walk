@@ -39,6 +39,19 @@ describe('the Market on a job walk', () => {
     expect(r.live.actionFor(r.session), 'it is the flag that keeps it quiet').not.toBeNull();
     life.dispose();
   });
+  it('a job that ended mid-walk: restoreErrand({ midWalk: true }) shows the keeper again and brings the missions back', () => {
+    const r = marketRig();
+    const life = lifeOf(r, true);
+    const keeper = r.area.keepers[D.KEEPER_ID].live.group;
+    life.update(DT, 0, new THREE.Vector3(0, 0, 20), null, r.session);
+    expect(keeper.visible).toBe(false);
+    life.restoreErrand({ midWalk: true });
+    life.update(DT, 0, new THREE.Vector3(0, 0, 20), null, r.session);
+    expect(keeper.visible).toBe(true);
+    expect(r.area.jobFlags).toEqual({ quiet: false, keeperAway: false });
+    expect(missionProps(r.scene)).toBeGreaterThan(0);
+    life.dispose();
+  });
   it('the job\'s ending lets the keeper back; restoreErrand puts everything back at once (the job did not start)', () => {
     const r = marketRig();
     const life = lifeOf(r, true);

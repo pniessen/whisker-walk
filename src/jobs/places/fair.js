@@ -39,7 +39,7 @@ const JUGGLE = Object.freeze({
       beacon: { sight: 'the juggler stops, waves and turns to look at a twinkling pin lying in the grass by the stalls, pale rings spreading from him as he calls', at: at2(PIN1), sound: 'chime', actor: { who: 'juggler', act: 'show', to: at2(PIN1) } },
       notice: { x: JUGGLER.x, y: 1.4, z: JUGGLER.z }, state: 'she is beside the juggler', stamp: '🤹',
       kidSays: 'A juggler only has one pin left! He is looking at something shiny in the grass over there.',
-      fx: ['callring', 'clearzone'],
+      fx: ['fair-glints', 'callring', 'clearzone'],
     },
     { // 2. two lost pins: one by the stalls, one by the teacups, each a glint in the grass
       kind: 'search', where: { x: SEARCH_AT.x, z: SEARCH_AT.z, r: SEARCH_AT.r }, items: [at2(PIN1), at2(PIN2)],

@@ -136,7 +136,7 @@ export function createPersonActor(ctx, /** @type {{ kind?: string, at?: { x?: nu
   const crowd = typeof ctx?.people === 'function' ? (ctx.people = ctx.people()) : ctx?.people;
   if (!crowd?.buildSpot) throw new Error('createPersonActor needs ctx.people (the people factory)');
   const x = at?.x ?? 0, z = at?.z ?? 0;
-  const spot = crowd.buildSpot({ x, z, kind, ...dress }); // `dress`: a hand-dressed look (sex, height, top, bottom, hat), as the people kit takes it
+  const spot = crowd.buildSpot({ ...dress, x, z, kind }); // `dress`: a hand-dressed look (sex, height, top, bottom, hat), as the people kit takes it
   // a child's spot is a pair: keep the child, let the grown-up go
   const person = kind === 'child' && spot.people[1] ? spot.people[1] : spot.people[0];
   for (const p of spot.people) {

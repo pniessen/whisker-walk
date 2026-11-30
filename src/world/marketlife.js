@@ -341,7 +341,7 @@ export function createMarketLife(area, ctx = {}) {
     second(p, session = null) { errands?.second(p, session); },
     update(dt, t, catPos = null, camera = null, session = null) {
       if (disposed) return;
-      if (jobFlags) { const keeper = area.keepers?.[KEEPER_ID]?.live?.group; if (keeper) keeper.visible = !jobFlags.keeperAway; }
+      if (jobFlags) { const keeper = area.keepers?.[KEEPER_ID]?.live?.group; if (keeper && keeper.visible === jobFlags.keeperAway) keeper.visible = !jobFlags.keeperAway; }
       for (const u of flutter) u.uMkT.value = t;
       smoke?.update(t);
       drift?.update(t, catPos, sound, camera);

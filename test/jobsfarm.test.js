@@ -417,6 +417,15 @@ describe('the Farm job: the farm\'s own jobs and the nest cats sit out on a job 
     expect(a.jobFlags).toEqual({ quiet: false, nest: false });
     farm.dispose();
   });
+  it('a job that ended mid-walk (a crash, a resumed walk whose job was finished): restoreErrand({ midWalk: true }) puts the barn cat pair and the four jobs back', () => {
+    const { a, farm } = world();
+    const life = a.life({ jobActive: true });
+    expect(a.jobFlags).toEqual({ quiet: true, nest: true });
+    life.restoreErrand({ midWalk: true });
+    expect(a.jobFlags).toEqual({ quiet: false, nest: false });
+    for (const spot of OFFER_SPOTS(a.anchors)) expect(farm.jobs.actionFor(catAt(spot))?.kind).toBe('offer');
+    farm.dispose();
+  });
   it('a second build of the Farm is not touched by the first one\'s job walk', () => {
     const { a } = world();
     a.life({ jobActive: true });

@@ -42,7 +42,13 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
     // Without one the Reef's errand of the day is back, as on any walk with no job.
     start(recipe, ctx, resume, areaLife) {
       const job = recipe ? mod.startJob({ ...ctx, recipe, saved: resume?.job && resume.job.id === recipe.id ? resume.job : null }) : null;
-      if (recipe && !job) areaLife.restoreErrand?.();
+      if (recipe && (!job || (job.done && !job.active))) areaLife.restoreErrand?.(); // no job, or one already finished before the walk was put down (a bare stand-in): the errand is back
+      else if (job) {
+        // A job disposed without being done (a crash noted in live.js, roomCheck, a walk left early) gives the errand back once: the farm's barn cat, the market's keeper, the missions.
+        const end = job.dispose.bind(job);
+        let given = false;
+        job.dispose = () => { const was = job.done; end(); if (!was && !given) { given = true; areaLife.restoreErrand?.({ midWalk: true }); } };
+      }
       return job;
     },
     // A room member without the capability (an older build joining mid-walk) ends the job: it never shows for one child only.

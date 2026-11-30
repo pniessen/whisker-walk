@@ -276,6 +276,30 @@ describe('the Fairground job: the juggler', () => {
     r.job.dispose();
     expect(real.every((o) => o.visible === true)).toBe(true);
   });
+  it('on the first step he looks from one lost pin to the other, and both pins glint (the step\'s fx), and he stops looking back and forth after it', () => {
+    expect(R.steps[0].fx).toContain('fair-glints');
+    const r = rig();
+    r.frames(3);
+    const jug = scene.children.find((o) => o.name === 'fair-juggler-actor');
+    const yaws = new Set();
+    for (let i = 0; i < 120; i++) { r.frame(0.1); yaws.add(jug.rotation.y.toFixed(1)); }
+    expect(yaws.size, 'he turned between two spots').toBeGreaterThan(1);
+    r.job.credit({ job: R.id, step: 0 }); r.frames(3);
+    expect(r.note.mock.calls.map((c) => c[1]?.message ?? c[1])).toEqual([]);
+    r.job.dispose();
+  });
+  it('the hidden real juggler is tracked per scene: a second scene starts afresh', () => {
+    const first = fairScene();
+    const r1 = rig(); r1.frames(3); r1.job.dispose();
+    expect(first.every((o) => o.visible === true)).toBe(true);
+    const sc2 = new THREE.Scene();
+    const g = new THREE.Group(); g.name = 'fair-juggler'; sc2.add(g);
+    const r2 = makeRig(startJob, { dom, recipe: R, scene: sc2, people: createPeopleKit, ground: { y: () => 0 } });
+    r2.frames(3);
+    expect(g.visible).toBe(false);
+    r2.job.dispose();
+    expect(g.visible).toBe(true);
+  });
   it('juggles one pin at the start, and in the show three', () => {
     const r = rig();
     r.frames(3);

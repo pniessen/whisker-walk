@@ -9,7 +9,7 @@ import { registerEnding } from '../live.js';
 import { createCatActor, createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE } from '../tools.js';
-import { SELLER_MEET_ROUTE, SELLER_HOME, LEAD_FAR, LEAD_NEAR, CHEESE_R, FOUNTAIN, STRAY_COAT, COUNTER_AT, COUNTER_Y } from './marketdata.js';
+import { CHEESE_REST, STRAY_AT, SELLER_MEET_ROUTE, SELLER_HOME, LEAD_FAR, LEAD_NEAR, CHEESE_R, FOUNTAIN, STRAY_COAT, COUNTER_AT, COUNTER_Y } from './marketdata.js';
 
 const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
 const groundAt = (ctx, x, z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
@@ -37,7 +37,7 @@ function makeCheese(actorCtx, opts, k) {
   group.rotation.y = opts.yaw ?? 0;
   if (actorCtx?.scene) actorCtx.scene.add(group);
   const reduced = !!actorCtx?.reducedMotion;
-  let dest = null, speed = 1.5, yawGoal = null, wasMoving = false, bump = 0, hopT = 0, disposed = false;
+  let dest = null, speed = 1.5, yawGoal = null, wasMoving = false, bump = 0, hopT = 0, backT = 0, disposed = false;
   const startBump = () => { bump = BUMP_S; k?.cues?.play?.('rattle', p, { loop: false, volume: 0.7 }); };
   const actor = {
     group, voice: 'rattle',
@@ -61,7 +61,17 @@ function makeCheese(actorCtx, opts, k) {
       }
       wheel.rotation.x -= moved / R; // rolling toward its -z
       const moving = moved > 0;
-      if (wasMoving && !moving && !dest && Math.hypot(p.x - FOUNTAIN.x, p.z - FOUNTAIN.z) < FOUNTAIN.r + 1.2) startBump();
+      if (wasMoving && !moving && !dest) {
+        if (Math.hypot(p.x - FOUNTAIN.x, p.z - FOUNTAIN.z) < FOUNTAIN.r + 1.2) startBump();
+        else if (Math.hypot(p.x - CHEESE_REST.x, p.z - CHEESE_REST.z) < 0.5) { // it bumps the fish stall and wobbles to a stop there; the stray steps up to it, then back to its post
+          startBump();
+          const stray = k?.cast?.actors?.get('stray');
+          const d = Math.hypot(p.x - STRAY_AT.x, p.z - STRAY_AT.z) || 1;
+          stray?.walkTo?.({ x: p.x + (STRAY_AT.x - p.x) * (1.4 / d), z: p.z + (STRAY_AT.z - p.z) * (1.4 / d) }, 1.4);
+          backT = 2.6;
+        }
+      }
+      if (backT > 0) { backT -= dt; if (backT <= 0) k?.cast?.actors?.get('stray')?.walkTo?.({ x: STRAY_AT.x, z: STRAY_AT.z }, 1.2); }
       wasMoving = moving;
       let lift = 0;
       if (bump > 0) { bump = Math.max(0, bump - dt); lift = reduced ? 0 : 0.2 * Math.sin((1 - bump / BUMP_S) * Math.PI); }

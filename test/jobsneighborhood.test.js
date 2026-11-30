@@ -375,6 +375,17 @@ describe('the Neighbourhood has nothing for the job to quiet or wait for', () =>
       expect(jobsApply({ areaId: 'neighborhood', isDen: true })).toBe(false);
       expect(jobsApply({ areaId: 'neighborhood', lesson: { finished: false } })).toBe(false);
     } finally { setJobsForced(null); }
-    expect(area.life).toBeUndefined();
+    expect(area.life).toBeTypeOf('function'); // only to sit the feeder-raid moment out on a job walk (the job has its own squirrel at the feeder)
+  });
+  it('on a job walk the feeder-raid moment is out (restoreErrand puts it back once); a walk with no job keeps both moments and has no life', () => {
+    const ids = (a) => a.moments.map((m) => m.id);
+    const a = build(new THREE.Scene());
+    expect(a.life({ jobActive: false })).toBeNull();
+    expect(ids(a)).toEqual(['feeder-raid', 'mail-nap']);
+    const life = a.life({ jobActive: true });
+    expect(ids(a)).toEqual(['mail-nap']);
+    life.restoreErrand();
+    life.restoreErrand();
+    expect(ids(a)).toEqual(['feeder-raid', 'mail-nap']);
   });
 });

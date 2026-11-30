@@ -335,6 +335,24 @@ describe('the Market job: the cheese rolls', () => {
     same(cheeseOf().position, D.CHEESE_REST);
     r.job.dispose();
   });
+  it('where it comes to rest it bumps the fish stall too, and the stray steps up to it', () => {
+    const r = rig();
+    r.frames(40);
+    r.job.credit({ job: JOB.id, step: 0 }); r.frames(3);
+    r.at(1.2, 0, 10);
+    const stray = scene.children.find((o) => o.userData?.breed);
+    let bumped = 0, nearest = 99;
+    for (let i = 0; i < 600; i++) {
+      const c = cheeseOf().position;
+      r.at(c.x + 2, 0, c.z + 2.5);
+      r.frame(0.05);
+      if (Math.hypot(c.x - D.CHEESE_REST.x, c.z - D.CHEESE_REST.z) < 0.5 && cheeseOf().children[0].position.y > D.CHEESE_R + 0.05) bumped++;
+      if (Math.hypot(c.x - D.CHEESE_REST.x, c.z - D.CHEESE_REST.z) < 0.01) nearest = Math.min(nearest, Math.hypot(stray.position.x - c.x, stray.position.z - c.z));
+    }
+    expect(bumped, 'a bump at the stall').toBeGreaterThan(0);
+    expect(nearest, 'the stray stepped up to the cheese').toBeLessThan(2);
+    r.job.dispose();
+  });
   it('it waits where it is while she stays far behind', () => {
     const r = rig();
     r.frames(40);
