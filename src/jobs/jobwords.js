@@ -59,4 +59,7 @@ export const LINES = Object.freeze({
   // The Farm's job (src/jobs/places/farm.js)
   'farm.job.kitten.premise': "The barn cat's kitten wandered into the wheat, and she is calling for it.",
   'farm.job.kitten.finish': 'Back in the hayloft, safe and warm with Mum.',
+  // The Market's job (src/jobs/places/market.js). No clan or series word, so it reads the same in every word set.
+  'market.job.cheese.premise': 'A cheese rolled off the cheese stall, and it is still rolling!',
+  'market.job.cheese.finish': 'The cheese is home. You get a tiny nibble!',
 });

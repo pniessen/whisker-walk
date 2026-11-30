@@ -579,7 +579,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) { /
       // beauty pass 3: the shared uniforms of the square's reactions (marketreact.js), the life's to drive
       react,
     };
-    record.life = (ctx) => ST.life.createMarketLife(record, ctx);
+    record.jobFlags = { quiet: false, keeperAway: false }; record.life = (ctx) => ST.life.createMarketLife(record, ctx); // place jobs: world/marketlife.js
     return record;
   });
 }

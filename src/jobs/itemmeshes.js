@@ -133,7 +133,7 @@ const BUILDERS = {
     fluffyBird(g, { body: 0x3bbf4a, wing: 0x2a9a3a, beak: 0xe0443a, bill: 'point', crest: 0xe0443a });
   },
   cheese(g) {
-    g.scale.setScalar(1.6);
+    g.scale.setScalar(2);
     part(g, prismGeo(12, 0.06, 0.05), 0xf2c94c); // truckle, y -0.025..0.025
     part(g, prismGeo(12, 0.062, 0.008), 0xd49a1f, { at: [0, -0.021, 0] }); // rind at the bottom
     part(g, prismGeo(3, 0.04, 0.05), 0xffe27a, { at: [0.03, 0, 0] }); // the wedge cut off, its cut top level with the truckle's
