@@ -56,4 +56,7 @@ export const LINES = Object.freeze({
   // The Neighbourhood's seed job (src/jobs/places/neighborhood.js)
   'neighborhood.job.seed.premise': 'A squirrel ran off with the bird seed, and the little birds are hungry.',
   'neighborhood.job.seed.finish': 'The birds are eating again. They sing just for you!',
+  // The Farm's job (src/jobs/places/farm.js)
+  'farm.job.kitten.premise': "The barn cat's kitten wandered into the wheat, and she is calling for it.",
+  'farm.job.kitten.finish': 'Back in the hayloft, safe and warm with Mum.',
 });

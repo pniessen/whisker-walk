@@ -445,11 +445,12 @@ export function createFarmJobs(area, sim, /** @type {{ seed?: string }} */ { see
       if (!onGround(cat)) return null;
       if (state.goat === 'hat' && cat.hat && dist(cat, A.farmhouseDoor) < JOB.DOOR_R) return { kind: 'deliver' };
       if (state.cow === 'milk' && dist(cat, saucer) < JOB.MILK_R) return { kind: 'milk' };
-      if (state.chicks === 'offer' && (dist(cat, A.coopDoor) < JOB.OFFER_R || dist(cat, sim.hens[0]) < JOB.OFFER_R)) return { kind: 'offer', job: 'chicks' };
-      if (state.cow === 'offer' && !cat.riding
+      const open = !area.jobFlags?.quiet; // (a place-job walk: the farm's jobs sit out, see world/farm.js)
+      if (open && state.chicks === 'offer' && (dist(cat, A.coopDoor) < JOB.OFFER_R || dist(cat, sim.hens[0]) < JOB.OFFER_R)) return { kind: 'offer', job: 'chicks' };
+      if (open && state.cow === 'offer' && !cat.riding
         && (dist(cat, A.pastureGate) < JOB.OFFER_R || dist(cat, A.trough) < JOB.OFFER_R || dist(cat, sim.jobCow) < JOB.OFFER_R)) return { kind: 'offer', job: 'cow' };
-      if (state.goat === 'offer' && (dist(cat, hatGoat) < JOB.GOAT_OFFER_R || dist(cat, A.farmhouseDoor) < JOB.OFFER_R)) return { kind: 'offer', job: 'goat' };
-      if (state.mice === 'offer' && dist(cat, A.grainStoreDoor) < JOB.OFFER_R) return { kind: 'offer', job: 'mice' };
+      if (open && state.goat === 'offer' && (dist(cat, hatGoat) < JOB.GOAT_OFFER_R || dist(cat, A.farmhouseDoor) < JOB.OFFER_R)) return { kind: 'offer', job: 'goat' };
+      if (open && state.mice === 'offer' && dist(cat, A.grainStoreDoor) < JOB.OFFER_R) return { kind: 'offer', job: 'mice' };
       if (dist(cat, A.scarecrow) < JOB.SCARECROW_R) return { kind: scarecrow.worn ? 'hatback' : 'tryhat' };
       return null;
     },

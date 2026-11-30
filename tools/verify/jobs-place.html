@@ -107,6 +107,7 @@
       if (step.kind === 'carry' && step.grab && prev?.where?.y > 1) { // the kitten has scrambled down: the picture is taken at the crate foot, after it
         from = { x: step.where.x - 4.3, z: step.where.z - 3.4 }; wait = 6500;
       }
+      if (here.get('wait')) wait = Number(here.get('wait')); // a longer wait: a creature that walks to its place in the step has time to get there
       if (here.get('at')) { const [ax, az] = here.get('at').split(',').map(Number); from = { x: ax, z: az }; } // a different spot for a close look
       // the first picture looks toward where the job's goal lies (beacon); the others toward the new hand-off
       const toward = i === 0 || (steps[i].kind === 'carry' && steps[i].grab) ? steps[i].beacon.at : steps[i].handoff.at;
