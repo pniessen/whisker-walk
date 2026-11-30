@@ -10,6 +10,8 @@
 // the Orchid Room when she comes near (a soft chime, once a walk, only on the walk's own audio and only while unmuted).
 // Reduced motion: ONE still picture at every hour (the gardener stands at the bench, the barrow is parked, the radio is silent and the lamps
 // half lit, the frog sits, the orchid is open). Lite: fewer drops and notes. The bare rung hides the Points (render/baregate.js).
+// PLACE JOBS (src/jobs/places/greenhouse.js): on a job walk the job DRIVES this one gardener through jobFlags.gardener = { on, x, z, fx, fz, walking, hat, arm, ax, az, wave }: she stands where it says, hatless (a bird has it), her arm raised toward (ax, az);
+// no second figure. Off, nothing here changes.
 // Pure functions of the walk's seconds, the hour handed in and the hash of the walk (no random number, no clock of its own).
 // =============================================================================
 import { hash01 } from './warehouselook.js';
@@ -70,7 +72,7 @@ export function frogAt(clock, still = false) {
   return { x: p[0] + (q[0] - p[0]) * u, z: p[1] + (q[1] - p[1]) * u, lift: air ? 0.28 * 4 * f * (1 - f) : 0 };
 }
 
-export function createGardener({ reducedMotion = false, lite = false, hour = 12, dusk = false, visits = 0, season = 'summer', audio = null, force = null } = /** @type {any} */ ({})) {
+export function createGardener({ reducedMotion = false, lite = false, hour = 12, dusk = false, visits = 0, season = 'summer', audio = null, force = null, jobFlags = null } = /** @type {any} */ ({})) {
   const ph = phaseOf(hour, { dusk, reducedMotion });
   const frogOn = force && force.frog !== undefined && force.frog !== null ? !!force.frog : hash01(visits, 15, SALT) < ROLL_FROG;
   const orchidOn = force && force.orchid !== undefined && force.orchid !== null ? !!force.orchid : hash01(visits, 16, SALT) < ROLL_ORCHID;
@@ -88,11 +90,12 @@ export function createGardener({ reducedMotion = false, lite = false, hour = 12,
     const dt = Math.min(0.25, Math.max(0, clock - lastClock)); lastClock = clock;
     const still = reducedMotion, mv = still ? 0 : 1;
     // ---- who is where: the strongest part of his day wins; the rest of the time he is away (reduced motion: a still picture at the bench)
-    const aw = ph.water, ab = ph.barrow, ar = ph.radio;
-    const here = still ? 1 : Math.max(aw, ab, ar);
+    const J = jobFlags?.gardener?.on ? jobFlags.gardener : null; // a place job drives her (the whole day sits out while it does)
+    const aw = J ? 0 : ph.water, ab = J ? 0 : ph.barrow, ar = J ? 0 : ph.radio;
+    const here = J ? 1 : still ? 1 : Math.max(aw, ab, ar);
     let gx = SPOT.x, gz = SPOT.z, fx = 0, fz = -1, sway = 0;
     let swept = 0;
-    if (!still && aw >= ab && aw >= ar) {
+    if (J) { gx = J.x; gz = J.z; fx = J.fx; fz = J.fz; sway = still || !J.walking ? 0 : 0.05 * Math.sin(clock * 9); } else if (!still && aw >= ab && aw >= ar) {
       swept = Math.sin(clock * 0.3);
       gx = bed.x - 0.5 + 1.1 * swept; gz = bed.z - 1.95; fz = 1; sway = 0.04 * Math.sin(clock * 3.3);
     } else if (!still && ab >= ar) {
@@ -100,13 +103,13 @@ export function createGardener({ reducedMotion = false, lite = false, hour = 12,
       gx = b.x - b.fx * 1.35; gz = b.z - b.fz * 1.35; fx = b.fx; fz = b.fz; sway = 0.03 * Math.sin(clock * 4.1);
     }
     // the gardener: hat, face, apron, legs (four round dots stacked, the way a little round person reads from the play camera)
-    const gb = (still ? 0.0 : 0.04 * Math.sin(clock * 5.7)) * (ab > 0.5 ? 1 : 0);
+    const gb = (still ? 0.0 : 0.04 * Math.sin(clock * 5.7)) * (ab > 0.5 ? 1 : 0) + (J && J.walking && !still ? 0.05 * Math.abs(Math.sin(clock * 9)) : 0); // (a job's walk hops a little)
     const sit = !still && ar >= aw && ar >= ab && ar > 0 ? 0.28 : 0;
     const part = (x, y, z, rgb, al, sz) => { put(j++, x, y, z, INK, 0.7 * al, sz * 1.2); put(j++, x, y, z, rgb, al, sz); }; // a dark rim under each colour keeps the round figure crisp
     part(gx + sway, 0.32 - sit * 0.2, gz, LEGS, 0.97 * here, 0.9);
     part(gx + sway, 0.98 - sit * 0.7 + gb, gz, APRON, 0.97 * here, 1.8);
     part(gx + sway - fx * 0.02, 1.5 - sit + gb, gz - fz * 0.02, FACE, 0.97 * here, 0.72);
-    part(gx + sway, 1.95 - sit + gb, gz, HAT, 0.97 * here, 0.95);
+    part(gx + sway, 1.95 - sit + gb, gz, HAT, J && !J.hat ? 0 : 0.97 * here, 0.95); // (hatless on a job walk until the bird gives it back)
     // ---- his can and the spray (morning only)
     const canA = aw * (still ? 0 : 1);
     const cx = gx + 0.55, cy = 0.96 + 0.05 * Math.sin(clock * 2.0) * mv, cz = gz + 0.5;
@@ -202,6 +205,12 @@ export function createGardener({ reducedMotion = false, lite = false, hour = 12,
       if (!frogOn) { hide(j); continue; }
       const f = frogAt(clock * mv, still);
       put(j, f.x + 0.02 * k, 0.16 + f.lift + 0.09 * k, f.z, k ? [0.9, 1, 0.75] : FROG, 0.97, k ? 0.22 : 0.64);
+    }
+    // a job's gardener: one arm, three dots from the shoulder, raised toward (ax, az) (pointing; waving swings it)
+    for (let a = 0; a < 3; a++, j++) {
+      if (!J || !(J.arm > 0.02)) { hide(j); continue; }
+      const sw = J.wave && !still ? 0.35 * Math.sin(clock * 8) : 0, k = 0.5 + 0.45 * a, ux = J.ax - gx, uz = J.az - gz, ul = Math.hypot(ux, uz) || 1;
+      put(j, gx + (ux / ul) * k * J.arm + sw * a, 1.3 + (0.3 + 0.4 * a) * J.arm, gz + (uz / ul) * k * J.arm, FACE, 0.97, 0.62);
     }
     for (; j < j0 + GARDEN_COUNT; j++) hide(j);
     return j - j0;

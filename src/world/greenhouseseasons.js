@@ -96,7 +96,7 @@ function paintAtlas(season) {
   return c;
 }
 
-export function createSeasons({ scene, season = 'summer', reducedMotion = false, lite = false, visits = 0, dusk = false, hour = 12, audio = null, ground = null, roll = null, fest = null, force = null } = /** @type {any} */ ({})) {
+export function createSeasons({ scene, season = 'summer', reducedMotion = false, lite = false, visits = 0, dusk = false, hour = 12, audio = null, ground = null, roll = null, fest = null, force = null, jobFlags = null } = /** @type {any} */ ({})) {
   const atlas = new THREE.CanvasTexture(paintAtlas(season));
   atlas.colorSpace = THREE.SRGBColorSpace;
   const quad = (pos, uv, nor, reg, a, b, c, d, n) => {
@@ -127,7 +127,7 @@ export function createSeasons({ scene, season = 'summer', reducedMotion = false,
   scene?.add(dm);
 
   const RB = lite ? 14 : 26; // pass 14: a fuller arc
-  const gardener = createGardener({ reducedMotion, lite, hour, dusk, visits, season, audio, force });
+  const gardener = createGardener({ reducedMotion, lite, hour, dusk, visits, season, audio, force, jobFlags });
   const living = createLiving({ reducedMotion, lite, hour, dusk, visits, audio, force, season }); // pass 15: the little living things
   const nS = SEASON_SLOTS, nCup = CUPS, nFlag = FLAG, nLeaf = LEAF_DOTS, nLady = LADY * 2, nRb = RAIN_BANDS * RB + RAIN_MIST;
   const n = nS + nCup + nFlag + nLeaf + nLady + nRb + GARDEN_COUNT + LIVING_COUNT + FEAST_COUNT; // pass 14: the gardener's day; pass 13: the festive slots come last

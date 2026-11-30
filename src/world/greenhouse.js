@@ -100,7 +100,12 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     const boxes = area.boxes.map((bx) => ({ ...bx }));
     for (const bx of boxes) scene.add(b.cardboardBox(bx.x, bx.z));
 
+    // PLACE JOBS (src/jobs/places/greenhouse.js): the job drives the world's one gardener (greenhousegardener.js); off, nothing changes.
+    /** @type {{ gardener: { on: boolean, x: number, z: number, fx: number, fz: number, walking: boolean, hat: boolean, arm: number, ax: number, az: number, wave: boolean }, restore?: () => void }} */
+    const jobFlags = { gardener: { on: false, x: 0, z: 0, fx: 0, fz: -1, walking: false, hat: false, arm: 0, ax: 0, az: -1, wave: false } };
+
     return {
+      jobFlags,
       name: area.name,
       bounds: area.bounds,
       spawn: area.spawn,
@@ -122,14 +127,18 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
       // their prompts are the life's (game/interactions.js asks it for promptAt and interact)
       life: (ctx = {}) => {
         const sc = ctx.scene ?? scene;
-        const life = createGreenhouseLife({ quality: water.quality ?? 'high', ...ctx, scene: sc, mist, shafts, koi, rooms: true, roomMist, roomShafts, butterflies, shyOrchid, cactusFlower });
+        jobFlags.gardener.on = false;
+        const life = createGreenhouseLife({ jobFlags, quality: water.quality ?? 'high', ...ctx, scene: sc, mist, shafts, koi, rooms: true, roomMist, roomShafts, butterflies, shyOrchid, cactusFlower });
         // the written guide (greenhouseguidelive.js): the gold ring, the goal line and the edge arrow, read from this life's own state
         const guide = createGreenhouseGuideLive({ scene: sc, life, ground: ctx.ground, doc: ctx.doc ?? globalThis.document, win: ctx.win ?? globalThis.window, reducedMotion: ctx.reducedMotion ?? false });
         const update = life.update;
         const dispose = life.dispose;
-        life.update = (...a) => { update(...a); guide.update(a[0], a[1], a[2], a[3]); };
+        // a job walk: no goal ring, line or arrow (a "do this next" pointer must never show beside a job); restoreErrand() brings the guide back, the gardener back to her day
+        let guideOn = !ctx.jobActive;
+        life.update = (...a) => { update(...a); if (guideOn) guide.update(a[0], a[1], a[2], a[3]); };
         life.dispose = () => { guide.dispose(); dispose(); };
-        life.guide = guide;
+        Object.assign(life, { guide });
+        if (ctx.jobActive) { const back = life.restoreErrand; life.restoreErrand = () => { guideOn = true; jobFlags.gardener.on = false; back?.(); }; jobFlags.restore = () => life.restoreErrand(); } // (the job's finish calls restore: the walk's own jobs are back once the hat is)
         return life;
       },
     };

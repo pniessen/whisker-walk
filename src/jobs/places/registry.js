@@ -14,6 +14,7 @@ export const PLACE_LOADERS = Object.freeze({
   house: () => import('./house.js'),
   lighthouse: () => import('./lighthouse.js'),
   treehouse: () => import('./treehouse.js'),
+  greenhouse: () => import('./greenhouse.js'),
 });
 
 /** @type {Record<string, readonly Record<string, unknown>[]>} */

@@ -80,4 +80,7 @@ export const LINES = Object.freeze({
   // The Treehouse Village's job (src/jobs/places/treehouse.js). No clan or series word.
   'treehouse.job.kite.premise': "The children's kite is stuck high in the treetops.",
   'treehouse.job.kite.finish': 'The kite flies again! The children wave to you.',
+  // The Greenhouse's job (src/jobs/places/greenhouse.js). No clan or series word.
+  'greenhouse.job.hat.premise': 'A little bird took the gardener\'s straw hat for a nest!',
+  'greenhouse.job.hat.finish': 'The gardener has her hat back. Thank you, cat!',
 });
