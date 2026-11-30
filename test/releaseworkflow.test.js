@@ -64,9 +64,10 @@ describe('release workflow', () => {
   });
 
   it('pins checkout and setup-node the way deploy.yml does', () => {
-    for (const a of ['actions/checkout@v4', 'actions/setup-node@v4']) {
-      expect(deploy).toContain(`uses: ${a}`);
-      expect(release).toContain(`uses: ${a}`);
+    for (const name of ['actions/checkout', 'actions/setup-node']) {
+      const re = new RegExp(`uses: ${name}@(v\\d+)`);
+      expect(deploy.match(re)?.[1]).toBeTruthy();
+      expect(release.match(re)?.[1]).toBe(deploy.match(re)?.[1]);
     }
     expect(release).toMatch(/fetch-depth:\s*0/);
     expect(release).toMatch(/node-version:\s*26\b/);
