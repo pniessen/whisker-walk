@@ -78,6 +78,7 @@
       await until(() => !doc().getElementById('hud-job-caption') && job()?.active, 'the glimpse to end');
       const steps = job().recipe.steps;
       if (i > 0) {
+        { const p0 = steps[i - 1].where; const pa = here.get('at') ? here.get('at').split(',').map(Number) : [p0.x, p0.z]; S().cat.position.set(pa[0], S().ground.y(pa[0], pa[1]), pa[1]); } // she is there before the step ends (a creature that follows her footprints starts from here)
         job().credit({ v: 1, type: 'job-step', job: JOB, step: i - 1 });
         await sleep(100);
       }
@@ -103,6 +104,19 @@
       if (Math.hypot(toward.x - from.x, toward.z - from.z) < 2.5) toward = steps[i].beacon.shaft ?? steps[i].beacon.at; // standing on the cue: look at the far one
       if (here.get('look')) { const [lx, lz] = here.get('look').split(',').map(Number); toward = { x: lx, z: lz }; }
       if (i === 0) { await sleep(3500); return; } // the walk's own first view, as the job turned it toward its first cue: nothing is moved
+      if (here.get('walk')) { // she walks on (dx,dz metres in all, ~1.2 m/s) so a creature that follows her is in the picture, trotting behind
+        const [dx, dz] = here.get('walk').split(',').map(Number);
+        for (let k = 0; k < 14; k++) { stand(from, toward); await sleep(250); }
+        const n = Math.ceil(Math.hypot(dx, dz) / 0.07);
+        for (let k = 0; k < n; k++) { const c = S().cat; c.position.x += (dx / n); c.position.z += (dz / n); c.position.y = S().ground.y(c.position.x, c.position.z); await sleep(60); }
+        await sleep(Number(here.get('settle') ?? 0)); // (the creature catches up and trots at her heels)
+        if (here.get('walk2')) { // a second leg off to one side, so the creature trots behind her NEXT to her line of sight, not under her
+          const [ex, ez] = here.get('walk2').split(',').map(Number), m = Math.ceil(Math.hypot(ex, ez) / 0.07);
+          for (let k = 0; k < m; k++) { const c = S().cat; c.position.x += ex / m; c.position.z += ez / m; c.position.y = S().ground.y(c.position.x, c.position.z); await sleep(60); }
+          await sleep(Number(here.get('settle2') ?? 800));
+        }
+        return;
+      }
       for (let k = 0; k < 14; k++) { stand(from, toward); await sleep(250); if (here.get('debug')) console.warn('VIEW', k, win().__ww.player.viewYaw().toFixed(2), S().cat.rotation.y.toFixed(2), S().cat.position.x.toFixed(1), S().cat.position.z.toFixed(1)); } // (the chase camera swings round behind her slowly: hold her there until it settles)
     },
     async finish() {

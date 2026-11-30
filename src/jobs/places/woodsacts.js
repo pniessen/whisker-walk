@@ -209,6 +209,16 @@ const scent = {
   exit(f) { freeProp(f.trail); f.mist.forEach(freeProp); },
 };
 
+const annulus = (r0, r1, sides = 24) => {
+  const out = [];
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2;
+    const p = (r, t) => [Math.cos(t) * r, 0, Math.sin(t) * r];
+    out.push([p(r0, a), p(r1, a), p(r1, b)], [p(r0, a), p(r1, b), p(r0, b)]);
+  }
+  return out;
+};
+
 // W2 step 4: the two border posts. She marks one by standing still by it (or pressing E): her own colour of paw scratches appears at its foot. (Reaching and pressing is the
 // whole mark: the game's own border-mark prompt belongs to the rival's scent ring, which this border does not carry.)
 const marks = {
@@ -227,9 +237,20 @@ const marks = {
     });
     // a column of light over each post until she has marked it (the two are 18 m apart: one column would not say both)
     const shafts = POST_ITEMS.map((_, i) => { const p = posts[i], s = buildShaft({ x: p.x, y: gy(k, p.x, p.z), z: p.z }, { reduced: k.reduced, scale: 1.4, boost: 1.9 }); k.scene.add(s.group); return { s, t: 0 }; });
-    return { k, h, decals, shafts, seen: new Set() };
+    // a sparkle burst on each post and a pulse ring round it that grows as she comes near
+    const rings = posts.map((p) => { const m = glowMesh(annulus(0.7, 1), 0xfff2c8, 0.8); m.position.set(p.x, gy(k, p.x, p.z) + 0.08, p.z); k.scene.add(m); return m; });
+    posts.forEach((p, i) => k.sparkle.show(`post${i}`, atGround(k, p)));
+    return { k, h, decals, shafts, rings, posts, t: 0, seen: new Set() };
   },
   update(f, dt) {
+    f.t += dt;
+    const c = f.k.session.cat.position;
+    f.rings.forEach((m, i) => {
+      if (f.seen.has(i)) { m.visible = false; f.k.sparkle.hide(`post${i}`); return; }
+      const near = Math.min(1, Math.max(0, (24 - dist2(c, f.posts[i])) / 22)); // 0 far .. 1 beside it
+      m.scale.setScalar(1.2 + near * 2.6 + (f.k.reduced ? 0 : 0.25 * Math.sin(f.t * 4)));
+      m.material.opacity = 0.6 + 0.35 * near;
+    });
     const found = f.h.s?.found;
     if (found) for (const n of found) if (!f.seen.has(n)) { f.seen.add(n); f.decals[n].m.material.opacity = 0.95; f.decals[n].lit = true; f.decals[n].shown = f.k.reduced ? 1 : 0; }
     f.shafts.forEach((e, i) => { if (e.s) { e.t += dt; e.s.update(e.t); if (f.seen.has(i)) { e.s.dispose(); e.s = null; } } });
@@ -239,7 +260,7 @@ const marks = {
       d.m.scale.setScalar(1.8 + 0.6 * Math.sin(d.shown * Math.PI) - 0.6 * (1 - d.shown) * 0);
     }
   },
-  exit(f) { f.decals.forEach((d) => freeProp(d.m)); f.shafts.forEach((e) => e.s?.dispose()); },
+  exit(f) { f.decals.forEach((d) => freeProp(d.m)); f.shafts.forEach((e) => e.s?.dispose()); f.rings.forEach(freeProp); f.posts.forEach((_, i) => f.k.sparkle.hide(`post${i}`)); },
 };
 
 // W1 step 4: the kitten trots behind her and small paw prints appear where it has stepped (the last ten, one mesh: positions rewritten as it goes).

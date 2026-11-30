@@ -726,6 +726,27 @@ describe('W2: the strange scent, the stranger and the two posts', () => {
   });
 });
 
+describe('round 2: strays kept clear, the posts pulse', () => {
+  it('every step keeps strays out of the picture (clearzone)', () => {
+    for (const r of RECIPES) for (const st of r.steps) expect(st.fx, r.id).toContain('clearzone');
+  });
+  it('on the posts step each post has a sparkle burst and a ring that grows as she comes near, and both go when it is marked', () => {
+    const r = rig(byId['woods-border']);
+    r.frames(3);
+    for (let i = 0; i < 3; i++) { r.job.credit({ job: 'woods-border', step: i }); r.frames(2); }
+    const rings = () => scene.children.filter((o) => o.isMesh && o.material?.color?.getHex?.() === 0xfff2c8 && o.visible && o.geometry.attributes.position.count === 144);
+    expect(rings()).toHaveLength(2);
+    r.at(W.POST_PATH.x, 0, W.POST_PATH.z + 20); r.frames(3);
+    const far = rings()[0].scale.x;
+    r.at(W.POST_PATH.x, 0, W.POST_PATH.z + 3); r.frames(3);
+    expect(rings()[0].scale.x).toBeGreaterThan(far);
+    r.at(W.POST_ITEMS[0].x, 0, W.POST_ITEMS[0].z); r.frames(12);
+    expect(rings()).toHaveLength(1);
+    r.job.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+});
+
 describe('W3: the camp\'s own old cats, the mouse and the food pile', () => {
   const recipe = byId['woods-elders'];
   it('the elders are adopted at the start (held), walk a little toward the brambles, and are handed back where they were when the job is left', () => {

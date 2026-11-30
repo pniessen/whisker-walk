@@ -183,4 +183,6 @@ const ELDERS = Object.freeze({
   ],
 });
 
-export const RECIPES = Object.freeze([KITTEN, BORDER, ELDERS]);
+// every step keeps wandering strays and camp cats out of the picture (fx.js 'clearzone')
+const clear = (job) => Object.freeze({ ...job, steps: job.steps.map((st) => ({ ...st, fx: [...(st.fx ?? []), 'clearzone'] })) });
+export const RECIPES = Object.freeze([clear(KITTEN), clear(BORDER), clear(ELDERS)]);
