@@ -62,12 +62,25 @@ Afterwards the session tells the owner, in two or three lines: what merged, that
 and how to undo it. It **watches the deploy**. If the deploy or `scripts/smoke.mjs` fails, or the site is broken because of the merge,
 it reverts the merge at once (a revert pull request, merged on green; see `docs/RELEASING.md`) and tells the owner.
 
-**Ask the owner first, before merging, for these four things only** (all rare, all hard to undo):
+**Ask the owner first, before merging, for these three things only** (all rare, all hard to undo):
 
 1. Anything that changes the **live Supabase project** (DDL or data) or the **saved-game format** (a migration, or a changed save or sanitizer shape).
 2. Anything that puts a **secret, key, backup or private data** somewhere new, or changes the repository's security settings or secrets.
 3. **Privacy or legal wording** (`docs/PRIVACY.md`, `.github/SECURITY.md`): it is the owner promising things to families.
-4. An update of **`three`**: no test can see a change in how the game looks.
+
+An update of `three` is **not** on this list (the owner's decision, 2026-11-30): fix what it breaks and merge it on green like
+any other. No test can see a change in how the game looks, so after merging, say so in the report ("the look is unchecked").
+
+**When a Dependabot update fails a check**, fix the cause; do not leave it open for the owner. You cannot push to Dependabot's
+branch, so check it out into your own branch, merge `origin/main`, fix, and open a pull request that carries the update (Dependabot closes
+its own when the version lands). Usual causes, and the fix:
+
+- The recorded start-up size (`test/fixtures/startup-kb.json`) is exceeded because the library grew: if the start-up size is still under the
+  720 kB ceiling, `node scripts/recordstartup.mjs` and say in the commit which update grew it and by how much. Over the ceiling: move code to a lazy stage instead.
+- A test hardcodes a version (an action, a library, `Node`): make the test compare against the source of truth (`package.json`, `deploy.yml`) instead.
+  Tests never name a dependency version.
+- A new major version hangs or breaks the suite and the cause is not ours to fix (vitest 5 hangs on the full run): leave it unmerged, cancel the stuck run,
+  tell the owner in one line, and tell Dependabot to ignore that major (`ignore` in `.github/dependabot.yml`).
 
 **Never**, whatever the owner has said: merge on a red, skipped or still-running required check; skip, disable or weaken a test; merge a pull
 request from someone else (a fork or an outside contributor) without the owner's explicit say-so; or force-push or rewrite `main`.
