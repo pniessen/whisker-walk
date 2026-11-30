@@ -22,14 +22,14 @@ describe('the jobs flag', () => {
 });
 
 describe('jobsApply: when a walk gets a job', () => {
-  it('names the pilot places', () => { expect(JOB_PLACES).toEqual(['docks', 'reef', 'woods']); });
+  it('names the pilot places', () => { expect(JOB_PLACES).toEqual(['docks', 'reef', 'woods', 'park']); });
   it('flag off: never', () => { expect(jobsApply(base)).toBe(false); });
   describe('flag on', () => {
     it('a pilot place applies; others do not', () => {
       setJobsForced(true);
       expect(jobsApply(base)).toBe(true);
       expect(jobsApply({ ...base, areaId: 'woods' })).toBe(true);
-      expect(jobsApply({ ...base, areaId: 'park' })).toBe(false);
+      expect(jobsApply({ ...base, areaId: 'nowhere' })).toBe(false);
     });
     it('never in the den', () => { setJobsForced(true); expect(jobsApply({ ...base, isDen: true })).toBe(false); });
     it('not while a guided lesson runs; yes once it is finished', () => {

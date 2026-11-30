@@ -65,7 +65,7 @@ describe('walkjobs.load, one place chunk per area', () => {
     expect(mocks.loadPlace).toHaveBeenCalledWith('reef');
     expect(pickIn(wj, 'reef')?.id).toBe('reef-job');
     expect(wj.loadWithin('reef', false)).toBeNull();
-    expect(wj.loadWithin('park', false)).toBeNull(); // not a jobs place
+    expect(wj.loadWithin('nowhere', false)).toBeNull(); // not a jobs place
   });
 
   it('the gate path in walk.js starts the destination load in the moment and waits for it', async () => {

@@ -50,5 +50,7 @@ export const LINES = Object.freeze({
   'woods.job.border.finish': 'The stranger is gone, and the border is safe again.',
   'woods.job.elders.premise': 'The old cats are hungry, and the brambles are full of mice.',
   'woods.job.elders.finish': 'The old cats feast and purr. Thank you!',
+  // The Park's job (src/jobs/places/park.js)
+  'park.job.picnic.premise': 'A squirrel stole the picnic sandwich, and a little girl is hungry.',
+  'park.job.picnic.finish': 'Lunch is saved. She shares the crust with you!',
 });
-

@@ -434,6 +434,9 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // meadow flowers, all one non-casting mesh (parkbeauty.js).
   addParkBeauty(scene);
 
+  const thief = { id: 'picnic-thief', label: 'a squirrel making off with a picnic sandwich', x: 3, z: 26, from: { x: -30, z: 10 } };
+  const moments = [{ id: 'duck-parade', label: 'a duckling parade crossing the path!', x: -8, z: 8, from: { x: -14, z: 2 } }, thief];
+
   return {
     name: 'City Park',
     colliders,
@@ -493,10 +496,15 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
       { type: 'mouse', x: 6, z: -18, x2: 2, z2: -24 },
       { type: 'villager', x: 4, z: 27, standOff: { x: 1.5, z: -1.4 } }, { type: 'villager', x: -8, z: -22 },
     ],
-    moments: [
-      { id: 'duck-parade', label: 'a duckling parade crossing the path!', x: -8, z: 8, from: { x: -14, z: 2 } },
-      { id: 'picnic-thief', label: 'a squirrel making off with a picnic sandwich', x: 3, z: 26, from: { x: -30, z: 10 } },
-    ],
+    moments,
+    // PLACE JOBS (src/jobs/places/park.js): the job's own squirrel steals the picnic sandwich, so on a job walk the picnic-thief moment sits out
+    // (the Reef's pattern: the walk says so through restoreErrand() if the job did not start after all, and the moment is back).
+    life: (/** @type {{ jobActive?: boolean }} */ { jobActive } = {}) => {
+      if (!jobActive) return null;
+      const at = moments.indexOf(thief);
+      if (at >= 0) moments.splice(at, 1);
+      return { update() {}, dispose() {}, restoreErrand() { if (!moments.includes(thief)) moments.push(thief); } };
+    },
     puddles,
     // The hemisphere fill's ground term (game/walk.js) — the lawn hex from
     // b.ground() above. Marginally deeper than the neighbourhood's, which is
