@@ -7,6 +7,7 @@ import { CAT_BLURBS, ACC_BLURBS } from '../src/ui/catblurbs.js';
 import { PAW } from '../src/ui/pawicon.js';
 import { clanName } from '../src/clanhomes.js';
 import { spotsIn } from '../src/foundwear/spots/index.js';
+import { shelfShows } from '../src/foundwear/holidaywear.js'; // a seasonal outfit shows only while its shelf is open (or once owned): the same rule the screen uses
 import { areaShown as areaInEdition } from '../src/edition.js'; // (what a child is shown: the Greenhouse hides behind the gates switch)
 import {
   HOME_SHEETS, SHEET_LABEL, resolveSheet, PLACE_PICTURE,
@@ -128,6 +129,7 @@ describe('slot picker', () => {
     // (a gift outfit not given is not shown at all)
     const want = Object.entries(CATALOG.accessories).filter(([id, a]) => a.slot === 'head'
       && !(a.code && !owned.includes(id))
+      && shelfShows(a, owned.includes(id))
       && (!a.find || owned.includes(id)
         || (areaInEdition(CATALOG.areas?.[a.find], state.edition) && spotsIn(a.find).length > 0))).length;
     const html = renderSlotPickerHtml(state, CATALOG, 'head', null);
@@ -207,8 +209,8 @@ describe('slot picker', () => {
     expect(on).toContain('On ✓');
   });
   it('totals leave the prizes out', () => {
-    const shop = Object.values(CATALOG.accessories).filter((a) => !a.prize).length;
     const s = defaultishState();
+    const shop = Object.entries(CATALOG.accessories).filter(([id, a]) => !a.prize && shelfShows(a, s.unlocked.accessories.includes(id))).length;
     s.unlocked.accessories.push(...Object.keys(CATALOG.accessories).filter((id) => CATALOG.accessories[id].prize));
     const m = buildDressingModel(s, CATALOG);
     expect(m.accessoryTotal).toBe(shop);
