@@ -59,7 +59,7 @@ export function profileOf(pick) {
  * walk sets once per walk, it sets: the ground, the save's swimming and
  * zoomies, reduced motion. Its camera is a dummy that is never drawn.
  */
-export function createMover({ ground, state, pick, at, reducedMotion = false, place = null }) {
+export function createMover({ ground, state, pick, at, reducedMotion = false, place = /** @type {string | null} */ (null) }) {
   const body = new THREE.Object3D();
   body.position.set(at.x, ground.y(at.x, at.z), at.z);
   body.rotation.y = at.yaw ?? 0;

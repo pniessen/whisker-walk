@@ -101,7 +101,7 @@ export function createFindCard({
   onLookChanged = () => {}, portrait = herCatPortrait,
   shadowMinPart = (s) => shadowMinPartNow(s?.tier, null),
   redress = (s, p) => redressSessionCat(s, p, { minPart: shadowMinPart(s) }),
-  catalog = CATALOG, getSound = () => null,
+  catalog = CATALOG, getSound = /** @type {() => { sound: boolean, music: boolean, zoom: unknown } | null} */ (() => null),
 }) {
   function close(s) {
     overlay.innerHTML = pauseCardFor(s, getIsTouch(), getSound());

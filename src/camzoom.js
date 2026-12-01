@@ -192,7 +192,7 @@ export function createPinchTracker() {
 // CAPPED_TOAST_MS, so a held pinch-out cannot stack a column of them.
 const CAPPED_TOAST_MS = 2500;
 export function createZoomControl({
-  settings, player, isDen = () => false, area = /** @type {(() => string | boolean) | null} */ (null), onCapped = () => {}, now = () => Date.now(),
+  settings, player, isDen = () => false, area = /** @type {(() => string | boolean | undefined) | null} */ (null), onCapped = () => {}, now = () => Date.now(),
 }) {
   let lastCapped = -Infinity;
   return {

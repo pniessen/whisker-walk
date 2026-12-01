@@ -135,15 +135,14 @@ if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE
 // sync results (stale/denied) need to reach the player there too.
 const cloudToast = createCloudToast(document.getElementById('cloud-toasts'));
 
-const canvas = document.getElementById('game');
-const overlay = document.getElementById('overlay'); createPauseCardA11y({ overlay }).start(); // the pause card takes focus and the HUD behind it goes inert (docs/a11y-audit.md #1)
+const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('game'));
+const overlay = /** @type {HTMLElement} */ (document.getElementById('overlay')); createPauseCardA11y({ overlay }).start(); // the pause card takes focus and the HUD behind it goes inert (docs/a11y-audit.md #1)
 
-let renderer = null;
+let renderer = /** @type {THREE.WebGLRenderer} */ (/** @type {unknown} */ (null)); // null when WebGL cannot start (tested below, before init() runs)
 try {
   // The bottom rung builds its canvas without anti-aliasing (render/baregate.js): it cannot be switched off later.
   renderer = new THREE.WebGLRenderer({ canvas, antialias: !wantsNoAntialias({ search: location.search, storage: window.localStorage, device: readDeviceProfile() }) });
 } catch (err) {
-  renderer = null;
   note('gl', err);
 }
 
@@ -196,7 +195,7 @@ function init() {
   // Post-processing rig + per-frame draw (src/game/composer.js).
   const composerRig = createComposerRig(renderer, camera);
   // ?split=1 (docs/split-screen-s0.md): a lazy two-view draw while couch play has two cats out; off, `split` stays null.
-  let split = null;
+  let split = /** @type {ReturnType<typeof import('./coop/splitview.js').createSplit> | null} */ (null);
   if (/[?&]split=1\b/.test(location.search)) import('./coop/splitview.js').then((m) => { split = m.createSplit({ renderer, camera }); if (import.meta.env.DEV) window.__split = split; }).catch((err) => note('split', err));
   const renderFrame = () => { if (!(split && split.draw(session))) composerRig.renderFrame(session); };
 
@@ -247,8 +246,8 @@ function init() {
   // The app's news about the device while the game is open: running hot, Low
   // Power Mode, memory short. Never fired in a browser. A memory warning also
   // lets go of the menu pictures (thumbnails.js), which are remade on demand.
-  let perfUp = null; // the performance upload (src/perfupload.js), made on the first row sent
-  let perfLog = null; // the device performance log (src/perflog.js, its own small chunk, started below)
+  let perfUp = /** @type {Promise<ReturnType<typeof import('./perfupload.js').startPerfUpload>> | null} */ (null); // the performance upload (src/perfupload.js), made on the first row sent
+  let perfLog = /** @type {ReturnType<typeof import('./perflog.js').startPerfLog> | null} */ (null); // the device performance log (src/perflog.js, its own small chunk, started below)
   window.addEventListener(DEVICE_EVENT, (e) => {
     perfLog?.onDevice(e.detail);
     qualityAdapter.deviceChanged(e.detail);
@@ -406,7 +405,7 @@ function init() {
   // TV mode: its own lazy chunk (src/tv/), loaded only when the switch is on.
   // Nothing else in start-up may import src/tv/ (the build checks).
   // Bare home screen: no walk, no summary, no sheet or card, the visit celebration not up.
-  const homeClear = () => !session && !summaryUp() && homebase.depth() === 0 && !homebase.visitOpen() && !document.getElementById('homebase').classList.contains('hidden');
+  const homeClear = () => !session && !summaryUp() && homebase.depth() === 0 && !homebase.visitOpen() && !/** @type {HTMLElement} */ (document.getElementById('homebase')).classList.contains('hidden');
   const tvContext = () => ({ doc: document, win: window, settings, toast: (m) => hud.toast(m), padInfo: () => gamepad.padInfo(), homeClear, createConfirmCard, enable: () => { tvLoader.apply(true); homebase.refresh(); } });
   // A pad used full-screen on a big display, at home: offer TV mode, once per page load.
   // A pad without TV mode: its first use loads the small hint translator (keys -> buttons), then says so again.
@@ -537,7 +536,7 @@ function init() {
   };
   const clock = new THREE.Clock();
 
-  const sessionStore = createSessionStore(); let session = null; sessionStore.onChange((next) => { session = next; }); // the store is the one writer; `session` mirrors it for the direct reads below
+  const sessionStore = createSessionStore(); let session = /** @type {import('./types/session.js').WalkSession | null} */ (null); sessionStore.onChange((next) => { session = /** @type {typeof session} */ (next); }); // the store is the one writer; `session` mirrors it for the direct reads below
   if (/[?&]soak=1\b/.test(location.search)) import('./soakseam.js').then((m) => m.install({ renderer, getSession: sessionStore.get, diagnostics, getRung: () => qualityAdapter.status?.rung }));
   // Development server only (import.meta.env.DEV is false in every build, so
   // this line is not in one): a handle for checking a walk by script from the
@@ -547,7 +546,7 @@ function init() {
   // The border-post crossing card (src/game/crossing.js), made after the walk
   // lifecycle below; declared here so the interactions' post slot (and the
   // co-walk border event) can close over it.
-  let crossing = null;
+  let crossing = /** @type {ReturnType<typeof createCrossing> | null} */ (null);
 
   // Co-walk network event handling (src/game/netevents.js). Created here,
   // above every caller: applyGoalResult below is a hoisted function
@@ -976,7 +975,7 @@ function init() {
       e.preventDefault();
     }
   }, true);
-  overlay.addEventListener('click', (e) => {
+  overlay.addEventListener('click', /** @type {(e: Event) => void} */ ((/** @type {MouseEvent & { target: HTMLInputElement }} */ e) => {
     if (e.target.id === 'btn-resume') resumeWalk();
     if (e.target.id === 'btn-story') { session?.storyCard?.open(); resumeWalk(); }
     if (e.target.id === 'btn-end') {
@@ -1032,7 +1031,7 @@ function init() {
       sync.autoSync(); // fire-and-forget; no-op when unlinked/offline
       pullThenNews(); // fire-and-forget; catches up feeds made on this walk, then the news card
     }
-  });
+  }));
   // The browser's Back (an iPad's edge-swipe) goes one level up inside the
   // game instead of leaving the page, and Escape closes the home screen's top
   // layer (ui/backstack.js). During a walk Back pauses; the walk's own Escape
@@ -1223,7 +1222,7 @@ function init() {
   const balloonPose = { x: 0, y: 0, z: 0, yaw: 0, hidden: false };
   // The find's inputs (foundwear/live.js update), mutated every frame rather
   // than rebuilt.
-  const findFrame = { x: 0, z: 0, pawsY: 0, camera, remotes: null, busy: false };
+  const findFrame = { x: 0, z: 0, pawsY: 0, camera, remotes: /** @type {import('./types/session.js').WalkSession['remotes']['list'] | null} */ (null), busy: false };
   // The corner map's inputs, mutated every frame rather than rebuilt. The
   // remote dots come from a pool that only grows when a new co-walker joins.
   const mapView = { cx: 0, cz: 0, heading: 0 };
@@ -1235,7 +1234,7 @@ function init() {
   // the sheet's height is fightui's --fight-sheet-h on #hud, an inline style
   // read (no layout), only while a fight is on.
   const hudEl = document.getElementById('hud');
-  const mapFrame = { race: null, quest: null, scenics: null, visitedScenics: null, remotes: mapRemotes, camp: null, posts: null };
+  const mapFrame = /** @type {import('./types/session.js').MapFrame} */ ({ race: null, quest: null, scenics: null, visitedScenics: null, remotes: mapRemotes, camp: null, posts: null });
   // Mid-walk resume: pick up the walk the game was closed in. Last in init,
   // when everything a walk touches exists; the boot splash is still up, and
   // startWalk hides the home screen behind it (a visit celebration closes as
@@ -1319,7 +1318,7 @@ function init() {
       try { endWalk(); } catch (err) { note('gl', err); }
       delay = 300;
     }
-    let tabStorage = null;
+    let tabStorage = /** @type {Storage | null} */ (null);
     try { tabStorage = window.sessionStorage; } catch { /* blocked: no automatic reload */ }
     if (!claimAutoReload(tabStorage, Date.now())) { stopLoop('gl'); return; }
     // Not "running well" on the way out, so the pagehide note keeps its
@@ -1346,7 +1345,7 @@ function init() {
   // The moves' context (traversallive.js), made once: walkFrame fills in
   // its cat and session before each call (and empties them after late), so
   // an engaged frame allocates nothing for it.
-  const moveCtx = { cat: null, player, session: null };
+  const moveCtx = { cat: /** @type {THREE.Group | null} */ (null), player, session: /** @type {typeof session} */ (null) };
 
   // One try/catch around the whole frame: nothing allocated, nothing extra
   // read on a good frame, and the frame's own order is untouched. A refresh
@@ -1517,7 +1516,7 @@ function init() {
       // fight is on, no tree hides either cat (src/fightcam.js).
       session.fightCam?.update(dt, {
         subject: session.clanFight.cameraSubject, cameraMode: session.cameraMode, camera, cat: session.cat.position,
-        sheetTop: session.clanFight.cameraSubject ? sheetTopFrom(parseFloat(hudEl?.style.getPropertyValue('--fight-sheet-h')), window.innerHeight) : null,
+        sheetTop: session.clanFight.cameraSubject ? sheetTopFrom(parseFloat(/** @type {string} */ (hudEl?.style.getPropertyValue('--fight-sheet-h'))), window.innerHeight) : null,
       });
       session.job?.afterCamera(dt); // the job's opening glimpse writes the camera last
       // The tree fade, over the camera's final place this frame: a tree between
@@ -1558,7 +1557,7 @@ function init() {
       // The holiday errand's finds (a lazy chunk; none outside a window): the same frame, its own arrivals.
       session.storyCard?.update(dt);
       const holidayArrival = session.holidayFinds?.update(dt, t, findFrame);
-      if (holidayArrival && session.holidayFinds.handle(holidayArrival, { progression, log, hud, audio, fx: session.fx, cat: session.cat })) noteWalk();
+      if (holidayArrival && session.holidayFinds?.handle(holidayArrival, { progression, log, hud, audio, fx: session.fx, cat: session.cat })) noteWalk();
       session.kittenEnc.update(dt, session.cat.position);
       // Daily zoomies race: advance the ring timer/crossing checks, then
       // reflect it in the HUD objective (throttled to actual ring changes)

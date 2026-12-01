@@ -80,7 +80,7 @@ function sanitizeGuide(g) {
 // The note for the walk in progress, or null when this walk is not one that
 // can be picked up. `yaw` is the player's view heading (player.viewYaw());
 // `paid` is the discovery log's entries (what this walk has already paid for).
-export function snapshotWalk(session, { yaw, now, paid = [] }) {
+export function snapshotWalk(session, { yaw, now, paid = /** @type {[string, number][]} */ ([]) }) {
   if (!session || session.net || session.areaId === 'den' || session.soloSeed === undefined) return null;
   const meshes = session.collectibleMeshes;
   // On one of the Fairground's rides (src/fairlive.js) she is over a ride, not

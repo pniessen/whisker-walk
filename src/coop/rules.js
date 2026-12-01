@@ -106,7 +106,7 @@ export function createToastQueue({ emit, life = /** @type {any} */ (() => 3000) 
   const out = (item) => { freeAt = clock + life(item.text) / 1000; emit(item); };
   return {
     get waiting() { return wait.length; },
-    push({ key, slot, one, both, found = true }) {
+    push(/** @type {{ key?: string | null, slot: number, one: string, both?: string, found?: boolean }} */ { key, slot, one, both, found = true }) {
       if (shown && key && shown.key === key && shown.slot !== slot && !shown.merged && clock - shown.at <= MERGE_S && clock < freeAt) {
         shown.merged = true;
         emit({ text: both, slots: [0, 1], key, merge: true });

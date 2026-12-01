@@ -303,10 +303,10 @@ export interface PairingStatus {
 }
 
 export interface PairingUi { busy?: boolean; error?: string | null; hasPetName?: boolean; code?: string }
-export interface PairingPollOptions { tab?: string; visible?: boolean; inWalk?: boolean }
+export interface PairingPollOptions { tab?: string | null; visible?: boolean; inWalk?: boolean }
 export interface ConfirmClickInput { confirmId?: number | null; id?: number; shownAt?: number; now?: number; detail?: number }
 
-export interface TradesUi { give?: string; want?: string; confirmId?: number | null; busy?: boolean; error?: string | null }
+export interface TradesUi { give?: string | null; want?: string | null; confirmId?: number | null; busy?: boolean; error?: string | null }
 
 /** rooms.getState(): null outside a room. */
 export interface RoomState {
@@ -372,6 +372,8 @@ export interface AudioOptions { contextFactory?: () => any }
 /** A cat's own voice: multipliers on pitch, speed and loudness. */
 export interface MeowVoice { pitch?: number; rate?: number; gain?: number }
 
+export interface AmbientMix { high?: number; cave?: number }
+export interface AmbientLayer { stop(): void; mix?(m: AmbientMix): void }
 export interface AmbientOptions { dusk?: boolean; rain?: boolean }
 export interface PlayBufferOptions { rate?: number; volume?: number }
 export interface TuneNote { freq: number; at: number; [field: string]: any }

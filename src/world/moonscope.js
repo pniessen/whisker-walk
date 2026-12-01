@@ -40,24 +40,24 @@ export function createScope(opts) {
   const PICS = opts.pictures ?? CONSTELLATIONS; // (milestone 9) the five, plus the day's guest as a sixth while Pip's errand asks for it
   const line = opts.line ?? (() => '');
   const pads = opts.pads ?? (() => []);
-  let root = null;
+  let root = /** @type {HTMLElement | null} */ (null);
   let T = tvScale(doc, win); // the couch size (1 off a TV); a TV also gets a bar of the pad's buttons and bigger rings
-  let bar = null;
-  const btns = [];
-  let canvas = null;
-  let g = null;
+  let bar = /** @type {ReturnType<typeof makeHintBar> | null} */ (null);
+  const btns = /** @type {{ b: HTMLElement, side: string, kind: string }[]} */ ([]);
+  let canvas = /** @type {HTMLCanvasElement | null} */ (null);
+  let g = /** @type {CanvasRenderingContext2D} */ (/** @type {unknown} */ (null)); // null while closed: draw() and drawObjective() check it
   let W = 0;
   let H = 0;
   let dpr = 1;
   let isOpen = false;
   const view = { b: 340, e: 34 };
-  const goal = { b: null, e: null, t: 0 }; // an eased slide of the view (to Earth once it is found)
+  const goal = /** @type {{ b: number | null, e: number | null, t: number, b0: number, e0: number }} */ ({ b: null, e: null, t: 0, b0: 0, e0: 0 }); // an eased slide of the view (to Earth once it is found)
   const held = { left: false, right: false, up: false, down: false };
   const drag = { on: false, id: null, x: 0, y: 0, moved: 0 };
   let pulse = 0;
-  let flash = null; // { c, i, t } the last wrong star: a grey ring that fades
-  let said = null; // { text, t }
-  let sparkle = null; // { c, t } a picture just finished
+  let flash = /** @type {{ c: number, i: number, t: number, x?: number, y?: number } | null} */ (null); // { c, i, t } the last wrong star: a grey ring that fades
+  let said = /** @type {{ text: string, t: number } | null} */ (null); // { text, t }
+  let sparkle = /** @type {{ c: number, t: number } | null} */ (null); // { c, t } a picture just finished
   let lastPin = { c: -1, i: -1 };
   let strong = false; // the bulb was pressed: a stronger pulse and the line to the next star
   const pad = { a: false, b: false, x: false, l1: false, r1: false };
@@ -66,13 +66,13 @@ export function createScope(opts) {
   let zoom = 1; // eases to zoomGoal; back to 1 when the scope closes
   let zoomGoal = 1;
   const fingers = new Map(); // pinch: the pointers down
-  let pinch = null; // { d, z } the distance and zoom when the second finger went down
-  let earthPulse = null; // { t } Earth was tapped: it twinkles
-  let doneBtn = null;
-  let card = null; // { el, kind: 'intro' | 'found' } the card over the sky: why she is here (once a walk), then Earth found and what to do next
-  let found = null; // { t } Earth was just found: it grows, sparkles ring it, the card comes
+  let pinch = /** @type {{ d: number, z: number } | null} */ (null); // { d, z } the distance and zoom when the second finger went down
+  let earthPulse = /** @type {{ t: number } | null} */ (null); // { t } Earth was tapped: it twinkles
+  let doneBtn = /** @type {HTMLElement | null} */ (null);
+  let card = /** @type {{ el: HTMLElement, kind: string } | null} */ (null); // { el, kind: 'intro' | 'found' } the card over the sky: why she is here (once a walk), then Earth found and what to do next
+  let found = /** @type {{ t: number } | null} */ (null); // { t } Earth was just found: it grows, sparkles ring it, the card comes
   let objective = ''; // the written objective at the top
-  let hits = []; // the screen places of the stars, for taps
+  let hits = /** @type {{ c: number, i: number, x: number, y: number }[]} */ ([]); // the screen places of the stars, for taps
 
   const on = (target, type, fn, cap) => {
     target?.addEventListener?.(type, fn, cap);
@@ -101,7 +101,7 @@ export function createScope(opts) {
       const st = b.style ?? {};
       if (kind === 'corner') {
         Object.assign(st, { top: safeEdge(T.tv, 'top'), left: '', right: '', [side]: safeEdge(T.tv, 'side'), height: `${size}px`, minWidth: `${size}px`, padding: `0 ${Math.round(size * 0.3)}px`, fontSize: `${Math.round(size * 0.3)}px`, borderRadius: `${size / 2}px`, display: 'flex', alignItems: 'center', gap: `${Math.round(size * 0.14)}px`, fontWeight: '700' });
-        b.querySelector?.('.moon-ico') && Object.assign(b.querySelector('.moon-ico').style, { fontSize: `${Math.round(size * 0.46)}px` });
+        b.querySelector?.('.moon-ico') && Object.assign(/** @type {HTMLElement} */ (b.querySelector('.moon-ico')).style, { fontSize: `${Math.round(size * 0.46)}px` });
       } else if (kind === 'zoom') {
         const z = Math.round(size * 0.86);
         Object.assign(st, { right: safeEdge(T.tv, 'side'), left: '', top: side === 'in' ? `calc(50% - ${z + 6}px)` : 'calc(50% + 6px)', width: `${z}px`, height: `${z}px`, fontSize: `${Math.round(z * 0.55)}px` });
@@ -261,7 +261,7 @@ export function createScope(opts) {
     if (doc?.pointerLockElement) { tapStar(snapped(), W / 2, H / 2); return; }
     last = e.pointerType === 'mouse' ? 'mouse' : 'touch';
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    try { canvas.setPointerCapture?.(e.pointerId); } catch { /* not capturable */ }
+    try { /** @type {HTMLCanvasElement} */ (canvas).setPointerCapture?.(e.pointerId); } catch { /* not capturable */ }
     if (fingers.size === 2) { drag.on = false; pinch = { d: fingerGap(), z: zoomGoal }; return; } // a second finger: a pinch, not a drag or a tap
     if (fingers.size > 2) return;
     drag.on = true;
@@ -296,13 +296,13 @@ export function createScope(opts) {
 
   // ---- the page ------------------------------------------------------------------------------------------------------------
   function make() {
-    root = doc.createElement('div');
+    root = /** @type {HTMLElement} */ (doc.createElement('div'));
     root.className = 'moon-scope';
     root.setAttribute?.('role', 'dialog');
     Object.assign(root.style ?? {}, { position: 'fixed', inset: '0', zIndex: '90', background: '#02040a', touchAction: 'none', userSelect: 'none', webkitUserSelect: 'none' });
-    canvas = doc.createElement('canvas');
+    canvas = /** @type {HTMLCanvasElement} */ (doc.createElement('canvas'));
     Object.assign(canvas.style ?? {}, { position: 'absolute', inset: '0', width: '100%', height: '100%', touchAction: 'none' });
-    g = canvas.getContext?.('2d') ?? null;
+    g = /** @type {CanvasRenderingContext2D} */ (canvas.getContext?.('2d') ?? null);
     root.appendChild(canvas);
     const btn = (text, label, side, fn, kind = 'corner', word = '') => {
       const b = doc.createElement('button');
@@ -316,7 +316,7 @@ export function createScope(opts) {
       b.addEventListener?.('click', (e) => { e.stopPropagation?.(); fn(); });
       b.addEventListener?.('pointerdown', (e) => e.stopPropagation?.());
       b.addEventListener?.('wheel', (e) => e.stopPropagation?.());
-      root.appendChild(b);
+      /** @type {HTMLElement} */ (root).appendChild(b);
       btns.push({ b, side, kind });
       return b;
     };
@@ -324,7 +324,7 @@ export function createScope(opts) {
     btn('💡', line('moon.scope.hintbtn'), 'left', () => { hint.ask(); strong = true; opts.onAsk?.(); }, 'corner', line('moon.scope.lbl.hint'));
     btn('+', line('moon.scope.zoomin'), 'in', () => stepZoom(1), 'zoom');
     btn('−', line('moon.scope.zoomout'), 'out', () => stepZoom(-1), 'zoom');
-    doneBtn = btn(line('moon.scope.done'), line('moon.scope.done'), 'bottom', () => close(), 'done');
+    doneBtn = /** @type {HTMLElement} */ (btn(line('moon.scope.done'), line('moon.scope.done'), 'bottom', () => close(), 'done'));
     doneBtn.style.display = 'none';
     bar = makeHintBar({ doc, root, text: line('moon.pad.scope'), scale: T });
     doc.body.appendChild(root);
@@ -376,7 +376,7 @@ export function createScope(opts) {
     zoom = zoomGoal = 1;
     fingers.clear(); pinch = null;
     root?.remove?.();
-    root = canvas = g = null;
+    root = canvas = null; g = /** @type {CanvasRenderingContext2D} */ (/** @type {unknown} */ (null));
     hits = [];
     opts.onClose?.();
     return true;
@@ -415,7 +415,7 @@ export function createScope(opts) {
       goal.t = Math.min(1, goal.t + step / 1.2);
       const s = goal.t * goal.t * (3 - 2 * goal.t);
       view.b = wrap(goal.b0 + angleTo(goal.b0, goal.b) * s);
-      view.e = goal.e0 + (goal.e - goal.e0) * s;
+      view.e = goal.e0 + (/** @type {number} */ (goal.e) - goal.e0) * s;
     }
     pulse += step;
     if (zoom !== zoomGoal) zoom = Math.abs(zoomGoal - zoom) < 0.002 ? zoomGoal : zoom + (zoomGoal - zoom) * Math.min(1, step * 9);
@@ -491,7 +491,7 @@ export function createScope(opts) {
   }
 
   // ---- drawing ---------------------------------------------------------------------------------------------------------------
-  function draw(t = 0, hintStar = null) {
+  function draw(t = 0, hintStar = /** @type {{ c: number, i: number } | null} */ (null)) {
     if (!isOpen || !g) return;
     const s = dpr;
     const m = T.m; // 1 off a TV; rings, lines and stars are drawn bigger for the sofa
@@ -615,7 +615,7 @@ export function createScope(opts) {
     g.beginPath(); g.arc(W / 2, H / 2, prof.ring, 0, Math.PI * 2); g.stroke();
     g.globalAlpha = 0.5; g.beginPath(); g.moveTo(W / 2 - 6, H / 2); g.lineTo(W / 2 + 6, H / 2); g.moveTo(W / 2, H / 2 - 6); g.lineTo(W / 2, H / 2 + 6); g.stroke(); g.globalAlpha = 1;
     if (sn) { g.strokeStyle = '#9fffe0'; g.beginPath(); g.arc(sn.x, sn.y, prof.star + 9 * m, 0, Math.PI * 2); g.stroke(); }
-    drawObjective(prof);
+    drawObjective();
     // the one line of words
     if (said?.text && card?.kind !== 'found') {
       const px = T.tv ? Math.round(30 * T.s) : 22; // 30 px at 1080p on a TV (the floor is 24)

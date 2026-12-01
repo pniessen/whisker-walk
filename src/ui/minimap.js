@@ -180,16 +180,16 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
   // #hud is pointer-events: none; the map opts back in so it can be tapped.
   canvas.style.pointerEvents = 'auto';
   hostEl.insertBefore(canvas, hostEl.firstChild);
-  const ctx = canvas.getContext('2d');
+  const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
   const radiusM = mapRadiusFor(areaId);
 
   let currentMode = mode === 'turn' ? 'turn' : 'north';
-  let last = null; // what was painted: { cx, cz, heading, key, mode, size }
+  let last = /** @type {{ cx: number, cz: number, heading: number, key: string, mode: string, size: number, ver: unknown } | null} */ (null); // what was painted: { cx, cz, heading, key, mode, size }
   let lastPaintAt = -Infinity;
 
   // Taps flip the mode. Every pointer event stops here so the orbit drag and
   // the joystick never see a touch that started on the map.
-  let down = null;
+  let down = /** @type {{ x: number, y: number, t: number } | null} */ (null);
   const stop = (e) => e.stopPropagation();
   const onDown = (e) => {
     e.stopPropagation();

@@ -164,11 +164,11 @@ const MOVED_TEXT = 'Nothing is lost. Your cat, your paws, your outfits and every
 //   nearby: game/nearby.js, the rooms the app found on the local network.
 //     Absent, or not available (Safari, desktop), nothing of it is drawn
 //   metPlayers: src/metplayers.js (the device's own list when absent)
-export function createHomeBase({ players = null, progression, album, onStartWalk, rooms, sync, onlineDelete = null, cloud, settings, onSettingsChange, onTvChange = null, onVisitDen, onOpenDen = null, colonySync, myId, toast, onCelebrate, onBirthdaySong, onAudioWake, onCardsClosed, haptics: canBuzz = false, nearby = null, metPlayers = null, getIsTouch = () => false, reload = () => globalThis.location?.reload?.(), family = null, onWordsChange = null }) {
+export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: string } | null} */ (null), progression, album, onStartWalk, rooms, sync, onlineDelete = /** @type {ReturnType<typeof import('../game/onlinedelete.js').createOnlineDelete> | null} */ (null), cloud, settings, onSettingsChange, onTvChange = /** @type {((on: boolean) => void) | null} */ (null), onVisitDen, onOpenDen = /** @type {((o: { onWalkIn: () => void }) => void) | null} */ (null), colonySync, myId, toast, onCelebrate, onBirthdaySong, onAudioWake, onCardsClosed, haptics: canBuzz = false, nearby = /** @type {ReturnType<typeof import('../game/nearby.js').createNearby> | null} */ (null), metPlayers = null, getIsTouch = () => false, reload = () => globalThis.location?.reload?.(), family = /** @type {{ tryCode: (normalized: string) => Promise<"no" | "unlocked" | "unsupported"> } | null} */ (null), onWordsChange = /** @type {(() => void) | null} */ (null) }) {
   const met = () => metPlayers ?? deviceMetPlayers();
-  const root = document.getElementById('homebase');
-  let petNameError = null;
-  let joinError = null;
+  const root = /** @type {HTMLElement} */ (document.getElementById('homebase'));
+  let petNameError = /** @type {string | null} */ (null);
+  let joinError = /** @type {string | null} */ (null);
   // She was sent to the name box with no friend name: Play together says
   // why above it until she has one. 'walk' (Host, Join, a nearby Join) or
   // 'colony' (the Colony sheet's button); false when she just opened it.
@@ -185,7 +185,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   let joinCodeDraft = '';
   // v21 Stream 5: the home screen is the dressing room (openSheet null) or
   // one sheet from HOME_SHEETS.
-  let openSheet = null;
+  let openSheet = /** @type {string | null} */ (null);
   // Day or dusk, chosen in Change place: remembered across renders and walks
   // for this session (home shows a moon while it stands), never saved. It
   // only counts while the Glow Collar is on.
@@ -200,7 +200,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // live here because render() rebuilds the panel.
   const redeemer = createRedeemer({ progression, family });
   let redeemText = '';
-  let redeemResult = null;
+  let redeemResult = /** @type {{ kind: string } | null} */ (null);
   let redeemBusy = false;
 
   // The birthday party (ui/party.js) while the birthday is on: the banner and
@@ -245,7 +245,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // The kitten is hers the moment the box is tapped; she stays on the cat she
   // was playing, and the kitten's new tile in the picker glows for a moment
   // after the 0.9 s of unwrapping (newCatUntil, put back after each render).
-  let newCat = null;
+  let newCat = /** @type {string | null} */ (null);
   let newCatUntil = 0;
   function openPresentNow(box) {
     const cat = progression.openPresent(BIRTHDAY_EVENT);
@@ -281,7 +281,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   }
 
   // Holiday flair (src/ui/holidayflair.js, a lazy chunk): only while a window is open and the Settings choice is not Off.
-  let flairP = null;
+  let flairP = /** @type {Promise<typeof import('./holidayflair.js')> | null} */ (null);
   function syncFlair() {
     const pick = settings?.get?.('holidayDecor') ?? 'auto';
     if (pick === 'off' || !activeHolidays().length) return;
@@ -292,22 +292,22 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // render() rebuilds the panel (a roster change or a poll that found news
   // would otherwise wipe a half-typed code).
   let pairBusy = false;
-  let pairError = null;
+  let pairError = /** @type {string | null} */ (null);
   let pairCode = '';
   let pairingWasPending = false; // a pairing was waiting when we last looked
-  let lastPairStatus = null;     // the status noteColonyPairing last saw (for "they said no")
-  let pairTimer = null;          // THE single poll handle; null when not polling
+  let lastPairStatus = /** @type {import('../types/net.js').PairingStatus | null} */ (null);     // the status noteColonyPairing last saw (for "they said no")
+  let pairTimer = /** @type {ReturnType<typeof setInterval> | null} */ (null);          // THE single poll handle; null when not polling
 
   // Colony trading (Task 11). Kept here for the same reason as the draft code:
   // render() rebuilds the panel, which would reset the two selects and, worse,
   // forget that "Swap!" was clicked once and is waiting for its second click.
   let tradeBusy = false;
-  let tradeError = null;
-  let perfLogText = null;        // the Performance log summary, or the CSV when the clipboard is not available
-  let crashReportText = null;    // the Copy report text, shown in a box when the clipboard is not available
-  let tradeGive = null;          // the selected items, remembered across renders
-  let tradeWant = null;
-  let tradeConfirmId = null;     // the incoming offer whose first click was made
+  let tradeError = /** @type {string | null} */ (null);
+  let perfLogText = /** @type {string | null} */ (null);        // the Performance log summary, or the CSV when the clipboard is not available
+  let crashReportText = /** @type {string | null} */ (null);    // the Copy report text, shown in a box when the clipboard is not available
+  let tradeGive = /** @type {string | null} */ (null);          // the selected items, remembered across renders
+  let tradeWant = /** @type {string | null} */ (null);
+  let tradeConfirmId = /** @type {number | null} */ (null);     // the incoming offer whose first click was made
   let tradeConfirmShownAt = 0;   // when its confirm step appeared (ms): a double-tap must not reach "Yes"
 
   // Player pets 🐾🐾 (Task 3) — render() is synchronous and re-runs its
@@ -327,19 +327,19 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // playerPetsShown keeps what the last fetch drew ({ roster, hidden } HTML,
   // or 'failed'), so a re-render redraws it with no "loading…" flicker.
   let playerPetsDue = false;
-  let playerPetsShown = null;
+  let playerPetsShown = /** @type {{ roster: string, hidden: string } | 'failed' | null} */ (null);
 
   // Friend codes (Task 4) section state — mirrors the wt-*/joinError
   // pattern above: busy flag, an error string, and (once a code resolves
   // to a real, non-self profile) a pending confirm-card candidate.
   let friendCodeBusy = false;
-  let friendCodeError = null;
-  let friendCodeCandidate = null; // { playerId, petName, breed } | null
-  let friendCodeSuccess = null; // short "Added X!" line shown once after confirm
+  let friendCodeError = /** @type {string | null} */ (null);
+  let friendCodeCandidate = /** @type {{ playerId: string, petName: string, breed: string } | null} */ (null); // { playerId, petName, breed } | null
+  let friendCodeSuccess = /** @type {string | null} */ (null); // short "Added X!" line shown once after confirm
 
   // Sync ☁️ section state: the sheet's state, drawn and changed by the lazy chunk
   // src/ui/catlogin.js (busy, error, status, preview, bringing, ...).
-  const cl = { busy: false, error: null, status: null, preview: null, bringing: null };
+  const cl = { busy: false, error: /** @type {string | null} */ (null), status: /** @type {string | null} */ (null), preview: /** @type {unknown} */ (null), bringing: /** @type {{ name: string } | null} */ (null) };
   const RELOAD_AFTER_MS = 800; // long enough to read the words
   // Set while a loaded cat's key is adopted: the page reloads once (it reads the
   // cat's id at boot), and the sheet says "Bringing ... here" meanwhile.
@@ -350,8 +350,8 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     // if the page did not reload after all, the sheet comes back rather than stick
     setTimeout(() => { if (cl.bringing) { cl.bringing = null; render(); } }, RELOAD_AFTER_MS + 5000);
   }
-  let backupMsg = null; // the result line after putting a kept copy back
-  let deleteMsg = null; // the result line after "Delete my online data"
+  let backupMsg = /** @type {string | null} */ (null); // the result line after putting a kept copy back
+  let deleteMsg = /** @type {string | null} */ (null); // the result line after "Delete my online data"
   let deleting = false; // that delete is on its way (cl.busy is set too)
 
   // The cats in the room this child can see: a hidden visitor (src/blocklist.js)
@@ -361,7 +361,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // "<Name> joined" for each cat that comes into the room after this child,
   // so she always knows who is there. Whoever was already in it when she
   // arrived is in the list she sees, so is not toasted.
-  let arrivalsRoom = null; // { code, ids }
+  let arrivalsRoom = /** @type {{ code: string, ids: Set<string> } | null} */ (null); // { code, ids }
   function noteRoomArrivals() {
     const st = rooms.getState();
     if (!st) { arrivalsRoom = null; return; }
@@ -471,7 +471,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // the card show the room code too, to check against the host's screen.
   const nearbyCodeLine = (code) => `Room ${code}: check it's the code on their screen`;
   function nearbyRowsHtml() {
-    return nearby.rooms().map((r) => `<div class="wt-nearby-row">`
+    return /** @type {NonNullable<typeof nearby>} */ (nearby).rooms().map((r) => `<div class="wt-nearby-row">`
       + `<span class="wt-nearby-who">${PAW} <b>${escapeHtml(safeRemoteName(r.name))}</b> is exploring nearby</span>`
       + `<span class="wt-nearby-code">${escapeHtml(nearbyCodeLine(r.code))}</span>`
       + `<button class="primary wt-nearby-join" data-nearby-code="${escapeHtml(r.code)}">Join</button></div>`).join('');
@@ -494,8 +494,8 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   }
 
   // The Journal's passport page (src/passport.js) is a lazy chunk: it draws on the next render once it has come.
-  let passport = null;
-  let passportP = null;
+  let passport = /** @type {typeof import('../passport.js') | null} */ (null);
+  let passportP = /** @type {Promise<void> | null} */ (null);
   function passportHtml(s) {
     if (passport) return passport.renderPassportHtml(s, { icons: { ...ICON, ...STREET_ICON }, name: (id) => placeName(id, s.edition, CATALOG), esc: escapeHtml });
     passportP ??= import('../passport.js').then((m) => { passport = m; if (openSheet === 'journal') render(); }).catch((err) => { passportP = null; note('ui', err); });
@@ -504,8 +504,8 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
 
   // ---- My role (milestone 2 of "choose your cat's role", src/ui/rolecard.js) -------------------
   // The card, its name list and the step card are a lazy chunk, loaded when first wanted.
-  let rolecard = null;
-  let rolecardP = null;
+  let rolecard = /** @type {typeof import('./rolecard.js') | null} */ (null);
+  let rolecardP = /** @type {Promise<typeof import('./rolecard.js') | null> | null} */ (null);
   const roleUi = { page: 0 };
   function loadRolecard() {
     return (rolecardP ??= import('./rolecard.js').then((m) => { rolecard = m; return m; })
@@ -535,8 +535,8 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   }
 
   // The sheet itself is a lazy chunk (cat login M3): drawn and handled there; this is the door.
-  let catlogin = null;
-  let catloginP = null;
+  let catlogin = /** @type {typeof import('./catlogin.js') | null} */ (null);
+  let catloginP = /** @type {Promise<typeof import('./catlogin.js') | null> | null} */ (null);
   const catApi = {
     sync, escapeHtml, phrase, addPhrases, tvState, root, get confirmCard() { return confirmCard; },
     render: () => render(), afterConfirm: (res) => afterCloudConfirm(res),
@@ -566,7 +566,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   function renderSync() {
     if (!sync || !sync.available) return '';
     if (!catloginReady()) return '<div class="sync-loading" aria-busy="true"></div>';
-    return catlogin.sheetHtml(cl, catApi, renderBackups() + renderOnlineDelete());
+    return /** @type {NonNullable<typeof catlogin>} */ (catlogin).sheetHtml(cl, catApi, renderBackups() + renderOnlineDelete());
   }
 
   // "Delete my online data": drawn whether or not this device is linked (a
@@ -1048,8 +1048,8 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // The card lives OUTSIDE #homebase: render() rebuilds root.innerHTML on every
   // roster change and sync, which would wipe a card mounted inside it.
   const utcToday = () => new Date().toISOString().slice(0, 10);
-  let newsEl = null;
-  let newsShown = null; // what the card displayed, for markColonySeen on dismiss
+  let newsEl = /** @type {HTMLDivElement | null} */ (null);
+  let newsShown = /** @type {object | null} */ (null); // what the card displayed, for markColonySeen on dismiss
 
   function closeNews(markSeen) {
     if (!newsEl) return;
@@ -1078,7 +1078,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     newsEl.className = 'colony-news';
     newsEl.setAttribute?.('data-pad-layer', '');
     newsEl.innerHTML = html;
-    newsEl.addEventListener('click', (e) => {
+    newsEl.addEventListener('click', (ev) => { const e = /** @type {import('../types/domevent.js').TargetEvent<PointerEvent>} */ (ev);
       if (e.target.id === 'colony-news-ok') closeNews(true);
     });
     newsEl.addEventListener('keydown', (e) => {
@@ -1093,9 +1093,9 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // showNotice(text): a one-line card (the Rosa farewell) over the home base,
   // with its own element and handlers. It is not the news, so dismissing it
   // never marks anything read; showNews yields to it and the news stays unread.
-  let noticeEl = null;
+  let noticeEl = /** @type {HTMLDivElement | null} */ (null);
 
-  let noticeClosed = null; // the open card's own "it was seen" hook (a step card), or null
+  let noticeClosed = /** @type {(() => void) | null} */ (null); // the open card's own "it was seen" hook (a step card), or null
   function closeNotice(seen = true) {
     if (!noticeEl) return;
     noticeEl.remove();
@@ -1167,10 +1167,10 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // walk is, and when any other card goes up it steps aside without being
   // dismissed, to come back after. Each card's show and close, and every
   // render, ends in syncNearbyCard, which is the one place that decides.
-  let nearbyEl = null;
-  let nearbyShown = null; // the room the card is for
+  let nearbyEl = /** @type {HTMLDivElement | null} */ (null);
+  let nearbyShown = /** @type {ReturnType<typeof nearbyCardDue>} */ (null); // the room the card is for
   let nearbyBusy = false; // a Join from the card is on its way
-  let nearbyNotNow = null; // the card's "Not now", for back()
+  let nearbyNotNow = /** @type {(() => void) | null} */ (null); // the card's "Not now", for back()
 
   function removeNearbyCard() {
     if (!nearbyEl) return;
@@ -1189,7 +1189,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   function syncNearbyCard() {
     if (!nearby?.available) return;
     const due = nearbyCardDue();
-    if (nearbyEl && (!due || due.code !== nearbyShown.code)) removeNearbyCard();
+    if (nearbyEl && (!due || due.code !== /** @type {NonNullable<typeof nearbyShown>} */ (nearbyShown).code)) removeNearbyCard();
     if (!due || nearbyEl) return;
     nearbyShown = due;
     nearbyEl = document.createElement('div');
@@ -1275,7 +1275,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     if (!res || !res.ok) {
       joinError = 'Could not join that room — try again, or type the room code.';
       joinOpen = true; // the room-code box is open, for the code the line asks for
-      if (fromCard) nearby.dismiss(code); // the card does not ask again; the row stays
+      if (fromCard) /** @type {NonNullable<typeof nearby>} */ (nearby).dismiss(code); // the card does not ask again; the row stays
     }
     if (!homeVisible()) return; // a walk began meanwhile
     // From the card she lands in the room: who is in it, and Start.
@@ -1307,7 +1307,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // news card (each one's close tries it again), and they wait for it. This
   // device remembers it was dismissed (localStorage); the pick itself is the
   // save's clanPick, as before.
-  let momentEl = null;
+  let momentEl = /** @type {HTMLDivElement | null} */ (null);
   let greeted = false; // the boot greeting has run: show() may now bring the moment up
   const momentStore = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
   let momentDismissed = false; // this session's memory, for a device with no storage
@@ -1360,7 +1360,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     momentEl.className = 'colony-news join-moment';
     momentEl.setAttribute?.('data-pad-layer', '');
     momentEl.innerHTML = renderClanMomentHtml(clanPickerModel(s), typeof partner === 'string' && partner ? partner : 'your partner', { touch: !!getIsTouch() });
-    momentEl.addEventListener('click', (e) => {
+    momentEl.addEventListener('click', (ev) => { const e = /** @type {import('../types/domevent.js').TargetEvent<PointerEvent>} */ (ev);
       const card = e.target.closest?.(`[${PICK_ATTR}]`);
       if (card) {
         pickClan(card.getAttribute(PICK_ATTR)); // renders home under the card first,
@@ -1373,9 +1373,9 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       if (e.key === 'Escape') { closeClanMoment(true); return; }
       // aria-modal: Tab stays inside the card
       if (e.key !== 'Tab') return;
-      const btns = [...(momentEl.querySelectorAll?.('button:not([aria-disabled="true"])') ?? [])];
+      const btns = [...(/** @type {HTMLDivElement} */ (momentEl).querySelectorAll?.('button:not([aria-disabled="true"])') ?? [])];
       if (!btns.length) return;
-      const i = btns.indexOf(document.activeElement);
+      const i = btns.indexOf(/** @type {HTMLElement} */ (document.activeElement));
       const next = e.shiftKey ? (i <= 0 ? btns.length - 1 : i - 1) : (i === -1 || i === btns.length - 1 ? 0 : i + 1);
       e.preventDefault();
       btns[next].focus?.();
@@ -1395,7 +1395,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // when nothing is pending, so a cycle-back's outfit is never changed) or the
   // explicit "Wear it" button. Every wear re-renders, so the hero cat shows the
   // prize (that is style C's reveal).
-  let visitClosed = null; // the caller's onClosed for the celebration that is up
+  let visitClosed = /** @type {((reason?: string) => void) | null} */ (null); // the caller's onClosed for the celebration that is up
   const celebration = createVisitCelebration(document.body, {
     onOpen: () => {
       confirmCard.close(); // never under the celebration: the question goes unanswered
@@ -1427,9 +1427,9 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
 
   // The welcome line: a small line over the hero stage that fades by itself
   // and never takes a click (pointer-events: none in style.css).
-  let welcomeEl = null;
-  let welcomeTimer = null;
-  let welcomeArmTimer = null;
+  let welcomeEl = /** @type {HTMLDivElement | null} */ (null);
+  let welcomeTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
+  let welcomeArmTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
   let welcomeArmed = false;
   // The bubble is position: fixed beside the cat's head; if the page scrolls
   // (a tap on "Where to" does) it would float over other buttons, so any
@@ -1453,7 +1453,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     welcomeEl.className = 'visit-welcome';
     welcomeEl.setAttribute('role', 'status');
     welcomeEl.textContent = text;
-    let rect = null;
+    let rect = /** @type {DOMRect | null} */ (null);
     try { rect = heroStage()?.getBoundingClientRect?.() ?? null; } catch { rect = null; }
     // A speech bubble that stays off the cat's face: in the stage's top-left
     // corner (the cat rests at a three-quarter turn, so that corner is empty);
@@ -1518,18 +1518,18 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // controller per home base, made on the first render that needs them. The
   // canvas is re-mounted into the fresh #dr-stage after every render
   // (afterRender), so a colony poll or a roster change mid-drag keeps the cat.
-  let stage = null;
-  let dressing = null;
-  let nudgePlace = null; // a place she could not open: wobbles once, on the next render
-  let thumbs = null; // menuThumbnails(), made once with the dressing room
+  let stage = /** @type {ReturnType<typeof createCatStage> | null} */ (null);
+  let dressing = /** @type {ReturnType<typeof createDressingRoom> | null} */ (null);
+  let nudgePlace = /** @type {string | null} */ (null); // a place she could not open: wobbles once, on the next render
+  let thumbs = /** @type {ReturnType<typeof menuThumbnails> | null} */ (null); // menuThumbnails(), made once with the dressing room
   // The world map's pan and pinch (ui/mappan.js), wired to the map each render
   // of Change place draws (Clan Edition), and the view it shows: kept across
   // renders (a card opening, a colony poll), forgotten when Change place is
   // opened afresh. Every render detaches the last one first, so no listener
   // is left on a map that is gone.
-  let mapPan = null;
-  let mapView = null;
-  let shownCard = null; // the place card the last render drew (scrolled into view when new)
+  let mapPan = /** @type {ReturnType<typeof attachMapPan>} */ (null);
+  let mapView = /** @type {NonNullable<ReturnType<typeof attachMapPan>>['view']} */ (null);
+  let shownCard = /** @type {string | null} */ (null); // the place card the last render drew (scrolled into view when new)
   function dropMapPan() {
     const pan = mapPan;
     mapPan = null;
@@ -1670,9 +1670,9 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // Back goes is a small chain: a sheet opened from the Menu goes back to the
   // Menu; a sheet For grown-ups opened goes back to For grown-ups, which goes
   // back where it came from (grownupsBackTo); the Menu and Change place go home.
-  let backTo = null;
-  let grownupsBackTo = null;
-  let journalBackTo = null; // where the Journal's own Back goes while My clan (opened from it) is on top
+  let backTo = /** @type {string | null} */ (null);
+  let grownupsBackTo = /** @type {string | null} */ (null);
+  let journalBackTo = /** @type {string | null} */ (null); // where the Journal's own Back goes while My clan (opened from it) is on top
   function backTargetFor(next, prev) {
     if (!next || next === 'menu' || next === 'places') return null;
     if (prev === 'grownups' && GROWNUP_SHEETS.includes(next)) return 'grownups';
@@ -2031,7 +2031,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     refocus(fid);
     syncParty();
     syncFlair();
-    stage.setVisible(shown);
+    /** @type {NonNullable<typeof stage>} */ (stage).setVisible(shown);
     syncCelebration();
     syncPairingPoll();
     syncNearby();
@@ -2042,13 +2042,13 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // she is in a room with someone (the room panel is the next thing there).
   // What it is about this render is kept for the tap.
   let nudgeToday = false;
-  let toldNow = null; // the thing to wear the line pointed at on this visit
+  let toldNow = /** @type {string | null} */ (null); // the thing to wear the line pointed at on this visit
   const DEN_DAY_KEY = 'whisker-walk-den-day';
   const denVisitedToday = () => { try { return momentStore()?.getItem?.(DEN_DAY_KEY) === utcToday(); } catch { return false; } };
   const noteDenVisit = () => { try { momentStore()?.setItem?.(DEN_DAY_KEY, utcToday()); } catch { /* this visit only */ } };
   function nextLineHtml(s, roomState) {
     if (roomState || dressing?.ui?.wardrobe) return '';
-    let thing = null;
+    let thing = /** @type {(ReturnType<typeof nextThing> & { thing?: string }) | null} */ (null);
     try {
       const ctx = () => ({ catalog: CATALOG, present: celebration.hasPresent(), toldNow, denVisitedToday: denVisitedToday(), guideName: s.tutorial?.guide ?? null, touch: !!getIsTouch(), birthday: birthdayDue(progression) });
       thing = nextThing(s, ctx());
@@ -2109,11 +2109,11 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // Enter's keydown). They are swallowed.
   root.addEventListener('keydown', (e) => {
     if (e.repeat && e.key === 'Enter' && e.target?.closest?.('.wm-card')) { e.preventDefault?.(); return; }
-    if (catlogin?.keydown(e, cl, catApi)) return;
+    if (catlogin?.keydown()) return;
     dressing?.handleKeydown?.(e);
   });
 
-  root.addEventListener('click', async (e) => {
+  root.addEventListener('click', async (ev) => { const e = /** @type {import('../types/domevent.js').TargetEvent<PointerEvent>} */ (ev);
     // The dressing room's own controls (portraits, slots, picker, places,
     // the wardrobe, the sheet doors and tiles) go to its controller first.
     const nextBtn = e.target.closest?.(`button[${NEXT_ATTR}]`);
@@ -2143,7 +2143,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       if (!m) return;
       const q = String(id).replace(/["\\]/g, '');
       confirmCard.ask({
-        ...spendAsk({ kind: 'move', name: m.name, price: m.price, points: progression.state.points }),
+        ...spendAsk({ kind: 'move', name: m.name, price: /** @type {number} */ (m.price), points: progression.state.points }),
         returnFocus: () => root.querySelector(`[data-buy-move="${q}"]`)?.focus?.({ preventScroll: true }),
         onYes: () => {
           progression.buyMove(id); // refused (and nothing spent) if she can no longer afford it
@@ -2282,7 +2282,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     // Cloud save's kept copies: put one back, after asking.
     const restoreBtn = e.target.closest?.('[data-backup-restore]');
     if (restoreBtn) {
-      const kind = restoreBtn.getAttribute('data-backup-restore');
+      const kind = /** @type {string} */ (restoreBtn.getAttribute('data-backup-restore'));
       if (!Object.hasOwn(BACKUP_ASK, kind)) return;
       confirmCard.ask({
         ...BACKUP_ASK[kind],
@@ -2497,7 +2497,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
       friendCodeBusy = true;
       render();
       try {
-        const result = await cloud.addFriendByCode(friendCodeCandidate.playerId);
+        const result = await cloud.addFriendByCode(/** @type {import('../types/domevent.js').FriendCodeCandidate} */ (friendCodeCandidate).playerId);
         // 'already': a friendship row for this pair already exists (any
         // greets > 0) — addFriendByCode deliberately skipped recordGreet
         // rather than re-sending it, so repeated add clicks on the same
@@ -2508,12 +2508,12 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
         // else: no-op, shouldn't be reachable since the UI already excludes
         // your own code above.
         // A friend added by code is one this child chose: she shows in Player pets.
-        if (result?.status === 'already' || result?.status === 'added') met().add(friendCodeCandidate.playerId);
+        if (result?.status === 'already' || result?.status === 'added') met().add(/** @type {import('../types/domevent.js').FriendCodeCandidate} */ (friendCodeCandidate).playerId);
         if (result?.status === 'already') {
-          friendCodeSuccess = `You're already friends with ${friendCodeCandidate.petName}!`;
+          friendCodeSuccess = `You're already friends with ${/** @type {import('../types/domevent.js').FriendCodeCandidate} */ (friendCodeCandidate).petName}!`;
           friendCodeError = null;
         } else if (result?.status === 'added') {
-          friendCodeSuccess = `Added ${friendCodeCandidate.petName} as a friend!`;
+          friendCodeSuccess = `Added ${/** @type {import('../types/domevent.js').FriendCodeCandidate} */ (friendCodeCandidate).petName} as a friend!`;
           friendCodeError = null;
         } else if (result?.status === 'failed') {
           friendCodeSuccess = null;
@@ -2580,7 +2580,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
     }
     if (e.target.closest?.('#set-perf-show, #set-perf-copy, #set-perf-clear')) {
       // The performance log is read from this device's own storage, in its own small chunk.
-      const id = e.target.closest('#set-perf-show, #set-perf-copy, #set-perf-clear').id;
+      const id = /** @type {HTMLElement} */ (e.target.closest('#set-perf-show, #set-perf-copy, #set-perf-clear')).id;
       try {
         const m = await import('../perflog.js');
         const store = globalThis.localStorage;
@@ -2668,7 +2668,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // The gift-code form (delegated: render() rebuilds it). While hashing the
   // box and button are disabled, so a second submit cannot return the first
   // result. A thrown error reads as the kind 'unsupported' line.
-  root.addEventListener('submit', async (e) => {
+  root.addEventListener('submit', async (ev) => { const e = /** @type {import('../types/domevent.js').TargetEvent<SubmitEvent>} */ (ev);
     if (!e.target.classList || !e.target.classList.contains('redeem-form')) return;
     e.preventDefault();
     if (redeemBusy) return;
@@ -2705,7 +2705,7 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // + patching just the % label keeps the drag smooth. A full render() here
   // would tear down and recreate the <input type="range"> element on every
   // tick, which fights native drag handling.
-  root.addEventListener('input', (e) => {
+  root.addEventListener('input', (ev) => { const e = /** @type {import('../types/domevent.js').TargetEvent<InputEvent>} */ (ev);
     if (dressing?.handleInput(e)) return;
     if (catlogin?.typing(e.target, cl, catApi)) return;
     if (e.target.id === 'redeem-input') {
@@ -2751,8 +2751,8 @@ export function createHomeBase({ players = null, progression, album, onStartWalk
   // click on the <select> itself in every browser. The tier is resolved from
   // this setting at walk start (Task 5), so this never applies live — just
   // persist it and re-render to reflect the chosen value.
-  root.addEventListener('change', (e) => {
-    if (e.target.id === 'dusk-toggle') { duskWanted = e.target.checked; return; }
+  root.addEventListener('change', (ev) => { const e = /** @type {import('../types/domevent.js').TargetEvent<Event>} */ (ev);
+    if (e.target.id === 'dusk-toggle') { duskWanted = /** @type {boolean} */ (e.target.checked); return; }
     if (e.target.id === 'set-quality' && settings) {
       settings.set('quality', e.target.value);
       onSettingsChange?.();
