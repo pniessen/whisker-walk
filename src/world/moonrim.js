@@ -49,7 +49,7 @@ export function patchRim(mat, uniform) {
 // hemisphere light once, and eases both numbers toward the camera's heading.
 export function createCatRim({ scene }) {
   const uniform = { value: RIM_BASE };
-  let hemi = null;
+  let hemi = /** @type {THREE.HemisphereLight | null} */ (null);
   let base = 0;
   let set = 0;
   let k = 0;

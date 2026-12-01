@@ -60,7 +60,7 @@ function distToJoin(j, x, z) {
 //   - out on the lawn (no room, no stair) a wing room within OUT_NEAR of her is drawn in full too;
 //   - a join marked `secret` (the wonder room's stair) counts only while `joinOpen(join)` says its door stands open;
 //   - everything else is its stand-in.
-export function createLevelDrawing(scene, { levels, links, start, wing = null, joinOpen = null }) {
+export function createLevelDrawing(scene, { levels, links, start, wing = null, joinOpen = /** @type {((j: object) => boolean) | null} */ (null) }) {
   const details = [];
   const simples = [];
   const fars = [];
@@ -75,7 +75,7 @@ export function createLevelDrawing(scene, { levels, links, start, wing = null, j
   for (const c of scene.children) walk(c);
 
   let current = null;
-  let full = null;
+  let full = /** @type {Set<string> | null} */ (null);
   let nearKey = '';
   const on = new Set(); // join ids that are near, with hysteresis
   const partial = new Map(); // old level id -> the rooms kept in full (the join's keep), while a wing join is near

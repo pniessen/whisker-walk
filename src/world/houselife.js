@@ -66,9 +66,9 @@ import { OLD_HOUSE_PLAN, SECRET_WARDROBE } from './houseplan.js';
 import { hash01 } from './builder.js';
 import { createLedgeGuards, catScale } from './houseguards.js';
 
-const NO_PANES = Object.freeze([]);
-const NO_FADING = Object.freeze([]);
-const NONE = Object.freeze([]);
+const NO_PANES = Object.freeze(/** @type {never[]} */ ([]));
+const NO_FADING = Object.freeze(/** @type {never[]} */ ([]));
+const NONE = Object.freeze(/** @type {{ group: { position: { x: number, z: number } }, tag?: { material: { depthTest: boolean }, renderOrder: number } | null }[]} */ ([]));
 // A partner's name tag: drawn after everything see-through in the house (panes and faded
 // furniture 0, dust 2, slash 5), over its walls, but before chat bubbles (order 10):
 // fitBubbleOnRender (nametag.js) reads the tag's matrixWorld, so the tag must draw first.
@@ -309,12 +309,12 @@ export function createHouseLife(scene, house, {
       const list = paneLists[i];
       for (let k = 0; k < list.length; k++) {
         const p = list[k];
-        p.visible = f >= SINK.paneHide && (paneZone[i][k] === null || drawing.full.has(paneZone[i][k]));
+        p.visible = f >= SINK.paneHide && (paneZone[i][k] === null || /** @type {Set<string>} */ (drawing.full).has(paneZone[i][k]));
         p.scale.y = f;
         p.position.y = bases[i] + (paneRest[i][k] - bases[i]) * f;
       }
     }
-    for (let i = 0; i < lidMeshes.length; i++) lidMeshes[i].visible = lid.shown;
+    for (let i = 0; i < lidMeshes.length; i++) lidMeshes[i].visible = /** @type {NonNullable<typeof lid>} */ (lid).shown;
   }
 
   function settle(catPos, camera, two = null) {
@@ -389,7 +389,7 @@ export function createHouseLife(scene, house, {
       glow?.update(t, catPos, glowOpts);
       finds.update(dt, t, catPos, camera.position, partners); // after the camera's move: the bookcase's fade hold
       wingFinds.update(dt, t, catPos, partners, camera.position);
-      if (lightUnder) lightUnder.visible = dusk && !wingFinds.open && drawing.full.has('kids') && Math.hypot(catPos.x - SECRET_WARDROBE.x, catPos.z - SECRET_WARDROBE.z) < 12; // the faint light under the shut wardrobe's doors
+      if (lightUnder) lightUnder.visible = dusk && !wingFinds.open && /** @type {Set<string>} */ (drawing.full).has('kids') && Math.hypot(catPos.x - SECRET_WARDROBE.x, catPos.z - SECRET_WARDROBE.z) < 12; // the faint light under the shut wardrobe's doors
       air.setCalm?.(wingFinds.calm);
       paintSun(t);
       holdFades(catPos, camera.position);

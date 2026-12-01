@@ -81,7 +81,7 @@ export function turtleGeometry() {
 export const turtleTriangles = () => { const t = turtleGeometry(); const n = t.count / 3; t.geo.dispose(); return n; };
 
 // ---- the life -----------------------------------------------------------------------------------------------------------------------------------
-export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high', night = null, force = null, now = null, weights = null, sun = null, fill = null, turtle = true }) {
+export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high', night = null, force = null, now = null, weights = /** @type {number[] | null} */ (null), sun = null, fill = null, turtle = true }) {
   const lite = rung === 'lite';
   const pts = makeGlow(A_N, 0.3, 150); pts.name = 'reef:night'; pts.material.map = glowDisc(); pts.visible = false; scene.add(pts);
   const ap = pts.geometry.attributes.position; const ac = pts.geometry.attributes.color; const as = pts.geometry.attributes.aS;

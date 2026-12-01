@@ -52,7 +52,7 @@ export function createMarkContest({
   let clock = 0;
   let told = false;
   let held = null; // a toast waiting for the chase to settle
-  let seenAt = null; // key → `at`, as of the last check (null before the first)
+  let seenAt = /** @type {Map<string, unknown> | null} */ (null); // key → `at`, as of the last check (null before the first)
   const immune = new Set();
 
   function check(pos) {
@@ -70,7 +70,7 @@ export function createMarkContest({
       playerMarks?.setContested(key);
       if (!told) {
         told = true;
-        held = contestToast(rival.name, m.kind);
+        held = contestToast(/** @type {NonNullable<typeof rival>} */ (rival).name, m.kind);
       }
     }
     // a key that left the save leaves the immune set too

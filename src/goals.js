@@ -52,7 +52,7 @@ export function createGoals(rng, areaData) {
     goals,
     // One extra row for her made cat's role (rolewalk.js), counted beside the three and never
     // part of them: not in `goals`, not in the jackpot, not in a saved walk. null when there is none.
-    bonus: null,
+    bonus: /** @type {{ id: string, text: string, type: string, target: number, progress: number, done: boolean, role: boolean } | null} */ (null),
     note(type) {
       if (type === 'goal' || type === 'jackpot') return {};
       const result = {};

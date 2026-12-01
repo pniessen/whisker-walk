@@ -81,7 +81,7 @@ const FACE_S = 0;
 const FACE_N = Math.PI;
 const FACE_E = Math.PI / 2;
 const FACE_W = -Math.PI / 2;
-const piece = (id, room, kind, x, z, rotY, w, d, h, r, look = null) => ({ id, room, kind, x, z, rotY, w, d, h, r, look });
+const piece = (id, room, kind, x, z, rotY, w, d, h, r, look = /** @type {string | null} */ (null)) => ({ id, room, kind, x, z, rotY, w, d, h, r, look });
 const ledge = (...a) => ({ ...piece(...a), ledge: true, fade: true }); // every wing top fades (the camera can come down inside one)
 const low = (f) => ({ ...f, nocast: true }); // a low piece that throws no shadow (the wonder room's base box)
 const TOP_D = 0.9; // a top backed by a wall: houseplan.js TOP_D

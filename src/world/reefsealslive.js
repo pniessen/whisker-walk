@@ -20,10 +20,10 @@ export function createReefSealsLife({ scene, reducedMotion = false, tier = null 
   const sleeper = cnt.sleeper ? S.SEALS.find((s) => s.kind === 'sleep') : null;
   const octos = S.OCTOPI.slice(0, cnt.octopuses);
   const dolphins = S.DOLPHINS.slice(0, cnt.dolphins);
-  const spawn = { x: REEF_SPAWN.x, z: REEF_SPAWN.z };
+  const spawn = /** @type {{ x: number, z: number }} */ ({ x: REEF_SPAWN.x, z: REEF_SPAWN.z });
   const anchor = { ...spawn }; // the point the seals circle: a slow lag behind her
   const anchor2 = { ...spawn }; // the dolphins' loop's middle: a slower one
-  let cat = null;
+  let cat = /** @type {{ x: number, z: number } | null} */ (null);
   let clock = 0;
   let started = false;
   let drawnOnce = false;
@@ -52,7 +52,7 @@ export function createReefSealsLife({ scene, reducedMotion = false, tier = null 
       D.drawSeal(seals, s, pose); sealSpots[i].pos.set(pose.x, pose.y, pose.z);
       const v = seen[i]; v.x = pose.x; v.y = pose.y; v.z = pose.z; v.yaw = pose.yaw; v.size = s.size;
     });
-    if (sleeper) { S.sleeperPose(sleeper, clock, pose); D.drawSeal(seals, sleeper, pose, true); sleepSpot.pos.set(pose.x, pose.y, pose.z); }
+    if (sleeper) { S.sleeperPose(sleeper, clock, pose); D.drawSeal(seals, sleeper, pose, true); /** @type {NonNullable<typeof sleepSpot>} */ (sleepSpot).pos.set(pose.x, pose.y, pose.z); }
   };
   const drawOctos = () => {
     octo.begin();

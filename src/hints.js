@@ -101,7 +101,7 @@ export function hintMax(id) {
 //   show({ id, ring, slots }), hide()  -> the screen
 // Every one is optional, so a test can hand in only what it looks at.
 export function createHints({ count = () => 0, countUp = () => {}, enabled = () => true, show = () => {}, hide = () => {} } = /** @type {any} */ ({})) {
-  let showing = null; // { hint, left }
+  let showing = /** @type {{ hint: { id: string, until?: (facts: unknown) => boolean }, left: number } | null} */ (null); // { hint, left }
   let sinceLast = Infinity; // seconds since a hint last went up
   let blocked = false;
 

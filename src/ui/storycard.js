@@ -128,12 +128,12 @@ export function cardText(place, state, opts) {
     }
     return { title: T.title, lines: lines.slice(0, 4), finished: c.finished };
   }
-  const lines = c.keys.flatMap((k) => chapterLines(place, k)).map((l) => fill(l, c.ctx));
+  const lines = /** @type {string[]} */ (c.keys).flatMap((k) => chapterLines(place, k)).map((l) => fill(l, c.ctx));
   return { title: T.title, lines: lines.slice(0, 4), finished: c.finished };
 }
 
 // Does the card come by itself on this walk? Every arrival in a place with a card, unless a lesson is open.
-export function wantsAuto({ place, lesson = null }) {
+export function wantsAuto({ place, lesson = /** @type {{ finished?: boolean, skipped?: boolean } | null} */ (null) }) {
   if (lesson && !lesson.finished && !lesson.skipped) return false;
   return STORY_TEXT[place] !== undefined;
 }
@@ -146,7 +146,7 @@ const PAD_TOGGLE = 8; // Select / Back
 // The card on a walk. `session` gives the lesson and the pause card's presence; nothing here is sent anywhere.
 /** @param {any} opts */
 export function createStoryCard({ doc = globalThis.document, win = globalThis.window, nav = globalThis.navigator, place, progression, lesson = null, deepOn = false, touch = false }) {
-  const live = { open: false, text: null };
+  const live = { open: false, text: /** @type {{ title: string, lines: string[], finished: boolean } | null} */ (null) };
   const els = { card: null };
   const noop = { state: live, els, update() {}, open() {}, close() {}, toggle() {}, isOpen: () => false, dispose() {} };
   if (!doc?.body || typeof doc.createElement !== 'function' || !STORY_TEXT[place]) return noop;
@@ -183,7 +183,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   const padOf = () => { try { return [...(nav?.getGamepads?.() ?? [])].find((p) => p?.connected) ?? null; } catch { return null; } };
   let t = 0;
   let gone = false;
-  let prev = [];
+  let prev = /** @type {boolean[]} */ ([]);
 
   function paint() {
     const text = cardText(place, progression?.state, { deepOn });
@@ -242,7 +242,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
         const edge = (i) => down(i) && !prev[i];
         if (live.open && PAD_CLOSE.some(edge)) close();
         else if (edge(PAD_TOGGLE) && !doc.querySelector?.('#btn-resume')) toggle();
-        prev = [0, 1, 2, PAD_TOGGLE].reduce((a, i) => { a[i] = down(i); return a; }, []);
+        prev = [0, 1, 2, PAD_TOGGLE].reduce((a, i) => { a[i] = down(i); return a; }, /** @type {boolean[]} */ ([]));
       }
       if (waiting && !blocked()) open();
       if (!live.open) return;

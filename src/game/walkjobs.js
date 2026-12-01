@@ -15,7 +15,7 @@ import { goalRows } from '../goals.js';
 import { escapeHtml } from '../escapehtml.js';
 
 export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, note }) {
-  let mod = null, loading = null;
+  let mod = /** @type {typeof import('../jobs/index.js') | null} */ (null), loading = /** @type {Promise<void> | null} */ (null);
   const placed = new Set(); // areas whose recipes are in (each place is its own lazy chunk)
   return {
     get mod() { return mod; },
@@ -41,7 +41,7 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
     // The walk's job (src/jobs/live.js): one per walk. A saved job the pick would not deal now (recipes changed, another day) is ignored: a fresh job.
     // Without one the Reef's errand of the day is back, as on any walk with no job.
     start(recipe, ctx, resume, areaLife) {
-      const job = recipe ? mod.startJob({ ...ctx, recipe, saved: resume?.job && resume.job.id === recipe.id ? resume.job : null }) : null;
+      const job = recipe ? /** @type {NonNullable<typeof mod>} */ (mod).startJob({ ...ctx, recipe, saved: resume?.job && resume.job.id === recipe.id ? resume.job : null }) : null;
       if (recipe && (!job || (job.done && !job.active))) areaLife.restoreErrand?.(); // no job, or one already finished before the walk was put down (a bare stand-in): the errand is back
       else if (job) {
         // A job disposed without being done (a crash noted in live.js, roomCheck, a walk left early) gives the errand back once: the farm's barn cat, the market's keeper, the missions.

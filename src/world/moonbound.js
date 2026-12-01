@@ -65,7 +65,7 @@ export function axisPoint(f, x, z) {
 
 // the rift whose lip (half width plus RIFT_LIP) covers (x, z), with where its axis is nearest; null when the spot is clear of every rift
 export function riftAt(x, z, rifts, lip = RIFT_LIP) {
-  let best = null;
+  let best = /** @type {{ ax: number, az: number, d: number, f: { w: number } } | null} */ (null);
   for (const f of rifts) {
     const a = axisPoint(f, x, z);
     if (a.d < f.w / 2 + lip && (!best || a.d - f.w / 2 < best.d - best.f.w / 2)) best = { f, ...a };
@@ -180,8 +180,8 @@ export function stepBound(st, dt, aim, world, left) {
 
 // landingPerch(perches, from, to, budget, ground) -> the perch she lands ON, or null (the ground). A perch whose top she is over (within its radius `r`, or 1.0 m where it has none, of
 // where she lands) and that canReach() lets her take FROM WHERE SHE TOOK OFF, at the ground's height, on the Moon's budget. Never a perch beyond the budget.
-export function landingPerch(perches, from, to, budget, ground = null) {
-  let best = null;
+export function landingPerch(perches, from, to, budget, ground = /** @type {{ y?: (x: number, z: number) => number } | null} */ (null)) {
+  let best = /** @type {{ x: number, y: number, z: number, r?: number } | null} */ (null);
   const g0 = ground?.y ? ground.y(from.x, from.z) : 0;
   for (const p of perches ?? []) {
     if (Math.hypot(p.x - to.x, p.z - to.z) > (p.r ?? 1.0) + BOUND.radius) continue;

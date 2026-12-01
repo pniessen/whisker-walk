@@ -10,7 +10,7 @@ export const DOT_SEATS = Object.freeze([Object.freeze({ x: -0.4, z: -0.02, y: 0.
 
 export function createSeat(host) {
   const at = { x: 0, z: 0 };
-  let seated = false, wantIn = false, wantOut = false, target = null, spot = null;
+  let seated = false, wantIn = false, wantOut = false, target = /** @type {{ kind: string, line: string } | null} */ (null), spot = /** @type {{ x: number, z: number } | null} */ (null);
   const rover = () => host.life?.rover;
   const gy = (x, z) => host.session()?.ground?.y(x, z) ?? 0;
   const driving = () => { const st = rover()?.state; return !!st && st.riding && st.seat === 0; };

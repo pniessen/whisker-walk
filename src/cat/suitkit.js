@@ -33,7 +33,7 @@ export const SUIT_PALETTE = Object.freeze({
 });
 
 // where the tank hose meets the helmet: a port on the back of the bubble (head frame)
-const HEAD_PORT = [0, 0.02, 0.272];
+const HEAD_PORT = /** @type {[number, number, number]} */ ([0, 0.02, 0.272]);
 const SA = SKULL.R * SKULL.SCALE[0], SB = SKULL.R * SKULL.SCALE[1], SC = SKULL.R * SKULL.SCALE[2];
 
 // One part: geometry painted in one colour, plain (no uv, no index) so parts merge.
@@ -218,12 +218,12 @@ export function suitTick(cat, t, reduced) {
 // bubble is 1.25x the skull; its lower rim is open at the neck, where two rings sit.
 function helmet(head, { look, simple }) {
   const P = SUIT_PALETTE[look], w = simple ? 8 : 12, h = simple ? 4 : 7;
-  const R = [SA * 1.25, SB * 1.3, SC * 1.32], at = [0, -0.005, -0.015];
+  const R = /** @type {[number, number, number]} */ ([SA * 1.25, SB * 1.3, SC * 1.32]), at = /** @type {[number, number, number]} */ ([0, -0.005, -0.015]);
   const bubble = new THREE.SphereGeometry(1, w, h, 0, Math.PI * 2, 0, Math.PI * 0.78).scale(...R).translate(...at);
   bubble.deleteAttribute('uv');
   const rimY = at[1] + R[1] * Math.cos(Math.PI * 0.78), rimR = Math.sin(Math.PI * 0.78);
   const rr = R[0] * rimR * 0.97, segs = simple ? 8 : 12;
-  let bubbleSpecs = null;
+  let bubbleSpecs = /** @type {number[][] | null} */ (null);
   const parts = [part(new THREE.TorusGeometry(rr, 0.018, 3, segs).rotateX(Math.PI / 2).translate(0, rimY, at[2]), P.ring)];
   // a soft glint: a small tapering crescent high on the upper left of the dome
   const arc = [];
@@ -279,7 +279,7 @@ function helmet(head, { look, simple }) {
 
 // Hagrid's: the same bubble, a hen-sized one (his skull is about 0.13).
 function henHelmet(head, { look }) {
-  const P = SUIT_PALETTE[look], R = [0.21, 0.2, 0.25], at = [0, 0.015, -0.03];
+  const P = SUIT_PALETTE[look], R = /** @type {[number, number, number]} */ ([0.21, 0.2, 0.25]), at = /** @type {[number, number, number]} */ ([0, 0.015, -0.03]);
   const bubble = new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.78).scale(...R).translate(...at);
   const rimY = at[1] + R[1] * Math.cos(Math.PI * 0.78);
   const ring = new THREE.TorusGeometry(R[0] * Math.sin(Math.PI * 0.78) * 0.97, 0.014, 4, 12).rotateX(Math.PI / 2).translate(0, rimY, at[2]);

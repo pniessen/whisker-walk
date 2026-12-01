@@ -216,7 +216,7 @@ export function thumpNote(audio, strength = 0.5) {
   return true;
 }
 // The two wind chimes under the Bakery's and the Bookshop's eaves (treehousetrim.js hangs them; the same spots): she brushes past one and it answers, at most once a few seconds.
-export const CHIME_SPOTS = Object.freeze([['bakery', 0.8], ['books', -0.8]].map(([id, a]) => { const k = P.deckOf(id); const R = k.hut.r + 0.45; return Object.freeze({ x: k.hut.x + Math.sin(a) * (R - 0.15), y: k.y + k.hut.h - 0.02, z: k.hut.z + Math.cos(a) * (R - 0.15) }); }));
+export const CHIME_SPOTS = Object.freeze(/** @type {[string, number][]} */ ([['bakery', 0.8], ['books', -0.8]]).map(([id, a]) => { const k = P.deckOf(id); const R = k.hut.r + 0.45; return Object.freeze({ x: k.hut.x + Math.sin(a) * (R - 0.15), y: k.y + k.hut.h - 0.02, z: k.hut.z + Math.cos(a) * (R - 0.15) }); }));
 export const CHIME_REACH = 2.6; // metres from a chime (all three ways) that sets it ringing
 export const CHIME_COOL = 7; // seconds before the same walk can ring one again
 export const nearChime = (x, y, z) => CHIME_SPOTS.some((c) => Math.hypot(x - c.x, y - c.y + 2.2, z - c.z) < CHIME_REACH); // (her feet are a couple of metres under the eaves)

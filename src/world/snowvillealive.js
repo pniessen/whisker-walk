@@ -35,7 +35,7 @@ const FOOT_NEW = [0.2, 0.3, 0.58]; const SNOW = [0.89, 0.92, 0.96];
 export function footTint(age, out = [0, 0, 0]) { const k = Math.max(0, Math.min(1, age)); const e = k * k; for (let c = 0; c < 3; c++) out[c] = FOOT_NEW[c] + (SNOW[c] - FOOT_NEW[c]) * e; return out; }
 
 // The things she can brush past: fir trunks (with their reach) and the cottage doors (with their wreaths). Pure and cached.
-let _brush = null;
+let _brush = /** @type {ReturnType<typeof brushSpots> | null} */ (null);
 export function brushSpots() {
   if (_brush) return _brush;
   const firs = P.scatterFirs().filter((k) => !k.rim).map((k) => ({ x: k.x, z: k.z, r: 1.15 * k.s + 0.7, h: 4.5 * k.s }));

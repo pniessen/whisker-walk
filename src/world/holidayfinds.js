@@ -55,7 +55,7 @@ const ORNAMENT_COLOURS = [0xc23a3a, 0x2f7a4a, 0x2f5fa8, 0xb48ad8];
 //   frame { x, z, pawsY, camera, remotes, busy }, the same object found outfits use; update returns the arrival { find, by, petName }
 //   (one object, reused) or null.
 export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reducedMotion = false, onNear = () => {} } = /** @type {any} */ ({})) {
-  const THREE = KIT.three();
+  const THREE = /** @type {typeof import('three')} */ (KIT.three());
   const finds = [];
   KIT.withLocalUuids(`holiday-finds-${plan[0]?.id ?? 'none'}`, () => {
     for (const p of plan) {

@@ -110,9 +110,9 @@ const stackAt = /** @type {any} */ (MARKET_CLUTTER.find((c) => c.id === 'stack-m
 const CAT_AT = Object.freeze({
   x: stackAt.x + 0.34 * Math.cos(stackAt.yaw), z: stackAt.z - 0.34 * Math.sin(stackAt.yaw), y: 0.62 + 0.26,
 });
-const BUTCHER = stallById('butcher');
+const BUTCHER = /** @type {NonNullable<ReturnType<typeof stallById>>} */ (stallById('butcher'));
 const DOG_AT = (() => { const p = fromStall(BUTCHER, -BUTCHER.hideSide * (BUTCHER.w / 2 + 1.35), 1.0); return Object.freeze({ x: p.x, z: p.z, y: 0.31 }); })();
-const FLOWER_AT = (() => { const s = stallById('flowers'); return Object.freeze({ x: s.at.x, z: s.at.z }); })();
+const FLOWER_AT = (() => { const s = /** @type {NonNullable<ReturnType<typeof stallById>>} */ (stallById('flowers')); return Object.freeze({ x: s.at.x, z: s.at.z }); })();
 const CRUMBS = Object.freeze({ x: CAFE.tables[1].x, z: CAFE.tables[1].z + 0.9 });
 const GATE = Object.freeze({ x: 0, z: 19.4 });
 const TUBS = Object.freeze([-2.5, 2.5]);

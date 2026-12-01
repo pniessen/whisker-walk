@@ -76,7 +76,7 @@ function conformPass(bins, q, tol) {
     const i1 = Math.floor((Math.max(a[0], b[0]) + tol) / HASH_CELL);
     const k0 = Math.floor((Math.min(a[2], b[2]) - tol) / HASH_CELL);
     const k1 = Math.floor((Math.max(a[2], b[2]) + tol) / HASH_CELL);
-    let found = null;
+    let found = /** @type {[number, number[]][] | null} */ (null);
     for (let i = i0; i <= i1; i++) {
       for (let k = k0; k <= k1; k++) {
         const list = cells.get(cellKey(i, k));
@@ -125,7 +125,7 @@ function conformPass(bins, q, tol) {
         // fan from the vertex opposite the split edge (v[e] -> v[e + 1])
         const e = pts.findIndex(Boolean);
         const a = v[e], b = v[(e + 1) % 3], opp = v[(e + 2) % 3];
-        const chain = [a, ...pts[e], b];
+        const chain = [a, .../** @type {number[][]} */ (pts[e]), b];
         for (let i = 0; i + 1 < chain.length; i++) emit(chain[i], chain[i + 1], opp);
         continue;
       }

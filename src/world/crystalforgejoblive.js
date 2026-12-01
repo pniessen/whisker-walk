@@ -64,8 +64,8 @@ export function createForgeJobLive(ctx) {
   const rec = () => progression?.state?.crystal;
   let clock = 0;
   let disposed = false;
-  let carrying = null; // 0, 1, 2 or null (NEVER saved)
-  let target = null;
+  let carrying = /** @type {number | null | undefined} */ (null); // 0, 1, 2 or null (NEVER saved)
+  let target = /** @type {ReturnType<typeof decide>} */ (null);
   let makeAt = -100;
   const home = D.ITEMS.map((s) => ({ x: s.x, z: s.z }));
 
@@ -135,7 +135,7 @@ export function createForgeJobLive(ctx) {
     const at = (p, line, chip) => ({ g: { kind: 'forge', icon: 'spark', line, chip }, x: p.x, z: p.z, y: crystalY(p.x, p.z) + 0.5 });
     if (g.kind === 'make') return at(D.ANVIL_AT, phrase('crystal.wc.guide.make'), phrase('crystal.wc.guide.chip.give'));
     if (g.kind === 'give') return at(D.ANVIL_AT, phrase('crystal.wc.guide.give'), phrase('crystal.wc.guide.chip.give'));
-    const s = D.ITEMS[g.item];
+    const s = D.ITEMS[/** @type {number} */ (g.item)];
     return at(s, GUIDE[s.id](), phrase('crystal.wc.guide.chip.find'));
   }
 
@@ -196,7 +196,7 @@ export function createForgeJobLive(ctx) {
       if (t.kind === 'pick') {
         carrying = t.item;
         audio?.chime?.();
-        say(`crystal-forge-got-${t.item}`, GOT[t.item]());
+        say(`crystal-forge-got-${t.item}`, GOT[/** @type {0 | 1 | 2} */ (t.item)]());
       } else if (t.kind === 'give') {
         const item = carrying;
         carrying = null;

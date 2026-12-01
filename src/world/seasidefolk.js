@@ -144,7 +144,7 @@ export function createSeasideFolk({ people, lodNear, reducedMotion = false, rung
 
   // the ball: one mesh, six stripes, thrown from one to the other
   const tossers = figures.filter((f) => f.role === 'toss');
-  let ball = null;
+  let ball = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.Material> | null} */ (null);
   if (tossers.length === 2) {
     ball = withLocalUuids('seaside-folk-ball', () => {
       const geo = part(new THREE.SphereGeometry(BALL_R, 12, 6), 0xffffff, (cx, cz) => BALL_COLOURS[Math.floor(((Math.atan2(cz, cx) / (Math.PI * 2)) + 1) % 1 * 6) % 6]);
@@ -163,8 +163,8 @@ export function createSeasideFolk({ people, lodNear, reducedMotion = false, rung
     const from = k % 2 === 0 ? a : b; const to = from === a ? b : a;
     const e = s * s * (3 - 2 * s);
     const arc = reducedMotion ? 0 : 4 * s * (1 - s) * 1.1;
-    ball.position.set(from.x + (to.x - from.x) * e, footY(from.x, from.z) + hands(from) + (hands(to) - hands(from)) * e + arc, from.z + (to.z - from.z) * e);
-    ball.rotation.set(0.3, reducedMotion ? 0 : t * 1.5, 0.2);
+    /** @type {NonNullable<typeof ball>} */ (ball).position.set(from.x + (to.x - from.x) * e, footY(from.x, from.z) + hands(from) + (hands(to) - hands(from)) * e + arc, from.z + (to.z - from.z) * e);
+    /** @type {NonNullable<typeof ball>} */ (ball).rotation.set(0.3, reducedMotion ? 0 : t * 1.5, 0.2);
   }
   if (ball) placeBall(0);
 

@@ -176,7 +176,7 @@ export function tagBudget(entries, max = CAMP_TAG_MAX, out = new Map()) {
   // max is small (2): pick the best unpicked in-range entry max times, a
   // stable partial selection sort with no arrays or wrappers built
   picked.length = 0;
-  let nearest = null;
+  let nearest = /** @type {{ d: number } | null} */ (null);
   for (let k = 0; k < max; k++) {
     let bi = -1;
     for (let i = 0; i < entries.length; i++) {
@@ -276,7 +276,7 @@ const _size = new THREE.Vector2();
 // `rectOut` (optional): filled with the fitted, natural (pre-declutter) rect
 // {l,t,r,b} in CSS px (y down), its `depth` and `k` (CSS px per world unit at
 // that depth); left untouched when the tag is off screen or behind the camera.
-export function fitTagToView(tag, camera, viewW, viewH, minBottomY = -Infinity, rectOut = null) {
+export function fitTagToView(tag, camera, viewW, viewH, minBottomY = -Infinity, rectOut = /** @type {{ l: number, r: number, t: number, b: number, depth: number, k: number } | null} */ (null)) {
   if (!camera || !camera.isPerspectiveCamera || !(viewH > 0) || !(viewW > 0)) return;
   const mw = tag.matrixWorld;
   if (tag.parent) mw.multiplyMatrices(tag.parent.matrixWorld, tag.matrix);

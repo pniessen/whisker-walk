@@ -213,7 +213,7 @@ function hitsEll(a, b, e, pad) {
 // Whether a→b passes through one tree. With no `pad`, each shape grows by its
 // own (margin and sway); a number grows every shape by exactly that instead
 // (0 is the bare solids).
-export function segmentBlocked(a, b, occ, pad = null) {
+export function segmentBlocked(a, b, occ, pad = /** @type {number | null} */ (null)) {
   // the tree's bounding cylinder first: most trees are nowhere near the line
   if (!hitsCyl(a, b, { x: occ.x, z: occ.z, r: occ.R, y0: -Infinity, y1: occ.top }, pad ?? 0)) return false;
   for (const s of occ.shapes) {

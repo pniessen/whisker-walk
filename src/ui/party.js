@@ -69,8 +69,8 @@ export function balloonsHtml(since = 0) {
 // screen, with an optional big line in the middle.
 export function createHomeParty({ doc = globalThis.document, reduced = () => false } = /** @type {any} */ ({})) {
   const t0 = Date.now();
-  let burstEl = null;
-  let burstTimer = null;
+  let burstEl = /** @type {HTMLElement | null} */ (null);
+  let burstTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
 
   function unmount(stage) {
     const root = stage ?? doc?.getElementById?.('dr-stage');
@@ -80,7 +80,7 @@ export function createHomeParty({ doc = globalThis.document, reduced = () => fal
 
   // present: { label, onOpen } puts the wrapped box beside the cat (a real
   // button: the layer takes no taps, the box does); null leaves it out.
-  function mount(stage, text, present = null) {
+  function mount(stage, text, present = /** @type {{ label: string, onOpen?: (box: HTMLElement) => void } | null} */ (null)) {
     if (!stage || !doc) return;
     const still = reduced();
     // Already up with the same words, stillness and box: left as it is, so the

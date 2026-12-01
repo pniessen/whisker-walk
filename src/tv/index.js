@@ -16,7 +16,7 @@ import { watchStrip } from './stripfade.js';
 import { watchScrollCue } from './scrollcue.js';
 export { offer } from './offer.js';
 
-let lite = null;
+let lite = /** @type {{ stop(): void } | null} */ (null);
 
 /**
  * Pad hints without TV mode: the last input is tracked, and every line that names a key

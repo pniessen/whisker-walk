@@ -14,7 +14,7 @@ export function blip(audio, cost, type, stop, shape) {
 /** One soft peak on a gain: silent at s, up to peak by s + a, silent again by s + d. */
 export const ping = (gp, s, peak, a, d) => { gp.setValueAtTime(0.0001, s); gp.exponentialRampToValueAtTime(peak + 0.0001, s + a); gp.exponentialRampToValueAtTime(0.0001, s + d); };
 /** A cottage by id, and a point in its own frame (lx along its front, lz out from it) in the world, with its right and outward unit vectors. */
-export const cott = (id) => P.COTTAGES.find((k) => k.id === id);
+export const cott = (id) => /** @type {(typeof P.COTTAGES)[number]} */ (P.COTTAGES.find((k) => k.id === id));
 export const toWorld = (c, lx, lz) => { const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); return { x: c.x + lx * co + lz * s, z: c.z - lx * s + lz * co, rx: co, rz: -s, nx: s, nz: co }; };
 export const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 /** The pen for one atlas drawing: grey levels tint the colour. E ellipse, L round line, T polygon, at(cell, draw) clips draw to the 64 px cell. */

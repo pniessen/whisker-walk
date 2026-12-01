@@ -93,7 +93,7 @@ function dotCanvasTexture() {
 }
 
 /** The drops, rings and frog throats. `frogs` is the creatures' frog list (x, y, z, shown); `sing(k)` is the voice-capped croak (optional). update(dt, t, catPos, rain). */
-export function createJungleAfterRain({ scene, tier = null, reducedMotion = false, frogs = [], sing = null }) {
+export function createJungleAfterRain({ scene, tier = null, reducedMotion = false, frogs = /** @type {{ x: number, y: number, z: number, shown?: number }[]} */ ([]), sing = /** @type {((k: number) => unknown) | null} */ (null) }) {
   const rung = rungOf(tier);
   const nD = AFTER.drops[rung]; const nF = Math.min(frogs.length, rung === 'lite' ? 1 : 4);
   const nP = reducedMotion ? 0 : nD * PER + nF;

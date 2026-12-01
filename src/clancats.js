@@ -193,7 +193,7 @@ export function createClanCats(scene, area, cast, {
         if (o.isMesh) { o.userData.noCast = true; o.castShadow = false; o.receiveShadow = true; }
       });
     }
-    let tag = null;
+    let tag = /** @type {ReturnType<typeof makeNameTag>} */ (null);
     if (showNames) {
       tag = makeNameTag(member.name, tagOptsFor(member));
       if (tag) {
@@ -423,7 +423,7 @@ export function createClanCats(scene, area, cast, {
         const step = Math.min(d, BUDDY_MAX_SPEED * dt);
         const nx = p.x + (dx / d) * step;
         const nz = p.z + (dz / d) * step;
-        let to = null;
+        let to = /** @type {number[] | null} */ (null);
         if (okStep(p.x, p.z, nx, nz)) to = [nx, nz];
         else {
           // The ground turned the straight step away: remembered, so a 'far'
@@ -498,7 +498,7 @@ export function createClanCats(scene, area, cast, {
       const s1 = Math.min(step, d);
       const nx = p.x + (dx / d) * s1;
       const nz = p.z + (dz / d) * s1;
-      let next = [nx, nz];
+      let next = /** @type {number[] | null} */ ([nx, nz]);
       if (checked) {
         // Only a step that is on clan ground AND brings it closer to home.
         const closer = /** @param {number[]} p */ ([x, z]) => okStep(p.x, p.z, x, z) && Math.hypot(to.x - x, to.z - z) < d - 1e-4;

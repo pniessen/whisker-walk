@@ -123,14 +123,14 @@ const FALLOFF = [
   [1.00, 0.00],
 ];
 
-let cachedTexture = null;
+let cachedTexture = /** @type {THREE.CanvasTexture | null} */ (null);
 
 export function contactShadowTexture() {
   if (cachedTexture) return cachedTexture;
   const canvas = document.createElement('canvas');
   canvas.width = TEX_SIZE;
   canvas.height = TEX_SIZE;
-  const ctx = canvas.getContext('2d');
+  const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
   // Clear to black (alpha 0) first: the gradient's outermost stop is only
   // reached exactly ON the circle, and the canvas corners are outside it.
   ctx.fillStyle = '#000';
@@ -489,7 +489,7 @@ export function createContactShadows(scene, {
 } = /** @type {any} */ ({})) {
   const footprints = scanFootprints(scene, ground);
 
-  let staticMesh = null;
+  let staticMesh = /** @type {ReturnType<typeof buildStatic>} */ (null);
   function buildStatic() {
     if (!footprints.length) return null;
     const mesh = new THREE.InstancedMesh(decalGeometry(), decalMaterial(staticOpacity), footprints.length);

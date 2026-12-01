@@ -44,14 +44,14 @@ export function trotTarget(step, from, aim) {
 // ctx: { session, sparkle, cues, scent, seed, clock, player? }
 //   clock(): REQUIRED, the walk clock avatar.js reads for notice.until (clock.elapsedTime); throws if missing
 //   player: read for inputActive, so rung 2 never starts under the player's hand
-export function createLadderLive({ session, sparkle, cues, scent, seed = 1, clock, player = null }) {
+export function createLadderLive({ session, sparkle, cues, scent, seed = 1, clock, player = /** @type {{ inputActive?: boolean } | null} */ (null) }) {
   if (typeof clock !== 'function') throw new Error('createLadderLive needs clock: () => walk clock seconds (clock.elapsedTime)');
   const rand = mulberry32((seed >>> 0) || 1);
   const now = () => clock();
   let lastAsk = 0;
   let rung = 0;
-  let step = null;
-  let beacon = null;
+  let step = /** @type {{ notice?: { x: number, y: number, z: number } | null } | null} */ (null);
+  let beacon = /** @type {{ sparkleId?: number | null, cueHandle?: { setLoud?: (v: number) => void } | null } | null} */ (null);
   let sincePerk = 0;
 
   function perk() {

@@ -269,7 +269,7 @@ export function createTrail(strideScale = 1) {
     travelled = 0;
   }
 
-  function step(x, z, grounded, dt = 1 / 60, out = null) {
+  function step(x, z, grounded, dt = 1 / 60, out = /** @type {{ x: number, z: number, yaw: number, side: number, seq: number } | null} */ (null)) {
     if (!Number.isFinite(lastX)) { reset(x, z); return null; }
     const dx = x - lastX;
     const dz = z - lastZ;
@@ -295,7 +295,7 @@ export function createTrail(strideScale = 1) {
     const pz = z + fx * off;
     // Toes splay a touch outward, plus a small per-print wobble.
     const yaw = Math.atan2(fx, fz) - side * 0.14 + (jitter(seq, 2) - 0.5) * 0.16;
-    const o = out ?? {};
+    const o = out ?? /** @type {{ x: number, z: number, yaw: number, side: number, seq: number }} */ ({});
     o.x = px;
     o.z = pz;
     o.yaw = yaw;
@@ -462,7 +462,7 @@ float pawDist(vec2 p) {
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.count = 0;
   mesh.setColorAt(0, new THREE.Color(1, 1, 1));
-  mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  /** @type {THREE.InstancedBufferAttribute} */ (mesh.instanceColor).setUsage(THREE.DynamicDrawUsage);
   scene.add(mesh);
 
   const m4 = new THREE.Matrix4();
@@ -510,7 +510,7 @@ float pawDist(vec2 p) {
     laid++;
     mesh.count = Math.min(laid, capacity);
     mesh.instanceMatrix.needsUpdate = true;
-    mesh.instanceColor.needsUpdate = true;
+    /** @type {THREE.InstancedBufferAttribute} */ (mesh.instanceColor).needsUpdate = true;
     aPrint.needsUpdate = true;
     aAlpha.needsUpdate = true;
     uniforms.uHead.value = laid - 1;

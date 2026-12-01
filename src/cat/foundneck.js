@@ -79,7 +79,7 @@ const mixHex = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), Math.min
 
 // A flat fan facing +z: the centre (lifted `dome` toward +z), then the points
 // in order (a star, a disc, a scallop); rim colours rimHex(i) or one hex.
-function fan(points, hex, centre = [0, 0], dome = 0, rimHex = null, centreHex = hex) {
+function fan(points, hex, centre = [0, 0], dome = 0, rimHex = /** @type {((i: number) => number) | null} */ (null), centreHex = hex) {
   const pos = [], col = [], c = new THREE.Color();
   const put = (x, y, z, h) => { pos.push(x, y, z); c.set(h); col.push(c.r, c.g, c.b); };
   for (let i = 0; i + 1 < points.length; i++) {
@@ -305,7 +305,7 @@ const kerchief = (id) => (head, a) => {
   cloth.scale(1, 1, 0.85);
   // the knot and its two ends, at the cone's base (y = -H / 2: the throat, once
   // turned point down), on its front (-z: the face away from the neck)
-  const knotAt = [0, -H / 2 + 0.006 * k, -R * 0.56];
+  const knotAt = /** @type {[number, number, number]} */ ([0, -H / 2 + 0.006 * k, -R * 0.56]);
   const knot = colour(new THREE.SphereGeometry(0.02 * k, 6, 4).scale(1.2, 0.9, 0.8).translate(...knotAt), (x, yy) => L.knot[yy < knotAt[1] ? 0 : 1]);
   const ends = [-1, 1].map((s) => colour(new THREE.ConeGeometry(0.015 * k, 0.042 * k, 4, 1).rotateZ(s * 0.9).translate(knotAt[0] + s * 0.026 * k, knotAt[1] + 0.012 * k, knotAt[2]), (x) => ginghamAt(L, x * 4 + 1, 0.5, 0.025)));
   const tri = new THREE.Mesh(mergeGeometries([cloth, knot, ...ends]), painted());
@@ -426,7 +426,7 @@ export const FOUND_NECKS = Object.freeze({
 // middle is its label's colour: red with a white middle, silver with red,
 // gold with green, green with white, in turn. The band and caps are one
 // mesh each.
-const CAPS = [[0xd84040, 0xfaf3e0], [0xc8ccd4, 0xd84040], [0xf2c14e, 0x3f9e4d], [0x3f9e4d, 0xfaf3e0]];
+const CAPS = /** @type {[number, number][]} */ ([[0xd84040, 0xfaf3e0], [0xc8ccd4, 0xd84040], [0xf2c14e, 0x3f9e4d], [0x3f9e4d, 0xfaf3e0]]);
 function bottleCap(r, h, [rim, label]) {
   const P = [], C = [], c = new THREE.Color(), n = 12;
   const put = (x, y, z, hex) => { P.push(x, y, z); c.set(hex).toArray(C, C.length); };

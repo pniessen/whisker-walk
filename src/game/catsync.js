@@ -76,10 +76,10 @@ const withTimeout = (p, ms) => Promise.race([p, timeoutAfter(ms)]);
  * -> { open(), push(), pull() }, each -> a word: 'none' | 'saved' | 'caught' | 'offline' |
  *    'signedout' | 'deferred' | 'busy' | 'too-big' | { legacy: true, push?: true }
  */
-export function createCatSync({ tools, storage, getCloud, readLink, progression, compose, atHome = () => true, toast = () => {}, onApplied = () => {}, setStatus = () => {}, now = Date.now, timeoutMs = CATCHUP_TIMEOUT_MS }) {
+export function createCatSync({ tools, storage, getCloud, readLink, progression, compose, atHome = () => true, toast = /** @type {(line: string) => void} */ (() => {}), onApplied = () => {}, setStatus = /** @type {(word: string) => void} */ (() => {}), now = Date.now, timeoutMs = CATCHUP_TIMEOUT_MS }) {
   useSaveTools(tools);
   const { sanitizeSave, note } = tools;
-  let running = null;
+  let running = /** @type {Promise<void> | null} */ (null);
   let deniedShown = false;
 
   const nameNow = () => {

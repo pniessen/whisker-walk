@@ -30,7 +30,7 @@ export const CANOPY_MIN_Y = 11;
 export const CANOPY_MAX_Y = 17;
 
 // ---- the decks (axis-aligned slabs: centre, size, top height) ----------------------------------------------------------
-const D = (id, name, x, z, w, d, y, hut = null) => Object.freeze({ id, name, x, z, w, d, y, hut });
+const D = (id, name, x, z, w, d, y, hut = /** @type {{ x: number, z: number, r: number, h: number, roof: string } | null} */ (null)) => Object.freeze({ id, name, x, z, w, d, y, hut });
 export const DECKS = Object.freeze([
   D('bakery', 'the Bakery deck', -9, 9, 7, 5, 1.4, Object.freeze({ x: -9.6, z: 7.5, r: 2.0, h: 2.4, roof: 'thatch' })),
   D('books', 'the Bookshop deck', 9, 1, 6, 5, 2.8, Object.freeze({ x: 10.4, z: 0.4, r: 1.8, h: 2.3, roof: 'shingle' })),
@@ -96,7 +96,7 @@ export const FRIEND_TREES = Object.freeze([[-22, 18, 0.6], [22, 16, 0.6], [-24, 
 export const treehouseColliders = () => [
   Object.freeze({ x: OAK.x, z: OAK.z, r: OAK.r }),
   ...DECKS.flatMap((k) => corners(k).map(([x, z]) => Object.freeze({ x, z, r: 0.22 }))), // each deck's four stilts
-  ...DECKS.filter((k) => k.hut).map((k) => Object.freeze({ x: k.hut.x, z: k.hut.z, r: k.hut.r })), // each hut (a cat on foot walks the decks now, so the huts are solid)
+  ...DECKS.filter((k) => k.hut).map((k) => Object.freeze({ x: /** @type {NonNullable<typeof k.hut>} */ (k.hut).x, z: /** @type {NonNullable<typeof k.hut>} */ (k.hut).z, r: /** @type {NonNullable<typeof k.hut>} */ (k.hut).r })), // each hut (a cat on foot walks the decks now, so the huts are solid)
   ...FRIEND_TREES.map(([x, z, r]) => Object.freeze({ x, z, r })),
 ];
 
@@ -206,7 +206,7 @@ export function groundFlood(colliders = treehouseColliders(), bounds = TREEHOUSE
   seen[si * nz + sj] = 1;
   const out = [];
   while (stack.length) {
-    const [i, j] = stack.pop();
+    const [i, j] = /** @type {number[]} */ (stack.pop());
     const [x, z] = at(i, j);
     out.push({ x, z });
     for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -234,7 +234,7 @@ export function walkFlood({ colliders = treehouseColliders(), bounds = TREEHOUSE
   seen[si * nz + sj] = 1;
   const out = [];
   while (stack.length) {
-    const [i, j] = stack.pop();
+    const [i, j] = /** @type {number[]} */ (stack.pop());
     const [x, z] = at(i, j);
     out.push({ x, z, y: ground.y(x, z) });
     for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {

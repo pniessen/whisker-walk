@@ -106,7 +106,7 @@ export function holidayOn(id, now = new Date(), { lead = 0, override = currentOv
   if (Number.isNaN(t)) return false;
   const y = new Date(t).getFullYear();
   for (const year of [y - 1, y, y + 1]) {
-    const w = holidayWindow(id, year);
+    const w = /** @type {NonNullable<ReturnType<typeof holidayWindow>>} */ (holidayWindow(id, year));
     const from = new Date(w.from); from.setDate(from.getDate() - lead);
     if (t >= from.getTime() && t < w.to) return true;
   }
@@ -129,7 +129,7 @@ export function holidayYear(id, now = new Date(), { override = currentOverride()
   const y = new Date(t).getFullYear();
   if (override?.holiday) return override.holiday === id ? y : null;
   for (const year of [y - 1, y]) {
-    const w = holidayWindow(id, year);
+    const w = /** @type {NonNullable<ReturnType<typeof holidayWindow>>} */ (holidayWindow(id, year));
     if (t >= w.from && t < w.to) return year;
   }
   return null;
@@ -144,7 +144,7 @@ export function nightOf(now = new Date(), { override = currentOverride() } = /**
   if (Number.isNaN(t)) return 0;
   const y = new Date(t).getFullYear();
   for (const year of [y - 1, y]) {
-    const w = holidayWindow('hanukkah', year);
+    const w = /** @type {NonNullable<ReturnType<typeof holidayWindow>>} */ (holidayWindow('hanukkah', year));
     if (t >= w.from && t < w.to) {
       const days = Math.round((at(new Date(t).getFullYear(), new Date(t).getMonth() + 1, new Date(t).getDate()) - w.from) / DAY);
       return Math.min(HANUKKAH_NIGHTS, Math.max(1, days + 1));

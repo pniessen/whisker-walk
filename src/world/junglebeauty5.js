@@ -190,7 +190,7 @@ export function chimeNote(audio, k = 0, strength = 1) {
 const noiseBuf = (ac) => { const n = Math.floor(ac.sampleRate * 2); const b = ac.createBuffer(1, n, ac.sampleRate); const d = b.getChannelData(0); let last = 0; for (let i = 0; i < n; i++) { last = (last + 0.06 * (hash(i + 77) * 2 - 1)) / 1.06; d[i] = last * 6; } return b; };
 /** The two continuous beds, made the first time the sound is on: water (low, rushing) and leaf-wind (a breath). They follow the zone weights and the gust. */
 export function createBeds(audio) {
-  let nodes = null; let broken = false;
+  let nodes = /** @type {{ ac: AudioContext, water: { src: AudioBufferSourceNode, flt: BiquadFilterNode, g: GainNode }, air: { src: AudioBufferSourceNode, flt: BiquadFilterNode, g: GainNode } } | null} */ (null); let broken = false;
   const live = () => !broken && audio && typeof audio.getContext === 'function' && !audio.isMuted?.() && audio.getContext();
   const to = (param, v, now, k) => { if (param.setTargetAtTime) param.setTargetAtTime(v, now, k); else param.value = v; };
   return {

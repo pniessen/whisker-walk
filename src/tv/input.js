@@ -6,7 +6,7 @@
 import { tvHooks } from '../tvseam.js';
 
 /** setInput(v) is told every change; returns { destroy } which gives the hooks back. */
-export function createInputTracker({ win, doc, setInput, hooks = tvHooks, initial = null }) {
+export function createInputTracker({ win, doc, setInput, hooks = tvHooks, initial = /** @type {string | null} */ (null) }) {
   const body = doc.body;
   let current = null;
   const set = (v) => {

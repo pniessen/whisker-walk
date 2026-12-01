@@ -88,14 +88,14 @@ function makeKid(actorCtx, opts, k) {
 // puffed up. The marker group sits on her ledge so everything that reads the actor's position finds her there.
 const TURN_RATE = 9; // 1/s: how fast she follows the watcher's own (already eased) turn
 function makeOwl(actorCtx, opts, k) {
-  let own = null;
+  let own = /** @type {{ on: boolean, yaw: number, up: number } | null} */ (null);
   const flagsNow = () => flagsOf(k)?.owl ?? (own ??= { on: false, yaw: OWL_REST_YAW, up: 0 }); // (a walk with no village flags: nothing to drive)
   const root = new THREE.Group();
   root.name = 'tree-owl';
   root.position.set(OWL_AT.x, OWL_AT.y, OWL_AT.z);
   root.userData.noMerge = true;
   const reduced = !!actorCtx?.reducedMotion;
-  let target = null, startle = 0, disposed = false, yaw = OWL_REST_YAW, up = 0;
+  let target = /** @type {{ x: number, y: number, z: number } | null} */ (null), startle = 0, disposed = false, yaw = OWL_REST_YAW, up = 0;
   const actor = {
     group: root, voice: 'call',
     lookAt(p) { target = p ? { x: p.x, y: p.y, z: p.z } : null; },
@@ -139,7 +139,7 @@ function makeKite(scale, still) {
   const group = new THREE.Group();
   group.name = 'tree-kite';
   group.userData.noMerge = true;
-  const body = buildItemMesh('kite');
+  const body = /** @type {import('three').Group} */ (buildItemMesh('kite'));
   body.scale.multiplyScalar(scale);
   group.add(body);
   const bows = [];
@@ -156,7 +156,7 @@ function makeKite(scale, still) {
     }
   };
   update(0);
-  return { group, update, dispose() { group.parent?.remove(group); geo.dispose(); mat.forEach((m) => m.dispose()); body.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? [].concat(o.material) : []) m.dispose?.(); }); } };
+  return { group, update, dispose() { group.parent?.remove(group); geo.dispose(); mat.forEach((m) => m.dispose()); body.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {import('three').Material[]} */ ([]).concat(o.material) : []) m.dispose?.(); }); } };
 }
 const KITE_SCALE = 1; // (the item's own mesh is already drawn big, itemmeshes.js)
 registerStepFx('tree-kite', {

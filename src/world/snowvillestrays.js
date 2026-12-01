@@ -21,7 +21,7 @@ export const STRAY_COATS = f({
 });
 
 // The porch: east1's step, a little to its lantern side (the cottage's own frame: door on +z, the lantern at +0.88).
-const PORCH_COTTAGE = P.COTTAGES.find((c) => c.id === 'east1');
+const PORCH_COTTAGE = /** @type {(typeof P.COTTAGES)[number]} */ (P.COTTAGES.find((c) => c.id === 'east1'));
 const porch = () => { const c = PORCH_COTTAGE; const lz = c.d / 2 + 1.5; const lx = 1.1; return [Math.round((c.x + lx * Math.cos(c.yaw) + lz * Math.sin(c.yaw)) * 100) / 100, Math.round((c.z - lx * Math.sin(c.yaw) + lz * Math.cos(c.yaw)) * 100) / 100]; };
 const [PX, PZ] = porch();
 

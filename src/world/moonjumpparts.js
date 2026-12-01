@@ -62,21 +62,21 @@ export function makeLamps() {
     mesh.setColorAt(i, col.setHex(i < P.SKIP.length ? JUMP_COL.dimSkip : i >= P.SKIP.length + P.ROCK_LEDGES.length ? JUMP_COL.dimBeam : JUMP_COL.dim));
   });
   mesh.instanceMatrix.needsUpdate = true;
-  mesh.instanceColor.needsUpdate = true;
+  /** @type {THREE.InstancedBufferAttribute} */ (mesh.instanceColor).needsUpdate = true;
   mesh.castShadow = false;
   mesh.receiveShadow = false;
   mesh.frustumCulled = false; // thirteen small rings over 40 m: one sphere would be ill-fitting; the life shows it only near the courses
   Object.assign(mesh.userData, { noMerge: true, noCast: true, noContactShadow: true });
   return {
     mesh,
-    paint(i, hex) { mesh.setColorAt(i, col.setHex(hex)); mesh.instanceColor.needsUpdate = true; },
+    paint(i, hex) { mesh.setColorAt(i, col.setHex(hex)); /** @type {THREE.InstancedBufferAttribute} */ (mesh.instanceColor).needsUpdate = true; },
     dispose() { geo.dispose(); mat.dispose(); mesh.dispose?.(); },
   };
 }
 
 // ---- the board's screen: one sprite, a dark panel with this hop's metres large and her best small under it; nothing but numbers and a star on a new record ------------
 export function makeScreen(doc) {
-  let cv = null;
+  let cv = /** @type {HTMLCanvasElement | null} */ (null);
   try { cv = doc?.createElement?.('canvas') ?? (typeof document === 'undefined' ? null : document.createElement('canvas')); } catch { cv = null; }
   const g = cv && cv.getContext?.('2d') ? (cv.width = 256, cv.height = 128, cv.getContext('2d')) : null;
   const tex = g ? new THREE.CanvasTexture(cv) : null;
@@ -106,7 +106,7 @@ export function makeScreen(doc) {
       g.fillText(last > 0 ? `${(last / 100).toFixed(1)} m` : '— m', 128, 50);
       g.fillStyle = '#f0c43c'; g.font = 'bold 26px sans-serif';
       g.fillText(`${record ? '★ ' : ''}${name ? `${name}  ` : ''}${best > 0 ? `${(best / 100).toFixed(1)} m` : ''}`.trim() || ' ', 128, 98);
-      tex.needsUpdate = true;
+      /** @type {THREE.CanvasTexture} */ (tex).needsUpdate = true;
       return true;
     },
     dispose() { tex?.dispose(); mat.dispose(); },

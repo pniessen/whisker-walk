@@ -16,10 +16,10 @@ const PIN_SCALE = 3.2; // a juggling pin, 0.5 m: it must read from the other end
 const unlit = (root) => root.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
 function freeTree(root) {
   root.parent?.remove(root);
-  root.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? [].concat(o.material) : []) m.dispose?.(); });
+  root.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {import('three').Material[]} */ ([]).concat(o.material) : []) m.dispose?.(); });
 }
 function pinMesh(scale = PIN_SCALE) {
-  const m = buildItemMesh('pin');
+  const m = /** @type {import('three').Group} */ (buildItemMesh('pin'));
   m.scale.multiplyScalar(scale / 2.4); // (the item mesh is already drawn at 2.4)
   unlit(m);
   return m;

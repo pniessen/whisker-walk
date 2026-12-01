@@ -9,7 +9,7 @@ import './words.js';
 export const SEAL = Object.freeze({ reach: 3.6, seconds: 40, seatUp: 0.3, journalKey: 'reef-seal-ride', journalPage: 'rfseal' });
 
 export function createSeat(host) {
-  let seal = -1, t = 0, wantOn = -1, wantOff = false, want = null, yaw = 0;
+  let seal = -1, t = 0, wantOn = -1, wantOff = false, want = /** @type {{ kind: string, line: string, seal?: number } | null} */ (null), yaw = 0;
   const px = { x: 0, z: 0 };
   const seals = () => (host.life?.spottable ?? []).filter((e) => e.type === 'rfseal').slice(0, 2);
   const sr = () => host.life?.sealRide;
@@ -45,7 +45,7 @@ export function createSeat(host) {
       const w = want;
       want = null;
       if (!w) return null;
-      if (w.kind === 'on') wantOn = w.seal; else wantOff = true;
+      if (w.kind === 'on') wantOn = /** @type {number} */ (w.seal); else wantOff = true;
       return w.kind;
     },
   };

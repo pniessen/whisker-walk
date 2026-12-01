@@ -13,7 +13,7 @@ const num = (n) => (Number.isFinite(n) ? n : null);
 const word = (s) => (typeof s === 'string' ? s.slice(0, 32) : null);
 
 // deps: { renderer, getSession: () => session|null, diagnostics, getRung: () => number }
-export function install(deps, target = globalThis.window) {
+export function install(deps, target = /** @type {(Window & { __wwSoak?: unknown }) | undefined} */ (globalThis.window)) {
   const { renderer, getSession, diagnostics, getRung } = deps;
   const session = () => { try { return getSession?.() ?? null; } catch { return null; } };
 
@@ -62,14 +62,14 @@ export function install(deps, target = globalThis.window) {
     },
     // The GPU the page is really on, and whether its context is lost.
     gl() {
-      let gl = null;
+      let gl = /** @type {WebGLRenderingContext | null} */ (null);
       try { gl = renderer?.getContext?.() ?? null; } catch { /* no context */ }
-      let name = null;
+      let name = /** @type {string | null} */ (null);
       try {
         const ext = gl?.getExtension?.('WEBGL_debug_renderer_info');
-        name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)).slice(0, 120) : null;
+        name = ext ? String(/** @type {WebGLRenderingContext} */ (gl).getParameter(ext.UNMASKED_RENDERER_WEBGL)).slice(0, 120) : null;
       } catch { /* masked */ }
-      let lost = null;
+      let lost = /** @type {boolean | null} */ (null);
       try { lost = gl ? !!gl.isContextLost() : null; } catch { /* unknown */ }
       return { renderer: name, lost };
     },

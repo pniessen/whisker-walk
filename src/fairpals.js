@@ -85,7 +85,7 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
   const strayAt = { x: PALS.stray.x, z: PALS.stray.z, ox: 0, oz: 0, yaw: Math.atan2(PALS.stray.x, PALS.stray.z) }; // (it sits facing the merry-go-round at the origin)
   const ladyDefs = Array.from({ length: nLady }, (_, i) => { const b = BALE_SEATS[i % BALE_SEATS.length]; return { b, ph: hash(i, 91) * 6.28, sp: 0.06 + hash(i, 92) * 0.05, wp: hash(i, 93) * 6.28 }; });
   let lookAt = -99; const lookCat = { x: 0, z: 0 };
-  let lastCat = null; let arrivedAt = -999; let welcomeAt = -999; let welcomeEnded = true; let drawnStatic = false;
+  let lastCat = /** @type {{ x: number, z: number } | null} */ (null); let arrivedAt = -999; let welcomeAt = -999; let welcomeEnded = true; let drawnStatic = false;
 
   function drawLady(T) {
     for (let i = 0; i < nLady; i++) {

@@ -17,20 +17,20 @@ const PRIMARY = '#btn-resume, #btn-summary-continue';
  */
 export function createPauseCardA11y({ overlay, doc = typeof document === 'undefined' ? null : document, inertSelectors = ['#hud', '.touch-ui'], observe = true }) {
   let was = false;
-  let opener = null;
+  let opener = /** @type {Element | null} */ (null);
   let lastId = '';
 
   const isUp = () => !!overlay && !overlay.classList.contains('hidden') && !!overlay.querySelector('.pause-card');
   const setInert = (on) => {
     for (const sel of inertSelectors) {
-      for (const el of doc.querySelectorAll(sel)) {
+      for (const el of /** @type {Document} */ (doc).querySelectorAll(sel)) {
         if (on) el.setAttribute('inert', '');
         else el.removeAttribute('inert');
       }
     }
   };
   const focus = (el) => { if (el && typeof el.focus === 'function') el.focus({ preventScroll: true }); };
-  const insideOverlay = (el) => !!el && el !== doc.body && typeof overlay.contains === 'function' && overlay.contains(el);
+  const insideOverlay = (el) => !!el && el !== /** @type {Document} */ (doc).body && typeof /** @type {HTMLElement} */ (overlay).contains === 'function' && /** @type {HTMLElement} */ (overlay).contains(el);
 
   function sync() {
     if (!doc || !overlay) return;

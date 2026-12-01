@@ -16,7 +16,7 @@ const TAU = Math.PI * 2;
 const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 import { hash01 } from './reefhash.js';
 export { hash01 };
-let reefY = () => 0;
+let reefY = /** @type {(x: number, z: number) => number} */ (() => 0);
 /** The life hands in the seabed's height (reefplan.js reefY). */
 export const useGround = (fn) => { reefY = fn; };
 export const GROUND_NUMBERS = Object.freeze({ SURFACE_Y, REEF_BOUNDS });
@@ -49,7 +49,7 @@ export const DIVERS = Object.freeze([
 export const DIVER_COUNT = Object.freeze({ high: 3, low: 2, lite: 2 });
 
 // diverPose(d, t, cat, out): { x, y, z, yaw, pitch, wave (0 to 1), kick (rad), beat (rad), look }. `cat` is { x, z } or null.
-export function diverPose(d, t, cat = null, out = {}) {
+export function diverPose(d, t, cat = /** @type {{ x: number, z: number } | null} */ (null), out = {}) {
   const T = Math.max(0, t);
   const ph = hash01(d.id, DIVER_SALT) * TAU;
   let x; let z; let heading;

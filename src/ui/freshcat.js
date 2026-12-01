@@ -104,7 +104,7 @@ const putAll = (storage, items) => { for (const [k, v] of Object.entries(items))
  * save is replaced, so nothing that runs from here on (an auto-save) can send the fresh cat to the old cat's code.
  * -> { ok: true } | { ok: false, error: 'nocopy' (nothing changed) | 'failed' (put back; reload) }
  */
-export function freshReset({ storage, progression, album = null, saved = false, code = null, now = Date.now() }) {
+export function freshReset({ storage, progression, album = /** @type {{ clear?: () => void } | null} */ (null), saved = false, code = null, now = Date.now() }) {
   const items = snapshot(storage);
   // an empty cat leaves the slot as it is (it may hold a real old cat)
   const kept = worthKeeping(items) ? writeSlot(storage, { role: 'old', code, items, now }) : true;
@@ -127,11 +127,11 @@ export function freshReset({ storage, progression, album = null, saved = false, 
  * the cloud load's own path (sanitised like a boot) on top of an empty save, so nothing of the cat that was here is merged in.
  * -> { ok: true } | { ok: false, error: 'none' | 'nocopy' | 'failed' }
  */
-export function freshRestore({ storage, progression, album = null, code = null, now = Date.now() }) {
+export function freshRestore({ storage, progression, album = /** @type {{ clear?: () => void } | null} */ (null), code = null, now = Date.now() }) {
   const slot = readSlot(storage);
   if (!slot) return { ok: false, error: 'none' };
   const before = snapshot(storage);
-  const sk = saveKeyIn(slot.items);
+  const sk = /** @type {string} */ (saveKeyIn(slot.items));
   let payload;
   try { payload = JSON.parse(slot.items[sk]); } catch { return { ok: false, error: 'none' }; }
   // the cat that is here goes into the slot; an empty one is nothing to keep, and the slot is simply used up
@@ -272,8 +272,8 @@ function ringHtml() {
 export function makeHoldButton(yes, ctx, { a, nav, setI = setInterval, clearI = clearInterval, now }) {
   const reduced = reducedNow(a);
   let label = '';
-  let timer = null;
-  let padTimer = null;
+  let timer = /** @type {ReturnType<typeof setInterval> | null} */ (null);
+  let padTimer = /** @type {ReturnType<typeof setInterval> | null} */ (null);
   const say = (id) => { const s = ctx.status?.(); if (s) s.textContent = id ? tell(a, id) : ''; };
   const hold = createHold({
     now,

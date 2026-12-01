@@ -42,14 +42,14 @@ const FLOOR = 0.0001;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function createGreenhouseSound(audio, { weather = null, dusk = false, reducedMotion = false } = /** @type {any} */ ({})) {
-  let ac = null;
-  let master = null;
+  let ac = /** @type {AudioContext | null} */ (null);
+  let master = /** @type {GainNode | null} */ (null);
   let broken = false;
   let disposed = false;
   const live = new Set();
   const count = { drip: 0, trickle: 0, bird: 0, rain: 0, bee: 0, brush: 0, cricket: 0, tin: 0, hush: 0, thunder: 0, whoosh: 0 };
   const due = { drip: 0, trickle: 0, bird: 0, rain: 0, bee: 0, brush: 0, cricket: 0, tin: 0, hush: 0, thunder: 0, whoosh: 0 };
-  let last = null;
+  let last = /** @type {{ x: number, z: number } | null} */ (null);
   let speed = 0;
   let walk = 0;
 

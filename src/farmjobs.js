@@ -200,7 +200,7 @@ export function createFarmJobs(area, sim, /** @type {{ seed?: string }} */ { see
     skip: 0,       // 0..1: a happy skip on the spot
     from: 0,       // where on the route this leg began
     gap: false,    // whether the cat has fallen behind on this leg
-    gather: null,  // { line, s }: its way to the gate
+    gather: /** @type {{ line: ReturnType<typeof polyline>, s: number } | null} */ (null),  // { line, s }: its way to the gate
   };
   // where the farmer's hat is: 'goat' | 'ground' | 'cat' | 'door'
   const hat = { at: 'goat', x: 0, z: 0 };
@@ -233,7 +233,7 @@ export function createFarmJobs(area, sim, /** @type {{ seed?: string }} */ { see
       return;
     }
     if (goat.mode === 'gather') {
-      const w = goat.gather;
+      const w = /** @type {NonNullable<typeof goat.gather>} */ (goat.gather);
       w.s = Math.min(w.line.length, w.s + GOAT.TROT * dt);
       const p = w.line.at(w.s);
       g.walked += Math.hypot(p.x - g.x, p.z - g.z);

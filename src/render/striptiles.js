@@ -295,7 +295,7 @@ export function createStripTiles(scene, {
   const writer = createWriter(most);
   const material = withLocalUuids('strip-tiles-material', () => bothSidesLit(
     new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide })));
-  const mergeRoot = { children: [], updateMatrixWorld() {} };
+  const mergeRoot = { children: /** @type {THREE.Object3D[]} */ ([]), updateMatrixWorld() {} };
 
   // What is in the scene now, by slot key, and what is still growing in.
   const live = new Map();
@@ -472,7 +472,7 @@ export function createStripTiles(scene, {
     g.traverse((o) => {
       if (!o.isMesh) return;
       o.geometry?.dispose();
-      for (const m of [].concat(o.material)) m?.dispose?.();
+      for (const m of /** @type {THREE.Material[]} */ ([]).concat(o.material)) m?.dispose?.();
     });
     stats.geometries -= rec.geos; stats.materials -= rec.mats; stats.meshes -= rec.meshes;
     stats.casters -= rec.casters; stats.triangles -= rec.triangles; stats.trees--;
@@ -727,7 +727,7 @@ function stripStandIn(strip, tile, tree, n) {
       g.traverse((o) => {
         if (!o.isMesh) return;
         o.geometry?.dispose();
-        for (const m of [].concat(o.material)) m?.dispose?.();
+        for (const m of /** @type {THREE.Material[]} */ ([]).concat(o.material)) m?.dispose?.();
       });
       return out;
     });

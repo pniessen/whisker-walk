@@ -78,7 +78,7 @@ export function createReefGuideLive(ctx) {
   let lineH = 0;
   let cat = null;
   let lastCam = null;
-  let gp = null; // the goal as of the last look (four times a second): the arrow and the chip read it each frame
+  let gp = /** @type {{ x: number, y: number, z: number, g?: { kind?: string } } | null} */ (null); // the goal as of the last look (four times a second): the arrow and the chip read it each frame
   let cardT = -1; // walk seconds the card has been up (-1: not up)
   const last = { deg: 1e9, x: 0, y: 0, m: 0, cx: 1e9, cy: 0, flip: 0, a: 0 };
 

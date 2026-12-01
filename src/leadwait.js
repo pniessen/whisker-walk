@@ -111,7 +111,7 @@ export function createLeader({ x = 0, z = 0, yaw = 0, fix = null } = /** @type {
   const pos = { x, z };
   let heading = yaw;
   let order = { kind: 'sit' };
-  let held = null;     // { name, left, speed }: a pose held over the order
+  let held = /** @type {{ name: string, left: number } | null} */ (null);     // { name, left, speed }: a pose held over the order
   let stuck = 0;
   let waiting = false; // a lead that has stopped to look back
   let arrived = false;

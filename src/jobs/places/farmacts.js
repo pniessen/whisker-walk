@@ -29,7 +29,7 @@ const LEAD_START = 16, LEAD_FAR = 9, LEAD_SPEED = 2.3, CALL_EVERY = 3.2;
 function makeMum(actorCtx, opts, k) {
   const base = createCatActor(actorCtx, { breed: 'tabby', coat: MUM_COAT, scale: 1.15, at: opts.at, yaw: opts.yaw ?? 0, name: 'Barn cat' });
   const baseWalk = base.walkTo, update = base.update;
-  let route = null, waits = false, leg = 0, going = false, paused = false, ended = false, t = 0, lastCall = 0;
+  let route = /** @type {{ x: number, z: number }[] | null} */ (null), waits = false, leg = 0, going = false, paused = false, ended = false, t = 0, lastCall = 0;
   const pos = base.group.position;
   const catAt = () => k?.session?.cat?.position ?? null;
   const far = (c, lim) => !!c && Math.hypot(c.x - pos.x, c.z - pos.z) > lim;
@@ -38,7 +38,7 @@ function makeMum(actorCtx, opts, k) {
     if (!list) { baseWalk(p, speed); return; }
     route = list; leg = 0; going = false; paused = true; ended = false;
     waits = p.route === 'edge'; // the lane's walk waits for the child; the trot to the stair does not
-    if (!waits) { paused = false; going = true; baseWalk(route[0], 2.8); }
+    if (!waits) { paused = false; going = true; baseWalk(/** @type {{ x: number, z: number }[]} */ (route)[0], 2.8); }
   };
   base.update = (dt) => {
     t += dt;

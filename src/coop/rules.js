@@ -101,7 +101,7 @@ export const STALE_S = 10; // a found line this old is never shown late
  * tick(dt) moves the clock and lets the next waiting line out when the screen line is done.
  */
 export function createToastQueue({ emit, life = /** @type {any} */ (() => 3000) }) {
-  let clock = 0, freeAt = 0, shown = null; // shown: { key, slot, at, both }
+  let clock = 0, freeAt = 0, shown = /** @type {{ key?: unknown, slot?: unknown, at: number, merged?: boolean } | null} */ (null); // shown: { key, slot, at, both }
   const wait = [];
   const out = (item) => { freeAt = clock + life(item.text) / 1000; emit(item); };
   return {
@@ -123,7 +123,7 @@ export function createToastQueue({ emit, life = /** @type {any} */ (() => 3000) 
       if (wait.length && clock >= freeAt) {
         const w = wait.shift();
         shown = w;
-        shown.at = clock;
+        w.at = clock;
         out({ text: w.text, both: w.both, slots: w.slots, key: w.key, merge: false });
       }
     },

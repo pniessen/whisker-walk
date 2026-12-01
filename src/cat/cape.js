@@ -115,7 +115,7 @@ export const CAPE_TIE = Object.freeze({ a: 0.6, s: 0.02, lift: 0.008, bulge: 0.0
 export function capeTieGeometry({ simple, clasp, throat, band, gold, shape, C = CAPE }) {
   const rows = simple ? CAPE_TIE.simpleRows : CAPE_TIE.rows;
   const T = CAPE_TIE;
-  let template = null, clIdx = [], gemFrom = Infinity;
+  let template = /** @type {number[] | null} */ (null), clIdx = /** @type {number[]} */ ([]), gemFrom = Infinity;
   if (clasp) {
     // a gold disc with a ruby in its face (gem × r, standing half out of the gold)
     const disc = new THREE.SphereGeometry(T.r, simple ? 6 : 8, simple ? 4 : 6).scale(1, 1, T.flat);
@@ -124,7 +124,7 @@ export function capeTieGeometry({ simple, clasp, throat, band, gold, shape, C = 
     both.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), new THREE.Vector3(...T.face).normalize()));
     both.translate(.../** @type {[number, number, number]} */ (throat));
     template = Array.from(both.attributes.position.array);
-    clIdx = Array.from(both.index.array);
+    clIdx = Array.from(/** @type {THREE.BufferAttribute} */ (both.index).array);
     gemFrom = disc.attributes.position.count;
     disc.dispose(); gem.dispose(); both.dispose();
   }
@@ -192,7 +192,7 @@ const _head = new THREE.Vector3();
 const _push = new THREE.Vector3();
 const _best = new THREE.Vector3();
 const _L = new THREE.Vector3();
-const _M = { body: null, head: null, under: null };   // this frame's matrices (set by layCapeTie)
+const _M = /** @type {{ body: THREE.Matrix4 | null, head: THREE.Matrix4 | null, under: THREE.Matrix4 | null }} */ ({ body: null, head: null, under: null });   // this frame's matrices (set by layCapeTie)
 const _B = new THREE.Vector3();
 // The torso's surface along a body-local direction: _sk = |deformTorso(u)|,
 // u the undeformed direction whose surface point lies along it (torso.js
@@ -235,7 +235,7 @@ function clear(P, shape) {
     _L.copy(P).applyMatrix4(_invHead);
     const rx = SKULL.R * SKULL.SCALE[0], ry = SKULL.R * SKULL.SCALE[1], rz = SKULL.R * SKULL.SCALE[2];
     let k = Math.hypot(_L.x / rx, _L.y / ry, _L.z / rz);
-    if (k < C.skull) { P.copy(_L.multiplyScalar(C.skull / Math.max(k, 1e-6)).applyMatrix4(_M.head)); moved = true; }
+    if (k < C.skull) { P.copy(_L.multiplyScalar(C.skull / Math.max(k, 1e-6)).applyMatrix4(/** @type {THREE.Matrix4} */ (_M.head))); moved = true; }
     // the torso (body-local, before the body's scale)
     _L.copy(P).applyMatrix4(_inv);
     const len = _L.length();
@@ -243,7 +243,7 @@ function clear(P, shape) {
     if (len < C.torso * TORSO.R * reach()) {
       surfaceDir(_L, len);
       const surf = TORSO.R * _sk;
-      if (len < C.torso * surf) { P.copy(_L.multiplyScalar(C.torso * surf / Math.max(len, 1e-6)).applyMatrix4(_M.body)); moved = true; }
+      if (len < C.torso * surf) { P.copy(_L.multiplyScalar(C.torso * surf / Math.max(len, 1e-6)).applyMatrix4(/** @type {THREE.Matrix4} */ (_M.body))); moved = true; }
     }
     // the chest and belly balls (underside-local → the cat's resting frame)
     _B.copy(P).applyMatrix4(_inv).applyMatrix4(_invUnder);
@@ -255,7 +255,7 @@ function clear(P, shape) {
       if (k < C.chest) {
         const g = C.chest / Math.max(k, 1e-6);
         _L.set((ball.at[0] + ex * g) / bx, (ball.at[1] + ey * g - shape.cy) / by, (ball.at[2] + ez * g) / bz)
-          .applyMatrix4(_M.under).applyMatrix4(_M.body);
+          .applyMatrix4(/** @type {THREE.Matrix4} */ (_M.under)).applyMatrix4(/** @type {THREE.Matrix4} */ (_M.body));
         P.copy(_L);
         _B.copy(P).applyMatrix4(_inv).applyMatrix4(_invUnder);
         moved = true;

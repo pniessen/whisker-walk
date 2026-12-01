@@ -221,7 +221,7 @@ function createGlow(scene) {
 // the walk's weather (setSheltered); without it the shelter is skipped.
 // `interiors` are the caves' inside groups, each with userData.caveId.
 // update(dt, t, catPos, camera, session): `camera` (its position) for the shelter; the session for couch play's second cat.
-export function createGorgeLife({ scene, sun, fill, ground, reducedMotion = false, audio = null, caves = null, weather = null, interiors = [], dusk = false }) {
+export function createGorgeLife({ scene, sun, fill, ground, reducedMotion = false, audio = /** @type {{ setAmbientMix: (mix: { high: number, cave: number }) => void } | null} */ (null), caves = /** @type {{ id: string }[] | null} */ (null), weather = /** @type {{ setSheltered: (on: boolean) => void } | null} */ (null), interiors = [], dusk = false }) {
   const sunState = lightState(sun);
   const fillState = lightState(fill);
   // scene.environmentIntensity as a light, so composeIntensity can scale it.

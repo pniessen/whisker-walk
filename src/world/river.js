@@ -523,7 +523,7 @@ function mossyBoulder(x, z, material) {
 // with the strips' put after them.
 // Worked out on first use, never at import (riverwest.js imports this file's
 // neighbours, so its bindings may not be ready when this module is read).
-let grown = null;
+let grown = /** @type {ReturnType<typeof grownRiver> | null} */ (null);
 function grownRiver() {
   if (!grown) {
     const riverWest = Object.freeze({ ...RIVER_WEST, minX: west.WEST_RIVER_MINX });
@@ -724,7 +724,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // After everything of the core, so the core's objects, colliders and
   // perches keep their order; wholly under local uuids, so the build's
   // Math.random draws are the same with the switch on.
-  let strip = null;
+  let strip = /** @type {ReturnType<typeof west.addWestStrip> | null} */ (null);
   if (G) {
     // The core's scatter, tagged to stream (world/streamcore.js): the scatter
     // trees, the reeds and the marsh dressing's tussocks, cattails, osiers,

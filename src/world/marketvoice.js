@@ -133,7 +133,7 @@ export function createVoice(h) {
     const c = fromStall(stallById('fruit'), FRUIT_CRATE.lx, FRUIT_CRATE.lz);
     if (Math.hypot(c.x - cat.x, c.z - cat.z) < VOICE.appleNear && clock - state.appleAt > VOICE.appleGap) { // an apple rolls a short way off and stops
       state.appleAt = clock; state.apples++;
-      const fs = stallById('fruit'); // out of its end and across the front, where she can see it: the stall's face and its crate's side
+      const fs = /** @type {NonNullable<ReturnType<typeof stallById>>} */ (stallById('fruit')); // out of its end and across the front, where she can see it: the stall's face and its crate's side
       let dx = fs.face.x * 0.8 + (c.x - fs.at.x) * 0.35; let dz = fs.face.z * 0.8 + (c.z - fs.at.z) * 0.35; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
       take({ life: 3.6, x: c.x + fs.face.x * 0.5, y: gy, z: c.z + fs.face.z * 0.5, dx, dz, roll: 2.2, cell: VCELLS.appleA, s0: 0.42, s1: 0.42, a: 1, feet: true, fade: 1 });
     }

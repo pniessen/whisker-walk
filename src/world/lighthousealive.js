@@ -516,13 +516,13 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
     }
     // the rare surprise, in the pool at the tail
     const lt = moment && camera ? t - moment.at : -1;
-    const playing = lt >= 0 && lt < moment.dur;
+    const playing = lt >= 0 && lt < /** @type {NonNullable<typeof moment>} */ (moment).dur;
     if (playing) {
       let wi = 0;
       const wv = { cam: [camera.position.x, camera.position.y, camera.position.z], right: [right.x, right.y, right.z], up: [up.x, up.y, up.z], fwd: [0, 0, -1] };
       const fw = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion); wv.fwd = [fw.x, fw.y, fw.z];
       for (let i = wonderV; i < wonderV + nWonder * 3; i++) { col[i * 3] = 0; col[i * 3 + 1] = 0; col[i * 3 + 2] = 0; }
-      drawWonder(moment.kind, lt / moment.dur, lt, wv, (a, b, c, ca, cb, cc) => {
+      drawWonder(/** @type {NonNullable<typeof moment>} */ (moment).kind, lt / /** @type {NonNullable<typeof moment>} */ (moment).dur, lt, wv, (a, b, c, ca, cb, cc) => {
         if (wi >= nWonder) return false;
         const v = wonderV + wi * 3; wi++;
         put(v, 0, a); put(v, 1, b); put(v, 2, c);
@@ -530,7 +530,7 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
         return true;
       });
       for (let i = wi; i < nWonder; i++) { const v = wonderV + i * 3; for (let q = 0; q < 3; q++) put(v, q, [0, 0, 0]); }
-      if (moment.kind === 'lightning') STRIKES.forEach((s, k) => { if (lt >= s + THUNDER_LAG && !thundered.has(k)) { thundered.add(k); sound?.surf?.(0.5 + 0.2 * k); } });
+      if (/** @type {NonNullable<typeof moment>} */ (moment).kind === 'lightning') STRIKES.forEach((s, k) => { if (lt >= s + THUNDER_LAG && !thundered.has(k)) { thundered.add(k); sound?.surf?.(0.5 + 0.2 * k); } });
     }
     if (playing) for (let i = dynUsed; i < wonderV; i++) { put(i, 0, [0, 0, 0]); col[i * 3] = 0; col[i * 3 + 1] = 0; col[i * 3 + 2] = 0; } // (the unused packed slots, drawn while the surprise plays, are empty)
     momentOn = playing;

@@ -8,7 +8,7 @@ export const PILLION_RIDES = Object.freeze(['crystal-boat', 'crystal-cart', 'sno
 export const PILLION = Object.freeze({ reach: 3.2, side: 0.45, setDown: 0.9 });
 
 export function createSeat(host) {
-  let rec = null, ride = null, wantOn = false, wantOff = false, want = null;
+  let rec = /** @type {{ x: number, y: number, z: number } | null} */ (null), ride = null, wantOn = false, wantOff = false, want = /** @type {'on' | 'off' | null} */ (null);
   const sess = () => host.session();
   const gy = (x, z) => sess()?.ground?.y(x, z) ?? 0;
   const ridden = () => { const s = sess(); const id = s?.fair?.riding?.id; return s?.perched && PILLION_RIDES.includes(id) ? { rec: s.perched, id } : null; };

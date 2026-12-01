@@ -122,7 +122,7 @@ function tubeArrays(points, radii, { sides, rings }, bend = 0) {
   // normal its radial direction tipped by `slope` along -tan.
   // `inward` / `reach` (a fold's tight bend, see `bend` below): on the inside
   // of the bend, toward `inward`, the ring reaches no further than `reach`.
-  const ring = (k0, c, n, bi, r, tan, slope, lift = 0, inward = null, reach = Infinity) => {
+  const ring = (k0, c, n, bi, r, tan, slope, lift = 0, inward = /** @type {THREE.Vector3 | null} */ (null), reach = Infinity) => {
     for (let j = 0; j < sides; j++) {
       const a = (j / sides) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
       d.set(ca * n.x + sa * bi.x, ca * n.y + sa * bi.y, ca * n.z + sa * bi.z);
@@ -403,7 +403,7 @@ function flatten(pos, nor, t, flat, knee) {
 // bounding box becomes its own Box3 (applyFold copies into it) and its
 // bounding sphere, set once, holds every fold. `len` is the limb's length
 // (LEGS.LEN * legLen), the one the standing limb was built from.
-export function attachFolds(leg, { hind, simple, hipY, len, seam = null }) {
+export function attachFolds(leg, { hind, simple, hipY, len, seam = /** @type {{ key: string, pose: (kind: string) => { matrix: ArrayLike<number>, scale: number[] } } | null} */ (null) }) {
   const geo = leg.children[0].geometry;
   // The seams (cat realism A4): the standing limb's normals flow into the
   // torso's where they meet, written into the limb before `stand` copies it.
@@ -536,7 +536,7 @@ export function paintFold(leg, kind, colourAt, from, to) {
 // t = LEG_BLEND, `legHex` exactly below that.
 // `barHex` (cat realism A5; a striped coat's leg bars, coat.js COAT_DETAIL):
 // soft bars of that colour across the leg, `barMix(t)` of the way to it.
-export function paintLimb(geo, legHex, topHex, barHex = null, barMix = null) {
+export function paintLimb(geo, legHex, topHex, barHex = null, barMix = /** @type {((t: number) => number) | null} */ (null)) {
   const leg = new THREE.Color(legHex), top = new THREE.Color(topHex), c = new THREE.Color();
   const bar = barHex === null ? null : new THREE.Color(barHex);
   const { t } = geo.userData;
@@ -546,7 +546,7 @@ export function paintLimb(geo, legHex, topHex, barHex = null, barMix = null) {
     if (k >= 1) c.copy(leg);
     else if (k <= 0) c.copy(top);
     else c.copy(top).lerp(leg, smooth(k));
-    if (bar) { const m = barMix(t[i]); if (m > 0) c.lerp(bar, m); }
+    if (bar) { const m = /** @type {(t: number) => number} */ (barMix)(t[i]); if (m > 0) c.lerp(bar, m); }
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));

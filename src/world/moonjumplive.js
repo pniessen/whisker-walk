@@ -42,14 +42,14 @@ export function createJumpLive({ scene, reducedMotion = false, ground, audio = n
   const lit = new Set();
   let allLit = false;
   let airborne = false;
-  let from = null; // where she took off (her position the frame before the pounce window opened)
+  let from = /** @type {{ x: number, z: number } | null} */ (null); // where she took off (her position the frame before the pounce window opened)
   let fromGround = 0;
   let last = 0; // this walk's last measured hop, cm
   let recordShown = false;
   let usedJournal = false;
   let hinted = false;
   let ridgeHinted = false;
-  let prev = null;
+  let prev = /** @type {{ x: number, z: number } | null} */ (null);
 
   const best = () => J.bestOf(progression?.state?.moon, catId);
   const paintScreen = () => screen.draw({ last, best: best(), record: recordShown, name });

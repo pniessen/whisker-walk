@@ -34,7 +34,7 @@ export function shimmerPixels(size = SHIMMER.size) {
 }
 
 // A soft round dot for every Points of the Reef (beauty round 1: they were square). 16 x 16, white with an alpha that falls off to the rim; made once.
-let disc = null;
+let disc = /** @type {THREE.DataTexture | null} */ (null);
 export function softDisc() {
   if (!disc) {
     const n = 16;

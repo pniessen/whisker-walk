@@ -109,8 +109,8 @@ export function createQualityAdapter({
     device: describeProfile(device),
   };
   let adaptive = false;
-  let mem = null;
-  let startMem = null;     // the memory beginWalk wrote, restored on a frame-cap skip
+  let mem = /** @type {typeof DEFAULT_MEMORY | null} */ (null);
+  let startMem = /** @type {typeof DEFAULT_MEMORY | null} */ (null);     // the memory beginWalk wrote, restored on a frame-cap skip
   let armPending = false;  // the warm-up starts at the first frame, after the area build
   let halted = false;      // a frame-cap skip ends adapting for this walk
   let retryPending = false; // a retry walk not yet judged
@@ -131,7 +131,7 @@ export function createQualityAdapter({
   // there, never written to the memory. couchUndo holds the parts it stopped
   // casting, so leaving can switch them back on.
   let couchDrop = 0;
-  let couchUndo = null;
+  let couchUndo = /** @type {import('three').Object3D[] | null} */ (null);
   let walking = false; // between an Auto beginWalk and the next beginWalk
 
   const tempWanted = () => (isHot(device?.thermal) ? 1 : 0) + (memoryPressed ? 1 : 0);
@@ -186,7 +186,7 @@ export function createQualityAdapter({
       const remembered = fresh ? { ...DEFAULT_MEMORY, rung: seeded } : readMemory(storage);
       const plan = planWalkStart(remembered, wallClock(), startRungFor(device) >= BARE_RUNG ? BARE_RUNG : 0);
       mem = plan.mem;
-      startMem = { ...mem };
+      startMem = { ...plan.mem };
       writeMemory(storage, mem);
       retryPending = plan.reason === 'retry';
       // Running hot, or warned about memory: one rung lower each for this
@@ -254,7 +254,7 @@ export function createQualityAdapter({
   // it held. That is `to` itself on an ordinary walk; on a walk carrying a
   // temporary rung (hot, memory warning) it is one less, so the heat is not
   // remembered along with the slowness.
-  const rememberedAfterStep = () => Math.min(CAP_RUNG, mem.rung + 1);
+  const rememberedAfterStep = () => Math.min(CAP_RUNG, /** @type {NonNullable<typeof mem>} */ (mem).rung + 1);
   const bareNow = () => status.rung >= BARE_RUNG;
 
   // A temporary step: the same live changes as a step the frames earned,
@@ -359,7 +359,7 @@ export function createQualityAdapter({
     // less than minGain, the frames are capped (Low Power Mode, a 30 Hz
     // display), and LOW would be remembered for weeks for nothing.
     if (to === LOW_RUNG && status.startRung < 2 && mean > baselineMeanMs * (1 - ADAPT.minGain)) {
-      mem = { ...startMem };
+      mem = { .../** @type {NonNullable<typeof startMem>} */ (startMem) };
       writeMemory(storage, mem);
       retryPending = false;
       halted = true;

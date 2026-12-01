@@ -224,15 +224,15 @@ export function drawLaunchWing(M, /** @type {{ lite?: boolean, low?: boolean, re
   group.add(plume);
 
   const n = smokeCount({ lite, low, reduced });
-  let smoke = null;
-  let map = null;
+  let smoke = /** @type {THREE.Points | null} */ (null);
+  let map = /** @type {THREE.Texture | null} */ (null);
   if (n > 0) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     map = puffTexture();
     const mat = new THREE.PointsMaterial({ size: 2.6, sizeAttenuation: true, vertexColors: true, map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-    smoke = flag(new THREE.Points(geo, mat));
+    smoke = /** @type {THREE.Points} */ (flag(new THREE.Points(geo, mat)));
     smoke.name = 'moon:smoke';
     smoke.visible = false;
     smoke.frustumCulled = false;

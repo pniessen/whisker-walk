@@ -43,7 +43,7 @@ function acc() {
   return {
     // One triangle. `face` is the way it should face: the winding is turned to match it, and the lighting normal is
     // `n` (default the face itself). `cs` three colours, `uvs` three [u, v].
-    tri(a, b, c, cs, face, uvs = [[0, 0], [1, 0], [0, 1]], n = null) {
+    tri(a, b, c, cs, face, uvs = [[0, 0], [1, 0], [0, 1]], n = /** @type {number[] | null} */ (null)) {
       const f = faceNormal(a, b, c);
       if (face && f[0] * face[0] + f[1] * face[1] + f[2] * face[2] < 0) {
         const nn = n ?? [-f[0], -f[1], -f[2]];
@@ -260,14 +260,14 @@ function settle(mesh, geo) {
 // Flower patches: the blooms were 80-triangle spheres; they are 20-triangle gems now, there is a second bloom and stalk beside
 // each of the four that stand wide apart, the stalks differ in height, and a ring of leaf blades sits at the foot. The twelve meshes of a
 // patch (six blooms, six stems) become five: one per colour, and the stems with the leaves.
-let bloomGeo = null;
+let bloomGeo = /** @type {THREE.IcosahedronGeometry | null} */ (null);
 function dressFlowers(g, rng) {
   if (g.children.length !== 12) return;
   const kids = g.children.slice();
   const colourMeshes = [kids[0], kids[2], kids[4], kids[6]];
   const stemMesh = kids[1];
   bloomGeo ??= new THREE.IcosahedronGeometry(0.075, 0);
-  const bloomsOf = colourMeshes.map(() => []);
+  const bloomsOf = colourMeshes.map(() => /** @type {{ geo: THREE.BufferGeometry | null, pos: number[], rot: number[], scale: number[] }[]} */ ([]));
   for (let i = 0; i < 6; i++) { // the six that were there, in their places
     const m = kids[i * 2];
     bloomsOf[i % 4].push({ geo: bloomGeo, pos: m.position.toArray(), rot: [i, i * 2, 0], scale: [1, 1, 1] });

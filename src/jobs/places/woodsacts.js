@@ -22,7 +22,7 @@ const PLAYER_MARK = 0xe0782f; // render/playermarks.js PLAYER_COLOR: the colour 
 const heldNow = (k, id) => k.session?.carry?.mouth?.held?.id === id;
 
 // What the last hunt left behind: where the mouse was caught, so it lies there (null on a resumed walk: it lies at the step's own spot).
-const LAST = { mouse: null };
+const LAST = { mouse: /** @type {{ x: number, z: number } | null} */ (null) };
 export const resetWoodsState = () => { LAST.mouse = null; };
 
 // ---- actors ------------------------------------------------------------------------------------------------------------------
@@ -39,7 +39,7 @@ export function makeCat(actorCtx, opts, k) {
   const reduced = !!k?.reduced;
   const g = base.group;
   const raw = { walkTo: base.walkTo, lookAt: base.lookAt, act: base.act, update: base.update };
-  let forced = opts.pose ?? null, cycle = opts.cycle ?? null, look = null, route = null, leg = 0, routeSpeed = 1.5, endLook = null, vanish = false, shoo = 0, t = 0;
+  let forced = opts.pose ?? null, cycle = opts.cycle ?? null, look = /** @type {{ x: number, y: number, z: number } | null} */ (null), route = /** @type {{ x: number, z: number }[] | null} */ (null), leg = 0, routeSpeed = 1.5, endLook = null, vanish = false, shoo = 0, t = 0;
   let lastX = g.position.x, lastZ = g.position.z, gone = false;
   if (opts.sit) base.sit();
   if (opts.eyes) { // two bright glints at the eyes: a cat in the shade of a trunk still shows where it is looking
@@ -54,7 +54,7 @@ export function makeCat(actorCtx, opts, k) {
     forced = null; cycle = null;
     if (p?.route && opts.routes?.[p.route]) {
       route = opts.routes[p.route]; leg = 0; routeSpeed = speed; endLook = p.look ?? null; vanish = p.vanish === true;
-      raw.walkTo(route[0], speed);
+      raw.walkTo(/** @type {{ x: number, z: number }[]} */ (route)[0], speed);
       return;
     }
     route = null;

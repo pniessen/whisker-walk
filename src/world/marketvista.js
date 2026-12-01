@@ -63,8 +63,8 @@ export function createVista(ctx = {}) {
   const prev = { x: 0, z: 0, ok: false };
   let still = 0;
   let momentAt0 = -1;
-  let momentId = null;
-  const state = { w: 0, i: -1, v: null, warm: 0, gold: 0, glow: 0, rim: 0, fx: 0, fy: 0, fz: 0 };
+  let momentId = /** @type {string | null} */ (null);
+  const state = { w: 0, i: -1, v: /** @type {(typeof VISTAS)[number] | null} */ (null), warm: 0, gold: 0, glow: 0, rim: 0, fx: 0, fy: 0, fz: 0 };
   return {
     state,
     done,

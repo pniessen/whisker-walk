@@ -32,7 +32,7 @@ export const BRUSH = Object.freeze({ reach: 0.95, shut: 0.65, closeRate: 5, open
 const A = PUFF.pool; const B = A + SPARK.pool; const C = B + BUBS.pool; // C: Pip's head, then its comet, then the nook's twinkle
 const PH = C; const PT = C + 1; const NK = PT + PIP.tail; const N = NK + 1;
 
-export function createReefBeauty3({ scene, reducedMotion = false, rung = 'high', audio = null }) {
+export function createReefBeauty3({ scene, reducedMotion = false, rung = 'high', audio = /** @type {{ getContext?: () => AudioContext | null, isMuted?: () => boolean, getMaster?: () => AudioNode | null } | null} */ (null) }) {
   const lite = rung === 'lite';
   const pts = makeGlow(N, 0.3, 24);
   pts.name = 'reef:react';

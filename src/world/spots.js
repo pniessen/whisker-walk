@@ -32,7 +32,7 @@ import { nearestDry } from './builder.js';
 // idempotent on all 24 of them and the daily race course is unmoved. It is
 // here so that a future author who drops a POI in a pond gets it pushed to
 // the shore instead of a race ring that cannot be crossed.
-export function clearSpot(p, colliders, bounds = null, waters = [], clearance = 1.6) {
+export function clearSpot(p, colliders, bounds = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null), waters = [], clearance = 1.6) {
   let x = p.x, z = p.z;
   // A push out of one collider can land inside a neighbor (house + porch
   // clusters), a push out of the water can land inside a collider and vice

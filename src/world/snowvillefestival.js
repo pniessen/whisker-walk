@@ -20,11 +20,11 @@ export function festivalAt(now) {
 }
 const rgb = (h, s, v) => { const f = (n) => v * (1 - s * Math.max(0, Math.min(1, Math.abs(((h * 6 + n) % 6) - 3) - 1))); return [f(5), f(3), f(1)]; };
 const WARM = [[1, 0.5, 0.12], [1, 0.66, 0.22], [1, 0.38, 0.2], [1, 0.8, 0.4]];
-const STONE = [P.COTTAGES.find((c) => c.id === 'baker'), P.COTTAGES.find((c) => c.id === 'east1'), P.COTTAGES.find((c) => c.id === 'west2'), P.POND].map((o) => [o.x, o.z]);
+const STONE = /** @type {{ x: number, z: number }[]} */ ([P.COTTAGES.find((c) => c.id === 'baker'), P.COTTAGES.find((c) => c.id === 'east1'), P.COTTAGES.find((c) => c.id === 'west2'), P.POND]).map((o) => [o.x, o.z]);
 
-export function createFestival({ scene, audio = null, rung = 'high', motion = true, now = null, force = false }) {
+export function createFestival({ scene, audio = /** @type {{ isMuted?: () => boolean } | null} */ (null), rung = 'high', motion = true, now = null, force = false }) {
   const on = force || festivalAt(now ?? new Date());
-  const st = { on, k: 0, t0: -1, burst: -1, bursts: 0, lit: [], nextSound: 6, sounds: 0 };
+  const st = { on, k: 0, t0: -1, burst: -1, bursts: 0, lit: /** @type {number[]} */ ([]), nextSound: 6, sounds: 0 };
   if (!on) return { active: false, state: st, points: null, step() {}, dispose() {} };
   const K = FEST.scale[rung]; const n = (full) => Math.max(1, Math.round(full * K));
   const L = FEST.lane; const spans = Math.max(3, Math.round(L.spans * (K < 1 ? 0.7 : 1))); const perSpan = K < 0.5 ? 2 : 4;

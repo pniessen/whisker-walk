@@ -253,7 +253,7 @@ export function createRests(scene, rests, { ground = FLAT_GROUND } = /** @type {
   const addAll = (more) => { for (const r of Array.isArray(more) ? more : []) {
     if (!r || typeof r !== 'object' || !isRestKind(r.kind)) continue;
     if (!Number.isFinite(r.x) || !Number.isFinite(r.z)) continue;
-    let group = null;
+    let group = /** @type {THREE.Group | null} */ (null);
     if (r.mesh === true) {
       const { look, floor: rel = 0 } = lookOf(r);
       const floor = ground.y(r.x, r.z) + rel;

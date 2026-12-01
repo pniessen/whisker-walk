@@ -539,7 +539,7 @@ export function gateArch(x, z, halfSpan, title = 'Appletree Farm') {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 128;
-  const ctx = canvas.getContext('2d');
+  const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
   ctx.fillStyle = '#f4ecd6';
   ctx.fillRect(0, 0, 512, 128);
   ctx.strokeStyle = '#a8372e';

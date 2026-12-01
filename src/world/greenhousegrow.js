@@ -51,7 +51,7 @@ export const onTiles = (x, z) => (x > P.PALM_HOUSE.x0 && x < P.PALM_HOUSE.x1 && 
 function pawSprite() {
   const c = document.createElement('canvas');
   c.width = c.height = 32;
-  const x = c.getContext('2d');
+  const x = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
   x.fillStyle = '#fff';
   const blob = (cx, cy, rx, ry) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, TAU); x.fill(); };
   blob(16, 21, 7, 6); blob(7.5, 12.5, 3, 3.8); blob(13, 7.5, 3, 3.8); blob(19.5, 7.5, 3, 3.8); blob(25, 12.5, 3, 3.8);

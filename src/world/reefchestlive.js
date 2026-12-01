@@ -52,7 +52,7 @@ export function crownGeometry(THREE) {
   return THREE.mergeGeometries(parts);
 }
 
-export function createReefChestLife({ scene, THREE, progression = null, log = null, audio = null, say = null, reducedMotion = false }) {
+export function createReefChestLife({ scene, THREE, progression = /** @type {{ state?: { unlocked?: { accessories?: string[] }, equipped?: { head?: string | null } }, addPoints?: (n: number) => void } | null} */ (null), log = /** @type {{ awardOnce: (...a: string[]) => void } | null} */ (null), audio = /** @type {{ chime?: () => void } | null} */ (null), say = /** @type {((line: string) => void) | null} */ (null), reducedMotion = false }) {
   const { x, z } = CHEST_AT;
   const y0 = reefY(x, z);
   const owned = () => !!progression?.state?.unlocked?.accessories?.includes(CROWN_ID);
