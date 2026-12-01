@@ -187,7 +187,7 @@ export function createGuideWalk({
   // The pause card is rebuilt when the lesson's state changes under it.
   onLessonChange = () => {},
 } = /** @type {any} */ ({})) {
-  let rt = null; // the live lesson's running state
+  let rt = /** @type {import('../types/guidewalk.js').GuideRt} */ (/** @type {unknown} */ (null)); // the live lesson's running state
 
   const reduced = (s) => !!s?.reducedMotion || settings?.get?.('reducedMotion') === true;
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -198,7 +198,7 @@ export function createGuideWalk({
     const p = cat.group.position;
     // The leader checks each stride against the ground its owner allows
     // (`hold` arrives with the first frame the owner moves it).
-    let hold = null;
+    let hold = /** @type {((...args: unknown[]) => void) | null} */ (null);
     const leader = createLeader({
       x: p.x, z: p.z, yaw: cat.group.rotation.y,
       fix: (pos, px, pz) => { if (hold) hold(cat, pos, px, pz); },
@@ -288,7 +288,7 @@ export function createGuideWalk({
     const wobble = wobbler();
     if (L.finished) {
       // A walk picked up again after its finish: only the small last line.
-      rt = { kind: 'first', session, L, name, tut: L.tutorial, idle: true };
+      rt = /** @type {import('../types/guidewalk.js').GuideRt} */ ({ kind: 'first', session, L, name, tut: L.tutorial, idle: true });
       session.hints?.setBlocked?.(false);
       showGoals(session);
       paint();
@@ -297,7 +297,7 @@ export function createGuideWalk({
     const walkable = (x, z) => isWalkableAt(session.areaData, x, z);
     const e = escort(session, session.strayCats, stray, walkable);
     e.leader.sit();
-    rt = {
+    rt = /** @type {import('../types/guidewalk.js').GuideRt} */ ({
       kind: 'first', session, L, e, name, wobble,
       tut: L.tutorial,
       last: { x: session.cat.position.x, z: session.cat.position.z },
@@ -305,7 +305,7 @@ export function createGuideWalk({
       accum: FACTS_EVERY_S, trailIn: 0, restIn: 2,
       slow: false, target: null, ring: null, freeIn: null, demoIn: null,
       facts: { moved: 0, active: false, guideDist: 0, canFeed: true, hasTreasure: true },
-    };
+    });
     L.open = L.tutorial.open;
     if (L.open) switchOff(session);
     // The save: a new child's guided walk is now "left half way" until its
@@ -540,14 +540,14 @@ export function createGuideWalk({
     const ground = session.ground;
     const canStep = ground && !ground.flat && typeof ground.canStep === 'function'
       ? (ax, az, bx, bz) => ground.canStep(ax, az, bx, bz) : null;
-    rt = {
+    rt = /** @type {import('../types/guidewalk.js').GuideRt} */ ({
       kind: 'camp', session, L, e, wobble: wobbler(),
       name: L.cat ? L.cat.name : null,
       camp: L.camp,
       wayFrom: (from) => findPath(walkable, session.areaData.bounds, from, L.camp, { canStep, memo }) ?? [{ x: L.camp.x, z: L.camp.z }],
       accum: FACTS_EVERY_S, trailIn: 0, t: 0, hereFor: 0, waited: 0,
       arrived: false, done: false, chip: false, objective: false,
-    };
+    });
     if (session.campMarker) session.campMarker.pulse = reduced(session) ? 'still' : 'beat';
     if (e) e.leadTo(L.camp, campLead(L));
     // One thing at a time: no hint takes the bubble on the way to the camp.
@@ -643,7 +643,7 @@ export function createGuideWalk({
   return {
     // The walk's first engage.
     begin(session) {
-      rt = null;
+      rt = /** @type {typeof rt} */ (/** @type {unknown} */ (null));
       bubble.guide(null);
       const L = session?.lesson;
       if (!L) return;
@@ -679,7 +679,7 @@ export function createGuideWalk({
         progression.setTutorialCamp?.();
         showGoals(session);
       }
-      rt = null;
+      rt = /** @type {typeof rt} */ (/** @type {unknown} */ (null));
       bubble.guide(null);
       onLessonChange(session);
       return true;
@@ -689,7 +689,7 @@ export function createGuideWalk({
         hud.setToastCap?.(null);
         if (rt.objective) hud.setObjective(null);
       }
-      rt = null;
+      rt = /** @type {typeof rt} */ (/** @type {unknown} */ (null));
       bubble.clear();
     },
   };

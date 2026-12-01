@@ -60,7 +60,7 @@ export function meowParams(kind = 'meow', { volume = 1, pitch = 1, rate = 1, gai
  * @returns {AudioApi}
  */
 export function createAudio({ contextFactory = () => new (window.AudioContext || /** @type {any} */ (window).webkitAudioContext)() } = /** @type {AudioOptions} */ ({})) {
-  let ctx = null;
+  let ctx = /** @type {AudioContext} */ (/** @type {unknown} */ (null));
   let muted = false;
   // Master volume factor (0..1), driven live by settings.volume — see
   // setVolume() below. Applied once at the master gain node (built by
@@ -70,12 +70,12 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
   // wires up settings (e.g. a stray future test) still hears full volume
   // rather than silence.
   let volume = 1;
-  let ambient = null;
-  let voiceHook = null; // music.duck(): a meow takes the music down a little
-  let breathBuffer = null;
+  let ambient = /** @type {import('./types/net.js').AmbientLayer[] | null} */ (null);
+  let voiceHook = /** @type {(() => void) | null} */ (null); // music.duck(): a meow takes the music down a little
+  let breathBuffer = /** @type {AudioBuffer | null} */ (null);
   // The last setAmbientMix(m), applied to every ambience started after it, so
   // a restarted ambience (a mute toggle) keeps the mix she is standing in.
-  let ambientMix = null;
+  let ambientMix = /** @type {import('./types/net.js').AmbientMix | null} */ (null);
 
   // Master bus, built once on first sound: every node's audio ultimately
   // reaches `master`, then splits into a dry path (comp → destination) and a
@@ -83,21 +83,21 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
   // compressor (glues levels together, avoids clipping) and one generated
   // impulse-response reverb (a little shared space instead of dead-dry
   // beeps).
-  let master = null;
-  let comp = null;
-  let reverb = null;
-  let wet = null;
+  let master = /** @type {GainNode} */ (/** @type {unknown} */ (null));
+  let comp = /** @type {DynamicsCompressorNode} */ (/** @type {unknown} */ (null));
+  let reverb = /** @type {ConvolverNode} */ (/** @type {unknown} */ (null));
+  let wet = /** @type {GainNode} */ (/** @type {unknown} */ (null));
 
   // One burst of white noise as long as the longest splash, built on the first
   // splash and shared by every one after it (Polish 3): each splash plays the start
   // of it and stops at its own length, so no splash allocates a buffer.
-  let splashBuffer = null;
+  let splashBuffer = /** @type {AudioBuffer | null} */ (null);
   function splashNoise(ac) {
     if (splashBuffer) return splashBuffer;
     let longest = 0;
     for (const k of Object.keys(WATER_SPLASHES)) longest = Math.max(longest, WATER_SPLASHES[k].dur);
     const size = Math.ceil(ac.sampleRate * longest);
-    splashBuffer = ac.createBuffer(1, size, ac.sampleRate);
+    splashBuffer = /** @type {AudioBuffer} */ (ac.createBuffer(1, size, ac.sampleRate));
     const data = splashBuffer.getChannelData(0);
     for (let i = 0; i < size; i++) data[i] = Math.random() * 2 - 1;
     return splashBuffer;
@@ -140,7 +140,7 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
 
   // `attack` (seconds) ramps the gain up from silence instead of starting at
   // full gain; 0 (every caller but the cave drips) is the old hard start.
-  function tone(freq, dur, { type = 'sine', gain = 0.12, slideTo = null, delay = 0, attack = 0 } = /** @type {{ type?: string, gain?: number, slideTo?: number | null, delay?: number, attack?: number }} */ ({})) {
+  function tone(freq, dur, { type = 'sine', gain = 0.12, slideTo = null, delay = 0, attack = 0 } = /** @type {{ type?: OscillatorType, gain?: number, slideTo?: number | null, delay?: number, attack?: number }} */ ({})) {
     if (muted) return;
     const ac = ensure();
     const osc = ac.createOscillator();
@@ -226,7 +226,7 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
       bp.connect(bg).connect(mix);
       return bp;
     });
-    /** @type {[string, number, number][]} */ ([['sawtooth', 1, 1], ['sawtooth', 2, 0.3], ['sine', 3, 0.12]]).forEach(([type, mul, lvl]) => {
+    /** @type {[OscillatorType, number, number][]} */ ([['sawtooth', 1, 1], ['sawtooth', 2, 0.3], ['sine', 3, 0.12]]).forEach(([type, mul, lvl]) => {
       const o = ac.createOscillator();
       o.type = type;
       o.frequency.setValueAtTime(a * mul, t0);
@@ -387,7 +387,7 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
   // Occasional gull cries: two descending sawtooth "calls" 0.3s apart, on a
   // randomized 6–14s cadence. Seaside only.
   function gullLayer() {
-    let id = null;
+    let id = /** @type {number | null} */ (null);
     const schedule = () => {
       const wait = 6000 + Math.random() * 8000;
       id = setTimeout(() => {
@@ -399,7 +399,7 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
       }, wait);
     };
     schedule();
-    return { stop: () => clearTimeout(id) };
+    return { stop: () => clearTimeout(/** @type {number} */ (id)) };
   }
 
   // Water slapping against pilings — the Docks' base layer (Task 4.0). Same
@@ -458,7 +458,7 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
   const DRIP_ATTACK = 0.008; // seconds: a soft start, never a click
   function dripLayer() {
     let cave = 0;
-    let id = null;
+    let id = /** @type {number | null} */ (null);
     let stopped = false;
     const schedule = () => {
       id = setTimeout(() => {
@@ -469,7 +469,7 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
     };
     schedule();
     return {
-      stop: () => { stopped = true; clearTimeout(id); },
+      stop: () => { stopped = true; clearTimeout(/** @type {number} */ (id)); },
       mix: (m) => { cave = Math.min(1, Math.max(0, m.cave ?? 0)); },
     };
   }
@@ -483,7 +483,7 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
   // unbearable on a long walk. Same self-rescheduling setTimeout shape as
   // gullLayer, so the cadence never locks into a metronome.
   function hornLayer() {
-    let id = null;
+    let id = /** @type {number | null} */ (null);
     const schedule = () => {
       const wait = 24000 + Math.random() * 28000;
       id = setTimeout(() => {
@@ -495,7 +495,7 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
       }, wait);
     };
     schedule();
-    return { stop: () => clearTimeout(id) };
+    return { stop: () => clearTimeout(/** @type {number} */ (id)) };
   }
 
   // Fireplace crackle — the den's only ambience (Task 7.2): looped noise
@@ -986,7 +986,7 @@ export function createAudio({ contextFactory = () => new (window.AudioContext ||
     startAmbient(areaKey, { dusk = false, rain = false } = /** @type {import('./types/net.js').AmbientOptions} */ ({})) {
       api.stopAmbient();
       if (muted) return;
-      const layers = [];
+      const layers = /** @type {import('./types/net.js').AmbientLayer[]} */ ([]);
       if (isIndoor(areaKey)) {
         // Indoor (the den, the Old House; indoor.js): just the fireplace,
         // never crickets. Dusk doesn't apply to the den (it never surfaces the

@@ -252,8 +252,8 @@ export function createIntruders(scene, areaId, {
   // notices a cat on its own level (R10).
   const G = ground && !ground.flat ? ground : null;
   const tilt = { pitch: 0, roll: 0 }; // place()'s lean scratch (R7)
-  let cur = null;     // this visit's cat, or null
-  let done = null;    // a visit that walked off its route: not built again
+  let cur = /** @type {import('./types/intruders.js').IntruderVisit} */ (/** @type {unknown} */ (null)); // this visit's cat, or null
+  let done = /** @type {number | null} */ (null);    // a visit that walked off its route: not built again
   let animT = 0;
   const puffs = [];
   // One empty group for the whole walk, standing where the visible intruder
@@ -279,7 +279,7 @@ export function createIntruders(scene, areaId, {
     group.scale.multiplyScalar(INTRUDER_SCALE);
     group.userData.intruder = true;
     const isHostileHere = hostile(at.clan) === true;
-    let tag = null;
+    let tag = /** @type {THREE.Sprite | null} */ (null);
     if (showNames) {
       tag = makeNameTag(member.name, { cross: isHostileHere, ...tagOptsFor(member) });
       if (tag) {
@@ -325,7 +325,7 @@ export function createIntruders(scene, areaId, {
 
   function end() {
     removeMesh();
-    cur = null;
+    cur = /** @type {import('./types/intruders.js').IntruderVisit} */ (/** @type {unknown} */ (null));
     syncAnchor();
   }
 
@@ -442,7 +442,7 @@ export function createIntruders(scene, areaId, {
         speed = CATCH_UP_SPEED;
         if (cur.s >= clockS) cur.state = 'walking';
       } else if (cur.state === 'fleeing') {
-        const r = cur.run;
+        const r = /** @type {NonNullable<import('./types/intruders.js').IntruderVisit['run']>} */ (cur.run);
         r.el += step;
         const u = r.dur > 0 ? Math.min(1, r.el / r.dur) : 1;
         cur.s = r.from + (r.to - r.from) * smooth(u);

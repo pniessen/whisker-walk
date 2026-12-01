@@ -113,7 +113,7 @@ function ahead(p, v) {
  */
 export function start(ctx) {
   const state = {
-    pads: 0, ready: false, couch: false, joined: false, following: [false, false], seats: [null, null], owner: 0, second: null, yaw: 0, level: 0, apart: 0, leash: 0, tight: false,
+    pads: 0, ready: false, couch: false, joined: false, following: [false, false], seats: /** @type {({ index: number, lost: boolean } | null)[]} */ ([null, null]), owner: 0, second: /** @type {{ key: string, name: string } | null} */ (null), yaw: 0, level: 0, apart: 0, leash: 0, tight: false,
   };
   const hub = createPadHub();
   const heading = createHeading();
@@ -126,7 +126,7 @@ export function start(ctx) {
   const trotting = [false, false]; // this chunk set that cat's move (so only this chunk clears it)
   const proj = new THREE.Vector3();
   let band = [0, 0]; // seconds each cat has been held by the band or the stop
-  const ext = [null, null]; // a line another part of the game put in a prompt slot (handle.prompt)
+  const ext = /** @type {(string | null)[]} */ ([null, null]); // a line another part of the game put in a prompt slot (handle.prompt)
   let hopHint = [0, 0]; // seconds the hop hint stays up after a cat stopped
   const toasts = createToastQueue({
     life: (t) => tvToastTiming.life(t),
@@ -140,23 +140,23 @@ export function start(ctx) {
   const fights = createFights({ ctx }); // one fight at a time; the challenger's pad drives (src/coop/fights.js)
   let fightSaid = false; // the line for the fight on screen was said
   const groom = createGroom(), tagGame = createTag();
-  let seat = null; // cat two's way onto the place's own rides (src/coop/seats.js, lazy per place): { promptAt, interact, carry, release } or null
+  let seat = /** @type {Awaited<ReturnType<typeof import('./seats.js').loadSeat>> | null} */ (null); // cat two's way onto the place's own rides (src/coop/seats.js, lazy per place): { promptAt, interact, carry, release } or null
   let areaOffer = false; // that seat's offer (hop in Dot, ride a seal) is on cat two's button now: its Square press goes to it
   let carried = false; // an area (a seal, Dot's passenger seat) carries cat two this frame: its stick does not walk it
   const rides = createRides(); // cat two on the rides of the Fairground (src/coop/rides.js)
   const air = [false, false]; // each cat was in the air last frame (a landing beside the friend is a tag)
 
-  let cur = null; // the session this chunk is working in
-  let mover = null; // { player, body }
-  let markers = null;
-  let tag = null; // the name tag this chunk gave cat one (null: it had its own)
-  let pick = null;
-  let finds = null; // cat two's finds (src/coop/finds.js), while it is in the walk
-  let offBus = null;
+  let cur = /** @type {import('../types/coop.js').CoopSession | null} */ (null); // the session this chunk is working in
+  let mover = /** @type {ReturnType<typeof createMover> | null} */ (null); // { player, body }
+  let markers = /** @type {ReturnType<typeof createMarkers> | null} */ (null);
+  let tag = /** @type {ReturnType<typeof makeNameTag> | null} */ (null); // the name tag this chunk gave cat one (null: it had its own)
+  let pick = /** @type {ReturnType<typeof pickSecond> | null} */ (null);
+  let finds = /** @type {ReturnType<typeof createFinds> | null} */ (null); // cat two's finds (src/coop/finds.js), while it is in the walk
+  let offBus = /** @type {(() => void) | null} */ (null);
   const tally = [0, 0]; // finds this walk by cat one and cat two: said at the walk's end, never saved
   let tallyNames = ['', ''];
   let tallyLeft = 0;
-  const own = [null, null]; // a line this chunk puts in a prompt slot (what cat two's X would do)
+  const own = /** @type {(string | null)[]} */ ([null, null]); // a line this chunk puts in a prompt slot (what cat two's X would do)
   let clock = 0;
   let idle = 0; // seconds cat two has stood still
   let hopAt = -Infinity;
@@ -279,7 +279,7 @@ export function start(ctx) {
   }
 
   function join() {
-    const s = cur;
+    const s = /** @type {NonNullable<typeof cur>} */ (cur);
     const st = ctx.getState?.();
     pick = pickSecond(st, ctx.catalog, settings.outfit);
     const entry = s.remotes.upsert(profileOf(pick));
@@ -346,7 +346,7 @@ export function start(ctx) {
     else if (ev.type === 'turn') {
       if (state.joined && engaged && !fights.on) {
         const z = zoomFor(splitCtl.ctl, ev, mover?.player.cameraZoomStep ?? 1, maxZoomStep(cur?.areaId));
-        if (z !== null) mover.player.setCameraZoom(z); // split: L1 / R1 on pad two zoom cat two's own camera (pad one's reach the walk's pad code whole)
+        if (z !== null) /** @type {NonNullable<typeof mover>} */ (mover).player.setCameraZoom(z); // split: L1 / R1 on pad two zoom cat two's own camera (pad one's reach the walk's pad code whole)
         else if (turnsHeading(splitCtl.ctl)) turn(ev.dir);
       }
     }
@@ -360,7 +360,7 @@ export function start(ctx) {
   function interact() {
     if (!finds || !cur) return;
     if (areaOffer && seat) { seat.interact(); return; } // the seat's own offer (a seal, Dot's seat): it hears the press
-    const r = finds.interact(cur, mover, mover.body);
+    const r = finds.interact(cur, mover, /** @type {NonNullable<typeof mover>} */ (mover).body);
     if (r?.kind === 'sniff') ctx.toast?.(phrase(r.found ? 'coop.sniffed' : 'coop.nosniff'));
   }
 
@@ -369,7 +369,7 @@ export function start(ctx) {
     if (clock < hopAt || !mover || carried) return; // (carried: a seal or Dot's seat has it; the area's own press sets it down)
     if (mover.player.canFloat) return; // under the sea A is the kick (setKick), as for cat one: no pounce hop there
     hopAt = clock + HOP_COOLDOWN;
-    mover.player.pounce(pounceArc(ctx.getState?.() ?? {}, { reducedMotion: !!cur.reducedMotion }));
+    mover.player.pounce(/** @type {Parameters<typeof mover.player.pounce>[0]} */ (pounceArc(ctx.getState?.() ?? {}, { reducedMotion: !!/** @type {NonNullable<typeof cur>} */ (cur).reducedMotion })));
     hopT = 0.35;
   }
 
@@ -381,7 +381,7 @@ export function start(ctx) {
     const friend = slot === 0 ? mover.body : s.cat;
     if (slot === 1 && (rides.busy || carried)) return; // on a ride she stays on it
     if (s.traversal?.busy) return; // a crossing or a leap is cat one alone: a hop would land on the plank or in the yard under it
-    let spot = null;
+    let spot = /** @type {{ x: number, z: number } | null} */ (null);
     for (const radius of [1.3, 2.2, 3.2, 4.4]) {
       for (let i = 0; i < 8 && !spot; i++) {
         const a = heading.target + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 4) + Math.PI; // behind the friend first, then round
@@ -402,13 +402,13 @@ export function start(ctx) {
   /** Trot cat `slot` toward its friend, or give its stick back. */
   const stuck = [{ t: 0, x: 0, z: 0 }, { t: 0, x: 0, z: 0 }]; // a trotting cat that gets nowhere (a cave's wall, a cliff) hops to its friend instead of staying outside
   function trot(slot, on, from, to, stick, dt = 0) {
-    const pl = slot === 0 ? ctx.player : mover.player;
+    const pl = slot === 0 ? ctx.player : /** @type {NonNullable<typeof mover>} */ (mover).player;
     if (on) {
       const k = stuck[slot];
       if (!trotting[slot] || Math.hypot(from.x - k.x, from.z - k.z) > 0.4) { k.x = from.x; k.z = from.z; k.t = 0; }
       else if ((k.t += dt) > 1.5) {
         k.t = 0; pl.setTouchMove(null); trotting[slot] = false;
-        const g = cur.ground;
+        const g = /** @type {NonNullable<typeof cur>} */ (cur).ground;
         if (slot === 0 && !g.flat && g.y(to.x, to.z) < g.y(from.x, from.z) - 0.5) follows[0].reset(); // cat one is never called down off a roof or a ledge by its idle trot: only a press of its own hop does that
         else hopFriend(slot);
         return;
@@ -447,13 +447,13 @@ export function start(ctx) {
   }
 
   // The Ready card's own line about two players, put into the card each frame it is missing (the card is rewritten now and then).
-  let readyEl = null, readyHost = null;
+  let readyEl = /** @type {HTMLElement | null} */ (null), readyHost = null;
   function readyLine(show) {
     const host = show ? (ctx.readyHost ? ctx.readyHost() : doc?.querySelector?.('.pause-card .screen-body')) : null;
     if (!host) { readyEl?.remove?.(); readyEl = null; readyHost = null; return; }
     if (!readyEl || readyEl.isConnected === false || readyHost !== host) {
       readyEl?.remove?.();
-      readyEl = doc.createElement('p');
+      readyEl = /** @type {HTMLElement} */ (doc.createElement('p'));
       readyEl.className = 'coop-ready';
       readyEl.setAttribute('role', 'status');
       host.appendChild(readyEl);
@@ -522,7 +522,7 @@ export function start(ctx) {
     if (engaged) menuOwner = 0;
     const fightOn = state.joined && fights.on; // a fight sheet is up: the challenger's pad plays it, the other cat sits
     const playing = engaged && !s.cameraMode && !fightOn;
-    const { events, two: pad2, pressed } = hub.step(pads, { joinOpen: (engaged || ready) && !state.joined && !!hub.seats()[0] && !hub.seats()[0].lost, engaged: playing, dt });
+    const { events, two: pad2, pressed } = hub.step(pads, { joinOpen: (engaged || ready) && !state.joined && !!hub.seats()[0] && !hub.seats()[0]?.lost, engaged: playing, dt });
     // Safe menus (the Ready card, the pause card, the map) answer to whichever pad was used last; every other screen (home, dressing room, shops, a place with a price) is pad one's, so the two cannot fight over a purchase.
     if (!engaged && kind !== 'unknown') {
       const seated = hub.seats();
@@ -607,7 +607,7 @@ export function start(ctx) {
   function verbs(s, dt) {
     const names = [nameOne(), nameTwo()];
     tagGame.tick(dt);
-    const hopping = [ctx.player.hopY > 0.01, mover.player.hopY > 0.01];
+    const hopping = [ctx.player.hopY > 0.01, /** @type {NonNullable<typeof mover>} */ (mover).player.hopY > 0.01];
     for (let i = 0; i < 2; i++) {
       if (air[i] && !hopping[i]) { // landed: beside the friend is a tag
         const r = tagGame.land(i, state.apart);
@@ -626,7 +626,7 @@ export function start(ctx) {
       idle = GROOM_AT + 0.2;
       s.idleTime = GROOM_AT + 0.2;
     }
-    const g = groom.step(dt, { apart: state.apart, moving: ctx.player.inputActive || mover.player.inputActive || hopping[0] || hopping[1] });
+    const g = groom.step(dt, { apart: state.apart, moving: ctx.player.inputActive || /** @type {NonNullable<typeof mover>} */ (mover).player.inputActive || hopping[0] || hopping[1] });
     if (g.done) {
       const line = phrase('coop.groomed', names[0], names[1]);
       ctx.log?.awardOnce('groom', 'groom-couch', line);
@@ -743,14 +743,14 @@ export function start(ctx) {
       : speed > 0.3 ? (mover.player.stalking ? 'stalk' : 'follow')
         : idle > NAP_AT ? 'nap' : idle > SIT_AT ? 'requestPet' : idle > GROOM_AT ? 'groom' : 'follow';
     if (fightTwo) { // the fight's pose, lift and pace, on cat two's picture
-      const st = fights.stage;
-      msg.pose = WIRE_POSE[st?.fightPose] ?? (st?.fightPose || 'follow'); msg.h = st?.fightLift ?? 0; msg.speed = st?.fightGait ?? 0;
+      const st = /** @type {{ fightPose?: string, fightLift?: number, fightGait?: number } | null} */ (fights.stage);
+      msg.pose = WIRE_POSE[/** @type {keyof typeof WIRE_POSE} */ (st?.fightPose)] ?? (st?.fightPose || 'follow'); msg.h = st?.fightLift ?? 0; msg.speed = st?.fightGait ?? 0;
     }
     s.remotes.applyState(msg, nowSec());
 
     // The marks under the two cats.
-    markers.place(0, cat.position.x, s.ground.y(cat.position.x, cat.position.z) + ctx.player.perchY + ctx.player.floatY, cat.position.z);
-    markers.place(1, body.position.x, gy + mover.player.perchY + mover.player.floatY, body.position.z);
+    /** @type {NonNullable<typeof markers>} */ (markers).place(0, cat.position.x, s.ground.y(cat.position.x, cat.position.z) + ctx.player.perchY + ctx.player.floatY, cat.position.z);
+    /** @type {NonNullable<typeof markers>} */ (markers).place(1, body.position.x, gy + mover.player.perchY + mover.player.floatY, body.position.z);
 
     // The shared camera: on the middle of the two, widened until both fit.
     one.set(cat.position.x, cat.position.y, cat.position.z);

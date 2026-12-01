@@ -355,26 +355,26 @@ export function createClanFight({
   backOffFor = null,
 }) {
   let mode = 'idle'; // 'idle' | 'challenge' | 'walkover' | 'fight'
-  let sess = null;
-  let visit = null;
-  let foe = null;      // { name, clan } of this fight's intruder
-  let fight = null;
-  let spot = null;     // my cat's spot for the rounds
-  let foeAt = null;    // where the intruder is held
+  let sess = /** @type {import('../types/clanfight.js').FightSession | null} */ (null);
+  let visit = /** @type {string | null} */ (null);
+  let foe = /** @type {{ name: string, clan: string } | null} */ (null);      // { name, clan } of this fight's intruder
+  let fight = /** @type {typeof fight} */ (/** @type {unknown} */ (null)); // null while no fight runs: every reader is gated on `mode`
+  let spot = /** @type {{ x: number, z: number }} */ (/** @type {unknown} */ (null));     // my cat's spot for the rounds
+  let foeAt = /** @type {{ x: number, z: number }} */ (/** @type {unknown} */ (null));    // where the intruder is held
   let walkT = 0;
   let arrived = false;
-  let act = null;      // the beat being played: { kind, t, ... }
-  let line = null;
-  let sheetKey = null;
-  let sentVisit = null; // the visit whose 'intruder-fight' I sent and not yet closed
-  let camSubject = null; // the fight camera's subject (cameraSubject below)
-  let owned = [];       // this fight's owned specials (ownedSpecials)
-  let castId = null;    // this fight's intruder's cast id
-  let dims = null;      // with actions: { me, it } fight dims, measured at startFight
-  let lastRound = null;    // the latest 'round' event: the deciding one at 'over'
-  let lastWonRound = null; // the latest round I won (R11)
+  let act = /** @type {import('../types/clanfight.js').FightBeat | null} */ (null);      // the beat being played: { kind, t, ... }
+  let line = /** @type {string | null} */ (null);
+  let sheetKey = /** @type {string | null} */ (null);
+  let sentVisit = /** @type {string | null} */ (null); // the visit whose 'intruder-fight' I sent and not yet closed
+  let camSubject = /** @type {ReturnType<typeof walkoverSubject> | null} */ (null); // the fight camera's subject (cameraSubject below)
+  let owned = /** @type {ReturnType<typeof ownedSpecials>} */ ([]);       // this fight's owned specials (ownedSpecials)
+  let castId = /** @type {string | null} */ (null);    // this fight's intruder's cast id
+  let dims = /** @type {{ me: ReturnType<typeof cleanDims>, it: ReturnType<typeof cleanDims> }} */ (/** @type {unknown} */ (null)); // null unless `actions`: every reader is an actions branch      // with actions: { me, it } fight dims, measured at startFight
+  let lastRound = /** @type {import('../types/clanfight.js').FightRound | null} */ (null);    // the latest 'round' event: the deciding one at 'over'
+  let lastWonRound = /** @type {import('../types/clanfight.js').FightRound | null} */ (null); // the latest round I won (R11)
   let myYaw = 0;           // with actions: both cats face along the anchor line
-  let faceFar = null;      // ...the intruder toward this point (FACE_FAR)
+  let faceFar = /** @type {{ x: number, z: number } | null} */ (null);      // ...the intruder toward this point (FACE_FAR)
   let askT = 0;            // s the pill has been up (challengeWait)
   const FIGHT_EVENT = eventTypes?.fight ?? 'intruder-fight';
   const DONE_EVENT = eventTypes?.done ?? 'intruder-done';
@@ -457,10 +457,10 @@ export function createClanFight({
       sess.fightRoll = 0;
       sess.fightGait = 0;
     }
-    fight = null;
+    fight = /** @type {typeof fight} */ (/** @type {unknown} */ (null));
     owned = [];
     castId = null;
-    dims = null;
+    dims = /** @type {typeof dims} */ (/** @type {unknown} */ (null));
     lastRound = null;
     lastWonRound = null;
     faceFar = null;
@@ -499,7 +499,7 @@ export function createClanFight({
       specials: owned.map((m) => ({ id: m.id, answers: m.answers })),
       ...(actions ? { actionTime: (e) => actionTime(e, reducedMotion), beatTime: BEAT_TIME } : {}),
     });
-    dims = actions ? { me: cleanDims(measureCat(s.cat)), it: cleanDims(intruders.measure?.(visit)) } : null;
+    dims = actions ? { me: cleanDims(measureCat(s.cat)), it: cleanDims(intruders.measure?.(visit)) } : /** @type {typeof dims} */ (/** @type {unknown} */ (null));
     lastRound = null;
     lastWonRound = null;
     s.fight = fight;
@@ -649,7 +649,7 @@ export function createClanFight({
 
   function finish(won) {
     const v = visit;
-    const { name, clan } = foe;
+    const { name, clan } = /** @type {{ name: string, clan: string }} */ (foe);
     const site = siteOf(won);
     // The border patrol's words (borderfight.js), worked out before either
     // branch so each branch calls only what it always has; null at home.
@@ -712,7 +712,7 @@ export function createClanFight({
     } else if (ph === 'clue') {
       itPose = CLUES[fight.move].pose;
       if (fight.move === 'charge') {
-        const k = smooth(clamp01(act.t / BACKUP_TIME)) * BACKUP_EASE;
+        const k = smooth(clamp01(/** @type {NonNullable<typeof act>} */ (act).t / BACKUP_TIME)) * BACKUP_EASE;
         it = { x: foeAt.x - nx * k, z: foeAt.z - nz * k };
       }
     } else if (act?.kind === 'round') {
@@ -809,7 +809,7 @@ export function createClanFight({
   const mePl = { x: 0, z: 0, y: 0, pitch: 0, roll: 0 };
   const itPl = { x: 0, z: 0, y: 0, pitch: 0, roll: 0 };
   // The intruder's staging, handed to intruders.stage every frame: one object.
-  const itStage = { pose: 'cross', x: 0, z: 0, y: 0, face: null, pitch: 0, roll: 0 };
+  const itStage = { pose: 'cross', x: 0, z: 0, y: 0, face: /** @type {{ x: number, z: number } | null} */ (null), pitch: 0, roll: 0 };
 
   function still(f, pose, along = 0) {
     f.along = along; f.side = 0; f.lift = 0; f.pitch = 0; f.roll = 0;
@@ -848,7 +848,7 @@ export function createClanFight({
     const ph = fight.phase;
     let mine = still(fm, 'cross');
     let its = still(fi, 'cross');
-    let r = null;
+    let r = /** @type {import('../types/clanfight.js').RoundBeat | null} */ (null);
     let u = 0;
     cues.slash = 0;
     cues.dust = 0;
@@ -866,7 +866,7 @@ export function createClanFight({
       const t = act?.kind === 'clue' ? act.t : 0;
       still(fi, CLUES[fight.move].pose, fight.move === 'charge' ? -smooth(clamp01(t / BACKUP_TIME)) * BACKUP_EASE : 0);
     } else if (ph === 'tumble' && act?.kind === 'round') {
-      r = act;
+      r = /** @type {import('../types/clanfight.js').RoundBeat} */ (act);
       if (r.t < preludeTime) {
         // Today's answer poses (and its move landing), home again at the end.
         const k = clamp01(r.t / preludeTime);
@@ -1008,7 +1008,7 @@ export function createClanFight({
     // fighting that visit gets nothing.
     chasedOffTogether(v, petName) {
       if ((mode !== 'walkover' && mode !== 'fight') || visit !== v) return false;
-      const { name } = foe;
+      const { name } = /** @type {{ name: string }} */ (foe);
       log.awardOnce('intruder', `intruder-${v}`, phrase('fight.homeAward', name));
       // R11: the intruder is scarred where the last round I won hit it, else
       // by a roll's site (its side or hindquarters, by its id).

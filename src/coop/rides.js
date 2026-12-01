@@ -35,7 +35,7 @@ export function createRides() {
     /** Up on a ride, its deck or the hop down: the stick is not walking her. */
     get busy() { return !!seat || !!perch || hop.on; },
     /** The seat cat one's jump keeps clear (and the wheel's lookout, a seat like any other). */
-    attach(s, c = null) { credit = c; s.fair?.friendSeat?.(() => seat); },
+    attach(s, /** @type {{ ride: (id: string) => void, lap: () => void } | null} */ c = null) { credit = c; s.fair?.friendSeat?.(() => seat); },
     detach(s) { s?.fair?.friendSeat?.(null); seat = null; perch = null; last = null; hop.on = false; wob = 0; credit = null; rode = null; swung = false; },
 
     /** The picture of cat two after the remote cats are drawn: ears back where the ride is fast, the sway after a teacup. Visual only. */

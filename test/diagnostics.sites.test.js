@@ -82,6 +82,6 @@ describe('wiring that needs a browser to exercise', () => {
   it('registering the service worker and creating the renderer note their failures', () => {
     const main = read('../src/main.js');
     expect(main).toContain(".catch((err) => note('sw', err))");
-    expect(main).toMatch(/catch \(err\) \{\n  renderer = null;\n  note\('gl', err\);/);
+    expect(main).toMatch(/catch \(err\) \{\n  note\('gl', err\);/); // renderer stays null: the declaration starts null and the failed constructor never assigns it
   });
 });

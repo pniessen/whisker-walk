@@ -2,6 +2,7 @@
 // for the chunk (src/coop/*, loaded only when couch play is on). No imports, and
 // nothing here may import src/coop/ (scripts/buildjson.mjs fails the build).
 // Off: `poll` stays null, so the frame loop's extra line does nothing.
-export const coop = { two: false, poll: null, pad: null, frame: null, late: null }; // poll(dt): the chunk's per-frame work; pad: cat one's pad (null = as today); frame/late: after player.update / the walk's interactions
+/** @typedef {((dt: number) => void) | null} Tick */
+export const coop = { two: false, poll: /** @type {Tick} */ (null), pad: /** @type {{ buttons?: unknown[] } | null} */ (null), frame: /** @type {Tick} */ (null), late: /** @type {Tick} */ (null) }; // poll(dt): its per-frame work; pad: cat one's pad (null: as today); frame/late: after player.update / the interactions
 export const coopWanted = (search) => /[?&]coop=1\b/.test(search);
 export const coopMode = (search, on) => !/[?&]coop=0\b/.test(search) && (coopWanted(search) || on === true); // ?coop=0/1 beat the Settings switch

@@ -13,6 +13,7 @@
     ],
     "skipLibCheck": true,
     "strict": false,
+    "strictNullChecks": true,
     "types": [],
     "alwaysStrict": true,
     "strictBindCallApply": true,

@@ -89,8 +89,8 @@ export function createQualityAdapter({
   storage,
   devicePixelRatio = () => window.devicePixelRatio,
   wallClock = () => Date.now(),
-  forcedRung = null,
-  device: deviceAtBoot = null,
+  forcedRung = /** @type {number | null} */ (null),
+  device: deviceAtBoot = /** @type {ReturnType<typeof sanitizeProfile>} */ (null),
 }) {
   // Two governors, one in use: the ordinary one, and the one for a display
   // the app says is held at 30 (Low Power Mode). See ADAPT_CAPPED.

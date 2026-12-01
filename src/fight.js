@@ -33,7 +33,7 @@ export function edgeFor(special) {
 }
 
 export function createFight({
-  rng, edge = null, reducedMotion = false, specials = [], actionTime = /** @type {((ev: object) => number) | null} */ (null), beatTime = TIMING.beat,
+  rng, edge = null, reducedMotion = false, specials = /** @type {{ id: string, answers: string }[]} */ ([]), actionTime = /** @type {((ev: object) => number) | null} */ (null), beatTime = TIMING.beat,
 }) {
   let clock = 0;
   let secondLookUsed = false;
