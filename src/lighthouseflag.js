@@ -6,7 +6,7 @@
 // address ends in ?lighthouse=1, or a test calling setLighthouse(true)), Explore still starts a solo walk
 // there in either edition, never in a room, as the owner and the picture pages use it. Read at call time,
 // never at import time, like roofsflag.js and marketflag.js.
-let forced = null;
+/** @type {boolean | null} */ let forced = null;
 
 export function lighthouseOn() {
   if (forced !== null) return forced;

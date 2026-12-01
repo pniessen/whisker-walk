@@ -37,7 +37,7 @@ export function placeCardFor(worldModel, areaId, points) {
   if (!r) return null;
   const walkable = r.status === 'built' && !r.locked;
   const open = !r.owned && !r.locked;
-  let action = null;
+  /** @type {"go" | "open" | null} */ let action = null;
   if (walkable && (r.owned || r.selected || (open && r.price === 0))) action = 'go';
   else if (r.canOpen) action = 'open';
   const label = action === 'go' ? 'Go here' : action === 'open' ? `Open for ${r.price} 🐾` : null;

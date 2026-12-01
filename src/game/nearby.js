@@ -130,7 +130,7 @@ export function createNearby({
   let optedThisSession = false;
   let found = [];             // the sanitized list, as last reported
   let browsingNow = false;    // what the shell was last told
-  let advertisedAs = null;    // 'CODE|Name' the shell was last told, or null
+  /** @type {string | null} */ let advertisedAs = null;    // 'CODE|Name' the shell was last told, or null
   const dismissed = new Set();
   const handlers = [];
 

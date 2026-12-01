@@ -22,7 +22,7 @@ const _d = new THREE.Color();
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 // A soft round dot (a 32 x 32 data texture, no canvas) so the mist is round and not square.
-let _dot = null;
+/** @type {THREE.DataTexture | null} */ let _dot = null;
 export function dotTexture() {
   if (_dot) return _dot;
   const n = 32;

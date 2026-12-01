@@ -198,7 +198,7 @@ export function createFairVisitors(area, { count = VISITOR.MAX, seed = 'fair-vis
   // Each watch spot's way off the loop: the nearest place on the loop from
   // which a straight walk to the spot is clear all the way.
   const spots = (A.visitorWatch ?? []).map((spot, id) => {
-    let best = null;
+    /** @type {{ s: number; d: number; x: number; z: number; } | null} */ let best = null;
     for (let s = 0; s < loop.length; s += 0.5) {
       loop.at(s, P);
       const d = Math.hypot(P.x - spot.x, P.z - spot.z);

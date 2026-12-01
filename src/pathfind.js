@@ -38,7 +38,7 @@ export function findPath(walkable, bounds, from, to, { cell = 1, canStep = null,
     const ci = Math.round((x - bounds.minX) / cell);
     const cj = Math.round((z - bounds.minZ) / cell);
     for (let r = 0; r <= 8; r++) {
-      let best = null;
+      /** @type {number[] | null} */ let best = null;
       let bestD = Infinity;
       for (let dj = -r; dj <= r; dj++) {
         for (let di = -r; di <= r; di++) {

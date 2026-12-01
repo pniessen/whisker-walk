@@ -44,7 +44,7 @@ export function createTutorial({ step = STEP.walk, did = {} } = /** @type {any} 
   let away = 0;        // step 4: seconds spent far from the guide
   let other = false;   // step 2: said hello to a different cat first
   let grow = false;    // the ring is drawn bigger
-  let thumb = null;    // 'slide' | 'tap': the thumb picture on the ring
+  /** @type {"slide" | "tap" | null} */ let thumb = null;    // 'slide' | 'tap': the thumb picture on the ring
   let more = false;    // step 1: the second line is showing
   let canFeed = true;
   let hasTreasure = true;

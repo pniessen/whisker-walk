@@ -225,7 +225,7 @@ function strata(geo, worldX, salt) {
     // Pushes, by original position (so coincident copies agree); the deeper
     // of the two at a corner sets the occlusion.
     let push = 0;
-    let lipKey = null;
+    /** @type {number | null} */ let lipKey = null;
     if (lz > max.z - eps) {
       const p = gully(x, salt);
       pos.setZ(i, lz - p);

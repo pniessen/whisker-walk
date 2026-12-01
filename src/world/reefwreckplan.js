@@ -34,7 +34,7 @@ export const deckPlane = (v) => WRECK.rise * (3 - v);
 export const CABIN = Object.freeze({ u0: -8, u1: -3.2, v0: -3, v1: 3 });
 export const cabinInside = (x, z) => { const u = wreckU(x); const v = wreckV(z); return u >= CABIN.u0 && u <= CABIN.u1 && v >= CABIN.v0 && v <= CABIN.v1; };
 // The ceiling's height over the seabed's zero: one flat roof, at least 3.3 m over the highest sand beneath it (she floats 2.2 m at most).
-let roof = null;
+/** @type {number | null} */ let roof = null;
 export function cabinCeilY() {
   if (roof === null) {
     let hi = 0;

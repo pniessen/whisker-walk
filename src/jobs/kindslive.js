@@ -306,7 +306,7 @@ const repeat = {
     const r = h.r, order = h.step.order;
     const light = (p) => { k.sparkle.show('rep', atGround(k, r.points[p])); if (!k.reduced) k.sparkle.pulse('rep', 1); k.cues.play('chime', r.points[p], { loop: false }); };
     const dim = () => k.sparkle.hide('rep');
-    let pressed = null;
+    /** @type {number | null} */ let pressed = null;
     const playing = r.phase === 'play'; // a press is read as made while the pattern was up, even when it ends that phase
     if (r.phase === 'show') {
       // each target lights in turn (steady under reduced motion), then a pause

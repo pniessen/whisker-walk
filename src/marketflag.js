@@ -9,7 +9,7 @@
 // Legacy, as the owner and the picture pages use it.
 //
 // Read at call time, never at import time, like roofsflag.js and grow.js.
-let forced = null;
+/** @type {boolean | null} */ let forced = null;
 
 export function marketOn() {
   if (forced !== null) return forced;

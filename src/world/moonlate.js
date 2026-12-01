@@ -150,7 +150,7 @@ export const IDLE_LOOK = 0.5; // s: the idle ring looks at the goal and what cha
 export function createIdle({ base, launch, star, job, rover, jump, deep, progression, finale }) {
   // what moved her on since the last look (a mark that changes), the schedule's state, and the half-second the goal is looked at
   let idle = idleStart();
-  let idleMark = null;
+  /** @type {string | null} */ let idleMark = null;
   let idleAcc = 0;
   return function idleStep(dt, catPos, session) {
     idleAcc += dt;
