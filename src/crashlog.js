@@ -131,7 +131,7 @@ export function loadRecords(storage) {
 export function saveRecord(storage, rec) {
   try {
     const list = loadRecords(storage);
-    const at = list.findIndex((r) => r.id === rec.id);
+    const at = list.findIndex((r) => /** @type {{ id?: unknown }} */ (r).id === rec.id);
     if (at >= 0) list.splice(at, 1);
     list.push(rec);
     if (list.length > CRASH_CAPACITY) list.splice(0, list.length - CRASH_CAPACITY);

@@ -195,7 +195,7 @@ export function buildFindDisplay(item) {
   const make = !rec ? null
     : Object.hasOwn(DISPLAY_BY_ID, rec.id) ? DISPLAY_BY_ID[rec.id]
       : Object.hasOwn(DISPLAY_BY_SLOT, rec.slot) ? DISPLAY_BY_SLOT[rec.slot] : null;
-  const obj = make ? make(rec.id) : null;
+  const obj = make ? make(/** @type {NonNullable<typeof rec>} */ (rec).id) : null;
   return noShadow(obj ? seatDisplay(obj) : buildPouch());
 }
 

@@ -204,7 +204,7 @@ export function drawStalactites() {
     mesh.setColorAt(i, _c);
   });
   mesh.instanceMatrix.needsUpdate = true;
-  mesh.instanceColor.needsUpdate = true;
+  /** @type {THREE.InstancedBufferAttribute} */ (mesh.instanceColor).needsUpdate = true;
   mesh.castShadow = false;
   mesh.receiveShadow = false;
   mesh.frustumCulled = false;
