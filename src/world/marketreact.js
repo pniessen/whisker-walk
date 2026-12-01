@@ -25,7 +25,7 @@ export const STALL_HUES = Object.freeze({
 });
 const SHOPS = STALLS.filter((s) => s.w > 0 && STALL_HUES[s.id] !== undefined);
 
-export function createReact(puddles = []) {
+export function createReact(puddles = /** @type {readonly (readonly number[])[]} */ ([])) {
   const pud = [];
   for (let i = 0; i < 5; i++) {
     const p = puddles[i] ?? [1e4, 1e4, 1, 1];

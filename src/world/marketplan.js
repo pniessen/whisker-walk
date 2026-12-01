@@ -135,7 +135,7 @@ function makeStall(raw) {
   const at = pt(raw.at[0], raw.at[1]);
   const face = raw.face ? pt(raw.face[0], raw.face[1]) : freeze(unitToFountain(at.x, at.z));
   const side = raw.hideSide ?? HIDE_SIDE;
-  const s = { id: raw.id, kind: raw.kind, at, face, w: raw.w, d: raw.d, hideSide: side };
+  const s = /** @type {{ id: string, kind: string, at: { x: number, z: number }, face: { x: number, z: number }, w: number, d: number, hideSide: number, treat?: { kind: string, x: number, y: number, z: number, hang?: boolean, hy?: number } | null, keeper?: { x: number, z: number } | null, hide?: { x: number, z: number, r: number } | null }} */ ({ id: raw.id, kind: raw.kind, at, face, w: raw.w, d: raw.d, hideSide: side });
   if (raw.kind === 'cafe') {
     s.treat = freeze({ kind: 'crumbs', x: CAFE.crumbs.x, z: CAFE.crumbs.z, y: 0 });
     s.keeper = null;
@@ -156,7 +156,7 @@ function makeStall(raw) {
 
 export const STALLS = freeze(RAW.map(makeStall));
 export const TREAT_STALLS = freeze(['fish', 'baker', 'cheese', 'milk', 'toys', 'plants', 'bric', 'butcher']);
-export const stallById = (id) => STALLS.find((s) => s.id === id);
+export const stallById = (id) => /** @type {(typeof STALLS)[number]} */ (STALLS.find((s) => s.id === id));
 
 // Colliders: circles along each counter's width, r = d/2 + 0.1, centred on the
 // counter's axis (local z = 0). The outer circle sits 0.9 m inside the counter's
@@ -270,7 +270,7 @@ export const MARKET_CLUTTER = freeze(/** @type {any[][]} */ (CLUTTER_RAW).map(([
   const yaw = kind === 'bench' ? benchYaw(x, z) : y;
   return freeze({ id, kind, x, z, yaw, half: CLUTTER_HALF[kind], solid: freeze(clutterSolid(kind, x, z, yaw)) });
 }));
-const clutterById = (id) => MARKET_CLUTTER.find((c) => c.id === id);
+const clutterById = (id) => /** @type {(typeof MARKET_CLUTTER)[number]} */ (MARKET_CLUTTER.find((c) => c.id === id));
 export const BENCH_AT = clutterById('bench-fountain');
 export const BICYCLE_AT = clutterById('bicycle');
 // the climbing stacks (V5), one per stall with a counter, in STALLS' order: { ..., stall }
@@ -612,7 +612,7 @@ export const TABLE_PERCHES = freeze(CAFE.tables.map((t, i) => freeze({
   x: r2(t.x - (i === 2 ? 0.15 : 0)), z: r2(t.z - (i === 2 ? 0.15 : 0)), y: TABLE_TOP, kind: 'furniture',
 })));
 export const MARKET_PERCHES = freeze([
-  ...Object.values(CLIMBS).flatMap((c) => [c.crate, c.roof, ...(c.tiers ?? []), ...(c.rail ? [c.rail] : [])]),
+  ...Object.values(CLIMBS).flatMap((c) => [c.crate, c.roof, ...(/** @type {{ tiers?: { x: number, z: number, y: number, kind: string }[], rail?: { x: number, z: number, y: number, kind: string } }} */ (c).tiers ?? []), ...(/** @type {{ tiers?: { x: number, z: number, y: number, kind: string }[], rail?: { x: number, z: number, y: number, kind: string } }} */ (c).rail ? [/** @type {{ tiers?: { x: number, z: number, y: number, kind: string }[], rail?: { x: number, z: number, y: number, kind: string } }} */ (c).rail] : [])]),
   TRESTLE_PERCH,
   BICYCLE_BASKET,
   ...RIM_PERCHES,

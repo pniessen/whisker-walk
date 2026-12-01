@@ -74,8 +74,8 @@ export function createWing(ctx) {
 
   let clock = 0;
   let disposed = false;
-  let par = null; // { t0, paid }
-  let target = null; // what the action button would do now
+  let par = /** @type {{ t0: number, paid: boolean } | null} */ (null); // { t0, paid }
+  let target = /** @type {ReturnType<typeof decide> | null} */ (null); // what the action button would do now
   let heartLevel = rec().step >= M.STEP.show ? 1 : 0; // awake, eased 0 to 1
   let lampLevel = rec().step >= M.STEP.lit ? 1 : 0;
   let flash = 0;
@@ -221,7 +221,7 @@ export function createWing(ctx) {
     lamps.visible = any > 0.001;
     lamps.material.opacity = 0.9 * (reducedMotion ? 1 : 0.85 + 0.15 * Math.sin(t * 2.6));
     if (lampCol) { // additive: a lamp's colour scaled down is a lamp turned down
-      for (let i = 0; i < lampPass.length; i++) { const k = lampEase[lampPass[i]] * (reducedMotion ? 1 : 0.9 + 0.1 * Math.sin(t * 1.9 + i * 0.7)); for (let c = 0; c < 3; c++) lampCol.array[i * 3 + c] = lampBase[i * 3 + c] * k; }
+      for (let i = 0; i < lampPass.length; i++) { const k = lampEase[lampPass[i]] * (reducedMotion ? 1 : 0.9 + 0.1 * Math.sin(t * 1.9 + i * 0.7)); for (let c = 0; c < 3; c++) lampCol.array[i * 3 + c] = /** @type {Float32Array} */ (lampBase)[i * 3 + c] * k; }
       lampCol.needsUpdate = true;
     }
   }

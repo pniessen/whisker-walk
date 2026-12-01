@@ -5,8 +5,8 @@
 import * as P from './treehouseplan.js';
 
 export const PROPS = { on: true }; // the picture page switches this off for its 'before' shots
-const L = P.deckOf('books');
-const h = L.hut;
+const L = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('books'));
+const h = /** @type {NonNullable<typeof L.hut>} */ (L.hut);
 /** { table, letters, flag, drawings }: where each prop is (metres, the plan's own frame) */
 export function planProps() {
   const a = P.ANCHORS.postBox;

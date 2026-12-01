@@ -748,7 +748,7 @@ function wallHoles(s, W) {
 // would stand in a piece of furniture or a lamp, or reach past its section's solid wall.
 // ---------------------------------------------------------------------------
 
-const D = (room, side, at, y, kind, w = 0, h = 0, look = null) => freeze({ room, side, at, y, kind, w, h, look });
+const D = (room, side, at, y, kind, w = 0, h = 0, look = /** @type {string | null} */ (null)) => freeze({ room, side, at, y, kind, w, h, look });
 const SIDE_LINE = freeze({ n: (r) => r.minZ, s: (r) => r.maxZ, w: (r) => r.minX, e: (r) => r.maxX });
 const SIDE_G = freeze({ n: 1, s: -1, w: 1, e: -1 });
 export const HOUSE_DECOR = freeze([

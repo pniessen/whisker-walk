@@ -46,7 +46,7 @@ const CRICKET_GAPS = Object.freeze([0.9, 0.2, 0.2, 1.1]);
 export const ARRIVE_CREAK_AT = 0.15;
 export const ARRIVE_CHIME_AT = 0.9; // the hall clock's ding, then its dong 0.7 s later
 
-export function createHouseSound(audio, { clock, stairs, attic, fire = null, wood = null, rain = false, part = null, rhythm = null, gust = null, mood = null, cosy = null }) {
+export function createHouseSound(audio, { clock, stairs, attic, fire = /** @type {{ x: number, z: number } | null} */ (null), wood = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }[] | null} */ (null), rain = false, part = /** @type {{ night?: boolean, lampK: number, sunK: number } | null} */ (null), rhythm = /** @type {{ day: number, fire: number } | null} */ (null), gust = /** @type {((t: number) => number) | null} */ (null), mood = /** @type {{ creak?: number, birds?: number } | null} */ (null), cosy = /** @type {{ fire?: number, tick?: number } | null} */ (null) }) {
   const cf = () => cosy?.fire ?? 1; // beauty pass 11 (housefest.js): sitting by the fire makes it crackle louder, and a meow by the clock makes it tick faster
   const ct = () => cosy?.tick ?? 1;
   const ck = () => mood?.creak ?? 1; // beauty pass 6: the storm's draught makes the boards creak louder
@@ -77,14 +77,14 @@ export function createHouseSound(audio, { clock, stairs, attic, fire = null, woo
       if (simmer <= 0) {
         simmer += 3.1;
         audio.playTune?.(KETTLE, 0.7 * wK * q);
-        if (++kettleN % 15 === 0 && rhythm.day < 0.95) audio.playTune?.(WHISTLE, 0.16 * wK * q); // now and then the kettle sings, in the morning and the evening
+        if (++kettleN % 15 === 0 && /** @type {{ day: number }} */ (rhythm).day < 0.95) audio.playTune?.(WHISTLE, 0.16 * wK * q); // now and then the kettle sings, in the morning and the evening
       }
     }
     if (wA > 0.02) { bedIn[2] -= dt; if (bedIn[2] <= 0) { bedIn[2] += ATTIC_GAPS[atticK++ % 3]; audio.creak?.(ck() * 0.34 * wA * g * q); } }
     if (wG > 0.02 && !rain && g < 0.9) {
       bedIn[3] -= dt;
       if (bedIn[3] <= 0) {
-        if (rhythm.day > 0.5) { bedIn[3] += BIRD_GAPS[birdK++ % 4]; audio.peep?.(0.55 * wG * rhythm.day * q); bedIn[3] -= pk() * 1.5; }
+        if (/** @type {{ day: number }} */ (rhythm).day > 0.5) { bedIn[3] += BIRD_GAPS[birdK++ % 4]; audio.peep?.(0.55 * wG * /** @type {{ day: number }} */ (rhythm).day * q); bedIn[3] -= pk() * 1.5; }
         else { bedIn[3] += CRICKET_GAPS[cricketK++ % 4]; if (!part || part.night) audio.tick?.(0.2 * wG * q); else bedIn[3] += 3; }
       }
     }

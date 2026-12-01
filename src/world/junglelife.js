@@ -47,7 +47,7 @@ const paint = (geo, hex) => {
 const ball = (r, x, y, z, sx, sy, sz, hex, seg = 8) => paint(new THREE.SphereGeometry(r, seg, seg - 2).scale(sx, sy, sz).translate(x, y, z), hex);
 const merged = (parts) => { const geo = mergeGeometries(parts, false); parts.forEach((p) => p.dispose()); return geo; };
 
-let _dot = null;
+let _dot = /** @type {THREE.DataTexture | null} */ (null);
 function dotTexture() {
   if (_dot) return _dot;
   const n = 32;
@@ -136,7 +136,7 @@ function makeBubble() {
     show(name) {
       shown = name;
       if (!ok) return;
-      const c = cv.getContext('2d');
+      const c = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
       c.clearRect(0, 0, 128, 128);
       c.fillStyle = 'rgba(255,255,255,.96)';
       c.beginPath(); c.arc(64, 60, 52, 0, Math.PI * 2); c.fill();
@@ -144,7 +144,7 @@ function makeBubble() {
       c.font = '64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000';
       c.fillText(S.BUBBLE_ICON[name] ?? S.BUBBLE_ICON.heart, 64, 64);
-      tex.needsUpdate = true;
+      /** @type {THREE.CanvasTexture} */ (tex).needsUpdate = true;
     },
     dispose() { tex?.dispose(); mat.dispose(); },
   };
@@ -178,13 +178,13 @@ export function createMossy(ctx) {
 
   let clock = 0;
   let disposed = false;
-  let target = null; // what the action button would do now
-  let carrying = null; // the fruit in her mouth: 0, 1, 2 or null (NEVER saved)
+  let target = /** @type {ReturnType<typeof decide> | null} */ (null); // what the action button would do now
+  let carrying = /** @type {number | null} */ (null); // the fruit in her mouth: 0, 1, 2 or null (NEVER saved)
   let meowed = false;
   let ringT = -100;
   let bubbleT = -100;
   let wobble = -100;
-  let goalCur = null;
+  let goalCur = /** @type {ReturnType<typeof goalPoint> | null} */ (null);
   let goalAt = -100;
   const told = new Set();
   const mossy = { x: S.MOSSY.start.x, z: S.MOSSY.start.z, yaw: Math.PI, moving: false };

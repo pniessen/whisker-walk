@@ -24,8 +24,8 @@ export const GOLDEN = Object.freeze({ still: 3, life: 5.2, move: 0.5 }); // seco
 export const POOL = Object.freeze({ high: 28, low: 18, lite: 8 });
 
 /** The vista she stands in and how fully (0..1): pure. cat { x, y, z }; look: the camera's unit direction on the ground (the way she faces), or null for "any way". -> { v, k }. */
-export function pick(cat, look = null) {
-  let best = null; let bk = 0;
+export function pick(cat, look = /** @type {{ x: number, z: number } | null} */ (null)) {
+  let best = /** @type {(typeof VISTAS)[number] | null} */ (null); let bk = 0;
   if (!cat || !Number.isFinite(cat.y)) return { v: null, k: 0 };
   for (const v of VISTAS) {
     if (Math.abs(cat.y - v.y) > 1.8) continue;
@@ -44,7 +44,7 @@ export function createVista(ctx, env) {
   const lamp = scene.getObjectByName('treehouse:light') ?? null; const lampCol = lamp ? lamp.color.getHex() : 0xffc890;
   const N = still ? 0 : POOL[rung] ?? POOL.high;
   const pos = new Float32Array(N * 3); const col = new Float32Array(N * 3);
-  let pts = null;
+  let pts = /** @type {THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial> | null} */ (null);
   if (N) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     pts = new THREE.Points(g, new THREE.PointsMaterial({ map: env.dotTexture(), alphaTest: 0.05, size: 0.4, sizeAttenuation: true, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true }));
@@ -53,7 +53,7 @@ export function createVista(ctx, env) {
     for (let i = 0; i < N; i++) pos[i * 3 + 1] = -200;
   }
   const done = new Set(); // the vistas whose golden moment has played this visit
-  let k = 0; let cur = null; let lastT = -1; let ax = 0; let az = 0; let still0 = -1; let gotGold = 0; let burstAt = -99; let bx = 0; let by = 0; let bz = 0; let set = 0; let shown = false; let have = false;
+  let k = 0; let cur = /** @type {(typeof VISTAS)[number] | null} */ (null); let lastT = -1; let ax = 0; let az = 0; let still0 = -1; let gotGold = 0; let burstAt = -99; let bx = 0; let by = 0; let bz = 0; let set = 0; let shown = false; let have = false;
   const dir = { x: 0, z: -1 };
   function apply(v, kk, gold) {
     if (!sky) return;
@@ -75,7 +75,7 @@ export function createVista(ctx, env) {
     get gold() { return gotGold; },
     update(t, catPos, camera) {
       const dt = lastT < 0 ? 1 : Math.min(0.5, Math.max(0, t - lastT)); lastT = t;
-      let target = 0; let v = null;
+      let target = 0; let v = /** @type {(typeof VISTAS)[number] | null} */ (null);
       if (catPos && Number.isFinite(catPos.y)) {
         const cx = camera?.position ? catPos.x - camera.position.x : 0; const cz = camera?.position ? catPos.z - camera.position.z : 0; const d = Math.hypot(cx, cz);
         const look = camera?.position && d > 0.5 ? (dir.x = cx / d, dir.z = cz / d, dir) : null;

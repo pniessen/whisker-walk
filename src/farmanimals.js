@@ -177,7 +177,7 @@ export function createFarmAnimals(scene, area, { reducedMotion = false, onEvent 
     const apples = [0, 1].map(() => { const o = place(one(appleGeo, 0, 0, 0, 0, JOB.APPLE_R / 0.09)); o.visible = false; return o; });
     return { goatHat, catHat, saucer, mice, barnCat, kittens, owl, apples, scarecrowHat: scene.getObjectByName('scarecrowHat') ?? null };
   });
-  let hatHead = null; // the head the scarecrow's hat is on
+  let hatHead = /** @type {THREE.Object3D | null} */ (null); // the head the scarecrow's hat is on
 
   function poseJobs(t, dt, cat) {
     fx.goatHat.visible = jobs.hatGoat.carry === 'hat';
@@ -545,7 +545,7 @@ export function createFarmAnimals(scene, area, { reducedMotion = false, onEvent 
 
       // ---- getting off --------------------------------------------------------
       if (riding && (!cow || cow.id !== riding)) {
-        const from = cowById.get(riding);
+        const from = /** @type {NonNullable<ReturnType<typeof cowById.get>>} */ (cowById.get(riding));
         riding = null;
         // Down beside her: only when the cat simply got off (not when she
         // hopped across to another perch, which has already placed her).
@@ -593,8 +593,8 @@ export function createFarmAnimals(scene, area, { reducedMotion = false, onEvent 
 
       // The goat's head-butt: a nudge, and only onto ground she may stand on.
       if (sim.nudge && !perch && !player.inWater) {
-        const nx = p.x + sim.nudge.dx;
-        const nz = p.z + sim.nudge.dz;
+        const nx = p.x + /** @type {{ dx: number, dz: number }} */ (sim.nudge).dx;
+        const nz = p.z + /** @type {{ dx: number, dz: number }} */ (sim.nudge).dz;
         if (isFree(nx, nz)) { p.x = nx; p.z = nz; }
       }
       for (const e of sim.events) {
@@ -622,7 +622,7 @@ export function createFarmAnimals(scene, area, { reducedMotion = false, onEvent 
     reactToMeow(pos) {
       const cow = sim.meow(pos);
       if (cow) {
-        onEvent({ type: 'moo', id: cow.id });
+        onEvent({ type: 'moo', id: /** @type {{ id: string }} */ (cow).id });
         const view = views.find((v) => v.a === cow);
         if (view) view.k.mooAt = clock; // her mouth opens for it
       }

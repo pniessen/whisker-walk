@@ -45,14 +45,14 @@ export function createBoundLive({ scene, reducedMotion = false, ground, collider
   const logicalArc = (breed) => placeArc(pounceArc(progression?.state, { reducedMotion: false }), 'moon', breed);
   const world = { bounds: P.MOON_BOUNDS, colliders, rifts: P.RIFTS, canStep: ground?.canStep ? (ax, az, bx, bz) => ground.canStep(ax, az, bx, bz) : null };
 
-  let st = null; // the flight
+  let st = /** @type {ReturnType<typeof startBound> | null} */ (null); // the flight
   let flying = false;
   let flewThisFrame = false;
   let decided = false; // this pounce has been looked at
   let lastSpeed = 0; // her speed at the end of the last frame (before a press sets the player's own lunge)
-  let takeoff = null;
-  let hookSession = null;
-  let hookOrig = null;
+  let takeoff = /** @type {{ x: number, z: number } | null} */ (null);
+  let hookSession = /** @type {{ traversal?: unknown } | null} */ (null);
+  let hookOrig = /** @type {{ update: (dt: number, t: number, ctx: unknown) => void, jump: (ctx: unknown) => boolean, late: (dt: number, t: number, ctx: unknown) => void, busy: boolean, speed: number }} */ (/** @type {unknown} */ (null));
   let installed = false;
 
   function light(i) {
@@ -113,20 +113,20 @@ export function createBoundLive({ scene, reducedMotion = false, ground, collider
       return;
     }
     const left = Math.max(0, session.pounceTime - dt);
-    const ax = st.x;
-    const az = st.z;
-    const ay = gy(ax, az) + boundY(st);
-    const wasEnded = st.ended;
-    stepBound(st, dt, player.inputActive ? player.inputDirection() : null, world, left);
-    if (st.ended && !wasEnded) session.pounceTime = BOUND.ease + dt; // an early end comes down in a quarter of a second (the avatar takes dt off this frame)
+    const bnd = /** @type {NonNullable<typeof st>} */ (st); const ax = bnd.x;
+    const az = bnd.z;
+    const ay = gy(ax, az) + boundY(bnd);
+    const wasEnded = bnd.ended;
+    stepBound(bnd, dt, player.inputActive ? player.inputDirection() : null, world, left);
+    if (bnd.ended && !wasEnded) session.pounceTime = BOUND.ease + dt; // an early end comes down in a quarter of a second (the avatar takes dt off this frame)
     flewThisFrame = true;
-    cat.position.set(st.x, gy(st.x, st.z), st.z);
-    if (Math.hypot(st.vx, st.vz) > 0.15) cat.rotation.y = Math.atan2(st.vx, st.vz) + Math.PI;
+    cat.position.set(bnd.x, gy(bnd.x, bnd.z), bnd.z);
+    if (Math.hypot(bnd.vx, bnd.vz) > 0.15) cat.rotation.y = Math.atan2(bnd.vx, bnd.vz) + Math.PI;
     player.halt();
     player.speedFactor = 0;
     session.idleTime = 0;
-    checkRings(ax, az, ay, st.x, st.z, gy(st.x, st.z) + boundY(st));
-    if (st.landed) finish(cat, player, session);
+    checkRings(ax, az, ay, bnd.x, bnd.z, gy(bnd.x, bnd.z) + boundY(bnd));
+    if (bnd.landed) finish(cat, player, session);
   }
 
   const hook = {

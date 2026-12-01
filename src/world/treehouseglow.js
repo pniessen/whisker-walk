@@ -31,7 +31,7 @@ import * as THREE from 'three';
 import * as P from './treehouseplan.js';
 import { talesPlan, TALE_SLOTS } from './treehousetales.js';
 
-const CHIM_P = (() => { const b = P.deckOf('bakery'); return { x: b.hut.x + 0.95, y: b.y + b.hut.h + 0.97, z: b.hut.z + 0.55 }; })(); // the Bakery's chimney (the night stage's CHIMNEY, copied)
+const CHIM_P = (() => { const b = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('bakery')); const bh = /** @type {NonNullable<typeof b.hut>} */ (b.hut); return { x: bh.x + 0.95, y: b.y + bh.h + 0.97, z: bh.z + 0.55 }; })(); // the Bakery's chimney (the night stage's CHIMNEY, copied)
 const HOLLOW_P = (() => { const r = (P.OAK.r - (P.OAK.r * 0.38 * 1.7) / P.OAK.h) * 0.97 + 0.04; return { x: P.OAK.x - 0.5 * r, y: 1.7, z: P.OAK.z + 0.866 * r }; })(); // the oak's knothole (the night stage's HOLLOW, copied)
 export const LAMP_RADIUS = 4.2; // metres a lantern's pool reaches
 export const LAMP_SLOTS = 6; // the shader's lamp array (the live count is lower on LOW and LITE)
@@ -42,7 +42,7 @@ export const GUST = Object.freeze({ amp: 0.1, from: 3, to: 9 }); // metres a lea
 export function lampPoints() {
   const out = [];
   for (const k of P.DECKS) for (const sx of [-1, 1]) out.push({ x: k.x + (sx * k.w) / 2, y: k.y + P.RAIL_H + 0.7, z: k.z - k.d / 2, w: 1 });
-  for (const line of P.BRIDGE_LINES) for (const p of [line[0], line.at(-1)]) out.push({ x: p.x, y: p.y + P.RAIL_H + 0.8, z: p.z, w: 0.9 });
+  for (const line of P.BRIDGE_LINES) for (const p of /** @type {{ x: number, y: number, z: number }[]} */ ([line[0], line.at(-1)])) out.push({ x: p.x, y: p.y + P.RAIL_H + 0.8, z: p.z, w: 0.9 });
   for (const k of P.DECKS) if (k.hut) out.push({ x: k.hut.x, y: k.y + k.hut.h * 0.55, z: k.hut.z + k.hut.r + 0.5, w: 0.8 });
   return out;
 }

@@ -60,7 +60,7 @@ function makeRobin(actorCtx, opts, k) {
   const p = group.position;
   p.set(at.x, gy(actorCtx, at.x, at.z), at.z);
   const reduced = !!actorCtx?.reducedMotion;
-  let dest = null, speed = 1.9, heading = opts.yaw ?? 0.6, t = 0, callT = 0, moving = false, disposed = false;
+  let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 1.9, heading = opts.yaw ?? 0.6, t = 0, callT = 0, moving = false, disposed = false;
   const perchK = () => 1 - Math.min(1, lampDist(p.x, p.z) / 1.5); // 1 on a lamp, 0 once she is 1.5 m away
   let low = 0; // 0 up at the lamp's height, 1 down on the snow: she waits on the snow, never hanging in the air between two lamps
   const wantLow = () => (!moving && lampDist(p.x, p.z) > 1.5 ? 1 : 0);
@@ -106,14 +106,14 @@ function makeRobin(actorCtx, opts, k) {
 // Only a driver: the watcher aims it (lookAt a point along its yaw, the height rising with the tell) and it eases the world fox's `look`: 0 asleep, 0.5 the chin lifted (the tell), 1 head up and turned
 // to where the cone looks, an eye open. The marker group sits at her place so everything that reads the actor's position finds her there.
 function makeFox(actorCtx, opts, k) {
-  let own = null;
+  let own = /** @type {{ on: boolean, look: number, yaw: number } | null} */ (null);
   const flagsNow = () => flagsOf(k, 'fox') ?? (own ??= { on: false, look: 0, yaw: FOX_AT.yaw });
   const root = new THREE.Group();
   root.name = 'snow-fox-driver';
   root.position.set(FOX_AT.x, gy(actorCtx, FOX_AT.x, FOX_AT.z), FOX_AT.z);
   root.userData.noMerge = true;
   const reduced = !!actorCtx?.reducedMotion;
-  let target = null, startle = 0, disposed = false;
+  let target = /** @type {{ x: number, y?: number, z: number } | null} */ (null), startle = 0, disposed = false;
   const actor = {
     group: root, voice: 'squeak',
     lookAt(p) { target = p ? { x: p.x, y: p.y, z: p.z } : null; },
@@ -149,7 +149,7 @@ function makeWard(actorCtx, opts, k) {
 // A resumed walk starts at any step: everyone is put where that step needs them.
 const every = (f, key, dt, gap, first = 0.6) => { f[key] = (f[key] ?? first) - dt; if (f[key] > 0) return false; f[key] = gap; return true; };
 function enterMoves(k, step, h) {
-  const f = { k, h, baker: castOf(k, 'baker'), robin: castOf(k, 'robin'), fox: castOf(k, 'fox'), prop: null, t: 0 };
+  const f = { k, h, baker: castOf(k, 'baker'), robin: castOf(k, 'robin'), fox: castOf(k, 'fox'), prop: /** @type {import('three').Object3D | null} */ (null), t: 0 };
   const i = h.i;
   if (f.robin) {
     if (i === 0) f.robin.placeAt(ROBIN_START);

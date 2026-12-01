@@ -183,16 +183,16 @@ const at = (id, lx, lz) => {
 };
 // a stall's hide, and the creep in from it: out past the corner post, then at the treat
 const hideOf = (id) => freeze([/** @type {any} */ (stallById(id)).hide.x, /** @type {any} */ (stallById(id)).hide.z]);
-const creepIn = (id) => { const s = stallById(id); return at(id, s.w / 2 + 0.5, s.d / 2 + 0.6); };
+const creepIn = (id) => { const s = /** @type {NonNullable<ReturnType<typeof stallById>>} */ (stallById(id)); return at(id, s.w / 2 + 0.5, s.d / 2 + 0.6); };
 // where she takes a treat to munch it: out past the hide's side of the zone, toward the camera
-const munchSpot = (id) => { const s = stallById(id); return at(id, s.w / 2 + 1.3, s.d / 2 + 1.8); };
+const munchSpot = (id) => { const s = /** @type {NonNullable<ReturnType<typeof stallById>>} */ (stallById(id)); return at(id, s.w / 2 + 1.3, s.d / 2 + 1.8); };
 const steps = (list) => freeze(list.map(freeze));
-const BAKER = stallById('baker');
+const BAKER = /** @type {NonNullable<ReturnType<typeof stallById>>} */ (stallById('baker'));
 // the baker's view: from out in front, a little off the middle on the side
 // she walks in from, her walk in, the counter and her dash to the hide in one
 // frame (the north-west lamp post, MARKET_LAMPS, off to the right, not in the way)
 const BAKER_VIEW = freeze({ stall: 'baker', eye: freeze([-1.0, BAKER.d / 2 + 7.5, 2.6]), at: freeze([-0.4, BAKER.d / 2 + 0.4]) });
-const CHEESE = stallById('cheese');
+const CHEESE = /** @type {NonNullable<ReturnType<typeof stallById>>} */ (stallById('cheese'));
 export const MARKET_TOURS = freeze({
   // From the spawn the café crumbs; the fishmonger's hide, the bubble, the creep
   // in, the grab and the munch; then the baker walked straight into while

@@ -276,7 +276,7 @@ export function createRivalPatrol(scene, areaId, {
   const mesh = member
     ? buildCat(member.breed, undefined, { simple: true, style: member.style, scars: Array.isArray(foeIn.scars) ? foeIn.scars : [] })
     : buildCat(strayBreed(rival.name), undefined, { simple: true });
-  let tag = null;
+  let tag = /** @type {import('three').Sprite | null} */ (null);
   if (member) {
     const k = RANK_SCALE[member.rank] ?? 0.85;
     mesh.scale.multiplyScalar(k);
@@ -317,8 +317,8 @@ export function createRivalPatrol(scene, areaId, {
   let passed = false;      // it let me pass: no pill, no chase, this walk
   let pendingChase = false; // chaseNow(): today's chase on the next update
   const holders = new Map(); // holderId -> { since, local }
-  let face = null;         // who a held patrol faces
-  let stage = null;        // my fight's staging of it
+  let face = /** @type {{ x: number, z: number } | null} */ (null);         // who a held patrol faces
+  let stage = /** @type {{ pose: string, x: number, z: number, y: number, pitch: number, roll: number } | null} */ (null);        // my fight's staging of it
   let lastCat = null;      // the cat update saw last (its tag's reach)
 
   // Today's chase from `from` (the patrol's spot), if the cat is inside and
@@ -515,7 +515,7 @@ export function createRivalPatrol(scene, areaId, {
     const seen = new Set();
     mesh.traverse((o) => {
       if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
-      for (const m of [].concat(o.material ?? [])) {
+      for (const m of /** @type {import('three').Material[]} */ ([]).concat(o.material ?? [])) {
         if (m && !seen.has(m)) { seen.add(m); m.dispose?.(); }
       }
     });
@@ -537,9 +537,10 @@ export function createRivalPatrol(scene, areaId, {
       if (state === 'held') st = 'held';
       else if (passed) st = 'passed';
       else if ((state === 'patrol' || state === 'standoff') && cooldown <= 0) st = 'walking';
-      snap.pos.x = mesh.position.x;
-      snap.pos.z = mesh.position.z;
-      snap.state = st;
+      const sn = /** @type {NonNullable<typeof snap>} */ (snap);
+      sn.pos.x = mesh.position.x;
+      sn.pos.z = mesh.position.z;
+      sn.state = st;
       return snap;
     },
     hold(v, holderId, facePos, /** @type {{ local?: boolean }} */ { local = false } = {}) {

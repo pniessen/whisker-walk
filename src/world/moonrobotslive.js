@@ -19,7 +19,7 @@ const radial = () => {
 };
 
 // createRobotsLive({ scene, reducedMotion, tier, roomSeed, visits, audio, roverAt }) -> { update(dt, t, catPos, camera, session), dispose(), spottable, counts, state }
-export function createRobotsLive({ scene, reducedMotion = false, tier = null, roomSeed = 0, visits = 0, audio = null, roverAt = () => null }) {
+export function createRobotsLive({ scene, reducedMotion = false, tier = null, roomSeed = 0, visits = 0, audio = /** @type {{ chime?: () => void } | null} */ (null), roverAt = /** @type {() => ({ riding?: boolean, x: number, z: number } | null)} */ (() => null) }) {
   const rung = R.lifeRung(tier);
   const cnt = R.LIFE_COUNT[rung];
   const seed = typeof roomSeed === 'number' ? roomSeed : 0;
@@ -35,7 +35,7 @@ export function createRobotsLive({ scene, reducedMotion = false, tier = null, ro
 
   let clock = 0; let drawnOnce = false;
   let convoyD = reducedMotion ? 40 : 0;
-  let cat = null; let prevCat = null; let catSpeed = 0;
+  let cat = /** @type {{ x: number, z: number } | null} */ (null); let prevCat = /** @type {{ x: number, z: number } | null} */ (null); let catSpeed = 0;
   const fwd = new THREE.Vector3();
   // the pixel visitor's little machine: resting at `from`, or hopping from `from` to `to` (hopT seconds in)
   const px = { from: { x: spot.x, z: spot.z }, to: { x: spot.x, z: spot.z }, hopT: reducedMotion ? -1 : 0, rest: 0.6, k: 0, yaw: 0, frozen: false, arms: false };

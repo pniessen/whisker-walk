@@ -255,14 +255,14 @@ const CLOUD = Object.freeze({
 
 // createRoofsSkyDress() -> { skyTexture(top, horizon, e), update(dt, walk, e, camera, scene), dispose() }
 export function createRoofsSkyDress(/** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
-  let stars = null;
-  let starMat = null;
-  let starGeo = null;
-  let oldStars = null;
-  let moon = null;
-  let moonMap = null;
-  let oldMoonMap = null;
-  let clouds = null;
+  let stars = /** @type {THREE.Points | null} */ (null);
+  let starMat = /** @type {THREE.ShaderMaterial | null} */ (null);
+  let starGeo = /** @type {THREE.BufferGeometry | null} */ (null);
+  let oldStars = /** @type {{ geometry: THREE.BufferGeometry, material: THREE.Material | THREE.Material[] } | null} */ (null);
+  let moon = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null} */ (null);
+  let moonMap = /** @type {THREE.Texture | null} */ (null);
+  let oldMoonMap = /** @type {THREE.Texture | null} */ (null);
+  let clouds = /** @type {THREE.Object3D | null} */ (null);
   let tries = 0;
   let nextShoot = SHOOT_EVERY / 2;
   let shootT = -1; // seconds into the current shooting star, -1 when none
@@ -289,8 +289,8 @@ export function createRoofsSkyDress(/** @type {{ reducedMotion?: boolean }} */ {
     });
     s.geometry = starGeo;
     s.material = starMat;
-    s.onBeforeRender = (renderer) => { starMat.uniforms.uPixelRatio.value = renderer.getPixelRatio(); };
-    moon = scene.getObjectByName('moon') ?? null;
+    s.onBeforeRender = (renderer) => { /** @type {THREE.ShaderMaterial} */ (starMat).uniforms.uPixelRatio.value = renderer.getPixelRatio(); };
+    moon = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null} */ (scene.getObjectByName('moon') ?? null);
     if (moon?.material?.map) {
       moonMap = moonTexture();
       if (moonMap) {
@@ -300,8 +300,8 @@ export function createRoofsSkyDress(/** @type {{ reducedMotion?: boolean }} */ {
         moon.scale.setScalar(0.8);
         // a little higher than render/nightsky.js puts it, set after its update
         moon.onBeforeRender = (_r, _s, camera) => {
-          moon.position.y = camera.position.y + 79; // 17 degrees up at the moon's distance (nightsky: 11)
-          moon.updateMatrixWorld();
+          /** @type {THREE.Object3D} */ (moon).position.y = camera.position.y + 79; // 17 degrees up at the moon's distance (nightsky: 11)
+          /** @type {THREE.Object3D} */ (moon).updateMatrixWorld();
         };
       }
     }
@@ -330,7 +330,7 @@ export function createRoofsSkyDress(/** @type {{ reducedMotion?: boolean }} */ {
     side.crossVectors(fwd, up).normalize();
     const dir = n % 2 ? 1 : -1;
     const lift = 0.3 + 0.12 * ((n * 7) % 3);
-    const u = starMat.uniforms;
+    const u = /** @type {THREE.ShaderMaterial} */ (starMat).uniforms;
     u.uS0.value.copy(fwd).multiplyScalar(1).addScaledVector(up, lift).addScaledVector(side, -dir * 0.5);
     u.uSD.value.set(0, 0, 0).addScaledVector(side, dir * 0.9).addScaledVector(up, -0.2);
     shootT = 0;

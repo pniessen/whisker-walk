@@ -440,7 +440,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) { /
     const clutterKit = makeKit('marketClutter');
     const anchorGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
     const anchorMat = new THREE.MeshBasicMaterial();
-    let bicycle = null;
+    let bicycle = /** @type {THREE.Group | null} */ (null);
     for (const c of MARKET_CLUTTER) {
       if (c.kind === 'bicycle') {
         // its own group at its spot (no anchor: the group is its own contact
@@ -483,8 +483,8 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) { /
     const treatMeshes = {};
     for (const id of [...TREAT_STALLS, 'cafe']) {
       const s = stallById(id);
-      const t = buildTreatMesh(s.treat.kind);
-      t.position.set(s.treat.x, s.treat.y, s.treat.z);
+      const tr = /** @type {{ kind: string, x: number, y: number, z: number }} */ (s.treat), t = buildTreatMesh(tr.kind);
+      t.position.set(tr.x, tr.y, tr.z);
       t.rotation.y = yawOf(s);
       t.name = `marketTreat:${id}`;
       t.userData.noMerge = true;
@@ -566,7 +566,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) { /
       treatMeshes,
       // where each stallholder stands, facing front (step 2 puts the people there),
       // and the top of the stall's roof and sign over them (the bubble floats above it)
-      keepers: Object.fromEntries(STALLS.filter((s) => s.keeper).map((s) => [s.id, { x: s.keeper.x, z: s.keeper.z, yaw: yawOf(s), roof: stallRoof(s) }])),
+      keepers: Object.fromEntries(STALLS.filter((s) => s.keeper).map((s) => [s.id, { x: /** @type {{ x: number, z: number }} */ (s.keeper).x, z: /** @type {{ x: number, z: number }} */ (s.keeper).z, yaw: yawOf(s), roof: stallRoof(s) }])),
       anchors: Object.fromEntries(Object.entries(MARKET_ANCHORS).map(([k, v]) => [k, { ...v }])),
       // the parked bicycle's group: the life rocks it when she lands in its basket (V8)
       bicycle,
@@ -1591,7 +1591,7 @@ function drawShopFront(side, { paint, winLit, litKit, barrel, sack, chimneys }) 
   const put = (geo, m, color, own = false) => K.put('paint', paint, geo, sideM.clone().multiply(m), { color, noCast: true, own }); // WHAT CASTS
   const lit = (geo, m) => litKit.put('glass', winLit, geo, sideM.clone().multiply(m), { noCast: true, own: true });
   const cube = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  cube.setIndex(Array.from(cube.index.array).filter((_, i) => i < 18 || i >= 24)); // no underside: it stands on something, or hangs too high to see
+  cube.setIndex(Array.from(/** @type {THREE.BufferAttribute} */ (cube.index).array).filter((_, i) => i < 18 || i >= 24)); // no underside: it stands on something, or hangs too high to see
   const plane = new THREE.PlaneGeometry(1, 1);
   // sky-glass, by day and lit; a flower box, wood below and leaves on top
   const shapes = {
@@ -1708,7 +1708,7 @@ function gradientOf(geo, bottom, top) {
 // a unit box (y 0..1) with no underside and no back: 8 triangles, not 12
 function wallBox(bottom, top) {
   const g = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  const idx = Array.from(g.index.array);
+  const idx = Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array);
   g.setIndex([...idx.slice(0, 18), ...idx.slice(24, 30)]);
   return gradientOf(g, bottom, top);
 }

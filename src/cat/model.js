@@ -793,7 +793,7 @@ function ringTheNeck(obj, u, lean = HEN_RING_LEAN) {
 // pivot by 0.55, so feathers on pivots 1 and 2 would fan apart); per leg a
 // feathery thigh with a scaly shank (first child) and a foot (userData.paw).
 // 15 meshes bare, one shared vertex-coloured material plus the plain beak.
-function buildChicken(accessories = { collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null }) {
+function buildChicken(accessories = /** @type {Partial<Record<'collar' | 'head' | 'face' | 'neck' | 'body' | 'back' | 'feet', string | null>>} */ ({ collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null })) {
   const g = new THREE.Group();
   const painted = litMaterial(0xffffff, { vertexColors: true });
 
@@ -876,7 +876,7 @@ function buildChicken(accessories = { collar: null, head: null, face: null, neck
     const q = new THREE.Quaternion().setFromUnitVectors(_Z, axis);
     const charm = front.clone().multiplyScalar(0.17).addScaledVector(axis, 0.01).applyQuaternion(q.clone().invert());
     const collar = buildCollar(accessories.collar, 0.135, 0.024, charm);
-    collar.getObjectByName('collarRing').rotation.set(0, 0, 0);
+    /** @type {THREE.Object3D} */ (collar.getObjectByName('collarRing')).rotation.set(0, 0, 0);
     // the charms are built facing forward (-z) in the head's frame: undo the
     // ring's turn on each, about the charm's spot, so the tag, star and heart
     // still face forward rather than down the neck
@@ -1116,7 +1116,7 @@ export function undersideGeometry(s, coat, f = [1, 1, 1], opts = {}) {
   // by layNeck (buildCat, then the animator every frame); here it gets its
   // colours: ring 0 the coat (the chest's colour under the throat), ring 4
   // the skull's, the rings between eased from one to the other.
-  let loops = null, neckCol = null;
+  let loops = /** @type {ReturnType<typeof neckLoops> | null} */ (null), neckCol = /** @type {Float32Array | null} */ (null);
   if (!opts.simple && opts.neck) {
     loops = neckLoops(!!opts.neck.bare);
     const N = NECK.AROUND;
@@ -1153,7 +1153,7 @@ export function undersideGeometry(s, coat, f = [1, 1, 1], opts = {}) {
     if (!blend) {
       const pos = geo.attributes.position.array, nor = geo.attributes.normal.array, rim = [];
       blendIntoTorso(pos, c0, c1, BS, undefined, undefined, (i, out, unit) => { if (out > 0 && out < r1) rim.push(i, out, unit[0], unit[1], unit[2]); }, undefined, CHEST_BLEND.floor[+!!opts.simple]);
-      weldedNormals(pos, nor, geo.index.array, c0, c1);
+      weldedNormals(pos, nor, /** @type {THREE.BufferAttribute} */ (geo.index).array, c0, c1);
       blend = { pos: pos.slice(c0 * 3, c1 * 3), nor: nor.slice(c0 * 3, c1 * 3), rim };
       chestBlends.set(seamKey, blend);
     } else {
@@ -1338,7 +1338,7 @@ function seamPose(kind, hip, bodyY, hipY, bodyScale, fx) {
 // A copy of a breed's STYLE row (read-only: tests build a cat from a variant).
 export const catStyle = (breed) => Object.freeze({ ...STYLE[breed] });
 
-export function buildCat(breed, accessories = { collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null }, opts = {}) {
+export function buildCat(breed, accessories = /** @type {Partial<Record<'collar' | 'head' | 'face' | 'neck' | 'body' | 'back' | 'feet', string | null>>} */ ({ collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null }), opts = {}) {
   if (breed === 'hagrid') return buildChicken(accessories);
   // opts.style (Clan Life Part 1): a whole STYLE-shaped row, e.g. a clan coat
   // (clancast.js CLAN_COATS). Everything below reads `s`, so the row paints the
@@ -1917,7 +1917,7 @@ export function buildCat(breed, accessories = { collar: null, head: null, face: 
   const collarStyle = accessories.collar ?? (s.tagCollar ? 'tag' : null);
   if (collarStyle) {
     const collar = buildCollar(collarStyle, 0.15, 0.028, new THREE.Vector3(...COLLAR_CHARM));
-    collar.getObjectByName('collarRing').position.z = NECK_RING_BACK.collar;
+    /** @type {THREE.Object3D} */ (collar.getObjectByName('collarRing')).position.z = NECK_RING_BACK.collar;
     collar.position.set(0, -0.14 + neckY, 0.1 + neckZ);
     collar.name = 'collar';
     head.add(collar);
@@ -2203,7 +2203,7 @@ export function buildCat(breed, accessories = { collar: null, head: null, face: 
     coatShell(null, true); // knit stripes are painted: one mesh
   } else if (hasEntry(FOUND_BODY, accessories.body)) {
     // a found cape or coat (foundbody.js), built as the shop's are
-    const found = FOUND_BODY[accessories.body], from = body.children.length;
+    const found = FOUND_BODY[/** @type {string} */ (accessories.body)], from = body.children.length;
     if (found.kind === 'cape') capeOn(found.colour, found.accent, found.paint ?? null);
     else { coatShell(found.colour, found.paint); if (found.hood) hoodOn(found.colour, true, found.trim); } // a found coat may wear a hood with a fur trim (the Snow Parka)
     tagFound(body.children.slice(from), accessories.body);
@@ -2267,7 +2267,7 @@ export function buildCat(breed, accessories = { collar: null, head: null, face: 
   } else if (hasEntry(FOUND_FLOATS, accessories.back)) {
     // a found thing floating on strings (foundbody.js), with the balloons' kit
     const from = g.children.length;
-    FOUND_FLOATS[accessories.back]({ onBack, floatOn, floatString, ball, mat });
+    FOUND_FLOATS[/** @type {string} */ (accessories.back)]({ onBack, floatOn, floatString, ball, mat });
     tagFound(g.children.slice(from), accessories.back);
   }
 
@@ -2321,7 +2321,7 @@ export function buildCat(breed, accessories = { collar: null, head: null, face: 
   } else if (hasEntry(FOUND_FEET, accessories.feet)) {
     // found boots (foundfeet.js): each paw, and what is hung on each leg, is tagged
     const from = legs.map((leg) => leg.children.length);
-    FOUND_FEET[accessories.feet](legs, { plainPaw, mat, PAW_Y });
+    FOUND_FEET[/** @type {string} */ (accessories.feet)](legs, { plainPaw, mat, PAW_Y });
     legs.forEach((leg, i) => tagFound([leg.userData.paw, ...leg.children.slice(from[i])], accessories.feet));
   } else {
     addSuit(accessories.feet, 'boots', (kit, look) => kit.boots(legs, { plainPaw, mat, PAW_Y, look, simple: !!opts.simple }));
@@ -2489,7 +2489,7 @@ export function buildCat(breed, accessories = { collar: null, head: null, face: 
     body.updateMatrix(); head.updateMatrix(); underside.updateMatrix();
     layNeck(underside.userData.neck, body.matrix, head.matrix, head.matrix, underside.matrix, underside.geometry);
     underside.geometry.computeBoundingSphere();
-    underside.geometry.boundingSphere.radius *= 1.5;
+    /** @type {THREE.Sphere} */ (underside.geometry.boundingSphere).radius *= 1.5;
   }
 
   // polish-catlight: the fur catches a soft sky rim on the walk (rimlight.js).
@@ -2518,7 +2518,7 @@ export function buildCat(breed, accessories = { collar: null, head: null, face: 
     body, head, tail, tailPivots, legs, underside,
     earL: head.userData.earL, earR: head.userData.earR, whiskers,
   };
-  if (suitKit() && (suitPiece(accessories.head) || suitPiece(accessories.back))) g.userData.suitTick = suitKit().tick;   // the suit's live parts (src/cat/suitkit.js)
+  if (suitKit() && (suitPiece(accessories.head) || suitPiece(accessories.back))) g.userData.suitTick = /** @type {NonNullable<ReturnType<typeof suitKit>>} */ (suitKit()).tick;   // the suit's live parts (src/cat/suitkit.js)
   // hipY and legLift (the hip's rise over the reference rig the poses were
   // written for) and legReach (that rig's hip-to-sole drop) drive animator.js's
   // fitLongLegs; poseFit is the per-state correction applyPoseFit adds after it.

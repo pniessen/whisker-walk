@@ -175,7 +175,7 @@ const HOUSE_LOOKS = (() => {
   let blue = 1 + Math.floor(hash01(5.3, 2.9, 73) * 12) % 12;
   while (Math.abs(blue - cream) < 3) blue = (blue % 12) + 1; // apart, not side by side
   const looks = [];
-  let brick = null;
+  let brick = /** @type {number | null} */ (null);
   let slate = -1;
   for (let k = 1; k <= 12; k++) {
     let wall;
@@ -290,7 +290,7 @@ function post(x, z, y0, h, rTop, rBot = rTop, seg = 8) {
 }
 
 // Made at first use: an Object3D draws a UUID from Math.random, and importing the Rooftops must draw nothing.
-let _o = null;
+let _o = /** @type {THREE.Object3D | null} */ (null);
 // The matrix that lays a thing made along +x from a to b ({ x, y, z }).
 function along(a, c) {
   const dx = c.x - a.x;
@@ -860,7 +860,7 @@ const SHED_FASCIA = Object.freeze({ depth: 0.18, below: 0.03, out: 0.065, thick:
 // bin bags, a drainpipe and the fire escape.
 function drawAlley(K, group, M, ground) {
   const wall = (geo) => K.put('wall', M.wall, geo, { tile: TILE.brick });
-  const stone = (geo, color = null) => K.put('stone', M.stone, geo, { color });
+  const stone = (geo, color = /** @type {number | THREE.Color | ((x: number, y: number) => THREE.Color) | null} */ (null)) => K.put('stone', M.stone, geo, { color });
   const iron = (geo, noCast = false) => K.put(noCast ? 'ironSmall' : 'iron', M.iron, geo, { noCast });
   const painted = (geo, color) => K.put('paint', M.paint, geo, { color, noCast: true });
   const { minX, maxX, maxZ } = ROOFS_BOUNDS;
@@ -870,7 +870,7 @@ function drawAlley(K, group, M, ground) {
   wall(box(minX, maxX, 0, 2.4, maxZ, maxZ + 0.3)); stone(box(minX - 0.05, maxX + 0.05, 2.4, 2.5, maxZ - 0.05, maxZ + 0.35));
   wall(box(minX - 0.3, minX, 0, 2.0, TERRACE.z0, maxZ + 0.3)); stone(box(minX - 0.35, minX + 0.05, 2.0, 2.1, TERRACE.z0, maxZ + 0.3));
   wall(box(maxX, maxX + 0.3, 0, 2.0, -13, maxZ + 0.3)); stone(box(maxX - 0.05, maxX + 0.35, 2.0, 2.1, -13, maxZ + 0.3));
-  const garden = GROUNDS.find((g) => g.id === 'westGarden');
+  const garden = /** @type {(typeof GROUNDS)[number]} */ (GROUNDS.find((g) => g.id === 'westGarden'));
   wall(box(minX - 0.3, garden.x1, L.STREET, 1.0, garden.z0 - 0.3, garden.z0)); stone(box(minX - 0.3, garden.x1, 1.0, 1.1, garden.z0 - 0.35, garden.z0 + 0.05));
 
   // The garages: a row of lock-ups, felt on top, a door to each.
@@ -883,7 +883,7 @@ function drawAlley(K, group, M, ground) {
   feltPatches(felt, G, ground);
   stone(box(G.x0, G.x1, gTop - 0.12, gTop - 0.02, G.z1, G.z1 + 0.06)); // the fascia under the felt
   const doors = Math.floor((G.x1 - G.x0) / 3);
-  let last = null;
+  let last = /** @type {number | null} */ (null);
   for (let i = 0; i < doors; i++) {
     const cx = G.x0 + 1.5 + 3 * i;
     // Task D: muted paints (PAINTS), each door weathered its own shade, never
@@ -1110,7 +1110,7 @@ function weedTuft(w) {
 // The bicycle, the pallet and the paint tin under the fire escape (roofsplan.js
 // ALLEY_CLUTTER, where her body never reaches them).
 function drawClutter(K, M) {
-  let item = null; // which piece is being drawn, recorded in the kit's itemRanges for the tests
+  let item = /** @type {{ id: string, kind: string } | null} */ (null); // which piece is being drawn, recorded in the kit's itemRanges for the tests
   const painted = (geo, color) => K.put('paint', M.paint, geo, { color, noCast: true, item });
   const wood = (geo) => K.put('wood', M.wood, geo, { noCast: true, item });
   // the bicycle: u along it (front +), v across it, y up
@@ -1177,7 +1177,7 @@ function washItem(kind, w, h, x, z) {
   const g = triangles(tris);
   g.rotateZ((hash01(x, z, 31) - 0.5) * WASH.crook);
   g.computeBoundingBox();
-  g.translate(0, -g.boundingBox.max.y, 0); // its top back on the line
+  g.translate(0, -/** @type {THREE.Box3} */ (g.boundingBox).max.y, 0); // its top back on the line
   const sw = WASH.swing[0] + (WASH.swing[1] - WASH.swing[0]) * hash01(z, x, 37);
   g.rotateX(hash01(x, z, 39) < 0.5 ? sw : -sw);
   return g;
@@ -1331,7 +1331,7 @@ function dish(put, x, y, z) {
 function drawTerrace(group, M, win, ground, drawn) {
   const K = makeKit('roofsTerrace');
   // `color`: whose brick (lookOf(k).wall), or a colour of its own
-  const wall = (geo, color = null) => K.put('wall', M.wall, geo, { tile: TILE.brick, color });
+  const wall = (geo, color = /** @type {number | THREE.Color | ((x: number, y: number) => THREE.Color) | null} */ (null)) => K.put('wall', M.wall, geo, { tile: TILE.brick, color });
   const brickOf = (k) => lookOf(k).wall;
   const stone = (geo) => K.put('stone', M.stone, geo);
   const iron = (geo) => K.put('iron', M.iron, geo, { noCast: true });
@@ -1841,7 +1841,7 @@ function drawMarks(group, M, traversal, ground) {
   const glows = [];
   const glowRanges = [];
   let glowCount = 0;
-  let glowMat = null;
+  let glowMat = /** @type {THREE.Material | null} */ (null);
   for (const hop of traversal.hops) {
     const prop = PROP_OF.get(hop.id);
     const g = markMesh(hop.mark, prop ? { ...hop, prop } : { ...hop, edge: edgeAhead(ground, hop) }, M);
@@ -1865,7 +1865,7 @@ function drawMarks(group, M, traversal, ground) {
   if (glows.length) {
     // the walk's own copy of the glow's material (its map shared): the evening
     // (roofslife.js) moves its opacity, from glowOpacity.sunset to .dusk (Task D)
-    const mat = glowMat.clone();
+    const mat = /** @type {THREE.Material} */ (glowMat).clone();
     mat.opacity = MARK_GLOW.dusk;
     const glow = new THREE.Mesh(merged(glows, 'markGlow'), mat);
     glow.userData.glowOpacity = { sunset: MARK_GLOW.sunset, dusk: MARK_GLOW.dusk };
@@ -1940,7 +1940,7 @@ function faceWindow(win, stone, x, y, z, nx, nz, w, h, cell) {
 // line COPING.joint wide across its top about every COPING.every m, evenly
 // along the run, COPING.lift over the stone (flush quads, casting nothing).
 const COPING = Object.freeze({ h: 0.07, every: 0.9, joint: 0.015, lift: 0.002, color: 0x5e5850 });
-function parapet(wall, stone, x0, x1, z0, z1, y, h = 0.45, joint = null) {
+function parapet(wall, stone, x0, x1, z0, z1, y, h = 0.45, joint = /** @type {((g: THREE.BufferGeometry, item: { id: string, kind: string }) => unknown) | null} */ (null)) {
   wall(box(x0, x1, y - 0.15, y + h, z0, z1));
   stone(box(x0, x1, y + h, y + h + COPING.h, z0, z1));
   if (!joint) return;
@@ -3123,7 +3123,7 @@ function drawLampHalos(scene) {
   };
   face(globes[0].x, globes[0].y, globes[0].z + 1);
   geo.computeBoundingSphere();
-  geo.boundingSphere.radius += HALO.size; // whichever way the quads turn
+  /** @type {THREE.Sphere} */ (geo.boundingSphere).radius += HALO.size; // whichever way the quads turn
   const mat = new THREE.MeshBasicMaterial({
     color: HALO.color, map: markGlowMap(), transparent: true, opacity: HALO.opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
   });

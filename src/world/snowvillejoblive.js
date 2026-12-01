@@ -125,14 +125,14 @@ export function createSnowErrandLive(ctx) {
   let done = !!log && log.count(E.ERRAND_KEY) > 0; // a resumed walk that already paid it
   let clock = 0;
   let disposed = false;
-  let target = null;
+  let target = /** @type {ReturnType<typeof decide> | null} */ (null);
   let told = false;
-  let session0 = null;
+  let session0 = /** @type {{ cat?: THREE.Object3D, collectibleMeshes?: Map<unknown, unknown> } | null} */ (null);
   let glintP = 0;
   let item = 'home'; // button, cup or string: 'home' | 'carried' | 'given' (never saved)
   const props = [];
   const own = (m) => { props.push(m); scene.add(m); return m; };
-  let itemMesh = null; let glintMesh = null; let ringMesh = null;
+  let itemMesh = /** @type {THREE.Object3D | null} */ (null); let glintMesh = /** @type {THREE.Object3D | null} */ (null); let ringMesh = /** @type {THREE.Object3D | null} */ (null);
 
   const active = () => eligible && !done && !disposed;
   const spot = E.SPOTS[plan.spot];
@@ -150,7 +150,7 @@ export function createSnowErrandLive(ctx) {
 
   // The item at its home (button, cup or string), or brought to where it was wanted: the button on the snowman's middle ball, the cup under the robin's lamp, the lights by the lantern.
   function place(given) {
-    const m = itemMesh;
+    const m = /** @type {THREE.Object3D} */ (itemMesh);
     const at = given ? dest : home;
     const onSnowman = given && kind === 'button';
     m.scale.setScalar(onSnowman ? 2.2 : 1.6);
@@ -221,7 +221,7 @@ export function createSnowErrandLive(ctx) {
       if (!E.isJobEvent(ev) || disposed) return null;
       return complete({ remote: true }) ? 'job' : null;
     },
-    update(dt, t, catPos = null, camera = null, session = null) {
+    update(dt, t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), camera = null, session = /** @type {{ cat?: THREE.Object3D, collectibleMeshes?: Map<unknown, unknown> } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
@@ -236,7 +236,7 @@ export function createSnowErrandLive(ctx) {
         glintMesh.position.set(at.x, snowY(at.x, at.z) + 0.8 + bob * 2, at.z);
         glintMesh.rotation.y = reducedMotion ? 0 : clock * 1.5;
         glintMesh.visible = near(at);
-        ringMesh.visible = near(E.GLINT.ring);
+        /** @type {THREE.Object3D} */ (ringMesh).visible = near(E.GLINT.ring);
         if (glintP >= 1 && catPos && dist(catPos, E.GLINT.ring) <= E.GLINT.ring.r) complete();
       } else if (itemMesh) {
         const m = itemMesh;

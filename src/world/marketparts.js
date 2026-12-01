@@ -797,7 +797,7 @@ ${body}`);
 }
 
 // The place's materials, made once per build (never at import).
-export function marketMaterials(react = null) {
+export function marketMaterials(react = /** @type {ReturnType<typeof import('./marketreact.js').createReact> | null} */ (null)) {
   const { texture } = createMarketAtlas();
   const std = (color, roughness, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, ...extra });
   return {

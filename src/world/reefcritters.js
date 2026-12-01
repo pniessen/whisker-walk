@@ -142,7 +142,7 @@ function createFish(scene, rung) {
       }
       return m;
     },
-    update(t, cat = null, dt = 0) {
+    update(t, cat = /** @type {{ x: number, y: number, z: number } | null} */ (null), dt = 0) {
       lastT = t;
       for (let i = 0; i < n; i++) {
         fishPose(table[i], t, pose);
@@ -170,7 +170,7 @@ function createFish(scene, rung) {
 }
 
 // ---- Sela the turtle ------------------------------------------------------------------------------------------------------
-const FLATS = P.ZONES.find((z) => z.id === 'flats');
+const FLATS = /** @type {(typeof P.ZONES)[number]} */ (P.ZONES.find((z) => z.id === 'flats'));
 // Her loop: six waypoints inside the Sandy Flats (relative to its middle), a slow wide circuit.
 export const SELA_WAYPOINTS = Object.freeze([[-6, -3], [-2, -8], [5, -5], [7, 2], [1, 6], [-5, 5]].map(([x, z]) => Object.freeze({ x: FLATS.x + x, z: FLATS.z + z })));
 export const SELA_SPEED = 0.45; // metres a second along the loop's chord (a slow swimmer)
@@ -206,7 +206,7 @@ function createTurtle(scene) {
   // A place job (src/jobs/places/reef.js) may ADOPT her (userData.jobHeld, the adopt contract of src/jobs/actors.js): while held the job places her and turns her, and only her
   // flippers and head are moved here. When it lets her go she swims back to her own loop from where the job left her, at a turtle's pace (never a pop).
   const SWIM_BACK = 2.2; // metres a second
-  const left = { x: 0, y: 0, z: 0, held: false, off: null };
+  const left = { x: 0, y: 0, z: 0, held: false, off: /** @type {{ x: number, y: number, z: number } | null} */ (null) };
   return {
     group: sela.group,
     update(t, still, dt = 0) {

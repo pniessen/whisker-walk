@@ -13,7 +13,7 @@ import { CHEESE_REST, STRAY_AT, SELLER_MEET_ROUTE, SELLER_HOME, LEAD_FAR, LEAD_N
 
 const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
 const groundAt = (ctx, x, z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
-const freeTree = (root) => { root.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? [].concat(o.material) : []) m.dispose?.(); }); };
+const freeTree = (root) => { root.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {import('three').Material[]} */ ([]).concat(o.material) : []) m.dispose?.(); }); };
 
 // ---- the cheese ---------------------------------------------------------------------------------------------------------
 // A big truckle (the carried cheese's own mesh, bigger) standing on its edge: it rolls toward wherever it is told to go, spinning at exactly the speed the ground goes by, turns to its
@@ -26,7 +26,7 @@ function makeCheese(actorCtx, opts, k) {
   const pivot = new THREE.Group();
   pivot.position.y = R;
   const wheel = new THREE.Group();
-  const item = buildItemMesh('cheese');
+  const item = /** @type {import('three').Group} */ (buildItemMesh('cheese'));
   item.scale.setScalar(R / 0.06); // the truckle's own radius is 0.06
   item.rotation.z = Math.PI / 2; // lying on its edge: the axis runs sideways
   wheel.add(item); pivot.add(wheel); group.add(pivot);
@@ -37,7 +37,7 @@ function makeCheese(actorCtx, opts, k) {
   group.rotation.y = opts.yaw ?? 0;
   if (actorCtx?.scene) actorCtx.scene.add(group);
   const reduced = !!actorCtx?.reducedMotion;
-  let dest = null, speed = 1.5, yawGoal = null, wasMoving = false, bump = 0, hopT = 0, backT = 0, disposed = false;
+  let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 1.5, yawGoal = /** @type {number | null} */ (null), wasMoving = false, bump = 0, hopT = 0, backT = 0, disposed = false;
   const startBump = () => { bump = BUMP_S; k?.cues?.play?.('rattle', p, { loop: false, volume: 0.7 }); };
   const actor = {
     group, voice: 'rattle',
@@ -94,7 +94,7 @@ function makeSeller(actorCtx, opts, k) {
   const pos = base.group.position;
   const catAt = () => k?.session?.cat?.position ?? null;
   const holding = () => k?.session?.carry?.mouth?.held?.id === CHEESE_ITEM;
-  let waving = false, since = 0, route = null, leg = 0, lead = false, going = false, paused = false;
+  let waving = false, since = 0, route = /** @type {ReadonlyArray<{ x: number, z: number }> | null} */ (null), leg = 0, lead = false, going = false, paused = false;
   base.call = () => { waving = true; since = 0; baseCall(); };
   base.walkTo = (to, s) => {
     route = null; lead = false; going = false; paused = false;

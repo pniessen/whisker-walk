@@ -182,7 +182,7 @@ export function shrubVariant(i) {
   _shrubs.set(i, g);
   return g;
 }
-let _fern = null;
+let _fern = /** @type {import('three').BufferGeometry | null} */ (null);
 function fernGeo() {
   if (_fern) return _fern;
   const parts = [];

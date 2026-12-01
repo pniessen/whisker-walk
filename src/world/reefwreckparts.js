@@ -8,7 +8,7 @@
 
 import * as W from './reefwreckplan.js';
 
-let THREE = null; // handed in by reef.js with `paint` and `COL` (see the note above)
+let THREE = /** @type {typeof import('three')} */ (/** @type {unknown} */ (null)); // handed in by reef.js with `paint` and `COL` (see the note above)
 const reefY = W.topY;
 const reefBaseY = W.baseY;
 

@@ -411,7 +411,7 @@ export function caveRoom(cave, { clear, rockAt, seed, crystals, look = {}, raw =
     const j = (i + 1) % ss.length;
     if (!rock[i] || !rock[j]) continue;
     for (let k = 0; k + 1 < rows.length; k++) {
-      const a = grid[i][k], b = grid[j][k], cc = grid[j][k + 1], d = grid[i][k + 1];
+      const gi = /** @type {NonNullable<(typeof grid)[number]>} */ (grid[i]), gj = /** @type {NonNullable<(typeof grid)[number]>} */ (grid[j]); const a = gi[k], b = gj[k], cc = gj[k + 1], d = gi[k + 1];
       // (b - a) x (c - a) along the walk and up points into the room
       m.tri('liner', a, b, cc);
       m.tri('liner', a, cc, d);
@@ -460,7 +460,7 @@ export function caveRoom(cave, { clear, rockAt, seed, crystals, look = {}, raw =
   }
 
   // --- the nest (the Snug Cave) -----------------------------------------------------
-  let nest = null;
+  let nest = /** @type {{ x: number, z: number, r: number } | null} */ (null);
   if (cave.id === 'snug') {
     const midX = (r.minX + r.maxX) / 2;
     const fits = (x, z) => x <= midX && inward(x, z) >= NEST_R + 0.25 && clear(x, z, NEST_R + NEST_RIM)
@@ -538,7 +538,7 @@ export function caveRoom(cave, { clear, rockAt, seed, crystals, look = {}, raw =
     glowTint(m, crystals, y0, mossFrom, m.pos.length / 3);
   }
 
-  let geometry = null;
+  let geometry = /** @type {THREE.BufferGeometry | null} */ (null);
   if (!raw) {
     geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3));
@@ -556,7 +556,7 @@ export function caveRoom(cave, { clear, rockAt, seed, crystals, look = {}, raw =
   const linerDepth = (x, y, z, nx, nz) => {
     ray.origin.set(x - nx * 0.05, y, z - nz * 0.05);
     ray.direction.set(nx, 0, nz).normalize();
-    let best = null;
+    let best = /** @type {number | null} */ (null);
     for (let i = 0; i < linerTris.length; i += 3) {
       const [a, b, cc] = [linerTris[i], linerTris[i + 1], linerTris[i + 2]];
       if (Math.abs(P[a * 3 + 1] - y) > 0.5 && Math.abs(P[cc * 3 + 1] - y) > 0.5) continue;
@@ -1059,7 +1059,7 @@ export function crystalClusters(spots, seed, /** @type {{ color?: number, size?:
       let lean = rank === 0 ? (10 + 5 * hl) * DEG : (10 + 25 * f * (0.6 + 0.4 * hl)) * DEG;
       const fan = rank === 0 ? 0 : side * 0.5 * f;
       const ring = [], cap = [];
-      let tipV = null;
+      let tipV = /** @type {THREE.Vector3 | null} */ (null);
       // build it, and lean it less (then draw it in) until it fits its reach
       for (let k = 0; k < 40; k++) {
         let dx = sp.nx + tx * fan, dz = sp.nz + tz * fan;

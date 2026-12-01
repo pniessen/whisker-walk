@@ -144,15 +144,15 @@ export function createTraversalLive(trav, { ground, reducedMotion = false, abili
   const stick = { x: 0, z: 0 };
   const world = { x: 0, z: 0 };
   const pt = { x: 0, y: 0, z: 0, tx: 0, tz: 0, grade: 0 };
-  const found = { crossing: null, end: 0, u: 0 };
+  const found = { crossing: /** @type {{ id: string, kind: string, length: number, follow?: boolean, ends: { x: number, y: number, z: number, inX: number, inZ: number }[] } | null} */ (null), end: 0, u: 0 };
   const st = { u: 0, v: 0 };
 
-  let crossing = null;
+  let crossing = /** @type {typeof found.crossing} */ (null);
   let mountEnd = 0;
   let outSign = 0; // -1 at end 0, +1 at end 1: the tangent times this points off the end she got on by
   let steady = false;
   let onTime = 0; // seconds on this crossing, for the wobble and the tail's sway
-  let controlYaw = null;
+  let controlYaw = /** @type {number | null} */ (null);
   let latX = 0; // her offset from the rail, glided away at SNAP_EASE
   let latZ = 0;
   // Metres she still stands short of the rail, off the end she got on by (u
@@ -163,17 +163,17 @@ export function createTraversalLive(trav, { ground, reducedMotion = false, abili
   let faceZ = 0;
   // The held stick after a step-off: its yaw, the end it left, and the player
   // it was handed to (so dispose() can take it back).
-  let heldYaw = null;
-  let heldCrossing = null;
+  let heldYaw = /** @type {number | null} */ (null);
+  let heldCrossing = /** @type {typeof found.crossing} */ (null);
   let heldEnd = 0;
-  let heldPlayer = null;
+  let heldPlayer = /** @type {{ setInputYaw: (yaw: number | null) => void } | null} */ (null);
 
   // The hop: its plan, the time into it, where hopAt puts her, the way she
   // faces for it, and whether the spring and the touchdown have been told.
-  const spot = { hop: null, look: false };
-  const plan = { hop: null, sx: 0, sz: 0, crouch: 0, land: 0, hang: 0, air: 0, total: 0 };
-  const at = { x: 0, y: 0, z: 0, phase: null, s: 0, onGround: true, tau: 0 };
-  let hop = null;
+  const spot = { hop: /** @type {{ id: string, kind: string, dist: number, x0: number, z0: number, x1: number, z1: number } | null} */ (null), look: false };
+  const plan = { hop: /** @type {typeof spot.hop} */ (null), sx: 0, sz: 0, crouch: 0, land: 0, hang: 0, air: 0, total: 0 };
+  const at = { x: 0, y: 0, z: 0, phase: /** @type {string | null} */ (null), s: 0, onGround: true, tau: 0 };
+  let hop = /** @type {typeof spot.hop} */ (null);
   let elapsed = 0;
   let hopYaw = 0;
   // Her yaw at the press and the short turn from it to hopYaw: the crouch
@@ -186,7 +186,7 @@ export function createTraversalLive(trav, { ground, reducedMotion = false, abili
   // already pushed at the press does not end it (she was walking up to the
   // gap); only a push after the stick has once been let go (or dropped under
   // ALONG_DEAD) does. lookArmed is that "once let go".
-  let looking = null;
+  let looking = /** @type {typeof spot.hop} */ (null);
   let lookTime = 0;
   let lookArmed = false;
   let lookYaw = 0;
@@ -254,7 +254,7 @@ export function createTraversalLive(trav, { ground, reducedMotion = false, abili
     over = Math.max(0, (dx * pt.tx + dz * pt.tz) * outSign);
     latX = dx - over * outSign * pt.tx;
     latZ = dz - over * outSign * pt.tz;
-    const e = crossing.ends[mountEnd];
+    const e = /** @type {NonNullable<typeof crossing>} */ (crossing).ends[mountEnd];
     faceX = e.inX;
     faceZ = e.inZ;
     player.halt();
@@ -263,7 +263,7 @@ export function createTraversalLive(trav, { ground, reducedMotion = false, abili
   }
 
   function walk(dt, cat, player, session) {
-    const c = crossing;
+    const c = /** @type {NonNullable<typeof crossing>} */ (crossing);
     onTime += dt > 0 ? dt : 0;
     // 1. Hold the yaw. The stick is turned by the yaw it was first pushed
     //    under, not the live one, so a held stick keeps its world direction
@@ -445,7 +445,7 @@ export function createTraversalLive(trav, { ground, reducedMotion = false, abili
       if (!spotHere(cat, player, session)) return false;
       const p = cat.position;
       const ry = cat.rotation.y;
-      const h = spot.hop;
+      const h = /** @type {NonNullable<typeof spot.hop>} */ (spot.hop);
       const yaw = h.dist > 0 ? facingYaw(h.x1 - h.x0, h.z1 - h.z0) : ry;
       player.halt();
       if (spot.look) {
@@ -479,7 +479,7 @@ export function createTraversalLive(trav, { ground, reducedMotion = false, abili
     pressKind({ cat, player, session }) {
       if (crossing || hop) return 'busy';
       if (!spotHere(cat, player, session)) return null;
-      return spot.look ? 'look' : spot.hop.kind;
+      return spot.look ? 'look' : /** @type {NonNullable<typeof spot.hop>} */ (spot.hop).kind;
     },
     // How she looks doing it: cosmetic touches on the pose game/avatar.js has
     // just set. Writes nothing when she is not on a move.

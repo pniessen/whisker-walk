@@ -6,9 +6,9 @@ export const LEVEL_SWITCH = 0.3;
 
 // The level whose floor is nearest her paws, changing only 0.3 m past a stair's midpoint (both ways).
 export function nextLevel(curId, pawsY, levels) {
-  let cur = null;
+  let cur = /** @type {{ id: string, y: number } | null} */ (null);
   for (const l of levels) if (l.id === curId) cur = l;
-  if (!cur) cur = levels[0];
+  if (!cur) cur = /** @type {{ id: string, y: number }} */ (levels[0]);
   const curD = Math.abs(pawsY - cur.y);
   let best = cur;
   let bestD = curD;
@@ -60,7 +60,8 @@ function distToJoin(j, x, z) {
 //   - out on the lawn (no room, no stair) a wing room within OUT_NEAR of her is drawn in full too;
 //   - a join marked `secret` (the wonder room's stair) counts only while `joinOpen(join)` says its door stands open;
 //   - everything else is its stand-in.
-export function createLevelDrawing(scene, { levels, links, start, wing = null, joinOpen = /** @type {((j: object) => boolean) | null} */ (null) }) {
+/** @typedef {{ zoneAt: (x: number, z: number) => string | null, isWing: (id: string) => boolean, joins: { id: string, a: string, b: string, x: number, z: number, hx: number, hz: number, near?: number, leave?: number, outside?: boolean, secret?: boolean, keep?: string[] }[], near: number, leave: number, outdoors?: (x: number, z: number) => boolean }} Wing */
+export function createLevelDrawing(scene, { levels, links, start, wing = /** @type {Wing | null} */ (null), joinOpen = /** @type {((j: object) => boolean) | null} */ (null) }) {
   const details = [];
   const simples = [];
   const fars = [];
@@ -74,7 +75,7 @@ export function createLevelDrawing(scene, { levels, links, start, wing = null, j
   };
   for (const c of scene.children) walk(c);
 
-  let current = null;
+  let current = /** @type {string | null} */ (null);
   let full = /** @type {Set<string> | null} */ (null);
   let nearKey = '';
   const on = new Set(); // join ids that are near, with hysteresis
@@ -115,18 +116,18 @@ export function createLevelDrawing(scene, { levels, links, start, wing = null, j
   // `leave`), and the one already on keeps it until another is SWITCH nearer. At most one zone beside hers
   // is drawn (the budget: her room, the nearest room, the old parlour at most). Returns whether it changed.
   function nearJoins(id, x, z, cx, cz) {
-    const out = wing.outdoors ? wing.outdoors(x, z) : false;
-    let best = null;
+    const out = /** @type {Wing} */ (wing).outdoors ? /** @type {Wing} */ (wing).outdoors?.(x, z) : false;
+    let best = /** @type {Wing['joins'][number] | null} */ (null);
     let bestD = Infinity;
-    let cur = null;
+    let cur = /** @type {Wing['joins'][number] | null} */ (null);
     let curD = Infinity;
-    for (const j of wing.joins) {
+    for (const j of /** @type {Wing} */ (wing).joins) {
       // an outside join counts only while she is out on the lawn
       if ((j.a !== id && j.b !== id) || (j.outside && !out)) continue;
       if (j.secret && !(joinOpen && joinOpen(j))) continue; // the secret stair is no way in until its wardrobe stands open
       const d = hasCam(cx, cz) ? Math.min(distToJoin(j, x, z), distToJoin(j, cx, cz)) : distToJoin(j, x, z);
       const was = on.has(j.id);
-      if (d > (was ? (j.leave ?? wing.leave) : (j.near ?? wing.near))) continue;
+      if (d > (was ? (j.leave ?? /** @type {Wing} */ (wing).leave) : (j.near ?? /** @type {Wing} */ (wing).near))) continue;
       if (was && d < curD) { cur = j; curD = d; }
       if (d < bestD) { best = j; bestD = d; }
     }
@@ -147,7 +148,7 @@ export function createLevelDrawing(scene, { levels, links, start, wing = null, j
   const hasCam = (cx, cz) => typeof cx === 'number' && typeof cz === 'number';
   // The second cat's level (couch play): { y: its floor, x, z } or null. True when the set it adds changed.
   function other(two) {
-    const id = two ? (hasPos(two.x, two.z) ? wing.zoneAt(two.x, two.z) : null) ?? nearest(two.y) : null;
+    const id = two ? (hasPos(two.x, two.z) ? /** @type {Wing} */ (wing).zoneAt(two.x, two.z) : null) ?? nearest(two.y) : null;
     if (id === extraId) return false;
     extraId = id;
     return true;
@@ -162,9 +163,9 @@ export function createLevelDrawing(scene, { levels, links, start, wing = null, j
         if (id !== current || moved) apply(id);
         return;
       }
-      const wz = wing.zoneAt(x, z);
+      const wz = /** @type {Wing} */ (wing).zoneAt(x, z);
       // out of the wing she is on the level her paws are on (they are at a floor's height)
-      const id = wz ?? (wing.isWing(current) ? nearest(pawsY) : nextLevel(current, pawsY, levels));
+      const id = wz ?? (/** @type {Wing} */ (wing).isWing(/** @type {string} */ (current)) ? nearest(pawsY) : nextLevel(current, pawsY, levels));
       const changed = nearJoins(id, x, z, cx, cz);
       if (id !== current || changed || moved) apply(id);
     },
@@ -172,7 +173,7 @@ export function createLevelDrawing(scene, { levels, links, start, wing = null, j
     // with no 0.3 m hold, so a walk picked up in the attic opens on the attic drawn in full.
     settle(pawsY, x, z, cx, cz, two = null) {
       const moved = other(two);
-      const wz = hasPos(x, z) ? wing.zoneAt(x, z) : null;
+      const wz = hasPos(x, z) ? /** @type {Wing} */ (wing).zoneAt(x, z) : null;
       const id = wz ?? nearest(pawsY);
       const changed = hasPos(x, z) ? nearJoins(id, x, z, cx, cz) : false;
       if (id !== current || changed || moved) apply(id);

@@ -1828,7 +1828,7 @@ const HOUSE_SINK = 0.55;
 // windows (and always the first), collected apart from the band's own
 // geometry so the dusk look can reveal them as one hidden mesh.
 const HOUSE_LIGHT = 0xffd27a;
-function addHouse(parts, tones, bases, { k, x, z, yaw, surface, height, salt, tint }, lit = null) {
+function addHouse(parts, tones, bases, { k, x, z, yaw, surface, height, salt, tint }, lit = /** @type {THREE.BufferGeometry[] | null} */ (null)) {
   const bw = 5 + 3.5 * hash01(k, 2, salt + 3);
   const bd = 4 + 2.5 * hash01(k, 3, salt + 4);
   const wh = height * (0.75 + 0.35 * hash01(k, 4, salt + 5));
@@ -3080,13 +3080,13 @@ export function horizonBand({
     }
   }
 
-  let houseLightGeos = null;
+  let houseLightGeos = /** @type {THREE.BufferGeometry[] | null} */ (null);
   if (rooftops) {
     // Salted apart from the skyline kind's own blocks, so a band that has both
     // does not stack two blocks on the same spot.
     const rsalt = salt + ROOFTOP_SALT;
     const houses = rooftops.style === 'houses';
-    const lit = [];
+    const lit = /** @type {THREE.BufferGeometry[]} */ ([]);
     rooftopSpots(rooftops, inner, outer, rsalt).forEach(({ x, z, yaw }, k) => {
       if (wet(x, z)) return;
       // No height given: the band's own, the same default the skyline kind's
@@ -3140,7 +3140,7 @@ export function horizonBand({
       const c = new Float32Array(n * 3);
       for (let v = 0; v < n; v++) {
         // The ring takes its tint per vertex; a block takes one for the lot.
-        let t = i === 0 && sideTints ? tintOf(pp.getX(v), pp.getZ(v), sideTints) : (bases[i] ?? plain);
+        let t = /** @type {THREE.Color} */ (i === 0 && sideTints ? tintOf(pp.getX(v), pp.getZ(v), sideTints) : (bases[i] ?? plain));
         if (i === 0 && near) {
           const d = outOf(pp.getX(v), pp.getZ(v)) - inner;
           t = nearMix.copy(near).lerp(t, smoothstep(flat, flat + 0.5 * ramp, d));
@@ -3637,7 +3637,7 @@ export function billboard(x, z, rotY = 0, title = 'THE DAD SHOW', subtitle = 'no
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 288;
-  const ctx = canvas.getContext('2d');
+  const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
   ctx.fillStyle = '#f6ecd8';
   ctx.fillRect(0, 0, 512, 288);
   ctx.strokeStyle = '#b05a4a';
@@ -4361,7 +4361,7 @@ export function plankBridge(x1, z1, x2, z2, w, y, thick) {
   const shade = (i, f) => { col[i * 3] = f; col[i * 3 + 1] = f * 0.97; col[i * 3 + 2] = f * 0.94; };
   geo.groups.forEach((g, k) => {
     for (let j = g.start; j < g.start + g.count; j++) {
-      const i = geo.index.array[j];
+      const i = /** @type {THREE.BufferAttribute} */ (geo.index).array[j];
       shade(i, k === 2 ? 1 - 0.14 * (0.5 - pos.getZ(i) / len) : k === 3 ? 0.4 : 0.58);
     }
   });
@@ -4858,7 +4858,7 @@ export function tor(x, z, /** @type {{ r?: number, h?: number, seed?: number }} 
     const pos = g.attributes.position;
     let reach = 0;
     for (let v = 0; v < pos.count; v++) reach = Math.max(reach, Math.hypot(pos.getX(v), pos.getZ(v)));
-    const { min, max } = g.boundingBox;
+    const { min, max } = /** @type {THREE.Box3} */ (g.boundingBox);
     g.scale((r * rs) / reach, (h * tall) / (max.y - min.y), (r * rs) / reach);
     g.translate(0, h * bottom - min.y * ((h * tall) / (max.y - min.y)), 0);
     const a = hash01(x, z, seed + 10 + i) * Math.PI * 2;

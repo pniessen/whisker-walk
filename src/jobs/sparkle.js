@@ -36,7 +36,7 @@ function makeTexture() {
   const doc = globalThis.document;
   const c = doc.createElement('canvas');
   c.width = 64; c.height = 64;
-  const g = c.getContext('2d');
+  const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
   g.clearRect(0, 0, 64, 64);
   g.fillStyle = '#ffffff';
   g.beginPath();

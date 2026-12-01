@@ -19,18 +19,18 @@ export function createGamepad({
   win = window, nav = navigator,
   getEngaged, getCameraMode, isFighting, isWalkingOn, canResume,
   onMove, onOrbit, onAction, onKick, onResume, toast, onPadUse, onPadConnect, onPadDisconnect, onMenuButton, onLook,
-  menuNav: menuNavIn = null, menuNavFactory = null, padBack = null, doc = typeof document === 'undefined' ? null : document,
+  menuNav: menuNavIn = /** @type {{ alt: (d: string) => void, step: (d: string, clock: number) => void, scroll: (x: number, y: number) => void, press: () => void, zoom?: (d: string) => void, settle?: () => void, enter: () => void } | null} */ (null), menuNavFactory = /** @type {(() => { alt: (d: string) => void, step: (d: string, clock: number) => void, scroll: (x: number, y: number) => void, press: () => void, zoom?: (d: string) => void, settle?: () => void, enter: () => void }) | null} */ (null), padBack = /** @type {(() => void) | null} */ (null), doc = typeof document === 'undefined' ? null : document,
 }) {
   const supported = typeof nav?.getGamepads === 'function';
-  let activeIndex = null;
+  let activeIndex = /** @type {number | null} */ (null);
   let state = createPadState();
   let announced = false;
   let mode = 'walk';
   let clock = 0;
   let gate = null;
-  let prevDir = null;
+  let prevDir = /** @type {string | null} */ (null);
   // The navigator (a DOM observer and all) is built when the first pad shows up.
-  let menuNav = menuNavIn;
+  let menuNav = /** @type {{ alt: (d: string) => void, step: (d: string, clock: number) => void, scroll: (x: number, y: number) => void, press: () => void, zoom?: (d: string) => void, settle?: () => void, enter: () => void }} */ (menuNavIn);
   const ensureNav = () => { if (!menuNav && menuNavFactory) menuNav = menuNavFactory(); };
   let held = new Set(); // buttons down when the owner changed: ignored until let go
   let prevDown = new Set();
@@ -88,7 +88,7 @@ export function createGamepad({
   function menuFrame(pad, down, dt) {
     const axes = pad.axes ?? [];
     const edge = (i) => down[i] && !prevDown.has(i);
-    let dir = null;
+    let dir = /** @type {string | null} */ (null);
     for (const i of Object.keys(DPAD)) if (down[i]) dir = DPAD[i];
     if (!dir) {
       const x = axes[0] || 0, y = axes[1] || 0;
@@ -104,7 +104,7 @@ export function createGamepad({
     if (used) setRing(true);
     if (dir && r.fire) {
       const el = doc?.activeElement;
-      const slider = (dir === 'left' || dir === 'right') && (el?.type === 'range' || el?.tagName === 'SELECT');
+      const slider = (dir === 'left' || dir === 'right') && (/** @type {HTMLInputElement | null | undefined} */ (el)?.type === 'range' || el?.tagName === 'SELECT');
       if (slider) menuNav.alt(dir);
       else menuNav.step(dir, clock);
     }

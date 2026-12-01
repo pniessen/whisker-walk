@@ -66,12 +66,12 @@ const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
  */
 export function createSplitHud({ doc = document, deps = null, now = () => Date.now() } = /** @type {any} */ ({})) {
   const root = doc.documentElement;
-  let style = null;
-  let boxes = null; // [{ el, map, area, obj, goals, badges, toasts, low, mini, frame }]
+  let style = /** @type {HTMLStyleElement | null} */ (null);
+  let boxes = /** @type {{ el: HTMLElement, map: HTMLElement, area: HTMLElement, obj: HTMLElement, goals: HTMLElement, badges: HTMLElement, toasts: HTMLElement, low: HTMLElement, mini: { dispose?: () => void, update: (v: unknown, f: unknown) => void } | null, frame?: { race: unknown, quest: unknown, scenics: unknown[], visitedScenics: unknown, remotes: { x: number, z: number, color: unknown }[], camp: unknown, posts: unknown, ladder: boolean } }[]} */ (/** @type {unknown} */ (null)); // [{ el, map, area, obj, goals, badges, toasts, low, mini, frame }]
   let t = 0;
   let layerFor = null; let layer = null;
   let sig = '';
-  let minis = null; let miniLoad = null;
+  let minis = /** @type {boolean | null} */ (null); let miniLoad = /** @type {Promise<void> | null} */ (null);
   const pending = []; // { norm, slot, at }: toasts the coop chunk has emitted with an owner, awaiting their element
   const view = [{ cx: 0, cz: 0, heading: 0 }, { cx: 0, cz: 0, heading: 0 }];
   const el = (cls, tag = 'div') => { const e = doc.createElement(tag); e.className = cls; return e; };
@@ -86,7 +86,7 @@ export function createSplitHud({ doc = document, deps = null, now = () => Date.n
   };
 
   function build() {
-    if (!style) { style = doc.createElement('style'); style.textContent = CSS; (doc.head ?? doc.body).appendChild(style); }
+    if (!style) { style = /** @type {HTMLStyleElement} */ (doc.createElement('style')); style.textContent = CSS; (doc.head ?? doc.body).appendChild(style); }
     boxes = [0, 1].map((i) => {
       const box = el(`sp-hud sp${i}`);
       box.id = `sp-hud-${i}`;
@@ -107,7 +107,7 @@ export function createSplitHud({ doc = document, deps = null, now = () => Date.n
       low.appendChild(toasts);
       box.append(head, low);
       doc.body.appendChild(box);
-      return { el: box, map, area, obj, goals, badges, toasts, low, mini: null };
+      return { el: box, map, area, obj, goals, badges, toasts, low, mini: /** @type {{ dispose?: () => void, update: (v: unknown, f: unknown) => void } | null} */ (null) };
     });
     sig = '';
     // the per-cat prompt slots and the chip join their half
@@ -123,7 +123,7 @@ export function createSplitHud({ doc = document, deps = null, now = () => Date.n
       b.el.remove();
     }
     for (const toast of kids(doc.getElementById('hud-toasts'), 'toast')) delete toast.dataset.sp;
-    boxes = null; minis = null; layer = null; layerFor = null;
+    boxes = /** @type {typeof boxes} */ (/** @type {unknown} */ (null)); minis = null; layer = null; layerFor = null;
     root.classList.remove('coop-split', 'coop-split-slide', 'coop-split-full');
     root.style.removeProperty('--sp-t');
     pending.length = 0;
@@ -206,7 +206,7 @@ export function createSplitHud({ doc = document, deps = null, now = () => Date.n
       if (!b.mini || !p[i] || !e) continue;
       const v = view[i];
       v.cx = p[i].x; v.cz = p[i].z; v.heading = Math.atan2(e[8], e[10]); // the map's heading: atan2(-f.x, -f.z)
-      const f = b.frame;
+      const f = /** @type {NonNullable<typeof b.frame>} */ (b.frame);
       f.race = s.race; f.quest = s.quest; f.scenics = s.areaData.scenics ?? []; f.visitedScenics = s.scenicsVisited ?? f.visitedScenics;
       f.camp = s.campMarker; f.posts = s.postMarkers; f.ladder = s.areaId === 'reef';
       const o = p[1 - i];

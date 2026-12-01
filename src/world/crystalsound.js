@@ -35,14 +35,14 @@ export const loud = (d) => { const k = Math.min(1, Math.max(0, 1 - d / DRIP_EAR)
 export function createCrystalSound({ audio }) {
   let clock = 0;
   let slot = -1;
-  let hum = null;
+  let hum = /** @type {{ gain: GainNode, oscs: OscillatorNode[], ac: AudioContext } | null} */ (null);
   let plinks = 0;
   let notes = 0;
   let pending = []; // [{ at, site }] this slot
   const near = new Array(GREATS.length).fill(false);
   const lastNote = new Array(GREATS.length).fill(-1e9);
   const nearH = new Array(HERO_CHIMES.length).fill(false); const lastH = new Array(HERO_CHIMES.length).fill(-1e9);
-  let shim = null; let shimK = 0;
+  let shim = /** @type {{ o: OscillatorNode, gain: GainNode, ac: AudioContext } | null} */ (null); let shimK = 0;
   let zone = undefined; let lastArrive = -1e9; let lastLeave = -1e9; let arrivals = 0; let farewells = 0; // beauty pass 5: the chamber she is in (undefined until first seen)
   let seenBloom = -1; let seenStar = -1; // the alive layer's counters (the first look only learns them)
   let broken = false; // a context that throws silences the rest of the walk
@@ -132,7 +132,7 @@ export function createCrystalSound({ audio }) {
           else if (d > g.away) near[i] = false;
         });
         // the shimmer: one very quiet sine whose loudness follows how near she is to a hero crystal and whose pitch is that crystal's colour; gone when far (no node until she is near)
-        let best = null; let bd = /** @type {number} */ (SHIMMER.reach);
+        let best = /** @type {(typeof HERO_CHIMES)[number] | null} */ (null); let bd = /** @type {number} */ (SHIMMER.reach);
         for (const g of HERO_CHIMES) { const d = Math.hypot(catPos.x - g.x, catPos.z - g.z); if (d < bd) { bd = d; best = g; } }
         const want = best ? 1 - bd / SHIMMER.reach : 0;
         try {

@@ -115,7 +115,7 @@ export const STALLS = Object.freeze([
   { id: 'lemonade', sign: 'Lemonade', x: 5.7, z: 26.5, yaw: WEST, top: 'tent', colors: [FAIR_PAINT.purple, FAIR_PAINT.cream], goods: 'drinks' },
   { id: 'teddies', sign: 'Teddy Bears', x: 5.7, z: 16.5, yaw: WEST, top: 'tent', colors: [FAIR_PAINT.green, FAIR_PAINT.yellow], goods: 'prizes' },
 ].map((s) => Object.freeze({ ...s, colors: Object.freeze(s.colors) })));
-const stallById = (id) => STALLS.find((s) => s.id === id);
+const stallById = (id) => /** @type {(typeof STALLS)[number]} */ (STALLS.find((s) => s.id === id));
 // The three things on the midway that have no booth to hang a name on: a
 // little sign on a post beside each, its board read from both sides.
 // (Painted words, the same in every set of words, like the gate's.)
@@ -524,7 +524,7 @@ const baleCircles = (t, us) => us.map((u) => ({ ...world(t, t.yaw, u, 0), r: 0.3
 // squeezes through a gap in a row of bales. Each stack starts just past the
 // hedge's last frame circle (propsets.js frameColliders: 2.1 m out from the
 // middle) and is held by a row of circles along it.
-const GAP = FAIR_REGISTRATION.propSet.flaps.find((f) => f.id === 'fair-gap-1');
+const GAP = /** @type {(typeof FAIR_REGISTRATION.propSet.flaps)[number]} */ (FAIR_REGISTRATION.propSet.flaps.find((f) => f.id === 'fair-gap-1'));
 const GAP_STACK_FROM = 2.15;
 const GAP_STACK_LEN = 2 * edge.BALE.l + 0.04;
 const gapAlong = (s) => ({ x: r2(GAP.x + Math.cos(GAP.rotY) * s), z: r2(GAP.z - Math.sin(GAP.rotY) * s) });
@@ -807,7 +807,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   addC(FERRIS_AT.x, FERRIS_AT.z + FERRIS.mastZ, 0.5);
   // the helter-skelter: the tower, and the foot of the slide where it comes down to the ground
   addC(HELTER_AT.x, HELTER_AT.z, HELTER.baseR + 0.1);
-  let lastLow = null;
+  let lastLow = /** @type {(typeof HELTER_SLIDE)[number] | null} */ (null);
   for (const p of HELTER_SLIDE) {
     if (p.y > 1.1) continue;
     if (lastLow && Math.hypot(p.x - lastLow.x, p.z - lastLow.z) < 1.0) continue;

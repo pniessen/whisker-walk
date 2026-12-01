@@ -27,14 +27,14 @@ const PLANKS = Object.freeze([[-28.4, -7, 1.7], [5.5, 30, 2.3]]);
 const ROCKS = Object.freeze([...BOULDERS.map((b) => [b.x, b.z, b.r + 1.6]), [GULL_ROCK.x, GULL_ROCK.z, GULL_ROCK.r + 1.6], [PINNACLE.x, PINNACLE.z, PINNACLE.r + 1.6]]);
 const WHITE = [1, 1, 1]; const GREY = [0.62, 0.64, 0.68]; const SAND = [0.86, 0.72, 0.5]; const WET = [0.4, 0.31, 0.22]; const FOAM = [0.9, 0.97, 1]; const SPRAY = [0.7, 0.9, 1]; const GOLD = [1, 0.85, 0.5];
 
-export function createLighthouseVoice({ scene, ground = null, audio = null, sound = null, crit = null, reducedMotion = false, lite = false, low = false } = /** @type {any} */ ({})) {
+export function createLighthouseVoice({ scene, ground = null, audio = null, sound = null, crit = /** @type {{ crabs?: { x: number, z: number, mode: string }[] } | null} */ (null), reducedMotion = false, lite = false, low = false } = /** @type {any} */ ({})) {
   const rung = lite ? 'lite' : low ? 'low' : 'high'; const K = VX.scale[rung]; const motion = !reducedMotion;
   const NS = VX.solid[rung]; const NG = VX.glow[rung]; const N = NS + NG;
   const gy = (x, z) => (ground?.y ? ground.y(x, z) : 0);
   const ps = Array.from({ length: N }, (_x, i) => ({ add: i >= NS, t0: -1, life: 0, fade: 0.4, mode: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ay: 0, floor: -99, x2: 0, y2: 0, z2: 0, dur: 1, r: 0, a0: 0, spin: 0, bob: 0, bf: 3, wg: 0, fw: 14, fl: 0, ph: 0, size: 0.5, rgb: WHITE }));
   const head = [0, 0]; let seq = 1;
   const cool = {}; const queue = []; const c = { x: 0, y: 0, z: 0, fx: 0, fz: -1, rx: 1, rz: 0, hx: 0, hz: -1 };
-  const st = { prevPounce: 0, prevSniff: 0, armed: true, zoomOn: false, zoomT: 0, nextTrail: 0, meowed: false, landed: false, last: null, counts: { meow: 0, land: 0, pounce: 0, sniff: 0, sit: 0, zoom: 0 } };
+  const st = { prevPounce: 0, prevSniff: 0, armed: true, zoomOn: false, zoomT: 0, nextTrail: 0, meowed: false, landed: false, last: /** @type {{ x: number, z: number } | null} */ (null), counts: { meow: 0, land: 0, pounce: 0, sniff: 0, sit: 0, zoom: 0 } };
   const h = (k) => hash(seq * 7 + k * 13);
   const n = (full) => Math.max(1, Math.round(full * K));
   const ready = (kind, t) => { if (t < (cool[kind] ?? -1)) return false; cool[kind] = t + VX.gap; st.counts[kind]++; return true; };
@@ -82,7 +82,7 @@ export function createLighthouseVoice({ scene, ground = null, audio = null, soun
     const w = wet(c.x, c.z);
     for (let i = 0; i < n(w ? 8 : 3); i++) { const a = h(30 + i) * TAU; take(1, t, 0.8, { x: c.x + Math.cos(a) * 0.3, y: c.y + 0.1, z: c.z + Math.sin(a) * 0.3, vx: Math.cos(a) * 1.3, vz: Math.sin(a) * 1.3, vy: 2.6 + h(31 + i), ay: -9, floor: c.y + 0.03, size: 0.5, rgb: w ? SPRAY : FOAM, fl: 0.25, fw: 18, fade: 0.3 }); }
     for (let i = 0; i < n(6); i++) { const a = (i / n(6)) * TAU + h(40); const r = 0.5 + 0.7 * h(41 + i); take(0, t + 0.05, 2.4, { x: c.x + Math.cos(a) * r, y: c.y + 0.05, z: c.z + Math.sin(a) * r, floor: c.y + 0.03, size: 0.5, rgb: WET, fade: 1.2 }); } // the wet prints' burst
-    let best = null; let bd = 14; for (const cr of crit?.crabs ?? []) { const d = Math.hypot(cr.x - c.x, cr.z - c.z); if (cr.mode === 'out' && d < bd) { bd = d; best = cr; } }
+    let best = /** @type {{ x: number, z: number, mode: string } | null} */ (null); let bd = 14; for (const cr of crit?.crabs ?? []) { const d = Math.hypot(cr.x - c.x, cr.z - c.z); if (cr.mode === 'out' && d < bd) { bd = d; best = cr; } }
     if (best) best.mode = 'run'; // the nearest crab dives (its own run for the hole)
   }
   function puff(t) { // a landing on the rocks: a few puffs of spray lift off the wet stone
@@ -93,7 +93,7 @@ export function createLighthouseVoice({ scene, ground = null, audio = null, soun
   const onRock = () => ROCKS.some((p) => Math.hypot(c.x - p[0], c.z - p[1]) < p[2]);
   const marks = (t, big) => { if (onPlank()) say(t, 0.02, 'tick'); if (motion && onRock()) puff(t); void big; }; // (a plank's tick sounds even in reduced motion; the puff is a motion)
   function sniff(t) {
-    let best = null; let bd = /** @type {number} */ (VX.reach);
+    let best = /** @type {{ x: number, y: number, z: number } | null} */ (null); let bd = /** @type {number} */ (VX.reach);
     for (const o of [...POOLS.map((p) => ({ x: p[0], z: p[1], y: 0.35 })), DOOR]) { const d = Math.hypot(o.x - c.x, o.z - c.z); if (d < bd && d > 1.2 && ((o.x - c.x) * c.fx + (o.z - c.z) * c.fz) / d > 0.2) { bd = d; best = o; } }
     const dur = 2.2 + Math.min(1.8, bd * 0.08);
     for (let i = 0; i < n(9); i++) {
@@ -121,7 +121,7 @@ export function createLighthouseVoice({ scene, ground = null, audio = null, soun
   const voice = { gull: () => sound?.gull?.(), fog: () => sound?.fog?.(), tick: () => sound?.tick?.(), chime: () => sound?.chime?.(), seal: () => { try { if (audio && !audio.isMuted?.()) { const go = () => audio['ba' + 'rk']?.(); if (sound?.accent) sound.accent(1.2, go); else go(); } } catch { /* optional */ } } };
 
   /** One frame. cat { x, y, z } | null, session (pounceTime, sniffTime, idleTime, wasZooming, perched) | null, fwd the camera's ground direction { x, z } or null. */
-  function step(dt, t, cat, session, fwd = null) {
+  function step(dt, t, cat, session, fwd = /** @type {{ x: number, z: number } | null} */ (null)) {
     if (!cat) return;
     if (fwd && (fwd.x || fwd.z)) { const l = Math.hypot(fwd.x, fwd.z); c.fx = fwd.x / l; c.fz = fwd.z / l; c.rx = -c.fz; c.rz = c.fx; }
     c.x = cat.x; c.z = cat.z; c.y = Number.isFinite(cat.y) ? cat.y : gy(cat.x, cat.z);
@@ -175,7 +175,7 @@ export function createLighthouseVoice({ scene, ground = null, audio = null, soun
   let disposed = false;
   function update(dt, t, cat, camera, session) {
     if (disposed) return;
-    let fwd = null; if (camera) { camera.getWorldDirection(_dir); fwd = _dir; }
+    let fwd = /** @type {{ x: number, z: number } | null} */ (null); if (camera) { camera.getWorldDirection(_dir); fwd = _dir; }
     step(dt, t, cat, session, fwd);
     const cp = sound?.caps; const gk = cp ? cp.gk() : 1; let live = [0, 0];
     for (const g of [solid, glow]) {

@@ -61,15 +61,15 @@ export function spendAsk(/** @type {{ kind?: string, name?: string, price?: numb
 // doc: the document to build it in (the den shop passes its own).
 export function createConfirmCard({ mount, blocked = () => false, onClosed = () => {}, now = () => Date.now(), doc = null } = /** @type {any} */ ({})) {
   const d = () => doc ?? document;
-  let el = null;
-  let asked = null;
+  let el = /** @type {HTMLElement | null} */ (null);
+  let asked = /** @type {{ text: string, onYes: () => void, returnFocus?: () => void, note?: string, yes?: string, no?: string, danger?: boolean } | null} */ (null);
   let shownAt = 0;
-  let waitTimer = null;
+  let waitTimer = /** @type {number | null} */ (null);
 
   function finish(answer) {
     if (!el) return;
-    const a = asked;
-    clearTimeout(waitTimer);
+    const a = /** @type {NonNullable<typeof asked>} */ (asked);
+    clearTimeout(/** @type {number} */ (waitTimer));
     el.remove();
     el = null;
     asked = null;
@@ -85,7 +85,7 @@ export function createConfirmCard({ mount, blocked = () => false, onClosed = () 
     if (el || !opts || typeof opts.onYes !== 'function' || typeof opts.text !== 'string' || !opts.text || blocked()) return false;
     asked = opts;
     shownAt = now();
-    el = d().createElement('div');
+    el = /** @type {HTMLElement} */ (d().createElement('div'));
     el.id = 'confirm-card';
     el.className = 'colony-news confirm-overlay';
     el.setAttribute?.('data-pad-layer', '');
@@ -114,7 +114,7 @@ export function createConfirmCard({ mount, blocked = () => false, onClosed = () 
   function wait() {
     if (!el) return;
     el.classList?.add('confirm-wait');
-    clearTimeout(waitTimer);
+    clearTimeout(/** @type {number} */ (waitTimer));
     const card = el;
     waitTimer = setTimeout(() => { card.classList?.remove('confirm-wait'); }, Math.max(0, CONFIRM_DELAY_MS - (now() - shownAt)));
   }
@@ -139,7 +139,7 @@ export function createConfirmCard({ mount, blocked = () => false, onClosed = () 
     // Taken down without an answer (a walk is starting): nothing runs.
     close() {
       if (!el) return;
-      clearTimeout(waitTimer);
+      clearTimeout(/** @type {number} */ (waitTimer));
       el.remove();
       el = null;
       asked = null;

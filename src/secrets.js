@@ -96,7 +96,7 @@ export function createSecrets(scene, area, rolls, rng) {
   scene.add(gnome);
   list.push({ key: 'gnome', label: 'a sneaky garden gnome', group: gnome, award: 'secret', spotRange: 7 });
 
-  let unicornState = null;
+  let unicornState = /** @type {{ group: THREE.Group, home: THREE.Vector3, fleeing: number } | null} */ (null);
   if (rolls.unicorn) {
     const far = [...area.pois].sort((a, b) =>
       Math.hypot(b.x - area.spawn.x, b.z - area.spawn.z) - Math.hypot(a.x - area.spawn.x, a.z - area.spawn.z)
@@ -108,7 +108,7 @@ export function createSecrets(scene, area, rolls, rng) {
     unicornState = { group: unicorn, home: unicorn.position.clone(), fleeing: 0 };
   }
 
-  let ufoState = null;
+  let ufoState = /** @type {{ group: THREE.Group, startAt: number, t: number, flying: boolean, done: boolean } | null} */ (null);
   if (rolls.ufo) {
     const ufo = buildUfo();
     ufo.visible = false;

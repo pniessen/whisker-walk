@@ -87,8 +87,8 @@ export function createStampPicker(opts) {
   const { doc, win } = opts;
   const line = opts.line ?? (() => '');
   const pads = opts.pads ?? padsNow;
-  let root = null;
-  let bar = null;
+  let root = /** @type {HTMLElement | null} */ (null);
+  let bar = /** @type {ReturnType<typeof makeHintBar> | null} */ (null);
   let isOpen = false;
   let focus = Math.max(0, opts.selected ?? 0);
   const btns = [];
@@ -125,7 +125,7 @@ export function createStampPicker(opts) {
     if (isOpen || !doc?.body) return false;
     const T = tvScale(doc, win); // the couch size: 1 off a TV
     const ts = T.tv ? T.s : 1;
-    root = doc.createElement('div');
+    root = /** @type {HTMLElement} */ (doc.createElement('div'));
     root.className = 'moon-stamps';
     root.setAttribute?.('role', 'dialog');
     Object.assign(root.style ?? {}, { position: 'fixed', inset: '0', zIndex: '90', background: T.tv ? 'rgba(2,4,10,.94)' : 'rgba(2,4,10,.62)', touchAction: 'none', userSelect: 'none', webkitUserSelect: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: `${Math.round((T.tv ? 36 : 22) * ts)}px` });
@@ -211,10 +211,10 @@ export function createEarthView(opts) {
   const { doc, win } = opts;
   const line = opts.line ?? (() => '');
   const pads = opts.pads ?? padsNow;
-  let root = null;
-  let canvas = null;
+  let root = /** @type {HTMLElement | null} */ (null);
+  let canvas = /** @type {HTMLCanvasElement | null} */ (null);
   let isOpen = false;
-  let bar = null;
+  let bar = /** @type {ReturnType<typeof makeHintBar> | null} */ (null);
   let stamp = opts.stamp ?? -1;
   let drawn = -1;
   const unbind = [];
@@ -232,11 +232,11 @@ export function createEarthView(opts) {
   }
   function open() {
     if (isOpen || !doc?.body) return false;
-    root = doc.createElement('div');
+    root = /** @type {HTMLElement} */ (doc.createElement('div'));
     root.className = 'moon-earthview';
     root.setAttribute?.('role', 'dialog');
     Object.assign(root.style ?? {}, { position: 'fixed', inset: '0', zIndex: '90', background: '#02040a', touchAction: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' });
-    canvas = doc.createElement('canvas');
+    canvas = /** @type {HTMLCanvasElement} */ (doc.createElement('canvas'));
     Object.assign(canvas.style ?? {}, { maxWidth: '100%', maxHeight: '100%' });
     root.appendChild(canvas);
     const T = tvScale(doc, win);

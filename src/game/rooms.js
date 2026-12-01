@@ -63,14 +63,14 @@ export function createRooms({
   // Room state lives OUTSIDE the walk session — a room can be formed on the
   // home base screen (host/join) before anyone has clicked Start, and
   // survives across walks only until endWalk explicitly leaves it.
-  let pendingRoom = null; // { net, code, roster, pair }
+  let pendingRoom = /** @type {{ net: ReturnType<typeof createNet>, code: string, roster: { playerId?: string, petName?: string }[], pair: boolean, lastStateAt: Record<string, number>, hosted?: boolean, toldOlder?: boolean } | null} */ (null); // { net, code, roster, pair }
   // A start being gathered (v21 Play together): { room, proposals, timer } or
   // null. Opened by my own Start or by the first proposal I hear; for
   // START_GATHER_MS (host) or MEMBER_GATHER_MS (member) every proposal is
   // collected, then pickRoomStart's winner
   // starts. Dropped when any walk starts and whenever the room goes away
   // (leave, or endWalk's clear).
-  let gathering = null;
+  let gathering = /** @type {{ room: typeof pendingRoom, proposals: Parameters<typeof pickRoomStart>[0], timer: ReturnType<typeof setTimeout> } | null} */ (null);
   // The gathered walk is starting and its place is still on its way (main.js's
   // startWalk is walk.js's startWalkWhenReady, which waits for it). Home stays
   // on "Starting…", and no second start opens meanwhile: not her own Start,
@@ -78,7 +78,7 @@ export function createRooms({
   // room left (or torn down) during the wait never leaves the next room on
   // "Starting…" or deaf to a proposal: starting() is true only while that
   // room is still the pending one.
-  let startingWalk = null;
+  let startingWalk = /** @type {typeof pendingRoom} */ (null);
   const starting = () => startingWalk !== null && startingWalk === pendingRoom;
   // host()/join() both check `pendingRoom` before doing anything async, but
   // pendingRoom itself is only set AFTER the await — a double-click (or
@@ -200,7 +200,7 @@ export function createRooms({
       return;
     }
     const room = pendingRoom;
-    const ms = room.net.isHost() ? START_GATHER_MS : MEMBER_GATHER_MS;
+    const ms = /** @type {NonNullable<typeof room>} */ (room).net.isHost() ? START_GATHER_MS : MEMBER_GATHER_MS;
     gathering = {
       room,
       proposals: [proposal],
@@ -361,7 +361,7 @@ export function createRooms({
         return { ok: false };
       }
       setupRoomNet(net, code);
-      pendingRoom.hosted = true;
+      /** @type {NonNullable<typeof startingWalk>} */ (/** @type {unknown} */ (pendingRoom)).hosted = true;
       roomOpInFlight = false;
       notifyRoomChange();
       pushProfileNow(); // fire-and-forget — the room roster already carries petName/breed live

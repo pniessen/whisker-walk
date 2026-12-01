@@ -43,7 +43,7 @@ export function createCrystalVoice({ scene, decor = null, audio = null, tier = n
   const stone = { x: STATUE.x, z: STATUE.z, s: 1, hue: 'amber', top: crystalY(STATUE.x, STATUE.z) + 1.5 };
   const ps = Array.from({ length: N }, () => /** @type {any} */ ({ t0: -1, life: 0, size: 0.4, rgb: PALE }));
   let head = 0; let seq = 1; const cool = {}; const queue = []; const c = { x: 0, y: 0, z: 0, fa: 0 };
-  const st = { meowedAt: -99, meowed: false, landed: false, prevPounce: 0, prevSniff: 0, armedSit: true, zoomOn: false, zoomT: 0, nextTrail: 0, lean: null, counts: { meow: 0, land: 0, pounce: 0, sniff: 0, sit: 0, zoom: 0 } };
+  const st = { meowedAt: -99, meowed: false, landed: false, prevPounce: 0, prevSniff: 0, armedSit: true, zoomOn: false, zoomT: 0, nextTrail: 0, lean: /** @type {boolean | null} */ (null), counts: { meow: 0, land: 0, pounce: 0, sniff: 0, sit: 0, zoom: 0 } };
   const h = (k) => hash(seq * 7 + k * 13);
   const ready = (kind, t) => { if (t < (cool[kind] ?? -1)) return false; cool[kind] = t + CV.gap; st.counts[kind]++; return true; };
   const n = (full) => Math.max(1, Math.round(full * K));
@@ -77,7 +77,7 @@ export function createCrystalVoice({ scene, decor = null, audio = null, tier = n
     }
   }
   function sniff(t) {
-    let best = null; let bd = 24;
+    let best = /** @type {typeof stone | null} */ (null); let bd = 24;
     for (const o of [...sites, stone]) { const d = Math.hypot(o.x - c.x, o.z - c.z); if (d > 1.2 && d < bd && ((o.x - c.x) * Math.cos(c.fa) + (o.z - c.z) * Math.sin(c.fa)) / d > 0.2) { bd = d; best = o; } }
     const dur = 2.2 + Math.min(1.8, bd * 0.08);
     for (let i = 0; i < n(6); i++) {
@@ -88,7 +88,7 @@ export function createCrystalVoice({ scene, decor = null, audio = null, tier = n
     say(t, 0.3, 3, 1, 0.35);
   }
   function sit(t) {
-    let bi = null; let bd = 8; for (const o of sites) { const d = Math.hypot(o.x - c.x, o.z - c.z); if (d < bd) { bd = d; bi = o; } }
+    let bi = /** @type {typeof stone | null} */ (null); let bd = 8; for (const o of sites) { const d = Math.hypot(o.x - c.x, o.z - c.z); if (d < bd) { bd = d; bi = o; } }
     if (bi) { const d = Math.max(0.1, bd); const k = bi.s * 0.35 + 0.35; st.lean = true; take(t, 12, { x: bi.x + ((c.x - bi.x) / d) * k, y: bi.top - 0.9, z: bi.z + ((c.z - bi.z) / d) * k, size: 0.9, rgb: lit(rgbOf(bi.hue)), fl: 0.15, fw: 2.5, fade: 1.6 }); }
     for (let i = 0; i < n(3); i++) take(t + 0.5 * i, 9, { mode: 1, a0: h(50 + i) * TAU, spin: 0.35, r0: 4 + h(51 + i), r1: 0.34 + 0.12 * i, y0: c.y + 2 + 0.4 * i, y1: c.y + 0.75 + 0.3 * i, dur: 2.6 + 0.3 * i, size: 0.5, rgb: [1, 0.9, 0.55], g: 0.7, fl: 0.5, fw: 6 + i, fade: 1.2 });
   }
@@ -98,7 +98,7 @@ export function createCrystalVoice({ scene, decor = null, audio = null, tier = n
   }
 
   /** One frame. cat = { x, y?, z }, session = the walk's session or null (pounceTime, sniffTime, idleTime, wasZooming, perched), fwd = the camera's forward direction or null. */
-  function step(dt, t, cat, session, fwd = null) {
+  function step(dt, t, cat, session, fwd = /** @type {{ x: number, z: number } | null} */ (null)) {
     if (!cat) return;
     if (fwd && (fwd.x || fwd.z)) c.fa = Math.atan2(fwd.z, fwd.x);
     c.x = cat.x; c.z = cat.z; c.y = Number.isFinite(cat.y) ? cat.y : crystalY(cat.x, cat.z);
@@ -143,7 +143,7 @@ export function createCrystalVoice({ scene, decor = null, audio = null, tier = n
     meow() { st.meowed = true; }, land() { st.landed = true; },
     update(dt, t, catPos, camera, session) {
       if (!catPos) return;
-      let fw = null; try { if (camera?.getWorldDirection) { camera.getWorldDirection(_f); fw = _f; } } catch { /* a stand-in camera */ }
+      let fw = /** @type {{ x: number, y: number, z: number } | null} */ (null); try { if (camera?.getWorldDirection) { camera.getWorldDirection(_f); fw = _f; } } catch { /* a stand-in camera */ }
       step(dt, t, catPos, session, fw);
       if (reducedMotion) return;
       let any = false;

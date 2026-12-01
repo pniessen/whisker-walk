@@ -28,6 +28,6 @@ export function effectiveWear(equipped, place, suitLook, /** @type {{ hen?: bool
 }
 
 // The lazy kit registers its builders here; a suit id with no kit draws nothing.
-let kit = null;
+let kit = /** @type {typeof import('./cat/suitkit.js').SUIT_KIT | null} */ (null);
 export const registerSuitKit = (k) => { kit = k; };
 export const suitKit = () => kit;

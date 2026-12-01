@@ -326,9 +326,9 @@ export function renderPairingHtml(status, { busy = false, error = null, hasPetNa
  * @returns {string}
  */
 export function renderColonyHtml({ colony, me, members = 1, now, status, owned, catalog, pairing, trades, clanRoles, clanName, alliesName, edition } = /** @type {ColonyPanelInput} */ ({})) {
-  const cats = Array.isArray(colony && colony.cats) ? colony.cats : [];
+  const cats = /** @type {NonNullable<NonNullable<typeof colony>['cats']>} */ (Array.isArray(colony && colony.cats) ? /** @type {NonNullable<typeof colony>} */ (colony).cats : []);
   // cast: the spread of a possibly-partial colony is read defensively below, so it is treated as a whole one here
-  const safeColony = /** @type {import('../types/save.js').Colony} */ ({ ...(colony || {}), cats, feeds: Array.isArray(colony && colony.feeds) ? colony.feeds : [] });
+  const safeColony = /** @type {import('../types/save.js').Colony} */ ({ ...(colony || {}), cats, feeds: Array.isArray(colony && colony.feeds) ? /** @type {NonNullable<typeof colony>} */ (colony).feeds : [] });
   const partner = colony && colony.partner && typeof colony.partner === 'object' ? colony.partner : null;
   // Kept RAW: every line that names the partner is escaped once, when it is
   // placed into the HTML, so nothing is ever escaped twice or not at all.
@@ -450,7 +450,7 @@ function itemSelect(attr, label, ids, catalog, chosen, off) {
  */
 export function renderTradesHtml({ colony, me, owned, catalog, state } = /** @type {TradesPanelInput} */ ({})) {
   const partner = colony && colony.partner && typeof colony.partner === 'object' ? colony.partner : null;
-  if (!partner || !colony.id) return '';
+  if (!partner || !colony || !colony.id) return '';
   const st = state && typeof state === 'object' ? state : {};
   const off = st.busy ? ' disabled' : '';
   const pname = escapeHtml(partner.petName ? String(partner.petName) : 'your partner');
@@ -471,7 +471,7 @@ export function renderTradesHtml({ colony, me, owned, catalog, state } = /** @ty
     // want, I don't already own what they give, and neither is a starter or a visit
     // prize (which can never be traded). Otherwise the child sees why, and can only say no.
     const gname = escapeHtml(itemName(catalog, got.give));
-    let block = null;
+    let block = /** @type {string | null} */ (null);
     if (!isTradeableAccessory(got.give)) block = `${give} can't be swapped`;
     else if (!isTradeableAccessory(got.want)) block = `${want} can't be swapped`;
     else if (mine.has(got.give)) block = `You already have ${gname}`;

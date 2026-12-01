@@ -20,7 +20,7 @@ import { newBuilder, editBuilder, reduceBuilder, isDirty, buildBuilderModel, ren
 
 // Launch A: home is the cat, Wearing and Today's walk; Dress up opens the
 // wardrobe (the slot grid) in place, and "🔒 N more" shows the locked cats.
-export const INITIAL_DRESSING_UI = Object.freeze({ wardrobe: false, moreCats: false, openSlot: null, previewCat: null, tryOn: null, builder: null, outfitAsk: null, mapCard: null });
+export const INITIAL_DRESSING_UI = Object.freeze({ wardrobe: false, moreCats: false, openSlot: /** @type {string | null} */ (null), previewCat: /** @type {string | null} */ (null), tryOn: /** @type {{ slot: string, id: string } | null} */ (null), builder: /** @type {{ mode?: string, id?: string, confirmLeave?: boolean, draft: { name: string, personality: string, look: object } } | null} */ (null), outfitAsk: /** @type {string | null} */ (null), mapCard: /** @type {string | null} */ (null) });
 
 const has = (obj, k) => !!obj && typeof k === 'string' && Object.prototype.hasOwnProperty.call(obj, k);
 
@@ -130,13 +130,13 @@ export function createDressingRoom({
   let builderPose = readPose(storage); // 'stand' | 'sit'
   let doneAt = null; // when Done last closed the builder (Start then sits under her finger)
   let ui = INITIAL_DRESSING_UI;
-  let lastShown = null; // what the stage was last asked to show, to skip rebuilding the cat
+  let lastShown = /** @type {string | null} */ (null); // what the stage was last asked to show, to skip rebuilding the cat
   const failedSnaps = new Set(); // portrait keys a failing WebGL could not draw: not retried every render
   let renderPending = false; // a render skipped while she typed her cat's name
   let inClick = false; // a tap's own render is never deferred
   let stripScroll = null; // the portrait strip's scroll, carried across a render
-  let revealedFor = null; // the pick last scrolled into view; a render for the same pick keeps her scroll
-  let focusAfter = null; // a keyboard tap's control, found again after the render it caused
+  let revealedFor = /** @type {string | null} */ (null); // the pick last scrolled into view; a render for the same pick keeps her scroll
+  let focusAfter = /** @type {string | null} */ (null); // a keyboard tap's control, found again after the render it caused
   const getThumbs = () => {
     if (!thumbs) thumbs = menuThumbnails();
     fillFoundThumbs(thumbs, progression.state?.unlocked?.accessories);
@@ -165,9 +165,9 @@ export function createDressingRoom({
   async function openNamePicker() {
     if (!ui.builder || pickerBusy || !pickerOn()) return;
     pickerBusy = true;
-    let name = null;
+    let name = /** @type {string | null} */ (null);
     try {
-      name = await tvHooks.picker({ initial: ui.builder.draft.name, valid: validPetName, titleId: 'pad.picker.title.cat' });
+      name = await /** @type {(o: object) => Promise<string | null>} */ (tvHooks.picker)({ initial: ui.builder.draft.name, valid: validPetName, titleId: 'pad.picker.title.cat' });
     } catch { /* no picker: the box still works */ }
     pickerBusy = false;
     if (!ui.builder) return;
@@ -467,7 +467,7 @@ export function createDressingRoom({
   // Done before the name is good: bring the name box into view, put her in
   // it, and make it glow once (style.css .cb-attention: no movement under
   // reduced motion).
-  let attentionTimer = null;
+  let attentionTimer = /** @type {number | null} */ (null);
   function pointAtName(from) {
     if (pickerOn() && tvState.input === 'pad') { openNamePicker(); return; }
     const box = from?.closest?.('.dr')?.querySelector?.('[data-cb-name]');
@@ -480,7 +480,7 @@ export function createDressingRoom({
     row.classList.remove('cb-attention');
     void row.offsetWidth; // restart the glow on a second tap
     row.classList.add('cb-attention');
-    clearTimeout(attentionTimer);
+    clearTimeout(/** @type {number} */ (attentionTimer));
     attentionTimer = setTimeout(() => row.classList.remove('cb-attention'), 1600);
   }
 
@@ -489,7 +489,7 @@ export function createDressingRoom({
     const b = ui.builder;
     if (!b || !buildBuilderModel(b).canDone) return;
     const { name, personality, look } = b.draft;
-    let id = null;
+    let id = /** @type {string | null | undefined} */ (null);
     if (b.mode === 'edit') id = progression.updateCustomCat(b.id, { name, personality, look }) ? b.id : null;
     else id = progression.createCustomCat({ name, personality, look });
     if (!id) { dispatch({ type: 'builder', builder: null }); return; }
@@ -558,7 +558,7 @@ export function createDressingRoom({
     if (!areaShown(catalog.areas[id])) return;
     // A place that costs paws is bought only through the card's Yes, whatever was tapped.
     // Its price asks areaOffer, which knows a kept offer, as canBuy and buy do.
-    const price = areaOffer(progression.state, catalog, id).price;
+    const price = /** @type {NonNullable<ReturnType<typeof areaOffer>>} */ (areaOffer(progression.state, catalog, id)).price;
     if (price > 0 && progression.canBuy('areas', id)) {
       const name = placeName(id, progression.state?.edition, catalog) || catalog.areas[id].name;
       askSpend('place', name, price, sel('data-dr-place-buy', id), null, () => pick(id));

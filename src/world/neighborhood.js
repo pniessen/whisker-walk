@@ -69,7 +69,7 @@ export const NEIGHBORHOOD_HORIZON = Object.freeze({
 
 // `gateEnds`: the gate ends this walk draws; the `town-house` end brings the
 // old house's front against the west hedge (world/oldhousefront.js).
-export function build(scene, { water = {}, wind, gateEnds = [] } = {}) { // `water`: see above
+export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {{ water?: { quality?: string, reducedMotion?: boolean }, wind?: object, gateEnds?: { id: string }[] }} */ ({})) { // `water`: see above
   b.applySky(scene, 0x9fd4e8, 0xcfe8f0);
   // The lawn, at last literally. 'grass' is a mottle-only tile at 3m, so at
   // 120m the derived repeat is 40x40 — coarse enough that a single patch is
@@ -205,7 +205,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = {}) { // `wat
   // local |x| <= 1.6, |z| <= 1.4 so the footprint is inside the 2.8 box.
   const NAVY = 0x2f4a6e, RED = 0xb8433a, GREEN = 0x3f6b4a, YELLOW = 0xe0b040, WOOD = 0x7a5230;
   const TERRA = 0xb05a4a, SLATE = 0x5d6b7c, MOSS = 0x627a52, COCOA = 0x7a5242, BLUE = 0x5b7290;
-  const lots = [
+  const lots = /** @type {[number, number, number, number, string | undefined, { roof: string, bareRoof?: boolean, door: number, shutters?: number, flowerBox?: boolean, entry: string, chimney?: number[] }][]} */ ([
     [-12, -30, 0xe8d8b0, SLATE, 'brick', { roof: 'frontGable', door: GREEN, shutters: RED, flowerBox: true, entry: 'porch', chimney: [1.2, -0.8] }],
     [-12, -15, 0xd6c2ea, TERRA, undefined, { roof: 'sideGable', door: WOOD, flowerBox: true, entry: 'flat', chimney: [1.6, -1.1] }],
     [-12, 15, 0xf2e0c0, MOSS, 'brick', { roof: 'pyramid', bareRoof: true, door: NAVY, flowerBox: true, entry: 'hood', chimney: [-1.4, -1.0] }],
@@ -214,7 +214,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = {}) { // `wat
     [12, -15, 0xd9e8bc, TERRA, undefined, { roof: 'sideGable', door: GREEN, entry: 'hood' }],
     [12, 15, 0xcfc8f0, SLATE, undefined, { roof: 'pyramid', door: YELLOW, shutters: NAVY, flowerBox: true, entry: 'flat', chimney: [1.2, -0.8] }],
     [12, 30, 0xb86f58, MOSS, 'brick', { roof: 'frontGable', door: NAVY, entry: 'porch', chimney: [1.2, -0.8] }],
-  ];
+  ]);
   const flowers = []; const mailboxes = []; const lamps = []; const streetTrees = [];
   for (const [x, z, color, roofColor, bodySurface, look] of lots) {
     scene.add(b.house(x, z, color, roofColor, bodySurface, look));

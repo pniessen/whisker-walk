@@ -64,7 +64,7 @@ export function tinkGeometry() {
 }
 
 // the slot the cave reads (crystal.js: ST.deep.promptAt, interact, credit, goalFor); it asks whichever walk is current
-let current = null;
+let current = /** @type {ReturnType<typeof createTinkLive> | null} */ (null);
 export const LIVING_SLOT = Object.freeze({
   promptAt: (p) => current?.promptAt(p) ?? null,
   interact: () => current?.interact() ?? null,
@@ -83,8 +83,8 @@ export function createTinkLive(ctx) {
   let clock = 0;
   let disposed = false;
   let following = false; // NEVER saved
-  let mesh = null;
-  let target = null;
+  let mesh = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null} */ (null);
+  let target = /** @type {string | null} */ (null);
   let chimes = []; // walk seconds of the chimes still to sound
   let placed = false;
 
@@ -133,7 +133,7 @@ export function createTinkLive(ctx) {
   const canGreet = (cat) => !disposed && !!cat && present() && !(here() & M.HOME) && !following && dist(cat, m) < T.TINK.reach;
 
   // the goal for the guide (the forge kind of goal: line, chip, icon): Lumi first, then the errand of the day, then Tink
-  function goalFor(prev, errand = null) {
+  function goalFor(prev, errand = /** @type {{ eligible?: boolean, done?: boolean } | null} */ (null)) {
     if (disposed || (prev?.g && prev.g.kind !== 'rest')) return prev;
     if (errand?.eligible && !errand.done) return prev;
     const g = M.nextGoal(rec(), following);
@@ -151,7 +151,7 @@ export function createTinkLive(ctx) {
     placed = true;
     const show = present() && (following || (!!cat && D.nearDeep(cat.x, cat.z, D.NEAR)));
     if (!show && !mesh) return;
-    const me = ensureMesh();
+    const me = /** @type {NonNullable<typeof mesh>} */ (ensureMesh());
     me.visible = show;
     me.position.set(m.x, y, m.z);
     if (cat && !m.moving && dist(cat, m) < 9) m.yaw = Math.atan2(cat.x - m.x, cat.z - m.z);

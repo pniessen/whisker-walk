@@ -15,7 +15,7 @@
 // The few three.js classes this drawing needs are handed in by the walk (bind, below) and never imported here: a chunk that
 // imports `three` itself makes the bundler split three.core out of the start-up bundle, which costs a kilobyte of start-up for a
 // chunk the walk fetches only in a season. (Handing in the whole namespace would defeat tree-shaking: 35 kB. Only these.)
-let THREE = /** @type {typeof import('three') | null} */ (null);
+let THREE = /** @type {typeof import('three')} */ (/** @type {unknown} */ (null));
 export const NEEDS = Object.freeze(['BufferGeometry', 'BufferAttribute', 'BoxGeometry', 'ConeGeometry', 'CylinderGeometry', 'OctahedronGeometry', 'TorusGeometry', 'Mesh', 'MeshStandardMaterial', 'MeshBasicMaterial', 'Group']);
 // `classes` are those, in NEEDS order (an array: the names are not repeated in the start-up bundle)
 export function bind(classes) { THREE = /** @type {typeof import('three')} */ (Object.fromEntries(NEEDS.map((k, i) => [k, classes[i]]))); }
@@ -220,7 +220,7 @@ function ornament(kit, x, y, z, yaw, s, hex) {
 function string(kit, a, b, n, sag, rng, colors, sparse) {
   const bulbs = sparse ? Math.max(2, Math.ceil(n / 2)) : n;
   const F = kit.at(0, 0, 0);
-  let prev = null;
+  let prev = /** @type {number[] | null} */ (null);
   for (let i = 0; i <= bulbs; i++) {
     const t = i / bulbs;
     const p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * Math.sin(Math.PI * t), a[2] + (b[2] - a[2]) * t];
@@ -360,7 +360,7 @@ function snowville(kit, set, { rng, sparse }) {
     tree(kit, T.x, 0, T.z, 0, T.s, rng, sparse, BULBS_CHRISTMAS);
   }
   if (set.hanukkah) {
-    const [, cx, cz, yaw, w, d, h, dy] = /** @type {any[][]} */ (SNOWVILLE.cabins).find((c) => c[0] === SNOWVILLE.menorahCabin);
+    const [, cx, cz, yaw, w, d, h, dy] = /** @type {number[]} */ (/** @type {any[][]} */ (SNOWVILLE.cabins).find((c) => c[0] === SNOWVILLE.menorahCabin));
     const [wx, , wz] = world(cx, cz, yaw, w * 0.32, 0, d / 2 + 0.12);
     menorah(kit, wx, h * 0.55 - 0.34 + dy, wz, yaw, 0.55, set.night);
   }

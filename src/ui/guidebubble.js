@@ -109,8 +109,8 @@ export function createGuideBubble({ hud, root = document.getElementById('hud'), 
   ringEl.appendChild(thumbEl);
   root.appendChild(ringEl);
 
-  let hint = null;   // { text, pic, ring }
-  let guide = null;  // { text, pic, keys, more, chip, ring, grow, thumb }
+  let hint = /** @type {{ text: string, pic: string, keys?: unknown[], more?: string, chip?: string, ring: string | null, grow?: boolean, thumb?: string } | null} */ (null);   // { text, pic, ring }
+  let guide = /** @type {{ text: string, pic: string, keys?: unknown[], more?: string, chip?: string, ring: string | null, grow?: boolean, thumb?: string } | null} */ (null);  // { text, pic, keys, more, chip, ring, grow, thumb }
   let drawn = '';
   let ringKey = '';
 
@@ -157,9 +157,9 @@ export function createGuideBubble({ hud, root = document.getElementById('hud'), 
       const o = el.getBoundingClientRect();
       others.push({ left: o.left, right: o.left + o.width, top: o.top, bottom: o.top + o.height + WORD_BELOW });
     }
-    const box = ringBox(r, { width: doc.documentElement?.clientWidth ?? 0, height: doc.documentElement?.clientHeight ?? 0 }, RING_PAD + (v.grow ? RING_GROW : 0), others);
+    const vv = /** @type {NonNullable<typeof v>} */ (v); const box = ringBox(r, { width: doc.documentElement?.clientWidth ?? 0, height: doc.documentElement?.clientHeight ?? 0 }, RING_PAD + (vv.grow ? RING_GROW : 0), others);
     const still = !!getReduced();
-    const key = [name, Math.round(box.left), Math.round(box.top), Math.round(box.width), Math.round(box.height), box.arrow, still, v.grow, v.thumb].join('|');
+    const key = [name, Math.round(box.left), Math.round(box.top), Math.round(box.width), Math.round(box.height), box.arrow, still, vv.grow, vv.thumb].join('|');
     if (key === ringKey) return;
     ringKey = key;
     ringEl.style.left = `${box.left}px`;
@@ -169,15 +169,15 @@ export function createGuideBubble({ hud, root = document.getElementById('hud'), 
     ringEl.style.borderRadius = `${box.radius}px`;
     ringEl.dataset.ring = name;
     ringEl.dataset.arrow = box.arrow;
-    ringEl.dataset.thumb = v.thumb || '';
+    ringEl.dataset.thumb = vv.thumb || '';
     ringEl.classList.toggle('still', still);
-    ringEl.classList.toggle('grow', !!v.grow);
+    ringEl.classList.toggle('grow', !!vv.grow);
     ringEl.classList.remove('hidden');
   }
 
   return {
     // A hint (src/hints.js): its line, its picture and the control it is about.
-    hint(text, pic, ring = null) {
+    hint(text, pic, ring = /** @type {string | null} */ (null)) {
       hint = typeof text === 'string' && text ? { text, pic: pic || '', ring } : null;
       draw();
     },

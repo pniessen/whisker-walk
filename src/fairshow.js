@@ -102,7 +102,7 @@ export function createFairShow(scene, area, {
   const place = (o) => { scene.add(o); added.push(o); return o; };
   // the people kit: built inside the show's own uuid block, so its draws
   // come from that local stream and the real count is unchanged
-  let kit = null;
+  let kit = /** @type {ReturnType<typeof createPeopleKit>} */ (/** @type {unknown} */ (null));
   // the soft bumps: every person's circles, world x/z, updated in place
   const bumps = [];
 
@@ -137,7 +137,7 @@ export function createFairShow(scene, area, {
     };
     const figureOf = (person, group, v, child, juggler) => {
       const f = { person, group, v, child, juggler, mode: 'stand', walked: 0, walkFor: 0, stopFor: 0, lastX: 0, lastZ: 0, sc: null,
-        gaze: kit.createGaze(person.look), circles: kit.bumpCircles(person.look), at: bumps.length, upper: null };
+        gaze: kit.createGaze(person.look), circles: kit.bumpCircles(person.look), at: bumps.length, upper: /** @type {number[] | null} */ (null) };
       for (const c of f.circles) bumps.push({ x: 0, z: 0, r: c.r });
       figures.push(f);
       return f;
@@ -147,8 +147,8 @@ export function createFairShow(scene, area, {
       figureOf(spot.people[0], personGroup(v.id, spot.people[0], v.x, v.z, v.yaw), v, false, false);
       if (spot.people[1]) {
         const kid = figureOf(spot.people[1], personGroup(`${v.id}-child`, spot.people[1], v.childX, v.childZ, v.childYaw), v, true, false);
-        kid.lastX = v.childX;
-        kid.lastZ = v.childZ;
+        kid.lastX = /** @type {number} */ (v.childX);
+        kid.lastZ = /** @type {number} */ (v.childZ);
       }
     }
 
@@ -395,7 +395,7 @@ export function createFairShow(scene, area, {
     const her = head ? head.getWorldPosition(HER) : null;
     let volsDone = false;
     const figs = built.figures;
-    let adult = null; // the last grown-up: a child follows its own
+    let adult = /** @type {(typeof figs)[number] | null} */ (null); // the last grown-up: a child follows its own
     let adultLooks = false;
     for (let i = 0; i < figs.length; i++) {
       const f = figs[i];
@@ -416,7 +416,7 @@ export function createFairShow(scene, area, {
         adultLooks = looks;
       } else {
         // (it waves when its grown-up does: after the grown-up's stride has stopped)
-        mode = walking ? 'walk' : adult.mode === 'wave' ? 'wave' : 'stand';
+        mode = walking ? 'walk' : /** @type {NonNullable<typeof adult>} */ (adult).mode === 'wave' ? 'wave' : 'stand';
         looks = adultLooks && mode !== 'walk';
       }
       f.mode = mode;
@@ -430,7 +430,7 @@ export function createFairShow(scene, area, {
       kit.pose(f.person, spec);
       kit.applyPose(f.person, dt);
       gazeOpts.target = looks ? her : null;
-      gazeOpts.near = f.child && looks ? adult.gaze.near : null;
+      gazeOpts.near = f.child && looks ? /** @type {NonNullable<typeof adult>} */ (adult).gaze.near : null;
       gazeOpts.turnBody = mode === 'kneel';
       kit.stepGaze(f.person, f.gaze, dt, t, gazeOpts);
       if (holding) {

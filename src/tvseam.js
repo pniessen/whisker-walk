@@ -3,7 +3,7 @@
 // nothing here may import src/tv/: the build fails if the chunk joins
 // start-up (scripts/buildjson.mjs). With TV mode off every function is
 // identity or a no-op, so touch, mouse and keyboard play is unchanged.
-export const tvState = { on: false, pending: false, input: 'keys', text: /** @type {((s: string) => string) | null} */ (null), html: /** @type {((s: string) => string) | null} */ (null), padLine: null, fix: /** @type {((s: string) => string) | null} */ (null), toastTiming: null };
+export const tvState = { on: false, pending: false, input: 'keys', text: /** @type {((s: string) => string) | null} */ (null), html: /** @type {((s: string) => string) | null} */ (null), padLine: /** @type {((k: string, slots?: object) => string) | null} */ (null), fix: /** @type {((s: string) => string) | null} */ (null), toastTiming: null };
 
 // Pad events from gamepad.js; the chunk fills these in (null = nobody listens).
 export const tvHooks = { padUse: null, padConnect: null, padDisconnect: null, back: /** @type {(() => boolean) | null} */ (null), button: /** @type {((i: number) => boolean) | null} */ (null), picker: /** @type {((opts: object) => Promise<string | null>) | null} */ (null) }; // back(): the pad's B; button(i): another menu button, true if a TV card took it; picker(opts): the letter picker, a promise of the name or null

@@ -23,7 +23,7 @@ export function windowBoost(x, z, t, r) {
   const w = (t - r.t0) * RX.speed - Math.hypot(x - r.x, z - r.z); const a = t - r.t0;
   return a > 6 ? 1 : 1 + 1.6 * Math.exp(-(w * w) / 40) * (1 - a / 6);
 }
-export function createReactions({ scene, audio = null, rung = 'high', motion = true, targets = [] }) {
+export function createReactions({ scene, audio = /** @type {import('../types/net.js').AudioApi | null} */ (null), rung = 'high', motion = true, targets = [] }) {
   const N = RX.pool[rung]; const K = RX.scale[rung]; 
   const pos = new Float32Array(N * 3); const col = new Float32Array(N * 4); const scl = new Float32Array(N);
   const geo = new THREE.BufferGeometry();
@@ -61,7 +61,7 @@ export function createReactions({ scene, audio = null, rung = 'high', motion = t
     say(t, 0.35, 'bells'); say(t, 0.7, 'tinkle'); say(t, 1.05, 'dog'); say(t, 1.5, 'carol'); say(t, 2.0, 'hare');
   }
   function slide(t) { // snow slides softly off the nearest roof: a sheet of flakes leaves the eave, a beat after her voice
-    let best = null; let bd = 22;
+    let best = /** @type {(typeof P.COTTAGES)[number] | null} */ (null); let bd = 22;
     for (const k of P.COTTAGES) { const d = Math.hypot(k.x - c.x, k.z - c.z); if (d < bd) { bd = d; best = k; } }
     if (!best) return;
     const s2 = Math.sin(best.yaw); const c2 = Math.cos(best.yaw); const gy = P.snowY(best.x, best.z) + best.h - 0.1;
@@ -77,7 +77,7 @@ export function createReactions({ scene, audio = null, rung = 'high', motion = t
     if (near.length) st.counts.boughs++;
   }
   function sniff(t) {
-    let best = null; let bd = 26;
+    let best = /** @type {(typeof targets)[number] | null} */ (null); let bd = 26;
     for (const o of targets) { const d = Math.hypot(o.x - c.x, o.z - c.z); if (d < bd && d > 1.2) { bd = d; best = o; } }
     const dur = 2.4 + Math.min(1.6, bd * 0.07);
     for (let i = 0; i < n(6); i++) {
@@ -98,7 +98,7 @@ export function createReactions({ scene, audio = null, rung = 'high', motion = t
   const voice = { bells: () => sleighBells(audio, 7 + st.counts.meow, 0.7), dog: () => { try { if (audio && !audio.isMuted?.()) audio['ba' + 'rk']?.(); } catch { /* optional */ } }, carol: () => { carolChime(audio, 9 + st.counts.meow); }, whump: () => snowWhump(audio, st.counts.meow), chime: () => villageBell(audio, 5, 0.3), tinkle: () => iceChime(audio, 3 + st.counts.meow, 0.55), hare: () => snowWhump(audio, 5 + st.counts.meow) };
 
   /** One frame. cat { x, y, z } | null, session (pounceTime, sniffTime, idleTime, wasZooming, perched) | null, fwd { x, z } the camera's ground direction. */
-  function step(dt, t, cat, session, fwd = null) {
+  function step(dt, t, cat, session, fwd = /** @type {{ x: number, z: number } | null} */ (null)) {
     if (!cat) return;
     if (fwd && (fwd.x || fwd.z)) { const l = Math.hypot(fwd.x, fwd.z); c.fx = fwd.x / l; c.fz = fwd.z / l; }
     c.x = cat.x; c.z = cat.z; c.y = Number.isFinite(cat.y) ? cat.y : ground();

@@ -11,8 +11,8 @@ import { PAD_BUTTONS } from '../gamepadinput.js';
 const defaultLoad = () => import('./denshopview.js');
 
 export function createLazyDenShop(opts = {}, load = defaultLoad) {
-  let view = null;
-  let loading = null;
+  let view = /** @type {ReturnType<typeof import('./denshopview.js').createDenShopView> | null} */ (null);
+  let loading = /** @type {Promise<ReturnType<typeof import('./denshopview.js').createDenShopView> | null> | null} */ (null);
   let active = false;
   let wantOpen = false;
 

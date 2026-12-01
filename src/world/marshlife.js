@@ -332,7 +332,7 @@ export function riverDragonflyHomes() {
   const open = RIVER_WATERS.map((w) => ({ ...w, decks: [] }));
   const homes = [];
   HOME_PLAN.forEach((id, i) => {
-    const w = RIVER_WATERS.find((v) => v.id === id);
+    const w = /** @type {(typeof RIVER_WATERS)[number]} */ (RIVER_WATERS.find((v) => v.id === id));
     for (let t = 0; t < 64; t++) {
       const h1 = hash01(i, t, 11), h2 = hash01(i, t, 23), h3 = hash01(i, t, 37);
       let x, z;
@@ -364,7 +364,7 @@ export function riverDragonflyHomes() {
 // Lavender-grey at dusk, warm at sunset. Dragonflies by day and out of the
 // rain; calm (hovering, wings still) with reduced motion, and the mist does
 // not drift then either.
-export function createMarshLife({ mist, flies, dusk = false, weather = null, reducedMotion = false, quality = 'high' }) {
+export function createMarshLife({ mist, flies, dusk = false, weather = /** @type {{ condition?: string, isRaining?: () => boolean } | null} */ (null), reducedMotion = false, quality = 'high' }) {
   const mu = mist.userData.marshMist;
   const fu = flies.userData.dragonflies;
   const sunset = () => weather?.condition === 'sunset';

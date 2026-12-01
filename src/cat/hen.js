@@ -268,7 +268,7 @@ const BLADE_U = [0, 0.1, 0.28, 0.48, 0.66, 0.8, 0.9, 0.97];
 // One blade: root (y, z), length, downward tilt (rad), half-width, layer depth
 // (x), root colour. Four vertices a ring: upper edge, outer face, lower edge,
 // inner face; closed at the root and the tip by a single vertex each.
-function wingBlade({ y0, z0, len, tilt, w, layer, root, edge = null }) {
+function wingBlade({ y0, z0, len, tilt, w, layer, root, edge = /** @type {number | null} */ (null) }) {
   const dy = -Math.sin(tilt), dz = Math.cos(tilt); // along the blade
   const ny = Math.cos(tilt), nz = Math.sin(tilt); // across it, toward its upper edge
   const tip = mix(HEN.DARK, HEN.TAIL, 0.6), rootC = hexColour(root);
@@ -344,7 +344,7 @@ function henWing(s) {
     const y = p.getY(i) + 0.02, z = p.getZ(i) + 0.02;
     p.setXYZ(i, s * (henBodyHalfWidth(y, z) - WING_SINK + p.getX(i)), y, z);
   }
-  if (s < 0) g.index.array.reverse(); // mirrored: keep the faces outward
+  if (s < 0) /** @type {THREE.BufferAttribute} */ (g.index).array.reverse(); // mirrored: keep the faces outward
   g.computeVertexNormals();
   g.userData.blades = blades;
   return g;
@@ -564,7 +564,7 @@ function tailFeather(len, rise, colour) {
   return paint(g, (v, out) => out.copy(colour).lerp(sheen, 0.25 * smooth(0, len, v.z)));
 }
 export function henTailGeometries() {
-  const sets = [[], [], []];
+  const sets = /** @type {THREE.BufferGeometry[][]} */ ([[], [], []]);
   for (let i = 0; i < 7; i++) {
     const a = (i - 3) * 0.13, top = 1 - Math.abs(i - 3) / 3.5;
     const k = 0.85;
@@ -649,7 +649,7 @@ export function henFootGeometry() {
   const g = mergeGeometries(parts, false);
   parts.forEach((x) => x.dispose());
   g.computeBoundingBox();
-  g.translate(0, 0.001 - g.boundingBox.min.y, 0);
+  g.translate(0, 0.001 - /** @type {THREE.Box3} */ (g.boundingBox).min.y, 0);
   g.boundingBox = null;
   return g;
 }
@@ -657,7 +657,7 @@ export function henFootGeometry() {
 // The z of the neck's front surface (x 0) at head-local height y: the front
 // line S(u) = centre + front·radius, interpolated where it crosses y.
 export function henNeckFrontZ(y) {
-  let prev = null;
+  let prev = /** @type {THREE.Vector3 | null} */ (null);
   for (let i = 0; i <= 200; i++) {
     const { centre, front, radius } = henNeckAt(i / 200);
     const s = centre.addScaledVector(front, radius);
@@ -667,5 +667,5 @@ export function henNeckFrontZ(y) {
     }
     prev = s;
   }
-  return prev.z;
+  return /** @type {THREE.Vector3} */ (prev).z;
 }

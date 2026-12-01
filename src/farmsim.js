@@ -317,18 +317,18 @@ export function createFarmSim(area, /** @type {{ seed?: string }} */ { seed = 'f
 
   // ---- cows -----------------------------------------------------------------
   const pasture = A.pasture;
-  function makeCow(id, x, z, yaw, look, scale = 1, mother = null) {
+  function makeCow(id, x, z, yaw, look, scale = 1, mother = /** @type {{ x: number, z: number } | null} */ (null)) {
     const cow = {
       id, type: 'cow', look, scale, mother,
       x, z, y: 0, yaw,
-      mode: 'graze', timer: between(2, 7), target: null,
+      mode: 'graze', timer: between(2, 7), target: /** @type {{ x: number, z: number } | null} */ (null),
       walked: 0,          // metres walked, for the legs
       moving: false,
       headDown: true,
-      lookAt: null,
+      lookAt: /** @type {{ x: number, z: number } | null} */ (null),
       ridden: false,
       mooCool: 0,
-      follow: null,       // { line, s, arrived } while she is the job cow at work
+      follow: /** @type {{ line: ReturnType<typeof polyline>, s: number, arrived: boolean, back: boolean, see: unknown } | null} */ (null),       // { line, s, arrived } while she is the job cow at work
       perch: { x, z, y: Math.round(COW.BACK_Y * scale * 100) / 100, kind: 'prop', ride: id },
     };
     return cow;
@@ -603,7 +603,7 @@ export function createFarmSim(area, /** @type {{ seed?: string }} */ { seed = 'f
   }
 
   // ---- hens and chicks ------------------------------------------------------
-  function makeHen(id, x, z, zone = null) {
+  function makeHen(id, x, z, zone = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null)) {
     return {
       id, type: 'hen', x, z, y: 0, yaw: rng() * Math.PI * 2, home: { x, z }, zone,
       mode: 'peck', timer: between(1, 5), target: null, flutter: null, walked: 0, moving: false,
@@ -690,8 +690,8 @@ export function createFarmSim(area, /** @type {{ seed?: string }} */ { seed = 'f
       id: `chick-${i + 1}`, type: 'chick', hen,
       x: hen.x + Math.sin(a) * 0.6, z: hen.z + Math.cos(a) * 0.6, y: 0, yaw: a,
       mode: 'home', following: false, order: -1, tired: 0, waitT: 0, slot: { a, r: 0.6, t: between(2, 5) },
-      placed: null,   // step 3: { x, z } where a lost chick waits to be found
-      coop: null,     // step 3: the hop up the ramp and in at the coop's door
+      placed: /** @type {{ x: number, z: number } | null} */ (null),   // step 3: { x, z } where a lost chick waits to be found
+      coop: /** @type {{ x0: number, z0: number, t: number } | null} */ (null),     // step 3: the hop up the ramp and in at the coop's door
       hidden: false,  // step 3: inside the coop
       scatter: null, walked: 0, moving: false,
     };
@@ -898,7 +898,7 @@ export function createFarmSim(area, /** @type {{ seed?: string }} */ { seed = 'f
   const sim = {
     cows, goats, hens, chicks, dog, ducklings, all, jobCow,
     events,
-    nudge: null,
+    nudge: /** @type {{ dx: number, dz: number } | null} */ (null),
     cowRoute,
     get ducklingsWithCat() { return ducklingsWithCat; },
 
@@ -925,7 +925,7 @@ export function createFarmSim(area, /** @type {{ seed?: string }} */ { seed = 'f
     // A meow at `pos`: every cow in earshot lifts her head and looks, and the
     // nearest one moos. Returns that cow, or null.
     meow(pos) {
-      let nearest = null;
+      let nearest = /** @type {(typeof cows)[number] | null} */ (null);
       let best = /** @type {number} */ (COW.MOO_RANGE);
       for (const cow of cows) {
         const d = dist(pos, cow);

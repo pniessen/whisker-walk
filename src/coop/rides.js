@@ -15,15 +15,15 @@ const STAIR_STEP = 1.3; // metres up a jump climbs there (the landings are 1.2 a
 const EARS_BACK = 0.8; // fairlive.js EARS_BACK: an ear laid back at the coaster drop and on the slide
 const WOBBLE = 3; // fairsim.js RIDE.WOBBLE_TIME: seconds of a sway after the teacups
 const hopTime = (h) => Math.min(0.9, 0.28 + 0.05 * Math.max(0, h)); // fairlive.js hopDownTime
-
+/** @typedef {{ id: string, x: number, y: number, z: number, yaw: number, ears: boolean, seatKind: string, rideId: string }} RideSpot */
 export function createRides() {
-  let seat = null; // a ride seat she is on
-  let perch = null; // one of the perches of the area (the boarding deck of the wheel, the platform of the coaster)
-  let last = null; // the seat she last hopped from
+  let seat = /** @type {RideSpot | null} */ (null); // a ride seat she is on
+  let perch = /** @type {RideSpot | null} */ (null); // one of the perches of the area (the boarding deck of the wheel, the platform of the coaster)
+  let last = /** @type {RideSpot | null} */ (null); // the seat she last hopped from
   let wob = 0; // seconds of the teacup sway left (drawn only)
   let swayed = false; // the sway has touched her picture, so it is put straight once
-  let credit = null; // { ride(id), lap() } the household's own award calls (set by attach)
-  let rode = null; // the ride she has been credited on this boarding
+  let credit = /** @type {{ ride: (id: string) => void, lap: () => void } | null} */ (null); // { ride(id), lap() } the household's own award calls (set by attach)
+  let rode = /** @type {string | null} */ (null); // the ride she has been credited on this boarding
   let swung = false; // on the boat and it has swung since she got on
   let hold = false; // jumped on with the stick still held: it holds her until it is let go once
   const hop = { on: false, u: 0, dur: 0.3, x0: 0, z0: 0, x1: 0, z1: 0, h0: 0 };
@@ -63,7 +63,7 @@ export function createRides() {
       if (!t) return false;
       if (t.type === 'board' || t.type === 'hop') {
         last = t.type === 'hop' ? seat : null;
-        seat = t.seat; perch = null;
+        seat = /** @type {RideSpot} */ (t.seat); perch = null;
         hold = pl.inputActive;
         if (seat.seatKind === 'car') sim.departNow();
         return true;
@@ -100,7 +100,7 @@ export function createRides() {
         if (sim0(s).slide.done) { sim0(s).endSlide(); seat = sim0(s).slide.mat; hold = pl.inputActive; }
       } else if (!pl.inputActive) hold = false;
       else if (!hold) { down(s, mover); return true; } // a pushed stick takes her off, as it does cat one
-      const on = seat ?? perch;
+      const on = /** @type {RideSpot} */ (seat ?? perch);
       pl.perchY = on.y;
       b.position.set(on.x, gy(on.x, on.z) + on.y, on.z);
       if (seat) b.rotation.y = seat.yaw;
@@ -121,7 +121,7 @@ export function createRides() {
       sim.startSlide(); seat = sim.slide.chute; perch = null; last = null; hold = true;
       return true;
     }
-    let best = null;
+    let best = /** @type {RideSpot | null} */ (null);
     for (const p of [...a.helterStairs, top]) {
       if (p === perch || p.y <= from.y + 0.05 || p.y - from.y > STAIR_STEP) continue;
       if (Math.hypot(p.x - from.x, p.z - from.z) > REACH_STAIR) continue;
@@ -133,7 +133,7 @@ export function createRides() {
   }
 
   function down(s, mover) {
-    const pl = mover.player, from = seat ?? perch;
+    const pl = mover.player, from = /** @type {RideSpot} */ (seat ?? perch);
     const d = pl.inputActive ? pl.inputDirection?.() ?? null : null;
     push.x = d ? d.x : 0; push.z = d ? d.z : 0;
     const to = s.fair.sim.dismountSpot(from, push, s.fair.env);

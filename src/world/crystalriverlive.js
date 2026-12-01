@@ -59,19 +59,19 @@ export function createRiverLive(ctx) {
 
   let ride = createPathRide(R.BOAT_PATH, R.BOAT_SPEC, R.STOPS[0].s - 6);
   let riding = false;
-  let hookSession = null;
-  let hookOrig = null;
+  let hookSession = /** @type {{ cat?: unknown, perched?: unknown, perchHold?: unknown, fair?: unknown } | null} */ (null);
+  let hookOrig = /** @type {unknown} */ (null);
   let installed = false;
   let ticked = false;
-  let want = null;
+  let want = /** @type {ReturnType<typeof decide> | null} */ (null);
   let wantOn = false;
   let wantOff = false;
-  let camera = null;
+  let camera = /** @type {import('three').Camera | null} */ (null);
   let camW = 0;
   let clock = 0;
   let rode = false;
   let sawFalls = false;
-  const seatRec = { x: 0, z: 0, y: R.BOAT.seatY, yaw: 0, pose: 'requestPet', ride: false };
+  const seatRec = { x: 0, z: 0, y: /** @type {number} */ (R.BOAT.seatY), yaw: 0, pose: 'requestPet', ride: false };
   const before = { x: 0, y: 0, z: 0 };
   const pos = { x: 0, z: 0 };
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -151,7 +151,7 @@ export function createRiverLive(ctx) {
   }
 
   function step(dt, t, cat, player, session) {
-    let input = null;
+    let input = /** @type {{ fwd: number, side: number } | null} */ (null);
     if (riding && player?.inputActive) {
       const d = player.inputDirection();
       input = { fwd: d.x * Math.sin(ride.heading) + d.z * Math.cos(ride.heading), side: 0 };

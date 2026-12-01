@@ -44,7 +44,7 @@ export const humEnv = (s) => (s < 0 ? 0 : sstep(s / 0.4) * (1 - sstep((s - 0.6) 
 /** The sprite atlas (pass 14): one CanvasTexture, four 64 px cells side by side: a soft dot, a faceted crystal, a four-point star, an ear. White on clear: the vertex colour tints it. */
 export function spriteAtlas() {
   const cv = globalThis.document?.createElement?.('canvas'); if (!cv) return new THREE.CanvasTexture(null); // (a headless test has no document: an empty atlas)
-  cv.width = 256; cv.height = 64; const g = cv.getContext('2d'); g.clearRect(0, 0, 256, 64);
+  cv.width = 256; cv.height = 64; const g = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d')); g.clearRect(0, 0, 256, 64);
   const dot = g.createRadialGradient(32, 32, 0, 32, 32, 31); [[0, 1], [0.25, 0.66], [0.5, 0.38], [0.75, 0.14], [1, 0]].forEach(([o, a]) => dot.addColorStop(o, `rgba(255,255,255,${a})`)); g.fillStyle = dot; g.fillRect(0, 0, 64, 64);
   const poly = (pts, ox, shade) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(ox + x, y) : g.moveTo(ox + x, y))); g.closePath(); g.fillStyle = `rgb(${shade},${shade},${shade})`; g.fill(); };
   poly([[32, 2], [21, 16], [32, 14]], 64, 255); poly([[32, 2], [32, 14], [43, 16]], 64, 214); poly([[21, 16], [32, 14], [32, 62], [18, 58]], 64, 232); poly([[32, 14], [43, 16], [46, 58], [32, 62]], 64, 168); // a pointed prism, lit from the left

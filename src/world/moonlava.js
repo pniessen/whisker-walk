@@ -94,7 +94,7 @@ export const S_END = S_CHAMBER + CHAMBER.shellR; // the shell's far end (inside)
 
 // The nearest point on the centreline (the approach and the stub in the chamber included): { d, s, x, z }.
 export function nearest(x, z) {
-  let best = null;
+  let best = /** @type {{ d: number, s: number, x: number, z: number } | null} */ (null);
   for (let i = 1; i < PATH.length; i++) {
     const a = PATH[i - 1];
     const b = PATH[i];
@@ -107,7 +107,7 @@ export function nearest(x, z) {
     const d = Math.hypot(x - px, z - pz);
     if (!best || d < best.d) best = { d, s: a.s + (b.s - a.s) * k, x: px, z: pz };
   }
-  return best;
+  return /** @type {{ d: number, s: number, x: number, z: number }} */ (best);
 }
 
 // How far along the way from the mouth she is (0 at and before the mouth, up to PATH_LENGTH at the room's middle), and whether she is in the corridor or the room
@@ -202,7 +202,7 @@ function seal(list) {
     const stack = [[Math.round((-35 - x0) / step), Math.round((0 - z0) / step)]];
     const leaks = [];
     while (stack.length) {
-      const [i, j] = stack.pop();
+      const [i, j] = /** @type {number[]} */ (stack.pop());
       if (i < 0 || j < 0 || i > nx || j > nz || seen[j * (nx + 1) + i]) continue;
       const x = x0 + i * step;
       const z = z0 + j * step;

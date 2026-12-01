@@ -60,7 +60,7 @@ export function createComposerRig(renderer, camera) {
   // only high-tier walks (see resolveQuality) ever call ensure(), so
   // a device that only ever runs low tier never allocates the composer or
   // its render targets.
-  let composer = null, renderPass = null, bloomPass = null;
+  let composer = /** @type {EffectComposer | null} */ (null), renderPass = /** @type {RenderPass} */ (/** @type {unknown} */ (null)), bloomPass = /** @type {UnrealBloomPass} */ (/** @type {unknown} */ (null));
   // samples: the walk's tier.msaaSamples (quality.js), 4 on high / 0 on low.
   // Defaulted to 0 — the low tier's own value — so an argument-less ensure()
   // (several tests call it that way, and postFx-less low-tier code paths

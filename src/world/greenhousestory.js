@@ -111,7 +111,7 @@ export function moonbloomSpot(visits = 0) {
 function softSprite() {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 32;
-  const c = cv.getContext('2d');
+  const c = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
   const gr = c.createRadialGradient(16, 16, 0, 16, 16, 16);
   gr.addColorStop(0, 'rgba(255,255,255,1)');
   gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -141,7 +141,7 @@ export function createMoments({ scene, audio = null, reducedMotion = false, lite
   points.castShadow = false;
   scene?.add(points);
 
-  let kind = null, at = 0, n = 0, spot = null;
+  let kind = /** @type {keyof typeof MOMENT | null} */ (null), at = 0, n = 0, spot = /** @type {{ x: number, z: number } | null} */ (null);
   let disposed = false;
   const half = lite ? 0.5 : 1;
   const colour = (i, c, k = 1) => { col[i * 3] = c.r * k; col[i * 3 + 1] = c.g * k; col[i * 3 + 2] = c.b * k; };
@@ -208,13 +208,13 @@ export function createMoments({ scene, audio = null, reducedMotion = false, lite
         }
       } else if (kind === 'moonbloom') {
         const open = reducedMotion ? 1 : Math.min(1, s / 7);
-        const pulse = reducedMotion ? 1 : 0.85 + 0.15 * Math.sin(tt * 1.6);
-        pos.set([spot.x, 0.55, spot.z], 0); colour(0, glow, 0.9 * open * pulse); size[0] = 3.6 * open * pulse;
-        pos.set([spot.x, 0.5, spot.z], 3); colour(1, new THREE.Color(0xffffff), open); size[1] = 1.1 * open;
+        const pulse = reducedMotion ? 1 : 0.85 + 0.15 * Math.sin(tt * 1.6); const sp = /** @type {{ x: number, z: number }} */ (spot);
+        pos.set([sp.x, 0.55, sp.z], 0); colour(0, glow, 0.9 * open * pulse); size[0] = 3.6 * open * pulse;
+        pos.set([sp.x, 0.5, sp.z], 3); colour(1, new THREE.Color(0xffffff), open); size[1] = 1.1 * open;
         for (let j = 2; j < n; j++) {
           const u = reducedMotion ? hash01(j, 1, GH_STORY_SALT + 4) : ((tt * 0.12 + hash01(j, 1, GH_STORY_SALT + 4)) % 1);
           const a = hash01(j, 2, GH_STORY_SALT + 4) * Math.PI * 2, rr = 0.2 + 0.7 * hash01(j, 3, GH_STORY_SALT + 4);
-          pos.set([spot.x + Math.cos(a + (reducedMotion ? 0 : tt * 0.3)) * rr * (0.5 + u), 0.4 + u * 1.5, spot.z + Math.sin(a + (reducedMotion ? 0 : tt * 0.3)) * rr * (0.5 + u)], j * 3);
+          pos.set([sp.x + Math.cos(a + (reducedMotion ? 0 : tt * 0.3)) * rr * (0.5 + u), 0.4 + u * 1.5, sp.z + Math.sin(a + (reducedMotion ? 0 : tt * 0.3)) * rr * (0.5 + u)], j * 3);
           colour(j, j % 3 ? glow : gold, open * (1 - u * 0.6));
           size[j] = (0.3 + 0.35 * hash01(j, 5, GH_STORY_SALT + 4)) * open;
         }

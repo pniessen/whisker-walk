@@ -89,7 +89,7 @@ export function credit(rec, ev) {
 //   'mossy' (say hello), 'fruit' (fetch fruit `fruit`), 'deliver' (carry it to the table), 'set' (set the table), 'supper' (begin the supper), 'rest' (nothing more to do).
 // `carrying`: the fruit in her mouth (0, 1, 2) or null. Pictures only, never text.
 export const ICON = Object.freeze({ mossy: 'fruit', fruit: 'fruit', deliver: 'table', set: 'table', supper: 'spark', rest: 'heart' });
-export function nextGoal(rec, carrying = null) {
+export function nextGoal(rec, carrying = /** @type {number | null | undefined} */ (null)) {
   const { step } = normalize(rec);
   const want = wantedFruit(rec);
   if (step < STEP.met) return { kind: 'mossy', icon: ICON.mossy };

@@ -18,9 +18,9 @@ import { hullParts } from './reeflabhull.js';
 
 // three and the merge are handed in by the Reef (reef.js, through register): a stage chunk that imported them itself would take three out of start-up's file
 // into a chunk of its own, and one that imported them from the Reef's drawing file would split that file off the Reef's chunk (a build rule, test/lazybuild.test.js).
-let THREE = null;
-let mergeGeometries = null;
-let _c = null;
+let THREE = /** @type {typeof import('three')} */ (/** @type {unknown} */ (null));
+let mergeGeometries = /** @type {typeof import('three/examples/jsm/utils/BufferGeometryUtils.js').mergeGeometries} */ (/** @type {unknown} */ (null));
+let _c = /** @type {import('three').Color} */ (/** @type {unknown} */ (null));
 export function useKit(kit) {
   THREE = kit.THREE;
   mergeGeometries = kit.mergeGeometries;

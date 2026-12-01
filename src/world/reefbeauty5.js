@@ -81,7 +81,7 @@ export function turtleGeometry() {
 export const turtleTriangles = () => { const t = turtleGeometry(); const n = t.count / 3; t.geo.dispose(); return n; };
 
 // ---- the life -----------------------------------------------------------------------------------------------------------------------------------
-export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high', night = null, force = null, now = null, weights = /** @type {number[] | null} */ (null), sun = null, fill = null, turtle = true }) {
+export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high', night = /** @type {boolean | null} */ (null), force = /** @type {string | null} */ (null), now = /** @type {Date | null} */ (null), weights = /** @type {number[] | null} */ (null), sun = null, fill = null, turtle = true }) {
   const lite = rung === 'lite';
   const pts = makeGlow(A_N, 0.3, 150); pts.name = 'reef:night'; pts.material.map = glowDisc(); pts.visible = false; scene.add(pts);
   const ap = pts.geometry.attributes.position; const ac = pts.geometry.attributes.color; const as = pts.geometry.attributes.aS;
@@ -106,7 +106,7 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
   for (let i = 0; i < 4; i++) if (w[i] > 0) { k.setHex(SEASON_LIGHT[i]); lean.r += k.r * w[i]; lean.g += k.g * w[i]; lean.b += k.b * w[i]; k.setHex(TINT[i]); tint.r += k.r * w[i]; tint.g += k.g * w[i]; tint.b += k.b * w[i]; }
   const duskSun = new THREE.Color(DUSK_SUN); const moonlight = new THREE.Color(0x9ab8ff); const silver = new THREE.Color(0xbcd4ff); const navy = new THREE.Color(0x0c2a4a);
   const uni = { uNight: { value: ni }, uAur: { value: w[3] }, uT: { value: 0 }, uMoon: { value: new THREE.Vector2(0, 0) } };
-  let unhook = null;
+  let unhook = /** @type {(() => void) | null} */ (null);
   if (ceil?.material) { // the ceiling's fragment: curtains of aurora (winter) and the moon with slow rays (night), over the ripple lines it already draws
     unhook = chainShader(ceil.material, uni, () => 'reef-shimmer-night', (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform float uAur; uniform float uT; uniform vec2 uMoon;')
@@ -129,13 +129,13 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
 
   // the turtle (appended to reef:decor; its vertex range is rewritten in place)
   const decor = turtle ? scene.getObjectByName('reef:decor') : null;
-  let ownGeo = null; let origGeo = null; let t0 = 0; let tt = null; let rest = null; let restN = null;
+  let ownGeo = /** @type {THREE.BufferGeometry | null} */ (null); let origGeo = /** @type {THREE.BufferGeometry | null} */ (null); let t0 = 0; let tt = /** @type {ReturnType<typeof turtleGeometry> | null} */ (null); let rest = /** @type {Float32Array | null} */ (null); let restN = /** @type {Float32Array | null} */ (null);
   if (decor?.geometry) {
-    tt = turtleGeometry(); origGeo = decor.geometry; ownGeo = mergeGeometries([origGeo, tt.geo]);
+    tt = turtleGeometry(); origGeo = decor.geometry; ownGeo = mergeGeometries([/** @type {THREE.BufferGeometry} */ (origGeo), tt.geo]);
     if (ownGeo) {
-      decor.geometry = ownGeo; t0 = origGeo.attributes.position.count;
-      ownGeo.attributes.position.setUsage(THREE.DynamicDrawUsage); ownGeo.attributes.normal.setUsage(THREE.DynamicDrawUsage);
-      rest = tt.geo.attributes.position.array.slice(); restN = tt.geo.attributes.normal.array.slice();
+      decor.geometry = ownGeo; t0 = /** @type {THREE.BufferGeometry} */ (origGeo).attributes.position.count;
+      /** @type {THREE.BufferAttribute} */ (ownGeo.attributes.position).setUsage(THREE.DynamicDrawUsage); /** @type {THREE.BufferAttribute} */ (ownGeo.attributes.normal).setUsage(THREE.DynamicDrawUsage);
+      rest = /** @type {Float32Array} */ (tt.geo.attributes.position.array).slice(); restN = /** @type {Float32Array} */ (tt.geo.attributes.normal.array).slice();
     } else origGeo = null;
     tt.geo.dispose();
   }
@@ -144,7 +144,7 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
   let flush = false; let heard = 0;
   const writeTurtle = (clock) => {
     if (!rest) return;
-    const pa = ownGeo.attributes.position; const na = ownGeo.attributes.normal; const n = tt.count;
+    const og = /** @type {THREE.BufferGeometry} */ (ownGeo), T = /** @type {NonNullable<typeof tt>} */ (tt), RN = /** @type {Float32Array} */ (restN); const pa = /** @type {THREE.BufferAttribute} */ (og.attributes.position); const na = /** @type {THREE.BufferAttribute} */ (og.attributes.normal); const n = T.count;
     const asleep = tur.state === 'sleep' || tur.state === 'settle';
     const breath = reducedMotion ? 0 : Math.sin(clock * 0.8) * (asleep ? 1 : 0.4);
     const listen = heard > 0 ? Math.sin(Math.PI * (1 - heard / HEAR.secs)) : 0; // (pass 6: a meow, and the head comes up)
@@ -154,13 +154,13 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
     const cp = Math.cos(pitch); const sp = Math.sin(pitch); const fx = Math.cos(tur.h); const fz = Math.sin(tur.h);
     const y0 = (tur.state === 'glide' ? P.reefY(tur.x, tur.z) : sy) + tur.lift; const sc = tur.scale;
     for (let v = 0; v < n; v++) {
-      const g = tt.grp[v]; const i3 = v * 3;
+      const g = T.grp[v]; const i3 = v * 3;
       let x = rest[i3]; let y = rest[i3 + 1]; let z = rest[i3 + 2];
       if (g === 0) y *= 1 + 0.045 * breath + 0.1 * stirU;
       else if (g === 1) { y += 0.07 * stirU + 0.012 * breath + HEAR.lift * listen; x += 0.05 * stirU + HEAR.reach * listen; }
-      else if (g === 2) y += tt.w[v] * (flap * 1.0 - 0.02 * stirU);
-      else if (g === 3) y += tt.w[v] * flap * -0.6;
-      let nx = restN[i3]; let ny = restN[i3 + 1]; const nz = restN[i3 + 2];
+      else if (g === 2) y += T.w[v] * (flap * 1.0 - 0.02 * stirU);
+      else if (g === 3) y += T.w[v] * flap * -0.6;
+      let nx = RN[i3]; let ny = RN[i3 + 1]; const nz = RN[i3 + 2];
       const x2 = x * cp - y * sp; const y2 = x * sp + y * cp; const nx2 = nx * cp - ny * sp; const ny2 = nx * sp + ny * cp;
       pa.setXYZ(t0 + v, tur.x + (x2 * fx - z * fz) * sc, y0 + y2 * sc, tur.z + (x2 * fz + z * fx) * sc);
       na.setXYZ(t0 + v, nx2 * fx - nz * fz, ny2, nx2 * fz + nz * fx);
@@ -182,7 +182,7 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
   const burst = (n, x, y, z) => { for (let b = 0; b < n; b++) { const s = buNext; buNext = (buNext + 1) % BUBBLES.n; buAge[s] = -b * 0.35; buX[s] = x + (H(s + tur.wakes, 4) - 0.5) * 0.12; buY[s] = y; buZ[s] = z + (H(s + tur.wakes, 5) - 0.5) * 0.12; } };
 
   const api = {
-    points: pts, counts: { additive: A_N, turtleTris: rest ? Math.round(tt.count / 3) : 0 },
+    points: pts, counts: { additive: A_N, turtleTris: rest ? Math.round(/** @type {NonNullable<typeof tt>} */ (tt).count / 3) : 0 },
     uniforms: uni,
     get night() { return isNight; },
     get level() { return ni; },

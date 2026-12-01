@@ -101,7 +101,7 @@ export const sp = (x, y, z, r, hex, /** @type {{ sx?: number, sy?: number, sz?: 
 };
 // A box from a to b, `w` wide and `h` high, its length along the line.
 // (made on first use, inside the build's own uuid stream: an Object3D draws its uuid at creation)
-let _o = null;
+let _o = /** @type {THREE.Object3D | null} */ (null);
 export const bm = (ax, ay, az, bx2, by, bz, w, h, hex) => {
   _o ??= new THREE.Object3D();
   const len = Math.hypot(bx2 - ax, by - ay, bz - az);
@@ -460,7 +460,7 @@ export function drawCliffPath(kit, M) {
       kit.put('wood', M.wood, bm(x - nx * 0.9, y + 0.05, z - nz * 0.9, x + nx * 0.9, y + 0.05, z + nz * 0.9, 0.16, 0.1, COL.post), { noCast: true });
     }
     for (const side of [-1, 1]) {
-      let prev = null;
+      let prev = /** @type {{ x: number, y: number, z: number } | null} */ (null);
       for (let s = 0.4; s <= len - 0.3; s += 3.6) {
         const x = f.x0 + ux * s + nx * side * 1.0; const z = f.z0 + uz * s + nz * side * 1.0; const y = yAt(s);
         kit.put('wood', M.wood, bx(x - 0.06, x + 0.06, y, y + 0.95, z - 0.06, z + 0.06, COL.post));
@@ -925,7 +925,7 @@ export function drawGallery(kit, M) {
     put('paint', M.paint, bx(q.x - 0.045, q.x + 0.045, Y1, Y1 + 1.05, q.z - 0.045, q.z + 0.045, COL.red), { noCast: true });
   }
   // the railing walk's rail, on posts
-  const rail = P.LIGHTHOUSE_TRAVERSAL.crossings.find((c) => c.id === 'rail-walk');
+  const rail = /** @type {(typeof P.LIGHTHOUSE_TRAVERSAL.crossings)[number]} */ (P.LIGHTHOUSE_TRAVERSAL.crossings.find((c) => c.id === 'rail-walk'));
   rail.points.forEach((p, k) => {
     if (k + 1 < rail.points.length) {
       const q = rail.points[k + 1];
@@ -1004,7 +1004,7 @@ export function drawLampRoom(kit, M) {
 export function drawMarks(kit, M, ground) {
   const tr = P.LIGHTHOUSE_TRAVERSAL;
   const spots = [...tr.gaps.map((h) => ({ ...h.from, y: ground.y(h.from.x, h.from.z) })), ...tr.drops.map((h) => ({ ...h.from, y: ground.y(h.from.x, h.from.z) }))];
-  const rail = tr.crossings.find((c) => c.id === 'rail-walk');
+  const rail = /** @type {(typeof tr.crossings)[number]} */ (tr.crossings.find((c) => c.id === 'rail-walk'));
   for (const e of [rail.points[0], rail.points[rail.points.length - 1]]) spots.push({ x: e.x, z: e.z, y: ground.y(e.x, e.z) });
   for (const s of spots) {
     const g = new THREE.RingGeometry(0.34, 0.46, 18);

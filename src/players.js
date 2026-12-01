@@ -33,7 +33,7 @@ const DEFAULT_INDEX = () => ({ active: FIRST_ID, players: [{ id: FIRST_ID }] });
 
 /** The index from its stored text. Anything odd (absent, corrupt, wrong shape) gives the first player alone. */
 export function parseIndex(raw) {
-  let v = null;
+  let v = /** @type {{ players?: unknown, active?: unknown } | null} */ (null);
   try { v = JSON.parse(raw); } catch { return DEFAULT_INDEX(); }
   if (!v || typeof v !== 'object' || !Array.isArray(v.players)) return DEFAULT_INDEX();
   const seen = new Set([FIRST_ID]);
@@ -154,14 +154,14 @@ export function rawStorageOf(win, installed) {
 
 /** A player's save as { name, points } for the list. `nameOf(catId)` and the save's own custom cats give the name. */
 export function summarizeSave(rawSave, nameOf = /** @type {any} */ (() => null)) {
-  let s = null;
+  let s = /** @type {{ equipped?: { custom?: string, cat?: string }, customCats?: { id?: string, name?: string }[], points?: number } | null} */ (null);
   try { s = JSON.parse(rawSave); } catch { return { name: null, points: 0 }; }
   if (!s || typeof s !== 'object') return { name: null, points: 0 };
   const eq = s.equipped && typeof s.equipped === 'object' ? s.equipped : {};
   const custom = Array.isArray(s.customCats) ? s.customCats.find((c) => c && c.id === eq.custom) : null;
   let name = typeof custom?.name === 'string' && custom.name ? custom.name : null;
   if (!name && typeof eq.cat === 'string') { try { name = nameOf(eq.cat) || null; } catch { name = null; } }
-  const points = Number.isFinite(s.points) ? Math.max(0, Math.floor(s.points)) : 0;
+  const points = Number.isFinite(s.points) ? Math.max(0, Math.floor(/** @type {number} */ (s.points))) : 0;
   return { name, points, equipped: eq };
 }
 

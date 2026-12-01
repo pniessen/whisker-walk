@@ -26,8 +26,8 @@ export const GOLDEN = Object.freeze({ still: 3, life: 5.2, move: 0.5 }); // seco
 export const POOL = Object.freeze({ high: 26, low: 16, lite: 8 });
 
 /** The vista she stands in and how fully (0..1): pure. cat { x, z }; look: the camera's unit direction on the ground (the way she faces), or null for "any way". -> { v, k }. */
-export function pick(cat, look = null) {
-  let best = null; let bk = 0;
+export function pick(cat, look = /** @type {{ x: number, z: number } | null} */ (null)) {
+  let best = /** @type {(typeof VISTAS)[number] | null} */ (null); let bk = 0;
   if (!cat || !Number.isFinite(cat.x) || !Number.isFinite(cat.z)) return { v: null, k: 0 };
   for (const v of VISTAS) {
     const d = Math.hypot(cat.x - v.x, cat.z - v.z); if (d >= v.r) continue;
@@ -98,7 +98,7 @@ export function createVista(ctx) {
   const N = still ? 0 : (lite ? POOL.lite : low ? POOL.low : POOL.high);
   const FL = Math.min(8, N >> 1);
   const pos = new Float32Array(N * 3); const col = new Float32Array(N * 3);
-  let pts = null;
+  let pts = /** @type {THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial> | null} */ (null);
   if (N) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     pts = new THREE.Points(g, new THREE.PointsMaterial({ map: dotTexture(), alphaTest: 0.03, size: 0.5, sizeAttenuation: true, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true }));
@@ -108,7 +108,7 @@ export function createVista(ctx) {
   }
   const fog = scene.fog; const light = scene.getObjectByName('crystal:light') ?? null;
   const done = new Set(); const _f = new THREE.Vector3(); const _c = new THREE.Color();
-  let k = 0; let cur = null; let lastT = -1; let ax = 0; let az = 0; let still0 = -1; let burstAt = -99; let bx = 0; let by = 0; let bz = 0; let shown = false; let have = false; let gold = 0; let scanned = -99; let kk = 0;
+  let k = 0; let cur = /** @type {(typeof VISTAS)[number] | null} */ (null); let lastT = -1; let ax = 0; let az = 0; let still0 = -1; let burstAt = -99; let bx = 0; let by = 0; let bz = 0; let shown = false; let have = false; let gold = 0; let scanned = -99; let kk = 0;
   const dir = { x: 0, z: -1 };
   function setLook(v, kv, w, camera) {
     const p = v ? palette(v, w) : palette(VISTAS[0], w); const f = v ? v.f : { x: 0, y: -100, z: 0 };
@@ -124,7 +124,7 @@ export function createVista(ctx) {
     update(dt, t, catPos, camera, w = [1, 0, 0, 0]) {
       if (t - scanned > 4) { scanned = t; scan(); }
       const d = lastT < 0 ? 1 : Math.min(0.5, Math.max(0, t - lastT)); lastT = t;
-      let target = 0; let v = null;
+      let target = 0; let v = /** @type {(typeof VISTAS)[number] | null} */ (null);
       if (catPos && Number.isFinite(catPos.x)) {
         const cx = camera?.position ? catPos.x - camera.position.x : 0; const cz = camera?.position ? catPos.z - camera.position.z : 0; const dd = Math.hypot(cx, cz);
         const look = camera?.position && dd > 0.5 ? (dir.x = cx / dd, dir.z = cz / dd, dir) : null;

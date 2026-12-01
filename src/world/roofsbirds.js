@@ -288,7 +288,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
     const at = guide ? GUIDE.start : r.home;
     const p = index.get(at);
     if (!p) throw new Error(`roofsbirds: ${r.id}'s start ${at} is not a perch`);
-    return { id: r.id, kind: r.kind, at, flying: false, to: null, pos: { x: p.x, y: p.y, z: p.z }, flights: 0, guideStep: guide ? 0 : -1 };
+    return { id: r.id, kind: r.kind, at, flying: false, to: /** @type {string | null} */ (null), pos: { x: p.x, y: p.y, z: p.z }, flights: 0, guideStep: guide ? 0 : -1 };
   });
   // what only this file reads: each bird's heading, look and pecks, its
   // flight or flutter, and its rest on the loft
@@ -296,7 +296,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
     const rest = hash01(i, 1, SALT.rest) * Math.PI * 2;
     return {
       scale: BIRD_KINDS[b.kind].scale, rest, yaw: rest, look: 0, lookK: 0, lookAt: lookTime(i, 0), peckK: 0, peckAt: peckTime(i, 0, 0), pitch: 0,
-      wing: hash01(i, 2, SALT.wing) * Math.PI * 2, bob: hash01(i, 3, SALT.bob) * GUIDE_BOB.every, lift: 0, flight: null, from: null, dest: null, s: 0, flutterT: 0, restT: 0,
+      wing: hash01(i, 2, SALT.wing) * Math.PI * 2, bob: hash01(i, 3, SALT.bob) * GUIDE_BOB.every, lift: 0, flight: /** @type {ReturnType<typeof flightPlan> | null} */ (null), from: /** @type {{ x: number, y: number, z: number } | null} */ (null), dest: /** @type {{ x: number, y: number, z: number } | null} */ (null), s: 0, flutterT: 0, restT: 0,
       owed: false, ask: { index: i, kind: b.kind, at: b.at, flights: 0, guideStep: -1 },
       // its flight's plan (filled again on each take-off) and its guideStep on landing
       plan: { d: 0, h: 0, time: 0, shape: 'arc', top: 0 }, nextStep: -1,
@@ -305,7 +305,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
 
   // The walk's critters that are these birds, by bird.
   const byId = new Map(birds.map((b, i) => [b.id, i]));
-  const proxies = birds.map(() => null);
+  const proxies = /** @type {({ group: import('three').Object3D, fleeing?: boolean, cooldown?: number } | null)[]} */ (birds.map(() => null));
   for (const c of critters?.list ?? []) {
     const i = byId.get(c.def?.roofBird);
     if (i === undefined) continue;
@@ -458,7 +458,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
     s.owed = false;
     s.pitch = 0;
     b.flying = true;
-    s.dest = index.get(f.to);
+    s.dest = /** @type {{ x: number, y: number, z: number }} */ (index.get(f.to));
     s.flight = flightPlan(from, s.dest, f.shape, s.plan);
     s.nextStep = f.guideStep ?? b.guideStep;
     s.s = 0;
@@ -488,9 +488,9 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
   function land(i) {
     const b = birds[i];
     const s = idle[i];
-    const p = s.dest;
+    const p = /** @type {{ x: number, y: number, z: number }} */ (s.dest);
     if (s.flight) {
-      b.at = b.to;
+      b.at = /** @type {string} */ (b.to);
       b.flights++;
       if (b.guideStep >= 0) b.guideStep = s.nextStep;
       s.rest = s.yaw;
@@ -527,9 +527,10 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
       land(i);
       return;
     }
-    b.pos.x = s.from.x;
-    b.pos.y = s.from.y + FLUTTER.up * Math.sin(Math.PI * u);
-    b.pos.z = s.from.z;
+    const fr = /** @type {{ x: number, y: number, z: number }} */ (s.from);
+    b.pos.x = fr.x;
+    b.pos.y = fr.y + FLUTTER.up * Math.sin(Math.PI * u);
+    b.pos.z = fr.z;
   }
 
   // A pigeon resting on the loft: home, after LOFT_REST, where she cannot see.
@@ -643,7 +644,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
       idle[i].scale = on ? 1e-4 : BIRD_KINDS[birds[i].kind].scale;
       if (proxies[i]) {
         if (on) { if (!held.has(i)) held.set(i, proxies[i].group.visible); proxies[i].group.visible = false; } // remember what it was (the LOD may have hidden it)
-        else if (held.has(i)) { proxies[i].group.visible = held.get(i); held.delete(i); }
+        else if (held.has(i)) { proxies[i].group.visible = /** @type {boolean} */ (held.get(i)); held.delete(i); }
       }
     },
     // The follower's id, or null.

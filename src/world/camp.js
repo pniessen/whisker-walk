@@ -225,7 +225,7 @@ export function campDressing(areaId, colliders = []) {
   }
 
   const toCentre = Math.atan2(cz - L.rock.z, cx - L.rock.x);
-  let kill = null;
+  let kill = /** @type {{ x: number, z: number } | null} */ (null);
   for (const d of KILL_D) {
     for (const t of KILL_TURNS) {
       const p = { x: L.rock.x + Math.cos(toCentre + t) * d, z: L.rock.z + Math.sin(toCentre + t) * d };
@@ -442,7 +442,7 @@ const _c = new THREE.Color();
 // One part, baked for merging: non-indexed (so every face is flat-shaded, the
 // low-poly look), moved by `m`, with position and normal only, plus a colour
 // per vertex from colorAt(x, y, z) in world space when given.
-function bake(geo, m, colorAt = null) {
+function bake(geo, m, colorAt = /** @type {((x: number, y: number, z: number, c: THREE.Color) => unknown) | null} */ (null)) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   g.applyMatrix4(m);
@@ -609,13 +609,13 @@ function doorGeometry(den, out) {
 // Every hash takes the rock's spot as well, so no two camps' rocks are alike.
 const HIGHROCK = {
   // [y, r, stratum]; y null: rock.h. Rings of one stratum share a push.
-  rings: [
+  rings: /** @type {[number | null, number, number][]} */ ([
     [0, 0.6, 0],
     [0.2, 0.575, 1], [0.25, 0.655, 1], [0.27, 0.6, 1],  // joint, lip, ledge
     [0.46, 0.58, 2], [0.51, 0.64, 2], [0.53, 0.58, 2], // joint, lip, ledge
     [0.72, 0.5, 3],                                     // the shoulder
     [null, 0.4, 4],                                     // the top ring
-  ],
+  ]),
   sides: 10,
   along: 1.05,   // the ring-wise stretch ...
   out: 0.93,     // ... and the outward squash
@@ -681,7 +681,7 @@ export const HIGHROCK_TRIS = HIGHROCK_BOULDER_TRIS + HIGHROCK.stones.length * 20
 // HIGH_STONE_BOULDER_TRIS triangles first, then the steps.
 const HIGH_STONE = {
   // [y, r]; y null: rock.h
-  rings: [[0, 0.6], [0.14, 0.58], [0.3, 0.55], [0.44, 0.535], [0.56, 0.535], [0.67, 0.49], [0.75, 0.44], [null, 0.37]],
+  rings: /** @type {[number | null, number][]} */ ([[0, 0.6], [0.14, 0.58], [0.3, 0.55], [0.44, 0.535], [0.56, 0.535], [0.67, 0.49], [0.75, 0.44], [null, 0.37]]),
   sides: 12,      // the facets; the crack adds three columns
   push: 0.08,
   stepSide: 0.1,  // drawn in this share round the steps' side at the foot, none at the top
@@ -804,11 +804,11 @@ function rockFrame(rockSpot, away, opts) {
     ox, oz, top: rockSpot.h, away, bx, bz, side,
     // local (u out along away, v round the ring) to x, z
     toXZ: (u, v) => [u * bx - v * bz, u * bz + v * bx],
-    pos: [],
-    tints: [],
+    pos: /** @type {number[]} */ ([]),
+    tints: /** @type {number[]} */ ([]),
     tint: 1,
     // crk: a crack's darkening at each corner (1: none)
-    crk: [],
+    crk: /** @type {number[]} */ ([]),
   };
   f.tri = (p, q, r, c = [1, 1, 1]) => { f.pos.push(...p, ...q, ...r); f.tints.push(f.tint); f.crk.push(...c); };
   return f;
@@ -1629,7 +1629,7 @@ function clearingMesh(clearing, look) {
 
 // The nests: a moss cup under each elder and kit (NEST), bracken fronds
 // round its rim. One vertex-coloured mesh, out of the shadow pass.
-function nestsMesh(nests, look, groundY = /** @type {any} */ (() => 0), flat = 1, tone = NEST_TONE) {
+function nestsMesh(nests, look, groundY = /** @type {any} */ (() => 0), flat = 1, tone = /** @type {typeof NEST_TONE | null} */ (NEST_TONE)) {
   const parts = [];
   // `flat` < 1 presses a nest down towards the ground under it (the ledge's:
   // low enough, under 0.1 m, that the contact-shadow scan gives the bedding no
@@ -1701,7 +1701,7 @@ function nestsMesh(nests, look, groundY = /** @type {any} */ (() => 0), flat = 1
           if (Math.hypot(fx, fz) >= 0.22) {
             const fh = hash01(fx + n.x, fy, fz + n.z, 17);
             const k = hash01(fx + n.x, fy, fz + n.z, 16);
-            if (fh < tone.strawShare) { cc.copy(straw).multiplyScalar(0.9 + 0.2 * k); face = true; }
+            if (fh < tone.strawShare) { cc.copy(/** @type {THREE.Color} */ (straw)).multiplyScalar(0.9 + 0.2 * k); face = true; }
             else if (fh < tone.strawShare + tone.tuftShare) { cc.copy(clan).multiplyScalar(0.86 + 0.12 * k); face = true; }
           }
         }
@@ -1792,7 +1792,7 @@ function addLedgeCamp(scene, area, L) {
   // the rock and the bedding are each handed over to a fresh mesh, geometry
   // and material, as the old dodecahedron and discs were, and the pile adds
   // nothing on Math.random.
-  const D = campDressing('gorge', area.colliders);
+  const D = /** @type {NonNullable<ReturnType<typeof campDressing>>} */ (campDressing('gorge', area.colliders));
   const made = withLocalUuids('gorge', () => ({
     // the leader looks west, so the rock's back is +x (away 0), inland
     rock: leaderSeat()(L.rock, 0, {
@@ -1853,7 +1853,7 @@ export function addCamp(scene, area, areaId) {
     addLedgeCamp(scene, area, L);
     return;
   }
-  const D = campDressing(areaId, area.colliders);
+  const D = /** @type {NonNullable<ReturnType<typeof campDressing>>} */ (campDressing(areaId, area.colliders));
   const out = CAMP_TURN[areaId] + Math.PI; // from the den towards the centre
   const look = campLook(areaId);
   const made = withLocalUuids(areaId, () => ({

@@ -242,7 +242,7 @@ function peckSpot(blockId, [cx, cz], ground, traversal) {
 // a smoking pot's top (its drawn spot) and no lower than SMOKE_CLEAR.below
 // under it (the smoke rises; a perch beside and below the pot stays).
 export const SMOKE_CLEAR = Object.freeze({ r: 0.6, below: 0.3 }); // m
-export function flockPerches({ traversal, ground, drawn = [], smoking = [] }) {
+export function flockPerches({ traversal, ground, drawn = /** @type {{ id: unknown, kind: string, x: number, y: number, z: number }[]} */ ([]), smoking = /** @type {unknown[]} */ ([]) }) {
   const out = [];
   const smoke = new Set(smoking);
   const smokeTops = drawn.filter((d) => smoke.has(d.id));
@@ -323,9 +323,9 @@ const STEP = Object.freeze({ lift: 0.4, up: 0.45, across0: 0.25, across: 0.6, do
 // 'step': the link's); and the step's `top`.
 // `out`, if given, is filled and returned instead of a new object (the
 // choice's own scratch, so a bird retrying its flight allocates nothing).
-export function flightPlan(a, b, shape = 'arc', out = null) {
+export function flightPlan(a, b, shape = 'arc', out = /** @type {{ d: number, h: number, time: number, shape: string, top: number } | null} */ (null)) {
   const d = Math.hypot(b.x - a.x, b.z - a.z);
-  const o = out ?? {};
+  const o = out ?? /** @type {{ d: number, h: number, time: number, shape: string, top: number }} */ ({});
   o.d = d;
   if (shape === 'step') {
     const top = Math.max(a.y, b.y) + STEP.lift;
@@ -598,7 +598,7 @@ const FOLLOW_GAIN = 1; // m nearer her a follower's landing must be than its per
 // follower never lands at her feet on the way she is walking.
 const followPlan = { d: 0, h: 0, time: 0, shape: 'arc', top: 0 };
 const ahead = { x: 0, y: 0, z: 0 };
-export function chooseFollow(graph, index, bird, cat, taken, vel = null) {
+export function chooseFollow(graph, index, bird, cat, taken, vel = /** @type {{ x: number, y: number, z: number } | null} */ (null)) {
   const from = index.get(bird.at);
   if (!from) throw new Error(`roofsflock: ${bird.at} is not a perch`);
   const here = dist3(from, cat);
