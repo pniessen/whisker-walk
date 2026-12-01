@@ -156,7 +156,7 @@ export function createFairGames(area, /** @type {{ seed?: string }} */ { seed = 
     const dz = m.position.z - pool.z;
     return { id: i, a: Math.atan2(dz, dx), r: Math.hypot(dx, dz), x: m.position.x, z: m.position.z, yaw: m.rotation.y, star: false, held: false, turn: i % 2 ? 1 : 0.7 };
   });
-  const duck = { held: null, plain: 0 };
+  const duck = { held: /** @type {(typeof ducks)[number] | null} */ (null), plain: 0 };
   function shuffleStars() {
     for (const d of ducks) d.star = false;
     const pick = ducks.map((d) => d.id);
@@ -192,7 +192,7 @@ export function createFairGames(area, /** @type {{ seed?: string }} */ { seed = 
   }
   const duckInReach = (cat) => {
     if (cat.perched || dist(cat, pool) > pool.r + 0.1) return null;
-    let best = null;
+    let best = /** @type {(typeof ducks)[number] | null} */ (null);
     let bestD = /** @type {number} */ (GAME.DUCK_PICK_R);
     for (const d of ducks) {
       const q = dist(cat, d);

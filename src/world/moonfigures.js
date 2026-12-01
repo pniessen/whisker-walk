@@ -18,7 +18,7 @@ function createQuads() {
   const pos = [];
   const ranges = {};
   const stars = new Set(); // the indices of the quads that are stars (lit a little brighter than the lines)
-  let open = null;
+  let open = /** @type {{ key: string, at: number } | null} */ (null);
   const quad = (p0, p1, p2, p3, star = false) => { if (star) stars.add(pos.length / 18); for (const p of [p0, p1, p2, p0, p2, p3]) pos.push(p.x, p.y, p.z); };
   return {
     part(key) {

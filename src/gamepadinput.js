@@ -94,7 +94,7 @@ export function createPadState() {
  */
 export function stepPad(state, pad, dt, opts = {}) {
   const { cameraMode = false, fighting = false, engaged = true } = opts;
-  const out = { move: undefined, orbit: null, actions: [] };
+  const out = /** @type {{ move?: { x: number, z: number, mag: number } | null, orbit: { dx: number, dy: number } | null, actions: string[], kick?: boolean }} */ ({ move: undefined, orbit: null, actions: [] });
   const axes = pad?.axes ?? [];
   const cur = (pad?.buttons ?? []).map(isPressed);
   const edges = pressedEdges(state.buttons, cur);

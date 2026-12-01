@@ -14,7 +14,7 @@ const IN = 0.1; // the beam starts this far inside the wall
 const AMP = 0.12; // a mote's drift, m
 const SIDE = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }; // inward (x, z)
 
-export function createHouseAir(scene, { windows, rooms, levels, dusk = false, reducedMotion = false, mood = null }) {
+export function createHouseAir(scene, { windows, rooms, levels, dusk = false, reducedMotion = false, mood = /** @type {{ sun: number, flash: number, motes: number } | null} */ (null) }) {
   const beams = [];
   const layers = [];
   if (dusk) return { beams, update() {}, dispose() {} };
@@ -174,7 +174,7 @@ export function createHouseAir(scene, { windows, rooms, levels, dusk = false, re
     setGold(g, x, y, z, low = false) { gold = g; gx = x; gy = y; gz = z; goldLow = low; },
     // the day's light (houseglow.js dayPart): the shafts and motes take its sun colour and strength
     setTone(rgb, k) { beamMat.color.setRGB(rgb[0], rgb[1], rgb[2]); moteMat.color.setRGB(1.0 * (0.4 + 0.6 * rgb[0]), 0.94 * (0.4 + 0.6 * rgb[1]), 0.78 * (0.4 + 0.6 * rgb[2])); tone = k; },
-    update(dt, t0, full, cat = null, energy = 0) {
+    update(dt, t0, full, cat = /** @type {{ x: number, y: number, z: number } | null} */ (null), energy = 0) {
       if (cat) { cx = cat.x; cy = cat.y; cz = cat.z; ce = reducedMotion ? 0 : energy; } else ce = 0;
       if (calm && !reducedMotion) lost += dt * 0.5;
       const t = t0 - lost;

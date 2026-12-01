@@ -196,7 +196,7 @@ export function createNightSky(scene, { areaId, camera, reducedMotion = false } 
   skyFlags(stars);
   scene.add(stars);
 
-  let moon = null;
+  let moon = /** @type {THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null} */ (null);
   const map = moonTexture();
   if (map) {
     moon = new THREE.Mesh(
@@ -243,7 +243,7 @@ export function createNightSky(scene, { areaId, camera, reducedMotion = false } 
       scene.remove(moon);
       moon.geometry.dispose();
       moon.material.dispose();
-      map.dispose();
+      /** @type {THREE.Texture} */ (map).dispose();
     }
   }
 

@@ -174,7 +174,7 @@ export function createFishJumps(scene, {
 
   // The current slot's leap, refreshed once per slot.
   let slot = -Infinity;
-  let jump = null;
+  let jump = /** @type {ReturnType<typeof jumpAt>} */ (/** @type {unknown} */ (null)); // (the first update fills it: slot starts at -Infinity)
   let fired = -Infinity;
 
   const fwd = new THREE.Vector3();

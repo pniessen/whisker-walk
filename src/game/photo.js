@@ -34,7 +34,7 @@ export function createPhotoMode({ renderer, camera, player, album, hud, log, aud
       candidates.push({ key: `moment-${s.activeMoment.m.id}`, label: s.activeMoment.m.label, pos: new THREE.Vector3(s.activeMoment.m.x, 0, s.activeMoment.m.z) });
     }
     for (const sc of s.areaData.scenics) candidates.push({ key: `scenic-${sc.id}`, label: sc.label, pos: new THREE.Vector3(sc.x, 0, sc.z) });
-    let best = null;
+    let best = /** @type {{ key: string, label: string, pos: THREE.Vector3 } | null} */ (null);
     let bestDot = 0.75;
     for (const c of candidates) {
       const to = c.pos.clone().sub(camera.position).setY(0);
@@ -56,7 +56,7 @@ export function createPhotoMode({ renderer, camera, player, album, hud, log, aud
     const thumbCanvas = document.createElement('canvas');
     thumbCanvas.width = 160;
     thumbCanvas.height = 120;
-    thumbCanvas.getContext('2d').drawImage(renderer.domElement, 0, 0, 160, 120);
+    /** @type {CanvasRenderingContext2D} */ (thumbCanvas.getContext('2d')).drawImage(renderer.domElement, 0, 0, 160, 120);
     const first = album.add({
       key: subject.key, label: subject.label, area: s.areaData.name,
       thumb: thumbCanvas.toDataURL('image/jpeg', 0.6),

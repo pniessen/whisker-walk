@@ -75,13 +75,13 @@ const isTradeable = (v) => typeof v === 'string' && KNOWN_ITEMS.has(v) && isTrad
 export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow, progression, onChange, onTradesApplied }) {
   // What the last pull found: 'unpaired' | 'paired' | 'offline' | 'not-set-up',
   // or null before the first one (status() then reads the local link).
-  let netMode = null;
-  let invite = null;
-  let joining = null;
-  let joiningSince = null; // when a sync first reported the current pending join
+  let netMode = /** @type {string | null} */ (null);
+  let invite = /** @type {{ code: string, expiresAt: string | null, joinerPetName: string | null } | null} */ (null);
+  let joining = /** @type {{ inviterPetName: string } | null} */ (null);
+  let joiningSince = /** @type {number | null} */ (null); // when a sync first reported the current pending join
   let lastError = null;
   let warned = null;      // the trouble last logged, so each change logs once
-  let inflight = null;    // the single in-flight pull
+  let inflight = /** @type {ReturnType<typeof doPull> | null} */ (null);    // the single in-flight pull
   // The pet name the profile was last pushed for this session, or null when
   // a push is due. colony_authed needs the profile row, but pushing it on
   // every pull would upsert every 3 s under the pairing poll and log a

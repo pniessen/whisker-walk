@@ -495,7 +495,7 @@ class Kit {
 
   // pts: convex polygon of [x, y, z]; uvs: [u, v] per point; n: the outward normal
   // (null: the polygon's own, turned to face up).
-  fan(pts, uvs, n = null) {
+  fan(pts, uvs, n = /** @type {readonly number[] | null} */ (null)) {
     let nx = 0, ny = 0, nz = 0;
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i];
@@ -562,7 +562,7 @@ const AXIS_N = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 // in metres) it is cut on a world-aligned grid and each piece shows its share of
 // the cell, so patterns run on across faces; without it the cell is stretched once
 // over the polygon's bounds.
-export function kitFace(kit, axis, at, sign, poly, cell, tile = null) {
+export function kitFace(kit, axis, at, sign, poly, cell, tile = /** @type {readonly number[] | null} */ (null)) {
   const n = AXIS_N[axis].map((v) => v * sign);
   let s0 = Infinity, s1 = -Infinity, t0 = Infinity, t1 = -Infinity;
   for (const [s, t] of poly) { s0 = Math.min(s0, s); s1 = Math.max(s1, s); t0 = Math.min(t0, t); t1 = Math.max(t1, t); }

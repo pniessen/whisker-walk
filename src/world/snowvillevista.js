@@ -43,7 +43,7 @@ export function goldenAt(i, u, from, v, out = { x: 0, y: 0, z: 0, a: 0 }) {
   return out;
 }
 
-export function createVista({ scene, sun = null, fill = null, audio = null, reducedMotion = false, low = false }) {
+export function createVista({ scene, sun = /** @type {{ color: import('three').Color } | null} */ (null), fill = /** @type {{ color: import('three').Color, groundColor?: import('three').Color } | null} */ (null), audio = null, reducedMotion = false, low = false }) {
   const st = { w: 0, v: -1, still: 0, done: VISTAS.map(() => false), gold: -1, t0: 0, from: { x: 0, y: 0, z: 0 }, lx: 1e9, lz: 1e9, enabled: true, count: 0 };
   const NB = BANDS.reduce((s, b) => s + (low ? Math.ceil(b.n / 2) : b.n), 0); const NE = low ? 5 : 9; const NA = NB + NE;
   const NG = low ? 12 : GOLDEN.n; const NS = low ? 3 : 6; const NF = low ? 2 : 4; const NC = 2 + NS + NF + NG;

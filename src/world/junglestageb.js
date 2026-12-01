@@ -15,7 +15,7 @@ import { createWing } from './junglewinglive.js';
 
 // junglestrays.js reaches the walk's stray module, so it stays a file of its own, asked for when the life starts (the stage chunk itself never imports it).
 function createStraysLazy(ctx) {
-  let inner = null;
+  let inner = /** @type {ReturnType<typeof import('./junglestrays.js').createJungleStrays> | null} */ (null);
   let gone = false;
   const ready = import('./junglestrays.js').then((m) => { if (!gone) inner = m.createJungleStrays(ctx); return inner?.ready; }).catch(() => {});
   return {

@@ -49,7 +49,7 @@ export const toStep = (ev) => (ev && typeof ev === 'object' && ev.kind === 'wc-f
 export const wire = (step) => (step.kind === 'make' ? { kind: 'wc-forge', made: true } : { kind: 'wc-forge', item: step.item });
 
 // The one thing to do next, for the guide: { kind: 'find' | 'give' | 'make' | 'rest', item? }. `carrying`: the item in her mouth (0, 1, 2) or null. The nearest unfound item is the lowest id.
-export function nextGoal(rec, carrying = null) {
+export function nextGoal(rec, carrying = /** @type {number | null | undefined} */ (null)) {
   if (!isOpen(rec) || made(rec)) return { kind: 'rest' };
   if (ready(rec)) return { kind: 'make' };
   if (carrying !== null && !hasItem(rec, carrying)) return { kind: 'give', item: carrying };

@@ -13,7 +13,7 @@ import './reefdiverswords.js';
 
 // The kit is the Reef's main chunk's own pieces, in this order: [Soup, moreMesh, tube, ellipsoid, paddle, bodyMatrix, reefY] (this stage imports none of them: a stage must not split that chunk).
 // createReefDiversLive(kit, { scene, Vec3, reducedMotion, tier, say }) -> { update(dt, t, catPos), dispose(), spottable, counts }
-export function createReefDiversLive(kit, { scene, Vec3, reducedMotion = false, tier = null, say = null }) {
+export function createReefDiversLive(kit, { scene, Vec3, reducedMotion = false, tier = /** @type {{ shadows?: boolean, name?: string, rung?: number } | null} */ (null), say = /** @type {((line: string) => void) | null} */ (null) }) {
   const [Soup, moreMesh, tube, ellipsoid, paddle, bodyMatrix, reefY] = kit;
   useKit({ tube, ellipsoid, paddle, bodyMatrix }); V.useGround(reefY);
   const rung = tier && tier.shadows === false ? 'lite' : tier && (tier.name === 'low' || (tier.rung ?? 0) >= 3) ? 'low' : 'high'; // (reefseals.js lifeRung)
@@ -28,9 +28,9 @@ export function createReefDiversLive(kit, { scene, Vec3, reducedMotion = false, 
 
   const diverSoup = new Soup(24000); const sharkSoup = new Soup(24000); const shipSoup = new Soup(24000);
   const pose = { swing: reducedMotion ? 0 : 1 }; const sp = {};
-  const waves = divers.map(() => 0); let lastWaves = null;
+  const waves = divers.map(() => 0); let lastWaves = /** @type {number[] | null} */ (null);
   let clock = 0; let frame = 0; let told = false;
-  let cat = null;
+  let cat = /** @type {{ x: number, z: number } | null} */ (null);
 
   const drawDivers = () => {
     diverSoup.begin();
@@ -64,7 +64,7 @@ export function createReefDiversLive(kit, { scene, Vec3, reducedMotion = false, 
       void t;
       if (reducedMotion) { // one picture; only a diver's raised hand follows her
         drawDivers();
-        if (waves.some((w, i) => Math.abs(w - lastWaves[i]) > 0.03)) { lastWaves = waves.slice(); commit(0); }
+        if (waves.some((w, i) => Math.abs(w - /** @type {number[]} */ (lastWaves)[i]) > 0.03)) { lastWaves = waves.slice(); commit(0); }
         return;
       }
       if (rung !== 'high' && (frame++ & 1)) return; // (the low rungs draw every other frame)

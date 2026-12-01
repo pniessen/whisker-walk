@@ -224,7 +224,7 @@ export function createTreeFade(occluders = [], /** @type {{ reducedMotion?: bool
   // as V1: the materials are shared by both views, so a tree fades when it is in the way of EITHER cat.
   const mkView = () => ({ cam: { x: 0, y: 0, z: 0 }, far: { x: 0, y: 0, z: 0 }, shy: { x: 0, y: 0, z: 0 }, look: null, dist: 0 });
   const V0 = mkView(); const V1 = mkView();
-  const second = { camera: null, look: null, ttl: 0 };
+  const second = { camera: /** @type {{ position: THREE.Vector3 } | null} */ (null), look: null, ttl: 0 };
   let two = false; let wantR = false; let closeR = false;
   let disposed = false;
 
@@ -438,7 +438,7 @@ export function createTreeFade(occluders = [], /** @type {{ reducedMotion?: bool
       aim(V0, camera.position, look);
       two = second.ttl > 0 && !!second.camera;
       if (second.ttl > 0) second.ttl--;
-      if (two) aim(V1, second.camera.position, second.look);
+      if (two) aim(V1, /** @type {NonNullable<typeof second.camera>} */ (second.camera).position, second.look);
       for (let i = 0; i < standTrees.length; i++) {
         const t = standTrees[i];
         const st = t.st;
@@ -471,7 +471,7 @@ export function createTreeFade(occluders = [], /** @type {{ reducedMotion?: bool
       for (const t of trees) {
         const parts = new Set();
         t.obj.traverse((o) => {
-          if (o.isMesh) for (const m of [].concat(o.material)) parts.add(`${m.type}:${m.customProgramCacheKey()}:${m.vertexColors}:${m.side}:${m.flatShading}:${!!m.map}`);
+          if (o.isMesh) for (const m of /** @type {THREE.MeshStandardMaterial[]} */ ([]).concat(o.material)) parts.add(`${m.type}:${m.customProgramCacheKey()}:${m.vertexColors}:${m.side}:${m.flatShading}:${!!m.map}`);
         });
         const key = [...parts].sort().join('|');
         if (!kinds.has(key)) { kinds.add(key); picked.push(t); }

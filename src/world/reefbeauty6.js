@@ -108,7 +108,7 @@ export function humNote(audio, loud) {
 }
 
 // createReefBeauty6({ scene, reducedMotion, rung, audio, now, weather, holidayDecor, sun, fill, beauty, critters, react, nightlife, level }) -> the pass's api
-export function createReefBeauty6({ scene, reducedMotion = false, rung = 'high', audio = null, now = null, weather = null, holidayDecor = 'auto', sun = null, fill = null, beauty = null, critters = null, react = null, nightlife = null }) {
+export function createReefBeauty6({ scene, reducedMotion = false, rung = 'high', audio = null, now = null, weather = null, holidayDecor = 'auto', sun = null, fill = null, beauty = /** @type {ReturnType<typeof import('./reefbeauty2.js').createReefBeauty2> | null} */ (null), critters = /** @type {ReturnType<typeof import('./reefcritters.js').createReefCritters> | null} */ (null), react = /** @type {ReturnType<typeof import('./reefbeauty3.js').createReefBeauty3> | null} */ (null), nightlife = /** @type {ReturnType<typeof import('./reefbeauty5.js').createReefBeauty5> | null} */ (null) }) {
   const lite = rung === 'lite';
   const N_RING = lite ? 8 : VOICE.ring; const N_CROWN = lite ? 5 : VOICE.crown; const N_COL = lite ? 6 : VOICE.column; const N_RAIN = lite ? 14 : VOICE.rain;
   const A_RING = 0; const A_CROWN = A_RING + N_RING; const A_COL = A_CROWN + N_CROWN; const A_RAIN = A_COL + N_COL; const A_BULB = A_RAIN + N_RAIN;

@@ -101,7 +101,7 @@ export function createBadgeStrip({ root, hud, setTimer = setTimeout, clearTimer 
     let top = me.top - base.top;
     const goals = box('#hud-goals') ?? box('.hud-job');
     if (goals) top = Math.max(top, goals.b + gap);
-    const others = ['#hud-objective', '#hud-hint'].map(box).filter(Boolean).sort((x, y) => x.t - y.t);
+    const others = /** @type {{ l: number, r: number, t: number, b: number }[]} */ (['#hud-objective', '#hud-hint'].map(box).filter(Boolean)).sort((x, y) => x.t - y.t);
     for (const o of others) {
       if (o.l < me.right && o.r > me.left && o.t < top + h && o.b > top) top = o.b + gap;
     }
@@ -109,10 +109,10 @@ export function createBadgeStrip({ root, hud, setTimer = setTimeout, clearTimer 
   }
 
   const win = doc.defaultView;
-  let watcher = null;
+  let watcher = /** @type {ResizeObserver | null} */ (null);
   if (win && typeof win.ResizeObserver === 'function') {
     watcher = new win.ResizeObserver(place);
-    for (const sel of ['#hud-goals', '#hud-objective', '#hud-hint']) { const o = root.querySelector(sel); if (o) watcher.observe(o); }
+    for (const sel of ['#hud-goals', '#hud-objective', '#hud-hint']) { const o = root.querySelector(sel); if (o) /** @type {ResizeObserver} */ (watcher).observe(o); }
   }
   // The job box arrives later (the lazy jobs chunk): watch for it, then follow its size like the goals pill's.
   let jobEl = null;

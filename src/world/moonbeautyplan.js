@@ -125,9 +125,9 @@ export function rays(lite = false) {
   const burst = (x, z, n, from, lo, hi, w, k, dark = false) => {
     for (let i = 0; i < n; i++) out.push({ x, z, a: ((i + rng() * 0.8) / n) * Math.PI * 2, from, len: lo + (hi - lo) * rng(), w: w * (0.5 + rng()), k: k * (0.55 + 0.45 * rng()), dark });
   };
-  const G = P.CRATERS.find((c) => c.id === 'great');
-  const E = P.CRATERS.find((c) => c.id === 'echo');
-  const T = P.CRATERS.find((c) => c.id === 'pit');
+  const G = /** @type {(typeof P.CRATERS)[number]} */ (P.CRATERS.find((c) => c.id === 'great'));
+  const E = /** @type {(typeof P.CRATERS)[number]} */ (P.CRATERS.find((c) => c.id === 'echo'));
+  const T = /** @type {(typeof P.CRATERS)[number]} */ (P.CRATERS.find((c) => c.id === 'pit'));
   burst(G.x, G.z, lite ? 14 : 22, G.r * 1.05, 16, 46, 1.5, 1);
   burst(E.x, E.z, lite ? 10 : 16, E.r * 1.05, 12, 30, 1.1, 0.9);
   burst(T.x, T.z, lite ? 8 : 12, T.r * 1.05, 9, 20, 0.8, 0.8);

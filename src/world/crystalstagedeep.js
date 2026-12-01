@@ -12,8 +12,8 @@ import { createDeepErrand } from './crystaldeeperrandlive.js'; // C6: Tink erran
 
 if (crystalDeepOn()) for (const c of DEEP_CLEARS) if (!CRYSTAL_CLEARS.includes(c)) CRYSTAL_CLEARS.push(c);
 
-let current = null; // the live of this walk
-let errandNow = null; // the errand of this walk (C6)
+let current = /** @type {ReturnType<typeof createDeepLife> | null} */ (null); // the live of this walk
+let errandNow = /** @type {ReturnType<typeof createDeepErrand> | null} */ (null); // the errand of this walk (C6)
 function track(live) { const end = live.dispose; current = live; live.dispose = () => { if (current === live) current = null; end(); }; return live; }
 
 Object.assign(ST, {

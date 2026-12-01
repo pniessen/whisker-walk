@@ -85,7 +85,7 @@ const _pink = new THREE.Color(CHEEK_PINK);
 const _fw = new THREE.Vector3();
 
 // createSnowvilleLight({ scene, tier, reducedMotion }) -> { flakes, glints, light, cold, update(dt, t, catPos, camera, session), dispose() }
-export function createSnowvilleLight({ scene, tier = null, reducedMotion = false, audio = null, season = null, sun = null, fill = null, now = null, force = false, holidayDecor = 'auto' }) {
+export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: boolean, name?: string, rung?: number } | null} */ (null), reducedMotion = false, audio = null, season = null, sun = null, fill = null, now = null, force = false, holidayDecor = 'auto' }) {
   const { createWonder, createLiving, createWeather, createVista, createReactions, createFestival, createCoherence, createMarks, createNight, createAlive, waveAt, chase, glowNear, SHARED } = ST.story;
   const low = isLowTier(tier);
   const nFlakes = reducedMotion ? P.FLAKES.reduced : low ? P.FLAKES.low : P.FLAKES.count;

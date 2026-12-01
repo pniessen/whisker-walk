@@ -179,7 +179,7 @@ function disconnectQuietly(n) {
 
 export function createCueSounds(audio) {
   const cues = new Set();
-  let last = null; // { pos, yaw } from the latest update()
+  let last = /** @type {{ pos: { x: number, z: number }, yaw: number } | null} */ (null); // { pos, yaw } from the latest update()
   let disposed = false;
 
   function usable() {

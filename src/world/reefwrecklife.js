@@ -34,7 +34,7 @@ export const flagWave = (d, t) => Math.sin(d * 3.2 - t * 2.6) * 0.13 * Math.min(
 
 // (reef.js passes `THREE` in, so this stage chunk imports nothing of three's: see reefwreckparts.js.)
 // createReefWreckLife({ scene, THREE, reducedMotion, tier, say }) -> { update(dt, t, catPos), dispose(), spottable, flag }
-export function createReefWreckLife({ scene, THREE, reducedMotion = false, tier = null, say = null, progression = null, log = null, audio = null, sendEvent = null }) {
+export function createReefWreckLife({ scene, THREE, reducedMotion = false, tier = /** @type {{ name?: string, rung?: number } | null} */ (null), say = /** @type {((line: string) => void) | null} */ (null), progression = null, log = null, audio = null, sendEvent = null }) {
   const hunt = createReefHuntLife({ scene, THREE, progression, log, audio, say, send: sendEvent }); // the torn map, the clues and the Captain's Chest (R17)
   const chest = createReefChestLife({ scene, THREE, progression, log, audio, say, reducedMotion }); // the Treasure Chest on the Sandy Flats you can open (offered through the Reef's prompt arbiter)
   const { rest, col, count } = flagCloth();

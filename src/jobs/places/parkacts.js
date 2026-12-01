@@ -20,11 +20,11 @@ const itemOf = (k, id) => k.session?.carry?.items?.list?.find?.((it) => it.id ==
 const unlit = (root) => root.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
 function freeTree(root) {
   root.parent?.remove(root);
-  root.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? [].concat(o.material) : []) m.dispose?.(); });
+  root.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {import('three').MeshStandardMaterial[]} */ ([]).concat(o.material) : []) m.dispose?.(); });
 }
 
 // What the last hunt left behind: where the squirrel was when she caught it, so the sandwich drops there (null on a resumed walk: it lies where the squirrel first ran).
-const LAST = { sq: null };
+const LAST = { sq: /** @type {{ x: number, z: number } | null} */ (null) };
 
 // ---- the squirrel -----------------------------------------------------------------------------------------------
 // opts: at (where it sits; y for the limb), yaw, sandwich (in its mouth), from ({ x, z }: it starts the step there and runs to its place, the jump down from the limb).
@@ -32,7 +32,7 @@ function makeSquirrel(actorCtx, opts, k) {
   const base = createCritterActor(actorCtx, { type: 'squirrel', at: opts.at, yaw: opts.yaw ?? 0 });
   base.group.scale.setScalar(opts.scale ?? SQUIRREL_SCALE);
   if (opts.sandwich) {
-    const bite = buildItemMesh('sandwich');
+    const bite = /** @type {import('three').Object3D} */ (buildItemMesh('sandwich'));
     bite.scale.setScalar(0.5);
     bite.position.set(...MOUTH);
     unlit(bite);
@@ -122,7 +122,7 @@ function crustEnding(ctx) {
   const hand = { x: from.x + (dx / len) * 0.4, y: from.y + 0.45, z: from.z + (dz / len) * 0.4 };
   const paws = { x: cat.x - (dx / len) * 0.5, y: ctx.groundY(cat.x, cat.z) + 0.05, z: cat.z - (dz / len) * 0.5 };
   ctx.session.carry?.items?.take?.('park-sandwich'); // the sandwich she set down is the child's again
-  const crust = buildItemMesh('sandwich');
+  const crust = /** @type {import('three').Object3D} */ (buildItemMesh('sandwich'));
   crust.scale.setScalar(0.9);
   crust.scale.x *= 0.5; // half of it
   unlit(crust);

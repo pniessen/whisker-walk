@@ -89,7 +89,7 @@ const draw = [
   (x) => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(16, 14); x.lineTo(48, 14); x.lineTo(42, 56); x.lineTo(22, 56); x.closePath(); x.fill(); x.fillStyle = gr(205); x.fillRect(19, 24, 26, 4); x.fillStyle = gr(130); x.fillRect(37, 4, 4, 20); },
   (x) => { x.strokeStyle = 'rgba(255,255,255,0.95)'; x.lineWidth = 9; x.lineCap = 'round'; x.beginPath(); x.moveTo(32, 60); x.bezierCurveTo(10, 46, 54, 36, 30, 22); x.bezierCurveTo(22, 14, 34, 8, 40, 4); x.stroke(); },
 ];
-let _tex = null;
+let _tex = /** @type {THREE.CanvasTexture | null} */ (null);
 function atlas() {
   if (_tex) return _tex;
   if (typeof document === 'undefined') return null;
@@ -193,7 +193,7 @@ export function createFairFest({ scene, area = null, ground = FLAT_GROUND, reduc
   let pendingNote = false; let pendingBell = -1; let bx = 0; let bz = 0; let poppedHour = -1; let busy = true; let lastT = 0;
   const NOTE_HEX = [0xffd75a, 0xff9ac0, 0x9ad0ff, 0xb8f0a0];
 
-  const state = { stills, recolored, season, fest, palette, show: null, counts: { note: 0, bell: 0, pop: 0 } };
+  const state = { stills, recolored, season, fest, palette, show: /** @type {ReturnType<typeof showAt> | null} */ (null), counts: { note: 0, bell: 0, pop: 0 } };
 
   return {
     counts: { stills, recolored, notes: nNote, bells: FEST.bell.n, steam: nSteam, spark: nShow, points: N },
@@ -203,7 +203,7 @@ export function createFairFest({ scene, area = null, ground = FLAT_GROUND, reduc
       if (reducedMotion) return;
       if (what === 'note') pendingNote = true; else if (what === 'bell') { pendingBell = 1; bx = x; bz = z; }
     },
-    update(dt, T, lit = 0, me = null) {
+    update(dt, T, lit = 0, me = /** @type {{ x: number, z: number } | null} */ (null)) {
       if (reducedMotion || !Number.isFinite(T)) return;
       if (T < lastT - 5) { for (const q of noteAt) q.t0 = -1e9; for (const q of bellAt) q.t0 = -1e9; poppedHour = -1; } // the clock was set back
       lastT = T;

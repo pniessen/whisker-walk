@@ -47,7 +47,7 @@ export const sniffRange = (breed) => (PERSONALITIES[breed]?.special === 'keenNos
  */
 /** @param {any} opts */
 export function createFinds({ ctx, drawn, said = () => {}, pick, tally = [0, 0] }) {
-  const mouth = createMouth(); // cat two's own
+  const mouth = /** @type {{ held: { id: string, kind: string, label?: string, job?: boolean, toy?: boolean, treat?: boolean } | null, grip: number, dropped: Map<string, object> }} */ (createMouth()); // cat two's own
   let noseAt = 0, whiskerAt = 0, busy = false; // busy: an award cat two is paying right now (so the tally credits it, not cat one)
   const now = () => performance.now() / 1000;
   const count = (slot, label, points = 0) => { tally[slot]++; said(slot, label, points); };
@@ -55,7 +55,7 @@ export function createFinds({ ctx, drawn, said = () => {}, pick, tally = [0, 0] 
   const pawsY = (s, body, mover) => (s.ground.flat ? 0 : s.ground.y(body.position.x, body.position.z)) + mover.player.perchY; // the Reef is not a couch place: no float height here
 
   function nearestCollectible(s, p, y, g) {
-    let best = null, bestD = COLLECT_REACH;
+    let best = /** @type {{ id: string, label?: string } | null} */ (null), bestD = COLLECT_REACH;
     for (const c of s.areaData.collectibles) {
       if (!s.collectibleMeshes.has(c.id)) continue;
       const d = Math.hypot(c.x - p.x, c.z - p.z);

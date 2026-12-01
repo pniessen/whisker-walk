@@ -292,7 +292,7 @@ function addProxy(out, tris) {
 }
 
 function builder() {
-  const out = { pos: [], nor: [], col: [], index: [] };
+  const out = { pos: /** @type {number[]} */ ([]), nor: /** @type {number[]} */ ([]), col: /** @type {number[]} */ ([]), index: /** @type {number[]} */ ([]) };
   return {
     out,
     get count() { return out.pos.length / 3; },
@@ -305,7 +305,7 @@ function builder() {
 }
 
 // The triangles of a mesh as vertex records, world space, coloured.
-function trianglesOf(mesh, which = null) {
+function trianglesOf(mesh, which = /** @type {((t: number) => boolean) | null} */ (null)) {
   const g = mesh.geometry;
   const pos = g.attributes.position, colA = g.attributes.color, index = g.index;
   const mat = [].concat(mesh.material)[0];

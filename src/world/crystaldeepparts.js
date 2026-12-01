@@ -155,7 +155,7 @@ export function deepGeometries(rung = 'high') {
   glow.push(glowDisc(H.x, H.z, 4.4, 0xb89cff, 0.26, 0.05, 5, low ? 16 : 24));
   // ---- the moving pieces, LAST in each merged mesh (their vertex ranges are rewritten in place by crystaldeepwalllive.js; nothing is added to the draw count) ------------------------
   const count = (list) => list.reduce((n, g) => n + g.attributes.position.count, 0);
-  const dyn = { wall: null, prisms: [], pads: [], rings: [], door: null };
+  const dyn = { wall: /** @type {{ start: number, count: number, base: THREE.BufferAttribute['array'] } | null} */ (null), prisms: /** @type {{ start: number, count: number, x: number, z: number, y: number, pos: THREE.BufferAttribute['array'], nor: THREE.BufferAttribute['array'] }[]} */ ([]), pads: /** @type {{ start: number, count: number, base: THREE.BufferAttribute['array'] }[]} */ ([]), rings: /** @type {{ start: number, count: number, base: THREE.BufferAttribute['array'] }[]} */ ([]), door: /** @type {{ start: number, count: number, base: THREE.BufferAttribute['array'] } | null} */ (null) };
   // the singing wall: a slab across the passage mouth that sinks into the floor when it opens
   const Wl = D.WALL;
   const slab = put(shade(new THREE.BoxGeometry(Wl.w, Wl.h, Wl.d).translate(0, Wl.h / 2 - 0.05, 0), (x, y) => _a.setHex(0x6a5896).lerp(new THREE.Color(0xd8c4ff), Math.min(1, Math.max(0, y / Wl.h)) ** 1.3 * 0.85)), Wl.x, Wl.z); // violet, lighter at the top: it reads as a door, not as one more rock

@@ -538,7 +538,7 @@ function greyBoulder(x, z, material) {
 // below are the core's with the strip's put after them. Worked out on first
 // use, never at import (moornorth.js reads moordress.js, which reads this
 // file, so their bindings may not be ready when this module is read).
-let grown = null;
+let grown = /** @type {Readonly<{ bounds: Readonly<typeof north.GROWN>, waters: readonly ((typeof MOOR_WATERS)[number] | typeof north.TARN)[], horizon: Readonly<typeof MOOR_HORIZON & { rect: typeof north.NORTH_BAND_RECT, around: number }> }> | null} */ (null);
 function grownMoor() {
   if (!grown) {
     const waters = Object.freeze([...MOOR_WATERS, north.TARN]);
@@ -725,7 +725,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // After everything of the core, so the core's objects, colliders and
   // perches keep their order; wholly under local uuids, so the build's
   // Math.random draws are the same with the switch on.
-  let strip = null;
+  let strip = /** @type {ReturnType<typeof north.addNorthStrip> | null} */ (null);
   if (G) {
     // The core's scatter, tagged to stream (world/streamcore.js): the scatter
     // thorns and pines, the reeds and the dressing's moor grass, clitter,
@@ -734,7 +734,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     // whole, so they are not tagged. Tags only: nothing is built, moved or
     // drawn differently here.
     for (const t of scatterTrees) streamTree(t);
-    const reeds = beds.find(([name]) => name === 'reeds')[1];
+    const reeds = /** @type {(typeof beds)[number]} */ (beds.find(([name]) => name === 'reeds'))[1];
     streamSmall(reeds, reedSpots, { layer: 'fine' });
     streamSmall(dress.dressing, moorDressItems());
     strip = north.addNorthStrip(scene, { groundMesh, water, waters, waterColor: WATER_COLOR });

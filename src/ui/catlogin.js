@@ -25,14 +25,14 @@ export const codeWords = (code) => String(code ?? '').split('-').join(' · ');
 
 // How the linked cat's catch-up stands: one quiet line, never a spinner that blocks anything.
 export function catStatusLine(a) {
-  let st = null;
+  let st = /** @type {{ name: string, state: string } | null} */ (null);
   try { st = a.sync.catStatus?.() ?? null; } catch { st = null; }
   const say = {
-    saved: () => a.phrase('catlogin.saved', st.name),
-    offline: () => a.phrase('catlogin.offline', st.name),
+    saved: () => a.phrase('catlogin.saved', /** @type {NonNullable<typeof st>} */ (st).name),
+    offline: () => a.phrase('catlogin.offline', /** @type {NonNullable<typeof st>} */ (st).name),
     catching: () => a.phrase('catlogin.catching'),
-    caught: () => a.phrase('catlogin.caughtup', st.name),
-    signedout: () => a.phrase('catlogin.signedout', st.name),
+    caught: () => a.phrase('catlogin.caughtup', /** @type {NonNullable<typeof st>} */ (st).name),
+    signedout: () => a.phrase('catlogin.signedout', /** @type {NonNullable<typeof st>} */ (st).name),
   };
   return st && Object.hasOwn(say, st.state) ? `<div class="tag catlogin-status" data-cat-status="${st.state}" role="status">${a.escapeHtml(say[st.state]())}</div>` : '';
 }
@@ -266,7 +266,7 @@ export function wire(root, cl, a) {
 // ── add a device ───────────────────────────────────────────────────
 
 // The hop client (src/game/hop.js) is its own lazy chunk, fetched by the first tap that needs it.
-let hopMod = null;
+let hopMod = /** @type {typeof import('../game/hop.js') | null} */ (null);
 const loadHop = async () => (hopMod ??= await import('../game/hop.js'));
 function stopHop(cl) {
   try { cl.hop?.run?.cancel?.(); } catch { /* a hop that cannot be cancelled is already over */ }

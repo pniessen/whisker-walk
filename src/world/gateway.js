@@ -414,7 +414,7 @@ function signTexture(text) {
   const measure = (s, px) => {
     ctx.font = `bold ${px}px Avenir, 'Trebuchet MS', sans-serif`;
     const w = typeof ctx.measureText === 'function' ? ctx.measureText(s)?.width : undefined;
-    return Number.isFinite(w) && w > 0 ? w : s.length * px * 0.6;
+    return Number.isFinite(w) && /** @type {number} */ (w) > 0 ? /** @type {number} */ (w) : s.length * px * 0.6;
   };
   let px = 46;
   while (px > 18 && measure(text, px) > room) px -= 2;
@@ -432,7 +432,7 @@ function buildSign(text) {
   const geo = new THREE.BoxGeometry(SIGN_W, SIGN_H, SIGN_D);
   const uv = geo.attributes.uv;
   const front = geo.groups[4]; // BoxGeometry's faces: +x, -x, +y, -y, +z, -z
-  const shown = new Set(Array.from({ length: front.count }, (_, k) => geo.index.getX(front.start + k)));
+  const shown = new Set(Array.from({ length: front.count }, (_, k) => /** @type {THREE.BufferAttribute} */ (geo.index).getX(front.start + k)));
   for (let i = 0; i < uv.count; i++) if (!shown.has(i)) uv.setXY(i, 0.012, 0.5);
   geo.clearGroups(); // one material for every face
   const tex = text ? signTexture(text) : null;
@@ -499,7 +499,7 @@ export const NO_GATES = Object.freeze({ colliders: Object.freeze([]), attach() {
 export function addGatewayDressing(scene, areaId, { ground = FLAT_GROUND, ends = endsFor(areaId), isOpen = () => false, nameFor = null } = /** @type {any} */ ({})) {
   const colliders = [];
   const gates = new Map(); // endId -> { hinge, blocks, open }
-  let live = null;
+  let live = /** @type {object[] | null} */ (null);
   for (const end of ends) {
     const look = buildGateLook(end, { ground, nameFor });
     if (!look) continue;
@@ -526,19 +526,19 @@ export function addGatewayDressing(scene, areaId, { ground = FLAT_GROUND, ends =
       const t = -H + (2 * H * i) / (LEAF_BLOCKS + 1);
       blocks.push({ x: end.x + t * ex, z: end.z + t * ez, r: LEAF_R });
     }
-    const hinge = look.getObjectByName('gateHinge');
+    const hinge = /** @type {THREE.Object3D} */ (look.getObjectByName('gateHinge'));
     const open = !!isOpen(end);
     hinge.rotation.y = open ? openAngle(end.look) : 0;
     gates.set(end.id, { hinge, blocks, open, angle: openAngle(end.look) });
   }
   const unblock = (gate) => {
     for (const c of gate.blocks) {
-      const i = live.indexOf(c);
-      if (i >= 0) live.splice(i, 1);
+      const i = /** @type {object[]} */ (live).indexOf(c);
+      if (i >= 0) /** @type {object[]} */ (live).splice(i, 1);
     }
   };
   const block = (gate) => {
-    for (const c of gate.blocks) if (!live.includes(c)) live.push(c);
+    for (const c of gate.blocks) if (!/** @type {object[]} */ (live).includes(c)) /** @type {object[]} */ (live).push(c);
   };
   return {
     colliders,

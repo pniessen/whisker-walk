@@ -70,7 +70,7 @@ export function placeWhyLine(state, catalog, id) {
   const a = typeof id === 'string' && has(catalog.areas, id) ? catalog.areas[id] : null;
   if (!a || !areaShown(a) || ownedList(state, 'areas').includes(id)) return null;
   // The gate and price ask areaOffer, which knows a kept offer.
-  const offer = areaOffer(state, catalog, id);
+  const offer = /** @type {NonNullable<ReturnType<typeof areaOffer>>} */ (areaOffer(state, catalog, id));
   const req = offer.requires;
   const have = req ? walksIn(state, req.area) : 0;
   if (req && have < req.walks) return opensAfterLine(req, have, state?.edition, catalog);
@@ -184,7 +184,7 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
   const walkArea = effectiveArea({ area, edition: state?.edition }, catalog);
   const places = Object.entries(catalog.areas).filter(([, a]) => areaShown(a)).map(([id, a]) => {
     const owned = ownedAreas.includes(id);
-    const offer = areaOffer(state, catalog, id); // knows a kept offer
+    const offer = /** @type {NonNullable<ReturnType<typeof areaOffer>>} */ (areaOffer(state, catalog, id)); // knows a kept offer
     const price = num(offer.price);
     const req = offer.requires;
     const have = req ? walksIn(state, req.area) : 0;
@@ -248,7 +248,7 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
     },
     // What she has on, for the Wearing summary (display order, prizes included).
     worn: slotIds.map((slot) => ({ slot, id: equippedId(state, catalog, slot) })).filter((w) => w.id)
-      .map((w) => ({ ...w, name: catalog.accessories[w.id].name })),
+      .map((w) => ({ ...w, name: catalog.accessories[/** @type {string} */ (w.id)].name })),
     lockedCount: cats.filter((c) => !c.owned).length,
     // Prizes are won, not collected from the shop, so they stay out of both totals.
     ownedAccessories: shopIds.filter((id) => ownedAcc.includes(id)).length,

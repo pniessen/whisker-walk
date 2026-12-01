@@ -132,9 +132,9 @@ export function createKeeperCats(ctx) {
   let offered = done0;
   let tumbleLeft = 0;
   const crumbs = [];
-  let lastCrumb = null;
+  let lastCrumb = /** @type {{ x: number, y: number, z: number } | null} */ (null);
   let disposed = false;
-  let trail = null;
+  let trail = /** @type {ReturnType<typeof printsMesh> | null} */ (null);
 
   const made = withLocalUuids('lighthouse-cats', () => {
     const m = buildCat('tabby', undefined, { style: GINGER });
@@ -152,7 +152,7 @@ export function createKeeperCats(ctx) {
   scene.add(mother, kitten);
   if (!done0) {
     const pts = trailPrints(spot, { ground, colliders, waters });
-    if (pts.length) { trail = withLocalUuids('lighthouse-prints', () => printsMesh(pts, ground)); trail.visible = state !== 'quiet'; scene.add(trail); }
+    if (pts.length) { trail = withLocalUuids('lighthouse-prints', () => printsMesh(pts, ground)); /** @type {NonNullable<typeof trail>} */ (trail).visible = state !== 'quiet'; scene.add(trail); }
   }
 
   function motherAt(time) {

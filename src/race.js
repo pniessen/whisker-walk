@@ -282,8 +282,8 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
   const pole = new THREE.Mesh(poleGeo, poleMat);
   pole.position.y = POLE_H / 2;
   const flagGeo = flagGeometry();
-  let numberCanvas = null;
-  let numberTex = null;
+  let numberCanvas = /** @type {HTMLCanvasElement | null} */ (null);
+  let numberTex = /** @type {THREE.CanvasTexture | null} */ (null);
   if (typeof document !== 'undefined') {
     numberCanvas = document.createElement('canvas');
     numberCanvas.width = 128;
@@ -312,7 +312,7 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(n), 44, 66);
-    numberTex.needsUpdate = true;
+    /** @type {THREE.CanvasTexture} */ (numberTex).needsUpdate = true;
   }
 
   function placePennant(n) {
@@ -369,7 +369,7 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
     // ONLY the current ring (rings[currentRing - 1]); crossing it marks that
     // ring passed, advances to the next (the candy hoop and the pennant move
     // on), or — on the fifth ring — ends the race.
-    update(dt, catPos, camera = null) {
+    update(dt, catPos, camera = /** @type {THREE.Camera | null} */ (null)) {
       if (camera) {
         const cp = camera.position;
         for (const r of rings) {

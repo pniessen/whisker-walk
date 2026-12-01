@@ -258,7 +258,7 @@ function clipOutside(list, w, seg) {
 }
 
 const shoreCache = new WeakMap();
-const NO_SHORE = Object.freeze([]);
+const NO_SHORE = Object.freeze(/** @type {never[]} */ ([]));
 
 /**
  * shorePieces(waters) — the real shore as segments { ax, az, bx, bz, shallow,
@@ -323,7 +323,7 @@ export function nearestShallow(waters, x, z, out) {
   out.x = x;
   out.z = z;
   if (!(shallowExcess(waters, x, z) > 0)) return out;
-  let best = null, bestT = 0, bestD = Infinity;
+  let best = /** @type {ReturnType<typeof shorePieces>[number] | null} */ (null), bestT = 0, bestD = Infinity;
   for (const p of shorePieces(waters)) {
     const t = pieceParam(p, x, z);
     const d = pieceExcess(p, t, x, z);

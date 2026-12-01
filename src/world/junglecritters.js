@@ -27,7 +27,7 @@ export const RAIN_SINGS = 0.25; // the shower's strength over which the frogs si
 // ---- where things are --------------------------------------------------------------------------------------------------------------------
 // The crowns: the broad trees inside the walk nearest the lodge (the birds' places). A tree's crown tops out 7.5 scales up (jungleparts.js treeParts); the feet stand a hand into the leaves.
 const HOME = Object.freeze({ x: -4, z: 8 });
-let crownList = null;
+let crownList = /** @type {Readonly<{ x: number, z: number, y: number }>[] | null} */ (null);
 export function crowns() {
   crownList ??= P.scatterTrees().filter((k) => !k.rim && k.kind === 'broad').sort((a, b) => Math.hypot(a.x - HOME.x, a.z - HOME.z) - Math.hypot(b.x - HOME.x, b.z - HOME.z)).slice(0, 8)
     .map((k) => Object.freeze({ x: k.x, z: k.z, y: P.jungleY(k.x, k.z) + (k.top ?? 7.4 * k.s) - 0.1 }));
@@ -181,7 +181,7 @@ export function callNote(audio, k = 0) {
 
 // createJungleCritters(ctx) -> { rung, spottable, counts, update(dt, t, catPos, rain), dispose() }; ctx is walk.js's life context (scene, reducedMotion, tier, audio). `rain` is junglelight.js's
 // `state` ({ strength, cover }); without it the sky is dry.
-export function createJungleCritters({ scene, reducedMotion = false, tier = null, audio = null, jobFlags = null }) {
+export function createJungleCritters({ scene, reducedMotion = false, tier = null, audio = null, jobFlags = /** @type {{ macaws?: { have?: boolean, on?: boolean, x: number, y: number, z: number, yaw: number, flap: number, scale?: number }[] } | null} */ (null) }) {
   const rung = lifeRung(tier);
   const N = { ...COUNTS[rung] };
   const lit = new THREE.MeshLambertMaterial({ vertexColors: true });

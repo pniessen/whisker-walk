@@ -122,7 +122,7 @@ export function placeOnBack(geo, anchor, bodyScale) {
 // surface, measured along the ray from the body's centre through it.
 const _p = new THREE.Vector3(), _l = new THREE.Vector3(), _s = new THREE.Vector3();
 const _ua = [0, 0, 0];
-function clearance(geo, cover, bodyScale, which = null) {
+function clearance(geo, cover, bodyScale, which = /** @type {THREE.Vector3 | null} */ (null)) {
   const p = geo.attributes.position;
   let low = Infinity;
   for (let i = 0; i < p.count; i++) {
@@ -422,7 +422,7 @@ function hayTrims(h, lift, simple, /** @type {any} */ L = HAY) {
 }
 
 // `hay`: HAY (the bale) or BASKET (the Flower Basket), or nothing (the Tiny Backpack)
-function backpack({ bodyScale, cover, simple, fx }, hay = null) {
+function backpack({ bodyScale, cover, simple, fx }, hay = /** @type {typeof HAY | typeof BASKET | null} */ (null)) {
   const sz = hay ? hay.size : 1;
   const h = [PACK.size[0] / 2 * fx * sz, PACK.size[1] / 2 * sz, PACK.size[2] / 2 * sz], K = PACK.k;
   const lift = h[1];   // the item frame's origin is on the surface; the pack stands on it
@@ -841,7 +841,7 @@ export function buildHood(color, { bodyScale = TORSO.SCALE, simple = false, draw
   // blend of two neighbouring targets, inside any sphere holding both. The
   // loop below makes sure of it rather than rely on that.)
   geo.computeBoundingSphere();
-  const bs = geo.boundingSphere, v = new THREE.Vector3();
+  const bs = /** @type {THREE.Sphere} */ (geo.boundingSphere), v = new THREE.Vector3();
   for (const t of targets) {
     for (let i = 0; i < t.count; i++) {
       v.set(a[i * 3] + t.getX(i), a[i * 3 + 1] + t.getY(i), a[i * 3 + 2] + t.getZ(i));

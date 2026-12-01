@@ -125,7 +125,7 @@ export function createMarketWeather(scene, area, ctx = {}) {
   const cur = { wet: 0, clear: 0, mist: 0, golden: 0, fest: 0, gust: 0, rain: 0 };
   const tgt = { wet: 0, clear: 0, mist: 0, golden: 0, fest: 0, gust: 0, rain: 0 };
   const tone = new THREE.Vector3();
-  const api = { points: null, mood: cur, glow: 0, amp: 1, gust: 0, vista: null };
+  const api = { points: null, mood: cur, glow: 0, amp: 1, gust: 0, vista: /** @type {{ warm: number, w: number, rim: number, glow: number } | null} */ (null) };
   let live = scene && !lite && !reduced;
   let pos; let kind; let size; let alpha; let rot; let col; let geo; let mat; let points;
   if (live) {
@@ -217,7 +217,7 @@ export function createMarketWeather(scene, area, ctx = {}) {
     } else off('mist');
     const sh = Math.max(0.14 * cur.mist, 0.08 * cur.golden);
     for (let i = 0; i < N.shaft; i++) put(I.shaft + i, -14 + i * 7 + Math.sin(t * 0.05 + i) * 1.2, 3.4, -4 + (i % 2) * 6, sh > 0.004 ? sh : 0);
-    const bs = stallById('baker');
+    const bs = /** @type {NonNullable<ReturnType<typeof stallById>>} */ (stallById('baker'));
     const sk = Math.max(cur.clear, cur.mist * 0.6, cur.wet * 0.5);
     for (let i = 0; i < N.steam; i++) { // steam off the cobbles after rain; the first four are the bakery's, by its counter
       const q = (t * (i < 4 ? 0.2 : 0.12) + (i < 4 ? i * 0.25 : hash01(i, 8, WSALT))) % 1;
@@ -255,7 +255,7 @@ export function createMarketWeather(scene, area, ctx = {}) {
     // the festival's lights, banner swag and confetti
     if (cur.fest > 0.02) {
       for (let i = 0; i < N.bulb; i++) put(I.bulb + i, strings[i * 4], strings[i * 4 + 1] - Math.abs(Math.sin(t * 0.8 + i)) * 0.03, strings[i * 4 + 2], i * 4 < strings.length ? cur.fest * (0.8 + 0.2 * Math.sin(t * 3 + i * 1.7)) : 0);
-      const fa = SHOPS.find((s) => s.id === 'fish').at; const fb = SHOPS.find((s) => s.id === 'flowers').at;
+      const fa = /** @type {(typeof SHOPS)[number]} */ (SHOPS.find((s) => s.id === 'fish')).at; const fb = /** @type {(typeof SHOPS)[number]} */ (SHOPS.find((s) => s.id === 'flowers')).at;
       for (let i = 0; i < N.pennant; i++) {
         const s = 0.06 + 0.88 * (i / (N.pennant - 1));
         put(I.pennant + i, fa.x + (fb.x - fa.x) * s, 5.8 - 2.3 * 4 * s * (1 - s) - 0.28 + Math.sin(t * 1.7 + i) * 0.04, fa.z + (fb.z - fa.z) * s, cur.fest);

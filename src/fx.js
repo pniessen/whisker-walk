@@ -326,7 +326,7 @@ export function createFx(scene, { reducedMotion = false, makeText = defaultMakeT
         if (cam) clampPopup(effect, cam);
       } else if (effect.kind === 'burst') {
         const positions = effect.obj.geometry.attributes.position.array;
-        const velocities = effect.velocities;
+        const velocities = /** @type {Float32Array} */ (effect.velocities);
         const gravity = effect.gravity ?? 3;
         for (let p = 0; p < velocities.length / 3; p++) {
           velocities[p * 3 + 1] -= gravity * dt;

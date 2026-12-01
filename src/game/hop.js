@@ -33,7 +33,7 @@ export const normalizeHop = (raw) => String(raw ?? '').toUpperCase().replace(/[\
 export const isHop = (s) => HOP_RE.test(s);
 
 function ticker(fn, isOpen, emit) {
-  let timer = null;
+  let timer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
   let dead = false;
   const stop = () => { dead = true; if (timer !== null) { clearTimeout(timer); timer = null; } };
   const next = () => {
@@ -49,7 +49,7 @@ function ticker(fn, isOpen, emit) {
   return { next, stop, get dead() { return dead; } };
 }
 
-export function createHost({ cloud, code, secret, isOpen = () => true, onChange = () => {}, now = () => Date.now() }) {
+export function createHost({ cloud, code, secret, isOpen = () => true, onChange = /** @type {(v: object) => void} */ (() => {}), now = () => Date.now() }) {
   let view = { phase: 'idle' };
   let hop = null;
   let startedAt = 0;
@@ -104,10 +104,10 @@ export function createHost({ cloud, code, secret, isOpen = () => true, onChange 
   };
 }
 
-export function createJoiner({ cloud, isOpen = () => true, onChange = () => {}, now = () => Date.now() }) {
+export function createJoiner({ cloud, isOpen = () => true, onChange = /** @type {(v: object) => void} */ (() => {}), now = () => Date.now() }) {
   let view = { phase: 'idle' };
   let ended = true;
-  let tick = null;
+  let tick = /** @type {ReturnType<typeof ticker> | null} */ (null);
   let startedAt = 0;
   let ticket = null;
   const set = (v) => { view = v; onChange({ ...v }); };

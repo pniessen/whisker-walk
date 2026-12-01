@@ -155,7 +155,7 @@ const _o = new THREE.Vector3();
 const _ax = new THREE.Vector3();
 const _ay = new THREE.Vector3();
 const _n = new THREE.Vector3();
-export function flatFootprints(scene, ground = FLAT_GROUND) {
+export function flatFootprints(scene, ground = /** @type {{ y: (x: number, z: number) => number }} */ (FLAT_GROUND)) {
   const out = [];
   for (const child of scene.children) {
     if (!child.isMesh || !child.geometry) continue;
@@ -520,7 +520,7 @@ const LUM = [0.2126, 0.7152, 0.0722];
 
 // tuftAt(ix, iz, spacing, style) — the tuft that lattice cell (ix, iz) always
 // grows, or null for a bare cell. Pure function of the world cell.
-export function tuftAt(ix, iz, spacing, style = LAWN) {
+export function tuftAt(ix, iz, spacing, style = /** @type {Omit<typeof LAWN, 'density'> & { bare?: ((x: number, z: number) => boolean) | null, density?: ((x: number, z: number) => number) | null }} */ (LAWN)) {
   const x = (ix + 0.5 + (hashCell(ix, iz, 2) - 0.5) * 0.8) * spacing;
   const z = (iz + 0.5 + (hashCell(ix, iz, 3) - 0.5) * 0.8) * spacing;
   if (style.bare && style.bare(x, z)) return null;
@@ -742,7 +742,7 @@ attribute vec4 aFlower;`)
   mesh.count = 0;
   // Allocate instanceColor up front at full capacity.
   mesh.setColorAt(0, new THREE.Color(1, 1, 1));
-  mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  /** @type {THREE.InstancedBufferAttribute} */ (mesh.instanceColor).setUsage(THREE.DynamicDrawUsage);
   // Flower tips: rgb is the plain linear flower colour (the shader divides
   // out the material colour live, see the color_vertex patch). a is 1 for a
   // flowered tuft, 0 otherwise. One attribute on the one mesh.
@@ -815,9 +815,9 @@ attribute vec4 aFlower;`)
     mesh.instanceMatrix.clearUpdateRanges();
     mesh.instanceMatrix.addUpdateRange(0, n * 16);
     mesh.instanceMatrix.needsUpdate = true;
-    mesh.instanceColor.clearUpdateRanges();
-    mesh.instanceColor.addUpdateRange(0, n * 3);
-    mesh.instanceColor.needsUpdate = true;
+    /** @type {THREE.InstancedBufferAttribute} */ (mesh.instanceColor).clearUpdateRanges();
+    /** @type {THREE.InstancedBufferAttribute} */ (mesh.instanceColor).addUpdateRange(0, n * 3);
+    /** @type {THREE.InstancedBufferAttribute} */ (mesh.instanceColor).needsUpdate = true;
     flowerAttr.clearUpdateRanges();
     flowerAttr.addUpdateRange(0, n * 4);
     flowerAttr.needsUpdate = true;

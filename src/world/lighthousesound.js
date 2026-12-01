@@ -161,7 +161,7 @@ export function createLighthouseSound(audio) {
   let stormK = 0; let fogK = 0; // the weather's (lighthouseweather.js): the wind bed rises into a howl in a storm
   // the ambient sounds (the beds, the arrival's call and wash) belong to the game's own audio only (it has playBuffer and setVolume); a bare stub never has them asked of it
   const ambient = typeof audio?.playBuffer === 'function' && typeof audio?.setVolume === 'function';
-  let bed = null; let bedAcc = 0; let nextCliffGull = 6; let bedClock = 0; let nextBuoy = 40; const COTTAGE_AT = { x: -33, z: -7 };
+  let bed = /** @type {{ c: AudioContext, voices: { fl: BiquadFilterNode, g: GainNode }[] } | null} */ (null); let bedAcc = 0; let nextCliffGull = 6; let bedClock = 0; let nextBuoy = 40; const COTTAGE_AT = { x: -33, z: -7 };
   let hearthK = 0; // pass 15: how brightly the cottage's fire burns (the tide module says, 0..1)
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
   // [filter type, Hz, Q, gain, zone(cat) -> 0..1]: surf by the nearest shore, wind by height and the tower, creak by the quays and the post
@@ -196,7 +196,7 @@ export function createLighthouseSound(audio) {
       if (!bed && on) bed = makeBed();
       if (!bed) return;
       const base = capBeds(ZONES.map(([, , , gain, zone]) => gain * zone(cat)), HEARTH.ceil); // (pass 15: the calm mix under one ceiling; the weather's rise comes after)
-      ZONES.forEach(([, , , gain, zone], i) => { const wxk = i === 1 ? 1 + 6 * stormK + 1.5 * fogK : i === 0 ? 1 + 2.2 * stormK : 1; bed.voices[i].g.gain.setTargetAtTime(on ? base[i] * wxk : 0, bed.c.currentTime, BEDS.glide); if (i === 1) bed.voices[i].fl.frequency.setTargetAtTime?.(760 + 520 * stormK, bed.c.currentTime, 1.2); });
+      ZONES.forEach(([, , , gain, zone], i) => { const wxk = i === 1 ? 1 + 6 * stormK + 1.5 * fogK : i === 0 ? 1 + 2.2 * stormK : 1; /** @type {NonNullable<typeof bed>} */ (bed).voices[i].g.gain.setTargetAtTime(on ? base[i] * wxk : 0, /** @type {NonNullable<typeof bed>} */ (bed).c.currentTime, BEDS.glide); if (i === 1) /** @type {NonNullable<typeof bed>} */ (bed).voices[i].fl.frequency.setTargetAtTime?.(760 + 520 * stormK, /** @type {NonNullable<typeof bed>} */ (bed).c.currentTime, 1.2); });
       if (on && cat.x < -4 && bedClock > nextCliffGull) { const near = Math.hypot(cat.x - COTTAGE_AT.x, cat.z - COTTAGE_AT.z) < 16; nextCliffGull = bedClock + (near ? 8 : 14) + 9 * ((bedClock * 7.31) % 1); gull(); } // (and more near the cottage)
       if (on && cat.x > 0 && bedClock > nextBuoy) { nextBuoy = bedClock + 70 + 50 * ((bedClock * 3.17) % 1); buoy(); } // (a bell buoy, far out, rarely) // (gulls over the cliffs, now and then)
     } catch { dead = true; }

@@ -583,7 +583,7 @@ export function createBirthdayGathering(scene, plan, {
     group.position.set(x, y, z);
     group.rotation.y = yaw;
     group.traverse((o) => { if (o.isMesh) { o.userData.noCast = true; o.castShadow = false; o.receiveShadow = true; } });
-    let tag = null;
+    let tag = /** @type {ReturnType<typeof makeNameTag>} */ (null);
     if (showNames) {
       tag = makeNameTag(member.name, tagOptsFor(member));
       if (tag) { tag.scale.x /= scale; tag.scale.y /= scale; group.add(tag); }
@@ -623,7 +623,7 @@ export function createBirthdayGathering(scene, plan, {
   }
 
   let phase = 'wait';
-  let show = null;
+  let show = /** @type {ReturnType<typeof createShow> | null} */ (null);
   let photoTaken = false;
   let since = 0;      // seconds in this phase
   let clock = 0;

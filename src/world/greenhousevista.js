@@ -31,7 +31,7 @@ const sm = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2
 
 // which vista she is at (or null) and how strongly (0..1), by her place
 export function vistaAt(x, z) {
-  let best = null, bk = 0;
+  let best = /** @type {(typeof VISTAS)[number] | null} */ (null), bk = 0;
   for (const v of VISTAS) {
     const k = 1 - Math.hypot(x - v.x, z - v.z) / v.r;
     if (k > bk) { bk = k; best = v; }
@@ -59,8 +59,8 @@ export function createVistas({ scene, audio = null, reducedMotion = false, lite 
   scene?.add(points);
   const fill = scene?.children?.find?.((o) => o.isHemisphereLight) ?? null;
   const fog = scene?.fog ?? null;
-  const state = { k: 0, id: null, gold: 0, golden: false, dim: 1, mayStart: true }; // (pass 10: dim and mayStart come from the shared event budget)
-  let k = 0, applied = 0, fk = 1, goldAt = -1, done = false, disposed = false, clock = 0, last = null;
+  const state = { k: 0, id: /** @type {string | null} */ (null), gold: 0, golden: false, dim: 1, mayStart: true }; // (pass 10: dim and mayStart come from the shared event budget)
+  let k = 0, applied = 0, fk = 1, goldAt = -1, done = false, disposed = false, clock = 0, last = /** @type {(typeof VISTAS)[number] | null} */ (null);
 
   const tint = (a) => { // move the fill's sky colour by `a` of the warm shift (undone exactly by the next call)
     if (!fill || a === applied) return;

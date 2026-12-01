@@ -208,7 +208,7 @@ export function stepRide(s, input, dt, env = {}) {
 // Where the cat hops off: free ground beside the mount (her stick's way first, else the mount's right), clear of every collider and keepOut by the
 // cat's margin, inside the bounds, outside the mount's circle, on ground the walk can step to when there is any. Always answers; ONE reused object.
 const spot = { x: 0, z: 0, ok: false };
-export function dismountSpot(s, env = {}, toward = null) {
+export function dismountSpot(s, env = {}, toward = /** @type {{ x: number, z: number } | null} */ (null)) {
   const k = RIDES[s.kind] ?? RIDES.scooter;
   const e = env.bounds ? env : { ...env, bounds: REEF_BOUNDS };
   const base = toward && Math.hypot(toward.x, toward.z) > 0.2 ? Math.atan2(toward.x, toward.z) : s.yaw + Math.PI / 2;

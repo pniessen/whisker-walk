@@ -160,7 +160,7 @@ function cellPixel(cell, x, y) {
     if (v >= hem) rgb = rgbOf(c.cloth, (v < hem + 0.045 ? 0.5 : 0.74 + 0.1 * (v - hem)) * (0.9 + 0.1 * Math.sin(Math.PI * u)));
     else if (Math.abs(x - 22) < 0.6 && v > hem - 0.12) rgb = mix(rgb, rgbOf(c.cloth, 0.55), 0.7);
   } else if (c.kind === 'cat' || c.kind === 'plant') {
-    const which = c.kind === 'plant' ? 'plant' : c.pose;
+    const which = /** @type {string} */ (c.kind === 'plant' ? 'plant' : c.pose);
     const { ox, scale } = PLACE[which];
     if (which === 'plant') {
       const [leaf, k] = /** @type {any} */ (plantCover(x, y - lo, ox, scale));
@@ -283,7 +283,7 @@ export function roofsMaterials() {
 // Shared geometries, built on first use and kept (see the header).
 // ---------------------------------------------------------------------------
 const NAMES = ['box', 'pot', 'ridge', 'gutter', 'coping', 'plank', 'line'];
-let partsCache = null;
+let partsCache = /** @type {ReturnType<typeof buildParts> | null} */ (null);
 function buildParts() {
   const ridge = new THREE.CylinderGeometry(0.5, 0.5, 1, 3);
   ridge.rotateZ(Math.PI / 2); // along x, a point up
@@ -330,7 +330,7 @@ for (const k of NAMES) Object.defineProperty(PARTS, k, { enumerable: true, get: 
 export const MARK_GLOW = Object.freeze({ radius: 0.45, opacity: 0.3, sunset: 0.45, dusk: 0.3, color: 0xff8a2c });
 const FALLOFF = 0.42; // alpha = exp(-(d / FALLOFF)^2), d 0 at the middle, 1 at the rim, less its value at the rim
 const GLOW_PX = 32;
-let glowCache = null;
+let glowCache = /** @type {{ geometry: THREE.CircleGeometry, material: THREE.MeshBasicMaterial } | null} */ (null);
 function glowParts() {
   if (!glowCache) {
     const geometry = new THREE.CircleGeometry(MARK_GLOW.radius, 20);
@@ -362,7 +362,7 @@ function glowParts() {
 // The glow's texture (white, its alpha falling from the middle to 0 at the
 // disc's rim): the lamps' halo shares it (roofs.js, round two, Task G).
 export const markGlowMap = () => glowParts().material.map;
-let markMats = null;
+let markMats = /** @type {ReturnType<typeof roofsMaterials> | null} */ (null);
 const defaultMats = () => (markMats ??= roofsMaterials());
 
 const noCast = (m) => { m.castShadow = false; m.receiveShadow = true; m.userData.noCast = true; return m; };

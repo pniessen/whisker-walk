@@ -25,7 +25,7 @@ const smooth = (x) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3
 
 /** vistaAt(x, y, z) -> { vista, k } the nearest vista she stands in (k 0..1: 1 within 1.4 m, 0 at its reach), or null. Pure. */
 export function vistaAt(x, y, z) {
-  let best = null, bk = 0;
+  let best = /** @type {(typeof VISTAS)[number] | null} */ (null), bk = 0;
   for (const s of VISTAS) {
     if (Math.abs(y - s.y) > 1.6) continue;
     const k = 1 - smooth((Math.hypot(x - s.x, z - s.z) - 1.4) / (s.reach - 1.4));
@@ -40,7 +40,7 @@ export function createHouseVista({ audio = null, reducedMotion = false, low = fa
   const fills = lights.filter((x) => x.l.isHemisphereLight);
   const base = fills.map((x) => ({ g: x.l.groundColor.clone() })); // the mood (housemood.js) owns the intensity: it sets it afresh each frame, so the boost below never builds up
   const seen = new Set();
-  let still = 0, at = null, age = -1, px = 0, pz = 0, has = false, k = 0;
+  let still = 0, at = /** @type {(typeof VISTAS)[number] | null} */ (null), age = -1, px = 0, pz = 0, has = false, k = 0;
   const ground = { r: 1, g: 0.62, b: 0.3 };
   return {
     out,

@@ -8,7 +8,7 @@ import { createSongLive } from './crystalsonglive.js';
 
 if (!CRYSTAL_CLEARS.includes(CLEAR)) CRYSTAL_CLEARS.push(CLEAR);
 
-let current = null;
+let current = /** @type {ReturnType<typeof createSongLive> | null} */ (null);
 export const SONG_SLOTS = Object.freeze({
   createSong(ctx) {
     const live = createSongLive(ctx);

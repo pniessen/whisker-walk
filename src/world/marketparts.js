@@ -713,7 +713,7 @@ export function createCobbleTexture() {
 // downwind. Both from the walk's seconds in uMkT, and an amplitude in uMkAmp that the life sets (0: still,
 // reduced motion and the lite rung). No mesh, no allocation per frame; the drawn pose is the build's.
 export const FLUTTER = Object.freeze({ awning: 0.075, flags: 0.2, rate: 2.3 });
-export function addFlutter(material, kind, react = null) {
+export function addFlutter(material, kind, react = /** @type {Record<string, import('three').IUniform> | null} */ (null)) {
   const uniforms = { uMkT: { value: 0 }, uMkAmp: { value: 0 } };
   const body = kind === 'flags'
     ? `{

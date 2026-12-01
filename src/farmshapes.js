@@ -66,7 +66,7 @@ export function patchAt(s, a) {
 // The texture coordinate of a point on the barrel: z along, v the way round (0..1, 0.5 the spine).
 export const coatUV = (z, v) => [(z - COAT.Z0) / (COAT.Z1 - COAT.Z0), v];
 
-let coat = null;
+let coat = /** @type {THREE.DataTexture | null} */ (null);
 // coatTexture(coatHex, patchHex) → the shared picture. Built once and kept for
 // good: it is a quarter of a megabyte, and a walk's end frees the material
 // that carries it, not this.

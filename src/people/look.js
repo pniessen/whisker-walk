@@ -65,7 +65,7 @@ export function personFor(def = {}) {
         : (sex === 'm' ? 1.72 : 1.60) + 0.13 * h);
   const girth = def.girth ?? (0.94 + 0.14 * u(3));
   const skin = def.skin ?? pickOf(SKINS, u(4));
-  let hairStyle, hairColor, top, bottom, hat = null, glasses = false;
+  let hairStyle, hairColor, top, bottom, hat = /** @type {{ kind: string, color: number } | null} */ (null), glasses = false;
   if (kind === 'child') {
     hairStyle = sex === 'm' ? 'short' : pickOf(['pigtails', 'ponytail', 'bob'], u(5));
     hairColor = pickOf(YOUNG_HAIR, u(6));

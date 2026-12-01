@@ -20,7 +20,7 @@ export function createSkyLife(scene, { rng, reducedMotion = false, birdY = BIRD_
   // reducedMotion note: birds (foreground darting motion across the view)
   // are skipped entirely.
   let birdTimer = BIRD_INTERVAL_MIN + rng() * BIRD_INTERVAL_MAX;
-  let activeFlock = null; // { meshes, x, z, vx, vz }
+  let activeFlock = /** @type {{ meshes: THREE.Mesh[], vx: number, vz: number } | null} */ (null); // { meshes, x, z, vx, vz }
 
   function spawnFlock() {
     const angle = rng() * Math.PI * 2;
@@ -46,7 +46,7 @@ export function createSkyLife(scene, { rng, reducedMotion = false, birdY = BIRD_
     for (const m of activeFlock.meshes) {
       scene.remove(m);
       m.geometry.dispose();
-      m.material.dispose();
+      /** @type {THREE.Material} */ (m.material).dispose();
     }
     activeFlock = null;
   }

@@ -144,7 +144,7 @@ const noiseBuf = (ac) => { const n = Math.floor(ac.sampleRate * 2); const b = ac
 export function createRoomBeds(audio, { voice = null, dayAt = null } = /** @type {any} */ ({})) {
   const lv = { river: 0, insects: 0, parrots: 0, falls: 0, creaks: 0, room: 0 };
   const count = { river: 0, insects: 0, parrots: 0, creaks: 0 }; const due = {};
-  let walk = 0; let node = null; let broken = false; let disposed = false; let lastSec = -1; let lastBub = -1; let lastDr = -99; let first = true; let ticks = 0; let bubs = 0; let rus = 0;
+  let walk = 0; let node = /** @type {{ ac: AudioContext, src: AudioBufferSourceNode, g: GainNode } | null} */ (null); let broken = false; let disposed = false; let lastSec = -1; let lastBub = -1; let lastDr = -99; let first = true; let ticks = 0; let bubs = 0; let rus = 0;
   const gap = (k) => { const [a, b] = EVERY[k]; return a + (b - a) * hash(count[k] * 3 + 1 + k.length); };
   for (const k of Object.keys(count)) due[k] = gap(k) * hash(k.length * 17 + 5);
   const play = (fn) => { try { if (voice?.ambient) voice.ambient(fn); else fn(); } catch { /* the walk's audio only, and optional */ } };

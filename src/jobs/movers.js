@@ -48,7 +48,7 @@ export function followMover({ path, wake = 4.5, lag = 9, speed = 1.6, hides = []
       }
       if (cat.running && d <= wake) {
         // a rush: run to the nearest hide and keep still there
-        let best = null, bd = Infinity;
+        let best = /** @type {{ x: number, z: number } | null} */ (null), bd = Infinity;
         for (const h of hides) { const hd = dist(s.x, s.z, h.x, h.z); if (hd < bd) { bd = hd; best = h; } }
         if (best) { n.mode = 'hide'; n.hideTo = { x: best.x, z: best.z }; n.hideLeft = FOLLOW.HIDE_FOR; n.beyond = 0; return n; }
         n.mode = 'wait';
@@ -80,7 +80,7 @@ export function followMover({ path, wake = 4.5, lag = 9, speed = 1.6, hides = []
 // river she crossed by a log is crossed by the log; `wet(x, z) -> true` is a place the creature will not step into (it waits, calling, until she comes back).
 export const CRUMB_EVERY = 0.6;
 const CRUMB_MAX = 400;
-export function leadMover({ start, home, near = 2.5, far = 6, call = 10, speed = 1.8, trail = false, wet = null }) {
+export function leadMover({ start, home, near = 2.5, far = 6, call = 10, speed = 1.8, trail = false, wet = /** @type {((x: number, z: number) => boolean) | null} */ (null) }) {
   return {
     init() { return { x: start.x, z: start.z, mode: 'wait', done: false, ...(trail ? { crumbs: [] } : {}) }; },
     step(s, cat, dt) {

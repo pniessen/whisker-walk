@@ -15,10 +15,10 @@
 // The few three.js classes this drawing needs are handed in by the walk (bind, below) and never imported here: a chunk that
 // imports `three` itself makes the bundler split three.core out of the start-up bundle, which costs a kilobyte of start-up for a
 // chunk the walk fetches only in a season. (Handing in the whole namespace would defeat tree-shaking: 35 kB. Only these.)
-let THREE = null;
+let THREE = /** @type {typeof import('three') | null} */ (null);
 export const NEEDS = Object.freeze(['BufferGeometry', 'BufferAttribute', 'BoxGeometry', 'ConeGeometry', 'CylinderGeometry', 'OctahedronGeometry', 'TorusGeometry', 'Mesh', 'MeshStandardMaterial', 'MeshBasicMaterial', 'Group']);
 // `classes` are those, in NEEDS order (an array: the names are not repeated in the start-up bundle)
-export function bind(classes) { THREE = Object.fromEntries(NEEDS.map((k, i) => [k, classes[i]])); }
+export function bind(classes) { THREE = /** @type {typeof import('three')} */ (Object.fromEntries(NEEDS.map((k, i) => [k, classes[i]]))); }
 import { activeHolidays, nightOf } from '../holidays.js';
 import { NEIGHBORHOOD, PARK, FARM, MARKET, MARKET_STALLS, HOUSE, SNOWVILLE } from './holidayspots.js';
 

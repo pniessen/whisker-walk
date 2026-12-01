@@ -213,7 +213,7 @@ export function createAvatarUpdater({
       // FIRST toucher (who can't complete locally — they're still waiting)
       // converges too, mirroring completeBoop's convergence pattern.
       if (s.net) {
-        let nearest = null;
+        let nearest = /** @type {{ playerId: string } | null} */ (null);
         let nearestDist = 1.3;
         for (const r of s.remotes.list) {
           if (r.group.visible === false) continue; // not drawn yet (remotecats.js): nobody to tag

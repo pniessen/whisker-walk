@@ -16,9 +16,9 @@ const polar = (r, a) => ({ x: O.x + Math.sin(a) * r, z: O.z + Math.cos(a) * r, a
 // The hollow at the oak's foot, on the south-east side: a dark oval on the bark, the cat sitting in front of it with its back in the shade of the trunk.
 export const HOLLOW = Object.freeze((() => { const a = 0.1; const edge = polar(O.r - 0.02, a); const cat = polar(O.r + 0.1, a); return { a, x: edge.x, z: edge.z, y: 0.5, rx: 0.4, ry: 0.55, cat: { x: cat.x, z: cat.z, y: 0 } }; })());
 // The cushion on the Bakery deck's far (north-west) corner, clear of the stairs and the hut.
-export const CUSHION = Object.freeze({ x: -11.5, z: 10.5, y: P.deckOf('bakery').y, r: 0.42, h: 0.12 });
+export const CUSHION = Object.freeze({ x: -11.5, z: 10.5, y: /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('bakery')).y, r: 0.42, h: 0.12 });
 // The rail of the far platform's north side, between the bridge and the corner lantern.
-export const RAIL_SEAT = Object.freeze((() => { const k = P.deckOf('far'); return { x: k.x + 0.6, z: k.z - k.d / 2, y: k.y + P.RAIL_H + 0.07 }; })());
+export const RAIL_SEAT = Object.freeze((() => { const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('far')); return { x: k.x + 0.6, z: k.z - k.d / 2, y: k.y + P.RAIL_H + 0.07 }; })());
 
 const YAW_TO = (fx, fz, tx, tz) => Math.atan2(tx - fx, tz - fz) + Math.PI; // the model faces -z (src/player.js)
 // The cast: id, the coat (a low-poly look, treehousecatmesh.js), pose at rest, and where. The sitters face where they watch; the hollow's cat faces out of its hollow.

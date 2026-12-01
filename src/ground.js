@@ -111,7 +111,7 @@ function bucketGrid(boxes) {
   }
   const nx = Math.max(1, Math.floor((maxX - minX) / BUCKET) + 1);
   const nz = Math.max(1, Math.floor((maxZ - minZ) / BUCKET) + 1);
-  const lists = Array.from({ length: nx * nz }, () => []);
+  const lists = Array.from({ length: nx * nz }, () => /** @type {number[]} */ ([]));
   boxes.forEach((b, k) => {
     const i0 = Math.floor((b[0] - BUCKET_PAD - minX) / BUCKET);
     const i1 = Math.min(nx - 1, Math.floor((b[1] + BUCKET_PAD - minX) / BUCKET));
@@ -153,7 +153,7 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
 
   // The highest shape at (x, z) is left in `top` (a strip, a disc, or null
   // for the base), so gradient shares the one scan with y.
-  let top = null;
+  let top = /** @type {(typeof S)[number] | (typeof D)[number] | null} */ (null);
   function scan(x, z) {
     let best = base;
     top = null;
@@ -248,7 +248,7 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
   // dy/dx, dy/dz of the highest containing strip; a disc or the base is 0.
   function gradient(x, z, out) {
     scan(x, z);
-    const s = top;
+    const s = /** @type {(typeof S)[number] | null} */ (top);
     if (s && s.len2 !== undefined) {
       out.x = (s.dy * s.dx) / s.len2;
       out.z = (s.dy * s.dz) / s.len2;

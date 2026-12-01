@@ -232,7 +232,7 @@ function tuckWet(s, waters, dry, step = TUCK_STEP, look = TRAIL_LOOK) {
 // time, down to a tip level with the deck end; still wet there, no tuck (the
 // end is pulled back as before).
 function tuckFor(decks, waters, dry, x, z, h, look = TRAIL_LOOK) {
-  let deck = null;
+  let deck = /** @type {{ x1?: number, halfW: number, minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null);
   let gap = DECK_REACH;
   for (const d of decks) {
     const g = deckDistance([{ decks: [d] }], x, z);

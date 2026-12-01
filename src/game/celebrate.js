@@ -55,7 +55,7 @@ export function cardHtml(skill) {
 // play one after another instead of the second replacing the first mid-read.
 export function createUnlockCelebration(mount, { setTimer = setTimeout, clearTimer = clearTimeout } = /** @type {any} */ ({})) {
   const queue = [];
-  let el = null;
+  let el = /** @type {HTMLElement | null} */ (null);
   let timers = [];
   let showing = false;
 
@@ -78,7 +78,7 @@ export function createUnlockCelebration(mount, { setTimer = setTimeout, clearTim
     const skill = queue.shift();
     if (!skill) return;
     showing = true;
-    el = mount.ownerDocument.createElement('div');
+    el = /** @type {HTMLElement} */ (mount.ownerDocument.createElement('div'));
     el.className = 'skill-unlock';
     el.innerHTML = cardHtml(skill);
     mount.appendChild(el);

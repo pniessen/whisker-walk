@@ -3,10 +3,10 @@
 // nothing here may import src/tv/: the build fails if the chunk joins
 // start-up (scripts/buildjson.mjs). With TV mode off every function is
 // identity or a no-op, so touch, mouse and keyboard play is unchanged.
-export const tvState = { on: false, pending: false, input: 'keys', text: null, html: null, padLine: null, fix: null, toastTiming: null };
+export const tvState = { on: false, pending: false, input: 'keys', text: /** @type {((s: string) => string) | null} */ (null), html: /** @type {((s: string) => string) | null} */ (null), padLine: null, fix: /** @type {((s: string) => string) | null} */ (null), toastTiming: null };
 
 // Pad events from gamepad.js; the chunk fills these in (null = nobody listens).
-export const tvHooks = { padUse: null, padConnect: null, padDisconnect: null, back: null, button: null, picker: null }; // back(): the pad's B; button(i): another menu button, true if a TV card took it; picker(opts): the letter picker, a promise of the name or null
+export const tvHooks = { padUse: null, padConnect: null, padDisconnect: null, back: /** @type {(() => boolean) | null} */ (null), button: /** @type {((i: number) => boolean) | null} */ (null), picker: /** @type {((opts: object) => Promise<string | null>) | null} */ (null) }; // back(): the pad's B; button(i): another menu button, true if a TV card took it; picker(opts): the letter picker, a promise of the name or null
 
 const listeners = new Set();
 
@@ -49,7 +49,7 @@ export function resetTv() {
 
 /** ?tv=1 turns TV mode on for this page load only, ?tv=0 off; never saved (like ?perf). */
 export function tvWanted(search, saved) {
-  let v = null;
+  let v = /** @type {string | null} */ (null);
   try { v = new URLSearchParams(search).get('tv'); } catch { /* no query */ }
   return v === '1' ? true : v === '0' ? false : !!saved;
 }
@@ -61,8 +61,8 @@ export function tvWanted(search, saved) {
  * cache) leaves the switch off and tells `onFail`.
  */
 export function createTvLoader({ load, ctx, settings, onFail }) {
-  let handle = null;
-  let pending = null;
+  let handle = /** @type {{ stop(): void } | null} */ (null);
+  let pending = /** @type {Promise<boolean> | null} */ (null);
   let want = false;
   return {
     // forced: this load's ?tv= said so; a failure then must not touch the saved choice.

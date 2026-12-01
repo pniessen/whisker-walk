@@ -101,7 +101,7 @@ export function waterPose(pose, st, /** @type {{ hagrid?: boolean, reducedMotion
 // only a slope tilt: order 'YXZ', rotation.x = pitch and rotation.z = roll +
 // the shake's roll. With neither (every flat map) it is exactly the lines
 // before it.
-export function applyWaterLook(cat, st, t, dt, reducedMotion, baseY, amount = 1, fightTilt = null, slopeTilt = null) {
+export function applyWaterLook(cat, st, t, dt, reducedMotion, baseY, amount = 1, fightTilt = /** @type {{ pitch: number, roll: number } | null} */ (null), slopeTilt = /** @type {{ pitch: number, roll: number } | null} */ (null)) {
   const target = sinkTarget(cat, st.mode);
   const rate = target > st.sink ? SINK_RATE : RISE_RATE;
   st.sink += (target - st.sink) * (1 - Math.exp(-rate * dt));

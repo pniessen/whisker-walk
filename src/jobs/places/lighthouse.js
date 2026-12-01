@@ -47,11 +47,11 @@ const GLASSES = Object.freeze({
       fx: ['callring', 'light-crab', 'light-biscuit'],
     },
     { // 2. it scuttles sideways toward the rock pools, stopping to wave its claws at her; it waits when she falls back
-      kind: 'follow', where: { x: CRAB_PATH.at(-1).x, z: CRAB_PATH.at(-1).z, r: 1.6 }, retry: at2(CRAB_RETRY),
+      kind: 'follow', where: { x: /** @type {{ x: number, z: number }} */ (CRAB_PATH.at(-1)).x, z: /** @type {{ x: number, z: number }} */ (CRAB_PATH.at(-1)).z, r: 1.6 }, retry: at2(CRAB_RETRY),
       mover: { type: 'follow', path: CRAB_PATH.map((p) => (p.stop ? { x: p.x, z: p.z, stop: p.stop } : at2(p))), hides: [], wake: 4.5, lag: 9, speed: CRAB_SPEED, actor: { who: 'crab' } },
       handoff: { sight: 'The crab scuttles off toward the rock pools, then stops and waves its claws with the glasses at her', at: at2(CRAB_AT), sound: 'rattle', actor: { who: 'crab', act: 'call' } },
       beacon: { sight: 'twinkles on the glasses in its claws wherever the crab runs; it waits and waves whenever she falls behind, and the keeper\'s cat trots along behind her', at: at2(CRAB_AT), actor: { who: 'crab', act: 'look' } },
-      notice: { x: CRAB_PATH.at(-1).x, y: 0.5, z: CRAB_PATH.at(-1).z }, state: 'the crab has led her to the high ledge by the first rock pool', stamp: '🏃',
+      notice: { x: /** @type {{ x: number, z: number }} */ (CRAB_PATH.at(-1)).x, y: 0.5, z: /** @type {{ x: number, z: number }} */ (CRAB_PATH.at(-1)).z }, state: 'the crab has led her to the high ledge by the first rock pool', stamp: '🏃',
       kidSays: 'The crab runs sideways with the glasses and waits for me. I follow it, but I do not rush it.',
       fx: ['light-crab', 'light-biscuit'],
     },

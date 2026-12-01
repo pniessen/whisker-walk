@@ -58,7 +58,7 @@ export function eventsAt(clock, { rain = 0, dusk = false, day = { morning: 0, wa
 export function dotSprite() {
   const c = document.createElement('canvas');
   c.width = c.height = 32;
-  const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  const x = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,0.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = g; x.fillRect(0, 0, 32, 32);
   const t = new THREE.CanvasTexture(c);
@@ -138,7 +138,7 @@ export function createWeatherFx({ scene, reducedMotion = false, lite = false, du
   return {
     points,
     state,
-    update(dt, t, raining = false, cat = null) {
+    update(dt, t, raining = false, cat = /** @type {{ x: number, z: number } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;

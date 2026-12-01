@@ -30,7 +30,7 @@ export function attachOwnTag(cat, state) {
   const active = activeCat(state);
   if (!cat || !active.custom) return null;
   cat.userData.custom = active.custom;
-  const me = ownRole(state);
+  const me = /** @type {NonNullable<ReturnType<typeof ownRole>>} */ (ownRole(state));
   cat.userData.customName = me.name;
   cat.userData.role = me.role; // an id (RANK_KEYS), never a word
   // her role's title line under the name, by rank id (the leader's tag goes on top, as a camp leader's does)

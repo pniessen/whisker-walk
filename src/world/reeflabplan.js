@@ -198,7 +198,7 @@ export function fishAt(tank, i, t, out = {}) {
 export const SHARK = Object.freeze({ cx: 26, cz: -31, rx: 5, rz: 7, y: 2.3, period: 80, spots: 7 });
 export const SHY = Object.freeze({ r: 9, ease: 4, push: 6, rise: 0.9, minX: 21.5 });
 const smooth01 = (v) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
-export function sharkAt(t, cat = null, out = {}) {
+export function sharkAt(t, cat = /** @type {{ x: number, z: number } | null} */ (null), out = {}) {
   const a = (t * Math.PI * 2) / SHARK.period;
   let x = SHARK.cx + SHARK.rx * Math.cos(a);
   let z = SHARK.cz + SHARK.rz * Math.sin(a);

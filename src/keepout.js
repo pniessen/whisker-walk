@@ -182,14 +182,14 @@ function onAllowed(rects, x, z) {
 function onlyOnPoint(ko, x, z, margin) {
   const rects = ko.onlyOn;
   if (rects.length === 0 || onAllowed(rects, x, z)) return { x, z };
-  let best = null;
+  let best = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null);
   let bestD = Infinity;
   for (const r of rects) {
     const d = rectGap(r, x, z);
     if (d < bestD) { best = r; bestD = d; }
   }
   const into = (v, lo, hi) => (hi - lo < 2 * margin ? (lo + hi) / 2 : Math.min(hi - margin, Math.max(lo + margin, v)));
-  return { x: into(x, best.minX, best.maxX), z: into(z, best.minZ, best.maxZ) };
+  const r = /** @type {NonNullable<typeof best>} */ (best); return { x: into(x, r.minX, r.maxX), z: into(z, r.minZ, r.maxZ) }; // rects is not empty here, so a rect was found
 }
 
 // The rects and capsules: the point itself when it is outside every one.
@@ -201,7 +201,7 @@ function pushOut(area, ko, x, z) {
     let s = null;
     for (const sh of shapes) if (inside(sh, p.x, p.z)) { s = sh; break; }
     if (!s) return p;
-    let best = null;
+    let best = /** @type {{ x: number, z: number } | null} */ (null);
     let bestD = Infinity;
     for (const e of exits(s, p.x, p.z)) {
       if (!inBounds(b, e.x, e.z)) continue;
@@ -265,7 +265,7 @@ function isClear(area, x, z) {
 // in from its edge, so a stray walking along a bridge's edge hopped on and
 // off it; landing on the edge itself, the next step simply carries on.
 function deckEdge(waters, x, z) {
-  let best = null, bestD = Infinity;
+  let best = /** @type {{ x: number, z: number } | null} */ (null), bestD = Infinity;
   for (const w of waters) {
     if (!w.decks || waterGap(w, x, z) >= 0) continue;
     for (const d of w.decks) {

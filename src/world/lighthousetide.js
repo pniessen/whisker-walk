@@ -89,7 +89,7 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
     pos[a][i * 3] = x; pos[a][i * 3 + 1] = y; pos[a][i * 3 + 2] = z; siz[a][i] = s; if (!add) kind[i] = kd; const q = add ? 1 : 2.2; col[a][i * 3] = r ** q; col[a][i * 3 + 1] = g ** q; col[a][i * 3 + 2] = b ** q; // (vertex colours are linear: the solids' sRGB-ish picks are lowered to read as painted)
   };
 
-  let view = null; // pass 14: the lamp's beam and the camera, from the life (the sweep)
+  let view = /** @type {{ lit?: unknown, cam?: unknown } | null} */ (null); // pass 14: the lamp's beam and the camera, from the life (the sweep)
   function frame(t, gk) {
     nS = 0; nG = 0; gw = 0; if (meowed) { meowed = false; st.meowAt = t; st.counts.meow++; }
     const T = st.tide; const low = sst((0.5 - T) / 0.4); const D = st.day;

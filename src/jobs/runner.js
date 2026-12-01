@@ -4,7 +4,7 @@
 // =============================================================================
 import { KINDS } from './kinds.js';
 
-const isPlain = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+const isPlain = /** @type {<T>(o: T) => o is NonNullable<T>} */ ((o) => !!o && typeof o === 'object' && !Array.isArray(o));
 
 // Layer a saved state over a fresh init (copying it); arrays in the init stay arrays.
 function repair(init, saved) {
@@ -13,7 +13,7 @@ function repair(init, saved) {
   return out;
 }
 
-export function createJobRun(recipe, saved = null) {
+export function createJobRun(recipe, saved = /** @type {{ id?: string, index: number, state?: object } | null} */ (null)) {
   const steps = (recipe && Array.isArray(recipe.steps)) ? recipe.steps : [];
   const fresh = (i) => KINDS[steps[i].kind].init(steps[i]);
 

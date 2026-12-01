@@ -119,7 +119,7 @@ function rectMinus(outer, holes) {
   const zs = [...new Set([outer.minZ, outer.maxZ, ...holes.flatMap((h) => [h.minZ, h.maxZ])])].sort((a, b) => a - b);
   const out = [];
   for (let j = 0; j + 1 < zs.length; j++) {
-    let run = null;
+    let run = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null);
     for (let i = 0; i + 1 < xs.length; i++) {
       const mx = (xs[i] + xs[i + 1]) / 2;
       const mz = (zs[j] + zs[j + 1]) / 2;
@@ -352,7 +352,7 @@ function drawHedge(scene) {
 
 // The front garden on the atlas: the flagstone path from the door to the gate,
 // the gate posts and the shut wooden gate.
-function drawGarden(scene, material, glow = null) {
+function drawGarden(scene, material, glow = /** @type {{ patch: (m: THREE.Material, sway: boolean) => THREE.Material } | null} */ (null)) {
   const kit = partsKit();
   const gx = HOUSE_FRONT_DOOR.x;
   const z0 = HOUSE_FRONT_DOOR.z + WALL_T / 2 + 0.35; // past the doorstep
@@ -707,9 +707,9 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       scene.add(wonder.lightUnder);
     }
     // the solarium's sunny slots (the wing's milestone 2): one decal mesh, shown with its zone
-    let sun = null;
+    let sun = /** @type {THREE.Mesh | null} */ (null);
     if (old && P.wing) {
-      sun = ST.wing.sunPatchMesh(HOUSE_WING_SLOTS, levelY('ground'), SLOT_SIZE, 'sun');
+      sun = /** @type {THREE.Mesh} */ (ST.wing.sunPatchMesh(HOUSE_WING_SLOTS, levelY('ground'), SLOT_SIZE, 'sun'));
       sun.visible = fullLevels(START_LEVEL, P.links).has('sun');
       scene.add(sun);
     }

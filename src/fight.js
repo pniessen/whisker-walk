@@ -33,17 +33,17 @@ export function edgeFor(special) {
 }
 
 export function createFight({
-  rng, edge = null, reducedMotion = false, specials = [], actionTime = null, beatTime = TIMING.beat,
+  rng, edge = null, reducedMotion = false, specials = [], actionTime = /** @type {((ev: object) => number) | null} */ (null), beatTime = TIMING.beat,
 }) {
   let clock = 0;
   let secondLookUsed = false;
 
-  const f = { phase: 'squareOff', round: 0, wins: 0, losses: 0, move: null, won: null, used: [] };
+  const f = { phase: 'squareOff', round: 0, wins: 0, losses: 0, move: /** @type {string | null} */ (null), won: /** @type {boolean | null} */ (null), used: /** @type {string[]} */ ([]) };
   const owned = new Map();
   for (const s of Array.isArray(specials) ? specials : []) {
     if (s && typeof s.id === 'string' && typeof s.answers === 'string' && !owned.has(s.id)) owned.set(s.id, s.answers);
   }
-  let actionLen = null;
+  let actionLen = /** @type {number | null} */ (null);
 
   const startClue = (events) => {
     f.round += 1;
@@ -73,7 +73,7 @@ export function createFight({
   };
 
   const windowLength = () => TIMING.answer + (edge === 'longerLook' ? LONGER_LOOK : 0);
-  const tumbleLength = () => (actionLen > 0 ? actionLen : (reducedMotion ? TIMING.tumbleReduced : TIMING.tumble));
+  const tumbleLength = () => (/** @type {number} */ (actionLen) > 0 ? /** @type {number} */ (actionLen) : (reducedMotion ? TIMING.tumbleReduced : TIMING.tumble));
 
   f.step = (dt) => {
     const events = [];

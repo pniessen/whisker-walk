@@ -49,7 +49,7 @@ const AWAY = 1; // m past its r she must go before the clock strikes again
 const TUNE = 6; // different keys
 const BONG_HZ = 196;
 const BONG_GAP = 1.1; // s between bongs
-const NONE = Object.freeze([]);
+const NONE = Object.freeze(/** @type {never[]} */ ([]));
 const SWING = 0.12; // rad: the pendulum's swing, 1 Hz
 const TOYS_S = 0.8;
 const LID_SHARE = 0.4; // of TOYS_S, the lid's tip
@@ -90,7 +90,7 @@ const SAY = {
 const ease = (k) => k * k * (3 - 2 * k);
 
 export function createHouseFinds({
-  finds, secret = null, colliders = [], parts = /** @type {any} */ ({}), log = null, audio = null, reducedMotion = false, now = () => new Date(),
+  finds, secret = /** @type {{ group?: import('three').Object3D | null, stair?: object[], open?: object[], shut?: object[] } | null} */ (null), colliders = [], parts = /** @type {any} */ ({}), log = /** @type {{ awardOnce: (...a: unknown[]) => unknown } | null} */ (null), audio = /** @type {{ playTune: (notes: object[]) => void, purr: (v: number) => void, musicBoxNote: (hz: number) => void } | null} */ (null), reducedMotion = false, now = () => new Date(),
 }) {
   const B = SECRET_BOOKCASE;
   const state = finds.map((f) => ({ f, done: false, ledge: f.ledge ? HOUSE_LEDGES.find((l) => l.id === f.ledge) : null }));
@@ -102,7 +102,7 @@ export function createHouseFinds({
     return { hold: finds.map(() => 0), armed: finds.map(() => true), key: -1, played: 0, x: 0, z: 0, t: 0, seen: false, purr };
   };
   const mine = watcher(1.2);
-  let list = NONE; // the partners' list last seen
+  let list = /** @type {readonly { water?: { placed?: boolean }, group: import('three').Object3D }[]} */ (NONE); // the partners' list last seen
   let theirs = []; // their watchers, in list order
   let byEntry = new Map();
   function watch(next) {
@@ -240,8 +240,8 @@ export function createHouseFinds({
 
   // Whether the leaf, at the pivot's angle, stands in the camera's line to her (from above).
   function leafInLine(cam, cat) {
-    const a = pivot.rotation.y;
-    const hx = pivot.position.x, hz = pivot.position.z;
+    const a = /** @type {import('three').Object3D} */ (pivot).rotation.y;
+    const hx = /** @type {import('three').Object3D} */ (pivot).position.x, hz = /** @type {import('three').Object3D} */ (pivot).position.z;
     const tx = hx + B.w * Math.cos(a);
     const tz = hz - B.w * Math.sin(a);
     return segSeg(cam.x, cam.z, cat.x, cat.z, hx, hz, tx, tz) < B.d / 2 + HOLD_PAD;

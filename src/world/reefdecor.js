@@ -51,10 +51,10 @@ const likes = (fam, x, z) => {
 
 // ---- what to keep clear of -----------------------------------------------------------------------------------------------------------------
 // [x, z, r]: an item of footprint f is clear when its distance to every circle is at least r + f. Each circle already holds its own margin.
-let avoidList = null;
+let avoidList = /** @type {(readonly number[])[] | null} */ (null);
 export function decorAvoid() {
   if (avoidList) return avoidList;
-  const a = [];
+  const a = /** @type {number[][]} */ ([]);
   for (const [x, z, r] of KEEP_OUT) a.push([x, z, r + 0.4]); // the spawn court, the arch, the ladder, every zone's middle, the three mice
   for (const c of [...reefColliders(), ...storyColliders()]) a.push([c.x, c.z, c.r + 0.6]); // everything solid
   for (const k of scatterCoralAll()) a.push([k.x, k.z, k.s + 0.35]); // (the whole lists: the footprint's clearing comes after the scatter)
@@ -175,7 +175,7 @@ function scatterFamily(fam, { n, sep = 3, rad, lo, hi, foot, placed, edge = 3 })
   return { patches, items };
 }
 
-let cached = null;
+let cached = /** @type {ReturnType<typeof scatterDecor> | null} */ (null);
 let cachedClears = 0; // a stage that clears ground after the first call makes the next call scatter again
 export function scatterDecor() {
   if (cached && cachedClears === REEF_CLEARS.length) return cached;
@@ -220,7 +220,7 @@ export function scatterTufts() {
 }
 
 // ---- the sand itself: darker silty patches (under the seagrass beds and a few out in the open) and paler swept ones -------------------------------------
-let sandBlobs = null;
+let sandBlobs = /** @type {{ dark: number[][], pale: number[][] } | null} */ (null);
 function blobs() {
   if (!sandBlobs) {
     const rng = mulberry32(DECOR_SALT.sand);

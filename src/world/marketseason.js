@@ -187,7 +187,7 @@ export function createDrift(scene, { season = 'autumn', reducedMotion = false, t
     // start a burst at walk second t
     burst(t) { burstAt = t; paintBurst(t); geo.attributes.position.needsUpdate = true; },
     get bursting() { return burstAt > -1e8; },
-    update(t, catPos = null, sound = null, camera = null) {
+    update(t, catPos = /** @type {{ x: number, z: number } | null} */ (null), sound = /** @type {{ sparkle?: (v: number) => void } | null} */ (null), camera = /** @type {import('three').Camera | null} */ (null)) {
       if (!reducedMotion) {
         ambient(t);
         keepClear(camera);

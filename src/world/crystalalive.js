@@ -65,7 +65,7 @@ export function fishAt(i, t, cat, pool) {
 }
 // 0..1: how much the sleeping cat's eyes glow with her at (x, z)
 export const eyeGlow = (x, z) => { const k = Math.min(1, Math.max(0, 1 - (Math.hypot(x - STATUE.x, z - STATUE.z) - 1.5) / BEINGS.eyeReach)); return k * k * (3 - 2 * k); };
-let _crisp = null; // a firm round dot with a soft rim, so a moth or a fish keeps its colour (the sparks' dot is all glow)
+let _crisp = /** @type {THREE.DataTexture | null} */ (null); // a firm round dot with a soft rim, so a moth or a fish keeps its colour (the sparks' dot is all glow)
 function crispDot() {
   if (_crisp) return _crisp;
   const n = 32; const data = new Uint8Array(n * n * 4);
@@ -114,7 +114,7 @@ export function createCrystalAlive({ scene, decor, tier = null, reducedMotion = 
   const moths = mothSites(); const sprites = spriteSites().slice(0, nSpr); const eyes = eyeSpots(); const spriteVis = new Array(6).fill(0); const fishHue = [0.3, 0.8, 1];
   const sparks = Array.from({ length: nSp }, () => /** @type {any} */ ({ age: 99, x: 0, y: 0, z: 0, rgb: [1, 1, 1] }));
   let slot = 0; let walked = 0; let ringWalked = 0; let ringSlot = 0; let n = 0;
-  let lastBloom = -2; let last = null; let glow = reducedMotion ? 1 : 0;
+  let lastBloom = -2; let last = /** @type {{ x: number, z: number } | null} */ (null); let glow = reducedMotion ? 1 : 0;
   const ringAge = [9, 9, 9]; let lastLanded = -2;
   let meteorShift = 0;
   // beauty round 4: the bloom's flare on the crystals, the fog's tint by chamber, the star's landing spot, the cues the sound listens to

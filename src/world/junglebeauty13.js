@@ -113,7 +113,7 @@ function atlas() {
 
 // ---- the pooled sprites ------------------------------------------------------------------------------------------------------------------------------------------------
 /** `season` is one of QUARTERS (or null: from `date`). update(dt, t, catPos, rain, camera, hush). */
-export function createJungleVisitors({ scene, tier = null, reducedMotion = false, date = null, quarter = null, frogs = [], sing = null, voice = null, now = null, holidayDecor = 'auto', seed = 0 }) {
+export function createJungleVisitors({ scene, tier = null, reducedMotion = false, date = null, quarter = null, frogs = /** @type {{ x: number, y: number, z: number, shown?: number }[]} */ ([]), sing = /** @type {((k: number) => unknown) | null} */ (null), voice = /** @type {Record<string, (...args: number[]) => unknown> | null} */ (null), now = null, holidayDecor = 'auto', seed = 0 }) {
   const rung = rungOf(tier); const mo = reducedMotion ? 0 : 1;
   const Q = QUARTERS.includes(quarter) ? quarter : quarterOf(date ?? now ?? new Date());
   const S = sitesOf();

@@ -157,9 +157,9 @@ export function houseMapShapes(/** @type {{ open?: boolean }} */ { open = false 
 // own side (and off any other wall it is then that near, in a corner). null when the
 // step stays in one room or on one stair, or goes through an opening.
 export const STOP_IN = 0.3;
-let lines = null;
-let shut = null;
-let shutWardrobe = null;
+let lines = /** @type {Readonly<{ x0: number, z0: number, x1: number, z1: number }>[] | null} */ (null);
+let shut = /** @type {Readonly<{ x0: number, z0: number, x1: number, z1: number }> | null} */ (null);
+let shutWardrobe = /** @type {Readonly<{ x0: number, z0: number, x1: number, z1: number }> | null} */ (null);
 function wallLines() {
   if (!lines) {
     lines = houseSections().filter((q) => q.kind !== 'lintel').map((q) => freeze({ x0: q.x0, z0: q.z0, x1: q.x1, z1: q.z1 }));
@@ -196,10 +196,10 @@ function sideNormal(l, px, pz, qx, qz) {
 
 export function toyStop(px, pz, x, z, /** @type {{ secretOpen?: boolean, wardrobeOpen?: boolean }} */ { secretOpen = false, wardrobeOpen = false } = {}) {
   if (regionAt(px, pz) === regionAt(x, z)) return null;
-  const all = wallLines();
-  const walls = secretOpen && wardrobeOpen ? all : [...all, ...(secretOpen ? [] : [shut]), ...(wardrobeOpen ? [] : [shutWardrobe])];
+  const all = /** @type {NonNullable<ReturnType<typeof wallLines>>} */ (wallLines());
+  const walls = secretOpen && wardrobeOpen ? all : [...all, ...(secretOpen ? [] : [/** @type {NonNullable<typeof shut>} */ (shut)]), ...(wardrobeOpen ? [] : [/** @type {NonNullable<typeof shutWardrobe>} */ (shutWardrobe)])];
   let best = -1;
-  let hit = null;
+  let hit = /** @type {(typeof walls)[number] | null} */ (null);
   for (const l of walls) {
     const t = cross(px, pz, x, z, l);
     if (t >= 0 && (best < 0 || t < best)) { best = t; hit = l; }

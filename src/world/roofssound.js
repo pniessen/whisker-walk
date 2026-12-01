@@ -129,8 +129,8 @@ const dist = (a, b) => Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z)
 export function createRoofsSound(audio, { birds, loft = null } = /** @type {any} */ ({})) {
   const list = birds?.birds ?? [];
   let walk = 0;
-  let ac = null;
-  let master = null;
+  let ac = /** @type {AudioContext | null} */ (null);
+  let master = /** @type {AudioNode | null} */ (null);
   let broken = false; // the context threw: silent for the rest of the walk
   const sounding = []; // { osc, g, end } in the context's time
   // callers: 0 the loft, i + 1 bird i
@@ -207,7 +207,7 @@ export function createRoofsSound(audio, { birds, loft = null } = /** @type {any}
         g.gain.setValueAtTime(FLOOR, t0);
         g.gain.linearRampToValueAtTime(a, t0 + n.attack);
         g.gain.exponentialRampToValueAtTime(FLOOR, t0 + n.dur);
-        osc.connect(g).connect(master);
+        osc.connect(g).connect(/** @type {AudioNode} */ (master));
         // ended: let go of both nodes
         osc.onended = () => {
           try {
