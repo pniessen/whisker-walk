@@ -60,7 +60,7 @@ export function credit(reef, ev) {
   const rung = rungOf(ev);
   if (rung < 0) return first;
   let cur = reef;
-  let last = null;
+  let last = /** @type {ReturnType<typeof apply> | null} */ (null);
   for (let i = 0; i <= rung; i++) {
     const r = apply(cur, LADDER[i]);
     if (r.changed) { cur = r.reef; last = r; }
@@ -84,6 +84,6 @@ export function eventAt(reef, x, z) {
   const g = nextGoal(reef);
   if (g.kind === 'rest') return null;
   const reach = g.kind === 'map' ? MAP_SPOT.reach : g.kind === 'chest' ? CHEST_SPOT.reach : CLUE_REACH;
-  if (Math.hypot(x - g.x, z - g.z) > reach) return null;
+  if (Math.hypot(x - /** @type {number} */ (g.x), z - /** @type {number} */ (g.z)) > reach) return null;
   return g.kind === 'clue' ? { kind: 'clue', clue: g.clue } : { kind: g.kind };
 }

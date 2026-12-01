@@ -219,7 +219,7 @@ export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] 
     return i < 0 ? 0 : i >= n ? n - 1 : i;
   };
   const grid = (items) => {
-    const g = Array.from({ length: nx * nz }, () => []);
+    const g = Array.from({ length: nx * nz }, () => /** @type {object[]} */ ([]));
     for (const it of items) {
       const s = it.s ?? it;
       const i0 = cell(s.minX - 2 * EPS, frame.minX, nx);

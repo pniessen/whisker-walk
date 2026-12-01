@@ -39,7 +39,7 @@ export function createGroom() {
  * 'start' (a tag: the friend is "it"), 'done' (the friend tagged back within the window), or null (too far).
  */
 export function createTag() {
-  let clock = 0, chain = null;
+  let clock = 0, chain = /** @type {{ by: number, at: number } | null} */ (null);
   return {
     get chain() { return chain; },
     tick(dt) { clock += Math.max(dt, 0); if (chain && clock - chain.at > TAG_WINDOW_S) chain = null; },

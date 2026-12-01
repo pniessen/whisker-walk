@@ -331,7 +331,7 @@ export function tintDuskLawn({ ground, grass, look }) {
       done = true;
       for (const w of swaps) {
         if (w.mesh.material === w.tinted) w.mesh.material = w.orig;
-        for (const m of [].concat(w.tinted)) m.dispose();
+        for (const m of /** @type {import('three').Material[]} */ ([]).concat(w.tinted)) m.dispose();
       }
       swaps.length = 0;
       for (const [geo, a] of attrSwaps) {

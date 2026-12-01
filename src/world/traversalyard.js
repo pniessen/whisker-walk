@@ -79,7 +79,7 @@ export const YARD_TRAVERSAL = Object.freeze({
 });
 
 export function yardArea() {
-  const ground = createGround(YARD_GROUND);
+  const ground = createGround(/** @type {Parameters<typeof createGround>[0]} */ (/** @type {unknown} */ (YARD_GROUND)));
   return {
     name: 'yard',
     bounds: YARD_BOUNDS,
@@ -233,13 +233,13 @@ export function buildTraversalYard(scene) {
   const pt = { x: 0, y: 0, z: 0, tx: 0, tz: 0, grade: 0 };
   const xs = new Map(YARD_TRAVERSAL.crossings.map((c) => [c.id, c]));
   for (const c of area.traversal.crossings) {
-    const pts = xs.get(c.id).points;
+    const pts = /** @type {NonNullable<ReturnType<typeof xs.get>>} */ (xs.get(c.id)).points;
     if (c.kind === 'plank') {
       for (let k = 0; k + 1 < pts.length; k++) beam(pts[k], pts[k + 1], PLANK_WIDTH, PLANK_THICK, COLOURS.plank, `plank:${c.id}`);
     } else if (c.kind === 'ridge') {
       beam(pts[0], pts[pts.length - 1], RIDGE_CAP.width, RIDGE_CAP.thick, COLOURS.ridgeCap, `ridge-cap:${c.id}`);
     } else if (c.kind === 'line') {
-      const path = new THREE.CurvePath();
+      const path = /** @type {THREE.CurvePath<THREE.Vector3>} */ (new THREE.CurvePath());
       for (let k = 0; k + 1 < pts.length; k++) {
         const a = pts[k];
         const b = pts[k + 1];

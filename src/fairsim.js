@@ -320,7 +320,7 @@ export function createFairSim(area, /** @type {{ reducedMotion?: boolean }} */ {
     mat.x = end.x; mat.y = end.y; mat.z = end.z; mat.yaw = Math.atan2(dx, dz) + Math.PI;
     const low = pts.filter((q) => q.y < 2.2);
     const A = area.anchors.helterSkelter;
-    return { path, len, length: len[len.length - 1], chute, mat, low, top: areaPerch(g.top), cx: A.x, cz: A.z, t0: null, sliding: false, done: false };
+    return { path, len, length: len[len.length - 1], chute, mat, low, top: areaPerch(g.top), cx: A.x, cz: A.z, t0: /** @type {number | null} */ (null), sliding: false, done: false };
   })();
   seats.push(slide.chute, slide.mat);
 
@@ -339,7 +339,7 @@ export function createFairSim(area, /** @type {{ reducedMotion?: boolean }} */ {
 
   function setSlide(T) {
     const on = slide.t0 !== null;
-    const u = on ? Math.max(0, (T - slide.t0) / RIDE.SLIDE_TIME) : 0;
+    const u = on ? Math.max(0, (T - /** @type {number} */ (slide.t0)) / RIDE.SLIDE_TIME) : 0;
     slide.sliding = on && u < 1;
     slide.done = on && u >= 1;
     const at = slideProfile(u) * slide.length;
@@ -529,7 +529,7 @@ export function createFairSim(area, /** @type {{ reducedMotion?: boolean }} */ {
 
   // The gondola nearest `at` that is within `reach` of it, or null.
   function gondolaNear(at, reach, taken) {
-    let best = null;
+    let best = /** @type {(typeof wheel.gondolas)[number] | null} */ (null);
     let bestD = reach;
     for (let i = 0; i < wheel.gondolas.length; i++) {
       const d = apart(wheel.gondolas[i], at);

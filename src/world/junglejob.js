@@ -49,7 +49,7 @@ export function planJungleErrand(roomSeed, visits = 0) {
 }
 
 // ---- the places (test/junglejob.test.js walks to each from the spawn) ----------------------------------------------------------------------------
-const pt = (x, z, y = 0, extra = {}) => Object.freeze({ x, z, y, ...extra });
+const pt = (x, z, y = 0, extra = /** @type {{ reach?: number, minY?: number }} */ ({})) => Object.freeze({ x, z, y, ...extra });
 export const FROG_SPOTS = Object.freeze([pt(-22, -3), pt(-38.5, 6), pt(22, -1), pt(4, -17), pt(40, -2), pt(-14, -28)]); // the rainbow frog's six places
 export const SLIPPER_SPOTS = Object.freeze([pt(-20, 28), pt(22, 22), pt(36, 28), pt(-38, 18), pt(12, 10), pt(-30, 30)]); // the slipper's six places
 export const SEEK_REACH = 1.8;
@@ -68,7 +68,7 @@ export function vineStep(mask, p) {
   const m = Number.isFinite(mask) ? Math.floor(mask) & 7 : 0;
   if (!p) return m;
   for (let i = 0; i < VINES.length; i++) {
-    if (!(m & (1 << i)) && Math.hypot(p.x - VINES[i].x, p.z - VINES[i].z) <= VINES[i].reach) return m | (1 << i);
+    if (!(m & (1 << i)) && Math.hypot(p.x - VINES[i].x, p.z - VINES[i].z) <= /** @type {number} */ (VINES[i].reach)) return m | (1 << i);
   }
   return m;
 }

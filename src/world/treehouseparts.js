@@ -53,7 +53,7 @@ export const pad = (n) => new THREE.CircleGeometry(1, n).rotateX(-Math.PI / 2);
 export function postGeo(r0, r1, h, sides) {
   const g = new THREE.CylinderGeometry(r1, r0, h, sides);
   const keep = g.groups[1].start + g.groups[1].count; // the torso, then the top cap; the bottom cap is the last group
-  g.setIndex(Array.from(g.index.array).slice(0, keep));
+  g.setIndex(Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array).slice(0, keep));
   g.clearGroups();
   return g;
 }

@@ -159,7 +159,7 @@ export function crunchNote(audio, k = 0) {
 }
 
 // createSnowvilleCritters(ctx) -> { spottable, update(dt, t, catPos), dispose(), counts }; ctx is walk.js's life context (scene, reducedMotion, tier, audio).
-export function createSnowvilleCritters({ scene, reducedMotion = false, tier = null, audio = null, jobFlags = null }) {
+export function createSnowvilleCritters({ scene, reducedMotion = false, tier = null, audio = null, jobFlags = /** @type {{ robin?: { on?: boolean, x: number, y: number, z: number, yaw: number, flying?: boolean, scale?: number } | null, fox?: { on?: boolean, look: number, yaw: number } | null } | null} */ (null) }) {
   const rung = lifeRung(tier);
   const N = COUNTS[rung];
   const lit = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -208,7 +208,7 @@ export function createSnowvilleCritters({ scene, reducedMotion = false, tier = n
     else { if (robin.scale.x !== 1) robin.scale.setScalar(1); robinPose(t, pose); robin.position.set(pose.x, pose.y, pose.z); robin.rotation.y = pose.yaw; robin.rotation.x = pose.flying ? -0.3 : 0; } // (a robin the job let go of is her own size again)
     spottable[1].pos.set(pose.x, pose.y, pose.z);
     const look = JF?.on ? JF.look : 0;
-    fox.rotation.y = look ? FOX.yaw + wrapPi(JF.yaw - Math.PI / 2 - FOX.yaw) * look : FOX.yaw; // (the fox's front is +x: a world heading h turns her to h - pi/2)
+    fox.rotation.y = look ? FOX.yaw + wrapPi(/** @type {{ yaw: number }} */ (JF).yaw - Math.PI / 2 - FOX.yaw) * look : FOX.yaw; // (the fox's front is +x: a world heading h turns her to h - pi/2)
     fox.scale.y = 1 + (reducedMotion ? 0 : 0.04 * Math.sin(t * 1.4)) + 0.3 * look; // she breathes; with her head up she stands taller
     let n = 0;
     for (let c = 0; c < CHIMNEYS.length; c++) {

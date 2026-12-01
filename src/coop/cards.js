@@ -74,7 +74,7 @@ export function createCards({ doc = document } = /** @type {any} */ ({})) {
   lost.appendChild(card);
   doc.body?.appendChild(lost);
 
-  let onWait = null, onWithout = null;
+  let onWait = /** @type {(() => void) | null} */ (null), onWithout = /** @type {(() => void) | null} */ (null);
   wait.addEventListener('click', () => onWait?.());
   without.addEventListener('click', () => onWithout?.());
 

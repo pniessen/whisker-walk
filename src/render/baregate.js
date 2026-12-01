@@ -26,7 +26,7 @@ let installed = false;
 // rung (a Points object built before the install keeps its own plain flag and
 // is hidden by the traverse below instead). Turning the gate off hands every
 // object its own flag back.
-export function setBareGate(Points, on, scene = null) {
+export function setBareGate(Points, on, scene = /** @type {{ traverse(fn: (o: { isPoints?: boolean, visible: boolean }) => void): void } | null} */ (null)) {
   gateOn = !!on;
   if (on && Points && !installed) {
     installed = true;

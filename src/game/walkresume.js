@@ -254,7 +254,7 @@ export function markTried(storage, data) {
 // 'settled'.
 // Every dependency comes in as an argument (`note` is diagnostics.js's), so
 // this file pulls nothing new into start-up.
-export function pickUpWalk({ storage, data, startWalkWhenReady, progression, getSession, reload, note = () => {} }) {
+export function pickUpWalk({ storage, data, startWalkWhenReady, progression, getSession, reload, note = /** @type {(tag: string, err: unknown) => void} */ (() => {}) }) {
   const left = markTried(storage, data);
   const giveUp = (err) => {
     console.warn('Whisker Walk: could not pick the walk up', err);

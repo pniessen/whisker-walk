@@ -22,7 +22,7 @@ export function setCatMark(cat, id) {
   const { head, body, earR } = cat.userData.parts;
   if (!Object.hasOwn(SCAR_MARKS, id)) return;
   const base = coatBase(body.geometry);
-  const out = { points: [], normals: [], under: [], strips: [], units: HEAD.SCALE };
+  const out = { points: /** @type {import('three').Vector3[]} */ ([]), normals: /** @type {import('three').Vector3[]} */ ([]), under: /** @type {import('three').Color[]} */ ([]), strips: [], units: HEAD.SCALE };
   const skull = head.children.find((c) => c.isMesh && c.geometry.parameters?.radius === SKULL.R);
   if (!(m.ear ? earR?.isMesh && layNick(earR, 1, out, m.ear, /** @type {any} */ (0.02))
     : layScar({ ...m, gap: 0, single: true }, 1, skullSurface(skull ? skull.material.color.clone() : base), out))) return;

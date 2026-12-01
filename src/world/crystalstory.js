@@ -78,7 +78,7 @@ export function lumiStep(m, cat, dt, { follow = true, colliders = storyColliders
   const dz = cat.z - m.z;
   const d = hyp(dx, dz);
   let dir = 0;
-  let speed = LUMI.speed;
+  let speed = /** @type {number} */ (LUMI.speed);
   if (d > LUMI.far || (m.chasing && d > LUMI.near)) {
     dir = 1;
     m.chasing = true;

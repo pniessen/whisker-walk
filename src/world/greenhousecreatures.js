@@ -157,7 +157,7 @@ export function createCreatures({ scene, audio = null, reducedMotion = false, li
     get hummingbird() { return { ...hum }; },
     get arrived() { return arrivedAt >= 0; },
     yawn() { if (!reducedMotion && !disposed && (yawnAt < 0 || clock - yawnAt > 3)) yawnAt = clock; },
-    update(dt, t, catPos = null, under = false) {
+    update(dt, t, catPos = /** @type {{ x: number, z: number } | null} */ (null), under = false) {
       if (disposed) return;
       void t;
       clock += dt > 0 ? dt : 0;

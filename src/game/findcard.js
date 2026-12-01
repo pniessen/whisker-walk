@@ -64,7 +64,7 @@ export function redressSessionCat(s, progression, /** @type {{ minPart?: number 
   const accessories = {};
   for (const slot of SLOTS) accessories[slot] = eq[slot] ?? null;
   redressCat(cat, a.breed, accessories, { look: a.look, scars: progression.catScars(scarKey(state)) });
-  for (const { obj, part } of borrowed) (cat.userData.parts?.[part] ?? cat).add(obj);
+  for (const { obj, part } of borrowed) (cat.userData.parts?.[/** @type {string} */ (part)] ?? cat).add(obj);
   assignShadowCastersFor(cat);
   if (minPart > 0) trimShadowCasters(oneChild(cat), minPart);
   return cat;

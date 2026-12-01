@@ -77,7 +77,7 @@ export function credit(rec, ev) {
   const rung = rungOf(ev);
   if (rung < 0) return first;
   let cur = rec;
-  let last = null;
+  let last = /** @type {ReturnType<typeof apply> | null} */ (null);
   for (let i = 0; i <= rung; i++) {
     const r = apply(cur, LADDER[i]);
     if (r.changed) { cur = r.jungle; last = r; }

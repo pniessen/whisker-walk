@@ -83,7 +83,7 @@ export function createHouseNight({ audio = null, reducedMotion = false, low = fa
   let clock = 0;
   const say = (fn) => { try { if (audio && !audio.isMuted?.()) fn(audio); } catch { /* the walk's audio only, and optional */ } };
   const roomAt = (x, y, z) => {
-    let best = null, bd = 1.8;
+    let best = /** @type {typeof rooms[number] | null} */ (null), bd = 1.8;
     for (let i = 0; i < rooms.length; i++) { const r = rooms[i]; if (r.level === 'cellar' || x < r.minX || x > r.maxX || z < r.minZ || z > r.maxZ) continue; const d = Math.abs(y - (levelY.get(r.level) ?? 0)); if (d < bd) { bd = d; best = r; } }
     return best;
   };

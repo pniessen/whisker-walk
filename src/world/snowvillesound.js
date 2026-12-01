@@ -185,7 +185,7 @@ const smoothW = (d, r) => { const u = 1 - d / r; return u <= 0 ? 0 : u >= 1 ? 1 
 export const ZONE_SOUNDS = Object.freeze({ ice: [-24, -10, 15], oven: [11, 1, 11], wood: [0, -26, 22], square: [-4, 8, 16] });
 export const zoneWeights = (x, z, out = {}) => { for (const k in ZONE_SOUNDS) { const Z = ZONE_SOUNDS[k]; out[k] = smoothW(Math.hypot(x - Z[0], z - Z[1]), Z[2]); } return out; };
 export function createZoneBed(audio, gust) {
-  const st = { w: {}, next: { ice: 3, oven: 1, bell: 20 }, n: 0, wind: null };
+  const st = { w: {}, next: { ice: 3, oven: 1, bell: 20 }, n: 0, wind: /** @type {{ src: AudioBufferSourceNode, g: GainNode } | null} */ (null) };
   const nx = (k, t, lo, span) => { st.next[k] = t + lo + span * hash01(++st.n, 72); };
   const play = (a, kind, w, n) => { // a long low creak of the ice, or a few tiny ticks of the oven's crackle
     const out = audio.getMaster?.() ?? a.destination; const f = a.createBiquadFilter(); const g = a.createGain(); f.connect(g); g.connect(out); f.type = kind ? 'highpass' : 'lowpass'; f.frequency.value = kind ? 1800 : 420;

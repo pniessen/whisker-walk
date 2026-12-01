@@ -413,7 +413,7 @@ export function bestPerch(perches, catPos, currentY, currentPerch, budget = BASE
   const state = opts?.state;
   const ground = opts?.ground ?? FLAT_GROUND;
   const catGround = ground.flat ? 0 : ground.y(catPos.x, catPos.z);
-  let best = null;
+  let best = /** @type {typeof perches[number] | null} */ (null);
   let bestY = 0;
   for (const pp of perches ?? []) {
     if (pp === currentPerch) continue;

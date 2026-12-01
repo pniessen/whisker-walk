@@ -69,7 +69,7 @@ const here = (a) => a?.group?.position ?? null;
 // The job-wide cast (recipe.cast: [actor spec, ...]): built once at job start (before the glimpse), alive for every step, named by `who` in any step's
 // handoff, beacon, watcher or mover. -> { actors: Map(who -> actor), all: [actor], dispose() }.
 export function makeCast(k, specs) {
-  const h = { all: [], actors: new Map() };
+  const h = { all: /** @type {{ dispose?: () => void, update?: (dt: number) => unknown }[]} */ ([]), actors: new Map() };
   for (const spec of Array.isArray(specs) ? specs : []) makeActor(k, h, spec);
   return { actors: h.actors, all: h.all, dispose() { for (const a of h.all.splice(0)) { try { a.dispose?.(); } catch (err) { k.note?.('job', err); } } h.actors.clear(); } };
 }
@@ -234,7 +234,7 @@ function enterItem(k, step, h, id) {
   if (!heldNow(k, id)) items.placeAt?.(id, at.x, at.z);
 }
 function freeMesh(root) {
-  root.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? [].concat(o.material) : []) m.dispose?.(); });
+  root.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {{ dispose?: () => void }[]} */ ([]).concat(o.material) : []) m.dispose?.(); });
 }
 const carry = {
   enter(k, step, i, h) { enterItem(k, step, h, step.item); },

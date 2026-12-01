@@ -140,7 +140,7 @@ deepFreeze(TOWN_FOOTPATH);
 deepFreeze(POST_ARRIVE);
 deepFreeze(POST_ARRIVE_AT);
 
-const NONE = Object.freeze([]);
+const NONE = /** @type {readonly never[]} */ (Object.freeze([]));
 
 // The area's posts (own keys only), or [] for any other id.
 export function postsFor(areaId) {

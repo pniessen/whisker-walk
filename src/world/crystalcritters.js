@@ -139,7 +139,7 @@ function makeDrips(scene, reducedMotion) {
 }
 
 // createCrystalCritters({ scene, tier, reducedMotion }) -> { counts, update(dt), dispose() }
-export function createCrystalCritters({ scene, tier = null, reducedMotion = false, jobFlags = null }) {
+export function createCrystalCritters({ scene, tier = null, reducedMotion = false, jobFlags = /** @type {{ bugs?: { on: boolean, n: number, size?: number, pts: { x: number, y: number, z: number }[] } } | null} */ (null) }) {
   const rung = lifeTier(tier);
   const map = softDisc();
   // A place job (src/jobs/places/crystalacts.js) draws its first `n` glow-bugs where it says (jobFlags.bugs: on, n, size, pts[{x, y, z}]): a lit drift to follow; the other bugs go on as ever.

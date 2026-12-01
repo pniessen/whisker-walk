@@ -42,7 +42,7 @@ const HARES = Object.freeze([{ x0: -15, z0: 20.4, x1: 17, z1: 21.2, wait: 22 }, 
 const DUCK_PATH = (t) => ({ x: P.POND.x + 4.6 * Math.cos(t * 0.16), z: P.POND.z + 3.5 * Math.sin(t * 0.21 + 0.8) });
 export const DUCKS = Object.freeze([0, 1, 2, 3]);
 
-export function createLiving({ scene, tier = null, reducedMotion = false, audio = null, low = false, sun = null, fill = null }) {
+export function createLiving({ scene, tier = null, reducedMotion = false, audio = null, low = false, sun = /** @type {{ color: THREE.Color } | null} */ (null), fill = null }) {
   const still = reducedMotion;
   const firs = P.scatterFirs();
   const foxFirs = firs.filter((k) => k.z < -16 && k.z > -23 && Math.abs(k.x) < 8).sort((a, b) => a.x - b.x).slice(0, 3);

@@ -574,7 +574,7 @@ export function createFairVisitors(area, { count = VISITOR.MAX, seed = 'fair-vis
     wayOf(v, P);
     const nx = P.hz;   // the way's right-hand side
     const nz = -P.hx;
-    let want = 0;      // how far to the side it would like to be
+    let want = /** @type {number | null} */ (0);      // how far to the side it would like to be
     let go = v.mode !== 'watch' && v.hello <= 0;
     if (catNear) {
       // the cat, as its own way sees her: `along` ahead of it, `across` to its right
@@ -607,7 +607,7 @@ export function createFairVisitors(area, { count = VISITOR.MAX, seed = 'fair-vis
     // step to the side, or back onto its way
     const side0 = v.side;
     if (want !== v.side) {
-      const d = want - v.side;
+      const d = /** @type {number} */ (want) - v.side;
       v.side += Math.sign(d) * Math.min(Math.abs(d), VISITOR.SIDE_SPEED * dt);
     }
     const px = v.x;

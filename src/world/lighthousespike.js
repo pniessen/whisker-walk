@@ -90,7 +90,7 @@ export const SPIKE_TRAVERSAL = Object.freeze({
 });
 
 export function spikeArea() {
-  const ground = createGround(SPIKE_GROUND);
+  const ground = createGround(/** @type {Parameters<typeof createGround>[0]} */ (/** @type {unknown} */ (SPIKE_GROUND)));
   return {
     name: 'lighthouse-spike',
     bounds: SPIKE_BOUNDS,

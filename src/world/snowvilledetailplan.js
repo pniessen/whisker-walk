@@ -31,7 +31,7 @@ export const SLED_KEEP = f([[22.4, -15.2], [26.2, -13.2], [27.6, -10.2], [26.0, 
 export const SKI_KEEP = f([[20.4, -27.4], [18.6, -24.4], [16.0, -21.4], [13.8, -18.4], [11.8, -15.4], [11.4, -12.4], [12.6, -9.8], [13.0, -8.4]]);
 /** The snowmobile's loop corridor on the south-east lawn is kept clear too (snowvillemobileplan.js smooths these corner points into a closed ring). */
 export const MOBILE_KEEP = f([[20, 10], [25, 10], [26.5, 15], [25.5, 20], [27, 25], [24, 27.5], [22, 25], [22, 20], [19.5, 16]]);
-let _solid = null;
+let _solid = /** @type {ReturnType<typeof P.snowvilleColliders> | null} */ (null);
 const solids = () => (_solid ??= [...P.snowvilleColliders(), ...wingColliders()]);
 export function isOpen(x, z, clear = 1.2, placed = []) {
   for (const o of placed) if (Math.hypot(x - o.x, z - o.z) < 1.3 + clear * 0.4) return false;
@@ -66,7 +66,7 @@ function scatter(seed, n, tries, keepApart, test, placed) {
 export const BIRCH_COUNT = 10;
 export const STUMP_COUNT = 8;
 const pick = (list, placed) => { const p = list.find(([x, z]) => isOpen(x, z, 1.4, placed)) ?? list[list.length - 1]; placed.push({ x: p[0], z: p[1] }); return p; };
-let _layout = null;
+let _layout = /** @type {{ well: { x: number, z: number, r: number, yaw: number }, snowmen: { x: number, z: number, yaw: number, kit: number }[], birches: { x: number, z: number, s: number, yaw: number }[], stumps: { x: number, z: number, s: number, yaw: number }[] } | null} */ (null);
 function layout() {
   if (_layout) return _layout;
   const placed = [];

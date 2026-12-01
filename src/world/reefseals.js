@@ -103,7 +103,7 @@ export function placeAvoid() {
 }
 
 // Move (x, z) out of every disc (plus `margin`), a few passes (the coral is thick in places), then back inside the walk's bounds. Returns the pair in `out`.
-export function settle(x, z, discs, margin, out = {}, passes = 6, extra = null) {
+export function settle(x, z, discs, margin, out = {}, passes = 6, extra = /** @type {number[] | null} */ (null)) {
   const lox = REEF_BOUNDS.minX + 1.5; const hix = REEF_BOUNDS.maxX - 1.5; const loz = REEF_BOUNDS.minZ + 1.5; const hiz = REEF_BOUNDS.maxZ - 1.5;
   for (let p = 0; p < passes; p++) {
     let moved = false;
@@ -133,7 +133,7 @@ const SWIM_DISCS = swimAvoid();
 // sealPose(seal, t, anchor, cat, out): where a swimming seal is at time t and how it holds itself. `anchor` is the point it circles (the walk's life lags it
 // behind her), `cat` her real place (a seal is never nearer than SEAL_KEEP). { x, y, z, yaw, pitch (nose up), roll, paddle, beat, look }.
 // `calm` (a seal with a rider): no drifting in to look, no loop and no roll, so her seat stays level.
-export function sealPose(s, t, anchor, cat = null, out = {}, calm = false) {
+export function sealPose(s, t, anchor, cat = /** @type {{ x: number, z: number } | null} */ (null), out = {}, calm = false) {
   const T = Math.max(0, t);
   const id = s.id;
   const ph = hash01(id, SALTS.seal) * TAU;

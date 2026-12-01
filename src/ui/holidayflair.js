@@ -30,7 +30,7 @@ export function pickHoliday(pick = 'auto', now = new Date()) {
   else if (on.length > 1) {
     const t = startOfDay(now), y = new Date(now).getFullYear();
     const far = (h) => Math.abs(ownDay(h, y) - t);
-    const began = (h) => holidayWindow(h, y).from;
+    const began = (h) => /** @type {{ from: number }} */ (holidayWindow(h, y)).from;
     id = [...on].sort((a, b) => far(a) - far(b) || began(a) - began(b))[0];
   } else if (holidayOn('winter', now)) id = 'winter';
   else return null;

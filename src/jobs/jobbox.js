@@ -54,7 +54,7 @@ export function ensureJobStyle(hudRoot, extra = '') {
   return st;
 }
 
-export function createJobBox(hudRoot, { reduced = false, onTap = null } = {}) {
+export function createJobBox(hudRoot, { reduced = false, onTap = /** @type {(() => void) | null} */ (null) } = {}) {
   const doc = hudRoot.ownerDocument ?? document;
   ensureJobStyle(hudRoot);
   const el = doc.createElement('div');

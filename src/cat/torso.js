@@ -597,7 +597,7 @@ export const CHEST_BLEND = Object.freeze({ toe: 0.03, rim: Object.freeze([0.006,
 // untouched) and the undeformed unit direction of the torso under it.
 const _bd = [0, 0, 0], _bu = [0, 0, 0];
 const ONE3 = Object.freeze([1, 1, 1]), ZERO3 = Object.freeze([0, 0, 0]);
-export function blendIntoTorso(pos, from, to, scale, k = ONE3, o = ZERO3, each = null, toe = CHEST_BLEND.toe, floor = 0) {
+export function blendIntoTorso(pos, from, to, scale, k = ONE3, o = ZERO3, each = /** @type {((i: number, out: number, unit: number[]) => void) | null} */ (null), toe = CHEST_BLEND.toe, floor = 0) {
   for (let i = from; i < to; i++) {
     _bd[0] = (pos[i * 3] * k[0] + o[0]) / TORSO.R;
     _bd[1] = (pos[i * 3 + 1] * k[1] + o[1]) / TORSO.R;

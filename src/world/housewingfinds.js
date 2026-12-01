@@ -35,7 +35,7 @@ import {
 import { FIND_KEY, STILL, HOLD_PAD, segSeg } from './housefinds.js';
 import { WING_FEATHER } from './housewingthings.js';
 
-const NONE = Object.freeze([]);
+const NONE = Object.freeze(/** @type {never[]} */ ([]));
 const CALM_AFTER = 1; // s lying still in a slot before the room goes calm
 const SLOT_FLOOR = 0.3; // m: a slot is on the floor, not a perch over it
 const BREATH = 2.2; // rad/s: the lit patch's slow pulse while she lies in it
@@ -92,7 +92,7 @@ export function createHouseWingFinds({
     return { hold: finds.map(() => 0), slot: slots.map(() => 0), x: 0, z: 0, t: 0, seen: false, purr, armed: true, tun: 0 };
   };
   const mine = watcher(1.2);
-  let list = NONE;
+  let list = /** @type {{ water?: { placed?: boolean }, group: import('three').Object3D }[]} */ (/** @type {unknown} */ (NONE));
   let theirs = [];
   let byEntry = new Map();
   function watch(next) {

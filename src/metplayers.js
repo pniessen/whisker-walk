@@ -77,7 +77,7 @@ export function metOnly(met, otherIds) {
 
 // The device's own list, made on first use from localStorage (or a stand-in
 // that keeps nothing, when storage is unavailable).
-let shared = null;
+let shared = /** @type {ReturnType<typeof createMetPlayers> | null} */ (null);
 export function deviceMetPlayers() {
   if (!shared) {
     /** @type {Storage | null} */ let storage = null;

@@ -42,7 +42,7 @@ export function postStatus(post, state, catalog, fromArea) {
     return { kind: 'unexplored', to, name, line: `${name}: not explored yet` };
   }
   // The gate and price ask areaOffer, which knows a kept offer.
-  const offer = areaOffer(state, catalog, to);
+  const offer = /** @type {{ requires: { area: string, walks: number } | null, price: number }} */ (areaOffer(state, catalog, to));
   const unlocked = isObj(state) && isObj(state.unlocked) && Array.isArray(state.unlocked.areas) ? state.unlocked.areas : [];
   if (unlocked.includes(to)) return { kind: 'go', to, name, line: '' };
   const req = offer.requires;
@@ -70,7 +70,7 @@ export function promptFor(status, { inRoom, isHost } = /** @type {any} */ ({})) 
   return { text: status.line, kind: 'border-info' };
 }
 
-export function crossCardHtml({ name, extras = [] }) {
+export function crossCardHtml({ name, extras = /** @type {string[]} */ ([]) }) {
   const lines = (Array.isArray(extras) ? extras : []).map((e) => `<p>${escapeHtml(e)}</p>`).join('');
   return `<div class="pause-card cross-card">
       <h2>${escapeHtml(headTo(name))}</h2>

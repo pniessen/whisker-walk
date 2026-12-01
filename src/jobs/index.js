@@ -22,7 +22,7 @@ export function devRecipe(search) {
     const q = new URLSearchParams(typeof search === 'string' ? search : '');
     if (q.get('jobs') !== '1') return null;
     const all = devRecipes();
-    return Object.hasOwn(all, q.get('jobdev')) ? all[q.get('jobdev')] : null;
+    return Object.hasOwn(all, /** @type {string} */ (q.get('jobdev'))) ? all[/** @type {string} */ (q.get('jobdev'))] : null;
   } catch { return null; }
 }
 

@@ -100,7 +100,7 @@ export const BUILT = 3;
  * scratch are all made here, once.
  */
 export function createStreamer({
-  tiles, layers = LAYERS, begin, drop, now = null,
+  tiles, layers = LAYERS, begin, drop, now = /** @type {(() => number) | null} */ (null),
   frameTriangles = FRAME_TRIANGLES, frameMs = FRAME_MS, checkEvery = CHECK_EVERY,
 }) {
   const slots = [];

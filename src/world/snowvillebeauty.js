@@ -198,7 +198,7 @@ function skatesAbout(kit, M) {
 // posts carry lit bulbs, and every lit thing has a twinkling halo (the halo layer is a Points in snowvillelight.js, which reads litSpots(): one list for the bulbs drawn here and the halos). ------------
 const FIR_LIGHT_HUES = [0xff5a4e, 0xffd24a, 0x62e0a0, 0x6cb4ff, 0xff8ad0];
 const jigf = (i, n) => { const v = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); }; // snowvilleparts.js's jig (each fir's own width and height)
-let _strung = null;
+let _strung = /** @type {{ x: number, z: number, y: number, hex: number, r: number }[] | null} */ (null);
 // The firs strung with lights: the nearest eight of the village's own firs (not the wood's rim), with each bulb's place on the tier cones (in the fir's frame: scaled, turned, stood).
 export function stringFirs() {
   if (_strung) return _strung;
@@ -252,7 +252,7 @@ export function presents() {
 export const toDoors = () => P.COTTAGES.map((c) => { const w = toWorld(c, 0, 1.2, c.d / 2 + 0.6); return { x: w[0], z: w[2] }; });
 
 // Every lit thing's halo: { x, y, z, hex, big (a window or lamp glow, else a bulb), ph (its own twinkle phase) }, in world coordinates. Pure; no clock.
-let _spots = null;
+let _spots = /** @type {{ x: number, y: number, z: number, hex: number, big: boolean, ph: number }[] | null} */ (null);
 export function litSpots() {
   if (_spots) return _spots;
   const out = [];

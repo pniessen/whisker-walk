@@ -22,7 +22,7 @@ export function createInputTracker({ win, doc, setInput, hooks = tvHooks, initia
   win.addEventListener('keydown', onKey, true);
   win.addEventListener('touchstart', onTouch, true);
   win.addEventListener('pointerdown', onPointer, true);
-  hooks.padUse = () => set('pad');
+  /** @type {{ padUse: (() => void) | null }} */ (hooks).padUse = () => set('pad');
   // TV mode starts on the pad's words (a sofa player has not touched a key yet); a real key, touch or mouse click takes it back.
   set(initial ?? (body?.classList?.contains?.('touch-mode') ? 'touch' : 'keys'));
   return {

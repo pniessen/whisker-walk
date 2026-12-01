@@ -64,7 +64,7 @@ export const mantaOverStageAt = () => {
   let best = 0;
   let bd = Infinity;
   for (let k = 0; k <= PARADE.secs; k += 0.05) {
-    const m = paradeAt(k).manta;
+    const m = /** @type {NonNullable<ReturnType<typeof paradeAt>['manta']>} */ (paradeAt(k).manta);
     const d = Math.hypot(m.x - STAGE.x, m.z - STAGE.z);
     if (d < bd) { bd = d; best = k; }
   }

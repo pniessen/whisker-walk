@@ -304,7 +304,7 @@ export function createSmokeRing(scene, pot, /** @type {{ reducedMotion?: boolean
   scene.add(mesh);
   return {
     mesh,
-    puff(eye = null) {
+    puff(eye = /** @type {{ x: number, z: number } | null} */ (null)) {
       age = 0;
       const dx = eye ? eye.x - pot.x : 0;
       const dz = eye ? eye.z - pot.z : 0;

@@ -245,6 +245,6 @@ export function drawDetail(kit, M, /** @type {{ low?: boolean }} */ { low = fals
   // two more strings of pennants: lamp to lamp across the square's east side, and the baker's eave to the lamp by the stall
   const L = P.LAMPS;
   pennants(kit, M, L[3], L[5], [0xc8483f, 0xf4ecd8, 0x2f8f8a], 9, P.snowY(L[3].x, L[3].z) + 2.55, P.snowY(L[5].x, L[5].z) + 2.55, 0.5);
-  const bk = by('baker'); const [ex, ez] = D.toWorld(bk, -bk.w / 2 - 0.3, bk.d / 2 + 0.4);
+  const bk = /** @type {NonNullable<ReturnType<typeof by>>} */ (by('baker')); const [ex, ez] = D.toWorld(bk, -bk.w / 2 - 0.3, bk.d / 2 + 0.4);
   pennants(kit, M, { x: ex, z: ez }, L[5], [0xf2c14e, 0x6aa8e8, 0xf4ecd8], 7, P.snowY(ex, ez) + bk.h + 0.1, P.snowY(L[5].x, L[5].z) + 2.55, 0.35);
 }

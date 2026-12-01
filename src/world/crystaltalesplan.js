@@ -49,7 +49,7 @@ export const WORMS = f(Array.from({ length: 8 }, (_, i) => {
 
 // A trail of paw prints from the camp toward the wheel: walk the corner points every 1.1 m, left and right in turn, and drop any print that would land on a small decor site.
 const TRAIL_PATH = f([[-6, 17], [-8, 14.5], [-11, 13], [-12.5, 9.5], [-16, 8.5], [-20, 8.2], [-24.5, 8.8]]);
-let _trail = null;
+let _trail = /** @type {readonly { x: number, z: number, yaw: number, side: number }[] | null} */ (null);
 export function trailPrints() {
   if (_trail) return _trail;
   const avoid = decorAvoid(); const small = [...smallSites('high'), ...beautySites('high')];

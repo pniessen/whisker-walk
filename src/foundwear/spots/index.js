@@ -46,7 +46,7 @@ export const SPOT_ID = /^fw-[a-z]{2,12}-\d{1,2}$/;
 export const FIND_SPOTS = Object.freeze({ crystal: CRYSTAL_SPOTS, docks: DOCKS_SPOTS, fair: FAIR_SPOTS, farm: FARM_SPOTS, greenhouse: GREENHOUSE_SPOTS, jungle: JUNGLE_SPOTS, lighthouse: LIGHTHOUSE_SPOTS, market: MARKET_SPOTS, moon: MOON_SPOTS, neighborhood: NEIGHBORHOOD_SPOTS, park: PARK_SPOTS, reef: REEF_SPOTS, seaside: SEASIDE_SPOTS, snowville: SNOWVILLE_SPOTS, treehouse: TREEHOUSE_SPOTS, woods: WOODS_SPOTS });
 
 // spotsIn(areaId) -> that area's spots, or [] (own keys only).
-const NONE = Object.freeze([]);
+const NONE = Object.freeze(/** @type {never[]} */ ([]));
 export function spotsIn(areaId) {
   return typeof areaId === 'string' && Object.hasOwn(FIND_SPOTS, areaId) ? FIND_SPOTS[areaId] : NONE;
 }

@@ -178,8 +178,8 @@ export function nearestStar(list, x, y, tol) {
 
 // Which star a tap or the ring takes: every star within `reach` px of the point; when the NEXT star to pin ({ c, i }, from solver.next()) is one of them
 // it wins (the intended star can never lose to a neighbour), else the nearest. null when none is that near.
-export function pickStar(list, x, y, reach, next = null) {
-  let near = null;
+export function pickStar(list, x, y, reach, next = /** @type {{ c: unknown, i: unknown } | null} */ (null)) {
+  let near = /** @type {typeof list[number] | null} */ (null);
   let nd = Infinity;
   const r2 = reach * reach;
   for (const s of list) {

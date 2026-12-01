@@ -133,7 +133,7 @@ export function walkersIn(lastStateAt, rosterIds, selfId, now) {
 // host's walk. Entries without a non-empty string `from` are skipped.
 export function pickRoomStart(proposals) {
   if (!Array.isArray(proposals)) return null;
-  let best = null;
+  let best = /** @type {typeof proposals[number] | null} */ (null);
   for (const p of proposals) {
     if (!p || typeof p !== 'object' || typeof p.from !== 'string' || p.from === '') continue;
     if (best === null || p.from < best.from) best = p;

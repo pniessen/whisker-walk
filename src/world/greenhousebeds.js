@@ -69,7 +69,7 @@ export function targets(catPos, { under = false, raining = false, sun = 0, dusk 
 }
 
 export function createBeds(audio, /** @type {{ hour?: number, dusk?: boolean, reducedMotion?: boolean }} */ { hour = 12, dusk = false, reducedMotion = false } = {}) {
-  let ac = null, master = null, broken = false, disposed = false;
+  let ac = /** @type {AudioContext | null} */ (null), master = /** @type {AudioNode | null} */ (null), broken = false, disposed = false;
   const live = new Set();
   const lv = { bees: 0, water: 0, chime: 0, creak: 0, crickets: 0, drip: 0, can: 0, vents: 0 };
   const count = { bees: 0, water: 0, chime: 0, creak: 0, radio: 0, crickets: 0, drip: 0, can: 0, vents: 0 };

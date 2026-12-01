@@ -16,7 +16,7 @@ export const JOB_PLACES = ['docks', 'reef', 'woods', 'park', 'neighborhood', 'fa
 
 // Pilot rules: a pilot place, never the den, not during an unfinished guided lesson, a place with a story (STORY_DONE_STEP) only once it is told, and in a room only when every member advertises the jobs capability (roomCaps).
 export function jobsApply(/** @type {{ areaId?: string, isDen?: boolean, lesson?: unknown, roomCaps?: boolean, storyDone?: boolean, roomSeed?: number }} */ { areaId, isDen, lesson, roomCaps = false, storyDone: done = true, roomSeed } = {}) {
-  if (!jobsOn() || isDen || !done || !JOB_PLACES.includes(areaId)) return false;
+  if (!jobsOn() || isDen || !done || !JOB_PLACES.includes(/** @type {string} */ (areaId))) return false;
   // (in a room the guided lesson never blocks: whether a member is mid-lesson is not the same on every device, and the job must be there for all or none)
   if (roomSeed === undefined && lesson && !(/** @type {{ finished?: boolean }} */ (lesson)).finished) return false;
   if (roomSeed !== undefined && roomCaps !== true) return false;
@@ -45,7 +45,7 @@ export function jobsAgreed(roster, selfId, grow = false, areaId) {
 /** @type {Record<string, number>} */
 export const STORY_DONE_STEP = { reef: 7, treehouse: 7, jungle: 7, moon: 8, crystal: 7, snowville: 7 };
 /** @typedef {Record<string, { step?: number } | undefined>} Save */
-export const storyDone = (/** @type {string} */ a, /** @type {Save | undefined} */ st) => !((st?.[a]?.step | 0) < STORY_DONE_STEP[a]);
+export const storyDone = (/** @type {string} */ a, /** @type {Save | undefined} */ st) => !((/** @type {number} */ (st?.[a]?.step) | 0) < STORY_DONE_STEP[a]);
 // A room has the job in a gated place only when EVERY member has told its story: each jobs device sends sd, the list of its done areas ,
 // so the job is there for all or for none. A member sending no sd (an older build) means no job in a gated place.
 export const storyField = (state, grow = false) => (jobsCap(grow) ? { sd: Object.keys(STORY_DONE_STEP).filter((a) => storyDone(a, state)) } : {});

@@ -187,7 +187,7 @@ export function createScent(scene, area, rng) {
   return {
     treats,
     sniff(pos, range) {
-      let best = null;
+      let best = /** @type {(typeof treats)[number] | null} */ (null);
       let bestD = range;
       for (const tr of treats) {
         if (tr.revealed || tr.dug) continue;
@@ -208,7 +208,7 @@ export function createScent(scene, area, rng) {
     // the trail gets it again. And its trail's wobble is a fixed pattern, not
     // a draw: standing still must never take a number from the walk's stream.
     standSniff(pos, range) {
-      let best = null;
+      let best = /** @type {(typeof treats)[number] | null} */ (null);
       let bestD = range;
       for (const tr of treats) {
         if (tr.dug) continue;

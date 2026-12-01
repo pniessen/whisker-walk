@@ -315,7 +315,7 @@ const ARM = {
   reached: false,
   folded: false, // the solve wanted a tighter fold than the arm goes
 };
-let PERSON = null; // the person of the stepScratch call under way (armOf); let go at its end
+let PERSON = /** @type {{ bones: Record<string, import('three').Object3D & { parent: import('three').Object3D }> } | null} */ (null); // the person of the stepScratch call under way (armOf); let go at its end
 const _eul = new THREE.Euler(0, 0, 0, 'YXZ');
 const _qc = new THREE.Quaternion();
 const _qcw = new THREE.Quaternion();
@@ -342,7 +342,7 @@ function armOf(person) {
 
 // The chest's world matrix and quaternion with `lean` more forward lean.
 function chestAt(lean) {
-  const chest = PERSON.bones.chest;
+  const chest = /** @type {NonNullable<typeof PERSON>} */ (PERSON).bones.chest;
   _eul.set(chest.rotation.x - lean, chest.rotation.y, chest.rotation.z, chest.rotation.order);
   _qc.setFromEuler(_eul);
   _mc.compose(chest.position, _qc, chest.scale).premultiply(chest.parent.matrixWorld);
@@ -351,7 +351,7 @@ function chestAt(lean) {
 
 function shoulderAt(lean, out) {
   chestAt(lean);
-  return out.copy(PERSON.bones.upperArmR.position).applyMatrix4(_mc);
+  return out.copy(/** @type {NonNullable<typeof PERSON>} */ (PERSON).bones.upperArmR.position).applyMatrix4(_mc);
 }
 
 // the hand's heading on the ground (world yaw, 0 = +z) as a unit vector

@@ -110,13 +110,13 @@ export function createRenderCounter(renderer) {
   let sceneRenders = 0;
   let renders = 0;
 
-  let origRender = null;
-  let origShadowRender = null;
+  let origRender = /** @type {typeof renderer.render | null} */ (null);
+  let origShadowRender = /** @type {typeof renderer.shadowMap.render | null} */ (null);
   let installed = false;
 
   const wrappedShadow = function (lights, scene, camera) {
     const before = info.render.calls;
-    origShadowRender.call(renderer.shadowMap, lights, scene, camera);
+    /** @type {typeof renderer.shadowMap.render} */ (origShadowRender).call(renderer.shadowMap, lights, scene, camera);
     const d = info.render.calls - before;
     shadowTotal += d;
     shadowInRender += d;
@@ -125,7 +125,7 @@ export function createRenderCounter(renderer) {
   const wrappedRender = function (scene, camera) {
     const before = info.render.calls;
     shadowInRender = 0;
-    const out = origRender.call(renderer, scene, camera);
+    const out = /** @type {typeof renderer.render} */ (origRender).call(renderer, scene, camera);
     const d = info.render.calls - before;
     renders++;
     if (scene === walkScene) {
@@ -155,9 +155,9 @@ export function createRenderCounter(renderer) {
       installed = false;
       // Put back only what is still ours: a later wrapper stays, and a
       // shadowMap rebuilt by a context restore keeps its own render.
-      if (renderer.render === wrappedRender) renderer.render = origRender;
+      if (renderer.render === wrappedRender) renderer.render = /** @type {typeof renderer.render} */ (origRender);
       if (renderer.shadowMap.render === wrappedShadow) {
-        renderer.shadowMap.render = origShadowRender;
+        renderer.shadowMap.render = /** @type {typeof renderer.shadowMap.render} */ (origShadowRender);
       }
       renderer.info.autoReset = true;
     },

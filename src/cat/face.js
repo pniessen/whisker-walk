@@ -273,7 +273,7 @@ export function noseGeometry({ muzzle, at, nose, mouth }) {
   // the mouth: ribbons a hair in front of the muzzle
   const M = S.mouth;
   const ribbon = (pts) => {
-    let prev = null;
+    let prev = /** @type {number[] | null} */ (null);
     pts.forEach(([x, y, w], i) => {
       const [nx, ny] = pts[Math.min(i + 1, pts.length - 1)], [px, py] = pts[Math.max(i - 1, 0)];
       const tx = nx - px, ty = ny - py, tl = Math.hypot(tx, ty) || 1, ox = (-ty / tl) * w, oy = (tx / tl) * w;
@@ -319,7 +319,7 @@ export const WHISKERS = Object.freeze({
 export function whiskerGeometry(reach) {
   const W = WHISKERS, pts = [];
   const curve = (a, b, bend) => {
-    let prev = null;
+    let prev = /** @type {number[] | null} */ (null);
     for (let i = 0; i <= W.seg; i++) {
       const t = i / W.seg, k = 4 * t * (1 - t);
       const p = [a[0] + (b[0] - a[0]) * t + bend[0] * k, a[1] + (b[1] - a[1]) * t + bend[1] * k, a[2] + (b[2] - a[2]) * t + bend[2] * k];

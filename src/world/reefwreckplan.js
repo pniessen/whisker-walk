@@ -9,7 +9,7 @@
 
 // This stage imports nothing from the base chunk (reefplan.js lives in the start-up download, and a file two chunks import is split out into a file of its own,
 // which costs start-up size): reef.js hands the ground's functions and its two region lists in through installWreckGround before anything is drawn.
-let G = null;
+let G = /** @type {{ reefBaseY: (x: number, z: number) => number, reefY: (x: number, z: number) => number }} */ (/** @type {unknown} */ (null));
 export const baseY = (x, z) => G.reefBaseY(x, z); // the dunes alone
 export const topY = (x, z) => G.reefY(x, z); // the dunes and the deck
 

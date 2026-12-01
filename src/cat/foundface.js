@@ -107,7 +107,7 @@ function addHeartGlasses(head, { k, x, y, starZ }) {
   bridge.translate(0, y - 0.006 * k, starZ + 0.003);
   frames.push(paint(bridge, (v, n) => lerpHex(HEART_RIM_DARK, HEART_RIM_LIGHT, 0.5 + 0.5 * n.y)));
   // the lenses are glossier, and seen from both sides (dropped, from behind)
-  for (const [list, part, extra] of [[frames, 'frames', { roughness: 0.6 }], [lenses, 'lenses', { roughness: 0.4, side: THREE.DoubleSide }]]) {
+  for (const [list, part, extra] of /** @type {[THREE.BufferGeometry[], string, object][]} */ ([[frames, 'frames', { roughness: 0.6 }], [lenses, 'lenses', { roughness: 0.4, side: THREE.DoubleSide }]])) {
     const mesh = new THREE.Mesh(mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g))), litMaterial(0xffffff, { vertexColors: true, ...extra }));
     mesh.userData.heartPart = part;
     head.add(mesh);
@@ -127,7 +127,7 @@ function addSkiGoggles(head, { k, x, y, starZ, skull }) {
   frames.push(paint(new THREE.BoxGeometry(0.03 * k, 0.012 * k, 0.012 * k).translate(0, y, starZ + 0.002), () => GOGGLE_FRAME));
   const strap = new THREE.TorusGeometry(1, 0.012 * k, 3, 14).rotateX(Math.PI / 2).scale(skull[0] * 1.04, 1, skull[2] * 1.04).translate(0, y, 0);
   frames.push(paint(strap, () => GOGGLE_STRAP));
-  for (const [list, side] of [[frames, THREE.FrontSide], [lenses, THREE.DoubleSide]]) {
+  for (const [list, side] of /** @type {[THREE.BufferGeometry[], THREE.Side][]} */ ([[frames, THREE.FrontSide], [lenses, THREE.DoubleSide]])) {
     head.add(new THREE.Mesh(mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g))), litMaterial(0xffffff, { vertexColors: true, roughness: 0.5, side })));
   }
 }

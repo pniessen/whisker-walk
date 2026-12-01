@@ -138,7 +138,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
         life.update = (...a) => { update(...a); if (guideOn) guide.update(a[0], a[1], a[2], a[3]); };
         life.dispose = () => { guide.dispose(); dispose(); };
         Object.assign(life, { guide });
-        if (ctx.jobActive) { const back = life.restoreErrand; life.restoreErrand = () => { guideOn = true; jobFlags.gardener.on = false; back?.(); }; jobFlags.restore = () => life.restoreErrand(); } // (the job's finish calls restore: the walk's own jobs are back once the hat is)
+        if (ctx.jobActive) { const back = life.restoreErrand; life.restoreErrand = () => { guideOn = true; jobFlags.gardener.on = false; back?.(); }; jobFlags.restore = () => /** @type {() => void} */ (life.restoreErrand)(); } // (the job's finish calls restore: the walk's own jobs are back once the hat is)
         return life;
       },
     };
