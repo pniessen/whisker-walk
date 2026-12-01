@@ -191,7 +191,7 @@ const slab = (w, h, d, hex) => tint(new THREE.BoxGeometry(w, h, d), hex);
 // beauty round (greenhouse): a ground-laid piece is its top face alone (two triangles; the sides of a 2 cm slab and its underside are never seen)
 const pad = (w, d, hex) => tint(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), hex);
 // a box that stands on the ground or sits on a bed loses its underside (two triangles each)
-const standing = (w, h, d, hex) => { const g = new THREE.BoxGeometry(w, h, d); const idx = Array.from(g.index.array); g.setIndex(idx.slice(0, 18).concat(idx.slice(24))); return tint(g, hex); };
+const standing = (w, h, d, hex) => { const g = new THREE.BoxGeometry(w, h, d); const idx = Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array); g.setIndex(idx.slice(0, 18).concat(idx.slice(24))); return tint(g, hex); };
 const seg = (col, x0, z0, x1, z1, w, h, hex, y = 0) => {
   const len = Math.hypot(x1 - x0, z1 - z0);
   col.add(y ? slab(len, h, w, hex) : standing(len, h, w, hex), (x0 + x1) / 2, y + h / 2, (z0 + z1) / 2, { yaw: -Math.atan2(z1 - z0, x1 - x0) });

@@ -325,7 +325,7 @@ export function mergeStaticProps(root) {
       // the largest top-level bbox delta across all five areas is under 1e-6m,
       // which is float noise from the matrix round trip, not a shrink. The
       // union is here so a future rotated prop cannot change that quietly.)
-      combined.boundingBox.union(expected);
+      /** @type {THREE.Box3} */ (combined.boundingBox).union(expected);
       combined.computeBoundingSphere();
 
       // The first source mesh donates its material, its layers and its render

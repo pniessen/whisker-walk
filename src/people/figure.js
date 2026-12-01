@@ -24,7 +24,7 @@ function mergeDetail(look, detail) {
   const parts = personParts(look, detail);
   const geo = mergeGeometries(parts.map((p) => p.geo), false);
   for (const p of parts) p.geo.dispose();
-  return { geo, tris: geo.index.count / 3 };
+  return { geo, tris: /** @type {THREE.BufferAttribute} */ (geo.index).count / 3 };
 }
 
 function buildPerson(look, material) {

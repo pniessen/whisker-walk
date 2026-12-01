@@ -205,7 +205,7 @@ export function hairShell(d, { top = 0, front, side, back, thick = 1.07, flare =
   // azimuth, so it lands on the hairline's front and fans out to the whole
   // hairline (on a bald head, across the eyes); and a crown held down to the
   // top line (a bald head, the hair under a hat) folds flat across the head.
-  const idx = geo.index.array;
+  const idx = /** @type {THREE.BufferAttribute} */ (geo.index).array;
   const keep = [];
   for (let i = 0; i < idx.length; i += 3) {
     const [a, b, c] = [idx[i], idx[i + 1], idx[i + 2]];

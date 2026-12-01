@@ -130,7 +130,7 @@ export function mergeHolidayFinds(a, b) {
 export function holidayPiecesOwned(holidays, wear = HOLIDAY_WEAR) {
   const out = new Set();
   for (const [key, mask] of Object.entries(sanitizeHolidays(holidays))) {
-    const { holiday } = parseHolidayKey(key);
+    const { holiday } = /** @type {{ holiday: string, year: number }} */ (parseHolidayKey(key));
     holidayPrizeIds(holiday, wear).forEach((id, bit) => { if (id && (mask & (1 << bit))) out.add(id); });
   }
   return [...out];

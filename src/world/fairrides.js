@@ -58,7 +58,7 @@ const TACK = Object.freeze([PAINT.red, PAINT.sky, PAINT.green, PAINT.purple, PAI
 // another part ('start', 'end' or 'both'); `x` sets the piece off to one side.
 function carve(P, keys, { around = 8, along = keys.length, level = false, tipStart = 0, tipEnd = 0, open = '', paint = 0xffffff, x = 0 } = /** @type {any} */ ({})) {
   const g = loft(keys, { around, along, level, tipStart, tipEnd });
-  const idx = g.getIndex().array;
+  const idx = /** @type {THREE.BufferAttribute} */ (g.getIndex()).array;
   const pos = g.getAttribute('position').array;
   const nor = g.getAttribute('normal').array;
   const P3 = [];

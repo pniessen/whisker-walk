@@ -48,7 +48,7 @@ function makeEgg(actorCtx, opts, k) {
   const at = opts.at ?? EGG;
   if (!items?.addHidden) return null; // a walk with no carry system (the den): no egg, the job goes on without one (the carry steps do their own)
   const reduced = !!actorCtx?.reducedMotion;
-  let base = null, t = 0;
+  let base = /** @type {number | null} */ (null), t = 0;
   const lying = () => items.list?.find((it) => it.id === EGG_ID && it.onGround) ?? null;
   const made = items.addHidden({ id: EGG_ID, kind: 'egg', x: at.x, z: at.z, label: itemLabel('egg'), mesh: items.list?.some((it) => it.id === EGG_ID) ? undefined : buildItemMesh('egg') });
   if (made?.mesh) items.placeAt(EGG_ID, at.x, at.z);
@@ -59,7 +59,7 @@ function makeEgg(actorCtx, opts, k) {
       if (!it) { base = null; return; }
       t += dt;
       base ??= it.mesh.position.y;
-      it.mesh.position.y = base + (reduced ? 0 : 0.03 * Math.sin(t * 2.2));
+      it.mesh.position.y = /** @type {number} */ (base) + (reduced ? 0 : 0.03 * Math.sin(t * 2.2));
       it.mesh.rotation.z = reduced ? 0 : 0.18 * Math.sin(t * 1.7);
     },
     dispose() { if (lying()) items.take(EGG_ID); },
