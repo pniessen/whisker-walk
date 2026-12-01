@@ -9,7 +9,7 @@ export const ST = {};
 
 export const TREEHOUSE_STAGE_MODULES = Object.freeze(['src/world/treehousestagebranches.js', 'src/world/treehousestagelift.js', 'src/world/treehousestagestory.js']);
 
-let loading = null;
+/** @type {Promise<typeof ST> | null} */ let loading = null;
 /** Loads the three stages together; the same promise every time. */
 export function loadTreehouseStages() {
   loading ??= Promise.all([import('./treehousestagebranches.js'), import('./treehousestagelift.js'), import('./treehousestagestory.js')]).then(() => ST).catch((e) => { loading = null; throw e; });

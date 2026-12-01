@@ -10,7 +10,7 @@ export const ST = {};
 
 export const CRYSTAL_STAGE_MODULES = Object.freeze(['src/world/crystalstagewingc.js', 'src/world/crystalstageplay.js', 'src/world/crystalstagedeep.js', 'src/world/crystalstagestory.js']);
 
-let loading = null;
+/** @type {Promise<typeof ST> | null} */ let loading = null;
 /** Loads the four stages together; the same promise every time. */
 export function loadCrystalStages() {
   loading ??= Promise.all([import('./crystalstagewingc.js'), import('./crystalstageplay.js'), import('./crystalstagedeep.js'), loadCrystalStoryStage()]).then(() => ST).catch((e) => { loading = null; throw e; });

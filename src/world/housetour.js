@@ -267,7 +267,7 @@ function onRail(crossing, x, z) {
 // on, as the runtime holds it, and the camera is left alone while a move runs.
 export function createHousePilot(tour) {
   const steps = tour.steps;
-  const result = { done: false, failed: null, caption: null };
+  const result = /** @type {{ done: boolean, failed: number | null, caption: string | null }} */ ({ done: false, failed: null, caption: null });
   const touch = { x: 0, z: 0, mag: 1 };
   const stick = { x: 0, z: 0 };
   let index = 0;
