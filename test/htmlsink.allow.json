@@ -68,12 +68,26 @@
    "file": "src/game/walk.js",
    "why": "HTML fragment or token from a local/imported builder or table (SVG shapes, emblem, hint/extra slot, class lists) whose own text is escaped or constant where it is built.",
    "items": {
-    "pauseCardHtml::(go && padHtml(go)) || resumeLabel(mode, touch)": 1,
     "endWalk::isRecord ? bestWalkConfetti(earned, { reduced }) : ''": 1
    }
   },
   {
    "file": "src/game/walk.js",
+   "why": "pauseCardFor (game/walkcards.js) builds the pause card from pauseCardHtml/padHtml; its own holes are scanned there.",
+   "items": {
+    "startWalk::sink=pauseCardFor(session, getIsTouch(), pauseSoundOf(settings))": 1,
+    "walkOn::sink=pauseCardFor(s, getIsTouch(), pauseSoundOf(settings), line)": 1
+   }
+  },
+  {
+   "file": "src/game/walkcards.js",
+   "why": "HTML fragment or token from a local/imported builder or table (SVG shapes, emblem, hint/extra slot, class lists) whose own text is escaped or constant where it is built.",
+   "items": {
+    "pauseCardHtml::(go && padHtml(go)) || resumeLabel(mode, touch)": 1
+   }
+  },
+  {
+   "file": "src/game/walkcards.js",
    "why": "Lookup in a constant icon/label table keyed by a catalog id or a closed enum; the value is a constant string.",
    "items": {
     "pauseCardHtml::CARD_TITLE[mode] ?? CARD_TITLE.ready": 1
