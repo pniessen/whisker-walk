@@ -28,7 +28,7 @@ const GULL_SCALE = 2; // about a metre long: it must read from across the beach
 const KID_RUN_SPEED = 2.8, KID_TROT = 2.4, KID_WAIT = 6, KID_WAVE_EVERY = 2.6;
 const TURN = 6, HOP_SECONDS = 0.55, FLY_SPEED = 4.2, FLY_RISE = 2.4, FLY_SECONDS = 3.2;
 // What the last hunt left behind: where the gull was when she caught it (null on a resumed walk: the flag lies at the first bolt-hole).
-const LAST = { gull: null };
+const LAST = { gull: /** @type {{ x: number, z: number } | null} */ (null) };
 
 // ---- the gull's body ----------------------------------------------------------------------------------------------------
 const WHITE = 0xf6f4ef, GREY = 0xa9b0b9, TIP = 0x22252a, YELLOW = 0xf2b522, RED = 0xd9322b, ORANGE = 0xf08a24, DARK = 0x1b1b1d;
@@ -60,13 +60,13 @@ function buildGullBody(withFlag) {
     { tris: boxTris(0.014, 0.014, 0.02), color: RED, at: [0, 0.012, -0.17] },
     ...[-1, 1].map((s) => ({ tris: boxTris(0.012, 0.012, 0.012), color: DARK, at: [s * 0.046, 0.055, -0.06] })),
   ]));
-  let flag = null;
+  let flag = /** @type {import('three').Object3D | null} */ (null);
   if (withFlag) {
     flag = buildItemMesh('flag'); // gripped by its foot in the beak, the red flag up over the head
-    flag.scale.setScalar(1.2);
-    flag.position.set(0, 0.03 + 0.17, -0.2);
+    /** @type {NonNullable<typeof flag>} */ (flag).scale.setScalar(1.2);
+    /** @type {NonNullable<typeof flag>} */ (flag).position.set(0, 0.03 + 0.17, -0.2);
     unlit(flag);
-    head.add(flag);
+    head.add(/** @type {NonNullable<typeof flag>} */ (flag));
   }
   root.add(head);
   const wings = [1, -1].map((s) => {
@@ -109,7 +109,7 @@ function makeGull(actorCtx, opts, k) {
   actorCtx?.scene?.add(group);
   const reduced = !!actorCtx?.reducedMotion;
   const pos = group.position;
-  let dest = null, speed = 1.5, yawGoal = null, perched = !!perch, hop = null, fly = null, hasFlag = !!flag;
+  let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 1.5, yawGoal = /** @type {number | null} */ (null), perched = !!perch, hop = /** @type {{ t: number, from: { x: number, y: number, z: number }, to: { x: number, z: number } } | null} */ (null), fly = /** @type {{ dx: number, dz: number, t: number, y0: number } | null} */ (null), hasFlag = !!flag;
   let t = 0, callT = 0, hopT = 0, moving = false, dead = false;
   foldWings(wings, 1);
   const face = (x, z) => { yawGoal = yawTo(pos.x, pos.z, x, z); if (reduced) { group.rotation.y = yawGoal; yawGoal = null; } };
@@ -127,7 +127,7 @@ function makeGull(actorCtx, opts, k) {
       const dx = pos.x - from.x, dz = pos.z - from.z, d = Math.hypot(dx, dz) || 1;
       fly = { dx: dx / d, dz: dz / d, t: 0, y0: pos.y };
       dest = null; perched = false; hop = null;
-      group.rotation.y = yawTo(0, 0, fly.dx, fly.dz);
+      group.rotation.y = yawTo(0, 0, /** @type {NonNullable<typeof fly>} */ (fly).dx, /** @type {NonNullable<typeof fly>} */ (fly).dz);
     },
     get hasFlag() { return hasFlag; },
     update(dt) {
@@ -302,12 +302,12 @@ function plantEnding(ctx) {
   kid.sit(); // kneels
   session.carry?.items?.take?.('seaside-flag'); // the one she carried is planted now
   const flag = buildItemMesh('flag');
-  flag.scale.setScalar(1.7);
+  /** @type {NonNullable<typeof flag>} */ (flag).scale.setScalar(1.7);
   unlit(flag);
   scene.add(flag);
   const top = { x: CASTLE.x - 0.05, y: 0.2 + 0.1 * 1.4 * 1.7, z: CASTLE.z }; // the mound's top, and the pole's half length above it
   const hand = { x: KID_KNEEL.x, y: 0.45, z: KID_KNEEL.z - 0.35 };
-  const put = (u) => flag.position.set(hand.x + (top.x - hand.x) * u, hand.y + (top.y - hand.y) * u + (reduced ? 0 : 0.18 * Math.sin(u * Math.PI)), hand.z + (top.z - hand.z) * u);
+  const put = (u) => /** @type {NonNullable<typeof flag>} */ (flag).position.set(hand.x + (top.x - hand.x) * u, hand.y + (top.y - hand.y) * u + (reduced ? 0 : 0.18 * Math.sin(u * Math.PI)), hand.z + (top.z - hand.z) * u);
   put(reduced ? 1 : 0);
   let t = 0, waved = false, rang = false;
   return {

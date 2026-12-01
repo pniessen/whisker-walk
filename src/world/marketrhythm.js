@@ -235,7 +235,7 @@ export function createRhythm(scene, area, ctx = {}) {
   const pos = new Float32Array(total * 3); const cell = new Float32Array(total); const size = new Float32Array(total);
   const flip = new Float32Array(total); const alpha = new Float32Array(total); const tint = new Float32Array(total * 3).fill(1);
   const geo = new THREE.BufferGeometry();
-  for (const [name, arr, n] of [['position', pos, 3], ['aCell', cell, 1], ['aSize', size, 1], ['aFlip', flip, 1], ['aAlpha', alpha, 1], ['aTint', tint, 3]]) geo.setAttribute(name, new THREE.BufferAttribute(arr, n));
+  for (const [name, arr, n] of /** @type {[string, Float32Array, number][]} */ ([['position', pos, 3], ['aCell', cell, 1], ['aSize', size, 1], ['aFlip', flip, 1], ['aAlpha', alpha, 1], ['aTint', tint, 3]])) geo.setAttribute(name, new THREE.BufferAttribute(arr, n));
   const made = withLocalUuids('market-rhythm', () => {
     const tex = makeSheet();
     const mat = new THREE.ShaderMaterial({ uniforms: { uAtlas: { value: tex }, uPx: { value: 270 }, uTone: { value: new THREE.Vector3(1, 1, 1) } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });
@@ -255,7 +255,7 @@ export function createRhythm(scene, area, ctx = {}) {
   for (let j = 0; j < N.pigeon; j++) { const v = 0.85 + 0.25 * hash01(j, 7, RSALT); tintOf(I.pigeon + j, v, v, v + 0.05); }
 
   // the keepers (marketlive.js leaves each one's handle on area.keepers[id].live): their left arm, which the sneak game never touches
-  const keep = ORDER.map((s) => ({ s, rec: null, bones: null, rest: new Float32Array(9), w: 0, on: false, waveT: -1, lastWave: -999, eat: 0, grabbed: false, gl: -1, head: null, headOn: false, headRest: [0, 0, 0], eyes: null, mouth: null, sm: 0, rel: 0, faceOn: false, psstT: -1 }));
+  const keep = ORDER.map((s) => ({ s, rec: /** @type {{ group: import('three').Object3D, row?: { st?: { bubble?: unknown, cooing?: number | null, shooT: number, treatOut?: unknown, facing: number } } } | null} */ (null), bones: /** @type {(import('three').Object3D | null)[] | null} */ (null), rest: new Float32Array(9), w: 0, on: false, waveT: -1, lastWave: -999, eat: 0, grabbed: false, gl: -1, head: /** @type {import('three').Object3D | null} */ (null), headOn: false, headRest: [0, 0, 0], eyes: /** @type {import('three').Object3D[] | null} */ (null), mouth: /** @type {import('three').Object3D | null} */ (null), sm: 0, rel: 0, faceOn: false, psstT: -1 }));
   const BONES = ['upperArmL', 'forearmL', 'handL'];
   function grab(k) {
     if (k.grabbed) return k.bones !== null;
@@ -356,8 +356,8 @@ export function createRhythm(scene, area, ctx = {}) {
       const wI = I.bun + i;
       alpha[wI] = 0;
       if (!have || night) { if (k.on) freeArm(k); continue; }
-      const p = k.rec.group.position;
-      const yaw = k.rec.group.rotation.y;
+      const kr = /** @type {NonNullable<typeof k.rec>} */ (k.rec); const p = kr.group.position;
+      const yaw = kr.group.rotation.y;
       const fxs = Math.sin(yaw); const fzs = Math.cos(yaw);
       // her walking by: waves, once a while, to someone at her counter's side, never while she runs or the stall is cooing at her
           let wave = 0;
@@ -379,12 +379,12 @@ export function createRhythm(scene, area, ctx = {}) {
           const wv = Math.sin(t * 7);
           setBone(k, 0, LEFT.up[0], LEFT.up[1], LEFT.up[2], k.w);
           setBone(k, 1, 0, 0, -(PI + LEFT.up[2] + 0.5 * wv), k.w); // pass 12: a wider wave, and two little arcs beside the hand that swing with it
-          const hb = k.bones[2] ?? k.bones[1];
+          const hb = /** @type {NonNullable<typeof k.bones>} */ (k.bones)[2] ?? /** @type {NonNullable<typeof k.bones>} */ (k.bones)[1];
           if (typeof hb?.getWorldPosition === 'function') { hb.getWorldPosition(HAND); put(wI, HAND.x, HAND.y - 0.5, HAND.z, 0.6, CELLS.waveArc, 0.9 * k.w * ss(0.2, 0.6, k.w), wv > 0 ? 1 : 0); }
         } else {
           setBone(k, 0, LEFT.eat[0], LEFT.eat[1], LEFT.eat[2], k.w);
           setBone(k, 1, LEFT.eatFore[0], LEFT.eatFore[1], LEFT.eatFore[2], k.w);
-          put(wI, p.x + fxs * 0.24, (k.rec.group.position.y) + 1.34, p.z + fzs * 0.26, 0.42, CELLS.bun, k.w); // pass 12: the bun 0.42 m, so it reads
+          put(wI, p.x + fxs * 0.24, (kr.group.position.y) + 1.34, p.z + fzs * 0.26, 0.42, CELLS.bun, k.w); // pass 12: the bun 0.42 m, so it reads
         }
       }
     }
@@ -399,7 +399,7 @@ export function createRhythm(scene, area, ctx = {}) {
       if (vis < 0.05) { alpha[k] = 0; continue; }
       const near = cat ? Math.hypot(cat.x - x, cat.z - z) : 99;
       if (c.t < 0 && cat && near < KID.near && speed < WAVE.speed && t - c.last > KID.gap && !reduced) { c.t = 0; c.last = t; }
-      let cl = CELLS.kid; let sz = 1.12;
+      let cl = /** @type {number} */ (CELLS.kid); let sz = 1.12;
       if (c.t >= 0) {
         c.t += dt;
         if (c.t > KID.secs) c.t = -1;
@@ -490,7 +490,7 @@ export function createRhythm(scene, area, ctx = {}) {
         p.tx = p.hx + (dx / l) * PGN.away + (hash01(j, 11, RSALT) - 0.5) * 0.8; p.tz = p.hz + (dz / l) * PGN.away;
         p.mode = 1; p.calm = 0; // walks aside
       }
-      let cl = CELLS.pigeon; let bob = 0;
+      let cl = /** @type {number} */ (CELLS.pigeon); let bob = 0;
       if (p.mode === 1 || p.mode === 2) {
         const gx = p.mode === 1 ? p.tx : p.hx; const gz = p.mode === 1 ? p.tz : p.hz;
         const dx = gx - p.x; const dz = gz - p.z; const l = Math.hypot(dx, dz);
@@ -582,7 +582,7 @@ export function createRhythm(scene, area, ctx = {}) {
     for (let g = 0; g < NS; g++) {
       const G = keep[g]; const st = G.rec?.row?.st;
       if (!st || !st.treatOut || !(st.facing > 0.6) || st.cooing != null || st.shooT > 0) continue;
-      const gp = G.rec.group.position;
+      const gp = /** @type {NonNullable<typeof G.rec>} */ (G.rec).group.position;
       if (Math.hypot(cat.x - gp.x, cat.z - gp.z) > PSST.near) continue;
       let best = -1; let bd = PSST.nb;
       for (let i = 0; i < NS; i++) {
@@ -594,7 +594,7 @@ export function createRhythm(scene, area, ctx = {}) {
       if (best < 0) continue;
       const N = keep[best];
       N.waveT = 0; N.lastWave = t; N.psstT = 0; psstAt = t; psst.n++;
-      sound?.voice?.('psst', Math.hypot(cat.x - N.rec.group.position.x, cat.z - N.rec.group.position.z));
+      sound?.voice?.('psst', Math.hypot(cat.x - /** @type {NonNullable<typeof N.rec>} */ (N.rec).group.position.x, cat.z - /** @type {NonNullable<typeof N.rec>} */ (N.rec).group.position.z));
       return;
     }
   }

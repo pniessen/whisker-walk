@@ -25,14 +25,14 @@ import { FLAT_GROUND, LEVEL_TOL } from './ground.js';
 // `climbBudget({}) === BASE_CLIMB_BUDGET` stays true by identity.
 const NO_CLIMB_KINDS = Object.freeze({});
 
-export const BASE_CLIMB_BUDGET = Object.freeze({
+export const BASE_CLIMB_BUDGET = Object.freeze(/** @type {{ climb: number, reachHigh: number, reachLow: number, climbKinds: Readonly<Record<string, number>> }} */ ({
   climb: 1.6,     // max height gained in one hop
   reachHigh: 2.6, // horizontal reach to a perch above y 1 (collider-center perches)
   reachLow: 1.2,  // horizontal reach to a perch at or below y 1 (edge perches)
   // Per-prop-kind climb ceilings (v18 CF-9b). Empty at the baseline: with no
   // ability held, every prop in the game is climbed by the same 1.6 rule.
   climbKinds: NO_CLIMB_KINDS,
-});
+}));
 
 // Spring Paws — "pounce jump is markedly higher; climb budget in canReach
 // rises 1.6 → 2.2" (spec §Traversal, verbatim). This is the one number the

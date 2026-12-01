@@ -9,9 +9,9 @@
 import { RACKS, REST } from './reefrideplan.js';
 import { RIDES } from './reefride.js';
 
-let THREE = null;
-let mergeGeometries = null;
-let _c = null;
+let THREE = /** @type {typeof import('three')} */ (/** @type {unknown} */ (null)); // set by useKit before any part is built
+let mergeGeometries = /** @type {typeof import('three/examples/jsm/utils/BufferGeometryUtils.js').mergeGeometries} */ (/** @type {unknown} */ (null));
+let _c = /** @type {import('three').Color} */ (/** @type {unknown} */ (null));
 export function useKit(kit) {
   THREE = kit.THREE;
   mergeGeometries = kit.mergeGeometries;

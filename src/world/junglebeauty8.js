@@ -30,7 +30,7 @@ export function inCamZone(x, z, V) {
 }
 
 /** The reactions. opts { rung, motion (false under reduced motion), voice { call(k), croak(k), chime(k, v) } (optional), ground(x, z), targets [{ x, z, y }] (flowers, mushrooms), sloth (the creature's state or null) }. */
-export function createReactions({ rung = 'high', motion = true, voice = /** @type {{ call: (k: number) => void, croak: (k: number) => void, chime: (k: number, v: number) => void } | null} */ (null), ground = /** @type {any} */ (() => 0), targets = [], sloth = /** @type {{ hear?: number } | null} */ (null) }) {
+export function createReactions({ rung = 'high', motion = true, voice = /** @type {{ call: (k: number) => void, croak: (k: number) => void, chime: (k: number, v: number) => void } | null} */ (null), ground = /** @type {any} */ (() => 0), targets = /** @type {{ x: number, z: number, y: number }[]} */ ([]), sloth = /** @type {{ hear?: number } | null} */ (null) }) {
   const N = RX.pool[rung]; const K = RX.scale[rung];
   const ps = Array.from({ length: N }, () => ({ t0: -1, life: 0, fade: 0.5, mode: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ay: 0, floor: -99, a0: 0, spin: 0, r0: 0, r1: 0, y0: 0, y1: 0, dur: 1, bob: 0, g: 0.6, fl: 0, fw: 10, ph: 0, size: 0.6, rgb: BIRD[0] }));
   let head = 0; let seq = 1;

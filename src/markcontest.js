@@ -45,7 +45,7 @@ export function contestToast(name, kind) {
 // NEVER ON TOP OF THE CHASE TOAST (ruling R26). While isChasing() is true the
 // toast is held, and shown once the chase has settled. Still one per walk.
 export function createMarkContest({
-  areaId, progression, playerMarks, patrolPos, isChasing = () => false, toast, picks = [],
+  areaId, progression, playerMarks, patrolPos, isChasing = () => false, toast, picks = /** @type {string[]} */ ([]),
 }) {
   const rival = rivalFor(areaId, picks);
   if (!rival) return { tick() {} };

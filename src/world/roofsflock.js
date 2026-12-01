@@ -223,7 +223,7 @@ function peckable(x, z, block, ground, traversal) {
 
 function peckSpot(blockId, [cx, cz], ground, traversal) {
   const b = BLOCK[blockId];
-  let best = null;
+  let best = /** @type {{ x: number, z: number } | null} */ (null);
   let bestH = Infinity;
   for (let x = b.x0 + 0.5; x < b.x1; x += 1) {
     for (let z = b.z0 + 0.5; z < b.z1; z += 1) {
@@ -507,7 +507,7 @@ function keepsOff(from, to, cat, shape) {
 // ... and on the way, never within FLIGHT.clearCat of her (the follower's
 // flights too: chooseFollow). With `vel` (her velocity, m/s) she is taken to
 // walk on at it while the bird flies: at s she is at cat + vel x s x time.
-function passesOff(from, to, cat, shape, vel = null) {
+function passesOff(from, to, cat, shape, vel = /** @type {{ x: number, y: number, z: number } | null} */ (null)) {
   const plan = flightPlan(from, to, shape, planTmp);
   for (let i = 0; i <= CAT_SAMPLES; i++) {
     const s = CAT_S0 + ((CAT_S1 - CAT_S0) * i) / CAT_SAMPLES;
@@ -524,7 +524,7 @@ function isTaken(p, taken) {
   for (const a of p.aliases) if (taken.has(a)) return true;
   return false;
 }
-const NO_LINKS = Object.freeze([]);
+const NO_LINKS = /** @type {{ to: string, kind: string, shape: unknown }[]} */ (/** @type {unknown} */ (Object.freeze([])));
 
 // Where a flushed bird flies: { to, kind, shape } (`to` a perch id; `shape`
 // for flightPlan), or null for a flutter where it is. `bird` is
@@ -548,7 +548,7 @@ export function chooseFlight(graph, index, bird, cat, taken) {
     for (let k = bird.guideStep; k < GUIDE.route.length; k++) {
       const stop = index.get(GUIDE.route[k]);
       if (!stop || !lands.has(stop.id) || isTaken(stop, taken)) continue;
-      let link = null;
+      let link = /** @type {{ to: string, kind: string, shape: unknown } | null} */ (null);
       for (const l of links) if (l.to === stop.id) { link = l; break; }
       if (!link || !keepsOff(from, stop, cat, link.shape)) continue;
       return { to: stop.id, kind: link.kind, shape: link.shape, guideStep: k + 1 < GUIDE.route.length ? k + 1 : -1 };
@@ -556,7 +556,7 @@ export function chooseFlight(graph, index, bird, cat, taken) {
   }
 
   const here = graph.homeDist.get(from.id);
-  let best = null;
+  let best = /** @type {{ to: string, kind: string, shape: unknown } | null} */ (null);
   let bestScore = -Infinity;
   for (const l of links) {
     const to = index.get(l.to);
@@ -605,7 +605,7 @@ export function chooseFollow(graph, index, bird, cat, taken, vel = /** @type {{ 
   if (here <= FOLLOW.far) return null;
   const K = BIRD_KINDS[bird.kind];
   const lands = graph.landable[bird.kind];
-  let best = null;
+  let best = /** @type {{ to: string, kind: string, shape: unknown } | null} */ (null);
   let bestScore = -Infinity;
   for (const l of graph.links.get(from.id) || NO_LINKS) {
     const to = index.get(l.to);

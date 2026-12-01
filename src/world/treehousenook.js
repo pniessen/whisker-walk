@@ -73,7 +73,7 @@ export const STAR = Object.freeze({ every: 170, last: 9, fall: 4 }); // a night'
 export const LADY = Object.freeze({ every: 150, last: 70 });
 export const MOUSE = Object.freeze({ every: 60, last: 14 });
 const TAILM = [0.1, 0.24, 0.55, 0.95, 1.4];
-const BAKERY = P.deckOf('bakery'); const CROWN = P.deckOf('crown');
+const BAKERY = /** @type {NonNullable<ReturnType<typeof P.deckOf>> & { hut: NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']> }} */ (P.deckOf('bakery')); const CROWN = /** @type {NonNullable<ReturnType<typeof P.deckOf>> & { hut: NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']> }} */ (P.deckOf('crown'));
 export const NAP = Object.freeze({ x: BAKERY.x - BAKERY.w / 2 + 0.9, y: BAKERY.y, z: BAKERY.z + BAKERY.d / 2 - 0.9 }); // the deck's south-west corner, clear of the stairs and the baker
 export const CHIME = Object.freeze({ x: CROWN.hut.x + 1.0, y: CROWN.y + 2.3, z: CROWN.hut.z + CROWN.hut.r - 0.05 }); // hangs from a peg on the Crown hut's face, beside the door
 export const WOOD = Object.freeze({ x: -0.7, y: P.LEVELS[2] + 0.6, z: P.OAK.z + P.OAK.r + 0.1 }); // pass 5's woodpecker (treehouseliving.js): the chips fly from here
@@ -183,7 +183,7 @@ export function createNook(h) {
       pS(L.iDew + i, live.x + 0.25 * (i % 2 ? 1 : -1), live.y + 0.03, live.z, 0.9, 0.97, 1, w * tw * 0.9); }
   }
   // ---- the shooting star (pass 16: a bigger head with two glows, a longer tail, a slower fall, a flash and a wider burst, a three-note shimmer) ----
-  let starRang = -1; let starNote = 0; let anchor = null;
+  let starRang = -1; let starNote = 0; let anchor = /** @type {{ x: number, y: number, z: number } | null} */ (null);
   function star(t, f, cat, gate) {
     const off = () => { hideS(L.iStar, L.nStar); hideS(L.iWish, L.nWish); hideM(L.iHead); for (let i = 0; i < L.nTailM; i++) hideM(L.iTailM + i); for (let i = 0; i < 3; i++) hideM(L.iWishM + i); hideG(L.iStarG); hideG(L.iStarG2); out.star = 0; };
     if (still) return off();
@@ -212,7 +212,7 @@ export function createNook(h) {
     for (let i = 0; i < 3; i++) { const q = fr(ph * 4 + i * 0.37); pS(L.iChip + i, WOOD.x + (i % 2 ? 0.12 : -0.14) * (0.4 + q), WOOD.y + 0.08 - 0.4 * q, WOOD.z + 0.16 + 0.1 * q, 0.95, 0.82, 0.55, day * 0.9 * (1 - q)); } // pale chips flicked out, falling
   }
   // ---- an acorn drops ----
-  let acornK = -1; let acornAt = null; let tokked = -1;
+  let acornK = -1; let acornAt = /** @type {{ x: number, y: number, z: number } | null} */ (null); let tokked = -1;
   function acorn(t, f, cat, gate) {
     const i0 = L.iAcorn; const off = () => { hideM(i0); hideS(L.iPuff, 3); out.acorn = 0; acornAt = null; };
     if (still) return off();
@@ -225,7 +225,7 @@ export function createNook(h) {
     const b = a - fall; for (let i = 0; i < 3; i++) { const q = b >= 0 && b < 1 ? b : -1; if (q < 0) hideS(L.iPuff + i, 1); else pS(L.iPuff + i, A.x + (i - 1) * 0.3 * q, A.y + 0.15 + 0.4 * q, A.z + 0.1 * (i - 1) * q, 0.9, 0.82, 0.62, (1 - q) * 0.8); } // a puff of dust where it lands
   }
   // ---- a blue bird hops along the second bridge's rail ----
-  let birdFled = -1; let fleeAt = 0; let chirpAt = -99; let drop = null;
+  let birdFled = -1; let fleeAt = 0; let chirpAt = -99; let drop = /** @type {{ t0: number, x: number, y: number, z: number } | null} */ (null);
   function bluebird(t, f, cat, gate) {
     const i0 = L.iBird; const off = () => { hideM(i0); hideM(i0 + 1); hideS(L.iBirdS, 2); out.bird = 0; };
     if (still) return off();

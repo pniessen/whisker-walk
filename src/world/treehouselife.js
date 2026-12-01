@@ -43,7 +43,7 @@ const paint = (geo, hex) => {
 };
 const ball = (r, x, y, z, sx, sy, sz, hex, seg = 8) => paint(new THREE.SphereGeometry(r, seg, seg - 2).scale(sx, sy, sz).translate(x, y, z), hex);
 
-let _dot = null;
+let _dot = /** @type {THREE.DataTexture | null} */ (null);
 function dotTexture() {
   if (_dot) return _dot;
   const n = 32;
@@ -107,14 +107,14 @@ function makeBubble() {
   sprite.name = 'treehouse:nutmeg:bubble';
   sprite.scale.set(0.75, 0.75, 1);
   sprite.visible = false;
-  let shown = null;
+  let shown = /** @type {string | null} */ (null);
   return {
     sprite,
     get icon() { return shown; },
     show(name) {
       shown = name;
       if (!ok) return;
-      const c = cv.getContext('2d');
+      const c = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
       c.clearRect(0, 0, 128, 128);
       c.fillStyle = 'rgba(255,255,255,.96)';
       c.beginPath(); c.arc(64, 60, 52, 0, Math.PI * 2); c.fill();
@@ -122,7 +122,7 @@ function makeBubble() {
       c.font = '64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000';
       c.fillText(S.BUBBLE_ICON[name] ?? S.BUBBLE_ICON.heart, 64, 64);
-      tex.needsUpdate = true;
+      /** @type {THREE.CanvasTexture} */ (tex).needsUpdate = true;
     },
     dispose() { tex?.dispose(); mat.dispose(); },
   };
@@ -157,13 +157,13 @@ export function createNutmeg(ctx) {
 
   let clock = 0;
   let disposed = false;
-  let target = null; // what the action button would do now
-  let carrying = null; // the letter in her mouth: 0 or null (NEVER saved)
+  let target = /** @type {{ kind: string, letter?: number, line: string } | null} */ (null); // what the action button would do now
+  let carrying = /** @type {number | null} */ (null); // the letter in her mouth: 0 or null (NEVER saved)
   let meowed = false;
   let ringT = -100;
   let bubbleT = -100;
   let wobble = -100;
-  let goalCur = null;
+  let goalCur = /** @type {ReturnType<typeof goalPoint> | null} */ (null);
   let goalAt = -100;
   const told = new Set();
   const nutmeg = { x: S.NUTMEG.start.x, z: S.NUTMEG.start.z, yaw: Math.PI, moving: false };
@@ -263,7 +263,7 @@ export function createNutmeg(ctx) {
   const _on = new THREE.Color();
   function placeWindows(dt) {
     let top = 0;
-    let at = null;
+    let at = /** @type {(typeof HOUSES)[number] | null} */ (null);
     for (let i = 0; i < halos.length; i++) {
       const want = M.delivered(progression?.state?.treehouse, i) ? 1 : 0;
       lit[i] = reducedMotion ? want : lit[i] + Math.sign(want - lit[i]) * Math.min(Math.abs(want - lit[i]), dt / WINDOW_LOOK.rise);
@@ -342,7 +342,7 @@ export function createNutmeg(ctx) {
           say('treehouse-nutmeg-met', phrase('treehouse.nutmeg.met'));
         }
       } else if (t.kind === 'pick') {
-        carrying = t.letter;
+        carrying = /** @type {number} */ (t.letter);
         audio?.chime?.();
         say('treehouse-letter-got' + (t.letter || ''), t.letter === 0 ? phrase('treehouse.letter.got') : t.letter === 1 ? phrase('treehouse.basket.got') : phrase('treehouse.bag.got'));
         showBubble('house');
@@ -354,7 +354,7 @@ export function createNutmeg(ctx) {
         if (effect) {
           ctx.send?.(M.wire({ kind: 'deliver', letter: id }));
           audio?.chime?.();
-          say(['treehouse-bakery-delivered', 'treehouse-bookshop-delivered', 'treehouse-belltower-delivered'][id], id === 0 ? phrase('treehouse.bakery.delivered') : id === 1 ? phrase('treehouse.bookshop.delivered') : phrase('treehouse.belltower.delivered'));
+          say(['treehouse-bakery-delivered', 'treehouse-bookshop-delivered', 'treehouse-belltower-delivered'][/** @type {number} */ (id)], id === 0 ? phrase('treehouse.bakery.delivered') : id === 1 ? phrase('treehouse.bookshop.delivered') : phrase('treehouse.belltower.delivered'));
           showBubble('heart');
         }
       }
@@ -370,7 +370,7 @@ export function createNutmeg(ctx) {
       wobble = clock;
       return effect;
     },
-    update(dt, t, catPos = null, camera = null, session = null) {
+    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = null) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;

@@ -115,7 +115,7 @@ export function createGreenhouseLife(ctx) {
   // G3: finding, the catnip purr, the shelter
   const { log = null, progression = null, weather = null } = ctx;
   const found = new Set(); // this walk's
-  const spot = { x: 0, y: 0, z: 0, still: 0, rest: null };
+  const spot = { x: 0, y: 0, z: 0, still: 0, rest: /** @type {{ kind?: string } | null} */ (null) };
   const restAt = { x: 0, y: 0, z: 0, set: false };
   let restWas = false;
   let sheltered = false;
@@ -197,11 +197,11 @@ export function createGreenhouseLife(ctx) {
   });
   scene.add(dropMesh);
   let sprayAt = -1;
-  let sprayPot = null;
+  let sprayPot = /** @type {(typeof pots)[number] | null} */ (null);
   let canOffered = false;
   let arrivedSaid = false;
   let allWatered = false;
-  let target = null; // what the action button would do now: { kind, pot? }
+  let target = /** @type {{ kind: string, line: string, pot?: (typeof pots)[number] } | null} */ (null); // what the action button would do now: { kind, pot? }
 
   // a job done: pays AWARDS.greenhousejob once a walk (the walk's own once-a-walk rule: a resumed walk keeps it), counts its journal page when paid, and its line is the toast
   function jobDone(job, page, key, label) {
@@ -265,11 +265,11 @@ export function createGreenhouseLife(ctx) {
         held = true;
         say('greenhouse-can-hint', phrase('greenhouse.can.hint')); // once a walk: what the little cloud means
       } else if (t.kind === 'water') {
-        t.pot.watered = true;
-        t.pot.perkAt = clock;
+        /** @type {NonNullable<typeof t.pot>} */ (t.pot).watered = true;
+        /** @type {NonNullable<typeof t.pot>} */ (t.pot).perkAt = clock;
         sprayAt = clock;
-        sprayPot = t.pot;
-        t.pot.cloud.visible = false;
+        sprayPot = /** @type {NonNullable<typeof t.pot>} */ (t.pot);
+        /** @type {NonNullable<typeof t.pot>} */ (t.pot).cloud.visible = false;
         if (wateredCount() >= THIRSTY) {
           allWatered = true;
           held = false;
@@ -280,7 +280,7 @@ export function createGreenhouseLife(ctx) {
       }
       return t.kind;
     },
-    update(dt, t, catPos = null, camera = null, session = null) {
+    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = /** @type {THREE.Camera | null} */ (null), session = /** @type {import('../types/walkdeps.js').LiveSession & { rest?: { kind?: string } | null } | null} */ (null)) {
       void camera;
       if (disposed) return;
       clock += dt > 0 ? dt : 0;
@@ -337,7 +337,7 @@ export function createGreenhouseLife(ctx) {
           restAt.x = catPos.x; restAt.y = catPos.y; restAt.z = catPos.z; restAt.set = true;
           spot.still = 0;
         } else spot.still += dt > 0 ? dt : 0;
-        if (resting && !restWas && session.rest.kind === 'eat' && P.CATNIP_BEDS.some((bd) => dist(catPos, bd) < 1.4)) say('greenhouse-catnip-purr', phrase('greenhouse.catnip.purr'));
+        if (resting && !restWas && /** @type {NonNullable<typeof session.rest>} */ (session.rest).kind === 'eat' && P.CATNIP_BEDS.some((bd) => dist(catPos, bd) < 1.4)) say('greenhouse-catnip-purr', phrase('greenhouse.catnip.purr'));
         restWas = resting;
         spot.x = catPos.x; spot.y = catPos.y; spot.z = catPos.z;
         spot.rest = session?.rest ?? null;

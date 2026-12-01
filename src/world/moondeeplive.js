@@ -162,7 +162,7 @@ export function createDeepLive(ctx) {
     get hiddenOutside() { return !!hidden; },
     get state() { return { clock, bloom: bloomK, finale: finaleT0 === null ? null : clock - finaleT0, mouthIn: mIn, inside: deepNow, zone: zones.near('D'), shimmer: ctx.sky?.shimmer ?? 0 }; },
     get flowers() { return flowers; },
-    update(dt, t, catPos = /** @type {{ x: number, z: number } | null} */ (null)) {
+    update(dt, t, catPos = /** @type {{ x: number, z: number } | null} */ (null), ..._rest) {
       if (disposed) return;
       clock += dt > 0 ? dt : 0;
       for (let i = timers.length - 1; i >= 0; i--) if (clock >= timers[i].at) { const f = timers.splice(i, 1)[0].fn; f(); }

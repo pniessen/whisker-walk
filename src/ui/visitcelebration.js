@@ -128,14 +128,14 @@ function safe(fn, ...args) {
   try { fn(...args); } catch (err) { console.warn('visit celebration callback failed', err); note('ui', err); }
 }
 
-export function createVisitCelebration(mount, {
+export function createVisitCelebration(/** @type {HTMLElement} */ mount, {
   onOpen = () => {}, onWear = () => {}, onClose = () => {},
   setTimer = setTimeout, clearTimer = clearTimeout, rng = Math.random,
 } = /** @type {any} */ ({})) {
-  let root = null;
-  let card = null;
-  let current = null;
-  let timers = [];
+  let root = /** @type {HTMLElement | null} */ (null);
+  let card = /** @type {HTMLElement | null} */ (null);
+  let current = /** @type {{ milestone: { style: string, visit: number, prize: { id: string } }, petName: string | undefined, thumb: string | undefined, anchor: unknown, opened: boolean, locked: boolean, hold: number | null } | null} */ (null);
+  let timers = /** @type {unknown[]} */ ([]);
   // Put away (setAway) while a sheet, the wardrobe or the builder covers
   // home: hidden, its timers stopped, and back as it was when home returns.
   let away = false;
@@ -143,7 +143,7 @@ export function createVisitCelebration(mount, {
   // home page scrolls: re-measure on every scroll (capture, so a scrolling
   // panel counts as well as the window) and on resize, or the bubble and the
   // present are left behind while the cat moves.
-  let follow = null;
+  let follow = /** @type {{ view: Window, fn: () => void } | null} */ (null);
 
   function stopFollowing() {
     if (!follow) return;
@@ -195,8 +195,8 @@ export function createVisitCelebration(mount, {
   }
 
   function setCard(stage) {
-    const thumb = current.milestone.style === 'C' ? undefined : current.thumb;
-    card.innerHTML = celebrationHtml(current.milestone, { petName: current.petName, stage, thumb });
+    const thumb = /** @type {NonNullable<typeof current>} */ (current).milestone.style === 'C' ? undefined : /** @type {NonNullable<typeof current>} */ (current).thumb;
+    /** @type {NonNullable<typeof card>} */ (card).innerHTML = celebrationHtml(/** @type {NonNullable<typeof current>} */ (current).milestone, { petName: /** @type {NonNullable<typeof current>} */ (current).petName, stage, thumb });
   }
 
   // Style C hangs next to the cat. anchor is an Element or a () => DOMRect.
@@ -204,7 +204,7 @@ export function createVisitCelebration(mount, {
     const view = mount.ownerDocument?.defaultView;
     const vw = view?.innerWidth || 375;
     const vh = view?.innerHeight || 812;
-    let rect = null;
+    let rect = /** @type {{ width: number, left: number, top: number, height: number, bottom: number } | null | undefined} */ (null);
     try {
       rect = typeof anchor === 'function' ? anchor() : anchor?.getBoundingClientRect?.();
     } catch { rect = null; }
@@ -224,9 +224,9 @@ export function createVisitCelebration(mount, {
     height = Math.max(1, top >= 0 ? Math.min(height, vh - top) : height);
     const bubbleW = Math.min(width, Math.max(180, Math.floor(width * 0.58)));
     const giftX = Math.max(0, Math.round(width - 12 - GIFT_SIZE));
-    card.classList.add('anchored');
-    if (card.style) {
-      card.style.cssText = `left:${Math.round(left)}px;top:${Math.round(top)}px;width:${Math.round(width)}px;height:${Math.round(height)}px;--vc-bubble-w:${bubbleW}px;--vc-gift-x:${giftX}px`;
+    /** @type {NonNullable<typeof card>} */ (card).classList.add('anchored');
+    if (/** @type {NonNullable<typeof card>} */ (card).style) {
+      /** @type {NonNullable<typeof card>} */ (card).style.cssText = `left:${Math.round(left)}px;top:${Math.round(top)}px;width:${Math.round(width)}px;height:${Math.round(height)}px;--vc-bubble-w:${bubbleW}px;--vc-gift-x:${giftX}px`;
     }
   }
 
@@ -331,14 +331,14 @@ export function createVisitCelebration(mount, {
       if (!root) return;
       if (away) {
         clearTimers();
-        current.locked = false;
+        /** @type {NonNullable<typeof current>} */ (current).locked = false;
         root.classList.remove('fade');
         root.classList.add('away');
         return;
       }
       root.classList.remove('away');
-      if (current.hold !== null) fadeThenClose(current.hold);
-      if (current.milestone.style === 'C') place(current.anchor);
+      if (/** @type {NonNullable<typeof current>} */ (current).hold !== null) fadeThenClose(/** @type {NonNullable<typeof current>} */ (current).hold);
+      if (/** @type {NonNullable<typeof current>} */ (current).milestone.style === 'C') place(/** @type {NonNullable<typeof current>} */ (current).anchor);
     },
   };
 }

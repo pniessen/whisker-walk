@@ -26,7 +26,7 @@ const PANEL = Object.freeze(['#3fb58f', '#2fb8c8', '#f0a43a', '#f3d36b', '#e0607
 export function createBoardFace(mesh) {
   const cv = canvasOf(512, 272);
   if (!cv || !mesh) return { setMarks() {}, setAlbum() {}, dispose() {}, get texture() { return null; } };
-  const g = cv.getContext('2d');
+  const g = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   mesh.material = mesh.material.clone();
@@ -35,7 +35,7 @@ export function createBoardFace(mesh) {
   mesh.material.needsUpdate = true;
   let lastMarks = [false, false, false, false, false, false];
   // (milestone 9) Pip's album: twelve small postcards along the board's foot (earned ones in colour, the rest dim) and today's errand in the header bar
-  let album = null; // { count, job: emoji | null, jobDone, cards: [[emoji, colour] x 12] }
+  let album = /** @type {{ count: number, job: string | null, jobDone: boolean, cards: string[][] } | null} */ (null); // { count, job: emoji | null, jobDone, cards: [[emoji, colour] x 12] }
   function drawAlbum() {
     if (!album) return;
     if (album.job) { // today's errand in the header bar: a pill with its picture (a tick beside it once it is done)
@@ -136,7 +136,7 @@ export function createBubble() {
     sprite,
     show(emoji) {
       if (cv) {
-        const g = cv.getContext('2d');
+        const g = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
         g.clearRect(0, 0, 128, 128);
         g.fillStyle = 'rgba(255,255,255,.96)';
         g.beginPath(); g.arc(64, 60, 52, 0, Math.PI * 2); g.fill();
@@ -146,7 +146,7 @@ export function createBubble() {
         g.textBaseline = 'middle';
         g.fillStyle = '#000';
         g.fillText(emoji, 64, 64);
-        tex.needsUpdate = true;
+        /** @type {THREE.CanvasTexture} */ (tex).needsUpdate = true;
       }
     },
     dispose() { tex?.dispose(); mat.dispose(); },

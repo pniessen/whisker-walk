@@ -38,12 +38,12 @@ function ensureCasters(session) {
 }
 
 export function createSplitSys({ renderer }) {
-  let sun = null; let sunScene = null;
-  let base = null; // the sun's one-view numbers, read once per walk: { radius, normalBias, pcf, direction, basis }
+  let sun = /** @type {THREE.DirectionalLight | null} */ (null); let sunScene = /** @type {THREE.Object3D | null} */ (null);
+  let base = /** @type {{ radius: number, normalBias: number, pcf: number, direction: THREE.Vector3, basis: ReturnType<typeof lightBasis> } | null} */ (null); // the sun's one-view numbers, read once per walk: { radius, normalBias, pcf, direction, basis }
   let fitted = false; // the map is refitted this frame (restore it at the end)
   let wasAuto = true;
   let views = 0;
-  let cam0 = null; let sess = null;
+  let cam0 = /** @type {THREE.Camera | null} */ (null); let sess = /** @type {{ grass?: { view?: (i: number, cam: unknown) => void }, clouds?: { view?: (cam: unknown) => void }, weather?: { view?: (cam: unknown) => void } } | null} */ (null);
   let last = { radius: 0, covered: true }; // for tests and the picture page
   const centreA = new THREE.Vector3(); const centreB = new THREE.Vector3();
   const look2 = { x: 0, y: 0, z: 0 };
@@ -52,12 +52,12 @@ export function createSplitSys({ renderer }) {
     if (sunScene === scene) return;
     sunScene = scene; sun = null; base = null;
     scene.traverse((o) => { if (!sun && o.isDirectionalLight && o.castShadow) sun = o; });
-    if (!sun) return;
-    const cam = sun.shadow.camera;
+    const sn = /** @type {THREE.DirectionalLight | null} */ (sun); if (!sn) return;
+    const cam = sn.shadow.camera;
     // `direction` as shadowfit.js held it (position - target, normalised) is recoverable only while the rig has
     // not moved the light; the rig moves BOTH together, so the difference is still the direction.
-    const d = sun.position.clone().sub(sun.target.position).normalize();
-    base = { radius: cam.right, normalBias: sun.shadow.normalBias, pcf: sun.shadow.radius, direction: d, basis: lightBasis(d) };
+    const d = sn.position.clone().sub(sn.target.position).normalize();
+    base = { radius: cam.right, normalBias: sn.shadow.normalBias, pcf: sn.shadow.radius, direction: d, basis: lightBasis(d) };
   }
 
   function beginFrame(session, cams, cats) {
@@ -111,10 +111,10 @@ export function createSplitSys({ renderer }) {
       sess.weather?.view?.(cam0);
     }
     if (fitted) {
-      const sh = sun.shadow; const sc3 = sh.camera; const r = base.radius;
+      const sh = /** @type {THREE.DirectionalLight} */ (sun).shadow; const sc3 = sh.camera; const bs = /** @type {NonNullable<typeof base>} */ (base); const r = bs.radius;
       sc3.left = -r; sc3.right = r; sc3.top = r; sc3.bottom = -r;
       sc3.updateProjectionMatrix();
-      sh.normalBias = base.normalBias; sh.radius = base.pcf;
+      sh.normalBias = bs.normalBias; sh.radius = bs.pcf;
       renderer.shadowMap.autoUpdate = wasAuto;
       fitted = false;
     }

@@ -122,14 +122,14 @@ function makeBubble() {
   sprite.name = 'crystal:lumi:bubble';
   sprite.scale.set(0.75, 0.75, 1);
   sprite.visible = false;
-  let shown = null;
+  let shown = /** @type {string | null} */ (null);
   return {
     sprite,
     get icon() { return shown; },
     show(name) {
       shown = name;
       if (!ok) return;
-      const c = cv.getContext('2d');
+      const c = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
       c.clearRect(0, 0, 128, 128);
       c.fillStyle = 'rgba(255,255,255,.96)';
       c.beginPath(); c.arc(64, 60, 52, 0, Math.PI * 2); c.fill();
@@ -137,7 +137,7 @@ function makeBubble() {
       c.font = '64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000';
       c.fillText(S.BUBBLE_ICON[ICON_BY_KIND[name] ?? 'heart'], 64, 64);
-      tex.needsUpdate = true;
+      /** @type {THREE.CanvasTexture} */ (tex).needsUpdate = true;
     },
     dispose() { tex?.dispose(); mat.dispose(); },
   };
@@ -207,16 +207,16 @@ export function createLumi(ctx) {
 
   let clock = 0;
   let disposed = false;
-  let target = null; // what the action button would do now
-  let carrying = null; // the stone in her mouth: 0 or null (NEVER saved)
+  let target = /** @type {{ kind: string, stone?: number, line: string } | null} */ (null); // what the action button would do now
+  let carrying = /** @type {number | null} */ (null); // the stone in her mouth: 0 or null (NEVER saved)
   let meowed = false;
   let ringT = -100;
   let bubbleT = -100;
   let wobble = -100;
-  const glows = S.CRYSTALS.map((c, i) => (M.stoneBrought(progression?.state?.crystal, i) ? 1 : 0)); // each great crystal's light, 0 to 1 (rises when lit)
+  const glows = /** @type {number[]} */ (S.CRYSTALS.map((c, i) => (M.stoneBrought(progression?.state?.crystal, i) ? 1 : 0))); // each great crystal's light, 0 to 1 (rises when lit)
   let litAt = -1; // when the passages light (after the gold stone is set)
-  let override = null; // the light show's hold on the cave's one light: { x, y, z, color, intensity } or null
-  let goalCur = null;
+  let override = /** @type {{ x: number, y: number, z: number, color: number, intensity: number } | null} */ (null); // the light show's hold on the cave's one light: { x, y, z, color, intensity } or null
+  let goalCur = /** @type {ReturnType<typeof goalPoint> | null} */ (null);
   let goalAt = -100;
   const told = new Set();
   const lumi = { x: S.LUMI.start.x, z: S.LUMI.start.z, yaw: Math.PI, moving: false, chasing: false };
@@ -259,7 +259,7 @@ export function createLumi(ctx) {
     const g = M.nextGoal(progression?.state?.crystal, carrying);
     const s = g.stone !== undefined ? S.STONES[g.stone] : null;
     if (g.kind === 'stone' && s) return { g, x: s.x, z: s.z, y: S.stoneWorldY(s) };
-    if (g.kind === 'deliver' && S.CRYSTALS[g.stone]) { const c = S.CRYSTALS[g.stone]; return { g, x: c.x, z: c.z, y: crystalY(c.x, c.z) + 0.6 }; }
+    if (g.kind === 'deliver' && S.CRYSTALS[/** @type {number} */ (g.stone)]) { const c = S.CRYSTALS[/** @type {number} */ (g.stone)]; return { g, x: c.x, z: c.z, y: crystalY(c.x, c.z) + 0.6 }; }
     if (g.kind === 'heart') return { g, x: S.HEART.x, z: S.HEART.z, y: crystalY(S.HEART.x, S.HEART.z) + 0.6 };
     return { g: g.kind === 'stone' ? { ...g, icon: 'heart' } : g, x: lumi.x, z: lumi.z, y: crystalY(lumi.x, lumi.z) };
   }
@@ -401,8 +401,8 @@ export function createLumi(ctx) {
     if (greats) { greats.uLit.value.set(smooth(glows[0]), smooth(glows[1]), smooth(glows[2])); greats.uPulse.value = reducedMotion ? 0 : Math.sin(clock * 0.9); }
     if (!light) return;
     // the one light stands by the lit crystal nearest the cat (or the light show's own hold), and eases from place to place
-    let tx = lightHome.x; let ty = lightHome.y; let tz = lightHome.z; let ti = 0;
-    _want.setHex(lightHome.color);
+    const lh = /** @type {NonNullable<typeof lightHome>} */ (lightHome); let tx = lh.x; let ty = lh.y; let tz = lh.z; let ti = 0;
+    _want.setHex(lh.color);
     if (override) { tx = override.x; ty = override.y; tz = override.z; ti = override.intensity; _want.setHex(override.color); }
     else if (near >= 0) {
       const c = S.CRYSTALS[near];
@@ -446,7 +446,7 @@ export function createLumi(ctx) {
           say('crystal-lumi-met', phrase('crystal.lumi.met'));
         }
       } else if (t.kind === 'pick') {
-        carrying = t.stone;
+        carrying = /** @type {number} */ (t.stone);
         audio?.chime?.();
         if (t.stone === 1) say('crystal-sky-got', phrase('crystal.sky.got'));
         else if (t.stone === 2) say('crystal-gold-got', phrase('crystal.gold.got'));
@@ -536,7 +536,7 @@ export function createLumi(ctx) {
       disposed = true;
       offMeow?.();
       carrying = null; // a stone in her mouth when the walk ends is not kept: the next walk finds it at its own spot
-      if (light) { light.intensity = 0; light.color.setHex(lightHome.color); light.position.set(lightHome.x, lightHome.y, lightHome.z); }
+      if (light) { light.intensity = 0; light.color.setHex(/** @type {NonNullable<typeof lightHome>} */ (lightHome).color); light.position.set(/** @type {NonNullable<typeof lightHome>} */ (lightHome).x, /** @type {NonNullable<typeof lightHome>} */ (lightHome).y, /** @type {NonNullable<typeof lightHome>} */ (lightHome).z); }
       bubble.dispose();
       tex?.dispose();
       for (const o of objects) {

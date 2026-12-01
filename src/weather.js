@@ -426,7 +426,7 @@ export function createWeather(scene, sun, condition, rng, reducedMotion = false,
     if (fill) {
       fill.color.set(S.hemiSky);
       fill.groundColor?.lerp(new THREE.Color(S.hemiGround), 0.5);
-      fill.intensity = prevFill.intensity * S.hemiScale;
+      fill.intensity = /** @type {NonNullable<typeof prevFill>} */ (prevFill).intensity * S.hemiScale;
     }
     const prevEnv = typeof scene.environmentIntensity === 'number' ? scene.environmentIntensity : null;
     if (prevEnv !== null) scene.environmentIntensity = prevEnv * S.envScale;
@@ -455,9 +455,9 @@ export function createWeather(scene, sun, condition, rng, reducedMotion = false,
       tints.length = 0;
       lawn.dispose();
       if (fill) {
-        fill.color.copy(prevFill.color);
-        if (prevFill.ground) fill.groundColor.copy(prevFill.ground);
-        fill.intensity = prevFill.intensity;
+        fill.color.copy(/** @type {NonNullable<typeof prevFill>} */ (prevFill).color);
+        if (/** @type {NonNullable<typeof prevFill>} */ (prevFill).ground) fill.groundColor.copy(/** @type {NonNullable<typeof prevFill>} */ (prevFill).ground);
+        fill.intensity = /** @type {NonNullable<typeof prevFill>} */ (prevFill).intensity;
       }
       if (prevEnv !== null) scene.environmentIntensity = prevEnv;
     };
@@ -542,19 +542,19 @@ export function createWeather(scene, sun, condition, rng, reducedMotion = false,
 
   const schedule = createRainSchedule(rng);
   let elapsed = 0;
-  let rainbow = null;
+  let rainbow = /** @type {THREE.Group | null} */ (null);
   let sheltered = false;
 
-  let rain = null;
-  let fall = null;
+  let rain = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null} */ (null);
+  let fall = /** @type {((dt: number) => void) | null} */ (null);
   if (!reducedMotion) {
     const built = buildDrops(rainDropCount(opts.tier));
     rain = built.mesh;
     fall = built.fall;
     scene.add(rain);
   }
-  let rings = null;
-  let ringsPose = null;
+  let rings = /** @type {THREE.InstancedMesh | null} */ (null);
+  let ringsPose = /** @type {((elapsed: number) => void) | null} */ (null);
   const addPuddles = (list) => {
     if (reducedMotion || !list || !list.length || rings || disposed || schedule.phase(elapsed) !== 'rain') return;
     const built = buildRings(list, opts.tier);
@@ -584,7 +584,7 @@ export function createWeather(scene, sun, condition, rng, reducedMotion = false,
       if (!m) continue;
       scene.remove(m);
       m.geometry.dispose();
-      m.material.dispose();
+      /** @type {THREE.Material} */ (m.material).dispose();
     }
     if (rings) rings.dispose?.();
     rain = null;
@@ -602,13 +602,13 @@ export function createWeather(scene, sun, condition, rng, reducedMotion = false,
     }
   };
   function poseRain(cameraPos, camera) {
-    rain.position.x = cameraPos.x;
-    rain.position.z = cameraPos.z;
-    if (!ground.flat) rain.position.y = ground.y(cameraPos.x, cameraPos.z);
+    /** @type {NonNullable<typeof rain>} */ (rain).position.x = cameraPos.x;
+    /** @type {NonNullable<typeof rain>} */ (rain).position.z = cameraPos.z;
+    if (!ground.flat) /** @type {NonNullable<typeof rain>} */ (rain).position.y = ground.y(cameraPos.x, cameraPos.z);
     if (camera) {
       // Quads are drawn facing +z; turn them to look back at the viewer.
       camera.getWorldDirection(viewDir);
-      if (Math.hypot(viewDir.x, viewDir.z) > 1e-3) rain.rotation.y = Math.atan2(-viewDir.x, -viewDir.z);
+      if (Math.hypot(viewDir.x, viewDir.z) > 1e-3) /** @type {NonNullable<typeof rain>} */ (rain).rotation.y = Math.atan2(-viewDir.x, -viewDir.z);
     }
   }
   // Split screen (coop/splitsys.js), just before a view's render: the column round that view's camera.
@@ -620,9 +620,9 @@ export function createWeather(scene, sun, condition, rng, reducedMotion = false,
     if (phase === 'rain') {
       if (rain) {
         poseRain(cameraPos, camera);
-        fall(dt);
+        /** @type {NonNullable<typeof fall>} */ (fall)(dt);
       }
-      if (rings) ringsPose(elapsed);
+      if (rings) /** @type {NonNullable<typeof ringsPose>} */ (ringsPose)(elapsed);
     } else if (phase === 'rainbow') {
       if (!rainbow) {
         if (rain) rain.visible = false;
@@ -638,7 +638,7 @@ export function createWeather(scene, sun, condition, rng, reducedMotion = false,
             new THREE.TorusGeometry(24 - i * 0.7, 0.3, 6, 40, Math.PI),
             new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55 })
           );
-          rainbow.add(arc);
+          /** @type {NonNullable<typeof rainbow>} */ (rainbow).add(arc);
         });
         // A rainbow is ANTI-SOLAR: its centre is the point directly opposite
         // the sun from the viewer, which is why you always have the sun behind

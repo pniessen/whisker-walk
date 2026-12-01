@@ -83,14 +83,14 @@ export function createRideLive(ctx) {
   let puffClock = 0;
   let puffNext = 0;
 
-  let riding = null; // { id } while she is on a mount
-  let hookSession = null;
-  let hookOrig = null;
+  let riding = /** @type {{ id: string } | null} */ (null); // { id } while she is on a mount
+  let hookSession = /** @type {{ cat?: import('three').Object3D, fair?: object | null, perched?: unknown, perchHold?: unknown } | null} */ (null);
+  let hookOrig = /** @type {object | null} */ (null);
   let installed = false;
-  let want = null; // what the action button would do now: { kind: 'on' | 'off', id }
-  let wantOn = null;
+  let want = /** @type {{ kind: string, id?: string, line: string } | null} */ (null); // what the action button would do now: { kind: 'on' | 'off', id }
+  let wantOn = /** @type {string | null | undefined} */ (null);
   let wantOff = false;
-  let camera = null;
+  let camera = /** @type {import('three').Camera | null} */ (null);
   let camW = 0;
   let clock = 0;
   const told = {}; // the soft first line and the journal count, once a walk per mount
@@ -135,8 +135,8 @@ export function createRideLive(ctx) {
 
   // ---- the walk's hooks (session.fair) ---------------------------------------------------------------------------------------
   function seatCat(cat, player, session) {
-    const sim = sims[riding.id];
-    const seat = RIDES[riding.id].seatsAt[0];
+    const sim = sims[/** @type {{ id: string }} */ (riding).id];
+    const seat = RIDES[/** @type {{ id: string }} */ (riding).id].seatsAt[0];
     seatWorld(sim, pos);
     const y = sim.y + seat.y;
     seatRec.x = pos.x;
@@ -176,7 +176,7 @@ export function createRideLive(ctx) {
   }
 
   function getOut(cat, player, session) {
-    const id = riding.id;
+    const id = /** @type {{ id: string }} */ (riding).id;
     const sim = sims[id];
     const to = dismountSpot(sim, env, null);
     riding = null;
@@ -193,7 +193,7 @@ export function createRideLive(ctx) {
   }
 
   function drive(dt, cat, player, session) {
-    const id = riding.id;
+    const id = /** @type {{ id: string }} */ (riding).id;
     const sim = sims[id];
     before.x = cat.position.x; before.y = cat.position.y; before.z = cat.position.z;
     const active = !!player.inputActive;
@@ -271,7 +271,7 @@ export function createRideLive(ctx) {
       puffNext = puffClock + TRAIL.every;
       const slot = pool.reduce((best, p, i) => (p.age > pool[best].age ? i : best), 0);
       const p = pool[slot];
-      const back = riding.id === 'saucer' ? 1.5 : 1.0;
+      const back = /** @type {{ id: string }} */ (riding).id === 'saucer' ? 1.5 : 1.0;
       p.age = 0;
       p.mesh.position.set(sim.x - Math.sin(sim.yaw) * back, sim.y - 0.1, sim.z - Math.cos(sim.yaw) * back);
     }
@@ -290,7 +290,7 @@ export function createRideLive(ctx) {
     if (!catPos) return null;
     if (riding) return { kind: 'off', line: phrase('reef.ride.off') };
     if (blocked(hookSession)) return null;
-    let best = null;
+    let best = /** @type {string | null} */ (null);
     let bestD = Infinity;
     for (const id of RACK_IDS) {
       const d = dist(catPos, sims[id]);

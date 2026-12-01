@@ -254,7 +254,7 @@ export function cardMode(s) {
 // `note`: one line why she is back on the card (a walk-on that could not
 // go). A toast would sit under the card, so the card carries it; it is drawn
 // only when passed, so the next time the card is drawn it is gone.
-export function pauseCardFor(s, touch, sound = null, note = null) {
+export function pauseCardFor(s, touch, sound = /** @type {ReturnType<typeof pauseSoundOf>} */ (null), note = /** @type {string | null} */ (null)) {
   const mode = cardMode(s);
   const L = s.lesson;
   const max = maxZoomStep(s.areaId);
@@ -269,7 +269,7 @@ export function pauseCardFor(s, touch, sound = null, note = null) {
   });
 }
 export { pauseSoundOf, PAUSE_SOUND_ID, PAUSE_MUSIC_ID, VIEW_WORDS, PAUSE_VIEW_CLASS } from './pausebits.js';
-export function pauseCardHtml({ welcome, touch, portrait = null, mode = 'ready', skip = false, oneLine = false, sound = null, view = null, room = false, note = null, back = null, story = false, extras = null, premise = null, extrasLabel = '' }) {
+export function pauseCardHtml({ welcome, touch, portrait = /** @type {string | null} */ (null), mode = 'ready', skip = false, oneLine = false, sound = /** @type {ReturnType<typeof pauseSoundOf>} */ (null), view = /** @type {{ step: number, max: number } | null} */ (null), room = false, note = /** @type {string | null} */ (null), back = /** @type {string | null} */ (null), story = false, extras = null, premise = null, extrasLabel = '' }) {
   // TV mode with the pad as the input: the pad's words, with button pictures (src/tv/padwords.js).
   const pad = (id) => (tvState.input === 'pad' ? tvState.padLine?.(id) : null);
   const padSegs = pad(oneLine ? 'ready.keys' : 'pad.pause.controls')?.split(' · ');
@@ -637,12 +637,12 @@ export function createWalkLifecycle({
   // walk, draw for draw, as one whose place was already here.
   // Resolves to 'started' | 'busy' | 'failed' | 'dropped'; a build throw on the
   // waiting path rejects it.
-  let waiting = null; // the token of the start now waiting, else null
+  let waiting = /** @type {number | null} */ (null); // the token of the start now waiting, else null
   // Holiday decor (src/world/holidaydecor.js, a lazy chunk): fetched only inside a window while the Settings choice is not Off,
   // and only once. A walk waits for it (a 5 kB file) for at most 4 s; if it fails (offline)
   // or hangs, the walk starts without it (a later walk finds the chunk bound, if it came by then).
-  let decorMod = null;
-  let decorLoad = null;
+  let decorMod = /** @type {typeof import('../world/holidayfinds.js') | null} */ (null);
+  let decorLoad = /** @type {Promise<void> | null} */ (null);
   function loadHolidayDecor() {
     if (decorMod || !/^(auto|christmas|hanukkah)$/.test(settings.get('holidayDecor')) || !activeHolidays().length) return null;
     decorLoad ??= import('../world/holidayfinds.js').then((m) => { m.bind(DECOR_THREE); decorMod = m; }, () => { decorLoad = null; });
@@ -984,7 +984,7 @@ export function createWalkLifecycle({
     };
     const hen = active.breed === 'hagrid';
     const cat = buildCat(active.breed, suitLook ? effectiveWear(worn, areaId, suitLook, { hen }) : (suitKit()?.dress(worn, areaId, hen) ?? worn), { look: active.look, scars: progression.catScars(myScarKey) });
-    if (suitLook && suitUp) tele.kit.suitUp(cat, { calm: reducedMotion }); // the first arrival: the pieces pop on, one by one
+    if (suitLook && suitUp) /** @type {NonNullable<typeof tele.kit>} */ (tele.kit).suitUp(cat, { calm: reducedMotion }); // the first arrival: the pieces pop on, one by one
     // her own custom cat wears its name on her own screen, like a co-walker
     attachOwnTag(cat, state);
     cat.position.set(areaData.spawn.x, ground.y(areaData.spawn.x, areaData.spawn.z), areaData.spawn.z);
@@ -1163,9 +1163,9 @@ export function createWalkLifecycle({
       collectibleMeshes.set(c.id, m);
     }
 
-    let questGiver = null;
-    let quest = null;
-    let questObject = null;
+    let questGiver = /** @type {NonNullable<typeof giver> | null} */ (null);
+    let quest = /** @type {ReturnType<typeof createQuest> | null} */ (null);
+    let questObject = /** @type {THREE.Object3D | null} */ (null);
     // No quest givers indoors — den critterSpawns is already empty so this
     // is naturally null, but isDen keeps it explicit against a future den
     // critter addition accidentally growing a quest chain in the den.
@@ -1353,7 +1353,7 @@ export function createWalkLifecycle({
       name: legend,
       rng: mulberry32((seedFromCode(legend) ^ (roomSeed ?? soloSeed)) >>> 0),
     }] : wanderSpot ? [{
-      name: wanderName, wanderer: true, spot: wanderSpot,
+      name: /** @type {string} */ (wanderName), wanderer: true, spot: wanderSpot,
       rng: mulberry32((seedFromCode(wanderName) ^ (roomSeed ?? soloSeed)) >>> 0),
     }] : [];
     // Clan Life Part 1 — in a territory with a camp, the clan's cats replace
@@ -1449,7 +1449,7 @@ export function createWalkLifecycle({
     // camp (solo only). Neither draws from any stream: the cast, and every
     // other cat's spot, are exactly what they were. No stray (or no camp)
     // means no lesson, and an ordinary walk.
-    let lesson = null;
+    let lesson = /** @type {{ kind: string, finished: boolean, skipped: boolean, heldGoals: unknown, heading?: number, [k: string]: unknown } | null} */ (null);
     if (lessonPlan?.kind === 'first') {
       lesson = buildFirstLesson(lessonPlan, { strayCats, areaData, goals: null, resume, pace });
     } else if (lessonPlan?.kind === 'camp' && campAt && !birthday) {
@@ -1664,7 +1664,7 @@ export function createWalkLifecycle({
     // cat onto her. Per device, like the critters: nothing rides the wire, and
     // their dice are their own, never walkRng. Pays nothing and saves nothing
     // itself; meeting one is spotted in updateInteractions.
-    let farmToasted = null;
+    let farmToasted = /** @type {Set<string> | null} */ (null);
     const farm = areaId !== 'farm' ? NO_FARM : createFarmAnimals(scene, areaData, {
       reducedMotion,
       ground,
@@ -1674,7 +1674,7 @@ export function createWalkLifecycle({
       // lines themselves are in the phrase table, by way of src/farmwords.js).
       onEvent: (e) => {
         farmToasted ??= new Set();
-        const once = (key, text) => { if (!farmToasted.has(key)) { farmToasted.add(key); hud.toast(text); } };
+        const seen = /** @type {Set<string>} */ (farmToasted); const once = (key, text) => { if (!seen.has(key)) { seen.add(key); hud.toast(text); } };
         handleFarmEvent(e, { hud, audio, log, progression, session, once });
       },
     });
@@ -1706,7 +1706,7 @@ export function createWalkLifecycle({
     // (tier.strays: 8 on the high tier, 5, 3). The people get a villager's
     // contact shadow and cast no other. The runaway balloon's ribbon is a
     // thing to carry, out of sight until she catches the balloon.
-    let fairToasted = null;
+    let fairToasted = /** @type {Set<string> | null} */ (null);
     function fairOnce(key, text) {
       fairToasted ??= new Set();
       if (!fairToasted.has(key)) { fairToasted.add(key); hud.toast(text); }
@@ -1891,7 +1891,7 @@ export function createWalkLifecycle({
     // rolled as always, above, and shown when the lesson is over or skipped.
     // Never in a room, where the goal the two share must stay live.
     const holdGoals = !!lesson && !lesson.finished && roomSeed === undefined && !!goals;
-    if (holdGoals) lesson.heldGoals = goals;
+    if (holdGoals) /** @type {NonNullable<typeof lesson>} */ (lesson).heldGoals = goals;
 
     // The area's own life on this walk (the Gorge: shade by height, wheeling
     // birds, the ambience mix; the caves' dark, warm glow and rain shelter,
@@ -2641,7 +2641,7 @@ export function createWalkLifecycle({
       session.isBlocked = (id) => blockList.has(id);
       // Who was here when the walk began; anyone after that is toasted, so a
       // child always knows who has come into her walk.
-      let rosterSeen = null;
+      let rosterSeen = /** @type {Set<string> | null} */ (null);
       // The roster as last heard (net.onRoster replays it at once), for a
       // co-walker drawn again by its state below.
       let rosterNow = [];
@@ -2778,7 +2778,7 @@ export function createWalkLifecycle({
       camera.lookAt(cat.position.x, cat.position.y + CAT_LOOK_Y, cat.position.z);
     } else if (lesson?.kind === 'camp') {
       // The first walk on home land: the cat and the camera start facing the camp.
-      cat.rotation.y = lesson.heading;
+      cat.rotation.y = /** @type {number} */ (lesson.heading);
       player.setViewYaw(lesson.heading);
       camera.position.copy(cat.position).add(cameraOffset(lesson.heading, 0.18, startView.dist, startView.height));
       camera.lookAt(cat.position.x, cat.position.y + CAT_LOOK_Y, cat.position.z);
@@ -2888,7 +2888,7 @@ export function createWalkLifecycle({
   }
 
   // A crossing the last endWalk made, handed to main.js once (takeCrossing).
-  let lastCrossing = null;
+  let lastCrossing = /** @type {{ to: string, picked: boolean, clan: boolean } | null} */ (null);
   function takeCrossing() {
     const c = lastCrossing;
     lastCrossing = null;
@@ -3163,7 +3163,7 @@ export function createWalkLifecycle({
       const out = document.createElement('canvas');
       out.width = W;
       out.height = H;
-      const ctx = out.getContext('2d');
+      const ctx = /** @type {CanvasRenderingContext2D} */ (out.getContext('2d'));
       const src = renderer.domElement;
       const iw = W - PAD * 2, ih = H - PAD - FOOT;
       // the middle of the view, at the frame's shape

@@ -79,7 +79,7 @@ export function sitesOf() {
 
 // ---- the sprite atlas (4 x 4 cells of 64, drawn once) -------------------------------------------------------------------------------------------------------------
 function atlas() {
-  const S = 64; const c = document.createElement('canvas'); c.width = S * 4; c.height = S * ROWS; const x = c.getContext('2d');
+  const S = 64; const c = document.createElement('canvas'); c.width = S * 4; c.height = S * ROWS; const x = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
   const at = (k, fn) => { x.save(); x.translate((k % 4) * S, Math.floor(k / 4) * S); fn(); x.restore(); };
   const ell = (cx, cy, rx, ry, col, rot = 0) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, rx, ry, rot, 0, TAU); x.fill(); };
   const poly = (pts, col) => { x.fillStyle = col; x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]); x.closePath(); x.fill(); };
@@ -113,9 +113,9 @@ function atlas() {
 
 // ---- the pooled sprites ------------------------------------------------------------------------------------------------------------------------------------------------
 /** `season` is one of QUARTERS (or null: from `date`). update(dt, t, catPos, rain, camera, hush). */
-export function createJungleVisitors({ scene, tier = null, reducedMotion = false, date = null, quarter = null, frogs = /** @type {{ x: number, y: number, z: number, shown?: number }[]} */ ([]), sing = /** @type {((k: number) => unknown) | null} */ (null), voice = /** @type {Record<string, (...args: number[]) => unknown> | null} */ (null), now = null, holidayDecor = 'auto', seed = 0 }) {
+export function createJungleVisitors({ scene, tier = null, reducedMotion = false, date = /** @type {Date | null} */ (null), quarter = /** @type {string | null} */ (null), frogs = /** @type {{ x: number, y: number, z: number, shown?: number }[]} */ ([]), sing = /** @type {((k: number) => unknown) | null} */ (null), voice = /** @type {Record<string, (...args: number[]) => unknown> | null} */ (null), now = /** @type {Date | null} */ (null), holidayDecor = 'auto', seed = 0 }) {
   const rung = rungOf(tier); const mo = reducedMotion ? 0 : 1;
-  const Q = QUARTERS.includes(quarter) ? quarter : quarterOf(date ?? now ?? new Date());
+  const Q = QUARTERS.includes(/** @type {string} */ (quarter)) ? quarter : quarterOf(date ?? now ?? new Date());
   const S = sitesOf();
   const nS = V13.season[rung]; const nFire = V13.fire[rung]; const nNote = Math.min(frogs.length, V13.notes[rung]); const nMk = V13.monkeys[rung]; const nCap = V13.capy[rung];
   // the slots, in order
@@ -180,7 +180,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   const side = (vx, vz) => (vx * st.rx + vz * st.rz < 0 ? -1 : 1);
   const _c = { x: 0, z: 0 };
 
-  function update(dt, t, catPos, rain = 0, camera = null, hush = false) {
+  function update(dt, t, catPos, rain = 0, camera = /** @type {{ position: { x: number, y: number, z: number } } | null} */ (null), hush = false) {
     const cx = catPos ? catPos.x : 0; const cz = catPos ? catPos.z : 0;
     if (catPos && camera) { const dx = cx - camera.position.x; const dz = cz - camera.position.z; const L = Math.hypot(dx, dz); if (L > 0.01) { st.rx = -dz / L; st.rz = dx / L; } }
     if (camera) { st.camX = camera.position.x; st.camY = camera.position.y; st.camZ = camera.position.z; }
@@ -333,7 +333,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     const say = (fn, k, v) => { try { voice?.[fn]?.(k, v); } catch { /* the walk's audio only, and optional */ } };
     if (st.meowed) { st.meowed = false; if (t >= st.nextMeow) { st.nextMeow = t + V14.gap; st.ansT0 = t; st.ansI = 0; st.meows++; st.waveT = t; st.chimeT = t; say('chime', 60 + st.meows * 3, 0.55); } }
     if (st.landed) { st.landed = false; if (t >= st.nextLand && onBridge(cx, cz)) { st.nextLand = t + V14.gap; st.landT = t; st.landX = cx; st.landZ = cz; st.landY = P.jungleY(P.LOG_BRIDGE.x, P.LOG_BRIDGE.z) + 0.78; st.lands++; say('knock', 20 + st.lands); } }
-    const A = V14.answer; const script = [[A.parrot1, 'call', 0], [A.frog, 'croak', 0], [A.parrot2, 'call', 1], [A.frog + A.step * 2, 'croak', 1], [A.frog + A.step * 3, 'croak', 2]];
+    const A = V14.answer; const script = /** @type {[number, string, number][]} */ ([[A.parrot1, 'call', 0], [A.frog, 'croak', 0], [A.parrot2, 'call', 1], [A.frog + A.step * 2, 'croak', 1], [A.frog + A.step * 3, 'croak', 2]]);
     while (st.ansI < script.length && t >= st.ansT0 + script[st.ansI][0]) {
       const [, fn, who] = script[st.ansI]; st.ansI++;
       if (fn === 'call') { st.parT[who] = t; say('call', 300 + st.meows * 7 + who * 11); } else { const j = who % Math.max(1, nNote); if (nNote > 0) noteT[j] = t; say('croak', 500 + st.meows * 5 + who * 3); }

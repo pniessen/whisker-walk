@@ -15,7 +15,7 @@ const STAIR_STEP = 1.3; // metres up a jump climbs there (the landings are 1.2 a
 const EARS_BACK = 0.8; // fairlive.js EARS_BACK: an ear laid back at the coaster drop and on the slide
 const WOBBLE = 3; // fairsim.js RIDE.WOBBLE_TIME: seconds of a sway after the teacups
 const hopTime = (h) => Math.min(0.9, 0.28 + 0.05 * Math.max(0, h)); // fairlive.js hopDownTime
-/** @typedef {{ id: string, x: number, y: number, z: number, yaw: number, ears: boolean, seatKind: string, rideId: string }} RideSpot */
+/** @typedef {{ id: string, x: number, y: number, z: number, yaw: number, ears: boolean, pitch?: number, seatKind: string, rideId: string }} RideSpot */
 export function createRides() {
   let seat = /** @type {RideSpot | null} */ (null); // a ride seat she is on
   let perch = /** @type {RideSpot | null} */ (null); // one of the perches of the area (the boarding deck of the wheel, the platform of the coaster)

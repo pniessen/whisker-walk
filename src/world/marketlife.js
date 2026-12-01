@@ -166,11 +166,11 @@ export function createMarketLife(area, ctx = {}) {
   let petals = scene && bucketRow ? createPetals(scene, bucketRow.fallTo) : null;
   let blooms = scene && bucketRow ? createBucketBlooms() : null;
   let bloomsIn = false;
-  let apples = null;
-  let crate = null;
-  let wool = null;
-  let basketEntry = null;
-  let bucket = null;
+  let apples = /** @type {ReturnType<typeof createApples> | null} */ (null);
+  let crate = /** @type {{ tipped?: boolean, anim: number, group: import('three').Object3D, down?: boolean } | null} */ (null);
+  let wool = /** @type {ReturnType<typeof createRollers> | null} */ (null);
+  let basketEntry = /** @type {{ tipped?: boolean, anim: number, group: import('three').Object3D, down?: boolean } | null} */ (null);
+  let bucket = /** @type {{ tipped?: boolean, anim: number, group: import('three').Object3D, down?: boolean } | null} */ (null);
   let shown = false;
   let disposed = false;
   const lite = !!ctx.tier && (ctx.tier.shadows === false || ctx.tier.name === 'low' || (ctx.tier.rung ?? 0) >= 3);
@@ -215,12 +215,12 @@ export function createMarketLife(area, ctx = {}) {
   const log = ctx.log ?? null;
   const progression = ctx.progression ?? null;
   const found = new Set(); // this walk's
-  const spot = { x: 0, y: 0, z: 0, speed: 0, still: 0, perched: null, rest: null, pigeonFlush: null, crateTipped: false, yaw: null };
+  const spot = { x: 0, y: 0, z: 0, speed: 0, still: 0, perched: /** @type {boolean | null} */ (null), rest: /** @type {unknown} */ (null), pigeonFlush: /** @type {{ x: number, z: number } | null} */ (null), crateTipped: false, yaw: /** @type {number | null} */ (null) };
   const flush = { x: 0, z: 0 };
   const restAt = { x: 0, y: 0, z: 0, set: false };
   let restWas = false;
   const last = { x: 0, z: 0, set: false, speed: 0 };
-  let crateWas = null; // the crate's `tipped` last frame, once it is found
+  let crateWas = /** @type {boolean | null} */ (null); // the crate's `tipped` last frame, once it is found
 
   // the six missions (marketerrandlive.js): only on a walk with a scene
   // PLACE JOBS (src/jobs/places/market.js): on a job walk the missions and the stallholders' treats sit out and the cheese stall's own keeper too (the job's seller stands in for him: area.jobFlags,
@@ -236,7 +236,7 @@ export function createMarketLife(area, ctx = {}) {
   let rockT = -1; // seconds into a rock, or -1
   let inBasket = false;
   const partnersIn = new Set(); // remotes' entries in the basket now (a partner who left is dropped)
-  let listNow = null; // the remotes' list this frame, for dropGone
+  let listNow = /** @type {unknown[] | null} */ (null); // the remotes' list this frame, for dropGone
   const dropGone = (e) => { if (!listNow || !listNow.includes(e)) partnersIn.delete(e); };
 
   function stillness(dt, p, resting) {
@@ -339,7 +339,7 @@ export function createMarketLife(area, ctx = {}) {
     get vista() { return vista; }, // beauty pass 7: the vista (state, done), for the tests and the pictures
     // Couch play's cat two (src/coop/finds.js), once a frame: its spot, speed and mouth for the six missions; null when it leaves.
     second(p, session = null) { errands?.second(p, session); },
-    update(dt, t, catPos = null, camera = null, session = null) {
+    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {import('../types/walkdeps.js').LiveSession | null} */ (null)) {
       if (disposed) return;
       if (jobFlags) { const keeper = area.keepers?.[KEEPER_ID]?.live?.group; if (keeper && keeper.visible === jobFlags.keeperAway) keeper.visible = !jobFlags.keeperAway; }
       for (const u of flutter) u.uMkT.value = t;

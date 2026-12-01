@@ -35,7 +35,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // createLabStory(ctx) -> { promptAt, interact, update, credit, goalNow, dispose, spottable, state }
 // ctx: { scene, reefY, lab (reeflablive's: .inside), player, reducedMotion, tier, say, audio, io, THREE (the Vector3 class, for the shark's journal spot) }
-export function createLabStory({ scene, reefY, lab, player = null, reducedMotion = false, tier = null, say = null, audio = null, io = {}, Vec3 = null }) {
+export function createLabStory({ scene, reefY, lab, player = /** @type {{ floatY?: number } | null} */ (null), reducedMotion = false, tier = /** @type {import('../types/walkdeps.js').WalkTier | null} */ (null), say = /** @type {((text: string) => void) | null} */ (null), audio = /** @type {import('../types/net.js').AudioApi | null} */ (null), io = /** @type {{ reef?: () => unknown, mouthFree?: () => unknown, commit?: (r: unknown) => void, award?: (a: string, b: string, c: string) => void, send?: (m: unknown) => void, sight?: (id: string) => void }} */ ({}), Vec3 = /** @type {typeof import('three').Vector3 | null} */ (null) }) {
   const lowTier = !!tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3);
   const fuses = L.FUSE_SPOTS.map((s) => makeFuse(s.id));
   const fishN = lowTier ? FISH_LOW : L.TANKS.length * L.FISH_PER_TANK;
@@ -46,13 +46,13 @@ export function createLabStory({ scene, reefY, lab, player = null, reducedMotion
   const draw = createShowDraw({ scene, reefY, lowTier });
   const lamp = scene.getObjectByName?.('lab:light') ?? null;
   let clock = 0; // the walk's own time, kept here: the show's T0 is on it
-  let showRun = null; // { t0, seen } while the dome show plays
+  let showRun = /** @type {{ t0: number, seen: boolean } | null} */ (null); // { t0, seen } while the dome show plays
   const spot = { type: 'rfshark', label: phrase('reef.life.shark'), pos: Vec3 ? new Vec3() : { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } }, range: 10 };
   const spottable = [spot];
-  let carrying = null; // the fuse in her mouth (0, 1, 2) or null: NEVER saved
-  let target = null;
+  let carrying = /** @type {number | null} */ (null); // the fuse in her mouth (0, 1, 2) or null: NEVER saved
+  let target = /** @type {{ kind: string, fuse?: number, line: string } | null} */ (null);
   let wasInside = false;
-  let cat = null;
+  let cat = /** @type {{ x: number, y: number, z: number } | null} */ (null);
   let yaw = 0; // the way she faces (the fuse in her mouth is held in front)
   let fishDrawn = false;
   let disposed = false;
@@ -97,7 +97,7 @@ export function createLabStory({ scene, reefY, lab, player = null, reducedMotion
       const i = k >= 0 ? Math.floor(k / 4) % 3 : 0;
       const f = k >= 0 ? (k / 4) % 1 : 0;
       const hue = reducedMotion ? RIBBON_HUES[0] : mixHex(RIBBON_HUES[i], RIBBON_HUES[(i + 1) % 3], f * f * (3 - 2 * f));
-      lamp.color.setHex(k >= 0 ? mixHex(LIGHT_BASE, hue, 0.45 * (reducedMotion ? 0.7 : s.glow)) : LIGHT_BASE);
+      lamp.color.setHex(k >= 0 ? mixHex(LIGHT_BASE, hue, 0.45 * (reducedMotion ? 0.7 : /** @type {NonNullable<typeof s>} */ (s).glow)) : LIGHT_BASE);
     }
   }
   function putBack(why) {
@@ -126,14 +126,14 @@ export function createLabStory({ scene, reefY, lab, player = null, reducedMotion
   function goalNow() {
     const r = reef();
     const order = nearestOrder(cat);
-    const g = M.nextGoal(r, carrying, order);
+    const g = M.nextGoal(r, /** @type {NonNullable<typeof carrying>} */ (carrying), order);
     if (g.kind === 'rest') return null;
     const hatch = L.HATCH.outside;
     const up = L.HATCH.inside.exit;
     const at = (p, kind, extra = {}) => ({ g: { kind, ...extra }, x: p.x, z: p.z, y: reefY(p.x, p.z) });
     const here = inside();
     if (g.kind === 'deliver') return here ? at(L.PANEL, 'labdeliver', { fuse: g.fuse }) : at(hatch, 'labdown', { fuse: g.fuse });
-    const s = L.FUSE_SPOTS[g.fuse];
+    const s = L.FUSE_SPOTS[/** @type {number} */ (g.fuse)];
     if (s.inside === here) return at(s, here ? 'labfuse' : 'labsand', { fuse: g.fuse, n: M.fusesIn(r) });
     return here ? at(up, 'labup', { fuse: g.fuse }) : at(hatch, 'labhatch', { fuse: g.fuse });
   }
@@ -208,7 +208,7 @@ export function createLabStory({ scene, reefY, lab, player = null, reducedMotion
       const t = target;
       target = null;
       if (t.kind === 'pick') {
-        carrying = t.fuse;
+        carrying = /** @type {number} */ (t.fuse);
         audio?.chime?.();
         safeSay(phrase('reef.lab.fuse.got'));
       } else if (t.kind === 'put') {

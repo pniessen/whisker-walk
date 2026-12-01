@@ -70,13 +70,13 @@ export function createAwayFoes({
 }) {
   const T = terrain && !terrain.flat ? terrain : null;
   const groundY = (x, z) => (typeof terrain?.y === 'function' ? terrain.y(x, z) : 0);
-  let active = null;        // the challenger, or null
+  let active = /** @type {{ id: string, name: string, clan: string, group: { position: { x: number, y: number, z: number } } } | null} */ (null);        // the challenger, or null
   let mode = 'idle';        // 'idle' | 'ask' | 'fight' | 'after' | 'scamper'
-  let face = null;          // who a fighting cat faces
-  let stage = null;         // the fight's staging of it
+  let face = /** @type {{ x: number, z: number } | null} */ (null);          // who a fighting cat faces
+  let stage = /** @type {{ pose: string, x: number, z: number, y: number, pitch: number, roll: number } | null} */ (null);         // the fight's staging of it
   let pendingChase = false; // chaseNow(): the chase-off on the next update
   let idleT = 0;            // s the challenger has stood with no offer up
-  let sc = null;            // the scamper
+  let sc = /** @type {{ fx: number, fz: number, tx: number, tz: number, t: number, dur: number } | null} */ (null);            // the scamper
   let lastCat = null;
   const glances = new Map(); // cat -> { t, wary, done }
   const out = { pose: 'follow', speed: 0, lift: 0, staged: false };
@@ -190,30 +190,30 @@ export function createAwayFoes({
 
   function startScamper(s) {
     const p = s.cat.position;
-    const fp = active.group.position;
+    const fp = /** @type {NonNullable<typeof active>} */ (active).group.position;
     const land = awayLanding(p, fp, (x, z) => landingOk(p, x, z) === true);
     if (!land) return false;
     mode = 'scamper';
     sc = { fx: p.x, fz: p.z, tx: land.x, tz: land.z, t: 0, dur: reducedMotion ? SCAMPER_TIME_REDUCED : SCAMPER_TIME };
-    onChase(active.name);
+    onChase(/** @type {NonNullable<typeof active>} */ (active).name);
     return true;
   }
 
   // The patrol's scamper (rivalcats.js), to this chase's own landing.
   function runScamper(dt, s) {
     const p = s.cat.position;
-    sc.t += dt;
-    const u = Math.min(1, sc.t / sc.dur);
+    const k = /** @type {NonNullable<typeof sc>} */ (sc); k.t += dt;
+    const u = Math.min(1, k.t / k.dur);
     const e = smooth(u);
-    p.x = sc.fx + (sc.tx - sc.fx) * e;
-    p.z = sc.fz + (sc.tz - sc.fz) * e;
+    p.x = k.fx + (k.tx - k.fx) * e;
+    p.z = k.fz + (k.tz - k.fz) * e;
     p.y = groundY(p.x, p.z) + (reducedMotion ? 0 : Math.sin(u * Math.PI) * 0.18);
-    if (s.cat.rotation) s.cat.rotation.y = yawToward(sc.fx, sc.fz, sc.tx, sc.tz);
+    if (s.cat.rotation) s.cat.rotation.y = yawToward(k.fx, k.fz, k.tx, k.tz);
     if (u < 1) return;
-    p.x = sc.tx;
-    p.z = sc.tz;
-    p.y = groundY(sc.tx, sc.tz);
-    const fp = active.group.position;
+    p.x = k.tx;
+    p.z = k.tz;
+    p.y = groundY(k.tx, k.tz);
+    const fp = /** @type {NonNullable<typeof active>} */ (active).group.position;
     if (s.cat.rotation) s.cat.rotation.y = yawToward(p.x, p.z, fp.x, fp.z); // she looks back at it
     onSettled();
     end();
@@ -276,7 +276,7 @@ export function createAwayFoes({
 
   // The fight's `intruders` interface (game/clanfight.js). A visit is the
   // challenger's cast id. current() is one snapshot object, rewritten.
-  const snap = { visit: null, clan: null, member: { id: null, name: '' }, pos: { x: 0, z: 0 }, state: 'resting' };
+  const snap = { visit: /** @type {string | null} */ (null), clan: /** @type {string | null} */ (null), member: { id: /** @type {string | null} */ (null), name: '' }, pos: { x: 0, z: 0 }, state: 'resting' };
   const mine = (v) => active !== null && v === active.id;
   const foe = {
     current() {

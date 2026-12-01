@@ -140,13 +140,13 @@ export function createLighthouseLife(ctx = {}) {
   let t = 0; // walk seconds: the sum of the dt it has been given
   let lit = false;
   let litAt = 0;
-  let shipDue = null;
+  let shipDue = /** @type {number | null} */ (null);
   let shipDone = false;
   let quietPull = false; // the lever was pulled on a quiet (job) walk: no pay, no ship then; restoreErrand gives both back
-  let lever = null;
-  let arm = null;
-  let roof = null;
-  let glass = null;
+  let lever = /** @type {{ tipped: boolean, anim: number, group: THREE.Object3D, gy: number } | null} */ (null);
+  let arm = /** @type {THREE.Object3D | null} */ (null);
+  let roof = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null} */ (null);
+  let glass = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null} */ (null);
   let roofK = 1;
   let glassK = 1;
 
@@ -159,7 +159,7 @@ export function createLighthouseLife(ctx = {}) {
     const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.5, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, fog: true }));
     const patch = lowTier ? null : new THREE.Mesh(glowDisc(1, 0xffd490, 0.3, 'xz', 20), additive(0));
     if (patch) patch.scale.set(BEAM.patchLen, 1, BEAM.patchWid);
-    const all = [beam, halo, glow, patch].filter(Boolean);
+    const all = /** @type {THREE.Mesh[]} */ ([beam, halo, glow, patch].filter(Boolean));
     for (const m of all) { m.visible = false; m.castShadow = false; m.receiveShadow = false; m.userData.noMerge = true; m.userData.noCast = true; m.frustumCulled = false; }
     beam.position.set(TOWER.x, BEAM.y, TOWER.z);
     halo.position.set(TOWER.x, LAMP_ROOM.lensY + 0.35, TOWER.z);
@@ -186,13 +186,13 @@ export function createLighthouseLife(ctx = {}) {
   let meowed = false;
   const offMeow = bus.on('tip:did', (e) => { if (e && e.id === 'call') meowed = true; });
   let payDue = false;
-  let bellEntry = null;
-  let bellMesh = null;
-  let bellRungAt = null;
+  let bellEntry = /** @type {{ tipped: boolean, anim: number, group: THREE.Object3D, gy: number } | null} */ (null);
+  let bellMesh = /** @type {THREE.Object3D | null} */ (null);
+  let bellRungAt = /** @type {number | null} */ (null);
   // stillness (the Rooftops' rule): her paws within STILL_EPS of where she came to rest
   const rest = { x: 0, z: 0, y: 0, since: 0, set: false };
   const armed = { pool: true, gull: true, window: true };
-  const armPos = { pool: null, gull: null, window: null };
+  const armPos = { pool: /** @type {{ x: number, z: number } | null} */ (null), gull: /** @type {{ x: number, z: number } | null} */ (null), window: /** @type {{ x: number, z: number } | null} */ (null) };
   const spot = { x: 0, y: 0, z: 0, still: 0, meow: false, belled: false };
 
   function findLever(session) {
@@ -271,7 +271,7 @@ export function createLighthouseLife(ctx = {}) {
     }
     if (bellMesh) {
       const k = bellRungAt === null ? -1 : (t - bellRungAt) / BELL_SWING.secs;
-      bellMesh.rotation.x = k < 0 || k >= 1 || ctx.reducedMotion ? 0 : BELL_SWING.amp * Math.exp(-3.2 * k) * Math.sin(TAU * BELL_SWING.hz * (t - bellRungAt));
+      bellMesh.rotation.x = k < 0 || k >= 1 || ctx.reducedMotion ? 0 : BELL_SWING.amp * Math.exp(-3.2 * k) * Math.sin(TAU * BELL_SWING.hz * (t - /** @type {NonNullable<typeof bellRungAt>} */ (bellRungAt)));
     }
 
     // how long she has stood still
@@ -320,7 +320,7 @@ export function createLighthouseLife(ctx = {}) {
     ...(ctx.jobActive ? { restoreErrand() { quiet = false; if (quietPull && lit) { quietPull = false; payDue = true; shipDone = false; shipDue = t + HORN_AFTER; } cats.restore(); alive.critters.setCrabs?.(true); } } : {}),
     get looks() { return looks; },
     get state() { return { lit, litAt, t, shipDone }; },
-    update(dt, _t, catPos = null, camera = null, session = null) {
+    update(dt, _t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = /** @type {THREE.Camera | null} */ (null), session = null) {
       if (disposed) return;
       t += dt > 0 ? dt : 0;
       lever ??= findLever(session);

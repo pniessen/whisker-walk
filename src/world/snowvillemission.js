@@ -88,7 +88,7 @@ export function credit(rec, ev) {
 //   'tilly' (say hello), 'candle' (find candle `candle`), 'deliver' (carry it to its lantern), 'warm' (go to the hearth), 'glow' (begin Lantern Night), 'rest' (nothing more to do).
 // `carrying`: the candle in her mouth (0, 1, 2) or null. Pictures only, never text.
 export const ICON = Object.freeze({ tilly: 'lantern', candle: 'spark', deliver: 'lantern', warm: 'fire', glow: 'star', rest: 'heart' });
-export function nextGoal(rec, carrying = null) {
+export function nextGoal(rec, carrying = /** @type {number | null} */ (null)) {
   const { step } = normalize(rec);
   const want = wantedCandle(rec);
   if (step < STEP.met) return { kind: 'tilly', icon: ICON.tilly };

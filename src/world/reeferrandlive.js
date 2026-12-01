@@ -143,22 +143,22 @@ export function createErrandLive(ctx) {
   let done = !!log && log.count(E.ERRAND_KEY) > 0; // a resumed walk that already paid it
   let clock = 0;
   let disposed = false;
-  let target = null;
+  let target = /** @type {{ kind: string, line: string } | null} */ (null);
   let told = false;
   let pos = { x: 0, z: 0, y: 0 };
-  let startIds = null; // the glass and shells present when the walk began
-  let session0 = null;
+  let startIds = /** @type {Set<string> | null} */ (null); // the glass and shells present when the walk began
+  let session0 = /** @type {{ cat?: import('three').Object3D, collectibleMeshes?: Map<string, unknown> } | null} */ (null);
   let schoolP = 0;
   let nextRing = 0;
   let item = 'home'; // glove or hat shell: 'home' | 'carried' | 'given'
   const props = [];
   const own = (m) => { props.push(m); scene.add(m); return m; };
-  let gloveMesh = null; let hatMesh = null; let snailMesh = null; let schoolMesh = null; let kelpMesh = null; let glow = null;
+  let gloveMesh = /** @type {ReturnType<typeof makeGlove> | null} */ (null); let hatMesh = /** @type {ReturnType<typeof makeHat> | null} */ (null); let snailMesh = /** @type {ReturnType<typeof makeSnail> | null} */ (null); let schoolMesh = /** @type {ReturnType<typeof makeSchool> | null} */ (null); let kelpMesh = /** @type {ReturnType<typeof makeKelpRing> | null} */ (null); let glow = /** @type {ReturnType<typeof makeGlow> | null} */ (null);
   let ringMeshes = [];
 
   const active = () => eligible && !done && !disposed;
   const spot = E.GLOVE_SPOTS[plan.glove];
-  const shellSpot = REEF_COLLECTIBLES.find((c) => c.id === E.SHELL_IDS[plan.shell]);
+  const shellSpot = /** @type {(typeof REEF_COLLECTIBLES)[number]} */ (REEF_COLLECTIBLES.find((c) => c.id === E.SHELL_IDS[plan.shell]));
   const presentNow = () => new Set(session0?.collectibleMeshes && typeof session0.collectibleMeshes.keys === 'function' ? [...session0.collectibleMeshes.keys()] : []);
 
   if (eligible && !done) {
@@ -242,7 +242,7 @@ export function createErrandLive(ctx) {
       }
       return t.kind;
     },
-    update(dt, t, catPos = null, camera = null, session = null) {
+    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {typeof session0} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;

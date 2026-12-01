@@ -250,7 +250,7 @@ export function createFest(scene, ctx = {}) {
     meow() { voice?.meow(); },
     land() { voice?.land(); },
     // update(dt, t, cat, camera, toneVec, part, still, sound)
-    update(dt, t, cat, camera, toneVec, part = 0.35, still = 0, sound = null, wet = 0) {
+    update(dt, t, cat, camera, toneVec, part = 0.35, still = 0, sound = /** @type {{ musicBox?: (d: number) => void } | null} */ (null), wet = 0) {
       if (gone) return;
       if (typeof window !== 'undefined' && window.innerHeight) mat.uniforms.uPx.value = window.innerHeight * Math.min(window.devicePixelRatio || 1, 2) * 0.5;
       if (toneVec) tone.copy(toneVec);

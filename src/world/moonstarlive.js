@@ -106,17 +106,17 @@ export function createStarLive(ctx) {
 
   let disposed = false;
   let clock = 0;
-  let target = null; // what the action button would do: { kind: 'scope' | 'table', line }
+  let target = /** @type {{ kind: string, line: string } | null} */ (null); // what the action button would do: { kind: 'scope' | 'table', line }
   let toldHint = false;
   let toldMilky = false;
   let toldIntro = false;
   let sceneWas = true;
-  let hold = null; // { pos, yaw } where the cat is held while the scope is open
-  let lastSession = null;
-  let sky = null; // the seeded stars as bearings (made when the scope opens, dropped when it closes)
-  let solver = null;
-  let hintT = null;
-  let guest = null; // (milestone 9) { pic, done } the day's guest star picture while Pip's errand asks for it; its bit is never saved
+  let hold = /** @type {{ x: number, y: number, z: number, yaw: number } | null} */ (null); // { pos, yaw } where the cat is held while the scope is open
+  let lastSession = /** @type {{ cat?: import('three').Object3D } | null} */ (null);
+  let sky = /** @type {{ b: number, e: number, m: number }[] | null} */ (null); // the seeded stars as bearings (made when the scope opens, dropped when it closes)
+  let solver = /** @type {ReturnType<typeof createSolver> | null} */ (null);
+  let hintT = /** @type {ReturnType<typeof createHint> | null} */ (null);
+  let guest = /** @type {{ pic: (typeof CONSTELLATIONS)[number], done: boolean, onDone: (() => void) | null } | null} */ (null); // (milestone 9) { pic, done } the day's guest star picture while Pip's errand asks for it; its bit is never saved
   let dishA = 0;
   let dishTo = 0;
   let dishStart = -1;
@@ -175,7 +175,7 @@ export function createStarLive(ctx) {
   }
 
   // ---- the telescope --------------------------------------------------------------------------------------------------------
-  let scope = null;
+  let scope = /** @type {ReturnType<typeof createScope> | null} */ (null);
   function openScope() {
     if (scope?.isOpen || !doc?.body) return;
     const field = starField(lite ? 350 : 700);
@@ -258,7 +258,7 @@ export function createStarLive(ctx) {
     get figs() { return figs; },
     frame,
     // (milestone 9) Pip's errand asks for the day's guest star picture in the telescope (pic: a moonjob.js GUEST_POOL entry), or no longer (null); onDone says it was traced
-    setGuest(pic, onDone = null) { guest = pic ? { pic, done: false, onDone } : null; },
+    setGuest(pic, onDone = /** @type {(() => void) | null} */ (null)) { guest = pic ? { pic, done: false, onDone } : null; },
     get guest() { return guest; },
     promptAt(catPos) {
       target = decide(catPos);
@@ -275,7 +275,7 @@ export function createStarLive(ctx) {
       }
       return t.kind;
     },
-    update(dt, t, catPos = null, camera = null, session = null) {
+    update(dt, t, catPos = /** @type {{ x: number, z: number } | null} */ (null), camera = /** @type {import('three').Camera | null} */ (null), session = /** @type {typeof lastSession} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;

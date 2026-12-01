@@ -32,7 +32,7 @@ export function makePip(actorCtx, opts, k) {
   root.name = 'moon-pip-driver';
   root.userData.noMerge = true;
   const p = live ? pip.position : { x: 0, z: 0 }; // (his own position object: writing it moves him)
-  const s = { dest: null, speed: PIP_SPEED, lead: false, paused: false, look: null, moving: false, yaw: live ? pip.group.rotation.y : 0, disposed: false };
+  const s = { dest: /** @type {{ x: number, z: number } | null} */ (null), speed: PIP_SPEED, lead: false, paused: false, look: /** @type {{ x: number, z: number } | null} */ (null), moving: false, yaw: live ? pip.group.rotation.y : 0, disposed: false };
   const orig = live ? pip.update : null;
   const wheel = live ? pip.group.getObjectByName('pip:wheel') : null;
   if (live) pip.update = (dt, t) => orig(dt, t, null);
@@ -51,7 +51,7 @@ export function makePip(actorCtx, opts, k) {
       if (s.disposed) return;
       const cat = catAt();
       s.moving = false;
-      let face = null;
+      let face = /** @type {{ x: number, z: number } | null} */ (null);
       if (s.dest) {
         const d = Math.hypot(s.dest.x - p.x, s.dest.z - p.z), dc = cat ? dist2(cat, p) : 0;
         if (s.lead && cat) { if (!s.paused && dc > PIP_WAIT_FAR) s.paused = true; else if (s.paused && dc < PIP_WAIT_NEAR) s.paused = false; }
@@ -104,7 +104,7 @@ export function makeQuiet(actorCtx, opts, k) {
     const rings = [null, null];
     let lookIn = 0; // the two meshes are found once (and looked for again at most once a second while one is missing: the scene walk is not free)
     base.update = (/** @type {number} */ dt, ...a) => {
-      was.update(dt, ...a);
+      /** @type {NonNullable<typeof was>} */ (was).update(dt, ...a);
       if ((!rings[0] || !rings[1]) && (lookIn -= dt) <= 0) { lookIn = 1; ['moon:goalring', 'moon:goalshaft'].forEach((n, j) => { rings[j] ??= actorCtx?.scene?.getObjectByName(n) ?? null; }); }
       for (const m of rings) if (m) m.visible = false;
     };
@@ -122,11 +122,11 @@ export function makeQuiet(actorCtx, opts, k) {
 function softHalo(size) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0.5, 0]), 3));
-  let map = null;
+  let map = /** @type {import('three').CanvasTexture | null} */ (null);
   try {
     const c = globalThis.document.createElement('canvas');
     c.width = c.height = 64;
-    const x = c.getContext('2d');
+    const x = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
     const grad = x.createRadialGradient(32, 32, 0, 32, 32, 32);
     grad.addColorStop(0, 'rgba(190,255,240,1)'); grad.addColorStop(0.4, 'rgba(120,230,215,0.5)'); grad.addColorStop(1, 'rgba(90,210,200,0)');
     x.fillStyle = grad;
@@ -187,7 +187,7 @@ export function makeMoonling(actorCtx, opts, k) {
   actorCtx?.scene?.add(group);
   const reduced = !!actorCtx?.reducedMotion;
   const mum = !!opts.mum;
-  const s = { dest: null, speed: 1.9, yawGoal: null, phase: 0, t: 0, callT: 0, base: p.y, leap: null, moving: false, boost: 1, disposed: false };
+  const s = { dest: /** @type {{ x: number, z: number } | null} */ (null), speed: 1.9, yawGoal: /** @type {number | null} */ (null), phase: 0, t: 0, callT: 0, base: p.y, leap: /** @type {{ t: number, y0: number, y1: number, dur: number } | null} */ (null), moving: false, boost: 1, disposed: false };
   const actor = {
     group, voice: mum ? 'call' : 'squeak', type: 'moonling',
     get moving() { return s.moving; },
@@ -252,7 +252,7 @@ const BOUNCE_SCALE_DEFAULT = 1.3;
 const CALL_EVERY = 3;
 function enterMoves(k, step, h) {
   const pip = h.actors.get('pip'), mum = h.actors.get('mum'), baby = h.actors.get('baby');
-  const f = { k, h, pip, mum, baby, every: 0, babyEvery: 1.2, route: [] };
+  const f = { k, h, pip, mum, baby, every: 0, babyEvery: 1.2, route: /** @type {{ x: number, z: number }[]} */ ([]) };
   const i = h.i;
   const settle = (a, q) => { if (a && dist2(a.group.position, q) > 3) a.placeAt(q); }; // (a resumed walk starts a step with everyone elsewhere)
   if (baby) baby.group.visible = i > 0; // (the little one is hidden until step 2)

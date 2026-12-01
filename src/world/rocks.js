@@ -198,7 +198,7 @@ const rockCacheSlot = (walks, masses, ceilings) => {
 };
 
 export function rockTerrain({
-  walks, masses, ceilings, seed = 0, relief = true, keep = [], dressing = true, mouths = [], tint = null, tintKey = '',
+  walks, masses, ceilings, seed = 0, relief = true, keep = [], dressing = true, mouths = [], tint = /** @type {((x: number, y: number, z: number, rgb: number[], recess: number, foot: number) => number[]) | null} */ (null), tintKey = '',
 }) {
   const slot = rockCacheSlot(walks, masses, ceilings);
   const key = JSON.stringify([seed, relief, dressing, keep, mouths, tintKey]);

@@ -117,22 +117,22 @@ export function createBaseLife(ctx) {
   let clock = 0;
   let disposed = false;
   let quieted = false;
-  let target = null; // what the action button would do now
-  let carrying = null; // the cell in her mouth: 0, 1 or null (never saved)
-  let beat = null; // { t0 } while the base is waking
+  let target = /** @type {{ kind: string, cell?: number, line: string } | null} */ (null); // what the action button would do now
+  let carrying = /** @type {number | null} */ (null); // the cell in her mouth: 0, 1 or null (never saved)
+  let beat = /** @type {{ t0: number } | null} */ (null); // { t0 } while the base is waking
   let beatSeen = false;
   let power = 0;
   let door = 0;
   let ringT = -100;
-  let ringGoal = null;
+  let ringGoal = /** @type {ReturnType<typeof goalPoint> | null} */ (null);
   let bubbleT = -100;
   let meowed = false;
-  let goalCur = null; // (guide cues) the goal now, from goalPoint(); refreshed 4 times a second and when she does something
+  let goalCur = /** @type {ReturnType<typeof goalPoint> | null} */ (null); // (guide cues) the goal now, from goalPoint(); refreshed 4 times a second and when she does something
   let goalAt = -100;
   let goalDirty = true;
   let hold = false; // (guide cues) the launch flight or Earth's finale plays: no beacon
   const lastCat = { x: 1e9, z: 1e9, y: 0, seen: false };
-  const bubbleInfo = { on: false, a: 0, x: 0, y: 0, z: 0, g: null }; // (guide cues) Pip's picture now, for the words beside it
+  const bubbleInfo = { on: false, a: 0, x: 0, y: 0, z: 0, g: /** @type {ReturnType<typeof goalPoint>['g'] | null} */ (null) }; // (guide cues) Pip's picture now, for the words beside it
   let ringing = false;
   let beaconOn = false;
   let finds = 0; // (idle ring) real discoveries (finds, pebbles, mice, journal pages); the toasts' own type is not one
@@ -180,7 +180,7 @@ export function createBaseLife(ctx) {
 
   const pip = createPip({ scene, ground, colliders, reducedMotion, awake: rec().step >= M.STEP.pip });
   if (rec().step >= M.STEP.pip) pip.setAwake();
-  const cellMode = [null, null, null]; // 'home' | 'carried' | 'plugged'
+  const cellMode = /** @type {(string | null)[]} */ ([null, null, null]); // 'home' | 'carried' | 'plugged'
   function setCellModes() {
     const r = rec();
     for (const id of CELL_IDS) cellMode[id] = r.cells & (1 << id) ? 'plugged' : carrying === id ? 'carried' : 'home';
@@ -371,7 +371,7 @@ export function createBaseLife(ctx) {
       if (t.kind === 'wake') {
         if (perform({ kind: 'wake' })) wakePip(false);
       } else if (t.kind === 'pick') {
-        carrying = t.cell;
+        carrying = /** @type {number} */ (t.cell);
         setCellModes();
         sound.chirp();
         if (t.cell === M.DEEP) say('moon-deep-got', phrase('moon.deep.got'));
@@ -404,7 +404,7 @@ export function createBaseLife(ctx) {
       }
       return effect;
     },
-    update(dt, t, catPos = null, camera = null, session = null) {
+    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {{ goals?: unknown, perched?: unknown } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;

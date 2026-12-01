@@ -61,7 +61,7 @@ export function duskAt(h, rich = false) { const end = rich ? 22 : 19.4; return s
 /** The lamps in the order he lights them (nearest next, from the court's end), and his timeline: arrival, lit and leave times in seconds from the tour's start. Pure. */
 export function lampTour() {
   const T = NIGHT.tour; const left = P.LAMPS.slice(); let cur = /** @type {{ x: number, z: number }} */ (T.from); const stops = []; let t = T.delay;
-  const baker = P.COTTAGES.find((c) => c.id === 'baker'); const door = { x: baker.x + Math.sin(baker.yaw) * (baker.d / 2 + 0.5), z: baker.z + Math.cos(baker.yaw) * (baker.d / 2 + 0.5) };
+  const baker = /** @type {(typeof P.COTTAGES)[number]} */ (P.COTTAGES.find((c) => c.id === 'baker')); const door = { x: baker.x + Math.sin(baker.yaw) * (baker.d / 2 + 0.5), z: baker.z + Math.cos(baker.yaw) * (baker.d / 2 + 0.5) };
   while (left.length) {
     let bi = 0; let bd = 1e9; left.forEach((l, i) => { const d = Math.hypot(l.x - cur.x, l.z - cur.z); if (d < bd) { bd = d; bi = i; } });
     const l = left.splice(bi, 1)[0]; const ax = l.x - 0.55; const az = l.z + 0.25; // (he stops a pace short of the post)
@@ -72,7 +72,7 @@ export function lampTour() {
 }
 const TOUR = lampTour();
 /** The lamplighter at `u` seconds into the tour: { x, z, a (0 .. 1 seen), pose 0 walking / 1 lighting / 2 gone, lit: lamp index -> 0 .. 1 }. Pure. Sets out. */
-export function lighterAt(u, out = { x: 0, z: 0, a: 0, pose: 2, lamp: -1, hx: 1, hz: 0, lit: [] }) {
+export function lighterAt(u, out = { x: 0, z: 0, a: 0, pose: 2, lamp: -1, hx: 1, hz: 0, lit: /** @type {number[]} */ ([]) }) {
   const T = NIGHT.tour; for (let i = 0; i < P.LAMPS.length; i++) out.lit[i] = 0;
   out.a = 0; out.pose = 2; out.lamp = -1; out.x = T.from.x; out.z = T.from.z;
   if (u < 0) return out;
@@ -92,7 +92,7 @@ export function skaterAt(who, t, out = { x: 0, z: 0, hx: 1, hz: 0 }) {
 }
 
 // the atlas: five 64 px cells in a row (dot, person, bust, star, bar), white with the soft edges in alpha
-let _atlas = null;
+let _atlas = /** @type {THREE.CanvasTexture | null} */ (null);
 function atlas() {
   if (_atlas) return _atlas;
   if (typeof document === 'undefined') return null;
@@ -128,7 +128,7 @@ function atlas() {
 }
 const toWorld = (c, lx, ly, lz) => { const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); return [c.x + lx * co + lz * s, P.snowY(c.x, c.z) - 0.08 + ly, c.z - lx * s + lz * co, co, -s]; };
 
-export function createNight({ scene, audio = null, rung = 'high', motion = true, weather = null, rich = false, holidayDecor = 'auto', now = null }) {
+export function createNight({ scene, audio = null, rung = 'high', motion = true, weather = /** @type {{ state?: { hour?: number, kind?: string | null }, night?: number, w?: { bl?: number } } | null} */ (null), rich = false, holidayDecor = 'auto', now = null }) {
   const K = NIGHT.scale[rung]; const cots = P.COTTAGES; const nc = cots.length; const gate = rich ? 1 : NIGHT.gentle;
   const nWin = nc * (K < 0.5 ? 1 : 2); const nPuff = NIGHT.puffs[rung]; const nLamp = P.LAMPS.length; const nLum = K < 0.5 ? 6 : NIGHT.lane + NIGHT.pond; const nMoon = NIGHT.moon[rung];
   const o = {}; let N = 0; const take = (k, n) => { o[k] = N; N += n; };
@@ -148,21 +148,21 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
   const set = (i, c, x, y, z, rgb, a, s) => { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; col[i * 4] = rgb[0]; col[i * 4 + 1] = rgb[1]; col[i * 4 + 2] = rgb[2]; col[i * 4 + 3] = a; cell[i] = c; scl[i] = a > 0.01 ? s * SZ : 0; };
 
   const putAt = (base) => (i, c, x, y, z, rgb, a, sz) => set(base + i, c, x, y, z, rgb, a, sz); // (one slot writer per voice, offset into the one Points)
-  const tales = createTales({ put: putAt(o.tales), audio, rung, motion, now, rich }); // pass 15: the sound of the town and tiny stories
-  const small = createSmall({ put: putAt(o.small), audio, rung, motion, now, rich }); // pass 16: small living things and a rare visitor
-  const small17 = createSmall17({ put: putAt(o.small17), audio, rung, motion, now, rich }); // pass 17: a cardinal and the ice lanterns
-  const small18 = createSmall18({ put: putAt(o.small18), audio, rung, motion, rich }); // pass 18: a squirrel and a clump of snow
-  const small19 = createSmall19({ put: putAt(o.small19), audio, rung, motion }); // pass 19: a crow and a kite
-  const small20 = createSmall20({ put: putAt(o.small20), audio, rung, motion }); // pass 20: cats at the windows and on a step
-  const small23 = createSmall23({ put: putAt(o.small23), rung, motion }); // pass 23: an ice-fisher's float and a line of mittens
-  const small26 = createSmall26({ put: putAt(o.small26), rung, motion }); // pass 26: a child rolling a snowball and the bare trail it leaves
-  const small27 = createSmall27({ put: putAt(o.small27), rung, motion }); // pass 27: a fox mousing in the snow
-  const small28 = createSmall28({ put: putAt(o.small28), rung, motion }); // pass 28: a woodpecker drumming on a birch
-  const small29 = createSmall29({ put: putAt(o.small29), rung, motion }); // pass 29: a blue jay hopping across the snow
-  const small25 = createSmall25({ put: putAt(o.small25), rung, motion }); // pass 25: a lamplighter tending the lane lamps
-  const small24 = createSmall24({ put: putAt(o.small24), rung, motion }); // pass 24: a child making a snow angel
-  const small22 = createSmall22({ put: putAt(o.small22), rung, motion }); // pass 22: a mailbox with a flag and a cat weathervane
-  const small21 = createSmall21({ put: putAt(o.small21), rung, motion }); // pass 21: a bird feeder on the village fir
+  const tales = /** @type {Extract<ReturnType<typeof createTales>, { dispose: () => void }>} */ (createTales({ put: putAt(o.tales), audio, rung, motion, now, rich })); // pass 15: the sound of the town and tiny stories
+  const small = /** @type {Extract<ReturnType<typeof createSmall>, { dispose: () => void }>} */ (createSmall({ put: putAt(o.small), audio, rung, motion, now, rich })); // pass 16: small living things and a rare visitor
+  const small17 = /** @type {Extract<ReturnType<typeof createSmall17>, { dispose: () => void }>} */ (createSmall17({ put: putAt(o.small17), audio, rung, motion, now, rich })); // pass 17: a cardinal and the ice lanterns
+  const small18 = /** @type {Extract<ReturnType<typeof createSmall18>, { dispose: () => void }>} */ (createSmall18({ put: putAt(o.small18), audio, rung, motion, rich })); // pass 18: a squirrel and a clump of snow
+  const small19 = /** @type {Extract<ReturnType<typeof createSmall19>, { dispose: () => void }>} */ (createSmall19({ put: putAt(o.small19), audio, rung, motion })); // pass 19: a crow and a kite
+  const small20 = /** @type {Extract<ReturnType<typeof createSmall20>, { dispose: () => void }>} */ (createSmall20({ put: putAt(o.small20), audio, rung, motion })); // pass 20: cats at the windows and on a step
+  const small23 = /** @type {Extract<ReturnType<typeof createSmall23>, { dispose: () => void }>} */ (createSmall23({ put: putAt(o.small23), rung, motion })); // pass 23: an ice-fisher's float and a line of mittens
+  const small26 = /** @type {Extract<ReturnType<typeof createSmall26>, { dispose: () => void }>} */ (createSmall26({ put: putAt(o.small26), rung, motion })); // pass 26: a child rolling a snowball and the bare trail it leaves
+  const small27 = /** @type {Extract<ReturnType<typeof createSmall27>, { dispose: () => void }>} */ (createSmall27({ put: putAt(o.small27), rung, motion })); // pass 27: a fox mousing in the snow
+  const small28 = /** @type {Extract<ReturnType<typeof createSmall28>, { dispose: () => void }>} */ (createSmall28({ put: putAt(o.small28), rung, motion })); // pass 28: a woodpecker drumming on a birch
+  const small29 = /** @type {Extract<ReturnType<typeof createSmall29>, { dispose: () => void }>} */ (createSmall29({ put: putAt(o.small29), rung, motion })); // pass 29: a blue jay hopping across the snow
+  const small25 = /** @type {Extract<ReturnType<typeof createSmall25>, { dispose: () => void }>} */ (createSmall25({ put: putAt(o.small25), rung, motion })); // pass 25: a lamplighter tending the lane lamps
+  const small24 = /** @type {Extract<ReturnType<typeof createSmall24>, { dispose: () => void }>} */ (createSmall24({ put: putAt(o.small24), rung, motion })); // pass 24: a child making a snow angel
+  const small22 = /** @type {Extract<ReturnType<typeof createSmall22>, { dispose: () => void }>} */ (createSmall22({ put: putAt(o.small22), rung, motion })); // pass 22: a mailbox with a flag and a cat weathervane
+  const small21 = /** @type {Extract<ReturnType<typeof createSmall21>, { dispose: () => void }>} */ (createSmall21({ put: putAt(o.small21), rung, motion })); // pass 21: a bird feeder on the village fir
   const folk = createFolk({ put: putAt(o.folk), audio, rung, motion, fest, now, rich });
 
   // ---- fixed places -------------------------------------------------------------------------------------------------------------------------------------

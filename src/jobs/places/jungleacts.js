@@ -34,7 +34,7 @@ function makeMacaw(actorCtx, opts, k) {
   const p = group.position;
   p.set(at.x, at.y ?? 4, at.z);
   const reduced = !!actorCtx?.reducedMotion;
-  let dest = null, speed = GUIDE_SPEED, heading = opts.yaw ?? 0, orb = null, t = 0, callT = 0, moving = false, disposed = false;
+  let dest = /** @type {{ x: number, y: number, z: number } | null} */ (null), speed = GUIDE_SPEED, heading = opts.yaw ?? 0, orb = /** @type {{ cx: number, cy: number, cz: number, r: number, rate: number, a: number } | null} */ (null), t = 0, callT = 0, moving = false, disposed = false;
   const write = () => {
     const bob = !reduced && callT > 0 ? 0.18 * Math.sin((1 - callT / 0.8) * Math.PI) : 0;
     const flap = reduced ? 0 : moving ? 0.55 * Math.sin(t * 15) : callT > 0 ? 0.35 * Math.sin(t * 22) : 0.06 * Math.sin(t * 3);
@@ -89,7 +89,7 @@ function makeMacaw(actorCtx, opts, k) {
 // ---- the chick -----------------------------------------------------------------------------------------------------------------
 // opts: { at }. walkTo(p, speed) hops toward p (an arc for every HOP_LEN of ground); sit() rests; call() is a peep (a quick hop on the spot); lookAt(p).
 function makeChick(actorCtx, opts) {
-  const body = buildItemMesh('parrotchick');
+  const body = /** @type {import('three').Group} */ (buildItemMesh('parrotchick'));
   const group = new THREE.Group();
   group.name = opts.name ?? 'jungle-chick';
   group.userData.noMerge = true;
@@ -104,7 +104,7 @@ function makeChick(actorCtx, opts) {
   actorCtx?.scene?.add(group);
   const reduced = !!actorCtx?.reducedMotion;
   const p = group.position;
-  let fixedY = null, dest = null, speed = 1.9, yawGoal = null, phase = 0, callT = 0, t = 0, moving = false, disposed = false;
+  let fixedY = /** @type {number | null} */ (null), dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 1.9, yawGoal = /** @type {number | null} */ (null), phase = 0, callT = 0, t = 0, moving = false, disposed = false;
   const actor = {
     group, voice: 'squeak', type: 'chick',
     get moving() { return moving; },

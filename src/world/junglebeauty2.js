@@ -273,7 +273,7 @@ export function swayParts(rung = 'high') {
     S.ribbon(x + 0.17, y0, L.z1 - 0.35, 1.5, 0.32, 5, 0, () => cloth[i][1], id, 0.15);
   });
   // pass 5: the frogs on their lily pads and the sloth in its crown (triangles of this one soup; a frog sinks and a sloth's head turns in drawSway)
-  const marks = { frogs: [], sloth: null };
+  const marks = { frogs: /** @type {{ a: number, n: number, x: number, y: number, z: number }[]} */ ([]), sloth: /** @type {{ a: number, n: number, x: number, y: number, z: number } | null} */ (null) };
   creaturePlan().frogs.slice(0, B5.frogs[rung]).forEach((f) => {
     const id = mk(0, 1, 0, 0); const R = 0.78;
     for (let k = 0; k < 6; k++) { const a0 = (k / 6) * TAU; const a1 = ((k + 1) / 6) * TAU; S.tri([f.x, f.y, f.z, 0], [f.x + Math.cos(a0) * R, f.y, f.z + Math.sin(a0) * R, 0], [f.x + Math.cos(a1) * R, f.y, f.z + Math.sin(a1) * R, 0], 0x2a6a46, id, [1.15, 0.9, 0.9]); }
@@ -358,7 +358,7 @@ const shaftGeo = (s) => {
 };
 
 /** createJungleBeauty2({ scene, tier, reducedMotion, audio }) -> { sway, shafts, motes, update(dt, t, catPos, rain, camera, cover), dispose() } */
-export function createJungleBeauty2({ scene, tier = null, reducedMotion = false, audio = null, sun = null, fill = null, date = null, season = null }) {
+export function createJungleBeauty2({ scene, tier = null, reducedMotion = false, audio = null, sun = /** @type {THREE.DirectionalLight | null} */ (null), fill = /** @type {THREE.DirectionalLight | null} */ (null), date = null, season = null }) {
   const rung = rungOf(tier);
   const SE = SEASON[season ?? seasonOf(date ?? new Date())]; // pass 4: wet (Nov to Apr) or dry (May to Oct), only through uniforms and tints the place already has
   const forced = { spiral: null, bloom: null, monkeys: null, gust: null }; // trigger(kind, t): the picture page and the tests ask for a surprise now
@@ -394,7 +394,7 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
 
   // the sun shafts: one additive mesh (not on LITE)
   const nShaft = B2.shafts[rung];
-  let shafts = null;
+  let shafts = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null} */ (null);
   if (nShaft > 0) {
     const g = new THREE.BufferGeometry();
     const parts = plan.shafts.slice(0, nShaft).map((s) => shaftGeo(s));
@@ -472,15 +472,15 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
     if (marks.sloth) { const m = marks.sloth; const d = crit.sloth.ang - SLOTH_REST; const c = Math.cos(d); const sn = Math.sin(d); for (let v = m.a; v < m.a + m.n; v++) { const rx = rest[v * 3] - m.x; const rz = rest[v * 3 + 2] - m.z; pos[v * 3] = m.x + rx * c - rz * sn; pos[v * 3 + 2] = m.z + rx * sn + rz * c; } }
   }
   const flock = { on: false, t0: 0, fx: 0, fz: 0, cx: 0, cz: 0, y: 0, next: FLOCK.first, count: 0 };
-  const spiral = { key: null, cx: 0, cz: 0, y: 0, on: false }; const _sp = { x: 0, y: 0, z: 0, fx: 0, fz: 0 };
+  const spiral = { key: /** @type {string | number | null} */ (null), cx: 0, cz: 0, y: 0, on: false }; const _sp = { x: 0, y: 0, z: 0, fx: 0, fz: 0 };
   function drawFlock(t, camera) {
     if (!nBirds) return;
     // pass 4, the rare surprise: parrots spiral up the sky in front of her (the same bird vertices, so no mesh is added)
     const su = surpriseNow(t);
     spiral.on = !!(su && su.kind === 'spiral' && camera && !flock.on);
     if (spiral.on) {
-      if (spiral.key !== su.k) { spiral.key = su.k; const f = camera.getWorldDirection(_fwd); const l = Math.hypot(f.x, f.z) || 1; spiral.cx = camera.position.x + (f.x / l) * 11; spiral.cz = camera.position.z + (f.z / l) * 11; spiral.y = camera.position.y - 0.9; }
-      for (let b = 0; b < nBirds; b++) { spiralAt(b, nBirds, su.age, spiral.cx, spiral.cz, spiral.y, _sp); fillBird(pos, (nS + b * BIRD_VERTS) * 3, _sp.x, _sp.y, _sp.z, _sp.fx, _sp.fz, flapOf(t, b * 0.7), 1.6); }
+      if (spiral.key !== /** @type {NonNullable<typeof su>} */ (su).k) { spiral.key = /** @type {NonNullable<typeof su>} */ (su).k; const f = camera.getWorldDirection(_fwd); const l = Math.hypot(f.x, f.z) || 1; spiral.cx = camera.position.x + (f.x / l) * 11; spiral.cz = camera.position.z + (f.z / l) * 11; spiral.y = camera.position.y - 0.9; }
+      for (let b = 0; b < nBirds; b++) { spiralAt(b, nBirds, /** @type {NonNullable<typeof su>} */ (su).age, spiral.cx, spiral.cz, spiral.y, _sp); fillBird(pos, (nS + b * BIRD_VERTS) * 3, _sp.x, _sp.y, _sp.z, _sp.fx, _sp.fz, flapOf(t, b * 0.7), 1.6); }
       return;
     }
     if (!flock.on && t >= flock.next && camera) { // a flock sets out across the sky in front of her, lane and height from its turn
@@ -589,8 +589,8 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
   function grade(day) {
     const w = day.warm; warmC.setRGB(w[0], w[1], w[2]);
     const warmth = Math.min(1, 0.45 + 0.5 * Math.max(day.dawn, day.dusk));
-    if (base.sunC) { sun.color.copy(base.sunC).lerp(warmC, warmth); sun.intensity = base.sunI * (1 + 0.34 * day.noon - 0.3 * day.dawn - 0.45 * day.dusk); }
-    if (fill && base.fillI) { fill.color.copy(base.fillC).lerp(warmC, 0.7 * Math.max(day.dawn, day.dusk)); fill.intensity = base.fillI * (1 + 0.15 * day.noon - 0.1 * day.dawn - 0.5 * day.dusk); }
+    if (base.sunC) { /** @type {NonNullable<typeof sun>} */ (sun).color.copy(base.sunC).lerp(warmC, warmth); /** @type {NonNullable<typeof sun>} */ (sun).intensity = base.sunI * (1 + 0.34 * day.noon - 0.3 * day.dawn - 0.45 * day.dusk); }
+    if (fill && base.fillI) { fill.color.copy(/** @type {NonNullable<typeof base.fillC>} */ (base.fillC)).lerp(warmC, 0.7 * Math.max(day.dawn, day.dusk)); fill.intensity = base.fillI * (1 + 0.15 * day.noon - 0.1 * day.dawn - 0.5 * day.dusk); }
     if (base.env !== null) scene.environmentIntensity = base.env * (1 + 0.07 * day.noon - 0.1 * day.dawn - 0.55 * day.dusk); if (scene.background) scene.backgroundIntensity = 1 + 0.08 * day.noon - 0.12 * day.dawn - 0.38 * day.dusk;
     if (fog && base.fogC) {
       tintC.setRGB(0.96, 0.82, 0.76); fog.color.copy(base.fogC).lerp(tintC, 0.45 * day.dawn);
@@ -599,11 +599,11 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
     }
     tintC.setRGB(zc[0], zc[1], zc[2]); // pass 5: one colour story, amber at the porch, green in the garden, teal at the river, gold-green on the rise
     if (fog && base.fogC) fog.color.lerp(tintC, 0.8);
-    if (base.sunC) sun.color.lerp(tintC, 0.85);
+    if (base.sunC) /** @type {NonNullable<typeof sun>} */ (sun).color.lerp(tintC, 0.85);
     if (fill && base.fillI) fill.color.lerp(tintC, 0.85);
   }
   let nextCricket = 1.5; let crickets = 0; let nextDistant = SOUND_GAP.distant.first; let distant = 0; let nextDrip = 0;
-  let hoot2 = 0; let nextOwl = 6; let owls = 0; let nextBreeze = 2; let nextChime = 4; let chimes = 0; let nextFrog = 9; let frogs = 0; let nextWind = 3; let winds = 0; let nextRustle = 0; let nextMonkey = 0; let monkeys = 0; let stirred = 0; let lastFlush = -99; let last = null;
+  let hoot2 = 0; let nextOwl = 6; let owls = 0; let nextBreeze = 2; let nextChime = 4; let chimes = 0; let nextFrog = 9; let frogs = 0; let nextWind = 3; let winds = 0; let nextRustle = 0; let nextMonkey = 0; let monkeys = 0; let stirred = 0; let lastFlush = -99; let last = /** @type {{ x: number, z: number } | null} */ (null);
   // pass 6: the weather's voice: far thunder, louder frogs in the rain, a dawn chorus that starts up bird by bird, a whoosh as a gust comes
   let nextRainFrog = 0; let rainFrogs = 0; let nextDawn = 0; let dawnCalls = 0; let gustKey = null;
   function weatherVoice(t, day, rain) {
@@ -623,7 +623,7 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
     sing: (k) => croakNote(audio, k), // pass 12: the after-rain frogs use the same voice cap
     voice: { call: (k) => vox.play(1, nowT, () => callRaw(audio, k)), croak: (k) => vox.play(1, nowT, () => croakRaw(audio, k)), chime: (k, v) => vox.play(1, nowT, () => chimeRaw(audio, k, v)), knock: (k) => vox.play(1, nowT, () => knockRaw(audio, k)), chorus: (layer, k) => vox.play(0, nowT, () => chorusRaw(audio, layer, k)), ambient: (fn) => vox.play(0, nowT, fn) }, // pass 14: her voice and moves are answered under the same caps
     trigger(kind, t) { if (kind === 'arrival' || kind === 'river') { forcedArrival = kind; return; } forced[kind] = t; if (kind === 'monkeys') nextMonkey = t; },
-    update(dt, t, catPos, rain = 0, camera = null, session = null) {
+    update(dt, t, catPos, rain = 0, camera = /** @type {THREE.Camera | null} */ (null), session = null) {
       const day = dayAt(t); nowT = t; dtNow = dt > 0 ? dt : 1;
       eventSlots({ voice: rx.ps.some((p) => p.t0 >= 0 && t - p.t0 < p.life) || rx.queue.length > 0, golden: gold.on || gold.k > 0.05, weather: rawGust > 0.05 || rumbles.length > 0, surprise: !!surpriseRaw(t) || bloomRaw(t) > 0.05 }, ok);
       mS += ((ok.surprise ? 1 : 0) - mS) * Math.min(1, dt / 0.5);
@@ -677,7 +677,7 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
       if (shafts) { shafts.material.opacity = SHAFT.opacity * Math.min(shaftCapAt(day.noon, ev.gold), day.shaft * shaftBoost(ev) * vistaShaft(vst)) * (1 - 0.6 * day.dawn) * (0.85 + 0.15 * Math.sin(t * 0.27)) * (1 - 0.7 * Math.min(1, rain)); const st = shaftTint(ev); shafts.material.color.setRGB(day.warm[0] * st[0], day.warm[1] * st[1], day.warm[2] * st[2]).lerp(tintC, 0.75 * (1 - 0.5 * ev.gold)); shafts.material.color.lerp(tintC.setRGB(0.55, 0.72, 1), 0.85 * day.night); shafts.material.opacity *= (1 - 0.35 * day.night) * (0.55 + 0.45 * capK); } // moonbeams: silver blue
     },
     dispose() {
-      if (base.sunC) { sun.color.copy(base.sunC); sun.intensity = base.sunI; } if (fill && base.fillI) { fill.color.copy(base.fillC); fill.intensity = base.fillI; } if (base.env !== null) { scene.environmentIntensity = base.env; scene.backgroundIntensity = 1; }
+      if (base.sunC) { /** @type {NonNullable<typeof sun>} */ (sun).color.copy(base.sunC); /** @type {NonNullable<typeof sun>} */ (sun).intensity = base.sunI; } if (fill && base.fillI) { fill.color.copy(/** @type {NonNullable<typeof base.fillC>} */ (base.fillC)); fill.intensity = base.fillI; } if (base.env !== null) { scene.environmentIntensity = base.env; scene.backgroundIntensity = 1; }
       if (fog && orig.fogC) { fog.color.copy(orig.fogC); fog.near = orig.near; fog.far = orig.far; }
       offRx.forEach((f) => f()); beds.dispose(); scene.remove(sway, motes); geo.dispose(); sway.material.dispose(); mGeo.dispose(); mMat.dispose();
       if (shafts) { scene.remove(shafts); shafts.geometry.dispose(); shafts.material.dispose(); }

@@ -25,13 +25,13 @@ export function createSealRide(ctx) {
   let mine = -1; // the seal she rides, or -1
   let ridden = 0; // seconds on this ride
   let clock = 0;
-  let want = null; // what the action button would do now: { kind: 'on', seal } | { kind: 'off' }
+  let want = /** @type {{ kind: string, seal?: number, line: string } | null} */ (null); // what the action button would do now: { kind: 'on', seal } | { kind: 'off' }
   let wantOn = -1;
   let wantOff = false;
-  let camera = null;
+  let camera = /** @type {import('three').Camera | null} */ (null);
   let camW = 0;
-  let hookSession = null;
-  let hookOrig = null;
+  let hookSession = /** @type {{ cat?: import('three').Object3D, perched?: unknown, perchHold?: unknown, fair?: { update?: ((...a: unknown[]) => unknown), late?: ((...a: unknown[]) => unknown), jump?: ((...a: unknown[]) => unknown), pawKind?: ((...a: unknown[]) => unknown), groundSpot?: ((...a: unknown[]) => unknown), riding?: { id?: string } | null } | null } | null} */ (null);
+  let hookOrig = /** @type {{ update?: ((...a: unknown[]) => unknown), late?: ((...a: unknown[]) => unknown), jump?: ((...a: unknown[]) => unknown), pawKind?: ((...a: unknown[]) => unknown), groundSpot?: ((...a: unknown[]) => unknown), riding?: { id?: string } | null } | null | undefined} */ (null);
   let installed = false;
   let told = false;
   const friends = {}; // seal index -> the clock at which a partner's claim lapses
@@ -168,7 +168,7 @@ export function createSealRide(ctx) {
     const w = want;
     want = null;
     if (!w) return null;
-    if (w.kind === 'on') wantOn = w.seal; else wantOff = true;
+    if (w.kind === 'on') wantOn = /** @type {number} */ (w.seal); else wantOff = true;
     return w.kind;
   };
   const offSource = { promptAt() { want = mine >= 0 ? { kind: 'off', line: phrase('reef.sealride.off') } : null; return want ? want.line : null; }, interact: press };

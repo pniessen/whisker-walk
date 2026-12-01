@@ -102,7 +102,7 @@ export function cullParts(parts, catPos, table = PART_NEAR) {
 }
 
 // createMoonLife(ctx) -> { update(dt, t, catPos, camera, session), dispose() }; ctx is walk.js's life context.
-export function createMoonLife({ scene, reducedMotion = false, tier, progression, ground, colliders, perches, log, audio, doc = globalThis.document, win = globalThis.window, clock, pads, roomSeed, visits, boundOn, stages = null, sendEvent = null, jf = null }) {
+export function createMoonLife({ scene, reducedMotion = false, tier, progression, ground, colliders, perches, log, audio, doc = globalThis.document, win = globalThis.window, clock, pads, roomSeed, visits, boundOn, stages = /** @type {{ drawn: Record<string, boolean>, pending: string[], stop?: () => void } | null} */ (null), sendEvent = null, jf = null }) {
   // (arrival fix) walk.js's life context carries no page: the guide must find the real one itself, or it never mounts (the star, launch and jump lives already fell back this way)
   scene.background = new THREE.Color(SKY_BLACK); // no horizon haze under the stars: the Moon has no air
   const sky = createMoonSky({ scene, tier, reducedMotion });
@@ -123,19 +123,19 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
     slots[name] = { set(r) { real = r; slots[name].real = r; }, real, proxy };
     return proxy;
   };
-  let job = null; // (milestone 9) made below: the base's ring and board ask what today's errand is
-  let launch = null; // (milestone 6) made below: the base's gold ring asks whether a postcard is in her mouth
-  let deepLive = null; // (guide cues) made below: the beacon rests while the launch flies or Earth's finale plays
+  let job = /** @type {ReturnType<typeof mkJob>} */ (/** @type {unknown} */ (null)); // (milestone 9) made below: the base's ring and board ask what today's errand is
+  let launch = /** @type {ReturnType<typeof mkLaunch>} */ (/** @type {unknown} */ (null)); // (milestone 6) made below: the base's gold ring asks whether a postcard is in her mouth
+  let deepLive = /** @type {ReturnType<typeof createDeepLive> | null} */ (null); // (guide cues) made below: the beacon rests while the launch flies or Earth's finale plays
   const base = createBaseLife({ jf, scene, reducedMotion, ground, colliders, progression, log, audio, cardCarried: () => (launch?.carryingCard ?? -1) >= 0, jobGoal: () => job?.goal() ?? null,
     held: closed, beaconHold: () => { const fin = deepLive?.state.finale; return !!launch?.state.flight || (fin !== null && fin !== undefined && fin < FINALE_LENGTH); } });
   // (milestone 3) Dot: hop in at the depot, steer by the stick, hop out; she hooks the walk's session.fair on the first frame (moonroverlive.js)
   // (milestone 5) Star Hill: the telescope, the star pictures, the Old Dish's turn (moonstarlive.js); the rover's walk hook hands it the player each frame
-  let star = null;
-  let jump = null;
-  let bound = null; // (milestone 7b) the board reads her height in the air from it
-  let rover = null;
-  let robots = null;
-  let spottable = null;
+  let star = /** @type {ReturnType<typeof mkStar>} */ (/** @type {unknown} */ (null));
+  let jump = /** @type {ReturnType<typeof mkJump>} */ (/** @type {unknown} */ (null));
+  let bound = /** @type {ReturnType<typeof mkBound>} */ (/** @type {unknown} */ (null)); // (milestone 7b) the board reads her height in the air from it
+  let rover = /** @type {ReturnType<typeof mkRover>} */ (/** @type {unknown} */ (null));
+  let robots = /** @type {ReturnType<typeof mkRobots>} */ (/** @type {unknown} */ (null));
+  let spottable = /** @type {object[]} */ (/** @type {unknown} */ (null));
   const mkStar = () => ST.createStarLive({ scene, reducedMotion, ground, tier, audio, progression, doc, win });
   const mkLaunch = () => ST.createLaunchLive({ scene, reducedMotion, ground, tier, audio, progression, log, doc, win, clock, pads, pip: base.pip, sky });
   const mkJump = () => ST.createJumpLive({ scene, reducedMotion, ground, audio, progression, doc, air: () => bound?.boundY ?? 0, onHop: (h) => job?.onHop(h) });
@@ -171,26 +171,26 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
   first.position.set(MOON_SPAWN.x, 2.9, MOON_SPAWN.z + 4.4);
   sky.update(first, 0);
   const lite = tier?.shadows === false;
-  let lastX = null;
+  let lastX = /** @type {number | null} */ (null);
   let lastZ = 0;
   let phase = 0;
   let wasUp = false;
-  let held = null;
+  let held = /** @type {{ hopLift: number, collectibleMeshes?: Map<string, THREE.Object3D>, goldMice?: { list: { group?: THREE.Object3D }[] } } | null} */ (null);
   const st = (k) => ({ promptAt: (p) => ST.station?.[k]?.promptAt?.(p) ?? null, interact: () => ST.station?.[k]?.interact?.() ?? null }); // a station slot: null until its stage fills it
   const arbiter = createPromptArbiter([{ promptAt: (p) => (rover.riding ? rover.promptAt(p) : null), interact: () => rover.interact() }, st('riding'), base, job, star, launch, st('relay'), rover, st('sled')]);
   const L = { audio, log, send: sendEvent, scene, stages, colliders, perches, tier, reducedMotion, closed, rings: new Map(), said: new Set(), slots, spottable, spot: absent.hill ? spottable : robots.spottable, base, deep, mk: { star: mkStar, robots: mkRobots, launch: mkLaunch, jump: mkJump, bound: mkBound, rover: mkRover, job: mkJob } };
-  let late = null; // moonlate.js (a lazy file) fetches the other stages, shuts their places, and draws and wakes each as it arrives; an arrival waits in the queue until it is in (a few frames at most)
+  let late = /** @type {typeof import('./moonlate.js') | null} */ (null); // moonlate.js (a lazy file) fetches the other stages, shuts their places, and draws and wakes each as it arrives; an arrival waits in the queue until it is in (a few frames at most)
   // (idle ring) the schedule's own step lives in moonlate.js (a lazy file: the ring waits 30 s anyway); it is bound here when that file is in
-  let idleStep = null;
+  let idleStep = /** @type {ReturnType<typeof import('./moonlate.js').createIdle> | null} */ (null);
   const bindIdle = (m) => { late = m; idleStep = m.createIdle({ base, launch, star, job, rover, jump, deep, progression, finale: FINALE_LENGTH }); m.stationBegin(L); };
   if (lateTop) bindIdle(lateTop);
   else if (!closed.size) import('./moonlate.js').then(bindIdle);
-  const parts = new Map(PART_NEAR.flatMap((r) => r.names).map((n) => [n, scene.getObjectByName(n)]).filter(([, m]) => m));
+  const parts = new Map(/** @type {[string, THREE.Object3D][]} */ (PART_NEAR.flatMap((r) => r.names).map((n) => [n, scene.getObjectByName(n)]).filter(([, m]) => m)));
 
   // (background loading) a stage arrives: its drawing is added and fades in, its lives wake in the stand-ins' places, its region opens (one stage a frame, so no frame carries two builds)
   let disposed = false;
   // moonlate.js (a lazy file) fetches the other stages, shuts their places, and draws and wakes each as it arrives; an arrival waits in the queue until it is in (a few frames at most)
-  let fader = null;
+  let fader = /** @type {ReturnType<typeof import('./moonlate.js').createFader> | null} */ (null);
   const lateReady = closed.size && import('./moonlate.js').then((m) => { bindIdle(m); L.fader = fader = m.createFader({ reducedMotion }); m.closeRings(L); m.startMoonStages(); });
 
   return {

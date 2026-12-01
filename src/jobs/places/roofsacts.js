@@ -105,7 +105,7 @@ function makePigeon(actorCtx, opts, k) {
   const catAt = () => k?.session?.cat?.position ?? null;
   const far = (c, lim) => !c || Math.hypot(c.x - pos.x, c.z - pos.z) > lim;
 
-  let dest = null, flight = null, speed = FLY, look = null, route = null, yawGoal = null;
+  let dest = /** @type {{ x: number, z: number, y?: number } | null} */ (null), flight = /** @type {{ y0: number, len: number, h: number } | null} */ (null), speed = FLY, look = /** @type {{ x: number, z: number } | null} */ (null), route = /** @type {{ list: { x: number, y: number, z: number }[], leg: number, rest: number } | null} */ (null), yawGoal = /** @type {number | null} */ (null);
   let t = 0, callT = 0, hopT = 0, idleCall = 0, moving = false, air = false, dead = false;
 
   // the height at (x, z) along the path: the nearest leg's perches, with the leg's own arc over it
@@ -183,7 +183,7 @@ function makePigeon(actorCtx, opts, k) {
           pos.x += ((dest.x - pos.x) / d) * most; pos.z += ((dest.z - pos.z) / d) * most;
           moving = true;
           yawGoal = yawTo(pos.x, pos.z, dest.x, dest.z);
-          if (flight) { const u = Math.min(1, 1 - (d - most) / flight.len); pos.y = flight.y0 + (dest.y - flight.y0) * smooth(u) + flight.h * 4 * u * (1 - u); }
+          if (flight) { const u = Math.min(1, 1 - (d - most) / flight.len); pos.y = flight.y0 + (/** @type {number} */ (dest.y) - flight.y0) * smooth(u) + flight.h * 4 * u * (1 - u); }
         }
       }
       if (!flight && path && moving) pos.y = pathY(pos.x, pos.z);

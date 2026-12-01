@@ -23,14 +23,14 @@ const live = (pad) => (pad.buttons ?? []).some(isPressed)
 
 const downSet = (pad) => new Set((pad.buttons ?? []).flatMap((b, i) => (isPressed(b) ? [i] : [])));
 
-const seat = (index) => ({ index, lost: false, held: new Set(), prev: [], pad: createPadState(), hold: createHold(), progress: 0, out: 0 });
+const seat = (index) => ({ index, lost: false, held: /** @type {Set<number>} */ (new Set()), prev: /** @type {boolean[]} */ ([]), pad: createPadState(), hold: createHold(), progress: 0, out: 0 });
 
 export function createPadHub() {
-  const slots = [null, null];
+  const slots = /** @type {(ReturnType<typeof seat> | null)[]} */ ([null, null]);
 
   const claim = (slot, pad, type, events) => {
     const was = slots[slot];
-    slots[slot] = Object.assign(was ?? seat(pad.index), { index: pad.index, lost: false, held: downSet(pad), prev: [], pad: createPadState(), hold: createHold(), progress: 0, out: 0 });
+    slots[slot] = Object.assign(was ?? seat(pad.index), { index: pad.index, lost: false, held: downSet(pad), prev: /** @type {boolean[]} */ ([]), pad: createPadState(), hold: createHold(), progress: 0, out: 0 });
     events.push({ type, slot });
   };
 
@@ -68,7 +68,7 @@ export function createPadHub() {
         else continue;
         break;
       }
-      let two = null;
+      let two = /** @type {ReturnType<typeof stepPad> | null} */ (null);
       const pressed = [false, false];
       for (let i = 0; i < 2; i++) {
         const s = slots[i];

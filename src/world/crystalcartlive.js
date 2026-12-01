@@ -39,18 +39,18 @@ export function createCartLive(ctx) {
   let ride = createPathRide(C.TRACK_PATH, C.CART_SPEC, 0);
   ride = { ...ride, dwell: START_DWELL, stop: 'north', lastStop: 0 };
   let riding = false;
-  let hookSession = null;
-  let hookOrig = null;
+  let hookSession = /** @type {{ cat?: THREE.Object3D, perched?: unknown, perchHold?: unknown, fair?: { update?: ((...a: unknown[]) => unknown), late?: ((...a: unknown[]) => unknown), jump?: ((...a: unknown[]) => unknown), pawKind?: ((...a: unknown[]) => unknown), canBoard?: ((...a: unknown[]) => unknown), groundSpot?: ((...a: unknown[]) => unknown), riding?: unknown } | null } | null} */ (null);
+  let hookOrig = /** @type {{ update?: ((...a: unknown[]) => unknown), late?: ((...a: unknown[]) => unknown), jump?: ((...a: unknown[]) => unknown), pawKind?: ((...a: unknown[]) => unknown), canBoard?: ((...a: unknown[]) => unknown), groundSpot?: ((...a: unknown[]) => unknown), riding?: unknown } | null | undefined} */ (null);
   let installed = false;
   let ticked = false;
-  let want = null;
+  let want = /** @type {{ kind: string, line: string } | null} */ (null);
   let wantOn = false;
   let wantOff = false;
-  let camera = null;
+  let camera = /** @type {THREE.Camera | null} */ (null);
   let camW = 0;
   let clock = 0;
   let rode = false;
-  const seatRec = { x: 0, z: 0, y: C.CART.seatY, yaw: 0, pose: 'requestPet', ride: false };
+  const seatRec = { x: 0, z: 0, y: /** @type {number} */ (C.CART.seatY), yaw: 0, pose: 'requestPet', ride: false };
   const before = { x: 0, y: 0, z: 0 };
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const spot = { type: C.SPOT.type, label: phrase('crystal.wc.cart.name'), pos: new THREE.Vector3(ride.x, gy(ride.x, ride.z) + C.SPOT.up, ride.z), range: C.SPOT.range };
@@ -105,7 +105,7 @@ export function createCartLive(ctx) {
   }
 
   function step(dt, t, cat, player, session) {
-    let input = null;
+    let input = /** @type {{ fwd: number, side: number } | null} */ (null);
     if (riding && player?.inputActive) {
       const d = player.inputDirection();
       input = { fwd: d.x * Math.sin(ride.heading) + d.z * Math.cos(ride.heading), side: 0 };

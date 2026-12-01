@@ -281,7 +281,7 @@ export function createMarketLive(scene, area, opts = {}) {
   const made = {};      // per stall with a stallholder: { k, yaw, rest, phi, bubble, base }
   const treatRows = []; // the guarded stalls: made[id] and its StallLive and offset
   const serveRows = []; // the serve-only stalls: made[id]
-  const owned = { figures: [], brooms: [], bubbles: [], material: null, texture: null };
+  const owned = { figures: /** @type {ReturnType<typeof figure>[]} */ ([]), brooms: /** @type {THREE.Object3D[]} */ ([]), bubbles: /** @type {THREE.Sprite[]} */ ([]), material: /** @type {THREE.SpriteMaterial | null} */ (null), texture: /** @type {THREE.DataTexture | null} */ (null) };
 
   // Every stall with a stallholder needs its spot, and every guarded one its
   // roof top (the bubble's height): checked before anything is added.
@@ -317,7 +317,7 @@ export function createMarketLive(scene, area, opts = {}) {
       scene.add(k.group);
       groups.push(k.group);
       // the arm's rest, and each stallholder's sway on a beat of its own
-      const row = { k, yaw: spot.yaw, rest: k.arm.rotation.z, phi: i * 1.37, bubble: null, base: 0 };
+      const row = { k, yaw: spot.yaw, rest: k.arm.rotation.z, phi: i * 1.37, bubble: /** @type {THREE.Sprite | null} */ (null), base: 0 };
       made[s.id] = row;
       spot.live = { person: k.person, group: k.group, row }; // beauty pass 10: a read-only handle for the square's life (world/marketrhythm.js waves with the free left arm)
       if (!TREAT_STALLS.includes(s.id)) {
@@ -408,7 +408,7 @@ export function createMarketLive(scene, area, opts = {}) {
   // shows on the remotes list and dropped when she leaves it.
   function catRecord(who) {
     return {
-      who, entry: null, present: false, frame: 0,
+      who, entry: /** @type {import('./types/walkdeps.js').LiveRemote | null} */ (null), present: false, frame: 0,
       x: 0, z: 0, speed: 0, stalking: false, high: false, treat: false,
       stillT: 0,
       cooed: new Uint8Array(N),          // cooed at by that stall this stop
@@ -418,16 +418,16 @@ export function createMarketLive(scene, area, opts = {}) {
       lastLz: new Float64Array(N).fill(NaN), // and last frame (her heading in toward it)
       x0: NaN, z0: NaN,                  // where she was last frame
       view: { x: 0, z: 0, stalking: false, high: false }, // what stallSees reads
-      munch: { active: false, t: 0, kind: null, mesh: null }, // a partner's munch (remotePick)
+      munch: { active: false, t: 0, kind: /** @type {string | null} */ (null), mesh: /** @type {THREE.Object3D | null} */ (null) }, // a partner's munch (remotePick)
       look: { x: 0, y: 0, z: 0 },        // the face of the stallholder cooing at her (Task 7: session.lookAt, a remote's lookAt)
-      meshes: {},                        // treat kind → the mouth mesh, made on first use
+      meshes: /** @type {Record<string, THREE.Object3D>} */ ({}),                     // treat kind → the mouth mesh, made on first use
     };
   }
   const me = catRecord('me');
-  const remoteRecs = [];
+  const remoteRecs = /** @type {ReturnType<typeof catRecord>[]} */ ([]);
   let frameNo = 0;
   // the walk's cat, player and session as the last update saw them
-  const seen = { cat: null, player: null, session: null };
+  const seen = { cat: /** @type {THREE.Object3D | null} */ (null), player: /** @type {import('./types/walkdeps.js').LivePlayer | null} */ (null), session: /** @type {import('./types/walkdeps.js').LiveSession | null} */ (null) };
 
   function readCat(rec, x, z, y, speed, stalking, treat, dt) {
     rec.present = true;
@@ -461,7 +461,7 @@ export function createMarketLive(scene, area, opts = {}) {
   function readCats(dt) {
     const { cat, player, session } = seen;
     if (cat) {
-      const perchUp = Number.isFinite(player?.perchY) ? player.perchY : 0;
+      const perchUp = Number.isFinite(player?.perchY) ? /** @type {import('./types/walkdeps.js').LivePlayer} */ (player).perchY : 0;
       const y = Math.max(cat.position.y, gy(cat.position.x, cat.position.z) + perchUp);
       readCat(me, cat.position.x, cat.position.z, y, player?.speed, player?.stalking,
         session?.carry?.mouth?.held?.treat === true, dt);
@@ -472,7 +472,7 @@ export function createMarketLive(scene, area, opts = {}) {
       for (let j = 0; j < list.length; j++) {
         const e = list[j];
         if (!e || !e.group) continue;
-        let rec = null;
+        let rec = /** @type {ReturnType<typeof catRecord> | null} */ (null);
         for (let k = 0; k < remoteRecs.length; k++) if (remoteRecs[k].who === e.playerId) { rec = remoteRecs[k]; break; }
         if (!rec) { rec = catRecord(e.playerId); remoteRecs.push(rec); }
         rec.entry = e;
@@ -610,7 +610,7 @@ export function createMarketLive(scene, area, opts = {}) {
   // begins has moved her: one refused at that first step (her back to a crate)
   // is no hop at all, and the shoo says hopped: false (no landing thump). ------
   const HOP_FIRST = 0.05;
-  const hop = { active: false, t: 0, moved: 0, fx: 0, fz: 0, side: 1, session: null };
+  const hop = { active: false, t: 0, moved: 0, fx: 0, fz: 0, side: 1, session: /** @type {import('./types/walkdeps.js').LiveSession | null} */ (null) };
   // One step of `len` along the stall's face, or, refused (her flank against
   // the treat's stand: the walk leaves her touching it), turned HOP_TURNS off
   // it, the side that worked last first. False when every way is refused.
@@ -809,7 +809,7 @@ export function createMarketLive(scene, area, opts = {}) {
   }
 
   // ---- The munch: in her mouth for HOLD_S, then the munch (MUNCH_S), eaten. --
-  const munch = { active: false, t: 0, st: null, kind: null, mesh: null, teamWith: null, sniffed: false, session: null };
+  const munch = { active: false, t: 0, st: /** @type {(typeof stalls)[number] | null} */ (null), kind: /** @type {string | null} */ (null), mesh: /** @type {THREE.Object3D | null} */ (null), teamWith: /** @type {string | null} */ (null), sniffed: false, session: /** @type {import('./types/walkdeps.js').LiveSession | null} */ (null) };
 
   function meshFor(rec, kind) {
     let m = rec.meshes[kind];
@@ -1041,7 +1041,7 @@ export function createMarketLive(scene, area, opts = {}) {
     if (row) {
       // seen now (M4), being cooed at included: a shoo and the hop, the treat stays out
       const p = seen.player;
-      const perchUp = Number.isFinite(p?.perchY) ? p.perchY : 0;
+      const perchUp = Number.isFinite(p?.perchY) ? /** @type {import('./types/walkdeps.js').LivePlayer} */ (p).perchY : 0;
       _view.x = cat.position.x;
       _view.z = cat.position.z;
       _view.stalking = p?.stalking === true;
@@ -1061,7 +1061,7 @@ export function createMarketLive(scene, area, opts = {}) {
     st.treatOut = false;
     st.refillT = MARKET.REFILL_S;
     if (t.kind !== 'cream') hideShown(st.id);
-    let teamWith = null;
+    let teamWith = /** @type {string | null} */ (null);
     if (row) {
       if (st.cooing && st.cooing.who !== 'me') teamWith = st.cooing.who;
       else if (row.graceT > 0 && row.graceWho !== 'me') teamWith = row.graceWho;
@@ -1095,8 +1095,8 @@ export function createMarketLive(scene, area, opts = {}) {
       const mouth = s.carry?.mouth;
       if (!cat || !mouth || s.swimming || seen.player?.swimming) return null;
       if (mouth.held?.treat || munch.active) return null;
-      let best = null;
-      let bestD = MARKET.TREAT_REACH;
+      let best = /** @type {(typeof stalls)[number] | null} */ (null);
+      let bestD = /** @type {number} */ (MARKET.TREAT_REACH);
       for (let j = 0; j < stalls.length; j++) {
         const st = stalls[j];
         if (!st.treatOut) continue;
@@ -1120,7 +1120,7 @@ export function createMarketLive(scene, area, opts = {}) {
       if (!id || !stallLive[id]) return false;
       const list = seen.session?.remotes?.list;
       if (!remote || !list || !list.includes(remote)) return false;
-      let rec = null;
+      let rec = /** @type {ReturnType<typeof catRecord> | null} */ (null);
       for (let k = 0; k < remoteRecs.length; k++) if (remoteRecs[k].who === remote.playerId) { rec = remoteRecs[k]; break; }
       if (!rec) {
         rec = catRecord(remote.playerId);

@@ -339,7 +339,7 @@ export function createScope(opts) {
     on(win, 'resize', layout);
   }
 
-  function open(at = null) {
+  function open(at = /** @type {{ bearing: number, elev: number } | null} */ (null)) {
     if (isOpen || !doc?.body) return false;
     make();
     isOpen = true;

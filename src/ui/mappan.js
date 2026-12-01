@@ -96,7 +96,7 @@ export function viewBoxAttr(view) {
 // floor she was, so a map at its floor (an iPad's whole world) stays at the
 // new box's floor. Without it the scale is the view's width in this box.
 const shapedFor = (view, box) => Math.abs(view.w * box.h - view.h * box.w) <= 1e-6 * view.w * box.h;
-function refit(view, box, world, minScale, from = null) {
+function refit(view, box, world, minScale, from = /** @type {{ w: number, h: number } | null} */ (null)) {
   const lo = floorScale(world, box, minScale);
   let scale = box.w / view.w;
   if (shapedFor(view, box) && scale >= lo - 1e-9 && scale <= MAX_ZOOM * lo + 1e-9) return clampView(view, world);
@@ -122,7 +122,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   if (!box0) return null;
   const minScale = minScaleFor(targets);
 
-  const api = { view: null, detach };
+  const api = { view: /** @type {{ x: number, y: number, w: number, h: number } | null} */ (null), detach };
   const show = (v) => {
     api.view = v;
     svg.setAttribute?.('viewBox', viewBoxAttr(v));
@@ -138,10 +138,10 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   // Pointers down on the map, by id; the box is read once per gesture.
   const pointers = new Map();
   let box = box0;
-  let start = null; // where the first pointer went down
+  let start = /** @type {{ x: number, y: number } | null} */ (null); // where the first pointer went down
   let dragging = false; // moved past DRAG_PX, or a second finger: not a tap
   let swallow = false; // stop the click that ends a drag
-  let pinch = null; // { dist, mid } of the two fingers at the last move
+  let pinch = /** @type {{ dist: number, mid: number[] } | null} */ (null); // { dist, mid } of the two fingers at the last move
 
   const capture = (id) => {
     try { svg.setPointerCapture?.(id); } catch { /* the pointer has gone */ }
@@ -245,11 +245,11 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   // board units.
   api.pan = (dxPx, dyPx) => {
     const b = readBox() ?? box;
-    const scale = b.w / api.view.w;
-    change(clampView({ x: api.view.x + dxPx / scale, y: api.view.y + dyPx / scale, w: api.view.w, h: api.view.h }, world));
+    const scale = b.w / /** @type {NonNullable<typeof api.view>} */ (api.view).w;
+    change(clampView({ x: /** @type {NonNullable<typeof api.view>} */ (api.view).x + dxPx / scale, y: /** @type {NonNullable<typeof api.view>} */ (api.view).y + dyPx / scale, w: /** @type {NonNullable<typeof api.view>} */ (api.view).w, h: /** @type {NonNullable<typeof api.view>} */ (api.view).h }, world));
   };
   api.zoom = zoomStep;
-  api.scale = () => (readBox() ?? box).w / api.view.w;
+  api.scale = () => (readBox() ?? box).w / /** @type {NonNullable<typeof api.view>} */ (api.view).w;
 
   // :focus-visible where the browser knows it; an older one that throws on
   // it counts every focus as visible.
@@ -269,8 +269,8 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     const y = Number(el.dataset?.y ?? el.getAttribute?.('data-y'));
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     const v = api.view;
-    if (x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h) return;
-    change(clampView({ x: x - v.w / 2, y: y - v.h / 2, w: v.w, h: v.h }, world));
+    if (x >= /** @type {NonNullable<typeof v>} */ (v).x && x <= /** @type {NonNullable<typeof v>} */ (v).x + /** @type {NonNullable<typeof v>} */ (v).w && y >= /** @type {NonNullable<typeof v>} */ (v).y && y <= /** @type {NonNullable<typeof v>} */ (v).y + /** @type {NonNullable<typeof v>} */ (v).h) return;
+    change(clampView({ x: x - /** @type {NonNullable<typeof v>} */ (v).w / 2, y: y - /** @type {NonNullable<typeof v>} */ (v).h / 2, w: /** @type {NonNullable<typeof v>} */ (v).w, h: /** @type {NonNullable<typeof v>} */ (v).h }, world));
   }
 
   const WHEEL_OPTS = { passive: false };
@@ -297,12 +297,12 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     box = { ...b };
     change(refit(api.view, b, world, minScale, was));
   }
-  let observer = null;
-  let win = null;
+  let observer = /** @type {ResizeObserver | null} */ (null);
+  let win = /** @type {Window | null} */ (null);
   if (typeof globalThis.ResizeObserver === 'function') {
     try {
       observer = new globalThis.ResizeObserver(onResize);
-      observer.observe?.(svg);
+      /** @type {NonNullable<typeof observer>} */ (observer).observe?.(svg);
     } catch { observer = null; }
   }
   if (!observer) {

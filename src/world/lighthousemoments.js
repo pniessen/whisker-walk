@@ -59,8 +59,8 @@ function buildCrab() {
 export function createFindLooks({ scene, ground, reducedMotion = false }) {
   const [gull, crab] = withLocalUuids('lighthouse-looks', () => [buildGull(), buildCrab()]);
   scene?.add(gull, crab);
-  let g = null; // { x, y, z, ax, az, t }
-  let c = null; // { x, y, z, yaw, t }
+  let g = /** @type {{ x: number, y: number, z: number, ax: number, az: number, t: number } | null} */ (null); // { x, y, z, ax, az, t }
+  let c = /** @type {{ x: number, y: number, z: number, yaw: number, t: number } | null} */ (null); // { x, y, z, yaw, t }
 
   return {
     gullGroup: gull,

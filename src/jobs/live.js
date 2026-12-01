@@ -101,7 +101,7 @@ function buildJob(ctx, undo) {
   let finished = false;
   let entered = false;
   let askCount = 0;
-  let sessionEnd = null; // { left, resolve } the finish's wait, driven by update
+  let sessionEnd = /** @type {{ left: number, resolve: (value?: unknown) => void } | null} */ (null); // { left, resolve } the finish's wait, driven by update
   // A walk picked up again (walkresume.js): the job item is back at its pickup spot and nothing is in the cat's mouth (the mouth is never
   // saved), so a saved step state must not believe the cat still holds it: any carrying flag is dropped and the step's own init fills it in.
   const run = createJobRun(recipe, resumedState(ctx.saved));
@@ -119,15 +119,15 @@ function buildJob(ctx, undo) {
 
   // ---- per-step machinery: kindslive.js owns the hand-off, beacon, watcher, mover, actors and the kind's own part ----------
   let stepIndex = -1;
-  let handle = null; // the step's kindslive handle
+  let handle = /** @type {ReturnType<typeof enterKind> | null} */ (null); // the step's kindslive handle
   let beacon = null; // { sparkleId, cueHandle }, stable for the step (the ladder compares identity)
   let best = Infinity, trotting = false, topRung = 0, retries = 0, stepSecs = 0, lastRung = 0;
   let aim = null; // where the help ladder points: the item until it is held (carry steps), then step.where
-  let hop = null; // { from, to, t } the hop back after a failed step
-  let dir = null; // a Vector3 borrowed from the camera on first use (the cue sounds want its heading)
+  let hop = /** @type {{ from: { x: number, y: number, z: number }, to: { x: number, y: number, z: number }, t: number } | null} */ (null); // { from, to, t } the hop back after a failed step
+  let dir = /** @type {import('three').Vector3 | null} */ (null); // a Vector3 borrowed from the camera on first use (the cue sounds want its heading)
   // ONE crowd (the people factory's result) for the whole job (its steps' person actors and the ending): made on first use, with the camera for its LOD, ticked every
   // frame and freed with the job. A person actor swaps ctx.people for the crowd itself the first time it asks.
-  let crowd = null;
+  let crowd = /** @type {{ update: () => void, dispose?: () => void } | null} */ (null);
   const makePeople = ctx.people ?? jobPeopleKit(); // (the walk's own pack, else the one a place with a person loaded: places/registry.js)
   const actorCtx = { scene, people: typeof makePeople === 'function' ? () => (crowd ??= makePeople({ camera: ctx.camera, reducedMotion: reduced })) : makePeople, reducedMotion: reduced, groundY };
   const tickCrowd = () => { if (crowd && ctx.camera) { try { crowd.update(); } catch (err) { ctx.note?.('job', err); } } };
@@ -168,7 +168,7 @@ function buildJob(ctx, undo) {
 
   // ---- facts ------------------------------------------------------------------------
   const facts = { cat: { x: 0, y: 0, z: 0, speed: 0, stalking: false, running: false, high: false, water: 'dry', carrying: null }, pounced: false, interacted: false, seen: false, mover: null, items: null, repeat: null };
-  let prevPounce = 0, prevHeld = null;
+  let prevPounce = 0, prevHeld = /** @type {{ job?: unknown, id?: string } | null} */ (null);
   function buildFacts(dt) {
     const c = facts.cat, p = session.cat.position;
     c.x = p.x; c.y = p.y; c.z = p.z;
@@ -191,7 +191,7 @@ function buildJob(ctx, undo) {
   }
 
   // ---- finishing ----------------------------------------------------------------------
-  let ending = null, endingLeft = 0, payResult = null, paid = false;
+  let ending = /** @type {{ update?: (dt: number) => unknown, dispose?: () => void } | null} */ (null), endingLeft = 0, payResult = /** @type {ReturnType<typeof payJob> | null} */ (null), paid = false;
   function beginEnding() {
     active = false;
     finishing = true;
@@ -246,7 +246,7 @@ function buildJob(ctx, undo) {
 
   function tickJob(dt, t, catPos, camera) {
     now = t;
-    cues.update(catPos, (camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-dir.x, -dir.z)) : 0));
+    cues.update(catPos, (camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-/** @type {NonNullable<typeof dir>} */ (dir).x, -/** @type {NonNullable<typeof dir>} */ (dir).z)) : 0));
     sparkle.update(dt);
     tickCrowd();
     if (sessionEnd) { sessionEnd.left -= dt; if (sessionEnd.left <= 0) { const r = sessionEnd.resolve; sessionEnd = null; r(); } }
@@ -269,7 +269,7 @@ function buildJob(ctx, undo) {
       const k = hop.t / HOP_SECONDS;
       session.cat.position.set(hop.from.x + (hop.to.x - hop.from.x) * k, hop.from.y + (hop.to.y - hop.from.y) * k + HOP_HEIGHT * Math.sin(k * Math.PI), hop.from.z + (hop.to.z - hop.from.z) * k);
       if (hop.t >= HOP_SECONDS) { session.cat.position.set(hop.to.x, hop.to.y, hop.to.z); hop = null; } // lands exactly
-      for (const a of handle?.all ?? []) a.update?.(0);
+      for (const a of /** @type {{ update?: (dt: number) => void }[]} */ (/** @type {unknown} */ (handle?.all ?? []))) a.update?.(0);
       return;
     }
     const f = buildFacts(dt);

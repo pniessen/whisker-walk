@@ -522,8 +522,8 @@ export function createFairSim(area, /** @type {{ reducedMotion?: boolean }} */ {
   }
 
   // ---- what a jump reaches -------------------------------------------------------
-  const hit = { type: null, seat: null, perch: null };
-  const answer = (type, seat = null, perch = null) => { hit.type = type; hit.seat = seat; hit.perch = perch; return hit; };
+  const hit = { type: /** @type {string | null} */ (null), seat: /** @type {import('./coop/rides.js').RideSpot | null} */ (null), perch: /** @type {{ x: number, y: number, z: number } | null} */ (null) };
+  const answer = (type, seat = /** @type {import('./coop/rides.js').RideSpot | null} */ (null), perch = /** @type {{ x: number, y: number, z: number } | null} */ (null)) => { hit.type = type; hit.seat = seat; hit.perch = perch; return hit; };
   const flat = (s, cat) => Math.hypot(s.x - cat.x, s.z - cat.z);
   const apart = (s, o) => Math.hypot(s.x - o.x, s.y - (o.y ?? 0), s.z - o.z);
 
@@ -593,7 +593,7 @@ export function createFairSim(area, /** @type {{ reducedMotion?: boolean }} */ {
   //             on the boarding deck or the lookout for the next gondola)
   //   'slide'   from the helter-skelter's gallery onto `seat`, the chute: the slide starts
   //   'off'     off the ride, to the ground
-  function jumpTarget(cat, from, last = null, slack = 0, taken = null) {
+  function jumpTarget(cat, from, last = /** @type {import('./coop/rides.js').RideSpot | null} */ (null), slack = 0, taken = /** @type {import('./coop/rides.js').RideSpot | null} */ (null)) {
     if (from && from.fair) {
       if (from.rideId === 'mgr') {
         const h = nextHorse(from, last, taken);

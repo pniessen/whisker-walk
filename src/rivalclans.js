@@ -101,7 +101,7 @@ const discOf = (areaId) => (
 // The four old areas keep their one rival whatever the picks (clan: null). A
 // territory's camp takes its clan from the allies rule; none means no patrol.
 // Geometry never depends on `picks`.
-export function rivalFor(areaId, picks = []) {
+export function rivalFor(areaId, picks = /** @type {string[]} */ ([])) {
   const d = discOf(areaId);
   if (!d) return null;
   const rivals = words().RIVAL_PREFIXES;
