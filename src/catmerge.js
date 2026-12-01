@@ -18,9 +18,10 @@
 // in by the caller (cloudsync.js), not imported: this file is a lazy chunk, and
 // a lazy chunk that imports several start-up modules makes the bundler split
 // the start-up code into more files (about 1 kB gzipped more to download).
-let T = null;
+/** @typedef {{ CATALOG: typeof import('./progression.js').CATALOG, sanitizeSave: typeof import('./progression.js').sanitizeSave, mergeColony: typeof import('./colony.js').mergeColony, mergeUsage: typeof import('./usage.js').mergeUsage, sanitizeMarks: typeof import('./marks.js').sanitizeMarks, MARK_AREAS: typeof import('./marks.js').MARK_AREAS, CUSTOM_IDS: typeof import('./customcats.js').CUSTOM_IDS, CUSTOM_BASE: typeof import('./customcats.js').CUSTOM_BASE, CUSTOM_MAX: typeof import('./customcats.js').CUSTOM_MAX, OUTFIT_IDS: typeof import('./outfits.js').OUTFIT_IDS, sameWear: typeof import('./outfits.js').sameWear, mergeJobs: typeof import('./jobs/jobsave.js').mergeJobs }} SaveTools */
+let T = /** @type {SaveTools} */ (/** @type {unknown} */ (null)); // null until useSaveTools, which runs before any merge
 export function useSaveTools(t) { T = t; }
-const CATALOG = new Proxy({}, { get: (_t, k) => T.CATALOG[k] });
+const CATALOG = /** @type {SaveTools['CATALOG']} */ (new Proxy({}, { get: (_t, k) => T.CATALOG[k] }));
 const sanitizeSave = (v) => T.sanitizeSave(v);
 const sameWear = (a, b) => T.sameWear(a, b);
 const mergeJobs = (a, b) => T.mergeJobs(a, b);
@@ -66,7 +67,7 @@ const perKey = (l, c, f) => {
 function balance(L, C, B) {
   if (!B || typeof B.points !== 'number') return Math.max(num(L.points), num(C.points));
   let p = num(L.points) + num(C.points) - num(B.points);
-  for (const [list, table] of [['accessories', CATALOG.accessories], ['cats', CATALOG.cats], ['areas', CATALOG.areas]]) {
+  for (const [list, table] of /** @type {Array<[string, Record<string, { price?: number }>]>} */ ([['accessories', CATALOG.accessories], ['cats', CATALOG.cats], ['areas', CATALOG.areas]])) {
     const had = new Set(own(B.unlocked, list) ?? []);
     for (const id of L.unlocked[list]) {
       if (had.has(id) || !C.unlocked[list].includes(id) || !Object.hasOwn(table, id)) continue;
