@@ -132,5 +132,5 @@ export function walkHarness({
     reloadPage: () => { reloads += 1; },
     isOnline,
   });
-  return { w, getSession: sessionStore.get, progression, overlay, storage, toasts, homeToasts, reloads: () => reloads, camera, getRoom: () => room };
+  return { w, sessionStore, getSession: sessionStore.get, progression, overlay, storage, toasts, homeToasts, reloads: () => reloads, camera, getRoom: () => room };
 }

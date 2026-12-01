@@ -5,6 +5,7 @@ import { setTele } from '../src/teleflag.js';
 import { COOP_READY } from '../src/coop/table.js';
 import { createCrossing } from '../src/game/crossing.js';
 import { phrase } from '../src/clanphrases.js';
+import { storeOf } from './helpers/sessionstore.js';
 
 // Teleport gates carry couch play (tele-room): cat two goes through with cat one, lands beside her in the place beyond
 // with both pads still working, and is refused only while one of the two places is not couch-ready.
@@ -51,7 +52,7 @@ describe('couch play through a teleport gate', () => {
     const r = joined({ areaId: 'park' });
     const mk = (s) => {
       const overlay = { innerHTML: '', classList: { remove() {}, add() {} }, querySelector: () => null };
-      const c = createCrossing({ getSession: () => s, overlay, hud: { toast() {} }, releaseControl() {}, resumeWalk() {}, endWalk() {}, getIsTouch: () => false, getEdition: () => 'canon' });
+      const c = createCrossing({ sessionStore: storeOf(s), overlay, hud: { toast() {} }, releaseControl() {}, resumeWalk() {}, endWalk() {}, getIsTouch: () => false, getEdition: () => 'canon' });
       return { c, overlay };
     };
     const status = T.teleStatus(PG, state(), CATALOG);

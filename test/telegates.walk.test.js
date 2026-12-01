@@ -11,6 +11,7 @@ import { phrase } from '../src/clanphrases.js';
 import { createCrossing } from '../src/game/crossing.js';
 import { snapshotWalk, writeResume, readResume } from '../src/game/walkresume.js';
 import { resumableAreaIds } from '../src/roofsflag.js';
+import { storeOf } from './helpers/sessionstore.js';
 
 // Teleport gates, milestone 0: the whole walk through the gate and back (src/game/walk.js walkOn), headless, on a fixed
 // day, with the timers faked so the swirl can be run on. The pure parts (the table, the prompt, the words) are
@@ -253,7 +254,7 @@ describe('the card and its two buttons (game/crossing.js)', () => {
     const overlay = { innerHTML: '', classList: { add() {}, remove() {}, contains: () => false }, querySelector: () => null };
     const calls = { walkOn: [], released: 0, resumed: 0, prefetched: [] };
     const c = createCrossing({
-      getSession: () => s, overlay, hud: { toast() {} }, releaseControl: () => { calls.released += 1; }, resumeWalk: () => { calls.resumed += 1; },
+      sessionStore: storeOf(s), overlay, hud: { toast() {} }, releaseControl: () => { calls.released += 1; }, resumeWalk: () => { calls.resumed += 1; },
       endWalk() {}, getIsTouch: () => false, getEdition: () => 'canon', prefetchArea: (id) => calls.prefetched.push(id),
       walkOn: (a) => { calls.walkOn.push(a); return Promise.resolve('walked'); }, ...overrides,
     });

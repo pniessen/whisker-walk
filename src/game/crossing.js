@@ -61,7 +61,7 @@ export function swallowsCanvasClick(s) {
 }
 
 /** @param {any} opts */ export function createCrossing({
-  getSession, overlay, hud, releaseControl, resumeWalk, endWalk, getIsTouch, getEdition,
+  sessionStore, overlay, hud, releaseControl, resumeWalk, endWalk, getIsTouch, getEdition,
   getSound = () => null, catalog = CATALOG, setTimeout = globalThis.setTimeout,
   // F6: the place over the border is its own download. A yes (or the host's
   // lead) starts fetching it at once, so it is likely here by the time the
@@ -180,7 +180,7 @@ export function swallowsCanvasClick(s) {
   // while that card is up. Bought: the gate swings open and its crossing card
   // follows. Refused: the pause card comes back and the walk goes on.
   function buyYes(e) {
-    const s = getSession();
+    const s = sessionStore.get();
     const c = s?.crossing;
     if (!c || c.kind !== 'gate' || c.asking !== 'buy' || c.going) return;
     if (s.net && !s.net.isHost?.()) return;
@@ -200,7 +200,7 @@ export function swallowsCanvasClick(s) {
   // The pause card's "Back to <place>": the return arch's own crossing (suit and gear come off, the walk counts as any
   // walk-on's), asked for with the button instead of a walk into the arch, so it has no card of its own. Solo or a room's host.
   function back() {
-    const s = getSession();
+    const s = sessionStore.get();
     if (!s?.cameFrom || !s.arrivedVia || !mayAsk(s)) return;
     const via = s.arrivedVia;
     if (s.net && teleLook()?.areaOf(via) && !roomWalksOn(getRoster(), WALK_ON)) { restoreCard(s, phrase('tele.older')); return; }
@@ -226,7 +226,7 @@ export function swallowsCanvasClick(s) {
 
   function goOn(s, c) {
     walkOn({ via: c.via }).then((answer) => {
-      if (getSession() !== s || s.crossing !== c) return;
+      if (!sessionStore.isCurrent(s) || s.crossing !== c) return;
       if (answer === 'failed') s.crossing = null; // walk.js put the pause card back
       else if (answer === 'refused' && !s.walkingOn) restoreCard(s);
     });
@@ -270,7 +270,7 @@ export function swallowsCanvasClick(s) {
     const ask = { v: 1, id: s.playerId, type: 'walk-on-ask', from: s.areaId, via: c.via };
     s.net.sendEvent(ask);
     setTimeout(() => {
-      if (getSession() === s && s.crossing === c && !room.done) s.net.sendEvent(ask);
+      if (sessionStore.isCurrent(s) && s.crossing === c && !room.done) s.net.sendEvent(ask);
     }, CROSS_RESEND_MS);
     setTimeout(() => settle(s, c, { timedOut: true }), WALK_ON_WAIT_MS);
     ensure(c.to)
@@ -281,7 +281,7 @@ export function swallowsCanvasClick(s) {
   function settle(s, c, /** @type {{ timedOut?: boolean }} */ { timedOut = false } = {}) {
     const room = c.room;
     if (!room) return;
-    if (room.done || getSession() !== s || s.crossing !== c) { room.off(); return; }
+    if (room.done || !sessionStore.isCurrent(s) || s.crossing !== c) { room.off(); return; }
     if (room.failed) { stayHere(s, room, notReadyLine()); return; }
     const d = decideWalkOnHave(room.haves, {
       areaId: s.areaId, via: c.via, selfId: s.playerId, remoteIds: roomIdsOf(s), catalog, ready: room.ready, tele: teleLook(),
@@ -344,11 +344,11 @@ export function swallowsCanvasClick(s) {
       .then(() => true, () => false)
       .then((ok) => {
         answer.pending = false;
-        if (getSession() !== s) return;
+        if (!sessionStore.isCurrent(s)) return;
         if (!ok && d.to !== null) hud.toast(notReadyLine());
         const have = { v: 1, id: s.playerId, type: 'walk-on-have', via: d.via, ok };
         net.sendEvent(have);
-        setTimeout(() => { if (getSession() === s) net.sendEvent(have); }, CROSS_RESEND_MS);
+        setTimeout(() => { if (sessionStore.isCurrent(s)) net.sendEvent(have); }, CROSS_RESEND_MS);
         if (ok) watchHost(s, net, answer, { via: d.via, to: d.to, hostId: ev.id });
       });
   }
@@ -364,7 +364,7 @@ export function swallowsCanvasClick(s) {
     if (s.walkOnAnswer !== answer) return; // a newer ask came meanwhile
     let off = () => {};
     off = keepOff(s, net.onState?.((state) => {
-      if (getSession() !== s || s.crossLed) { off(); return; }
+      if (!sessionStore.isCurrent(s) || s.crossLed) { off(); return; }
       if (!decideHostThere(state, { hostId, to, selfId: s.playerId, remoteIds: roomIdsOf(s) })) return;
       off();
       follow(s, { via, to, hostId });
@@ -382,7 +382,7 @@ export function swallowsCanvasClick(s) {
     walkOn({ via, ledBy: name, guest: true }).then((answer) => {
       // Her place could not come: she is still in this walk, and the host's
       // resend may lead her on.
-      if (answer === 'failed' && getSession() === s) s.crossLed = false;
+      if (answer === 'failed' && sessionStore.isCurrent(s)) s.crossLed = false;
     });
   }
 
@@ -400,7 +400,7 @@ export function swallowsCanvasClick(s) {
   // host asks the room and walks it on, or, in a room with an older build,
   // crosses as posts always did (the walk ends).
   function confirm() {
-    const s = getSession();
+    const s = sessionStore.get();
     if (!s || !s.crossing) return;
     if (s.crossing.going) return; // a second click changes nothing
     confirmGate(s);
@@ -412,23 +412,23 @@ export function swallowsCanvasClick(s) {
   function crossRoom(s, to) {
     const ev = { v: 1, id: s.playerId, type: 'border-cross', from: s.areaId, to };
     s.net.sendEvent(ev);
-    setTimeout(() => { if (getSession() === s) s.net.sendEvent(ev); }, CROSS_RESEND_MS);
+    setTimeout(() => { if (sessionStore.isCurrent(s)) s.net.sendEvent(ev); }, CROSS_RESEND_MS);
     overlay.innerHTML = '<div class="pause-card cross-card"><h1>Off we go! 🧭</h1></div>';
-    setTimeout(() => { if (getSession() === s) endWalk({ crossTo: to }); }, CROSS_END_MS);
+    setTimeout(() => { if (sessionStore.isCurrent(s)) endWalk({ crossTo: to }); }, CROSS_END_MS);
   }
 
   // Keep exploring, Not now and Back: the card closes (a "Get it?" card buys
   // nothing) and the walk goes on. Never over a yes on its way or a walk-on
   // waiting for its place.
   function cancel() {
-    const s = getSession();
+    const s = sessionStore.get();
     if (!s || !s.crossing || s.crossing.going || s.walkingOn) return;
     restoreCard(s);
     resumeWalk();
   }
 
   function onLockChange(locked) {
-    const s = getSession();
+    const s = sessionStore.get();
     if (locked && s && s.crossing && !s.crossing.going && !s.walkingOn) restoreCard(s);
   }
 
@@ -448,7 +448,7 @@ export function swallowsCanvasClick(s) {
     const together = roomIdsOf(s).filter((id) => !hiddenIn(s, id)).map((id) => petNameOf(s, id));
     const name = petNameOf(s, ev.id);
     hud.toast(phrase('cross.leading', name, lower(targetName(d.to, getEdition(), catalog))));
-    setTimeout(() => { if (getSession() === s) endWalk({ crossTo: d.to, ledBy: name, together }); }, LED_DELAY_MS);
+    setTimeout(() => { if (sessionStore.isCurrent(s)) endWalk({ crossTo: d.to, ledBy: name, together }); }, LED_DELAY_MS);
   }
 
   return { ask, askGate, askGateBuy, back, buyYes, confirm, cancel, onLockChange, onRemote, onRemoteWalkOn, onWalkOnAsk, onWalkOnHave };

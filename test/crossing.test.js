@@ -14,6 +14,7 @@ import { gateStatus, nextRoomSeed } from '../src/gatecross.js';
 import { endById } from '../src/gateways.js';
 import { CONFIRM_DELAY_MS } from '../src/ui/colonypanel.js';
 import { readSource } from './helpers/readsrc.js';
+import { storeOf } from './helpers/sessionstore.js';
 
 // World map step 3 (Task 8): a gate's walk-on (walkOn answers `walkOnSays`),
 // the save a gate buys from (`state`; `buyOk` false refuses the buy), and the
@@ -43,7 +44,7 @@ function setup({ session = {}, touch = false, walkOnSays = 'walked', buyOk = tru
     progression,
     now: () => clock.t,
     prefetchArea: (id) => calls.prefetch.push(id),
-    getSession: () => s,
+    sessionStore: storeOf(s),
     overlay,
     hud: { toast() {} },
     releaseControl: () => { calls.release += 1; },
@@ -124,7 +125,7 @@ describe('the crossing card', () => {
     const s = { welcome: null, started: true, race: null, quest: null, carry: { mouth: { held: null } } };
     const sound = { sound: false, music: true };
     const crossing = createCrossing({
-      getSession: () => s, overlay, hud: { toast() {} }, releaseControl() {}, resumeWalk() {}, endWalk() {},
+      sessionStore: storeOf(s), overlay, hud: { toast() {} }, releaseControl() {}, resumeWalk() {}, endWalk() {},
       getIsTouch: () => true, getEdition: () => 'canon', getSound: () => sound, catalog: CATALOG, setTimeout: (fn) => { fn(); return 0; },
     });
     crossing.ask(s, goData());
@@ -239,15 +240,15 @@ describe('crossing together in a room with an older build', () => {
     };
     const endWalk = vi.fn();
     const prefetched = [];
-    let current = s;
+    const store = storeOf(s);
     const crossing = createCrossing({
       prefetchArea: (id) => prefetched.push(id),
-      getSession: () => current, overlay, hud: { toast: (t) => toasts.push(t) },
+      sessionStore: store, overlay, hud: { toast: (t) => toasts.push(t) },
       releaseControl() {}, resumeWalk() {}, endWalk, getIsTouch: () => false, getEdition: () => edition,
       catalog: CATALOG, setTimeout: globalThis.setTimeout, getRoster: () => roster,
       walkOn: () => { throw new Error('a room with an older build never walks on'); },
     });
-    return { crossing, s, sent, toasts, endWalk, overlay, prefetched, replace: (o) => { current = o; } };
+    return { crossing, s, sent, toasts, endWalk, overlay, prefetched, replace: (o) => { store.set(o); } };
   }
   const ev = (o = {}) => ({ v: 1, id: 'b', type: 'border-cross', from: 'woods', to: 'moor', ...o });
   const goData2 = () => goData();
@@ -673,10 +674,10 @@ describe('walking on together', () => {
     const walkOn = vi.fn(() => Promise.resolve(walkOnSays));
     const endWalk = vi.fn();
     const resume = vi.fn();
-    let current = s;
+    const store = storeOf(s);
     let roomNet = net;
     const crossing = createCrossing({
-      getSession: () => current, overlay, hud: { toast: (t) => toasts.push(t) },
+      sessionStore: store, overlay, hud: { toast: (t) => toasts.push(t) },
       releaseControl() {}, resumeWalk: resume, endWalk, getIsTouch: () => false, getEdition: () => 'canon',
       catalog: CATALOG, setTimeout: globalThis.setTimeout, prefetchArea() {},
       walkOn, getRoster: () => roster, getRoomNet: () => roomNet, ensureArea: loads.ensureArea,
@@ -689,7 +690,7 @@ describe('walking on together', () => {
     const ofType = (t) => sent.filter((e) => e.type === t);
     return {
       crossing, s, sent, toasts, overlay, walkOn, endWalk, resume, loads, yes, postYes, have, ask, ofType,
-      replace: (o) => { current = o; }, leaveRoom: () => { roomNet = null; },
+      replace: (o) => { store.set(o); }, leaveRoom: () => { roomNet = null; },
       // the room's presence changes (a member left or came)
       setRoster: (list) => { roster = list; for (const fn of [...rosterFns]) fn(list); },
       // a state reaches this device

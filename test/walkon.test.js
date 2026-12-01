@@ -957,7 +957,7 @@ describe('two devices walk on together', () => {
     });
     const h = walkHarness({ pid, save, pendingRoom: room, applyRemoteEvent, blockList });
     crossing = createCrossing({
-      getSession: h.getSession, overlay: h.overlay, hud: { toast: (t) => toasts.push(t) },
+      sessionStore: h.sessionStore, overlay: h.overlay, hud: { toast: (t) => toasts.push(t) },
       releaseControl() {}, resumeWalk() {}, endWalk: (o) => h.w.endWalk(o), getIsTouch: () => false,
       getEdition: () => h.progression.state.edition, catalog: CATALOG, setTimeout: globalThis.setTimeout,
       walkOn: (o) => h.w.walkOn(o), progression: h.progression,

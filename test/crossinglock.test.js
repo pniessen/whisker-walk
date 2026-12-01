@@ -5,6 +5,7 @@ import { CATALOG } from '../src/progression.js';
 import { postStatus } from '../src/bordercross.js';
 import { postsFor } from '../src/borderposts.js';
 import { readSource } from './helpers/readsrc.js';
+import { storeOf } from './helpers/sessionstore.js';
 
 // During the CROSS_END_MS "Off we go!" pause after a room's host confirms a
 // crossing, a click on the game canvas must not re-lock the pointer: the walk
@@ -22,7 +23,7 @@ function roomSetup() {
   };
   const ended = [];
   const crossing = createCrossing({
-    getSession: () => s, overlay, hud: { toast() {} },
+    sessionStore: storeOf(s), overlay, hud: { toast() {} },
     releaseControl() {}, resumeWalk() {}, endWalk: (o) => ended.push(o),
     getIsTouch: () => false, getEdition: () => 'canon', catalog: CATALOG,
     setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
