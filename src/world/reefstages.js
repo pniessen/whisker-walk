@@ -9,7 +9,7 @@ export const ST = {};
 
 export const REEF_STAGE_MODULES = Object.freeze(['src/world/reefstagelab.js', 'src/world/reefstagewreck.js', 'src/world/reefstageride.js', 'src/world/reefstagestory.js']);
 
-let loading = null;
+/** @type {Promise<typeof ST> | null} */ let loading = null;
 /** Loads the four stages together; the same promise every time. */
 export function loadReefStages() {
   loading ??= Promise.all([import('./reefstagelab.js'), import('./reefstagewreck.js'), import('./reefstageride.js'), import('./reefstagestory.js')]).then(() => ST).catch((e) => { loading = null; throw e; });

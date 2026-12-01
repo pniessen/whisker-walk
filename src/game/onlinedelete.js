@@ -36,7 +36,7 @@ import { note } from '../diagnostics.js';
 const DONE = new Set(['ok', 'none', 'not-linked']);
 
 export function createOnlineDelete({ MP, pid, getCloud, getPsecret, sync, progression }) {
-  let running = null;
+  /** @type {Promise<unknown> | null} */ let running = null;
 
   // Local effects, each only once the server has confirmed its part.
   function forgetPlayer() {

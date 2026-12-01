@@ -6,7 +6,7 @@ export const ST = {};
 
 export const MARKET_STAGE_MODULES = Object.freeze(['src/marketlive.js', 'src/world/marketstagelife.js']);
 
-let loading = null;
+/** @type {Promise<typeof ST> | null} */ let loading = null;
 /** Loads the stages together; the same promise every time (a failed download is tried again on the next ask). */
 export function loadMarketStages() {
   loading ??= Promise.all([import('../marketlive.js'), import('./marketstagelife.js')]).then(([live]) => { ST.live = live; return ST; }).catch((e) => { loading = null; throw e; });

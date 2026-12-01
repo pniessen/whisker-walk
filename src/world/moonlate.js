@@ -18,7 +18,7 @@ export const STAGE_LINES = Object.freeze({ 'moon.stage.wait': 'The path ahead is
 addPhrases(STAGE_LINES);
 
 const IMPORTS = { hill: () => import('./moonstagehill.js'), launch: () => import('./moonstagelaunch.js'), rover: () => import('./moonstagerover.js'), station: () => import('./moonstagestation.js') };
-let started = null;
+/** @type {Promise<unknown> | null} */ let started = null;
 async function fetchStage(id, imports) {
   for (let attempt = 0; attempt < 2; attempt++) { // one retry, then the area stays closed off (never an error screen)
     try { await imports[id](); stageEvent(id, true); return true; } catch { /* retry once */ }

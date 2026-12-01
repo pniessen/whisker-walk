@@ -9,7 +9,7 @@ export const ST = {};
 
 export const SNOWVILLE_STAGE_MODULES = Object.freeze(['src/world/snowvillestageb.js', 'src/world/snowvillestagec.js', 'src/world/snowvillestagestory.js']);
 
-let loading = null;
+/** @type {Promise<typeof ST> | null} */ let loading = null;
 /** Loads the three stages together; the same promise every time. */
 export function loadSnowvilleStages() {
   loading ??= Promise.all([import('./snowvillestageb.js'), import('./snowvillestagec.js'), loadSnowvilleStoryStage()]).then(() => ST).catch((e) => { loading = null; throw e; });

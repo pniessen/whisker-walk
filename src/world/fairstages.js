@@ -7,7 +7,7 @@ export const ST = {};
 
 export const FAIR_STAGE_MODULES = Object.freeze(['src/fairlive.js', 'src/fairshow.js']);
 
-let loading = null;
+/** @type {Promise<typeof ST> | null} */ let loading = null;
 /** Loads the two stages together; the same promise every time (a failed download is tried again on the next ask). */
 export function loadFairStages() {
   loading ??= Promise.all([import('../fairlive.js'), import('../fairshow.js')]).then(([live, show]) => { ST.live = live; ST.show = show; return ST; }).catch((e) => { loading = null; throw e; });

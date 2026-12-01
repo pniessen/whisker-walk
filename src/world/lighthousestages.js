@@ -5,7 +5,7 @@ export const ST = {};
 
 export const LIGHTHOUSE_STAGE_MODULES = Object.freeze(['src/world/lighthousestagestory.js']);
 
-let loading = null;
+/** @type {Promise<typeof ST> | null} */ let loading = null;
 /** Loads the stage; the same promise every time. */
 export function loadLighthouseStages() {
   loading ??= loadLighthouseStoryStage().then(() => ST).catch((e) => { loading = null; throw e; });

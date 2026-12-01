@@ -132,7 +132,7 @@ export function createRedeemer({ progression, codes = REDEEM_CODES, hash = hashC
     return res.reason === 'used' ? { kind: 'used' } : { kind: 'unknown' };
   };
 
-  let pending = null;
+  /** @type {Promise<unknown> | null} */ let pending = null;
   const redeem = (input) => {
     if (pending) return pending;
     pending = run(input).finally(() => {

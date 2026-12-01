@@ -9,7 +9,7 @@ export const ST = {};
 
 export const JUNGLE_STAGE_MODULES = Object.freeze(['src/world/junglestageb.js', 'src/world/junglestagec.js', 'src/world/junglestagestory.js']);
 
-let loading = null;
+/** @type {Promise<typeof ST> | null} */ let loading = null;
 /** Loads the three stages together; the same promise every time. */
 export function loadJungleStages() {
   loading ??= Promise.all([import('./junglestageb.js'), import('./junglestagec.js'), import('./junglestagestory.js')]).then(() => ST).catch((e) => { loading = null; throw e; });

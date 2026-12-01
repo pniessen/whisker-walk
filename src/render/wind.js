@@ -181,7 +181,7 @@ export function createWind(/** @type {{ reducedMotion?: boolean }} */ { reducedM
 
     const pivotY = typeof opts.pivotY === 'number' ? opts.pivotY : 0;
     let target = object3d;
-    let pivotInfo = null;
+    /** @type {{ parent: THREE.Object3D, originalPosition: THREE.Vector3 } | null} */ let pivotInfo = null;
     if (pivotY !== 0 && object3d.parent) {
       const pivot = new THREE.Group();
       pivot.position.copy(object3d.position);

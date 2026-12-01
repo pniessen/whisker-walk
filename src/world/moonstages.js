@@ -22,7 +22,7 @@ export const stageReady = (id) => !HELD.has(id) && !!ST[SENTINEL[id]];
 /** Calls fn(id, ok) when a stage arrives (ok) or gives up (not ok); returns the way to stop. */
 export function onStage(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
-let loading = null;
+/** @type {Promise<typeof ST> | null} */ let loading = null;
 /** Loads the three stages together (tests, and anything that needs the whole Moon at once); the same promise every time. */
 export function loadMoonStages() {
   loading ??= Promise.all([import('./moonstagehill.js'), import('./moonstagelaunch.js'), import('./moonstagerover.js')]).then(() => ST).catch((e) => { loading = null; throw e; });

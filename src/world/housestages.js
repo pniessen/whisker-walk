@@ -8,7 +8,7 @@ export const ST = {};
 
 export const HOUSE_STAGE_MODULES = Object.freeze(['src/world/housestagewing.js', 'src/world/housestagestory.js']);
 
-let loading = null;
+/** @type {Promise<typeof ST> | null} */ let loading = null;
 /** Loads the two stages together; the same promise every time (a failed download is tried again on the next ask). */
 export function loadHouseStages() {
   loading ??= Promise.all([import('./housestagewing.js'), import('./housestagestory.js')]).then(() => ST).catch((e) => { loading = null; throw e; });
