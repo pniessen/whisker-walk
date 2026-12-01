@@ -9,7 +9,7 @@ const { DAY, dayAt } = await import('../src/world/junglereact.js');
 
 const frogs = [{ x: 1, y: 0, z: 2, shown: 1 }, { x: 3, y: 0, z: 4, shown: 1 }, { x: 5, y: 0, z: 6, shown: 1 }, { x: 7, y: 0, z: 8, shown: 1 }];
 const HIGH = { name: 'high', shadows: true };
-const make = (o = {}) => { const sc = new THREE.Scene(); return { sc, v: F.createJungleVisitors({ scene: sc, tier: HIGH, quarter: 'summer', frogs, ...o }) }; };
+const make = (o = {}) => { const sc = new THREE.Scene(); return { sc, v: F.createJungleVisitors({ scene: sc, tier: HIGH, quarter: 'summer', now: new Date(2026, 7, 10), frogs, ...o }) }; };
 const timeOf = (p) => ((p - 0.12 + 1) % 1) * DAY; // the walk time whose day phase is p
 const live = (v) => { const a = v.pts.geometry.attributes.aA.array; let n = 0; for (const x of a) if (x > 0.02) n++; return n; };
 const far = { x: 30, z: 30 };
