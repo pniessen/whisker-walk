@@ -121,7 +121,7 @@ export const KEY_STRIP = '←↑↓→/WASD move · Space jump · E do it · V m
 export const REEF_STRIP = '←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause';
 
 export function createHud() {
-  const root = document.getElementById('hud');
+  const root = /** @type {HTMLElement} */ (document.getElementById('hud'));
   root.innerHTML = `
     <div class="hud-top">
       <div class="hud-points" role="group" aria-label="Paw points">${PAW} <span id="hud-points-value">0</span></div>
@@ -141,15 +141,15 @@ export function createHud() {
       <span class="vf-hint-touch">📷 tap to snap · 📷 button to lower</span>
     </div>
   `;
-  const pointsEl = root.querySelector('#hud-points-value');
-  const areaEl = root.querySelector('#hud-area');
-  const rankEl = root.querySelector('#hud-rank');
-  const mapEl = root.querySelector('#hud-map');
-  const toastsEl = root.querySelector('#hud-toasts');
+  const pointsEl = /** @type {HTMLElement} */ (root.querySelector('#hud-points-value'));
+  const areaEl = /** @type {HTMLElement} */ (root.querySelector('#hud-area'));
+  const rankEl = /** @type {HTMLElement} */ (root.querySelector('#hud-rank'));
+  const mapEl = /** @type {HTMLElement} */ (root.querySelector('#hud-map'));
+  const toastsEl = /** @type {HTMLElement} */ (root.querySelector('#hud-toasts'));
   // TV mode: the key strip becomes the pad's, with button pictures, while the pad is the input.
-  const stripEl = root.querySelector('#hud-controls');
+  const stripEl = /** @type {HTMLElement} */ (root.querySelector('#hud-controls'));
   let floating = false;
-  const vfEl = root.querySelector('#hud-vf');
+  const vfEl = /** @type {HTMLElement} */ (root.querySelector('#hud-vf'));
   function paintStrip() {
     const p = tvState.input === 'pad' && padHtml(tvState.padLine?.(floating ? 'pad.strip.reef' : 'pad.strip') ?? '');
     if (p) stripEl.innerHTML = p; else stripEl.textContent = floating ? REEF_STRIP : KEY_STRIP;
@@ -160,12 +160,12 @@ export function createHud() {
     if (v) vfEl.innerHTML = v; else vfEl.textContent = VF_KEYS;
     if (hintArgs) api.setHint(...hintArgs);
   });
-  const promptEl = root.querySelector('#hud-prompt');
+  const promptEl = /** @type {HTMLElement} */ (root.querySelector('#hud-prompt'));
   const promptTapHandlers = [];
-  let lastPrompt = { text: null, tappable: null };
-  let lastObjective = { text: null, dist: null };
-  let lastHint = null;
-  let hintArgs = null; // the hint as the caller gave it, to say again in the other input's words
+  let lastPrompt = { text: /** @type {string | null} */ (null), tappable: /** @type {boolean | null} */ (null) };
+  let lastObjective = { text: /** @type {string | null} */ (null), dist: /** @type {string | null} */ (null) };
+  let lastHint = /** @type {string | null} */ (null);
+  let hintArgs = /** @type {[string | null, string?] | null} */ (null); // the hint as the caller gave it, to say again in the other input's words
   // Shown toasts, oldest first; a toast leaves this list as it starts to
   // fade. Waiting lines (past the cap) queue up behind them, oldest first.
   const liveToasts = [];
@@ -174,7 +174,7 @@ export function createHud() {
   // step is open (setToastCap), so its bubble is never buried.
   let toastCap = MAX_TOASTS;
   // A phone shows one at a time (device profiles M2; VALUES.phone.toasts): the rest wait their turn.
-  const cap = () => Math.min(toastCap, tvState.toastTiming?.cap ?? MAX_TOASTS - (getProfile() == 'phone'));
+  const cap = () => Math.min(toastCap, tvState.toastTiming?.cap ?? MAX_TOASTS - Number(getProfile() == 'phone'));
   // Retire a toast: fade it now, take it out of the DOM after the fade, and
   // let the next waiting line in. Its timers are cleared so they can't fire
   // on a toast already on its way out.
@@ -233,7 +233,7 @@ export function createHud() {
   };
 
   // The earned-skill badge strip is a lazy chunk (src/ui/skillbadges.js): nothing loads until a walk has a skill to show.
-  let strip = null, stripLoad = null;
+  let strip = /** @type {ReturnType<typeof import('./skillbadges.js').createBadgeStrip> | null} */ (null), stripLoad = /** @type {Promise<unknown> | null} */ (null);
   const withStrip = (fn) => (strip ? Promise.resolve(fn(strip)) : (stripLoad ??= import('./skillbadges.js').then((m) => (strip = m.createBadgeStrip({ root, hud: api }))).catch(() => { stripLoad = null; })).then((s) => s && fn(s)));
 
   const api = {
@@ -340,7 +340,7 @@ export function createHud() {
       const next = { text: text || null, dist: text ? objectiveDistance(meters) : null };
       if (lastObjective.text === next.text && lastObjective.dist === next.dist) return;
       lastObjective = next;
-      const el = root.querySelector('#hud-objective');
+      const el = /** @type {HTMLElement} */ (root.querySelector('#hud-objective'));
       el.classList.toggle('hidden', !text);
       if (!text) return;
       el.textContent = text; // also drops any previous distance child
@@ -356,12 +356,12 @@ export function createHud() {
     // the walk the camera always looks at the cat's head, so the dot sat on
     // the back of its neck (polish 1a, Task 5: "a white dot on the nape").
     setCamera(on) {
-      root.querySelector('#hud-viewfinder').classList.toggle('hidden', !on);
-      root.querySelector('#hud-crosshair').classList.toggle('hidden', !on);
+      /** @type {HTMLElement} */ (root.querySelector('#hud-viewfinder')).classList.toggle('hidden', !on);
+      /** @type {HTMLElement} */ (root.querySelector('#hud-crosshair')).classList.toggle('hidden', !on);
       mapEl.classList.toggle('hidden', !!on);
     },
     setRoster(names) {
-      const el = root.querySelector('#hud-roster');
+      const el = /** @type {HTMLElement} */ (root.querySelector('#hud-roster'));
       const list = Array.isArray(names) ? names : [];
       el.classList.toggle('hidden', list.length === 0);
       el.innerHTML = '';
@@ -388,7 +388,7 @@ export function createHud() {
     // Only the first unfinished goal shows its "how" line, so there is one
     // thing to read at a time (guided-first-walk design, section 5).
     setGoals(goals) {
-      const el = root.querySelector('#hud-goals');
+      const el = /** @type {HTMLElement} */ (root.querySelector('#hud-goals'));
       el.classList.toggle('hidden', !goals);
       if (goals) {
         const next = goals.find((g) => !g.done);
@@ -413,11 +413,11 @@ export function createHud() {
       const key = on ? `${pic || ''}|${text}|${tvState.input}` : null;
       if (key === lastHint) return;
       lastHint = key;
-      const el = root.querySelector('#hud-hint');
+      const el = /** @type {HTMLElement} */ (root.querySelector('#hud-hint'));
       if (on) {
-        root.querySelector('#hud-hint-pic').textContent = pic || '';
+        /** @type {HTMLElement} */ (root.querySelector('#hud-hint-pic')).textContent = pic || '';
         // A pad line may carry ⟦tokens⟧ for button pictures (TV mode); anything else is text.
-        const t = root.querySelector('#hud-hint-text');
+        const t = /** @type {HTMLElement} */ (root.querySelector('#hud-hint-text'));
         const h = text.includes('⟦') ? padHtml(text) : null;
         if (h) t.innerHTML = h; else t.textContent = text.replace(/⟦\w+⟧/g, '');
       }

@@ -77,8 +77,8 @@ const LOOKAHEAD = 0.25; // seconds scheduled ahead of ctx.currentTime
 const SCHEDULER_INTERVAL_MS = 120;
 
 export function createMusic(getCtx, getMaster) {
-  let intervalId = null;
-  let musicGain = null;
+  let intervalId = /** @type {ReturnType<typeof setInterval> | null} */ (null);
+  let musicGain = /** @type {GainNode | null} */ (null);
   let volume = 1; // matches audio.js's default-to-full-volume-if-unwired convention
   let muted = false; // settings.muted, pushed by main.js's applySettings — see setMuted() below
   let playingFlag = false;
@@ -87,29 +87,29 @@ export function createMusic(getCtx, getMaster) {
   // that call actually started playback — setVolume() below uses it to
   // begin/resume music without a fresh start() call when the slider is
   // raised mid-walk (see setVolume()'s comment).
-  let pendingStart = null;
+  let pendingStart = /** @type {{ seed: number, mood: string, area: string | null } | null} */ (null);
 
   let seed = 0;
   let mood = 'day';
-  let area = null;
-  let theme = null;
-  let lib = null; // musicthemes.js, once loaded
+  let area = /** @type {string | null} */ (null);
+  let theme = /** @type {NonNullable<ReturnType<typeof import('./musicthemes.js').themeFor>> | null} */ (null);
+  let lib = /** @type {typeof import('./musicthemes.js') | null} */ (null); // musicthemes.js, once loaded
   let startToken = 0;
   let beatDur = BASE_BEAT_DUR;
   let beatCursor = 0;
   let nextNoteTime = 0;
 
   let phraseIndex = -1;
-  let phrase = null;
+  let phrase = /** @type {ReturnType<typeof composePhrase> | null} */ (null);
 
-  let padVoices = null; // { oscs, gain } for the currently-sustaining pad, so stop() can kill it
+  let padVoices = /** @type {{ oscs: OscillatorNode[], gain: GainNode } | null} */ (null); // { oscs, gain } for the currently-sustaining pad, so stop() can kill it
 
   function ensureGain() {
     const ctx = getCtx();
     if (!musicGain) {
       musicGain = ctx.createGain();
-      musicGain.gain.value = muted ? 0 : volume;
-      musicGain.connect(getMaster());
+      /** @type {NonNullable<typeof musicGain>} */ (musicGain).gain.value = muted ? 0 : volume;
+      /** @type {NonNullable<typeof musicGain>} */ (musicGain).connect(getMaster());
     }
     return { ctx, gain: musicGain };
   }
@@ -135,7 +135,7 @@ export function createMusic(getCtx, getMaster) {
 
   // pluck: triangle osc → lowpass 1800 → exponential-decay envelope (0.35s).
   function schedulePluck(ctx, freq, when, len, vel = 1, voice = null) {
-    if (voice) return lib.playVoice(ctx, musicGain, freq, when, len, vel, voice);
+    if (voice) return /** @type {NonNullable<typeof lib>} */ (lib).playVoice(ctx, musicGain, freq, when, len, vel, voice);
     const osc = ctx.createOscillator();
     osc.type = 'triangle';
     osc.frequency.value = freq;
@@ -238,7 +238,7 @@ export function createMusic(getCtx, getMaster) {
     get playing() { return playingFlag; },
     // seed/mood per the brief: room walks share roomSeed so co-walkers hear
     // the same song; mood picks the root + (for dusk) a slower beat feel.
-    start(newSeed, newMood = 'day', newArea = null) {
+    start(newSeed, newMood = 'day', newArea = /** @type {string | null} */ (null)) {
       // Remembered regardless of whether this call actually starts playing —
       // see the `pendingStart` declaration above and setVolume() below.
       pendingStart = { seed: (newSeed ?? 0) >>> 0, mood: newMood, area: newArea };
@@ -246,7 +246,7 @@ export function createMusic(getCtx, getMaster) {
         // the themes load once, on the first themed walk (a small chunk); a
         // restart or stop in the meantime cancels the pending start
         const token = ++startToken;
-        import('./musicthemes.js').then((m) => { lib = m; if (token === startToken && pendingStart) api.start(pendingStart.seed, pendingStart.mood, pendingStart.area); }, () => { lib = { themeFor: () => null }; });
+        import('./musicthemes.js').then((m) => { lib = m; if (token === startToken && pendingStart) api.start(pendingStart.seed, pendingStart.mood, pendingStart.area); }, () => { lib = /** @type {typeof import('./musicthemes.js')} */ (/** @type {unknown} */ ({ themeFor: () => null })); });
         return;
       }
       if (volume <= 0) return; // cheap opt-out — no nodes, no interval, nothing to tear down later

@@ -293,7 +293,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
     },
     get arrived() { return arrived; },
     // part: 0 morning .. 1 evening; tone: the day's tone (vec3) for the sprites' colour
-    update(dt, t, catPos = null, { part = 0.3, tone = null, dusk = false } = /** @type {any} */ ({})) {
+    update(dt, t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), { part = 0.3, tone = null, dusk = false } = /** @type {any} */ ({})) {
       if (tone) mat.uniforms.uTone.value.set(tone.x, tone.y, tone.z);
       if (!lowFx) {
         // the cat on the crates: breathes asleep, stretches when she passes, then settles again

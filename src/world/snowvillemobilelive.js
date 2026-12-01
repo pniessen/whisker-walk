@@ -33,7 +33,7 @@ export function createMobileLive(ctx) {
   const mobile = buildMobile(Mat);
   scene.add(mobile);
 
-  let ground = null;
+  let ground = /** @type {{ y: (x: number, z: number) => number } | null} */ (null);
   const gy = (x, z) => (ground ? ground.y(x, z) : P.snowY(x, z));
   const fresh = (s = 0) => createPathRide(M.MOBILE_PATH, /** @type {any} */ (M.MOBILE_SPEC), s);
   let ride = fresh();
@@ -41,22 +41,22 @@ export function createMobileLive(ctx) {
   let seat = 0;
   let travelled = 0;
   let length = M.RIDE_LEN; // the metres this ride lasts (one lap when she joins a ride in progress)
-  let hookSession = null;
-  let hookOrig = null;
+  let hookSession = /** @type {{ cat?: THREE.Object3D, fair?: { update?: unknown } | null, perched?: unknown, perchHold?: unknown } | null} */ (null);
+  let hookOrig = /** @type {{ update?: (...a: unknown[]) => void, late?: (...a: unknown[]) => unknown, jump?: (...a: unknown[]) => boolean, pawKind?: (...a: unknown[]) => string | null, canBoard?: (...a: unknown[]) => boolean, groundSpot?: (...a: unknown[]) => unknown } | null} */ (null);
   let installed = false;
   let ticked = false;
-  let want = null;
+  let want = /** @type {{ kind: string, line: string } | null} */ (null);
   let wantOn = false;
   let wantOff = false;
-  let camera = null;
+  let camera = /** @type {THREE.Camera | null} */ (null);
   let camW = 0;
   let clock = 0;
   let chug = 0;
   let rides = 0;
-  let lastPlayer = null;
-  let lastSession = null;
+  let lastPlayer = /** @type {object | null} */ (null);
+  let lastSession = /** @type {object | null} */ (null);
   let paid = false;
-  let partner = null; // { group, seat } of a partner riding on her own device, drawn here
+  let partner = /** @type {{ group: THREE.Object3D, seat: number } | null} */ (null); // { group, seat } of a partner riding on her own device, drawn here
   const seatRec = { x: 0, z: 0, y: M.MOBILE.seatY, yaw: 0, pose: 'requestPet', ride: false };
   const before = new THREE.Vector3();
 
@@ -163,7 +163,7 @@ export function createMobileLive(ctx) {
   }
 
   function step(dt, cat, player, session) {
-    let input = null;
+    let input = /** @type {{ fwd: number, side: number } | null} */ (null);
     if (mode === 'riding' && player?.inputActive) {
       const d = player.inputDirection();
       const h = ride.heading;
@@ -188,7 +188,7 @@ export function createMobileLive(ctx) {
     }
   }
 
-  const prev = () => hookOrig ?? {};
+  const prev = () => hookOrig ?? /** @type {NonNullable<typeof hookOrig>} */ ({});
   const hooks = {
     update(dt, t, args) {
       prev().update?.(dt, t, args);
@@ -252,7 +252,7 @@ export function createMobileLive(ctx) {
     get partner() { return partner; },
     hooks,
     install,
-    onRideEnd: null,
+    onRideEnd: /** @type {((info: { rides: number, seat: number }) => void) | null} */ (null),
     get state() { return { mode, riding: mode === 'riding', camW, x: ride.x, z: ride.z, s: ride.s, v: ride.v, lat: ride.lat, travelled, length, rides, seat }; },
     promptAt(catPos) {
       want = decide(catPos);

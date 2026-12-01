@@ -19,7 +19,7 @@ import { headBoxIn } from './cat/headbox.js';
 
 export const CAT_RADIUS = 0.35;
 // No soft bumps (people): the default, one frozen list shared.
-const NO_BUMPS = Object.freeze([]);
+const NO_BUMPS = /** @type {{ x: number, z: number, r: number }[]} */ (/** @type {unknown} */ (Object.freeze([])));
 
 // ---- her points for the soft bumps (rulings R28-R30) --------------------------
 // The bumps keep four points of her out of each circle, each pushed as a
@@ -539,7 +539,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
   let yaw = 0;
   let pitch = DEFAULT_PITCH;
   let enabled = false;
-  let avatar = null;
+  let avatar = /** @type {THREE.Object3D | null} */ (null);
   let pace = 3.5;
   // The walk's ground (src/ground.js). walk.js sets it once per walk, after
   // setAvatar, which resets it to FLAT_GROUND. camGround is what the camera
@@ -550,11 +550,11 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
   let camGround = FLAT_GROUND;
   const keys = new Set();
   const velocity = new THREE.Vector3();
-  let touchMove = null; // {x, z, mag} | null — overrides keys when set
+  let touchMove = /** @type {{ x: number, z: number, mag: number } | null} */ (null); // {x, z, mag} | null — overrides keys when set
   // The yaw the stick is turned by, when it is not the camera's: the balance
   // walk (src/traversallive.js) holds it while a stick held off a crossing
   // keeps its world direction. null (the default) is the camera's yaw.
-  let inputYaw = null;
+  let inputYaw = /** @type {number | null} */ (null);
   let touchEngaged = false;
   let touchMode = false; // set by main when a touch UI is active — gates click-to-lock
   let invertY = false; // settings.invertY — negates the pitch delta in both orbit paths below
@@ -568,10 +568,10 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
   // pounceArc header. Unlike zoomTune (a permanent ability's tuning) this is
   // per-press STATE, so it resets everywhere the other per-walk state does:
   // setAvatar, disable and halt.
-  let hopArc = null;
+  let hopArc = /** @type {{ height: number, time: number } | null} */ (null);
   let hopTime = 0;
   // A perch climb drawn as a jump (climbarc.js): render offset on top of the logical position, never in perchY.
-  let climb = null;
+  let climb = /** @type {{ dx: number, dy: number, dz: number, dur: number, apex: number } | null} */ (null);
   let climbTime = 0;
   const climbOff = { x: 0, y: 0, z: 0 };
   // Sea Legs. Like zoomTune this is a PERMANENT ability's capability, not
@@ -655,9 +655,9 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
   // MIN_CAMERA_Y above the ground under it and CAM_CEIL_CLEAR below any
   // ceiling (validateGround keeps those two from crossing). Allocates nothing.
   function placeCameraOnGround(dt) {
-    rockLook.copy(avatar.position);
+    rockLook.copy(/** @type {THREE.Object3D} */ (avatar).position);
     rockLook.y += CAT_LOOK_Y + camLift;
-    rockWant.copy(avatar.position).add(camOff);
+    rockWant.copy(/** @type {THREE.Object3D} */ (avatar).position).add(camOff);
     const len = rockLook.distanceTo(rockWant);
     const f = cameraClearFraction(rockLook, rockWant, camGround);
     rockFrac = stepRock(rockFrac, f, dt, Math.max(len, 1e-6));
@@ -716,7 +716,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
   let caveHold = 0;
   let snapCave = true;
   function stepCaveBlend(dt, full) {
-    const p = avatar.position;
+    const p = /** @type {THREE.Object3D} */ (avatar).position;
     const target = underCeiling(ground, p.x, p.y, p.z) ? 1 : 0;
     if (reducedMotion || snapCave) {
       snapCave = false;
@@ -750,8 +750,8 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
   let floatLift = 0;
   let floatVel = 0;
   let floatKick = false;
-  let floatCfg = null;
-  let floatRow = null; // the row setFloat was given (the Sealab puts the Reef's own back when she climbs out)
+  let floatCfg = /** @type {{ max: number, rise: number, sink: number } | null} */ (null);
+  let floatRow = /** @type {{ floatMax: number, rise: number, sink: number } | null} */ (null); // the row setFloat was given (the Sealab puts the Reef's own back when she climbs out)
   let camLift = 0; // the part of the float the camera follows this frame
   function stepFloat(dt) {
     if (!floatCfg) return;
@@ -1023,7 +1023,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
       climb = null; climbOff.x = 0; climbOff.y = 0; climbOff.z = 0;
       if (!headless && document.pointerLockElement === canvas) document.exitPointerLock();
     },
-    update(dt, colliders = [], bounds = null, waters = [], bumps = NO_BUMPS) {
+    update(dt, colliders = [], bounds = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null), waters = [], bumps = NO_BUMPS) {
       if (!enabled || !avatar) return;
       // Water rules only apply to a cat with its paws on the ground, and only
       // in an area that has water — every other area takes the `wet` read as

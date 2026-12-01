@@ -703,7 +703,7 @@ export function createLiving({ reducedMotion = false, lite = false, hour = 12, d
   const MOUSEC = [0.65, 0.6, 0.55], EAR = [0.95, 0.7, 0.72], DROP = [0.7, 0.88, 1];
   const ink = [0.08, 0.06, 0.06];
   let lastClock = 0;
-  function dots({ put, hide, j0, clock, cat = null, rain = 0, wind = 0, canHome = true }) {
+  function dots({ put, hide, j0, clock, cat = /** @type {{ x: number, z: number } | null} */ (null), rain = 0, wind = 0, canHome = true }) {
     let j = j0;
     const skip = (n) => { for (let q = 0; q < n; q++) hide(j++); };
     const fr = (x, y, z, m, sm, al, pt = 0) => (f, h, sd, col, sz, a2 = al) => put(j++, x + f * m, y + (h + f * pt) * m, z + sd * m, col, a2, sz * sm); // a dot in a creature's own frame: forward, up, toward the viewer (m scales the frame, sm the dot, pt the pitch)

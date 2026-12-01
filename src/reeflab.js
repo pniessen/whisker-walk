@@ -50,7 +50,7 @@ export const credit = (reef, ev) => apply(reef, ev);
 //   'fuse' (find fuse `fuse`: the first not in, in `order`), 'deliver' (carry the fuse to the panel), 'rest' (all three are in).
 // `carrying`: the fuse in her mouth (0, 1, 2) or null. `order`: the fuses nearest first (the walk knows where she is); default 0, 1, 2.
 export const ICON = Object.freeze({ fuse: 'question', deliver: 'heart', rest: 'heart' });
-export function nextGoal(reef, carrying = null, order = [0, 1, 2]) {
+export function nextGoal(reef, carrying = /** @type {number | null} */ (null), order = [0, 1, 2]) {
   if (powered(reef)) return { kind: 'rest', icon: ICON.rest };
   if (carrying !== null && (carrying === 0 || carrying === 1 || carrying === 2) && !fuseIn(reef, carrying)) return { kind: 'deliver', fuse: carrying, icon: ICON.deliver };
   const list = Array.isArray(order) ? order : [0, 1, 2];
@@ -60,7 +60,7 @@ export function nextGoal(reef, carrying = null, order = [0, 1, 2]) {
 }
 
 // A fuse may be picked up when it is not in the panel yet and her mouth is empty: no fail, no stuck state.
-export const canPick = (reef, fuse, carrying = null) => carrying === null && (fuse === 0 || fuse === 1 || fuse === 2) && !fuseIn(reef, fuse);
+export const canPick = (reef, fuse, carrying = /** @type {number | null} */ (null)) => carrying === null && (fuse === 0 || fuse === 1 || fuse === 2) && !fuseIn(reef, fuse);
 
 // What is in her mouth after something happens. `home`: whether the carried fuse's own spot is inside the station.
 //   'walkend'  a walk ends (leaving, a lift, a reset): nothing is kept, the next walk finds it at its spot

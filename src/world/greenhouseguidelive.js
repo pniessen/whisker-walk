@@ -32,7 +32,7 @@ function tvScale(doc, win) {
 export function createGreenhouseGuideLive(ctx) {
   const { scene, life, doc, win, reducedMotion = false } = ctx;
   const ground = ctx.ground ?? { y: () => 0 };
-  const live = { text: '', lineOn: false, arrowOn: false, rel: 0, metres: 0, x: 0, y: 0, hidden: false, goal: null, ringOn: false };
+  const live = { text: '', lineOn: false, arrowOn: false, rel: 0, metres: 0, x: 0, y: 0, hidden: false, goal: /** @type {{ kind: string, x: number, z: number, n?: number, total?: number, y: number } | null} */ (null), ringOn: false };
   const els = { root: null, line: null, arrow: null, disc: null, tri: null, label: null };
 
   const ring = withLocalUuids('greenhouse-goalring', () => new THREE.Mesh(new THREE.RingGeometry(0.85, 1.12, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd45a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: true, forceSinglePass: true })));
@@ -41,8 +41,8 @@ export function createGreenhouseGuideLive(ctx) {
   scene?.add(ring);
 
   let arrived = false;
-  let gp = null;
-  let cat = null;
+  let gp = /** @type {{ kind: string, x: number, z: number, n?: number, total?: number, y: number } | null} */ (null);
+  let cat = /** @type {{ x: number, z: number } | null} */ (null);
   let lastCam = null;
   let acc = LOOK_EVERY;
   let frames = 0;
@@ -58,12 +58,12 @@ export function createGreenhouseGuideLive(ctx) {
   let size = { W: win?.innerWidth || 960, H: win?.innerHeight || 540 };
   let U = { D: 44, font: 16, top: 64, edge: 28, touch: false, tv: false };
   const last = { deg: 1e9, x: 0, y: 0, m: 0 };
-  let line = null; let arrow = null; let tri = null; let label = null; let root = null; let offTv = null; let watch;
+  let line = /** @type {HTMLElement | null} */ (null); let arrow = /** @type {HTMLElement | null} */ (null); let tri = /** @type {HTMLElement | null} */ (null); let label = /** @type {HTMLElement | null} */ (null); let root = /** @type {HTMLElement | null} */ (null); let offTv = /** @type {(() => void) | null} */ (null); let watch;
   const css = (e, o) => Object.assign(e.style, o);
 
   const hasDom = !!(doc?.body && typeof doc.createElement === 'function');
   if (hasDom) {
-    const make = (c) => { const e = doc.createElement('div'); Object.assign(e.style, c); return e; };
+    const make = (c) => { const e = doc.createElement('div'); Object.assign(e.style, c); return /** @type {HTMLElement} */ (e); };
     const host = doc.getElementById?.('hud') ?? doc.body;
     root = make({ position: 'absolute', left: '0', top: '0', right: '0', bottom: '0', pointerEvents: 'none', zIndex: '1', display: 'none' });
     root.setAttribute?.('data-greenhouse-guide', '1');
@@ -139,8 +139,8 @@ export function createGreenhouseGuideLive(ctx) {
     if (!arrow) { live.metres = metres; return; }
     arrow.style.display = 'block';
     arrow.style.transform = `translate(${px}px,${py}px)`;
-    tri.style.transform = `rotate(${deg}deg)`;
-    if (live.metres !== metres) { label.textContent = `${metres} m`; live.metres = metres; }
+    /** @type {HTMLElement} */ (tri).style.transform = `rotate(${deg}deg)`;
+    if (live.metres !== metres) { /** @type {HTMLElement} */ (label).textContent = `${metres} m`; live.metres = metres; }
   }
   function arrowRect() {
     const top = U.top + (lineH || line?.offsetHeight || U.font * 1.28 + 14) + 12 + U.D / 2;

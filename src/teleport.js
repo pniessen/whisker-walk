@@ -34,7 +34,7 @@ export const SNOWVILLE_NEED_WALKS = 2;
 // Greenhouse walks before the Jungle lodge's mossy stone ring wakes (the plan's JUNGLE_NEED_WALKS: 2; CATALOG.areas.jungle.requires says it too, and a test keeps them equal).
 export const JUNGLE_NEED_WALKS = 2;
 
-let H = null;
+let H = /** @type {{ teleOn: typeof import('./teleflag.js').teleOn, greenhouseOn: typeof import('./greenhouseflag.js').greenhouseOn, placeName: typeof import('./edition.js').placeName, walkOnMove: typeof import('./gatecross.js').walkOnMove, lower: typeof import('./territories.js').lower, padTag: typeof import('./tvseam.js').padTag, escapeHtml: typeof import('./escapehtml.js').escapeHtml, coopReady: typeof import('./coop/table.js').coopReady, catalog: typeof import('./progression.js').CATALOG, isClan: (state: unknown) => boolean, couch: () => boolean }} */ (/** @type {unknown} */ (null));
 // host: { teleOn, greenhouseOn, placeName, walkOnMove, lower, padTag, escapeHtml, coopReady, catalog, isClan, couch }
 // (catalog: CATALOG; isClan(state): Clan Edition; couch(): couch play is on this page load)
 export function setup(host) {
@@ -50,14 +50,14 @@ export function setup(host) {
 //   own       true: the place draws this gate's stones itself (the Moon's return ring, src/world/moonparts.js), so the gate
 //             draws nothing and adds no pillars: only the prompt, the card and the walk-on are the gate's
 const LOOKS = ['stonering', 'archway', 'hollow', 'cleft', 'grotto', 'hatch'];
-export function teleRow({ suit = null, wake = false, edition = 'canon', needWalks = 0, own = false, ...row }) {
+export function teleRow({ suit = /** @type {'space' | 'dive' | null} */ (null), wake = false, edition = 'canon', needWalks = 0, own = false, ...row }) {
   const id = row.id;
   if (![null, 'space', 'dive'].includes(suit)) throw new Error(`tele gate ${id}: suit "${suit}" is not space, dive or null`);
   if (edition !== 'canon' && edition !== 'all') throw new Error(`tele gate ${id}: edition "${edition}" is not canon or all`);
   if (!Number.isInteger(needWalks) || needWalks < 0) throw new Error(`tele gate ${id}: needWalks must be a whole number, 0 or more`);
   if (!LOOKS.includes(row.look)) throw new Error(`tele gate ${id}: look "${row.look}" is not one of ${LOOKS.join(', ')}`);
   if (row.placement !== 'inside' || !row.arrive) throw new Error(`tele gate ${id}: stands inside a place, with an explicit arrive`);
-  return gatewayEnd({ ...row, kind: 'tele', suit, wake: wake === true, edition, needWalks, own: own === true });
+  return gatewayEnd(/** @type {Parameters<typeof gatewayEnd>[0]} */ ({ ...row, kind: 'tele', suit, wake: wake === true, edition, needWalks, own: own === true }));
 }
 const end = teleRow;
 
@@ -169,7 +169,7 @@ export function liveTeleEnds(areaId, catalog, /** @type {{ clan?: boolean }} */ 
 
 export function teleNear(areaId, x, z, catalog, { clan = true, reach = GATE_REACH } = /** @type {any} */ ({})) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
-  let best = null;
+  let best = /** @type {ReturnType<typeof liveTeleEnds>[number] | null} */ (null);
   let bestD = Infinity;
   for (const e of liveTeleEnds(areaId, catalog, { clan })) {
     const d = Math.hypot(e.x - x, e.z - z);
@@ -244,7 +244,7 @@ export function suitFor(areaId) {
 }
 // Is a suit look wanted in this place? (the kit is worth fetching) and the kit, fetched once, errors swallowed.
 export const suitWanted = (areaId) => H.teleOn() && allEnds().some((e) => e.to === areaId && suitOf(e));
-let kitLoading = null;
+let kitLoading = /** @type {Promise<typeof import('./cat/suitkit.js') | null> | null} */ (null);
 export function loadSuitKit() {
   kitLoading ??= import('./cat/suitkit.js').catch(() => { kitLoading = null; return null; });
   return kitLoading.then((k) => { if (!k) return false; if (!suitKit()) k.installSuitKit(); return true; });
@@ -257,7 +257,7 @@ export function warm(areaId) { return suitWanted(areaId) ? loadSuitKit() : Promi
 export const SUIT_MONTAGE = Object.freeze(['body', 'pack', 'helmet']);
 export function suitUp(cat, { calm = false, later = setTimeout, startMs = 300, gapMs = 220 } = /** @type {any} */ ({})) {
   if (calm || !cat || !cat.traverse) return 0;
-  const steps = SUIT_MONTAGE.map(() => []);
+  const steps = /** @type {import('three').Object3D[][]} */ (SUIT_MONTAGE.map(() => []));
   cat.traverse((o) => {
     const i = SUIT_MONTAGE.indexOf(o.userData?.suit === 'gauge' ? 'pack' : o.userData?.suit);
     if (o.isMesh && i >= 0) steps[i].push(o);

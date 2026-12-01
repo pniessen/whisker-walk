@@ -30,14 +30,14 @@ export function splitPlan(w, h, dpr = 1) {
  */
 export function createSplit({ renderer, camera, doc = typeof document !== 'undefined' ? document : null, now = () => performance.now() }) {
   const size = { x: 0, y: 0, set(x, y) { this.x = x; this.y = y; return this; } };
-  let el = null;
+  let el = /** @type {HTMLElement | null} */ (null);
   let last = 0; let ema = 0; let shown = 0;
   let calls = 0; let tris = 0; let ms = 0;
   const rule = createSplitRule();
   let res = { mode: 'shared', t: 0, dividerX: 1, reason: 'start', active: false };
   let lastRule = -1;
-  let divider = null;
-  let poseFrom = null; // S4: cat one's camera as the last shared frame left it
+  let divider = /** @type {HTMLElement | null} */ (null);
+  let poseFrom = /** @type {{ p: import('three').Vector3, q: import('three').Quaternion } | null} */ (null); // S4: cat one's camera as the last shared frame left it
   if (doc) {
     divider = doc.createElement('div');
     divider.style.cssText = 'position:fixed;top:0;bottom:0;width:6px;margin-left:-3px;z-index:8;pointer-events:none;display:none;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.75) 35%,rgba(0,0,0,.75) 65%,rgba(0,0,0,0))';
@@ -48,7 +48,7 @@ export function createSplit({ renderer, camera, doc = typeof document !== 'undef
   }
 
   // S3: the HUD for each half (src/coop/splithud.js), a lazy chunk fetched the first time the split picture is up.
-  let sh = null; let shLoad = false;
+  let sh = /** @type {ReturnType<typeof import('./splithud.js').createSplitHud> | null} */ (null); let shLoad = false;
   function hudStep(session, cam2) {
     if (!sh) {
       if (res.active && !shLoad && doc) { shLoad = true; import('./splithud.js').then((m) => { sh = m.createSplitHud({ doc }); }).catch(() => {}); }
@@ -58,7 +58,7 @@ export function createSplit({ renderer, camera, doc = typeof document !== 'undef
   }
 
   // S2: the camera-following systems (shadows, grass, sky, rain, ...) for two views: src/coop/splitsys.js, a lazy chunk.
-  let sys = null; let sysLoad = false; let secondCatPos = null;
+  let sys = /** @type {ReturnType<typeof import('./splitsys.js').createSplitSys> | null} */ (null); let sysLoad = false; let secondCatPos = /** @type {typeof import('./splitsys.js').secondCatPos | null} */ (null);
   function sysStep() {
     if (sys || sysLoad) return;
     sysLoad = true;
@@ -111,11 +111,11 @@ export function createSplit({ renderer, camera, doc = typeof document !== 'undef
     if (!poseFrom && res.mode === 'split' && res.t < 1) poseFrom = { p: camera.position.clone(), q: camera.quaternion.clone() };
     if (res.t >= 1) poseFrom = null;
     const own = poseFrom && { p: camera.position.clone(), q: camera.quaternion.clone() };
-    if (own) { const w = 1 - res.t * res.t * (3 - 2 * res.t); camera.position.lerpVectors(own.p, poseFrom.p, w); camera.quaternion.slerpQuaternions(own.q, poseFrom.q, w); }
+    if (own) { const w = 1 - res.t * res.t * (3 - 2 * res.t); camera.position.lerpVectors(own.p, /** @type {NonNullable<typeof poseFrom>} */ (poseFrom).p, w); camera.quaternion.slerpQuaternions(own.q, /** @type {NonNullable<typeof poseFrom>} */ (poseFrom).q, w); }
     sysStep();
     const two = !!sys && plan.css.length === 2;
-    const cats = two ? [session.cat.position, coop.secondPos?.() ?? secondCatPos(session) ?? session.cat.position] : null;
-    if (two) sys.beginFrame(session, cams, cats);
+    const cats = two ? [session.cat.position, coop.secondPos?.() ?? /** @type {NonNullable<typeof secondCatPos>} */ (secondCatPos)(session) ?? session.cat.position] : null;
+    if (two) /** @type {NonNullable<typeof sys>} */ (sys).beginFrame(session, cams, cats);
     try {
       renderer.setScissorTest(true);
       for (let i = 0; i < plan.css.length; i++) {
@@ -125,9 +125,9 @@ export function createSplit({ renderer, camera, doc = typeof document !== 'undef
         cams[i].aspect = plan.aspects[i];
         cams[i].updateProjectionMatrix();
         cams[i].updateMatrixWorld(true);
-        if (two) sys.beforeView(i, cams[i], cats[i], session);
+        if (two) /** @type {NonNullable<typeof sys>} */ (sys).beforeView(i, cams[i], /** @type {NonNullable<typeof cats>} */ (cats)[i], session);
         renderer.render(session.scene, cams[i]);
-        if (two) sys.afterView();
+        if (two) /** @type {NonNullable<typeof sys>} */ (sys).afterView();
       }
     } finally {
       renderer.setScissorTest(false);

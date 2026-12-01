@@ -122,7 +122,7 @@ export function credit(moon, ev) {
 
 // What the gold ring points at next: { kind: 'pip' | 'cell' | 'core' | 'scope' | 'desk' | 'rocket' | 'button' | 'reply' | 'cave' | 'done', cell? }. `carrying` is the cell in her mouth (0, 1) or
 // null. Always answers; 'done' only when the base is awake or the wake-up beat is all that is left.
-export function nextGoal(moon, carrying = null, card = false) {
+export function nextGoal(moon, carrying = /** @type {number | null | undefined} */ (null), card = false) {
   const cur = normalize(moon);
   if (cur.step < STEP.pip) return { kind: 'pip' };
   if (carrying === DEEP && cur.step >= STEP.awake && !(cur.cells & (1 << DEEP))) return { kind: 'core', cell: DEEP }; // the Deep Cell is in her mouth: to the Core

@@ -35,7 +35,7 @@ function makeGardener(actorCtx, opts, k) {
   const at = opts.at ?? GARDENER_FROM;
   root.position.set(at.x, gy(at.x, at.z), at.z);
   const reduced = !!actorCtx?.reducedMotion;
-  const s = { queue: [], final: null, dest: null, speed: GARDENER_SPEED, lead: false, paused: false, point: null, face: { x: 0, z: -1 }, arm: 0, waveT: 0, walking: false, hat: false, t: 0, disposed: false };
+  const s = { queue: /** @type {{ x: number, z: number }[]} */ ([]), final: /** @type {{ x: number, z: number } | null} */ (null), dest: /** @type {{ x: number, z: number } | null} */ (null), speed: GARDENER_SPEED, lead: false, paused: false, point: /** @type {{ x: number, y: number, z: number } | null} */ (null), face: { x: 0, z: -1 }, arm: 0, waveT: 0, walking: false, hat: false, t: 0, disposed: false };
   const catAt = () => k?.session?.cat?.position ?? null;
   const turn = (x, z) => { const l = Math.hypot(x, z); if (l > 1e-6) s.face = { x: x / l, z: z / l }; };
   const actor = {
@@ -100,7 +100,7 @@ function makeBird(actorCtx, opts, k) {
   const at = opts.at ?? BIRD_PATH[0];
   const entry = worldBird(k, at);
   const scale = opts.scale ?? BIRD_SCALE;
-  let group, was = null;
+  let group, was = /** @type {{ x: number, y: number, z: number, ry: number, s: number, visible: boolean, held: unknown } | null} */ (null);
   if (entry) {
     group = entry.group;
     was = { x: group.position.x, y: group.position.y, z: group.position.z, ry: group.rotation.y, s: group.scale.x, visible: group.visible, held: group.userData.jobHeld };
@@ -119,16 +119,16 @@ function makeBird(actorCtx, opts, k) {
   const wings = [wingMesh(-1), wingMesh(1)];
   for (const w of wings) group.add(w);
   const reduced = !!actorCtx?.reducedMotion;
-  let hat = null;
+  let hat = /** @type {import('three').Object3D | null} */ (null);
   if (opts.hat !== false) {
     hat = buildItemMesh('hat');
-    hat.scale.multiplyScalar(HAT_SCALE);
+    /** @type {NonNullable<typeof hat>} */ (hat).scale.multiplyScalar(HAT_SCALE);
     unlit(hat);
-    hat.userData.noMerge = true;
+    /** @type {NonNullable<typeof hat>} */ (hat).userData.noMerge = true;
     actorCtx?.scene?.add(hat);
   }
   const p = group.position;
-  let dest = null, speed = 2, yawGoal = null, t = 0, callT = 0, moving = false, away = false, disposed = false, lookP = null;
+  let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 2, yawGoal = /** @type {number | null} */ (null), t = 0, callT = 0, moving = false, away = false, disposed = false, lookP = /** @type {{ x: number, z: number } | null} */ (null);
   const place = () => { if (hat) { hat.position.set(p.x, p.y - 0.02, p.z); hat.rotation.y = group.rotation.y; } };
   const actor = {
     group, voice: 'squeak', type: 'bird',
@@ -167,8 +167,8 @@ function makeBird(actorCtx, opts, k) {
       for (const w of wings) { w.parent?.remove(w); freeProp(w); }
       if (hat) { freeProp(hat); hat = null; }
       if (entry) {
-        group.position.set(was.x, was.y, was.z); group.rotation.y = was.ry; group.scale.setScalar(was.s); group.visible = was.visible;
-        if (was.held === undefined) delete group.userData.jobHeld; else group.userData.jobHeld = was.held;
+        group.position.set(/** @type {NonNullable<typeof was>} */ (was).x, /** @type {NonNullable<typeof was>} */ (was).y, /** @type {NonNullable<typeof was>} */ (was).z); group.rotation.y = /** @type {NonNullable<typeof was>} */ (was).ry; group.scale.setScalar(/** @type {NonNullable<typeof was>} */ (was).s); group.visible = /** @type {NonNullable<typeof was>} */ (was).visible;
+        if (/** @type {NonNullable<typeof was>} */ (was).held === undefined) delete group.userData.jobHeld; else group.userData.jobHeld = /** @type {NonNullable<typeof was>} */ (was).held;
         entry.hidden = false;
       } else freeProp(group);
       void lookP;

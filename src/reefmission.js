@@ -108,7 +108,7 @@ export function credit(reef, ev) {
 //   'parade' (the housewarming is ready), 'rest' (the story is done).
 // `carrying`: the shell in her mouth (0, 1, 2) or null. `lit`: how many lantern corals glow on this walk.
 export const ICON = Object.freeze({ marlo: 'question', shell: 'shell', deliver: 'heart', tryon: 'heart', lantern: 'question', parade: 'heart', rest: 'heart' });
-export function nextGoal(reef, carrying = null, lit = 0) {
+export function nextGoal(reef, carrying = /** @type {number | null | undefined} */ (null), lit = 0) {
   const { step } = normalize(reef);
   const want = wantedShell(reef);
   if (step < STEP.met) return { kind: 'marlo', icon: ICON.marlo };

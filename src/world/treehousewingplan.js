@@ -10,8 +10,8 @@ import { ANCHORS, BRIDGE_LINES, RAIL_H, deckOf } from './treehouseplan.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const f = (o) => Object.freeze(o);
-const books = deckOf('books');
-const crown = deckOf('crown');
+const books = /** @type {NonNullable<ReturnType<typeof deckOf>>} */ (deckOf('books'));
+const crown = /** @type {NonNullable<ReturnType<typeof deckOf>>} */ (deckOf('crown'));
 
 // ---- the letters and the houses (the first of each is treehousestory.js's) ----------------------------------------------------------------------
 // `y` is the height of the thing's mouth over the ground; `minY` keeps a cat on the ground under a deck from picking up or posting what is on the deck above her.
@@ -21,8 +21,8 @@ export const LETTERS_B = Object.freeze([
   f({ id: 1, x: BASKET.x, z: BASKET.z, y: BASKET.h + 0.05, reach: 1.9, ring: 0.45 }),
   f({ id: 2, x: BAG.x, z: BAG.z, y: BAG.y + 0.6, reach: 1.9, minY: BAG.y - 0.5, ring: BAG.y + 0.05 }),
 ]);
-const hutB = books.hut;
-const hutT = crown.hut;
+const hutB = /** @type {NonNullable<NonNullable<ReturnType<typeof deckOf>>['hut']>} */ (books.hut);
+const hutT = /** @type {NonNullable<NonNullable<ReturnType<typeof deckOf>>['hut']>} */ (crown.hut);
 export const HOUSES_B = Object.freeze([
   f({ id: 1, x: ANCHORS.bookshop.x, z: ANCHORS.bookshop.z, y: ANCHORS.bookshop.y, reach: 2.4, minY: ANCHORS.bookshop.y - 0.5,
     sill: f({ x: r2(hutB.x + 0.9), y: r2(books.y + 1.05), z: r2(hutB.z + hutB.r - 0.1) }),

@@ -79,7 +79,7 @@ const BOUNDS = Object.freeze({ minX: -50, maxX: 50, minZ: -50, maxZ: 50 });
 
 // The Snug Cave's cat's home (part 3, C8): the chamber's end of the cave's
 // path, 2 m to roam, standing only on the cave's bend and chamber.
-const SNUG_CAVE = GORGE_CAVES.find((c) => c.id === 'snug');
+const SNUG_CAVE = /** @type {(typeof GORGE_CAVES)[number]} */ (GORGE_CAVES.find((c) => c.id === 'snug'));
 const SNUG_HOME = Object.freeze({
   x: 22.5, z: 9.5, roam: 2,
   onlyOn: Object.freeze(SNUG_CAVE.rects.filter((r) => r.tag === 'snug-bend' || r.tag === 'snug-chamber')),
@@ -276,7 +276,7 @@ const CLIFF = Object.freeze({ minX: 2.4, maxX: 34, minZ: -40, maxZ: -18 });
 const inRect = (r, x, z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
 
 // The ground the scenery is placed on: the same record the walk stands on.
-let groundOnce = null;
+let groundOnce = /** @type {ReturnType<typeof gorgeGround> | null} */ (null);
 const shapeGround = () => (groundOnce ??= gorgeGround());
 
 // Whether everything within `r` of (x, z) is one shape: the same height as
@@ -369,8 +369,8 @@ export function roundTor(mesh, { x, z, r, h, seed }) {
       // numbers, not the box: scale() recomputes the box in place (b.tor
       // reads its min after that, which sinks each block a little; here each
       // block's foot is at h * bottom, so the top block's crown is at h)
-      const minY = g.boundingBox.min.y;
-      const sy = (h * tall) / (g.boundingBox.max.y - minY);
+      const minY = /** @type {THREE.Box3} */ (g.boundingBox).min.y;
+      const sy = (h * tall) / (/** @type {THREE.Box3} */ (g.boundingBox).max.y - minY);
       g.scale((r * rs) / reach, sy, (r * rs) / reach);
       g.translate(0, h * bottom - minY * sy, 0);
       const a = torHash(x, z, seed + 10 + i) * Math.PI * 2;
@@ -415,7 +415,7 @@ export function torColours(geo, { h, seed }) {
   return geo;
 }
 
-let torsOnce = null;
+let torsOnce = /** @type {readonly Readonly<{ x: number, z: number, r: number, h: number }>[] | null} */ (null);
 export function gorgeTors() {
   if (torsOnce) return torsOnce;
   const rng = mulberry32(seedFromCode('gorge-tors'));
@@ -491,7 +491,7 @@ function pineFits(x, z, scale, kept) {
   if (!kept.every((t) => Math.hypot(x - t.x, z - t.z) >= PINE_SPACING)) return false;
   return oneShape(x, z, PINE_REACH * scale + RIM_CLEAR);
 }
-let treesOnce = null;
+let treesOnce = /** @type {Readonly<{ near: readonly Readonly<{ x: number, z: number, scale: number }>[], stand: readonly Readonly<{ x: number, z: number, scale: number, y: number }>[] }> | null} */ (null);
 export function gorgeTrees() {
   if (treesOnce) return treesOnce;
   const G = PINE_GRID;
@@ -537,7 +537,7 @@ export const FLOOR_WALLS = [
   [2, -50, 2, 34, -1, 0], // the east wall, from the north rim to leg A's foot
   [5.4, 34, 5.4, 50, -1, 0], // the approach's east side
 ];
-let screeOnce = null;
+let screeOnce = /** @type {readonly Readonly<{ x: number, z: number, nx: number, nz: number }>[] | null} */ (null);
 export function gorgeScree() {
   if (screeOnce) return screeOnce;
   const g = shapeGround();
@@ -601,7 +601,7 @@ const TUFT_COLORS = Object.freeze([0x8f9a52, 0x6f8040]);
 const NOISE_N = 16;
 const NOISE_SCALE = 4; // metres per lattice step: patches 3-5 m across
 
-let meadowOnce = null;
+let meadowOnce = /** @type {Readonly<{ patches: readonly Readonly<{ x0: number, z0: number, x1: number, z1: number, y: number, kind: string }>[], tufts: readonly Readonly<{ x: number, z: number, y: number, s: number, rot: number }>[], talus: readonly Readonly<{ x: number, z: number, w: number, d: number, dm: number, dp: number, nx: number, nz: number }>[] }> | null} */ (null);
 export function gorgeMeadow() {
   if (meadowOnce) return meadowOnce;
   const g = shapeGround();
@@ -641,7 +641,7 @@ export function gorgeMeadow() {
   for (let i = 0; i < TUFT_TRIES; i++) {
     const u = rng(), ux = rng(), uz = rng(), us = rng(), ur = rng();
     if (tufts.length >= TUFT_CAP) continue;
-    const [zr, zy] = zones.find((q) => u < q[2]);
+    const [zr, zy] = /** @type {[typeof CLIFF, number, number]} */ (zones.find((q) => u < q[2]));
     const x = r2(zr.minX + 0.5 + ux * (zr.maxX - zr.minX - 1));
     const z = r2(zr.minZ + 0.5 + uz * (zr.maxZ - zr.minZ - 1));
     if (g.y(x, z) !== zy || inRect(WIDE_LEDGE_RECT, x, z) || holeDist(x, z) <= 0) continue;
@@ -678,7 +678,7 @@ export function gorgeMeadow() {
 
 // Value noise over the clifftop: a wrapped lattice drawn from the meadow's own
 // stream, smoothly interpolated, so colour drifts in 3-5 m patches.
-let latticeOnce = null;
+let latticeOnce = /** @type {number[] | null} */ (null);
 function meadowNoise(x, z) {
   if (!latticeOnce) {
     const r = mulberry32(seedFromCode('gorge-meadow-noise'));
@@ -688,7 +688,7 @@ function meadowNoise(x, z) {
   const ix = Math.floor(fx), iz = Math.floor(fz);
   const sm = (t) => t * t * (3 - 2 * t);
   const tx = sm(fx - ix), tz = sm(fz - iz);
-  const at = (i, j) => latticeOnce[(((j % NOISE_N) + NOISE_N) % NOISE_N) * NOISE_N + (((i % NOISE_N) + NOISE_N) % NOISE_N)];
+  const at = (i, j) => /** @type {number[]} */ (latticeOnce)[(((j % NOISE_N) + NOISE_N) % NOISE_N) * NOISE_N + (((i % NOISE_N) + NOISE_N) % NOISE_N)];
   const a = at(ix, iz) + (at(ix + 1, iz) - at(ix, iz)) * tx;
   const c = at(ix, iz + 1) + (at(ix + 1, iz + 1) - at(ix, iz + 1)) * tx;
   return a + (c - a) * tz;
@@ -730,7 +730,7 @@ function bankColor(out, x, z, whole) {
 
 // Where the beauty round may stand: flat ground only (the floor, the ledges
 // and the clifftop), a little in from every rim, off the finds, caves and dens.
-let beautyOnce = null;
+let beautyOnce = /** @type {ReturnType<typeof gorgeBeautyParts> | null} */ (null);
 function beautyParts() {
   if (beautyOnce) return beautyOnce;
   const g = shapeGround();
@@ -919,7 +919,7 @@ export function chamberRockAt(cave) {
 // stalactites, moss, and the Snug Cave's nest. Seeded by the cave's name.
 // The walls and moss catch the crystals' glow (glow: false leaves it out).
 export function caveRoomFor(caveId, /** @type {{ glow?: boolean }} */ { glow = true } = {}) {
-  const cave = GORGE_CAVES.find((c) => c.id === caveId);
+  const cave = /** @type {(typeof GORGE_CAVES)[number]} */ (GORGE_CAVES.find((c) => c.id === caveId));
   return caveRoom(cave, {
     clear: (x, z, reach) => caveClear(cave, x, z, reach),
     rockAt: chamberRockAt(cave),
@@ -933,7 +933,7 @@ export function caveRoomFor(caveId, /** @type {{ glow?: boolean }} */ { glow = t
 // mouthTint (a hex, mouthTintsFor's): the liner's first metres start in the
 // sandstone round the mouth (polish-gorge5); unset, as before.
 export function caveTunnelFor(caveId, { glow = true, mouthTint } = /** @type {any} */ ({})) {
-  const cave = GORGE_CAVES.find((c) => c.id === caveId);
+  const cave = /** @type {(typeof GORGE_CAVES)[number]} */ (GORGE_CAVES.find((c) => c.id === caveId));
   return caveTunnel(cave, {
     clear: (x, z, reach) => caveClear(cave, x, z, reach),
     seed: seedFromCode('gorge-cavetunnel-' + cave.id),
@@ -980,10 +980,10 @@ export function caveCrystalSpots(cave) {
   return out;
 }
 
-let flecksOnce = null;
+let flecksOnce = /** @type {readonly Readonly<{ x: number, z: number, y: number, nx: number, nz: number }>[] | null} */ (null);
 export function glitterFleckSpots() {
   if (flecksOnce) return flecksOnce;
-  const cave = GORGE_CAVES.find((c) => c.id === 'glitter');
+  const cave = /** @type {(typeof GORGE_CAVES)[number]} */ (GORGE_CAVES.find((c) => c.id === 'glitter'));
   const walls = chamberWalls(chamberOf(cave));
   const perimeter = walls.reduce((s, w) => s + w.len, 0);
   const rng = mulberry32(seedFromCode('gorge-flecks-glitter'));
@@ -1017,10 +1017,10 @@ function caveInterior(cave, mouthTint) {
     const made = caveRoomFor(cave.id);
     // the corridor's tunnel rides in the same mesh: no new draw
     const tunnel = caveTunnelFor(cave.id, { mouthTint });
-    const geometry = mergeGeometries([made.geometry, tunnel.geometry]);
+    const geometry = mergeGeometries([/** @type {THREE.BufferGeometry} */ (made.geometry), tunnel.geometry]);
     // the merged copy is the one drawn; room.linerDepth (used below for the
     // clusters and flecks) reads the room's own position list, not its geometry
-    made.geometry.dispose();
+    /** @type {THREE.BufferGeometry} */ (made.geometry).dispose();
     tunnel.geometry.dispose();
     const m = new THREE.Mesh(geometry, litMaterial(0xffffff, { vertexColors: true, ...surfaceProps('cobble') }));
     m.name = `caveRoom:${cave.id}`;
@@ -1084,8 +1084,8 @@ const ARCH_SAMPLE_FLOOR = 0.02; // surface() samples no lower than this over the
 // seats, the leader's rock, the nests and the fresh-kill pile (camp.js's
 // records, read only), each { x, z, r }.
 export function campSpots() {
-  const L = campLayout('gorge');
-  const D = campDressing('gorge');
+  const L = /** @type {NonNullable<ReturnType<typeof campLayout>>} */ (campLayout('gorge'));
+  const D = /** @type {NonNullable<ReturnType<typeof campDressing>>} */ (campDressing('gorge'));
   const spots = [L.seats.leader, L.seats.deputy, ...L.seats.elders, ...L.seats.kits, D.kill].map((p) => ({ x: p.x, z: p.z, r: 0 }));
   return [...spots, ...D.nests.map((p) => ({ x: p.x, z: p.z, r: p.r })), { x: L.rock.x, z: L.rock.z, r: L.rock.r }];
 }
@@ -1166,7 +1166,7 @@ const MOUTH_TINT_NEAR = 1.5;
 const MOUTH_TINT_LEN = 3.5;
 // Cached like narrowsDressing's tufts: the Gorge's one fixed rock gives the
 // same answer every build, so `rockFaces` is not part of the key.
-let tintsCache = null;
+let tintsCache = /** @type {ReturnType<typeof computeMouthTints> | null} */ (null);
 export function mouthTintsFor(rockFaces) {
   if (!tintsCache) tintsCache = computeMouthTints(rockFaces);
   return { ...tintsCache };
@@ -1199,7 +1199,7 @@ function computeMouthTints(rockFaces) {
 // mouth plane is inside solid rock (the notch's walls), else in `misses`.
 // `ranges[id]`: the arch's triangles in pos ({ from, to }, the threshold
 // stones the last `stones` of them); `rims[id]`: its rim vertices, world [x, y, z].
-let archesCache = null;
+let archesCache = /** @type {ReturnType<typeof computeMouthArches> | null} */ (null);
 export function mouthArchesFor(rockFaces) {
   if (!archesCache) archesCache = computeMouthArches(rockFaces);
   const c = archesCache;
@@ -1303,7 +1303,7 @@ function computeMouthArches(rockFaces) {
   // (the den's own walls, most), times the liner's own shading (its look's
   // colour is white, so its vertex colours are that shading alone).
   {
-    const lining = campDenLining();
+    const lining = /** @type {{ pos: ArrayLike<number>, col: ArrayLike<number>, idx: ArrayLike<number> }} */ (campDenLining());
     const r = CAMP_DEN, y0 = CAMP_DEN.y0;
     const verts = [];
     for (let i = 0; i < shellEnd; i += 3) {
@@ -1784,11 +1784,11 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   rock.name = 'gorgeRock';
   // The lip stones and bands warm, not grey (polish-gorgelight; colour only,
   // after the build, so the rock's cached arrays and mouth tints are untouched).
-  warmStones(rock.getObjectByName('lips').geometry);
+  warmStones(/** @type {THREE.Mesh} */ (rock.getObjectByName('lips')).geometry);
   scene.add(rock);
   // The Narrows' tufts, crest shrubs and the view out to the Moor: one
   // noCast mesh at the scene root, under local uuids (BUILD_DRAWS stays put).
-  const rockFaces = rock.getObjectByName('rockFaces');
+  const rockFaces = /** @type {THREE.Mesh} */ (rock.getObjectByName('rockFaces'));
   scene.add(withLocalUuids('gorge-uuids-narrows', () => narrowsDressing(rockFaces)));
   // The cave mouths' and the camp den's rounded rock arches (polish-gorge5):
   // appended to rockFaces, so they wear its rock shader at no new draw.

@@ -16,7 +16,7 @@ export const NIGHT = Object.freeze({
 });
 const CLOUD_AT = Object.freeze([[-5, 2.5, 11], [6, 5.2, -2], [-2, 6.5, -12]]);
 const GLIDE = Object.freeze({ every: 26, len: 4.2 }); // the flying squirrel: one glide each `every` seconds, `len` seconds in the air
-const HUT = (id) => P.deckOf(id);
+const HUT = (id) => /** @type {NonNullable<ReturnType<typeof P.deckOf>> & { hut: NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']> }} */ (P.deckOf(id));
 const WIN = (() => { // the lit windows (the huts' own glass spots, a little proud of the wall) and the bell
   const b = HUT('bakery'); const o = HUT('books'); const c = HUT('crown');
   return [

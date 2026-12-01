@@ -86,7 +86,7 @@ export function drawBeauty12(kit, M) {
 // ---- the rain after the canopy (a small normal-blend Points, lazy) -----------------------------------------------------------------------------------------------------
 function dotCanvasTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 32;
-  const x = c.getContext('2d'); const g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  const x = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')); const g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.7, 'rgba(255,255,255,0.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = g; x.fillRect(0, 0, 32, 32);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -99,7 +99,7 @@ export function createJungleAfterRain({ scene, tier = null, reducedMotion = fals
   const nP = reducedMotion ? 0 : nD * PER + nF;
   const st = { endT: -1e9, armed: false, nextCroak: 0, croaks: 0, active: false };
   const puffT = new Float32Array(Math.max(1, nF)).fill(-9);
-  let pts = null; let tex = null; let geo = null; let mat = null; let pos = null; let aA = null; let aS = null;
+  let pts = /** @type {THREE.Points | null} */ (null); let tex = /** @type {THREE.CanvasTexture | null} */ (null); let geo = /** @type {THREE.BufferGeometry} */ (/** @type {unknown} */ (null)); let mat = /** @type {THREE.PointsMaterial | null} */ (null); let pos = /** @type {Float32Array} */ (/** @type {unknown} */ (null)); let aA = /** @type {Float32Array} */ (/** @type {unknown} */ (null)); let aS = /** @type {Float32Array} */ (/** @type {unknown} */ (null));
   if (nP > 0) {
     pos = new Float32Array(nP * 3); aA = new Float32Array(nP); aS = new Float32Array(nP); const col = new Float32Array(nP * 3);
     for (let i = 0; i < nD; i++) { for (let k = 0; k < PER; k++) { const o = (i * PER + k) * 3; const c = k === 0 ? [0.38, 0.66, 1] : [0.7, 0.88, 1]; col[o] = c[0]; col[o + 1] = c[1]; col[o + 2] = c[2]; } }
@@ -119,7 +119,7 @@ export function createJungleAfterRain({ scene, tier = null, reducedMotion = fals
     scene.add(pts);
   }
   const _p = { x: 0, y: 0, z: 0, a: 0, size: 0 };
-  function update(dt, t, catPos, rain = 0, camera = null) {
+  function update(dt, t, catPos, rain = 0, camera = /** @type {{ position: { x: number, z: number } } | null} */ (null)) {
     if (rain > AFTER.startAt) { st.armed = true; st.endT = -1e9; } else if (rain < AFTER.stopAt && st.armed) { st.armed = false; st.endT = t; st.nextCroak = t + 1.2; } else if (rain >= AFTER.stopAt && st.endT > -1e8) st.endT = -1e9; // a shower coming back ends the drip
     const age = t - st.endT; const env = envAt(age);
     st.active = env > 0;

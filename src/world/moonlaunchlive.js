@@ -47,7 +47,7 @@ const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3
 
 // the postcard in her mouth: a small card with her stamp on it (one mesh, one canvas, drawn when it is picked up)
 function makePostcard(doc) {
-  let cv = null;
+  let cv = /** @type {HTMLCanvasElement | null} */ (null);
   try { cv = doc?.createElement?.('canvas') ?? (typeof document === 'undefined' ? null : document.createElement('canvas')); } catch { cv = null; }
   const g = cv && cv.getContext?.('2d') ? (cv.width = 128, cv.height = 96, cv.getContext('2d')) : null;
   const tex = g ? new THREE.CanvasTexture(cv) : null;
@@ -66,7 +66,7 @@ function makePostcard(doc) {
       g.fillStyle = '#f7f1e0'; g.fillRect(0, 0, 128, 96);
       g.strokeStyle = '#d6584a'; g.lineWidth = 6; g.strokeRect(3, 3, 122, 90);
       drawStamp(g, id, 64, 50, 28);
-      tex.needsUpdate = true;
+      /** @type {THREE.CanvasTexture} */ (tex).needsUpdate = true;
     },
     dispose() { tex?.dispose(); mat.dispose(); mesh.geometry.dispose(); },
   };
@@ -74,7 +74,7 @@ function makePostcard(doc) {
 
 // the countdown board: one sprite with a big number on a dark screen (nothing until a count is on)
 function makeBoard(doc) {
-  let cv = null;
+  let cv = /** @type {HTMLCanvasElement | null} */ (null);
   try { cv = doc?.createElement?.('canvas') ?? (typeof document === 'undefined' ? null : document.createElement('canvas')); } catch { cv = null; }
   const g = cv && cv.getContext?.('2d') ? (cv.width = cv.height = 128, cv.getContext('2d')) : null;
   const tex = g ? new THREE.CanvasTexture(cv) : null;
@@ -98,7 +98,7 @@ function makeBoard(doc) {
       g.strokeStyle = '#f0c43c'; g.lineWidth = 8; g.strokeRect(6, 6, 116, 116);
       g.fillStyle = '#ffffff'; g.font = 'bold 92px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(String(n), 64, 70);
-      tex.needsUpdate = true;
+      /** @type {THREE.CanvasTexture} */ (tex).needsUpdate = true;
     },
     dispose() { tex?.dispose(); mat.dispose(); },
   };
@@ -131,19 +131,19 @@ export function createLaunchLive(ctx) {
 
   let clock = 0;
   let disposed = false;
-  let target = null;
+  let target = /** @type {{ kind: string, line: string } | null} */ (null);
   let carryingCard = -1; // the stamp on the postcard in her mouth, or -1 (never saved)
   // (milestone 9) THE SECOND ROCKET, Pip's errand once the story is told: a fresh stamp at the Message Desk, the postcard posted in the rolled-out rocket, the big red button.
   // second = { stage: 0 desk | 1 card in her mouth | 2 posted, onDone } or null. Nothing of it is saved; the story's own step (8) is never touched.
-  let second = null;
-  let flight = null; // { t0, real, demo, reduced, cd, lastPhase, sentSaid }
-  let lastLaunchAt = null; // this walk's own launch (walk seconds): the reply waits 40 s after it; null = launched on an earlier walk (or not at all this walk)
-  let reply = null; // { t0 } while the answer plays
+  let second = /** @type {{ stage: number, onDone: (() => void) | null | undefined } | null} */ (null);
+  let flight = /** @type {{ t0: number, real: boolean, demo: boolean, second: boolean, reduced: boolean, cd: ReturnType<typeof L.createCountdown> } | null} */ (null); // { t0, real, demo, reduced, cd, lastPhase, sentSaid }
+  let lastLaunchAt = /** @type {number | null} */ (null); // this walk's own launch (walk seconds): the reply waits 40 s after it; null = launched on an earlier walk (or not at all this walk)
+  let reply = /** @type {{ t0: number } | null} */ (null); // { t0 } while the answer plays
   let demoCycle = -1;
   let sirenCycle = -1;
   let toldWait = false;
   let countedThisWalk = false;
-  let sceneHold = null;
+  let sceneHold = /** @type {{ x: number, y: number, z: number, yaw: number } | null} */ (null);
   const later = [];
   const wasPos = { x: 1e9, z: 1e9 };
 
@@ -237,18 +237,18 @@ export function createLaunchLive(ctx) {
     return true;
   }
   function onGo(silent = false) {
-    if (flight.second && second) { const done = second.onDone; second = null; try { done?.(); } catch { /* the errand's hook must never stop a launch */ } }
+    if (/** @type {NonNullable<typeof flight>} */ (flight).second && second) { const done = second.onDone; second = null; try { done?.(); } catch { /* the errand's hook must never stop a launch */ } }
     if (!silent) {
       sound.tick(true);
       sound.rumble();
-      if (!flight.demo) say('moon-go', phrase('moon.count.go')); // a demo's lift-off is only to watch: no toast, no count
+      if (!/** @type {NonNullable<typeof flight>} */ (flight).demo) say('moon-go', phrase('moon.count.go')); // a demo's lift-off is only to watch: no toast, no count
     }
-    if (!flight.demo && !countedThisWalk) {
+    if (!/** @type {NonNullable<typeof flight>} */ (flight).demo && !countedThisWalk) {
       countedThisWalk = true; // the journal's "Rocket Launch" page counts the walks a rocket was launched on
       try { progression?.recordSighting?.('mnlaunch'); } catch { /* a stand-in save */ }
     }
-    if (flight.real && perform({ kind: 'launch' })) {
-      lastLaunchAt = flight.t0;
+    if (/** @type {NonNullable<typeof flight>} */ (flight).real && perform({ kind: 'launch' })) {
+      lastLaunchAt = /** @type {NonNullable<typeof flight>} */ (flight).t0;
       if (!silent) later.push({ at: clock + 5, fn: () => say('moon-sent', phrase('moon.launch.sent')) });
     }
   }
@@ -299,8 +299,8 @@ export function createLaunchLive(ctx) {
     if (disposed || !catPos || picker.isOpen || view.isOpen) return null;
     const step = norm().step;
     const again = second && step >= M.STEP.replied; // the second rocket
-    if (dist(catPos, P.MESSAGE_DESK) < REACH_L.desk && level(catPos, ground.y(P.MESSAGE_DESK.x, P.MESSAGE_DESK.z)) && ((step >= M.STEP.awake && step < M.STEP.loaded) || (again && second.stage === 0))) return { kind: 'desk', line: lineOf('moon.desk.prompt') };
-    if (carryingCard >= 0 && (step === M.STEP.aimed || (again && second.stage === 1)) && dist(catPos, P.ROCKET) < REACH_L.rocket && level(catPos, baseY)) return { kind: 'rocket', line: lineOf('moon.rocket.prompt') };
+    if (dist(catPos, P.MESSAGE_DESK) < REACH_L.desk && level(catPos, ground.y(P.MESSAGE_DESK.x, P.MESSAGE_DESK.z)) && ((step >= M.STEP.awake && step < M.STEP.loaded) || (again && /** @type {NonNullable<typeof second>} */ (second).stage === 0))) return { kind: 'desk', line: lineOf('moon.desk.prompt') };
+    if (carryingCard >= 0 && (step === M.STEP.aimed || (again && /** @type {NonNullable<typeof second>} */ (second).stage === 1)) && dist(catPos, P.ROCKET) < REACH_L.rocket && level(catPos, baseY)) return { kind: 'rocket', line: lineOf('moon.rocket.prompt') };
     const inCount = flight && flight.demo && (clock - flight.t0) < L.countOf(reducedMotion);
     if ((!flight || inCount) && dist(catPos, P.LAUNCH_DESK) < REACH_L.button && level(catPos, ground.y(P.LAUNCH_DESK.x, P.LAUNCH_DESK.z))) return { kind: 'button', line: lineOf('moon.launch.prompt') };
     if (dist(catPos, P.BINOCULARS) < P.BINOCULARS.reach && Math.abs(catPos.y - ledgeTop) < P.BINOCULARS.level) return { kind: 'binoc', line: lineOf('moon.binoc.prompt') };
@@ -311,7 +311,7 @@ export function createLaunchLive(ctx) {
     const s = session ?? lastSession;
     sceneHold = s?.cat ? { x: s.cat.position.x, y: s.cat.position.y, z: s.cat.position.z, yaw: s.cat.rotation.y } : { x: 0, y: 0, z: 0, yaw: 0 };
   }
-  let lastSession = null;
+  let lastSession = /** @type {{ cat?: THREE.Object3D } | null} */ (null);
 
   const api = {
     get state() {
@@ -363,13 +363,13 @@ export function createLaunchLive(ctx) {
       player?.halt?.();
       if (session) { session.idleTime = 0; session.pounceTime = 0; }
     },
-    update(dt, t, catPos = null, camera = null, session = null) {
+    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = /** @type {THREE.Camera | null} */ (null), session = /** @type {{ cat?: THREE.Object3D } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
       lastSession = session ?? lastSession;
       for (let i = later.length - 1; i >= 0; i--) if (clock >= later[i].at) later.splice(i, 1)[0].fn();
-      picker.update(step);
+      picker.update();
       view.update(step, t);
 
       const r = norm();
@@ -384,7 +384,7 @@ export function createLaunchLive(ctx) {
       }
 
       // the flight
-      let pose = null;
+      let pose = /** @type {ReturnType<typeof L.launchPose> | null} */ (null);
       if (flight) {
         const e = clock - flight.t0;
         pose = L.launchPose(e, reducedMotion);
@@ -415,7 +415,7 @@ export function createLaunchLive(ctx) {
       if (plume) {
         const on = !!pose && pose.plume > 0.002;
         plume.visible = on;
-        if (on) {
+        if (on && pose) {
           plume.position.set(P.ROCKET.x, standY + pose.plumeY - 0.15, P.ROCKET.z);
           plume.material.opacity = pose.plume;
           // out of the picture the glow is the fading dot: grown with the distance so it still reads as a spark in the sky (it dims as it goes)
@@ -431,7 +431,7 @@ export function createLaunchLive(ctx) {
         if (on) {
           const pos = smoke.geometry.attributes.position;
           const col = smoke.geometry.attributes.color;
-          const e = clock - flight.t0;
+          const e = clock - /** @type {NonNullable<typeof flight>} */ (flight).t0;
           for (let i = 0; i < puffs; i++) {
             const s = L.smokePuff(i, puffs, e, false);
             pos.setXYZ(i, P.PAD.x + s.x, baseY + s.y, P.PAD.z + s.z);
@@ -445,7 +445,7 @@ export function createLaunchLive(ctx) {
       // the countdown board: while a count is on, within sight
       const counting = !!pose && pose.phase === 'count';
       board.sprite.visible = counting && (!catPos || dist(catPos, P.PAD) < 130);
-      if (counting) board.show(pose.count);
+      if (counting && pose) board.show(pose.count);
 
       // the postcard in her mouth
       if (carryingCard >= 0 && catPos) {

@@ -1223,7 +1223,7 @@ export function undersideGeometry(s, coat, f = [1, 1, 1], opts = {}) {
 
 // The corner map draws a remote sibling's dot in their cat's main coat colour.
 // Hagrid has no STYLE entry (he is built by buildChicken), so he is named here.
-export function coatColor(breed, look = null) {
+export function coatColor(breed, look = /** @type {import('../types/save.js').CatLook | null} */ (null)) {
   if (look != null) return COATS[sanitizeLook(look).coat].hex;
   if (breed === 'hagrid') return HAGRID_FEATHER;
   return (Object.hasOwn(STYLE, breed) ? STYLE[breed] : STYLE.tabby).base;

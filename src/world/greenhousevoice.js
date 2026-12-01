@@ -55,7 +55,7 @@ export function createVoice({ scene, audio = null, reducedMotion = false, lite =
   points.visible = false;
   scene?.add(points);
 
-  const ps = Array.from({ length: N }, () => ({ t0: -1, life: 0 }));
+  const ps = Array.from({ length: N }, () => /** @type {{ t0: number, life: number, mode: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, ay: number, floor: number, fade: number, size: number, rgb: number[], a0: number, spin: number, r0: number, r1: number, y0: number, y1: number, dur: number, bob: number, g: number, fl: number, fw: number, ph: number, delay: number }} */ ({ t0: -1, life: 0 }));
   const cat = { x: 0, y: 0, z: 0, fa: 0 }, st = { counts: { meow: 0, land: 0, sniff: 0, sit: 0, zoom: 0 }, meowed: false, landed: false, prevSniff: 0, armed: true, zoom: false, zoomT: 0, nextTrail: 0 };
   const cool = {};
   let clock = 0, head = 0, seq = 1, disposed = false;
@@ -107,7 +107,7 @@ export function createVoice({ scene, audio = null, reducedMotion = false, lite =
     let c = 0; for (const p of P.ALL_POT_SPOTS) { if (c < 4 && Math.hypot(p.x - cat.x, p.z - cat.z) < 6) { c++; take(0.9, { x: p.x, y: 0.5, z: p.z, vx: 0.4 * Math.sin(c), vz: 0.4 * Math.cos(c), vy: 0.5, ay: -1, floor: 0.1, size: 0.26, rgb: [0.85, 0.68, 0.5], g: 0.7, fade: 0.5, delay: 0.05 }); } }
   };
   const sniff = () => {
-    let best = null, bd = REACH;
+    let best = /** @type {(typeof BLOOMS)[number] | null} */ (null), bd = REACH;
     for (const b of BLOOMS) { const d = Math.hypot(b.x - cat.x, b.z - cat.z); if (d < bd && d > 1.2 && ((b.x - cat.x) * Math.cos(cat.fa) + (b.z - cat.z) * Math.sin(cat.fa)) / d > 0.2) { bd = d; best = b; } }
     const dur = 2 + Math.min(1.6, bd * 0.08);
     if (!reducedMotion) for (let i = 0; i < 6; i++) {
@@ -130,7 +130,7 @@ export function createVoice({ scene, audio = null, reducedMotion = false, lite =
     points, state: st, ps, get live() { return points.visible; },
     meow() { st.meowed = true; }, land() { st.landed = true; },
     /** dt, the clock, her place { x, y, z }, the walk's session (pounceTime, sniffTime, idleTime, wasZooming, perched) or null, the camera's place (for the way she looks) */
-    update(dt, t, c, session = null, camPos = null) {
+    update(dt, t, c, session = /** @type {import('../types/walkdeps.js').LiveSession | null} */ (null), camPos = /** @type {{ x: number, z: number } | null} */ (null)) {
       void t;
       if (disposed || !c) return;
       clock += dt > 0 ? dt : 0;

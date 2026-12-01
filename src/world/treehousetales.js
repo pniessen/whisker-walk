@@ -26,13 +26,13 @@ const normal = (yaw) => ({ x: Math.sin(yaw), z: Math.cos(yaw) });
 
 // The hammock on the far platform: along z, just inside the west rail, clear of the north-west cushion and the south-west blanket.
 export function hammockPlan() {
-  const k = P.deckOf('far');
+  const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('far'));
   const x = k.x - k.w / 2 + 0.55;
   return { x, y: k.y, z0: k.z - 0.7, z1: k.z + 1.2, hang: 0.95, low: 0.6, w: 0.55 };
 }
 // The telescope on the Crown deck's west rail, looking out over the village.
 export function telescopePlan() {
-  const k = P.deckOf('crown');
+  const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('crown'));
   return { x: k.x - k.w / 2 + 0.5, y: k.y, z: k.z + 0.5, yaw: 1.9 };
 }
 // The kite and the flags on the high bridge (the rope bridge from the far platform towards the Crown, level 4.2).
@@ -57,7 +57,7 @@ const KITE_HUES = Object.freeze([0xe8483a, 0xf2c038, 0x3a8ad8, 0x4aa86a]);
 
 // The Bookshop's message board, on the hut's flat wall facet that faces the deck: the facet's apothem and normal (a 12-sided hut: facet centres at 15 + 30k degrees).
 export function boardPlan() {
-  const k = P.deckOf('books'); const h = k.hut;
+  const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('books')); const h = /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (k.hut);
   const th = (285 * Math.PI) / 180;
   const n = { x: Math.sin(th), z: Math.cos(th) };
   const ap = h.r * Math.cos(Math.PI / 12);
@@ -66,15 +66,15 @@ export function boardPlan() {
 
 // Every painted decal: [x, y, z, yaw, halfWidth, halfHeight, kind, tolerance]. At most TALE_SLOTS.
 export function talesPlan() {
-  const books = P.deckOf('books'); const bakery = P.deckOf('bakery'); const crown = P.deckOf('crown');
+  const books = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('books')); const bakery = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('bakery')); const crown = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('crown'));
   const out = [];
   const add = (x, y, z, yaw, hw, hh, kind, tol) => out.push({ x, y, z, yaw, hw, hh, kind, tol });
   // the Bakery's window (glass front face) and the floury sill under it
-  const bh = bakery.hut; const by = bakery.y + bh.h * 0.62; const bx = bh.x - bh.r * 0.55; const bz = bh.z + bh.r * 0.82; const bn = normal(-0.5);
+  const bh = /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (bakery.hut); const by = bakery.y + bh.h * 0.62; const bx = bh.x - bh.r * 0.55; const bz = bh.z + bh.r * 0.82; const bn = normal(-0.5);
   add(bx + bn.x * 0.026, by, bz + bn.z * 0.026, -0.5, 0.275, 0.275, KIND.bakeryGlass, 0.02);
   add(bx + bn.x * 0.12, by - 0.31 + 0.035, bz + bn.z * 0.12, -0.5, 0.36, 0.12, KIND.sill, 0.02);
   // the Bookshop's window of spines, its painted sign, the message board
-  const kh = books.hut; const ky = books.y + kh.h * 0.62; const kx = kh.x - kh.r * 0.55; const kz = kh.z + kh.r * 0.82; const kn = normal(-0.5);
+  const kh = /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (books.hut); const ky = books.y + kh.h * 0.62; const kx = kh.x - kh.r * 0.55; const kz = kh.z + kh.r * 0.82; const kn = normal(-0.5);
   add(kx + kn.x * 0.026, ky, kz + kn.z * 0.026, -0.5, 0.275, 0.275, KIND.spines, 0.02);
   add(kh.x + kh.r * 0.2, books.y + 1.7, kh.z + kh.r + 0.096, 0, 0.4, 0.2, KIND.bookSign, 0.02);
   const bd = boardPlan();
@@ -82,14 +82,14 @@ export function talesPlan() {
   // the post box's sign at the roots (treehousewingparts.js: slab at the basket's x + 0.7, 0.95, z - 0.2; 0.5 x 0.26 x 0.04)
   add(6.4 + 0.7, 0.95, 22.4 - 0.2 + 0.021, 0, 0.25, 0.13, KIND.envelope, 0.02);
   // the bell rope (treehousewingparts.js: from the bell down to a little above the deck, with a knot)
-  const bt = crown.hut; const bellY = r2(crown.y + bt.h - 0.9); const bellZ = r2(bt.z + bt.r * 0.95 + 0.1);
+  const bt = /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (crown.hut); const bellY = r2(crown.y + bt.h - 0.9); const bellZ = r2(bt.z + bt.r * 0.95 + 0.1);
   add(0.35, (bellY - 0.45 + crown.y + 1.5) / 2, bellZ + 0.325, 0, 0.07, (bellY - 0.45 - (crown.y + 1.5)) / 2, KIND.rope, 0.16);
   // the reading nook's rug, round the first cushion on the Bookshop deck; the quilt on the hammock; the pigeon feathers under the bell
   const cu = planTrim().cushions.find((c) => c.y === books.y);
   if (cu) add(cu.x, books.y, cu.z, 0.4, 0.85, 0.85, KIND.rug, 0.035);
   const hm = hammockPlan();
   add(hm.x, hm.y + 0.7, (hm.z0 + hm.z1) / 2, 0, hm.w / 2, (hm.z1 - hm.z0) / 2, KIND.quilt, 0.3);
-  add(-1.7, crown.y, crown.hut.z + crown.hut.r + 1.6, 0.5, 1.6, 0.7, KIND.feathers, 0.04);
+  add(-1.7, crown.y, /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (crown.hut).z + /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (crown.hut).r + 1.6, 0.5, 1.6, 0.7, KIND.feathers, 0.04);
   return out;
 }
 
@@ -97,7 +97,7 @@ const pal = (a, i) => a[i % a.length];
 export function drawTales(kit, M) {
   const lo = (g) => kit.put('leaves', M.leaves, g, { noCast: true });
   // the Bakery's sill
-  const bakery = P.deckOf('bakery'); const bh = bakery.hut;
+  const bakery = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('bakery')); const bh = /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (bakery.hut);
   const bn = normal(-0.5);
   const bx = bh.x - bh.r * 0.55; const bz = bh.z + bh.r * 0.82; const by = bakery.y + bh.h * 0.62;
   kit.put('paint', M.paint, slab(bx + bn.x * 0.12, by - 0.31, bz + bn.z * 0.12, 0.72, 0.07, 0.24, L.plankDark, { yaw: -0.5 }));

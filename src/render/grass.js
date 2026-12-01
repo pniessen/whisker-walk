@@ -637,7 +637,7 @@ const NO_GRASS = Object.freeze({ mesh: null, count: 0, capacity: 0, update() {},
 // clear of tufts: the walk passes its rest spots (a 2cm doormat would have
 // tufts poking through it around a napping cat) and its carryables' start and
 // landing spots (an 8cm acorn would sit hidden in 6-15cm tufts).
-export function createGrass(scene, { areaId, areaData, tier, camera, reducedMotion = false, keepOut = [], hooks = NO_GRASS_HOOKS }) {
+export function createGrass(scene, { areaId, areaData, tier, camera, reducedMotion = false, keepOut = /** @type {{ x: number, z: number, r: number }[]} */ ([]), hooks = NO_GRASS_HOOKS }) {
   const style = grassStyle(areaId, hooks);
   const radius = (tier?.grassRadius ?? 0) * (style?.reach ?? 1);
   const spacing = tier?.grassSpacing ?? 0;

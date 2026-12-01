@@ -155,14 +155,14 @@ function makeBubble() {
   sprite.scale.set(0.75, 0.75, 1);
   sprite.visible = false;
   sprite.userData.noMerge = true; sprite.userData.noCast = true;
-  let shown = null;
+  let shown = /** @type {string | null} */ (null);
   return {
     sprite,
     get icon() { return shown; },
     show(name) {
       shown = name;
       if (!g) return;
-      const c = cv.getContext('2d');
+      const c = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
       c.clearRect(0, 0, 128, 128);
       c.fillStyle = 'rgba(255,255,255,.96)';
       c.beginPath(); c.arc(64, 60, 52, 0, Math.PI * 2); c.fill();
@@ -170,7 +170,7 @@ function makeBubble() {
       c.font = '64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000';
       c.fillText(S.BUBBLE_ICON[ICON_BY_KIND[name] ?? 'heart'], 64, 64);
-      tex.needsUpdate = true;
+      /** @type {THREE.CanvasTexture} */ (tex).needsUpdate = true;
     },
     dispose() { tex?.dispose(); mat.dispose(); },
   };
@@ -199,8 +199,8 @@ export function createMarlo(ctx) {
 
   let clock = 0;
   let disposed = false;
-  let target = null; // what the action button would do now
-  let carrying = null; // the shell in her mouth: 0, 1 or null (NEVER saved)
+  let target = /** @type {{ kind: string, shell?: number, line: string } | null} */ (null); // what the action button would do now
+  let carrying = /** @type {number | null} */ (null); // the shell in her mouth: 0, 1 or null (NEVER saved)
   let meowed = false;
   let ringT = -100;
   let bubbleT = -100;
@@ -208,7 +208,7 @@ export function createMarlo(ctx) {
   let lit = 0; // the lantern corals glowing on this walk (never saved; world/reefhouse.js sets it)
   let hatchHintAt = -1; // after the first shell is given: when to point at the Sealab's ring (once a walk)
   let tryT = 0; // seconds she has waited near Marlo with shell three given
-  let goalCur = null;
+  let goalCur = /** @type {ReturnType<typeof goalPoint> | null} */ (null);
   let goalAt = -100;
   const told = new Set();
   const marlo = { x: S.MARLO.start.x, z: S.MARLO.start.z, yaw: Math.PI, moving: false, chasing: false };
@@ -216,7 +216,7 @@ export function createMarlo(ctx) {
 
   const group = makeMarlo(M2);
   const shells = S.STORY_SHELLS.map((s) => makeShell(s.id, M2));
-  const glints = S.STORY_SHELLS.map(() => null);
+  const glints = /** @type {THREE.Sprite[]} */ (/** @type {unknown} */ (S.STORY_SHELLS.map(() => null)));
   const gtex = glintTexture();
   S.STORY_SHELLS.forEach((s, i) => {
     const mat = new THREE.SpriteMaterial({ map: gtex, color: GLINT.color, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
@@ -245,11 +245,11 @@ export function createMarlo(ctx) {
   function goalPoint() {
     const g = M.nextGoal(progression?.state?.reef, carrying, lit);
     if (g.kind === 'shell') {
-      const s = S.STORY_SHELLS[g.shell];
+      const s = S.STORY_SHELLS[/** @type {number} */ (g.shell)];
       return { g, x: s.x, z: s.z, y: reefY(s.x, s.z) + s.y };
     }
     if (g.kind === 'lantern') {
-      const l = LANTERNS[g.lantern];
+      const l = LANTERNS[/** @type {number} */ (g.lantern)];
       return { g, x: l.x, z: l.z, y: reefY(l.x, l.z) + 0.4 };
     }
     return { g, x: marlo.x, z: marlo.z, y: reefY(marlo.x, marlo.z) };
@@ -308,7 +308,7 @@ export function createMarlo(ctx) {
     const s = S.STORY_SHELLS[i];
     const mode = shellMode(i);
     const g = shells[i];
-    let x = s.x; let z = s.z; let y = reefY(s.x, s.z) + s.y;
+    let x = /** @type {number} */ (s.x); let z = /** @type {number} */ (s.z); let y = reefY(s.x, s.z) + s.y;
     let scale = g.userData.base;
     if (mode === 'carried' && catPos) {
       // held at the cat's mouth (its head's point, as the walk's other carried things are) and kept upright: only the mouth point follows her, the shell never spins with a turn
@@ -354,7 +354,7 @@ export function createMarlo(ctx) {
     const gp = goal();
     const fade = smooth(rk / 0.4) * (1 - smooth((rk - (RING.secs - 1.2)) / 1.2));
     ring.material.opacity = 0.9 * fade;
-    ring.material.color.setHex(gp.g.kind === 'lantern' ? LANTERN_COLORS[gp.g.lantern] ?? 0xcff8ff : 0xcff8ff); // the next lantern coral's own colour
+    ring.material.color.setHex(gp.g.kind === 'lantern' ? LANTERN_COLORS[/** @type {number} */ (gp.g.lantern)] ?? 0xcff8ff : 0xcff8ff); // the next lantern coral's own colour
     ring.visible = true;
     const pos = ring.geometry.attributes.position;
     let k = 0;
@@ -401,7 +401,7 @@ export function createMarlo(ctx) {
           say('reef-marlo-met', phrase('reef.marlo.met'));
         }
       } else if (t.kind === 'pick') {
-        carrying = t.shell;
+        carrying = /** @type {number} */ (t.shell);
         audio?.chime?.();
         say('reef-shell-got', phrase('reef.shell.got'));
         showBubble('heart');
@@ -432,7 +432,7 @@ export function createMarlo(ctx) {
       wobble = clock;
       return effect;
     },
-    update(dt, t, catPos = null, camera = null, session = null, lift = 0) {
+    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = null, lift = 0) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;

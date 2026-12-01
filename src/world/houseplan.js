@@ -214,7 +214,7 @@ const FACE_S = 0; // faces south: back to a north wall
 const FACE_N = Math.PI; // faces north: back to a south wall
 const FACE_E = Math.PI / 2; // faces east: back to a west wall
 const FACE_W = -Math.PI / 2; // faces west: back to an east wall
-const piece = (id, room, kind, x, z, rotY, w, d, h, r, look = null) => ({ id, room, level: roomById(room).level, kind, x, z, rotY, w, d, h, r, look });
+const piece = (id, room, kind, x, z, rotY, w, d, h, r, look = /** @type {string | null} */ (null)) => ({ id, room, level: roomById(room).level, kind, x, z, rotY, w, d, h, r, look });
 // step 2 (ruling D1): a piece whose top she stands on. Its top is ground (a ledge, below), so
 // it has no colliders: the cliff at its edge stops her, as a roof's does. It keeps its r, so
 // it is still drawn as a solid piece. A ledge backed by a wall is 0.6 m deep (a tall one TOP_D,
@@ -383,7 +383,7 @@ function rectMinus(outer, holes) {
     .filter((v) => v >= outer.minZ && v <= outer.maxZ).sort((a, b) => a - b);
   const out = [];
   for (let j = 0; j + 1 < zs.length; j++) {
-    let run = null;
+    let run = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null);
     for (let i = 0; i + 1 < xs.length; i++) {
       const mx = (xs[i] + xs[i + 1]) / 2;
       const mz = (zs[j] + zs[j + 1]) / 2;
@@ -922,7 +922,7 @@ export function planOf(plan = OLD_HOUSE_PLAN) {
     cellarLid: null,
     wing: null,
     dressing: false,
-    ...plan,
+    ...(/** @type {Partial<typeof OLD_HOUSE_PLAN>} */ (plan)),
   });
   planned.set(plan, full);
   return full;

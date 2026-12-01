@@ -67,7 +67,7 @@ const place = (path, r, spec) => {
   return { ...r, x: p.x, z: p.z, heading };
 };
 
-export function createPathRide(path, spec = SPECS.boat, s = 0) {
+export function createPathRide(path, spec = /** @type {(typeof SPECS)[keyof typeof SPECS]} */ (SPECS.boat), s = 0) {
   const closed = !!spec.loop;
   const L = pathLength(path, closed);
   const s0 = closed && L > 0 ? ((s % L) + L) % L : clamp(num(s), 0, L);
@@ -143,7 +143,7 @@ function subStep(r, input, dt, spec, path, L) {
   return { s: ns, v, lat, dir, stop, dwell, lastStop, x: r.x, z: r.z, heading: r.heading };
 }
 
-export function stepPath(r, input, dt, spec = SPECS.boat, path = []) {
+export function stepPath(r, input, dt, spec = /** @type {(typeof SPECS)[keyof typeof SPECS]} */ (SPECS.boat), path = /** @type {readonly { x: number, z: number }[]} */ ([])) {
   const L = pathLength(path, !!spec.loop);
   const total = Math.max(0, num(dt));
   const n = Math.max(1, Math.ceil(total / PATH_RIDE.sub - 1e-9));

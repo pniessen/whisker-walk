@@ -124,17 +124,17 @@ export function createJobLive(ctx) {
   let done = !!log && log.count(J.JOB_KEY) > 0; // a resumed walk that already paid it
   let clock = 0;
   let disposed = false;
-  let target = null;
+  let target = /** @type {{ kind: string, line: string } | null} */ (null);
   let told = false;
-  let pos = { x: P.MOON_SPAWN.x, z: P.MOON_SPAWN.z, y: 0 };
+  let pos = { x: /** @type {number} */ (P.MOON_SPAWN.x), z: /** @type {number} */ (P.MOON_SPAWN.z), y: 0 };
   // progress
-  let startIds = null; // the pebbles present when the walk began
+  let startIds = /** @type {Set<string> | null} */ (null); // the pebbles present when the walk began
   let taken = 0;
   let next = 0; // Dot's next post
   let glove = 'home'; // 'home' | 'carried' | 'given'
-  let tray = null;
-  let gloveMesh = null;
-  let marker = null;
+  let tray = /** @type {ReturnType<typeof makeTray> | null} */ (null);
+  let gloveMesh = /** @type {ReturnType<typeof makeGlove> | null} */ (null);
+  let marker = /** @type {ReturnType<typeof makeMarker> | null} */ (null);
   const later = [];
 
   const active = () => eligible && !done && !disposed;
@@ -182,7 +182,7 @@ export function createJobLive(ctx) {
     const at = (x, z, line, icon = J.JOB_ICON[kind]) => ({ x, z, y: ground.y(x, z), icon, line });
     if (kind === 'pebbles') {
       if (taken >= J.PEBBLES_NEEDED) return at(J.SAMPLE_TRAY.x, J.SAMPLE_TRAY.z, SAY['moon.job.pebbles']());
-      let best = null;
+      let best = /** @type {(typeof P.PEBBLES)[number] | null} */ (null);
       for (const p of P.PEBBLES) if (!startIds || (startIds.has(p.id) && presentNow().has(p.id))) if (!best || dist(p, pos) < dist(best, pos)) best = p;
       return at(best ? best.x : J.SAMPLE_TRAY.x, best ? best.z : J.SAMPLE_TRAY.z, SAY['moon.job.pebbles']());
     }
@@ -203,7 +203,7 @@ export function createJobLive(ctx) {
     return at(spot.x, spot.z, SAY['moon.job.glove']());
   }
 
-  let session0 = null;
+  let session0 = /** @type {{ cat?: import('three').Object3D, collectibleMeshes?: Map<string, unknown> } | null} */ (null);
   const presentNow = () => new Set(session0?.collectibleMeshes && typeof session0.collectibleMeshes.keys === 'function' ? [...session0.collectibleMeshes.keys()] : []);
 
   // ---- the action button ----------------------------------------------------------------------------------------------------------
@@ -256,7 +256,7 @@ export function createJobLive(ctx) {
     onHop(h) {
       if (kind === 'bound' && active() && J.beatsBest(h?.cm, h?.before)) complete(false);
     },
-    update(dt, t, catPos = null, camera = null, session = null) {
+    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {typeof session0} */ (null)) {
       if (disposed) return;
       clock += dt > 0 ? dt : 0;
       for (let i = later.length - 1; i >= 0; i--) if (clock >= later[i].at) later.splice(i, 1)[0].fn();

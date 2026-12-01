@@ -14,7 +14,7 @@ describe('paw icon', () => {
   test('the pounce button keeps its accessible name; the visit chip keeps its words', () => {
     const src = readSource('src/ui/touchui.js');
     // ...which says "Climb up" / "Hop down" while the climb badge shows (controls review, 2026-11-19)
-    expect(src).toContain('data-action="pounce" aria-label="${CLIMB_LABEL[null]}">${PAW}<span class="tui-badge" aria-hidden="true"></span><span class="tui-label">pounce</span></button>');
+    expect(src).toContain('data-action="pounce" aria-label="${CLIMB_LABEL[\'null\']}">${PAW}<span class="tui-badge" aria-hidden="true"></span><span class="tui-label">pounce</span></button>');
     expect(CLIMB_LABEL).toEqual({ up: 'Climb up', down: 'Hop down', null: 'Pounce or climb' });
     expect(visitBadgeHtml(3)).toMatch(/class="paw"[^>]*>🐾<\/span> Visit 3/);
   });

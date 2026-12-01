@@ -27,7 +27,8 @@ declare global {
   }
   interface Event { detail?: any }
   // The form controls the panels build are queried as plain elements.
-  interface HTMLElement { value?: any; checked?: boolean; disabled?: boolean }
+  interface HTMLElement { value?: any; checked?: boolean; disabled?: boolean; style: CSSStyleDeclaration; dataset: DOMStringMap }
+  interface SVGElement { style: CSSStyleDeclaration; dataset: DOMStringMap }
   interface Window { webkit?: any; __split?: any; __ww?: any }
 }
 

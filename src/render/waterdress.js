@@ -420,7 +420,7 @@ const NO_DRESSING = Object.freeze({ meshes: Object.freeze([]), update() {}, disp
 // ring.
 function chains(pieces) {
   const out = [];
-  let cur = null;
+  let cur = /** @type {{ pts: { x: number, z: number }[], closed: boolean } | null} */ (null);
   const near = (ax, az, bx, bz) => Math.abs(ax - bx) < 1e-6 && Math.abs(az - bz) < 1e-6;
   for (const p of pieces) {
     if (cur) {
@@ -686,7 +686,7 @@ function bandGeometry(runs) {
   geo.setIndex(new THREE.BufferAttribute(index, 1));
   geo.computeBoundingSphere();
   // the wash moves vertices up to SEA_SWASH: keep frustum culling honest
-  geo.boundingSphere.radius += SEA_SWASH;
+  /** @type {NonNullable<typeof geo.boundingSphere>} */ (geo.boundingSphere).radius += SEA_SWASH;
   return geo;
 }
 
@@ -773,7 +773,7 @@ function stoneSpots(runs, areaData, keepOut = []) {
 // above its `floor` are kept (the ground at 0 for a bank stone, the water's
 // surface for a riffle stone: both are opaque, so what lies wholly under them
 // is never seen). That is about half the triangles of a whole stone.
-function stonesGeometry(spots, extra = null) {
+function stonesGeometry(spots, extra = /** @type {{ pos: number[], col: number[] } | null} */ (null)) {
   const tmpl = new THREE.DodecahedronGeometry(1, 0);
   const src = tmpl.getAttribute('position');
   const per = src.count;
@@ -819,7 +819,7 @@ function stonesGeometry(spots, extra = null) {
 
 // The generic bank for a water: its shore runs, each carrying what the band
 // and the stones need to draw it.
-function genericRuns(h, { areaId, areaData, box, undecked, evening = null, fillets = null, ground = null, knobs = NO_KNOBS }) {
+function genericRuns(h, { areaId, areaData, box, undecked, evening = /** @type {'sunset' | 'dusk' | null} */ (null), fillets = /** @type {{ x: number, z: number, r: number, samples: { x: number, z: number, nx: number, nz: number }[] }[] | null} */ (null), ground = null, knobs = NO_KNOBS }) {
   const w = h.footprint;
   const pieces = bankPieces(w, h.waters ?? areaData.waters);
   if (pieces.length === 0) return [];
@@ -855,7 +855,7 @@ function genericRuns(h, { areaId, areaData, box, undecked, evening = null, fille
     };
     ctx.wetC = new THREE.Color(ctx.colors.wet);
     ctx.dampC = new THREE.Color(ctx.colors.damp);
-    const ev = bog ? null : EVENING_FOAM[evening];
+    const ev = bog ? null : EVENING_FOAM[/** @type {'sunset' | 'dusk'} */ (evening)];
     ctx.foamC = new THREE.Color(bog ? FOAM_COLORS.bog : (ev ? ev.clear : FOAM_COLORS.clear));
     if (ev) ctx.foamA = ev.clearA;
     // a bitten stream's rim is wet mud, not white foam
@@ -870,7 +870,7 @@ function genericRuns(h, { areaId, areaData, box, undecked, evening = null, fille
 // `shores`), carried on along its own line SEA_REACH metres past the
 // walkable bounds — past the slab's own end where that comes first, so the
 // waterline runs on over the apron instead of stopping with the slab.
-function seaRuns(h, { areaId, areaData, evening = null }) {
+function seaRuns(h, { areaId, areaData, evening = /** @type {'sunset' | 'dusk' | null} */ (null) }) {
   const w = h.footprint;
   const pieces = bankPieces(w, h.waters ?? areaData.waters);
   if (pieces.length === 0) return [];
@@ -882,8 +882,8 @@ function seaRuns(h, { areaId, areaData, evening = null }) {
   const seed = seedFromCode(`waterdress-${areaId}-${w.id}`);
   const ctx0 = {
     seed, waterY: h.y ?? 0.05, rows: SEA_ROWS, profile: seaProfile, noStones: true,
-    foamC: new THREE.Color(EVENING_FOAM[evening]?.sea ?? SEA_FOAM),
-    ...(EVENING_FOAM[evening] ? { foamA: EVENING_FOAM[evening].seaA } : {}),
+    foamC: new THREE.Color(EVENING_FOAM[/** @type {'sunset' | 'dusk'} */ (evening)]?.sea ?? SEA_FOAM),
+    ...(EVENING_FOAM[/** @type {'sunset' | 'dusk'} */ (evening)] ? { foamA: EVENING_FOAM[/** @type {'sunset' | 'dusk'} */ (evening)].seaA } : {}),
   };
   const out = [];
   for (const [ci, ch] of chains(pieces).entries()) {
@@ -945,7 +945,7 @@ function apronQuads(h) {
   ].filter(([x0, x1, z0, z1]) => x1 - x0 > 1e-6 && z1 - z0 > 1e-6).map((q) => [...q, y]);
 }
 
-function apronMesh(quads, color, ev = null) {
+function apronMesh(quads, color, ev = /** @type {{ mul: number[], glow: number } | null} */ (null)) {
   const pos = new Float32Array(quads.length * 12);
   const index = [];
   let v = 0;
@@ -1023,7 +1023,7 @@ function bendOntoFillet(samples, f) {
 // Samples already bent onto a fillet keep bite 0. The bite also tapers like
 // an open end toward the edge of the drawn box, where clipRuns cuts the run:
 // no square step where the strip stops.
-function biteChain(sampled, { seed, kind, fillets, waters, heights = [], fillY, box = null, scale = 1, boxDead = BITE_END_DEAD, boxTaper = BITE_END }) {
+function biteChain(sampled, { seed, kind, fillets, waters, heights = [], fillY, box = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null), scale = 1, boxDead = BITE_END_DEAD, boxTaper = BITE_END }) {
   const { samples, closed, length } = sampled;
   const period = closed ? length : 0;
   for (const p of samples) {
@@ -1133,7 +1133,7 @@ function groundSampler(ground) {
 // world space, as the fill's own matrix is the identity.
 // PlaneGeometry's vertex (ix, iy) sits at x = -w/2 + ix*w/ws,
 // y = h/2 - iy*h/hs, index iy*(ws+1)+ix.
-function sampleGround(g, x, y, z, out, v, names = null) {
+function sampleGround(g, x, y, z, out, v, names = /** @type {string[] | null} */ (null)) {
   const { width, height, ws, hs } = g;
   g.local.set(x, y, z).applyMatrix4(g.inv);
   const gx = Math.min(ws, Math.max(0, ((g.local.x + width / 2) / width) * ws));
@@ -1240,7 +1240,7 @@ function riffles(h, { areaId, areaData, box, undecked, evening, keepOut, knobs =
   const hi = Math.min(alongX ? w.maxX : w.maxZ, alongX ? box.maxX : box.maxZ);
   const mid = alongX ? (w.minZ + w.maxZ) / 2 : (w.minX + w.maxX) / 2;
   const hy = h.y ?? 0.03;
-  const ev = EVENING_FOAM[evening];
+  const ev = EVENING_FOAM[/** @type {'sunset' | 'dusk'} */ (evening)];
   const foamC = new THREE.Color(ev ? ev.clear : FOAM_COLORS.clear);
   const colliders = areaData.colliders ?? [];
   // the deepest bite here, and how far beyond it a stone must sit
@@ -1314,7 +1314,7 @@ function riffles(h, { areaId, areaData, box, undecked, evening, keepOut, knobs =
 // The bite (metres) of a bitten ring at angle `a` round (cx, cz): the
 // nearest sample's, by angle. 0 where the ring is not bitten.
 function biteAtAngle(samples, cx, cz, a) {
-  let best = null, bd = Infinity;
+  let best = /** @type {{ bite?: number } | null} */ (null), bd = Infinity;
   for (const p of samples) {
     const x = p.x0 ?? p.x, z = p.z0 ?? p.z;
     let d = Math.abs(Math.atan2(z - cz, x - cx) - a);
@@ -1376,7 +1376,7 @@ function pondPlants(h, plan, { areaId, areaData, bankRuns, keepOut, sink }) {
       const x = w.x + Math.cos(t) * rad, z = w.z + Math.sin(t) * rad;
       if (blocked(x, z, 0.3)) continue;
       reeds.push({ x, z });
-      let top = null;
+      let top = /** @type {{ tip: number[], bx: number, bz: number } | null} */ (null);
       for (const b of parts) {
         const bx = x + b.dx, bz = z + b.dz;
         const ux = Math.cos(b.face) * b.wide * 0.5, uz = Math.sin(b.face) * b.wide * 0.5;
@@ -1577,7 +1577,7 @@ export function createWaterDressing(scene, { areaId, areaData, tier, reducedMoti
     }
     band.userData.fillets = fillets.map(({ x, z, r, samples }) => ({ x, z, r, samples }));
   }
-  let fill = null;
+  let fill = /** @type {THREE.Mesh | null} */ (null);
   if (fillets || biteRuns.length) {
     const { geo, filletVerts } = fillGeometry(fillets ?? [], biteRuns, ground);
     fill = new THREE.Mesh(geo, ground.material);

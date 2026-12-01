@@ -41,23 +41,23 @@ export function createSkisLive(ctx) {
   Object.assign(partnerSkis.userData, { noContactShadow: true, noMerge: true, noCast: true });
   scene.add(skis, partnerSkis);
 
-  let ground = null;
+  let ground = /** @type {{ y: (x: number, z: number) => number } | null} */ (null);
   const gy = (x, z) => (ground ? ground.y(x, z) : P.snowY(x, z));
   let ride = createPathRide(K.SKI_PATH, /** @type {any} */ (K.SKI_SPEC), 0);
   let mode = 'parked'; // 'parked' (the skis hang in the rack) or 'riding' (she is gliding)
-  let hookSession = null;
-  let hookOrig = null;
+  let hookSession = /** @type {{ cat?: THREE.Object3D, perched?: unknown, perchHold?: unknown, fair?: Record<string, ((...a: unknown[]) => unknown) | null | undefined> | null } | null} */ (null);
+  let hookOrig = /** @type {Record<string, ((...a: unknown[]) => unknown) | null | undefined> | null | undefined} */ (null);
   let installed = false;
   let ticked = false;
-  let want = null;
+  let want = /** @type {{ kind: string, line: string } | null} */ (null);
   let wantOn = false;
   let wantOff = false;
-  let camera = null;
+  let camera = /** @type {THREE.Camera | null} */ (null);
   let camW = 0;
   let clock = 0;
   let runs = 0;
-  let lastPlayer = null;
-  let lastSession = null;
+  let lastPlayer = /** @type {unknown} */ (null);
+  let lastSession = /** @type {unknown} */ (null);
   let cleared = new Set();
   let paid = false;
   const seatRec = { x: 0, z: 0, y: K.SKIS.lift, yaw: 0, pose: 'follow', ride: false };
@@ -92,7 +92,7 @@ export function createSkisLive(ctx) {
   }
 
   function placePartner(session) {
-    let on = null;
+    let on = /** @type {THREE.Object3D | null} */ (null);
     const list = session?.remotes?.list;
     if (list) for (let i = 0; i < list.length; i++) { const r = list[i]; if (r?.seatId === 'snow-skis' && r.group && r.group.visible !== false) { on = r.group; break; } }
     partnerSkis.visible = !!on;
@@ -149,7 +149,7 @@ export function createSkisLive(ctx) {
   }
 
   function step(dt, cat, player, session) {
-    let input = null;
+    let input = /** @type {{ fwd: number, side: number } | null} */ (null);
     if (mode === 'riding' && player?.inputActive) {
       const d = player.inputDirection();
       const h = ride.heading;
@@ -237,7 +237,7 @@ export function createSkisLive(ctx) {
     get cleared() { return cleared.size; },
     hooks,
     install,
-    onRunEnd: null,
+    onRunEnd: /** @type {((r: { cleared: number, all: boolean, runs: number }) => void) | null} */ (null),
     get state() { return { mode, riding: mode === 'riding', camW, x: ride.x, z: ride.z, s: ride.s, v: ride.v, lat: ride.lat, runs, cleared: cleared.size }; },
     promptAt(catPos) {
       want = decide(catPos);

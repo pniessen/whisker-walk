@@ -52,10 +52,10 @@ function stripT(s, x, z) {
 
 export const FLAT_GROUND = Object.freeze({
   flat: true,
-  y: () => 0,
-  ceil: () => Infinity,
+  y: (x, z) => 0,
+  ceil: (x, z) => Infinity,
   canStep: () => true,
-  slide: () => false,
+  slide: (px, pz, out) => false,
   sameLevel: () => true,
   gradient(x, z, out) {
     out.x = 0;

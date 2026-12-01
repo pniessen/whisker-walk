@@ -14,18 +14,18 @@ import { bake, prismTris, glowMesh, freeProp } from './docksprops.js';
 import { DEN, MOUTH, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, SCHOOL_LIFT, LANTERNS, LANTERN_MID, DIVER_PIN, OFFSHORE, LURE_ROUTE, DIVER_FROM, TRAIL_FROM } from './reefdata.js';
 
 // offsets inside an actor's own group (the camera's flash and the ink cloud in front of the octopus, a clone's origin), not heights in the world
-const LOCAL_ORIGIN = [0, 0, 0];
-const LOCAL_FLASH = [0, 0.2, 0.25];
+const LOCAL_ORIGIN = /** @type {[number, number, number]} */ ([0, 0, 0]);
+const LOCAL_FLASH = /** @type {[number, number, number]} */ ([0, 0.2, 0.25]);
 const LOCAL_ARM_Y = 0;
 /** @type {[number, number, number]} */ const LOCAL_AURA = [0, 0.2, 0];
-const LOCAL_TOWER = [0, 1.8, 0.3];
+const LOCAL_TOWER = /** @type {[number, number, number]} */ ([0, 1.8, 0.3]);
 /** @type {[number, number, number]} */ const LOCAL_INK = [0, 0.1, 0.4];
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const yawFace = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the adopted objects face -z
 const hooksOf = (k) => k?.scene?.userData?.reefJob ?? null;
 const gy = (k, x, z) => (k?.groundY ? k.groundY(x, z) : 0);
-const findGroup = (scene, name) => { let g = null; scene?.traverse?.((o) => { if (!g && o.isGroup && o.name === name) g = o; }); return g; };
+const findGroup = (scene, name) => { let g = /** @type {import('three').Object3D | null} */ (null); scene?.traverse?.((o) => { if (!g && o.isGroup && o.name === name) g = o; }); return /** @type {import('three').Object3D | null} */ (g); };
 
 // A soft round blob's triangles (an octahedron split once: 32 triangles), radius r: a flash, an ink cloud, a glint.
 function blob(r) {
@@ -54,7 +54,7 @@ function facingProxy(real, offset) {
 
 // An adopted swimmer: adopt.js's walking and turning, plus a height over the seabed (every walkTo target gets the ground there plus `lift`), an optional loop of points she
 // swims round until told to stand, and a per-frame `tick` for her flippers. `act('stand')` ends the loop.
-function swimmer(actorCtx, k, obj, { at, yaw, lift, loop = null, speed = 1.3, tick = null, onDispose = null }) {
+function swimmer(actorCtx, k, obj, { at, yaw, lift, loop = /** @type {{ x: number, z: number }[] | null} */ (null), speed = 1.3, tick = /** @type {((dt: number, t: number, moving: boolean) => void) | null} */ (null), onDispose = /** @type {(() => void) | null} */ (null) }) {
   const inner = createAdoptActor(actorCtx, { find: () => obj }, k);
   if (!inner) return null;
   const high = (p) => ({ x: p.x, y: gy(k, p.x, p.z) + lift, z: p.z });
@@ -125,7 +125,7 @@ export function makeHatchling(actorCtx, opts, k) {
   outer.add(bubbles);
   k.scene.add(outer);
   const rest = !!actorCtx?.reducedMotion;
-  let last = null, moving = false;
+  let last = /** @type {{ x: number, z: number } | null} */ (null), moving = false;
   const tick = (dt, t) => {
     const p = outer.position;
     moving = !!last && Math.hypot(p.x - last.x, p.z - last.z) > dt * 0.05;
@@ -158,23 +158,23 @@ export function makeOcto(actorCtx, opts, k) {
   group.position.set(out.x, gy(k, out.x, out.z) + 0.5, out.z);
   const held = new THREE.Group();
   group.add(held);
-  let camera = null, flash = null, glass = null, glassGlow = null;
+  let camera = /** @type {import('three').Object3D | null} */ (null), flash = /** @type {import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial> | null} */ (null), glass = /** @type {import('three').Object3D | null} */ (null), glassGlow = /** @type {import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial> | null} */ (null);
   if (opts.camera) {
     camera = buildItemMesh('camera');
-    camera.scale.setScalar(1.7);
-    held.add(camera);
+    /** @type {NonNullable<typeof camera>} */ (camera).scale.setScalar(1.7);
+    held.add(/** @type {NonNullable<typeof camera>} */ (camera));
     flash = glowMesh(blob(0.32), 0xffffff, 0.85);
     flash.position.set(...LOCAL_FLASH);
     held.add(flash);
   }
   if (opts.glass) {
     glass = buildItemMesh('sea-glass');
-    glass.scale.setScalar(1.6);
-    held.add(glass);
+    /** @type {NonNullable<typeof glass>} */ (glass).scale.setScalar(1.6);
+    held.add(/** @type {NonNullable<typeof glass>} */ (glass));
     glassGlow = glowMesh(blob(0.22), 0x9ff0dc, 0.35);
     held.add(glassGlow);
   }
-  let tower = null;
+  let tower = /** @type {import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial> | null} */ (null);
   if (opts.camera && opts.tower) { tower = glowMesh(blob(0.5), 0xffffff, 0.3); tower.scale.set(1, 10, 1); tower.position.set(...LOCAL_TOWER); group.add(tower); } // a tall white light on the den that pulses with the flash
   const arm = glowMesh(blob(0.09), 0xc9607a, 0.95); // an arm that reaches toward what it wants (a long thin blob)
   arm.scale.set(1.6, 1.6, 16);

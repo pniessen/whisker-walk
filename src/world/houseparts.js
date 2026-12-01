@@ -635,11 +635,11 @@ function longFace(kit, W, off, sign, poly, cell, tile) {
   kitFace(kit, W.across, W.fixed + off, sign, poly, cell, tile);
 }
 // An end face at u, across [v0, v1], [y0, y1].
-function endFace(kit, W, u, sign, v0, v1, y0, y1, cell, tile = null) {
+function endFace(kit, W, u, sign, v0, v1, y0, y1, cell, tile = /** @type {readonly number[] | null} */ (null)) {
   kitFace(kit, W.run, u, sign, rect(W.fixed + v0, W.fixed + v1, y0, y1), cell, tile);
 }
 // A flat (horizontal) face at y over [u0, u1] x [v0, v1].
-function flatFace(kit, W, y, sign, u0, u1, v0, v1, cell, tile = null) {
+function flatFace(kit, W, y, sign, u0, u1, v0, v1, cell, tile = /** @type {readonly number[] | null} */ (null)) {
   const poly = W.run === 'x' ? rect(u0, u1, W.fixed + v0, W.fixed + v1) : rect(W.fixed + v0, W.fixed + v1, u0, u1);
   kitFace(kit, 'y', y, sign, poly, cell, tile);
 }
@@ -878,7 +878,7 @@ function wallDressing(kit, W, s, side, [a, b], y0, y1, holes) {
       if (!free(u0, u1, ya, yb, 0.05)) continue;
       const rim = d.kind === 'mirror' || d.look === 'art2' || d.look === 'art4' ? C.brass : C.darkWood;
       box(u0, u1, ya, yb, 0, 0.045, rim);
-      artFace(kit, W, g, u0 + 0.05, u1 - 0.05, y0 + ya + 0.05, y0 + yb - 0.05, vs(0.047, 0.047)[0], C[d.kind === 'mirror' ? 'mirror' : d.look]);
+      artFace(kit, W, g, u0 + 0.05, u1 - 0.05, y0 + ya + 0.05, y0 + yb - 0.05, vs(0.047, 0.047)[0], C[d.kind === 'mirror' ? 'mirror' : /** @type {string} */ (d.look)]);
     } else if (d.kind === 'clock') {
       const u0 = u - d.w / 2, u1 = u + d.w / 2, ya = d.y - d.w / 2, yb = d.y + d.w / 2;
       if (!free(u0, u1, ya, yb, 0.05)) continue;
@@ -895,7 +895,7 @@ function wallDressing(kit, W, s, side, [a, b], y0, y1, holes) {
       if (!o) continue;
       const bot = d.y || 0.05;
       const top = o.y1 - y0 + 0.2;
-      const cell = C[d.look];
+      const cell = C[/** @type {string} */ (d.look)];
       for (const [pa, pb] of [[o.u0 - 0.5, o.u0 - 0.08], [o.u1 + 0.08, o.u1 + 0.5]]) {
         // blocked down to the floor (a shelf below): the curtain hangs short, above the piece
         const lo = free(pa, pb, bot, top, 0.1) ? bot : 1.75;
@@ -1566,13 +1566,13 @@ class Piece {
   }
 
   // An axis-aligned box on a swatch (one colour) or a cell (its pattern stretched over each face).
-  box(x0, x1, y0, y1, z0, z1, look, skip = null) {
+  box(x0, x1, y0, y1, z0, z1, look, skip = /** @type {string[] | null} */ (null)) {
     if (SWATCH[look]) swBox(this.kit, x0, x1, y0, y1, z0, z1, swUV(look), skip);
     else kitBox(this.kit, x0, x1, y0, y1, z0, z1, C[look], { skip });
   }
 
   // A primitive, turned by `turn`, on a swatch or a cell, moved to (x, y, z).
-  prim(geo, look, x, y, z, turn = null) {
+  prim(geo, look, x, y, z, turn = /** @type {((g: THREE.BufferGeometry) => unknown) | null} */ (null)) {
     if (turn) turn(geo);
     if (SWATCH[look]) {
       const [u, v] = swUV(look);
@@ -1586,7 +1586,7 @@ class Piece {
   }
 
   // An upright cylinder from y0 to y1 (turn it to lay it down).
-  cyl(r0, r1, y0, y1, seg, look, x, z, turn = null) {
+  cyl(r0, r1, y0, y1, seg, look, x, z, turn = /** @type {((g: THREE.BufferGeometry) => unknown) | null} */ (null)) {
     this.prim(new THREE.CylinderGeometry(r0, r1, y1 - y0, seg), look, x, (y0 + y1) / 2, z, turn);
   }
 

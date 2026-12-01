@@ -51,7 +51,7 @@ export function goalOf(info) {
 const fill = (text, g) => text.replace('{n}', String(g.n)).replace('{total}', String(g.total));
 // `from` { cat: { x, z }, fx, fz } (where she stands and which way she faces) adds where the goal is, from there: "Find the seed packets (2 of 5), about 10 m ahead". Without it the line is just what to do.
 const where = (t, g, from) => (from?.cat ? `${t.replace(/\.$/, '')}, ${nowWords(g.x, g.z, from.cat, from.fx ?? 0, from.fz ?? -1)}.` : t);
-export function goalWords(g, from = null) {
+export function goalWords(g, from = /** @type {{ cat: { x: number, z: number } | null, fx?: number, fz?: number } | null} */ (null)) {
   switch (g?.kind) {
     case 'bench': return where(phrase('greenhouse.guide.bench'), g, from);
     case 'packet': return where(fill(phrase('greenhouse.guide.seeds'), g), g, from);

@@ -167,37 +167,37 @@ export function createCatStage({
   createElement = (tag) => document.createElement(tag),
   win = globalThis.window,
 }) {
-  let renderer = null;
-  let canvas = null;
-  let scene = null;
-  let camera = null;
-  let glow = null;    // the soft pool of light on the floor
-  let contact = null; // the dark contact shadow under the cat
-  let rug = null;     // a warm round rug the cat sits on
-  let cat = null;
-  let breed = null;
-  let el = null;
-  let ro = null;
+  let renderer = /** @type {THREE.WebGLRenderer | null} */ (null);
+  let canvas = /** @type {HTMLCanvasElement | null} */ (null);
+  let scene = /** @type {THREE.Scene | null} */ (null);
+  let camera = /** @type {THREE.PerspectiveCamera | null} */ (null);
+  let glow = /** @type {ReturnType<typeof floorMesh> | null} */ (null);    // the soft pool of light on the floor
+  let contact = /** @type {ReturnType<typeof floorMesh> | null} */ (null); // the dark contact shadow under the cat
+  let rug = /** @type {ReturnType<typeof floorMesh> | null} */ (null);     // a warm round rug the cat sits on
+  let cat = /** @type {THREE.Object3D | null} */ (null);
+  let breed = /** @type {string | null} */ (null);
+  let el = /** @type {HTMLElement | null} */ (null);
+  let ro = /** @type {ResizeObserver | null} */ (null);
   let raf = 0;
   let visible = true;
   let coasting = false;
   let lastFrame = 0;
   let disposed = false;
-  let img = null;
-  let bounds = null; // the current cat's spin-proof bounds (measure)
-  let lastBreed = null;
-  let lastSig = null; // the look and scars last shown
-  let lastAcc = null; // the accessories last shown (null before the first show)
+  let img = /** @type {HTMLImageElement | null} */ (null);
+  let bounds = /** @type {{ minY: number, maxY: number, radius: number } | null} */ (null); // the current cat's spin-proof bounds (measure)
+  let lastBreed = /** @type {string | null} */ (null);
+  let lastSig = /** @type {string | null} */ (null); // the look and scars last shown
+  let lastAcc = /** @type {Record<string, unknown> | null} */ (null); // the accessories last shown (null before the first show)
   let turn = 0; // yaw offset on top of the spin angle
-  let activeId = null; // the one pointer currently dragging
+  let activeId = /** @type {number | null} */ (null); // the one pointer currently dragging
   let pose = 'sit'; // STAGE_POSES: what the next show() poses the cat as
-  let lastShow = null; // show()'s last arguments, so setPose can rebuild the cat
+  let lastShow = /** @type {[string, Record<string, unknown>, object | null, unknown[]] | null} */ (null); // show()'s last arguments, so setPose can rebuild the cat
   const spin = createSpin({ rest: STAGE_REST });
   const stage = { failed: false };
 
   function disposeCat() {
     if (!cat) return;
-    scene.remove(cat);
+    /** @type {THREE.Scene} */ (scene).remove(cat);
     cat.traverse((obj) => {
       if (obj.geometry) obj.geometry.dispose();
       if (obj.material) {
@@ -237,9 +237,9 @@ export function createCatStage({
   function placeFallback() {
     if (img) img.remove();
     img = null;
-    const src = thumbs && thumbs.cats && thumbs.cats[breed];
+    const src = thumbs && thumbs.cats && thumbs.cats[/** @type {string} */ (breed)];
     if (!src || !el) return; // the hero name text is already in the stage
-    img = createElement('img');
+    img = /** @type {HTMLImageElement} */ (createElement('img'));
     img.className = 'dr-hero-img';
     img.alt = '';
     img.src = src;
@@ -251,8 +251,8 @@ export function createCatStage({
     try {
       renderer = createRenderer();
       renderer.setPixelRatio(Math.min((win && win.devicePixelRatio) || 1, 2));
-      canvas = renderer.domElement;
-      canvas.style.touchAction = 'pan-y'; // vertical swipes still scroll the page
+      canvas = /** @type {HTMLCanvasElement} */ (renderer.domElement);
+      /** @type {HTMLElement} */ (canvas).style.touchAction = 'pan-y'; // vertical swipes still scroll the page
       canvas.addEventListener('webglcontextlost', onLost);
       canvas.addEventListener('pointerdown', onDown);
       canvas.addEventListener('pointermove', onMove);
@@ -284,9 +284,9 @@ export function createCatStage({
     const h = el.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    camera.aspect = w / h;
+    /** @type {HTMLElement} */ (canvas).style.width = '100%';
+    /** @type {HTMLElement} */ (canvas).style.height = '100%';
+    /** @type {THREE.PerspectiveCamera} */ (camera).aspect = w / h;
     frameCat();
   }
 
@@ -351,16 +351,16 @@ export function createCatStage({
     const y = bounds.minY + (pose === 'sit' ? 0.06 : 0.0) + 0.004;
     glow.position.y = y;
     glow.scale.set(r * 2.1, 1, r * 2.1);
-    contact.position.y = y + 0.002;
-    contact.scale.set(r * 1.15, 1, r * 1.15);
-    rug.position.y = y - 0.001;
-    rug.scale.set(r * 1.7, 1, r * 1.7);
+    const ct = /** @type {NonNullable<typeof contact>} */ (contact); const rg = /** @type {NonNullable<typeof rug>} */ (rug); ct.position.y = y + 0.002;
+    ct.scale.set(r * 1.15, 1, r * 1.15);
+    rg.position.y = y - 0.001;
+    rg.scale.set(r * 1.7, 1, r * 1.7);
   }
 
   function draw() {
     if (!renderer || stage.failed) return;
     if (cat) cat.rotation.y = spin.angle + turn;
-    renderer.render(scene, camera);
+    renderer.render(/** @type {THREE.Scene} */ (scene), /** @type {THREE.PerspectiveCamera} */ (camera));
   }
 
   function cancel() {
@@ -409,7 +409,7 @@ export function createCatStage({
     if (activeId !== null) return; // one finger at a time
     if (e.button !== undefined && e.button > 0) return;
     activeId = e.pointerId;
-    try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+    try { /** @type {HTMLCanvasElement} */ (canvas).setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
     // window listeners are the safety net: the home re-render drops pointer
     // capture, and a lift elsewhere must still end the drag
     if (win && win.addEventListener) {
@@ -432,14 +432,14 @@ export function createCatStage({
 
   stage.mount = function mount(target) {
     if (disposed) return;
-    el = target;
+    el = /** @type {HTMLElement} */ (target);
     if (ro) { ro.disconnect(); ro = null; }
     if (img) { img.remove(); img = null; }
     ensureRenderer();
     if (stage.failed) { placeFallback(); return; }
-    if (canvas.parentNode !== el) el.prepend(canvas); // insert, never replace the hero text
+    if (/** @type {HTMLCanvasElement} */ (canvas).parentNode !== el) el.prepend(/** @type {HTMLCanvasElement} */ (canvas)); // insert, never replace the hero text
     // a re-render drops pointer capture; take it back so a drag keeps going
-    if (activeId !== null) { try { canvas.setPointerCapture(activeId); } catch { /* pointer gone */ } }
+    if (activeId !== null) { try { /** @type {HTMLCanvasElement} */ (canvas).setPointerCapture(activeId); } catch { /* pointer gone */ } }
     resize();
     if (visible) draw();
     if (ResizeObserverCtor) {
@@ -469,15 +469,15 @@ export function createCatStage({
       turn = 0;
     } else {
       const keys = new Set([...Object.keys(lastAcc), ...Object.keys(acc)]);
-      const changed = [...keys].filter((k) => (lastAcc[k] ?? null) !== (acc[k] ?? null));
+      const changed = [...keys].filter((k) => (/** @type {Record<string, unknown>} */ (lastAcc)[k] ?? null) !== (acc[k] ?? null));
       if (changed.length === 1 && changed[0] === 'back' && acc.back) turn = BACK_TURN;
       else if (changed.length) turn = 0; // no change at all keeps the turn
     }
     lastBreed = breed;
     lastSig = sig;
     lastAcc = { ...acc };
-    cat.rotation.y = spin.angle + turn;
-    scene.add(cat);
+    /** @type {THREE.Object3D} */ (cat).rotation.y = spin.angle + turn;
+    /** @type {THREE.Scene} */ (scene).add(/** @type {THREE.Object3D} */ (cat));
     placeFloor();
     frameCat();
     if (el && visible) draw();

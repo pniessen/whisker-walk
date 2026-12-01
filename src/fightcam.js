@@ -62,7 +62,7 @@ export function maxLean(scale) {
 // The frame the cats must stay in, in normalised device coordinates. The
 // fight sheet covers at most the lower 40% of the screen (to -0.2); the
 // bottom edge leaves a margin over it.
-export const FIGHT_FRAME = Object.freeze({ x: 0.85, top: 0.85, bottom: -0.08 });
+export const FIGHT_FRAME = Object.freeze({ x: 0.85, top: 0.85, bottom: /** @type {number} */ (-0.08) });
 // Where the pair's middle (LOOK_Y up) sits on screen: just above the middle,
 // so the cats fill the open part over the sheet rather than its top third
 // (polish, camps Task 5: the survey's cats sat small under empty grass).
@@ -626,7 +626,7 @@ function candidates(subject, yaw0, ring0, g0, near, aspect, fovY, bottom, lookY)
 // `frameBottom` (frameBottomFor, Task 5b): the frame's bottom over the real
 // sheet; each spot is then first tried pitched low over it (viewLow), then
 // at today's aim. null: today's bottom and aim.
-export function chooseFightView({ subject, occluders = [], colliders = [], bounds = null, yaw0 = 0, ring0 = null, aspect = 1, fovY = 70, ground = FLAT_GROUND, frameBottom = null }) {
+export function chooseFightView({ subject, occluders = [], colliders = [], bounds = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null), yaw0 = 0, ring0 = /** @type {number | null} */ (null), aspect = 1, fovY = 70, ground = FLAT_GROUND, frameBottom = /** @type {number | null} */ (null) }) {
   const { mid } = subject;
   const g0 = fightGround(subject, ground);
   const lookY = LOOK_Y + g0;
@@ -649,9 +649,9 @@ export function chooseFightView({ subject, occluders = [], colliders = [], bound
     v.clutter = clutter;
     return v;
   };
-  let best = null;     // the best view that clears every hard point
-  let fallback = null; // the spot with the fewest blockers, every one of them hideable
-  let least = null;    // the spot with the fewest blockers of any kind, while there is no fallback
+  let best = /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number }, yaw: number, ring: number, clear: boolean, blockers: { obj?: import('three').Object3D }[], brushed: number } | null} */ (null);     // the best view that clears every hard point
+  let fallback = /** @type {(Omit<NonNullable<typeof best>, 'brushed'> & { behind: number }) | null} */ (null); // the spot with the fewest blockers, every one of them hideable
+  let least = /** @type {{ view: { pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }, yaw: number, ring: number, count: number, blockers: NonNullable<typeof best>['blockers'] } | null} */ (null);    // the spot with the fewest blockers of any kind, while there is no fallback
   const order = candidates(subject, yaw0, ring0, g0, near, aspect, fovY, bottom, lookY);
   for (const c of order) {
     const ring = RINGS[c.ri];
@@ -717,7 +717,7 @@ export function chooseFightView({ subject, occluders = [], colliders = [], bound
   const brushedFor = (pos, hidden) => liftPts.filter((p) => near.some((o) => !hidden.includes(o) && segmentBlocked(pos, p, o))).length;
   if (fallback) {
     const v = { ...fallback, brushed: brushedFor(fallback.pos, fallback.blockers) };
-    delete v.behind;
+    delete /** @type {{ behind?: number }} */ (v).behind;
     return done(v);
   }
   // No spot is clear even with trees hidden (the blockers include stand
@@ -785,7 +785,7 @@ export const BLEND_SAMPLES = Object.freeze([0, 1 / 8, 2 / 8, 3 / 8, 4 / 8, 5 / 8
 // the frame above the sheet and every line to them clear of the trees, at
 // every BLEND_SAMPLES point. If not, the camera cuts instead of easing.
 // frameBottom: as chooseFightView's (null, today's).
-export function blendClear(from, to, subject, occluders, aspect, fovY, ground = FLAT_GROUND, frameBottom = null) {
+export function blendClear(from, to, subject, occluders, aspect, fovY, ground = FLAT_GROUND, frameBottom = /** @type {number | null} */ (null)) {
   const g0 = fightGround(subject, ground);
   const framePts = framePoints(subject, g0);
   const seePts = subjectPoints(subject, true, false, g0); // lifted tops are soft (chooseFightView)
@@ -818,15 +818,15 @@ export function blendClear(from, to, subject, occluders, aspect, fovY, ground = 
 // was checked; a move between fight views goes from what is on screen.
 export function createFightCam({ occluders = [], colliders = [], bounds = null, reducedMotion = false, lookY = 0.6, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
   let w = 0;            // 0 follow camera .. 1 fight camera
-  let view = null;      // the chosen view
-  let cur = null;       // where the fight camera is, easing toward view
-  let from = null;      // the follow view an ease in started from (held still)
+  let view = /** @type {ReturnType<typeof chooseFightView> | null} */ (null);      // the chosen view
+  let cur = /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } } | null} */ (null);       // where the fight camera is, easing toward view
+  let from = /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } } | null} */ (null);      // the follow view an ease in started from (held still)
   let lastSubject = null;
   let lastAspect = 0;
-  let lastSheetTop = null; // the sheet top the view was last chosen for
-  let maxSheetTop = null;  // the highest sheet top seen since the fight began (or the phone turned)
-  let frameBottom = null;
-  let hidden = [];
+  let lastSheetTop = /** @type {number | null} */ (null); // the sheet top the view was last chosen for
+  let maxSheetTop = /** @type {number | null} */ (null);  // the highest sheet top seen since the fight began (or the phone turned)
+  let frameBottom = /** @type {number | null} */ (null);
+  let hidden = /** @type {{ obj: import('three').Object3D }[]} */ ([]);
   let cuts = 0;
   let easingOut = false; // the camera is on the hand-back swing (orbitBlend), not the ease-in line
 
@@ -890,7 +890,7 @@ export function createFightCam({ occluders = [], colliders = [], bounds = null, 
         // what is on screen right now, before this frame's move
         const base = from ?? follow;
         const s0 = smooth(w);
-        const shown = w === 0 ? copy(follow) : easingOut ? orbitBlend(follow, cur, s0) : { pos: lerp3(base.pos, cur.pos, s0), look: lerp3(base.look, cur.look, s0) };
+        const shown = w === 0 ? copy(follow) : easingOut ? orbitBlend(follow, cur, s0) : { pos: lerp3(base.pos, /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */ (cur).pos, s0), look: lerp3(base.look, /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */ (cur).look, s0) };
         lastSheetTop = maxSheetTop;
         frameBottom = frameBottomFor(maxSheetTop);
         view = choose(subject, camera);
@@ -911,15 +911,15 @@ export function createFightCam({ occluders = [], colliders = [], bounds = null, 
         if (w === 1) from = null;
         const k = reducedMotion ? 1 : 1 - Math.exp(-FOLLOW_RATE * Math.max(dt, 0));
         for (const key of ['pos', 'look']) {
-          for (const ax of ['x', 'y', 'z']) cur[key][ax] = lerp(cur[key][ax], view[key][ax], k);
+          for (const ax of ['x', 'y', 'z']) /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */ (cur)[key][ax] = lerp(/** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */ (cur)[key][ax], /** @type {NonNullable<typeof view>} */ (view)[key][ax], k);
         }
       }
       const s = smooth(w);
       const base = from ?? follow;
       // easing out (not active): from the follow view (t 0) to the fight view (t 1)
       const mv = active ? null : orbitBlend(follow, cur, s);
-      const pos = mv ? mv.pos : lerp3(base.pos, cur.pos, s);
-      const look = mv ? mv.look : lerp3(base.look, cur.look, s);
+      const pos = mv ? mv.pos : lerp3(base.pos, /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */ (cur).pos, s);
+      const look = mv ? mv.look : lerp3(base.look, /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */ (cur).look, s);
       camera.position.set(pos.x, pos.y, pos.z);
       camera.lookAt(look.x, look.y, look.z);
       return true;

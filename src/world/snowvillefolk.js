@@ -61,7 +61,7 @@ export function kidAt(who, T) {
   if (f < S.slide) { const v = f / S.slide; return { u: v * v * (1.6 - 0.6 * v) * 0.999, sliding: true, cycle: n }; }
   const v = (f - S.slide) / (1 - S.slide); return { u: 1 - v, sliding: false, cycle: n };
 }
-const doorFront = (id, back = 1.3) => { const c = P.COTTAGES.find((k) => k.id === id); return [c.x + Math.sin(c.yaw) * (c.d / 2 + back), c.z + Math.cos(c.yaw) * (c.d / 2 + back)]; };
+const doorFront = (id, back = 1.3) => { const c = P.COTTAGES.find((k) => k.id === id); return [/** @type {NonNullable<typeof c>} */ (c).x + Math.sin(/** @type {NonNullable<typeof c>} */ (c).yaw) * (/** @type {NonNullable<typeof c>} */ (c).d / 2 + back), /** @type {NonNullable<typeof c>} */ (c).z + Math.cos(/** @type {NonNullable<typeof c>} */ (c).yaw) * (/** @type {NonNullable<typeof c>} */ (c).d / 2 + back)]; };
 const ROUTE = [doorFront('east1'), [3.2, 8], doorFront('baker'), [3.2, 8]]; const SEG = ROUTE.map((p, i) => { const q = ROUTE[(i + 1) % ROUTE.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]); });
 const PAUSE = 4; const SPEED = 1.5; const LOOP = SEG.reduce((a, b) => a + b / SPEED, 0) + 2 * PAUSE;
 /** The postman at time T on his round: { x, z, hx, hz, walking, stop (index of the door he stands at, or -1) }. East door, the square, the baker's door, the square, again. Pure. */
@@ -84,7 +84,7 @@ export function globeEvening(now, eve, rich) {
   const key = now.getFullYear() * 400 + now.getMonth() * 31 + now.getDate(); return hash(key + 7) < (rich ? 0.8 : 0.33);
 }
 /** How many slots the folk plan takes for a rung and the town's holiday dress (null: none). */
-export function folkCount(rung = 'high', fest = null) {
+export function folkCount(rung = 'high', fest = /** @type {{ christmas?: boolean, hanukkah?: boolean, winter?: boolean, night: number } | null} */ (null)) {
   const K = FOLK.scale[rung]; const n = (v) => Math.max(1, Math.round(v * K)); const cots = K < 0.5 ? 3 : K < 1 ? 5 : P.COTTAGES.length;
   return FOLK.shops.length * SHOP_CELLS + TRAY + STEAM + 2 * KID + SHOV + POST + (fest ? cots * WREATH + (fest.christmas ? n(TREE) : 0) + n(BOARD) + (fest.hanukkah ? MENORAH : 0) : 0) + n(GLOBE);
 }
@@ -101,14 +101,14 @@ const SQUARE = Object.freeze({ x: -2, z: 9.5, r: 9 }); // the square the globe f
 const lerp3 = (out, a, b, k) => { out[0] = a[0] + (b[0] - a[0]) * k; out[1] = a[1] + (b[1] - a[1]) * k; out[2] = a[2] + (b[2] - a[2]) * k; return out; };
 
 /** The folk of one walk. `put(i, cell, x, y, z, rgb, a, size)` writes one slot of the night Points (i counted from this plan's own start); `n` is folkCount's value for the same rung and dress. */
-export function createFolk({ put, audio = null, rung = 'high', motion = true, fest = null, now = null, rich = false }) {
+export function createFolk({ put, audio = null, rung = 'high', motion = true, fest = /** @type {{ christmas?: boolean, hanukkah?: boolean, winter?: boolean, night: number } | null} */ (null), now = null, rich = false }) {
   const K = FOLK.scale[rung]; const n = (v) => Math.max(1, Math.round(v * K)); const date = now ?? new Date();
   const cots = K < 0.5 ? P.COTTAGES.slice(0, 3) : K < 1 ? P.COTTAGES.slice(0, 5) : P.COTTAGES.slice(); const nTree = fest?.christmas ? n(TREE) : 0; const nBoard = fest ? n(BOARD) : 0; const nMen = fest?.hanukkah ? MENORAH : 0;
   const o = {}; let N = 0; const take = (k, c) => { o[k] = N; N += c; };
   take('shop', FOLK.shops.length * SHOP_CELLS); take('tray', TRAY + STEAM); take('kid', 2 * KID); take('shov', SHOV); take('post', POST); take('wreath', fest ? cots.length * WREATH : 0); take('tree', nTree); take('board', nBoard); take('men', nMen); take('globe', n(GLOBE));
   const st = { globeAt: -1, globeDone: false, globes: 0, nextSound: 6, sounds: 0, opened: [false, false, false], bells: 0, squeals: 0, lastRun: [-99, -99], waved: {}, waves: 0, count: N, globe: 0, door: [0, 0, 0], shown: { kids: 0, shov: 0, post: 0, tray: 0, doors: 0 } };
   const tr = { x: 0, z: 0, hx: 0, hz: 1 }; const pm = { x: 0, z: 0, hx: 0, hz: 1, walking: true, stop: -1 }; const tmp = [0, 0, 0]; const tmp2 = [0, 0, 0];
-  const shops = FOLK.shops.map((id) => { const c = P.COTTAGES.find((k) => k.id === id); const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); const f = (lx, lz) => [c.x + lx * co + lz * s, c.z - lx * s + lz * co]; const door = f(0, c.d / 2 + 0.12); const spill = f(0, c.d / 2 + 1.5); return { c, door, spill, y: P.snowY(c.x, c.z) }; });
+  const shops = FOLK.shops.map((id) => { const c = P.COTTAGES.find((k) => k.id === id); const s = Math.sin(/** @type {NonNullable<typeof c>} */ (c).yaw); const co = Math.cos(/** @type {NonNullable<typeof c>} */ (c).yaw); const f = (lx, lz) => [/** @type {NonNullable<typeof c>} */ (c).x + lx * co + lz * s, /** @type {NonNullable<typeof c>} */ (c).z - lx * s + lz * co]; const door = f(0, /** @type {NonNullable<typeof c>} */ (c).d / 2 + 0.12); const spill = f(0, /** @type {NonNullable<typeof c>} */ (c).d / 2 + 1.5); return { c, door, spill, y: P.snowY(/** @type {NonNullable<typeof c>} */ (c).x, /** @type {NonNullable<typeof c>} */ (c).z) }; });
   const baker = shops[0];
   const sound = (t, cat, x, z, kind, k) => { // ONE soft sound at a time: this layer's own gap, and only near her
     if (!motion || t < st.nextSound || Math.hypot(cat.x - x, cat.z - z) > FOLK.hearNear) return false;
@@ -133,7 +133,7 @@ export function createFolk({ put, audio = null, rung = 'high', motion = true, fe
     }
     st.shown.doors = doorsOn;
     // ---- the baker's tray (three loaves on the window sill) and its steam
-    { const tY = trayAt(h); st.shown.tray = tY; const c = baker.c; const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); const lx = -c.w * 0.32; const lz = c.d / 2 + 0.3; const wx = c.x + lx * co + lz * s; const wz = c.z - lx * s + lz * co; const wy = baker.y + c.h * 0.55 - 0.2;
+    { const tY = trayAt(h); st.shown.tray = tY; const c = baker.c; const s = Math.sin(/** @type {NonNullable<typeof c>} */ (c).yaw); const co = Math.cos(/** @type {NonNullable<typeof c>} */ (c).yaw); const lx = -/** @type {NonNullable<typeof c>} */ (c).w * 0.32; const lz = /** @type {NonNullable<typeof c>} */ (c).d / 2 + 0.3; const wx = /** @type {NonNullable<typeof c>} */ (c).x + lx * co + lz * s; const wz = /** @type {NonNullable<typeof c>} */ (c).z - lx * s + lz * co; const wy = baker.y + /** @type {NonNullable<typeof c>} */ (c).h * 0.55 - 0.2;
       for (let j = 0; j < TRAY; j++) put(o.tray + j, DOT, wx + rx * (j - 1) * 0.2, wy + 0.04, wz + rz * (j - 1) * 0.2, LOAF, 0.95 * tY, 0.17);
       for (let j = 0; j < STEAM; j++) { const u = ((T * 0.22 + j / STEAM) % 1 + 1) % 1; put(o.tray + TRAY + j, DOT, wx + rx * (j - 1.5) * 0.15 + 0.15 * Math.sin(u * 7 + j), wy + 0.2 + 0.9 * u, wz + rz * (j - 1.5) * 0.15, STEAMC, 0.5 * tY * Math.min(1, u / 0.15) * (1 - u) * (motion ? 1 : 0.6), 0.3 + 0.5 * u); } }
     // ---- two kids on the hill's track
@@ -183,7 +183,7 @@ export function createFolk({ put, audio = null, rung = 'high', motion = true, fe
         }
       }
       if (nMen) {
-        const b = shops[0].c; const s = Math.sin(b.yaw); const co = Math.cos(b.yaw); const bx = b.x + b.w * 0.32 * co + (b.d / 2 + 0.2) * s; const bz = b.z - b.w * 0.32 * s + (b.d / 2 + 0.2) * co; const by = baker.y + b.h * 0.55 - 0.34 + 0.04 + 0.22;
+        const b = shops[0].c; const s = Math.sin(/** @type {NonNullable<typeof b>} */ (b).yaw); const co = Math.cos(/** @type {NonNullable<typeof b>} */ (b).yaw); const bx = /** @type {NonNullable<typeof b>} */ (b).x + /** @type {NonNullable<typeof b>} */ (b).w * 0.32 * co + (/** @type {NonNullable<typeof b>} */ (b).d / 2 + 0.2) * s; const bz = /** @type {NonNullable<typeof b>} */ (b).z - /** @type {NonNullable<typeof b>} */ (b).w * 0.32 * s + (/** @type {NonNullable<typeof b>} */ (b).d / 2 + 0.2) * co; const by = baker.y + /** @type {NonNullable<typeof b>} */ (b).h * 0.55 - 0.34 + 0.04 + 0.22;
         for (let i = 0; i < MENORAH; i++) { const slot = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2); const lit = slot === 0 || Math.abs(slot) <= fest.night ? 1 : 0; const f = motion ? 0.85 + 0.15 * Math.sin(T * 6 + i * 2.7) : 1;
           put(o.men + i, DOT, bx + rx * slot * 0.04, by + (slot === 0 ? 0.08 : 0), bz + rz * slot * 0.04, FLAME, lit * (0.55 + 0.4 * night) * f, 0.12); }
       }

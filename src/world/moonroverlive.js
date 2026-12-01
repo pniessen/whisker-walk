@@ -92,7 +92,7 @@ export function createRoverLive(ctx) {
   scene.add(ring);
 
   // the dust: a pool of small grey blobs (one InstancedMesh, one draw), none on the lite rung or in reduced motion
-  let puffs = null;
+  let puffs = /** @type {THREE.InstancedMesh | null} */ (null);
   const pool = [];
   if (dustMax > 0) {
     puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 0), new THREE.MeshBasicMaterial({ color: DUST.color }), dustMax);
@@ -115,19 +115,19 @@ export function createRoverLive(ctx) {
   let puffSide = 1;
 
   // ---- who is where ------------------------------------------------------------------------------------------------------
-  let riding = null; // { seat } while she is on Dot
-  let hookSession = null;
-  let hookOrig = null;
+  let riding = /** @type {{ seat: number } | null} */ (null); // { seat } while she is on Dot
+  let hookSession = /** @type {{ fair?: object | null, perched?: unknown, perchHold?: unknown, cat?: THREE.Object3D } | null} */ (null);
+  let hookOrig = /** @type {object | null} */ (null);
   let installed = false;
   let wantMount = false;
   let wantOut = false;
-  let camera = null;
+  let camera = /** @type {THREE.Camera | null} */ (null);
   let camW = 0;
   let tourS = 0;
   let rode = false; // counted on the journal page this walk
   let told = false;
-  let target = null;
-  const occupant = [null, null]; // 'me' | 'friend' | null, by seat
+  let target = /** @type {{ kind: string, line: string } | null} */ (null);
+  const occupant = /** @type {(string | null)[]} */ ([null, null]); // 'me' | 'friend' | null, by seat
   const seatRec = { x: 0, z: 0, y: DOT_SEATS[0].y, yaw: 0, pose: 'requestPet', moonRover: true, ride: false };
   const stickZero = { x: 0, z: 0 };
   const before = new THREE.Vector3();
@@ -164,7 +164,7 @@ export function createRoverLive(ctx) {
 
   // ---- the walk's hooks (session.fair) -----------------------------------------------------------------------------------
   function seatCat(cat, player, session) {
-    const seat = riding.seat;
+    const seat = /** @type {{ seat: number }} */ (riding).seat;
     seatWorld(seat, pos);
     seatRec.x = pos.x;
     seatRec.z = pos.z;
@@ -197,7 +197,7 @@ export function createRoverLive(ctx) {
   }
 
   function getOut(cat, player, session) {
-    const seat = riding.seat;
+    const seat = /** @type {{ seat: number }} */ (riding).seat;
     const to = dismountSpot(sim, env, null);
     occupant[seat] = null;
     riding = null;
@@ -214,7 +214,7 @@ export function createRoverLive(ctx) {
   }
 
   function drive(dt, t, cat, player, session) {
-    const seat = riding.seat;
+    const seat = /** @type {{ seat: number }} */ (riding).seat;
     const driver = seat === 0; // the cat in the other seat only sits (and honks)
     before.copy(cat.position);
     if (driver) {

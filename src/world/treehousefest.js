@@ -39,12 +39,12 @@ export const SEASON_NAMES = Object.freeze(['spring', 'summer', 'autumn', 'winter
 const WIND = Object.freeze({ x: 0.8, z: 0.6 });
 
 // ---- the plan: where things are (pure, from the village's own plan) ----------------------------------------------------------------------------
-const D = (id) => P.deckOf(id);
+const D = (id) => /** @type {NonNullable<ReturnType<typeof P.deckOf>> & { hut: NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']> }} */ (P.deckOf(id));
 const LINES = P.BRIDGE_LINES;
 const CUM = LINES.map((l) => { const c = [0]; for (let i = 0; i + 1 < l.length; i++) c.push(c[i] + Math.hypot(l[i + 1].x - l[i].x, l[i + 1].z - l[i].z)); return c; });
 /** a point p (0..1) along bridge li, `off` metres to its side, on the rail's top -> out { x, y, z } */
 export function railAt(li, p, off, out) {
-  const l = LINES[li]; const c = CUM[li]; const d = Math.min(1, Math.max(0, p)) * c.at(-1);
+  const l = LINES[li]; const c = CUM[li]; const d = Math.min(1, Math.max(0, p)) * /** @type {number} */ (c.at(-1));
   let i = 0; while (i + 2 < l.length && d > c[i + 1]) i++;
   const a = l[i]; const b = l[i + 1]; const s = c[i + 1] - c[i]; const u = Math.min(1, (d - c[i]) / s);
   out.x = a.x + (b.x - a.x) * u - ((b.z - a.z) / s) * off; out.z = a.z + (b.z - a.z) * u + ((b.x - a.x) / s) * off; out.y = a.y + (b.y - a.y) * u + P.RAIL_H + 0.03;
@@ -56,7 +56,7 @@ export function bridgeParam(li, x, z, out) {
   for (let i = 0; i + 1 < l.length; i++) {
     const a = l[i]; const b = l[i + 1]; const dx = b.x - a.x; const dz = b.z - a.z; const u = Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)));
     const d = Math.hypot(x - (a.x + dx * u), z - (a.z + dz * u));
-    if (d < best) { best = d; out.p = (c[i] + u * (c[i + 1] - c[i])) / c.at(-1); out.d = d; out.y = a.y + (b.y - a.y) * u; }
+    if (d < best) { best = d; out.p = (c[i] + u * (c[i + 1] - c[i])) / /** @type {number} */ (c.at(-1)); out.d = d; out.y = a.y + (b.y - a.y) * u; }
   }
   return out;
 }
@@ -428,12 +428,12 @@ export function createFest(ctx, env) {
     ART.pts.material.customProgramCacheKey = () => 'nookart2row-clamp';
   }
   NK.lite = rung === 'lite';
-  const PTS = [S, M, G, FP]; if (ART) PTS.push(ART); if (NST) PTS.push(NST); if (tea) PTS.push(TT, TC);
+  const PTS = [S, M, G, FP]; if (ART) PTS.push(ART); if (NST) PTS.push(NST); if (tea) PTS.push(/** @type {typeof S} */ (TT), /** @type {typeof S} */ (TC));
   const put = (G, i, x, y, z, r, g, b, a = 1) => { G.pos[i * 3] = x; G.pos[i * 3 + 1] = y; G.pos[i * 3 + 2] = z; G.col[i * 4] = r; G.col[i * 4 + 1] = g; G.col[i * 4 + 2] = b; G.col[i * 4 + 3] = a; };
   const away = (G, i) => { G.pos[i * 3 + 1] = -200; G.col[i * 4 + 3] = 0; };
   const awayRange = (G, i0, c) => { for (let i = i0; i < i0 + c; i++) away(G, i); };
 
-  const ef = { dusk: 0, dim: 1, night: 0, rh: null, sway: 0, pulse: 0 };
+  const ef = { dusk: 0, dim: 1, night: 0, rh: /** @type {ReturnType<typeof rhythm> | null} */ (null), sway: 0, pulse: 0 };
   const rh = rhythm(0, {}); ef.rh = rh; let lastClock = -99; let part = 1; let dim = 1; let nightK = 0; let dusk = 0;
   function clock(t) { // the day's four weights, read every 5 s (the walk's own clock rule)
     if (t - lastClock < 5 && lastClock >= 0) return; lastClock = t; rhythm(hourOf(ctx), rh); part = partOf(rh);
@@ -541,7 +541,7 @@ export function createFest(ctx, env) {
   }
   function drawSquirrel(t, dt) {
     if (!sq.on) { away(M, o.sq); away(M, o.sq + 1); away(G, o.sqG); away(S, o.sqS); away(S, o.sqS + 1); return; }
-    const len = CUM[sq.li].at(-1); const age = t - sq.t0; let a = 1;
+    const len = /** @type {number} */ (CUM[sq.li].at(-1)); const age = t - sq.t0; let a = 1;
     if (sq.rest === 0) { sq.p += (sq.dir * 3.4 * dt) / len; if (sq.p >= 0.96 || sq.p <= 0.04 || age > 15) { sq.p = Math.min(0.96, Math.max(0.04, sq.p)); sq.rest = t; } }
     const sitting = sq.rest > 0; if (sitting) { a = 1 - sm((t - sq.rest - 2.2) / 0.8); if (a <= 0) { sq.on = false; away(M, o.sq); away(M, o.sq + 1); away(G, o.sqG); away(S, o.sqS); away(S, o.sqS + 1); return; } }
     railAt(sq.li, sq.p, 0.5, live); const hop = sitting ? 0 : 0.06 * Math.abs(Math.sin(age * 12)); const tail = sitting ? 0.05 * Math.sin(t * 5) : 0;
@@ -585,7 +585,7 @@ export function createFest(ctx, env) {
   }
   const pop = { on: false, t0: 0, x: 0, z: 0, ux: 0, uz: 1 };
   function startPop(t) { // a squirrel pops up at the foot of the nearest tree, sits up a moment and ducks away again
-    let best = null; let bd = 14; for (const k of TREES) { const d = Math.hypot(cat.x - k.x, cat.z - k.z) - k.r; if (d > 1.8 && d < bd) { bd = d; best = k; } }
+    let best = /** @type {{ x: number, z: number, r: number } | null} */ (null); let bd = 14; for (const k of TREES) { const d = Math.hypot(cat.x - k.x, cat.z - k.z) - k.r; if (d > 1.8 && d < bd) { bd = d; best = k; } }
     popN++; nextPop = t + GAPS.pop; if (!best || hx(popN, 71) > 0.85) return;
     const dx = cat.x - best.x; const dz = cat.z - best.z; const d = Math.hypot(dx, dz) || 1;
     Object.assign(pop, { on: true, t0: t, ux: dx / d, uz: dz / d, x: best.x + (dx / d) * (best.r + 0.12), z: best.z + (dz / d) * (best.r + 0.12) });

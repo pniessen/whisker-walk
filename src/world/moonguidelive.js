@@ -229,7 +229,7 @@ export function createGuideLive(ctx) {
     state: live,
     els,
     look,
-    update(dt, t, catPos, camera) {
+    update(dt, t, catPos, camera, ..._rest) {
       if (disposed) return;
       lastAt = Date.now();
       cat = catPos ?? cat;

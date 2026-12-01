@@ -51,25 +51,25 @@ export function createSledLive(ctx) {
   colliders.push(...posts);
   setParked(true);
 
-  let ground = null;
+  let ground = /** @type {{ y: (x: number, z: number) => number } | null} */ (null);
   const gy = (x, z) => (ground ? ground.y(x, z) : moonY(x, z));
-  let progression = null;
+  let progression = /** @type {{ recordSighting?: (id: string) => void } | null} */ (null);
   let ride = first;
   let mode = 'parked'; // 'parked' (in the rack), 'riding' (she is on it), 'home' (gliding back to the rack on its own)
-  let hookSession = null;
-  let hookOrig = null;
+  let hookSession = /** @type {{ cat?: THREE.Object3D, fair?: { update?: unknown } | null, perched?: unknown, perchHold?: unknown } | null} */ (null);
+  let hookOrig = /** @type {{ update?: (...a: unknown[]) => void, late?: (...a: unknown[]) => unknown, jump?: (...a: unknown[]) => boolean, pawKind?: (...a: unknown[]) => string | null, canBoard?: (...a: unknown[]) => boolean, groundSpot?: (...a: unknown[]) => unknown } | null} */ (null);
   let installed = false;
   let ticked = false;
-  let want = null;
+  let want = /** @type {{ kind: string, line: string } | null} */ (null);
   let wantOn = false;
   let wantOff = false;
-  let camera = null;
+  let camera = /** @type {THREE.Camera | null} */ (null);
   let camW = 0;
   let clock = 0;
   let rodeOnce = false;
   let lapDist = 0;
   let laps = 0;
-  let lastPlayer = null;
+  let lastPlayer = /** @type {object | null} */ (null);
   const seatRec = { x: 0, z: 0, y: S.SLED.seatY + S.SLED.lift, yaw: 0, pose: 'requestPet', ride: false };
   const before = new THREE.Vector3();
   const label = phrase('moon.ws.sled.name');
@@ -144,7 +144,7 @@ export function createSledLive(ctx) {
   }
 
   function step(dt, cat, player, session) {
-    let input = null;
+    let input = /** @type {{ fwd: number, side: number } | null} */ (null);
     if (mode === 'riding' && player?.inputActive) {
       const d = player.inputDirection();
       const h = ride.heading;
@@ -169,7 +169,7 @@ export function createSledLive(ctx) {
     }
   }
 
-  const prev = () => hookOrig ?? {};
+  const prev = () => hookOrig ?? /** @type {NonNullable<typeof hookOrig>} */ ({});
   const hooks = {
     update(dt, t, args) {
       prev().update?.(dt, t, args);

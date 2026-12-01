@@ -75,7 +75,7 @@ function makeFeeder(actorCtx, opts, k) {
   const list = k?.session?.areaData?.colliders;
   const collider = Array.isArray(list) ? { ...FEEDER_COLLIDER, x: at.x, z: at.z } : null;
   if (collider) list.push(collider);
-  const st = birds.map((b, i) => ({ b, hop: 0, dur: 0.3, hopFrom: null, hopTo: null, wait: 0.5 + i * 0.6, spot: null, landed: false, flight: null }));
+  const st = birds.map((b, i) => ({ b, hop: 0, dur: 0.3, hopFrom: /** @type {{ x: number, z: number } | null} */ (null), hopTo: /** @type {{ x: number, z: number } | null} */ (null), wait: 0.5 + i * 0.6, spot: /** @type {{ x: number, z: number } | null} */ (null), landed: false, flight: /** @type {{ t: number, from: { x: number, y: number, z: number }, to: { x: number, y: number, z: number } } | null} */ (null) }));
   let time = 0, flockOn = false, gone = false;
   const cheep = () => k?.cues?.play?.('squeak', { x: at.x, y: 1.5, z: at.z }, { loop: false, volume: 0.8 });
   const hopTo = (s, to, dur = 0.32) => { s.hopFrom = { x: s.b.position.x, z: s.b.position.z }; s.hopTo = to; s.hop = dur; s.dur = dur; };
@@ -113,8 +113,8 @@ function makeFeeder(actorCtx, opts, k) {
         if (s.hop > 0) { // a hop: a small arc to the spot
           s.hop = Math.max(0, s.hop - dt);
           const u = 1 - s.hop / s.dur;
-          b.position.x = s.hopFrom.x + (s.hopTo.x - s.hopFrom.x) * u;
-          b.position.z = s.hopFrom.z + (s.hopTo.z - s.hopFrom.z) * u;
+          b.position.x = /** @type {NonNullable<typeof s.hopFrom>} */ (s.hopFrom).x + (/** @type {NonNullable<typeof s.hopTo>} */ (s.hopTo).x - /** @type {NonNullable<typeof s.hopFrom>} */ (s.hopFrom).x) * u;
+          b.position.z = /** @type {NonNullable<typeof s.hopFrom>} */ (s.hopFrom).z + (/** @type {NonNullable<typeof s.hopTo>} */ (s.hopTo).z - /** @type {NonNullable<typeof s.hopFrom>} */ (s.hopFrom).z) * u;
           b.position.y = y0 + (reduced ? 0 : (i === 0 && !s.landed ? 0.1 : 0.22) * Math.sin(u * Math.PI));
           b.rotation.y = yawTo(s.hopFrom, s.hopTo);
           continue;
@@ -125,7 +125,7 @@ function makeFeeder(actorCtx, opts, k) {
         if (s.wait > 0 || reduced || i === 2) continue;
         s.wait = 1.2 + 0.5 * i + 0.4 * Math.abs(Math.sin(time * 1.7 + i));
         const a = time * 2.1 + i * 3;
-        if (s.landed) hopTo(s, { x: s.spot.x + 0.3 * Math.cos(a), z: s.spot.z + 0.3 * Math.sin(a) }, 0.3);
+        if (s.landed) hopTo(s, { x: /** @type {NonNullable<typeof s.spot>} */ (s.spot).x + 0.3 * Math.cos(a), z: /** @type {NonNullable<typeof s.spot>} */ (s.spot).z + 0.3 * Math.sin(a) }, 0.3);
         else if (i === 1) hopTo(s, { x: 0.9 + 0.55 * Math.cos(a), z: 0.55 + 0.45 * Math.sin(a) }, 0.3);
         else hopTo(s, { x: 0.24 + 0.12 * Math.sin(a), z: 0.06 + 0.1 * Math.cos(a) }, 0.22);
       }
@@ -151,7 +151,7 @@ function makeSquirrel(actorCtx, opts, k) {
   const reduced = !!k?.reduced;
   let bag = opts.bag === false ? null : buildItemMesh('seedbag');
   if (bag) { bag.scale.setScalar(0.75); bag.position.set(0, BAG_LIFT, -0.12); group.add(bag); }
-  let route = null, leg = 0, vanish = false, watching = false, chatter = 0, nextHop = 0, flight = null;
+  let route = /** @type {{ x: number, y?: number, z: number }[] | null} */ (null), leg = 0, vanish = false, watching = false, chatter = 0, nextHop = 0, flight = /** @type {{ m: import('three').Object3D, t: number, from: { x: number, y: number, z: number }, to: { x: number, y: number, z: number }, done: (() => void) | undefined } | null} */ (null);
   const speed = opts.run ?? 2.6;
   const rawWalk = base.walkTo;
   const cat = () => k?.session?.cat?.position ?? null;

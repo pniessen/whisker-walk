@@ -26,7 +26,7 @@ const EDGE_OPENS = Object.freeze({ bakery: { e: [8.2] }, books: { n: [7.7], w: [
 const SUPPER = Object.freeze({ x: 2.9, z: -15.6 }); // the supper table (treehousewingplan.js TABLE)
 const BAG = Object.freeze({ x: 7.4, z: 2.9 });
 const CUSHION = Object.freeze({ x: -11.5, z: 10.5 }); // the Bakery's cat cushion (treehousecatparts.js; not imported, to keep that stage chunk out of this one)
-const RAIL_SEAT = Object.freeze((() => { const k = P.deckOf('far'); return { x: k.x + 0.6, z: k.z - k.d / 2 }; })());
+const RAIL_SEAT = Object.freeze((() => { const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('far')); return { x: k.x + 0.6, z: k.z - k.d / 2 }; })());
 
 const segDist = (px, pz, ax, az, bx, bz) => {
   const dx = bx - ax; const dz = bz - az; const l2 = dx * dx + dz * dz || 1;
@@ -46,13 +46,13 @@ function clear(x, z, m) {
 export function planTrim() {
   const hoods = [];
   for (const k of P.DECKS) for (const sx of [-1, 1]) hoods.push({ x: k.x + (sx * k.w) / 2, y: k.y + P.RAIL_H + 0.7, z: k.z - k.d / 2 });
-  for (const line of P.BRIDGE_LINES) for (const p of [line[0], line.at(-1), line[Math.floor(line.length / 2)]]) hoods.push({ x: p.x, y: p.y + P.RAIL_H + 0.8, z: p.z });
+  for (const line of P.BRIDGE_LINES) for (const p of [line[0], /** @type {(typeof line)[number]} */ (line.at(-1)), line[Math.floor(line.length / 2)]]) hoods.push({ x: p.x, y: p.y + P.RAIL_H + 0.8, z: p.z });
 
   // flower boxes, hung outside a rail (north edge: z0; west/east edges: x0/x1), off the openings, the stairs and the cats
   const boxes = [];
   const cand = [['bakery', 'n', -1.4], ['bakery', 'n', 1.4], ['books', 'n', 1.2], ['far', 'n', -1.1], ['crown', 'w', 1.6], ['crown', 'e', 1.6], ['crown', 'w', -1.2], ['crown', 'e', -1.2]];
   for (const [id, edge, off] of cand) {
-    const k = P.deckOf(id);
+    const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf(id));
     const north = edge === 'n';
     const x = north ? k.x + off : k.x + (edge === 'w' ? -k.w / 2 - 0.16 : k.w / 2 + 0.16);
     const z = north ? k.z - k.d / 2 - 0.16 : k.z + off;
@@ -82,7 +82,7 @@ export function planTrim() {
   const mats = []; const cushions = []; const blankets = []; const plates = []; const chimes = [];
   for (const k of P.DECKS) {
     const hues = ZONES[ZONE_OF[k.id]].hues;
-    const h = k.hut;
+    const h = /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (k.hut);
     if (h) {
       const door = h.roof === 'bell' ? { x: h.x, z: h.z + h.r * 0.95 } : { x: h.x + h.r * 0.2, z: h.z + h.r };
       const mz = door.z + 0.85;
@@ -98,10 +98,10 @@ export function planTrim() {
     }
     if (k.id === 'far') for (const [x, z] of [[x0 + 0.9, z1 - 0.8], [x1 - 0.9, z1 - 0.9]]) if (clear(x, z, 0.5)) { blankets.push({ x, z, y: k.y, yaw: 0.3, hex: hues[1] }); break; }
   }
-  const bk = P.deckOf('bakery'); const bt = P.deckOf('crown');
-  plates.push({ x: bk.hut.x + bk.hut.r * 0.2, y: bk.y + 2.05, z: bk.hut.z + bk.hut.r + 0.07, kind: 'loaf' });
-  plates.push({ x: bt.hut.x + 1.0, y: bt.y + 1.55, z: bt.hut.z + bt.hut.r * 0.95 + 0.07, kind: 'bell' });
-  for (const [id, a] of /** @type {[string, number][]} */ ([['bakery', 0.8], ['books', -0.8]])) { const k = P.deckOf(id); const R = k.hut.r + 0.45; chimes.push({ x: k.hut.x + Math.sin(a) * (R - 0.15), y: k.y + k.hut.h - 0.02, z: k.hut.z + Math.cos(a) * (R - 0.15), id }); }
+  const bk = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('bakery')); const bt = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('crown'));
+  plates.push({ x: /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (bk.hut).x + /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (bk.hut).r * 0.2, y: bk.y + 2.05, z: /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (bk.hut).z + /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (bk.hut).r + 0.07, kind: 'loaf' });
+  plates.push({ x: /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (bt.hut).x + 1.0, y: bt.y + 1.55, z: /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (bt.hut).z + /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (bt.hut).r * 0.95 + 0.07, kind: 'bell' });
+  for (const [id, a] of /** @type {[string, number][]} */ ([['bakery', 0.8], ['books', -0.8]])) { const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf(id)); const R = /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (k.hut).r + 0.45; chimes.push({ x: /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (k.hut).x + Math.sin(a) * (R - 0.15), y: k.y + /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (k.hut).h - 0.02, z: /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (k.hut).z + Math.cos(a) * (R - 0.15), id }); }
 
   // moss on the stilts, tufts of leaves under the great limbs
   const moss = [];
@@ -167,7 +167,7 @@ export function drawTrim(kit, M) {
 }
 
 // A box without its underside (the two triangles nobody sees): 10 triangles.
-const box10 = (w, h, d) => { const g = new THREE.BoxGeometry(w, h, d); g.setIndex(Array.from(g.index.array).slice(0, 18).concat(Array.from(g.index.array).slice(24))); return g; };
+const box10 = (w, h, d) => { const g = new THREE.BoxGeometry(w, h, d); g.setIndex(Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array).slice(0, 18).concat(Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array).slice(24))); return g; };
 // The story props (beauty pass 11, treehouseprops.js): the little table with its half-built model, the post box's letters and the pinned drawings. 132 triangles in all.
 function drawProps(kit, M) {
   const pl = planProps(); const T = pl.table; const k = T.w / 0.62; // (pass 12: everything is drawn 1.45 times as big as pass 11's, the same shapes and faces)

@@ -89,7 +89,7 @@ export function credit(rec, ev) {
 //   'nutmeg' (say hello), 'letter' (fetch letter `letter`), 'deliver' (carry it up to its house), 'ring' (ring the bell), 'supper' (begin the supper), 'rest' (nothing more to do).
 // `carrying`: the letter in her mouth (0, 1, 2) or null. Pictures only, never text.
 export const ICON = Object.freeze({ nutmeg: 'letter', letter: 'letter', deliver: 'house', ring: 'bell', supper: 'spark', rest: 'heart' });
-export function nextGoal(rec, carrying = null) {
+export function nextGoal(rec, carrying = /** @type {number | null | undefined} */ (null)) {
   const { step } = normalize(rec);
   const want = wantedLetter(rec);
   if (step < STEP.met) return { kind: 'nutmeg', icon: ICON.nutmeg };

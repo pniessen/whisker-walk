@@ -26,13 +26,13 @@ function freeTree(root) {
   const seen = new Set();
   root.traverse((o) => {
     if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose?.(); }
-    for (const m of o.material ? [].concat(o.material) : []) if (!seen.has(m)) { seen.add(m); m.dispose?.(); }
+    for (const m of o.material ? /** @type {import('three').Material[]} */ ([]).concat(o.material) : []) if (!seen.has(m)) { seen.add(m); m.dispose?.(); }
   });
 }
 
 // The shared walking of both ducks: toward `dest` at `speed`, the body turns to face the way it goes, and rides the water (WATER_Y) or the ground. Position and yaw only.
 function mover(group, k) {
-  const m = { dest: null, speed: 1.5, yawGoal: null, moving: false };
+  const m = { dest: /** @type {{ x: number, z: number } | null} */ (null), speed: 1.5, yawGoal: /** @type {number | null} */ (null), moving: false };
   const p = group.position;
   m.settle = () => { p.y = wetAt(p.x, p.z) ? WATER_Y : gy(k, p.x, p.z); };
   m.step = (dt) => {
@@ -50,7 +50,7 @@ function mover(group, k) {
 
 // A mallard: the fluffy duckling model (itemmeshes.js) in a mother's colours, a brown body and wings and a green head (its parts are told apart by where they sit).
 function mallardMesh() {
-  const g = buildItemMesh('duckling');
+  const g = /** @type {import('three').Group} */ (buildItemMesh('duckling'));
   g.traverse((o) => {
     if (!o.isMesh) return;
     const hex = o.material.color.getHex();
@@ -69,7 +69,7 @@ function makeMother(actorCtx, opts, k) {
   const list = opts.adopt === false ? null : k?.session?.critters?.list;
   const free = Array.isArray(list) ? list.filter((e) => e?.type === 'duck' && e.group && !e.hidden && !e.group.userData?.jobHeld).sort((a, b) => dist2(a.group.position, at) - dist2(b.group.position, at)) : [];
   const entry = free[0] ?? null;
-  let was = null;
+  let was = /** @type {{ visible: boolean, held: unknown } | null} */ (null);
   if (entry) { // the pond's own duck steps aside for her: the world's critter code leaves it alone (critters.js: `if (c.hidden) continue`) and it is not drawn while she is
     was = { visible: entry.group.visible, held: entry.group.userData.jobHeld };
     entry.hidden = true;
@@ -79,7 +79,7 @@ function makeMother(actorCtx, opts, k) {
   const group = new THREE.Group();
   group.name = 'river-mother';
   group.userData.noMerge = true;
-  const body = mallardMesh();
+  const body = /** @type {import('three').Group} */ (mallardMesh());
   body.rotation.y = Math.PI / 2;
   body.scale.multiplyScalar(opts.scale ?? MOTHER_SCALE);
   body.position.y = MOTHER_LIFT;
@@ -94,7 +94,7 @@ function makeMother(actorCtx, opts, k) {
   const p = group.position;
   const catAt = () => k?.session?.cat?.position ?? null;
   const far = (c, lim) => !!c && dist2(c, p) > lim;
-  let route = null, leg = 0, going = false, paused = false, ended = false, turned = false, atTurn = false, t = 0, lastCall = 0, callT = 0, gaze = null, disposed = false;
+  let route = /** @type {{ x: number, z: number, turn?: boolean }[] | null} */ (null), leg = 0, going = false, paused = false, ended = false, turned = false, atTurn = false, t = 0, lastCall = 0, callT = 0, gaze = null, disposed = false;
   const go = (q, s) => { m.dest = { x: q.x, z: q.z }; m.speed = s; };
   const speak = () => { callT = 0.8; lastCall = t; k?.cues?.play('call', { x: p.x, z: p.z }, { loop: false, volume: 0.9 }); };
   const actor = {
@@ -141,8 +141,8 @@ function makeMother(actorCtx, opts, k) {
       if (disposed) return;
       disposed = true;
       if (entry) {
-        entry.group.visible = was.visible;
-        if (was.held === undefined) delete entry.group.userData.jobHeld; else entry.group.userData.jobHeld = was.held;
+        entry.group.visible = /** @type {NonNullable<typeof was>} */ (was).visible;
+        if (/** @type {NonNullable<typeof was>} */ (was).held === undefined) delete entry.group.userData.jobHeld; else entry.group.userData.jobHeld = /** @type {NonNullable<typeof was>} */ (was).held;
         entry.hidden = false;
       }
       freeTree(group);
@@ -158,7 +158,7 @@ function makeDuckling(actorCtx, opts, k) {
   const group = new THREE.Group();
   group.name = 'river-duckling';
   group.userData.noMerge = true;
-  const body = buildItemMesh('duckling'); // faces +x: turned to face -z like every actor
+  const body = /** @type {import('three').Group} */ (buildItemMesh('duckling')); // faces +x: turned to face -z like every actor
   body.rotation.y = Math.PI / 2;
   body.scale.multiplyScalar(opts.scale ?? DUCKLING_SCALE);
   body.position.y = DUCKLING_LIFT;

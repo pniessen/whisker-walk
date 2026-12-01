@@ -130,15 +130,15 @@ export function createCaveErrandLive(ctx) {
   let done = !!log && log.count(E.ERRAND_KEY) > 0; // a resumed walk that already paid it
   let clock = 0;
   let disposed = false;
-  let target = null;
+  let target = /** @type {{ kind: string, line: string } | null} */ (null);
   let told = false;
-  let startIds = null; // the glints and finds present when the walk began
-  let session0 = null;
+  let startIds = /** @type {Set<string> | null} */ (null); // the glints and finds present when the walk began
+  let session0 = /** @type {{ collectibleMeshes?: Map<string, unknown>, cat?: THREE.Object3D } | null} */ (null);
   let sparkP = 0;
   let item = 'home'; // glove or stone: 'home' | 'carried' | 'given' (never saved)
   const props = [];
   const own = (m) => { props.push(m); scene.add(m); return m; };
-  let gloveMesh = null; let stoneMesh = null; let bugMesh = null; let sparkMesh = null; let ringMesh = null; let glow = null; let dimMesh = null; let litMesh = null;
+  let gloveMesh = /** @type {THREE.Object3D | null} */ (null); let stoneMesh = /** @type {THREE.Object3D | null} */ (null); let bugMesh = /** @type {THREE.Object3D | null} */ (null); let sparkMesh = /** @type {THREE.Object3D | null} */ (null); let ringMesh = /** @type {THREE.Object3D | null} */ (null); let glow = /** @type {THREE.Object3D | null} */ (null); let dimMesh = /** @type {THREE.Object3D | null} */ (null); let litMesh = /** @type {THREE.Object3D | null} */ (null);
 
   const active = () => eligible && !done && !disposed;
   const spot = E.SPOTS[plan.spot];
@@ -147,10 +147,10 @@ export function createCaveErrandLive(ctx) {
 
   if (eligible && !done) {
     if (kind === 'glove') gloveMesh = own(makeGlove());
-    else if (kind === 'bug') { stoneMesh = own(makeStone()); bugMesh = own(makeBug()); bugMesh.position.set(E.BUG.x, crystalY(E.BUG.x, E.BUG.z), E.BUG.z); }
+    else if (kind === 'bug') { stoneMesh = own(makeStone()); bugMesh = own(makeBug()); /** @type {NonNullable<typeof bugMesh>} */ (bugMesh).position.set(E.BUG.x, crystalY(E.BUG.x, E.BUG.z), E.BUG.z); }
     else if (kind === 'follow') { sparkMesh = own(makeSpark()); ringMesh = own(makeRing()); }
     else if (kind === 'change') glow = own(makeGlow());
-    else if (kind === 'relight') { dimMesh = own(makeCluster(spot, false)); litMesh = own(makeCluster(spot, true)); litMesh.visible = false; }
+    else if (kind === 'relight') { dimMesh = own(makeCluster(spot, false)); litMesh = own(makeCluster(spot, true)); /** @type {NonNullable<typeof litMesh>} */ (litMesh).visible = false; }
   }
 
   // ---- done ---------------------------------------------------------------------------------------------------------------------------
@@ -222,7 +222,7 @@ export function createCaveErrandLive(ctx) {
       }
       return t.kind;
     },
-    update(dt, t, catPos = null, camera = null, session = null) {
+    update(dt, t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), camera = null, session = /** @type {{ collectibleMeshes?: Map<string, unknown>, cat?: THREE.Object3D } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
@@ -233,16 +233,16 @@ export function createCaveErrandLive(ctx) {
       const near = (p) => !catPos || dist(catPos, p) <= PROP_NEAR;
       const bob = reducedMotion ? 0 : 0.05 * Math.sin(clock * 1.6);
       if (kind === 'change' && glow) {
-        if (startIds?.has(changed.id) && !presentNow().has(changed.id)) { complete(); return; }
-        glow.position.set(changed.x, crystalY(changed.x, changed.z) + 0.4 + bob, changed.z);
-        glow.visible = presentNow().has(changed.id) && near(changed);
+        if (startIds?.has(/** @type {NonNullable<typeof changed>} */ (changed).id) && !presentNow().has(/** @type {NonNullable<typeof changed>} */ (changed).id)) { complete(); return; }
+        glow.position.set(/** @type {NonNullable<typeof changed>} */ (changed).x, crystalY(/** @type {NonNullable<typeof changed>} */ (changed).x, /** @type {NonNullable<typeof changed>} */ (changed).z) + 0.4 + bob, /** @type {NonNullable<typeof changed>} */ (changed).z);
+        glow.visible = presentNow().has(/** @type {NonNullable<typeof changed>} */ (changed).id) && near(changed);
       } else if (kind === 'follow' && sparkMesh) {
         sparkP = E.sparkStep(sparkP, catPos ? dist(catPos, E.sparkAt(sparkP)) : 99, step);
         const at = E.sparkAt(sparkP);
         sparkMesh.position.set(at.x, crystalY(at.x, at.z) + 0.9 + bob * 2, at.z);
         sparkMesh.rotation.y = reducedMotion ? 0 : clock * 1.5;
         sparkMesh.visible = near(at);
-        ringMesh.visible = near(E.SPARK.ring);
+        /** @type {NonNullable<typeof ringMesh>} */ (ringMesh).visible = near(E.SPARK.ring);
         if (sparkP >= 1 && catPos && dist(catPos, E.SPARK.ring) <= E.SPARK.ring.r) complete();
       } else if (kind === 'relight' && dimMesh) {
         dimMesh.visible = near(spot);
@@ -251,15 +251,15 @@ export function createCaveErrandLive(ctx) {
         const home = kind === 'glove' ? spot : E.STONE;
         if (item === 'carried' && catPos) {
           const yaw = session?.cat?.rotation?.y ?? 0;
-          m.position.set(catPos.x - Math.sin(yaw) * 0.45, (catPos.y ?? 0) + 0.62, catPos.z - Math.cos(yaw) * 0.45);
-          m.rotation.set(-0.9, yaw, 0, 'YXZ');
-          m.scale.setScalar(kind === 'glove' ? 1.0 : 0.8);
-          m.visible = true;
+          /** @type {NonNullable<typeof m>} */ (m).position.set(catPos.x - Math.sin(yaw) * 0.45, (catPos.y ?? 0) + 0.62, catPos.z - Math.cos(yaw) * 0.45);
+          /** @type {NonNullable<typeof m>} */ (m).rotation.set(-0.9, yaw, 0, 'YXZ');
+          /** @type {NonNullable<typeof m>} */ (m).scale.setScalar(kind === 'glove' ? 1.0 : 0.8);
+          /** @type {NonNullable<typeof m>} */ (m).visible = true;
         } else {
-          m.scale.setScalar(kind === 'glove' ? 1.8 : 1);
-          m.position.set(home.x, crystalY(home.x, home.z) + 0.06 + bob, home.z);
-          m.rotation.set(0, 0.8, 0);
-          m.visible = near(home);
+          /** @type {NonNullable<typeof m>} */ (m).scale.setScalar(kind === 'glove' ? 1.8 : 1);
+          /** @type {NonNullable<typeof m>} */ (m).position.set(home.x, crystalY(home.x, home.z) + 0.06 + bob, home.z);
+          /** @type {NonNullable<typeof m>} */ (m).rotation.set(0, 0.8, 0);
+          /** @type {NonNullable<typeof m>} */ (m).visible = near(home);
         }
       }
       if (bugMesh) bugMesh.visible = near(E.BUG);

@@ -72,7 +72,7 @@ function makeBat(actorCtx, opts) {
   const p = group.position;
   let mode = opts.mode ?? (role === 'pup' ? 'perch' : 'hang');
   const hold = { x: p.x, y: p.y, z: p.z }; // where it hangs or perches
-  let dest = null, speed = 2, orb = null, heading = opts.yaw ?? (role === 'mother' ? 0 : Math.PI), t = 0, callT = 0, moving = false, open = 0, disposed = false;
+  let dest = /** @type {{ x: number, y?: number, z: number } | null} */ (null), speed = 2, orb = /** @type {{ cx: number, cy: number, cz: number, r: number, rate: number, a: number } | null} */ (null), heading = opts.yaw ?? (role === 'mother' ? 0 : Math.PI), t = 0, callT = 0, moving = false, open = 0, disposed = false;
   const yawOf = (h) => h - Math.PI / 2; // the model faces +x
   const write = () => {
     const bob = reduced ? 0 : mode === 'fly' ? 0.1 * Math.sin(t * 5) : 0;
@@ -145,7 +145,7 @@ function makeBugs(actorCtx, opts, k) {
   const group = new THREE.Group();
   group.name = 'crystal-bugs';
   group.userData.noMerge = true;
-  let stand = null;
+  let stand = /** @type {ReturnType<typeof glowMesh> | null} */ (null);
   if (!flag) { // a bare scene (no cave behind it): a few small glows of the job's own, in the same pale green
     const tris = [];
     for (let i = 0; i < BUG_COUNT; i++) { const a = (i / BUG_COUNT) * Math.PI * 2, r = BUG_RING * (0.6 + 0.4 * ((i * 7) % 5) / 4), x = Math.cos(a) * r, z = Math.sin(a) * r, y = 0.2 * Math.sin(i * 2.1), s = 0.1; tris.push([[x - s, y, z], [x + s, y, z], [x, y + s, z]], [[x, y, z - s], [x, y, z + s], [x, y + s, z]]); }
@@ -156,7 +156,7 @@ function makeBugs(actorCtx, opts, k) {
   const at = opts.at ?? BUG_START;
   const p = group.position;
   p.set(at.x, gy(actorCtx, at.x, at.z), at.z);
-  let dest = null, speed = 1.7, t = 0, flareT = 0, moving = false, hoverY = null, disposed = false;
+  let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 1.7, t = 0, flareT = 0, moving = false, hoverY = /** @type {number | null} */ (null), disposed = false;
   const write = () => {
     const base = hoverY ?? p.y + BUG_HEIGHT;
     const spread = flareT > 0 ? 1 + 0.9 * Math.sin((1 - flareT / 0.9) * Math.PI) : 1;
@@ -207,7 +207,7 @@ function makeLumi(actorCtx, opts, k) {
   const group = new THREE.Group();
   group.name = 'crystal-lumi-driver';
   group.userData.noMerge = true;
-  let look = null, held = 0, t = 0, yaw = null, disposed = false;
+  let look = /** @type {{ x: number, z: number } | null} */ (null), held = 0, t = 0, yaw = /** @type {number | null} */ (null), disposed = false;
   let age = 0;
   const release = () => { if (flag) { flag.on = false; flag.glow = 0; flag.to = null; } held = 0; look = null; yaw = null; age = 0; };
   const start = () => { if (held <= 0) { held = LUMI_HOLD; age = 0; } };
@@ -228,7 +228,7 @@ function makeLumi(actorCtx, opts, k) {
       flag.on = true;
       if (look) {
         const want = Math.atan2(look.x - flag.x, look.z - flag.z);
-        yaw = yaw === null ? flag.yawNow : yaw;
+        yaw = yaw === null ? /** @type {number} */ (flag.yawNow) : yaw;
         const dy = wrap(want - yaw), most = (reduced ? 20 : 3.2) * dt;
         yaw += Math.abs(dy) <= most ? dy : Math.sign(dy) * most;
         flag.yaw = yaw;

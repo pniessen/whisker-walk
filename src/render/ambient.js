@@ -207,7 +207,7 @@ function makeSprite(kind) {
   const canvas = document.createElement('canvas');
   canvas.width = n;
   canvas.height = n;
-  const g = canvas.getContext('2d');
+  const g = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
   const c = n / 2;
   if (kind === 'leaf') {
     // A pointed oval with a slightly darker midrib.
@@ -350,8 +350,8 @@ export function createAmbient(scene, {
   // Anchors: where an effect may live. Without them the effect has nowhere
   // to be, so the area gets the stub rather than a mesh drawing nothing.
   let anchors = [];
-  let shore = null;
-  let canal = null;
+  let shore = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null);
+  let canal = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null);
   if (kind === 'leaves') anchors = findTrees(scene);
   else if (kind === 'moths') anchors = findLamps(scene);
   else if (kind === 'spray') shore = (areaData?.waters ?? []).find((w) => w.id === 'sea') ?? null;
@@ -424,9 +424,9 @@ export function createAmbient(scene, {
   const focusA = new THREE.Vector3();
   const focusB = new THREE.Vector3(); // split screen (coop/splitsys.js): cat two's view
   let focus = focusA; // what the spawn and recycle rules read; odd particles read focusB while split
-  const second = { camera: null, cat: null, ttl: 0 };
+  const second = { camera: /** @type {THREE.Camera | null} */ (null), cat: /** @type {{ x: number, y: number, z: number } | null} */ (null), ttl: 0 };
   // The lens and cat each particle keeps clear of: [0] cat one's, [1] cat two's (split screen only).
-  const views = [0, 1].map(() => ({ cam: null, has: false, mid: new THREE.Vector3(), sx: 0, sy: 0, sz: 0, sl2: 1 }));
+  const views = [0, 1].map(() => ({ cam: /** @type {{ x: number, y: number, z: number } | null} */ (null), has: false, mid: new THREE.Vector3(), sx: 0, sy: 0, sz: 0, sl2: 1 }));
   function aim(v, camPos, catPos) {
     v.cam = camPos;
     v.has = !!catPos;
@@ -541,8 +541,8 @@ export function createAmbient(scene, {
   }
 
   function spawnSpray(i) {
-    if (Math.abs(focus.x - shore.minX) > SPRAY_REACH) { wait(i, 1, 2); return; }
-    bx[i] = shore.minX - 0.8 + rand() * 2.4; // either side of the waterline
+    if (Math.abs(focus.x - /** @type {NonNullable<typeof shore>} */ (shore).minX) > SPRAY_REACH) { wait(i, 1, 2); return; }
+    bx[i] = /** @type {NonNullable<typeof shore>} */ (shore).minX - 0.8 + rand() * 2.4; // either side of the waterline
     bz[i] = clamp(focus.z + (rand() * 2 - 1) * SPRAY_SPAN, bounds.minZ + 1, bounds.maxZ - 1);
     by[i] = 0.06 + rand() * 0.08;
     if (!ground.flat) by[i] += ground.y(bx[i], bz[i]);
@@ -580,8 +580,8 @@ export function createAmbient(scene, {
     let x;
     let z;
     if (kind === 'motes') {
-      x = clamp(focus.x + (rand() * 2 - 1) * MOTE_SPAN, canal.minX + 1, canal.maxX - 1);
-      z = canal.minZ + 0.6 + rand() * (canal.maxZ - canal.minZ - 1.2);
+      x = clamp(focus.x + (rand() * 2 - 1) * MOTE_SPAN, /** @type {NonNullable<typeof canal>} */ (canal).minX + 1, /** @type {NonNullable<typeof canal>} */ (canal).maxX - 1);
+      z = /** @type {NonNullable<typeof canal>} */ (canal).minZ + 0.6 + rand() * (/** @type {NonNullable<typeof canal>} */ (canal).maxZ - /** @type {NonNullable<typeof canal>} */ (canal).minZ - 1.2);
     } else {
       x = clamp(focus.x + (rand() * 2 - 1) * FLUFF_SPAN, bounds.minX + 1, bounds.maxX - 1);
       z = clamp(focus.z + (rand() * 2 - 1) * FLUFF_SPAN, bounds.minZ + 1, bounds.maxZ - 1);
@@ -686,7 +686,7 @@ export function createAmbient(scene, {
   const out = { x: 0, y: 0, z: 0, rot: 0, squash: 1, scale: 1 };
   const pad = KINDS[kind].size * 0.3; // roughly a sprite's visible half-width
   const keepIn = KEEP_CLEAR + pad;
-  let lastT = null;
+  let lastT = /** @type {number | null} */ (null);
   let visibleCount = 0;
   // 0 dry .. 1 raining, eased; see RAIN_TINT.
   const isRainWalk = weather?.condition === 'rain';
@@ -725,7 +725,7 @@ export function createAmbient(scene, {
       tb += (RAIN_TINT[2] - tb) * wet;
     }
     aim(views[0], camera.position, cat?.position);
-    if (two) aim(views[1], second.camera.position, second.cat);
+    if (two) aim(views[1], /** @type {NonNullable<typeof second.camera>} */ (second.camera).position, second.cat);
     visibleCount = 0;
     for (let i = 0; i < cap; i++) {
       out.rot = 0;
@@ -739,9 +739,9 @@ export function createAmbient(scene, {
       else if (kind === 'moths') stepMoth(i, dt, t, out);
       else stepDrifter(i, dt, out);
       // Keep-clear: the lens, the cat, and the line between them.
-      const dx = out.x - v.cam.x;
-      const dy = out.y - v.cam.y;
-      const dz = out.z - v.cam.z;
+      const dx = out.x - /** @type {NonNullable<typeof v.cam>} */ (v.cam).x;
+      const dy = out.y - /** @type {NonNullable<typeof v.cam>} */ (v.cam).y;
+      const dz = out.z - /** @type {NonNullable<typeof v.cam>} */ (v.cam).z;
       let f = smooth(keepIn, keepIn + KEEP_FADE, Math.sqrt(dx * dx + dy * dy + dz * dz));
       if (v.has && f > 0) {
         const cx = out.x - v.mid.x;

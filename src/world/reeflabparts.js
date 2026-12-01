@@ -323,7 +323,7 @@ function meshOf(parts, mat, name) {
 }
 
 // buildLab(scene, reefY) -> { interior, hull, hatch, light, walls, glow, led (the blinking cells' vertex range in the glow mesh), ... }: adds the meshes to the scene (the interior and the hull hidden/shown by the life).
-export function buildLab(scene, reefY, tier = null) {
+export function buildLab(scene, reefY, tier = /** @type {import('../types/walkdeps.js').WalkTier | null} */ (null)) {
   const lowTier = !!tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3);
   const M = labMaterials();
   const fx = fixtures();

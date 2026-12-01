@@ -113,14 +113,14 @@ function makeBubble() {
   sprite.name = 'snowville:tilly:bubble';
   sprite.scale.set(0.75, 0.75, 1);
   sprite.visible = false;
-  let shown = null;
+  let shown = /** @type {string | null} */ (null);
   return {
     sprite,
     get icon() { return shown; },
     show(name) {
       shown = name;
       if (!ok) return;
-      const c = cv.getContext('2d');
+      const c = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
       c.clearRect(0, 0, 128, 128);
       c.fillStyle = 'rgba(255,255,255,.96)';
       c.beginPath(); c.arc(64, 60, 52, 0, Math.PI * 2); c.fill();
@@ -128,7 +128,7 @@ function makeBubble() {
       c.font = '64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000';
       c.fillText(S.BUBBLE_ICON[ICON_KEY[name] ?? 'heart'], 64, 64);
-      tex.needsUpdate = true;
+      /** @type {NonNullable<typeof tex>} */ (tex).needsUpdate = true;
     },
     dispose() { tex?.dispose(); mat.dispose(); },
   };
@@ -162,13 +162,13 @@ export function createTilly(ctx) {
 
   let clock = 0;
   let disposed = false;
-  let target = null; // what the action button would do now
-  let carrying = null; // the candle in her mouth: 0 or null (NEVER saved)
+  let target = /** @type {{ kind: string, candle?: number, line: string } | null} */ (null); // what the action button would do now
+  let carrying = /** @type {number | null} */ (null); // the candle in her mouth: 0 or null (NEVER saved)
   let meowed = false;
   let ringT = -100;
   let bubbleT = -100;
   let wobble = -100;
-  let goalCur = null;
+  let goalCur = /** @type {ReturnType<typeof goalPoint> | null} */ (null);
   let goalAt = -100;
   const told = new Set();
   const tilly = { x: S.TILLY.start.x, z: S.TILLY.start.z, yaw: Math.PI, moving: false, chasing: false };
@@ -360,7 +360,7 @@ export function createTilly(ctx) {
           say('snowville-tilly-met', phrase('snowville.tilly.met'));
         }
       } else if (t.kind === 'pick') {
-        carrying = t.candle;
+        carrying = /** @type {number} */ (t.candle);
         audio?.chime?.();
         say('snowville-candle-got' + (t.candle || ''), t.candle === 0 ? phrase('snowville.candle.got') : t.candle === 1 ? phrase('snowville.pond.got') : phrase('snowville.hill.got'));
         showBubble('lantern');
@@ -388,7 +388,7 @@ export function createTilly(ctx) {
       wobble = clock;
       return effect;
     },
-    update(dt, t, catPos = null, camera = null, session = null) {
+    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = null) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
@@ -444,7 +444,7 @@ export function createTilly(ctx) {
 
 // The action button's one arbiter for the place: Tilly first, then Tilly's errand of the day (stage B), then stage B's wing (Lantern Night), then the sled run's slot, the ski slope's and the snowmobile's (each answers null until the stage fills it, so later milestones add to the
 // list and never fight over it).
-export function createSnowvillePrompts(tilly, wing = null, errand = /** @type {{ promptAt: Function, interact: Function } | null} */ (null), sled = null, skis = null, mobile = null) {
+export function createSnowvillePrompts(tilly, wing = null, errand = /** @type {{ promptAt: Function, interact: Function } | null} */ (null), sled = /** @type {{ slots: { riding?: { promptAt?: Function, interact?: Function } | null, sled?: { promptAt?: Function, interact?: Function } | null } } | null} */ (null), skis = /** @type {{ slots: { riding?: { promptAt?: Function, interact?: Function } | null, skis?: { promptAt?: Function, interact?: Function } | null } } | null} */ (null), mobile = /** @type {{ slots: { riding?: { promptAt?: Function, interact?: Function } | null, mobile?: { promptAt?: Function, interact?: Function } | null } } | null} */ (null)) {
   const slot = (get) => ({ promptAt: (p) => get()?.promptAt?.(p) ?? null, interact: () => get()?.interact?.() ?? null });
   return createPromptArbiter([slot(() => sled?.slots.riding), slot(() => skis?.slots.riding), slot(() => mobile?.slots.riding), tilly, slot(() => errand), slot(() => wing), slot(() => sled?.slots.sled), slot(() => skis?.slots.skis), slot(() => mobile?.slots.mobile), slot(() => ST.c)]);
 }

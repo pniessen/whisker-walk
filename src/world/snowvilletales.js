@@ -167,7 +167,7 @@ export function createTales({ put, audio = null, rung = 'high', motion = true, n
   const feedY = cot.h - 0.62; const feedX = cot.w / 2 - 0.35; const feedZ = cot.d / 2 + 0.5; const eaveY = cot.h + 0.34; const eaveZ = cot.d / 2 + 0.42; // (the birds sit on top of the roof's snow lip, in front of the white roof, never hidden under the overhang)
   const birdSpot = (q) => cotWorld(cot, feedX - 0.3 - 0.56 * (q - 1), eaveY, eaveZ);
 
-  function step({ t, cat, h, eve, night, fwd = /** @type {{ x: number, z: number } | null} */ (null), busy = false, kind = null, gust = 0, skaters = /** @type {{ x: number, z: number }[] | null} */ (null), skOn = 0 }) {
+  function step({ t, cat, h, eve, night, fwd = /** @type {{ x: number, z: number } | null} */ (null), busy = false, kind = /** @type {string | null} */ (null), gust = 0, skaters = /** @type {{ x: number, z: number }[] | null} */ (null), skOn = 0 }) {
     const T = motion ? t : 0; const cx = cat?.x ?? 0; const cz = cat?.z ?? 0; const day = 1 - night; const tone = 1 - 0.28 * night; const w = bedWeights(cx, cz, st.w);
     // ---- the fort: a visit (she walks up to it) adds the next detail to the flag and its yard, up to the fourth
     const dF = Math.hypot(cx - fort.x, cz - fort.z);

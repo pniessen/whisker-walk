@@ -72,7 +72,7 @@ export function createTouchUI(root, callbacks, opts = {}) {
       <div class="tui-joystick-nub"></div>
     </div>
     <div class="tui-actions" id="tui-actions">
-      <button class="tui-btn" type="button" data-action="pounce" aria-label="${CLIMB_LABEL[null]}">${PAW}<span class="tui-badge" aria-hidden="true"></span><span class="tui-label">pounce</span></button>
+      <button class="tui-btn" type="button" data-action="pounce" aria-label="${CLIMB_LABEL['null']}">${PAW}<span class="tui-badge" aria-hidden="true"></span><span class="tui-label">pounce</span></button>
       <button class="tui-btn" type="button" data-action="meow" aria-label="Meow">😺<span class="tui-label">meow</span></button>
       <button class="tui-btn" type="button" data-action="camera" aria-label="Photo">📷<span class="tui-label">photo</span></button>
     </div>
@@ -84,16 +84,16 @@ export function createTouchUI(root, callbacks, opts = {}) {
   `;
   root.appendChild(wrap);
 
-  const paw = wrap.querySelector('.tui-btn[data-action="pounce"]');
-  const pawBadge = paw.querySelector('.tui-badge');
-  let climb = null;
+  const paw = /** @type {HTMLElement} */ (wrap.querySelector('.tui-btn[data-action="pounce"]'));
+  const pawBadge = /** @type {HTMLElement} */ (paw.querySelector('.tui-badge'));
+  let climb = /** @type {'up' | 'down' | null} */ (null);
   function setClimb(kind) {
     const next = kind === 'up' || kind === 'down' ? kind : null;
     if (next === climb) return;
     climb = next;
     paw.dataset.climb = next ?? '';
     pawBadge.textContent = next ? CLIMB_MARK[next] : '';
-    paw.setAttribute('aria-label', CLIMB_LABEL[next]);
+    paw.setAttribute('aria-label', CLIMB_LABEL[next ?? 'null']);
   }
   // The Reef's kick (the pounce slot, held): where the place floats, the big paw button is HELD to rise and let go to sink (setKick). Elsewhere it is
   // the pounce button it always was, and none of this runs.
@@ -108,25 +108,25 @@ export function createTouchUI(root, callbacks, opts = {}) {
   }
   paw.addEventListener('touchstart', (e) => { if (kickMode) { e.preventDefault(); kick(true); } }, { passive: false });
   for (const type of ['touchend', 'touchcancel']) paw.addEventListener(type, (e) => { if (kickMode) { e.preventDefault(); kick(false); } }, { passive: false });
-  const joystick = wrap.querySelector('#tui-joystick');
-  const rest = wrap.querySelector('#tui-joystick-rest');
+  const joystick = /** @type {HTMLElement} */ (wrap.querySelector('#tui-joystick'));
+  const rest = /** @type {HTMLElement} */ (wrap.querySelector('#tui-joystick-rest'));
   // The resting ring shows the way to move before any touch: from the start
   // of each walk until the first finger lands on the move side.
   let visible = false;
   function restOn() { rest.classList.remove('gone'); }
   function restOff() { rest.classList.add('gone'); }
-  const nub = wrap.querySelector('.tui-joystick-nub');
+  const nub = /** @type {HTMLElement} */ (wrap.querySelector('.tui-joystick-nub'));
 
-  let joyTouch = null; // { id, originX, originY, lastX, lastY, startT }
-  let orbitTouch = null; // { id, lastX, lastY, startX, startY, startT, pinched }
+  let joyTouch = /** @type {{ id: number, originX: number, originY: number, lastX: number, lastY: number, startT: number } | null} */ (null); // { id, originX, originY, lastX, lastY, startT }
+  let orbitTouch = /** @type {{ id: number, lastX: number, lastY: number, startX: number, startY: number, startT: number, pinched: boolean } | null} */ (null); // { id, lastX, lastY, startX, startY, startT, pinched }
   // A second finger on the orbit area (or any second finger that arrives
   // right behind a still first one, see PINCH_PAIR_MS) turns the orbit drag
   // into a pinch: { id, x, y }. Once pinched, the orbit finger never orbits
   // or taps again until it lifts, even if the other finger lifts first — no
   // camera swing and no stray photo at the end of a pinch.
-  let pinchTouch = null;
+  let pinchTouch = /** @type {{ id: number, x: number, y: number } | null} */ (null);
   const pinch = createPinchTracker();
-  const spread = () => Math.hypot(pinchTouch.x - orbitTouch.lastX, pinchTouch.y - orbitTouch.lastY);
+  const spread = () => { const p = /** @type {NonNullable<typeof pinchTouch>} */ (pinchTouch); const o = /** @type {NonNullable<typeof orbitTouch>} */ (orbitTouch); return Math.hypot(p.x - o.lastX, p.y - o.lastY); };
 
   function showJoystick(x, y) {
     joystick.classList.remove('hidden');
@@ -137,11 +137,11 @@ export function createTouchUI(root, callbacks, opts = {}) {
   }
 
   function moveJoystick(x, y) {
-    joyTouch.lastX = x;
-    joyTouch.lastY = y;
-    const vec = joystickVector(joyTouch.originX, joyTouch.originY, x, y, MAX_R, DEAD);
-    const dx = x - joyTouch.originX;
-    const dy = y - joyTouch.originY;
+    const jt = /** @type {NonNullable<typeof joyTouch>} */ (joyTouch); jt.lastX = x;
+    jt.lastY = y;
+    const vec = joystickVector(jt.originX, jt.originY, x, y, MAX_R, DEAD);
+    const dx = x - jt.originX;
+    const dy = y - jt.originY;
     const dist = Math.min(Math.hypot(dx, dy), MAX_R);
     const angle = Math.atan2(dy, dx);
     nub.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px)`;
@@ -274,7 +274,7 @@ export function createTouchUI(root, callbacks, opts = {}) {
   for (const btn of wrap.querySelectorAll('.tui-btn')) {
     btn.addEventListener('click', () => onAction(btn.dataset.action));
   }
-  wrap.querySelector('#tui-pause').addEventListener('click', () => onAction('pause'));
+  /** @type {HTMLElement} */ (wrap.querySelector('#tui-pause')).addEventListener('click', () => onAction('pause'));
   for (const btn of wrap.querySelectorAll('.tui-zoom-btn')) {
     btn.addEventListener('click', () => onAction(btn.dataset.action));
   }
@@ -304,13 +304,13 @@ export function createTouchUI(root, callbacks, opts = {}) {
       if (!next) kick(false);
       paw.dataset.kick = next ? '1' : '';
       if (kickLabel) kickLabel.textContent = next ? 'float' : 'pounce';
-      paw.setAttribute('aria-label', next ? 'Float (hold to float up)' : CLIMB_LABEL[climb]);
+      paw.setAttribute('aria-label', next ? 'Float (hold to float up)' : CLIMB_LABEL[climb ?? 'null']);
     },
     setLabels(on) {
       const each = on && typeof on === 'object';
       wrap.classList.toggle('tui-labelled', each ? true : !!on);
       for (const btn of wrap.querySelectorAll('.tui-btn')) {
-        btn.classList.toggle('tui-known', each ? on[btn.dataset.action] === false : false);
+        btn.classList.toggle('tui-known', each ? on[/** @type {string} */ (btn.dataset.action)] === false : false);
       }
     },
     // The resting ring shows again (the guided first walk's step 1, when a

@@ -29,7 +29,7 @@ export const V14 = Object.freeze({
 
 // ---- (a) the festival ---------------------------------------------------------------------------------------------------------------------------------------------
 /** the festival the lodge wears: { kind: 'christmas'|'hanukkah'|'both'|'winter'|'harvest', christmas, hanukkah, night } or null. Same rule as marketfest.js. Pure. */
-export function festivalOf(pick = 'auto', now = undefined, season = null) {
+export function festivalOf(pick = 'auto', now = /** @type {Date | undefined} */ (undefined), season = /** @type {string | null} */ (null)) {
   if (pick === 'off') return null;
   const on = activeHolidays(now);
   let christmas = on.includes('christmas'); let hanukkah = on.includes('hanukkah');

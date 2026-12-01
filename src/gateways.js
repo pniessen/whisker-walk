@@ -171,18 +171,18 @@ export const GATEWAY_ENDS = Object.freeze({
   ]),
 });
 
-export function endsFor(areaId, table = GATEWAY_ENDS) {
+export function endsFor(areaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
   return typeof areaId === 'string' && own(table, areaId) ? table[areaId] : [];
 }
 
-export function endById(id, table = GATEWAY_ENDS) {
+export function endById(id, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
   for (const areaId of Object.keys(table)) {
     for (const e of table[areaId]) if (e.id === id) return { areaId, end: e };
   }
   return null;
 }
 
-export function liveEndsFor(areaId, catalog, table = GATEWAY_ENDS) {
+export function liveEndsFor(areaId, catalog, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
   const areas = catalog && catalog.areas;
   // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`) has no live end until the switch is on
   return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()));
@@ -190,7 +190,7 @@ export function liveEndsFor(areaId, catalog, table = GATEWAY_ENDS) {
 
 export function gatewayNear(areaId, x, z, catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {any} */ ({})) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
-  let best = null;
+  let best = /** @type {ReturnType<typeof liveEndsFor>[number] | null} */ (null);
   let bestD = Infinity;
   for (const e of liveEndsFor(areaId, catalog, table)) {
     const d = Math.hypot(e.x - x, e.z - z);
@@ -199,7 +199,7 @@ export function gatewayNear(areaId, x, z, catalog, { reach = GATE_REACH, table =
   return best;
 }
 
-export function arrivalFor(viaId, table = GATEWAY_ENDS) {
+export function arrivalFor(viaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
   const via = endById(viaId, table);
   if (!via) return null;
   const hit = endById(via.end.twin, table);

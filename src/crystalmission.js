@@ -93,7 +93,7 @@ export function credit(rec, ev) {
 //   'lumi' (say hello), 'stone' (find stone `stone`), 'deliver' (carry it to its crystal), 'heart' (wake the Heart Crystal), 'rest' (nothing more to do).
 // `carrying`: the stone in her mouth (0, 1, 2) or null. Pictures only: a spark and a heart, never text.
 export const ICON = Object.freeze({ lumi: 'heart', stone: 'spark', deliver: 'heart', heart: 'spark', rest: 'heart' });
-export function nextGoal(rec, carrying = null) {
+export function nextGoal(rec, carrying = /** @type {number | null | undefined} */ (null)) {
   const { step } = normalize(rec);
   const want = wantedStone(rec);
   if (step < STEP.met) return { kind: 'lumi', icon: ICON.lumi };

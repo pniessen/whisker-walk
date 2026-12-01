@@ -176,15 +176,15 @@ const REAL_STEP_MAX_S = 1;
 // (game/guidewalk.js): begun, updated with the same real seconds and ended
 // here, so it runs exactly when the hints do (never while the walk is paused)
 // and is told about the walk after session.hints exists.
-export function createTips({ player, progression, settings, hud, getIsTouch, now = () => performance.now(), bubble = null, coach = null }) {
-  let live = null; // { session, engine, facts, accum, lastYaw, turned, lastAt }
-  let coached = null; // { session, lastAt }: a walk the coach is on (the den has no hints, but none of its own either)
+export function createTips({ player, progression, settings, hud, getIsTouch, now = () => performance.now(), bubble = /** @type {{ hint: (text: string | null, pic?: unknown, ring?: string) => void, update: () => void } | null} */ (null), coach = /** @type {{ begin: (s: unknown) => void, update: (s: unknown, dt: number) => void, end: () => void } | null} */ (null) }) {
+  let live = /** @type {{ session: unknown, engine: ReturnType<typeof createHints>, facts: { t: number, walkNo: number, looked: boolean }, accum: number, turned: number, lastYaw: number | null, lastAt: number | null, jobBlocked?: boolean } | null} */ (null); // { session, engine, facts, accum, lastYaw, turned, lastAt }
+  let coached = /** @type {{ session: unknown } | null} */ (null); // { session, lastAt }: a walk the coach is on (the den has no hints, but none of its own either)
   const showLine = (text, pic, ring) => (bubble ? bubble.hint(text, pic, ring) : hud.setHint(text, pic));
 
   const enabled = () => settings?.get?.('showTips') !== false;
 
   // The hint on screen, so a change of input (TV mode: pad words or key words) says it again in the new words.
-  let shown = null;
+  let shown = /** @type {string | null} */ (null);
   const say = (e) => { shown = e; showLine(line(`hint.${e.id}`, { ...e.slots, touch: !!getIsTouch(), glyph: true }), HINT_PICS[e.id], e.ring); };
   onTv(() => { if (shown && live?.engine.showing) say(shown); });
 

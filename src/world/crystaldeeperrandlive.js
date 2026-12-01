@@ -93,12 +93,12 @@ export function createDeepErrand(ctx) {
   let clock = 0;
   let disposed = false;
   let told = false;
-  let target = null;
+  let target = /** @type {{ kind: string, stand?: number, line: string } | null} */ (null);
   let item = 'home'; // the moss pad: home, carried or given (never saved)
   let found = false;
-  let cat = null;
-  let mesh = null;
-  let pieces = null;
+  let cat = /** @type {{ x: number, y?: number, z: number } | null} */ (null);
+  let mesh = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null} */ (null);
+  let pieces = /** @type {{ start: number, count: number, base: ArrayLike<number> }[] | null} */ (null);
   const spot = E.SPOTS[plan.spot];
   const nest = D.NEST;
   const active = () => eligible && !done && !disposed;
@@ -111,11 +111,11 @@ export function createDeepErrand(ctx) {
     const g = errandGeometry(kind, plan);
     pieces = g.bars;
     mesh = new THREE.Mesh(g.geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-    mesh.name = 'crystal:deep:errand';
-    mesh.castShadow = false; mesh.receiveShadow = false; mesh.frustumCulled = false;
-    Object.assign(mesh.userData, { noMerge: true, noCast: true, noContactShadow: true });
-    if (kind === 'moss') mesh.position.set(spot.x, crystalY(spot.x, spot.z), spot.z);
-    mesh.visible = false;
+    /** @type {NonNullable<typeof mesh>} */ (mesh).name = 'crystal:deep:errand';
+    /** @type {NonNullable<typeof mesh>} */ (mesh).castShadow = false; /** @type {NonNullable<typeof mesh>} */ (mesh).receiveShadow = false; /** @type {NonNullable<typeof mesh>} */ (mesh).frustumCulled = false;
+    Object.assign(/** @type {NonNullable<typeof mesh>} */ (mesh).userData, { noMerge: true, noCast: true, noContactShadow: true });
+    if (kind === 'moss') /** @type {NonNullable<typeof mesh>} */ (mesh).position.set(spot.x, crystalY(spot.x, spot.z), spot.z);
+    /** @type {NonNullable<typeof mesh>} */ (mesh).visible = false;
     scene.add(mesh);
     if (kind === 'prisms') steps?.errand?.begin(plan.faces);
   }
@@ -179,12 +179,12 @@ export function createDeepErrand(ctx) {
     },
     // a partner finished the errand of the day (wd-errand): this cat is paid too, once
     credit(ev) { return E.isJobEvent(ev) && complete(true) ? 'errand' : null; },
-    goalFor(prev, errand = null) {
+    goalFor(prev, errand = /** @type {{ eligible?: boolean, done?: boolean } | null} */ (null)) {
       if (!active() || (prev?.g && prev.g.kind !== 'rest') || (errand?.eligible && !errand.done)) return prev;
       const p = goalPoint();
       return { g: { kind: 'forge', icon: 'spark', line: phrase('crystal.deep.errand.guide'), chip: phrase('crystal.deep.errand.guide.chip') }, x: p.x, z: p.z, y: crystalY(p.x, p.z) + 0.5 };
     },
-    update(dt, _t, catPos = null) {
+    update(dt, _t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? Math.min(dt, 0.5) : 0;
       clock += step;
@@ -206,7 +206,7 @@ export function createDeepErrand(ctx) {
         } else if (tune.phase === 'echo') {
           if (tune.again >= 0) { tune.again += step; if (tune.again >= REPLAY_AFTER) startTune(); }
           else if (cat) {
-            const onFloor = !Number.isFinite(cat.y) || cat.y - crystalY(cat.x, cat.z) < 0.4;
+            const onFloor = !Number.isFinite(cat.y) || /** @type {number} */ (cat.y) - crystalY(cat.x, cat.z) < 0.4;
             const b = onFloor ? barAt(cat.x, cat.z) : -1;
             if (b !== tune.last) {
               tune.last = b;

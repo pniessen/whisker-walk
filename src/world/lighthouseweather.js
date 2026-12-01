@@ -91,7 +91,7 @@ export function createLighthouseWeather({ scene, sun = null, fill = null, waterF
   const state = { storm: 0, fog: 0, sunset: 0, stars: 0, flash: 0, clock: 0 };
   const still = !!reducedMotion;
   let disposed = false;
-  let B = null; // the baselines, read on the first update (after the walk has set its look)
+  let B = /** @type {{ sun: THREE.DirectionalLight | null, fill: THREE.HemisphereLight | null, fog: THREE.Fog | null, bgI: number, envI: number, clouds: { material?: { color?: THREE.Color } } | null, base?: { sunI: number, sunC: THREE.Color, fillI: number, fillC: THREE.Color, fogC: THREE.Color, fogN: number, fogF: number, cloud: THREE.Color | null } } | null} */ (null); // the baselines, read on the first update (after the walk has set its look)
   const found = (type) => { let r = null; scene?.traverse?.((o) => { if (!r && o[type]) r = o; }); return r; };
   const col = new THREE.Color();
 
@@ -144,7 +144,7 @@ export function createLighthouseWeather({ scene, sun = null, fill = null, waterF
   for (const p of [rain, dots]) { p.visible = false; p.castShadow = false; p.receiveShadow = false; p.frustumCulled = false; p.userData.noMerge = true; p.userData.noCast = true; p.renderOrder = 8; }
   scene?.add(rain, dots);
   const bios = Array.from({ length: BIO }, () => ({ x: 0, z: 0, born: -9 }));
-  let bioNext = 0; let lastBio = null;
+  let bioNext = 0; let lastBio = /** @type {{ x: number, z: number } | null} */ (null);
   const put = (i, x, y, z, r, g, b) => { dPos[i * 3] = x; dPos[i * 3 + 1] = y; dPos[i * 3 + 2] = z; dCol[i * 3] = r; dCol[i * 3 + 1] = g; dCol[i * 3 + 2] = b; };
   const inSea = (x, z) => [SEA_EAST, SEA_WEST].some((w) => x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ) || waters.some((w) => w && w.kind === 'rect' && /^sea/.test(w.id ?? '') && x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ);
 
@@ -162,7 +162,7 @@ export function createLighthouseWeather({ scene, sun = null, fill = null, waterF
   }
   let lastThunder = -1; let hornAt = 12; let lastBeamA = 0; let turns = 0;
 
-  function update(dt, t, camera, catPos, sound = null, beamA = 0, lit = false) {
+  function update(dt, t, camera, catPos, sound = /** @type {{ caps?: { gk: () => number, k: (id: string) => number, level: (id: string, v: number) => void, glow: (id: string, v: number) => void }, surf?: (k: number) => void, thunder?: () => void, weather?: (storm: number, fog: number) => void, quiet?: (on: boolean) => void, horn?: () => void } | null} */ (null), beamA = 0, lit = false) {
     if (disposed) return;
     B ??= {
       sun: sun ?? found('isDirectionalLight'), fill: fill ?? found('isHemisphereLight'), fog: scene?.fog ?? null,
