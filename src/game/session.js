@@ -284,7 +284,7 @@ export function createSession(fields) {
  * main.js makes one and hands it down; only the walk lifecycle calls set().
  * isCurrent(s) is the stale-callback guard: true only while s is still THE session.
  * onChange(fn) calls fn(next, prev) on every set and returns its unsubscribe.
- * @template [T=object]
+ * @template [T=import('../types/session.js').WalkSession]
  */
 export function createSessionStore() {
   /** @type {T | null} */ let current = null;

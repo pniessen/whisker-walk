@@ -80,6 +80,13 @@
    }
   },
   {
+   "file": "src/game/walkevents.js",
+   "why": "pauseCardFor (game/walk.js) builds the pause card from pauseCardHtml/padHtml; its own holes are scanned there.",
+   "items": {
+    "createWalkEvents::sink=pauseCardFor(session, getIsTouch(), pauseSound())": 2
+   }
+  },
+  {
    "file": "src/journal.js",
    "why": "a number from a computed model object (coordinate, price, points, counter, index); no player text",
    "items": {
@@ -102,7 +109,7 @@
    "why": "pauseCardFor (game/walk.js) builds the pause card from pauseCardHtml/padHtml; its own holes are scanned there.",
    "items": {
     "onLessonChange::sink=pauseCardFor(s, isTouch, pauseSound())": 1,
-    "init::sink=pauseCardFor(session, isTouch, pauseSound())": 3
+    "init::sink=pauseCardFor(session, isTouch, pauseSound())": 1
    }
   },
   {

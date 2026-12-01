@@ -12,7 +12,7 @@ import { teleLoad } from './telehook.js';
 import { moonOn } from './moonflag.js';
 import { reefOn } from './reefflag.js';
 import { crystalOn } from './crystalflag.js';
-import { createProgression, rankFor, CATALOG, SAVE_KEY } from './progression.js';
+import { createProgression, CATALOG, SAVE_KEY } from './progression.js';
 import { RAW_STORAGE, PLAYER_BOOT } from './playerboot.js';
 import { colonyNews, tradeEffect } from './colony.js';
 import { renderNewsHtml } from './ui/colonypanel.js';
@@ -62,7 +62,7 @@ import { parseForcedRung, BARE } from './render/quality.js';
 import { wantsNoAntialias, clampFog } from './render/baregate.js';
 import { readDeviceProfile, DEVICE_EVENT } from './render/deviceprofile.js';
 import { releaseThumbnails } from './thumbnails.js';
-import { createHaptics, hapticForDiscovery } from './haptics.js';
+import { createHaptics } from './haptics.js';
 import { createTips, climbBadge } from './game/tips.js';
 import { createGuideWalk } from './game/guidewalk.js';
 import { createGuideBubble } from './ui/guidebubble.js';
@@ -73,7 +73,7 @@ import { effectiveArea } from './edition.js';
 import { seriesMode, setSeriesMode, seriesAvailable } from './wordset.js';
 import { createFamilyLock, wordSetFor, startAfterFamily } from './serieslock.js';
 import { hasFamilyKey } from './serieskey.js';
-import { createWalkLifecycle, chatHintLine, pauseCardFor, takeStartLines, resumeLabel, cardMode, SKIP_LESSON_ID, PAUSE_SOUND_ID, PAUSE_MUSIC_ID, PAUSE_VIEW_CLASS, pauseSoundOf } from './game/walk.js'; import { createPauseCardA11y } from './ui/pausecard.js'; import { createSessionStore } from './game/session.js';
+import { createWalkLifecycle, pauseCardFor, resumeLabel, cardMode, SKIP_LESSON_ID, PAUSE_SOUND_ID, PAUSE_MUSIC_ID, PAUSE_VIEW_CLASS, pauseSoundOf } from './game/walk.js'; import { createPauseCardA11y } from './ui/pausecard.js'; import { createSessionStore } from './game/session.js'; import { createWalkEvents } from './game/walkevents.js';
 import { applyDenSpot } from './game/denlive.js';
 import { createLazyDenShop } from './ui/denshoplazy.js';
 import { nowSec } from './game/util.js';
@@ -84,15 +84,13 @@ import { hintMax } from './hints.js';
 import { line as tutorialLine } from './tutorialwords.js';
 import { setTextureAnisotropy } from './render/textures.js';
 import { waterClearance, nearestDry } from './world/builder.js';
-import { takeArrivalLine } from './housecats.js';
-import { takeMoveLines } from './fightmoves.js';
 import { createCrossing, swallowsCanvasClick } from './game/crossing.js';
 import { createFindCard, shadowMinPartNow } from './game/findcard.js';
 import { findBusy, handleFindArrival } from './foundwear/play.js';
 import { tickFindNose } from './foundwear/live.js';
 import { readResume, writeResume, clearResume, snapshotWalk, settleAbandoned, pickUpWalk } from './game/walkresume.js';
 import { sheetTopFrom } from './fightcam.js';
-import { diagnostics, note, crumb, listenForErrors } from './diagnostics.js';
+import { diagnostics, note, listenForErrors } from './diagnostics.js';
 import { createFrameGuard, claimAutoReload, stuckNoticeHtml, WALK_ENDED_LINE, RELOAD_BUTTON_ID } from './game/recovery.js';
 
 // Uncaught errors and rejections anywhere in the page go into the small
@@ -549,9 +547,10 @@ function init() {
   let crossing = /** @type {ReturnType<typeof createCrossing> | null} */ (null);
 
   // Co-walk network event handling (src/game/netevents.js). Created here,
-  // above every caller: applyGoalResult below is a hoisted function
-  // declaration, and catVoice/log/hud/audio/samples are already bound, so
-  // nothing in the factory's dependency list is in its temporal dead zone.
+  // above every caller: applyGoalResult is passed as a closure (read when it is
+  // called, after game/walkevents.js has made it), and catVoice/log/hud/audio/
+  // samples are already bound, so nothing in the factory's dependency list is in
+  // its temporal dead zone.
   const {
     petNameFor, completeBoop, completeTag, noteBat, applyRemoteEvent,
   } = createNetEvents({
@@ -566,8 +565,8 @@ function init() {
     onWalkOnHave: (s, ev) => crossing?.onWalkOnHave(s, ev),
   });
 
-  // Photo mode (src/game/photo.js). renderFrame/noteGoal are hoisted
-  // function declarations, so passing them straight through is safe here.
+  // Photo mode (src/game/photo.js). renderFrame/noteGoal are passed as closures,
+  // read when she takes the photo.
   const { snapPhoto } = createPhotoMode({
     renderer, camera, player, album, hud, log, audio,
     renderFrame: () => renderFrame(),
@@ -834,41 +833,13 @@ function init() {
   });
   visitHolding = greeting.holding;
 
-  // Shared goal-completion handler: turns a goals.note()/noteDuoRemote()
-  // result into awards + HUD refresh + fx, regardless of whether the
-  // progress came from our own action (noteGoal) or a partner's synced
-  // duo-goal event (applyRemoteEvent's 'goal-progress') — completion pays
-  // the normal goal award either way, so a duo goal your partner finishes
-  // still pays you too, plus the extra 'duogoal' bonus on a duo completion.
-  function applyGoalResult(s, res) {
-    hud.setGoals(s.goals.bonus ? [...s.goals.goals, s.goals.bonus] : s.goals.goals); // the three, then her role's row (goals.js goalRows)
-    if (res.bonus) { // her role's extra row (game/rolewalk.js): paid like any goal, never part of the jackpot
-      log.award('goal', `goal-${res.bonus.id}`, `goal complete: ${res.bonus.text}`);
-      s.fx?.burst(s.cat.position, 0x8ae08a, 14);
-    }
-    if (res.completed) {
-      log.award('goal', `goal-${res.completed.id}`, `goal complete: ${res.completed.text}`);
-      s.fx?.burst(s.cat.position, 0x8ae08a, 14);
-      if (res.completed.duo) {
-        log.awardOnce('duogoal', res.completed.id, 'a goal completed TOGETHER! 🤝');
-      }
-    }
-    if (res.jackpot) log.award('jackpot', 'jackpot', 'ALL GOALS COMPLETE! 🎯');
-  }
-
-  function noteGoal(type) {
-    if (!session?.goals) return;
-    // captured BEFORE note() mutates it — the duo goal may transition from
-    // not-done to done in this very call, and we still want to broadcast
-    // that final increment to the partner (see the send below).
-    const duo = session.goals.goals.find((g) => g.duo);
-    const duoWasDone = duo?.done ?? true;
-    const res = session.goals.note(type);
-    applyGoalResult(session, res);
-    if (type === 'friend' && duo && !duoWasDone && session.net) {
-      session.net.sendEvent({ v: 1, id: session.playerId, type: 'goal-progress', goalId: duo.id });
-    }
-  }
+  // What the walk does on a discovery, a goal and the pointer lock coming or
+  // going: game/walkevents.js (they read the session through the store).
+  const { applyGoalResult, noteGoal } = createWalkEvents({
+    sessionStore, hud, haptics, audio, progression, log, tips, overlay,
+    getIsTouch: () => isTouch, pauseSound, handleTouchAction: (name) => handleTouchAction(name),
+    getCrossing: () => crossing, getFindCard: () => findCard,
+  });
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -877,35 +848,6 @@ function init() {
     composerRig.resize(window.innerWidth, window.innerHeight);
   });
 
-  bus.on('discovery', ({ type, points }) => {
-    hud.setPoints(progression.state.points);
-    haptics.play(hapticForDiscovery(type));
-    if (type === 'jackpot') {
-      audio.fanfare();
-    } else if (type === 'collectible' || type === 'treasure') {
-      audio.collectArp();
-    } else {
-      audio.chime();
-    }
-    // Critters fold into one floater, as they do into one toast ("You
-    // spotted 4 critters +20" over a "+20 🐾"); the rest stack (fx.js).
-    if (session?.fx && points > 0) {
-      session.fx.popup(session.cat.position, `+${points} 🐾`, type === 'critter'
-        ? { merge: 'critter', value: points, mergeText: (total) => `+${total} 🐾` }
-        : { value: points });
-    }
-    if (session && type !== 'goal' && type !== 'jackpot') session.discoveryCount += 1;
-    noteGoal(type);
-    if (session) {
-      const r = rankFor(progression.state.lifetimePoints).title;
-      if (r !== session.rankTitle) {
-        session.rankTitle = r;
-        hud.setRank(r);
-        hud.toast(`RANK UP — ${r}! 🏆`);
-        haptics.play('success');
-      }
-    }
-  });
   // The haptic moments that are not awards: a pounce landing (avatar.js), a
   // blow in a clan fight, landed or taken (clanfight.js), and the purr of
   // head scratches and naps (interactions.js, avatar.js).
@@ -913,49 +855,6 @@ function init() {
   bus.on('fight:hit', () => haptics.play('hit'));
   bus.on('purr', ({ seconds }) => haptics.purr(seconds));
   bus.on('purr:end', () => haptics.stopPurr());
-  bus.on('player:lockchange', ({ locked }) => {
-    if (!locked) haptics.stopPurr(); // paused: the purr stops with the walk
-    // A walk-on waiting for its place: the "Off to ..." moment stays up over
-    // the paused walk, and a re-lock gives control straight back.
-    if (locked && session?.walkingOn) {
-      handleTouchAction('pause');
-      return;
-    }
-    if (session) crumb(locked ? 'resume' : 'pause');
-    if (session) overlay.classList.toggle('hidden', locked);
-    // The first engage is the walk beginning: from here on the card behind
-    // the walk is the "Paused" one (walk.js pauseCardFor), and a touch walk
-    // that began without its Ready? card gets that card's lines as toasts.
-    if (session && locked && !session.started) {
-      session.started = true;
-      tips.begin(session);
-      overlay.innerHTML = pauseCardFor(session, isTouch, pauseSound());
-      for (const line of takeStartLines(session)) hud.toast(line);
-    }
-    // Paused again: the card is drawn afresh, so its switches and View chips
-    // show what a pinch, the wheel or M changed during the walk. Only the
-    // pause card itself (a crossing card keeps its place).
-    if (session && !locked && session.started && overlay.querySelector('#btn-resume')) {
-      overlay.innerHTML = pauseCardFor(session, isTouch, pauseSound());
-    }
-    crossing?.onLockChange(locked);
-    // Re-locking with the find card up is Later: the card closes, and the
-    // lock itself is the walk going on (as the crossing card).
-    findCard?.onLockChange(locked);
-    if (session && !locked) { session.cameraMode = false; hud.setCamera(false); }
-    // Kittypets: a wanderer's arrival line, kept by walk.js until the walk
-    // starts (the Ready? card covers the toasts). Pointer lock and the touch
-    // engage both land here; the line is given once, then cleared.
-    if (session && locked) {
-      // The chat hint goes first: if a big unlock overfills the toast queue,
-      // the oldest line (this hint) is the one dropped. isTouch is read here,
-      // not at walk start: a hybrid device's engage tap reveals it as touch.
-      if (session.chatHintPending) { session.chatHintPending = false; hud.toast(chatHintLine(isTouch)); }
-      const line = takeArrivalLine(session);
-      if (line) hud.toast(line);
-      for (const moveLine of takeMoveLines(session)) hud.toast(moveLine);
-    }
-  });
   bus.on('villager:wave', ({ id }) => {
     if (session && progression.state.equipped.neck === 'bandana') {
       log.award('perk', `wave-${id}`, 'a friendly wave back');
