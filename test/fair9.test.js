@@ -1,6 +1,6 @@
 // The Fairground's beauty pass 9 (src/fairfest.js): festive evenings through the holiday mechanism, the season's goods, pass 8's cues made visible, one calm display.
 // Every clock here is passed in or forced: the file also runs under TZ=UTC and with the system clock at noon, at 22:00 and on 24 December (the last describe).
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { createEmitter } from '../src/events.js';
@@ -14,6 +14,8 @@ import { createFairAlive, ALIVE } from '../src/fairalive.js';
 import { FEST, festOf, festPalette, showAt, recolorBulbs, createFairFest } from '../src/fairfest.js';
 
 stubCanvasDocument();
+// The real date must not matter: from 1 December the holiday decor adds points. Only Date is faked, so timers still run.
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 7, 10, 20)); });
 afterEach(() => { setHolidayOverride(null); setFairSeason(); vi.useRealTimers(); });
 
 const D = (y, m, d, h = 20) => new Date(y, m - 1, d, h, 0, 0);
