@@ -499,11 +499,11 @@ describe('fights teach moves and leave scars (source pins)', () => {
     expect(clan).toContain('scarsFor: (id) => progression.intruderScars(id)');
   });
 
-  it('walk start keeps the moves granted on load on the session, Clan Edition only; main.js toasts them on the first engage (R18, final review 1)', () => {
+  it('walk start keeps the moves granted on load on the session, Clan Edition only; game/walkevents.js toasts them on the first engage (R18, final review 1)', () => {
     const s = src();
     expect(s).toContain('session.moveLines = progression.takeNewMoves().map(unlockToast);');
     expect(s).not.toMatch(/hud\.toast\(unlockToast\(/);
-    const main = readSource('src/main.js');
+    const main = readSource('src/game/walkevents.js');
     const on = main.indexOf("bus.on('player:lockchange'");
     const handler = main.slice(on, main.indexOf('});', on));
     expect(handler).toContain('if (session && locked) {');

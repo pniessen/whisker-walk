@@ -1274,9 +1274,9 @@ describe('game/walk.js — where a legendary cat may appear', () => {
     expect(line).toContain('wanderArrivalLine(wanderName) : null');
     expect(src).not.toContain('hud.toast(wanderArrivalLine(');
     expect(src.split('wanderArrivalLine(').length - 1).toBe(1);
-    // main.js toasts it once, on the first engage after Ready? (pointer lock
+    // game/walkevents.js (wired from main.js) toasts it once, on the first engage after Ready? (pointer lock
     // or the touch engage both emit player:lockchange with locked: true).
-    const main = readSource('src/main.js');
+    const main = readSource('src/game/walkevents.js');
     const on = main.indexOf("bus.on('player:lockchange'");
     const handler = main.slice(on, main.indexOf('});', on));
     expect(handler).toContain('if (session && locked) {');
