@@ -25,10 +25,10 @@ export function createChatWheel(root, { onPick, getPlayers, isMuted, toggleMute 
     </div>`;
   root.appendChild(wrap);
 
-  const toggle = wrap.querySelector('.chat-toggle');
-  const tray = wrap.querySelector('.chat-tray');
-  const phrases = wrap.querySelector('.chat-phrases');
-  const mutes = wrap.querySelector('.chat-mutes');
+  const toggle = /** @type {HTMLElement} */ (wrap.querySelector('.chat-toggle'));
+  const tray = /** @type {HTMLElement} */ (wrap.querySelector('.chat-tray'));
+  const phrases = /** @type {HTMLElement} */ (wrap.querySelector('.chat-phrases'));
+  const mutes = /** @type {HTMLElement} */ (wrap.querySelector('.chat-mutes'));
 
   for (const p of PHRASES) {
     const b = document.createElement('button');

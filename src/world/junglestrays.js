@@ -53,9 +53,9 @@ export function createJungleStrays(ctx) {
   const rng = mulberry32((ctx.roomSeed === undefined ? STRAY_SEED : (ctx.roomSeed ^ STRAY_SEED) >>> 0));
   const colliders = (ctx.colliders ?? P.jungleColliders()).map((c) => ({ ...c }));
   const byName = new Map(STRAY_CAST.map((c) => [c.name, c.coat]));
-  let cats = null;
+  let cats = /** @type {ReturnType<typeof import('../straycats.js').createStrayCats> | null} */ (null);
   let gone = false;
-  let target = null;
+  let target = /** @type {NonNullable<typeof cats>['strays'][number] | null} */ (null);
   // The walk's stray module is the walk's own chunk: asked for here when the life starts (never a static import, so the place's stage chunk does not pull the cat model into the start-up download).
   const ready = import('../straycats.js').then(({ createStrayCats }) => {
     if (gone) return;
@@ -66,7 +66,7 @@ export function createJungleStrays(ctx) {
     life.strays = cats.strays;
   }).catch(() => { cats = null; }); // the strays are decoration: a place that cannot draw their name tags (a headless check) simply has none
   const life = {
-    strays: [],
+    strays: /** @type {NonNullable<typeof cats>['strays']} */ ([]),
     ready,
     promptAt(catPos) {
       target = null;

@@ -33,12 +33,12 @@ export function createReefSound({ audio, night = false }) {
   const q = night ? NIGHT_QUIET : 1;
   let clock = 0;
   let slot = -1; // the last slot whose blip has been decided
-  let hum = null; // { gain, oscs }
+  let hum = /** @type {{ gain: GainNode, oscs: OscillatorNode[], ac: AudioContext } | null} */ (null); // { gain, oscs }
   let blips = 0;
   let pings = 0; let songs = 0;
   let nextPing = 0; let nextWhale = 0; let nextBurble = 0; // the lattice slot each is waiting on (the moment is pingIn(n) and so on)
-  let burbleAt = null; let pingAt = null; let whaleAt = null;
-  let pending = null; // the moment of the slot's blip, until it is played
+  let burbleAt = /** @type {number | null} */ (null); let pingAt = /** @type {number | null} */ (null); let whaleAt = /** @type {number | null} */ (null);
+  let pending = /** @type {number | null} */ (null); // the moment of the slot's blip, until it is played
   let pendingSlot = -1;
 
   const muted = () => !audio || typeof audio.getContext !== 'function' || !!audio.isMuted?.();

@@ -61,7 +61,7 @@ function room(g, i, w, h) {
 let SEASON_NOW = 'autumn';
 // beauty pass 11: the real holiday in two windows (set by dressFacades from ctx.fest): Hanukkah's menorah burns in the lamp-on-a-shelf room, one more light each night; Christmas hangs a string of small coloured lights
 // in the plant-shelf room; Winter Lights does the same in warm white
-let FEST_NOW = null;
+let FEST_NOW = /** @type {{ hanukkah?: boolean, night?: number, christmas?: boolean, kind?: string } | null} */ (null);
 function festive(g, i, w, h) {
   const f = FEST_NOW;
   if (!f) return;
@@ -72,7 +72,7 @@ function festive(g, i, w, h) {
     disc('rgba(30,48,120,0.62)', w / 2, 62, 30, 38); disc('rgba(255,200,90,0.35)', w / 2, 52, 22, 20); // a deep blue night behind it, so the gold and the flames stand out of the lit window
     rect('#7a5614', 4, 80, w - 8, 6); rect('#e6b23a', 4, 79, w - 8, 3); rect('#e6b23a', w / 2 - 3, 63, 6, 17); disc('#e6b23a', w / 2, 78, 7, 3.4);
     for (let k = 0; k < 9; k++) {
-      const x = 7 + k * ((w - 14) / 8); const sh = k === 4; const lit = sh || (k < 4 ? k : k - 1) < Math.max(1, f.night);
+      const x = 7 + k * ((w - 14) / 8); const sh = k === 4; const lit = sh || (k < 4 ? k : k - 1) < Math.max(1, /** @type {number} */ (f.night));
       const top = sh ? 44 : 58;
       rect('#e6b23a', x - 3, 76, 6, 4); rect('#e8f0ff', x - 2.2, top, 4.4, 77 - top); rect('#9db8f0', x + 0.7, top, 1.5, 77 - top);
       if (lit) { disc('rgba(255,236,140,0.7)', x, top - 6, 9.5, 13.5); disc('#ffd23a', x, top - 5, 4.6, 8); disc('#ff8a10', x, top - 3.4, 2.8, 5); disc('#ffffff', x, top - 2.6, 1.3, 2.4); }
@@ -178,7 +178,7 @@ const WINDOWS = [true, true]; // kinds 0 and 1 are rooms: the rest are black in 
 function sheet(scale, glow) {
   const c = document.createElement('canvas');
   c.width = c.height = Math.round(S * scale);
-  const g = c.getContext('2d');
+  const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
   g.scale(scale, scale);
   g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
   KINDS.forEach((list, kind) => { // kinds 6-9 (clock corners, timber, brick, tiles) are cut-outs: cleared to clear first

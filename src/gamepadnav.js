@@ -103,7 +103,7 @@ export function activate(el) {
 
 // The world map (src/ui/mappan.js) registers its api while it is attached, so
 // the pad can pan and zoom it and recentre it on a place it hops to.
-let map = null;
+let map = /** @type {{ zoom: (dir: number) => void, pan: (dx: number, dy: number) => void } | null} */ (null);
 export function registerMap(api) { map = api || null; }
 
 const placeCentre = (el) => {
@@ -141,9 +141,9 @@ const middle = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 
 /** @param {any} opts */
 export function createNav({ doc, back, onActive, now = () => globalThis.performance?.now?.() ?? Date.now() }) {
-  let cache = null; // { layer, list }
-  let last = null; // centre of the last focused element
-  let mem = null; // { layer, list, el } the pad last focused in
+  let cache = /** @type {{ layer: Element, list: ReturnType<typeof layerControls> } | null} */ (null); // { layer, list }
+  let last = /** @type {{ x: number, y: number } | null} */ (null); // centre of the last focused element
+  let mem = /** @type {{ layer: Element, list: ReturnType<typeof layerControls>, el: Element } | null} */ (null); // { layer, list, el } the pad last focused in
   const MO = doc.defaultView?.MutationObserver ?? globalThis.MutationObserver;
   const root = doc.documentElement ?? doc.body;
   let dirty = true; // the DOM changed since the last settle pass
@@ -203,7 +203,7 @@ export function createNav({ doc, back, onActive, now = () => globalThis.performa
         const back = recover(layer, list);
         if (back) { focusEl(back, layer, list); return true; }
         if (!last || isNewScreen(layer, list)) return entry(layer, list);
-        focusEl(list[nearestTo(last, list.map((e, id) => ({ id, rect: rectOf(e) })))], layer, list);
+        focusEl(list[/** @type {number} */ (/** @type {unknown} */ (nearestTo(last, list.map((e, id) => ({ id, rect: rectOf(e) })))))], layer, list);
         return true;
       }
       const from = rectOf(cur);
@@ -237,7 +237,7 @@ export function createNav({ doc, back, onActive, now = () => globalThis.performa
       const back = recover(layer, list);
       if (back) { focusEl(back, layer, list); return true; }
       if (last && !isNewScreen(layer, list)) {
-        focusEl(list[nearestTo(last, list.map((e, id) => ({ id, rect: rectOf(e) })))], layer, list);
+        focusEl(list[/** @type {number} */ (/** @type {unknown} */ (nearestTo(last, list.map((e, id) => ({ id, rect: rectOf(e) })))))], layer, list);
         return true;
       }
       return entry(layer, list);

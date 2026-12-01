@@ -167,7 +167,7 @@ export function stepRover(s, input, dt, env = {}) {
 // pushed out of what it touches. ONE reused object (the Fairground's rule).
 const spot = { x: 0, z: 0, ok: false };
 const CAT_PAD = 0.5;
-export function dismountSpot(s, env = {}, toward = null) {
+export function dismountSpot(s, env = {}, toward = /** @type {{ x: number, z: number } | null} */ (null)) {
   const colliders = env.colliders ?? [];
   const bounds = env.bounds ?? MOON_BOUNDS;
   const base = toward && Math.hypot(toward.x, toward.z) > 0.2 ? Math.atan2(toward.x, toward.z) : s.yaw + Math.PI / 2; // her stick's way, else the rover's right
@@ -191,10 +191,10 @@ export function dismountSpot(s, env = {}, toward = null) {
 
 // The track's loop with its corners cut: each waypoint's corner is replaced by a quadratic curve that starts and ends `corner` metres
 // short of it (never more than half a leg), sampled about every metre. Built once, a pure function of the plan.
-let loop = null;
+let loop = /** @type {{ pts: { x: number, z: number }[], acc: number[], length: number } | null} */ (null);
 export function tourLoop() {
   if (loop) return loop;
-  const pts = [];
+  const pts = /** @type {{ x: number, z: number }[]} */ ([]);
   const n = TRACK.length;
   const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
   for (let i = 0; i < n; i++) {

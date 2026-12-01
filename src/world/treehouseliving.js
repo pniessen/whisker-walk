@@ -31,7 +31,7 @@ const along = (line, p, off, out) => { // a point p (0..1) along a bridge line, 
   }
   return out;
 };
-const D = P.deckOf;
+const D = (id) => /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf(id));
 const FEED = (() => { const k = D('far'); return { x: k.x + k.w / 2 - 0.5, y: k.y + P.RAIL_H + 0.06, z: k.z - k.d / 2 + 0.05 }; })();
 const WOOD = { x: -0.7, y: 3.4, z: P.OAK.z + P.OAK.r + 0.1 }; // the woodpecker's trunk
 
@@ -96,7 +96,7 @@ export function createLiving(ctx, env) {
 
   // ---- sound ----
   const aud = () => { if (!audio || typeof audio.getContext !== 'function' || audio.isMuted?.()) return null; const c = audio.getContext(); return c && c.createBuffer && c.createBufferSource && c.createBiquadFilter && c.createOscillator ? c : null; };
-  let bed = null; let lastBed = -9; let tapAt = -1; let chirpAt = 12; let dayBirdAt = 9; let farBellAt = 30;
+  let bed = /** @type {ReturnType<typeof makeBed> | null} */ (null); let lastBed = -9; let tapAt = -1; let chirpAt = 12; let dayBirdAt = 9; let farBellAt = 30;
   function makeBed(ac) {
     const buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = buf.getChannelData(0); let s = 20261129;
     for (let i = 0; i < d.length; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; d[i] = s / 2147483648 - 1; }

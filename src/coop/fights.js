@@ -44,9 +44,9 @@ export function padForPill(pad, mine) {
  */
 export function createFights({ ctx }) {
   const state = { fighter: 0, showing: null };
-  let cf = null, orig = null, stage = null, quiet = 0, ownCan = null;
-  let getKey = () => null, getDrawn = () => null, isOn = () => false;
-  let origScar = null, wrapScar = null;
+  let cf = /** @type {{ update: (dt: number, sess: unknown) => unknown, uiShowing?: string, key: (k: string) => void } | null} */ (null), orig = /** @type {((dt: number, sess: unknown) => unknown) | null} */ (null), stage = null, quiet = 0, ownCan = null;
+  let getKey = /** @type {() => string | null} */ (() => null), getDrawn = /** @type {() => { position: { x: number, z: number }, rotation: { y: number } } | null} */ (() => null), isOn = () => false;
+  let origScar = /** @type {((key: string, site: string) => unknown) | null} */ (null), wrapScar = /** @type {((key: string, site: string) => unknown) | null} */ (null);
 
   function installScar() {
     const p = ctx.progression;
@@ -55,8 +55,8 @@ export function createFights({ ctx }) {
     // The fight record (game/fightrecord.js) files a lost fight's scar under cat one's key; for cat two's fight it is cat two's.
     wrapScar = (key, site) => {
       const k = state.fighter === 1 ? getKey() : null;
-      if (!k) return origScar.call(p, key, site);
-      const ok = origScar.call(p, k, site);
+      if (!k) return /** @type {NonNullable<typeof origScar>} */ (origScar).call(p, key, site);
+      const ok = /** @type {NonNullable<typeof origScar>} */ (origScar).call(p, k, site);
       const g = getDrawn();
       if (ok && g) { try { setCatScars(g, p.catScars(k)); } catch { /* the picture is a nicety */ } }
       return ok;
@@ -89,7 +89,7 @@ export function createFights({ ctx }) {
       stage = Object.create(s, { cat: { get: () => getDrawn() } });
       quiet = 0; state.fighter = 0; ownCan = null;
       f.update = function update(dt, sess) {
-        if (sess !== s || !isOn() || !getDrawn()) { state.fighter = 0; return orig.call(f, dt, sess); }
+        if (sess !== s || !isOn() || !getDrawn()) { state.fighter = 0; return /** @type {NonNullable<typeof orig>} */ (orig).call(f, dt, sess); }
         const busy = f.uiShowing !== null || (f.engagedVisit ?? null) !== null;
         let oneCan = false, twoCan = false;
         if (!busy) {
@@ -99,7 +99,7 @@ export function createFights({ ctx }) {
         }
         state.fighter = pickFighter(state.fighter, { busy, oneCan, twoCan, quiet });
         state.showing = f.uiShowing;
-        const r = orig.call(f, dt, state.fighter === 1 ? stage : sess);
+        const r = /** @type {NonNullable<typeof orig>} */ (orig).call(f, dt, state.fighter === 1 ? stage : sess);
         const g = state.fighter === 1 && f.uiShowing === 'fight' ? getDrawn() : null;
         if (g) { spot.x = g.position.x; spot.z = g.position.z; spot.yaw = g.rotation.y; } // where the fight put cat two: the remote draw would lerp it away before coop.late
         state.showing = f.uiShowing;

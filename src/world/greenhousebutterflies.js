@@ -157,7 +157,7 @@ export function createButterflies(/** @type {{ reducedMotion?: boolean, lite?: b
     },
     // her meow: every resting butterfly and the pollinators lift and flap faster for about two seconds (not in reduced motion)
     lift() { if (!disposed && !reducedMotion) lifted = 1; },
-    update(dt, t, catPos = null) {
+    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;

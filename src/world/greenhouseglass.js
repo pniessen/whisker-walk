@@ -60,7 +60,7 @@ function beam(ax, ay, az, bx, by, bz, w, h, hex, caps = true) {
   const len = _p.distanceTo(_q);
   const g = new THREE.BoxGeometry(w, h, len);
   // beauty pass 2: a rib's two ends are never seen (each sits against the next rib segment, the plinth or the ridge): no end faces
-  if (!caps) g.setIndex(Array.from(g.index.array).slice(0, 24));
+  if (!caps) g.setIndex(Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array).slice(0, 24));
   const dir = _q.clone().sub(_p).normalize();
   const upv = Math.abs(dir.y) > 0.99 ? new THREE.Vector3(1, 0, 0) : _up;
   _m.lookAt(_p, _q, upv);
@@ -407,7 +407,7 @@ export function mergedFloors(list, name = 'roomFloors') {
     const p = g.attributes.position.array, c = g.attributes.color.array, base = pos.length / 3, cx = (h.x0 + h.x1) / 2, cz = (h.z0 + h.z1) / 2;
     for (let i = 0; i < p.length; i += 3) pos.push(p[i] + cx, p[i + 1] + 0.03, p[i + 2] + cz);
     for (let i = 0; i < c.length; i++) col.push(c[i]);
-    for (const k of g.index.array) idx.push(k + base);
+    for (const k of /** @type {THREE.BufferAttribute} */ (g.index).array) idx.push(k + base);
     g.dispose();
   }
   const g = new THREE.BufferGeometry();
@@ -424,7 +424,7 @@ export function mergedFloors(list, name = 'roomFloors') {
 export function dappleQuad(h, /** @type {{ size?: number, name?: string }} */ { size = 64, name = 'glassDapple' } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = size; canvas.height = size;
-  const ctx = canvas.getContext('2d');
+  const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
   ctx.clearRect(0, 0, size, size);
   // a diamond lattice of soft light squares: the roof's ribs and purlins, thrown on the floor
   ctx.fillStyle = 'rgba(255, 238, 190, 0.34)';

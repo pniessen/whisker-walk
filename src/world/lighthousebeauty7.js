@@ -105,7 +105,7 @@ export function createLighthouseVistas({ scene, ground = null, reducedMotion = f
   const nH = R[0]; const nG = R[1]; const n = { trail: R[2] }; const nS = n.trail + R[3];
   const haze = pts(8, true, 'lighthouse:vistas-haze', nH, scene); const glow = pts(90 * dpr, false, 'lighthouse:vistas-glow', nG, scene); const spark = pts(15 * dpr, false, 'lighthouse:vistas-spark', nS, scene);
   const vs = { v: -1, w: 0 }; const tg = { v: -1, w: 0 }; const gold = newGolden(); const o = { x: 0, y: 0, z: 0, g: 0 }; const cat = { x: 0, y: 0, z: 0 };
-  let last = null; let disposed = false; let sand = null; let sand0 = null;
+  let last = /** @type {{ x: number, z: number } | null} */ (null); let disposed = false; let sand = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | false | null} */ (null); let sand0 = /** @type {THREE.Color | null} */ (null);
   const rgbOf = (kind, i, k) => (kind === 'haze' ? BAND[i % 3].rgb : kind === 'glow' ? [1, 0.8, 0.5] : i < n.trail ? [1, 0.85, 0.45] : [1, 0.9, 0.62]).map((v) => v * k);
   function fill(group, kind, t, c, gy, k) {
     for (let i = 0; i < group.n; i++) {
@@ -115,7 +115,7 @@ export function createLighthouseVistas({ scene, ground = null, reducedMotion = f
     }
     group.geo.attributes.position.needsUpdate = true; group.geo.attributes.color.needsUpdate = true;
   }
-  function update(dt, t, catPos, wx = null, sound = null) {
+  function update(dt, t, catPos, wx = /** @type {{ state?: { storm: number, fog: number, stars: number }, rig?: { fog: unknown, sun: unknown, fill: unknown } } | null} */ (null), sound = /** @type {{ chime?: () => void, caps?: { k: (n: string) => number, gk: () => number, level: (n: string, v: number) => void, glow: (n: string, v: number) => void } } | null} */ (null)) {
     if (disposed) return;
     const st = wx?.state ?? { storm: 0, fog: 0, stars: 0 };
     const q = Math.min(1, Math.max(st.storm, st.fog * 0.7, st.stars * 0.5));
@@ -138,14 +138,14 @@ export function createLighthouseVistas({ scene, ground = null, reducedMotion = f
       if (spark.p.visible) fill(spark, 'spark', tt, cat, gy, gg);
     }
     // the foreground: the sand a little warmer and deeper while she is in a vista (the frame's edge dims)
-    if (sand === null) { scene?.traverse?.((m) => { if (!sand && m.userData?.duskLawnTint && m.material?.color) sand = m; }); sand = sand || false; if (sand) sand0 = sand.material.color.clone(); }
-    if (sand) { const w = vs.v < 0 ? 0 : vs.w * (1 - q); sand.material.color.setRGB(sand0.r * (1 - 0.1 * w), sand0.g * (1 - 0.17 * w), sand0.b * (1 - 0.27 * w)); }
+    if (/** @type {typeof sand} */ (sand) === null) { scene?.traverse?.((m) => { if (!sand && m.userData?.duskLawnTint && /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>} */ (m).material?.color) sand = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>} */ (m); }); sand = sand || false; if (sand) sand0 = sand.material.color.clone(); }
+    if (sand) { const w = vs.v < 0 ? 0 : vs.w * (1 - q); sand.material.color.setRGB(/** @type {THREE.Color} */ (sand0).r * (1 - 0.1 * w), /** @type {THREE.Color} */ (sand0).g * (1 - 0.17 * w), /** @type {THREE.Color} */ (sand0).b * (1 - 0.27 * w)); }
   }
   function dispose() {
     if (disposed) return;
     disposed = true;
     for (const g of [haze, glow, spark]) { scene?.remove(g.p); g.geo.dispose(); g.p.material.map?.dispose(); g.p.material.dispose(); }
-    if (sand) sand.material.color.copy(sand0);
+    if (sand) sand.material.color.copy(/** @type {THREE.Color} */ (sand0));
   }
   return { update, dispose, state: vs, gold, haze: haze.p, glow: glow.p, spark: spark.p };
 }

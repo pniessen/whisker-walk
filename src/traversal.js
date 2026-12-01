@@ -316,7 +316,7 @@ export function moveAbilities(state) {
 // along that end's own segment.
 // A crossing may reach further than MOUNT_R (its `reach`, extra metres, for an end in the
 // middle of a round roof, where a wandering stick meets the rim well off the end).
-export function crossingToMount(trav, x, z, groundY, dirX, dirZ, out, skipCrossing = null, skipEnd = -1) {
+export function crossingToMount(trav, x, z, groundY, dirX, dirZ, out, skipCrossing = /** @type {unknown} */ (null), skipEnd = -1) {
   const dl = Math.hypot(dirX, dirZ);
   if (dl < 0.2) return null;
   let best = Infinity;

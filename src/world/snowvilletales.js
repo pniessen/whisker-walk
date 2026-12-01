@@ -111,7 +111,7 @@ export function wishChime(audio, k = 0, gain = 1) { // the shooting star's chime
 }
 /** The two steady beds (the hearth's hush and the wind in the pines): looped noise through a filter and a gain, whose levels follow where she stands, eased slowly (never a switch) and held under capBeds. */
 function createBeds(audio) {
-  const st = { hearth: null, pines: null, asks: [0, 0], made: false, level: [0, 0] };
+  const st = { hearth: /** @type {{ src: AudioBufferSourceNode, f: BiquadFilterNode, g: GainNode } | null} */ (null), pines: /** @type {{ src: AudioBufferSourceNode, f: BiquadFilterNode, g: GainNode } | null} */ (null), asks: [0, 0], made: false, level: [0, 0] };
   const make = (ac, type, freq, q) => { const src = ac.createBufferSource(); const f = ac.createBiquadFilter(); const g = ac.createGain(); src.buffer = noiseBuffer(ac); src.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0.0001; src.connect(f); f.connect(g); g.connect(outOf(audio, ac)); src.start(); return { src, f, g }; };
   return {
     state: st,
@@ -136,7 +136,7 @@ const FR = frame(TALES.fort.x, TALES.fort.z, TALES.fort.toX, TALES.fort.toZ);
 const BOARD_LOCAL = Object.freeze({ x: 1.19, y: 1.12, z: 0.1 }); // the mitten hangs from the board's right edge (the board stands at P.BOARD; its frame: x across, y up, z out)
 const mittenAt = () => { const B = P.BOARD; const co = Math.cos(B.yaw); const si = Math.sin(B.yaw); const L = BOARD_LOCAL; return { x: B.x + L.x * co + L.z * si, z: B.z - L.x * si + L.z * co, y: P.snowY(B.x, B.z) + L.y }; };
 export const MITTEN_AT = mittenAt();
-const feederCot = () => P.COTTAGES.find((c) => c.id === TALES.feeder.cottage);
+const feederCot = () => /** @type {(typeof P.COTTAGES)[number]} */ (P.COTTAGES.find((c) => c.id === TALES.feeder.cottage));
 const cotWorld = (c, lx, ly, lz) => { const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); return { x: c.x + lx * co + lz * s, y: P.snowY(c.x, c.z) - 0.08 + ly, z: c.z - lx * s + lz * co }; };
 /** The fox's tracks: the prints in order (from the lane's west edge to the burrow), and the burrow's place and facing. Pure data. */
 export function foxTrack(step = TALES.fox.stride) {
@@ -167,7 +167,7 @@ export function createTales({ put, audio = null, rung = 'high', motion = true, n
   const feedY = cot.h - 0.62; const feedX = cot.w / 2 - 0.35; const feedZ = cot.d / 2 + 0.5; const eaveY = cot.h + 0.34; const eaveZ = cot.d / 2 + 0.42; // (the birds sit on top of the roof's snow lip, in front of the white roof, never hidden under the overhang)
   const birdSpot = (q) => cotWorld(cot, feedX - 0.3 - 0.56 * (q - 1), eaveY, eaveZ);
 
-  function step({ t, cat, h, eve, night, fwd = null, busy = false, kind = null, gust = 0, skaters = null, skOn = 0 }) {
+  function step({ t, cat, h, eve, night, fwd = /** @type {{ x: number, z: number } | null} */ (null), busy = false, kind = null, gust = 0, skaters = /** @type {{ x: number, z: number }[] | null} */ (null), skOn = 0 }) {
     const T = motion ? t : 0; const cx = cat?.x ?? 0; const cz = cat?.z ?? 0; const day = 1 - night; const tone = 1 - 0.28 * night; const w = bedWeights(cx, cz, st.w);
     // ---- the fort: a visit (she walks up to it) adds the next detail to the flag and its yard, up to the fourth
     const dF = Math.hypot(cx - fort.x, cz - fort.z);

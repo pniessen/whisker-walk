@@ -306,7 +306,7 @@ const drops = [];
 
 // A climb from `low` up to `high`, and the drop that mirrors it; each with
 // the real thing that shows its spot (its `prop`, above), if there is one.
-function upDown(id, low, high, climbMark, dropMark, upProp = null, downProp = upProp) {
+function upDown(id, low, high, climbMark, dropMark, upProp = /** @type {string | null} */ (null), downProp = upProp) {
   climbs.push({ id: `${id}-up`, from: low, to: high, mark: climbMark, ...(upProp && { prop: upProp }) });
   if (dropMark) drops.push({ id: `${id}-down`, from: high, to: low, mark: dropMark, ...(downProp && { prop: downProp }) });
 }
@@ -440,7 +440,7 @@ export const ROOFS_PLACES = Object.freeze(Object.fromEntries([
 // pitched roof's slates (not over a flat roof in it), and the vane's tip.
 // (The tower's stages are ground, so their roofs are the ground's.)
 
-let skylineGround = null;
+let skylineGround = /** @type {ReturnType<typeof createGround> | null} */ (null);
 export function skylineY(x, z) {
   if (!skylineGround) skylineGround = createGround(ROOFS_GROUND);
   if (Math.hypot(x - VANE.x, z - VANE.z) <= VANE_R) return VANE_TIP;

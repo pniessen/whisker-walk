@@ -97,7 +97,7 @@ export function formatMemoryLine(r) {
   return `after last walk: ${r.geometries} geometries, ${r.textures} textures, ${r.programs} programs`;
 }
 
-export function createPerfHud({ renderer, settings, coarse, adapter, diagnostics = null, build = '' }) {
+export function createPerfHud({ renderer, settings, coarse, adapter, diagnostics = /** @type {{ version: number, memory: () => unknown[], entries: () => unknown[], total: number, earlier?: () => unknown[] } | null} */ (null), build = '' }) {
   const stats = createFrameStats();
   const counter = createRenderCounter(renderer);
   // One snapshot object, refilled on each refresh, so formatPerfLines gets a
@@ -113,14 +113,14 @@ export function createPerfHud({ renderer, settings, coarse, adapter, diagnostics
     frame: counter.frame,
   };
 
-  let el = null;
+  let el = /** @type {HTMLElement} */ (/** @type {unknown} */ (null));
   let enabled = false;
   let startedAt = 0;
   let lastRefresh = 0;
   // The diagnostics line (and the memory line under it): drawn again only
   // when the record or the open state changed (diagnostics.version), and only
   // on the 500 ms refresh.
-  let diagEl = null;
+  let diagEl = /** @type {HTMLElement | null} */ (null);
   let diagDrawn = -1;
   let diagOpen = false;
 

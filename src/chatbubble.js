@@ -14,7 +14,7 @@ export function makeBubbleSprite(text) {
   const canvas = document.createElement('canvas');
   canvas.width = 320;
   canvas.height = 96;
-  const ctx = canvas.getContext('2d');
+  const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
   ctx.font = 'bold 40px Avenir, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

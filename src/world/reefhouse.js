@@ -135,7 +135,7 @@ export function createHousewarming(ctx) {
   let clock = 0;
   let disposed = false;
   const litNow = () => marlo.lit; // lantern corals touched on this walk (Marlo keeps the count: his goal ring points at the next one)
-  let par = null; // { t0, paid }
+  let par = /** @type {{ t0: number, paid: boolean, rate: number } | null} */ (null); // { t0, paid }
   let flash = 0; // the pay moment's brightening
   let nudgeAt = -100; // when a coral touched out of order last flickered
   let nudged = -1; // which coral flickered
@@ -246,7 +246,7 @@ export function createHousewarming(ctx) {
   }
 
   function placeParade(k) {
-    const p = paradeAt(k);
+    const p = /** @type {Omit<ReturnType<typeof paradeAt>, 'manta' | 'turtle'> & { manta: NonNullable<ReturnType<typeof paradeAt>['manta']>, turtle: NonNullable<ReturnType<typeof paradeAt>['turtle']> }} */ (paradeAt(k));
     const on = p.active;
     manta.visible = on && p.manta.show > 0.02;
     turtle.visible = on && p.turtle.show > 0.02;

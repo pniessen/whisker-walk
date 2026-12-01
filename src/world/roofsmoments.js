@@ -190,8 +190,8 @@ function orbit() {
 //     camera level (no roll); the lens is never touched.
 function viewBlend() {
   let on = false;
-  let dYaw = null;
-  let dFace = null;
+  let dYaw = /** @type {number | null} */ (null);
+  let dFace = /** @type {number | null} */ (null);
   let yawC = 0;
   let faceC = 0;
   const short = (d, prev) => {
@@ -218,8 +218,8 @@ function viewBlend() {
       dYaw = short(wrapAngle(t.yaw - a.yaw), dYaw);
       dFace = short(wrapAngle(t.face - a.face), dFace);
       const most = TOWER_BLEND.turn * dt;
-      const goYaw = wrapAngle(a.yaw + dYaw * w - yawC);
-      const goFace = wrapAngle(a.face + dFace * w - faceC);
+      const goYaw = wrapAngle(a.yaw + /** @type {number} */ (dYaw) * w - yawC);
+      const goFace = wrapAngle(a.face + /** @type {number} */ (dFace) * w - faceC);
       yawC += clampAbs(goYaw, Math.abs(turnYaw) + most);
       faceC += clampAbs(goFace, Math.abs(turnFace) + most);
       if (w === 0 && Math.abs(goYaw) <= Math.abs(turnYaw) + most && Math.abs(goFace) <= Math.abs(turnFace) + most) {
@@ -247,7 +247,7 @@ export const MOON_VIEW = Object.freeze({ fadeIn: 0.8, hold: 6, fadeOut: 0.8 });
 // hopped down, or null while she is still on it. In over fadeIn, held until
 // `hold` seconds after she got up, then out over fadeOut; from the moment she
 // hops down, whatever is showing goes over fadeOut. 0..1. Pure.
-export function moonOpacity(onFor, offFor = null) {
+export function moonOpacity(onFor, offFor = /** @type {number | null} */ (null)) {
   const t = Math.max(0, onFor ?? 0);
   const up = t < MOON_VIEW.fadeIn ? t / MOON_VIEW.fadeIn : t < MOON_VIEW.hold ? 1 : Math.max(0, 1 - (t - MOON_VIEW.hold) / MOON_VIEW.fadeOut);
   if (offFor === null || offFor === undefined) return up;
@@ -291,8 +291,8 @@ export function createMoonOverlay(doc, /** @type {{ reducedMotion?: boolean }} *
   if (canvas?.parentNode) canvas.parentNode.insertBefore(el, canvas.nextSibling ?? null);
   else doc.body?.appendChild(el);
 
-  let onFor = null; // null: not showing
-  let offFor = null;
+  let onFor = /** @type {number | null} */ (null); // null: not showing
+  let offFor = /** @type {number | null} */ (null);
   function draw() {
     const a = onFor === null ? 0 : moonOpacity(onFor, offFor);
     el.style.opacity = String(a);
@@ -457,12 +457,12 @@ export function createRoofsMoments(area, opts = {}) {
   const turner = typeof opts.viewYaw?.get === 'function' && typeof opts.viewYaw?.set === 'function' ? opts.viewYaw : null;
   const anchors = area?.anchors?.discoveries ?? null;
   const found = new Set(); // this walk's
-  const spot = { x: 0, y: 0, z: 0, perched: null, still: 0 };
+  const spot = { x: 0, y: 0, z: 0, perched: /** @type {unknown} */ (null), still: 0 };
   const rest = { x: 0, y: 0, z: 0, set: false };
 
   const pot = area?.potTops?.[SMOKE_POTS[0]] ?? null;
   const ring = opts.ring ?? (scene?.add && pot ? createSmokeRing(scene, pot, { reducedMotion }) : null);
-  let ringClock = null; // seconds since the last puff; null while she is not sat by the stack
+  let ringClock = /** @type {number | null} */ (null); // seconds since the last puff; null while she is not sat by the stack
 
   const moon = createMoonOverlay(doc, { reducedMotion });
   let onCrate = false;
@@ -477,10 +477,10 @@ export function createRoofsMoments(area, opts = {}) {
   const target = orbit();
   const blend = viewBlend();
   const last = { yaw: 0, face: 0, set: false }; // the follow camera's yaws last frame
-  let ownYaw = null; // her view heading as the moments left it last frame (with a turner)
+  let ownYaw = /** @type {number | null} */ (null); // her view heading as the moments left it last frame (with a turner)
   let calmFor = /** @type {number} */ (TOWER_TURN.hold); // seconds since she last turned the camera while settled
   const vane = area?.vane?.material ? area.vane : null;
-  let vaneAt = 1;
+  let vaneAt = /** @type {number | null} */ (1);
   function fadeVane(a) {
     if (!vane || a === vaneAt) return;
     vaneAt = a;
@@ -559,7 +559,7 @@ export function createRoofsMoments(area, opts = {}) {
     // moved from where the moments left it; else the follow camera's turn
     const yawNow = turner ? turner.get() : null;
     const known = Number.isFinite(yawNow) && ownYaw !== null;
-    const hers = known ? wrapAngle(yawNow - ownYaw) : turnFace;
+    const hers = known ? wrapAngle(yawNow - /** @type {number} */ (ownYaw)) : turnFace;
     const steady = Math.abs(hers) <= TOWER_BLEND.steady * dt + 1e-9;
     // with a turner, even a slow drag of hers counts as hers (TOWER_TURN.mine)
     const turning = known ? Math.abs(hers) > TOWER_TURN.mine * dt + 1e-9 : !steady;
@@ -580,7 +580,7 @@ export function createRoofsMoments(area, opts = {}) {
       }
     } else ownYaw = null;
     // with a turner, in only once her heading is lined up with the view's
-    const lined = !turner || !Number.isFinite(yawNow) || Math.abs(wrapAngle(target.yaw - ownYaw)) <= TOWER_TURN.lined;
+    const lined = !turner || !Number.isFinite(yawNow) || Math.abs(wrapAngle(target.yaw - /** @type {number} */ (ownYaw))) <= TOWER_TURN.lined;
     const want = calm && lined ? 1 : 0;
     let dw = (want - viewW) * Math.min(1, dt * TOWER_VIEW.rate);
     // the blend never turns faster than TOWER_BLEND.turn, however far apart the two are
@@ -597,7 +597,7 @@ export function createRoofsMoments(area, opts = {}) {
 
   return {
     get viewWeight() { return viewW; },
-    update(dt, catPos = null, camera = null, session = null) {
+    update(dt, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {{ perched?: unknown } | null} */ (null)) {
       ring?.update(dt);
       moon?.update(dt);
       if (!catPos) return;

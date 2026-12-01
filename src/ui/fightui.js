@@ -118,10 +118,10 @@ export function answerChallenge(clanFight, name) {
 }
 
 export function createFightUi(root, { onFight = () => {}, onBackOff = () => {}, onMove = () => {} } = /** @type {any} */ ({})) {
-  let ask = null;
-  let sheet = null;
-  let lastSheetHtml = null;
-  let showing = null;
+  let ask = /** @type {HTMLElement | null} */ (null);
+  let sheet = /** @type {HTMLElement | null} */ (null);
+  let lastSheetHtml = /** @type {string | null} */ (null);
+  let showing = /** @type {string | null} */ (null);
   let shownSpecials = [];   // [{ id, used }] on the sheet now: the only specials a tap or key can play
 
   const onClick = (e) => {

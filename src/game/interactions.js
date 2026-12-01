@@ -575,7 +575,7 @@ export function createInteractions({
   function openScenicNear(s, catP) {
     const taken = new Set(s.gifts.list.map((g) => g.spot));
     const g = s.ground ?? FLAT_GROUND; // R10: only a spot on her own level
-    let best = null;
+    let best = /** @type {{ id: string, x: number, z: number, label?: string } | null} */ (null);
     let bestD = GIFT_LEAVE_RANGE;
     for (const sc of s.areaData.scenics ?? []) {
       if (taken.has(sc.id)) continue;
@@ -720,7 +720,7 @@ export function createInteractions({
   function borderDecalToScent(s, catP) {
     const decals = s.rival.borderMarks.list;
     const drawn = s.playerMarks.list;
-    let best = null;
+    let best = /** @type {{ index: number, ring: unknown, x: number, z: number } | null} */ (null);
     let bestD = BORDER_MARK_REACH;
     const g = s.ground ?? FLAT_GROUND; // R10: only a mark on her own level
     for (let i = 0; i < decals.length; i++) {
@@ -1139,7 +1139,7 @@ export function createInteractions({
       // the little one unreachable. Nearest-wins lets the player choose by
       // where they stand. Ties go to petting (the shipped behaviour).
       const colony = progression.state?.colony;
-      let little = null;
+      let little = /** @type {{ name: string, fed?: boolean, group: THREE.Object3D } | null} */ (null);
       if (colony && progression.feedColonyCat && s.denCats.littles?.length) {
         const members = progression.colonyMembers?.() ?? 1;
         const now = Date.now();

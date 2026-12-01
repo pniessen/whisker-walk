@@ -15,6 +15,7 @@ import { ROUTE_STAIR, ROUTE_UP, ROUTE_DOWN, ROUTE_LEAD, MOCHI_REST, DELIVER, DOG
 const ROUTES = { stair: ROUTE_STAIR, up: ROUTE_UP, down: ROUTE_DOWN };
 const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
 const groundAt = (ctx, x, z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
+/** @typedef {{ group: import('three').Object3D, walkTo: (p: { x: number, z: number }, speed?: number) => void, faceTo?: (p: unknown) => void, sit?: () => void, call?: () => void, update: (dt: number) => void, dispose?: () => void }} Mover */
 
 // ---- Mochi ----------------------------------------------------------------------------------------------------------------
 // A kitten's proportions on a small calico (kitten.js KITTEN_LOOK): a bigger head, a shorter tail.
@@ -28,7 +29,7 @@ function standIn(actorCtx, opts) {
 // She runs a little to the cat's left of her path (so the camera behind the cat sees her, not the cat's back), hops as she runs, and at each turn stops a moment and looks back.
 function makeMochi(actorCtx, opts, k) {
   const holder = new THREE.Group(); // her group until she is found: nothing reads it before then
-  let inner = null, disposed = false, route = null, leg = 0, paused = false, hold = 0, t = 0, bob = 0;
+  let inner = /** @type {Mover | null} */ (null), disposed = false, route = /** @type {ReadonlyArray<{ x: number, z: number }> | null} */ (null), leg = 0, paused = false, hold = 0, t = 0, bob = 0;
   const queue = [];
   const resolve = () => {
     if (inner || disposed) return inner;
@@ -41,7 +42,7 @@ function makeMochi(actorCtx, opts, k) {
   };
   const later = (fn) => { const t0 = resolve(); if (t0) fn(t0); else queue.push(fn); };
   const catAt = () => k?.session?.cat?.position ?? null;
-  const go = () => { inner.walkTo(routeTarget(route, leg), ROUTE_LEAD.speed); };
+  const go = () => { /** @type {Mover} */ (inner).walkTo(routeTarget(route, leg), ROUTE_LEAD.speed); };
   const actor = {
     get group() { return inner?.group ?? holder; },
     voice: 'mew',
@@ -59,20 +60,20 @@ function makeMochi(actorCtx, opts, k) {
     },
     update(dt) {
       if (disposed || !resolve()) return;
-      const g = inner.group.position;
+      const g = /** @type {Mover} */ (inner).group.position;
       g.y -= bob; // (last frame's hop comes off before she is placed)
       const px = g.x, pz = g.z;
       if (route) {
         const c = catAt(), d = c ? Math.hypot(c.x - g.x, c.z - g.z) : 0;
         if (hold > 0) { hold -= dt; if (hold <= 0) go(); }
-        else if (!paused && d > ROUTE_LEAD.far) { paused = true; inner.walkTo({ x: g.x, z: g.z }, 1); inner.faceTo?.(c); } // she waits and looks back
+        else if (!paused && d > ROUTE_LEAD.far) { paused = true; /** @type {Mover} */ (inner).walkTo({ x: g.x, z: g.z }, 1); /** @type {Mover} */ (inner).faceTo?.(c); } // she waits and looks back
         else if (paused && d < ROUTE_LEAD.near) { paused = false; go(); }
         const to = routeTarget(route, leg);
         if (!paused && hold <= 0 && Math.hypot(to.x - g.x, to.z - g.z) < 0.08) {
-          if (leg + 1 < route.length) { leg += 1; hold = ROUTE_LEAD.look; if (c) inner.faceTo?.(c); } else { route = null; if (c) inner.faceTo?.(c); } // a turn: she stops and looks back
+          if (leg + 1 < route.length) { leg += 1; hold = ROUTE_LEAD.look; if (c) /** @type {Mover} */ (inner).faceTo?.(c); } else { route = null; if (c) /** @type {Mover} */ (inner).faceTo?.(c); } // a turn: she stops and looks back
         }
       }
-      inner.update(dt);
+      /** @type {Mover} */ (inner).update(dt);
       t += dt;
       const moved = Math.hypot(g.x - px, g.z - pz) > 1e-4;
       bob = moved && !actorCtx?.reducedMotion ? 0.07 * Math.abs(Math.sin(t * 11)) : 0;
@@ -87,14 +88,14 @@ function makeMochi(actorCtx, opts, k) {
 // Only a driver: the watcher aims it (lookAt a point along his yaw, its height rising with the tell) and it eases the world dog's `look`: toward the hall (west) he watches, the tell lifts his
 // chin, anywhere else he sleeps. The marker group sits on the rug so everything that reads the actor's position finds him there.
 function makeDog(actorCtx, opts, k) {
-  let own = null;
+  let own = /** @type {{ on: boolean, look: number } | null} */ (null);
   const flagsNow = () => k?.session?.areaData?.jobFlags?.dog ?? (own ??= { on: false, look: 0 }); // (a walk with no house flags: nothing to drive)
   const root = new THREE.Group();
   root.name = 'house-dog';
   root.position.set(opts.at?.x ?? 0, groundAt(actorCtx, opts.at?.x ?? 0, opts.at?.z ?? 0), opts.at?.z ?? 0);
   root.userData.noMerge = true;
   const reduced = !!actorCtx?.reducedMotion;
-  let target = null, startle = 0, disposed = false;
+  let target = /** @type {{ x: number, y: number, z: number } | null} */ (null), startle = 0, disposed = false;
   const actor = {
     group: root, voice: 'call',
     lookAt(p) { target = p ? { x: p.x, y: p.y, z: p.z } : null; },

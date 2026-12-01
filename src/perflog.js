@@ -15,15 +15,15 @@ const PAUSE_MS = 1000; // a longer gap is a backgrounded page, not a slow frame 
  * deps: storage, renderer, build, now() clock, rung() -> { rung, tier }, device() -> the app's profile or null,
  * paint() -> seconds to the first paint or null, clock() the frame clock. Returns { frame, end, onDevice }.
  */
-export function startPerfLog({ storage, renderer = null, build = '', now = () => Date.now(), rung = () => ({}), device = () => null, paint = () => null, isApp = false, onSample = null, boot = () => performance.now(), clock = () => performance.now() }) {
+export function startPerfLog({ storage, renderer = /** @type {import('three').WebGLRenderer | null} */ (null), build = '', now = () => Date.now(), rung = () => ({}), device = /** @type {() => { memoryGB?: number, model?: string, thermal: string, lowPower: boolean } | null} */ (() => null), paint = () => null, isApp = false, onSample = /** @type {((row: unknown) => void) | null} */ (null), boot = () => performance.now(), clock = () => performance.now() }) {
   const tally = createGapTally();
   const launch = Math.floor(now() / 1000);
   let last = -1;
   let windowStart = -1;
   let place = '';
   let live = { thermal: 'nominal', lowPower: false };
-  let counter = null;
-  let pending = null;
+  let counter = /** @type {ReturnType<typeof createRenderCounter> | null} */ (null);
+  let pending = /** @type {Record<string, unknown> | null} */ (null);
   let firstWalkDone = false;
   // Main-thread time per frame, from frame() to end(): the whole frame's work (cpu) and the part inside the draw
   // call (draw). Read beside the frame gap: cpu near the gap means the processor holds the frame up; cpu well under
@@ -47,7 +47,7 @@ export function startPerfLog({ storage, renderer = null, build = '', now = () =>
   function markFirstWalk() {
     if (firstWalkDone) return;
     firstWalkDone = true;
-    const rows = loadRows(storage);
+    const rows = /** @type {NonNullable<ReturnType<typeof loadRows>[number]>[]} */ (loadRows(storage));
     for (let i = rows.length - 1; i >= 0; i--) {
       if (rows[i].kind === 'start' && rows[i].launch === launch) {
         rows[i].firstWalkS = boot() / 1000;

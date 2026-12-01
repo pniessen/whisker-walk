@@ -159,7 +159,7 @@ const _ray = new THREE.Ray();
 function cast(tris, ox, oy, oz, dx, dy, dz) {
   _ray.origin.set(ox, oy, oz);
   _ray.direction.set(dx, dy, dz).normalize();
-  let best = null, bestD = Infinity;
+  let best = /** @type {{ x: number, y: number, z: number, ny: number } | null} */ (null), bestD = Infinity;
   for (let i = 0, t = 0; i < tris.length; i += 9, t++) {
     _a.fromArray(tris, i); _b.fromArray(tris, i + 3); _c.fromArray(tris, i + 6);
     if (!_ray.intersectTriangle(_a, _b, _c, true, _hit)) continue;
@@ -400,7 +400,7 @@ function view(B) {
 // rockFaces never change between builds), so `rockFaces` is NOT part of any
 // key. A second caller with different rock would get these stale tufts; key
 // the cache on it (or drop it) before adding one.
-let cached = null; // { pos, col, nor, counts, bases }
+let cached = /** @type {ReturnType<typeof compute> | null} */ (null); // { pos, col, nor, counts, bases }
 
 function compute(rockFaces) {
   const tris = narrowsRockTris(rockFaces);

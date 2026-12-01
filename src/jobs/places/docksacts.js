@@ -24,7 +24,7 @@ const GULL_C = MARKET_GOAL; // the gulls circle low over the market yard
 const gy = (k, x, z) => (k.groundY ? k.groundY(x, z) : 0);
 
 // What the last hunt left behind: where the rat was caught, so the key drops there (null on a resumed walk: the key lies at the corner).
-const LAST = { rat: null };
+const LAST = { rat: /** @type {{ x: number, z: number } | null} */ (null) };
 export const resetDocksState = () => { LAST.rat = null; };
 
 // ---- actors -----------------------------------------------------------------------------------------------
@@ -39,9 +39,9 @@ const itemOf = (k, id) => k.session?.carry?.items?.list?.find?.((it) => it.id ==
 function makeRat(actorCtx, opts, k) {
   const base = createCritterActor(actorCtx, { type: 'rat', at: opts.at, yaw: opts.yaw ?? 0 });
   base.group.scale.setScalar(opts.scale ?? 2);
-  let glint = null;
+  let glint = /** @type {ReturnType<typeof glowMesh> | null} */ (null);
   if (opts.key) {
-    const key = buildItemMesh('key');
+    const key = /** @type {InstanceType<typeof THREE.Group>} */ (buildItemMesh('key'));
     key.scale.setScalar(2.2); // a big gold key
     key.rotation.y = Math.PI / 2;
     key.position.set(...IN_MOUTH);
@@ -323,7 +323,7 @@ export function poser(ctx, spec) {
   group.userData.noMerge = true;
   group.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
   ctx.scene.add(group);
-  let t = spec.t0 ?? 0, state = spec.pose ?? 'follow', look = null, gone = false;
+  let t = spec.t0 ?? 0, state = spec.pose ?? 'follow', look = /** @type {{ x: number, y: number, z: number } | null} */ (null), gone = false;
   return {
     group,
     pose(s) { state = s; },
@@ -337,7 +337,7 @@ export function poser(ctx, spec) {
 // The same, around a cat group a step already has (an adopted cast member): its own actor is no longer ticked, so this drives its pose.
 export function posedActor(ctx, actor) {
   const group = actor.group;
-  let t = 0, state = 'follow', look = null;
+  let t = 0, state = 'follow', look = /** @type {{ x: number, y: number, z: number } | null} */ (null);
   const w = {
     group,
     pose(s) { state = s; },
@@ -360,7 +360,7 @@ function eatsEnding(ctx) {
   salty.group.rotation.y = yawTo(home, CAB);
   salty.poseT0 = 10; // the slow blink falls in the second half of the scene
   salty.lookAt({ x: cat.x, y: cat.y + 0.3, z: cat.z });
-  const fish = buildItemMesh('sardine');
+  const fish = /** @type {InstanceType<typeof THREE.Group>} */ (buildItemMesh('sardine'));
   const paws = { x: home.x + (CAB.x - home.x) * 0.38, z: home.z + (CAB.z - home.z) * 0.38 };
   fish.scale.setScalar(2);
   fish.position.set(paws.x, home.y + 0.04, paws.z);

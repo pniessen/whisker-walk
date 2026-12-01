@@ -22,7 +22,7 @@ export const NUTMEG = Object.freeze({
 export const LETTERS = Object.freeze([Object.freeze({ id: 0, x: ANCHORS.postBox.x, z: ANCHORS.postBox.z, y: 1.45, reach: 1.9 })]);
 // The three houses, in order (T2 stands the Bakery's window on the low deck; the Bookshop and the Bell Tower are stage B's). `y` is the deck's height: a cat below it (on the
 // ground under the deck) is not at the house, so the letter has to be carried UP; sill is where the posted letter sits and glow is the window.
-const bakery = DECKS.find((d) => d.id === 'bakery');
+const bakery = /** @type {(typeof DECKS)[number] & { hut: { x: number, z: number, r: number } }} */ (DECKS.find((d) => d.id === 'bakery'));
 export const HOUSES = Object.freeze([Object.freeze({
   id: 0, x: ANCHORS.bakery.x, z: ANCHORS.bakery.z, y: ANCHORS.bakery.y, reach: 2.4, minY: ANCHORS.bakery.y - 0.5,
   sill: Object.freeze({ x: bakery.hut.x + 0.9, y: bakery.y + 1.05, z: bakery.hut.z + bakery.hut.r - 0.1 }),

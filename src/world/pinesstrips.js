@@ -90,7 +90,7 @@ const STRIP_WATER_LOOK = Object.freeze({
 // The grown waters: the core's, in order, the two mires run on, then the
 // strips' three. Worked out on first use (pines.js's bindings are not ready
 // while this module is first read).
-let watersOnce = null;
+let watersOnce = /** @type {ReadonlyArray<(typeof pines.PINES_WATERS)[number] | (typeof STRIP_WATERS)[number]> | null} */ (null);
 export function grownWaters() {
   if (!watersOnce) {
     watersOnce = Object.freeze([
@@ -117,7 +117,7 @@ const trailDist = (x, z) => minSeg(TRAILS, x, z);
 const camTrailDist = (x, z) => minSeg(CAM_TRAILS, x, z);
 const KEEP_CLEAR = Object.freeze([...north.NORTH_KEEP_CLEAR, ...west.WEST_KEEP_CLEAR]);
 const keepDist = (x, z) => { let m = Infinity; for (const [kx, kz, r] of KEEP_CLEAR) m = Math.min(m, Math.hypot(x - kx, z - kz) - r); return m; };
-let undecked = null;
+let undecked = /** @type {(((typeof pines.PINES_WATERS)[number] | (typeof STRIP_WATERS)[number]) & { decks: never[] })[] | null} */ (null);
 const waterDist = (x, z) => {
   if (!undecked) undecked = grownWaters().map((w) => ({ ...w, decks: [] }));
   let m = Infinity;
@@ -134,7 +134,7 @@ const MIRE_EAST = -27;
 export const isForest = (x) => x > MIRE_EAST;
 const PINE_REACH = 1.3;
 const canopyClear = (scale) => TRAIL_W / 2 + PINE_REACH * scale + 0.5;
-let coreTrunks = null;
+let coreTrunks = /** @type {{ x: number, z: number, scale: number }[] | null} */ (null);
 const coreTrees = () => {
   if (!coreTrunks) { const { near, stand } = pines.pinesTrees(); coreTrunks = [...near, ...stand]; }
   return coreTrunks;
@@ -361,7 +361,7 @@ export const stripPineColliders = () => [...stripPines(), ...stripSnags()].map((
 // fades over the last 8 m before its own).
 const ONE = [1, 1, 1];
 const WET_TINT = [0.78, 0.8, 0.66];
-let tintOnce = null;
+let tintOnce = /** @type {ReturnType<typeof pinesFloorTint> | null} */ (null);
 export function grownGroundTint(x, z) {
   if (!tintOnce) {
     const island = pines.PINES_ISLAND_PLAIN;
@@ -529,7 +529,7 @@ export function addPinesStrips(scene, { groundMesh, water = {}, wind } = /** @ty
     // the spring, the bog pool and the far bog
     const waterFx = STRIP_WATERS.map((w) => {
       const fx = createWater(w, {
-        color: 0x5f98a8, ...STRIP_WATER_LOOK[w.id],
+        color: 0x5f98a8, ...(/** @type {Partial<(typeof STRIP_WATER_LOOK)[keyof typeof STRIP_WATER_LOOK]>} */ (STRIP_WATER_LOOK[w.id])),
         quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters,
       });
       scene.add(tag(fx.mesh));

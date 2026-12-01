@@ -54,7 +54,7 @@ export function paintEarth(canvas) {
   for (const [lon, lat, rd, kind] of E.LAND_TONES) {
     const p = E.project(lon, lat);
     if (p.z < 0.05) continue;
-    const r = rd * (Math.PI / 180) * R * (0.45 + 0.55 * p.z);
+    const r = /** @type {number} */ (rd) * (Math.PI / 180) * R * (0.45 + 0.55 * p.z);
     const col = kind === 'desert' ? [206, 180, 108] : kind === 'forest' ? [28, 96, 52] : [122, 104, 84];
     for (let i = 0; i < (kind === 'peak' ? 3 : 5); i++) {
       const a = rng() * Math.PI * 2; const d = Math.sqrt(rng()) * r * 0.6;
@@ -330,9 +330,9 @@ export function createMoonSky({ scene, tier, reducedMotion = false }) {
   scene.add(stars);
 
   const map = earthTexture();
-  let earth = null;
-  let clouds = null;
-  let cloudMap = null;
+  let earth = /** @type {THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null} */ (null);
+  let clouds = /** @type {THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial> | null} */ (null);
+  let cloudMap = /** @type {THREE.Texture | null} */ (null);
   if (map) {
     earth = new THREE.Mesh(new THREE.PlaneGeometry(EARTH.size, EARTH.size), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
     earth.name = 'moon:earth';
@@ -365,7 +365,7 @@ export function createMoonSky({ scene, tier, reducedMotion = false }) {
   }
 
   // (milestone 8) the Deep Cell's finale: a soft additive halo round Earth (made the first time it is asked for, so a walk that never plugs the Deep Cell has none and pays no draw)
-  let halo = null;
+  let halo = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null} */ (null);
   let haloLevel = 0;
   function setShimmer(level) {
     const lv = Math.max(0, Math.min(1, level));
@@ -416,7 +416,7 @@ export function createMoonSky({ scene, tier, reducedMotion = false }) {
         if (clouds) {
           clouds.position.copy(earth.position).addScaledVector(earthDirection, -1);
           clouds.quaternion.copy(camera.quaternion);
-          if (!reducedMotion && !lite) cloudMap.offset.x = (t * 0.004) % 1;
+          if (!reducedMotion && !lite) /** @type {THREE.Texture} */ (cloudMap).offset.x = (t * 0.004) % 1;
         }
       }
     },

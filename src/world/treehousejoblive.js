@@ -103,18 +103,18 @@ export function createTreeErrandLive(ctx) {
   let done = !!log && log.count(E.ERRAND_KEY) > 0; // a resumed walk that already paid it
   let clock = 0;
   let disposed = false;
-  let target = null;
+  let target = /** @type {ReturnType<typeof decide> | null} */ (null);
   let told = false;
-  let session0 = null;
+  let session0 = /** @type {{ collectibleMeshes?: Map<string, unknown> } | null} */ (null);
   let lit = 0;
   let item = 'home'; // parcel or postcard: 'home' | 'carried' | 'given' (never saved)
   const props = [];
   const own = (m) => { props.push(m); scene.add(m); return m; };
-  let itemMesh = null; let stampMesh = null; let lanternMeshes = [];
+  let itemMesh = /** @type {import('three').Object3D | null} */ (null); let stampMesh = /** @type {import('three').Object3D | null} */ (null); let lanternMeshes = [];
 
   const active = () => eligible && !done && !disposed;
-  const home = kind === 'parcel' ? E.PARCEL : kind === 'postcard' ? E.POSTCARD : E.SPOTS[plan.spot];
-  const dest = kind === 'parcel' ? E.BELL_DOOR : E.OWL_PERCH;
+  const home = /** @type {{ x: number, z: number, y: number, reach: number, minY?: number }} */ (kind === 'parcel' ? E.PARCEL : kind === 'postcard' ? E.POSTCARD : E.SPOTS[plan.spot]);
+  const dest = /** @type {{ x: number, z: number, y: number, reach: number, minY?: number }} */ (kind === 'parcel' ? E.BELL_DOOR : E.OWL_PERCH);
   const presentNow = () => (session0?.collectibleMeshes && typeof session0.collectibleMeshes.keys === 'function' ? [...session0.collectibleMeshes.keys()] : null);
   const acornsGone = () => { const ids = presentNow(); return ids ? E.gone(ids, E.ACORN_IDS) : 0; };
   const high = (p, at) => (p.y ?? 0) >= (at.minY ?? -1);
@@ -127,7 +127,7 @@ export function createTreeErrandLive(ctx) {
   }
 
   function place(given) {
-    const m = itemMesh;
+    const m = /** @type {import('three').Object3D} */ (itemMesh);
     const at = given ? dest : home;
     m.scale.setScalar(1.5);
     m.position.set(at.x, at.y + 0.06 + (given || reducedMotion ? 0 : 0.05 * Math.sin(clock * 1.6)), at.z);
@@ -169,7 +169,7 @@ export function createTreeErrandLive(ctx) {
   // ---- the action button ----------------------------------------------------------------------------------------------------------
   function decide(catPos) {
     if (!active() || !catPos) return null;
-    if (kind === 'acorns') return acornsGone() >= E.ACORNS_NEEDED && dist(catPos, E.BAKERY) < E.BAKERY.reach && high(catPos, E.BAKERY) ? { kind: 'acorns', line: SAY['treehouse.job.acorns.prompt']() } : null;
+    if (kind === 'acorns') return acornsGone() >= E.ACORNS_NEEDED && dist(catPos, E.BAKERY) < /** @type {{ x: number, z: number, y: number, reach: number }} */ (E.BAKERY).reach && high(catPos, E.BAKERY) ? { kind: 'acorns', line: SAY['treehouse.job.acorns.prompt']() } : null;
     if (kind === 'stamp') return dist(catPos, home) < E.STAMP_REACH ? { kind: 'stamp', line: SAY['treehouse.job.stamp.prompt']() } : null;
     if (kind === 'parcel' || kind === 'postcard') {
       if (item === 'home' && dist(catPos, home) < home.reach && high(catPos, home)) return { kind: 'pick', line: SAY['treehouse.job.pick.prompt']() };
@@ -204,7 +204,7 @@ export function createTreeErrandLive(ctx) {
       if (!E.isJobEvent(ev) || disposed) return null;
       return complete({ remote: true }) ? 'job' : null;
     },
-    update(dt, t, catPos = null, camera = null, session = null) {
+    update(dt, t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), camera = null, session = /** @type {{ cat?: import('three').Object3D, collectibleMeshes?: Map<string, unknown> } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;

@@ -12,7 +12,7 @@ import { shelfOpen } from './holidays.js';
 // once, results are cached as data URLs, then the context is released.
 
 const SIZE = 160;
-let cache = null;
+let cache = /** @type {ReturnType<typeof renderAll> | null} */ (null);
 
 // Shared by the menu portraits and the custom-cat portraits: puts one cat in
 // the scene, frames it, renders, reads the data URL and frees the cat.
@@ -143,7 +143,7 @@ export function fillFoundThumbs(thumbs, owned) {
   const missing = missingFoundThumbs(thumbs, owned, CATALOG, foundTried);
   if (!missing.length) return;
   for (const id of missing) foundTried.add(id);
-  let studio = null;
+  let studio = /** @type {ReturnType<typeof makeStudio> | null} */ (null);
   try {
     studio = makeStudio();
     if (!thumbs.accessories) thumbs.accessories = {};
@@ -169,7 +169,7 @@ let customWarned = false;
 export function customThumbnails(entries) {
   const fresh = entries.filter((e) => !customCache.has(e.key));
   if (fresh.length) {
-    let renderer = null;
+    let renderer = /** @type {THREE.WebGLRenderer | null} */ (null);
     try {
       const canvas = document.createElement('canvas');
       canvas.width = SIZE;
@@ -281,7 +281,7 @@ export function herCatPortrait(state) {
   if (portraitCache.has(e.key)) return portraitCache.get(e.key);
   if (portraitBroken) return null;
   const real = Math.random;
-  let renderer = null;
+  let renderer = /** @type {THREE.WebGLRenderer | null} */ (null);
   Math.random = mulberry32(seedFromCode('portrait'));
   try {
     const canvas = document.createElement('canvas');

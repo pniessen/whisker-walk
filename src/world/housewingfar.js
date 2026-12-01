@@ -462,7 +462,7 @@ export function wingFarMesh(zoneId, atlas) {
     }
     for (const d of HOUSE_DECOR) {
       if (d.room !== look.id || d.side !== lookSide || d.at < strip.a0 || d.at > strip.a1) continue;
-      if (d.kind === 'frame') picture(d.at - d.w / 2, d.at + d.w / 2, d.y - d.h / 2, d.y + d.h / 2, C[d.look], d.look === 'art2' || d.look === 'art4' ? 0xb08d3c : 0x5a3d28);
+      if (d.kind === 'frame') picture(d.at - d.w / 2, d.at + d.w / 2, d.y - d.h / 2, d.y + d.h / 2, C[/** @type {keyof typeof C} */ (d.look)], d.look === 'art2' || d.look === 'art4' ? 0xb08d3c : 0x5a3d28);
       else if (d.kind === 'mirror') picture(d.at - d.w / 2, d.at + d.w / 2, d.y - d.h / 2, d.y + d.h / 2, C.mirror, 0xb08d3c);
       else if (d.kind === 'clock') picture(d.at - d.w / 2, d.at + d.w / 2, d.y - d.w / 2, d.y + d.w / 2, C.clockface, 0x5a3d28);
       else if (d.kind === 'sconce') { box(d.at - 0.05, d.at + 0.05, d.y - 0.12, d.y + 0.1, () => hexRgb(0xb08d3c)); box(d.at - 0.025, d.at + 0.025, d.y + 0.1, d.y + 0.17, () => hexRgb(0xffd27a)); }
@@ -470,9 +470,9 @@ export function wingFarMesh(zoneId, atlas) {
         const w = lw.find((q) => Math.abs(q.at - d.at) < 1e-6);
         if (!w) continue;
         const u0 = w.at - w.width / 2, u1 = w.at + w.width / 2, top = w.head + 0.2, bot = d.y || 0.05;
-        const cur = (pa, pb) => box(pa, pb, bot, top, (fu, fv, pxx, py) => cellAt(C[d.look], (pxx - px_(pa)) / PX_M, py / PX_M, [0.4, 0.4]));
+        const cur = (pa, pb) => box(pa, pb, bot, top, (fu, fv, pxx, py) => cellAt(C[/** @type {keyof typeof C} */ (d.look)], (pxx - px_(pa)) / PX_M, py / PX_M, [0.4, 0.4]));
         cur(u0 - 0.5, u0 - 0.08); cur(u1 + 0.08, u1 + 0.5);
-        box(u0 - 0.5, u1 + 0.5, top, top + 0.15, (fu, fv, pxx, py) => cellAt(C[d.look], (pxx - px_(u0 - 0.5)) / PX_M, py / PX_M, [0.4, 0.4]));
+        box(u0 - 0.5, u1 + 0.5, top, top + 0.15, (fu, fv, pxx, py) => cellAt(C[/** @type {keyof typeof C} */ (d.look)], (pxx - px_(u0 - 0.5)) / PX_M, py / PX_M, [0.4, 0.4]));
       }
     }
   };
@@ -503,7 +503,7 @@ export function wingFarMesh(zoneId, atlas) {
   }
 
   // 3. the geometry: one quad at a time, into the sheet's group (0) or the brick's (1)
-  const G = [{ pos: [], nor: [], uv: [], idx: [] }, { pos: [], nor: [], uv: [], idx: [] }];
+  const G = /** @type {{ pos: number[], nor: number[], uv: number[], idx: number[] }[]} */ ([{ pos: [], nor: [], uv: [], idx: [] }, { pos: [], nor: [], uv: [], idx: [] }]);
   const quad = (g, p, uv, n) => {
     const a = G[g];
     const e1 = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]];
@@ -662,7 +662,7 @@ export function wingFarMesh(zoneId, atlas) {
   for (let py = 0; py < P * 10; py++) {
     const y = ((py + 0.5) / (P * 10)) * BRICK_H;
     for (let x = 0; x < P; x++) {
-      let c = null;
+      let c = /** @type {number[] | null} */ (null);
       const n = 0.96 + 0.06 * hash2(x, py);
       if (y < 0.26) c = shade(atlasRgb(atlas, C.brick, x, py % P, rgb), 0.78);
       else if (y < 0.3) c = shade(hexRgb(0xb9ad98), n);

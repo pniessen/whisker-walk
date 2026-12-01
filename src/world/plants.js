@@ -659,14 +659,14 @@ const SHRUB_LEAF = 0.18;
 const SHRUB_CARDS = { crown: 16, side: 14 };
 function shrubGeometry(x, z) {
   const part = () => {
-    const pos = [], col = [], idx = [], ctr = [], set = [];
-    let centre = null;
+    const pos = [], col = [], idx = [], ctr = /** @type {(number[] | null)[]} */ ([]), set = /** @type {(number[] | null)[]} */ ([]);
+    let centre = /** @type {number[] | null} */ (null);
     return {
       pos, col,
       // the cluster the next vertices belong to (null: keep the smooth normal)
       centre(c) { centre = c; },
       // `n`: a normal to use as given (the leaf cards)
-      v(px, py, pz, c, n = null) {
+      v(px, py, pz, c, n = /** @type {number[] | null} */ (null)) {
         pos.push(px, py, pz);
         col.push(c[0], c[1], c[2]);
         ctr.push(centre);
@@ -682,7 +682,7 @@ function shrubGeometry(x, z) {
         g.computeVertexNormals();
         const nrm = g.attributes.normal;
         for (let v = 0; v < ctr.length; v++) {
-          if (set[v]) { nrm.setXYZ(v, set[v][0], set[v][1], set[v][2]); continue; }
+          const sv = set[v]; if (sv) { nrm.setXYZ(v, sv[0], sv[1], sv[2]); continue; }
           const c = ctr[v];
           if (!c) continue;
           let rx = pos[v * 3] - c[0], ry = pos[v * 3 + 1] - c[1], rz = pos[v * 3 + 2] - c[2];
@@ -873,7 +873,7 @@ export function bush(x, z, { wind, style, kind: forceKind } = /** @type {any} */
   // `kind` ('marram' | 'holly') overrides the hash pick: a spot that must be
   // tall (a mouse hide) or low can say so.
   const kind = beach ? (forceKind || (hash01(x, z, 1041) < 0.5 ? 'marram' : 'holly')) : null;
-  let leaves = null;
+  let leaves = /** @type {ReturnType<typeof surfMat> | null} */ (null);
   if (!beach) {
     // polish-pines2: a leafy shrub (shrubGeometry above). The organicTint
     // green stays the material colour; the vertex colours multiply it.
@@ -891,7 +891,7 @@ export function bush(x, z, { wind, style, kind: forceKind } = /** @type {any} */
       beachClumpGeometry(x, z, kind),
       litMaterial(0xffffff, { ...surfaceProps('foliage'), vertexColors: true, side: THREE.DoubleSide }),
     )
-    : new THREE.Mesh(shrubGeometry(x, z), leaves);
+    : new THREE.Mesh(shrubGeometry(x, z), /** @type {NonNullable<typeof leaves>} */ (leaves));
   if (beach) m.userData.beachPlant = kind;
   const lift = beach ? 0 : 0.5;
   m.rotation.y = hash01(x, z, 1030) * Math.PI * 2;
@@ -1175,7 +1175,7 @@ const BRAMBLE_LEAF = new THREE.Color(0x52783a).toArray();
 const GORSE_SPINE = new THREE.Color(0x3a5530).toArray();
 function brambleLeaves(lobe, r, i, k, seed, { leaf = BRAMBLE_LEAF, width = 0.4 } = /** @type {any} */ ({})) {
   const names = ['position', 'normal', 'uv', 'color'];
-  const add = { position: [], normal: [], uv: [], color: [] };
+  const add = /** @type {{ position: number[], normal: number[], uv: number[], color: number[] }} */ ({ position: [], normal: [], uv: [], color: [] });
   const H = (n, m) => hash01(i * 13 + n, k * 7 + m, seed + 40);
   for (let q = 0; q < BRAMBLE_LEAVES; q++) {
     const az = (q / BRAMBLE_LEAVES) * Math.PI * 2 + (H(q, 1) - 0.5) * 0.7;
@@ -1232,7 +1232,7 @@ const BRAMBLE_SHINGLES = 14;
 const BRAMBLE_DEEP = new THREE.Color(0x4a7236).toArray();
 function brambleShingles(lobe, r, i, k, seed) {
   const names = ['position', 'normal', 'uv', 'color'];
-  const add = { position: [], normal: [], uv: [], color: [] };
+  const add = /** @type {{ position: number[], normal: number[], uv: number[], color: number[] }} */ ({ position: [], normal: [], uv: [], color: [] });
   const H = (n, m) => hash01(i * 13 + n, k * 7 + m, seed + 40);
   const SQ = 0.62;
   for (let q = 0; q < BRAMBLE_SHINGLES; q++) {
@@ -1374,8 +1374,8 @@ export function heatherBed(spots, seed) {
       cushion.scale(1, 0.22, 1);
       cushion.computeBoundingBox();
       // sat on the ground: its lowest point at y 0
-      const top = cushion.boundingBox.max.y - cushion.boundingBox.min.y;
-      cushion.translate(0, -cushion.boundingBox.min.y, 0);
+      const top = /** @type {THREE.Box3} */ (cushion.boundingBox).max.y - /** @type {THREE.Box3} */ (cushion.boundingBox).min.y;
+      cushion.translate(0, -/** @type {THREE.Box3} */ (cushion.boundingBox).min.y, 0);
       dropDownFaces(cushion);
       const a = hash01(k, i, seed + 2) * Math.PI * 2;
       const d = k === 0 ? 0 : 0.3 + 0.2 * hash01(i, k, seed + 3);

@@ -48,7 +48,7 @@ function roundTexture() {
   try {
     const c = document.createElement('canvas');
     c.width = c.height = 32;
-    const g = c.getContext('2d');
+    const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
     const r = g.createRadialGradient(16, 16, 2, 16, 16, 15);
     r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.7, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = r; g.fillRect(0, 0, 32, 32);
@@ -58,14 +58,14 @@ function roundTexture() {
 
 // createHouseCreatures({ scene, audio, reducedMotion, low, season, dayKey, lamps, rhythm, rain, wallUp }) -> { points, update(dt, cat, full), dispose }
 // `rhythm` is houseglow.js's live { day, lamp }; `wallUp()` is how far the hall's south wall stands (0..1; the robin's sill is on it); `lamps` is the plan's lamp list.
-export function createHouseCreatures({ scene, audio = null, reducedMotion = false, low = false, dayKey = 0, lamps = [], rhythm, rain = false, wallUp = () => 1, mood = null, jobFlags = null }) {
+export function createHouseCreatures({ scene, audio = /** @type {import('../types/net.js').AudioApi | null} */ (null), reducedMotion = false, low = false, dayKey = 0, lamps = [], rhythm, rain = false, wallUp = () => 1, mood = /** @type {{ steam: number } | null} */ (null), jobFlags = /** @type {{ dog?: { on?: boolean, look: number } } | null} */ (null) }) {
   const pos = [], col = [], siz = [];
   const lin = (c) => c * c * (0.35 + 0.65 * c); // an sRGB-looking colour (the way these are written) to the linear value the material wants
   const add = (r, g, b, s) => { pos.push(0, HIDE, 0); col.push(lin(r), lin(g), lin(b)); siz.push(s * K); return siz.length - 1; };
   const adds = (n, r, g, b, s) => { const i0 = siz.length; for (let i = 0; i < n; i++) add(r, g, b, s); return i0; };
   const creatures = [];
   const I = (k) => k * 3; // an index's offset in pos
-  let P = null, SZ = null, CL = null, T = 0;
+  let P = /** @type {Float32Array} */ (/** @type {unknown} */ (null)), SZ = /** @type {Float32Array} */ (/** @type {unknown} */ (null)), CL = /** @type {Float32Array} */ (/** @type {unknown} */ (null)), T = 0;
   const at = (i, x, y, z) => { const o = I(i); P[o] = x; P[o + 1] = y; P[o + 2] = z; };
   const hide = (i, n = 1) => { for (let k = 0; k < n; k++) P[I(i + k) + 1] = HIDE; };
   const seed = (n) => hash01(dayKey, n, 0x5a17);

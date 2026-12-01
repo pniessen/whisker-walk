@@ -16,7 +16,7 @@ export const SHAFT_OPACITY = 0.2; // the shafts' drawn strength (the same number
 export const SHAFT_VERTS = 192; // one shaft's vertices (eight sides, four bands, two triangles each): the shimmer works on the one mesh a shaft at a time
 export const isLowTier = (tier) => !!tier && (tier.name === 'low' || tier.name === 'lite' || tier.shadows === false || (tier.rung ?? 0) >= 3);
 
-let _tex = null;
+let _tex = /** @type {THREE.DataTexture | null} */ (null);
 // A 64 x 64 soft blotch texture (alpha only matters): the same bytes every time.
 export function dappleTexture() {
   if (_tex) return _tex;
@@ -46,11 +46,11 @@ export function dappleTexture() {
 }
 
 // createTreehouseLight({ scene, tier, reducedMotion, weather }) -> { dapple, light, setGlow(x, y, z, intensity), update(dt, t), dispose() }
-export function createTreehouseLight({ scene, tier = null, reducedMotion = false, weather = null, season = null, now = null }) {
+export function createTreehouseLight({ scene, tier = /** @type {{ shadows?: boolean, name?: string, rung?: number } | null} */ (null), reducedMotion = false, weather = /** @type {{ setSheltered?: (on: boolean) => void } | null} */ (null), season = null, now = null }) {
   weather?.setSheltered?.(true); // the leaves keep the rain off the village
   const low = isLowTier(tier);
-  let dapple = null;
-  let map = null;
+  let dapple = /** @type {THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null} */ (null);
+  let map = /** @type {THREE.Texture | null} */ (null);
   if (!low) {
     map = dappleTexture().clone();
     map.needsUpdate = true;
@@ -88,10 +88,10 @@ export function createTreehouseLight({ scene, tier = null, reducedMotion = false
       sky?.update(t, catPos, reducedMotion, rung);
       if (shaftCol && !reducedMotion && t - lastShimmer > 0.1) { // each shaft glimmers on its own slow beat (reduced motion keeps every one at its drawn strength)
         lastShimmer = t;
-        const n = shaftBase.length / (SHAFT_VERTS * 3);
+        const n = /** @type {Float32Array} */ (shaftBase).length / (SHAFT_VERTS * 3);
         for (let i = 0; i < n; i++) {
           const f = 0.84 + 0.16 * Math.sin(t * (0.21 + 0.07 * (i % 3)) + i * 1.9);
-          for (let k = i * SHAFT_VERTS * 3, e = k + SHAFT_VERTS * 3; k < e; k++) shaftCol.array[k] = shaftBase[k] * f;
+          for (let k = i * SHAFT_VERTS * 3, e = k + SHAFT_VERTS * 3; k < e; k++) shaftCol.array[k] = /** @type {Float32Array} */ (shaftBase)[k] * f;
         }
         shaftCol.needsUpdate = true;
       }
@@ -100,7 +100,7 @@ export function createTreehouseLight({ scene, tier = null, reducedMotion = false
     },
     dispose() {
       weather?.setSheltered?.(false);
-      if (dapple) { scene.remove(dapple); dapple.geometry.dispose(); dapple.material.dispose(); map.dispose(); }
+      if (dapple) { scene.remove(dapple); dapple.geometry.dispose(); dapple.material.dispose(); /** @type {THREE.Texture} */ (map).dispose(); }
       if (light) light.intensity = 0;
     },
   };

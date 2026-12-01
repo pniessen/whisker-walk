@@ -46,10 +46,10 @@ export const RANGES = Object.freeze({ tl1: 9, tl2: 7, tl3: 8 }); // how near she
 // The birds: bird i keeps to one deck's back (north) railing and hops between its two ends (the corner lanterns are at the very corners, so the ends are a metre in).
 export const BIRD_DECKS = Object.freeze(['bakery', 'books', 'crown']);
 export const BIRD_REST = 0.04; // a bird's feet stand this far over the rail's top
-export const birdPosts = (i) => { const k = P.deckOf(BIRD_DECKS[i % BIRD_DECKS.length]); const y = k.y + P.RAIL_H + BIRD_REST; return [{ x: k.x - k.w / 2 + 1.0, y, z: k.z - k.d / 2 }, { x: k.x + k.w / 2 - 1.0, y, z: k.z - k.d / 2 }]; };
+export const birdPosts = (i) => { const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf(BIRD_DECKS[i % BIRD_DECKS.length])); const y = k.y + P.RAIL_H + BIRD_REST; return [{ x: k.x - k.w / 2 + 1.0, y, z: k.z - k.d / 2 }, { x: k.x + k.w / 2 - 1.0, y, z: k.z - k.d / 2 }]; };
 // The owl: on a little ledge on the Bell Tower's front, to one side of the lit window and the bell.
 const OWL_SCALE = 1.4; // (beauty pass 5: she read too small at the walk's distance)
-export const OWL = Object.freeze((() => { const k = P.deckOf('crown'); const h = k.hut; const y = k.y + h.h * 0.74; return { x: h.x + 1.05, y, z: h.z + h.r * 0.95 + 0.17, yaw: 0.35, ledgeY: y - 0.04 }; })());
+export const OWL = Object.freeze((() => { const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>> & { hut: { x: number, z: number, r: number, h: number } }} */ (P.deckOf('crown')); const h = k.hut; const y = k.y + h.h * 0.74; return { x: h.x + 1.05, y, z: h.z + h.r * 0.95 + 0.17, yaw: 0.35, ledgeY: y - 0.04 }; })());
 // The firefly places: where the evening gathers (each at its own level: the roots, the Bakery deck, the Bookshop deck, the Crown, the brook-side, the east edge).
 export const FIREFLY_PLACES = Object.freeze([[0, 17, 0.3], [-9, 8, 1.7], [9, 0, 3.1], [0, -12, 5.9], [-20, -9, 0.3], [18, 12, 0.3]].map(([x, z, y]) => Object.freeze({ x, z, y })));
 export const GUST_PUSH = 2.4; // metres a gust pushes a leaf that has just let go (the canopy sways on the same slow beat, treehouseglow.js)
@@ -129,7 +129,7 @@ export function owlGeometry() {
   return mergeGeometries(parts);
 }
 const dotTexture = (() => {
-  let tex = null;
+  let tex = /** @type {THREE.DataTexture | null} */ (null);
   return () => {
     if (tex) return tex;
     const n = 32;
@@ -216,7 +216,7 @@ export function thumpNote(audio, strength = 0.5) {
   return true;
 }
 // The two wind chimes under the Bakery's and the Bookshop's eaves (treehousetrim.js hangs them; the same spots): she brushes past one and it answers, at most once a few seconds.
-export const CHIME_SPOTS = Object.freeze(/** @type {[string, number][]} */ ([['bakery', 0.8], ['books', -0.8]]).map(([id, a]) => { const k = P.deckOf(id); const R = k.hut.r + 0.45; return Object.freeze({ x: k.hut.x + Math.sin(a) * (R - 0.15), y: k.y + k.hut.h - 0.02, z: k.hut.z + Math.cos(a) * (R - 0.15) }); }));
+export const CHIME_SPOTS = Object.freeze(/** @type {[string, number][]} */ ([['bakery', 0.8], ['books', -0.8]]).map(([id, a]) => { const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>> & { hut: { x: number, z: number, r: number, h: number } }} */ (P.deckOf(id)); const R = k.hut.r + 0.45; return Object.freeze({ x: k.hut.x + Math.sin(a) * (R - 0.15), y: k.y + k.hut.h - 0.02, z: k.hut.z + Math.cos(a) * (R - 0.15) }); }));
 export const CHIME_REACH = 2.6; // metres from a chime (all three ways) that sets it ringing
 export const CHIME_COOL = 7; // seconds before the same walk can ring one again
 export const nearChime = (x, y, z) => CHIME_SPOTS.some((c) => Math.hypot(x - c.x, y - c.y + 2.2, z - c.z) < CHIME_REACH); // (her feet are a couple of metres under the eaves)
@@ -237,7 +237,7 @@ export function nearBridge(x, z) {
 export function createTreehouseCritters(ctx) {
   const { scene, reducedMotion = false, tier = null, audio = null } = ctx;
   const rung = lifeRung(tier);
-  const N = { ...COUNTS[rung] };
+  const N = /** @type {{ -readonly [K in keyof (typeof COUNTS)[keyof typeof COUNTS]]: number }} */ ({ ...COUNTS[rung] });
   if (reducedMotion) N.leaves = Math.min(N.leaves, STILL_LEAVES);
   const lit = new THREE.MeshLambertMaterial({ vertexColors: true });
   const geos = { bird: birdGeometry(), owl: owlGeometry() };

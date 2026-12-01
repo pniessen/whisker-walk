@@ -47,7 +47,7 @@ export const ERRAND = Object.freeze({
 });
 
 // the awnings she can land on: every stall's 'roof' perch (marketplan.js MARKET_PERCHES)
-export const AWNINGS = Object.freeze(MARKET_PERCHES.filter((p) => p.kind === 'roof').map((p) => Object.freeze({ x: p.x, z: p.z, y: p.y })));
+export const AWNINGS = Object.freeze(/** @type {{ kind: string, x: number, y: number, z: number }[]} */ (MARKET_PERCHES).filter((p) => p.kind === 'roof').map((p) => Object.freeze({ x: p.x, z: p.z, y: p.y })));
 export const musicianSpot = pt(MUSICIAN);
 
 const R = ERRAND;

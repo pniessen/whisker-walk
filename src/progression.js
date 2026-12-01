@@ -318,7 +318,7 @@ export const RANKS = [
 /** @param {number} lifetimePoints @returns {RankInfo} */
 export function rankFor(lifetimePoints) {
   let current = RANKS[0];
-  let next = null;
+  let next = /** @type {Rank | null} */ (null);
   for (const r of RANKS) {
     if (lifetimePoints >= r.at) current = r;
   }
@@ -1558,7 +1558,7 @@ function retireCats(parsed) {
   if (!isPlainObject(parsed)) return { parsed, farewell: null };
   const done = asStringArray(parsed.retired);
   let points = asFiniteNonNeg(parsed.points, 0);
-  let farewell = null;
+  let farewell = /** @type {string | null} */ (null);
   const retired = [...done];
   for (const [id, { price }] of Object.entries(RETIRED_CATS)) {
     if (done.includes(id)) continue;
@@ -1586,7 +1586,7 @@ export const BACKUP_KEYS = Object.freeze({
 
 /** @param {string | null} raw @returns {Untrusted} */
 function parseOrNull(raw) {
-  try { return JSON.parse(raw); } catch { return null; }
+  try { return JSON.parse(/** @type {string} */ (raw)); } catch { return null; }
 }
 // A save this build's loadState can read (v2 and v3 migrate).
 /** @param {Untrusted} parsed @returns {boolean} */
@@ -1656,7 +1656,7 @@ function readRaw(storage) {
 // to get here).
 /** @param {SaveStorage} storage @returns {LoadedState} */
 function loadState(storage) {
-  let raw = null;
+  let raw = /** @type {string | null} */ (null);
   try {
     raw = storage.getItem(SAVE_KEY);
     if (raw) {
@@ -1935,7 +1935,7 @@ export function createProgression(storage) {
     /** @param {'cats' | 'accessories' | 'areas'} kind @param {string} id @returns {boolean} */
     buy(kind, id) {
       if (!api.canBuy(kind, id)) return false;
-      state.points -= kind === 'areas' ? areaOffer(state, CATALOG, id).price : CATALOG[kind][id].price;
+      state.points -= kind === 'areas' ? /** @type {{ price: number }} */ (areaOffer(state, CATALOG, id)).price : CATALOG[kind][id].price;
       state.unlocked[kind].push(id);
       // A bought place needs no kept offer: drop its mark so none goes stale.
       if (kind === 'areas') state.keptOffers = state.keptOffers.filter((k) => k !== id);
@@ -1967,7 +1967,7 @@ export function createProgression(storage) {
     /** @param {unknown} id @returns {boolean} */
     buyMove(id) {
       if (!api.canBuyMove(id)) return false;
-      const m = moveById(id);
+      const m = /** @type {{ id: string, price: number }} */ (moveById(id));
       state.points -= m.price;
       state.fightMoves = FIGHT_MOVE_IDS.filter((x) => state.fightMoves.includes(x) || x === m.id);
       save();
@@ -2063,11 +2063,11 @@ export function createProgression(storage) {
     /** @param {CustomCatInput} [input] @returns {string | null} */
     createCustomCat({ name, personality, look } = /** @type {CustomCatInput} */ ({})) {
       if (state.customCats.length >= api.catSlots()) return null;
-      if (!validPetName(name) || !Object.hasOwn(CUSTOM_PERSONALITIES, personality)) return null;
+      if (!validPetName(name) || !Object.hasOwn(CUSTOM_PERSONALITIES, /** @type {string} */ (personality))) return null;
       const id = CUSTOM_IDS.slice(0, api.catSlots()).find((i) => !state.customCats.some((c) => c.id === i));
       if (!id) return null;
       const born = totalWalks(state.walks); // her own walks (catrole.js) count from here
-      state.customCats.push({ id, name, personality, look: sanitizeLook(look), ...(born > 0 && { catRole: { born, pick: null, stem: null, seen: 0 } }) });
+      state.customCats.push({ id, name: /** @type {string} */ (name), personality: /** @type {string} */ (personality), look: sanitizeLook(look), ...(born > 0 && { catRole: { born, pick: null, stem: null, seen: 0 } }) });
       // A new cat on a reused id starts clean (R17); editing keeps scars.
       delete state.scars[id];
       save();
@@ -2094,9 +2094,9 @@ export function createProgression(storage) {
     updateCustomCat(id, { name, personality, look } = /** @type {CustomCatInput} */ ({})) {
       const cat = state.customCats.find((c) => c.id === id);
       if (!cat) return false;
-      if (!validPetName(name) || !Object.hasOwn(CUSTOM_PERSONALITIES, personality)) return false;
-      cat.name = name;
-      cat.personality = personality;
+      if (!validPetName(name) || !Object.hasOwn(CUSTOM_PERSONALITIES, /** @type {string} */ (personality))) return false;
+      cat.name = /** @type {string} */ (name);
+      cat.personality = /** @type {string} */ (personality);
       cat.look = sanitizeLook(look);
       save();
       return true;
@@ -2116,7 +2116,7 @@ export function createProgression(storage) {
         if (p !== null && !(typeof p === 'string' && (p === cur.pick || /** @type {readonly string[]} */ (pickableRoles(roleFacts(state, catWalks(totalWalks(state.walks), cur)))).includes(p)))) return false;
         next.pick = p;
       }
-      if (Object.hasOwn(change, 'stem')) next.stem = change.stem;
+      if (Object.hasOwn(change, 'stem')) next.stem = /** @type {number | null} */ (change.stem);
       const clean = sanitizeCatRole(next);
       if (Object.hasOwn(change, 'stem') && change.stem !== null && clean.stem !== change.stem) return false;
       if (clean.pick === cur.pick && clean.stem === cur.stem) return false;
@@ -2937,7 +2937,7 @@ export function createProgression(storage) {
     // inherited keys read as strangers (and are refused as 'bad' anyway).
     /** @param {FedCat} [fed] @returns {ColonyFeedResult} */
     feedColonyCat({ name, by, walk, area, x, z } = /** @type {FedCat} */ ({})) {
-      const f = isStrayName(name) && Object.hasOwn(state.friends, name) ? state.friends[name] : null;
+      const f = isStrayName(name) && Object.hasOwn(state.friends, /** @type {string} */ (name)) ? state.friends[/** @type {string} */ (name)] : null;
       const greets = asFiniteNonNegInt(f?.greets, 0);
       const prior = Math.max(0, greets - (f && f.lastWalk === walk ? 1 : 0));
       const r = feedCat(state.colony, { name, by, walk, area, x, z, head: headStartFor(prior) },

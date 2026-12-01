@@ -59,7 +59,7 @@ export function surpriseRoll(dayKey, slot) { return hash01(dayKey, slot, 0x5e1f)
 function ghostTexture() {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 160;
-  const g = c.getContext('2d');
+  const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
   g.fillStyle = 'rgba(255,214,140,0.8)';
   g.shadowColor = 'rgba(255,210,140,1)';
   g.shadowBlur = 14;
@@ -80,7 +80,7 @@ function ghostTexture() {
 // createSurprises({ scene, audio, reducedMotion, low, dayKey, floorY }) -> { out { box, cuckoo }, start(name, age), update(dt, cat, full), dispose }
 // `out.box` and `out.cuckoo` are 0..1 (the shader's uBox and uCuckoo); the ghost is a sprite in the scene only while it shows. Nothing is allocated per frame.
 export function createSurprises({ scene, audio = null, reducedMotion = false, low = false, dayKey = 0, floorY = null } = /** @type {any} */ ({})) {
-  let t = 0, slot = 0, nextRoll = SURPRISE_FIRST, want = false, name = null, age = 0, call = 0, sprite = null;
+  let t = 0, slot = 0, nextRoll = SURPRISE_FIRST, want = false, name = null, age = 0, call = 0, sprite = /** @type {THREE.Sprite | null} */ (null);
   const out = { box: 0, cuckoo: 0 };
   const sy = () => (floorY ? floorY(SURPRISE_AT.stair.x, SURPRISE_AT.stair.z) : 0) + 0.7;
   const fin = (a, d, i, o) => Math.max(0, Math.min(1, a / i, (d - a) / o));
@@ -98,7 +98,7 @@ export function createSurprises({ scene, audio = null, reducedMotion = false, lo
     }
     name = which; age = a0; call = 0;
     if (which === 'box') audio?.playTune?.(BOX_TUNE.filter((n) => n.at >= a0).map((n) => ({ ...n, at: n.at - a0, dur: 0.9 })), 0.5);
-    if (which === 'ghost') { sprite.position.set(SURPRISE_AT.stair.x, sy(), SURPRISE_AT.stair.z); sprite.material.opacity = 0; scene.add(sprite); }
+    if (which === 'ghost') { const sp = /** @type {THREE.Sprite} */ (sprite); sp.position.set(SURPRISE_AT.stair.x, sy(), SURPRISE_AT.stair.z); sp.material.opacity = 0; scene.add(sp); }
     return true;
   }
 
@@ -106,7 +106,7 @@ export function createSurprises({ scene, audio = null, reducedMotion = false, lo
     out,
     start,
     get active() { return name; },
-    update(dt, cat, full = null) {
+    update(dt, cat, full = /** @type {Set<string> | null} */ (null)) {
       if (!(dt > 0)) return out;
       t += dt;
       if (!name) {

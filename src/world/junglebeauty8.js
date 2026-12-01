@@ -30,7 +30,7 @@ export function inCamZone(x, z, V) {
 }
 
 /** The reactions. opts { rung, motion (false under reduced motion), voice { call(k), croak(k), chime(k, v) } (optional), ground(x, z), targets [{ x, z, y }] (flowers, mushrooms), sloth (the creature's state or null) }. */
-export function createReactions({ rung = 'high', motion = true, voice = null, ground = /** @type {any} */ (() => 0), targets = [], sloth = null }) {
+export function createReactions({ rung = 'high', motion = true, voice = /** @type {{ call: (k: number) => void, croak: (k: number) => void, chime: (k: number, v: number) => void } | null} */ (null), ground = /** @type {any} */ (() => 0), targets = [], sloth = /** @type {{ hear?: number } | null} */ (null) }) {
   const N = RX.pool[rung]; const K = RX.scale[rung];
   const ps = Array.from({ length: N }, () => ({ t0: -1, life: 0, fade: 0.5, mode: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ay: 0, floor: -99, a0: 0, spin: 0, r0: 0, r1: 0, y0: 0, y1: 0, dur: 1, bob: 0, g: 0.6, fl: 0, fw: 10, ph: 0, size: 0.6, rgb: BIRD[0] }));
   let head = 0; let seq = 1;
@@ -75,7 +75,7 @@ export function createReactions({ rung = 'high', motion = true, voice = null, gr
     if (rain > 0.15) for (let i = 0; i < n(5); i++) { const a = h(40 + i) * TAU; take(t, 0.75, { x: c.x + Math.cos(a) * 0.3, y: c.y + 0.1, z: c.z + Math.sin(a) * 0.3, vx: Math.cos(a) * 1.1, vz: Math.sin(a) * 1.1, vy: 2.3 + h(41 + i), ay: -9, floor: c.y + 0.03, size: 0.26, rgb: [0.7, 0.9, 1], g: 0.9, fl: 0.2, fw: 20, fade: 0.3 }); }
   }
   function sniff(t) {
-    let best = null; let bd = /** @type {number} */ (RX.reach);
+    let best = /** @type {(typeof targets)[number] | null} */ (null); let bd = /** @type {number} */ (RX.reach);
     for (const o of targets) { const d = Math.hypot(o.x - c.x, o.z - c.z); if (d < bd && d > 1.2 && ((o.x - c.x) * Math.cos(c.fa) + (o.z - c.z) * Math.sin(c.fa)) / d > 0.2) { bd = d; best = o; } } // the nearest one in the way she faces
     const dur = 2.2 + Math.min(1.8, bd * 0.08);
     for (let i = 0; i < n(6); i++) {
@@ -101,11 +101,11 @@ export function createReactions({ rung = 'high', motion = true, voice = null, gr
   }
 
   /** One frame. cat = { x, y, z } (y may be missing), session = the walk's session or null (its pounceTime, sniffTime, idleTime, wasZooming), rain 0..1. */
-  function step(dt, t, cat, session, rain = 0, fwd = null) {
+  function step(dt, t, cat, session, rain = 0, fwd = /** @type {{ x: number, z: number } | null} */ (null)) {
     if (!cat) return;
     if (fwd && (fwd.x || fwd.z)) c.fa = Math.atan2(fwd.z, fwd.x);
     c.x = cat.x; c.z = cat.z; c.y = Number.isFinite(cat.y) ? cat.y : ground(cat.x, cat.z);
-    while (queue.length && queue[0].at <= t) { const q = queue.shift(); try { if (q.fn === 'call') voice.call(q.k); else if (q.fn === 'croak') voice.croak(q.k); else voice.chime(q.k, q.v); } catch { /* the walk's audio only, and optional */ } }
+    while (queue.length && queue[0].at <= t) { const q = queue.shift(); try { if (q.fn === 'call') /** @type {NonNullable<typeof voice>} */ (voice).call(q.k); else if (q.fn === 'croak') /** @type {NonNullable<typeof voice>} */ (voice).croak(q.k); else /** @type {NonNullable<typeof voice>} */ (voice).chime(q.k, q.v); } catch { /* the walk's audio only, and optional */ } }
     queue.sort((a, b) => a.at - b.at);
     const emit = motion;
     if (st.meowed) { st.meowed = false; if (ready('meow', t)) meow(t, emit); }

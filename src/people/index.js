@@ -47,7 +47,7 @@ const _sphere = new THREE.Sphere();
 // stepGaze() (opts.reducedMotion: no glance, turns twice as slow). The head
 // scratch has no reduced-motion form (its hand is slow and eased already).
 export function createPeopleKit({ camera, reducedMotion = false, lodNear = () => LOD.NEAR } = /** @type {any} */ ({})) {
-  const second = { camera: null, ttl: 0 };
+  const second = { camera: /** @type {THREE.Camera | null} */ (null), ttl: 0 };
   // one material for everyone, its uuid drawn locally (no real Math.random)
   const material = withLocalUuids('people-shared',() => new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -56,7 +56,7 @@ export function createPeopleKit({ camera, reducedMotion = false, lodNear = () =>
   }));
   const kit = {
     material,
-    people: [],
+    people: /** @type {ReturnType<typeof buildSpot>['people']} */ ([]),
     reducedMotion, // (for the callers: see above)
     // The posing calls, on the kit for callers outside the place packs
     // (critters.js is in start-up and imports nothing from src/people: it is
@@ -86,9 +86,9 @@ export function createPeopleKit({ camera, reducedMotion = false, lodNear = () =>
       const two = second.ttl > 0 && !!second.camera;
       if (second.ttl > 0) second.ttl--;
       if (two) {
-        second.camera.updateMatrixWorld();
-        second.camera.getWorldPosition(_cam2);
-        _m.multiplyMatrices(second.camera.projectionMatrix, second.camera.matrixWorldInverse);
+        /** @type {THREE.Camera} */ (second.camera).updateMatrixWorld();
+        /** @type {THREE.Camera} */ (second.camera).getWorldPosition(_cam2);
+        _m.multiplyMatrices(/** @type {THREE.Camera} */ (second.camera).projectionMatrix, /** @type {THREE.Camera} */ (second.camera).matrixWorldInverse);
         _frustum2.setFromProjectionMatrix(_m);
       }
       const near = lodNear();

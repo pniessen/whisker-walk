@@ -307,7 +307,7 @@ const OLD_OAK_PATH = 6;
 const OLD_OAK_APART = 7;
 const OLD_OAK_MAX = 5;
 export function woodsOldOaks(spots) {
-  const L = campLayout('woods');
+  const L = /** @type {NonNullable<ReturnType<typeof campLayout>>} */ (campLayout('woods'));
   const disc = DISCS.woods;
   const near = (x, z) => Math.hypot(x - L.cx, z - L.cz) <= OLD_OAK_CAMP || WOODS_PATHS.some((s) => segDist(x, z, ...s) <= OLD_OAK_PATH);
   const free = (x, z) => Math.hypot(x - L.cx, z - L.cz) > disc.r && Math.hypot(x - L.den.x, z - L.den.z) > L.den.r + 1 && Math.hypot(x - L.rock.x, z - L.rock.z) > L.rock.r + 1;
@@ -381,7 +381,7 @@ const FLOOR_LEAF_PATH = PATH_W / 2 + 0.15;
 const FLOOR_LEAVES = 30;
 const FLOOR_LEAF_EVERY = 2;
 const CAMP_DISC = (() => {
-  const L = campLayout('woods');
+  const L = /** @type {NonNullable<ReturnType<typeof campLayout>>} */ (campLayout('woods'));
   return { x: L.cx, z: L.cz, r: DISCS.woods.r };
 })();
 const inCamp = (x, z) => Math.hypot(x - CAMP_DISC.x, z - CAMP_DISC.z) < CAMP_DISC.r;
@@ -654,7 +654,7 @@ const woodsTint = once(() => woodsFloorTint(woodsTreeSpots(), CLEARING, { edge: 
 // (woodssouth.js southGroundTint); inside the old edge it is the core's, bit
 // for bit. Set by build(), which runs before the walk's grass reads it.
 const southTint = once(() => south.southGroundTint(woodsTreeSpots(), CLEARING, woodsTint()));
-let grownTint = null;
+let grownTint = /** @type {ReturnType<typeof southTint> | null} */ (null);
 export const woodsGroundTint = (x, z) => (grownTint !== null && z > BOUNDS.maxZ ? grownTint(x, z) : woodsTint()(x, z));
 
 // Bigger areas (src/grow.js; off by default). With the switch on the Woods
@@ -662,7 +662,7 @@ export const woodsGroundTint = (x, z) => (grownTint !== null && z > BOUNDS.maxZ 
 // -50..90, the hills move 40 m south and the spring joins the waters. The
 // lists here are the core's with the strip's put after them. Worked out on
 // first use, never at import.
-let grown = null;
+let grown = /** @type {Readonly<{ bounds: typeof south.GROWN, waters: ReadonlyArray<(typeof WOODS_WATERS)[number] | typeof south.SPRING>, horizon: NonNullable<Parameters<typeof b.horizonBand>[0]> }> | null} */ (null);
 function grownWoods() {
   if (!grown) {
     const waters = Object.freeze([...WOODS_WATERS, south.SPRING]);
@@ -775,7 +775,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   scene.add(stones);
 
   // --- the paths --------------------------------------------------------------
-  addTrails(scene, [{ segs: WOODS_PATHS, w: PATH_W }], PATH_STYLE, 'woods', { decks: WOODS_WATERS.flatMap((w) => w.decks ?? []), waters: WOODS_WATERS });
+  addTrails(scene, [{ segs: WOODS_PATHS, w: PATH_W }], PATH_STYLE, 'woods', { decks: WOODS_WATERS.flatMap((w) => /** @type {{ decks?: unknown[] }} */ (w).decks ?? []), waters: WOODS_WATERS });
 
   // --- reeds --------------------------------------------------------------------
   const reeds = reedSpots();
@@ -896,7 +896,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // After everything of the core, so the core's objects, colliders and
   // perches keep their order; wholly under local uuids, so the build's
   // Math.random draws are the same with the switch on.
-  let strip = null;
+  let strip = /** @type {ReturnType<typeof south.addSouthStrip> | null} */ (null);
   if (G) {
     // The core's scatter, tagged to stream (world/streamcore.js): the scatter
     // trees, the reeds (the fine layer, as the River's), the ferns, the

@@ -55,7 +55,7 @@ const PAL = Object.freeze({
 
 // the tallest branch coral (where the Christmas starfish sits): { x, y, z } or null
 export function treeSpot() {
-  let best = null;
+  let best = /** @type {ReturnType<typeof P.scatterCoral>[number] | null} */ (null);
   for (const k of P.scatterCoral()) if (k.kind === 'branch' && (!best || k.s > best.s)) best = k;
   return best ? { x: best.x, y: P.reefY(best.x, best.z) + best.s * 2.0 + 0.4, z: best.z } : null;
 }
@@ -108,7 +108,7 @@ export function humNote(audio, loud) {
 }
 
 // createReefBeauty6({ scene, reducedMotion, rung, audio, now, weather, holidayDecor, sun, fill, beauty, critters, react, nightlife, level }) -> the pass's api
-export function createReefBeauty6({ scene, reducedMotion = false, rung = 'high', audio = null, now = null, weather = null, holidayDecor = 'auto', sun = null, fill = null, beauty = /** @type {ReturnType<typeof import('./reefbeauty2.js').createReefBeauty2> | null} */ (null), critters = /** @type {ReturnType<typeof import('./reefcritters.js').createReefCritters> | null} */ (null), react = /** @type {ReturnType<typeof import('./reefbeauty3.js').createReefBeauty3> | null} */ (null), nightlife = /** @type {ReturnType<typeof import('./reefbeauty5.js').createReefBeauty5> | null} */ (null) }) {
+export function createReefBeauty6({ scene, reducedMotion = false, rung = 'high', audio = null, now = /** @type {Date | null} */ (null), weather = /** @type {string | null} */ (null), holidayDecor = 'auto', sun = /** @type {{ intensity: number } | null} */ (null), fill = /** @type {{ intensity: number } | null} */ (null), beauty = /** @type {ReturnType<typeof import('./reefbeauty2.js').createReefBeauty2> | null} */ (null), critters = /** @type {ReturnType<typeof import('./reefcritters.js').createReefCritters> | null} */ (null), react = /** @type {ReturnType<typeof import('./reefbeauty3.js').createReefBeauty3> | null} */ (null), nightlife = /** @type {ReturnType<typeof import('./reefbeauty5.js').createReefBeauty5> | null} */ (null) }) {
   const lite = rung === 'lite';
   const N_RING = lite ? 8 : VOICE.ring; const N_CROWN = lite ? 5 : VOICE.crown; const N_COL = lite ? 6 : VOICE.column; const N_RAIN = lite ? 14 : VOICE.rain;
   const A_RING = 0; const A_CROWN = A_RING + N_RING; const A_COL = A_CROWN + N_CROWN; const A_RAIN = A_COL + N_COL; const A_BULB = A_RAIN + N_RAIN;
@@ -145,7 +145,7 @@ export function createReefBeauty6({ scene, reducedMotion = false, rung = 'high',
   let wkind = fixedWx ? weather : weatherOf(clockNow()); let recheck = 0;
   const lv = { rain: 0, storm: 0, clear: 0 }; // eased 0..1
   const uni = { uRain: { value: 0 }, uStorm: { value: 0 }, uClear: { value: 0 }, uW: { value: 0 } };
-  const ceil = scene.getObjectByName('reef:shimmer'); let unhook = null;
+  const ceil = scene.getObjectByName('reef:shimmer'); let unhook = /** @type {(() => void) | null} */ (null);
   const shafts = []; scene.traverse((m) => { if (m.name === 'reef:shaft' && m.material) shafts.push(m); });
   const hemis = []; scene.traverse((o) => { if (o.isHemisphereLight || o.isAmbientLight) hemis.push(o); });
   const fog = scene.fog?.isFog ? scene.fog : null;

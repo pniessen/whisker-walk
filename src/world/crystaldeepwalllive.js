@@ -74,10 +74,10 @@ export function createDeepSteps(ctx) {
   let doorShown = -1;
   let wallK = (bits() & M.WALL) ? 1 : 0;
   let wallShown = -1;
-  let wall = null; // the running welcome phrase, or null
+  let wall = /** @type {ReturnType<typeof W.newWall> | null} */ (null); // the running welcome phrase, or null
   let lastPad = -1;
-  let cat = null;
-  let target = null;
+  let cat = /** @type {{ x: number, y: number, z: number } | null} */ (null);
+  let target = /** @type {ReturnType<typeof decide> | null} */ (null);
   let clock = 0;
   let solid = false;
 
@@ -100,7 +100,7 @@ export function createDeepSteps(ctx) {
     sight(step.kind === 'wall' ? 'ccwall' : 'ccprism');
     return r.effect;
   };
-  let etarget = null; // the day faces of Tink errand of the day (C6), or null: then the stands hold the door pattern
+  let etarget = /** @type {number[] | null} */ (null); // the day faces of Tink errand of the day (C6), or null: then the stands hold the door pattern
   const matched = () => PR.matches(faces, etarget ?? PR.TARGET);
   // the prisms turn on to the given pattern (each by the turns it still needs)
   const settle = (to = PR.TARGET) => { const old = faces; faces = [...to]; for (let k = 0; k < 3; k++) goal[k] -= ((((faces[k] - old[k]) % 3) + 3) % 3) * THIRD; };
@@ -197,7 +197,7 @@ export function createDeepSteps(ctx) {
     get faces() { return [...faces]; },
     // the errand of the day (C6): the stands take the day faces for a while. begin(target) turns them on to the start faces; turn(i) turns one stand and answers true once they fit; end() lets them go back to the door pattern
     errand: {
-      begin(target) { etarget = PR.clean(target); settle(PR.START.map((v, i) => (v === etarget[i] ? (v + 1) % 3 : v))); },
+      begin(target) { etarget = PR.clean(target); settle(PR.START.map((v, i) => (v === /** @type {number[]} */ (etarget)[i] ? (v + 1) % 3 : v))); },
       turn(i) {
         if (!etarget || PR.solved(faces, etarget)) return false;
         const before = matched()[i];

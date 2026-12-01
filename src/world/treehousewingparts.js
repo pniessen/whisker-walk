@@ -14,8 +14,8 @@ const L = P.TREE_LOOK;
 const GLASS = 0x8a7a58; // a hung lantern's glass when it is not lit
 
 export function drawWing(kit, M) {
-  const crown = P.deckOf('crown');
-  const books = P.deckOf('books');
+  const crown = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('crown'));
+  const books = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('books'));
   // letter two's basket at the roots, with a handle and a little post-sign
   const B = W.BASKET;
   kit.put('paint', M.paint, paint(placed(new THREE.CylinderGeometry(B.r, B.r * 0.8, B.h, 9, 1, true), B.x, B.h / 2, B.z), 0xb08a52, 1));
@@ -30,7 +30,7 @@ export function drawWing(kit, M) {
   kit.put('paint', M.paint, paint(placed(new THREE.SphereGeometry(0.3, 8, 6), G.x, G.y + 0.7, G.z, { sy: 1.15 }), 0xd8c08a, 1));
   kit.put('paint', M.paint, slab(G.x, G.y + 0.98, G.z, 0.3, 0.06, 0.3, 0x9a7a4a));
   // the Bookshop's hanging sign over the door, its window box and two stacks of books
-  const h = books.hut;
+  const h = /** @type {NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']>} */ (books.hut);
   kit.put('paint', M.paint, beam(h.x + h.r * 0.2 - 0.7, books.y + 1.95, h.z + h.r + 0.05, h.x + h.r * 0.2 + 0.7, books.y + 1.95, h.z + h.r + 0.05, 0.05, L.trunkDark));
   kit.put('paint', M.paint, slab(h.x + h.r * 0.2, books.y + 1.7, h.z + h.r + 0.07, 0.8, 0.4, 0.05, 0x7a5a8c));
   kit.put('paint', M.paint, slab(h.x - h.r * 0.55, books.y + h.h * 0.62 - 0.45, h.z + h.r * 0.82 + 0.1, 0.7, 0.14, 0.2, L.plankDark, { yaw: -0.5 }));

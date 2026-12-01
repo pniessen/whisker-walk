@@ -51,10 +51,10 @@ export function nextThing(state, { catalog = CATALOG, present = false, toldNow =
   const walks = s.walks && typeof s.walks === 'object' ? s.walks : {};
   const owned = Array.isArray(s.unlocked?.areas) ? s.unlocked.areas : [];
   const points = count(s.points);
-  const say = (rule, id, pic, slots, action = null, extra = {}) => ({ rule, id, pic, text: line(id, { ...slots, touch: !!touch }), action, ...extra });
+  const say = (rule, id, pic, slots, action = /** @type {string | null} */ (null), extra = {}) => ({ rule, id, pic, text: line(id, { ...slots, touch: !!touch }), action, ...extra });
   const nameOf = (areaId) => inSentence(placeName(areaId, edition, catalog) || areaId);
   // A place's gate and price, from areaOffer, which knows a kept offer.
-  const offer = (id) => areaOffer(s, catalog, id);
+  const offer = (id) => /** @type {NonNullable<ReturnType<typeof areaOffer>>} */ (areaOffer(s, catalog, id));
 
   // 1. A present is waiting to be opened.
   if (present) return say(1, 'home.present', '🎁', {}, 'present');
@@ -91,7 +91,7 @@ export function nextThing(state, { catalog = CATALOG, present = false, toldNow =
       } else {
         // 6. Her land is still locked: the nearest open land on the way.
         let via = offer(home).requires?.area;
-        for (let i = 0; i < 8 && own(areas, via) && !open(via) && offer(via).requires; i++) via = offer(via).requires.area;
+        for (let i = 0; i < 8 && own(areas, via) && !open(via) && offer(via).requires; i++) via = /** @type {{ area: string }} */ (offer(via).requires).area;
         if (own(areas, via) && open(via)) return say(6, 'home.way', '🧭', { place: nameOf(via) }, 'place', { place: via });
       }
     }
@@ -137,7 +137,7 @@ export function nextThing(state, { catalog = CATALOG, present = false, toldNow =
   const colony = s.colony && typeof s.colony === 'object' && Array.isArray(s.colony.feeds) && Array.isArray(s.colony.cats) ? s.colony : null;
   if (colony) {
     const members = colony.id !== null && colony.partner !== null ? 2 : 1;
-    let best = null;
+    let best = /** @type {{ name: string, have: number } | null} */ (null);
     for (const name of [...new Set(colony.feeds.map((f) => f.cat))].sort()) {
       const p = tamingProgress(colony, name, { members, now });
       if (p.tamed || p.have < 1 || p.have >= TAME_FEEDS) continue;
@@ -145,7 +145,7 @@ export function nextThing(state, { catalog = CATALOG, present = false, toldNow =
     }
     if (best) {
       // That cat's place, when it is one she can walk today.
-      const cat = colony.cats.find((c) => c && c.name === best.name);
+      const cat = colony.cats.find((c) => c && c.name === /** @type {{ name: string }} */ (best).name);
       const at = cat && own(areas, cat.area) && owned.includes(cat.area) && areaShown(areas[cat.area]) ? cat.area : null;
       return say(9, 'home.feed', '🐟', { name: best.name, n: best.have }, at ? 'place' : null, at ? { place: at } : {});
     }

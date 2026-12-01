@@ -40,7 +40,7 @@ function groundAt(ctx, x, z, y0) {
 // walkTo(p) honours p.y when given (the actor climbs or sinks to it along the way, no ground snap); without it the actor follows the ground.
 // An actor placed at `at.y` stays at that height until it walks. `keep`: the group is somebody else's and is not moved to `at` on entry.
 function makeMotion(ctx, group, at, keep = false) {
-  const m = { dest: null, speed: 1.5, moved: 0, speedNow: 0, yawGoal: null };
+  const m = { dest: /** @type {{ x: number, y?: number, z: number } | null} */ (null), speed: 1.5, moved: 0, speedNow: 0, yawGoal: /** @type {number | null} */ (null) };
   if (!keep) group.position.set(at?.x ?? 0, at?.y ?? groundAt(ctx, at?.x ?? 0, at?.z ?? 0), at?.z ?? 0);
   m.step = (dt) => {
     m.speedNow = 0;
@@ -88,7 +88,7 @@ export function createCatActor(ctx, /** @type {{ breed?: string, coat?: object, 
   prepare(group);
   const m = makeMotion(ctx, group, at);
   attach(ctx, group);
-  let sitting = false, callT = 0, shooT = 0, t = 0, look = null, disposed = false;
+  let sitting = false, callT = 0, shooT = 0, t = 0, look = /** @type {{ x: number, y?: number, z: number } | null} */ (null), disposed = false;
   const SHOO = 0.7, CALL = 1.6, SHOO_STEP = 0.3;
   const reduced = !!ctx?.reducedMotion;
   const actor = {
@@ -131,7 +131,7 @@ export function createCatActor(ctx, /** @type {{ breed?: string, coat?: object, 
 }
 
 // ---- the person ---------------------------------------------------------------------
-let _look = null; // made on first use: THREE is injected after this module loads (a top-level `new THREE.Vector3()` throws when the walk imports the chunk)
+let _look = /** @type {InstanceType<typeof THREE.Vector3> | null} */ (null); // made on first use: THREE is injected after this module loads (a top-level `new THREE.Vector3()` throws when the walk imports the chunk)
 export function createPersonActor(ctx, /** @type {{ kind?: string, at?: { x?: number, y?: number, z?: number }, yaw?: number, scale?: number, dress?: object }} */ { kind = 'adult', at, yaw = 0, scale = 1, dress } = {}) {
   const crowd = typeof ctx?.people === 'function' ? (ctx.people = ctx.people()) : ctx?.people;
   if (!crowd?.buildSpot) throw new Error('createPersonActor needs ctx.people (the people factory)');
@@ -155,8 +155,8 @@ export function createPersonActor(ctx, /** @type {{ kind?: string, at?: { x?: nu
   attach(ctx, group);
   const gaze = crowd.createGaze(person.look);
   const spec = { mode: 'stand', t: 0, walked: 0, reducedMotion: !!ctx?.reducedMotion };
-  const gazeOpts = { target: null, near: null, turnBody: false, reducedMotion: !!ctx?.reducedMotion };
-  let t = 0, kneel = false, juggling = false, callT = 0, shooT = 0, look = null, disposed = false;
+  const gazeOpts = { target: /** @type {InstanceType<typeof THREE.Vector3> | null} */ (null), near: null, turnBody: false, reducedMotion: !!ctx?.reducedMotion };
+  let t = 0, kneel = false, juggling = false, callT = 0, shooT = 0, look = /** @type {{ x: number, y?: number, z: number } | null} */ (null), disposed = false;
   const actor = {
     group, voice: 'call', person,
     lookAt(p) { look = p ? { x: p.x, y: p.y, z: p.z } : null; },
@@ -208,7 +208,7 @@ export function createCritterActor(ctx, /** @type {{ type?: string, at?: { x?: n
   prepare(group);
   const m = makeMotion(ctx, group, at);
   attach(ctx, group);
-  let t = 0, hopT = 0, callT = 0, look = null, disposed = false;
+  let t = 0, hopT = 0, callT = 0, look = /** @type {{ x: number, z: number } | null} */ (null), disposed = false;
   const reduced = !!ctx?.reducedMotion; // no bob, hop or call lift: the critter only walks and turns
   const actor = {
     group, type, voice: CRITTER_VOICE[type] ?? 'squeak',

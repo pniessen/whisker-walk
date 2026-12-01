@@ -39,14 +39,14 @@ export function createCloudToast(container) {
     el.className = 'toast';
     el.textContent = text;
     container.appendChild(el);
-    let fadeTimer = null;
+    let fadeTimer = /** @type {number | null} */ (null);
     let held = false;
     const go = () => {
-      clearTimeout(fadeTimer);
+      clearTimeout(/** @type {number} */ (fadeTimer));
       el.classList.add('fade');
       setTimeout(() => { el.remove(); up.delete(text); }, CLOUD_TOAST_FADE_MS);
     };
-    const live = () => { clearTimeout(fadeTimer); fadeTimer = setTimeout(go, toastLifeMs(text)); };
+    const live = () => { clearTimeout(/** @type {number} */ (fadeTimer)); fadeTimer = setTimeout(go, toastLifeMs(text)); };
     el.addEventListener?.('click', () => { if (held) go(); else { held = true; live(); } });
     live();
   };
@@ -136,7 +136,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
   // the choice to go online or to clean up online: Save to cloud, Load from
   // cloud (both below) and Delete my online data (game/onlinedelete.js).
   // Everything else asks getCloud().
-  let cloudInstance = null;
+  let cloudInstance = /** @type {ReturnType<typeof makeCloud> | null} */ (null);
   function openCloud() {
     if (!MP) return null;
     if (!cloudInstance) {
@@ -234,14 +234,14 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
   // The catch-up (src/game/catsync.js): a lazy chunk, fetched only by a device
   // that has a cloud link, and only when a catch-up is asked for.
   let catState = null; // 'catching' | 'saved' | 'caught' | 'offline' | 'signedout' | null
-  let catLoad = null;
+  let catLoad = /** @type {Promise<ReturnType<Awaited<ReturnType<typeof loadCatSync>>['createCatSync']>> | null} */ (null);
   function runCat(kind) {
     catLoad ??= loadCatSync().then((m) => m.createCatSync({
       tools: { CATALOG, sanitizeSave, note, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs }, storage, getCloud: saveCloud, readLink: readCloudLink, progression,
       compose: composeCloudPayload, atHome, toast: cloudToast, onApplied,
       setStatus: (s) => { catState = s; try { onCatStatus(s); } catch { /* the sheet is only a view */ } },
     }));
-    return catLoad.then((cs) => cs[kind]());
+    return /** @type {NonNullable<typeof catLoad>} */ (catLoad).then((cs) => cs[kind]());
   }
 
   async function runSync(retried = false) {
@@ -425,7 +425,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
     hopHost() {
       const link = readCloudLink();
       const cloud = link ? saveCloud() : null;
-      return cloud ? { cloud, code: link.code, secret: link.secret } : null;
+      return cloud ? { cloud, code: /** @type {{ code: string, secret: string }} */ (link).code, secret: /** @type {{ code: string, secret: string }} */ (link).secret } : null;
     },
     // The device that wants the cat: the cloud (the tap that opts in, as Load from cloud is).
     hopCloud() {

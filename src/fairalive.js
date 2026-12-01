@@ -65,7 +65,7 @@ export function luckyAt(T) {
   return { n, local, x: b[0], y: b[2], z: b[1] };
 }
 
-let _dot = null; let _soft = null;
+let _dot = /** @type {THREE.DataTexture | null} */ (null); let _soft = /** @type {THREE.DataTexture | null} */ (null);
 function dot(soft) { // the round sprite (soft: beauty pass 7's own, a gentle falloff all the way out, for haze and halos)
   if (soft ? _soft : _dot) return soft ? _soft : _dot;
   const n = 16; const d = new Uint8Array(n * n * 4);
@@ -99,7 +99,7 @@ function makePoints(count, size, additive, name, soft = false) {
 
 // createFairAlive({ scene, reducedMotion, scale }) -> { update(dt, T, catPos, lit, speed), counts, dispose() }
 // scale: the quality tier's ambientScale (1, 0.5, 0.25): the pools shrink with it.
-export function createFairAlive({ scene, reducedMotion = false, scale = 1, area = null, onEvent = /** @type {any} */ (() => {}), weather = null, ground, fest: festOpts = {} }) {
+export function createFairAlive({ scene, reducedMotion = false, scale = 1, area = /** @type {{ rides?: { crystalBall?: THREE.Object3D, merryGoRound?: { musicBoxDrum?: THREE.Object3D } }, anchors?: { wheelHub?: { x: number, y: number, z: number } } } | null} */ (null), onEvent = /** @type {any} */ (() => {}), weather = null, ground, fest: festOpts = {} }) {
   const k = Math.max(0.25, Math.min(1, Number.isFinite(scale) ? scale : 1));
   const nBits = reducedMotion ? 0 : Math.max(4, Math.round(ALIVE.bits * k));
   const nSteam = reducedMotion ? 0 : Math.max(2, Math.round(ALIVE.steam * k));
@@ -118,12 +118,12 @@ export function createFairAlive({ scene, reducedMotion = false, scale = 1, area 
   const ball = new THREE.Vector3(1e4, 0, 0); const hub = new THREE.Vector3(0, 8, -30);
   if (area?.rides?.crystalBall) { area.rides.crystalBall.updateWorldMatrix(true, false); area.rides.crystalBall.getWorldPosition(ball); }
   if (area?.anchors?.wheelHub) hub.set(area.anchors.wheelHub.x, area.anchors.wheelHub.y + 0.5, area.anchors.wheelHub.z);
-  let popped = -1; let luckyHit = -99; let luckyN = -1; let cannonN = -1; let me = null;
+  let popped = -1; let luckyHit = -99; let luckyN = -1; let cannonN = -1; let me = /** @type {{ x: number, z: number } | null} */ (null);
   const fire = makePoints(Math.max(1, nSpark + wc.fire), 1.5, true, 'fair:fire'); // far off in the sky, so each spark is a big point
   bits.pts.visible = glow.pts.visible = fire.pts.visible = sky.pts.visible = basket.pts.visible = paper.pts.visible = vis.pts.visible = false;
   if (!reducedMotion) scene.add(bits.pts, glow.pts, fire.pts, sky.pts, basket.pts, paper.pts, vis.pts);
   const kick = Array.from({ length: nBits }, () => ({ age: 99, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 1, g: 1, b: 1 }));
-  let slot = 0; let n = 0; let walked = 0; let last = null;
+  let slot = 0; let n = 0; let walked = 0; let last = /** @type {{ x: number, z: number } | null} */ (null);
   const tint = new THREE.Color();
   const calli = new THREE.Vector3(0, 2, 0); // the calliope's pipes, where its sparks rise
   if (area?.rides?.merryGoRound?.musicBoxDrum) { area.rides.merryGoRound.musicBoxDrum.updateWorldMatrix(true, false); area.rides.merryGoRound.musicBoxDrum.getWorldPosition(calli); }

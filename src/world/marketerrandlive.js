@@ -126,7 +126,7 @@ export function createErrands(ctx = {}) {
   }
 
   // the hungry stray: the game's own cat model, made when she first comes near (or at once, if he follows)
-  let stray = null;
+  let stray = /** @type {THREE.Object3D | null} */ (null);
   let strayMood = follower ? 'follow' : 'sit'; // sit -> (fed) eat; follow
   let eatLeft = 0;
   let pickedUp = false; // the fish head's carryable has been made
@@ -140,8 +140,8 @@ export function createErrands(ctx = {}) {
       return c;
     });
     if (follower && from) { strayPos.x = from.x; strayPos.z = from.z + 2.5; }
-    stray.position.set(strayPos.x, y0(strayPos.x, strayPos.z), strayPos.z);
-    scene.add(stray);
+    /** @type {THREE.Object3D} */ (stray).position.set(strayPos.x, y0(strayPos.x, strayPos.z), strayPos.z);
+    scene.add(/** @type {THREE.Object3D} */ (stray));
   }
   function strayStep(dt, t, catOne, session) {
     const t2 = twoHere();
@@ -190,7 +190,7 @@ export function createErrands(ctx = {}) {
   // own spot and its own mouth. Missions are the household's, so a mission done once is done (one pay, by the keys above);
   // the stray follows whichever cat is nearer; the song counts the cat that is calm beside the fiddler. Nothing is sent.
   const TWO_FRESH_S = 0.25;
-  let two = null; // { x, z, speed, heldId, release(id) }
+  let two = /** @type {{ x: number, z: number, speed: number, heldId?: string, release?: (id: string) => void } | null} */ (null); // { x, z, speed, heldId, release(id) }
   let twoAge = 99;
   const twoHere = () => (two && twoAge <= TWO_FRESH_S ? two : null);
 
@@ -249,7 +249,7 @@ export function createErrands(ctx = {}) {
   }
   let fiddleStarts = 0;
 
-  function update(dt, t, catPos, session = null) {
+  function update(dt, t, catPos, session = /** @type {{ carry?: { mouth?: { held?: { id?: string } } } } | null} */ (null)) {
     if (disposed || !catPos) return;
     const step_ = dt > 0 ? dt : 0;
     twoAge += step_;

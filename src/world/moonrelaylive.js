@@ -38,13 +38,13 @@ export function createRelayLive(ctx) {
   scene.add(group);
 
   const postCol = { ...R.POST_COLLIDER };
-  let ground = null;
-  let progression = null;
+  let ground = /** @type {{ y: (x: number, z: number) => number } | null} */ (null);
+  let progression = /** @type {ReturnType<typeof import('../progression.js').createProgression> | null} */ (null);
   let clock = 0;
   let wasOpen = false;
   let heard = false; // the beeps' line is said once a walk
   let fitted = false; // the journal's relay page is counted once a walk
-  let want = null;
+  let want = /** @type {ReturnType<typeof decide> | null} */ (null);
   let solid = false;
   let disposed = false;
   const gy = (x, z) => (ground ? ground.y(x, z) : moonY(x, z));
@@ -61,7 +61,7 @@ export function createRelayLive(ctx) {
   function commit(relay) {
     const pr = progression;
     if (!pr?.state) return;
-    pr.state.moon = { ...(pr.state.moon ?? {}), relay };
+    pr.state.moon = /** @type {import('../types/save.js').MoonState} */ ({ ...(pr.state.moon ?? {}), relay });
     pr.addPoints?.(0); // the save's own "persist now": it adds nothing
   }
   function celebrate(effect, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {

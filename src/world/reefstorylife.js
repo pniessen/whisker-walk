@@ -23,7 +23,7 @@ import { createErrandLive } from './reeferrandlive.js';
 export function createReefStoryLife(ctx) {
   const life = createReefLife(ctx);
   const { audio, player, progression, scene, reducedMotion = false, log = null, tier = null } = ctx;
-  let house = null; // chapters 2 and 3's lanterns and parade (milestone R5), made just after Marlo (he needs them to start it, they need him to apply a step)
+  let house = /** @type {ReturnType<typeof createHousewarming>} */ (/** @type {unknown} */ (null)); // chapters 2 and 3's lanterns and parade (milestone R5), made just after Marlo (he needs them to start it, they need him to apply a step)
   const marlo = createMarlo({
     scene, reducedMotion, progression, audio,
     onParade: () => house?.start({ own: true }),
@@ -36,7 +36,7 @@ export function createReefStoryLife(ctx) {
   const realErrand = () => createErrandLive({ scene, reducedMotion, progression, log, audio, roomSeed: ctx.roomSeed, visits: ctx.visits, marlo, lift: () => player?.floatY ?? 0 }); // R7: Marlo's errand of the day
   /** @type {ReturnType<typeof realErrand> | { quiet?: boolean, state: object, props: unknown[], plan?: object, promptAt: (c?: unknown) => unknown, interact: () => unknown, update: (...a: unknown[]) => void, dispose: () => void }} */
   let errand;
-  let restoreErrand = null;
+  let restoreErrand = /** @type {((opt: { midWalk?: boolean }) => void) | null} */ (null);
   if (ctx.jobActive) {
     // The job did not start after all (the walk says so through restoreErrand(), once): the walk gets its errand like any other, built then.
     /** @type {{ quiet?: boolean, state: object, plan?: object, props?: unknown[], promptAt: (c?: unknown) => unknown, interact: () => unknown, update: (...a: unknown[]) => void, dispose: () => void }} */
@@ -45,9 +45,9 @@ export function createReefStoryLife(ctx) {
       get quiet() { return impl.quiet; }, get state() { return impl.state; }, get props() { return impl.props ?? []; }, get plan() { return impl.plan; },
       promptAt: (c) => impl.promptAt(c), interact: () => impl.interact(), update: (...a) => impl.update(...a), dispose: () => impl.dispose(),
     };
-    restoreErrand = (/** @type {{ midWalk?: boolean }} */ opt) => { if (!opt?.midWalk && impl.quiet) impl = realErrand(); }; // a job that ended mid-walk keeps the Reef quiet (its hooks are in the scene)
+    restoreErrand = (/** @type {{ midWalk?: boolean }} */ opt) => { if (!opt?.midWalk && impl.quiet) impl = /** @type {typeof impl} */ (/** @type {unknown} */ (realErrand())); }; // a job that ended mid-walk keeps the Reef quiet (its hooks are in the scene)
   } else errand = realErrand();
-  let used = marlo; // whose prompt the action button is on now
+  let used = /** @type {{ interact: () => unknown }} */ (marlo); // whose prompt the action button is on now
   return {
     ...life,
     marlo,
@@ -65,9 +65,9 @@ export function createReefStoryLife(ctx) {
     // a parade begun by anyone in the room starts ours (the shared T0); every other step is Marlo's, credited in order
     credit: (ev) => (ev?.kind === 'parade' && Number.isFinite(ev.elapsed) ? house.credit(ev) : marlo.credit(ev)),
     update(dt, t, catPos, camera, session) {
-      life.update(dt, t, catPos, camera, session);
+      life.update(dt, t, catPos, camera);
       marlo.update(dt, t, catPos, camera, session, player?.floatY ?? 0);
-      house.update(dt, t, catPos, camera, session);
+      house.update(dt, t, catPos);
       errand.update(dt, t, catPos, camera, session);
     },
     dispose() {

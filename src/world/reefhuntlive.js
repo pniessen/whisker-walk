@@ -63,7 +63,7 @@ export const chestParts = () => [
   { w: 1.5, h: 0.14, d: 1.1, x: 0, y: 0.04, z: 0, ry: 0.3, hex: 0xd7c08a },
 ];
 
-export function createReefHuntLife({ scene, THREE, progression = null, log = null, audio = null, say = /** @type {((line: string) => void) | null} */ (null), send = null }) {
+export function createReefHuntLife({ scene, THREE, progression = /** @type {ReturnType<typeof import('../progression.js').createProgression> | null} */ (null), log = /** @type {{ awardOnce: (kind: string, id: string, line: string) => void } | null} */ (null), audio = /** @type {import('../types/net.js').AudioApi | null} */ (null), say = /** @type {((line: string) => void) | null} */ (null), send = /** @type {((ev: object) => void) | null} */ (null) }) {
   const at = (m, x, z) => { m.position.set(x, W.topY(x, z), z); scene.add(m); return m; };
   const mapMesh = at(boxesMesh(THREE, mapParts(), 'reef:torn-map'), W.MAP_SPOT.x, W.MAP_SPOT.z);
   const markMesh = at(boxesMesh(THREE, markParts(), 'reef:x-mark'), W.CHEST_SPOT.x, W.CHEST_SPOT.z);
@@ -84,7 +84,7 @@ export function createReefHuntLife({ scene, THREE, progression = null, log = nul
   function commit(next) {
     const pr = progression;
     if (!pr?.state) return;
-    pr.state.reef = { ...(pr.state.reef ?? {}), wreck: next.wreck };
+    pr.state.reef = /** @type {import('../types/save.js').ReefState} */ ({ ...(pr.state.reef ?? {}), wreck: next.wreck });
     pr.addPoints?.(0); // the save's own "persist now": it adds nothing
   }
   // The pirate bandana: owned for good, and worn if her neck is bare. Nothing else of hers is touched.
@@ -99,7 +99,7 @@ export function createReefHuntLife({ scene, THREE, progression = null, log = nul
     if (!r.changed) return null;
     commit(r.reef);
     if (!remote) send?.(ev.kind === 'clue' ? { kind: 'clue', clue: ev.clue } : { kind: ev.kind }); // tell the room: a partner's credit() takes the steps before it in order
-    const page = PAGE[r.effect];
+    const page = PAGE[/** @type {string} */ (r.effect)];
     if (page) { try { progression?.recordSighting?.(page); } catch { /* a stand-in save */ } }
     audio?.chime?.();
     if (r.effect === 'chest') {

@@ -26,6 +26,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: true });
 
 /** createSledLive({ scene, reducedMotion, tier }) -> { sled, lines, promptAt, interact, frame, hooks, install, riding, state, slots, dispose }. */
+/** @typedef {{ update?: (dt: number, t: number, args: unknown) => void, late?: (dt: number, t: number, args: unknown) => void, jump?: (...a: unknown[]) => boolean, pawKind?: (...a: unknown[]) => string | null, canBoard?: (...a: unknown[]) => boolean, groundSpot?: (...a: unknown[]) => unknown }} FairHook */
 export function createSledLive(ctx) {
   const { scene, reducedMotion = false } = ctx;
   const M = snowvilleMaterials();
@@ -34,18 +35,18 @@ export function createSledLive(ctx) {
   const lines = buildSpeedLines(nLines);
   scene.add(sled, lines);
 
-  let ground = null;
+  let ground = /** @type {{ y: (x: number, z: number) => number } | null} */ (null);
   const gy = (x, z) => (ground ? ground.y(x, z) : P.snowY(x, z));
   let ride = createPathRide(S.RUN_PATH, /** @type {any} */ (S.RUN_SPEC), 0);
   let mode = 'parked'; // 'parked' (at the top), 'riding' (she is on it), 'home' (sliding back up on its own)
-  let hookSession = null;
-  let hookOrig = null;
+  let hookSession = /** @type {{ cat?: THREE.Object3D, perched?: unknown, perchHold?: unknown, fair?: FairHook | null } | null} */ (null);
+  let hookOrig = /** @type {FairHook | null} */ (null);
   let installed = false;
   let ticked = false;
-  let want = null;
+  let want = /** @type {ReturnType<typeof decide> | null} */ (null);
   let wantOn = false;
   let wantOff = false;
-  let camera = null;
+  let camera = /** @type {THREE.Camera | null} */ (null);
   let camW = 0;
   let clock = 0;
   let ridden = 0;
@@ -144,7 +145,7 @@ export function createSledLive(ctx) {
   }
 
   function step(dt, cat, player, session) {
-    let input = null;
+    let input = /** @type {{ fwd: number, side: number } | null} */ (null);
     if (mode === 'riding' && player?.inputActive) {
       const d = player.inputDirection();
       const h = ride.heading;
@@ -169,7 +170,7 @@ export function createSledLive(ctx) {
     }
   }
 
-  const prev = () => hookOrig ?? {};
+  const prev = () => hookOrig ?? /** @type {FairHook} */ ({});
   const hooks = {
     update(dt, t, args) {
       prev().update?.(dt, t, args);

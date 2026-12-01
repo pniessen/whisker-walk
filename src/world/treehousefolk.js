@@ -18,9 +18,9 @@ export const BRIDGE_SECS = 90; // the lighter takes this long over each bridge
 export const BAKE = 36; // seconds between two trays
 export const HEDGE = Object.freeze({ every: 200, last: 100 });
 export const BALLOON = Object.freeze({ every: 130, last: 56, rise: 10 });
-const BAKERY = P.deckOf('bakery'); const BOOKS = P.deckOf('books'); const CROWN = P.deckOf('crown');
-export const BAKER = (() => { const h = BAKERY.hut; return { x: h.x - 0.75, y: BAKERY.y, z: h.z + Math.sqrt(h.r * h.r - 0.5625) + 0.55 }; })(); // in front of the hut's face, left of the door (the stairs are on its right)
-export const OVEN = (() => { const h = BAKERY.hut; return { x: h.x - 1.4, y: BAKERY.y + 0.45, z: h.z + Math.sqrt(h.r * h.r - 1.96) + 0.12 }; })();
+const BAKERY = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('bakery')); const BOOKS = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('books')); const CROWN = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('crown'));
+export const BAKER = (() => { const h = /** @type {NonNullable<typeof BAKERY.hut>} */ (BAKERY.hut); return { x: h.x - 0.75, y: BAKERY.y, z: h.z + Math.sqrt(h.r * h.r - 0.5625) + 0.55 }; })(); // in front of the hut's face, left of the door (the stairs are on its right)
+export const OVEN = (() => { const h = /** @type {NonNullable<typeof BAKERY.hut>} */ (BAKERY.hut); return { x: h.x - 1.4, y: BAKERY.y + 0.45, z: h.z + Math.sqrt(h.r * h.r - 1.96) + 0.12 }; })();
 export const KIDS = Object.freeze([7.3, 8.6].map((x) => Object.freeze({ x, y: BOOKS.y - P.DECK_THICK - 0.03, z: BOOKS.z + BOOKS.d / 2 + 0.05, len: 1.5 }))); // two seats hung from the Bookshop deck's front edge
 export const POST_TREE = Object.freeze({ x: P.OAK.x, z: P.OAK.z, r: P.OAK.r * 0.98, ux: 0.6, uz: 0.8, h: 1.35 }); // the knot is low on the oak's south-east face, away from the friend's own hollow (treehousenight.js)
 const BALLOON_AT = Object.freeze({ x: 2.4, y: CROWN.y + 1.0, z: CROWN.z + 1.4 });

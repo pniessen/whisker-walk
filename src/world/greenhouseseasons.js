@@ -33,7 +33,7 @@ const clamp01 = (u) => (u < 0 ? 0 : u > 1 ? 1 : u);
 function coreSprite() {
   const c = document.createElement('canvas');
   c.width = c.height = 32;
-  const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  const x = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.7, 'rgba(255,255,255,0.97)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = g; x.fillRect(0, 0, 32, 32);
   const t = new THREE.CanvasTexture(c);
@@ -57,7 +57,7 @@ const REG = { seeds: [0, 0, 192, 224], book: [200, 0, 160, 112], post: [370, 0, 
 function paintAtlas(season) {
   const c = document.createElement('canvas');
   c.width = AW; c.height = AH;
-  const x = c.getContext('2d');
+  const x = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
   const rect = (px, py, w, h, f) => { x.fillStyle = f; x.fillRect(px, py, w, h); };
   const disc = (cx, cy, r, f) => { x.fillStyle = f; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); };
   // the seed library: a dark frame, four by five drawers, each with a brass knob and a paper label with a tiny seed picture

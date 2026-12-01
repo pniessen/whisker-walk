@@ -30,7 +30,7 @@ const CYCLE = Object.freeze(['snowfall', 'blizzard', 'gust', 'hush', 'snowfall',
 export const eventKind = (n) => CYCLE[((n % 8) + 8) % 8]; // the first is the soft snowfall; every fourth is the rare hush
 export const diamondAt = (h) => morningAt(h) * (1 - nightAt(h)) * (1 - smooth(8.8, 10.2, h)); // the sunny diamond-dust morning: 0 .. 1 by the hour (0 .. 24)
 // The weights of the weather at hour h (0 .. 24), event `kind` at swell e: bliz, hush, night, morn (each 0 .. 1) and the look they ask for. Pure.
-export function weatherAt(h, kind = null, e = 0) {
+export function weatherAt(h, kind = /** @type {string | null} */ (null), e = 0) {
   const bl = kind === 'blizzard' ? e : kind === 'gust' ? 0.8 * e : 0; const hu = kind === 'hush' ? e : 0; const sn = kind === 'snowfall' ? e : 0; const ni = nightAt(h); const mo = morningAt(h) * (1 - ni); const dd = diamondAt(h) * (1 - 0.8 * Math.max(bl, sn, hu));
   const bg = Math.max(0.22, 1 - 0.32 * bl - 0.06 * hu - 0.1 * sn - 0.72 * ni);
   return {
@@ -45,9 +45,9 @@ export function weatherAt(h, kind = null, e = 0) {
 export const clink = (audio, k = 0) => sleighBells(audio, k, 0.4); // bells clinking in a gust
 
 // ---- the thing itself ------------------------------------------------------------------------------------------------------------------------------
-export function createWeather({ scene, sun = null, fill = null, audio = null, reducedMotion = false, low = false, now = null }) {
+export function createWeather({ scene, sun = /** @type {THREE.DirectionalLight | null} */ (null), fill = /** @type {THREE.HemisphereLight | null} */ (null), audio = /** @type {import('../types/net.js').AudioApi | null} */ (null), reducedMotion = false, low = false, now = null }) {
   const d0 = now ?? new Date(); const h0 = d0.getHours() + d0.getMinutes() / 60;
-  const st = { h0, skipThaw: false, kind: null, t0: 0, n: 0, next: EVENTS.first, last: null, pending: null, hour: h0, clink: -99, bell: false };
+  const st = { h0, skipThaw: false, kind: /** @type {string | null} */ (null), t0: 0, n: 0, next: EVENTS.first, last: /** @type {string | null} */ (null), pending: null, hour: h0, clink: -99, bell: false };
   const w = weatherAt(h0);
   const still = reducedMotion;
   const NS = low ? 70 : 150; const NH = 32; const A1 = NS * 3; const A2 = A1 + NH; const A3 = A2 + 2; const A4 = A3 + 21; const A5 = A4 + 6; const NA = A5 + 14;
@@ -73,15 +73,15 @@ export function createWeather({ scene, sun = null, fill = null, audio = null, re
   const fw = new THREE.Vector3();
   const drips = P.COTTAGES.map((c, i) => { const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); const n = Math.round(c.w * 1.6); const lx = -c.w / 2 - 0.1 + ((c.w + 0.2) * ((i * 5 + 1) % n + 0.5)) / n; const lz = c.d / 2 + 0.36; return { x: c.x + lx * co + lz * s, z: c.z - lx * s + lz * co, y0: P.snowY(c.x, c.z) + c.h - 0.2, ph: hash(i, 8) }; });
   // what the scene looked like before (put back on dispose): the fog, the sky's brightness, the lights' levels
-  const base = { fog: null, near: 0, far: 0, color: new THREE.Color(), fc: null, gc: null };
+  const base = { fog: /** @type {THREE.Fog | null} */ (null), near: 0, far: 0, color: new THREE.Color(), fc: /** @type {THREE.Color | null} */ (null), gc: /** @type {THREE.Color | null} */ (null) };
   const was = { bg: 1, env: 1, sun: 1, fill: 1 };
-  const duck = { m: null, base: 1, last: -1, on: false };
+  const duck = { m: /** @type {{ value: number } | null} */ (null), base: 1, last: -1, on: false };
 
   function look() {
     scene.backgroundIntensity = (scene.backgroundIntensity ?? 1) * w.bg / was.bg; was.bg = w.bg;
     scene.environmentIntensity = (scene.environmentIntensity ?? 1) * w.env / was.env; was.env = w.env;
     if (sun) { sun.intensity *= w.sun / was.sun; was.sun = w.sun; }
-    if (fill) { fill.intensity *= w.fill / was.fill; was.fill = w.fill; if (!base.fc) { base.fc = fill.color.clone(); base.gc = fill.groundColor.clone(); } fill.color.setRGB(base.fc.r * w.cool[0], base.fc.g * w.cool[1], base.fc.b * w.cool[2]); fill.groundColor.setRGB(base.gc.r * w.cool[0], base.gc.g * w.cool[1], base.gc.b * w.cool[2]); }
+    if (fill) { fill.intensity *= w.fill / was.fill; was.fill = w.fill; if (!base.fc) { base.fc = fill.color.clone(); base.gc = fill.groundColor.clone(); } fill.color.setRGB(base.fc.r * w.cool[0], base.fc.g * w.cool[1], base.fc.b * w.cool[2]); fill.groundColor.setRGB(/** @type {THREE.Color} */ (base.gc).r * w.cool[0], /** @type {THREE.Color} */ (base.gc).g * w.cool[1], /** @type {THREE.Color} */ (base.gc).b * w.cool[2]); }
     const f = scene.fog; if (!f) return;
     if (base.fog !== f) { base.fog = f; base.near = f.near; base.far = f.far; base.color.copy(f.color); }
     f.near = base.near * w.near; f.far = base.far * w.far;
@@ -186,7 +186,7 @@ export function createWeather({ scene, sun = null, fill = null, audio = null, re
     dispose() {
       if (duck.on && duck.m) duck.m.value = duck.base;
       scene.backgroundIntensity = (scene.backgroundIntensity ?? 1) / was.bg; scene.environmentIntensity = (scene.environmentIntensity ?? 1) / was.env;
-      if (sun) sun.intensity /= was.sun; if (fill) { fill.intensity /= was.fill; if (base.fc) { fill.color.copy(base.fc); fill.groundColor.copy(base.gc); } }
+      if (sun) sun.intensity /= was.sun; if (fill) { fill.intensity /= was.fill; if (base.fc) { fill.color.copy(base.fc); fill.groundColor.copy(/** @type {THREE.Color} */ (base.gc)); } }
       if (base.fog) { base.fog.near = base.near; base.fog.far = base.far; base.fog.color.copy(base.color); }
       scene.remove(A.o, B.o); for (const L of [A, B]) { L.g.dispose(); L.m.dispose(); }
     },

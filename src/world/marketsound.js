@@ -66,7 +66,7 @@ export const MUSIC = Object.freeze({
     note(A4, 3.9, 0.26), note(B4, 4.2, 0.26), note(A4, 4.5, 0.26), note(G4, 4.8, 0.35),
   ]),
 });
-const TUNE_LEN = MUSIC.notes.at(-1).at + MUSIC.notes.at(-1).dur;
+const TUNE_LEN = /** @type {{ at: number, dur: number }} */ (MUSIC.notes.at(-1)).at + /** @type {{ at: number, dur: number }} */ (MUSIC.notes.at(-1)).dur;
 // The bicycle's bell: two strikes `gap` s apart, each a bright tone and its
 // overtone dying away over `ring` s; a partner's ring is heard within `ear` m
 export const BELL = Object.freeze({ gain: 0.04, gap: 0.16, ring: 0.45, f: 2350, over: 1.4, overGain: 0.5, ear: 14 });
@@ -146,9 +146,9 @@ const dist = (a, b) => Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z)
 // middles ({ x, z }). `t` (the walk's seconds) is not read: the clocks run on dt.
 export function createMarketSound(audio, { pigeons = [], musician = null, stalls = [], chimes = [], zones = null } = /** @type {any} */ ({})) {
   let walk = 0;
-  let ac = null;
-  let master = null;
-  let noise = null;
+  let ac = /** @type {AudioContext | null} */ (null);
+  let master = /** @type {GainNode | null} */ (null);
+  let noise = /** @type {AudioBuffer | null} */ (null);
   let broken = false;
   let gone = false;
   const sounding = []; // { osc, g, end } in the context's time (osc: an oscillator or a buffer source)
@@ -256,7 +256,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
     if (noise) return noise;
     const n = Math.max(1, Math.round(NOISE_S * (c.sampleRate || 44100)));
     noise = c.createBuffer(1, n, c.sampleRate || 44100);
-    const d = noise.getChannelData(0);
+    const d = /** @type {AudioBuffer} */ (noise).getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = (hash01(i, 0.5, MARKET_SOUND_SALT) * 2 - 1) * 0.9;
     return noise;
   }
@@ -339,7 +339,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
   // call now and then (a gull's cry, a bakery bell) at that loudness. All off while muted.
   let nightW = 0;
   const nightAt = { cricket: 0, box: 12, murmur: 0 };
-  const bed = { air: null, made: false, extra: null, tillDue: 6, tillN: 0, chord: -1, water: null, bees: null, wGain: 0, bGain: 0, gullDue: 0, bellDue: 0, gullN: 0, bellN: 0, greeted: false };
+  const bed = { air: /** @type {{ src: AudioBufferSourceNode, f: BiquadFilterNode, g: GainNode } | null} */ (null), made: false, extra: /** @type {{ burble: { kind: string, src: AudioBufferSourceNode | null, osc: OscillatorNode[], g: GainNode }, banter: { kind: string, src: AudioBufferSourceNode | null, osc: OscillatorNode[], g: GainNode }, accordion: { kind: string, src: AudioBufferSourceNode | null, osc: OscillatorNode[], g: GainNode } } | null} */ (null), tillDue: 6, tillN: 0, chord: -1, water: /** @type {{ src: AudioBufferSourceNode, g: GainNode } | null} */ (null), bees: /** @type {{ o: OscillatorNode, lfo: OscillatorNode, g: GainNode } | null} */ (null), wGain: 0, bGain: 0, gullDue: 0, bellDue: 0, gullN: 0, bellN: 0, greeted: false };
   function makeBeds(c) {
     bed.made = true;
     try {
@@ -522,7 +522,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
           f.Q.value = 0.5;
           const g = c.createGain();
           g.gain.value = 0;
-          src.connect(f).connect(g).connect(master);
+          src.connect(f).connect(g).connect(/** @type {GainNode} */ (master));
           src.start();
           bed.air = { src, f, g };
         }
@@ -684,7 +684,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
     dispose() {
       hush();
       gone = true;
-      for (const v of [bed.water, bed.bees, bed.air, ...(bed.extra ? Object.values(bed.extra) : [])]) {
+      for (const v of /** @type {({ src?: AudioBufferSourceNode | null, o?: OscillatorNode, lfo?: OscillatorNode, osc?: OscillatorNode[], g: GainNode } | null)[]} */ ([bed.water, bed.bees, bed.air, ...(bed.extra ? Object.values(bed.extra) : [])])) {
         if (!v) continue;
         for (const n of [v.src, v.o, v.lfo, ...(v.osc ?? [])]) { try { n?.stop(); n?.disconnect(); } catch { /* done */ } }
         try { v.g.disconnect(); } catch { /* done */ }

@@ -359,7 +359,7 @@ export function createCritters(scene, spawns, opts = {}) {
   let catStalking = false;
   // R29: where the cat was on the last update, and whether it has stopped.
   // Unknown (first frame) counts as moving.
-  let lastCat = null;
+  let lastCat = /** @type {THREE.Vector3 | null} */ (null);
   let lastT = 0;
   let catStill = false;
   let fleeModifier = 1;
@@ -388,7 +388,7 @@ export function createCritters(scene, spawns, opts = {}) {
   // Planning a way in is the touch's one costly step (1-3 ms), so one person
   // a frame may plan: whoever has waited longest (frames turned away in a
   // row) goes first, so with several kneeling each has a turn.
-  const scratchOpts = { headTop: null, volumes: null, mayPlan: true };
+  const scratchOpts = { headTop: /** @type {THREE.Vector3 | null} */ (null), volumes: null, mayPlan: true };
   let herVol = null;
   let herTopUp = 0;
   let frameNo = 0;
@@ -701,7 +701,7 @@ export function createCritters(scene, spawns, opts = {}) {
     // a mouse, rat or squirrel with cover in reach flees to it and hides — the
     // catch still returns exactly what it did, and the caller still pays.
     pounceCatch(pos) {
-      let best = null;
+      let best = /** @type {(typeof list)[number] | null} */ (null);
       let bestD = 0.9;
       for (const c of list) {
         if (!STALKABLE.has(c.type) || c.hidden) continue;
@@ -728,7 +728,7 @@ export function createCritters(scene, spawns, opts = {}) {
     },
     // cat: the local cat's object (her head part is what the people look at);
     // null for no look at all. A co-walker's cat is never passed.
-    update(dt, t, playerPos, catPos, cat = null) {
+    update(dt, t, playerPos, catPos, cat = /** @type {THREE.Object3D | null} */ (null)) {
       clock = t;
       frameNo++;
       planTaken = false;

@@ -32,7 +32,7 @@ export const windAt = (t) => ({ s: sm(0.25, 0.85, 0.5 + 0.5 * Math.sin(t * 0.11 
 export const heroSites = () => planBeauty2('high').hero;
 
 // createCrystalMood({ scene, decor, audio, tier, reducedMotion }) -> { update(dt, t, catPos), songs, state, dispose() }
-export function createCrystalMood({ scene, decor = null, audio = null, tier = null, reducedMotion = false }) {
+export function createCrystalMood({ scene, decor = /** @type {{ uniforms?: { mood: { value: import('three').Vector4 }, ling: { value: import('three').Vector4 } } } | null} */ (null), audio = /** @type {import('../types/net.js').AudioApi | null} */ (null), tier = /** @type {import('../types/walkdeps.js').WalkTier | null} */ (null), reducedMotion = false }) {
   const low = !!tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3);
   const U = decor?.uniforms; const heroes = heroSites();
   const door = scene.getObjectByName('crystal:glow')?.material; // the arch's door of light: it thins out as she comes through, so the camera behind never loses her (pass 7)
@@ -62,16 +62,16 @@ export function createCrystalMood({ scene, decor = null, audio = null, tier = nu
   if (N) scene.add(points);
   const fogN = scene.fog?.near ?? 5; const fogF = scene.fog?.far ?? 38; const lights = []; scene.traverse((o) => { if (o.isLight) lights.push([o, o.intensity]); }); const envBase = scene.environmentIntensity ?? 0;
   const BOX = 16; let ox = 0; let oy = 0; let oz = 0;
-  let still = 0; let last = null; let on = -1; let sungAt = -1e9; let clock = 0; let ling = 0; let lingAt = null; let songs = 0; let broken = false; let state = { mood: [1, 0, 0, 0], wind: 0, ling: 0 };
+  let still = 0; let last = /** @type {{ x: number, z: number } | null} */ (null); let on = -1; let sungAt = -1e9; let clock = 0; let ling = 0; let lingAt = /** @type {ReturnType<typeof heroSites>[number] | null} */ (null); let songs = 0; let broken = false; let state = { mood: [1, 0, 0, 0], wind: 0, ling: 0 };
   // sound: a resonance hum, the draft's whistle, a drip chain now and then; no node while muted
-  let snd = null; let chain = -1;
+  let snd = /** @type {{ ac: AudioContext, hg: GainNode, wg: GainNode, wo: OscillatorNode, os: OscillatorNode[] } | null} */ (null); let chain = -1;
   const muted = () => !audio || typeof audio.getContext !== 'function' || !!audio.isMuted?.();
   function stopSnd() { if (!snd) return; const { ac, os } = snd; snd = null; try { for (const o of os) o.stop(ac.currentTime + 0.4); } catch { /* closed */ } }
   function sound(w, wd, t) {
     if (broken || reducedMotion) return;
     if (muted()) { stopSnd(); return; }
     try {
-      const ac = audio.getContext(); if (!ac) return; const dest = audio.getMaster?.() ?? ac.destination; const now = ac.currentTime;
+      const au = /** @type {import('../types/net.js').AudioApi} */ (audio), ac = au.getContext(); if (!ac) return; const dest = au.getMaster?.() ?? ac.destination; const now = ac.currentTime;
       if (!snd && (w[1] > 0.03 || wd.s > 0.05)) {
         const hg = ac.createGain(); hg.gain.value = 0; const wg = ac.createGain(); wg.gain.value = 0; hg.connect(dest); wg.connect(dest);
         const os = [196, 294.3].map((f) => { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(hg); o.start(); return o; });

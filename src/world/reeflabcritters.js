@@ -43,7 +43,7 @@ export function makeFish(count) {
   const mesh = new THREE.InstancedMesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({ vertexColors: true }), count);
   const c = new THREE.Color();
   for (let i = 0; i < count; i++) mesh.setColorAt(i, c.setHex(FISH_TINTS[i % FISH_TINTS.length]));
-  mesh.instanceColor.needsUpdate = true;
+  /** @type {import('three').InstancedBufferAttribute} */ (mesh.instanceColor).needsUpdate = true;
   mesh.count = count;
   return flag(mesh, 'lab:fish');
 }

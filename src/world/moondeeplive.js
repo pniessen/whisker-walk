@@ -85,11 +85,11 @@ export function createDeepLive(ctx) {
   let disposed = false;
   let wasIn = M.deepIn(rec());
   let bloomT0 = wasIn ? -100 : null; // a walk that opens on a bloomed garden has it in full
-  let finaleT0 = null;
+  let finaleT0 = /** @type {number | null} */ (null);
   let wasReply = false;
   let mIn = false;
   let deepNow = false;
-  let hidden = null; // Map(object -> what it was) while the outside is not drawn
+  let hidden = /** @type {Map<import('three').Object3D, boolean> | null} */ (null); // Map(object -> what it was) while the outside is not drawn
   let bloomK = wasIn ? 1 : 0;
   const timers = [];
   const later = (secs, fn) => timers.push({ at: clock + secs, fn });
@@ -117,7 +117,7 @@ export function createDeepLive(ctx) {
         flowers.setMatrixAt(i, m4.compose(bv.set(p.x + Math.cos(a) * 0.18, ground.y(p.x, p.z) + 0.52, p.z + Math.sin(a) * 0.18), q0.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)), bs));
       });
       flowers.instanceMatrix.needsUpdate = true;
-      if (!flowers.boundingSphere) { flowers.computeBoundingSphere(); flowers.boundingSphere.radius += 1.2; } // frustum-culled like any mesh (it is a draw, and the dome's frame is the Moon's heaviest): the sphere is measured once, from the planters, and padded by the flowers' reach
+      if (!flowers.boundingSphere) { flowers.computeBoundingSphere(); /** @type {import('three').Sphere} */ (/** @type {unknown} */ (flowers.boundingSphere)).radius += 1.2; } // frustum-culled like any mesh (it is a draw, and the dome's frame is the Moon's heaviest): the sphere is measured once, from the planters, and padded by the flowers' reach
     }
     flowers.visible = k > 0;
   };
@@ -162,7 +162,7 @@ export function createDeepLive(ctx) {
     get hiddenOutside() { return !!hidden; },
     get state() { return { clock, bloom: bloomK, finale: finaleT0 === null ? null : clock - finaleT0, mouthIn: mIn, inside: deepNow, zone: zones.near('D'), shimmer: ctx.sky?.shimmer ?? 0 }; },
     get flowers() { return flowers; },
-    update(dt, t, catPos = null) {
+    update(dt, t, catPos = /** @type {{ x: number, z: number } | null} */ (null)) {
       if (disposed) return;
       clock += dt > 0 ? dt : 0;
       for (let i = timers.length - 1; i >= 0; i--) if (clock >= timers[i].at) { const f = timers.splice(i, 1)[0].fn; f(); }

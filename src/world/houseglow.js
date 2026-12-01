@@ -31,7 +31,7 @@ export const SWAY = Object.freeze({ amp: 0.05, band: [0.1, 0.7] });
 const PATCH = Object.freeze({ depth: 1.9, half: 0.7 }); // metres: how far into the room the sun's patch lands, and its half width
 
 // The day's look by the clock: keyframes at an hour (0-24): the house's tone (a multiply), the colour and strength of the window patches, and the extra lamp warmth.
-const DAY = [
+const DAY = /** @type {[number, number[], number[], number, number, number[], number][]} */ ([
   [0, [0.72, 0.82, 1.06], [0.45, 0.6, 1.0], 1.0, 1.6, [0.26, 0.36, 0.78], 0.28],
   [5.5, [0.72, 0.82, 1.06], [0.45, 0.6, 1.0], 1.0, 1.6, [0.26, 0.36, 0.78], 0.28],
   [7.5, [0.95, 1.02, 1.12], [0.8, 0.9, 1.0], 0.8, 0.2, [0.74, 0.9, 1.15], 0.8],
@@ -41,7 +41,7 @@ const DAY = [
   [19.5, [1.0, 0.82, 0.78], [0.9, 0.42, 0.34], 0.85, 1.0, [0.7, 0.42, 0.5], 0.45],
   [21, [0.72, 0.82, 1.06], [0.45, 0.6, 1.0], 1.0, 1.6, [0.26, 0.36, 0.78], 0.28],
   [24, [0.72, 0.82, 1.06], [0.45, 0.6, 1.0], 1.0, 1.6, [0.26, 0.36, 0.78], 0.28],
-];
+]);
 // dayPart(hour, out) -> out { tone[3], sun[3], lit[3] (the sun's and the fill's colour multiply), env (the image light's strength), sunK, lampK, night }: the keyframes blended at `hour` (written into `out`, nothing allocated when it is given). Pure.
 export function dayPart(hour, out = { tone: [1, 1, 1], sun: [1, 1, 1], lit: [1, 1, 1], env: 1, sunK: 1, lampK: 0, night: 0 }) {
   const h = ((hour % 24) + 24) % 24;

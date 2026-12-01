@@ -21,7 +21,7 @@ const BLINK_EVERY = 0.15;
 
 // createLabLive(ctx) -> { promptAt, interact, update, dispose, inside }; ctx: { scene, reefY, look (the Reef's WATER_LOOK), player, reducedMotion, tier, say, setPaused, doc }.
 // (It takes the Reef's seabed height and look from the caller, so this stage's chunk imports nothing of the Reef's plan: the build keeps one shared plan chunk out of start-up.)
-export function createLabLive({ scene, reefY, look, player = null, reducedMotion = false, tier = null, say = null, setPaused = null, doc = globalThis.document }) {
+export function createLabLive({ scene, reefY, look, player = /** @type {ReturnType<typeof import('../player.js').createPlayer> | null} */ (null), reducedMotion = false, tier = /** @type {import('../types/walkdeps.js').WalkTier | null} */ (null), say = /** @type {((line: string) => void) | null} */ (null), setPaused = /** @type {((on: boolean) => void) | null} */ (null), doc = globalThis.document }) {
   const lowTier = !!tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3);
   const get = (n) => scene.getObjectByName(n) ?? null;
   const interior = get('lab:interior');
@@ -33,8 +33,8 @@ export function createLabLive({ scene, reefY, look, player = null, reducedMotion
   const travel = createTravel();
   let inside = false;
   let home = null; // the Reef's own float row, kept while she is inside (the player hands it back: no new physics row, no import of the table here)
-  let want = null; // what the action button would do now: 'down' | 'up'
-  let session = null;
+  let want = /** @type {'down' | 'up' | null} */ (null); // what the action button would do now: 'down' | 'up'
+  let session = /** @type {{ cat?: import('three').Object3D } | null} */ (null);
   let clock = 0;
   let acc = 0;
 
@@ -57,7 +57,7 @@ export function createLabLive({ scene, reefY, look, player = null, reducedMotion
       for (let v = 0; v < led.verts; v++) {
         const o = (i * led.verts + v) * 3;
         const a = (led.start + i * led.verts + v) * 3;
-        ledCol.array[a] = ledOrig[o] * k; ledCol.array[a + 1] = ledOrig[o + 1] * k; ledCol.array[a + 2] = ledOrig[o + 2] * k;
+        const lo = /** @type {Float32Array} */ (ledOrig); ledCol.array[a] = lo[o] * k; ledCol.array[a + 1] = lo[o + 1] * k; ledCol.array[a + 2] = lo[o + 2] * k;
       }
     }
     ledCol.needsUpdate = true;

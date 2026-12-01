@@ -73,7 +73,7 @@ const own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 
 // Any other key a row names is kept as given: a teleport gate's own fields (kind, suit, wake, edition, needWalks:
 // src/teleport.js teleRow, which defaults and checks them), so no map row gained a key.
-export function gatewayEnd({ id, gateway, x, z, faces, to, twin, look, placement = 'edge', lane = null, laneLook = 'gravel', arrive = null, wings = null, sign = false, ...more }) {
+export function gatewayEnd({ id, gateway, x, z, faces, to, twin, look, placement = 'edge', lane = /** @type {number[] | null} */ (null), laneLook = 'gravel', arrive = /** @type {{ x: number, z: number, yaw: number } | null} */ (null), wings = /** @type {number[] | null} */ (null), sign = false, ...more }) {
   if (!FACINGS.includes(faces)) throw new Error(`gateway end ${id}: faces "${faces}" is not one of ${FACINGS.join(', ')}`);
   if (!GATE_LOOKS.includes(look)) throw new Error(`gateway end ${id}: look "${look}" is not one of ${GATE_LOOKS.join(', ')}`);
   if (!PLACEMENTS.includes(placement)) throw new Error(`gateway end ${id}: placement "${placement}" is not one of ${PLACEMENTS.join(', ')}`);

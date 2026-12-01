@@ -58,7 +58,7 @@ export const SNOWCAT = Object.freeze(/** @type {any[][]} */ ([
   [3, DOT, 0.12, 0, 0.56, 0.5, BELL, true], [4, BALL, 0.2, 0.62, 0.1, 0.62, MOUSE, false], [4, BALL, 0.09, 0.54, 0.24, 0.6, MOUSE, false], [4, BALL, 0.09, 0.7, 0.24, 0.6, MOUSE, false], [4, DOT, 0.04, 0.62, 0.14, 0.76, COAL, true],
 ]).map((r) => Object.freeze([r[0], r[1], r[2] * 1.3, r[3] * 1.3, r[4] * 1.3, r[5] * 1.3, r[6], r[7]])));
 // the atlas: five 64 px cells in a row (dot, paw, snow ball, star, pool), white with the soft edges in alpha
-let _atlas = null;
+let _atlas = /** @type {THREE.CanvasTexture | null} */ (null);
 function atlas() {
   if (_atlas) return _atlas;
   if (typeof document === 'undefined') return null;
@@ -77,7 +77,7 @@ function atlas() {
 const toWorld = (c, lx, lz) => ({ x: c.x + lx * Math.cos(c.yaw) + lz * Math.sin(c.yaw), z: c.z - lx * Math.sin(c.yaw) + lz * Math.cos(c.yaw) });
 const segDist = (px, pz, ax, az, bx, bz) => { const dx = bx - ax; const dz = bz - az; const u = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - (ax + dx * u), pz - (az + dz * u)); };
 
-export function createMarks({ scene, audio = null, rung = 'high', motion = true, weather = null }) {
+export function createMarks({ scene, audio = null, rung = 'high', motion = true, weather = /** @type {{ state?: { kind?: string }, w?: { sn?: number, bl?: number }, night?: number } | null} */ (null) }) {
   const NP = MARK.prints[rung]; const NF = MARK.fx[rung]; const NG = MARK.glints[rung]; const NS = MARK.spills[rung];
   const cots = P.COTTAGES; const sn = MARK.snowman; const nSn = SNOWMAN.length; const sc = MARK.snowcat; const nSc = SNOWCAT.length;
   const iPrint = 0; const iFx = NP; const iSn = NP + NF; const iSc = iSn + nSn; const iGl = iSc + nSc; const iSp = iGl + cots.length * NG; const N = iSp + cots.length * NS;
@@ -137,7 +137,7 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
   function sparkleAt(t, i, cat = false) { const r = cat ? SNOWCAT[i] : SNOWMAN[i]; const [ox, oz, ax, az, bx, bz] = cat ? [sc.x, sc.z, srx, srz, sfx, sfz] : [sx, sz, rx0, rz0, fx0, fz0]; const oy = cat ? scy : sy; const k = (i + 1) * 3; for (let j = 0; j < 3; j++) takeFx(t, 1.1, { x: ox + ax * r[3] + bx * r[5], y: oy + r[4] + 0.05 * j, z: oz + az * r[3] + bz * r[5], vx: (hash(k + j) - 0.5) * 0.5, vz: (hash(k + j + 9) - 0.5) * 0.5, vy: 0.4, ay: -0.2, size: 0.2, rgb: ICE, a0: 0.9, cell: STAR }); }
 
   /** One frame. cat { x, y, z } | null; session (sniffTime, wasZooming, perched) | null; fwd the camera's ground direction; camPos the camera's position. */
-  function step(dt, t, cat, session, fwd = null, camPos = null) {
+  function step(dt, t, cat, session, fwd = /** @type {{ x: number, z: number } | null} */ (null), camPos = /** @type {{ x: number, z: number } | null} */ (null)) {
     if (!cat) return;
     const d = Math.min(Math.max(dt, 0), 0.1);
     c.x = cat.x; c.z = cat.z; const gy = P.snowY(c.x, c.z); c.y = Number.isFinite(cat.y) ? cat.y : gy;

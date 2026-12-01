@@ -32,7 +32,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 const FLAGS = Object.freeze({ noMerge: true, noCast: true, noContactShadow: true });
 
-function points(n, { size, colors = null, color = 0xffffff, name, map, opacity = 0.9 }) {
+function points(n, { size, colors = /** @type {Float32Array | null} */ (null), color = 0xffffff, name, map, opacity = 0.9 }) {
   const pos = new Float32Array(n * 3);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -67,8 +67,8 @@ export function createWing(ctx) {
 
   let clock = 0;
   let disposed = false;
-  let par = null; // { t0, paid }
-  let target = null; // what the action button would do now
+  let par = /** @type {{ t0: number, paid: boolean } | null} */ (null); // { t0, paid }
+  let target = /** @type {ReturnType<typeof decide> | null} */ (null); // what the action button would do now
   let warmT = 0;
   let flash = 0;
   let stringLevel = rec().step >= M.STEP.warm ? 1 : 0;

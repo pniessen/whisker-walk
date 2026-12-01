@@ -55,9 +55,9 @@ function buildCrabBody(withGlasses) {
     root.add(pivot);
     return pivot;
   });
-  let glasses = null;
+  let glasses = /** @type {InstanceType<typeof THREE.Group> | null} */ (null);
   if (withGlasses) { // held up between the claws
-    glasses = buildItemMesh('glasses');
+    glasses = /** @type {InstanceType<typeof THREE.Group>} */ (buildItemMesh('glasses'));
     glasses.scale.setScalar(GLASS_SCALE);
     glasses.position.set(HELD_AT.x, HELD_AT.y, HELD_AT.z);
     glasses.rotation.x = 0.5;
@@ -84,7 +84,7 @@ function makeCrab(actorCtx, opts, k) {
   actorCtx?.scene?.add(group);
   const reduced = !!actorCtx?.reducedMotion;
   const pos = group.position;
-  let dest = null, speed = 1.5, yawGoal = null, t = 0, waveT = 0, callT = 0, hopT = 0, moving = false, dead = false, sinkT = -1, hasGlasses = !!glasses;
+  let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 1.5, yawGoal = /** @type {number | null} */ (null), t = 0, waveT = 0, callT = 0, hopT = 0, moving = false, dead = false, sinkT = -1, hasGlasses = !!glasses;
   const actor = {
     group, voice: 'rattle', type: 'crab',
     lookAt(p) { if (!p) return; yawGoal = yawTo(pos.x, pos.z, p.x, p.z); waveT = 1.4; if (reduced) { group.rotation.y = yawGoal; yawGoal = null; } },
@@ -182,7 +182,7 @@ const DROP_SECONDS = 0.8;
 const crab = {
   enter(k, step, h) {
     const c = castOf(k, 'crab');
-    const f = { k, h, c, step, every: 0, t: 0, dropped: false, placed: false, base: null, from: null, sunk: false };
+    const f = { k, h, c, step, every: 0, t: 0, dropped: false, placed: false, base: null, from: /** @type {{ x: number, y: number, z: number } | null} */ (null), sunk: false };
     if (!c) return f;
     if (h.i === 0) c.walkTo(CRAB_PATH[0], CRAB_SPEED);
     if (h.i === 2) c.walkTo(LEDGE_TOP, 1.3);

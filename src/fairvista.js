@@ -26,15 +26,15 @@ export const VISTA = Object.freeze({ near: 2.5, far: 7.5, still: 3, stillSpeed: 
 const WARM = [0.2, 0.07, -0.2]; // the warm shift of the sun's colour at a spot (the fill and the lawn's bounce take less)
 
 /** How much a spot is in the picture: 1 close to it and facing it, 0 away or looking elsewhere. yaw: her heading (she faces -z at 0), or null. */
-export function vistaWeight(v, x, z, yaw = null) {
+export function vistaWeight(v, x, z, yaw = /** @type {number | null} */ (null)) {
   const d = Math.hypot(x - v.x, z - v.z); const w = 1 - smooth(VISTA.near, VISTA.far, d);
   if (yaw === null || !Number.isFinite(yaw)) return w;
   const ax = v.ax - v.x; const az = v.az - v.z; const l = Math.hypot(ax, az) || 1;
   return w * smooth(0.2, 0.75, (-Math.sin(yaw) * ax - Math.cos(yaw) * az) / l);
 }
 /** The strongest spot for where she stands: { v, w } (w 0 when none). */
-export function bestVista(x, z, yaw = null) {
-  let best = null; let bw = 0;
+export function bestVista(x, z, yaw = /** @type {number | null} */ (null)) {
+  let best = /** @type {(typeof VISTAS)[number] | null} */ (null); let bw = 0;
   for (const v of VISTAS) { const w = vistaWeight(v, x, z, yaw); if (w > bw) { bw = w; best = v; } }
   return { v: best, w: bw };
 }
@@ -44,24 +44,24 @@ export function vistaCounts(k, reducedMotion) {
   return k < 0.5 ? 3 + 3 + 2 + 6 : 9 + 6 + 2 + VISTA.sparkle;
 }
 
-export function createVistas({ scene, glow, pts = null, geo = null, k = 1, reducedMotion = false, ground, onEvent = /** @type {(...a: any[]) => void} */ (() => {}) }) {
+export function createVistas({ scene, glow, pts = /** @type {import('three').Points | null} */ (null), geo = /** @type {import('three').BufferGeometry | null} */ (null), k = 1, reducedMotion = false, ground, onEvent = /** @type {(...a: any[]) => void} */ (() => {}) }) {
   const lite = k < 0.5; const nSpark = lite ? 6 : VISTA.sparkle; const nLat = lite ? 1 : 3; const nShaft = lite ? 3 : 6;
   const gy = (x, z) => (ground?.flat === false ? ground.y(x, z) : 0);
-  let sun = null; let fill = null; let w = 0; let still = 0; let last = null; let gold = -99; let goldV = null; const had = new Set(); let lastV = null;
+  let sun = /** @type {import('three').DirectionalLight | null} */ (null); let fill = /** @type {import('three').HemisphereLight | null} */ (null); let w = 0; let still = 0; let last = /** @type {{ x: number, z: number } | null} */ (null); let gold = -99; let goldV = /** @type {(typeof VISTAS)[number] | null} */ (null); const had = new Set(); let lastV = /** @type {(typeof VISTAS)[number] | null} */ (null);
   const wrote = { sun: [0, 0, 0], fill: [0, 0, 0], bounce: [0, 0, 0] };
   const put = (i, x, y, z, r, g, b, s) => { const p = glow; const o = (p.at + i) * 3; p.pos[o] = x; p.pos[o + 1] = y; p.pos[o + 2] = z; p.col[o] = r; p.col[o + 1] = g; p.col[o + 2] = b; p.siz[p.at + i] = s / 0.6; };
   const off = (i) => { const p = glow; const o = (p.at + i) * 3; p.col[o] = p.col[o + 1] = p.col[o + 2] = 0; p.pos[o + 1] = -999; };
   // the light moves by a small warm delta, undone before the next one (and not undone if something else has set the colour since: the weather and the dusk own the base)
   const lights = () => {
     if (!scene?.children) return;
-    if (!sun || !sun.parent) sun = scene.children.find((o) => o.isDirectionalLight) ?? null;
-    if (!fill || !fill.parent) fill = scene.children.find((o) => o.isHemisphereLight) ?? null;
+    if (!sun || !sun.parent) sun = /** @type {import('three').DirectionalLight | null} */ (scene.children.find((o) => /** @type {import('three').DirectionalLight} */ (o).isDirectionalLight) ?? null);
+    if (!fill || !fill.parent) fill = /** @type {import('three').HemisphereLight | null} */ (scene.children.find((o) => /** @type {import('three').HemisphereLight} */ (o).isHemisphereLight) ?? null);
   };
   const delta = { sun: [0, 0, 0], fill: [0, 0, 0], bounce: [0, 0, 0] };
   function grade(wt, lit) {
     lights();
     const m = wt * (0.7 + 0.3 * lit);
-    for (const [key, c, f] of [['sun', sun?.color, 1], ['fill', fill?.color, 0.8], ['bounce', fill?.groundColor, 0.9]]) {
+    for (const [key, c, f] of /** @type {[string, import('three').Color | undefined, number][]} */ ([['sun', sun?.color, 1], ['fill', fill?.color, 0.8], ['bounce', fill?.groundColor, 0.9]])) {
       if (!c) continue;
       const q = wrote[key]; const d = delta[key];
       if (Math.abs(c.r - q[0]) + Math.abs(c.g - q[1]) + Math.abs(c.b - q[2]) < 1e-5) { c.r -= d[0]; c.g -= d[1]; c.b -= d[2]; } // (ours, still: take it back)
@@ -113,7 +113,7 @@ export function createVistas({ scene, glow, pts = null, geo = null, k = 1, reduc
       // the focal point's own glow, and her halo (a warm rim: it stands just behind her, so her fur is read against it)
       if (A < 0.01) { off(i); off(i + 1); } else {
         const f = A * (0.15 + 0.04 * Math.sin(T * 1.1 + 1) + 0.1 * lit);
-        put(i, v.fx, fy, v.fz, 1.1 * f, 0.7 * f, 0.3 * f, v.glow);
+        const vv = /** @type {NonNullable<typeof v>} */ (v); put(i, vv.fx, fy, vv.fz, 1.1 * f, 0.7 * f, 0.3 * f, vv.glow);
         const h = A * (0.38 + 0.15 * lit);
         put(i + 1, cx + ux * 0.5, gy(cx, cz) + 0.5, cz + uz * 0.5, 1.2 * h, 0.78 * h, 0.35 * h, 2.4);
       }

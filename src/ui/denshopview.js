@@ -74,11 +74,11 @@ export function createDenShopView({
   // The sheet opened from the home screen (the My den button): no walk under it, so it never
   // pauses or resumes anything, shows a "Walk in" button, and sits as a centred sheet.
   let home = false;
-  let onWalkIn = null;
+  let onWalkIn = /** @type {(() => void) | null} */ (null);
   let note = '';
   // After a buy: { kind: 'yours', id } (Place it now / Later). Place mode: { kind: 'hand', id }.
   // UI state only, never saved.
-  let stage = null;
+  let stage = /** @type {{ kind: string, id: string, from?: string | null } | null} */ (null);
 
   // Buy only asks ("Get the Sunbeam Rug for 25 🐾?"): the walk is already
   // paused under the sheet. The card sits over the sheet (style.css
@@ -99,7 +99,7 @@ export function createDenShopView({
   const TAB_KEY = 'whisker-walk-den-tab';
   const readTab = () => { try { const v = globalThis.localStorage?.getItem(TAB_KEY); return v === 'shop' || v === 'things' ? v : null; } catch { return null; } };
   const writeTab = (v) => { try { globalThis.localStorage?.setItem(TAB_KEY, v); } catch { /* a nicety */ } };
-  let tab = null;
+  let tab = /** @type {string | null} */ (null);
   const spotName = (id) => SPOT_LABEL[id] ?? id;
   const itemName = (id) => DEN_ITEMS[id]?.name ?? id;
   const q = (v) => String(v).replace(/["\\]/g, '');

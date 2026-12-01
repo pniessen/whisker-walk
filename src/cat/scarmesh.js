@@ -146,7 +146,7 @@ function torsoHit(geo, S) {
     if (bi < 0) return null;
     const ia = at(3 * bi), ib = at(3 * bi + 1), ic = at(3 * bi + 2);
     A.fromBufferAttribute(pos, ia); B.fromBufferAttribute(pos, ib); C.fromBufferAttribute(pos, ic);
-    const bary = THREE.Triangle.getBarycoord(bestPt, A, B, C, new THREE.Vector3());
+    const bary = /** @type {THREE.Vector3} */ (THREE.Triangle.getBarycoord(bestPt, A, B, C, new THREE.Vector3()));
     const blend = (attr) => new THREE.Vector3()
       .addScaledVector(new THREE.Vector3().fromBufferAttribute(attr, ia), bary.x)
       .addScaledVector(new THREE.Vector3().fromBufferAttribute(attr, ib), bary.y)
@@ -166,14 +166,14 @@ function torsoHit(geo, S) {
 export function coatBase(geo) {
   const col = geo.attributes.color;
   const counts = new Map();
-  let best = null, bestN = 0;
+  let best = /** @type {number | null} */ (null), bestN = 0;
   for (let i = 0; i < col.count; i++) {
     const key = `${Math.round(col.getX(i) * 1e4)},${Math.round(col.getY(i) * 1e4)},${Math.round(col.getZ(i) * 1e4)}`;
     const n = (counts.get(key) ?? 0) + 1;
     counts.set(key, n);
     if (n > bestN) { bestN = n; best = i; }
   }
-  return new THREE.Color(col.getX(best), col.getY(best), col.getZ(best));
+  return new THREE.Color(col.getX(/** @type {number} */ (best)), col.getY(/** @type {number} */ (best)), col.getZ(/** @type {number} */ (best)));
 }
 
 const colourDistance = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
@@ -267,7 +267,7 @@ export function layNick(ear, sx, out, points = SCAR_NICK.points, width = SCAR_NI
   // the ear's back. Read from the ear's own vertices, so it follows EAR_SHAPE.
   const ring = ear.geometry.attributes.position;
   const v = new THREE.Vector3();
-  let corner = null;
+  let corner = /** @type {THREE.Vector3 | null} */ (null);
   for (let i = 0; i < ring.count; i++) {
     v.fromBufferAttribute(ring, i);
     if (Math.abs(v.y + h / 2) > 1e-6 || v.z < 1e-6 || v.x * sx < 1e-6) continue;
@@ -276,7 +276,7 @@ export function layNick(ear, sx, out, points = SCAR_NICK.points, width = SCAR_NI
   if (corner) { C = corner; B = new THREE.Vector3(0, -h / 2, corner.z); }
   const N = new THREE.Vector3().crossVectors(C.clone().sub(B), A.clone().sub(B)).normalize();
   if (N.x * sx + N.z < 0) N.negate();
-  const at = ([v, u]) => B.clone().lerp(C, v).lerp(A, u);
+  const at = (/** @type {number[]} */ [v, u]) => B.clone().lerp(C, v).lerp(A, u);
   // The coat under the nick: the ear's colour, shaded by its painted back.
   const col = ear.geometry.attributes.color;
   const mid = at(points[1]);
@@ -342,7 +342,7 @@ export function setCatScars(cat, scars) {
   const list = scars.filter((s) => s && SITES.includes(s.site)).slice(0, STRIP_SCARS_MAX);
   if (list.length === 0) return;
   // The face scar's vertices come first: fitScars fits [0, split) to the head.
-  list.sort((a, b) => (b.site === 'face') - (a.site === 'face'));
+  list.sort((a, b) => Number(b.site === 'face') - Number(a.site === 'face'));
   const { head, body } = parts;
   const S = cat.userData.base?.bodyScale ?? body.scale.toArray();
   const base = coatBase(body.geometry);
@@ -351,15 +351,15 @@ export function setCatScars(cat, scars) {
   const onTorso = torsoHit(body.geometry, S);
 
   const rest = [], restNormal = [], under = [], colours = [], strips = [];
-  let split = 0, earSplit = 0, earKey = null;
+  let split = 0, earSplit = 0, earKey = /** @type {string | null} */ (null);
   for (const scar of list) {
     const face = scar.site === 'face';
     const sx = scar.side === 'l' ? -1 : 1;
-    const out = { points: [], normals: [], under: [], strips: [], units: face ? HEAD.SCALE : 1 };
+    const out = /** @type {{ points: THREE.Vector3[], normals: THREE.Vector3[], under: THREE.Color[], strips: unknown[], units: number }} */ ({ points: [], normals: [], under: [], strips: [], units: face ? HEAD.SCALE : 1 });
     if (!layScar(SCAR_LAYOUT[scar.site], sx, face ? onSkull : onTorso, out)) continue;
     // The face scar's ear nick follows its strips, in the ear's local space
     // (polish-catlooks, 2026-11-02). parts.earR is the cat's right (+x) ear.
-    const nick = { points: [], normals: [], under: [], strips: [], units: HEAD.SCALE };
+    const nick = /** @type {{ points: THREE.Vector3[], normals: THREE.Vector3[], under: THREE.Color[], strips: unknown[], units: number }} */ ({ points: [], normals: [], under: [], strips: [], units: HEAD.SCALE });
     const key = sx > 0 ? 'earR' : 'earL';
     const hasNick = face && parts[key]?.isMesh && layNick(parts[key], sx, nick);
     // Rest positions in the owner's local space: the body mesh's scale is in

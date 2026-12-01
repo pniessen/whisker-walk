@@ -151,7 +151,7 @@ export function gateArch(x, z, halfSpan, glow, title = 'The Fairground') {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 112;
-  const ctx = canvas.getContext('2d');
+  const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
   ctx.fillStyle = '#fff6dc';
   ctx.fillRect(0, 0, 512, 112);
   ctx.strokeStyle = '#e2433a';
@@ -881,7 +881,7 @@ export function signWriter() {
       const canvas = document.createElement('canvas');
       canvas.width = SIGN_ROW.w;
       canvas.height = SIGN_ROW.h * n;
-      const ctx = canvas.getContext('2d');
+      const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       rows.forEach((text, i) => {

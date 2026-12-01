@@ -296,9 +296,9 @@ export function layoutBanks(areaId, count, /** @type {(...a: any[]) => number} *
 
 // bankPlace(bank, t, out) — a bank's centre relative to the camera's xz and
 // its bearing at time t: { x, z, a }.
-export function bankPlace(bank, t, out = null) {
+export function bankPlace(bank, t, out = /** @type {{ x: number, z: number, a: number } | null} */ (null)) {
   const a = bank.bearing + bank.swing * Math.sin((TWO_PI * t) / BANK_SWING_PERIOD + bank.phase);
-  const o = out ?? {};
+  const o = out ?? /** @type {{ x: number, z: number, a: number }} */ ({});
   o.x = Math.cos(a) * bank.dist;
   o.z = Math.sin(a) * bank.dist;
   o.a = a;
@@ -353,12 +353,12 @@ function wrap(x, half) {
 // 1 for most of the chord): { x, z, u, half, fade }. Writes into `out` when
 // given (update() passes one scratch object, so the frame allocates nothing),
 // else returns a fresh object.
-export function cloudPlace(cloud, t, out = null) {
+export function cloudPlace(cloud, t, out = /** @type {{ x: number, z: number, u: number, half: number, fade: number } | null} */ (null)) {
   const half = Math.sqrt(SKY_RADIUS * SKY_RADIUS - cloud.v * cloud.v);
   const u = wrap(cloud.u0 + cloud.speed * t, half);
   const d = half - Math.abs(u);
   const k = Math.min(Math.max(d / FADE_LEN, 0), 1);
-  const o = out ?? {};
+  const o = out ?? /** @type {{ x: number, z: number, u: number, half: number, fade: number }} */ ({});
   o.x = u * WIND_DIR[0] + cloud.v * ACROSS[0];
   o.z = u * WIND_DIR[1] + cloud.v * ACROSS[1];
   o.u = u;
@@ -391,9 +391,9 @@ export function lapOf(cloud, t) {
 
 // puffAt(cloud, ci, j, t, out) — puff j of cloud ci at time t: { x, z, r, yaw }.
 // Writes into `out` when given, else returns a fresh object.
-export function puffAt(cloud, ci, j, t, out = null) {
+export function puffAt(cloud, ci, j, t, out = /** @type {{ x: number, z: number, r: number, yaw: number } | null} */ (null)) {
   const p = cloud.puffs[j];
-  const o = out ?? {};
+  const o = out ?? /** @type {{ x: number, z: number, r: number, yaw: number }} */ ({});
   const lap = lapOf(cloud, t);
   let x = p.x;
   let z = p.z;
@@ -478,7 +478,7 @@ const PEACH = new THREE.Color(0xf2b08c);
 const SUNLIT = new THREE.Color(0xffe2c4);
 const LILAC = new THREE.Color(0xa48cc0);
 const GOLD = new THREE.Color(0xffa860);
-export function cloudPalette(horizon, /** @type {any} */ mood = false, out = null) {
+export function cloudPalette(horizon, /** @type {any} */ mood = false, out = /** @type {{ top: THREE.Color, under: THREE.Color, haze: THREE.Color, bankUnder: THREE.Color } | null} */ (null)) {
   const h = horizon instanceof THREE.Color ? horizon : new THREE.Color(horizon);
   const p = out ?? { top: new THREE.Color(), under: new THREE.Color(), haze: new THREE.Color(), bankUnder: new THREE.Color() };
   p.bankUnder ??= new THREE.Color();

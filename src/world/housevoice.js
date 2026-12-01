@@ -48,7 +48,7 @@ export const WINDOWS = Object.freeze(HOUSE_WINDOWS.filter((w) => w.room && roomO
 }));
 /** the nearest of `list` within `r` metres on her floor (|dy| < tol), or null. Pure. */
 export function nearest(list, x, y, z, r) {
-  let best = null; let bd = r;
+  let best = /** @type {{ x: number, y: number, z: number, tol?: number } | null} */ (null); let bd = r;
   for (const s of list) { if (Math.abs(y - s.y) > (s.tol ?? 1.8) + 1.2) continue; const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s; } }
   return best ? { spot: best, d: bd } : null;
 }
@@ -93,7 +93,7 @@ export function createHouseVoice({ scene = null, audio = null, reducedMotion = f
 
   const ps = Array.from({ length: N }, () => /** @type {any} */ ({ t0: -1, life: 0 }));
   const c = { x: 0, y: 0, z: 0, fx: 0, fz: 1, hx: 0, hz: 1 };
-  const st = { meowed: false, landed: false, prevPounce: 0, zoomOn: false, zoomT: 0, nextTrail: 0, last: null, counts: { meow: 0, land: 0, zoom: 0 }, answered: null };
+  const st = { meowed: false, landed: false, prevPounce: 0, zoomOn: false, zoomT: 0, nextTrail: 0, last: /** @type {{ x: number, z: number } | null} */ (null), counts: { meow: 0, land: 0, zoom: 0 }, answered: /** @type {string[] | null} */ (null) };
   const cool = {}; const queue = [];
   let clock = 0, head = 0, seq = 1, disposed = false;
   const h = (k) => hash01(seq, k, SALT);
@@ -156,7 +156,7 @@ export function createHouseVoice({ scene = null, audio = null, reducedMotion = f
   function trail() { const bx = c.x - c.hx * 0.5; const bz = c.z - c.hz * 0.5; puff(bx, c.y, bz, n(2), 0.5, DUST, 0.7); }
 
   /** One frame. cat { x, y, z } | null, session (pounceTime, wasZooming) | null, fwd the camera's ground direction { x, z } or null. */
-  function step(dt, cat, session, fwd = null) {
+  function step(dt, cat, session, fwd = /** @type {{ x: number, z: number } | null} */ (null)) {
     if (disposed || !cat) return;
     clock += dt > 0 ? dt : 0;
     if (fwd && (fwd.x || fwd.z)) { const l = Math.hypot(fwd.x, fwd.z); c.fx = fwd.x / l; c.fz = fwd.z / l; }
@@ -190,7 +190,7 @@ export function createHouseVoice({ scene = null, audio = null, reducedMotion = f
   const offs = [bus.on('tip:did', (e) => { if (e && e.id === 'call') st.meowed = true; }), bus.on('pounce:land', () => { st.landed = true; })];
   function update(dt, cat, camera, session) {
     if (disposed) return;
-    let fwd = null; if (camera?.getWorldDirection) { camera.getWorldDirection(_dir); fwd = _dir; }
+    let fwd = /** @type {import('three').Vector3 | null} */ (null); if (camera?.getWorldDirection) { camera.getWorldDirection(_dir); fwd = _dir; }
     step(dt, cat, session, fwd);
     let any = false;
     for (let i = 0; i < NT; i++) {

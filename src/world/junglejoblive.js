@@ -117,13 +117,13 @@ export function createJungleErrandLive(ctx) {
   let done = !!log && log.count(E.ERRAND_KEY) > 0; // a resumed walk that already paid it
   let clock = 0;
   let disposed = false;
-  let target = null;
+  let target = /** @type {ReturnType<typeof decide> | null} */ (null);
   let told = false;
   let shaken = 0; // vines: a bit mask of three
   let item = 'home'; // umbrella, boat or rain: 'home' | 'carried' | 'given' (never saved)
   const props = [];
   const own = (m) => { props.push(m); scene.add(m); return m; };
-  let itemMesh = null; let seekMesh = null; let vineMeshes = [];
+  let itemMesh = /** @type {THREE.Object3D | null} */ (null); let seekMesh = /** @type {THREE.Object3D | null} */ (null); let vineMeshes = /** @type {THREE.Object3D[]} */ ([]);
 
   const active = () => eligible && !done && !disposed;
   const seekAt = kind === 'frog' ? E.FROG_SPOTS[plan.spot] : kind === 'slipper' ? E.SLIPPER_SPOTS[plan.spot] : null;
@@ -136,7 +136,7 @@ export function createJungleErrandLive(ctx) {
   }
 
   function place(given) {
-    const m = itemMesh;
+    const m = /** @type {THREE.Object3D} */ (itemMesh);
     const at = given ? carry.dest : carry.home;
     m.scale.setScalar(1.5);
     m.position.set(at.x, at.y + 0.06 + (given || reducedMotion ? 0 : 0.05 * Math.sin(clock * 1.6)), at.z);
@@ -223,7 +223,7 @@ export function createJungleErrandLive(ctx) {
       if (!E.isJobEvent(ev) || disposed) return null;
       return complete({ remote: true }) ? 'job' : null;
     },
-    update(dt, t, catPos = null, camera = null, session = null) {
+    update(dt, t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), camera = null, session = /** @type {{ cat?: THREE.Object3D } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
@@ -234,10 +234,10 @@ export function createJungleErrandLive(ctx) {
         paintVines();
         vineMeshes.forEach((m, i) => { m.visible = near(E.VINES[i]); });
       } else if (seekMesh) {
-        seekMesh.position.set(seekAt.x, 0.06 + (reducedMotion ? 0 : 0.05 * Math.sin(clock * 1.6)), seekAt.z);
+        seekMesh.position.set(/** @type {NonNullable<typeof seekAt>} */ (seekAt).x, 0.06 + (reducedMotion ? 0 : 0.05 * Math.sin(clock * 1.6)), /** @type {NonNullable<typeof seekAt>} */ (seekAt).z);
         seekMesh.rotation.y = reducedMotion ? 0.4 : clock * 0.9;
         seekMesh.scale.setScalar(1.8);
-        seekMesh.visible = near(seekAt);
+        seekMesh.visible = near(/** @type {NonNullable<typeof seekAt>} */ (seekAt));
       } else if (itemMesh) {
         const m = itemMesh;
         if (item === 'carried' && catPos) {

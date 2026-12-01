@@ -26,7 +26,7 @@ html.tv #hud-job-caption { font-size: 30px; max-width: 800px; }
 
 const FALLBACK_REACH = 6; // metres ahead of the camera for the starting look target
 
-export function createGlimpseLive(/** @type {{ camera?: import('three').Camera, hudRoot?: HTMLElement, premise?: string, caption?: boolean, stops?: unknown, reduced?: boolean, session?: { glimpseHold?: boolean } | null, onDone?: (() => void) | null }} */ { camera, hudRoot, premise, caption: wantCaption = true, stops, reduced = false, session = null, onDone = null } = {}) {
+export function createGlimpseLive(/** @type {{ camera: import('three').Camera, hudRoot?: HTMLElement, premise?: string, caption?: boolean, stops?: unknown, reduced?: boolean, session?: { glimpseHold?: boolean } | null, onDone?: (() => void) | null }} */ { camera, hudRoot, premise, caption: wantCaption = true, stops, reduced = false, session = null, onDone = null } = /** @type {{ camera: import('three').Camera }} */ ({})) {
   const doc = hudRoot?.ownerDocument ?? globalThis.document;
   let finished = false;
   let alive = true;
@@ -42,7 +42,7 @@ export function createGlimpseLive(/** @type {{ camera?: import('three').Camera, 
   const path = createGlimpse(stops, { reduced, from: { pos: { x: p.x, y: p.y, z: p.z }, look } });
   const total = reduced ? 2.0 : 3.0;
 
-  let caption = null;
+  let caption = /** @type {HTMLElement | null} */ (null);
   // (no caption when the Ready card already showed the premise: it would sit behind that card, and say it a second time)
   if (hudRoot && premise && wantCaption) {
     ensureJobStyle(hudRoot, CSS);

@@ -61,11 +61,11 @@ export function createSongLive(ctx) {
   let cues = []; // { at, pad (-1: every pad), vol, vis } the flourish and a partner's tune
   let cueClock = 0;
   let clock = 0;
-  let run = null;
+  let run = /** @type {ReturnType<typeof S.newRun> | null} */ (null);
   let runIdx = 0;
   let plays = 0;
   let lastPad = -1;
-  let cat = null;
+  let cat = /** @type {{ x: number, y: number, z: number } | null} */ (null);
   let disposed = false;
 
   const songs = () => progression?.state?.crystal?.songs | 0;

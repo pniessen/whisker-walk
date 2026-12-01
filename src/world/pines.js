@@ -490,7 +490,7 @@ function pineFits(x, z, scale, kept) {
 // The placement is a pure function of this file's constants, and a build
 // asks for it three times (the trees, the birds in them, the floor that keeps
 // off their trunks), so it is worked out once per load and frozen (Polish 3).
-let placedOnce = null;
+let placedOnce = /** @type {ReturnType<typeof freezePines> | null} */ (null);
 function placedPines() {
   if (!placedOnce) placedOnce = freezePines(placePines());
   return placedOnce;
@@ -537,7 +537,7 @@ const moveCampPine = (t) => (
 // metre, measured from the trail stretched like CAM_PATHS). Applied to the
 // finished lists, so no cap or spacing check changes.
 // Worked out once, like the placement, and frozen.
-let treesOnce = null;
+let treesOnce = /** @type {ReturnType<typeof placedPines> | null} */ (null);
 export function pinesTrees() {
   if (treesOnce) return treesOnce;
   const { near, stand } = placedPines();
@@ -814,10 +814,10 @@ function mossyBoulder(x, z, material) {
 // the strips' own things are added after everything here. Nothing of the
 // core changes: the lists below are the core's with the strips' put after
 // them. Worked out on first use, never at import.
-let grown = null;
+let grown = /** @type {{ bounds: typeof grow.GROWN, waters: typeof PINES_WATERS, horizon: typeof PINES_HORIZON } | null} */ (null);
 function grownPines() {
   if (!grown) {
-    const waters = grow.grownWaters();
+    const waters = /** @type {typeof PINES_WATERS} */ (/** @type {unknown} */ (grow.grownWaters()));
     const byId = (id) => waters.find((w) => w.id === id);
     grown = Object.freeze({
       bounds: grow.GROWN,
@@ -1047,7 +1047,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // perches keep their order; wholly under local uuids, so the build's
   // Math.random draws are the same with the switch on.
   let standFade = null;
-  let shafts = null;
+  let shafts = /** @type {ReturnType<typeof addPinesShafts> | null} */ (null);
   if (G) {
     // The core's scatter, tagged to stream (world/streamcore.js): the swaying
     // pines, the ferns and the reeds (the fine layer: a fern is 91 triangles,
@@ -1056,7 +1056,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     // island's beds and everything gameplay reads stay whole. Tags only:
     // nothing is built, moved or drawn differently here.
     for (const g of nearPines) streamTree(g);
-    const bed = (name) => beds.find(([n]) => n === name)[1];
+    const bed = (name) => /** @type {(typeof beds)[number]} */ (beds.find(([n]) => n === name))[1];
     streamSmall(bed('ferns'), ferns.map(({ x, z }) => ({ x, z, r: 0 })), { layer: 'fine' });
     streamSmall(bed('reeds'), pinesReedItems(), { layer: 'fine', reach: 0.6 });
     streamSmall(floorMesh, pinesFloorItems(), { reach: 0.6 });
