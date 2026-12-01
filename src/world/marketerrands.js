@@ -20,7 +20,7 @@ export const errandKey = (id) => `market-errand-${id}`;
 const pt = (p) => Object.freeze({ x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100 });
 const CHEESE = stallById('cheese');
 const FISH = stallById('fish');
-const FLOWERS = stallById('flowers');
+const FLOWERS = /** @type {NonNullable<ReturnType<typeof stallById>>} */ (stallById('flowers'));
 
 // where each is, and how near counts (metres). Free cobbles, outside every watch zone and hide: test/marketerrands.test.js.
 export const ERRAND = Object.freeze({

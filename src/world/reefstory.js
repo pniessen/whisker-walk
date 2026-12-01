@@ -90,7 +90,7 @@ export function marloStep(m, cat, dt, { follow = true, eager = false, colliders 
   const dz = cat.z - m.z;
   const d = hyp(dx, dz);
   let dir = 0;
-  let speed = MARLO.speed;
+  let speed = /** @type {number} */ (MARLO.speed);
   if (eager) {
     if (d > MARLO.eager + 0.3) { dir = 1; speed = Math.max(speed, 2.6); }
   } else if (d > MARLO.far || (m.chasing && d > MARLO.near)) {

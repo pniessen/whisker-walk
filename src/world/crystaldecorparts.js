@@ -318,11 +318,11 @@ export function createCrystalDecor({ scene, tier = null, reducedMotion = false }
   untagged(glow, 4); untagged(light, 0);
   const mats = [litMaterial(0xffffff, { vertexColors: true, roughness: 0.85 }), new THREE.MeshBasicMaterial({ vertexColors: true }),
     new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide })]; // (double-sided: the standing paint and the rainbow are seen from both ways)
-  mats[0].emissive?.setHex(0x3a2c44); // lifts the dark foot of the floor stalagmites (and every stone piece a little)
+  /** @type {THREE.MeshStandardMaterial} */ (mats[0]).emissive?.setHex(0x3a2c44); // lifts the dark foot of the floor stalagmites (and every stone piece a little)
   const uT = { value: 0 };
   const U = { cat: { value: new THREE.Vector4(1e5, 0, 1e5, 0) }, catL: { value: new THREE.Vector4(1e5, 0, 1e5, 0) }, rip: { value: [new THREE.Vector4(0, 0, 9, 0), new THREE.Vector4(0, 0, 9, 0), new THREE.Vector4(0, 0, 9, 0)] }, bloom: { value: new THREE.Vector4(-99, 0, 0, 0) }, mood: { value: new THREE.Vector4(0, 0, 0, 0) }, ling: { value: new THREE.Vector4(0, 0, 0, 0) }, cal: { value: new THREE.Vector3(1.25, 1.75, 0.28) }, season: { value: new THREE.Vector3(1, 1, 1) } };
   animate(mats[1], uT, U, 'cat'); animate(mats[2], uT, U, 'catL');
-  const meshes = [[stone, 'decorStone', true], [glow, 'decorGlow', false], [light, 'decorLight', false]].map(([geos, name, lit], i) => {
+  const meshes = /** @type {[THREE.BufferGeometry[], string, boolean][]} */ ([[stone, 'decorStone', true], [glow, 'decorGlow', false], [light, 'decorLight', false]]).map(([geos, name, lit], i) => {
     const m = new THREE.Mesh(mergeGeometries(geos), mats[i]);
     m.name = `crystal:${name}`; m.castShadow = false; m.receiveShadow = lit; m.frustumCulled = false; m.renderOrder = i === 2 ? 2 : 0;
     Object.assign(m.userData, { noCast: true, noContactShadow: true, noMerge: true });

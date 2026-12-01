@@ -85,7 +85,7 @@ export function createGardener({ reducedMotion = false, lite = false, hour = 12,
   const lamps = [...P.COURT_LAMPS.map((l) => [l.x, 2.62, l.z]), [P.SHED.door.x - 0.3, 1.3, P.SHED.door.z - 1.4]];
 
   let lastClock = 0;
-  function dots({ put, hide, j0, clock, cat = null }) {
+  function dots({ put, hide, j0, clock, cat = /** @type {{ x: number, z: number } | null} */ (null) }) {
     let j = j0;
     const dt = Math.min(0.25, Math.max(0, clock - lastClock)); lastClock = clock;
     const still = reducedMotion, mv = still ? 0 : 1;

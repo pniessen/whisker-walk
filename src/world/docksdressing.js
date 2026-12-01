@@ -717,7 +717,7 @@ const box = (w, h, d, x, y, z, hex, jitter = 0.03) => paint(new THREE.BoxGeometr
 // out. polish-quayside: each pane now sits in a lighter frame (`frames`), with
 // a glazing bar across it and a sill under it standing 0.1 m proud, the
 // language docks2 gave the quay warehouses (warehouselook.js), read at 45 m.
-function windows(tris, span, eave, face, out, salt, /** @type {(...a: any[]) => boolean} */ skip = () => false, maxRows = 3, frames = null, lit = null) {
+function windows(tris, span, eave, face, out, salt, /** @type {(...a: any[]) => boolean} */ skip = () => false, maxRows = 3, frames = /** @type {unknown[] | null} */ (null), lit = /** @type {unknown[] | null} */ (null)) {
   const bays = Math.floor((span - 1.0) / 2.3);
   if (bays < 1) return;
   const u0 = -((bays - 1) * 2.3) / 2;
@@ -767,7 +767,7 @@ function coursed(w, h, d, hex, salt) {
 
 // A warehouse in its own frame: a body inset 0.25 m inside the footprint, its
 // roof (eaves out to the footprint's edge), and its doors and windows.
-function warehouseParts(p, lit = null) {
+function warehouseParts(p, lit = /** @type {unknown[] | null} */ (null)) {
   const { w, d, h, kind } = p;
   const bw = w - 0.5, bd = d - 0.5;
   const rise = kind === 'gable' ? Math.min(0.28 * w, 3) : kind === 'shed' ? Math.min(0.3 * d, 2.5) : 1.8;

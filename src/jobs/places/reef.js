@@ -59,7 +59,7 @@ const HATCHLING = Object.freeze({
       actors: [hatchling(HATCH[2])], fx: ['shaft', 'callring'],
     },
     { // 3. the little turtle darts away through the kelp and hides if she rushes; it stops and turns round when she is slow and gentle
-      kind: 'follow', where: { x: HATCH_END.x, z: HATCH_END.z, r: 1.6 }, retry: at2(R1_RETRY.follow),
+      kind: 'follow', where: { x: /** @type {{ x: number, z: number }} */ (HATCH_END).x, z: /** @type {{ x: number, z: number }} */ (HATCH_END).z, r: 1.6 }, retry: at2(R1_RETRY.follow),
       mover: { type: 'follow', path: HATCH_PATH.map(at2), hides: HATCH_HIDES.map(at2), wake: 4.5, lag: 9, speed: 1.4, actor: hatchling(HATCH_PATH[0]) },
       handoff: { sight: 'The little turtle darts out of the kelp and swims away through it, then stops and looks back at her', at: at2(HATCH_PATH[0]), sound: 'bubble', actor: { who: 'hatch', act: 'call' } },
       beacon: { sight: 'twinkles follow the little turtle, a thin column of light over the clearing where it is heading', at: at2(HATCH_PATH[0]), shaft: at2(HATCH_END), shaftScale: 0.6 },

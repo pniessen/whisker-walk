@@ -215,7 +215,7 @@ export function createFlagTexture() {
           for (const sy of [0.25, 0.75]) {
             for (const sx of [0.25, 0.75]) {
               const X = x + sx; const Y = y + sy;
-              if (S(X, Y) && !(FLAG_HOLES[c] && FLAG_HOLES[c](16 + (X - 16) / 1.3, 19 + (Y - 19) / 1.3))) hit += 0.25;
+              if (S(X, Y) && !(FLAG_HOLES[c] && /** @type {(x: number, y: number) => boolean} */ (FLAG_HOLES[c])(16 + (X - 16) / 1.3, 19 + (Y - 19) / 1.3))) hit += 0.25;
             }
           }
         }

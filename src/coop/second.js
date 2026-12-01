@@ -43,7 +43,7 @@ export function pickSecond(state, catalog, outfit) {
     if (c.id !== mineKey) options.push({ key: c.id, breed: presetFor(c.personality), name: c.name, look: c.look });
   }
   const picked = options[0] ?? (() => {
-    const id = LOANERS.find((l) => l !== mineKey);
+    const id = /** @type {string} */ (LOANERS.find((l) => l !== mineKey));
     return { key: id, breed: id, name: catalog.cats[id].name, look: null };
   })();
   return { ...picked, wear: outfitFor(state, catalog, outfit) };

@@ -624,7 +624,7 @@ export function addSouthStrip(scene, { groundMesh, water = /** @type {any} */ ({
 
     // the pool
     const fx = createWater(SAND_POOL, {
-      color: waterColor, ...SAND_POOL_LOOK,
+      ...SAND_POOL_LOOK,
       quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters,
     });
     scene.add(tag(fx.mesh));

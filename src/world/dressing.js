@@ -54,7 +54,7 @@ export function colorParts(geo, color) {
   if (!src.attributes.normal) src.computeVertexNormals();
   const n = pos.count;
   const col = new Float32Array(n * 3);
-  let fixed = null;
+  let fixed = /** @type {number[] | null} */ (null);
   if (typeof color === 'number') {
     _c.setHex(color);
     fixed = [_c.r, _c.g, _c.b];

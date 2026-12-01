@@ -138,7 +138,7 @@ import * as THREE from 'three';
 // Dusk overrides this to 0.7 in game/walk.js and is unaffected by the
 // number here, but the fill below is NOT overridden, so the dusk walk was
 // re-checked against the pair rather than assumed.
-export const SUN_POSITION = [-36, 15, -24];
+export const SUN_POSITION = /** @type {[number, number, number]} */ ([-36, 15, -24]);
 export const SUN_INTENSITY = 3.0;
 
 // The fill. AmbientLight(0xbfd8ff, 0.9) added a constant to every surface
@@ -446,7 +446,7 @@ function largestSide(box) {
   return Math.max(trimSize.x, trimSize.y, trimSize.z);
 }
 
-export function trimShadowCasters(scene, minPart, undo = null) {
+export function trimShadowCasters(scene, minPart, undo = /** @type {import('three').Object3D[] | null} */ (null)) {
   let trimmed = 0;
   let casters = 0;
   if (!(minPart > 0) || !scene?.children) return { trimmed, casters };

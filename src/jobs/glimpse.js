@@ -11,7 +11,7 @@ function pose(s) {
   return { pos: { x: s.x, y: s.y, z: s.z }, look: { x: s.lookX, y: s.lookY, z: s.lookZ } };
 }
 
-export function createGlimpse(stops, { reduced = false, total = 3.0, from = null } = {}) {
+export function createGlimpse(stops, { reduced = false, total = 3.0, from = /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } } | null} */ (null) } = {}) {
   const last = pose(stops[stops.length - 1]);
   const span = reduced ? 2.0 : total;
   const pts = [];

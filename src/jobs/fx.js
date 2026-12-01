@@ -119,7 +119,7 @@ registerStepFx('callring', {
   enter(k, step, h) {
     const who = step.beacon?.actor?.who ?? step.handoff?.actor?.who;
     const fixed = step.beacon?.ringAt ?? null; // rings from a fixed point (a waiting kitten that has no actor any more)
-    const f = { rings: null, h, who, k };
+    const f = { rings: /** @type {ReturnType<typeof buildRings> | null} */ (null), h, who, k };
     f.rings = buildRings(k.scene, () => { if (fixed) return fixed; const a = h.actors.get(who); return a?.group?.visible === false ? null : a?.group?.position; }, { reduced: k.reduced });
     return f;
   },

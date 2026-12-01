@@ -36,7 +36,7 @@ export function offer(ctx) {
     onYes: () => { settings.set('tvMode', true); ctx.enable(); },
   });
   // The pad's B (main.js padBack) answers it "Not now", like the card's own button.
-  if (up) tvHooks.back = () => (card.isOpen() ? (card.cancel(), true) : false);
+  if (up) /** @type {{ back: unknown }} */ (tvHooks).back = () => (card.isOpen() ? (card.cancel(), true) : false);
   if (up) timer = win.setInterval(() => { if (!ctx.homeClear()) { stop(); card.close(); } }, WATCH_MS);
   return { card, up };
 }

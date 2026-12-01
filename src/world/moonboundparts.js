@@ -69,7 +69,7 @@ export function makeRings() {
   Object.assign(mesh.userData, { noMerge: true, noCast: true, noContactShadow: true });
   return {
     mesh,
-    paint(i, hex) { mesh.setColorAt(i, col.setHex(hex)); mesh.instanceColor.needsUpdate = true; },
+    paint(i, hex) { mesh.setColorAt(i, col.setHex(hex)); /** @type {THREE.InstancedBufferAttribute} */ (mesh.instanceColor).needsUpdate = true; },
     dispose() { geo.dispose(); mat.dispose(); mesh.dispose?.(); },
   };
 }

@@ -17,7 +17,7 @@ export const planktonShare = (tier) => {
 };
 
 // createReefDeepLife({ scene, reducedMotion, tier, say }) -> { update(dt, t, catPos), dispose(), plankton }
-export function createReefDeepLife({ scene, reducedMotion = false, tier = null, say = null }) {
+export function createReefDeepLife({ scene, reducedMotion = false, tier = null, say = /** @type {((line: string) => void) | null} */ (null) }) {
   const seeds = D.planktonSeeds();
   const list = seeds.filter((_, i) => Math.floor((i + 1) * planktonShare(tier)) > Math.floor(i * planktonShare(tier)));
   const geo = new THREE.BufferGeometry();

@@ -31,7 +31,7 @@ export function loadMoonStages() {
 
 /** The walk's side of the loading: what build() drew (drawn), the stages that arrived and wait to be applied (pending), env for moonlate.js's drawing (set by build) and the way to stop listening. */
 export function createStageControl() {
-  const ctl = { drawn: {}, pending: [] };
+  const ctl = { drawn: /** @type {Record<string, unknown>} */ ({}), pending: /** @type {string[]} */ ([]) };
   ctl.stop = onStage((id, ok) => { if (ok && !ctl.drawn[id]) ctl.pending.push(id); });
   return ctl;
 }

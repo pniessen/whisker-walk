@@ -560,7 +560,7 @@ export function addWestStrip(scene, { groundMesh, water = /** @type {any} */ ({}
 
     // the still pool
     const fx = createWater(STILL_POOL, {
-      color: waterColor, ...STILL_POOL_LOOK,
+      ...STILL_POOL_LOOK,
       quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters,
     });
     scene.add(tag(fx.mesh));

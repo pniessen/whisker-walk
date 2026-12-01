@@ -3,7 +3,7 @@
 // hides a hello or a shell; a later offer (a mount, a fuse) is added to the list, never fought over.
 // createPromptArbiter([source, ...]) -> { promptAt(catPos, ...rest), interact() }; a source is { promptAt(catPos, ...rest) -> line | null, interact() }.
 export function createPromptArbiter(sources) {
-  let used = null;
+  let used = /** @type {{ interact?: Function } | null} */ (null);
   return {
     promptAt(catPos, ...rest) {
       used = null;

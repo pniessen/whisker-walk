@@ -81,7 +81,7 @@ export function pieceBuffer() {
   // `uvFixed` [u, v] pins every corner to one texel (the hoist's timber on
   // the shingle-mapped deck reads as flat colour that way).
   function quad(corners, n, colors, uvScale = [1, 1], face = null, uvFixed = null) {
-    const f = face ?? Object.values(FACES).find((q) => dot(q.n, n) > 0.999);
+    const f = /** @type {{ n: number[], r: number[], u: number[] }} */ (face ?? Object.values(FACES).find((q) => dot(q.n, n) > 0.999));
     const base = pos.length / 3;
     for (let i = 0; i < corners.length; i++) {
       const p = corners[i];
@@ -322,7 +322,7 @@ function steppedParapets(pb, w, d, h, uvScale, coping) {
 // frame. `axis` is the face's normal axis ('x' or 'z'), `s` its sign, `wall`
 // the wall plane's coordinate, `a` the pane centre along the face, `y` its
 // centre height.
-function trimPane(pb, axis, s, wall, a, y, look, sillAvoid = null) {
+function trimPane(pb, axis, s, wall, a, y, look, sillAvoid = /** @type {number[] | null} */ (null)) {
   const W = 0.8, H = 0.7, F = 0.07;
   // place(along, up, out, sAlong, sUp, sOut, rgb, skipLocal): local face
   // names are 'back' (into the wall), 'front', 'l', 'r', 'top', 'bottom'.

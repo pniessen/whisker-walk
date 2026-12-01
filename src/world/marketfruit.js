@@ -168,7 +168,7 @@ export function applePaths(area, crateAt, mouthYaw) {
 // rollPaths(area, crateAt, mouthYaw, spec, salt, avoid): the same walk for anything that spills and rolls
 // (the apples, the yarn basket's wool). `avoid(x, z)`, if given, is true for a spot a ball may not roll through
 // (the wool keeps out of every watch zone and off every way to a treat); none is the apples' own.
-export function rollPaths(area, crateAt, mouthYaw, spec, salt, avoid = null) {
+export function rollPaths(area, crateAt, mouthYaw, spec, salt, avoid = /** @type {((x: number, z: number) => boolean) | null} */ (null)) {
   const { n, roll, spread } = spec;
   const free = avoid ? (x, z) => isWalkableAt(area, x, z) && !avoid(x, z) : (x, z) => isWalkableAt(area, x, z);
   const out = [];

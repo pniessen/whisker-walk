@@ -249,7 +249,7 @@ function leaf(t, p) {
 }
 
 // A moss cushion: a squashed icosahedron, its downward faces left out.
-let icoCache = null;
+let icoCache = /** @type {number[][][] | null} */ (null);
 function icoFaces() {
   if (icoCache) return icoCache;
   const g = new THREE.IcosahedronGeometry(1, 0);

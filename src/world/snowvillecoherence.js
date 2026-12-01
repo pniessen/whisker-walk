@@ -26,7 +26,7 @@ export function glowScale(sum) { return sum <= GLOW.cap ? 1 : Math.max(GLOW.floo
 const op = (pts, v) => { const m = pts?.material; if (m) m.opacity = v; };
 
 /** One per walk; call apply() once a frame after every layer's own update. */
-export function createCoherence({ weather, vista, rx, festival, wonder, night = null, halos = [] }) {
+export function createCoherence({ weather, vista, rx, festival, wonder, night = /** @type {{ glow?: number, points?: object } | null} */ (null), halos = [] }) {
   const on = {}; const gains = {}; let ease = { voice: 1, golden: 1, weather: 1, surprise: 1, festival: 1 }; let scale = 1;
   return {
     get gains() { return gains; }, get scale() { return scale; },

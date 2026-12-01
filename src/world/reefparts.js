@@ -49,7 +49,7 @@ function lines(min, max, edge, outer) {
 }
 
 // How much a spot of sand sits in the shade of something standing on it (0 to 1): the coral, the boat, the anchor and the cave's mouth.
-let settles = null;
+let settles = /** @type {number[][] | null} */ (null);
 function settleAt(x, z) {
   if (!settles) {
     settles = P.scatterCoralAll().map((k) => [k.x, k.z, k.s * 1.5]);

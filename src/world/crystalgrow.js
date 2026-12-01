@@ -25,7 +25,7 @@ export const inChamber = (x, z) => x > CRYSTAL_BOUNDS.minX && x < CRYSTAL_BOUNDS
 export const growth = (s) => sstep(s / CG.grow);
 
 export function createGrowLayer({ rung = 'high', reducedMotion = false, audio = null } = /** @type {any} */ ({})) {
-  let cam = null; // the play camera's place (the echo hands it in), so the falling star can melt away when it passes close
+  let cam = /** @type {{ x: number, y: number, z: number } | null} */ (null); // the play camera's place (the echo hands it in), so the falling star can melt away when it passes close
   const NC = CG.clusters[rung]; const NT = CG.trail[rung]; const NS = CG.sparks[rung]; const NP = NC * CG.perCluster; const n = NP + 1 + NT + NS;
   const hero = planBeauty2('high').hero;
   const cl = Array.from({ length: NC }, () => ({ t0: -1, x: 0, z: 0, y: 0, rgb: [1, 1, 1], chimed: true, pulse: -99 }));

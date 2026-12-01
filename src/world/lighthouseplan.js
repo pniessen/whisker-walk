@@ -336,7 +336,7 @@ const out = (p, d) => {
   return S(r3(TOWER.x + (STAIR.r + d) * Math.cos(a)), r3(TOWER.z + (STAIR.r + d) * Math.sin(a)));
 };
 // Both ways of every leap (a leap is one way), and a mark (the chalk ring the drawing puts at a take-off).
-const leap = (id, from, to, requires = null) => ({ id, from, to, mark: 'chalk', ...(requires ? { requires } : {}) });
+const leap = (id, from, to, requires = /** @type {string | null} */ (null)) => ({ id, from, to, mark: 'chalk', ...(requires ? { requires } : {}) });
 // The moves: the stair's three flights (walked, not a feat) and the railing walk (a Tightrope crossing);
 // a base leap to the Pinnacle and a Long Leap to Gull Rock, each back again; two drops, the quick ways
 // down. No fall that looks like a fall: both end on a ledge or on the plateau and are 2.5 m.

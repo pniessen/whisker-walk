@@ -53,7 +53,7 @@ export function paintStreet({ g, at, R, E }) {
       disc('#2a2030', 5.6, -1, 1.1); disc('#2a2030', 10.4, -1, 1.1);
     }
     if (stage >= 3) { // flowers along the bottom
-      for (const [x, c] of [[-12, '#ff8eb8'], [-3, '#8ec4ff'], [3, '#ffb060']]) {
+      for (const [x, c] of /** @type {[number, string][]} */ ([[-12, '#ff8eb8'], [-3, '#8ec4ff'], [3, '#ffb060']])) {
         two(() => { g.beginPath(); g.moveTo(x, 10); g.lineTo(x, 5.6); g.stroke(); });
         for (let k = 0; k < 5; k++) { const a = k * TAU / 5; disc(col ? c : '#fff0a0', x + Math.cos(a) * 2.5, 3 + Math.sin(a) * 2.5, 1.9); }
         disc(col ? '#ffe070' : 'rgba(40,30,50,0.8)', x, 3, 1.5);
@@ -87,7 +87,7 @@ export function createStreet(h) {
   const night = !!h.night;
   const force = h.force ?? null; // a picture's choice: 'chalk' shows the whole picture, 'bells' tolls the bell once a few seconds in
   const WHITE = [1, 1, 1];
-  const state = { visits: force === 'chalk' ? STREET.maxVisits : 0, stage: 1, grow: 1, away: true, tolls: 0, hour: null, flock: 0, flockT: -1, artist: 0, ringed: false };
+  const state = { visits: force === 'chalk' ? STREET.maxVisits : 0, stage: 1, grow: 1, away: true, tolls: 0, hour: /** @type {number | null} */ (null), flock: 0, flockT: -1, artist: 0, ringed: false };
   state.stage = 1 + state.visits;
   for (let q = 0; q < SN.chalk; q++) tintOf(I.chalk + q, WHITE);
   tintOf(I.artist, WHITE);

@@ -31,7 +31,7 @@ export const CRYSTAL_GOLD_SCATTER_IDS = Object.freeze(['gm-crystal-1', 'gm-cryst
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
 // Every disc the small decor keeps out of: [x, z, r]. Solid things and everything a cat or Lumi comes to.
-let _avoid = null;
+let _avoid = /** @type {readonly (readonly number[])[] | null} */ (null);
 export function decorAvoid() {
   if (_avoid) return _avoid;
   const d = [];

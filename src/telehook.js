@@ -12,8 +12,8 @@ import { lower } from './territories.js';
 import { padTag } from './tvseam.js';
 import { escapeHtml } from './escapehtml.js';
 
-export const tele = { kit: null };
-let loading = null;
+export const tele = { kit: /** @type {typeof import('./teleport.js') | null} */ (null) };
+let loading = /** @type {Promise<typeof import('./teleport.js') | null> | null} */ (null);
 
 // `area`: the place she will walk in; if it draws a suit the kit is fetched too (a start there after closing the app).
 export function teleLoad(area) {

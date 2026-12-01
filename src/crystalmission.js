@@ -51,7 +51,7 @@ const LADDER = Object.freeze([
   Object.freeze({ kind: 'meet' }), Object.freeze({ kind: 'bring', stone: 0 }), Object.freeze({ kind: 'bring', stone: 1 }), Object.freeze({ kind: 'bring', stone: 2 }),
   Object.freeze({ kind: 'lit' }), Object.freeze({ kind: 'wake' }), Object.freeze({ kind: 'done' }),
 ]);
-const rungOf = (ev) => LADDER.findIndex((e) => e.kind === ev.kind && e.stone === ev.stone);
+const rungOf = (ev) => /** @type {readonly { kind: string, stone?: number }[]} */ (LADDER).findIndex((e) => e.kind === ev.kind && e.stone === ev.stone);
 const STONE_EFFECT = Object.freeze(['rose', 'sky', 'gold']);
 
 // The next record after an event; `rec` itself is never touched and the other keys of the save record come back as they were.
@@ -81,7 +81,7 @@ export function credit(rec, ev) {
   const rung = rungOf(ev);
   if (rung < 0) return first;
   let cur = rec;
-  let last = null;
+  let last = /** @type {ReturnType<typeof apply> | null} */ (null);
   for (let i = 0; i <= rung; i++) {
     const r = apply(cur, LADDER[i]);
     if (r.changed) { cur = r.crystal; last = r; }

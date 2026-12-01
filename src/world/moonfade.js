@@ -17,7 +17,7 @@ export function createFader(/** @type {{ reducedMotion?: boolean }} */ { reduced
     add(roots, known = new Set()) {
       if (reducedMotion) return null;
       const u = { value: 0 };
-      const batch = { t: 0, u, mats: new Map(), meshes: [] };
+      const batch = { t: 0, u, mats: new Map(), meshes: /** @type {import('three').Object3D[]} */ ([]) };
       for (const root of roots) {
         root?.traverse?.((o) => {
           if (!o.isMesh && !o.isSprite && !o.isPoints && !o.isLine) return;

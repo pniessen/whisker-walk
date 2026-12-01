@@ -11,7 +11,7 @@ import { mulberry32 } from '../rng.js';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const fall = (d, r) => clamp01(1 - d / r);
 
-let _firs = null;
+let _firs = /** @type {ReturnType<typeof P.scatterFirs> | null} */ (null);
 const firs = () => (_firs ??= P.scatterFirs().filter((k) => !k.rim));
 
 // A cottage's own frame: where (x, z) lies by its door (lx across, lz out from the door side), as a distance outside the footprint.

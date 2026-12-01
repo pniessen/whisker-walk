@@ -53,7 +53,7 @@ export function areaLifeSender(getSession, areaId) {
 
 export function takeHeldItemsWithRemotes(remotes, items, localCat, { getClanCats = () => null } = /** @type {any} */ ({})) {
   function release() {
-    let live = null;
+    let live = /** @type {Set<unknown> | null} */ (null);
     for (const it of items.list) {
       const h = it.holder;
       if (!h || h === localCat) continue;

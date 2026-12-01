@@ -138,7 +138,7 @@ function cellOf(grid, x, z) {
 
 // `options.index: false` turns the bucket grid off (for the test that proves
 // it changes no answer).
-export function createGround({ base = 0, strips = [], discs = [], ceilings = [] } = {}, /** @type {{ index?: boolean }} */ { index = true } = {}) {
+export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number }[]} */ ([]), discs = /** @type {{ x: number, z: number, r: number, y: number }[]} */ ([]), ceilings = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number }[]} */ ([]) } = {}, /** @type {{ index?: boolean }} */ { index = true } = {}) {
   const S = strips.map(prep);
   const D = discs.map((d) => ({ x: d.x, z: d.z, r2: d.r * d.r, y: d.y }));
   const C = ceilings.map(prep);

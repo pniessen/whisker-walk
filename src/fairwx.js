@@ -50,14 +50,14 @@ export function wxCounts(k, reducedMotion) {
 /** @param {any} opts */
 export function createFairWx({ scene, area, k = 1, onEvent = () => {}, weather = null, ground = FLAT_GROUND, hub, mgr, calli, bulbs, glow, bits, fire }) {
   const lite = k < 0.5; let base = -1; let walkT = 0; let rl = 0; let rw = 0; let cw = 0; let applied = -1;
-  let lastThunder = -1; let nextDrum = 0; let gustN = -1; let lastK = -1; let wet = null; let rainbow = null;
+  let lastThunder = -1; let nextDrum = 0; let gustN = -1; let lastK = -1; let wet = /** @type {{ m: import('three').MeshStandardMaterial, r: number }[] | null} */ (null); let rainbow = /** @type {import('three').Object3D | null | undefined} */ (null);
   const lam = (a) => { FAIR_CLOCK.lit.value = a; const g = area?.glow; if (!g?.material) return; g.material.emissiveIntensity = GLOW_MAX * a; for (const m of g.lamps ?? []) m.emissiveIntensity = LAMP_LOOK.max * a; g.level = a; };
   const put = (p, i, x, y, z, r, g, b, s) => { const o = (p.at + i) * 3; p.pos[o] = x; p.pos[o + 1] = y; p.pos[o + 2] = z; p.col[o] = r; p.col[o + 1] = g; p.col[o + 2] = b; if (s) p.siz[p.at + i] = s; };
   const off = (p, i) => { p.col[(p.at + i) * 3] = p.col[(p.at + i) * 3 + 1] = p.col[(p.at + i) * 3 + 2] = 0; p.pos[(p.at + i) * 3 + 1] = -999; };
 
   function shine(w) { // wet midway: the sawdust path's gloss, put back as it dries
     if (!wet) { if (w < 0.01) return; wet = scene.children.filter((c) => c.isMesh && c.name === 'path' && c.material && 'roughness' in c.material).map((m) => ({ m: m.material, r: m.material.roughness })); }
-    for (const q of wet) q.m.roughness = q.r * (1 - SHINE * w);
+    for (const q of /** @type {{ m: import('three').MeshStandardMaterial, r: number }[]} */ (wet)) q.m.roughness = q.r * (1 - SHINE * w);
   }
   function arc() { // the rainbow stands over the big wheel (the weather's own arc, moved; its award reads the same spot)
     if (rainbow || !weather?.rainbowVisible) return;

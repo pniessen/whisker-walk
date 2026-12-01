@@ -1013,7 +1013,7 @@ function houseGlassGeometry() {
 // shutters (hex or null), flowerBox, entry: 'hood' | 'flat' | 'porch',
 // chimney: [lx, lz] or null, gable (defaults to bodyColor) }. With no look the
 // house is exactly the shipped five meshes.
-export function house(x, z, bodyColor = 0xe8d8b0, roofColor = 0xb05a4a, bodySurface = 'siding', look = null) {
+export function house(x, z, bodyColor = 0xe8d8b0, roofColor = 0xb05a4a, bodySurface = 'siding', look = /** @type {{ roof?: string, door?: number, trim?: number, shutters?: number | null, flowerBox?: boolean, entry?: string, chimney?: number[] | null, gable?: number, roofHex?: number } | null} */ (null)) {
   const L = look && { ...HOUSE_LOOK, gable: bodyColor, ...look };
   const gabled = L && L.roof !== 'pyramid';
   const g = new THREE.Group();

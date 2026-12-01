@@ -195,7 +195,7 @@ function drawAccents(kit, M, plan) {
 }
 
 // The shafts: open tapered tubes, bright at the top and fading to nothing at the floor (additive: black adds nothing), leaning the way the sun does.
-let _mat = null;
+let _mat = /** @type {THREE.MeshBasicMaterial | null} */ (null);
 export function shaftMaterial() {
   _mat ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: SHAFT_OPACITY, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
   return _mat;

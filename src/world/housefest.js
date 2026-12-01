@@ -112,7 +112,7 @@ export function stringSlots(kind) {
  */
 export function createHouseFest({ voice = null, audio = null, reducedMotion = false, low = false, lite = false, fest = null, season = 0, part = null, mood = null, dayKey = 0, cosy = null, night = null } = /** @type {any} */ ({})) {
   const out = { xmas: fest && fest.christmas ? 1 : 0, harvest: fest && fest.kind === 'harvest' ? 1 : 0, cold: 0 };
-  const st = { eve: -1, seated: 0, px: 0, pz: 0, seen: false, purrAt: -99, carolIn: -1, carolDone: false, carols: 0, purrs: 0, tickT: -1, meows: 0, popIn: 3, clock: 0, sounds: [], placed: 0, kind: fest?.kind ?? null, lit: 0 };
+  const st = { eve: -1, seated: 0, px: 0, pz: 0, seen: false, purrAt: -99, carolIn: -1, carolDone: false, carols: 0, purrs: 0, tickT: -1, meows: 0, popIn: 3, clock: 0, sounds: /** @type {number[]} */ ([]), placed: 0, kind: fest?.kind ?? null, lit: 0 };
   const coldSeason = season === 0 || season === 3;
   const carolDay = hash01(dayKey, 9, SALT) < FESTIVE.carolChance + (fest && (fest.christmas || fest.kind === 'winter') ? 0.2 : 0);
   const say = (fn, hold) => { // one sound at a time of at most two, none while muted

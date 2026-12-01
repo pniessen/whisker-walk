@@ -62,7 +62,7 @@ export function fishPose(i, t, out = {}) {
 // ---- the bat colony --------------------------------------------------------------------------------------------------------------------
 // Three colonies hang from the dome out by the walls, one behind each of the Rose hall, the Blue Pool and the Gold Gallery: the stalactite root nearest the chamber's bearing at 44 m.
 export const COLONY_COUNT = 3;
-let _colonies = null;
+let _colonies = /** @type {readonly Readonly<{ x: number, z: number, y: number }>[] | null} */ (null);
 export function colonies() {
   if (_colonies) return _colonies;
   const stal = P.scatterStalactites();
@@ -101,7 +101,7 @@ export function flyPose(i, t, out = {}) {
 
 // ---- the fireflies: a soft cloud over each of the first three mushroom clumps (the rose, blue and gold ones) -----------------------------------------------------------
 export const CLOUDS = 3;
-let _clouds = null;
+let _clouds = /** @type {readonly Readonly<{ x: number, z: number, hue: number }>[] | null} */ (null);
 export function cloudCentres() {
   if (_clouds) return _clouds;
   const m = planDecor('high').mush;
@@ -154,7 +154,7 @@ export function salamanderPose(t, out = {}) {
 
 // ---- the crystal beetles: a few tiny jewel-shelled beetles crawling short loops by the first crystal gardens -----------------------------------------------------------------------
 export const BEETLE_HUES = Object.freeze([0xff5fa0, 0x4fb4ff, 0xffb83c, 0xc77bff, 0x4fe0b0]);
-let _beetleHomes = null;
+let _beetleHomes = /** @type {readonly Readonly<{ x: number, z: number, hue: number }>[] | null} */ (null);
 export function beetleHomes() {
   if (_beetleHomes) return _beetleHomes;
   const g = planDecor('high').garden;

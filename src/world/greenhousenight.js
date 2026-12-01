@@ -132,7 +132,7 @@ export function createNight({ pool, scene = null, sun = null, fill = null, reduc
   return {
     get active() { return st.life > 0; },
     setDim(v) { dim = v; }, // pass 10: the shared event budget (greenhousebudget.js) may dim the visitors
-    update(dt, t, cat = null, cam = null) {
+    update(dt, t, cat = /** @type {{ x: number, y?: number, z: number } | null} */ (null), cam = /** @type {{ x: number, z: number } | null} */ (null)) {
       if (disposed) return;
       clock += dt > 0 ? dt : 0;
       void t;

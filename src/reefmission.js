@@ -57,10 +57,10 @@ export function lanternTouch(lit, i) {
 export const lanternsLit = (lit) => (Number.isInteger(lit) ? lit : 0) >= LANTERN_COUNT;
 
 // The events, in the order the story takes them (credit() walks this ladder).
-const LADDER = Object.freeze([
+const LADDER = Object.freeze(/** @type {{ kind: string, shell?: number }[]} */ ([
   Object.freeze({ kind: 'meet' }), Object.freeze({ kind: 'bring', shell: 0 }), Object.freeze({ kind: 'bring', shell: 1 }), Object.freeze({ kind: 'bring', shell: 2 }),
   Object.freeze({ kind: 'tryon' }), Object.freeze({ kind: 'lit' }), Object.freeze({ kind: 'parade' }),
-]);
+]));
 const rungOf = (ev) => LADDER.findIndex((e) => e.kind === ev.kind && e.shell === ev.shell);
 const EFFECT = Object.freeze({ meet: 'met', tryon: 'tried', lit: 'lit', parade: 'parade' });
 const SHELL_EFFECT = Object.freeze(['small', 'big', 'third']);
@@ -95,7 +95,7 @@ export function credit(reef, ev) {
   const rung = rungOf(ev);
   if (rung < 0) return first;
   let cur = reef;
-  let last = null;
+  let last = /** @type {ReturnType<typeof apply> | null} */ (null);
   for (let i = 0; i <= rung; i++) {
     const r = apply(cur, LADDER[i]);
     if (r.changed) { cur = r.reef; last = r; }

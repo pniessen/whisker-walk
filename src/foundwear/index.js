@@ -73,7 +73,7 @@ for (const r of FOUND_WEAR) {
   BY_AREA.get(r.find).push(r);
 }
 for (const [area, list] of BY_AREA) BY_AREA.set(area, Object.freeze(list));
-const NONE = Object.freeze([]);
+const NONE = Object.freeze(/** @type {unknown[]} */ ([]));
 
 // The records hidden in one place, in FOUND_WEAR's order. [] for a place with
 // none, an unknown id, or anything that is not a string.

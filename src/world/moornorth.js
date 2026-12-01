@@ -737,7 +737,7 @@ export function addNorthStrip(scene, { groundMesh, water = /** @type {any} */ ({
 
     // the tarn
     const fx = createWater(TARN, {
-      color: waterColor, ...TARN_LOOK,
+      ...TARN_LOOK,
       quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters,
     });
     scene.add(tag(fx.mesh));

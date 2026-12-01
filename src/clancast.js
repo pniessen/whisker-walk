@@ -125,7 +125,7 @@ function castCache() {
   if (!cache) CAST_CACHES.set(set, cache = new Map());
   return cache;
 }
-const NONE = Object.freeze([]);
+const NONE = Object.freeze(/** @type {never[]} */ ([]));
 
 export function clanCast(clanId) {
   if (!hasCast(clanId)) return NONE;

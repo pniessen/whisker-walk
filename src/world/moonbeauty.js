@@ -78,7 +78,7 @@ export function bigBowl(g, cx, cy, R, str = 1) {
     g.beginPath();
     g.arc(cx, cy, R * (f + band * 0.5), a0 - span, a0 + span);
     g.stroke();
-    for (const [dy, col, al] of [[0, PAL.dark, 0.6], [-R * 0.022, PAL.pale, 0.75]]) {
+    for (const [dy, col, al] of /** @type {[number, typeof PAL.dark, number][]} */ ([[0, PAL.dark, 0.6], [-R * 0.022, PAL.pale, 0.75]])) {
       g.strokeStyle = rgb(col, al * str);
       g.lineWidth = Math.max(1, R * 0.04);
       g.beginPath();

@@ -133,7 +133,7 @@ export function createReefBeauty4({ scene, reducedMotion = false, rung = 'high',
 
   // the props
   const decor = props ? scene.getObjectByName('reef:decor') : null;
-  let ownGeo = null; let origGeo = null;
+  let ownGeo = /** @type {import('three').BufferGeometry | null} */ (null); let origGeo = null;
   if (decor && decor.geometry) {
     const extra = propGeometries();
     origGeo = decor.geometry; ownGeo = mergeGeometries([origGeo, ...extra]);

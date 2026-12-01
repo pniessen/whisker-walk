@@ -39,14 +39,14 @@ export function inEcho(spot) {
 // more than 3 m between two frames (a teleport, a resume) adds nothing. add(x, z) -> true once she has walked QUIET_PLAIN.walk metres.
 export function createDustTally(plain = QUIET_PLAIN, margin = 1.2) {
   let walked = 0;
-  let lx = null;
-  let lz = null;
+  let lx = /** @type {number | null} */ (null);
+  let lz = /** @type {number | null} */ (null);
   const inside = (x, zz) => x >= plain.x0 - margin && x <= plain.x1 + margin && zz >= plain.z0 - margin && zz <= plain.z1 + margin;
   return {
     get walked() { return walked; },
     add(x, zz) {
       if (lx !== null) {
-        const d = Math.hypot(x - lx, zz - lz);
+        const d = Math.hypot(x - lx, zz - /** @type {number} */ (lz));
         if (d < 3 && inside(x, zz) && inside(lx, lz)) walked += d;
       }
       lx = x;
@@ -65,7 +65,7 @@ export function noteMoonFind(id, { log, progression }) {
   const key = moonFindKey(id);
   if (!lineOf || log.count(key) > 0) return { fresh: false, first: false, points: 0 };
   const page = pageOf(id);
-  const seen = progression.state?.journal?.[page];
+  const seen = progression.state?.journal?.[/** @type {string} */ (page)];
   const first = !(Number.isFinite(seen) && seen > 0);
   const points = first ? log.awardOnce('moonfind', key, lineOf()) : 0;
   if (!first) log.mark(key);

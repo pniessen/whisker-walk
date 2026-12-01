@@ -179,7 +179,7 @@ export function hasLine(id) {
 export function line(id, { touch = false, glyph = false, ...slots } = /** @type {any} */ ({})) {
   if (!hasLine(id)) return '';
   if (tvState.input === 'pad' && tvState.padLine) {
-    const p = tvState.padLine(id, slots);
+    const p = /** @type {(id: string, slots?: object) => string | null} */ (tvState.padLine)(id, slots);
     if (p) return glyph ? p : padText(p);
   }
   const own = words().LINES;

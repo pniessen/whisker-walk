@@ -918,7 +918,7 @@ export function scree(spots, seed, /** @type {{ chunky?: boolean }} */ { chunky 
       geo.scale(1, flat, 1);
       geo.rotateY(hash01(i, k, seed + 6) * Math.PI * 2);
       geo.computeBoundingBox();
-      geo.translate(sp.x + Math.cos(a) * d, -geo.boundingBox.min.y, sp.z + Math.sin(a) * d);
+      geo.translate(sp.x + Math.cos(a) * d, -/** @type {THREE.Box3} */ (geo.boundingBox).min.y, sp.z + Math.sin(a) * d);
       stones.push(geo);
     }
   });
@@ -986,7 +986,7 @@ export function caveCrystals(spots, seed, /** @type {{ color?: number }} */ { co
       // The wall runs along (-nz, nx).
       const x = sp.x - nz * u + nx * v;
       const z = sp.z + nx * u + nz * v;
-      geo.translate(x, (sp.y ?? 0) - geo.boundingBox.min.y, z);
+      geo.translate(x, (sp.y ?? 0) - /** @type {THREE.Box3} */ (geo.boundingBox).min.y, z);
       geoms.push(geo);
     }
   });

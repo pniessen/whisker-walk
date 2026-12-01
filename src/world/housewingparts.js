@@ -425,7 +425,7 @@ export function wonderParts(material) {
   };
   strand(41.4, -13.85, 51.6, -13.85, 20);
   strand(51.85, -13.6, 51.85, -4.4, 18);
-  const geos = [[], []];
+  const geos = /** @type {THREE.BufferGeometry[][]} */ ([[], []]);
   bulbs.forEach(([x, y, z], i) => { const g = new THREE.TetrahedronGeometry(0.06, 0); g.translate(x, y, z); geos[i % 2].push(g); });
   const parts = geos.map((list) => {
     const pos = [];

@@ -301,7 +301,7 @@ export function createRoofsLife(area) {
     // faces are in view, looked at once a second.
     const tower = area.clockTower ?? null;
     const probe = new Vector3();
-    let seen = null;
+    let seen = /** @type {import('three').Camera | null} */ (null);
     const inView = () => {
       if (!seen) return true; // no camera (a picture page): draw
       probe.set(tower.focus.x, tower.focus.y, tower.focus.z).applyMatrix4(seen.matrixWorldInverse);

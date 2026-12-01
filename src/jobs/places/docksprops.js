@@ -111,7 +111,7 @@ export function freeProp(root) {
   const seen = new Set();
   root.traverse((o) => {
     if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose?.(); }
-    for (const m of o.material ? [].concat(o.material) : []) if (!seen.has(m)) { seen.add(m); m.dispose?.(); }
+    for (const m of o.material ? /** @type {import('three').Material[]} */ ([]).concat(o.material) : []) if (!seen.has(m)) { seen.add(m); m.dispose?.(); }
   });
 }
 

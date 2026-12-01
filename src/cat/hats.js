@@ -1299,7 +1299,7 @@ export function lyingClip(id) {
   const hat = buildHat(id, { simple: true });
   const [face, prop, k] = id === 'starfishclip' ? [starfishAt()[1], 1.0, 1.5] : id === 'featherplume' ? [featherAt().back, 0.5, 1] : [];
   if (hat && face) {
-    hat.geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(face, new THREE.Vector3(0, Math.cos(prop), -Math.sin(prop))));
+    hat.geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(face, new THREE.Vector3(0, Math.cos(/** @type {number} */ (prop)), -Math.sin(/** @type {number} */ (prop)))));
     hat.geometry.scale(k, k, k);
   }
   return hat;

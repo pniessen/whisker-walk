@@ -204,7 +204,7 @@ export function benchDetail(col) {
 // by the bench and a pair of boots at the shed door. Everything is bigger than life (a cup is 14 cm) so it reads from the play camera,
 // and folds into ghBench and ghStreet, which already exist. Standing boxes have no underside, flat things are one quad.
 const flatQ = (w, d, hex) => tint(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), hex);
-const stand = (w, hh, d, hex) => { const g = new THREE.BoxGeometry(w, hh, d); const idx = Array.from(g.index.array); g.setIndex(idx.slice(0, 18).concat(idx.slice(24))); return tint(g, hex); };
+const stand = (w, hh, d, hex) => { const g = new THREE.BoxGeometry(w, hh, d); const idx = Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array); g.setIndex(idx.slice(0, 18).concat(idx.slice(24))); return tint(g, hex); };
 const cyl = (rt, rb, hh, seg, hex) => tint(new THREE.CylinderGeometry(rt, rb, hh, seg, 1, true), hex);
 export function gardenersTableau(col) {
   const B = P.POTTING;
@@ -298,7 +298,7 @@ export function discBloom({ r = 0.2, petal, centre = 0xfff0a0 }) {
   const g = new THREE.SphereGeometry(r, 6, 2);
   g.scale(1, 0.8, 1);
   g.deleteAttribute('uv');
-  g.setIndex(Array.from(g.index.array).slice(0, 18)); // beauty pass 4: no underside (6 of the 12 triangles; the play camera is always above a bloom)
+  g.setIndex(Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array).slice(0, 18)); // beauty pass 4: no underside (6 of the 12 triangles; the play camera is always above a bloom)
   const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
   const c0 = new THREE.Color(centre), c1 = new THREE.Color(petal);
   for (let i = 0; i < pos.count; i++) {
