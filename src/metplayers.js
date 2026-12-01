@@ -80,7 +80,7 @@ export function metOnly(met, otherIds) {
 let shared = null;
 export function deviceMetPlayers() {
   if (!shared) {
-    let storage = null;
+    /** @type {Storage | null} */ let storage = null;
     try { storage = globalThis.localStorage ?? null; } catch { storage = null; }
     shared = createMetPlayers(storage);
   }

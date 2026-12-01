@@ -2,7 +2,7 @@
 // RELEASE (2026-11-26): ON for everyone in a browser; ?crystal=0 turns it off. Without an address bar (node tests) it stays off unless a test forces it.
 // The Crystal Cave switch: ?crystal=1 (or a test's setCrystal(true)) starts a solo walk in the cave, either edition, never in a room.
 // Until the gate hand-off (milestone C6) nothing a child sees offers it. Read at call time, never at import.
-let forced = null;
+/** @type {boolean | null} */ let forced = null;
 export function crystalOn() {
   if (forced !== null) return forced;
   try {
@@ -29,7 +29,7 @@ export function crystalShortcut() {
 }
 
 // The second story (the Echo Deep) switch. RELEASE (2026-11-28, owner decision): ON for everyone in a browser; ?deep=0 turns it off. Without an address bar (node tests) it stays off unless a test forces it.
-let deepForced = null;
+/** @type {boolean | null} */ let deepForced = null;
 export const crystalDeepOn = () => {
   if (deepForced !== null) return deepForced;
   const search = globalThis.location?.search;

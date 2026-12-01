@@ -348,7 +348,7 @@ export function resolveQuality({ reducedMotion, override, rung = 0 } = /** @type
 // bare bottom rung, so those states can be looked at too. `search` is location.search (the iOS app passes it
 // too: see AppScheme.startURL in ios/).
 export function parseForcedRung(search, maxRung = BARE_RUNG) {
-  let text = null;
+  /** @type {string | null} */ let text = null;
   try {
     text = new URLSearchParams(search ?? '').get('rung');
   } catch {

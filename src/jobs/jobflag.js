@@ -1,6 +1,6 @@
 // Place jobs, start-up side (tiny): the switch and the rule for which walks get a job.
 // ?jobs=1 on, ?jobs=0 or nothing off. Read at call time, never at import. A test forces it with setJobsForced.
-let forced = null;
+/** @type {boolean | null} */ let forced = null;
 export function jobsOn() {
   if (forced !== null) return forced;
   try {

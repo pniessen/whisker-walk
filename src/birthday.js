@@ -36,7 +36,7 @@ export const BRIDGE_FOOT = Object.freeze({ x: 10, z: 4 });
 export const BRIDGE_ISLAND_END = Object.freeze({ x: 20.56, z: 18.08 });
 export const BDAY_START = Object.freeze({ x: 9.1, z: 2.8 });
 
-let forced = null;
+/** @type {boolean | null} */ let forced = null;
 
 // The dev switch: ?bday=1 turns the event on without the gift code.
 export function bdaySwitchOn() {

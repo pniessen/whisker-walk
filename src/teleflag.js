@@ -3,7 +3,7 @@
 // The teleport-gate switch (teleport gates, milestone 0): ?gates=1 (or a test's setTele(true)) shows the spike's one
 // pair of gates, Park and Greenhouse (the Greenhouse also wants ?greenhouse=1). Nothing a child sees offers it until
 // the plan's milestone 5. Read at call time, never at import time, like lighthouseflag.js.
-let forced = null;
+/** @type {boolean | null} */ let forced = null;
 
 export function teleOn() {
   if (forced !== null) return forced;

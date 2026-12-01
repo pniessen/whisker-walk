@@ -148,7 +148,7 @@ export function drawCrab(s, p) {
 }
 
 // ---- the fireflies: one additive Points object ---------------------------------------------------------------------------------------------
-let _dot = null;
+/** @type {THREE.DataTexture | null} */ let _dot = null;
 function dot() {
   if (_dot) return _dot;
   const n = 32; const data = new Uint8Array(n * n * 4);

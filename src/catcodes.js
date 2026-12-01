@@ -202,7 +202,7 @@ export function snapWord(word) {
   const w = word.toUpperCase();
   if (WORD_SET.has(w)) return w;
   if (w.length < 2 || w.length > 7) return null;
-  let hit = null;
+  /** @type {string | null} */ let hit = null;
   for (const x of CAT_WORDS) {
     if (oneEditApart(w, x)) {
       if (hit) return null;

@@ -16,7 +16,7 @@
 // housePrefetch says so, and every house start waits for it through walk.js's
 // startWalkWhenReady, like a walk anywhere else.
 
-let forced = null;
+/** @type {boolean | null} */ let forced = null;
 
 export function houseOn() {
   if (forced !== null) return forced;

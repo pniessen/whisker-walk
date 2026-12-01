@@ -8,7 +8,7 @@
 // there, never in a room, as the owner and the picture pages use it.
 //
 // Read at call time, never at import time, like grow.js.
-let forced = null;
+/** @type {boolean | null} */ let forced = null;
 
 export function roofsOn() {
   if (forced !== null) return forced;

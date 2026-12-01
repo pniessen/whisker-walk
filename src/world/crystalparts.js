@@ -20,7 +20,7 @@ const _d = new THREE.Color();
 const _e = new THREE.Color();
 
 // A soft round dot (a 32 x 32 data texture, no canvas: it works in a test too) so the glints, lamps and motes are round and not square.
-let _dot = null;
+/** @type {THREE.DataTexture | null} */ let _dot = null;
 export function dotTexture() {
   if (_dot) return _dot;
   const n = 32;

@@ -103,7 +103,7 @@ export function dailySummary(rows, nowMs) {
  */
 export function createPerfUploader({ enabled, send, storage, now = () => Date.now(), isApp = false, limit = RUNG_ROWS_PER_SESSION, random = globalThis.crypto }) {
   let rungRows = 0;
-  let lastRung = null;
+  /** @type {number | null} */ let lastRung = null;
   const push = (row) => { Promise.resolve().then(() => send(row)).catch(() => {}); };
   return {
     offer(walk) {

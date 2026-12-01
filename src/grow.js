@@ -6,7 +6,7 @@
 //
 // Read at build time, never at import time, so one test file can build the
 // same area both ways.
-let forced = null;
+/** @type {boolean | null} */ let forced = null;
 
 export function growOn() {
   if (forced !== null) return forced;
