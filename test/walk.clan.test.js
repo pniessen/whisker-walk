@@ -374,8 +374,8 @@ describe('the clan in the walk (source pins)', () => {
     expect(end).toBeLessThan(s.indexOf('session.skyLife.dispose()', end));
   });
 
-  it("main.js's keydown hands every key to the fight sheet first", () => {
-    const m = readSource('src/main.js');
+  it("the walk's keydown (game/walkkeys.js) hands every key to the fight sheet first", () => {
+    const m = readSource('src/game/walkkeys.js');
     const at = m.indexOf("document.addEventListener('keydown', (e) => {");
     expect(at).toBeGreaterThan(-1);
     const body = m.slice(at, m.indexOf('\n  });', at));

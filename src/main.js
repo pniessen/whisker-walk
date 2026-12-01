@@ -29,7 +29,7 @@ import { createGamepad } from './gamepad.js';
 import { yOpensDen } from './gamepadinput.js';
 import { answerChallenge } from './ui/fightui.js';
 import { createNav } from './gamepadnav.js';
-import { createZoomControl, createWheelStepper, keyZoomDir, zoomActionDir, clampZoomStep, maxZoomStep } from './camzoom.js';
+import { createZoomControl, createWheelStepper, zoomActionDir, clampZoomStep, maxZoomStep } from './camzoom.js';
 import { createAudio } from './audio.js';
 import { createMusic } from './music.js';
 import { birthdayTune } from './birthdaysong.js';
@@ -45,7 +45,6 @@ import { createConfirmCard } from './ui/confirmcard.js';
 import { createBlockList } from './blocklist.js';
 import { readCatKey } from './catkey.js';
 import { deviceMetPlayers } from './metplayers.js';
-import { phraseIdForDigit } from './chatkeys.js';
 import { createCloudToast, createCloudSync } from './game/cloudsync.js';
 import { createColonySync } from './game/colonysync.js';
 import { createOnlineDelete } from './game/onlinedelete.js';
@@ -67,20 +66,19 @@ import { createTips, climbBadge } from './game/tips.js';
 import { createGuideWalk } from './game/guidewalk.js';
 import { createGuideBubble } from './ui/guidebubble.js';
 import { createButtonUses } from './ui/buttonwords.js';
-import { tickAutoSniff, keySniff } from './game/autosniff.js';
+import { tickAutoSniff } from './game/autosniff.js';
 import { createAreaLoader } from './game/areaload.js';
 import { effectiveArea } from './edition.js';
 import { seriesMode, setSeriesMode, seriesAvailable } from './wordset.js';
 import { createFamilyLock, wordSetFor, startAfterFamily } from './serieslock.js';
 import { hasFamilyKey } from './serieskey.js';
-import { createWalkLifecycle, pauseCardFor, resumeLabel, cardMode, SKIP_LESSON_ID, PAUSE_SOUND_ID, PAUSE_MUSIC_ID, PAUSE_VIEW_CLASS, pauseSoundOf } from './game/walk.js'; import { createPauseCardA11y } from './ui/pausecard.js'; import { createSessionStore } from './game/session.js'; import { createWalkEvents } from './game/walkevents.js';
+import { createWalkLifecycle, pauseCardFor, resumeLabel, cardMode, SKIP_LESSON_ID, PAUSE_SOUND_ID, PAUSE_MUSIC_ID, PAUSE_VIEW_CLASS, pauseSoundOf } from './game/walk.js'; import { createPauseCardA11y } from './ui/pausecard.js'; import { createSessionStore } from './game/session.js'; import { createWalkEvents } from './game/walkevents.js'; import { createWalkKeys } from './game/walkkeys.js';
 import { applyDenSpot } from './game/denlive.js';
 import { createLazyDenShop } from './ui/denshoplazy.js';
 import { nowSec } from './game/util.js';
 import { shareYarn, toyForState } from './game/yarnshare.js';
 import { liftForState } from './remotecats.js';
 import { placeInMouth } from './carryables.js';
-import { hintMax } from './hints.js';
 import { line as tutorialLine } from './tutorialwords.js';
 import { setTextureAnisotropy } from './render/textures.js';
 import { waterClearance, nearestDry } from './world/builder.js';
@@ -987,85 +985,11 @@ function init() {
     walkBack();
     backStack?.sync?.();
   }
-  document.addEventListener('keydown', (e) => {
-    // Clan Life Part 2: while the fight sheet is up, every key is the fight's
-    // (1 / 2 / 3 answer): no E interact, no chat phrases, no Space pounce.
-    // Only while the walk is being played: from the pause card the keys are
-    // the browser's (Enter / Space on a focused button, F5), and a Cmd / Ctrl /
-    // Alt combo (Cmd-R, say) is left to the browser untouched. A held key's
-    // repeats answer nothing, so a held "1" never answers the next round.
-    if (session?.clanFight?.uiShowing === 'fight') {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (player.engaged) {
-        e.preventDefault();
-        if (!e.repeat) session.clanFight.key(e.key);
-      }
-      return;
-    }
-    // Typing in a home-base box (code, pet name, friend code) must never fire
-    // hotkeys like M, which would also rebuild the panel and steal focus.
-    const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
-    // While only the challenge pill is up, E is Fight! and Q is Back off;
-    // every other key behaves as normal.
-    if (session?.clanFight?.uiShowing === 'challenge' && (e.code === 'KeyE' || e.code === 'KeyQ')
-        && player.engaged && !e.repeat && !typing) {
-      session.clanFight.key(e.code === 'KeyE' ? 'e' : 'q');
-      return;
-    }
-    if (e.code === 'KeyE' && session && player.engaged && !e.repeat) {
-      if (session.prompt) handleInteract(session);
-      else {
-        keySniff(session, (m) => hud.toast(m));
-      }
-    }
-    if (e.code === 'KeyV' && session && player.engaged && !e.repeat) {
-      doMeow();
-    }
-    if (e.code === 'KeyM' && !typing) {
-      // settings.muted is the single source of truth (see applySettings) —
-      // M just flips it, same as the homebase checkbox does; audio only
-      // ever reads it back via applySettings()'s audio.setMuted() call.
-      const next = !settings.get('muted');
-      settings.set('muted', next);
-      applySettings();
-      homebase.refresh();
-      const sw = overlay.querySelector(`#${PAUSE_SOUND_ID}`);
-      if (sw) sw.checked = !next; // the pause card's Sound switch, if it is up
-      hud.toast(next ? 'Sound off 🔇' : 'Sound on 🔊');
-    }
-    // T threw the yarn ball until the controls review (2026-11-19); yarn balls
-    // lie around to find now. For her first few walks after, T says so,
-    // kindly, once a walk (counted on the save like a hint, 'tkey').
-    if (e.code === 'KeyT' && session && player.engaged && !e.repeat && !typing && !session.tKeyTold) {
-      session.tKeyTold = true;
-      if ((progression.state.tutorial.hints.tkey ?? 0) < hintMax('tkey')) {
-        progression.countHint('tkey');
-        hud.toast(tutorialLine('hint.tkey'));
-      }
-    }
-    if (e.code === 'Space' && session && player.engaged && !e.repeat &&
-        !session.cameraMode && session.freezeTime <= 0) {
-      doPounceOrClimb();
-    }
-    if (e.code === 'KeyC' && session && player.engaged) {
-      doCameraToggle();
-    }
-    // + / = zoom in, - zooms out, by character first (non-US layouts) then
-    // by key position. A held key does not auto-repeat through the steps.
-    const zoomDir = keyZoomDir(e.key, e.code);
-    if (zoomDir && !typing && session && player.engaged) {
-      e.preventDefault(); // ctrl/cmd +/- would otherwise also zoom the page
-      if (!e.repeat) zoomBy(zoomDir);
-    }
-    // chat keys — only during an active engaged walk, never while typing
-    // (guards home-base pet-name/friend-code/room-code inputs).
-    if (session && player.engaged && !typing) {
-      const digitPhrase = phraseIdForDigit(e.code);
-      // A walk together only: alone there is no chat (controls review).
-      if (digitPhrase && session.net) { session.sendPhrase(digitPhrase); return; }
-      if (e.code === 'Enter' && session.net) { session.chatWheel?.openFromKeyboard?.(); return; }
-      if (e.code === 'Escape') { session.chatWheel?.closeFromKeyboard?.(); return; }
-    }
+  // The keyboard during a walk: game/walkkeys.js (it reads the session through the store).
+  createWalkKeys({
+    sessionStore, player, hud, settings, progression, homebase, overlay,
+    applySettings: () => applySettings(), handleInteract: (s) => handleInteract(s), doMeow: () => doMeow(),
+    doPounceOrClimb: () => doPounceOrClimb(), doCameraToggle: () => doCameraToggle(), zoomBy: (dir) => zoomBy(dir),
   });
   // Clan Life Part 2: a fight never waits in a hidden tab. Hiding the page
   // ends it the way the walk's end does: the intruder walks on, nothing paid.
