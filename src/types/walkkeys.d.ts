@@ -19,4 +19,5 @@ export interface WalkKeysDeps {
   doPounceOrClimb: () => void;
   doCameraToggle: () => void;
   zoomBy: (dir: number) => void;
+  doc?: Pick<Document, 'addEventListener' | 'activeElement'>;
 }

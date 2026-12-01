@@ -48,8 +48,7 @@ describe('found outfits: the wiring', () => {
   it('main.js routes the find card\'s buttons, Back and the lock to it', () => {
     const m = noComments(read('src/main.js'));
     for (const s of ["'btn-find-wear'", "'btn-find-later'", 'getFindCard: () => findCard', "'find-later'", 'rooms.retrackProfile()']) expect(m).toContain(s);
-    // the lock itself is routed in game/walkevents.js (main.js hands it the card)
-    expect(noComments(read('src/game/walkevents.js'))).toContain('getFindCard()?.onLockChange(locked)');
+    // that the card hears the lock is walkevents.test.js ("the crossing card and the find card both hear it")
   });
 
   it('main.js hands the card the live shadow trim and the sound switches, and notes a taken find at once', () => {

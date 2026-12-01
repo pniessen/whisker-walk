@@ -42,6 +42,21 @@ Counts are per test file; a file with several pins takes its dominant category. 
 
 Mutation checks were done on a scratch copy of `src/` (outside the repo) with the new test copied in, so `src/` was never edited. All nine tests failed under mutation and pass on the real source.
 
+## Converted when the walk's handlers left main.js (2026-12-01)
+
+The discovery, pointer-lock and keyboard handlers moved out of `main.js` into `game/walkevents.js` and `game/walkkeys.js` (the session store work), which made them importable. Their text pins became behaviour tests; each new test was run against a broken copy of the source (edited in place, then restored) and failed it.
+
+| Old pin (file, source read) | New behaviour test | Mutation shown to fail it |
+|---|---|---|
+| walk.clan.test.js, the keydown handler: modifier combos pass, only the engaged walk is swallowed, repeats answer nothing, the pill's E and Q come before E's interact, every other branch after the fight gate | walkkeys.test.js "the fight sheet has every key", "while only the challenge pill is up" (a made-up page and recording actions) | dropping the modifier escape; answering repeats; swallowing from the pause card; the pill never reached |
+| haptics.test.js, walkevents.js: `haptics.play(hapticForDiscovery(type))`, the rank-up toast then `haptics.play('success')`, `if (!locked) haptics.stopPurr()` | walkevents.test.js "a discovery", "letting go stops the purr" | removing each call |
+| foundwiring.test.js, `getFindCard()?.onLockChange(locked)` | walkevents.test.js "the crossing card and the find card both hear it" | removing the call |
+| straycats.test.js and walk.clan.test.js, the lock handler's `takeArrivalLine` / `takeMoveLines` toasts | walkevents.test.js "the arrival line is given once", "the chat hint goes first, then the arrival line, then the unlocked moves" | removing either toast |
+
+New in the same pass, with no text pin before: after the crossing card ends the walk the handler leaves the ended walk alone (removing the re-read of the store fails it). The wiring that stays a text pin is what main.js hands in (`getFindCard: () => findCard` and the like).
+
+To make the two modules testable, `createWalkEvents` takes an optional `bus` and `createWalkKeys` an optional `doc`; both default to the game's own.
+
 ## Left as text pins on purpose (examples)
 
 - Import-boundary and purity guards (B): awayfights.test.js, borderfight.test.js, clancast.test.js, clancats.test.js, fightmoves.test.js, markcontest.test.js, intruders.test.js, buildsize.test.js, fight.test.js ("imports nothing"), cavelife.test.js, crystaldecor.test.js ("no Math.random / Date.now").
