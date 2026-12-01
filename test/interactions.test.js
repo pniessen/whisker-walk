@@ -4546,7 +4546,7 @@ describe('endWalk: what the cat carried home', () => {
     expect(disposeAt).toBeGreaterThan(end);
     expect(clearAt).toBeGreaterThan(disposeAt);
     expect(clearAt).toBeLessThan(src.indexOf('session.scene.traverse(', end));
-    expect(clearAt).toBeLessThan(src.indexOf('setSession(null)', end));
+    expect(clearAt).toBeLessThan(src.indexOf('sessionStore.set(null)', end));
     expect(src.indexOf('session.rest = null', clearAt + 1)).toBe(-1); // once
   });
 

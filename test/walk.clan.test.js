@@ -53,6 +53,7 @@ vi.mock('../src/world/borderpost.js', async (orig) => {
 });
 
 const { createWalkLifecycle } = await import('../src/game/walk.js');
+const { createSessionStore } = await import('../src/game/session.js');
 const { createProgression } = await import('../src/progression.js');
 const { resolveQuality } = await import('../src/render/quality.js');
 const { goatToday } = await import('../src/critters.js');
@@ -91,7 +92,7 @@ function lifecycle(progression, { pendingRoom = null, startRoomTogether = vi.fn(
     player: null, progression,
     settings: { get: () => null },
     hud: null, audio: null, music: null, log: null, touchUI: null, catVoice: () => {},
-    getCloud: () => null, getSession: () => null, setSession: () => {}, getIsTouch: () => false,
+    getCloud: () => null, sessionStore: createSessionStore(), getIsTouch: () => false,
     getHomebase: () => ({ hide() {} }),
     getPendingRoom: () => pendingRoom, clearPendingRoom: () => {}, pushProfileNow: () => {},
     startRoomTogether,

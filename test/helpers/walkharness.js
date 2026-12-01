@@ -10,6 +10,7 @@
 // its own loader in.
 import * as THREE from 'three';
 import { createWalkLifecycle } from '../../src/game/walk.js';
+import { createSessionStore } from '../../src/game/session.js';
 import { createAreaLoader } from '../../src/game/areaload.js';
 import { createProgression } from '../../src/progression.js';
 import { resolveQuality } from '../../src/render/quality.js';
@@ -98,7 +99,7 @@ export function walkHarness({
   pid = 'me', applyRemoteEvent = () => {}, blockList = new Set(),
   isTouch = false, player = anything(), homebase = anything(), settingsValues = {},
 } = {}) {
-  let session = null;
+  const sessionStore = createSessionStore();
   let room = pendingRoom;
   const storage = memStorage();
   const progression = createProgression(storage);
@@ -116,7 +117,7 @@ export function walkHarness({
     hud: anything({ mapHost: fakeEl(), toast: (t) => toasts.push(t) }),
     audio: anything(), music: anything(), log: anything(), touchUI: anything(),
     catVoice: () => {},
-    getCloud: () => null, getSession: () => session, setSession: (s) => { session = s; }, getIsTouch: () => isTouch,
+    getCloud: () => null, sessionStore, getIsTouch: () => isTouch,
     getHomebase: () => homebase,
     getPendingRoom: () => room, clearPendingRoom: () => { room = null; }, pushProfileNow: () => {},
     startRoomTogether: () => {},
@@ -131,5 +132,5 @@ export function walkHarness({
     reloadPage: () => { reloads += 1; },
     isOnline,
   });
-  return { w, getSession: () => session, progression, overlay, storage, toasts, homeToasts, reloads: () => reloads, camera, getRoom: () => room };
+  return { w, getSession: sessionStore.get, progression, overlay, storage, toasts, homeToasts, reloads: () => reloads, camera, getRoom: () => room };
 }
