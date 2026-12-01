@@ -278,3 +278,28 @@ export function createSession(fields) {
   for (const name of SESSION_FIELDS) session[name] = Object.hasOwn(fields, name) ? fields[name] : undefined;
   return session;
 }
+
+/**
+ * createSessionStore() → the one holder of the current walk session (or null).
+ * main.js makes one and hands it down; only the walk lifecycle calls set().
+ * isCurrent(s) is the stale-callback guard: true only while s is still THE session.
+ * onChange(fn) calls fn(next, prev) on every set and returns its unsubscribe.
+ * @template [T=object]
+ */
+export function createSessionStore() {
+  /** @type {T | null} */ let current = null;
+  /** @type {Set<(next: T | null, prev: T | null) => void>} */ const listeners = new Set();
+  return {
+    get: () => current,
+    set(/** @type {T | null} */ next) {
+      const prev = current;
+      current = next;
+      for (const fn of [...listeners]) fn(next, prev);
+    },
+    isCurrent: (/** @type {unknown} */ s) => current === s,
+    onChange(/** @type {(next: T | null, prev: T | null) => void} */ fn) {
+      listeners.add(fn);
+      return () => { listeners.delete(fn); };
+    },
+  };
+}

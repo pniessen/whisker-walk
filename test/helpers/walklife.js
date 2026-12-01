@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { expect } from 'vitest';
 import { createWalkLifecycle } from '../../src/game/walk.js';
+import { createSessionStore } from '../../src/game/session.js';
 import { AREA_LOADERS } from '../../src/world/areas.js';
 import { createAreaLoader } from '../../src/game/areaload.js';
 import { createProgression } from '../../src/progression.js';
@@ -84,7 +85,7 @@ export function lifecycle({
   storage = memStorage(), coarse = false, tier = resolveQuality({ override: 'high' }),
   player = anything(), log: givenLog = null, realLog = false, settings: extraSettings = {},
 } = {}) {
-  let session = null;
+  const sessionStore = createSessionStore();
   let pendingRoom = null;
   const rec = { lighting: [], sound: [], music: [], roomStarts: [], friendFetches: 0, gettingReady: [], toasts: [], reloads: 0, soundContexts: 0 };
   const progression = createProgression(storage);
@@ -109,7 +110,7 @@ export function lifecycle({
     music: anything({ start: (_seed, mood) => rec.music.push(mood) }),
     log, touchUI: anything(), catVoice: () => {},
     getCloud: () => ({ fetchFriendships: async () => { rec.friendFetches++; return []; }, fetchProfiles: async () => [] }),
-    getSession: () => session, setSession: (s) => { session = s; }, getIsTouch: () => false,
+    sessionStore, getIsTouch: () => false,
     getHomebase: () => homebase,
     getPendingRoom: () => pendingRoom, clearPendingRoom: () => { pendingRoom = null; }, pushProfileNow: () => {},
     startRoomTogether: (o) => rec.roomStarts.push(o),
@@ -121,6 +122,6 @@ export function lifecycle({
     reloadPage: () => { rec.reloads++; },
     isOnline: online,
   });
-  return { w, rec, progression, hud, log, player, areas, camera, overlay, getSession: () => session, setPendingRoom: (r) => { pendingRoom = r; } };
+  return { w, rec, progression, hud, log, player, areas, camera, overlay, getSession: sessionStore.get, setPendingRoom: (r) => { pendingRoom = r; } };
 }
 

@@ -5,12 +5,12 @@
 //
 // main.js still owns the `session` binding — the render loop, the keydown
 // handlers and the discovery bus all read it — so this module reaches it
-// through getSession()/setSession() rather than owning it. startWalk takes a
+// through the session store (game/session.js) rather than owning it. startWalk takes a
 // local snapshot right after publishing the new session, because its
 // straight-line body is synchronous and nothing it calls can re-enter
 // start/endWalk; every callback that OUTLIVES that body (the chat reply
 // timeouts, the presence/state/event/chat handlers, the ghost spawn's
-// post-await re-checks) still goes through getSession(), so a callback that
+// post-await re-checks) still goes through sessionStore.get(), so a callback that
 // lands after endWalk sees the torn-down session exactly as it always did.
 
 import * as THREE from 'three';
@@ -347,7 +347,7 @@ export function createWalkLifecycle({
   player, progression, settings, hud, audio, music, log, touchUI, catVoice,
   // the photo Album (album.js): her birthday photo goes in it. Optional.
   album = null,
-  getCloud, getSession, setSession, getIsTouch, getHomebase,
+  getCloud, sessionStore, getIsTouch, getHomebase,
   getPendingRoom, clearPendingRoom, pushProfileNow,
   // game/rooms.js: the home base's Start in a room (v21 Play together).
   startRoomTogether,
@@ -422,7 +422,7 @@ export function createWalkLifecycle({
   function celebrateNewSkills() {
     const added = progression.recordSkillUnlocks(unlockedSkills(progression.state));
     if (!added.length) return added;
-    const session = getSession();
+    const session = sessionStore.get();
     // The burst is scene FX and needs a live walk; the card and the fanfare
     // do not, so an ability that only completes as the walk ends still gets
     // its moment.
@@ -474,7 +474,7 @@ export function createWalkLifecycle({
     if (!cloud) return;
     try {
       const rows = await cloud.fetchFriendships(pid);
-      if (getSession() !== mySession) return;
+      if (!sessionStore.isCurrent(mySession)) return;
       const greetsById = new Map();
       const allIds = [];
       for (const r of rows) {
@@ -487,7 +487,7 @@ export function createWalkLifecycle({
       const otherIds = metOnly(deviceMetPlayers(), allIds);
       if (!otherIds.length) return;
       const profiles = await cloud.fetchProfiles(otherIds);
-      if (getSession() !== mySession) return;
+      if (!sessionStore.isCurrent(mySession)) return;
       const profileById = new Map(profiles.map((p) => [p.player_id, p]));
       const friends = otherIds
         .map((id) => ({ playerId: id, greets: greetsById.get(id) ?? 0, profile: profileById.get(id) }))
@@ -533,7 +533,7 @@ export function createWalkLifecycle({
       // and the critters — they do it here, the frame they exist. The rig
       // reserves capacity for them (see MOVER_CAPACITY) and a follow() past
       // that ceiling is a silent no-op, so this cannot fail a walk. The
-      // getSession() guard above is what keeps a slow fetch from registering
+      // sessionStore.get() guard above is what keeps a slow fetch from registering
       // into a rig endWalk has already disposed.
       for (const ghost of mySession.ghosts.list) mySession.decals.follow(ghost.group);
     } catch (err) {
@@ -688,7 +688,7 @@ export function createWalkLifecycle({
       () => {
         const stale = waiting !== token;
         done();
-        if (stale || getSession() || getPendingRoom() !== roomAtCall || (inRoom && !roomAtCall)) return 'dropped';
+        if (stale || sessionStore.get() || getPendingRoom() !== roomAtCall || (inRoom && !roomAtCall)) return 'dropped';
         // startWalk reads her place again when there is no override: a place
         // changed during the wait would build somewhere other than what came.
         if ((opts.areaOverride ?? progression.state.area) !== areaId) return 'dropped';
@@ -1907,7 +1907,7 @@ export function createWalkLifecycle({
     // The Market's takes the pack's people factory (its street musician) and its rung's near distance.
     const jobPick = jobs.pick({ areaId, isDen, lesson, roomSeed, roster: roomAtStart?.roster, state, resume }); // place jobs: before the area's life
     const lifeViewYaw = { get: () => player.viewYaw(), set: (v) => player.setViewYaw(v) };
-    const areaLife = areaData.life?.({ jobActive: !!jobPick, scene, sun, fill, ground, reducedMotion, audio, weather, dusk: eveningLook, critters, visits: state.walks[areaId] ?? 0, holidayDecor: settings.get('holidayDecor'), player, log, toy, progression, tier, roomSeed, viewYaw: lifeViewYaw, sendEvent: areaLifeSender(getSession, areaId), people: createPeopleKit, lodNear: () => lodNearFor?.(qualityAdapter.status?.rung) }) ?? NO_AREA_LIFE;
+    const areaLife = areaData.life?.({ jobActive: !!jobPick, scene, sun, fill, ground, reducedMotion, audio, weather, dusk: eveningLook, critters, visits: state.walks[areaId] ?? 0, holidayDecor: settings.get('holidayDecor'), player, log, toy, progression, tier, roomSeed, viewYaw: lifeViewYaw, sendEvent: areaLifeSender(sessionStore.get, areaId), people: createPeopleKit, lodNear: () => lodNearFor?.(qualityAdapter.status?.rung) }) ?? NO_AREA_LIFE;
     if (areaLife.musician) decals.follow(areaLife.musician.group); // the Market's street musician, a contact shadow like the stallholders'
     crumb(`walk:${areaId}`);
     const session = createSession({
@@ -2076,7 +2076,7 @@ export function createWalkLifecycle({
       stretchTime: 0,
       sniffTime: 0,
     });
-    setSession(session);
+    sessionStore.set(session);
     session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), cardShowedPremise: !getIsTouch(), split: location.search.includes('split=1'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
     // The birthday Gathering, now that the walk's fx and HUD are here. A
     // birthday visit to a Pines she has not opened is not counted as a Pines
@@ -2132,7 +2132,7 @@ export function createWalkLifecycle({
     if (session.storyOn) {
       const mine = session;
       import('../ui/storycard.js').then((m) => {
-        if (getSession() !== mine) return;
+        if (!sessionStore.isCurrent(mine)) return;
         mine.storyCard = m.createStoryCard({ place: areaId, progression, visits: state.walks[areaId] ?? 0, lesson: mine.lesson, deepOn: crystalDeepOn(), touch: getIsTouch() });
       }, (err) => note('area', err));
     }
@@ -2556,11 +2556,11 @@ export function createWalkLifecycle({
     // still gets a reply, but never a second award.
     function greetStrayByChat(stray) {
       if (stray.greeted) return;
-      awardStrayGreet(getSession(), stray);
+      awardStrayGreet(sessionStore.get(), stray);
     }
 
     function sendPhrase(phraseId) {
-      const session = getSession();
+      const session = sessionStore.get();
       const p = phraseById(phraseId);
       if (!p) return;
       if (!sendGate.allow(session.playerId)) return;          // reuse existing 1500ms self-cooldown
@@ -2575,7 +2575,7 @@ export function createWalkLifecycle({
         const seed = (seedFromCode(session.walkStamp ?? '') + hashName(target.name)) >>> 0;
         const line = replyFor(breed, phraseId, seed);
         setTimeout(() => {
-          const live = getSession();
+          const live = sessionStore.get();
           if (live && live.strayCats.strays.includes(target)) chatBubbles.show(target.group, line);
         }, 600);
         // Friendship: a greeting counts once, only if this cat is still ungreeted this walk.
@@ -2595,7 +2595,7 @@ export function createWalkLifecycle({
           const seed = (seedFromCode(session.walkStamp ?? '') + hashName(ghost.petName)) >>> 0;
           const line = replyFor(ghost.breed, phraseId, seed);
           setTimeout(() => {
-            const live = getSession();
+            const live = sessionStore.get();
             if (live && live.ghosts.list.includes(ghost)) chatBubbles.show(ghost.group, line);
           }, 600);
         }
@@ -2606,7 +2606,7 @@ export function createWalkLifecycle({
     const chatWheel = createChatWheel(document.body, {
       onPick: sendPhrase,
       getPlayers: () => {
-        const live = getSession();
+        const live = sessionStore.get();
         return live.net ? live.remotes.list.map((r) => ({ id: r.playerId, name: r.petName })) : [];
       },
       isMuted: (id) => mutedIds.has(id),
@@ -2649,7 +2649,7 @@ export function createWalkLifecycle({
       // all off, so a room kept for a walk-on hands nothing to this walk.
       const keep = (off) => { if (typeof off === 'function') session.netOffs.push(off); };
       keep(net.onRoster((roster) => {
-        const session = getSession();
+        const session = sessionStore.get();
         if (!session) return; // presence sync can land after endWalk tore the session down
         rosterNow = Array.isArray(roster) ? roster : [];
         const liveIds = new Set(roster.filter((p) => !blockList.has(p.playerId)).map((p) => p.playerId));
@@ -2680,7 +2680,7 @@ export function createWalkLifecycle({
         session.chatWheel?.refresh();
       }));
       keep(net.onState((state) => {
-        const session = getSession();
+        const session = sessionStore.get();
         if (!session) return; // a state can land after endWalk tore the session down
         if (state.id === session.playerId) return; // explicit self-filter; applyState is a no-op for us anyway
         // World map step 3: a co-walker in another place (a walk-on a moment
@@ -2712,7 +2712,7 @@ export function createWalkLifecycle({
           session.remoteToy = null;
         }
       }));
-      keep(net.onEvent((ev) => applyRemoteEvent(getSession(), ev)));
+      keep(net.onEvent((ev) => applyRemoteEvent(sessionStore.get(), ev)));
       keep(net.onChat((msg) => {
         if (!shouldShowIncomingChat(msg.id, {
           hideChat: settings.get('hideChat'),
@@ -2722,7 +2722,7 @@ export function createWalkLifecycle({
         if (!chatRate.allow(msg.id)) return;
         const p = phraseById(msg.phraseId);
         if (!p) return;
-        const entry = getSession().remotes.list.find((r) => r.playerId === msg.id);
+        const entry = sessionStore.get().remotes.list.find((r) => r.playerId === msg.id);
         if (entry) chatBubbles.show(entry.group, p.text);
       }));
     }
@@ -2839,7 +2839,7 @@ export function createWalkLifecycle({
     if (session.goals && cat.userData.role && SAY_ROLES.includes(cat.userData.role)) {
       const mine = session;
       import('./rolewalk.js').then((m) => {
-        if (getSession() !== mine) return; // the walk is over
+        if (!sessionStore.isCurrent(mine)) return; // the walk is over
         mine.roleWalk = m;
         if (m.attachRoleGoal(mine.goals, cat.userData.role, areaData)) hud.setGoals(goalRows(mine.goals));
       }).catch((err) => note('ui', err));
@@ -3124,7 +3124,7 @@ export function createWalkLifecycle({
     session.chatBubbles?.clear();
     session.chatWheel?.destroy();
     session.minimap?.dispose();
-    setSession(null);
+    sessionStore.set(null);
     player.disable();
     denShop?.setActive(false);
     hud.hide();
@@ -3191,7 +3191,7 @@ export function createWalkLifecycle({
   }
 
   function endWalk({ crossTo = null, ledBy = null, together = null } = {}) {
-    const session = getSession();
+    const session = sessionStore.get();
     if (!session) return;
     crumb(`leave:${session.areaId}`);
     crumb('walk-end');
@@ -3248,7 +3248,7 @@ export function createWalkLifecycle({
   function cannotStart(err) {
     note('walk', err);
     console.warn('Whisker Walk: the walk-on could not start the next walk', err);
-    if (getSession()) { reloadPage(); return; }
+    if (sessionStore.get()) { reloadPage(); return; }
     overlay.innerHTML = '';
     overlay.classList.add('hidden');
     try { getHomebase()?.show?.(); } catch (homeErr) { note('walk', homeErr); }
@@ -3285,7 +3285,7 @@ export function createWalkLifecycle({
   // (gatecross.js walkOnMove: a walk-on never buys).
   /** @param {any} [opts] */
   function walkOn({ via, ledBy = null, guest = false } = {}) {
-    const s = getSession();
+    const s = sessionStore.get();
     // A teleport gate (?gates=1, src/teleport.js) is planned by its own table; the map's gates and posts by the map's.
     const tp = typeof via === 'string' && tele.kit ? tele.kit.walkOn(via, progression.state, !!settings.get('reducedMotion')) : null;
     const plan = tp?.plan ?? (typeof via === 'string' ? viaPlan(via) : null);
@@ -3317,7 +3317,7 @@ export function createWalkLifecycle({
       showMoment(); const jobsW = jobs.loadWithin(to, roomSeed !== undefined); // the destination's place-jobs chunk comes during the moment (at most 4 s)
       const startsAtMoment = walksStarted;
       const launch = () => {
-        if (getSession() || walksStarted !== startsAtMoment) return;
+        if (sessionStore.get() || walksStarted !== startsAtMoment) return;
         try {
           startWalk({ duskMode, roomSeed, areaOverride: progression.state.area === to ? undefined : to, arrive, suitUp: !!tp?.montage, cameFrom: post || !twin ? null : plan.from });
         } catch (err) {
@@ -3325,7 +3325,7 @@ export function createWalkLifecycle({
           return;
         }
         failures = 0;
-        const next = getSession();
+        const next = sessionStore.get();
         if (next) next.arrivedVia = twin;
         tp?.opened(); // the swirl opens on the arrival
         // A touch walk has begun at once (its engage toasted its start
@@ -3345,19 +3345,19 @@ export function createWalkLifecycle({
     s.walkingOn = true;
     showMoment();
     // The place is slow: the swirl keeps turning and the line says so.
-    if (tp) setTimeout(() => { if (getSession() === s && s.walkingOn) tp.slow(overlay); }, tp.slowMs);
+    if (tp) setTimeout(() => { if (sessionStore.isCurrent(s) && s.walkingOn) tp.slow(overlay); }, tp.slowMs);
     releaseControl();
     // The suit kit comes with the place; if it will not come she still goes, in her own clothes (no fail state).
     return Promise.all([areas.ensure(to), tp ? tp.loadKit() : null]).then(
       () => {
-        if (getSession() !== s || !s.walkingOn) return 'dropped';
+        if (!sessionStore.isCurrent(s) || !s.walkingOn) return 'dropped';
         s.walkingOn = false;
         go();
         return 'walked';
       },
       (err) => {
         note('area', err);
-        if (getSession() !== s || !s.walkingOn) return 'dropped';
+        if (!sessionStore.isCurrent(s) || !s.walkingOn) return 'dropped';
         s.walkingOn = false;
         const online = isOnline();
         // Ruling R14: only her own solo walk-on counts toward a fresh start

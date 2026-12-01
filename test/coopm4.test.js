@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { coop, rig, joined, pad, set, find, reset, newSession, PAD_BUTTONS, THREE } from './helpers/couchrig.js';
+import { storeOf } from './helpers/sessionstore.js';
 
 // Couch play, milestone 4 (docs/superpowers/plans/2026-11-22-couch-coop.md): menus belong to one pad, a change of
 // place brings both cats, fights have one challenger, and the two cats groom and play tag. Fake pads over the real
@@ -112,7 +113,7 @@ describe('M4: gates and gateways carry the partner', () => {
     const mk = (s) => {
       const overlay = { innerHTML: '', classList: { remove() {}, add() {} }, querySelector: () => null };
       let session = s;
-      const c = createCrossing({ getSession: () => session, overlay, hud: { toast() {} }, releaseControl() {}, resumeWalk() {}, endWalk() {}, getIsTouch: () => false, getEdition: () => 'clan' });
+      const c = createCrossing({ sessionStore: storeOf(session), overlay, hud: { toast() {} }, releaseControl() {}, resumeWalk() {}, endWalk() {}, getIsTouch: () => false, getEdition: () => 'clan' });
       return { c, overlay };
     };
     const r = joined();

@@ -73,7 +73,7 @@ import { effectiveArea } from './edition.js';
 import { seriesMode, setSeriesMode, seriesAvailable } from './wordset.js';
 import { createFamilyLock, wordSetFor, startAfterFamily } from './serieslock.js';
 import { hasFamilyKey } from './serieskey.js';
-import { createWalkLifecycle, chatHintLine, pauseCardFor, takeStartLines, resumeLabel, cardMode, SKIP_LESSON_ID, PAUSE_SOUND_ID, PAUSE_MUSIC_ID, PAUSE_VIEW_CLASS, pauseSoundOf } from './game/walk.js'; import { createPauseCardA11y } from './ui/pausecard.js';
+import { createWalkLifecycle, chatHintLine, pauseCardFor, takeStartLines, resumeLabel, cardMode, SKIP_LESSON_ID, PAUSE_SOUND_ID, PAUSE_MUSIC_ID, PAUSE_VIEW_CLASS, pauseSoundOf } from './game/walk.js'; import { createPauseCardA11y } from './ui/pausecard.js'; import { createSessionStore } from './game/session.js';
 import { applyDenSpot } from './game/denlive.js';
 import { createLazyDenShop } from './ui/denshoplazy.js';
 import { nowSec } from './game/util.js';
@@ -472,7 +472,7 @@ function init() {
   loadCouch = () => {
     if (!couchOn()) return;
     loadCouch = null;
-    import('./coop/index.js').then((m) => m.start({ nav: navigator, enabled: couchOn, getSession: () => session, player, camera, split: () => (split ? split.active() : null), getState: () => progression.state, catalog: CATALOG, progression, log, audio, act: (n) => handleTouchAction(n), couch: qualityAdapter.couch, voice: (p) => catVoice(p), toast: (m, p, o) => hud.toast(m, p, o), resume: () => player.setTouchEngaged(true), canResume: () => !!session && !session.walkingOn && !!overlay.querySelector('#btn-resume') })).catch((err) => note('coop', err));
+    import('./coop/index.js').then((m) => m.start({ nav: navigator, enabled: couchOn, getSession: sessionStore.get, player, camera, split: () => (split ? split.active() : null), getState: () => progression.state, catalog: CATALOG, progression, log, audio, act: (n) => handleTouchAction(n), couch: qualityAdapter.couch, voice: (p) => catVoice(p), toast: (m, p, o) => hud.toast(m, p, o), resume: () => player.setTouchEngaged(true), canResume: () => !!session && !session.walkingOn && !!overlay.querySelector('#btn-resume') })).catch((err) => note('coop', err));
   };
   loadCouch();
   // ?tv=1 / ?tv=0 force it for this page load only, never saved (like ?perf).
@@ -537,8 +537,8 @@ function init() {
   };
   const clock = new THREE.Clock();
 
-  let session = null;
-  if (/[?&]soak=1\b/.test(location.search)) import('./soakseam.js').then((m) => m.install({ renderer, getSession: () => session, diagnostics, getRung: () => qualityAdapter.status?.rung }));
+  const sessionStore = createSessionStore(); let session = null; sessionStore.onChange((next) => { session = next; }); // the store is the one writer; `session` mirrors it for the direct reads below
+  if (/[?&]soak=1\b/.test(location.search)) import('./soakseam.js').then((m) => m.install({ renderer, getSession: sessionStore.get, diagnostics, getRung: () => qualityAdapter.status?.rung }));
   // Development server only (import.meta.env.DEV is false in every build, so
   // this line is not in one): a handle for checking a walk by script from the
   // browser's console. Nothing in the game reads it.
@@ -606,7 +606,7 @@ function init() {
     updateInteractions, awardStrayGreet, handleInteract, tickCarryRain, endClanPatrol, canFeedStray,
   } = createInteractions({
     MP, pid, getCloud, getPsecret,
-    getSession: () => session,
+    getSession: sessionStore.get,
     getIsTouch: () => isTouch,
     player, progression, log, hud, audio, catVoice, snapPhoto,
     petNameFor, completeBoop, colonySync,
@@ -642,7 +642,7 @@ function init() {
     supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY,
     progression, getCloud, getPsecret, colonySync, onlineAllowed: togetherAllowed,
     getIsTouch: () => isTouch,
-    getSession: () => session,
+    getSession: sessionStore.get,
     startWalk: (opts) => startWalkWhenReady(opts),
     prefetchArea: (id) => areas.prefetch(id),
     toast: cloudToast,
@@ -668,7 +668,7 @@ function init() {
   // walks on like the pause card's explore button.
   const denShop = createLazyDenShop({
     hud, progression, sync, player, applyDenSpot, bus,
-    getSession: () => session,
+    getSession: sessionStore.get,
     pause: () => handleTouchAction('pause'),
     resume: () => resumeWalk(),
     onHomeClosed: () => homebase.refresh(), // points and the Menu tile's count may have changed
@@ -693,8 +693,7 @@ function init() {
     player, progression, settings, hud, audio, music, log, touchUI, catVoice,
     album,
     getCloud,
-    getSession: () => session,
-    setSession: (next) => { session = next; },
+    sessionStore,
     getIsTouch: () => isTouch,
     getHomebase: () => homebase,
     getPendingRoom, clearPendingRoom, pushProfileNow, startRoomTogether,
@@ -718,7 +717,7 @@ function init() {
   });
   // resumeWalk is a hoisted function declaration, so it is safe to pass here.
   crossing = createCrossing({
-    getSession: () => session,
+    sessionStore,
     overlay, hud,
     releaseControl: () => handleTouchAction('pause'),
     resumeWalk, endWalk,
@@ -737,7 +736,7 @@ function init() {
   // the pause overlay. Wear it dresses her cat in place, at the shadow trim
   // the walk is on now, and shows her new look to the room and the cloud.
   const findCard = createFindCard({
-    getSession: () => session,
+    getSession: sessionStore.get,
     overlay,
     releaseControl: () => handleTouchAction('pause'),
     resumeWalk,
@@ -1247,7 +1246,7 @@ function init() {
   if (resuming) {
     pickUpWalk({
       storage: window.localStorage, data: leftWalk.data, progression,
-      startWalkWhenReady, getSession: () => session,
+      startWalkWhenReady, getSession: sessionStore.get,
       reload: () => window.location.reload(), note,
     });
   }

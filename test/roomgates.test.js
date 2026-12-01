@@ -8,6 +8,7 @@ import { tele } from '../src/telehook.js';
 import { teleKit } from './helpers/tele.js';
 import { teleStatus } from '../src/teleport.js';
 import { TELE_ENDS } from '../src/teleport.js';
+import { storeOf } from './helpers/sessionstore.js';
 
 // Milestone I3: an online room may cross a teleport gate. The host's check of the gate stays the host's; a guest
 // follows to the same place and just visits it; a member on an older build keeps the room together instead.
@@ -35,7 +36,7 @@ function room({ guestWalkOn = WALK_ON, areaId = 'seaside', via = VIA, guestKit =
     const walkOn = vi.fn(() => Promise.resolve('walked'));
     const ensured = [];
     const c = createCrossing({
-      getSession: () => s, overlay: { innerHTML: '' }, hud: { toast: (t) => toasts.push(t) }, releaseControl() {}, resumeWalk() {}, endWalk: vi.fn(),
+      sessionStore: storeOf(s), overlay: { innerHTML: '' }, hud: { toast: (t) => toasts.push(t) }, releaseControl() {}, resumeWalk() {}, endWalk: vi.fn(),
       getIsTouch: () => false, getEdition: () => 'canon', catalog: CATALOG, prefetchArea() {}, walkOn,
       progression: { state: { edition: 'canon', walks: { seaside: 5 }, unlocked: { areas: [] } } },
       getRoster: () => roster, getRoomNet: () => net, ensureArea: (a) => { ensured.push(a); return Promise.resolve({}); }, isOnline: () => true,

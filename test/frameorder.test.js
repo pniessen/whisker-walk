@@ -92,7 +92,7 @@ vi.mock('../src/game/walk.js', () => h.stubModule({
     return h.withFallback({
       takeCrossing: () => null,
       // As the real endWalk does: the walk is over, the session gone.
-      endWalk: h.rec('endWalk', () => deps.setSession(null)),
+      endWalk: h.rec('endWalk', () => deps.sessionStore.set(null)),
     });
   },
 }));
@@ -259,7 +259,7 @@ beforeEach(async () => {
   resetPlayer();
   await boot();
   session = makeSession();
-  h.deps.setSession(session);
+  h.deps.sessionStore.set(session);
   frame(1000); // the clock's first read starts it, at dt 0
   h.log.length = 0;
 });
@@ -533,7 +533,7 @@ describe('the 30 fps cap and the clock', () => {
   });
 
   it('the home screen has no session, so the frame never asks the cap', () => {
-    h.deps.setSession(null);
+    h.deps.sessionStore.set(null);
     h.log.length = 0;
     frame(1020);
     expect(calls()).not.toContain('qualityAdapter.shouldRender');
@@ -596,7 +596,7 @@ describe('the frame guard', () => {
   });
 
   it('when the home screen\'s own frame keeps throwing, the loop stops', () => {
-    h.deps.setSession(null);
+    h.deps.sessionStore.set(null);
     h.ctl.throwIn.add('perfHud.frameStart');
     throwing(5, 1020);
     expect(calls()).not.toContain('endWalk');

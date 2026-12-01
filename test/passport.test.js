@@ -143,7 +143,7 @@ describe('the new stamp line and the Back button', () => {
   it('Back walks through the same crossing: banked, the moment, and the place she came from', async () => {
     const h = walkHarness({ save: parkSave });
     const crossing = createCrossing({
-      getSession: h.getSession, overlay: h.overlay, hud: { toast() {} },
+      sessionStore: h.sessionStore, overlay: h.overlay, hud: { toast() {} },
       releaseControl() {}, resumeWalk() {}, endWalk: (o) => h.w.endWalk(o), getIsTouch: () => false,
       getEdition: () => h.progression.state.edition, catalog: CATALOG,
       walkOn: (o) => h.w.walkOn(o), progression: h.progression,
@@ -170,7 +170,7 @@ describe('the new stamp line and the Back button', () => {
   it('a guest in a room has no Back crossing', async () => {
     const h = walkHarness({ save: parkSave });
     const crossing = createCrossing({
-      getSession: h.getSession, overlay: h.overlay, hud: { toast() {} },
+      sessionStore: h.sessionStore, overlay: h.overlay, hud: { toast() {} },
       releaseControl() {}, resumeWalk() {}, endWalk() {}, getIsTouch: () => false,
       getEdition: () => 'canon', catalog: CATALOG, walkOn: (o) => h.w.walkOn(o), progression: h.progression,
     });
