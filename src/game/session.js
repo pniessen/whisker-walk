@@ -284,19 +284,20 @@ export function createSession(fields) {
  * main.js makes one and hands it down; only the walk lifecycle calls set().
  * isCurrent(s) is the stale-callback guard: true only while s is still THE session.
  * onChange(fn) calls fn(next, prev) on every set and returns its unsubscribe.
+ * @template [T=object]
  */
 export function createSessionStore() {
-  /** @type {any} */ let current = null;
-  /** @type {Set<(next: any, prev: any) => void>} */ const listeners = new Set();
+  /** @type {T | null} */ let current = null;
+  /** @type {Set<(next: T | null, prev: T | null) => void>} */ const listeners = new Set();
   return {
     get: () => current,
-    set(/** @type {any} */ next) {
+    set(/** @type {T | null} */ next) {
       const prev = current;
       current = next;
       for (const fn of [...listeners]) fn(next, prev);
     },
-    isCurrent: (/** @type {any} */ s) => current === s,
-    onChange(/** @type {(next: any, prev: any) => void} */ fn) {
+    isCurrent: (/** @type {unknown} */ s) => current === s,
+    onChange(/** @type {(next: T | null, prev: T | null) => void} */ fn) {
       listeners.add(fn);
       return () => { listeners.delete(fn); };
     },
