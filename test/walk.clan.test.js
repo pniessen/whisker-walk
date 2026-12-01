@@ -375,34 +375,7 @@ describe('the clan in the walk (source pins)', () => {
     expect(end).toBeLessThan(s.indexOf('session.skyLife.dispose()', end));
   });
 
-  it("the walk's keydown (game/walkkeys.js) hands every key to the fight sheet first", () => {
-    const m = readSource('src/game/walkkeys.js');
-    const at = m.indexOf("document.addEventListener('keydown', (e) => {");
-    expect(at).toBeGreaterThan(-1);
-    const body = m.slice(at, m.indexOf('\n  });', at));
-    const gate = body.indexOf("if (session?.clanFight?.uiShowing === 'fight') {");
-    expect(gate).toBeGreaterThan(-1);
-    const block = body.slice(gate, body.indexOf('\n    }', gate));
-    // modifier combos pass to the browser untouched; the rest are swallowed
-    // and reach the fight only while the walk is being played: from the pause
-    // card nothing is swallowed (Enter / Space on its buttons, F5 work)
-    expect(block).toContain('if (e.metaKey || e.ctrlKey || e.altKey) return;');
-    const engaged = block.indexOf('if (player.engaged) {');
-    expect(engaged).toBeGreaterThan(block.indexOf('e.altKey'));
-    const inner = block.slice(engaged, block.indexOf('\n      }', engaged));
-    expect(inner).toContain('e.preventDefault();');
-    expect(block.split('e.preventDefault()')).toHaveLength(2);   // only the engaged one
-    // a held key's repeats answer nothing
-    expect(inner).toContain('if (!e.repeat) session.clanFight.key(e.key);');
-    expect(block).toContain('return;');
-    for (const branch of ["e.code === 'KeyE'", "e.code === 'Space'", 'phraseIdForDigit(', "e.code === 'KeyM'"]) {
-      expect(body.indexOf(branch)).toBeGreaterThan(gate);
-    }
-    // the pill: E and Q go to it, before E's own interact
-    const pill = body.indexOf("session?.clanFight?.uiShowing === 'challenge'");
-    expect(pill).toBeGreaterThan(gate);
-    expect(pill).toBeLessThan(body.indexOf("e.code === 'KeyE' && session"));
-  });
+  // The fight sheet getting every key first is walkkeys.test.js ("the fight sheet has every key"), run for real.
 });
 
 // Border crossings Task 3: the Clan-only posts and footpath (source pins; the
@@ -504,12 +477,7 @@ describe('fights teach moves and leave scars (source pins)', () => {
     const s = src();
     expect(s).toContain('session.moveLines = progression.takeNewMoves().map(unlockToast);');
     expect(s).not.toMatch(/hud\.toast\(unlockToast\(/);
-    const main = readSource('src/game/walkevents.js');
-    const on = main.indexOf("bus.on('player:lockchange'");
-    const handler = main.slice(on, main.indexOf('});', on));
-    expect(handler).toContain('if (session && locked) {');
-    expect(handler).toContain('for (const moveLine of takeMoveLines(session)) hud.toast(moveLine);');
-    expect(main.split('takeMoveLines(').length - 1).toBe(1);
+    // that they are toasted on the first engage, after the arrival line, is walkevents.test.js ("the chat hint goes first...")
   });
 
   it('endWalk re-pushes the profile when the fade changed her rendered scars', () => {

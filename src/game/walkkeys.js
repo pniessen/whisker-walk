@@ -17,8 +17,9 @@ import { PAUSE_SOUND_ID } from './walk.js';
 export function createWalkKeys({
   sessionStore, player, hud, settings, progression, homebase, overlay,
   applySettings, handleInteract, doMeow, doPounceOrClimb, doCameraToggle, zoomBy,
+  doc = document, // the page; a test hands its own
 }) {
-  document.addEventListener('keydown', (e) => {
+  doc.addEventListener('keydown', (e) => {
     const session = sessionStore.get();
     // Clan Life Part 2: while the fight sheet is up, every key is the fight's
     // (1 / 2 / 3 answer): no E interact, no chat phrases, no Space pounce.
@@ -36,7 +37,7 @@ export function createWalkKeys({
     }
     // Typing in a home-base box (code, pet name, friend code) must never fire
     // hotkeys like M, which would also rebuild the panel and steal focus.
-    const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
+    const typing = /^(INPUT|TEXTAREA)$/.test(doc.activeElement?.tagName || '');
     // While only the challenge pill is up, E is Fight! and Q is Back off;
     // every other key behaves as normal.
     if (session?.clanFight?.uiShowing === 'challenge' && (e.code === 'KeyE' || e.code === 'KeyQ')

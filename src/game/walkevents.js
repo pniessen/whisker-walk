@@ -10,7 +10,7 @@
 // Each handler reads the store when it runs, never earlier: crossing.onLockChange
 // can end the walk, so the code after it reads again.
 
-import { bus } from '../events.js';
+import { bus as sharedBus } from '../events.js';
 import { rankFor } from '../progression.js';
 import { hapticForDiscovery } from '../haptics.js';
 import { takeArrivalLine } from '../housecats.js';
@@ -22,6 +22,7 @@ import { chatHintLine, pauseCardFor, takeStartLines } from './walk.js';
 export function createWalkEvents({
   sessionStore, hud, haptics, audio, progression, log, tips, overlay,
   getIsTouch, pauseSound, handleTouchAction, getCrossing, getFindCard,
+  bus = sharedBus, // the game's bus; a test hands its own
 }) {
   // Shared goal-completion handler: turns a goals.note()/noteDuoRemote()
   // result into awards + HUD refresh + fx, regardless of whether the

@@ -262,26 +262,22 @@ describe('hapticForDiscovery — which awards buzz', () => {
   });
 });
 
-// main.js (with game/walkevents.js, which holds its discovery and pointer-lock
-// handlers) is the one place the game's moments meet the haptics: pinned here
+// main.js is the one place the game's moments meet the haptics: pinned here
 // by its text, since main.js boots the whole game and cannot run headless.
+// The discovery moment, the rank-up beat and the purr stopping on pause are in
+// game/walkevents.js and run for real in walkevents.test.js.
 describe('main.js wiring', () => {
   const main = readSource('src/main.js');
-  const events = readSource('src/game/walkevents.js');
   it('listens on the bus for every moment, and calls nothing from game code', () => {
-    expect(events).toContain('haptics.play(hapticForDiscovery(type));');
     expect(main).toContain("bus.on('pounce:land', () => haptics.play('tap'));");
     expect(main).toContain("bus.on('fight:hit', () => haptics.play('hit'));");
     expect(main).toContain("bus.on('purr', ({ seconds }) => haptics.purr(seconds));");
     expect(main).toContain("bus.on('purr:end', () => haptics.stopPurr());");
-    const rankUp = events.indexOf('hud.toast(`RANK UP');
-    expect(events.indexOf("haptics.play('success');", rankUp) - rankUp).toBeLessThan(80);
     for (const f of ['game/avatar.js', 'game/interactions.js', 'game/clanfight.js', 'game/walk.js']) {
       expect(readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), f).not.toMatch(/\bhaptics\.(play|purr|stopPurr|setEnabled)\(|haptics\.js'/);
     }
   });
   it('the purr stops on pause, at the end of the walk, and when the page is hidden', () => {
-    expect(events).toContain('if (!locked) haptics.stopPurr();');
     // 2026-11-15 (guided walk step 1): the hints end with the walk too (tips.end()).
     expect(main).toContain('onWalkEnded: () => { clearResume(window.localStorage); haptics.stopPurr(); tips.end(); },');
     expect(main).toContain("document.addEventListener('visibilitychange', () => { if (document.hidden) haptics.stopPurr(); });");

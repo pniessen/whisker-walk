@@ -6,6 +6,7 @@ import type { createHaptics } from '../haptics.js';
 import type { createDiscoveryLog } from '../discoveries.js';
 import type { createTips } from '../game/tips.js';
 import type { createProgression } from '../progression.js';
+import type { createEmitter } from '../events.js';
 import type { pauseSoundOf } from '../game/walk.js';
 
 /** A card that hears the pointer lock come and go (the crossing card, the find card). */
@@ -25,4 +26,5 @@ export interface WalkEventsDeps {
   handleTouchAction: (name: string) => void;
   getCrossing: () => LockListener | null;
   getFindCard: () => LockListener | null;
+  bus?: ReturnType<typeof createEmitter>;
 }
