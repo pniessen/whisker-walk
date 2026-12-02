@@ -223,7 +223,7 @@ describe('dusk lawns', () => {
   it('walk.js wires the tint and its disposal', () => {
     const src = readSource('src/game/walk.js');
     expect(src).toContain('tintDuskLawn(');
-    expect(src).toContain('duskLawn.dispose()');
+    expect(readSource('src/game/walkend.js')).toContain('duskLawn.dispose()'); // freeWalk, the teardown
   });
 });
 

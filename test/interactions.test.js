@@ -4515,6 +4515,7 @@ describe('Colony — petting a tamed cat at home in the den (v21 Stream 2)', () 
 describe('endWalk: what the cat carried home', () => {
   const src = readSource('src/game/walk.js');
   // endWalk's first half is bankWalk, its teardown freeWalk (world map step 3).
+  const teardown = readSource('src/game/walkend.js'); // freeWalk, endWalk's teardown
   const end = src.indexOf('function bankWalk(');
   const a = src.indexOf('What the cat carried home', end);
   const b = src.indexOf('(end of what the cat carried home)', a);
@@ -4525,7 +4526,7 @@ describe('endWalk: what the cat carried home', () => {
     expect(end).toBeGreaterThan(0);
     expect(a).toBeGreaterThan(src.indexOf('progression.completeWalk(', end));
     expect(b).toBeGreaterThan(a);
-    expect(b).toBeLessThan(src.indexOf('session.fx.dispose()', end));
+    expect(b).toBeLessThan(src.indexOf('freeWalk(session', end)); // the teardown (walkend.js) is only called after bankWalk
   });
 
   it('calls walkEndMarks once and writes through progression.addMark only', () => {
@@ -4541,13 +4542,15 @@ describe('endWalk: what the cat carried home', () => {
   // scene traversal (which would otherwise free their meshes a second time),
   // and session.rest is cleared after that, before the session is let go.
   it('frees the rests, then clears the rest in progress, before the traversal and setSession(null)', () => {
-    const disposeAt = src.indexOf('session.rests.dispose()', end);
-    const clearAt = src.indexOf('session.rest = null', end);
-    expect(disposeAt).toBeGreaterThan(end);
+    const free = teardown.indexOf('function freeWalk(');
+    const disposeAt = teardown.indexOf('session.rests.dispose()', free);
+    const clearAt = teardown.indexOf('session.rest = null', free);
+    expect(free).toBeGreaterThan(0);
+    expect(disposeAt).toBeGreaterThan(free);
     expect(clearAt).toBeGreaterThan(disposeAt);
-    expect(clearAt).toBeLessThan(src.indexOf('session.scene.traverse(', end));
-    expect(clearAt).toBeLessThan(src.indexOf('sessionStore.set(null)', end));
-    expect(src.indexOf('session.rest = null', clearAt + 1)).toBe(-1); // once
+    expect(clearAt).toBeLessThan(teardown.indexOf('session.scene.traverse(', free));
+    expect(clearAt).toBeLessThan(teardown.indexOf('sessionStore.set(null)', free));
+    expect(teardown.indexOf('session.rest = null', clearAt + 1)).toBe(-1); // once
   });
 
   // The summary's line for what came home is pinned by behaviour now, with

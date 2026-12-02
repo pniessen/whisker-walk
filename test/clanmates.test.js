@@ -442,7 +442,7 @@ describe('patrol together (Clan Life Task 6)', () => {
   });
 
   it('walk end pays nothing for an unfinished patrol (no award call in the release)', () => {
-    const walk = readSource('src/game/walk.js');
+    const walk = readSource('src/game/walkend.js'); // freeWalk, the walk's teardown
     const a = walk.indexOf('// Patrol together: a walk-along still going');
     expect(a).toBeGreaterThan(0);
     const slice = walk.slice(a, walk.indexOf('\n\n', a));

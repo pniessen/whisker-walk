@@ -572,11 +572,12 @@ describe('the surface wave is actually wired up', () => {
   });
 
   it('disposes both alongside the other per-walk systems', () => {
-    expect(walkSrc).toContain('session.water.dispose()');
-    expect(walkSrc).toContain('session.wind.dispose()');
+    const teardown = readSource('src/game/walkend.js'); // freeWalk, the teardown
+    expect(teardown).toContain('session.water.dispose()');
+    expect(teardown).toContain('session.wind.dispose()');
   });
 
   it('keeps the app-lifetime surface tiles out of endWalk’s texture sweep', () => {
-    expect(walkSrc).toMatch(/if \(m\.map && !m\.map\.name\?\.startsWith\('surface:'\)\) m\.map\.dispose\(\);/);
+    expect(readSource('src/game/walkend.js')).toMatch(/if \(m\.map && !m\.map\.name\?\.startsWith\('surface:'\)\) m\.map\.dispose\(\);/);
   });
 });

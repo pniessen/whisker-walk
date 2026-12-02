@@ -398,7 +398,7 @@ describe('wired into the game', () => {
     const walk = read('game/walk.js');
     expect(walk).toMatch(/areaId !== 'farm' \? NO_FARM : createFarmAnimals\(/);
     expect(walk).toMatch(/for \(const p of farm\.perches\) areaData\.perches\.push\(p\)/);
-    expect(walk).toMatch(/session\.farm\?\.dispose\(\)/);
+    expect(read('game/walkend.js')).toMatch(/session\.farm\?\.dispose\(\)/); // freeWalk, the teardown
     // built before the caster sweep, so the parts flagged noCast are honoured
     expect(walk.indexOf('createFarmAnimals(scene')).toBeLessThan(walk.indexOf('assignShadowCasters(scene)'));
     expect(SESSION_FIELDS).toContain('farm');
