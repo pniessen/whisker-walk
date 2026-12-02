@@ -88,3 +88,15 @@ describe('createSession', () => {
     expect(walk).not.toMatch(/const session = \{/);
   });
 });
+
+// src/types/session.d.ts names every field in SESSION_FIELDS, so a field added to
+// the list but not to the type fails here rather than leaving the type to drift.
+describe('the WalkSession type', () => {
+  const dts = readSource('src/types/session.d.ts');
+  const body = dts.slice(dts.indexOf('export interface WalkSession'));
+  const keys = new Set([...body.matchAll(/(?:^|[;{\s])([A-Za-z_]\w*)\??[:(]/g)].map((m) => m[1]));
+
+  it('names every session field', () => {
+    expect(SESSION_FIELDS.filter((n) => !keys.has(n))).toEqual([]);
+  });
+});
