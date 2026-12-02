@@ -550,7 +550,7 @@ describe('main.js wiring', async () => {
     const made = main.indexOf('const nearby = createNearby({');
     expect(made).toBeGreaterThan(main.indexOf('} = createRooms({'));
     expect(made).toBeLessThan(main.indexOf('const homebase = createHomeBase('));
-    expect(main).toContain('bridge: pickBridge(window), storage: window.localStorage, rooms,');
+    expect(main).toContain('bridge: pickBridge(window), storage, rooms,');
     // and it is handed the "online by choice" gate (the wide one: a walking
     // name or a linked cloud save), straight from createCloudSync
     expect(main.slice(made, made + 200)).toContain("getName: () => progression.state.petName,\n    onlineAllowed,\n  });");
