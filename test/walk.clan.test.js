@@ -343,7 +343,7 @@ describe('the clan in the walk (source pins)', () => {
   });
 
   it('a co-walker who leaves the room lets go of the intruder at once', () => {
-    const s = readSource('src/game/walk.js');
+    const s = readSource('src/game/walknet.js'); // the walk's room handlers
     const roster = s.slice(s.indexOf('net.onRoster('), s.indexOf('net.onState('));
     expect(roster).toMatch(/if \(!liveIds\.has\(r\.playerId\)\) \{ remotes\.remove\(r\.playerId\); session\.intruders\.dropHolder\(r\.playerId\); \}/);
   });

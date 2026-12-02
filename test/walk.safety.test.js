@@ -7,8 +7,9 @@ import { readSource } from './helpers/readsrc.js';
 // for real in netevents.safety, netsafety and metplayers.
 
 const src = () => readSource('src/game/walk.js');
+const net = () => readSource('src/game/walknet.js'); // the walk's room handlers, lifted out of startWalk
 const rosterBlock = () => {
-  const s = src();
+  const s = net();
   const a = s.indexOf('net.onRoster((roster) => {');
   return s.slice(a, s.indexOf('net.onState((state) => {', a));
 };
@@ -21,7 +22,7 @@ describe('walk.js: who is drawn and named', () => {
     expect(r.indexOf('if (!liveIds.has(p.playerId)) continue;')).toBeLessThan(r.indexOf('remotes.upsert(p, nowSec())'));
   });
   it('netevents is told who is hidden, through the session', () => {
-    expect(src()).toContain('session.isBlocked = (id) => blockList.has(id);');
+    expect(net()).toContain('session.isBlocked = (id) => blockList.has(id);');
   });
   it('a cat arriving mid-walk is toasted by its sanitized name, but not the ones there at the start', () => {
     const r = rosterBlock();

@@ -28,7 +28,7 @@ describe('found outfits: the wiring', () => {
     expect(w).toMatch(/lessonKind: lessonPlan\?\.kind/);
     expect(w).toMatch(/planFind\(\{[^}]*\bisDen\b/);
     expect(w).toContain('restoreFind(session.find, { log })');
-    expect(w).toContain('session.find.dispose()');
+    expect(noComments(read('src/game/walknet.js'))).toContain('session.find.dispose()'); // the room handler drops the find when the room stops agreeing
     expect(w.indexOf('session.find = ')).toBeGreaterThan(w.indexOf('assignShadowCasters(scene)'));
   });
 
@@ -36,7 +36,8 @@ describe('found outfits: the wiring', () => {
     const w = noComments(read('src/game/walk.js'));
     expect(w).toContain('roomFindRoster(roomAtStart?.roster ?? [], pid)');
     // the walk's own roster handler: a member who does not carry the key ends the find for that walk
-    const onRoster = w.slice(w.indexOf('net.onRoster((roster) => {'), w.indexOf('net.onState('));
+    const n = noComments(read('src/game/walknet.js')); // the walk's room handlers, lifted out of startWalk
+    const onRoster = n.slice(n.indexOf('net.onRoster((roster) => {'), n.indexOf('net.onState('));
     expect(onRoster).toContain('findsAgreed(roomFindRoster(roster, session.playerId))');
     expect(onRoster).toContain('session.find = NO_FIND');
     expect(w).toContain('onNear: () => audio.findChime?.()');

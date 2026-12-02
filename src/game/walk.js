@@ -103,12 +103,12 @@ import { postsFor, postById, postArrival } from '../borderposts.js';
 import { createSkyLife } from '../skylife.js';
 import { rollSecrets, createSecrets } from '../secrets.js';
 import { GOLD_MICE, createGoldMice } from '../goldmice.js';
-import { planFind, pickFindItem, findsAgreed, roomFindRoster } from '../foundwear/rules.js';
+import { planFind, pickFindItem, roomFindRoster } from '../foundwear/rules.js';
 import { createFind, NO_FIND } from '../foundwear/live.js';
 import { restoreFind } from '../foundwear/play.js';
 import { foundWearIn } from '../foundwear/index.js';
 import { crossingOutcome } from '../bordercross.js';
-import { pickOnCrossing, gateStatus, viaPlan, walkOnMove, GATE_MOMENT_MS, gateMomentHtml, nextRoomSeed, stateIsHere } from '../gatecross.js';
+import { pickOnCrossing, gateStatus, viaPlan, walkOnMove, GATE_MOMENT_MS, gateMomentHtml, nextRoomSeed } from '../gatecross.js';
 import { placeName, effectiveArea } from '../edition.js';
 import { picksOf, homeWelcome } from '../clanhomes.js';
 import { phrase } from '../clanphrases.js';
@@ -118,7 +118,7 @@ import { findPath } from '../pathfind.js';
 import { createEnemyWalkLog } from '../enemies.js';
 import { createChatBubbles } from '../chatbubble.js';
 import { createChatWheel } from '../ui/chatwheel.js';
-import { phraseById, createChatRateLimiter, shouldShowIncomingChat } from '../chat.js';
+import { phraseById, createChatRateLimiter } from '../chat.js';
 import { replyFor, countsAsGreet } from '../catreplies.js';
 import { litMaterial } from '../render/materials.js';
 import { setTextureTier } from '../render/textures.js';
@@ -142,6 +142,7 @@ import { createAmbient } from '../render/ambient.js';
 import { createFishJumps } from '../render/fishjump.js';
 import { note, crumb } from '../diagnostics.js';
 import { createWalkTeardown } from './walkend.js';
+import { wireNetHandlers } from './walknet.js';
 // Grass keep-out radii (plus grass.js's own 0.15 collider margin): a doormat
 // is 0.8 x 0.5m (half-diagonal 0.47), so 0.6 + 0.15 clears it; a carryable is a
 // 6-10cm toy, so 0.3 leaves it a small bare patch to sit on.
@@ -2424,98 +2425,7 @@ export function createWalkLifecycle({
     // the first engage (takeMoveLines).
     session.moveLines = progression.takeNewMoves().map(unlockToast);
 
-    if (session.net) {
-      const net = session.net;
-      // A hidden visitor ("Hide this visitor", src/blocklist.js) is never
-      // drawn or named, and netevents.js shows nothing she sends.
-      session.isBlocked = (id) => blockList.has(id);
-      // Who was here when the walk began; anyone after that is toasted, so a
-      // child always knows who has come into her walk.
-      let rosterSeen = /** @type {Set<string> | null} */ (null);
-      // The roster as last heard (net.onRoster replays it at once), for a
-      // co-walker drawn again by its state below.
-      let rosterNow = [];
-      // Every handler's remover is kept (session.netOffs): freeWalk takes them
-      // all off, so a room kept for a walk-on hands nothing to this walk.
-      const keep = (off) => { if (typeof off === 'function') session.netOffs.push(off); };
-      keep(net.onRoster((roster) => {
-        const session = sessionStore.get();
-        if (!session) return; // presence sync can land after endWalk tore the session down
-        rosterNow = Array.isArray(roster) ? roster : [];
-        const liveIds = new Set(roster.filter((p) => !blockList.has(p.playerId)).map((p) => p.playerId));
-        for (const r of remotes.list) {
-          if (!liveIds.has(r.playerId)) { remotes.remove(r.playerId); session.intruders.dropHolder(r.playerId); }
-          if (!liveIds.has(r.playerId)) session.rival.foe?.dropHolder(r.playerId);
-        }
-        // Found outfits: a member who does not carry this build's key (an
-        // older build joining mid-walk) ends the find for the rest of the
-        // walk: finds never show for one child only.
-        if (!session.find.taken && !findsAgreed(roomFindRoster(roster, session.playerId))) {
-          session.find.dispose();
-          session.find = NO_FIND;
-        }
-        jobs.roomCheck(session, areaId, roster); // place jobs: the same rule
-        const firstSync = rosterSeen === null;
-        rosterSeen ??= new Set();
-        for (const p of roster) {
-          if (p.playerId === session.playerId) continue; // don't render yourself as a remote pet
-          if (!liveIds.has(p.playerId)) continue;
-          const entry = remotes.upsert(p, nowSec());
-          if (!rosterSeen.has(p.playerId)) {
-            rosterSeen.add(p.playerId);
-            if (!firstSync) hud.toast(`${entry.petName} joined in 🐾`); // sanitized by remotecats
-          }
-        }
-        hud.setRoster(remotes.list.map((r) => r.petName));
-        session.chatWheel?.refresh();
-      }));
-      keep(net.onState((state) => {
-        const session = sessionStore.get();
-        if (!session) return; // a state can land after endWalk tore the session down
-        if (state.id === session.playerId) return; // explicit self-filter; applyState is a no-op for us anyway
-        // World map step 3: a co-walker in another place (a walk-on a moment
-        // ahead or behind) is not drawn here. An older build sends no area.
-        if (!stateIsHere(state, session.areaId)) return;
-        // F6: a co-walker whose device was still loading its place sent no
-        // state, so its cat went after remotecats' DESPAWN_AFTER, and its
-        // presence never changed, so no roster sync brings it back. Its first
-        // state draws it again from the roster, where it is. State for anyone
-        // not in the roster, or hidden, is still dropped (applyState ignores
-        // an id it has no cat for).
-        if (!remotes.list.some((r) => r.playerId === state.id) && !blockList.has(state.id)) {
-          const p = rosterNow.find((m) => m?.playerId === state.id);
-          if (p) {
-            remotes.upsert(p, nowSec());
-            hud.setRoster(remotes.list.map((r) => r.petName));
-            session.chatWheel?.refresh();
-          }
-        }
-        remotes.applyState(state, nowSec());
-        // yarn-rally ghost tracking: remember the latest reported position of
-        // whichever remote is currently broadcasting an active toy. Only the
-        // owner clears it (toy: null in their own state) — a different
-        // remote's null toy shouldn't clear someone else's ghost.
-        if (Array.isArray(state.toy) && state.toy.length === 2 &&
-            Number.isFinite(state.toy[0]) && Number.isFinite(state.toy[1])) {
-          session.remoteToy = { ownerId: state.id, pos: state.toy, at: nowSec() };
-        } else if (session.remoteToy && session.remoteToy.ownerId === state.id) {
-          session.remoteToy = null;
-        }
-      }));
-      keep(net.onEvent((ev) => applyRemoteEvent(sessionStore.get(), ev)));
-      keep(net.onChat((msg) => {
-        if (!shouldShowIncomingChat(msg.id, {
-          hideChat: settings.get('hideChat'),
-          isMuted: (id) => mutedIds.has(id),
-          isBlocked: (id) => blockList.has(id),
-        })) return;
-        if (!chatRate.allow(msg.id)) return;
-        const p = phraseById(msg.phraseId);
-        if (!p) return;
-        const entry = sessionStore.get().remotes.list.find((r) => r.playerId === msg.id);
-        if (entry) chatBubbles.show(entry.group, p.text);
-      }));
-    }
+    if (session.net) wireNetHandlers(session, { sessionStore, blockList, remotes, jobs, areaId, nowSec, hud, applyRemoteEvent, settings, mutedIds, chatRate, chatBubbles });
 
     // Ghost visits (Task 4): cross-walk friends occasionally show up as a
     // translucent visitor on a SOLO walk only — a room co-walk already has
