@@ -30,6 +30,7 @@
     "anycheck": "node scripts/anyratchet.mjs",
     "filesize": "node scripts/filesize.mjs",
     "cycles": "node scripts/importcycles.mjs",
+    "fnlength": "node scripts/fnlength.mjs",
     "format": "node scripts/format-changed.mjs --write",
     "format:check": "node scripts/format-changed.mjs",
     "reports": "node scripts/reports-summary.mjs"

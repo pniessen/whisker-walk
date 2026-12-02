@@ -35,6 +35,7 @@ jobs:
       - run: npm run anycheck
       - run: npm run filesize
       - run: npm run cycles
+      - run: npm run fnlength
 
   # The whole suite over four machines, as in deploy.yml. All four parts together are exactly `npm test`.
   test:
