@@ -1,5 +1,5 @@
 {
-  "total": 668,
+  "total": 666,
   "perFile": {
     "src/audio.js": 3,
     "src/awayfights.js": 3,
@@ -70,7 +70,7 @@
     "src/game/recovery.js": 1,
     "src/game/rolewalk.js": 1,
     "src/game/rooms.js": 1,
-    "src/game/walk.js": 7,
+    "src/game/walk.js": 5,
     "src/gamepadnav.js": 1,
     "src/gatecross.js": 7,
     "src/gateways.js": 1,
