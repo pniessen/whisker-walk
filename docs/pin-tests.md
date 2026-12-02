@@ -19,12 +19,12 @@ Counts are per test file; a file with several pins takes its dominant category. 
 
 ## Counts
 
-- Test files that read source/doc text at all: **314** (of 1075 files in test/; 60 use `readSource`, 282 use raw `readFileSync`, 254 use only raw `readFileSync`)
-- **A (candidate)**: 64 files
+- Test files that read source/doc text at all: **312** (of 1075 files in test/; 60 use `readSource`, 282 use raw `readFileSync`, 254 use only raw `readFileSync`)
+- **A (candidate)**: 62 files
 - **B** (static guard, keep): 92 files
 - **C** (wiring in big closures, keep on `readSource`): 146 files
 - other (CSS / HTML / SQL / docs text pins, not JS source): 12 files
-- Pins converted to behaviour tests in this pass: **9** (details in the "Converted" section).
+- Pins converted to behaviour tests in this pass: **9** (plus 2 in the A1 batch) (details in the "Converted" section).
 
 ## Converted in P2-9
 
@@ -56,6 +56,17 @@ The discovery, pointer-lock and keyboard handlers moved out of `main.js` into `g
 New in the same pass, with no text pin before: after the crossing card ends the walk the handler leaves the ended walk alone (removing the re-read of the store fails it). The wiring that stays a text pin is what main.js hands in (`getFindCard: () => findCard` and the like).
 
 To make the two modules testable, `createWalkEvents` takes an optional `bus` and `createWalkKeys` an optional `doc`; both default to the game's own.
+
+## Converted in batch A1 (2026-12-02)
+
+Both files read no source text any more, so they left the inventory table. Mutations were made in place in `src/`, run, and reverted.
+
+| Old pin (file, source read) | New behaviour test | Mutation shown to fail it |
+|---|---|---|
+| nametagfit.test.js, remotecats.js: `const tag = makeNameTag(profile.petName...); if (tag) { tag.userData.partner = true;` | "a co-walk partner cat carries a tag marked as the partner's": `createRemoteCats(...).upsert(profile)` with a fake `document`, finds the tag on the cat's group | removing `tag.userData.partner = true;` |
+| waterglare.test.js, world/seaside.js: `glare: WATER_TUNING.GLARE_SEA` inside the `createWater(SEA` call | "the seaside builds its sea with GLARE_SEA": builds the real Seaside into a scene and reads `specularIntensity` of its water mesh | removing the `glare: WATER_TUNING.GLARE_SEA,` line |
+
+Looked at and left as B (A1): catcodes, chickenvoice, perfupload, traversalyard and treehousebeauty16 have only negative text assertions (no network or storage words, no Math.random or clock, no `audio.meow(` call outside the chicken, no `life:` key); fightmoves pins the import list; progression.wordset reads only a JSON fixture, not source.
 
 ## Left as text pins on purpose (examples)
 
@@ -260,7 +271,6 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | moonx0.test.js | catmerge.js, clanphrases.js, colony.js, customcats.js ...(+17) | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 2 | 2 | 3 |  |
 | moor.test.js | borderposts.js, climbing.js, goldmice.js, player.js ...(+10) | exact text/shape of code; forbidden text / purity | C | 0 | 1 | 1 | 1 |  |
 | nametag.test.js | cat/model.js, nametag.js | exact text/shape of code | A (candidate) | 0 | 1 | 3 | 0 |  |
-| nametagfit.test.js | nametag.js, remotecats.js | exact text/shape of code | A (candidate) | 0 | 1 | 1 | 0 |  |
 | nearby.test.js | game/nearby.js, game/rooms.js, main.js | exact text/shape of code; forbidden text / purity | C | 1 | 3 | 14 | 2 |  |
 | netevents.test.js | carry.js, carryables.js, game/netevents.js, game/walk.js ...(+8) | text facts | C | 1 | 0 | 0 | 0 |  |
 | offlinefirst.test.js | blocklist.js, game/catsync.js, game/cloudsync.js, game/colonysync.js ...(+10) + computed | exact text/shape of code; forbidden text / purity | C | 0 | 2 | 18 | 12 |  |
@@ -382,7 +392,6 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | walkingname.test.js | customcats.js, progression.js, ui/dressingroom.js, ui/walkingname.js | forbidden text / purity | B | 0 | 1 | 0 | 2 |  |
 | walkresume.test.js | discoveries.js, enemies.js, game/walk.js, game/walkresume.js ...(+4) | forbidden text / purity | C | 1 | 0 | 0 | 1 | converted (fairsim groundSpot pin) |
 | waterdress.test.js | render/dusk.js, render/fishjump.js, render/quality.js, render/waterdress.js ...(+10) + computed | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 5 | 1 |  |
-| waterglare.test.js | render/water.js, world/seaside.js | exact text/shape of code | A (candidate) | 0 | 1 | 5 | 0 |  |
 | weather.test.js | game/walk.js, ground.js, render/sky.js, rng.js ...(+1) | exact text/shape of code | C | 1 | 0 | 7 | 0 |  |
 | woods.test.js | climbing.js, goldmice.js, player.js, race.js ...(+7) | forbidden text / purity | C | 0 | 1 | 0 | 1 |  |
 | wordids.test.js | clanwords.js, offclanwords.js, wordids.js, wordset.js + computed | exact text/shape of code | B | 0 | 1 | 1 | 0 |  |

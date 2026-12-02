@@ -4,7 +4,7 @@ import {
   makeNameTag, fitTagToView, fitBubbleOnRender, TAG_PX_MIN, TAG_PX_MAX, TAG_EDGE_PX, SUB_PX_AT_CAP,
   TAG_PULL_M, TAG_PULL_SHARE, PARTNER_TAG_PX_MIN, PARTNER_TAG_PHONE_PX,
 } from '../src/nametag.js';
-import { readSource } from './helpers/readsrc.js';
+import { createRemoteCats } from '../src/remotecats.js';
 
 // A name tag keeps a readable, capped size on screen whatever its distance,
 // and stays inside the screen's edges (or hides, when its cat is off screen).
@@ -389,6 +389,23 @@ describe('a partner tag on a phone', () => {
     expect(PARTNER_TAG_PX_MIN).toBeGreaterThan(TAG_PX_MIN);
     expect(PARTNER_TAG_PX_MIN).toBeLessThanOrEqual(TAG_PX_MAX);
     expect(PARTNER_TAG_PHONE_PX).toBeGreaterThan(500);
-    expect(readSource('src/remotecats.js')).toMatch(/const tag = makeNameTag\(profile\.petName(, [^\n]*)?\);\s*if \(tag\) \{\s*tag\.userData\.partner = true;/);
+  });
+  it('a co-walk partner cat carries a tag marked as the partner\'s', () => {
+    const ctx = { font: '', textAlign: '', fillStyle: '', beginPath() {}, roundRect() {}, rect() {}, fill() {}, fillText() {} };
+    const canvas = { width: 0, height: 0, getContext: () => ctx };
+    const prev = globalThis.document;
+    globalThis.document = { createElement: () => canvas };
+    try {
+      const scene = new THREE.Group();
+      const remotes = createRemoteCats(scene);
+      const cat = remotes.upsert({ playerId: 'aaa', petName: 'Hagrid', breed: 'tabby', accessories: {} }, 0);
+      const tags = [];
+      cat.group.traverse((o) => { if (o.userData?.tagCtx) tags.push(o); });
+      expect(tags).toHaveLength(1);
+      expect(tags[0].userData.partner).toBe(true);
+    } finally {
+      if (prev === undefined) delete globalThis.document;
+      else globalThis.document = prev;
+    }
   });
 });
