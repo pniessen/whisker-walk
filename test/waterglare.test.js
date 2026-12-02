@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { createWater, WATER_TUNING } from '../src/render/water.js';
-import { readSource } from './helpers/readsrc.js';
+import { stubCanvasDocument } from './helpers/canvas.js';
+
+stubCanvasDocument();
+
+const { build: buildSeaside } = await import('../src/world/seaside.js');
 
 // The sun's highlight (and the probe's hot facets) broke up through the
 // ripple into white patches on the near half of a lake at some sun angles.
@@ -35,10 +39,14 @@ describe('water glare', () => {
     sea.dispose();
   });
 
-  it('the seaside builds its sea with GLARE_SEA', async () => {
-    const src = readSource('src/world/seaside.js');
-    const call = src.slice(src.indexOf('createWater(SEA'), src.indexOf('});', src.indexOf('createWater(SEA')));
-    expect(call).toContain('glare: WATER_TUNING.GLARE_SEA');
+  it('the seaside builds its sea with GLARE_SEA', () => {
+    const scene = new THREE.Scene();
+    buildSeaside(scene);
+    const waters = [];
+    scene.traverse((o) => { if (o.isMesh && o.material?.customProgramCacheKey?.() === 'whisker-water') waters.push(o); });
+    expect(waters.length).toBeGreaterThan(0);
+    // the seaside's one body of water is the sea, and it asks for the sea's own glare
+    for (const m of waters) expect(m.material.specularIntensity).toBe(WATER_TUNING.GLARE_SEA);
   });
 
   // The glint is also clamped in the shader: a glare-only cut dulled the whole

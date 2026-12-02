@@ -43,6 +43,7 @@ import { createTvLoader, tvWanted, tvHooks, watchForTv } from './tvseam.js';
 import { coop, coopMode } from './coopseam.js';
 import { createConfirmCard } from './ui/confirmcard.js';
 import { createBlockList } from './blocklist.js';
+import { safeStorage } from './safestorage.js';
 import { readCatKey } from './catkey.js';
 import { deviceMetPlayers } from './metplayers.js';
 import { createCloudToast, createCloudSync } from './game/cloudsync.js';
@@ -99,10 +100,9 @@ listenForErrors(window);
 
 // stable per-browser identity for co-walk rooms — generated once and cached,
 // survives reloads so a mid-walk refresh doesn't orphan a room membership.
-// Read through readCatKey (src/catkey.js): a cat loaded from the cloud brings its
-// own id, and the page reloads once so everything below sees that id. Storage
-// that is unavailable (private mode, quota) still gives an id for this session.
-const pid = readCatKey(window.localStorage).id;
+// Read through readCatKey (src/catkey.js): a cloud-loaded cat brings its own id. `storage`: src/safestorage.js.
+const storage = safeStorage(window);
+const pid = readCatKey(storage).id;
 
 // multiplayer is entirely env-gated: absent keys hide the 👫 Play together
 // button and sheet, and nothing else about solo play changes.
@@ -111,7 +111,7 @@ const MP = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUP
 // per-device "hide this visitor" list — see src/blocklist.js. Module-scope
 // like pid above (not gated on MP): harmless to create even in a solo
 // deploy, and both spawnGhosts and homebaseCloud need the same instance.
-const blockList = createBlockList(window.localStorage);
+const blockList = createBlockList(storage);
 
 // PWA install: only register in production builds (dev's unbundled module
 // graph isn't something a SW should try to cache) and only for a matching
@@ -137,7 +137,7 @@ const overlay = /** @type {HTMLElement} */ (document.getElementById('overlay'));
 let renderer = /** @type {THREE.WebGLRenderer} */ (/** @type {unknown} */ (null)); // null when WebGL cannot start (tested below, before init() runs)
 try {
   // The bottom rung builds its canvas without anti-aliasing (render/baregate.js): it cannot be switched off later.
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: !wantsNoAntialias({ search: location.search, storage: window.localStorage, device: readDeviceProfile() }) });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !wantsNoAntialias({ search: location.search, storage, device: readDeviceProfile() }) });
 } catch (err) {
   note('gl', err);
 }
@@ -145,7 +145,7 @@ try {
 // The family's words (src/serieslock.js): a device that holds the key opens the sealed set
 // before the first screen, so that screen is already in the family's words. The wait is
 // capped, and a device with no key never waits at all.
-const family = createFamilyLock({ storage: window.localStorage });
+const family = createFamilyLock({ storage });
 const FAMILY_WAIT_MS = 1500;
 // Set by init(): puts the words the save wants in use and redraws the home screen.
 let wordsChanged = () => {};
@@ -155,7 +155,7 @@ if (!renderer) {
   overlay.innerHTML =
     '<div class="pause-card"><p>Sorry — your browser could not start WebGL, which Whisker Walk needs. Try updating your browser or enabling hardware acceleration.</p></div>';
 } else {
-  startAfterFamily({ hasKey: hasFamilyKey(window.localStorage), restore: family.restore, init, late: () => wordsChanged(), waitMs: FAMILY_WAIT_MS });
+  startAfterFamily({ hasKey: hasFamilyKey(storage), restore: family.restore, init, late: () => wordsChanged(), waitMs: FAMILY_WAIT_MS });
 }
 
 function init() {
@@ -206,7 +206,7 @@ function init() {
   // only reveals itself via a real touch event, so without this the desktop
   // .hud-controls bar would keep showing alongside the touch UI after an
   // onFirstTouch upgrade.
-  const progression = createProgression(window.localStorage);
+  const progression = createProgression(storage);
   // Which words this save reads in (its own choice, else the family's where this device can show them).
   function applyWordSet() {
     const want = wordSetFor(progression.state, seriesAvailable());
@@ -225,8 +225,8 @@ function init() {
   wordsChanged = () => { applyWordSet(); try { homebase.refresh(); } catch { /* the home screen is not built yet */ } };
   // Fire and forget: asks the browser not to clear the save under storage pressure.
   askToKeepSaves();
-  const album = createAlbum(window.localStorage);
-  const settings = createSettings(window.localStorage);
+  const album = createAlbum(storage);
+  const settings = createSettings(storage);
   // The layout profile writes html.<profile> and body.touch-mode (the one writer, src/profile.js).
   startProfile(window, document, () => settings.get('profileOverride'));
   // Adaptive Auto quality: every device starts a walk on the high rung and
@@ -234,7 +234,7 @@ function init() {
   // device in localStorage['whisker-walk-adapt'] (never the save).
   // ?rung=N holds Auto on rung N for this page load (testing; never saved).
   const qualityAdapter = createQualityAdapter({
-    renderer, composerRig, storage: window.localStorage,
+    renderer, composerRig, storage,
     forcedRung: parseForcedRung(location.search),
     // What the iPhone and iPad app says it is running on; null in a browser.
     device: readDeviceProfile(window),
@@ -274,7 +274,7 @@ function init() {
     MP,
     supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
     supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY,
-    storage: window.localStorage,
+    storage,
     progression,
     album,
     cloudToast,
@@ -326,7 +326,7 @@ function init() {
   };
   // Each touch button keeps its small word until it has been used twice
   // (ui/buttonwords.js): counted here, when a button does its thing in a walk.
-  const buttonUses = createButtonUses(window.localStorage);
+  const buttonUses = createButtonUses(storage);
   const touchUI = createTouchUI(document.getElementById('hud'), {
     onMove: (v) => player.setTouchMove(v),
     onOrbit: (dx, dy) => player.addOrbit(dx, dy),
@@ -428,7 +428,7 @@ function init() {
   // only if "Send crash reports" is switched on in Settings, one upload per new failure. Never blocks start-up.
   import('./crashlog.js').then((m) => m.startCrashLog({
     diag: diagnostics,
-    storage: window.localStorage,
+    storage,
     settings,
     context: () => ({
       place: session?.areaId ?? 'home',
@@ -444,7 +444,7 @@ function init() {
   if (import.meta.env.MODE !== 'test') {
     import('./perflog.js').then((m) => {
       perfLog = m.startPerfLog({
-        storage: window.localStorage,
+        storage,
         renderer,
         build: BUILD_STAMP,
         isApp: !!readDeviceProfile(window),
@@ -452,7 +452,7 @@ function init() {
         onSample: (row) => {
           if (settings.get('crashUpload') !== true) return;
           perfUp ??= import('./perfupload.js').then((u) => u.startPerfUpload({
-            settings, storage: window.localStorage, isApp: !!readDeviceProfile(window),
+            settings, storage, isApp: !!readDeviceProfile(window),
             send: u.livePerfSender({ url: import.meta.env.VITE_SUPABASE_URL, key: import.meta.env.VITE_SUPABASE_ANON_KEY }),
           }));
           perfUp.then((u) => u.offer(row)).catch(() => {});
@@ -649,7 +649,7 @@ function init() {
   // before the home base, which tells it what is showing. In a browser there
   // is no bridge: the event never fires and nothing is drawn.
   const nearby = createNearby({
-    bridge: pickBridge(window), storage: window.localStorage, rooms,
+    bridge: pickBridge(window), storage, rooms,
     getName: () => progression.state.petName,
     onlineAllowed,
   });
@@ -700,7 +700,7 @@ function init() {
     onScarsChanged: () => { rooms.retrackProfile(); pushProfileNow(); },
     // Mid-walk resume: an ended walk leaves nothing to pick up. Nor does a
     // purr outlive the walk it was in.
-    onWalkEnded: () => { clearResume(window.localStorage); haptics.stopPurr(); tips.end(); },
+    onWalkEnded: () => { clearResume(storage); haptics.stopPurr(); tips.end(); },
     buttonUses,
     areas,
     homeToast: cloudToast,
@@ -757,9 +757,9 @@ function init() {
   // closed in the middle of. Read once, here. A walk left too long is settled
   // now, before the home screen draws its numbers; one still fresh is picked
   // up at the end of init (see "Mid-walk resume" above the render loop).
-  const leftWalk = readResume(window.localStorage, { now: Date.now(), areaIds: resumableHouseIds(marketResumable(resumableAreaIds(progression.state.walks))) });
+  const leftWalk = readResume(storage, { now: Date.now(), areaIds: resumableHouseIds(marketResumable(resumableAreaIds(progression.state.walks))) });
   if (leftWalk?.kind === 'stale') {
-    clearResume(window.localStorage);
+    clearResume(storage);
     settleAbandoned(progression, leftWalk.data);
   }
   // A launch that picks a walk up again is not a new visit: nothing is
@@ -1005,7 +1005,7 @@ function init() {
   // snapshotWalk gives null for a walk that cannot be picked up (a walk
   // together, the den) and writeResume ignores null.
   const noteWalk = () => {
-    if (session) writeResume(window.localStorage, snapshotWalk(session, { yaw: player.viewYaw(), now: Date.now(), paid: log.entries() }));
+    if (session) writeResume(storage, snapshotWalk(session, { yaw: player.viewYaw(), now: Date.now(), paid: log.entries() }));
   };
   // Put away while the walk is running well (it has drawn frames for a
   // while): that is the ordinary way a walk is left, so the count of failed
@@ -1067,7 +1067,7 @@ function init() {
   // a build that throws, starting the page again if a session got half-built.
   if (resuming) {
     pickUpWalk({
-      storage: window.localStorage, data: leftWalk.data, progression,
+      storage, data: leftWalk.data, progression,
       startWalkWhenReady, getSession: sessionStore.get,
       reload: () => window.location.reload(), note,
     });
@@ -1093,7 +1093,7 @@ function init() {
     if (kind === 'error' && session) {
       // A walk that could not be torn down is not noted again on the way out
       // (pagehide) and is not picked up after the reload: it is dropped here.
-      clearResume(window.localStorage);
+      clearResume(storage);
       session = null;
     }
     try { player.disable(); } catch { /* the notice matters more */ }
