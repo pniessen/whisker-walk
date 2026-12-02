@@ -244,7 +244,8 @@ test('the walk wires knockables in, outside the rival slice, with no decal', () 
   const rivalB = walk.indexOf('session.rival = {', rivalA);
   expect(rivalA).toBeGreaterThan(0);
   expect(walk.slice(rivalA, rivalB)).not.toMatch(/knock/i);
-  const freed = code.indexOf('session.knockables.dispose()');
+  const end = readSource('src/game/walkend.js').replace(/\/\/.*$/gm, ''); // freeWalk, the teardown
+  const freed = end.indexOf('session.knockables.dispose()');
   expect(freed).toBeGreaterThan(0);
-  expect(freed).toBeLessThan(code.indexOf('session.scene.traverse('));
+  expect(freed).toBeLessThan(end.indexOf('session.scene.traverse('));
 });

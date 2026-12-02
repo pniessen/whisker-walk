@@ -355,7 +355,7 @@ describe('the shadow fit and the hemisphere fill are actually wired up', () => {
   // The render loop driving it once a frame is test/frameorder.test.js's.
   it('hangs it on the session and disposes it', () => {
     expect(walkSrc).toMatch(/^\s*shadows,$/m);   // the session entry
-    expect(walkSrc).toContain('session.shadows.dispose()');
+    expect(readSource('src/game/walkend.js')).toContain('session.shadows.dispose()'); // freeWalk, the teardown
   });
 
   it('replaces the AmbientLight with a HemisphereLight taking the area’s own bounce', () => {

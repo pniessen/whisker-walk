@@ -502,9 +502,10 @@ test('the walk wires push-throughs in: solid frames, no wire, no points', () => 
   const rivalB = walk.indexOf('session.rival = {', rivalA);
   expect(rivalA).toBeGreaterThan(0);
   expect(walk.slice(rivalA, rivalB)).not.toMatch(/pushThrough/i);
-  const freed = code.indexOf('session.pushThroughs.dispose()');
+  const end = readSource('src/game/walkend.js').replace(/\/\/.*$/gm, ''); // freeWalk, the teardown
+  const freed = end.indexOf('session.pushThroughs.dispose()');
   expect(freed).toBeGreaterThan(0);
-  expect(freed).toBeLessThan(code.indexOf('session.scene.traverse('));
+  expect(freed).toBeLessThan(end.indexOf('session.scene.traverse('));
   // the module itself never awards, records or sends anything
   const mod = readSource('src/pushthrough.js').replace(/\/\/.*$/gm, '');
   expect(mod).not.toMatch(/award|recordFeat|progression|netevents|send\(|Math\.random|walkRng/);

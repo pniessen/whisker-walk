@@ -490,7 +490,7 @@ describe('wiring', () => {
 
   it('walk.js hangs it on the session and disposes it in endWalk', () => {
     expect(walkSrc).toMatch(/^\s*decals,\s*$/m);
-    expect(walkSrc).toContain('session.decals.dispose()');
+    expect(readSource('src/game/walkend.js')).toContain('session.decals.dispose()'); // freeWalk, the teardown
   });
 });
 

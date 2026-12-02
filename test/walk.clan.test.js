@@ -273,7 +273,7 @@ describe('the clan in the walk (source pins)', () => {
     expect(s.slice(0, literal)).not.toMatch(/session\.clanCats\s*=/);
     const body = s.slice(literal, s.indexOf('});', literal));
     expect(body).toMatch(/\bclanCats,/);
-    expect(s).toContain('session.clanCats.dispose()');
+    expect(readSource('src/game/walkend.js')).toContain('session.clanCats.dispose()'); // the teardown
   });
 
   it('the clan walks on the map as built: clan ground, frozen before the scratch posts', () => {
@@ -314,7 +314,7 @@ describe('the clan in the walk (source pins)', () => {
     const follow = 'decals.follow(session.intruders.anchor, INTRUDER_DECAL_RADIUS)';
     expect(s.split(follow)).toHaveLength(2);
     expect(s.indexOf(follow)).toBeGreaterThan(at);
-    expect(s).toContain('session.intruders.dispose()');
+    expect(readSource('src/game/walkend.js')).toContain('session.intruders.dispose()'); // the teardown
   });
 
   it('the clan fight is built only at home, over the intruders, and ends before they are disposed', () => {
@@ -330,14 +330,16 @@ describe('the clan in the walk (source pins)', () => {
     // R3: the clan cats' own ground predicate, and no progression
     expect(line).toContain('isGround: clanWalkable');
     expect(line).not.toContain('progression');
-    const abort = s.indexOf('session.clanFight.abort()');
-    expect(abort).toBeGreaterThan(s.indexOf('function freeWalk(')); // endWalk's teardown
-    expect(abort).toBeLessThan(s.indexOf('session.intruders.dispose()'));
+    const t = readSource('src/game/walkend.js'); // freeWalk, endWalk's teardown
+    const abort = t.indexOf('session.clanFight.abort()');
+    expect(abort).toBeGreaterThan(t.indexOf('function freeWalk('));
+    expect(abort).toBeLessThan(t.indexOf('session.intruders.dispose()'));
     // its intruder-done goes out while the room is still joined: before leave()
-    const leave = s.indexOf('net.leave()', s.indexOf('function freeWalk('));
+    const leave = t.indexOf('net.leave()', t.indexOf('function freeWalk('));
     expect(leave).toBeGreaterThan(-1);
     expect(abort).toBeLessThan(leave);
-    expect(s.split('session.clanFight.abort()')).toHaveLength(2);
+    expect(t.split('session.clanFight.abort()')).toHaveLength(2);
+    expect(s).not.toContain('session.clanFight.abort()');
   });
 
   it('a co-walker who leaves the room lets go of the intruder at once', () => {
@@ -359,8 +361,9 @@ describe('the clan in the walk (source pins)', () => {
     expect(occ).toBeGreaterThan(s.indexOf('session.clanFight = '));
     expect(occ).toBeLessThan(at);
     expect(line).toContain('reducedMotion');
-    const end = s.indexOf('session.fightCam?.dispose()');
-    expect(end).toBeGreaterThan(s.indexOf('session.clanFight.abort()'));
+    const t = readSource('src/game/walkend.js'); // the teardown lets it go
+    const end = t.indexOf('session.fightCam?.dispose()');
+    expect(end).toBeGreaterThan(t.indexOf('session.clanFight.abort()'));
   });
 
   // Its place in the frame (after the fight camera, before the shadows) is
@@ -369,10 +372,11 @@ describe('the clan in the walk (source pins)', () => {
     const s = readSource('src/game/walk.js');
     const fade = s.indexOf('session.treeFade = createTreeFade(isDen ? [] : [...occluders, ...findFadeOccluders(scene)], { reducedMotion });');
     expect(fade).toBeGreaterThan(s.indexOf('const occluders = '));
-    const end = s.indexOf('session.treeFade?.dispose();');
-    expect(end).toBeGreaterThan(s.indexOf('session.fightCam?.dispose()'));
+    const t = readSource('src/game/walkend.js'); // the teardown lets it go
+    const end = t.indexOf('session.treeFade?.dispose();');
+    expect(end).toBeGreaterThan(t.indexOf('session.fightCam?.dispose()'));
     // before the scene traversal frees the materials
-    expect(end).toBeLessThan(s.indexOf('session.skyLife.dispose()', end));
+    expect(end).toBeLessThan(t.indexOf('session.skyLife.dispose()', end));
   });
 
   // The fight sheet getting every key first is walkkeys.test.js ("the fight sheet has every key"), run for real.

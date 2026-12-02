@@ -270,8 +270,8 @@ test('the walk.js dog block pays and takes nothing, and leaves the carried item 
 
 // The render loop driving it after the rival is test/frameorder.test.js's.
 test('endWalk frees the dog once, before the scene traversal', () => {
-  const walk = readSource('src/game/walk.js');
-  const end = walk.indexOf('function freeWalk'); // endWalk's teardown (world map step 3)
+  const walk = readSource('src/game/walkend.js'); // freeWalk, endWalk's teardown (world map step 3), lives here
+  const end = walk.indexOf('function freeWalk');
   const at = walk.indexOf('session.dog.dispose()', end);
   expect(at).toBeGreaterThan(end);
   expect(at).toBeLessThan(walk.indexOf('session.scene.traverse(', end));

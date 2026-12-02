@@ -33,8 +33,9 @@ it('walk.js builds it only for an area that places moves, and disposes it', () =
   expect(walk).toMatch(/const traversalLive = areaData\.traversal \? createTraversalLive\(areaData\.traversal, \{/);
   expect(walk).toMatch(/: NO_TRAVERSAL;/);
   expect(walk).toMatch(/traversal: traversalLive,/);
-  expect(walk).toContain('session.traversal?.dispose();');
-  expect(walk.indexOf('session.traversal?.dispose();')).toBeGreaterThan(walk.indexOf('session.fair?.dispose();'));
+  const end = read('game/walkend.js'); // freeWalk, the teardown
+  expect(end).toContain('session.traversal?.dispose();');
+  expect(end.indexOf('session.traversal?.dispose();')).toBeGreaterThan(end.indexOf('session.fair?.dispose();'));
 });
 
 it('only the Rooftops, the Old House and Lighthouse Point place moves', async () => {
