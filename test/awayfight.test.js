@@ -499,14 +499,15 @@ describe('one fight at a time (joinFights)', () => {
 
 describe('the walk wires it as designed', () => {
   const walk = readSource('src/game/walk.js');
-  const at = walk.indexOf('const awayOn =');
-  const slice = walk.slice(at, walk.indexOf('session.clanFight = joinFights', at));
+  const fight = readSource('src/game/walkfight.js'); // the border patrol and away fights, lifted out of startWalk
+  const at = fight.indexOf('const awayOn =');
+  const slice = fight.slice(at, fight.indexOf('session.clanFight = joinFights', at));
 
   test("only in another clan's territory, for a cat with a clan (awayAllowed over the allies' picks)", () => {
     expect(at).toBeGreaterThan(0);
     expect(slice).toMatch(/awayAllowed\(\{\s*areaId, mine: [^\n]+, picks, edition: progression\.state\.edition,\s*\}\)/);
     // Built only beside the border patrol's fight: never at home, in Legacy, the den or the old areas.
-    expect(walk.slice(0, at)).toMatch(/if \(session\.rival\.foe && session\.clanFight === NO_CLAN_FIGHT\) \{[^]*$/);
+    expect(walk).toMatch(/if \(session\.rival\.foe && session\.clanFight === NO_CLAN_FIGHT\) \{\s*const fights = setupPatrolFights\(/);
   });
 
   test('the coin is seeded from the walk (the room seed on a co-walk) and restored from the resume note', () => {
@@ -523,7 +524,7 @@ describe('the walk wires it as designed', () => {
   test('a border patrol win counts toward the reluctance, and the patrol stands by while a roaming cat is busy', () => {
     expect(slice).toMatch(/onWon: \(r\) => \{ borderRecord\.onWon\(r\); awayLedger\?\.addWin\(\); \}/);
     expect(walk).toMatch(/canChase: \(\) => chaseAllowed\(player, session\) && !awayBusy\(\)/);
-    expect(walk).toMatch(/borderIntercept = \(\) => borderFight\.uiShowing !== null \|\| \(!awayBusy\(\) && borderFight\.wouldChallenge\(session\)\)/);
+    expect(fight).toMatch(/borderIntercept = \(\) => borderFight\.uiShowing !== null \|\| \(!awayBusy\(\) && borderFight\.wouldChallenge\(session\)\)/);
   });
 
   test('the chase-off slice pays and stores nothing', () => {
