@@ -2209,7 +2209,7 @@ export function createWalkLifecycle({
       const borderRecord = createFightRecord({
         progression, hud, scarKey: myScarKey,
         setMyScars: (scars) => setCatScars(cat, scars),
-        setIntruderScars: (visit, scars) => session.rival.foe.setScars(visit, scars),
+        setIntruderScars: (visit, scars) => session.rival.foe?.setScars(visit, scars),
         onScarsChanged,
       });
       // Away fights (2026-11-19, game/awayfight.js): a cat with a clan, in
@@ -2683,9 +2683,9 @@ export function createWalkLifecycle({
       mode: progression.state.mapMode,
       getIsTouch,
       onToggle: () => {
-        const m = session.minimap.mode === 'north' ? 'turn' : 'north';
+        const m = session.minimap?.mode === 'north' ? 'turn' : 'north';
         progression.setMapMode(m);
-        session.minimap.setMode(m);
+        session.minimap?.setMode?.(m);
       },
     });
     session.minimapKit = isDen ? null : { createMinimap, buildMapLayer }; // the split HUD (src/coop/splithud.js) draws two more corner maps with these

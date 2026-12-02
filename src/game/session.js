@@ -269,14 +269,16 @@ const KNOWN = new Set(SESSION_FIELDS);
  * createSession(fields) → a plain mutable session with every SESSION_FIELDS
  * key present: the values passed in, `undefined` for the rest. Throws on an
  * unknown key (a typo at construction).
+ * @param {Record<string, unknown>} fields
+ * @returns {import('../types/session.js').WalkSession}
  */
 export function createSession(fields) {
   for (const key of Object.keys(fields)) {
     if (!KNOWN.has(key)) throw new Error(`createSession: unknown session field "${key}" (add it to src/game/session.js)`);
   }
-  const session = {};
+  /** @type {Record<string, unknown>} */ const session = {};
   for (const name of SESSION_FIELDS) session[name] = Object.hasOwn(fields, name) ? fields[name] : undefined;
-  return session;
+  return /** @type {import('../types/session.js').WalkSession} */ (/** @type {unknown} */ (session));
 }
 
 /**
