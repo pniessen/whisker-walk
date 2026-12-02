@@ -100,8 +100,7 @@ listenForErrors(window);
 
 // stable per-browser identity for co-walk rooms — generated once and cached,
 // survives reloads so a mid-walk refresh doesn't orphan a room membership.
-// Read through readCatKey (src/catkey.js): a cat loaded from the cloud brings its own id and the page reloads once.
-// `storage` is read once, safely: the property can throw (src/safestorage.js).
+// Read through readCatKey (src/catkey.js): a cloud-loaded cat brings its own id. `storage`: src/safestorage.js.
 const storage = safeStorage(window);
 const pid = readCatKey(storage).id;
 
