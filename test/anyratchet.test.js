@@ -12,6 +12,16 @@ describe('anyratchet', () => {
     ].join('\n');
     expect(countAnyInText(t)).toBe(3);
   });
+  it('counts the JSDoc star type as any', () => {
+    const t = [
+      '/** @type {*} */',
+      '/** @param {Array<*>} a @param {*[]} b @returns {string | *} */',
+      '/** @type {{ a: number, b: string }} */',
+      '/** a * b, not a type */ const x = 2 * 3;',
+    ].join('\n');
+    expect(countAnyInText(t)).toBe(4);
+    expect(countAnyInText('declare const x: Array<*>;\n * not code\nimport type * as THREE from \'three\';', true)).toBe(1);
+  });
   it('counts any in .d.ts code but not comments', () => {
     expect(countAnyInText('declare const x: any;\n// any\n * any\nlet y: Promise<any>;', true)).toBe(2);
   });

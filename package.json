@@ -26,7 +26,6 @@
     "ios:refresh": "node ios/refresh.mjs",
     "ios:schedule": "node ios/schedule.mjs",
     "typecheck": "node scripts/typecheck.mjs",
-    "strictnull": "node scripts/strictnull.mjs",
     "lint": "eslint src",
     "anycheck": "node scripts/anyratchet.mjs",
     "filesize": "node scripts/filesize.mjs",

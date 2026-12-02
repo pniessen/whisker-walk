@@ -1,8 +1,8 @@
 # Strictness plan (P3-14): what each stricter TypeScript flag costs
 
 > **Status, 2026-12-01:** `strictNullChecks` is on in `jsconfig.json` for the whole tree and `npm run typecheck` is at zero errors
-> (baseline empty). The numbers below are the original measurement. `scripts/strictnull-files.json` and `npm run strictnull` are now
-> redundant with the global flag and can be retired. The cheap flags in section 2 are on as well. Next: `noImplicitAny` (section 4).
+> (baseline empty). The numbers below are the original measurement. The per-file guard (`scripts/strictnull-files.json`, `npm run strictnull`) was retired on 2026-12-01: the global flag replaces it.
+> The cheap flags in section 2 are on as well. Next: `noImplicitAny` (section 4).
 
 
 Measured on the tree as it stands (1,100 `.js` files under `src/`, 190 errors in 54 files in

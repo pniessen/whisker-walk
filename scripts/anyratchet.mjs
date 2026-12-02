@@ -9,7 +9,8 @@
 // `any` that is (a) inside curly braces on a JSDoc line (a line containing `@type`, `@param`,
 // `@returns`, `@return`, `@typedef`, `@property`, `@prop`, `@template`, `@callback`, `@satisfies`
 // or `@this`), or (b) in a .d.ts file, in code (not in a // or block comment line). So `{any}`,
-// `{any[]}`, `{Record<string, any>}` and `Promise<any>` each count once per `any`.
+// `{any[]}`, `{Record<string, any>}` and `Promise<any>` each count once per `any`. The JSDoc "any" type
+// `*` (`{*}`, `{Array<*>}`, `{*[]}`) is `any` by another name and counts the same.
 // A file with zero hits is omitted from perFile.
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +18,8 @@ import { dirname, join, relative } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE = join(root, 'scripts', 'any-baseline.json');
+const STAR_TYPE = /(?:^|[<,|&(\s])\*(?=$|[>,|&)[\s])/g; // a bare `*` used as a type, not a comment marker
+const TAG_TYPE = /@(?:type|param|returns?|typedef|property|prop|template|callback|satisfies|this)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g;
 const JSDOC_TAG = /@(?:type|param|returns?|typedef|property|prop|template|callback|satisfies|this)\b/;
 
 export function countAnyInText(text, isDts = false) {
@@ -25,9 +28,10 @@ export function countAnyInText(text, isDts = false) {
     if (isDts) {
       const t = line.trim();
       if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')) continue;
-      n += (line.match(/\bany\b/g) || []).length;
+      n += (line.match(/\bany\b/g) || []).length + (/^\s*(?:import|export)\b/.test(line) ? 0 : (line.match(STAR_TYPE) || []).length); // `import type * as X` is not a type
     } else if (JSDOC_TAG.test(line)) {
       for (const m of line.matchAll(/\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g)) n += (m[1].match(/\bany\b/g) || []).length;
+      for (const m of line.matchAll(TAG_TYPE)) n += (m[1].match(STAR_TYPE) || []).length; // `*` only counts as a type right after a tag, never in `{ x: a * b }` code
     }
   }
   return n;
