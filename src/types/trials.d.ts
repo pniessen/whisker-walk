@@ -84,3 +84,65 @@ export interface Attempt {
   /** The current status, without stepping (a copy). */
   snapshot(): AttemptStatus;
 }
+
+/** What the walk hands the live runner's input: the page (keys), the window and the navigator (game pads), as the story card takes them. */
+export interface TrialInput { doc?: Document; win?: Window; nav?: Navigator }
+
+/** createTrialRunner's options (src/trials/index.js), built by src/game/trialhook.js startTrials. */
+export interface TrialRunnerOpts {
+  scene: unknown;
+  hud: unknown;
+  cat: unknown;
+  /** The walk's traversal (traversallive.js): `busy` mid-hop or on a crossing. */
+  traversal: { busy: boolean };
+  areaId: string;
+  /** The save's state at load (progression.state). */
+  state: unknown;
+  ground: unknown;
+  reducedMotion: boolean;
+  input: TrialInput;
+  /** A pass that earns the skill: walk.js writes it (progression.recordSkillUnlocks) and celebrates it. */
+  onPass(id: string): void;
+  /** The trial skill to offer now, or null (a replay, or nothing ready). */
+  offerDue: string | null;
+  /** The walk's clock, in seconds played. */
+  now(): number;
+  /** A quiet moment to offer (trialhook.js quietMoment over the live walk, solo only): the pop-up waits while false. */
+  quiet(): boolean;
+}
+
+/** The live runner on the session (session.trial). */
+export interface TrialRunner {
+  update(dt: number): void;
+  /** True while an attempt runs: the walk pauses goals, prompts and the help ladder. */
+  readonly busy: boolean;
+  dispose(): void;
+}
+
+/** The walk session as src/game/trialhook.js reads and writes it (src/game/session.js has the whole list). */
+export interface TrialWalk {
+  scene: unknown; cat: unknown; ground: unknown; reducedMotion?: boolean; walkTime?: number;
+  traversal: { busy: boolean };
+  storyCard?: { isOpen?(): boolean } | null;
+  fight?: unknown; clanFight?: { uiShowing?: string | null } | null;
+  /** The place job (src/jobs/live.js): active while it runs, done once paid, over once its finish box has gone. */
+  job?: { active?: boolean; done?: boolean; over?: boolean } | null;
+  findCard?: unknown; crossing?: unknown; walkingOn?: unknown;
+  trial?: TrialRunner | null; trialWake?: (() => void) | null;
+}
+
+/** What walk.js hands startTrials (src/game/trialhook.js). */
+export interface TrialHookCtx {
+  sessionStore: { isCurrent(s: unknown): boolean };
+  progression: { readonly state: unknown };
+  areaId: string;
+  roomSeed?: number;
+  hud: unknown;
+  player?: { engaged?: boolean; hopY?: number } | null;
+  overlay?: { classList?: { contains(c: string): boolean }; querySelector?(q: string): unknown } | null;
+  celebration?: { pending?: number } | null;
+  note: (where: string, err: unknown) => void;
+  onPass(id: string): void;
+  /** The chunk's loader (trialhook.js loadTrials); a test hands in a stand-in. */
+  load?: () => Promise<{ createTrialRunner(opts: TrialRunnerOpts): TrialRunner; runnerOpts(session: TrialWalk, ctx: TrialHookCtx, solo: () => boolean): TrialRunnerOpts }>;
+}
