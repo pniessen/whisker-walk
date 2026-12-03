@@ -171,6 +171,109 @@ export const WINTER_STRINGS = Object.freeze({
 export const PALETTES = Object.freeze(['warm', 'bluewhite']);
 export const paletteOf = (/** @type {{ palette?: string }} */ str, /** @type {number} */ i) => str.palette ?? PALETTES[i % 2];
 
+// TREE LIGHTS (lights-trees): a spiral of Winter Lights bulbs round the crown of a few background trees in an area, by name `TREE_LIGHTS`
+// (a table beside WINTER_STRINGS, so the strings' table is not touched). One entry per area id, each tree
+// { x, z, base, height, crownR, palette?, cone?, n? } in the area's own world frame (metres, y up from the ground the tree stands on):
+//   * x, z       the trunk's foot, read off the built scene (scenery tree groups) or the area's plan (pines, firs, jungle trees, greenhouse spots);
+//   * base       the crown's lowest height (where the first bulb of the spiral sits, a little above it), `height` the crown's height
+//                from there (the spiral climbs to near the top), `crownR` its widest radius;
+//   * cone       a conifer: the spiral narrows to the tip (pines, firs); otherwise it follows an ellipsoid;
+//   * n          the bulbs, 25 to 40 (default by crown size); a tight triangle row sets 25 (the Woods)
+//   * palette    'warm' or 'bluewhite'; without one the trees alternate warm, bluewhite... down the list (test/holidaytrees.test.js).
+// Three to five trees an area, near the spawn, a path or a clearing where a child walking sees them, and never a Christmas decor tree (those
+// have their own lights). The bulbs are the strings' bulb (one 8-triangle octahedron each), 25 to 40 a tree, half on the low rungs, and they
+// are split over the place's three lit thirds from the low crown to the top, in the place's one glow mesh.
+// An area without a row has no suitable tree (TREE_LIGHTS_NONE says why).
+export const TREE_LIGHTS = Object.freeze({
+  neighborhood: Object.freeze([
+    { x: 6, z: 40, base: 1.25, height: 2.25, crownR: 1.73 },
+    { x: -20, z: 22, base: 1.25, height: 2.25, crownR: 1.89 },
+    { x: -32, z: 38, base: 1.38, height: 2.52, crownR: 1.92 },
+  ]),
+  park: Object.freeze([
+    { x: -6, z: 34, base: 1.92, height: 2.88, crownR: 1.79 },
+    { x: 12, z: 36, base: 2, height: 3.2, crownR: 1.32 },
+    { x: 4.5, z: 27.3, base: 1.51, height: 2.79, crownR: 2.13 },
+    { x: -24, z: 30, base: 2.12, height: 3.68, crownR: 3.12 },
+    { x: 24, z: 24, base: 1.92, height: 2.88, crownR: 1.73 },
+  ]),
+  farm: Object.freeze([
+    { x: 9, z: 38, base: 1.16, height: 2.44, crownR: 1.39 },
+    { x: -17, z: 41, base: 1.46, height: 3.24, crownR: 1.89 },
+    { x: 22, z: 38, base: 1.16, height: 2.44, crownR: 1.27 },
+    { x: 9, z: 24, base: 1.26, height: 2.24, crownR: 1.3 },
+    { x: 22, z: 24, base: 1.26, height: 2.24, crownR: 1.45 },
+  ]),
+  fair: Object.freeze([
+    { x: -13, z: 42, base: 1.46, height: 3.24, crownR: 1.73 },
+    { x: 22, z: 41.5, base: 1.44, height: 3.56, crownR: 2.12 },
+    { x: 34, z: 36.5, base: 1.6, height: 3.4, crownR: 2.41 },
+  ]),
+  woods: Object.freeze([
+    { x: 34.1, z: 20.4, base: 1.58, height: 2.72, crownR: 1.77, n: 25 },
+    { x: 41.4, z: 26.9, base: 2.08, height: 5.02, crownR: 1.73, n: 25 },
+    { x: 32.1, z: 2.6, base: 1.36, height: 3.34, crownR: 1.05, n: 25 },
+  ]),
+  river: Object.freeze([
+    { x: 47, z: 33.5, base: 1.51, height: 2.69, crownR: 1.65 },
+    { x: 35.1, z: 44.6, base: 1.33, height: 2.67, crownR: 1.75 },
+    { x: 36, z: 33.3, base: 1.6, height: 4, crownR: 1.28 },
+    { x: 25.3, z: 48, base: 1.66, height: 3.04, crownR: 1.11 },
+    { x: 36, z: 17.6, base: 1.1, height: 3.2, crownR: 0.89 },
+  ]),
+  moor: Object.freeze([
+    { x: -2, z: 38, base: 2.15, height: 4.15, crownR: 3.15 },
+    { x: 7.9, z: 10.7, base: 1.25, height: 2.25, crownR: 1.89 },
+    { x: 19, z: -32.6, base: 1.19, height: 2.11, crownR: 1.58 },
+    { x: 34, z: -41.6, base: 1.08, height: 2.82, crownR: 0.81 },
+    { x: -31.2, z: -7.2, base: 1.37, height: 2.33, crownR: 1.97 },
+  ]),
+  pines: Object.freeze([
+    { x: -33.2, z: 47.6, base: 2.16, height: 4.98, crownR: 1.99, cone: true },
+    { x: -25.55, z: 20.71, base: 2.17, height: 5.01, crownR: 2, cone: true },
+    { x: -16.2, z: 15.24, base: 1.65, height: 3.81, crownR: 1.52, cone: true },
+    { x: -25.89, z: 11.78, base: 2.08, height: 4.8, crownR: 1.92, cone: true },
+    { x: -12.24, z: 6.2, base: 1.61, height: 3.72, crownR: 1.49, cone: true },
+  ]),
+  jungle: Object.freeze([
+    { x: 13.65, z: 34.86, base: 7.28, height: 5.58, crownR: 3.23 },
+    { x: -14.15, z: 35.4, base: 6.15, height: 5.57, crownR: 3.22 },
+    { x: 25.71, z: 26.27, base: 4.88, height: 4.17, crownR: 2.41 },
+    { x: 36.09, z: 31.64, base: 5.8, height: 4.45, crownR: 2.58 },
+    { x: 24.81, z: 4.48, base: 6.35, height: 4.88, crownR: 2.82 },
+  ]),
+  greenhouse: Object.freeze([
+    { x: -20, z: 34, base: 2.35, height: 2.64, crownR: 1.39 },
+    { x: 35, z: 29.5, base: 2.78, height: 3.12, crownR: 1.64 },
+    { x: -36, z: 32.5, base: 3, height: 3.36, crownR: 1.76 },
+    { x: -34.5, z: 12.5, base: 3.85, height: 4.32, crownR: 2.27 },
+    { x: 36.5, z: 12, base: 2.57, height: 2.88, crownR: 1.51 },
+  ]),
+});
+export const TREE_LIGHTS_NONE = Object.freeze({
+  seaside: 'no trees on the strand: dunes, grass and a beach only',
+  docks: 'no tree in the district (docks.js: not a tree or a fence), only quays and crates',
+  market: 'a paved square: its one tree is the Christmas decor tree, which has its own lights',
+  lighthouse: 'a bare headland and cove: no tree on it',
+  moon: 'the lunar surface: no trees',
+  reef: 'under the sea: coral, no trees',
+  crystal: 'a cave: crystal formations, no trees',
+  roofs: 'rooftops over a street: no tree anywhere',
+  den: 'a room: its two oaks stand outside the walk (z -18, the room is 16 m square)',
+  house: 'indoors: a wonder tree in the nursery only, and the Christmas decor tree has its own lights',
+  snowville: 'no room: with its decor the village is 49,291 triangles against the row\'s 48,300 (holidaydecor.test.js), and even three trees would pass it',
+  gorge: 'no room: the Gorge is 69,542 triangles built against its 70,000 row, so two trees at most',
+  treehouse: 'the one big old tree crowns at 15 m and over (the canopy overhead) and the forest rim stands outside the walk: no crown at a walking child\'s eye',
+});
+
+// THE FAIRGROUND'S RIDES (lights-trees): where the Winter Lights bulbs go on the rides (src/world/holidaytrees.js draws them). Copied from
+// fairrides.js (FERRIS, MGR, HELTER) and fair.js (HELTER_AT, HELTER_YAW) so this chunk never imports the Fairground; a test holds them equal.
+export const FAIR_RIDES = Object.freeze({
+  wheel: Object.freeze({ R: 6.3, half: 0.9 }), // the Ferris wheel's rim radius and half its width; its bulbs ride the turning group
+  merryGoRound: Object.freeze({ canopyR: 5.0, canopyY: 3.7 }), // the canopy's scalloped edge, on the turning group
+  helter: Object.freeze({ x: -33, z: -33, yaw: Math.PI / 4, baseR: 2.2, topR: 1.45, towerH: 7.0, doorA: Math.PI / 2, doorHalf: 0.34, doorH: 1.7 }),
+});
+
 // MORE MENORAHS, DREIDELS AND TABLES, in the places that have a bench, a table or a sill (lights-judaica). One entry per area id, and each
 // kind is optional. A spot is { x, z, yaw, lx, ly, lz, s }: the furniture's (or wall's) own frame at (x, z) turned by yaw (a local point lands
 // like builder.bench does, (lx cos + lz sin, -lx sin + lz cos)), the local offset lx and lz on it, `ly` the surface's height, `s` the scale.
