@@ -88,3 +88,34 @@ Not counted: moments, goals and finds. The game rewards finishing something, not
 - With `?holiday=off` or outside the window, nothing changes.
 - All gates are green. The owner has approved the save change.
 - It's live by about 12–15 December.
+
+## 9. After the builder check (2026-12-03): corrections and my calls
+
+**Corrections to §2 and §7:**
+- **Only two of the six places draw strings of lights today:** the Neighborhood has 4 and Snowville 1. Park, Market, Farm and the Old House have trees, wreaths, stockings and menorahs, but no strings.
+- **Trees are drawn only with the Christmas decor on,** and only until 26 December.
+- **The glow is one merged mesh per place,** holding the string beads, the tree beads and star, and the menorah flames together.
+
+**My calls (owner may correct):**
+1. **Each place needs 3 sparks**, so 18 in all, still at most 3 a walk (shared across all kinds), which is at least 6 walks.
+   - The place's lights come on in thirds: one third of its beads per spark, lit at the end of the walk that earns them.
+   - "Its lights" means the Winter Lights string beads, plus the tree's beads and star while the Christmas decor shows.
+   - **Menorah flames are never task-gated.**
+2. **No extra draws:** keep one glow mesh per place, and switch beads lit or dark by swapping their vertex-colour ranges. Wires stay solid. Per-bead group ids are added to the decor's item records.
+3. **What sparks, exactly:**
+   - the discovery stream (`bus 'discovery'`) for `farmjob`, `marketjob`, `lighthousejob`, `greenhousejob`, `placejob`, `fairgame`, and the errand-of-the-day family (`reefjob`, `moonjob`, `cavejob`, `deepjob`, `snowjob`, `treejob`, `junglejob`);
+   - the race, by its **key** `race-done`;
+   - quests (`quest`, first only, `repeat` false);
+   - **story steps,** by comparing each story place's saved `step` at the start and end of the walk (one end-of-walk check);
+   - **holiday finds,** through their own hook in `holidayfinds.js`, because they emit nothing.
+
+   Moments (`moment`) and goals never spark. The per-walk cap and "once per kind" survive a resume (`log.restore`).
+4. **The save:**
+   - The sanitiser gets **per-holiday caps**: 3 for the errand holidays, 18 for `winter`.
+   - Both `sanitizeHolidayFinds` and `mergeHolidayFinds` honour the caps, so a merge can't clamp winter to 3.
+   - Two devices merge by maximum and don't add up. That's acceptable, since each child has her own save.
+   - The builder checks whether `supabase/` validates the record server-side.
+
+**The one question for the owner:** four places have no strings, so a child with the decor set to Hanukkah, or anyone after 26 December, sees nothing light in Park, Market, Farm or the Old House. Either:
+- **(a)** add hand-placed **Winter Lights strings** to those four places (new data in `holidayspots.js`), making the feature the same for both holidays; or
+- **(b)** make the feature Christmas-decor-only, with trees, and give a child on Hanukkah decor the pieces another way.
