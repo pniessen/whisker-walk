@@ -53,8 +53,7 @@ export function hazardPhase(h, t) {
   if (!(period > 0) || !Number.isFinite(period) || !Number.isFinite(t)) return 'idle';
   const tell = Math.min(Math.max(h.tell, 0) || 0, period);
   const active = Math.min(Math.max(h.active, 0) || 0, period - tell);
-  let u = (((t + (Number.isFinite(h.offset) ? h.offset : 0)) % period) + period) % period;
-  if (u >= period) u = 0; // a tiny negative remainder can round up onto the period itself
+  const u = (((t + (Number.isFinite(h.offset) ? h.offset : 0)) % period) + period) % period;
   const idleEnd = period - tell - active;
   if (u < idleEnd) return 'idle';
   if (u < idleEnd + tell) return 'tell';
