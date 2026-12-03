@@ -65,7 +65,7 @@ The Rooftops has no story today. It has a guide pigeon that leads first-time chi
 - **Ordinary walks after the stories** are as today, plus the open spots.
 
 ## Questions for the owner
-1. **Pebble stuck on Gull Rock across walks** (safe, asleep in the sun, Biscuit watching): fine for the 9-year-old? Or should she only get stuck on a walk where the child can rescue her that same walk?
+1. ~~Pebble stuck on Gull Rock across walks?~~ **Decided (owner, 2026-12-03): yes, across walks.** She is safe, asleep in the sun, with Biscuit watching.
 2. **What the magpie steals:** the loft's little brass bell (my pick, because it rings when it's home), or something else?
 3. **Biscuit's real name** is still waiting on your daughter. Ask her now? The Gull Rock story makes Biscuit a main character.
 
