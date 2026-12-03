@@ -38,7 +38,7 @@ How to read this:
 ## MOOR (spawn `(46, 44)`, `src/world/moor.js`; existing job: `moor-apprentice`, High Tor, river, lead)
 
 ### moor-skylark
-- **Premise:** "A skylark is singing high over the heath. Run with it across the stones and down to the lake!" (93)
+- **Premise:** "A skylark is singing over the heath. Run with it across the stones to the lake!" (79)
 - **Steps:** `listen` (a bright trilling from the heather at the east POI `(30, 24)`; a small brown bird shoots up out of it), `follow` (the lark flits low in long dashes south along the east bank to the stepping stones `(24, 30)`; it hovers and sings until she is close, then dashes on), `follow` (it skims over the stepping stones over river-south and on west along the lake heath to the pebble spot `(-6, 30)`), `reach` (it lands on the boulder at the foot of the old hawthorn `(-3.6, 36.6)`, one hop up, and sings from there).
 - **Where:** the south heath, east bank to lakeshore: `(30, 24)` to the ford `(20, 30)` to `(-6, 30)` and the boulder; about 50 m of running, no border post near (the builder checks 15 m clear), the camp `(-1, -43)` far to the north.
 - **Reuses:** the `bird` critter via `createCritterActor` (`src/jobs/actors.js:204`) re-coloured sandy brown with a small crest as a new `moor-lark` actor in `mooracts.js` (like `river-duck`); `followMover` (`src/jobs/movers.js:27`); the stepping-stones deck `STEPPING_STONES` (`moor.js:92`, walked, not waded, so no Sea Legs); the hawthorn chain boulder `CHAIN_PERCHES` `(-3.6, 36.6)`; finds `moor-find-2` "a skylark feather" and `moor-find-3` "a smooth pebble" `(-6, 30)` lie on the way. The word table gives nothing; both word sets say "skylark".
