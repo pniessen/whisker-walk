@@ -1384,7 +1384,7 @@ describe('in the walk: the real animals, the real prompt and E, a real save', ()
     for (const file of ['farmjobs.js', 'farmwords.js']) expect(code(file), file).not.toMatch(/sendEvent|net\.|localStorage|cloud|Math\.random/);
     expect(code('game/farmplay.js')).not.toMatch(/sendEvent|\bnet\b|localStorage|cloud|Math\.random/);
     // the hat is the one thing carried, and a carried job item is never sent
-    const src = code('game/interactions.js');
+    const src = code('game/interactcarry.js'); // carrying, lifted out of interactions.js
     expect(src).toMatch(/if \(s\.net && !item\.job\) s\.net\.sendEvent\(\{ v: 1, id: s\.playerId, type: 'carry-pick'/);
     expect(src).toMatch(/if \(s\.net && !released\.job\) s\.net\.sendEvent\(\{ v: 1, id: s\.playerId, type: 'carry-drop'/);
   });
