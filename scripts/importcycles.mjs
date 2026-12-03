@@ -18,7 +18,7 @@ const BASELINE = 'scripts/importcycles-baseline.json';
 const STATIC = /(?:import|export)\s[^'"]*?from\s*['"](\.[^'"]+)['"]|^\s*import\s*['"](\.[^'"]+)['"]/gm;
 
 function srcFiles(root) {
-  const r = spawnSync('git', ['ls-files', 'src'], { cwd: root, encoding: 'utf8' });
+  const r = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'src'], { cwd: root, encoding: 'utf8' });
   return r.stdout.split('\n').filter((f) => f.endsWith('.js'));
 }
 

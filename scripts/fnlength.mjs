@@ -19,7 +19,7 @@ const BASELINE = 'scripts/fnlength-baseline.json';
 const FUNCS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 
 function srcFiles(root) {
-  const r = spawnSync('git', ['ls-files', 'src'], { cwd: root, encoding: 'utf8' });
+  const r = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'src'], { cwd: root, encoding: 'utf8' });
   // src/world/ builds scenery: those builders grow with every beauty pass by design, so they are not counted.
   return r.stdout.split('\n').filter((f) => f.endsWith('.js') && !f.startsWith('src/world/'));
 }
