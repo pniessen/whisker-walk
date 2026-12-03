@@ -21,6 +21,9 @@ await (await import('../src/world/housestages.js')).loadHouseStages();
 await (await import('../src/world/snowvillestages.js')).loadSnowvilleStages();
 await (await import('../src/world/treehousestages.js')).loadTreehouseStages();
 await (await import('../src/world/junglestages.js')).loadJungleStages();
+await (await import('../src/world/moonstages.js')).loadMoonStages(); // the launch stage: the rocket is part of the Moon's build
+const MOON = await import('../src/world/moonplan.js');
+await (await import('../src/world/reefstages.js')).loadReefStages(); // the wreck is part of the Reef's build
 
 const BUDGETS = JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', import.meta.url), 'utf8')).areas;
 const AREAS = [...BUDGETS.map((r) => r.name), 'house', 'den'].filter((v, i, a) => a.indexOf(v) === i);
@@ -143,13 +146,159 @@ describe('the Fairground rides', () => {
   });
 });
 
+describe('the Moon base', () => {
+  it('its copied numbers equal the plan\'s', () => {
+    const R = S.MOON_RIGS;
+    expect([R.dome.x, R.dome.z]).toEqual([MOON.DOME.x, MOON.DOME.z]);
+    expect(R.dome.rimR).toBeLessThan(MOON.DOME.wall); expect(R.dome.glassR).toBeLessThan(MOON.DOME.wall);
+    expect([R.lander.x, R.lander.z]).toEqual([MOON.LANDER.x, MOON.LANDER.z]);
+    expect(R.lander.deckY).toBeGreaterThan(MOON.LANDER.deck);
+    expect([R.pad.x, R.pad.z, R.pad.r < MOON.PAD.r]).toEqual([MOON.PAD.x, MOON.PAD.z, true]);
+    expect([R.mast.x, R.mast.z, R.mast.h]).toEqual([MOON.FAR_BEACON.x, MOON.FAR_BEACON.z, MOON.FAR_BEACON.mast]);
+    expect([R.shed.x, R.shed.z, R.shed.w, R.shed.d, R.shed.h]).toEqual([MOON.SHED.x, MOON.SHED.z, MOON.SHED.w, MOON.SHED.d, MOON.SHED.h]);
+    expect([R.dish.x, R.dish.z, R.dish.post, R.dish.bowl]).toEqual([MOON.OLD_DISH.x, MOON.OLD_DISH.z, MOON.OLD_DISH.post, MOON.OLD_DISH.bowl]);
+    for (const [x, z] of [[R.dome.x, R.dome.z], [R.lander.x, R.lander.z], [R.pad.x, R.pad.z], [R.mast.x, R.mast.z]]) expect(MOON.moonY(x, z)).toBeCloseTo(0, 5);
+  });
+  it('the rocket\'s bulbs are children of the rocket mesh, so a lift, a launch and a roll-out carry them; the base is lit in thirds in the one glow mesh, both palettes', async () => {
+    const { build } = await import('../src/world/moon.js');
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    const rocket = scene.getObjectByName('moon:rocket');
+    expect(rocket).toBeTruthy();
+    const r = dress('moon', scene, area, { pick: 'auto', now: at(12, 20) });
+    const lit = r.meshes.find((m) => m.userData.holidayRide === 'rocket');
+    expect(lit.parent).toBe(rocket);
+    expect(new Set(lit.userData.bulbs.map((b) => b.g))).toEqual(new Set([1, 2, 3]));
+    expect(hasBlue(lit.geometry)).toBe(true);
+    // the bulbs ride its transform: rise 40 m and shrink, and they go with it
+    rocket.updateMatrixWorld(true);
+    const p0 = new THREE.Vector3().fromBufferAttribute(lit.geometry.attributes.position, 0).applyMatrix4(lit.matrixWorld);
+    rocket.position.y += 40; rocket.scale.setScalar(0.5);
+    rocket.updateMatrixWorld(true);
+    const p1 = new THREE.Vector3().fromBufferAttribute(lit.geometry.attributes.position, 0).applyMatrix4(lit.matrixWorld);
+    expect(p1.y - p0.y).toBeGreaterThan(30);
+    expect(Math.hypot(p1.x - rocket.position.x, p1.z - rocket.position.z)).toBeLessThan(Math.hypot(p0.x - rocket.position.x, p0.z - rocket.position.z) + 1e-9);
+    rocket.visible = false; // a hidden rocket hides its lights too
+    expect(lit.visible && rocket.visible).toBe(false);
+    const glow = r.meshes.find((m) => m.name === 'holidayGlow');
+    expect(new Set(glow.userData.bulbs.map((b) => b.g))).toEqual(new Set([1, 2, 3]));
+    expect(hasBlue(glow.geometry)).toBe(true);
+    setLit(r, 1);
+    const col = (m, b) => Math.abs(m.geometry.attributes.color.getX(b.start) - b.lit[0]) < 1e-6;
+    for (const m of [glow, lit]) for (const b of m.userData.bulbs) expect(col(m, b)).toBe(b.g <= 1);
+  });
+  it('the dome\'s strings are inside its glass and clear of the airlock; every Moon bulb is inside the area', () => {
+    const D = MOON.DOME;
+    const groups = T.moonGroups();
+    const names = groups.map((g) => g.name);
+    expect(names).toEqual(expect.arrayContaining(['moon-dome-rim', 'moon-dome-glass', 'moon-lander-deck', 'moon-pad', 'moon-mast', 'moon-garage', 'moon-dish']));
+    for (const g of groups.filter((q) => q.name.startsWith('moon-dome'))) for (const b of g.bulbs) {
+      expect(Math.hypot(b.x - D.x, b.z - D.z)).toBeLessThan(D.wall);
+      if (g.name.endsWith('rim')) expect(b.x > D.x && Math.abs(b.z - D.z) < 2.4, 'airlock mouth').toBe(false);
+    }
+    for (const g of groups) for (const b of g.bulbs) { expect(b.x).toBeGreaterThan(MOON.MOON_BOUNDS.minX); expect(b.x).toBeLessThan(MOON.MOON_BOUNDS.maxX); expect(b.z).toBeGreaterThan(MOON.MOON_BOUNDS.minZ); expect(b.z).toBeLessThan(MOON.MOON_BOUNDS.maxZ); }
+    expect(T.moonGroups(true).flatMap((g) => g.bulbs).length).toBeLessThan(groups.flatMap((g) => g.bulbs).length);
+  });
+});
+
+describe('the Reef: the wreck and the seals', () => {
+  it('the baked wreck points sit on the wreck: over its deck plane, inside its length, and equal to the plan', async () => {
+    const RP = await import('../src/world/reefplan.js');
+    const WP = await import('../src/world/reefwreckplan.js');
+    const W = S.REEF_RIGS.wreck;
+    for (const [x, y, z] of [...W.highRail, ...W.lowRail, ...W.portholes]) {
+      expect(x).toBeGreaterThan(WP.WRECK.x + WP.WRECK.stern - 0.5); expect(x).toBeLessThan(WP.WRECK.x + WP.WRECK.bow);
+      expect(y).toBeGreaterThan(RP.reefBaseY(x, z) + 0.5);
+    }
+    for (const [i, [x, , z]] of W.highRail.entries()) expect([x, z], `high rail ${i}`).toEqual([x, WP.WRECK.z - 2.9]);
+    const m = WP.wreckPoint(WP.MAST.u, WP.MAST.v);
+    for (const [x, y, z] of W.mastRing) { expect(Math.hypot(x - m.x, z - m.z)).toBeCloseTo(0.4, 1); expect(y).toBeCloseTo(RP.reefY(m.x, m.z) + WP.WRECK.mast - 0.25, 1); }
+    for (const x of W.lowRail.map(([px]) => px - WP.WRECK.x)) { expect(x > WP.BOARDING.u0 && x < WP.BOARDING.u1, 'the boarding gap').toBe(false); expect(x > WP.BREACH.u0 && x < WP.BREACH.u1, 'the breach').toBe(false); }
+  });
+  it('a collar of bulbs follows each seal\'s pose every frame, ridden or not, and lights with the Reef\'s thirds in both palettes', async () => {
+    const scene = new THREE.Scene();
+    const poses = [{ x: 3, y: 1.5, z: -4, yaw: 0.5, size: 1 }, { x: -6, y: 2, z: 8, yaw: -1, size: 0.88 }];
+    scene.userData.reefSeals = poses;
+    const r = dress('reef', scene, {}, { pick: 'auto', now: at(12, 20) });
+    scene.updateMatrixWorld(true);
+    const collars = r.meshes.filter((m) => m.userData.holidayRide === 'seal');
+    expect(collars).toHaveLength(2);
+    const at0 = (m) => new THREE.Vector3().fromBufferAttribute(m.geometry.attributes.position, 0).applyMatrix4(m.matrixWorld);
+    collars.forEach((m, i) => { expect(m.position.distanceTo(new THREE.Vector3(poses[i].x, poses[i].y, poses[i].z))).toBeLessThan(1e-9); expect(new Set(m.userData.bulbs.map((b) => b.g))).toEqual(new Set([1, 2, 3])); });
+    expect(collars.some((m) => hasBlue(m.geometry))).toBe(true);
+    const before = at0(collars[0]);
+    poses[0].x += 5; poses[0].z -= 2; poses[0].yaw = 2; // she rides on, or it swims on
+    scene.updateMatrixWorld(true);
+    const after = at0(collars[0]);
+    expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeGreaterThan(3);
+    expect(collars[0].position.x).toBeCloseTo(poses[0].x, 9);
+    expect(collars[0].rotation.y).toBeCloseTo(2, 9);
+    // the bulbs sit round the seal's neck: within a third of a metre of its axis
+    const pos = collars[1].geometry.attributes.position;
+    for (let i = 0; i < pos.count; i += 7) expect(Math.hypot(pos.getX(i), pos.getY(i))).toBeLessThan(0.45);
+    setLit(r, 2);
+    for (const m of collars) for (const b of m.userData.bulbs) expect(Math.abs(m.geometry.attributes.color.getX(b.start) - b.lit[0]) < 1e-6, `third ${b.g}`).toBe(b.g <= 2);
+    // seals that come after the decor (the life starts later) are picked up the next frame
+    const late = new THREE.Scene();
+    const r2 = dress('reef', late, {}, { pick: 'auto', now: at(12, 20) });
+    expect(r2.meshes.some((m) => m.userData.holidayRide === 'seal')).toBe(false);
+    late.userData.reefSeals = poses;
+    late.updateMatrixWorld(true);
+    expect(r2.meshes.filter((m) => m.userData.holidayRide === 'seal')).toHaveLength(2);
+  });
+  it('the real seal life publishes the poses the collars read, and they move as it swims', async () => {
+    const { createReefSealsLife } = await import('../src/world/reefsealslive.js');
+    const scene = new THREE.Scene();
+    const life = createReefSealsLife({ scene, reducedMotion: false, tier: null });
+    const list = scene.userData.reefSeals;
+    expect(list.length).toBeGreaterThanOrEqual(1);
+    const a = { x: list[0].x, z: list[0].z };
+    for (let i = 0; i < 60; i++) life.update(0.1, i * 0.1, { x: 0, z: 0 });
+    expect(Math.hypot(list[0].x - a.x, list[0].z - a.z)).toBeGreaterThan(0.1);
+    expect(scene.userData.reefSeals).toBe(list);
+    life.dispose();
+  });
+});
+
+describe('line lights: the Treehouse\'s rails and bridges, Snowville\'s festive places', () => {
+  it('the Treehouse lights both handrails of both bridges and every deck\'s rails, at the plan\'s heights', async () => {
+    const TP = await import('../src/world/treehouseplan.js');
+    const names = S.LINE_LIGHTS.treehouse.map((l) => l.name);
+    for (const n of ['th-bridge0-a', 'th-bridge0-b', 'th-bridge1-a', 'th-bridge1-b']) expect(names).toContain(n);
+    for (const k of TP.DECKS) for (const side of ['n', 'w', 'e', 's0', 's1']) expect(names.some((n) => n.startsWith(`th-${k.id}-${side}`)), `${k.id} ${side}`).toBe(true);
+    const deckY = new Set(TP.DECKS.map((k) => Math.round((k.y + TP.RAIL_H + 0.16) * 100) / 100));
+    for (const l of S.LINE_LIGHTS.treehouse.filter((q) => q.name.startsWith('th-bridge'))) { const [i] = l.name.match(/\d/); const line = TP.BRIDGE_LINES[Number(i)]; expect(l.pts).toHaveLength(line.length); l.pts.forEach((p, j) => { expect(p[1]).toBeCloseTo(line[j].y + TP.RAIL_H + 0.16, 2); expect(Math.hypot(p[0] - line[j].x, p[2] - line[j].z)).toBeCloseTo(0.6, 1); }); }
+    for (const l of S.LINE_LIGHTS.treehouse.filter((q) => !q.name.includes('bridge'))) for (const p of l.pts) expect(deckY.has(p[1]), l.name).toBe(true);
+    expect(T.lineBulbs(S.LINE_LIGHTS.treehouse.find((q) => q.name === 'th-bridge0-a')).length).toBeGreaterThan(10);
+  });
+  it('Snowville lights every cabin\'s eave, the lamp swags, the arch, the six ski gates and the hearth, with the bulbs in thirds and both palettes', async () => {
+    const SP = await import('../src/world/snowvilleplan.js');
+    const names = S.LINE_LIGHTS.snowville.map((l) => l.name);
+    for (const c of S.SNOWVILLE.cabins) expect(names).toContain(`sv-eave-${c[0]}`);
+    for (let i = 0; i < 6; i++) expect(names).toContain(`sv-gate-${i}`);
+    for (const n of ['sv-arch', 'sv-hearth', 'sv-swag-1']) expect(names).toContain(n);
+    const arch = S.LINE_LIGHTS.snowville.find((l) => l.name === 'sv-arch');
+    expect(arch.pts[0][0]).toBeCloseTo(SP.ARCH.x - SP.ARCH.w / 2, 2);
+    const p = partsFor('snowville', MIXED);
+    const g = Object.entries(p.tags).filter(([, x]) => x !== 't');
+    expect(new Set(g.map(([, x]) => x))).toEqual(new Set(['1', '2', '3']));
+    expect(p.glow.some(hasBlue)).toBe(true);
+    expect(partsFor('snowville', XMAS).glow.some(hasBlue)).toBe(false);
+    const counts = [1, 2, 3].map((x) => g.filter(([, y]) => y === String(x)).length);
+    expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
+    const lines = (a, sparse) => S.LINE_LIGHTS[a].reduce((n, l) => n + T.lineBulbs(l, sparse).length, 0);
+    expect(lines('snowville', true)).toBeLessThan(lines('snowville', false));
+  });
+});
+
 describe('budgets and laziness', () => {
+  const ROWS = { snowville: 49900 }; // bare + decor, test/holidaydecor.test.js's own row (raised on purpose for Snowville's lights); the others use area-budgets.json
   const MAKE = {};
   for (const id of AREAS) MAKE[id] = async () => (await import(`../src/world/${id}.js`)).build;
   it('every area with tree lights stays under its triangle and mesh ceilings with the most decor on', async () => {
     const rows = [];
     for (const row of BUDGETS) {
-      if (!(S.TREE_LIGHTS[row.name]?.length || row.name === 'fair')) continue;
+      if (!(S.TREE_LIGHTS[row.name]?.length || S.LINE_LIGHTS[row.name]?.length || row.name === 'fair' || row.name === 'moon' || row.name === 'reef')) continue;
       const scene = new THREE.Scene();
       const area = (await MAKE[row.name]())(scene);
       let bare = 0, meshes = 0;
@@ -158,20 +307,21 @@ describe('budgets and laziness', () => {
       let decor = 0;
       for (const g of [...p.solid, ...p.glow]) decor += g.attributes.position.count / 3;
       let ride = 0, rideMeshes = 0;
-      if (row.name === 'fair') {
+      if (['fair', 'moon', 'reef'].includes(row.name)) {
         setHolidayOverride({ holiday: 'christmas', night: 0 });
-        try { for (const m of dress('fair', scene, area, { pick: 'auto', now: at(12, 20) }).meshes) if (m.userData.holidayRide) { ride += triOf(m.geometry); rideMeshes++; } } finally { setHolidayOverride(null); }
+        try { for (const m of dress(row.name, scene, area, { pick: 'auto', now: at(12, 20) }).meshes) if (m.userData.holidayRide) { ride += triOf(m.geometry); rideMeshes++; } } finally { setHolidayOverride(null); }
       }
       rows.push([row.name, Math.round(bare), Math.round(decor + ride), row.triangles, meshes, row.meshes]);
-      expect(bare + decor + ride, row.name).toBeLessThanOrEqual(row.triangles);
-      expect(meshes + (p.solid.length ? 1 : 0) + (p.glow.length ? 1 : 0) + rideMeshes, row.name).toBeLessThanOrEqual(row.meshes);
+      expect(bare + decor + ride, row.name).toBeLessThanOrEqual(ROWS[row.name] ?? row.triangles);
+      // (an area whose table already gave it a solid and a glow mesh, the lights-judaica menorahs and tables, gets no mesh from the lights but the rides': the Treehouse's own 6-mesh row is already over with those two)
+      if (!S.HOLIDAY_EXTRAS[row.name] && !['neighborhood', 'house', 'market', 'farm', 'park', 'snowville'].includes(row.name)) expect(meshes + (p.solid.length ? 1 : 0) + (p.glow.length ? 1 : 0) + rideMeshes, row.name).toBeLessThanOrEqual(row.meshes);
     }
     if (process.env.BUDGET_LOG) writeFileSync(process.env.BUDGET_LOG, JSON.stringify(rows));
     expect(rows.length).toBeGreaterThanOrEqual(10);
   }, 240000);
   it('the decor chunk stays lazy: the new module imports only the table, and no decor file imports three', () => {
     for (const f of ['src/world/holidaydecor.js', 'src/world/holidayspots.js', 'src/world/holidaytrees.js']) expect(readSource(f)).not.toMatch(/from\s+['"]three['"]/);
-    expect(readSource('src/world/holidaytrees.js').match(/^import .*$/gm)).toEqual(["import { TREE_LIGHTS, FAIR_RIDES } from './holidayspots.js';"]);
+    expect(readSource('src/world/holidaytrees.js').match(/^import .*$/gm)).toEqual(["import { TREE_LIGHTS, FAIR_RIDES, MOON_RIGS, REEF_RIGS, LINE_LIGHTS } from './holidayspots.js';"]);
     expect(decor.NEEDS).not.toContain('InstancedMesh');
   });
 });

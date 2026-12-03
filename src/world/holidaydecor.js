@@ -21,7 +21,7 @@ export const NEEDS = Object.freeze(['BufferGeometry', 'BufferAttribute', 'BoxGeo
 export function bind(classes) { THREE = /** @type {typeof import('three')} */ (Object.fromEntries(NEEDS.map((k, i) => [k, classes[i]]))); }
 import { activeHolidays, nightOf } from '../holidays.js';
 import { NEIGHBORHOOD, PARK, FARM, MARKET, MARKET_STALLS, HOUSE, SNOWVILLE, WINTER_STRINGS, HOLIDAY_EXTRAS, paletteOf } from './holidayspots.js';
-import { treesOf, spiralBulbs, treeBulbR, wheelBulbs, carouselBulbs, helterBulbs, coasterBulbs } from './holidaytrees.js';
+import { treesOf, spiralBulbs, treeBulbR, wheelBulbs, carouselBulbs, helterBulbs, coasterBulbs, moonGroups, rocketBulbs, reefGroups, sealCollar, linesOf, lineBulbs } from './holidaytrees.js';
 
 // The places that dress (Snowville too since H8: a lit tree in the square, wreaths on the cabin windows, a menorah on a cabin sill).
 export const DECOR_PLACES = Object.freeze(['neighborhood', 'house', 'market', 'farm', 'park', 'snowville']);
@@ -436,6 +436,8 @@ function stringsOnly(kit, set, { rng, sparse }) { kit.wireGlow = !HOLIDAY_EXTRAS
 // lights-trees: a spiral of Winter Lights round a few background trees (TREE_LIGHTS), each bulb tagged with its lit third, and the
 // Fairground's static ride bulbs (the helter-skelter's helix, the coaster's top rail). The tree's palette alternates warm, blue-white
 // down the list in Automatic (`set.mixed`), else the chosen holiday's own colours, as the strings do.
+// the k-th bulb of a run: warm and blue-white alternate in Automatic (`set.mixed`), else the chosen holiday's colours
+const palOf = (set, colors, k) => (set.mixed ? (k % 2 ? BULBS_BLUEWHITE : BULBS_CHRISTMAS)[(k >> 1) % 4] : colors[k % colors.length]);
 function treeLights(kit, set, { sparse }) {
   const F = kit.at(0, 0, 0);
   const colors = bulbColors(set);
@@ -446,10 +448,13 @@ function treeLights(kit, set, { sparse }) {
   });
   if (kit.areaId === 'fair') {
     const list = [...helterBulbs(sparse), ...(kit.track ? coasterBulbs(kit.track, sparse) : [])];
-    list.forEach((b, k) => F.bead(0.085, b.x, b.y, b.z, (set.mixed ? (k % 2 ? BULBS_BLUEWHITE : BULBS_CHRISTMAS) : colors)[k % 4 % (set.mixed ? 4 : colors.length)], 'Th'));
+    list.forEach((b, k) => F.bead(0.085, b.x, b.y, b.z, palOf(set, colors, k), 'Th'));
   }
+  linesOf(kit.areaId).forEach((l, j) => lineBulbs(l, sparse).forEach((b, k) => F.bead(0.1, b.x, b.y, b.z, palOf(set, colors, k + j), `T${l.name}`)));
+  if (kit.areaId === 'reef') for (const g of reefGroups(sparse)) g.bulbs.forEach((b, k) => F.bead(0.12, b.x, b.y, b.z, palOf(set, colors, k), `T${g.name}`));
+  if (kit.areaId === 'moon') for (const g of moonGroups(sparse)) g.bulbs.forEach((b, k) => F.bead(g.name.startsWith('moon-dome') ? 0.1 : 0.14, b.x, b.y, b.z, palOf(set, colors, k), `T${g.name}`));
 }
-const hasLights = (areaId) => treesOf(areaId).length > 0;
+const hasLights = (areaId) => treesOf(areaId).length > 0 || linesOf(areaId).length > 0 || areaId === 'moon' || areaId === 'reef';
 function makerFor(areaId) {
   const base = PLACES[areaId] ?? (WINTER_STRINGS[areaId]?.length || HOLIDAY_EXTRAS[areaId] || hasLights(areaId) ? stringsOnly : null);
   if (!base) return base;
@@ -575,7 +580,38 @@ function dressNow(areaId, scene, areaData, set, { reducedMotion, sparse, toys = 
     meshes.push(...sillMeshes);
     items.push(...parts.sill.items.map((i) => ({ ...i, y: i.y + wall.position.y })));
   }
-  return { meshes, items, set, lit: null, ripple: null };
+  const out = { meshes, items, set, lit: null, ripple: null };
+  if (areaId === 'moon') lightRocket(out, scene, { reducedMotion, sparse, mixed, colors: bulbColors(set) });
+  if (areaId === 'reef') lightSeals(out, scene, { reducedMotion, sparse, mixed, colors: bulbColors(set) });
+  return out;
+}
+
+// The Moon's rocket: its bulbs are a mesh that is a CHILD of the rocket's own mesh ('moon:rocket', feet at y 0), so they rise, scale and vanish
+// with it. The rocket may come in a late stage (after the walk starts): the glow mesh looks for it now and then until it is there.
+function lightRocket(decor, scene, { reducedMotion, sparse, mixed, colors }) {
+  const attach = (rocket) => {
+    const kit = makeKit();
+    const F = kit.at(0, 0, 0);
+    rocketBulbs(sparse).forEach((b, k) => F.bead(0.2, b.x, b.y, b.z, palOf({ mixed }, colors, k), String(b.third)));
+    for (const m of meshesOf([], kit.glow, 'holidayRocket', { reducedMotion, sparse }, kit.tags)) {
+      m.userData.holidayRide = 'rocket';
+      rocket.add(m);
+      decor.meshes.push(m);
+      if (decor.lit !== null) for (const r of m.userData.bulbs) writeRange(m, r, r.g <= decor.lit);
+    }
+  };
+  const found = scene.getObjectByName('moon:rocket');
+  if (found) { attach(found); return; }
+  const glow = decor.meshes.find((m) => m.userData.bulbs);
+  if (!glow) return;
+  let frames = 0;
+  const prev = glow.onBeforeRender;
+  glow.onBeforeRender = function (...a) {
+    prev.apply(this, a);
+    if (++frames % 30) return;
+    const rocket = scene.getObjectByName('moon:rocket');
+    if (rocket) { glow.onBeforeRender = prev; attach(rocket); } else if (frames > 30 * 40) glow.onBeforeRender = prev;
+  };
 }
 
 // The wheel's and the carousel's bulbs ride the TURNING group (areaData.rides.*.turn), so they go round with it: a mesh of their own in
@@ -588,10 +624,46 @@ function rideMeshes(areaData, { reducedMotion, sparse, mixed, colors }) {
     if (!turn) continue;
     const kit = makeKit();
     const F = kit.at(0, 0, 0);
-    list.forEach((b, k) => F.bead(0.085, b.x, b.y, b.z, (mixed ? (k % 2 ? BULBS_BLUEWHITE : BULBS_CHRISTMAS) : colors)[k % (mixed ? 4 : colors.length)], String(b.third)));
+    list.forEach((b, k) => F.bead(0.085, b.x, b.y, b.z, palOf({ mixed }, colors, k), String(b.third)));
     for (const m of meshesOf([], kit.glow, name, { reducedMotion, sparse }, kit.tags)) { m.userData.holidayRide = key; turn.add(m); out.push(m); }
   }
   return out;
+}
+
+// The Reef's seals: a collar mesh for each swimming seal, set to the seal's own pose every frame (the life publishes them as scene.userData.reefSeals,
+// { x, y, z, yaw, size } each), so the collar swims with it, ridden or not. The meshes are made when the poses first appear (the life may start after
+// the decor); both are driven from an empty group's updateMatrixWorld, which three runs for every frame whether or not anything is in view.
+function lightSeals(decor, scene, { reducedMotion, sparse, mixed, colors }) {
+  const holder = new THREE.Group();
+  holder.name = 'holidaySeals';
+  holder.userData.holidayDecor = true;
+  /** @type {import('three').Mesh[]} */
+  const collars = [];
+  const poses = () => /** @type {{ x: number, y: number, z: number, yaw: number, size: number }[] | undefined} */ (scene.userData.reefSeals);
+  const make = (pose) => {
+    const kit = makeKit();
+    const F = kit.at(0, 0, 0);
+    sealCollar(sparse).forEach((b, k) => F.bead(b.r, b.x, b.y, b.z, palOf({ mixed }, colors, k), String(b.third)));
+    for (const m of meshesOf([], kit.glow, 'holidaySealCollar', { reducedMotion, sparse }, kit.tags)) {
+      m.userData.holidayRide = 'seal';
+      m.frustumCulled = false;
+      const sync = () => { m.position.set(pose.x, pose.y, pose.z); m.rotation.set(0, pose.yaw, 0); m.scale.setScalar(pose.size); };
+      sync();
+      const upd = m.updateMatrixWorld;
+      m.updateMatrixWorld = function (force) { sync(); upd.call(this, force); };
+      holder.add(m);
+      decor.meshes.push(m);
+      collars.push(m);
+      if (decor.lit !== null) for (const r of m.userData.bulbs) writeRange(m, r, r.g <= decor.lit);
+    }
+  };
+  const upd = holder.updateMatrixWorld;
+  holder.updateMatrixWorld = function (force) {
+    const list = poses();
+    if (list && collars.length < list.length) for (let i = collars.length; i < list.length; i++) make(list[i]);
+    upd.call(this, force);
+  };
+  scene.add(holder);
 }
 
 // ---- lit and dark bulbs ----
