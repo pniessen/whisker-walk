@@ -162,7 +162,7 @@ describe('trialRule: the one-time grandfathering after load', () => {
     }
   });
 
-  it('the migration runs in memory over a newer version\'s save too (keepMain): nothing is written over it', () => {
+  it('a newer version\'s save is left untouched (keepMain): the fresh default already carries the marker, nothing is written', () => {
     const newer = JSON.stringify({ version: 99, feats: { leap: 20 } });
     const storage = memoryStorage({ [SAVE]: newer });
     const p = createProgression(storage);
