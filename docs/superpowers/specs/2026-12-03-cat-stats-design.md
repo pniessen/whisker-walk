@@ -1,6 +1,6 @@
 # Cat stats: design
 
-Status: design, agreed with the owner in conversation on 2026-12-03; builder check done (§15); home layout A chosen. Not built. Related designs:
+Status: APPROVED by the owner 2026-12-03 (builder check done, §15; home layout A). Not built. Related designs:
 - `docs/superpowers/specs/2026-12-03-skill-trials-design.md`, which is being built
 - `docs/superpowers/specs/2026-12-03-long-leap-stories-design.md`
 - `docs/superpowers/specs/2026-12-03-long-dry-design.md`
