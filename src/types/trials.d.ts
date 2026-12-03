@@ -30,6 +30,8 @@ export interface Course {
   skill: 'long-leap';
   area: 'roofs' | 'lighthouse';
   start: TrialVec3;
+  /** The traversal moves (gap, climb, drop and crossing ids) the hoops lead through, in order, from `start` to the finale's take-off. */
+  route?: string[];
   hoops: Hoop[];
   /** The clock, in seconds (about twice a careful adult's route time). */
   seconds: number;
