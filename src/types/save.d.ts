@@ -567,6 +567,9 @@ export interface HolidayFindResult {
   count: number;
   done: boolean;
   earned: boolean;
+  /** Winter Lights only: the piece earned by this find (or null), and the piece the next three finds are for (or null). */
+  piece?: string | null;
+  next?: string | null;
 }
 export interface FairWinResult {
   first: boolean;

@@ -87,7 +87,7 @@ import { latestMilestoneUpTo, milestoneIndex, styleFor, prizeFor, prizesWonBy } 
 import { FAIR_GAME_IDS, FAIR_PRIZES, gameJournalId, fairPrizesWonBy } from './fairprizes.js';
 import { FOUND_CATALOG } from './foundwear/index.js';
 import { GIFT_CATALOG } from './foundwear/gifts.js';
-import { HOLIDAY_CATALOG, sanitizeHolidays, mergeHolidays, holidayPiecesOwned, withHolidayBit, holidayPrizeIds, sanitizeHolidayFinds, mergeHolidayFinds, holidayKey, HOLIDAY_FINDS_NEEDED } from './foundwear/holidaywear.js';
+import { HOLIDAY_CATALOG, sanitizeHolidays, mergeHolidays, holidayPiecesOwned, withHolidayBit, holidayPrizeIds, sanitizeHolidayFinds, mergeHolidayFinds, holidayKey, holidayFindStep } from './foundwear/holidaywear.js';
 import { shelfOpen, holidayYear } from './holidays.js';
 import { sanitizeEvents, eventWear, eventWearOnOpen, isEventId, eventPresent } from './giftevents.js';
 // v21 Stream 3b: private per-area marks. marks.js is the pure rules half (its only
@@ -2592,20 +2592,20 @@ export function createProgression(storage) {
       save();
       return isNew;
     },
-    // recordHolidayFind(holiday[, now]) — one find of the holiday errand kept (an ornament, a dreidel or a gelt coin; the walk counts one a
-    // walk): { count, done, earned }. The third gives the holiday's earned piece (earned: true when it is new to her); more after that
-    // change nothing. Null outside the holiday's window (a ?holiday= override counts) or for Winter Lights. No paws.
+    // recordHolidayFind(holiday[, now]) — one find of the holiday errand kept (an ornament, a dreidel, a gelt coin or a snow-star; the walk
+    // counts one a walk for each holiday): { count, done, earned } (Winter Lights adds { piece, next }, holidaywear.js holidayFindStep).
+    // The third gives the holiday's earned piece (earned: true when it is new to her); Winter Lights gives the next of its four on every
+    // third. More after that change nothing. Null outside the holiday's window (a ?holiday= override counts). No paws.
     /** @param {string} holiday @param {Date} [now] @returns {HolidayFindResult | null} */
     recordHolidayFind(holiday, now = new Date()) {
-      const year = holiday === 'winter' ? null : holidayYear(holiday, now);
+      const year = holidayYear(holiday, now);
       if (year === null) return null;
       const key = holidayKey(holiday, year);
-      const had = state.holidayFinds[key] ?? 0;
-      if (had >= HOLIDAY_FINDS_NEEDED) return { count: had, done: true, earned: false };
-      const count = had + 1;
-      state.holidayFinds = { ...state.holidayFinds, [key]: count };
-      if (count < HOLIDAY_FINDS_NEEDED) { save(); return { count, done: false, earned: false }; }
-      return { count, done: true, earned: api.earnHolidayPiece(holiday, 0, now) };
+      const { counted, bit, ...step } = holidayFindStep(holiday, state.holidayFinds[key] ?? 0, (id) => state.unlocked.accessories.includes(id));
+      if (!counted) return { ...step, earned: false };
+      state.holidayFinds = { ...state.holidayFinds, [key]: step.count };
+      if (bit === null) { save(); return { ...step, earned: false }; }
+      return { ...step, earned: api.earnHolidayPiece(holiday, bit, now) };
     },
     // recordFeat(type) — v18. Bumps the lifetime tally for one discovery
     // type by one. Its PRIMARY caller is pay() in discoveries.js, the single

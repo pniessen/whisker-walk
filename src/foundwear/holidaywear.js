@@ -102,10 +102,27 @@ export function mergeHolidays(a, b) {
   return out;
 }
 
-// ---- the errand's counter: { christmas2026: 2 } ----
-// How many of the holiday's finds she has kept in this window's year (one counts a walk), up to HOLIDAY_FINDS_NEEDED, when the earned
-// piece is hers. Christmas and Hanukkah only. A merge keeps the larger of each side's count.
+// ---- the errand's counter: { christmas2026: 2, winter2026: 7 } ----
+// How many of the holiday's finds she has kept in this window's year (one counts a walk). Christmas and Hanukkah: up to
+// HOLIDAY_FINDS_NEEDED, when the one earned piece is hers. Winter Lights (snow-stars): every HOLIDAY_FINDS_NEEDED give the next of its
+// four pieces she does not own yet, so up to four times that a year; what she earned before stays hers, so a later winter carries on
+// where she stopped. A merge keeps the larger of each side's count.
 export const HOLIDAY_FINDS_NEEDED = 3;
+const prizeBits = (holiday) => holidayPrizeIds(holiday).flatMap((id, bit) => (id ? [bit] : []));
+export const holidayFindsMax = (holiday) => HOLIDAY_FINDS_NEEDED * prizeBits(holiday).length;
+// One more find for `holiday` on top of `had` this year; `owns(id)` says whether she owns a piece. { count, counted, done, bit } (bit:
+// the piece to earn now, or null) and, for Winter Lights, { piece, next }: the id earned now and the id the next three are for.
+export function holidayFindStep(holiday, had, owns = (/** @type {string} */ _id) => false) {
+  const ids = holidayPrizeIds(holiday), bits = prizeBits(holiday);
+  const many = bits.length > 1;
+  const missing = bits.filter((bit) => !owns(/** @type {string} */ (ids[bit])));
+  const extra = (now, after) => (many ? { piece: now === null ? null : ids[now], next: after === undefined ? null : ids[after] } : {});
+  if (!bits.length || had >= holidayFindsMax(holiday) || (many && !missing.length)) return { count: had, counted: false, done: true, bit: null, ...extra(null, undefined) };
+  const count = had + 1;
+  if (count % HOLIDAY_FINDS_NEEDED) return { count, counted: true, done: false, bit: null, ...extra(null, missing[0]) };
+  const bit = many ? missing[0] : bits[0];
+  return { count, counted: true, done: !many || missing.length === 1, bit, ...extra(bit, missing[1]) };
+}
 export function sanitizeHolidayFinds(v) {
   const out = {};
   if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
@@ -114,8 +131,8 @@ export function sanitizeHolidayFinds(v) {
     if (n >= HOLIDAYS_MAX) break;
     const k = parseHolidayKey(key);
     const c = Number(v[key]);
-    if (!k || k.holiday === 'winter' || !Number.isInteger(c) || c < 1) continue;
-    out[key] = Math.min(c, HOLIDAY_FINDS_NEEDED);
+    if (!k || !Number.isInteger(c) || c < 1) continue;
+    out[key] = Math.min(c, holidayFindsMax(k.holiday));
     n += 1;
   }
   return out;

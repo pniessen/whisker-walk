@@ -75,7 +75,7 @@ describe('which finds a walk has', () => {
     expect(holidayFinds(new THREE.Scene(), { areaId: 'park', seed: 5, now: at(7, 4) })).toBe(null);
     expect(holidayFinds(new THREE.Scene(), { areaId: 'park', seed: 5, pick: 'off', now: at(12, 5) })).toBe(null);
     const f = holidayFinds(new THREE.Scene(), { areaId: 'park', seed: 5, now: at(12, 5) });
-    expect(f.finds.length).toBe(2);
+    expect(f.finds.map((x) => x.holiday).sort()).toEqual(['christmas', 'hanukkah', 'winter']); // two, and Winter Lights' snow-star
     f.dispose();
   });
 });
@@ -185,12 +185,12 @@ describe('the counter and the earned piece', () => {
     expect(p.state.holidayFinds).toEqual({ hanukkah2026: 3 });
     expect(p.state.unlocked.accessories.includes('littlegoldstar')).toBe(false);
   });
-  it('nothing outside its window, nothing for Winter Lights, nothing for an unknown holiday', () => {
+  it('nothing outside its window, nothing for an unknown holiday (Winter Lights: test/holidaysnowstars.test.js)', () => {
     setHolidayOverride(null);
     const p = fresh();
     expect(p.recordHolidayFind('christmas', new Date(2026, 6, 4))).toBe(null);
     expect(p.recordHolidayFind('hanukkah', D(20))).toBe(null);
-    expect(p.recordHolidayFind('winter', D(20))).toBe(null);
+    expect(p.recordHolidayFind('winter', new Date(2026, 6, 4))).toBe(null);
     expect(p.recordHolidayFind('easter', D(20))).toBe(null);
     expect(p.state.holidayFinds).toEqual({});
   });
@@ -274,8 +274,9 @@ describe('what a find does in a walk (handle)', () => {
 });
 
 describe('the save keys', () => {
-  it('the sanitiser keeps valid counters up to three and drops junk (and Winter Lights)', () => {
-    expect(sanitizeHolidayFinds({ christmas2026: 2, hanukkah2026: 9, winter2026: 1, easter2026: 1, christmas2026x: 1, hanukkah2027: 0, christmas2028: 1.5 })).toEqual({ christmas2026: 2, hanukkah2026: HOLIDAY_FINDS_NEEDED });
+  it('the sanitiser keeps valid counters up to three (Winter Lights: twelve) and drops junk', () => {
+    expect(sanitizeHolidayFinds({ christmas2026: 2, hanukkah2026: 9, winter2026: 1, easter2026: 1, christmas2026x: 1, hanukkah2027: 0, christmas2028: 1.5 })).toEqual({ christmas2026: 2, hanukkah2026: HOLIDAY_FINDS_NEEDED, winter2026: 1 });
+    expect(sanitizeHolidayFinds({ winter2026: 40 })).toEqual({ winter2026: 4 * HOLIDAY_FINDS_NEEDED });
     expect(sanitizeHolidayFinds(null)).toEqual({});
     expect(sanitizeHolidayFinds([1])).toEqual({});
     expect(sanitizeHolidayFinds({ ['__proto__']: 1 })).toEqual({});

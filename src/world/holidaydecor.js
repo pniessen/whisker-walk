@@ -38,6 +38,9 @@ export function decorSet(pick = 'auto', now = new Date(), opts = {}) {
   return { christmas, hanukkah, night: hanukkah ? nightOf(now, opts) : 0 };
 }
 
+// Is Winter Lights on for the errand's snow-stars (holidayfinds.js)? Its window is open and the Settings choice is not Off.
+export const winterOn = (pick = 'auto', now = new Date(), opts = {}) => pick !== 'off' && activeHolidays(now, opts).includes('winter');
+
 // Merge non-indexed parts that carry position, normal and color: plain concatenation (no BufferGeometryUtils, so this chunk
 // shares nothing with the start-up bundle but three and the leaf modules).
 function mergeGeometries(parts) {

@@ -24,6 +24,11 @@ Recommend three kinds, all kept forever once owned: (a) **shop items** for paws 
 
 ### D4. How the earned pieces come (revised)
 Recommend the errand stays as first written (a calm basket of three finds, one per walk) but the finds are now the **holiday's own small things in the area decor**: ornaments for Christmas, dreidels and gelt for Hanukkah, snow-stars for Winter Lights, so the errand and the decor are one build. Nothing earned is only for sale, nothing for sale is only earned: a child who never buys can still get one piece per holiday.
+**Built for Winter Lights (the owner's decision, 2026-12-03):** every Winter Lights walk has one snow-star more, on a spot of its own
+(it never moves the Christmas or Hanukkah finds), counted once a walk apart from them; every three kept give the next of the four
+pieces she does not own (so twelve walks for all four, in a 37-day window); a later winter carries on where she stopped. Save:
+`holidayFinds.winter<year>` (up to 12) and `holidays.winter<year>` bits, both additive. A "Winter Lights only" Settings choice is
+left for later.
 
 ### D5. After the window
 Recommend: once earned, kept forever and wearable all year (stored like a prize, rebuilt on every load). Not earned in time: the errand reopens next year, and a one-line kind note says "Back again next year". No expiry, no missed-it message in the child's face.
