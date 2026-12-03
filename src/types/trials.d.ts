@@ -85,20 +85,38 @@ export interface Attempt {
   snapshot(): AttemptStatus;
 }
 
+/** The part of the player the runner uses. */
+export interface TrialPlayer { perchY: number; halt(): void }
+/** The part of the traversal runtime the runner uses. */
+export interface TrialTraversal {
+  busy: boolean;
+  crossing?: { id: string } | null;
+  hop?: { id: string } | null;
+  progress?: number;
+  speed?: number | null;
+  jump?(ctx: { cat: unknown; player: unknown; session: unknown }): boolean;
+}
+
 /** What the walk hands the live runner's input: the page (keys), the window and the navigator (game pads), as the story card takes them. */
 export interface TrialInput { doc?: Document; win?: Window; nav?: Navigator }
 
 /** createTrialRunner's options (src/trials/index.js), built by src/game/trialhook.js startTrials. */
 export interface TrialRunnerOpts {
-  scene: unknown;
-  hud: unknown;
-  cat: unknown;
+  scene: import('three').Object3D;
+  hud?: unknown;
+  cat: import('three').Object3D;
+  /** The walk's player (player.js): a teleport sets perchY and halts. */
+  player?: TrialPlayer | null;
+  /** The walk session, handed back to the traversal's jump button. */
+  session?: unknown;
   /** The walk's traversal (traversallive.js): `busy` mid-hop or on a crossing. */
-  traversal: { busy: boolean };
+  traversal: TrialTraversal;
   areaId: string;
   /** The save's state at load (progression.state). */
   state: unknown;
-  ground: unknown;
+  ground: { y(x: number, z: number): number };
+  /** The traversal hop of a gap id in this area (areaData.traversal.hops), for the finale. */
+  hopOf?(id: string): { x0: number; z0: number; y0: number; x1: number; z1: number } | null;
   reducedMotion: boolean;
   input: TrialInput;
   /** A pass that earns the skill: walk.js writes it (progression.recordSkillUnlocks) and celebrates it. */
@@ -121,8 +139,9 @@ export interface TrialRunner {
 
 /** The walk session as src/game/trialhook.js reads and writes it (src/game/session.js has the whole list). */
 export interface TrialWalk {
-  scene: unknown; cat: unknown; ground: unknown; reducedMotion?: boolean; walkTime?: number;
-  traversal: { busy: boolean };
+  scene: import('three').Object3D; cat: import('three').Object3D; ground: { y(x: number, z: number): number }; reducedMotion?: boolean; walkTime?: number;
+  areaData?: object | null;
+  traversal: TrialTraversal;
   storyCard?: { isOpen?(): boolean } | null;
   fight?: unknown; clanFight?: { uiShowing?: string | null } | null;
   /** The place job (src/jobs/live.js): active while it runs, done once paid, over once its finish box has gone. */
@@ -138,7 +157,7 @@ export interface TrialHookCtx {
   areaId: string;
   roomSeed?: number;
   hud: unknown;
-  player?: { engaged?: boolean; hopY?: number } | null;
+  player?: (TrialPlayer & { engaged?: boolean; hopY?: number }) | null;
   overlay?: { classList?: { contains(c: string): boolean }; querySelector?(q: string): unknown } | null;
   celebration?: { pending?: number } | null;
   note: (where: string, err: unknown) => void;

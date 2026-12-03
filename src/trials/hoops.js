@@ -1,0 +1,86 @@
+// The trial's hoops and its start marker: the race's ring look (src/race.js geometry, not forked), a thick candy hoop for the
+// next one and thin faint ones for the rest. Everything it adds to the scene it removes in dispose().
+import * as THREE from 'three';
+import { litMaterial } from '../render/materials.js';
+import { candyHoopGeometry, thinHoopGeometry } from '../race.js';
+
+/** @typedef {import('../types/trials.js').Hoop} Hoop */
+/** @typedef {import('../types/trials.js').TrialVec3} TrialVec3 */
+
+const LOOK = {
+  current: { color: 0xffffff, emissive: 0x6a2a10, opacity: 1 },
+  upcoming: { color: 0xbfe3ff, emissive: 0x16303f, opacity: 0.55 },
+  passed: { color: 0xb8e0a8, emissive: 0x16301a, opacity: 0.3 },
+};
+
+/**
+ * @param {import('three').Object3D} scene
+ * @param {Hoop[]} hoops
+ * @returns {{ group: import('three').Group, setNext(i: number): void, dispose(): void }}
+ */
+export function createHoops(scene, hoops) {
+  const group = new THREE.Group();
+  const thick = /** @type {import('three').BufferGeometry} */ (candyHoopGeometry());
+  const thin = /** @type {import('three').BufferGeometry} */ (thinHoopGeometry());
+  const meshes = hoops.map((h) => {
+    const mesh = new THREE.Mesh(thin, litMaterial(0xffffff, { vertexColors: true, transparent: true, emissive: 0x000000 }));
+    mesh.position.set(h.x, h.y, h.z);
+    group.add(mesh);
+    return mesh;
+  });
+  scene.add(group);
+  function setNext(i) {
+    meshes.forEach((m, k) => {
+      const look = LOOK[k < i ? 'passed' : k === i ? 'current' : 'upcoming'];
+      m.geometry = k === i ? thick : thin;
+      const mat = /** @type {import('three').MeshStandardMaterial} */ (m.material);
+      mat.color.setHex(look.color);
+      mat.emissive.setHex(look.emissive);
+      mat.opacity = look.opacity;
+    });
+  }
+  setNext(0);
+  return {
+    group,
+    setNext,
+    dispose() {
+      scene.remove(group);
+      thick.dispose(); thin.dispose();
+      for (const m of meshes) /** @type {import('three').Material} */ (m.material).dispose();
+      group.clear();
+    },
+  };
+}
+
+/**
+ * The start marker: a glowing disc on a post. Dim when the skill is already held (the replay marker).
+ * @param {import('three').Object3D} scene
+ * @param {TrialVec3} at
+ */
+export function createMarker(scene, at) {
+  const group = new THREE.Group();
+  group.position.set(at.x, at.y, at.z);
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.06, 24), litMaterial(0xffd98a, { transparent: true, emissive: 0x6a4a10 }));
+  disc.position.y = 0.05;
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.2, 6), litMaterial(0xffd98a, { transparent: true }));
+  post.position.y = 0.65;
+  const flag = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.04), litMaterial(0xff5a5f, { transparent: true }));
+  flag.position.set(0.27, 1.05, 0);
+  group.add(disc, post, flag);
+  scene.add(group);
+  const mats = [disc, post, flag].map((m) => /** @type {import('three').MeshStandardMaterial} */ (m.material));
+  return {
+    group,
+    /** @param {boolean} held @param {number} t */
+    look(held, t) {
+      const pulse = 0.85 + 0.15 * Math.sin(t * 3);
+      for (const m of mats) m.opacity = (held ? 0.35 : 0.95) * pulse;
+      flag.rotation.y = Math.sin(t * 2) * 0.2;
+    },
+    dispose() {
+      scene.remove(group);
+      for (const m of [disc, post, flag]) { m.geometry.dispose(); /** @type {import('three').Material} */ (m.material).dispose(); }
+      group.clear();
+    },
+  };
+}

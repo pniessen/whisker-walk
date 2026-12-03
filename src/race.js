@@ -30,7 +30,7 @@ const FLAG_YELLOW = 0xffd23f;
 
 // The thick hoop, non-indexed so each triangle carries its own colour: 12
 // stripes around the hoop, by the triangle centroid's angle about the centre.
-function candyHoopGeometry() {
+export function candyHoopGeometry() {
   const geo = new THREE.TorusGeometry(RING_RADIUS, THICK_TUBE, 10, 36).toNonIndexed();
   const pos = geo.getAttribute('position');
   const colors = new Float32Array(pos.count * 3);
@@ -53,7 +53,7 @@ function candyHoopGeometry() {
   return geo;
 }
 
-function thinHoopGeometry() {
+export function thinHoopGeometry() {
   const geo = new THREE.TorusGeometry(RING_RADIUS, THIN_TUBE, 6, 32);
   const n = geo.getAttribute('position').count;
   geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
