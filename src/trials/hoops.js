@@ -61,8 +61,8 @@ export function createMarker(scene, at) {
   const postGeo = new THREE.CylinderGeometry(0.04, 0.04, 1.2, 6); postGeo.translate(0, 0.65, 0);
   const base = new THREE.Mesh(/** @type {import('three').BufferGeometry} */ (mergeGeometries([discGeo, postGeo])), litMaterial(0xffd98a, { transparent: true, emissive: 0x6a4a10 }));
   discGeo.dispose(); postGeo.dispose();
-  const flag = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.04), litMaterial(0xff5a5f, { transparent: true }));
-  flag.position.set(0.27, 1.05, 0);
+  const flagGeo = new THREE.BoxGeometry(0.5, 0.3, 0.04); flagGeo.translate(0.27, 1.05, 0); // offset in the group's own frame (the group sits on the ground)
+  const flag = new THREE.Mesh(flagGeo, litMaterial(0xff5a5f, { transparent: true }));
   group.add(base, flag);
   scene.add(group);
   const mats = [base, flag].map((m) => /** @type {import('three').MeshStandardMaterial} */ (m.material));

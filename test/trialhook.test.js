@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
 import { COURSE_AREAS, trialOfferDue, wantsTrialChunk, startTrials, loadTrials } from '../src/game/trialhook.js';
 import { quietMoment, walkQuietFacts, runnerOpts } from '../src/trials/hookup.js';
 import { COURSE_AREAS_FOR } from '../src/trials/courses.js';
+import { FLAT_GROUND } from '../src/ground.js';
 import { coop } from '../src/coopseam.js';
 import { readSource } from './helpers/readsrc.js';
 
@@ -199,6 +201,8 @@ describe('startTrials', () => {
 
   it('the real chunk loads and makes a runner that is not busy', async () => {
     const h = harness();
+    // the game hands the runner a real Scene, cat group and ground (walk.js createSession); the harness's {} stand-ins have none of them
+    h.session.scene = new THREE.Scene(); h.session.cat = new THREE.Group(); h.session.ground = FLAT_GROUND;
     delete h.ctx.load;
     startTrials(h.session, h.ctx);
     await loadTrials();
