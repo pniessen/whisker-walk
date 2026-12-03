@@ -14,7 +14,7 @@ import { phrase } from '../clanphrases.js';
 import { HOLIDAY_FIND_SPOTS } from './holidayspots.js';
 import { KIT, decorSet } from './holidaydecor.js';
 
-export { bind, NEEDS, dress, decorSet, DECOR_PLACES } from './holidaydecor.js';
+export { bind, NEEDS, dress, decorSet, DECOR_PLACES, setLit } from './holidaydecor.js';
 
 export const HOLIDAY_FIND_SALT = 0x48f1d5a7;
 export const HOLIDAY_FIND_KINDS = Object.freeze({ ornament: 'christmas', dreidel: 'hanukkah', gelt: 'hanukkah' });

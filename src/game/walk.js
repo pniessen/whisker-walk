@@ -519,7 +519,7 @@ export function createWalkLifecycle({
   // Holiday decor (src/world/holidaydecor.js, a lazy chunk): fetched only inside a window while the Settings choice is not Off,
   // and only once. A walk waits for it (a 5 kB file) for at most 4 s; if it fails (offline)
   // or hangs, the walk starts without it (a later walk finds the chunk bound, if it came by then).
-  let decorMod = /** @type {typeof import('../world/holidayfinds.js') | null} */ (null);
+  let decorMod = /** @type {typeof import('../world/holidayfinds.js') | null} */ (null), decorDressed = /** @type {ReturnType<typeof import('../world/holidayfinds.js').dress>} */ (null); // decorDressed: this walk's dressed place, for setLit
   let decorLoad = /** @type {Promise<void> | null} */ (null);
   function loadHolidayDecor() {
     if (decorMod || !/^(auto|christmas|hanukkah)$/.test(settings.get('holidayDecor')) || !activeHolidays().length) return null;
@@ -826,7 +826,7 @@ export function createWalkLifecycle({
     mergeStaticProps(scene);
     // Holiday decor: only when its chunk came (inside a window, not Off); a failure never stops the walk.
     if (decorMod) {
-      try { decorMod.dress(areaId, scene, areaData, { pick: settings.get('holidayDecor'), reducedMotion, sparse: tier.name === 'low' || tier.rung >= 4, winterLit: winterLitFor(state, areaId, settings.get('holidayDecor')), winterRipple: takeRipple(areaId) }); } catch (err) { note('area', err); }
+      try { decorDressed = decorMod.dress(areaId, scene, areaData, { pick: settings.get('holidayDecor'), reducedMotion, sparse: tier.name === 'low' || tier.rung >= 4 }); if (decorDressed) decorMod.setLit(decorDressed, winterLitFor(state, areaId, settings.get('holidayDecor')) ?? 0, { justLit: takeRipple(areaId), reducedMotion, clock: () => sessionStore.get()?.walkTime ?? 0 }); } catch (err) { note('area', err); }
     }
     // POIs are authored as "interesting spots" and several sit dead-center
     // on scenery (the park fountain, the parked car) — fine as vibes, but
@@ -2525,7 +2525,7 @@ export function createWalkLifecycle({
     // ...and the find it had found is not on the ground.
     if (resume) restoreFind(session.find, { log });
     if (resume) session.holidayFinds?.restore(log);
-    session.winterLights = startWinterLights({ areaId, progression, log, pick: settings.get('holidayDecor') }); session.winterLit = session.winterLights?.lit ?? null; session.winterJustLit = false; // Light the Lights (game/winterlights.js)
+    session.winterLights = startWinterLights({ areaId, progression, log, pick: settings.get('holidayDecor') }); session.winterLit = session.winterLights?.lit ?? null; // Light the Lights (game/winterlights.js)
     hud.show();
     hud.setArea(placeName(areaId, progression.state.edition, CATALOG) || areaData.name);
     // Kittypets: the arrival line waits for the walk to start (the Ready? card covers the toasts); main.js toasts it on the first engage.
@@ -2684,7 +2684,7 @@ export function createWalkLifecycle({
     // had a lesson, not goals. The guide's name goes in as text.
     const firstLesson = session.lesson?.kind === 'first' && !session.lesson.skipped ? session.lesson : null;
     const guideLines = firstLesson ? guideSummaryLines(firstLesson) : [];
-    session.winterLights?.finish(); session.winterJustLit = !!session.winterLights?.result?.full; // Light the Lights: this walk's sparks go to this place
+    session.winterLights?.finish(); // Light the Lights: this walk's sparks go to this place
     const winterLines = session.winterLights?.lines() ?? [];
     return { winterLines, earned, isRecord, streak, goalsDone, discoveries, friendsGreeted, walkedWith, mochiArrived, broughtHome, guideLines, firstLesson, crossLines, stampName };
   }
@@ -2737,8 +2737,8 @@ export function createWalkLifecycle({
   // main.js to toast (onWalkedOn): a new best, a streak bonus, the kitten,
   // what she brought home (bankedLines, the summary card's words).
   function arrivalLines(banked) {
-    const { best, streak, mochi, brought, winter } = bankedLines(banked);
-    return [best, streak, mochi, brought, winter, banked.stampName ? phrase('passport.stamp', banked.stampName) : null].filter(Boolean);
+    const { best, streak, mochi, brought } = bankedLines(banked); // the Winter Lights lines are on the end-of-walk card only, never a toast
+    return [best, streak, mochi, brought, banked.stampName ? phrase('passport.stamp', banked.stampName) : null].filter(Boolean);
   }
 
   // The next walk of a walk-on could not be built (a throw in startWalk at
