@@ -345,3 +345,14 @@ Steps 3 and 4 can overlap with step 2 in time: they touch different files. Step 
    - **Tests of the removed goals** are replaced by tests of the moments and errands that take their place. They are not skipped or loosened, and the commit says which tests replace which.
 5. **"Never the same job twice in a row" across kinds** needs `state.jobs.last[area]` written for every source, not just Big Jobs. **That is a save change for the owner's list,** additive, the same field.
 6. **The 8 new clan-place jobs are written now.** Jobs are separate from the Long Dry; while a chapter waits in a territory, the story-first rule hides the job there.
+
+## 14. Owner's decision (2026-12-03): every job is available every day, noticed in the world
+
+This replaces any "one job per walk" or "featured job" reading of §2.1 and §2.3:
+- **One set of unique jobs per place, all available every day,** to go with the place's story. To the player there is no difference between hand-built jobs and Big Jobs.
+- **Each job shows its trouble in the world.** She starts the one she notices by walking up to it. **One job runs at a time,** and when it's done she can start another.
+- **Every job pays the same,** counts toward the place's three, and sparks the Winter Lights.
+- **Story first still holds:** while a chapter waits in a place, its jobs stay quiet.
+- **Big Jobs change** from "the game starts one at walk start, with a glimpse" to "its trouble waits in the world; noticing it plays the glimpse and starts it". That is the main plumbing work. The 20 new jobs are written this way. The hand-built jobs and the errands of the day already work like this.
+- **The welcome card may promote one job** that's waiting (the owner's idea). **My call:** it promotes a job that trains the walked cat's **weakest** stat among the place's jobs, with ties random, and never the same job twice in a row. The line is gentle, for example "Pickles could get braver here today". The rule can flip to strengths or pure random later, and it is one function.
+- **Errands stay common and customised to each place** (§4).
