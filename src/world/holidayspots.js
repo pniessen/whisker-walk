@@ -150,19 +150,62 @@ export const WINTER_STRINGS = Object.freeze({
   ]),
   lighthouse: Object.freeze([]),
   greenhouse: Object.freeze([]),
-  moon: Object.freeze([]),
-  reef: Object.freeze([]),
-  crystal: Object.freeze([]),
-  treehouse: Object.freeze([]),
-  jungle: Object.freeze([]),
+  // the dome's wall rail (a ring 8.7 out at 1.15, the wire just above it) on the side that faces the lander; the landing lights' posts (lamps at 2.3)
+  moon: Object.freeze([
+    { points: [[-25.68, 1.5, 29.03], [-26.98, 1.5, 31.39], [-28.92, 1.5, 33.25], [-31.34, 1.5, 34.44], [-34.00, 1.5, 34.85], [-36.66, 1.5, 34.44], [-39.08, 1.5, 33.25], [-41.02, 1.5, 31.39], [-42.32, 1.5, 29.03]], sag: 0.04 },
+    { points: [[-6, 2.2, 36], [6.5, 2.2, 33]], sag: 0.3 },
+    { points: [[-6, 2.2, 36], [-6.5, 2.2, 46.5]], sag: 0.3 },
+  ]),
+  // the coral arch's lintel and the ladder beside it; the lab's front wall; the wreck's mast out to its bow and stern rails
+  reef: Object.freeze([
+    { points: [[-2.2, 3.6, 31.7], [0, 3.6, 31.7], [2.2, 3.6, 31.7]], n: 3, sag: 0.1 },
+    { points: [[2.2, 3.5, 31.6], [4.6, 2.6, 32.2]], sag: 0.15 },
+    { points: [[-0.2, 4.6, -29.5], [5, 4.6, -29.5], [10.2, 4.6, -29.5]], sag: 0.15 },
+    { points: [[29.2, 2.6, -33], [33.3, 4.2, -33.2], [37.3, 6.6, -33.5], [41, 4.2, -33.2], [44.8, 2.5, -33]], sag: 0.3 },
+  ]),
+  // the return arch's lintel; the mine cart line's two platforms, from the lamp post (0.95 over the floor) to the bumper post
+  crystal: Object.freeze([
+    { points: [[-2.2, 3.6, 25.3], [0, 3.6, 25.3], [2.2, 3.6, 25.3]], n: 3, sag: 0.1 },
+    { points: [[-32.85, 1.6, 23.3], [-34.3, 1.45, 22.9]], sag: 0.1 },
+    { points: [[-32.85, 1.55, -15.3], [-34.3, 1.5, -14.9]], sag: 0.1 },
+  ]),
+  // the rope bridge's handrail (2.8 up, the rail 0.9 over it); the Bakery, Bookshop and Crown decks' front rails
+  treehouse: Object.freeze([
+    { points: [[-4.1, 3.95, 8.5], [1.8, 3.95, 5.2], [6.5, 3.95, 1.5]], sag: 0.2 },
+    { points: [[-12.5, 2.6, 11.5], [-9, 2.6, 11.5], [-5.5, 2.6, 11.5]], sag: 0.15 },
+    { points: [[6, 4.0, 3.5], [12, 4.0, 3.5]], sag: 0.2 },
+    { points: [[-4, 6.8, -13], [0, 6.8, -13], [4, 6.8, -13]], sag: 0.15 },
+  ]),
+  // the lodge's front eave (the roof's edge 3.52 up at z 20) and west eave, and the spawn ring's stone tops
+  jungle: Object.freeze([
+    { points: [[-12.3, 3.4, 20.2], [-6, 3.4, 20.2], [0.3, 3.4, 20.2]], n: 5, sag: 0.2 },
+    { points: [[-12.45, 3.4, 20.1], [-12.45, 3.4, 14], [-12.45, 3.4, 8.2]], sag: 0.15 },
+    { points: [[-1.3, 1.95, 29.9], [-2, 1.65, 26.75], [0, 2.15, 26], [2, 1.65, 26.75], [1.3, 1.95, 29.9]], n: 3, sag: 0.1 },
+  ]),
   seaside: Object.freeze([]),
   den: Object.freeze([]),
   docks: Object.freeze([]),
   woods: Object.freeze([]),
   river: Object.freeze([]),
-  moor: Object.freeze([]),
-  pines: Object.freeze([]),
-  gorge: Object.freeze([]),
+  // the camp: the thorn behind the leader's rock, over the rock (0.8) to the top of the den (0.9); the old hawthorn's low branch down to the boulder at its foot; a ring round the High Tor's pillar
+  moor: Object.freeze([
+    { points: [[-1.2, 2.0, -46.0], [-2.87, 1.15, -44.15], [-0.65, 1.25, -41.03]], sag: 0.2 },
+    { points: [[-2.3, 2.7, 37.6], [-3.6, 1.1, 36.6]], sag: 0.1 },
+    { points: [[-17.68, 1.5, -34.52], [-18.76, 1.5, -33.62], [-20.07, 1.5, -34.10], [-20.32, 1.5, -35.48], [-19.24, 1.5, -36.38], [-17.93, 1.5, -35.90], [-17.68, 1.5, -34.52]], n: 2, sag: 0.05 },
+  ]),
+  // the camp's tree over the leader's rock to the den's top; a ring round the lightning stump and the frog stone (pillars 1.9 high); along the fallen pine
+  pines: Object.freeze([
+    { points: [[-38.9, 2.4, 37.9], [-39.64, 1.15, 39.53], [-38, 1.25, 43]], sag: 0.2 },
+    { points: [[4.32, 1.6, -28.52], [3.24, 1.6, -27.62], [1.93, 1.6, -28.10], [1.68, 1.6, -29.48], [2.76, 1.6, -30.38], [4.07, 1.6, -29.90], [4.32, 1.6, -28.52]], n: 2, sag: 0.05 },
+    { points: [[-36.68, 1.6, -15.52], [-37.76, 1.6, -14.62], [-39.07, 1.6, -15.10], [-39.32, 1.6, -16.48], [-38.24, 1.6, -17.38], [-36.93, 1.6, -16.90], [-36.68, 1.6, -15.52]], n: 2, sag: 0.05 },
+    { points: [[-14.97, 1.0, 39.7], [-13.03, 1.0, 44.3]], sag: 0.1 },
+  ]),
+  // tor to tor on the canyon floor along the west side (tops 1.1 to 1.4 high, the wire 0.35 above each top)
+  gorge: Object.freeze([
+    { points: [[-13.7, 1.75, 47.1], [-12.8, 1.75, 37.4], [-13.1, 1.75, 31.8]], sag: 0.3 },
+    { points: [[-12.9, 1.45, -4.7], [-14.2, 1.55, 0.9]], sag: 0.15 },
+    { points: [[-14, 1.35, -35.6], [-13.8, 1.35, -44.3]], sag: 0.3 },
+  ]),
   fair: Object.freeze([]),
   roofs: Object.freeze([]),
 });

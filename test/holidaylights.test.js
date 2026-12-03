@@ -145,11 +145,16 @@ describe('Winter Lights strings in every area', () => {
     for (const id of ids) expect(Array.isArray(real.WINTER_STRINGS[id]), id).toBe(true);
     for (const id of DECOR_PLACES) expect(real.WINTER_STRINGS[id].length, id).toBeGreaterThanOrEqual(1);
     for (const id of ['park', 'market', 'farm', 'house']) expect(real.WINTER_STRINGS[id].length, id).toBeGreaterThanOrEqual(2);
-    for (const id of ids.filter((i) => !DECOR_PLACES.includes(i))) expect(real.WINTER_STRINGS[id], id).toEqual([]);
+    // (the helpers fill the rest of the table, so an area outside the six decor places may now have strings or none)
   });
   it('every point of every string is inside its area\'s bounds, and a string has two or more points', () => {
     const wide = { minX: -55, maxX: 55, minZ: -55, maxZ: 55 };
     const bounds = { neighborhood: wide, park: wide, farm: FARM_BOUNDS, market: MARKET_BOUNDS, house: HOUSE_BOUNDS, snowville: SNOWVILLE_BOUNDS };
+    const sq = (h, d = h) => ({ minX: -h, maxX: h, minZ: -d, maxZ: d });
+    Object.assign(bounds, {
+      moor: sq(50), pines: sq(50), gorge: sq(50), moon: sq(54, 50), reef: sq(48, 42),
+      crystal: sq(36, 32), treehouse: sq(32), jungle: sq(44, 38),
+    });
     for (const [id, list] of Object.entries(real.WINTER_STRINGS)) {
       for (const s of /** @type {any[]} */ (list)) {
         expect(s.points.length, id).toBeGreaterThanOrEqual(2);
