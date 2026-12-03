@@ -20,7 +20,8 @@ export const NEEDS = Object.freeze(['BufferGeometry', 'BufferAttribute', 'BoxGeo
 // `classes` are those, in NEEDS order (an array: the names are not repeated in the start-up bundle)
 export function bind(classes) { THREE = /** @type {typeof import('three')} */ (Object.fromEntries(NEEDS.map((k, i) => [k, classes[i]]))); }
 import { activeHolidays, nightOf } from '../holidays.js';
-import { NEIGHBORHOOD, PARK, FARM, MARKET, MARKET_STALLS, HOUSE, SNOWVILLE, WINTER_STRINGS } from './holidayspots.js';
+import { NEIGHBORHOOD, PARK, FARM, MARKET, MARKET_STALLS, HOUSE, SNOWVILLE, WINTER_STRINGS, HOLIDAY_EXTRAS, paletteOf } from './holidayspots.js';
+import { treesOf, spiralBulbs, treeBulbR, wheelBulbs, carouselBulbs, helterBulbs, coasterBulbs, moonGroups, rocketBulbs, reefGroups, sealCollar, linesOf, lineBulbs } from './holidaytrees.js';
 
 // The places that dress (Snowville too since H8: a lit tree in the square, wreaths on the cabin windows, a menorah on a cabin sill).
 export const DECOR_PLACES = Object.freeze(['neighborhood', 'house', 'market', 'farm', 'park', 'snowville']);
@@ -82,6 +83,7 @@ const RED = 0xc23a3a, GOLD = 0xe0b040, WHITE = 0xf4efe4, SILVER = 0xb9c6d8, BLUE
 const MENORAH_BLUE = 0x4f72ac; // a deep blue-silver: reads against a pale window and the lawn alike
 const BULBS_CHRISTMAS = [0xff5a4a, 0xffc84a, 0x7be07b, 0xffe9a8];
 const BULBS_HANUKKAH = [0x6aa8ff, 0xf4f8ff, 0xb9d4ff, 0x4f86e0];
+const BULBS_BLUEWHITE = [0x6aa8ff, 0xf4f8ff, 0xc3ccd9, 0x4f86e0]; // blue, white and silver: a Winter Lights string's 'bluewhite' palette (its 'warm' one is BULBS_CHRISTMAS)
 const BULBS_WINTER = [0xffe9a8, 0xffc84a, 0xb9d4ff, 0xf4f8ff];
 const FLAME = 0xffc247;
 const DARK_BULB = 0x3b4352; // an unlit bulb: dull slate glass
@@ -247,9 +249,13 @@ function string(kit, points, n, sag, rng, colors, sparse) {
   }
   kit.items.push({ kind: 'string', x: points[0][0], y: points[0][1], z: points[0][2] });
 }
-// every string the table (holidayspots.js WINTER_STRINGS) has for a place
-function tableStrings(kit, areaId, rng, colors, sparse) {
-  for (const s of WINTER_STRINGS[areaId] ?? []) string(kit, s.points, s.n ?? null, s.sag ?? 0.12, rng, colors, sparse);
+// every string the table (holidayspots.js WINTER_STRINGS) has for a place. With `set.mixed` (Automatic: the Winter Lights mix) each string takes
+// its palette's bulbs, warm or blue-white, alternating down the list; otherwise (a holiday chosen alone) the holiday's own `colors`.
+function tableStrings(kit, areaId, rng, colors, sparse, set = /** @type {{ mixed?: boolean }} */ ({})) {
+  (WINTER_STRINGS[areaId] ?? []).forEach((s, i) => {
+    const mix = set.mixed ? (paletteOf(s, i) === 'bluewhite' ? BULBS_BLUEWHITE : BULBS_CHRISTMAS) : colors;
+    string(kit, s.points, s.n ?? null, s.sag ?? 0.12, rng, mix, sparse);
+  });
 }
 
 // ---- the places ----
@@ -265,7 +271,7 @@ function neighborhood(kit, set, { rng, sparse }) {
   const colors = bulbColors(set);
   if (set.christmas) for (const [x, z] of NEIGHBORHOOD.doors) wreath(kit, x, NEIGHBORHOOD.doorY, z + 2.14, 0, 0.27, sparse);
   // steady lights along both rakes of two front gables (the bargeboards at z 2.27): the table's first four strings
-  tableStrings(kit, 'neighborhood', rng, colors, sparse);
+  tableStrings(kit, 'neighborhood', rng, colors, sparse, set);
   if (set.christmas) {
     const w = NEIGHBORHOOD.treeWindow;
     tree(kit, w.x + w.lx, 1.36, w.z + 2.12, 0, 0.45, rng, sparse, BULBS_CHRISTMAS);
@@ -295,7 +301,7 @@ function park(kit, set, { rng, sparse }) {
   }
   kit.items.push({ kind: 'ring', x: R.x, y: R.y, z: R.z, r: R.r });
   if (set.christmas) tree(kit, PARK.tree.x, 0, PARK.tree.z, 0, PARK.tree.s, rng, sparse, BULBS_CHRISTMAS);
-  tableStrings(kit, 'park', rng, colors, sparse);
+  tableStrings(kit, 'park', rng, colors, sparse, set);
   if (set.hanukkah) {
     const m = PARK.menorah;
     const F2 = kit.at(m.x, 0, m.z, m.yaw, m.s);
@@ -305,7 +311,7 @@ function park(kit, set, { rng, sparse }) {
 }
 
 function farm(kit, set, { rng, sparse }) {
-  tableStrings(kit, 'farm', rng, bulbColors(set), sparse);
+  tableStrings(kit, 'farm', rng, bulbColors(set), sparse, set);
   if (set.christmas) {
     const b = FARM.barn;
     wreath(kit, b.x, b.y, b.z, 0, b.r, sparse);
@@ -322,7 +328,7 @@ function farm(kit, set, { rng, sparse }) {
 // The awning's height at a stall's front middle (marketplan.js awningHeight with lx 0, lz = d/2 + front): 2.35 + 2.5 * (0.12 * -0.5 - 0.05).
 const AWNING_FRONT_Y = 2.35 + 2.5 * (0.12 * -0.5 - 0.05);
 function market(kit, set, { rng, sparse }) {
-  tableStrings(kit, 'market', rng, bulbColors(set), sparse);
+  tableStrings(kit, 'market', rng, bulbColors(set), sparse, set);
   if (set.christmas) {
     for (const [, sx, sz, fx, fz, , d] of /** @type {any[][]} */ (MARKET_STALLS)) {
       const lz = d / 2 + 0.47;
@@ -378,13 +384,13 @@ function snowville(kit, set, { rng, sparse }) {
     const [wx, , wz] = world(cx, cz, yaw, w * 0.32, 0, d / 2 + 0.12);
     menorah(kit, wx, h * 0.55 - 0.34 + dy, wz, yaw, 0.55, set.night);
   }
-  tableStrings(kit, 'snowville', rng, colors, sparse); // the notice board's string
+  tableStrings(kit, 'snowville', rng, colors, sparse, set); // the notice board's string
 }
 
 // The Old House: stockings on the parlour's mantel and a small tree in its corner (one group, tagged for the level drawing so
 // they show with the parlour), and a menorah on the sill of the parlour's south window, built apart (it rides the wall).
 function house(kit, set, { rng, sparse }) {
-  tableStrings(kit, 'house', rng, bulbColors(set), sparse);
+  tableStrings(kit, 'house', rng, bulbColors(set), sparse, set);
   if (set.christmas) {
     const M = HOUSE.mantel;
     M.zs.forEach((zz, i) => stocking(kit, M.x, M.y, zz, M.yaw, i % 2 ? 0x2f7a4a : RED));
@@ -397,9 +403,63 @@ function houseSill(kit, set, base) {
 }
 
 const PLACES = { neighborhood, park, farm, market, house, snowville };
-// An area with strings in the table and no decor of its own (the other 17): just its strings, wire and bulbs in ONE glow mesh.
-function stringsOnly(kit, set, { rng, sparse }) { kit.wireGlow = true; tableStrings(kit, kit.areaId, rng, bulbColors(set), sparse); }
-const makerFor = (areaId) => PLACES[areaId] ?? (WINTER_STRINGS[areaId]?.length ? stringsOnly : null);
+
+// A small plain table (a top and four legs) where an area has no table of its own: { x, y, z, yaw, w, d, h } with y the floor under it.
+function smallTable(kit, t) {
+  const F = kit.at(t.x, t.y, t.z, t.yaw);
+  F.box(t.w, 0.05, t.d, 0, t.h - 0.025, 0, 0x9a7048);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) F.box(0.06, t.h - 0.05, 0.06, sx * (t.w / 2 - 0.07), (t.h - 0.05) / 2, sz * (t.d / 2 - 0.07), 0x5a4028);
+  kit.items.push({ kind: 'table', x: t.x, y: t.y, z: t.z });
+}
+// Two dreidels (blue, silver) and a stack of gelt on a surface: a small seasonal game left out, spread `sp` m along the surface's local x.
+function dreidelCluster(kit, d) {
+  const [bx, , bz] = world(d.x, d.z, d.yaw, d.lx, d.ly, d.lz);
+  const spot = (off, dz = 0) => world(bx, bz, d.yaw, off, d.ly, dz);
+  dreidel(kit, ...spot(-0.5 * d.sp), d.yaw + 0.4, d.s, BLUE);
+  dreidel(kit, ...spot(0.05 * d.sp, 0.04), d.yaw - 0.5, d.s, SILVER);
+  gelt(kit, ...spot(0.5 * d.sp, -0.02), 4, d.s * 1.2);
+}
+// What HOLIDAY_EXTRAS has for this place: tables always, menorahs in the Hanukkah window (the candles by the night), dreidels whenever
+// the Winter Lights toys are on (`set.toys`: the whole window, not only the eight nights).
+function extraSpots(kit, set) {
+  const X = HOLIDAY_EXTRAS[kit.areaId];
+  if (!X) return;
+  const m = set.hanukkah ? X.menorahs ?? [] : [];
+  const d = set.toys ? X.dreidels ?? [] : [];
+  if (m.length || d.length) for (const t of X.tables ?? []) smallTable(kit, t);
+  for (const q of m) { const [wx, , wz] = world(q.x, q.z, q.yaw, q.lx, q.ly, q.lz); menorah(kit, wx, q.ly, wz, q.yaw, q.s, set.night); }
+  for (const q of d) dreidelCluster(kit, q);
+}
+// An area with strings in the table and no decor of its own (the other 17): just its strings, wire and bulbs in ONE glow mesh. An area
+// that has spots in HOLIDAY_EXTRAS draws them in a solid mesh too (the wire then rides the solid), so it pays two draws.
+function stringsOnly(kit, set, { rng, sparse }) { kit.wireGlow = !HOLIDAY_EXTRAS[kit.areaId]; tableStrings(kit, kit.areaId, rng, bulbColors(set), sparse, set); }
+// lights-trees: a spiral of Winter Lights round a few background trees (TREE_LIGHTS), each bulb tagged with its lit third, and the
+// Fairground's static ride bulbs (the helter-skelter's helix, the coaster's top rail). The tree's palette alternates warm, blue-white
+// down the list in Automatic (`set.mixed`), else the chosen holiday's own colours, as the strings do.
+// the k-th bulb of a run: warm and blue-white alternate in Automatic (`set.mixed`), else the chosen holiday's colours
+const palOf = (set, colors, k) => (set.mixed ? (k % 2 ? BULBS_BLUEWHITE : BULBS_CHRISTMAS)[(k >> 1) % 4] : colors[k % colors.length]);
+function treeLights(kit, set, { sparse }) {
+  const F = kit.at(0, 0, 0);
+  const colors = bulbColors(set);
+  treesOf(kit.areaId).forEach((t, i) => {
+    const mix = set.mixed ? (paletteOf(t, i) === 'bluewhite' ? BULBS_BLUEWHITE : BULBS_CHRISTMAS) : colors;
+    const r = treeBulbR(t);
+    spiralBulbs(t, sparse).forEach((b, k) => F.bead(r, b.x, b.y, b.z, mix[k % mix.length], `T${i}`));
+  });
+  if (kit.areaId === 'fair') {
+    const list = [...helterBulbs(sparse), ...(kit.track ? coasterBulbs(kit.track, sparse) : [])];
+    list.forEach((b, k) => F.bead(0.085, b.x, b.y, b.z, palOf(set, colors, k), 'Th'));
+  }
+  linesOf(kit.areaId).forEach((l, j) => lineBulbs(l, sparse).forEach((b, k) => F.bead(0.1, b.x, b.y, b.z, palOf(set, colors, k + j), `T${l.name}`)));
+  if (kit.areaId === 'reef') for (const g of reefGroups(sparse)) g.bulbs.forEach((b, k) => F.bead(0.12, b.x, b.y, b.z, palOf(set, colors, k), `T${g.name}`));
+  if (kit.areaId === 'moon') for (const g of moonGroups(sparse)) g.bulbs.forEach((b, k) => F.bead(g.name.startsWith('moon-dome') ? 0.1 : 0.14, b.x, b.y, b.z, palOf(set, colors, k), `T${g.name}`));
+}
+const hasLights = (areaId) => treesOf(areaId).length > 0 || linesOf(areaId).length > 0 || areaId === 'moon' || areaId === 'reef';
+function makerFor(areaId) {
+  const base = PLACES[areaId] ?? (WINTER_STRINGS[areaId]?.length || HOLIDAY_EXTRAS[areaId] || hasLights(areaId) ? stringsOnly : null);
+  if (!base) return base;
+  return (kit, set, ctx) => { base(kit, set, ctx); if (HOLIDAY_EXTRAS[areaId]) extraSpots(kit, set); treeLights(kit, set, ctx); };
+}
 // whether a place has anything to draw in a window
 export const dressesIn = (areaId) => !!makerFor(areaId);
 
@@ -407,16 +467,30 @@ export const dressesIn = (areaId) => !!makerFor(areaId);
 function thirdsOf(tags) {
   const ids = Object.keys(tags).map(Number).filter((i) => tags[i] === 's').sort((a, b) => a - b);
   ids.forEach((id, k) => { tags[id] = String(1 + Math.floor((k * 3) / ids.length)); });
+  // a tree's (or the helter's) spiral, tagged 'T..' in build order: each is split low to high into the three thirds, its few spare bulbs
+  // going to the thirds that have the fewest so far, so the thirds of a place stay level (within one bulb)
+  const count = [0, 0, 0];
+  for (const t of Object.values(tags)) if (t.length === 1 && t !== 't') count[Number(t) - 1]++;
+  const groups = new Map();
+  for (const i of Object.keys(tags).map(Number).sort((a, b) => a - b)) if (tags[i][0] === 'T') groups.set(tags[i], [...(groups.get(tags[i]) ?? []), i]);
+  for (const list of groups.values()) {
+    const q = Math.floor(list.length / 3), r = list.length % 3;
+    const extra = [0, 1, 2].sort((a, b) => count[a] - count[b] || a - b).slice(0, r);
+    const sizes = [0, 1, 2].map((g) => q + (extra.includes(g) ? 1 : 0));
+    let at = 0;
+    sizes.forEach((n, g) => { for (let j = 0; j < n; j++) tags[list[at++]] = String(g + 1); count[g] += n; });
+  }
   return tags;
 }
 
 // The parts of one place, not yet meshes: { solid, glow, items } or null for a place that has no decor.
-export function partsFor(areaId, set, /** @type {{ sparse?: boolean, base?: number }} */ { sparse = false, base = 0 } = {}) {
+export function partsFor(areaId, set, /** @type {{ sparse?: boolean, base?: number, track?: readonly { x: number, y: number, z: number }[] | null }} */ { sparse = false, base = 0, track = null } = {}) {
   const make = makerFor(areaId);
   if (!make || !set) return null;
   return withLocalUuids(`holiday-decor-uuids-${areaId}`, () => {
     const kit = makeKit();
     kit.areaId = areaId;
+    kit.track = track;
     make(kit, set, { rng: hash(areaId), sparse });
     thirdsOf(kit.tags);
     const sill = areaId === 'house' ? makeKit() : null;
@@ -476,14 +550,18 @@ function bulbRanges(glow, tags) {
 export function dress(areaId, scene, areaData, { pick = 'auto', now = new Date(), reducedMotion = false, sparse = false } = /** @type {any} */ ({})) {
   const set = decorSet(pick, now);
   if (!set || !makerFor(areaId)) return null;
+  // the Winter Lights view: the string palettes mix whenever Automatic, and the dreidels sit out all through the window; a chosen
+  // Christmas hides them both (and the blue-white bulbs), a chosen Hanukkah keeps the dreidels with its own colours
+  const toys = !(pick === 'christmas' && set.christmas);
+  const mixed = toys && !(pick === 'hanukkah' && set.hanukkah);
   // every Object3D, geometry and material made here takes its uuid from a local stream, so no real Math.random draw moves
-  return withLocalUuids(`holiday-decor-dress-${areaId}`, () => dressNow(areaId, scene, areaData, set, { reducedMotion, sparse }));
+  return withLocalUuids(`holiday-decor-dress-${areaId}`, () => dressNow(areaId, scene, areaData, set, { reducedMotion, sparse, toys, mixed }));
 }
 
-function dressNow(areaId, scene, areaData, set, { reducedMotion, sparse }) {
+function dressNow(areaId, scene, areaData, set, { reducedMotion, sparse, toys = false, mixed = false }) {
   const sectionId = areaId === 'house' ? HOUSE.sill.section : null;
   const wall = sectionId ? areaData?.house?.sectionMeshes?.get?.(sectionId) ?? null : null;
-  const parts = partsFor(areaId, set, { sparse, base: wall ? wall.position.y : 0 });
+  const parts = partsFor(areaId, { ...set, toys, mixed }, { sparse, base: wall ? wall.position.y : 0, track: areaData?.rides?.coaster?.track?.points ?? null });
   if (!parts) return null;
   const meshes = meshesOf(parts.solid, parts.glow, 'holiday', { reducedMotion, sparse }, parts.tags);
   for (const m of meshes) {
@@ -495,13 +573,97 @@ function dressNow(areaId, scene, areaData, set, { reducedMotion, sparse }) {
     scene.add(m);
   }
   const items = [...parts.items];
+  if (areaId === 'fair') meshes.push(...rideMeshes(areaData, { reducedMotion, sparse, mixed, colors: bulbColors(set) }));
   if (parts.sill && wall) {
     const sillMeshes = meshesOf(parts.sill.solid, parts.sill.glow, 'holidaySill', { reducedMotion, sparse });
     for (const m of sillMeshes) wall.add(m); // a child of the wall section, so it sinks and hides with its wall
     meshes.push(...sillMeshes);
     items.push(...parts.sill.items.map((i) => ({ ...i, y: i.y + wall.position.y })));
   }
-  return { meshes, items, set, lit: null, ripple: null };
+  const out = { meshes, items, set, lit: null, ripple: null };
+  if (areaId === 'moon') lightRocket(out, scene, { reducedMotion, sparse, mixed, colors: bulbColors(set) });
+  if (areaId === 'reef') lightSeals(out, scene, { reducedMotion, sparse, mixed, colors: bulbColors(set) });
+  return out;
+}
+
+// The Moon's rocket: its bulbs are a mesh that is a CHILD of the rocket's own mesh ('moon:rocket', feet at y 0), so they rise, scale and vanish
+// with it. The rocket may come in a late stage (after the walk starts): the glow mesh looks for it now and then until it is there.
+function lightRocket(decor, scene, { reducedMotion, sparse, mixed, colors }) {
+  const attach = (rocket) => {
+    const kit = makeKit();
+    const F = kit.at(0, 0, 0);
+    rocketBulbs(sparse).forEach((b, k) => F.bead(0.2, b.x, b.y, b.z, palOf({ mixed }, colors, k), String(b.third)));
+    for (const m of meshesOf([], kit.glow, 'holidayRocket', { reducedMotion, sparse }, kit.tags)) {
+      m.userData.holidayRide = 'rocket';
+      rocket.add(m);
+      decor.meshes.push(m);
+      if (decor.lit !== null) for (const r of m.userData.bulbs) writeRange(m, r, r.g <= decor.lit);
+    }
+  };
+  const found = scene.getObjectByName('moon:rocket');
+  if (found) { attach(found); return; }
+  const glow = decor.meshes.find((m) => m.userData.bulbs);
+  if (!glow) return;
+  let frames = 0;
+  const prev = glow.onBeforeRender;
+  glow.onBeforeRender = function (...a) {
+    prev.apply(this, a);
+    if (++frames % 30) return;
+    const rocket = scene.getObjectByName('moon:rocket');
+    if (rocket) { glow.onBeforeRender = prev; attach(rocket); } else if (frames > 30 * 40) glow.onBeforeRender = prev;
+  };
+}
+
+// The wheel's and the carousel's bulbs ride the TURNING group (areaData.rides.*.turn), so they go round with it: a mesh of their own in
+// that group, tagged in thirds like every glow mesh here (setLit finds it through its `bulbs`). Their own dusk glow is not touched.
+function rideMeshes(areaData, { reducedMotion, sparse, mixed, colors }) {
+  const out = [];
+  const R = areaData?.rides;
+  for (const [key, name, list] of /** @type {const} */ ([['wheel', 'holidayWheel', wheelBulbs(sparse)], ['merryGoRound', 'holidayCarousel', carouselBulbs(sparse)]])) {
+    const turn = R?.[key]?.turn;
+    if (!turn) continue;
+    const kit = makeKit();
+    const F = kit.at(0, 0, 0);
+    list.forEach((b, k) => F.bead(0.085, b.x, b.y, b.z, palOf({ mixed }, colors, k), String(b.third)));
+    for (const m of meshesOf([], kit.glow, name, { reducedMotion, sparse }, kit.tags)) { m.userData.holidayRide = key; turn.add(m); out.push(m); }
+  }
+  return out;
+}
+
+// The Reef's seals: a collar mesh for each swimming seal, set to the seal's own pose every frame (the life publishes them as scene.userData.reefSeals,
+// { x, y, z, yaw, size } each), so the collar swims with it, ridden or not. The meshes are made when the poses first appear (the life may start after
+// the decor); both are driven from an empty group's updateMatrixWorld, which three runs for every frame whether or not anything is in view.
+function lightSeals(decor, scene, { reducedMotion, sparse, mixed, colors }) {
+  const holder = new THREE.Group();
+  holder.name = 'holidaySeals';
+  holder.userData.holidayDecor = true;
+  /** @type {import('three').Mesh[]} */
+  const collars = [];
+  const poses = () => /** @type {{ x: number, y: number, z: number, yaw: number, size: number }[] | undefined} */ (scene.userData.reefSeals);
+  const make = (pose) => {
+    const kit = makeKit();
+    const F = kit.at(0, 0, 0);
+    sealCollar(sparse).forEach((b, k) => F.bead(b.r, b.x, b.y, b.z, palOf({ mixed }, colors, k), String(b.third)));
+    for (const m of meshesOf([], kit.glow, 'holidaySealCollar', { reducedMotion, sparse }, kit.tags)) {
+      m.userData.holidayRide = 'seal';
+      m.frustumCulled = false;
+      const sync = () => { m.position.set(pose.x, pose.y, pose.z); m.rotation.set(0, pose.yaw, 0); m.scale.setScalar(pose.size); };
+      sync();
+      const upd = m.updateMatrixWorld;
+      m.updateMatrixWorld = function (force) { sync(); upd.call(this, force); };
+      holder.add(m);
+      decor.meshes.push(m);
+      collars.push(m);
+      if (decor.lit !== null) for (const r of m.userData.bulbs) writeRange(m, r, r.g <= decor.lit);
+    }
+  };
+  const upd = holder.updateMatrixWorld;
+  holder.updateMatrixWorld = function (force) {
+    const list = poses();
+    if (list && collars.length < list.length) for (let i = collars.length; i < list.length; i++) make(list[i]);
+    upd.call(this, force);
+  };
+  scene.add(holder);
 }
 
 // ---- lit and dark bulbs ----
