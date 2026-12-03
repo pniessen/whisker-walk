@@ -175,7 +175,8 @@ Call the same code path that `recordSkillUnlocks` uses (it is a method on the re
 - Test: `test/trials.courses.test.js`
 
 **Interfaces:**
-- Produces: `Course = { id, skill: 'long-leap', area: 'roofs' | 'lighthouse', start: {x,y,z}, hoops: Hoop[], seconds: number, hazards: HazardSpec[], key: { gaps: string[], spot: {x,y,z} } }`.
+- Produces: `Course = { id, skill: 'long-leap', area: 'roofs' | 'lighthouse', start: {x,y,z}, hoops: Hoop[], seconds: number, hazards: HazardSpec[], finale: { gap: string }, key: { gaps: string[], spot: {x,y,z} } }`.
+  - **Amendment (owner, 2026-12-03): the trial is the story's way through.** The last hoop sits at the take-off of the course's long gap. `finale.gap` is that gap: `'long-gull-out'` at the Lighthouse, and `'long-lantern'` on the Rooftops. On a pass, the runner (Task 6) grants the skill and then makes the cat take that Long Leap at once, as the climax. The story that frames each course comes in a redesigned Task 8 (Pebble on Gull Rock at the Lighthouse; the magpie's stash on the Rooftops), designed separately. **Hold Task 8 until that design lands.**
   - `HazardSpec = { kind: 'washing' | 'sleeper' | 'flock' | 'wave' | 'wind' | 'gulls', id, at: {x,y,z}, radius: number, rhythm: { period, tell, active, offset }, gap?: string, crossing?: string }`.
 
 Course content (from the spec):
@@ -247,7 +248,7 @@ Behaviour (from spec §3.3–3.5, §6.3):
   - Not now → no offer on the next frames, but re-offered when the cat enters the marker radius;
   - Yes → hoops and ring exist, and `busy` is true;
   - fail by ground → card shown, and Again resets the position to `start`;
-  - pass → `onPass` called once with `'long-leap'`;
+  - pass → `onPass` called once with `'long-leap'`, then the finale hop on `finale.gap` starts;
   - a replay pass → `onPass` not called;
   - `dispose()` mid-attempt removes every object the runner added to `scene` and `hud` (count before and after);
   - input: the confirm button selects Yes and Again, the back button selects Not now and Stop (the pad A/B mapping in the existing `input` stand-in).
