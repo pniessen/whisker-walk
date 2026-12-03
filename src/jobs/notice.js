@@ -1,0 +1,175 @@
+// NOTICING A JOB'S TROUBLE (job sets, Task B1; spec sections 13 and 14). A lazy file (the jobs chunk).
+// Every job in a place's set waits in the world as a small trouble: a sound, a twinkle and a little creature, never a word. When she walks up to one
+// (NOTICE_R metres, in sight) its opening glimpse plays and the job starts. ONE JOB AT A TIME: while one runs, another trouble is just scenery; finishing frees her.
+// createJobSet() is what session.job is on a walk with a set: it looks like one job to the rest of the game (the pause card, the walk save, the key sniff,
+// the room credits) and runs the real job (src/jobs/live.js) inside it from the moment one is noticed.
+import { createSparkle } from './sparkle.js';
+import { createCueSounds } from './cuesound.js';
+import { createCritterActor } from './actors.js';
+
+export const NOTICE_R = 6; // metres at which a trouble is noticed
+const CUE_EVERY = 6; // seconds between the trouble's calls
+const CUE_VOLUME = 0.7;
+const dist2d = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+// Where a recipe's trouble waits, and the voice it calls with: its first step's handoff (what the child first sees or hears), else where that step is.
+export const troubleAnchor = (/** @type {any} */ recipe) => { const s = recipe?.steps?.[0]; const at = s?.handoff?.at ?? s?.where; return at && Number.isFinite(at.x) && Number.isFinite(at.z) ? { x: at.x, z: at.z } : null; };
+export const troubleVoice = (/** @type {any} */ recipe) => { const s = recipe?.steps?.[0]; return s?.handoff?.sound ?? s?.beacon?.sound ?? 'mew'; };
+const CRITTER_FOR = { oldsalty: 'seagull', flag: 'seagull', duckling: 'duck', egg: 'duck', chick: 'bird', parrot: 'bird', sela: 'mouse' }; // (the little creature by the trouble: a bird for most)
+
+/**
+ * The cue of one trouble. `job` is its row ({ id, ... }), `anchor` where it waits. deps (each optional; a missing part is just left out):
+ *   sparkle (jobs/sparkle.js), cues (jobs/cuesound.js), voice, makeActor(anchor) -> { update(dt), dispose() }, los(cat, anchor) -> boolean (line of sight; default: yes).
+ * update(dt, cat) -> 'noticed' when she is within NOTICE_R in sight, else 'idle'. No text, ever.
+ */
+export function createTroubleCue(/** @type {{ id: string }} */ job, /** @type {{ x: number, z: number }} */ anchor, /** @type {any} */ deps = {}) {
+  let gone = false;
+  const id = `trouble-${job.id}`;
+  deps.sparkle?.show?.(id, anchor);
+  const call = deps.cues?.play?.(deps.voice ?? 'mew', anchor, { loop: true, every: CUE_EVERY, volume: CUE_VOLUME }) ?? null;
+  const actor = deps.makeActor?.(anchor) ?? null;
+  return {
+    id: job.id,
+    anchor,
+    update(/** @type {number} */ dt, /** @type {{ x: number, z: number }} */ cat) {
+      if (gone) return 'idle';
+      actor?.update?.(dt);
+      if (!cat || dist2d(cat, anchor) > NOTICE_R) return 'idle';
+      return deps.los && deps.los(cat, anchor) === false ? 'idle' : 'noticed';
+    },
+    dispose() {
+      if (gone) return;
+      gone = true;
+      try { call?.stop?.(); } catch { /* the call is only a sound */ }
+      try { deps.sparkle?.hide?.(id); } catch { /* the sparkle is only a sparkle */ }
+      try { actor?.dispose?.(); } catch { /* the actor is only a creature */ }
+    },
+  };
+}
+
+// ---- one at a time ---------------------------------------------------------------------------------------------------------
+/** Is a job running (a Big Job inside the set, or a job's own code that claimed the gate)? */
+export const jobBusy = (/** @type {any} */ session) => !!(session?.job?.active || session?.job?.busyOwn);
+/**
+ * Starts the job she noticed unless one is running. deps.start(row) -> the live job or null; deps.adopt(job) takes it. -> true when a job started.
+ * A job that runs from its own code (the farm, market, lighthouse, greenhouse jobs, an errand of the day) asks the same gate: claimOwn / releaseOwn.
+ */
+export function startNoticed(/** @type {any} */ session, /** @type {{ id: string }} */ row, /** @type {{ start?: (row: object) => any, adopt?: (job: any) => void }} */ deps = {}) {
+  if (jobBusy(session) || typeof deps.start !== 'function') return false;
+  const job = deps.start(row);
+  if (!job) return false;
+  deps.adopt?.(job);
+  return true;
+}
+export const claimOwn = (/** @type {any} */ session, /** @type {string} */ id) => (session?.job?.claim ? session.job.claim(id) : true);
+export const releaseOwn = (/** @type {any} */ session, /** @type {string} */ id) => { session?.job?.release?.(id); };
+
+// ---- the set on a walk ------------------------------------------------------------------------------------------------------
+const CRITTER_VOICES = ['mew', 'rattle', 'gull', 'bubble', 'squeak', 'call', 'chime', 'thump', 'snore'];
+/**
+ * What session.job is on a walk that has a job set. ctx: { session, scene, audio, reducedMotion, ground, note, los? }.
+ * recipes: the recipes she may notice (already filtered). startRecipe(recipe, saved) -> a live job (jobs/live.js) or null.
+ * resume: the saved walk's job ({ id, done?, ... }) or null: a saved job in progress picks up at once (no glimpse), a finished one stays quiet.
+ * makeCue(recipe, anchor) is for tests; the default builds the real cue.
+ */
+export function createJobSet(/** @type {any} */ ctx, /** @type {readonly any[]} */ recipes, /** @type {(recipe: any, saved?: any) => any} */ startRecipe, /** @type {any} */ resume = null, /** @type {any} */ makeCue = null) {
+  const session = ctx.session;
+  /** @type {any} */ let cur = null;
+  /** @type {string | null} */ let lastDone = null;
+  const quiet = new Set(/** @type {string[]} */ ([])); // done or broken this walk: their trouble stays quiet
+  const own = new Set(/** @type {string[]} */ ([]));
+  /** @type {{ id: string, cue: any, recipe: any }[]} */ let troubles = [];
+  /** @type {any} */ let sparkle = null, cues = null;
+  let disposed = false;
+  /** @type {any} */ let dir = null; // a Vector3 borrowed from the camera on first use (the cue sounds want its heading)
+
+  const shared = () => {
+    sparkle ??= createSparkle(ctx.scene, { reduced: !!ctx.reducedMotion });
+    cues ??= createCueSounds(ctx.audio);
+  };
+  const defaultCue = (/** @type {any} */ recipe, /** @type {{ x: number, z: number }} */ anchor) => {
+    shared();
+    const type = CRITTER_FOR[/** @type {keyof typeof CRITTER_FOR} */ (recipe.icon)] ?? 'mouse';
+    const voice = troubleVoice(recipe);
+    return createTroubleCue(recipe, anchor, {
+      sparkle, cues, voice: CRITTER_VOICES.includes(voice) ? voice : 'mew', los: ctx.los,
+      makeActor: (/** @type {{ x: number, z: number }} */ at) => { try { return createCritterActor({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, groundY: (/** @type {number} */ x, /** @type {number} */ z) => (ctx.ground?.y ? ctx.ground.y(x, z) : 0) }, { type, at }); } catch (err) { ctx.note?.('job', err); return null; } },
+    });
+  };
+  function layTroubles() {
+    for (const r of recipes) {
+      if (quiet.has(r.id)) continue;
+      const anchor = troubleAnchor(r);
+      if (!anchor) continue;
+      try { troubles.push({ id: r.id, recipe: r, cue: (makeCue ?? defaultCue)(r, anchor) }); } catch (err) { ctx.note?.('job', err); }
+    }
+  }
+  function clearTroubles() {
+    for (const t of troubles) { try { t.cue.dispose(); } catch (err) { ctx.note?.('job', err); } }
+    troubles = [];
+    try { sparkle?.dispose?.(); } catch { /* ignore */ }
+    try { cues?.dispose?.(); } catch { /* ignore */ }
+    sparkle = null; cues = null;
+  }
+  function begin(/** @type {any} */ recipe, /** @type {any} */ saved = null) {
+    return startNoticed(session, { id: recipe.id }, {
+      start: () => { try { return startRecipe(recipe, saved); } catch (err) { ctx.note?.('job', err); return null; } },
+      adopt: (job) => { cur = job; clearTroubles(); },
+    });
+  }
+  function retire() {
+    const job = cur;
+    cur = null;
+    if (job?.over) { lastDone = job.recipe.id; quiet.add(job.recipe.id); } else if (job?.recipe) quiet.add(job.recipe.id); // a job that crashed is not started again at once
+    try { job?.dispose(); } catch (err) { ctx.note?.('job', err); }
+    if (!disposed) layTroubles();
+  }
+
+  if (resume && typeof resume.id === 'string') {
+    const r = recipes.find((x) => x.id === resume.id);
+    if (resume.done === true) { lastDone = resume.id; quiet.add(resume.id); }
+    else if (r) begin(r, resume);
+  }
+  if (!cur) layTroubles();
+
+  const api = {
+    get active() { return !!cur?.active; },
+    get done() { return cur ? !!cur.done : lastDone !== null; },
+    get over() { return cur ? !!cur.over : true; },
+    get rung() { return cur?.rung ?? 0; },
+    get recipe() { return cur?.recipe ?? null; },
+    get run() { return cur?.run ?? null; },
+    get premiseText() { return cur?.premiseText ?? null; },
+    get extrasLabel() { return cur?.extrasLabel ?? ''; },
+    get busyOwn() { return own.size > 0; },
+    get troubles() { return troubles.map((t) => t.id); },
+    claim(/** @type {string} */ id) { if (cur?.active || own.size > 0) return false; own.add(id); return true; },
+    release(/** @type {string} */ id) { own.delete(id); },
+    ask() { cur?.ask(); },
+    afterCamera(/** @type {number} */ dt) { cur?.afterCamera(dt); },
+    credit(/** @type {any} */ ev) { cur?.credit?.(ev); },
+    snapshot() { return cur ? cur.snapshot() : lastDone ? { id: lastDone, done: true } : null; },
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {any} */ catPos, /** @type {any} */ camera, /** @type {any} */ s) {
+      if (disposed) return;
+      if (cur) {
+        cur.update(dt, t, catPos, camera, s);
+        if (cur.over || (!cur.active && !cur.done)) retire();
+        return;
+      }
+      if (!catPos) return;
+      if (cues) cues.update(catPos, camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-dir.x, -dir.z)) : 0);
+      sparkle?.update?.(dt);
+      for (const tr of troubles.slice()) {
+        if (tr.cue.update(dt, catPos) === 'noticed' && begin(tr.recipe)) return;
+      }
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      clearTroubles();
+      try { cur?.dispose(); } catch (err) { ctx.note?.('job', err); }
+      cur = null;
+    },
+  };
+  return api;
+}

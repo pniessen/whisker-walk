@@ -163,6 +163,31 @@ export const CLAN_LINES = Object.freeze({
   moon: { done: ['Earth answered your postcard, and Silverpelt shines beside it! The story is done.', 'Pip has an errand for you each walk.'] },
 });
 
+// The welcome card of the ten places that have no story and no card of their own (job sets, 2026-12-03): a title and one plain line. It only shows on a walk
+// with jobs (the card's `jobCard` option). The job line below names the one job she could try. No clan or series word.
+export const JOB_CARD_TEXT = Object.freeze({
+  neighborhood: { title: 'The Neighbourhood', lines: ['Quiet streets and gardens, with small troubles to notice.'] },
+  park: { title: 'The Park', lines: ['A green park with a pond, benches and little troubles to notice.'] },
+  seaside: { title: 'The Seaside', lines: ['Sand, rocks and waves, with small troubles to notice.'] },
+  docks: { title: 'The Docks', lines: ['Boats, crates and fish, with troubles to notice.'] },
+  woods: { title: 'The Woods', lines: ['Tall trees and quiet paths, with troubles to notice.'] },
+  river: { title: 'The River', lines: ['Reeds, stones and flowing water, with troubles to notice.'] },
+  moor: { title: 'The Moor', lines: ['Open heath and big sky, with troubles to notice.'] },
+  pines: { title: 'The Pines', lines: ['Dark pines and a lake, with troubles to notice.'] },
+  gorge: { title: 'The Gorge', lines: ['High ledges and deep caves, with troubles to notice.'] },
+  roofs: { title: 'The Rooftops', lines: ['Chimneys and rooftops high above the town, with troubles to notice.'] },
+});
+
+// The job line: one per stat the promoted job trains. {name} is her cat's name, {job} the job's short name (jobwords.js job.name.*).
+export const JOB_LINES = Object.freeze({
+  speed: '{name} could get quicker here today: {job}.',
+  agility: '{name} could get nimbler here today: {job}.',
+  stealth: '{name} could get sneakier here today: {job}.',
+  senses: '{name} could sharpen her senses here today: {job}.',
+  courage: '{name} could get braver here today: {job}.',
+  heart: '{name} could be kind here today: {job}.',
+});
+
 export const BUTTONS = Object.freeze({ ok: 'OK', openLabel: 'Story so far', footerKeys: 'Press E or Esc to close', footerPad: 'Press a button to close' });
 
 // The lines of one chapter in the set in use. Read WHEN SHOWN (never kept), so a change of words shows at once.

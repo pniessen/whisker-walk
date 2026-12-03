@@ -9,6 +9,7 @@ import { buildCat } from '../cat/model.js';
 import { buildCritter } from '../critters.js';
 import { litMaterial } from '../render/materials.js';
 import { phrase, addPhrases } from '../clanphrases.js';
+import { activeCat } from '../customcats.js';
 import { lessonFor } from './guidewalk.js';
 import { campLayout } from '../world/camplayout.js';
 import { goalRows } from '../goals.js';
@@ -36,12 +37,16 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
     // Which job this walk gets (a recipe or null), decided before the area's life (the Reef's errand stays quiet on a job walk). The lesson is the real one here.
     pick({ areaId, isDen, lesson, roomSeed, roster, state, resume }) {
       return mod && jobsApply({ areaId, isDen, lesson, roomCaps: roomSeed !== undefined && jobsAgreed(roster, pid, growOn(), areaId), storyDone: storyDone(areaId, state), roomSeed })
-        ? mod.planJob(areaId, { roomSeed, visits: state.walks[areaId] ?? 0, last: state.jobs?.last?.[areaId], resumeId: resume?.job?.id, can: (n) => (n === 'grow' ? growOn() : true) }) : null;
+        ? mod.planJobs(areaId, { roomSeed, visits: state.walks[areaId] ?? 0, last: state.jobs?.last?.[areaId], resumeId: resume?.job?.id, can: (n) => (n === 'grow' ? growOn() : true) }) : null; // the recipes she may notice (a set), or one for ?jobdev=
     },
     // The walk's job (src/jobs/live.js): one per walk. A saved job the pick would not deal now (recipes changed, another day) is ignored: a fresh job.
     // Without one the Reef's errand of the day is back, as on any walk with no job.
-    start(recipe, ctx, resume, areaLife) {
-      const job = recipe ? /** @type {NonNullable<typeof mod>} */ (mod).startJob({ ...ctx, recipe, saved: resume?.job && resume.job.id === recipe.id ? resume.job : null }) : null;
+    start(pick, ctx, resume, areaLife) {
+      // job sets: a list is a set to notice (src/jobs/notice.js: the trouble waits in the world, noticing it plays the glimpse and starts it); one recipe (?jobdev=) starts at once
+      const set = Array.isArray(pick);
+      const recipe = set ? pick[0] : pick;
+      const run = (/** @type {any} */ r, /** @type {any} */ saved) => /** @type {NonNullable<typeof mod>} */ (mod).startJob({ ...ctx, recipe: r, saved: saved ?? (resume?.job && resume.job.id === r.id ? resume.job : null) });
+      const job = set ? /** @type {NonNullable<typeof mod>} */ (mod).createJobSet(ctx, pick, run, resume?.job ?? null) : recipe ? run(recipe, null) : null;
       if (recipe && (!job || (job.done && !job.active))) areaLife.restoreErrand?.(); // no job, or one already finished before the walk was put down (a bare stand-in): the errand is back
       else if (job) {
         // A job disposed without being done (a crash noted in live.js, roomCheck, a walk left early) gives the errand back once: the farm's barn cat, the market's keeper, the missions.
@@ -50,6 +55,13 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
         job.dispose = () => { const was = job.done; end(); if (!was && !given) { given = true; areaLife.restoreErrand?.({ midWalk: true }); } };
       }
       return job;
+    },
+    // The welcome card's one job line (or null): the job she could try here, by her cat's name, from the set (jobs/jobset.js cardLine). Null while a chapter waits.
+    cardJob(areaId, state, roomSeed) {
+      if (!mod || !jobsOn()) return null;
+      const a = activeCat(state);
+      const line = mod.cardLine(areaId, state, { name: a.name || 'Your cat', seed: roomSeed ?? state.walks[areaId] ?? 0, catStats: null, last: state.jobs?.last?.[areaId] });
+      return line.kind === 'job' ? { stat: line.key, job: line.params.job, name: line.params.name } : null;
     },
     // A room member without the capability (an older build joining mid-walk) ends the job: it never shows for one child only.
     roomCheck(session, areaId, roster) { if (session.job && !jobsAgreed(roster, session.playerId, growOn(), areaId)) { session.job.dispose(); session.job = null; } },
