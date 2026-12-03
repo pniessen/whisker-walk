@@ -81,6 +81,7 @@ export const GOAT_SPOT = 10;
 const STRAY_PROMPT_RANGE = 2.5;
 import { createStrayCare, lessonOpen } from './straycare.js';
 import { createInteractSenses } from './interactsenses.js';
+import { createInteractMarks } from './interactmarks.js';
 export { CLAN_PAY_CAP } from './straycare.js';
 // How close you stand to pet a tamed cat at home in the den.
 const DEN_CAT_PET_RANGE = 2.2;
@@ -426,8 +427,9 @@ export function createInteractions({
     hud.setPrompt(text, getIsTouch());
   }
 
-  const { updateSenses, openScenicNear, claimFoundGift, maybeScuffle, markableToScratch, borderDecalToScent, leaveMark, restInReach } =
+  const { updateSenses, openScenicNear, claimFoundGift, maybeScuffle, restInReach } =
     createInteractSenses({ progression, hud, audio, log, player, getSession });
+  const { markableToScratch, borderDecalToScent, leaveMark } = createInteractMarks({ progression, hud });
 
   function updateInteractions(s) {
     const catP = s.cat.position;
