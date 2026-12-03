@@ -1,6 +1,6 @@
 # Light the Lights: a seasonal reward (design)
 
-Status: design, 2026-12-03, from the owner's idea: "finish X, and the xmas lights on the trees in game light up". It is time-boxed: it should be **live by 12–15 December**, and the Winter Lights window ends **6 January**. Not built.
+Status: APPROVED by the owner 2026-12-03, including its save change (§6/§10: the per-area `winter` map in `holidayFinds`), so the build may merge on green. Design, 2026-12-03, from the owner's idea: "finish X, and the xmas lights on the trees in game light up". It is time-boxed: it should be **live by 12–15 December**, and the Winter Lights window ends **6 January**. Not built.
 
 ## 1. Why
 
