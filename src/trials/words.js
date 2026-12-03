@@ -1,0 +1,21 @@
+// The skill trial's words (the runner's pop-ups and cards). Registered when the lazy trial chunk loads, so start-up carries
+// none of them. They read the same in both word sets; a set's own PHRASES would still override any of them.
+import { addPhrases } from '../clanphrases.js';
+
+export const TRIAL_LINES = Object.freeze({
+  'trial.offer': '🏹 Level up Long Leap now?',
+  'trial.replay': '🏹 Try the Long Leap trial again?',
+  'trial.yes': 'Yes!',
+  'trial.notnow': 'Not now',
+  'trial.fail': 'Whoops! Try again?',
+  'trial.fail.ground': 'You came down to the ground.',
+  'trial.fail.time': 'The clock ran out.',
+  'trial.fail.hazard': 'Watch for the warning next time!',
+  'trial.again': 'Again',
+  'trial.stop': 'Stop',
+  'trial.hoop': (n, total) => `Hoop ${n} of ${total}`,
+  'trial.cheer': 'Nice leaping! 🎉',
+  'trial.footer.keys': 'E or Enter: first button    Esc: second button',
+  'trial.footer.pad': 'A: first button    B: second button',
+});
+addPhrases(TRIAL_LINES);

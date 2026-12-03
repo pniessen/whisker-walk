@@ -32,9 +32,10 @@ const DECOR_THREE = [BufferGeometry, BufferAttribute, BoxGeometry, ConeGeometry,
 import { moonShortcut } from '../moonflag.js';
 import { reefShortcut } from '../reefflag.js';
 import { pauseSoundOf } from './pausebits.js';
-import { pauseCardFor, hasStoryCard, TOUCH_HINT_WALKS, TOUCH_START_HINT, takeStartLines, chatHintLine, bankedLines, guideSummaryLines } from './walkcards.js';
+import { pauseCardFor, startStoryCard, hasStoryCard, TOUCH_HINT_WALKS, TOUCH_START_HINT, takeStartLines, chatHintLine, bankedLines, guideSummaryLines } from './walkcards.js';
 import { createWalkJobs } from './walkjobs.js';
 import { crystalShortcut, crystalDeepOn } from '../crystalflag.js';
+import { startTrials } from './trialhook.js';
 import { snowvilleShortcut } from '../snowvilleflag.js';
 import { jungleShortcut } from '../jungleflag.js';
 import { placePace, placeFloat } from '../placephysics.js';
@@ -297,8 +298,9 @@ export function createWalkLifecycle({
   // hypothetical one the comment used to describe. completeWalk runs BEFORE
   // celebrateNewSkills in endWalk, which is what makes the fifth seaside walk
   // celebrate on the walk that earns it rather than the one after.
-  function celebrateNewSkills() {
-    const added = progression.recordSkillUnlocks(unlockedSkills(progression.state));
+  // `ids` defaults to every skill the save now earns; a passed skill trial hands its own (game/trialhook.js onPass).
+  function celebrateNewSkills(ids = unlockedSkills(progression.state)) {
+    const added = progression.recordSkillUnlocks(ids);
     if (!added.length) return added;
     const session = sessionStore.get();
     // The burst is scene FX and needs a live walk; the card and the fanfare
@@ -1623,7 +1625,7 @@ export function createWalkLifecycle({
     // per walk and disposed in endWalk, so a held stick never outlives it.
     // The abilities are read live off the save at each use, like the climb
     // budget. `session.fx` is read when an event fires, after `session` exists.
-    const tallyTraversal = traversalTally(progression, celebrateNewSkills);
+    const tallyTraversal = traversalTally(progression, () => { celebrateNewSkills(); session.trialWake?.(); }); // a leap that fills a trial skill's bar loads its trial (game/trialhook.js)
     const traversalLive = areaData.traversal ? createTraversalLive(areaData.traversal, { ground, reducedMotion, abilities: () => moveAbilities(progression.state), onEvent: (e) => traversalEventEffects(e, { audio, fx: session.fx, cat, bus, tally: tallyTraversal }) }) : NO_TRAVERSAL;
 
     // Live contact decals for everything that moves, registered now that the
@@ -2004,16 +2006,10 @@ export function createWalkLifecycle({
       : NO_FIND;
     // The holiday errand's finds (world/holidayfinds.js, only when its chunk came): off the same seed as the outfit find, its own stream.
     session.holidayFinds = null;
-    // The story card (ui/storycard.js, a lazy chunk): only in a place with a story; it shows by itself on the every arrival there and from the pause card's Story button.
-    session.storyOn = hasStoryCard(areaId);
-    session.storyCard = null;
-    if (session.storyOn) {
-      const mine = session;
-      import('../ui/storycard.js').then((m) => {
-        if (!sessionStore.isCurrent(mine)) return;
-        mine.storyCard = m.createStoryCard({ place: areaId, progression, visits: state.walks[areaId] ?? 0, lesson: mine.lesson, deepOn: crystalDeepOn(), touch: getIsTouch(), jobCard: true, job: jobs.cardJob(areaId, state, roomSeed) });
-      }, (err) => note('area', err));
-    }
+    // The story card (ui/storycard.js, a lazy chunk; game/walkcards.js): only in a place with a story; it shows by itself on the every arrival there and from the pause card's Story button.
+    startStoryCard(session, areaId, sessionStore, note, () => ({ place: areaId, progression, visits: state.walks[areaId] ?? 0, lesson: session.lesson, deepOn: crystalDeepOn(), touch: getIsTouch(), jobCard: true, job: jobs.cardJob(areaId, state, roomSeed) }));
+    // The skill trial (src/trials/, a lazy chunk; game/trialhook.js): session.trial on a solo walk in a course place once a trial skill's bar is full, or held (replay).
+    startTrials(session, { sessionStore, progression, areaId, roomSeed, hud, player, overlay, celebration, note, onPass: (id) => celebrateNewSkills([id]) });
     if (decorMod) {
       try { session.holidayFinds = decorMod.holidayFinds(scene, { areaId, pick: settings.get('holidayDecor'), seed: roomSeed ?? soloSeed, isDen, lessonKind: lessonPlan?.kind ?? null, ground, reducedMotion, onNear: () => audio.findChime?.() }); } catch (err) { note('area', err); }
     }

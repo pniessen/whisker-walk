@@ -19,6 +19,8 @@
 // a lazy chunk that imports several start-up modules makes the bundler split
 // the start-up code into more files (about 1 kB gzipped more to download).
 /** @typedef {{ CATALOG: typeof import('./progression.js').CATALOG, sanitizeSave: typeof import('./progression.js').sanitizeSave, mergeColony: typeof import('./colony.js').mergeColony, mergeUsage: typeof import('./usage.js').mergeUsage, sanitizeMarks: typeof import('./marks.js').sanitizeMarks, MARK_AREAS: typeof import('./marks.js').MARK_AREAS, CUSTOM_IDS: typeof import('./customcats.js').CUSTOM_IDS, CUSTOM_BASE: typeof import('./customcats.js').CUSTOM_BASE, CUSTOM_MAX: typeof import('./customcats.js').CUSTOM_MAX, OUTFIT_IDS: typeof import('./outfits.js').OUTFIT_IDS, sameWear: typeof import('./outfits.js').sameWear, mergeJobs: typeof import('./jobs/jobsave.js').mergeJobs }} SaveTools */
+// The one import: skills.js is a zero-import leaf the start-up code already holds, so it adds no start-up file.
+import { grandfatheredTrialSkills } from './skills.js';
 let T = /** @type {SaveTools} */ (/** @type {unknown} */ (null)); // null until useSaveTools, which runs before any merge
 export function useSaveTools(t) { T = t; }
 const CATALOG = /** @type {SaveTools['CATALOG']} */ (new Proxy({}, { get: (_t, k) => T.CATALOG[k] }));
@@ -36,6 +38,7 @@ const union = (a, b) => [...new Set([...(Array.isArray(a) ? a : []), ...(Array.i
 const own = (o, k) => (isObj(o) && Object.hasOwn(o, k) ? o[k] : undefined);
 const SLEEPING_MAX = 8;
 const content = (c) => JSON.stringify([c.name, c.personality, c.look]);
+const heldByOldRule = (s) => (s.trialRule === 1 ? [] : grandfatheredTrialSkills(s));
 
 // A counter that only grows: base + what each side gained, never less than
 // either side. With no base, the larger of the two (so history is not counted twice).
@@ -232,7 +235,9 @@ export const MERGE_RULES = Object.freeze({
     owned: union(r.L.den.owned, r.C.den.owned),
     placed: newer(r.L.den.placed, r.C.den.placed, r.B?.den?.placed, r.ctx),
   }),
-  skills: (r) => union(r.L.skills, r.C.skills),
+  // A side from before the trial rule (no trialRule) held each trial skill its own counter met: it stays held
+  // (skill trials §6.2: err toward granting, never take a skill away). A migrated side's counter only makes a trial ready.
+  skills: (r) => union(union(r.L.skills, r.C.skills), [...heldByOldRule(r.L), ...heldByOldRule(r.C)]),
   feats: (r) => perKey(r.L.feats, r.C.feats, (l, c) => Math.max(num(l), num(c))),
   duskWalks: (r) => counter(r.L.duskWalks, r.C.duskWalks, r.B?.duskWalks),
   gifts: (r) => {
@@ -312,6 +317,7 @@ export const MERGE_RULES = Object.freeze({
   // (Winter Lights holds a map { areaId: lit thirds }: the larger of each place's, then the sanitiser caps it.)
   holidayFinds: (r) => perKey(r.L.holidayFinds, r.C.holidayFinds, (l, c) => (isObj(l) || isObj(c) ? perKey(l, c, (x, y) => Math.max(num(x), num(y))) : Math.max(num(l), num(c)))),
   sleepingCats: (r) => r.sleeping,
+  trialRule: (r) => Math.max(num(r.L.trialRule), num(r.C.trialRule)), // the migration marker: once run on either side, run
 });
 
 // The saved keys the merge needs a base for: counters and choices.

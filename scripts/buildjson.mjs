@@ -238,6 +238,11 @@ export const WALK_GZIP_CEILING_KB = 30;
 export const TELE_ENTRY_MODULES = { tele: ['src/teleport.js'], suit: ['src/cat/suitkit.js'] };
 export const TELE_GZIP_CEILING_KB = 30;
 
+// Skill trials (src/trials/index.js: the runner, the courses, the hazards and props; docs/superpowers/specs/2026-12-03-skill-trials-design.md §5)
+// are one lazy chunk, fetched by src/game/trialhook.js only on a walk that wants a trial. Never in start-up; its own ceiling.
+export const TRIAL_ENTRY_MODULES = { trials: ['src/trials/index.js'] };
+export const TRIAL_GZIP_CEILING_KB = 25;
+
 /** One line per word in the built files that only the family's set may say (scripts/bundlewords.mjs), at most `limit`. */
 export function wordProblems(dir, limit = 20) {
   const found = scanDir(dir);
@@ -254,7 +259,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   writeFileSync(join(dir, 'build.json'), JSON.stringify(buildInfo()) + '\n');
   console.log(`wrote ${dir}/build.json`);
   const manifest = JSON.parse(readFileSync(join(dir, '.vite', 'manifest.json'), 'utf8'));
-  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES)];
+  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES), ...lazyProblems(manifest, TRIAL_ENTRY_MODULES)];
   problems.push(...wordProblems(dir));
   const start = startupFiles(manifest);
   const startBytes = start.reduce((n, f) => n + gzipOf(dir, f), 0);
@@ -308,6 +313,9 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const freshKb = (areaDownloads(manifest, FRESH_ENTRY_MODULES).fresh ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
   problems.push(...areaSizeProblems({ fresh: freshKb }, FRESH_GZIP_CEILING_KB));
   console.log(`  fresh cat     ${freshKb.toFixed(1)} kB gzipped (ceiling ${FRESH_GZIP_CEILING_KB} kB)`);
+  const trialKb = (areaDownloads(manifest, TRIAL_ENTRY_MODULES).trials ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
+  problems.push(...areaSizeProblems({ trials: trialKb }, TRIAL_GZIP_CEILING_KB));
+  console.log(`  skill trials  ${trialKb.toFixed(1)} kB gzipped (ceiling ${TRIAL_GZIP_CEILING_KB} kB)`);
   if (problems.length) {
     for (const p of problems) console.error(`\n✗ ${p}`);
     process.exit(1);

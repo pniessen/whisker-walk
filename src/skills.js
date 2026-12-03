@@ -331,7 +331,13 @@ export const SKILLS = [
     // Reads the dedicated feats.leap counter: one per leap landed (a 'land'
     // event of kind 'leap', Long Leaps included; climbs and drops are not
     // leaps), lifetime.
+    //
+    // A TRIAL skill (skill trials, 2026-12): the counter no longer grants it.
+    // A full bar only makes the trial ready (trialReady below); the skill is
+    // held once state.skills lists it, written by passing a trial or by the
+    // one-time grandfathering of saves that met the counter before the rule.
     progress: (state) => ({ have: featTally(state, 'leap'), need: 15 }),
+    trial: true,
   },
 
   // --- Senses ------------------------------------------------------------
@@ -499,8 +505,10 @@ function persistedSkillIds(state) {
 // hasSkill(state, id) → boolean. THE contract every v18 ability gates on.
 //
 // True when `id` is a real catalog id AND either (a) the save already lists
-// it as earned, or (b) its feat predicate is satisfied right now. The union
-// is deliberate:
+// it as earned, or (b) its feat predicate is satisfied right now — except for
+// a TRIAL skill (`trial: true`, only Long Leap), which is held through (a)
+// alone: its full counter makes the trial ready (trialReady), not the skill
+// held. For every other skill the union is deliberate:
 //
 //  - (a) alone would mean an ability stays dead until whatever writes
 //    state.skills has run, coupling every ability task to the UI task.
@@ -513,13 +521,16 @@ export function hasSkill(state, id) {
   const skill = SKILL_BY_ID.get(id);
   if (!skill) return false;
   if (persistedSkillIds(state).includes(id)) return true;
+  if (skill.trial) return false;
   const { have, need } = skill.progress(state);
   return have >= need;
 }
 
 // unlockedSkills(state) → array of earned ability ids, in catalog order.
-// Same union rule as hasSkill (persisted OR predicate-satisfied), so the
-// caller that writes state.skills can simply persist this list.
+// Same rule as hasSkill (persisted OR predicate-satisfied for ordinary
+// skills; persisted only for trial skills), so the caller that writes
+// state.skills can simply persist this list: a trial skill never enters it
+// through its counter.
 export function unlockedSkills(state) {
   return SKILLS.filter((s) => hasSkill(state, s.id)).map((s) => s.id);
 }
@@ -532,4 +543,40 @@ export function skillProgress(state, id) {
   const skill = SKILL_BY_ID.get(id);
   if (!skill) return null;
   return skill.progress(state);
+}
+
+// ---------------------------------------------------------------------------
+// Trial skills (docs/superpowers/specs/2026-12-03-skill-trials-design.md §6.1)
+//
+// A trial skill is earned by practice (its counter) AND then a trial. These
+// helpers are pure and hostile-state safe like everything above.
+// ---------------------------------------------------------------------------
+
+// Trial-skill ids in catalog order (['long-leap'] in the pilot).
+/** @type {readonly string[]} */
+export const TRIAL_SKILL_IDS = Object.freeze(SKILLS.filter((s) => s.trial).map((s) => s.id));
+
+/** @param {unknown} id @returns {boolean} */
+export function isTrialSkill(id) {
+  return typeof id === 'string' && TRIAL_SKILL_IDS.includes(id);
+}
+
+// trialReady(state, id) → true when `id` is a trial skill, its counter is met,
+// and state.skills does not list it yet: the trial may be offered.
+/** @param {unknown} state @param {string} id @returns {boolean} */
+export function trialReady(state, id) {
+  const skill = SKILL_BY_ID.get(id);
+  if (!skill || !skill.trial) return false;
+  if (persistedSkillIds(state).includes(id)) return false;
+  const { have, need } = skill.progress(state);
+  return have >= need;
+}
+
+// grandfatheredTrialSkills(state) → the trial-skill ids an old save held
+// through the counter alone (met, not in state.skills), in catalog order. The
+// one-time migration after load writes these into state.skills so nobody
+// loses a skill under the new rule.
+/** @param {unknown} state @returns {string[]} */
+export function grandfatheredTrialSkills(state) {
+  return TRIAL_SKILL_IDS.filter((id) => trialReady(state, id));
 }

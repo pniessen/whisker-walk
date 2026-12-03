@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SKILLS, SKILL_IDS, SKILL_FAMILIES, hasSkill, unlockedSkills, skillProgress } from '../src/skills.js';
+import { SKILLS, SKILL_IDS, SKILL_FAMILIES, hasSkill, unlockedSkills, skillProgress, trialReady } from '../src/skills.js';
 
 // Build the minimal save shape a single predicate needs. Everything else is
 // left absent on purpose — a predicate must not care about fields it doesn't
@@ -122,9 +122,18 @@ describe('feat predicates at their boundaries', () => {
     expect(skillProgress({ feats: { scenic: 999, perch: 3 } }, 'spring-paws')).toEqual({ have: 3, need: 10 });
   });
 
-  it('Tightrope Tail is earned by 20 crossings, Long Leap by 15 leaps', () => {
+  it('Tightrope Tail is earned by 20 crossings; 15 leaps make the Long Leap trial ready', () => {
     expectBoundary('tightrope-tail', featState('cross'));
-    expectBoundary('long-leap', featState('leap'));
+    // Long Leap is a TRIAL skill (skill trials, 2026-12): the counter's
+    // boundary moves trialReady, never hasSkill. Held only via state.skills.
+    const leaps = featState('leap');
+    expect(trialReady(leaps(14), 'long-leap')).toBe(false);
+    expect(trialReady(leaps(15), 'long-leap')).toBe(true);
+    expect(trialReady(leaps(16), 'long-leap')).toBe(true);
+    for (const n of [14, 15, 16]) expect(hasSkill(leaps(n), 'long-leap')).toBe(false);
+    expect(hasSkill({ ...leaps(15), skills: ['long-leap'] }, 'long-leap')).toBe(true);
+    expect(skillProgress(leaps(14), 'long-leap')).toEqual({ have: 14, need: 15 });
+    expect(skillProgress(leaps(16), 'long-leap')).toEqual({ have: 16, need: 15 });
     for (const id of ['tightrope-tail', 'long-leap']) {
       expect(SKILLS.find((s) => s.id === id).family).toBe('traversal');
       expect(hasSkill({ feats: { perch: 999, mischief: 999 } }, id)).toBe(false);

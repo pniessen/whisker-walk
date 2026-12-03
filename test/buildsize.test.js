@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MAIN_GZIP_CEILING_KB, mainScript, sizeProblem, startupFiles, areaDownloads, lazyProblems, areaSizeProblems, TV_ENTRY_MODULES, TV_GZIP_CEILING_KB, tvDownloads, CAT_ENTRY_MODULES, WALK_ENTRY_MODULES, WALK_GZIP_CEILING_KB, FRESH_ENTRY_MODULES, FRESH_GZIP_CEILING_KB } from '../scripts/buildjson.mjs';
+import { MAIN_GZIP_CEILING_KB, mainScript, sizeProblem, startupFiles, areaDownloads, lazyProblems, areaSizeProblems, TV_ENTRY_MODULES, TV_GZIP_CEILING_KB, tvDownloads, CAT_ENTRY_MODULES, WALK_ENTRY_MODULES, WALK_GZIP_CEILING_KB, FRESH_ENTRY_MODULES, FRESH_GZIP_CEILING_KB, TRIAL_ENTRY_MODULES, TRIAL_GZIP_CEILING_KB } from '../scripts/buildjson.mjs';
 import { precacheManifest } from '../scripts/precache.mjs';
 import { readSource } from './helpers/readsrc.js';
 
@@ -119,6 +119,22 @@ describe('the Start a fresh cat chunk guard', () => {
     const bad = { ...freshM, 'index.html': { ...freshM['index.html'], imports: [...freshM['index.html'].imports, 'src/ui/freshcat.js'] } };
     expect(lazyProblems(bad, FRESH_ENTRY_MODULES)[0]).toMatch(/src\/ui\/freshcat\.js/);
     expect(lazyProblems(M, FRESH_ENTRY_MODULES)[0]).toMatch(/src\/ui\/freshcat\.js/);
+  });
+});
+
+describe('the skill trials chunk guard', () => {
+  const trialM = { ...M, 'src/trials/index.js': { file: 'assets/trials.js', isDynamicEntry: true } };
+  it('a lazy trials chunk passes, with its own 25 kB ceiling', () => {
+    expect(lazyProblems(trialM, TRIAL_ENTRY_MODULES)).toEqual([]);
+    expect(TRIAL_GZIP_CEILING_KB).toBe(25);
+    expect(TRIAL_ENTRY_MODULES.trials).toEqual(['src/trials/index.js']);
+    expect(areaSizeProblems({ trials: 25.1 }, TRIAL_GZIP_CEILING_KB)[0]).toMatch(/trials.*25\.1 kB/);
+    expect(areaSizeProblems({ trials: 4.2 }, TRIAL_GZIP_CEILING_KB)).toEqual([]);
+  });
+  it('names src/trials/index.js when start-up imports it statically, or when it is missing', () => {
+    const bad = { ...trialM, 'index.html': { ...trialM['index.html'], imports: [...trialM['index.html'].imports, 'src/trials/index.js'] } };
+    expect(lazyProblems(bad, TRIAL_ENTRY_MODULES)[0]).toMatch(/src\/trials\/index\.js/);
+    expect(lazyProblems(M, TRIAL_ENTRY_MODULES)[0]).toMatch(/src\/trials\/index\.js/);
   });
 });
 

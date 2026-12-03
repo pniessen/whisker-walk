@@ -656,6 +656,8 @@ describe('createProgression', () => {
         holidays: {},
         holidayFinds: {},
         sleepingCats: [],
+        // skill trials (2026-12-03 §6.2): the one-time migration after load has run.
+        trialRule: 1,
       });
       // and it's genuinely playable, not just shaped right
       expect(() => p.isUnlocked('cats', 'tabby')).not.toThrow();
@@ -2250,7 +2252,7 @@ describe('the colony save key', () => {
     expect(p.state.version).toBe(4);
     expect(p.state.colony).toEqual(emptyColony());
     // ...and everything else came through untouched
-    const { colony, clanRoles, clan, marks, retired, redeemed, visits, visitPrizesSeen, visitPrizePending, mapMode, edition, wordSet, clanPick, customCats, moreCatSlots, outfits, usage, fightsWon, fightMoves, scars, scarredIntruders, tutorial, foundWear, events, holidays, holidayFinds, sleepingCats, keptOffers, ...rest } = p.state;
+    const { colony, clanRoles, clan, marks, retired, redeemed, visits, visitPrizesSeen, visitPrizePending, mapMode, edition, wordSet, clanPick, customCats, moreCatSlots, outfits, usage, fightsWon, fightMoves, scars, scarredIntruders, tutorial, foundWear, events, holidays, holidayFinds, sleepingCats, keptOffers, trialRule, ...rest } = p.state;
     // World map step 1: 2 Park walks and no Seaside, so this old save keeps the old offer (after the Park, for 100).
     expect(keptOffers).toEqual(['seaside']);
     // 2026-11-15, guided-first-walk design (section 8): this save has points, so it is an existing player's.
@@ -2261,6 +2263,7 @@ describe('the colony save key', () => {
     expect(holidays).toEqual({});
     expect(holidayFinds).toEqual({});
     expect(sleepingCats).toEqual([]);
+    expect(trialRule).toBe(1); // skill trials: the one-time migration after load has run
     expect(edition).toBe('canon');
     expect(customCats).toEqual([]);
     expect(moreCatSlots).toBe(false);
