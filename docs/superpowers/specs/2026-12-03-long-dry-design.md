@@ -123,7 +123,7 @@ Rules:
 
 - **Start-up size:** the story's code, words and props are lazy chunks, loaded on a walk in one of the five territories (or the island). `npm run headroom` must not move beyond noise.
 - **Size baselines:** `src/game/walk.js`, `src/progression.js` and `src/main.js` are at their size baselines, so edits there must be line-neutral. No new file over 800 lines, and no function over 300.
-- **Words:** both word sets (`phrase()`), with no book names. The everyday set reads as crews, and the ceremony makes her a full crew member.
+- **Words:** both word sets (`phrase()`), with no book names. The everyday set reads as crews, and its ranks are kitten → scout → ranger (`RANK_WORDS`).
 - **HTML:** through `escapeHtml`, with no inline handlers.
 - **Another session edits `src/world/` often** (beauty passes): keep world-file edits small, and merge `origin/main` before each PR.
 - **Ordinary clan play keeps working** for a child who never starts the story, and for one who has finished it.
@@ -137,7 +137,7 @@ Rules:
    - Later cats earn warrior through short apprentice trials of their own, designed later.
    - This needs a stored per-cat rank (§4), which is a save change.
 2. ~~Shop breeds and family cats?~~ **Decided (owner, 2026-12-03): all cats earn rank**, including the shop breeds and family cats. Rank moves from `customCats[].catRole` to a per-cat record that every owned cat can have, which is part of the same save change.
-3. ~~The everyday word set's ending?~~ **Decided (owner, 2026-12-03): "full crew member"** for now. It's a one-word change in the word tables if the children name it better later.
+3. ~~The everyday word set's ending?~~ **Answered from the code (2026-12-03):** the everyday set already has rank words, picked by the older child (`RANK_WORDS` in `src/offclanwords.js`: kitten → scout → ranger). The ceremony makes her cat **a ranger** ("Pickles the ranger"). The prologue makes her a scout. No new word is needed.
 
 ## 10. Build order (each its own plan and PR)
 
