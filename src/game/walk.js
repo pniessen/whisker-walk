@@ -2011,7 +2011,7 @@ export function createWalkLifecycle({
       const mine = session;
       import('../ui/storycard.js').then((m) => {
         if (!sessionStore.isCurrent(mine)) return;
-        mine.storyCard = m.createStoryCard({ place: areaId, progression, visits: state.walks[areaId] ?? 0, lesson: mine.lesson, deepOn: crystalDeepOn(), touch: getIsTouch() });
+        mine.storyCard = m.createStoryCard({ place: areaId, progression, visits: state.walks[areaId] ?? 0, lesson: mine.lesson, deepOn: crystalDeepOn(), touch: getIsTouch(), jobCard: true, job: jobs.cardJob(areaId, state, roomSeed) });
       }, (err) => note('area', err));
     }
     if (decorMod) {

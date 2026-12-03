@@ -5,6 +5,7 @@
 
 import { escapeHtml } from './util.js';
 import { phrase } from '../clanphrases.js';
+import { jobsOn } from '../jobs/jobflag.js';
 import { PAW } from '../ui/pawicon.js';
 import { carryLabel } from '../carry.js';
 import { clampZoomStep, maxZoomStep } from '../camzoom.js';
@@ -86,7 +87,8 @@ export function pauseCardHtml({ welcome, touch, portrait = /** @type {string | n
 export const SKIP_LESSON_ID = 'btn-skip-lesson';
 // The places with a story card (ui/storycard.js, a lazy chunk; test/storycards.test.js checks the list against the catalog there).
 const STORY_PLACES_RE = /^(moon|reef|crystal|jungle|snowville|treehouse|greenhouse|lighthouse|farm|market|house|fair)$/;
-export const hasStoryCard = (areaId) => STORY_PLACES_RE.test(areaId);
+const JOB_CARD_RE = /^(neighborhood|park|seaside|docks|woods|river|moor|pines|gorge|roofs)$/; // the ten places with only a welcome card, on a walk with jobs (job sets)
+export const hasStoryCard = (areaId) => STORY_PLACES_RE.test(areaId) || (JOB_CARD_RE.test(areaId) && jobsOn());
 
 // A touch walk starts without the Ready? card, so its first few walks say
 // how to move in one toast (takeStartLines, given by main.js on the engage).
