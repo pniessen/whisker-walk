@@ -122,10 +122,10 @@ export const WINTER_STRINGS = Object.freeze({
     { points: [[9.22, 2.74, 32.36], [12, 4.98, 32.36]], n: 8 },
     { points: [[14.78, 2.74, 32.36], [12, 4.98, 32.36]], n: 8 },
   ]),
-  // the billboard's two post tops (3.2 high, 3.4 apart), and the nearest lamp post's top out to its left post
+  // along the top of the billboard (4.5 wide, its top edge at 4.2; the post tops are hidden behind the board), and the nearest lamp post's top out to its near corner
   park: Object.freeze([
-    { points: [[4.44, 3.3, 37.31], [7.42, 3.3, 38.94]], sag: 0.3 },
-    { points: [[2.1, 3.0, 40], [4.44, 3.3, 37.31]], sag: 0.15 },
+    { points: [[4.24, 4.55, 37.04], [7.76, 4.55, 38.96]], sag: 0.15 },
+    { points: [[2.1, 3.0, 40], [4.24, 4.55, 37.04]], sag: 0.2 },
   ]),
   // the barn's front gable rakes (eaves 4.2 up to the ridge 6.8, big doors at z -10.5) and the farmhouse's front gable
   farm: Object.freeze([
@@ -148,21 +148,63 @@ export const WINTER_STRINGS = Object.freeze({
   snowville: Object.freeze([
     { points: [[-10.36, 2.42, 11.72], [-8.43, 2.42, 10.67]], n: 7, sag: 0.14 },
   ]),
-  lighthouse: Object.freeze([]),
-  greenhouse: Object.freeze([]),
+  // the keeper's porch beam (porch roof 8.5, posts at x -27.5) and the east gable's rakes, then a half ring on the tower gallery's rail (gallery 13.5)
+  lighthouse: Object.freeze([
+    { points: [[-27.0, 8.3, -8.5], [-27.0, 8.3, -5.5]], sag: 0.15 },
+    { points: [[-28.8, 8.6, -9.9], [-28.8, 10.3, -7], [-28.8, 8.6, -4.1]], n: 5 },
+    { points: [[-17.76, 14.5, -17.55], [-19.55, 14.5, -15.76], [-22.0, 14.5, -15.1], [-24.45, 14.5, -15.76], [-26.24, 14.5, -17.55]], n: 3, sag: 0.05 },
+  ]),
+  // a swag between the two court lamps (the spawn looks through it) and the potting shed's south eave
+  greenhouse: Object.freeze([
+    { points: [[-5.5, 2.4, 26.5], [5.5, 2.4, 26.5]], sag: 0.3 },
+    { points: [[24.4, 2.0, 19.15], [31.6, 2.0, 19.15]], n: 7, sag: 0.15 },
+  ]),
   moon: Object.freeze([]),
   reef: Object.freeze([]),
   crystal: Object.freeze([]),
   treehouse: Object.freeze([]),
   jungle: Object.freeze([]),
-  seaside: Object.freeze([]),
-  den: Object.freeze([]),
-  docks: Object.freeze([]),
-  woods: Object.freeze([]),
-  river: Object.freeze([]),
+  // the nearest lamp post out to the billboard's top corner and down to the lemonade stand's corner post, a ring under the ice-cream cart's umbrella, and the first span of the pier between two posts
+  seaside: Object.freeze([
+    { points: [[20, 3.0, 30], [15, 4.55, 32.0]], sag: 0.2 },
+    { points: [[20, 3.0, 30], [17.48, 2.05, 22.76]], sag: 0.25 },
+    { points: [[18.58, 1.85, -4.6], [18.14, 1.85, -3.54], [17.08, 1.85, -3.1], [16.02, 1.85, -3.54], [15.58, 1.85, -4.6], [16.02, 1.85, -5.66], [17.08, 1.85, -6.1], [18.14, 1.85, -5.66], [18.58, 1.85, -4.6]], n: 2, sag: 0.04 },
+    { points: [[30, 1.3, -11.8], [34, 1.3, -8.2]], n: 6, sag: 0.1 },
+  ]),
+  // under the north beam (z -6) either side of the lamp, and over the window
+  den: Object.freeze([
+    { points: [[-7.9, 3.1, -5.5], [-1.4, 3.1, -5.5]], sag: 0.2 },
+    { points: [[1.4, 3.1, -5.5], [7.9, 3.1, -5.5]], sag: 0.2 },
+    { points: [[-2.2, 2.8, -8.0], [2.2, 2.8, -8.0]], sag: 0.15 },
+  ]),
+  // across the canal from the lamp posts on its north quay to the ones on its south quay (the bridge is at x 0, the barges at x 14)
+  docks: Object.freeze([
+    { points: [[-12, 3.0, 8], [-12, 3.0, -8]], sag: 0.4 },
+    { points: [[4, 3.0, 8], [4, 3.0, -8]], sag: 0.4 },
+    { points: [[22, 3.0, 8], [22, 3.0, -8]], sag: 0.4 },
+  ]),
+  // between the camp tree and its neighbours: east, west, and the south tree across the camp's front
+  woods: Object.freeze([
+    { points: [[4.14, 2.5, -45.43], [8.41, 2.5, -45.63]], sag: 0.2 },
+    { points: [[0.79, 2.7, -36.4], [3.24, 2.4, -44.73]], sag: 0.35 },
+    { points: [[2.75, 2.3, -45.5], [-6.93, 2.3, -46.85]], sag: 0.4 },
+  ]),
+  // the camp alder out to the next alder east, and on to the one south of it
+  river: Object.freeze([
+    { points: [[8.42, 2.6, 3.08], [13.02, 2.6, 2.88]], sag: 0.2 },
+    { points: [[13.88, 2.5, 3.64], [14.78, 2.5, 14.74]], sag: 0.45 },
+  ]),
   moor: Object.freeze([]),
   pines: Object.freeze([]),
   gorge: Object.freeze([]),
-  fair: Object.freeze([]),
-  roofs: Object.freeze([]),
+  // the bandstand's posts all round (not across the steps); the midway and its stalls already carry their own bunting and bulbs
+  fair: Object.freeze([
+    { points: [[-22.23, 3.0, 33.85], [-23.85, 3.0, 32.23], [-26.15, 3.0, 32.23], [-27.77, 3.0, 33.85], [-27.77, 3.0, 36.15], [-26.15, 3.0, 37.77], [-23.85, 3.0, 37.77], [-22.23, 3.0, 36.15]], n: 3, sag: 0.08 },
+  ]),
+  // the garages' fascia along the alley, from pier to pier, the alley lamp across to the garages, and the fire escape's outer rail
+  roofs: Object.freeze([
+    { points: [[-24, 2.5, 34.35], [-18, 2.5, 34.35], [-12, 2.5, 34.35], [-6, 2.5, 34.35], [0, 2.5, 34.35], [6, 2.5, 34.35], [11.5, 2.5, 34.35]], n: 5, sag: 0.18 },
+    { points: [[-3, 3.0, 44.5], [-3, 2.6, 34.4]], sag: 0.25 },
+    { points: [[-31.9, 1.4, 38.6], [-31.9, 4.2, 29.6]], sag: 0.05 },
+  ]),
 });
