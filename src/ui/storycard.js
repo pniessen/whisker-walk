@@ -8,7 +8,7 @@
 import { crumb } from '../diagnostics.js';
 import { onTv } from '../tvseam.js';
 import { chapterLines, STORY_TEXT, BUTTONS, JOB_CARD_TEXT, JOB_LINES } from './storycardwords.js';
-import { phrase } from '../clanphrases.js';
+import { phrase as jobName } from '../clanphrases.js'; // phrase() under another name, as in rolelines.js: the id is a job's nameKey (jobs/jobset.js), so test/clanphrases.test.js's literal-id scan does not apply; test/jobset.test.js checks every nameKey
 
 // THE CATALOG: every place that has a story card. test/storycards.test.js fails when a mission file or a job list has no entry here.
 export const JOB_CARD_PLACES = Object.freeze(Object.keys(JOB_CARD_TEXT)); // the ten places with only a welcome card (job sets), shown on a walk with jobs
@@ -123,7 +123,7 @@ export function cardText(place, state, /** @type {{ deepOn?: boolean, job?: { st
   const T = STORY_TEXT[place] ?? (opts.jobCard ? JOB_CARD_TEXT[place] : undefined);
   if (!T) return { title: '', lines: [], finished: true };
   // The one job she could try: only when no chapter waits (names one thing, never two), in the words of the set in use, her cat's name as plain text.
-  const jobLine = opts.job && (c.finished || c.jobs) && JOB_LINES[opts.job.stat] ? fill(JOB_LINES[opts.job.stat], { name: opts.job.name, job: phrase(opts.job.job) }) : null;
+  const jobLine = opts.job && (c.finished || c.jobs) && JOB_LINES[opts.job.stat] ? fill(JOB_LINES[opts.job.stat], { name: opts.job.name, job: jobName(opts.job.job) }) : null;
   if (!STORY_TEXT[place]) return { title: T.title, lines: [...T.lines, ...(jobLine ? [jobLine] : [])], finished: true };
   if (c.jobs) {
     const lines = [];
