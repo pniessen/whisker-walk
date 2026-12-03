@@ -178,12 +178,9 @@ export const WINTER_STRINGS = Object.freeze({
     { points: [[-32.85, 1.6, 23.3], [-34.3, 1.45, 22.9]], sag: 0.1 },
     { points: [[-32.85, 1.55, -15.3], [-34.3, 1.5, -14.9]], sag: 0.1 },
   ]),
-  // the rope bridge's handrail (2.8 up, the rail 0.9 over it); the Bakery, Bookshop and Crown decks' front rails
+  // one swag of its own across the gap from the Bookshop deck's north-east rail corner up to the far platform's south-east one. The bridge handrails and every deck's rails are lit through LINE_LIGHTS (a string on them would double the bulbs)
   treehouse: Object.freeze([
-    { points: [[-4.1, 3.95, 8.5], [1.8, 3.95, 5.2], [6.5, 3.95, 1.5]], sag: 0.2 },
-    { points: [[-12.5, 2.6, 11.5], [-9, 2.6, 11.5], [-5.5, 2.6, 11.5]], sag: 0.15 },
-    { points: [[6, 4.0, 3.5], [12, 4.0, 3.5]], sag: 0.2 },
-    { points: [[-4, 6.8, -13], [0, 6.8, -13], [4, 6.8, -13]], sag: 0.15 },
+    { points: [[11.8, 3.95, -1.5], [10.4, 4.7, -2.4], [9, 5.35, -3.2]], sag: 0.25 },
   ]),
   // the lodge's front eave (the roof's edge 3.52 up at z 20) and west eave, and the spawn ring's stone tops
   jungle: Object.freeze([

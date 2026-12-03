@@ -95,7 +95,9 @@ describe('menorahs: the Hanukkah window only, the candles by the night', () => {
   it('the flames are glow geometry the lit/dark writes never touch', () => {
     const r = dressAt('lighthouse', at(12, 7));
     const glow = r.meshes.find((m) => m.name === 'holidayGlow');
-    expect(glow.userData.bulbs).toBeUndefined();
+    // (the lighthouse has strings now: their bulbs are ranges of the glow, and the flames are the vertices outside every range)
+    const inRanges = (glow.userData.bulbs ?? []).reduce((n, r) => n + r.count, 0);
+    expect(glow.geometry.attributes.position.count).toBeGreaterThan(inRanges);
   });
   it('the lighthouse menorah sits on the cottage window sill, the treehouse one on a table on the Bakery deck', () => {
     const m = HOLIDAY_EXTRAS.lighthouse.menorahs[0];

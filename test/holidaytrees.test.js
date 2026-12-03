@@ -292,7 +292,8 @@ describe('line lights: the Treehouse\'s rails and bridges, Snowville\'s festive 
 });
 
 describe('budgets and laziness', () => {
-  const ROWS = { snowville: 49900 }; // bare + decor, test/holidaydecor.test.js's own row (raised on purpose for Snowville's lights); the others use area-budgets.json
+  const ROWS = { snowville: 49900, woods: 70500, pines: 70500 }; // bare + decor, test/holidaydecor.test.js's own row (raised on purpose for Snowville's lights; the Woods and the Pines 70,000 -> 70,500 on purpose too, 70,475 and 70,445 with Winter Lights, bare builds of 69,379 and 68,313 leave no room for 25 bulbs a tree plus the strings); the others use area-budgets.json
+  const MESH_ROWS = { treehouse: 8 }; // build 6 (the row) + the decor's glow and solid: no mesh of the 6 can take a lit string or a menorah, so the row is raised by the decor's two draws
   const MAKE = {};
   for (const id of AREAS) MAKE[id] = async () => (await import(`../src/world/${id}.js`)).build;
   it('every area with tree lights stays under its triangle and mesh ceilings with the most decor on', async () => {
@@ -313,8 +314,8 @@ describe('budgets and laziness', () => {
       }
       rows.push([row.name, Math.round(bare), Math.round(decor + ride), row.triangles, meshes, row.meshes]);
       expect(bare + decor + ride, row.name).toBeLessThanOrEqual(ROWS[row.name] ?? row.triangles);
-      // (an area whose table already gave it a solid and a glow mesh, the lights-judaica menorahs and tables, gets no mesh from the lights but the rides': the Treehouse's own 6-mesh row is already over with those two)
-      if (!S.HOLIDAY_EXTRAS[row.name] && !['neighborhood', 'house', 'market', 'farm', 'park', 'snowville'].includes(row.name)) expect(meshes + (p.solid.length ? 1 : 0) + (p.glow.length ? 1 : 0) + rideMeshes, row.name).toBeLessThanOrEqual(row.meshes);
+      // (the Treehouse's row is its 6 build meshes exactly, so its two decor meshes (the glow, and the solid for the menorah and table) are paid for in MESH_ROWS, never skipped)
+      if (!['neighborhood', 'house', 'market', 'farm', 'park', 'snowville'].includes(row.name)) expect(meshes + (p.solid.length ? 1 : 0) + (p.glow.length ? 1 : 0) + rideMeshes, row.name).toBeLessThanOrEqual(MESH_ROWS[row.name] ?? row.meshes);
     }
     if (process.env.BUDGET_LOG) writeFileSync(process.env.BUDGET_LOG, JSON.stringify(rows));
     expect(rows.length).toBeGreaterThanOrEqual(10);
