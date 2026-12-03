@@ -7,9 +7,11 @@
 // (test/storycards.test.js checks the two agree on many saves).
 import { crumb } from '../diagnostics.js';
 import { onTv } from '../tvseam.js';
-import { chapterLines, STORY_TEXT, BUTTONS } from './storycardwords.js';
+import { chapterLines, STORY_TEXT, BUTTONS, JOB_CARD_TEXT, JOB_LINES } from './storycardwords.js';
+import { phrase as jobName } from '../clanphrases.js'; // phrase() under another name, as in rolelines.js: the id is a job's nameKey (jobs/jobset.js), so test/clanphrases.test.js's literal-id scan does not apply; test/jobset.test.js checks every nameKey
 
 // THE CATALOG: every place that has a story card. test/storycards.test.js fails when a mission file or a job list has no entry here.
+export const JOB_CARD_PLACES = Object.freeze(Object.keys(JOB_CARD_TEXT)); // the ten places with only a welcome card (job sets), shown on a walk with jobs
 export const STORY_PLACES = Object.freeze(['moon', 'reef', 'crystal', 'jungle', 'snowville', 'treehouse', 'greenhouse', 'lighthouse', 'farm', 'market', 'house', 'fair']);
 export const SHOW_SECS = 30;
 // the card comes by itself on EVERY arrival in a place (no lesson open); the pause card's Story button brings it back
@@ -116,26 +118,32 @@ export function chapterFor(place, state, /** @type {{ deepOn?: boolean }} */ { d
 const fill = (t, ctx) => t.replace(/\{(\w+)\}/g, (_, k) => (ctx && Object.hasOwn(ctx, k) ? String(ctx[k]) : ''));
 
 // The words of a card: { title, lines } in the set in use. Four lines at most.
-export function cardText(place, state, opts) {
+export function cardText(place, state, /** @type {{ deepOn?: boolean, job?: { stat: string, job: string, name: string } | null, jobCard?: boolean }} */ opts = {}) {
   const c = chapterFor(place, state, opts);
-  const T = STORY_TEXT[place];
+  const T = STORY_TEXT[place] ?? (opts.jobCard ? JOB_CARD_TEXT[place] : undefined);
   if (!T) return { title: '', lines: [], finished: true };
+  // The one job she could try: only when no chapter waits (names one thing, never two), in the words of the set in use, her cat's name as plain text.
+  const jobLine = opts.job && (c.finished || c.jobs) && JOB_LINES[opts.job.stat] ? fill(JOB_LINES[opts.job.stat], { name: opts.job.name, job: jobName(opts.job.job) }) : null;
+  if (!STORY_TEXT[place]) return { title: T.title, lines: [...T.lines, ...(jobLine ? [jobLine] : [])], finished: true };
   if (c.jobs) {
     const lines = [];
     if (c.finished) lines.push(...T.all);
     else {
-      lines.push(...T.intro, fill(T.count, { n: c.done.length, total: c.total }), fill(T.next, { job: T.jobs[c.next] }));
+      lines.push(...T.intro, fill(T.count, { n: c.done.length, total: c.total }));
+      if (!jobLine) lines.push(fill(T.next, { job: T.jobs[c.next] }));
     }
+    if (jobLine) lines.splice(Math.min(lines.length, 3), 0, jobLine);
     return { title: T.title, lines: lines.slice(0, 4), finished: c.finished };
   }
   const lines = /** @type {string[]} */ (c.keys).flatMap((k) => chapterLines(place, k)).map((l) => fill(l, c.ctx));
+  if (jobLine) lines.splice(Math.min(lines.length, 3), 0, jobLine);
   return { title: T.title, lines: lines.slice(0, 4), finished: c.finished };
 }
 
 // Does the card come by itself on this walk? Every arrival in a place with a card, unless a lesson is open.
-export function wantsAuto({ place, lesson = /** @type {{ finished?: boolean, skipped?: boolean } | null} */ (null) }) {
+export function wantsAuto({ place, lesson = /** @type {{ finished?: boolean, skipped?: boolean } | null} */ (null), jobCard = false }) {
   if (lesson && !lesson.finished && !lesson.skipped) return false;
-  return STORY_TEXT[place] !== undefined;
+  return STORY_TEXT[place] !== undefined || (jobCard && JOB_CARD_TEXT[place] !== undefined);
 }
 
 const PAD_CLOSE = [0, 1, 2]; // A, B, X (standard layout); a press closes the card
@@ -145,11 +153,11 @@ const PAD_TOGGLE = 8; // Select / Back
 
 // The card on a walk. `session` gives the lesson and the pause card's presence; nothing here is sent anywhere.
 /** @param {any} opts */
-export function createStoryCard({ doc = globalThis.document, win = globalThis.window, nav = globalThis.navigator, place, progression, lesson = null, deepOn = false, touch = false }) {
+export function createStoryCard({ doc = globalThis.document, win = globalThis.window, nav = globalThis.navigator, place, progression, lesson = null, deepOn = false, touch = false, jobCard = false, job = null }) {
   const live = { open: false, text: /** @type {{ title: string, lines: string[], finished: boolean } | null} */ (null) };
   const els = { card: null };
   const noop = { state: live, els, update() {}, open() {}, close() {}, toggle() {}, isOpen: () => false, dispose() {} };
-  if (!doc?.body || typeof doc.createElement !== 'function' || !STORY_TEXT[place]) return noop;
+  if (!doc?.body || typeof doc.createElement !== 'function' || !(STORY_TEXT[place] ?? (jobCard && JOB_CARD_TEXT[place]))) return noop;
   const host = doc.getElementById?.('hud') ?? doc.body;
   doc.querySelector?.('[data-story-card]')?.remove?.();
   const ACCENT = '#ffd98a';
@@ -186,7 +194,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   let prev = /** @type {boolean[]} */ ([]);
 
   function paint() {
-    const text = cardText(place, progression?.state, { deepOn });
+    const text = cardText(place, progression?.state, { deepOn, job, jobCard });
     live.text = text;
     title.textContent = text.title;
     body.textContent = '';
@@ -225,7 +233,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   };
   doc.addEventListener?.('keydown', onKey);
 
-  if (wantsAuto({ place, lesson })) { if (blocked()) waiting = true; else open(); } // once per arrival: this runs once per walk
+  if (wantsAuto({ place, lesson, jobCard })) { if (blocked()) waiting = true; else open(); } // once per arrival: this runs once per walk
 
   return {
     state: live,

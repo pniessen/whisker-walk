@@ -4,8 +4,11 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, globSync } from 'node:fs';
 import { fakePage } from './helpers/moonpage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
-import { STORY_PLACES, JOB_PAGES, SHOW_SECS, chapterFor, cardText, wantsAuto, stepOf, createStoryCard } from '../src/ui/storycard.js';
-import { STORY_TEXT, CLAN_LINES, chapterLines } from '../src/ui/storycardwords.js';
+import { STORY_PLACES, JOB_CARD_PLACES, JOB_PAGES, SHOW_SECS, chapterFor, cardText, wantsAuto, stepOf, createStoryCard } from '../src/ui/storycard.js';
+import { STORY_TEXT, CLAN_LINES, chapterLines, JOB_CARD_TEXT, JOB_LINES } from '../src/ui/storycardwords.js';
+import { setJobsForced, JOB_PLACES } from '../src/jobs/jobflag.js';
+import { cardLine, promoteJob, jobsFor, STATS } from '../src/jobs/jobset.js';
+import '../test/helpers/jobtools.js';
 import { hasStoryCard, pauseCardHtml } from '../src/game/walk.js';
 import { FARM_JOB_IDS } from '../src/farmjobids.js';
 import { ERRAND_IDS } from '../src/world/marketerrands.js';
@@ -295,5 +298,66 @@ describe('the pause card', () => {
   it('has a Story so far button only in a place with a story', () => {
     expect(pauseCardHtml({ touch: false, mode: 'paused', story: true })).toContain('id="btn-story"');
     expect(pauseCardHtml({ touch: false, mode: 'paused' })).not.toContain('btn-story');
+  });
+});
+
+// ---- job sets (2026-12-03): the welcome card in every place, and its one job line ------------------------------------------------------------------------
+describe('the welcome card in all 22 places', () => {
+  it('is the 12 story places plus the 10 that lacked one, exactly the job places', () => {
+    expect(JOB_CARD_PLACES).toHaveLength(10);
+    expect([...JOB_CARD_PLACES].sort()).toEqual(['docks', 'gorge', 'moor', 'neighborhood', 'park', 'pines', 'river', 'roofs', 'seaside', 'woods']);
+    expect([...STORY_PLACES, ...JOB_CARD_PLACES].sort()).toEqual([...JOB_PLACES].sort());
+  });
+  it('the ten new cards come only with the jobs flag, and a card without jobCard stays a no-op', () => {
+    setJobsForced(false);
+    for (const p of JOB_CARD_PLACES) expect(hasStoryCard(p), p).toBe(false);
+    setJobsForced(true);
+    try { for (const p of JOB_CARD_PLACES) expect(hasStoryCard(p), p).toBe(true); } finally { setJobsForced(null); }
+    for (const p of JOB_CARD_PLACES) { expect(wantsAuto({ place: p }), p).toBe(false); expect(wantsAuto({ place: p, jobCard: true }), p).toBe(true); }
+  });
+  const jobFor = (place, name = 'Pickles') => { const c = cardLine(place, {}, { name, seed: 5, ctx: { storyDone: true } }); return { stat: c.key, job: c.params.job, name: c.params.name }; };
+  it('has a title and one to four short lines, in both word sets, the job line included', () => {
+    const check = () => { for (const p of JOB_CARD_PLACES) {
+      const t = cardText(p, {}, { jobCard: true, job: jobFor(p) });
+      expect(t.title.length, p).toBeGreaterThan(3);
+      expect(t.lines.length, p).toBeGreaterThanOrEqual(2);
+      expect(t.lines.length, p).toBeLessThanOrEqual(4);
+      for (const l of t.lines) { expect(l, p).not.toMatch(/[{}]/); expect(l.length, p).toBeLessThan(140); }
+      expect(t.lines.at(-1), p).toContain('Pickles');
+    } };
+    check();
+    withOffWords(() => { check(); for (const p of JOB_CARD_PLACES) for (const l of [JOB_CARD_TEXT[p].title, ...cardText(p, {}, { jobCard: true, job: jobFor(p) }).lines]) expect(bannedIn(l), `${p}: ${l}`).toBeNull(); });
+  });
+  it('names one thing, never two: a waiting chapter gets no job line, a finished one gets exactly one', () => {
+    const waiting = { reef: { step: 3, shells: 3 }, walks: {} };
+    expect(cardText('reef', waiting, { job: { stat: 'courage', job: 'job.name.reef.camera', name: 'Pickles' } }).lines.join(' ')).not.toContain('Pickles');
+    const done = { reef: { step: 7, shells: 7, lab: 7, wreck: 31 }, walks: {} };
+    const t = cardText('reef', done, { job: { stat: 'courage', job: 'job.name.reef.camera', name: 'Pickles' } });
+    expect(t.lines.filter((l) => l.includes('Pickles'))).toHaveLength(1);
+    expect(t.lines.length).toBeLessThanOrEqual(4);
+    // the places with hand-built jobs: the job line takes the place of "Next: ..."
+    const farm = cardText('farm', { journal: { jobchicks: 1 } }, { job: jobFor('farm') });
+    expect(farm.lines.filter((l) => /Next:/.test(l))).toHaveLength(0);
+    expect(farm.lines.filter((l) => l.includes('Pickles'))).toHaveLength(1);
+  });
+  it('every stat has a line, and a line says what the stat trains', () => {
+    for (const s of STATS) expect(JOB_LINES[s], s).toMatch(/\{name\}.*\{job\}/);
+  });
+  it('the cat\'s name is plain text on the card: markup in it never becomes an element', () => {
+    const p = page();
+    const evil = '<img src=x onerror=alert(1)>';
+    const c = createStoryCard({ doc: p.doc, win: p.win, place: 'park', progression: prog('park', { walks: {} }), jobCard: true, job: jobFor('park', evil) });
+    expect(c.isOpen()).toBe(true);
+    const lines = c.els.card.children[1].children;
+    expect(lines.at(-1).textContent).toContain(evil); // shown as text (set with textContent)
+    expect(JSON.stringify(c.els.card.children.map((e) => e.innerHTML ?? ''))).not.toContain('<img');
+  });
+  it('the promoted job is the room\'s: the same seed gives the same line on every device, never the last job done', () => {
+    for (const p of JOB_PLACES.filter((x) => jobsFor(x).length > 1)) for (const seed of [0, 1, 9, 123456]) {
+      const a = cardLine(p, {}, { name: 'A', seed, last: jobsFor(p)[0].id, ctx: { storyDone: true } });
+      expect(cardLine(p, {}, { name: 'B', seed, last: jobsFor(p)[0].id, ctx: { storyDone: true } }).params.id).toBe(a.params.id);
+      expect(a.params.id).not.toBe(jobsFor(p)[0].id);
+    }
+    expect(promoteJob(jobsFor('docks'), null, undefined, 4)).toBeTruthy();
   });
 });
