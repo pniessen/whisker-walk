@@ -23,6 +23,12 @@ const { HOUSE_BOUNDS } = await import('../src/world/houseplan.js');
 const { MARKET_BOUNDS } = await import('../src/world/marketplan.js');
 const { SNOWVILLE_BOUNDS } = await import('../src/world/snowvilleplan.js');
 const { FARM_BOUNDS } = await import('../src/world/farm.js');
+const { LIGHTHOUSE_BOUNDS } = await import('../src/world/lighthouseplan.js');
+const { GREENHOUSE_BOUNDS } = await import('../src/world/greenhouseplan.js');
+const { FAIR_BOUNDS } = await import('../src/world/fair.js');
+const { ROOFS_BOUNDS } = await import('../src/world/roofsplan.js');
+const { AREA_LOADERS } = await import('../src/world/areas.js');
+const WIDE_CORE = { minX: -50, maxX: 50, minZ: -50, maxZ: 50 };
 
 const at = (m, d, y = 2026) => new Date(y, m - 1, d, 12);
 function dressed(id, holiday = 'christmas', opts = {}) {
@@ -140,16 +146,23 @@ describe('the ripple on a newly lit tree', () => {
 });
 
 describe('Winter Lights strings in every area', () => {
-  it('the table has an entry for every area id, the six decor places filled and the rest empty for the helpers', () => {
+  it('the table has an entry for every area id, every area (but the private family one) with at least one string', () => {
     const ids = ['neighborhood', 'park', 'farm', 'market', 'house', 'snowville', 'lighthouse', 'greenhouse', 'moon', 'reef', 'crystal', 'treehouse', 'jungle', 'seaside', 'den', 'docks', 'woods', 'river', 'moor', 'pines', 'gorge', 'fair', 'roofs'];
     for (const id of ids) expect(Array.isArray(real.WINTER_STRINGS[id]), id).toBe(true);
     for (const id of DECOR_PLACES) expect(real.WINTER_STRINGS[id].length, id).toBeGreaterThanOrEqual(1);
     for (const id of ['park', 'market', 'farm', 'house']) expect(real.WINTER_STRINGS[id].length, id).toBeGreaterThanOrEqual(2);
-    for (const id of ids.filter((i) => !DECOR_PLACES.includes(i))) expect(real.WINTER_STRINGS[id], id).toEqual([]);
+    for (const id of Object.keys(AREA_LOADERS).filter((i) => i !== 'family')) expect(real.WINTER_STRINGS[id]?.length, id).toBeGreaterThanOrEqual(1);
   });
   it('every point of every string is inside its area\'s bounds, and a string has two or more points', () => {
     const wide = { minX: -55, maxX: 55, minZ: -55, maxZ: 55 };
-    const bounds = { neighborhood: wide, park: wide, farm: FARM_BOUNDS, market: MARKET_BOUNDS, house: HOUSE_BOUNDS, snowville: SNOWVILLE_BOUNDS };
+    const bounds = { neighborhood: wide, park: wide, farm: FARM_BOUNDS, market: MARKET_BOUNDS, house: HOUSE_BOUNDS, snowville: SNOWVILLE_BOUNDS,
+      seaside: { minX: -48, maxX: 36, minZ: -34, maxZ: 48 }, docks: { minX: -38, maxX: 38, minZ: -40, maxZ: 40 }, lighthouse: LIGHTHOUSE_BOUNDS,
+      greenhouse: GREENHOUSE_BOUNDS, fair: FAIR_BOUNDS, roofs: ROOFS_BOUNDS, den: { minX: -8, maxX: 8, minZ: -8, maxZ: 8 }, woods: WIDE_CORE, river: WIDE_CORE };
+    const sq = (h, d = h) => ({ minX: -h, maxX: h, minZ: -d, maxZ: d });
+    Object.assign(bounds, {
+      moor: sq(50), pines: sq(50), gorge: sq(50), moon: sq(54, 50), reef: sq(48, 42),
+      crystal: sq(36, 32), treehouse: sq(32), jungle: sq(44, 38),
+    });
     for (const [id, list] of Object.entries(real.WINTER_STRINGS)) {
       for (const s of /** @type {any[]} */ (list)) {
         expect(s.points.length, id).toBeGreaterThanOrEqual(2);
@@ -158,14 +171,14 @@ describe('Winter Lights strings in every area', () => {
           expect(b, `${id} has no bounds in this test`).toBeTruthy();
           expect(x, id).toBeGreaterThanOrEqual(b.minX); expect(x, id).toBeLessThanOrEqual(b.maxX);
           expect(z, id).toBeGreaterThanOrEqual(b.minZ); expect(z, id).toBeLessThanOrEqual(b.maxZ);
-          expect(y, id).toBeGreaterThan(0.3); expect(y, id).toBeLessThan(7);
+          expect(y, id).toBeGreaterThan(0.3); expect(y, id).toBeLessThan(20); // world heights: the Lighthouse's plateau is at 6 and its gallery at 13.5
         }
       }
     }
   });
   it('an area with strings and no decor of its own draws ONE mesh (wire and bulbs together) when the window is open', () => {
     expect(dressesIn('reef')).toBe(true);
-    expect(dressesIn('den')).toBe(false);
+    expect(dressesIn('family')).toBe(false);
     const r = dressed('reef', 'hanukkah');
     expect(r.meshes.map((m) => m.name)).toEqual(['holidayGlow']);
     const m = glowOf(r);

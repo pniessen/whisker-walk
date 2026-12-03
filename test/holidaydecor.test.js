@@ -224,8 +224,8 @@ describe('merged, no colliders, nothing moved in the area', () => {
     expect(top.length).toBe(2);
     for (const m of top) expect(m.userData).toMatchObject({ houseDetail: true, houseLevel: 'ground', houseRoom: 'parlour' });
   });
-  it('a place with no table (the Moon) gets nothing', () => {
-    expect(dress('moon', new THREE.Scene(), {}, { pick: 'auto' })).toBe(null);
+  it('a place with no table (the private family one) gets nothing', () => {
+    expect(dress('family', new THREE.Scene(), {}, { pick: 'auto' })).toBe(null);
   });
 });
 
