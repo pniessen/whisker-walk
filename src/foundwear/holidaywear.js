@@ -15,6 +15,7 @@
 // Imports only clanphrases.js and holidays.js, so progression.js can import it without a cycle.
 import { phrase } from '../clanphrases.js';
 import { HOLIDAY_IDS, shelfOpen } from '../holidays.js';
+import { sanitizeWinterMap, mergeWinterMaps } from '../holidaylights.js';
 
 const earned = (id, slot, emoji, holiday, bit, name) => Object.freeze({ id, slot, emoji, holiday, bit, name });
 
@@ -104,25 +105,36 @@ export function mergeHolidays(a, b) {
 
 // ---- the errand's counter: { christmas2026: 2 } ----
 // How many of the holiday's finds she has kept in this window's year (one counts a walk), up to HOLIDAY_FINDS_NEEDED, when the earned
-// piece is hers. Christmas and Hanukkah only. A merge keeps the larger of each side's count.
+// piece is hers. Christmas and Hanukkah hold that count; Winter Lights holds a map of lit thirds per place instead (src/holidaylights.js).
+// A merge keeps the larger of each side's count (per place for the map).
 export const HOLIDAY_FINDS_NEEDED = 3;
-export function sanitizeHolidayFinds(v) {
+/** @param {unknown} v @param {Set<string> | null} [known] @returns {Record<string, number | Record<string, number>>} */
+export function sanitizeHolidayFinds(v, known = null) {
   const out = {};
   if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
   let n = 0;
   for (const key of Object.keys(v)) {
     if (n >= HOLIDAYS_MAX) break;
     const k = parseHolidayKey(key);
+    if (!k) continue;
+    if (k.holiday === 'winter') { // Winter Lights: a map { <areaId>: 0..3 } of the places' lit thirds (src/holidaylights.js), never a count
+      const m = sanitizeWinterMap(v[key], known);
+      if (Object.keys(m).length) { out[key] = m; n += 1; }
+      continue;
+    }
     const c = Number(v[key]);
-    if (!k || k.holiday === 'winter' || !Number.isInteger(c) || c < 1) continue;
+    if (!Number.isInteger(c) || c < 1) continue;
     out[key] = Math.min(c, HOLIDAY_FINDS_NEEDED);
     n += 1;
   }
   return out;
 }
-export function mergeHolidayFinds(a, b) {
-  const x = sanitizeHolidayFinds(a), y = sanitizeHolidayFinds(b), out = {};
-  for (const key of new Set([...Object.keys(x), ...Object.keys(y)])) out[key] = Math.max(x[key] ?? 0, y[key] ?? 0);
+/** @param {unknown} a @param {unknown} b @param {Set<string> | null} [known] */
+export function mergeHolidayFinds(a, b, known = null) {
+  const x = sanitizeHolidayFinds(a, known), y = sanitizeHolidayFinds(b, known), out = {};
+  for (const key of new Set([...Object.keys(x), ...Object.keys(y)])) {
+    out[key] = typeof x[key] === 'object' || typeof y[key] === 'object' ? mergeWinterMaps(x[key], y[key]) : Math.max(x[key] ?? 0, y[key] ?? 0);
+  }
   return out;
 }
 
