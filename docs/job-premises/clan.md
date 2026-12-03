@@ -37,15 +37,15 @@ How to read this:
 
 ## MOOR (spawn `(46, 44)`, `src/world/moor.js`; existing job: `moor-apprentice`, High Tor, river, lead)
 
-### moor-kite
-- **Premise:** "A kite is blowing across the heath. Race after it before it blows away!" (73)
-- **Steps:** `listen` (a flapping and a snapping string from the south-west, the kite swoops across the heath), `reach` (it snags on the tor at `(12, 18)` and flaps; as she nears it tugs free), `reach` (it snags on the tor at `(42, -6)`), `carry` (it falls in the gorse by the river bend `(28, -10)`; she grabs the string end in her mouth).
-- **Where:** the south and east heath, between the tors and the river bend, well away from the camp `(-1, -43)`, the north edge and every border post (`src/borderposts.js`; the builder checks 15 m clear).
-- **Reuses:** `TORS` (`moor.js:263`, each one hop up, "places to sit and look out from"); the POI "where the river turns west" `(28, -10)` (`moor.js:218`); the kite item (`ITEM_KINDS` has `'kite'`, drawn by `src/jobs/itemmeshes.js`) as the grabbed object and as a flying actor; `moor-find-1` "a tuft of rabbit fur" `(30, 14)` lies on the way. The word table gives the clan flavour ("a Twoleg kite"); the everyday set says "a kite".
-- **Stats:** Speed + Agility (a long chase, two short hops).
-- **World shows:** 1) a bright diamond and a long tail high on the wind, its string trailing over the heather; 2) it flutters on the tor top, then lifts as she comes; 3) the same; 4) a tangle of tail and string in the gorse, flapping. Finish: it floats up from her mouth on the breeze and she watches it soar.
-- **Blind-test risk:** the two tors are 38 m apart, over `SIGHT_RANGE` 30: the kite's own flapping sound carries it (under 45). A kite far off on a grey sky may need a bright colour and a trailing tail ribbon so it reads at distance.
-- **Differs:** the apprentice job follows a cat and leads her home; this is a run after an object with no character and no water. Long Dry: no border, no patrol, no quarrel; it stays on the open heath that the chapter's border run (Moor to Pines) does not cross.
+### moor-skylark
+- **Premise:** "A skylark is singing high over the heath. Run with it across the stones and down to the lake!" (93)
+- **Steps:** `listen` (a bright trilling from the heather at the east POI `(30, 24)`; a small brown bird shoots up out of it), `follow` (the lark flits low in long dashes south along the east bank to the stepping stones `(24, 30)`; it hovers and sings until she is close, then dashes on), `follow` (it skims over the stepping stones over river-south and on west along the lake heath to the pebble spot `(-6, 30)`), `reach` (it lands on the boulder at the foot of the old hawthorn `(-3.6, 36.6)`, one hop up, and sings from there).
+- **Where:** the south heath, east bank to lakeshore: `(30, 24)` to the ford `(20, 30)` to `(-6, 30)` and the boulder; about 50 m of running, no border post near (the builder checks 15 m clear), the camp `(-1, -43)` far to the north.
+- **Reuses:** the `bird` critter via `createCritterActor` (`src/jobs/actors.js:204`) re-coloured sandy brown with a small crest as a new `moor-lark` actor in `mooracts.js` (like `river-duck`); `followMover` (`src/jobs/movers.js:27`); the stepping-stones deck `STEPPING_STONES` (`moor.js:92`, walked, not waded, so no Sea Legs); the hawthorn chain boulder `CHAIN_PERCHES` `(-3.6, 36.6)`; finds `moor-find-2` "a skylark feather" and `moor-find-3` "a smooth pebble" `(-6, 30)` lie on the way. The word table gives nothing; both word sets say "skylark".
+- **Stats:** Speed + Senses (a long fast run; the song says where to look).
+- **World shows:** 1) a rising trill and a small bird spiralling up out of the heather; 2) the lark dashes ahead low over the heather in bursts, then hangs on the air singing until she nears (a lark far ahead sings louder, so she is never lost; a slow cat is waited for); 3) it skims over the stones and the water and on along the lake; 4) it drops onto the boulder and sings. Finish: it lifts off singing straight up into the sky and she watches it go.
+- **Blind-test risk:** a small brown bird on brown heather may not read at 30 m: give it a pale breast, a white tail edge and a rising trill that carries (under 45). The follow's wait-for-her pace must be tested so a fast kid does not just overrun it.
+- **Differs:** the apprentice job follows a cat and leads her home; this follows a bird to a perch, and nobody is led. No rabbits (not `moor-warren`), no kite, no border, patrol or quarrel (Long Dry), and the ford is on the south heath, far from the Moor-Pines border.
 
 ### moor-warren
 - **Premise:** "Rabbit kits are playing by the warren. Creep close, and don't scare them!" (74)
