@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, utimesSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { adaptLanes, boxLimits, checkHost, clampThrottle, isAppleSilicon, loadBoxes } from '../scripts/soak/box.mjs';
+import { adaptLanes, boxLimits, checkHost, clampThrottle, isAppleSilicon, loadBoxes, NEVER_HOSTS } from '../scripts/soak/box.mjs';
 import { buildNight, degradeLane, laneMinutes, markDone, newQueue, nextJob, recordResult, reuseQueue, runMinutes, HEAVY, LEAK_SET } from '../scripts/soak/queue.mjs';
 import { cleanChromeTmp, dropEndPngs, enforceCap, heartbeatStale, nightKey, rotateLog } from '../scripts/soak/hygiene.mjs';
 import { evalPlant, EXPERIMENTAL_PLANTS, RETRY_PLANTS, selfTestPlan, selfTestVerdict } from '../scripts/soak/selftest.mjs';
@@ -19,8 +19,33 @@ const nights = (n, f) => Array.from({ length: n }, (_, i) => f(`2026-12-${String
 const sumLanes = (list) => list.reduce((m, jobs) => { for (const [k, v] of Object.entries(laneMinutes(jobs))) m[k] = (m[k] ?? 0) + v; return m; }, {});
 
 describe('soak host allow-list', () => {
-  it('boxes.json names the four soak boxes (never the owner M2 Mac)', () => {
-    expect(Object.keys(boxes)).toEqual(['P3630', 'Peters-MacBook-Pro-754', 'pniessen-gigabyte', 'Macs-Mac-mini']);
+  it('boxes.json names the five soak boxes (never the owner M2 Mac)', () => {
+    expect(Object.keys(boxes)).toEqual(['P3630', 'Peters-MacBook-Pro-754', 'pniessen-gigabyte', 'Macs-Mac-mini', 'Peters-Mac-mini']);
+    for (const n of Object.keys(boxes)) expect(NEVER_HOSTS).not.toContain(n.split('.')[0].toLowerCase());
+  });
+  it('accepts the M2 Pro Mac mini only with its own exact chip; its opt-in is the only Apple-silicon one', () => {
+    const m = { hostname: 'Peters-Mac-mini.local', arch: 'arm64', platform: 'darwin', boxes };
+    expect(checkHost({ ...m, cpuModel: 'Apple M2 Pro' })).toMatchObject({ ok: true, name: 'Peters-Mac-mini' });
+    for (const cpuModel of ['Apple M2 Max', 'Apple M2', 'Apple M4 Pro', '']) {
+      const r = checkHost({ ...m, cpuModel });
+      expect(r.ok).toBe(false);
+      expect(r.reason).toMatch(/Apple-silicon/);
+    }
+    expect(Object.entries(boxes).filter(([, b]) => b.appleSilicon).map(([n]) => n)).toEqual(['Peters-Mac-mini']);
+  });
+  it("refuses the owner's Macs by name even if listed with an Apple-silicon opt-in", () => {
+    for (const h of ['MacBook-M2-Max.local', 'macbook-m2-max', 'Peters-MacBook-Pro.local']) {
+      const named = { ...boxes, [h.split('.')[0]]: { cpu: 'Apple M2 Max', appleSilicon: true, kind: 'mac', platform: 'darwin', lanes: [] } };
+      const r = checkHost({ hostname: h, cpuModel: 'Apple M2 Max', arch: 'arm64', platform: 'darwin', boxes: named });
+      expect(r.ok).toBe(false);
+      expect(r.reason).toMatch(/owner's own Mac/);
+    }
+  });
+  it('refuses an Apple-silicon box whose opt-in has no cpu or is not exactly true', () => {
+    for (const entry of [{ appleSilicon: true }, { appleSilicon: 'yes', cpu: 'Apple M3' }, { cpu: 'Apple M3' }]) {
+      const named = { m3: { ...entry, kind: 'mac', platform: 'darwin', lanes: [] } };
+      expect(checkHost({ hostname: 'm3', cpuModel: 'Apple M3', arch: 'arm64', platform: 'darwin', boxes: named }).ok).toBe(false);
+    }
   });
   it('accepts the Intel MacBook by its full and its short hostname', () => {
     const intel = 'Intel(R) Core(TM) i7-8569U CPU @ 2.80GHz';
@@ -36,11 +61,11 @@ describe('soak host allow-list', () => {
   it('accepts the Dell by hostname (case and domain ignored)', () => {
     expect(checkHost({ hostname: 'p3630.local', cpuModel: 'Intel(R) Xeon(R) E-2124G', arch: 'x64', platform: 'linux', boxes })).toMatchObject({ ok: true, name: 'P3630' });
   });
-  it('refuses an unknown host, a placeholder, a wrong platform and every Apple-silicon CPU', () => {
+  it('refuses an unknown host, a placeholder, a wrong platform and every Apple-silicon CPU without an opt-in', () => {
     expect(checkHost({ hostname: 'Peters-MacBook-Pro', cpuModel: 'Intel(R) Core(TM) i7', arch: 'x64', platform: 'darwin', boxes }).ok).toBe(false);
     expect(checkHost({ hostname: 'x', cpuModel: 'Intel', arch: 'x64', platform: 'darwin', boxes: { x: { placeholder: true, platform: 'darwin', lanes: [] } } }).reason).toMatch(/placeholder/);
     expect(checkHost({ hostname: 'P3630', cpuModel: 'Intel', arch: 'x64', platform: 'darwin', boxes }).reason).toMatch(/linux box/);
-    // even a listed hostname is refused on an M-series CPU
+    // even a listed hostname is refused on an M-series CPU unless its entry opts in
     const named = { ...boxes, 'M2-Mac': { kind: 'mac', platform: 'darwin', lanes: [] } };
     const r = checkHost({ hostname: 'm2-mac', cpuModel: 'Apple M2 Max', arch: 'arm64', platform: 'darwin', boxes: named });
     expect(r.ok).toBe(false);
