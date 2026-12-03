@@ -43,6 +43,10 @@ export const LONG_LEAP_LIGHTHOUSE = deepFreeze({
     hoopOver(-39.65, PLATEAU, -30), // the lip: long-gull-out's take-off (the finale)
   ],
   seconds: 110,
+  // the ground below, per leg: the shore and the sea's edge (0), except on the tower's legs (to the gallery and to the
+  // rail), where coming down to the plateau below the tower fails (spec §3.5); once the plateau's hoop is next, any
+  // way down to it is fair, the stair included
+  floors: [0, PLATEAU, PLATEAU, 0, 0, 0],
   hazards: [
     // wind along the railing walk, centred on its middle (9 m long)
     { kind: 'wind', id: 'wind', at: { x: -26.206, y: RAIL_TOP, z: -19.106 }, radius: 4.5, crossing: 'rail-walk', rhythm: { period: 7, tell: 1, active: 2, offset: 0 } },

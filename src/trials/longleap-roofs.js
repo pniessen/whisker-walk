@@ -46,6 +46,7 @@ export const LONG_LEAP_ROOFS = deepFreeze({
     hoopOver(-25, TANK, -34), // the tank's rim: long-lantern's take-off (the finale)
   ],
   seconds: 130,
+  floors: [0, 0, 0, 0, 0, 0], // the ground below, per leg: the yards, the alley and the street (0 and under)
   hazards: [
     // washing on a line across return-8-east (8.1 -> 10.4 at z 18), a metre over the extensions' roofs
     { kind: 'washing', id: 'washing', at: { x: 9.25, y: EXTENSION + 1, z: 18 }, radius: 1.2, gap: 'return-8-east', rhythm: { period: 6, tell: 1, active: 1.5, offset: 0 } },

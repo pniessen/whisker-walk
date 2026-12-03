@@ -35,6 +35,12 @@ export interface Course {
   hoops: Hoop[];
   /** The clock, in seconds (about twice a careful adult's route time). */
   seconds: number;
+  /**
+   * The ground below the course, one height per leg, indexed by the attempt's `nextHoop`: her feet coming down to it
+   * (grounded, feet at or under the height plus a hair, not on a crossing) fails the attempt. Per leg, because at the
+   * Lighthouse the plateau is the ground below the tower's legs but the course itself on the legs over the plateau.
+   */
+  floors: number[];
   hazards: HazardSpec[];
   /** The long gap the cat takes at once on a pass; the last hoop sits at its take-off. */
   finale: { gap: string };

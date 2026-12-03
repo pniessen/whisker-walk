@@ -23,6 +23,8 @@ const FLOODS = { roofs: floodTraversal(AREAS.roofs, { abilities: BASE_ABILITIES 
 // The ground below each course: the yards, the alley and the street (0 and -4) on the Rooftops; the shore, the cave and
 // the sea's edge (0) at the Lighthouse. A walk between two moves never comes down to it.
 const FLOOR = { roofs: LEVELS.GROUND, lighthouse: 0 };
+// The lowest of each course's per-leg floors is the ground below the whole course (the data's own, pinned here).
+const lowestFloor = (course) => Math.min(...course.floors);
 const EPS = 1e-6;
 
 const moveOf = (area, id) => area.traversal.hops.find((h) => h.id === id) ?? area.traversal.crossings.find((c) => c.id === id);
@@ -181,6 +183,15 @@ for (const course of COURSES) {
       }
     });
 
+    it('has one ground-below height per leg, each under where that leg starts and ends, the lowest the place\'s own', () => {
+      expect(course.floors).toHaveLength(course.hoops.length);
+      expect(lowestFloor(course)).toBe(FLOOR[course.area]);
+      course.floors.forEach((f, i) => {
+        const from = i === 0 ? course.start.y : course.hoops[i - 1].y - HOOP_LIFT;
+        expect([i, f < from - 0.5, f < course.hoops[i].y - HOOP_LIFT - 0.5]).toEqual([i, true, true]);
+      });
+    });
+
     it('every hoop is on the route, in order, at the ring height over the roof, plateau or rail under it', () => {
       // each hoop is found strictly after the one before it on the chain, so each needs at least one more move
       let after = 0;
@@ -296,5 +307,16 @@ describe('the Lighthouse course\'s hazards', () => {
     const wind = byKind('wind');
     const rail = area.traversal.crossings.find((c) => c.id === 'rail-walk');
     expect(railY(rail, wind.at.x, wind.at.z)).toBeCloseTo(wind.at.y, 6);
+  });
+});
+
+describe('the ground below the Lighthouse course', () => {
+  const course = coursesFor('lighthouse')[0];
+  it('is the plateau on the tower\'s legs (to the gallery and to the rail), and the shore once the plateau\'s hoop is next', () => {
+    const plateau = lighthouseArea().ground.y(course.start.x, course.start.z);
+    expect(course.floors[1]).toBe(plateau);
+    expect(course.floors[2]).toBe(plateau);
+    expect(course.floors[0]).toBe(0); // she starts on the plateau, at the stair's foot
+    for (const f of course.floors.slice(3)) expect(f).toBe(0); // the stair down to the plateau is fair once its hoop is next
   });
 });
