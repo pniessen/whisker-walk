@@ -168,7 +168,7 @@ I sampled the walk screen every 4 to 5 seconds and measured every visible text p
 
 | Walk | Size | Busiest moment | Average |
 |---|---|---|---|
-| First walk (tutorial) | phone | 13% (hint bubble + toast + the feed prompt, picture 02) | 9% |
+| First walk (tutorial), both measures agree | phone | 13% (hint bubble + toast + the feed prompt, picture 02) | 9% |
 | Market, day 7, first run | phone | 11% | 4% |
 | Market, day 7, wider measure that counts any panel | phone | 7.8% | 2.9% |
 | Reef, day 30, wider measure | tablet | 6.6% | 5.0% |
