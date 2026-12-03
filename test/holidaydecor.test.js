@@ -147,7 +147,7 @@ describe('the menorah: nine lights, the shamash higher, one more candle each nig
   const menorahAt = (place, night) => {
     const p = partsFor(place, { christmas: false, hanukkah: true, night });
     const m = p.items.find((i) => i.kind === 'menorah');
-    const flames = p.glow.map((g) => g.attributes.position).filter(Boolean);
+    const flames = p.glow.filter((_, i) => !p.tags[i]).map((g) => g.attributes.position).filter(Boolean); // the bulbs of the strings are tagged; the flames are not
     let verts = 0;
     for (const f of flames) verts += f.count;
     return { m, verts };
@@ -168,10 +168,10 @@ describe('the menorah: nine lights, the shamash higher, one more candle each nig
     const p = partsFor('farm', { christmas: false, hanukkah: true, night: 3 });
     // the farmhouse is turned east: its left (local -x) is world +z; the three lit flames are the three most-left slots
     const ys = [];
-    for (const g of p.glow) { const pos = g.attributes.position; for (let i = 0; i < pos.count; i++) ys.push(pos.getY(i)); }
+    for (const g of p.glow.filter((_, k) => !p.tags[k])) { const pos = g.attributes.position; for (let i = 0; i < pos.count; i++) ys.push(pos.getY(i)); }
     const top = Math.max(...ys);
     const shamashVerts = [];
-    for (const g of p.glow) { const pos = g.attributes.position; for (let i = 0; i < pos.count; i++) if (pos.getY(i) > top - 0.001) shamashVerts.push(pos.getZ(i)); }
+    for (const g of p.glow.filter((_, k) => !p.tags[k])) { const pos = g.attributes.position; for (let i = 0; i < pos.count; i++) if (pos.getY(i) > top - 0.001) shamashVerts.push(pos.getZ(i)); }
     const mid = spots.FARM.house.z - 0;
     expect(Math.abs(shamashVerts[0] - (mid - spots.FARM.menorahLx))).toBeLessThan(0.05); // the middle of the menorah
     const lowest = Math.min(...ys);
@@ -214,16 +214,18 @@ describe('merged, no colliders, nothing moved in the area', () => {
     try { r = dress('house', scene, area, { pick: 'auto' }); } finally { setHolidayOverride(null); }
     expect(r.meshes.length).toBeLessThanOrEqual(4);
     expect(wall.children.length).toBe(kids + 2);
-    // Hanukkah alone: no stockings or tree, so nothing top-level; the sill pair is the wall's
-    expect(r.meshes.filter((m) => m.parent === scene).length).toBe(0);
+    // Hanukkah alone: no stockings or tree, so the only top-level pair is the Winter Lights strings on the east wall; the sill pair is the wall's
+    expect(r.items.filter((i) => ['stocking', 'tree'].includes(i.kind))).toEqual([]);
+    expect(r.items.filter((i) => i.kind === 'string').length).toBe(spots.WINTER_STRINGS.house.length);
+    expect(r.meshes.filter((m) => m.parent === scene).length).toBe(2);
     setHolidayOverride({ holiday: 'christmas' });
     try { r = dress('house', scene, area, { pick: 'auto' }); } finally { setHolidayOverride(null); }
     const top = r.meshes.filter((m) => m.parent === scene);
     expect(top.length).toBe(2);
     for (const m of top) expect(m.userData).toMatchObject({ houseDetail: true, houseLevel: 'ground', houseRoom: 'parlour' });
   });
-  it('a place with no table (the Den) gets nothing', () => {
-    expect(dress('den', new THREE.Scene(), {}, { pick: 'auto' })).toBe(null);
+  it('a place with no table (the private family one) gets nothing', () => {
+    expect(dress('family', new THREE.Scene(), {}, { pick: 'auto' })).toBe(null);
   });
 });
 
@@ -352,7 +354,7 @@ describe('each place\'s own budget row with the decor on it', () => {
     ['farm', buildFarm, [280, 210, 62000], [200, 135], 2500, 2],
     ['market', buildMarket, [280, 210, 62000], [156, 36], 4000, 2],
     // Snowville's row is 6 / 3 / 48,300 with no decor; the lazy pair rides on top (8 draws here is the row's 6 plus the decor's 2). Beauty pass 2 (2026-11-28, raised on purpose): the build is 45,977 -> 46,817 (+840: strung-fir bulbs, garland, lit bulbs on the pennants, presents), build + decor 48,217; row 47,400 -> 48,300.
-    ['snowville', buildSnowville, [8, 3, 48300], [8, 3], 3000, 2],
+    ['snowville', buildSnowville, [8, 3, 49900], [8, 3], 3200, 2], // lights-trees (2026-12-03, raised on purpose at the owner's ask, "Snowville the most festive place"): +Winter Lights (cabin eaves, lamp swags, the gate arch, the ski gates, the hearth ring, three firs): 46,817 built + about 3,050 decor (the decor's own cap 3,000 -> 3,200), under 49,900; the row was 48,300
   ];
   for (const [id, build, built, merged, maxTris, maxDraws] of ROWS) {
     it(`${id}: with both holidays at night 8, still under ${built.join(' / ')} built and ${merged.join(' / ')} merged; the decor is at most ${maxDraws} draws and ${maxTris} triangles`, () => {

@@ -496,6 +496,9 @@ const LATER = Object.freeze({
   // ---- the passport's new-stamp line and the pause card's Back button (interconnectivity I4) ----
   'passport.stamp': (place) => `A new stamp: ${place}`,
   'walk.back': (place) => `Back to ${place}`,
+  // Light the Lights (src/game/winterlights.js): the walk summary's lines, the same in every set
+  'winter.lit': (n) => `✨ ${n} more ${n === 1 ? 'light is' : 'lights are'} lit here`,
+  'winter.piece': (name) => `The ${name} is yours for keeps! ✨`,
 
   // ---- the My cats sheet, in plain words for the everyday game (follow-up 2026-11-20) ----
   // Each line's family text is exactly what the sheet always said.
