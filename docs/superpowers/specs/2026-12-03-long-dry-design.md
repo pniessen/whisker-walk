@@ -52,7 +52,7 @@ Each chapter is written **once**. It plays as the prologue when it is the child'
 |---|---|---|---|---|
 | **Woods** (StormClan) | The brook is down to a trickle, and the elders are thirsty | Follows the scent of damp moss to a hidden spring and leads the elders there. The Woods' south spring (`SPRING` in `src/world/woodssouth.js`) is the natural spot. | Curiosity, Heart | Sticks floating down with **tooth marks** all over them |
 | **River** (BrookClan) | The reed beds are drying, and a heron raids the last fish pool | Swims the last deep channel and sees the heron off | Swim, Courage | A strange **flat-tailed print** in the mud |
-| **Moor** (GaleClan) | GaleClan blames BrookClan for stealing water, and a border fight is about to start | Races to the border in time and talks both sides down. The existing fight and border systems (`src/fight.js`, `src/game/borderfight.js`) give the setting; talking it down is the point. | Speed, Charm | A loud **slap… slap** on the water upstream at dusk |
+| **Moor** (GaleClan) | GaleClan blames DuskClan for stealing the water (the Pines swamp is rising, so it looks that way), and a border fight is about to start at the Moor–Pines border | Races to the border in time and talks both sides down. A **scripted scene with its own two casts** (job-style actors), independent of the patrol and fight systems. If the child is GaleClan or DuskClan, she stands with her own side and still talks it down. | Speed, Charm | A loud **slap… slap** on the water upstream at dusk |
 | **Pines** (DuskClan) | The opposite: the swamp is **rising** and flooding the nursery | Carries the kits across the logs to high ground (carry, `src/carry.js`) | Calm, Balance, Heart | "The missing water is coming **here**" |
 | **Gorge** (CliffClan) | They trust no one from below | Climbs to the High Ledge to earn a hearing | Climb, Courage | From the top: **a new pond on the Moor** that wasn't there before |
 
@@ -73,30 +73,32 @@ Each trouble is solved with the cat's existing moves: no new inputs (owner's rul
 ## 4. Who it belongs to
 
 - **Story progress belongs to the child (the player),** like every story: chapters done, clues, trust and the Gathering. It counts whichever cat she walks.
-- **The warrior ceremony is for a cat.** It is given to the cat she walks on the final chapter.
+- **The warrior ceremony is for a cat.** It is given to the cat she walks on the final chapter. Rank today is *derived* from the cat's walk count (`earnedRank`), never stored, so recording a ceremony needs a new per-cat field (for example `catRole.deed: 'warrior'`, read by `effectiveRole`). That is a second save change. The child picks the name ending (`stem`) from the existing closed list at the ceremony.
   - A cat **already a warrior** by today's walk count keeps her rank. She plays the story as a seasoned warrior sent on the mission, and at the end she gets a story title instead (for example "Riverbringer", from both word sets).
   - Rank for other cats is an open question for the owner (§9).
-- **Co-walks:** each child plays her own story from her own clan. When both are on a walk together and are at the same chapter step, finishing it counts for both. That is the "pays both" rule the review asked for. A partner at a different step can help, but the step only counts for the child who is on it.
+- **Co-walks (builder check, my call):** chapters, the Gathering and the dam play on **solo walks** in the first release, like the skill trials. A co-walk in a territory is ordinary clan play. Because the two children's saves can be at different steps, "counts for both" would need room-level agreement (the `jobsAgreed`/`sd` pattern). That is a later step, after the children have played.
+- **Clan changes and no pick (my call):** the prologue uses `longdry.home`, fixed when it starts. The ceremony and "your clan" lines use her clan *now* (`clanPick.mine`). If she has no clan picked, the story waits: picking a clan is already a story moment.
+- **Unlocks (my call):** the story never bypasses a place's unlock. Chapters in places she hasn't opened wait, and the map shows them as not yet trusted. That gives opening the Moor or the Gorge a purpose.
 
 ## 5. The world changes
 
-1. **The water drops, then returns,** in the River's and the Woods' water (`waters` data on each area).
+1. **The water drops, then returns,** in the River's and the Woods' water. **This is a look change only (builder check, my call).** The waters' footprints are fixed data (`RIVER_WATERS`, `WOODS_WATERS`) that feed colliders, trails and `test/water.test.js`, and they stay exactly as they are. During the Long Dry, the surface is drawn lower with mud banks and a trickle, so where she can wade or swim never changes. Because it is a look only, each device draws its own child's state, and co-walk devices don't need to agree.
    - During the Long Dry, before the dam opens, those waters are drawn lower: dry banks, mud flats, a trickle.
    - Afterwards they are full again, which is what the child sees on every later walk.
    - This is the largest piece of world work. Its rules:
      - it is a look and a depth change only; no path that is open today closes;
      - every collectible and spot stays reachable dry, as `test/water.test.js` already pins;
      - it is chosen per walk from the story's saved step, so both devices on a co-walk agree.
-2. **The Pines swamp rises** during the Long Dry: the nursery's flood. The camp moves to high ground for the chapter. Afterwards the beavers' new lodge sits in the swamp.
+2. **The Pines swamp rises** during the Long Dry: the nursery's flood. **This is a look and set-dressing change only:** the surface is raised a little, and puddles cover the nursery floor. No footprint changes and no path closes. The camp's disc stays. The nursery kits wait on a dry rock beside it during the chapter. The kits are carried **one at a time as transient job-style items** (no keepsake, no drop mark, no rain slip), not through the keepsake path in `carry.js`. Afterwards the beavers' new lodge sits in the swamp.
 3. **The beaver family:** a new animal, two adults and two kits, with a lodge.
    - It appears on the Moor at the dam.
    - Afterwards it lives in the Pines swamp, and can be visited on any later walk.
-4. **The Gathering** reuses the birthday Gathering's machinery: the island ring, the clan casts, the "island keep-out" exception for the Gathering's own cats (`src/world/birthdaygathering.js`). It is solo only, as that one is.
+4. **The Gathering** reuses the birthday Gathering's pure parts (`planGathering`, `gatheringCast`, `gatheringGround`, `src/world/birthdaygathering.js`), as a **plain ring with no cake and no candles**. It starts on **any solo Pines walk once four clans trust her**, with no forced start. The preview card says the clans are waiting on the island.
 5. **Clue props:** the gnawed sticks, the print, the ripples and the pond view. They are small, and they live in the story's lazy chunk.
 
 ## 6. Jobs, errands and the clan systems during the story
 
-- **The place-jobs rule "a place's jobs wait until its story is told" (`STORY_DONE_STEP`, `src/jobs/jobflag.js`) applies per territory.**
+- **The place-jobs rule "a place's jobs wait until its story is told" (`STORY_DONE_STEP`, `src/jobs/jobflag.js`) applies per territory.** Today that rule reads one number per area, so it needs a small extension to read a chapter bit from `state.longdry.trust` (with a `JOBS_KEY` bump). Jobs are still switched off by default, so this matters only once they are on.
   - While a territory's chapter is waiting, that chapter is the walk's main thing, and no job is offered there.
   - Once the chapter is done (or the whole story), the territory's jobs come back.
   - The preview card names one thing, never two.
@@ -113,7 +115,7 @@ One additive record on the save, `state.longdry`:
 
 Rules:
 - The sanitiser keeps only these shapes.
-- The merge rule (`src/catmerge.js`) takes the larger `step`, ORs the masks, and keeps the first `home`.
+- The merge rule (`src/catmerge.js`) takes the larger `step` and ORs the masks. It keeps the `home` of the save with the higher `step`; on a tie, the alphabetically first id, so both devices agree.
 - Within a walk, the step's sub-progress (seen the trouble, at the clue) is not saved: a walk restarts the current chapter from its beginning.
 - The warrior ceremony writes through the existing `catRole` field of the cat walked (`src/catrole.js`). Whether that needs a field change depends on §9's answer.
 
