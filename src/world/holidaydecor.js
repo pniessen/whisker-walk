@@ -20,7 +20,7 @@ export const NEEDS = Object.freeze(['BufferGeometry', 'BufferAttribute', 'BoxGeo
 // `classes` are those, in NEEDS order (an array: the names are not repeated in the start-up bundle)
 export function bind(classes) { THREE = /** @type {typeof import('three')} */ (Object.fromEntries(NEEDS.map((k, i) => [k, classes[i]]))); }
 import { activeHolidays, nightOf } from '../holidays.js';
-import { NEIGHBORHOOD, PARK, FARM, MARKET, MARKET_STALLS, HOUSE, SNOWVILLE, WINTER_STRINGS } from './holidayspots.js';
+import { NEIGHBORHOOD, PARK, FARM, MARKET, MARKET_STALLS, HOUSE, SNOWVILLE, WINTER_STRINGS, HOLIDAY_EXTRAS, paletteOf } from './holidayspots.js';
 
 // The places that dress (Snowville too since H8: a lit tree in the square, wreaths on the cabin windows, a menorah on a cabin sill).
 export const DECOR_PLACES = Object.freeze(['neighborhood', 'house', 'market', 'farm', 'park', 'snowville']);
@@ -82,6 +82,7 @@ const RED = 0xc23a3a, GOLD = 0xe0b040, WHITE = 0xf4efe4, SILVER = 0xb9c6d8, BLUE
 const MENORAH_BLUE = 0x4f72ac; // a deep blue-silver: reads against a pale window and the lawn alike
 const BULBS_CHRISTMAS = [0xff5a4a, 0xffc84a, 0x7be07b, 0xffe9a8];
 const BULBS_HANUKKAH = [0x6aa8ff, 0xf4f8ff, 0xb9d4ff, 0x4f86e0];
+const BULBS_BLUEWHITE = [0x6aa8ff, 0xf4f8ff, 0xc3ccd9, 0x4f86e0]; // blue, white and silver: a Winter Lights string's 'bluewhite' palette (its 'warm' one is BULBS_CHRISTMAS)
 const BULBS_WINTER = [0xffe9a8, 0xffc84a, 0xb9d4ff, 0xf4f8ff];
 const FLAME = 0xffc247;
 const DARK_BULB = 0x3b4352; // an unlit bulb: dull slate glass
@@ -247,9 +248,13 @@ function string(kit, points, n, sag, rng, colors, sparse) {
   }
   kit.items.push({ kind: 'string', x: points[0][0], y: points[0][1], z: points[0][2] });
 }
-// every string the table (holidayspots.js WINTER_STRINGS) has for a place
-function tableStrings(kit, areaId, rng, colors, sparse) {
-  for (const s of WINTER_STRINGS[areaId] ?? []) string(kit, s.points, s.n ?? null, s.sag ?? 0.12, rng, colors, sparse);
+// every string the table (holidayspots.js WINTER_STRINGS) has for a place. With `set.mixed` (Automatic: the Winter Lights mix) each string takes
+// its palette's bulbs, warm or blue-white, alternating down the list; otherwise (a holiday chosen alone) the holiday's own `colors`.
+function tableStrings(kit, areaId, rng, colors, sparse, set = /** @type {{ mixed?: boolean }} */ ({})) {
+  (WINTER_STRINGS[areaId] ?? []).forEach((s, i) => {
+    const mix = set.mixed ? (paletteOf(s, i) === 'bluewhite' ? BULBS_BLUEWHITE : BULBS_CHRISTMAS) : colors;
+    string(kit, s.points, s.n ?? null, s.sag ?? 0.12, rng, mix, sparse);
+  });
 }
 
 // ---- the places ----
@@ -265,7 +270,7 @@ function neighborhood(kit, set, { rng, sparse }) {
   const colors = bulbColors(set);
   if (set.christmas) for (const [x, z] of NEIGHBORHOOD.doors) wreath(kit, x, NEIGHBORHOOD.doorY, z + 2.14, 0, 0.27, sparse);
   // steady lights along both rakes of two front gables (the bargeboards at z 2.27): the table's first four strings
-  tableStrings(kit, 'neighborhood', rng, colors, sparse);
+  tableStrings(kit, 'neighborhood', rng, colors, sparse, set);
   if (set.christmas) {
     const w = NEIGHBORHOOD.treeWindow;
     tree(kit, w.x + w.lx, 1.36, w.z + 2.12, 0, 0.45, rng, sparse, BULBS_CHRISTMAS);
@@ -295,7 +300,7 @@ function park(kit, set, { rng, sparse }) {
   }
   kit.items.push({ kind: 'ring', x: R.x, y: R.y, z: R.z, r: R.r });
   if (set.christmas) tree(kit, PARK.tree.x, 0, PARK.tree.z, 0, PARK.tree.s, rng, sparse, BULBS_CHRISTMAS);
-  tableStrings(kit, 'park', rng, colors, sparse);
+  tableStrings(kit, 'park', rng, colors, sparse, set);
   if (set.hanukkah) {
     const m = PARK.menorah;
     const F2 = kit.at(m.x, 0, m.z, m.yaw, m.s);
@@ -305,7 +310,7 @@ function park(kit, set, { rng, sparse }) {
 }
 
 function farm(kit, set, { rng, sparse }) {
-  tableStrings(kit, 'farm', rng, bulbColors(set), sparse);
+  tableStrings(kit, 'farm', rng, bulbColors(set), sparse, set);
   if (set.christmas) {
     const b = FARM.barn;
     wreath(kit, b.x, b.y, b.z, 0, b.r, sparse);
@@ -322,7 +327,7 @@ function farm(kit, set, { rng, sparse }) {
 // The awning's height at a stall's front middle (marketplan.js awningHeight with lx 0, lz = d/2 + front): 2.35 + 2.5 * (0.12 * -0.5 - 0.05).
 const AWNING_FRONT_Y = 2.35 + 2.5 * (0.12 * -0.5 - 0.05);
 function market(kit, set, { rng, sparse }) {
-  tableStrings(kit, 'market', rng, bulbColors(set), sparse);
+  tableStrings(kit, 'market', rng, bulbColors(set), sparse, set);
   if (set.christmas) {
     for (const [, sx, sz, fx, fz, , d] of /** @type {any[][]} */ (MARKET_STALLS)) {
       const lz = d / 2 + 0.47;
@@ -378,13 +383,13 @@ function snowville(kit, set, { rng, sparse }) {
     const [wx, , wz] = world(cx, cz, yaw, w * 0.32, 0, d / 2 + 0.12);
     menorah(kit, wx, h * 0.55 - 0.34 + dy, wz, yaw, 0.55, set.night);
   }
-  tableStrings(kit, 'snowville', rng, colors, sparse); // the notice board's string
+  tableStrings(kit, 'snowville', rng, colors, sparse, set); // the notice board's string
 }
 
 // The Old House: stockings on the parlour's mantel and a small tree in its corner (one group, tagged for the level drawing so
 // they show with the parlour), and a menorah on the sill of the parlour's south window, built apart (it rides the wall).
 function house(kit, set, { rng, sparse }) {
-  tableStrings(kit, 'house', rng, bulbColors(set), sparse);
+  tableStrings(kit, 'house', rng, bulbColors(set), sparse, set);
   if (set.christmas) {
     const M = HOUSE.mantel;
     M.zs.forEach((zz, i) => stocking(kit, M.x, M.y, zz, M.yaw, i % 2 ? 0x2f7a4a : RED));
@@ -397,9 +402,41 @@ function houseSill(kit, set, base) {
 }
 
 const PLACES = { neighborhood, park, farm, market, house, snowville };
-// An area with strings in the table and no decor of its own (the other 17): just its strings, wire and bulbs in ONE glow mesh.
-function stringsOnly(kit, set, { rng, sparse }) { kit.wireGlow = true; tableStrings(kit, kit.areaId, rng, bulbColors(set), sparse); }
-const makerFor = (areaId) => PLACES[areaId] ?? (WINTER_STRINGS[areaId]?.length ? stringsOnly : null);
+
+// A small plain table (a top and four legs) where an area has no table of its own: { x, y, z, yaw, w, d, h } with y the floor under it.
+function smallTable(kit, t) {
+  const F = kit.at(t.x, t.y, t.z, t.yaw);
+  F.box(t.w, 0.05, t.d, 0, t.h - 0.025, 0, 0x9a7048);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) F.box(0.06, t.h - 0.05, 0.06, sx * (t.w / 2 - 0.07), (t.h - 0.05) / 2, sz * (t.d / 2 - 0.07), 0x5a4028);
+  kit.items.push({ kind: 'table', x: t.x, y: t.y, z: t.z });
+}
+// Two dreidels (blue, silver) and a stack of gelt on a surface: a small seasonal game left out, spread `sp` m along the surface's local x.
+function dreidelCluster(kit, d) {
+  const [bx, , bz] = world(d.x, d.z, d.yaw, d.lx, d.ly, d.lz);
+  const spot = (off, dz = 0) => world(bx, bz, d.yaw, off, d.ly, dz);
+  dreidel(kit, ...spot(-0.5 * d.sp), d.yaw + 0.4, d.s, BLUE);
+  dreidel(kit, ...spot(0.05 * d.sp, 0.04), d.yaw - 0.5, d.s, SILVER);
+  gelt(kit, ...spot(0.5 * d.sp, -0.02), 4, d.s * 1.2);
+}
+// What HOLIDAY_EXTRAS has for this place: tables always, menorahs in the Hanukkah window (the candles by the night), dreidels whenever
+// the Winter Lights toys are on (`set.toys`: the whole window, not only the eight nights).
+function extraSpots(kit, set) {
+  const X = HOLIDAY_EXTRAS[kit.areaId];
+  if (!X) return;
+  const m = set.hanukkah ? X.menorahs ?? [] : [];
+  const d = set.toys ? X.dreidels ?? [] : [];
+  if (m.length || d.length) for (const t of X.tables ?? []) smallTable(kit, t);
+  for (const q of m) { const [wx, , wz] = world(q.x, q.z, q.yaw, q.lx, q.ly, q.lz); menorah(kit, wx, q.ly, wz, q.yaw, q.s, set.night); }
+  for (const q of d) dreidelCluster(kit, q);
+}
+// An area with strings in the table and no decor of its own (the other 17): just its strings, wire and bulbs in ONE glow mesh. An area
+// that has spots in HOLIDAY_EXTRAS draws them in a solid mesh too (the wire then rides the solid), so it pays two draws.
+function stringsOnly(kit, set, { rng, sparse }) { kit.wireGlow = !HOLIDAY_EXTRAS[kit.areaId]; tableStrings(kit, kit.areaId, rng, bulbColors(set), sparse, set); }
+function makerFor(areaId) {
+  const base = PLACES[areaId] ?? (WINTER_STRINGS[areaId]?.length || HOLIDAY_EXTRAS[areaId] ? stringsOnly : null);
+  if (!base || !HOLIDAY_EXTRAS[areaId]) return base;
+  return (kit, set, ctx) => { base(kit, set, ctx); extraSpots(kit, set); };
+}
 // whether a place has anything to draw in a window
 export const dressesIn = (areaId) => !!makerFor(areaId);
 
@@ -476,14 +513,18 @@ function bulbRanges(glow, tags) {
 export function dress(areaId, scene, areaData, { pick = 'auto', now = new Date(), reducedMotion = false, sparse = false } = /** @type {any} */ ({})) {
   const set = decorSet(pick, now);
   if (!set || !makerFor(areaId)) return null;
+  // the Winter Lights view: the string palettes mix whenever Automatic, and the dreidels sit out all through the window; a chosen
+  // Christmas hides them both (and the blue-white bulbs), a chosen Hanukkah keeps the dreidels with its own colours
+  const toys = !(pick === 'christmas' && set.christmas);
+  const mixed = toys && !(pick === 'hanukkah' && set.hanukkah);
   // every Object3D, geometry and material made here takes its uuid from a local stream, so no real Math.random draw moves
-  return withLocalUuids(`holiday-decor-dress-${areaId}`, () => dressNow(areaId, scene, areaData, set, { reducedMotion, sparse }));
+  return withLocalUuids(`holiday-decor-dress-${areaId}`, () => dressNow(areaId, scene, areaData, set, { reducedMotion, sparse, toys, mixed }));
 }
 
-function dressNow(areaId, scene, areaData, set, { reducedMotion, sparse }) {
+function dressNow(areaId, scene, areaData, set, { reducedMotion, sparse, toys = false, mixed = false }) {
   const sectionId = areaId === 'house' ? HOUSE.sill.section : null;
   const wall = sectionId ? areaData?.house?.sectionMeshes?.get?.(sectionId) ?? null : null;
-  const parts = partsFor(areaId, set, { sparse, base: wall ? wall.position.y : 0 });
+  const parts = partsFor(areaId, { ...set, toys, mixed }, { sparse, base: wall ? wall.position.y : 0 });
   if (!parts) return null;
   const meshes = meshesOf(parts.solid, parts.glow, 'holiday', { reducedMotion, sparse }, parts.tags);
   for (const m of meshes) {

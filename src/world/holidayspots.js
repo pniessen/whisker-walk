@@ -166,3 +166,41 @@ export const WINTER_STRINGS = Object.freeze({
   fair: Object.freeze([]),
   roofs: Object.freeze([]),
 });
+
+// The palette of string `i` of an area's list: its own `palette`, else alternating by position (the first warm, the second bluewhite...).
+export const PALETTES = Object.freeze(['warm', 'bluewhite']);
+export const paletteOf = (/** @type {{ palette?: string }} */ str, /** @type {number} */ i) => str.palette ?? PALETTES[i % 2];
+
+// MORE MENORAHS, DREIDELS AND TABLES, in the places that have a bench, a table or a sill (lights-judaica). One entry per area id, and each
+// kind is optional. A spot is { x, z, yaw, lx, ly, lz, s }: the furniture's (or wall's) own frame at (x, z) turned by yaw (a local point lands
+// like builder.bench does, (lx cos + lz sin, -lx sin + lz cos)), the local offset lx and lz on it, `ly` the surface's height, `s` the scale.
+//   menorahs: Hanukkah window only, the candles by nightOf, like every menorah (never task-gated).
+//   dreidels: a small cluster (two dreidels and a stack of gelt) over the whole Winter Lights window; `sp` is its spread in metres.
+//   tables:   a small table the decor draws itself where the area has none ({ x, y, z, yaw, w, d, h }: y is the floor under it).
+// Benches: builder.bench (seat top 0.54, 1.6 wide, local +z the front). The Fairground's picnic tables (top 0.75, fairparts PICNIC),
+// the potting bench (top 0.85), the keeper's cottage window (cottage frame, sill top 7.1 on its south wall), the Old House's parlour side table
+// (top 0.62). test/holidayjudaica.test.js holds the lighthouse and the table spots to the area plans.
+export const HOLIDAY_EXTRAS = Object.freeze({
+  lighthouse: Object.freeze({ menorahs: Object.freeze([{ x: -33, z: -7, yaw: 0, lx: -0.4, ly: 7.1, lz: 2.6, s: 0.85 }]) }),
+  treehouse: Object.freeze({
+    tables: Object.freeze([{ x: -11.7, y: 1.4, z: 10.6, yaw: 0, w: 1.3, d: 0.6, h: 0.6 }]),
+    menorahs: Object.freeze([{ x: -11.7, z: 10.6, yaw: 0, lx: -0.33, ly: 2.0, lz: 0, s: 0.7 }]),
+    dreidels: Object.freeze([{ x: -11.7, z: 10.6, yaw: 0, lx: 0.3, ly: 2.0, lz: 0, s: 1, sp: 0.4 }]),
+  }),
+  seaside: Object.freeze({
+    menorahs: Object.freeze([{ x: 18, z: -18, yaw: Math.PI / 2, lx: 0, ly: 0.54, lz: 0.02, s: 0.8 }]),
+    dreidels: Object.freeze([{ x: 18, z: 14, yaw: Math.PI / 2, lx: 0, ly: 0.54, lz: 0.02, s: 1.4, sp: 0.8 }]),
+  }),
+  docks: Object.freeze({
+    menorahs: Object.freeze([{ x: -2.4, z: 8.6, yaw: Math.PI / 2, lx: 0, ly: 0.54, lz: 0.02, s: 0.8 }]),
+    dreidels: Object.freeze([{ x: 2.4, z: -8.6, yaw: Math.PI / 2, lx: 0, ly: 0.54, lz: 0.02, s: 1.4, sp: 0.8 }]),
+  }),
+  greenhouse: Object.freeze({ menorahs: Object.freeze([{ x: 22, z: 14, yaw: 0, lx: -1, ly: 0.85, lz: 0, s: 0.7 }]) }),
+  fair: Object.freeze({
+    menorahs: Object.freeze([{ x: -20.5, z: 25, yaw: 1.1, lx: 0, ly: 0.75, lz: 0, s: 0.8 }]),
+    dreidels: Object.freeze([{ x: -21, z: 14.5, yaw: 0, lx: 0, ly: 0.75, lz: 0, s: 1.3, sp: 0.8 }]),
+  }),
+  park: Object.freeze({ dreidels: Object.freeze([{ x: -4, z: 14, yaw: 0.7, lx: 0, ly: 0.54, lz: 0.02, s: 1.4, sp: 0.8 }]) }),
+  farm: Object.freeze({ dreidels: Object.freeze([{ x: -16, z: 3.6, yaw: Math.PI / 2, lx: 0, ly: 0.54, lz: 0.02, s: 1.4, sp: 0.8 }]) }),
+  house: Object.freeze({ dreidels: Object.freeze([{ x: 10.5, z: 7.0, yaw: 0, lx: 0, ly: 0.62, lz: 0.1, s: 1, sp: 0.3 }]) }),
+});
