@@ -409,7 +409,7 @@ describe('wired into the game', () => {
 
   // The frame loop moving them after the player is test/frameorder.test.js's.
   it('a meow reaches them', () => {
-    expect(read('game/interactions.js')).toMatch(/session\.farm\?\.reactToMeow\(session\.cat\.position\)/);
+    expect(read('game/interactactions.js')).toMatch(/session\.farm\?\.reactToMeow\(session\.cat\.position\)/);
     expect(read('game/netevents.js')).toMatch(/s\.farm\?\.reactToMeow\(pos\)/);
   });
 

@@ -64,7 +64,7 @@ describe('the float', () => {
   it('the keyboard\'s Space is the held kick: read from the held keys, nothing in the pounce path', () => {
     const src = readSource('src/player.js');
     expect(src).toMatch(/keys\.has\('Space'\)/);
-    expect(readSource('src/game/interactions.js')).toMatch(/if \(player\.canFloat\) return;/); // no pounce hop under the sea
+    expect(readSource('src/game/interactactions.js')).toMatch(/if \(player\.canFloat\) return;/); // no pounce hop under the sea
   });
   it('below 0.3 m she walks the sand, above it she paddles (the swim pose); the pose map only changes the water poses', () => {
     expect(FLOAT_PADDLE).toBe(0.3);

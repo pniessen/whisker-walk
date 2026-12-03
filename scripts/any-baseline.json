@@ -1,5 +1,5 @@
 {
-  "total": 666,
+  "total": 665,
   "perFile": {
     "src/audio.js": 3,
     "src/awayfights.js": 3,
@@ -63,7 +63,7 @@
     "src/game/denlive.js": 1,
     "src/game/fightrecord.js": 3,
     "src/game/guidewalk.js": 5,
-    "src/game/interactions.js": 2,
+    "src/game/interactions.js": 1,
     "src/game/lobby.js": 2,
     "src/game/nearby.js": 2,
     "src/game/netevents.js": 5,
