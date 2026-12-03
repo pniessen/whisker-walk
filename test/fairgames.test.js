@@ -1752,7 +1752,7 @@ describe('in the walk: the real pieces, the real prompt and E, a real save', () 
     const inter = code('game/interactions.js');
     expect(inter).toMatch(/s\.prompt = \{ kind: 'fair', data: action \}/);
     expect(inter).toMatch(/s\.prompt\.kind === 'fair'[\s\S]{0,300}s\.fair\.act\(s\.prompt\.data\)/);
-    expect(inter).toMatch(/session\.fair\?\.meow\?\.\(session\.cat\.position\)/);
+    expect(code('game/interactactions.js')).toMatch(/session\.fair\?\.meow\?\.\(session\.cat\.position\)/); // the meow, lifted out of interactions.js
     expect(typeof createInteractions).toBe('function');
     // the show's dice are its own: never the walk's
     expect(code('fairshow.js')).not.toMatch(/walkRng|Math\.random/);
