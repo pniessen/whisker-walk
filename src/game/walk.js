@@ -32,7 +32,7 @@ const DECOR_THREE = [BufferGeometry, BufferAttribute, BoxGeometry, ConeGeometry,
 import { moonShortcut } from '../moonflag.js';
 import { reefShortcut } from '../reefflag.js';
 import { pauseSoundOf } from './pausebits.js';
-import { pauseCardFor, hasStoryCard, TOUCH_HINT_WALKS, TOUCH_START_HINT, takeStartLines, chatHintLine, bankedLines } from './walkcards.js';
+import { pauseCardFor, hasStoryCard, TOUCH_HINT_WALKS, TOUCH_START_HINT, takeStartLines, chatHintLine, bankedLines, guideSummaryLines } from './walkcards.js';
 import { createWalkJobs } from './walkjobs.js';
 import { crystalShortcut, crystalDeepOn } from '../crystalflag.js';
 import { snowvilleShortcut } from '../snowvilleflag.js';
@@ -74,7 +74,7 @@ import { propsFor, yarnSpotFor } from '../propsets.js';
 import { createQuest } from '../quests.js';
 import { QUEST_TRAIL_COLOR } from '../questscent.js';
 import { createGoals, GOAL_POOL, goalRows } from '../goals.js';
-import { line as tutorialLine } from '../tutorialwords.js';
+import { startWinterLights, winterLitFor, takeRipple } from './winterlights.js';
 import { padTag } from '../tvseam.js';
 import { rankFor, CATALOG } from '../progression.js';
 import { catsInArea, colonyWear, denResidents, denMoment } from '../colony.js';
@@ -826,7 +826,7 @@ export function createWalkLifecycle({
     mergeStaticProps(scene);
     // Holiday decor: only when its chunk came (inside a window, not Off); a failure never stops the walk.
     if (decorMod) {
-      try { decorMod.dress(areaId, scene, areaData, { pick: settings.get('holidayDecor'), reducedMotion, sparse: tier.name === 'low' || tier.rung >= 4 }); } catch (err) { note('area', err); }
+      try { decorMod.dress(areaId, scene, areaData, { pick: settings.get('holidayDecor'), reducedMotion, sparse: tier.name === 'low' || tier.rung >= 4, winterLit: winterLitFor(state, areaId, settings.get('holidayDecor')), winterRipple: takeRipple(areaId) }); } catch (err) { note('area', err); }
     }
     // POIs are authored as "interesting spots" and several sit dead-center
     // on scenery (the park fountain, the parked car) — fine as vibes, but
@@ -2525,10 +2525,10 @@ export function createWalkLifecycle({
     // ...and the find it had found is not on the ground.
     if (resume) restoreFind(session.find, { log });
     if (resume) session.holidayFinds?.restore(log);
+    session.winterLights = startWinterLights({ areaId, progression, log, pick: settings.get('holidayDecor') }); session.winterLit = session.winterLights?.lit ?? null; session.winterJustLit = false; // Light the Lights (game/winterlights.js)
     hud.show();
     hud.setArea(placeName(areaId, progression.state.edition, CATALOG) || areaData.name);
-    // Kittypets: the arrival line waits for the walk to start (the Ready? card
-    // covers the toasts); main.js toasts it on the first engage.
+    // Kittypets: the arrival line waits for the walk to start (the Ready? card covers the toasts); main.js toasts it on the first engage.
     session.arrivalLine = strayCats.strays.some((s) => s.wanderer) && !state.colony?.cats?.some((c) => c.name === wanderName) ? wanderArrivalLine(wanderName) : null;
     hud.setPoints(state.points);
     hud.setRank(session.rankTitle);
@@ -2683,13 +2683,10 @@ export function createWalkLifecycle({
     // The guided first walk's own lines, in place of the goals tile: the walk
     // had a lesson, not goals. The guide's name goes in as text.
     const firstLesson = session.lesson?.kind === 'first' && !session.lesson.skipped ? session.lesson : null;
-    const guideName = firstLesson?.stray?.name ?? '';
-    const guideLines = firstLesson ? [
-      tutorialLine('guide.summary-first'),
-      firstLesson.tutorial.did.hello ? tutorialLine('guide.summary-friend', { name: guideName }) : null,
-      firstLesson.gift > 0 ? tutorialLine('guide.summary-gift', { name: guideName }) : null,
-    ].filter(Boolean) : [];
-    return { earned, isRecord, streak, goalsDone, discoveries, friendsGreeted, walkedWith, mochiArrived, broughtHome, guideLines, firstLesson, crossLines, stampName };
+    const guideLines = firstLesson ? guideSummaryLines(firstLesson) : [];
+    session.winterLights?.finish(); session.winterJustLit = !!session.winterLights?.result?.full; // Light the Lights: this walk's sparks go to this place
+    const winterLines = session.winterLights?.lines() ?? [];
+    return { winterLines, earned, isRecord, streak, goalsDone, discoveries, friendsGreeted, walkedWith, mochiArrived, broughtHome, guideLines, firstLesson, crossLines, stampName };
   }
 
   // freeWalk and takeBirthdayPhoto live in game/walkend.js; they take what the lifecycle was handed.
@@ -2722,7 +2719,7 @@ export function createWalkLifecycle({
       ${guideHtml}
       ${walkedWith.length ? `<div class="best-line">explored with: ${walkedWith.map(escapeHtml).join(', ')}</div>` : ''}
       ${lines.streak ? `<div class="best-line">${lines.streak}</div>` : ''}
-      ${lines.mochi ? `<div class="best-line">${lines.mochi}</div>` : ''}
+      ${lines.mochi ? `<div class="best-line">${lines.mochi}</div>` : ''}${lines.winter ? `<div class="best-line">${lines.winter}</div>` : ''}
       ${lines.brought ? `<div class="best-line">${lines.brought}</div>` : ''}
       ${stampName ? `<div class="best-line">${escapeHtml(phrase('passport.stamp', stampName))}</div>` : ''}${crossHtml}
       <button id="btn-summary-continue" class="primary">Continue${padTag('⟦confirm⟧')}</button>
@@ -2740,8 +2737,8 @@ export function createWalkLifecycle({
   // main.js to toast (onWalkedOn): a new best, a streak bonus, the kitten,
   // what she brought home (bankedLines, the summary card's words).
   function arrivalLines(banked) {
-    const { best, streak, mochi, brought } = bankedLines(banked);
-    return [best, streak, mochi, brought, banked.stampName ? phrase('passport.stamp', banked.stampName) : null].filter(Boolean);
+    const { best, streak, mochi, brought, winter } = bankedLines(banked);
+    return [best, streak, mochi, brought, winter, banked.stampName ? phrase('passport.stamp', banked.stampName) : null].filter(Boolean);
   }
 
   // The next walk of a walk-on could not be built (a throw in startWalk at

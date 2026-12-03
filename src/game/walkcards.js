@@ -113,6 +113,12 @@ export function chatHintLine(touch) {
   return touch ? 'Tap 💬 to chat' : 'Press 1–9 to chat · Enter for phrases';
 }
 
+// The guided first walk's own summary lines, in place of the goals tile (bankWalk).
+export function guideSummaryLines(lesson) {
+  const name = lesson.stray?.name ?? '';
+  return [tutorialLine('guide.summary-first'), lesson.tutorial.did.hello ? tutorialLine('guide.summary-friend', { name }) : null, lesson.gift > 0 ? tutorialLine('guide.summary-gift', { name }) : null].filter(Boolean);
+}
+
 // The summary's own lines for what a walk banked (bankWalk's numbers): the
 // one source of their words. Plain text by default, which a walk-on toasts
 // (walkOn's onWalkedOn); endWalk's summary card asks for its HTML pieces
@@ -120,7 +126,7 @@ export function chatHintLine(touch) {
 // an entity) and wraps each line in its own tag. Every other character is a
 // literal or a number, so nothing else needs escaping. null where a line
 // does not apply.
-export function bankedLines({ isRecord, streak, mochiArrived, broughtHome }, { html = false } = {}) {
+export function bankedLines({ isRecord, streak, mochiArrived, broughtHome, winterLines = [] }, { html = false } = {}) {
   const name = html ? escapeHtml(carryLabel(broughtHome)) : carryLabel(broughtHome);
   const paw = html ? PAW : '🐾';
   const nbsp = html ? '&nbsp;' : '\u00a0';
@@ -128,6 +134,7 @@ export function bankedLines({ isRecord, streak, mochiArrived, broughtHome }, { h
     best: isRecord ? 'NEW BEST! 🏆' : null,
     streak: streak.bonus > 0 ? `🔥 day ${streak.count} streak — +${streak.bonus} bonus ${paw}` : null,
     mochi: mochiArrived ? 'Mochi the kitten followed you home! 🐱' : null,
+    winter: winterLines.length ? winterLines.map((l) => (html ? escapeHtml(l) : l)).join(html ? '<br>' : ' ') : null, // Light the Lights (game/winterlights.js)
     brought: broughtHome ? `You brought the ${name} home. It's in the den now.${nbsp}🏠` : null,
   };
 }

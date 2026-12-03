@@ -136,6 +136,7 @@ export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reduc
     fx?.burst?.(cat?.position, 0xf2c14e, 12);
     const first = log.count(WALK_KEY) === 0;
     log.mark(WALK_KEY);
+    log.mark('winter-spark-find'); // Light the Lights: a find kept is a spark's kind this walk (game/winterlights.js)
     let line;
     if (!first) line = phrase('holiday.find.again');
     else {

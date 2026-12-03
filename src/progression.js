@@ -87,8 +87,9 @@ import { latestMilestoneUpTo, milestoneIndex, styleFor, prizeFor, prizesWonBy } 
 import { FAIR_GAME_IDS, FAIR_PRIZES, gameJournalId, fairPrizesWonBy } from './fairprizes.js';
 import { FOUND_CATALOG } from './foundwear/index.js';
 import { GIFT_CATALOG } from './foundwear/gifts.js';
-import { HOLIDAY_CATALOG, sanitizeHolidays, mergeHolidays, holidayPiecesOwned, withHolidayBit, holidayPrizeIds, sanitizeHolidayFinds, mergeHolidayFinds, holidayKey, HOLIDAY_FINDS_NEEDED } from './foundwear/holidaywear.js';
-import { shelfOpen, holidayYear } from './holidays.js';
+import { HOLIDAY_CATALOG, sanitizeHolidays, mergeHolidays, holidayPiecesOwned, sanitizeHolidayFinds, mergeHolidayFinds } from './foundwear/holidaywear.js';
+import { holidayApi } from './foundwear/holidayapi.js';
+import { shelfOpen } from './holidays.js';
 import { sanitizeEvents, eventWear, eventWearOnOpen, isEventId, eventPresent } from './giftevents.js';
 // v21 Stream 3b: private per-area marks. marks.js is the pure rules half (its only
 // import is propsets.js, a zero-import leaf), so the edge is cycle-free. Every
@@ -549,6 +550,7 @@ export const CATALOG = {
 // bounds because a `const` is in its temporal dead zone until its own
 // initializer runs.
 const KNOWN_AREA_IDS = new Set(Object.keys(CATALOG.areas));
+const HOLIDAY_AREAS = new Set([...KNOWN_AREA_IDS, 'den']); // the places a Winter Lights thirds record may name (the den is lit too)
 
 // v21 Stream 2. Accessory ids, for the colony sanitizer (a cat's `wear`, the
 // partner's wardrobe, a trade's give/want) and for the colony methods below.
@@ -1510,7 +1512,7 @@ function sanitizeState(parsed) {
     foundWear,
     events,
     holidays,
-    holidayFinds: sanitizeHolidayFinds(parsed.holidayFinds),
+    holidayFinds: sanitizeHolidayFinds(parsed.holidayFinds, HOLIDAY_AREAS),
     sleepingCats: sanitizeSleepingCats(parsed.sleepingCats),
   };
   if (fm.added.length > 0) ADDED_MOVES.set(result, fm.added);
@@ -2577,36 +2579,7 @@ export function createProgression(storage) {
       save();
       return isNew;
     },
-    // earnHolidayPiece(holiday, bit[, now]) — an earned holiday piece (src/foundwear/holidaywear.js): its bit is set in
-    // the `holidays` record for this window's year (and kept for good), and the piece is owned in the same save().
-    // Never put on. True when she did not own it before; an unknown holiday or bit, or a holiday outside its window
-    // (unless a ?holiday= override pins it), is false and writes nothing.
-    /** @param {string} holiday @param {number} bit @param {Date} [now] @returns {boolean} */
-    earnHolidayPiece(holiday, bit, now = new Date()) {
-      const id = holidayPrizeIds(holiday)[bit];
-      const year = holidayYear(holiday, now);
-      if (!id || year === null || !Object.hasOwn(CATALOG.accessories, id)) return false;
-      state.holidays = withHolidayBit(state.holidays, holiday, year, bit);
-      const isNew = !state.unlocked.accessories.includes(id);
-      if (isNew) state.unlocked.accessories.push(id);
-      save();
-      return isNew;
-    },
-    // recordHolidayFind(holiday[, now]) — one find of the holiday errand kept (an ornament, a dreidel or a gelt coin; the walk counts one a
-    // walk): { count, done, earned }. The third gives the holiday's earned piece (earned: true when it is new to her); more after that
-    // change nothing. Null outside the holiday's window (a ?holiday= override counts) or for Winter Lights. No paws.
-    /** @param {string} holiday @param {Date} [now] @returns {HolidayFindResult | null} */
-    recordHolidayFind(holiday, now = new Date()) {
-      const year = holiday === 'winter' ? null : holidayYear(holiday, now);
-      if (year === null) return null;
-      const key = holidayKey(holiday, year);
-      const had = state.holidayFinds[key] ?? 0;
-      if (had >= HOLIDAY_FINDS_NEEDED) return { count: had, done: true, earned: false };
-      const count = had + 1;
-      state.holidayFinds = { ...state.holidayFinds, [key]: count };
-      if (count < HOLIDAY_FINDS_NEEDED) { save(); return { count, done: false, earned: false }; }
-      return { count, done: true, earned: api.earnHolidayPiece(holiday, 0, now) };
-    },
+    ...holidayApi(() => state, () => save(), HOLIDAY_AREAS, CATALOG.accessories), // earnHolidayPiece, recordHolidayFind, recordWinterSparks (src/foundwear/holidayapi.js)
     // recordFeat(type) — v18. Bumps the lifetime tally for one discovery
     // type by one. Its PRIMARY caller is pay() in discoveries.js, the single
     // funnel every award() / awardOnce() in the game already passes through.
@@ -3239,7 +3212,7 @@ export function createProgression(storage) {
       }
       // Holiday pieces likewise: either side's earned bits are kept, and their pieces owned.
       state.holidays = mergeHolidays(localHolidays, state.holidays);
-      state.holidayFinds = mergeHolidayFinds(localHolidayFinds, state.holidayFinds);
+      state.holidayFinds = mergeHolidayFinds(localHolidayFinds, state.holidayFinds, HOLIDAY_AREAS);
       for (const id of holidayPiecesOwned(state.holidays)) {
         if (!state.unlocked.accessories.includes(id)) state.unlocked.accessories.push(id);
       }
