@@ -25,7 +25,7 @@ The owner decided this on 2026-12-03. It frames everything below.
 - **A skill is also a challenge in its own right.** It is earned by practice and then a trial, and it is celebrated.
 - **A child should see what a skill is for before she earns it.** The locked thing is visible and wanted first.
 - **Practice comes from playing.** Doing the stories and jobs fills the skill bars. Later, the three walk goals become an optional nudge toward the skill she currently needs (not in this pilot).
-- **Guidance is built into the world, not delivered by cue-card toasts.** The order is: want before path, path before help, help before words. The standard is being written as `docs/guidance.md` by a separate session (branch `guidance-audit-2026-12`). This design follows it.
+- **Guidance is built into the world, not delivered by cue-card toasts.** The order is: want before path, path before help, help before words. A brief **preview card** when a walk starts in a place is welcome (the owner, 2026-12-03): it gives the setup, not the full arc, which is the existing story card (`docs/superpowers/specs/2026-11-28-story-cards-design.md`). What is not wanted is an endless series of in-walk cue toasts, which is repetitive and crowds out real play. The standard is being written as `docs/guidance.md` by a separate session (branch `guidance-audit-2026-12`). This design follows it.
 
 **Later steps, each its own design and PR, not part of this one:**
 1. Switch the place jobs on (the review's #1).
