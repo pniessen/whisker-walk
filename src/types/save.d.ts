@@ -478,8 +478,8 @@ export interface State {
   events: string[];
   /** holiday key -> bitmask of earned pieces */
   holidays: Record<string, number>;
-  /** holiday key -> finds kept */
-  holidayFinds: Record<string, number>;
+  /** holiday key -> finds kept (christmas, hanukkah), or { areaId: lit thirds 0..3 } (winter) */
+  holidayFinds: Record<string, number | Record<string, number>>;
   sleepingCats: CustomCat[];
 }
 export interface Rank {
