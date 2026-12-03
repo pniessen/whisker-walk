@@ -1,6 +1,6 @@
 # Cat stats: design
 
-Status: design, agreed with the owner in conversation on 2026-12-03. Not built. Related designs:
+Status: design, agreed with the owner in conversation on 2026-12-03; builder check done (§15); home layout A chosen. Not built. Related designs:
 - `docs/superpowers/specs/2026-12-03-skill-trials-design.md`, which is being built
 - `docs/superpowers/specs/2026-12-03-long-leap-stories-design.md`
 - `docs/superpowers/specs/2026-12-03-long-dry-design.md`
@@ -107,7 +107,7 @@ The earlier designs use older names, which map onto these:
 
 ## 8. Showing it
 
-- **The home screen** (`src/ui/homebase.js` / `dressingroom.js`) gets a small card under the cat, one row of six icons with stars on a phone:
+- **The home screen** (`src/ui/homebase.js` / `dressingroom.js`) gets a stats card under the cat. The owner chose this layout, **A**, from three mockups on 2026-12-03; the others were the cat and her stats side by side, and a Looks/Stats flip. It sits on one screen with the cat in her outfit, then the six stats in two rows of three, the next milestone, Dress up and Menu, and Explore. It builds on the "cat, place, go" home screen of 2026-11-05.
 
 ```
   💨 ★★★☆☆  🐾 ★★☆☆☆  🤫 ★☆☆☆☆
