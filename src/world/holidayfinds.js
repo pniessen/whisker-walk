@@ -65,6 +65,13 @@ function snowstar(kit) {
   F.bead(0.07, 0, 0.12, 0, 0xf4f8ff);
 }
 
+// The four Winter Lights pieces' names (literal ids, so the phrase-table test sees each one).
+const WINTER_NAMES = Object.freeze({
+  lanterncharm: () => phrase('wear.lanterncharm.name'), snowcap: () => phrase('wear.snowcap.name'),
+  lightscarf: () => phrase('wear.lightscarf.name'), startopper: () => phrase('wear.startopper.name'),
+});
+const winterName = (id) => (typeof id === 'string' && Object.hasOwn(WINTER_NAMES, id) ? WINTER_NAMES[id]() : '');
+
 const ORNAMENT_COLOURS = [0xc23a3a, 0x2f7a4a, 0x2f5fa8, 0xb48ad8];
 
 // createHolidayFinds(scene, { plan, ground, reducedMotion, onNear }) -> { finds, update(dt, t, frame), arrive(arrival, ctx), restore(log), dispose() }
@@ -161,10 +168,10 @@ export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reduc
       if (!r) return true;
       if (r.earned) {
         audio?.fanfare?.();
-        if (f.holiday === 'winter') line = phrase(r.next ? 'holiday.find.done.winter' : 'holiday.find.done.winterall', phrase(`wear.${r.piece}.name`));
+        if (f.holiday === 'winter') line = phrase(r.next ? 'holiday.find.done.winter' : 'holiday.find.done.winterall', winterName(r.piece));
         else line = f.holiday === 'christmas' ? phrase('holiday.find.done.christmas', phrase('wear.littlegoldstar.name')) : phrase('holiday.find.done.hanukkah', phrase('wear.menorahglow.name'));
       } else if (r.done) line = phrase('holiday.find.kept');
-      else if (f.kind === 'snowstar') line = phrase('holiday.find.snowstar', ((r.count - 1) % 3) + 1, phrase(`wear.${r.next}.name`));
+      else if (f.kind === 'snowstar') line = phrase('holiday.find.snowstar', ((r.count - 1) % 3) + 1, winterName(r.next));
       else line = f.kind === 'ornament' ? phrase('holiday.find.ornament', r.count) : f.kind === 'dreidel' ? phrase('holiday.find.dreidel', r.count) : phrase('holiday.find.gelt', r.count);
     }
     hud.toast(a.by === 'partner' && a.petName ? `${phrase('holiday.find.partner', a.petName)} ${line}` : line);
