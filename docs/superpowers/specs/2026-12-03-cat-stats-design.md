@@ -170,3 +170,41 @@ The earlier designs use older names, which map onto these:
 - Long Leap's trial opens at Agility ★3.
 - Every skill a child holds today is still hers, on every cat she owns.
 - All gates are green, and the owner approves the save change.
+
+## 15. Settled after the builder check (my calls, 2026-12-03; the owner may correct any)
+
+1. **`hasSkill(state, id)` keeps its signature and resolves the walked cat itself** (`equipped.custom`, otherwise `equipped.cat`), reading that cat's `catStats` record. The ~74 callers don't change.
+   - Once a save is converted, the old global predicate half (the feat, walk and friend counters) is retired for every skill.
+   - A skill is held when it's in the cat's record. It reaches the record by reaching its stat level, plus a trial where one exists.
+   - `skillProgress` and the Skills sheet read the stat and the milestone level.
+2. **Made-cat ids move** when two devices fill the same slot (`relocateCustom` in `src/catmerge.js`).
+   - `catStats` is re-keyed there exactly as `scars` and `equipped.custom` are.
+   - A sleeping cat carries her record into `sleepingCats` and back.
+   - Deleting a cat deletes her record, so a new cat in that slot starts fresh.
+   - The sanitiser prunes records whose cat no longer exists, as the scars sanitiser does.
+3. **The breed perks**, split by kind:
+   - **Pace comes from Speed as a smooth curve, not whole stars.** A preset's starting Speed may be fractional (stars show whole, plus a bar), set so its day-one pace equals today's `2.2 + speed × 0.8` exactly. So "Siamese faster than Persian, as today" holds, and Speed's effect per star is sized to today's spread, not 10–15%.
+   - **Dog and stray-swat immunity**, Fearless and Steady today, comes from **Courage ★3 or more**. The Maine Coon and the Black Cat start there. Other cats can earn it.
+   - **Keen nose's three effects** (reveal 14 m vs 7 m, auto-sniff 30 m vs 18 m, the fight's longer look) become curves on **Senses**, with the Tabby's start reproducing today's values.
+   - **Steady's puddle balk** becomes Courage ★3.
+   - **What stays with the breed as personality, with no stat:** Napper's idle timings, Pouncer's catch line, each special's fight edge (`EDGE_BY_SPECIAL`), and Hagrid's hen behaviour (`bird`, `henFightState`). These are quirks, not strengths.
+   - **Hagrid** gets a profile and a card like any family cat (the owner checks it). He stays excluded from scars.
+4. **Stats are local.** Co-walks, ghosts and remote cats send nothing new. Each device applies its own child's stats to its own cat. There's no change to the `profiles` table, and no child's stats are shared.
+5. **The conversion is lazy and per cat.**
+   - The first time a cat is read after this ships, a missing record is filled: her derived start, plus every skill the save held, **if she was owned when the save converted**. A one-time marker, `catStatsSince`, records the date.
+   - A cat added later starts with her profile and no skills.
+   - `state.skills` keeps being written as the union of all cats' skills, so old clients still work. A converted client ignores it.
+   - The skill-trials core lands first. This conversion carries its Long Leap result over.
+6. **The made-cat recipe, exact:**
+   - Every stat starts at 2★ (12 stars).
+   - **Personality** gives +1 to its stat and −1 to its opposite. The opposites: Chaser Speed↔Stealth, Napper Stealth↔Speed, Pouncer Agility↔Heart, Steady Heart↔Agility, Keen nose Senses↔Courage, Fearless Courage↔Senses.
+   - **Body** gives +1 and −1 too:
+     - `size` ≤ 0.95 is small: +Agility −Courage;
+     - `size` ≥ 1.05 is large: +Courage −Agility;
+     - in between, fur decides: fluffy or long gives +Heart −Speed, short gives +Speed −Heart.
+   - **Looks** give exactly one gift of **+½ star**, never taking anything. The first match wins, in this order: a scar (Courage), eye colour (gold or copper → Courage, green → Senses, blue → Stealth), coat (ginger → Courage, black → Stealth), patches (Senses). With no match, the gift goes to Heart.
+   - Every cat therefore starts at 12½ stars: equal totals, with looks only ever adding. Stats are clamped to 1–4★ at the start.
+   - Presets carry the same ½-star gift on their strongest stat, so totals match.
+7. **Growth is stored as points**, with the star curve applied on read. Start plus growth is clamped at 5★, and the sanitiser clamps hostile values. The catch-up compares a stat against the average of start plus growth.
+8. **Gates:** no activity requires a star level, and skills still open keyed content (the owner's "skills are keys"). Every cat can earn every skill by growing the stat and passing the trial, so nothing is closed to a cat for good.
+9. **Plumbing:** growth comes from **one hook on the existing award and feat stream** (`log.award(type, key)` and the traversal tally). The tag table maps award types to stats, and the award key de-duplicates within a walk. There are no per-area edits, and `walk.js` and `main.js` stay line-neutral.
