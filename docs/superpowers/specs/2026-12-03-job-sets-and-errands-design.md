@@ -331,3 +331,17 @@ Steps 3 and 4 can overlap with step 2 in time: they touch different files. Step 
 1. **The Farm has 4 jobs and the Market has 6, all open at once today. With one offered per walk, what happens to the rest?** I propose they stay playable in the world and pay the errand rate (15), while the one offered pays the job rate (40). The alternative is to hide them until offered, which feels like taking things away.
 2. **Do the hand-built jobs and the story places' errands of the day count as already tested?** They are not in the blind-test record, but children have played them as shipped content. I propose they count, and that the children's playtest (switch-on rule) is the check. If you want them blind-tested too, that is about 50 more jobs to test (Farm 4, Market 6, Lighthouse 2, Greenhouse 2, and 38 errand kinds in the six story places) before the switch.
 3. **The five clan places wait on the Long Dry.** 8 of the 20 new jobs (River, Moor, Pines, Gorge) are in them. Is it fine that their jobs are written first as plain jobs, and the Long Dry design only adds a story row that hides them in the one place where a chapter is waiting? The other way is to hold those 8 until the Long Dry is built.
+
+## 13. Settled after the builder check (my calls, 2026-12-03; the owner may correct any)
+
+1. **The card is not limited to the first two walks today.** `wantsAuto` shows the story card on every arrival; only the file's header comment says otherwise. So the preview card already shows every walk, and §2.3's "today it shows only on the first two walks" is struck.
+2. **The preview card is added to the 10 places that have none** (Neighbourhood, Park, Seaside, Docks, Woods, River, Moor, Pines, Gorge, Rooftops), in both word sets. `test/storycards.test.js` is extended to match. The card waits for the day's job pick, which is the room's pick on a co-walk, before it names the job, so its text always matches.
+3. **The goals box is removed only after the errands are live.** Step 4 of the build order comes after step 3 is complete, not just Race and Lend a paw, so no walk loses the goals' pay without errands to replace it.
+4. **What else removing goals touches, and what happens to each:**
+   - The **role goal row** (`attachRoleGoal`) becomes a role moment that pays on the same deed.
+   - The **race** moves from `awardOnce('goal','race-done')` to the errand award, keeping the `feats.race` tally and its once-a-walk gate (Long Zoomies and cat stats read it).
+   - The **job pause card's "today's extras"** shows the errands she did this walk instead.
+   - The **saved walk** (`walkresume.js`) drops its goals. **That is a save-shape change for the owner's list.**
+   - **Tests of the removed goals** are replaced by tests of the moments and errands that take their place. They are not skipped or loosened, and the commit says which tests replace which.
+5. **"Never the same job twice in a row" across kinds** needs `state.jobs.last[area]` written for every source, not just Big Jobs. **That is a save change for the owner's list,** additive, the same field.
+6. **The 8 new clan-place jobs are written now.** Jobs are separate from the Long Dry; while a chapter waits in a territory, the story-first rule hides the job there.
