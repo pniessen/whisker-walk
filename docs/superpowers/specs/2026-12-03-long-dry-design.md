@@ -130,10 +130,12 @@ Rules:
 
 ## 9. Open questions for the owner
 
-1. **How do other cats become warriors?** Today a made cat becomes an apprentice at 3 walks and a warrior at 10, counted per cat. Rank exists only for **made** cats (`customCats[].catRole`), not for the shop breeds. Options:
-   - (a) The Long Dry is the way the first cat becomes a warrior; later cats keep the walk count.
-   - (b) Every cat must earn it by deeds. The Long Dry is the first deed path, and later cats get shorter "apprentice trials" (§10).
-   - (c) The ceremony honours the child, and all her cats share the rank.
+1. ~~How do other cats become warriors?~~ **Decided (owner, 2026-12-03): deeds for every cat.**
+   - Walk counts stop giving rank.
+   - Cats already an apprentice or a warrior by walk count keep that rank when this ships, recorded once so nothing is lost.
+   - From then on, a cat becomes an apprentice in the Long Dry's prologue (or a later cat's own apprentice start) and a warrior at a ceremony.
+   - Later cats earn warrior through short apprentice trials of their own, designed later.
+   - This needs a stored per-cat rank (§4), which is a save change.
 2. **Shop breeds and family cats** have no rank today. Should they join the story's rank?
 3. **The everyday word set's ending:** "full crew member", or something warmer? Your daughter may have a better word.
 
