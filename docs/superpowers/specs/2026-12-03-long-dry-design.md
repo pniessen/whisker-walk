@@ -1,6 +1,6 @@
 # The Long Dry: the clan territories' story (design)
 
-Status: design, agreed with the owner in conversation on 2026-12-03. Not built. Read alongside:
+Status: design, agreed with the owner in conversation on 2026-12-03; builder check done; all questions answered. Not built. Read alongside:
 - `docs/superpowers/specs/2026-12-03-skill-trials-design.md`
 - `docs/superpowers/specs/2026-12-03-long-leap-stories-design.md`
 
@@ -128,7 +128,7 @@ Rules:
 - **Another session edits `src/world/` often** (beauty passes): keep world-file edits small, and merge `origin/main` before each PR.
 - **Ordinary clan play keeps working** for a child who never starts the story, and for one who has finished it.
 
-## 9. Open questions for the owner
+## 9. Questions for the owner (all answered 2026-12-03)
 
 1. ~~How do other cats become warriors?~~ **Decided (owner, 2026-12-03): deeds for every cat.**
    - Walk counts stop giving rank.
@@ -137,7 +137,7 @@ Rules:
    - Later cats earn warrior through short apprentice trials of their own, designed later.
    - This needs a stored per-cat rank (§4), which is a save change.
 2. ~~Shop breeds and family cats?~~ **Decided (owner, 2026-12-03): all cats earn rank**, including the shop breeds and family cats. Rank moves from `customCats[].catRole` to a per-cat record that every owned cat can have, which is part of the same save change.
-3. **The everyday word set's ending:** "full crew member", or something warmer? Your daughter may have a better word.
+3. ~~The everyday word set's ending?~~ **Decided (owner, 2026-12-03): "full crew member"** for now. It's a one-word change in the word tables if the children name it better later.
 
 ## 10. Build order (each its own plan and PR)
 
