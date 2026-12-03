@@ -3,7 +3,7 @@ import { mulberry32 } from './rng.js';
 import { litMaterial } from './render/materials.js';
 import { FLAT_GROUND } from './ground.js';
 
-const RING_RADIUS = 1.1;
+import { RING_RADIUS, RING_LOOK, candyHoopGeometry, thinHoopGeometry } from './hoopgeo.js';
 export const RING_Y = 1.1; // metres above the ground under the ring
 const CROSS_DIST = 1.2; // horizontal distance that counts as "through" a ring/on the pad
 
@@ -12,53 +12,8 @@ const CROSS_DIST = 1.2; // horizontal distance that counts as "through" a ring/o
 // opacity; past `start` it is back to full; linear in between.
 export const NEAR_FADE = { start: 2.5, end: 1.2, min: 0.12 };
 
-// The next ring is a thick candy-striped hoop; every other ring is a thin faint
-// one, a little fainter once passed. Ring materials stay transparent for good
-// (opacity 1 when solid), so nothing toggles `transparent` while running.
-const THICK_TUBE = 0.09;
-const THIN_TUBE = 0.04;
-const STRIPES = 12;
-const CANDY_RED = 0xff5a5f;
-const CANDY_CREAM = 0xfff4dc;
-const RING_LOOK = {
-  current: { color: 0xffffff, emissive: 0x6a2a10, opacity: 1 },
-  upcoming: { color: 0xbfe3ff, emissive: 0x16303f, opacity: 0.55 },
-  passed: { color: 0xb8e0a8, emissive: 0x16301a, opacity: 0.3 },
-};
 const POLE_H = 0.6;
 const FLAG_YELLOW = 0xffd23f;
-
-// The thick hoop, non-indexed so each triangle carries its own colour: 12
-// stripes around the hoop, by the triangle centroid's angle about the centre.
-export function candyHoopGeometry() {
-  const geo = new THREE.TorusGeometry(RING_RADIUS, THICK_TUBE, 10, 36).toNonIndexed();
-  const pos = geo.getAttribute('position');
-  const colors = new Float32Array(pos.count * 3);
-  const red = new THREE.Color(CANDY_RED);
-  const cream = new THREE.Color(CANDY_CREAM);
-  for (let t = 0; t < pos.count; t += 3) {
-    const cx = (pos.getX(t) + pos.getX(t + 1) + pos.getX(t + 2)) / 3;
-    const cy = (pos.getY(t) + pos.getY(t + 1) + pos.getY(t + 2)) / 3;
-    const a = Math.atan2(cy, cx) + Math.PI; // 0..2π
-    const stripe = Math.min(STRIPES - 1, Math.floor((a / (Math.PI * 2)) * STRIPES));
-    const c = stripe % 2 === 0 ? red : cream;
-    for (let v = t; v < t + 3; v++) {
-      colors[v * 3] = c.r;
-      colors[v * 3 + 1] = c.g;
-      colors[v * 3 + 2] = c.b;
-    }
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geo.userData.tube = THICK_TUBE;
-  return geo;
-}
-
-export function thinHoopGeometry() {
-  const geo = new THREE.TorusGeometry(RING_RADIUS, THIN_TUBE, 6, 32);
-  const n = geo.getAttribute('position').count;
-  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
-  return geo;
-}
 
 // The pennant's flag: one triangle off the pole's top, UVs for the number.
 function flagGeometry() {

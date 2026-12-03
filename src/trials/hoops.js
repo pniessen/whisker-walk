@@ -1,17 +1,13 @@
 // The trial's hoops and its start marker: the race's ring look (src/race.js geometry, not forked), a thick candy hoop for the
 // next one and thin faint ones for the rest. Everything it adds to the scene it removes in dispose().
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
-import { candyHoopGeometry, thinHoopGeometry } from '../race.js';
+import { RING_LOOK as LOOK, candyHoopGeometry, thinHoopGeometry } from '../hoopgeo.js';
 
 /** @typedef {import('../types/trials.js').Hoop} Hoop */
 /** @typedef {import('../types/trials.js').TrialVec3} TrialVec3 */
 
-const LOOK = {
-  current: { color: 0xffffff, emissive: 0x6a2a10, opacity: 1 },
-  upcoming: { color: 0xbfe3ff, emissive: 0x16303f, opacity: 0.55 },
-  passed: { color: 0xb8e0a8, emissive: 0x16301a, opacity: 0.3 },
-};
 
 /**
  * @param {import('three').Object3D} scene
@@ -60,15 +56,16 @@ export function createHoops(scene, hoops) {
 export function createMarker(scene, at) {
   const group = new THREE.Group();
   group.position.set(at.x, at.y, at.z);
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.06, 24), litMaterial(0xffd98a, { transparent: true, emissive: 0x6a4a10 }));
-  disc.position.y = 0.05;
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.2, 6), litMaterial(0xffd98a, { transparent: true }));
-  post.position.y = 0.65;
+  // the disc and its post are one mesh (one geometry merged), the flag its own so it can wave
+  const discGeo = new THREE.CylinderGeometry(0.9, 0.9, 0.06, 24); discGeo.translate(0, 0.05, 0);
+  const postGeo = new THREE.CylinderGeometry(0.04, 0.04, 1.2, 6); postGeo.translate(0, 0.65, 0);
+  const base = new THREE.Mesh(/** @type {import('three').BufferGeometry} */ (mergeGeometries([discGeo, postGeo])), litMaterial(0xffd98a, { transparent: true, emissive: 0x6a4a10 }));
+  discGeo.dispose(); postGeo.dispose();
   const flag = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.04), litMaterial(0xff5a5f, { transparent: true }));
   flag.position.set(0.27, 1.05, 0);
-  group.add(disc, post, flag);
+  group.add(base, flag);
   scene.add(group);
-  const mats = [disc, post, flag].map((m) => /** @type {import('three').MeshStandardMaterial} */ (m.material));
+  const mats = [base, flag].map((m) => /** @type {import('three').MeshStandardMaterial} */ (m.material));
   return {
     group,
     /** @param {boolean} held @param {number} t */
@@ -79,7 +76,7 @@ export function createMarker(scene, at) {
     },
     dispose() {
       scene.remove(group);
-      for (const m of [disc, post, flag]) { m.geometry.dispose(); /** @type {import('three').Material} */ (m.material).dispose(); }
+      for (const m of [base, flag]) { m.geometry.dispose(); /** @type {import('three').Material} */ (m.material).dispose(); }
       group.clear();
     },
   };

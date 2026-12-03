@@ -101,7 +101,7 @@ export function createTrialRunner(opts) {
     mode = 'failcard';
     ui.setRing(null);
     ui.showCard({
-      title: phrase('trial.fail'), line: phrase(`trial.fail.${reason}`), first: phrase('trial.again'), second: phrase('trial.stop'),
+      title: phrase('trial.fail'), line: reason === 'time' ? phrase('trial.fail.time') : reason === 'hazard' ? phrase('trial.fail.hazard') : phrase('trial.fail.ground'), first: phrase('trial.again'), second: phrase('trial.stop'),
       onFirst: begin,
       onSecond: goIdle,
     });
