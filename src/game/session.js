@@ -148,7 +148,6 @@ const FIELDS = [
   ['holidayFinds', 'late (walk.js): the holiday errand finds (world/holidayfinds.js), or null off season'],
   ['winterLights', 'late (walk.js): the walk\'s Light the Lights tracker (game/winterlights.js), or null when the lights are not on'],
   ['winterLit', 'late (walk.js): this place\'s lit thirds 0..3 at the walk\'s start, or null when the lights are not on'],
-  ['winterJustLit', 'late (walk.js): the place became fully lit by this walk (set at the walk\'s end; the next walk plays the tree ripple)'],
   ['storyOn', 'late (walk.js): this place has a story card (the pause card then offers Story so far)'],
   ['storyCard', 'late (walk.js): the story card (ui/storycard.js, a lazy chunk), or null until it has loaded or where there is none'],
   ['secrets', 'secret spots to find'],
