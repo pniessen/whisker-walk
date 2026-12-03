@@ -519,7 +519,7 @@ export function createWalkLifecycle({
   // Holiday decor (src/world/holidaydecor.js, a lazy chunk): fetched only inside a window while the Settings choice is not Off,
   // and only once. A walk waits for it (a 5 kB file) for at most 4 s; if it fails (offline)
   // or hangs, the walk starts without it (a later walk finds the chunk bound, if it came by then).
-  let decorMod = /** @type {typeof import('../world/holidayfinds.js') | null} */ (null);
+  let decorMod = /** @type {typeof import('../world/holidayfinds.js') | null} */ (null), decorDressed = /** @type {ReturnType<typeof import('../world/holidayfinds.js').dress>} */ (null); // decorDressed: this walk's dressed place, for setLit
   let decorLoad = /** @type {Promise<void> | null} */ (null);
   function loadHolidayDecor() {
     if (decorMod || !/^(auto|christmas|hanukkah)$/.test(settings.get('holidayDecor')) || !activeHolidays().length) return null;
@@ -826,7 +826,7 @@ export function createWalkLifecycle({
     mergeStaticProps(scene);
     // Holiday decor: only when its chunk came (inside a window, not Off); a failure never stops the walk.
     if (decorMod) {
-      try { decorMod.dress(areaId, scene, areaData, { pick: settings.get('holidayDecor'), reducedMotion, sparse: tier.name === 'low' || tier.rung >= 4 }); } catch (err) { note('area', err); }
+      try { decorDressed = decorMod.dress(areaId, scene, areaData, { pick: settings.get('holidayDecor'), reducedMotion, sparse: tier.name === 'low' || tier.rung >= 4 }); } catch (err) { note('area', err); }
     }
     // POIs are authored as "interesting spots" and several sit dead-center
     // on scenery (the park fountain, the parked car) — fine as vibes, but
@@ -2015,7 +2015,7 @@ export function createWalkLifecycle({
       }, (err) => note('area', err));
     }
     if (decorMod) {
-      try { session.holidayFinds = decorMod.holidayFinds(scene, { areaId, pick: settings.get('holidayDecor'), seed: roomSeed ?? soloSeed, isDen, lessonKind: lessonPlan?.kind ?? null, ground, reducedMotion, onNear: () => audio.findChime?.() }); } catch (err) { note('area', err); }
+      try { session.holidayFinds = decorMod.holidayFinds(scene, { areaId, pick: settings.get('holidayDecor'), seed: roomSeed ?? soloSeed, isDen, lessonKind: lessonPlan?.kind ?? null, ground, reducedMotion, onNear: () => audio.findChime?.() }); const w = /** @type {{ winterLit?: number, winterJustLit?: boolean }} */ (session); if (decorDressed) decorMod.setLit(decorDressed, w.winterLit ?? 0, { justLit: !!w.winterJustLit, reducedMotion, clock: () => session.walkTime ?? 0 }); } catch (err) { note('area', err); }
     }
 
     // v21 3b Task 12 — the rival border marks I scented over on earlier walks,

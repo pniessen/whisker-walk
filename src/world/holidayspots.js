@@ -15,7 +15,6 @@
 export const NEIGHBORHOOD = Object.freeze({
   doors: Object.freeze([[-12, -30], [-12, -15], [-12, 15], [-12, 30], [12, -30], [12, -15], [12, 15], [12, 30]]),
   doorY: 1.3,
-  strings: Object.freeze([[-12, 30], [12, 30]]), // both rakes of each front gable
   treeWindow: Object.freeze({ x: 12, z: 30, lx: 1.6 }),
   menorahWindow: Object.freeze({ x: -12, z: 30, lx: -1.6 }),
 });
@@ -93,5 +92,77 @@ export const SNOWVILLE = Object.freeze({
   ]),
   menorahCabin: 'baker', // on the right window's sill (local +x), which the snow already caps
   tree: Object.freeze({ x: 0.5, z: 13, s: 1.5 }),
-  board: Object.freeze({ x: -9.5, z: 11, yaw: 0.5, y: 2.42, half: 1.1 }), // a string just above the board's snow cap
+  board: Object.freeze({ x: -9.5, z: 11, yaw: 0.5, y: 2.42, half: 1.1 }), // a string just above the board's snow cap (WINTER_STRINGS.snowville)
+});
+
+// WINTER LIGHTS STRINGS: the steady strings of lights drawn in an area whenever the Winter Lights window is open (1 Dec to 6 Jan) and
+// Settings is not Off, whatever holiday is chosen. One entry per area id; an area with an empty list draws none. The decor chunk
+// (holidaydecor.js) reads this table, wire and bulbs, and lights the bulbs in thirds as the child earns sparks there.
+//
+// FORMAT: each string is { points: [[x, y, z], ...], n?, sag? }.
+//   * Units are metres in the AREA's own world frame, the same x, y, z the area's plan and colliders use (x east, z south, y up from
+//     the area's ground; a place with no flat ground, such as the Reef or the Moon, uses the surface the thing sits on).
+//   * `points` is a polyline of at least two points. Each point is where the WIRE is, not the bulb: the bulbs hang 0.06 m below the wire
+//     and are 0.2 m across, so keep the wire at least 0.3 m off any surface it runs along and off the ground.
+//   * Height convention: y is the wire's height at that point's anchor. Give the real height of the thing the string is hung on
+//     (an eave, an awning's front edge, a fence top, a post top, a rail), never a guessed round number; between two points the wire
+//     sags `sag` metres in the middle (default 0.12; use 0.25 to 0.4 on a span over 4 m).
+//   * `n` is the bulbs in each gap between two points (default: about one a metre; the first and last point carry no bulb). The low
+//     quality rungs draw half as many.
+//   * Choose anchors on real structures a cat can see from the path: eaves and rakes, awning edges, fence and post tops, rails, the
+//     tops of lamp posts. Keep each point inside the area's bounds, off the spawn and clear of every collider's top. No string needs a
+//     collider and none is reachable to climb: they are look-only. Two to five strings a place are plenty (the draw is one mesh whatever
+//     the number; a place with no decor of its own pays one extra draw, the six decor places pay none).
+//   * Water and space places: hang them as lanterns or glowing buoys strung on what is there (a rail, a mast, a pole).
+export const WINTER_STRINGS = Object.freeze({
+  // both rakes of the two front gables near the spawn (the bargeboards at z 32.36, eaves 2.74 up to the ridge 4.98)
+  neighborhood: Object.freeze([
+    { points: [[-14.78, 2.74, 32.36], [-12, 4.98, 32.36]], n: 8 },
+    { points: [[-9.22, 2.74, 32.36], [-12, 4.98, 32.36]], n: 8 },
+    { points: [[9.22, 2.74, 32.36], [12, 4.98, 32.36]], n: 8 },
+    { points: [[14.78, 2.74, 32.36], [12, 4.98, 32.36]], n: 8 },
+  ]),
+  // the billboard's two post tops (3.2 high, 3.4 apart), and the nearest lamp post's top out to its left post
+  park: Object.freeze([
+    { points: [[4.44, 3.3, 37.31], [7.42, 3.3, 38.94]], sag: 0.3 },
+    { points: [[2.1, 3.0, 40], [4.44, 3.3, 37.31]], sag: 0.15 },
+  ]),
+  // the barn's front gable rakes (eaves 4.2 up to the ridge 6.8, big doors at z -10.5) and the farmhouse's front gable
+  farm: Object.freeze([
+    { points: [[-6.05, 4.25, -10.35], [0, 6.8, -10.35]], n: 8 },
+    { points: [[6.05, 4.25, -10.35], [0, 6.8, -10.35]], n: 8 },
+    { points: [[-17.64, 2.74, 10.8], [-17.64, 4.98, 8], [-17.64, 2.74, 5.2]], n: 6 },
+  ]),
+  // the awning's front edge of the baker's, the cheese and the fruit stalls (2.2 m at the ends, a little lower in the middle)
+  market: Object.freeze([
+    { points: [[-7.54, 2.2, -8.34], [-6.17, 2.2, -9.25], [-4.8, 2.2, -10.17]], n: 3, sag: 0.08 },
+    { points: [[5.02, 2.2, -10.14], [6.22, 2.2, -9.34], [7.43, 2.2, -8.53]], n: 3, sag: 0.08 },
+    { points: [[-1.65, 2.2, -15.6], [0, 2.2, -15.6], [1.65, 2.2, -15.6]], n: 3, sag: 0.08 },
+  ]),
+  // the parlour's east wall, above the fireplace's mantel (1.3 high) and a long swag across the room's end
+  house: Object.freeze([
+    { points: [[13.6, 1.75, 5.9], [13.6, 1.75, 8.1]], sag: 0.15 },
+    { points: [[13.6, 2.15, 4.4], [13.6, 2.15, 9.6]], sag: 0.35 },
+  ]),
+  // along the notice board, just above its snow cap
+  snowville: Object.freeze([
+    { points: [[-10.36, 2.42, 11.72], [-8.43, 2.42, 10.67]], n: 7, sag: 0.14 },
+  ]),
+  lighthouse: Object.freeze([]),
+  greenhouse: Object.freeze([]),
+  moon: Object.freeze([]),
+  reef: Object.freeze([]),
+  crystal: Object.freeze([]),
+  treehouse: Object.freeze([]),
+  jungle: Object.freeze([]),
+  seaside: Object.freeze([]),
+  den: Object.freeze([]),
+  docks: Object.freeze([]),
+  woods: Object.freeze([]),
+  river: Object.freeze([]),
+  moor: Object.freeze([]),
+  pines: Object.freeze([]),
+  gorge: Object.freeze([]),
+  fair: Object.freeze([]),
+  roofs: Object.freeze([]),
 });
