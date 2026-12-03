@@ -7,6 +7,7 @@ import { JOB_PLACES, storyDone } from './jobflag.js';
 import { RANK_KEYS } from '../wordids.js';
 import { JOB_SALT } from './pick.js';
 
+/** @typedef {import('./jobflag.js').Save} Save */
 /** @typedef {'recipe'|'farm'|'market'|'lighthouse'|'greenhouse'|'errand-of-day'} JobSource */
 /** @typedef {{ id: string, place: string, source: JobSource, stats: string[], nameKey: string }} JobRow */
 
@@ -45,10 +46,10 @@ export const jobsFor = (/** @type {string} */ place) => JOB_SET.filter((r) => r.
 
 // The single seam for "a chapter is waiting here": today the six story places (STORY_DONE_STEP). Lighthouse and Rooftops get theirs when their stories land
 // (a row there today would keep their jobs shut for good: their saves have no step to reach). The Long Dry rows come with that design.
-export const storyWaiting = (/** @type {string} */ place, /** @type {object} */ state) => !storyDone(place, state);
+export const storyWaiting = (/** @type {string} */ place, /** @type {Save} */ state) => !storyDone(place, state);
 
 /** All the jobs she may notice in a place now: the whole set, or none while a chapter waits. `can(row)` filters (a recipe's needs). */
-export function availableJobs(/** @type {string} */ place, /** @type {object} */ state, /** @type {{ storyDone?: boolean, can?: (row: JobRow) => boolean }} */ ctx = {}) {
+export function availableJobs(/** @type {string} */ place, /** @type {Record<string, { step?: number } | undefined>} */ state, /** @type {{ storyDone?: boolean, can?: (row: JobRow) => boolean }} */ ctx = {}) {
   if (!JOB_PLACES.includes(place)) return [];
   const waiting = typeof ctx.storyDone === 'boolean' ? !ctx.storyDone : storyWaiting(place, state);
   if (waiting) return [];
@@ -76,7 +77,7 @@ export function promoteJob(/** @type {readonly JobRow[]} */ rows, /** @type {Rec
  * What the welcome card says about this place: the chapter while one waits (never a job beside it), else one promoted job, else nothing.
  * -> { kind, key, params }. For a job: key is the stat it trains (the card line), params { name, job: the row's nameKey, id }.
  */
-export function cardLine(/** @type {string} */ place, /** @type {object} */ state, /** @type {{ name: string, seed: number, catStats?: Record<string, number> | null, last?: string, ctx?: object }} */ { name, seed, catStats = null, last, ctx = {} }) {
+export function cardLine(/** @type {string} */ place, /** @type {Save} */ state, /** @type {{ name: string, seed: number, catStats?: Record<string, number> | null, last?: string, ctx?: { storyDone?: boolean, can?: (row: JobRow) => boolean } }} */ { name, seed, catStats = null, last, ctx = {} }) {
   if (!JOB_PLACES.includes(place)) return { kind: 'none', key: '', params: {} };
   const rows = availableJobs(place, state, ctx);
   if (rows.length === 0) return storyWaiting(place, state) ? { kind: 'chapter', key: place, params: {} } : { kind: 'none', key: '', params: {} };
