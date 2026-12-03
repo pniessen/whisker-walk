@@ -239,7 +239,7 @@ Behaviour (from spec §3.3–3.5, §6.3):
 - **The hoops** reuse `src/race.js`'s hoop look (import its geometry helpers; don't fork them).
 - **The clock** is a shrinking ring in the HUD, not digits.
 - **On fail:** `createTumble` plays, then the card "Whoops! Try again?" with Again (default focus) and Stop. Again resets to `start`.
-- **On pass:** `onPass('long-leap')`, then the replay marker. A replay pass plays a small cheer and calls nothing.
+- **On pass:** `onPass('long-leap')`, then the cat takes the course's `finale.gap` Long Leap at once (a normal traversal hop, allowed now the skill is held), then the replay marker. A replay pass plays a small cheer and calls nothing.
 - **Pause, "Head home", leaving the area or `dispose()`** remove everything.
 
 - [ ] **Step 1: Write the failing tests.** Each of these is a test:
