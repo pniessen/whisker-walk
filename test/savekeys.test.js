@@ -85,6 +85,7 @@ const SENTINELS = {
   holidays: { winter2026: 3 },
   holidayFinds: { christmas2026: 2 },
   sleepingCats: [{ id: CUSTOM_IDS[1], name: 'Zzz', personality: Object.keys(CUSTOM_PERSONALITIES)[0], look: LOOK }],
+  trialRule: 1,
 };
 
 

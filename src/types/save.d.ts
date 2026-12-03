@@ -481,6 +481,8 @@ export interface State {
   /** holiday key -> finds kept */
   holidayFinds: Record<string, number>;
   sleepingCats: CustomCat[];
+  /** the skill-trial rule's one-time migration marker: 1 once run (src/skillwrites.js), 0 on a save from before it */
+  trialRule: number;
 }
 export interface Rank {
   at: number;

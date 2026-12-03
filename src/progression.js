@@ -56,6 +56,7 @@ import { validPetName } from './net.js';
 import { AWARDS } from './discoveries.js';
 import { sanitizeJobs, freshJobs } from './jobs/jobsave.js';
 import { SKILL_IDS, friendRungs, hasSkill } from './skills.js';
+import { writeSkills, adoptTrialRule } from './skillwrites.js'; // the one writer of state.skills, and the trial rule's migration
 // v20 Ruffled Fur. enemies.js owns the RULES half of the enemy system and is
 // pure (its only import is skills.js, which is zero-import), so this edge is
 // cycle-free — exactly like the SKILL_IDS import above it. Importing rather
@@ -864,6 +865,7 @@ function defaultState() {
     // Never deleted: one wakes into a slot when a slot is free. Additive, so
     // SAVE_VERSION stays 4: an older save has none.
     sleepingCats: [],
+    trialRule: 1, // skill trials (spec 2026-12-03 §6.2): a fresh save starts under the trial rule; an older one has none (src/skillwrites.js)
   };
 }
 
@@ -1512,6 +1514,7 @@ function sanitizeState(parsed) {
     holidays,
     holidayFinds: sanitizeHolidayFinds(parsed.holidayFinds),
     sleepingCats: sanitizeSleepingCats(parsed.sleepingCats),
+    trialRule: parsed.trialRule === 1 ? 1 : 0, // only the number 1; adopt() migrates anything else once
   };
   if (fm.added.length > 0) ADDED_MOVES.set(result, fm.added);
   // A save that said 'legacy' (retired edition, design 2.2): the hidden flag tells the moved notice, the hidden
@@ -1722,20 +1725,21 @@ export function createProgression(storage) {
     }
   };
 
-  // One place for both load paths: adopt the loaded state, persist at once if
-  // retirement rewrote it, and queue the farewell if the equipped cat was retired.
+  // One place for every load path: adopt the loaded state, persist at once if
+  // retirement or the trial rule rewrote it, and queue the farewell if the equipped cat was retired.
   // One write either way (Polish 3: the farewell path used to write twice).
   /** @param {LoadedState} loaded @returns {void} */
   const adopt = (loaded) => {
     state = loaded.state;
     keepMain = !!loaded.keepMain;
+    const granted = adoptTrialRule(state); // the trial rule's one-time grant, written at once (src/skillwrites.js)
     for (const id of ADDED_MOVES.get(state) ?? []) if (!pendingMoves.includes(id)) pendingMoves.push(id);
     if (loaded.farewell) {
       // The line names the preset that takes over, so it must be the one walked.
       state.equipped.custom = null;
       pendingFarewell = ROSA_FAREWELL(CATALOG.cats[state.equipped.cat].name);
     }
-    if (loaded.changed || loaded.farewell) save();
+    if (loaded.changed || loaded.farewell || granted) save();
   };
   {
     const raw = readRaw(storage);
@@ -2650,43 +2654,13 @@ export function createProgression(storage) {
       state.feats[type] = cur + 1;
       save();
     },
-    // recordSkillUnlocks(ids) → array of the ids that were NEWLY added,
-    // in catalog order. v18 Task 1.4.
-    //
-    // This is the only writer of state.skills. Without it the field
-    // sanitizes correctly but is never populated, which quietly voids the
-    // spec's guarantee that "a later threshold change must never revoke an
-    // ability a child already earned" — hasSkill's union would then rest
-    // entirely on the live predicate.
-    //
-    // The RETURN VALUE is the point of the signature: Task 2.7's in-walk
-    // unlock celebration needs to know which abilities fired just now, and
-    // that is exactly "what this call added", not "what the player has".
-    // Calling it twice with the same ids therefore returns [] the second
-    // time — the celebration cannot double-fire.
-    //
-    // `ids` is normally unlockedSkills(state), but it is treated as
-    // untrusted anyway (same discipline as sanitizeSkills): non-strings and
-    // unknown ids are dropped, order is forced to catalog order rather than
-    // caller order so state.skills is stable regardless of who calls, and
-    // the result is capped at the catalog length. save() only runs when
-    // something actually changed, so a per-walk call on a player who has
-    // unlocked nothing new is not a write.
+    // recordSkillUnlocks(ids) → the ids NEWLY added to state.skills, in catalog
+    // order (v18 Task 1.4). The one writer is writeSkills (src/skillwrites.js).
     /** @param {unknown} ids @returns {string[]} */
     recordSkillUnlocks(ids) {
-      if (!Array.isArray(ids)) return [];
-      const wanted = new Set(ids.filter((id) => typeof id === 'string' && KNOWN_SKILL_IDS.has(id)));
-      const already = new Set(state.skills);
-      const added = SKILL_IDS.filter((id) => wanted.has(id) && !already.has(id));
-      if (added.length === 0) return [];
-      const merged = SKILL_IDS.filter((id) => already.has(id) || wanted.has(id));
-      state.skills = merged.slice(0, KNOWN_SKILL_IDS.size);
-      save();
-      // A skill dropped by the cap was not actually recorded, so it must not
-      // be reported as newly unlocked either (unreachable while the cap is
-      // the catalog length, but the two must not be able to disagree).
-      const kept = new Set(state.skills);
-      return added.filter((id) => kept.has(id));
+      const added = writeSkills(state, ids);
+      if (added.length > 0) save();
+      return added;
     },
     // ---------------------------------------------------------------------
     // v18 Task 3.2 — Gift Paws. Three tiny methods over state.gifts.

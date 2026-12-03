@@ -33,7 +33,7 @@
   "src/main.js::walkFrame": 452,
   "src/marketlive.js::createMarketLive": 913,
   "src/player.js::createPlayer": 785,
-  "src/progression.js::createProgression": 1673,
+  "src/progression.js::createProgression": 1644,
   "src/render/ambient.js::createAmbient": 488,
   "src/render/striptiles.js::createStripTiles": 430,
   "src/rivalcats.js::createRivalPatrol": 360,

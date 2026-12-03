@@ -310,3 +310,73 @@ describe('builder scar sub-key (builder-scars)', () => {
     expect(mergeSaves({ local: both.save, cloud: both.save }).save).toEqual(both.save);
   });
 });
+
+// The trial-skill marker (skill-trials spec §6.2 and §7): trialRule merges as
+// the larger of the two, and a side from before the rule (no trialRule) keeps
+// every trial skill its own counter held. Review Focus #3: an old-client save
+// syncing in is granted, never taken away.
+describe('trialRule and the trial skills', () => {
+  const migrated = (over = {}) => fresh({ trialRule: 1, ...over });
+  const oldClient = (over = {}) => fresh(over); // an older build writes no trialRule
+  const both = (local, cloud) => mergeSaves({ local, cloud });
+
+  it('the marker is the larger of the two, either way round', () => {
+    expect(both(migrated(), oldClient()).save.trialRule).toBe(1);
+    expect(both(oldClient(), migrated()).save.trialRule).toBe(1);
+    expect(both(migrated(), migrated()).save.trialRule).toBe(1);
+    expect(both(oldClient(), oldClient()).save.trialRule).toBe(0);
+  });
+
+  it('a migrated save holding Long Leap merged with an old-client save without it keeps the marker and the skill', () => {
+    const r = both(migrated({ feats: { leap: 15 }, skills: ['long-leap'] }), oldClient({ feats: { leap: 15 }, skills: [] }));
+    expect(r.save.trialRule).toBe(1);
+    expect(r.save.skills).toContain('long-leap');
+    expect(r.changed.cloud).toBe(true); // the cloud learns both
+    const back = both(oldClient({ feats: { leap: 15 }, skills: [] }), migrated({ feats: { leap: 15 }, skills: ['long-leap'] }));
+    expect(back.save.skills).toContain('long-leap');
+    expect(back.save.trialRule).toBe(1);
+  });
+
+  it('an old-client save that held Long Leap only by its counter is granted it, on either side', () => {
+    const cloudOld = both(migrated({ feats: { leap: 3 } }), oldClient({ feats: { leap: 15 } }));
+    expect(cloudOld.save.skills).toContain('long-leap');
+    expect(cloudOld.save.trialRule).toBe(1);
+    const localOld = both(oldClient({ feats: { leap: 15 } }), migrated({ feats: { leap: 3 } }));
+    expect(localOld.save.skills).toContain('long-leap');
+    expect(localOld.save.trialRule).toBe(1);
+  });
+
+  it('errs toward granting: a migrated save with the trial only ready gets Long Leap when an old-client save with a full bar syncs in', () => {
+    // The old client showed the skill as held (its union rule), so the merge never takes it away.
+    const r = both(migrated({ feats: { leap: 15 } }), oldClient({ feats: { leap: 15 } }));
+    expect(r.save.skills).toContain('long-leap');
+    expect(r.save.trialRule).toBe(1);
+  });
+
+  it('a migrated save with the trial only ready stays ready when the old-client save never filled its own bar', () => {
+    // The counter merges to 15 but the old side never held the skill: nothing to keep, so nothing is granted.
+    const r = both(migrated({ feats: { leap: 15 } }), oldClient({ feats: { leap: 9 } }));
+    expect(r.save.feats.leap).toBe(15);
+    expect(r.save.skills).not.toContain('long-leap');
+    expect(r.save.trialRule).toBe(1);
+  });
+
+  it('two migrated saves never grant through the counter', () => {
+    const r = both(migrated({ feats: { leap: 15 } }), migrated({ feats: { leap: 20 } }));
+    expect(r.save.skills).not.toContain('long-leap');
+  });
+
+  it('a merge never takes a held skill away', () => {
+    const r = both(migrated({ skills: ['long-leap'] }), oldClient({ feats: { leap: 2 }, skills: [] }));
+    expect(r.save.skills).toContain('long-leap');
+  });
+
+  it('the merged save, applied on this device, keeps the marker and the skill (no second migration)', () => {
+    const storage = memoryStorage();
+    const p = createProgression(storage);
+    const r = both(p.state, oldClient({ feats: { leap: 15 } }));
+    expect(p.applyMerged(r.save)).toBe(true);
+    expect(p.state.trialRule).toBe(1);
+    expect(p.state.skills).toContain('long-leap');
+  });
+});
