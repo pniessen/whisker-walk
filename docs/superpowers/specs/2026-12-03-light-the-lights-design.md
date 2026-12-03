@@ -119,3 +119,18 @@ Not counted: moments, goals and finds. The game rewards finishing something, not
 **The one question for the owner:** four places have no strings, so a child with the decor set to Hanukkah, or anyone after 26 December, sees nothing light in Park, Market, Farm or the Old House. Either:
 - **(a)** add hand-placed **Winter Lights strings** to those four places (new data in `holidayspots.js`), making the feature the same for both holidays; or
 - **(b)** make the feature Christmas-decor-only, with trees, and give a child on Hanukkah decor the pieces another way.
+
+## 10. Owner's decision (2026-12-03): Winter Lights in ALL areas
+
+"Winter lights should be in all areas." So:
+- **Every place gets Winter Lights strings,** hand-placed, during the Winter Lights window (1 Dec – 6 Jan), whatever the holiday setting, as long as it isn't Off. That's all 22 job places plus the den: a string on the camp's ferns, on the Market's awnings, on the Moon base's rail, and so on.
+  - The existing six decor places keep their trees, wreaths and menorahs as they are.
+  - The new strings are data in `holidayspots.js`, drawn by the decor chunk. It loads in every place during the window, not only the six.
+  - In water and space places, the lights are lanterns or glowing buoys strung on what's there. A picture check per place is part of done.
+- **Sparks light the place where they're earned (my call):** finish something at the Reef, and the Reef's lights brighten.
+  - Each place needs **3 sparks** to be fully lit, a third of its bulbs per spark, at the end of the walk.
+  - There are still at most 3 sparks a walk.
+  - The lights fill wherever she plays, with no fixed order across places.
+- **Pieces by places fully lit (my call):** 1 place gives the Lantern Charm, 3 the Snowcap, 6 the Light Scarf, 10 the Star Topper. Ten is reachable across December by a child who plays in different places, without needing all 22.
+- **The save:** per place lit, `{ winter2026: { <area>: 0..3 } }`. This changes the shape of the save (a map, not a count), still on the owner's approval list, with a per-holiday sanitiser and the maximum per area on merge.
+- **The work grows:** placing strings in about 17 more places. Sonnet helpers place them in parallel, by group of places, each with screenshots to check. The 12–15 December target holds only if the placement starts this week.
