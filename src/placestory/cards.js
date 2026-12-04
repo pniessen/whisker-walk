@@ -31,6 +31,17 @@ export const STORY_CARDS = {
     preview: () => phrase('pebble.card'),
     soFar: (rec) => (rec.step >= 2 ? [() => phrase('pebble.card.still'), () => phrase('pebble.card.line')] : rec.step ? [() => phrase('pebble.card.still')] : [() => phrase('pebble.card')]),
   },
+  // (no `done` lines: once supper is shared the Docks has its usual card again)
+  docks: {
+    title: 'Where Does the Supper Go?',
+    preview: 'The supper plate by the market is nearly empty again. Someone very quiet comes for it.',
+    soFar: (rec) => [
+      'You followed the grey cat to an old cat by an upturned boat.',
+      ...(rec.step >= 2 ? ['Her things are in the canal. The old punt lies at the steps.'] : []),
+      ...(rec.flags & 1 ? ['You have fished out her blanket.'] : []),
+      ...(rec.flags & 2 ? ['You have fished out her supper.'] : []),
+    ],
+  },
   // (no `done` lines: when the story is told, the square's own card, with its six errands, is back)
   market: {
     title: 'A Button for a Key',

@@ -23,6 +23,15 @@ export async function storySpots(place) {
     for (const n of S.NAPS) add(`nap ${n.id}`, n.spot, S.SPOT.near);
     for (const [id, d] of Object.entries(S.DOORS)) add(`${id} door`, d.step, S.DOOR.ask);
   }
+  if (place === 'docks') {
+    const L = await import('../../src/placestory/docks/layout.js');
+    add('the plate', L.PLATE, L.R.start);
+    for (const [i, p] of L.PATH.entries()) if (p.look !== undefined) add(`corner ${i}`, p, 1);
+    for (const [i, c] of L.CRATES.entries()) add(`hiding crates ${i}`, c, 1.4);
+    add('the old cat', L.OLD, L.R.old);
+    add('the sitting mat', L.SIT, 0.5);
+    for (const id of ['north', 'south']) add(`the ${id} steps`, L.MOORINGS[id].land, L.R.step);
+  }
   if (place === 'lighthouse') {
     const S = await import('../../src/placestory/lighthouse/spots.js');
     for (const c of S.COILS) add(`coil ${c.id}`, c, S.TAKE_R);

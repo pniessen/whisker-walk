@@ -33,6 +33,12 @@ export const PLACE_STORIES = {
     load: () => import('./lighthouse/index.js'),
     journal: { emoji: '🧺', title: 'Gull Rock', line: (rec) => (rec.done ? 'Pebble rode home in the basket.' : null) },
   },
+  docks: {
+    module: 'src/placestory/docks/index.js',
+    load: () => import('./docks/index.js'),
+    wear: [{ id: 'sailorneckscarf', name: 'Sailor’s Neck Scarf', slot: 'neck', bit: 0 }],
+    journal: { emoji: '🛶', title: 'Where Does the Supper Go?', line: (rec) => (rec.done ? 'The supper was for the old cat by the upturned boat. Her punt is yours.' : rec.step ? 'Someone quiet takes the supper to the far end of the docks.' : null) },
+  },
   market: {
     module: 'src/placestory/market/index.js',
     load: () => import('./market/index.js'),

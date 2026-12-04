@@ -275,6 +275,8 @@ const KERCHIEFS = {
   // The Prism Charm (the Crystal Cave's second story): pale rose, blue and gold checks on a violet band
   prismcharm: { cloth: [0xf2c4d8, 0xa8c8f0, 0xf2d27a], band: [0x7a5ab0, 0x9a7ad0], knot: [0xf2c4d8, 0xa8c8f0] },
   piratebandana: { cloth: [0xc8322c, 0xf2ece0, 0xa8221e], band: [0x1c2a4a, 0x2a3a5e], knot: [0x2a3a5e, 0x1c2a4a] },
+  // the Sailor's Neck Scarf (the Docks' supper story): white with navy stripes
+  sailorneckscarf: { cloth: [0xf2f4f8, 0x8aa0cc, 0x1f3a78], stripe: 1, band: [0x1f3a78, 0x2f4f96], knot: [0x2f4f96, 0x1f3a78] },
 };
 const ginghamAt = (L, u, v, cell) => (L.net ? L.cloth[1] : L.stripe ? L.cloth[(Math.floor(v / cell) & 1) * 2] : L.cloth[(Math.floor(u / cell) & 1) + (Math.floor(v / cell) & 1)]);
 
@@ -411,6 +413,7 @@ export const FOUND_NECKS = Object.freeze({
   bdayrosette: addBirthdayRosette,
   stringbagscarf: kerchief('stringbagscarf'),
   piratebandana: kerchief('piratebandana'),
+  sailorneckscarf: kerchief('sailorneckscarf'),
   prismcharm: kerchief('prismcharm'),
   snowflakescarf: kerchief('snowflakescarf'),
   // the holiday outfits (src/foundwear/holidaywear.js)
