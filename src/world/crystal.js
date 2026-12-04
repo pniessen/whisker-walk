@@ -112,7 +112,7 @@ export function build(scene) {
         let forgeJob = /** @type {ReturnType<typeof import('./crystalforgejoblive.js').createForgeJobLive> | null} */ (null); // the forge job (C3), made below: the guide reads its goal when Lumi's is 'rest'
         const guideLumi = Object.create(lumi, { goalNow: { value: () => { const g = forgeJob ? forgeJob.goalFor(lumi.goalNow()) : lumi.goalNow(); return ST.deep?.goalFor?.(g, errandLive?.state) ?? g; } } });
         const makeGuide = () => createCrystalGuideLive({ doc: ctx.doc ?? globalThis.document, win: ctx.win ?? globalThis.window, lumi: guideLumi, errand: errandLive, progression: ctx.progression });
-        let guide = ctx.jobActive ? null : makeGuide(); // (a "do this next" line or arrow must never show beside a job)
+        let guide = ctx.jobActive && !ctx.jobSet ? null : makeGuide(); // (a "do this next" line or arrow must never show beside a job: put away while one runs)
         // One arbiter picks the action button's line: Lumi, the errand's hand-in (it wins over the Heart's replay), wing B, then wing C's boat, cart, forge and pads
         // (stage slots that answer null until the stage fills them, so later milestones never edit this file).
         const slot = (get) => ({ promptAt: (p) => get()?.promptAt?.(p) ?? null, interact: () => get()?.interact?.() ?? null });
@@ -150,6 +150,7 @@ export function build(scene) {
             return lumi.credit(ev);
           },
           update(dt, t, catPos, camera, session) { light.update(dt, t); decor.update(dt); alive.update(dt, t, catPos, camera); mood.update(dt, t, catPos, camera); voice?.update(dt, t, catPos, camera, session); echo?.update(dt, t, catPos, camera, session); sound.cue?.(alive.cues); lumi.update(dt, t, catPos, camera, session); wingLife.update(dt, t, catPos); finds.update(dt, t, catPos); critters.update(dt); cave.update(dt, t); sound.update(dt, catPos); errandLive?.update(dt, t, catPos, camera, session); river?.update(dt, t, catPos, camera, session); cart?.update(dt, t, catPos, camera, session); forgeJob?.update(dt, t, catPos, camera, session); grotto?.update(dt); deep?.update(dt, t, catPos, session); song?.update(dt, t, catPos); intro.update(dt); guide?.update(dt, t, catPos, camera); mood.late?.(catPos, camera); },
+          jobQuiet(/** @type {boolean} */ on) { if (on) { guide?.dispose(); guide = null; } else guide ??= makeGuide(); }, // the written guide steps aside only while a place job runs
           ...(ctx.jobActive ? { restoreErrand(/** @type {{ midWalk?: boolean }} */ opt) { jobFlags.lumi.on = false; jobFlags.bugs.on = false; if (!opt?.midWalk) errandLive ??= makeErrand(); guide ??= makeGuide(); } } : {}), // only on a job walk: the job did not start (or ended): Lumi and the glow-bugs are the cave's again, the guide is back, and Lumi's errand too unless the walk was cut short mid-way
           dispose() { jobFlags.lumi.on = false; jobFlags.bugs.on = false; deep?.dispose(); song?.dispose(); forgeJob?.dispose(); cart?.dispose(); grotto?.dispose(); river?.dispose(); cave.dispose(); voice?.dispose(); echo?.dispose(); mood.dispose(); alive.dispose(); decor.dispose(); guide?.dispose(); intro.dispose(); errandLive?.dispose(); sound.dispose(); critters.dispose(); finds.dispose(); wingLife.dispose(); lumi.dispose(); light.dispose(); },
         };

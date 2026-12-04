@@ -199,7 +199,7 @@ export function createReefGuideLive(ctx) {
   }
   function frameChip(camera) {
     const sp = marlo.bubble?.sprite;
-    const text = sp?.visible && camera && gp ? chipWords(gp.g, errandWaits()) : '';
+    const text = sp?.visible && camera && gp && !errand?.quiet ? chipWords(gp.g, errandWaits()) : '';
     if (!text) { if (live.chipOn) { chip.style.display = 'none'; live.chipOn = false; live.chip = ''; last.cx = 1e9; } return; }
     viewOf(camera, view);
     projectPoint(view, sp.position.x, sp.position.y, sp.position.z, size.W, size.H, pOut);

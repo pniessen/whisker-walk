@@ -30,7 +30,7 @@ function page() {
   return Object.assign(doc, { createElement: el, head: el(), getElementById: (id) => (id === 'hud' ? hud : null) });
 }
 
-beforeAll(async () => { globalThis.location = { search: '' }; globalThis.document = page(); await areas.ensureAll(['park', 'farm', 'market']); }, 120_000);
+beforeAll(async () => { globalThis.location = { search: '' }; globalThis.document = page(); await areas.ensureAll(['park', 'farm', 'market', 'crystal', 'greenhouse', 'reef']); }, 120_000);
 beforeEach(() => { globalThis.document = page(); diagnostics.clear(); });
 afterAll(() => { setJobsForced(null); delete globalThis.location; });
 
@@ -131,6 +131,29 @@ describe('a walk with jobs on', () => {
     expect(h.getSession().job).toBeNull();
     frames(h.getSession(), h.camera, 5);
     expect(() => pauseCardFor(h.getSession(), false)).not.toThrow();
+    h.w.endWalk();
+    expect(failures()).toEqual([]);
+  }, WALK_MS);
+});
+
+// The written guides (the goal line, ring and arrow of the Crystal Cave, the Greenhouse and the Reef) step aside only while a job runs: every walk after a story is a jobs walk,
+// and the later chapters there (the Echo Deep, the Sealab) are found by them.
+describe('the written guides on a jobs walk', () => {
+  const told = (p) => { save(p); p.state.unlocked.areas.push('crystal', 'greenhouse', 'reef'); p.state.crystal = { ...p.state.crystal, step: 7 }; p.state.reef = { ...p.state.reef, step: 7, shells: 7 }; };
+  const shown = { crystal: (s) => !!s.areaLife.guide, greenhouse: (s) => !!s.areaLife.guide, reef: (s) => !s.areaLife.errand.quiet };
+  it.each(['crystal', 'greenhouse', 'reef'])('%s: there before a job, away while it runs, back after it', async (place) => {
+    const h = walkHarness({ save: told });
+    await h.w.startWalkWhenReady({ areaOverride: place });
+    const session = h.getSession();
+    expect(session.job.troubles.length, 'a jobs walk').toBeGreaterThan(0);
+    expect(shown[place](session), 'before').toBe(true);
+    session.areaLife.jobQuiet(true);
+    expect(shown[place](session), 'while a job runs').toBe(false);
+    session.areaLife.jobQuiet(false);
+    expect(shown[place](session), 'after').toBe(true);
+    frames(session, h.camera, 5);
+    startAJob(session, h.camera);
+    expect(shown[place](session), 'a real job').toBe(false);
     h.w.endWalk();
     expect(failures()).toEqual([]);
   }, WALK_MS);
