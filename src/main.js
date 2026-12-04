@@ -537,7 +537,7 @@ function init() {
   // Development server only (import.meta.env.DEV is false in every build, so
   // this line is not in one): a handle for checking a walk by script from the
   // browser's console. Nothing in the game reads it.
-  if (import.meta.env.DEV) window.__ww = { get session() { return session; }, player, progression };
+  if (import.meta.env.DEV) { window.__ww = { get session() { return session; }, player, progression }; if (/[?&]tide=1\b/.test(location.search)) import('./dev/tide/live.js').then((m) => m.install({ getSession: () => session, player, startWalk: (o) => startWalkWhenReady(o), canvas })).catch((err) => note('tide', err)); } // dev only: the tide trial (docs/trials/tide.md)
 
   // The border-post crossing card (src/game/crossing.js), made after the walk
   // lifecycle below; declared here so the interactions' post slot (and the
