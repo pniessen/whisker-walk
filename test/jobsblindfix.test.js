@@ -240,7 +240,11 @@ describe('capture bugs', () => {
   it.each(['roofs-kite', 'roofs-chimneys'])('%s is not noticed from the roofs below, where a wall hides it', (id) => {
     const R = job(id), cue = createTroubleCue(R, troubleAnchor(R), {});
     expect(cue.update(0.1, { x: R.noticeAt.x, y: 3.6, z: R.noticeAt.z })).toBe('idle');
-    expect(cue.update(0.1, { x: R.noticeAt.x, y: 6.6, z: R.noticeAt.z })).toBe('noticed');
+    // (it lies on her way to a story spot, so she has to stop by it: R.noticeStill)
+    const up = { x: R.noticeAt.x, y: 6.6, z: R.noticeAt.z };
+    let said = 'idle';
+    for (let s = 0; said === 'idle' && s < 2; s += 0.1) said = cue.update(0.1, up);
+    expect(said).toBe('noticed');
     cue.dispose();
   });
   it('the gate\'s boy is dressed by hand, not left to chance (a long coat read as a dress)', () => {

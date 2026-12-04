@@ -6,6 +6,20 @@ import { WORDS } from './words.js';
 
 const CLOSE_KEYS = ['Enter', 'Escape', 'KeyE'];
 
+// The card stands clear above the "put the drawing away" prompt (style.css .hud-prompt: 222px up on an upright touch screen and ~68px tall in two lines;
+// 96px up on a short touch screen; with a keyboard 96px, or 128px while a hint shows; ~60px tall there). The picture is sized by the height left over. On a short screen the OK stands beside the picture, not under it.
+export const SHORT_H = 500;
+export function cardPlace(/** @type {boolean} */ touch, /** @type {number} */ height) {
+  const short = height > 0 && height <= SHORT_H;
+  const keep = !touch ? 196 : short ? 164 : 298; // px up from the foot of the screen
+  const spare = short ? 36 : 92; // the card's frame, a little air above it, and the OK under the picture
+  return {
+    row: short,
+    bottom: `calc(${keep}px + env(safe-area-inset-bottom, 0px))`,
+    width: `min(${short ? '60vw' : 'calc(92vw - 22px)'}, 29em, calc((100vh - ${keep + spare}px - env(safe-area-inset-bottom, 0px)) * 4 / 3))`,
+  };
+}
+
 export function createDrawingCard(doc = globalThis.document) {
   let el = /** @type {HTMLElement | null} */ (null);
   let shown = /** @type {string | null} */ (null);
@@ -27,18 +41,19 @@ export function createDrawingCard(doc = globalThis.document) {
     card.setAttribute?.('data-house-drawing', id);
     card.setAttribute?.('role', 'dialog');
     card.setAttribute?.('aria-label', WORDS.card);
-    Object.assign(card.style, { position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 'min(92vw, 30em, 90vh)', boxSizing: 'border-box', padding: '0.5em', background: '#fff6e0', border: '3px solid #c9a06a', borderRadius: '0.8em', textAlign: 'center', pointerEvents: 'auto', zIndex: '3' });
+    const place = cardPlace(!!doc.body.classList?.contains?.('touch-mode'), doc.defaultView?.innerHeight ?? 0);
+    Object.assign(card.style, { position: 'absolute', left: '50%', bottom: place.bottom, transform: 'translateX(-50%)', width: 'max-content', display: 'flex', flexDirection: place.row ? 'row' : 'column', alignItems: 'center', gap: '0.4em', boxSizing: 'border-box', padding: '0.5em', background: '#fff6e0', border: '3px solid #c9a06a', borderRadius: '0.8em', textAlign: 'center', pointerEvents: 'auto', zIndex: '3' });
     const canvas = /** @type {HTMLCanvasElement} */ (doc.createElement('canvas'));
     canvas.width = 640;
     canvas.height = 480;
-    Object.assign(canvas.style, { width: '100%', height: 'auto', display: 'block' });
+    Object.assign(canvas.style, { width: place.width, height: 'auto', display: 'block' });
     const g = canvas.getContext?.('2d');
     if (g) {
       g.scale?.(2, 2);
       paintPicture(g, id);
     }
     const ok = doc.createElement('button');
-    Object.assign(ok.style, { marginTop: '0.4em', font: 'inherit', fontWeight: '800', padding: '0.3em 1.6em', minHeight: '44px', borderRadius: '1em', border: 'none', background: '#ffd98a', color: '#1e1828', cursor: 'pointer' });
+    Object.assign(ok.style, { font: 'inherit', fontWeight: '800', padding: '0.3em 1.6em', minHeight: '44px', borderRadius: '1em', border: 'none', background: '#ffd98a', color: '#1e1828', cursor: 'pointer' });
     ok.setAttribute?.('type', 'button');
     ok.textContent = WORDS.close;
     ok.addEventListener?.('click', close);

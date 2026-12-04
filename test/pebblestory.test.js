@@ -196,7 +196,7 @@ describe('when the chapter is on', () => {
   });
   it('quiets no place job, started or not', () => {
     expect(PLACE_STORIES.lighthouse.quiet).toBeUndefined();
-    expect(PLACE_STORIES.roofs).toBeUndefined();
+    expect(PLACE_STORIES.roofs.quiet).toBeUndefined();
   });
 });
 

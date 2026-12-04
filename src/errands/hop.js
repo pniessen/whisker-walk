@@ -88,5 +88,7 @@ export function createHopErrand(/** @type {HopCtx} */ ctx) {
     },
   });
   // (the finished hoops stay, faded, until the rest is over: reset() takes them in)
-  return Object.assign(self, { group, hoops: hoops.map((h) => ({ x: h.x, z: h.z, foot: h.foot })), at: () => next });
+  // the glowing hoop's perch, for the jump to aim at (climbing.js bestPerch); null on the ground
+  const aim = () => (self.state === 'running' && (course[next]?.y ?? 0) > 0 ? course[next] : null);
+  return Object.assign(self, { aim, group, hoops: hoops.map((h) => ({ x: h.x, z: h.z, foot: h.foot })), at: () => next });
 }

@@ -33,7 +33,8 @@ const simple = (verdict) => ({
 });
 
 export const KINDS = {
-  listen: simple((f, step, cat) => ({ done: within(cat, step.where) })),
+  // `hold`: seconds the step stays up before it can be done, for one she may already be standing in when it begins (house-cheese: noticed beside Mochi).
+  listen: simple((f, step, cat) => ({ done: within(cat, step.where) && (!step.hold || f.secs >= step.hold) })),
 
   // `holding: itemId` makes it a reach with the item in her mouth: done only while she holds it.
   reach: simple((f, step, cat) => {

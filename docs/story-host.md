@@ -13,12 +13,13 @@ A working example that nothing ships: `test/helpers/teststory.js`, run through a
 | `src/placestory/cards.js` | The start card: `title`, `preview`, `soFar(rec)`, `done`. |
 | `src/cat/foundneck.js` etc. | The look of each `wear` item (as the Acorn Locket is done). The row alone makes the catalogue entry and the ownership. |
 
-Place ids: `neighborhood park seaside docks farm market greenhouse house fair lighthouse`. A new id needs a change to `save.js`.
+Place ids: `neighborhood park seaside docks farm market greenhouse house fair lighthouse roofs`. A new id needs a change to `save.js`.
 
 ## What `start(host)` gives back (all optional)
 
 `update(dt, t, catPos)`, `prompt(catPos)` (the interact line, `'E — ...'`, or null), `interact()`, `meow(catPos)`,
-`jump()` (return true only when you used the button), `dispose()`, `paused()` (each frame instead of `update` while a
+`jump()` (return true only when you used the button), `softPaws()` (true while a cat who crept onto the yard dog's lawn may
+stop there unnoticed), `dispose()`, `paused()` (each frame instead of `update` while a
 second cat is on this screen), `settled()` (once, when the walk has settled its first view: a thing that is drawn with its
 level is redrawn here, for the Ready and "Welcome back!" cards run no `update`).
 

@@ -5,6 +5,7 @@
 //   market: { title: 'A Button for a Key', preview: 'A toy boat sits still beside the fountain.', soFar: (rec) => [...], done: [...] },
 import { phrase } from '../clanphrases.js';
 import './lighthouse/words.js';
+import './roofs/words.js';
 
 /** @type {Record<string, import('../types/placestory.js').StoryCardDef>} */
 export const STORY_CARDS = {
@@ -30,6 +31,26 @@ export const STORY_CARDS = {
     title: () => phrase('pebble.title'),
     preview: () => phrase('pebble.card'),
     soFar: (rec) => (rec.step >= 2 ? [() => phrase('pebble.card.still'), () => phrase('pebble.card.line')] : rec.step ? [() => phrase('pebble.card.still')] : [() => phrase('pebble.card')]),
+  },
+  // (no `done` lines: once supper is shared the Docks has its usual card again)
+  docks: {
+    title: 'Where Does the Supper Go?',
+    preview: 'The supper plate by the market is nearly empty again. Someone very quiet comes for it.',
+    soFar: (rec) => [
+      'You followed the grey cat to an old cat by an upturned boat.',
+      ...(rec.step >= 2 ? ['Her things are in the canal. The old punt lies at the steps.'] : []),
+      ...(rec.flags & 1 ? ['You have fished out her blanket.'] : []),
+      ...(rec.flags & 2 ? ['You have fished out her supper.'] : []),
+    ],
+  },
+  // (no `done` lines: the roofs have their usual card again once the things are home)
+  roofs: {
+    title: () => phrase('magpie.title'),
+    preview: () => phrase('magpie.card'),
+    // flags: 8 lured, 16 nest down, 32 bell home, 64 eyepiece home (roofs/rules.js FLAG)
+    soFar: (rec) => (rec.flags & 16
+      ? [() => phrase('magpie.card.down'), ...(rec.flags & 32 ? [() => phrase('magpie.card.bell')] : []), ...(rec.flags & 64 ? [() => phrase('magpie.card.eye')] : [])]
+      : [() => phrase('magpie.card'), () => phrase(rec.flags & 8 ? 'magpie.card.lured' : 'magpie.card.nest')]),
   },
   // (no `done` lines: when the story is told, the square's own card, with its six errands, is back)
   market: {

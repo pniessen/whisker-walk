@@ -381,6 +381,17 @@ describe('batch B: the House robin', () => {
 });
 
 describe('batch B: the House cheese', () => {
+  // The trouble is noticed beside Mochi, inside step 1's own spot: the step must still be seen before it is done.
+  it('noticed standing by Mochi, step 1 is not done at once: only after its picture has been up a moment', () => {
+    const recipe = byId['house-cheese'];
+    const r = rig(recipe);
+    r.at(recipe.noticeAt.x, 0, recipe.noticeAt.z);
+    r.frames(20, 0.1);
+    expect(r.job.run.index).toBe(0);
+    r.frames(10, 0.1);
+    expect(r.job.run.index).toBe(1);
+    r.job.dispose();
+  });
   it('Mochi begins in the kitchen, by the table; the cellar has a warm pool under each lamp while she is down there', () => {
     const recipe = byId['house-cheese'];
     const r = rig(recipe);

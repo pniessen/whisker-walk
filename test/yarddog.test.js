@@ -222,6 +222,51 @@ describe('createYardDog', () => {
   });
 });
 
+// A place story may let her stop where she crept (placestory softPaws): on touch, letting go of the stick ends the stalk.
+describe('a cat who crept in and stopped', () => {
+  const lawn = () => new THREE.Vector3(YARD.x + 3, 0, YARD.z); // on the lawn, outside the half a creeping cat is seen in
+
+  test('is chased the moment she stops, unless she is let be still', () => {
+    const { events, run } = mk();
+    const cat = lawn();
+    run(cat, 1, { stalking: true });
+    run(cat, 0.1, { stalking: false });
+    expect(count(events, 'chase')).toBe(1);
+  });
+  test('stays unnoticed while still, and while she creeps on again', () => {
+    const { events, run } = mk();
+    const cat = lawn();
+    run(cat, 1, { stalking: true });
+    run(cat, 20, { stalking: false, still: true });
+    run(cat, 1, { stalking: true });
+    run(cat, 2, { stalking: false, still: true });
+    expect(events).toEqual([]);
+    run(cat, 0.1, { stalking: false, still: false }); // she walks
+    expect(count(events, 'chase')).toBe(1);
+  });
+  test('who never crept is seen however still she is; so is one who crept off the lawn and came back', () => {
+    const a = mk();
+    a.run(lawn(), 0.1, { still: true });
+    expect(count(a.events, 'chase')).toBe(1);
+    const b = mk();
+    const cat = lawn();
+    b.run(cat, 1, { stalking: true });
+    cat.x = YARD.x + 12;
+    b.run(cat, 1, { still: true });
+    cat.x = YARD.x + 3;
+    b.run(cat, 0.1, { still: true });
+    expect(count(b.events, 'chase')).toBe(1);
+  });
+  test('is still seen near the kennel', () => {
+    const { events, run } = mk();
+    const cat = lawn();
+    run(cat, 1, { stalking: true });
+    cat.x = YARD.x + 1;
+    run(cat, 0.1, { still: true });
+    expect(count(events, 'chase')).toBe(1);
+  });
+});
+
 // The anti-goal, as a test: the dog takes nothing. Structural, because a
 // module cannot take anything away if it cannot reach anything that stores it
 // (test/rivalcats.test.js's idiom, an exact allowlist of imports).

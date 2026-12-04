@@ -5,9 +5,10 @@
 // woman's shrug); the few words are what the woman says back when she is asked.
 import { createSockScene, homeOf } from './scene.js';
 import { createMouse, stepMouse, HEAR_R } from './mouse.js';
+import { createAnswers, createLooseSocks } from './answers.js';
 import { FLAG, CLUES, HOOKS, SOCKS_HOME, SOCK_FLAGS, HOOK_OF, STUB_OF, LABELS, codeOf, readState, stepOf, show } from './rules.js';
 import {
-  WOMAN, PEG, DRAG_FROM, TRAIL_END, WRONG_TRAILS, SUSPECTS, PATCHES, AWAY_R, AWAY_S, PORCH, NEST, CRACK, HOLLOW, SOFT, SHELLS, LAWN, R,
+  WOMAN, LINE_Y, PEG, DRAG_FROM, TRAIL_END, WRONG_TRAILS, SUSPECTS, PATCHES, AWAY_R, AWAY_S, PORCH, NEST, CRACK, HOLLOW, SOFT, SHELLS, LAWN, R,
 } from './layout.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -28,7 +29,6 @@ export const RUSH_SPEED = 1.5; // m/s, not creeping: too fast for the mouse
 const CALM_S = 1.2;
 const PUSH_S = 0.9;
 const SHIVER_S = 1.2;
-const HIDDEN_SOCKS = Object.freeze(['neighborhood-sock-1', 'neighborhood-sock-2']); // the two loose ones that lie about
 const SOFT_IDS = Object.keys(SOFT);
 
 const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -72,21 +72,10 @@ export function start(host) {
   }
   const set = (/** @type {number} */ bits) => apply({ flags: st.flags | bits });
 
-  // ---- the loose socks that lie about the street ---------------------------
-  const hidden = /** @type {Map<string, { x: number, z: number }>} */ (new Map());
-  function hideLoose() {
-    if (done()) { showLoose(); return; }
-    for (const id of HIDDEN_SOCKS) {
-      const it = /** @type {{ onGround: boolean, mesh?: { position: { x: number, z: number } } } | undefined} */ (session.carry?.items.list.find((i) => i.id === id));
-      if (!it?.onGround || !it.mesh) continue;
-      hidden.set(id, { x: it.mesh.position.x, z: it.mesh.position.z });
-      session.carry?.items.take(id);
-    }
-  }
-  function showLoose() {
-    for (const [id, p] of hidden) session.carry?.items.placeAt(id, p.x, p.z);
-    hidden.clear();
-  }
+  const answers = createAnswers(host, scene);
+  // she sniffs a clue: the answer in the world, then what she has learnt
+  const sniff = (/** @type {{ x: number, z: number }} */ at, /** @type {number} */ h, /** @type {number} */ bit) => { answers.sniff(at, h); set(bit); };
+  const { hide: hideLoose, show: showLoose } = createLooseSocks(session, () => done());
 
   // ---- what she can do where she stands -------------------------------------
   const mouthFree = () => !session.carry?.mouth.held;
@@ -98,7 +87,7 @@ export function start(host) {
   function giveStub() {
     const r = show(st);
     if (!r) return;
-    if (r.result === 'wait') { scene.shrug(); return; }
+    if (r.result === 'wait') { answers.notYet(st.trail); return; }
     apply(r.st);
     if (r.result === 'right') { walk.audio?.chime?.(); squeak(); } else { scene.shrug(); walk.audio?.landThump?.(); }
   }
@@ -108,6 +97,7 @@ export function start(host) {
     walk.audio?.trill?.(1);
     if (done()) {
       host.say(SAY.socks);
+      answers.prize();
       mouse.mode = 'follow'; // the mouse comes out: her helper now
       mouse.t = 0;
       showLoose();
@@ -207,8 +197,8 @@ export function start(host) {
     if (has(FLAG.NAMED)) {
       return nestAct(p) ?? thingAct(p) ?? putBackAct(p) ?? caseAct(p);
     }
-    if (!(st.flags & FLAG.THREAD) && dist(p, PEG) <= R.clue) return { text: 'E — sniff the thread on the peg', run: () => set(FLAG.THREAD) };
-    if (!(st.flags & FLAG.DRAG) && dist(p, DRAG_FROM) <= R.clue) return { text: 'E — sniff the line in the dirt', run: () => set(FLAG.DRAG) };
+    if (!(st.flags & FLAG.THREAD) && dist(p, PEG) <= R.clue) return { text: 'E — sniff the thread on the peg', run: () => sniff(PEG, LINE_Y, FLAG.THREAD) };
+    if (!(st.flags & FLAG.DRAG) && dist(p, DRAG_FROM) <= R.clue) return { text: 'E — sniff the line in the dirt', run: () => sniff(DRAG_FROM, 0.15, FLAG.DRAG) };
     return thingAct(p) ?? hookAct(p) ?? putBackAct(p);
   }
 
@@ -296,6 +286,7 @@ export function start(host) {
 
   return {
     settled: hideLoose,
+    softPaws: () => !done(), // she may creep onto the dog's lawn, stop there and hook her wool
     paused() { blocked = false; letGo(); },
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {At} */ p) {
       hideLoose();
@@ -312,7 +303,7 @@ export function start(host) {
       shiver = Math.max(0, shiver - dt);
       scene.shiver(shiver);
       scene.seeThrough(!session.perched && Math.abs(p.x - PORCH.x) < PORCH.w / 2 + 0.2 && Math.abs(p.z - PORCH.z) < PORCH.d / 2 + 0.5, dt);
-      scene.update(dt);
+      scene.update(dt, p);
       scene.glint(targets(), p);
     },
     prompt: (/** @type {At} */ p) => act(p)?.text ?? null,

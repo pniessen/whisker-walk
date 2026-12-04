@@ -23,6 +23,15 @@ export async function storySpots(place) {
     for (const n of S.NAPS) add(`nap ${n.id}`, n.spot, S.SPOT.near);
     for (const [id, d] of Object.entries(S.DOORS)) add(`${id} door`, d.step, S.DOOR.ask);
   }
+  if (place === 'docks') {
+    const L = await import('../../src/placestory/docks/layout.js');
+    add('the plate', L.PLATE, L.R.start);
+    for (const [i, p] of L.PATH.entries()) if (p.look !== undefined) add(`corner ${i}`, p, 1);
+    for (const [i, c] of L.CRATES.entries()) add(`hiding crates ${i}`, c, 1.4);
+    add('the old cat', L.OLD, L.R.old);
+    add('the sitting mat', L.SIT, 0.5);
+    for (const id of ['north', 'south']) add(`the ${id} steps`, L.MOORINGS[id].land, L.R.step);
+  }
   if (place === 'lighthouse') {
     const S = await import('../../src/placestory/lighthouse/spots.js');
     for (const c of S.COILS) add(`coil ${c.id}`, c, S.TAKE_R);
@@ -31,6 +40,17 @@ export async function storySpots(place) {
     add('the porch', S.PORCH, S.TAKE_R);
     add('the cliff lip', S.LIP, S.TAKE_R);
     add('the blanket', S.BLANKET_AT, S.TAKE_R);
+  }
+  if (place === 'roofs') {
+    const S = await import('../../src/placestory/roofs/spots.js');
+    add('the take-off', S.TAKEOFF, S.TAKEOFF_R);
+    add('the nest', S.NEST, S.NEST_R);
+    add('the foil', S.FOIL_AT, S.TAKE_R);
+    for (const [i, p] of S.FOIL_SPOTS.entries()) add(`foil place ${i}`, p, S.TAKE_R);
+    for (const [id, p] of Object.entries(S.PILE)) add(`the ${id}`, p, S.TAKE_R);
+    add('the loft', S.LOFT_PERCH, S.NEST_R);
+    add('the telescope', S.TELESCOPE_AT, S.TELESCOPE_R);
+    add('the spike', S.SPIKE_AT, S.SPIKE_R);
   }
   if (place === 'market') {
     const L = await import('../../src/placestory/market/layout.js');

@@ -6,6 +6,8 @@ const NORTH = [0, -1];
 const SOUTH = [0, 1];
 const EAST = [1, 0];
 const WEST = [-1, 0];
+// South, turned a little to the east: on a phone held upright the view is narrow, and this way the globe is in it from the bookcase's top.
+const SOUTH_BY_GLOBE = [Math.sin(0.19), Math.cos(0.19)];
 
 export const CAT_AT = f({ x: 2.8, z: 3.2, y: 0 }); // the cushion, east of the foot of the main stair
 export const CAT_YAW = 2.84; // she faces the front door (the model faces -z)
@@ -19,7 +21,7 @@ export const SPOT = f({ near: 1.2, high: 0.5, turn: Math.PI / 4, greet: 3, hint:
 export const CORNERS = f([
   f({ id: 'chair', spot: at(-9.6, 4.8, 0, WEST), like: at(12.8, 8.8, 0, WEST), floor: 'library' }),
   f({ id: 'table', spot: at(9, -1.2, 0, NORTH), like: at(9, -5.3, 0, SOUTH), floor: 'kitchen' }),
-  f({ id: 'high', spot: at(-9.3, 2.55, 2.25, SOUTH), like: at(-12.4, 2.55, 2.25, SOUTH), floor: 'library' }),
+  f({ id: 'high', spot: at(-9.3, 2.55, 2.25, SOUTH_BY_GLOBE), like: at(-12.4, 2.55, 2.25, SOUTH), floor: 'library' }),
   f({ id: 'barrels', spot: at(22.4, -0.55, -1.8, EAST), like: at(27.1, -0.55, -1.8, WEST), floor: 'cellar' }),
   f({ id: 'mirror', spot: at(-19.2, -11, 4.2, WEST), like: at(-20.4, -14.6, 4.2, [-Math.SQRT1_2, Math.SQRT1_2]), floor: 'attic' }),
 ]);
