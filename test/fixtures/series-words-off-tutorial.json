@@ -26,8 +26,8 @@
    "keys": "The gardener lost some seeds. Can you find them?"
   },
   "hint.reef": {
-   "touch": "Someone small is hiding in the coral. Say hello!",
-   "keys": "Someone small is hiding in the coral. Say hello!"
+   "touch": "Someone small waits near the ladder. Say hello!",
+   "keys": "Someone small waits near the ladder. Say hello!"
   },
   "hint.look": {
    "touch": "Drag here to look around.",
@@ -437,8 +437,8 @@
    "keys": "The gardener lost some seeds. Can you find them?"
   },
   "hint.reef": {
-   "touch": "Someone small is hiding in the coral. Say hello!",
-   "keys": "Someone small is hiding in the coral. Say hello!"
+   "touch": "Someone small waits near the ladder. Say hello!",
+   "keys": "Someone small waits near the ladder. Say hello!"
   },
   "hint.look": {
    "touch": "Drag here to look around.",

@@ -236,7 +236,6 @@ export const FLOW_LINES = Object.freeze({
   'moon.flow.ch3': 'Time to send your postcard to Earth!',
   'moon.flow.posted': 'The rocket will carry your postcard all the way to Earth.',
   'moon.flow.sky': 'Watch the sky!',
-  'moon.flow.mound': 'For the best view, stand on the Viewing Mound.',
   'moon.flow.wait': 'Earth is still reading... Keep watching!',
   'moon.flow.rock': 'Walk to Earthrise Rock. Earth will answer there.',
   'moon.flow.what.cave': 'What now? A glowing cell waits in the cave. Follow the gold light.',

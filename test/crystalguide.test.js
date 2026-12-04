@@ -24,7 +24,7 @@ const words = (step, extra = {}, carrying = null) => G.goalWords({ goal: goalAt(
 const BANNED = /\b(dark|lost forever|trapped|stuck|collapse|cave-in|scary)\b/i;
 const EXPECT = [
   [0, /Say hello to Lumi/], [1, /rose spark stone.*behind the crystals in the Rose hall, about \d+ m (ahead|to your \w+|behind you)/], [2, /sky spark stone: across the Blue Pool/],
-  [3, /gold spark stone.*Gold Gallery/], [4, /Wake the Heart Crystal.*north-east \(30 m\)/], [5, /Wake the Heart Crystal/], [6, /light show|lights dance/],
+  [3, /gold spark stone.*Gold Gallery/], [4, /Wake the Heart Crystal.*far to the east \(30 m\)/], [5, /Wake the Heart Crystal/], [6, /light show|lights dance/],
 ];
 
 describe('goalWords: every step, both word sets', () => {

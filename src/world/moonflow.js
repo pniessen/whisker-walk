@@ -53,7 +53,7 @@ export const FLOW = Object.freeze({
   awake: R(M.STEP.awake, [L(1.2, 'why', () => phrase('moon.flow.ch2'))]), // (the arrival fix already says the Next line right after the wake beat: moon.next.scope)
   aimed: R(M.STEP.aimed, [L(1.2, 'why', () => phrase('moon.flow.ch3')), L(4.4, 'next', goal)]),
   posted: R(M.STEP.loaded, [L(3.4, 'why', () => phrase('moon.flow.posted'), { story: true })]),
-  count: R(M.STEP.loaded, [L(0, 'confirm', () => phrase('moon.flow.sky')), L(2.8, 'more', () => phrase('moon.flow.mound'))]),
+  count: R(M.STEP.loaded, [L(0, 'confirm', () => phrase('moon.flow.sky'))]), // (no Viewing Mound line: Earth answers only on Earthrise Rock)
   liftoff: R(M.STEP.sent, [L(8.4, 'next', goal)]), // (the launch life says "Lift-off!" at ignition and "on its way" 5 s later)
   replied: R(M.STEP.replied, [L(10.5, 'what', (kind) => whatNow(kind)), L(14, 'more', (kind) => (kind === 'cave' || kind === 'job' ? phrase('moon.flow.what.more') : ''))]),
   errandDone: R(M.STEP.replied, [L(2.6, 'next', (kind) => (kind === 'done' ? phrase('moon.flow.rest') : goal(kind)))]),
