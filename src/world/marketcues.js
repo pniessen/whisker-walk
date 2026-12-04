@@ -36,7 +36,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // createMarketCues({ scene, area, ground, reducedMotion, tink }) -> { update(dt, catPos, session, { glove, bell }), dispose() }
-export function createMarketCues({ scene, area = null, ground = null, reducedMotion = false, tink = null } = /** @type {any} */ ({})) {
+export function createMarketCues(/** @type {{ scene: THREE.Scene, area?: { keepers?: { flowers?: { yaw: number, live?: { group: THREE.Object3D } } } } | null, ground?: { y?: (x: number, z: number) => number } | null, reducedMotion?: boolean, tink?: ((d: number) => void) | null }} */ { scene, area = null, ground = null, reducedMotion = false, tink = null }) {
   const y0 = (x, z) => (ground?.y ? ground.y(x, z) : 0);
   const tex = starTexture();
   const glint = (name) => {

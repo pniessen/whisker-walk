@@ -63,7 +63,7 @@ export function pushOut(p, colliders, pad = TILLY.radius) {
 
 // One step of Tilly to a spot of her own (the hearth, then the village fir: she goes on ahead and waits where the next thing happens), in place. `to` = { x, z, face: { x, z } }.
 // Held up by a trunk or a wall, she slips round it. Once there she turns to `face`. Returns true when she has arrived.
-export function tillyTo(m, to, dt, { colliders = storyColliders() } = /** @type {any} */ ({})) {
+export function tillyTo(m, to, dt, /** @type {{ colliders?: { x: number, z: number, r: number }[] }} */ { colliders = storyColliders() } = {}) {
   const step = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
   m.moving = false;
   m.chasing = false;
