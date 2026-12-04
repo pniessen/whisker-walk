@@ -151,7 +151,8 @@ export function createWing(ctx) {
     const { step } = rec();
     if (step === M.STEP.third && dist(catPos, S.TABLE) < S.TABLE.reach && onDeck(catPos, S.TABLE)) return { kind: 'set', line: phrase('jungle.table.set.prompt') };
     if (par || step < M.STEP.set) return null;
-    if (dist(catPos, mossy.mossy) >= W.BEGIN_REACH) return null;
+    const atTable = step < M.STEP.done && dist(catPos, S.TABLE) < S.TABLE.reach && onDeck(catPos, S.TABLE); // the first supper begins where the story card says: at the table (or beside Mossy)
+    if (!atTable && dist(catPos, mossy.mossy) >= W.BEGIN_REACH) return null;
     return step < M.STEP.done ? { kind: 'begin', line: phrase('jungle.supper.prompt') } : { kind: 'replay', line: phrase('jungle.supper.replay') };
   }
 
