@@ -3,6 +3,9 @@
 // may be a function, read when it is shown. Never a word about what is still to come.
 //
 //   market: { title: 'A Button for a Key', preview: 'A toy boat sits still beside the fountain.', soFar: (rec) => [...], done: [...] },
+import { phrase } from '../clanphrases.js';
+import './lighthouse/words.js';
+
 /** @type {Record<string, import('../types/placestory.js').StoryCardDef>} */
 export const STORY_CARDS = {
   house: {
@@ -10,6 +13,12 @@ export const STORY_CARDS = {
     preview: 'The old house cat has found a drawing of this house. Walk up to her in the hall.',
     soFar: () => ['Old Thimble is on her cushion in the hall, with a drawing.', 'Find where the artist sat, face the same way and meow.', 'Walk up to her and she gives a hint about what you have not found yet.'],
     done: ['The little doors in the kitchen and the attic are open now.', 'Old Thimble is in the hall. Walk up to her and she gives a hint about what you have not found yet.', 'Sometimes she dreams of somewhere new.'],
+  },
+  // no `done` lines: once Pebble is home the place has its usual card again
+  lighthouse: {
+    title: () => phrase('pebble.title'),
+    preview: () => phrase('pebble.card'),
+    soFar: (rec) => (rec.step >= 2 ? [() => phrase('pebble.card.still'), () => phrase('pebble.card.line')] : rec.step ? [() => phrase('pebble.card.still')] : [() => phrase('pebble.card')]),
   },
   // (no `done` lines: when the story is told, the square's own card, with its six errands, is back)
   market: {

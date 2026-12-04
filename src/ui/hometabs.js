@@ -9,7 +9,8 @@
 // renderJournalHtml. Its only import is src/skills.js, which is itself
 // import-free, so this module stays DOM-free and cheap to test.
 import { FIGHT_MOVES } from '../fightmoves.js';
-import { SKILL_FAMILIES, SKILLS, hasSkill, skillProgress } from '../skills.js';
+import { SKILL_FAMILIES, SKILLS, hasSkill, skillProgress, trialReady } from '../skills.js';
+import '../trialreadywords.js';
 import { escapeHtml } from '../escapehtml.js';
 import { phrase } from '../clanphrases.js';
 
@@ -71,7 +72,8 @@ function skillCard(state, skill) {
        <div class="tag on">Earned ✅</div>`
     : `<div class="skill-feat">${escapeHtml(skill.feat)} — ${have}/${need}</div>
        <div class="skill-bar" role="progressbar" aria-valuemin="0"
-        aria-valuemax="${need}" aria-valuenow="${have}"><span style="width:${pct}%"></span></div>`;
+        aria-valuemax="${need}" aria-valuenow="${have}"><span style="width:${pct}%"></span></div>${trialReady(state, skill.id) ? `
+       <div class="skill-feat">${escapeHtml(phrase('skills.trialready'))}</div>` : ''}`;
 
   return `<div class="card skill-card ${earned ? 'selected' : 'locked'}" data-skill="${escapeHtml(skill.id)}">
     <div class="card-name">${escapeHtml(skill.name)}</div>

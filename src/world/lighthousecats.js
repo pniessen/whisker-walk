@@ -56,7 +56,7 @@ export const CRUMB_EVERY = 0.6;
 export const LEVEL_TOL = 1.2; // m: she only follows footprints on her own level (a stair or a ledge is left to the cat)
 export const SNAP_R = 6; // a crumb further than this from the last was a leap or a drop: the kitten catches up
 export const PACE = Object.freeze({ cycle: 16, walkA: 3, sitB: 4, walkB: 3, speed: 0.9 });
-const PRINT = Object.freeze({ every: 1.3, reach: 16, stop: 2.4, side: 0.13, r: 0.07, y: 0.03 });
+const PRINT = Object.freeze({ every: 1.3, reach: /** @type {number} */ (16), stop: /** @type {number} */ (2.4), side: 0.13, r: 0.07, y: 0.03 });
 
 // Which of the three places (0, 1, 2) the kitten hides in. Pure: the seed or the walk count and the salt.
 export function kittenSpotIndex(roomSeed, visits = 0) {
@@ -73,16 +73,17 @@ const GREY = Object.freeze({ ...catStyle('tabby'), base: 0x8c909a, belly: 0xe6e6
 
 // The paw prints: one mesh of small flat discs, pairs along the last PRINT.reach m before PRINT.stop m short of the kitten.
 // Prints that would land in water, in a wall or off the kitten's level are left out.
-export function trailPrints(spot, { ground, colliders = [], waters = [] }) {
+// `reach` and `stop` are the story's (placestory/lighthouse/), whose trail runs all the way from the porch to the lip.
+export function trailPrints(spot, { ground, colliders = [], waters = [], reach = PRINT.reach, stop = PRINT.stop }) {
   const dx = spot.x - spot.from.x;
   const dz = spot.z - spot.from.z;
   const len = Math.hypot(dx, dz);
   const ux = dx / len; const uz = dz / len;
-  const startAt = Math.max(0, len - PRINT.reach);
+  const startAt = Math.max(0, len - reach);
   const level = ground.y(spot.x, spot.z);
   const out = [];
   let side = 1;
-  for (let d = startAt; d <= len - PRINT.stop; d += PRINT.every) {
+  for (let d = startAt; d <= len - stop; d += PRINT.every) {
     const x = spot.from.x + ux * d - uz * PRINT.side * side;
     const z = spot.from.z + uz * d + ux * PRINT.side * side;
     side = -side;
@@ -198,8 +199,36 @@ export function createKeeperCats(ctx) {
     sound?.purr();
   }
 
+  let before = state;
   return {
     get state() { return state; },
+    // THE GULL ROCK STORY (src/placestory/lighthouse/) takes both cats: no kitten job while it runs (state 'story') and the
+    // keeper's cat is placed by it (userData.jobHeld). release(true): the kitten is indoors, her mother on the porch again.
+    takeOver() {
+      if (state !== 'story') before = state;
+      gate.drop();
+      state = 'story';
+      offered = true;
+      crumbs.length = 0;
+      if (trail) trail.visible = false;
+      return { mother, kitten };
+    },
+    release(home) {
+      if (state !== 'story') return;
+      state = home ? 'home' : before;
+      mother.userData.jobHeld = false;
+      mother.userData.jobSpeed = 0;
+      kitten.visible = !home && state !== 'quiet';
+      if (!home) { kitten.position.set(spot.x, y0(spot.x, spot.z), spot.z); if (trail) trail.visible = state === 'hidden'; }
+    },
+    storyTrail(from, to) {
+      const pts = trailPrints({ x: to.x, z: to.z, from }, { ground, colliders, waters, reach: Infinity, stop: 0.6 });
+      if (!pts.length) return null;
+      const m = withLocalUuids('lighthouse-story-prints', () => printsMesh(pts, ground));
+      m.material.opacity = 0.85; // a long trail to follow, also at dusk
+      m.name = 'lighthouse:storyprints';
+      return m;
+    },
     get spot() { return spot; },
     get index() { return index; },
     get meshes() { return { mother, kitten, trail }; },
