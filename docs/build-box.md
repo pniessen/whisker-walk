@@ -38,3 +38,30 @@ at the same time are fine; more will slow every run down. A full suite takes abo
   `~/soak/node-v*-darwin-arm64` and git).
 
 Folders under `~/builds` can be deleted at any time; the next run makes them again.
+
+## Helper agents on the box: `scripts/mini-agent.sh`
+
+A session on the owner's Mac can hand a whole piece of work to an agent that runs **on the box**: its own worktree and
+branch there, Claude Code unattended (Sonnet by default), and its final report back, the way a subagent's would come back.
+The work and its test runs never touch the owner's Mac.
+
+```bash
+scripts/mini-agent.sh start jobs-batch-a brief-a.md --from main      # starts, then waits and prints the report
+scripts/mini-agent.sh list                                           # running / done / failed
+scripts/mini-agent.sh follow jobs-batch-a                            # wait again after a dropped connection
+scripts/mini-agent.sh log jobs-batch-a                               # the report so far
+scripts/mini-agent.sh rm jobs-batch-a                                # remove its worktree once its branch is pushed
+```
+
+- **NAME is also the branch**, cut from `origin/<--from>` (a branch on GitHub: push a local one first). It must not exist on GitHub yet.
+- The agent **commits and pushes its branch** with the box's own GitHub login; it opens a pull request only if the brief says so,
+  and never merges. Merging stays with the session that sent it, under CLAUDE.md's rules.
+- It runs detached: if the Mac sleeps or the SSH connection drops, it keeps going, and `follow` picks it up. Run `start` in the
+  background (it returns when the agent ends) and read the report then.
+- At most `MINI_AGENT_MAX` (default 4) agents run at once; more are refused (exit 3). Each agent's report ends with its session id,
+  so a person can `claude --resume` it on the box to continue the conversation.
+- The brief goes in as the agent's first message; a fixed preamble tells it where it is, not to use `remote-run.sh`, what not to
+  touch (main, merging, live Supabase) and to end with a short report. Write briefs as you would for a subagent: the task, the
+  files, what done looks like, whether to open a pull request.
+- **Same Max plan:** agents on the box draw on the owner's one Claude plan. The box adds computer, not usage.
+- `rm` refuses while the agent runs or while its worktree has uncommitted changes, and keeps a local branch with unpushed commits.
