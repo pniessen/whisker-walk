@@ -525,8 +525,8 @@ export function createRoofsMoments(area, opts = {}) {
   }
 
   // the telescope: the moon while she is perched on its crate
-  function telescope(here) {
-    const on = here === 'telescope';
+  function telescope(here, quiet) {
+    const on = here === 'telescope' && !quiet; // (quiet: a place story is looking, src/placestory/roofs/)
     if (on && !onCrate) moon?.show();
     else if (!on && onCrate) moon?.hide();
     onCrate = on;
@@ -597,7 +597,7 @@ export function createRoofsMoments(area, opts = {}) {
 
   return {
     get viewWeight() { return viewW; },
-    update(dt, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {{ perched?: unknown } | null} */ (null)) {
+    update(dt, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {{ perched?: unknown, storyLooking?: boolean } | null} */ (null)) {
       ring?.update(dt);
       moon?.update(dt);
       if (!catPos) return;
@@ -608,7 +608,7 @@ export function createRoofsMoments(area, opts = {}) {
       spot.perched = session?.perched ?? null;
       const here = findAt(anchors, spot);
       chimney(dt, here, camera);
-      telescope(here);
+      telescope(here, !!session?.storyLooking);
       view(dt, catPos, camera, session);
       if (!here || found.has(here)) return;
       found.add(here);

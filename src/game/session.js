@@ -154,6 +154,7 @@ const FIELDS = [
   ['trial', 'late (trialhook.js)'],
   ['trialWake', 'late (trialhook.js)'],
   ['trialStory', 'late'],
+  ['storyLooking', 'late (placestory/roofs): she may look for the spike, so no moon over the telescope view'],
   ['secrets', 'secret spots to find'],
   ['tippables', 'things the cat can tip over'],
   ['knockables', 'things the cat can knock off a ledge'],

@@ -33,6 +33,11 @@ export const PLACE_STORIES = {
     load: () => import('./lighthouse/index.js'),
     journal: { emoji: '🧺', title: 'Gull Rock', line: (rec) => (rec.done ? 'Pebble rode home in the basket.' : null) },
   },
+  roofs: {
+    module: 'src/placestory/roofs/index.js',
+    load: () => import('./roofs/index.js'),
+    journal: { emoji: '🔔', title: 'The Magpie’s Stash', line: (rec) => (rec.done ? 'The bell is home and the weathercock is back on the tower.' : rec.step ? 'A magpie stole the pigeons’ bell.' : null) },
+  },
   market: {
     module: 'src/placestory/market/index.js',
     load: () => import('./market/index.js'),
