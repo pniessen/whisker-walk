@@ -33,6 +33,9 @@ Run them yourself first:
 
 Heavy tests (the Reef, Fair, Gorge ones) can time out when the machine is busy: run them alone before calling them broken.
 
+**Run full suites and builds on the build box**, not on the owner's Mac (where the children play): `scripts/remote-run.sh -- npx vitest run`
+runs this checkout, uncommitted edits included, on the M2 Pro Mac mini and returns the command's exit status (`docs/build-box.md`).
+
 ## Rules that are easy to break
 
 - **Player text never reaches HTML unescaped.** Build HTML with `escapeHtml` (`src/escapehtml.js`). `test/htmlsink.scan.test.js`
