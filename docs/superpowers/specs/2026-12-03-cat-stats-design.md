@@ -225,3 +225,10 @@ The earlier designs use older names, which map onto these:
 1. **The cat picker is its own page**, behind "⭐ Pick a cat" on the home screen's stage: every cat with its six stars, hers first, then locked ones. The strip's small tiles cannot hold six stars, and home stays on one screen (layout A). A tap on a row does what a tap on that cat's tile does.
 2. **Made cats keep recipe stars (§16.1), with a line under them** where the breed gives more in play: legs quicker than Speed shows, dogs (and puddles) not bothering her, a nose reaching further. The line shows in the builder, the picker and on home, and goes once the stars catch up.
 3. **The builder's card is six across** under the cat and stays on screen while she scrolls the choices.
+
+## 18. Stealth in play and the card's door (follow-up; the owner may correct any)
+
+1. **Stealth:** each star above 1 takes 10% off the distance at which little prey notices her (`noticeScale`, `src/catstats/effects.js`): mice, rats, squirrels, rabbits, frogs, birds, seagulls and the stalking errand's prey. One star is the game as it was.
+2. **Sleepers:** a Rooftops house cat takes longer to stir by the same factor (0.6 s at one star, 1 s at five). It always still stirs.
+3. **Left alone:** the Gorge goat (a sight, not prey), a meow's startle, job and story movers, trials, the market keeper, dogs (Courage), shy strays, and the other places' sleeping creatures (they wake as a greeting).
+4. **The card** opens the Skills sheet. The whole card takes a tap; a small "Skills ›" button in it serves keyboard and pad. A locked cat on show has no door, because the sheet is the walked cat's. The sheet keeps its name: "My cat" is already the Menu's cat-login tile.

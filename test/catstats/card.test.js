@@ -72,12 +72,21 @@ describe('the card model', () => {
 
 describe('the card html', () => {
   const m = statsCardModel({ catStats: { tabby: { grow: grow(), skills: [] } } }, 'tabby');
-  it('names the six stats, once each, in two rows of three (read-only: no button yet)', () => {
+  it('names the six stats, once each, in two rows of three (no door unless asked for)', () => {
     const html = statsCardHtml(m);
     expect(html).not.toContain('<button');
     for (const n of Object.values(STAT_NAMES)) expect(html.split(`aria-label="${n}: `).length - 1, n).toBe(1);
     expect(html.match(/class="cs-stat"/g)).toHaveLength(6);
     expect(html).toContain('★');
+  });
+  it('as a door to Skills: the whole card takes a tap, and one real button takes a keyboard or a pad', () => {
+    const html = statsCardHtml(m, { door: true });
+    expect(html).toMatch(/^<div class="cs-card cs-door" role="group" aria-label="[^"]+" data-dr-sheet="skills">/);
+    expect(html.match(/data-dr-sheet=/g)).toHaveLength(1);
+    expect(html.match(/<button /g)).toHaveLength(1);
+    expect(html).toMatch(/<button type="button" class="cs-open" id="cs-open">Skills <span aria-hidden="true">›<\/span><\/button>/);
+    for (const id of STAT_IDS) expect(html).toContain(`aria-describedby="cs-tip-home-${id}"`); // tooltips stay
+    expect(statsCardHtml({ ...m, next: null }, { door: true })).toContain('class="cs-open"'); // with no milestone line too
   });
   it('writes each stat as its word, never the picture, with its sentence for the pointer and the keyboard', () => {
     const html = statsCardHtml(m);
@@ -93,13 +102,15 @@ describe('the card html', () => {
     for (const id of STAT_IDS) expect(help).toContain(`<dt>${STAT_NAMES[id]}</dt><dd>${STAT_HELP[id]}</dd>`);
     expect(renderSkillsHtml({})).toContain(help);
   });
-  it('says only what the stars do: the numbers it names are the code\'s, and Stealth promises nothing', () => {
+  it('says only what the stars do: the numbers it names are the code\'s, and Stealth names its two effects', () => {
     expect(STAT_HELP.speed).toContain(`${MILESTONES['long-zoomies'].level} stars`);
     expect(STAT_HELP.courage).toContain(`At ${BRAVE_AT} stars`);
     expect(MILESTONES['sea-legs']).toEqual({ stat: 'courage', level: BRAVE_AT }); // "can swim in deep water"
     // the day a skill is put on Stealth, its sentence has to be written again
     expect(Object.values(MILESTONES).some((s) => s.stat === 'stealth')).toBe(false);
-    expect(STAT_HELP.stealth).toContain('doesn’t change anything yet');
+    expect(STAT_HELP.stealth).toContain('closer to little animals');
+    expect(STAT_HELP.stealth).toContain('wake more slowly');
+    expect(STAT_HELP.stealth).not.toContain('yet');
   });
   it('has no inline handler and no unescaped text', () => {
     const html = statsCardHtml({ ...m, next: { name: '<img src=x onerror=1>', stat: 'agility', level: 3, ready: false, progress: 0.5 } });

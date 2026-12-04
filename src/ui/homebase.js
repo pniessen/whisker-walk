@@ -1712,7 +1712,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     // or, going back, on the door they came through (the Menu, a tile, the card).
     try {
       const back = (next === null || next === 'menu' || next === 'grownups' || next === 'journal') && prev ? root.querySelector(`[data-dr-sheet="${prev}"]`) : null;
-      (back ?? (next ? root.querySelector('#hb-back') : null))?.focus?.({ preventScroll: true });
+      (back?.querySelector?.('.cs-open') ?? back ?? (next ? root.querySelector('#hb-back') : null))?.focus?.({ preventScroll: true }); // (the stats card: its button)
     } catch { /* a nicety */ }
   }
 

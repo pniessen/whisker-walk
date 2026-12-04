@@ -4,7 +4,7 @@ import { litMaterial } from './render/materials.js';
 import { FLAT_GROUND } from './ground.js';
 import { mulberry32, seedFromCode } from './rng.js';
 import { standSpot } from './keepout.js';
-import { waterClearance } from './world/builder.js';
+import { waterClearance } from './world/builder.js'; import { noticeScale } from './catstats/effects.js';
 
 const mat = (color) => litMaterial(color);
 const box = (w, h, d, color) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
@@ -729,7 +729,7 @@ export function createCritters(scene, spawns, opts = {}) {
     // cat: the local cat's object (her head part is what the people look at);
     // null for no look at all. A co-walker's cat is never passed.
     update(dt, t, playerPos, catPos, cat = /** @type {THREE.Object3D | null} */ (null)) {
-      clock = t;
+      clock = t; const quiet = noticeScale(cat?.userData?.stars); // her Stealth: prey notices her that much later
       frameNo++;
       planTaken = false;
       waitLast = waitNow;
@@ -814,7 +814,7 @@ export function createCritters(scene, spawns, opts = {}) {
             }
           } else {
             p.y = ground.y(p.x, p.z) + Math.abs(Math.sin(t * 3 + c.phase)) * 0.08; // hop
-            if (threat < 2.5 * fleeScale * fleeModifier * (c.type === 'seagull' ? 1.4 : 1)) {
+            if (threat < 2.5 * quiet * fleeScale * fleeModifier * (c.type === 'seagull' ? 1.4 : 1)) {
               c.fleeing = true;
               c.cooldown = 18;
             }
@@ -834,7 +834,7 @@ export function createCritters(scene, spawns, opts = {}) {
           // The goat notices any cat at GOAT_NOTICE, in 2D, and never freezes first.
           const sneaky = !goat && (catStalking || catStill);
           const near = goat ? Math.hypot(p.x - catPos.x, p.z - catPos.z) < GOAT_NOTICE
-            : dCat < (sneaky ? PREY_NOTICE_STALKED : PREY_NOTICE);
+            : dCat < quiet * (sneaky ? PREY_NOTICE_STALKED : PREY_NOTICE);
           if (!c.fleeing && !(c.drawT > 0) && !c.calm && near) {
             c.fleeing = true;
             c.cooldown = 3;

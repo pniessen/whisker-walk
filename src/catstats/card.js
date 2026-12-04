@@ -1,6 +1,6 @@
 // The stats card on the home screen (spec 8, layout A): six stats in two rows of three, each with its name, stars and
-// a bar toward the next, and the nearest milestone under them. Read-only: pointing at a stat (or tabbing to it) says
-// what it does, and the Skills sheet lists the same sentences for touch.
+// a bar toward the next, and the nearest milestone under them. Pointing at a stat (or tabbing to it) says what it
+// does; a tap anywhere on the card opens the Skills sheet, which lists the same sentences for touch.
 import { escapeHtml } from '../escapehtml.js';
 import { SKILLS, isTrialSkill, trialReady } from '../skills.js';
 import { converted } from './held.js';
@@ -57,8 +57,11 @@ export function statHelpHtml() {
   return `<div class="cs-help"><h3>${escapeHtml(HELP_TITLE)}</h3><dl>${rows}</dl></div>`;
 }
 
-/** @param {StatsCardModel | null} m @returns {string} */
-export function statsCardHtml(m) {
+// `door`: the card opens the Skills sheet (data-dr-sheet, read by the dressing room's click handler). The stats cannot
+// sit inside a button (each is focusable), so the card takes the tap and one button in it takes a keyboard or a pad:
+// its click reaches the card. Its id keeps focus on it through a redraw.
+/** @param {StatsCardModel | null} m @param {{ door?: boolean }} [opts] @returns {string} */
+export function statsCardHtml(m, { door = false } = {}) {
   if (!m) return '';
   const cells = m.stats.map((s) => {
     const name = STAT_NAMES[/** @type {keyof typeof STAT_NAMES} */ (s.id)];
@@ -76,5 +79,7 @@ export function statsCardHtml(m) {
       + (n.ready ? `<b>${escapeHtml(CARD_WORDS.trialReady)}</b>` : `<span class="cs-bar wide" aria-hidden="true"><i style="width:${escapeHtml(String(Math.round(n.progress * 100)))}%"></i></span>`)
       + '</span>'
     : '';
-  return `<div class="cs-card" role="group" aria-label="${escapeHtml(CARD_WORDS.label)}"><span class="cs-grid">${cells}</span>${next}</div>`;
+  const open = door ? `<button type="button" class="cs-open" id="cs-open">${escapeHtml(CARD_WORDS.skills)} <span aria-hidden="true">›</span></button>` : '';
+  const foot = next || open ? `<span class="cs-foot">${next}${open}</span>` : '';
+  return `<div class="cs-card${door ? ' cs-door' : ''}" role="group" aria-label="${escapeHtml(CARD_WORDS.label)}"${door ? ' data-dr-sheet="skills"' : ''}><span class="cs-grid">${cells}</span>${foot}</div>`;
 }

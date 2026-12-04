@@ -104,6 +104,22 @@ const PLAIN = { milestone: null, visits: 2 };
 // a Clan save whose Woods just opened, with no pick of her own
 const woodsOpened = (st) => { st.walks.neighborhood = 2; };
 
+describe('Skills opened from the home screen’s stats card', () => {
+  it('goes back to the cat, and puts focus on the card’s own button', () => {
+    setup();
+    const button = { focus: vi.fn() };
+    const card = { focus: vi.fn(), querySelector: (sel) => (sel === '.cs-open' ? button : null) };
+    openSheet('skills');
+    expect(html()).toContain('data-sheet="skills"');
+    expect(html()).toContain('← Back to my cat');
+    doc.root.querySelector = (sel) => (sel === '[data-dr-sheet="skills"]' ? card : null);
+    openSheet(null); // what its Back does
+    expect(html()).not.toContain('data-sheet=');
+    expect(button.focus).toHaveBeenCalled();
+    expect(card.focus).not.toHaveBeenCalled();
+  });
+});
+
 describe('getting a place ready', () => {
   it('Explore reads "Getting ready…" and is disabled while the flag is on, and Explore again when off', () => {
     const { hb } = setup();
