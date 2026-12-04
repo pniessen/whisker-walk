@@ -29,6 +29,11 @@ import { CAT_LOOK_Y } from '../src/cat/model.js';
 import { OLD_HOUSE_FRONT } from '../src/world/oldhousefront.js';
 import { gatewayNear } from '../src/gateways.js';
 import { clampZoomStep, maxZoomStep, zoomView } from '../src/camzoom.js';
+import { setJobsForced } from '../src/jobs/jobflag.js';
+
+// These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
+// download). The same walk machinery with jobs on: test/jobswalklife.test.js.
+setJobsForced(false);
 
 // Walking on (world map step 3, Task 7): a cat walks through a gate at the
 // Park's edge, a short "Off to Appletree Farm!" moment shows, and the next walk

@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { setJobsForced } from '../src/jobs/jobflag.js';
+
+// These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
+// download). The same walk machinery with jobs on: test/jobswalklife.test.js.
+setJobsForced(false);
 
 stubCanvasDocument();
 

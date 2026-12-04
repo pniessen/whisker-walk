@@ -36,6 +36,11 @@ import { NO_GATES } from '../src/world/gateway.js';
 import { phrase } from '../src/clanphrases.js';
 import { placeName } from '../src/edition.js';
 import { lower } from '../src/territories.js';
+import { setJobsForced } from '../src/jobs/jobflag.js';
+
+// These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
+// download). The same walk machinery with jobs on: test/jobswalklife.test.js.
+setJobsForced(false);
 
 // =============================================================================
 // The Old House in the game (Old House step 1, Task 8; rulings H7, U9-U12).

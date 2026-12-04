@@ -13,6 +13,11 @@ import { GATE_MOMENT_MS } from '../src/gatecross.js';
 import { phrase } from '../src/clanphrases.js';
 import { mulberry32 } from '../src/rng.js';
 import { withOffWords } from './helpers/offwords.js';
+import { setJobsForced } from '../src/jobs/jobflag.js';
+
+// These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
+// download). The same walk machinery with jobs on: test/jobswalklife.test.js.
+setJobsForced(false);
 
 const kitFor = (state) => ({ icons: { ...ICON, ...STREET_ICON }, name: (id) => placeName(id, state.edition, CATALOG), esc: escapeHtml });
 const page = (state) => renderPassportHtml(state, kitFor(state));

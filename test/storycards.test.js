@@ -50,7 +50,11 @@ describe('the catalog of places with a story', () => {
   it('is the start-up check, the text table and the words one and the same list', () => {
     expect(Object.keys(STORY_TEXT).sort()).toEqual([...STORY_PLACES].sort());
     for (const p of STORY_PLACES) expect(hasStoryCard(p)).toBe(true);
-    for (const p of ['neighborhood', 'park', 'gorge', 'roofs', 'den']) expect(hasStoryCard(p)).toBe(false);
+    // the places with only a welcome card have it on a walk with jobs, and none with the switch off
+    for (const p of ['neighborhood', 'park', 'gorge', 'roofs']) expect(hasStoryCard(p), p).toBe(true);
+    expect(hasStoryCard('den')).toBe(false);
+    setJobsForced(false);
+    try { for (const p of ['neighborhood', 'park', 'gorge', 'roofs', 'den']) expect(hasStoryCard(p), p).toBe(false); } finally { setJobsForced(null); }
   });
 });
 
