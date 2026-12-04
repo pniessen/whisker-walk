@@ -1,6 +1,8 @@
 // =============================================================================
-// PLACE JOBS, THE ROOFTOPS: THE LOST PIGEON CHICK (lazy jobs chunk only). Plain recipe data, no words but the premise and the finish.
+// PLACE JOBS, THE ROOFTOPS: THE THREE JOBS (lazy jobs chunk only). Plain recipe data, no words but the premise and the finish.
 //   roofs-pigeon  The youngest pigeon   listen (the white guide pigeon hops from the alley to the bin and the shed roof), follow (it hops roof to roof to the clock tower), reach (the chick on the belfry), lead (the chick follows her home to the pigeon loft)
+//   roofs-kite     The snagged kite      listen, reach (the ridge by its stack), hunt (gusts along the ridge), carry (to the front eave, a child below)
+//   roofs-chimneys Follow-the-leader     listen, repeat (three chimneys in the pigeons' order), follow (to the warm stack)
 // Where things are: roofsdata.js. What the birds look like and do: roofsacts.js. Every step is found from where the last one ended by SIGHT, and the one that shows it is a CHARACTER:
 // the white guide pigeon waits in the alley 4.7 m from the spawn, calls, and hops up to the bin; at the clock tower it flies up onto the belfry's edge and calls over a lost chick that cheeps in rings
 // of pale light; and on the way home it flies on ahead across the warehouse roof to the loft. No light pillar anywhere; one set of stair twinkles (the belfry's climb, hidden from below).
@@ -9,16 +11,26 @@
 import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
 import { registerRoofsActs } from './roofsacts.js';
+import { registerRoofsProps } from './roofsprops.js';
 import {
   GUIDE_START, SHED_ROOF, ROUTE_SHED, TOWER_PATH, TOWER_FOOT, TOWER_RETRY, BELFRY_Y, CHICK_START, GUIDE_BELFRY, STAIR_BELFRY,
   LOFT_Y, CHICK_HOME, GUIDE_LOFT, ROUTE_HOME,
+  KITE_STACK, KITE_LISTEN, KITE_REACH, KITE_RETRY, KITE_STAIRS, KITE_RUN, EAVE, KITE_CHILD,
+  CHIMNEY_STACKS, CHIMNEY_ORDER, CHIMNEY_LISTEN, WARM_STACK, LEADER_PATH, LEADER_RETRY,
 } from './roofsdata.js';
 
 registerJobText({
   'roofs.job.pigeon.premise': () => phrase('roofs.job.pigeon.premise'),
   'roofs.job.pigeon.finish': () => phrase('roofs.job.pigeon.finish'),
+  'roofs.job.kite.premise': () => phrase('roofs.job.kite.premise'),
+  'roofs.job.kite.finish': () => phrase('roofs.job.kite.finish'),
+  'roofs.job.chimneys.premise': () => phrase('roofs.job.chimneys.premise'),
+  'roofs.job.chimneys.finish': () => phrase('roofs.job.chimneys.finish'),
 });
 registerRoofsActs();
+registerRoofsProps();
+// The kite job's child needs the people kit, which the Rooftops' own pack does not carry (places/registry.js loads it for a job walk).
+export const NEEDS_PEOPLE = true;
 
 const at2 = (p) => ({ x: p.x, z: p.z });
 const at3 = (p) => ({ x: p.x, y: p.y, z: p.z });
@@ -72,4 +84,96 @@ const JOB = Object.freeze({
   ],
 });
 
-export const RECIPES = Object.freeze([JOB]);
+// ---- the snagged kite -----------------------------------------------------------------------------------------------------------
+const kite = () => ({ type: 'roofs-kite', who: 'kite', at: at3(KITE_STACK) });
+const waver = () => ({ type: 'roofs-child', who: 'child', at: at3(KITE_CHILD) });
+
+const KITE_JOB = Object.freeze({
+  id: 'roofs-kite', place: 'roofs', icon: 'flag', premise: 'roofs.job.kite.premise', finish: 'roofs.job.kite.finish', ending: 'roofs-kite-down',
+  cast: [kite(), waver()], // the kite tugs on its chimney and the child waits below from the glimpse on
+  // the kite on the stack, then the child under the front eave
+  glimpse: [
+    { x: 15, y: 11.5, z: 17, lookX: KITE_STACK.x, lookY: 8.8, lookZ: KITE_STACK.z },
+    { x: 8, y: 3, z: -9, lookX: KITE_CHILD.x, lookY: -2, lookZ: KITE_CHILD.z },
+  ],
+  steps: [
+    { // 1. a kite's string whistles and its tail flaps on a far chimney
+      kind: 'listen', where: { x: KITE_LISTEN.x, z: KITE_LISTEN.z, r: KITE_LISTEN.r },
+      handoff: { sight: 'A bright kite flaps and tugs on a chimney along the ridge, its tail streaming downwind, its string whistling', at: at3(KITE_STACK), sound: 'rattle' },
+      beacon: { sight: 'twinkles climb the back of the roof, from the window ledge to the flat terrace below the ridge', at: at3(KITE_STAIRS[1]), stairs: KITE_STAIRS.map(at3) },
+      notice: { x: KITE_STACK.x, y: 9, z: KITE_STACK.z }, state: 'she is on the roof terrace under the ridge', stamp: '🪁',
+      kidSays: 'A kite is stuck up on a chimney, flapping and whistling! I go to the roof under it.',
+      fx: ['stairglow', 'clearzone'],
+    },
+    { // 2. up to the chimney stack and along the ridge to the kite
+      kind: 'reach', where: { x: KITE_REACH.x, z: KITE_REACH.z, y: KITE_REACH.y, r: KITE_REACH.r }, retry: at2(KITE_RETRY),
+      handoff: { sight: 'The kite tugs harder on its chimney and whistles', at: at3(KITE_STACK), sound: 'rattle' },
+      beacon: { sight: 'twinkles climb to the chimney stack and the ridge leads along to the kite', at: at3(KITE_STACK), stairs: KITE_STAIRS.map(at3) },
+      notice: { x: KITE_STACK.x, y: 9, z: KITE_STACK.z }, state: 'she is on the ridge beside the kite', stamp: '🧗',
+      kidSays: 'I climb up to the chimney and walk along the ridge to the kite.',
+      fx: ['stairglow', 'clearzone'],
+    },
+    { // 3. a gust frees it; it skitters along the ridge in gusts until it is caught on the end stack
+      kind: 'hunt', where: { x: KITE_RUN[3].x, z: KITE_RUN[3].z, y: KITE_RUN[3].y, r: 1.5 }, retry: at2(KITE_RETRY),
+      mover: { type: 'flee', spots: KITE_RUN.map(at2), actor: { who: 'kite' } },
+      handoff: { sight: 'A gust tugs the kite free and it skips away along the ridge, whistling', at: at3(KITE_RUN[0]), sound: 'rattle' },
+      beacon: { sight: 'a twinkle where the kite lands next, each gust a little further downwind', at: at3(KITE_RUN[3]) },
+      notice: { x: KITE_RUN[0].x, y: 8.9, z: KITE_RUN[0].z }, state: 'she has pinned the kite', stamp: '💨',
+      kidSays: 'The wind pushes the kite along the ridge! I follow until I can pin it.',
+      fx: ['roofs-gust', 'clearzone'],
+    },
+    { // 4. down to the front eave, where a child waves up from the pavement
+      kind: 'carry', item: 'roofs-kite-item', itemKind: 'kite', itemAt: at2(KITE_RUN[3]), autoDrop: true, where: { x: EAVE.x, z: EAVE.z, y: EAVE.y, r: EAVE.r },
+      handoff: { sight: 'A child on the pavement below jumps and waves an arm up at the roofs', at: at3(KITE_CHILD), sound: 'call' },
+      beacon: { sight: 'a pool of light on the edge of the flat roof over the waving child', at: { x: EAVE.x, y: EAVE.y, z: EAVE.z }, pools: [{ x: EAVE.x, z: EAVE.z, r: EAVE.r }] },
+      notice: { x: KITE_CHILD.x, y: -2, z: KITE_CHILD.z }, state: 'the kite has gone down to the child', stamp: '🏠',
+      kidSays: 'Someone small is waving from the street! I carry the kite to the glowing edge.',
+      fx: ['roofs-kite-taken', 'lightpool', 'clearzone'],
+    },
+  ],
+});
+
+// Each walk gets its own copy of the carry step's itemAt: the fx moves it to where the kite was pinned.
+const KITE = Object.freeze({ ...KITE_JOB, resolve: () => ({ ...KITE_JOB, steps: KITE_JOB.steps.map((s) => (s.kind === 'carry' ? { ...s, itemAt: at2(s.itemAt) } : s)) }) });
+
+// ---- follow-the-leader across the chimneys ---------------------------------------------------------------------------------------
+const flockBird = (i) => ({ type: 'roofs-pigeon', who: `p${i}`, look: 'flock', at: at3(CHIMNEY_STACKS[i]), yaw: Math.PI, ...(i === 2 ? { path: LEADER_PATH.map(at3) } : {}) });
+
+const CHIMNEYS = Object.freeze({
+  id: 'roofs-chimneys', place: 'roofs', icon: 'chick', premise: 'roofs.job.chimneys.premise', finish: 'roofs.job.chimneys.finish', ending: 'roofs-smoke-ring',
+  cast: [flockBird(0), flockBird(1), flockBird(2)],
+  // the three chimneys with their pigeons, then the warm stack where it ends
+  glimpse: [
+    { x: -15, y: 14, z: 27, lookX: -15, lookY: 8.1, lookZ: 7.5 },
+    { x: -6, y: 11, z: 17, lookX: WARM_STACK.x, lookY: 8.8, lookZ: WARM_STACK.z },
+  ],
+  steps: [
+    { // 1. pigeons coo on the ridge, and one fluffs up on a chimney with a wisp of smoke
+      kind: 'listen', where: { x: CHIMNEY_LISTEN.x, z: CHIMNEY_LISTEN.z, r: CHIMNEY_LISTEN.r },
+      handoff: { sight: 'Grey pigeons coo on the ridge, and one puffs up on a chimney with a wisp of smoke', at: at3(CHIMNEY_STACKS[1]), sound: 'call', actor: { who: 'p1', act: 'call' } },
+      beacon: { sight: 'puffs of smoke and pale rings rising from the pigeon on its chimney', at: at3(CHIMNEY_STACKS[1]) },
+      notice: { x: CHIMNEY_STACKS[1].x, y: 8.6, z: CHIMNEY_STACKS[1].z }, state: 'she is by the puffing chimney', stamp: '🕊️',
+      kidSays: 'A pigeon is puffing smoke on a chimney! I go up to see.',
+      fx: ['roofs-one-smoke', 'clearzone'],
+    },
+    { // 2. three pigeons, three chimneys, one after another; she stands by each in the same order
+      kind: 'repeat', where: { x: CHIMNEY_STACKS[CHIMNEY_ORDER[0]].x, z: CHIMNEY_STACKS[CHIMNEY_ORDER[0]].z, r: 3 }, order: [...CHIMNEY_ORDER], points: CHIMNEY_STACKS.map(at2),
+      handoff: { sight: 'The pigeons flutter in turn, each puffing a smoke ring from its chimney', at: at3(CHIMNEY_STACKS[CHIMNEY_ORDER[0]]), sound: 'call' },
+      beacon: { sight: 'smoke rings go up one chimney after another, over and over, in the same order', at: at3(CHIMNEY_STACKS[CHIMNEY_ORDER[0]]) },
+      notice: { x: CHIMNEY_STACKS[CHIMNEY_ORDER[0]].x, y: 8.8, z: CHIMNEY_STACKS[CHIMNEY_ORDER[0]].z }, state: 'she has stood by all three chimneys in order', stamp: '💨',
+      kidSays: 'The chimneys puff one after another. I go and stand by them in the same order!',
+      fx: ['roofs-smoke-show', 'clearzone'],
+    },
+    { // 3. the last pigeon hops on along the ridge to the warm chimney, waiting for her
+      kind: 'follow', where: { x: WARM_STACK.x, z: WARM_STACK.z, y: WARM_STACK.y, r: 3 }, retry: at2(LEADER_RETRY),
+      mover: { type: 'follow', path: LEADER_PATH.map((p) => ({ x: p.x, z: p.z, stop: 0.8 })), wake: 12, lag: 9, speed: 2.4, actor: { who: 'p2' } },
+      handoff: { sight: 'The last pigeon hops off along the ridge and looks back', at: at3(LEADER_PATH[0]), sound: 'call', actor: { who: 'p2', act: 'call' } },
+      beacon: { sight: 'the warm chimney curls smoke into rings and the pigeon hops toward it', at: at3(WARM_STACK) },
+      notice: { x: WARM_STACK.x, y: 8.8, z: WARM_STACK.z }, state: 'the pigeon and the cat are at the warm chimney', stamp: '♨️',
+      kidSays: 'The pigeon wants me to follow it to the warm chimney with the smoke rings!',
+      fx: ['roofs-warm-rings', 'callring', 'clearzone'],
+    },
+  ],
+});
+
+export const RECIPES = Object.freeze([JOB, KITE, CHIMNEYS]);
