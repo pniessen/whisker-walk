@@ -5,6 +5,7 @@
 // woman's shrug); the few words are what the woman says back when she is asked.
 import { createSockScene, homeOf } from './scene.js';
 import { createMouse, stepMouse, HEAR_R } from './mouse.js';
+import { createAnswers, createLooseSocks } from './answers.js';
 import { FLAG, CLUES, HOOKS, SOCKS_HOME, SOCK_FLAGS, HOOK_OF, STUB_OF, LABELS, codeOf, readState, stepOf, show } from './rules.js';
 import {
   WOMAN, LINE_Y, PEG, DRAG_FROM, TRAIL_END, WRONG_TRAILS, SUSPECTS, PATCHES, AWAY_R, AWAY_S, PORCH, NEST, CRACK, HOLLOW, SOFT, SHELLS, LAWN, R,
@@ -28,8 +29,6 @@ export const RUSH_SPEED = 1.5; // m/s, not creeping: too fast for the mouse
 const CALM_S = 1.2;
 const PUSH_S = 0.9;
 const SHIVER_S = 1.2;
-const NOT_YET = Object.freeze([{ at: 0, freq: 392, dur: 0.22 }, { at: 0.2, freq: 294, dur: 0.34 }]); // two falling notes: "mm-mm"
-const HIDDEN_SOCKS = Object.freeze(['neighborhood-sock-1', 'neighborhood-sock-2']); // the two loose ones that lie about
 const SOFT_IDS = Object.keys(SOFT);
 
 const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -41,7 +40,7 @@ export function start(host) {
   let st = readState(host.record());
   const scene = createSockScene(host);
   const { session } = host;
-  const walk = /** @type {{ audio?: { trill?: (v: number, p?: number) => void, landThump?: () => void, chime?: () => void, findChime?: () => void, unlockFanfare?: () => void, playTune?: (notes: readonly object[]) => void }, player?: { speed?: number, stalking?: boolean } }} */ (/** @type {unknown} */ (host.walk));
+  const walk = /** @type {{ audio?: { trill?: (v: number, p?: number) => void, landThump?: () => void, chime?: () => void }, player?: { speed?: number, stalking?: boolean } }} */ (/** @type {unknown} */ (host.walk));
   const squeak = () => walk.audio?.trill?.(0.45, 2.2);
   const away = /** @type {Record<string, number>} */ ({ dog: 0, squirrel: 0, mouse: 0 });
   const doneBefore = host.isDone(); // a new case opens on a later walk, not the one that finished the story
@@ -73,47 +72,10 @@ export function start(host) {
   }
   const set = (/** @type {number} */ bits) => apply({ flags: st.flags | bits });
 
-  // ---- what the world answers with ------------------------------------------
-  const puff = (/** @type {{ x: number, z: number }} */ q, /** @type {number} */ h, /** @type {number} */ color, /** @type {number} */ count) => session.fx?.burst({ x: q.x, y: host.ground.y(q.x, q.z) + h, z: q.z }, color, count);
-  // she turns her nose to the clue and sniffs it: a soft chime, and a little lifts off it
-  function sniff(/** @type {At} */ at, /** @type {number} */ h, /** @type {number} */ bit) {
-    const p = session.cat.position;
-    if (dist(p, at) > 0.05) session.cat.rotation.y = Math.atan2(at.x - p.x, at.z - p.z) + Math.PI;
-    session.sniffTime = 1;
-    walk.audio?.findChime?.();
-    puff(at, h, 0xf6e7b0, 14);
-    set(bit);
-  }
-  // not yet: she shrugs, two falling notes, and dust lifts along the trail to follow first
-  function notYet() {
-    scene.shrug();
-    walk.audio?.playTune?.(NOT_YET);
-    const w = WRONG_TRAILS[st.trail - 1];
-    for (const k of [0.25, 0.6, 1]) puff({ x: w.from.x + (w.to.x - w.from.x) * k, z: w.from.z + (w.to.z - w.from.z) * k }, 0.15, 0xc9a06a, 12);
-  }
-  // the case is closed: the fanfare, she waves, and the cap comes down over the cat
-  function prize() {
-    scene.cheer();
-    walk.audio?.unlockFanfare?.();
-    puff(WOMAN, 1.8, 0xf2c14e, 26);
-    puff(session.cat.position, 0.8, 0xf2c14e, 26);
-  }
-
-  // ---- the loose socks that lie about the street ---------------------------
-  const hidden = /** @type {Map<string, { x: number, z: number }>} */ (new Map());
-  function hideLoose() {
-    if (done()) { showLoose(); return; }
-    for (const id of HIDDEN_SOCKS) {
-      const it = /** @type {{ onGround: boolean, mesh?: { position: { x: number, z: number } } } | undefined} */ (session.carry?.items.list.find((i) => i.id === id));
-      if (!it?.onGround || !it.mesh) continue;
-      hidden.set(id, { x: it.mesh.position.x, z: it.mesh.position.z });
-      session.carry?.items.take(id);
-    }
-  }
-  function showLoose() {
-    for (const [id, p] of hidden) session.carry?.items.placeAt(id, p.x, p.z);
-    hidden.clear();
-  }
+  const answers = createAnswers(host, scene);
+  // she sniffs a clue: the answer in the world, then what she has learnt
+  const sniff = (/** @type {{ x: number, z: number }} */ at, /** @type {number} */ h, /** @type {number} */ bit) => { answers.sniff(at, h); set(bit); };
+  const { hide: hideLoose, show: showLoose } = createLooseSocks(session, () => done());
 
   // ---- what she can do where she stands -------------------------------------
   const mouthFree = () => !session.carry?.mouth.held;
@@ -125,7 +87,7 @@ export function start(host) {
   function giveStub() {
     const r = show(st);
     if (!r) return;
-    if (r.result === 'wait') { notYet(); return; }
+    if (r.result === 'wait') { answers.notYet(st.trail); return; }
     apply(r.st);
     if (r.result === 'right') { walk.audio?.chime?.(); squeak(); } else { scene.shrug(); walk.audio?.landThump?.(); }
   }
@@ -135,7 +97,7 @@ export function start(host) {
     walk.audio?.trill?.(1);
     if (done()) {
       host.say(SAY.socks);
-      prize();
+      answers.prize();
       mouse.mode = 'follow'; // the mouse comes out: her helper now
       mouse.t = 0;
       showLoose();

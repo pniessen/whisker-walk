@@ -476,7 +476,7 @@ describe('what the world answers with', () => {
     expect(b.story().softPaws()).toBe(false);
     b.end();
     // the walk's frame hands the dog the story's word, and nothing held, and no pounce
-    expect(readSource('src/main.js')).toContain('still: !!session.story?.softPaws() && !player.inputActive && !(session.pounceTime > 0)');
+    expect(readSource('src/main.js')).toContain('still: !!session.story?.softPaws() && !player.inputActive && !((session.pounceTime ?? 0) > 0)');
   }, 120_000);
 });
 
