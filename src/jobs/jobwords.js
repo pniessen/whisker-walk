@@ -134,6 +134,16 @@ export const LINES = Object.freeze({
   'job.name.snowville.ginger': 'the gingerbread cat', 'job.name.snowville.cones': 'the fir cones', 'job.name.snowville.otter': 'the sliding otter', 'job.name.snowville.button': 'the lost button', 'job.name.snowville.cup': 'the warm cup', 'job.name.snowville.lights': 'the village lights',
   // The job-set batches add their places' words (premise, finish, name) inside their own block (A Neighborhood+Park, B Seaside+Old House, C River+Moor, D Pines+Gorge, E Fair+Rooftops).
   // batch-A
+  'neighborhood.job.glasses.premise': "Grandpa's glasses fell into the dog's yard, and the dog is dozing right there.",
+  'neighborhood.job.glasses.finish': 'Grandpa puts his glasses on and smiles. The dog sleeps on!',
+  'neighborhood.job.gate.premise': "A boy's garden key is stuck behind the gate. Only a cat fits through the flap.",
+  'neighborhood.job.gate.finish': 'Click! The boy has his key, and the garden gate swings open.',
+  'park.job.feathers.premise': 'A little girl is making a feather crown and needs three more feathers.',
+  'park.job.feathers.finish': 'The crown is whole. She wears it proudly and shows you!',
+  'park.job.butterfly.premise': 'An old woman lost her straw hat, and a butterfly keeps circling it.',
+  'park.job.butterfly.finish': 'The hat is back on her head. The butterfly dances away!',
+  'job.name.neighborhood.glasses': "Grandpa's glasses", 'job.name.neighborhood.gate': 'the key behind the gate',
+  'job.name.park.feathers': 'the feather crown', 'job.name.park.butterfly': 'the hat and the butterfly',
   // batch-A end
   // batch-B
   // batch-B end
