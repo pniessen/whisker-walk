@@ -7,6 +7,7 @@ import { houseOn, setHouse, resumableHouseIds, housePrefetch } from '../src/hous
 import { setRoofs, resumableAreaIds } from '../src/roofsflag.js';
 import { isIndoor } from '../src/indoor.js';
 import { createAreaLoader } from '../src/game/areaload.js';
+import { loadPlaceStory } from '../src/placestory/hook.js';
 import { readResume, writeResume, snapshotWalk, pickUpWalk, resumeWelcome, RESUME_KEY } from '../src/game/walkresume.js';
 import { createProgression, CATALOG } from '../src/progression.js';
 import { createAudio } from '../src/audio.js';
@@ -183,7 +184,8 @@ function walk(life, start, { keep = null } = {}) {
 }
 
 const areas = createAreaLoader();
-beforeAll(() => areas.ensureAll(['park', 'neighborhood', 'den']));
+// (the Neighbourhood's story chunk too: a walk there waits for it, as for the place)
+beforeAll(() => Promise.all([areas.ensureAll(['park', 'neighborhood', 'den']), loadPlaceStory('neighborhood', false)]));
 const lifecycleHere = (o = {}) => lifecycle({ areas, ...o });
 const explore = (life) => walk(life, (w) => w.beginWalkFromHomebase({ duskMode: false }));
 const houseWalk = (life, duskMode = false, o) => walk(life, (w) => w.startWalk({ duskMode, areaOverride: 'house' }), o);

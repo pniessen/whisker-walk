@@ -3,6 +3,19 @@
 export async function storySpots(place) {
   const out = [];
   const add = (name, p, reach) => out.push({ name: `story ${name}`, x: p.x, z: p.z, reach });
+  if (place === 'neighborhood') {
+    const L = await import('../../src/placestory/neighborhood/layout.js');
+    add('the woman', L.WOMAN, L.R.woman);
+    add('the peg', L.PEG, L.R.clue);
+    add('the drag line', L.DRAG_FROM, L.R.clue);
+    add('the trail end', L.TRAIL_END, L.R.end);
+    for (const [i, w] of L.WRONG_TRAILS.entries()) add(`wrong trail ${i}`, w.to, L.R.end);
+    for (const [who, p] of Object.entries(L.PATCHES)) add(`the ${who} patch`, p, L.R.patch);
+    for (const [id, p] of Object.entries(L.SOFT)) add(`the ${id}`, p, L.R.thing);
+    add('the nest', L.NEST, L.R.porch);
+    add('the porch crack', L.CRACK, L.R.crack);
+    add('the hollow', L.HOLLOW, L.R.hollow);
+  }
   if (place === 'house') {
     const S = await import('../../src/placestory/house/spots.js');
     add('the cushion', S.CAT_AT, S.SPOT.ask);
