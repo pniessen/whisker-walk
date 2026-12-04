@@ -16,6 +16,7 @@ export const GUST_AFTER = 2.5, GUST_S = 3; // s: the boat sails, then the wind t
 export const FLY_S = 0.9; // s: a thing the seller will not have, to the basket
 const SAIL_W = 0.22; // rad/s round the fountain
 const BASKET_Y = 0.09;
+const WANT_SCALE = 1.35; // big enough to read from the ground on a phone
 const FLAG_AT = Object.freeze({ x: BALCONY.x - 0.45, y: BALCONY.y + 0.07, z: BALCONY.front - 0.12 });
 
 const stall = (/** @type {string} */ id) => /** @type {NonNullable<ReturnType<typeof stallById>>} */ (stallById(id));
@@ -38,7 +39,7 @@ export function wantLooks(st) {
     keyboard: st.stage >= 5 && !fitted ? { kind: 'keyboard', stall: 'bric', whole: false } : null,
   };
 }
-const WANT_AT = { toys: [WANT_LX.toys, 0.6], flowers: [WANT_LX.flowers, 0.6], vase: [WANT_LX.vase, 0.72], stand: [WANT_LX.stand, 0.5], apron: [WANT_LX.apron, 0.74], block: [WANT_LX.block, 0.42], plants: [WANT_LX.plants, 0.45], fruit: [WANT_LX.fruit, 0.6], cheese: [WANT_LX.cheese, 0.62], keyboard: [0.42, KEY_Y] };
+const WANT_AT = { toys: [WANT_LX.toys, 0.6], flowers: [WANT_LX.flowers, 0.6], vase: [WANT_LX.vase, 0.72], stand: [WANT_LX.stand, 0.5], apron: [WANT_LX.apron, 0.74], block: [WANT_LX.block, 0.42], plants: [WANT_LX.plants, 0.45], fruit: [WANT_LX.fruit, 0.6], cheese: [WANT_LX.cheese, 0.62], keyboard: [0.5, KEY_Y] };
 
 /** @param {StoryHost} host */
 export function createMarketScene(host) {
@@ -138,6 +139,7 @@ export function createMarketScene(host) {
         return g;
       });
       group.name = `marketStory:${name}`;
+      if (look.kind !== 'keyboard') group.scale.setScalar(WANT_SCALE);
       group.position.set(at.x, host.ground.y(at.x, at.z) + at.y, at.z);
       group.rotation.y = at.yaw;
       wants[name] = { key, group, y: group.position.y };

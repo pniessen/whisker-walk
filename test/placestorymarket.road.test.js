@@ -60,6 +60,8 @@ describe('the perches', () => {
     expect(end).toBeGreaterThan(5);
     expect(seen.slice(2, end + 1).filter((p) => p.road === 'butcher').length).toBeGreaterThanOrEqual(3);
     expect(seen.slice(2, end + 1).filter((p) => p.road === 'cheese').length).toBe(BOARDS.cheese.perches.length);
+    // each press goes more than 5 cm up, so the paw button says "up" all the way (game/tips.js climbBadge)
+    for (let i = 1; i <= end; i++) expect(seen[i].y - seen[i - 1].y, `press ${i}`).toBeGreaterThan(0.05);
   });
   it('before a board hangs its gap cannot be crossed, even with the climbing skills’ longer hop', () => {
     const claws = Object.freeze({ ...BASE_CLIMB_BUDGET, climb: 2.2, reachHigh: SURE_CLAWS_REACH_HIGH, reachLow: 1.7 });
@@ -70,6 +72,13 @@ describe('the perches', () => {
       expect([...reach(road('butcher', 'cheese'), budget)].some(onBalcony)).toBe(true);
     }
     expect([...reach(road('butcher'))].filter((p) => p.road === 'butcher').length).toBe(BOARDS.butcher.perches.length);
+  });
+  it('a wall-running cat’s long level dash cannot skip the butcher’s board either', () => {
+    for (const from of [cheese.roof, cheese.crate]) {
+      const on = from === cheese.roof ? cheese.roof : null;
+      const next = BOARDS.cheese.perches.filter((p) => bestPerch([{ ...p }], new THREE.Vector3(from.x, from.y, from.z), from.y, on, BASE_CLIMB_BUDGET, { fenceRun: true }));
+      expect(next).toEqual([]);
+    }
   });
   it('a missed step: pushing the stick on a board puts her back on the cobbles, on open ground or beside a stall', () => {
     for (const p of [...BOARDS.butcher.perches, ...BOARDS.cheese.perches]) {

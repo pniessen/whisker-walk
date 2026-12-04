@@ -345,6 +345,9 @@ describe('where its things stand', () => {
       for (const s of STALLS.filter((q) => q.treat)) expect(Math.hypot(p.x - s.treat.x, p.z - s.treat.z), `${name} by the ${s.id} treat`).toBeGreaterThan(1.6);
     }
   });
+  it('a lying thing is out of every find’s reach (its own "pick up" would be covered: the square has a little brass key of its own)', () => {
+    for (const [name, p] of Object.entries(HOMES)) for (const c of MARKET_COLLECTIBLES) expect(Math.hypot(p.x - c.x, p.z - c.z), `${name} by ${c.label}`).toBeGreaterThan(1.6 + 1.2);
+  });
   it('every offer and key spot can be stood on, and no two offers share ground with the boy or the basket', () => {
     const area = { bounds: { minX: -21, maxX: 21, minZ: -21, maxZ: 23 }, colliders: MARKET_COLLIDERS };
     for (const id of STALL_IDS) {
@@ -364,9 +367,9 @@ describe('what it draws', () => {
   const seen = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
   const drawn = (o) => { let n = 0, meshes = 0; o.traverse((m) => { if (m.isMesh && seen(m)) { n += tris(m) - m.children.reduce((a, c) => a + tris(c), 0); meshes++; } }); return { n, meshes }; };
 
-  // Measured 4 December 2026: the story at most 4,250 triangles in 23 meshes (the boy in view); the square's build 45,840 and
-  // its ten stallholders all at near detail 23,640 (the most the kit can draw), so 73,730 at the very worst, under the
-  // owner's raised 75,000. With the stallholders as the square can really show them (six near) it is about 64,450.
+  // Measured 4 December 2026: the story at most 4,358 triangles in 23 meshes (the boy in view); the square's build 45,840 and
+  // its ten stallholders all at near detail 23,640 (the most the kit can draw), so 73,838 at the very worst, under the
+  // owner's raised 75,000. With the stallholders as the square can really show them (six near) it is about 64,600.
   it('the square, its stallholders and everything the story draws stay within 75,000 triangles', () => {
     const h = atMarket();
     const b = bot(h);

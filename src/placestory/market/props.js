@@ -84,7 +84,7 @@ export const KEY_ENDS = Object.freeze({
 const KEY_SIZE = 0.065;
 
 const ITEM = {
-  button: () => [cyl(0.085, 0.085, 0.034, RED, 0, 0, 0, 0, 0, 0, 12), ring(0.07, 0.012, 0x9c1610, 0, 0.019, 0, Math.PI / 2, 0, 0, 12), ...[-1, 1].map((s) => cyl(0.012, 0.012, 0.01, BLACK, s * 0.022, 0.019, 0, 0, 0, 0, 5))],
+  button: () => [cyl(0.14, 0.14, 0.05, RED, 0, 0, 0, 0, 0, 0, 14), ring(0.115, 0.018, 0x9c1610, 0, 0.027, 0, Math.PI / 2, 0, 0, 14), ...[-1, 1].map((s) => cyl(0.02, 0.02, 0.012, BLACK, s * 0.036, 0.028, 0, 0, 0, 0, 5))],
   ribbon: () => [box(0.2, 0.014, 0.05, PINK, 0, 0, 0), box(0.08, 0.014, 0.035, PINK, 0.03, 0, 0.04, 0, 0.7, 0), ball(0.028, 0xc03a70, -0.02, 0.008, 0)],
   posy: () => [...[-1, 0, 1].map((i) => cyl(0.008, 0.008, 0.14, GREEN, i * 0.02, 0, 0, 0, 0, Math.PI / 2 + i * 0.3, 5)), ball(0.04, PINK, 0.1, 0.04, 0), ball(0.04, YELLOW, 0.11, -0.005, 0.02), ball(0.04, WHITE, 0.1, -0.035, -0.02), ring(0.018, 0.007, PINK, -0.04, 0, 0, 0, Math.PI / 2, 0, 6)],
   string: () => [cyl(0.013, 0.013, 0.9, CREAM, 0, 0, 0, 0, 0, Math.PI / 2, 5), ...[-1, 1].map((s) => cyl(0.013, 0.013, 0.3, CREAM, s * 0.4, 0, 0.12, Math.PI / 2, s * 0.5, 0, 5)), ring(0.07, 0.013, CREAM, 0, 0, 0.05, Math.PI / 2, 0, 0)],
@@ -102,16 +102,18 @@ const ITEM = {
 export const itemMesh = (/** @type {string} */ id) => mesh(id, ITEM[/** @type {keyof typeof ITEM} */ (id)]());
 
 // ---- The wants, each on a shelf on its counter's front (origin the shelf's top, +z out from the counter). ----
-const shelf = (/** @type {number} */ w) => [box(w, 0.03, 0.2, WOOD, 0, -0.015, 0), ...[-1, 1].map((s) => box(0.03, 0.12, 0.03, DARK, s * (w / 2 - 0.04), -0.08, -0.07, 0.7, 0, 0))];
+const NIGHT = 0x232a3c; // a plain backing, so a want reads against a busy counter
+const shelf = (/** @type {number} */ w, tall = 0, back = NIGHT) => [box(w, 0.03, 0.2, WOOD, 0, -0.015, 0), ...[-1, 1].map((s) => box(0.03, 0.12, 0.03, DARK, s * (w / 2 - 0.04), -0.08, -0.07, 0.7, 0, 0)),
+  ...(tall ? [box(w, tall, 0.012, back, 0, tall / 2, -0.093)] : [])];
 const doll = (/** @type {boolean} */ whole) => [
-  ...shelf(0.36), box(0.13, 0.13, 0.07, BLUE, 0, 0.07, 0), ...[-1, 1].map((s) => cyl(0.02, 0.02, 0.11, 0xf0c9a0, s * 0.09, 0.08, 0, 0, 0, s * 0.9, 5)),
+  ...shelf(0.36, 0.36), box(0.13, 0.13, 0.07, BLUE, 0, 0.07, 0), ...[-1, 1].map((s) => cyl(0.02, 0.02, 0.11, 0xf0c9a0, s * 0.09, 0.08, 0, 0, 0, s * 0.9, 5)),
   ball(0.1, 0xf0c9a0, 0, 0.23, 0, 10, 7), ...[-1, 1].map((s) => ball(0.045, 0xc8662a, s * 0.095, 0.27, -0.02)),
   disc(0.032, RED, -0.04, 0.245, 0.1),
   ...(whole ? [disc(0.032, RED, 0.04, 0.245, 0.1)] : [ring(0.026, 0.004, 0x8a5a48, 0.04, 0.245, 0.098, 0, 0, 0, 8), box(0.04, 0.006, 0.006, 0x8a5a48, 0.04, 0.245, 0.101, 0, 0, 0.7)]),
   box(0.05, 0.01, 0.008, 0x9c2a24, 0, 0.19, 0.098),
 ];
 const bunch = (/** @type {boolean} */ whole) => [
-  ...shelf(0.4),
+  ...shelf(0.4, 0.25),
   ...[-2, -1, 0, 1, 2].flatMap((i) => {
     const lean = whole ? i * 0.1 : i * 0.62;
     const x = -Math.sin(lean) * 0.16, y = Math.cos(lean) * 0.16;
@@ -120,20 +122,21 @@ const bunch = (/** @type {boolean} */ whole) => [
   ...(whole ? [ring(0.028, 0.013, PINK, 0, 0.05, 0, Math.PI / 2, 0, 0, 8)] : [box(0.07, 0.008, 0.05, PINK, 0.09, 0.006, 0.05, 0, 0.5, 0)]),
 ];
 const vase = (/** @type {boolean} */ whole) => [
-  ...shelf(0.26), cyl(0.045, 0.07, 0.12, BLUE, 0, 0.06, 0, 0, 0, 0, 10), cyl(0.06, 0.035, 0.05, BLUE, 0, 0.145, 0, 0, 0, 0, 10),
+  ...shelf(0.26, 0.3), cyl(0.045, 0.07, 0.12, BLUE, 0, 0.06, 0, 0, 0, 0, 10), cyl(0.06, 0.035, 0.05, BLUE, 0, 0.145, 0, 0, 0, 0, 10),
   ...(whole ? [ball(0.038, PINK, -0.03, 0.22, 0.01), ball(0.038, YELLOW, 0.035, 0.23, 0), ball(0.038, WHITE, 0, 0.26, -0.01)] : []),
 ];
 const stand = (/** @type {boolean} */ whole) => [
-  ...shelf(0.28), ...[0, 1, 2].map((i) => cyl(0.008, 0.008, 0.2, IRON, Math.sin(i * 2.1) * 0.06, 0.1, Math.cos(i * 2.1) * 0.06, 0, 0, 0, 5)), ring(0.085, 0.011, IRON, 0, 0.2, 0, Math.PI / 2, 0, 0, 12),
+  ...shelf(0.28, 0.3, CREAM), ...[0, 1, 2].map((i) => cyl(0.008, 0.008, 0.2, IRON, Math.sin(i * 2.1) * 0.06, 0.1, Math.cos(i * 2.1) * 0.06, 0, 0, 0, 5)), ring(0.085, 0.011, IRON, 0, 0.2, 0, Math.PI / 2, 0, 0, 12),
   ...(whole ? [cyl(0.07, 0.05, 0.1, TERRA, 0, 0.23, 0), ball(0.06, GREEN, 0, 0.32, 0)] : []),
 ];
 const apron = (/** @type {boolean} */ whole) => [ // hangs below its own top edge, so it can flap about it
+  box(0.46, 0.5, 0.012, NIGHT, 0, -0.17, -0.1),
   box(0.34, 0.38, 0.014, WHITE, 0, -0.19, 0), box(0.18, 0.1, 0.016, WHITE, 0, 0.04, 0), ...[-1, 1].map((s) => box(0.34, 0.02, 0.02, 0xb8b0a0, 0, s < 0 ? -0.37 : -0.005, 0.004)),
   disc(0.04, RED, -0.07, 0.045, 0.016),
   ...(whole ? [disc(0.04, RED, 0.07, 0.045, 0.016), box(0.3, 0.018, 0.022, 0xc8a46a, 0, -0.09, 0.006)] : [ring(0.012, 0.003, IRON, 0.07, 0.045, 0.012, 0, 0, 0, 6), box(0.004, 0.06, 0.004, IRON, 0.075, 0.015, 0.012, 0, 0, 0.5)]),
 ];
 const tallPlant = (/** @type {boolean} */ whole) => [
-  ...shelf(0.4), cyl(0.085, 0.065, 0.13, TERRA, 0, 0.065, 0),
+  ...shelf(0.4, 0.3, CREAM), cyl(0.085, 0.065, 0.13, TERRA, 0, 0.065, 0),
   ...(whole
     ? [cyl(0.014, 0.014, 0.72, GREEN, 0, 0.47, 0, 0, 0, 0, 6), cyl(0.009, 0.009, 0.7, WOOD, 0.035, 0.46, 0, 0, 0, 0, 5), ring(0.03, 0.008, CREAM, 0.018, 0.55, 0, Math.PI / 2, 0, 0, 8),
       ...[0.35, 0.52, 0.68, 0.83].map((y, i) => ball(0.07, GREEN, (i % 2 ? 0.06 : -0.06), y, 0, 6, 4))]
@@ -141,19 +144,19 @@ const tallPlant = (/** @type {boolean} */ whole) => [
       ...[[-0.2, 0.29], [-0.36, 0.2], [-0.5, 0.2], [-0.6, 0.13]].map(([x, y]) => ball(0.07, GREEN, x, y, 0.06, 6, 4))]),
 ];
 const bear = () => [
-  ...shelf(0.34), ball(0.095, BROWN, 0, 0.09, 0), ball(0.085, BROWN, 0, 0.23, 0, 9, 6), ...[-1, 1].map((s) => ball(0.035, BROWN, s * 0.065, 0.305, 0)),
+  ...shelf(0.34, 0.34, CREAM), ball(0.095, BROWN, 0, 0.09, 0), ball(0.085, BROWN, 0, 0.23, 0, 9, 6), ...[-1, 1].map((s) => ball(0.035, BROWN, s * 0.065, 0.305, 0)),
   ball(0.035, CREAM, 0, 0.205, 0.075), ball(0.012, BLACK, 0, 0.215, 0.11, 5, 4),
   disc(0.027, BLACK, -0.037, 0.255, 0.082), ring(0.022, 0.004, DARK, 0.037, 0.255, 0.082, 0, 0, 0, 8),
 ];
 const lunch = () => [
-  ...shelf(0.5), cyl(0.12, 0.11, 0.016, WHITE, -0.08, 0.01, 0, 0, 0, 0, 14), box(0.11, 0.06, 0.08, 0xd8a050, -0.11, 0.048, -0.01, 0, 0.4, 0),
+  ...shelf(0.5, 0.2), cyl(0.12, 0.11, 0.016, WHITE, -0.08, 0.01, 0, 0, 0, 0, 14), box(0.11, 0.06, 0.08, 0xd8a050, -0.11, 0.048, -0.01, 0, 0.4, 0),
   cyl(0.05, 0.05, 0.07, YELLOW, -0.02, 0.052, 0.04, 0, 0, 0, 3), // bread and a wedge of cheese
   cyl(0.055, 0.045, 0.1, WHITE, 0.15, 0.05, 0), ring(0.03, 0.009, WHITE, 0.215, 0.05, 0, 0, 0, 0, 8),
   cyl(0.046, 0.046, 0.004, IRON, 0.15, 0.101, 0), // an empty mug: nothing to drink
 ];
 const CRUMBS = [[-0.2, 0.02], [-0.16, -0.05], [-0.12, 0.06], [-0.07, -0.02], [-0.02, 0.05], [0.02, -0.06], [0.07, 0.02], [0.11, -0.04], [0.16, 0.06], [0.2, -0.01], [-0.23, -0.04], [0.05, 0.08], [0.22, 0.05], [-0.04, -0.08]];
 const crumbs = () => [
-  ...shelf(0.5), cyl(0.12, 0.11, 0.016, WHITE, -0.08, 0.01, 0, 0, 0, 0, 14),
+  ...shelf(0.5, 0.2), cyl(0.12, 0.11, 0.016, WHITE, -0.08, 0.01, 0, 0, 0, 0, 14),
   ...CRUMBS.map(([x, z], i) => box(0.026 + (i % 3) * 0.006, 0.022, 0.024, i % 2 ? 0xe8b45a : 0xfff0b0, x, 0.026, z, 0, i, 0)),
 ];
 // the butcher's chopping block: one leg much too short (whole: the thick wedge under it)
@@ -164,11 +167,11 @@ const block = (/** @type {boolean} */ whole) => [
   ...(whole ? [cyl(0.075, 0.075, 0.1, PALE, 0.15, 0.038, 0.06, Math.PI / 2, 0, 0, 3)] : []),
   box(0.14, 0.012, 0.06, 0xc8ccd2, -0.05, 0.296, 0), box(0.07, 0.022, 0.03, DARK, 0.055, 0.3, 0),
 ];
-const keyboard = () => [box(0.98, 0.62, 0.03, 0x2b2420, 0, -0.14, -0.06), box(0.98, 0.035, 0.07, WOOD, 0, 0.17, -0.04)]; // dark, so the keys' shapes stand out
+const keyboard = () => [box(0.86, 0.62, 0.03, 0x2b2420, 0, -0.14, -0.06), box(0.86, 0.035, 0.07, WOOD, 0, 0.17, -0.04)]; // dark, so the keys' shapes stand out
 const WANT = { toys: doll, flowers: bunch, vase, stand, apron, plants: tallPlant, bear, lunch, crumbs, block, keyboard };
 /** @typedef {keyof typeof WANT} WantKind */
 export const wantMesh = (/** @type {WantKind} */ kind, whole = false) => mesh(`want:${kind}${whole ? ':whole' : ''}`, WANT[kind](whole));
-export const blockShelf = () => mesh('want:blockshelf', shelf(0.46));
+export const blockShelf = () => mesh('want:blockshelf', shelf(0.46, 0.33, CREAM));
 
 // ---- The boy's boat (its keyhole in the side), the basket, the boards, the balcony. ----
 export const boatMesh = () => mesh('boat', [
