@@ -436,9 +436,9 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   for (const bx of boxes) scene.add(b.cardboardBox(bx.x, bx.z));
 
   const tractorNest = pt(19.4, -3.7);
-  // PLACE JOBS (src/jobs/places/farm.js): on a job walk the farm's four jobs sit out (farmjobs.js actionFor makes no offer while jobFlags.quiet) and the
+  // PLACE JOBS (src/jobs/places/farm.js): WHILE a job runs the farm's four jobs sit out (farmjobs.js actionFor makes no offer while jobFlags.quiet) and the
   // hayloft's own barn cat and her orange kitten sit out too (farmanimals.js poseJobs hides them while jobFlags.nest): the job's barn cat and kitten stand in
-  // for them, and the job's ending puts them back by clearing jobFlags.nest. restoreErrand() undoes both (the job did not start after all). The finds stay.
+  // for them, and the job's ending puts them back by clearing jobFlags.nest. jobQuiet(false), when the job is gone, undoes both. The finds stay.
   const jobFlags = { quiet: false, nest: false };
   return {
     name: 'Appletree Farm',
@@ -490,12 +490,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
       { type: 'squirrel', x: 12.2, z: 33.5, x2: 22, z2: 26.5 },
     ],
     jobFlags,
-    life: (/** @type {{ jobActive?: boolean }} */ { jobActive } = {}) => {
-      if (!jobActive) return null;
-      jobFlags.quiet = true;
-      jobFlags.nest = true;
-      return { update() {}, dispose() {}, restoreErrand() { jobFlags.quiet = false; jobFlags.nest = false; } };
-    },
+    life: () => ({ update() {}, dispose() {}, jobQuiet(/** @type {boolean} */ on) { jobFlags.quiet = on; jobFlags.nest = on; } }),
     moments: [
       { id: 'apple-thief', type: 'squirrel', label: 'a squirrel running off with an apple!', x: 12, z: 27.5, from: { x: 28.5, z: 34.5 } },
       { id: 'grain-dash', type: 'mouse', label: 'a mouse scurrying off with a grain of wheat', x: 4, z: 1, from: { x: 12.6, z: 5.8 } },

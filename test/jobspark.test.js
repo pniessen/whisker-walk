@@ -1,7 +1,7 @@
 import './helpers/jobtools.js';
 // Place jobs, the Park (area-jobs): park-picnic, "A squirrel stole the picnic sandwich".
 // The recipe is good; every point is reachable on foot from the spawn and the branch is a real perch of the bench-to-oak chain; the words and the ending hold;
-// the budget holds; the squirrel is never hurt; the picnic-thief moment sits out on a job walk and comes back with restoreErrand.
+// the budget holds; the squirrel is never hurt; the picnic-thief moment sits out while a job runs and comes back after (jobQuiet).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -248,28 +248,29 @@ describe('the Park job: the finish', () => {
   });
 });
 
-describe('the Park job: the picnic-thief moment sits out on a job walk', () => {
+describe('the Park job: the picnic-thief moment sits out while a job runs', () => {
   const ids = (a) => a.moments.map((m) => m.id);
-  it('without a job the Park keeps both moments and has no life of its own', () => {
+  it('with no job running the Park keeps both moments', () => {
     const a = build(new THREE.Scene());
     expect(ids(a)).toEqual(['duck-parade', 'picnic-thief']);
-    expect(a.life({ jobActive: false })).toBeNull();
+    expect(a.life().jobQuiet).toBeTypeOf('function');
     expect(ids(a)).toEqual(['duck-parade', 'picnic-thief']);
   });
-  it('on a job walk the thief is out of the moments (the job has its own squirrel), and restoreErrand() puts it back once', () => {
+  it('while a job runs the thief is out of the moments (the job has its own squirrel), and is back when the job is gone, every time', () => {
     const a = build(new THREE.Scene());
-    const life = a.life({ jobActive: true });
-    expect(ids(a)).toEqual(['duck-parade']);
+    const life = a.life();
     expect(life.update).toBeTypeOf('function');
     expect(life.dispose).toBeTypeOf('function');
-    life.restoreErrand();
-    expect(ids(a)).toEqual(['duck-parade', 'picnic-thief']);
-    life.restoreErrand();
-    expect(ids(a)).toEqual(['duck-parade', 'picnic-thief']);
+    for (let again = 0; again < 2; again++) {
+      life.jobQuiet(true); life.jobQuiet(true);
+      expect(ids(a)).toEqual(['duck-parade']);
+      life.jobQuiet(false); life.jobQuiet(false);
+      expect(ids(a)).toEqual(['duck-parade', 'picnic-thief']);
+    }
   });
   it('a second build of the Park is not touched by the first one\'s job walk', () => {
     const a = build(new THREE.Scene());
-    a.life({ jobActive: true });
+    a.life().jobQuiet(true);
     expect(ids(build(new THREE.Scene()))).toEqual(['duck-parade', 'picnic-thief']);
   });
 });

@@ -204,6 +204,7 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
     bound,
     deep,
     job,
+    jobOffers: () => (job?.state?.eligible && !job.state.done ? [job.state.kind] : []), // today's postcard while it can still be done (the welcome card)
     guide,
     flow,
     spottable: absent.hill ? spottable : robots.spottable,

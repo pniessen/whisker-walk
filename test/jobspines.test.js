@@ -333,23 +333,26 @@ describe('the Pines job: the lake\'s own ducks and the duck-ring moment sit out,
     expect(ring(a)).toBe(true);
     expect(a.moments.some((m) => m.id === 'frog-plop')).toBe(true);
   });
-  it('on a job walk the three ducks are in cover and the moment is gone; restoreErrand puts both back (a job that did not start, or ended early), once', () => {
+  it('while a job runs the three ducks are in cover and the moment is gone; both are back when the job is gone, every time', () => {
     const a = fresh(); const c = critters();
-    const life = a.life({ jobActive: true, critters: c, scene: new THREE.Scene() });
+    const life = a.life({ critters: c, scene: new THREE.Scene() }); life.jobQuiet(true);
     expect(ducksOf(c).every((d) => !d.group.visible && d.hidden && !d.spottable)).toBe(true);
     expect(c.list.find((x) => x.type === 'bird').group.visible).toBe(true); // only the ducks
     expect(ring(a)).toBe(false);
     expect(a.moments.some((m) => m.id === 'frog-plop')).toBe(true);
-    life.restoreErrand({ midWalk: true });
+    life.jobQuiet(false);
     expect(ducksOf(c).every((d) => d.group.visible && !d.hidden && d.spottable)).toBe(true);
     expect(ring(a)).toBe(true);
-    life.restoreErrand(); life.dispose();
+    life.jobQuiet(true); // a second job
+    expect(ducksOf(c).every((d) => !d.group.visible && d.hidden)).toBe(true);
+    expect(ring(a)).toBe(false);
+    life.jobQuiet(false); life.jobQuiet(false); life.dispose();
     expect(a.moments.filter((m) => m.id === 'duck-ring')).toHaveLength(1);
   });
   it('they come back by themselves a few seconds after the job is done, and with the life\'s end; a duck that was already in cover stays so', () => {
     const a = fresh(); const c = critters();
     c.list[0].hidden = true; c.list[0].group.visible = false; c.list[0].spottable = false; // got away earlier in the walk
-    const life = a.life({ jobActive: true, critters: c, scene: new THREE.Scene() });
+    const life = a.life({ critters: c, scene: new THREE.Scene() }); life.jobQuiet(true);
     const session = { job: { done: false } };
     for (let i = 0; i < 100; i++) life.update(0.1, i * 0.1, { x: 0, z: 0 }, null, session);
     expect(ducksOf(c)[1].group.visible).toBe(false); // the job is on
@@ -361,24 +364,24 @@ describe('the Pines job: the lake\'s own ducks and the duck-ring moment sit out,
     expect(ducksOf(c)[0].group.visible).toBe(false); expect(ducksOf(c)[0].hidden).toBe(true); // hers to stay hidden
     expect(ring(a)).toBe(true);
     const a2 = fresh(); const c2 = critters();
-    const l2 = a2.life({ jobActive: true, critters: c2, scene: new THREE.Scene() });
+    const l2 = a2.life({ critters: c2, scene: new THREE.Scene() }); l2.jobQuiet(true);
     l2.dispose();
     expect(ducksOf(c2).every((d) => d.group.visible)).toBe(true); expect(ring(a2)).toBe(true);
   });
   it('a duck the grow strips add to the list later is put into cover too (within a second), and comes back with the rest', () => {
     const a = fresh(); const c = critters();
-    const life = a.life({ jobActive: true, critters: c, scene: new THREE.Scene() });
+    const life = a.life({ critters: c, scene: new THREE.Scene() }); life.jobQuiet(true);
     const late = { type: 'duck', hidden: false, spottable: true, group: { visible: true } };
     c.list.push(late);
     const session = { job: { done: false } };
     for (let i = 0; i < 12; i++) life.update(0.1, i * 0.1, { x: 0, z: 0 }, null, session);
     expect(late.group.visible).toBe(false); expect(late.hidden).toBe(true); expect(late.spottable).toBe(false);
-    life.restoreErrand();
+    life.jobQuiet(false);
     expect(late.group.visible).toBe(true); expect(late.hidden).toBe(false); expect(late.spottable).toBe(true);
   });
   it('a life made without critters (a stand-in) does not throw, and the world file keeps the jobs out of its own text but for the life\'s hook', () => {
     const a = fresh();
-    expect(() => a.life({ jobActive: true, scene: new THREE.Scene() }).restoreErrand()).not.toThrow();
+    expect(() => { const l = a.life({ scene: new THREE.Scene() }); l.jobQuiet(true); l.jobQuiet(false); }).not.toThrow();
     expect(readFileSync(new URL('../src/world/pines.js', import.meta.url), 'utf8')).not.toMatch(/jobActive|restoreErrand|jobFlags/);
   });
 });

@@ -53,6 +53,7 @@ export function createReefStoryLife(ctx) {
     marlo,
     house,
     errand,
+    jobOffers: () => { const st = /** @type {{ kind?: string, eligible?: boolean, done?: boolean }} */ (errand.state); return st.eligible && !st.done ? [st.kind] : []; }, // today's errand while it can still be done (the welcome card, game/walkjobs.js)
     ...(restoreErrand ? { restoreErrand } : {}), // only on a job walk: the job did not start, so the errand is back
     // the action button's offers (Marlo's hello, a shell to take or to give) and a step done by anyone in the room
     promptAt(catPos) {

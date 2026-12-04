@@ -495,10 +495,10 @@ describe('the Treehouse job: the owl (the village\'s own, driven)', () => {
     expect(f.up).toBeLessThan(0.1);
     r.job.dispose();
   });
-  it('the village reads the flags: her yaw and her size follow them, and a job walk has no surprise (no owl glide to leave her ledge)', () => {
+  it('the village reads the flags: her yaw and her size follow them, and there is no surprise while a job runs (no owl glide to leave her ledge)', () => {
     const src = readSource('src/world/treehousecritters.js');
     expect(src).toMatch(/ctx\.jobFlags\?\.owl/);
-    expect(src).toMatch(/reducedMotion \|\| ctx\.jobActive \? null/);
+    expect(src).toMatch(/ctx\.jobFlags\?\.quiet \|\| !\(age >= 0/);
   });
 });
 
@@ -506,7 +506,7 @@ describe('the Treehouse village on a job walk: Nutmeg\'s post round sits out and
   const lifeCtx = (extra = {}) => ({ scene: new THREE.Scene(), reducedMotion: false, tier: null, audio: null, progression: { state: { treehouse: { step: 7, letters: 7, album: 0 }, walks: {} }, addPoints() {} }, log: { count: () => 0, awardOnce: () => 0 }, visits: 3, ...extra });
   const mkLife = (extra) => { const rec = build(new THREE.Scene()); const ctx = lifeCtx(extra); return { rec, ctx, life: rec.life(ctx) }; };
   it('the village record has the job flags, off', () => {
-    expect(area.jobFlags).toEqual({ kids: false, owl: { on: false, yaw: 0, up: 0 } });
+    expect(area.jobFlags).toEqual({ quiet: false, kids: false, owl: { on: false, yaw: 0, up: 0 } });
   });
   it('a walk with no job: Nutmeg\'s post round is offered after the story as ever, there is no restoreErrand, and the flags stay off', () => {
     const { rec, life } = mkLife();
@@ -515,22 +515,28 @@ describe('the Treehouse village on a job walk: Nutmeg\'s post round sits out and
     life.update(0.1, 0.1, { x: 3, y: 0, z: 21 }, null, {});
     life.dispose();
   });
-  it('a job walk: no post round (it never tells its line), the kids are away; restoreErrand() brings it all back, once, and twice is harmless', () => {
-    const { rec, life } = mkLife({ jobActive: true });
+  it('while a job runs the painted kids sit out, and they are back when it is gone, every time; a dealt job\'s walk also holds the post round until restoreErrand()', () => {
+    const set = mkLife();
+    for (let again = 0; again < 2; again++) {
+      set.life.jobQuiet(true);
+      expect(set.rec.jobFlags).toMatchObject({ quiet: true, kids: true });
+      set.rec.jobFlags.owl.on = true;
+      set.life.jobQuiet(false);
+      expect(set.rec.jobFlags).toMatchObject({ quiet: false, kids: false });
+      expect(set.rec.jobFlags.owl.on).toBe(false);
+    }
+    set.life.dispose();
+    const { life } = mkLife({ jobActive: true });
     expect(life.restoreErrand).toBeTypeOf('function');
-    expect(rec.jobFlags.kids).toBe(true);
     const told = vi.fn();
-    const stop = bus.on('discovery', (e) => { if (e?.key === 'treehouse-job-today') told(); }); // the post round says its day's line a couple of seconds in: a job walk never does
-    life.update(0.1, 0.1, { x: 3, y: 0, z: 21 }, null, {});
+    const stop = bus.on('discovery', (e) => { if (e?.key === 'treehouse-job-today') told(); }); // the post round says its day's line a couple of seconds in: this walk does not
     for (let i = 0; i < 40; i++) life.update(0.1, 0.1 + i * 0.1, { x: 3, y: 0, z: 21 }, null, {});
     expect(told).not.toHaveBeenCalled();
     life.restoreErrand();
     for (let i = 0; i < 40; i++) life.update(0.1, 9 + i * 0.1, { x: 3, y: 0, z: 21 }, null, {});
     expect(told, 'back: it says its line again').toHaveBeenCalled();
     stop();
-    expect(rec.jobFlags.kids).toBe(false);
     life.restoreErrand();
-    expect(rec.jobFlags.kids).toBe(false);
     for (let i = 0; i < 40; i++) life.update(0.1, 5 + i * 0.1, { x: 3, y: 0, z: 21 }, null, {});
     life.dispose();
   });
@@ -547,20 +553,20 @@ describe('the Treehouse village on a job walk: Nutmeg\'s post round sits out and
     const mid = mkLife({ jobActive: true });
     mid.life.restoreErrand({ midWalk: true });
     expect(props(mid.ctx), 'a job that ended mid-walk: the round stays away').toBe(0);
-    expect(mid.rec.jobFlags.kids).toBe(false);
     mid.life.dispose();
   });
   it('the carry down: while the cat holds the job\'s kite the bell beside her offers no ring prompt (she follows the girl); without the kite, or on a plain walk, it does', async () => {
     const W = await import('../src/world/treehousewingplan.js');
     const at = { x: W.RING_AT.x, y: W.RING_AT.y ?? 20, z: W.RING_AT.z };
-    const ask = (extra, session) => { const { life } = mkLife(extra); life.update(0.1, 0.1, at, null, session); const r = life.promptAt(at); life.dispose(); return r; };
-    expect(ask({ jobActive: true }, {}), 'the bell is offered here').toBeTypeOf('string');
-    expect(ask({ jobActive: true }, { carry: { mouth: { held: { id: 'kite', job: true } } } })).toBeNull();
-    expect(ask({ jobActive: true }, { carry: { mouth: { held: { id: 'acorn' } } } })).toBeTypeOf('string'); // an ordinary carry keeps it
-    expect(ask({}, { carry: { mouth: { held: { id: 'kite', job: true } } } })).toBeTypeOf('string'); // a plain walk is unchanged
+    const ask = (running, session) => { const { life } = mkLife(); if (running) life.jobQuiet(true); life.update(0.1, 0.1, at, null, session); const r = life.promptAt(at); life.dispose(); return r; };
+    expect(ask(true, {}), 'the bell is offered here').toBeTypeOf('string');
+    expect(ask(true, { carry: { mouth: { held: { id: 'kite', job: true } } } })).toBeNull();
+    expect(ask(true, { carry: { mouth: { held: { id: 'acorn' } } } })).toBeTypeOf('string'); // an ordinary carry keeps it
+    expect(ask(false, { carry: { mouth: { held: { id: 'kite', job: true } } } })).toBeTypeOf('string'); // with no job running it is unchanged
   });
   it('the owl and the kids are let go when the village is left, too', () => {
-    const { rec, life } = mkLife({ jobActive: true });
+    const { rec, life } = mkLife();
+    life.jobQuiet(true);
     rec.jobFlags.owl.on = true;
     life.dispose();
     expect(rec.jobFlags.owl.on).toBe(false);

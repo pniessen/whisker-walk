@@ -368,8 +368,8 @@ export function createTreehouseCritters(ctx) {
     }
     L.g.attributes.position.needsUpdate = true; L.g.attributes.color.needsUpdate = true;
   };
-  // the rare surprise (treehousesurprise.js): lanterns, rainbow, owl glide or a firefly heart; nothing at all under reduced motion, nor on a job walk (the job drives the owl)
-  const spec = reducedMotion || ctx.jobActive ? null : SU.planSurprise({ seed: ctx.roomSeed ?? 0, visits: ctx.visits ?? 0, dusk: !!ctx.dusk, raining: ctx.weather?.condition === 'rain', forced: ctx.surprise ?? null, forcedAt: ctx.surpriseAt ?? 1 });
+  // the rare surprise (treehousesurprise.js): lanterns, rainbow, owl glide or a firefly heart; nothing at all under reduced motion, nor while a place job runs (the job drives the owl)
+  const spec = reducedMotion ? null : SU.planSurprise({ seed: ctx.roomSeed ?? 0, visits: ctx.visits ?? 0, dusk: !!ctx.dusk, raining: ctx.weather?.condition === 'rain', forced: ctx.surprise ?? null, forcedAt: ctx.surpriseAt ?? 1 });
   const sur = { active: false, lifted: false, hooted: 0, anchor: { x: 0, y: 0, z: 0, rx: 1, rz: 0 }, have: false };
   const sp = {}; const cHeart = new THREE.Color(0xffc468);
   owl.rotation.order = 'YXZ';
@@ -384,7 +384,7 @@ export function createTreehouseCritters(ctx) {
   function runSurprise(t, catPos, camera) {
     if (!spec) return;
     const age = t - spec.at;
-    if (!(age >= 0 && age <= SU.DUR[spec.kind])) { if (sur.active) stopSurprise(); return; }
+    if (ctx.jobFlags?.quiet || !(age >= 0 && age <= SU.DUR[spec.kind])) { if (sur.active) stopSurprise(); return; }
     sur.active = true;
     if (spec.kind === 'rainbow') sky?.setRain(SU.rainK(age));
     else if (spec.kind === 'lanterns') {

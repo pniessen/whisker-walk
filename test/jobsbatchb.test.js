@@ -307,7 +307,8 @@ describe('batch B: the Seaside lunch', () => {
 describe('batch B: the Seaside ball', () => {
   const lifeScene = () => {
     const sc = new THREE.Scene();
-    const life = createSeasideLife({ scene: sc, people: createPeopleKit, jobActive: true, reducedMotion: false, tier: { rung: 0 } });
+    const life = createSeasideLife({ scene: sc, people: createPeopleKit, reducedMotion: false, tier: { rung: 0 } });
+    life.borrowFolk();
     return { sc, life };
   };
   it('the beach\'s own tossing pair and ball sit out while the job\'s own are there, and are back when it ends', () => {

@@ -394,46 +394,40 @@ describe('the Farm job: the farm\'s own jobs and the nest cats sit out on a job 
     return { sc, a, farm };
   };
   const catAt = (p, extra = {}) => ({ x: p.x, z: p.z, y: 0, speed: 0, running: false, perched: false, inWater: false, riding: null, fx: 0, fz: 1, ...extra });
-  it('without a job the Farm has no life of its own, and its jobs are offered', () => {
+  it('with no job running nothing is quiet: the Farm\'s life only waits to be told, and its jobs are offered', () => {
     const { a, farm } = world();
-    expect(a.life({ jobActive: false })).toBeNull();
-    expect(a.life()).toBeNull();
+    const life = a.life();
+    expect(life.jobQuiet).toBeTypeOf('function');
     expect(a.jobFlags).toEqual({ quiet: false, nest: false });
     for (const spot of OFFER_SPOTS(a.anchors)) expect(farm.jobs.actionFor(catAt(spot))?.kind, `${spot.x},${spot.z}`).toBe('offer');
     farm.dispose();
   });
-  it('on a job walk none of the four jobs is offered anywhere, and restoreErrand() brings them back, once', () => {
+  it('while a job runs none of the four jobs is offered anywhere, and when it is gone they are back, every time', () => {
     const { a, farm } = world();
-    const life = a.life({ jobActive: true });
+    const life = a.life();
     expect(life.update).toBeTypeOf('function');
     expect(life.dispose).toBeTypeOf('function');
-    expect(a.jobFlags).toEqual({ quiet: true, nest: true });
-    for (const spot of OFFER_SPOTS(a.anchors)) expect(farm.jobs.actionFor(catAt(spot))).toBeNull();
-    expect(farm.actionFor()).toBeNull();
-    life.restoreErrand();
+    for (let again = 0; again < 2; again++) { // a second job in the same walk quiets and frees it the same way
+      life.jobQuiet(true);
+      expect(a.jobFlags).toEqual({ quiet: true, nest: true });
+      for (const spot of OFFER_SPOTS(a.anchors)) expect(farm.jobs.actionFor(catAt(spot))).toBeNull();
+      expect(farm.actionFor()).toBeNull();
+      life.jobQuiet(false);
+      expect(a.jobFlags).toEqual({ quiet: false, nest: false });
+      for (const spot of OFFER_SPOTS(a.anchors)) expect(farm.jobs.actionFor(catAt(spot))?.kind).toBe('offer');
+    }
+    life.jobQuiet(false);
     expect(a.jobFlags).toEqual({ quiet: false, nest: false });
-    for (const spot of OFFER_SPOTS(a.anchors)) expect(farm.jobs.actionFor(catAt(spot))?.kind).toBe('offer');
-    life.restoreErrand();
-    expect(a.jobFlags).toEqual({ quiet: false, nest: false });
-    farm.dispose();
-  });
-  it('a job that ended mid-walk (a crash, a resumed walk whose job was finished): restoreErrand({ midWalk: true }) puts the barn cat pair and the four jobs back', () => {
-    const { a, farm } = world();
-    const life = a.life({ jobActive: true });
-    expect(a.jobFlags).toEqual({ quiet: true, nest: true });
-    life.restoreErrand({ midWalk: true });
-    expect(a.jobFlags).toEqual({ quiet: false, nest: false });
-    for (const spot of OFFER_SPOTS(a.anchors)) expect(farm.jobs.actionFor(catAt(spot))?.kind).toBe('offer');
     farm.dispose();
   });
   it('a second build of the Farm is not touched by the first one\'s job walk', () => {
     const { a } = world();
-    a.life({ jobActive: true });
+    a.life().jobQuiet(true);
     expect(build(new THREE.Scene()).jobFlags).toEqual({ quiet: false, nest: false });
   });
   it('the tractor-roof key, the scarecrow\'s hat and the other finds are still there on a job walk: the scarecrow still offers its hat', () => {
     const { a, farm } = world();
-    a.life({ jobActive: true });
+    a.life().jobQuiet(true);
     expect(farm.jobs.actionFor(catAt({ x: a.anchors.scarecrow.x, z: a.anchors.scarecrow.z }))?.kind).toBe('tryhat');
     farm.dispose();
   });
@@ -445,14 +439,14 @@ describe('the Farm job: the farm\'s own jobs and the nest cats sit out on a job 
     cat.position.set(0, 0, 46);
     run(2);
     expect(nestPieces().map((o) => o.visible)).toEqual([true, true, true, true]); // the cat and three kittens, as ever
-    a.life({ jobActive: true });
+    a.life().jobQuiet(true);
     run(2);
     expect(nestPieces().filter((o) => o.visible)).toHaveLength(2); // the grey and the cream kitten
     expect(nestPieces().filter((o) => !o.visible)).toHaveLength(2); // the barn cat and the orange kitten
     // up in the loft, by the nest: the find fires (event) while the farm's jobs sit out
     const events = [];
     const w2 = world({ onEvent: (e) => events.push(e) });
-    w2.a.life({ jobActive: true });
+    w2.a.life().jobQuiet(true);
     const c2 = new THREE.Object3D();
     c2.position.set(a.anchors.hayloft.x, a.anchors.hayloft.y, a.anchors.hayloft.z);
     const perch = w2.a.perches.find((p) => p.label === 'the hayloft');
@@ -462,16 +456,17 @@ describe('the Farm job: the farm\'s own jobs and the nest cats sit out on a job 
     expect(events.filter((e) => e.type === 'find').map((e) => e.id)).toContain('loftcats');
     farm.dispose(); w2.farm.dispose();
   });
-  it('the nest comes back whole when the flag is cleared (the job did not start, or its ending is over)', () => {
+  it('the nest comes back whole when the flag is cleared (the job is gone, or its ending is over)', () => {
     const { a, farm } = world();
-    const life = a.life({ jobActive: true });
+    const life = a.life();
+    life.jobQuiet(true);
     const cat = new THREE.Object3D();
     cat.position.set(0, 0, 46);
     const go = () => farm.update(1 / 30, 0, { cat, player: { speed: 0 }, session: { perched: null, pounceTime: 0 } });
     go();
     const hidden = farm.extras.filter((o) => o.visible === false && o.position.y === a.anchors.hayloftNest.y);
     expect(hidden).toHaveLength(2);
-    life.restoreErrand();
+    life.jobQuiet(false);
     go();
     expect(hidden.every((o) => o.visible)).toBe(true);
     farm.dispose();

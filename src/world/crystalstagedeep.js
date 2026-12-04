@@ -31,6 +31,7 @@ Object.assign(ST, {
         dispose: { value: () => { if (errandNow === errand) errandNow = null; errand.dispose(); live.dispose(); } },
       });
     },
+    errandKind: () => (errandNow?.state?.eligible && !errandNow.state.done ? errandNow.state.kind : null), // Tink's errand of today while it can still be done (the welcome card)
     goalFor: (prev, errand) => { const g = LIVING_SLOT.goalFor(prev, errand); return g !== prev ? g : errandNow?.goalFor(prev, errand) ?? prev; },
   }),
 });

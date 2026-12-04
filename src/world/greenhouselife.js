@@ -245,6 +245,8 @@ export function createGreenhouseLife(ctx) {
       can.visible = true;
       for (const p of pots) { p.cloud.visible = !p.watered; if (p.leaves && !p.watered) { p.leaves.scale.set(1.3, 0.4, 1.3); p.leaves.material.color.set(THIRSTY_LEAF); } }
     } } : {}),
+    // the greenhouse's own jobs still to do (the welcome card, game/walkjobs.js)
+    jobOffers: () => (quiet ? [] : [...(seedState === 'sown' ? [] : ['seeds']), ...(pots.every((p) => p.watered) ? [] : ['water'])]),
     startMoment(kind, at) { return disposed ? false : moments.start(kind, clock, at); }, // (pictures and tests; the walk starts its own)
     get state() { return { seeds, seedState, held, watered: wateredCount(), thirsty: thirsty.slice(), set: set.map((s) => ({ ...s })), allWatered }; },
     get meshes() { return { cues: cues.mesh, packets, sprouts, can, pots: pots.map((p) => p.leaves), clouds: pots.map((p) => p.cloud) }; },

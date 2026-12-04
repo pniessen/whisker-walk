@@ -137,6 +137,7 @@ export function build(scene) {
           get guide() { return guide; },
           wing: wingLife,
           get errand() { return errandLive; },
+          jobOffers: () => [...(errandLive?.state?.eligible && !errandLive.state.done ? [errandLive.state.kind] : []), ST.deep?.errandKind?.()].filter(Boolean), // Lumi's and Tink's errands of today (the welcome card)
           spottable: [...cave.spottable, ...(grotto?.spottable ?? []), ...(cart?.spottable ?? [])], // the creatures: photo and journal subjects (cavelifelive.js)
           promptAt: (catPos) => arbiter.promptAt(catPos),
           interact: () => arbiter.interact(),

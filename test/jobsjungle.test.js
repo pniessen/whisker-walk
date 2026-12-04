@@ -389,10 +389,11 @@ describe('the Jungle job: Mossy\'s errand of the day sits out and comes back', (
     expect(b.props()).toBeGreaterThan(0);
     b.life.dispose();
   });
-  it('a job that ended mid-walk (a crash, a walk left early) keeps the errand away, and lets every macaw go', () => {
+  it('a job that is gone lets every macaw go; on a dealt job\'s walk that ended mid-walk the errand stays away', () => {
     const c = lifeFor(true);
     const flags2 = c.placed.jobFlags;
     flags2.macaws[0].on = true; flags2.macaws[1].on = true;
+    c.life.jobQuiet(false);
     c.life.restoreErrand({ midWalk: true });
     expect(c.props()).toBe(0);
     expect(flags2.macaws.every((m) => !m.on)).toBe(true);

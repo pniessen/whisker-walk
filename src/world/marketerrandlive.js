@@ -373,6 +373,7 @@ export function createErrands(ctx = {}) {
 
   return {
     get state() { return state; },
+    open: () => ERRAND_IDS.filter((id) => !finished.has(id)), // the missions still to do
     second,
     bellRung() {
       if (disposed || isDone('bell', state.bell)) return;

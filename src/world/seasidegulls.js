@@ -93,7 +93,7 @@ function hash01(s) {
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 }
 
-export const NO_GULLS = Object.freeze({ mesh: null, gulls: Object.freeze([]), update() {}, show() {}, dispose() {} });
+export const NO_GULLS = Object.freeze({ mesh: null, gulls: Object.freeze([]), update() {}, hide() {}, show() {}, dispose() {} });
 
 export const createSeasideGulls = (opts = {}) => withLocalUuids('seaside-gulls-build', () => buildGulls(opts));
 
@@ -277,7 +277,7 @@ function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number, hide?: 
     }
   }
 
-  // PLACE JOBS: a gull the job borrows sits out under the sand (hidden by id, shown again by show()); the rest of the flock goes on
+  // PLACE JOBS: a gull the job borrows sits out under the sand (hidden by id: hide(ids), or the `hide` it is built with; shown again by show()); the rest of the flock goes on
   const hidden = new Set(hide);
   let frozen = false;
   function update(dt, t, cat) {
@@ -294,6 +294,7 @@ function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number, hide?: 
 
   return {
     mesh, gulls, update,
+    hide(/** @type {readonly string[]} */ ids) { for (const id of ids) hidden.add(id); if (frozen) { frozen = false; update(0, 0, null); } },
     show() { hidden.clear(); if (frozen) { frozen = false; update(0, 0, null); } }, // the borrowed gulls are back
     dispose() {
       mesh.removeFromParent();

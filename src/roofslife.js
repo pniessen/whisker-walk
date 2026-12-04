@@ -174,7 +174,7 @@ export function busAt(t, out = {}) {
 // critters, visits, reducedMotion, log, progression, viewYaw, ... }), or a picture
 // page's (which may add a `guideStore`).
 export function createRoofsLife(area) {
-  return ({ scene, sun, fill, critters, visits, reducedMotion, guideStore, log, progression, doc, audio, viewYaw, now, jobActive }) => {
+  return ({ scene, sun, fill, critters, visits, reducedMotion, guideStore, log, progression, doc, audio, viewYaw, now }) => {
     const from = area.skySunset;
     const to = area.skyDusk;
     const sunEnd = sun.intensity;
@@ -246,9 +246,9 @@ export function createRoofsLife(area) {
       : null;
 
     // PLACE JOBS (src/jobs/places/roofs.js): on a job walk the job's own white pigeon leads, so the flock's guide sits out (hidden) until the job's ending lets it back
-    // (jobFlags.guideAway = false); restoreErrand() is the job not starting after all. The Rooftops have no errand, so that is all it quiets.
+    // (jobFlags.guideAway = false); jobQuiet(false) is the job gone. The Rooftops have no errand, so that is all it quiets.
     const jobFlags = (area.jobFlags ??= { guideAway: false });
-    jobFlags.guideAway = !!jobActive;
+    jobFlags.guideAway = false;
     let guideHeld = false;
 
     const wash = area.washSway ?? null;
@@ -334,7 +334,7 @@ export function createRoofsLife(area) {
         moments?.update(dt, catPos, camera, session);
         sound?.update(dt, catPos);
       },
-      ...(jobActive ? { restoreErrand() { jobFlags.guideAway = false; } } : {}),
+      jobQuiet(/** @type {boolean} */ on) { jobFlags.guideAway = on; },
       dispose() {
         dress.dispose();
         sound?.dispose();
