@@ -61,6 +61,30 @@ export function pushOut(p, colliders, pad = TILLY.radius) {
   return moved;
 }
 
+// One step of Tilly to a spot of her own (the hearth, then the village fir: she goes on ahead and waits where the next thing happens), in place. `to` = { x, z, face: { x, z } }.
+// Held up by a trunk or a wall, she slips round it. Once there she turns to `face`. Returns true when she has arrived.
+export function tillyTo(m, to, dt, /** @type {{ colliders?: { x: number, z: number, r: number }[] }} */ { colliders = storyColliders() } = {}) {
+  const step = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
+  m.moving = false;
+  m.chasing = false;
+  const dx = to.x - m.x;
+  const dz = to.z - m.z;
+  const d = hyp(dx, dz);
+  if (d < 0.2) { m.yaw = Math.atan2(to.face.x - m.x, to.face.z - m.z); return true; }
+  if (step === 0) return false;
+  const run = Math.min(d, TILLY.speed * step);
+  m.yaw = Math.atan2(dx, dz);
+  m.x += (dx / d) * run;
+  m.z += (dz / d) * run;
+  if (pushOut(m, colliders) && d - hyp(to.x - m.x, to.z - m.z) < run * 0.5) { // pressed head-on: a step to the side
+    m.x += (-dz / d) * run;
+    m.z += (dx / d) * run;
+    pushOut(m, colliders);
+  }
+  m.moving = true;
+  return false;
+}
+
 // One step of Tilly, in place: m = { x, z, yaw, moving, chasing }. `follow` false: she stays where she is (not met yet). A shy follower: hops after her when she is far, stops
 // when near, backs off a little when crowded. No fail, no clock.
 export function tillyStep(m, cat, dt, { follow = true, colliders = storyColliders() } = /** @type {any} */ ({})) {

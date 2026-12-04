@@ -164,7 +164,7 @@ function page({ pauseCard = false, arrival = [] } = {}) {
   Object.assign(p.doc, {
     addEventListener: (t, f) => { if (t === 'keydown') keys.push(f); },
     removeEventListener: (t, f) => { const i = keys.indexOf(f); if (i >= 0) keys.splice(i, 1); },
-    querySelector: (sel) => (sel === '#btn-resume' ? (pauseCard ? {} : null) : null),
+    querySelector: (sel) => (sel === '#btn-resume' || sel === '#overlay:not(.hidden)' ? (pauseCard ? {} : null) : null), // a pause card up: the overlay is shown, with its button
     querySelectorAll: (sel) => (sel === '[data-arrival-card]' ? arrival : []),
     activeElement: null,
   });
@@ -231,6 +231,30 @@ describe('the card on a walk', () => {
     const p = page({ pauseCard: true });
     const c = createStoryCard({ doc: p.doc, win: p.win, place: 'house', progression: prog('house'), visits: 0 });
     expect(c.isOpen()).toBe(false);
+  });
+  it('comes when the walk begins: the hidden overlay keeps the pause card\'s button for the whole walk (walkevents.js)', () => {
+    // the real page: #overlay holds the pause card (with #btn-resume) before and after the walk engages; only its "hidden" class says whether it is up
+    const p = page();
+    let hidden = false;
+    p.doc.querySelector = (sel) => (sel === '#btn-resume' ? {} : sel === '#overlay:not(.hidden)' ? (hidden ? null : {}) : null);
+    const nav = { getGamepads: () => [{ connected: true, buttons: Array.from({ length: 12 }, (_, i) => ({ pressed: i === 8 && press })) }] };
+    let press = false;
+    const c = createStoryCard({ doc: p.doc, win: p.win, nav, place: 'house', progression: prog('house') });
+    c.update(0.1);
+    expect(c.isOpen()).toBe(false); // the "Ready?" card is up
+    p.key('KeyB');
+    expect(c.isOpen()).toBe(false); // and B does nothing under it
+    hidden = true; // the walk begins
+    c.update(0.1);
+    expect(c.isOpen()).toBe(true);
+    p.key('KeyB');
+    expect(c.isOpen()).toBe(false);
+    p.key('KeyB');
+    expect(c.isOpen()).toBe(true);
+    press = true; c.update(0.1); // the pad's Select closes it, and opens it again
+    expect(c.isOpen()).toBe(false);
+    press = false; c.update(0.1); press = true; c.update(0.1);
+    expect(c.isOpen()).toBe(true);
   });
   it('says where she is: the moon at step 2 with one cell in', () => {
     const p = page();

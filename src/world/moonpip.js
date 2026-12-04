@@ -3,7 +3,8 @@
 // head and two dark eyes. Made once a walk by world/moonbaselive.js; update(dt, t, catPos, opts) every frame.
 //
 // HIS DAY: asleep beside the lander (lantern low, slumped) -> her Interact wakes him (a beep, the lantern comes up, two small hops)
-// -> he LEADS: rolls ahead along the plan's waypoints to the airlock's front, waiting whenever she is more than LEAD_WAIT behind
+// -> he LEADS: rolls ahead along the plan's waypoints to the first power cell's pillars, waiting whenever she is more than LEAD_WAIT behind
+// -> he POINTS: at the pillar's foot he leans back and looks up at the cell, until a cell is taken
 // -> he FOLLOWS the way the Lighthouse's kitten does: her footprints (only where her paws are on the ground), keeping FOLLOW_GAP of
 // her path between them, hurrying up to CATCH_MAX when she runs, waiting when she climbs. He never runs off, never fails and never
 // stands in a collider: every step goes through pushOut (he is not a collider himself: she walks through him, so he can never block
@@ -179,7 +180,6 @@ export function createPip({ scene, ground, colliders = [], reducedMotion = false
     group.rotation.y = yaw;
   }
 
-  function startLead() { state = 'leading'; lead = 0; t0 = clock; }
 
   return {
     group,
@@ -201,26 +201,27 @@ export function createPip({ scene, ground, colliders = [], reducedMotion = false
     beep() { beepAt = clock; },
     dance() { danceAt = clock; },
     lookAt(x, z) { yaw = Math.atan2(x - pos.x, z - pos.z); },
-    // one frame; `cat` = { x, y, z, perched }
-    update(dt, t, cat) {
+    // one frame; `cat` = { x, y, z, perched }; `taken`: a power cell is in her mouth or in the Core, so there is nothing left to lead her to
+    update(dt, t, cat, taken = false) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       if (step > 0) dtLast = step;
       clock += step;
       moving = false;
       const d2cat = cat ? Math.hypot(cat.x - pos.x, cat.z - pos.z) : Infinity;
+      if (taken && (state === 'leading' || state === 'pointing')) { state = 'following'; lastCrumb.set = false; crumbs.length = 0; }
 
       if (state === 'waking') {
-        if (clock - t0 >= PIP.wake) startLead();
+        if (clock - t0 >= PIP.wake) state = 'leading';
       } else if (state === 'leading') {
         const wp = PIP_LEAD[lead];
-        if (wp && d2cat <= PIP.leadWait) {
+        if (wp && (d2cat <= PIP.leadWait || (cat && cat.z < pos.z))) { // (the way runs north: a cat north of him has run on ahead, not lagged behind)
           const left = stepToward(pos, wp.x, wp.z, PIP.leadSpeed, step);
           pushOut(pos, colliders);
           moving = true;
           speedNow = PIP.leadSpeed;
           yaw = turnTo(yaw, Math.atan2(wp.x - pos.x, wp.z - pos.z), PIP.turn * step);
-          if (left < PIP.arrive) { lead += 1; if (lead >= PIP_LEAD.length) { state = 'following'; lastCrumb.set = false; crumbs.length = 0; } }
+          if (left < PIP.arrive) { lead += 1; if (lead >= PIP_LEAD.length) state = 'pointing'; }
         }
       } else if (state === 'following' && cat) {
         // her footprints, only where her paws are on the ground and on her own level (a ledge is left to the cat)
@@ -271,7 +272,7 @@ export function createPip({ scene, ground, colliders = [], reducedMotion = false
       lantern.material.color.copy(SCRATCH);
 
       // the body: slumped asleep, the wake's two hops, the beep's hop, the dance's spin
-      let lean = 0; let lift = 0; let spin = 0; let sag = 1;
+      let lean = state === 'pointing' ? -0.3 : 0; let lift = 0; let spin = 0; let sag = 1; // (leaning back to look up: a pose, so reduced motion has it too)
       if (state === 'asleep') { lean = 0.32; sag = 0.82; } else if (!still) {
         if (state === 'waking') { const k = (clock - t0) / PIP.wake; lean = 0.32 * (1 - smooth(k * 1.4)); sag = 0.82 + 0.18 * smooth(k * 1.4); lift = 0.16 * Math.abs(Math.sin(k * Math.PI * 2)) * (k < 1 ? 1 : 0); } else if (moving) { lean = -0.07; lift = 0.012 * Math.abs(Math.sin(t * 11)); }
         if (sinceBeep < PIP.beep) lift += 0.14 * Math.sin((sinceBeep / PIP.beep) * Math.PI);

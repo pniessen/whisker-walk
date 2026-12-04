@@ -226,7 +226,7 @@ export function createMarketLife(area, ctx = {}) {
   // PLACE JOBS (src/jobs/places/market.js): WHILE a job runs the stallholders' treats and the cheese stall's own keeper sit out (the job's seller stands in for him: area.jobFlags,
   // read by marketlive.js actionFor and below): jobQuiet. The job's ending already lets the keeper back (jobFlags.keeperAway = false). restoreErrand() gives a dealt job's walk its missions.
   const jobFlags = area?.jobFlags ?? null;
-  const makeErrands = () => (scene ? createErrands({ scene, ground: ctx.ground, area, log, progression, reducedMotion }) : null);
+  const makeErrands = () => (scene ? createErrands({ scene, ground: ctx.ground, area, log, progression, reducedMotion, tink: (d) => sound?.voice('tink', d) }) : null);
   let errands = ctx.jobActive && !ctx.jobSet ? null : makeErrands(); // (on a job set walk the missions wait their turn, jobgate.js)
 
   // the bicycle
