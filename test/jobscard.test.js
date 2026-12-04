@@ -5,7 +5,7 @@ import { createWalkJobs } from '../src/game/walkjobs.js';
 import { setJobsForced } from '../src/jobs/jobflag.js';
 import * as mod from '../src/jobs/index.js';
 
-const { offeredJobs } = mod;
+const { offeredJobs } = await import('../src/jobs/card.js');
 
 const progression = { state: { walks: {}, tutorial: { first: 'done' }, petName: 'Pip' } };
 const state = (visits) => ({ walks: { market: visits, moon: visits }, jobs: { last: {} }, moon: { step: 8 } });

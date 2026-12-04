@@ -1,10 +1,11 @@
 // How many jobs a REAL walk offers in each place, with jobs on (job sets: every job is there to be noticed, one at a time). test/jobset.test.js counts the registry's rows; this counts
-// what a walk lays out: the troubles of the place's Big Jobs, the world's own jobs and today's errand (jobs/jobset.js offeredJobs). A world that sits one of them out for the whole
+// what a walk lays out: the troubles of the place's Big Jobs, the world's own jobs and today's errand (jobs/card.js offeredJobs). A world that sits one of them out for the whole
 // walk fails here.
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { JOB_PLACES, STORY_DONE_STEP } from '../src/jobs/jobflag.js';
-import { jobsFor, offeredJobs, errandRows } from '../src/jobs/jobset.js';
+import { jobsFor } from '../src/jobs/jobset.js';
+import { offeredJobs, errandRows } from '../src/jobs/card.js';
 import { errandsFor } from '../src/errands/spots.js';
 
 // PENDING THE OWNER'S DECISION (2026-12-03): these five have one Big Job and one errand of the day on a walk, so two jobs; every other place has at least three. With Race and

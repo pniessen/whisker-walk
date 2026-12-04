@@ -5,7 +5,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import { walkHarness, areas } from './helpers/walkharness.js';
 import { jobPage } from './helpers/jobpage.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
-import { offeredJobs } from '../src/jobs/jobset.js';
+import { offeredJobs } from '../src/jobs/card.js';
 import { troubleAnchor } from '../src/jobs/notice.js';
 import { RECIPES_BY_PLACE } from '../src/jobs/places/registry.js';
 import { FLAG } from '../src/placestory/market/rules.js';

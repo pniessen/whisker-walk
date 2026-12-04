@@ -14,6 +14,7 @@
 import { registerStepFx, registerActor, REPEAT } from './kindslive.js';
 import { buildShaft, buildRings } from './fx.js';
 import { THREE } from './tools.js';
+export { cardFor } from './card.js'; // the welcome card's job line rides in this chunk (card.js)
 
 const gy = (k, x, z) => (k.groundY ? k.groundY(x, z) : 0);
 function flat(geo, color, opacity) {
