@@ -2,7 +2,8 @@
 // through a gate carries them, a walk ended in the middle of a job leaves nothing behind, a walk put down in a job picks it up, the pause card tells it, and a room with an older
 // build has no job. The walk machinery without jobs is test/walkon, walkready, walkfreed and their kind.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
-import { walkHarness, areas, fakeDocument, fakeEl, anything } from './helpers/walkharness.js';
+import { walkHarness, areas, anything } from './helpers/walkharness.js';
+import { jobPage as page } from './helpers/jobpage.js';
 import { jobsOn, setJobsForced } from '../src/jobs/jobflag.js';
 import { snapshotWalk } from '../src/game/walkresume.js';
 import { pauseCardFor } from '../src/game/walk.js';
@@ -10,9 +11,12 @@ import { troubleAnchor } from '../src/jobs/notice.js';
 import { RECIPES_BY_PLACE } from '../src/jobs/places/registry.js';
 import { contactShadowTexture } from '../src/render/contactshadows.js';
 import { diagnostics } from '../src/diagnostics.js';
+import { FLAG } from '../src/placestory/market/rules.js';
 
 const WALK_MS = 90_000;
+// (the Market's story is told in these saves: until it is, the Market has no job set at all. The stories beside the jobs: test/jobsstories.test.js)
 const save = (p) => {
+  p.state.placeStories = { market: { step: 6, done: 1, flags: Object.values(FLAG).reduce((a, b) => a | b, 0), keeps: 1, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] } };
   p.setTutorialFirst('done');
   p.state.unlocked.areas.push('park', 'farm', 'market');
   p.state.walks.park = 2;
@@ -21,14 +25,6 @@ const save = (p) => {
 };
 // the headless thumbnail pass notes one 'gl' failure; anything else is a real failure the walk made
 const failures = () => diagnostics.entries().filter((e) => !(e.kind === 'gl' && /precision/.test(e.message))).map((e) => `${e.kind}: ${e.message} (${e.source})`);
-
-// the headless page, with a HUD the job box and the glimpse can be put in (the plain stand-in has none)
-function page() {
-  const doc = fakeDocument();
-  const el = () => Object.assign(fakeEl(), { ownerDocument: doc, replaceChildren() {}, after() {}, querySelector: () => el() });
-  const hud = el();
-  return Object.assign(doc, { createElement: el, head: el(), getElementById: (id) => (id === 'hud' ? hud : null) });
-}
 
 beforeAll(async () => { globalThis.location = { search: '' }; globalThis.document = page(); await areas.ensureAll(['park', 'farm', 'market', 'crystal', 'greenhouse', 'reef']); }, 120_000);
 beforeEach(() => { globalThis.document = page(); diagnostics.clear(); });
