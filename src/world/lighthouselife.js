@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { withLocalUuids } from './localuuids.js';
 import { hash01 } from './builder.js';
 import { phrase } from '../clanphrases.js';
+import { canOwn } from '../jobgate.js';
 import { bus } from '../events.js';
 import './lighthousewords.js';
 import { TOWER, GALLERY_Y, LAMP_ROOM, LEVER, LEVER_KIND, BELL_KIND, BELL, GULL_ROCK, POOLS } from './lighthouseplan.js';
@@ -9,6 +10,7 @@ import { getSeason, SEASONS } from './lighthouseseason.js';
 import { findAt, noteLighthouseFind } from './lighthousefinds.js';
 import { ST, loadLighthouseStoryStage } from './lighthousestages.js'; // the story stage's slot (filled by its chunk, loaded with this one: areas.js)
 import { LIGHTHOUSE_JOB_PAGES } from '../lighthousepages.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 // Under vitest the story stage loads here (the headland's life side: the sound, the weather, the vistas, the alive creatures, the find looks and the keeper's cats), so every test that imports this file gets it.
 // (The flag is undefined in a build, so this line and its top-level await are dropped; the game's own loader awaits the stage with this chunk.)
@@ -136,7 +138,7 @@ export function createLighthouseLife(ctx = {}) {
   const seed = ctx.roomSeed;
   const lowTier = tier?.name === 'low';
   let disposed = false;
-  let quiet = !!ctx.jobActive; // a place job's walk: the lamp pays nothing and the ship stays out, the pool's crab stays down, the kitten job rests (restoreErrand puts them back)
+  let quiet = !!ctx.jobActive && !ctx.jobSet; // a dealt job's walk (on a job set walk the lamp and the kitten job wait their turn instead, jobgate.js): the lamp pays nothing and the ship stays out, the pool's crab stays down, the kitten job rests (restoreErrand puts them back)
   let t = 0; // walk seconds: the sum of the dt it has been given
   let lit = false;
   let litAt = 0;
@@ -332,7 +334,9 @@ export function createLighthouseLife(ctx = {}) {
       glass ??= scene?.getObjectByName?.('lighthouse:glass') ?? null;
 
       if (!lit) {
-        if (lever?.tipped) light(true, t);
+        const walk = /** @type {import('../jobgate.js').GateSession | null} */ (session), lampGate = !canOwn(walk, 'lighthouse-lamp'); // one job at a time: while another runs, the lever springs back
+        if (lever?.tipped && lampGate) { lever.tipped = false; lever.anim = 0; lever.group.rotation.z = 0; lever.group.position.y = lever.gy; }
+        else if (lever?.tipped) light(true, t);
         else if (lever && log && log.count(JOB_KEY) > 0) { light(false, t - LIGHT_UP - ARM_TIME); }
       }
       if (lit && lever) { // a partner's tip or a Big Swat cascade can also reach the lever's own tilt: keep it level
@@ -359,11 +363,12 @@ export function createLighthouseLife(ctx = {}) {
       if (catPos) {
         if (payDue && Math.hypot(catPos.x - LEVER.x, catPos.z - LEVER.z) < PAY_R && Math.abs(catPos.y - GALLERY_Y) < 1.5) {
           payDue = false;
+          noteFinish(progression, 'lighthouse', 'lighthouse-lamp', 'lighthouse');
           const paid = log?.awardOnce('lighthousejob', JOB_KEY, phrase('lighthouse.lamp.lit')) ?? 0;
           if (paid > 0) progression?.recordSighting?.(LIGHTHOUSE_JOB_PAGES.lamp);
         }
         updateBellAndFinds(dt, catPos, session);
-        cats.update(dt, catPos);
+        cats.update(dt, catPos, session);
       }
       looks.update(dt);
 

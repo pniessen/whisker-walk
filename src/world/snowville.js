@@ -82,8 +82,8 @@ export function build(scene, opts = {}) {
         const light = createSnowvilleLight(ctx); // (ctx.season: a picture page or a test may pin the season; the game reads the date)
         const tilly = createTilly({ scene: ctx.scene, progression: ctx.progression, audio: ctx.audio, reducedMotion: ctx.reducedMotion, send: ctx.sendEvent });
         const wing = ST.b?.wing?.({ scene: ctx.scene, tilly, progression: ctx.progression, log: ctx.log, audio: ctx.audio, tier: ctx.tier, reducedMotion: ctx.reducedMotion, send: ctx.sendEvent }); // the hearth, the strings of lights and Lantern Night (milestone V5)
-        const makeErrand = () => ST.b?.errand?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, progression: ctx.progression, log: ctx.log, audio: ctx.audio, roomSeed: ctx.roomSeed, visits: ctx.visits, tilly, send: ctx.sendEvent }); // Tilly's errand of the day (milestone V7, in stage b)
-        let errand = ctx.jobActive ? null : makeErrand(); // (a job walk has no errand of the day, and none of its words)
+        const makeErrand = () => ST.b?.errand?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, progression: ctx.progression, log: ctx.log, audio: ctx.audio, roomSeed: ctx.roomSeed, visits: ctx.visits, tilly, send: ctx.sendEvent, jobSet: ctx.jobSet }); // Tilly's errand of the day (milestone V7, in stage b)
+        let errand = ctx.jobActive && !ctx.jobSet ? null : makeErrand(); // (a dealt job's walk has no errand of the day; on a job set walk it waits its turn, jobgate.js)
         const sled = ST.b?.sled?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier }); // the sled run down the hill (round two, stage b)
         const skis = ST.b?.skis?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier, audio: ctx.audio, progression: ctx.progression }); // the ski slope on the hill's west flank (round three, stage b)
         const mobile = ST.c?.mobile?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier, audio: ctx.audio, progression: ctx.progression }); // the snowmobile by the garage (round four, stage c)

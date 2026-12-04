@@ -330,6 +330,7 @@ export function createRoofsLife(area) {
           clock.update(dt);
         }
         if (jobFlags.guideAway !== guideHeld) { guideHeld = jobFlags.guideAway; birds?.hold(GUIDE.bird, guideHeld); }
+        birds?.gazeAt(jobFlags.lookUp ?? null); // a job's kite (jobs/notice.js): the pigeons look up at it
         birds?.update(dt, catPos, camera);
         moments?.update(dt, catPos, camera, session);
         sound?.update(dt, catPos);

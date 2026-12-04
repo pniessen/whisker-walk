@@ -281,6 +281,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
   let followI = -1;
   let followT = 0;
   let followFlights = 0;
+  let gaze = /** @type {{ x: number, z: number } | null} */ (null);
   const birds = ROOFS_BIRDS.map((r) => {
     const home = index.get(r.home);
     if (!home) throw new Error(`roofsbirds: ${r.id}'s home ${r.home} is not a perch`);
@@ -604,8 +605,9 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
       s.look = (hash01(i, s.lookK, SALT.look) * 2 - 1) * LOOK.reach;
       s.lookAt += lookTime(i, s.lookK);
     }
-    const pecks = !near && PECK.kinds.includes(b.kind) && index.get(b.at)?.kind === 'roof';
-    const want = near ? Math.atan2(cat.x - p.x, cat.z - p.z) : pecks ? s.rest : s.rest + s.look;
+    const up = !near && b.kind === 'pigeon' ? gaze : null; // a job's cue: a pigeon turns to it, nose up (PLACE JOBS, gazeAt)
+    const pecks = !near && !up && PECK.kinds.includes(b.kind) && index.get(b.at)?.kind === 'roof';
+    const want = near || up ? Math.atan2((near ? cat : up).x - p.x, (near ? cat : up).z - p.z) : pecks ? s.rest : s.rest + s.look;
     const off = wrap(want - s.yaw);
     const step = LOOK.turn * dt;
     s.yaw = wrap(Math.abs(off) <= step ? want : s.yaw + Math.sign(off) * step);
@@ -615,7 +617,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
       s.peckAt = peckTime(i, s.peckK, s.peckAt);
     }
     const u = (walk - s.peckAt) / PECK.time;
-    s.pitch = pecks && u >= 0 && u <= 1 ? PECK.pitch * Math.sin(Math.PI * u) : 0;
+    s.pitch = up ? -PECK.pitch : pecks && u >= 0 && u <= 1 ? PECK.pitch * Math.sin(Math.PI * u) : 0;
     s.lift = 0;
     // the guide waiting on its route: its bob, in place of a peck
     if (b.guideStep >= 0 && !reducedMotion) {
@@ -647,6 +649,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
         else if (held.has(i)) { proxies[i].group.visible = /** @type {boolean} */ (held.get(i)); held.delete(i); }
       }
     },
+    gazeAt(/** @type {{ x: number, z: number } | null} */ at) { gaze = at; }, // sitting pigeons look up at it, until null
     // The follower's id, or null.
     get following() {
       return followI >= 0 ? birds[followI].id : null;

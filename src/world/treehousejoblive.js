@@ -13,9 +13,11 @@
 import * as THREE from 'three';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
+import { jobGate } from '../jobgate.js';
 import * as M from './treehousemission.js';
 import * as E from './treehousejob.js';
 import './treehousejobwords.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
@@ -100,6 +102,7 @@ export function createTreeErrandLive(ctx) {
   const eligible = M.normalize(progression?.state?.treehouse).step >= M.STEP.done; // the story was told before this walk began
   const plan = E.planTreeErrand(ctx.roomSeed, ctx.visits ?? 0);
   const kind = plan.kind;
+  const gate = jobGate(`treehouse-${kind}`); // one job at a time (jobgate.js)
   let done = !!log && log.count(E.ERRAND_KEY) > 0; // a resumed walk that already paid it
   let clock = 0;
   let disposed = false;
@@ -143,8 +146,10 @@ export function createTreeErrandLive(ctx) {
 
   // ---- done ---------------------------------------------------------------------------------------------------------------------------
   function complete(/** @type {{ remote?: boolean }} */ { remote = false } = {}) {
-    if (!active()) return false;
+    if (!active() || (!remote && !gate.take())) return false;
+    gate.drop();
     done = true;
+    noteFinish(progression, 'treehouse', `treehouse-${kind}`, 'errand-of-day');
     const paid = log ? log.awardOnce('treejob', E.ERRAND_KEY, SAY['treehouse.job.pay']()) : 0;
     if (paid > 0 || !log) {
       const bits = progression?.state?.treehouse?.album ?? 0;
@@ -184,13 +189,14 @@ export function createTreeErrandLive(ctx) {
     get state() { return { clock, kind, eligible, done, item, lit, acorns: acornsGone() }; },
     get props() { return props.slice(); },
     promptAt(catPos) {
-      target = decide(catPos);
+      target = gate.free() ? decide(catPos) : null;
       return target ? target.line : null;
     },
     interact() {
-      if (!target || disposed) return null;
+      if (!target || disposed || !gate.free()) return null;
       const t = target;
       target = null;
+      if (t.kind === 'pick') gate.take();
       if (t.kind === 'acorns' || t.kind === 'stamp') complete();
       else if (t.kind === 'pick') {
         item = 'carried';
@@ -209,12 +215,15 @@ export function createTreeErrandLive(ctx) {
       const step = dt > 0 ? dt : 0;
       clock += step;
       session0 = session ?? session0;
+      gate.see(session);
       if (!active()) return;
-      if (!told && clock > 2.5) { told = true; say('treehouse-job-today', lineOf()); }
+      if (item === 'carried' && !gate.free()) item = 'home'; // given up, and another job began: it is back at its place
+      if (!told && !ctx.jobSet && clock > 2.5) { told = true; say('treehouse-job-today', lineOf()); }
       const near = (p) => !catPos || dist(catPos, p) <= PROP_NEAR;
       if (kind === 'lanterns') {
         const was = lit;
-        if (catPos) lit = E.lanternStep(lit, catPos);
+        if (catPos && gate.free()) lit = E.lanternStep(lit, catPos);
+        if (lit > was) gate.take();
         if (lit > was) { audio?.chime?.(); if (lit < E.LANTERNS.length) say('treehouse-job-lantern', SAY['treehouse.job.lantern']()); }
         paintLanterns();
         lanternMeshes.forEach((m, i) => { m.visible = near(E.LANTERNS[i]); });

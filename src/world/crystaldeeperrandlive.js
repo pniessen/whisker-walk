@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
+import { jobGate } from '../jobgate.js';
 import { bus } from '../events.js';
 import { crystalY } from './crystalplan.js';
 import * as D from './crystaldeepplan.js';
@@ -18,6 +19,7 @@ import * as M from './crystaldeepmission.js';
 import * as E from './crystaldeeperrand.js';
 import { tone } from './crystaldeepwalllive.js';
 import './crystaldeeperrandwords.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -89,6 +91,7 @@ export function createDeepErrand(ctx) {
   const eligible = M.told(rec()); // Tink was already home when this walk began
   const plan = E.planDeepErrand(ctx.roomSeed, ctx.visits ?? 0);
   const kind = plan.kind;
+  const gate = jobGate(`crystal-${kind}`); // one job at a time (jobgate.js)
   let done = !!log?.count && log.count(E.ERRAND_KEY) > 0; // a resumed walk that already paid it
   let clock = 0;
   let disposed = false;
@@ -123,8 +126,10 @@ export function createDeepErrand(ctx) {
   const sight = (id) => { try { progression?.recordSighting?.(id); } catch { /* a stand-in save */ } };
   // done: the paws once a walk, the lowest unset chime bit, the page
   function complete(remote = false) {
-    if (!active()) return false;
+    if (!active() || (!remote && !gate.take())) return false;
+    gate.drop();
     done = true;
+    noteFinish(progression, 'crystal', `crystal-${kind}`, 'errand-of-day');
     const paid = log ? log.awardOnce('deepjob', E.ERRAND_KEY, phrase('crystal.deep.errand.pay')) : 0;
     if (paid > 0 || !log) {
       const bits = progression?.state?.crystal?.chimes ?? 0;
@@ -165,11 +170,12 @@ export function createDeepErrand(ctx) {
   return {
     plan, kind,
     get state() { return { kind, eligible, done, item }; },
-    promptAt(p) { if (p) cat = p; target = decide(p); return target ? target.line : null; },
+    promptAt(p) { if (p) cat = p; target = gate.free() ? decide(p) : null; return target ? target.line : null; },
     interact() {
-      if (!target || disposed) return null;
+      if (!target || disposed || !gate.free()) return null;
       const t = target;
       target = null;
+      if (t.kind !== 'give' && t.kind !== 'peek') gate.take();
       if (t.kind === 'tune') startTune();
       else if (t.kind === 'turn') { if (steps.errand.turn(t.stand)) complete(); }
       else if (t.kind === 'pick') { item = 'carried'; audio?.chime?.(); say('crystal-deep-moss', phrase('crystal.deep.errand.moss.got')); }
@@ -180,17 +186,19 @@ export function createDeepErrand(ctx) {
     // a partner finished the errand of the day (wd-errand): this cat is paid too, once
     credit(ev) { return E.isJobEvent(ev) && complete(true) ? 'errand' : null; },
     goalFor(prev, errand = /** @type {{ eligible?: boolean, done?: boolean } | null} */ (null)) {
-      if (!active() || (prev?.g && prev.g.kind !== 'rest') || (errand?.eligible && !errand.done)) return prev;
+      if (!active() || !gate.free() || (prev?.g && prev.g.kind !== 'rest') || (errand?.eligible && !errand.done)) return prev;
       const p = goalPoint();
       return { g: { kind: 'forge', icon: 'spark', line: phrase('crystal.deep.errand.guide'), chip: phrase('crystal.deep.errand.guide.chip') }, x: p.x, z: p.z, y: crystalY(p.x, p.z) + 0.5 };
     },
-    update(dt, _t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null)) {
+    update(dt, _t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), session = /** @type {unknown} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? Math.min(dt, 0.5) : 0;
       clock += step;
       if (catPos) cat = catPos;
+      gate.see(session);
       if (!active()) return;
-      if (!told && clock > 2.5) { told = true; say('crystal-deep-errand-today', lineOf()); }
+      if (!gate.free()) { if (item === 'carried') item = 'home'; tune.phase = 'idle'; } // given up, and another job began
+      if (!told && !ctx.jobSet && clock > 2.5) { told = true; say('crystal-deep-errand-today', lineOf()); }
       const anchor = goalPoint();
       if (mesh) mesh.visible = !cat || dist(cat, kind === 'moss' ? spot : anchor) <= PROP_NEAR || item === 'carried';
       if (kind === 'moss' && mesh) {
@@ -212,13 +220,14 @@ export function createDeepErrand(ctx) {
               tune.last = b;
               if (b >= 0) {
                 playNote(b);
+                gate.take();
                 const r = E.tuneStep(plan.tune, tune.got, b);
                 tune.got = r.got;
                 if (r.event === 'done') { tune.phase = 'idle'; complete(); }
                 else if (r.event === 'restart') tune.again = 0;
               }
             }
-            if (dist(cat, BAR_AT[2]) > LEAVE_R) tune.phase = 'idle'; // walked away: let it go, nothing saved
+            if (tune.phase !== 'idle' && dist(cat, BAR_AT[2]) > LEAVE_R) { tune.phase = 'idle'; gate.drop(); } // walked away: let it go, nothing saved
           }
         }
         for (let i = 0; i < E.BARS; i++) if (flash[i] > 0) flash[i] = Math.max(0, flash[i] - step);

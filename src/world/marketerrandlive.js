@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { painted } from './marketparts.js';
 import { bus } from '../events.js';
+import { jobGate } from '../jobgate.js';
 import { withLocalUuids } from './localuuids.js';
 import { buildCat, catStyle } from '../cat/model.js';
 import { animateCat } from '../cat/animator.js';
@@ -9,6 +10,7 @@ import { leanOnGround } from '../ground.js';
 import { keepOutPoint } from '../keepout.js';
 import { ERRAND, ERRAND_IDS, errandKey, errandPageId, initial, apply, isDone, awningAt, musicianSpot } from './marketerrands.js';
 import { ERRAND_WORDS } from './marketerrandwords.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 // =============================================================================
 // THE MARKET'S SIX MISSIONS ON A WALK (docs/superpowers/specs/2026-11-27-market-missions.md). Made once a walk by
@@ -75,6 +77,7 @@ export function createErrands(ctx = {}) {
   const say = (key, text) => { if (said.has(key)) return; said.add(key); SAY(`market-errand-say-${key}`, text); };
   let disposed = false;
   let clock = 0;
+  const gates = Object.fromEntries(ERRAND_IDS.map((id) => [id, jobGate(`market-${id}`)])); // one job at a time (jobgate.js)
 
   // a walk picked up again: what it already paid is finished
   const doneAtStart = (id) => !!log && log.count(errandKey(id)) > 0;
@@ -93,6 +96,7 @@ export function createErrands(ctx = {}) {
   function pay(id) {
     if (finished.has(id)) return;
     finished.add(id);
+    noteFinish(progression, 'market', `market-${id}`, 'market');
     const line = ERRAND_WORDS[id].done();
     const paid = log ? log.awardOnce('marketjob', errandKey(id), line) : 0;
     if (!log) SAY(`market-errand-${id}`, line);
@@ -161,7 +165,7 @@ export function createErrands(ctx = {}) {
         strayPos.x = q.x; strayPos.z = q.z;
         stray.rotation.y = YAW(catPos.x - strayPos.x, catPos.z - strayPos.z);
         moving = true;
-        say('stray-follows', ERRAND_WORDS.stray.follows());
+        if (gates.stray.free()) say('stray-follows', ERRAND_WORDS.stray.follows());
       }
       animateCat(stray, moving ? 'follow' : 'requestPet', t, moving ? speed : 0, reducedMotion);
     } else {
@@ -195,9 +199,14 @@ export function createErrands(ctx = {}) {
   const twoHere = () => (two && twoAge <= TWO_FRESH_S ? two : null);
 
   function step(id, ev, session) {
-    const r = apply(id, state[id], ev);
+    if (!gates[id].free()) return null;
+    const was = state[id];
+    const r = apply(id, was, ev);
     state[id] = r.st;
     if (r.effect) react(id, r.effect, session);
+    // over, or back where it began: the gate is free; any other step of it holds the gate (only catching sight of the stray does not)
+    if (isDone(id, r.st) || JSON.stringify(r.st) === JSON.stringify(initial(id))) gates[id].drop();
+    else if (r.st !== was && r.effect !== 'met') gates[id].take();
     return r.effect;
   }
 
@@ -252,6 +261,7 @@ export function createErrands(ctx = {}) {
   function update(dt, t, catPos, session = /** @type {{ carry?: { mouth?: { held?: { id?: string } } } } | null} */ (null)) {
     if (disposed || !catPos) return;
     const step_ = dt > 0 ? dt : 0;
+    for (const id of ERRAND_IDS) gates[id].see(session);
     twoAge += step_;
     later(step_, t, catPos, session);
     clock += step_;
@@ -259,7 +269,7 @@ export function createErrands(ctx = {}) {
     if (state.mouse.n < 4) {
       const here = mouse ? mouse.position : mouseTo;
       const d = dist(catPos, here);
-      if (state.mouse.n === 0 && d <= MOUSE_SEE) say('mouse-sight', ERRAND_WORDS.mouse.sight());
+      if (state.mouse.n === 0 && d <= MOUSE_SEE && gates.mouse.free()) say('mouse-sight', ERRAND_WORDS.mouse.sight());
       if (mouseT >= DART_S && d <= ERRAND.MOUSE_FLEE) step('mouse', { kind: 'near', d }, session);
     }
     if (mouse && mouse.visible) {
@@ -286,7 +296,7 @@ export function createErrands(ctx = {}) {
       for (let i = 0; i < ERRAND.TABLES.length; i++) {
         const f = flights[i];
         const tb = ERRAND.TABLES[i];
-        if (f.t < 0 && !(state.pigeons.bits & (1 << i)) && dist(catPos, tb) <= ERRAND.PIGEON_R) {
+        if (f.t < 0 && !(state.pigeons.bits & (1 << i)) && dist(catPos, tb) <= ERRAND.PIGEON_R && gates.pigeons.free()) {
           const dx = tb.x - catPos.x, dz = tb.z - catPos.z, l = Math.hypot(dx, dz) || 1;
           f.t = 0; f.dx = dx / l; f.dz = dz / l;
           step('pigeons', { kind: 'flush', table: i }, session);
@@ -351,7 +361,7 @@ export function createErrands(ctx = {}) {
     if (state.mouse.n < 4) {
       const here = mouse ? mouse.position : mouseTo;
       const d = dist(pos, here);
-      if (state.mouse.n === 0 && d <= MOUSE_SEE) say('mouse-sight', ERRAND_WORDS.mouse.sight());
+      if (state.mouse.n === 0 && d <= MOUSE_SEE && gates.mouse.free()) say('mouse-sight', ERRAND_WORDS.mouse.sight());
       if (mouseT >= DART_S && d <= ERRAND.MOUSE_FLEE) step('mouse', { kind: 'near', d }, session);
     }
     if (!isDone('glove', state.glove) && p.heldId === ERRAND.GLOVE_ID) {
@@ -362,7 +372,7 @@ export function createErrands(ctx = {}) {
       for (let i = 0; i < ERRAND.TABLES.length; i++) {
         const f = flights[i];
         const tb = ERRAND.TABLES[i];
-        if (f.t < 0 && !(state.pigeons.bits & (1 << i)) && dist(pos, tb) <= ERRAND.PIGEON_R) {
+        if (f.t < 0 && !(state.pigeons.bits & (1 << i)) && dist(pos, tb) <= ERRAND.PIGEON_R && gates.pigeons.free()) {
           const dx = tb.x - pos.x, dz = tb.z - pos.z, l = Math.hypot(dx, dz) || 1;
           f.t = 0; f.dx = dx / l; f.dz = dz / l;
           step('pigeons', { kind: 'flush', table: i }, session);

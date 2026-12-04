@@ -13,10 +13,12 @@
 import * as THREE from 'three';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
+import { jobGate } from '../jobgate.js';
 import * as M from './snowvillemission.js';
 import * as E from './snowvillejob.js';
 import { snowY } from './snowvilleplan.js';
 import './snowvillejobwords.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
 export const PICK_REACH = E.CUP.reach; // m: pick the button, the cup or the string up
@@ -122,6 +124,7 @@ export function createSnowErrandLive(ctx) {
   const eligible = M.normalize(progression?.state?.snowville).step >= M.STEP.done; // the story was told before this walk began
   const plan = E.planSnowErrand(ctx.roomSeed, ctx.visits ?? 0);
   const kind = plan.kind;
+  const gate = jobGate(`snowville-${kind}`); // one job at a time (jobgate.js)
   let done = !!log && log.count(E.ERRAND_KEY) > 0; // a resumed walk that already paid it
   let clock = 0;
   let disposed = false;
@@ -161,8 +164,10 @@ export function createSnowErrandLive(ctx) {
 
   // ---- done ---------------------------------------------------------------------------------------------------------------------------
   function complete(/** @type {{ remote?: boolean }} */ { remote = false } = {}) {
-    if (!active()) return false;
+    if (!active() || (!remote && !gate.take())) return false;
+    gate.drop();
     done = true;
+    noteFinish(progression, 'snowville', `snowville-${kind}`, 'errand-of-day');
     const paid = log ? log.awardOnce('snowjob', E.ERRAND_KEY, SAY['snowville.job.pay']()) : 0;
     if (paid > 0 || !log) {
       const bits = progression?.state?.snowville?.album ?? 0;
@@ -201,13 +206,14 @@ export function createSnowErrandLive(ctx) {
     get state() { return { clock, kind, eligible, done, item, glintP, cones: conesGone() }; },
     get props() { return props.slice(); },
     promptAt(catPos) {
-      target = decide(catPos);
+      target = gate.free() ? decide(catPos) : null;
       return target ? target.line : null;
     },
     interact() {
-      if (!target || disposed) return null;
+      if (!target || disposed || !gate.free()) return null;
       const t = target;
       target = null;
+      if (t.kind === 'pick') gate.take();
       if (t.kind === 'cones') complete();
       else if (t.kind === 'pick') {
         item = 'carried';
@@ -226,12 +232,16 @@ export function createSnowErrandLive(ctx) {
       const step = dt > 0 ? dt : 0;
       clock += step;
       session0 = session ?? session0;
+      gate.see(session);
       if (!active()) return;
-      if (!told && clock > 2.5) { told = true; say('snowville-job-today', lineOf()); }
+      if (item === 'carried' && !gate.free()) item = 'home'; // given up, and another job began: it is back at its place
+      if (!told && !ctx.jobSet && clock > 2.5) { told = true; say('snowville-job-today', lineOf()); }
       const near = (p) => !catPos || dist(catPos, p) <= PROP_NEAR;
       const bob = reducedMotion ? 0 : 0.05 * Math.sin(clock * 1.6);
       if (kind === 'otter' && glintMesh) {
-        glintP = E.glintStep(glintP, catPos ? dist(catPos, E.glintAt(glintP)) : 99, step);
+        const was = glintP;
+        glintP = E.glintStep(glintP, catPos && gate.free() ? dist(catPos, E.glintAt(glintP)) : 99, step);
+        if (glintP > was) gate.take();
         const at = E.glintAt(glintP);
         glintMesh.position.set(at.x, snowY(at.x, at.z) + 0.8 + bob * 2, at.z);
         glintMesh.rotation.y = reducedMotion ? 0 : clock * 1.5;

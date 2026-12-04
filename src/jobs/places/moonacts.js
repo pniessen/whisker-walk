@@ -94,7 +94,7 @@ export function makeQuiet(actorCtx, opts, k) {
   const jf = k?.session?.areaData?.jobFlags ?? null;
   const was = base ? { goal: base.goal, goalNow: base.goalNow, update: base.update } : null;
   let every = 0, done = false;
-  const postcard = () => { try { life?.job?.dispose?.(); } catch (err) { k?.note?.('job', err); } };
+  const postcard = () => { if (k?.session?.job?.canClaim) return; try { life?.job?.dispose?.(); } catch (err) { k?.note?.('job', err); } };
   if (jf) jf.quiet = true; // the base's cave hint and its meow ring toward the cave stay off (world/moonbaselive.js reads it)
   if (base) {
     postcard();

@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
+import { jobGate } from '../jobgate.js';
 import { bus } from '../events.js';
 import * as M from '../crystalmission.js';
 import * as E from './crystalerrand.js';
@@ -20,6 +21,7 @@ import * as K from './crystalparts.js';
 import { crystalY } from './crystalplan.js';
 import { CRYSTAL_COLLECTIBLES } from './crystalfindsplan.js';
 import './crystalerrandwords.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
 export const PICK_REACH = 1.8; // m: pick the glove or the stone up
@@ -127,6 +129,7 @@ export function createCaveErrandLive(ctx) {
   const eligible = M.normalize(progression?.state?.crystal).step >= M.STEP.done; // the story was told before this walk began
   const plan = E.planCaveErrand(ctx.roomSeed, ctx.visits ?? 0);
   const kind = plan.kind;
+  const gate = jobGate(`crystal-${kind}`); // one job at a time (jobgate.js)
   let done = !!log && log.count(E.ERRAND_KEY) > 0; // a resumed walk that already paid it
   let clock = 0;
   let disposed = false;
@@ -155,8 +158,10 @@ export function createCaveErrandLive(ctx) {
 
   // ---- done ---------------------------------------------------------------------------------------------------------------------------
   function complete() {
-    if (!active()) return false;
+    if (!active() || !gate.take()) return false;
+    gate.drop();
     done = true;
+    noteFinish(progression, 'crystal', `crystal-${kind}`, 'errand-of-day');
     const paid = log ? log.awardOnce('cavejob', E.ERRAND_KEY, SAY['crystal.errand.pay']()) : 0;
     if (paid > 0 || !log) {
       const bits = progression?.state?.crystal?.album ?? 0;
@@ -200,13 +205,14 @@ export function createCaveErrandLive(ctx) {
     get state() { return { clock, kind, eligible, done, item, sparkP, glints: glintsTaken() }; },
     get props() { return props.slice(); },
     promptAt(catPos) {
-      target = decide(catPos);
+      target = gate.free() ? decide(catPos) : null;
       return target ? target.line : null;
     },
     interact() {
-      if (!target || disposed) return null;
+      if (!target || disposed || !gate.free()) return null;
       const t = target;
       target = null;
+      if (t.kind === 'pick') gate.take();
       if (t.kind === 'glints') {
         if (glintsTaken() >= E.GLINT_IDS.length) complete();
         else say('crystal-errand-need', SAY['crystal.errand.glints.need']());
@@ -227,8 +233,10 @@ export function createCaveErrandLive(ctx) {
       const step = dt > 0 ? dt : 0;
       clock += step;
       session0 = session ?? session0;
+      gate.see(session);
       if (!active()) return;
-      if (!told && clock > 2.5) { told = true; say('crystal-errand-today', lineOf()); }
+      if (item === 'carried' && !gate.free()) item = 'home'; // given up, and another job began: it is back at its place
+      if (!told && !ctx.jobSet && clock > 2.5) { told = true; say('crystal-errand-today', lineOf()); }
       if (!startIds && session0?.collectibleMeshes) startIds = presentNow();
       const near = (p) => !catPos || dist(catPos, p) <= PROP_NEAR;
       const bob = reducedMotion ? 0 : 0.05 * Math.sin(clock * 1.6);
@@ -237,7 +245,9 @@ export function createCaveErrandLive(ctx) {
         glow.position.set(/** @type {NonNullable<typeof changed>} */ (changed).x, crystalY(/** @type {NonNullable<typeof changed>} */ (changed).x, /** @type {NonNullable<typeof changed>} */ (changed).z) + 0.4 + bob, /** @type {NonNullable<typeof changed>} */ (changed).z);
         glow.visible = presentNow().has(/** @type {NonNullable<typeof changed>} */ (changed).id) && near(changed);
       } else if (kind === 'follow' && sparkMesh) {
-        sparkP = E.sparkStep(sparkP, catPos ? dist(catPos, E.sparkAt(sparkP)) : 99, step);
+        const was = sparkP;
+        sparkP = E.sparkStep(sparkP, catPos && gate.free() ? dist(catPos, E.sparkAt(sparkP)) : 99, step);
+        if (sparkP > was) gate.take();
         const at = E.sparkAt(sparkP);
         sparkMesh.position.set(at.x, crystalY(at.x, at.z) + 0.9 + bob * 2, at.z);
         sparkMesh.rotation.y = reducedMotion ? 0 : clock * 1.5;

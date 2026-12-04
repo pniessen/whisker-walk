@@ -7,9 +7,11 @@ import { inWater } from './water.js';
 import { hash01 } from './builder.js';
 import { withLocalUuids } from './localuuids.js';
 import { phrase } from '../clanphrases.js';
+import { jobGate } from '../jobgate.js';
 import { words } from '../wordset.js';
 import { bus } from '../events.js';
 import { KEEPER_DOOR, KEEPER_PACE, KITTEN_SPOTS } from './lighthouseplan.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 // =============================================================================
 // THE KEEPER'S CAT AND HER KITTEN (milestone 3: the kitten job). Made once a walk by world/lighthouselife.js;
@@ -134,6 +136,8 @@ export function createKeeperCats(ctx) {
   const crumbs = [];
   let lastCrumb = /** @type {{ x: number, y: number, z: number } | null} */ (null);
   let disposed = false;
+  const gate = jobGate('lighthouse-kitten'); // one job at a time (jobgate.js)
+  let best = Infinity; // her nearest to the door so far while the kitten follows: getting nearer keeps the claim fresh
   let trail = /** @type {ReturnType<typeof printsMesh> | null} */ (null);
 
   const made = withLocalUuids('lighthouse-cats', () => {
@@ -186,6 +190,8 @@ export function createKeeperCats(ctx) {
   const onTheGround = (p) => Math.abs(p.y - ground.y(p.x, p.z)) < 0.35;
 
   function complete() {
+    gate.drop();
+    noteFinish(progression, 'lighthouse', 'lighthouse-kitten', 'lighthouse');
     state = 'tumbling';
     tumbleLeft = 4;
     crumbs.length = 0;
@@ -202,20 +208,22 @@ export function createKeeperCats(ctx) {
     restore() { if (state === 'quiet') { state = 'hidden'; if (trail) trail.visible = true; } }, // the job did not start: the kitten job is back
     // the line for the action button, or null
     promptAt(catPos) {
-      if (state !== 'hidden' || disposed) return null;
+      if (state !== 'hidden' || disposed || !gate.free()) return null;
       const near = Math.hypot(catPos.x - kitten.position.x, catPos.z - kitten.position.z) < PROMPT_R;
       return near && Math.abs(catPos.y - kitten.position.y) < 1.2 ? phrase('lighthouse.kitten.prompt') : null;
     },
     interact() {
-      if (state !== 'hidden') return null;
+      if (state !== 'hidden' || !gate.take()) return null;
+      best = Infinity;
       state = 'following';
       lastCrumb = null;
       if (trail) trail.visible = false;
       say('lighthouse-kitten-found', phrase('lighthouse.kitten.found'));
       return 'found';
     },
-    update(dt, catPos) {
+    update(dt, catPos, session = /** @type {unknown} */ (null)) {
       if (disposed) return;
+      gate.see(session);
       t += dt > 0 ? dt : 0;
       const far = (o) => Math.hypot(catPos.x - o.position.x, catPos.z - o.position.z) > SHOW_R;
 
@@ -230,7 +238,7 @@ export function createKeeperCats(ctx) {
         mother.visible = !far(mother);
         if (mother.visible) animateCat(mother, m.walking ? 'follow' : 'requestPet', t, m.walking ? PACE.speed : 0, reducedMotion);
       }
-      if (!offered && state === 'hidden' && Math.hypot(catPos.x - mother.position.x, catPos.z - mother.position.z) < OFFER_R) {
+      if (!offered && state === 'hidden' && gate.free() && Math.hypot(catPos.x - mother.position.x, catPos.z - mother.position.z) < OFFER_R) {
         offered = true;
         say('lighthouse-kitten-offer', phrase('lighthouse.kitten.offer', words().OUTSIDE_WORDS.house));
       }
@@ -238,7 +246,7 @@ export function createKeeperCats(ctx) {
       if (state === 'hidden') {
         const d = Math.hypot(catPos.x - kitten.position.x, catPos.z - kitten.position.z);
         kitten.visible = d < SHOW_R;
-        if (d < HEAR_R && t >= mewAt) {
+        if (d < HEAR_R && t >= mewAt && gate.free()) {
           mewAt = t + MEW_EVERY;
           sound?.mew();
           if (!heard) { heard = true; say('lighthouse-kitten-hear', phrase('lighthouse.kitten.hear')); }
@@ -276,7 +284,9 @@ export function createKeeperCats(ctx) {
         // home: she is at the porch's door and the kitten is nearly there
         const catHome = Math.hypot(catPos.x - KEEPER_DOOR.x, catPos.z - KEEPER_DOOR.z) < HOME_R;
         const kitHome = Math.hypot(kitten.position.x - KEEPER_DOOR.x, kitten.position.z - KEEPER_DOOR.z) < HOME_R;
-        if (catHome && kitHome) complete();
+        const toDoor = Math.hypot(catPos.x - KEEPER_DOOR.x, catPos.z - KEEPER_DOOR.z);
+        if (toDoor < best - 3 && gate.take()) best = toDoor;
+        if (catHome && kitHome && gate.take()) complete();
       } else if (state === 'tumbling') {
         tumbleLeft -= dt;
         const moving = stepKitten(dt, KEEPER_DOOR.x - 0.4, KEEPER_DOOR.z, 3);
