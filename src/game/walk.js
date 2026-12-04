@@ -1958,7 +1958,7 @@ export function createWalkLifecycle({
       sniffTime: 0,
     });
     sessionStore.set(session);
-    session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), cardShowedPremise: !getIsTouch(), split: location.search.includes('split=1'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
+    session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), cardShowedPremise: !getIsTouch(), split: !!globalThis.location?.search?.includes('split=1'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
     // The birthday Gathering, now that the walk's fx and HUD are here. A
     // birthday visit to a Pines she has not opened is not counted as a Pines
     // walk (endWalk), so her progress stays as it was.
@@ -2008,7 +2008,7 @@ export function createWalkLifecycle({
     // The holiday errand's finds (world/holidayfinds.js, only when its chunk came): off the same seed as the outfit find, its own stream.
     session.holidayFinds = null;
     // The story card (ui/storycard.js, a lazy chunk; game/walkcards.js): only in a place with a story; it shows by itself on the every arrival there and from the pause card's Story button.
-    startStoryCard(session, areaId, sessionStore, note, () => ({ place: areaId, progression, visits: state.walks[areaId] ?? 0, lesson: session.lesson, deepOn: crystalDeepOn(), touch: getIsTouch(), jobCard: true, job: jobs.cardJob(areaId, state, roomSeed) }));
+    startStoryCard(session, areaId, sessionStore, note, () => ({ place: areaId, progression, visits: state.walks[areaId] ?? 0, lesson: session.lesson, deepOn: crystalDeepOn(), touch: getIsTouch(), jobCard: true, job: jobs.cardJob(areaId, state, roomSeed, session) }));
     // The skill trial (src/trials/, a lazy chunk; game/trialhook.js): session.trial on a solo walk in a course place once a trial skill's bar is full, or held (replay).
     startTrials(session, { sessionStore, progression, areaId, roomSeed, hud, player, overlay, celebration, note, onPass: (id) => celebrateNewSkills([id]) });
     startPlaceStory(session, { sessionStore, areaId, roomSeed, resumed: !!resume, note, walk: { scene, areaData, ground, player, camera, hud, audio, log, critters, people: createPeopleKit, progression, reducedMotion, seed: roomSeed ?? soloSeed } }); // src/placestory/
@@ -2313,7 +2313,7 @@ export function createWalkLifecycle({
     // every frame, and tells the 'done' transition whether it's safe to
     // clear the objective (only if OUR text is still the one showing).
     session.raceRingShown = null;
-    session.errands = jobs.errands(session, { scene, areaId, ground, seed: roomSeed ?? soloSeed, lesson, log, hud, audio, player, reducedMotion, dusk: !!duskLookNow }); // (?jobs=1: src/errands/)
+    session.errands = jobs.errands(session, { scene, areaId, ground, seed: roomSeed ?? soloSeed, lesson, log, hud, audio, player, reducedMotion, dusk: !!duskLookNow }); // (jobs on: src/errands/)
 
     // co-walks: a room formed on the home base screen (host/join) carries
     // its net/playerId/petName into the session here; solo walks never set

@@ -216,27 +216,21 @@ describe('the Rooftops job: the flock\'s own guide sits out on a job walk, so th
     withProxy.dispose();
     birds.dispose();
   });
-  it('the Rooftops\' life holds the guide back on a job walk (jobFlags.guideAway), lets it back when the job says (or never started), and does nothing on a plain walk', () => {
+  it('the Rooftops\' life holds the guide back only while a job runs (jobFlags.guideAway), lets it back when the job says or is gone, and starts with it in place', () => {
     const scene = new THREE.Scene();
     const sun = new THREE.DirectionalLight(), fill = new THREE.AmbientLight();
-    const wrap = (jobActive) => {
-      const rec = withStubDoc(() => build(new THREE.Scene()));
-      const life = withStubDoc(() => rec.life({ scene, sun, fill, critters: null, visits: 0, reducedMotion: true, jobActive, log: { awardOnce() {} }, progression: { state: {}, addPoints() {} }, audio: null }));
-      return { rec, life };
-    };
-    const plain = wrap(false);
-    expect(plain.rec.jobFlags.guideAway).toBe(false);
-    expect(plain.life.restoreErrand).toBeUndefined();
-    withStubDoc(() => plain.life.dispose());
-    const job = wrap(true);
-    expect(job.rec.jobFlags.guideAway).toBe(true);
-    withStubDoc(() => job.life.update(0.1, 0, null, null, null));
-    job.rec.jobFlags.guideAway = false; // the ending's own act
-    withStubDoc(() => job.life.update(0.1, 0.1, null, null, null));
-    job.rec.jobFlags.guideAway = true;
-    job.life.restoreErrand(); // the job did not start after all
-    expect(job.rec.jobFlags.guideAway).toBe(false);
-    withStubDoc(() => job.life.dispose());
+    const rec = withStubDoc(() => build(new THREE.Scene()));
+    const life = withStubDoc(() => rec.life({ scene, sun, fill, critters: null, visits: 0, reducedMotion: true, log: { awardOnce() {} }, progression: { state: {}, addPoints() {} }, audio: null }));
+    expect(rec.jobFlags.guideAway).toBe(false);
+    life.jobQuiet(true);
+    expect(rec.jobFlags.guideAway).toBe(true);
+    withStubDoc(() => life.update(0.1, 0, null, null, null));
+    rec.jobFlags.guideAway = false; // the ending's own act
+    withStubDoc(() => life.update(0.1, 0.1, null, null, null));
+    rec.jobFlags.guideAway = true;
+    life.jobQuiet(false); // the job is gone
+    expect(rec.jobFlags.guideAway).toBe(false);
+    withStubDoc(() => life.dispose());
   });
 });
 

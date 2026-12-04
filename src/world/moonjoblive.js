@@ -170,6 +170,7 @@ export function createJobLive(ctx) {
     if (!remote && !gate.take()) { owed = true; return false; }
     gate.drop();
     done = true;
+    bus.emit('job:finished', { progression, place: 'moon', id: `moon-${kind}`, source: 'errand-of-day' }); // the place's last job: heard by jobs/jobsave.js (the Moon's chunk imports only its own)
     const count = albumNow();
     const paid = log ? log.awardOnce('moonjob', J.JOB_KEY, SAY['moon.job.pay']()) : 0;
     if (paid > 0 || !log) { try { progression?.recordSighting?.('mnjob'); } catch { /* a stand-in save */ } }

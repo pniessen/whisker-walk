@@ -49,6 +49,7 @@ import { createGrow } from './greenhousegrow.js';
 import { createSeasons } from './greenhouseseasons.js';
 import { festivalOf } from './greenhousefeast.js';
 import { allocate, capGain, lightShare } from './greenhousebudget.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 export const GH_SEED_SALT = 0x6e5d1;
 export const GH_WATER_SALT = 0x6e5d2;
@@ -208,6 +209,7 @@ export function createGreenhouseLife(ctx) {
   // a job done: pays AWARDS.greenhousejob once a walk (the walk's own once-a-walk rule: a resumed walk keeps it), counts its journal page when paid, and its line is the toast
   function jobDone(job, page, key, label) {
     gates[job].drop();
+    noteFinish(progression, 'greenhouse', `greenhouse-${job}`, 'greenhouse');
     const paid = log ? log.awardOnce('greenhousejob', JOB_KEYS[job], label) : 0;
     if (paid > 0) { try { progression?.recordSighting?.(page); } catch { /* a stand-in save */ } } else if (!log) say(key, label);
   }
@@ -249,6 +251,8 @@ export function createGreenhouseLife(ctx) {
       can.visible = true;
       for (const p of pots) { p.cloud.visible = !p.watered; if (p.leaves && !p.watered) { p.leaves.scale.set(1.3, 0.4, 1.3); p.leaves.material.color.set(THIRSTY_LEAF); } }
     } } : {}),
+    // the greenhouse's own jobs still to do (the welcome card, game/walkjobs.js)
+    jobOffers: () => (quiet ? [] : [...(seedState === 'sown' ? [] : ['seeds']), ...(pots.every((p) => p.watered) ? [] : ['water'])]),
     startMoment(kind, at) { return disposed ? false : moments.start(kind, clock, at); }, // (pictures and tests; the walk starts its own)
     get state() { return { seeds, seedState, held, watered: wateredCount(), thirsty: thirsty.slice(), set: set.map((s) => ({ ...s })), allWatered }; },
     get meshes() { return { cues: cues.mesh, packets, sprouts, can, pots: pots.map((p) => p.leaves), clouds: pots.map((p) => p.cloud) }; },

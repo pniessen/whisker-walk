@@ -18,6 +18,7 @@ import * as M from './snowvillemission.js';
 import * as E from './snowvillejob.js';
 import { snowY } from './snowvilleplan.js';
 import './snowvillejobwords.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
 export const PICK_REACH = E.CUP.reach; // m: pick the button, the cup or the string up
@@ -166,6 +167,7 @@ export function createSnowErrandLive(ctx) {
     if (!active() || (!remote && !gate.take())) return false;
     gate.drop();
     done = true;
+    noteFinish(progression, 'snowville', `snowville-${kind}`, 'errand-of-day');
     const paid = log ? log.awardOnce('snowjob', E.ERRAND_KEY, SAY['snowville.job.pay']()) : 0;
     if (paid > 0 || !log) {
       const bits = progression?.state?.snowville?.album ?? 0;

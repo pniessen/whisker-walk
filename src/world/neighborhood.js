@@ -390,13 +390,8 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {{ 
       { type: 'villager', x: -16, z: 12 }, { type: 'villager', x: 14, z: 34 },
     ],
     moments,
-    // PLACE JOBS (src/jobs/places/neighborhood.js): the bird-seed job has a squirrel at the feeder, so the feeder-raid moment sits out on a job walk (restoreErrand() puts it back, as in the park).
-    life: (/** @type {{ jobActive?: boolean }} */ { jobActive } = {}) => {
-      if (!jobActive) return null;
-      const at = moments.indexOf(raid);
-      if (at >= 0) moments.splice(at, 1);
-      return { update() {}, dispose() {}, restoreErrand() { if (!moments.includes(raid)) moments.splice(0, 0, raid); } };
-    },
+    // PLACE JOBS (src/jobs/places/neighborhood.js): the bird-seed job has a squirrel at the feeder, so WHILE a job runs the feeder-raid moment sits out (jobQuiet, as in the park).
+    life: () => ({ update() {}, dispose() {}, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(raid); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.splice(0, 0, raid); } }),
     puddles,
     // The colour the hemisphere fill bounces up off this area's floor
     // (game/walk.js). It is the LAWN's own hex from the b.ground() call at the

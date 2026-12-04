@@ -2,13 +2,23 @@
 // jobs/notice.js) before they start or go on. Driven here: the real job modules against the real set. While a recipe's job runs they do nothing; while one of them is under way noticing a
 // trouble does nothing; finishing frees the gate, and so do the walk's end and a long while with nothing done (so no abandoned job keeps it shut).
 import './helpers/jobtools.js';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
 import { fakePage } from './helpers/moonpage.js';
 
+// what each job's own code reports when it is finished (jobs/jobsave.js noteFinish: the place's `last`), watched here; the real one is kept for its own test
+const finished = vi.hoisted(() => /** @type {string[][]} */ ([]));
+vi.mock('../src/jobs/jobsave.js', async (original) => { const m = await original(); return { ...m, noteFinish: (p, place, id, source) => { finished.push([place, id, source]); m.noteFinish(p, place, id, source); } }; });
+
 stubCanvasDocument();
+const { JOB_SET } = await import('../src/jobs/jobset.js');
+const { bus } = await import('../src/events.js');
+bus.on('job:finished', (e) => finished.push([e.place, e.id, e.source])); // (the Moon says it on the bus)
+const { setJobsForced } = await import('../src/jobs/jobflag.js');
+const { noteFinish, freshJobs } = await import('../src/jobs/jobsave.js');
+const { payFarmJob } = await import('../src/game/farmplay.js');
 const { createJobSet, OWN_IDLE } = await import('../src/jobs/notice.js');
 const { createProgression } = await import('../src/progression.js');
 const { createDiscoveryLog } = await import('../src/discoveries.js');
@@ -234,16 +244,70 @@ describe('one job at a time, whoever runs it', () => {
     r.dispose();
   });
 
-  it('on a job set walk the Farm\'s own jobs are open (they wait their turn), where a dealt job\'s walk lays them down', () => {
-    for (const [jobSet, quiet] of [[true, false], [false, true]]) {
-      const area = buildFarm(new THREE.Scene());
-      area.life({ jobActive: true, jobSet });
-      expect(area.jobFlags.quiet).toBe(quiet);
-    }
+  it('on a job set walk the Farm\'s own jobs are open (they wait their turn), and laid down only while a job runs', () => {
+    const area = buildFarm(new THREE.Scene());
+    const life = area.life({ jobActive: true, jobSet: true });
+    expect(area.jobFlags.quiet).toBe(false);
+    life.jobQuiet(true);
+    expect(area.jobFlags.quiet).toBe(true);
+    life.jobQuiet(false);
+    expect(area.jobFlags.quiet).toBe(false);
   });
 
   it('with no job set (the jobs off) nothing is held back', async () => {
     const { claimOwn, canOwn, releaseOwn } = await import('../src/jobgate.js');
     for (const session of [null, {}, { job: null }, { job: { active: true } }]) { expect(claimOwn(session, 'a')).toBe(true); expect(canOwn(session, 'a')).toBe(true); releaseOwn(session, 'a'); }
+  });
+});
+
+describe('a finished hand-built job or errand is the place\'s last (recordFinish)', () => {
+  const rowFor = ([place, id, source]) => JOB_SET.find((r) => r.id === id && r.place === place && r.source === source);
+  for (const [name, make] of Object.entries(JOBS)) {
+    if (name.startsWith('farm')) continue; // (the farm's pay is farmplay's, below)
+    it(name, () => {
+      const job = make(walkSet());
+      finished.length = 0;
+      job.begin();
+      expect(finished, 'not before it is finished').toEqual([]);
+      job.end();
+      expect(finished).toHaveLength(1);
+      expect(rowFor(finished[0]), finished[0].join(' ')).toBeTruthy();
+    });
+  }
+  it('the four farm jobs, as they are paid', () => {
+    for (const id of ['chicks', 'cow', 'goat', 'mice']) {
+      finished.length = 0;
+      payFarmJob(id, { log: quietLog(), progression: { recordSighting() {} } });
+      expect(rowFor(finished[0]), id).toBeTruthy();
+    }
+  });
+  it('the lighthouse lamp, when it pays', () => {
+    const r = lightRig();
+    finished.length = 0;
+    r.tippables.tip(r.tipOf('lever'));
+    const at = { x: LP.LEVER.x, y: LP.GALLERY_Y, z: LP.LEVER.z };
+    for (let i = 0; i < 300; i++) r.life.update(1 / 30, 0, at, r.camera, { tippables: r.tippables });
+    expect(finished).toEqual([['lighthouse', 'lighthouse-lamp', 'lighthouse']]);
+    r.dispose();
+  });
+  it('what the Moon says on the bus is written too', () => {
+    setJobsForced(true);
+    try {
+      const progression = { state: { jobs: freshJobs() }, addPoints() {} };
+      bus.emit('job:finished', { progression, place: 'moon', id: 'moon-glove', source: 'errand-of-day' });
+      expect(progression.state.jobs.last.moon).toBe('moon-glove');
+    } finally { setJobsForced(null); }
+  });
+  it('with jobs on it is written to the save and persisted; with jobs off nothing is written', () => {
+    for (const on of [true, false]) {
+      setJobsForced(on);
+      try {
+        let saved = 0;
+        const progression = { state: { jobs: freshJobs() }, addPoints: (n) => { expect(n).toBe(0); saved++; } };
+        noteFinish(progression, 'market', 'market-bell', 'market');
+        expect(progression.state.jobs.last.market ?? '').toBe(on ? 'market-bell' : '');
+        expect(saved).toBe(on ? 1 : 0);
+      } finally { setJobsForced(null); }
+    }
   });
 });

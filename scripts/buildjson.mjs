@@ -213,7 +213,7 @@ export const FRESH_GZIP_CEILING_KB = 30;
 export const COOP_ENTRY_MODULES = { coop: ['src/coop/index.js'] };
 export const COOP_GZIP_CEILING_KB = 25;
 
-// Place jobs (src/jobs/index.js): the core is one lazy chunk, fetched beside a place's own chunk when ?jobs=1 and the walk gets a job. Never in start-up.
+// Place jobs (src/jobs/index.js): the core is one lazy chunk, fetched beside a place's own chunk when jobs are on and the walk gets one. Never in start-up.
 // Each place's recipes (src/jobs/places/<place>.js, listed in places/registry.js) are a lazy chunk of their own, fetched after the core for that walk's area.
 export const JOBS_ENTRY_MODULES = { jobs: ['src/jobs/index.js'] };
 export const JOBS_GZIP_CEILING_KB = 40;

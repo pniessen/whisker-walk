@@ -17,6 +17,7 @@ import { jobGate } from '../jobgate.js';
 import * as M from './treehousemission.js';
 import * as E from './treehousejob.js';
 import './treehousejobwords.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
@@ -148,6 +149,7 @@ export function createTreeErrandLive(ctx) {
     if (!active() || (!remote && !gate.take())) return false;
     gate.drop();
     done = true;
+    noteFinish(progression, 'treehouse', `treehouse-${kind}`, 'errand-of-day');
     const paid = log ? log.awardOnce('treejob', E.ERRAND_KEY, SAY['treehouse.job.pay']()) : 0;
     if (paid > 0 || !log) {
       const bits = progression?.state?.treehouse?.album ?? 0;

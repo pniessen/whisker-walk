@@ -1,6 +1,9 @@
-// The errands' words (a lazy file: the errands chunk). The only text an errand shows is its ending: the start, the way and the goal are in the world.
+// The errands' words (a lazy file: the errands chunk). The only text an errand shows in the walk is its ending: the start, the way and the goal are in the world.
+// The job.name.errand.* names are for the welcome card's one line (jobs/jobset.js errandRows).
 // These lines use no borrowed words, so one table serves both word sets. People are unnamed; the story characters keep their names.
 export const ERRAND_LINES = Object.freeze({
+  'job.name.errand.race': 'a zoomies race',
+  'job.name.errand.lend': 'lending a paw',
   'errand.race.paid': 'Zoomies race done! 🏁',
   'errand.race.climb': 'You raced to the clifftop! 🏁',
   'errand.lend.neighbor': 'Your neighbor is so glad! 💗',

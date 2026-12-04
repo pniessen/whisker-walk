@@ -1,5 +1,5 @@
 // Place jobs, walk side (moved out of walk.js, which may only shrink). The jobs chunk (src/jobs/, lazy) is fetched beside the place's own when
-// ?jobs=1 and this walk gets a job (jobsApply). A failed fetch never stops the walk: it goes without a job.
+// jobs are on (jobflag.js jobsOn) and this walk gets one (jobsApply). A failed fetch never stops the walk: it goes without a job.
 import { JOB_PLACES, jobsAgreed, jobsApply, jobsOn, storyDone } from '../jobs/jobflag.js';
 import { growOn } from '../grow.js';
 import { recordJobDone } from '../jobs/jobsave.js';
@@ -58,7 +58,8 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
       // job sets: a list is a set to notice (src/jobs/notice.js: the trouble waits in the world, noticing it plays the glimpse and starts it); one recipe (?jobdev=) starts at once
       const set = Array.isArray(pick);
       const recipe = set ? pick[0] : pick;
-      const run = (/** @type {{ id: string }} */ r, /** @type {{ id?: string } | null | undefined} */ saved) => /** @type {import('../jobs/notice.js').LiveJob | null} */ (/** @type {unknown} */ (/** @type {NonNullable<typeof mod>} */ (mod).startJob({ ...ctx, recipe: r, saved: saved ?? (resume?.job && resume.job.id === r.id ? resume.job : null) })));
+      // run() quiets the world's borrowed props while the job lives (jobs/quiet.js)
+      const run = (/** @type {{ id: string }} */ r, /** @type {{ id?: string } | null | undefined} */ saved) => /** @type {NonNullable<typeof mod>} */ (mod).runQuietly(areaLife, () => /** @type {import('../jobs/notice.js').LiveJob | null} */ (/** @type {unknown} */ (/** @type {NonNullable<typeof mod>} */ (mod).startJob({ ...ctx, recipe: r, saved: saved ?? (resume?.job && resume.job.id === r.id ? resume.job : null) }))), ctx.note);
       const job = set ? /** @type {NonNullable<typeof mod>} */ (mod).createJobSet(ctx, pick, run, resume?.job ?? null) : recipe ? run(recipe, null) : null;
       if (recipe && (!job || (job.done && !job.active))) areaLife.restoreErrand?.(); // no job, or one already finished before the walk was put down (a bare stand-in): the errand is back
       else if (job) {
@@ -69,12 +70,9 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
       }
       return job;
     },
-    // The welcome card's one job line (or null): the job she could try here, by her cat's name, from the set (jobs/jobset.js cardLine). Null while a chapter waits.
-    cardJob(areaId, state, roomSeed) {
-      if (!mod || !jobsOn()) return null;
-      const a = activeCat(state);
-      const line = mod.cardLine(areaId, state, { name: a.name || 'Your cat', seed: roomSeed ?? state.walks[areaId] ?? 0, catStats: null, last: state.jobs?.last?.[areaId] });
-      return line.kind === 'job' ? { stat: line.key, job: line.params.job, name: line.params.name } : null;
+    // The welcome card's one job line (or null): a job THIS walk offers, by her cat's name (jobs/jobset.js cardFor).
+    cardJob(areaId, state, roomSeed, session) {
+      return mod && jobsOn() ? mod.cardFor(areaId, state, roomSeed, session, activeCat(state).name) : null;
     },
     // A room member without the capability (an older build joining mid-walk) ends the job: it never shows for one child only.
     roomCheck(session, areaId, roster) { if (session.job && !jobsAgreed(roster, session.playerId, growOn(), areaId)) { session.job.dispose(); session.job = null; } },

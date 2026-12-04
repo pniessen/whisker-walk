@@ -21,6 +21,7 @@ import * as K from './crystalparts.js';
 import { crystalY } from './crystalplan.js';
 import { CRYSTAL_COLLECTIBLES } from './crystalfindsplan.js';
 import './crystalerrandwords.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
 export const PICK_REACH = 1.8; // m: pick the glove or the stone up
@@ -160,6 +161,7 @@ export function createCaveErrandLive(ctx) {
     if (!active() || !gate.take()) return false;
     gate.drop();
     done = true;
+    noteFinish(progression, 'crystal', `crystal-${kind}`, 'errand-of-day');
     const paid = log ? log.awardOnce('cavejob', E.ERRAND_KEY, SAY['crystal.errand.pay']()) : 0;
     if (paid > 0 || !log) {
       const bits = progression?.state?.crystal?.album ?? 0;

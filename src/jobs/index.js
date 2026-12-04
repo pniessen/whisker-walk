@@ -4,14 +4,16 @@ import { TEST_RECIPE, TEST_RECIPES } from './testrecipes.js';
 import './fx.js'; // the shared sight cues (shaft, callring)
 import { RECIPES_BY_PLACE, registerPlace, loadPlace } from './places/registry.js';
 export { startJob } from './live.js';
+export { runQuietly } from './quiet.js';
 export { useJobTools } from './tools.js';
 export { registerActor, registerStepFx, atGround } from './kindslive.js';
 export { registerEnding } from './live.js';
 export { createJobSet } from './notice.js';
 export { availableJobs, cardLine, promoteJob, jobsFor, JOB_SET } from './jobset.js';
+export { jobCardFor as cardFor } from './places/registry.js';
 export { RECIPES_BY_PLACE, registerPlace, loadPlace }; // each place is its own lazy chunk (places/registry.js); only loaded places deal jobs
 
-// DEV AID: ?jobs=1&jobdev=<recipe-id> deals that recipe in any pilot place, whatever the place's own list says, so a real walk can be played and
+// DEV AID: ?jobs=1&jobdev=<recipe-id> (both spelled out: jobs being on by default is not enough) deals that recipe in any pilot place, whatever the place's own list says, so a real walk can be played and
 // photographed. The id is a TEST recipe (src/jobs/testrecipes.js: test-ball, test-carry, test-search, ...) or a REAL one (docks-sardine, ...).
 // It only works together with ?jobs=1 (jobsApply still decides whether a walk has a job at all), it never changes RECIPES_BY_PLACE and it is not a way to get paid
 // twice: the test recipes pay like any job, INTO THE REAL SAVE (dev use only, and single-device only: a room needs every member to run the same

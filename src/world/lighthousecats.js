@@ -11,6 +11,7 @@ import { jobGate } from '../jobgate.js';
 import { words } from '../wordset.js';
 import { bus } from '../events.js';
 import { KEEPER_DOOR, KEEPER_PACE, KITTEN_SPOTS } from './lighthouseplan.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 // =============================================================================
 // THE KEEPER'S CAT AND HER KITTEN (milestone 3: the kitten job). Made once a walk by world/lighthouselife.js;
@@ -191,6 +192,7 @@ export function createKeeperCats(ctx) {
 
   function complete() {
     gate.drop();
+    noteFinish(progression, 'lighthouse', 'lighthouse-kitten', 'lighthouse');
     state = 'tumbling';
     tumbleLeft = 4;
     crumbs.length = 0;

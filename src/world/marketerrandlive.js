@@ -10,6 +10,7 @@ import { leanOnGround } from '../ground.js';
 import { keepOutPoint } from '../keepout.js';
 import { ERRAND, ERRAND_IDS, errandKey, errandPageId, initial, apply, isDone, awningAt, musicianSpot } from './marketerrands.js';
 import { ERRAND_WORDS } from './marketerrandwords.js';
+import { noteFinish } from '../jobs/jobsave.js';
 import { createMarketCues } from './marketcues.js';
 
 // =============================================================================
@@ -96,6 +97,7 @@ export function createErrands(ctx = {}) {
   function pay(id) {
     if (finished.has(id)) return;
     finished.add(id);
+    noteFinish(progression, 'market', `market-${id}`, 'market');
     const line = ERRAND_WORDS[id].done();
     const paid = log ? log.awardOnce('marketjob', errandKey(id), line) : 0;
     if (!log) SAY(`market-errand-${id}`, line);
@@ -386,6 +388,7 @@ export function createErrands(ctx = {}) {
 
   return {
     get state() { return state; },
+    open: () => ERRAND_IDS.filter((id) => !finished.has(id)), // the missions still to do
     second,
     bellRung() {
       if (disposed || isDone('bell', state.bell)) return;

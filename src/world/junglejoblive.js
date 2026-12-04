@@ -17,6 +17,7 @@ import { jobGate } from '../jobgate.js';
 import * as M from './junglemission.js';
 import * as E from './junglejob.js';
 import './junglejobwords.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
@@ -158,6 +159,7 @@ export function createJungleErrandLive(ctx) {
     if (!active() || (!remote && !gate.take())) return false;
     gate.drop();
     done = true;
+    noteFinish(progression, 'jungle', `jungle-${kind}`, 'errand-of-day');
     const paid = log ? log.awardOnce('junglejob', E.ERRAND_KEY, SAY['jungle.job.pay']()) : 0;
     if (paid > 0 || !log) {
       const bits = progression?.state?.jungle?.album ?? 0;

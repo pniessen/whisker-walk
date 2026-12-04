@@ -497,14 +497,9 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
       { type: 'villager', x: 4, z: 27, standOff: { x: 1.5, z: -1.4 } }, { type: 'villager', x: -8, z: -22 },
     ],
     moments,
-    // PLACE JOBS (src/jobs/places/park.js): the job's own squirrel steals the picnic sandwich, so on a job walk the picnic-thief moment sits out
-    // (the Reef's pattern: the walk says so through restoreErrand() if the job did not start after all, and the moment is back).
-    life: (/** @type {{ jobActive?: boolean }} */ { jobActive } = {}) => {
-      if (!jobActive) return null;
-      const at = moments.indexOf(thief);
-      if (at >= 0) moments.splice(at, 1);
-      return { update() {}, dispose() {}, restoreErrand() { if (!moments.includes(thief)) moments.push(thief); } };
-    },
+    // PLACE JOBS (src/jobs/places/park.js): the job's own squirrel steals the picnic sandwich, so WHILE a job runs the picnic-thief moment sits out
+    // (jobQuiet: the walk says when, and the moment is back after).
+    life: () => ({ update() {}, dispose() {}, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(thief); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.push(thief); } }),
     puddles,
     // The hemisphere fill's ground term (game/walk.js) — the lawn hex from
     // b.ground() above. Marginally deeper than the neighbourhood's, which is

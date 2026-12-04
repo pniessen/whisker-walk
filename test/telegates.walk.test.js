@@ -12,6 +12,11 @@ import { createCrossing } from '../src/game/crossing.js';
 import { snapshotWalk, writeResume, readResume } from '../src/game/walkresume.js';
 import { resumableAreaIds } from '../src/roofsflag.js';
 import { storeOf } from './helpers/sessionstore.js';
+import { setJobsForced } from '../src/jobs/jobflag.js';
+
+// These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
+// download). The same walk machinery with jobs on: test/jobswalklife.test.js.
+setJobsForced(false);
 
 // Teleport gates, milestone 0: the whole walk through the gate and back (src/game/walk.js walkOn), headless, on a fixed
 // day, with the timers faked so the swirl can be run on. The pure parts (the table, the prompt, the words) are

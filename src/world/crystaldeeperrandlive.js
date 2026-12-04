@@ -19,6 +19,7 @@ import * as M from './crystaldeepmission.js';
 import * as E from './crystaldeeperrand.js';
 import { tone } from './crystaldeepwalllive.js';
 import './crystaldeeperrandwords.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -128,6 +129,7 @@ export function createDeepErrand(ctx) {
     if (!active() || (!remote && !gate.take())) return false;
     gate.drop();
     done = true;
+    noteFinish(progression, 'crystal', `crystal-${kind}`, 'errand-of-day');
     const paid = log ? log.awardOnce('deepjob', E.ERRAND_KEY, phrase('crystal.deep.errand.pay')) : 0;
     if (paid > 0 || !log) {
       const bits = progression?.state?.crystal?.chimes ?? 0;

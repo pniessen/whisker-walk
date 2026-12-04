@@ -12,11 +12,12 @@ import { createDrawingCard } from './card.js';
 import { createFade } from './fade.js';
 import { WORDS } from './words.js';
 import {
-  CAT_AT, CAT_YAW, SPOT, SEAT, LOOKS, DOORS, DOOR, CORNERS, NAPS, BIT, TORN, NAP_SLOT, nextCorner, cleanSlot, spotOfSlot, onSpot, facingOf, yawOf, hintFor,
+  CAT_AT, CAT_YAW, SPOT, SEAT, LOOKS, DOORS, DOOR, CORNERS, NAPS, BIT, TORN, NAP_SLOT, nextCorner, cleanSlot, spotOfSlot, onSpot, rightCorner, facingOf, yawOf, hintFor,
 } from './spots.js';
 
 const TURN = 1.4; // rad/s: how fast she turns on her cushion
 const HINT_S = 6;
+const ANSWER_S = 3;
 const PUZZLES = CORNERS.length;
 const wrap = (/** @type {number} */ a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -70,6 +71,7 @@ export const story = {
     let hintT = 0;
     let purrT = 0;
     let mewIn = -1;
+    let upT = 0, chirpIn = -1; // a right meow while a job runs: seconds left of her looking up, and till she chirps
     let belowIn = -1;
     let rattle = 0;
     let t = 0;
@@ -175,7 +177,8 @@ export const story = {
       if (!asleep) {
         const pointAt = n && n !== TORN && (misses[n] ?? 0) >= 2 ? LOOKS[/** @type {keyof typeof LOOKS} */ (/** @type {{ floor: string }} */ (spotOfSlot(n)).floor)] : null;
         if (hintT > 0) hintT -= dt;
-        if (pointAt) look = pointAt;
+        if (upT > 0) { upT -= dt; look = { x: child.x, y: child.y + 1.5, z: child.z }; }
+        else if (pointAt) look = pointAt;
         else if (hintT > 0) look = hintAt;
         else if (close) look = { x: child.x, y: child.y + 0.3, z: child.z };
       }
@@ -237,6 +240,7 @@ export const story = {
         if (card.isOpen && !catNear(SPOT.leave)) card.close();
         hint();
         if (mewIn >= 0 && (mewIn -= dt) < 0) audio()?.meow?.(0.9, 0.78, {}, 'mew'); // from the hall, heard on every floor
+        if (chirpIn >= 0 && (chirpIn -= dt) < 0) audio()?.meow?.(0.9, 1.2, {}, 'chirp'); // her answer to a right meow during a job
         if (belowIn >= 0 && (belowIn -= dt) < 0) { audio()?.meow?.(0.3, 1.1, {}, 'mew'); host.say(WORDS.below); }
         if (purrT > 0) purrT -= dt;
         passage(dt);
@@ -281,7 +285,8 @@ export const story = {
       meow() {
         if (card.isOpen) { card.close(); return; } // (the meow button puts the drawing away: it is no guess)
         if (catNear(SPOT.greet)) { purr(1.2); return; }
-        if (busy()) return;
+        // while a place job runs the story waits (the meow is the job's; the drawing stays in hand), but the right place is answered in the world: she looks up and chirps, no words
+        if (busy()) { if (torn() ? doorNear('attic', DOOR.ask) : rightCorner(slot(), flags(), cat(), facingOf(host.cat.rotation.y), walk.player?.forward?.())) { upT = ANSWER_S; chirpIn = 0.7; } return; }
         if (torn() && doorNear('attic', DOOR.ask)) {
           heard = true;
           belowIn = 0.9;

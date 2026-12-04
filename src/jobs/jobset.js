@@ -8,7 +8,7 @@ import { RANK_KEYS } from '../wordids.js';
 import { JOB_SALT } from './pick.js';
 
 /** @typedef {import('./jobflag.js').Save} Save */
-/** @typedef {'recipe'|'farm'|'market'|'lighthouse'|'greenhouse'|'errand-of-day'} JobSource */
+/** @typedef {'recipe'|'farm'|'market'|'lighthouse'|'greenhouse'|'errand-of-day'|'errand'} JobSource */
 /** @typedef {{ id: string, place: string, source: JobSource, stats: string[], nameKey: string }} JobRow */
 
 export const STATS = Object.freeze(['speed', 'agility', 'stealth', 'senses', 'courage', 'heart']);
@@ -86,10 +86,12 @@ export function promoteJob(/** @type {readonly JobRow[]} */ rows, /** @type {Rec
  * What the welcome card says about this place: the chapter while one waits (never a job beside it), else one promoted job, else nothing.
  * -> { kind, key, params }. For a job: key is the stat it trains (the card line), params { name, job: the row's nameKey, id }.
  */
-export function cardLine(/** @type {string} */ place, /** @type {Save} */ state, /** @type {{ name: string, seed: number, catStats?: Record<string, number> | null, last?: string, ctx?: { storyDone?: boolean, can?: (row: JobRow) => boolean } }} */ { name, seed, catStats = null, last, ctx = {} }) {
+export function cardLine(/** @type {string} */ place, /** @type {Save} */ state, /** @type {{ name: string, seed: number, catStats?: Record<string, number> | null, last?: string, ctx?: { storyDone?: boolean, can?: (row: JobRow) => boolean, more?: readonly JobRow[] } }} */ { name, seed, catStats = null, last, ctx = {} }) {
   if (!JOB_PLACES.includes(place)) return { kind: 'none', key: '', params: {} };
-  const rows = availableJobs(place, state, ctx);
-  if (rows.length === 0) return storyWaiting(place, state) ? { kind: 'chapter', key: place, params: {} } : { kind: 'none', key: '', params: {} };
+  const waiting = typeof ctx.storyDone === 'boolean' ? !ctx.storyDone : storyWaiting(place, state);
+  if (waiting) return { kind: 'chapter', key: place, params: {} }; // one thing, never two: no job and no errand beside a waiting chapter
+  const rows = [...availableJobs(place, state, ctx), ...(ctx.more ?? [])]; // more: the walk's errands, which are not rows of the registry
+  if (rows.length === 0) return { kind: 'none', key: '', params: {} };
   const pick = promoteJob(rows, catStats, last, seed);
   return pick ? { kind: 'job', key: pick.stats[0], params: { name, job: pick.nameKey, id: pick.id } } : { kind: 'none', key: '', params: {} };
 }

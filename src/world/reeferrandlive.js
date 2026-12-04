@@ -21,6 +21,7 @@ import * as K from './reefparts.js';
 import { reefY } from './reefplan.js';
 import { REEF_COLLECTIBLES } from './reeffindsplan.js';
 import './reeferrandwords.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 const _mouth = new THREE.Vector3();
 
@@ -183,6 +184,7 @@ export function createErrandLive(ctx) {
     if (!active() || !gate.take()) return false;
     gate.drop();
     done = true;
+    noteFinish(progression, 'reef', `reef-${kind}`, 'errand-of-day');
     const paid = log ? log.awardOnce('reefjob', E.ERRAND_KEY, SAY['reef.errand.pay']()) : 0;
     if (paid > 0 || !log) {
       const bits = progression?.state?.reef?.album ?? 0;

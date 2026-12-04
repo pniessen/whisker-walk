@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const loaded = new Set();
 const mocks = vi.hoisted(() => ({ loadPlace: vi.fn(), useJobTools: vi.fn(), planJobs: vi.fn() }));
-vi.mock('../src/jobs/index.js', () => ({ loadPlace: mocks.loadPlace, useJobTools: mocks.useJobTools, planJobs: mocks.planJobs }));
+vi.mock('../src/jobs/index.js', async () => ({ loadPlace: mocks.loadPlace, useJobTools: mocks.useJobTools, planJobs: mocks.planJobs, runQuietly: (await import('../src/jobs/quiet.js')).runQuietly }));
 
 const { createWalkJobs } = await import('../src/game/walkjobs.js');
 const { setJobsForced } = await import('../src/jobs/jobflag.js');
@@ -106,5 +106,23 @@ describe('walkjobs.start gives the errand back', () => {
     const wj = await rig({ done: true, active: false, dispose() {} });
     wj.start({ id: 'farm-kitten' }, {}, { job: { id: 'farm-kitten', done: true } }, life);
     expect(life.restoreErrand).toHaveBeenCalledTimes(1);
+  });
+  it('the world is quieted just before a job is built and let go when it is disposed, for every job of the walk', async () => {
+    const calls = [];
+    const life = { jobQuiet: (on) => calls.push(on) };
+    const jobs = [{ done: false, active: true, dispose: () => calls.push('end') }, { done: false, active: true, dispose: () => calls.push('end') }];
+    const wj = await rig(null);
+    let i = 0;
+    wj.mod.startJob = () => { calls.push('start'); return jobs[i++]; };
+    for (let k = 0; k < 2; k++) wj.start({ id: 'farm-kitten' }, {}, null, life).dispose();
+    expect(calls).toEqual([true, 'start', 'end', false, true, 'start', 'end', false]);
+  });
+  it('a job that did not start, or was already finished, leaves nothing quiet', async () => {
+    for (const job of [null, { done: true, active: false, dispose() {} }]) {
+      const calls = [];
+      const wj = await rig(job);
+      wj.start({ id: 'farm-kitten' }, {}, null, { jobQuiet: (on) => calls.push(on) });
+      expect(calls).toEqual([true, false]);
+    }
   });
 });
