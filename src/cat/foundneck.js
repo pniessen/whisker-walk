@@ -630,6 +630,13 @@ const dressDreidel = charm([0x2f5fb0, 0xdfe6ee], (u) => [
   colour(new THREE.CylinderGeometry(0.1 * u, 0.1 * u, 0.5 * u, 4).translate(0, 0.75 * u, 0), 0xc9d3e0),
 ]);
 
+// Blue Ribbon (the Old House story's prize): a blue band, and at the throat a small bow (two loops, a knot and two tails). Faces -z, one mesh.
+const dressBow = charm([0x2f6fd0, 0x9fc6f4], (u) => [
+  ...[-1, 1].map((s) => colour(new THREE.SphereGeometry(0.36 * u, 6, 4).scale(1.5, 0.9, 0.45).translate(s * 0.46 * u, 0.2 * u, 0), () => 0x3f86e0)),
+  colour(new THREE.SphereGeometry(0.2 * u, 6, 4).translate(0, 0.2 * u, -0.1 * u), () => 0x24539c),
+  ...[-1, 1].map((s) => colour(new THREE.BoxGeometry(0.24 * u, 0.8 * u, 0.1 * u).rotateZ(s * 0.35).translate(s * 0.28 * u, -0.4 * u, -0.04 * u), () => 0x2f6fd0)),
+]);
+
 // Brass-button Collar (the Market story's prize): a navy band piped gold, and at the throat one big brass coat button, a raised rim and four dark holes. Faces -z, one mesh.
 const dressBrassButton = charm([0x2f4268, 0xe8c46a], (u) => [
   colour(new THREE.CylinderGeometry(0.62 * u, 0.62 * u, 0.2 * u, 12, 1).rotateX(Math.PI / 2), 0xd9a63a),
@@ -638,6 +645,7 @@ const dressBrassButton = charm([0x2f4268, 0xe8c46a], (u) => [
 ]);
 
 export const FOUND_COLLARS = Object.freeze({
+  blueribbon: Object.freeze({ ring: 0x2f6fd0, charmed: true, dress: dressBow }),
   brassbuttoncollar: Object.freeze({ ring: 0x2f4268, charmed: true, dress: dressBrassButton }),
   dreidelcharm: Object.freeze({ ring: 0x2f5fb0, charmed: true, dress: dressDreidel }),
   lanterncharm: Object.freeze({ ring: 0xd9a441, charmed: true, dress: dressLantern }),

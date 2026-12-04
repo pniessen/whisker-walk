@@ -158,7 +158,7 @@ describe('the rules every built story keeps (src/placestory/list.js)', () => {
         ...Object.values(STORY_CARDS).flatMap((c) => [c.title, c.preview, ...(c.done ?? []), ...(c.soFar?.(rec({ step: 1 })) ?? [])]),
         ...rows.flatMap(([, r]) => [r.journal?.title ?? '', r.journal?.line(full) ?? '', ...(r.wear ?? []).map((w) => w.name)]),
       ].map(say);
-      expect(texts.map((t) => bannedIn(t)).filter(Boolean)).toEqual([]); // (bannedIn answers null for a clean text)
+      expect(texts.map((t) => bannedIn(t)).filter(Boolean)).toEqual([]); // (bannedIn: null for a clean line)
     });
   });
   it('leaves the six older stories’ rule alone: no new place waits for its story', () => {

@@ -5,6 +5,12 @@
 //   market: { title: 'A Button for a Key', preview: 'A toy boat sits still beside the fountain.', soFar: (rec) => [...], done: [...] },
 /** @type {Record<string, import('../types/placestory.js').StoryCardDef>} */
 export const STORY_CARDS = {
+  house: {
+    title: 'The Old House',
+    preview: 'The old house cat has found a drawing of this house. Walk up to her in the hall.',
+    soFar: () => ['Old Thimble is on her cushion in the hall, with a drawing.', 'Find where the artist sat, face the same way and meow.', 'Walk up to her and she gives a hint about what you have not found yet.'],
+    done: ['The little doors in the kitchen and the attic are open now.', 'Old Thimble is in the hall. Walk up to her and she gives a hint about what you have not found yet.', 'Sometimes she dreams of somewhere new.'],
+  },
   // (no `done` lines: when the story is told, the square's own card, with its six errands, is back)
   market: {
     title: 'A Button for a Key',

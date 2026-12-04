@@ -175,7 +175,7 @@ describe('couch play M5(d): the worst spot with two cats', () => {
     const scene = new THREE.Scene();
     const rec = build(scene, { gateEnds: liveEndsFor('house', CATALOG) });
     mergeStaticProps(scene);
-    const dispose = await houseWalkThings(scene, rec, { cats: 0 });
+    const dispose = await houseWalkThings(scene, rec, { cats: 0, couch: true });
     const added = await withCats(scene, 2, { dressed, tag: true });
     const m = measureHouse(scene, rig);
     const life = rec.life({ scene, reducedMotion: true, log: null, audio: null, toy: null, dusk: false });
@@ -200,10 +200,10 @@ describe('couch play M5(d): the worst spot with two cats', () => {
     return { worst, solo };
   }
 
-  it('two plain cats and the partner\'s tag: every pair of floors, either cat on any, is drawn under 70,000 triangles, 450 meshes, 380 casters', async () => {
+  it('two plain cats and the partner\'s tag: every pair of floors, either cat on any, is drawn under 82,000 triangles, 450 meshes, 380 casters', async () => {
     const { worst, solo } = await pairs(false);
     console.info(`house, two plain cats, worst pair ${worst.a}+${worst.b} (${worst.full}): ${worst.triangles} triangles, ${worst.meshes} meshes, ${worst.casters} casters (one cat's worst level: ${solo.triangles})`);
-    expect(worst.triangles).toBeLessThanOrEqual(70000);
+    expect(worst.triangles).toBeLessThanOrEqual(82000);
     expect(worst.meshes).toBeLessThanOrEqual(450);
     expect(worst.casters).toBeLessThanOrEqual(380);
   }, 120_000);

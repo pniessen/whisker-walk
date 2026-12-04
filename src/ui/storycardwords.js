@@ -139,7 +139,6 @@ export const STORY_TEXT = Object.freeze({
     ch: {
       intro: [
         'A big, cozy old house with a hall, a library, a kitchen, a parlour, an attic and a cellar. Nothing here is scary.',
-        'An old house cat lives here. Walk up to her and she gives a hint about what you have not found yet.',
         'Look for golden mice, play a tune on the old piano, and peek out of the round attic window.',
         'The library bookcase has a secret. Can you find it?',
       ],

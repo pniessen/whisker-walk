@@ -57,13 +57,13 @@ describe('the worst spot in the house', () => {
   for (const light of ['day', 'dusk']) for (const secret of ['shut', 'open']) {
     // Mochi comes on every house walk once the save has her (kittenPlan: her home is every
     // place's from stage 2; the house is solo, H7), so the ceiling holds with her in it
-    it(`every level's drawn set, with the walk's own things and Mochi, is under 450 meshes, 380 casters, 70,000 triangles (${light}, bookcase ${secret})`, async () => {
+    it(`every level's drawn set, with the walk's own things and Mochi, is under 450 meshes, 380 casters, 82,000 triangles (${light}, bookcase ${secret})`, async () => {
       const { m } = await measured(light, secret, 1, true);
       for (const id of ids) {
         const s = m.at(id);
         expect(s.meshes, id).toBeLessThanOrEqual(450);
         expect(s.casters, id).toBeLessThanOrEqual(380);
-        expect(s.triangles, id).toBeLessThanOrEqual(70000);
+        expect(s.triangles, id).toBeLessThanOrEqual(82000);
       }
       const worst = houseWorstSpot(m, ids);
       if (process.env.BUDGET_LOG) {
@@ -100,15 +100,15 @@ describe('the worst spot in the house', () => {
 
   // The aims are held with her cat alone; with Mochi too the figures are reported, not held
   // (BUDGET_LOG=1): she adds about 30 meshes and 8,800 triangles, no casters, on every level.
-  it('every level is near the aims with everything in it: 306 meshes, 200 casters, 60,000 triangles', async () => {
+  it('every level is near the aims with everything in it: 354 meshes, 200 casters, 70,600 triangles', async () => {
     for (const light of ['day', 'dusk']) {
       const { m } = await measured(light, 'shut');
       const { m: withMochi } = await measured(light, 'shut', 1, true);
       for (const id of ids) {
         const s = m.at(id);
-        expect(s.meshes, `${light} ${id}`).toBeLessThanOrEqual(319); // beauty pass 8, 318 -> 319: the house voice's one pooled Points (housevoice.js: no triangle, no caster, hidden on the bare rung). Beauty pass 5, 317 -> 318: the creatures' one pooled Points (no triangle, no caster; housealive.js). Milestone 3, 314 -> 317: the cat tree's golden mouse, always drawn. The east wing's re-pin, 300 -> 306: its four stand-ins, a box each (milestone 1); 306 -> 314: its two new mice and the kids' top-bunk golden mouse (milestone 2), always drawn (the ceiling is 450)
+        expect(s.meshes, `${light} ${id}`).toBeLessThanOrEqual(354); // the Old House story, 319 -> 354: Old Thimble (a second full cat, 29 meshes, no casters) and its props (6: cushion with its drawing, two little doors, three crayon-mark meshes); measured 354 upstairs by day, 348 on the ground floor. Before it: beauty pass 8, 318 -> 319: the house voice's one pooled Points (housevoice.js: no triangle, no caster, hidden on the bare rung). Beauty pass 5, 317 -> 318: the creatures' one pooled Points (no triangle, no caster; housealive.js). Milestone 3, 314 -> 317: the cat tree's golden mouse, always drawn. The east wing's re-pin, 300 -> 306: its four stand-ins, a box each (milestone 1); 306 -> 314: its two new mice and the kids' top-bunk golden mouse (milestone 2), always drawn (the ceiling is 450)
         expect(s.casters, `${light} ${id}`).toBeLessThanOrEqual(200);
-        expect(s.triangles, `${light} ${id}`).toBeLessThanOrEqual(60300); // milestone 2, 60,000 -> 60,300: its two new mice, always drawn. The beauty pass's deliberate re-pin: 55,000 -> 59,500 (cornice, wainscot, wall dressing, glow); the wing's far-room fix round, 59,500 -> 60,000 (the four far stand-ins dressed: 52 -> 302 triangles, in view from the hall)
+        expect(s.triangles, `${light} ${id}`).toBeLessThanOrEqual(70600); // the Old House story, 60,300 -> 70,600 (the owner's decision: the old cat is a second full cat): measured 70,151 on the ground floor at dusk, 69,620 by day (the cat 9,528, the props 720). Before it: milestone 2, 60,000 -> 60,300: its two new mice, always drawn. The beauty pass's deliberate re-pin: 55,000 -> 59,500 (cornice, wainscot, wall dressing, glow); the wing's far-room fix round, 59,500 -> 60,000 (the four far stand-ins dressed: 52 -> 302 triangles, in view from the hall)
         expect(withMochi.at(id).triangles, `${light} ${id}`).toBeGreaterThan(s.triangles); // she is drawn
       }
       if (process.env.BUDGET_LOG) console.log(light, 'with Mochi', JSON.stringify(houseWorstSpot(withMochi, ids)));
@@ -142,22 +142,23 @@ describe('the worst spot in the house', () => {
   const twoPlain = (scene) => withCats(scene, 2, { tag: true });
   const cases = [['day', 'shut'], ['day', 'open'], ['dusk', 'shut'], ['dusk', 'open']];
   it.each(cases)(
-    'with two plain cats and her tag, every level is under 450 meshes, 380 casters, 70,000 triangles (%s, bookcase %s)',
+    'with two plain cats and her tag, every level is under 450 meshes, 380 casters, 82,000 triangles (%s, bookcase %s)',
     async (light, secret) => {
       const { m } = await measured(light, secret, 0, false, twoPlain);
       for (const id of ids) {
         const s = m.at(id);
         expect(s.meshes, id).toBeLessThanOrEqual(450);
         expect(s.casters, id).toBeLessThanOrEqual(380);
-        expect(s.triangles, id).toBeLessThanOrEqual(70000);
+        expect(s.triangles, id).toBeLessThanOrEqual(82000);
       }
     }, 60_000);
 
   // The fully dressed pair (the heaviest wearable of every slot on both cats, plus her tag) holds meshes and
   // casters only. Its triangles are reported, not held (controller ruling P-10): the whole shop on both
   // children is a measure no other place meets (the Neighborhood's 44k plus that pair is 77k), and the spec's
-  // 70,000 follows growbudget, which measures the world. Measured: 77,702 triangles by day, 78,139 at dusk (ground),
-  // about 8k over 70,000; the owner can decide whether to trim the house by that much.
+  // 70,000 follows growbudget, which measures the world. The house's own ceiling is 82,000 since the Old House story (the
+  // owner's decision: Old Thimble is a second full cat). Measured with her and the story's props: 92,796 triangles by day,
+  // 93,327 at dusk (ground), about 11k over 82,000.
   it.each(cases)(
     'with two fully dressed cats and her tag, every level is under 450 meshes and 380 casters (%s, bookcase %s)',
     async (light, secret) => {
@@ -250,8 +251,8 @@ describe('the east wing\'s zones', () => {
       const { m } = await measured(light, 'shut', 1, true);
       const worst = houseWorstSpot(m, ids);
       // four dressed stand-ins (302 triangles), the parlour's east wall dressed on its new face, the wing's four knock-overs and (milestone 2) its two new mice: 1,200 to 1,300 triangles
-      expect(worst.triangles).toBeLessThanOrEqual(OLD_WORST[light] + 1400); // milestone 3: 1,350 -> 1,400, the cat tree's golden mouse, always drawn
-      expect(worst.triangles).toBeLessThanOrEqual(70000);
+      expect(worst.triangles).toBeLessThanOrEqual(OLD_WORST[light] + 12000); // the Old House story, 1,400 -> 12,000 (the 1,400, Old Thimble's 9,528 and up to 1,000 of story props): measured 78,386 by day, 78,917 at dusk. Before it, milestone 3: 1,350 -> 1,400, the cat tree's golden mouse, always drawn
+      expect(worst.triangles).toBeLessThanOrEqual(82000);
       // at the parlour's east door, the living room drawn beside her; her level alone (the stairs' levels step back)
       const door = m.atZone('ground', ['living']);
       if (process.env.BUDGET_LOG) console.log(light, 'ground at D1', JSON.stringify(door), 'old worst', JSON.stringify(worst));

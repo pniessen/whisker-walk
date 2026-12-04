@@ -2313,7 +2313,7 @@ export function createWalkLifecycle({
     // every frame, and tells the 'done' transition whether it's safe to
     // clear the objective (only if OUR text is still the one showing).
     session.raceRingShown = null;
-    session.errands = jobs.errands(session, { scene, areaId, ground, seed: roomSeed ?? soloSeed, lesson, log, hud, audio, reducedMotion, dusk: !!duskLookNow }); // (?jobs=1: src/errands/)
+    session.errands = jobs.errands(session, { scene, areaId, ground, seed: roomSeed ?? soloSeed, lesson, log, hud, audio, player, reducedMotion, dusk: !!duskLookNow }); // (?jobs=1: src/errands/)
 
     // co-walks: a room formed on the home base screen (host/join) carries
     // its net/playerId/petName into the session here; solo walks never set
@@ -2495,7 +2495,7 @@ export function createWalkLifecycle({
         camera.position.copy(cat.position).add(cameraOffset(resume.yaw, 0.18, startView.dist, startView.height));
         camera.lookAt(cat.position.x, cat.position.y + CAT_LOOK_Y, cat.position.z);
       }
-      session.areaLife.settle(cat.position, camera);
+      session.areaLife.settle(cat.position, camera); session.story?.settled(); // (a story's own things follow the level drawing)
     }
     session.minimap = isDen ? null : createMinimap(hud.mapHost, {
       areaId,

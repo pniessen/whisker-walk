@@ -204,6 +204,7 @@ export function start(host) {
     },
     prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
     interact() { act(session.cat.position)?.run(); },
+    paused() { view.close(); }, // a second cat has joined on this screen: nothing of the story's stays over it
     dispose() {
       view.close();
       scene.dispose();
