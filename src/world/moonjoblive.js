@@ -14,6 +14,7 @@
 
 import * as THREE from 'three';
 import { phrase } from '../clanphrases.js';
+import { jobGate } from '../jobgate.js';
 import { bus } from '../events.js';
 import * as P from './moonplan.js';
 import * as M from './moonmission.js';
@@ -121,6 +122,8 @@ export function createJobLive(ctx) {
   const eligible = rec().step >= M.STEP.replied; // the story was told before this walk began
   const plan = J.planMoonJob(ctx.roomSeed, ctx.visits ?? 0, ctx.boundOn === undefined ? {} : { bound: !!ctx.boundOn }); // (boundOn: a test's switch; the walk leaves it to world/moonswitch.js)
   const kind = plan.kind;
+  const gate = jobGate(`moon-${kind}`); // one job at a time (jobgate.js)
+  let owed = false; // done by a part of its own (the star, the rocket, the jump board) while another job ran: paid once that one is over
   let done = !!log && log.count(J.JOB_KEY) > 0; // a resumed walk that already paid it
   let clock = 0;
   let disposed = false;
@@ -163,6 +166,8 @@ export function createJobLive(ctx) {
   // ---- done ---------------------------------------------------------------------------------------------------------------------------
   function complete(remote) {
     if (!active()) return false;
+    if (!remote && !gate.take()) { owed = true; return false; }
+    gate.drop();
     done = true;
     const count = albumNow();
     const paid = log ? log.awardOnce('moonjob', J.JOB_KEY, SAY['moon.job.pay']()) : 0;
@@ -178,7 +183,7 @@ export function createJobLive(ctx) {
 
   // ---- where the ring should point -----------------------------------------------------------------------------------------------------
   function goal() {
-    if (!active()) return null;
+    if (!active() || !gate.free()) return null;
     const at = (x, z, line, icon = J.JOB_ICON[kind]) => ({ x, z, y: ground.y(x, z), icon, line });
     if (kind === 'pebbles') {
       if (taken >= J.PEBBLES_NEEDED) return at(J.SAMPLE_TRAY.x, J.SAMPLE_TRAY.z, SAY['moon.job.pebbles']());
@@ -227,13 +232,14 @@ export function createJobLive(ctx) {
     get marker() { return marker; },
     goal,
     promptAt(catPos) {
-      target = decide(catPos);
+      target = gate.free() ? decide(catPos) : null;
       return target ? target.line : null;
     },
     interact() {
-      if (!target || disposed) return null;
+      if (!target || disposed || !gate.free()) return null;
       const t = target;
       target = null;
+      if (t.kind === 'pick') gate.take();
       if (t.kind === 'tray') {
         if (taken >= J.PEBBLES_NEEDED) complete(false);
         else say('moon-job-tray', SAY['moon.job.tray.need']());
@@ -262,8 +268,11 @@ export function createJobLive(ctx) {
       for (let i = later.length - 1; i >= 0; i--) if (clock >= later[i].at) later.splice(i, 1)[0].fn();
       if (catPos) pos = { x: catPos.x, z: catPos.z, y: catPos.y ?? 0 };
       session0 = session ?? session0;
+      gate.see(session);
       if (!active()) return;
-      if (!told && clock > 2.5) { told = true; const g = goal(); if (g?.line) say('moon-job-today', g.line); }
+      if (owed && gate.free() && complete(false)) return;
+      if (glove === 'carried' && !gate.free()) glove = 'home';
+      if (!told && gate.free() && clock > 2.5) { told = true; const g = goal(); if (g?.line) say('moon-job-today', g.line); }
       const near = (p) => !catPos || dist(catPos, p) <= PROP_NEAR;
       if (kind === 'pebbles') {
         const present = presentNow();
@@ -272,9 +281,10 @@ export function createJobLive(ctx) {
         if (tray) tray.visible = near(J.SAMPLE_TRAY);
       } else if (kind === 'rounds') {
         const s = rover?.state;
-        if (s?.riding && next < J.ROUND_POSTS.length) {
+        if (s?.riding && next < J.ROUND_POSTS.length && gate.free()) {
           const n = J.roundsStep(next, s.x, s.z);
           if (n !== next) {
+            gate.take();
             next = n;
             if (next >= J.ROUND_POSTS.length) complete(false);
             else sound.pin(next);

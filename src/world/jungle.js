@@ -79,8 +79,8 @@ export function build(scene) {
         const light = createJungleLight(ctx.roomSeed === undefined ? ctx : { ...ctx, schedule: createRainSchedule((ctx.roomSeed ^ RAIN_SEED) >>> 0) }); // in a room the showers are the room's (the same on every device)
         const mossy = createMossy({ scene: ctx.scene, progression: ctx.progression, audio: ctx.audio, reducedMotion: ctx.reducedMotion, send: ctx.sendEvent });
         const wing = ST.b?.wing?.({ scene: ctx.scene, mossy, light, progression: ctx.progression, log: ctx.log, audio: ctx.audio, tier: ctx.tier, reducedMotion: ctx.reducedMotion, send: ctx.sendEvent }); // the table, the strings of lights and the Rain Supper (milestone J5)
-        const makeErrand = () => ST.story?.errand?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, progression: ctx.progression, log: ctx.log, audio: ctx.audio, roomSeed: ctx.roomSeed, visits: ctx.visits, send: ctx.sendEvent }); // Mossy's errand of the day (milestone J7, in stage b)
-        let errand = ctx.jobActive ? null : makeErrand(); // (a job walk has no errand of the day, and so none of its words)
+        const makeErrand = () => ST.story?.errand?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, progression: ctx.progression, log: ctx.log, audio: ctx.audio, roomSeed: ctx.roomSeed, visits: ctx.visits, send: ctx.sendEvent, jobSet: ctx.jobSet }); // Mossy's errand of the day (milestone J7, in stage b)
+        let errand = ctx.jobActive && !ctx.jobSet ? null : makeErrand(); // (a dealt job's walk has no errand of the day; on a job set walk it waits its turn, jobgate.js)
         const strays = ST.b?.strays?.({ scene: ctx.scene, ground: ctx.ground, tier: ctx.tier, roomSeed: ctx.roomSeed, reducedMotion: ctx.reducedMotion, colliders: area.colliders }); // the four jungle strays (round two, in stage b)
         const prompts = createJunglePrompts(mossy, wing, { promptAt: (p) => errand?.promptAt(p) ?? null, interact: () => errand?.interact() ?? null }, strays); // (the errand by a getter: restoreErrand() builds it after this line)
         const finds = ST.b?.finds?.life(ctx); // the six discoveries (milestone J3)

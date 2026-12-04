@@ -490,9 +490,9 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
       { type: 'squirrel', x: 12.2, z: 33.5, x2: 22, z2: 26.5 },
     ],
     jobFlags,
-    life: (/** @type {{ jobActive?: boolean }} */ { jobActive } = {}) => {
+    life: (/** @type {{ jobActive?: boolean, jobSet?: boolean }} */ { jobActive, jobSet } = {}) => {
       if (!jobActive) return null;
-      jobFlags.quiet = true;
+      jobFlags.quiet = !jobSet; // (on a job set walk the four jobs wait their turn instead, jobgate.js)
       jobFlags.nest = true;
       return { update() {}, dispose() {}, restoreErrand() { jobFlags.quiet = false; jobFlags.nest = false; } };
     },

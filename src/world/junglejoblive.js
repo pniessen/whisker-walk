@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
+import { jobGate } from '../jobgate.js';
 import * as M from './junglemission.js';
 import * as E from './junglejob.js';
 import './junglejobwords.js';
@@ -113,6 +114,7 @@ export function createJungleErrandLive(ctx) {
   const eligible = M.normalize(progression?.state?.jungle).step >= M.STEP.done; // the story was told before this walk began
   const plan = E.planJungleErrand(ctx.roomSeed, ctx.visits ?? 0);
   const kind = plan.kind;
+  const gate = jobGate(`jungle-${kind}`); // one job at a time (jobgate.js)
   const carry = E.CARRIES[kind] ?? null; // umbrella, boat, rain
   let done = !!log && log.count(E.ERRAND_KEY) > 0; // a resumed walk that already paid it
   let clock = 0;
@@ -153,7 +155,8 @@ export function createJungleErrandLive(ctx) {
 
   // ---- done ---------------------------------------------------------------------------------------------------------------------------
   function complete(/** @type {{ remote?: boolean }} */ { remote = false } = {}) {
-    if (!active()) return false;
+    if (!active() || (!remote && !gate.take())) return false;
+    gate.drop();
     done = true;
     const paid = log ? log.awardOnce('junglejob', E.ERRAND_KEY, SAY['jungle.job.pay']()) : 0;
     if (paid > 0 || !log) {
@@ -197,13 +200,14 @@ export function createJungleErrandLive(ctx) {
     get state() { return { clock, kind, eligible, done, item, shaken }; },
     get props() { return props.slice(); },
     promptAt(catPos) {
-      target = decide(catPos);
+      target = gate.free() ? decide(catPos) : null;
       return target ? target.line : null;
     },
     interact() {
-      if (!target || disposed) return null;
+      if (!target || disposed || !gate.free()) return null;
       const t = target;
       target = null;
+      if (t.kind === 'pick' || t.kind === 'vine') gate.take();
       if (t.kind === 'seek' || t.kind === 'give') complete();
       else if (t.kind === 'pick') {
         item = 'carried';
@@ -227,8 +231,10 @@ export function createJungleErrandLive(ctx) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
+      gate.see(session);
       if (!active()) return;
-      if (!told && clock > 2.5) { told = true; say('jungle-job-today', lineOf()); }
+      if (item === 'carried' && !gate.free()) item = 'home'; // given up, and another job began: it is back at its place
+      if (!told && !ctx.jobSet && clock > 2.5) { told = true; say('jungle-job-today', lineOf()); }
       const near = (p) => !catPos || dist(catPos, p) <= PROP_NEAR;
       if (kind === 'vines') {
         paintVines();

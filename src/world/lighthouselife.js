@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { withLocalUuids } from './localuuids.js';
 import { hash01 } from './builder.js';
 import { phrase } from '../clanphrases.js';
+import { canOwn } from '../jobgate.js';
 import { bus } from '../events.js';
 import './lighthousewords.js';
 import { TOWER, GALLERY_Y, LAMP_ROOM, LEVER, LEVER_KIND, BELL_KIND, BELL, GULL_ROCK, POOLS } from './lighthouseplan.js';
@@ -136,7 +137,7 @@ export function createLighthouseLife(ctx = {}) {
   const seed = ctx.roomSeed;
   const lowTier = tier?.name === 'low';
   let disposed = false;
-  let quiet = !!ctx.jobActive; // a place job's walk: the lamp pays nothing and the ship stays out, the pool's crab stays down, the kitten job rests (restoreErrand puts them back)
+  let quiet = !!ctx.jobActive && !ctx.jobSet; // a dealt job's walk (on a job set walk the lamp and the kitten job wait their turn instead, jobgate.js): the lamp pays nothing and the ship stays out, the pool's crab stays down, the kitten job rests (restoreErrand puts them back)
   let t = 0; // walk seconds: the sum of the dt it has been given
   let lit = false;
   let litAt = 0;
@@ -178,7 +179,7 @@ export function createLighthouseLife(ctx = {}) {
   const tide = withLocalUuids('lighthouse-tide', () => createLighthouseTide({ scene, ground, sound, hour: ctx.hour, clock: ctx.hour === undefined || ctx.wx === 'off' ? 'off' : (ctx.clock ?? null), tide: ctx.tide ?? null, wx: wx.state, shoot: ctx.shoot ?? null, whale: ctx.whale ?? null, turtle: ctx.turtle ?? null, balloon: ctx.balloon ?? null, heron: ctx.heron ?? null, otter: ctx.otter ?? null, rabbit: ctx.rabbit ?? null, mend: ctx.mend ?? null, ship: ctx.ship ?? null, kite: ctx.kite ?? null, duel: ctx.duel ?? null, post: ctx.post ?? null, aurora: ctx.aurora ?? null, puffin: ctx.puffin ?? null, pup: ctx.pup ?? null, surf: ctx.surf ?? null, mist: ctx.mist ?? null, sailor: ctx.sailor ?? null, tern: ctx.tern ?? null, buoy: ctx.buoy ?? null, boat: ctx.boat ?? null, plankton: ctx.plankton ?? null, dog: ctx.dog ?? null, geese: ctx.geese ?? null, gullchip: ctx.gullchip ?? null, fish: ctx.fish ?? null, trail: ctx.trail ?? null, drops: ctx.drops ?? null, climber: ctx.climber ?? null, cluster: ctx.cluster ?? null, paper: ctx.paper ?? null, web: ctx.web ?? null, duck: ctx.duck ?? null, hog: ctx.hog ?? null, owl: ctx.owl ?? null, snail: ctx.snail ?? null, dragon: ctx.dragon ?? null, robin: ctx.robin ?? null, frog: ctx.frog ?? null, lady: ctx.lady ?? null, feed: ctx.feed ?? null, shells: ctx.shells ?? null, prints: ctx.prints ?? null, swallows: ctx.swallows ?? null, heat: ctx.heat ?? null, chicks: ctx.chicks ?? null, fledge: ctx.fledge ?? null, bottle: ctx.bottle ?? null, season: getSeason(), seed, reducedMotion: !!ctx.reducedMotion, lite: lowTier }));
   // the date's season, the dolphins and the rainbow (lighthouseseasons.js, beauty pass 12): pooled points, read-only on the weather
   const seasons = withLocalUuids('lighthouse-seasons', () => createLighthouseSeasons({ scene, ground, sound, wx: wx.state, season: getSeason(), flowers: SEASONS.spring.flowers, hour: ctx.hour, clock: ctx.hour === undefined || ctx.wx === 'off' ? 'off' : (ctx.clock ?? null), dolphins: ctx.dolphins ?? null, rainbow: ctx.rainbow ?? null, regatta: ctx.regatta ?? null, fest: ctx.fest, holidayDecor: ctx.holidayDecor, now: ctx.now, seed, reducedMotion: !!ctx.reducedMotion, lite: lowTier }));
-  const alive = withLocalUuids('lighthouse-alive', () => createLighthouseAlive({ scene, reducedMotion: !!ctx.reducedMotion, tier, sound, seed, wonder: ctx.wonder ?? null, tone: ctx.tone ?? null, night: ctx.night ?? 0, wx: wx.state, tideRef: tide.ref, crabsOff: quiet }));
+  const alive = withLocalUuids('lighthouse-alive', () => createLighthouseAlive({ scene, reducedMotion: !!ctx.reducedMotion, tier, sound, seed, wonder: ctx.wonder ?? null, tone: ctx.tone ?? null, night: ctx.night ?? 0, wx: wx.state, tideRef: tide.ref, crabsOff: !!ctx.jobActive }));
   const voice = withLocalUuids('lighthouse-voice', () => createLighthouseVoice({ scene, ground, audio, sound, crit: alive.critters, reducedMotion: !!ctx.reducedMotion, lite: lowTier })); // beauty pass 9: the coast answers her voice and moves
   const looks = createFindLooks({ scene, ground, reducedMotion: !!ctx.reducedMotion });
   const cats = createKeeperCats({ jobActive: quiet, scene, ground, colliders: ctx.colliders, waters: ctx.waters, sound, log, progression, roomSeed: seed, visits: ctx.visits, reducedMotion: !!ctx.reducedMotion });
@@ -294,7 +295,7 @@ export function createLighthouseLife(ctx = {}) {
       armed.pool = false; armPos.pool = { x: catPos.x, z: catPos.z };
       // the crab comes up at the pool's rim a little way round from her
       const pool = nearestPool(catPos);
-      if (quiet) return; // (a job's walk has its own crab)
+      if (ctx.jobActive && (quiet || ctx.jobSet)) return; // (a job's walk has its own crab)
       const a = Math.atan2(catPos.z - pool.z, catPos.x - pool.x) + 0.9; // a little round the rim from her, so it is seen, not trodden on
       const rx = pool.x + Math.cos(a) * (pool.r + 0.15); const rz = pool.z + Math.sin(a) * (pool.r + 0.15);
       looks.crab(rx, ground ? ground.y(rx, rz) : 0, rz, Math.atan2(catPos.x - rx, catPos.z - rz));
@@ -329,7 +330,9 @@ export function createLighthouseLife(ctx = {}) {
       glass ??= scene?.getObjectByName?.('lighthouse:glass') ?? null;
 
       if (!lit) {
-        if (lever?.tipped) light(true, t);
+        const lampGate = !!session?.job?.canClaim && !canOwn(session, 'lighthouse-lamp'); // one job at a time: while another runs, the lever springs back
+        if (lever?.tipped && lampGate) { lever.tipped = false; lever.anim = 0; lever.group.rotation.z = 0; lever.group.position.y = lever.gy; }
+        else if (lever?.tipped) light(true, t);
         else if (lever && log && log.count(JOB_KEY) > 0) { light(false, t - LIGHT_UP - ARM_TIME); }
       }
       if (lit && lever) { // a partner's tip or a Big Swat cascade can also reach the lever's own tilt: keep it level
@@ -360,7 +363,7 @@ export function createLighthouseLife(ctx = {}) {
           if (paid > 0) progression?.recordSighting?.(LIGHTHOUSE_JOB_PAGES.lamp);
         }
         updateBellAndFinds(dt, catPos, session);
-        cats.update(dt, catPos);
+        cats.update(dt, catPos, session);
       }
       looks.update(dt);
 
