@@ -84,6 +84,7 @@ const PICNIC = Object.freeze({
   ],
 });
 
+const RIM_HOP = Object.freeze([Object.freeze({ x: 3.9, y: 0, z: 21 }), Object.freeze({ x: RIM.x, y: RIM.y, z: RIM.z })]); // from the ground beside the basin up onto the rim
 // ---- park-feathers: a girl making a feather crown (listen, search two feathers on the lawn and the pond shore, reach the third on the fountain's rim, reach back to her) ----
 const girl = () => ({ type: 'park-girl', who: 'girl', at: at2(GIRL), yaw: yawFacing(GIRL, { x: GIRL.x, z: GIRL.z + 10 }), filled: 2 }); // she faces the path, the crown held up
 const FEATHERS_JOB = Object.freeze({
@@ -105,19 +106,19 @@ const FEATHERS_JOB = Object.freeze({
     },
     { // 2. two feathers: one on the western lawn, one on the pond shore; each puffs a little down, and glints and twitches when she is near
       kind: 'search', where: { ...SEARCH_WHERE }, items: FEATHERS.map(at2),
-      handoff: { sight: 'A puff of down lifts from the lawn, and a feather twitches in the grass', at: at2(FEATHER_A), sound: 'rattle' },
-      beacon: { sight: 'little puffs of down rising from two spots, one on the lawn and one by the pond, and a glint on a feather when she is close', at: at2(FEATHERS[1]) },
+      handoff: { sight: 'The girl points across the path, a puff of down lifts from the lawn, and a feather twitches in the grass', at: at2(FEATHER_A), sound: 'rattle', actor: { who: 'girl', act: 'show', to: { x: FEATHER_A.x, y: 0.2, z: FEATHER_A.z } } },
+      beacon: { sight: 'a great feather turning in the air over each of two spots, one on the lawn and one by the pond, little feathers drifting to them from the girl\'s crown', at: at2(FEATHERS[1]), plume: { from: at2(GIRL) } },
       notice: { x: FEATHER_A.x, y: 0.4, z: FEATHER_A.z }, state: 'she has found the two feathers', stamp: '🔍',
       kidSays: 'There is a puff of down on the lawn and another by the pond. I sniff around until I find a feather in each.',
-      fx: ['park-feathers', 'spot', 'clearzone'],
+      fx: ['park-feathers', 'park-plume', 'spot', 'clearzone'],
     },
     { // 3. the third feather flutters in the fountain's spray on the rim; the rim is the way up (a small hop)
       kind: 'reach', where: { ...RIM_WHERE }, retry: at2(RIM_RETRY),
       handoff: { sight: 'A feather flutters high in the fountain spray, on the rim of the basin', at: { x: RIM.x, y: RIM.y + 0.4, z: RIM.z }, sound: 'chime' },
-      beacon: { sight: 'a feather fluttering in the spray over the fountain rim, with twinkles above it', at: { x: RIM.x, y: RIM.y + 0.4, z: RIM.z }, spot: [{ x: RIM.x, y: RIM.y, z: RIM.z, h: 5 }], sound: 'chime' },
+      beacon: { sight: 'a great feather turning in the air over the fountain rim, little feathers drifting to it from where she stands, and twinkles stepping up onto the rim', at: { x: RIM.x, y: RIM.y + 0.4, z: RIM.z }, spot: [{ x: RIM.x, y: RIM.y, z: RIM.z, h: 5 }], sound: 'chime', stairs: RIM_HOP.map((p) => ({ ...p })) },
       notice: { x: RIM.x, y: RIM.y + 0.4, z: RIM.z }, state: 'she is on the fountain rim, by the feather', stamp: '⛲',
       kidSays: 'A feather is dancing in the spray up on the fountain edge! I hop up onto the rim.',
-      fx: ['park-rimfeather', 'spot', 'clearzone'],
+      fx: ['park-rimfeather', 'park-plume', 'stairglow', 'spot', 'clearzone'],
     },
     { // 4. back to the girl, who tucks the feathers in
       kind: 'reach', where: { ...GIRL_FEET }, retry: at2(RIM_RETRY),
