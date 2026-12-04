@@ -21,6 +21,7 @@ export const NEEDS = Object.freeze(['BufferGeometry', 'BufferAttribute', 'BoxGeo
 export function bind(classes) { THREE = /** @type {typeof import('three')} */ (Object.fromEntries(NEEDS.map((k, i) => [k, classes[i]]))); }
 import { activeHolidays, nightOf } from '../holidays.js';
 import { NEIGHBORHOOD, PARK, FARM, MARKET, MARKET_STALLS, HOUSE, SNOWVILLE, WINTER_STRINGS, HOLIDAY_EXTRAS, paletteOf } from './holidayspots.js';
+import { addBling, GLOW_ONLY } from './holidaybling.js';
 import { treesOf, spiralBulbs, treeBulbR, wheelBulbs, carouselBulbs, helterBulbs, coasterBulbs, moonGroups, rocketBulbs, reefGroups, sealCollar, linesOf, lineBulbs } from './holidaytrees.js';
 
 // The places that dress (Snowville too since H8: a lit tree in the square, wreaths on the cabin windows, a menorah on a cabin sill).
@@ -126,8 +127,9 @@ function makeKit() {
       cone: (r, h, seg, lx, ly, lz, hex, o = {}) => {
         const g = new THREE.ConeGeometry(r, h, seg);
         if (o.down) g.rotateX(Math.PI);
-        put(o.glow ? glow : solid, g, hex, lx, ly, lz);
+        put(o.glow ? glow : solid, g, hex, lx, ly, lz, o.tilt);
       },
+      ball: (r, lx, ly, lz, hex, o = {}) => put(o.glow ? glow : solid, new THREE.OctahedronGeometry(r, o.d ?? 1), hex, lx, ly, lz), // d 1: 32 triangles, d 0: 8
       bead: (r, lx, ly, lz, hex, grp = '') => { put(glow, new THREE.OctahedronGeometry(r, 0), hex, lx, ly, lz); if (grp) tags[glow.length - 1] = grp; },
       ring: (r, tube, rs, ts, lx, ly, lz, hex) => put(solid, new THREE.TorusGeometry(r, tube, rs, ts), hex, lx, ly, lz),
     };
@@ -464,12 +466,11 @@ function makerFor(areaId) {
 export const dressesIn = (areaId) => !!makerFor(areaId);
 
 // The string bulbs of a place are lit in thirds, in the order they were built: bulb k of N belongs to third 1 + floor(3k / N).
-function thirdsOf(tags) {
+function thirdsOf(tags, count = [0, 0, 0]) {
   const ids = Object.keys(tags).map(Number).filter((i) => tags[i] === 's').sort((a, b) => a - b);
   ids.forEach((id, k) => { tags[id] = String(1 + Math.floor((k * 3) / ids.length)); });
   // a tree's (or the helter's) spiral, tagged 'T..' in build order: each is split low to high into the three thirds, its few spare bulbs
   // going to the thirds that have the fewest so far, so the thirds of a place stay level (within one bulb)
-  const count = [0, 0, 0];
   for (const t of Object.values(tags)) if (t.length === 1 && t !== 't') count[Number(t) - 1]++;
   const groups = new Map();
   for (const i of Object.keys(tags).map(Number).sort((a, b) => a - b)) if (tags[i][0] === 'T') groups.set(tags[i], [...(groups.get(tags[i]) ?? []), i]);
@@ -483,6 +484,21 @@ function thirdsOf(tags) {
   return tags;
 }
 
+// The sprinkled pieces (holidaybling.js: new things in spots that were bare). Their parts are a list of their own, joined to the
+// place's meshes only when it is drawn (no extra draw), on a stream of their own so nothing drawn before them changes.
+function blingParts(areaId, set, sparse, own) {
+  const kit = makeKit();
+  kit.areaId = areaId;
+  kit.wireGlow = GLOW_ONLY.includes(areaId);
+  const items = addBling(kit, set, { rng: hash(`bling-${areaId}`), sparse, colours: bulbColors(set) }, { menorah, dreidel, gelt, string, world, WARM: BULBS_CHRISTMAS, BLUEWHITE: BULBS_BLUEWHITE });
+  // their string bulbs are shared out like a tree's, topping up whichever third the place's own bulbs left short
+  for (const [i, g] of Object.entries(kit.tags)) if (g === 's') kit.tags[i] = 'Ts';
+  thirdsOf(kit.tags, [1, 2, 3].map((n) => Object.values(own).filter((g) => g === String(n)).length));
+  return { solid: kit.solid, glow: kit.glow, tags: kit.tags, items };
+}
+// the place's own glow tags and the sprinkled ones, the latter's indices moved past the first list
+const joinTags = (a, n, b) => ({ ...a, ...Object.fromEntries(Object.entries(b).map(([i, g]) => [Number(i) + n, g])) });
+
 // The parts of one place, not yet meshes: { solid, glow, items } or null for a place that has no decor.
 export function partsFor(areaId, set, /** @type {{ sparse?: boolean, base?: number, track?: readonly { x: number, y: number, z: number }[] | null }} */ { sparse = false, base = 0, track = null } = {}) {
   const make = makerFor(areaId);
@@ -495,7 +511,7 @@ export function partsFor(areaId, set, /** @type {{ sparse?: boolean, base?: numb
     thirdsOf(kit.tags);
     const sill = areaId === 'house' ? makeKit() : null;
     if (sill) houseSill(sill, set, base);
-    return { solid: kit.solid, glow: kit.glow, items: kit.items, tags: kit.tags, sill };
+    return { solid: kit.solid, glow: kit.glow, items: kit.items, tags: kit.tags, sill, bling: blingParts(areaId, set, sparse, kit.tags) };
   });
 }
 
@@ -563,7 +579,8 @@ function dressNow(areaId, scene, areaData, set, { reducedMotion, sparse, toys = 
   const wall = sectionId ? areaData?.house?.sectionMeshes?.get?.(sectionId) ?? null : null;
   const parts = partsFor(areaId, { ...set, toys, mixed }, { sparse, base: wall ? wall.position.y : 0, track: areaData?.rides?.coaster?.track?.points ?? null });
   if (!parts) return null;
-  const meshes = meshesOf(parts.solid, parts.glow, 'holiday', { reducedMotion, sparse }, parts.tags);
+  const B = parts.bling;
+  const meshes = meshesOf([...parts.solid, ...B.solid], [...parts.glow, ...B.glow], 'holiday', { reducedMotion, sparse }, joinTags(parts.tags, parts.glow.length, B.tags));
   for (const m of meshes) {
     if (areaId === 'house') { // drawn with the parlour's level, never floating over another level
       m.userData.houseDetail = true;
@@ -580,7 +597,7 @@ function dressNow(areaId, scene, areaData, set, { reducedMotion, sparse, toys = 
     meshes.push(...sillMeshes);
     items.push(...parts.sill.items.map((i) => ({ ...i, y: i.y + wall.position.y })));
   }
-  const out = { meshes, items, set, lit: null, ripple: null };
+  const out = { meshes, items, bling: B.items, set, lit: null, ripple: null };
   if (areaId === 'moon') lightRocket(out, scene, { reducedMotion, sparse, mixed, colors: bulbColors(set) });
   if (areaId === 'reef') lightSeals(out, scene, { reducedMotion, sparse, mixed, colors: bulbColors(set) });
   return out;

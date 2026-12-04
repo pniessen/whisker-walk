@@ -130,6 +130,7 @@ export function createWalkTeardown({ renderer, camera, composerRig, player, hud,
     session.rival.dispose();
     session.chasing = false;
     session.kittenEnc.dispose();
+    session.errands?.dispose();
     session.race.dispose();
     session.strayCats.dispose();
     session.clanCats.dispose();

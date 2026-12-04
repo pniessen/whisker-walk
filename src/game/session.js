@@ -165,6 +165,7 @@ const FIELDS = [
   ['balkedPuddles', 'puddles the cat has already balked at'],
   ['race', 'late (walk.js): the climb race, or null'],
   ['raceDate', "late (walk.js): today's date, for the race's once-a-day best"],
+  ['errands', 'late (walk.js): the walk\'s errands (src/errands/index.js), or null with the jobs switch off'],
 
   // ── Quest, carry, toy ───────────────────────────────────────────────────
   ['quest', 'the current quest, or null'],
