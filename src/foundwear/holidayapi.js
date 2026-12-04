@@ -1,6 +1,6 @@
 // The holiday methods of the progression api (src/progression.js spreads them into `api`): lifted out to keep that file line-neutral
 // (docs/file-splitting.md). They read the state through `getState` (progression reassigns it) and write it through `save`.
-import { withHolidayBit, holidayPrizeIds, holidayKey, HOLIDAY_FINDS_NEEDED } from './holidaywear.js';
+import { withHolidayBit, holidayPrizeIds, holidayKey, HOLIDAY_FINDS_NEEDED, SNOWSTARS_MAX, snowstarKey } from './holidaywear.js';
 import { holidayYear } from '../holidays.js';
 import { applySparks, piecesDue, SPARKS_A_WALK } from '../holidaylights.js';
 
@@ -22,16 +22,34 @@ export function holidayApi(getState, save, known, accessories) {
     save();
     return isNew;
   }
+  // One snow-star kept (Winter Lights), counted in `snowstar<year>` alone (`winter<year>`, the lit places' map, is never read or written
+  // here). Every third gives the first of the four winter pieces she does not own, however the others came (snow-stars or lit places),
+  // so a piece is hers once; the lighting path's earnHolidayPiece then answers false for it and nothing is said twice. With all four
+  // hers, or twelve counted, nothing is written.
+  function keepSnowstar(year, now) {
+    const state = getState();
+    const ids = holidayPrizeIds('winter');
+    const [bit, after] = ids.map((_, b) => b).filter((b) => !state.unlocked.accessories.includes(/** @type {string} */ (ids[b])));
+    const key = snowstarKey(year);
+    const had = Number(state.holidayFinds[key] ?? 0);
+    if (bit === undefined || had >= SNOWSTARS_MAX) return { count: had, done: true, earned: false, piece: null, next: null };
+    const count = had + 1;
+    state.holidayFinds = { ...state.holidayFinds, [key]: count };
+    if (count % HOLIDAY_FINDS_NEEDED) { save(); return { count, done: false, earned: false, piece: null, next: ids[bit] }; }
+    return { count, done: after === undefined, earned: earnHolidayPiece('winter', bit, now), piece: ids[bit], next: ids[after] ?? null };
+  }
   return {
     earnHolidayPiece,
-    // recordHolidayFind(holiday[, now]) — one find of the holiday errand kept (an ornament, a dreidel or a gelt coin; the walk counts one a
-    // walk): { count, done, earned }. The third gives the holiday's earned piece (earned: true when it is new to her); more after that
-    // change nothing. Null outside the holiday's window (a ?holiday= override counts) or for Winter Lights. No paws.
+    // recordHolidayFind(holiday[, now]) — one find of the holiday errand kept (an ornament, a dreidel, a gelt coin or a snow-star; the walk
+    // counts one a walk for each holiday): { count, done, earned }. The third gives the holiday's earned piece (earned: true when it is
+    // new to her); more after that change nothing. Winter Lights (snow-stars, keepSnowstar above) adds { piece, next }: the piece this
+    // find gave and the one the next three are for. Null outside the holiday's window (a ?holiday= override counts). No paws.
     /** @param {string} holiday @param {Date} [now] @returns {import('../types/save.js').HolidayFindResult | null} */
     recordHolidayFind(holiday, now = new Date()) {
       const state = getState();
-      const year = holiday === 'winter' ? null : holidayYear(holiday, now);
+      const year = holidayYear(holiday, now);
       if (year === null) return null;
+      if (holiday === 'winter') return keepSnowstar(year, now);
       const key = holidayKey(holiday, year);
       const had = Number(state.holidayFinds[key] ?? 0);
       if (had >= HOLIDAY_FINDS_NEEDED) return { count: had, done: true, earned: false };

@@ -8,10 +8,13 @@ export const HOLIDAY_FIND_LINES = Object.freeze({
   'holiday.find.ornament': (n) => `A shiny ornament! That is ${n} of 3 for the ${phrase('wear.littlegoldstar.name')}. 🎄`,
   'holiday.find.dreidel': (n) => `A little dreidel! That is ${n} of 3 for the ${phrase('wear.menorahglow.name')}. 🕎`,
   'holiday.find.gelt': (n) => `A gold gelt coin! That is ${n} of 3 for the ${phrase('wear.menorahglow.name')}. 🕎`,
+  'holiday.find.snowstar': (n, name) => `A sparkly snow-star! That is ${n} of 3 for the ${name}. ❄️`,
   'holiday.find.again': 'Another lovely one! One counts on each walk.',
   'holiday.find.kept': 'Another one! You have the prize already, so this one is just for fun.',
   'holiday.find.done.christmas': (name) => `That is three! The ${name} is yours for keeps. 🌟`,
   'holiday.find.done.hanukkah': (name) => `That is three! The ${name} is yours for keeps. 🕎`,
+  'holiday.find.done.winter': (name) => `That is three! The ${name} is yours for keeps, and more snow-stars are out there. ⭐`,
+  'holiday.find.done.winterall': (name) => `That is three! The ${name} is yours for keeps. That is all four Winter Lights pieces! ⭐`,
   'holiday.find.partner': (name) => `${name} found one, and it counts for you both.`,
 });
 addPhrases(HOLIDAY_FIND_LINES);

@@ -24,6 +24,10 @@ Recommend three kinds, all kept forever once owned: (a) **shop items** for paws 
 
 ### D4. How the earned pieces come (revised)
 Recommend the errand stays as first written (a calm basket of three finds, one per walk) but the finds are now the **holiday's own small things in the area decor**: ornaments for Christmas, dreidels and gelt for Hanukkah, snow-stars for Winter Lights, so the errand and the decor are one build. Nothing earned is only for sale, nothing for sale is only earned: a child who never buys can still get one piece per holiday.
+**Winter Lights has two ways to its four pieces (the owner's decision, 2026-12-03: both).** Lit places (`2026-12-03-light-the-lights-design.md`)
+and snow-stars: a walk in a place with holiday finds has one snow-star more, on spots of its own, counted once a walk; every three kept
+give the first of the four pieces she does not own, however the others came (twelve walks for all four). A piece is hers once. A snow-star
+is not a spark. Save: one new additive key, `holidayFinds.snowstar<year>`, a whole number up to 12; `winter<year>` is unchanged.
 
 ### D5. After the window
 Recommend: once earned, kept forever and wearable all year (stored like a prize, rebuilt on every load). Not earned in time: the errand reopens next year, and a one-line kind note says "Back again next year". No expiry, no missed-it message in the child's face.
