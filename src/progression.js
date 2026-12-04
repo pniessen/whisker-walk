@@ -56,8 +56,9 @@ import { validPetName } from './net.js';
 import { AWARDS } from './discoveries.js';
 import { sanitizeJobs, freshJobs } from './jobs/jobsave.js';
 import { SKILL_IDS, friendRungs, hasSkill } from './skills.js';
-import { sanitizeCatStats, sanitizeRecord, isBlank, cleanSince, skillsUnion, adoptCatStats } from './catstats/save.js'; // per-cat stats (spec 2026-12-03-cat-stats)
+import { sanitizeCatStats, sanitizeRecord, isBlank, cleanSince, skillsUnion, adoptCatStats } from './catstats/save.js'; import { growSeam } from './catstats/seam.js'; // per-cat stats (spec 2026-12-03-cat-stats)
 import { writeSkills, adoptTrialRule } from './skillwrites.js'; // the one writer of state.skills, and the trial rule's migration
+import { cleanPlaceStories, storyWearOwned, storyAccessories } from './placestory/save.js'; // the new place stories (docs/story-host.md)
 // v20 Ruffled Fur. enemies.js owns the RULES half of the enemy system and is
 // pure (its only import is skills.js, which is zero-import), so this edge is
 // cycle-free — exactly like the SKILL_IDS import above it. Importing rather
@@ -456,7 +457,7 @@ export const CATALOG = {
   // code gives them (`code`), nothing sells or hides them.
   // The holiday outfits (src/foundwear/holidaywear.js) come after the gift ones, before the found: earned pieces (`holiday`, prizes) and shop pieces
   // with a `season` (sold only while that holiday's shelf is open, see canBuy).
-  accessories: accessoriesWithFound(accessoriesWithFound(accessoriesWithFound(BASE_ACCESSORIES, GIFT_CATALOG), HOLIDAY_CATALOG), FOUND_CATALOG),
+  accessories: accessoriesWithFound(accessoriesWithFound(accessoriesWithFound({ ...BASE_ACCESSORIES, ...storyAccessories() }, GIFT_CATALOG), HOLIDAY_CATALOG), FOUND_CATALOG),
   areas: {
     neighborhood: { name: 'Cozy Neighborhood', price: 0 },
     park: { name: 'City Park', price: 50, requires: { area: 'neighborhood', walks: 2 } },
@@ -699,7 +700,7 @@ function defaultState() {
     crystal: { step: 0, sparks: 0, album: 0, forge: 0, songs: 0, deep: 0, chimes: 0 },
     // Snowville, the Treehouse and the Jungle (milestone N0): each a story step and an album bitmask, nothing earns them yet.
     snowville: { step: 0, candles: 0, album: 0 }, treehouse: { step: 0, letters: 0, album: 0 }, jungle: { step: 0, fruit: 0, album: 0 },
-    den: { owned: [], placed: {} },
+    den: { owned: [], placed: {} }, placeStories: {}, // placeStories: src/placestory/save.js; additive, SAVE_VERSION stays 4
     // v18 Cat Skills. `skills` is the list of ability ids already earned —
     // stored rather than derived so a later threshold change can never
     // revoke an ability a child has already unlocked. `feats` is the
@@ -1423,6 +1424,9 @@ function sanitizeState(parsed) {
   const holidays = sanitizeHolidays(parsed.holidays);
   for (const id of holidayPiecesOwned(holidays)) if (knownAcc.has(id) && !unlockedAcc.includes(id)) unlockedAcc.push(id);
 
+  const placeStories = cleanPlaceStories(parsed.placeStories); // their keepsakes to wear are owned: the record is the truth
+  for (const id of storyWearOwned(placeStories)) if (!unlockedAcc.includes(id)) unlockedAcc.push(id);
+
   const equippedCat = typeof parsed.equipped?.cat === 'string' && unlockedCats.includes(parsed.equipped.cat)
     ? parsed.equipped.cat : d.equipped.cat;
   const collar = parsed.equipped?.collar;
@@ -1485,7 +1489,7 @@ function sanitizeState(parsed) {
     snowville: sanitizeSnowville(parsed.snowville),
     treehouse: sanitizeTreehouse(parsed.treehouse),
     jungle: sanitizeJungle(parsed.jungle),
-    den: sanitizeDen(parsed.den),
+    den: sanitizeDen(parsed.den), placeStories,
     skills: skillsUnion(sanitizeSkills(parsed.skills), catStats), // (the union of every cat's skills too)
     feats,
     duskWalks: Math.min(DUSK_WALKS_MAX, asFiniteNonNegInt(parsed.duskWalks, 0)),
@@ -2551,6 +2555,8 @@ export function createProgression(storage) {
       state.journal[type] = (state.journal[type] ?? 0) + 1;
       save();
     },
+    // A new place story's one write, saved when `apply` says it changed something (the lazy host hands in src/placestory/change.js).
+    savePlaceStory(/** @type {(s: State) => boolean} */ apply) { const changed = apply(state); if (changed) save(); return changed; },
     // winFairGame(game) — one of the Fairground's three games won (src/fairgames.js).
     // Its journal page counts one more; the FIRST win ever gives its prize:
     // owned from now on (rebuilt from the page on every load), and put on if
@@ -2625,12 +2631,12 @@ export function createProgression(storage) {
     // Unknown types are ignored rather than stored: state.feats' key
     // vocabulary is exactly AWARDS' keys, so anything else would just be
     // dropped again by sanitizeFeats on the next load.
-    /** @param {unknown} type @returns {void} */
-    recordFeat(type) {
-      if (typeof type !== 'string' || !FEAT_TYPES.has(type)) return;
+    /** @param {unknown} type @param {boolean} [again] @param {string} [key] @returns {void} */
+    recordFeat(type, again, key) {
+      if (typeof type !== 'string' || !FEAT_TYPES.has(type)) { if (type === 'errand') { growSeam.feat?.(state, type, again, key); save(); } return; } // an errand grows stats, saved tally or not
       const cur = asFiniteNonNegInt(state.feats[type], 0);
       if (cur >= FEAT_COUNT_MAX) return;
-      state.feats[type] = cur + 1;
+      state.feats[type] = cur + 1; growSeam.feat?.(state, type, again, key); // cat stats grow from the same stream (src/catstats/grow.js)
       save();
     },
     // recordSkillUnlocks(ids) → the ids NEWLY added to state.skills, in catalog

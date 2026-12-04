@@ -8,6 +8,8 @@
 import { crumb } from '../diagnostics.js';
 import { onTv } from '../tvseam.js';
 import { chapterLines, STORY_TEXT, BUTTONS, JOB_CARD_TEXT, JOB_LINES } from './storycardwords.js';
+import { STORY_CARDS, placeStoryCard } from '../placestory/cards.js';
+import { placeStoryHere } from '../placestory/hook.js';
 import { phrase as jobName } from '../clanphrases.js'; // phrase() under another name, as in rolelines.js: the id is a job's nameKey (jobs/jobset.js), so test/clanphrases.test.js's literal-id scan does not apply; test/jobset.test.js checks every nameKey
 
 // THE CATALOG: every place that has a story card. test/storycards.test.js fails when a mission file or a job list has no entry here.
@@ -120,6 +122,8 @@ const fill = (t, ctx) => t.replace(/\{(\w+)\}/g, (_, k) => (ctx && Object.hasOwn
 // The words of a card: { title, lines } in the set in use. Four lines at most.
 export function cardText(place, state, /** @type {{ deepOn?: boolean, job?: { stat: string, job: string, name: string } | null, jobCard?: boolean }} */ opts = {}) {
   const c = chapterFor(place, state, opts);
+  const story = placeStoryCard(place, state, placeStoryHere(place)); // a new place story's own card (src/placestory/cards.js)
+  if (story) return story;
   const T = STORY_TEXT[place] ?? (opts.jobCard ? JOB_CARD_TEXT[place] : undefined);
   if (!T) return { title: '', lines: [], finished: true };
   // The one job she could try: only when no chapter waits (names one thing, never two), in the words of the set in use, her cat's name as plain text.
@@ -143,7 +147,7 @@ export function cardText(place, state, /** @type {{ deepOn?: boolean, job?: { st
 // Does the card come by itself on this walk? Every arrival in a place with a card, unless a lesson is open.
 export function wantsAuto({ place, lesson = /** @type {{ finished?: boolean, skipped?: boolean } | null} */ (null), jobCard = false }) {
   if (lesson && !lesson.finished && !lesson.skipped) return false;
-  return STORY_TEXT[place] !== undefined || (jobCard && JOB_CARD_TEXT[place] !== undefined);
+  return STORY_TEXT[place] !== undefined || STORY_CARDS[place] !== undefined || (jobCard && JOB_CARD_TEXT[place] !== undefined);
 }
 
 const PAD_CLOSE = [0, 1, 2]; // A, B, X (standard layout); a press closes the card
@@ -157,7 +161,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   const live = { open: false, text: /** @type {{ title: string, lines: string[], finished: boolean } | null} */ (null) };
   const els = { card: null };
   const noop = { state: live, els, update() {}, open() {}, close() {}, toggle() {}, isOpen: () => false, dispose() {} };
-  if (!doc?.body || typeof doc.createElement !== 'function' || !(STORY_TEXT[place] ?? (jobCard && JOB_CARD_TEXT[place]))) return noop;
+  if (!doc?.body || typeof doc.createElement !== 'function' || !(STORY_TEXT[place] ?? STORY_CARDS[place] ?? (jobCard && JOB_CARD_TEXT[place]))) return noop;
   const host = doc.getElementById?.('hud') ?? doc.body;
   doc.querySelector?.('[data-story-card]')?.remove?.();
   const ACCENT = '#ffd98a';
@@ -202,8 +206,9 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     hint.textContent = touch ? '' : padOf() ? BUTTONS.footerPad : BUTTONS.footerKeys;
   }
   function hideOthers() { for (const e of [...(doc.querySelectorAll?.('[data-arrival-card]') ?? [])]) e.style.display = 'none'; }
-  // A pause card or the page's overlay (the Ready? card, a join) is up: the card waits for it, so it never sits over one. It still never takes a tap but its own button.
-  const blocked = () => !!doc.querySelector?.('#btn-resume') || !!doc.querySelector?.('#overlay:not(.hidden)');
+  // The page's overlay (the pause card, the Ready? card, a join) is up: the card waits for it, so it never sits over one. Only the overlay's own "hidden" says so: it keeps the
+  // pause card's #btn-resume inside it, hidden, for the whole walk (game/walkevents.js). It still never takes a tap but its own button.
+  const blocked = () => !!doc.querySelector?.('#overlay:not(.hidden)');
   let waiting = false;
   function open() {
     if (gone) return;
@@ -223,13 +228,13 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   const toggle = () => (live.open ? close() : open());
   ok.addEventListener?.('click', close);
 
-  // E, Enter or Escape closes it (a mouse-locked player cannot click); B opens it again during a walk (not while the pause card is up, not while typing)
+  // E, Enter or Escape closes it (a mouse-locked player cannot click); B opens it again during a walk (not while the pause card or another card is up, not while typing)
   const onKey = (e) => {
     if (gone || e.repeat) return;
     const typing = /^(INPUT|TEXTAREA)$/.test(doc.activeElement?.tagName || '');
     if (typing) return;
     if (live.open && (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Escape')) close();
-    else if (e.code === 'KeyB' && !doc.querySelector?.('#btn-resume')) toggle();
+    else if (e.code === 'KeyB' && !blocked()) toggle();
   };
   doc.addEventListener?.('keydown', onKey);
 
@@ -249,7 +254,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
         const down = (i) => !!pad.buttons?.[i]?.pressed;
         const edge = (i) => down(i) && !prev[i];
         if (live.open && PAD_CLOSE.some(edge)) close();
-        else if (edge(PAD_TOGGLE) && !doc.querySelector?.('#btn-resume')) toggle();
+        else if (edge(PAD_TOGGLE) && !blocked()) toggle();
         prev = [0, 1, 2, PAD_TOGGLE].reduce((a, i) => { a[i] = down(i); return a; }, /** @type {boolean[]} */ ([]));
       }
       if (waiting && !blocked()) open();

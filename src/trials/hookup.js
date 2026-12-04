@@ -2,6 +2,7 @@
 // moment is quiet enough for the offer. In the lazy chunk, so start-up carries none of it.
 
 import { trialOfferDue } from '../game/trialhook.js';
+import { growSeam } from '../catstats/seam.js';
 
 /** @typedef {import('../types/trials.js').TrialRunnerOpts} TrialRunnerOpts */
 /** @typedef {import('../types/trials.js').TrialWalk} TrialWalk */
@@ -38,7 +39,8 @@ export function runnerOpts(session, ctx, solo) {
   return {
     scene: session.scene, hud, cat: session.cat, player, session, hopOf: (id) => /** @type {{ traversal?: { hops?: { id: string; x0: number; z0: number; y0: number; x1: number; z1: number }[] } }} */ (session.areaData ?? {}).traversal?.hops?.find((h) => h.id === id) ?? null, traversal: session.traversal, areaId, state: progression.state, ground: session.ground,
     reducedMotion: !!session.reducedMotion, input: { doc: globalThis.document, win: globalThis.window, nav: globalThis.navigator },
-    onPass, offerDue: trialOfferDue(progression.state, areaId, { solo: solo() }), now: () => session.walkTime ?? 0,
+    onPass: (id) => { growSeam.feat?.(/** @type {import('../types/save.js').State} */ (progression.state), 'trial', false, id); onPass(id); }, // a passed trial grows its stat, before the skill's save
+    offerDue: trialOfferDue(progression.state, areaId, { solo: solo() }), now: () => session.walkTime ?? 0,
     quiet: () => solo() && quietMoment(walkQuietFacts(session, ctx)),
   };
 }

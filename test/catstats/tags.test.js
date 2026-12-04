@@ -10,7 +10,7 @@ describe('the tag table', () => {
     for (const t of [...Object.keys(AWARDS), ...EXTRA_FEAT_TYPES, 'trial']) expect(Object.hasOwn(TAGS, t), `give "${t}" a tag in src/catstats/tags.js`).toBe(true);
   });
   it('has no entry for a type that does not exist', () => {
-    const known = new Set([...Object.keys(AWARDS), ...EXTRA_FEAT_TYPES, 'trial']);
+    const known = new Set([...Object.keys(AWARDS), ...EXTRA_FEAT_TYPES, 'trial', 'errand']); // (`errand`: reserved for the errands' award, tagged ahead of it)
     expect(Object.keys(TAGS).filter((t) => !known.has(t))).toEqual([]);
   });
   it('leans on one or two real stats, with a real size or none', () => {

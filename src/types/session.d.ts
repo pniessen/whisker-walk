@@ -34,6 +34,8 @@ export interface WalkSession {
   intruders: FrameRig & { anchor?: THREE.Object3D | null; setScars(visit: unknown, scars: unknown): void; dropHolder(id: string): void };
   rival: FrameRig & { borderMarks?: unknown; patrolPos?: unknown; chaseNow?(): unknown; foe?: { setScars(visit: unknown, scars: unknown): void } | null };
   fair: FrameRig & { late(...args: unknown[]): unknown; riding?: unknown; show?: { bumps?: Bumps } };
+  /** the place story running on this walk (src/placestory/), or null */
+  story?: ReturnType<typeof import('../placestory/host.js').createPlaceStory>;
   farm: FrameRig; market?: FrameRig; job?: { update(...args: unknown[]): unknown; afterCamera(...args: unknown[]): unknown; active?: boolean; done?: boolean; over?: boolean } | null;
   winterLights?: import('../game/winterlights.js').WinterLights | null; winterLit?: number | null;
   find: FrameRig; holidayFinds?: { update(...args: unknown[]): unknown; handle(...args: unknown[]): boolean; restore(log: unknown): void; dispose?(): void } | null;

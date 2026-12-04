@@ -9,7 +9,7 @@ const { createDiscoveryLog } = await import('../src/discoveries.js');
 const { MARKET_COLLIDERS, MARKET_COLLECTIBLES, TREAT_STALLS, stallById, MARKET_BOUNDS } = await import('../src/world/marketplan.js');
 const { inWatchZone } = await import('../src/marketrules.js');
 const { isWalkableAt } = await import('../src/player.js');
-const { marketArea } = await import('../src/world/marketplan.js');
+const { marketArea, BICYCLE_BASKET_AT } = await import('../src/world/marketplan.js');
 
 const run = (id, evs) => evs.reduce((a, ev) => { const r = apply(id, a.st, ev); return { st: r.st, fx: [...a.fx, r.effect] }; }, { st: initial(id), fx: [] });
 
@@ -192,6 +192,68 @@ describe('on a walk', () => {
       e.update(0.05, i * 0.05, cat, null);
       for (const c of MARKET_COLLIDERS) expect(Math.hypot(stray.position.x - c.x, stray.position.z - c.z), `step ${i}`).toBeGreaterThanOrEqual(c.r - 1e-6);
     }
+    e.dispose();
+  });
+  it('the lost glove: a glint over it, the flower seller looks its way; picked up, the glint goes to the seller; handed over, both stop', () => {
+    const scene = new THREE.Scene();
+    const area = marketArea();
+    const seller = new THREE.Group();
+    seller.position.set(ERRAND.GLOVE_OWNER.x + 2, 0, ERRAND.GLOVE_OWNER.z);
+    const rest = 0.3;
+    area.keepers = { flowers: { yaw: rest, live: { group: seller } } };
+    seller.rotation.y = rest;
+    const e = createErrands({ scene, ground: null, area, log: null, progression: null });
+    const item = { id: ERRAND.GLOVE_ID, onGround: true, mesh: { position: new THREE.Vector3(6.5, 0.03, -2.8) } };
+    const items = { list: [item], showAt() {} };
+    const session = { carry: { mouth: { held: null, grip: 0 }, items } };
+    const glint = scene.getObjectByName('marketGloveGlint');
+    const cat = { x: 6, y: 0, z: 0 };
+    for (let i = 0; i < 20; i++) e.update(0.1, i * 0.1, cat, session);
+    expect(glint.visible).toBe(true);
+    expect(Math.hypot(glint.position.x - 6.5, glint.position.z + 2.8)).toBeLessThan(0.01);
+    expect(Math.abs(seller.rotation.y - rest), 'turned toward the glove').toBeGreaterThan(0.2);
+    item.onGround = false;
+    session.carry.mouth.held = { id: ERRAND.GLOVE_ID, kind: 'glove' };
+    e.update(0.1, 3, cat, session);
+    expect(Math.hypot(glint.position.x - seller.position.x, glint.position.z - seller.position.z)).toBeLessThan(0.01);
+    e.update(0.1, 4, at(ERRAND.GLOVE_OWNER), session);
+    expect(e.state.glove.stage).toBe(2);
+    for (let i = 0; i < 30; i++) e.update(0.1, 5 + i * 0.1, cat, session);
+    expect(glint.visible).toBe(false);
+    expect(seller.rotation.y).toBeCloseTo(rest, 2);
+    e.dispose();
+    expect(scene.getObjectByName('marketGloveGlint')).toBeUndefined();
+  });
+  it('the bicycle: a glint over the basket and one tiny ring each time she comes by; none once the run is on', () => {
+    const scene = new THREE.Scene();
+    const rings = [];
+    const e = createErrands({ scene, ground: null, log: null, progression: null, tink: (d) => rings.push(d) });
+    const glint = scene.getObjectByName('marketBellGlint');
+    const by = { x: BICYCLE_BASKET_AT.x + 3, y: 0, z: BICYCLE_BASKET_AT.z };
+    const away = { ...by, x: BICYCLE_BASKET_AT.x + 12 };
+    for (let i = 0; i < 20; i++) e.update(0.1, i * 0.1, by, null);
+    expect(glint.visible).toBe(true);
+    expect(rings).toHaveLength(1);
+    e.update(0.1, 3, away, null);
+    e.update(0.1, 4, by, null);
+    expect(rings).toHaveLength(2);
+    e.bellRung();
+    e.update(0.1, 5, away, null);
+    e.update(0.1, 6, by, null);
+    expect(glint.visible).toBe(false);
+    expect(rings).toHaveLength(2);
+    e.dispose();
+  });
+  it('while another job holds the gate, neither the glove nor the bicycle is pointed at', () => {
+    const scene = new THREE.Scene();
+    const rings = [];
+    const e = createErrands({ scene, ground: null, log: null, progression: null, tink: (d) => rings.push(d) });
+    const item = { id: ERRAND.GLOVE_ID, onGround: true, mesh: { position: new THREE.Vector3(6.5, 0.03, -2.8) } };
+    const session = { job: { canClaim: () => false, claim: () => false, release() {} }, carry: { mouth: { held: null }, items: { list: [item] } } };
+    e.update(0.1, 0, { x: BICYCLE_BASKET_AT.x + 3, y: 0, z: BICYCLE_BASKET_AT.z }, session);
+    expect(scene.getObjectByName('marketGloveGlint').visible).toBe(false);
+    expect(scene.getObjectByName('marketBellGlint').visible).toBe(false);
+    expect(rings).toHaveLength(0);
     e.dispose();
   });
   it('the song: still by the fiddler for SONG_S seconds pays; moving starts it again', () => {

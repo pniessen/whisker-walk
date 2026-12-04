@@ -1,6 +1,7 @@
 // v15 Collector's Journal — static catalog + Album-tab renderer for the 12
 // JOURNAL_TYPES ids tracked in progression.js's state.journal.
 import { phrase } from './clanphrases.js';
+export { storyPagesHtml } from './placestory/journalpage.js'; // the new place stories' pages, under the journal's own (homebase.js)
 import { PAGE_WORDS } from './farmwords.js';
 import { ROOFS_PAGE_WORDS } from './roofspages.js';
 import { MARKET_PAGE_WORDS, MARKET_ERRAND_PAGES, MARKET_ERRAND_PAGE_WORDS } from './marketpages.js';
