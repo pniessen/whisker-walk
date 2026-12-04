@@ -33,7 +33,7 @@ export function edgeFor(special) {
 }
 
 export function createFight({
-  rng, edge = null, reducedMotion = false, specials = /** @type {{ id: string, answers: string }[]} */ ([]), actionTime = /** @type {((ev: object) => number) | null} */ (null), beatTime = TIMING.beat,
+  rng, edge = null, look = 0, reducedMotion = false, specials = /** @type {{ id: string, answers: string }[]} */ ([]), actionTime = /** @type {((ev: object) => number) | null} */ (null), beatTime = TIMING.beat,
 }) {
   let clock = 0;
   let secondLookUsed = false;
@@ -72,7 +72,7 @@ export function createFight({
     clock = 0;
   };
 
-  const windowLength = () => TIMING.answer + (edge === 'longerLook' ? LONGER_LOOK : 0);
+  const windowLength = () => TIMING.answer + (edge === 'longerLook' ? LONGER_LOOK : look); // `look`: what her Senses stars add
   const tumbleLength = () => (/** @type {number} */ (actionLen) > 0 ? /** @type {number} */ (actionLen) : (reducedMotion ? TIMING.tumbleReduced : TIMING.tumble));
 
   f.step = (dt) => {

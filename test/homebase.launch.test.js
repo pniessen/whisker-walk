@@ -197,7 +197,7 @@ describe('the Menu', () => {
   it('the Skills tile says how many are earned', () => {
     setup();
     openSheet('menu');
-    expect(html()).toContain(`0 of ${SKILLS.length} earned`);
+    expect(html()).toContain(`3 of ${SKILLS.length} earned`); // the tabby is born with Spring Paws, Twitchy Nose and Whisker Sense
   });
   it('is a door: Back to my cat, no Start dock', () => {
     setup();

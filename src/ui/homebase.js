@@ -1838,8 +1838,8 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       case 'places': return renderPlaces(s, roomState);
       case 'skills': return `
         <section class="skills-section"><h2>Skills ⭐</h2>
-          <p class="skills-intro">Abilities aren’t bought — they’re earned. Pull off the feat and the
-            ability is yours forever.</p>
+          <p class="skills-intro">Abilities aren’t bought — they’re earned. Each cat earns her own: grow a stat
+            to the star it asks for and the ability stays with her.</p>
           ${renderSkillsHtml(s)}
           ${renderFightMovesHtml(s, { owned: progression.ownedMoves(), canBuy: (id) => progression.canBuyMove(id) })}
         </section>`;

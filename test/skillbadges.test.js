@@ -157,7 +157,7 @@ describe('the wiring', () => {
     expect(hud).toMatch(/import\('\.\/skillbadges\.js'\)/);
     expect(hud).not.toMatch(/^import .*skillbadges/m);
     const walk = read('../src/game/walk.js');
-    expect(walk).toContain('hud.setBadges?.(state.skills)');
+    expect(walk).toContain('hud.setBadges?.(writtenSkills(state))');
     expect(walk).toContain('hud.earnBadges?.(added)');
   });
   it('the strip never writes a save', () => {

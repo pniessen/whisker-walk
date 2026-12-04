@@ -7,6 +7,10 @@ import { memoryStorage } from './helpers/storage.js';
 // a trial skill's counter only makes its trial READY; the skill is HELD only
 // once state.skills lists it (written by passing the trial, or by the one-time
 // grandfathering migration).
+// The counters decide only before the per-cat conversion (and are what it reads): the same save seen that way.
+// Converted, a trial opens at the walked cat's Agility (test/catstats/effects.test.js).
+const counted = (state) => ({ ...state, catStatsSince: null });
+
 describe('trial skills', () => {
   it('Long Leap is the only trial skill', () => {
     expect(TRIAL_SKILL_IDS).toEqual(['long-leap']);
@@ -110,11 +114,11 @@ describe('trialRule: the one-time grandfathering after load', () => {
     for (let i = 0; i < 15; i++) p.recordFeat('leap');
     expect(p.state.feats.leap).toBe(15);
     expect(p.state.skills).not.toContain('long-leap');
-    expect(trialReady(p.state, 'long-leap')).toBe(true);
+    expect(trialReady(counted(p.state), 'long-leap')).toBe(true);
     const again = createProgression(storage);
     expect(again.state.skills).not.toContain('long-leap');
     expect(again.state.trialRule).toBe(1);
-    expect(trialReady(again.state, 'long-leap')).toBe(true);
+    expect(trialReady(counted(again.state), 'long-leap')).toBe(true);
   });
 
   it('an old save with 14 leaps is not granted; the bar filling afterwards does not grant either', () => {
@@ -131,7 +135,7 @@ describe('trialRule: the one-time grandfathering after load', () => {
     expect(stored(storage).skills).not.toContain('long-leap');
     const again = createProgression(storage);
     expect(again.state.skills).not.toContain('long-leap');
-    expect(trialReady(again.state, 'long-leap')).toBe(true);
+    expect(trialReady(counted(again.state), 'long-leap')).toBe(true);
   });
 
   it('an old save that already lists Long Leap keeps it, and only gains the marker', () => {
@@ -143,7 +147,7 @@ describe('trialRule: the one-time grandfathering after load', () => {
   it('a migrated save is never migrated again (trialRule 1 with a full bar stays only ready)', () => {
     const p = createProgression(storageWith(oldSave({ feats: { leap: 20 }, trialRule: 1 })));
     expect(p.state.skills).not.toContain('long-leap');
-    expect(trialReady(p.state, 'long-leap')).toBe(true);
+    expect(trialReady(counted(p.state), 'long-leap')).toBe(true);
   });
 
   it('the sanitiser keeps only the number 1; anything else reads as not yet migrated', () => {

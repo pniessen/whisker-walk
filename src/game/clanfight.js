@@ -38,7 +38,7 @@
 // the rounds are today's, verbatim, and every `site` is null; so is every
 // `site` without `scars` (Hagrid is never scarred, R6).
 // Specials (fightmoves.js) answer a clue like a button either way.
-import { createFight, edgeFor, CLUES, MOVES, NEUTRAL_POSE, TIMING } from '../fight.js';
+import { createFight, edgeFor, CLUES, MOVES, NEUTRAL_POSE, TIMING, LONGER_LOOK } from '../fight.js'; import { sensesLook } from '../catstats/effects.js';
 import {
   ACTION_KINDS, actionFrame, beatFrame, preludeFrame, placeFrame, makeFrame, makeActionFrames,
   actionFor, actionTime, siteFor, beatFor, cuesCrossed, BEAT_TIME, ANSWER_PRELUDE, ANSWER_PRELUDE_REDUCED,
@@ -309,7 +309,7 @@ function ownedSpecials(ids) {
 /** @param {any} opts */
 export function createClanFight({
   intruders, ui, audio, fx, hud, log,
-  areaId, walkStamp, playerId, playerSpecial, reducedMotion = false,
+  areaId, walkStamp, playerId, playerSpecial, playerStars = null, reducedMotion = false,
   now = () => Date.now() / 1000,
   isGround = () => true,
   player = null,
@@ -494,7 +494,7 @@ export function createClanFight({
     // longer beats only with them.
     fight = createFight({
       rng: mulberry32(seedFromCode(`${walkStamp}|${visit}|${attempt}`)),
-      edge: edgeFor(playerSpecial),
+      edge: edgeFor(playerSpecial), look: sensesLook(playerStars, LONGER_LOOK),
       reducedMotion,
       specials: owned.map((m) => ({ id: m.id, answers: m.answers })),
       ...(actions ? { actionTime: (e) => actionTime(e, reducedMotion), beatTime: BEAT_TIME } : {}),

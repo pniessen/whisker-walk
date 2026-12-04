@@ -16,7 +16,7 @@
 
 import { PERSONALITIES } from '../cat/brain.js';
 import { FLAT_GROUND } from '../ground.js';
-import { hasSkill } from '../skills.js';
+import { hasSkill } from '../skills.js'; import { revealRange } from '../catstats/effects.js';
 import { isGrudgeableStray } from '../straycats.js';
 import { labelFor, critterLabel } from './labels.js';
 import { keySniff } from './autosniff.js';
@@ -177,7 +177,7 @@ export function createInteractions({
 
   function updateInteractions(s) {
     const catP = s.cat.position;
-    const reveal = PERSONALITIES[s.cat.userData.breed].special === 'keenNose' ? 14 : 7;
+    const reveal = revealRange(s.cat.userData.breed, s.cat.userData.stars); // Senses (catstats/effects.js)
     for (const [id, m] of s.collectibleMeshes) {
       const c = s.areaData.collectibles.find((x) => x.id === id);
       m.visible = Math.hypot(c.x - catP.x, c.z - catP.z) < reveal;

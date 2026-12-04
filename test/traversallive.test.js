@@ -681,11 +681,12 @@ describe('the leap and the drop', () => {
     let celebrated = 0;
     const tally = traversalTally(progression, () => { celebrated++; });
     for (let i = 0; i < 19; i++) tally('cross');
-    expect(hasSkill(progression.state, 'tightrope-tail')).toBe(false);
+    const counted = () => ({ ...progression.state, catStatsSince: null }); // the old counter, which the per-cat conversion reads
+    expect(hasSkill(counted(), 'tightrope-tail')).toBe(false);
     tally('cross');
     expect(progression.state.feats.cross).toBe(20);
     expect(celebrated).toBe(20);
-    expect(hasSkill(progression.state, 'tightrope-tail')).toBe(true);
+    expect(hasSkill(counted(), 'tightrope-tail')).toBe(true);
   });
 });
 

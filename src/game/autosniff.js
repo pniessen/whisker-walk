@@ -8,15 +8,15 @@
 // standSniff), so standing still never moves a draw of the walk's stream.
 // Nothing goes on the wire: the trail is this player's own, as E's is.
 
-import { PERSONALITIES } from '../cat/brain.js';
+import { sniffReach } from '../catstats/effects.js';
 import { bus } from '../events.js';
 
 export const AUTO_SNIFF_STILL_S = 2;
 export const AUTO_SNIFF_EVERY_S = 20;
 
 // How far the nose reaches: the same as an E sniff (main.js).
-export function sniffRange(breed) {
-  return PERSONALITIES[breed]?.special === 'keenNose' ? 30 : 18;
+export function sniffRange(breed, stars) {
+  return sniffReach(breed, stars);
 }
 
 // Once a frame while the walk is played. Returns the treasure sniffed out, or
@@ -32,7 +32,7 @@ export function tickAutoSniff(session, dt) {
   if (session.walkTime - (session.autoSniffAt ?? -Infinity) < AUTO_SNIFF_EVERY_S) return null;
   if (session.prompt?.kind === 'dig' || session.perched || session.cameraMode || session.fight || session.rest
     || session.chasing || session.freezeTime > 0) return null;
-  const found = session.scent.standSniff(session.cat.position, sniffRange(session.cat.userData?.breed));
+  const found = session.scent.standSniff(session.cat.position, sniffRange(session.cat.userData?.breed, session.cat.userData?.stars));
   if (!found) return null;
   session.autoSniffAt = session.walkTime;
   session.sniffTime = 1; // the nose goes down (avatar.js plays the pose)
@@ -44,7 +44,7 @@ export function tickAutoSniff(session, dt) {
 export function keySniff(session, toast) {
   session.sniffTime = 1;
   if (session.job?.active) { session.job.ask(); return null; }
-  const found = session.scent.sniff(session.cat.position, sniffRange(session.cat.userData.breed));
+  const found = session.scent.sniff(session.cat.position, sniffRange(session.cat.userData.breed, session.cat.userData.stars));
   toast(found ? 'You smell something… follow the paw prints! 👃' : 'Nothing on the breeze.');
   return found;
 }

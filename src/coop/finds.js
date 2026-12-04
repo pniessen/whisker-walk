@@ -22,7 +22,7 @@
 import * as THREE from 'three';
 import { createMouth, pick as pickUp, drop as putDown, carryLabel } from '../carry.js';
 import { hasSkill } from '../skills.js';
-import { PERSONALITIES } from '../cat/brain.js';
+import { effectStars, sniffReach } from '../catstats/effects.js';
 import { critterLabel } from '../game/labels.js';
 import { farmPromptText } from '../game/farmplay.js';
 
@@ -38,7 +38,7 @@ const WHISKER_RANGE = 12, WHISKER_MIN_GAP = 0.6, WHISKER_MAX_GAP = 2.6;
 const air = new THREE.Vector3(), paws = new THREE.Vector3();
 /** The button's own words for a place's line: the walk's "E — ..." in the pad's picture. */
 export const padText = (text) => (text ? `⟦interact⟧ ${text.replace(/^E\s*[—-]\s*/, '')}` : null);
-export const sniffRange = (breed) => (PERSONALITIES[breed]?.special === 'keenNose' ? 30 : 18);
+export const sniffRange = (breed, stars) => sniffReach(breed, stars);
 
 /**
  * ctx: { progression, log, audio } (the walk's own); `drawn()` is cat two's drawn
@@ -102,7 +102,8 @@ export function createFinds({ ctx, drawn, said = () => {}, pick, tally = [0, 0] 
     const p = body.position;
     if (!r) { // nothing in reach: a sniff of the air, as cat one's E does
       if (!s.scent) return null;
-      const found = s.scent.sniff(p, sniffRange(pick?.().breed));
+      const who = pick?.();
+      const found = s.scent.sniff(p, sniffRange(who?.breed, effectStars(ctx.progression.state, who?.key, who?.breed)));
       return { kind: 'sniff', found: !!found };
     }
     if (r.kind === 'collect') {

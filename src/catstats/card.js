@@ -1,10 +1,11 @@
 // The stats card on the home screen (spec 8, layout A): six stats in two rows of three, each with its stars and a
 // bar toward the next, and the nearest milestone under them. Read-only in step 1 (tapping it will open the Skills sheet, "My cat", with the later steps).
 import { escapeHtml } from '../escapehtml.js';
-import { SKILLS, trialReady } from '../skills.js';
+import { SKILLS, isTrialSkill, trialReady } from '../skills.js';
+import { converted } from './held.js';
 import { STAT_IDS, starsOf, STAR_MAX } from './stats.js';
 import { startProfile } from './profiles.js';
-import { nearestMilestone } from './milestones.js';
+import { nearestMilestone, MILESTONES } from './milestones.js';
 import { STAT_NAMES, STAT_EMOJI, CARD_WORDS } from './words.js';
 import './card.css';
 
@@ -14,8 +15,8 @@ const SKILL_ICON = '🏹'; // (the per-skill pictures live in a lazy file; the c
 /** @typedef {{ stats: { id: string, stars: number, whole: number, part: number }[], next: { name: string, stat: string, level: number, ready: boolean, progress: number } | null }} StatsCardModel */
 
 // The card for one cat (a preset id, or a made cat's id), read from the save without changing it. Null when the id
-// is not a cat she has a profile for. The milestone line shows for a cat with a stats record only.
-/** @param {{ catStats?: Record<string, { grow?: Record<string, number>, skills?: string[] }> } | null | undefined} state @param {string} id @param {ReadonlyArray<{ id: string, personality: string, look: import('./profiles.js').LookLike }>} [customCats] @returns {StatsCardModel | null} */
+// is not a cat she has a profile for. Before the conversion the milestone line shows for a cat with a record only.
+/** @param {{ catStatsSince?: string | null, catStats?: Record<string, { grow?: Record<string, number>, skills?: string[] }> } | null | undefined} state @param {string} id @param {ReadonlyArray<{ id: string, personality: string, look: import('./profiles.js').LookLike }>} [customCats] @returns {StatsCardModel | null} */
 export function statsCardModel(state, id, customCats = []) {
   const start = startProfile(id, customCats);
   if (!start) return null;
@@ -28,8 +29,13 @@ export function statsCardModel(state, id, customCats = []) {
     const whole = Math.floor(v + 1e-9);
     return { id: s, stars: v, whole, part: whole >= STAR_MAX ? 0 : Math.max(0, v - whole) };
   });
-  const held = Array.isArray(rec?.skills) ? rec.skills : [];
-  const next = rec ? nearestMilestone(stars, held, (sid) => trialReady(state, sid), (sid) => SKILL_NAME.get(sid) ?? sid) : null;
+  // Converted: this card's cat, whose stars open its skills. Before that, the walked cat's counters decide.
+  const per = converted(state);
+  const listed = Array.isArray(rec?.skills) ? rec.skills : [];
+  const reached = (/** @type {string} */ sid) => stars[MILESTONES[sid].stat] >= MILESTONES[sid].level - 1e-9;
+  const held = per ? [...listed, ...Object.keys(MILESTONES).filter((sid) => !isTrialSkill(sid) && reached(sid))] : listed;
+  const ready = (/** @type {string} */ sid) => (per ? isTrialSkill(sid) && !held.includes(sid) && reached(sid) : trialReady(state, sid));
+  const next = per || rec ? nearestMilestone(stars, held, ready, (sid) => SKILL_NAME.get(sid) ?? sid) : null;
   return { stats, next };
 }
 

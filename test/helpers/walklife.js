@@ -33,6 +33,7 @@ function fakeContext() {
 }
 export function fakeEl() {
   return {
+    ownerDocument: { createElement: () => fakeEl() }, // a walk can show a skill card (a cat is born with some skills)
     width: 0, height: 0, getContext: fakeContext,
     classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: {},
     setAttribute() {}, appendChild() {}, insertBefore() {}, addEventListener() {}, removeEventListener() {},

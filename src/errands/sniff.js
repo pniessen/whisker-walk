@@ -3,7 +3,7 @@
 // further off (14 m rather than 7, as other cats' scents are read today). At the end the thing shows. A lazy file (the errands chunk).
 import { findPath } from '../pathfind.js';
 import { isWadeableAt } from '../player.js';
-import { PERSONALITIES } from '../cat/brain.js';
+import { revealRange } from '../catstats/effects.js';
 import { mulberry32 } from '../rng.js';
 import { createMarkErrand, flat } from './markerrand.js';
 import { hiddenThing, scentMark, trailPrints } from './errandprops.js';
@@ -48,7 +48,7 @@ export function trailFor(/** @type {Pt} */ from, /** @type {Pt} */ to, /** @type
 
 export function createSniffErrand(/** @type {SniffCtx} */ ctx) {
   const { scene, spot, ground, cat, area } = ctx;
-  const reveal = PERSONALITIES[/** @type {keyof typeof PERSONALITIES} */ (ctx.breed)]?.special === 'keenNose' ? KEEN_REVEAL : REVEAL;
+  const reveal = revealRange(ctx.breed, ctx.cat?.userData?.stars); // REVEAL for a plain nose, KEEN_REVEAL at the Tabby's Senses
   const targets = sniffTargets(spot, area);
   const rng = mulberry32(((ctx.seed ?? 0) ^ 0x5c1ff) >>> 0);
   let pick = targets.length ? Math.floor(rng() * targets.length) % targets.length : 0;

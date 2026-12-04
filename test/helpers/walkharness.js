@@ -45,6 +45,7 @@ function fakeContext() {
 // Enough of an element for the chat wheel, the minimap and the unlock card.
 export function fakeEl() {
   return {
+    ownerDocument: { createElement: () => fakeEl() }, // a walk can show a skill card (a cat is born with some skills)
     width: 0, height: 0, getContext: fakeContext,
     classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: {},
     setAttribute() {}, append() {}, appendChild() {}, insertBefore() {}, addEventListener() {}, removeEventListener() {},

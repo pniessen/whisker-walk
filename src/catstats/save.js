@@ -1,7 +1,7 @@
 // The saved side of cat stats (spec 9 and 15): state.catStats[catId] = { grow, skills } and catStatsSince.
 // `grow` is growth earned above the starting profile (points on the star curve), never the start itself, so a
 // re-derived start loses nothing. Pure over the state it is handed.
-import { SKILL_IDS } from '../skills.js';
+import { SKILL_IDS, skillsHeldByOldRule } from '../skills.js';
 import { walkedCatId } from '../customcats.js';
 import { STAT_IDS, GROW_MAX, zeroGrow } from './stats.js';
 import { growSeam } from './seam.js';
@@ -56,7 +56,7 @@ export function cleanSince(v) {
   return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
 }
 
-// state.skills is kept as the union of every cat's skills (old clients read it, step 3 retires it).
+// state.skills is kept as the union of every cat's skills (old clients read it; a converted client's gates do not).
 /** @param {unknown} skills @param {Record<string, CatStatsRecord>} stats @returns {string[]} */
 export function skillsUnion(skills, stats) {
   return cleanSkills([...(Array.isArray(skills) ? skills : []), ...Object.values(stats).flatMap((r) => r.skills)]);
@@ -65,16 +65,28 @@ export function skillsUnion(skills, stats) {
 /** @param {Date} [now] @returns {string} */
 const dayOf = (now = new Date()) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-// The lazy per-cat conversion (spec 15.5), run once after load (like the trial rule's). Every cat she owns at that
-// moment holds every skill the save held; a cat she gets later starts with none. A save with no skills needs no
-// records, so it only gets the marker. Writes nothing itself: the marker rides along with the next save.
+// catStatsSince is the day of the conversion, written a century on (2026-12-04 is "2126-12-04"). Step 1 wrote the
+// plain day while every skill still worked for every cat (state.skills and the counters decided), so a plain date
+// says: convert again now that the cats' records decide. The shape is still a YYYY-MM-DD date.
+export const CENTURY = 100;
+/** @param {unknown} since @returns {boolean} */
+export const isConverted = (since) => (cleanSince(since) ?? '') >= '2100';
+
+// The per-cat conversion (spec 15.5), run once after load (like the trial rule's). Every skill the child holds at
+// that moment (listed, on any cat's record, or by an old counter) goes on every cat she owns, awake or asleep; a cat
+// she gets later starts with none. A save with no skills needs no records, so it only gets the marker. Writes
+// nothing itself: the marker rides along with the next save.
 /** @param {State} state @param {Date} [now] @returns {void} */
-export function adoptCatStats(state, now) {
-  if (state.catStatsSince) return;
-  state.catStatsSince = dayOf(now);
-  if (state.skills.length === 0) return;
-  const owned = [...state.unlocked.cats, ...state.customCats.map((c) => c.id)];
-  for (const id of owned) if (!state.catStats[id]) state.catStats[id] = { grow: zeroGrow(), skills: [...state.skills] };
+export function adoptCatStats(state, now = new Date()) {
+  if (isConverted(state.catStatsSince)) return;
+  const held = skillsUnion(skillsHeldByOldRule(state), state.catStats);
+  state.catStatsSince = `${now.getFullYear() + CENTURY}${dayOf(now).slice(4)}`;
+  if (held.length === 0) return;
+  state.skills = held;
+  const give = (/** @type {CatStatsRecord | undefined} */ r) => ({ grow: r?.grow ?? zeroGrow(), skills: cleanSkills([...(r?.skills ?? []), ...held]) });
+  const owned = [...state.unlocked.cats, ...state.customCats.map((c) => c.id), walkedCatId(state)];
+  for (const id of new Set(owned)) state.catStats[id] = give(state.catStats[id]);
+  for (const sleeper of state.sleepingCats) sleeper.stats = give(sleeper.stats);
 }
 
 // A skill earned now goes on the walked cat's record (and state.skills keeps the union). Only after the
