@@ -229,8 +229,8 @@ export function boardMesh(/** @type {{ x: number, z: number }} */ p) {
   return mesh('board', [
     box(0.9, 0.03, 0.55, PALE, [p.x, 0.02, p.z]),
     // the peg thread, nibbled; the drag line
-    box(0.2, 0.02, 0.025, WOOL, [p.x - 0.28, 0.05, p.z - 0.08]),
-    ...nibbled(p.x - 0.19, WOOL).map((g) => g.translate(0, 0.05, p.z - 0.08)),
+    box(0.2, 0.02, 0.025, WOOL, [p.x - 0.28, 0.05, p.z - 0.13]),
+    ...nibbled(p.x - 0.19, WOOL).map((g) => g.translate(0, 0.05, p.z - 0.13)),
     box(0.24, 0.006, 0.09, EARTH, [p.x + 0.2, 0.04, p.z - 0.1], [0, 0.35, 0]), ball(0.035, MUD, [p.x + 0.34, 0.05, p.z - 0.15]),
   ]);
 }
