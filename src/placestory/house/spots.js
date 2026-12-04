@@ -117,3 +117,9 @@ export function hintFor(seen, golden, rng) {
   const left = [...FINDS.filter((x) => !seen(x.key)), ...GOLD.filter((x) => !golden.includes(x.id))];
   return left.length ? left[Math.min(left.length - 1, Math.floor(rng() * left.length))].where : null;
 }
+
+// Is she in the right place, facing the right way, for the drawing she has in hand (slot n)? Her own facing or the camera's, the closer one.
+export function rightCorner(/** @type {number} */ n, /** @type {number} */ flags, /** @type {Parameters<typeof onSpot>[1]} */ paws, /** @type {Parameters<typeof onSpot>[2]} */ facing, /** @type {Parameters<typeof onSpot>[3]} */ camera) {
+  const target = spotOfSlot(n);
+  return !!target && cleanSlot(n, flags) === n && onSpot(target.spot, paws, facing, camera);
+}

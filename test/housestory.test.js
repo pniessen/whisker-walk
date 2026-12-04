@@ -346,6 +346,40 @@ describe('the story on real walks', () => {
     h.w.endWalk();
   }, 90_000);
 
+  it('a right meow during a job is answered in the world, with no words and no step: the old cat looks up and chirps, and it counts once the job is over', () => {
+    const h = atHouse();
+    const g = play(h);
+    g.takeDrawing();
+    g.said.length = 0;
+    const spot = S.CORNERS[0].spot;
+    const old = g.old();
+    const off = (yaw) => Math.abs(Math.atan2(Math.sin(old.rotation.y - yaw), Math.cos(old.rotation.y - yaw)));
+    g.session.job = { active: true, dispose() {}, update() {} };
+    g.put({ x: -9, y: 0, z: 7 });
+    g.run(10); // (her one hint of the walk has worn off: she is settled)
+    expect(off(S.CAT_YAW)).toBeLessThan(0.05);
+    const before = g.meows.length;
+    g.meowAt(S.CORNERS[0].like); // the wrong place: nothing, as ever
+    g.run(1.5);
+    expect(g.meows.length).toBe(before);
+    g.meowAt(spot);
+    g.run(1.5);
+    expect(g.meows.length).toBe(before + 1);
+    expect(g.meows.at(-1)[1]).toBeGreaterThan(1); // not the low mew of a wrong guess
+    g.run(1); // (she turns at her own slow pace)
+    const want = S.yawOf(spot.x - S.CAT_AT.x, spot.z - S.CAT_AT.z);
+    expect(off(want)).toBeLessThan(0.1); // turned her way
+    expect(g.said).toEqual([]);
+    expect(g.state().flags).toBe(0);
+    expect(g.state().slot[0]).toBe(1); // the drawing is still in hand
+    g.run(5);
+    expect(off(S.CAT_YAW)).toBeLessThan(0.05); // and she settles again
+    g.session.job = null;
+    g.meowAt(spot);
+    expect(g.state().flags).toBe(1);
+    h.w.endWalk();
+  }, 90_000);
+
   it('the drawing closes by the buttons and by walking away; a meow that closes it is no guess', () => {
     const h = atHouse();
     const g = play(h);
