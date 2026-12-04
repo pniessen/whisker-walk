@@ -4,6 +4,7 @@
 import { SKILL_IDS } from '../skills.js';
 import { walkedCatId } from '../customcats.js';
 import { STAT_IDS, GROW_MAX, zeroGrow } from './stats.js';
+import { growSeam } from './seam.js';
 
 /** @typedef {import('../types/save.js').CatStatsRecord} CatStatsRecord */
 /** @typedef {import('../types/save.js').State} State */
@@ -11,6 +12,7 @@ import { STAT_IDS, GROW_MAX, zeroGrow } from './stats.js';
 const KNOWN = new Set(SKILL_IDS);
 const isObj = (/** @type {unknown} */ v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const round = (/** @type {number} */ n) => Math.round(n * 10000) / 10000;
+growSeam.walked = walkedCatId; // for grow.js (seam.js)
 
 /** @param {unknown} v @returns {number} */
 function growOf(v) {
