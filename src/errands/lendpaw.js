@@ -12,6 +12,7 @@ import { villagerPos, questMarkerY } from '../critters.js';
 import { placeInMouth } from '../carryables.js';
 import { markerMesh, itemMesh, catMesh, drop } from './lendprops.js';
 import { payErrand } from './pay.js';
+import { phrase } from '../clanphrases.js';
 
 export const TOUCH_R = 1.2; // metres: she is at a thing
 export const PERSON_R = 2.2; // ...or beside someone
@@ -24,8 +25,13 @@ export const GENTLE = 1.4; // metres a second: sitting, or creeping up
 export const RUSH = 2.4; // ...faster than this close by starts the stray's trust again
 export const STRAY_FAR = 10;
 
-// who -> the ending line
-const LINES = { neighbor: 'errand.lend.neighbor', 'keeper:toys': 'errand.lend.keeper', 'reef:marlo': 'errand.lend.marlo', 'crystal:lumi': 'errand.lend.lumi', 'jungle:mossy': 'errand.lend.mossy', 'treehouse:nutmeg': 'errand.lend.nutmeg', 'snowville:tilly': 'errand.lend.tilly', cat: 'errand.lend.cat', door: 'errand.lend.door', stray: 'errand.lend.stray' };
+// who -> the ending line (each id spelled out: test/clanphrases.test.js reads them)
+const LINES = {
+  neighbor: () => phrase('errand.lend.neighbor'), 'keeper:toys': () => phrase('errand.lend.keeper'), 'reef:marlo': () => phrase('errand.lend.marlo'),
+  'crystal:lumi': () => phrase('errand.lend.lumi'), 'jungle:mossy': () => phrase('errand.lend.mossy'), 'treehouse:nutmeg': () => phrase('errand.lend.nutmeg'),
+  'snowville:tilly': () => phrase('errand.lend.tilly'), cat: () => phrase('errand.lend.cat'), door: () => phrase('errand.lend.door'),
+  stray: () => phrase('errand.lend.stray'), found: () => phrase('errand.lend.found'),
+};
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {{ y: (x: number, z: number) => number, sameLevel: (ax: number, az: number, bx: number, bz: number) => boolean }} Ground */
@@ -112,7 +118,8 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
     ctx.fx?.()?.popup?.(heartAt, '💗');
     ctx.fx?.()?.burst?.(heartAt, 0xff8fb0, 10);
     ctx.audio?.trill?.(0.7, 1.4);
-    payErrand(log, 'lend', deed === 'fetch' ? 'errand.lend.found' : LINES[/** @type {keyof typeof LINES} */ (deed === 'greet' ? 'stray' : who)] ?? LINES.cat);
+    const key = /** @type {keyof typeof LINES} */ (deed === 'fetch' ? 'found' : deed === 'greet' ? 'stray' : who);
+    payErrand(log, 'lend', (LINES[key] ?? LINES.cat)());
   }
 
   // where she is heading now (null: nowhere yet)

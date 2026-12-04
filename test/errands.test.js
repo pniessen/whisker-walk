@@ -38,9 +38,9 @@ describe('the pay', () => {
     const log = createDiscoveryLog(progression);
     const heard = [];
     const off = bus.on('discovery', (e) => heard.push(e));
-    expect(payErrand(log, 'lend', 'errand.lend.stray')).toEqual({ points: 15, first: true });
-    expect(payErrand(log, 'lend', 'errand.lend.stray')).toEqual({ points: 3, first: false });
-    expect(payErrand(log, 'race', 'errand.race.paid')).toEqual({ points: 15, first: true });
+    expect(payErrand(log, 'lend', ERRAND_LINES['errand.lend.stray'])).toEqual({ points: 15, first: true });
+    expect(payErrand(log, 'lend', ERRAND_LINES['errand.lend.stray'])).toEqual({ points: 3, first: false });
+    expect(payErrand(log, 'race', ERRAND_LINES['errand.race.paid'])).toEqual({ points: 15, first: true });
     off?.();
     expect(heard.map((e) => [e.type, e.key, e.points])).toEqual([['errand', errandKey('lend'), 15], ['errand', errandKey('lend'), 3], ['errand', errandKey('race'), 15]]);
     expect(progression.state.points).toBe(33);
@@ -49,7 +49,7 @@ describe('the pay', () => {
     const storage = memStorage();
     const progression = createProgression(storage);
     const log = createDiscoveryLog(progression);
-    payErrand(log, 'race', 'errand.race.paid');
+    payErrand(log, 'race', ERRAND_LINES['errand.race.paid']);
     expect(progression.state.feats.errand).toBeUndefined();
     progression.recordFeat('errand');
     expect(progression.state.feats.errand).toBeUndefined();

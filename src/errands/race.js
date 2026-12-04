@@ -6,6 +6,7 @@
 import { createRace } from '../race.js';
 import { AWARDS } from '../discoveries.js';
 import { payErrand } from './pay.js';
+import { phrase } from '../clanphrases.js';
 
 export const TOUCH_R = 1.2; // metres: she is at the flag
 export const REARM_R = 2.5; // she must leave it this far before touching it starts another
@@ -55,7 +56,7 @@ export function createRaceErrand(/** @type {RaceCtx} */ ctx) {
     promptAt: () => null,
     // main.js's finish: the points when this is the walk's first race (it then counts the feat once), else 0; the repeat is paid all the same
     pay(/** @type {import('./pay.js').PayLog} */ log) {
-      return payErrand(log, 'race', kind === 'climb' ? 'errand.race.climb' : 'errand.race.paid').first ? AWARDS.errand : 0;
+      return payErrand(log, 'race', kind === 'climb' ? phrase('errand.race.climb') : phrase('errand.race.paid')).first ? AWARDS.errand : 0;
     },
     update(/** @type {number} */ dt, /** @type {Pt} */ cat, /** @type {import('three').Camera | null} */ camera = null) {
       race.update(held() ? 0 : dt, cat, camera); // (a job's glimpse holds her still: the clock waits)
