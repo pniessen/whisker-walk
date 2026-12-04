@@ -130,6 +130,8 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
     interact() { if (on()) safe(() => live?.interact?.(), undefined); },
     meow(/** @type {import('three').Vector3} */ catPos) { if (on()) safe(() => live?.meow?.(catPos), undefined); },
     jump: () => on() && safe(() => live?.jump?.() === true, false),
+    // what the jump button would do by one of the story's things, for the paw's badge (game/tips.js), else null
+    paw: () => (on() ? safe(() => live?.paw?.() ?? null, null) : null),
     dispose,
   };
   return api;

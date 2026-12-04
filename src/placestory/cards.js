@@ -19,6 +19,16 @@ export const STORY_CARDS = {
       ...(rec.flags & 1024 ? ['You know who takes the socks. A thread leads under a porch.'] : []),
     ],
   },
+  fair: {
+    title: 'The Ginger Show-off',
+    preview: 'A ginger cat is showing off, and the crowd loves him. He looks as if he would like some competition.',
+    soFar: (rec) => [
+      'Marmalade, the ginger cat by the merry-go-round, loves a crowd.',
+      'Practise the bell pad and the star hop as often as you like.',
+      ...(rec.step >= 2 ? ['In a show he goes first. A lost show costs nothing: meow beside him for another.'] : []),
+    ],
+    done: ['Marmalade is your friend now.', 'Sit on a chalk mark by the bandstand and he gives you a leg-up.', 'Meow beside him at the merry-go-round for another show.'],
+  },
   house: {
     title: 'The Old House',
     preview: 'The old house cat has found a drawing of this house. Walk up to her in the hall.',

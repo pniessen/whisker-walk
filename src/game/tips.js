@@ -66,7 +66,7 @@ function ahead(from, fwd, to) {
 // nothing while the train is away. Never while the moves are busy.
 function ridePaw(session, player) {
   if (session.traversal?.busy || !session.fair?.pawKind) return null;
-  return session.fair.pawKind(session.cat, player, session);
+  return session.story?.paw?.() ?? session.fair.pawKind(session.cat, player, session); // (a place story's own use of the button comes first: the Fair's leg-up)
 }
 
 // climbInReach(session, player, state) -> true when the paw would climb:

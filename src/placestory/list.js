@@ -18,6 +18,12 @@ export const PLACE_STORIES = {
     wear: [{ id: 'detectivecap', name: 'Detective Cap', slot: 'head', bit: 0 }],
     journal: { emoji: '🧦', title: 'The Odd Sock Mystery', line: (rec) => (rec.done ? 'The mouse under the porch is your friend now.' : rec.step ? 'Socks keep vanishing from a washing line.' : null) },
   },
+  fair: {
+    module: 'src/placestory/fair/index.js',
+    load: () => import('./fair/index.js'),
+    wear: [{ id: 'spangledcollar', name: 'Spangled Show Collar', slot: 'collar', bit: 0 }],
+    journal: { emoji: '🎪', title: 'The Ginger Show-off', line: (rec) => (rec.done ? `Marmalade is your friend. Your best ribbons: bell ${rec.best[0]}, star ${rec.best[1]}.` : rec.step ? 'A ginger cat at the fair wants a show against you.' : null) },
+  },
   house: {
     module: 'src/placestory/house/index.js',
     load: () => import('./house/index.js'),

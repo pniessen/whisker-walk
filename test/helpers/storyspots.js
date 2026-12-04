@@ -32,6 +32,14 @@ export async function storySpots(place) {
     add('the cliff lip', S.LIP, S.TAKE_R);
     add('the blanket', S.BLANKET_AT, S.TAKE_R);
   }
+  if (place === 'fair') {
+    const L = await import('../../src/placestory/fair/layout.js');
+    add('the rival', L.HOME, L.R.rival);
+    add('the star flag', L.FLAG_ASK, L.R.flag - Math.hypot(L.FLAG_ASK.x - L.FLAG.x, L.FLAG_ASK.z - L.FLAG.z));
+    add('the bell pad', L.PAD, 1);
+    add('the run-up', L.runStart(L.PAD, 5.4), 0.5);
+    for (const [i, m] of L.MARKS.entries()) add(`chalk mark ${i}`, m.mark, L.R.mark);
+  }
   if (place === 'market') {
     const L = await import('../../src/placestory/market/layout.js');
     add('the boy', L.BOY, L.BOY_R);
