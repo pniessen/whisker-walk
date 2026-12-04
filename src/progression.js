@@ -863,7 +863,7 @@ function defaultState() {
     // stays 4: an older save starts with none.
     holidays: {},
     // The holiday errand's counter (src/world/holidayfinds.js): { christmas2026: 2 }, the finds kept this window, one a walk, up to 3
-    // (then the earned piece is hers). A merge keeps the larger. Additive, so SAVE_VERSION stays 4: an older save starts with none.
+    // (snowstar2026: up to 12; winter2026: the lit places' map). A merge keeps the larger. Additive: SAVE_VERSION stays 4.
     holidayFinds: {},
     // Her own cats that a cat-login merge had no free slot for (src/catmerge.js).
     // Never deleted: one wakes into a slot when a slot is free. Additive, so
