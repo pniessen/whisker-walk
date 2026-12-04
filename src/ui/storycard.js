@@ -202,8 +202,9 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     hint.textContent = touch ? '' : padOf() ? BUTTONS.footerPad : BUTTONS.footerKeys;
   }
   function hideOthers() { for (const e of [...(doc.querySelectorAll?.('[data-arrival-card]') ?? [])]) e.style.display = 'none'; }
-  // A pause card or the page's overlay (the Ready? card, a join) is up: the card waits for it, so it never sits over one. It still never takes a tap but its own button.
-  const blocked = () => !!doc.querySelector?.('#btn-resume') || !!doc.querySelector?.('#overlay:not(.hidden)');
+  // The page's overlay (the pause card, the Ready? card, a join) is up: the card waits for it, so it never sits over one. Only the overlay's own "hidden" says so: it keeps the
+  // pause card's #btn-resume inside it, hidden, for the whole walk (game/walkevents.js). It still never takes a tap but its own button.
+  const blocked = () => !!doc.querySelector?.('#overlay:not(.hidden)');
   let waiting = false;
   function open() {
     if (gone) return;
@@ -223,13 +224,13 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   const toggle = () => (live.open ? close() : open());
   ok.addEventListener?.('click', close);
 
-  // E, Enter or Escape closes it (a mouse-locked player cannot click); B opens it again during a walk (not while the pause card is up, not while typing)
+  // E, Enter or Escape closes it (a mouse-locked player cannot click); B opens it again during a walk (not while the pause card or another card is up, not while typing)
   const onKey = (e) => {
     if (gone || e.repeat) return;
     const typing = /^(INPUT|TEXTAREA)$/.test(doc.activeElement?.tagName || '');
     if (typing) return;
     if (live.open && (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Escape')) close();
-    else if (e.code === 'KeyB' && !doc.querySelector?.('#btn-resume')) toggle();
+    else if (e.code === 'KeyB' && !blocked()) toggle();
   };
   doc.addEventListener?.('keydown', onKey);
 
@@ -249,7 +250,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
         const down = (i) => !!pad.buttons?.[i]?.pressed;
         const edge = (i) => down(i) && !prev[i];
         if (live.open && PAD_CLOSE.some(edge)) close();
-        else if (edge(PAD_TOGGLE) && !doc.querySelector?.('#btn-resume')) toggle();
+        else if (edge(PAD_TOGGLE) && !blocked()) toggle();
         prev = [0, 1, 2, PAD_TOGGLE].reduce((a, i) => { a[i] = down(i); return a; }, /** @type {boolean[]} */ ([]));
       }
       if (waiting && !blocked()) open();
