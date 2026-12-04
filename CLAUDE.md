@@ -35,6 +35,8 @@ Heavy tests (the Reef, Fair, Gorge ones) can time out when the machine is busy: 
 
 **Run full suites and builds on the build box**, not on the owner's Mac (where the children play): `scripts/remote-run.sh -- npx vitest run`
 runs this checkout, uncommitted edits included, on the M2 Pro Mac mini and returns the command's exit status (`docs/build-box.md`).
+A whole piece of work can go there too: `scripts/mini-agent.sh start NAME brief.md` runs a helper agent on the box in its own branch
+and returns its report, like a subagent's.
 
 ## Rules that are easy to break
 

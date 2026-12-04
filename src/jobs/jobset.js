@@ -22,6 +22,7 @@ const CYCLE = [['senses', 'heart'], ['agility', 'speed'], ['stealth', 'courage']
 const kinds = (place, shorts) => shorts.map((s, i) => E(place, s, CYCLE[i % CYCLE.length]));
 
 export const JOB_SET = Object.freeze(/** @type {readonly JobRow[]} */ ([
+  R('neighborhood', 'neighborhood-glasses', 'glasses', ['stealth', 'courage']), R('neighborhood', 'neighborhood-gate', 'gate', ['agility', 'senses']), R('park', 'park-feathers', 'feathers', ['senses', 'heart']), R('park', 'park-butterfly', 'butterfly', ['stealth', 'heart']), // batch A (job sets B2)
   R('docks', 'docks-sardine', 'sardine', ['heart', 'senses']), R('docks', 'docks-key', 'key', ['stealth', 'speed']), R('docks', 'docks-kitten', 'kitten', ['agility', 'heart']),
   R('woods', 'woods-kitten', 'kitten', ['senses', 'heart']), R('woods', 'woods-border', 'border', ['courage', 'senses']), R('woods', 'woods-elders', 'elders', ['stealth', 'heart']),
   R('park', 'park-picnic', 'picnic', ['speed', 'heart']), R('neighborhood', 'neighborhood-seed', 'seed', ['speed', 'heart']), R('seaside', 'seaside-flag', 'flag', ['agility', 'speed']),
