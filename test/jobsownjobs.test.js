@@ -14,6 +14,8 @@ vi.mock('../src/jobs/jobsave.js', async (original) => { const m = await original
 
 stubCanvasDocument();
 const { JOB_SET } = await import('../src/jobs/jobset.js');
+const { bus } = await import('../src/events.js');
+bus.on('job:finished', (e) => finished.push([e.place, e.id, e.source])); // (the Moon says it on the bus)
 const { setJobsForced } = await import('../src/jobs/jobflag.js');
 const { noteFinish, freshJobs } = await import('../src/jobs/jobsave.js');
 const { payFarmJob } = await import('../src/game/farmplay.js');
@@ -287,6 +289,14 @@ describe('a finished hand-built job or errand is the place\'s last (recordFinish
     for (let i = 0; i < 300; i++) r.life.update(1 / 30, 0, at, r.camera, { tippables: r.tippables });
     expect(finished).toEqual([['lighthouse', 'lighthouse-lamp', 'lighthouse']]);
     r.dispose();
+  });
+  it('what the Moon says on the bus is written too', () => {
+    setJobsForced(true);
+    try {
+      const progression = { state: { jobs: freshJobs() }, addPoints() {} };
+      bus.emit('job:finished', { progression, place: 'moon', id: 'moon-glove', source: 'errand-of-day' });
+      expect(progression.state.jobs.last.moon).toBe('moon-glove');
+    } finally { setJobsForced(null); }
   });
   it('with jobs on it is written to the save and persisted; with jobs off nothing is written', () => {
     for (const on of [true, false]) {

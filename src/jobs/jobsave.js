@@ -2,6 +2,7 @@
 // Kept tiny: the saved game loads it at start-up. Additive: SAVE_VERSION stays 4.
 import { JOB_ID_RE } from './jobid.js';
 import { JOB_PLACES as ALL_PLACES, jobsOn } from './jobflag.js';
+import { bus } from '../events.js';
 
 export const JOB_PLACES = Object.freeze(['docks', 'reef', 'woods']); // the places a fresh save lists in last (the shape of 2026-11); `last` may now name any job place (S1)
 const ALBUM_PLACES = ['docks', 'woods']; // the Reef's job pays into the Reef's own album (state.reef.album)
@@ -73,3 +74,5 @@ export function noteFinish(/** @type {{ state?: object, addPoints?: (n: number) 
   recordFinish(progression.state, place, jobId, source);
   progression.addPoints?.(0);
 }
+// The same from a file that may not import this one (the Moon's chunk keeps to its own): { progression, place, id, source } on the bus.
+bus.on('job:finished', (/** @type {{ progression?: Parameters<typeof noteFinish>[0], place: string, id: string, source: string }} */ e) => noteFinish(e?.progression, e?.place, e?.id, e?.source));

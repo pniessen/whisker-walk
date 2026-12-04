@@ -21,7 +21,6 @@ import * as J from './moonjob.js';
 import { createMoonSound } from './moonsound.js';
 import { paint } from './moonparts.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { noteFinish } from '../jobs/jobsave.js';
 
 export const PROP_NEAR = 55; // m: a tray or a glove farther than this from her is not drawn
 export const GLOVE_REACH = 1.8; // m: pick the glove up
@@ -171,7 +170,7 @@ export function createJobLive(ctx) {
     if (!remote && !gate.take()) { owed = true; return false; }
     gate.drop();
     done = true;
-    noteFinish(progression, 'moon', `moon-${kind}`, 'errand-of-day');
+    bus.emit('job:finished', { progression, place: 'moon', id: `moon-${kind}`, source: 'errand-of-day' }); // the place's last job: heard by jobs/jobsave.js (the Moon's chunk imports only its own)
     const count = albumNow();
     const paid = log ? log.awardOnce('moonjob', J.JOB_KEY, SAY['moon.job.pay']()) : 0;
     if (paid > 0 || !log) { try { progression?.recordSighting?.('mnjob'); } catch { /* a stand-in save */ } }
