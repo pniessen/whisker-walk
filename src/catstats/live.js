@@ -6,11 +6,11 @@
 import { escapeHtml } from '../escapehtml.js';
 import { pawify } from '../ui/pawicon.js';
 import { presetFor } from '../customcats.js';
-import { statsCardModel } from './card.js';
+import { statsCardModel, tipHtml } from './card.js';
 import { effectStars, paceFor, isBrave, dryPaws, revealRange, BRAVE_AT } from './effects.js';
 import { paceOf } from './profiles.js';
-import { STAR_MAX } from './stats.js';
-import { STAT_NAMES, STAT_EMOJI, CARD_WORDS } from './words.js';
+import { STAT_IDS, STAR_MAX } from './stats.js';
+import { STAT_NAMES, CARD_WORDS } from './words.js';
 import './live.css';
 
 /** @typedef {import('./held.js').MadeCat} MadeCat */
@@ -34,7 +34,6 @@ export const LIVE_WORDS = Object.freeze({
 const EPS = 1e-6;
 const NEW_ID = 'new-cat'; // a cat not made yet: no record, so no growth
 const nameOf = (/** @type {string} */ id) => STAT_NAMES[/** @type {keyof typeof STAT_NAMES} */ (id)];
-const emojiOf = (/** @type {string} */ id) => STAT_EMOJI[/** @type {keyof typeof STAT_EMOJI} */ (id)];
 
 /** What a made cat does in play beyond what her stars show. @param {Save} state @param {MadeCat} cat @param {StatsCardModel} m @returns {string[]} */
 export function floorNotes(state, cat, m) {
@@ -53,17 +52,29 @@ const starsText = (/** @type {number} */ whole) => '★'.repeat(whole) + '☆'.r
 /** @param {string[]} notes @returns {string} */
 const notesHtml = (notes) => notes.map((n) => `<span class="cs-note">${escapeHtml(n)}</span>`).join('');
 
-// The six stats, each with its name, whole stars and the bar toward the next. The words are the parent's label.
-/** @param {StatsCardModel} m @returns {string} */
-function sixHtml(m) {
-  return `<span class="cs-six">${m.stats.map((s) => `<span class="cs-cell" data-stat="${escapeHtml(s.id)}">`
-    + `<span class="cs-name">${escapeHtml(`${emojiOf(s.id)} ${nameOf(s.id)}`)}</span>`
+const starsLabel = (/** @type {StatsCardModel['stats'][number]} */ s) => CARD_WORDS.starsAria(nameOf(s.id), Math.round(s.stars * 10) / 10);
+
+// What makes a builder cell its own keyboard stop, read out with its stars and what the stat does. A picker row's
+// cells are not (they sit inside the row's button: the legend above the rows is the keyboard's way to the words).
+/** @param {StatsCardModel['stats'][number]} s @returns {string} */
+const stopAttrs = (s) => ` tabindex="0" role="img" aria-label="${escapeHtml(starsLabel(s))}" aria-describedby="cs-tip-build-${escapeHtml(s.id)}"`;
+
+// The six stats, each with its name, whole stars and the bar toward the next, and what it does for a pointer.
+/** @param {StatsCardModel} m @param {boolean} [stops] @returns {string} */
+function sixHtml(m, stops = false) {
+  return `<span class="cs-six">${m.stats.map((s) => `<span class="cs-cell"${stops ? stopAttrs(s) : ''} data-stat="${escapeHtml(s.id)}">`
+    + `<span class="cs-name">${escapeHtml(nameOf(s.id))}</span>`
     + `<span class="cs-stars">${escapeHtml(starsText(s.whole))}</span>`
-    + `<span class="cs-bar"><i style="width:${escapeHtml(String(Math.round(s.part * 100)))}%"></i></span></span>`).join('')}</span>`;
+    + `<span class="cs-bar"><i style="width:${escapeHtml(String(Math.round(s.part * 100)))}%"></i></span>${tipHtml(s.id, stops ? `cs-tip-build-${s.id}` : '')}</span>`).join('')}</span>`;
 }
 
+// The picker's six words, each a keyboard stop that says what the stat does (hidden where there is no hover).
+/** @returns {string} */
+const legendHtml = () => `<div class="cs-legend">${STAT_IDS.map((s) => `<span class="cs-key" tabindex="0" aria-describedby="cs-tip-pick-${escapeHtml(s)}">`
+  + `${escapeHtml(nameOf(s))}${tipHtml(s, `cs-tip-pick-${s}`)}</span>`).join('')}</div>`;
+
 /** @param {StatsCardModel} m @returns {string} */
-const sixText = (m) => m.stats.map((s) => CARD_WORDS.starsAria(nameOf(s.id), Math.round(s.stars * 10) / 10)).join(', ');
+const sixText = (m) => m.stats.map(starsLabel).join(', ');
 
 /** @typedef {{ id?: string | null, draft: { personality: string, look: object } }} Draft */
 
@@ -83,7 +94,7 @@ export function builderStatsHtml(state, builder) {
   const c = draftCard(state, builder);
   if (!c) return '';
   return `<div class="cs-live" role="group" aria-label="${escapeHtml(c.label)}">`
-    + `<span aria-hidden="true">${sixHtml(c.m)}</span><span class="cs-note" aria-hidden="true">${escapeHtml(c.notes.join('\n'))}</span></div>`;
+    + `${sixHtml(c.m, true)}<span class="cs-note" aria-hidden="true">${escapeHtml(c.notes.join('\n'))}</span></div>`;
 }
 
 // The size slider changes the draft without a render: the card on the page is brought up to date in place.
@@ -94,6 +105,7 @@ export function patchBuilderStats(card, state, builder) {
   card.setAttribute('aria-label', c.label);
   for (const s of c.m.stats) {
     const cell = card.querySelector(`[data-stat="${s.id}"]`);
+    cell?.setAttribute?.('aria-label', starsLabel(s));
     const stars = cell?.querySelector('.cs-stars');
     const bar = /** @type {HTMLElement | null | undefined} */ (cell?.querySelector('.cs-bar i'));
     if (stars) stars.textContent = starsText(s.whole);
@@ -146,6 +158,6 @@ export function pickerHtml(state, model, thumbs) {
   };
   return `<div class="dr dr-choosing" id="dr"><section class="cs-pick" aria-label="${escapeHtml(LIVE_WORDS.pick)}">`
     + `<div class="cs-pick-head"><h2>${escapeHtml(LIVE_WORDS.pick)}</h2><button class="dr-done" data-dr-choose-done>Done ✓</button></div>`
-    + `<div class="cs-list">${model.cats.filter((c) => c.owned).map(preset).join('')}${model.mine.map(made).join('')}`
+    + `${legendHtml()}<div class="cs-list">${model.cats.filter((c) => c.owned).map(preset).join('')}${model.mine.map(made).join('')}`
     + `${model.cats.filter((c) => !c.owned).map(preset).join('')}</div></section></div>`;
 }
