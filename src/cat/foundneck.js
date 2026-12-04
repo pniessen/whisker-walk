@@ -630,7 +630,15 @@ const dressDreidel = charm([0x2f5fb0, 0xdfe6ee], (u) => [
   colour(new THREE.CylinderGeometry(0.1 * u, 0.1 * u, 0.5 * u, 4).translate(0, 0.75 * u, 0), 0xc9d3e0),
 ]);
 
+// Brass-button Collar (the Market story's prize): a navy band piped gold, and at the throat one big brass coat button, a raised rim and four dark holes. Faces -z, one mesh.
+const dressBrassButton = charm([0x2f4268, 0xe8c46a], (u) => [
+  colour(new THREE.CylinderGeometry(0.62 * u, 0.62 * u, 0.2 * u, 12, 1).rotateX(Math.PI / 2), 0xd9a63a),
+  colour(new THREE.TorusGeometry(0.52 * u, 0.1 * u, 4, 12).translate(0, 0, -0.1 * u), 0xf2cf6a),
+  ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([x, y]) => colour(new THREE.CylinderGeometry(0.09 * u, 0.09 * u, 0.06 * u, 6, 1).rotateX(Math.PI / 2).translate(x * 0.17 * u, y * 0.17 * u, -0.12 * u), 0x4a3414)),
+]);
+
 export const FOUND_COLLARS = Object.freeze({
+  brassbuttoncollar: Object.freeze({ ring: 0x2f4268, charmed: true, dress: dressBrassButton }),
   dreidelcharm: Object.freeze({ ring: 0x2f5fb0, charmed: true, dress: dressDreidel }),
   lanterncharm: Object.freeze({ ring: 0xd9a441, charmed: true, dress: dressLantern }),
   jinglecollar: Object.freeze({ ring: 0xc8303a, charmed: true, dress: dressJingle }),

@@ -654,8 +654,9 @@ export const MARKET_REGISTRATION = freeze({
   ambient: 'fluff',
   // src/render/pawprints.js AREA_RULES.market: cobbles, no grass
   pawprints: freeze({ ground: null, path: 'gravel', strip: null }),
-  // the Farm's ceilings, never raised: [meshes, casters, triangles] built, [meshes, casters] merged
-  budget: freeze({ built: freeze([280, 210, 62000]), merged: freeze([280, 210]) }),
+  // [meshes, casters, triangles] built, [meshes, casters] merged: the Farm's, but for the triangles, raised to 75,000 by the
+  // owner on 2026-12-04 for the square plus its stallholders and its story (src/placestory/market/)
+  budget: freeze({ built: freeze([280, 210, 75000]), merged: freeze([280, 210]) }),
   view: MARKET_SHOTS.card,
   // not a colony area; strays are allowed (U5) and kept out by MARKET_KEEPOUT
   colony: false,

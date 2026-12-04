@@ -10,4 +10,12 @@
 //     journal: { emoji: '⛵', title: 'A Button for a Key', line: (rec) => (rec.done ? 'The boat sails.' : null) },
 //   },
 /** @type {Record<string, import('../types/placestory.js').StoryRow>} */
-export const PLACE_STORIES = {};
+export const PLACE_STORIES = {
+  market: {
+    module: 'src/placestory/market/index.js',
+    load: () => import('./market/index.js'),
+    quiet: ['market-cheese'],
+    wear: [{ id: 'brassbuttoncollar', name: 'Brass-button Collar', slot: 'collar', bit: 0 }],
+    journal: { emoji: '⛵', title: 'A Button for a Key', line: (rec) => (rec.done ? 'The boy’s boat sails round the fountain with its flag again.' : rec.step ? 'A boy by the fountain is waiting for his boat.' : null) },
+  },
+};

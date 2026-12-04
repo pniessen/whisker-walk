@@ -742,7 +742,7 @@ describe('the Market Square drawn', () => {
     expect(GOLD_MICE.market).toEqual(JSON.parse(JSON.stringify(MARKET_REGISTRATION.goldMice)));
   });
 
-  it('the built counts are pinned, within the ceilings (280 / 210 / 62,000)', () => {
+  it('the built counts are pinned, within the ceilings (280 / 210 / 75,000: the owner’s raise of 2026-12-04, for the story)', () => {
     const built = budgetStats(scene);
     const mergedScene = new THREE.Scene();
     build(mergedScene);
@@ -753,7 +753,7 @@ describe('the Market Square drawn', () => {
     // (the old aim, 180 / 110 / 45,000, was the six stalls'; the four new ones are held to the ceilings, never raised)
     expect(built.meshes).toBeLessThanOrEqual(280);
     expect(built.casters).toBeLessThanOrEqual(210);
-    expect(built.triangles).toBeLessThanOrEqual(62000);
+    expect(built.triangles).toBeLessThanOrEqual(75000);
     // and the walk's merge keeps what step 2 and the dusk need, as they were
     for (const name of ['marketLanterns', 'marketPacking', 'marketBaskets', 'marketBunting']) {
       expect(mergedScene.getObjectByName(name), name).toBeTruthy();

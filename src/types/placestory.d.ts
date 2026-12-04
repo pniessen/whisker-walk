@@ -132,11 +132,17 @@ export interface StorySession {
   /** the walk's guided lesson, if any: an unfinished one keeps stories off */
   lesson?: unknown;
   job?: { active?: boolean } | null;
+  /** the thing she is up on, if any */
+  perched?: object | null;
+  fx?: { burst(at: { x: number; y: number; z: number }, color: number, count?: number): void };
+  /** the Market Square's stallholders (src/marketlive.js); a stand-in elsewhere */
+  market?: { keepers?: Record<string, { arm?: { rotation: { z: number } } } | undefined> } | null;
   carry?: {
     mouth: { held: { id: string } | null; grip: number };
     items: {
       addHidden(c: object): { story?: boolean } | null;
       placeAt(id: string, x: number, z: number): void;
+      showAt(id: string, x: number, z: number): void;
       hold(id: string, holder: object): void;
       take(id: string): void;
       list: { id: string; onGround: boolean; label?: string; kind: string; job?: boolean; story?: boolean }[];
