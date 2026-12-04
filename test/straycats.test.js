@@ -314,7 +314,7 @@ describe('Charmer does not change how fast greets accrue', () => {
   // walkStamp. Both guards are outside Charmer's reach, and this asserts it.
   function walkGreetingHard(skills, { attempts = 25, walks = 1 } = {}) {
     const p = createProgression(fakeStorage());
-    p.state.skills = skills;
+    p.state.catStats.tabby = { grow: {}, skills }; // the walked cat's own record (the tabby's Heart is 1 star)
     const scene = fakeScene();
     const cats = createStrayCats(scene, AREA, 1);
     const stray = cats.strays[0];
@@ -362,7 +362,7 @@ describe('Charmer does not change how fast greets accrue', () => {
   it('friendLevel always agrees with the rung the toast just announced', () => {
     for (const skills of [[], ['charmer']]) {
       const p = createProgression(fakeStorage());
-      p.state.skills = skills;
+      p.state.catStats.tabby = { grow: {}, skills }; // the walked cat's own record (the tabby's Heart is 1 star)
       const cats = createStrayCats(fakeScene(), AREA, 1);
       const stray = cats.strays[0];
       let announced = 'none'; // the highest rung the player has been told about

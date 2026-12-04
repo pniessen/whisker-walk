@@ -16,6 +16,7 @@ import { createMouth, RAIN_GRIP, pick as pickInMouth } from '../src/carry.js';
 import { createDiscoveryLog, AWARDS } from '../src/discoveries.js';
 import { OUTSIDE_WORDS } from '../src/clanwords.js';
 import { createProgression, CATALOG } from '../src/progression.js';
+import { hasSkill } from '../src/skills.js';
 import { placeName } from '../src/edition.js';
 import { wanderStayLine, kittypetTamedLine } from '../src/housecats.js';
 import { catsInArea } from '../src/colony.js';
@@ -356,8 +357,9 @@ describe('doPounceOrClimb — the perch tally is not farmable', () => {
     // disagreed 50-to-1, which is what made the bug findable at all.
     expect(h.progression.state.points).toBe(AWARDS.scenic);
     // Neither traversal ability may have unlocked off one perch.
-    expect(h.progression.state.skills).not.toContain('spring-paws');
-    expect(h.progression.state.skills).not.toContain('fence-runner');
+    const counted = { ...h.progression.state, catStatsSince: null }; // the old counters, which the per-cat conversion reads
+    expect(hasSkill(counted, 'spring-paws')).toBe(false);
+    expect(hasSkill(counted, 'fence-runner')).toBe(false);
   });
 
   it('still counts each DISTINCT perch once, so real climbing advances', () => {
