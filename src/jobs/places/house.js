@@ -14,8 +14,7 @@ import { registerHouseActs } from './houseacts.js';
 import {
   KITTEN_HOME, STAIR_FOOT, LANDING, LANDING_WHERE, ATTIC_WHERE, ATTIC_RETRY, MOCHI_ATTIC, MOUSE_AT, MOCHI_REST, DOG_AT, DOG_YAW, DOG_YAWS, SNEAK_WHERE, SNEAK_RETRY, DELIVER, LEVEL_Y,
   ROBIN_AT, ROBIN_WAY, ROBIN_LISTEN, ROBIN_LANDING, ROBIN_HOME, ROBIN_TABLE, ROBIN_RETRY, ROBIN_SILL, ROBIN_LEAD,
-  HOLE, MOCHI_KITCHEN, CHEESE_LISTEN, STAIR_TOP, CELLAR_FOOT, CELLAR_RETRY, MOUSE_SPOTS, MOUSE_RETRY, CHEESE_DELIVER, CHEESE_ID, MOUSE_SPEED,
-} from './housedata.js';
+  HOLE, MOCHI_KITCHEN, CHEESE_LISTEN, STAIR_TOP, CELLAR_FOOT, CELLAR_RETRY, MOUSE_SPOTS, MOUSE_RETRY, CHEESE_DELIVER, CHEESE_ID, MOUSE_SPEED, ROBIN_OUT, } from './housedata.js';
 
 registerJobText({
   'house.job.toymouse.premise': () => phrase('house.job.toymouse.premise'),
@@ -33,7 +32,7 @@ const mochi = () => ({ type: 'house-mochi', who: 'mochi', at: at2(KITTEN_HOME), 
 const dog = () => ({ type: 'house-dog', who: 'dog', at: at2(DOG_AT), yaw: DOG_YAW });
 
 const JOB = Object.freeze({
-  id: 'house-toymouse', place: 'house', icon: 'mouse', premise: 'house.job.toymouse.premise', finish: 'house.job.toymouse.finish', ending: 'house-nap',
+  id: 'house-toymouse', place: 'house', icon: 'mouse', noticeR: 1.4, noticeStill: 1, premise: 'house.job.toymouse.premise', finish: 'house.job.toymouse.finish', ending: 'house-nap',
   cast: [mochi(), dog()], // Mochi and the old dog, from the glimpse to the ending
   // the hall with the stairs, then the parlour rug where it ends (the attic is two floors up: the house draws only the floors near her)
   glimpse: [
@@ -90,8 +89,11 @@ const JOB = Object.freeze({
 //   reach (to the lamp table under the hall window: the robin hops to the sill and flies out). No Mochi, no dog: the only house job with neither. The world's own robin by the hall window is a decoration on its own clock.
 const robin = () => ({ type: 'house-robin', who: 'robin', at: at2(ROBIN_AT), yaw: 0 });
 const ROBIN_UP = at3(ROBIN_AT, LEVEL_Y.upstairs + 0.4);
+// the way down for the motes: off the landing, down the main stair (z -6.4 to 2), across the hall to the window table
+const ROBIN_DOWN = Object.freeze([ROBIN_UP, at3({ x: 0, z: -6.4 }, LEVEL_Y.upstairs), at3({ x: 0, z: 2 }, 0), at3(ROBIN_HOME, 0), at3(ROBIN_TABLE, 0)]);
+const ROBIN_OUTWAY = Object.freeze([at3(ROBIN_HOME, 0), at3({ x: -1.8, z: 9.8 }, 0.5), ROBIN_SILL, ROBIN_OUT]);
 const ROBIN = Object.freeze({
-  id: 'house-robin', place: 'house', icon: 'chick', premise: 'house.job.robin.premise', finish: 'house.job.robin.finish', ending: 'house-exit',
+  id: 'house-robin', place: 'house', icon: 'chick', noticeAt: Object.freeze({ x: 0, z: 3.4 }), noticeR: 2.2, premise: 'house.job.robin.premise', finish: 'house.job.robin.finish', ending: 'house-exit',
   cast: [robin()],
   glimpse: [
     { x: 2.8, y: 2.3, z: 10.9, lookX: 0, lookY: 0.9, lookZ: 3.2 },
@@ -101,31 +103,35 @@ const ROBIN = Object.freeze({
     { // 1. a chirp from above, and a small bright bird fluttering on the landing
       kind: 'listen', where: { ...ROBIN_LISTEN },
       handoff: { sight: 'A small bright bird flaps on the landing at the top of the stair and chirps', at: ROBIN_UP, sound: 'call', actor: { who: 'robin', act: 'call' } },
-      beacon: { sight: 'the bird fluttering at the top of the stairs, a glint on it, and a thin chirp from up there', at: ROBIN_UP, sound: 'call', actor: { who: 'robin', act: 'call' } },
+      beacon: { sight: 'the bird fluttering at the top of the stairs, a glint on it, and a thin chirp from up there', at: ROBIN_UP, spotHeight: 1.8, sound: 'call', actor: { who: 'robin', act: 'call' } },
       notice: { x: ROBIN_AT.x, y: LEVEL_Y.upstairs + 0.6, z: ROBIN_AT.z }, state: 'she is on the stair, and the bird is up on the landing', stamp: '👂',
       kidSays: 'Something is chirping up at the top of the stairs. A little bird! I go up.',
+      fx: ['spot', 'callring'],
     },
     { // 2. up the main stair to the landing
       kind: 'reach', where: { ...ROBIN_LANDING }, retry: at2(ROBIN_RETRY),
       handoff: { sight: 'The bird hops along the banister and looks down the stair at her', at: ROBIN_UP, sound: 'call', actor: { who: 'robin', act: 'look' } },
-      beacon: { sight: 'a glint on the bird at the top of the stair, hopping and looking down at her', at: ROBIN_UP, actor: { who: 'robin', act: 'call' } },
+      beacon: { sight: 'a glint on the bird at the top of the stair, hopping and looking down at her', at: ROBIN_UP, spotHeight: 1.8, actor: { who: 'robin', act: 'call' } },
       notice: { x: ROBIN_AT.x, y: LEVEL_Y.upstairs + 0.6, z: ROBIN_AT.z }, state: 'she is on the landing by the bird', stamp: '🧗',
       kidSays: 'The little bird is at the top, hopping on the banister. I climb the stairs up to it.',
+      fx: ['spot'],
     },
     { // 3. the bird hops after her, a step behind, down the stair and across the hall; it sits and waits when she runs ahead
       kind: 'lead', where: { x: ROBIN_HOME.x, z: ROBIN_HOME.z, r: 2 },
       mover: { type: 'lead', start: at2(ROBIN_AT), home: at2(ROBIN_HOME), ...ROBIN_LEAD, way: ROBIN_WAY.map(at2), actor: { who: 'robin' } },
       handoff: { sight: 'The bird flutters down onto the banister next to her and chirps, looking at the stairs down', at: ROBIN_UP, sound: 'call', actor: { who: 'robin', act: 'call' } },
-      beacon: { sight: 'the bird hopping after her a step behind, a glint on it, stopping to wait when she hurries', at: ROBIN_UP, sound: 'call', actor: { who: 'robin', act: 'look' } },
+      beacon: { sight: 'the bird hopping after her a step behind, a glint on it, stopping to wait when she hurries', at: ROBIN_UP, path: ROBIN_DOWN, spotHeight: 1.8, sound: 'call', actor: { who: 'robin', act: 'look' } },
       notice: { x: ROBIN_HOME.x, y: 0.5, z: ROBIN_HOME.z }, state: 'she has led the bird down to the hall', stamp: '🐦',
       kidSays: 'The bird hops after me down the stairs! If I run it waits, so I go slowly, and it keeps coming.',
+      fx: ['spot', 'wisp'],
     },
     { // 4. to the lamp table under the hall window; the bird hops to the sill and flies out
       kind: 'reach', where: { ...ROBIN_TABLE }, retry: at2(ROBIN_HOME),
       handoff: { sight: 'The window above the lamp table glows, the bird looking at it and chirping', at: ROBIN_SILL, sound: 'call', actor: { who: 'robin', act: 'call' } },
-      beacon: { sight: 'a glint on the window sill by the lamp table, and the bird hopping toward it', at: ROBIN_SILL, actor: { who: 'robin', act: 'call' } },
+      beacon: { sight: 'a glint on the window sill by the lamp table, and the bird hopping toward it', at: ROBIN_SILL, path: ROBIN_OUTWAY, spot: [{ x: ROBIN_SILL.x, y: ROBIN_SILL.y, z: ROBIN_SILL.z, h: 1.6 }], pools: [{ x: ROBIN_TABLE.x, z: ROBIN_TABLE.z, r: 1.1 }], actor: { who: 'robin', act: 'call' } },
       notice: { x: ROBIN_SILL.x, y: ROBIN_SILL.y, z: ROBIN_SILL.z }, state: 'she is at the window, and the bird is almost out', stamp: '🪟',
       kidSays: 'The window is shining over the little table! I walk up to it, and the bird hops up and flies out.',
+      fx: ['spot', 'wisp', 'lightpool'],
     },
   ],
 });
@@ -137,7 +143,7 @@ const mochiKitchen = () => ({ type: 'house-mochi', who: 'mochi', at: at2(MOCHI_K
 const mouse = () => ({ type: 'house-mouse', who: 'mouse', at: at2(HOLE), yaw: 0 });
 const MOCHI_AT = at3(MOCHI_KITCHEN, 0.4);
 const CHEESE = Object.freeze({
-  id: 'house-cheese', place: 'house', icon: 'cheese', premise: 'house.job.cheese.premise', finish: 'house.job.cheese.finish', ending: 'house-munch',
+  id: 'house-cheese', place: 'house', icon: 'cheese', noticeAt: Object.freeze({ x: 7.5, z: -1.2 }), noticeR: 3, premise: 'house.job.cheese.premise', finish: 'house.job.cheese.finish', ending: 'house-munch',
   cast: [mochiKitchen(), mouse()],
   glimpse: [
     { x: 2.4, y: 1.9, z: 3.6, lookX: MOCHI_KITCHEN.x, lookY: 0.5, lookZ: MOCHI_KITCHEN.z },

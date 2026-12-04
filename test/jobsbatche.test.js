@@ -136,12 +136,15 @@ describe('batch E: the four recipes', () => {
       const start = vi.fn(() => ({ active: true, done: false, over: false, recipe: R, update() {}, dispose() {}, snapshot: () => null }));
       const set = createJobSet({ session, scene, audio: null, ground: { y: GROUND[R.place] } }, [R], start);
       session.job = null;
-      set.update(0.1, 0, { x: at.x + NOTICE_R + 1, z: at.z }, null);
+      // (a roof job is noticed from up on a roof where it can be seen: noticeAt, noticeY; not from the alley under it)
+      const from = R.noticeAt ?? at, y = R.noticeY ?? 0;
+      set.update(0.1, 0, { x: from.x + NOTICE_R + 1, y, z: from.z }, null);
       expect(start, id).not.toHaveBeenCalled();
       expect(scene.getObjectByName('job-sparkle'), id).toBeTruthy();
       expect(scene.children.some((o) => o.name.startsWith('critter-')), id).toBe(true);
       expect(R.steps[0].handoff.sound, id).toBeTruthy();
-      set.update(0.1, 0.1, { x: at.x + 1, z: at.z }, null);
+      if (R.noticeY !== undefined) { set.update(0.1, 0.05, { x: from.x + 1, y: 0, z: from.z }, null); expect(start, `${id} from below`).not.toHaveBeenCalled(); }
+      set.update(0.1, 0.1, { x: from.x + 1, y, z: from.z }, null);
       expect(start, id).toHaveBeenCalledTimes(1);
       set.dispose();
     }
@@ -193,7 +196,7 @@ describe('batch E: every place is reached', () => {
     for (const p of FD.POSTS) expect(d2(p, FD.BOX)).toBeGreaterThan(FD.HEAR_RUN); // the order never ends inside the shy box's hearing
   });
   it('Rooftops: every spot of both jobs is reached with no skill; the child waits on the pavement she cannot reach', () => {
-    const pts = [RD.KITE_REACH, ...RD.KITE_RUN, RD.EAVE, ...RD.CHIMNEY_STACKS, RD.WARM_STACK, ...RD.LEADER_PATH, { ...RD.KITE_LISTEN, y: 6.6 }, { ...RD.KITE_RETRY, y: 6.6 }];
+    const pts = [RD.KITE_REACH, ...RD.KITE_RUN, RD.EAVE, ...RD.CHIMNEY_STACKS, RD.WARM_STACK, ...RD.LEADER_PATH, { ...RD.KITE_LISTEN, y: 8.1 }, { ...RD.KITE_NOTICE, y: 6.6 }, { ...RD.KITE_RETRY, y: 6.6 }];
     for (const p of pts) {
       const ridge = roofsPlan.ROOFS_TRAVERSAL.crossings.some((c) => c.kind === 'ridge' && p.y === 8.1 && p.x >= c.points[0].x && p.x <= c.points[1].x);
       if (!ridge) { expect(Math.abs(roofs.ground.y(p.x, p.z) - p.y), JSON.stringify(p)).toBeLessThan(0.06); expect(onRoof(p), JSON.stringify(p)).toBe(true); }
