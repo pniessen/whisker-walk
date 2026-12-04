@@ -4,6 +4,7 @@ import { TEST_RECIPE, TEST_RECIPES } from './testrecipes.js';
 import './fx.js'; // the shared sight cues (shaft, callring)
 import { RECIPES_BY_PLACE, registerPlace, loadPlace } from './places/registry.js';
 export { startJob } from './live.js';
+export { runQuietly } from './quiet.js';
 export { useJobTools } from './tools.js';
 export { registerActor, registerStepFx, atGround } from './kindslive.js';
 export { registerEnding } from './live.js';

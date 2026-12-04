@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const loaded = new Set();
 const mocks = vi.hoisted(() => ({ loadPlace: vi.fn(), useJobTools: vi.fn(), planJobs: vi.fn() }));
-vi.mock('../src/jobs/index.js', () => ({ loadPlace: mocks.loadPlace, useJobTools: mocks.useJobTools, planJobs: mocks.planJobs }));
+vi.mock('../src/jobs/index.js', async () => ({ loadPlace: mocks.loadPlace, useJobTools: mocks.useJobTools, planJobs: mocks.planJobs, runQuietly: (await import('../src/jobs/quiet.js')).runQuietly }));
 
 const { createWalkJobs } = await import('../src/game/walkjobs.js');
 const { setJobsForced } = await import('../src/jobs/jobflag.js');

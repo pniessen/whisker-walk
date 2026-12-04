@@ -45,18 +45,8 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
       // job sets: a list is a set to notice (src/jobs/notice.js: the trouble waits in the world, noticing it plays the glimpse and starts it); one recipe (?jobdev=) starts at once
       const set = Array.isArray(pick);
       const recipe = set ? pick[0] : pick;
-      // The world sits out the props a job borrows ONLY while that job runs (areaLife.jobQuiet): from just before it is built until it is disposed (finished and its box gone, left, crashed or roomCheck).
-      const quiet = (/** @type {boolean} */ on) => { try { areaLife.jobQuiet?.(on); } catch (err) { ctx.note?.('job', err); } };
-      const run = (/** @type {{ id: string }} */ r, /** @type {{ id?: string } | null | undefined} */ saved) => {
-        quiet(true);
-        const live = /** @type {import('../jobs/notice.js').LiveJob | null} */ (/** @type {unknown} */ (/** @type {NonNullable<typeof mod>} */ (mod).startJob({ ...ctx, recipe: r, saved: saved ?? (resume?.job && resume.job.id === r.id ? resume.job : null) })));
-        if (!live || (live.done && !live.active)) quiet(false); // no job, or one already finished before the walk was put down (a bare stand-in)
-        else {
-          const end = live.dispose.bind(live);
-          live.dispose = () => { try { end(); } finally { quiet(false); } };
-        }
-        return live;
-      };
+      // run() quiets the world's borrowed props while the job lives (jobs/quiet.js)
+      const run = (/** @type {{ id: string }} */ r, /** @type {{ id?: string } | null | undefined} */ saved) => /** @type {NonNullable<typeof mod>} */ (mod).runQuietly(areaLife, () => /** @type {import('../jobs/notice.js').LiveJob | null} */ (/** @type {unknown} */ (/** @type {NonNullable<typeof mod>} */ (mod).startJob({ ...ctx, recipe: r, saved: saved ?? (resume?.job && resume.job.id === r.id ? resume.job : null) }))), ctx.note);
       const job = set ? /** @type {NonNullable<typeof mod>} */ (mod).createJobSet(ctx, pick, run, resume?.job ?? null) : recipe ? run(recipe, null) : null;
       if (recipe && (!job || (job.done && !job.active))) areaLife.restoreErrand?.(); // no job, or one already finished before the walk was put down (a bare stand-in): the errand is back
       else if (job) {
