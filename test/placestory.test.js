@@ -35,8 +35,10 @@ const fresh = (over = {}) => sanitizeSave({ version: 4, ...over });
 const rec = (over = {}) => ({ ...cleanRecord({}), ...over });
 // one write, as the host makes it
 const record = (p, place, change) => p.savePlaceStory((state) => writePlaceStory(state, place, change));
+// (the tiny story borrows the Market's id; the Market's own row, built since, is put back afterwards)
+const BUILT_ROW = PLACE_STORIES.market, BUILT_CARD = STORY_CARDS.market;
 const register = () => { PLACE_STORIES.market = TEST.ROW; };
-const unregister = () => { delete PLACE_STORIES.market; };
+const unregister = () => { PLACE_STORIES.market = BUILT_ROW; };
 
 describe('the saved record', () => {
   it('a fresh save has none, and an old save loads as it was', () => {
@@ -216,7 +218,7 @@ describe('the start card', () => {
       startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'den', note: () => {}, walk });
       expect(placeStoryHere('market')).toBe(false);
     } finally {
-      delete STORY_CARDS.market;
+      STORY_CARDS.market = BUILT_CARD;
       unregister();
     }
   });

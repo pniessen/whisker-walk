@@ -8,7 +8,7 @@ export interface LiveRemote { playerId?: string; group?: THREE.Object3D; lookAt?
 export interface LiveSession {
   cat?: THREE.Object3D | null;
   remotes?: { list?: LiveRemote[] };
-  carry?: { mouth?: { held?: { treat?: boolean; id?: string }; [key: string]: unknown } };
+  carry?: { mouth?: { held?: { treat?: boolean; story?: boolean; id?: string }; [key: string]: unknown } };
   hopLift: number; landTime: number; idleTime: number; sniffTime: number; pounceTime: number;
   tippables?: { list?: LiveEntry[] }; knockables?: { list?: LiveEntry[] }; rest?: unknown;
   lookAt?: unknown; wasZooming?: boolean; perched?: boolean; swimming?: boolean;
