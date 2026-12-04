@@ -388,7 +388,7 @@ function thought(name, inside, arrow) {
   const g = new THREE.Group();
   g.name = name;
   g.userData.noMerge = true;
-  const add = (tris, color, z) => { const m = glowMesh(tris, color, 1); m.position.set(0, 0, z); m.material.depthTest = false; m.renderOrder = 20 + g.children.length; g.add(m); };
+  const add = (tris, color, z) => { const m = glowMesh(tris, color, 1); m.position.z = z; m.material.depthTest = false; m.renderOrder = 20 + g.children.length; g.add(m); };
   add(disc(WISH.r + 0.04), 0x3a2a1c, 0);
   add(disc(WISH.r), 0xffffff, 0.001);
   inside(add);

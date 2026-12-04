@@ -56,10 +56,11 @@ export function outOfView(camera, cat, p) {
   if (Math.hypot(p.x - cat.x, p.z - cat.z) >= SEEN_M) return true;
   if (!camera?.getWorldDirection) return false;
   const eye = camera.position;
-  camera.getWorldDirection((_dir ??= eye.clone()));
-  const dx = p.x - eye.x, dz = p.z - eye.z, d = Math.hypot(dx, dz), fl = Math.hypot(_dir.x, _dir.z);
+  const dir = (_dir ??= eye.clone());
+  camera.getWorldDirection(dir);
+  const dx = p.x - eye.x, dz = p.z - eye.z, d = Math.hypot(dx, dz), fl = Math.hypot(dir.x, dir.z);
   if (fl < 1e-6 || d < 1e-6) return false;
-  const cos = (_dir.x * dx + _dir.z * dz) / (fl * d);
+  const cos = (dir.x * dx + dir.z * dz) / (fl * d);
   return Math.acos(Math.max(-1, Math.min(1, cos))) * (180 / Math.PI) >= VIEW_DEG;
 }
 const mouth = {
