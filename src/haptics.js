@@ -63,6 +63,7 @@ const BY_DISCOVERY = Object.freeze({
   treasure: 'tap', collectible: 'tap', mischief: 'tap',
   friend: 'double', boop: 'double',
   goal: 'success', jackpot: 'success', duogoal: 'success', legend: 'success',
+  errand: 'success',
 });
 export function hapticForDiscovery(type) {
   return typeof type === 'string' && Object.hasOwn(BY_DISCOVERY, type) ? BY_DISCOVERY[type] : null;

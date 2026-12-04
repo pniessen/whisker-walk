@@ -13,6 +13,7 @@ const CROSS_DIST = 1.2; // horizontal distance that counts as "through" a ring/o
 export const NEAR_FADE = { start: 2.5, end: 1.2, min: 0.12 };
 
 const POLE_H = 0.6;
+const FLAG_SCALE = 2; // the errand's start flag, standing on the pad: tall enough to see across a place
 const FLAG_YELLOW = 0xffd23f;
 
 // The pennant's flag: one triangle off the pole's top, UVs for the number.
@@ -166,7 +167,9 @@ function padGeometry(groundAt) {
 // on that ring's level (ground.sameLevel; always true on flat ground, so every
 // other race is unchanged). kind 'climb' is the Gorge's fixed course; it only
 // changes the pad's prompt and what finishing it is called (finishLabel).
-export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 'daily', dusk = false } = /** @type {any} */ ({})) {
+// flag: true is the Race ERRAND (src/errands/race.js): while idle there are no hoops, only the pole and flag standing on the pad;
+// begin() puts the hoops out, reset() takes them in again, and there is no prompt (touching the flag starts it).
+export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 'daily', dusk = false, flag: startFlag = false } = /** @type {any} */ ({})) {
   const group = new THREE.Group();
 
   // start pad, offset from spawn so it doesn't sit directly under the cat's
@@ -277,10 +280,21 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
       return;
     }
     pennant.visible = true;
+    pennant.scale.setScalar(1);
     pennant.position.set(ring.x, ring.y + RING_Y + RING_RADIUS, ring.z);
     drawNumber(n);
   }
-  placePennant(1);
+
+  // the errand's idle look: no hoops, the flag on the pad
+  function standFlag() {
+    for (const r of rings) r.mesh.visible = false;
+    pennant.visible = true;
+    pennant.scale.setScalar(FLAG_SCALE);
+    pennant.position.set(padX, ground.y(padX, padZ), padZ);
+    drawNumber('🐾');
+  }
+  if (startFlag) standFlag();
+  else placePennant(1);
 
   // Plain positions for the corner map, built once so the per-frame read
   // allocates nothing.
@@ -360,11 +374,20 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
         }
       }
     },
+    // reset() — ready again: every hoop as new, the clock at nothing (the errand's repeat, and walking off)
+    reset() {
+      state = 'idle';
+      timeMs = 0;
+      currentRing = 1;
+      rings.forEach((r, i) => paint(r, i === 0 ? 'current' : 'upcoming'));
+      if (startFlag) standFlag();
+      else placePennant(1);
+    },
     // promptAt(catPos) — only offers the start prompt from the pad while
     // idle; once running or done, the pad is inert (no re-triggering
     // mid-race or after finishing this walk).
     promptAt(catPos) {
-      if (state !== 'idle') return null;
+      if (state !== 'idle' || startFlag) return null;
       const h = Math.hypot(catPos.x - pad.position.x, catPos.z - pad.position.z);
       if (h >= CROSS_DIST) return null;
       return kind === 'climb' ? 'E — race to the clifftop! 🏁' : 'E — start today’s zoomies race! 🏁';
@@ -374,6 +397,10 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
       state = 'running';
       timeMs = 0;
       currentRing = 1;
+      if (startFlag) {
+        for (const r of rings) r.mesh.visible = true;
+        placePennant(1);
+      }
     },
     dispose() {
       scene.remove(group);
