@@ -14,6 +14,16 @@
 .cs-bar.wide { width: 90px; max-width: none; height: 6px; }
 .cs-next.ready b { color: #ffd45a; }
 .dr-view-wardrobe .cs-card { display: none; }
+/* a short phone: the same card, tighter (style.css, block D) */
+@media (max-width: 600px) and (min-height: 431px) and (max-height: 640px) {
+  .dr-view-home .cs-card { margin-top: 4px; padding: 3px 6px; }
+  .dr-view-home .cs-grid { row-gap: 1px; }
+  .dr-view-home .cs-stat { font-size: 12px; }
+  .dr-view-home .cs-stars { font-size: 11px; }
+  .dr-view-home .cs-bar { height: 2px; }
+  .dr-view-home .cs-bar.wide { height: 5px; }
+  .dr-view-home .cs-foot { margin-top: 2px; }
+}
 /* what a stat does (tipHtml): over the whole card, so it stays on screen from any column at any width. Also used
    by the builder and the picker (live.js). Pointing shows it only where there is a real hover; a finger gets the
    list in the Skills sheet instead. */
