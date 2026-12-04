@@ -31,7 +31,7 @@
   .dr-view-home .dr-dock { padding-top: 6px; padding-bottom: max(6px, env(safe-area-inset-bottom)); gap: 4px; }
   .dr.dr-view-home .dr-dock #btn-start { min-height: 48px; }
 }
-/* a short laptop window (1280x600): the cat gives up a little */
+/* a short laptop window (1280x600): the place's picture gives up a little */
 @media (min-width: 901px) and (orientation: landscape) and (min-height: 501px) and (max-height: 620px) {
-  .dr-view-home .dr-stage { min-height: 234px; }
+  .dr-view-home .dr-today-card { max-height: 190px; }
 }
