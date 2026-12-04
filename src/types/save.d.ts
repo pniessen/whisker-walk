@@ -489,7 +489,7 @@ export interface State {
   events: string[];
   /** holiday key -> bitmask of earned pieces */
   holidays: Record<string, number>;
-  /** holiday key -> finds kept (christmas, hanukkah), or { areaId: lit thirds 0..3 } (winter) */
+  /** holiday key -> finds kept (christmas, hanukkah; snowstar<year>, up to 12), or { areaId: lit thirds 0..3 } (winter) */
   holidayFinds: Record<string, number | Record<string, number>>;
   sleepingCats: CustomCat[];
   /** the skill-trial rule's one-time migration marker: 1 once run (src/skillwrites.js), 0 on a save from before it */
@@ -584,6 +584,9 @@ export interface HolidayFindResult {
   count: number;
   done: boolean;
   earned: boolean;
+  /** Winter Lights (snow-stars) only: the piece this find gave (or null), and the piece the next three are for (or null). */
+  piece?: string | null;
+  next?: string | null;
 }
 export interface FairWinResult {
   first: boolean;

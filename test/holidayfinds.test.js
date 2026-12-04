@@ -75,7 +75,7 @@ describe('which finds a walk has', () => {
     expect(holidayFinds(new THREE.Scene(), { areaId: 'park', seed: 5, now: at(7, 4) })).toBe(null);
     expect(holidayFinds(new THREE.Scene(), { areaId: 'park', seed: 5, pick: 'off', now: at(12, 5) })).toBe(null);
     const f = holidayFinds(new THREE.Scene(), { areaId: 'park', seed: 5, now: at(12, 5) });
-    expect(f.finds.length).toBe(2);
+    expect(f.finds.map((x) => x.holiday).sort()).toEqual(['christmas', 'hanukkah', 'winter']); // two, and Winter Lights' snow-star
     f.dispose();
   });
 });
@@ -185,12 +185,12 @@ describe('the counter and the earned piece', () => {
     expect(p.state.holidayFinds).toEqual({ hanukkah2026: 3 });
     expect(p.state.unlocked.accessories.includes('littlegoldstar')).toBe(false);
   });
-  it('nothing outside its window, nothing for Winter Lights, nothing for an unknown holiday', () => {
+  it('nothing outside its window, nothing for an unknown holiday (Winter Lights: test/holidaysnowstars.test.js)', () => {
     setHolidayOverride(null);
     const p = fresh();
     expect(p.recordHolidayFind('christmas', new Date(2026, 6, 4))).toBe(null);
     expect(p.recordHolidayFind('hanukkah', D(20))).toBe(null);
-    expect(p.recordHolidayFind('winter', D(20))).toBe(null);
+    expect(p.recordHolidayFind('winter', new Date(2026, 6, 4))).toBe(null);
     expect(p.recordHolidayFind('easter', D(20))).toBe(null);
     expect(p.state.holidayFinds).toEqual({});
   });

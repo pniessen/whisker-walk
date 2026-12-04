@@ -107,7 +107,12 @@ export function mergeHolidays(a, b) {
 // How many of the holiday's finds she has kept in this window's year (one counts a walk), up to HOLIDAY_FINDS_NEEDED, when the earned
 // piece is hers. Christmas and Hanukkah hold that count; Winter Lights holds a map of lit thirds per place instead (src/holidaylights.js).
 // A merge keeps the larger of each side's count (per place for the map).
+// The Winter Lights snow-stars have a key of their own beside that map, `snowstar2026`: the snow-stars kept this window, one a walk, up to
+// SNOWSTARS_MAX (three for each of the four winter pieces; holidayapi.js). It is a count, never a map, and `winter2026` is not touched.
 export const HOLIDAY_FINDS_NEEDED = 3;
+export const SNOWSTARS_MAX = 4 * HOLIDAY_FINDS_NEEDED;
+export const snowstarKey = (year) => `snowstar${year}`;
+const SNOWSTAR_RE = /^snowstar20\d\d$/;
 /** @param {unknown} v @param {Set<string> | null} [known] @returns {Record<string, number | Record<string, number>>} */
 export function sanitizeHolidayFinds(v, known = null) {
   const out = {};
@@ -115,7 +120,7 @@ export function sanitizeHolidayFinds(v, known = null) {
   let n = 0;
   for (const key of Object.keys(v)) {
     if (n >= HOLIDAYS_MAX) break;
-    const k = parseHolidayKey(key);
+    const k = SNOWSTAR_RE.test(key) ? { holiday: 'snowstar' } : parseHolidayKey(key);
     if (!k) continue;
     if (k.holiday === 'winter') { // Winter Lights: a map { <areaId>: 0..3 } of the places' lit thirds (src/holidaylights.js), never a count
       const m = sanitizeWinterMap(v[key], known);
@@ -124,7 +129,7 @@ export function sanitizeHolidayFinds(v, known = null) {
     }
     const c = Number(v[key]);
     if (!Number.isInteger(c) || c < 1) continue;
-    out[key] = Math.min(c, HOLIDAY_FINDS_NEEDED);
+    out[key] = Math.min(c, k.holiday === 'snowstar' ? SNOWSTARS_MAX : HOLIDAY_FINDS_NEEDED);
     n += 1;
   }
   return out;

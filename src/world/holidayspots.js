@@ -77,6 +77,18 @@ export const HOLIDAY_FIND_SPOTS = Object.freeze({
   house: Object.freeze([[11.5, -6], [7, -6], [12.5, -3.5]]), // the kitchen, on the ground level
 });
 
+// The snow-star's own spots (Winter Lights), so it never takes an ornament's or a dreidel's place. Ground level, in the open (no bench,
+// crop or prop over it) and clear of the decor, the jobs' troubles and things, the errand starts and the place stories, so walking to a
+// star starts nothing and nothing hides it
+// (test/holidaysnowstars.test.js proves each against the built place).
+export const HOLIDAY_STAR_SPOTS = Object.freeze({
+  neighborhood: Object.freeze([[9.5, 26], [-17, 33], [3.5, -31.5]]),
+  park: Object.freeze([[14.5, -32], [-21.5, 21], [25, -22.5]]),
+  farm: Object.freeze([[-11, -6.5], [22, 31], [34, -24]]),
+  market: Object.freeze([[-13, -7], [-6.5, -18], [18, 5.5]]),
+  house: Object.freeze([[12, 0.5], [19.5, 9], [23.5, 8]]), // the kitchen, the living room, the solarium
+});
+
 // Snowville (H8). Cabins: [id, x, z, yaw, w, d, h, dy] with dy the snow's height at the door (rounded), so a wall piece does not
 // float or sink. A cabin's door is local +z; its two front windows sit at local x +-0.32 w, y 0.55 h, on the front wall at z d/2.
 // The village square is flat ground (y 0), so the tree needs no height. The notice board stands at (-9.5, 11) turned 0.5.

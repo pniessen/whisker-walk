@@ -6,7 +6,8 @@
 <!-- Holiday keepsakes H6 (docs/superpowers/plans/2026-11-27-holiday-merch.md): the real area builders dressed by the real src/world/holidaydecor.js,
      in the game's own light rig (the sun, the fill, the shadow fit), seen from a hand-picked camera.
      Pass ?shot=<place>-<holiday>-<view>: place is neighborhood | park | farm | market | house; holiday is christmas | hanukkah | winter (hanukkah shows night 4); the lights-judaica places: lighthouse-cottage, treehouse-table, seaside-menorah|dreidel, docks-menorah|dreidel, greenhouse-bench, fair-menorah|dreidel, park-bench, farm-bench, house-side;
-     the finds (H7): ?shot=park-christmas-finds draws an ornament, a dreidel and a gold coin close up on the Park's lawn;
+     the finds (H7): ?shot=park-christmas-finds draws an ornament, a dreidel, a gold coin and a snow-star close up on the Park's lawn;
+     the snow-stars where they stand: ?shot=<place>-<holiday>-star<0|1|2>, from about where the follow camera is (add "far" for 12 m);
      views: neighborhood street | park tree, menorah, fountain | farm barn, yard | market square, stalls, dreidel | house parlour, sill.
      Contract for scripts/record-page.mjs: window.__ready is true after the first frame; window.__shot(name) returns name once drawn. -->
 <style>html, body { margin: 0; background: #223; }</style>
@@ -22,6 +23,7 @@
   import { mergeStaticProps } from '/src/render/mergeprops.js';
   import { setHolidayOverride } from '/src/holidays.js';
   import * as decor from '/src/world/holidayfinds.js';
+  import { HOLIDAY_STAR_SPOTS } from '/src/world/holidayspots.js';
   import { loadHouseStages } from '/src/world/housestages.js';
 
   const W = 960, H = 540;
@@ -98,10 +100,20 @@
     decor.dress(place, scene, area, { pick: 'auto', reducedMotion: true });
     setHolidayOverride(null);
     if (view === 'finds') {
-      const plan = [['ornament', -0.5], ['dreidel', 0.1], ['gelt', 0.7]].map(([kind, x]) => ({ id: `hf-demo-${kind}`, kind, holiday: kind === 'ornament' ? 'christmas' : 'hanukkah', x, z: 36 }));
+      const plan = [['ornament', -0.8], ['dreidel', -0.2], ['gelt', 0.4], ['snowstar', 1.0]].map(([kind, x]) => ({ id: `hf-demo-${kind}`, kind, holiday: decor.HOLIDAY_FIND_KINDS[kind], x, z: 36 }));
       decor.createHolidayFinds(scene, { plan, reducedMotion: true });
     }
-    const [pos, look] = VIEWS[`${place}-${view}`];
+    // a snow-star on its own spot, seen from the south (or the north when `back`), twinkle on
+    const star = /^star(\d)(far)?(back|east|west)?$/.exec(view);
+    let starView = null;
+    if (star) {
+      const [x, z] = HOLIDAY_STAR_SPOTS[place][Number(star[1])];
+      const live = decor.createHolidayFinds(scene, { plan: [{ id: 'hf-demo-star', kind: 'snowstar', holiday: 'winter', x, z }], reducedMotion: true });
+      live.update(0, 0, { x: x + 5, z, pawsY: 0, camera: null, remotes: null, busy: true });
+      const d = star[2] ? 12 : 4, [dx, dz] = { back: [0, -1], east: [1, 0], west: [-1, 0] }[star[3]] ?? [0, 1];
+      starView = [[x + dx * d, star[2] ? 3.2 : 2, z + dz * d], [x, 0.4, z]];
+    }
+    const [pos, look] = starView ?? VIEWS[`${place}-${view}`];
     const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 300);
     camera.position.set(...pos);
     camera.lookAt(...look);
