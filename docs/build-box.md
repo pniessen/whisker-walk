@@ -68,5 +68,5 @@ scripts/mini-agent.sh rm jobs-batch-a                                # remove it
 
 ## Watching both Macs
 
-`node scripts/macs.mjs` shows this Mac and the box side by side, refreshed every few seconds: processor, memory, waiting
+`node scripts/macs.mjs` shows this Mac and the box side by side, refreshed every few seconds: processor, graphics processor, memory, waiting
 work, what each builder is doing, and the test runs and dev servers (`--once` for a single snapshot). It only reads.
