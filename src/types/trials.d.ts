@@ -1,6 +1,9 @@
 // Shapes for skill trials (src/trials/*; docs/superpowers/specs/2026-12-03-skill-trials-design.md).
 // Type-only: no runtime effect. Imported from JSDoc as import('../types/trials.js').X.
 
+import type { Object3D } from 'three';
+import type { HazardAudio, TumbleGround } from './trialhazards.js';
+
 export interface TrialVec3 { x: number; y: number; z: number }
 
 /** A hoop on the route: a sphere the cat's position must enter (inclusive radius `r`). */
@@ -85,20 +88,63 @@ export interface Attempt {
   snapshot(): AttemptStatus;
 }
 
-/** What the walk hands the live runner's input: the page (keys), the window and the navigator (game pads), as the story card takes them. */
-export interface TrialInput { doc?: Document; win?: Window; nav?: Navigator }
+/** What the walk hands the live runner's input: the page (keys), the window and the navigator (game pads), as the story card takes them; `touch` drops the key hints. */
+export interface TrialInput { doc?: Document; win?: Window; nav?: Navigator; touch?: boolean }
 
-/** createTrialRunner's options (src/trials/index.js), built by src/game/trialhook.js startTrials. */
+/** The walk's traversal (traversallive.js) as the runner reads it: `busy` mid-hop or on a crossing, the hop and crossing under way. */
+export interface TrialTraversal {
+  busy: boolean;
+  hop?: { id: string; kind?: string; x0?: number; y0?: number; z0?: number; x1?: number; y1?: number; z1?: number } | null;
+  crossing?: { id: string } | null;
+  /** The hop's phase ('crouch', 'air', 'land', 'done'), 'crossing', 'look' or null. */
+  phase?: string | null;
+  /** The hop's progress `s` (0 in the crouch, 1 from touchdown), or the share of a crossing walked. */
+  progress?: number;
+  /** Her speed along a crossing in m/s (0 in a hop or a look, null otherwise). */
+  speed?: number | null;
+  /** Clears the move under way (a hop, a crossing, a look) and leaves the runtime usable: the runner's "cancel". */
+  dispose?(): void;
+}
+
+/** One placed move of the area's traversal data (src/traversal.js): the finale's gap is found by id. */
+export interface TrialGap { id: string; kind: string; x0: number; y0: number; z0: number; x1: number; y1: number; z1: number }
+
+/** The player (src/player.js) as the runner holds her: in the tumble, and put back at the start. */
+export interface TrialPlayer {
+  perchY: number;
+  speedFactor?: number;
+  hopY?: number;
+  halt(): void;
+  setViewYaw?(yaw: number): void;
+}
+
+/** The cat (her avatar group) as the runner moves her: player.position is the same Vector3. */
+export interface TrialCat {
+  position: TrialVec3 & { set?(x: number, y: number, z: number): unknown };
+  rotation: { y: number; z: number };
+}
+
+/** The walk's audio (src/audio.js) as far as the runner and the hazards call it; every call is optional. */
+export interface TrialAudio extends HazardAudio { chime?(): void; collectArp?(): void }
+
+/** createTrialRunner's options (src/trials/index.js), built by src/trials/hookup.js runnerOpts. */
 export interface TrialRunnerOpts {
-  scene: unknown;
-  hud: unknown;
-  cat: unknown;
-  /** The walk's traversal (traversallive.js): `busy` mid-hop or on a crossing. */
-  traversal: { busy: boolean };
+  /** The walk's scene: the start marker, the hoops and the hazards' props go in it, and only while the runner lives. */
+  scene: Object3D | null;
+  /** The walk's HUD (ui/hud.js): a replay pass's toast. The clock ring and the cards go in the page's #hud element. */
+  hud: { toast?(line: string): void } | null;
+  cat: TrialCat;
+  traversal: TrialTraversal;
+  /** The area's traversal data (areaData.traversal), for the finale's gap; null where the area has none. */
+  trav: { hops: readonly TrialGap[] } | null;
+  player: TrialPlayer | null;
+  /** The walk's camera, for the near hoops' fade (race.js NEAR_FADE); null in a test. */
+  camera: { position: TrialVec3 } | null;
+  audio: TrialAudio | null;
   areaId: string;
-  /** The save's state at load (progression.state). */
-  state: unknown;
-  ground: unknown;
+  /** The save's state now (progression.state): read when it matters, since a pass or a load changes it. */
+  state(): unknown;
+  ground: TumbleGround;
   reducedMotion: boolean;
   input: TrialInput;
   /** A pass that earns the skill: walk.js writes it (progression.recordSkillUnlocks) and celebrates it. */
@@ -107,22 +153,36 @@ export interface TrialRunnerOpts {
   offerDue: string | null;
   /** The walk's clock, in seconds played. */
   now(): number;
-  /** A quiet moment to offer (trialhook.js quietMoment over the live walk, solo only): the pop-up waits while false. */
+  /** A quiet moment to offer (hookup.js quietMoment over the live walk, solo only): the pop-up waits while false. */
   quiet(): boolean;
+  /** Calls `fn` when the walk is paused (the pause card, a crossing card); returns the unsubscribe. */
+  onPause(fn: () => void): () => void;
+  /** Presses the walk's jump where she stands (traversallive.js jump): the finale's Long Leap. True when the traversal took it. */
+  jump(): boolean;
 }
+
+/** Where the runner is: no course here (or nothing ready or held), the marker alone, the pop-up, an attempt (running, the tumble, the fail card), the finale's Long Leap. */
+export type TrialPhase = 'off' | 'idle' | 'offer' | 'running' | 'tumble' | 'failed' | 'finale';
 
 /** The live runner on the session (session.trial). */
 export interface TrialRunner {
   update(dt: number): void;
-  /** True while an attempt runs: the walk pauses goals, prompts and the help ladder. */
+  /** True while an attempt runs (the tumble and the fail card included) and through the finale: the walk pauses goals, prompts and finds. */
   readonly busy: boolean;
+  readonly phase: TrialPhase;
+  /** The card's answer, as its buttons, keys and pad give it: true is Yes! or Again, false is Not now or Stop. Ignored with no card up. */
+  choose(yes: boolean): void;
   dispose(): void;
 }
 
-/** The walk session as src/game/trialhook.js reads and writes it (src/game/session.js has the whole list). */
+/** The walk session as src/game/trialhook.js and src/trials/hookup.js read and write it (src/game/session.js has the whole list). */
 export interface TrialWalk {
-  scene: unknown; cat: unknown; ground: unknown; reducedMotion?: boolean; walkTime?: number;
-  traversal: { busy: boolean };
+  scene: Object3D | null; cat: TrialCat; ground: TumbleGround; reducedMotion?: boolean; walkTime?: number;
+  traversal: TrialTraversal & { jump?(ctx: { cat: unknown; player: unknown; session: unknown }): boolean };
+  /** The area's data: its `traversal` (src/traversal.js) holds the finale's gap. */
+  areaData?: object | null;
+  /** Photo mode, and a dog or rival chasing her: no offer then. */
+  cameraMode?: boolean; chasing?: unknown;
   storyCard?: { isOpen?(): boolean } | null;
   fight?: unknown; clanFight?: { uiShowing?: string | null } | null;
   /** The place job (src/jobs/live.js): active while it runs, done once paid, over once its finish box has gone. */
@@ -137,10 +197,15 @@ export interface TrialHookCtx {
   progression: { readonly state: unknown };
   areaId: string;
   roomSeed?: number;
-  hud: unknown;
-  player?: { engaged?: boolean; hopY?: number } | null;
+  hud: { toast?(line: string): void } | null;
+  player?: (TrialPlayer & { engaged?: boolean }) | null;
   overlay?: { classList?: { contains(c: string): boolean }; querySelector?(q: string): unknown } | null;
   celebration?: { pending?: number } | null;
+  /** The walk's audio and camera, handed on to the runner (TrialRunnerOpts). */
+  audio?: TrialAudio | null;
+  camera?: { position: TrialVec3 } | null;
+  /** A touch screen (walk.js getIsTouch at the start): the cards show no key hints. */
+  touch?: boolean;
   note: (where: string, err: unknown) => void;
   onPass(id: string): void;
   /** The chunk's loader (trialhook.js loadTrials); a test hands in a stand-in. */

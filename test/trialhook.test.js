@@ -87,6 +87,8 @@ describe('quietMoment', () => {
 
 // The same moments read off a real walk's state: the session's traversal, story card, fight and job, the player's hop
 // and engagement, the pause overlay and the skill-unlock card queue.
+const QUIET_FACTS = { traversalBusy: false, grounded: true, cardOpen: false, paused: false, fighting: false, jobBoxOpen: false, storyCardOpen: false, photo: false, chased: false };
+
 describe('walkQuietFacts', () => {
   const overlayOf = ({ hidden = true, resume = false } = {}) => ({ classList: { contains: (c) => c === 'hidden' && hidden }, querySelector: (q) => (q === '#btn-resume' && resume ? {} : null) });
   const calm = () => ({
@@ -143,6 +145,14 @@ describe('walkQuietFacts', () => {
     expect(quiet(c)).toBe(false);
     const d = calm(); d.overlay = overlayOf({ hidden: false });
     expect(quiet(d)).toBe(false);
+  });
+  it('in photo mode or while a dog or rival chases her: not quiet', () => {
+    const a = calm(); a.session.cameraMode = true;
+    expect(quiet(a)).toBe(false);
+    const b = calm(); b.session.chasing = { kind: 'dog' };
+    expect(quiet(b)).toBe(false);
+    expect(quietMoment({ ...QUIET_FACTS, photo: true })).toBe(false);
+    expect(quietMoment({ ...QUIET_FACTS, chased: true })).toBe(false);
   });
   it('a session with nothing loaded yet is still read safely', () => {
     expect(quietMoment(walkQuietFacts(/** @type {any} */ ({}), { player: { engaged: true, hopY: 0 } }))).toBe(true);

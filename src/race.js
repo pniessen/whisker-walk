@@ -3,7 +3,7 @@ import { mulberry32 } from './rng.js';
 import { litMaterial } from './render/materials.js';
 import { FLAT_GROUND } from './ground.js';
 
-const RING_RADIUS = 1.1;
+export const RING_RADIUS = 1.1;
 export const RING_Y = 1.1; // metres above the ground under the ring
 const CROSS_DIST = 1.2; // horizontal distance that counts as "through" a ring/on the pad
 
@@ -14,13 +14,13 @@ export const NEAR_FADE = { start: 2.5, end: 1.2, min: 0.12 };
 
 // The next ring is a thick candy-striped hoop; every other ring is a thin faint
 // one, a little fainter once passed. Ring materials stay transparent for good
-// (opacity 1 when solid), so nothing toggles `transparent` while running.
+// (opacity 1 when solid), so nothing toggles `transparent` while running. The skill trials' hoops wear this look too (trials/hoops.js).
 const THICK_TUBE = 0.09;
 const THIN_TUBE = 0.04;
 const STRIPES = 12;
 const CANDY_RED = 0xff5a5f;
 const CANDY_CREAM = 0xfff4dc;
-const RING_LOOK = {
+export const RING_LOOK = {
   current: { color: 0xffffff, emissive: 0x6a2a10, opacity: 1 },
   upcoming: { color: 0xbfe3ff, emissive: 0x16303f, opacity: 0.55 },
   passed: { color: 0xb8e0a8, emissive: 0x16301a, opacity: 0.3 },
@@ -30,7 +30,7 @@ const FLAG_YELLOW = 0xffd23f;
 
 // The thick hoop, non-indexed so each triangle carries its own colour: 12
 // stripes around the hoop, by the triangle centroid's angle about the centre.
-function candyHoopGeometry() {
+export function candyHoopGeometry() {
   const geo = new THREE.TorusGeometry(RING_RADIUS, THICK_TUBE, 10, 36).toNonIndexed();
   const pos = geo.getAttribute('position');
   const colors = new Float32Array(pos.count * 3);
@@ -53,7 +53,7 @@ function candyHoopGeometry() {
   return geo;
 }
 
-function thinHoopGeometry() {
+export function thinHoopGeometry() {
   const geo = new THREE.TorusGeometry(RING_RADIUS, THIN_TUBE, 6, 32);
   const n = geo.getAttribute('position').count;
   geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
