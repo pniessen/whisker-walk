@@ -27,7 +27,7 @@ Object.assign(ST, {
       const errand = createDeepErrand({ ...ctx, steps: base.steps });
       errandNow = errand;
       return Object.create(live, {
-        update: { value: (dt, t, catPos) => { live.update(dt, t, catPos); errand.update(dt, t, catPos); } },
+        update: { value: (dt, t, catPos, session) => { live.update(dt, t, catPos); errand.update(dt, t, catPos, session); } },
         dispose: { value: () => { if (errandNow === errand) errandNow = null; errand.dispose(); live.dispose(); } },
       });
     },

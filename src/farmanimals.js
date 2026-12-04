@@ -573,7 +573,7 @@ export function createFarmAnimals(scene, area, { reducedMotion = false, onEvent 
       simCat.y = perch ? perch.y ?? 0 : 0;
       simCat.hat = session.carry?.mouth?.held?.id === FARM_HAT_ID;
       sim.step(dt, simCat, { ducks: ducks() });
-      jobs.step(dt, simCat);
+      jobs.see(session); jobs.step(dt, simCat);
 
       // ---- riding ------------------------------------------------------------
       if (cow) {
