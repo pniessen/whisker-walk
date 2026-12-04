@@ -1,0 +1,58 @@
+// The stats card on the home screen (spec 8, layout A): six stats in two rows of three, each with its stars and a
+// bar toward the next, and the nearest milestone under them. Read-only in step 1 (tapping it will open the Skills sheet, "My cat", with the later steps).
+import { escapeHtml } from '../escapehtml.js';
+import { SKILLS, trialReady } from '../skills.js';
+import { STAT_IDS, starsOf, STAR_MAX } from './stats.js';
+import { startProfile } from './profiles.js';
+import { nearestMilestone } from './milestones.js';
+import { STAT_NAMES, STAT_EMOJI, CARD_WORDS } from './words.js';
+import './card.css';
+
+const SKILL_NAME = new Map(SKILLS.map((s) => [s.id, s.name]));
+const SKILL_ICON = '🏹'; // (the per-skill pictures live in a lazy file; the card keeps one)
+
+/** @typedef {{ stats: { id: string, stars: number, whole: number, part: number }[], next: { name: string, stat: string, level: number, ready: boolean, progress: number } | null }} StatsCardModel */
+
+// The card for one cat (a preset id, or a made cat's id), read from the save without changing it. Null when the id
+// is not a cat she has a profile for. The milestone line shows for a cat with a stats record only.
+/** @param {{ catStats?: Record<string, { grow?: Record<string, number>, skills?: string[] }> } | null | undefined} state @param {string} id @param {ReadonlyArray<{ id: string, personality: string, look: import('./profiles.js').LookLike }>} [customCats] @returns {StatsCardModel | null} */
+export function statsCardModel(state, id, customCats = []) {
+  const start = startProfile(id, customCats);
+  if (!start) return null;
+  const rec = state?.catStats && Object.hasOwn(state.catStats, id) ? state.catStats[id] : null;
+  /** @type {Record<string, number>} */
+  const stars = {};
+  const stats = STAT_IDS.map((s) => {
+    const v = Math.min(STAR_MAX, starsOf(start[s], rec?.grow?.[s] ?? 0));
+    stars[s] = v;
+    const whole = Math.floor(v + 1e-9);
+    return { id: s, stars: v, whole, part: whole >= STAR_MAX ? 0 : Math.max(0, v - whole) };
+  });
+  const held = Array.isArray(rec?.skills) ? rec.skills : [];
+  const next = rec ? nearestMilestone(stars, held, (sid) => trialReady(state, sid), (sid) => SKILL_NAME.get(sid) ?? sid) : null;
+  return { stats, next };
+}
+
+/** @param {number} whole @returns {string} */
+const starsText = (whole) => '★'.repeat(whole) + '☆'.repeat(STAR_MAX - whole);
+
+/** @param {StatsCardModel | null} m @returns {string} */
+export function statsCardHtml(m) {
+  if (!m) return '';
+  const cells = m.stats.map((s) => {
+    const name = STAT_NAMES[/** @type {keyof typeof STAT_NAMES} */ (s.id)];
+    const pct = Math.round(s.part * 100);
+    return `<span class="cs-stat" role="img" aria-label="${escapeHtml(CARD_WORDS.starsAria(name, Math.round(s.stars * 10) / 10))}">`
+      + `<span class="cs-ico" aria-hidden="true">${escapeHtml(STAT_EMOJI[/** @type {keyof typeof STAT_EMOJI} */ (s.id)])}</span>`
+      + `<span class="cs-stars" aria-hidden="true">${escapeHtml(starsText(s.whole))}</span>`
+      + `<span class="cs-bar" aria-hidden="true"><i style="width:${escapeHtml(String(pct))}%"></i></span></span>`;
+  }).join('');
+  const n = m.next;
+  const next = n
+    ? `<span class="cs-next${n.ready ? ' ready' : ''}" aria-label="${escapeHtml(CARD_WORDS.nextAria(n.name, STAT_NAMES[/** @type {keyof typeof STAT_NAMES} */ (n.stat)], n.level))}">`
+      + `<span aria-hidden="true">${SKILL_ICON}</span> ${escapeHtml(n.name)} `
+      + (n.ready ? `<b>${escapeHtml(CARD_WORDS.trialReady)}</b>` : `<span class="cs-bar wide" aria-hidden="true"><i style="width:${escapeHtml(String(Math.round(n.progress * 100)))}%"></i></span>`)
+      + '</span>'
+    : '';
+  return `<div class="cs-card" role="group" aria-label="${escapeHtml(CARD_WORDS.label)}"><span class="cs-grid">${cells}</span>${next}</div>`;
+}
