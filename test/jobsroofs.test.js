@@ -43,13 +43,13 @@ const move = (id) => [...T.climbs, ...T.drops, ...T.gaps, ...T.crossings].find((
 
 describe('the Rooftops job: the recipe', () => {
   it('is one job, on the Rooftops, in the place registry, with the id the pick wants', () => {
-    expect(RECIPES.map((r) => r.id)).toEqual(['roofs-pigeon']);
+    expect(RECIPES.map((r) => r.id)).toEqual(['roofs-pigeon', 'roofs-kite', 'roofs-chimneys']);
     expect(JOB.place).toBe('roofs');
     expect(RECIPES_BY_PLACE.roofs).toBe(RECIPES);
     expect(typeof PLACE_LOADERS.roofs).toBe('function');
     expect(JOB_PLACES).toContain('roofs');
     expect(devRecipe('?jobs=1&jobdev=roofs-pigeon')).toBe(JOB);
-    expect(planJob('roofs', { search: '' })?.id).toBe('roofs-pigeon');
+    expect(RECIPES).toContain(planJob('roofs', { search: '' }));
   });
   it('passes validateJob and has every hook (fx, actors, ending) it names, for seeds 1, 2, 3', () => {
     expect(validateJob(JOB)).toEqual([]);

@@ -34,3 +34,32 @@ export const WALK1 = Object.freeze([{ x: 0, z: 30 }, { x: 0, z: 16 }, { x: -2.6,
 export const STAGE = Object.freeze({ x: -14, z: -20.5 });
 export const STAGE_STAND = Object.freeze({ x: -12.6, z: -19.1, r: 1.7 }); // where the pin is put down: beside him, on his east side
 export const WALK2 = Object.freeze([{ x: -14, z: -8 }, { x: -14, z: -14 }]);
+
+// ---- fair-fortune (the rolled-away crystal ball) ---------------------------------------------------------------------------
+// The tent (world/fair.js FORTUNE_AT (17.5, 31.5), its door faces west) with the world's own ball on the table at its back; the world's ball and its face hide while the job runs.
+export const STAND = Object.freeze({ x: 18.45, y: 0.9, z: 31.5 }); // the empty stand on the table (anchors.fortuneBall)
+export const TELLER = Object.freeze({ x: 17.6, z: 30.1 }); // she stands beside the table
+export const TENT_CUE = Object.freeze({ x: 16.8, z: 31.5 });
+export const TENT_LISTEN = Object.freeze({ x: 15.4, z: 31.4, r: 1.4 });
+export const DROP = Object.freeze({ x: 16.7, z: 31.5, r: 1.1 }); // before the table, in the glow
+export const MIDWAY_LOOK = Object.freeze({ x: 2, z: 30.9 }); // where she looks when she looks down the midway
+// The ball rolls from the tent's path to the midway, round and back again: a loop of open ground (never through a stall).
+export const BALL_SPOTS = Object.freeze([
+  Object.freeze({ x: 12.4, z: 31.2 }), Object.freeze({ x: 5.0, z: 30.9 }), Object.freeze({ x: 0, z: 24 }), Object.freeze({ x: -0.5, z: 15 }),
+  Object.freeze({ x: 1.6, z: 22 }), Object.freeze({ x: 2.8, z: 30.4 }),
+]);
+export const BALL_HUNT = Object.freeze({ x: 1, z: 25, r: 8 }); // where the help ladder points while it rolls
+
+// ---- fair-tune (the music box's lost tune) ---------------------------------------------------------------------------------
+export const MGR_SOUTH = Object.freeze({ x: 0, z: 6.0, r: 2.2 }); // by the merry-go-round, on her side of it
+export const BOX = Object.freeze({ x: 0, z: -6.7 }); // world MUSIC_BOX_AT
+export const BOX_STAND = Object.freeze({ x: 0, z: -8.2, r: 1.1 }); // in front of the box (anchors.musicBox), on its far side from the ride
+export const BOX_RETRY = Object.freeze({ x: 0, z: -14 });
+export const HEAR_RUN = 4.5; // metres from the box: running closer than this makes it stutter and puts her back
+// The four posts round the ride, in the horses' saddle colours (world/fairrides.js RIDE_PAINT): red, blue, purple, green.
+export const POSTS = Object.freeze([
+  Object.freeze({ x: 5.2, z: 4.4 }), Object.freeze({ x: -5.2, z: 4.4 }), Object.freeze({ x: -5.6, z: -3.6 }), Object.freeze({ x: 5.6, z: -3.6 }),
+]);
+export const POST_COLOURS = Object.freeze([0xe2433a, 0x2f6fc0, 0x9a62d0, 0x55b85a]);
+export const TUNE_ORDER = Object.freeze([1, 0, 3]);
+export const TUNE_AREA = Object.freeze({ x: 0, z: 6.4, r: 9 });

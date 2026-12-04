@@ -189,5 +189,17 @@ export const LINES = Object.freeze({
   'job.name.gorge.toy': 'the floating toy mouse',
   // batch-D end
   // batch-E
+  // The Fairground's two jobs (fortune teller's ball, music box tune) and the Rooftops' two (the kite, the chimney game). No clan or series word.
+  'fair.job.fortune.premise': "The fortune teller's crystal ball rolled away down the midway!",
+  'fair.job.fortune.finish': 'The ball is back on its stand. The fortune teller smiles at you!',
+  'fair.job.tune.premise': "The merry-go-round's music box lost its tune. Can you play it back?",
+  'fair.job.tune.finish': 'The tune is back, and the horses go round to your music!',
+  'roofs.job.kite.premise': 'A kite snagged on a chimney, and the wind keeps tugging it loose.',
+  'roofs.job.kite.finish': 'The kite floats down to a happy wave from the street!',
+  'roofs.job.chimneys.premise': 'The pigeons play follow-the-pigeon across the chimneys. Can you copy them?',
+  'roofs.job.chimneys.finish': 'You copied every chimney! The pigeons coo and the smoke curls round.',
+  'job.name.fair.fortune': 'the rolling crystal ball', 'job.name.fair.tune': "the music box's tune",
+  'job.name.roofs.kite': 'the snagged kite', 'job.name.roofs.chimneys': 'the chimney game',
+  'fair.job.fortune.item': 'crystal ball',
   // batch-E end
 });

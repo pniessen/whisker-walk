@@ -46,6 +46,9 @@ export const JOB_SET = Object.freeze(/** @type {readonly JobRow[]} */ ([
   R('treehouse', 'treehouse-kite', 'kite', ['agility', 'speed']), ...kinds('treehouse', ['parcel', 'stamp', 'lanterns', 'postcard', 'acorns']),
   R('jungle', 'jungle-chick', 'chick', ['heart', 'agility']), ...kinds('jungle', ['umbrella', 'frog', 'boat', 'vines', 'rain', 'slipper']),
   R('snowville', 'snowville-ginger', 'ginger', ['senses', 'heart']), ...kinds('snowville', ['cones', 'otter', 'button', 'cup', 'lights']),
+  // batch-E
+  R('fair', 'fair-fortune', 'fortune', ['speed', 'heart']), R('fair', 'fair-tune', 'tune', ['senses', 'stealth']), R('roofs', 'roofs-kite', 'kite', ['speed', 'courage']), R('roofs', 'roofs-chimneys', 'chimneys', ['senses', 'agility']),
+  // batch-E end
 ].map((r) => Object.freeze(r))));
 
 export const jobsFor = (/** @type {string} */ place) => JOB_SET.filter((r) => r.place === place);
