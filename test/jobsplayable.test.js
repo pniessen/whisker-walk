@@ -7,6 +7,7 @@ import { JOB_PLACES, STORY_DONE_STEP } from '../src/jobs/jobflag.js';
 import { jobsFor } from '../src/jobs/jobset.js';
 import { offeredJobs, errandRows } from '../src/jobs/card.js';
 import { errandsFor } from '../src/errands/spots.js';
+import { writePlaceStory } from '../src/placestory/change.js';
 
 // PENDING THE OWNER'S DECISION (2026-12-03): these five have one Big Job and one errand of the day on a walk, so two jobs; every other place has at least three. With Race and
 // Lend a paw (src/errands/) beside them, every place, these five too, offers at least three things to do.
@@ -15,6 +16,8 @@ const needs = (/** @type {string} */ place) => (TWO_PLACES.includes(place) ? 2 :
 const storiesTold = (p) => {
   for (const [area, step] of Object.entries(STORY_DONE_STEP)) p.state[area] = { ...(p.state[area] ?? {}), step };
   p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done', camp: 'done' };
+  // a place story that keeps a job back until it is told (src/placestory/list.js `quiet`) is told too
+  p.savePlaceStory((state) => writePlaceStory(state, 'neighborhood', { done: true }));
 };
 
 // (as a browser with nothing in the address sees it: jobs, the released areas and the grow strips are on)
@@ -36,6 +39,15 @@ describe('the jobs a real walk offers', () => {
     const errands = errandRows(place, session.errands).map((r) => r.id);
     expect(errands).toEqual(['race', 'lend'].filter((k) => errandsFor(place).includes(k)).map((k) => `errand-${k}`));
     expect(ids.length + errands.length, [...ids, ...errands].join(', ')).toBeGreaterThanOrEqual(3);
+    w.endWalk();
+  }, 60000);
+  // While the Odd Sock Mystery is under way the glasses job (it borrows the yard dog) sits out: the story, two jobs and the errands.
+  it('the Neighbourhood during its story', async () => {
+    const { w, getSession } = walkHarness({ save: (p) => { p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done', camp: 'done' }; p.setArea('neighborhood'); } });
+    await w.startWalkWhenReady({ areaOverride: 'neighborhood' });
+    const session = getSession();
+    expect([...offeredJobs('neighborhood', session)].sort()).toEqual(['neighborhood-gate', 'neighborhood-seed']);
+    expect(errandRows('neighborhood', session.errands).length).toBeGreaterThanOrEqual(1);
     w.endWalk();
   }, 60000);
 });

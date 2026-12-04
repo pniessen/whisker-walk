@@ -84,7 +84,7 @@ export function createSockScene(host) {
   const wrong = WRONG_TRAILS.map((w, i) => put(`wrong${i}`, () => P.dragMesh(`wrong${i}`, w.from, w.to)));
   for (const who of SUSPECTS) put(`prints:${who}`, () => P.printsMesh(who, { x: 24.1 + SUSPECTS.indexOf(who) * 0.25, z: -5.4 }, PATCHES[who]));
   const board = put('board', () => P.boardMesh(BOARD));
-  const proof = put('proof', () => { const m = P.stubMesh('stub-mouse'); m.position.set(BOARD.x + 0.02, 0.09, BOARD.z + 0.14); return m; });
+  const proof = put('proof', () => { const m = P.stubMesh('stub-mouse'); m.position.set(BOARD.x + 0.02, y(BOARD) + 0.09, BOARD.z + 0.14); return m; });
 
   // ---- the patches ----------------------------------------------------------
   const stakes = /** @type {Record<string, THREE.Mesh>} */ ({});
@@ -107,8 +107,8 @@ export function createSockScene(host) {
   for (const p of ROOF_PERCHES) host.addPerch({ ...p, storyRoof: true });
   const crack = put('crack', () => P.crackMesh(CRACK, PORCH.roof + 0.04));
   const nest = put('nest', () => P.nestMesh(NEST));
-  const babies = [0, 1, 2].map((i) => put(`baby${i}`, () => { const m = P.babyMesh(i); m.position.set(NEST.x - 0.12 + i * 0.12, 0.1, NEST.z - 0.04 + (i % 2) * 0.08); m.rotation.y = i - 1; return m; }));
-  const warm = put('warm', () => { const m = P.pompomMesh(); m.position.set(NEST.x, 0.11, NEST.z - 0.18); return m; });
+  const babies = [0, 1, 2].map((i) => put(`baby${i}`, () => { const m = P.babyMesh(i); m.position.set(NEST.x - 0.12 + i * 0.12, y(NEST) + 0.1, NEST.z - 0.04 + (i % 2) * 0.08); m.rotation.y = i - 1; return m; }));
+  const warm = put('warm', () => { const m = P.pompomMesh(); m.position.set(NEST.x, y(NEST) + 0.11, NEST.z - 0.18); return m; });
   const lead = put('leadThread', P.leadThread);
   const mouse = put('mouse', P.mouseMesh);
   const shells = put('shells', () => P.shellsMesh('shells', SHELLS));

@@ -41,6 +41,10 @@ export const SOFT = Object.freeze({ pompom: pt(24.6, -15.4), flannel: pt(20.6, -
 export const SHELLS = Object.freeze([pt(26.4, -6.6), pt(27.3, -7.7), pt(28.2, -8.6), pt(28.9, -9.5), pt(29.5, -9.9)]);
 export const OAK_SHELLS = Object.freeze([pt(19.7, -7.0), pt(20.4, -7.1)]);
 
+// The story's own lawn. A place job never lays its things here (the seed job and the gate job are west of it), so on it she may
+// carry the story's things while a job waits; off it, a running job gets her mouth back.
+export const LAWN = Object.freeze({ minX: 15, maxX: 36, minZ: -23, maxZ: 0 });
+
 // How near she must be.
 export const R = Object.freeze({
   woman: 1.4, clue: 0.9, end: 1.1, patch: 1.0, thing: 0.85, nest: 1.25, porch: 2.4, hollow: 1.0, crack: 1.5,

@@ -7,7 +7,7 @@ import { createSockScene, homeOf } from './scene.js';
 import { createMouse, stepMouse, HEAR_R } from './mouse.js';
 import { FLAG, CLUES, HOOKS, SOCKS_HOME, SOCK_FLAGS, HOOK_OF, STUB_OF, LABELS, codeOf, readState, stepOf, show } from './rules.js';
 import {
-  WOMAN, PEG, DRAG_FROM, TRAIL_END, WRONG_TRAILS, SUSPECTS, PATCHES, AWAY_R, AWAY_S, PORCH, NEST, CRACK, HOLLOW, SOFT, SHELLS, R,
+  WOMAN, PEG, DRAG_FROM, TRAIL_END, WRONG_TRAILS, SUSPECTS, PATCHES, AWAY_R, AWAY_S, PORCH, NEST, CRACK, HOLLOW, SOFT, SHELLS, LAWN, R,
 } from './layout.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -201,7 +201,7 @@ export function start(host) {
 
   /** @returns {Act | null} */
   function act(/** @type {At} */ p) {
-    if (host.jobBusy() || push) return null;
+    if (push) return null;
     if (session.perched) return caseAct(p) ?? thingAct(p);
     if (dist(p, WOMAN) <= R.woman) return mine() ? womanAct() : null;
     if (has(FLAG.NAMED)) {
@@ -283,8 +283,12 @@ export function start(host) {
   // Her mouth is wanted elsewhere (a job, a second cat): what she holds of the story's goes back where it lay.
   function letGo() { if (st.mouth) apply({ mouth: '' }); }
 
-  function mind() {
-    if (st.mouth && host.holding() !== st.mouth && mouthFree()) refresh();
+  // A job under way gets her mouth once she is off the story's lawn (it never shuts the story: she may carry on here, and come
+  // back to it). Else what the record says she holds is put back in her mouth, if it is free.
+  function mind(/** @type {At} */ p) {
+    const off = p.x < LAWN.minX || p.x > LAWN.maxX || p.z < LAWN.minZ || p.z > LAWN.maxZ;
+    if (off && host.jobBusy()) letGo();
+    else if (st.mouth && host.holding() !== st.mouth && mouthFree()) refresh();
   }
 
   save(); // (what a merge of two devices left askew is put right once)
@@ -295,8 +299,7 @@ export function start(host) {
     paused() { blocked = false; letGo(); },
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {At} */ p) {
       hideLoose();
-      if (host.jobBusy()) letGo();
-      else mind();
+      mind(p);
       patches(dt, p);
       follows(p);
       porch(dt, p);

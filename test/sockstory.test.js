@@ -317,18 +317,20 @@ describe('the Odd Sock Mystery, played through', () => {
     b.end();
   }, 120_000);
 
-  it('gives up her mouth to a job, and puts the thing back where it lay', () => {
+  it('goes on while a job runs, and gives the job her mouth once she is off the story’s lawn', () => {
     const b = bot(atHome());
     clues(b);
     traps(b);
     stubs(b);
-    carry(b, 'mouse');
     b.session.job = { active: true };
+    carry(b, 'mouse');
+    expect(b.held()).toBe('stub of wool');
+    b.go({ x: 9, z: -11.4 }); // the seed job's run ends here
     b.frames(0.2);
     expect(b.held()).toBeNull();
-    expect(b.line()).toBeNull();
-    b.session.job = null;
-    carry(b, 'mouse');
+    expect(b.rec().slot[0]).toBe(0);
+    carry(b, 'mouse'); // the stub is back on its patch
+    b.session.job = null; // (the stand-in)
     b.end();
   }, 90_000);
 
@@ -388,6 +390,9 @@ describe('where its things stand', () => {
     }
     expect(dogNotices(yard, L.PATCHES.dog, {})).toBe(true);
     for (const p of [L.PATCHES.squirrel, L.PATCHES.mouse, L.WOMAN]) expect(inYard(yard, p.x, p.z)).toBe(false);
+  });
+  it('all of it is on the story’s own lawn', () => {
+    for (const [id, p] of Object.entries(spots)) expect(p.x >= L.LAWN.minX && p.x <= L.LAWN.maxX && p.z >= L.LAWN.minZ && p.z <= L.LAWN.maxZ, id).toBe(true);
   });
   it('one trip covers all three patches, and no job’s opening trouble is by a spot', () => {
     for (const p of Object.values(L.PATCHES)) expect(Math.hypot(p.x, p.z)).toBeGreaterThan(L.AWAY_R); // (the crossroads is far enough)

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import { loadPlaceStory } from '../src/placestory/hook.js';
 import { mulberry32 } from '../src/rng.js';
 import { rollWeather } from '../src/weather.js';
 import { setRoofs } from '../src/roofsflag.js';
@@ -95,7 +96,8 @@ function walk(life, start) {
   return out;
 }
 const areas = createAreaLoader();
-beforeAll(() => areas.ensureAll(['park', 'neighborhood']));
+// (the Neighbourhood's story chunk too: a walk there waits for it, as for the place)
+beforeAll(() => Promise.all([areas.ensureAll(['park', 'neighborhood']), loadPlaceStory('neighborhood', false)]));
 const lifecycleHere = (o = {}) => lifecycle({ areas, ...o });
 
 const roofsWalk = (life, duskMode = false) => walk(life, (w) => w.startWalk({ duskMode, areaOverride: 'roofs' }));
