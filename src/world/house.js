@@ -32,7 +32,7 @@ import { litMaterial, tileMetres } from '../render/materials.js';
 import { withLocalUuids } from './localuuids.js';
 import { words } from '../wordset.js';
 import {
-  HOUSE_BOUNDS, HOUSE_FRONT_DOOR, LAWN_Y, WALL_T, fades, LEDGE_FADE_OVER, HOUSE_KITTEN_HOME, houseArea, houseFloorGround,
+  HOUSE_BOUNDS, HOUSE_FRONT_DOOR, LAWN_Y, WALL_T, fades, LEDGE_FADE_OVER, HOUSE_KITTEN_HOME, houseArea,
   secretColliders, wardrobeColliders, roomAt, zoneOfRoom, WING_JOINS, OLD_HOUSE_PLAN, planOf, withPlan, activePlan,
 } from './houseplan.js';
 import { ST } from './housestages.js'; // the wing's drawing and life (the lazy wing stage, housestagewing.js)
@@ -731,7 +731,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       drawTrees(scene, wind);
     }
 
-    const floor = houseFloorGround(P);
+    const floor = houseCameraGround(P); // the floors without the ledges, and the cellar's pit
     const said = old ? houseWords() : {};
     const areaData = {
       name: old ? words().PLACE_WORDS.house : (P.name ?? P.id),
@@ -766,7 +766,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       traversal: plan.traversal, // the climbs, drops, leaps and the plank up the furniture (step 2, D2)
       // the camera keeps out of the floors, not the furniture tops (step 2, Task 3): a bookcase's
       // end would snap the view in from metres out. Tall pieces fade; walls sink.
-      cameraGround: houseCameraGround(P),
+      cameraGround: floor,
       house: {
         levels: plan.levels,
         links: plan.links,
