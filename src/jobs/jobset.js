@@ -29,7 +29,9 @@ export const JOB_SET = Object.freeze(/** @type {readonly JobRow[]} */ ([
   R('river', 'river-duckling', 'duckling', ['senses', 'heart']), R('river', 'river-kingfisher', 'kingfisher', ['senses', 'stealth']), R('river', 'river-dragonfly', 'dragonfly', ['agility', 'senses']),
   R('moor', `moor-${RANK_KEYS.apprentice}`, 'lost', ['courage', 'heart']),
   R('moor', 'moor-skylark', 'skylark', ['speed', 'senses']), R('moor', 'moor-warren', 'warren', ['stealth', 'heart']), R('pines', 'pines-egg', 'egg', ['agility', 'heart']),
-  R('gorge', 'gorge-echo', 'echo', ['agility', 'courage']), R('fair', 'fair-juggler', 'juggler', ['agility', 'speed']), R('roofs', 'roofs-pigeon', 'pigeon', ['agility', 'heart']),
+  R('pines', 'pines-owl', 'owl', ['courage', 'stealth']), R('pines', 'pines-frog', 'frog', ['speed', 'senses']),
+  R('gorge', 'gorge-echo', 'echo', ['agility', 'courage']), R('gorge', 'gorge-glitter', 'glitter', ['courage', 'senses']), R('gorge', 'gorge-toy', 'toy', ['agility', 'heart']),
+  R('fair', 'fair-juggler', 'juggler', ['agility', 'speed']), R('roofs', 'roofs-pigeon', 'pigeon', ['agility', 'heart']),
   R('house', 'house-toymouse', 'toymouse', ['stealth', 'senses']),
   R('seaside', 'seaside-lunch', 'lunch', ['courage', 'agility']), R('seaside', 'seaside-ball', 'ball', ['speed', 'heart']), R('house', 'house-robin', 'robin', ['heart', 'agility']), R('house', 'house-cheese', 'cheese', ['courage', 'speed']), // batch-B
   R('farm', 'farm-kitten', 'kitten', ['senses', 'heart']), H('farm', 'farm', 'chicks', ['senses', 'speed']), H('farm', 'farm', 'cow', ['heart', 'agility']), H('farm', 'farm', 'goat', ['speed', 'agility']), H('farm', 'farm', 'mice', ['stealth', 'speed']),
