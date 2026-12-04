@@ -130,6 +130,8 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
     interact() { if (on()) safe(() => live?.interact?.(), undefined); },
     meow(/** @type {import('three').Vector3} */ catPos) { if (on()) safe(() => live?.meow?.(catPos), undefined); },
     jump: () => on() && safe(() => live?.jump?.() === true, false),
+    // a story may let a cat who crept up to the yard dog stop there unnoticed (src/yarddog.js)
+    softPaws: () => on() && safe(() => live?.softPaws?.() === true, false),
     dispose,
   };
   return api;

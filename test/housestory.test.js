@@ -10,6 +10,7 @@ import * as S from '../src/placestory/house/spots.js';
 import { WORDS } from '../src/placestory/house/words.js';
 import { PICTURES, paintPicture } from '../src/placestory/house/pictures.js';
 import { buildHouseThings } from '../src/placestory/house/things.js';
+import { createDrawingCard, cardPlace } from '../src/placestory/house/card.js';
 import { PLACE_STORIES } from '../src/placestory/list.js';
 import { STORY_CARDS } from '../src/placestory/cards.js';
 import { STORY_TEXT } from '../src/ui/storycardwords.js';
@@ -100,6 +101,49 @@ describe('the corners', () => {
     expect(S.hintFor(all, gold, () => 0.5)).toBeNull();
     expect(S.hintFor(all, gold.filter((g) => g !== 'gm-house-3'), () => 0.99)).toBe('cellar');
     expect(S.hintFor((k) => (k === 'house-find-window' ? 0 : 1), gold, () => 0)).toBe('attic');
+  });
+});
+
+// A phone held upright (390 x 844, the walk's 70 degree view) sees about 18 degrees to each side. What a drawing shows to settle it must be in that.
+describe('on a phone held upright', () => {
+  const HALF = Math.atan(Math.tan(35 * deg) * (390 / 844)) / deg;
+  const BACK = 4.5; // the follow camera's distance behind her
+  // degrees off the middle of the view of a thing in the house, seen from a spot facing its way
+  const off = (spot, face, thing) => {
+    const dx = thing.x - (spot.x - face[0] * BACK), dz = thing.z - (spot.z - face[1] * BACK);
+    return Math.abs(Math.atan2(dx * -face[1] + dz * face[0], dx * face[0] + dz * face[1])) / deg;
+  };
+  const colours = (id) => new Set(PICTURES[id].map((s) => s[1]));
+  const high = S.CORNERS.find((c) => c.id === 'high').spot;
+  const barrels = S.CORNERS.find((c) => c.id === 'barrels').spot;
+
+  it('from the bookcase top the globe is well inside the view (it was at its very edge facing due south), the desk and rug too', () => {
+    const globe = { x: -5.2, z: 10.9 };
+    expect(off(high, [0, 1], globe)).toBeGreaterThan(HALF - 1);
+    for (const thing of [globe, { x: -9, z: 11.55 }, { x: -9.2, z: 7.2 }, { x: -9, z: 10.5 }]) expect(off(high, high.face, thing)).toBeLessThan(HALF - 4);
+    // a child who faces due south, as the room runs, is still right
+    expect(S.onSpot(high, high, { x: 0, z: 1 })).toBe(true);
+  });
+  it('the barrels drawing shows the boxes ahead, and not the lamp that stands behind her', () => {
+    expect(off(barrels, barrels.face, { x: 28.95, z: -0.85 })).toBeLessThan(HALF - 4); // the crates
+    expect((21.6 - barrels.x) * barrels.face[0]).toBeLessThan(0); // the cellar lantern is behind her
+    expect(colours('barrels').has('#f2b632')).toBe(false); // no lamp light in it
+  });
+  it('the drawing card stands above the put-it-away prompt, and smaller on a short screen', () => {
+    const upright = cardPlace(true, 844);
+    expect(upright.row).toBe(false);
+    expect(upright.bottom).toContain('298px'); // the touch prompt: 222 px up and up to 68 px tall
+    expect(cardPlace(false, 900).bottom).toContain('196px'); // with a keyboard, over a hint: 128 px up
+    expect(cardPlace(true, 390)).toMatchObject({ row: true, bottom: expect.stringContaining('164px') });
+    const made = [];
+    const el = () => { const e = { style: {}, children: [], appendChild: (c) => e.children.push(c), remove() {} }; made.push(e); return e; };
+    const doc = { body: { ...el(), classList: { contains: (n) => n === 'touch-mode' } }, defaultView: { innerHeight: 844 }, createElement: el, getElementById: () => null };
+    const card = createDrawingCard(doc);
+    card.open('chair');
+    const root = doc.body.children[0];
+    expect(root.style.bottom).toBe(upright.bottom);
+    expect(root.style.top).toBeUndefined();
+    card.close();
   });
 });
 

@@ -43,19 +43,20 @@ export const PICTURES = Object.freeze({
     rect(BROWN, 196, 156, 74, 14, true), line(INK, 200, 170, 198, 232), line(INK, 266, 170, 268, 232), line(INK, 200, 156, 200, 76), line(INK, 266, 156, 266, 76), line(INK, 200, 86, 266, 86), line(INK, 200, 118, 266, 118),
     line(GREEN, 40, 222, 180, 222, 190, 236),
   ],
-  // from high up: the rug far below, the desk beyond it, the globe on one side, the window and the books on the other
+  // from high up: the globe near on one side, the desk and its mat beyond, the rug far below and the ladder at the bookcase's foot. All of it is in the
+  // view of a phone held upright from the spot (no window or books off to the sides)
   high: [
-    rect(BROWN, 126, 40, 76, 30, true), line(BROWN, 132, 70, 132, 86), line(BROWN, 196, 70, 196, 86), rect(INK, 146, 40, 36, 30), rect(GREEN, 128, 92, 72, 18),
-    dot(BLUE, 46, 62, 24), dot(GREEN, 38, 54, 9), dot(GREEN, 56, 70, 7), ring(BROWN, 46, 62, 29), line(INK, 46, 86, 46, 112), line(INK, 30, 112, 62, 112),
-    ...nightWindow(250, 28), ...books(258, 170, 4),
-    ['a', RED, [94, 122, 226, 122, 252, 188, 68, 188, 94, 122]], line(BLUE, 102, 130, 218, 130, 238, 180, 82, 180, 102, 130), ['a', BLUE, [160, 136, 190, 155, 160, 174, 130, 155, 160, 136]],
+    rect(BROWN, 184, 40, 76, 30, true), line(BROWN, 190, 70, 190, 86), line(BROWN, 254, 70, 254, 86), rect(INK, 204, 40, 36, 30), rect(GREEN, 172, 94, 80, 18),
+    dot(BLUE, 88, 58, 24), dot(GREEN, 80, 50, 9), dot(GREEN, 98, 66, 7), ring(BROWN, 88, 58, 29), line(INK, 88, 82, 88, 114), line(INK, 70, 114, 106, 114),
+    ['a', RED, [138, 122, 270, 122, 298, 188, 112, 188, 138, 122]], line(BLUE, 146, 130, 262, 130, 282, 180, 126, 180, 146, 130), ['a', BLUE, [204, 136, 234, 155, 204, 174, 174, 155, 204, 136]],
+    line(YELLOW, 26, 106, 46, 206), line(YELLOW, 54, 106, 78, 206), ...[128, 154, 180].map((y) => line(YELLOW, 26 + (y - 106) * 0.2, y, 54 + (y - 106) * 0.24, y)),
     rect(BROWN, 0, 206, 320, 34, true),
   ],
-  // looking along the row of barrels at the boxes stacked beyond, the lamp on its post to one side
+  // looking along the row of barrels at the boxes stacked beyond. The cellar's lamp is behind her from the spot, so it is not drawn
   barrels: [
-    rect(BROWN, 206, 18, 50, 42), line(BROWN, 206, 18, 256, 60), line(BROWN, 256, 18, 206, 60), rect(BROWN, 190, 60, 74, 46), line(BROWN, 190, 60, 264, 106), line(BROWN, 264, 60, 190, 106),
-    ...barrel(176, 76, 0.55), ...barrel(206, 112, 0.75), ...barrel(244, 160, 1),
-    line(BROWN, 70, 64, 70, 200), line(BROWN, 70, 64, 98, 64, 98, 78), rect(YELLOW, 86, 78, 24, 28, true), line(INK, 54, 202, 86, 202),
+    rect(BROWN, 134, 10, 52, 40), line(BROWN, 134, 10, 186, 50), line(BROWN, 186, 10, 134, 50), rect(BROWN, 120, 50, 80, 46), line(BROWN, 120, 50, 200, 96), line(BROWN, 200, 50, 120, 96),
+    ...barrel(160, 98, 0.55), ...barrel(160, 128, 0.75), ...barrel(160, 174, 1),
+    line(BROWN, 30, 228, 116, 70), line(BROWN, 290, 228, 204, 70),
   ],
   // a sliver seen in a looking glass: the round window, and the rocking chair and striped rug on the wrong sides
   mirror: [
