@@ -38,12 +38,12 @@ const SEEDS = [1, 2, 3];
 
 describe('the Neighbourhood job: the recipe', () => {
   it('there is one, in the Neighbourhood, and the pick and the loader know it', () => {
-    expect(RECIPES.map((r) => r.id)).toEqual(['neighborhood-seed']);
+    expect(RECIPES.map((r) => r.id)).toEqual(['neighborhood-seed', 'neighborhood-glasses', 'neighborhood-gate']); // (the last two: job sets B2 batch A, test/jobsbatcha.test.js)
     expect(R.place).toBe('neighborhood');
     expect(RECIPES_BY_PLACE.neighborhood).toBe(RECIPES);
     expect(JOB_PLACES).toContain('neighborhood');
     expect(Object.keys(PLACE_LOADERS)).toContain('neighborhood');
-    expect(planJob('neighborhood', { search: '' })).toBe(R);
+    expect(RECIPES).toContain(planJob('neighborhood', { search: '' })); // (the pick is one of the place's three)
   });
   it('passes validateJob and has every hook (fx, actors, ending) it names, for each seed', () => {
     expect(validateJob(R)).toEqual([]);

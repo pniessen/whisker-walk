@@ -35,14 +35,14 @@ const near = (p, r = 0.75) => dry.reachesWithin(p.x, p.z, r);
 const resolved = SEEDS.map((s) => JOB.resolve(s));
 
 describe('the River job: the recipe', () => {
-  it('is one job, in the River, in the place registry, with the id the pick wants', () => {
-    expect(RECIPES.map((r) => r.id)).toEqual(['river-duckling']);
+  it('is the River\'s first job of three, in the place registry, with the id the pick wants', () => {
+    expect(RECIPES.map((r) => r.id)).toEqual(['river-duckling', 'river-kingfisher', 'river-dragonfly']);
     expect(JOB.place).toBe('river');
     expect(RECIPES_BY_PLACE.river).toBe(RECIPES);
     expect(typeof PLACE_LOADERS.river).toBe('function');
     expect(JOB_PLACES).toContain('river');
     expect(devRecipe('?jobs=1&jobdev=river-duckling').id).toBe(JOB.id);
-    expect(planJob('river', { search: '' }).id).toBe(JOB.id);
+    expect(RECIPES.map((r) => r.id)).toContain(planJob('river', { search: '' }).id);
   });
   it('passes validateJob for every seed and has every hook (fx, actors, ending) it names', () => {
     expect(validateJob(JOB)).toEqual([]);
