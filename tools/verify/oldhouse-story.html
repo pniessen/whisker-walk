@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Old House story: the drawings beside their corners</title>
+<style>body{margin:0;background:#1c2431;color:#f1e0c2;font:13px sans-serif}#row{display:flex;gap:6px;flex-wrap:wrap;width:966px}canvas{display:block;width:480px;height:360px}</style></head>
+<body><div id="row"><canvas id="drawing" width="640" height="480"></canvas><canvas id="play" width="480" height="360"></canvas><canvas id="eye" width="480" height="360"></canvas><canvas id="like" width="480" height="360"></canvas></div><div id="name"></div>
+<script type="module">
+// Shots: chair, table, high, barrels, mirror (each: the drawing, the play camera at the spot, the artist's eye, the look-alike's eye); clock, piano, bed; torn; cushion; phone.
+import * as THREE from 'three';
+import { loadHouseStages } from '/src/world/housestages.js';
+import { build } from '/src/world/house.js';
+import { mergeStaticProps } from '/src/render/mergeprops.js';
+import { createSun, createFill } from '/src/render/rig.js';
+import { buildCat } from '/src/cat/model.js';
+import { animateCat } from '/src/cat/animator.js';
+import { cameraOffset } from '/src/catcam.js';
+import { zoomView, DEFAULT_ZOOM_STEP } from '/src/camzoom.js';
+import { buildHouseThings } from '/src/placestory/house/things.js';
+import { paintPicture } from '/src/placestory/house/pictures.js';
+import { CORNERS, NAPS, DOORS, CAT_AT, yawOf } from '/src/placestory/house/spots.js';
+
+await loadHouseStages();
+const scene = new THREE.Scene();
+const area = build(scene);
+mergeStaticProps(scene);
+const sun = createSun(); const fill = createFill(area.groundBounce);
+scene.add(sun, sun.target, fill);
+sun.castShadow = false;
+const life = area.life({ scene, reducedMotion: true, log: null, audio: null, toy: null, dusk: false });
+const things = buildHouseThings((x, z) => area.ground.y(x, z));
+scene.add(...things.all);
+const cat = buildCat('tabby'); scene.add(cat);
+animateCat(things.cat, 'requestPet', 0, 0, true);
+const camera = new THREE.PerspectiveCamera(60, 4 / 3, 0.05, 200);
+const renderers = Object.fromEntries(['play', 'eye', 'like'].map((id) => { const r = new THREE.WebGLRenderer({ canvas: document.getElementById(id), antialias: true, preserveDrawingBuffer: true }); r.setSize(480, 360, false); return [id, r]; }));
+
+function view(which, spot, mode) {
+  const yaw = yawOf(spot.face[0], spot.face[1]);
+  cat.position.set(spot.x, spot.y, spot.z); cat.rotation.y = yaw;
+  animateCat(cat, 'requestPet', 0, 0, true);
+  if (mode === 'play') {
+    const v = zoomView(DEFAULT_ZOOM_STEP);
+    camera.position.copy(cat.position).add(cameraOffset(yaw, 0.18, v.dist, v.height));
+    camera.lookAt(spot.x, spot.y + 0.4, spot.z);
+  } else {
+    camera.position.set(spot.x - spot.face[0] * 0.4, spot.y + 0.55, spot.z - spot.face[1] * 0.4);
+    camera.lookAt(spot.x + spot.face[0] * 3, spot.y + (spot.y > 2 && spot.y < 2.4 ? -1.6 : 0.45), spot.z + spot.face[1] * 3);
+  }
+  cat.visible = mode === 'play';
+  for (let i = 0; i < 3; i++) life.settle(cat.position, camera);
+  for (const m of things.marks) { m.set(31); m.mesh.visible = false; }
+  renderers[which].render(scene, camera);
+}
+const paint = (id) => { const g = document.getElementById('drawing').getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0); paintPicture(g, id); };
+
+window.__shot = (name) => {
+  document.getElementById('name').textContent = name;
+  const c = [...CORNERS, ...NAPS].find((q) => q.id === name);
+  if (c) {
+    paint(name);
+    view('play', c.spot, 'play');
+    view('eye', c.spot, 'eye');
+    view('like', c.like ?? c.spot, c.like ? 'eye' : 'play');
+  } else if (name === 'torn') {
+    paint('torn');
+    const at = (d) => ({ x: d.land.x, y: d.y, z: d.land.z, face: [-d.out[0], -d.out[1]] });
+    view('play', at(DOORS.kitchen), 'play');
+    view('eye', at(DOORS.kitchen), 'eye');
+    view('like', at(DOORS.attic), 'play');
+  } else if (name === 'cushion') {
+    paint('chair');
+    view('play', { x: 0, y: 0, z: 9.5, face: [0, -1] }, 'play');
+    view('eye', { x: CAT_AT.x - 1.2, y: 0, z: CAT_AT.z + 1.5, face: [0.62, -0.78] }, 'play');
+    for (const d of Object.values(things.doors)) d.open(true);
+    view('like', { x: DOORS.kitchen.land.x, y: 0, z: DOORS.kitchen.land.z, face: [-1, 0] }, 'eye');
+  }
+  return name;
+};
+window.__ready = true;
+</script></body></html>

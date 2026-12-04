@@ -120,13 +120,19 @@ function chapter(/** @type {import('../../types/placestory.js').StoryHost} */ ho
     host.finish(phrase('pebble.award')); // saved on the last pull: leaving now keeps it
   }
 
+  // Out of her mouth and back where it belongs: she has no put-down button for a story's thing.
+  function letGo() {
+    const held = host.holding();
+    if (held === 'blanket') { host.removeItem('blanket'); putBlanket(); } else if (held) ropes.putBack(held);
+  }
+
   return {
+    paused: letGo, // a second cat is on this screen
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {import('three').Vector3} */ catPos) {
       t += dt;
       // a job has her mouth and Biscuit: what she holds of the story's goes back, Pebble naps, the story waits
       if (busy()) {
-        const held = host.holding();
-        if (held === 'blanket') { host.removeItem('blanket'); putBlanket(); } else if (held) ropes.putBack(held);
+        letGo();
         rescue.nap(dt);
         return;
       }

@@ -12,9 +12,12 @@ await import('./helpers/jobtools.js');
 const { loadPlace, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
 const { NOTICE_R, troubleAnchor } = await import('../src/jobs/notice.js');
 const { PERSON_R, TOUCH_R } = await import('../src/errands/lendpaw.js');
+const { createErrand } = await import('../src/errands/index.js');
+const { flood } = await import('./helpers/errandflood.js');
+const { jobPoints } = await import('./helpers/errandjobspots.js');
 const { AREA_LOADERS } = await import('../src/world/areas.js');
-const { isWadeableAt, isWalkableAt } = await import('../src/player.js');
-const { groundOf } = await import('../src/ground.js').then(async (g) => ('groundOf' in g ? g : import('../src/world/builder.js')));
+const { isWalkableAt } = await import('../src/player.js');
+const { groundOf } = await import('../src/ground.js');
 
 // the spec's table, section 3.1: R race, H hop, S stalk, N sniff out, B brave it, L lend a paw
 const TABLE = {
@@ -23,38 +26,6 @@ const TABLE = {
   crystal: 'RHNBL', treehouse: 'RHNL', jungle: 'RHNBL', snowville: 'RHNBL',
 };
 const LETTER = { race: 'R', hop: 'H', stalk: 'S', sniff: 'N', brave: 'B', lend: 'L' };
-const STEP = 0.5;
-
-/** Every grid cell she can walk to from the spawn (no hops, no swimming). */
-function flood(area) {
-  const { minX, maxX, minZ, maxZ } = area.bounds;
-  const nx = Math.round((maxX - minX) / STEP) + 1, nz = Math.round((maxZ - minZ) / STEP) + 1;
-  const ground = groundOf(area);
-  const cx = (i) => minX + i * STEP, cz = (j) => minZ + j * STEP;
-  const seen = new Uint8Array(nx * nz);
-  const si = Math.round((area.spawn.x - minX) / STEP), sj = Math.round((area.spawn.z - minZ) / STEP);
-  const stack = [[si, sj]];
-  seen[si * nz + sj] = 1;
-  while (stack.length) {
-    const [i, j] = stack.pop();
-    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const p = i + di, q = j + dj;
-      if (p < 0 || q < 0 || p >= nx || q >= nz || seen[p * nz + q]) continue;
-      if (!isWadeableAt(area, cx(p), cz(q)) || !ground.canStep(cx(i), cz(j), cx(p), cz(q))) continue;
-      seen[p * nz + q] = 1;
-      stack.push([p, q]);
-    }
-  }
-  return (x, z, r = 0.75) => {
-    for (let i = Math.floor((x - r - minX) / STEP); i <= Math.ceil((x + r - minX) / STEP); i++) {
-      for (let j = Math.floor((z - r - minZ) / STEP); j <= Math.ceil((z + r - minZ) / STEP); j++) {
-        if (i >= 0 && j >= 0 && i < nx && j < nz && seen[i * nz + j] && Math.hypot(cx(i) - x, cz(j) - z) <= r) return true;
-      }
-    }
-    return false;
-  };
-}
-
 describe('the errands that fit each place', () => {
   it('there is a row for each of the 22 places and no other', () => {
     expect(Object.keys(ERRAND_SPOTS).sort()).toEqual([...JOB_PLACES].sort());
@@ -83,17 +54,17 @@ describe.each(JOB_PLACES)('the spots of %s', (place) => {
   beforeAll(async () => {
     const pack = await AREA_LOADERS[place]();
     area = pack.world.build(new THREE.Scene(), { wind: null, gateEnds: [] });
-    reaches = flood(area);
+    ({ reaches } = flood(area));
   }, 120_000);
 
   const points = () => Object.entries(ERRAND_SPOTS[place]).flatMap(([kind, spot]) => [
     [kind, spot],
-    ...(spot.to ? [[`${kind} (the other end)`, spot.to]] : []),
-    ...(spot.course ?? []).map((c, i) => [`${kind} ring ${i + 1}`, c]),
+    ...(kind === 'lend' && spot.to ? [[`${kind} (the other end)`, spot.to]] : []),
+    ...(kind === 'race' ? (spot.course ?? []).map((c, i) => [`${kind} ring ${i + 1}`, c]) : []), // (hop, stalk and brave check their own: some are up high or in water)
   ]);
 
   it('each is on dry ground inside the bounds', () => {
-    const bad = points().filter(([name, p]) => !(name.endsWith('(the other end)') && ERRAND_SPOTS[place].lend.who !== 'neighbor')
+    const bad = points().filter(([name, p]) => !(name.endsWith('(the other end)') && !(name.startsWith('lend') && ERRAND_SPOTS[place].lend.who === 'neighbor'))
       && !isWalkableAt(area, p.x, p.z)).map(([name, p]) => `${name} (${p.x}, ${p.z})`);
     expect(bad).toEqual([]);
   });
@@ -106,16 +77,36 @@ describe.each(JOB_PLACES)('the spots of %s', (place) => {
     for (const [kind, p] of starts) expect(Math.hypot(p.x - area.spawn.x, p.z - area.spawn.z), `${kind} is at the spawn`).toBeGreaterThan(3.5);
     for (const [a, p] of starts) for (const [b, q] of starts) if (a < b) expect(Math.hypot(p.x - q.x, p.z - q.z), `${a} and ${b}`).toBeGreaterThan(2.5);
   });
-  it('walking up to a built errand never walks into a job\'s trouble first', async () => {
+  // every errand's start, and how near she must be to start it
+  const starts = () => {
+    const out = Object.entries(ERRAND_SPOTS[place]).map(([kind, p]) => [kind, p, kind === 'lend' && p.deeds.includes('greet') ? PERSON_R : TOUCH_R]);
+    const { lend } = ERRAND_SPOTS[place];
+    if (lend?.deeds.includes('fetch')) out.push(['lend (the one who lost something)', lend.to, PERSON_R]);
+    return out;
+  };
+  it('walking up to an errand never walks into a Big Job\'s trouble first', async () => {
     await loadPlace(place);
     const anchors = (RECIPES_BY_PLACE[place] ?? []).map(troubleAnchor).filter(Boolean);
     expect(anchors.length).toBeGreaterThan(0);
-    const { race, lend } = ERRAND_SPOTS[place];
-    const starts = [['race', race, TOUCH_R]];
-    if (lend) starts.push(['lend', lend, lend.deeds.includes('greet') ? PERSON_R : TOUCH_R]);
-    if (lend?.deeds.includes('fetch')) starts.push(['lend (the one who lost something)', lend.to, PERSON_R]);
-    const bad = starts.flatMap(([name, p, reach]) => anchors.filter((a) => Math.hypot(a.x - p.x, a.z - p.z) < NOTICE_R + reach).map((a) => `${name} (${p.x}, ${p.z}) by (${a.x}, ${a.z})`));
+    const bad = starts().flatMap(([name, p, reach]) => anchors.filter((a) => Math.hypot(a.x - p.x, a.z - p.z) < NOTICE_R + reach).map((a) => `${name} (${p.x}, ${p.z}) by (${a.x}, ${a.z})`));
     expect(bad).toEqual([]);
+  });
+  it('nor on a hand-built job or an errand of the day', async () => {
+    const ground = groundOf(area);
+    const jobs = await jobPoints(place, area);
+    const bad = starts().flatMap(([name, p, reach]) => jobs
+      .filter((j) => Math.hypot(j.x - p.x, j.z - p.z) < j.reach + reach && ground.sameLevel(j.x, j.z, p.x, p.z))
+      .map((j) => `${name} (${p.x}, ${p.z}) by ${j.name} (${j.x}, ${j.z})`));
+    expect(bad).toEqual([]);
+  });
+  it('everything errandsFor() lists is really built there', () => {
+    const scene = new THREE.Scene();
+    const cat = new THREE.Object3D();
+    for (const kind of errandsFor(place)) {
+      const made = createErrand(kind, { place, scene, ground: groundOf(area), area, cat, seed: 7, log: { count: () => 0, award: () => 0 }, course: area.raceCourse ?? area.pois });
+      expect(made, kind).toBeTruthy();
+      made.dispose();
+    }
   });
   it('a delivery is a walk: its two ends are well apart', () => {
     const l = ERRAND_SPOTS[place].lend;

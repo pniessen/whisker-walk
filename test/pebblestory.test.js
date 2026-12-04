@@ -171,6 +171,14 @@ describe('when the chapter is on', () => {
     expect(prompt()).not.toBe(phrase('pebble.tie'));
     expect(rec().step).toBe(0);
   });
+  it('a second cat joining mid-walk puts back what she holds', () => {
+    walk({ held: true });
+    pickUp('frayed');
+    coop.two = true;
+    tick(0.2);
+    expect(held()).toBeNull();
+    expect(item('frayed').onGround).toBe(true);
+  });
   it('leaves the place as it was when it is not due: usual card, the kitten job, nothing saved', () => {
     for (const opts of [{ held: true, kitten: 1 }, { ready: false }]) {
       walk(opts);

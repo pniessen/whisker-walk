@@ -11,6 +11,16 @@
 //   },
 /** @type {Record<string, import('../types/placestory.js').StoryRow>} */
 export const PLACE_STORIES = {
+  house: {
+    module: 'src/placestory/house/index.js',
+    load: () => import('./house/index.js'),
+    wear: [{ id: 'blueribbon', name: 'Blue Ribbon', slot: 'collar', bit: 0 }],
+    journal: {
+      emoji: '🖍️',
+      title: 'Drawings from Strange Corners',
+      line: (rec) => (rec.done ? 'The little artist’s friend was Old Thimble, the old house cat.' : rec.step ? `Corners found: ${rec.step}.` : null),
+    },
+  },
   lighthouse: {
     module: 'src/placestory/lighthouse/index.js',
     load: () => import('./lighthouse/index.js'),
