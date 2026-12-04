@@ -2,7 +2,6 @@
 // mesh with colours on its corners (one draw), few sides everywhere. Every difference that matters is made big: red against
 // black, long and short at least three times apart.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const RED = 0xd8261c, BLACK = 0x161412, WOOD = 0x9a6b3c, PALE = 0xd2a86a, DARK = 0x5a3d24, WHITE = 0xf6f2e8, CREAM = 0xf4e6b8;
 const GREEN = 0x3f9a46, BLUE = 0x2f6fd0, PINK = 0xe8508c, YELLOW = 0xf2c53d, BRASS = 0xe8b23a, TERRA = 0xc0662f, IRON = 0x3a3a42, BROWN = 0xa8703a;
@@ -37,10 +36,31 @@ function pennant(/** @type {number} */ w, /** @type {number} */ h, /** @type {nu
 }
 const disc = (r, c, x, y, z, sides = 10) => cyl(r, r, 0.012, c, x, y, z, Math.PI / 2, 0, 0, sides); // facing +z
 
+// The shapes, one after another in one geometry (all are indexed, with these four attributes). Done here, not with three's
+// BufferGeometryUtils: a story importing that splits the start-up scripts into many more files (+9 kB).
+const SIZES = { position: 3, normal: 3, uv: 2, color: 3 };
+function join(/** @type {THREE.BufferGeometry[]} */ shapes) {
+  const g = new THREE.BufferGeometry();
+  for (const [name, size] of Object.entries(SIZES)) {
+    const out = new Float32Array(shapes.reduce((n, s) => n + s.attributes[name].count * size, 0));
+    let at = 0;
+    for (const s of shapes) { out.set(s.attributes[name].array, at); at += s.attributes[name].count * size; }
+    g.setAttribute(name, new THREE.BufferAttribute(out, size));
+  }
+  const index = [];
+  let base = 0;
+  for (const s of shapes) {
+    for (const i of /** @type {THREE.BufferAttribute} */ (s.index).array) index.push(base + i);
+    base += s.attributes.position.count;
+    s.dispose();
+  }
+  g.setIndex(index);
+  return g;
+}
+
 /** One mesh of these shapes. */
 export function mesh(/** @type {string} */ name, /** @type {THREE.BufferGeometry[]} */ shapes) {
-  const g = mergeGeometries(shapes);
-  for (const s of shapes) s.dispose();
+  const g = join(shapes);
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.name = `marketStory:${name}`;
   m.castShadow = false;
