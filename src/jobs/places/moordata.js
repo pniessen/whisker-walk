@@ -72,7 +72,7 @@ export const BOULDER = Object.freeze({ x: -3.6, z: 36.6, y: 0.72 }); // moor.js 
 export const LARK_RETRY = Object.freeze({ bank: P(30, 25.5), road: P(24.5, 30), boulder: P(-5.8, 34.5) });
 
 // ---- moor-warren: the rabbit warren on the north-east heath, approached from the south-west ----------------------------------------------------------------------------------------------
-export const LOOKOUT = P(32, -30); // the two lookouts sit on the heath rabbits' own spots (moor.js critterSpawns)
+export const LOOKOUT = P(32, -30); // the two lookouts sit on the heath rabbits' own spots (see moor.js, the rabbit spawn list)
 export const LOOKOUT_2 = P(36, -29);
 export const DRUM_AT = P(29.8, -26); // where the drumming comes from (the trouble)
 export const WARREN_LISTEN = P(27.4, -23.9);
