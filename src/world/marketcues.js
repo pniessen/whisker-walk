@@ -35,7 +35,7 @@ function starTexture() {
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-// createMarketCues({ scene, area, ground, reducedMotion, tink }) -> { update(dt, catPos, session, { glove, bell }), dispose() }
+// createMarketCues({ scene, area, ground, reducedMotion, tink }) -> { update(dt, catPos, session, gloveWanted, bellWanted), dispose() }
 export function createMarketCues(/** @type {{ scene: THREE.Scene, area?: { keepers?: { flowers?: { yaw: number, live?: { group: THREE.Object3D } } } } | null, ground?: { y?: (x: number, z: number) => number } | null, reducedMotion?: boolean, tink?: ((d: number) => void) | null }} */ { scene, area = null, ground = null, reducedMotion = false, tink = null }) {
   const y0 = (x, z) => (ground?.y ? ground.y(x, z) : 0);
   const tex = starTexture();
@@ -53,6 +53,8 @@ export function createMarketCues(/** @type {{ scene: THREE.Scene, area?: { keepe
   bell.position.set(BICYCLE_BASKET_AT.x, y0(BICYCLE_BASKET_AT.x, BICYCLE_BASKET_AT.z) + BICYCLE_BASKET_AT.y + 0.35, BICYCLE_BASKET_AT.z);
   let clock = 0;
   let rung = false;
+  /** @type {{ id: string, onGround: boolean, mesh: THREE.Object3D } | null} */ let found = null; // the glove's carryable, looked up once
+  const isGlove = (/** @type {{ id: string }} */ i) => i.id === ERRAND.GLOVE_ID;
 
   // the flower seller's figure, once the stalls have made it (marketlive.js), and the counter's own facing
   const spot = area?.keepers?.flowers ?? null;
@@ -65,27 +67,30 @@ export function createMarketCues(/** @type {{ scene: THREE.Scene, area?: { keepe
   }
 
   function gloveCue(dt, catPos, session, wanted) {
-    const item = wanted ? session?.carry?.items?.list?.find((i) => i.id === ERRAND.GLOVE_ID) : null;
+    found ??= session?.carry?.items?.list?.find(isGlove) ?? null;
+    const item = wanted ? found : null;
     if (!item) { glove.visible = false; turnSeller(dt, null); return; }
     const lying = item.onGround;
     const seller = spot?.live?.group?.position ?? ERRAND.GLOVE_OWNER;
     const at = lying ? item.mesh.position : seller;
-    glove.position.set(at.x, lying ? at.y + 0.35 : y0(at.x, at.z) + 2.1, at.z);
+    glove.position.set(at.x, lying ? item.mesh.position.y + 0.35 : y0(at.x, at.z) + 2.1, at.z);
     glove.visible = dist(catPos, at) <= CUE.seeGlove;
     if (lying) turnSeller(dt, reducedMotion || clock % CUE.every < CUE.look ? item.mesh.position : null);
     else turnSeller(dt, dist(catPos, seller) <= CUE.greet ? catPos : null);
   }
 
   return {
-    update(dt, catPos, session, wanted) {
+    update(dt, catPos, session, gloveWanted, bellWanted) {
       clock += dt;
-      gloveCue(dt, catPos, session, wanted.glove);
+      gloveCue(dt, catPos, session, gloveWanted);
       const d = dist(catPos, BICYCLE_BASKET_AT);
-      bell.visible = wanted.bell && d <= CUE.seeBell;
+      bell.visible = bellWanted && d <= CUE.seeBell;
       if (d >= CUE.tinkAgain) rung = false;
-      else if (wanted.bell && !rung && d <= CUE.tinkNear) { rung = true; tink?.(d); }
+      else if (bellWanted && !rung && d <= CUE.tinkNear) { rung = true; tink?.(d); }
       const k = reducedMotion ? 1 : 0.8 + 0.2 * Math.sin(clock * 3.1);
-      for (const s of [glove, bell]) { s.material.opacity = 0.9 * k; s.scale.setScalar(CUE.size * k); }
+      glove.material.opacity = bell.material.opacity = 0.9 * k;
+      glove.scale.setScalar(CUE.size * k);
+      bell.scale.setScalar(CUE.size * k);
     },
     dispose() {
       const g = spot?.live?.group;

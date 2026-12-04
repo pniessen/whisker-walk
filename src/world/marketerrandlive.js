@@ -259,7 +259,7 @@ export function createErrands(ctx = {}) {
     twoAge += step_;
     later(step_, t, catPos, session);
     clock += step_;
-    cues?.update(step_, catPos, session, { glove: !isDone('glove', state.glove), bell: !isDone('bell', state.bell) && state.bell.t < 0 });
+    cues?.update(step_, catPos, session, !isDone('glove', state.glove), !isDone('bell', state.bell) && state.bell.t < 0);
     // ---- the mouse
     if (state.mouse.n < 4) {
       const here = mouse ? mouse.position : mouseTo;
