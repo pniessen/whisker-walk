@@ -38,12 +38,12 @@ const near = (p, r = 0.75) => flood.reachesWithin(p.x, p.z, r);
 
 describe('the Park job: the recipe', () => {
   it('is one job, in the Park, in the place registry, with the id the pick wants', () => {
-    expect(RECIPES.map((r) => r.id)).toEqual(['park-picnic']);
+    expect(RECIPES.map((r) => r.id)).toEqual(['park-picnic', 'park-feathers', 'park-butterfly']); // (the last two: job sets B2 batch A, test/jobsbatcha.test.js)
     expect(PICNIC.place).toBe('park');
     expect(RECIPES_BY_PLACE.park).toBe(RECIPES);
     expect(typeof PLACE_LOADERS.park).toBe('function');
     expect(devRecipe('?jobs=1&jobdev=park-picnic')).toBe(PICNIC);
-    expect(planJob('park', { search: '' })).toBe(PICNIC);
+    expect(RECIPES).toContain(planJob('park', { search: '' })); // (the pick is one of the place's three)
   });
   it('passes validateJob and has every hook (fx, actors, ending) it names', () => {
     expect(validateJob(PICNIC)).toEqual([]);
