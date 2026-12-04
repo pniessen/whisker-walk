@@ -10,7 +10,7 @@ import { buildActor } from './kindslive.js';
 import { claimOwn, releaseOwn } from '../jobgate.js';
 
 /** @typedef {{ x: number, z: number }} Pt */
-/** @typedef {{ id: string, icon?: string, noticeR?: number, trouble?: { type: string }, signal?: Record<string, unknown>, steps?: readonly { where?: Pt, handoff?: { at?: Pt, sound?: string }, beacon?: { sound?: string } }[] }} RecipeLike */
+/** @typedef {{ id: string, icon?: string, noticeR?: number, trouble?: { type: string, at?: Pt }, signal?: Record<string, unknown>, signalWhen?: string, steps?: readonly { where?: Pt, handoff?: { at?: Pt, sound?: string }, beacon?: { sound?: string } }[] }} RecipeLike */
 /** @typedef {{ active: boolean, done: boolean, over: boolean, rung?: number, recipe: RecipeLike, run?: unknown, premiseText?: string | null, extrasLabel?: string, update: (dt: number, t: number, cat: Pt, camera: unknown, session?: unknown) => void, afterCamera: (dt: number) => void, ask: () => void, credit?: (ev: object) => void, snapshot: () => object | null, dispose: () => void }} LiveJob */
 /** @typedef {{ id?: string, update: (dt: number, cat: Pt) => string, dispose: () => void }} Cue */
 /** @typedef {{ job?: { active?: boolean, busyOwn?: boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null, areaData?: { jobFlags?: Record<string, unknown> } | null }} GateSession */
@@ -108,19 +108,25 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
       sparkle: parts.sparkle, cues: parts.cues, voice: CRITTER_VOICES.includes(voice) ? voice : 'mew', los: ctx.los,
       makeActor: (/** @type {Pt} */ at) => {
         const actorCtx = { scene: ctx.scene, reducedMotion: ctx.reducedMotion, groundY: (/** @type {number} */ x, /** @type {number} */ z) => (ctx.ground?.y ? ctx.ground.y(x, z) : 0) };
-        try { return recipe.trouble ? buildActor({ ...recipe.trouble, at }, actorCtx) : createCritterActor(actorCtx, { type, at }); } catch (err) { ctx.note?.('job', err); return null; }
+        // a little creature, and beside it the recipe's own `trouble` (the thing itself: the toy in the water, the kite on its chimney), one handle for both
+        const made = /** @type {NonNullable<ReturnType<NonNullable<CueDeps['makeActor']>>>[]} */ ([]);
+        for (const make of [() => createCritterActor(actorCtx, { type, at }), () => (recipe.trouble ? buildActor({ at, ...recipe.trouble }, actorCtx) : null)]) {
+          try { const a = make(); if (a) made.push(a); } catch (err) { ctx.note?.('job', err); }
+        }
+        return { update: (dt) => made.forEach((a) => a.update?.(dt)), act: (v) => made.forEach((a) => a.act?.(v)), light: (on) => made.forEach((a) => a.light?.(on)), dispose: () => made.forEach((a) => a.dispose?.()) };
       },
     });
   };
-  // A recipe's `signal` is what the place itself does while that job's trouble waits or the job runs (the fair's music stops, the Rooftops' pigeons look up at the kite):
-  // set on areaData.jobFlags for the place's own life to read, and taken off once the job is done, another one runs, or the walk ends.
+  // A recipe's `signal` is what the place itself does about that job (the fair's music stops, the Rooftops' pigeons look up at the kite), set on areaData.jobFlags for the place's own
+  // life to read. By default it holds while the trouble waits or the job runs; signalWhen 'unfixed' holds it until the job is done (or broke), whatever else runs. The walk's end takes it off.
   const signals = recipes.filter((r) => r.signal);
   function publish() {
     const area = session.areaData;
     if (!area || !signals.length) return;
     const flags = (area.jobFlags ??= {});
     for (const r of signals) {
-      const on = !disposed && (cur ? cur.recipe?.id === r.id && !cur.done : troubles.some((t) => t.id === r.id));
+      const mine = cur?.recipe?.id === r.id;
+      const on = !disposed && (r.signalWhen === 'unfixed' ? !quiet.has(r.id) && !(mine && cur?.done) : cur ? mine && !cur.done : troubles.some((t) => t.id === r.id));
       for (const [key, value] of Object.entries(r.signal ?? {})) { if (on) flags[key] = value; else if (flags[key] === value) flags[key] = null; }
     }
   }

@@ -14,7 +14,6 @@
 
 import * as THREE from 'three';
 import { phrase } from '../clanphrases.js';
-import { jobGate } from '../jobgate.js';
 import { bus } from '../events.js';
 import * as P from './moonplan.js';
 import * as M from './moonmission.js';
@@ -122,7 +121,9 @@ export function createJobLive(ctx) {
   const eligible = rec().step >= M.STEP.replied; // the story was told before this walk began
   const plan = J.planMoonJob(ctx.roomSeed, ctx.visits ?? 0, ctx.boundOn === undefined ? {} : { bound: !!ctx.boundOn }); // (boundOn: a test's switch; the walk leaves it to world/moonswitch.js)
   const kind = plan.kind;
-  const gate = jobGate(`moon-${kind}`); // one job at a time (jobgate.js)
+  // one job at a time: the walk's job set (session.job; jobs/notice.js), asked here without jobgate.js, since the Moon's files import only what its chunk holds
+  const GATE_ID = `moon-${kind}`;
+  const gate = { free: () => session0?.job?.canClaim?.(GATE_ID) ?? true, take: () => session0?.job?.claim?.(GATE_ID) ?? true, drop: () => session0?.job?.release?.(GATE_ID) };
   let owed = false; // done by a part of its own (the star, the rocket, the jump board) while another job ran: paid once that one is over
   let done = !!log && log.count(J.JOB_KEY) > 0; // a resumed walk that already paid it
   let clock = 0;
@@ -208,7 +209,7 @@ export function createJobLive(ctx) {
     return at(spot.x, spot.z, SAY['moon.job.glove']());
   }
 
-  let session0 = /** @type {{ cat?: import('three').Object3D, collectibleMeshes?: Map<string, unknown> } | null} */ (null);
+  let session0 = /** @type {{ cat?: import('three').Object3D, collectibleMeshes?: Map<string, unknown>, job?: { canClaim?: (id: string) => boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null } | null} */ (null);
   const presentNow = () => new Set(session0?.collectibleMeshes && typeof session0.collectibleMeshes.keys === 'function' ? [...session0.collectibleMeshes.keys()] : []);
 
   // ---- the action button ----------------------------------------------------------------------------------------------------------
@@ -268,7 +269,6 @@ export function createJobLive(ctx) {
       for (let i = later.length - 1; i >= 0; i--) if (clock >= later[i].at) later.splice(i, 1)[0].fn();
       if (catPos) pos = { x: catPos.x, z: catPos.z, y: catPos.y ?? 0 };
       session0 = session ?? session0;
-      gate.see(session);
       if (!active()) return;
       if (owed && gate.free() && complete(false)) return;
       if (glove === 'carried' && !gate.free()) glove = 'home';

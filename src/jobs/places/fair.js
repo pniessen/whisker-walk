@@ -125,7 +125,7 @@ const FORTUNE = Object.freeze({ ...FORTUNE_JOB, resolve: () => ({ ...FORTUNE_JOB
 // ---- the music box's lost tune -----------------------------------------------------------------------------------------------
 const post = (i) => ({ type: 'fair-post', who: `post${i}`, index: i, at: at2(POSTS[i]) });
 const TUNE = Object.freeze({
-  signal: Object.freeze({ hush: true }), id: 'fair-tune', place: 'fair', icon: 'music', premise: 'fair.job.tune.premise', finish: 'fair.job.tune.finish', ending: 'fair-tune-home',
+  signal: Object.freeze({ hush: true }), signalWhen: 'unfixed', id: 'fair-tune', place: 'fair', icon: 'music', premise: 'fair.job.tune.premise', finish: 'fair.job.tune.finish', ending: 'fair-tune-home',
   cast: [post(0), post(1), post(2), post(3)],
   // the stuttering box, then the posts round the ride
   glimpse: [

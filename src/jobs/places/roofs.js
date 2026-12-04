@@ -90,6 +90,7 @@ const waver = () => ({ type: 'roofs-child', who: 'child', at: at3(KITE_CHILD) })
 
 const KITE_JOB = Object.freeze({
   signal: Object.freeze({ lookUp: KITE_STACK }), // the Rooftops' own pigeons look up at it (roofslife.js)
+  trouble: Object.freeze({ type: 'roofs-kite', at: at3(KITE_STACK) }), // the kite itself on its chimney while it waits, so there is something to look up at
   id: 'roofs-kite', place: 'roofs', icon: 'flag', premise: 'roofs.job.kite.premise', finish: 'roofs.job.kite.finish', ending: 'roofs-kite-down',
   cast: [kite(), waver()], // the kite tugs on its chimney and the child waits below from the glimpse on
   // the kite on the stack, then the child under the front eave

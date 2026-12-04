@@ -50,7 +50,7 @@ describe('the Gorge troubles', () => {
     b.walk(troubleAnchor(ECHO));
     expect(b.started).toEqual([ECHO.id]);
   });
-  it('each waits with its own creature, and no stand-in mouse', () => {
+  it('each waits with its own thing in the world, beside the little creature every trouble has', () => {
     const { scene, notes, walk } = rig();
     walk(G.SPAWN);
     expect(notes).toEqual([]);
@@ -58,16 +58,16 @@ describe('the Gorge troubles', () => {
     expect(names).toContain('cat-actor');
     expect(names).toContain('gorge-crystal');
     expect(names).toContain('gorge-toy');
-    expect(names.filter((n) => n.startsWith('critter-'))).toEqual([]);
+    expect(names.filter((n) => n.startsWith('critter-'))).toHaveLength(3);
     const spot = (name) => scene.children.find((o) => o.name === name).position;
     for (const [name, r] of [['cat-actor', ECHO], ['gorge-crystal', GLITTER], ['gorge-toy', TOY]]) {
       expect(spot(name).x).toBeCloseTo(troubleAnchor(r).x);
       expect(spot(name).z).toBeCloseTo(troubleAnchor(r).z);
     }
   });
-  it('the creatures are gone once a job begins', () => {
+  it('they are gone once a job begins', () => {
     const { scene, walk } = rig();
     walk(troubleAnchor(ECHO));
-    expect(scene.children.map((o) => o.name).filter((n) => ['cat-actor', 'gorge-crystal', 'gorge-toy'].includes(n))).toEqual([]);
+    expect(scene.children.map((o) => o.name).filter((n) => n.startsWith('critter-') || ['cat-actor', 'gorge-crystal', 'gorge-toy'].includes(n))).toEqual([]);
   });
 });

@@ -330,7 +330,7 @@ export function createLighthouseLife(ctx = {}) {
       glass ??= scene?.getObjectByName?.('lighthouse:glass') ?? null;
 
       if (!lit) {
-        const lampGate = !!session?.job?.canClaim && !canOwn(session, 'lighthouse-lamp'); // one job at a time: while another runs, the lever springs back
+        const walk = /** @type {import('../jobgate.js').GateSession | null} */ (session), lampGate = !canOwn(walk, 'lighthouse-lamp'); // one job at a time: while another runs, the lever springs back
         if (lever?.tipped && lampGate) { lever.tipped = false; lever.anim = 0; lever.group.rotation.z = 0; lever.group.position.y = lever.gy; }
         else if (lever?.tipped) light(true, t);
         else if (lever && log && log.count(JOB_KEY) > 0) { light(false, t - LIGHT_UP - ARM_TIME); }

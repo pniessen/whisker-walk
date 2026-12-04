@@ -34,6 +34,19 @@ import { jobGate } from './jobgate.js';
 export { FARM_JOB_IDS, FARM_FIND_IDS, jobJournalId, findJournalId, FARM_JOURNAL_TYPES, JOB_STATES, FARM_HAT_ID, FARM_HAT_KIND, JOB } from './farmjobids.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+const OF_EVENT = /** @type {Record<string, string>} */ ({ chick: 'chicks', cow: 'cow', goat: 'goat', mouse: 'mice' }); // an event's first word: the job it is progress of
+// One job at a time (jobgate.js): each farm job's handle on the walk's gate. keep(): an event of a job under way is progress, so its claim stays fresh.
+function farmGates() {
+  const of = Object.fromEntries(FARM_JOB_IDS.map((id) => [id, jobGate(`farm-${id}`)]));
+  return {
+    of,
+    see(/** @type {unknown} */ session) { for (const id of FARM_JOB_IDS) of[id].see(session); },
+    keep(/** @type {{ type: string }[]} */ events, /** @type {Record<string, string>} */ state) {
+      for (const e of events) { const id = OF_EVENT[e.type.split('-')[0]]; if (id && state[id] !== 'offer' && state[id] !== 'done') of[id].take(); }
+    },
+  };
+}
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const pt = (x, z, more) => Object.freeze({ x, z, ...more });
 
@@ -136,10 +149,8 @@ export function createFarmJobs(area, sim, /** @type {{ seed?: string }} */ { see
   const colliders = area.colliders ?? [];
   const bounds = area.bounds;
   const waters = area.waters ?? [];
-  const events = [];
+  const events = [], gate = farmGates(), gates = gate.of;
   const state = { chicks: 'offer', cow: 'offer', goat: 'offer', mice: 'offer' };
-  const gates = Object.fromEntries(FARM_JOB_IDS.map((id) => [id, jobGate(`farm-${id}`)])); // one job at a time (jobgate.js)
-  const OF_EVENT = /** @type {Record<string, string>} */ ({ chick: 'chicks', cow: 'cow', goat: 'goat', mouse: 'mice' }); // an event's first word: the job it is progress of
   const order = []; // the jobs under way, the newest last (for the HUD's one line)
   const advance = (id, to) => {
     const row = JOB_STATES[id];
@@ -149,8 +160,7 @@ export function createFarmJobs(area, sim, /** @type {{ seed?: string }} */ { see
     if (to === 'done') {
       const i = order.indexOf(id);
       if (i >= 0) order.splice(i, 1);
-      events.push({ type: 'job-done', job: id });
-      gates[id].drop();
+      events.push({ type: 'job-done', job: id }); gates[id].drop();
     }
     return true;
   };
@@ -412,12 +422,7 @@ export function createFarmJobs(area, sim, /** @type {{ seed?: string }} */ { see
     state, events, chicks, chickSpots, saucer, goat, hat, hatGoat, route, routePoints, stops, mice, owl, loft, scarecrow, apples,
     get miceOut() { return miceOut; },
 
-    takeEvents() {
-      for (const e of events) { const id = OF_EVENT[e.type.split('-')[0]]; if (id && state[id] !== 'offer' && state[id] !== 'done') gates[id].take(); } // progress keeps the claim fresh
-      return events.splice(0, events.length);
-    },
-
-    see(/** @type {unknown} */ session) { for (const id of FARM_JOB_IDS) gates[id].see(session); },
+    takeEvents() { gate.keep(events, state); return events.splice(0, events.length); }, see: gate.see,
 
     step(dt, cat) {
       if (!(dt > 0)) return;

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
 stubCanvasDocument();
-const { createJobSet } = await import('../src/jobs/notice.js');
+const { createJobSet, troubleAnchor } = await import('../src/jobs/notice.js');
 const { RECIPES: FAIR } = await import('../src/jobs/places/fair.js');
 const { RECIPES: ROOFS } = await import('../src/jobs/places/roofs.js');
 const { KITE_STACK } = await import('../src/jobs/places/roofsdata.js');
@@ -35,7 +35,18 @@ describe('the fair: the music stops while the tune is lost', () => {
     job.done = true; s.tick();
     expect(area.jobFlags.hush).toBeFalsy();
   });
-  cases('is not held off by another job', (s, area) => { s.start('fair-fortune'); expect(area.jobFlags.hush).toBeFalsy(); });
+  cases('stays off while another job runs, the tune still lost', (s, area) => {
+    const other = s.start('fair-fortune');
+    expect(area.jobFlags.hush).toBe(true);
+    other.done = true; other.over = true; s.tick();
+    expect(area.jobFlags.hush).toBe(true);
+  });
+  cases('stays back once fixed, whatever runs next', (s, area) => {
+    const job = s.start('fair-tune');
+    job.done = true; job.over = true; s.tick();
+    s.start('fair-fortune');
+    expect(area.jobFlags.hush).toBeFalsy();
+  });
   cases('comes back when the walk ends', (s, area) => { s.set.dispose(); expect(area.jobFlags.hush).toBeFalsy(); });
 
   it('the fairground plays no music-box note and no calliope while hushed, and plays both again after', () => {
@@ -47,7 +58,7 @@ describe('the fair: the music stops while the tune is lost', () => {
     const live = createFairLive(scene, area, { now: () => T, onEvent: (e) => heard.push(e.type) });
     const cat = new THREE.Group();
     cat.position.set(live.sim.mgr.cx + 4, 0, live.sim.mgr.cz);
-    const listen = () => { heard.length = 0; for (let i = 0; i < 300; i++) { T += 0.05; live.update(0.05, T, { cat, session: null, player: null }); } return new Set(heard); };
+    const listen = () => { heard.length = 0; for (let i = 0; i < 300; i++) { T += 0.05; live.update(0.05, T, { cat, session: { perched: null }, player: null }); } return new Set(heard); };
     expect([...listen()]).toEqual(expect.arrayContaining(['note', 'calliope']));
     area.jobFlags = { ...area.jobFlags, hush: true };
     const quiet = listen();
@@ -60,6 +71,21 @@ describe('the fair: the music stops while the tune is lost', () => {
 });
 
 describe('the Rooftops: the pigeons look up at the kite', () => {
+  it('the kite itself flaps on its chimney while its trouble waits, and goes when another job begins', () => {
+    const scene = new THREE.Scene(), jobs = [];
+    const set = createJobSet({ session: { areaData: {} }, scene }, ROOFS, (r) => { const j = { active: true, done: false, over: false, recipe: r, update() {}, afterCamera() {}, ask() {}, snapshot: () => null, dispose() {} }; jobs.push(j); return j; });
+    const kite = () => scene.children.find((o) => o.name === 'roofs-kite');
+    set.update(0.1, 0, { x: -99, z: -99 }, null);
+    expect(kite().position.x).toBeCloseTo(KITE_STACK.x);
+    expect(kite().position.z).toBeCloseTo(KITE_STACK.z);
+    expect(kite().position.y).toBeGreaterThan(KITE_STACK.y);
+    const other = troubleAnchor(ROOFS.find((r) => r.id !== 'roofs-kite'));
+    set.update(0.1, 0, other, null);
+    expect(jobs).toHaveLength(1);
+    if (jobs[0].recipe.id !== 'roofs-kite') expect(kite()).toBeUndefined();
+    set.dispose();
+  });
+
   it('the flag is up while the kite waits or its job runs, and down once it is free', () => {
     const area = {};
     const s = setFor(ROOFS, area);
