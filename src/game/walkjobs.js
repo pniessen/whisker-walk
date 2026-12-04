@@ -83,14 +83,16 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
 
 /**
  * The ids (jobs/jobset.js rows) a walk offers right now: the troubles laid in the world and, alone, the world's own jobs and today's errand. The farm's four are the walk's
- * own (session.farm, none while area.jobFlags.quiet); every other world answers areaLife.jobOffers() with its short ids.
+ * own (session.farm, none while area.jobFlags.quiet); the Moon's postcard of the day is read off its life's job (its chunk is at its size ceiling); every other world answers
+ * areaLife.jobOffers() with its short ids.
  */
-/** @typedef {{ job?: { troubles?: string[] } | null, farm?: { jobs?: { state?: Record<string, string> } | null } | null, areaData?: { jobFlags?: { quiet?: boolean } } | null, areaLife?: { jobOffers?: () => string[] } | null }} OfferSession */
+/** @typedef {{ job?: { troubles?: string[] } | null, farm?: { jobs?: { state?: Record<string, string> } | null } | null, areaData?: { jobFlags?: { quiet?: boolean } } | null, areaLife?: { jobOffers?: () => string[], job?: { state?: { kind: string, eligible?: boolean, done?: boolean } } } | null }} OfferSession */
 export function offeredJobs(/** @type {string} */ areaId, /** @type {OfferSession | null | undefined} */ session, inRoom = false) {
   const ids = new Set(/** @type {string[]} */ (session?.job?.troubles ?? []));
   if (inRoom) return ids;
   const farm = session?.farm?.jobs?.state;
-  const own = farm ? (session.areaData?.jobFlags?.quiet ? [] : Object.keys(farm).filter((k) => farm[k] === 'offer')) : session?.areaLife?.jobOffers?.() ?? [];
+  const card = session?.areaLife?.job?.state;
+  const own = farm ? (session.areaData?.jobFlags?.quiet ? [] : Object.keys(farm).filter((k) => farm[k] === 'offer')) : session?.areaLife?.jobOffers?.() ?? (card?.eligible && !card.done ? [card.kind] : []);
   for (const short of own) ids.add(`${areaId}-${short}`);
   return ids;
 }

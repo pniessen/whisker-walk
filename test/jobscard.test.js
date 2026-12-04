@@ -27,6 +27,11 @@ describe('the card names only what the walk offers', () => {
     const seen = namesSeen('moon', { job: { troubles: ['moon-moonling'], active: false }, areaLife: { jobOffers: () => ['rocket'] } });
     expect(seen).toEqual(new Set(['moon-moonling', 'moon-rocket'].map(nameOf)));
   });
+  it('the Moon\'s postcard of today is read from its life\'s job, and only while it can be done', () => {
+    const life = (done) => ({ job: { troubles: ['moon-moonling'] }, areaLife: { job: { state: { kind: 'glove', eligible: true, done } } } });
+    expect([...offeredJobs('moon', life(false))]).toEqual(['moon-moonling', 'moon-glove']);
+    expect([...offeredJobs('moon', life(true))]).toEqual(['moon-moonling']);
+  });
   it('in a room: the room\'s pick, nothing else', () => {
     expect(namesSeen('market', walk(), 7)).toEqual(new Set([nameOf('market-cheese')]));
   });
