@@ -24,7 +24,7 @@ const at3 = (p) => ({ x: p.x, y: p.y, z: p.z });
 const NEST_HIGH = { x: NEST_AT.x, y: BRANCH_Y + 0.8, z: NEST_AT.z };
 
 const JOB = Object.freeze({
-  id: 'jungle-chick', place: 'jungle', icon: 'parrot', premise: 'jungle.job.chick.premise', finish: 'jungle.job.chick.finish', ending: 'jungle-nest',
+  id: 'jungle-chick', place: 'jungle', noticeStill: 0.6, icon: 'parrot', premise: 'jungle.job.chick.premise', finish: 'jungle.job.chick.finish', ending: 'jungle-nest',
   cast: [
     { type: 'jungle-nest', who: 'nest', at: at3(NEST_AT) },
     { type: 'jungle-macaw', who: 'mum', slot: 1, at: { x: MUM_HIGH.x + MUM_HIGH.r, y: MUM_HIGH.y, z: MUM_HIGH.z } }, // the parent, over the canopy walk's tree

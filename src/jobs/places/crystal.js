@@ -23,7 +23,7 @@ const at2 = (p) => ({ x: p.x, z: p.z });
 const at3 = (p) => ({ x: p.x, y: p.y, z: p.z });
 
 const JOB = Object.freeze({
-  id: 'crystal-bat', place: 'crystal', icon: 'batpup', premise: 'crystal.job.bat.premise', finish: 'crystal.job.bat.finish', ending: 'crystal-reunion',
+  id: 'crystal-bat', place: 'crystal', noticeR: 5.5, icon: 'batpup', premise: 'crystal.job.bat.premise', finish: 'crystal.job.bat.finish', ending: 'crystal-reunion',
   cast: [
     { type: 'crystal-lumi', who: 'lumi' }, // the cave's own Lumi, turned and made to glow
     { type: 'crystal-bugs', who: 'bugs', at: at2(BUG_START) }, // ten of the cave's own glow-bugs

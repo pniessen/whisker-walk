@@ -80,7 +80,7 @@ describe('the Rooftops: the pigeons look up at the kite', () => {
     expect(kite().position.z).toBeCloseTo(KITE_STACK.z);
     expect(kite().position.y).toBeGreaterThan(KITE_STACK.y);
     const other = troubleAnchor(ROOFS.find((r) => r.id !== 'roofs-kite'));
-    set.update(0.1, 0, other, null);
+    for (let i = 0; i < 15; i++) set.update(0.1, 0.1 * i, other, null); // (she stops by it)
     expect(jobs).toHaveLength(1);
     if (jobs[0].recipe.id !== 'roofs-kite') expect(kite()).toBeUndefined();
     set.dispose();

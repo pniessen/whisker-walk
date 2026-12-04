@@ -93,7 +93,7 @@ const ROBIN_UP = at3(ROBIN_AT, LEVEL_Y.upstairs + 0.4);
 const ROBIN_DOWN = Object.freeze([ROBIN_UP, at3({ x: 0, z: -6.4 }, LEVEL_Y.upstairs), at3({ x: 0, z: 2 }, 0), at3(ROBIN_HOME, 0), at3(ROBIN_TABLE, 0)]);
 const ROBIN_OUTWAY = Object.freeze([at3(ROBIN_HOME, 0), at3({ x: -1.8, z: 9.8 }, 0.5), ROBIN_SILL, ROBIN_OUT]);
 const ROBIN = Object.freeze({
-  id: 'house-robin', place: 'house', icon: 'chick', noticeAt: Object.freeze({ x: 0, z: 3.4 }), noticeR: 2.2, premise: 'house.job.robin.premise', finish: 'house.job.robin.finish', ending: 'house-exit',
+  id: 'house-robin', place: 'house', noticeAt: Object.freeze({ x: 0, z: 2.4 }), noticeR: 1.2, noticeStill: 0.8, icon: 'chick', premise: 'house.job.robin.premise', finish: 'house.job.robin.finish', ending: 'house-exit',
   cast: [robin()],
   glimpse: [
     { x: 2.8, y: 2.3, z: 10.9, lookX: 0, lookY: 0.9, lookZ: 3.2 },
@@ -143,7 +143,7 @@ const mochiKitchen = () => ({ type: 'house-mochi', who: 'mochi', at: at2(MOCHI_K
 const mouse = () => ({ type: 'house-mouse', who: 'mouse', at: at2(HOLE), yaw: 0 });
 const MOCHI_AT = at3(MOCHI_KITCHEN, 0.4);
 const CHEESE = Object.freeze({
-  id: 'house-cheese', place: 'house', icon: 'cheese', noticeAt: Object.freeze({ x: 7.5, z: -1.2 }), noticeR: 3, premise: 'house.job.cheese.premise', finish: 'house.job.cheese.finish', ending: 'house-munch',
+  id: 'house-cheese', place: 'house', noticeAt: Object.freeze({ x: 6.3, z: 0.1 }), noticeR: 1.7, noticeStill: 0.8, icon: 'cheese', premise: 'house.job.cheese.premise', finish: 'house.job.cheese.finish', ending: 'house-munch',
   cast: [mochiKitchen(), mouse()],
   glimpse: [
     { x: 2.4, y: 1.9, z: 3.6, lookX: MOCHI_KITCHEN.x, lookY: 0.5, lookZ: MOCHI_KITCHEN.z },

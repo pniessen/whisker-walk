@@ -40,7 +40,7 @@ const child = () => ({ type: 'person', who: 'child', kind: 'child', at: CHILD, y
 const squirrel = (extra = {}) => ({ type: 'park-squirrel', who: 'squirrel', at: { x: LIMB.x, y: LIMB.y, z: LIMB.z }, yaw: yawFacing(LIMB, CHILD), sandwich: true, ...extra });
 
 const PICNIC = Object.freeze({
-  id: 'park-picnic', place: 'park', icon: 'sandwich', premise: 'park.job.picnic.premise', finish: 'park.job.picnic.finish', ending: 'park-crust',
+  id: 'park-picnic', place: 'park', noticeStill: 0.6, icon: 'sandwich', premise: 'park.job.picnic.premise', finish: 'park.job.picnic.finish', ending: 'park-crust',
   cast: [child()], // the child by the bench, from the glimpse to the ending
   // the lawn and the oak with the bench beneath it, then the child by the bench, where it ends
   glimpse: [
@@ -87,7 +87,7 @@ const PICNIC = Object.freeze({
 // ---- park-feathers: a girl making a feather crown (listen, search two feathers on the lawn and the pond shore, reach the third on the fountain's rim, reach back to her) ----
 const girl = () => ({ type: 'park-girl', who: 'girl', at: at2(GIRL), yaw: yawFacing(GIRL, { x: GIRL.x, z: GIRL.z + 10 }), filled: 2 }); // she faces the path, the crown held up
 const FEATHERS_JOB = Object.freeze({
-  id: 'park-feathers', place: 'park', icon: 'chick', premise: 'park.job.feathers.premise', finish: 'park.job.feathers.finish', ending: 'park-crown',
+  id: 'park-feathers', place: 'park', noticeStill: 0.6, icon: 'chick', premise: 'park.job.feathers.premise', finish: 'park.job.feathers.finish', ending: 'park-crown',
   stats: ['senses', 'heart'],
   cast: [girl()], // the girl at the fountain, from the glimpse to the ending
   glimpse: [
@@ -134,7 +134,7 @@ const FEATHERS_JOB = Object.freeze({
 const woman = () => ({ type: 'park-woman', who: 'woman', at: at2(WOMAN), yaw: yawFacing(WOMAN, BUTTERFLY_START) });
 const butterfly = () => ({ type: 'park-butterfly', who: 'butterfly', at: at2(BUTTERFLY_START) });
 const BUTTERFLY_JOB = Object.freeze({
-  id: 'park-butterfly', place: 'park', icon: 'chick', premise: 'park.job.butterfly.premise', finish: 'park.job.butterfly.finish', ending: 'park-hat',
+  id: 'park-butterfly', place: 'park', noticeStill: 0.6, icon: 'chick', premise: 'park.job.butterfly.premise', finish: 'park.job.butterfly.finish', ending: 'park-hat',
   stats: ['stealth', 'heart'],
   cast: [woman(), butterfly()], // the woman by the bench and the blue butterfly, from the glimpse to the ending
   glimpse: [
