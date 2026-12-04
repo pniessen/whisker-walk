@@ -2495,7 +2495,7 @@ export function createWalkLifecycle({
         camera.position.copy(cat.position).add(cameraOffset(resume.yaw, 0.18, startView.dist, startView.height));
         camera.lookAt(cat.position.x, cat.position.y + CAT_LOOK_Y, cat.position.z);
       }
-      session.areaLife.settle(cat.position, camera);
+      session.areaLife.settle(cat.position, camera); session.story?.settled(); // (a story's own things follow the level drawing)
     }
     session.minimap = isDen ? null : createMinimap(hud.mapHost, {
       areaId,

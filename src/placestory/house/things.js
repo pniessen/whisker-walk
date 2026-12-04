@@ -106,7 +106,8 @@ function crayonMarks(/** @type {THREE.Material} */ material) {
         m.geometry = mergeGeometries(parts);
         for (const p of parts) p.dispose();
       }
-      m.userData.drawn = solved.length > 0;
+      // (with no mark on this floor there is no detail of the house here: only a drawn one is tagged for the level drawing)
+      m.userData.drawn = m.userData.houseDetail = solved.length > 0;
     };
     tag(m, level);
     return { level, mesh: m, set };

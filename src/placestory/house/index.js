@@ -297,6 +297,9 @@ export const story = {
         host.say(WORDS.wrong);
       },
 
+      // the walk's view is settled where she stands: a walk picked up in the attic shows its card with the house drawn for there
+      settled: show,
+
       // (the jump button puts the drawing away)
       jump() {
         if (!card.isOpen) return false;

@@ -19,7 +19,8 @@ Place ids: `neighborhood park seaside docks farm market greenhouse house fair`. 
 
 `update(dt, t, catPos)`, `prompt(catPos)` (the interact line, `'E — ...'`, or null), `interact()`, `meow(catPos)`,
 `jump()` (return true only when you used the button), `dispose()`, `paused()` (each frame instead of `update` while a
-second cat is on this screen).
+second cat is on this screen), `settled()` (once, when the walk has settled its first view: a thing that is drawn with its
+level is redrawn here, for the Ready and "Welcome back!" cards run no `update`).
 
 Your prompt wins over whatever else was offered, so give one only right beside your own thing.
 

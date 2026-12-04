@@ -119,6 +119,8 @@ export interface StoryLive {
   jump?(): boolean;
   /** each frame instead of update while a second cat is on this screen (what must not be seen or stay open then) */
   paused?(): void;
+  /** the walk has settled its view at its start (before any update): redraw what follows the area's own drawing */
+  settled?(): void;
   dispose?(): void;
 }
 export interface PlaceStory {
