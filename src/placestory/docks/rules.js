@@ -31,9 +31,14 @@ export function hidden(/** @type {Pt} */ her, /** @type {Pt} */ cat) {
 /** @typedef {{ x: number, z: number, yaw: number, next: number, passed: number, mode: 'plate' | 'take' | 'walk' | 'flick' | 'look' | 'wash' | 'there', t: number, fails: number }} Follow */
 /** @param {number} passed corners already passed (a walk picked up again) @returns {Follow} */
 export function newFollow(passed) {
-  const n = Math.max(0, Math.min(CORNERS.length - 1, passed | 0));
+  const n = Math.max(0, Math.min(CORNERS.length, passed | 0));
   const at = n ? CORNERS[n - 1] : 0;
   return { x: PATH[at].x, z: PATH[at].z, yaw: 0, next: at + 1, passed: n, mode: n ? 'wash' : 'plate', t: 0, fails: 0 };
+}
+// Which crate to hide behind now: the one by the corner it sits washing at, else the next corner's (3: none left).
+export function coverFor(/** @type {Follow} */ f) {
+  const here = f.mode === 'wash' && f.passed > 0 && dist(f, PATH[CORNERS[f.passed - 1]]) < 0.1;
+  return here ? f.passed - 1 : f.passed;
 }
 const to = (/** @type {Follow} */ f, /** @type {Follow['mode']} */ mode) => { f.mode = mode; f.t = 0; };
 

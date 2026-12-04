@@ -15,7 +15,7 @@ import { statParts, walkedId } from '../../catstats/held.js';
 import { starsOf } from '../../catstats/stats.js';
 import * as P from './props.js';
 import { createRide } from './punt.js';
-import { newFollow, stepFollow, newSit, stepSit, SIT_S, newDrift, stepDrift, caught, FLAG } from './rules.js';
+import { newFollow, stepFollow, newSit, stepSit, SIT_S, coverFor, newDrift, stepDrift, caught, FLAG } from './rules.js';
 import { PLATE, PATH, CRATES, deckY, OLD, ROWBOAT, SIT, SUPPER_PLATE, STEPS_X, MOORINGS, DECK, DRIFT, R } from './layout.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -225,7 +225,10 @@ export function start(host) {
     if (step < 1 && follow) {
       if (follow.mode === 'plate') at = { ...PLATE, h: 1.3 };
       else if (follow.mode === 'there') at = { ...OLD, h: 1.3 };
-      else if (follow.passed < 3 && dist(p, CRATES[follow.passed]) > 3) at = { ...CRATES[follow.passed], h: 1.4 + deckY(CRATES[follow.passed].x, CRATES[follow.passed].z) };
+      else {
+        const c = CRATES[coverFor(follow)];
+        if (c && dist(p, c) > 3) at = { ...c, h: 1.4 + deckY(c.x, c.z) };
+      }
     } else if (step === 1) at = { ...SIT, h: 0.9 };
     else if (step === 2 && !ride.aboard) at = { x: ride.punt.x, z: ride.punt.z, h: 2.1 };
     else if (step === 3 && !ride.aboard) at = { ...OLD, h: 1.3 };

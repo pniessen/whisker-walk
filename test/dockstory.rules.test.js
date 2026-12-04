@@ -81,7 +81,12 @@ describe('the grey cat', () => {
   it('picked up again it starts at the last corner passed', () => {
     const f = R.newFollow(2);
     expect({ x: f.x, z: f.z, mode: f.mode, passed: f.passed }).toEqual({ x: corners[1].x, z: corners[1].z, mode: 'wash', passed: 2 });
-    expect(R.newFollow(99).passed).toBe(2);
+    expect(R.newFollow(99).passed).toBe(3);
+    expect(R.newFollow(3)).toMatchObject({ x: corners[2].x, z: corners[2].z, passed: 3 }); // nothing lost after the last look
+    // the crate to hide behind: the one by the corner it waits at
+    expect(R.coverFor(R.newFollow(0))).toBe(0);
+    expect(R.coverFor(R.newFollow(1))).toBe(0);
+    expect(R.coverFor(R.newFollow(3))).toBe(2);
   });
 });
 
