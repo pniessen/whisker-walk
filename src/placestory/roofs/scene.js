@@ -109,13 +109,14 @@ export function createMagpieScene(host) {
   }
 
   const glints = Array.from({ length: GLINTS }, (_, i) => put(`glint${i}`, T.glint));
-  /** @param {At[]} targets @param {At} cat @param {number} t */
-  function glint(targets, cat, t) {
+  /** @param {At[]} targets @param {At} cat @param {number} t @param {number} [big] the size of the first one (to point it out) */
+  function glint(targets, cat, t, big = 1) {
     const near = targets.filter((p) => Math.hypot(p.x - cat.x, p.z - cat.z) < GLINT_R && Math.hypot(p.x - cat.x, p.z - cat.z) > 0.7);
     glints.forEach((g, i) => {
       const p = near[i];
       g.visible = !!p;
       if (!p) return;
+      g.scale.setScalar(p === targets[0] ? big : 1);
       g.position.set(p.x, p.y + 0.75 + (host.reducedMotion ? 0 : Math.sin(t * 3 + i) * 0.07), p.z);
       g.rotation.y = host.reducedMotion ? 0 : t * 2;
     });

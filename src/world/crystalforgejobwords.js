@@ -17,7 +17,7 @@ export const CRYSTAL_FORGE_LINES = Object.freeze({
   'crystal.wc.forge.make': clan('Make the circlet at the anvil', 'Make the circlet at the anvil'),
   'crystal.wc.forge.in': clan('It glows in the forge.', 'It glows in the forge like a tiny sunset.'),
   'crystal.wc.forge.made': clan('The forge hums, and the Crystal Circlet is made!', 'The forge hums, and the Crystal Circlet is made!'),
-  'crystal.wc.forge.pay': clan('The Crystal Circlet', 'The Crystal Circlet'),
+  'crystal.wc.forge.pay': clan('the Crystal Circlet', 'the Crystal Circlet'),
   'crystal.wc.forge.setdown': clan('You set it down. It will wait for you.', 'You set it down. It will wait for you.'),
   'crystal.wc.guide.cap': clan('Find a glow-cap in the mushroom grotto: {at}.', 'Find a glow-cap in the mushroom grotto: {at}.'),
   'crystal.wc.guide.water': clan('Scoop falls water at the plunge pool: {at}.', 'Scoop falls water at the plunge pool: {at}.'),

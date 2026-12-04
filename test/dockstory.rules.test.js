@@ -127,7 +127,7 @@ function fish(kind, from, at, agility = 1, misses = 0) {
 }
 const windows = (kind, from, agility = 1, misses = 0) => {
   const out = [];
-  for (let at = 0; at < 20; at += 0.1) if (fish(kind, from, at, agility, misses)) out.push(Math.round(at * 10) / 10);
+  for (let at = 0; at < L.DRIFT.every; at += 0.1) if (fish(kind, from, at, agility, misses)) out.push(Math.round(at * 10) / 10);
   return out;
 };
 
@@ -165,12 +165,26 @@ describe('fishing from the punt', () => {
     expect(slow.x - L.DRIFT.from).toBeLessThan(fast.x - L.DRIFT.from);
   });
 
-  it('comes round again in about 20 seconds', () => {
-    expect(L.DRIFT.every).toBe(20);
+  // the play-through (2026-12-04): a nine-year-old needs longer to see it come, and longer to push
+  it.each(['north', 'south'])('is forgiving from the %s steps: long in sight, and a push window of well over a second and a half', (from) => {
+    for (const kind of ['blanket', 'supper']) {
+      const w = windows(kind, from);
+      expect(w.at(-1) - w[0], kind).toBeGreaterThan(1.8);
+      expect(w[0], `${kind}: seconds on the water before the first good push`).toBeGreaterThan(7);
+      // even after three misses, at the slower drift, it gets past her before the next one is due
+      const d = R.newDrift(kind, from);
+      let r = null;
+      while (!r) r = R.stepDrift(d, DT, 3);
+      expect(r, kind).toBe('missed');
+    }
+  });
+
+  it('comes round again in about half a minute', () => {
+    expect(L.DRIFT.every).toBe(28);
     const d = R.newDrift('blanket', 'north');
     let t = 0;
     while (R.stepDrift(d, DT, 0) !== 'round') t += DT;
-    expect(t).toBeCloseTo(20, 0);
+    expect(t).toBeCloseTo(28, 0);
   });
 });
 

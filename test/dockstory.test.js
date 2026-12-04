@@ -14,6 +14,8 @@ import { coop } from '../src/coopseam.js';
 import { snapshotWalk } from '../src/game/walkresume.js';
 import * as L from '../src/placestory/docks/layout.js';
 import { FLAG } from '../src/placestory/docks/rules.js';
+import { createFraming, FRAME } from '../src/placestory/docks/frame.js';
+import { behindYaw, wrapPi } from '../src/traversal.js';
 import { bannedIn } from './helpers/offwords.js';
 
 const DT = 1 / 20;
@@ -105,10 +107,64 @@ function fishFor(b, kind, to) {
     const eta = (L.STEPS_X - thing.position.x) / L.THINGS[kind].speed;
     if (thing.visible && eta > 0 && eta <= due) break;
   }
-  b.press(`E — push off to the ${to} steps`);
+  b.press(`E — push off to ${L.MOORINGS[to].name}`);
   b.frames(CROSS_S + 0.3);
 }
 const give = (b) => { b.go({ x: L.OLD.x - 1.2, z: L.OLD.z }); b.press('E — give the old cat her things'); };
+
+describe('keeping the grey cat framed', () => {
+  const viewer = () => {
+    const v = { yaw: 0, input: null, inputActive: false, stick: { x: 0, z: -1 } };
+    v.viewYaw = () => v.yaw;
+    v.setViewYaw = (y) => { v.yaw = y; };
+    v.setInputYaw = (y) => { v.input = y; };
+    v.stickInput = (out) => Object.assign(out, v.stick);
+    return v;
+  };
+  const her = { x: 0, z: 0 }, east = { x: 8, z: 0 };
+  const run = (f, secs, cat = east) => { for (let s = 0; s < secs; s += DT) f.step(DT, her, cat); };
+
+  it('turns gently until the cat is just inside the edge, and never when it is already in view', () => {
+    const v = viewer(), f = createFraming(v);
+    f.step(DT, her, east);
+    expect(Math.abs(v.yaw)).toBeLessThanOrEqual(FRAME.max * DT + 1e-9);
+    run(f, 8);
+    expect(Math.abs(wrapPi(behindYaw(1, 0) - v.yaw))).toBeCloseTo(FRAME.edge, 1);
+    const seen = v.yaw;
+    run(f, 2);
+    expect(v.yaw).toBeCloseTo(seen, 2);
+  });
+  it('a push already held keeps its direction; let go or swung, the stick is by the view again', () => {
+    const v = viewer(), f = createFraming(v);
+    v.inputActive = true;
+    run(f, 1);
+    expect(v.input).toBe(0);
+    expect(v.yaw).not.toBe(0);
+    v.stick = { x: 1, z: 0 };
+    run(f, DT * 2);
+    expect(v.input).not.toBe(0); // (a new push: held from where she looks now)
+    v.inputActive = false;
+    run(f, DT * 2);
+    expect(v.input).toBeNull();
+    v.inputActive = true;
+    run(f, 0.5);
+    f.release();
+    expect(v.input).toBeNull();
+  });
+  it('rests when she turns the view herself, and does nothing under reduced motion or with no cat to watch', () => {
+    const v = viewer(), f = createFraming(v);
+    run(f, 0.5);
+    v.yaw = 2;
+    run(f, FRAME.rest - 0.2);
+    expect(v.yaw).toBe(2);
+    run(f, 1);
+    expect(v.yaw).not.toBe(2);
+    const w = viewer();
+    run(createFraming(w, true), 2);
+    run(createFraming(w), 2, null);
+    expect(w.yaw).toBe(0);
+  });
+});
 
 describe('Where Does the Supper Go?, played through', () => {
   it('is the tail, the old cat, the punt and the supper, and the punt and the scarf are hers', () => {
@@ -129,12 +185,12 @@ describe('Where Does the Supper Go?, played through', () => {
     oldCat(b);
     b.go(north);
     board(b);
-    // the camera turns about 30 degrees upstream in portrait
-    expect(b.yaw()).toBeCloseTo(Math.PI / 6, 5);
+    // the camera turns 36 degrees upstream in portrait
+    expect(b.yaw()).toBeCloseTo(Math.PI / 5, 5);
     expect(b.player.perchY).toBeGreaterThan(0);
     fishFor(b, 'blanket', 'south');
     expect(b.rec().flags & FLAG.BLANKET).toBe(FLAG.BLANKET);
-    expect(b.yaw()).toBeCloseTo(Math.PI - Math.PI / 6, 5);
+    expect(b.yaw()).toBeCloseTo(Math.PI - Math.PI / 5, 5);
     fishFor(b, 'supper', 'north');
     expect(b.rec()).toMatchObject({ step: 3, done: 0 });
     b.paw();
@@ -156,7 +212,7 @@ describe('Where Does the Supper Go?, played through', () => {
     c.go(north);
     board(c);
     c.look(0, -1);
-    c.press('E — push off to the south steps');
+    c.press(`E — push off to ${L.MOORINGS.south.name}`);
     c.frames(CROSS_S + 0.2);
     c.look(0, -1);
     c.press('E — hop ashore');
@@ -173,7 +229,7 @@ describe('Where Does the Supper Go?, played through', () => {
     c.look(-1, 0);
     c.press('E — see what washed up');
     c.look(1, 0.3);
-    c.press('E — push off to the north steps');
+    c.press(`E — push off to ${L.MOORINGS.north.name}`);
     c.frames(9);
     c.paw();
     expect(c.dry(c.session.cat.position)).toBe(true);
@@ -190,7 +246,7 @@ describe('Where Does the Supper Go?, played through', () => {
     b.go(north);
     board(b);
     b.look(0, -1);
-    b.press('E — push off to the south steps');
+    b.press(`E — push off to ${L.MOORINGS.south.name}`);
     coop.two = true;
     b.frames(0.2);
     expect(b.aboard()).toBe(false);
@@ -236,6 +292,26 @@ describe('Where Does the Supper Go?, played through', () => {
     expect(b.obj('punt').userData.at).toBe('north');
     b.end();
   }, 90_000);
+
+  it('the steps are named by the compass, where north is -z', () => {
+    for (const id of ['north', 'south']) expect(L.MOORINGS[id].name).toBe(L.MOORINGS[id].z < 0 ? 'the north steps' : 'the south steps');
+  });
+
+  it('keeps the grey cat in the picture as she follows, and leaves her own looking alone', () => {
+    const b = bot(atHome());
+    const grey = b.obj('grey');
+    const off = () => Math.abs(wrapPi(behindYaw(grey.position.x - b.session.cat.position.x, grey.position.z - b.session.cat.position.z) - b.yaw()));
+    b.go({ x: L.PLATE.x + 3, z: L.PLATE.z });
+    b.frames(3);
+    b.look(1, 0); // looking east as it sets off west
+    for (let s = 0; s < 8; s++) b.go({ x: L.PLATE.x + 3, z: L.PLATE.z }, 1);
+    expect(off()).toBeLessThanOrEqual(FRAME.edge + 0.15);
+    b.look(0, 1); // she looks away: it is left alone for a while
+    const mine = b.yaw();
+    b.frames(1);
+    expect(b.yaw()).toBe(mine);
+    b.end();
+  }, 60_000);
 
   it('after three misses the things drift more slowly, and come round again', () => {
     const h = withRecord({ step: 2 });

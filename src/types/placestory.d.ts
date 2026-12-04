@@ -117,6 +117,8 @@ export interface StoryLive {
   meow?(catPos: THREE.Vector3): void;
   /** true when the story used the jump button */
   jump?(): boolean;
+  /** true where the story will take the paw and nothing is to be climbed: the jump tip and the paw badge stay away */
+  noClimb?(): boolean;
   /** true while a cat who crept onto the yard dog's lawn may stop there unnoticed */
   softPaws?(): boolean;
   /** the paw button's badge by one of the story's things ('up' | 'down'), else null */
