@@ -292,7 +292,10 @@ describe('line lights: the Treehouse\'s rails and bridges, Snowville\'s festive 
 });
 
 describe('budgets and laziness', () => {
-  const ROWS = { snowville: 49900, woods: 70500, pines: 70500 }; // bare + decor, test/holidaydecor.test.js's own row (raised on purpose for Snowville's lights; the Woods and the Pines 70,000 -> 70,500 on purpose too, 70,475 and 70,445 with Winter Lights, bare builds of 69,379 and 68,313 leave no room for 25 bulbs a tree plus the strings); the others use area-budgets.json
+  // "double the bling" (2026-12-04, raised on purpose at the owner's ask): the sprinkled pieces (holidaybling.js) are counted too. They are merged
+  // into the place's own holiday meshes, about 1,300 to 1,700 triangles a place. Snowville 49,900 -> 51,600 (51,407), the Woods and the Pines
+  // 70,500 -> 72,000 (71,831 and 71,717), the Reef 46,200 -> 46,700 (46,582), the Moon 41,200 -> 41,400 (41,210); the others fit their rows.
+  const ROWS = { snowville: 51600, woods: 72000, pines: 72000, reef: 46700, moon: 41400 }; // bare + decor, test/holidaydecor.test.js's own row (Snowville's and the Woods' and Pines' lights were raised on purpose before this too); the others use area-budgets.json
   const MESH_ROWS = { treehouse: 8 }; // build 6 (the row) + the decor's glow and solid: no mesh of the 6 can take a lit string or a menorah, so the row is raised by the decor's two draws
   const MAKE = {};
   for (const id of AREAS) MAKE[id] = async () => (await import(`../src/world/${id}.js`)).build;
@@ -306,7 +309,7 @@ describe('budgets and laziness', () => {
       scene.traverse((o) => { if (o.isMesh) { bare += triOf(o.geometry); meshes++; } });
       const p = partsFor(row.name, BOTH, { track: area?.rides?.coaster?.track?.points });
       let decor = 0;
-      for (const g of [...p.solid, ...p.glow]) decor += g.attributes.position.count / 3;
+      for (const g of [...p.solid, ...p.glow, ...p.bling.solid, ...p.bling.glow]) decor += g.attributes.position.count / 3;
       let ride = 0, rideMeshes = 0;
       if (['fair', 'moon', 'reef'].includes(row.name)) {
         setHolidayOverride({ holiday: 'christmas', night: 0 });
@@ -315,7 +318,7 @@ describe('budgets and laziness', () => {
       rows.push([row.name, Math.round(bare), Math.round(decor + ride), row.triangles, meshes, row.meshes]);
       expect(bare + decor + ride, row.name).toBeLessThanOrEqual(ROWS[row.name] ?? row.triangles);
       // (the Treehouse's row is its 6 build meshes exactly, so its two decor meshes (the glow, and the solid for the menorah and table) are paid for in MESH_ROWS, never skipped)
-      if (!['neighborhood', 'house', 'market', 'farm', 'park', 'snowville'].includes(row.name)) expect(meshes + (p.solid.length ? 1 : 0) + (p.glow.length ? 1 : 0) + rideMeshes, row.name).toBeLessThanOrEqual(MESH_ROWS[row.name] ?? row.meshes);
+      if (!['neighborhood', 'house', 'market', 'farm', 'park', 'snowville'].includes(row.name)) expect(meshes + (p.solid.length || p.bling.solid.length ? 1 : 0) + (p.glow.length || p.bling.glow.length ? 1 : 0) + rideMeshes, row.name).toBeLessThanOrEqual(MESH_ROWS[row.name] ?? row.meshes);
     }
     if (process.env.BUDGET_LOG) writeFileSync(process.env.BUDGET_LOG, JSON.stringify(rows));
     expect(rows.length).toBeGreaterThanOrEqual(10);
