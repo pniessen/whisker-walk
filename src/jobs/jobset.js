@@ -28,6 +28,7 @@ export const JOB_SET = Object.freeze(/** @type {readonly JobRow[]} */ ([
   R('river', 'river-duckling', 'duckling', ['senses', 'heart']), R('moor', `moor-${RANK_KEYS.apprentice}`, 'lost', ['courage', 'heart']), R('pines', 'pines-egg', 'egg', ['agility', 'heart']),
   R('gorge', 'gorge-echo', 'echo', ['agility', 'courage']), R('fair', 'fair-juggler', 'juggler', ['agility', 'speed']), R('roofs', 'roofs-pigeon', 'pigeon', ['agility', 'heart']),
   R('house', 'house-toymouse', 'toymouse', ['stealth', 'senses']),
+  R('seaside', 'seaside-lunch', 'lunch', ['courage', 'agility']), R('seaside', 'seaside-ball', 'ball', ['speed', 'heart']), R('house', 'house-robin', 'robin', ['heart', 'agility']), R('house', 'house-cheese', 'cheese', ['courage', 'speed']), // batch-B
   R('farm', 'farm-kitten', 'kitten', ['senses', 'heart']), H('farm', 'farm', 'chicks', ['senses', 'speed']), H('farm', 'farm', 'cow', ['heart', 'agility']), H('farm', 'farm', 'goat', ['speed', 'agility']), H('farm', 'farm', 'mice', ['stealth', 'speed']),
   R('market', 'market-cheese', 'cheese', ['speed', 'agility']), H('market', 'market', 'mouse', ['stealth', 'senses']), H('market', 'market', 'glove', ['heart', 'senses']), H('market', 'market', 'pigeons', ['speed', 'courage']),
   H('market', 'market', 'bell', ['speed', 'agility']), H('market', 'market', 'stray', ['heart', 'courage']), H('market', 'market', 'fiddle', ['senses', 'heart']),

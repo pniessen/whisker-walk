@@ -42,13 +42,13 @@ const same = (a, b) => expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(0.0
 
 describe('the Seaside job: the recipe', () => {
   it('is one job, in the Seaside, in the place registry, with the id the pick wants', () => {
-    expect(RECIPES.map((r) => r.id)).toEqual(['seaside-flag']);
+    expect(RECIPES.map((r) => r.id)).toEqual(['seaside-flag', 'seaside-lunch', 'seaside-ball']);
     expect(JOB.place).toBe('seaside');
     expect(RECIPES_BY_PLACE.seaside).toBe(RECIPES);
     expect(typeof PLACE_LOADERS.seaside).toBe('function');
     expect(JOB_PLACES).toContain('seaside');
     expect(devRecipe('?jobs=1&jobdev=seaside-flag')).toBe(JOB);
-    expect(planJob('seaside', { search: '' })).toBe(JOB);
+    expect(RECIPES).toContain(planJob('seaside', { search: '' }));
   });
   it('passes validateJob and has every hook (fx, actors, ending) it names, for every seed', () => {
     expect(validateJob(JOB)).toEqual([]);
