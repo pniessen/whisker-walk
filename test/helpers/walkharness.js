@@ -38,7 +38,7 @@ export function fakeEl() {
   return {
     width: 0, height: 0, getContext: fakeContext,
     classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: {},
-    setAttribute() {}, appendChild() {}, append() {}, insertBefore() {}, addEventListener() {}, removeEventListener() {},
+    setAttribute() {}, append() {}, appendChild() {}, insertBefore() {}, addEventListener() {}, removeEventListener() {},
     remove() {}, contains: () => false, querySelector: () => fakeEl(), querySelectorAll: () => [],
   };
 }

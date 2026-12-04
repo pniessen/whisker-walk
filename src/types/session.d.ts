@@ -27,7 +27,7 @@ export interface WalkSession {
   remoteToy: { pos: [number, number] };
   toy: FrameRig & { mesh: THREE.Object3D; active: boolean; held: boolean };
   toyGhost: THREE.Object3D;
-  carry: { items: FrameRig };
+  carry: { items: FrameRig; mouth?: { held?: unknown } };
   fx: ReturnType<typeof createFx>;
   clanFight: { key(k: string): unknown; abort(): void; startFight(): void; backOff(): void; answer(move?: unknown): void; wouldChallenge?(s: unknown): boolean; uiShowing?: string | null; cameraSubject?: unknown; update(...args: unknown[]): unknown };
   clanCats: FrameRig; strayCats: FrameRig; denCats: FrameRig; kittenEnc: FrameRig;
@@ -53,7 +53,9 @@ export interface WalkSession {
   findCard?: unknown; crossing?: unknown;
   goals?: { goals: { id?: string; duo?: boolean; done?: boolean }[]; note(type: string): unknown };
   quest?: { state?: string } | null; questGiver?: { marker?: THREE.Object3D } | null;
-  race: FrameRig & { state: string; currentRing: number; finishLabel: string; timeMs: number };
+  race: FrameRig & { state: string; currentRing: number; finishLabel: string; timeMs: number; pay?: (log: import('../errands/pay.js').PayLog) => number };
+  /** The walk's errands (src/errands/index.js, ?jobs=1); race is session.race then. */
+  errands?: { update(dt: number): void; dispose(): void } | null;
   raceDate: string; raceRingShown: number | null;
   minimap?: { show(): void; hide(): void; update(...args: unknown[]): void; mode?: string; setMode?(mode: string): void } | null; minimapShown: boolean | null;
   campMarker?: unknown; postMarkers?: unknown; scenicsVisited: unknown;

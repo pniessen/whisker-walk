@@ -19,7 +19,7 @@ export const SPARK_KINDS = Object.freeze([...SPARK_TYPES, 'quest', 'race', 'stor
 export function sparkKind({ type, key, repeat } = /** @type {{ type?: string, key?: string, repeat?: boolean }} */ ({})) {
   if (type && SPARK_TYPES.includes(type)) return type;
   if (type === 'quest') return repeat ? null : 'quest';
-  if (key === 'race-done') return 'race';
+  if (key === 'race-done' || key === 'errand-race') return 'race'; // (the race is a goal with jobs off, an errand with them on)
   return null;
 }
 
