@@ -94,13 +94,13 @@ function glitterSteps(order) {
     { // 1. a bell-like chime from the far cave, a gold pulse at its lip, and lit pads up the legs
       kind: 'listen', where: { x: GLITTER_DOOR.x, z: GLITTER_DOOR.z, r: 1.8 },
       handoff: { sight: 'A gold glint on the bank by the stepping stones chimes like a little bell, and glowing pads begin to light along the way east', at: at2(GLINT_BANK), sound: 'chime' },
-      beacon: { sight: 'a gold pool of light pulsing at the dark cave mouth high up, glowing pads lighting one after another up the climb to it', at: at2(GLITTER_MOUTH), sound: 'chime', pools: [{ x: GLITTER_MOUTH.x, z: GLITTER_MOUTH.z, r: 1.4 }, { x: GLITTER_DOOR.x, z: GLITTER_DOOR.z, r: 0.9 }], stairs: GLITTER_STAIRS.map((p) => ({ ...p })) },
+      beacon: { sight: 'a gold pool of light pulsing at the dark cave mouth high up, glowing pads lighting one after another up the climb to it', at: at2(GLITTER_MOUTH), sound: 'chime', pools: [{ x: GLITTER_MOUTH.x, z: GLITTER_MOUTH.z, r: 1.4 }, { x: GLITTER_DOOR.x, z: GLITTER_DOOR.z, r: 0.9 }], stairs: GLITTER_STAIRS.map((p) => ({ ...p })), path: [{ x: GLINT_BANK.x, y: 0, z: GLINT_BANK.z }, ...GLITTER_STAIRS], spot: [{ ...at2(GLITTER_MOUTH), h: 14 }, { ...at2(GLINT_BANK), h: 4 }] },
       notice: { x: MOUTH_AT.x, y: MOUTH_AT.y, z: MOUTH_AT.z }, state: 'she is inside the cave, in sight of three crystals', stamp: '👂',
       kidSays: 'Something is chiming far away and little lights go up the climb. I follow them to the cave!',
-      fx: [...GLITTER_FX, 'lightpool', 'stairglow'],
+      fx: [...GLITTER_FX, 'lightpool', 'stairglow', 'wisp', 'spot'],
     },
     { // 2. three crystals chime and glow in an order; she touches them in the same order
-      kind: 'repeat', where: { x: GLITTER_DOOR.x, z: GLITTER_DOOR.z, r: 3 }, order: order.slice(), points: CRYSTALS.map(at2),
+      kind: 'repeat', colors: CRYSTALS.map((c) => c.color), showHeight: 2.2, where: { x: GLITTER_DOOR.x, z: GLITTER_DOOR.z, r: 3 }, order: order.slice(), points: CRYSTALS.map(at2),
       handoff: { sight: 'Three crystals, rose, green and blue, light one after another, each with its own sound', at: at2(CRYSTALS[order[0]]), sound: 'chime' },
       beacon: { sight: 'the three coloured crystals standing apart on the cave floor', at: at2(CRYSTALS[order[0]]) },
       notice: { x: CRYSTALS[2].x, y: MOUTH_AT.y, z: CRYSTALS[2].z }, state: 'she has copied the order of the lights', stamp: '🎵',
@@ -110,10 +110,10 @@ function glitterSteps(order) {
     { // 3. a glint opens at the back of the chamber
       kind: 'reach', where: { x: GOLD_STONE.x, z: GOLD_STONE.z, r: 1.2 }, retry: at2(GLITTER_RETRY),
       handoff: { sight: 'All three crystals shine and a gold glint opens at the back of the cave', at: at2(GOLD_STONE), sound: 'chime' },
-      beacon: { sight: 'a gold pool of light round the gold-flecked stone at the back of the cave', at: at2(GOLD_STONE), pools: [{ x: GOLD_STONE.x, z: GOLD_STONE.z, r: 1.1 }] },
+      beacon: { sight: 'a gold pool of light round the gold-flecked stone at the back of the cave', at: at2(GOLD_STONE), pools: [{ x: GOLD_STONE.x, z: GOLD_STONE.z, r: 1.1 }], spot: [{ ...at2(GOLD_STONE), h: 3 }] },
       notice: { x: GOLD_STONE.x, y: MOUTH_AT.y, z: GOLD_STONE.z }, state: 'she is by the gold-flecked stone', stamp: '✨',
       kidSays: 'There is something sparkling at the very back. I walk up to it!',
-      fx: [...GLITTER_FX, 'gorge-all-lit', 'lightpool'],
+      fx: [...GLITTER_FX, 'gorge-all-lit', 'lightpool', 'spot'],
     },
   ];
 }
@@ -143,7 +143,7 @@ const TOY = Object.freeze({
   ],
   steps: [
     { // 1. a squeak and a ring of ripples at the stream's north end
-      kind: 'listen', where: { x: TOY_BANK.x, z: TOY_BANK.z, r: 3 },
+      kind: 'listen', where: { x: TOY_BANK.x, z: TOY_BANK.z, r: 1.5 },
       handoff: { sight: 'Something squeaks and splashes in the stream, rings spreading round a tiny grey toy mouse with a pink tail', at: at2(TOY_START), sound: 'squeak', actor: { who: 'toy', act: 'call' } },
       beacon: { sight: 'twinkles and rings round the little toy bobbing in the water', at: at2(TOY_START), sound: 'bubble' },
       notice: { x: TOY_START.x, y: 0.2, z: TOY_START.z }, state: 'she is on the bank beside the bobbing toy', stamp: '👂',

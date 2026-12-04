@@ -158,14 +158,14 @@ const VOICES = {
     return 0.35;
   },
   // a soft bell: a sine with a quiet octave-and-a-bit over it, long decay
-  chime: (ac, out, t0, track) => {
+  chime: (ac, out, t0, track, p = 1) => {
     const dur = 0.75;
     const g = env(ac, out, t0, 0.14, dur, 0.008);
     track(g);
-    osc(ac, track, 'sine', 880, null, t0, dur, g);
+    osc(ac, track, 'sine', 880 * p, null, t0, dur, g);
     const g2 = env(ac, out, t0, 0.04, dur * 0.6, 0.008);
     track(g2);
-    osc(ac, track, 'sine', 2350, null, t0, dur * 0.6, g2);
+    osc(ac, track, 'sine', 2350 * p, null, t0, dur * 0.6, g2);
     return dur;
   },
 };
@@ -212,7 +212,7 @@ export function createCueSounds(audio) {
     const t0 = cue.ac.currentTime;
     const nodes = [];
     const track = (n) => { nodes.push(n); };
-    const len = Math.min(VOICES[cue.voice](cue.ac, cue.gain, t0, track), VOICE_LEN);
+    const len = Math.min(VOICES[cue.voice](cue.ac, cue.gain, t0, track, cue.pitch), VOICE_LEN);
     cue.shots.push({ nodes, end: t0 + len + 0.1 });
   }
 
@@ -237,7 +237,7 @@ export function createCueSounds(audio) {
   }
 
   return {
-    play(voice, at, { loop = false, every = 2.5, volume = 1 } = {}) {
+    play(voice, at, { loop = false, every = 2.5, volume = 1, pitch = 1 } = {}) { // pitch: only the chime has one
       if (!VOICES[voice] || !at) return NOOP_HANDLE;
       const u = usable();
       if (!u) return NOOP_HANDLE;
@@ -247,7 +247,7 @@ export function createCueSounds(audio) {
       gain.gain.value = 0;
       gain.connect(pan);
       pan.connect(master);
-      const cue = { ac, voice, at: { x: at.x, z: at.z }, loop, every: Math.max(0.2, every), volume, loud: 1, pan, gain, shots: [], nextAt: 0, pending: false, dead: false };
+      const cue = { ac, voice, pitch, at: { x: at.x, z: at.z }, loop, every: Math.max(0.2, every), volume, loud: 1, pan, gain, shots: [], nextAt: 0, pending: false, dead: false };
       cues.add(cue);
       if (last) {
         aim(cue, true);

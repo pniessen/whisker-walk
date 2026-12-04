@@ -66,7 +66,9 @@ export const HOME_RETRY = Object.freeze({ x: -14.5, z: -33.0 });
 // the stack at x 20 (stack-20-up), along ridge-5. The gust blows it downwind (west) along ridge-4 to the stack at x 5, where it stays; from there a drop to the flat house,
 // whose front eave (z 3) looks down to the pavement.
 export const KITE_STACK = P(10, 8.1, 7.5);
-export const KITE_LISTEN = Object.freeze({ x: 17, z: 10.4, r: 2.4 });
+// noticed from up on the roof terrace (from below the stack is behind a wall); step 1 then takes her up onto the ridge
+export const KITE_NOTICE = Object.freeze({ x: 17, z: 10.4 });
+export const KITE_LISTEN = Object.freeze({ x: 19.9, z: 7.6, r: 1.6 });
 export const KITE_REACH = Object.freeze({ x: 10.8, z: 7.5, y: 8.1, r: 1.5 });
 export const KITE_RETRY = Object.freeze({ x: 17, z: 10.4 });
 export const KITE_STAIRS = list(P(16.75, 5.1, 15.4), P(17, 6.6, 11.2), P(19.9, 8.1, 7.6));

@@ -30,6 +30,7 @@ registerSeasideActs();
 const at2 = (p) => ({ x: p.x, z: p.z });
 const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the person and critter models face -z
 const GULL_AT = { x: POST.x, y: POST.y, z: POST.z };
+const BAG_LIGHT = Object.freeze([Object.freeze({ x: LUNCH_BAG.x, y: 0, z: LUNCH_BAG.z, h: 6 })]); // a column of light on the water where the lunch bobs
 const FLAG_AT = { x: POST.x, y: POST.y + 0.9, z: POST.z }; // the red flag in its beak, for a sparkle
 // the boy the beach's kneeling boy is (same swimsuit and sunhat): the job's own stands in for him
 const boy = () => ({
@@ -106,26 +107,26 @@ const LUNCH = Object.freeze({
     { // 1. the fisherman leans toward the rail and points at the water; gulls turn over one spot, a bag glinting under them
       kind: 'listen', where: { ...FISHER_LISTEN },
       handoff: { sight: 'The fisherman at the pier\'s far end points out at the water, and gulls turn in the air over one spot', at: FISHER_AT, sound: 'gull', actor: { who: 'fisher', act: 'show', to: at2(LUNCH_BAG) } },
-      beacon: { sight: 'gulls wheeling over a small bag on the waves, a glint on it, and the fisherman still pointing', at: BAG_SPARK, sound: 'gull', actor: { who: 'fisher', act: 'call' } },
+      beacon: { sight: 'gulls wheeling over a small bag on the waves, a glint on it, and the fisherman still pointing', at: BAG_SPARK, spot: BAG_LIGHT, sound: 'gull', actor: { who: 'fisher', act: 'call' } },
       notice: { x: FISHER.x, y: DECK_Y + 1.2, z: FISHER.z }, state: 'she is on the pier by the fisherman, and he is pointing at the water', stamp: '🎣',
       kidSays: 'The fisherman is pointing at the sea, and the gulls are all circling one spot! I look where he points.',
-      fx: ['seaside-bag'],
+      fx: ['seaside-bag', 'spot'],
     },
     { // 2. out into the shallows (paws wet) to the floating bag
       kind: 'wade', where: { ...LUNCH_WADE },
       handoff: { sight: 'A small bag bobs on the waves in the shallows, bright, and the gulls wheel over it', at: BAG_SPARK, sound: 'gull', actor: { who: 'fisher', act: 'call' } },
-      beacon: { sight: 'a glint on the bobbing bag, the gulls circling, and the shallows leading out to it', at: BAG_SPARK, actor: { who: 'fisher', act: 'call' } },
+      beacon: { sight: 'a glint on the bobbing bag, the gulls circling, and the shallows leading out to it', at: BAG_SPARK, spot: BAG_LIGHT, actor: { who: 'fisher', act: 'call' } },
       notice: { x: LUNCH_BAG.x, y: 0.5, z: LUNCH_BAG.z }, state: 'she is wading in the shallows by the bag', stamp: '💦',
       kidSays: 'The bag is bobbing in the shallow water, with the gulls over it. I wade in after it, paws wet!',
-      fx: ['seaside-bag'],
+      fx: ['seaside-bag', 'spot'],
     },
     { // 3. take the bag
       kind: 'carry', item: LUNCH_ID, itemKind: 'sandwich', itemAt: at2(LUNCH_BAG), grab: true, where: { x: LUNCH_BAG.x, z: LUNCH_BAG.z, r: 1.4 },
       handoff: { sight: 'The lunch bag bobs right in front of her, a bright glint on it', at: BAG_SPARK, sound: 'gull', actor: { who: 'fisher', act: 'call' } },
-      beacon: { sight: 'a sparkle on the bag, bobbing on the waves under the circling gulls', at: BAG_SPARK, actor: { who: 'fisher', act: 'call' } },
+      beacon: { sight: 'a sparkle on the bag, bobbing on the waves under the circling gulls', at: BAG_SPARK, spot: BAG_LIGHT, actor: { who: 'fisher', act: 'call' } },
       notice: { x: LUNCH_BAG.x, y: 0.4, z: LUNCH_BAG.z }, state: 'the lunch bag is in her mouth', stamp: '🥪',
       kidSays: 'There is the lunch bag! I pick it up in my mouth.',
-      fx: ['seaside-bag'],
+      fx: ['seaside-bag', 'spot'],
     },
     { // 4. back to the beach, up the boardwalk and along the pier to the fisherman, hands out
       kind: 'carry', item: LUNCH_ID, itemKind: 'sandwich', itemAt: at2(LUNCH_BAG), autoDrop: true, where: { ...LUNCH_DELIVER },
@@ -142,8 +143,9 @@ const LUNCH = Object.freeze({
 //   to the towels, the kids run down the sand, and she follows it). The ball is the job's own, and so is the pair; the beach's tossing pair and its ball sit out (found in the scene by seasidefolk.js's names).
 // No ball item: the job ends on a reach, not a carry.
 const kidDress = (sex, skin, top, bottom) => ({ sex, skin, top: { kind: 'tshirt', color: top }, bottom: { kind: 'shorts', color: bottom }, shoes: skin, glasses: false });
-const tossAdult = () => ({ type: 'seaside-kid', who: 'adult', kind: 'adult', at: at2(TOSS_ADULT), yaw: yawFacing(TOSS_ADULT, TOSS_CHILD), dress: kidDress('m', 0xefcfb4, 0xf4efe4, 0x2f7fb8) });
-const tossKid = () => ({ type: 'seaside-kid', who: 'kid', kind: 'child', scale: 1.5, at: at2(TOSS_CHILD), yaw: yawFacing(TOSS_CHILD, TOSS_ADULT), dress: kidDress('f', 0xc99a6e, 0xf06a4a, 0xf7c93b) });
+// (two CHILDREN, as the premise says; 'adult' is only the first one's cast name)
+const tossAdult = () => ({ type: 'seaside-kid', who: 'adult', kind: 'child', scale: 1.1, at: at2(TOSS_ADULT), yaw: yawFacing(TOSS_ADULT, TOSS_CHILD), dress: kidDress('m', 0xefcfb4, 0xf4efe4, 0x2f7fb8) });
+const tossKid = () => ({ type: 'seaside-kid', who: 'kid', kind: 'child', scale: 1.1, at: at2(TOSS_CHILD), yaw: yawFacing(TOSS_CHILD, TOSS_ADULT), dress: kidDress('f', 0xc99a6e, 0xf06a4a, 0xf7c93b) });
 const ballCast = () => ({ type: 'seaside-ball', who: 'ball', at: at2(BALL_START) });
 const KIDS_AT = { x: (TOSS_ADULT.x + TOSS_CHILD.x) / 2, y: 1.2, z: (TOSS_ADULT.z + TOSS_CHILD.z) / 2 };
 const ballSpot = (p) => ({ x: p.x, y: 0.6, z: p.z });
