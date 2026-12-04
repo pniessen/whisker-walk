@@ -50,14 +50,14 @@ const away = (who) => ({
 const caveOf = (step) => CAVES.find((c) => c.mouth.x === step.handoff.at.x && c.mouth.z === step.handoff.at.z) ?? null;
 const ECHO_LOUD = 1.8;
 export const SEEN_M = 25, VIEW_DEG = 60, CLOSE_M = 8, LOOK_AT_S = 1.6, LOOK_FOR_S = 1.2;
-const _dir = { x: 0, y: 0, z: 0 };
-// is (p) out of the cat's view: far off, or more than VIEW_DEG from where the camera looks (no camera: distance only)
+let _dir = /** @type {import('three').Vector3 | null} */ (null); // borrowed from the camera on first use: getWorldDirection writes into a Vector3, never a plain object
+// is (p) out of her view: far off from the cat, or more than VIEW_DEG from where the camera looks, as seen from the camera (it stands behind the cat) (no camera: distance only)
 export function outOfView(camera, cat, p) {
-  const dx = p.x - cat.x, dz = p.z - cat.z, d = Math.hypot(dx, dz);
-  if (d >= SEEN_M) return true;
+  if (Math.hypot(p.x - cat.x, p.z - cat.z) >= SEEN_M) return true;
   if (!camera?.getWorldDirection) return false;
-  camera.getWorldDirection(_dir);
-  const fl = Math.hypot(_dir.x, _dir.z);
+  const eye = camera.position;
+  camera.getWorldDirection((_dir ??= eye.clone()));
+  const dx = p.x - eye.x, dz = p.z - eye.z, d = Math.hypot(dx, dz), fl = Math.hypot(_dir.x, _dir.z);
   if (fl < 1e-6 || d < 1e-6) return false;
   const cos = (_dir.x * dx + _dir.z * dz) / (fl * d);
   return Math.acos(Math.max(-1, Math.min(1, cos))) * (180 / Math.PI) >= VIEW_DEG;
