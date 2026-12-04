@@ -12,6 +12,10 @@ const KNOWN = new Set(SKILL_IDS);
 const isObj = (/** @type {unknown} */ v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const round = (/** @type {number} */ n) => Math.round(n * 10000) / 10000;
 
+// The one hook growth hangs on: progression.recordFeat (the award and traversal tally stream) and a passed trial
+// call it. The growth itself (src/catstats/grow.js) comes with the walk's lazy chunk and registers here, so start-up carries none of it.
+export const growSeam = { feat: /** @type {((state: State, type: string, again?: boolean, key?: string) => void) | null} */ (null) };
+
 /** @param {unknown} v @returns {number} */
 function growOf(v) {
   return typeof v === 'number' && Number.isFinite(v) ? round(Math.min(GROW_MAX, Math.max(0, v))) : 0;
