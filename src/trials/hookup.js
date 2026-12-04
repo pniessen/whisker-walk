@@ -40,6 +40,7 @@ export function runnerOpts(session, ctx, solo) {
     scene: session.scene, hud, cat: session.cat, player, session, hopOf: (id) => /** @type {{ traversal?: { hops?: { id: string; x0: number; z0: number; y0: number; x1: number; z1: number }[] } }} */ (session.areaData ?? {}).traversal?.hops?.find((h) => h.id === id) ?? null, traversal: session.traversal, areaId, state: progression.state, ground: session.ground,
     reducedMotion: !!session.reducedMotion, input: { doc: globalThis.document, win: globalThis.window, nav: globalThis.navigator },
     onPass: (id) => { growSeam.feat?.(/** @type {import('../types/save.js').State} */ (progression.state), 'trial', false, id); onPass(id); }, // a passed trial grows its stat, before the skill's save
+    holdOffer: () => !!session.trialStory?.holdOffer(), onFail: () => session.trialStory?.failed(), // a place story running here (src/placestory/lighthouse/)
     offerDue: trialOfferDue(progression.state, areaId, { solo: solo() }), now: () => session.walkTime ?? 0,
     quiet: () => solo() && quietMoment(walkQuietFacts(session, ctx)),
   };

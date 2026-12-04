@@ -99,6 +99,7 @@ export function createTrialRunner(opts) {
   }
   function failCard(reason) {
     mode = 'failcard';
+    opts.onFail?.(); // a place story may be counting (session.trialStory, trials/hookup.js)
     ui.setRing(null);
     ui.showCard({
       title: phrase('trial.fail'), line: reason === 'time' ? phrase('trial.fail.time') : reason === 'hazard' ? phrase('trial.fail.hazard') : phrase('trial.fail.ground'), first: phrase('trial.again'), second: phrase('trial.stop'),
@@ -154,7 +155,7 @@ export function createTrialRunner(opts) {
       if (mode === 'idle') {
         const near = nearMarker();
         if (!near) away = true;
-        if (quiet() && ((!declined && opts.offerDue !== null && !held()) || (near && away))) offer();
+        if (quiet() && ((!declined && opts.offerDue !== null && !held() && !opts.holdOffer?.()) || (near && away))) offer();
       } else if (mode === 'running') judge(dt);
       else if (mode === 'tumble') { hazards?.update(clock += dt); if (tumble.update(dt)) failCard(failReason); } // the props keep their rhythm while she tumbles
       else if (mode === 'finale') {

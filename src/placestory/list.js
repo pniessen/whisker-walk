@@ -21,4 +21,9 @@ export const PLACE_STORIES = {
       line: (rec) => (rec.done ? 'The little artist’s friend was Old Thimble, the old house cat.' : rec.step ? `Corners found: ${rec.step}.` : null),
     },
   },
+  lighthouse: {
+    module: 'src/placestory/lighthouse/index.js',
+    load: () => import('./lighthouse/index.js'),
+    journal: { emoji: '🧺', title: 'Gull Rock', line: (rec) => (rec.done ? 'Pebble rode home in the basket.' : null) },
+  },
 };
