@@ -121,7 +121,7 @@ export function walkFacts(session, { player, state }, f = {}) {
   const held = session.carry?.mouth?.held;
   // the yarn ball has a line of its own; a Market treat is eaten in a moment,
   // never carried home (carry.js `treat`)
-  f.carrying = !!held && !held.toy && !held.treat;
+  f.carrying = !!held && !held.toy && !held.treat && !held.story; // (a story's thing is not hers to put down)
   f.yarnHeld = !!session.toy?.held;
   // the yarn ball she has touched (a ball still lying where it was found is
   // nobody's yet, toy.js)

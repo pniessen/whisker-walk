@@ -453,6 +453,8 @@ export interface State {
   treehouse: TreehouseState;
   jungle: JungleState;
   den: DenState;
+  /** the new place stories' records (src/placestory/save.js), one per place started */
+  placeStories: import('./placestory.js').PlaceStories;
   skills: string[];
   /** feat type -> lifetime tally */
   feats: Record<string, number>;
