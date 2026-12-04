@@ -8,6 +8,17 @@ import './lighthouse/words.js';
 
 /** @type {Record<string, import('../types/placestory.js').StoryCardDef>} */
 export const STORY_CARDS = {
+  // (no `done` lines: once the socks are home the street has its usual card again)
+  neighborhood: {
+    title: 'The Odd Sock Mystery',
+    preview: 'Socks keep vanishing from the washing line, one at a time. Somebody on this street knows where they go.',
+    soFar: (rec) => [
+      'Socks keep vanishing from the washing line, one at a time.',
+      ...((rec.flags & 7) === 7 ? ['You have read the clues at the line.'] : []),
+      ...((rec.flags & 56) === 56 ? ['Your three wool traps are set. They won’t come while you’re watching.'] : []),
+      ...(rec.flags & 1024 ? ['You know who takes the socks. A thread leads under a porch.'] : []),
+    ],
+  },
   house: {
     title: 'The Old House',
     preview: 'The old house cat has found a drawing of this house. Walk up to her in the hall.',

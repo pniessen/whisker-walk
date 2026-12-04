@@ -14,12 +14,11 @@ import { SKULL } from './torso.js';
 // surface a few millimetres out, so its lowest rim touches the head all the
 // way round. The ears are left where they are and poke through brims and
 // bands, which reads as ear holes.
-//
 // Hagrid still wears the old prize head items (model.js addPrizeHead); only
 // the cat's head slot builds these.
 
 export const HAT_IDS = ['crown', 'tophat', 'beanie', 'wizard', 'partycrown', 'leafcrown', 'candlehat', 'papercrown', 'acorncap',
-  'paperboycap', 'buckethat', 'sailorcap', 'strawhat', 'stripedboater', 'starfishclip', 'featherplume', 'partyhat', 'birthdayhat', 'tradercap', 'keepercap', 'gardenerhat', 'crystalcirclet', 'pearlcrown', 'canopycap', 'redcozyhat', 'snowcap', 'reindeerantlers', 'bluestarbeanie', 'snowhelmet'];
+  'paperboycap', 'buckethat', 'sailorcap', 'strawhat', 'stripedboater', 'starfishclip', 'featherplume', 'partyhat', 'birthdayhat', 'tradercap', 'keepercap', 'gardenerhat', 'crystalcirclet', 'pearlcrown', 'canopycap', 'redcozyhat', 'snowcap', 'reindeerantlers', 'bluestarbeanie', 'snowhelmet', 'detectivecap'];
 
 // Palette. The three shop hats' colours are model.js's own (it imports these
 // for Hagrid's hats); the prize colours are the same hexes as model.js's
@@ -1009,6 +1008,7 @@ const CAP_LOOKS = {
   canopycap: { panel: [0x4f9a48, 0x3f8040], peak: 0x7a5a3c, stitch: 0xe3c98a, button: 0xb98a5a },
   // Snowville's snowmobile (round four): the Snowmobile Helmet, the same rounded cap in machine-red with a dark visor, white stitching and a dark button.
   snowhelmet: { panel: [0xc23a30, 0xa82f27], peak: 0x2f3a4e, stitch: 0xf5f8fc, button: 0x2f3a4e },
+  detectivecap: { panel: [0xb49268, 0x6e5236, 0xb49268], check: 1, peak: 0x54402c, stitch: 0xe8d8b0, button: 0x8a2f28 }, // the Odd Sock Mystery's prize
 };
 const paperboyRim = (phi) => (PAPERBOY.rimFront + PAPERBOY.rimBack) / 2 + ((PAPERBOY.rimFront - PAPERBOY.rimBack) / 2) * Math.cos(phi);
 function peakedCap(id, simple) {
@@ -1045,7 +1045,7 @@ const paperboycap = (simple) => peakedCap('paperboycap', simple);
 const tradercap = (simple) => peakedCap('tradercap', simple);
 const keepercap = (simple) => peakedCap('keepercap', simple);
 const canopycap = (simple) => peakedCap('canopycap', simple);
-const snowhelmet = (simple) => peakedCap('snowhelmet', simple);
+const snowhelmet = (simple) => peakedCap('snowhelmet', simple), detectivecap = (/** @type {boolean} */ simple) => peakedCap('detectivecap', simple);
 
 // --- clips (found outfits step 2, lane H, Task 3; beauty pass) ---------------
 //
@@ -1287,7 +1287,7 @@ function reindeerantlers(simple) {
   return finish('reindeerantlers', parts);
 }
 
-const BUILD = { crown, tophat, beanie, wizard, partycrown, leafcrown, candlehat, papercrown, acorncap, paperboycap, buckethat, sailorcap, strawhat, stripedboater, starfishclip, featherplume, partyhat, birthdayhat, tradercap, keepercap, gardenerhat, crystalcirclet, pearlcrown, canopycap, redcozyhat, snowcap, reindeerantlers, bluestarbeanie, snowhelmet };
+const BUILD = { crown, tophat, beanie, wizard, partycrown, leafcrown, candlehat, papercrown, acorncap, paperboycap, buckethat, sailorcap, strawhat, stripedboater, starfishclip, featherplume, partyhat, birthdayhat, tradercap, keepercap, gardenerhat, crystalcirclet, pearlcrown, canopycap, redcozyhat, snowcap, reindeerantlers, bluestarbeanie, snowhelmet, detectivecap };
 
 // The clips' ground looks (src/foundwear/display.js): the clip as worn (the
 // simple build), turned so its face is up and propped toward -z, as if

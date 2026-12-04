@@ -11,6 +11,13 @@
 //   },
 /** @type {Record<string, import('../types/placestory.js').StoryRow>} */
 export const PLACE_STORIES = {
+  neighborhood: {
+    module: 'src/placestory/neighborhood/index.js',
+    load: () => import('./neighborhood/index.js'),
+    quiet: ['neighborhood-glasses'], // (it borrows the yard dog)
+    wear: [{ id: 'detectivecap', name: 'Detective Cap', slot: 'head', bit: 0 }],
+    journal: { emoji: '🧦', title: 'The Odd Sock Mystery', line: (rec) => (rec.done ? 'The mouse under the porch is your friend now.' : rec.step ? 'Socks keep vanishing from a washing line.' : null) },
+  },
   house: {
     module: 'src/placestory/house/index.js',
     load: () => import('./house/index.js'),
