@@ -3,8 +3,18 @@
 // may be a function, read when it is shown. Never a word about what is still to come.
 //
 //   market: { title: 'A Button for a Key', preview: 'A toy boat sits still beside the fountain.', soFar: (rec) => [...], done: [...] },
+import { phrase } from '../clanphrases.js';
+import './lighthouse/words.js';
+
 /** @type {Record<string, import('../types/placestory.js').StoryCardDef>} */
-export const STORY_CARDS = {};
+export const STORY_CARDS = {
+  // no `done` lines: once Pebble is home the place has its usual card again
+  lighthouse: {
+    title: () => phrase('pebble.title'),
+    preview: () => phrase('pebble.card'),
+    soFar: (rec) => (rec.step >= 2 ? [() => phrase('pebble.card.still'), () => phrase('pebble.card.line')] : rec.step ? [() => phrase('pebble.card.still')] : [() => phrase('pebble.card')]),
+  },
+};
 
 const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (typeof t === 'function' ? t() : t);
 

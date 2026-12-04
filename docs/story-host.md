@@ -13,7 +13,7 @@ A working example that nothing ships: `test/helpers/teststory.js`, run through a
 | `src/placestory/cards.js` | The start card: `title`, `preview`, `soFar(rec)`, `done`. |
 | `src/cat/foundneck.js` etc. | The look of each `wear` item (as the Acorn Locket is done). The row alone makes the catalogue entry and the ownership. |
 
-Place ids: `neighborhood park seaside docks farm market greenhouse house fair`. A new id needs a change to `save.js`.
+Place ids: `neighborhood park seaside docks farm market greenhouse house fair lighthouse`. A new id needs a change to `save.js`.
 
 ## What `start(host)` gives back (all optional)
 
@@ -33,6 +33,12 @@ Your prompt wins over whatever else was offered, so give one only right beside y
   audio, camera, critters, log, people), `session`.
 
 A hook that throws ends the story for that walk and is noted. The walk goes on.
+
+## A skill trial in a story
+
+A story whose way through is a trial skill (Lighthouse Point's Pebble) sets `session.trialStory = { holdOffer(), failed() }`
+and clears it in `dispose()`: the course's own offer waits while `holdOffer()` is true (the marker still offers), and
+`failed()` is told of each failed attempt (src/trials/hookup.js).
 
 ## The saved record
 

@@ -123,6 +123,10 @@ export interface TrialRunnerOpts {
   onPass(id: string): void;
   /** The trial skill to offer now, or null (a replay, or nothing ready). */
   offerDue: string | null;
+  /** True while a place story wants the automatic offer to wait (the marker's offer is unaffected). */
+  holdOffer?(): boolean;
+  /** An attempt failed. */
+  onFail?(): void;
   /** The walk's clock, in seconds played. */
   now(): number;
   /** A quiet moment to offer (trialhook.js quietMoment over the live walk, solo only): the pop-up waits while false. */
@@ -148,6 +152,8 @@ export interface TrialWalk {
   job?: { active?: boolean; done?: boolean; over?: boolean } | null;
   findCard?: unknown; crossing?: unknown; walkingOn?: unknown;
   trial?: TrialRunner | null; trialWake?: (() => void) | null;
+  /** What a place story asks of the course while it runs (src/placestory/lighthouse/). */
+  trialStory?: { holdOffer(): boolean; failed(): void } | null;
 }
 
 /** What walk.js hands startTrials (src/game/trialhook.js). */

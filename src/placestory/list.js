@@ -10,4 +10,10 @@
 //     journal: { emoji: '⛵', title: 'A Button for a Key', line: (rec) => (rec.done ? 'The boat sails.' : null) },
 //   },
 /** @type {Record<string, import('../types/placestory.js').StoryRow>} */
-export const PLACE_STORIES = {};
+export const PLACE_STORIES = {
+  lighthouse: {
+    module: 'src/placestory/lighthouse/index.js',
+    load: () => import('./lighthouse/index.js'),
+    journal: { emoji: '🧺', title: 'Gull Rock', line: (rec) => (rec.done ? 'Pebble rode home in the basket.' : null) },
+  },
+};

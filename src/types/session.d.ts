@@ -50,6 +50,7 @@ export interface WalkSession {
   sendPhrase(...args: unknown[]): void;
   storyCard?: { open(): void; isOpen?(): boolean; update(...args: unknown[]): unknown; dispose?(): void } | null;
   trial?: import('./trials.js').TrialRunner | null; trialWake?: (() => void) | null;
+  trialStory?: { holdOffer(): boolean; failed(): void } | null;
   findCard?: unknown; crossing?: unknown;
   goals?: { goals: { id?: string; duo?: boolean; done?: boolean }[]; note(type: string): unknown };
   quest?: { state?: string } | null; questGiver?: { marker?: THREE.Object3D } | null;
