@@ -626,12 +626,12 @@ players per job, "What would you do next, and where?". Players saw still picture
   warren); willow branches for the kingfisher.
 - **Carry-back steps** (`beckon`): the one she brings it to faces her, waves and calls again and again under a column.
 - **Roofs**: the kite and chimney jobs are noticed from up on the roofs where they can be seen, with a column over the waiting trouble.
-- **Capture bugs**: follow steps no longer finish by themselves (skylark, chimneys); gorge-toy step 1 needs a walk; toy mouse, roof pigeon, lighthouse
-  glasses and gingerbread jobs no longer start on arrival; cheese is not noticed or finished through the wall; robin step 1 no longer completes at once;
+- **Capture bugs**: follow steps no longer finish by themselves (skylark, chimneys); gorge-toy step 1 needs a walk; the roof pigeon, lighthouse glasses and
+  gingerbread jobs no longer start on arrival, and the toy mouse (2 m from the spawn) starts only when she stops by Mochi; cheese is not noticed or finished through the wall; robin step 1 no longer completes at once;
   the gate's boy wears shorts; the ball's two kids are child-sized children; the old woman no longer walks through the cat; the yard dog is held on a
   resumed walk too.
 - The new cues are `src/jobs/showcues.js`, a lazy chunk of its own (3.4 kB gzipped, ceiling 5 kB), because the jobs core is at 39.4 of 40 kB.
 
 Not fixable by a still picture, or left as it is: the verbs creep, stalk, pounce and follow slowly (seaside-ball, moor-warren 2, house-cheese) are taught
 by motion in the live game; seaside-ball's three PARTIALs and fair-fortune's one are unchanged apart from the quiet bystanders. A second blind round
-on the changed steps has not been run.
+on the changed steps has not been run; its material is the gitignored folder `tools/verify/blind-b2-round2/` (53 parts) on the machine that made it.
