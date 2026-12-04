@@ -17,3 +17,39 @@ Screens: 375x812 phone, 820x1180 and 1180x820 tablet. Default zoom unless said.
 | C5 | Cost | At most 1,400 triangles and 6 meshes for the ladder, counting every copy; the Greenhouse stays under 62,000 triangles. |
 | C6 | Camera under the glass | The camera stays inside the hall at every ladder height. |
 | C7 | Safety of the trial | Off without `?ladder=1`; no bytes in a build; nothing saved. |
+
+## Results (2026-12-04): verdict CHANGE
+
+How measured: `test/leafladder.test.js` (the real follow camera and jump rule; every ladder from the root) and headless Chrome on
+the development server with touch emulation and real finger events at 375x812, 820x1180 and 1180x820. The pictures were looked at
+and not kept. No child, no real phone and no iOS Safari were used.
+
+| # | Result | What was seen |
+|---|---|---|
+| C1 | **Fail** | The numbers pass (outline at least 107 px wide on the phone, 155 px on the upright tablet, clear of her, on screen). The pictures do not: the pale disc shows no height, fades into the pale floor and mist, and is hard to see by leaf five. It stays within 52 px (75 px) of the middle of the screen, so turning moves the room behind it, not the outline. |
+| C2 | **Fail** | Dragging and meowing never move her (pass). A 30 px nudge on the stick side dropped her from leaf five (6 m) to the floor, and jump presses there did not take her back: she has to walk to leaf one and press once per leaf. |
+| C3 | Pass on numbers, child unproven | Eight aims, 45 degrees (175 px of drag) each. The leaf grew exactly where outlined. A half turn is 698 px: two full-width swipes leftward on the phone, but about four rightward if she stays on the camera side. Whether a 9-year-old reads where it will land: **not tested**. |
+| C4 | Pass | Every one of 133,694 ladders, from the root and from each leaf, with and without Spring Paws. On the top leaf the jump button shows "hop down" and takes her down one leaf, so "pounce to take it back" needs its own rule. |
+| C5 | Pass | 4 meshes, 296 triangles with six leaves, outline, seed and twinkle (counted per copy). The build tests do not see it: it is added during the walk. |
+| C6 | **Fail** | Near the north wall the camera is outside the glass in 17% of aims at leaf one and 48% at leaf six. From there the glass and mist wash the view out. |
+| C7 | Pass | Dev switch only; nothing of it is in `dist/` and start-up is the same 707.522 kB with it removed; nothing saved (the leaves have no label or vantage). |
+
+Also seen:
+- At the root (0, -14.5), facing north, the camera sat inside the plants south of her: the screen was green and she was hidden.
+- The spec's places do not fit together. The Orchid Room's ridge is 5.2 m (about four leaves at most) and no ladder from the Palm
+  House's north wall can reach it. The seed must be planted at each place, and the Orchid Room is too low to be the first one.
+- The ladder itself is a fair puzzle: of 112,378 six-leaf ladders, 2,720 (2.4%) end beside the twinkle, and none dead-ends early.
+
+## What to change before building
+1. Start at the willow (outdoors, 9 m), not under glass. Glass houses need their own camera framing first.
+2. On a ladder leaf the stick must not drop her: let the stick turn the aim (the same thumb the child already uses), and leave by the jump button.
+3. The outline needs a height cue (a stem from the last leaf and a shadow on the ground) and a stronger colour.
+4. Keep the plants round the root clear of the camera.
+Then repeat C1, C2 and C6, and put it in a 9-year-old's hands. That, not this trial, decides C3.
+
+## Honest size of the full story: **L** (the spec says M/L)
+The leaves, hop spots and jump come almost free (this prototype is two small files). The cost is the part the spec did not count:
+a stick rule while perched (`game/avatar.js`, `player.js`), an outline that reads, camera work under glass (`player.js`, shared by
+every place), a take-back rule on the jump button, touch checks on real devices, then three places, goals, dew drops, the warm-up,
+words, the saved record (needs the owner) and its own cost test. The smallest version (warm-up, willow only plus one more open-air
+place) is still M to L. Triangles are not the risk: the spec measured about 2,000 spare under 62,000 and the ladder uses about 300.
