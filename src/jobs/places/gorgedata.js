@@ -88,5 +88,5 @@ export const TOY_PATH = Object.freeze([
 export const TOY_END = P(-8.75, -12.3); // against the stepping stones' north side, in the water
 export const TOY_FAR_X = -9.15; // west of this the toy is out by the far bank
 export const TOY_HIDES = Object.freeze([-36, -28, -22, -16].map((z) => P(-9.35, z))); // where a rush sends it: the far side
-export const TOY_BANK = P(-6.6, -38); // the east bank beside where it starts
+export const TOY_BANK = P(-6.6, -38);  // (step 1's circle is 1.5 m: noticing it from the west is not already there) // the east bank beside where it starts
 export const PAW_AT = Object.freeze({ x: 6.1, y: 8.2, z: 37 }); // over the Wide Ledge's west rim: only ever looked at

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { realBuild } from './helpers/realbuild.js';
 import { AREA_ENTRY_MODULES } from '../src/world/areas.js';
-import { startupFiles, areaDownloads, lazyProblems, areaSizeProblems, sizeProblem, STAGED_AREAS, stageEntryModules, stagedAreaDownloads, JOBS_ENTRY_MODULES, JOBS_GZIP_CEILING_KB, JOBS_PLACE_GZIP_CEILING_KB, jobsPlaceDownloads } from '../scripts/buildjson.mjs';
+import { startupFiles, areaDownloads, lazyProblems, areaSizeProblems, sizeProblem, STAGED_AREAS, stageEntryModules, stagedAreaDownloads, JOBS_ENTRY_MODULES, JOBS_GZIP_CEILING_KB, JOBS_PLACE_GZIP_CEILING_KB, jobsPlaceDownloads, JOBS_CUES_ENTRY_MODULES, JOBS_CUES_GZIP_CEILING_KB } from '../scripts/buildjson.mjs';
 
 let b;
 beforeAll(async () => { b = await realBuild('production'); }, 600_000);
@@ -35,6 +35,18 @@ describe('the real website build is split into start-up and places', () => {
     expect(startupFiles(b.manifest)).not.toContain(c.file);
     const kb = (areaDownloads(b.manifest, JOBS_ENTRY_MODULES).jobs ?? []).reduce((n, f) => n + b.gz(f), 0) / 1000;
     expect(kb).toBeLessThanOrEqual(JOBS_GZIP_CEILING_KB);
+  });
+
+  it('the second set of job cues is its own lazy chunk, apart from the core, under its ceiling', () => {
+    expect(JOBS_CUES_ENTRY_MODULES).toEqual({ jobscues: ['src/jobs/showcues.js'] });
+    expect(lazyProblems(b.manifest, JOBS_CUES_ENTRY_MODULES)).toEqual([]);
+    const c = b.manifest['src/jobs/showcues.js'];
+    expect(c?.isDynamicEntry).toBe(true);
+    expect(c.file).not.toBe(b.manifest['src/jobs/index.js'].file);
+    expect(startupFiles(b.manifest)).not.toContain(c.file);
+    const core = new Set(areaDownloads(b.manifest, JOBS_ENTRY_MODULES).jobs ?? []);
+    const kb = (areaDownloads(b.manifest, JOBS_CUES_ENTRY_MODULES).jobscues ?? []).filter((f) => !core.has(f)).reduce((n, f) => n + b.gz(f), 0) / 1000;
+    expect(kb).toBeLessThanOrEqual(JOBS_CUES_GZIP_CEILING_KB);
   });
 
   it('each jobs place is its own dynamic chunk, apart from the jobs core', () => {

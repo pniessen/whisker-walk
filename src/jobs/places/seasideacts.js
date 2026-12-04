@@ -375,7 +375,7 @@ function makeKid(actorCtx, opts) {
 const lunchBag = {
   enter(k, step, h) {
     const mesh = buildItemMesh('sandwich') ?? new THREE.Group();
-    mesh.scale.setScalar(1.4);
+    mesh.scale.setScalar(2.8);
     unlit(mesh);
     mesh.position.set(LUNCH_BAG.x, BAG_BOB, LUNCH_BAG.z);
     k.scene.add(mesh);

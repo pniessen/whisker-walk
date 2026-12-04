@@ -198,20 +198,31 @@ function makeGirl(actorCtx, opts) {
 }
 
 // the old woman: a person who walks a way of points (walkTo({ x, z, via: [...] })): the gravel to the meadow bench
-function makeWoman(actorCtx, opts) {
+const WOMAN_ROOM = 1.5, WOMAN_WAITS = 1.2; // she never walks through the cat, and lets the butterfly get away first
+function makeWoman(actorCtx, opts, k) {
   const base = createPersonActor(actorCtx, { kind: 'older', at: opts.at, yaw: opts.yaw ?? 0, dress: { sex: 'f', hat: null, glasses: false } });
   /** @type {{ x: number, z: number }[] | null} */ let route = null;
-  let leg = 0;
-  const WALK = 1.5;
+  let leg = 0, wait = 0, halted = false;
+  const WALK = 1.8; // (a touch brisker than before: she starts later)
   const rawWalk = base.walkTo;
+  // is the cat just in front of her, on the way to the next point?
+  const inTheWay = (g, to) => {
+    const c = k?.session?.cat?.position;
+    if (!c) return false;
+    const dx = c.x - g.x, dz = c.z - g.z;
+    return Math.hypot(dx, dz) < WOMAN_ROOM && dx * (to.x - g.x) + dz * (to.z - g.z) > 0;
+  };
   base.walkTo = (p, sp) => {
-    if (p?.via?.length) { route = [...p.via, p].map((q) => ({ x: q.x, z: q.z })); leg = 0; rawWalk(route[0], WALK); } else { route = null; rawWalk(p, sp); }
+    if (p?.via?.length) { route = [...p.via, p].map((q) => ({ x: q.x, z: q.z })); leg = 0; wait = WOMAN_WAITS; halted = true; } else { route = null; rawWalk(p, sp); }
   };
   const update = base.update;
   base.update = (dt) => {
+    wait = Math.max(0, wait - dt);
     if (route) {
       const g = base.group.position;
-      if (Math.hypot(g.x - route[leg].x, g.z - route[leg].z) < 0.15) { leg += 1; if (leg < route.length) rawWalk(route[leg], WALK); else route = null; }
+      if (wait > 0 || inTheWay(g, route[leg])) { if (!halted) { halted = true; rawWalk({ x: g.x, z: g.z }, WALK); } }
+      else if (halted) { halted = false; rawWalk(route[leg], WALK); }
+      else if (Math.hypot(g.x - route[leg].x, g.z - route[leg].z) < 0.15) { leg += 1; if (leg < route.length) rawWalk(route[leg], WALK); else route = null; }
     }
     update(dt);
   };
@@ -220,7 +231,7 @@ function makeWoman(actorCtx, opts) {
 
 // the blue butterfly: the park's butterfly critter (two small wings) made big, blue and bright, a metre up. Wings beat, it bobs; act('stand') makes it circle where it hovers (round the hat);
 // walkTo sends it on. It never flees: the follow mover only waits.
-const BUTTER_SCALE = 4, BUTTER_UP = 0.25; // 1 m up in the world, the group being 4 times life size
+const BUTTER_SCALE = 6.5, BUTTER_UP = 0.16; // about 1 m up in the world, the group being 6.5 times life size
 function makeButterfly(actorCtx, opts) {
   const base = createCritterActor(actorCtx, { type: 'butterfly', at: opts.at, yaw: opts.yaw ?? 0 });
   const g = base.group;
@@ -275,6 +286,7 @@ function puffs(scene, at, y0, reduced) {
     dispose() { for (const m of list) freeProp(m); },
   };
 }
+const FEATHER_SHOWN = 2; // a feather to be found is drawn twice the size of one in the crown, and floats clear of the grass
 // The two feathers in the search: each lies in the grass with a puff of down over it, twitching; one that is found is gone.
 const parkFeathers = {
   enter(k, step, h) {
@@ -283,7 +295,8 @@ const parkFeathers = {
       const m = featherMesh(FEATHER_COLOURS[n % FEATHER_COLOURS.length]);
       m.rotation.x = -1.25;
       m.rotation.y = n * 2.1;
-      m.position.set(p.x, y + 0.06, p.z);
+      m.scale.multiplyScalar(FEATHER_SHOWN);
+      m.position.set(p.x, y + 0.35, p.z);
       k.scene.add(m);
       return { p, m, y, down: puffs(k.scene, p, y, k.reduced) };
     });
@@ -307,7 +320,8 @@ const parkFeathers = {
 const parkRimFeather = {
   enter(k) {
     const m = featherMesh(FEATHER_COLOURS[2]);
-    m.position.set(RIM.x, RIM.y + 0.02, RIM.z);
+    m.scale.multiplyScalar(FEATHER_SHOWN);
+    m.position.set(RIM.x, RIM.y + 0.3, RIM.z);
     k.scene.add(m);
     return { k, m, t: 0, down: puffs(k.scene, RIM, RIM.y + 0.3, k.reduced) };
   },
