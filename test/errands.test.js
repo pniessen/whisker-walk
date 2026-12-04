@@ -62,9 +62,10 @@ describe('the pay', () => {
       expect(line, id).not.toMatch(/\bkit\b/i);
     }
   });
-  it('an errand that does not fit, or is not built, is null', () => {
+  it('an errand that does not fit the place is null', () => { // (what fits is all built: test/errandspots.test.js)
     expect(createErrand('lend', { place: 'greenhouse' })).toBeNull();
-    expect(createErrand('hop', { place: 'park' })).toBeNull();
+    expect(createErrand('brave', { place: 'park' })).toBeNull();
+    expect(createErrand('stalk', { place: 'moon' })).toBeNull();
     expect(createErrand('race', { place: 'den' })).toBeNull();
   });
 });
@@ -96,6 +97,9 @@ describe('a real walk', () => {
     const { g, s } = await walk('park');
     expect(s.errands.race).toBe(s.race);
     expect(s.errands.lend.kind).toBe('lend');
+    expect([s.errands.hop.kind, s.errands.sniff.kind, s.errands.stalk.kind, s.errands.brave]).toEqual(['hop', 'sniff', 'stalk', null]); // the Park has no Brave it
+    for (const n of ['hop', 'sniff', 'stalk']) expect(s.scene.getObjectByName(`errand:mark:${n}`), n).toBeTruthy();
+    for (const e of [s.errands.hop, s.errands.sniff, s.errands.stalk]) e.update(0.1);
     expect(s.race.rings.map((r) => [r.x, r.z])).toEqual(course);
     expect(s.race.promptAt(s.race.pad)).toBeNull();
     expect(s.race.pad.x).toBeCloseTo(-5);
