@@ -67,6 +67,8 @@ function stepsFor(c) {
 
 const castFor = (c) => [guideCat(), homeCat(), youngCat(c)];
 const ECHO = Object.freeze({
+  // The waiting trouble is the ginger cat herself, 3 m from the spawn: noticed only when she walks right up to her (the way east passes 1.8 m off), so the other two Gorge jobs can be noticed first
+  noticeR: 1.4, trouble: Object.freeze({ type: 'cat', coat: COATS.guide, scale: 1.2, yaw: yawFacing(GUIDE_AT, SPAWN) }),
   id: 'gorge-echo', place: 'gorge', icon: 'kitten', premise: 'gorge.job.echo.premise', finish: 'gorge.job.echo.finish', ending: 'gorge-home',
   cast: castFor(CAVES[0]),
   // the guide in the corridor by the spawn, then the clan cat on the ledge, where the lost young cat is led
@@ -116,6 +118,7 @@ function glitterSteps(order) {
   ];
 }
 const GLITTER = Object.freeze({
+  trouble: Object.freeze({ type: 'gorge-crystal', color: CRYSTALS[0].color }), // a crystal washed down to the bank by the stepping stones, winking
   id: 'gorge-glitter', place: 'gorge', icon: 'gem', premise: 'gorge.job.glitter.premise', finish: 'gorge.job.glitter.finish', ending: 'gorge-glow',
   cast: crystalCast(),
   glimpse: [
@@ -131,6 +134,7 @@ const GLITTER = Object.freeze({
 const TOY_FX = ['gorge-hush', 'clearzone'];
 const TOY_ID = 'gorge-toy';
 const TOY = Object.freeze({
+  trouble: Object.freeze({ type: 'gorge-toy', farX: TOY_FAR_X }), // the toy itself, bobbing where it fell in
   id: 'gorge-toy', place: 'gorge', icon: 'toymouse', premise: 'gorge.job.toy.premise', finish: 'gorge.job.toy.finish', ending: 'gorge-paw',
   cast: [{ type: 'gorge-toy', who: 'toy', at: at2(TOY_START), farX: TOY_FAR_X }],
   glimpse: [

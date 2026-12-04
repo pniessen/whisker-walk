@@ -37,6 +37,8 @@ export function registerStepFx(name, fx) {
 }
 export const hasActorType = (type) => typeof ACTORS[type] === 'function';
 export const hasStepFx = (name) => !!STEP_FX[name];
+// A recipe's waiting trouble (`recipe.trouble`, an actor spec) is drawn by notice.js with the same factories as the cast. -> the actor, or null (an unknown type)
+export const buildActor = (spec, actorCtx) => { const { type, who: _who, ...opts } = spec; return ACTORS[type]?.(actorCtx, opts) ?? null; };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // Where a sparkle, glint or light shows: the cue's own height when it has one (a ledge, a shelf), else the ground there (plus lift, default 0:

@@ -56,7 +56,7 @@ import { validPetName } from './net.js';
 import { AWARDS } from './discoveries.js';
 import { sanitizeJobs, freshJobs } from './jobs/jobsave.js';
 import { SKILL_IDS, friendRungs, hasSkill } from './skills.js';
-import { sanitizeCatStats, sanitizeRecord, isBlank, cleanSince, skillsUnion, adoptCatStats } from './catstats/save.js'; // per-cat stats (spec 2026-12-03-cat-stats)
+import { sanitizeCatStats, sanitizeRecord, isBlank, cleanSince, skillsUnion, adoptCatStats } from './catstats/save.js'; import { growSeam } from './catstats/seam.js'; // per-cat stats (spec 2026-12-03-cat-stats)
 import { writeSkills, adoptTrialRule } from './skillwrites.js'; // the one writer of state.skills, and the trial rule's migration
 import { cleanPlaceStories, storyWearOwned, storyAccessories } from './placestory/save.js'; // the new place stories (docs/story-host.md)
 // v20 Ruffled Fur. enemies.js owns the RULES half of the enemy system and is
@@ -2631,12 +2631,12 @@ export function createProgression(storage) {
     // Unknown types are ignored rather than stored: state.feats' key
     // vocabulary is exactly AWARDS' keys, so anything else would just be
     // dropped again by sanitizeFeats on the next load.
-    /** @param {unknown} type @returns {void} */
-    recordFeat(type) {
-      if (typeof type !== 'string' || !FEAT_TYPES.has(type)) return;
+    /** @param {unknown} type @param {boolean} [again] @param {string} [key] @returns {void} */
+    recordFeat(type, again, key) {
+      if (typeof type !== 'string' || !FEAT_TYPES.has(type)) { if (type === 'errand') { growSeam.feat?.(state, type, again, key); save(); } return; } // an errand grows stats, saved tally or not
       const cur = asFiniteNonNegInt(state.feats[type], 0);
       if (cur >= FEAT_COUNT_MAX) return;
-      state.feats[type] = cur + 1;
+      state.feats[type] = cur + 1; growSeam.feat?.(state, type, again, key); // cat stats grow from the same stream (src/catstats/grow.js)
       save();
     },
     // recordSkillUnlocks(ids) → the ids NEWLY added to state.skills, in catalog
