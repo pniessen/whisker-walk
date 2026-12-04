@@ -21,6 +21,7 @@
 /** @typedef {{ CATALOG: typeof import('./progression.js').CATALOG, sanitizeSave: typeof import('./progression.js').sanitizeSave, mergeColony: typeof import('./colony.js').mergeColony, mergeUsage: typeof import('./usage.js').mergeUsage, sanitizeMarks: typeof import('./marks.js').sanitizeMarks, MARK_AREAS: typeof import('./marks.js').MARK_AREAS, CUSTOM_IDS: typeof import('./customcats.js').CUSTOM_IDS, CUSTOM_BASE: typeof import('./customcats.js').CUSTOM_BASE, CUSTOM_MAX: typeof import('./customcats.js').CUSTOM_MAX, OUTFIT_IDS: typeof import('./outfits.js').OUTFIT_IDS, sameWear: typeof import('./outfits.js').sameWear, mergeJobs: typeof import('./jobs/jobsave.js').mergeJobs }} SaveTools */
 // The one import: skills.js is a zero-import leaf the start-up code already holds, so it adds no start-up file.
 import { grandfatheredTrialSkills } from './skills.js';
+import { mergeRecords, mergeSince, isBlank } from './catstats/save.js'; // (also held by start-up)
 let T = /** @type {SaveTools} */ (/** @type {unknown} */ (null)); // null until useSaveTools, which runs before any merge
 export function useSaveTools(t) { T = t; }
 const CATALOG = /** @type {SaveTools['CATALOG']} */ (new Proxy({}, { get: (_t, k) => T.CATALOG[k] }));
@@ -90,6 +91,8 @@ function balance(L, C, B) {
 // (Dress up's "Remove other cats"): the other side lets it go instead of handing
 // it back. `live` is false for a cloud with no cats list (empty or wiped), so a
 // cleared cloud never empties a device.
+// A cat's record goes with her when she sleeps (cat.stats) and comes back when she wakes into a slot.
+const withStats = (cat, rec) => (rec && !isBlank(rec) ? { ...cat, stats: rec } : cat);
 function relocateCustom(L, C, B, live = true) {
   const cloudBy = new Map(C.customCats.map((x) => [x.id, x]));
   const baseBy = new Map((Array.isArray(B?.customCats) ? B.customCats : []).map((x) => [x.id, x]));
@@ -116,16 +119,21 @@ function relocateCustom(L, C, B, live = true) {
   const sleepers = [];
   for (const m of movers) {
     const free = slots.find((id) => !taken.has(id));
-    if (free) { taken.set(free, { ...m, id: free }); rename[m.id] = free; } else { sleepers.push(m); rename[m.id] = null; }
+    if (free) { taken.set(free, { ...m, id: free }); rename[m.id] = free; } else { sleepers.push(withStats(m, L.catStats[m.id])); rename[m.id] = null; }
   }
   const scars = {};
   for (const [k, v] of Object.entries(L.scars)) {
     const to = Object.hasOwn(rename, k) ? rename[k] : k;
     if (to) scars[to] = v;
   }
+  const catStats = {};
+  for (const [k, v] of Object.entries(L.catStats)) {
+    const to = Object.hasOwn(rename, k) ? rename[k] : k;
+    if (to) catStats[to] = v; // (a sleeping cat's record rides on the sleeper, withStats)
+  }
   const custom = L.equipped.custom;
   const equipped = { ...L.equipped, custom: custom && Object.hasOwn(rename, custom) ? rename[custom] : custom };
-  return { L: { ...L, scars, equipped }, taken, sleepers };
+  return { L: { ...L, scars, catStats, equipped }, taken, sleepers };
 }
 
 function mergeOutfits(L, C) {
@@ -309,6 +317,13 @@ export const MERGE_RULES = Object.freeze({
     return x.length !== y.length ? (x.length > y.length ? x : y) : (sum(x) >= sum(y) ? x : y);
   }),
   scarredIntruders: (r) => union(r.L.scarredIntruders, r.C.scarredIntruders),
+  // Cat stats: per cat, the larger of each growth number and the union of skills; a cat that woke from sleep brings hers.
+  catStats: (r) => {
+    const out = perKey(r.L.catStats, r.C.catStats, (l, c) => mergeRecords(l, c));
+    for (const [id, cat] of r.cats) if (cat.stats) out[id] = mergeRecords(out[id], cat.stats);
+    return out;
+  },
+  catStatsSince: (r) => mergeSince(r.L.catStatsSince, r.C.catStatsSince),
   foundWear: (r) => union(r.L.foundWear, r.C.foundWear),
   events: (r) => union(r.L.events, r.C.events),
   // Holiday pieces earned: each key's bitmask is the OR of both sides', so nothing earned on either device is lost.

@@ -128,6 +128,10 @@ export function sanitizeCustomCats(raw) {
   return out;
 }
 
+// The id of the cat she is walking: her made cat, otherwise the ready-made one (the key of her stats record).
+/** @param {{ equipped: { cat: string, custom?: string | null } }} state @returns {string} */
+export const walkedCatId = (state) => state.equipped.custom ?? state.equipped.cat;
+
 /** @param {unknown} personality @returns {string} */
 export function presetFor(personality) {
   return typeof personality === 'string' && Object.hasOwn(CUSTOM_PERSONALITIES, personality) ? CUSTOM_PERSONALITIES[personality] : 'tabby';
