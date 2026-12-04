@@ -79,3 +79,31 @@ describe('both editions', () => {
     });
   });
 });
+
+// An ordinary quest's label is a whole sentence of its own, and a story's is a title: neither is a thing she "spotted".
+describe('quest and whole-sentence lines (never "You spotted You found…")', () => {
+  it('every neighbour quest says its own line', async () => {
+    const { createQuest, QUEST_TYPES } = await import('../src/quests.js');
+    for (let i = 0; i < QUEST_TYPES.length; i++) {
+      const rolls = [(i + 0.5) / QUEST_TYPES.length, 0];
+      const quest = createQuest(() => rolls.shift(), [{ x: 0, z: 0 }]);
+      expect(say('quest', quest.texts.done), quest.type).toBe(quest.texts.done);
+    }
+  });
+  it('the kitten trail lines read as sentences', () => {
+    expect(say('quest', 'you followed the tiny paw prints')).toBe('You followed the tiny paw prints');
+    expect(say('quest', 'a lost kitten befriended')).toBe('A lost kitten befriended');
+  });
+  it('a story title is finished (a mystery solved), and a thing seen is still spotted', () => {
+    expect(say('quest', 'The Odd Sock Mystery')).toBe('You solved The Odd Sock Mystery');
+    for (const title of ['Where Does the Supper Go?', 'The Magpie’s Stash', 'Old Thimble’s drawings', 'Gull Rock rescue']) {
+      expect(say('quest', title)).toBe(`You finished ${title}`);
+    }
+    expect(say('quest', 'the toy boat sailing with its flag')).toBe('You spotted the toy boat sailing with its flag');
+  });
+  it('another event with no lead of its own keeps a whole sentence whole, emoji and all', () => {
+    for (const [type, line] of [['treestory', 'The firefly supper! The whole tree is glowing.'], ['lighthousejob', 'The lamp is lit! The beam sweeps over the sea. 🔦']]) {
+      expect(say(type, line)).toBe(line);
+    }
+  });
+});
