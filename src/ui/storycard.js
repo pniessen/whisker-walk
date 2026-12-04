@@ -181,9 +181,28 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   host.appendChild(card);
   els.card = card;
 
+  let phone = false;
+  // A phone: the card stands under whatever message is up (the tip bubble, a toast), never on it. It only ever moves down while open; if that leaves too
+  // little room for a long card, the card takes touches so it can be scrolled.
+  const clearOfMessages = () => {
+    const h = win?.innerHeight;
+    if (!phone || !(h > 0)) return;
+    let low = 0;
+    for (const e of doc.querySelectorAll?.('#hud-hint:not(.hidden), #hud-toasts > *') ?? []) {
+      const r = e.getBoundingClientRect?.();
+      if (r?.height > 0 && r.top < h / 2) low = Math.max(low, r.bottom);
+    }
+    const at = parseFloat(card.style.top) || 0;
+    if (low > 0 && low + 6 > (card.style.top.endsWith('%') ? (h * at) / 100 : at)) {
+      const top = Math.round(Math.min(low + 6, h * 0.55));
+      Object.assign(card.style, { top: `${top}px`, maxHeight: `${h - top - 8}px` });
+    }
+    card.style.pointerEvents = card.scrollHeight > card.clientHeight + 1 ? 'auto' : 'none';
+  };
+
   const size = () => {
     const el = doc.documentElement;
-    const phone = win?.innerWidth < PHONE_W || (touch && win?.innerHeight < PHONE_H); // upright or on its side: messages must not take a quarter of the screen
+    phone = win?.innerWidth < PHONE_W || (touch && win?.innerHeight < PHONE_H); // upright or on its side: messages must not take a quarter of the screen
     let f = phone ? 10 : 16;
     Object.assign(card.style, phone ? { top: win.innerHeight < PHONE_H ? '10%' : '14%', maxHeight: '60vh', overflowY: 'auto', padding: '0.4em 0.7em', lineHeight: '1.2', borderRadius: '0.8em' } : { top: '22%', maxHeight: '', overflowY: '', padding: '0.6em 0.9em', lineHeight: '1.3', borderRadius: '1em' });
     if (el?.classList?.contains?.('tv')) { let px = NaN; try { px = parseFloat(win?.getComputedStyle?.(el)?.fontSize); } catch { /* none */ } f = 28 * (Number.isFinite(px) && px > 0 ? Math.min(3, Math.max(1, px / 24)) : 1); }
@@ -219,6 +238,8 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     live.open = true;
     card.style.display = 'block';
     hideOthers();
+    size();
+    clearOfMessages();
   }
   function close() {
     if (!live.open) return;
@@ -261,6 +282,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
       if (!live.open) return;
       t += dt > 0 ? dt : 0;
       if (t > SHOW_SECS) close();
+      else clearOfMessages();
     },
     dispose() {
       if (gone) return;

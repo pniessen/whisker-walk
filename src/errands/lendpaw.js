@@ -12,6 +12,7 @@ import { villagerPos, questMarkerY } from '../critters.js';
 import { placeInMouth } from '../carryables.js';
 import { markerMesh, itemMesh, catMesh, drop } from './lendprops.js';
 import { payErrand } from './pay.js';
+import { createAnswer } from './answer.js';
 import { phrase } from '../clanphrases.js';
 
 export const TOUCH_R = 1.2; // metres: she is at a thing
@@ -74,6 +75,7 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
   const markerLift = () => (neighbor ? questMarkerY(/** @type {never} */ (neighbor)) : who === 'door' || who.startsWith('keeper:') ? 2 : 1.2);
 
   const marker = add(markerMesh(), spot.x, spot.z);
+  const answer = createAnswer(ctx, () => marker);
   const strayCat = deed === 'greet' ? add(catMesh(seed), spot.x, spot.z) : null;
 
   // the quest (quests.js) keeps the state and the target of a thing carried somewhere
@@ -141,7 +143,8 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
       s.position.set(spot.x, ground.y(spot.x, spot.z), spot.z);
       return;
     }
-    if (blocked() || !touching(s.position, PERSON_R) || speed > GENTLE) return;
+    if (!touching(s.position, PERSON_R) || speed > GENTLE) return;
+    if (blocked()) { answer.no(s.position); return; }
     if (stage === 'idle') { stage = 'greet'; ctx.audio?.trill?.(0.4, 1.7); }
     trust += dt;
     marker.visible = false;
@@ -180,10 +183,15 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
       // the start: the parcel, the neighbour who has lost something, or the stray
       const startAt = deed === 'fetch' ? whereFriend(dt) : spot;
       if (stage === 'idle' && !armed) armed = dist(cat.position, startAt) > REARM_R;
+      if (dist(cat.position, startAt) > REARM_R) answer.away();
+      answer.update(dt);
       if (strayCat) { if (armed) stepStray(dt, speed); }
       else if (stage === 'idle') {
         // (not with something already in her mouth: one thing at a time there)
-        if (armed && !blocked() && !mouthFull() && touching(startAt, deed === 'fetch' ? PERSON_R : TOUCH_R)) self.start();
+        if (armed && touching(startAt, deed === 'fetch' ? PERSON_R : TOUCH_R)) {
+          if (blocked() || mouthFull()) answer.no(startAt);
+          else self.start();
+        }
       } else if (stage === 'seek') {
         if (touching(spot, TOUCH_R)) { quest.accept(); leave('carry', whereFriend(0)); }
       } else {

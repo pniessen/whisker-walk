@@ -30,7 +30,7 @@ const duck = (who, at, to, scale, extra = {}) => ({ type: 'pines-duck', who, at:
 const FX = ['callring', 'pines-hush', 'clearzone'];
 
 const EGG_JOB = Object.freeze({
-  id: 'pines-egg', place: 'pines', icon: 'egg', premise: 'pines.job.egg.premise', finish: 'pines.job.egg.finish', ending: 'pines-nest',
+  id: 'pines-egg', place: 'pines', noticeR: 3, noticeStill: 0.6, icon: 'egg', premise: 'pines.job.egg.premise', finish: 'pines.job.egg.finish', ending: 'pines-nest',
   // the mother duck on the path ahead, the bank where the egg bobs between two fussing ducks, and the island's nest across the bay, where it ends
   cast: [
     duck('mum', MUM_AT, STOP_A, 3.4),
@@ -93,7 +93,7 @@ const OWL_PERCH = Object.freeze({ x: OWL_AT.x, y: BRANCH_H + 0.4, z: OWL_AT.z })
 const owlWatcher = () => ({ at: at2(OWL_AT), yaws: OWL_YAWS.slice(), hold: [3.5, 5.5], tell: 1.1, turn: 1.2, depth: 7, half: 0.7, hides: OWL_HIDES.map((h) => ({ ...h })), actor: { type: 'pines-owl-ref', who: 'owl' } });
 const OWL_FX = ['pines-hush', 'clearzone'];
 const OWL_JOB = Object.freeze({
-  id: 'pines-owl', place: 'pines', icon: 'chick', premise: 'pines.job.owl.premise', finish: 'pines.job.owl.finish', ending: 'pines-owl-thanks',
+  id: 'pines-owl', place: 'pines', noticeStill: 0.6, icon: 'chick', premise: 'pines.job.owl.premise', finish: 'pines.job.owl.finish', ending: 'pines-owl-thanks',
   cast: [
     { type: 'pines-owl', who: 'owl', at: at2(OWL_AT), yaw: Math.atan2(OWL_TROUBLE.x - OWL_AT.x, OWL_TROUBLE.z - OWL_AT.z) + Math.PI },
     { type: 'pines-feather', who: 'feather', at: at2(FEATHER) },
@@ -134,7 +134,7 @@ const OWL_JOB = Object.freeze({
 const STONE_HIGH = Object.freeze({ x: STONE_PERCH.x, y: STONE_TOP, z: STONE_PERCH.z });
 const FROG_FX = ['pines-hush', 'pines-frog-quiet', 'callring', 'clearzone'];
 const FROG_JOB = Object.freeze({
-  id: 'pines-frog', place: 'pines', icon: 'frog', premise: 'pines.job.frog.premise', finish: 'pines.job.frog.finish', ending: 'pines-choir',
+  id: 'pines-frog', place: 'pines', noticeStill: 0.6, icon: 'frog', premise: 'pines.job.frog.premise', finish: 'pines.job.frog.finish', ending: 'pines-choir',
   cast: [{ type: 'pines-frog', who: 'frog', at: at2(FROG_SPOTS[0]), yaw: -Math.PI / 2 }],
   glimpse: [
     { x: -29, y: 2.6, z: 20, lookX: FROG_SPOTS[0].x, lookY: 0.3, lookZ: FROG_SPOTS[0].z },

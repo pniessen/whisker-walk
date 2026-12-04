@@ -2,6 +2,7 @@ import { installJobTools } from './helpers/jobtools.js';
 // The job, live (place jobs Task 10): src/jobs/live.js with the real core and stub machinery edges.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
+import { watchedNote } from './helpers/joblive.js';
 
 const cueState = { live: new Set(), disposed: 0, plays: [] };
 vi.mock('../src/jobs/cuesound.js', () => ({
@@ -89,9 +90,10 @@ function rig(extra = {}) {
   const awarded = [];
   const log = { awardOnce: (key, id, line) => { awarded.push(key); if (key === 'placejob') hud.toast(line); return key === 'placejob' ? 60 : 20; } };
   const jobLog = { stepEnd: vi.fn(), jobEnd: vi.fn() };
-  const note = vi.fn();
+  const watch = watchedNote(); // (a job error fails the test)
+  const { note } = watch;
   const job = startJob({ session, hud, scene, player, recipe: TEST_RECIPE, saved: null, roomSeed: undefined, hudRoot, progression, log, jobLog, note, reducedMotion: false, skipGlimpse: true, ...extra });
-  return { hud, session, player, progression, awarded, jobLog, note, job };
+  return { hud, session, player, progression, awarded, jobLog, note, job, expectJobErrors: watch.expectErrors };
 }
 const frame = (r, dt = 0.1) => { tNow += dt; r.job.update(dt, tNow, r.session.cat.position, null, r.session); };
 const frames = (r, n, dt = 0.1) => { for (let i = 0; i < n; i++) frame(r, dt); };
@@ -100,6 +102,7 @@ const at = (r, x, y, z) => r.session.cat.position.set(x, y, z);
 describe('one throw inside a job never takes the walk with it', () => {
   it('a throw in the step loop: the job ends quietly, is noted, the cue sounds are freed and the next frames do nothing', () => {
     const r = rig();
+    r.expectJobErrors(); // (broken on purpose)
     frame(r);
     const pos = r.session.cat.position;
     Object.defineProperty(r.session.cat, 'position', { configurable: true, get() { throw new Error('boom'); } });
@@ -114,6 +117,7 @@ describe('one throw inside a job never takes the walk with it', () => {
   it('a throw while the glimpse runs (afterCamera) releases the cat and the camera', () => {
     const camera = new THREE.PerspectiveCamera();
     const r = rig({ skipGlimpse: false, camera });
+    r.expectJobErrors(); // (broken on purpose)
     frame(r);
     expect(r.session.glimpseHold).toBe(true);
     camera.position.set = () => { throw new Error('camera'); };
@@ -269,6 +273,7 @@ describe('startJob', () => {
 
   it('a recipe whose premise text is not registered makes no job and leaves nothing behind', () => {
     const r = rig({ recipe: { ...TEST_RECIPE, premise: 'nope.premise' } });
+    r.expectJobErrors(); // (broken on purpose)
     expect(r.job).toBeNull();
     expect(r.note).toHaveBeenCalled();
     expect(scene.children.length).toBe(base);
@@ -368,6 +373,7 @@ describe('tools cleared', () => {
     clearJobTools();
     let a;
     try { a = rig(); } finally { installJobTools(); }
+    a.expectJobErrors(); // (broken on purpose)
     expect(a.job).toBeNull();
     expect(a.note).toHaveBeenCalled();
     expect(scene.children.length).toBe(base);

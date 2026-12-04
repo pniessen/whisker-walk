@@ -235,7 +235,7 @@ describe('batch C: noticing the trouble', () => {
       set.update(0.1, 0, { x: at.x + NOTICE_R + 3, z: at.z }, null, session);
       expect(started).toEqual([]);
       expect(scene.children.length).toBeGreaterThan(1); // the twinkle and the creature
-      set.update(0.1, 0.1, { x: at.x, z: at.z }, null, session);
+      for (let i = 0; i < 15; i++) set.update(0.1, 0.1 * i, { x: at.x, z: at.z }, null, session); // (she walks up and stops by it)
       expect(started).toEqual([id]);
       set.dispose();
       expect(scene.children).toHaveLength(0);

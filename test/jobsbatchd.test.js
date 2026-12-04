@@ -126,7 +126,8 @@ function notice(w, R, way) {
   expect(CUE_VOICES).toContain(troubleVoice(R));
   expect(scene.children.some((o) => o.isPoints && o.visible)).toBe(true); // the twinkle
   expect(scene.children.some((o) => o.name?.startsWith('critter-'))).toBe(true); // the little creature
-  w.go([...way, anchor], 2.4, {}, () => w.set.active);
+  w.go([...way, anchor], 2.4, {}, () => w.set.active || dist(w.pos, anchor) < NOTICE_R - 0.5);
+  if (!w.set.active) w.frame(15); // (a trouble on her way waits for her to stop by it)
   expect(w.set.active).toBe(true);
   expect(dist(w.pos, anchor)).toBeLessThanOrEqual(NOTICE_R + 0.25);
   expect(w.said).toEqual([]);

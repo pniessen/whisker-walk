@@ -40,7 +40,7 @@ const boy = () => ({
 const gull = () => ({ type: 'seaside-gull', who: 'gull', flag: true, at: GULL_AT, yaw: yawFacing(POST, PIER_FOOT) });
 
 const FLAG = Object.freeze({
-  id: 'seaside-flag', place: 'seaside', icon: 'flag', premise: 'seaside.job.flag.premise', finish: 'seaside.job.flag.finish', ending: 'seaside-plant',
+  id: 'seaside-flag', place: 'seaside', noticeStill: 0.6, icon: 'flag', premise: 'seaside.job.flag.premise', finish: 'seaside.job.flag.finish', ending: 'seaside-plant',
   cast: [boy(), gull()], // the boy and the thief are there from the glimpse to the ending
   // the gull on its post with the flag, then the boy and his mound, where it ends
   glimpse: [

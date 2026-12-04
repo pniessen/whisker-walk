@@ -53,7 +53,7 @@ export function createWalkErrands(
   const daily = /** @type {WalkSession['race'] & { rings?: readonly { x: number, z: number }[], kind?: string }} */ (session.race);
   let hop = /** @type {ReturnType<typeof createHopErrand> | null} */ (null);
   const race = /** @type {ReturnType<typeof createRaceErrand> | null} */ (createErrand('race', {
-    place, scene, ground, blocked: () => blocked() || hop?.state === 'running', dusk: !!o.dusk,
+    place, scene, ground, blocked: () => blocked() || hop?.state === 'running', dusk: !!o.dusk, audio: o.audio, fx: () => session.fx, reducedMotion: o.reducedMotion,
     course: daily?.rings?.length ? daily.rings : undefined, // today's course for this place (or the Gorge's climb)
     kind: daily?.kind === 'climb' ? 'climb' : 'daily',
     held: () => !!session.glimpseHold,

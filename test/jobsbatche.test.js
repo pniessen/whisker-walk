@@ -144,7 +144,7 @@ describe('batch E: the four recipes', () => {
       expect(scene.children.some((o) => o.name.startsWith('critter-')), id).toBe(true);
       expect(R.steps[0].handoff.sound, id).toBeTruthy();
       if (R.noticeY !== undefined) { set.update(0.1, 0.05, { x: from.x + 1, y: 0, z: from.z }, null); expect(start, `${id} from below`).not.toHaveBeenCalled(); }
-      set.update(0.1, 0.1, { x: from.x + 1, y, z: from.z }, null);
+      for (let i = 0; i < 15; i++) set.update(0.1, 0.1 + 0.1 * i, { x: from.x + 1, y, z: from.z }, null); // (she stops by it)
       expect(start, id).toHaveBeenCalledTimes(1);
       set.dispose();
     }

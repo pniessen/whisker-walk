@@ -26,7 +26,8 @@ const rig = () => {
       set.update(0.1, i / 10, at, null);
     }
   };
-  return { scene, set, started, notes, walk, at };
+  const stop = () => { for (let i = 0; i < 15; i++) set.update(0.1, 20 + i / 10, at, null); }; // (she stands where she is)
+  return { scene, set, started, notes, walk, stop, at };
 };
 
 describe('the Gorge troubles', () => {
@@ -48,6 +49,8 @@ describe('the Gorge troubles', () => {
     expect(a.started).toEqual([TOY.id]);
     const b = rig();
     b.walk(troubleAnchor(ECHO));
+    expect(b.started, 'not as she walks into it').toEqual([]);
+    b.stop();
     expect(b.started).toEqual([ECHO.id]);
   });
   it('each waits with its own thing in the world, beside the little creature every trouble has', () => {
@@ -66,8 +69,9 @@ describe('the Gorge troubles', () => {
     }
   });
   it('they are gone once a job begins', () => {
-    const { scene, walk } = rig();
+    const { scene, walk, stop } = rig();
     walk(troubleAnchor(ECHO));
+    stop();
     expect(scene.children.map((o) => o.name).filter((n) => n.startsWith('critter-') || ['cat-actor', 'gorge-crystal', 'gorge-toy'].includes(n))).toEqual([]);
   });
 });
