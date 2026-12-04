@@ -227,7 +227,7 @@ export function createMarketLife(area, ctx = {}) {
   // read by marketlive.js actionFor and below). restoreErrand() undoes it all (the job did not start after all); the job's ending lets the keeper back (jobFlags.keeperAway = false).
   const jobFlags = area?.jobFlags ?? null;
   const makeErrands = () => (scene ? createErrands({ scene, ground: ctx.ground, area, log, progression, reducedMotion, tink: (d) => sound?.voice('tink', d) }) : null);
-  let errands = ctx.jobActive ? null : makeErrands();
+  let errands = ctx.jobActive && !ctx.jobSet ? null : makeErrands(); // (on a job set walk the missions wait their turn, jobgate.js)
   if (ctx.jobActive && jobFlags) { jobFlags.quiet = true; jobFlags.keeperAway = true; }
 
   // the bicycle

@@ -244,6 +244,18 @@ describe('on a walk', () => {
     expect(rings).toHaveLength(2);
     e.dispose();
   });
+  it('while another job holds the gate, neither the glove nor the bicycle is pointed at', () => {
+    const scene = new THREE.Scene();
+    const rings = [];
+    const e = createErrands({ scene, ground: null, log: null, progression: null, tink: (d) => rings.push(d) });
+    const item = { id: ERRAND.GLOVE_ID, onGround: true, mesh: { position: new THREE.Vector3(6.5, 0.03, -2.8) } };
+    const session = { job: { canClaim: () => false, claim: () => false, release() {} }, carry: { mouth: { held: null }, items: { list: [item] } } };
+    e.update(0.1, 0, { x: BICYCLE_BASKET_AT.x + 3, y: 0, z: BICYCLE_BASKET_AT.z }, session);
+    expect(scene.getObjectByName('marketGloveGlint').visible).toBe(false);
+    expect(scene.getObjectByName('marketBellGlint').visible).toBe(false);
+    expect(rings).toHaveLength(0);
+    e.dispose();
+  });
   it('the song: still by the fiddler for SONG_S seconds pays; moving starts it again', () => {
     const { errands, sightings } = rig();
     const m = { x: E.musicianSpot.x + 1, y: 0, z: E.musicianSpot.z + 1 };

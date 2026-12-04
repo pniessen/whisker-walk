@@ -358,6 +358,20 @@ function munchEnding(ctx) {
   };
 }
 
+// The house's own robin and kitchen mouse (world/housealive.js) sit out while the job's is in the house, so she never sees two: the job's actor holds the flag up while it lives (like the
+// old dog's, set from update) and takes it down when it is put away (the job done, or the walk ended).
+function sittingOut(make, flag) {
+  return (actorCtx, opts, k) => {
+    const actor = make(actorCtx, opts, k);
+    const set = (/** @type {boolean} */ on) => { const flags = k?.session?.areaData?.jobFlags; if (flags) flags[flag] = on; };
+    set(true);
+    const update = actor.update, end = actor.dispose;
+    actor.update = (dt) => { set(true); update.call(actor, dt); };
+    actor.dispose = () => { set(false); end.call(actor); };
+    return actor;
+  };
+}
+
 let registered = false;
 export function registerHouseActs() {
   if (registered) return;
@@ -366,8 +380,8 @@ export function registerHouseActs() {
   registerActor('house-dog', makeDog);
   registerActor('house-ward', makeWard);
   registerEnding('house-nap', napEnding);
-  registerActor('house-robin', makeRobin);
-  registerActor('house-mouse', makeMouse);
+  registerActor('house-robin', sittingOut(makeRobin, 'robinAway'));
+  registerActor('house-mouse', sittingOut(makeMouse, 'mouseAway'));
   registerStepFx('house-cellarlights', cellarLights);
   registerStepFx('house-mousefx', mouseFx);
   registerStepFx('house-cheesedrop', cheeseDrop);
