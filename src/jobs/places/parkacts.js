@@ -8,6 +8,9 @@ import { registerEnding } from '../live.js';
 import { createCritterActor, createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { buildRings } from '../fx.js';
+import { THREE, litMaterial } from '../tools.js';
+import { bake, boxTris, prismTris, fanTris, freeProp, glowMesh } from './docksprops.js';
+import { CROWN_HELD, HAT_HEAD, RIM, GIRL, FEATHER_COLOURS, CROWN_SLOTS, BUTTERFLY_START, HAT_AT, BENCH_WOMAN } from './parkdata.js';
 
 const yawTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat, critter and person models face -z
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -145,6 +148,236 @@ function crustEnding(ctx) {
   };
 }
 
+
+// =============================================================================================================
+// JOB SET B2, BATCH A: THE FEATHER CROWN AND THE STRAW HAT. The girl (a person with a crown held up: two feathers in it, three bare gaps), the feathers on the lawn and the pond shore (a puff of down
+// over each), the one on the fountain rim, the old woman (a person who walks the gravel to the meadow bench), the blue butterfly (the park's critter, a good deal bigger, blue, never frightened:
+// a rush only makes it hover), a trail of twinkles behind it. Nothing is hurt and nothing is caught. No text anywhere.
+// =============================================================================================================
+const solidMesh = (parts, name) => {
+  const mesh = new THREE.Mesh(bake(parts), litMaterial(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));
+  mesh.castShadow = false;
+  mesh.userData.noCast = true;
+  const g = new THREE.Group();
+  g.name = name;
+  g.userData.noMerge = true;
+  g.add(mesh);
+  return g;
+};
+const featherParts = (color) => [
+  { tris: boxTris(0.012, 0.24, 0.012), color: 0xf2eee4, at: [0, 0.12, 0] },
+  { tris: fanTris([[0, 0.03], [0.065, 0.08], [0.06, 0.19], [0, 0.26], [-0.055, 0.18], [-0.06, 0.08]]), color, at: [0, 0, 0], flat: true },
+];
+const FEATHER_SCALE = 1.7; // a feather is a hand long: this one reads from across the lawn
+const featherMesh = (color) => { const m = solidMesh(featherParts(color), 'park-feather'); m.scale.setScalar(FEATHER_SCALE); return m; };
+// the crown: a ring of twelve links, five slots round it; a slot is a bare gap (a dark notch) or a feather standing in it
+function buildCrown(filled) {
+  const parts = [];
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; parts.push({ tris: boxTris(0.075, 0.03, 0.03), color: 0xc9a25a, at: [Math.cos(a) * 0.13, 0, Math.sin(a) * 0.13], rot: [0, -a - Math.PI / 2, 0] }); }
+  for (let j = 0; j < CROWN_SLOTS; j++) {
+    const a = ((j + 0.5) / CROWN_SLOTS) * Math.PI * 2, x = Math.cos(a) * 0.13, z = Math.sin(a) * 0.13;
+    if (j < filled) {
+      parts.push({ tris: boxTris(0.01, 0.17, 0.01), color: 0xf2eee4, at: [x, 0.1, z] });
+      parts.push({ tris: boxTris(0.05, 0.11, 0.012), color: FEATHER_COLOURS[j % FEATHER_COLOURS.length], at: [x, 0.13, z], rot: [0, -a - Math.PI / 2, 0] });
+    } else parts.push({ tris: boxTris(0.035, 0.03, 0.035), color: 0x54462f, at: [x, 0.02, z] });
+  }
+  const g = solidMesh(parts, 'park-crown');
+  g.scale.setScalar(1.7);
+  return g;
+}
+
+// the girl: a child (the people kit's figure) holding her crown up in front of her; setFilled(n) puts n feathers in it
+function makeGirl(actorCtx, opts) {
+  const base = createPersonActor(actorCtx, { kind: 'child', at: opts.at, yaw: opts.yaw ?? 0, dress: { sex: 'f' } });
+  /** @type {import('three').Group | null} */ let crown = null;
+  const mk = (n) => { if (crown) freeProp(crown); crown = buildCrown(n); crown.position.fromArray(CROWN_HELD.at); crown.rotation.x = CROWN_HELD.tilt; base.group.add(crown); };
+  mk(opts.filled ?? 2);
+  const dispose = base.dispose;
+  base.dispose = () => { if (crown) freeProp(crown); crown = null; dispose(); };
+  return Object.assign(base, { setFilled: mk });
+}
+
+// the old woman: a person who walks a way of points (walkTo({ x, z, via: [...] })): the gravel to the meadow bench
+function makeWoman(actorCtx, opts) {
+  const base = createPersonActor(actorCtx, { kind: 'older', at: opts.at, yaw: opts.yaw ?? 0, dress: { sex: 'f', hat: null, glasses: false } });
+  /** @type {{ x: number, z: number }[] | null} */ let route = null;
+  let leg = 0;
+  const WALK = 1.5;
+  const rawWalk = base.walkTo;
+  base.walkTo = (p, sp) => {
+    if (p?.via?.length) { route = [...p.via, p].map((q) => ({ x: q.x, z: q.z })); leg = 0; rawWalk(route[0], WALK); } else { route = null; rawWalk(p, sp); }
+  };
+  const update = base.update;
+  base.update = (dt) => {
+    if (route) {
+      const g = base.group.position;
+      if (Math.hypot(g.x - route[leg].x, g.z - route[leg].z) < 0.15) { leg += 1; if (leg < route.length) rawWalk(route[leg], WALK); else route = null; }
+    }
+    update(dt);
+  };
+  return base;
+}
+
+// the blue butterfly: the park's butterfly critter (two small wings) made big, blue and bright, a metre up. Wings beat, it bobs; act('stand') makes it circle where it hovers (round the hat);
+// walkTo sends it on. It never flees: the follow mover only waits.
+const BUTTER_SCALE = 4, BUTTER_UP = 0.25; // 1 m up in the world, the group being 4 times life size
+function makeButterfly(actorCtx, opts) {
+  const base = createCritterActor(actorCtx, { type: 'butterfly', at: opts.at, yaw: opts.yaw ?? 0 });
+  const g = base.group;
+  g.scale.setScalar(BUTTER_SCALE);
+  for (const c of g.children.slice()) { g.remove(c); c.geometry?.dispose?.(); }
+  const wings = [-1, 1].map((side) => {
+    const w = solidMesh([{ tris: fanTris([[0, 0], [side * 0.15, 0.05], [side * 0.17, -0.03], [side * 0.09, -0.1]]), color: 0x3f8cf0, flat: true, rot: [Math.PI / 2, 0, 0] }, { tris: fanTris([[0, 0], [side * 0.07, -0.04], [side * 0.05, -0.07]]), color: 0xbfe0ff, flat: true, rot: [Math.PI / 2, 0, 0], at: [0, 0.002, 0] }], 'park-wing');
+    w.userData.baseY = BUTTER_UP;
+    g.add(w);
+    return { w, side };
+  });
+  const body = solidMesh([{ tris: boxTris(0.03, 0.03, 0.12), color: 0x22304a }], 'park-butterfly-body');
+  body.userData.baseY = BUTTER_UP;
+  g.add(body);
+  const reduced = !!actorCtx?.reducedMotion;
+  let t = 0, orbit = /** @type {{ x: number, z: number, a: number } | null} */ (null);
+  const walk = base.walkTo;
+  base.walkTo = (p, sp) => { orbit = null; walk(p, sp); };
+  const act = base.act;
+  base.act = (a) => { if (a === 'stand') { orbit = { x: g.position.x, z: g.position.z, a: 0 }; } else act(a); };
+  const update = base.update;
+  base.update = (dt) => {
+    t += dt;
+    const bob = reduced ? 0 : 0.05 * Math.sin(t * 3);
+    wings.forEach(({ w, side }) => { w.userData.baseY = BUTTER_UP + bob; w.rotation.z = (reduced ? 0.5 : Math.sin(t * 18) * 0.8) * side; });
+    body.userData.baseY = BUTTER_UP + bob;
+    update(dt);
+    if (orbit) { // circling the hat, a metre out
+      orbit.a += dt * (reduced ? 0 : 1.5);
+      const px = g.position.x, pz = g.position.z;
+      g.position.x = orbit.x + Math.cos(orbit.a) * 1.0;
+      g.position.z = orbit.z + Math.sin(orbit.a) * 1.0;
+      g.rotation.y = Math.atan2(g.position.x - px, g.position.z - pz) + Math.PI;
+    }
+  };
+  return base;
+}
+
+// ---- step effects ---------------------------------------------------------------------------------------------------
+// A puff of down: three small pale discs that rise and thin out over a spot, over and over (still under reduced motion).
+function puffs(scene, at, y0, reduced) {
+  const list = [0, 1, 2].map((i) => { const m = glowMesh(prismTris(6, 0.07, 0.01), 0xffffff, 0.75); m.userData.i = i; scene.add(m); return m; });
+  return {
+    list,
+    update(t) {
+      list.forEach((m, i) => {
+        const u = reduced ? 0.3 + i * 0.25 : (t * 0.35 + i / 3) % 1;
+        m.position.set(at.x + Math.sin(i * 2.1 + u * 3) * 0.18, y0 + 0.2 + u * 0.9, at.z + Math.cos(i * 2.1) * 0.18);
+        m.scale.setScalar(0.3 + Math.sin(Math.PI * u) * 1.2);
+      });
+    },
+    dispose() { for (const m of list) freeProp(m); },
+  };
+}
+// The two feathers in the search: each lies in the grass with a puff of down over it, twitching; one that is found is gone.
+const parkFeathers = {
+  enter(k, step, h) {
+    const list = step.items.map((p, n) => {
+      const y = gy(k, p.x, p.z);
+      const m = featherMesh(FEATHER_COLOURS[n % FEATHER_COLOURS.length]);
+      m.rotation.x = -1.25;
+      m.rotation.y = n * 2.1;
+      m.position.set(p.x, y + 0.06, p.z);
+      k.scene.add(m);
+      return { p, m, y, down: puffs(k.scene, p, y, k.reduced) };
+    });
+    return { k, h, list, t: 0 };
+  },
+  update(f, dt) {
+    f.t += dt;
+    const found = f.h.s?.found;
+    f.list.forEach((e, n) => {
+      const gone = !!found?.has(n);
+      e.m.visible = !gone;
+      for (const d of e.down.list) d.visible = !gone;
+      if (gone) return;
+      e.down.update(f.t);
+      if (!f.k.reduced) e.m.rotation.z = 0.3 * Math.sin(f.t * 3 + n * 2);
+    });
+  },
+  exit(f) { for (const e of f.list) { freeProp(e.m); e.down.dispose(); } },
+};
+// The third feather: upright on the fountain's rim, fluttering in the spray with a puff of down over it.
+const parkRimFeather = {
+  enter(k) {
+    const m = featherMesh(FEATHER_COLOURS[2]);
+    m.position.set(RIM.x, RIM.y + 0.02, RIM.z);
+    k.scene.add(m);
+    return { k, m, t: 0, down: puffs(k.scene, RIM, RIM.y + 0.3, k.reduced) };
+  },
+  update(f, dt) { f.t += dt; f.down.update(f.t); if (!f.k.reduced) { f.m.rotation.z = 0.35 * Math.sin(f.t * 5); f.m.rotation.y = f.t * 0.8; } },
+  exit(f) { freeProp(f.m); f.down.dispose(); },
+};
+// A trail of twinkles behind the butterfly: the beacon's sparkle follows it, and a ring spreads each time it sets off from a wait.
+const parkTrail = {
+  enter(k, step, h) { return { k, h, every: 0 }; },
+  update(f, dt) {
+    f.every -= dt;
+    const s = f.h.moverState;
+    if (!s || f.every > 0) return;
+    f.every = 0.4;
+    f.k.sparkle.show(`step${f.h.i}`, { x: s.x, y: gy(f.k, s.x, s.z) + 1.1, z: s.z });
+  },
+  exit() {},
+};
+
+// ---- the finishes ---------------------------------------------------------------------------------------------------
+// The crown: the girl puts the three feathers in (five stand round it now), holds it up and waves; a soft chime.
+function crownEnding(ctx) {
+  const { reduced, session, cues } = ctx;
+  const cat = session.cat.position;
+  const girl = ctx.cast?.adopt?.('girl') ?? null;
+  girl?.faceTo?.(cat);
+  girl?.setFilled?.(CROWN_SLOTS);
+  cues?.play?.('chime', { x: GIRL.x, y: 1, z: GIRL.z }, { loop: false, volume: 0.6 });
+  let t = 0, waved = false;
+  return {
+    update(dt) {
+      t += dt;
+      if (t > 0.5 && !waved && !reduced) { waved = true; girl?.call?.(); }
+      girl?.update?.(dt);
+      return t >= (reduced ? 1.4 : 2.4);
+    },
+    dispose() { girl?.dispose?.(); },
+  };
+}
+// The hat: it is on the old woman's head, she waves, and the butterfly dances off down the meadow and is gone.
+function hatEnding(ctx) {
+  const { reduced, session, cues } = ctx;
+  const cat = session.cat.position;
+  const woman = ctx.cast?.adopt?.('woman') ?? null;
+  const fly = ctx.cast?.adopt?.('butterfly') ?? null;
+  session.carry?.items?.take?.('park-hat');
+  /** @type {import('three').Object3D | null} */ let hat = null;
+  if (woman?.group) {
+    hat = /** @type {import('three').Object3D} */ (buildItemMesh('hat'));
+    unlit(hat);
+    hat.position.fromArray(HAT_HEAD);
+    woman.group.add(hat);
+    woman.faceTo?.(cat);
+  }
+  cues?.play?.('chime', { x: BENCH_WOMAN.x, y: 1.4, z: BENCH_WOMAN.z }, { loop: false, volume: 0.6 });
+  fly?.walkTo?.({ x: HAT_AT.x + 9, z: HAT_AT.z - 4 }, 2.4);
+  let t = 0, waved = false;
+  return {
+    update(dt) {
+      t += dt;
+      if (t > 0.5 && !waved && !reduced) { waved = true; woman?.call?.(); }
+      woman?.update?.(dt);
+      fly?.update?.(dt);
+      if (fly && t > 1.8) fly.group.visible = false;
+      return t >= (reduced ? 1.4 : 2.4);
+    },
+    dispose() { if (hat) freeProp(hat); woman?.dispose?.(); fly?.dispose?.(); },
+  };
+}
+
 let registered = false;
 export function registerParkActs() {
   if (registered) return;
@@ -154,4 +387,12 @@ export function registerParkActs() {
   registerStepFx('park-chase', chase);
   registerStepFx('park-drop', drop);
   registerEnding('park-crust', crustEnding);
+  registerActor('park-girl', makeGirl);
+  registerActor('park-woman', makeWoman);
+  registerActor('park-butterfly', makeButterfly);
+  registerStepFx('park-feathers', parkFeathers);
+  registerStepFx('park-rimfeather', parkRimFeather);
+  registerStepFx('park-trail', parkTrail);
+  registerEnding('park-crown', crownEnding);
+  registerEnding('park-hat', hatEnding);
 }
