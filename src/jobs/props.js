@@ -1,7 +1,7 @@
 // =============================================================================
 // PLACE JOBS: THE SHARED PROPS the job-set batches draw from (B2.0). Lazy jobs chunk only: imported from src/jobs/, never from start-up.
 //   birdVariant({ body, belly?, crest?, scale?, pale? })  a standing small bird (kingfisher, skylark, owl): one merged mesh
-//   jobChild({ shirt, pose? }, crowd?)                    a child from the people kit's jointed figure, standing or pointing
+//   jobChild({ shirt, pose? }, crowd?)                    a child from the people factory's jointed figure, standing or pointing
 //   colourPosts(colours)                                   a row of posts with a lamp each: { group, light(i, on) } (fair-tune)
 //   driftToy('toymouse', path)                             the toy mouse (itemmeshes.js) drifting along a floor path: { group, update(dt) }
 //   crystalBall()                                          a ball on a stand (fair-fortune)
@@ -62,22 +62,22 @@ export function birdVariant({ body, belly = body, crest = false, scale = 1, pale
 }
 
 // ---- a child ---------------------------------------------------------------------------------
-// A child from the people factory's jointed figure (never a new person). `crowd` is the walk's kit (ctx.people); without it the factory the jobs chunk was handed
+// A child from the people factory's jointed figure (never a new person). `crowd` is the walk's people factory (ctx.people); without it the factory the jobs chunk was handed
 // makes a private one. pose 'point' holds one arm up and out, steady; 'stand' is the rest pose. g.userData.person is the person; dispose() frees it
-// (the kit's shared material stays).
+// (the factory's shared material stays).
 export function jobChild({ shirt, pose = 'stand' }, crowd = null) {
-  const kit = crowd ?? (jobPeopleKit()?.({ camera: /** @type {import('three').Camera} */ ({}) }) ?? null);
-  if (!kit?.buildSpot) throw new Error('jobChild needs the people kit (pass it, or load a place that has people)');
-  const spot = kit.buildSpot({ x: 0, z: 0, kind: 'child', top: { kind: 'tshirt', color: shirt } });
+  const people = crowd ?? (jobPeopleKit()?.({ camera: /** @type {import('three').Camera} */ ({}) }) ?? null);
+  if (!people?.buildSpot) throw new Error('jobChild needs the people factory (pass it, or load a place that has people)');
+  const spot = people.buildSpot({ x: 0, z: 0, kind: 'child', top: { kind: 'tshirt', color: shirt } });
   const person = spot.people[1] ?? spot.people[0];
   for (const p of spot.people) {
     if (p === person) continue;
-    const i = kit.people.indexOf(p);
-    if (i >= 0) kit.people.splice(i, 1);
+    const i = people.people.indexOf(p);
+    if (i >= 0) people.people.splice(i, 1);
     p.dispose();
   }
-  kit.pose(person, { mode: pose === 'point' ? 'wave' : 'stand', t: 0, walked: 0, reducedMotion: true }); // reduced: the arm is raised and does not swing
-  kit.applyPose(person, 0, 0);
+  people.pose(person, { mode: pose === 'point' ? 'wave' : 'stand', t: 0, walked: 0, reducedMotion: true }); // reduced: the arm is raised and does not swing
+  people.applyPose(person, 0, 0);
   const g = new THREE.Group();
   g.name = 'job-child';
   g.userData.noMerge = true;
@@ -85,8 +85,8 @@ export function jobChild({ shirt, pose = 'stand' }, crowd = null) {
   g.add(person.figure);
   g.userData.dispose = () => {
     g.parent?.remove(g);
-    const i = kit.people.indexOf(person);
-    if (i >= 0) kit.people.splice(i, 1);
+    const i = people.people.indexOf(person);
+    if (i >= 0) people.people.splice(i, 1);
     person.dispose();
   };
   return g;
@@ -107,7 +107,7 @@ export function colourPosts(/** @type {number[]} */ colours) {
   ])));
   const lamps = colours.map((c, i) => {
     const lamp = glowMesh(prismTris(8, 0.13, 0.2, 0.09), c, LAMP_DARK);
-    lamp.position.set(x0 + i * POST_GAP, 1.16, 0);
+    lamp.geometry.translate(x0 + i * POST_GAP, 1.16, 0);
     lamp.userData.on = false;
     g.add(lamp);
     return lamp;
@@ -132,7 +132,8 @@ export function driftToy(/** @type {'toymouse'} */ kind, /** @type {{ x: number,
   if (!mesh) throw new Error(`driftToy: no mesh for ${kind}`);
   g.add(mesh);
   const first = path[0] ?? { x: 0, z: 0 };
-  g.position.set(first.x, 0.03, first.z);
+  mesh.traverse((o) => { if (/** @type {import('three').Mesh} */ (o).geometry) /** @type {import('three').Mesh} */ (o).geometry.translate(0, 0.03, 0); }); // lie on the floor
+  g.position.set(first.x, g.position.y, first.z);
   let seg = 1;
   const update = (/** @type {number} */ dt) => {
     let left = DRIFT_SPEED * Math.max(0, dt);
@@ -163,10 +164,10 @@ export function crystalBall() {
     { tris: prismTris(8, 0.12, 0.03), color: 0xd9a93a, at: [0, 0.115, 0] },
   ]));
   const ball = glowMesh(sphereTris(0.15), 0xbfa8ff, 0.5);
-  ball.position.y = 0.27;
+  ball.geometry.translate(0, 0.27, 0);
   g.add(ball);
   const stars = glowMesh([...fanTris([[-0.05, 0], [0, 0.02], [0.05, 0], [0, -0.02]]), ...fanTris([[0, -0.05], [0.02, 0], [0, 0.05], [-0.02, 0]])], 0xffffff, 0.9);
-  stars.position.set(0, 0.27, 0);
+  stars.geometry.translate(0, 0.27, 0);
   g.add(stars);
   return g;
 }
