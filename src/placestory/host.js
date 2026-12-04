@@ -117,7 +117,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
 
   const api = {
     host,
-    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('three').Vector3} */ catPos) { if (on()) safe(() => live?.update?.(dt, t, catPos), undefined); },
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('three').Vector3} */ catPos) { safe(() => (on() ? live?.update?.(dt, t, catPos) : live?.paused?.()), undefined); },
     // The interact line, offered over whatever else was chosen (game/interactions.js): a story speaks only by its own things.
     offer(/** @type {{ cat: { position: import('three').Vector3 }, prompt: unknown }} */ s, /** @type {(text: string) => void} */ setPrompt) {
       const line = on() ? safe(() => live?.prompt?.(s.cat.position) ?? null, null) : null;

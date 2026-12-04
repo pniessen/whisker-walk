@@ -117,6 +117,8 @@ export interface StoryLive {
   meow?(catPos: THREE.Vector3): void;
   /** true when the story used the jump button */
   jump?(): boolean;
+  /** each frame instead of update while a second cat is on this screen (what must not be seen or stay open then) */
+  paused?(): void;
   dispose?(): void;
 }
 export interface PlaceStory {
