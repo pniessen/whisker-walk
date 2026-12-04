@@ -47,7 +47,7 @@ export function createLegUp(c, tricks) {
     session.perchHold = player.inputActive ? perch : null; // (jumped with the stick held: it holds her until let go)
     player.perchY = perch.y;
     player.halt?.();
-    session.cat.position.set(perch.x, perch.y, perch.z);
+    session.cat.position.set(perch.x, host.ground.y(perch.x, perch.z) + perch.y, perch.z);
     drawn(from, null);
     voice(0.8, 1.2);
   }
@@ -57,7 +57,8 @@ export function createLegUp(c, tricks) {
     session.perched = null;
     player.perchY = 0;
     player.halt?.();
-    session.cat.position.set(L.MARKS[i].mark.x, 0, L.MARKS[i].mark.z);
+    const { x, z } = L.MARKS[i].mark;
+    session.cat.position.set(x, host.ground.y(x, z), z);
     drawn(from, 1.7);
     still = 0;
     voice(0.6, 0.9);

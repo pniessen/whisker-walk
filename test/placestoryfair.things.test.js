@@ -32,6 +32,14 @@ describe('the story’s cast and props', () => {
     expect(props.meshes).toBeLessThanOrEqual(10);
     expect(props.casters).toBe(0);
   });
+  it('freeing him at the walk’s end frees nothing her own cat shares', async () => {
+    const { buildCat } = await import('../src/cat/model.js');
+    const used = (o) => { const set = new Set(); o.traverse((m) => { if (m.geometry) set.add(m.geometry); for (const x of [].concat(m.material ?? [])) set.add(x); }); return set; };
+    for (const simple of [false, true]) {
+      const hers = used(buildCat('tabby', undefined, { simple }));
+      expect([...used(cast.rival)].filter((x) => hers.has(x))).toEqual([]);
+    }
+  });
   it('all is the rival and the props, nothing else', () => {
     expect(cast.all).toHaveLength(1 + Object.keys(cast.props).length);
   });

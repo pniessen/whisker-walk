@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { buildCat } from '../../cat/model.js';
 import { litMaterial } from '../../render/materials.js';
+import { FLAT_GROUND } from '../../ground.js';
 import { withLocalUuids } from '../../world/localuuids.js';
 import { FLAG, PAD, PAD_TOP, MARKS, ROSETTE, runStart } from './layout.js';
 
@@ -105,7 +106,8 @@ function ribbons(/** @type {THREE.Mesh} */ m, /** @type {number} */ n) {
   m.visible = shown > 0;
 }
 
-export function buildFairCast() {
+/** @param {{ y(x: number, z: number): number }} [ground]  the walk's own (the Fair is flat) */
+export function buildFairCast(ground = FLAT_GROUND) {
   return withLocalUuids('fair-story', () => {
     const rival = buildCat('tabby', undefined, { simple: true, look: RIVAL_LOOK });
     rival.name = 'fairStory:rival';
@@ -113,13 +115,13 @@ export function buildFairCast() {
     quiet(rival);
 
     const pole = flagPole();
-    pole.position.set(FLAG.x, 0, FLAG.z);
+    pole.position.set(FLAG.x, ground.y(FLAG.x, FLAG.z), FLAG.z);
     const chalk = mesh('chalk', MARKS.map((m) => flatRing(0.26, 0.36, 14, m.mark.x, 0.025, m.mark.z, CHALK)), shine());
     const rosette = mesh('rosette', [...rosettePieces(0.2, 0, RED), painted(new THREE.CircleGeometry(0.09, 8).translate(0, 0, 0.006), GOLD)], shine());
     rosette.position.set(ROSETTE.x, ROSETTE.y, ROSETTE.z);
     rosette.rotation.y = ROSETTE.yaw;
     const rings = mesh('rings', [flatRing(0.92, 1.0, 28, 0, 0.03, 0, GLOW)], shine()); // a hit
-    rings.position.set(PAD.x, 0, PAD.z);
+    rings.position.set(PAD.x, ground.y(PAD.x, PAD.z), PAD.z);
     const bull = mesh('bull', [flatRing(0.44, 0.55, 28, 0, 0, 0, GLOW)], shine());      // the middle: come down inside this
     bull.position.set(PAD.x, PAD_TOP + 0.012, PAD.z);
     // a chalk line across the lane and two arrows towards the pad: where a full run-up starts
@@ -129,7 +131,7 @@ export function buildFairCast() {
       return painted(g, GLOW);
     };
     const runup = mesh('runup', [painted(new THREE.PlaneGeometry(0.12, 1.2).rotateX(-Math.PI / 2), CHALK), arrow(0.3), arrow(0.8)], shine());
-    runup.position.set(runStart(PAD, 5.4).x, 0.026, PAD.z);
+    runup.position.set(runStart(PAD, 5.4).x, ground.y(PAD.x, PAD.z) + 0.026, PAD.z);
 
     const props = { flag: pole, star: star(), chalk, rosette, rings, bull, runup, his: row('his', HIS), hers: row('hers', HERS) };
     for (const o of Object.values(props)) quiet(o);

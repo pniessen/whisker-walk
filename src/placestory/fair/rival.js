@@ -17,8 +17,8 @@ const turnTo = (/** @type {number} */ yaw, /** @type {number} */ want, /** @type
   return yaw + Math.max(-most, Math.min(most, d));
 };
 
-/** @param {import('three').Object3D} mesh @param {ReturnType<CreateWays>} ways */
-export function createRival(mesh, ways) {
+/** @param {import('three').Object3D} mesh @param {ReturnType<CreateWays>} ways @param {{ y(x: number, z: number): number }} ground */
+export function createRival(mesh, ways, ground) {
   /** @type {Step[]} */
   let todo = [];
   let rest = { pose: 'perch', face: /** @type {Spot | null} */ (null) };
@@ -65,7 +65,7 @@ export function createRival(mesh, ways) {
           if (d <= step + 1e-9) way.shift();
           else break;
         }
-        mesh.position.y = Math.max(0, mesh.position.y - 3 * dt);
+        mesh.position.y = Math.max(ground.y(mesh.position.x, mesh.position.z), mesh.position.y - 3 * dt);
         show('follow', dt > 0 ? moved / dt : 0);
         return way.length === 0;
       },
@@ -123,7 +123,7 @@ export function createRival(mesh, ways) {
     /** Put down somewhere at once (a walk's start). @param {Spot} p @param {Spot} face */
     place(p, face) {
       todo = [];
-      mesh.position.set(p.x, 0, p.z);
+      mesh.position.set(p.x, ground.y(p.x, p.z), p.z);
       mesh.rotation.y = facing(face.x - p.x, face.z - p.z);
     },
     update(/** @type {number} */ dt, /** @type {At} */ cat) {

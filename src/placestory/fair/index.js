@@ -30,10 +30,10 @@ function setUp(/** @type {StoryHost} */ host) {
   if (!fair?.sim || !fair.show) return null;
   const walk = /** @type {{ player: import('./types.js').Player, audio?: import('./types.js').Audio, camera?: import('three').PerspectiveCamera }} */ (/** @type {unknown} */ (host.walk));
   const area = /** @type {{ colliders: { x: number, z: number, r: number }[], bounds?: { minX: number, maxX: number, minZ: number, maxZ: number }, anchors: { visitorLoop: Spot[] } }} */ (/** @type {unknown} */ (host.areaData));
-  const cast = buildFairCast();
+  const cast = buildFairCast(host.ground);
   for (const o of cast.all) host.add(o);
   const solid = { colliders: area.colliders, swept: fair.sim.swept, bounds: area.bounds };
-  const rival = createRival(cast.rival, createWays(solid, L.CAT_CLEAR, L.CAT_NODES));
+  const rival = createRival(cast.rival, createWays(solid, L.CAT_CLEAR, L.CAT_NODES), host.ground);
   rival.place(L.HOME, L.MGR);
   // (he takes the little ginger stray's place while he is here)
   const stray = host.scene.getObjectByName('fair:stray');
