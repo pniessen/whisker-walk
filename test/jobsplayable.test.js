@@ -3,10 +3,12 @@
 // walk fails here.
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
-import { setJobsForced, JOB_PLACES, STORY_DONE_STEP } from '../src/jobs/jobflag.js';
-import { jobsFor, offeredJobs } from '../src/jobs/jobset.js';
+import { JOB_PLACES, STORY_DONE_STEP } from '../src/jobs/jobflag.js';
+import { jobsFor, offeredJobs, errandRows } from '../src/jobs/jobset.js';
+import { errandsFor } from '../src/errands/spots.js';
 
-// PENDING THE OWNER'S DECISION (2026-12-03): these five have one Big Job and one errand of the day on a walk, so two; every other place has at least three.
+// PENDING THE OWNER'S DECISION (2026-12-03): these five have one Big Job and one errand of the day on a walk, so two jobs; every other place has at least three. With Race and
+// Lend a paw (src/errands/) beside them, every place, these five too, offers at least three things to do.
 const TWO_PLACES = ['moon', 'crystal', 'jungle', 'snowville', 'treehouse'];
 const needs = (/** @type {string} */ place) => (TWO_PLACES.includes(place) ? 2 : 3);
 const storiesTold = (p) => {
@@ -14,10 +16,10 @@ const storiesTold = (p) => {
   p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done', camp: 'done' };
 };
 
-// (as a browser with nothing in the address sees it: the released areas and the grow strips are on)
+// (as a browser with nothing in the address sees it: jobs, the released areas and the grow strips are on)
 beforeAll(async () => { globalThis.location = { search: '' }; await areas.ensureAll([...JOB_PLACES]); }, 120000);
-beforeEach(() => { globalThis.document = fakeDocument(); setJobsForced(true); });
-afterAll(() => { setJobsForced(null); delete globalThis.location; });
+beforeEach(() => { globalThis.document = fakeDocument(); });
+afterAll(() => { delete globalThis.location; });
 
 describe('the jobs a real walk offers', () => {
   it.each(JOB_PLACES)('%s', async (place) => {
@@ -29,6 +31,10 @@ describe('the jobs a real walk offers', () => {
     const rows = jobsFor(place).map((r) => r.id);
     expect(ids.filter((id) => !rows.includes(id)), 'every offer is a row of the registry').toEqual([]);
     expect(ids.length, ids.join(', ')).toBeGreaterThanOrEqual(needs(place));
+    // Race and Lend a paw, where the place has a spot for one (errands/spots.js): the walk made it, and it counts
+    const errands = errandRows(place, session.errands).map((r) => r.id);
+    expect(errands).toEqual(['race', 'lend'].filter((k) => errandsFor(place).includes(k)).map((k) => `errand-${k}`));
+    expect(ids.length + errands.length, [...ids, ...errands].join(', ')).toBeGreaterThanOrEqual(3);
     w.endWalk();
   }, 60000);
 });

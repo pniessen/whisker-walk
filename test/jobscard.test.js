@@ -34,6 +34,21 @@ describe('the card names only what the walk offers', () => {
     expect([...offeredJobs('moon', life(false))]).toEqual(['moon-moonling', 'moon-glove']);
     expect([...offeredJobs('moon', life(true))]).toEqual(['moon-moonling']);
   });
+  it('Race and Lend a paw are named too, where the walk made them: by name, in both word sets, and never in a room', async () => {
+    await import('../src/errands/pay.js'); // (their words, as when the errands' chunk is in)
+    const session = walk({ errands: { race: {}, lend: {} } });
+    const names = new Set([...['market-cheese', 'market-glove', 'market-bell'].map(nameOf), 'job.name.errand.race', 'job.name.errand.lend']);
+    expect(namesSeen('market', session)).toEqual(names);
+    expect(namesSeen('market', walk({ errands: { race: null, lend: {} } })).has('job.name.errand.race')).toBe(false);
+    expect(namesSeen('market', session, 7)).toEqual(new Set([nameOf('market-cheese')]));
+    const { phrase } = await import('../src/clanphrases.js');
+    for (const key of ['job.name.errand.race', 'job.name.errand.lend']) expect(phrase(key)).toMatch(/\w/);
+    expect(wj.cardJob('market', { walks: {}, jobs: { last: {} } }, undefined, walk({ job: null, errands: { race: {} } })), 'no job set: no line, errands or not').toBeNull();
+  });
+  it('no errand beside a waiting chapter', () => {
+    const session = { job: { troubles: [], active: false }, areaLife: {}, errands: { race: {}, lend: {} } };
+    expect(wj.cardJob('moon', { walks: {}, jobs: { last: {} }, moon: { step: 3 } }, undefined, session)).toBeNull();
+  });
   it('in a room: the room\'s pick, nothing else', () => {
     expect(namesSeen('market', walk(), 7)).toEqual(new Set([nameOf('market-cheese')]));
   });

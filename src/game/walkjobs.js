@@ -1,5 +1,5 @@
 // Place jobs, walk side (moved out of walk.js, which may only shrink). The jobs chunk (src/jobs/, lazy) is fetched beside the place's own when
-// ?jobs=1 and this walk gets a job (jobsApply). A failed fetch never stops the walk: it goes without a job.
+// jobs are on (jobflag.js jobsOn) and this walk gets one (jobsApply). A failed fetch never stops the walk: it goes without a job.
 import { JOB_PLACES, jobsAgreed, jobsApply, jobsOn, storyDone } from '../jobs/jobflag.js';
 import { growOn } from '../grow.js';
 import { recordJobDone } from '../jobs/jobsave.js';

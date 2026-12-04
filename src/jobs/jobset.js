@@ -8,7 +8,7 @@ import { RANK_KEYS } from '../wordids.js';
 import { JOB_SALT } from './pick.js';
 
 /** @typedef {import('./jobflag.js').Save} Save */
-/** @typedef {'recipe'|'farm'|'market'|'lighthouse'|'greenhouse'|'errand-of-day'} JobSource */
+/** @typedef {'recipe'|'farm'|'market'|'lighthouse'|'greenhouse'|'errand-of-day'|'errand'} JobSource */
 /** @typedef {{ id: string, place: string, source: JobSource, stats: string[], nameKey: string }} JobRow */
 
 export const STATS = Object.freeze(['speed', 'agility', 'stealth', 'senses', 'courage', 'heart']);
@@ -102,21 +102,30 @@ export function promoteJob(/** @type {readonly JobRow[]} */ rows, /** @type {Rec
  * What the welcome card says about this place: the chapter while one waits (never a job beside it), else one promoted job, else nothing.
  * -> { kind, key, params }. For a job: key is the stat it trains (the card line), params { name, job: the row's nameKey, id }.
  */
-export function cardLine(/** @type {string} */ place, /** @type {Save} */ state, /** @type {{ name: string, seed: number, catStats?: Record<string, number> | null, last?: string, ctx?: { storyDone?: boolean, can?: (row: JobRow) => boolean } }} */ { name, seed, catStats = null, last, ctx = {} }) {
+export function cardLine(/** @type {string} */ place, /** @type {Save} */ state, /** @type {{ name: string, seed: number, catStats?: Record<string, number> | null, last?: string, ctx?: { storyDone?: boolean, can?: (row: JobRow) => boolean, more?: readonly JobRow[] } }} */ { name, seed, catStats = null, last, ctx = {} }) {
   if (!JOB_PLACES.includes(place)) return { kind: 'none', key: '', params: {} };
-  const rows = availableJobs(place, state, ctx);
-  if (rows.length === 0) return storyWaiting(place, state) ? { kind: 'chapter', key: place, params: {} } : { kind: 'none', key: '', params: {} };
+  const waiting = typeof ctx.storyDone === 'boolean' ? !ctx.storyDone : storyWaiting(place, state);
+  if (waiting) return { kind: 'chapter', key: place, params: {} }; // one thing, never two: no job and no errand beside a waiting chapter
+  const rows = [...availableJobs(place, state, ctx), ...(ctx.more ?? [])]; // more: the walk's errands, which are not rows of the registry
+  if (rows.length === 0) return { kind: 'none', key: '', params: {} };
   const pick = promoteJob(rows, catStats, last, seed);
   return pick ? { kind: 'job', key: pick.stats[0], params: { name, job: pick.nameKey, id: pick.id } } : { kind: 'none', key: '', params: {} };
 }
+
+// The errands the card may name beside the jobs: Race and Lend a paw (src/errands/, session.errands). They are no rows of JOB_SET (never saved, never a place's `last`);
+// their names are in the errands' own words (errands/errandwords.js), which are in whenever session.errands is.
+const CARD_ERRANDS = Object.freeze([['race', 'speed'], ['lend', 'heart']]);
+export const errandRows = (/** @type {string} */ place, /** @type {Record<string, unknown> | null | undefined} */ errands) => /** @type {JobRow[]} */ (CARD_ERRANDS.filter(([kind]) => errands?.[kind])
+  .map(([kind, stat]) => ({ id: `errand-${kind}`, place, source: 'errand', stats: [stat], nameKey: `job.name.errand.${kind}` })));
 
 /**
  * The welcome card's one job line for a walk, or null: a job the walk offers (offeredJobs). Null on a walk with no job set (an older build in the room, the guided lesson), while a
  * job is already running and while a chapter waits. In a room only the room's pick; alone also the world's own jobs and today's errand. -> { stat, job: the row's nameKey, name }
  */
-export function cardFor(/** @type {string} */ areaId, /** @type {Save & { walks: Record<string, number>, jobs?: { last?: Record<string, string> } }} */ state, /** @type {number | undefined} */ roomSeed, /** @type {(OfferSession & { job?: { active?: boolean } | null }) | null | undefined} */ session, /** @type {string | undefined} */ catName) {
+export function cardFor(/** @type {string} */ areaId, /** @type {Save & { walks: Record<string, number>, jobs?: { last?: Record<string, string> } }} */ state, /** @type {number | undefined} */ roomSeed, /** @type {(OfferSession & { job?: { active?: boolean } | null, errands?: Record<string, unknown> | null }) | null | undefined} */ session, /** @type {string | undefined} */ catName) {
   if (!session?.job || session.job.active) return null;
   const offered = offeredJobs(areaId, session, roomSeed !== undefined);
-  const line = cardLine(areaId, state, { name: catName || 'Your cat', seed: roomSeed ?? state.walks[areaId] ?? 0, catStats: null, last: state.jobs?.last?.[areaId], ctx: { can: (row) => offered.has(row.id) } });
+  const more = roomSeed === undefined ? errandRows(areaId, session.errands) : []; // (an errand is hers alone: not on a room's card)
+  const line = cardLine(areaId, state, { name: catName || 'Your cat', seed: roomSeed ?? state.walks[areaId] ?? 0, catStats: null, last: state.jobs?.last?.[areaId], ctx: { can: (row) => offered.has(row.id), more } });
   return line.kind === 'job' ? { stat: line.key, job: line.params.job, name: line.params.name } : null;
 }
