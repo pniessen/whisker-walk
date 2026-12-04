@@ -1314,7 +1314,7 @@ function init() {
       session.weather.update(dt, camera.position, camera);
       // After the weather: a rainbow's sun write becomes the base the Gorge shades.
       session.areaLife.update(dt, t, session.cat.position, camera, session);
-      session.job?.update(dt, t, session.cat.position, camera, session); // the place job (src/jobs/live.js)
+      session.job?.update(dt, t, session.cat.position, camera, session); session.errands?.update(dt); // the place job (src/jobs/live.js), the errands
       session.secrets.update(dt, t, session.cat.position, player.speed);
       session.goldMice.update(t);
       // After player.update: a chase scamper overrides the cat's position.
@@ -1430,7 +1430,7 @@ function init() {
         // 'running' would otherwise reopen the same hole silently. The
         // awardOnce return (0 when already seen this walk, points otherwise)
         // is the same per-walk dedup the perch tally now rides.
-        const racePaid = log.awardOnce('goal', 'race-done', session.race.finishLabel);
+        const racePaid = session.race.pay?.(log) ?? log.awardOnce('goal', 'race-done', session.race.finishLabel); // (an errand pays itself)
         if (racePaid > 0) progression.recordFeat?.('race');
         session.fx.burst(session.cat.position, 0xffe27a, 14);
       }

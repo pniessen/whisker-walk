@@ -100,7 +100,11 @@ export const AWARDS = {
   // cooing at her (once per stall per walk, 'market-team-<stall>').
   treat: 6,
   teamtreat: 6,
+  // Errands (job sets B3): one of the six finished. The key is 'errand-<kind>' (race, lend, ...), so a bus listener reads the kind from it.
+  // A repeat of the same kind in a walk pays ERRAND_REPEAT. No lifetime tally (progression.js leaves it out of the feats): nothing new is saved.
+  errand: 15,
 };
+export const ERRAND_REPEAT = 3;
 
 /** @param {DiscoveryProgression} progression @returns {DiscoveryLog} */
 export function createDiscoveryLog(progression) {
@@ -153,7 +157,7 @@ export function createDiscoveryLog(progression) {
       const n = seen.get(key) || 0;
       seen.set(key, n + 1);
       const base = AWARDS[type];
-      const points = n === 0 ? base : Math.max(1, Math.round(base / 2));
+      const points = n === 0 ? base : type === 'errand' ? ERRAND_REPEAT : Math.max(1, Math.round(base / 2));
       return pay(type, key, label, points, n > 0);
     },
     awardOnce(type, key, label) {
