@@ -277,6 +277,7 @@
     "todayHtml::extrasHtml": 1,
     "renderDressingRoomHtml::headerHtml": 2,
     "renderDressingRoomHtml::ui.builderHtml": 1,
+    "renderDressingRoomHtml::ui.statsHtml ?? ''": 1,
     "renderDressingRoomHtml::ui.wardrobe ? extrasHtml : ''": 1,
     "renderDressingRoomHtml::startHtml": 1,
     "renderPlacesSheetHtml::clanLineHtml": 1,

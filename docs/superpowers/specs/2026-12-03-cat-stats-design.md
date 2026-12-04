@@ -219,3 +219,9 @@ The earlier designs use older names, which map onto these:
 6. **Couch co-op:** cat two walks at her own Speed and Senses; the skills are still those of cat one's cat.
 7. **A ready Long Leap trial is kept.** When the conversion meets a full leap counter with the trial not passed, it raises each owned cat's Agility growth (awake or asleep) to the trial's star. Nothing is lowered. Those cats also hold what Agility 3 opens without a trial (Tightrope Tail).
 8. **Born skills are quiet.** At a walk's start, the skills the cat's stars already give are written without a card each (`src/game/bornskills.js`). A child who had walked before the conversion gets one card naming them, on the first walk, if no walk was finished on or after the conversion's day. A star reached in play gets its own card.
+
+## 17. Settled while building step 4 (the builder's calls; the owner may correct any)
+
+1. **The cat picker is its own page**, behind "⭐ Pick a cat" on the home screen's stage: every cat with its six stars, hers first, then locked ones. The strip's small tiles cannot hold six stars, and home stays on one screen (layout A). A tap on a row does what a tap on that cat's tile does.
+2. **Made cats keep recipe stars (§16.1), with a line under them** where the breed gives more in play: legs quicker than Speed shows, dogs (and puddles) not bothering her, a nose reaching further. The line shows in the builder, the picker and on home, and goes once the stars catch up.
+3. **The builder's card is six across** under the cat and stays on screen while she scrolls the choices.
