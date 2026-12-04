@@ -1,7 +1,8 @@
 // THE ERRANDS (job sets B3; spec sections 4, 13, 14). A lazy chunk, fetched with a walk only when the jobs switch is on (game/walkjobs.js):
 // start-up never imports it. Each place has start spots in the world (spots.js); she picks one by walking to it. Errands are hers alone in a room,
 // are never saved, cannot be failed, and are never held back by a story. A new errand is not started while a place job runs (as the daily race
-// never was); one already under way carries on.
+// never was); one already under way carries on, unless it must give way: the carried thing goes back when something else goes into her mouth, and
+// a race is put down when a job's step hides its hoops.
 //
 // Built: race (race.js, it takes session.race's place), lend a paw (lendpaw.js). Not yet: hop, stalk, sniff out, brave it.
 import { ERRAND_SPOTS, errandsFor } from './spots.js';
@@ -30,7 +31,7 @@ export function createErrand(/** @type {import('./spots.js').ErrandKind} */ kind
 }
 
 /** @typedef {import('../types/session.js').WalkSession} WalkSession */
-/** @typedef {Pick<WalkSession, 'race'|'raceRingShown'|'quest'|'cat'|'critters'|'scent'|'fx'|'job'|'glimpseHold'>} ErrandSession */
+/** @typedef {Pick<WalkSession, 'race'|'raceRingShown'|'quest'|'carry'|'toy'|'cat'|'critters'|'scent'|'fx'|'job'|'glimpseHold'>} ErrandSession */
 /** @typedef {{ scene: import('three').Scene, areaId: string, ground: import('./race.js').Ground, seed: number, log: import('./pay.js').PayLog, hud: { setObjective: (t: string | null) => void }, audio?: unknown, reducedMotion?: boolean, dusk?: boolean }} ErrandWalk */
 
 /**
@@ -61,6 +62,7 @@ export function createWalkErrands(
   const lend = /** @type {ReturnType<typeof createLendErrand> | null} */ (createErrand('lend', {
     place, scene, ground, blocked, seed: o.seed >>> 0, log: o.log, audio: o.audio, reducedMotion: o.reducedMotion,
     cat: session.cat, critters: session.critters, scent: () => session.scent, fx: () => session.fx,
+    mouthFull: () => !!(session.carry?.mouth?.held || session.toy?.held),
   }));
   return {
     race,

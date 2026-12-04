@@ -8,6 +8,10 @@ stubCanvasDocument({ measureText: 10 });
 
 const { ERRAND_SPOTS, errandsFor } = await import('../src/errands/spots.js');
 const { JOB_PLACES } = await import('../src/jobs/jobflag.js');
+await import('./helpers/jobtools.js');
+const { loadPlace, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
+const { NOTICE_R, troubleAnchor } = await import('../src/jobs/notice.js');
+const { PERSON_R, TOUCH_R } = await import('../src/errands/lendpaw.js');
 const { AREA_LOADERS } = await import('../src/world/areas.js');
 const { isWadeableAt, isWalkableAt } = await import('../src/player.js');
 const { groundOf } = await import('../src/ground.js').then(async (g) => ('groundOf' in g ? g : import('../src/world/builder.js')));
@@ -101,6 +105,17 @@ describe.each(JOB_PLACES)('the spots of %s', (place) => {
     const starts = Object.entries(ERRAND_SPOTS[place]);
     for (const [kind, p] of starts) expect(Math.hypot(p.x - area.spawn.x, p.z - area.spawn.z), `${kind} is at the spawn`).toBeGreaterThan(3.5);
     for (const [a, p] of starts) for (const [b, q] of starts) if (a < b) expect(Math.hypot(p.x - q.x, p.z - q.z), `${a} and ${b}`).toBeGreaterThan(2.5);
+  });
+  it('walking up to a built errand never walks into a job\'s trouble first', async () => {
+    await loadPlace(place);
+    const anchors = (RECIPES_BY_PLACE[place] ?? []).map(troubleAnchor).filter(Boolean);
+    expect(anchors.length).toBeGreaterThan(0);
+    const { race, lend } = ERRAND_SPOTS[place];
+    const starts = [['race', race, TOUCH_R]];
+    if (lend) starts.push(['lend', lend, lend.deeds.includes('greet') ? PERSON_R : TOUCH_R]);
+    if (lend?.deeds.includes('fetch')) starts.push(['lend (the one who lost something)', lend.to, PERSON_R]);
+    const bad = starts.flatMap(([name, p, reach]) => anchors.filter((a) => Math.hypot(a.x - p.x, a.z - p.z) < NOTICE_R + reach).map((a) => `${name} (${p.x}, ${p.z}) by (${a.x}, ${a.z})`));
+    expect(bad).toEqual([]);
   });
   it('a delivery is a walk: its two ends are well apart', () => {
     const l = ERRAND_SPOTS[place].lend;

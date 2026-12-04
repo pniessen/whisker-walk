@@ -29,10 +29,10 @@ const LINES = { neighbor: 'errand.lend.neighbor', 'keeper:toys': 'errand.lend.ke
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {{ y: (x: number, z: number) => number, sameLevel: (ax: number, az: number, bx: number, bz: number) => boolean }} Ground */
-/** @typedef {{ scene: import('three').Scene, spot: import('./spots.js').ErrandSpot, seed: number, ground: Ground, cat: import('three').Object3D, log: import('./pay.js').PayLog, critters?: { list: { type: string, figure?: import('three').Object3D | null, group: import('three').Object3D }[] } | null, scent?: () => unknown, fx?: () => ({ popup?: (p: Vector3, t: string) => void, burst?: (p: Vector3, c: number, n: number) => void } | null | undefined), audio?: { trill?: (a?: number, b?: number) => void } | null, reducedMotion?: boolean, blocked?: () => boolean }} LendCtx */
+/** @typedef {{ scene: import('three').Scene, spot: import('./spots.js').ErrandSpot, seed: number, ground: Ground, cat: import('three').Object3D, log: import('./pay.js').PayLog, critters?: { list: { type: string, figure?: import('three').Object3D | null, group: import('three').Object3D }[] } | null, scent?: () => unknown, fx?: () => ({ popup?: (p: Vector3, t: string) => void, burst?: (p: Vector3, c: number, n: number) => void } | null | undefined), audio?: { trill?: (a?: number, b?: number) => void } | null, reducedMotion?: boolean, blocked?: () => boolean, mouthFull?: () => boolean }} LendCtx */
 
 export function createLendErrand(/** @type {LendCtx} */ ctx) {
-  const { scene, spot, seed, ground, cat, log, blocked = () => false } = ctx;
+  const { scene, spot, seed, ground, cat, log, blocked = () => false, mouthFull = () => false } = ctx;
   const rng = mulberry32(seed ^ 0x1e4d);
   const deeds = spot.deeds ?? ['deliver'];
   let deed = deeds[Math.floor(rng() * deeds.length) % deeds.length];
@@ -130,6 +130,7 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
     if (d < 6) s.rotation.y = Math.atan2(cat.position.x - s.position.x, cat.position.z - s.position.z);
     if (d < 3 && speed > RUSH) { // startled: back to its spot, and trust starts again
       trust = 0;
+      marker.visible = true;
       s.position.set(spot.x, ground.y(spot.x, spot.z), spot.z);
       return;
     }
@@ -167,12 +168,15 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
         if (rest >= REST_S) { armed = false; reset(); }
         return self.state;
       }
+      // something else went into her mouth (a job's thing, or one she picked up): ours is back where it was, nothing lost
+      if (stage === 'carry' && mouthFull()) { self.abandon(); return self.state; }
       // the start: the parcel, the neighbour who has lost something, or the stray
       const startAt = deed === 'fetch' ? whereFriend(dt) : spot;
       if (stage === 'idle' && !armed) armed = dist(cat.position, startAt) > REARM_R;
       if (strayCat) { if (armed) stepStray(dt, speed); }
       else if (stage === 'idle') {
-        if (armed && !blocked() && touching(startAt, deed === 'fetch' ? PERSON_R : TOUCH_R)) self.start();
+        // (not with something already in her mouth: one thing at a time there)
+        if (armed && !blocked() && !mouthFull() && touching(startAt, deed === 'fetch' ? PERSON_R : TOUCH_R)) self.start();
       } else if (stage === 'seek') {
         if (touching(spot, TOUCH_R)) { quest.accept(); leave('carry', whereFriend(0)); }
       } else {

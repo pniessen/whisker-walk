@@ -59,10 +59,13 @@ export function createRaceErrand(/** @type {RaceCtx} */ ctx) {
     },
     update(/** @type {number} */ dt, /** @type {Pt} */ cat, /** @type {import('three').Camera | null} */ camera = null) {
       race.update(held() ? 0 : dt, cat, camera); // (a job's glimpse holds her still: the clock waits)
+      // a job's step can hide the hoops to have them out of its way: never a race she cannot see (it is put down, nothing lost)
+      const hidden = race.group.visible === false;
+      if (hidden && race.state === 'running') self.abandon();
       if (race.state === 'idle') {
         const d = toFlag(cat);
         if (!armed) armed = d > REARM_R;
-        else if (d < TOUCH_R && ground.sameLevel(cat.x, cat.z, spot.x, spot.z) && !blocked()) self.begin();
+        else if (d < TOUCH_R && ground.sameLevel(cat.x, cat.z, spot.x, spot.z) && !hidden && !blocked()) self.begin();
       } else if (race.state === 'running') {
         const d = toRing(cat);
         if (leg !== race.currentRing) { leg = race.currentRing; legFrom = d; }

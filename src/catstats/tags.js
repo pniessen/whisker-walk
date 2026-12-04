@@ -48,6 +48,8 @@ export const TAGS = Object.freeze({
   perch: t(['agility'], 'moment'), cross: t(['agility'], 'moment'), leap: t(['agility'], 'errand'), race: t(['speed'], 'errand'),
   // a passed skill trial: +0.5 on the stat of the skill it opens (src/catstats/milestones.js)
   trial: t([], 'trial'),
+  // an errand (the errands design): its stat is its kind's, and the award's key names the kind ('errand-race', 'errand-lend')
+  errand: t([], 'errand'),
 });
 
 // The growth a type gives each stat it leans on: the size, split across its stats.

@@ -62,6 +62,20 @@ describe('the flag', () => {
 });
 
 describe('running it', () => {
+  it('hoops hidden by a job step put the race down, and it does not start while they are hidden', () => {
+    const r = rig();
+    r.step(0, 0);
+    r.race.group.visible = false;
+    r.step(2, 0);
+    expect(r.race.state).toBe('idle');
+    expect(r.abandoned()).toBe(1);
+    r.step(5, 0);
+    r.step(0, 0);
+    expect(r.race.state).toBe('idle');
+    r.race.group.visible = true;
+    r.step(0, 0);
+    expect(r.race.state).toBe('running');
+  });
   it('through the five hoops in order: done, then the flag is back and can be touched again once she has left it', () => {
     const r = rig();
     r.run();

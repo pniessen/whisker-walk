@@ -19,14 +19,14 @@ const NEIGHBOR = { x: 20, z: 0 };
 const people = () => ({ list: [{ type: 'villager', group: at(-40, -40) }, { type: 'villager', group: at(NEIGHBOR.x, NEIGHBOR.z) }] });
 function at(x, z) { const o = new THREE.Object3D(); o.position.set(x, 0, z); return o; }
 
-function rig(spot, { seed = 1, critters = null, blocked, scene = new THREE.Scene() } = {}) {
+function rig(spot, { seed = 1, critters = null, blocked, mouthFull, scene = new THREE.Scene() } = {}) {
   const progression = createProgression(memStorage());
   const log = createDiscoveryLog(progression);
   const cat = new THREE.Object3D();
   cat.position.set(-30, 0, 30);
   const hearts = [];
   const trails = [];
-  const e = L.createLendErrand({ scene, spot, seed, ground: FLAT_GROUND, cat, log, critters, blocked, fx: () => ({ popup: (p, t) => hearts.push(t), burst() {} }), scent: () => ({ trailTo: (a, b) => { trails.push({ x: b.x, z: b.z }); return b; } }) });
+  const e = L.createLendErrand({ scene, spot, seed, ground: FLAT_GROUND, cat, log, critters, blocked, mouthFull, fx: () => ({ popup: (p, t) => hearts.push(t), burst() {} }), scent: () => ({ trailTo: (a, b) => { trails.push({ x: b.x, z: b.z }); return b; } }) });
   const lines = [];
   const off = bus.on('discovery', (ev) => lines.push(ev));
   // walk there at a given pace (metres a second), 0.1 s a frame
@@ -200,5 +200,42 @@ describe('the shape of it', () => {
       const src = readFileSync(new URL(`../src/errands/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
       for (const bad of ['hud.toast', 'setHint', 'innerHTML', 'sendEvent', 'localStorage']) expect(src.includes(bad), `${f}: ${bad}`).toBe(false);
     }
+  });
+});
+
+describe('one thing in her mouth', () => {
+  it('does not pick a parcel up with something already in her mouth', () => {
+    let full = true;
+    const r = rig(PARCEL, { mouthFull: () => full });
+    r.put(0, 0);
+    expect(r.e.state).toBe('idle');
+    full = false;
+    r.still(0.1);
+    expect(r.e.state).toBe('running');
+    r.off?.();
+  });
+  it('something else going into her mouth puts the parcel back, with nothing lost; a job alone does not', () => {
+    let job = false, full = false;
+    const r = rig(PARCEL, { blocked: () => job, mouthFull: () => full });
+    r.put(0, 0);
+    r.go(5, 0);
+    job = true;
+    r.still(0.1);
+    expect(r.e.state).toBe('running');
+    full = true;
+    r.still(0.1);
+    expect(r.e.state).toBe('idle');
+    expect(r.scene.getObjectByName('errand:item:parcel').position.x).toBeCloseTo(0);
+    expect(r.progression.state.points).toBe(0);
+    r.off?.();
+  });
+  it('a startled stray gets its marker back', () => {
+    const r = rig({ x: 0, z: 0, look: 'stray', deeds: ['greet'], who: 'stray' });
+    r.put(1.5, 0);
+    r.still(1);
+    expect(r.marker().visible).toBe(false);
+    r.go(-1.5, 0, 5);
+    expect(r.marker().visible).toBe(true);
+    r.off?.();
   });
 });

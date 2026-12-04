@@ -99,7 +99,7 @@ describe('a real walk', () => {
     expect(s.race.rings.map((r) => [r.x, r.z])).toEqual(course);
     expect(s.race.promptAt(s.race.pad)).toBeNull();
     expect(s.race.pad.x).toBeCloseTo(-5);
-    expect(s.race.pad.z).toBeCloseTo(9);
+    expect(s.race.pad.z).toBeCloseTo(3);
     expect(s.scene.getObjectByName('errand:marker')).toBeTruthy();
     expect(JSON.stringify(g.progression.state)).not.toMatch(/errand/);
     g.w.endWalk();
