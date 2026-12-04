@@ -32,7 +32,7 @@ export function chapterDue(state, rec, again = false) {
 /** @typedef {{ mother: import('three').Object3D, kitten: import('three').Object3D }} Cats */
 /** @typedef {{ takeOver(): Cats, release(home: boolean): void, storyTrail(from: { x: number, z: number }, to: { x: number, z: number }): import('three').Object3D | null }} KeeperCats */
 /** @typedef {{ player?: { halt?(): void } | null, audio?: { meow?(v: number, p: number, voice: object, kind: string): void, purr?(s: number): void, creak?(v: number): void, chime?(): void, waterSplash?(k: string): void } | null }} Walk */
-/** @typedef {{ carry?: import('../../types/placestory.js').StorySession['carry'], areaLife?: { cats?: KeeperCats } | null, trialStory?: { holdOffer(): boolean, failed(): void } | null }} Sess */
+/** @typedef {{ job?: { active?: boolean, done?: boolean, over?: boolean } | null, carry?: import('../../types/placestory.js').StorySession['carry'], areaLife?: { cats?: KeeperCats } | null, trialStory?: { holdOffer(): boolean, failed(): void } | null }} Sess */
 
 const near = (/** @type {{ x: number, y: number, z: number }} */ p, /** @type {{ x: number, z: number }} */ s, /** @type {number} */ r) => Math.abs(p.y - TOP) < 1 && Math.hypot(p.x - s.x, p.z - s.z) < r;
 
@@ -86,10 +86,13 @@ function chapter(/** @type {import('../../types/placestory.js').StoryHost} */ ho
   };
   session.trialStory = hooks;
 
+  // A place job under way, its finish scene included (it still has Biscuit then).
+  const busy = () => host.jobBusy() || (!!session.job?.done && session.job.over === false);
+
   // What the action button does where she stands, or null.
   /** @param {import('three').Vector3} p @returns {{ line: string, run: () => void } | null} */
   function action(p) {
-    if (host.jobBusy() || ropes.busy || rescue.lifting) return null;
+    if (busy() || ropes.busy || rescue.lifting) return null;
     const held = host.holding();
     const thing = session.carry && !session.carry.mouth.held ? nearestOfOurs(p) : null;
     if (thing) return { line: thing.id === 'blanket' ? phrase('pebble.take.blanket') : phrase('pebble.take', thing.label), run: () => host.hold(thing.id) };
@@ -121,7 +124,7 @@ function chapter(/** @type {import('../../types/placestory.js').StoryHost} */ ho
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {import('three').Vector3} */ catPos) {
       t += dt;
       // a job has her mouth and Biscuit: what she holds of the story's goes back, Pebble naps, the story waits
-      if (host.jobBusy()) {
+      if (busy()) {
         const held = host.holding();
         if (held === 'blanket') { host.removeItem('blanket'); putBlanket(); } else if (held) ropes.putBack(held);
         rescue.nap(dt);

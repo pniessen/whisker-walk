@@ -324,6 +324,9 @@ describe('with Long Leap', () => {
     expect(mother.position.x).toBe(0); // the story leaves her to the job
     stand(S.NEAR_POST);
     expect(prompt()).not.toBe(phrase('pebble.tie'));
+    session.job = { ...session.job, active: false, done: true, over: false }; // its finish scene still has her
+    tick(0.5);
+    expect(mother.position.x).toBe(0);
     session.job = null;
     tick(0.5);
     expect(mother.position.distanceTo(lip)).toBeLessThan(0.3); // back to the lip, not the porch
