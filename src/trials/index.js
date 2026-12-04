@@ -10,6 +10,9 @@
 
 // What the walk hands the runner, and when a moment is quiet enough for the offer (game/trialhook.js asks for these).
 export { runnerOpts, quietMoment, walkQuietFacts } from './hookup.js';
+// The hazards, their props and the soft tumble (Task 7), for the runner.
+export { createHazards } from './hazards.js';
+export { createTumble } from './tumble.js';
 
 /** @param {TrialRunnerOpts} _opts @returns {TrialRunner} */
 export function createTrialRunner(_opts) {

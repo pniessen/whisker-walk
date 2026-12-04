@@ -1395,6 +1395,7 @@ describe('the whole branch stands on the ground', () => {
     'game/walk.js': [['questObject'], 'the quest object gets ground.y(t) added after its relative y (the quest marker, a child of the giver\'s figure, takes questMarkerY now)'],
     'fairshow.js': [['built.wisp'], 'the wisp of candyfloss is a child of her head: an offset in the head\'s own frame'],
     'secrets.js': [['body', 'leg', 'neck', 'head', 'horn', 'tail', 'hat', 'dome', 'ufoState.group'], 'unicorn and gnome parts are local to their group (placed on ground.y); the UFO is a sky object (R14)'],
+    'trials/roofsprops.js': [['head'], 'the dozing cat\'s head inside its sill group, which sits on the sill'],
   };
   const LITERAL_SET = /position\.set\([^,()]+, *-?[0-9.]+(e-?[0-9]+)?, *[^,()]+\)/;
   const LITERAL_Y = /position\.y *= *-?[0-9.]+ *;/;
