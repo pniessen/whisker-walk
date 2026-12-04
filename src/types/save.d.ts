@@ -228,6 +228,13 @@ export interface CustomCat {
   personality: string;
   look: CatLook;
   catRole?: CatRole;
+  /** only on a sleeping cat: her stats record, kept while she has no slot (src/catmerge.js) */
+  stats?: CatStatsRecord;
+}
+/** One cat's stats record (src/catstats/save.js): growth above her starting profile, in points per stat, and her skills. */
+export interface CatStatsRecord {
+  grow: Record<string, number>;
+  skills: string[];
 }
 /** What activeCat() reports: a custom cat's preset breed and look, or the equipped preset. */
 export interface ActiveCat {
@@ -483,6 +490,10 @@ export interface State {
   sleepingCats: CustomCat[];
   /** the skill-trial rule's one-time migration marker: 1 once run (src/skillwrites.js), 0 on a save from before it */
   trialRule: number;
+  /** cat id (preset or made) -> her stats record; absent means the starting profile and no skills */
+  catStats: Record<string, CatStatsRecord>;
+  /** the day (YYYY-MM-DD) the one-time per-cat conversion ran, null before it (src/catstats/save.js) */
+  catStatsSince: string | null;
 }
 export interface Rank {
   at: number;

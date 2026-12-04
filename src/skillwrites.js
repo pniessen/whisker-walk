@@ -5,6 +5,7 @@
 // the state it is handed; its only import is skills.js (zero-import), so the
 // edge is cycle-free.
 import { SKILL_IDS, grandfatheredTrialSkills } from './skills.js';
+import { grantCatSkills } from './catstats/save.js';
 
 /** @typedef {import('./types/save.js').State} State */
 
@@ -45,7 +46,9 @@ export function writeSkills(state, ids) {
   // be reported as newly unlocked either (unreachable while the cap is
   // the catalog length, but the two must not be able to disagree).
   const kept = new Set(state.skills);
-  return added.filter((id) => kept.has(id));
+  const done = added.filter((id) => kept.has(id));
+  grantCatSkills(state, done); // the walked cat's own record (nothing reads it for gates yet)
+  return done;
 }
 
 // The trial rule's one-time step after load (docs/superpowers/specs/
