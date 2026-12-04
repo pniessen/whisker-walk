@@ -1421,7 +1421,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // builder would sit under it: it is put away while one is open, and back
   // (still unopened, nothing marked) when home returns.
   function syncCelebration() {
-    celebration.setAway(!!(openSheet || dressing?.ui?.builder || dressing?.ui?.wardrobe));
+    celebration.setAway(!!(openSheet || dressing?.ui?.builder || dressing?.ui?.choosing || dressing?.ui?.wardrobe));
   }
   const heroStage = () => root.querySelector('#dr-stage');
 
@@ -1448,7 +1448,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   }
   function showWelcome(text) {
     closeWelcome();
-    if (!text || !homeVisible() || openSheet || dressing?.ui?.builder) return;
+    if (!text || !homeVisible() || openSheet || dressing?.ui?.builder || dressing?.ui?.choosing) return;
     welcomeEl = document.createElement('div');
     welcomeEl.className = 'visit-welcome';
     welcomeEl.setAttribute('role', 'status');
@@ -1930,7 +1930,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     dropMapPan(); // this render replaces the map (or leaves it)
     // The welcome line belongs to the cat on the home screen: a sheet or the
     // cat builder sends it away at once.
-    if (openSheet || dressing?.ui?.builder) closeWelcome();
+    if (openSheet || dressing?.ui?.builder || dressing?.ui?.choosing) closeWelcome();
     const s = progression.state;
     showEditionTitle(document);
     const colonyStatus = colonySync ? colonySync.status() : { mode: 'local' };
