@@ -146,6 +146,17 @@ export const LINES = Object.freeze({
   'job.name.park.feathers': 'the feather crown', 'job.name.park.butterfly': 'the hat and the butterfly',
   // batch-A end
   // batch-B
+  // The Seaside's lunch and ball jobs (src/jobs/places/seaside.js) and the Old House's robin and cheese jobs (src/jobs/places/house.js). Mochi is a name; no clan or series word.
+  'seaside.job.lunch.premise': "The fisherman's lunch fell in the sea, and the gulls are circling it.",
+  'seaside.job.lunch.finish': 'Lunch is saved! The fisherman waves his thanks.',
+  'seaside.job.ball.premise': "The wind took the kids' beach ball, and it is bouncing down the beach!",
+  'seaside.job.ball.finish': 'The kids toss the ball again. What a game!',
+  'house.job.robin.premise': 'A robin flew into the house and cannot find the way out.',
+  'house.job.robin.finish': 'Out the window it flies, singing all the way.',
+  'house.job.cheese.premise': 'A mouse took the cheese down to the cellar, and Mochi is too scared to go.',
+  'house.job.cheese.finish': 'Mochi has her cheese back, and the little mouse is safe.',
+  'job.name.seaside.lunch': "the fisherman's lunch", 'job.name.seaside.ball': 'the runaway beach ball',
+  'job.name.house.robin': 'the lost robin', 'job.name.house.cheese': "Mochi's cheese",
   // batch-B end
   // batch-C
   // batch-C end
