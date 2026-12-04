@@ -38,7 +38,7 @@ import {
 import { ST } from './housestages.js'; // the wing's drawing and life (the lazy wing stage, housestagewing.js)
 import { HOUSE_WING_FINDS, HOUSE_WING_SLOTS, HOUSE_WING_RESTS, SLOT_SIZE } from './housewingthings.js';
 import './housewingwords.js';
-import { houseMovesArea, bareMovesArea } from './housemoves.js';
+import { houseMovesArea, bareMovesArea } from './housemoves.js'; import { houseCameraGround } from './housecamera.js';
 import {
   HOUSE_ATLAS_CELLS as CELL, cellUV, createHouseAtlas, houseMaterial, sectionMesh, paneMesh, floorMesh, stairMesh,
   skirtMesh, lampGroup, partsKit, kitBox, kitFace, kitMesh, FRONT_DOOR_W, furnitureMesh, flatsMesh, standInMesh,
@@ -766,7 +766,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       traversal: plan.traversal, // the climbs, drops, leaps and the plank up the furniture (step 2, D2)
       // the camera keeps out of the floors, not the furniture tops (step 2, Task 3): a bookcase's
       // end would snap the view in from metres out. Tall pieces fade; walls sink.
-      cameraGround: floor,
+      cameraGround: houseCameraGround(P),
       house: {
         levels: plan.levels,
         links: plan.links,

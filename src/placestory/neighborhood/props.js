@@ -68,21 +68,23 @@ export function hungSock(/** @type {number} */ i, /** @type {{ x: number, z: num
 }
 
 // ---- wool: the two kinds of end ---------------------------------------------
-// Both start at x `u`. Nibbled: short square tooth steps, even. Torn: long loose wisps going every way.
-const nibbled = (/** @type {number} */ u, /** @type {number} */ color) => [-0.045, -0.015, 0.015, 0.045].map((z, i) => box(i % 2 ? 0.025 : 0.07, 0.045, 0.03, color, [u + (i % 2 ? 0.012 : 0.035), 0, z]));
-const torn = (/** @type {number} */ u, /** @type {number} */ color) => [[-0.04, -0.7, 0.2], [-0.012, -0.2, 0.13], [0.016, 0.25, 0.22], [0.042, 0.8, 0.15]].map(([z, a, len]) => box(len, 0.014, 0.014, color, [u + (len / 2) * Math.cos(a), 0, z + (len / 2) * Math.sin(a)], [0, -a, 0]));
+// Both start at x `u`. Nibbled: short square tooth steps, even. Torn: long loose wisps fanned wide.
+const nibbled = (/** @type {number} */ u, /** @type {number} */ color) => [-0.102, -0.034, 0.034, 0.102].map((z, i) => box(i % 2 ? 0.04 : 0.13, 0.07, 0.048, color, [u + (i % 2 ? 0.02 : 0.065), 0, z]));
+const torn = (/** @type {number} */ u, /** @type {number} */ color) => [[-0.06, -1.15, 0.24], [-0.03, -0.45, 0.34], [0, 0.1, 0.2], [0.03, 0.6, 0.36], [0.06, 1.25, 0.22]].map(([z, a, len]) => box(len, 0.022, 0.022, color, [u + (len / 2) * Math.cos(a), 0, z + (len / 2) * Math.sin(a)], [0, -a, 0]));
 
 const STUBS = Object.freeze({ 'stub-dog': { torn: true, muddy: true }, 'stub-squirrel': { torn: false, muddy: false }, 'stub-mouse': { torn: false, muddy: true } });
-/** A chunky stub of wool, three fat strands: muddy ones are brown with clods, clean ones bright. */
+const FRESH = 0xff5a66, BRIGHT = 0xff9aa0, CAKED = 0x3a2314, CLOD = 0x241308; // caked mud is far darker than the earth it lies on
+/** A chunky stub of wool, three fat strands: muddy ones are dark with big clods, clean ones bright. The broken end shows the
+ * wool's own red on all three (its inside), so only its shape says how it broke. */
 export function stubMesh(/** @type {keyof typeof STUBS} */ id) {
-  const look = STUBS[id], c = look.muddy ? MUD : WOOL;
+  const look = STUBS[id], c = look.muddy ? CAKED : WOOL;
   return mesh(id, [
-    ...[-0.036, 0, 0.036].map((z, i) => rod(0.024, 0.24, i === 1 ? (look.muddy ? DARK : 0xf07078) : c, [0, i === 1 ? 0.012 : 0, z], [0, 0, Math.PI / 2])),
-    ...(look.torn ? torn(0.11, c) : nibbled(0.11, c)),
+    ...[-0.056, 0, 0.056].map((z, i) => rod(0.036, 0.26, i === 1 ? (look.muddy ? MUD : BRIGHT) : c, [0, i === 1 ? 0.018 : 0, z], [0, 0, Math.PI / 2])),
+    ...(look.torn ? torn(0.12, FRESH) : nibbled(0.12, FRESH)),
     // the cut-off end, where it was tied: the same on all three
-    box(0.04, 0.07, 0.1, c, [-0.13, 0.005, 0]),
-    ...(look.muddy ? [ball(0.04, DARK, [-0.06, 0.035, 0.035], [1.2, 0.5, 1]), ball(0.032, DARK, [0.05, 0.03, -0.035], [1.2, 0.5, 1])] : []),
-  ]);
+    box(0.055, 0.1, 0.17, c, [-0.145, 0.008, 0]),
+    ...(look.muddy ? [ball(0.07, CLOD, [-0.085, 0.045, 0.07], [1.2, 0.7, 1]), ball(0.06, CLOD, [0.035, 0.045, -0.075], [1.2, 0.7, 1]), ball(0.04, CLOD, [-0.04, 0.05, -0.04], [1.2, 0.6, 1])] : []),
+  ].map((g) => g.scale(1.2, 1.2, 1.2).translate(0, 0.04, 0))); // big enough for a phone, and up out of the grass
 }
 // the thread left on the peg: it hangs to a cat's nose, and its end is nibbled
 export function pegThread(/** @type {{ x: number, z: number }} */ at, /** @type {number} */ y) {
