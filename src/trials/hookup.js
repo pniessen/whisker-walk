@@ -2,7 +2,7 @@
 // moment is quiet enough for the offer. In the lazy chunk, so start-up carries none of it.
 
 import { trialOfferDue } from '../game/trialhook.js';
-import { growSeam } from '../catstats/save.js';
+import { growSeam } from '../catstats/seam.js';
 
 /** @typedef {import('../types/trials.js').TrialRunnerOpts} TrialRunnerOpts */
 /** @typedef {import('../types/trials.js').TrialWalk} TrialWalk */

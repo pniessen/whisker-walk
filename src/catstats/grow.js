@@ -1,8 +1,8 @@
 // Stats grow from play (spec 6 and 15.7): every award and traversal tally, and a passed trial, reaches growFeat through
-// the one hook (save.js growSeam; progression.recordFeat), and the tag table says which stats it grows and by how much.
+// the one hook (seam.js growSeam; progression.recordFeat), and the tag table says which stats it grows and by how much.
 // Diminishing returns are the star curve itself (stats.js). Growth is written into state.catStats[catId].grow only; the
 // caller saves. What a walk grew is worked out for its end card (growcard.js). In the walk's lazy chunk.
-import { growSeam } from './save.js';
+import { growSeam } from './seam.js';
 import { startProfile } from './profiles.js';
 import { STAT_IDS, STAR_MAX, GROW_MAX, costTo, starsOf, zeroGrow, total } from './stats.js';
 import { TAGS, GROWTH, ERRAND_STATS, growthFor } from './tags.js';
@@ -15,7 +15,7 @@ import { MILESTONES } from './milestones.js';
 /** A stat below the cat's average grows this much faster. */
 export const CATCH_UP = 1.5;
 // Types whose every award or tally has a new key (or none): the same moment all the same, counted once a walk.
-const ONCE_A_WALK = new Set(['cross', 'leap', 'rally']);
+const ONCE_A_WALK = new Set(['cross', 'leap', 'rally', 'race']);
 // A second and third errand of one kind in a walk (the errands design): a half, a quarter, then nothing.
 const ERRAND_FADE = Object.freeze([1, 0.5, 0.25]);
 const BASE_MARK = 'catgrow-base:';
@@ -24,9 +24,8 @@ const BASE_MARK = 'catgrow-base:';
 let watch = null;
 
 const round = (/** @type {number} */ n) => Math.round(n * 10000) / 10000;
-
-// The cat she walks (customcats.js walkedCatId, said here: importing that module from this lazy chunk split a start-up chunk).
-const walkedCatId = (/** @type {State} */ state) => state.equipped.custom ?? state.equipped.cat;
+// The cat she walks (customcats.js), taken off the seam: importing that module from this lazy chunk splits a start-up chunk.
+const walkedCatId = (/** @type {State} */ state) => growSeam.walked(state);
 
 /** @param {State} state @param {string} id @returns {Record<string, number>} */
 const growNow = (state, id) => ({ ...zeroGrow(), ...state.catStats?.[id]?.grow });
@@ -64,6 +63,8 @@ function share(type, again, errand) {
     return ERRAND_FADE[had];
   }
   if (again) return 0; // a repeated moment counts once a walk (the award's own key)
+  // A race run as an errand also tallies `race` (Long Zoomies reads it): the errand has grown it already.
+  if (type === 'race' && log && log.count('catgrow-errand-race-0') > 0) return 0;
   if (log && ONCE_A_WALK.has(type)) {
     if (log.count(`catgrow-once-${type}`) > 0) return 0;
     log.mark(`catgrow-once-${type}`);

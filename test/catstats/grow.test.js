@@ -10,7 +10,7 @@ import { runnerOpts } from '../../src/trials/hookup.js';
 import { PRESET_PROFILES } from '../../src/catstats/profiles.js';
 import { TAGS, growthFor, ERRAND_STATS } from '../../src/catstats/tags.js';
 import { STAT_IDS, GROW_MAX, costTo, zeroGrow } from '../../src/catstats/stats.js';
-import { growSeam } from '../../src/catstats/save.js';
+import { growSeam } from '../../src/catstats/seam.js';
 import { hasPhrase } from '../../src/clanphrases.js';
 import { GROW_LINES } from '../../src/catstats/growwords.js';
 import { memoryStorage } from '../helpers/storage.js';
@@ -143,6 +143,18 @@ describe('errands (the table is ready; the errands themselves are another change
     expect(seen[1]).toBeCloseTo(0.225, 4);
     expect(seen[2]).toBeCloseTo(0.2625, 4);
     expect(seen[3]).toBe(seen[2]);
+  });
+  it('a race run as an errand grows speed once, not again for its race tally', () => {
+    const { p } = open();
+    walk(p);
+    for (let i = 0; i < 4; i++) { p.recordFeat('errand', i > 0, 'errand-race'); p.recordFeat('race'); }
+    expect(grown(p).speed).toBeCloseTo(0.1 * (1 + 0.5 + 0.25) * CATCH_UP, 4);
+  });
+  it('an errand grows and is saved through the tally, whether or not it keeps a lifetime count', () => {
+    const { p, storage } = open();
+    walk(p);
+    p.recordFeat('errand', false, 'errand-lend');
+    expect(JSON.parse(storage.getItem(SAVE)).catStats.persian.grow.heart).toBeCloseTo(0.1, 4);
   });
   it('the log hands an errand’s key to the tally', () => {
     const calls = [];
