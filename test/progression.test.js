@@ -633,6 +633,8 @@ describe('createProgression', () => {
         reef: { step: 0, shells: 0, album: 0, lab: 0, wreck: 0 }, jobs: { last: { docks: '', reef: '', woods: '' }, done: {}, album: { docks: 0, woods: 0 } }, crystal: { step: 0, sparks: 0, album: 0, forge: 0, songs: 0, deep: 0, chimes: 0 },
         snowville: { step: 0, candles: 0, album: 0 }, treehouse: { step: 0, letters: 0, album: 0 }, jungle: { step: 0, fruit: 0, album: 0 },
         den: { owned: [], placed: {} },
+        // the new place stories (docs/story-host.md): none started.
+        placeStories: {},
         skills: [], feats: {}, duskWalks: 0, gifts: [], grudges: [],
         colony: {
           id: null, partner: null, cats: [], feeds: [], trades: [], tradesApplied: [], rewarded: [],
@@ -2254,7 +2256,7 @@ describe('the colony save key', () => {
     expect(p.state.version).toBe(4);
     expect(p.state.colony).toEqual(emptyColony());
     // ...and everything else came through untouched
-    const { colony, clanRoles, clan, marks, retired, redeemed, visits, visitPrizesSeen, visitPrizePending, mapMode, edition, wordSet, clanPick, customCats, moreCatSlots, outfits, usage, fightsWon, fightMoves, scars, scarredIntruders, tutorial, foundWear, events, holidays, holidayFinds, sleepingCats, keptOffers, trialRule, catStats, catStatsSince, ...rest } = p.state;
+    const { colony, clanRoles, clan, marks, retired, redeemed, visits, visitPrizesSeen, visitPrizePending, mapMode, edition, wordSet, clanPick, customCats, moreCatSlots, outfits, usage, fightsWon, fightMoves, scars, scarredIntruders, tutorial, foundWear, events, holidays, holidayFinds, sleepingCats, keptOffers, trialRule, catStats, catStatsSince, placeStories, ...rest } = p.state;
     // World map step 1: 2 Park walks and no Seaside, so this old save keeps the old offer (after the Park, for 100).
     expect(keptOffers).toEqual(['seaside']);
     // 2026-11-15, guided-first-walk design (section 8): this save has points, so it is an existing player's.
@@ -2266,6 +2268,7 @@ describe('the colony save key', () => {
     expect(holidayFinds).toEqual({});
     expect(sleepingCats).toEqual([]);
     expect(trialRule).toBe(1); // skill trials: the one-time migration after load has run
+    expect(placeStories).toEqual({}); // the new place stories: none started
     expect([catStats, typeof catStatsSince]).toEqual([{}, 'string']); // cat stats: no skills held, so no records, and the marker is set
     expect(edition).toBe('canon');
     expect(customCats).toEqual([]);

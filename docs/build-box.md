@@ -65,3 +65,8 @@ scripts/mini-agent.sh rm jobs-batch-a                                # remove it
   files, what done looks like, whether to open a pull request.
 - **Same Max plan:** agents on the box draw on the owner's one Claude plan. The box adds computer, not usage.
 - `rm` refuses while the agent runs or while its worktree has uncommitted changes, and keeps a local branch with unpushed commits.
+
+## Watching both Macs
+
+`node scripts/macs.mjs` shows this Mac and the box side by side, refreshed every few seconds: processor, memory, waiting
+work, what each builder is doing, and the test runs and dev servers (`--once` for a single snapshot). It only reads.

@@ -1331,7 +1331,7 @@ function init() {
       // The Market Square's stallholders and its treats (marketlive.js): the
       // rhythm, the coo and the shoo read where she is now; the hop is added
       // to her own walk (NO_MARKET elsewhere).
-      session.market?.update(dt, t, { cat: session.cat, player, session });
+      session.market?.update(dt, t, { cat: session.cat, player, session }); session.story?.update(dt, t, session.cat.position); // the place story (src/placestory/)
       // Clan Life Part 2: the clan fight, after everything that can move the
       // cat (player.update, a chase): it writes the fighting cat's spot.
       session.clanFight.update(dt, session);
