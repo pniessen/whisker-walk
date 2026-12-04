@@ -69,7 +69,7 @@ const castFor = (c) => [guideCat(), homeCat(), youngCat(c)];
 const ECHO = Object.freeze({
   // The waiting trouble is the ginger cat herself, 3 m from the spawn: noticed only when she walks right up to her (the way east passes 1.8 m off), so the other two Gorge jobs can be noticed first
   noticeR: 1.4, trouble: Object.freeze({ type: 'cat', coat: COATS.guide, scale: 1.2, yaw: yawFacing(GUIDE_AT, SPAWN) }),
-  id: 'gorge-echo', place: 'gorge', icon: 'kitten', premise: 'gorge.job.echo.premise', finish: 'gorge.job.echo.finish', ending: 'gorge-home',
+  id: 'gorge-echo', place: 'gorge', noticeStill: 1, icon: 'kitten', premise: 'gorge.job.echo.premise', finish: 'gorge.job.echo.finish', ending: 'gorge-home',
   cast: castFor(CAVES[0]),
   // the guide in the corridor by the spawn, then the clan cat on the ledge, where the lost young cat is led
   glimpse: [

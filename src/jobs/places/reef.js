@@ -35,7 +35,7 @@ const sela = (extra = {}) => ({ type: 'reef-sela', who: 'sela', at: at2(SELA_LOO
 const hatchling = (at, yaw = 0) => ({ type: 'reef-hatchling', who: 'hatch', at: at2(at), yaw });
 
 const HATCHLING = Object.freeze({
-  id: 'reef-hatchling', place: 'reef', icon: 'sela', premise: 'reef.job.hatchling.premise', finish: 'reef.job.hatchling.finish', ending: 'reef-hatchling-home', cast: [sela(), { type: 'reef-look', who: 'look', at: { x: -4, z: 23 }, turn: -6 }], // Sela circles from the glimpse to the ending; her first view looks at her (a little to one side of the arch's pillars)
+  id: 'reef-hatchling', place: 'reef', noticeStill: 0.6, icon: 'sela', premise: 'reef.job.hatchling.premise', finish: 'reef.job.hatchling.finish', ending: 'reef-hatchling-home', cast: [sela(), { type: 'reef-look', who: 'look', at: { x: -4, z: 23 }, turn: -6 }], // Sela circles from the glimpse to the ending; her first view looks at her (a little to one side of the arch's pillars)
   // the Kelp Garden from the sand, then Sela circling at its edge, where the job ends
   glimpse: [
     { x: -3, y: 4.2, z: 32, lookX: -21, lookY: 1.4, lookZ: 16 },

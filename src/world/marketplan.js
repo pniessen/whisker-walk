@@ -429,7 +429,7 @@ export const MARKET_COLLECTIBLES = freeze([
   { id: 'market-2', x: -7, z: -1.5, label: 'a dropped coin' },
   { id: 'market-3', x: 7, z: -16, label: 'a red ribbon' },
   { id: 'market-4', x: 18.5, z: 1, label: 'a paper ticket' },
-  { id: 'market-5', x: 4.5, z: 8.5, label: 'a little brass key' },
+  { id: 'market-5', x: 4.5, z: 8.5, label: 'a blue glass marble' },
 ].map(freeze));
 
 // The picture views (verify-market.html's __shot, scripts/record-page.mjs

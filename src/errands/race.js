@@ -6,6 +6,7 @@
 import { createRace } from '../race.js';
 import { AWARDS } from '../discoveries.js';
 import { payErrand } from './pay.js';
+import { createAnswer } from './answer.js';
 import { phrase } from '../clanphrases.js';
 
 export const TOUCH_R = 1.2; // metres: she is at the flag
@@ -15,7 +16,7 @@ export const REST_S = 4; // seconds the finished course stays before the flag is
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {{ y: (x: number, z: number) => number, sameLevel: (ax: number, az: number, bx: number, bz: number) => boolean }} Ground */
-/** @typedef {{ scene: import('three').Scene, spot: Pt, course: readonly Pt[], ground: Ground, kind?: 'daily'|'climb', dusk?: boolean, blocked?: () => boolean, held?: () => boolean, onAbandon?: () => void }} RaceCtx */
+/** @typedef {{ scene: import('three').Scene, spot: Pt, course: readonly Pt[], ground: Ground, kind?: 'daily'|'climb', dusk?: boolean, blocked?: () => boolean, held?: () => boolean, onAbandon?: () => void } & import('./answer.js').AnswerCtx} RaceCtx */
 
 export function createRaceErrand(/** @type {RaceCtx} */ ctx) {
   const { scene, spot, course, ground, kind = 'daily', dusk = false, blocked = () => false, held = () => false, onAbandon = () => {} } = ctx;
@@ -25,6 +26,7 @@ export function createRaceErrand(/** @type {RaceCtx} */ ctx) {
   let rest = 0;
   let leg = 0; // the hoop she is heading for
   let legFrom = 0; // how far from it she was when she set out
+  const answer = createAnswer(ctx, () => race.group.getObjectByName('racePennant'));
 
   const toRing = (/** @type {Pt} */ cat) => {
     const r = race.rings[race.currentRing - 1];
@@ -65,8 +67,12 @@ export function createRaceErrand(/** @type {RaceCtx} */ ctx) {
       if (hidden && race.state === 'running') self.abandon();
       if (race.state === 'idle') {
         const d = toFlag(cat);
+        if (d > REARM_R) answer.away();
         if (!armed) armed = d > REARM_R;
-        else if (d < TOUCH_R && ground.sameLevel(cat.x, cat.z, spot.x, spot.z) && !hidden && !blocked()) self.begin();
+        else if (d < TOUCH_R && !hidden && ground.sameLevel(cat.x, cat.z, spot.x, spot.z)) {
+          if (blocked()) answer.no({ x: spot.x, y: ground.y(spot.x, spot.z), z: spot.z });
+          else self.begin();
+        }
       } else if (race.state === 'running') {
         const d = toRing(cat);
         if (leg !== race.currentRing) { leg = race.currentRing; legFrom = d; }
@@ -78,6 +84,7 @@ export function createRaceErrand(/** @type {RaceCtx} */ ctx) {
         armed = false;
         race.reset();
       }
+      answer.update(dt);
       return race.state;
     },
     dispose() { race.dispose(); },

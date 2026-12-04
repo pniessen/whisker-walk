@@ -35,7 +35,7 @@ const GO_WAIT = { ...at2(WAIT), via: WALK1.map(at2), then: { x: PIN2.x, y: 0.3, 
 const RUN = { ...at2(STAGE), via: WALK2.map(at2), then: TOWER_TOP, append: true }; // on, to the field
 
 const JUGGLE = Object.freeze({
-  id: 'fair-juggler', place: 'fair', icon: 'pin', premise: 'fair.job.juggler.premise', finish: 'fair.job.juggler.finish', ending: 'fair-show',
+  id: 'fair-juggler', place: 'fair', noticeR: 5, noticeStill: 0.6, icon: 'pin', premise: 'fair.job.juggler.premise', finish: 'fair.job.juggler.finish', ending: 'fair-show',
   cast: [juggler()], // the juggler stands on the midway from the glimpse on, and he is the one who hurries off to the field
   // the gallery of the helter-skelter, where the last pin is, then the juggler on the midway, where the job begins
   glimpse: [
@@ -125,7 +125,7 @@ const FORTUNE = Object.freeze({ ...FORTUNE_JOB, resolve: () => ({ ...FORTUNE_JOB
 // ---- the music box's lost tune -----------------------------------------------------------------------------------------------
 const post = (i) => ({ type: 'fair-post', who: `post${i}`, index: i, at: at2(POSTS[i]) });
 const TUNE = Object.freeze({
-  signal: Object.freeze({ hush: true }), signalWhen: 'unfixed', id: 'fair-tune', place: 'fair', icon: 'music', premise: 'fair.job.tune.premise', finish: 'fair.job.tune.finish', ending: 'fair-tune-home',
+  signal: Object.freeze({ hush: true }), signalWhen: 'unfixed', id: 'fair-tune', place: 'fair', noticeStill: 0.6, icon: 'music', premise: 'fair.job.tune.premise', finish: 'fair.job.tune.finish', ending: 'fair-tune-home',
   cast: [post(0), post(1), post(2), post(3)],
   // the stuttering box, then the posts round the ride
   glimpse: [
