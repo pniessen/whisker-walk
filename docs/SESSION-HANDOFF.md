@@ -119,6 +119,20 @@ Linux in CI, so float fixtures should compare with a tolerance.
    and `test/lazybuild.test.js` fail if step 1 or 2 was missed.
 5. `npm run build` prints the new place's download size (ceiling 100 kB).
 
+### Place jobs and errands (on for everyone since 2026-12-04)
+
+- **The switch** is `src/jobs/jobflag.js` (`JOBS_DEFAULT_ON`). **`?jobs=0` turns jobs and errands off in a browser**; `?jobs=1` forces them
+  on. The iOS app has no address to type: it follows the default of the build it was made from. Node tests see the default too; a test
+  that means "off" calls `setJobsForced(false)`.
+- Every one of the 22 places has jobs waiting to be noticed, one at a time (`src/jobs/notice.js`, `src/jobgate.js`): the recipes
+  (`src/jobs/places/`), the Farm, Market, Lighthouse and Greenhouse's own jobs, and the story places' errand of the day. The registry is
+  `src/jobs/jobset.js`. Story first: no job while a place's chapter waits. The errands (`src/errands/`) are separate and never held back.
+- A world sits out the props a job borrows only while that job runs (`areaLife.jobQuiet`, `src/jobs/quiet.js`).
+- A room has jobs only when every member's `JOBS_KEY` matches; bump it whenever a recipe or a rule changes (`test/jobskey.test.js`).
+- Saved: `state.jobs` (counts, postcards, each place's last job). Errands save nothing.
+- Open: about five blind-test steps still fail (`docs/jobs-blindtest.md`, last section), and the children's playtest of the whole set
+  (`docs/PLAYTEST-SCRIPT.md`) has not been done.
+
 Security notes that still hold: the backend is capability-based with no
 accounts (a player secret and a save code), RLS denies direct table writes, and
 all access goes through `SECURITY DEFINER` RPCs. Escape every server-derived

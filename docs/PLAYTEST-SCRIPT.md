@@ -69,14 +69,15 @@ Two sessions with two children is a complete study for this game. Repeat it afte
 
 A separate, shorter session for the place jobs (the small errands the cat does in a place). Same rules as above: don't help, don't hint, write what they do. Use the same two children, one at a time.
 
-### Turning jobs on
+### Jobs are on
 
-- In a browser, open the game with `?jobs=1` on the end of the address (for example `https://whiskerwalk.org/?jobs=1`). Without it there are no jobs.
-- The iOS app does not take a web address. It can't try jobs until the flag is switched on by default in a build, so use a browser on the child's iPad or phone for now.
+- Jobs and errands are on for everyone: nothing to type.
+- In a browser, `?jobs=0` on the end of the address (for example `https://whiskerwalk.org/?jobs=0`) turns them off, to compare.
+- The iOS app has them from the first build made after the switch (2026-12-04); it takes no web address, so they cannot be turned off there.
 
 ### What to ask them to do
 
-Every place now has a job (the Docks, the Reef and the Woods have three each; every other place has one). Pick four or five places per child per session, and let the first job that turns up be the job: "Go for a walk at the …".
+Every place has several jobs waiting to be noticed (the ones named below are a place to start), and errands beside them. Pick four or five places per child per session, and let the first job they notice be the job: "Go for a walk at the …".
 
 - **Town:** the Neighbourhood (bird seed), the Park (picnic sandwich), the Farm (the barn cat's kitten), the Fairground (the juggler's pins), the Market Square (the runaway cheese), the Docks.
 - **High places and the shore:** the Rooftops (the lost pigeon chick), the Old House (Mochi's toy mouse), Seaside (the sand castle's flag), Lighthouse Point (the keeper's glasses), the Treehouse Village (the kite; only after the letter story).

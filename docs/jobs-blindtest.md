@@ -633,5 +633,18 @@ players per job, "What would you do next, and where?". Players saw still picture
 - The new cues are `src/jobs/showcues.js`, a lazy chunk of its own (3.4 kB gzipped, ceiling 5 kB), because the jobs core is at 39.4 of 40 kB.
 
 Not fixable by a still picture, or left as it is: the verbs creep, stalk, pounce and follow slowly (seaside-ball, moor-warren 2, house-cheese) are taught
-by motion in the live game; seaside-ball's three PARTIALs and fair-fortune's one are unchanged apart from the quiet bystanders. A second blind round
-on the changed steps has not been run; its material is the gitignored folder `tools/verify/blind-b2-round2/` (53 parts) on the machine that made it.
+by motion in the live game; seaside-ball's three PARTIALs and fair-fortune's one are unchanged apart from the quiet bystanders.
+
+### Round 2 on the changed steps (2026-12-04), and the switch-on
+
+Same method, on the parts that changed (material: the gitignored folder `tools/verify/blind-b2-round2/` on the machine that made it; fair-fortune and
+the unchanged parts were not re-run). The copy-the-order steps (river-dragonfly 2, gorge-glitter 2, fair-tune 2, roofs-chimneys 2) now PASS. About five
+steps still FAIL, to be fixed after the switch:
+
+| code | job | step |
+|---|---|---|
+| j03.2, j03.3 | park-feathers | 2 and 3 |
+| j07.1, j07.3 | house-robin | 1 and 3 |
+| j08.1 | house-cheese | 1 |
+
+Jobs and errands were switched on for everyone on 2026-12-04 with these open (the owner's choice).

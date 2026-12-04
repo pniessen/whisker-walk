@@ -1,5 +1,5 @@
 // THE SWITCH-ON (job sets, Task B5; 2026-12-04): jobs and errands are on for everyone, ?jobs=0 turns them off in a browser, and every place has jobs enough to be worth switching on.
-// (Not asserted here: that every recipe has a blind-test record. The second round on the changed steps has not been run; the owner chose to switch on before it, docs/jobs-blindtest.md.)
+// (Not asserted here: that every recipe has a passing blind-test record. About five steps still fail after round 2; the owner chose to switch on before fixing them, docs/jobs-blindtest.md.)
 import { describe, it, expect, afterEach } from 'vitest';
 import { JOBS_DEFAULT_ON, jobsOn, jobsCap, setJobsForced, JOB_PLACES, JOBS_KEY } from '../src/jobs/jobflag.js';
 import { JOB_SET, jobsFor } from '../src/jobs/jobset.js';
