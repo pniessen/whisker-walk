@@ -141,7 +141,7 @@ export interface StorySession {
   cat: THREE.Object3D;
   /** the walk's guided lesson, if any: an unfinished one keeps stories off */
   lesson?: unknown;
-  job?: { active?: boolean } | null;
+  job?: { active?: boolean; claim?: (id: string) => boolean; release?: (id: string) => void } | null;
   /** seconds of her nose-down sniff left (game/avatar.js plays it) */
   sniffTime?: number;
   /** the thing she is up on, if any */

@@ -5,6 +5,9 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vite
 import * as THREE from 'three';
 import { walkHarness, areas, fakeDocument, anything } from './helpers/walkharness.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
+import { createJobSet, createTroubleCue } from '../src/jobs/notice.js';
+import { RECIPES } from '../src/jobs/places/fair.js';
+import { MGR_SOUTH } from '../src/jobs/places/fairdata.js';
 import { createInteractions } from '../src/game/interactions.js';
 import { createInteractActions } from '../src/game/interactactions.js';
 import { climbBadge } from '../src/game/tips.js';
@@ -499,6 +502,44 @@ describe('jobs and other cats', () => {
     expect(b.session.fair.show.people.filter((f) => f.v).every((f) => !f.person.holdFar)).toBe(true);
     b.session.job = was;
     expect(losses(b)).toBe(0);
+    b.end();
+  }, 90_000);
+
+  // The music box's trouble waits on the near side of the merry-go-round, where she comes back from the bell for the star:
+  // stopping there must not start that job and so end the show. The job stays open, and starts once the story is done with her.
+  it('no place job begins in the middle of the demo, the practice or the show; the music box waits its turn', () => {
+    const b = bot(atFair());
+    const tune = RECIPES.find((r) => r.id === 'fair-tune');
+    const job = { active: true, over: false, recipe: tune, update() {}, dispose() {}, afterCamera() {}, offer() {} };
+    const set = createJobSet({ session: b.session }, [tune], () => job, null, (r, at) => createTroubleCue(r, at));
+    b.session.job = set;
+    b.watch.push((at) => set.update(DT, 0, at, null, b.session));
+    const south = () => { b.go(MGR_SOUTH); b.frames(3); };
+    const AWAY = { x: 12, z: 9 }; // out of the box's notice
+    const held = (what) => { expect(set.active, what).toBe(false); expect(set.troubles, what).toEqual(['fair-tune']); };
+    b.accept();
+    south();
+    held('while he shows the tricks');
+    b.go(AWAY);
+    b.frames(70);
+    b.go(L.FLAG_ASK);
+    b.press('E — practise the star hop');
+    south();
+    held('in the practice');
+    b.go(L.FLAG_ASK);
+    b.press('E — stop the star hop');
+    b.go(AWAY);
+    b.start();
+    b.herDing();
+    b.ding();
+    b.herHop();
+    south();
+    held('in the show, at her turn for the star');
+    expect(b.lent()).toBe(true);
+    b.hop();
+    b.over();
+    south();
+    expect(set.active, 'the show over, the box is hers to notice').toBe(true);
     b.end();
   }, 90_000);
 

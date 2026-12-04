@@ -16,10 +16,13 @@ import { createFairView } from './view.js';
 import * as L from './layout.js';
 import { callVoice } from '../../catvoice.js';
 import { coop } from '../../coopseam.js';
+import { claimOwn, releaseOwn } from '../../jobgate.js';
 
 /** @typedef {import('./types.js').StoryHost} StoryHost */
 /** @typedef {import('./types.js').At} At */
 /** @typedef {import('./types.js').Spot} Spot */
+
+const GATE = 'story-fair'; // its hold on the walk's one-job-at-a-time gate (src/jobgate.js)
 
 const flat = (/** @type {Spot} */ a, /** @type {Spot} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -126,6 +129,10 @@ export function start(host) {
     contest.putOff();
   }
 
+  // No place job begins while he shows, she practises or the show is on: the music box's trouble waits by the near side of
+  // the ride, where she comes for the star, and a job begun there would put the show off with no word of why.
+  const gate = () => { if (contest.show || contest.demo || contest.practice) claimOwn(session, GATE); else releaseOwn(session, GATE); };
+
   return {
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {At} */ p) {
       if ((contest.show || contest.demo) && host.jobBusy()) putOff();
@@ -139,6 +146,7 @@ export function start(host) {
       rival.update(dt, p);
       crowd.update(dt, p);
       dress(dt);
+      gate();
     },
     prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
     interact() { act(session.cat.position)?.run(); },
@@ -160,8 +168,10 @@ export function start(host) {
       c.ribbons('his', 0);
       c.ribbons('hers', 0);
       dress(0);
+      releaseOwn(session, GATE);
     },
     dispose() {
+      releaseOwn(session, GATE);
       contest.shut();
       crowd.dispose();
       if (stray) { stray.userData.away = false; stray.visible = true; }
