@@ -1,4 +1,4 @@
-// THE OLD HOUSE: "Drawings from Strange Corners" (docs/superpowers/specs/2026-12-03-oldhouse-story.md). A lazy chunk on the place story host.
+// THE OLD HOUSE: "Drawings from Strange Corners" (docs/story-host.md is the host.) A lazy chunk on the place story host.
 // Old Thimble sits on a cushion in the hall with a child's drawing of part of the house. The child finds where the artist sat, faces the same way and meows.
 // Five corners, then a torn drawing of two little doors whose latch opens a jump between the kitchen and the attic, and on later walks the drawings she
 // dreams of. Saved: only state.placeStories.house (step, done, flags, keeps, slot[0]); hints and misses are for one walk.

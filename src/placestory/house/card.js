@@ -38,7 +38,7 @@ export function createDrawingCard(doc = globalThis.document) {
       paintPicture(g, id);
     }
     const ok = doc.createElement('button');
-    Object.assign(ok.style, { marginTop: '0.4em', font: 'inherit', fontWeight: '800', padding: '0.3em 1.6em', borderRadius: '1em', border: 'none', background: '#ffd98a', color: '#1e1828', cursor: 'pointer' });
+    Object.assign(ok.style, { marginTop: '0.4em', font: 'inherit', fontWeight: '800', padding: '0.3em 1.6em', minHeight: '44px', borderRadius: '1em', border: 'none', background: '#ffd98a', color: '#1e1828', cursor: 'pointer' });
     ok.setAttribute?.('type', 'button');
     ok.textContent = WORDS.close;
     ok.addEventListener?.('click', close);
