@@ -8,6 +8,7 @@
 //   'wisp'     motes that stream from where she is along step.beacon.path toward the goal: "this way".
 //   'sitspot'  a pale sitting cat on step.where, facing step.beacon.at: "sit here, gently" (no pounce).
 //   'perches'  a drooping willow branch under each of step.beacon.perches (a bird that sits has something to sit on).
+//   'thought' a picture over a cast member's head (step.beacon.thought = { who, picture }).
 // 'repeatshow' is added by kindslive.js to every repeat step: one coloured column per target; the show lights them one at a time, so the order can be copied with the sound off.
 // Actor types for a waiting trouble (recipe.also): 'job-beam' (a column), 'job-perch' (the willow branch).
 // =============================================================================
@@ -216,6 +217,48 @@ export const PERCH_HEIGHT = 1.05;
 registerStepFx('perches', {
   enter(k, step) { return (step.beacon?.perches ?? []).map((p) => willow(k.scene, p, gy(k, p.x, p.z), PERCH_HEIGHT)); },
   exit(list) { for (const w of list) w.dispose(); },
+});
+
+// ---- a thought over a head -------------------------------------------------------------------------------------------------------------------------
+// 'thought': a round white picture over a cast member, turned to her, drawn on top of everything: step.beacon.thought = { who, picture }. 'window' (and an arrow down: it wants the window
+// downstairs), 'cheese' (and an arrow: the cheese went down there), 'bird' (what is chirping up there, before she can make it out). No words. From far off it is drawn larger.
+const poly = (pts) => geom(pts.flatMap(([x, y]) => [x, y, 0]), pts.slice(2).flatMap((_, i) => [0, i + 1, i + 2]));
+const oval = (x, y, rx, ry = rx, n = 14) => poly(Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * Math.PI * 2) * rx, y + Math.sin((i / n) * Math.PI * 2) * ry]));
+const oblong = (w, h, x = 0, y = 0) => poly([[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2]]);
+const arrowDown = () => [[oblong(0.09, 0.1, 0, -0.23), 0xe2602a], [poly([[-0.13, -0.27], [0, -0.43], [0.13, -0.27]]), 0xe2602a]];
+const PICTURES = {
+  window: () => [[oblong(0.52, 0.5, 0, 0.11), 0x7a4a26], [oblong(0.42, 0.4, 0, 0.11), 0x7fc4f2], [oblong(0.05, 0.4, 0, 0.11), 0x7a4a26], [oblong(0.42, 0.05, 0, 0.11), 0x7a4a26], ...arrowDown()],
+  cheese: () => [[poly([[-0.3, -0.07], [0.3, -0.07], [0.3, 0.3]]), 0xf2b91f], [oblong(0.6, 0.07, 0, -0.07), 0xd8941a], [oval(0.19, 0.08, 0.045), 0xb9780f], [oval(0.04, 0.02, 0.028), 0xb9780f], ...arrowDown()],
+  bird: () => [[poly([[0.12, -0.02], [0.4, 0.13], [0.36, 0.02]]), 0x5a3a22], [oblong(0.025, 0.14, -0.02, -0.27), 0x5a3a22], [oblong(0.025, 0.14, 0.1, -0.27), 0x5a3a22], [oval(0.04, -0.04, 0.23, 0.18), 0x7a5232],
+    [oval(-0.05, -0.08, 0.14, 0.12), 0xe2602a], [oval(-0.14, 0.13, 0.13), 0x7a5232], [poly([[-0.25, 0.18], [-0.4, 0.12], [-0.25, 0.08]]), 0xe8b030], [oval(-0.17, 0.16, 0.028), 0x17110c]],
+};
+function thought(scene, picture) {
+  const g = new THREE.Group();
+  g.name = `job-thought-${picture}`;
+  g.userData.noMerge = true;
+  const dots = [[oval(-0.2, -0.68, 0.085), 0xffffff], [oval(-0.1, -0.84, 0.055), 0xffffff]];
+  for (const [geo, color] of [[oval(0, 0, 0.59, 0.59, 20), 0x3a2a1c], [oval(0, 0, 0.55, 0.55, 20), 0xffffff], ...PICTURES[picture](), ...dots]) {
+    const m = flat(geo, color, 1);
+    m.material.depthTest = false;
+    m.renderOrder = 20 + g.children.length;
+    g.add(m);
+  }
+  scene.add(g);
+  return g;
+}
+registerStepFx('thought', {
+  enter(k, step) { const { who, picture } = step.beacon.thought; return { k, who, g: thought(k.scene, picture), t: 0 }; },
+  update(f, dt) {
+    f.t += dt;
+    const body = f.k.cast?.actors?.get(f.who)?.group, head = body?.parent ? body.position : null, eye = f.k.camera?.position; // (not before Mochi is found: she has no place yet)
+    f.g.visible = !!head;
+    if (!head) return;
+    const grow = eye ? Math.min(1.6, Math.max(1, Math.hypot(eye.x - head.x, eye.z - head.z) / 6)) : 1;
+    f.g.scale.setScalar(grow);
+    f.g.position.set(head.x, head.y + 0.3 + 0.62 * grow + (f.k.reduced ? 0 : 0.05 * Math.sin(f.t * 2.5)), head.z);
+    if (eye) f.g.lookAt(eye.x, eye.y, eye.z);
+  },
+  exit(f) { for (const m of f.g.children.slice()) free(m); f.g.parent?.remove(f.g); },
 });
 
 const still = { lookAt() {}, faceTo() {}, walkTo() {}, sit() {}, call() {}, act() {} };

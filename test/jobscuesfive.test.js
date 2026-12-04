@@ -78,7 +78,7 @@ describe('house-robin', () => {
     for (let i = 0; i < 15; i++) { r.frame(); high = Math.max(high, bird().position.y); }
     expect(high).toBeGreaterThan(0.2);
     expect(named('job-wisp').length).toBeGreaterThan(0);
-    const [sign] = named('house-birdsign');
+    const [sign] = named('job-thought-bird');
     expect(flat(sign.position, bird().position)).toBeLessThan(0.1);
     expect(sign.position.y).toBeGreaterThan(bird().position.y + 0.5);
     r.job.credit({ job: R.id, step: 0 });
@@ -89,18 +89,18 @@ describe('house-robin', () => {
     r.job.credit({ job: R.id, step: 1 });
     r.frames(2);
     expect(bird().scale.x, 'its own size once it comes down to her').toBeCloseTo(1);
-    expect(named('house-birdsign')).toEqual([]);
+    expect(named('job-thought-bird')).toEqual([]);
   });
   it('step 3: a thought over the bird, facing her; gone with the step', () => {
     const r = at(R, 2);
-    const [wish] = named('house-wish');
+    const [wish] = named('job-thought-window');
     expect(flat(wish.position, bird().position)).toBeLessThan(0.1);
     expect(wish.position.y).toBeGreaterThan(bird().position.y + 0.8);
     const front = new THREE.Vector3(0, 0, 1).applyQuaternion(wish.quaternion);
     expect(front.dot(r.camera.position.clone().sub(wish.position).normalize())).toBeGreaterThan(0.9);
     r.job.credit({ job: R.id, step: 2 });
     r.frames(2);
-    expect(named('house-wish')).toEqual([]);
+    expect(named('job-thought-window')).toEqual([]);
   });
 });
 
@@ -109,11 +109,11 @@ describe('house-cheese step 1', () => {
   it('Mochi calls her over, with the cheese and an arrow down in a thought over her head', () => {
     const r = at(R, 0, { x: 8.5, z: 0.4 });
     const mochi = R.cast.find((a) => a.who === 'mochi').at;
-    const [thought] = named('house-cheesewish');
+    const [thought] = named('job-thought-cheese');
     expect(flat(thought.position, mochi)).toBeLessThan(0.3);
     expect(thought.position.y).toBeGreaterThan(0.9);
     r.job.credit({ job: R.id, step: 0 });
     r.frames(2);
-    expect(named('house-cheesewish')).toEqual([]);
+    expect(named('job-thought-cheese')).toEqual([]);
   });
 });

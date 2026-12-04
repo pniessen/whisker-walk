@@ -379,69 +379,6 @@ const robinBig = {
   },
   exit(f) { f.g?.scale.setScalar(f.was); if (f.body) f.body.rotation.y = 0; },
 };
-// "IT WANTS THE WINDOW DOWNSTAIRS" (blind test: leading the bird to the window was not understood): a thought over the bird, a round white picture of a window with blue sky and an arrow down,
-// facing her. Two pale dots rise to it from below. No words.
-export const WISH = Object.freeze({ r: 0.55 });
-const disc = (r, n = 18) => fanTris(Array.from({ length: n }, (_, i) => [Math.cos((i / n) * Math.PI * 2) * r, Math.sin((i / n) * Math.PI * 2) * r]));
-const oblong = (w, h, x = 0, y = 0) => fanTris([[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2]]);
-function thought(name, inside, arrow) {
-  const g = new THREE.Group();
-  g.name = name;
-  g.userData.noMerge = true;
-  const add = (tris, color, z) => { const m = glowMesh(tris, color, 1); m.position.z = z; m.material.depthTest = false; m.renderOrder = 20 + g.children.length; g.add(m); };
-  add(disc(WISH.r + 0.04), 0x3a2a1c, 0);
-  add(disc(WISH.r), 0xffffff, 0.001);
-  inside(add);
-  if (arrow) {
-    add(oblong(0.09, 0.1, 0, -0.23), 0xe2602a, 0.005); // the arrow: down
-    add(fanTris([[-0.13, -0.27], [0, -0.43], [0.13, -0.27]]), 0xe2602a, 0.005);
-  }
-  for (const [n, [x, y]] of [[-0.2, -0.68], [-0.1, -0.84]].entries()) { const m = glowMesh(disc(0.085 - n * 0.03, 10), 0xffffff, 1); m.position.set(x, y, 0); m.material.depthTest = false; m.renderOrder = 20; g.add(m); }
-  return g;
-}
-// over a cast member's head, turned to her; gone with the step
-const thoughtOver = (who, name, inside, arrow = true) => ({
-  enter(k) {
-    const g = thought(name, inside, arrow);
-    k.scene.add(g);
-    return { k, g, t: 0 };
-  },
-  update(f, dt) {
-    f.t += dt;
-    const body = f.k.cast?.actors?.get(who)?.group, head = body?.parent ? body.position : null, eye = f.k.camera?.position; // (not before Mochi is found: she has no place yet)
-    f.g.visible = !!head;
-    if (!head) return;
-    const grow = eye ? Math.min(1.6, Math.max(1, Math.hypot(eye.x - head.x, eye.z - head.z) / 6)) : 1; // from far off (the foot of the stair) it is drawn larger
-    f.g.scale.setScalar(grow);
-    f.g.position.set(head.x, head.y + 0.3 + 0.62 * grow + (f.k.reduced ? 0 : 0.05 * Math.sin(f.t * 2.5)), head.z);
-    if (eye) f.g.lookAt(eye.x, eye.y, eye.z);
-  },
-  exit(f) { f.g.parent?.remove(f.g); for (const m of f.g.children.slice()) freeProp(m); },
-});
-// the bird itself, large: she knows what is chirping up there before she can make it out
-const oval = (x, y, rx, ry, n = 12) => fanTris(Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * Math.PI * 2) * rx, y + Math.sin((i / n) * Math.PI * 2) * ry]));
-const birdInside = (add) => {
-  add(fanTris([[0.12, -0.02], [0.4, 0.13], [0.36, 0.02]]), 0x5a3a22, 0.002); // tail
-  add(oval(0.04, -0.04, 0.23, 0.18), 0x7a5232, 0.003); // body
-  add(oval(-0.05, -0.08, 0.14, 0.12), 0xe2602a, 0.004); // red breast
-  add(oval(-0.14, 0.13, 0.13, 0.13), 0x7a5232, 0.005); // head
-  add(fanTris([[-0.25, 0.18], [-0.4, 0.12], [-0.25, 0.08]]), 0xe8b030, 0.006); // bill
-  add(oval(-0.17, 0.16, 0.028, 0.028, 8), 0x17110c, 0.007); // eye
-  for (const x of [-0.02, 0.1]) add(oblong(0.025, 0.14, x, -0.27), 0x5a3a22, 0.002);
-};
-const windowInside = (add) => {
-  add(oblong(0.52, 0.5, 0, 0.11), 0x7a4a26, 0.002); // the frame
-  add(oblong(0.42, 0.4, 0, 0.11), 0x7fc4f2, 0.003); // the sky in it
-  add(oblong(0.05, 0.4, 0, 0.11), 0x7a4a26, 0.004);
-  add(oblong(0.42, 0.05, 0, 0.11), 0x7a4a26, 0.004);
-};
-// "THE CHEESE WENT DOWN THERE" (blind test: Mochi in the kitchen was not understood): the same thought over her head, a wedge of cheese with holes in it and the arrow down.
-const cheeseInside = (add) => {
-  add(fanTris([[-0.3, -0.07], [0.3, -0.07], [0.3, 0.3]]), 0xf2b91f, 0.002);
-  add(oblong(0.6, 0.07, 0, -0.07), 0xd8941a, 0.003);
-  for (const [x, y, r] of [[0.19, 0.08, 0.045], [0.04, 0.02, 0.028], [0.22, -0.02, 0.022]]) add(fanTris(Array.from({ length: 8 }, (_, i) => [x + Math.cos((i / 8) * Math.PI * 2) * r, y + Math.sin((i / 8) * Math.PI * 2) * r])), 0xb9780f, 0.004);
-};
-
 // The house's own robin and kitchen mouse (world/housealive.js) sit out while the job's is in the house, so she never sees two: the job's actor holds the flag up while it lives (like the
 // old dog's, set from update) and takes it down when it is put away (the job done, or the walk ended).
 function sittingOut(make, flag) {
@@ -468,9 +405,6 @@ export function registerHouseActs() {
   registerActor('house-mouse', sittingOut(makeMouse, 'mouseAway'));
   registerStepFx('house-cellarlights', cellarLights);
   registerStepFx('house-robinbig', robinBig);
-  registerStepFx('house-wish', thoughtOver('robin', 'house-wish', windowInside));
-  registerStepFx('house-birdsign', thoughtOver('robin', 'house-birdsign', birdInside, false));
-  registerStepFx('house-cheesewish', thoughtOver('mochi', 'house-cheesewish', cheeseInside));
   registerStepFx('house-mousefx', mouseFx);
   registerStepFx('house-cheesedrop', cheeseDrop);
   registerEnding('house-exit', exitEnding);
