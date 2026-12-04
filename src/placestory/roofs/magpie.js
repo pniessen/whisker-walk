@@ -7,7 +7,7 @@ import { shape, mesh } from './things.js';
 
 /** @typedef {{ x: number, y: number, z: number }} At */
 
-const NECK_Y = 0.26, WING_Y = 0.23; // on the bird, whose group stands on its feet
+const NECK_Y = 0.26, WING_Y = 0.23, MARK_Y = 0.42; // on the bird, whose group stands on its feet
 const BLACK = 0x17171c, WHITE = 0xf4f2ea, SHEEN = 0x1f5a63, BEAK = 0x4a4a52;
 
 const ball = (/** @type {number} */ r) => new THREE.SphereGeometry(r, 8, 5);
@@ -35,7 +35,7 @@ export function createMagpie() {
   // the watching mark: three bright strokes over its head, big enough to see from the far side of the roof
   const mark = mesh([[-1, 0.19], [0, 0.26], [1, 0.19]].map(([sx, y]) => shape(box(0.06, sx ? 0.2 : 0.27, 0.06), 0xfff2b0, sx * 0.17, y, 0, 0, 0, -sx * 0.55)), 0xffe060);
   mark.name = 'magpie:mark';
-  mark.position.set(0, 0.42, -0.1);
+  mark.position.set(0, MARK_Y, -0.1);
   mark.visible = false;
   group.add(mark);
   group.scale.setScalar(1.35);
