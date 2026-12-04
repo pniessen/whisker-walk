@@ -55,12 +55,12 @@ const legWalkable = (a, b, m = 0.4) => {
 };
 
 describe('the Gorge job: the recipe', () => {
-  it('is one job in the Gorge, and the place is dealt', () => {
-    expect(RECIPES.map((r) => r.id)).toEqual(['gorge-echo']);
+  it('is the first of the Gorge\'s three jobs, and the place is dealt', () => {
+    expect(RECIPES.map((r) => r.id)).toEqual(['gorge-echo', 'gorge-glitter', 'gorge-toy']);
     expect(BASE.place).toBe('gorge');
     expect(RECIPES_BY_PLACE.gorge).toBe(RECIPES);
     expect(JOB_PLACES).toContain('gorge');
-    expect(planJob('gorge', { visits: 0, search: '' })).toMatchObject({ id: 'gorge-echo', place: 'gorge' });
+    expect(RECIPES.map((r) => r.id)).toContain(planJob('gorge', { visits: 0, search: '' }).id);
     expect(BASE.needs).toBeUndefined(); // nothing of a grow-only strip is used
   });
   it('every cave it can be dealt passes validateJob and has every hook (fx, actors, ending) it names', () => {
@@ -88,7 +88,7 @@ describe('the Gorge job: the recipe', () => {
   });
   it('no file spells the family-only word, and no fixed light pillar is used (one is never needed: a cat and a sound lead every step)', () => {
     expect(JSON.stringify(BASE)).not.toMatch(/\bkits?\b/i);
-    for (const f of ['gorge.js', 'gorgeacts.js', 'gorgedata.js']) expect(readFileSync(new URL(`../src/jobs/places/${f}`, import.meta.url), 'utf8')).not.toMatch(/\bkits?\b/i);
+    for (const f of ['gorge.js', 'gorgeacts.js', 'gorgedata.js', 'gorgeprops.js']) expect(readFileSync(new URL(`../src/jobs/places/${f}`, import.meta.url), 'utf8')).not.toMatch(/\bkits?\b/i);
     for (const r of ALL) for (const s of r.steps) { expect(s.fx).not.toContain('shaft'); expect(s.beacon.shaft).toBeUndefined(); }
   });
   it('the dev switch deals it by id', () => { expect(devRecipe('?jobs=1&jobdev=gorge-echo')).toBe(BASE); });
