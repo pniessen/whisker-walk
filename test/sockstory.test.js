@@ -20,6 +20,7 @@ import { ERRAND_SPOTS } from '../src/errands/spots.js';
 import { FLAG, readState, MOUTH } from '../src/placestory/neighborhood/rules.js';
 import * as L from '../src/placestory/neighborhood/layout.js';
 import { homeOf } from '../src/placestory/neighborhood/scene.js';
+import { stubMesh } from '../src/placestory/neighborhood/props.js';
 import { SAY } from '../src/placestory/neighborhood/index.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -398,6 +399,39 @@ describe('where its things stand', () => {
     for (const p of Object.values(L.PATCHES)) expect(Math.hypot(p.x, p.z)).toBeGreaterThan(L.AWAY_R); // (the crossroads is far enough)
     // the seed job's feeder and squirrel, the gate's boy; the glasses job is quiet while the story runs
     for (const [x, z] of [[-4.4, 38.5], [-2, 38.5], [-7.5, 11]]) for (const [id, p] of Object.entries(spots)) expect(Math.hypot(p.x - x, p.z - z), id).toBeGreaterThan(8);
+  });
+});
+
+describe('the three stubs', () => {
+  // each as the follow camera sees it: its footprint, and the colours it is painted
+  const look = (id) => {
+    const m = stubMesh(id);
+    m.geometry.computeBoundingBox();
+    const size = m.geometry.boundingBox.getSize(new THREE.Vector3());
+    const p = m.geometry.attributes.position, c = m.geometry.attributes.color;
+    const area = new Map(); // surface of each colour, m²
+    const [a, b, d, u, v] = Array.from({ length: 5 }, () => new THREE.Vector3());
+    for (let i = 0; i < p.count; i += 3) {
+      a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); d.fromBufferAttribute(p, i + 2);
+      const k = new THREE.Color(c.getX(i), c.getY(i), c.getZ(i)).getHex();
+      area.set(k, (area.get(k) ?? 0) + u.subVectors(b, a).cross(v.subVectors(d, a)).length() / 2);
+    }
+    const total = [...area.values()].reduce((x, y) => x + y, 0);
+    const light = (hex) => { const k = new THREE.Color(hex); return 0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b; };
+    return { size, area, mean: [...area].reduce((x, [hex, s]) => x + light(hex) * s, 0) / total, light };
+  };
+  it('are big and told apart by shape and by light and dark, while dog and mouse share their mud and squirrel and mouse their bite', () => {
+    const dog = look('stub-dog'), squirrel = look('stub-squirrel'), mouse = look('stub-mouse');
+    for (const s of [dog, squirrel, mouse]) expect(s.size.x).toBeGreaterThan(0.45);
+    // the torn one's wisps fan far wider than a nibbled end
+    expect(dog.size.z).toBeGreaterThan(mouse.size.z * 1.5);
+    expect(mouse.size.z).toBeCloseTo(squirrel.size.z, 1);
+    // muddy ones are far darker than the earth they lie on; the clean one is not
+    const earth = dog.light(0x9a7650);
+    for (const s of [dog, mouse]) expect(s.mean).toBeLessThan(earth * 0.65);
+    expect(squirrel.mean).toBeGreaterThan(mouse.mean * 2);
+    // the broken end is the same red on all three: its colour says nothing, its shape does
+    for (const s of [dog, squirrel, mouse]) expect(s.area.has(0xff5a66)).toBe(true);
   });
 });
 

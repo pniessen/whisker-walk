@@ -329,7 +329,8 @@ function camBad(look, dx, dy, dz, t, ground) {
   const x = look.x + dx * t;
   const y = look.y + dy * t;
   const z = look.z + dz * t;
-  return y < ground.y(x, z) + CAM_ROCK_CLEAR || y > ground.ceil(x, z) - CAM_CEIL_CLEAR;
+  // (an area's camera ground may also name a pit the camera must not climb out of: the Old House's cellar, world/housecamera.js)
+  return y < ground.y(x, z) + CAM_ROCK_CLEAR || y > ground.ceil(x, z) - CAM_CEIL_CLEAR || (ground.pit !== undefined && ground.pit(look, look.y + dy, x, z));
 }
 
 export function cameraClearFraction(look, wanted, ground) {
