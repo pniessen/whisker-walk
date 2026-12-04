@@ -18,6 +18,13 @@ const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Mat
 const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the duck models face -z
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const gy = (k, x, z) => (k.groundY ? k.groundY(x, z) : 0);
+// A flier's position `p` goes `most` metres toward `q`: -> q, or null once there.
+function toward(p, q, most) {
+  const d = dist2(p, q);
+  if (d <= most) { p.x = q.x; p.z = q.z; return null; }
+  p.x += ((q.x - p.x) / d) * most; p.z += ((q.z - p.z) / d) * most;
+  return q;
+}
 const MOTHER_SCALE = 3.6; // on top of itemmeshes' own size: a big brown mallard with a green head, so the child spots the one that is calling
 const MOTHER_LIFT = 0.17, DUCKLING_LIFT = 0.1; // the body rides this high over the water or the ground
 const DUCKLING_SCALE = 1.7; // on top of itemmeshes' own size
@@ -347,9 +354,8 @@ function makeFisher(actorCtx, opts, k) {
       callT = Math.max(0, callT - dt);
       let moving = false;
       if (dest) {
-        const d = dist2(p, dest), most = speed * dt;
-        if (d > 0.01) { face(dest); moving = true; }
-        if (d <= most) { p.x = dest.x; p.z = dest.z; dest = null; } else { p.x += ((dest.x - p.x) / d) * most; p.z += ((dest.z - p.z) / d) * most; }
+        if (dist2(p, dest) > 0.01) { face(dest); moving = true; }
+        dest = toward(p, dest, speed * dt);
       }
       p.y = gy(k, p.x, p.z);
       const goal = moving ? Math.min(FLY_LIFT, restLift) : restLift;
@@ -398,10 +404,7 @@ function makeFlies(actorCtx, opts, k) {
       t += dt;
       wide = Math.max(0, wide - dt);
       swirl = Math.max(0, swirl - dt);
-      if (dest) {
-        const d = dist2(p, dest), most = speed * dt;
-        if (d <= most) { p.x = dest.x; p.z = dest.z; dest = null; } else { p.x += ((dest.x - p.x) / d) * most; p.z += ((dest.z - p.z) / d) * most; }
-      }
+      if (dest) dest = toward(p, dest, speed * dt);
       p.y = gy(k, p.x, p.z);
       lift += (liftGoal - lift) * Math.min(1, dt * 2);
       const r = wide > 0 ? 2.2 : 0.8, spin = reduced ? 0 : t * (swirl > 0 ? 4 : 1.4);
