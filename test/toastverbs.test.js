@@ -101,6 +101,22 @@ describe('quest and whole-sentence lines (never "You spotted You found…")', ()
     }
     expect(say('quest', 'the toy boat sailing with its flag')).toBe('You spotted the toy boat sailing with its flag');
   });
+  it('a pay line that names a thing made or given does not say she spotted it', async () => {
+    await Promise.all(['crystalforgejob', 'crystaldeeptink', 'moon', 'moonrelay', 'reef', 'reeflab'].map((n) => import(`../src/world/${n}words.js`)));
+    await import('../src/placestory/roofs/words.js');
+    for (const [type, id, want] of [
+      ['crystalforge', 'crystal.wc.forge.pay', /^You made the Crystal Circlet$/],
+      ['crystaldeep', 'crystal.deep.tink.pay', /^You got the Prism Charm$/],
+      ['moonjob', 'moon.job.pay', /^You got a new postcard/],
+      ['moonstory', 'moon.story.pay', /^You saw Earth/],
+      ['moonrelay', 'moon.ws.relay.pay', /^You saw the far station/],
+      ['reefstory', 'reef.parade.pay', /^You threw a housewarming/],
+      ['reeflab', 'reef.lab.pay', /^Tidewell Station has power again!$/],
+      ['perk', 'magpie.paid.bell', /^You got a happy coo/],
+      ['perk', 'magpie.paid.eyepiece', /^You got a clear look/],
+      ['perk', 'magpie.paid.cock', /^You got a proud spin/],
+    ]) expect(say(type, phrase(id)), id).toMatch(want);
+  });
   it('another event with no lead of its own keeps a whole sentence whole, emoji and all', () => {
     for (const [type, line] of [['treestory', 'The firefly supper! The whole tree is glowing.'], ['lighthousejob', 'The lamp is lit! The beam sweeps over the sea. 🔦']]) {
       expect(say(type, line)).toBe(line);

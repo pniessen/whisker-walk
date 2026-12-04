@@ -1,6 +1,7 @@
 // The magpie: a bird of a few set flights, bigger than life so it reads on a phone. Black with a white belly and shoulders
 // and a long blue-green tail. It flies in a straight line with a hop of height, and otherwise sits, preens, lifts its head,
 // looks or chatters. group.userData.pose says what it is doing.
+// A look is read from across the roofs: it stands tall, holds its wings up and a bright mark flashes over its head.
 import * as THREE from 'three';
 import { shape, mesh } from './things.js';
 
@@ -31,6 +32,12 @@ export function createMagpie() {
     group.add(w);
     return w;
   });
+  // the watching mark: three bright strokes over its head, big enough to see from the far side of the roof
+  const mark = mesh([[-1, 0.19], [0, 0.26], [1, 0.19]].map(([sx, y]) => shape(box(0.06, sx ? 0.2 : 0.27, 0.06), 0xfff2b0, sx * 0.17, y, 0, 0, 0, -sx * 0.55)), 0xffe060);
+  mark.name = 'magpie:mark';
+  mark.position.set(0, 0.42, -0.1);
+  mark.visible = false;
+  group.add(mark);
   group.scale.setScalar(1.35);
   group.userData.pose = 'sit';
 
@@ -51,7 +58,7 @@ export function createMagpie() {
     },
     face,
     flap() { flap = 0.8; },
-    /** @param {number} dt @param {'sit' | 'preen' | 'rise' | 'look' | 'chatter'} rest what it does when it is not flying */
+    /** @param {number} dt @param {'sit' | 'preen' | 'rise' | 'look' | 'chatter' | 'alarm'} rest what it does when it is not flying */
     update(dt, rest, reducedMotion = false) {
       t += dt;
       flap = Math.max(0, flap - dt);
@@ -64,15 +71,21 @@ export function createMagpie() {
       const mode = flight ? 'fly' : rest;
       group.userData.pose = mode;
       const beat = flight || flap > 0 ? (reducedMotion ? 0.35 : Math.sin(t * 17) * 0.9) : null;
+      const up = mode === 'look' ? 1 : mode === 'alarm' ? 0.8 : mode === 'rise' ? 0.35 : 0; // how far the wings are held up
       wings.forEach((w, i) => {
         const sx = i ? 1 : -1;
-        w.rotation.set(0, beat === null ? -sx * 1.35 : 0, beat === null ? -sx * 0.25 : sx * beat);
-        w.scale.x = beat === null ? 0.7 : 1;
+        // (held up, the wing is stood on edge first, so its whole face shows from the side she sneaks on)
+        if (beat !== null) w.rotation.set(0, 0, sx * beat, 'XYZ');
+        else if (up) w.rotation.set(1.2 * up, 0, sx * 0.75 * up, 'ZYX');
+        else w.rotation.set(0, -sx * 1.35, -sx * 0.25, 'XYZ');
+        w.scale.x = beat !== null ? 1 : up ? 0.9 + 0.5 * up : 0.7;
       });
+      mark.visible = mode === 'look' || mode === 'alarm';
+      mark.scale.setScalar(reducedMotion ? 1 : 1 + 0.2 * Math.sin(t * 12));
       // head: down in the feathers, half way up, up and about, or bobbing as it chatters
-      neck.rotation.x = mode === 'preen' ? -1.5 : mode === 'rise' ? -0.55 : mode === 'look' ? 0.35 : mode === 'chatter' && !reducedMotion ? Math.sin(t * 22) * 0.3 : 0;
+      neck.rotation.x = mode === 'preen' ? -1.5 : mode === 'rise' ? -0.55 : mode === 'look' ? 0.35 : (mode === 'chatter' || mode === 'alarm') && !reducedMotion ? Math.sin(t * 22) * 0.3 : 0;
       neck.rotation.y = mode === 'preen' ? 0.9 : 0;
-      neck.position.y = mode === 'look' ? 0.31 : mode === 'preen' ? 0.22 : NECK_Y;
+      neck.position.y = mode === 'look' ? 0.38 : mode === 'preen' ? 0.22 : NECK_Y;
     },
   };
 }

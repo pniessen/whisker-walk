@@ -55,7 +55,7 @@ export const LINES = Object.freeze({
   'reef.parade.prompt': 'Start the housewarming',
   'reef.parade.replay': 'Watch the housewarming again',
   'reef.parade.start': 'Everyone is swimming over to say welcome home!',
-  'reef.parade.pay': 'A housewarming for Marlo, with a manta, a turtle and a shoal',
+  'reef.parade.pay': 'a housewarming for Marlo, with a manta, a turtle and a shoal',
   // the written guide (world/reefguide.js): the goal line, the chip beside Marlo's picture, the arrival card. {at} {m} {n} are filled in by the guide.
   'reef.guide.hello': 'Say hello to Marlo, the little crab by the ladder.',
   'reef.guide.shell0': 'Find shell 1 of 3: in the Kelp Garden, {at}.',

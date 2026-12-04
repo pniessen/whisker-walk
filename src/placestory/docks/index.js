@@ -15,6 +15,7 @@ import { statParts, walkedId } from '../../catstats/held.js';
 import { starsOf } from '../../catstats/stats.js';
 import * as P from './props.js';
 import { createRide } from './punt.js';
+import { createFraming } from './frame.js';
 import { newFollow, stepFollow, newSit, stepSit, SIT_S, coverFor, newDrift, stepDrift, caught, FLAG } from './rules.js';
 import { PLATE, PATH, CRATES, deckY, OLD, ROWBOAT, SIT, SUPPER_PLATE, STEPS_X, MOORINGS, DECK, DRIFT, R } from './layout.js';
 
@@ -25,7 +26,7 @@ import { PLATE, PATH, CRATES, deckY, OLD, ROWBOAT, SIT, SUPPER_PLATE, STEPS_X, M
 /** @typedef {{ meow?(v: number, p: number, voice: object, kind: string): void, purr?(s: number): void, creak?(v: number): void, chime?(): void, landThump?(): void, waterSplash?(k: string): void }} Audio */
 
 export const AWARD = 'Where Does the Supper Go?';
-const UPSTREAM = Math.PI / 6; // in portrait the camera turns this far toward the barge, so a thing is seen coming
+const UPSTREAM = Math.PI / 5; // in portrait the camera turns this far toward the barge, so a thing is seen coming early
 const GULL_S = 3.2;
 const faceYaw = (/** @type {{ x: number, z: number }} */ from, /** @type {{ x: number, z: number }} */ to) => Math.atan2(from.x - to.x, from.z - to.z); // the cats face -z
 const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -101,6 +102,7 @@ export function start(host) {
     sound,
   });
   const open = () => host.step() >= 2; // the punt may be used
+  const framing = createFraming(walk.player, host.reducedMotion);
 
   // ---- chapter 1: the tail ---------------------------------------------------------
   function poseGrey(/** @type {number} */ dt) {
@@ -123,8 +125,10 @@ export function start(host) {
     const passed = follow.passed;
     if (stepFollow(follow, dt, p, { stealth }) === 'seen') sound('mew');
     if (follow.passed !== passed) host.setSlot(0, follow.passed);
+    framing.step(dt, p, follow.mode === 'plate' || follow.mode === 'there' ? null : follow);
     if (follow.mode === 'there' && dist(p, follow) < 9) {
       tailing = false;
+      framing.release();
       host.advance(1);
       sound('purr');
     }
@@ -231,6 +235,7 @@ export function start(host) {
       }
     } else if (step === 1) at = { ...SIT, h: 0.9 };
     else if (step === 2 && !ride.aboard) at = { x: ride.punt.x, z: ride.punt.z, h: 2.1 };
+    else if (step === 2 && drift && drift.x < DRIFT.to && gullT <= 0) at = { x: drift.x, z: drift.z, h: 0.8 }; // aboard: the thing to meet
     else if (step === 3 && !ride.aboard) at = { ...OLD, h: 1.3 };
     light.visible = at !== null;
     if (at) light.position.set(at.x, at.h + (host.reducedMotion ? 0 : Math.sin(t * 2.5) * 0.08), at.z);
@@ -260,7 +265,7 @@ export function start(host) {
 
   return {
     // a second cat is on this screen: she is set ashore
-    paused() { ride.ashore(); },
+    paused() { ride.ashore(); framing.release(); },
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {At} */ p) {
       t += dt;
       // a walk picked up again may have her on the south bank: the punt waits on her side
@@ -283,7 +288,7 @@ export function start(host) {
       else if (open()) ride.action(p)?.run();
     },
     jump: () => ride.jump(),
-    dispose() { ride.dispose(); },
+    dispose() { framing.release(); ride.dispose(); },
   };
 }
 

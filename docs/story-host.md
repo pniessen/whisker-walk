@@ -18,7 +18,8 @@ Place ids: `neighborhood park seaside docks farm market greenhouse house fair li
 ## What `start(host)` gives back (all optional)
 
 `update(dt, t, catPos)`, `prompt(catPos)` (the interact line, `'E — ...'`, or null), `interact()`, `meow(catPos)`,
-`jump()` (return true only when you used the button), `softPaws()` (true while a cat who crept onto the yard dog's lawn may
+`jump()` (return true only when you used the button), `noClimb()` (true where it would take the button
+and nothing is climbed: no jump tip or paw badge), `softPaws()` (true while a cat who crept onto the yard dog's lawn may
 stop there unnoticed), `dispose()`, `paused()` (each frame instead of `update` while a
 second cat is on this screen), `settled()` (once, when the walk has settled its first view: a thing that is drawn with its
 level is redrawn here, for the Ready and "Welcome back!" cards run no `update`).
