@@ -25,7 +25,7 @@ const count = (p) => jobsFor(p).length;
 
 describe('the job set: one row per job today', () => {
   it('has the per-place counts of spec section 3', () => {
-    const want = { neighborhood: 3, park: 3, seaside: 3, docks: 3, woods: 3, river: 1, moor: 1, pines: 1, gorge: 1, farm: 5, fair: 1, roofs: 1, market: 7, house: 3, lighthouse: 3, greenhouse: 3, moon: 7, reef: 9, crystal: 11, treehouse: 6, jungle: 7, snowville: 6 };
+    const want = { neighborhood: 3, park: 3, seaside: 3, docks: 3, woods: 3, river: 3, moor: 3, pines: 1, gorge: 1, farm: 5, fair: 1, roofs: 1, market: 7, house: 3, lighthouse: 3, greenhouse: 3, moon: 7, reef: 9, crystal: 11, treehouse: 6, jungle: 7, snowville: 6 };
     for (const p of JOB_PLACES) expect(count(p), p).toBe(want[p]);
     expect(Object.keys(want).sort()).toEqual([...JOB_PLACES].sort());
     expect(jobsFor('docks')).toHaveLength(3);

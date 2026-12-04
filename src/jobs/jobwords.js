@@ -159,6 +159,17 @@ export const LINES = Object.freeze({
   'job.name.house.robin': 'the lost robin', 'job.name.house.cheese': "Mochi's cheese",
   // batch-B end
   // batch-C
+  // The River's kingfisher and dragonflies, the Moor's skylark and warren. No clan or series word; never the family word (so "baby rabbits").
+  'river.job.kingfisher.premise': 'A kingfisher flashes between the willows. Follow it to its fishing spot!',
+  'river.job.kingfisher.finish': 'Splash! The kingfisher caught a fish. What a clever bird!',
+  'river.job.dragonfly.premise': 'Dragonflies are dancing over the stepping stones. Hop along in their order!',
+  'river.job.dragonfly.finish': 'Up they spiral! You danced just like a dragonfly.',
+  'moor.job.skylark.premise': 'A skylark is singing over the heath. Run with it across the stones to the lake!',
+  'moor.job.skylark.finish': 'Up, up goes the skylark, singing just for you!',
+  'moor.job.warren.premise': "Baby rabbits are playing by the warren. Creep close, and don't scare them!",
+  'moor.job.warren.finish': 'A baby rabbit sniffs your nose, then they all hop home.',
+  'job.name.river.kingfisher': 'the flashing kingfisher', 'job.name.river.dragonfly': 'the dancing dragonflies',
+  'job.name.moor.skylark': 'the singing skylark', 'job.name.moor.warren': 'the baby rabbits',
   // batch-C end
   // batch-D
   // batch-D end

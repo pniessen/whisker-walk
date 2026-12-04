@@ -26,7 +26,9 @@ export const JOB_SET = Object.freeze(/** @type {readonly JobRow[]} */ ([
   R('docks', 'docks-sardine', 'sardine', ['heart', 'senses']), R('docks', 'docks-key', 'key', ['stealth', 'speed']), R('docks', 'docks-kitten', 'kitten', ['agility', 'heart']),
   R('woods', 'woods-kitten', 'kitten', ['senses', 'heart']), R('woods', 'woods-border', 'border', ['courage', 'senses']), R('woods', 'woods-elders', 'elders', ['stealth', 'heart']),
   R('park', 'park-picnic', 'picnic', ['speed', 'heart']), R('neighborhood', 'neighborhood-seed', 'seed', ['speed', 'heart']), R('seaside', 'seaside-flag', 'flag', ['agility', 'speed']),
-  R('river', 'river-duckling', 'duckling', ['senses', 'heart']), R('moor', `moor-${RANK_KEYS.apprentice}`, 'lost', ['courage', 'heart']), R('pines', 'pines-egg', 'egg', ['agility', 'heart']),
+  R('river', 'river-duckling', 'duckling', ['senses', 'heart']), R('river', 'river-kingfisher', 'kingfisher', ['senses', 'stealth']), R('river', 'river-dragonfly', 'dragonfly', ['agility', 'senses']),
+  R('moor', `moor-${RANK_KEYS.apprentice}`, 'lost', ['courage', 'heart']),
+  R('moor', 'moor-skylark', 'skylark', ['speed', 'senses']), R('moor', 'moor-warren', 'warren', ['stealth', 'heart']), R('pines', 'pines-egg', 'egg', ['agility', 'heart']),
   R('gorge', 'gorge-echo', 'echo', ['agility', 'courage']), R('fair', 'fair-juggler', 'juggler', ['agility', 'speed']), R('roofs', 'roofs-pigeon', 'pigeon', ['agility', 'heart']),
   R('house', 'house-toymouse', 'toymouse', ['stealth', 'senses']),
   R('seaside', 'seaside-lunch', 'lunch', ['courage', 'agility']), R('seaside', 'seaside-ball', 'ball', ['speed', 'heart']), R('house', 'house-robin', 'robin', ['heart', 'agility']), R('house', 'house-cheese', 'cheese', ['courage', 'speed']), // batch-B

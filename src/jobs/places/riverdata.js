@@ -33,3 +33,24 @@ export const HOME = P(43.6, 0.4);
 export const PADDLE_TO = Object.freeze({ mother: P(44.4, -3.4), duckling: P(45.6, -3.0) });
 // The duckling sits a little in front of its clump (toward the pond), so it can be seen through the blades once it peeks out.
 export const duckAt = (/** @type {{ x: number, z: number }} */ spot) => Object.freeze({ x: spot.x + 0.8, z: spot.z });
+
+const ps = (/** @type {number[][]} */ ...a) => Object.freeze(a.map(([x, z]) => P(x, z)));
+
+// ---- river-kingfisher: the west bank. The bird waits in the willow by the path, hops tree to tree north past the old willow to river-west, and plunges into its shallows.
+export const FISHER_AT = P(-8, 24); // the willow beside the path (where the trouble is noticed)
+export const FISHER_LISTEN = P(-7.4, 22.8);
+export const FISHER_PATH = ps([-8, 24], [-8.5, 12], [-13, 0], [-17, -11], [-16.5, -20], [-17, -27], [-13, -28]);
+export const FISHER_HIDES = ps([-5.5, 12], [-10.5, -1], [-19.5, -13], [-18.5, -23]); // where a rushed bird flits to
+export const FISHER_RETRY = P(-8, 22);
+export const FISHER_WADE = P(-13, -29.7); // river-west's south shallows (z -30.2..-29), by the old willow
+export const DIVE = P(-13, -30.9); // out of the shallows: where it plunges
+export const FISHER_PERCH = P(-11.6, -28.2); // where it sits with its fish at the end
+
+// ---- river-dragonfly: the stepping stones over river-east (world RIVER_STONES x 28, z -15..-8; held equal by the test), then the low Sun-warmed Rock.
+export const FLY_AT = P(28, -9.5); // the cloud over the stones (where the trouble is noticed)
+export const FLY_LISTEN = P(28, -5.6); // far enough back that waiting there touches no stone
+export const FLY_MID = P(28, -11.5);
+export const FLY_STONES = ps([28, -14], [28, -11.5], [28, -9]);
+export const FLY_ORDER = Object.freeze([2, 0, 1]); // the nearest stone first
+export const WARM_ROCK = Object.freeze({ x: 34, z: -26, y: 0.72 });
+export const WARM_RETRY = P(31.5, -23);
