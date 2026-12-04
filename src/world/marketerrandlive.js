@@ -9,6 +9,7 @@ import { leanOnGround } from '../ground.js';
 import { keepOutPoint } from '../keepout.js';
 import { ERRAND, ERRAND_IDS, errandKey, errandPageId, initial, apply, isDone, awningAt, musicianSpot } from './marketerrands.js';
 import { ERRAND_WORDS } from './marketerrandwords.js';
+import { createMarketCues } from './marketcues.js';
 
 // =============================================================================
 // THE MARKET'S SIX MISSIONS ON A WALK (docs/superpowers/specs/2026-11-27-market-missions.md). Made once a walk by
@@ -66,7 +67,7 @@ function buildPigeon() {
 }
 
 // createErrands(ctx) -> { update(dt, t, catPos, session), state, dispose() }
-// ctx: { scene, ground, area, log, progression, reducedMotion }
+// ctx: { scene, ground, area, log, progression, reducedMotion, tink(d) (the parked bicycle's bell, d m off) }
 export function createErrands(ctx = {}) {
   const { scene = null, ground = null, area = null, log = null, progression = null, reducedMotion = false } = ctx;
   const y0 = (x, z) => (ground?.y ? ground.y(x, z) : 0);
@@ -124,6 +125,9 @@ export function createErrands(ctx = {}) {
       scene.add(p);
     });
   }
+
+  // what points at the lost glove's owner and the bicycle's basket (marketcues.js): no words
+  const cues = scene ? createMarketCues({ scene, area, ground, reducedMotion, tink: ctx.tink }) : null;
 
   // the hungry stray: the game's own cat model, made when she first comes near (or at once, if he follows)
   let stray = /** @type {THREE.Object3D | null} */ (null);
@@ -255,6 +259,7 @@ export function createErrands(ctx = {}) {
     twoAge += step_;
     later(step_, t, catPos, session);
     clock += step_;
+    cues?.update(step_, catPos, session, { glove: !isDone('glove', state.glove), bell: !isDone('bell', state.bell) && state.bell.t < 0 });
     // ---- the mouse
     if (state.mouse.n < 4) {
       const here = mouse ? mouse.position : mouseTo;
@@ -383,6 +388,7 @@ export function createErrands(ctx = {}) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      cues?.dispose();
       if (stray) {
         stray.removeFromParent();
         stray.traverse((o) => { o.geometry?.dispose(); for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) m.dispose(); });

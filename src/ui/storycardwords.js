@@ -70,7 +70,7 @@ export const STORY_TEXT = Object.freeze({
       unmet: ['A little snow hare named Tilly wants the village lanterns lit before Lantern Night.', 'Say hello to her.'],
       candles: ['Tilly wants three lanterns lit before Lantern Night.', 'Find a glint of candle, carry it to a lantern and light it ({n} of 3 are lit).', 'The lanterns are by the big fir, by the skating pond and at the foot of the sled hill.'],
       warm: ['All three lanterns are lit!', 'Now warm up by the village hearth, and the little lights along the lane come on.'],
-      glow: ['The lights along the lane are twinkling.', 'Begin Lantern Night and watch the whole village glow!'],
+      glow: ['The lights along the lane are twinkling.', 'Begin Lantern Night at the decorated fir in the square, and watch the village glow!'],
       done: ['Lantern Night was beautiful! Tilly gave you a Snowflake Clasp.', 'She has an errand for you each walk, and you can watch the night again.'],
     },
   },

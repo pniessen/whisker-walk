@@ -40,6 +40,9 @@ export const BURROW = f({ x: -8.6, z: -26.4 }); // the hare's mound in the fir w
 export const FIR_PROMPT = 4.4; // she may begin Lantern Night this near the village fir
 export const SPOTS = f({ warm: f({ x: HEARTH.x, z: HEARTH.z, up: 0.4 }), glow: f({ x: SQUARE_FIR.x + 1.6, z: SQUARE_FIR.z + 1.6, up: 0 }) });
 
+// Where Tilly goes and waits once the candles are lit, and what she looks at: beside the hearth (warming her paws), then under the village fir (looking up).
+export const STANDS = f({ warm: f({ x: HEARTH.x, z: HEARTH.z + 1.7, face: f({ x: HEARTH.x, z: HEARTH.z }) }), glow: f({ x: SPOTS.glow.x, z: SPOTS.glow.z, face: f({ x: SQUARE_FIR.x, z: SQUARE_FIR.z }) }) });
+
 export const wingColliders = () => [
   f({ x: STUMP.x, z: STUMP.z, r: STUMP.r }),
   f({ x: POND_LANTERN.x, z: POND_LANTERN.z, r: 0.3 }), f({ x: HILL_LANTERN.x, z: HILL_LANTERN.z, r: 0.3 }),
@@ -55,7 +58,7 @@ export const wingPerches = () => [
 ];
 
 // The story's table for the base's Tilly (snowvillestory.js allCandles / allLanterns, and her goal spots).
-export const wingStory = () => ({ candles: CANDLES_B, lanterns: LANTERNS_B, spots: SPOTS });
+export const wingStory = () => ({ candles: CANDLES_B, lanterns: LANTERNS_B, spots: SPOTS, stands: STANDS });
 
 // ---- the cottages' windows (Lantern Night lights them in turn), the lane's strings, the great fir's bulbs ------------------------------------------
 // Each cottage's glow stands just outside its door (its local +z), turned and placed like cottageParts in snowvilleparts.js.
