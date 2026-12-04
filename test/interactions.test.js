@@ -356,10 +356,13 @@ describe('doPounceOrClimb — the perch tally is not farmable', () => {
     // The tally must agree with the award it rides. Before the fix these
     // disagreed 50-to-1, which is what made the bug findable at all.
     expect(h.progression.state.points).toBe(AWARDS.scenic);
-    // Neither traversal ability may have unlocked off one perch.
-    const counted = { ...h.progression.state, catStatsSince: null }; // the old counters, which the per-cat conversion reads
-    expect(hasSkill(counted, 'spring-paws')).toBe(false);
-    expect(hasSkill(counted, 'fence-runner')).toBe(false);
+    // One perch buys no traversal ability: nothing is written, the tabby's Spring Paws is from her own stars, and the
+    // per-cat conversion of this save as an old one gives neither.
+    expect(h.progression.state.skills).toEqual([]);
+    expect(hasSkill(h.progression.state, 'spring-paws')).toBe(true);
+    expect(hasSkill(h.progression.state, 'fence-runner')).toBe(false);
+    const old = JSON.stringify({ ...h.progression.state, catStatsSince: null });
+    expect(createProgression(fakeStorage({ 'whisker-walk-save': old })).state.skills).toEqual([]);
   });
 
   it('still counts each DISTINCT perch once, so real climbing advances', () => {

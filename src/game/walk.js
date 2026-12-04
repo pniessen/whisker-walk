@@ -171,7 +171,7 @@ const GHOST_WANDER_SALT = 0x6405757a;
 const ownStream = (seed, salt) => mulberry32(((seed >>> 0) ^ salt) >>> 0);
 import { hasSkill, unlockedSkills, writtenSkills, skillShown } from '../skills.js'; import { effectStars, paceFor, isBrave } from '../catstats/effects.js';
 import { bus } from '../events.js';
-import { createUnlockCelebration } from './celebrate.js';
+import { createUnlockCelebration } from './celebrate.js'; import { settleBornSkills } from './bornskills.js';
 import { nowSec, escapeHtml, hashName } from './util.js';
 import { metOnly, deviceMetPlayers } from '../metplayers.js';
 import { createSession } from './session.js';
@@ -2542,7 +2542,7 @@ export function createWalkLifecycle({
       }).catch((err) => note('ui', err));
     }
     hud.setLesson?.(lesson?.kind === 'first' && !lesson.finished);
-    hud.setBadges?.(writtenSkills(state)); // the skills the save lists for this cat, also on a resume; saves nothing
+    settleBornSkills(progression, celebration); hud.setBadges?.(writtenSkills(state)); // her stars' skills written quietly (bornskills.js), then the badges, also on a resume
     denShop?.setActive(isDen && roomSeed === undefined); // never in a room walk
     getHomebase().hide();
     session.welcome = welcome;

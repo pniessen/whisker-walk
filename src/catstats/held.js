@@ -12,9 +12,22 @@ import { STAT_NAMES, STAT_EMOJI } from './words.js';
 const EPS = 1e-9;
 const read = (/** @type {unknown} */ state) => /** @type {StatsState} */ (state && typeof state === 'object' ? state : {});
 
+/** @param {unknown} v @returns {string | null} a YYYY-MM-DD date, or null */
+export function cleanSince(v) {
+  return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+}
+
+// catStatsSince is the day of the conversion, written a century on (2026-12-04 is "2126-12-04"). Step 1 wrote the
+// plain day while every skill still worked for every cat (state.skills and the counters decided), so a plain date
+// says: convert again now that the cats' records decide. The shape is still a YYYY-MM-DD date. A re-land after a
+// revert needs a new mark (docs/RELEASING.md).
+export const CENTURY = 100;
+/** @param {unknown} since @returns {boolean} */
+export const isConverted = (since) => (cleanSince(since) ?? '') >= '2100';
+
 // True once the save has had the per-cat conversion: skills are then each cat's own.
 /** @param {unknown} state @returns {boolean} */
-export const converted = (state) => typeof read(state).catStatsSince === 'string';
+export const converted = (state) => isConverted(read(state).catStatsSince);
 
 /** walkedcat.js's rule over any input ('' when there is none). @param {unknown} state @returns {string} */
 export function walkedId(state) {

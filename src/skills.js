@@ -605,10 +605,10 @@ export function trialReady(state, id) {
   return converted(state) ? levelReached(state, walkedId(state), id) : counterMet(state, skill);
 }
 
-// grandfatheredTrialSkills(state) → the trial-skill ids an old save held
-// through the counter alone (met, not in state.skills), in catalog order. The
-// trial rule's one-time migration writes these into state.skills so nobody
-// loses a skill under that rule. Always the counter, converted or not.
+// grandfatheredTrialSkills(state) → the trial-skill ids whose counter is met and
+// that state.skills does not list, in catalog order. The trial rule's migration
+// writes them into state.skills (an old save held them); the per-cat conversion
+// reads them as the trials ready at that moment. Always the counter.
 /** @param {unknown} state @returns {string[]} */
 export function grandfatheredTrialSkills(state) {
   const listed = persistedSkillIds(state);

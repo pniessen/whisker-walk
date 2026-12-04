@@ -217,3 +217,5 @@ The earlier designs use older names, which map onto these:
 4. **Long Leap's clock** is 10% longer for each Agility star above 3.
 5. **Keen nose curves:** plain up to Senses 2, the keen value at 3.5, then +1.5 m reveal and +2.5 m sniff per star. The fight's longer look grows from 0 at Senses 2 to the full second at 3.5.
 6. **Couch co-op:** cat two walks at her own Speed and Senses; the skills are still those of cat one's cat.
+7. **A ready Long Leap trial is kept.** When the conversion meets a full leap counter with the trial not passed, it raises each owned cat's Agility growth (awake or asleep) to the trial's star. Nothing is lowered. Those cats also hold what Agility 3 opens without a trial (Tightrope Tail).
+8. **Born skills are quiet.** At a walk's start, the skills the cat's stars already give are written without a card each (`src/game/bornskills.js`). A child who had walked before the conversion gets one card naming them, on the first walk, if no walk was finished on or after the conversion's day. A star reached in play gets its own card.

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { cardHtml, createUnlockCelebration } from '../src/game/celebrate.js';
 import { SKILLS, unlockedSkills } from '../src/skills.js';
 import { createProgression } from '../src/progression.js';
+import { firstWalkSinceUpdate } from '../src/game/bornskills.js';
 import { costTo } from '../src/catstats/stats.js';
 
 // There is no jsdom in this project (see the plan's agent notes), so the DOM
@@ -270,5 +271,20 @@ describe('unlock celebration single-fire contract', () => {
     for (let i = 0; i < 20; i++) expect(celebrate(progression, cards)).toEqual([]);
     expect(cards).toEqual([]);
     expect(progression.state.skills).toEqual(before);
+  });
+});
+
+describe('who is told once about her cat’s stars (src/game/bornskills.js)', () => {
+  const at = (since, walks, last) => ({ catStatsSince: since, walks, streak: { last, count: 1 } });
+  it('a child who walked before the update, until she finishes a walk', () => {
+    expect(firstWalkSinceUpdate(at('2126-12-04', { park: 3 }, '2026-12-03'))).toBe(true);
+    expect(firstWalkSinceUpdate(at('2126-12-04', { park: 3 }, null))).toBe(true); // walks from before streaks
+    expect(firstWalkSinceUpdate(at('2126-12-04', { park: 4 }, '2026-12-04'))).toBe(false);
+    expect(firstWalkSinceUpdate(at('2126-12-04', { park: 4 }, '2027-01-02'))).toBe(false);
+  });
+  it('never a new player, and never a save not converted', () => {
+    expect(firstWalkSinceUpdate(at('2126-12-04', { park: 0 }, null))).toBe(false);
+    expect(firstWalkSinceUpdate(at('2026-12-03', { park: 3 }, '2026-12-01'))).toBe(false);
+    expect(firstWalkSinceUpdate(at(null, { park: 3 }, null))).toBe(false);
   });
 });
