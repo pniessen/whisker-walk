@@ -102,11 +102,17 @@ function jobsRunning() {
   return [...found.keys()].sort();
 }
 
+/** How busy the graphics processor is, in percent (no password needed); null where the Mac does not say. */
+const gpuBusy = () => {
+  const found = [...sh('ioreg', ['-r', '-d', '1', '-c', 'IOAccelerator']).matchAll(/"Device Utilization %"=(\d+)/g)].map((m) => Number(m[1]));
+  return found.length ? Math.max(...found) : null;
+};
+
 function collect(isBox) {
   const now = Date.now(), cores = cpus().length;
   const busy = sh('ps', ['-A', '-o', '%cpu=']).split('\n').reduce((s, v) => s + (parseFloat(v) || 0), 0) / cores;
   const free = Number(sh('memory_pressure', ['-Q']).match(/free percentage:\s*(\d+)/)?.[1] ?? NaN);
-  return { cores, busy: Math.min(100, Math.round(busy)), memory: Number.isNaN(free) ? null : 100 - free, load: loadavg()[0], agents: isBox ? boxAgents(now) : localHelpers(now), jobs: jobsRunning() };
+  return { cores, gpu: gpuBusy(), busy: Math.min(100, Math.round(busy)), memory: Number.isNaN(free) ? null : 100 - free, load: loadavg()[0], agents: isBox ? boxAgents(now) : localHelpers(now), jobs: jobsRunning() };
 }
 
 // ---- drawing -----------------------------------------------------------------------------------------------------------
@@ -116,8 +122,9 @@ const cut = (s, w) => (s.length > w ? s.slice(0, w - 1) + '…' : s.padEnd(w));
 function column(title, d, w) {
   const out = [title, '─'.repeat(w)];
   if (!d) return [...out, 'not reachable (asleep, off, or off the network)'];
-  out.push(`processor ${bar(d.busy)} ${d.busy}%`);
-  if (d.memory !== null) out.push(`memory    ${bar(d.memory)} ${d.memory}%`);
+  out.push(`CPU ${bar(d.busy)} ${d.busy}%`);
+  if (d.gpu !== null && d.gpu !== undefined) out.push(`GPU ${bar(d.gpu)} ${d.gpu}%`);
+  if (d.memory !== null) out.push(`RAM ${bar(d.memory)} ${d.memory}%`);
   out.push(`waiting work ${d.load.toFixed(1)} on ${d.cores} cores${d.load > d.cores * 2 ? '  ⚠ overloaded' : ''}`, '', `builders (${d.agents.length})`);
   for (const a of d.agents) {
     out.push(`• ${a.name}`, `  ${[a.state, a.for, a.model].filter(Boolean).join(' · ')}${a.state === 'working' && a.quiet !== '0m' && a.quiet ? ` · quiet ${a.quiet}` : ''}`);
