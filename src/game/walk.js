@@ -36,6 +36,7 @@ import { pauseCardFor, startStoryCard, hasStoryCard, TOUCH_HINT_WALKS, TOUCH_STA
 import { createWalkJobs } from './walkjobs.js';
 import { crystalShortcut, crystalDeepOn } from '../crystalflag.js';
 import { startTrials } from './trialhook.js';
+import { startPlaceStory, withPlaceStory, quietStoryJobs } from '../placestory/hook.js';
 import { snowvilleShortcut } from '../snowvilleflag.js';
 import { jungleShortcut } from '../jungleflag.js';
 import { placePace, placeFloat } from '../placephysics.js';
@@ -543,7 +544,7 @@ export function createWalkLifecycle({
     // (and perhaps another joined), or one joined, during the wait drops it.
     const roomAtCall = getPendingRoom();
     if (waiting !== null) return Promise.resolve('busy');
-    const decorP = loadHolidayDecor(), jobsP = jobs.load(areaId, inRoom);
+    const decorP = withPlaceStory(areaId, inRoom, loadHolidayDecor()), jobsP = jobs.load(areaId, inRoom);
     if (areas.loaded(areaId) && !decorP && !jobsP) {
       startWalk(opts);
       failures = 0;
@@ -1785,7 +1786,7 @@ export function createWalkLifecycle({
     // to move its birds, how many walks she has had there, the log and progression its finds are noted with,
     // her view heading (the tower view turns it), and the Old House's yarn toy.
     // The Market's takes the pack's people factory (its street musician) and its rung's near distance.
-    const jobPick = jobs.pick({ areaId, isDen, lesson, roomSeed, roster: roomAtStart?.roster, state, resume }); // place jobs: before the area's life
+    const jobPick = quietStoryJobs(areaId, state, roomSeed, jobs.pick({ areaId, isDen, lesson, roomSeed, roster: roomAtStart?.roster, state, resume })); // place jobs: before the area's life
     const lifeViewYaw = { get: () => player.viewYaw(), set: (v) => player.setViewYaw(v) };
     const areaLife = areaData.life?.({ jobActive: !!jobPick, scene, sun, fill, ground, reducedMotion, audio, weather, dusk: eveningLook, critters, visits: state.walks[areaId] ?? 0, holidayDecor: settings.get('holidayDecor'), player, log, toy, progression, tier, roomSeed, viewYaw: lifeViewYaw, sendEvent: areaLifeSender(sessionStore.get, areaId), people: createPeopleKit, lodNear: () => lodNearFor?.(qualityAdapter.status?.rung) }) ?? NO_AREA_LIFE;
     if (areaLife.musician) decals.follow(areaLife.musician.group); // the Market's street musician, a contact shadow like the stallholders'
@@ -2010,6 +2011,7 @@ export function createWalkLifecycle({
     startStoryCard(session, areaId, sessionStore, note, () => ({ place: areaId, progression, visits: state.walks[areaId] ?? 0, lesson: session.lesson, deepOn: crystalDeepOn(), touch: getIsTouch(), jobCard: true, job: jobs.cardJob(areaId, state, roomSeed) }));
     // The skill trial (src/trials/, a lazy chunk; game/trialhook.js): session.trial on a solo walk in a course place once a trial skill's bar is full, or held (replay).
     startTrials(session, { sessionStore, progression, areaId, roomSeed, hud, player, overlay, celebration, note, onPass: (id) => celebrateNewSkills([id]) });
+    startPlaceStory(session, { sessionStore, areaId, roomSeed, resumed: !!resume, note, walk: { scene, areaData, ground, player, camera, hud, audio, log, critters, people: createPeopleKit, progression, reducedMotion, seed: roomSeed ?? soloSeed } }); // src/placestory/
     if (decorMod) {
       try { session.holidayFinds = decorMod.holidayFinds(scene, { areaId, pick: settings.get('holidayDecor'), seed: roomSeed ?? soloSeed, isDen, lessonKind: lessonPlan?.kind ?? null, ground, reducedMotion, onNear: () => audio.findChime?.() }); } catch (err) { note('area', err); }
     }

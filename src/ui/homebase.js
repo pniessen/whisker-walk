@@ -31,7 +31,7 @@ import {
   theySaidNo, PAIR_DECLINED_LINE, tradeErrorLine, confirmClickAllowed,
   renderStartButtonHtml, renderPartnerWalkHtml, renderRoomTitleHtml,
 } from './colonypanel.js';
-import { renderJournalHtml } from '../journal.js';
+import { renderJournalHtml, storyPagesHtml } from '../journal.js';
 import { renderThingsToWearHtml } from '../foundwear/journal.js';
 import { goldForEdition } from '../goldmice.js';
 import { createRedeemer, renderRedeemHtml } from '../redeem.js';
@@ -1880,7 +1880,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
         <section class="journal-section"><h2>Journal 📖</h2>
           ${renderJournalHtml(s.journal ?? {}, goldenFound(s.golden, gold), gold.size,
     { chasedOff: s.feats?.intruder ?? 0 })}
-          ${renderThingsToWearHtml(s, CATALOG)}${passportHtml(s)}
+          ${storyPagesHtml(s.placeStories)}${renderThingsToWearHtml(s, CATALOG)}${passportHtml(s)}
           <button type="button" class="hb-journal-friends" data-dr-sheet="colony">${escapeHtml(phrase('journal.friendsMoved'))}</button>
         </section>`;
       }

@@ -32,7 +32,9 @@ export function pick(mouth, item) {
   // plaything, never a keepsake, and nothing on the save.
   // `treat`: a Market stall's treat (ruling M6). Eaten, not kept: never a den
   // keepsake, never slips in rain, no put-it-down prompt, no drop mark.
-  mouth.held = item.job ? { id: item.id, kind: item.kind, job: true, label: item.label }
+  // `story`: a story's own thing (Pebble by the scruff, the pigeons' bell; src/stories/): a job item that also never
+  // slips in rain and has no put-it-down prompt. The story takes it from her where it belongs.
+  mouth.held = item.job ? { id: item.id, kind: item.kind, job: true, ...(item.story ? { story: true } : {}), label: item.label }
     : item.toy ? { id: item.id, kind: item.kind, toy: true }
       : item.treat ? { id: item.id, kind: item.kind, treat: true }
         : { id: item.id, kind: item.kind };
@@ -65,7 +67,7 @@ export function drop(mouth, x, z, home) {
 // tickRain(mouth, dt, raining) → true exactly once, on the tick the grip
 // reaches RAIN_GRIP. Only a held item in falling rain loosens it.
 export function tickRain(mouth, dt, raining) {
-  if (!mouth.held || mouth.held.treat || !raining) return false;
+  if (!mouth.held || mouth.held.treat || mouth.held.story || !raining) return false;
   if (!(dt > 0)) return false;
   const before = mouth.grip;
   mouth.grip = Math.min(RAIN_GRIP, before + dt);

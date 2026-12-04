@@ -1,0 +1,13 @@
+// THE REGISTER of the new place stories that are built (docs/story-host.md): one row per place. Start-up code, data only, and
+// it imports nothing (scripts/buildjson.mjs reads it in node). A story's own code is reached through its row's import() alone,
+// so each story is a lazy chunk of its own.
+//
+//   market: {
+//     module: 'src/placestory/market/index.js',
+//     load: () => import('./market/index.js'),
+//     quiet: ['market-cheese'],
+//     wear: [{ id: 'brasscollar', name: 'Brass-button Collar', slot: 'collar', bit: 0 }],
+//     journal: { emoji: '⛵', title: 'A Button for a Key', line: (rec) => (rec.done ? 'The boat sails.' : null) },
+//   },
+/** @type {Record<string, import('../types/placestory.js').StoryRow>} */
+export const PLACE_STORIES = {};
