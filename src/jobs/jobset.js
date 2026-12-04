@@ -68,6 +68,22 @@ export function availableJobs(/** @type {string} */ place, /** @type {Record<str
 const hash01 = (/** @type {number} */ a, /** @type {number} */ b) => { const h = Math.sin(a * 12.9898 + b * 78.233 + JOB_SALT * 37.719) * 43758.5453; return h - Math.floor(h); };
 
 /**
+ * The ids (jobs/jobset.js rows) a walk offers right now: the troubles laid in the world and, alone, the world's own jobs and today's errand. The farm's four are the walk's
+ * own (session.farm, none while area.jobFlags.quiet); the Moon's postcard of the day is read off its life's job (its chunk is at its size ceiling); every other world answers
+ * areaLife.jobOffers() with its short ids.
+ */
+/** @typedef {{ job?: { troubles?: string[] } | null, farm?: { jobs?: { state?: Record<string, string> } | null } | null, areaData?: { jobFlags?: { quiet?: boolean } } | null, areaLife?: { jobOffers?: () => string[], job?: { state?: { kind: string, eligible?: boolean, done?: boolean } } } | null }} OfferSession */
+export function offeredJobs(/** @type {string} */ areaId, /** @type {OfferSession | null | undefined} */ session, inRoom = false) {
+  const ids = new Set(/** @type {string[]} */ (session?.job?.troubles ?? []));
+  if (inRoom) return ids;
+  const farm = session?.farm?.jobs?.state;
+  const card = session?.areaLife?.job?.state;
+  const own = farm ? (session.areaData?.jobFlags?.quiet ? [] : Object.keys(farm).filter((k) => farm[k] === 'offer')) : session?.areaLife?.jobOffers?.() ?? (card?.eligible && !card.done ? [card.kind] : []);
+  for (const short of own) ids.add(`${areaId}-${short}`);
+  return ids;
+}
+
+/**
  * The one job the welcome card promotes: the one that trains her cat's WEAKEST stat (ties by the seed), never `last` (unless it is the only one).
  * No stats yet (null): a seeded pick. The room's seed makes it the same on every device. -> a row, or null when there is none.
  */

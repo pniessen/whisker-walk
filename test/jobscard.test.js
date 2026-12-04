@@ -1,9 +1,11 @@
 // The welcome card names only a job this walk really offers (game/walkjobs.js cardJob): the troubles laid, and, alone, the world's own jobs and today's errand; in a room only the
 // room's pick; nothing on a walk with no job set (an older build in the room, the guided lesson) or while a job runs.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { createWalkJobs, offeredJobs } from '../src/game/walkjobs.js';
+import { createWalkJobs } from '../src/game/walkjobs.js';
 import { setJobsForced } from '../src/jobs/jobflag.js';
 import * as mod from '../src/jobs/index.js';
+
+const { offeredJobs } = mod;
 
 const progression = { state: { walks: {}, tutorial: { first: 'done' }, petName: 'Pip' } };
 const state = (visits) => ({ walks: { market: visits, moon: visits }, jobs: { last: {} }, moon: { step: 8 } });

@@ -71,7 +71,7 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
     // older build in the room, the guided lesson) and while a job is already running. In a room only the room's pick; alone also the world's own jobs and today's errand.
     cardJob(areaId, state, roomSeed, session) {
       if (!mod || !jobsOn() || !session?.job || session.job.active) return null;
-      const offered = offeredJobs(areaId, session, roomSeed !== undefined);
+      const offered = mod.offeredJobs(areaId, session, roomSeed !== undefined);
       const a = activeCat(state);
       const line = mod.cardLine(areaId, state, { name: a.name || 'Your cat', seed: roomSeed ?? state.walks[areaId] ?? 0, catStats: null, last: state.jobs?.last?.[areaId], ctx: { can: (row) => offered.has(row.id) } });
       return line.kind === 'job' ? { stat: line.key, job: line.params.job, name: line.params.name } : null;
@@ -79,22 +79,6 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
     // A room member without the capability (an older build joining mid-walk) ends the job: it never shows for one child only.
     roomCheck(session, areaId, roster) { if (session.job && !jobsAgreed(roster, session.playerId, growOn(), areaId)) { session.job.dispose(); session.job = null; } },
   };
-}
-
-/**
- * The ids (jobs/jobset.js rows) a walk offers right now: the troubles laid in the world and, alone, the world's own jobs and today's errand. The farm's four are the walk's
- * own (session.farm, none while area.jobFlags.quiet); the Moon's postcard of the day is read off its life's job (its chunk is at its size ceiling); every other world answers
- * areaLife.jobOffers() with its short ids.
- */
-/** @typedef {{ job?: { troubles?: string[] } | null, farm?: { jobs?: { state?: Record<string, string> } | null } | null, areaData?: { jobFlags?: { quiet?: boolean } } | null, areaLife?: { jobOffers?: () => string[], job?: { state?: { kind: string, eligible?: boolean, done?: boolean } } } | null }} OfferSession */
-export function offeredJobs(/** @type {string} */ areaId, /** @type {OfferSession | null | undefined} */ session, inRoom = false) {
-  const ids = new Set(/** @type {string[]} */ (session?.job?.troubles ?? []));
-  if (inRoom) return ids;
-  const farm = session?.farm?.jobs?.state;
-  const card = session?.areaLife?.job?.state;
-  const own = farm ? (session.areaData?.jobFlags?.quiet ? [] : Object.keys(farm).filter((k) => farm[k] === 'offer')) : session?.areaLife?.jobOffers?.() ?? (card?.eligible && !card.done ? [card.kind] : []);
-  for (const short of own) ids.add(`${areaId}-${short}`);
-  return ids;
 }
 
 // The pause card on a job walk: the premise, and the normal goals as "today's extras" until the job is done.
