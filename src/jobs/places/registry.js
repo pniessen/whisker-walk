@@ -23,6 +23,17 @@ export const PLACE_LOADERS = Object.freeze({
   river: () => import('./river.js'),
   pines: () => import('./pines.js'),
   gorge: () => import('./gorge.js'),
+  // The job-set batches add one line each for their places inside their own block (A Neighborhood+Park, B Seaside+Old House, C River+Moor, D Pines+Gorge, E Fair+Rooftops).
+  // batch-A
+  // batch-A end
+  // batch-B
+  // batch-B end
+  // batch-C
+  // batch-C end
+  // batch-D
+  // batch-D end
+  // batch-E
+  // batch-E end
 });
 
 /** @type {Record<string, readonly Record<string, unknown>[]>} */
