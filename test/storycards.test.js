@@ -1,5 +1,6 @@
 // The story cards (ui/storycard.js, ui/storycardwords.js; docs/superpowers/specs/2026-11-28-story-cards-design.md): a short "story so far" card for every place with a
 // mission. Coverage over the catalog of mission places, the chapter rules against the missions' own step repairs, the words in both sets, and the card on a fake page.
+import { STORY_CARDS } from '../src/placestory/cards.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync, globSync } from 'node:fs';
 import { fakePage } from './helpers/moonpage.js';
@@ -341,7 +342,7 @@ describe('the welcome card in all 22 places', () => {
     for (const p of JOB_CARD_PLACES) expect(hasStoryCard(p), p).toBe(false);
     setJobsForced(true);
     try { for (const p of JOB_CARD_PLACES) expect(hasStoryCard(p), p).toBe(true); } finally { setJobsForced(null); }
-    for (const p of JOB_CARD_PLACES) { expect(wantsAuto({ place: p }), p).toBe(false); expect(wantsAuto({ place: p, jobCard: true }), p).toBe(true); }
+    for (const p of JOB_CARD_PLACES) { expect(wantsAuto({ place: p }), p).toBe(Object.hasOwn(STORY_CARDS, p)); expect(wantsAuto({ place: p, jobCard: true }), p).toBe(true); }
   });
   const jobFor = (place, name = 'Pickles') => { const c = cardLine(place, {}, { name, seed: 5, ctx: { storyDone: true } }); return { stat: c.key, job: c.params.job, name: c.params.name }; };
   it('has a title and one to four short lines, in both word sets, the job line included', () => {

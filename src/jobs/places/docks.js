@@ -34,7 +34,7 @@ const at2 = (p) => ({ x: p.x, z: p.z });
 const salty = (extra = {}) => ({ type: 'cat', who: 'salty', breed: 'mainecoon', coat: SALTY_COAT, scars: SALTY_SCARS, name: 'Old Salty', at: SALTY, yaw: yawFacing(SALTY, SHED), ...extra });
 
 const SARDINE = Object.freeze({
-  id: 'docks-sardine', place: 'docks', icon: 'oldsalty', premise: 'docks.job.sardine.premise', finish: 'docks.job.sardine.finish', ending: 'docks-eats', cast: [salty()], // Old Salty is on the crane from the glimpse to the ending
+  id: 'docks-sardine', place: 'docks', noticeStill: 0.6, icon: 'oldsalty', premise: 'docks.job.sardine.premise', finish: 'docks.job.sardine.finish', ending: 'docks-eats', cast: [salty()], // Old Salty is on the crane from the glimpse to the ending
   // the camera drifts over the fish market's yard, then to the crane, where it ends: on Old Salty
   glimpse: [
     { x: 14, y: 7, z: -38, lookX: 7.5, lookY: 0.6, lookZ: -28 },
@@ -91,7 +91,7 @@ const HOLE_KEY = HOLES[2];
 const BARGE_DOOR_AT = { x: -15.95, z: -1.2 };
 
 const KEY = Object.freeze({
-  id: 'docks-key', place: 'docks', icon: 'ratkey', premise: 'docks.job.key.premise', finish: 'docks.job.key.finish', ending: 'docks-barge',
+  id: 'docks-key', place: 'docks', noticeStill: 0.6, icon: 'ratkey', premise: 'docks.job.key.premise', finish: 'docks.job.key.finish', ending: 'docks-barge',
   // the alley, then the container yard, then the barge where it ends
   glimpse: [
     { x: -9, y: 6, z: 9.5, lookX: -16.8, lookY: 0.5, lookZ: 15.5 },
@@ -151,7 +151,7 @@ const mother = (extra = {}) => ({ type: 'cat', who: 'mother', breed: 'calico', s
 const kitten = (extra = {}) => ({ type: 'dock-kitten', who: 'kitten', at: KITTEN_ROOF, yaw: yawFacing(KITTEN_ROOF, FOOT), ...extra });
 
 const KITTEN = Object.freeze({
-  id: 'docks-kitten', place: 'docks', icon: 'kitten', premise: 'docks.job.kitten.premise', finish: 'docks.job.kitten.finish', ending: 'docks-nuzzle', cast: [mother(), { type: 'docks-villager', who: 'villager' }], // the mother cat is on the bridge road from the glimpse to the ending
+  id: 'docks-kitten', place: 'docks', noticeStill: 0.6, icon: 'kitten', premise: 'docks.job.kitten.premise', finish: 'docks.job.kitten.finish', ending: 'docks-nuzzle', cast: [mother(), { type: 'docks-villager', who: 'villager' }], // the mother cat is on the bridge road from the glimpse to the ending
   // the big north warehouse and its crates, then the mother on the quay, where it ends
   glimpse: [
     { x: 8, y: 6, z: 3, lookX: 17, lookY: 4.5, lookZ: 11.5 },

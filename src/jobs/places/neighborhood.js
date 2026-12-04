@@ -33,7 +33,7 @@ const SQUIRREL_RUN_UP = { ...SQUIRREL_TOP, via: CLIMB.slice(0, 3).map((p) => ({ 
 const SQUIRREL_RUN_OFF = { ...SQUIRREL_AWAY.at(-1), via: SQUIRREL_AWAY.slice(0, -1).map((p) => ({ ...p })), vanish: true };
 
 const SEED = Object.freeze({
-  id: 'neighborhood-seed', place: 'neighborhood', icon: 'seedbag', premise: 'neighborhood.job.seed.premise', finish: 'neighborhood.job.seed.finish', ending: 'hood-seed',
+  id: 'neighborhood-seed', place: 'neighborhood', noticeR: 2.5, noticeStill: 0.6, icon: 'seedbag', premise: 'neighborhood.job.seed.premise', finish: 'neighborhood.job.seed.finish', ending: 'hood-seed',
   cast: [feeder(), squirrel()], // the empty feeder with its hungry birds and the squirrel with the bag stand in the street from the glimpse on
   // the billboard and its crates at the end of the squirrel's run, then the feeder with the squirrel beside it, where the job begins and ends
   glimpse: [
@@ -132,7 +132,7 @@ const GLASSES = Object.freeze({
 const BOY_DRESS = Object.freeze({ sex: 'm', top: { kind: 'tshirt', color: 0x4a9ad0 }, bottom: { kind: 'shorts', color: 0x3e4a66 }, shoes: 0x3a3330, hat: null, glasses: false });
 const boy = () => ({ type: 'person', who: 'boy', kind: 'child', at: rest(BOY), yaw: face(BOY, FLAP), dress: BOY_DRESS });
 const GATE = Object.freeze({
-  id: 'neighborhood-gate', place: 'neighborhood', icon: 'key', premise: 'neighborhood.job.gate.premise', finish: 'neighborhood.job.gate.finish', ending: 'hood-gate',
+  id: 'neighborhood-gate', place: 'neighborhood', noticeStill: 0.6, icon: 'key', premise: 'neighborhood.job.gate.premise', finish: 'neighborhood.job.gate.finish', ending: 'hood-gate',
   stats: ['agility', 'senses'],
   cast: [boy()], // the boy at the gate, from the glimpse to the ending
   glimpse: [

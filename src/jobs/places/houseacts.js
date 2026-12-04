@@ -358,6 +358,27 @@ function munchEnding(ctx) {
   };
 }
 
+// "WHAT IS CHIRPING UP THERE?" (blind test: the bird on the landing was a speck from the foot of the stair): while the job's robin is up there it is drawn much bigger, and is its own size again after.
+// Side on to her (head on, it was a dark blob) and fluttering up off the floor.
+export const ROBIN_BIG = 2.2;
+const robinBig = {
+  enter(k) {
+    const g = k.cast?.actors?.get('robin')?.group ?? null;
+    const was = g ? g.scale.x : 1;
+    g?.scale.setScalar(was * ROBIN_BIG);
+    const body = g?.children[0] ?? null;
+    if (body) body.rotation.y = Math.PI / 2; // its body lies across the way its group faces (which is toward her)
+    return { k, g, body, was, t: 0 };
+  },
+  update(f, dt) {
+    const g = f.g, eye = f.k.camera?.position;
+    if (!g) return;
+    f.t += dt;
+    if (eye) g.rotation.y = yawTo(g.position.x, g.position.z, eye.x, eye.z);
+    if (!f.k.reduced) g.position.y += 0.45 * Math.abs(Math.sin(f.t * 3));
+  },
+  exit(f) { f.g?.scale.setScalar(f.was); if (f.body) f.body.rotation.y = 0; },
+};
 // The house's own robin and kitchen mouse (world/housealive.js) sit out while the job's is in the house, so she never sees two: the job's actor holds the flag up while it lives (like the
 // old dog's, set from update) and takes it down when it is put away (the job done, or the walk ended).
 function sittingOut(make, flag) {
@@ -383,6 +404,7 @@ export function registerHouseActs() {
   registerActor('house-robin', sittingOut(makeRobin, 'robinAway'));
   registerActor('house-mouse', sittingOut(makeMouse, 'mouseAway'));
   registerStepFx('house-cellarlights', cellarLights);
+  registerStepFx('house-robinbig', robinBig);
   registerStepFx('house-mousefx', mouseFx);
   registerStepFx('house-cheesedrop', cheeseDrop);
   registerEnding('house-exit', exitEnding);

@@ -23,7 +23,7 @@ import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../src/customcats.js';
 import { OUTFIT_IDS, sameWear } from '../src/outfits.js';
 import { createInteractions } from '../src/game/interactions.js';
 import { cardText, wantsAuto } from '../src/ui/storycard.js';
-import { STORY_TEXT } from '../src/ui/storycardwords.js';
+import { STORY_TEXT, JOB_CARD_TEXT } from '../src/ui/storycardwords.js';
 import { storyDone, STORY_DONE_STEP, JOB_PLACES } from '../src/jobs/jobflag.js';
 import { jobsFor } from '../src/jobs/jobset.js';
 import { coop } from '../src/coopseam.js';
@@ -142,7 +142,7 @@ describe('the rules every built story keeps (src/placestory/list.js)', () => {
       expect(STORY_PLACE_IDS).toContain(place);
       expect(existsSync(row.module), row.module).toBe(true);
       expect(STORY_CARDS[place], `${place} has no card in cards.js`).toBeTruthy();
-      if (!STORY_TEXT[place]) expect(STORY_CARDS[place].done, `${place} has no usual card, so it needs done lines`).toBeTruthy();
+      if (!STORY_TEXT[place] && !JOB_CARD_TEXT[place]) expect(STORY_CARDS[place].done, `${place} has no usual card, so it needs done lines`).toBeTruthy();
       expect(new Set((row.wear ?? []).map((w) => w.bit)).size).toBe((row.wear ?? []).length);
       for (const w of row.wear ?? []) { ids.push(w.id); expect(w.bit >= 0 && w.bit < 30).toBe(true); expect(BASE_ACCESSORY_IDS).not.toContain(w.id); expect(CATALOG.accessories[w.id]?.story).toBe(place); }
       for (const q of row.quiet ?? []) expect(jobsFor(place).map((j) => j.id)).toContain(q);

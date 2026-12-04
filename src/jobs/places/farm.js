@@ -62,7 +62,7 @@ function stepsFor(spot) {
 }
 
 const KITTEN_JOB = Object.freeze({
-  id: 'farm-kitten', place: 'farm', icon: 'kitten', premise: 'farm.job.kitten.premise', finish: 'farm.job.kitten.finish', ending: 'farm-nuzzle', cast: [mum()], // the barn cat is on the lane from the glimpse until the ending
+  id: 'farm-kitten', place: 'farm', noticeStill: 0.6, icon: 'kitten', premise: 'farm.job.kitten.premise', finish: 'farm.job.kitten.finish', ending: 'farm-nuzzle', cast: [mum()], // the barn cat is on the lane from the glimpse until the ending
   // the barn cat on the lane by the gate, then the hay door of the barn, where it ends
   glimpse: [
     { x: -5, y: 3.4, z: 41, lookX: MUM_START.x, lookY: 0.7, lookZ: MUM_START.z },

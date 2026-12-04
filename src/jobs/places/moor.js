@@ -37,7 +37,7 @@ const FX = ['callring', 'moor-hush', 'clearzone'];
 const AWAY = [...FX, 'moor-young-away']; // steps 1 to 3: the young cat is not seen (she is the far bank's, from the tor's top)
 
 const APPRENTICE = Object.freeze({
-  id: ID, place: 'moor', icon: 'kitten', premise: 'moor.job.lost.premise', finish: 'moor.job.lost.finish', ending: 'moor-home',
+  id: ID, place: 'moor', noticeStill: 0.6, icon: 'kitten', premise: 'moor.job.lost.premise', finish: 'moor.job.lost.finish', ending: 'moor-home',
   cast: [warrior(), apprentice()], // the warrior ahead of the spawn from the glimpse on; the young cat on the far bank, waiting
   // the warrior on the heath ahead, the young cat across the river from the tor's side, and home, just outside the camp, where it ends
   glimpse: [
@@ -95,7 +95,7 @@ const LARK_FX = ['callring', 'moor-hush', 'clearzone'];
 const flight = (path) => ({ type: 'follow', path: path.map(at2), wake: 5, lag: 4.5, speed: 5, actor: lark }); // faster than any cat; the short lag means it waits for her and never gets to the end while she stands still
 
 const SKYLARK = Object.freeze({
-  id: 'moor-skylark', place: 'moor', stats: ['speed', 'senses'], icon: 'chick', premise: 'moor.job.skylark.premise', finish: 'moor.job.skylark.finish', ending: 'moor-lark-sky',
+  id: 'moor-skylark', place: 'moor', noticeStill: 0.6, stats: ['speed', 'senses'], icon: 'chick', premise: 'moor.job.skylark.premise', finish: 'moor.job.skylark.finish', ending: 'moor-lark-sky',
   cast: [{ type: 'moor-lark', who: 'lark', at: at2(LARK_AT), yaw: yawFacing(LARK_AT, LARK_LISTEN) }],
   glimpse: [
     { x: 34, y: 3.2, z: 19, lookX: LARK_AT.x, lookY: 1.2, lookZ: LARK_AT.z },
@@ -148,7 +148,7 @@ const WARREN_CAST = [
 const HIDES = [{ x: WARREN_COVER.x, z: WARREN_COVER.z, r: 0.7 }, { x: WARREN_EDGE.x, z: WARREN_EDGE.z, r: 0.8 }];
 
 const WARREN = Object.freeze({
-  id: 'moor-warren', place: 'moor', stats: ['stealth', 'heart'], icon: 'rabbit', premise: 'moor.job.warren.premise', finish: 'moor.job.warren.finish', ending: 'moor-nose',
+  id: 'moor-warren', place: 'moor', noticeStill: 0.6, stats: ['stealth', 'heart'], icon: 'rabbit', premise: 'moor.job.warren.premise', finish: 'moor.job.warren.finish', ending: 'moor-nose',
   cast: WARREN_CAST,
   glimpse: [
     { x: 24, y: 3.4, z: -19, lookX: LOOKOUT.x, lookY: 0.6, lookZ: LOOKOUT.z },

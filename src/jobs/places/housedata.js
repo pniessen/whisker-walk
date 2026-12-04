@@ -66,7 +66,7 @@ export const ROBIN_ID = 'house-robin';
 // ---- HOUSE-CHEESE: a mouse took the cheese down to the cellar and Mochi is too scared to go ---------------------------------------------------------------------
 export const HOLE = P(4.6, -0.9); // the kitchen's mouse hole (housealive.js: x 4.24, z -0.9, the wall's face)
 export const MOCHI_KITCHEN = P(6.5, 0.1); // by the lamp table (5.6, 0.4), where she hides
-export const CHEESE_LISTEN = Object.freeze({ x: 6.6, z: 0.4, r: 1.4 }); // wholly in the kitchen: its south wall is at z 2
+export const CHEESE_LISTEN = Object.freeze({ x: 6.5, z: 0.1, r: 0.9 }); // right up to Mochi, who calls her over; wholly in the kitchen: its south wall is at z 2
 export const STAIR_TOP = P(13.4, -5); // where the cellar stair leaves the kitchen (HOUSE_STAIRS 'cellar': 14 to 20 at z -5)
 export const CELLAR_FOOT = Object.freeze({ x: 21.4, z: -5, y: -1.8, r: 1.8 });
 export const CELLAR_RETRY = P(13, -4.4); // the kitchen at the top of the stair

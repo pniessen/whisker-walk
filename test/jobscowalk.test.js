@@ -2,6 +2,7 @@ import './helpers/jobtools.js';
 // The job, live (place jobs Task 10): src/jobs/live.js with the real core and stub machinery edges.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
+import { watchedNote } from './helpers/joblive.js';
 
 const cueState = { live: new Set(), disposed: 0, plays: [] };
 vi.mock('../src/jobs/cuesound.js', () => ({
@@ -102,11 +103,12 @@ function rig(extra = {}) {
   const awarded = [];
   const log = { awardOnce: (key) => { awarded.push(key); return 20; } };
   const jobLog = { stepEnd: vi.fn(), jobEnd: vi.fn() };
-  const note = vi.fn();
+  const watch = watchedNote(); // (a job error fails the test)
+  const { note } = watch;
   const { session: _s, ...rest } = extra;
   const job = startJob({ session, hud, scene, player, recipe: TEST_RECIPE, saved: null, roomSeed: 7, hudRoot, progression, log, jobLog, note, reducedMotion: false, skipGlimpse: true, ...rest });
   session.job = job;
-  return { hud, session, player, sent, awarded, note, job };
+  return { hud, session, player, sent, awarded, note, job, expectJobErrors: watch.expectErrors };
 }
 const frame = (r, dt = 0.1) => { tNow += dt; r.job.update(dt, tNow, r.session.cat.position, null, r.session); };
 const frames = (r, n, dt = 0.1) => { for (let i = 0; i < n; i++) frame(r, dt); };

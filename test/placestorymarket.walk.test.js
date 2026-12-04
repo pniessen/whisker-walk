@@ -345,7 +345,11 @@ describe('where its things stand', () => {
       for (const s of STALLS.filter((q) => q.treat)) expect(Math.hypot(p.x - s.treat.x, p.z - s.treat.z), `${name} by the ${s.id} treat`).toBeGreaterThan(1.6);
     }
   });
-  it('a lying thing is out of every find’s reach (its own "pick up" would be covered: the square has a little brass key of its own)', () => {
+  it('no find in the square is a key: the only keys there are the story’s (a child took the little brass one for the boat’s)', () => {
+    for (const c of MARKET_COLLECTIBLES) expect(c.label, c.id).not.toMatch(/\bkeys?\b/i);
+    expect(MARKET_COLLECTIBLES.map((c) => c.id)).toEqual(['market-1', 'market-2', 'market-3', 'market-4', 'market-5']); // (saved by id: unchanged)
+  });
+  it('a lying thing is out of every find’s reach (its own "pick up" would be covered)', () => {
     for (const [name, p] of Object.entries(HOMES)) for (const c of MARKET_COLLECTIBLES) expect(Math.hypot(p.x - c.x, p.z - c.z), `${name} by ${c.label}`).toBeGreaterThan(1.6 + 1.2);
   });
   it('every offer and key spot can be stood on, and no two offers share ground with the boy or the basket', () => {

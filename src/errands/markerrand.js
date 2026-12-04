@@ -4,6 +4,7 @@
 import { Vector3 } from 'three';
 import { drop } from './lendprops.js';
 import { payErrand } from './pay.js';
+import { createAnswer } from './answer.js';
 
 export const TOUCH_R = 1.2; // metres: she is at the mark
 export const REARM_R = 2.5; // she must leave it this far before touching it starts another
@@ -36,6 +37,7 @@ export function createMarkErrand(
   let state = /** @type {'idle'|'running'|'done'} */ ('idle');
   let armed = true;
   let rest = 0;
+  const answer = createAnswer(ctx, () => mark);
 
   function reset() {
     state = 'idle';
@@ -70,8 +72,12 @@ export function createMarkErrand(
     update(/** @type {number} */ dt) {
       if (state === 'idle') {
         const d = flat(cat.position, spot);
+        if (d > REARM_R) answer.away();
         if (!armed) armed = d > REARM_R;
-        else if (d < TOUCH_R && ground.sameLevel(cat.position.x, cat.position.z, spot.x, spot.z) && !blocked()) start();
+        else if (d < TOUCH_R && ground.sameLevel(cat.position.x, cat.position.z, spot.x, spot.z)) {
+          if (blocked()) answer.no(mark.position);
+          else start();
+        }
       } else if (state === 'running') {
         const r = parts.run(dt);
         if (r === 'done') finish();
@@ -80,6 +86,7 @@ export function createMarkErrand(
         rest += dt;
         if (rest >= REST_S) reset();
       }
+      answer.update(dt);
       return state;
     },
     dispose() {

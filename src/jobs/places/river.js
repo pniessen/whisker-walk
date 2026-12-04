@@ -130,7 +130,7 @@ const KINGFISHER_JOB = Object.freeze({
 
 const cloudAt = (to) => ({ who: 'cloud', act: 'walkTo', to });
 const DRAGONFLY_JOB = Object.freeze({
-  id: 'river-dragonfly', place: 'river', stats: ['agility', 'senses'], icon: 'chick', premise: 'river.job.dragonfly.premise', finish: 'river.job.dragonfly.finish', ending: 'river-spiral',
+  id: 'river-dragonfly', place: 'river', noticeStill: 0.6, stats: ['agility', 'senses'], icon: 'chick', premise: 'river.job.dragonfly.premise', finish: 'river.job.dragonfly.finish', ending: 'river-spiral',
   cast: [look(FLY_MID), { type: 'river-flies', who: 'cloud', at: at2(FLY_MID) }],
   glimpse: [
     { x: 31, y: 3.4, z: -3, lookX: FLY_MID.x, lookY: 0.8, lookZ: FLY_MID.z },

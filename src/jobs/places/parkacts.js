@@ -328,6 +328,51 @@ const parkRimFeather = {
   update(f, dt) { f.t += dt; f.down.update(f.t); if (!f.k.reduced) { f.m.rotation.z = 0.35 * Math.sin(f.t * 5); f.m.rotation.y = f.t * 0.8; } },
   exit(f) { freeProp(f.m); f.down.dispose(); },
 };
+// "A FEATHER IS WANTED THERE" (blind test: feathers 2 and 3 were not seen at all): over each spot still wanted a great feather stands in the air, facing her and swaying, and little feathers
+// drift to it in an arc, over and over, from step.beacon.plume.from (the girl's crown) or, without it, from where she is. Spots: a search step's items (one found loses both), else the beacon's.
+// (a quill with slanting barbs either side: a flat blade read as a leaf at this size)
+const barb = (side, y, w) => ({ tris: fanTris([[0, y], [side * w, y + 0.075], [0, y + 0.035]]), at: [0, 0, 0], flat: true });
+const plumeParts = (color) => [
+  { tris: boxTris(0.014, 0.42, 0.006), color: 0xfaf6ea, at: [0, 0.13, 0] },
+  ...[0.04, 0.085, 0.13, 0.175, 0.22, 0.265].flatMap((y, i) => [-1, 1].map((side) => ({ ...barb(side, y, [0.07, 0.095, 0.105, 0.095, 0.075, 0.05][i]), color }))),
+  { tris: fanTris([[-0.018, 0.31], [0, 0.4], [0.018, 0.31]]), color, at: [0, 0, 0], flat: true },
+];
+const plumeMesh = (color, name) => { const m = solidMesh(plumeParts(color), name); m.scale.setScalar(FEATHER_SCALE); return m; };
+export const PLUME = Object.freeze({ up: 1.6, big: 2.6, motes: 6, small: 1.3, pace: 0.22, arc: 1.4, from: 1.2 });
+const parkPlume = {
+  enter(k, step, h) {
+    const list = (step.items ?? [step.beacon.at]).map((p, n) => {
+      const colour = FEATHER_COLOURS[(step.items ? n : 2) % FEATHER_COLOURS.length];
+      const make = (scale, name) => { const m = plumeMesh(colour, name); m.scale.multiplyScalar(scale); k.scene.add(m); return m; };
+      return {
+        p, y: p.y ?? gy(k, p.x, p.z),
+        big: make(PLUME.big, 'park-plume'),
+        motes: Array.from({ length: PLUME.motes }, () => make(PLUME.small, 'park-plume-drift')),
+      };
+    });
+    return { k, h, from: step.beacon.plume?.from ?? null, list, t: 0 };
+  },
+  update(f, dt, cat) {
+    f.t += dt;
+    const from = f.from ?? cat, y0 = gy(f.k, from.x, from.z) + PLUME.from, eye = f.k.camera?.position;
+    f.list.forEach((e, n) => {
+      const gone = !!f.h.s?.found?.has(n), still = f.k.reduced;
+      e.big.visible = !gone;
+      const top = e.y + PLUME.up;
+      e.big.position.set(e.p.x, top + (still ? 0 : 0.15 * Math.sin(f.t * 2 + n)), e.p.z);
+      if (eye) e.big.rotation.y = Math.atan2(eye.x - e.p.x, eye.z - e.p.z);
+      e.big.rotation.z = still ? 0.35 : 0.35 + 0.25 * Math.sin(f.t * 1.7 + n * 2);
+      e.motes.forEach((m, i) => {
+        m.visible = !gone;
+        const u = ((still ? 0 : f.t * PLUME.pace) + (i + 0.5) / PLUME.motes) % 1;
+        m.position.set(from.x + (e.p.x - from.x) * u, y0 + (top - y0) * u + Math.sin(Math.PI * u) * PLUME.arc, from.z + (e.p.z - from.z) * u);
+        if (eye) m.rotation.y = Math.atan2(eye.x - m.position.x, eye.z - m.position.z);
+        m.rotation.z = still ? 1 : 1.2 * Math.sin(f.t * 4 + i * 1.9);
+      });
+    });
+  },
+  exit(f) { for (const e of f.list) { freeProp(e.big); for (const m of e.motes) freeProp(m); } },
+};
 // A trail of twinkles behind the butterfly: the beacon's sparkle follows it, and a ring spreads each time it sets off from a wait.
 const parkTrail = {
   enter(k, step, h) { return { k, h, every: 0 }; },
@@ -407,6 +452,7 @@ export function registerParkActs() {
   registerStepFx('park-feathers', parkFeathers);
   registerStepFx('park-rimfeather', parkRimFeather);
   registerStepFx('park-trail', parkTrail);
+  registerStepFx('park-plume', parkPlume);
   registerEnding('park-crown', crownEnding);
   registerEnding('park-hat', hatEnding);
 }

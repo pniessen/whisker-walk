@@ -38,7 +38,7 @@ const whitePigeon = () => ({ type: 'roofs-pigeon', who: 'guide', look: 'guide', 
 const lostChick = () => ({ type: 'roofs-pigeon', who: 'chick', look: 'chick', at: at3(CHICK_START), yaw: Math.PI });
 
 const JOB = Object.freeze({
-  id: 'roofs-pigeon', place: 'roofs', noticeR: 3, icon: 'chick', premise: 'roofs.job.pigeon.premise', finish: 'roofs.job.pigeon.finish', ending: 'roofs-coo',
+  id: 'roofs-pigeon', place: 'roofs', noticeR: 1.5, noticeStill: 1, icon: 'chick', premise: 'roofs.job.pigeon.premise', finish: 'roofs.job.pigeon.finish', ending: 'roofs-coo',
   cast: [whitePigeon(), lostChick()], // the white guide waits in the alley from the glimpse on; the chick sits on the belfry (out of sight from below) until she reaches it
   // the guide in the alley, then the chick on the clock tower, then the pigeon loft, where the job ends
   glimpse: [
