@@ -722,10 +722,10 @@ export function createInteractions({
     // could land somewhere the cat cannot reach. Nor on a raised deck (the
     // pier, the Docks bridges; ruling R42): a drop is placed at ground height,
     // under the boards, where it cannot be seen. The cat just keeps holding it.
-    if (!s.prompt && carry?.mouth.held && !carry.mouth.held.treat && !s.perched && !player.inWater && !overDeck(s)) {
+    if (!s.prompt && carry?.mouth.held && !carry.mouth.held.treat && !carry.mouth.held.story && !s.perched && !player.inWater && !overDeck(s)) {
       s.prompt = { kind: 'drop' }; setPrompt(carry.mouth.held.job && !carry.mouth.held.label ? JOB_WORDS.goat.putPrompt() : `E — put the ${carry.mouth.held.label ?? carryLabel(carry.mouth.held.kind)} down`);
     }
-    if (!s.prompt) setPrompt(null);
+    if (!s.prompt) setPrompt(null); s.story?.offer(s, setPrompt); // (a place story's line, by its own things: src/placestory/)
 
     // v18 Task 2.3 — the two passive senses abilities. updateInteractions is
     // the one per-frame hook this module owns (main.js's render loop calls it
@@ -1033,8 +1033,8 @@ export function createInteractions({
       } else {
         log.awardOnce('pet', 'kitten-nuzzle', 'a nuzzle from Mochi');
       }
-    } else if (s.prompt.kind === 'area-life') {
-      s.areaLife.interact?.();
+    } else if (s.prompt.kind === 'area-life' || s.prompt.kind === 'story') {
+      (s.prompt.data ?? s.areaLife).interact?.(); // (a story's prompt carries the story itself)
     } else if (s.prompt.kind === 'den-cat') {
       // A purr from a tamed colony cat. One award per cat, ever (awardOnce);
       // petting again just makes it sit up and purr for a moment.
