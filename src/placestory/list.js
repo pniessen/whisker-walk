@@ -39,6 +39,11 @@ export const PLACE_STORIES = {
     wear: [{ id: 'sailorneckscarf', name: 'Sailor’s Neck Scarf', slot: 'neck', bit: 0 }],
     journal: { emoji: '🛶', title: 'Where Does the Supper Go?', line: (rec) => (rec.done ? 'The supper was for the old cat by the upturned boat. Her punt is yours.' : rec.step ? 'Someone quiet takes the supper to the far end of the docks.' : null) },
   },
+  roofs: {
+    module: 'src/placestory/roofs/index.js',
+    load: () => import('./roofs/index.js'),
+    journal: { emoji: '🔔', title: 'The Magpie’s Stash', line: (rec) => (rec.done ? 'The bell is home and the weathercock is back on the tower.' : rec.step ? 'A magpie stole the pigeons’ bell.' : null) },
+  },
   market: {
     module: 'src/placestory/market/index.js',
     load: () => import('./market/index.js'),

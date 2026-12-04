@@ -92,7 +92,7 @@ const waver = () => ({ type: 'roofs-child', who: 'child', at: at3(KITE_CHILD) })
 const KITE_JOB = Object.freeze({
   signal: Object.freeze({ lookUp: KITE_STACK }), // the Rooftops' own pigeons look up at it (roofslife.js)
   trouble: Object.freeze({ type: 'roofs-kite', at: at3(KITE_STACK) }), // the kite itself on its chimney while it waits, so there is something to look up at
-  id: 'roofs-kite', place: 'roofs', noticeAt: KITE_NOTICE, noticeY: 6, noticeR: 5.5, also: Object.freeze({ type: 'job-beam', height: 14 }), icon: 'flag', premise: 'roofs.job.kite.premise', finish: 'roofs.job.kite.finish', ending: 'roofs-kite-down',
+  id: 'roofs-kite', place: 'roofs', noticeAt: KITE_NOTICE, noticeY: 6, noticeR: 5.5, noticeStill: 0.6, also: Object.freeze({ type: 'job-beam', height: 14 }), icon: 'flag', premise: 'roofs.job.kite.premise', finish: 'roofs.job.kite.finish', ending: 'roofs-kite-down',
   cast: [kite(), waver()], // the kite tugs on its chimney and the child waits below from the glimpse on
   // the kite on the stack, then the child under the front eave
   glimpse: [
@@ -143,7 +143,7 @@ const KITE = Object.freeze({ ...KITE_JOB, resolve: () => ({ ...KITE_JOB, steps: 
 const flockBird = (i) => ({ type: 'roofs-pigeon', who: `p${i}`, look: 'flock', at: at3(CHIMNEY_STACKS[i]), yaw: Math.PI, ...(i === 2 ? { path: LEADER_PATH.map(at3) } : {}) });
 
 const CHIMNEYS = Object.freeze({
-  id: 'roofs-chimneys', place: 'roofs', noticeAt: Object.freeze({ x: -11, z: 8.5 }), noticeY: 6, noticeR: 5, also: Object.freeze({ type: 'job-beam', height: 12 }), icon: 'chick', premise: 'roofs.job.chimneys.premise', finish: 'roofs.job.chimneys.finish', ending: 'roofs-smoke-ring',
+  id: 'roofs-chimneys', place: 'roofs', noticeAt: Object.freeze({ x: -11, z: 8.5 }), noticeY: 6, noticeR: 5, noticeStill: 0.6, also: Object.freeze({ type: 'job-beam', height: 12 }), icon: 'chick', premise: 'roofs.job.chimneys.premise', finish: 'roofs.job.chimneys.finish', ending: 'roofs-smoke-ring',
   cast: [flockBird(0), flockBird(1), flockBird(2)],
   // the three chimneys with their pigeons, then the warm stack where it ends
   glimpse: [
