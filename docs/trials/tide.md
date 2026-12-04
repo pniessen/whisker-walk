@@ -45,7 +45,7 @@ follow-me mover (`src/jobs/movers.js` `leadMover`). The sea is wadeable everywhe
 | # | Result | Evidence |
 |---|---|---|
 | 1 | **Not run.** Needs the child. See "The fork rule" first. | |
-| 2 | **Not run.** Needs the child. The two failures do look different: foam sweeps over the dip, or rings rise at the weedy post. | browser |
+| 2 | **Not run.** Needs the child. The two failures do look different: foam sweeps over the dip, or rings rise at the weedy post. | browser, seen before the shapes were slimmed for 6; not looked at again |
 | 3 | **Partly.** Posts: pass, upright and sideways (shape reads with no colour). Foam: clear sideways; **upright it is clipped at the screen's edge** and is the weaker clue. Gulls do not read as gulls at that size. | headless-pane screenshots at 375 x 812 and 812 x 375, not a real phone |
 | 4 | **Partly.** At the beach and the fork: +5 to +7 draw calls (about 180 to 210 today), under +1% triangles (about 81,000); step and redraw 0.003 ms a frame on this Mac. **The oldest iPad has not been tried.** | browser, WebGL calls counted |
 | 5 | **Pass, with two changes to the follower** (below). 60 restless headless runs (wandering, dashing, paddling): follower never in water, cat never off ground she may stand on, beach to rock always open. 20 more in the browser with the real `player.update` and the real Seaside colliders: never wet, cat never stuck. | `test/tidetrial.test.js`; browser |
