@@ -117,6 +117,8 @@ export interface StoryLive {
   meow?(catPos: THREE.Vector3): void;
   /** true when the story used the jump button */
   jump?(): boolean;
+  /** true while a cat who crept onto the yard dog's lawn may stop there unnoticed */
+  softPaws?(): boolean;
   /** each frame instead of update while a second cat is on this screen (what must not be seen or stay open then) */
   paused?(): void;
   /** the walk has settled its view at its start (before any update): redraw what follows the area's own drawing */
@@ -136,6 +138,8 @@ export interface StorySession {
   /** the walk's guided lesson, if any: an unfinished one keeps stories off */
   lesson?: unknown;
   job?: { active?: boolean } | null;
+  /** seconds of her nose-down sniff left (game/avatar.js plays it) */
+  sniffTime?: number;
   /** the thing she is up on, if any */
   perched?: object | null;
   fx?: { burst(at: { x: number; y: number; z: number }, color: number, count?: number): void };

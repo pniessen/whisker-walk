@@ -1321,7 +1321,7 @@ function init() {
       session.rival.update(dt, t, session.cat.position, session.cat);
       // v21 3b Task 16: the yard dog, after the rival (they share
       // session.chasing, so only one of them ever moves the cat at a time).
-      session.dog.update(dt, session.cat.position, session.cat, { stalking: player.stalking });
+      session.dog.update(dt, session.cat.position, session.cat, { stalking: player.stalking, still: !!session.story?.softPaws() && !player.inputActive && !((session.pounceTime ?? 0) > 0) });
       // Appletree Farm's animals, after player.update: a cat on a cow's back is
       // carried by her from here (farmanimals.js).
       session.farm.update(dt, t, { cat: session.cat, player, session });

@@ -23,6 +23,7 @@ import { homeOf } from '../src/placestory/neighborhood/scene.js';
 import { stubMesh } from '../src/placestory/neighborhood/props.js';
 import { SAY } from '../src/placestory/neighborhood/index.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
+import { readSource } from './helpers/readsrc.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
 const DT = 1 / 20;
@@ -400,6 +401,83 @@ describe('where its things stand', () => {
     // the seed job's feeder and squirrel, the gate's boy; the glasses job is quiet while the story runs
     for (const [x, z] of [[-4.4, 38.5], [-2, 38.5], [-7.5, 11]]) for (const [id, p] of Object.entries(spots)) expect(Math.hypot(p.x - x, p.z - z), id).toBeGreaterThan(8);
   });
+});
+
+describe('what the world answers with', () => {
+  // the walk's own audio and particles, listened to
+  function ears(b) {
+    const heard = [], puffs = [];
+    const audio = {};
+    for (const name of ['findChime', 'unlockFanfare', 'playTune', 'chime', 'landThump', 'trill']) audio[name] = () => heard.push(name);
+    b.story().host.walk.audio = audio;
+    b.session.fx = { ...b.session.fx, burst: (at) => puffs.push({ x: at.x, y: at.y, z: at.z }) };
+    return { heard, puffs, clear() { heard.length = 0; puffs.length = 0; } };
+  }
+  const by = (p) => (q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.1;
+
+  it('a sniffed clue: her nose goes down to it, a chime, and a little lifts off it', () => {
+    const b = bot(atHome());
+    const e = ears(b);
+    for (const [spot, text] of [[L.PEG, 'E — sniff the thread on the peg'], [L.DRAG_FROM, 'E — sniff the line in the dirt']]) {
+      e.clear();
+      b.session.sniffTime = 0;
+      b.go({ x: spot.x - 0.5, z: spot.z + 0.2 });
+      b.press(text);
+      expect(b.session.sniffTime).toBeGreaterThan(0);
+      expect(e.heard).toContain('findChime');
+      expect(e.puffs.some(by(spot))).toBe(true);
+      // she has turned to it (the model faces -z)
+      const yaw = b.session.cat.rotation.y, to = { x: spot.x - b.session.cat.position.x, z: spot.z - b.session.cat.position.z };
+      expect((-Math.sin(yaw) * to.x - Math.cos(yaw) * to.z) / Math.hypot(to.x, to.z)).toBeGreaterThan(0.99);
+    }
+    b.end();
+  }, 90_000);
+
+  it('not yet: a shrug, two falling notes, and dust along the trail to follow first', () => {
+    const b = bot(atHome());
+    clues(b); traps(b); stubs(b);
+    name(b, 'dog');
+    const e = ears(b);
+    b.go(woman);
+    carry(b, 'mouse');
+    b.go(woman);
+    e.clear();
+    b.press('E — show her the stub of wool');
+    expect(b.story().host.walk.audio).toBeTruthy();
+    expect(e.heard).toEqual(['playTune']);
+    expect(e.puffs.some(by(L.WRONG_TRAILS[0].to))).toBe(true);
+    expect(b.held()).toBe('stub of wool');
+    b.end();
+  }, 90_000);
+
+  it('the cap: a fanfare, she waves, and the cap comes down over the cat and then is gone', () => {
+    const b = bot(atHome());
+    const e = ears(b);
+    toNest(b); warm(b);
+    expect(b.object('prize')).toBeUndefined();
+    e.clear();
+    socks(b);
+    expect(e.heard.filter((n) => n === 'unlockFanfare')).toHaveLength(1);
+    const cap = b.object('prize');
+    expect(cap?.visible).toBe(true);
+    const high = cap.position.y;
+    b.frames(1.6);
+    expect(cap.position.y).toBeLessThan(high - 0.3);
+    expect(Math.hypot(cap.position.x - b.session.cat.position.x, cap.position.z - b.session.cat.position.z)).toBeLessThan(0.01);
+    b.frames(3);
+    expect(cap.visible).toBe(false);
+    b.end();
+  }, 120_000);
+
+  it('lets a cat who crept up to the yard dog stop there, until the story is told', () => {
+    const b = bot(atHome());
+    expect(b.story().softPaws()).toBe(true);
+    toNest(b); warm(b); socks(b);
+    expect(b.story().softPaws()).toBe(false);
+    b.end();
+    // the walk's frame hands the dog the story's word, and nothing held, and no pounce
+    expect(readSource('src/main.js')).toContain('still: !!session.story?.softPaws() && !player.inputActive && !((session.pounceTime ?? 0) > 0)');
+  }, 120_000);
 });
 
 describe('the three stubs', () => {

@@ -2,6 +2,7 @@
 // is under it, the mouse, and the things she can carry. index.js says what the state is; this shows it. Nothing here saves.
 import * as THREE from 'three';
 import { withLocalUuids } from '../../world/localuuids.js';
+import { buildHat } from '../../cat/hats.js';
 import * as P from './props.js';
 import { FLAG, HOOK_OF, STUB_OF, SOCK_FLAGS, SOCKS_HOME, LABELS, MOUTH } from './rules.js';
 import {
@@ -15,6 +16,8 @@ import {
 const GLINTS = 4;
 export const GLINT_R = 14; // a clue glints from this far
 const SHRUG_S = 2.2;
+export const CHEER_S = 3.5;
+const PRIZE_SCALE = 1.35; // the cap she wins, as it comes down over her: a little bigger than worn, so it reads on a phone
 const LINE_SOCKS = [0.12, 0.54, 0.74]; // along the line: the odd ones still pegged
 const BACK_SOCKS = [0.3, 0.38, 0.95]; // where the three come home to
 
@@ -76,6 +79,8 @@ export function createSockScene(host) {
     kit.applyPose(figure, 0, 0);
   }
   let shrug = 0;
+  let cheer = 0;
+  let cap = /** @type {THREE.Mesh | null} */ (null);
   let t = 0;
 
   // ---- the marks -----------------------------------------------------------
@@ -220,9 +225,30 @@ export function createSockScene(host) {
     },
     shrug() { shrug = SHRUG_S; },
     get shrugging() { return shrug > 0; },
-    update(/** @type {number} */ dt) {
+    /** the case is closed: she waves, and the cap comes down over the cat */
+    cheer() {
+      cheer = CHEER_S;
+      if (cap) return;
+      cap = local('prize', () => buildHat('detectivecap', { simple: true }));
+      if (!cap) return;
+      cap.name = 'sockStory:prize';
+      cap.scale.setScalar(PRIZE_SCALE);
+      cap.userData.noCast = true;
+      cap.visible = false;
+      root.add(cap);
+    },
+    update(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number }} */ catPos) {
       t += dt;
-      if (shrug > 0) { shrug = Math.max(0, shrug - dt); pose(shrug > 0 ? 'dismay' : 'stand', t); } else pose('stand', 0);
+      shrug = Math.max(0, shrug - dt);
+      cheer = Math.max(0, cheer - dt);
+      if (shrug > 0) pose('dismay', t);
+      else if (cheer > 0) pose('wave', t);
+      else pose('stand', 0);
+      if (!cap) return;
+      cap.visible = cheer > 0;
+      const down = host.reducedMotion ? 1 : Math.min(1, (CHEER_S - cheer) / 1.4);
+      cap.position.set(catPos.x, catPos.y + 1.45 - 0.55 * down, catPos.z);
+      cap.rotation.set(0.35, host.reducedMotion ? 2.4 : (CHEER_S - cheer) * 3.2, 0, 'YXZ'); // tipped, so its peak and checks show as it turns
     },
     dispose() {
       for (const id of MOUTH.slice(1)) host.removeItem(id);
