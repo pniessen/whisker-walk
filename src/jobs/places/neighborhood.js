@@ -94,10 +94,10 @@ const GLASSES = Object.freeze({
     { // 1. Grandpa on the pavement by the yard's west fence holds up his empty hands and points over it: the glasses glint on the grass, the dog snores
       kind: 'listen', where: { ...LISTEN_GLASSES },
       handoff: { sight: 'An old man on the pavement holds up his empty hands and points over the fence, to a glint on the lawn', at: rest(GRANDPA), sound: 'call', actor: { who: 'grandpa', act: 'show', to: { x: GLASSES_AT.x, y: 0.2, z: GLASSES_AT.z } } },
-      beacon: { sight: 'twinkles on a pair of glasses lying on the lawn, and little Zs rising over the dog asleep by his kennel', at: rest(GLASSES_AT), sound: 'snore', soundAt: rest(DOG_AT), actor: { who: 'grandpa', act: 'look' } },
+      beacon: { sight: 'Grandpa under a column of light, waving to her and calling', at: rest(GRANDPA), glint: false, actor: { who: 'grandpa', act: 'look' } },
       notice: { x: GRANDPA.x, y: 1.4, z: GRANDPA.z }, state: 'she is with Grandpa at the yard fence', stamp: '👓',
       kidSays: 'Grandpa is pointing over the fence at his glasses on the grass, and the dog is fast asleep! I am going in there.',
-      fx: ['callring', 'hood-glasses', 'clearzone'],
+      fx: ['beckon', 'hood-glasses', 'clearzone'],
     },
     { // 2. across the lawn to the glasses while he dozes; he lifts his chin before each look and turns his head, and a pale cone on the grass shows where he looks
       kind: 'sneak', where: { ...SNEAK_GLASSES }, retry: rest(SNEAK_START),
@@ -122,13 +122,15 @@ const GLASSES = Object.freeze({
       beacon: { sight: 'Grandpa on the pavement with his hands out, looking at her', at: rest(GRANDPA), actor: { who: 'grandpa', act: 'look' } },
       notice: { x: GRANDPA.x, y: 1.4, z: GRANDPA.z }, state: 'the glasses are at Grandpa\'s feet', stamp: '🎉',
       kidSays: 'Grandpa is waiting with his hands out! I carry the glasses down to his feet.',
-      fx: ['callring', 'clearzone'],
+      fx: ['beckon', 'clearzone'],
     },
   ],
 });
 
 // ---- neighborhood-gate: a boy's key is stuck behind the gate; only a cat fits through the flap (listen, reach through the flap, carry the key, carry it back out) ----
-const boy = () => ({ type: 'person', who: 'boy', kind: 'child', at: rest(BOY), yaw: face(BOY, FLAP), dress: { sex: 'm' } });
+// dressed by hand: left to chance a child's long coat read as a dress
+const BOY_DRESS = Object.freeze({ sex: 'm', top: { kind: 'tshirt', color: 0x4a9ad0 }, bottom: { kind: 'shorts', color: 0x3e4a66 }, shoes: 0x3a3330, hat: null, glasses: false });
+const boy = () => ({ type: 'person', who: 'boy', kind: 'child', at: rest(BOY), yaw: face(BOY, FLAP), dress: BOY_DRESS });
 const GATE = Object.freeze({
   id: 'neighborhood-gate', place: 'neighborhood', icon: 'key', premise: 'neighborhood.job.gate.premise', finish: 'neighborhood.job.gate.finish', ending: 'hood-gate',
   stats: ['agility', 'senses'],
@@ -157,10 +159,10 @@ const GATE = Object.freeze({
     { // 3. the key glints in the grass by the yard's lean-to porch; pick it up
       kind: 'carry', item: 'hood-key', itemKind: 'key', itemAt: rest(KEY_AT), grab: true, where: { x: KEY_AT.x, z: KEY_AT.z, r: 1.2 },
       handoff: { sight: 'A key glints in the grass inside the yard, with a faint jingle', at: rest(KEY_AT), sound: 'rattle' },
-      beacon: { sight: 'a sparkle on the key in the grass, jingling when she is close', at: rest(KEY_AT), sound: 'rattle' },
+      beacon: { sight: 'a big key bobbing under a column of light that stands over the fence', at: rest(KEY_AT), spot: [{ ...rest(KEY_AT), h: 5 }], sound: 'rattle' },
       notice: { x: KEY_AT.x, y: 0.3, z: KEY_AT.z }, state: 'the key is in her mouth', stamp: '🔑',
       kidSays: 'There is the key, glinting in the grass! I pick it up in my mouth.',
-      fx: ['hood-key', 'clearzone'],
+      fx: ['hood-key', 'big', 'spot', 'clearzone'],
     },
     { // 4. back out through the flap to the boy, who waits with his hand out
       kind: 'carry', item: 'hood-key', itemKind: 'key', itemAt: rest(KEY_AT), autoDrop: true, where: { ...BOY_HAND },
@@ -168,7 +170,7 @@ const GATE = Object.freeze({
       beacon: { sight: 'the boy at the gate with his hand out, looking at the flap', at: rest(BOY), actor: { who: 'boy', act: 'look' } },
       notice: { x: BOY.x, y: 1, z: BOY.z }, state: 'the key is at the boy\'s feet', stamp: '🎉',
       kidSays: 'The boy is waiting with his hand out! I carry the key back through the flap to him.',
-      fx: ['callring', 'clearzone'],
+      fx: ['beckon', 'clearzone'],
     },
   ],
 });

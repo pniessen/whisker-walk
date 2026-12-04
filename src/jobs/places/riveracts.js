@@ -305,7 +305,7 @@ function paddleEnding(ctx) {
 // opts: { at, yaw }. A blue and orange bird a good deal bigger than life. It sits at PERCH_LIFT, flies low with a blue streak behind it, and walkTo may carry `lift` (how high it ends up:
 // by the water when it plunges). showFish(on) puts a silver fish in its bill. Reduced motion: no bob or wing beat.
 const WING_Y = 0.28; // the wings' hinge inside the bird's own group
-const PERCH_LIFT = 1.1, FLY_LIFT = 0.8, FISHER_SCALE = 2.4;
+const PERCH_LIFT = 1.1, FLY_LIFT = 0.8, FISHER_SCALE = 3.4;
 const BLUE = 0x39b8ff, SILVER = 0xe8f4ff;
 function makeFisher(actorCtx, opts, k) {
   const at = opts.at ?? { x: 0, z: 0 };
@@ -380,7 +380,7 @@ function makeFlies(actorCtx, opts, k) {
   group.userData.noMerge = true;
   group.userData.jobWho = 'cloud';
   const flies = Array.from({ length: 7 }, (_, i) => {
-    const mesh = glowMesh([...boxTris(0.04, 0.04, 0.3), ...boxTris(0.36, 0.008, 0.06), ...boxTris(0.28, 0.008, 0.045).map((t) => t.map(([x, y, z]) => [x, y, z + 0.08]))], FLY_HUES[i % 3], 0.95);
+    const mesh = glowMesh([...boxTris(0.07, 0.07, 0.5), ...boxTris(0.6, 0.012, 0.1), ...boxTris(0.46, 0.012, 0.08).map((t) => t.map(([x, y, z]) => [x, y, z + 0.08]))], FLY_HUES[i % 3], 0.95);
     mesh.position.set(Math.cos(i) * 0.7, 0.9, Math.sin(i) * 0.7);
     group.add(mesh);
     return { mesh, phase: i * 0.9, pin: /** @type {{ x: number, y: number, z: number } | null} */ (null) };

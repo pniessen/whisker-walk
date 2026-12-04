@@ -76,7 +76,7 @@ function homeEnding(ctx) {
 // A sandy bird with a crest, a pale breast and white tail edges, bigger than life. It stands on the ground (or at the height walkTo's `y` / `lift` names), flits low when it moves and,
 // when it sings (act 'call'), spirals up and comes down again. Reduced motion: no spiral, bob or wing beat.
 const WING_Y = 0.28; // the wings' hinge inside the bird's own group
-const LARK_SCALE = 2.4, LARK_FLY = 0.7, SING = 1.4, SING_RISE = 1.8, SING_EVERY = 3;
+const LARK_SCALE = 3.8, LARK_FLY = 0.7, SING = 1.4, SING_RISE = 1.8, SING_EVERY = 3;
 const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the models face -z
 function makeLark(actorCtx, opts, k) {
   const at = opts.at ?? { x: 0, z: 0 };

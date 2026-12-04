@@ -23,7 +23,7 @@ export function makeCrystal(actorCtx, opts) {
   group.userData.noMerge = true;
   const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: CRYSTAL_DIM });
   for (const [x, z, h, tilt] of [[0, 0, 0.75, 0], [0.22, 0.08, 0.5, -0.35], [-0.2, 0.1, 0.42, 0.4]]) {
-    const m = new THREE.Mesh(spindleGeo(h, 0.1, 0.1, 5), mat);
+    const m = new THREE.Mesh(spindleGeo(h, 0.12, 0.12, 5), mat);
     m.rotation.z = Math.PI / 2 + tilt;
     m.position.set(x, h / 2, z);
     m.castShadow = false;
@@ -36,7 +36,7 @@ export function makeCrystal(actorCtx, opts) {
   return {
     group,
     get lit() { return lit; },
-    light(/** @type {boolean} */ on) { lit = !!on; mat.opacity = lit ? 1 : CRYSTAL_DIM; group.scale.setScalar(lit ? 1.4 : 1); },
+    light(/** @type {boolean} */ on) { lit = !!on; mat.opacity = lit ? 1 : CRYSTAL_DIM; group.scale.setScalar(lit ? 1.5 : 1); },
     update() {},
     dispose() { if (disposed) return; disposed = true; freeAll(group); },
   };

@@ -267,11 +267,23 @@ const buildZed = () => solid([
 ], 'hood-zed');
 
 function makeDog(actorCtx, opts, k) {
-  const world = k?.session?.dog?.group && typeof k.session.dog.update === 'function' ? k.session.dog : null;
-  const dog = world?.group ?? null;
-  const parts = dog?.userData?.parts ?? null;
-  const was = world ? { update: world.update, yaw: dog.rotation.y, headY: parts?.head?.position.y ?? 0, headX: parts?.head?.rotation.x ?? 0 } : null;
-  if (world) world.update = () => {}; // the world's dog stays where he lies: no bark, no chase (he takes nothing and chases nobody on this walk)
+  /** @typedef {{ group: import('three').Group, update: () => void }} WorldDog */
+  /** @type {WorldDog | null} */ let world = null;
+  /** @type {import('three').Group | null} */ let dog = null;
+  /** @type {Record<string, import('three').Object3D> | null} */ let parts = null;
+  /** @type {{ update: () => void, yaw: number, headY: number, headX: number } | null} */ let was = null;
+  // The world's dog stays where he lies: no bark, no chase (he takes nothing and chases nobody on this walk). A walk picked up again builds its job before the walk makes
+  // the dog (game/walk.js), so it is looked for again each frame until it is there.
+  const hold = () => {
+    if (world || !k?.session?.dog?.group || typeof k.session.dog.update !== 'function') return;
+    const w = /** @type {WorldDog} */ (k.session.dog);
+    world = w;
+    dog = w.group;
+    parts = dog.userData?.parts ?? null;
+    was = { update: w.update, yaw: dog.rotation.y, headY: parts?.head?.position.y ?? 0, headX: parts?.head?.rotation.x ?? 0 };
+    w.update = () => {};
+  };
+  hold();
   const reduced = !!actorCtx?.reducedMotion;
   const root = new THREE.Group();
   root.name = 'hood-dog';
@@ -299,6 +311,7 @@ function makeDog(actorCtx, opts, k) {
     act(a) { if (a === 'shoo' || a === 'call' || a === 'hop') startle = 0.8; },
     update(dt) {
       if (disposed) return;
+      hold();
       t += dt;
       startle = Math.max(0, startle - dt);
       const ease = reduced ? 1 : Math.min(1, 5 * dt);
@@ -315,7 +328,7 @@ function makeDog(actorCtx, opts, k) {
     dispose() {
       if (disposed) return;
       disposed = true;
-      if (world && was) { world.update = was.update; dog.rotation.y = was.yaw; if (parts?.head) { parts.head.position.y = was.headY; parts.head.rotation.x = was.headX; } }
+      if (world && was) { world.update = was.update; world.group.rotation.y = was.yaw; if (parts?.head) { parts.head.position.y = was.headY; parts.head.rotation.x = was.headX; } }
       freeProp(root);
     },
   };
@@ -336,14 +349,14 @@ function makeWard(actorCtx, opts, k) {
 
 // The glasses on the lawn (steps 1 and 2): they lie there glinting from the start; the carry's own copy takes over where they lie when step 3 begins.
 const hoodGlasses = {
-  enter(k) {
+  enter(k, step) {
     const m = /** @type {import('three').Object3D} */ (buildItemMesh('glasses'));
     m.scale.multiplyScalar(1.5);
     m.rotation.y = 0.6;
     m.position.set(GLASSES_AT.x, (k.groundY ? k.groundY(GLASSES_AT.x, GLASSES_AT.z) : 0) + 0.04, GLASSES_AT.z);
     m.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
     k.scene.add(m);
-    k.sparkle.show('hood-glint', atGround(k, GLASSES_AT, 0.3));
+    if (step?.beacon?.glint !== false) k.sparkle.show('hood-glint', atGround(k, GLASSES_AT, 0.3)); // (step 1: Grandpa is the thing to look at)
     return { k, m };
   },
   exit(f) { f.k.sparkle.hide?.('hood-glint'); freeProp(f.m); },
