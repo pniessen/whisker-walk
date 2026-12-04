@@ -1,6 +1,7 @@
 // STALK (job sets B3.5; spec section 4.3): a patch of long grass; touching it, there sits the place's own prey a few metres off. Creeping (the sneak
 // pace) lets her close; rushing, or a pounce from too far, sends it scurrying, and it comes back to try again: nothing fails. It ends at pouncing range
-// (crept up on, or pounced): a sparkle, and the creature is spotted and left alone. A quiet cat (a Napper) gets closer before it bolts.
+// (crept up on, or pounced): a sparkle, and the creature is spotted and left alone. A quiet cat (a Napper) gets closer before it bolts, and every cat's
+// Stealth stars let her get closer still (catstats/effects.js).
 // A lazy file (the errands chunk).
 import { PERSONALITIES } from '../cat/brain.js';
 import { buildCritter } from '../critters.js';
@@ -9,6 +10,7 @@ import { createMarkErrand, flat } from './markerrand.js';
 import { grassMark } from './errandprops.js';
 import { drop } from './lendprops.js';
 import { phrase } from '../clanphrases.js';
+import { noticeScale } from '../catstats/effects.js';
 
 export const SPOOK_R = 4; // metres: rushing this near sends it off...
 export const QUIET_SPOOK_R = 3; // ...this near for a quiet cat
@@ -25,7 +27,7 @@ export const LEASH = 18; // metres from its patch: she has walked off
 export function createStalkErrand(/** @type {StalkCtx} */ ctx) {
   const { scene, spot, ground, cat, area } = ctx;
   const home = /** @type {{ x: number, z: number }} */ (spot.to ?? spot);
-  const spook = PERSONALITIES[/** @type {keyof typeof PERSONALITIES} */ (ctx.breed)]?.special === 'napper' ? QUIET_SPOOK_R : SPOOK_R;
+  const spook = (PERSONALITIES[/** @type {keyof typeof PERSONALITIES} */ (ctx.breed)]?.special === 'napper' ? QUIET_SPOOK_R : SPOOK_R) * noticeScale(cat.userData.stars);
   let prey = /** @type {import('three').Object3D | null} */ (null);
   let mode = /** @type {'sit'|'bolt'|'hide'|'back'} */ ('sit');
   let to = home;

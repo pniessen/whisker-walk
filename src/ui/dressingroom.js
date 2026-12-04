@@ -503,7 +503,7 @@ export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '',
       ${building || ui.wardrobe ? '' : '<button class="dr-choose" data-dr-choose>⭐ Pick a cat</button>'}
       <div class="dr-spin-hint">${(tvState.input === 'pad' && padHtml('⟦look⟧ spin')) || '↔ drag to spin'}</div>
       <div class="dr-hero-text">${nameHtml}<div class="dr-hero-blurb">${escapeHtml(heroBlurb)}</div>${rank}${buy}</div>
-    </div>${building ? '' : statsCardHtml(m.stats)}${ui.statsHtml ?? ''}`;
+    </div>${building ? '' : statsCardHtml(m.stats, { door: !h.looking })}${ui.statsHtml ?? ''}`;
 
   // The builder (Task 8) keeps the top bar and the one stage; its rows replace
   // the strip, Wearing, Today's walk and the Start dock.

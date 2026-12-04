@@ -98,7 +98,7 @@ export function createPeopleKit({ camera, reducedMotion = false, lodNear = () =>
         p.figure.getWorldPosition(_pos);
         let d = _pos.distanceTo(_cam);
         if (two) d = Math.min(d, _pos.distanceTo(_cam2));
-        if (d >= farOut) { if (p.detail !== 'far') p.setDetail('far'); }
+        if (p.holdFar || d >= farOut) { if (p.detail !== 'far') p.setDetail('far'); } // (holdFar: a story's gathered crowd)
         else if (d <= nearIn) { if (p.detail !== 'near') p.setDetail('near'); }
         // (the figure's matrix, just refreshed by getWorldPosition; the
         // mesh's own waits for the render, and its local transform is the

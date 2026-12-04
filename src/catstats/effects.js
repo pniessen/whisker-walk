@@ -1,13 +1,14 @@
 // What the stars do in play (spec 7 and 15.3): the old breed pace and perks, now read from the walked cat's Speed,
-// Senses and Courage. Every function also takes the breed, and never gives less than that breed gave before the
-// stars: a made cat's recipe can start below her breed's pace or perk, and no cat may lose anything (spec 10).
-// With no stars (a stand-in cat) the answer is the breed's own. Pure.
+// Senses and Courage. Each of those functions also takes the breed, and never gives less than that breed gave before
+// the stars: a made cat's recipe can start below her breed's pace or perk, and no cat may lose anything (spec 10).
+// With no stars (a stand-in cat) the answer is the breed's own. Stealth had no breed perk of this kind: one star is
+// the game as it was, and more stars only make it easier. Pure.
 import { PERSONALITIES } from '../cat/brain.js';
 import { breedSpeedOf, speedStarsOf } from './profiles.js';
-import { starsOf } from './stats.js';
+import { starsOf, STAR_MAX } from './stats.js';
 import { statParts } from './held.js';
 
-/** @typedef {{ speed: number, senses: number, courage: number }} EffectStars */
+/** @typedef {{ speed: number, senses: number, courage: number, stealth?: number }} EffectStars */
 /** @typedef {EffectStars | null | undefined} Stars */
 
 /** Courage stars at which the dog only barks, a stray's swat does not freeze her and she walks through puddles. */
@@ -26,7 +27,7 @@ export function effectStars(state, id, breed) {
     return starsOf(Math.max(floor, p?.start ?? 1), p?.grow ?? 0);
   };
   const b = breedOf(breed);
-  return { speed: one('speed', b ? speedStarsOf(b.speed) : 0), senses: one('senses'), courage: one('courage') };
+  return { speed: one('speed', b ? speedStarsOf(b.speed) : 0), senses: one('senses'), courage: one('courage'), stealth: one('stealth') };
 }
 
 // The walking pace (m/s): 2.2 + breed speed x 0.8, with Speed's stars in the breed speed's place.
@@ -47,6 +48,15 @@ export function isBrave(breed, stars) {
 /** @param {unknown} breed @param {Stars} [stars] @returns {boolean} */
 export function dryPaws(breed, stars) {
   return breedOf(breed)?.special === 'steady' || (stars?.courage ?? 0) >= BRAVE_AT - EPS;
+}
+
+/** The share of a notice distance each Stealth star above the first takes away. */
+export const STEALTH_PER_STAR = 0.1;
+// How near she can get before little prey notices, as a factor on the game's own distance (1 at one star, 0.6 at five).
+// A sleeper's waking time is divided by it.
+/** @param {{ stealth?: number } | null} [stars] @returns {number} */
+export function noticeScale(stars) {
+  return 1 - STEALTH_PER_STAR * (Math.min(STAR_MAX, Math.max(1, stars?.stealth ?? 1)) - 1);
 }
 
 // Keen nose as a curve on Senses: the plain value up to 2 stars, the keen value at 3.5 (the Tabby's start), then

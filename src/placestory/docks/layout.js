@@ -27,20 +27,23 @@ export const SUPPER_PLATE = pt(31.8, 6.5);
 // Chapter 3: the punt. The steps stand at x 28.3: the one stretch free of the moored boats on BOTH banks. `punt` x, z: where the boat
 // lies; `land`: the dry spot she is set down on (none at the barge: she stays aboard).
 export const STEPS_X = 28.3;
+// The ids go by z (`north` is +z, as the Docks' own notes call that bank); the NAMES she reads go by the compass, where north is -z
+// (ui/minimapmath.js).
 export const MOORINGS = Object.freeze({
-  north: Object.freeze({ name: 'the north steps', x: STEPS_X, z: 2.2, land: pt(STEPS_X, 4.7), along: 'z' }),
-  south: Object.freeze({ name: 'the south steps', x: STEPS_X, z: -2.2, land: pt(STEPS_X, -4.7), along: 'z' }),
+  north: Object.freeze({ name: 'the south steps', x: STEPS_X, z: 2.2, land: pt(STEPS_X, 4.7), along: 'z' }),
+  south: Object.freeze({ name: 'the north steps', x: STEPS_X, z: -2.2, land: pt(STEPS_X, -4.7), along: 'z' }),
   barge: Object.freeze({ name: 'the old barge', x: 20.2, z: 0, land: null, along: 'x' }),
 });
 export const PUNT = Object.freeze({ speed: 1.4, seatY: 0.32, reach: 2.3 });
 export const DECK = pt(18.9, 0); // the barge's new little deck, where something washes up
 
-// The things in the canal: they bob out past the east barge's bow and drift east. `lane`: how far past mid-canal they ride, toward
+// The things in the canal: they bob out past the east barge's bow and drift east, slowly enough for a nine-year-old to watch one
+// come (the east barge stops them starting any further up). `lane`: how far past mid-canal they ride, toward
 // the far side from the punt.
-export const DRIFT = Object.freeze({ from: 18.8, to: 36, every: 20, catchR: 0.8, wider: 0.07, slow: 0.7 });
+export const DRIFT = Object.freeze({ from: 18.8, to: 36, every: 28, catchR: 1.05, wider: 0.07, slow: 0.7 });
 export const THINGS = Object.freeze({
-  blanket: Object.freeze({ speed: 0.8, lane: 0 }),
-  supper: Object.freeze({ speed: 1.2, lane: 0.9 }),
+  blanket: Object.freeze({ speed: 0.65, lane: 0 }),
+  supper: Object.freeze({ speed: 0.75, lane: 0.9 }),
 });
 
 // How near she must be.

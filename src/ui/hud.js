@@ -97,10 +97,17 @@ const LEADS = {
   legend: (l) => (/GOLDEN/.test(l) ? 'You found ' : 'You spotted '),
   sits: 'You nailed ',
   play: 'You had ',
-  perk: (l) => (/catch/.test(l) ? 'You made ' : /masterclass/.test(l) ? 'You showed off ' : /wave/.test(l) ? 'You got ' : 'You had '),
+  perk: (l) => (/catch/.test(l) ? 'You made ' : /masterclass/.test(l) ? 'You showed off ' : /wave|coo from|through the telescope|weathercock/.test(l) ? 'You got ' : 'You had '),
   rainbow: 'You saw ',
   photo: 'You took ',
   quest: (l) => (/Mystery$/.test(l) ? 'You solved ' : /^\p{Lu}/u.test(l) ? 'You finished ' : 'You spotted '), // a place story's title is solved or finished, not seen
+  // pay lines that name a thing made or given, not one seen
+  crystalforge: 'You made ',
+  crystaldeep: 'You got ',
+  moonjob: 'You got ',
+  moonstory: 'You saw ',
+  moonrelay: 'You saw ',
+  reefstory: 'You threw ',
 };
 
 // A goal's "how" line, in both forms: the page's touch mode shows one (CSS,

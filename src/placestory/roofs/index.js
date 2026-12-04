@@ -12,6 +12,7 @@ import { NAMES, PAID } from './words.js';
 import { LEAP, FLAG, MOUTH, WINDY_WALK, readState, released, storyDue, waitsOf, waitBits } from './rules.js';
 import { createMagpieScene, homeOf } from './scene.js';
 import { createSpyglass } from './view.js';
+import { createAntics } from './antics.js';
 import {
   HIGH_Y, TOP_Y, LANTERN, LOFT, TAKEOFF, NEST, THEFT_FROM, THEFT_PASS, THEFT_LAND, PILE, GUARD, FOIL_SPOTS, SUN, SCARED_AT, LOFT_PERCH, TOWER_PERCH,
   TELESCOPE_AT, SPIKE_AT, TAKE_R, TAKEOFF_R, NEST_R, TELESCOPE_R, SPIKE_R,
@@ -107,6 +108,7 @@ export function start(host) {
   let endAt = /** @type {At} */ (SPIKE_AT);
   let swoop = 0; // s left of the magpie taking the bell back
   let aim = ''; // where the magpie is bound
+  const antics = createAntics({ bird, sound, reducedMotion: host.reducedMotion });
 
   const hooks = { holdOffer: () => st.step === 0 || !!theft, failed: () => {} }; // the course's offer waits for the theft
   if (!doneBefore) session.trialStory = hooks;
@@ -142,6 +144,9 @@ export function start(host) {
     sound?.creak?.(0.6);
     sound?.bell?.();
   }
+  // At the take-off, with the magpie sitting on its nest, she will not leap at it.
+  const guards = (/** @type {At} */ p) => !doneBefore && !theft && !has(FLAG.DOWN) && !has(FLAG.LURED) && st.step !== 0 && leaps()
+    && !session.perched && !session.traversal?.busy && near(p, TAKEOFF, TAKEOFF_R);
   function setCock() {
     home(FLAG.COCK, 'cock', { step: 3 });
     host.finish(phrase('magpie.award'));
@@ -249,7 +254,7 @@ export function start(host) {
     if (bird.flying) return /** @type {const} */ ('sit');
     sneak.t = (sneak.t + dt) % (LOOK.preen + LOOK.rise + LOOK.look);
     const phase = sneak.t < LOOK.preen ? 'preen' : sneak.t < LOOK.preen + LOOK.rise ? 'rise' : 'look';
-    if (phase === 'rise' && bird.group.userData.pose !== 'rise') sound?.peep?.(0.6); // its head is coming up
+    if (phase !== 'preen' && bird.group.userData.pose !== phase) sound?.peep?.(phase === 'look' ? 1 : 0.6); // its head is coming up; it is looking
     // (a hop under way cannot be stopped: it is not held against her)
     sneak.moved = phase === 'look' && moving && !session.traversal?.hop ? sneak.moved + dt : 0;
     if (sneak.moved >= HEARD_S) heard(p);
@@ -275,6 +280,9 @@ export function start(host) {
       bird.update(dt, 'sit', host.reducedMotion);
       return;
     }
+    const antic = antics.step(dt, p);
+    if (antic.back) aim = 'back'; // (and off to its place again)
+    if (antic.busy) { scene.carry(null); return; }
     const want = wants(p);
     if (want.key !== aim) {
       if (!aim) bird.place(want.at); // the walk's start: it is simply there
@@ -316,9 +324,12 @@ export function start(host) {
       // A job under way gets her mouth once she is off the story's roofs; up here she may carry on.
       if (host.jobBusy() && !onStoryRoofs(p)) letGo();
       else if (st.mouth && host.holding() !== st.mouth && mouthFree()) refresh();
-      if (windy > 0 && !theft && (windy -= dt) <= 0) {
+      if (windy > 0 && !theft && !session.storyCard?.isOpen?.() && (windy -= dt) <= 0) {
         windy = 0;
-        if (!has(FLAG.DOWN)) tip();
+        if (!has(FLAG.DOWN)) {
+          tip();
+          antics.blown(p, /** @type {{ forward?(): { x: number, z: number } } | null} */ (walk.player)?.forward?.() ?? { x: 0, z: -1 });
+        }
       }
       if (foilOut() !== drawnFoil || session.storyLooking !== (has(FLAG.EYE) && !has(FLAG.COCK) && !doneBefore)) refresh(); // (a trial passed, a second cat gone)
       stepBird(dt, p);
@@ -326,20 +337,18 @@ export function start(host) {
       scene.update(dt);
       scene.sun(t);
       if (ending > 0) { ending -= dt; scene.wheel(t); }
-      scene.glint(doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps), p, t);
+      scene.glint(doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps), p, t, antics.pointing ? 2.6 : 1);
       last.x = p.x; last.y = p.y; last.z = p.z;
     },
     prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
     interact() { act(host.cat.position)?.run(); },
-    // At the take-off, with the magpie sitting on its nest, she will not leap at it.
     jump() {
-      if (doneBefore || theft || has(FLAG.DOWN) || has(FLAG.LURED) || st.step === 0 || !leaps()) return false;
       const p = host.cat.position;
-      if (session.perched || session.traversal?.busy || !near(p, TAKEOFF, TAKEOFF_R)) return false;
-      bird.flap();
-      sound?.peep?.(0.8);
+      if (!guards(p)) return false;
+      antics.warnOff(p);
       return true;
     },
+    noClimb: () => guards(host.cat.position),
     dispose() {
       view.close();
       session.storyLooking = false;

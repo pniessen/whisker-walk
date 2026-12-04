@@ -66,7 +66,7 @@ function ahead(from, fwd, to) {
 // nothing while the train is away. Never while the moves are busy.
 function ridePaw(session, player) {
   if (session.traversal?.busy || !session.fair?.pawKind) return null;
-  return session.fair.pawKind(session.cat, player, session);
+  return session.story?.paw?.() ?? session.fair.pawKind(session.cat, player, session); // (a place story's own use of the button comes first: the Fair's leg-up)
 }
 
 // climbInReach(session, player, state) -> true when the paw would climb:
@@ -78,7 +78,7 @@ function ridePaw(session, player) {
 // or a press on a crossing or mid-hop), then the perches. NO_TRAVERSAL (every
 // shipped area) never takes it.
 export function climbInReach(session, player, state, ride = ridePaw(session, player)) {
-  if (player.swimming || session.chasing) return false;
+  if (player.swimming || session.chasing || session.story?.noClimb?.()) return false;
   if (ride) return ride === 'up';
   const move = session.traversal?.pressKind?.({ cat: session.cat, player, session }) ?? null;
   if (move) return move === 'climb';
@@ -238,6 +238,7 @@ export function createTips({ player, progression, settings, hud, getIsTouch, now
         if (live.turned > LOOKED_RAD) { f.looked = true; progression.knowHint('look'); }
       }
       live.lastYaw = yaw;
+      if (session.story?.noClimb?.()) live.engine.done('jump'); // a jump tip already up would mislead here
       live.accum += real;
       if (live.accum < FACTS_EVERY_S) return;
       const step = live.accum;

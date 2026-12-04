@@ -316,11 +316,20 @@ describe('dressing-room renderer', () => {
     // and not on the home screen at all
     expect(render({ ui: { wardrobe: false, openSlot: 'head', pickerHtml: '<p>PICK</p>' } })).not.toContain('PICK');
   });
-  it('home holds only the places door; every other sheet is opened from the Menu', () => {
+  // Two doors, on purpose: the owner's cat stats design (spec 8, layout A) has the stats card open the Skills sheet.
+  it('home holds the places door and the stats card’s door to Skills; every other sheet is opened from the Menu', () => {
     const html = render();
     expect(html).toContain('data-dr-sheet="places"');
-    for (const id of HOME_SHEETS.filter((x) => x !== 'places')) expect(html).not.toContain(`data-dr-sheet="${id}"`);
-    expect(count(html, /data-dr-sheet=/g)).toBe(1);
+    expect(html).toMatch(/<div class="cs-card cs-door"[^>]* data-dr-sheet="skills"/);
+    for (const id of HOME_SHEETS.filter((x) => x !== 'places' && x !== 'skills')) expect(html).not.toContain(`data-dr-sheet="${id}"`);
+    expect(count(html, /data-dr-sheet=/g)).toBe(2);
+  });
+  it('a locked cat on show has its card without the door (the Skills sheet is the walked cat’s)', () => {
+    const s = defaultishState(); s.points = 60;
+    const html = render({}, s, { previewCat: 'hagrid' });
+    expect(html).toContain('class="cs-card"');
+    expect(html).not.toContain('data-dr-sheet="skills"');
+    expect(html).not.toContain('cs-open');
   });
   it('place pictures fall back to a gradient when the image fails', () => {
     expect(render()).toContain('data-hide-on-error'); // a delegated listener hides the picture (placecard.js watchBrokenPictures); no inline onerror, the CSP forbids it

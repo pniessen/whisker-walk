@@ -20,6 +20,9 @@ import { roofsArea } from '../src/world/roofsplan.js';
 import * as S from '../src/placestory/roofs/spots.js';
 import { FLAG, readState, waitsOf, released, storyDue, MOUTH } from '../src/placestory/roofs/rules.js';
 import { LOOK, THEFT_S, WINDY_S } from '../src/placestory/roofs/index.js';
+import { ALARM_S, SHOWN_S } from '../src/placestory/roofs/antics.js';
+import { climbInReach } from '../src/game/tips.js';
+import { createMagpie } from '../src/placestory/roofs/magpie.js';
 import { MAGPIE_LINES } from '../src/placestory/roofs/words.js';
 
 const DT = 1 / 20;
@@ -241,10 +244,23 @@ describe('with Long Leap', () => {
     const b = walk({ held: true });
     theft(b);
     b.go(S.TAKEOFF);
+    expect(b.story().noClimb()).toBe(true); // no jump tip or paw badge here
+    expect(climbInReach(b.session, b.player, b.h.progression.state)).toBe(false);
     expect(b.story().jump()).toBe(true); // refused: the press is taken
+    b.frames(0.3);
+    // its answer: up at her, wings out, the mark over its head, and the foil's glint stands out
+    expect(b.object('magpie').userData.pose).not.toBe('sit');
+    b.frames(0.5);
+    expect(b.object('magpie').userData.pose).toBe('alarm');
+    expect(b.session.scene.getObjectByName('magpie:mark').visible).toBe(true);
+    expect(b.object('glint0').scale.x).toBeGreaterThan(2);
+    b.frames(ALARM_S + 3);
+    expect(b.session.scene.getObjectByName('magpie:mark').visible).toBe(false);
+    expect(b.object('magpie').position.distanceTo(new THREE.Vector3(S.NEST.x, S.NEST.y, S.NEST.z))).toBeLessThan(0.1);
     // a step away from the take-off the button is the game's own
     b.go({ x: -26, y: S.HIGH_Y, z: -33 });
     expect(b.story().jump()).toBe(false);
+    expect(b.story().noClimb()).toBe(false);
 
     b.go(S.FOIL_AT);
     b.press(phrase('magpie.take', phrase('magpie.foil')));
@@ -307,6 +323,19 @@ describe('without Long Leap', () => {
     expect(washSway.uWashRest.value).toBe(calm); // the place gets its washing back
     live = null;
   });
+  it('from down in the alley the fall is seen and heard: the magpie comes down in front of her, then goes back', () => {
+    const c = walk({ ready: false, rec: { step: 1, flags: FLAG.WAIT1 | FLAG.WAIT2 } });
+    c.session.story.host.walk.player.forward = () => new THREE.Vector3(0, 0, -1);
+    c.go({ x: 4, y: 0, z: 41 });
+    c.frames(WINDY_S + 1.8);
+    expect(c.has(FLAG.DOWN)).toBe(true);
+    const p = c.object('magpie').position;
+    expect(Math.hypot(p.x - 4, p.z - 36)).toBeLessThan(1);
+    expect(p.y).toBeLessThan(3);
+    expect(c.object('magpie').userData.pose).toBe('alarm');
+    c.frames(SHOWN_S + 3);
+    expect(Math.hypot(p.x - 4, p.z - 36)).toBeGreaterThan(10);
+  });
   it('a walk picked up again is not counted twice', () => {
     let b = walk({ rec: { step: 1 } });
     expect(waitsOf(b.rec().flags)).toBe(1);
@@ -343,6 +372,24 @@ describe('the bell: sneak', () => {
     expect(b.item('bell').mesh.visible).toBe(true);
     expect(Math.hypot(b.item('bell').mesh.position.x - S.PILE.bell.x, b.item('bell').mesh.position.z - S.PILE.bell.z)).toBeLessThan(0.1);
     take(b, 'bell', 'magpie.bell'); // nothing is lost
+  });
+  it('its look reads from across the roofs: wings up, standing tall, a mark over its head', () => {
+    const bird = createMagpie();
+    const size = () => { // the bird without its mark
+      bird.group.updateMatrixWorld(true);
+      const box = new THREE.Box3();
+      for (const part of bird.group.children) if (part.name !== 'magpie:mark') box.union(new THREE.Box3().setFromObject(part));
+      return box;
+    };
+    const mark = bird.group.getObjectByName('magpie:mark');
+    bird.update(DT, 'preen');
+    expect(mark.visible).toBe(false);
+    const folded = size().getSize(new THREE.Vector3());
+    bird.update(DT, 'look');
+    expect(mark.visible).toBe(true);
+    const up = size().getSize(new THREE.Vector3());
+    expect(up.x).toBeGreaterThan(folded.x * 1.6);
+    expect(up.y).toBeGreaterThan(folded.y + 0.1);
   });
   it('the head comes up slowly enough to stop for', () => {
     expect(LOOK.preen).toBeGreaterThanOrEqual(3);
