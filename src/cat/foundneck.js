@@ -630,7 +630,15 @@ const dressDreidel = charm([0x2f5fb0, 0xdfe6ee], (u) => [
   colour(new THREE.CylinderGeometry(0.1 * u, 0.1 * u, 0.5 * u, 4).translate(0, 0.75 * u, 0), 0xc9d3e0),
 ]);
 
+// Blue Ribbon (the Old House story's prize): a blue band, and at the throat a small bow (two loops, a knot and two tails). Faces -z, one mesh.
+const dressBow = charm([0x2f6fd0, 0x9fc6f4], (u) => [
+  ...[-1, 1].map((s) => colour(new THREE.SphereGeometry(0.36 * u, 6, 4).scale(1.5, 0.9, 0.45).translate(s * 0.46 * u, 0.2 * u, 0), () => 0x3f86e0)),
+  colour(new THREE.SphereGeometry(0.2 * u, 6, 4).translate(0, 0.2 * u, -0.1 * u), () => 0x24539c),
+  ...[-1, 1].map((s) => colour(new THREE.BoxGeometry(0.24 * u, 0.8 * u, 0.1 * u).rotateZ(s * 0.35).translate(s * 0.28 * u, -0.4 * u, -0.04 * u), () => 0x2f6fd0)),
+]);
+
 export const FOUND_COLLARS = Object.freeze({
+  blueribbon: Object.freeze({ ring: 0x2f6fd0, charmed: true, dress: dressBow }),
   dreidelcharm: Object.freeze({ ring: 0x2f5fb0, charmed: true, dress: dressDreidel }),
   lanterncharm: Object.freeze({ ring: 0xd9a441, charmed: true, dress: dressLantern }),
   jinglecollar: Object.freeze({ ring: 0xc8303a, charmed: true, dress: dressJingle }),
