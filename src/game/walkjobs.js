@@ -1,6 +1,6 @@
 // Place jobs, walk side (moved out of walk.js, which may only shrink). The jobs chunk (src/jobs/, lazy) is fetched beside the place's own when
 // ?jobs=1 and this walk gets a job (jobsApply). A failed fetch never stops the walk: it goes without a job.
-import { jobsAgreed, jobsApply, jobsOn, storyDone } from '../jobs/jobflag.js';
+import { JOB_PLACES, jobsAgreed, jobsApply, jobsOn, storyDone } from '../jobs/jobflag.js';
 import { growOn } from '../grow.js';
 import { recordJobDone } from '../jobs/jobsave.js';
 import { animateCat } from '../cat/animator.js';
@@ -18,16 +18,29 @@ import { escapeHtml } from '../escapehtml.js';
 export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, note }) {
   let mod = /** @type {typeof import('../jobs/index.js') | null} */ (null), loading = /** @type {Promise<void> | null} */ (null);
   const placed = new Set(); // areas whose recipes are in (each place is its own lazy chunk)
+  // The errands (src/errands/, another lazy chunk): with the switch on, in every job place, story told or not.
+  let errandsMod = /** @type {typeof import('../errands/index.js') | null} */ (null), errandsLoading = /** @type {Promise<void> | null} */ (null);
+  const loadErrands = (/** @type {string} */ areaId) => (errandsMod || !jobsOn() || !JOB_PLACES.includes(areaId) ? null
+    : (errandsLoading ??= import('../errands/index.js').then((m) => { errandsMod = m; }, (err) => { errandsLoading = null; note('area', err); })));
+  const loadJob = (/** @type {string} */ areaId, /** @type {boolean} */ inRoom) => {
+    if (!jobsOn() || (mod && placed.has(areaId))) return null;
+    const lesson = lessonFor(progression.state, { areaId, room: inRoom, resume: null, hasCamp: !!campLayout(areaId) });
+    if (!jobsApply({ areaId, isDen: areaId === 'den', lesson, roomCaps: inRoom && jobsAgreed(getPendingRoom()?.roster, pid, growOn(), areaId), storyDone: storyDone(areaId, progression.state), roomSeed: inRoom ? 0 : undefined })) return null;
+    loading ??= import('../jobs/index.js').then((m) => { m.useJobTools({ THREE: jobThree, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone }); mod = m; }, (err) => { loading = null; note('area', err); });
+    // the place's chunk only after the tools went in: a place file registers its words, endings and actors as it is imported
+    return loading.then(() => (mod ? mod.loadPlace(areaId).then((ok) => { if (ok) placed.add(areaId); }) : undefined));
+  };
   return {
     get mod() { return mod; },
-    // a promise while the core and this area's place chunk are being fetched (the walk waits for them, at most 4 s), else null
+    // a promise while the job core, this area's place chunk and the errands are being fetched (the walk waits for them, at most 4 s), else null
     load(areaId, inRoom) {
-      if (!jobsOn() || (mod && placed.has(areaId))) return null;
-      const lesson = lessonFor(progression.state, { areaId, room: inRoom, resume: null, hasCamp: !!campLayout(areaId) });
-      if (!jobsApply({ areaId, isDen: areaId === 'den', lesson, roomCaps: inRoom && jobsAgreed(getPendingRoom()?.roster, pid, growOn(), areaId), storyDone: storyDone(areaId, progression.state), roomSeed: inRoom ? 0 : undefined })) return null;
-      loading ??= import('../jobs/index.js').then((m) => { m.useJobTools({ THREE: jobThree, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone }); mod = m; }, (err) => { loading = null; note('area', err); });
-      // the place's chunk only after the tools went in: a place file registers its words, endings and actors as it is imported
-      return loading.then(() => (mod ? mod.loadPlace(areaId).then((ok) => { if (ok) placed.add(areaId); }) : undefined));
+      const errands = loadErrands(areaId), job = loadJob(areaId, inRoom);
+      return errands && job ? Promise.all([errands, job]).then(() => {}) : errands ?? job;
+    },
+    // The walk's errands (session.errands, and its flag in session.race's place): none with the switch off, in the den or in an unfinished lesson.
+    errands(session, /** @type {{ lesson?: { finished?: boolean } | null, areaId: string } & Record<string, unknown>} */ { lesson, ...o }) {
+      if (!errandsMod || !jobsOn() || o.areaId === 'den' || (lesson && !lesson.finished)) return null;
+      try { return errandsMod.createWalkErrands(session, /** @type {never} */ (o)); } catch (err) { note('area', err); return null; }
     },
     // load() for a walk that starts later (a gate walk's moment): a promise that is always fulfilled, after the chunks or `ms`, whichever first; null when nothing is to be fetched.
     loadWithin(areaId, inRoom, ms = 4000) {
