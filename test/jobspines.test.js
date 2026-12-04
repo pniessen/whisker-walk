@@ -41,12 +41,12 @@ const p2 = (p) => ({ x: p.x, z: p.z });
 const bay = area.waters.find((w) => w.id === 'lake-bay');
 
 describe('the Pines job: the recipe', () => {
-  it('is one job in the Pines, and the place is dealt', () => {
-    expect(RECIPES.map((r) => r.id)).toEqual(['pines-egg']);
+  it('is the first of the Pines\' three jobs, and the place is dealt', () => {
+    expect(RECIPES.map((r) => r.id)).toEqual(['pines-egg', 'pines-owl', 'pines-frog']);
     expect(R.place).toBe('pines');
     expect(RECIPES_BY_PLACE.pines).toBe(RECIPES);
     expect(JOB_PLACES).toContain('pines');
-    expect(planJob('pines', { visits: 0, search: '' })).toBe(R);
+    expect(RECIPES).toContain(planJob('pines', { visits: 0, search: '' }));
     expect(R.needs).toBeUndefined(); // nothing of the grow-only west ring or north strip is used
   });
   it('passes validateJob and has every hook (fx, actors, ending) it names', () => {
@@ -70,7 +70,7 @@ describe('the Pines job: the recipe', () => {
   });
   it('no file spells the family-only word', () => {
     expect(JSON.stringify(R)).not.toMatch(/\bkits?\b/i);
-    for (const f of ['pines.js', 'pinesacts.js', 'pinesdata.js']) expect(readFileSync(new URL(`../src/jobs/places/${f}`, import.meta.url), 'utf8')).not.toMatch(/\bkits?\b/i);
+    for (const f of ['pines.js', 'pinesacts.js', 'pinesdata.js', 'pinesprops.js']) expect(readFileSync(new URL(`../src/jobs/places/${f}`, import.meta.url), 'utf8')).not.toMatch(/\bkits?\b/i);
   });
   it('uses no light pillar and no stair glow (the island, the bridge and the ducks are in sight from the bank)', () => {
     for (const s of R.steps) { expect(JSON.stringify(s.fx ?? [])).not.toMatch(/shaft|stairglow|lightpool/); expect(s.beacon.shaft).toBeUndefined(); }

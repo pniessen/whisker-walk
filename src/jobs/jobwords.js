@@ -172,6 +172,21 @@ export const LINES = Object.freeze({
   'job.name.moor.skylark': 'the singing skylark', 'job.name.moor.warren': 'the baby rabbits',
   // batch-C end
   // batch-D
+  // The Pines' owl and frog jobs. No clan or series word.
+  'pines.job.owl.premise': 'A sleepy owl dropped a feather by its tree. Tiptoe in and fetch it!',
+  'pines.job.owl.finish': 'The feather rests on the stones. Hoo-hoo, says the owl!',
+  'job.item.feather': 'owl feather',
+  'job.name.pines.owl': "the owl's feather",
+  'pines.job.frog.premise': 'A frog has hopped away from the bog. Catch up with it and see where it goes!',
+  'pines.job.frog.finish': 'Three frogs sing together. What a croaky song!',
+  'job.name.pines.frog': 'the runaway frog',
+  // The Gorge's glitter and toy jobs. The toy's owner is "a kitten" in both word sets.
+  'gorge.job.glitter.premise': 'Something glitters at the back of the Glitter Cave. Copy its chimes to reach it!',
+  'gorge.job.glitter.finish': 'The whole cave glows gold and sings you a little tune!',
+  'job.name.gorge.glitter': 'the glittering cave',
+  'gorge.job.toy.premise': "A kitten's toy mouse fell in the stream. Keep pace with it and rescue it!",
+  'gorge.job.toy.finish': 'Squeak! Safe and sound. A tiny paw waves from up high.',
+  'job.name.gorge.toy': 'the floating toy mouse',
   // batch-D end
   // batch-E
   // batch-E end
