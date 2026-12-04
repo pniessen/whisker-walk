@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { statsCardModel, statsCardHtml } from '../../src/catstats/card.js';
+import { statsCardModel, statsCardHtml, statHelpHtml } from '../../src/catstats/card.js';
 import { PRESET_PROFILES } from '../../src/catstats/profiles.js';
 import { nearestMilestone, MILESTONES, levelProgress } from '../../src/catstats/milestones.js';
 import { STAT_IDS, costTo } from '../../src/catstats/stats.js';
 import { SKILL_IDS } from '../../src/skills.js';
-import { STAT_NAMES } from '../../src/catstats/words.js';
+import { STAT_NAMES, STAT_EMOJI, STAT_HELP } from '../../src/catstats/words.js';
+import { BRAVE_AT } from '../../src/catstats/effects.js';
+import { renderSkillsHtml } from '../../src/ui/hometabs.js';
 
 const grow = (over = {}) => ({ speed: 0, agility: 0, stealth: 0, senses: 0, courage: 0, heart: 0, ...over });
 
@@ -76,6 +78,28 @@ describe('the card html', () => {
     for (const n of Object.values(STAT_NAMES)) expect(html.split(`aria-label="${n}: `).length - 1, n).toBe(1);
     expect(html.match(/class="cs-stat"/g)).toHaveLength(6);
     expect(html).toContain('★');
+  });
+  it('writes each stat as its word, never the picture, with its sentence for the pointer and the keyboard', () => {
+    const html = statsCardHtml(m);
+    for (const id of STAT_IDS) {
+      expect(html).toContain(`<span class="cs-word" aria-hidden="true">${STAT_NAMES[id]}</span>`);
+      expect(html).not.toContain(STAT_EMOJI[id]);
+      expect(html).toMatch(new RegExp(`tabindex="0" role="img" aria-label="${STAT_NAMES[id]}: [\\d.]+ stars" aria-describedby="cs-tip-home-${id}"`));
+      expect(html).toContain(`<span class="cs-tip" role="tooltip" id="cs-tip-home-${id}">${STAT_HELP[id]}</span>`);
+    }
+  });
+  it('lists the same sentences in the Skills sheet, for a finger', () => {
+    const help = statHelpHtml();
+    for (const id of STAT_IDS) expect(help).toContain(`<dt>${STAT_NAMES[id]}</dt><dd>${STAT_HELP[id]}</dd>`);
+    expect(renderSkillsHtml({})).toContain(help);
+  });
+  it('says only what the stars do: the numbers it names are the code\'s, and Stealth promises nothing', () => {
+    expect(STAT_HELP.speed).toContain(`${MILESTONES['long-zoomies'].level} stars`);
+    expect(STAT_HELP.courage).toContain(`At ${BRAVE_AT} stars`);
+    expect(MILESTONES['sea-legs']).toEqual({ stat: 'courage', level: BRAVE_AT }); // "can swim in deep water"
+    // the day a skill is put on Stealth, its sentence has to be written again
+    expect(Object.values(MILESTONES).some((s) => s.stat === 'stealth')).toBe(false);
+    expect(STAT_HELP.stealth).toContain('doesn’t change anything yet');
   });
   it('has no inline handler and no unescaped text', () => {
     const html = statsCardHtml({ ...m, next: { name: '<img src=x onerror=1>', stat: 'agility', level: 3, ready: false, progress: 0.5 } });
