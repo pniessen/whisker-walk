@@ -130,6 +130,7 @@ function arrowTexture(doc) {
 export function createStartMarker(scene, start, { reducedMotion = false, doc } = {}) {
   const group = new THREE.Group();
   group.name = 'trialMarker';
+  group.visible = false; // hidden until setMode says ready or a replay
   group.position.set(start.x, start.y, start.z);
   const ringGeo = new THREE.RingGeometry(MARKER_R - 0.16, MARKER_R, 32);
   const discGeo = new THREE.CircleGeometry(MARKER_R - 0.16, 24);

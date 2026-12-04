@@ -116,6 +116,8 @@ export interface TrialPlayer {
   hopY?: number;
   halt(): void;
   setViewYaw?(yaw: number): void;
+  /** Starts (or, with null, ends) the perch climb drawn as a jump (climbarc.js): the runner's settle ends it. */
+  startClimb?(arc: null): void;
 }
 
 /** The cat (her avatar group) as the runner moves her: player.position is the same Vector3. */
@@ -159,6 +161,12 @@ export interface TrialRunnerOpts {
   onPause(fn: () => void): () => void;
   /** Presses the walk's jump where she stands (traversallive.js jump): the finale's Long Leap. True when the traversal took it. */
   jump(): boolean;
+  /** A solo walk now (false once cat two has joined): an attempt or an offer under way ends quietly. Absent: always solo. */
+  solo?(): boolean;
+  /** Notes an error the trial survives (an onPass that throws): the walk's note (diagnostics). */
+  note?(where: string, err: unknown): void;
+  /** Takes her off any perch and ends a drawn perch climb (session.perched, perchHold, climbT): at the start and the finale's leap. */
+  settle?(): void;
 }
 
 /** Where the runner is: no course here (or nothing ready or held), the marker alone, the pop-up, an attempt (running, the tumble, the fail card), the finale's Long Leap. */
@@ -172,6 +180,8 @@ export interface TrialRunner {
   readonly phase: TrialPhase;
   /** The card's answer, as its buttons, keys and pad give it: true is Yes! or Again, false is Not now or Stop. Ignored with no card up. */
   choose(yes: boolean): void;
+  /** A pad or touch action while the card is up (main.js onAction, before the walk's): 'pounce' (A) answers Yes! / Again, 'meow' (B) Not now / Stop. True when the card took it. */
+  answer(name: string): boolean;
   dispose(): void;
 }
 
@@ -188,6 +198,8 @@ export interface TrialWalk {
   /** The place job (src/jobs/live.js): active while it runs, done once paid, over once its finish box has gone. */
   job?: { active?: boolean; done?: boolean; over?: boolean } | null;
   findCard?: unknown; crossing?: unknown; walkingOn?: unknown;
+  /** The perch she is on, the one a jump put her on with the stick held, and a drawn perch climb's time left (game/session.js). */
+  perched?: unknown; perchHold?: unknown; climbT?: number;
   trial?: TrialRunner | null; trialWake?: (() => void) | null;
 }
 

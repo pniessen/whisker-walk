@@ -619,11 +619,18 @@ describe('the leap and the drop', () => {
     expect(w.live.hop).toBeNull();
     expect(w.live.phase).toBeNull();
     expect(w.live.groundSpot()).toBeNull();
+    // and the runtime stays usable: the skill trial's runner cancels a move this way mid-walk (src/trials/runner.js)
+    w.cat.position.set(3, w.area.ground.y(3, -7.0), -7.0);
+    expect(w.jump()).toBe(true);
+    w.run(0.3);
+    expect(w.live.groundSpot()).toEqual({ x: 3, z: -3.1 });
     const l = yardWalk({ at: [14, 3.2], face: [0, 1] });
     l.jump();
     l.live.dispose();
     expect(l.live.looking).toBeNull();
     expect(l.live.phase).toBeNull();
+    l.jump();
+    expect(l.live.looking).not.toBeNull();
   });
 
   it('traversalEventEffects', () => {

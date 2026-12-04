@@ -332,8 +332,8 @@ function init() {
     onOrbit: (dx, dy) => player.addOrbit(dx, dy),
     onKick: (v) => player.setKick(v), // the touch kick button held (the Reef; the button is the pounce slot)
     onAction: (name) => {
-      // The challenge pill (Fight! / Back off) is E and Q on a keyboard: Square and Circle on a pad.
-      if (answerChallenge(session?.clanFight, name)) return;
+      // The challenge pill (Fight! / Back off) is E and Q on a keyboard: Square and Circle on a pad. A skill trial's card (src/trials/runner.js answer) takes pounce and meow.
+      if (answerChallenge(session?.clanFight, name) || session?.trial?.answer?.(name)) return;
       const zoomDir = zoomActionDir(name);
       if (zoomDir) zoomBy(zoomDir);
       else {
@@ -359,8 +359,8 @@ function init() {
     onOrbit: (dx, dy) => player.addOrbit(dx, dy),
     onKick: (v) => player.setKick(v), // A held: the Reef's kick (nothing floats elsewhere)
     onAction: (name) => {
-      // Square and Circle answer the challenge pill, same as the touch buttons (they used to fall through to a plain interact / meow).
-      if (answerChallenge(session?.clanFight, name)) return;
+      // Square and Circle answer the challenge pill, same as the touch buttons (they used to fall through to a plain interact / meow); A and B a skill trial's card, never also the walk.
+      if (answerChallenge(session?.clanFight, name) || session?.trial?.answer?.(name)) return;
       // Y / Triangle opens the den panel on a den walk (photo mode stays on its touch and key buttons there).
       if (yOpensDen(name, denShop.isActive, session?.cameraMode)) { denShop.open(); return; }
       const zoomDir = zoomActionDir(name);

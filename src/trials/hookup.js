@@ -36,12 +36,15 @@ export function walkQuietFacts(s, { player = null, overlay = null, celebration =
   };
 }
 
-// createTrialRunner's options for this walk. `solo()` is asked again each time: cat two can join a walk under way. A pause
+// createTrialRunner's options for this walk. `solo()` is asked again each time: cat two can join a walk under way (the
+// runner then ends an attempt quietly). settle() takes her off a perch as the game's own hop down does
+// (game/interactactions.js: perched, the stick's hold, the drawn climb and its pose time), for the start and the finale's
+// leap: a perch would hold her still and refuse every take-off (traversallive.js spotHere). A pause
 // (the pause card, a crossing card: main.js and walkevents.js say it on the bus as 'player:lockchange', locked false) ends
 // an attempt quietly. The finale's leap is the walk's own jump button (traversallive.js jump), pressed where she stands.
 /** @param {TrialWalk} session @param {TrialHookCtx} ctx @param {() => boolean} solo @returns {TrialRunnerOpts} */
 export function runnerOpts(session, ctx, solo) {
-  const { progression, areaId, hud, onPass, player = null, audio = null, camera = null, touch = false } = ctx;
+  const { progression, areaId, hud, onPass, note, player = null, audio = null, camera = null, touch = false } = ctx;
   return {
     scene: session.scene, hud, cat: session.cat, traversal: session.traversal, trav: /** @type {{ traversal?: TrialRunnerOpts['trav'] } | null | undefined} */ (session.areaData)?.traversal ?? null, player, camera, audio,
     areaId, state: () => progression.state, ground: session.ground,
@@ -50,5 +53,10 @@ export function runnerOpts(session, ctx, solo) {
     quiet: () => solo() && quietMoment(walkQuietFacts(session, ctx)),
     onPause: (fn) => bus.on('player:lockchange', (/** @type {{ locked?: boolean } | undefined} */ e) => { if (!e?.locked) fn(); }),
     jump: () => !!session.traversal.jump?.({ cat: session.cat, player, session }),
+    solo, note,
+    settle: () => {
+      Object.assign(session, { perched: null, perchHold: null, climbT: 0 });
+      if (player) { player.perchY = 0; player.startClimb?.(null); }
+    },
   };
 }

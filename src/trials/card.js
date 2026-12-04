@@ -6,13 +6,13 @@
 // only. The card is a status card over the live walk: it never pauses it, and only its two buttons take a tap.
 //
 // INPUTS (spec §5, Review Focus #5; no new inputs): a tap or a click on a button; the keyboard's confirm keys (Enter,
-// Space, E: the walk's own act keys) for the first button and Escape for the second; the pad's A for the first and B
-// for the second, read here each frame (edges only, as the story card does). The first button (Yes! / Again) is the
-// default: one tap, Enter or A answers it. While the card is up, a key it answers is the card's alone: it is taken in the
-// window's capture phase, before the walk's own keys (game/walkkeys.js, player.js) see it, so Space does not also pounce.
-// The pad cannot be taken that way (gamepad.js hands A to the walk as a pounce first); the runner's answers put her back
-// at the start and halt her, which undoes that pounce. Under pointer lock Escape is the browser's: it pauses the walk,
-// which ends an attempt or closes the offer just as Not now and Stop do (runner.js).
+// Space, E: the walk's own act keys) for the first button and Q or Escape for the second (E and Q: the challenge pill's
+// pair); the pad's A for the first and B for the second, which main.js's onAction hands the runner (runner.js answer)
+// before the walk's own actions, so A does not also pounce or climb (the card reads the pad only for its hint). The first
+// button (Yes! / Again) is the default: one tap, Enter or A answers it. While the card is up, a key it answers is the
+// card's alone: it is taken in the window's capture phase, before the walk's own keys (game/walkkeys.js, player.js:
+// document listeners) see it, so Space does not also pounce. Under pointer lock Escape is the browser's (it pauses the
+// walk, which ends an attempt or closes the offer just as Not now and Stop do: runner.js), so Q is the one the hint names.
 //
 // THE RING: a conic-gradient circle (an inline style), full at the start and shrinking to nothing; warm red in its last
 // quarter. No digits (spec §3.5). Its data-left attribute says the share left in percent, for a browser test.
@@ -24,9 +24,7 @@ import { phrase } from '../clanphrases.js';
 const ACCENT = '#ffd98a';
 const LOW = '#ff8a5c';
 export const CONFIRM_KEYS = Object.freeze(['Enter', 'NumpadEnter', 'Space', 'KeyE']);
-export const BACK_KEYS = Object.freeze(['Escape']);
-export const PAD_YES = 0; // A / Cross (gamepadinput.js PAD_BUTTONS.A)
-export const PAD_NO = 1; // B / Circle
+export const BACK_KEYS = Object.freeze(['Escape', 'KeyQ']);
 
 /** @typedef {{ kind: 'offer' | 'fail', title: string, yes: string, no: string }} CardText */
 
@@ -37,7 +35,7 @@ export const PAD_NO = 1; // B / Circle
 export function createTrialCard({ doc, win, nav, touch = false, onAnswer }) {
   const live = { open: false, kind: /** @type {CardText['kind'] | null} */ (null) };
   if (!doc?.body || typeof doc.createElement !== 'function') {
-    return { get open() { return false; }, get kind() { return null; }, els: { card: null, yes: null, no: null }, show() {}, hide() {}, poll() {}, dispose() {} };
+    return { get open() { return false; }, get kind() { return null; }, els: { card: null, yes: null, no: null }, show() {}, hide() {}, dispose() {} };
   }
   const host = doc.getElementById?.('hud') ?? doc.body;
   doc.querySelector?.('#trial-card')?.remove?.(); // a stale one from a walk that ended without its dispose
@@ -67,9 +65,7 @@ export function createTrialCard({ doc, win, nav, touch = false, onAnswer }) {
   for (const e of [title, row, hint]) card.appendChild(e);
   host.appendChild(card);
 
-  const padOf = () => { try { return [...(nav?.getGamepads?.() ?? [])].find((p) => p?.connected) ?? null; } catch { return null; } };
-  const padDown = (/** @type {number} */ i) => !!padOf()?.buttons?.[i]?.pressed;
-  let prev = [false, false];
+  const padOf = () => { try { return [...(nav?.getGamepads?.() ?? [])].find((p) => p?.connected) ?? null; } catch { return null; } }; // the hint's words only
   let gone = false;
 
   /** @param {boolean} first the first button (Yes! / Again) */
@@ -118,19 +114,8 @@ export function createTrialCard({ doc, win, nav, touch = false, onAnswer }) {
       card.style.display = 'block';
       live.open = true;
       live.kind = t.kind;
-      prev = [padDown(PAD_YES), padDown(PAD_NO)]; // a button already held when the card comes up must be let go first
     },
     hide,
-    /** The pad, once a frame: A answers the first button, B the second (a fresh press only). */
-    poll() {
-      if (gone) return;
-      const now = [padDown(PAD_YES), padDown(PAD_NO)];
-      const yesEdge = now[0] && !prev[0], noEdge = now[1] && !prev[1];
-      prev = now;
-      if (!live.open) return;
-      if (yesEdge) answer(true);
-      else if (noEdge) answer(false);
-    },
     dispose() {
       if (gone) return;
       gone = true;

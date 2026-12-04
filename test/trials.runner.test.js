@@ -11,6 +11,7 @@ import { coursesFor } from '../src/trials/courses.js';
 import { HOOP_LIFT } from '../src/trials/coursekit.js';
 import { LINES } from '../src/trials/words.js';
 import { CONFIRM_KEYS, BACK_KEYS } from '../src/trials/card.js';
+import { answerChallenge } from '../src/ui/fightui.js';
 import { createTraversalLive } from '../src/traversallive.js';
 import { moveAbilities, planHop, facingYaw } from '../src/traversal.js';
 import { roofsArea } from '../src/world/roofsplan.js';
@@ -84,7 +85,8 @@ function fakePage() {
 
 // A runner on a walk in `area`, through the real runnerOpts. frame() is one game frame as main.js runs it: the traversal
 // first, then (after player.update, which a test does not need) the runner.
-function harness({ area = 'roofs', state = ready(), at = null, holdBusy = null } = {}) {
+// solo: { on } is the walk's solo() (false once cat two joins); onPass: a stand-in for walk.js's (default: it records the skill).
+function harness({ area = 'roofs', state = ready(), at = null, holdBusy = null, solo = { on: true }, onPass = null } = {}) {
   const areaData = area === 'roofs' ? roofsArea() : lighthouseArea();
   const ground = areaData.ground;
   const scene = new THREE.Scene();
@@ -93,27 +95,36 @@ function harness({ area = 'roofs', state = ready(), at = null, holdBusy = null }
   cat.position.set(spot.x, ground.y(spot.x, spot.z), spot.z);
   const progression = { state };
   const player = {
-    perchY: 0, speedFactor: 1, hopY: 0, engaged: true, halts: 0, viewYawSet: null, inputActive: false,
-    halt() { this.halts += 1; }, setViewYaw(y) { this.viewYawSet = y; }, stickInput(o) { o.x = 0; o.z = 0; return o; }, viewYaw: () => 0, setInputYaw() {},
+    perchY: 0, speedFactor: 1, hopY: 0, engaged: true, halts: 0, viewYawSet: null, inputActive: false, climb: null,
+    halt() { this.halts += 1; }, setViewYaw(y) { this.viewYawSet = y; }, startClimb(arc) { this.climb = arc; }, stickInput(o) { o.x = 0; o.z = 0; return o; }, viewYaw: () => 0, setInputYaw() {},
   };
   const live = createTraversalLive(areaData.traversal, { ground, abilities: () => moveAbilities(progression.state) });
   // holdBusy: { on } keeps the traversal busy while on (a move under way that the test does not need to play)
   const traversal = !holdBusy ? live : new Proxy(live, { get: (t, k) => (k === 'busy' ? holdBusy.on || t.busy : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
-  const session = /** @type {any} */ ({ scene, cat, ground, traversal, areaData, reducedMotion: false, walkTime: 0, storyCard: null, fight: null, clanFight: null, job: null, findCard: null, crossing: null, walkingOn: false });
+  const session = /** @type {any} */ ({ scene, cat, ground, traversal, areaData, reducedMotion: false, walkTime: 0, storyCard: null, fight: null, clanFight: null, job: null, findCard: null, crossing: null, walkingOn: false, perched: null, perchHold: null, climbT: 0 });
   const page = fakePage();
   const passes = [];
   const toasts = [];
   const sounds = [];
   const pauses = new Set();
+  const notes = [];
   const audio = new Proxy({}, { get: (_t, k) => () => { sounds.push(String(k)); } });
   const ctx = /** @type {any} */ ({
     sessionStore: { isCurrent: () => true }, progression, areaId: area, hud: { toast: (t) => toasts.push(t) }, player, overlay: null,
-    celebration: { pending: 0 }, audio, camera: null, note() {},
-    onPass: (id) => { passes.push(id); progression.state.skills.push(id); }, // walk.js celebrateNewSkills: recordSkillUnlocks writes it
+    celebration: { pending: 0 }, audio, camera: null, note: (where, err) => notes.push([where, err]),
+    onPass: onPass ?? ((id) => { passes.push(id); progression.state.skills.push(id); }), // walk.js celebrateNewSkills: recordSkillUnlocks writes it
   });
   const before = { scene: scene.children.length, hud: page.hud.children.length, keys: page.winListeners() };
-  const opts = { ...runnerOpts(session, ctx, () => true), input: { doc: page.doc, win: page.win, nav: page.nav }, onPause: (fn) => { pauses.add(fn); return () => pauses.delete(fn); } };
+  const opts = { ...runnerOpts(session, ctx, () => solo.on), input: { doc: page.doc, win: page.win, nav: page.nav }, onPause: (fn) => { pauses.add(fn); return () => pauses.delete(fn); } };
   const runner = createTrialRunner(opts);
+  session.trial = runner;
+  // The pad's and the touch buttons' actions as main.js's two onAction handlers take them: the challenge pill, then the
+  // trial card, and only then the walk (handleTouchAction: 'pounce' is doPounceOrClimb, 'meow' a meow).
+  const walkActs = [];
+  const onAction = (name) => {
+    if (answerChallenge(session?.clanFight, name) || session?.trial?.answer?.(name)) return;
+    walkActs.push(name);
+  };
   const frame = (dt = 1 / 30) => {
     session.walkTime += dt;
     traversal.update(dt, session.walkTime, { cat, player, session });
@@ -123,7 +134,7 @@ function harness({ area = 'roofs', state = ready(), at = null, holdBusy = null }
   const put = (p) => cat.position.set(p.x, p.y ?? ground.y(p.x, p.z), p.z);
   const hop = (id) => areaData.traversal.hops.find((h) => h.id === id);
   const course = area === 'roofs' ? ROOFS : LIGHTHOUSE;
-  return { runner, frame, frames, put, hop, cat, scene, ground, traversal, player, session, ctx, page, passes, toasts, sounds, pauses, before, course, areaData, progression, pause: () => [...pauses].forEach((f) => f()) };
+  return { runner, frame, frames, put, hop, cat, scene, ground, traversal, player, session, ctx, page, passes, toasts, sounds, pauses, notes, before, course, areaData, progression, onAction, walkActs, pause: () => [...pauses].forEach((f) => f()) };
 }
 
 const cardOf = (h) => h.page.byId('trial-card');
@@ -328,9 +339,13 @@ describe('an attempt', () => {
     expect(h.traversal.busy).toBe(false); // the leap was cancelled: it would put her back on its arc
     expect(cardUp(h)).toBe(false);
     const halts = h.player.halts;
+    // the tumble writes her whole position each frame: whatever player.update did to it (a stand-in shove of 5 m a frame
+    // here) is gone again by the time she is drawn, so the runner holds no speedFactor of its own (avatar.js writes it)
+    const g0 = { x: (g.x0 + g.x1) / 2, z: (g.z0 + g.z1) / 2 };
     for (let i = 0; i < 200 && h.runner.phase === 'tumble'; i++) {
+      h.cat.position.x += 5;
       h.frame(dt);
-      if (h.runner.phase === 'tumble') expect(h.player.speedFactor).toBe(0);
+      expect(Math.hypot(h.cat.position.x - g0.x, h.cat.position.z - g0.z)).toBeLessThan(8);
     }
     expect(h.player.halts).toBeGreaterThan(halts + 10); // held through the fall
     expect(h.runner.phase).toBe('failed');
@@ -469,9 +484,17 @@ describe('leaving mid-trial (Review Focus #2)', () => {
   it('dispose() mid-tumble lands her and survives meshes the walk has freed already', () => {
     const h = harness();
     startAttempt(h);
+    h.put({ x: 17, z: 11.2 }); // beside the sleeper's sill while it is awake (as 'a pause mid-tumble lands her' below)
+    for (let i = 0; i < 100 && h.runner.phase === 'running'; i++) h.frame(0.05);
+    expect(h.runner.phase).toBe('tumble');
+    h.frames(3, 0.05);
+    expect(h.cat.position.y).toBeGreaterThan(h.ground.y(h.cat.position.x, h.cat.position.z) + 1e-3); // in the air
     h.scene.traverse((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); // freeWalk's sweep runs first
     h.runner.dispose();
     expect(h.scene.children.length).toBe(h.before.scene);
+    const p = h.cat.position;
+    expect(p.y).toBeCloseTo(h.ground.y(p.x, p.z), 6); // landed
+    expect(h.player.perchY).toBe(0);
   });
 
   it('the pause card mid-attempt ends it quietly; mid-tumble she lands; the offer stays ready', () => {
@@ -520,62 +543,188 @@ describe('leaving mid-trial (Review Focus #2)', () => {
 });
 
 describe('a controller-only player (Review Focus #5)', () => {
-  it('pad A accepts and retries, pad B declines and stops', () => {
+  // The pad's A and B reach the card as main.js's onAction does: the challenge pill, then session.trial.answer, and only
+  // then the walk. While the card is up they are the card's alone: A never also pounces or climbs a perch.
+  it('pad A accepts and retries, pad B declines and stops, and the walk never sees either while the card is up', () => {
     const h = harness();
     h.page.padConnect();
-    const press = (i) => { h.page.padSet(i, true); h.frame(); h.page.padSet(i, false); h.frame(); };
+    expect(h.runner.answer('pounce')).toBe(false); // no card: A is the walk's
+    h.onAction('pounce');
+    expect(h.walkActs).toEqual(['pounce']);
+    h.walkActs.length = 0;
     h.frame();
     expect(cardKind(h)).toBe('offer');
     expect(cardOf(h).children[2].textContent).toBe('Ⓐ Yes! · Ⓑ Not now');
-    press(1); // B: Not now
+    h.onAction('meow'); // B: Not now
     expect(h.runner.phase).toBe('idle');
     expect(cardUp(h)).toBe(false);
     h.put(ROOFS.start);
     h.frame();
     expect(cardKind(h)).toBe('offer');
-    press(0); // A: Yes!
+    h.onAction('pounce'); // A: Yes!
     expect(h.runner.phase).toBe('running');
     h.put({ x: ROOFS.start.x, z: ROOFS.start.z + 4 });
     h.frame();
     expect(cardKind(h)).toBe('fail');
     expect(cardOf(h).children[2].textContent).toBe('Ⓐ Again · Ⓑ Stop');
-    press(0); // A: Again
+    h.onAction('pounce'); // A: Again
     expect(h.runner.phase).toBe('running');
     expect(near(h.cat.position, ROOFS.start)).toBe(true);
     h.put({ x: ROOFS.start.x, z: ROOFS.start.z + 4 });
     h.frame();
     expect(cardKind(h)).toBe('fail');
-    press(1); // B: Stop
+    h.onAction('meow'); // B: Stop
     expect(h.runner.phase).toBe('idle');
     expect(hoopsIn(h.scene)).toBeUndefined();
+    expect(h.walkActs).toEqual([]); // not one of the four presses reached the walk
+    h.onAction('pounce'); // and with the card gone, A is the walk's again
+    expect(h.walkActs).toEqual(['pounce']);
   });
 
-  it('a button already held when a card comes up does nothing until it is pressed afresh', () => {
+  it('only A and B answer the card; the other buttons stay the walk\'s, and the card reads no pad buttons itself', () => {
     const h = harness();
     h.page.padConnect();
+    h.frame();
+    expect(cardKind(h)).toBe('offer');
+    expect(h.runner.answer('interact')).toBe(false);
+    expect(h.runner.answer('camera')).toBe(false);
+    expect(h.runner.phase).toBe('offer');
+    // a held A (gamepad.js gives an action once, on its fresh press): the card does not read the pad and answer it
     h.page.padSet(0, true);
     h.frames(5);
-    expect(cardKind(h)).toBe('offer');
     expect(h.runner.phase).toBe('offer');
-    h.page.padSet(0, false);
-    h.frame();
-    h.page.padSet(0, true);
-    h.frame();
-    expect(h.runner.phase).toBe('running');
+    h.page.padSet(1, true);
+    h.frames(5);
+    expect(h.runner.phase).toBe('offer');
+    expect(readSource('src/trials/card.js')).not.toMatch(/\.buttons\b|pressed/);
   });
 
-  it('the keys: the confirm keys answer the first button and Escape the second; the card takes them from the walk', () => {
-    expect([...CONFIRM_KEYS]).toEqual(expect.arrayContaining(['Enter', 'Space']));
-    expect([...BACK_KEYS]).toEqual(['Escape']);
+  it('main.js: both onAction handlers (touch and pad) ask the challenge pill and then the trial card before the walk', () => {
+    const src = readSource('src/main.js');
+    const ask = 'if (answerChallenge(session?.clanFight, name) || session?.trial?.answer?.(name)) return;';
+    expect(src.split(ask).length - 1).toBe(2);
+    expect(src).not.toMatch(/if \(answerChallenge\(session\?\.clanFight, name\)\) return;/);
+  });
+
+  it('the keys: the confirm keys answer the first button, Q and Escape the second; the card takes them from the walk', () => {
+    expect([...CONFIRM_KEYS]).toEqual(expect.arrayContaining(['Enter', 'Space', 'KeyE']));
+    expect([...BACK_KEYS]).toEqual(['Escape', 'KeyQ']); // E and Q: the challenge pill's own pair, so no new key
     const h = harness();
     const free = h.page.key('Space');
     expect(free.stopped).toBe(false); // no card: Space is the walk's (a pounce)
+    expect(h.page.key('KeyQ').stopped).toBe(false);
     h.frame();
-    expect(cardOf(h).children[2].textContent).toBe('Enter: Yes! · Esc: Not now');
+    expect(cardOf(h).children[2].textContent).toBe('Enter: Yes! · Q: Not now');
+    const q = h.page.key('KeyQ');
+    expect(q.stopped).toBe(true); // the walk's own key handlers (document, bubble phase) never see it
+    expect(h.runner.phase).toBe('idle');
+    h.put({ x: ROOFS.start.x + 3, z: ROOFS.start.z });
+    h.frame();
+    h.put(ROOFS.start);
+    h.frame();
+    expect(cardKind(h)).toBe('offer');
     const taken = h.page.key('Space');
     expect(taken.stopped).toBe(true);
     expect(taken.prevented).toBe(true);
     expect(h.runner.phase).toBe('running');
+    h.put({ x: ROOFS.start.x, z: ROOFS.start.z + 4 });
+    h.frame();
+    expect(cardKind(h)).toBe('fail');
+    const e = h.page.key('KeyE'); // E: Again, and no sniff or interact
+    expect(e.stopped).toBe(true);
+    expect(h.runner.phase).toBe('running');
+  });
+});
+
+describe('settling a perch, a throwing pass, cat two joining', () => {
+  // A perch climb left under way (session.perched, perchHold, climbT, the player's drawn climb arc) would hold her still at
+  // the start while the clock runs, and the traversal's spotHere refuses every take-off from a perch.
+  const perch = (h) => {
+    const p = { x: 0, y: 1, z: 0, label: 'sill' };
+    Object.assign(h.session, { perched: p, perchHold: p, climbT: 0.3 });
+    h.player.climb = { dur: 0.3 };
+  };
+  const settled = (h) => {
+    expect(h.session.perched).toBeNull();
+    expect(h.session.perchHold).toBeNull();
+    expect(h.session.climbT).toBe(0);
+    expect(h.player.climb).toBeNull();
+    expect(h.player.perchY).toBe(0);
+  };
+  it('Yes and Again put her at the start off any perch, her climb arc ended', () => {
+    const h = harness();
+    h.frame();
+    perch(h);
+    h.page.key('Enter');
+    expect(h.runner.phase).toBe('running');
+    settled(h);
+    h.put({ x: ROOFS.start.x, z: ROOFS.start.z + 4 });
+    h.frame();
+    perch(h);
+    h.page.key('Enter');
+    expect(h.runner.phase).toBe('running');
+    settled(h);
+  });
+
+  it('the finale leap is taken from a perch too: she is settled first', () => {
+    const h = harness();
+    startAttempt(h);
+    flyThroughHoops(h);
+    expect(h.runner.phase).toBe('finale');
+    perch(h);
+    h.frame();
+    settled(h);
+    expect(h.traversal.hop?.id).toBe('long-lantern');
+  });
+
+  it('an onPass that throws still reaches the finale, is noted, and the walk is not left busy', () => {
+    const boom = new Error('celebrate failed');
+    const h = harness({ onPass: () => { throw boom; } });
+    startAttempt(h);
+    expect(() => flyThroughHoops(h)).not.toThrow();
+    expect(h.runner.phase).toBe('finale');
+    expect(h.notes).toEqual([['trial', boom]]);
+    h.frame();
+    expect(h.runner.phase).toBe('idle');
+    expect(h.runner.busy).toBe(false);
+    expect(h.traversal.busy).toBe(false); // the skill was never written, so no Long Leap: she is not left mid-move either
+  });
+
+  it('cat two joining mid-attempt ends it quietly (as Stop), and puts an offer away', () => {
+    const solo = { on: true };
+    const h = harness({ solo });
+    startAttempt(h);
+    h.frames(5);
+    solo.on = false;
+    h.frame();
+    expect(h.runner.phase).toBe('idle');
+    expect(h.runner.busy).toBe(false);
+    expect(hoopsIn(h.scene)).toBeUndefined();
+    expect(h.page.byId('trial-ring').style.display).toBe('none');
+    expect(h.passes).toEqual([]);
+    // an offer up when cat two joins goes away
+    solo.on = true;
+    h.put({ x: ROOFS.start.x + 3, z: ROOFS.start.z });
+    h.frame();
+    h.put(ROOFS.start);
+    h.frame();
+    expect(cardKind(h)).toBe('offer');
+    solo.on = false;
+    h.frame();
+    expect(cardUp(h)).toBe(false);
+    expect(h.runner.phase).toBe('idle');
+    h.put({ x: ROOFS.start.x + 3, z: ROOFS.start.z });
+    h.frame();
+    h.put(ROOFS.start);
+    h.frames(5);
+    expect(cardUp(h)).toBe(false); // no offer while two play
+  });
+
+  it('the start marker is hidden until the runner has looked at the save', () => {
+    const h = harness({ state: { feats: {}, skills: [] } }); // nothing ready, nothing held
+    expect(h.scene.getObjectByName('trialMarker').visible).toBe(false);
+    h.frame();
+    expect(h.scene.getObjectByName('trialMarker').visible).toBe(false);
   });
 });
 

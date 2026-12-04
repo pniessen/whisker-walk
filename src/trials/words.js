@@ -14,7 +14,7 @@ export const LINES = Object.freeze({
   'trial.again': 'Again',
   'trial.stop': 'Stop',
   // under the buttons: which key or pad button answers (none on a touch screen)
-  'trial.keys': (yes, no) => `Enter: ${yes} · Esc: ${no}`,
+  'trial.keys': (yes, no) => `Enter: ${yes} · Q: ${no}`, // Q or Escape (Escape is the browser's under pointer lock)
   'trial.pad': (yes, no) => `Ⓐ ${yes} · Ⓑ ${no}`,
   // the clock ring, for a screen reader (it shows no numbers)
   'trial.clock': 'Time left',

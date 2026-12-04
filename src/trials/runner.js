@@ -18,15 +18,21 @@
 //   'tumble'   a hazard hit: the move under way is cancelled (the traversal's dispose() clears it and stays usable) and
 //              the soft tumble (tumble.js) takes her down; the runner holds the player while it plays.
 //   'failed'   the card "Whoops! Try again?": Again (the default) puts her back at the start with the attempt and its clock
-//              fresh; Stop ends the trial quietly. A fall to the ground or the clock running out comes here at once.
+//              fresh (settled off any perch: opts.settle); Stop ends the trial quietly. A fall to the ground or the clock
+//              running out comes here at once.
 //   'finale'   a pass: the hoops, hazards and ring go, onPass(skill) is called once (not on a replay: a small cheer
-//              instead), and as soon as the move under way has landed she takes the course's long gap (course.finale.gap)
+//              instead; one that throws is noted and the finale goes on), and as soon as the move under way has landed she takes the course's long gap (course.finale.gap)
 //              at once, by the walk's own jump: a normal Long Leap, allowed now the skill is held. Then 'idle', the
 //              marker dimmer.
 // busy (the walk pauses goals, prompts and finds) is true from 'running' through 'finale'.
 //
+// ANSWERS: the card's buttons and keys (card.js), and the pad's A and B (or the touch pounce and meow buttons) through
+// answer(name), which main.js's onAction handlers ask before the walk's own actions, as they ask the challenge pill: while
+// the card is up, A is Yes! / Again and never also a pounce or a perch climb.
+//
 // ENDING QUIETLY (spec §3.5, Review Focus #2): Stop, a pause (the pause card, a crossing card: opts.onPause) and the walk
-// ending (dispose(): Head home, changing place, a crossing to another area, the walk's end) take away the hoops, the
+// ending (dispose(): Head home, changing place, a crossing to another area, the walk's end), and cat two joining (opts.solo()
+// false: the trial is solo only) take away the hoops, the
 // hazards' props, the ring and the card. Nothing is written: the offer stays ready. dispose() takes the marker and every
 // listener too, and never calls the traversal (freeWalk has disposed it already).
 //
@@ -114,11 +120,12 @@ export function createTrialRunner(opts) {
     else { cat.position.x = x; cat.position.y = y; cat.position.z = z; }
   }
 
-  // Back to the start: whatever move or pounce was under way is cancelled (an Again pressed with the pad's A has just
-  // pounced too: gamepad.js gives the walk A first), and she faces the first hoop with the camera behind her.
+  // Back to the start: whatever move, pounce or perch climb was under way is cancelled (settle: off any perch, its drawn
+  // climb ended), and she faces the first hoop with the camera behind her.
   function toStart() {
     if (!course) return;
     traversal.dispose?.();
+    opts.settle?.();
     const s = course.start, h = course.hoops[0] ?? s;
     place(s.x, s.y, s.z);
     if (player) { player.perchY = 0; player.halt(); }
@@ -225,18 +232,20 @@ export function createTrialRunner(opts) {
     phase = 'tumble';
   }
 
+  // The finale's phase is set first: an onPass that throws (it is the walk's) is noted, and the leap and the end of busy
+  // still come.
   function passed() {
     if (!course) return;
     clearAttempt();
+    finaleT = 0;
+    phase = 'finale';
     if (!replay && !granted) {
       granted = true;
-      onPass(course.skill);
+      try { onPass(course.skill); } catch (err) { opts.note?.('trial', err); }
     } else {
       try { audio?.collectArp?.(); } catch { /* a sound is never worth a crash */ }
       hud?.toast?.(phrase('trial.again.passed', skillName()));
     }
-    finaleT = 0;
-    phase = 'finale';
   }
 
   /** One running frame (see the top of this file). @param {number} dt */
@@ -280,6 +289,7 @@ export function createTrialRunner(opts) {
     wasOn = true; // she is not on the marker, but the finale is no reason to offer
     const gap = trav?.hops?.find((g) => g.id === course?.finale.gap);
     if (!gap || traversal.busy) return;
+    opts.settle?.(); // a perch refuses every take-off (traversallive.js spotHere)
     const yaw = facingYaw(gap.x1 - gap.x0, gap.z1 - gap.z0);
     cat.rotation.y = yaw;
     if (opts.jump() && traversal.hop?.id === gap.id) return;
@@ -304,9 +314,14 @@ export function createTrialRunner(opts) {
     get busy() { return phase === 'running' || phase === 'tumble' || phase === 'failed' || phase === 'finale'; },
     get phase() { return phase; },
     choose,
+    answer(name) {
+      if (gone || !card?.open || (name !== 'pounce' && name !== 'meow')) return false;
+      choose(name === 'pounce');
+      return true;
+    },
     update(dt) {
       if (gone || !course) return;
-      card?.poll();
+      if (opts.solo && !opts.solo()) paused(); // cat two has joined: the trial is solo only
       if (phase === 'idle') idle();
       else if (phase === 'offer') {
         offerT += dt > 0 ? dt : 0;
@@ -316,8 +331,7 @@ export function createTrialRunner(opts) {
         const done = /** @type {ReturnType<typeof createTumble>} */ (tumble).update(dt);
         if (player) {
           player.perchY = /** @type {ReturnType<typeof createTumble>} */ (tumble).perchY;
-          player.halt();
-          player.speedFactor = 0;
+          player.halt(); // the tumble writes her whole position each frame (avatar.js writes speedFactor after this)
         }
         if (done) showFail();
       } else if (phase === 'finale') finale(dt);

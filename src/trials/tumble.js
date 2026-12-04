@@ -22,9 +22,9 @@
 // the roll are smaller. At the end she is exactly on the ground at `to`, perchY 0, and update() returns true from then
 // on (and before any start()).
 //
-// WHAT THE RUNNER DOES (src/trials/index.js): the traversal must be stopped first (it would put her back on her hop's
-// arc), then each frame BEFORE player.update: tumble.update(dt); player.perchY = tumble.perchY; player.halt();
-// player.speedFactor = 0 (traversallive.js's hop does the same). player.js draws her at ground.y + perchY, so with
+// WHAT THE RUNNER DOES (src/trials/runner.js): the traversal must be stopped first (it would put her back on her hop's
+// arc), then each frame AFTER player.update: tumble.update(dt); player.perchY = tumble.perchY; player.halt(). update()
+// writes her whole position, so whatever player.update did to it is gone again. player.js draws her at ground.y + perchY, so with
 // perchY 0 at the end she stands on the ground. Avatar posing writes rotation.z after this, so the roll shows only if
 // the runner calls update after the pose; it is decoration either way.
 
