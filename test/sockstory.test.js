@@ -468,3 +468,11 @@ describe('what it draws', () => {
     expect(meshes).toBeLessThanOrEqual(60);
   }, 120_000);
 });
+
+describe('the toast when the mystery is solved', () => {
+  it('says she solved it, not that she spotted it', async () => {
+    const { discoveryText } = await import('../src/ui/hud.js');
+    const { AWARD } = await import('../src/placestory/neighborhood/index.js');
+    expect(discoveryText({ type: 'quest', label: AWARD })).toBe('You solved The Odd Sock Mystery');
+  });
+});

@@ -153,7 +153,7 @@ const CHEESE = Object.freeze({
   ],
   steps: [
     { // 1. the mouse flashes out of its hole with a wedge of cheese and runs for the cellar stair; Mochi crouches by the table staring after it
-      kind: 'listen', where: { ...CHEESE_LISTEN },
+      kind: 'listen', where: { ...CHEESE_LISTEN }, hold: 2.5, // (she is mostly noticed standing right here: the thought over Mochi is seen first)
       handoff: { sight: 'In the kitchen a mouse darts out of its hole with a cheese wedge and runs for the cellar stair, and Mochi crouches by the table, staring after it', at: MOCHI_AT, sound: 'squeak', actor: { who: 'mouse', act: 'flee', to: at2(STAIR_TOP) } },
       beacon: { sight: 'Mochi by the table under a column of light, a thought over her head showing a wedge of cheese and an arrow down, calling her over again and again with pale rings', at: MOCHI_AT, sound: 'mew', actor: { who: 'mochi', act: 'look' }, thought: { who: 'mochi', picture: 'cheese' } },
       notice: { x: MOCHI_KITCHEN.x, y: 0.5, z: MOCHI_KITCHEN.z }, state: 'she is in the kitchen with Mochi, who is staring at the cellar stair', stamp: '👀',

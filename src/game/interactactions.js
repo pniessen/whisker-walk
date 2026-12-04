@@ -139,7 +139,7 @@ export function createInteractActions({ progression, hud, audio, log, player, ca
       // is precisely the CF-10 failure this wave exists to finish cleaning up.
       // Read live off the save, same as the budget and the fence-run flag
       // above, so the 25th tip-over opens the trees on the very next press.
-      { fenceRun: fenceRunning(progression.state), state: progression.state, ground },
+      { fenceRun: fenceRunning(progression.state), state: progression.state, ground, aim: session.errands?.hop?.aim() }, // (a hop course's glowing hoop wins the aim)
     );
     if (next) {
       // Did the wall-run pay for this hop? Asked exactly — "the ordinary
