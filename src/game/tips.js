@@ -84,7 +84,7 @@ export function climbInReach(session, player, state, ride = ridePaw(session, pla
   if (move) return move === 'climb';
   const ground = session.ground ?? FLAT_GROUND;
   const next = bestPerch(session.areaData.perches ?? [], session.cat.position, player.perchY, session.perched, placeBudget(state, session.areaId),
-    { fenceRun: fenceRunning(state), state, ground });
+    { fenceRun: fenceRunning(state), state, ground, aim: session.errands?.hop?.aim() }); // (as the press picks)
   // From a perch, bestPerch also offers drops; only a higher perch is a climb.
   if (next && (!session.perched || next.y > player.perchY + 0.05)) return true;
   return false;

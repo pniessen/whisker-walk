@@ -95,6 +95,7 @@ const LEADS = {
   perk: (l) => (/catch/.test(l) ? 'You made ' : /masterclass/.test(l) ? 'You showed off ' : /wave/.test(l) ? 'You got ' : 'You had '),
   rainbow: 'You saw ',
   photo: 'You took ',
+  quest: (l) => (/Mystery$/.test(l) ? 'You solved ' : 'You spotted '), // a place story's title is solved, not seen
 };
 
 // A goal's "how" line, in both forms: the page's touch mode shows one (CSS,

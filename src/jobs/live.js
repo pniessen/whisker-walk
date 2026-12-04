@@ -174,7 +174,7 @@ function buildJob(ctx, undo) {
   }
 
   // ---- facts ------------------------------------------------------------------------
-  const facts = { cat: { x: 0, y: 0, z: 0, speed: 0, stalking: false, running: false, high: false, water: 'dry', carrying: null }, pounced: false, interacted: false, seen: false, mover: null, items: null, repeat: null };
+  const facts = { cat: { x: 0, y: 0, z: 0, speed: 0, stalking: false, running: false, high: false, water: 'dry', carrying: null }, pounced: false, interacted: false, seen: false, mover: null, items: null, repeat: null, secs: 0 };
   let prevPounce = 0, prevHeld = /** @type {{ job?: unknown, id?: string } | null} */ (null);
   function buildFacts(dt) {
     const c = facts.cat, p = session.cat.position;
@@ -280,6 +280,7 @@ function buildJob(ctx, undo) {
       return;
     }
     const f = buildFacts(dt);
+    f.secs = stepSecs; // (how long this step has been up: a listen step's `hold`)
     const r = run.tick(f);
     if (r.failed) {
       retries += 1;
