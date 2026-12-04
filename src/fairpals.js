@@ -114,7 +114,7 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
     stray.rotation.y = strayAt.yaw;
     const flick = !reducedMotion && !walking && (frac(T / 9.1) < 0.07 || frac(T / 5.3) < 0.03 || (T - lookAt >= 0 && T - lookAt < 0.7));
     stray.geometry = flick ? strayGeo.flick : strayGeo.still;
-    stray.visible = !(cat && d < S.hide);
+    stray.visible = !stray.userData.away && !(cat && d < S.hide); // (away: the Fairground story's rival has its place)
   }
   function bird(b, T, dt, cat, speed, dim) {
     let x; let z; let y; let fl = false;

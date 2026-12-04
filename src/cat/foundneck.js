@@ -647,7 +647,16 @@ const dressBrassButton = charm([0x2f4268, 0xe8c46a], (u) => [
   ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([x, y]) => colour(new THREE.CylinderGeometry(0.09 * u, 0.09 * u, 0.06 * u, 6, 1).rotateX(Math.PI / 2).translate(x * 0.17 * u, y * 0.17 * u, -0.12 * u), 0x4a3414)),
 ]);
 
+// Spangled Show Collar (the Fairground story's prize): a ginger-red band piped gold, and at the throat a gold show star with
+// a spangle either side. Faces -z, one mesh.
+const dressSpangles = charm([0xb8442a, 0xffd860], (u) => [
+  ...[0, 1, 2, 3, 4].map((i) => colour(new THREE.ConeGeometry(0.24 * u, 0.66 * u, 4).translate(0, 0.33 * u, 0).rotateZ((i * Math.PI * 2) / 5), 0xffd23a)),
+  colour(new THREE.SphereGeometry(0.24 * u, 6, 4).scale(1, 1, 0.6).translate(0, 0, -0.1 * u), 0xfff3b0),
+  ...[-1, 1].map((s) => colour(new THREE.OctahedronGeometry(0.2 * u).translate(s * 0.95 * u, 0.42 * u, 0), 0x9fe4ff)),
+]);
+
 export const FOUND_COLLARS = Object.freeze({
+  spangledcollar: Object.freeze({ ring: 0xb8442a, charmed: true, dress: dressSpangles }),
   blueribbon: Object.freeze({ ring: 0x2f6fd0, charmed: true, dress: dressBow }),
   brassbuttoncollar: Object.freeze({ ring: 0x2f4268, charmed: true, dress: dressBrassButton }),
   dreidelcharm: Object.freeze({ ring: 0x2f5fb0, charmed: true, dress: dressDreidel }),

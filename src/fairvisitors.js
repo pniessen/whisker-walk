@@ -240,7 +240,7 @@ export function createFairVisitors(area, { count = VISITOR.MAX, seed = 'fair-vis
       x: P.x, z: P.z, yaw: Math.atan2(P.hx, P.hz),
       moving: false, waiting: false, walked: 0,
       hello: 0, helloKind: i % 2 ? 'crouch' : 'wave',
-      holdT: 0,          // seconds it still holds still for its hello
+      holdT: 0, led: false, // seconds it still holds still for its hello; led: a story is walking it
       away: false,       // walking round her (stepRound)
       roundWay: 0,       // which way round her (0: not yet chosen)
     };
@@ -551,7 +551,7 @@ export function createFairVisitors(area, { count = VISITOR.MAX, seed = 'fair-vis
   }
 
   function stepOne(v, dt, cat, catNear) {
-    if (holdStill(v, dt, cat, catNear)) return;
+    if (v.led || holdStill(v, dt, cat, catNear)) return; // (led: a story is walking it, src/placestory/fair/crowd.js)
     if (v.away && !catNear) { anchor(v, null); v.away = false; }
     const ax0 = v.x;
     const az0 = v.z;

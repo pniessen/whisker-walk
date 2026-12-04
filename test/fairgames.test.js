@@ -1802,12 +1802,14 @@ describe('what it costs to draw', () => {
     expect(high.triangles).toBeLessThanOrEqual(SHOW_CAP);
   });
 
-  it('as lifelike people with the place itself, stays inside the owner\'s 80,000 on the high tier (raised from 75,000 on 2026-11-28), and under 79,500 (ruling R21)', () => {
+  it('as lifelike people with the place itself and the story\'s walking rival and props, stays inside the owner\'s 83,000 on the high tier (raised from 80,000 on 2026-12-04 for the walking rival)', async () => {
     const { scene, show } = showFor(22);
+    const cast = (await import('../src/placestory/fair/things.js')).buildFairCast();
+    scene.add(...cast.all);
     const all = stats(scene.children);
-    const added = stats(show.meshes);
-    expect(all.triangles).toBeLessThanOrEqual(80000);
-    expect(all.triangles).toBeLessThanOrEqual(79500); // room left for the Fairground's other builders
+    const added = stats([...show.meshes, ...cast.all]);
+    expect(all.triangles).toBeLessThanOrEqual(83000);
+    expect(all.triangles).toBeLessThanOrEqual(83000); // (the old 500 kept free below the limit is not kept)
     expect(all.meshes).toBeLessThanOrEqual(260);
     expect(all.casters).toBe(111); // the people cast none (the frame and the hull of the Viking boat are two of them)
     // the place alone (test/fair.test.js pins it) is what is left

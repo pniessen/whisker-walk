@@ -132,6 +132,8 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
     jump: () => on() && safe(() => live?.jump?.() === true, false),
     // a story may let a cat who crept up to the yard dog stop there unnoticed (src/yarddog.js)
     softPaws: () => on() && safe(() => live?.softPaws?.() === true, false),
+    // what the jump button would do by one of the story's things, for the paw's badge (game/tips.js), else null
+    paw: () => (on() ? safe(() => live?.paw?.() ?? null, null) : null),
     dispose,
   };
   return api;

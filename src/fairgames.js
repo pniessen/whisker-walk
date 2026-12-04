@@ -208,7 +208,7 @@ export function createFairGames(area, /** @type {{ seed?: string }} */ { seed = 
     primed: 0,     // the run-up she had as this pounce began
     tries: 0,      // pounces on the pad this go
     level: 0,      // 0..1: how far up the last pounce sent the marker
-    rung: false,
+    rung: false, lent: false, // (lent: a story is using the pad, so the stall's own go stands aside)
     hits: 0,       // every pounce that has hit the pad on this walk (the picture's cue)
   };
   let wasPouncing = false;
@@ -222,7 +222,7 @@ export function createFairGames(area, /** @type {{ seed?: string }} */ { seed = 
       if (moving) bell.run = Math.min(GAME.RUN_FULL * 1.25, bell.run + cat.speed * dt);
       else bell.run = Math.max(0, bell.run - GAME.RUN_FADE * dt);
     }
-    if (pouncing && !hitThisPounce && !cat.perched && dist(cat, pad) < GAME.PAD_R) {
+    if (pouncing && !hitThisPounce && !cat.perched && !bell.lent && dist(cat, pad) < GAME.PAD_R) {
       hitThisPounce = true;
       // (a pounce on the pad is a go at the game, taken on by its prompt or not)
       if (state.bell !== 'playing') { bell.tries = 0; state.bell = 'playing'; events.push({ type: 'game-start', game: 'bell', auto: true }); }
@@ -396,7 +396,7 @@ export function createFairGames(area, /** @type {{ seed?: string }} */ { seed = 
       if (state.cans !== 'playing' && (onCounter(cat) || (!cat.perched && dist(cat, A.tinCanPlay) < GAME.OFFER_R))) return play('cans');
       if (cat.perched) return null;
       if (state.ducks !== 'playing' && dist(cat, pool) < pool.r + GAME.OFFER_R) return play('ducks');
-      if (state.bell !== 'playing' && !cat.inWater && dist(cat, pad) < GAME.OFFER_R) return play('bell');
+      if (state.bell !== 'playing' && !bell.lent && !cat.inWater && dist(cat, pad) < GAME.OFFER_R) return play('bell');
       return null;
     },
 
