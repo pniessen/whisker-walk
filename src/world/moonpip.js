@@ -16,7 +16,7 @@
 
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
-import { PIP_SLEEP, PIP_LEAD, RIDGE_CELL, MOON_BOUNDS } from './moonplan.js';
+import { PIP_SLEEP, PIP_LEAD, MOON_BOUNDS } from './moonplan.js';
 import { paint } from './moonparts.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { dustGeometry } from './moonbeauty.js';
@@ -180,7 +180,6 @@ export function createPip({ scene, ground, colliders = [], reducedMotion = false
     group.rotation.y = yaw;
   }
 
-  function startLead() { state = 'leading'; lead = 0; t0 = clock; }
 
   return {
     group,
@@ -213,7 +212,7 @@ export function createPip({ scene, ground, colliders = [], reducedMotion = false
       if (taken && (state === 'leading' || state === 'pointing')) { state = 'following'; lastCrumb.set = false; crumbs.length = 0; }
 
       if (state === 'waking') {
-        if (clock - t0 >= PIP.wake) startLead();
+        if (clock - t0 >= PIP.wake) state = 'leading';
       } else if (state === 'leading') {
         const wp = PIP_LEAD[lead];
         if (wp && (d2cat <= PIP.leadWait || (cat && cat.z < pos.z))) { // (the way runs north: a cat north of him has run on ahead, not lagged behind)
@@ -224,8 +223,6 @@ export function createPip({ scene, ground, colliders = [], reducedMotion = false
           yaw = turnTo(yaw, Math.atan2(wp.x - pos.x, wp.z - pos.z), PIP.turn * step);
           if (left < PIP.arrive) { lead += 1; if (lead >= PIP_LEAD.length) state = 'pointing'; }
         }
-      } else if (state === 'pointing') {
-        yaw = turnTo(yaw, Math.atan2(RIDGE_CELL.x - pos.x, RIDGE_CELL.z - pos.z), PIP.turn * step);
       } else if (state === 'following' && cat) {
         // her footprints, only where her paws are on the ground and on her own level (a ledge is left to the cat)
         const onGround = Math.abs(cat.y - ground.y(cat.x, cat.z)) < 0.35 && !cat.perched;
@@ -275,8 +272,7 @@ export function createPip({ scene, ground, colliders = [], reducedMotion = false
       lantern.material.color.copy(SCRATCH);
 
       // the body: slumped asleep, the wake's two hops, the beep's hop, the dance's spin
-      let lean = 0; let lift = 0; let spin = 0; let sag = 1;
-      if (state === 'pointing') lean = -0.3; // leaning back to look up: a pose, so reduced motion has it too
+      let lean = state === 'pointing' ? -0.3 : 0; let lift = 0; let spin = 0; let sag = 1; // (leaning back to look up: a pose, so reduced motion has it too)
       if (state === 'asleep') { lean = 0.32; sag = 0.82; } else if (!still) {
         if (state === 'waking') { const k = (clock - t0) / PIP.wake; lean = 0.32 * (1 - smooth(k * 1.4)); sag = 0.82 + 0.18 * smooth(k * 1.4); lift = 0.16 * Math.abs(Math.sin(k * Math.PI * 2)) * (k < 1 ? 1 : 0); } else if (moving) { lean = -0.07; lift = 0.012 * Math.abs(Math.sin(t * 11)); }
         if (sinceBeep < PIP.beep) lift += 0.14 * Math.sin((sinceBeep / PIP.beep) * Math.PI);

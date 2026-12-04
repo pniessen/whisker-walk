@@ -90,9 +90,9 @@ export const RIDGE_CELL = Object.freeze({ x: SKIP[1].x + 0.85, z: SKIP[1].z, y: 
 // pick-up; she may walk the 70 m, about 20 s, or drive Dot there in about 10).
 export const ROVER_CELL = Object.freeze({ x: 46, z: 0, y: 0.6 });
 // Pip: asleep beside the lander; when woken he rolls ahead along these waypoints to the foot of Skip Ridge's pillars (where the first power cell lies), waits there looking
-// up, and follows her once a cell is taken.
+// up (the last leg runs toward the cell, so he stops facing it), and follows her once a cell is taken.
 export const PIP_SLEEP = Object.freeze({ x: 3, z: 43 });
-export const PIP_LEAD = Object.freeze([[3, 36], [6, 10], [5, -30]].map(([x, z]) => Object.freeze({ x, z })));
+export const PIP_LEAD = Object.freeze([[3, 36], [2, -23], [5, -30]].map(([x, z]) => Object.freeze({ x, z })));
 
 // ---- milestone 3: Dot the rover, the Rover Depot, the track of lights and the Far Beacon ------------------------------------------
 

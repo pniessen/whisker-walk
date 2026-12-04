@@ -179,7 +179,6 @@ export function createBaseLife(ctx) {
   scene.add(...cells, ring, shaft, bubble.sprite, glow);
 
   const pip = createPip({ scene, ground, colliders, reducedMotion, awake: rec().step >= M.STEP.pip });
-  if (rec().step >= M.STEP.pip) pip.setAwake();
   const cellMode = /** @type {(string | null)[]} */ ([null, null, null]); // 'home' | 'carried' | 'plugged'
   function setCellModes() {
     const r = rec();
