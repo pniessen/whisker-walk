@@ -3,6 +3,7 @@
 import { jobsAgreed, jobsApply, jobsOn, storyDone } from '../jobs/jobflag.js';
 import { growOn } from '../grow.js';
 import { recordJobDone } from '../jobs/jobsave.js';
+import { leapStoryPending } from '../stories/save.js';
 import { animateCat } from '../cat/animator.js';
 import { aimHead } from '../cat/headaim.js';
 import { buildCat } from '../cat/model.js';
@@ -15,6 +16,9 @@ import { campLayout } from '../world/camplayout.js';
 import { goalRows } from '../goals.js';
 import { escapeHtml } from '../escapehtml.js';
 
+// Story first at the Lighthouse and on the Rooftops (src/stories/save.js leapStoryPending), as storyDone does for the story places. A room has no Leap story, so it is not held back.
+const told = (areaId, state, inRoom) => storyDone(areaId, state) && (inRoom || !leapStoryPending(areaId, state));
+
 export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, note }) {
   let mod = /** @type {typeof import('../jobs/index.js') | null} */ (null), loading = /** @type {Promise<void> | null} */ (null);
   const placed = new Set(); // areas whose recipes are in (each place is its own lazy chunk)
@@ -24,7 +28,7 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
     load(areaId, inRoom) {
       if (!jobsOn() || (mod && placed.has(areaId))) return null;
       const lesson = lessonFor(progression.state, { areaId, room: inRoom, resume: null, hasCamp: !!campLayout(areaId) });
-      if (!jobsApply({ areaId, isDen: areaId === 'den', lesson, roomCaps: inRoom && jobsAgreed(getPendingRoom()?.roster, pid, growOn(), areaId), storyDone: storyDone(areaId, progression.state), roomSeed: inRoom ? 0 : undefined })) return null;
+      if (!jobsApply({ areaId, isDen: areaId === 'den', lesson, roomCaps: inRoom && jobsAgreed(getPendingRoom()?.roster, pid, growOn(), areaId), storyDone: told(areaId, progression.state, inRoom), roomSeed: inRoom ? 0 : undefined })) return null;
       loading ??= import('../jobs/index.js').then((m) => { m.useJobTools({ THREE: jobThree, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone }); mod = m; }, (err) => { loading = null; note('area', err); });
       // the place's chunk only after the tools went in: a place file registers its words, endings and actors as it is imported
       return loading.then(() => (mod ? mod.loadPlace(areaId).then((ok) => { if (ok) placed.add(areaId); }) : undefined));
@@ -36,7 +40,7 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
     },
     // Which job this walk gets (a recipe or null), decided before the area's life (the Reef's errand stays quiet on a job walk). The lesson is the real one here.
     pick({ areaId, isDen, lesson, roomSeed, roster, state, resume }) {
-      return mod && jobsApply({ areaId, isDen, lesson, roomCaps: roomSeed !== undefined && jobsAgreed(roster, pid, growOn(), areaId), storyDone: storyDone(areaId, state), roomSeed })
+      return mod && jobsApply({ areaId, isDen, lesson, roomCaps: roomSeed !== undefined && jobsAgreed(roster, pid, growOn(), areaId), storyDone: told(areaId, state, roomSeed !== undefined), roomSeed })
         ? mod.planJobs(areaId, { roomSeed, visits: state.walks[areaId] ?? 0, last: state.jobs?.last?.[areaId], resumeId: resume?.job?.id, can: (n) => (n === 'grow' ? growOn() : true) }) : null; // the recipes she may notice (a set), or one for ?jobdev=
     },
     // The walk's job (src/jobs/live.js): one per walk. A saved job the pick would not deal now (recipes changed, another day) is ignored: a fresh job.
@@ -58,7 +62,7 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
     },
     // The welcome card's one job line (or null): the job she could try here, by her cat's name, from the set (jobs/jobset.js cardLine). Null while a chapter waits.
     cardJob(areaId, state, roomSeed) {
-      if (!mod || !jobsOn()) return null;
+      if (!mod || !jobsOn() || !told(areaId, state, roomSeed !== undefined)) return null;
       const a = activeCat(state);
       const line = mod.cardLine(areaId, state, { name: a.name || 'Your cat', seed: roomSeed ?? state.walks[areaId] ?? 0, catStats: null, last: state.jobs?.last?.[areaId] });
       return line.kind === 'job' ? { stat: line.key, job: line.params.job, name: line.params.name } : null;

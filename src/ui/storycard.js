@@ -8,6 +8,7 @@
 import { crumb } from '../diagnostics.js';
 import { onTv } from '../tvseam.js';
 import { chapterLines, STORY_TEXT, BUTTONS, JOB_CARD_TEXT, JOB_LINES } from './storycardwords.js';
+import { leapCard } from '../stories/cardwords.js';
 import { phrase as jobName } from '../clanphrases.js'; // phrase() under another name, as in rolelines.js: the id is a job's nameKey (jobs/jobset.js), so test/clanphrases.test.js's literal-id scan does not apply; test/jobset.test.js checks every nameKey
 
 // THE CATALOG: every place that has a story card. test/storycards.test.js fails when a mission file or a job list has no entry here.
@@ -118,7 +119,9 @@ export function chapterFor(place, state, /** @type {{ deepOn?: boolean }} */ { d
 const fill = (t, ctx) => t.replace(/\{(\w+)\}/g, (_, k) => (ctx && Object.hasOwn(ctx, k) ? String(ctx[k]) : ''));
 
 // The words of a card: { title, lines } in the set in use. Four lines at most.
-export function cardText(place, state, /** @type {{ deepOn?: boolean, job?: { stat: string, job: string, name: string } | null, jobCard?: boolean }} */ opts = {}) {
+export function cardText(place, state, /** @type {{ deepOn?: boolean, job?: { stat: string, job: string, name: string } | null, jobCard?: boolean, solo?: boolean }} */ opts = {}) {
+  const leap = leapCard(place, state, opts); // a Long Leap story under way says its one want instead (src/stories/cardwords.js)
+  if (leap) return leap;
   const c = chapterFor(place, state, opts);
   const T = STORY_TEXT[place] ?? (opts.jobCard ? JOB_CARD_TEXT[place] : undefined);
   if (!T) return { title: '', lines: [], finished: true };
@@ -153,7 +156,7 @@ const PAD_TOGGLE = 8; // Select / Back
 
 // The card on a walk. `session` gives the lesson and the pause card's presence; nothing here is sent anywhere.
 /** @param {any} opts */
-export function createStoryCard({ doc = globalThis.document, win = globalThis.window, nav = globalThis.navigator, place, progression, lesson = null, deepOn = false, touch = false, jobCard = false, job = null }) {
+export function createStoryCard({ doc = globalThis.document, win = globalThis.window, nav = globalThis.navigator, place, progression, lesson = null, deepOn = false, touch = false, jobCard = false, job = null, solo = true }) {
   const live = { open: false, text: /** @type {{ title: string, lines: string[], finished: boolean } | null} */ (null) };
   const els = { card: null };
   const noop = { state: live, els, update() {}, open() {}, close() {}, toggle() {}, isOpen: () => false, dispose() {} };
@@ -194,7 +197,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   let prev = /** @type {boolean[]} */ ([]);
 
   function paint() {
-    const text = cardText(place, progression?.state, { deepOn, job, jobCard });
+    const text = cardText(place, progression?.state, { deepOn, job, jobCard, solo });
     live.text = text;
     title.textContent = text.title;
     body.textContent = '';

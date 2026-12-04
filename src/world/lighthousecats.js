@@ -71,17 +71,18 @@ const GINGER = Object.freeze({ ...catStyle('tabby'), base: 0xc27a3e, belly: 0xf1
 const GREY = Object.freeze({ ...catStyle('tabby'), base: 0x8c909a, belly: 0xe6e6ea, accent: 0x5a5d68 });
 
 // The paw prints: one mesh of small flat discs, pairs along the last PRINT.reach m before PRINT.stop m short of the kitten.
-// Prints that would land in water, in a wall or off the kitten's level are left out.
-export function trailPrints(spot, { ground, colliders = [], waters = [] }) {
+// Prints that would land in water, in a wall or off the kitten's level are left out. `reach` and `stop` are the story's
+// (src/stories/pebble.js), whose trail runs all the way from the porch to the west lip.
+export function trailPrints(spot, { ground, colliders = [], waters = [], reach = PRINT.reach, stop = PRINT.stop }) {
   const dx = spot.x - spot.from.x;
   const dz = spot.z - spot.from.z;
   const len = Math.hypot(dx, dz);
   const ux = dx / len; const uz = dz / len;
-  const startAt = Math.max(0, len - PRINT.reach);
+  const startAt = Math.max(0, len - reach);
   const level = ground.y(spot.x, spot.z);
   const out = [];
   let side = 1;
-  for (let d = startAt; d <= len - PRINT.stop; d += PRINT.every) {
+  for (let d = startAt; d <= len - stop; d += PRINT.every) {
     const x = spot.from.x + ux * d - uz * PRINT.side * side;
     const z = spot.from.z + uz * d + ux * PRINT.side * side;
     side = -side;
@@ -92,7 +93,7 @@ export function trailPrints(spot, { ground, colliders = [], waters = [] }) {
   return out;
 }
 
-function printsMesh(points, ground) {
+export function printsMesh(points, ground) {
   const seg = 8;
   const pos = [];
   for (const p of points) {
@@ -200,6 +201,23 @@ export function createKeeperCats(ctx) {
     get index() { return index; },
     get meshes() { return { mother, kitten, trail }; },
     restore() { if (state === 'quiet') { state = 'hidden'; if (trail) trail.visible = true; } }, // the job did not start: the kitten job is back
+    // PEBBLE'S CHAPTER (src/stories/pebble.js) takes both cats over: no kitten job while it runs (state 'story'), the
+    // keeper's cat held where the story puts her (userData.jobHeld, as a place job's adopted actor is). giveBack() is
+    // the chapter done: the kitten indoors, her mother on the porch again.
+    takeOver() {
+      state = 'story';
+      offered = true;
+      mother.userData.jobHeld = true;
+      if (trail) trail.visible = false;
+      return { mother, kitten };
+    },
+    giveBack() {
+      if (state !== 'story') return;
+      state = 'home';
+      mother.userData.jobHeld = false;
+      mother.userData.jobSpeed = 0;
+      kitten.visible = false;
+    },
     // the line for the action button, or null
     promptAt(catPos) {
       if (state !== 'hidden' || disposed) return null;

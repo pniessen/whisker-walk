@@ -288,6 +288,8 @@ Every hazard shows its **tell** during `'tell'`: a sound plus a visible motion. 
 
 ### Task 8: Keys, want moments and rewards
 
+> **SUPERSEDED (owner approved, 2026-12-03):** Task 8 is replaced by Tasks 8a–8c in `docs/superpowers/specs/2026-12-03-long-leap-stories-design.md`: 8a is Pebble on Gull Rock, 8b is the magpie's stash, and 8c is the badges, ready line, look prompt, preview-card lines and reachability exceptions. Plan those from that design. The text below is kept only for its file pointers (golden mice, finds, outfits, hometabs, reachability tests).
+
 **Files:**
 - Create: `src/trials/keys.js` (badges, the pigeon-drop moment, the gull's nest glint)
 - Modify:

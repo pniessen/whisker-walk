@@ -58,6 +58,7 @@ import { sanitizeJobs, freshJobs } from './jobs/jobsave.js';
 import { SKILL_IDS, friendRungs, hasSkill } from './skills.js';
 import { sanitizeCatStats, sanitizeRecord, isBlank, cleanSince, skillsUnion, adoptCatStats } from './catstats/save.js'; // per-cat stats (spec 2026-12-03-cat-stats)
 import { writeSkills, adoptTrialRule } from './skillwrites.js'; // the one writer of state.skills, and the trial rule's migration
+import { freshStories, cleanStories, setStoryStep, STORY_CHARM } from './stories/save.js'; // the Long Leap stories (lightstory, roofstory)
 // v20 Ruffled Fur. enemies.js owns the RULES half of the enemy system and is
 // pure (its only import is skills.js, which is zero-import), so this edge is
 // cycle-free — exactly like the SKILL_IDS import above it. Importing rather
@@ -413,6 +414,7 @@ const BASE_ACCESSORIES = {
   acornlocket: { name: 'Acorn Locket', slot: 'collar', price: 0, prize: true, treehouse: 'story' },
   // The Jungle lodge's story prize (a collar, src/cat/foundneck.js FOUND_COLLARS): owned once the Rain Supper has been told (jungle.step 7). A placeholder name (the one place to rename it, with world/junglewingwords.js's line).
   rainlily: { name: 'Rain Lily Charm', slot: 'collar', price: 0, prize: true, jungle: 'story' },
+  magpiecharm: { name: "Magpie's Treasure", slot: 'collar', price: 0, prize: true, roofs: 'story' }, // the bell is home (roofstory.magpie 2)
 };
 // Their ids: every id a found outfit must not take (test/foundwear.test.js).
 export const BASE_ACCESSORY_IDS = Object.freeze(Object.keys(BASE_ACCESSORIES));
@@ -868,7 +870,7 @@ function defaultState() {
     // Never deleted: one wakes into a slot when a slot is free. Additive, so
     // SAVE_VERSION stays 4: an older save has none.
     sleepingCats: [],
-    trialRule: 1, // skill trials (spec 2026-12-03 §6.2): a fresh save starts under the trial rule; an older one has none (src/skillwrites.js)
+    ...freshStories(), trialRule: 1, // skill trials (spec 2026-12-03 §6.2): a fresh save starts under the trial rule; an older one has none (src/skillwrites.js)
     catStats: {}, catStatsSince: null, // cat stats: per-cat growth and skills, and the day the one-time conversion ran (src/catstats/save.js)
   };
 }
@@ -1413,6 +1415,7 @@ function sanitizeState(parsed) {
   if (sanitizeSnowville(parsed.snowville).step >= 7 && !unlockedAcc.includes('snowclasp')) unlockedAcc.push('snowclasp');
   if (sanitizeTreehouse(parsed.treehouse).step >= 7 && !unlockedAcc.includes('acornlocket')) unlockedAcc.push('acornlocket');
   if (sanitizeJungle(parsed.jungle).step >= 7 && !unlockedAcc.includes('rainlily')) unlockedAcc.push('rainlily');
+  if (cleanStories(parsed).roofstory.magpie === 2 && !unlockedAcc.includes(STORY_CHARM)) unlockedAcc.push(STORY_CHARM);
   // And every found outfit: foundWear is the record, so it is owned.
   const foundWear = sanitizeFoundWear(parsed.foundWear);
   for (const id of foundWear) if (!unlockedAcc.includes(id)) unlockedAcc.push(id);
@@ -1520,7 +1523,7 @@ function sanitizeState(parsed) {
     holidays,
     holidayFinds: sanitizeHolidayFinds(parsed.holidayFinds, HOLIDAY_AREAS),
     sleepingCats: sanitizeSleepingCats(parsed.sleepingCats),
-    trialRule: parsed.trialRule === 1 ? 1 : 0, // only the number 1; adopt() migrates anything else once
+    ...cleanStories(parsed), trialRule: parsed.trialRule === 1 ? 1 : 0, // only the number 1; adopt() migrates anything else once
     catStats, catStatsSince: cleanSince(parsed.catStatsSince),
   };
   if (fm.added.length > 0) ADDED_MOVES.set(result, fm.added);
@@ -2641,6 +2644,7 @@ export function createProgression(storage) {
       if (added.length > 0) save();
       return added;
     },
+    recordStory(/** @type {string} */ which, /** @type {number} */ step) { const moved = setStoryStep(state, which, step); if (moved) save(); return moved; }, // src/stories/save.js
     // ---------------------------------------------------------------------
     // v18 Task 3.2 — Gift Paws. Three tiny methods over state.gifts.
     //

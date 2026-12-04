@@ -490,6 +490,9 @@ export interface State {
   sleepingCats: CustomCat[];
   /** the skill-trial rule's one-time migration marker: 1 once run (src/skillwrites.js), 0 on a save from before it */
   trialRule: number;
+  /** The Long Leap stories (src/stories/save.js): 0 not started, 1 started, 2 done. */
+  lightstory: { pebble: number };
+  roofstory: { magpie: number };
   /** cat id (preset or made) -> her stats record; absent means the starting profile and no skills */
   catStats: Record<string, CatStatsRecord>;
   /** the day (YYYY-MM-DD) the one-time per-cat conversion ran, null before it (src/catstats/save.js) */

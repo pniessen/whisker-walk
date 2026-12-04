@@ -51,6 +51,9 @@ export const AWARDS = {
   lighthousejob: 25,
   // ...and one of its six finds, paid the first time ever (world/lighthousefinds.js noteLighthouseFind).
   lighthousefind: 12,
+  // The Long Leap stories (2026-12-03, src/stories/): Pebble carried home from Gull Rock, and the bell home on the loft, once ever each.
+  gullrescue: 40,
+  magpiebell: 40,
   // The Moon (2026-11-23, ids reserved in milestone 0): one of its six finds, paid the first time ever; Pip's postcard of the
   // day, once a walk; and the story's end (the reply from Earth), once ever.
   moonfind: 12,

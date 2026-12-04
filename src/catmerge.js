@@ -239,6 +239,9 @@ export const MERGE_RULES = Object.freeze({
   treehouse: (r) => ({ step: Math.max(r.L.treehouse.step, r.C.treehouse.step), letters: r.L.treehouse.letters | r.C.treehouse.letters, album: r.L.treehouse.album | r.C.treehouse.album }),
   // The Jungle: the story only moves on (step max), the fruit and the album are unions of bits (the sanitiser fills the fruit the step implies).
   jungle: (r) => ({ step: Math.max(r.L.jungle.step, r.C.jungle.step), fruit: r.L.jungle.fruit | r.C.jungle.fruit, album: r.L.jungle.album | r.C.jungle.album }),
+  // The Long Leap stories (src/stories/save.js): each only moves forward, so two devices take the larger number.
+  lightstory: (r) => ({ pebble: Math.max(r.L.lightstory.pebble, r.C.lightstory.pebble) }),
+  roofstory: (r) => ({ magpie: Math.max(r.L.roofstory.magpie, r.C.roofstory.magpie) }),
   den: (r) => ({
     owned: union(r.L.den.owned, r.C.den.owned),
     placed: newer(r.L.den.placed, r.C.den.placed, r.B?.den?.placed, r.ctx),
