@@ -35,6 +35,7 @@ const COLORS = Object.freeze({
   marlo: 0xf08a4b, marloDark: 0xc4622f, eye: 0x1c2a30, white: 0xf2efe6, crack: 0x4a3a30, old: 0xd9c8a8,
   small: 0xf4a6c0, smallDark: 0xd9809e, big: 0x9e8be8, bigDark: 0x7864c8, right: 0x7fd6c2, rightDark: 0x3fa890, snail: 0xd9b27a, ledge: 0xc4622f, ledgeTop: 0xe8c34a,
 });
+const HATCH_AFTER = 8; // s after the parade pays: the parade's own two lines come first
 const PAGE_OF_EFFECT = Object.freeze({ third: 'rfshells', lit: 'rflanterns', parade: 'rfparade' });
 const ICON_BY_KIND = Object.freeze({ question: 'question', shell: 'shell', heart: 'heart' });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -206,7 +207,7 @@ export function createMarlo(ctx) {
   let bubbleT = -100;
   let wobble = -100; // when a shell was tried on (the sigh)
   let lit = 0; // the lantern corals glowing on this walk (never saved; world/reefhouse.js sets it)
-  let hatchHintAt = -1; // after the first shell is given: when to point at the Sealab's ring (once a walk)
+  let hatchHintAt = -1; // once Marlo's story is told: when to point at the Sealab's ring (never in the middle of his story)
   let tryT = 0; // seconds she has waited near Marlo with shell three given
   let goalCur = /** @type {ReturnType<typeof goalPoint> | null} */ (null);
   let goalAt = -100;
@@ -267,6 +268,7 @@ export function createMarlo(ctx) {
     if (!r.changed) return null;
     commit(r.reef);
     goalCur = null;
+    if (r.effect === 'parade' && !(progression?.state?.reef?.lab & 7)) hatchHintAt = clock + HATCH_AFTER; // a Sealab not yet begun
     const page = PAGE_OF_EFFECT[r.effect];
     if (page) { try { progression?.recordSighting?.(page); } catch { /* a stand-in save */ } } // the journal's activity pages (ids in src/reefpages.js)
     return r.effect;
@@ -411,7 +413,7 @@ export function createMarlo(ctx) {
         const effect = perform({ kind: 'bring', shell: id });
         wobble = clock;
         audio?.chime?.();
-        if (effect === 'small') { say('reef-shell-small', phrase('reef.marlo.small')); showBubble('question'); hatchHintAt = clock + 6; }
+        if (effect === 'small') { say('reef-shell-small', phrase('reef.marlo.small')); showBubble('question'); }
         else if (effect === 'big') { say('reef-shell-big', phrase('reef.marlo.big')); showBubble('heart'); }
         else if (effect === 'third') { say('reef-shell-third', phrase('reef.marlo.third')); showBubble('heart'); tryT = 0; }
       } else if (t.kind === 'parade') {
@@ -443,7 +445,7 @@ export function createMarlo(ctx) {
       if (catPos) S.marloStep(marlo, catPos, step, { follow: r.step >= M.STEP.met, eager: carrying !== null, colliders });
       else marlo.moving = false;
       if (catPos && !told.has('seen') && r.step < M.STEP.met && near < S.MARLO.seen) { told.add('seen'); showBubble('heart'); say('reef-marlo-hello', phrase('reef.marlo.hello')); }
-      if (hatchHintAt >= 0 && clock >= hatchHintAt) { hatchHintAt = -1; say('reef-hatch-hint', phrase('reef.hatch.hint')); } // once, a few seconds after the first shell
+      if (hatchHintAt >= 0 && clock >= hatchHintAt) { hatchHintAt = -1; say('reef-hatch-hint', phrase('reef.hatch.hint')); } // once, when the parade's own lines are done
       const wob = clock - wobble < 1.4 && !reducedMotion ? Math.sin((clock - wobble) * 14) * 0.25 * (1 - (clock - wobble) / 1.4) : 0;
       const bobY = marlo.moving && !reducedMotion ? 0.03 * Math.abs(Math.sin(clock * 12)) : 0;
       group.position.set(marlo.x, reefY(marlo.x, marlo.z) + bobY, marlo.z);

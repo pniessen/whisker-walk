@@ -226,7 +226,7 @@ describe('the wing on a walk', () => {
     expect(JSON.stringify(r.progression.state.jungle)).not.toMatch(/carry/);
   });
 
-  it('set the table at the kitchen table (step 5, sent as jl-set): the strings of lights come on and stay; the meow goes to the table, then to Mossy', () => {
+  it('set the table at the kitchen table (step 5, sent as jl-set): the strings of lights come on and stay; the meow stays on the table, and the supper begins there as the card says', () => {
     r = rig();
     r.tick(0.2, at(-20, 20));
     expect(r.life.mossy.goalNow()).toMatchObject({ x: S.TABLE.x, z: S.TABLE.z });
@@ -238,9 +238,9 @@ describe('the wing on a walk', () => {
     r.tick(3, {});
     expect(r.life.wing.strings.visible).toBe(true);
     expect(r.heard.map((e) => e.key)).toContain('jungle-table-set');
-    expect(r.life.mossy.goalNow()).toMatchObject({ x: r.life.mossy.mossy.x, z: r.life.mossy.mossy.z });
-    expect(r.press(tableFar()).kind, 'the table has nothing more to offer, and Mossy is out of reach from its far side').toBe(null);
-    expect(r.press(tableAt()).kind, 'but near her the supper may begin').toBe('begin');
+    expect(r.life.mossy.goalNow()).toMatchObject({ x: S.TABLE.x, z: S.TABLE.z });
+    expect(r.press(at(S.TABLE.x - 1.2, S.TABLE.z + 0.6, 0)).line, 'under the deck').toBe(null);
+    expect(r.press(tableFar()).kind, "at the table's far side, out of Mossy's reach, the supper may begin").toBe('begin');
     expect(r.sent).toHaveLength(2); // jl-set, then the supper's start
   });
 

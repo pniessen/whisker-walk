@@ -73,14 +73,14 @@ Left out on purpose: places with finds but no mission (Neighborhood, Park, Seasi
 
 - **unmet**: A baby glow-worm named Lumi has lost her glow. / Say hello to her near the entrance.
 - **stones**: Lumi needs three spark stones: rose, sky blue and gold. / Carry each one to its great crystal ({n} of 3 are lit). / The rose one is in the Rose hall, the sky one is across the Blue Pool, the gold one is in the Gold Gallery.
-- **heart**: All three crystals are lit and the passages glow! / Last, wake the Heart Crystal, far to the north-east, and watch the lights dance.
+- **heart**: All three crystals are lit and the passages glow! / Last, wake the Heart Crystal, far to the east, and watch the lights dance.
 - **done**: Lumi has her glow back! The whole cave sparkles. / She has an errand for you each walk.
 - **forge**: At the forge you can make a Crystal Circlet.
 - **songs**: The singing stones will teach you three songs ({songs} of 3).
 - **deeplocked**: A second story waits in the Echo Deep. / To open it, learn all three songs ({songs} of 3) and help Lumi with two errands ({rub} of 2).
 - **deepwall**: The Echo Deep is open! A wall there hums a tiny tune. / Hum it back by stepping on the glowing stones in the same order.
 - **deepprism**: The wall has slid open. / Turn each prism to match its gem, and a glowing door will open.
-- **deepfind**: The glowing door is open! A little fluttering creature named Tink sleeps in a nest beyond it. / Find Tink and say hello.
+- **deepfind**: The glowing door is open! A little fluttering creature named Tink sleeps in a nest on a ledge in the same hall. / Find Tink and say hello.
 - **deephome**: Tink is awake and follows you. / Walk him home to his hanging crystals above the Rose hall.
 - **deepdone**: Tink is home and singing his little chimes! / He has errands for you each walk.
 

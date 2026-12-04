@@ -117,6 +117,7 @@ export const VOICE = Object.freeze({
   // beauty pass 13: the church bell far off tolls once (a bell's partials, the 5th number of a note its share of the gain), and a neighbour's 'psst'
   toll: Object.freeze({ type: 'sine', ear: 60, gain: 0.02, attack: 0.012, notes: Object.freeze([[196, 196, 0, 3.4], [196 * 2.4, 196 * 2.4, 0, 2.2, 0.45], [196 * 4.1, 196 * 4.1, 0, 1.4, 0.2]]) }),
   psst: Object.freeze({ type: 'triangle', ear: 8, gain: 0.008, attack: 0.01, notes: Object.freeze([[3100, 2700, 0, 0.14], [3300, 2800, 0.2, 0.12]]) }),
+  tink: Object.freeze({ type: 'sine', ear: 10, gain: 0.014, attack: 0.004, notes: Object.freeze([[3136, 3136, 0, 0.35], [3136, 3136, 0.28, 0.25, 0.6]]) }),
   bike: Object.freeze({ type: 'sine', ear: 15, gain: 0.02, attack: 0.004, notes: Object.freeze([[2093, 2093, 0, 0.7], [4186, 4186, 0, 0.4], [2093, 2093, 0.22, 0.7], [4186, 4186, 0.22, 0.4]]) }),
 });
 // beauty pass 13: capBeds(g, max) scales every bed's gain by one factor when their sum is over max (the Treehouse's pass 14 pattern)
@@ -597,7 +598,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
       withBus((c, now) => MUSICBOX.notes.forEach(([f, at, len]) => tone(c, 'sine', f, f, now + at, len, 0.01, MUSICBOX.gain * l)));
     },
     // beauty pass 12 (marketvoice.js): her voice and moves, each a soft little sound by her distance d: 'coo' (the pigeons answer a meow),
-    // 'fiddle' (the fiddler's two answering notes), 'knock' (a landing on a crate), 'bike' (the delivery bicycle's bell, two dings)
+    // 'fiddle' (the fiddler's two answering notes), 'knock' (a landing on a crate), 'bike' (the delivery bicycle's bell, two dings), 'tink' (the parked bicycle's bell trembling as she passes)
     voice(kind, d = 0) {
       if (gone || muted()) return;
       const spec = VOICE[kind];

@@ -5,7 +5,7 @@
 // carries it out: Pip, the two power cells, the Core, the dome's lights, the door, the board, the finds, the gold ring.
 //
 //   1. WAKE PIP. He sleeps beside the lander. Interact (E / the yellow button / X) wakes him: a beep, the lantern comes up, two small
-//      hops, and he rolls ahead toward the dome; she follows; he follows her (world/moonpip.js).
+//      hops, and he rolls ahead to the first cell's pillars and looks up; once a cell is taken he follows her (world/moonpip.js).
 //   2. THE CELLS (either order, one at a time, in her mouth in front of her): the Ridge cell on Skip Ridge's top pillar (only the
 //      Moon's doubled climb takes the two jumps: placephysics.js, test/moonbase.test.js) and the Rover cell at the Far Beacon, 70 m
 //      east on a plinth (a walk of about 20 s, or a drive in Dot: milestone 3, world/moonroverlive.js; the beacon's lamp blinks while it waits).
@@ -179,7 +179,6 @@ export function createBaseLife(ctx) {
   scene.add(...cells, ring, shaft, bubble.sprite, glow);
 
   const pip = createPip({ scene, ground, colliders, reducedMotion, awake: rec().step >= M.STEP.pip });
-  if (rec().step >= M.STEP.pip) pip.setAwake();
   const cellMode = /** @type {(string | null)[]} */ ([null, null, null]); // 'home' | 'carried' | 'plugged'
   function setCellModes() {
     const r = rec();
@@ -471,7 +470,7 @@ export function createBaseLife(ctx) {
       } else if (r.step >= M.STEP.awake && power < 1) { power = 1; applyPower(); }
 
       // Pip
-      pip.update(step, t, catPos ? { x: catPos.x, y: catPos.y, z: catPos.z, perched: !!session?.perched } : null);
+      pip.update(step, t, catPos ? { x: catPos.x, y: catPos.y, z: catPos.z, perched: !!session?.perched } : null, carrying !== null || rec().cells > 0);
 
       // the cells: each where its mode says
       for (const id of CELL_IDS) placeCell(id, t, catPos, session, camera);
