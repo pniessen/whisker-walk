@@ -56,6 +56,7 @@ import { validPetName } from './net.js';
 import { AWARDS } from './discoveries.js';
 import { sanitizeJobs, freshJobs } from './jobs/jobsave.js';
 import { SKILL_IDS, friendRungs, hasSkill } from './skills.js';
+import { sanitizeCatStats, sanitizeRecord, isBlank, cleanSince, skillsUnion, adoptCatStats } from './catstats/save.js'; // per-cat stats (spec 2026-12-03-cat-stats)
 import { writeSkills, adoptTrialRule } from './skillwrites.js'; // the one writer of state.skills, and the trial rule's migration
 // v20 Ruffled Fur. enemies.js owns the RULES half of the enemy system and is
 // pure (its only import is skills.js, which is zero-import), so this edge is
@@ -868,6 +869,7 @@ function defaultState() {
     // SAVE_VERSION stays 4: an older save has none.
     sleepingCats: [],
     trialRule: 1, // skill trials (spec 2026-12-03 §6.2): a fresh save starts under the trial rule; an older one has none (src/skillwrites.js)
+    catStats: {}, catStatsSince: null, // cat stats: per-cat growth and skills, and the day the one-time conversion ran (src/catstats/save.js)
   };
 }
 
@@ -1365,7 +1367,8 @@ function sanitizeSleepingCats(v) {
   for (const c of v.slice(0, 32)) {
     if (out.length >= SLEEPING_MAX) break;
     const one = sanitizeCustomCats([c])[0];
-    if (one) out.push(one);
+    const rec = sanitizeRecord(c?.stats); // a sleeping cat carries her stats record (src/catmerge.js)
+    if (one) out.push(isBlank(rec) ? one : { ...one, stats: rec });
   }
   return out;
 }
@@ -1439,6 +1442,7 @@ function sanitizeState(parsed) {
   // Cat builder: additive, so SAVE_VERSION stays 4. equipped.custom survives only
   // if it names a custom cat that survived sanitising.
   const customCats = sanitizeCustomCats(parsed.customCats);
+  const catStats = sanitizeCatStats(parsed.catStats, customCats, (id) => Object.hasOwn(CATALOG.cats, id));
   // Cats in slot 4 or 5 could only come from the purchase, so they imply it.
   const moreCatSlots = parsed.moreCatSlots === true || customCats.some((c) => CUSTOM_IDS.indexOf(c.id) >= CUSTOM_BASE);
   const wantCustom = parsed.equipped?.custom;
@@ -1482,7 +1486,7 @@ function sanitizeState(parsed) {
     treehouse: sanitizeTreehouse(parsed.treehouse),
     jungle: sanitizeJungle(parsed.jungle),
     den: sanitizeDen(parsed.den),
-    skills: sanitizeSkills(parsed.skills),
+    skills: skillsUnion(sanitizeSkills(parsed.skills), catStats), // (the union of every cat's skills too)
     feats,
     duskWalks: Math.min(DUSK_WALKS_MAX, asFiniteNonNegInt(parsed.duskWalks, 0)),
     gifts: sanitizeGifts(parsed.gifts),
@@ -1517,6 +1521,7 @@ function sanitizeState(parsed) {
     holidayFinds: sanitizeHolidayFinds(parsed.holidayFinds, HOLIDAY_AREAS),
     sleepingCats: sanitizeSleepingCats(parsed.sleepingCats),
     trialRule: parsed.trialRule === 1 ? 1 : 0, // only the number 1; adopt() migrates anything else once
+    catStats, catStatsSince: cleanSince(parsed.catStatsSince),
   };
   if (fm.added.length > 0) ADDED_MOVES.set(result, fm.added);
   // A save that said 'legacy' (retired edition, design 2.2): the hidden flag tells the moved notice, the hidden
@@ -1735,6 +1740,7 @@ export function createProgression(storage) {
     state = loaded.state;
     keepMain = !!loaded.keepMain;
     const granted = adoptTrialRule(state); // the trial rule's one-time grant, written at once (src/skillwrites.js)
+    adoptCatStats(state); // the one-time per-cat conversion (the marker rides along with the next write)
     for (const id of ADDED_MOVES.get(state) ?? []) if (!pendingMoves.includes(id)) pendingMoves.push(id);
     if (loaded.farewell) {
       // The line names the preset that takes over, so it must be the one walked.
@@ -2075,7 +2081,7 @@ export function createProgression(storage) {
       const born = totalWalks(state.walks); // her own walks (catrole.js) count from here
       state.customCats.push({ id, name: /** @type {string} */ (name), personality: /** @type {string} */ (personality), look: sanitizeLook(look), ...(born > 0 && { catRole: { born, pick: null, stem: null, seen: 0 } }) });
       // A new cat on a reused id starts clean (R17); editing keeps scars.
-      delete state.scars[id];
+      delete state.scars[id]; delete state.catStats[id];
       save();
       return id;
     },
@@ -2155,7 +2161,7 @@ export function createProgression(storage) {
       if (!gone.length && !slept) return 0;
       state.customCats = state.customCats.filter((c) => c.id === keep);
       state.sleepingCats = [];
-      for (const c of gone) delete state.scars[c.id];
+      for (const c of gone) { delete state.scars[c.id]; delete state.catStats[c.id]; }
       save();
       return gone.length + slept;
     },

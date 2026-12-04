@@ -1,0 +1,11 @@
+/* the stats card under the cat (src/catstats/card.js) */
+.cs-card { display: block; width: 100%; margin-top: 8px; padding: 6px 10px; border-radius: 14px; background: rgba(20, 28, 42, .45); color: inherit; font: inherit; text-align: center; }
+.cs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; }
+.cs-stat { display: flex; flex-direction: column; align-items: center; font-size: 13px; line-height: 1.15; }
+.cs-stars { letter-spacing: 1px; color: #ffd45a; font-size: 12px; }
+.cs-bar { display: block; width: 100%; max-width: 70px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+.cs-bar i { display: block; height: 100%; background: #ffd45a; }
+.cs-next { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; font-size: 13px; }
+.cs-bar.wide { width: 90px; max-width: none; height: 6px; }
+.cs-next.ready b { color: #ffd45a; }
+.dr-view-wardrobe .cs-card { display: none; }
