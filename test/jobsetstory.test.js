@@ -2,7 +2,7 @@
 import './helpers/jobtools.js';
 import { describe, it, expect } from 'vitest';
 import { availableJobs, cardLine, jobsFor, storyWaiting } from '../src/jobs/jobset.js';
-import { STORY_DONE_STEP, storyDone, jobsAgreed, setJobsForced, JOB_PLACES } from '../src/jobs/jobflag.js';
+import { STORY_DONE_STEP, storyDone, jobsAgreed, setJobsForced, JOB_PLACES, JOBS_KEY } from '../src/jobs/jobflag.js';
 
 const at = (place, step) => ({ [place]: { step } });
 
@@ -41,7 +41,7 @@ describe('a room needs every member to have told the story', () => {
       const mine = jobsAgreed([], 'me', false, 'reef');
       expect(mine).toBe(true);
       const withKey = (m) => jobsAgreed([{ playerId: 'me' }, m], 'me', false, 'reef');
-      const key = 'j11';
+      const key = JOBS_KEY;
       expect(withKey({ playerId: 'a', jobs: key })).toBe(false); // no sd at all
       expect(withKey({ playerId: 'a', jobs: key, sd: ['moon'] })).toBe(false);
       expect(withKey({ playerId: 'a', jobs: key, sd: ['reef'] })).toBe(true);

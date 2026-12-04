@@ -132,4 +132,15 @@ export const LINES = Object.freeze({
   'job.name.treehouse.kite': 'the stuck kite', 'job.name.treehouse.parcel': 'the parcel to deliver', 'job.name.treehouse.stamp': 'the missing stamp', 'job.name.treehouse.lanterns': 'the village lanterns', 'job.name.treehouse.postcard': 'the postcard', 'job.name.treehouse.acorns': 'the scattered acorns',
   'job.name.jungle.chick': 'the fallen parrot chick', 'job.name.jungle.umbrella': 'the lost umbrella', 'job.name.jungle.frog': 'the singing frog', 'job.name.jungle.boat': 'the little boat', 'job.name.jungle.vines': 'the tangled vines', 'job.name.jungle.rain': 'the rain song', 'job.name.jungle.slipper': 'the lost slipper',
   'job.name.snowville.ginger': 'the gingerbread cat', 'job.name.snowville.cones': 'the fir cones', 'job.name.snowville.otter': 'the sliding otter', 'job.name.snowville.button': 'the lost button', 'job.name.snowville.cup': 'the warm cup', 'job.name.snowville.lights': 'the village lights',
+  // The job-set batches add their places' words (premise, finish, name) inside their own block (A Neighborhood+Park, B Seaside+Old House, C River+Moor, D Pines+Gorge, E Fair+Rooftops).
+  // batch-A
+  // batch-A end
+  // batch-B
+  // batch-B end
+  // batch-C
+  // batch-C end
+  // batch-D
+  // batch-D end
+  // batch-E
+  // batch-E end
 });
