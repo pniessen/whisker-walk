@@ -648,3 +648,16 @@ steps still FAIL, to be fixed after the switch:
 | j08.1 | house-cheese | 1 |
 
 Jobs and errands were switched on for everyone on 2026-12-04 with these open (the owner's choice).
+
+### After the switch (2026-12-04): cues for those five steps
+
+Not yet re-run with blind players; checked only on pictures taken from the same capture setup.
+
+- park-feathers 2 and 3: a great feather turns over each spot still wanted, small ones drift to it (from the girl, then from the cat), and
+  twinkles step up onto the fountain rim.
+- house-robin 1 and 3: the bird is drawn big and side on with a picture of a robin over it and motes up the stair; on the way down, a thought
+  over it shows a window and an arrow down.
+- house-cheese 1: Mochi calls her over under a thought of the cheese and an arrow down.
+
+The same day the notice zones changed (no job starts on the way to an errand, a story spot or from where she arrives), so some of the pictures'
+starting spots in the capture driver have to move before a re-run.
