@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const STYLE = read('../src/style.css');
+const FIT = read('../src/ui/homefit.css');
 const CARD = read('../src/catstats/card.css');
 const UPRIGHT = '@media (max-width: 600px), (orientation: portrait) and (max-width: 1100px)';
 const SHORT = '@media (max-width: 600px) and (min-height: 431px) and (max-height: 640px)';
@@ -24,15 +24,18 @@ function blocks(css, query) {
 }
 
 describe('the home screen on an upright phone', () => {
+  it('the rules are loaded, after style.css', () => {
+    expect(read('../index.html')).toMatch(/href="\/src\/style\.css" \/>\s*<link rel="stylesheet" href="\/src\/ui\/homefit\.css"/);
+  });
   it("the cat's row is never shorter than what is in it, with one column of doors or two", () => {
-    expect(blocks(STYLE, UPRIGHT)).toContain('.dr.dr-view-home { height: auto; min-height: 100%; grid-template-rows: auto minmax(min-content, 1fr) auto auto; }');
-    expect(blocks(STYLE, '@media (max-width: 340px)')).toContain('.dr.dr-view-home { grid-template-rows: auto minmax(min-content, 1fr) auto auto auto; }');
+    expect(blocks(FIT, UPRIGHT)).toContain('.dr.dr-view-home { height: auto; min-height: 100%; grid-template-rows: auto minmax(min-content, 1fr) auto auto; }');
+    expect(blocks(FIT, '@media (max-width: 340px)')).toContain('.dr.dr-view-home { grid-template-rows: auto minmax(min-content, 1fr) auto auto auto; }');
   });
   it('Start stays at the bottom edge when home has to scroll', () => {
-    expect(blocks(STYLE, UPRIGHT)).toContain('.dr-view-home .dr-dock { position: sticky; bottom: 0; z-index: 2; }');
+    expect(blocks(FIT, UPRIGHT)).toContain('.dr-view-home .dr-dock { position: sticky; bottom: 0; z-index: 2; }');
   });
   it('a short phone gets the smaller cat, doors and card', () => {
-    expect(blocks(STYLE, SHORT)).toContain('.dr-view-home .dr-stage { min-height: 116px; }');
+    expect(blocks(FIT, SHORT)).toContain('.dr-view-home .dr-stage { min-height: 116px; }');
     expect(blocks(CARD, SHORT)).toContain('.dr-view-home .cs-card {');
   });
 });

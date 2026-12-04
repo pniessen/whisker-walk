@@ -14,7 +14,7 @@
 .cs-bar.wide { width: 90px; max-width: none; height: 6px; }
 .cs-next.ready b { color: #ffd45a; }
 .dr-view-wardrobe .cs-card { display: none; }
-/* a short phone: the same card, tighter (style.css, block D) */
+/* a short phone: the same card, tighter (src/ui/homefit.css has the rest) */
 @media (max-width: 600px) and (min-height: 431px) and (max-height: 640px) {
   .dr-view-home .cs-card { margin-top: 4px; padding: 3px 6px; }
   .dr-view-home .cs-grid { row-gap: 1px; }
