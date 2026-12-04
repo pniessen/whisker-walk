@@ -4,9 +4,9 @@
 //   water  a thing floating in the shallows: wade out to it, and bring herself back to the paw mark
 //   edge   a glint out where it is high or open (the Moon's crater, the frozen pond)
 // SHE IS NEVER HURT AND NOTHING FAILS. Nothing here moves her, takes anything or ends her walk; the water is only ever the shallows every cat wades
-// (test/errandbrave.test.js). If she backs off, it waits; only a long way off is it put away, with nothing lost. A fearless or steady cat hears the
+// (test/errandbrave.test.js). If she backs off, it waits; only a long way off is it put away, with nothing lost. A brave cat (Fearless, Steady or Courage 3) hears the
 // dog sooner and finds the dark lighter. A lazy file (the errands chunk).
-import { PERSONALITIES } from '../cat/brain.js';
+import { isBrave } from '../catstats/effects.js';
 import { createMarkErrand, flat } from './markerrand.js';
 import { floater, glint, pawMark, shroud } from './errandprops.js';
 import { drop } from './lendprops.js';
@@ -29,8 +29,7 @@ export function createBraveErrand(/** @type {BraveCtx} */ ctx) {
   const { scene, spot, ground, cat } = ctx;
   const look = /** @type {keyof typeof LINES} */ (spot.look);
   const far = /** @type {{ x: number, z: number }} */ (spot.to);
-  const special = PERSONALITIES[/** @type {keyof typeof PERSONALITIES} */ (ctx.breed)]?.special;
-  const brave = special === 'fearless' || special === 'steady';
+  const brave = isBrave(ctx.breed, ctx.cat?.userData?.stars);
   const goal = look === 'water' ? floater() : glint();
   goal.visible = false;
   scene.add(goal);

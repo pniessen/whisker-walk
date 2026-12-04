@@ -10,7 +10,7 @@ import { hasSkill } from '../skills.js';
 import { questTrailStep } from '../questscent.js';
 import { FLAT_GROUND } from '../ground.js';
 import { GIFT_LEAVE_RANGE } from '../gifts.js';
-import { PERSONALITIES } from '../cat/brain.js';
+import { isBrave } from '../catstats/effects.js';
 import { SCUFFLE_COST, SCUFFLE_FREEZE } from '../enemies.js';
 import { REST_REACH } from '../rests.js';
 import { bus } from '../events.js';
@@ -235,16 +235,15 @@ export function createInteractSenses({ progression, hud, audio, log, player, get
     // repaints it on a 'discovery' event, and a deduction is not one).
     const lost = progression.deductPoints?.(SCUFFLE_COST) ?? 0;
     if (lost > 0) hud.setPoints?.(progression.state.points);
-    // The old dog scare's breed rule, verbatim: 'fearless' and 'steady' cats are
+    // The old dog scare's rule: brave cats (Fearless, Steady, or Courage 3) are
     // not cowed, so they skip the freeze/halt/toast block. What sits OUTSIDE
     // that block is deliberately the same shape too — the bark plays for
     // everyone, and so do the hiss, the dust and the cost. The special
     // governs the player's NERVE, which is precisely what the freeze models;
     // it is not a discount on the swat, and letting two breeds walk through
     // the feature for free would delete the sting D3 exists to deliver.
-    const special = PERSONALITIES[s.cat.userData.breed]?.special;
     const paid = lost > 0 ? ` −${lost} 🐾` : '';
-    if (special !== 'fearless' && special !== 'steady') {
+    if (!isBrave(s.cat.userData.breed, s.cat.userData.stars)) {
       s.freezeTime = SCUFFLE_FREEZE;
       player.halt();                 // frozen means frozen — no sliding
       hud.toast(`${stray.name} swats you! You freeze.${paid} 🙀`);

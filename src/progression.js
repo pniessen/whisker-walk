@@ -2535,7 +2535,7 @@ export function createProgression(storage) {
         writeBackup(storage, 'reset', raw);
       }
       keepMain = false;
-      state = defaultState();
+      state = defaultState(); adoptCatStats(state);
       save();
     },
     /** @param {string | null} name @returns {void} */

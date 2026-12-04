@@ -33,7 +33,7 @@ import { phrase } from '../clanphrases.js';
 import { glyphify, plainify, padKind } from '../tv/glyphs.js';
 import { getProfile } from '../profile.js';
 import { pounceArc, DEFAULT_PITCH, isWalkableAt } from '../player.js';
-import { PERSONALITIES } from '../cat/brain.js';
+import { revealRange } from '../catstats/effects.js';
 import { applyDeadZone, PAD_BUTTONS } from '../gamepadinput.js';
 import { tvToastTiming } from '../tv/toasttime.js';
 import { CAT_LOOK_Y } from '../cat/model.js';
@@ -660,7 +660,7 @@ export function start(ctx) {
     own[0] = near && !s.prompt ? phrase('coop.groomhint', nameTwo()) : null; // cat one's own prompt wins
     if (!finds) { areaOffer = false; own[1] = near ? phrase('coop.groomhint', nameOne()) : null; return; }
     hopT = Math.max(0, hopT - dt);
-    const reveal = (PERSONALITIES[pick?.breed]?.special === 'keenNose' ? 14 : 7);
+    const reveal = revealRange(pick?.breed, body.userData.stars);
     for (const [id, m] of s.collectibleMeshes) { // a find lying near cat two shows, as it does near cat one
       if (m.visible) continue;
       const c = s.areaData.collectibles.find((x) => x.id === id);

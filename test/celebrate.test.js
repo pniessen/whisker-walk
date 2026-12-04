@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { cardHtml, createUnlockCelebration } from '../src/game/celebrate.js';
 import { SKILLS, unlockedSkills } from '../src/skills.js';
 import { createProgression } from '../src/progression.js';
+import { firstWalkSinceUpdate } from '../src/game/bornskills.js';
+import { costTo } from '../src/catstats/stats.js';
 
 // There is no jsdom in this project (see the plan's agent notes), so the DOM
 // side is driven against a minimal element stand-in rather than a real
@@ -174,57 +176,75 @@ describe('unlock celebration single-fire contract', () => {
     return added;
   }
 
+  // A cat is born with the skills her stars already reach: write those first, then earn more by growing.
+  const born = (storage = fakeStorage()) => {
+    const progression = createProgression(storage);
+    celebrate(progression, []);
+    return progression;
+  };
+  // The tabby's Agility starts at 2 stars: grow it to `stars`.
+  const growAgility = (progression, stars) => {
+    const rec = progression.state.catStats.tabby;
+    rec.grow.agility = costTo(stars) - costTo(2);
+  };
+
   it('fires once for an ability, and not again on any later check that walk', () => {
-    const progression = createProgression(fakeStorage());
+    const progression = born();
     const cards = [];
-    // Whisker Sense: find 3 golden mice. Two in, nothing yet.
-    progression.recordGolden('gm-park-1');
-    progression.recordGolden('gm-park-2');
+    growAgility(progression, 2.9);
     expect(celebrate(progression, cards)).toEqual([]);
-    // The third completes the feat.
-    progression.recordGolden('gm-park-3');
-    expect(celebrate(progression, cards)).toContain('whisker-sense');
-    expect(cards).toEqual(['whisker-sense']);
+    // The third star opens it.
+    growAgility(progression, 3);
+    expect(celebrate(progression, cards)).toEqual(['tightrope-tail']);
     // Every subsequent discovery this walk re-checks. None may re-fire.
     for (let i = 0; i < 10; i++) expect(celebrate(progression, cards)).toEqual([]);
-    expect(cards).toEqual(['whisker-sense']);
+    expect(cards).toEqual(['tightrope-tail']);
   });
 
   it('endWalk\'s own check cannot double-fire what already celebrated mid-walk', () => {
-    const progression = createProgression(fakeStorage());
+    const progression = born();
     const cards = [];
-    for (const id of ['gm-park-1', 'gm-park-2', 'gm-park-3']) progression.recordGolden(id);
+    growAgility(progression, 3);
     celebrate(progression, cards);          // mid-walk, off the discovery bus
     celebrate(progression, cards);          // endWalk, same helper
-    expect(cards).toEqual(['whisker-sense']);
+    expect(cards).toEqual(['tightrope-tail']);
   });
 
   it('persists exactly once, and never celebrates again on the next walk', () => {
     const storage = fakeStorage();
     const cards = [];
-    const first = createProgression(storage);
-    for (const id of ['gm-park-1', 'gm-park-2', 'gm-park-3']) first.recordGolden(id);
+    const first = born(storage);
+    growAgility(first, 3);
     celebrate(first, cards);
-    expect(first.state.skills).toContain('whisker-sense');
+    expect(first.state.skills).toContain('tightrope-tail');
     // A fresh session loading the same save: the ability is already earned,
     // so the very first check of the next walk must stay silent.
     const next = createProgression(storage);
-    expect(next.state.skills).toContain('whisker-sense');
+    expect(next.state.skills).toContain('tightrope-tail');
     expect(celebrate(next, cards)).toEqual([]);
-    expect(cards).toEqual(['whisker-sense']);
+    expect(cards).toEqual(['tightrope-tail']);
   });
 
   it('fires once per ability when two complete on the same check', () => {
-    const progression = createProgression(fakeStorage());
+    const progression = born();
     const cards = [];
-    // Sure Claws at 25 tip-overs and Big Swat at 40 both read feats.mischief;
-    // jumping the tally past both lands them together.
-    for (let i = 0; i < 40; i++) progression.recordFeat('mischief');
+    growAgility(progression, 4);
     const added = celebrate(progression, cards);
     expect(added).toContain('sure-claws');
-    expect(added).toContain('big-swat');
+    expect(added).toContain('tightrope-tail');
+    expect(added).not.toContain('long-leap'); // a trial skill waits for its trial
     expect(cards).toHaveLength(new Set(cards).size); // no duplicates
     expect(celebrate(progression, cards)).toEqual([]);
+  });
+
+  it('a skill another cat already holds is still new, once, to the cat she walks', () => {
+    const progression = born();
+    const cards = [];
+    progression.state.unlocked.cats.push('calico');
+    progression.state.equipped.cat = 'calico'; // born with Spring Paws and Twitchy Nose, as the tabby is
+    expect(celebrate(progression, cards)).toContain('spring-paws');
+    expect(celebrate(progression, cards)).toEqual([]);
+    expect(new Set(progression.state.skills).size).toBe(progression.state.skills.length);
   });
 
   it('queues one card per newly unlocked ability, in order, one at a time', () => {
@@ -244,11 +264,27 @@ describe('unlock celebration single-fire contract', () => {
     expect(mount.children[0].innerHTML).toContain(byId.get(added[1]).name);
   });
 
-  it('a save that has earned nothing produces no card at all', () => {
-    const progression = createProgression(fakeStorage());
+  it('once her born skills are written, nothing more produces a card', () => {
+    const progression = born();
+    const before = [...progression.state.skills];
     const cards = [];
     for (let i = 0; i < 20; i++) expect(celebrate(progression, cards)).toEqual([]);
     expect(cards).toEqual([]);
-    expect(progression.state.skills).toEqual([]);
+    expect(progression.state.skills).toEqual(before);
+  });
+});
+
+describe('who is told once about her cat’s stars (src/game/bornskills.js)', () => {
+  const at = (since, walks, last) => ({ catStatsSince: since, walks, streak: { last, count: 1 } });
+  it('a child who walked before the update, until she finishes a walk', () => {
+    expect(firstWalkSinceUpdate(at('2126-12-04', { park: 3 }, '2026-12-03'))).toBe(true);
+    expect(firstWalkSinceUpdate(at('2126-12-04', { park: 3 }, null))).toBe(true); // walks from before streaks
+    expect(firstWalkSinceUpdate(at('2126-12-04', { park: 4 }, '2026-12-04'))).toBe(false);
+    expect(firstWalkSinceUpdate(at('2126-12-04', { park: 4 }, '2027-01-02'))).toBe(false);
+  });
+  it('never a new player, and never a save not converted', () => {
+    expect(firstWalkSinceUpdate(at('2126-12-04', { park: 0 }, null))).toBe(false);
+    expect(firstWalkSinceUpdate(at('2026-12-03', { park: 3 }, '2026-12-01'))).toBe(false);
+    expect(firstWalkSinceUpdate(at(null, { park: 3 }, null))).toBe(false);
   });
 });

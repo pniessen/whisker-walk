@@ -43,6 +43,7 @@ class FakeEl {
   querySelectorAll() { return []; }
   remove() { if (!this.parent) return; const i = this.parent.children.indexOf(this); if (i >= 0) this.parent.children.splice(i, 1); this.parent = null; }
   getContext() { return fakeEl().getContext(); }
+  get ownerDocument() { return { createElement: () => new FakeEl() }; } // the skill card (a cat is born with some skills)
 }
 const timeline = [];
 function pageDoc() {

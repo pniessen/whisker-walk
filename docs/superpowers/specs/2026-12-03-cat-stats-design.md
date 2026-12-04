@@ -208,3 +208,14 @@ The earlier designs use older names, which map onto these:
 7. **Growth is stored as points**, with the star curve applied on read. Start plus growth is clamped at 5★, and the sanitiser clamps hostile values. The catch-up compares a stat against the average of start plus growth.
 8. **Gates:** no activity requires a star level, and skills still open keyed content (the owner's "skills are keys"). Every cat can earn every skill by growing the stat and passing the trial, so nothing is closed to a cat for good.
 9. **Plumbing:** growth comes from **one hook on the existing award and feat stream** (`log.award(type, key)` and the traversal tally). The tag table maps award types to stats, and the award key de-duplicates within a walk. There are no per-area edits, and `walk.js` and `main.js` stay line-neutral.
+
+## 16. Settled while building step 3 (the builder's calls; the owner may correct any)
+
+1. **The breed's old pace and perk are a floor for made cats.** The §15.6 recipe can put a made cat below her breed (a fluffy Pouncer's Speed is 1, a small Fearless cat's Courage is under 3). Her stars and card follow the recipe; in play she never gets less than her breed gave, and her Speed grows from the higher of the two (`src/catstats/effects.js`).
+2. **A save step 1 converted is converted once more.** Step 1 set `catStatsSince` while skills still worked for every cat. Step 3's conversion writes the day a century on (`2126-12-04`), so a plain date means "run it again". The shape is unchanged.
+3. **The conversion also takes skills held only through an old counter**, and gives them to sleeping cats too.
+4. **Long Leap's clock** is 10% longer for each Agility star above 3.
+5. **Keen nose curves:** plain up to Senses 2, the keen value at 3.5, then +1.5 m reveal and +2.5 m sniff per star. The fight's longer look grows from 0 at Senses 2 to the full second at 3.5.
+6. **Couch co-op:** cat two walks at her own Speed and Senses; the skills are still those of cat one's cat.
+7. **A ready Long Leap trial is kept.** When the conversion meets a full leap counter with the trial not passed, it raises each owned cat's Agility growth (awake or asleep) to the trial's star. Nothing is lowered. Those cats also hold what Agility 3 opens without a trial (Tightrope Tail).
+8. **Born skills are quiet.** At a walk's start, the skills the cat's stars already give are written without a card each (`src/game/bornskills.js`). A child who had walked before the conversion gets one card naming them, on the first walk, if no walk was finished on or after the conversion's day. A star reached in play gets its own card.

@@ -10,3 +10,11 @@ export const CARD_WORDS = Object.freeze({
   /** @param {string} name @param {string} stat @param {number} level @returns {string} */
   nextAria: (name, stat, level) => `Next skill: ${name}, at ${stat} ${level} stars`,
 });
+// The one card for a child who played before the stats had effects: what her cat's stars give her already
+// (src/game/bornskills.js, which joins the skill names).
+export const BORN_WORDS = Object.freeze({
+  kicker: 'YOUR CAT’S STARS',
+  name: 'Ready from the start',
+  /** @param {string} list @returns {string} */
+  effect: (list) => `Your cat’s stars give her ${list}.`,
+});

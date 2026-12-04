@@ -106,7 +106,7 @@ describe('the Old House: its story and its jobs', () => {
 });
 
 describe('Pebble on Gull Rock: the story and the glasses job, which both have the keeper\'s cat', () => {
-  const chapter = (p) => { p.state.journal.lhjobkitten = 2; p.state.feats.leap = 15; p.state.skills = ['long-leap']; p.state.trialRule = 1; };
+  const chapter = (p) => { p.state.journal.lhjobkitten = 2; p.state.feats.leap = 15; p.state.skills = ['long-leap']; p.state.trialRule = 1; p.state.catStats.tabby = { grow: {}, skills: ['long-leap'] }; };
   it('the real job takes her from the story, the story says nothing while it runs, and she is back at the lip after', async () => {
     const w = await walk('lighthouse', chapter);
     const { mother } = w.session.areaLife.cats.meshes;

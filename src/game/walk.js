@@ -49,7 +49,7 @@ import { applyDusk, duskEnv, addCollarGlow, tintDuskLawn, createLampPools } from
 import { buildCat, CAT_LOOK_Y, catDims, coatColor, effectiveWear } from '../cat/model.js';
 import { setCatScars } from '../cat/scarmesh.js';
 import { setCatRimLight } from '../cat/rimlight.js';
-import { activeCat, scarKey } from '../customcats.js';
+import { activeCat, scarKey, walkedCatId } from '../customcats.js';
 import { herCatPortrait } from '../thumbnails.js';
 import { summaryCheer, summaryStatsHtml, bestWalkConfetti, countUp, prefersReducedMotion } from '../ui/screencards.js';
 import { PAW } from '../ui/pawicon.js';
@@ -96,7 +96,6 @@ import { NO_MARKET } from '../marketnone.js';
 import { handleMarketEvent, restoreMarket, createMarketToasts } from './marketplay.js';
 import { moveAbilities } from '../traversal.js';
 import { groundOf } from '../ground.js';
-import { isFearless } from '../dogs.js';
 import { createBorderMarks } from '../render/bordermarks.js';
 import { setBareGate } from '../render/baregate.js';
 import { addBorderDressing } from '../world/borderpost.js';
@@ -170,9 +169,9 @@ const GOLD_PHASE_SALT = 0x901d3c3e;
 const TOY_BAT_SALT = 0x7a4ba775;
 const GHOST_WANDER_SALT = 0x6405757a;
 const ownStream = (seed, salt) => mulberry32(((seed >>> 0) ^ salt) >>> 0);
-import { SKILLS, hasSkill, unlockedSkills } from '../skills.js';
+import { hasSkill, unlockedSkills, writtenSkills, skillShown } from '../skills.js'; import { effectStars, paceFor, isBrave } from '../catstats/effects.js';
 import { bus } from '../events.js';
-import { createUnlockCelebration } from './celebrate.js';
+import { createUnlockCelebration } from './celebrate.js'; import { settleBornSkills } from './bornskills.js';
 import { nowSec, escapeHtml, hashName } from './util.js';
 import { metOnly, deviceMetPlayers } from '../metplayers.js';
 import { createSession } from './session.js';
@@ -212,7 +211,6 @@ const NO_RIVAL = { update() {}, dispose() {}, patrolPos: () => null, borderMarks
 // An area's own per-walk life (areaData.life, the Gorge's shade, birds and
 // ambience mix); every area without one gets this, so nothing changes there.
 const NO_AREA_LIFE = { update() {}, dispose() {} };
-const SKILL_BY_ID = new Map(SKILLS.map((s) => [s.id, s]));
 
 // The key light, the fill, the shadow bias and the shadow-caster rule are one
 // calibrated rig, shared with the verify harnesses: see render/rig.js.
@@ -309,7 +307,7 @@ export function createWalkLifecycle({
     // its moment.
     if (session?.fx) session.fx.burst(session.cat.position, 0xf2c14e, 26);
     audio.unlockFanfare();
-    for (const id of added) celebration.show(SKILL_BY_ID.get(id));
+    for (const id of added) celebration.show(skillShown(progression.state, id));
     hud.earnBadges?.(added);
     return added;
   }
@@ -872,7 +870,7 @@ export function createWalkLifecycle({
     cat.rotation.y = 0; // rotation 0 faces -z, into the area
     scene.add(cat);
     // your pace IS the world's pace: breed speed sets how fast anything scrolls
-    const pace = 2.2 + PERSONALITIES[active.breed].speed * 0.8;
+    const pace = paceFor(active.breed, (cat.userData.stars = effectStars(state, walkedCatId(state), active.breed))); // Speed, Senses and Courage for this walk (catstats/effects.js)
     player.setAvatar(cat, placePace(pace, areaId));
     player.setFloat(placeFloat(areaId)); // the Reef's float row (null everywhere else: nothing moves)
     player.setGround(ground);
@@ -2060,7 +2058,7 @@ export function createWalkLifecycle({
         onMove: (m) => session.clanFight.answer(m),
       }),
       audio, fx: session.fx, hud, log, areaId, walkStamp, playerId: pid,
-      playerSpecial: PERSONALITIES[cat.userData.breed]?.special,
+      playerSpecial: PERSONALITIES[cat.userData.breed]?.special, playerStars: cat.userData.stars,
       reducedMotion, isGround: clanWalkable, player, runSpeed: pace, clanHome, picks,
       sendEvent: (ev) => session.net?.sendEvent(ev),
       terrain: ground,
@@ -2231,7 +2229,7 @@ export function createWalkLifecycle({
     // says one line. Local to this device (nothing on any wire), no
     // randomness. Its kennel is solid; its meshes are freed in endWalk before
     // the scene traversal. Spotting it is updateInteractions' (s.dog.spotPos).
-    const fearlessCat = isFearless(PERSONALITIES[cat.userData.breed]?.special);
+    const fearlessCat = isBrave(cat.userData.breed, cat.userData.stars);
     // A fearless cat hears the bark every time, and is told so once a walk.
     let shrugged = false;
     const dog = createYardDog(scene, propsFor(areaId).dogYard, {
@@ -2544,7 +2542,7 @@ export function createWalkLifecycle({
       }).catch((err) => note('ui', err));
     }
     hud.setLesson?.(lesson?.kind === 'first' && !lesson.finished);
-    hud.setBadges?.(state.skills); // the skills the save lists, also on a resume; saves nothing
+    settleBornSkills(progression, celebration); hud.setBadges?.(writtenSkills(state)); // her stars' skills written quietly (bornskills.js), then the badges, also on a resume
     denShop?.setActive(isDen && roomSeed === undefined); // never in a room walk
     getHomebase().hide();
     session.welcome = welcome;

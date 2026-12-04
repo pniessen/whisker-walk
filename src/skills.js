@@ -1,23 +1,32 @@
 // v18 "Cat Skills" — the static catalog of the fourteen earned abilities and
 // the feat predicates that unlock them.
 //
-// This module is deliberately PURE and has ZERO imports: no THREE, no DOM,
-// nothing from src/game/* or src/main.js, and nothing from progression.js
-// either. Two reasons:
+// Skills are milestones on the cat stats (spec 2026-12-03-cat-stats, 5 and 15.1):
+// once a save is converted (catStatsSince), a cat holds a skill when her own
+// record lists it, or her stat has reached its star and it has no trial. The
+// counters below decide only for a save that has not been converted, and for the
+// one-time conversion itself.
+//
+// This module is deliberately PURE: no THREE, no DOM, nothing from src/game/*
+// or src/main.js, and nothing from progression.js either. Its only import is
+// catstats/held.js (pure data over the save). Two reasons:
 //
 //  1. hasSkill() is the contract every v18 ability gates its effect behind,
 //     so it has to be callable from a unit test, from the home-base UI, and
 //     from deep inside the per-frame render loop without dragging a
 //     dependency graph along.
 //  2. progression.js imports SKILL_IDS from here (sanitizeSkills validates
-//     against the catalog). Keeping this file import-free makes that edge
-//     unconditionally cycle-free.
+//     against the catalog). Nothing held.js reaches imports this file, so that
+//     edge stays cycle-free.
 //
 // Abilities are permanent and always-on: no loadout, no respec, no
 // prerequisites. Fourteen flat unlocks across four families — the spec's
 // twelve, then Tightrope Tail and Long Leap (Rooftops step 5). Sea Legs shipped one wave late: v18 descoped it (CF-12) and v20
 // reinstated it once water became solid; the history is on its entry below,
 // with a pointer at the end of SKILLS where the descope note used to sit.
+
+import { converted, walkedId, recordSkills, levelReached, catStars, milestoneText } from './catstats/held.js';
+import { MILESTONES } from './catstats/milestones.js';
 
 /** @typedef {import('./types/save.js').FriendRungs} FriendRungs */
 /** @typedef {import('./types/save.js').SkillProgress} SkillProgress */
@@ -504,52 +513,78 @@ function persistedSkillIds(state) {
 
 // hasSkill(state, id) → boolean. THE contract every v18 ability gates on.
 //
-// True when `id` is a real catalog id AND either (a) the save already lists
-// it as earned, or (b) its feat predicate is satisfied right now — except for
-// a TRIAL skill (`trial: true`, only Long Leap), which is held through (a)
-// alone: its full counter makes the trial ready (trialReady), not the skill
-// held. For every other skill the union is deliberate:
+// A converted save: the WALKED cat (walkedcat.js: her made cat, otherwise the preset)
+// holds it when her record lists it, or, for a skill with no trial, her stat has
+// reached its star. A trial skill is held through her record alone.
 //
-//  - (a) alone would mean an ability stays dead until whatever writes
-//    state.skills has run, coupling every ability task to the UI task.
-//  - (b) alone would let a threshold change revoke an earned ability, which
-//    the spec explicitly forbids.
+// A save not yet converted keeps the old rule: listed in state.skills, or (no
+// trial) its counter met.
 //
 // Unknown ids return false rather than throwing, and `state` may be any type
 // at all (see the coercion helpers at the top of this file).
 export function hasSkill(state, id) {
   const skill = SKILL_BY_ID.get(id);
   if (!skill) return false;
+  if (converted(state)) {
+    const cat = walkedId(state);
+    return recordSkills(state, cat).includes(id) || (!skill.trial && levelReached(state, cat, id));
+  }
   if (persistedSkillIds(state).includes(id)) return true;
-  if (skill.trial) return false;
+  return !skill.trial && counterMet(state, skill);
+}
+
+function counterMet(state, skill) {
   const { have, need } = skill.progress(state);
   return have >= need;
 }
 
-// unlockedSkills(state) → array of earned ability ids, in catalog order.
-// Same rule as hasSkill (persisted OR predicate-satisfied for ordinary
-// skills; persisted only for trial skills), so the caller that writes
-// state.skills can simply persist this list: a trial skill never enters it
-// through its counter.
+// unlockedSkills(state) → array of the walked cat's skills, in catalog order,
+// so the caller that records unlocks can simply persist this list: a trial
+// skill never enters it before its trial.
 export function unlockedSkills(state) {
   return SKILLS.filter((s) => hasSkill(state, s.id)).map((s) => s.id);
 }
 
+// The skills the save has WRITTEN for the walked cat (the HUD's badges): her
+// record once converted, otherwise state.skills.
+/** @param {unknown} state @returns {string[]} */
+export function writtenSkills(state) {
+  return converted(state) ? recordSkills(state, walkedId(state)) : persistedSkillIds(state);
+}
+
+// What the old rule had the child holding: state.skills, plus every non-trial
+// skill whose counter is met. The one-time conversion gives these to each cat.
+/** @param {unknown} state @returns {string[]} */
+export function skillsHeldByOldRule(state) {
+  const listed = persistedSkillIds(state);
+  return SKILLS.filter((s) => listed.includes(s.id) || (!s.trial && counterMet(state, s))).map((s) => s.id);
+}
+
 // skillProgress(state, id) → { have, need } for one ability, or null for an
-// unknown id. Convenience wrapper so UI code never has to look the entry up
-// itself (and never has to handle a missing entry).
+// unknown id. Converted: the walked cat's stars (to one decimal, rounded down)
+// against the skill's star, and `stat` names which.
 /** @param {unknown} state @param {string} id @returns {SkillProgress | null} */
 export function skillProgress(state, id) {
   const skill = SKILL_BY_ID.get(id);
   if (!skill) return null;
-  return skill.progress(state);
+  if (!converted(state)) return skill.progress(state);
+  const { stat, level } = MILESTONES[id];
+  return { have: Math.floor(catStars(state, walkedId(state), stat) * 10 + 1e-6) / 10, need: level, stat };
+}
+
+// The catalog entry as it reads for this save: once converted, what it asks for
+// is the stat's star, not the old counter.
+/** @param {unknown} state @param {string} id */
+export function skillShown(state, id) {
+  const skill = SKILL_BY_ID.get(id);
+  return skill && converted(state) ? { ...skill, feat: `Reach ${milestoneText(id)}` } : skill;
 }
 
 // ---------------------------------------------------------------------------
 // Trial skills (docs/superpowers/specs/2026-12-03-skill-trials-design.md §6.1)
 //
-// A trial skill is earned by practice (its counter) AND then a trial. These
-// helpers are pure and hostile-state safe like everything above.
+// A trial skill is opened by the walked cat's stat (before the conversion: by
+// its counter) AND then a trial. These helpers are pure and hostile-state safe.
 // ---------------------------------------------------------------------------
 
 // Trial-skill ids in catalog order (['long-leap'] in the pilot).
@@ -561,22 +596,21 @@ export function isTrialSkill(id) {
   return typeof id === 'string' && TRIAL_SKILL_IDS.includes(id);
 }
 
-// trialReady(state, id) → true when `id` is a trial skill, its counter is met,
-// and state.skills does not list it yet: the trial may be offered.
+// trialReady(state, id) → true when `id` is a trial skill the walked cat does
+// not hold and has reached: the trial may be offered.
 /** @param {unknown} state @param {string} id @returns {boolean} */
 export function trialReady(state, id) {
   const skill = SKILL_BY_ID.get(id);
-  if (!skill || !skill.trial) return false;
-  if (persistedSkillIds(state).includes(id)) return false;
-  const { have, need } = skill.progress(state);
-  return have >= need;
+  if (!skill || !skill.trial || hasSkill(state, id)) return false;
+  return converted(state) ? levelReached(state, walkedId(state), id) : counterMet(state, skill);
 }
 
-// grandfatheredTrialSkills(state) → the trial-skill ids an old save held
-// through the counter alone (met, not in state.skills), in catalog order. The
-// one-time migration after load writes these into state.skills so nobody
-// loses a skill under the new rule.
+// grandfatheredTrialSkills(state) → the trial-skill ids whose counter is met and
+// that state.skills does not list, in catalog order. The trial rule's migration
+// writes them into state.skills (an old save held them); the per-cat conversion
+// reads them as the trials ready at that moment. Always the counter.
 /** @param {unknown} state @returns {string[]} */
 export function grandfatheredTrialSkills(state) {
-  return TRIAL_SKILL_IDS.filter((id) => trialReady(state, id));
+  const listed = persistedSkillIds(state);
+  return SKILLS.filter((s) => s.trial && !listed.includes(s.id) && counterMet(state, s)).map((s) => s.id);
 }

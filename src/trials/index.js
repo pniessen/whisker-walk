@@ -16,6 +16,7 @@ import { createHoops, createMarker } from './hoops.js';
 import { createHazards } from './hazards.js';
 import { createTumble } from './tumble.js';
 import { createTrialUi } from './ui.js';
+import { clockScale } from './clock.js';
 import './words.js';
 
 /** @typedef {import('../types/trials.js').TrialRunnerOpts} TrialRunnerOpts */
@@ -32,8 +33,9 @@ const FINALE_MAX = 8; // s: the finale leap gives up (and the runner goes idle) 
 export function createTrialRunner(opts) {
   const { scene, cat, traversal, ground, player = null, reducedMotion, onPass, quiet } = opts;
   const skill = 'long-leap';
-  const course = coursesFor(opts.areaId)[0];
-  if (!course) return { update() {}, busy: false, dispose() {} };
+  const plain = coursesFor(opts.areaId)[0];
+  if (!plain) return { update() {}, busy: false, dispose() {} };
+  const course = { ...plain, seconds: plain.seconds * clockScale(opts.state) }; // a higher Agility gives a longer clock
   const ui = createTrialUi(opts.input, { touch: !!opts.input.win?.matchMedia?.('(pointer: coarse)')?.matches });
   const marker = createMarker(scene, course.start);
   const attempt = createAttempt(course);

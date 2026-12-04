@@ -178,6 +178,8 @@ export interface DenSpot {
 export interface SkillProgress {
   have: number;
   need: number;
+  /** once converted: the stat whose stars `have` and `need` count */
+  stat?: string;
 }
 export interface FriendRungs {
   met: number;

@@ -56,7 +56,7 @@ export function setupPatrolFights(session, deps) {
     const fightOpts = {
       ui: fightUi,
       audio, fx: session.fx, hud, log, areaId, walkStamp, playerId: pid,
-      playerSpecial: PERSONALITIES[cat.userData.breed]?.special,
+      playerSpecial: PERSONALITIES[cat.userData.breed]?.special, playerStars: cat.userData.stars,
       reducedMotion, isGround: clanWalkable, player, runSpeed: pace, picks,
       terrain: ground,
       actions: true, scars: active.breed !== 'hagrid', ownedMoves: ownedMovesNow,

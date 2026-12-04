@@ -4,7 +4,7 @@
 // writeSkills, so there is exactly one code path that adds a skill. Pure over
 // the state it is handed; its only import is skills.js (zero-import), so the
 // edge is cycle-free.
-import { SKILL_IDS, grandfatheredTrialSkills } from './skills.js';
+import { SKILL_IDS, grandfatheredTrialSkills, writtenSkills } from './skills.js';
 import { grantCatSkills } from './catstats/save.js';
 
 /** @typedef {import('./types/save.js').State} State */
@@ -12,7 +12,10 @@ import { grantCatSkills } from './catstats/save.js';
 const KNOWN_SKILL_IDS = new Set(SKILL_IDS);
 
 // writeSkills(state, ids) → array of the ids that were NEWLY added to
-// state.skills, in catalog order. v18 Task 1.4.
+// state.skills, in catalog order. v18 Task 1.4. Once the save is converted to
+// per-cat skills, "newly added" means new to the WALKED cat's record: a skill
+// another cat already holds is still new to this one. state.skills stays the
+// union of every cat's.
 //
 // This is the only writer of state.skills. Without it the field
 // sanitizes correctly but is never populated, which quietly voids the
@@ -37,17 +40,18 @@ const KNOWN_SKILL_IDS = new Set(SKILL_IDS);
 export function writeSkills(state, ids) {
   if (!Array.isArray(ids)) return [];
   const wanted = new Set(ids.filter((id) => typeof id === 'string' && KNOWN_SKILL_IDS.has(id)));
-  const already = new Set(state.skills);
+  const already = new Set(writtenSkills(state));
   const added = SKILL_IDS.filter((id) => wanted.has(id) && !already.has(id));
   if (added.length === 0) return [];
-  const merged = SKILL_IDS.filter((id) => already.has(id) || wanted.has(id));
+  const listed = new Set(state.skills);
+  const merged = SKILL_IDS.filter((id) => listed.has(id) || added.includes(id));
   state.skills = merged.slice(0, KNOWN_SKILL_IDS.size);
   // A skill dropped by the cap was not actually recorded, so it must not
   // be reported as newly unlocked either (unreachable while the cap is
   // the catalog length, but the two must not be able to disagree).
   const kept = new Set(state.skills);
   const done = added.filter((id) => kept.has(id));
-  grantCatSkills(state, done); // the walked cat's own record (nothing reads it for gates yet)
+  grantCatSkills(state, done); // the walked cat's own record
   return done;
 }
 

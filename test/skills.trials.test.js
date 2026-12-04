@@ -7,6 +7,11 @@ import { memoryStorage } from './helpers/storage.js';
 // a trial skill's counter only makes its trial READY; the skill is HELD only
 // once state.skills lists it (written by passing the trial, or by the one-time
 // grandfathering migration).
+// That counter rule is the first block below, over raw saves. A loaded save is converted: the walked cat's Agility
+// opens the trial, and the counter is read once, by the conversion (test/catstats/ready.test.js).
+// The tabby's Agility starts at 2 stars: 1.5 points of growth is her third.
+const growToThree = (state) => { state.catStats.tabby = { grow: { speed: 0, agility: 1.5, stealth: 0, senses: 0, courage: 0, heart: 0 }, skills: [] }; };
+
 describe('trial skills', () => {
   it('Long Leap is the only trial skill', () => {
     expect(TRIAL_SKILL_IDS).toEqual(['long-leap']);
@@ -103,21 +108,24 @@ describe('trialRule: the one-time grandfathering after load', () => {
     expect(p.state.skills).toEqual(SKILL_IDS.filter((id) => ['tightrope-tail', 'big-swat', 'long-leap'].includes(id)));
   });
 
-  it('a fresh save is already migrated: filling the bar later only makes the trial ready', () => {
+  it('a fresh save is already migrated: filling the old bar later neither grants Long Leap nor opens the trial (Agility does)', () => {
     const storage = storageWith(null);
     const p = createProgression(storage);
     expect(p.state.trialRule).toBe(1);
     for (let i = 0; i < 15; i++) p.recordFeat('leap');
     expect(p.state.feats.leap).toBe(15);
     expect(p.state.skills).not.toContain('long-leap');
-    expect(trialReady(p.state, 'long-leap')).toBe(true);
+    expect(trialReady(p.state, 'long-leap')).toBe(false);
     const again = createProgression(storage);
     expect(again.state.skills).not.toContain('long-leap');
     expect(again.state.trialRule).toBe(1);
+    expect(trialReady(again.state, 'long-leap')).toBe(false);
+    growToThree(again.state);
     expect(trialReady(again.state, 'long-leap')).toBe(true);
+    expect(hasSkill(again.state, 'long-leap')).toBe(false);
   });
 
-  it('an old save with 14 leaps is not granted; the bar filling afterwards does not grant either', () => {
+  it('an old save with 14 leaps is not granted; the bar filling afterwards neither grants nor opens the trial', () => {
     const storage = storageWith(oldSave({ feats: { leap: 14 } }));
     const p = createProgression(storage);
     expect(p.state.skills).not.toContain('long-leap');
@@ -131,7 +139,7 @@ describe('trialRule: the one-time grandfathering after load', () => {
     expect(stored(storage).skills).not.toContain('long-leap');
     const again = createProgression(storage);
     expect(again.state.skills).not.toContain('long-leap');
-    expect(trialReady(again.state, 'long-leap')).toBe(true);
+    expect(trialReady(again.state, 'long-leap')).toBe(false);
   });
 
   it('an old save that already lists Long Leap keeps it, and only gains the marker', () => {
@@ -143,7 +151,8 @@ describe('trialRule: the one-time grandfathering after load', () => {
   it('a migrated save is never migrated again (trialRule 1 with a full bar stays only ready)', () => {
     const p = createProgression(storageWith(oldSave({ feats: { leap: 20 }, trialRule: 1 })));
     expect(p.state.skills).not.toContain('long-leap');
-    expect(trialReady(p.state, 'long-leap')).toBe(true);
+    expect(hasSkill(p.state, 'long-leap')).toBe(false);
+    expect(trialReady(p.state, 'long-leap')).toBe(true); // the per-cat conversion grew her Agility to keep it
   });
 
   it('the sanitiser keeps only the number 1; anything else reads as not yet migrated', () => {

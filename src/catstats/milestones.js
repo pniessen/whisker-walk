@@ -1,5 +1,5 @@
 // Skills as milestones on the stats (spec 5): the stat and star a skill opens at. Starting levels, tuned later.
-// Data only in step 1: nothing gates on these yet (hasSkill still reads state.skills).
+// hasSkill (skills.js) and the skill trial read these through held.js.
 import { costTo, STAR_MIN } from './stats.js';
 
 /** @type {Readonly<Record<string, Readonly<{ stat: string, level: number }>>>} */
@@ -29,8 +29,7 @@ export function levelProgress(stars, level) {
 }
 
 // The nearest milestone for the card: a trial that is ready first, otherwise the not-yet-held skill with the
-// smallest growth still to do. Null when every skill is held or already reached by the stars (its old counter
-// still decides in step 1).
+// smallest growth still to do. Null when every skill is held or already reached by the stars.
 /** @typedef {{ id: string, name: string, stat: string, level: number, ready: boolean, progress: number }} Milestone */
 /** @param {Record<string, number>} stars @param {readonly string[]} held @param {(id: string) => boolean} trialIsReady @param {(id: string) => string} nameOf @returns {Milestone | null} */
 export function nearestMilestone(stars, held, trialIsReady, nameOf) {

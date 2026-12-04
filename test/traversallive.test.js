@@ -680,12 +680,18 @@ describe('the leap and the drop', () => {
     const progression = createProgression(storage);
     let celebrated = 0;
     const tally = traversalTally(progression, () => { celebrated++; });
+    // The counter unlocks nothing in play any more; the per-cat conversion of an old save still reads it.
+    const afterUpdate = () => {
+      mem.set('whisker-walk-save', JSON.stringify({ ...progression.state, catStatsSince: null }));
+      return createProgression(storage).state;
+    };
     for (let i = 0; i < 19; i++) tally('cross');
-    expect(hasSkill(progression.state, 'tightrope-tail')).toBe(false);
+    expect(afterUpdate().skills).not.toContain('tightrope-tail');
     tally('cross');
     expect(progression.state.feats.cross).toBe(20);
     expect(celebrated).toBe(20);
-    expect(hasSkill(progression.state, 'tightrope-tail')).toBe(true);
+    expect(hasSkill(progression.state, 'tightrope-tail')).toBe(false); // her Agility is 2 stars; the skill's is 3
+    expect(hasSkill(afterUpdate(), 'tightrope-tail')).toBe(true);
   });
 });
 

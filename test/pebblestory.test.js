@@ -29,13 +29,16 @@ const KITTEN = 'lighthouse-job-kitten';
 const DT = 1 / 20;
 const record = (p, change) => p.savePlaceStory((state) => writePlaceStory(state, 'lighthouse', change));
 
-// A save: Pebble brought home `kitten` times, Long Leap held, its trial ready, or neither.
+// A save: Pebble brought home `kitten` times, Long Leap held, its trial ready, or neither. The tabby she walks starts
+// at Agility 2: a ready trial is her third star, and Long Leap is on her own record.
+const catRecord = (p, { ready, held }) => { p.state.catStats.tabby = { grow: { speed: 0, agility: ready ? 1.5 : 0, stealth: 0, senses: 0, courage: 0, heart: 0 }, skills: held ? ['long-leap'] : [] }; };
 const setUp = ({ held = false, ready = true, kitten = 2, before = () => {} } = {}) => (p) => {
   p.state.unlocked.areas.push('lighthouse');
   p.setArea('lighthouse');
   p.state.journal.lhjobkitten = kitten;
   if (ready) p.state.feats.leap = 15;
   p.state.skills = held ? ['long-leap'] : [];
+  catRecord(p, { ready, held });
   p.state.trialRule = 1;
   before(p);
 };
@@ -62,7 +65,7 @@ function again(start = {}) {
     MP: false, pid: 'me', getCloud: () => null, getPsecret: () => null, getSession: () => session, getIsTouch: () => false,
     player, progression: h.progression, log: { awardOnce: () => 0, award: () => 0, count: () => 0 },
     hud: { setPrompt: (t) => prompts.push(t), toast: noop, setObjective: noop, setBadges: noop },
-    audio: { trill: noop }, catVoice: noop, snapPhoto: noop, petNameFor: () => 'x', completeBoop: noop,
+    audio: { trill: noop, whiskerPing: noop }, catVoice: noop, snapPhoto: noop, petNameFor: () => 'x', completeBoop: noop,
   };
   interactions = createInteractions(deps);
   actions = createInteractActions({ ...deps, interactions });
@@ -420,7 +423,7 @@ describe('with the trial ready and not yet held', () => {
     expect(cats().state).toBe('hidden'); // the kitten job is back
     expect(cardText('lighthouse', h.progression.state).title).not.toBe(phrase('pebble.title'));
     expect(PLACE_STORIES.lighthouse.journal.line(rec())).toBeNull();
-    h.progression.state.skills = ['long-leap']; // earned on the Rooftops
+    h.progression.recordSkillUnlocks(['long-leap']); // earned on the Rooftops
     again();
     expect(session.story).toBeTruthy();
     expect(cats().state).toBe('story');

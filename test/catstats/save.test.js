@@ -89,9 +89,9 @@ describe('the one-time conversion (spec 15.5)', () => {
     expect(storage.getItem(SAVE)).toBe(before);
   });
   it('runs once: a converted save is left alone', () => {
-    const s = fresh({ skills: ['charmer'], catStatsSince: '2026-01-01', unlocked: { cats: ['tabby'], accessories: [], areas: [] } });
+    const s = fresh({ skills: ['charmer'], catStatsSince: '2126-01-01', unlocked: { cats: ['tabby'], accessories: [], areas: [] } });
     adoptCatStats(s);
-    expect(s.catStatsSince).toBe('2026-01-01');
+    expect(s.catStatsSince).toBe('2126-01-01');
     expect(s.catStats).toEqual({});
   });
   it('before the conversion a granted skill is not written to a record', () => {
