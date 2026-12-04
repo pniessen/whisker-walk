@@ -11,7 +11,6 @@
 import { FIGHT_MOVES } from '../fightmoves.js';
 import { SKILL_FAMILIES, SKILLS, hasSkill, skillProgress, skillShown, trialReady } from '../skills.js';
 import { levelProgress } from '../catstats/milestones.js';
-import { statHelpHtml } from '../catstats/card.js';
 import '../trialreadywords.js';
 import { escapeHtml } from '../escapehtml.js';
 import { phrase } from '../clanphrases.js';
@@ -106,7 +105,7 @@ export function renderSkillsHtml(state) {
       <div class="cards">${members.map((s) => skillCard(state, s)).join('')}</div>
     </div>`;
   }).join('');
-  return `${statHelpHtml()}${sections}
+  return `${sections}
     <div class="skills-footer">🐾 Abilities earned: ${earnedCount}/${SKILLS.length}</div>`;
 }
 

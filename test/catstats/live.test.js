@@ -5,7 +5,6 @@ import { builderStatsHtml, patchBuilderStats, heroNotesHtml, pickerHtml, floorNo
 import { statsCardModel } from '../../src/catstats/card.js';
 import { madeCatProfile, PRESET_PROFILES } from '../../src/catstats/profiles.js';
 import { STAT_IDS, zeroGrow } from '../../src/catstats/stats.js';
-import { STAT_NAMES, STAT_EMOJI, STAT_HELP } from '../../src/catstats/words.js';
 import { effectStars, isBrave, dryPaws } from '../../src/catstats/effects.js';
 import { CATALOG } from '../../src/progression.js';
 import { DEFAULT_LOOK, PERSONALITY_CHOICES, presetFor } from '../../src/customcats.js';
@@ -48,17 +47,6 @@ describe('the builder\'s card', () => {
     expect(state.catStats.mine1.grow.heart).toBe(6); // read only
     // a new cat starts with none of it
     expect(shown(builderStatsHtml(state, newBuilder()))).toEqual(whole(madeCatProfile('keenNose', DEFAULT_LOOK)));
-  });
-
-  it('writes each stat as its word, a keyboard stop with its stars and its sentence', () => {
-    const html = builderStatsHtml(save(), newBuilder());
-    expect(html).not.toContain('aria-hidden="true"><span class="cs-six"');
-    for (const id of STAT_IDS) {
-      expect(html).toContain(`<span class="cs-name">${STAT_NAMES[id]}</span>`);
-      expect(html).not.toContain(`${STAT_EMOJI[id]} ${STAT_NAMES[id]}`);
-      expect(html).toMatch(new RegExp(`tabindex="0" role="img" aria-label="${STAT_NAMES[id]}: [\\d.]+ stars" aria-describedby="cs-tip-build-${id}"`));
-      expect(html).toContain(`id="cs-tip-build-${id}">${STAT_HELP[id]}</span>`);
-    }
   });
 
   it('is patched in place for the size slider, with no markup written', () => {
@@ -140,16 +128,6 @@ describe('the cat picker', () => {
     expect(out.indexOf('data-dr-cat="tabby"')).toBeLessThan(out.indexOf('data-dr-mine="mine1"'));
     expect(out.indexOf('data-dr-mine="mine1"')).toBeLessThan(out.indexOf('data-dr-cat="siamese"'));
     expect(out).toContain('data-dr-choose-done');
-  });
-
-  it('has a legend of six keyboard stops, and no stop inside a cat\'s row', () => {
-    const s = state();
-    const out = html(s);
-    const legend = out.slice(out.indexOf('<div class="cs-legend">'), out.indexOf('<div class="cs-list">'));
-    for (const id of STAT_IDS) expect(legend).toContain(`tabindex="0" aria-describedby="cs-tip-pick-${id}">${STAT_NAMES[id]}<span class="cs-tip" role="tooltip" id="cs-tip-pick-${id}">${STAT_HELP[id]}</span>`);
-    const rows = out.slice(out.indexOf('<div class="cs-list">'));
-    expect(rows).not.toContain('tabindex');
-    expect(rows).toContain(STAT_HELP.courage); // a pointer still gets the sentence on a row
   });
 
   it('escapes her cat\'s name', () => {

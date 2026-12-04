@@ -1,13 +1,12 @@
-// The stats card on the home screen (spec 8, layout A): six stats in two rows of three, each with its name, stars and
-// a bar toward the next, and the nearest milestone under them. Read-only: pointing at a stat (or tabbing to it) says
-// what it does, and the Skills sheet lists the same sentences for touch.
+// The stats card on the home screen (spec 8, layout A): six stats in two rows of three, each with its stars and a
+// bar toward the next, and the nearest milestone under them. Read-only in step 1 (tapping it will open the Skills sheet, "My cat", with the later steps).
 import { escapeHtml } from '../escapehtml.js';
 import { SKILLS, isTrialSkill, trialReady } from '../skills.js';
 import { converted } from './held.js';
 import { STAT_IDS, starsOf, STAR_MAX } from './stats.js';
 import { startProfile } from './profiles.js';
 import { nearestMilestone, MILESTONES } from './milestones.js';
-import { STAT_NAMES, STAT_HELP, HELP_TITLE, CARD_WORDS } from './words.js';
+import { STAT_NAMES, STAT_EMOJI, CARD_WORDS } from './words.js';
 import './card.css';
 
 const SKILL_NAME = new Map(SKILLS.map((s) => [s.id, s.name]));
@@ -43,31 +42,16 @@ export function statsCardModel(state, id, customCats = []) {
 /** @param {number} whole @returns {string} */
 const starsText = (whole) => '★'.repeat(whole) + '☆'.repeat(STAR_MAX - whole);
 
-// A stat's sentence, shown by card.css while its parent is pointed at or has keyboard focus. `ref` is the id an
-// aria-describedby names ('' where the parent is not read out by itself).
-/** @param {string} stat @param {string} [ref] @returns {string} */
-export function tipHtml(stat, ref = '') {
-  return `<span class="cs-tip" role="tooltip" id="${escapeHtml(ref)}">${escapeHtml(STAT_HELP[/** @type {keyof typeof STAT_HELP} */ (stat)])}</span>`;
-}
-
-// The six sentences for the Skills sheet: card.css shows them only where there is no hover.
-/** @returns {string} */
-export function statHelpHtml() {
-  const rows = STAT_IDS.map((s) => `<dt>${escapeHtml(STAT_NAMES[/** @type {keyof typeof STAT_NAMES} */ (s)])}</dt><dd>${escapeHtml(STAT_HELP[/** @type {keyof typeof STAT_HELP} */ (s)])}</dd>`).join('');
-  return `<div class="cs-help"><h3>${escapeHtml(HELP_TITLE)}</h3><dl>${rows}</dl></div>`;
-}
-
 /** @param {StatsCardModel | null} m @returns {string} */
 export function statsCardHtml(m) {
   if (!m) return '';
   const cells = m.stats.map((s) => {
     const name = STAT_NAMES[/** @type {keyof typeof STAT_NAMES} */ (s.id)];
     const pct = Math.round(s.part * 100);
-    const ref = `cs-tip-home-${s.id}`;
-    return `<span class="cs-stat" tabindex="0" role="img" aria-label="${escapeHtml(CARD_WORDS.starsAria(name, Math.round(s.stars * 10) / 10))}" aria-describedby="${escapeHtml(ref)}">`
-      + `<span class="cs-word" aria-hidden="true">${escapeHtml(name)}</span>`
+    return `<span class="cs-stat" role="img" aria-label="${escapeHtml(CARD_WORDS.starsAria(name, Math.round(s.stars * 10) / 10))}">`
+      + `<span class="cs-ico" aria-hidden="true">${escapeHtml(STAT_EMOJI[/** @type {keyof typeof STAT_EMOJI} */ (s.id)])}</span>`
       + `<span class="cs-stars" aria-hidden="true">${escapeHtml(starsText(s.whole))}</span>`
-      + `<span class="cs-bar" aria-hidden="true"><i style="width:${escapeHtml(String(pct))}%"></i></span>${tipHtml(s.id, ref)}</span>`;
+      + `<span class="cs-bar" aria-hidden="true"><i style="width:${escapeHtml(String(pct))}%"></i></span></span>`;
   }).join('');
   const n = m.next;
   const next = n
