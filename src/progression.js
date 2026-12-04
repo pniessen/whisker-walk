@@ -264,7 +264,7 @@ for (const t of EXTRA_FEAT_TYPES) {
     throw new Error(`progression: feat tally '${t}' collides with an AWARDS type`);
   }
 }
-const FEAT_TYPES = new Set([...Object.keys(AWARDS), ...EXTRA_FEAT_TYPES]);
+const FEAT_TYPES = new Set([...Object.keys(AWARDS).filter((t) => t !== 'errand'), ...EXTRA_FEAT_TYPES]); // (an errand is per walk: no saved tally)
 // Ceiling on state.feats' per-type lifetime tallies. Same job as
 // STREAK_COUNT_MAX/RACE_MS_MAX above: asFiniteNonNegInt alone would happily
 // persist 1e15 "things tipped over", which is meaningless, renders badly in
