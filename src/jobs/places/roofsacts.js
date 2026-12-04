@@ -95,7 +95,7 @@ export function makePigeon(actorCtx, opts, k) {
   const group = new THREE.Group();
   group.name = chick ? 'critter-roofs-chick' : 'critter-roofs-guide';
   group.userData.noMerge = true;
-  group.scale.setScalar(opts.scale ?? (chick ? 1.8 : 3));
+  group.scale.setScalar(opts.scale ?? (chick ? 1.8 : opts.look === 'flock' ? 3.5 : 3));
   group.add(root);
   const at = opts.at ?? { x: 0, z: 0 };
   const pos = group.position;

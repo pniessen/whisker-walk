@@ -50,6 +50,13 @@ export function resumedState(saved) {
   return { ...saved, state };
 }
 
+// Yes while she carries a job's item, or is within HUSH metres of anything the current step is about (before the first step: always).
+export const HUSH = 10;
+export function jobHush(step, cat, held = /** @type {{ job?: unknown } | null | undefined} */ (null), mover = /** @type {{ x: number, z: number } | null | undefined} */ (null)) {
+  if (!step || held?.job) return true;
+  return [step.handoff?.at, step.beacon?.at, step.where, step.itemAt, mover, ...(step.items ?? []), ...(step.points ?? [])].some((p) => p && dist2d(cat, p) <= HUSH);
+}
+
 export function startJob(ctx) {
   const undo = []; // what a half-built job has made so far, undone in reverse if building it throws
   const kids = ctx?.scene?.children?.length ?? 0;
@@ -313,6 +320,8 @@ function buildJob(ctx, undo) {
     get over() { return finished; }, // the finish box has come and gone: nothing of the job is on screen any more
     get rung() { return clock.rung; },
     recipe, run, premiseText, extrasLabel,
+    // The walk asks (game/interactions.js): should the bystanders' offers (a nose touch, a nibble, a mark) keep quiet where the cat is?
+    hush: (cat) => api.active && jobHush(stepIndex < 0 ? null : recipe.steps[stepIndex], cat, session.carry?.mouth?.held, handle?.moverState),
     ask() {
       if (disposed || !active || stepIndex < 0) return;
       if (handle && canInteract(handle, session.cat.position)) { handle.keyHit = true; return; } // by a target the press is an interact, not an ask

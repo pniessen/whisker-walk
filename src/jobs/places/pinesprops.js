@@ -96,7 +96,7 @@ export function makeOwl(actorCtx, opts) {
 export function featherMesh() {
   const g = new THREE.Group();
   g.name = 'pines-feather';
-  g.scale.setScalar(2.4);
+  g.scale.setScalar(4);
   g.add(mesh(spindleGeo(0.17, 0.006, 0.032, 6), 0xf4ecd8));
   g.add(mesh(boxGeo(0.2, 0.006, 0.005), 0x6b5a48, [-0.012, 0.007, 0]));
   for (const x of [0.02, 0.048]) g.add(mesh(boxGeo(0.012, 0.004, 0.045), 0xa8845a, [x, 0.006, 0]));
@@ -107,7 +107,7 @@ export function featherMesh() {
 const HOP_H = 0.22;
 // The game's frog three times the size, a yellow throat, hopping as it goes. On the low Frog Stone it sits on top of it (the stone is a perch, not ground).
 export function makeFrog(actorCtx, opts) {
-  const { scale = 3, ...rest } = opts ?? {};
+  const { scale = 4.5, ...rest } = opts ?? {};
   const a = createCritterActor(actorCtx, { ...rest, type: 'frog' });
   a.group.name = 'pines-frog';
   a.group.scale.setScalar(scale);

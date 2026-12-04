@@ -92,7 +92,7 @@ const APPRENTICE = Object.freeze({
 
 const lark = { who: 'lark' };
 const LARK_FX = ['callring', 'moor-hush', 'clearzone'];
-const flight = (path) => ({ type: 'follow', path: path.map(at2), wake: 5, lag: 9, speed: 5, actor: lark }); // faster than any cat: it is never overrun, and it waits when she is far behind
+const flight = (path) => ({ type: 'follow', path: path.map(at2), wake: 5, lag: 4.5, speed: 5, actor: lark }); // faster than any cat; the short lag means it waits for her and never gets to the end while she stands still
 
 const SKYLARK = Object.freeze({
   id: 'moor-skylark', place: 'moor', stats: ['speed', 'senses'], icon: 'chick', premise: 'moor.job.skylark.premise', finish: 'moor.job.skylark.finish', ending: 'moor-lark-sky',
@@ -117,7 +117,7 @@ const SKYLARK = Object.freeze({
       beacon: { sight: 'twinkles at the end of the stepping stones where the bird is heading', at: at2(LARK_FORD) },
       notice: { x: LARK_BANK[1].x, y: 1, z: LARK_BANK[1].z }, state: 'she is at the stepping stones with the bird', stamp: '🐦',
       kidSays: 'The bird flies ahead and waits. I chase after it!',
-      fx: ['moor-hush', 'clearzone'],
+      fx: ['spot', 'moor-hush', 'clearzone'],
     },
     { // 3. over the stones and the water, then west along the lake heath
       kind: 'follow', where: { x: LARK_SPOT.x, z: LARK_SPOT.z, r: 3 }, retry: at2(LARK_RETRY.road),
@@ -126,15 +126,15 @@ const SKYLARK = Object.freeze({
       beacon: { sight: 'twinkles far along the lake heath where the bird is flying', at: at2(LARK_SPOT) },
       notice: { x: LARK_ROAD[1].x, y: 1, z: LARK_ROAD[1].z }, state: 'she is beside the lake with the bird', stamp: '🪨',
       kidSays: 'It flies over the river! I run across the stones and follow it to the lake.',
-      fx: ['moor-hush', 'clearzone'],
+      fx: ['spot', 'moor-hush', 'clearzone'],
     },
     { // 4. it drops onto the boulder at the old hawthorn's foot and sings: one hop up
       kind: 'reach', where: { x: BOULDER.x, z: BOULDER.z, y: BOULDER.y, r: 1.1 }, retry: at2(LARK_RETRY.boulder),
       handoff: { sight: 'The bird drops onto the grey boulder under the old tree and sings from the top of it', at: at2(BOULDER), sound: 'chime', actor: { who: 'lark', act: 'walkTo', to: { x: BOULDER.x - 0.3, z: BOULDER.z + 0.3, lift: BOULDER.y } } },
-      beacon: { sight: 'twinkles on top of the boulder beside the singing bird, rings spreading from it', at: { x: BOULDER.x, y: BOULDER.y, z: BOULDER.z }, stairs: [{ x: BOULDER.x, y: BOULDER.y, z: BOULDER.z }], sound: 'chime', actor: { who: 'lark', act: 'look' } },
+      beacon: { sight: 'twinkles on top of the boulder beside the singing bird, rings spreading from it', at: { x: BOULDER.x, y: BOULDER.y, z: BOULDER.z }, stairs: [{ x: BOULDER.x, y: BOULDER.y, z: BOULDER.z }], spot: [{ x: BOULDER.x, y: BOULDER.y, z: BOULDER.z, h: 7 }], sound: 'chime', actor: { who: 'lark', act: 'look' } },
       notice: { x: BOULDER.x, y: 1.4, z: BOULDER.z }, state: 'she is on the boulder with the bird', stamp: '🎵',
       kidSays: 'It landed on the big rock and it is singing. I hop up beside it!',
-      fx: ['stairglow', ...LARK_FX],
+      fx: ['stairglow', 'spot', ...LARK_FX],
     },
   ],
 });
@@ -178,7 +178,7 @@ const WARREN = Object.freeze({
       beacon: { sight: 'twinkles and a pool of light on the grass beside the tumbling little rabbits', at: at2(WATCH_SPOT), pools: [{ x: WATCH_SPOT.x, z: WATCH_SPOT.z, r: 1.1 }] },
       notice: { x: WARREN_MID.x, y: 0.4, z: WARREN_MID.z }, state: 'she is sitting close and the little rabbits are playing', stamp: '🐇',
       kidSays: 'The baby rabbits are playing! I go and sit close, very gently.',
-      fx: ['lightpool', 'moor-hush', 'clearzone'],
+      fx: ['sitspot', 'lightpool', 'moor-hush', 'clearzone'],
     },
   ],
 });

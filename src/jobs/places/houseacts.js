@@ -179,7 +179,7 @@ function napEnding(ctx) {
 // ============================================================================================================================
 const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the bird and critter models face -z
 const LAST = { mouse: /** @type {{ x: number, z: number } | null} */ (null) };
-const ROBIN_SCALE = 2;
+const ROBIN_SCALE = 3.4;
 
 function makeRobin(actorCtx, opts) {
   const group = new THREE.Group();

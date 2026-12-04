@@ -13,7 +13,7 @@ import { registerFairActs } from './fairacts.js';
 import { registerFairProps } from './fairprops.js';
 import { SPAWN, JUGGLER, LISTEN, PIN1, PIN2, SEARCH_AT, GALLERY, RAIL_PIN, GULL, STAIRS, RETRY_REACH, MAT, WAIT, STAGE, STAGE_STAND, WALK1, WALK2,
   STAND, TELLER, TENT_CUE, TENT_LISTEN, DROP, MIDWAY_LOOK, BALL_SPOTS, BALL_HUNT,
-  MGR_SOUTH, BOX, BOX_STAND, BOX_RETRY, POSTS, TUNE_ORDER, TUNE_AREA } from './fairdata.js';
+  MGR_SOUTH, BOX, BOX_STAND, BOX_RETRY, POSTS, TUNE_ORDER, TUNE_AREA, POST_COLOURS } from './fairdata.js';
 
 registerJobText({
   'fair.job.juggler.premise': () => phrase('fair.job.juggler.premise'),
@@ -136,13 +136,13 @@ const TUNE = Object.freeze({
     { // 1. by the merry-go-round: the box behind it stutters on three notes
       kind: 'listen', where: { x: MGR_SOUTH.x, z: MGR_SOUTH.z, r: MGR_SOUTH.r },
       handoff: { sight: 'Three broken notes stutter from behind the merry-go-round, and four coloured posts stand round it', at: at2(MGR_SOUTH), sound: 'chime' },
-      beacon: { sight: 'a twinkle by the ride while the box behind it wobbles and stutters', at: at2(MGR_SOUTH) },
+      beacon: { sight: 'a column of light by the ride while the box behind it stutters', at: at2(MGR_SOUTH), spot: [{ ...at2(MGR_SOUTH), h: 6 }] },
       notice: { x: BOX.x, y: 1, z: BOX.z }, state: 'she is beside the merry-go-round', stamp: '🎵',
       kidSays: 'Something behind the merry-go-round is playing a broken tune. I go and listen.',
-      fx: ['fair-broken-tune', 'clearzone'],
+      fx: ['fair-broken-tune', 'spot', 'clearzone'],
     },
     { // 2. the posts light in turn with a note each; she touches them in the same order
-      kind: 'repeat', where: { x: TUNE_AREA.x, z: TUNE_AREA.z, r: TUNE_AREA.r }, order: [...TUNE_ORDER], points: POSTS.map(at2),
+      kind: 'repeat', colors: POST_COLOURS, showHeight: 8, where: { x: TUNE_AREA.x, z: TUNE_AREA.z, r: TUNE_AREA.r }, order: [...TUNE_ORDER], points: POSTS.map(at2),
       handoff: { sight: 'The coloured posts light one after another, a note with each', at: at2(POSTS[TUNE_ORDER[0]]), sound: 'chime' },
       beacon: { sight: 'the lamps on the posts glow in the order of the tune, over and over', at: at2(POSTS[TUNE_ORDER[0]]) },
       notice: { x: POSTS[TUNE_ORDER[0]].x, y: 1.6, z: POSTS[TUNE_ORDER[0]].z }, state: 'she has touched the posts in the right order', stamp: '🎹',

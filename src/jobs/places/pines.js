@@ -88,6 +88,7 @@ const EGG_JOB = Object.freeze({
 });
 
 // ---- pines-owl: a solitary dim-wood sneak --------------------------------------------------------------------------------------------------------------
+const OWL_WAY = Object.freeze([at2(OWL_TROUBLE), { x: -3, z: 7 }, at2(OWL_LISTEN), at2(FEATHER)]); // the open way in between the pines: motes stream along it
 const OWL_PERCH = Object.freeze({ x: OWL_AT.x, y: BRANCH_H + 0.4, z: OWL_AT.z });
 const owlWatcher = () => ({ at: at2(OWL_AT), yaws: OWL_YAWS.slice(), hold: [3.5, 5.5], tell: 1.1, turn: 1.2, depth: 7, half: 0.7, hides: OWL_HIDES.map((h) => ({ ...h })), actor: { type: 'pines-owl-ref', who: 'owl' } });
 const OWL_FX = ['pines-hush', 'clearzone'];
@@ -105,26 +106,26 @@ const OWL_JOB = Object.freeze({
     { // 1. a soft hoot from the east pines; a pale round shape on a branch turns its head
       kind: 'listen', where: { x: OWL_LISTEN.x, z: OWL_LISTEN.z, r: 3 },
       handoff: { sight: 'A soft hoot comes from the east pines, where a pale round bird on a low branch turns its head toward her', at: at2(OWL_TROUBLE), sound: 'call', actor: { who: 'owl', act: 'call' } },
-      beacon: { sight: 'twinkles round a pale round shape sitting on a branch under a big pine, rings spreading below it each time it hoots', at: OWL_PERCH, sound: 'call', actor: { who: 'owl', act: 'look' } },
+      beacon: { sight: 'a column of light on a pale round owl on a branch under a big pine, rings spreading below each hoot', at: OWL_PERCH, path: OWL_WAY, spot: [{ x: OWL_AT.x, z: OWL_AT.z, h: 7 }], sound: 'call', actor: { who: 'owl', act: 'look' } },
       notice: { x: OWL_AT.x, y: BRANCH_H, z: OWL_AT.z }, state: 'she is under the pines, in sight of the owl', stamp: '🦉',
       kidSays: 'Something is saying hoo-hoo in the pines, and a pale round bird on a branch is looking at me. I go closer!',
-      fx: [...OWL_FX, 'callring'],
+      fx: [...OWL_FX, 'callring', 'spot', 'wisp'],
     },
     { // 2. the owl's slow head swings, with a chin lift first; the trunks are cover
       kind: 'sneak', where: { x: FEATHER.x, z: FEATHER.z, r: FEATHER_R }, retry: at2(OWL_RETRY), watcher: owlWatcher(),
       handoff: { sight: 'The owl blinks slowly, lifts its chin and turns its head the other way; a pale cone on the needles shows where it looks', at: at2(OWL_AT), sound: 'call', actor: { who: 'owl', act: 'call' } },
-      beacon: { sight: 'a twinkle on a pale feather lying on the dark needles under the owl\'s branch', at: at2(FEATHER) },
+      beacon: { sight: 'a twinkle on a pale feather lying on the dark needles under the owl\'s branch', at: at2(FEATHER), path: OWL_WAY, spot: [{ ...at2(FEATHER), h: 3.5 }] },
       notice: { x: OWL_AT.x, y: BRANCH_H, z: OWL_AT.z }, state: 'she is beside the feather and the owl never saw her', stamp: '🤫',
       kidSays: 'The owl turns its head one way and then the other. When it looks away I creep from tree to tree to the feather.',
-      fx: [...OWL_FX],
+      fx: [...OWL_FX, 'spot', 'wisp'],
     },
     { // 3. the feather in her mouth, to the standing stones
       kind: 'carry', item: FEATHER_ID, itemKind: 'pin', itemAt: at2(FEATHER), autoDrop: true, where: { x: STONES_SPOT.x, z: STONES_SPOT.z, r: STONES_R },
       handoff: { sight: 'The owl hoots gently down at the feather by her paws, then turns its head toward the two standing stones', at: at2(OWL_AT), sound: 'call', actor: { who: 'owl', act: 'show', to: at2(STONES_SPOT) } },
-      beacon: { sight: 'a bright pool of light and twinkles between the two tall standing stones by the water', at: at2(STONES_SPOT), sound: 'chime' },
+      beacon: { sight: 'a bright pool of light and twinkles between the two tall standing stones by the water', at: at2(STONES_SPOT), spot: [{ ...at2(STONES_SPOT), h: 6 }], sound: 'chime' },
       notice: { x: FEATHER.x, y: 0.3, z: FEATHER.z }, state: 'the feather lies between the standing stones', stamp: '🪶',
       kidSays: 'I pick up the feather and carry it to the two big stones where the light is.',
-      fx: [...OWL_FX, 'lightpool'],
+      fx: [...OWL_FX, 'lightpool', 'spot'],
     },
   ],
 });
@@ -146,7 +147,7 @@ const FROG_JOB = Object.freeze({
       beacon: { sight: 'twinkles on the green frog squatting by the bog, rings spreading from it', at: at2(FROG_SPOTS[0]), sound: 'bubble', actor: { who: 'frog', act: 'look' } },
       notice: { x: FROG_SPOTS[0].x, y: 0.3, z: FROG_SPOTS[0].z }, state: 'she is by the bog, watching the frog', stamp: '👂',
       kidSays: 'A big frog is croaking by the muddy pool. I go over to see it!',
-      fx: FROG_FX,
+      fx: [...FROG_FX, 'spot'],
     },
     { // 2. it hops between dry spots: creeping gets close, rushing sends it off, a pounce pins it gently
       kind: 'hunt', where: { x: FROG_HUNT.x, z: FROG_HUNT.z, r: 5 }, retry: at2(FROG_RETRY),
@@ -155,7 +156,7 @@ const FROG_JOB = Object.freeze({
       beacon: { sight: 'rings spreading from the frog on its dry tussock by the bog', at: at2(FROG_HUNT), sound: 'bubble' },
       notice: { x: FROG_SPOTS[0].x, y: 0.3, z: FROG_SPOTS[0].z }, state: 'the frog is under her paws, wriggling', stamp: '🐸',
       kidSays: 'The frog hops away if I run at it. I creep up slowly and then I pounce!',
-      fx: FROG_FX,
+      fx: [...FROG_FX, 'spot'],
     },
     { // 3. it wriggles free and leaps for the Frog Stones; she hops up beside it
       kind: 'reach', where: { x: STONE_PERCH.x, y: STONE_TOP, z: STONE_PERCH.z, r: 1.2 }, retry: at2(STONE_RETRY),
@@ -163,7 +164,7 @@ const FROG_JOB = Object.freeze({
       beacon: { sight: 'a twinkle on the low mossy stone, other frogs answering from the reeds beyond it', at: STONE_HIGH, sound: 'squeak' },
       notice: { x: STONE_PERCH.x, y: 1, z: STONE_PERCH.z }, state: 'she is up on the low stone beside the frog', stamp: '🪨',
       kidSays: 'The frog is hopping off to the big stones and waiting for me. I follow it and jump up next to it!',
-      fx: [...FROG_FX, 'pines-frog-leap'],
+      fx: [...FROG_FX, 'pines-frog-leap', 'spot'],
     },
   ],
 });
