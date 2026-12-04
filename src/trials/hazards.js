@@ -182,7 +182,7 @@ export function createHazards(course, { scene, audio = null, reducedMotion = fal
     update(t) {
       if (disposed) return;
       const tt = Number.isFinite(t) ? t : 0;
-      if (tt < lastT) for (const l of live) l.burstAt = -Infinity; // Again: the birds are back on their perch
+      if (tt < lastT) { for (const l of live) l.burstAt = -Infinity; cur.id = null; } // Again: the birds are back on their perch, and a hop cut short by the hit is no landing
       now = tt;
       for (const l of live) {
         const { phase, u } = phaseProgress(l.spec.rhythm, tt);

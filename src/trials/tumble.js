@@ -74,8 +74,9 @@ export function fallPoint(ground, from, away) {
   if (len > 1e-9 && away) {
     const dx = away.x / len, dz = away.z / len;
     const a = lowestAlong(ground, from, dx, dz);
-    // that way: lower ground, or (where nothing near is lower) straight down with a drift along it
-    if (a.y < below - SAME || !(all.y < below - SAME)) { best = { ...a, dx, dz }; given = true; }
+    // that way, when it reaches the lowest ground near (a lower roof on the way is no landing: the slates are walled in,
+    // roofsplan.js VOID), or (where nothing near is lower) straight down with a drift along it
+    if ((a.y < below - SAME && a.y <= all.y + SAME) || !(all.y < below - SAME)) { best = { ...a, dx, dz }; given = true; }
   }
   if (best.d === 0 && !given) return { x: from.x, y: below, z: from.z };
   // a little further, if the ground there is the same

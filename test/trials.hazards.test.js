@@ -205,6 +205,19 @@ describe('each hazard hits only in its window and only under its condition', () 
     hz.dispose();
   });
 
+  it('"Again" after a hit cut a hop toward them short: no phantom burst at the start', () => {
+    const h = specOf(LONG_LEAP_ROOFS, 'flock');
+    const { hz, at, calls } = make(alone(LONG_LEAP_ROOFS, h));
+    const [i0] = runOf(h, 'idle');
+    at(i0 + 0.2);
+    hitAt(hz, 'flock', { hop: { ...HITS.flock.hop, s: 0.5 } }); // mid-hop toward them when the attempt failed
+    at(0); // Again: she is back at the start, no hop
+    const before = calls.filter((c) => c.name === 'pounceWhoosh').length;
+    hz.hits({ x: 1.75, y: 3.6, z: 18 }, null, null);
+    expect(calls.filter((c) => c.name === 'pounceWhoosh').length).toBe(before);
+    expect(hitAt(hz, 'flock', { hop: { ...HITS.flock.hop, s: 0.5 } })).toBe(null); // and no burst to hit her
+  });
+
   it('"Again" (the attempt clock going back) replays the same rhythm and clears a burst', () => {
     const h = specOf(LONG_LEAP_ROOFS, 'flock');
     const { hz, at } = make(alone(LONG_LEAP_ROOFS, h));
@@ -435,6 +448,17 @@ describe('the soft tumble', () => {
     const { cat } = fall(ground, from, hz.knock('sleeper', from));
     expect(cat.position.y).toBeLessThan(LEVELS.EXTENSION);
     expect(cat.position.y).toBe(ground.y(cat.position.x, cat.position.z));
+  });
+
+  it('the dozing cat swats her off the terrace down to the side return, never onto the walled-in slates (VOID)', () => {
+    const ground = roofsArea().ground;
+    const { hz } = make(LONG_LEAP_ROOFS);
+    // on the terrace by hoop 3, near its east end, and half way up the climb: all within the sleeper's reach
+    for (const from of [{ x: 17, y: 6.6, z: 11.2 }, { x: 18, y: 6.6, z: 10.5 }, { x: 17, y: 5.8, z: 12 }]) {
+      const { cat } = fall(ground, from, hz.knock('sleeper', from));
+      const y = cat.position.y;
+      expect([from, y <= LEVELS.EXTENSION, Math.abs(y - LEVELS.VOID) > 1e-6]).toEqual([from, true, true]);
+    }
   });
 
   it('before start, and after it, update() reports done; a bad dt never moves her backwards', () => {
