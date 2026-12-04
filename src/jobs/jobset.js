@@ -109,3 +109,14 @@ export function cardLine(/** @type {string} */ place, /** @type {Save} */ state,
   const pick = promoteJob(rows, catStats, last, seed);
   return pick ? { kind: 'job', key: pick.stats[0], params: { name, job: pick.nameKey, id: pick.id } } : { kind: 'none', key: '', params: {} };
 }
+
+/**
+ * The welcome card's one job line for a walk, or null: a job the walk offers (offeredJobs). Null on a walk with no job set (an older build in the room, the guided lesson), while a
+ * job is already running and while a chapter waits. In a room only the room's pick; alone also the world's own jobs and today's errand. -> { stat, job: the row's nameKey, name }
+ */
+export function cardFor(/** @type {string} */ areaId, /** @type {Save & { walks: Record<string, number>, jobs?: { last?: Record<string, string> } }} */ state, /** @type {number | undefined} */ roomSeed, /** @type {(OfferSession & { job?: { active?: boolean } | null }) | null | undefined} */ session, /** @type {string | undefined} */ catName) {
+  if (!session?.job || session.job.active) return null;
+  const offered = offeredJobs(areaId, session, roomSeed !== undefined);
+  const line = cardLine(areaId, state, { name: catName || 'Your cat', seed: roomSeed ?? state.walks[areaId] ?? 0, catStats: null, last: state.jobs?.last?.[areaId], ctx: { can: (row) => offered.has(row.id) } });
+  return line.kind === 'job' ? { stat: line.key, job: line.params.job, name: line.params.name } : null;
+}

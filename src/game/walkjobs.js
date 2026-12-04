@@ -57,14 +57,9 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
       }
       return job;
     },
-    // The welcome card's one job line (or null): a job THIS walk offers, by her cat's name (jobs/jobset.js cardLine). Null while a chapter waits, on a walk with no job set (an
-    // older build in the room, the guided lesson) and while a job is already running. In a room only the room's pick; alone also the world's own jobs and today's errand.
+    // The welcome card's one job line (or null): a job THIS walk offers, by her cat's name (jobs/jobset.js cardFor).
     cardJob(areaId, state, roomSeed, session) {
-      if (!mod || !jobsOn() || !session?.job || session.job.active) return null;
-      const offered = mod.offeredJobs(areaId, session, roomSeed !== undefined);
-      const a = activeCat(state);
-      const line = mod.cardLine(areaId, state, { name: a.name || 'Your cat', seed: roomSeed ?? state.walks[areaId] ?? 0, catStats: null, last: state.jobs?.last?.[areaId], ctx: { can: (row) => offered.has(row.id) } });
-      return line.kind === 'job' ? { stat: line.key, job: line.params.job, name: line.params.name } : null;
+      return mod && jobsOn() ? mod.cardFor(areaId, state, roomSeed, session, activeCat(state).name) : null;
     },
     // A room member without the capability (an older build joining mid-walk) ends the job: it never shows for one child only.
     roomCheck(session, areaId, roster) { if (session.job && !jobsAgreed(roster, session.playerId, growOn(), areaId)) { session.job.dispose(); session.job = null; } },
