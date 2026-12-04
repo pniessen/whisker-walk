@@ -1,6 +1,6 @@
 // The tag table (spec 6): every award type (log.award / awardOnce in src/discoveries.js AWARDS), the traversal tally
 // types (src/progression.js EXTRA_FEAT_TYPES) and a passed trial, with the stats it leans on and how much it grows
-// them. Data only in step 1: nothing reads it for growth yet (step 2 does, through the one award hook).
+// them. src/catstats/grow.js reads it through the one award hook.
 // test/catstats/tags.test.js fails when an award type has no entry, so a new type has to be given a decision.
 
 // Growth sizes, as points on the star curve (a first star costs 1): spec 6's starting values, for the builder to tune.
@@ -48,9 +48,13 @@ export const TAGS = Object.freeze({
   perch: t(['agility'], 'moment'), cross: t(['agility'], 'moment'), leap: t(['agility'], 'errand'), race: t(['speed'], 'errand'),
   // a passed skill trial: +0.5 on the stat of the skill it opens (src/catstats/milestones.js)
   trial: t([], 'trial'),
-  // an errand (the errands design): its stat is its kind's, and the award's key names the kind ('errand-race', 'errand-lend')
+  // an errand (the errands design): its stat is its kind's, ERRAND_STATS below
   errand: t([], 'errand'),
 });
+
+// The errand kinds and the stat each leans on. An `errand` award names its kind in its key (src/catstats/grow.js).
+/** @type {Readonly<Record<string, string>>} */
+export const ERRAND_STATS = Object.freeze({ race: 'speed', hop: 'agility', stalk: 'stealth', sniff: 'senses', brave: 'courage', lend: 'heart' });
 
 // The growth a type gives each stat it leans on: the size, split across its stats.
 /** @param {string} type @returns {Record<string, number>} */

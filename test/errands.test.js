@@ -128,3 +128,19 @@ describe('a real walk', () => {
     green.g.w.endWalk();
   }, 120_000);
 });
+
+describe('cat stats', () => {
+  it('a race run as an errand grows speed once, through the real log and tally', async () => {
+    const { startGrowthWatch } = await import('../src/catstats/grow.js');
+    const progression = createProgression(memStorage());
+    const log = createDiscoveryLog(progression);
+    startGrowthWatch(progression.state, log);
+    const speed = () => Object.values(progression.state.catStats).reduce((n, r) => n + (r.grow?.speed ?? 0), 0);
+    payErrand(log, 'race', ERRAND_LINES['errand.race.paid']);
+    const once = speed();
+    expect(once).toBeGreaterThan(0);
+    progression.recordFeat('race'); // main.js's tally, straight after the pay
+    expect(speed()).toBe(once);
+    expect(progression.state.feats.errand).toBeUndefined();
+  });
+});
