@@ -122,9 +122,9 @@ const cut = (s, w) => (s.length > w ? s.slice(0, w - 1) + '…' : s.padEnd(w));
 function column(title, d, w) {
   const out = [title, '─'.repeat(w)];
   if (!d) return [...out, 'not reachable (asleep, off, or off the network)'];
-  out.push(`processor ${bar(d.busy)} ${d.busy}%`);
-  if (d.gpu !== null && d.gpu !== undefined) out.push(`graphics  ${bar(d.gpu)} ${d.gpu}%`);
-  if (d.memory !== null) out.push(`memory    ${bar(d.memory)} ${d.memory}%`);
+  out.push(`CPU ${bar(d.busy)} ${d.busy}%`);
+  if (d.gpu !== null && d.gpu !== undefined) out.push(`GPU ${bar(d.gpu)} ${d.gpu}%`);
+  if (d.memory !== null) out.push(`RAM ${bar(d.memory)} ${d.memory}%`);
   out.push(`waiting work ${d.load.toFixed(1)} on ${d.cores} cores${d.load > d.cores * 2 ? '  ⚠ overloaded' : ''}`, '', `builders (${d.agents.length})`);
   for (const a of d.agents) {
     out.push(`• ${a.name}`, `  ${[a.state, a.for, a.model].filter(Boolean).join(' · ')}${a.state === 'working' && a.quiet !== '0m' && a.quiet ? ` · quiet ${a.quiet}` : ''}`);
