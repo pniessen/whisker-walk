@@ -30,6 +30,8 @@ at the same time are fine; more will slow every run down. A full suite takes abo
 
 - **Something that needs this Mac**: the iOS app (`npm run ios:refresh`, Xcode), a browser you watch, the soak driver's own
   checks. Run those locally.
+- **The privacy scan** (`node scripts/privacy-scan.mjs`): its word list is a gitignored local file that never leaves this Mac,
+  so on the box it stops with "no private-denylist.local.txt". Run it locally.
 - **The box is off or asleep**: `ssh` fails and the script stops. The box is set never to sleep (`pmset sleep 0`); if it went
   away, it was turned off or lost its network.
 - **Another box**: `WW_BUILD_BOX=user@host scripts/remote-run.sh -- ...` (any Apple-silicon Mac with Node in
