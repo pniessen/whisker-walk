@@ -17,4 +17,11 @@ export const ERRAND_LINES = Object.freeze({
   'errand.lend.tilly': 'Tilly is so glad! 💗',
   'errand.lend.cat': 'Delivered. Your friend is so glad! 💗',
   'errand.lend.door': 'Delivered to the dome. 💗',
+  'errand.hop.done': 'Hop course done! 🐾',
+  'errand.sniff.done': 'You followed your nose! 👃',
+  'errand.stalk.done': 'So quiet! You crept right up. 🐾',
+  'errand.brave.dog': 'Right past the dog. So brave! 🦁',
+  'errand.brave.dark': 'You crossed the dark. So brave! 🦁',
+  'errand.brave.water': 'Out in the water and back. So brave! 🦁',
+  'errand.brave.edge': 'All the way out there. So brave! 🦁',
 });

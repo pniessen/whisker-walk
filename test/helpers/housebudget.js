@@ -105,7 +105,7 @@ export function houseWorstSpot(measure, levelIds) {
 // knock-overs, the golden mice, the mice, the yarn ball at its first spot, and the
 // house life (the finds' parts are the build's; the life adds the sunbeams and the
 // dust motes), settled once. Call after the merge and dusk. Returns dispose().
-export async function houseWalkThings(scene, area, { dusk = false, open = false, cats = 1, kitten = false } = {}) {
+export async function houseWalkThings(scene, area, { dusk = false, open = false, cats = 1, kitten = false, couch = false } = {}) {
   const { createKnockables } = await import('../../src/knockables.js');
   const { createGoldMice } = await import('../../src/goldmice.js');
   const { createCritters } = await import('../../src/critters.js');
@@ -136,6 +136,13 @@ export async function houseWalkThings(scene, area, { dusk = false, open = false,
   toy.placeAt(spot);
   toy.mesh.visible = true;
   const life = area.life({ scene, reducedMotion: open, log: null, audio: null, toy, dusk });
+  // The Old House story's own things, added after the house's life as the walk adds them (src/placestory/house/): Old
+  // Thimble (a second full cat), her cushion, drawing, the two little doors and every crayon mark; each tagged with its
+  // level, the ground floor's as the hall's.
+  const { buildHouseThings } = await import('../../src/placestory/house/things.js');
+  const built = buildHouseThings((x, z) => ground.y(x, z));
+  const story = couch ? built.all.filter((o) => o !== built.cat) : built.all; // `couch`: a second cat on this screen, so the story hides Old Thimble
+  scene.add(...story);
   const cam = { position: new THREE.Vector3(area.spawn.x, 3, area.spawn.z + 4) };
   life.settle(new THREE.Vector3(area.spawn.x, 0, area.spawn.z), cam);
   if (open) {
@@ -146,6 +153,7 @@ export async function houseWalkThings(scene, area, { dusk = false, open = false,
   }
   return () => {
     life.dispose?.();
+    scene.remove(...story);
     for (const c of catList) scene.remove(c);
     mochi?.dispose();
     for (const t of things) t.dispose?.();
