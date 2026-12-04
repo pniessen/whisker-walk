@@ -471,7 +471,7 @@ export function createBaseLife(ctx) {
       } else if (r.step >= M.STEP.awake && power < 1) { power = 1; applyPower(); }
 
       // Pip
-      pip.update(step, t, catPos ? { x: catPos.x, y: catPos.y, z: catPos.z, perched: !!session?.perched } : null, carrying !== null || (rec().cells & 3) !== 0);
+      pip.update(step, t, catPos ? { x: catPos.x, y: catPos.y, z: catPos.z, perched: !!session?.perched } : null, carrying !== null || rec().cells > 0);
 
       // the cells: each where its mode says
       for (const id of CELL_IDS) placeCell(id, t, catPos, session, camera);
