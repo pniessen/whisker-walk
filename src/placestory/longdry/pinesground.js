@@ -7,16 +7,22 @@ import { litMaterial } from '../../render/materials.js';
 /** @typedef {{ x: number, z: number }} Point */
 
 // The camp (rivalclans.js DISCS.pines, round (-38, 41)): the flood over the kits' nests, the rock they wait on, and the logs
-// from the rock out to dry ground on the east side, the side she comes from.
-export const FLOOD = Object.freeze({ x: -37.6, z: 40.9, r: 3.3 });
-export const ROCK = Object.freeze({ x: -37.8, z: 40.6, r: 0.9 });
-export const LOGS = Object.freeze([{ x: -37.2, z: 40.3 }, { x: -35.9, z: 39.5 }, { x: -34, z: 40.2 }]);
-export const DRY_END = Object.freeze({ x: -33.4, z: 40.5 });
+// from the rock out to dry ground by the gap in the camp's bramble ring (its north side), so nothing here looks walled off.
+export const FLOOD = Object.freeze({ x: -37.7, z: 40.9, r: 3.2 });
+export const ROCK = Object.freeze({ x: -37.8, z: 40.9, r: 0.9 });
+export const LOGS = Object.freeze([{ x: -37.5, z: 40.4 }, { x: -36.4, z: 39.3 }, { x: -37.5, z: 37.4 }]);
+export const DRY_END = Object.freeze({ x: -37.6, z: 36.7 });
+/** just outside the gap in the brambles: the way in */
+export const GATE = Object.freeze({ x: -37.9, z: 35 });
 const WAY = [ROCK, ...LOGS, DRY_END];
 
-// The swamp inlet: water running in from the north-east to the bog beside the camp (bog-2), and the spot she looks from.
-const STREAM = Object.freeze([{ x: -30.5, z: 32 }, { x: -34.5, z: 33.8 }, { x: -38.6, z: 32.4 }, { x: -42, z: 31 }]);
-export const INLET = Object.freeze({ at: STREAM[2], reach: 1.3 });
+// The swamp inlet: water running in from the north-east to the bog beside the camp (bog-2), and the spot she looks from. It
+// lies beyond the gap in the brambles, clear of the way in from the sandy path.
+const STREAM = Object.freeze([
+  { x: -31.5, z: 23.5 }, { x: -33.2, z: 25.6 }, { x: -34.6, z: 26.6 }, { x: -36.2, z: 28.6 }, { x: -38.2, z: 29.4 },
+  { x: -39.6, z: 30.6 }, { x: -41.8, z: 30.2 },
+]);
+export const INLET = Object.freeze({ at: STREAM[4], reach: 1.3 });
 
 // How far off the middle of a log still counts as on it. The wood is 0.45 m to each side; Stealth and Agility forgive more.
 export const logMargin = (/** @type {{ stealth?: number, agility?: number } | null | undefined} */ stars) => 0.75 + 0.06 * (((stars?.stealth ?? 1) - 1) + ((stars?.agility ?? 1) - 1));
@@ -64,16 +70,22 @@ export function createHighWater(host) {
   const inlet = new THREE.Group();
   inlet.name = 'longdry:inlet';
   const bed = /** @type {number[]} */ ([]);
+  const bank = /** @type {number[]} */ ([]);
   const parts = STREAM.slice(1).map((b, i) => ({ a: STREAM[i], b, d: Math.hypot(b.x - STREAM[i].x, b.z - STREAM[i].z) }));
-  for (const { a, b, d } of parts) {
-    const sx = (-(b.z - a.z) / d) * 0.55, sz = ((b.x - a.x) / d) * 0.55;
-    const corner = (/** @type {Point} */ p, /** @type {number} */ s) => [p.x + sx * s, 0.055, p.z + sz * s];
-    bed.push(...corner(a, -1), ...corner(a, 1), ...corner(b, 1), ...corner(a, -1), ...corner(b, 1), ...corner(b, -1));
-    ring(bed, b, 0, 0.62, 0.054, 10); // (round off the bends)
-  }
-  inlet.add(mesh(bed, flat(0x4f9fc0, 0.85)));
+  // its width wanders, with wet earth along both sides, so it reads as a stream and not a painted strip
+  const half = (/** @type {number} */ i) => 0.26 + 0.18 * wobble(i + 3);
+  STREAM.slice(1).forEach((b, i) => {
+    const a = STREAM[i], d = parts[i].d;
+    const side = (/** @type {Point} */ p, /** @type {number} */ w, /** @type {number} */ y) => [p.x + (-(b.z - a.z) / d) * w, y, p.z + ((b.x - a.x) / d) * w];
+    for (const [into, extra, y] of /** @type {[number[], number, number][]} */ ([[bank, 0.22, 0.045], [bed, 0, 0.056]])) {
+      const wa = half(i) + extra, wb = half(i + 1) + extra;
+      into.push(...side(a, -wa, y), ...side(a, wa, y), ...side(b, wb, y), ...side(a, -wa, y), ...side(b, wb, y), ...side(b, -wb, y));
+      ring(into, b, 0, wb + 0.06, y - 0.001, 12); // (round off the bends)
+    }
+  });
+  inlet.add(mesh(bank, flat(0x4a4028)), mesh(bed, flat(0x4f93a8)));
   // white flecks running down it, so it reads as water on the move
-  const fleck = new THREE.BoxGeometry(0.3, 0.02, 0.07);
+  const fleck = new THREE.BoxGeometry(0.16, 0.02, 0.045);
   const white = litMaterial(0xf2fbff, { emissive: 0x6a8890 });
   const flecks = Array.from({ length: 14 }, () => { const f = new THREE.Mesh(fleck, white); f.userData.noCast = true; inlet.add(f); return f; });
   const total = parts.reduce((n, p) => n + p.d, 0);
@@ -81,7 +93,7 @@ export function createHighWater(host) {
     let along = (i / flecks.length * total + t) % total;
     const part = parts.find((p) => { if (along <= p.d) return true; along -= p.d; return false; }) ?? parts[0];
     const k = along / part.d;
-    const off = (wobble(i) - 0.5) * 0.6;
+    const off = (wobble(i) - 0.5) * 0.35;
     f.position.set(part.a.x + (part.b.x - part.a.x) * k, 0.07, part.a.z + (part.b.z - part.a.z) * k + off);
     f.rotation.y = Math.atan2(-(part.b.z - part.a.z), part.b.x - part.a.x);
   });
@@ -101,8 +113,8 @@ export function campFlood() {
 
   const logs = new THREE.Group();
   logs.name = 'longdry:logs';
-  const bark = litMaterial(0x9a6e42, { emissive: 0x241708 });
-  const cut = litMaterial(0xe3c592, { emissive: 0x3a2c14 });
+  const bark = litMaterial(0x62472c, { emissive: 0x120b04 });
+  const cut = litMaterial(0xd8b884, { emissive: 0x2c200e });
   for (let i = 1; i < WAY.length; i++) {
     const a = WAY[i - 1], b = WAY[i];
     const d = Math.hypot(b.x - a.x, b.z - a.z);
@@ -113,8 +125,16 @@ export function campFlood() {
     log.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
     log.userData.noCast = true;
     logs.add(log);
+    for (let k = 0.2; k < 1; k += 0.2) {
+      const knot = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.012, 0.05), cut);
+      knot.position.set(a.x + (b.x - a.x) * k + (wobble(k * 40 + i) - 0.5) * 0.2, 0.084, a.z + (b.z - a.z) * k);
+      knot.rotation.y = log.rotation.y + (wobble(k * 17 + i) - 0.5) * 0.5;
+      knot.scale.x = 0.4 + 0.6 * wobble(k * 9 + i);
+      knot.userData.noCast = true;
+      logs.add(knot);
+    }
   }
-  const rock = new THREE.Mesh(new THREE.CylinderGeometry(ROCK.r, ROCK.r + 0.15, 0.18, 11), litMaterial(0xc4bfb2, { emissive: 0x26241e }));
+  const rock = new THREE.Mesh(new THREE.CylinderGeometry(ROCK.r, ROCK.r + 0.15, 0.2, 11), litMaterial(0x9d9a92, { emissive: 0x1a1916 }));
   rock.name = 'longdry:rock';
   rock.position.x = ROCK.x; // (the camp is flat ground)
   rock.position.z = ROCK.z;
@@ -126,9 +146,9 @@ export function campFlood() {
 export function kitShape(/** @type {THREE.Object3D} */ cat, /** @type {string} */ name) {
   const group = new THREE.Group();
   group.name = name;
-  cat.position.y -= 0.13;
+  cat.position.y -= 0.18;
   cat.rotation.y = Math.PI / 2; // (across her mouth)
-  cat.scale.multiplyScalar(0.42);
+  cat.scale.multiplyScalar(0.58);
   group.add(cat);
   group.traverse((o) => { o.userData.noCast = true; o.castShadow = false; });
   return group;
@@ -138,8 +158,8 @@ export function kitShape(/** @type {THREE.Object3D} */ cat, /** @type {string} *
 export function splash() {
   const group = new THREE.Group();
   group.name = 'longdry:splash';
-  const white = litMaterial(0xffffff, { emissive: 0x7fa6b0 });
-  const drop = new THREE.SphereGeometry(0.09, 7, 5);
+  const white = litMaterial(0xd4f0fa, { emissive: 0x4f7f90, transparent: true, opacity: 0.8 });
+  const drop = new THREE.SphereGeometry(0.05, 7, 5);
   for (let i = 0; i < 7; i++) {
     const d = new THREE.Mesh(drop, white);
     d.position.set(Math.cos(i * 0.9) * (0.15 + 0.05 * i), 0.1 + 0.06 * wobble(i), Math.sin(i * 0.9) * (0.15 + 0.04 * i));

@@ -7,7 +7,7 @@ import { createChapter, createLadder } from './core.js';
 import { createActor } from './actors.js';
 import { TERRITORIES, trustBit, clueBit } from './rules.js';
 import { pinesWords } from './pineswords.js';
-import { FLOOD, ROCK, DRY_END, INLET, createHighWater, campFlood, kitShape, splash, inFlood, logGap, logMargin } from './pinesground.js';
+import { ROCK, DRY_END, GATE, INLET, createHighWater, campFlood, kitShape, splash, inFlood, logGap, logMargin } from './pinesground.js';
 import { buildCat } from '../../cat/model.js';
 import { RANK_KEYS } from '../../wordset.js';
 
@@ -15,8 +15,8 @@ import { RANK_KEYS } from '../../wordset.js';
 /** @typedef {{ x: number, z: number }} Point */
 /** @typedef {{ rank: string, group: import('three').Object3D }} CampCat */
 
-const MOTHER = Object.freeze({ x: -32.8, z: 41.7 });
-const MENTOR = Object.freeze({ x: -32.8, z: 39.1 });
+const MOTHER = Object.freeze({ x: -36.3, z: 36.8 });
+const MENTOR = Object.freeze({ x: -38.8, z: 36.2 });
 const DARK = Object.freeze({ base: 0x3a2c24, belly: 0x54443a, accent: 0xb0682e });
 const BLACK = Object.freeze({ base: 0x26262c, belly: 0x34343c, accent: 0x18181c });
 const COATS = Object.freeze([
@@ -25,8 +25,8 @@ const COATS = Object.freeze([
   { base: 0xa5703f, belly: 0xe6c79c, accent: 0x6d4622 },
 ]);
 // on the rock, and where each sits once it is safe beside its mother
-const WAIT = Object.freeze([{ x: -38.25, z: 40.4 }, { x: -37.7, z: 41.05 }, { x: -37.75, z: 40.1 }]);
-const SAFE = Object.freeze([{ x: -32.4, z: 42.5 }, { x: -33.2, z: 42.6 }, { x: -32, z: 41.1 }]);
+const WAIT = Object.freeze([{ x: -38.3, z: 40.75 }, { x: -37.8, z: 41.35 }, { x: -37.9, z: 40.5 }]);
+const SAFE = Object.freeze([{ x: -35.9, z: 37.4 }, { x: -36.9, z: 36.2 }, { x: -36.2, z: 36.1 }]);
 const TALK_R = 2.4;
 const TAKE_R = 1.25;
 const SCENT = 0xbdf5d8;
@@ -80,8 +80,8 @@ function build(host, due) {
 
   const kitCat = (/** @type {number} */ i, /** @type {string} */ name) => kitShape(buildCat('tabby', undefined, { simple: true, style: { ...COATS[i], scale: 1, stripes: i !== 1 } }), name);
   // three kits: waiting (to be looked at), to carry (the walk's own mouth) and safe beside their mother
-  const waiting = WAIT.map((at, i) => { const k = kitCat(i, `longdry:waiting${i + 1}`); k.position.set(at.x, host.ground.y(at.x, at.z) + 0.15, at.z); return host.add(k); });
-  const safe = SAFE.map((at, i) => { const k = kitCat(i, `longdry:safe${i + 1}`); k.position.set(at.x, host.ground.y(at.x, at.z) + 0.13, at.z); k.visible = false; return host.add(k); });
+  const waiting = WAIT.map((at, i) => { const k = kitCat(i, `longdry:waiting${i + 1}`); k.position.set(at.x, host.ground.y(at.x, at.z) + 0.2, at.z); return host.add(k); });
+  const safe = SAFE.map((at, i) => { const k = kitCat(i, `longdry:safe${i + 1}`); k.position.set(at.x, host.ground.y(at.x, at.z) + 0.18, at.z); k.visible = false; return host.add(k); });
   const meshes = IDS.map((id, i) => kitCat(i, `longdry:${id}`));
   const put = (/** @type {number} */ i) => host.addItem({ id: IDS[i], kind: 'toy', label: words.kit(i), mesh: meshes[i], x: WAIT[i].x, z: WAIT[i].z });
 
@@ -146,7 +146,7 @@ function build(host, due) {
   function carry(/** @type {number} */ dt, /** @type {Point} */ cat) {
     const i = held();
     if (i < 0) {
-      if (ladder.update(dt) >= 3 && dist(cat, ROCK) > 5) scent(cat, DRY_END, 4);
+      if (ladder.update(dt) >= 3 && dist(cat, ROCK) > 5) scent(cat, dist(cat, GATE) > 3 ? GATE : DRY_END, 4);
       if (sinceCall > 7) { sinceCall = 0; call(0.4); }
       return;
     }
@@ -165,7 +165,7 @@ function build(host, due) {
     const far = dist(MOTHER, cat);
     if (far < 9 || level >= 1) for (const a of grown) a.face(cat);
     if (sinceCall > 6 && far < 60 && said === 0) { sinceCall = 0; call(Math.max(0.25, 1 - far / 60)); } // (the kits, heard from where the walk starts)
-    if (level >= 3 && said === 0 && far > TALK_R) scent(cat, DRY_END, 3);
+    if (level >= 3 && said === 0 && far > TALK_R) scent(cat, dist(cat, GATE) > 3 ? GATE : MOTHER, 3); // (in by the gap)
   }
 
   const show = (/** @type {boolean} */ on) => {

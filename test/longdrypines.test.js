@@ -156,7 +156,7 @@ describe('the chapter on a real Pines walk', () => {
     expect(w.record().flags).toBe(0); // nothing is kept until she has seen the inlet
     const inlet = w.get('longdry:inlet');
     expect(inlet.visible).toBe(true);
-    w.go(-34, 37); w.go(INLET.at.x, INLET.at.z);
+    w.go(INLET.at.x, INLET.at.z);
     expect(w.record()).toMatchObject({ done: 0, step: 1, flags: T | C });
     expect(w.record().slot[0]).toBe(4);
     expect(w.toasts()).toMatch(/DuskClan trusts you/);
@@ -174,7 +174,7 @@ describe('the chapter on a real Pines walk', () => {
     expect(w.get('longdry:mentor')).toBeFalsy();
     w.hear(2);
     for (let i = 0; i < 3; i++) { w.take(); w.alongLogs(); }
-    w.go(-34, 37); w.go(INLET.at.x, INLET.at.z);
+    w.go(INLET.at.x, INLET.at.z);
     expect(w.record()).toMatchObject({ done: 0, step: 1, flags: trustBit('river') | T | C });
     expect(w.record().slot[0]).toBe(2);
     w.h.w.endWalk();
@@ -186,7 +186,7 @@ describe('the chapter on a real Pines walk', () => {
     w.take();
     const held = w.mouth();
     expect(held).toBeTruthy();
-    w.go(FLOOD.x, FLOOD.z - FLOOD.r + 0.3); // straight into the water, away from the logs
+    w.go(FLOOD.x - FLOOD.r + 0.3, FLOOD.z); // straight into the water, away from the logs
     expect(w.mouth()).toBeNull();
     expect(w.kitOnRock()).toHaveLength(3);
     expect(w.toasts()).toMatch(/Splash/);
@@ -223,7 +223,7 @@ describe('the chapter on a real Pines walk', () => {
     w.hear(3);
     for (let i = 0; i < 3; i++) { w.take(); w.alongLogs(); }
     expect(w.session.rival.update).toBe(hushed);
-    w.go(-34, 37); w.go(INLET.at.x, INLET.at.z);
+    w.go(INLET.at.x, INLET.at.z);
     w.step();
     expect(w.session.rival.update).not.toBe(hushed);
     w.h.w.endWalk();
