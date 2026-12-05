@@ -6,7 +6,7 @@
 /** @typedef {At & { yaw: number, r: number, seatKind: string, rideId: string }} Seat */
 /** @typedef {{ sim: { mgr: { offOnly: boolean, horses: Seat[] }, swept(x: number, z: number): boolean }, riding: Seat | null, games: { bell: { lent: boolean, primed: number, level: number, rung: boolean, hits: number } }, show: import('./crowd.js').Show | null }} Fair  the walk's session.fair (src/fairlive.js) */
 /** @typedef {{ x: number, y: number, z: number, kind: string, pose?: string, storyBack?: boolean, storyRoof?: boolean }} Perch */
-/** @typedef {{ inputActive: boolean, perchY: number, halt?(): void, startClimb?(arc: object): void }} Player */
+/** @typedef {{ inputActive: boolean, perchY: number, halt?(): void, startClimb?(arc: object): void, climbOffset?: At }} Player */
 /** @typedef {StoryHost['session'] & { fair?: Fair, cat: import('three').Object3D, pounceTime?: number, perchHold?: object | null, climbT?: number, cameraMode?: boolean }} Session */
 /** @typedef {{ trill?(v: number): void } & Parameters<typeof import('../../catvoice.js').callVoice>[0]} Audio */
 
