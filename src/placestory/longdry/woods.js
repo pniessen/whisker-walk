@@ -10,6 +10,7 @@ import { createDryLook } from './water.js';
 import { createActor } from './actors.js';
 import { TERRITORIES, trustBit } from './rules.js';
 import { woodsWords } from './woodswords.js';
+import { buildCeremony } from './ceremony.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ x: number, z: number }} Point */
@@ -201,4 +202,4 @@ function build(host, due) {
   };
 }
 
-export const story = createChapter('woods', build, (host) => createDryLook(host, BANKS));
+export const story = createChapter('woods', build, (host) => createDryLook(host, BANKS), undefined, { ceremony: buildCeremony });

@@ -24,7 +24,7 @@ const CAT_R = 0.35;
 
 describe('the words', () => {
   it('are short enough for a 9-year-old and in the set in use', () => {
-    const all = () => { const w = damWords(); return [...w.talk(), ...['look', 'listen', 'coming', 'arrived', 'sticks', 'back', 'watch', 'open', 'full', 'lodge'].map((k) => w[k]())]; };
+    const all = () => { const w = damWords(); return [...w.talk(), ...['look', 'listen', 'coming', 'arrived', 'sticks', 'back', 'watch', 'open', 'full', 'home', 'lodge'].map((k) => w[k]())]; };
     for (const line of all()) {
       expect(line.length, line).toBeLessThanOrEqual(90);
       expect(line, line).not.toMatch(/^You (?=[a-z]+ )/);

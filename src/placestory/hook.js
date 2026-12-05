@@ -65,7 +65,10 @@ export function quietStoryJobs(areaId, state, roomSeed, pick) {
   const row = storyRow(areaId);
   const quiet = row?.quiet;
   const rec = state.placeStories?.[row?.record ?? areaId];
-  if (!pick || !quiet || !alone(roomSeed) || rec?.done) return pick;
+  if (!pick || !alone(roomSeed) || rec?.done) return pick;
+  // (the Long Dry's ceremony: her whole clan is at it, so every job waits for that one walk)
+  if (row?.record && rec?.step === 3 && state.clanPick?.mine === areaId) return null;
+  if (!quiet) return pick;
   // (a part of a shared story: only while that part is open, in her prologue or as a visit not yet made)
   if (row.bit && !(rec?.step ? rec.step === 1 && !((rec.flags ?? 0) & row.bit) : state.clanPick?.mine === areaId)) return pick;
   if (!Array.isArray(pick)) return quiet.includes(pick.id) ? null : pick;
