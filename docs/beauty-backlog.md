@@ -62,7 +62,7 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 7 | MOR-1 | 3.0 | H/S | Moor heather drifts and gorse patches (vertex colour only) |
 | 8 | ~~RIV-1~~ | 3.0 | H/S | ~~River sparkle and foam round the stepping stones~~ Done: `riverbeauty.js` |
 | 9 | ~~FRM-1~~ | 3.0 | H/S | ~~Farm crop-row colour variation and field-edge wildflowers~~ Done: `farmbeauty.js` |
-| 10 | ROF-1 | 3.0 | H/S | Rooftops chimney smoke and warm window flicker (smoke already done in `roofsair.js`; only window flicker may be left) |
+| 10 | ~~ROF-1~~ | done | H/S | Done 2026-12-05: Rooftops warm window flicker (the smoke was already in `roofsair.js`) |
 | 11 | ~~GRN-1~~ | 3.0 | H/S | ~~Greenhouse condensation drops on the glass (no mesh)~~ Done: section 8 |
 | 12 | ~~HSE-1~~ | 3.0 | H/S | ~~Old House dust motes in window shafts~~ Done: `houseair.js` |
 | 13 | ~~PIN-1~~ | 3.0 | H/S | ~~Pines needle-litter ground and sun shafts~~ Done: section 8 |
@@ -215,7 +215,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (b) 57.9 kB, 117/450 meshes, 37.3k/70k triangles.
 - (c) 4.2k triangles and 13 meshes per 1000 m2 (est.); palette 195 (richest of all areas); fog yes; life `roofslife.js`, `roofsbirds.js`, `roofsflock.js`; music `roofs`.
 - (d)
-  - **ROF-1** (H/S, 3.0): chimney smoke puffs and warm window flicker (small Points; frozen under reduced motion).
+  - ~~**ROF-1**~~ (done 2026-12-05, see section 8): chimney smoke puffs and warm window flicker.
   - **ROF-2** (M/S, 2.0): rooftop gardens: flat-roof pot-plant clumps (one InstancedMesh).
   - **ROF-3** (M/S, 2.0): rain-puddle sheen and lamp pools (weather-gated).
   - **ROF-4** (M/S, 2.0): rooftop string lights between aerials (one merged line mesh, glow at dusk).
@@ -349,3 +349,4 @@ A screenshot from the owner helps most in these eight areas (noon walk, from the
 Past rounds before this file are listed under each area in section 5.
 | 2026-12-05 | ~~MKT-2~~ | see git log | market landing 69.2, story stage 62.8, all stages 139.2 of 150 (after merging main); start-up 691.7 | Dusk walks only: 93 small bulbs on the bunting strings between the pennants and 13 soft pools (every stall front and cafe table) in one additive noCast mesh (+1 draw, 1,368 triangles, in the story stage, not in the day build); static, so reduced motion is the same; none on the lite rung; hash01 salt 523, no random number drawn; picture page tools/verify/verify-market-beauty-mkt2.html. Subtle: the cafe tables and the lines of bulbs read at phone size, the stall-front pools only a little (lamp pools and lanterns already light them) |
 | 2026-12-05 | ~~GRG-1~~ | see git log | gorge 46.4 / 47.4; start-up unchanged (691.8) | Wet seep streaks on the Gorge rock walls, chained onto the rock's fragment shader (`rockwet.js` `wetRock`, in the Gorge chunk only); the strata bands the entry also names already existed. 0 meshes, 0 triangles, rows unchanged; low tiers none; still (no animation); own hash constants. Subtle from a distance. `verify-gorge-beauty.html` takes `?w=390&h=844&day=1&wet=0` for before/after |
+| 2026-12-05 | ~~ROF-1~~ | see git log | roofs area 61.1 -> 61.8 (gzip, ceiling 110); start-up 691.8 unchanged | The smoke already existed; added the window flicker (`roofsglow.js`): about half the warm windows waver like firelight (0.5 to 1.2 of built brightness, under 1.4 Hz) and the TV windows jump with the programme, a patch on the windows' one material plus a per-vertex `aFlick`; 0 meshes, 0 triangles, 0 textures, no random draws (hash01 salt 541), no limit raised; still under reduced motion and on low tiers; `tools/verify/verify-places.html?area=roofs&size=390x844` (`&noflick=1` is before). Moderate: nearby windows visibly waver, the far ones from the spawn only a little |
