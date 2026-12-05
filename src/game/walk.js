@@ -960,7 +960,7 @@ export function createWalkLifecycle({
       // The ground and paths in the scene right now (the area's own, before
       // anything else is added) are what the rain darkens; the fill is dimmed.
       const wet = scene.children.filter((c) => c.isMesh && (c.userData.ground || c.name === 'path'));
-      weather = createWeather(scene, sun, rollWeather(walkRng), walkRng, reducedMotion, ground, { tier, fill, wet });
+      weather = createWeather(scene, sun, rollWeather(walkRng), walkRng, reducedMotion, ground, { tier, fill, wet, areaId, state, roomSeed });
       // polish-daylight: a graded clear day also takes a touch less exposure.
       if (weather.exposureScale) composerRig.applyDayGrade(weather.exposureScale);
       // golden hour at the Fairground: the bulbs half lit (world/fair.js SUNSET_GLOW)
