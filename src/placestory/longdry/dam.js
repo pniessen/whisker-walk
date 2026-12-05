@@ -2,7 +2,8 @@
 // the dam walk (docs/superpowers/plans/2026-12-05-long-dry.md, M7). No water footprint changes. The pond and its puddles are a
 // look; the dam itself is solid across the river, so a cat with Sea Legs cannot swim through a wall of sticks, and the banks at
 // its ends stay open. On the dam walk she finds the beaver family on the near bank, leads them west to the Pines' edge, where
-// clan cats carry sticks for a new lodge (step 3 is saved there), and comes back to see the old dam give way. A walk left before
+// clan cats carry sticks for a new lodge (step 3 is saved there), and comes back to see the old dam give way (it waits until the camera is on it:
+// the camera never turns by itself, so she is asked to drag). A walk left before
 // the swamp saves nothing. Lazy, with the Moor chapter.
 import * as THREE from 'three';
 import { litMaterial } from '../../render/materials.js';
@@ -87,7 +88,7 @@ function pond(/** @type {StoryHost['ground']} */ ground) {
 }
 
 const SOLID_Z = Object.freeze([-3.5, -2.7, -1.9, -1.1, -0.3, 0.5]); // across river-west (z -4..1), no gap a cat fits
-const GIVE_WAY = 4; // seconds the dam takes to go
+const GIVE_WAY = 7; // seconds the dam takes to go
 
 /** @param {StoryHost} host */
 export function createDam(host) {
@@ -122,9 +123,9 @@ export function createDam(host) {
     update(/** @type {number} */ dt) {
       if (going < 0 || going >= GIVE_WAY) return;
       going += dt;
-      parts[0].position.x -= dt * 1.4;
-      parts[0].position.y -= dt * 0.14;
-      parts[1].position.y -= dt * 0.05;
+      parts[0].position.x -= dt * 0.45;
+      parts[0].position.y -= dt * 0.07;
+      parts[1].position.y -= dt * 0.025;
       if (going >= GIVE_WAY) for (const part of parts) part.visible = false;
     },
   };
@@ -142,13 +143,17 @@ export const LEAD_WAY = Object.freeze([Object.freeze({ x: -30, z: -12 }), EDGE])
 const BY_DAM = Object.freeze({ x: -24, z: -5.5 });
 // the family on the near bank: the mother, the father, two kits
 const FAMILY = Object.freeze([[-22.4, -5.5, 1], [-23.8, -6, 1], [-21.1, -5.8, 0.55], [-20.4, -5, 0.55]]);
-const SETTLE = Object.freeze([[-47, -10], [-47.5, -12.4], [-46, -8.8], [-46.2, -13.4]]);
+// (north of where she arrives: ahead of a camera that still faces the way the walk started)
+const SETTLE = Object.freeze([[-44.2, -14], [-42.4, -14.6], [-43.6, -15.4], [-41.6, -13.6]]);
 const CARRIERS = Object.freeze([
   { x: -33, z: -13.5, base: 0xcbb386, belly: 0xefe2c4, accent: 0x8f7448 },
   { x: -36, z: -8.6, base: 0x2b2a30, belly: 0x5a5760, accent: 0x151419 },
   { x: -38.5, z: -13, base: 0xc08a50, belly: 0xeed7ae, accent: 0x855a2c },
 ]);
 const TALK_R = 2.4;
+const LOOK = 1.5; // seconds she sees it standing before it goes
+const PATIENCE = 25; // seconds by the dam with her looking elsewhere before it goes all the same
+const MIDDLE = new THREE.Vector3(DAM_X, 0, -1.5);
 const SCENT = 0xd8c8ff;
 
 // a stick across a cat's mouth
@@ -185,7 +190,7 @@ export function buildDamWalk(host, _due, dam) {
   const west = createWay([BY_DAM, ...LEAD_WAY]);
   const home = createWay([EDGE, LEAD_WAY[0], BY_DAM]);
   let stage = /** @type {'meet' | 'follow' | 'back' | 'open' | 'done'} */ ('meet');
-  let said = 0, best = 0, sinceScent = 99, sinceCall = 5, waited = 0, shown = true;
+  let said = 0, best = 0, sinceScent = 99, sinceCall = 5, waited = 0, close = 0, seen = 0, asked = false, shown = true;
   const ladder = createLadder({ ears: 4, steps: 8, scent: 12 });
 
   const near = (/** @type {Point} */ a, /** @type {Point} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -230,7 +235,7 @@ export function buildDamWalk(host, _due, dam) {
       const cat = createActor(host, { name: `longdry:carrier${i + 1}`, coat: c, scale: 1, x: c.x, z: c.z });
       const stick = mouthStick();
       cat.group.add(stick);
-      carriers.push({ cat, from: { x: c.x, z: c.z }, to: { x: -47, z: -11 + (i - 1) * 2.2 }, stick, out: true });
+      carriers.push({ cat, from: { x: c.x, z: c.z }, to: { x: -45.5 + i * 2.2, z: -17 }, stick, out: true });
     });
     sinceScent = 99;
   }
@@ -255,10 +260,30 @@ export function buildDamWalk(host, _due, dam) {
     }
   }
 
+  // is the dam in the picture? (no camera to ask: yes)
+  const ahead = new THREE.Vector3(), toDam = new THREE.Vector3();
+  const watching = () => {
+    const camera = /** @type {{ camera?: THREE.Camera }} */ (/** @type {unknown} */ (host.walk)).camera;
+    if (!camera?.getWorldDirection) return true;
+    camera.getWorldDirection(ahead).setY(0).normalize();
+    toDam.subVectors(MIDDLE, camera.position).setY(0).normalize();
+    return ahead.dot(toDam) > 0.9;
+  };
+
   function giveWay(/** @type {number} */ dt, /** @type {Point} */ cat) {
     waited += dt;
     if (stage === 'back') {
-      if (near(cat, BY_DAM) >= 10 && waited < 60) { scent(cat, home); return; }
+      if (near(cat, BY_DAM) >= 10) {
+        if (waited < 90) { scent(cat, home); return; }
+      } else {
+        close += dt;
+        const looking = watching();
+        seen = looking ? seen + dt : 0;
+        if (seen < LOOK && close < PATIENCE) {
+          if (!looking && !asked) { asked = true; host.say(words.watch()); }
+          return;
+        }
+      }
       stage = 'open';
       waited = 0;
       dam.open();

@@ -119,7 +119,7 @@ describe('the Gathering on a real Pines walk', () => {
       expect(w.pictures()).toEqual([...Array(i + 1).keys()]);
       w.session.story.meow(w.cat); // a second tap at once lays nothing more
       expect(w.pictures()).toHaveLength(i + 1);
-      w.wait(1.5);
+      w.wait(3);
     }
     expect(w.said()).toMatch(/Beavers!/);
     expect(w.record()).toMatchObject({ step: 2, done: 0, flags: ALL });
@@ -128,6 +128,18 @@ describe('the Gathering on a real Pines walk', () => {
     w.h.w.endWalk();
     for (const name of ['longdry:clue1', 'longdry:flood']) expect(w.get(name), name).toBeFalsy();
     expect(gatherers(w)).toEqual([]);
+  }, 120_000);
+
+  it('ends the way south of the rock, and lays the clues ahead of the camera', async () => {
+    const w = await walk();
+    const rock = w.get('longdry:gather-rock').position;
+    expect(WAY.at(-1).z).toBeGreaterThan(rock.z + 3); // north of her, where the camera starts out looking
+    expect(Math.abs(WAY.at(-1).x - rock.x)).toBeLessThan(1.5);
+    w.arrive();
+    w.session.story.meow(w.cat);
+    const first = w.get('longdry:clue1').position;
+    expect(Math.hypot(first.x - w.cat.x, first.z - w.cat.z)).toBeLessThan(2.2);
+    w.h.w.endWalk();
   }, 120_000);
 
   it('never draws the cake', async () => {
@@ -168,7 +180,7 @@ describe('the Gathering on a real Pines walk', () => {
     for (const c of gatherers(w)) expect(c.visible, c.name).toBe(true);
     expect(w.session.intruders.update).not.toBe(was);
     w.arrive();
-    for (let i = 0; i < 5; i++) { w.session.story.meow(w.cat); w.wait(1.5); }
+    for (let i = 0; i < 5; i++) { w.session.story.meow(w.cat); w.wait(3); }
     expect(w.session.intruders.update).toBe(was);
     w.h.w.endWalk();
   }, 120_000);

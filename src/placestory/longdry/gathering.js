@@ -1,7 +1,8 @@
 // The Long Dry's Gathering (docs/superpowers/plans/2026-12-05-long-dry.md, M7), on a solo Pines walk once the other four clans
 // trust her. Cats of all five clans sit round the Watch Rock on the island, in the birthday Gathering's own plan
-// (world/birthdaygathering.js), with no cake and no candles. She walks in, and each meow (or the button) lays one clue picture by
-// the rock; the fifth says "beavers". That saves step 2, and the dam walk is due on the Moor. A walk left half way saves nothing.
+// (world/birthdaygathering.js), with no cake and no candles. The way in ends south of the rock, where a camera that still faces
+// north (it never turns by itself) has the rock and the cat on it ahead. Each meow (or the button) there lays one clue picture in
+// front of her, wherever the camera looks; the fifth says "beavers". That saves step 2, and the dam walk is due on the Moor. A walk left half way saves nothing.
 import * as THREE from 'three';
 import { planGathering } from '../../world/birthdaygathering.js';
 import { buildCat } from '../../cat/model.js';
@@ -17,10 +18,10 @@ import { gatheringWords } from './gatheringwords.js';
 /** @typedef {{ x: number, z: number }} Point */
 /** @typedef {{ id: string, breed: string, rank: string, style: object }} Member */
 
-// the way in from where the walk starts: the sandy path to the lake, the plank bridge, round the Old Ash to the rock
-export const WAY = Object.freeze([[-26, 34], [-10, 18], [-4, 2], [10.4, 2.4], [10, 4], [20.56, 18.08], [24, 22.8], [31, 25.8], [34, 26.6]].map(([x, z]) => Object.freeze({ x, z })));
-const NEAR = 6.5; // of the rock: the clues can be laid
-const PAUSE = 1.2; // seconds between two clues
+// the way in from where the walk starts: the sandy path to the lake, the plank bridge, round the Old Ash to the south of the rock
+export const WAY = Object.freeze([[-26, 34], [-10, 18], [-4, 2], [10.4, 2.4], [10, 4], [20.56, 18.08], [24, 22.8], [31, 25.8], [35.2, 30.8], [37.4, 32.6]].map(([x, z]) => Object.freeze({ x, z })));
+const NEAR = 3.5; // of the way's end: the clues can be laid
+const PAUSE = 2.5; // seconds between two clues: each has its line to itself
 const PICTURES = Object.freeze(['🪵', '🐾', '〰️', '🌊', '🏞️']); // (the journal page's own)
 const SCENT = 0xbdf5d8;
 
@@ -42,7 +43,7 @@ function picture(/** @type {number} */ i) {
   }
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ ...(map ? { map } : { color: 0xfbf3dc }) }));
   sprite.name = `longdry:clue${i + 1}`;
-  sprite.scale.setScalar(0.6);
+  sprite.scale.setScalar(0.4);
   sprite.visible = false;
   return sprite;
 }
@@ -81,22 +82,31 @@ export function buildGathering(host) {
   const camp = createCampHide(host.session, (c) => going.has(c.id));
   camp.hide();
 
-  // the five clues, in a row before the rock
-  const toOpen = Math.atan2(open.z - rock.z, open.x - rock.x);
-  const clues = PICTURES.map((_, i) => {
-    const sprite = picture(i);
-    const across = (i - 2) * 0.66;
-    const x = rock.x + Math.cos(toOpen) * 1.35 - Math.sin(toOpen) * across;
-    const z = rock.z + Math.sin(toOpen) * 1.35 + Math.cos(toOpen) * across;
-    sprite.position.set(x, host.ground.y(x, z) + 1.1, z);
-    return host.add(sprite);
-  });
+  // the five clues, in a row ahead of her as the camera looks, placed again if she has moved off
+  const clues = PICTURES.map((_, i) => host.add(picture(i)));
+  const rowAt = new THREE.Vector3(Infinity, 0, Infinity), ahead = new THREE.Vector3();
+  function lineUp(/** @type {THREE.Vector3} */ cat) {
+    if (Math.hypot(cat.x - rowAt.x, cat.z - rowAt.z) < 1) return;
+    rowAt.copy(cat);
+    const camera = /** @type {{ camera?: { getWorldDirection?: (v: THREE.Vector3) => THREE.Vector3 } }} */ (host.walk).camera;
+    ahead.set(0, 0, -1);
+    camera?.getWorldDirection?.(ahead);
+    ahead.y = 0;
+    if (ahead.lengthSq() < 1e-6) ahead.set(0, 0, -1);
+    ahead.normalize();
+    clues.forEach((sprite, i) => {
+      const x = cat.x + ahead.x * 1.7 - ahead.z * (i - 2) * 0.42;
+      const z = cat.z + ahead.z * 1.7 + ahead.x * (i - 2) * 0.42;
+      sprite.position.set(x, host.ground.y(x, z) + 0.95 + (i % 2) * 0.12, z);
+    });
+  }
 
   const way = createWay([{ x: host.cat.position.x, z: host.cat.position.z }, ...WAY]);
   const ladder = createLadder({ ears: 4, steps: 8, scent: 12 });
   let laid = 0, spoken = false, since = PAUSE, sinceScent = 99, sinceCall = 5, best = 0, clock = 0, shown = true;
   const call = (volume = 0.6) => walk.audio?.meow?.(volume, 0.8);
-  const near = (/** @type {Point} */ p) => Math.hypot(p.x - rock.x, p.z - rock.z) < NEAR;
+  const front = WAY[WAY.length - 1];
+  const near = (/** @type {Point} */ p) => Math.hypot(p.x - front.x, p.z - front.z) < NEAR;
   // prints along the way, from where she is: the camera may be looking anywhere
   const scent = (/** @type {Point} */ from) => {
     if (sinceScent < 4) return;
@@ -104,10 +114,11 @@ export function buildGathering(host) {
     session.scent?.trailTo?.(from, way.pointAt(way.along(from) + 7), { maxDist: 8, steps: 6, life: 3.5, peak: 0.85, color: SCENT, rand: host.rng });
   };
 
-  function lay(/** @type {Point} */ cat) {
+  function lay(/** @type {THREE.Vector3} */ cat) {
     if (laid >= clues.length || !spoken || !near(cat) || since < PAUSE) return false;
     since = 0;
     call(0.8);
+    lineUp(cat);
     clues[laid].visible = true;
     host.say(words.clue(laid));
     laid += 1;
@@ -119,7 +130,7 @@ export function buildGathering(host) {
     return true;
   }
 
-  function coming(/** @type {number} */ dt, /** @type {Point} */ cat) {
+  function coming(/** @type {number} */ dt, /** @type {THREE.Vector3} */ cat) {
     if (near(cat)) { spoken = true; since = PAUSE; call(0.8); host.say(words.truce(mine)); host.say(words.how()); return; }
     const at = way.along(cat);
     if (at > best + 3) { best = at; ladder.progress(); }
@@ -143,6 +154,7 @@ export function buildGathering(host) {
       camp.hide();
       clock += dt; since += dt; sinceScent += dt; sinceCall += dt;
       if (!spoken) coming(dt, cat);
+      else if (laid && near(cat)) lineUp(cat);
       for (const c of cats) animateCat(c.group, 'requestPet', clock + c.phase, 0);
     },
     prompt: (/** @type {THREE.Vector3} */ cat) => (spoken && laid < clues.length && near(cat) ? words.lay() : null),

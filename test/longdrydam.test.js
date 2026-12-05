@@ -24,7 +24,7 @@ const CAT_R = 0.35;
 
 describe('the words', () => {
   it('are short enough for a 9-year-old and in the set in use', () => {
-    const all = () => { const w = damWords(); return [...w.talk(), ...['look', 'listen', 'coming', 'arrived', 'sticks', 'back', 'open', 'full', 'lodge'].map((k) => w[k]())]; };
+    const all = () => { const w = damWords(); return [...w.talk(), ...['look', 'listen', 'coming', 'arrived', 'sticks', 'back', 'watch', 'open', 'full', 'lodge'].map((k) => w[k]())]; };
     for (const line of all()) {
       expect(line.length, line).toBeLessThanOrEqual(90);
       expect(line, line).not.toMatch(/^You (?=[a-z]+ )/);
@@ -125,8 +125,16 @@ describe('the dam on real walks', () => {
     expect(w.said()).toMatch(/carry sticks/);
     expect(w.get('longdry:carrier1')).toBeTruthy();
     expect(w.get('longdry:dam').visible).toBe(true); // not yet: she is to see it go
+    // she comes back looking the other way: it waits, and asks her to look
+    const camera = w.h.camera;
+    camera.position.set(-24, 3, -9);
+    camera.lookAt(-24, 0, -30);
     w.go(-30, -12); w.go(-24, -6.5);
     w.wait(8);
+    expect(w.said()).toMatch(/Drag the screen/);
+    expect(w.get('longdry:dam').visible).toBe(true);
+    camera.lookAt(-24, 0, -1.5);
+    w.wait(12);
     expect(w.said()).toMatch(/water is coming back/);
     expect(w.get('longdry:dam').visible).toBe(false);
     expect(w.get('longdry:pond').visible).toBe(false);
@@ -135,6 +143,17 @@ describe('the dam on real walks', () => {
     expect(w.get('longdry:dam').visible).toBe(false); // it stays open
     w.h.w.endWalk();
     for (const name of ['longdry:beaver1', 'longdry:carrier1', 'longdry:dam']) expect(w.get(name), name).toBeFalsy();
+  }, 120_000);
+
+  it('gives way in the end even if she never looks', async () => {
+    const w = await walk();
+    w.find(); w.talk(); w.lead();
+    w.h.camera.position.set(-24, 3, -9);
+    w.h.camera.lookAt(-24, 0, -30);
+    w.go(-30, -12); w.go(-24, -6.5);
+    w.wait(40);
+    expect(w.get('longdry:dam').visible).toBe(false);
+    w.h.w.endWalk();
   }, 120_000);
 
   it('a walk left before the swamp saves nothing, and a cat who left them behind can come back', async () => {
