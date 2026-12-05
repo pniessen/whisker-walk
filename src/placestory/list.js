@@ -68,5 +68,5 @@ export const PLACE_STORIES = {
   river: { ...longDry('river', () => import('./longdry/river.js')), quiet: ['river-dragonfly'], bit: 2 }, // (its stepping stones and low rock)
   moor: longDry('moor', () => import('./longdry/moor.js')),
   pines: longDry('pines', () => import('./longdry/pines.js')),
-  gorge: longDry('gorge', () => import('./longdry/gorge.js')),
+  gorge: { ...longDry('gorge', () => import('./longdry/gorge.js')), quiet: ['gorge-echo', 'gorge-glitter'], bit: 16 }, // (both climb the chapter's way)
 };
