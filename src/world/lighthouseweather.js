@@ -118,6 +118,7 @@ export function createLighthouseWeather({ scene, sun = null, fill = null, waterF
         m.color.setRGB(r.color.r * k[0], r.color.g * k[1], r.color.b * k[2]);
       }
       if (Number.isFinite(r.rough)) m.roughness = r.rough * (1 - 0.5 * state.sunset + 0.25 * state.storm);
+      r.h.shine?.weather(state);
     }
   }
 
