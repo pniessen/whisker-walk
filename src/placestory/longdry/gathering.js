@@ -84,6 +84,10 @@ export function buildGathering(host) {
   // the island's fallen log lies right where she stands to speak, and hides her: not drawn while the Gathering is here
   const log = host.scene.getObjectByName?.('islandLog');
   const clearLog = (/** @type {boolean} */ on) => { if (log) log.visible = !on; };
+  // the walk camera fades the Watch Rock away when it is in or behind it (src/treefade.js): the cat on top goes with it,
+  // never left sitting in mid-air
+  const tall = /** @type {{ material?: { opacity: number } } | undefined} */ (/** @type {unknown} */ (host.scene.getObjectByName?.('watchRock')));
+  const rideRock = () => { const top = ring.getObjectByName('longdry:gather-rock'); if (top) top.visible = (tall?.material?.opacity ?? 1) > 0.5; };
   import('../../world/birthdaygathering.js').then(({ planGathering }) => {
     const plan = planGathering(host.areaData, { speaker, perClan: 2 });
     if (!plan) return;
@@ -167,6 +171,7 @@ export function buildGathering(host) {
       show(true);
       camp.hide();
       clearLog(true);
+      rideRock();
       clock += dt; since += dt; sinceScent += dt; sinceCall += dt;
       if (!spoken) coming(dt, cat);
       else if (laid && near(cat)) lineUp(cat);

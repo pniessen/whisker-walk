@@ -184,3 +184,22 @@ describe('Ceremony and Gathering: close is close enough', () => {
     }
   }, 300_000);
 });
+
+describe('the cat on the Watch Rock', () => {
+  it('goes with the rock when the camera fades the rock away, and comes back with it', async () => {
+    const w = await walk('pines', { record: gathering });
+    w.wait(0.5);
+    const rock = w.get('watchRock');
+    const leader = w.get('longdry:gather-rock');
+    expect(leader.visible).toBe(true);
+    const solid = rock.material;
+    rock.material = solid.clone();
+    rock.material.opacity = 0.05; // (what src/treefade.js does with the camera in or behind it)
+    w.step();
+    expect(leader.visible).toBe(false);
+    rock.material = solid;
+    w.step();
+    expect(leader.visible).toBe(true);
+    w.end();
+  }, 120_000);
+});
