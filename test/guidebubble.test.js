@@ -96,6 +96,19 @@ describe('the ring', () => {
     expect(rule).not.toMatch(/background/);         // an outline, never a cover
   });
 
+  // seen on screen, 2026-12-05: the ring's lower edge ran through "meow" and "photo", the word she needs to read
+  it('goes round the button\'s word too, with room for its corners', () => {
+    const p = page({ targets: { meow: pounce } });
+    const word = new El('span'); word.rect = { left: 265, top: 688, width: 26, height: 10 };
+    p.controls[RING_TARGETS.meow].querySelector = (sel) => (sel === '.tui-label' ? word : null);
+    p.bubble.guide({ text: 'Tap 😺 to call a cat over.', ring: 'meow' });
+    const bottom = parseFloat(p.ring.style.top) + parseFloat(p.ring.style.height);
+    expect(bottom).toBeGreaterThanOrEqual(word.rect.top + word.rect.height + 10);
+    word.rect = { left: 0, top: 0, width: 0, height: 0 }; // a button used twice has lost its word
+    p.bubble.update();
+    expect(parseFloat(p.ring.style.height)).toBe(pounce.height + 14);
+  });
+
   it('follows the control to the other side in left-handed mode (it reads where the control is)', () => {
     const p = page({ targets: { move: { left: 40, top: 668, width: 120, height: 120 } } });
     p.bubble.guide({ text: 'Push the circle to walk.', ring: 'move' });

@@ -83,6 +83,7 @@ export function ringBox(rect, page, pad = RING_PAD, others = []) {
 // The controls a ring's arrow must leave clear, each with its hanging word.
 const NEIGHBOURS = '.tui-btn, .tui-pause, .tui-zoom-btn, .chat-toggle';
 const WORD_BELOW = 14;
+const WORD_ROOM = 3; // px under a ringed button's own word: the ring is round, its lower corners come in
 
 export function createGuideBubble({ hud, root = document.getElementById('hud'), doc = document, getIsTouch = () => false, getReduced = () => false } = /** @type {any} */ ({})) {
   const hintEl = root.querySelector('#hud-hint');
@@ -150,7 +151,9 @@ export function createGuideBubble({ hud, root = document.getElementById('hud'), 
       if (ringKey !== '') { ringKey = ''; ringEl.classList.add('hidden'); }
       return;
     }
-    const r = target.getBoundingClientRect();
+    let r = target.getBoundingClientRect();
+    const word = target.querySelector?.('.tui-label')?.getBoundingClientRect(); // the ring goes round the button's word as well, never through it
+    if (word?.height > 0) r = { left: r.left, top: r.top, width: r.width, height: word.top + word.height + WORD_ROOM - r.top };
     const others = [];
     for (const el of doc.querySelectorAll?.(NEIGHBOURS) ?? []) {
       if (el === target || !shown(el)) continue;
