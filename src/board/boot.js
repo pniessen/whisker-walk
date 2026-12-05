@@ -17,6 +17,7 @@ import { onProfile } from '../profile.js';
 import { startBoardSaves, watchWrites } from './save.js';
 import { RAW_STORAGE } from '../playerboot.js';
 import { watchStuckTouches } from './stuck.js';
+import { tracksFor, applyTracks, tracksKey } from './menu.js';
 import { BUILD_STAMP } from '../buildstamp.js';
 
 const log = (...a) => console.log('[board]', ...a);
@@ -24,7 +25,10 @@ const TAP_PX = 12; // a finger that moved less than this (CSS px) and lifted wit
 const TAP_MS = 500;
 const NATIVE_WAIT_MS = 120; // how long after a Board finger lands to wait for the browser's own touch event
 
-export function startBoard() {
+/**
+ * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void }} [game]  main.js's settings and their applier
+ */
+export function startBoard(game = {}) {
   if (!Board.isOnDevice) {
     log('not on a Board: nothing to do');
     return;
@@ -34,7 +38,7 @@ export function startBoard() {
   perfMirror();
   const saves = boardSaves();
   const stuck = watchStuckTouches({ win: window, doc: document, log });
-  pauseMenu(saves, stuck);
+  pauseMenu(saves, stuck, game);
   touchBridge(stuck);
 }
 
@@ -100,12 +104,30 @@ function perfMirror() {
 /**
  * @param {Promise<{ flush: () => Promise<void> } | null>} saves
  * @param {ReturnType<typeof watchStuckTouches>} stuck
+ * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void }} game
  */
-function pauseMenu(saves, stuck) {
+function pauseMenu(saves, stuck, game) {
   try {
-    Board.pause.setContext({ gameName: 'Whisker Walk', offerSaveOption: false });
+    const { settings, applySettings } = game;
+    // Quit always keeps the cat first (below), so a separate "Save & quit" would only be a second Quit.
+    Board.pause.setContext({ gameName: 'Whisker Walk', offerSaveOption: false, ...(settings && { audioTracks: tracksFor(settings) }) });
+    // The home screen's own Settings sliders move the same two volumes: keep the menu's sliders showing them.
+    let shown = settings ? tracksKey(settings) : '';
+    if (settings) {
+      setInterval(() => {
+        const now = tracksKey(settings);
+        if (now === shown) return;
+        shown = now;
+        try { Board.pause.updateContext({ audioTracks: tracksFor(settings) }); } catch { /* the next change tries again */ }
+      }, 2000);
+    }
     Board.pause.onResult((r) => {
       log('pause menu:', r.action);
+      if (settings && applyTracks(settings, r.audioTracks)) {
+        applySettings?.();
+        shown = tracksKey(settings);
+        log(`pause menu: volume now sounds ${Math.round(Number(settings.get('volume')) * 100)}, music ${Math.round(Number(settings.get('musicVolume')) * 100)}`);
+      }
       // The menu took the glass: any finger the game still holds (the joystick) was lifted while it was open.
       if (r.action === 'resume') stuck.releaseAll('system menu closed');
       // Quit keeps the cat first: the last few seconds of play may not be on the Board yet.

@@ -114,7 +114,6 @@ const blockList = createBlockList(storage);
 // path — import.meta.env.BASE_URL is '/' in dev and '/whisker-walk/' on
 // Pages, so deriving the SW URL and scope from it (rather than a hardcoded
 // '/') keeps registration correct under either base. The iOS app and Board builds never register one.
-if (__BOARD__) import('./board/boot.js').then((m) => m.startBoard()).catch((err) => note('board', err)); // the Board console build only (src/board/)
 if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'ios' && !__BOARD__) {
   window.addEventListener('load', () => {
     const base = import.meta.env.BASE_URL;
@@ -393,9 +392,9 @@ function init() {
     haptics.setEnabled(settings.get('haptics'));
     loadCouch?.(); // switched on in Settings: no reload
   }
+  if (__BOARD__) import('./board/boot.js').then((m) => m.startBoard({ settings, applySettings })).catch((err) => note('board', err)); // the Board console builds only (src/board/)
   applySettings();
-  // TV mode: its own lazy chunk (src/tv/), loaded only when the switch is on.
-  // Nothing else in start-up may import src/tv/ (the build checks).
+  // TV mode: its own lazy chunk (src/tv/), loaded only when the switch is on. Nothing else in start-up may import src/tv/ (the build checks).
   // Bare home screen: no walk, no summary, no sheet or card, the visit celebration not up.
   const homeClear = () => !session && !summaryUp() && homebase.depth() === 0 && !homebase.visitOpen() && !/** @type {HTMLElement} */ (document.getElementById('homebase')).classList.contains('hidden');
   const tvContext = () => ({ doc: document, win: window, settings, toast: (m) => hud.toast(m), padInfo: () => gamepad.padInfo(), homeClear, createConfirmCard, enable: () => { tvLoader.apply(true); homebase.refresh(); } });
