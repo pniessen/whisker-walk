@@ -25,6 +25,7 @@
 // CAMP_AT is kept.
 import { placeName, areaShown } from './edition.js';
 import { words } from './wordset.js';
+import { IS_FAMILY } from './familyflag.js';
 import { STAR, territoryMapModel, placeState } from './territories.js';
 
 export const WORLD = Object.freeze({ w: 1840, h: 920 });
@@ -44,6 +45,7 @@ export const LAYOUT = Object.freeze({
   river: [260, 500], woods: [570, 520], town: [860, 540], park: [1130, 530], lighthouse: [1450, 550],
   crystal: [300, 760], house: [590, 740], docks: [860, 780], market: [1130, 770], seaside: [1430, 770],
   reef: [1710, 740], moon: [1280, -135],
+  ...(IS_FAMILY ? { family: [1690, 345] } : {}), // the family build's own house (docs/family-private.md), on the east side by the Farm
 });
 const at = (id) => ({ x: LAYOUT[id][0], y: LAYOUT[id][1], r: PLACE_R });
 
@@ -84,10 +86,11 @@ export const TOWN_PLACES = freezeAll([
   { id: 'roofs', areaId: 'roofs', ...at('roofs') },
   { id: 'market', areaId: 'market', ...at('market') },
   { id: 'house', areaId: 'house', ...at('house') },
+  ...(IS_FAMILY ? [{ id: 'family', areaId: 'family', ...at('family') }] : []),
 ]);
 
 // Their land colours: roof slate, warm cobble, old timber.
-export const TOWN_LAND = Object.freeze({ roofs: '#8e9bb0', market: '#d8b48a', house: '#a3876a' });
+export const TOWN_LAND = Object.freeze({ roofs: '#8e9bb0', market: '#d8b48a', house: '#a3876a', ...(IS_FAMILY ? { family: '#c49a6c' } : {}) });
 
 // Her board's six places on the world map: the same radius as every other place.
 export const BOARD_AT = Object.freeze({ town: LAYOUT.town, woods: LAYOUT.woods, moor: LAYOUT.moor, river: LAYOUT.river, pines: LAYOUT.pines, gorge: LAYOUT.gorge });
@@ -149,7 +152,7 @@ export function worldMapModel(state, catalog, /** @type {{ touch?: boolean }} */
     })),
     ...TOWN_PLACES.map((p) => ({
       id: p.id, areaId: p.areaId, x: p.x, y: p.y, r: p.r,
-      kind: 'town', name: words().PLACE_WORDS[p.id], status: catalog?.areas?.[p.areaId] ? 'built' : 'soon', camp: null,
+      kind: 'town', name: words().PLACE_WORDS[p.id] ?? placeName(p.areaId, edition, catalog), status: catalog?.areas?.[p.areaId] ? 'built' : 'soon', camp: null,
       ...placeState(state, catalog, p.areaId, { touch }),
     })),
   ];
