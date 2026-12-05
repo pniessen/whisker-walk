@@ -25,6 +25,7 @@ const { createReefWreckLife, flagCloth, flagWave } = await import('../src/world/
 const { LINES } = await import('../src/world/reefwreckwords.js');
 const { createKit, reefMaterials, paint, COL } = await import('../src/world/reefparts.js');
 const { drawWreck } = await import('../src/world/reefwreckparts.js');
+const { lanternSpots } = await import('../src/world/reefwreckdress.js');
 const { phrase } = await import('../src/clanphrases.js');
 const { REEF_JOURNAL_TYPES, REEF_WING_PAGES, REEF_PAGE_WORDS } = await import('../src/reefpages.js');
 const { ST } = await import('../src/world/reefstages.js');
@@ -241,11 +242,21 @@ describe('the flag and the drawing', () => {
     expect(meshes.map((m) => m.name)).toEqual(['t:paint']);
     expect(meshes[0].geometry.attributes.position.count).toBeLessThan(30000);
   });
+  it('REF-3: weed and lanterns stay in the paint bucket, the low tier draws fewer, and the lanterns cover no find and stay over her head or out of the way', () => {
+    const count = (low) => { const kit = createKit('t'); drawWreck(kit, reefMaterials(), { paint, COL, THREE, low }); const m = kit.meshes(); expect(m.map((o) => o.name)).toEqual(['t:paint']); return m[0].geometry.attributes.position.count; };
+    expect(count(true)).toBeLessThan(count(false));
+    expect(count(false)).toBe(count(false));
+    for (const l of lanternSpots()) {
+      const p = W.wreckPoint(l.u, l.v);
+      expect(Math.hypot(p.x - W.CABIN_MOUSE.x, p.z - W.CABIN_MOUSE.z) > 1 || l.y - P.reefBaseY(p.x, p.z) > 2, `${l.u},${l.v}`).toBe(true);
+      expect(isWalkableAt(area, p.x, p.z) === false || l.y - P.reefY(p.x, p.z) > 2, `${l.u},${l.v}`).toBe(true); // on something solid, or well over her
+    }
+  });
 });
 
 describe('the stage stands alone', () => {
   it('the wreck stage\'s files import nothing of the base chunk (reef.js hands in what they need), so no file is split out of it', () => {
-    for (const f of ['reefwreckplan', 'reefwreckparts', 'reefwrecklife', 'reefwreckwords', 'reefstagewreck', 'reefwreck', 'reefhuntlive', 'reefhuntwords', 'reefchestlive', 'reefchestwords']) {
+    for (const f of ['reefwreckplan', 'reefwreckparts', 'reefwreckdress', 'reefwrecklife', 'reefwreckwords', 'reefstagewreck', 'reefwreck', 'reefhuntlive', 'reefhuntwords', 'reefchestlive', 'reefchestwords']) {
       const text = readSource(`src/world/${f}.js`);
       for (const [, spec] of text.matchAll(/^import .*?from '(.+?)';/gm)) expect(spec, `${f} imports ${spec}`).toMatch(/^(\.\/reefwreck\w*\.js|\.\/reefhunt\w+\.js|\.\/reefchest\w+\.js|\.\/reefstages\.js|\.\.\/clanphrases\.js|\.\.\/wordset\.js)$/);
     }
@@ -260,7 +271,7 @@ describe('the words and the source rules', () => {
   });
   it('the files draw no random number, read no clock, add no PointLight, and use no banned word', () => {
     const banned = /\b(dark|lost forever|trapped|stuck|collapse|cave-in|scary|Zissou|Belafonte|Aquatic|cap|beanie)\b/i;
-    for (const f of ['reefwreckplan', 'reefwreckparts', 'reefwrecklife', 'reefwreckwords', 'reefstagewreck', 'reefwreck', 'reefhuntlive', 'reefhuntwords']) {
+    for (const f of ['reefwreckplan', 'reefwreckparts', 'reefwreckdress', 'reefwrecklife', 'reefwreckwords', 'reefstagewreck', 'reefwreck', 'reefhuntlive', 'reefhuntwords']) {
       const text = readSource(`src/world/${f}.js`).replace(/\/\/.*$/gm, ''); // the code, not the comments that name the rules
       expect(text, f).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|PointLight|SpotLight/);
       expect(text, f).not.toMatch(banned);
