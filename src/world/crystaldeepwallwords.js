@@ -1,7 +1,8 @@
 // The words of the Echo Deep wall and prisms (second story, milestone C3): the offer at the singing wall, its toasts, the prism offer and its toasts. A lazy file (the deep stage chunk,
 // never start-up). Both word sets read the same plain lines (no series word, none of the banned words); every id is a literal (the phrase table scan reads them).
 import { addPhrases } from '../clanphrases.js';
-import { CRYSTAL_HINTS } from '../crystalpages.js';
+import { CRYSTAL_HINTS, WING_LIVE } from '../crystalpages.js';
+import { crystalDeepOn } from '../crystalflag.js';
 
 const same = (line) => () => line;
 
@@ -23,3 +24,6 @@ Object.assign(CRYSTAL_HINTS, {
 });
 
 addPhrases(CRYSTAL_DEEP_WALL_LINES);
+
+// The journal pages of the wall and the prisms show once the story is in the game. Here, not in the live file, so the home Journal shows them too (src/journalhints.js).
+if (crystalDeepOn()) { WING_LIVE.wall = true; WING_LIVE.prism = true; }
