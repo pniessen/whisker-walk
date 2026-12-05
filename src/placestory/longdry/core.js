@@ -89,7 +89,7 @@ export function createChapter(territory, build, look) {
         update(dt, t, catPos) { water?.show(true); live?.update?.(dt, t, catPos); quiet(); },
         settled() { quiet(); live?.settled?.(); },
         paused() { hush?.restore(); water?.show(false); live?.paused?.(); },
-        dispose() { gone = true; hush?.restore(); live?.dispose?.(); },
+        dispose() { gone = true; hush?.restore(); water?.show(false); live?.dispose?.(); },
       };
     },
   };
