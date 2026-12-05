@@ -51,11 +51,11 @@ describe('the words', () => {
 
 describe('the card says where to go', () => {
   const card = (state) => placeStoryCard('moor', state, true)?.lines ?? null;
-  it('has a second line in the Moor’s own words, for the prologue and a visit only', () => {
+  it('has a second line in the Moor’s own words', () => {
     const where = 'A GaleClan cat is waiting just up the sandy path.';
     expect(card({ clanPick: { mine: 'moor' }, placeStories: {} })).toEqual(['The water is failing. Find out why.', where]);
     expect(card({ clanPick: { mine: 'woods' }, placeStories: { longdry: after('woods') } })).toEqual(['1 clan trusts you. 4 to go.', where]);
-    expect(card({ clanPick: { mine: 'woods' }, placeStories: { longdry: rec({ step: 2 }) } })).toEqual(['The Moor’s beavers need a new home.']);
+    expect(card({ clanPick: { mine: 'woods' }, placeStories: { longdry: rec({ step: 2 }) } })).toEqual(['The Moor’s beavers need a new home.', 'Follow the sandy path to the river, then go west to the wall of sticks.']);
     withOffWords(() => {
       const said = card({ clanPick: { mine: 'moor' }, placeStories: {} });
       expect(said[1]).toBe('A Moor Crew cat is waiting just up the sandy path.');
@@ -314,7 +314,7 @@ describe('the chapter on a real Moor walk', () => {
     expect(told.get('longdry:dam')).toBeTruthy();
     expect(told.get('longdry:runner')).toBeFalsy();
     told.h.w.endWalk();
-    const due = await walk({ record: rec({ step: 2, slot: [3] }) }); // the dam chapter is not built yet: no standoff again
+    const due = await walk({ record: rec({ step: 2, slot: [3] }) }); // the dam walk (longdrydam.test.js): no standoff again
     expect(due.get('longdry:dam')).toBeTruthy();
     expect(due.get('longdry:gale-first')).toBeFalsy();
     due.h.w.endWalk();
