@@ -13,7 +13,7 @@
 import { Board, BoardContactPhase } from '@board.fun/web-sdk';
 import { loadRows } from '../perflogcore.js';
 import { safeStorage } from '../safestorage.js';
-import { onProfile } from '../profile.js';
+import { forceTv, getProfile } from '../profile.js';
 import { startBoardSaves, watchWrites } from './save.js';
 import { RAW_STORAGE } from '../playerboot.js';
 import { watchStuckTouches } from './stuck.js';
@@ -72,18 +72,14 @@ function bigText() {
     root.style.setProperty('--tv-s', String(BOARD_TEXT_SCALE));
     root.style.setProperty('--tv-safe-x', '1.5vw');
     root.style.setProperty('--tv-safe-y', '2vh');
-    root.classList.add('tv');
+    // The Board is a TV as far as the device profile goes (src/profile.js): the profile owns the html classes and
+    // rewrites them when its guess changes (a first touch made it 'tablet', which took html.tv off). Telling it keeps
+    // html.tv. Only the profile: TV mode itself (src/tv/index.js, pad prompts) loads from its own switch, never here.
+    forceTv(true, document);
     // The large type lands after the home screen has laid out: a resize makes anchored pieces (the visit bubble
     // beside the cat) measure again, or they keep their small-type places and sit over the bigger top bar.
     window.dispatchEvent(new Event('resize'));
-    // The device profile (src/profile.js) rewrites <html>'s profile classes whenever its guess changes (a first real
-    // touch turns laptop into tablet), which takes html.tv off with them. Put it back after every change.
-    onProfile((p) => {
-      if (root.classList.contains('tv')) return;
-      root.classList.add('tv');
-      log(`big text: put back after the profile changed to ${p}`);
-    });
-    log(`big text on (scale ${BOARD_TEXT_SCALE})`);
+    log(`big text on (scale ${BOARD_TEXT_SCALE}, profile ${getProfile()})`);
   }).catch((err) => log('big text failed', String(err)));
 }
 
