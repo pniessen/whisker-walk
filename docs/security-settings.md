@@ -23,8 +23,9 @@ search Settings for the words in bold.
 The pull-request checks in `.github/workflows/ci.yml` only protect `main` if merging requires them.
 
 - [ ] Require a pull request before merging (even if you approve your own, it gives the checks a place to run).
-- [ ] **Require status checks to pass**: `static`, `test (1)`, `test (2)`, `test (3)`, `test (4)` and `build` (the names
-      GitHub shows for the jobs in `ci.yml`; they appear in the picker after the workflow has run once).
+- [x] **Require status checks to pass**: `static`, `test (1)`, `test (2)`, `test (3)`, `test (4)`, `build` and `CodeQL`
+      (the names GitHub shows for the jobs in `ci.yml` and `codeql.yml`). Done 2026-11-29 in the ruleset "Protect main",
+      which also blocks force pushes and deletion of `main`. It does not require branches to be up to date.
 - [ ] Require branches to be up to date before merging.
 - [ ] Block force pushes and deletion of `main`.
 - [ ] Do **not** add the deploy workflow's jobs as required: they run after a merge.

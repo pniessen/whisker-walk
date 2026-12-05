@@ -35,10 +35,11 @@ four machines side by side, each running a quarter with `vitest run --shard`,
 then `npm run build`, GitHub Pages, and a check of the live site). It passes
 `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from repository secrets;
 locally they go in a gitignored `.env.local`. `keepalive.yml` pings the
-Supabase project twice a week so the free tier does not pause. The ping calls
+Supabase project twice a week. It was written so the free tier would not pause;
+the project is on the Pro plan now (`docs/RECOVERY.md`), so it is a health check
+that emails the owner when the project or the public key stops answering. The ping calls
 the `profiles_by_ids` function with an empty list (it reads and writes
-nothing, and keeps working after v8 Step B closes the tables); it has not yet
-been confirmed against the live database, so run it once by hand from the
+nothing, and keeps working after v8 Step B closes the tables). Run it once by hand from the
 Actions tab after a change to it or to the SQL. Tests run on
 Linux in CI, so float fixtures should compare with a tolerance.
 
@@ -74,7 +75,7 @@ Linux in CI, so float fixtures should compare with a tolerance.
 | `src/render/` | Renderer rig, quality ladder and adaptive Auto, materials, sky, water, shadows, performance readout |
 | `src/world/` | The areas (neighbourhood, park, seaside, docks, farm, fairground, woods, moor, river, pines and island, gorge) and the builder that assembles them |
 | `src/cloud.js`, `src/net.js` | Supabase client: save/profile/friend RPCs and the realtime transport |
-| `docs/*.sql` | The live Supabase contract: `supabase-setup.sql`, `supabase-colony.sql`, `supabase-v8-hardening.sql`, `supabase-v9-delete.sql` ("Delete my online data"; `supabase-v7-secret-fix.sql` is history; don't run it). The owner runs these in the Supabase SQL editor; do not change one without telling the owner to re-run it. `docs/COLONY-SETUP.md` explains it |
+| `docs/*.sql` | The owner-run sources of the live Supabase contract (each is copied, byte for byte, into a numbered file in `supabase/migrations/`, and `test/supabase-schema.test.js` keeps the two equal; a new schema change is a new migration, see CLAUDE.md and `supabase/README.md`): `supabase-setup.sql`, `supabase-colony.sql`, `supabase-v8-hardening.sql`, `supabase-v9-delete.sql` ("Delete my online data"; `supabase-v7-secret-fix.sql` is history; don't run it). The owner runs these in the Supabase SQL editor; do not change one without telling the owner to re-run it. `docs/COLONY-SETUP.md` explains it |
 | `ios/` | The iPhone/iPad app (a WKWebView shell around the bundled web build, Xcode project, Swift tests) and the Node refresh scripts. `ios/README.md` is the guide |
 | `test/` | Vitest suites; `test/fixtures/` holds pinned recordings (re-record only after finding out why one moved) |
 | `docs/PRIVACY.md` | The draft privacy policy (not yet reviewed by a lawyer). It must stay true of the code: if a change alters what the game stores or sends, change this page with it. Its appendix lists the gaps the owner still has to decide on |
