@@ -118,7 +118,9 @@ export function takeStartLines(session) {
 // between the dots, never inside "E interact/sniff".
 // The full key list (controls review, 2026-11-19); the walk's own strip
 // (hud.js KEY_STRIP) has only six. Yarn has no key: the balls lie around.
-const TOUCH_HINT = ['Joystick to move', 'drag to look', 'buttons to pounce/meow/photo', 'pinch to zoom', 'tap the prompt to interact'];
+// Touch: each piece is "Control: what it does", in sentence case, so it reads as a list in TV mode's two-column grid
+// (the Board console) and as one line between dots elsewhere. No slashes: a 9-year-old reads them as one word.
+const TOUCH_HINT = ['Joystick: walk', 'Drag: look around', 'Pinch: zoom', 'Buttons: pounce, meow, photo', 'Tap a prompt: use it'];
 const KEYS_HINT = ['Arrows/WASD move', 'Shift creep', 'Space jump/climb/pounce', 'E do it/sniff', 'V meow', 'C photo', '+/− or wheel zoom', 'M sound', 'Esc pause'];
 const ROOM_KEYS_HINT = ['Enter chat', '1–9 say a line'];
 // The walk's chat hint. Phones have no number keys, so they're pointed at

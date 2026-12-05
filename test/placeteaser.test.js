@@ -1,7 +1,10 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { placeTeaser, STORY_CARDS } from '../src/placestory/cards.js';
 import { withTeaser, teaserHtml, preloadTeasers, resetTeasers } from '../src/ui/placeteaser.js';
-import { renderPlaceCardHtml } from '../src/ui/placecard.js';
+import { renderPlaceCardHtml, placeCardFor } from '../src/ui/placecard.js';
+import { CATALOG } from '../src/progression.js';
+import { worldMapModel } from '../src/worldmap.js';
+import * as storyCards from '../src/placestory/cards.js';
 
 afterEach(() => resetTeasers());
 
@@ -47,5 +50,18 @@ describe('the world map card story teaser', () => {
     expect(html).toContain('<p class="wm-card-line">L</p><div class="wm-card-story"><b>📖 A &lt;b&gt;</b><span>B &amp; C</span></div>');
     expect(teaserHtml(null)).toBe('');
     expect(teaserHtml({ title: 'Done', line: null, finished: true })).toBe('<div class="wm-card-story"><b>✓ Done</b></div>');
+  });
+
+  it('on the real world map, the Neighbourhood and the Docks cards carry their teaser, plain and finished', async () => {
+    await preloadTeasers(() => Promise.resolve(storyCards));
+    for (const placeStories of [{}, { neighborhood: { done: true }, docks: { done: true } }]) {
+      const state = { placeStories };
+      const map = worldMapModel(state, CATALOG);
+      for (const id of ['neighborhood', 'docks']) {
+        const card = withTeaser(placeCardFor(map, id, 0), state);
+        expect(card?.story?.title, id).toBe(STORY_CARDS[id].title);
+        expect(card.story.finished).toBe(!!placeStories[id]);
+      }
+    }
   });
 });

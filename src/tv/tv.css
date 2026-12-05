@@ -199,6 +199,7 @@ html.tv .pause-view-chip[aria-pressed="true"] { font-weight: 700; }
 html.tv .screen-panel .controls-hint { width: 100%; box-sizing: border-box; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: calc(24px * var(--tv-s, 1)); line-height: 1.4; text-align: left; padding: var(--tv-gap-l) calc(28px * var(--tv-s, 1)); border-radius: calc(16px * var(--tv-s, 1)); }
 html.tv .screen-panel .controls-hint .hint-seg { box-sizing: border-box; padding: calc(6px * var(--tv-s, 1)) 0; font-size: calc(28px * var(--tv-s, 1)); line-height: 1.4; white-space: normal; }
 html.tv .screen-panel .controls-hint .pad-glyph { margin-right: .35em; }
+html.tv .screen-panel .controls-hint .hint-seg:last-child:nth-child(odd) { grid-column: 1 / -1; } /* an odd last piece spans the row: no empty cell */
 html.tv .screen-panel .controls-hint .hint-dot { display: none; } /* the grid pairs the hints; a dot would take a cell (walkcards.js hintHtml) */
 
 /* The summary card. */
