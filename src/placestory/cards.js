@@ -121,6 +121,21 @@ const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (ty
 
 // The card a story puts in place of the place's usual one, or null. `on`: the story runs on this walk (a walk alone).
 /** @param {string} place @param {{ placeStories?: import('../types/placestory.js').PlaceStories, clanPick?: { mine?: string | null } } | null | undefined} state @param {boolean} on */
+/**
+ * The world map card's teaser for a place (src/ui/placeteaser.js): its story's title and opening line, never a word about
+ * what is still to come. A finished story has its title and no line. null: no story there, or none yet (a card whose
+ * `lines` give nothing, the Long Dry before it begins).
+ * @param {string} place
+ * @param {{ placeStories?: import('../types/placestory.js').PlaceStories, clanPick?: { mine?: string | null } } | null | undefined} state
+ */
+export function placeTeaser(place, state, cards = STORY_CARDS) {
+  const card = Object.hasOwn(cards, place) ? cards[place] : null;
+  if (!card) return null;
+  const rec = state?.placeStories?.[PLACE_STORIES[place]?.record ?? place];
+  if (card.lines && !card.lines(rec, state)) return null;
+  return { title: say(card.title), line: rec?.done ? null : say(card.preview), finished: !!rec?.done };
+}
+
 export function placeStoryCard(place, state, on, cards = STORY_CARDS) {
   const card = on && Object.hasOwn(cards, place) ? cards[place] : null;
   if (!card) return null;

@@ -54,7 +54,7 @@ import { createNearby, pickBridge, NEARBY_EVENT } from './game/nearby.js';
 import { createHomebaseCloud } from './game/homebasecloud.js';
 import { createComposerRig } from './game/composer.js';
 import { createQualityAdapter } from './game/adaptquality.js';
-import { parseForcedRung, BARE } from './render/quality.js';
+import { parseForcedRung, BARE, boardRungFor } from './render/quality.js';
 import { wantsNoAntialias, clampFog } from './render/baregate.js';
 import { readDeviceProfile, DEVICE_EVENT } from './render/deviceprofile.js';
 import { releaseThumbnails } from './thumbnails.js';
@@ -113,9 +113,8 @@ const blockList = createBlockList(storage);
 // graph isn't something a SW should try to cache) and only for a matching
 // path — import.meta.env.BASE_URL is '/' in dev and '/whisker-walk/' on
 // Pages, so deriving the SW URL and scope from it (rather than a hardcoded
-// '/') keeps registration correct under either base. The iOS app build
-// never registers one.
-if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'ios') {
+// '/') keeps registration correct under either base. The iOS app and Board builds never register one.
+if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'ios' && !__BOARD__) {
   window.addEventListener('load', () => {
     const base = import.meta.env.BASE_URL;
     navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch((err) => note('sw', err));
@@ -228,10 +227,10 @@ function init() {
   // Adaptive Auto quality: every device starts a walk on the high rung and
   // steps down live if its frames stay slow; the step is remembered per
   // device in localStorage['whisker-walk-adapt'] (never the save).
-  // ?rung=N holds Auto on rung N for this page load (testing; never saved).
+  // ?rung=N holds Auto on rung N for this page load (testing; never saved). The Board console builds (src/board/) hold a rung per place (boardRungFor).
   const qualityAdapter = createQualityAdapter({
     renderer, composerRig, storage,
-    forcedRung: parseForcedRung(location.search),
+    forcedRung: parseForcedRung(location.search) ?? (__BOARD__ ? boardRungFor : null),
     // What the iPhone and iPad app says it is running on; null in a browser.
     device: readDeviceProfile(window),
   });
@@ -393,9 +392,9 @@ function init() {
     haptics.setEnabled(settings.get('haptics'));
     loadCouch?.(); // switched on in Settings: no reload
   }
+  if (__BOARD__) import('./board/boot.js').then((m) => m.startBoard({ settings, applySettings })).catch((err) => note('board', err)); // the Board console builds only (src/board/)
   applySettings();
-  // TV mode: its own lazy chunk (src/tv/), loaded only when the switch is on.
-  // Nothing else in start-up may import src/tv/ (the build checks).
+  // TV mode: its own lazy chunk (src/tv/), loaded only when the switch is on. Nothing else in start-up may import src/tv/ (the build checks).
   // Bare home screen: no walk, no summary, no sheet or card, the visit celebration not up.
   const homeClear = () => !session && !summaryUp() && homebase.depth() === 0 && !homebase.visitOpen() && !/** @type {HTMLElement} */ (document.getElementById('homebase')).classList.contains('hidden');
   const tvContext = () => ({ doc: document, win: window, settings, toast: (m) => hud.toast(m), padInfo: () => gamepad.padInfo(), homeClear, createConfirmCard, enable: () => { tvLoader.apply(true); homebase.refresh(); } });

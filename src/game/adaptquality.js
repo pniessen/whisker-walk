@@ -89,7 +89,7 @@ export function createQualityAdapter({
   storage,
   devicePixelRatio = () => window.devicePixelRatio,
   wallClock = () => Date.now(),
-  forcedRung = /** @type {number | null} */ (null),
+  forcedRung = /** @type {number | null | ((place: string | undefined) => number | null)} */ (null), // a function: a rung per place (the Board builds)
   device: deviceAtBoot = /** @type {ReturnType<typeof sanitizeProfile>} */ (null),
 }) {
   // Two governors, one in use: the ordinary one, and the one for a display
@@ -150,28 +150,28 @@ export function createQualityAdapter({
     composerRig.setPixelRatio(renderer.getPixelRatio());
   }
 
-  function beginWalk({ override, reducedMotion, nowMs }) {
+  function beginWalk({ override, reducedMotion, nowMs, place = /** @type {string | undefined} */ (undefined) }) {
     // A fade left over from the last walk belongs to that walk.
     fadeSession = null;
     adaptive = isAdaptive({ override, reducedMotion });
 
     let tier;
-    // The rung the walk starts on. The tier's own rung, except on CAP_RUNG,
-    // which is the lite tier plus the 30 fps cap.
+    // The rung the walk starts on. The tier's own rung, except on CAP_RUNG, which is the lite tier plus the 30 fps cap.
     let startRung = -1;
     tempDrop = 0;
     pendingDrops = 0;
     couchDrop = 0;
     couchUndo = null;
-    if (adaptive && forcedRung != null) {
+    const forced = typeof forcedRung === 'function' ? forcedRung(place) : forcedRung;
+    if (adaptive && forced != null) {
       // Forced: Auto's ladder, but no governor and no memory. `adaptive` off
       // is what keeps frame() from sampling; storage is not even read.
       adaptive = false;
       mem = null;
       startMem = null;
       retryPending = false;
-      tier = resolveQuality({ reducedMotion, override, rung: forcedRung });
-      startRung = forcedRung;
+      tier = resolveQuality({ reducedMotion, override, rung: forced });
+      startRung = forced;
       status.mode = 'forced';
       status.startReason = 'forced';
     } else if (adaptive) {

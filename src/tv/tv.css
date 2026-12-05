@@ -199,6 +199,7 @@ html.tv .pause-view-chip[aria-pressed="true"] { font-weight: 700; }
 html.tv .screen-panel .controls-hint { width: 100%; box-sizing: border-box; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: calc(24px * var(--tv-s, 1)); line-height: 1.4; text-align: left; padding: var(--tv-gap-l) calc(28px * var(--tv-s, 1)); border-radius: calc(16px * var(--tv-s, 1)); }
 html.tv .screen-panel .controls-hint .hint-seg { box-sizing: border-box; padding: calc(6px * var(--tv-s, 1)) 0; font-size: calc(28px * var(--tv-s, 1)); line-height: 1.4; white-space: normal; }
 html.tv .screen-panel .controls-hint .pad-glyph { margin-right: .35em; }
+html.tv .screen-panel .controls-hint .hint-dot { display: none; } /* the grid pairs the hints; a dot would take a cell (walkcards.js hintHtml) */
 
 /* The summary card. */
 html.tv .summary-card :is(.stat-label, .best-line, .summary-cheer) { font-size: calc(24px * var(--tv-s, 1)) !important; }
@@ -317,6 +318,7 @@ html.tv .wm-card-pic { border-radius: calc(20px * var(--tv-s, 1)) calc(20px * va
 html.tv .wm-card h3 { margin: 0 calc(24px * var(--tv-s, 1)); font-size: var(--tv-title); line-height: 1.2; }
 html.tv .dr-town-note { margin: 0 calc(24px * var(--tv-s, 1)); font-size: var(--tv-small); }
 html.tv .wm-card-line { margin: 0 calc(24px * var(--tv-s, 1)); font-size: var(--tv-body); }
+html.tv .wm-card-story { margin: 0 calc(24px * var(--tv-s, 1)); padding: calc(12px * var(--tv-s, 1)) calc(16px * var(--tv-s, 1)); border-radius: calc(14px * var(--tv-s, 1)); }
 html.tv .dr-where .wm-card .wm-card-go, html.tv .dr-where .wm-card .wm-card-buy { width: calc(100% - 2 * 24px * var(--tv-s, 1)); margin: auto calc(24px * var(--tv-s, 1)) 0; min-height: calc(84px * var(--tv-s, 1)); font-size: var(--tv-body); }
 html.tv .dr-where .wm-card .wm-card-close { display: none; }
 
