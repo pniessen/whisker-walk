@@ -8,7 +8,8 @@
 //    does not, each Board finger is replayed as browser touch events (and a click for a short tap) on whatever is
 //    under it, so the game sees the same events a phone would send.
 // 3. A trial readout in the console log (`board-connect logs <appId>`): the GPU, the screen, the frame rate every
-//    5 seconds, and which touch path is in use.
+//    5 seconds (screen refreshes and the longest stall; the game's own frame times are in the mirrored perf rows), and
+//    which touch path is in use.
 import { Board, BoardContactPhase } from '@board.fun/web-sdk';
 import { loadRows } from '../perflogcore.js';
 import { safeStorage } from '../safestorage.js';
@@ -74,7 +75,7 @@ function readout() {
     last = now;
     if (now - since >= 5000) {
       const mem = /** @type {any} */ (performance).memory;
-      log(`fps ${((frames * 1000) / (now - since)).toFixed(1)} | worst frame ${worst.toFixed(0)} ms${mem ? ` | js heap ${(mem.usedJSHeapSize / 1048576).toFixed(0)} MB` : ''}`);
+      log(`screen refreshes ${((frames * 1000) / (now - since)).toFixed(1)}/s (not the game's frame rate: see perf rows) | longest stall ${worst.toFixed(0)} ms${mem ? ` | js heap ${(mem.usedJSHeapSize / 1048576).toFixed(0)} MB` : ''}`);
       frames = 0;
       worst = 0;
       since = now;
