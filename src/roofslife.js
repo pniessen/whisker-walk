@@ -55,6 +55,9 @@
 // runs it on walk seconds (half speed under reduced motion: roofsair.js) and
 // takes it away at the walk's end.
 //
+// THE WINDOWS (beauty ROF-1, world/roofsglow.js): the windows' flicker runs on
+// walk seconds, off under reduced motion and on the low tiers.
+//
 // THE SLEEPING CATS (Rooftops step 3, Task 6, S1): the two house cats on their
 // sills (area.sleepers, roofs.js) breathe, every frame and under reduced
 // motion too: scale.y = 1 + BREATH.amp * sin(BREATH.rate * t + i), t walk
@@ -177,7 +180,7 @@ export function busAt(t, out = {}) {
 // critters, visits, reducedMotion, log, progression, viewYaw, ... }), or a picture
 // page's (which may add a `guideStore`).
 export function createRoofsLife(area) {
-  return ({ scene, sun, fill, critters, visits, reducedMotion, guideStore, log, progression, doc, audio, viewYaw, now }) => {
+  return ({ scene, sun, fill, critters, visits, reducedMotion, guideStore, log, progression, doc, audio, viewYaw, now, tier }) => {
     const from = area.skySunset;
     const to = area.skyDusk;
     const sunEnd = sun.intensity;
@@ -257,7 +260,14 @@ export function createRoofsLife(area) {
     const wash = area.washSway ?? null;
     const washAmp = reducedMotion ? 0 : WASH.amp;
     const smoke = area.smokePots ? createRoofsSmoke(scene, area.smokePots, { reducedMotion: reducedMotion ?? false }) : null;
+    // The windows' flicker (world/roofsglow.js): none under reduced motion or on a low tier.
+    const flick = lights?.windows?.userData.flicker ?? null;
+    const flickAmp = reducedMotion || tier?.name === 'low' || tier?.shadows === false ? 0 : 1;
     function wind() {
+      if (flick) {
+        flick.uFlickT.value = walk;
+        flick.uFlickAmp.value = flickAmp;
+      }
       if (wash) {
         wash.uWashT.value = walk;
         wash.uWashAmp.value = washAmp;
@@ -348,6 +358,7 @@ export function createRoofsLife(area) {
         smoke?.dispose();
         sleepers.forEach((s, i) => { s.scale.y = 1; s.rotation.y = ROOFS_SLEEPERS[i]?.yaw ?? s.rotation.y; });
         for (const m of lit) m.emissiveIntensity = m.userData.glowBase;
+        if (flick) flick.uFlickAmp.value = 0;
       },
     };
   };
