@@ -87,13 +87,14 @@ const PIECES = {
   minitree(c) {
     const F = c.F, balls = [RED, GOLD, SKY, PINK, WHITE];
     F.cyl(0.17, 0.12, 0.24, 6, 0, 0.12, 0, 0xb05a38);
-    [[0.46, 0.5, 0.46], [0.36, 0.46, 0.74], [0.25, 0.42, 1.0]].forEach(([r, h, y], i) => F.cone(r, h, 7, 0, y, 0, i % 2 ? GREEN : DEEPGREEN));
+    const skirts = [[0.46, 0.5, 0.46], [0.36, 0.46, 0.74], [0.25, 0.42, 1.0]];
+    skirts.forEach(([r, h, y], i) => F.cone(r, h, 7, 0, y, 0, i % 2 ? GREEN : DEEPGREEN));
     for (let i = 0; i < 7; i++) {
-      const t = (i + 0.5) / 7, a = i * 2.4, y = 0.3 + t * 0.78, rad = 0.45 * (1 - (y - 0.2) / 1.08) + 0.06;
+      const t = (i + 0.5) / 7, a = i * 2.4, y = 0.3 + t * 0.78, rad = c.tools.onSkirts(skirts, y, a, 0.065);
       F.ball(0.065, Math.sin(a) * rad, y, Math.cos(a) * rad, balls[i % 5], { d: 0 });
     }
     for (let i = 0; i < 4; i++) {
-      const a = i * 1.7 + 0.9, y = 0.42 + i * 0.2, rad = 0.45 * (1 - (y - 0.2) / 1.08) + 0.07;
+      const a = i * 1.7 + 0.9, y = 0.42 + i * 0.2, rad = c.tools.onSkirts(skirts, y, a, 0.045);
       F.bead(0.045, Math.sin(a) * rad, y, Math.cos(a) * rad, WARMLIGHT, `Tm${c.index}`);
     }
     F.bead(0.1, 0, 1.28, 0, GOLD, `Tm${c.index}`);
