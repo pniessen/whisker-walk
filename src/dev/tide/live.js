@@ -1,6 +1,6 @@
 // TIDE TRIAL, the live half (docs/trials/tide.md). DEV SERVER ONLY, behind ?tide=1; main.js imports it inside `if (import.meta.env.DEV)`, so no build
-// carries it. &tideseed=N repeats a deck, &bw=1 draws the game in black and white, &jobs=0 keeps the Seaside job out of the way. Nothing is saved.
-import { createRun, makeDeck, BOUNDS_MAX_X, LANE, Z0, wayAt } from './core.js';
+// carries it. A phone held upright is asked to turn sideways and the run waits (needsSideways). &tideseed=N repeats a deck, &bw=1 draws the game in black and white, &jobs=0 keeps the Seaside job out of the way. Nothing is saved.
+import { createRun, makeDeck, needsSideways, BOUNDS_MAX_X, LANE, Z0, wayAt } from './core.js';
 import { createTideScene } from './scene.js';
 
 /**
@@ -24,7 +24,7 @@ export function install({ getSession, player, startWalk, canvas }) {
   /** @type {ReturnType<typeof createRun> | null} */ let run = null;
   let index = 0, logged = false, last = performance.now(), asked = false;
   const born = last;
-  /** @type {{ fork: string, pick: string, safe: string, foam: string, result: string, seconds: number }[]} */ const log = [];
+  /** @type {{ fork: string, pick: string, safe: string, foam: string, weed: string, result: string, seconds: number }[]} */ const log = [];
 
   const el = (/** @type {string} */ tag, /** @type {string} */ css, /** @type {HTMLElement} */ parent) => {
     const e = document.createElement(tag); e.style.cssText = css; parent.appendChild(e); return e;
@@ -36,6 +36,9 @@ export function install({ getSession, player, startWalk, canvas }) {
   next.textContent = 'Next fork';
   const logBox = el('pre', 'font:11px ui-monospace;text-align:left;white-space:pre-wrap;margin:6px 0 0;display:none', panel);
   title.addEventListener('click', () => { logBox.style.display = logBox.style.display === 'none' ? 'block' : 'none'; });
+
+  const turn = el('div', 'position:fixed;inset:0;z-index:2000;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;font:bold 26px system-ui;color:#fff;background:#10222e', document.body);
+  turn.textContent = '\u21bb Turn the phone sideways to find Pickle\u2019s way.';
 
   const label = () => (index < 2 ? `Practice ${index + 1} of 2` : index < 7 ? `Fork ${index - 1} of 5` : `Extra fork ${index - 6}`);
 
@@ -72,22 +75,26 @@ export function install({ getSession, player, startWalk, canvas }) {
     if (!s) {
       if (!asked && now - born > 2000) { asked = true; startWalk({ areaOverride: 'seaside' }); }
       session = null;
-      panel.style.display = 'none';
+      panel.style.display = turn.style.display = 'none';
       return;
     }
-    if (s.areaId !== 'seaside') { panel.style.display = 'none'; return; }
+    if (s.areaId !== 'seaside') { panel.style.display = turn.style.display = 'none'; return; }
     panel.style.display = '';
     if (s !== session) attach(s);
     if (!run || !scene) return;
+    // the page's size, not innerWidth: just after a turn the old canvas is still wide, and innerWidth goes on saying sideways
+    const upright = needsSideways(document.documentElement.clientWidth, document.documentElement.clientHeight);
+    turn.style.display = upright ? 'flex' : 'none';
+    if (upright) { player.halt(); scene.update(run, 0); return; } // nothing happens until she can see the foam
     if (!player.engaged) { scene.update(run, 0); return; } // paused: the water and the foam stand still
     run.step(dt, { x: s.cat.position.x, z: s.cat.position.z, running: player.zooming });
     s.areaData.waters = run.waters;
     scene.update(run, dt);
     if (run.phase !== 'lead' && !logged) {
       logged = true;
-      log.push({ fork: label(), pick: run.pick < 0 ? 'none' : WAY_NAMES[run.pick], safe: WAY_NAMES[run.layout.safe], foam: run.layout.foamSide < 0 ? 'left' : 'right', result: run.phase === 'home' ? 'across' : run.why, seconds: Math.round(run.t) });
+      log.push({ fork: label(), pick: run.pick < 0 ? 'none' : WAY_NAMES[run.pick], safe: WAY_NAMES[run.layout.safe], foam: run.layout.foamSide < 0 ? 'left' : 'right', weed: WAY_NAMES[run.layout.weedy], result: run.phase === 'home' ? 'across' : run.why, seconds: Math.round(run.t) });
       console.log('[tide]', seed, JSON.stringify(log[log.length - 1]));
-      logBox.textContent = `seed ${seed}\n${log.map((r) => `${r.fork}: picked ${r.pick}, safe ${r.safe}, foam ${r.foam}, ${r.result}, ${r.seconds}s`).join('\n')}`;
+      logBox.textContent = `seed ${seed}\n${log.map((r) => `${r.fork}: picked ${r.pick}, safe ${r.safe}, foam ${r.foam}, weed ${r.weed}, ${r.result}, ${r.seconds}s`).join('\n')}`;
       message.textContent = run.phase === 'home' ? 'Pickle is across!' : 'Splash! Pickle pulls his head in. What happened?';
       next.style.display = '';
     }

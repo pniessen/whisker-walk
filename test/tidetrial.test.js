@@ -9,7 +9,7 @@ import { mulberry32 } from '../src/rng.js';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { createTideScene } from '../src/dev/tide/scene.js';
-import { createRun, makeDeck, watersFor, LAYOUTS, BARS, LANE, Z0, BOUNDS_MAX_X, wayAt } from '../src/dev/tide/core.js';
+import { createRun, makeDeck, needsSideways, watersFor, LAYOUTS, BARS, LANE, Z0, BOUNDS_MAX_X, wayAt } from '../src/dev/tide/core.js';
 
 stubCanvasDocument();
 const { build: buildSeaside } = await import('../src/world/seaside.js');
@@ -44,23 +44,62 @@ function lead(run, way, { think = 0, max = 400, each = () => {} } = {}) {
 }
 
 describe('tide trial: the forks', () => {
-  it('has exactly one way that passes both clues in every fork', () => {
-    expect(LAYOUTS).toHaveLength(4);
+  it('has six forks, safe by the bare post farthest from the foam, each way safe in two', () => {
+    expect(LAYOUTS).toHaveLength(6);
+    expect(new Set(LAYOUTS.map((l) => `${l.foamSide}/${l.weedy}`)).size).toBe(6);
     for (const l of LAYOUTS) {
-      const both = [0, 1, 2].filter((i) => i !== l.foamWay && l.posts[i] === 'bare');
-      expect(both).toEqual([l.safe]);
-      expect(l.posts[l.foamWay]).toBe('bare');
+      const away = (i) => Math.abs(LANE.ways[i] - l.foamSide * 10);
+      const bare = [0, 1, 2].filter((i) => l.posts[i] === 'bare');
+      expect(l.posts.filter((p) => p === 'weed')).toHaveLength(1);
+      expect(l.safe).toBe(bare.sort((a, b) => away(b) - away(a))[0]);
+      expect(l.foamWay).toBe(l.foamSide < 0 ? 0 : 2);
     }
+    expect([0, 1, 2].map((i) => LAYOUTS.filter((l) => l.safe === i).length)).toEqual([2, 2, 2]);
   });
-  it('deals two practice and five scored forks, never the same twice running, the middle safe at most twice in the five', () => {
-    for (let seed = 1; seed <= 200; seed++) {
+  it('deals two practice and five different scored forks, both weedy-farthest ones among them, never the same twice running', () => {
+    for (let seed = 1; seed <= 2000; seed++) {
       const d = makeDeck(seed);
       expect(d).toHaveLength(7);
       for (let i = 1; i < d.length; i++) expect(d[i]).not.toBe(d[i - 1]);
+      expect(d.slice(0, 2).filter((l) => l.safe === 1)).toHaveLength(1);
       const scored = d.slice(2);
-      expect(new Set(scored).size).toBe(4);
-      expect(scored.filter((l) => l.safe === 1).length).toBe(2);
+      expect(new Set(scored).size).toBe(5);
+      expect(scored.filter((l) => l.safe === 1)).toHaveLength(2);
     }
+  });
+  it('cannot be passed on one clue: no fixed habit ever does, and coin tossing rarely', () => {
+    const SEEDS = 2000;
+    const decks = Array.from({ length: SEEDS }, (_, k) => makeDeck(k + 1).slice(2));
+    const score = (deck, pick) => deck.filter((l) => pick(l) === l.safe).length;
+    const W = [0, 1, 2];
+    // every habit that reads only the posts (which post is weedy -> a way), and only the foam (which side -> a way)
+    const posts = W.flatMap((a) => W.flatMap((b) => W.map((c) => (l) => [a, b, c][l.weedy])));
+    const foam = W.flatMap((a) => W.map((b) => (l) => (l.foamSide < 0 ? a : b)));
+    const best = (habits) => Math.max(...habits.map((h) => Math.max(...decks.map((d) => score(d, h)))));
+    const r = mulberry32(99);
+    const coin = (ways) => ways[Math.floor(r() * ways.length)];
+    const rate = (pick) => decks.filter((d) => score(d, pick) >= 4).length / SEEDS;
+    const seen = {
+      bestPostsHabit: best(posts), bestFoamHabit: best(foam),
+      postsCoin: rate((l) => coin(W.filter((i) => i !== l.weedy))),
+      foamCoin: rate((l) => coin([2 - l.foamWay, 1])),
+      // reads the foam and goes far two times in three, the middle one in three (probability matching)
+      foamMatch: rate((l) => coin([2 - l.foamWay, 2 - l.foamWay, 1])),
+      guess: rate(() => coin(W)),
+      both: rate((l) => W.filter((i) => i !== l.weedy).sort((a, b) => Math.abs(b - l.foamWay) - Math.abs(a - l.foamWay))[0]),
+    };
+    console.log('[tide guessing]', JSON.stringify(seen));
+    expect(seen.bestPostsHabit).toBeLessThan(4);
+    expect(seen.bestFoamHabit).toBeLessThan(4);
+    for (const k of ['postsCoin', 'foamCoin', 'foamMatch']) expect(seen[k]).toBeLessThan(0.25);
+    expect(seen.guess).toBeLessThan(0.08);
+    expect(seen.both).toBe(1);
+  });
+  it('asks a phone held upright to turn, and leaves a phone sideways and a tablet either way alone', () => {
+    expect(needsSideways(375, 812)).toBe(true);
+    expect(needsSideways(430, 932)).toBe(true);
+    expect(needsSideways(375, 553)).toBe(true);
+    for (const [w, h] of [[812, 375], [768, 1024], [1024, 768], [744, 1133]]) expect(needsSideways(w, h)).toBe(false);
   });
   it('gets him across by the safe way and stops him short of the water by either other way', () => {
     for (const layout of LAYOUTS) {
@@ -144,7 +183,7 @@ describe('tide trial: 20 and more runs of a restless cat (condition 5)', () => {
     const seen = { splash: 0, home: 0, open: 0, wet: 0, runs: 0 };
     for (let seed = 1; seed <= 60; seed++) {
       const r = mulberry32(seed);
-      const layout = LAYOUTS[seed % 4];
+      const layout = LAYOUTS[seed % LAYOUTS.length];
       const run = createRun(layout, SEA);
       const way = r() < 0.6 ? layout.safe : Math.floor(r() * 3);
       const pts = route(way);

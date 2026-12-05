@@ -131,11 +131,14 @@ export function createTideScene() {
       weed.position.set(DIP_X, 0, postZ(LANE.ways[run.layout.weedy]));
 
       const side = run.layout.foamSide;
-      // creeps from 3.8 m out to 3.0 m (still outside the nearest way); only the far half surges over the foam way's dip, so nothing washes over Pickle
+      // creeps from 3.8 m out to 3.0 m (still outside the nearest way); only the far half surges over a dip, so nothing washes over Pickle.
+      // It surges to the foam way, or farther, to a way she picked that floods for being nearer the foam than the safe one (the middle)
       const creep = 3.8 - 0.8 * Math.min(1, run.t / 25);
-      const surge = run.sunk(`w${run.layout.foamWay}-dip`);
+      const { pick, layout } = run;
+      const reached = pick >= 0 && pick !== layout.safe && pick !== layout.weedy ? pick : layout.foamWay;
+      const surge = run.sunk(`w${reached}-dip`);
       const edge = Z0 + side * creep + Math.sin(clock * 1.7) * 0.07;
-      const over = -side * (creep - LANE.ways[2]) * surge;
+      const over = -side * (creep - side * LANE.ways[reached]) * surge;
       nearFoam.position.z = edge;
       farFoam.position.z = edge + over;
       const k = (clock * 0.45) % 1; // the ripple rolls from the line toward the ways, again and again

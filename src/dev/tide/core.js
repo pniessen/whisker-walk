@@ -1,5 +1,5 @@
 // TIDE TRIAL, the rules (pure: no three.js, no DOM). Dev server only; see docs/trials/tide.md. One fork, three ways over sandbars, a post in each way's
-// dip (weedy: floods early) and foam creeping in from one side (floods that side first). The follower is the game's own lead mover (jobs/movers.js).
+// dip (weedy: floods early) and foam creeping in from one side (floods that side first). The safe way is the bare post farthest from the foam. The follower is the game's own lead mover (jobs/movers.js).
 import { leadMover } from '../../jobs/movers.js';
 import { waterClearance } from '../../world/builder.js';
 import { mulberry32 } from '../../rng.js';
@@ -39,31 +39,34 @@ export const BARS = Object.freeze([
   seg('rock', LANE.joinX, 0, LANE.rockX + 1, 0, 1.4),
 ]);
 
-// All four forks the draft's rule allows: the foam from one side, the way beside it with a bare post, and of the other two one bare (safe) and one weedy.
+// Round 2's rule: the weed may be on any post, and the safe way is the bare post FARTHEST from the foam. Six forks: two foam sides, three weedy posts.
+// So left, middle and right are each safe in two of them; the middle only when the farthest post is the weedy one.
 /** @type {readonly Layout[]} */
 export const LAYOUTS = Object.freeze([-1, 1].flatMap((foamSide) => {
-  const foamWay = foamSide < 0 ? 0 : 2;
-  return [0, 1, 2].filter((i) => i !== foamWay).map((safe) => {
-    const weedy = 3 - foamWay - safe;
-    return Object.freeze({ foamSide, foamWay, safe, weedy, posts: [0, 1, 2].map((i) => (i === weedy ? 'weed' : 'bare')) });
-  });
+  const foamWay = foamSide < 0 ? 0 : 2, farthest = 2 - foamWay;
+  return [0, 1, 2].map((weedy) => Object.freeze({ foamSide, foamWay, weedy, safe: weedy === farthest ? 1 : farthest, posts: [0, 1, 2].map((i) => (i === weedy ? 'weed' : 'bare')) }));
 }));
 
-// Two practice forks, then five scored: all four forks, plus one whose safe way is not the middle (so "always the middle" scores 2 of 5). Never the same twice running.
+// Two practice forks, then five scored. Scored: five different forks, both of those whose farthest post is weedy among them (or "farthest from the foam,
+// never mind the posts" would pass); five different forks also hold any posts-only habit to 3 of 5. Practice: one of each kind. Never the same twice running.
 export function makeDeck(seed = 1) {
   const r = mulberry32(seed);
-  const shuffle = (/** @type {number[]} */ a) => {
+  const shuffle = (/** @type {Layout[]} */ a) => {
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
   };
-  const outer = [0, 1, 2, 3].filter((i) => LAYOUTS[i].safe !== 1);
+  const trap = LAYOUTS.filter((l) => l.safe === 1), plain = LAYOUTS.filter((l) => l.safe !== 1);
   for (;;) {
-    const practice = shuffle([0, 1, 2, 3]).slice(0, 2);
-    const scored = shuffle([0, 1, 2, 3, outer[Math.floor(r() * outer.length)]]);
+    const practice = shuffle([shuffle([...trap])[0], shuffle([...plain])[0]]);
+    const scored = shuffle([...trap, ...shuffle([...plain]).slice(0, 3)]);
     const all = [...practice, ...scored];
-    if (all.every((v, i) => i === 0 || v !== all[i - 1])) return all.map((i) => LAYOUTS[i]);
+    if (all.every((l, i) => i === 0 || l !== all[i - 1])) return all;
   }
 }
+
+// Ask for the phone sideways: upright, a phone sees under 4 m to each side at the fork and the foam is cut off at the edge. By width, not shape, so a short
+// phone with Safari's bars is asked too (375 x 553); a tablet upright (744 wide and more) sees the foam and is not.
+export const needsSideways = (/** @type {number} */ width, /** @type {number} */ height) => height > width && width < 600;
 
 // The sea with the lane's dry bars in it, a new array each time a bar goes under (the water code caches by array).
 /** @param {{ decks?: Deck[] }} sea @param {ReadonlySet<string>} gone */
@@ -120,12 +123,11 @@ export function createRun(layout, sea, { prune = true } = {}) {
       if (run.pick < 0 && way >= 0) {
         run.pick = way;
         run.pickAt = run.t;
-        // the ways she did not take go under in their own time; the good dip stays a long while
-        let k = 0;
-        for (let i = 0; i < 3; i++) {
-          if (i === layout.safe) sink(`w${i}-dip`, run.t + LATE);
-          else sink(`w${i}-dip`, run.t + (i === way ? BACKSTOP : 6 + 6 * k++));
-        }
+        // the ways she did not take go under in their own time, as the clues say (weedy first, then from the foam's side); the good dip stays a long while
+        const early = (/** @type {number} */ i) => (i === layout.weedy ? -1 : Math.abs(i - layout.foamWay));
+        sink(`w${layout.safe}-dip`, run.t + LATE);
+        if (way !== layout.safe) sink(`w${way}-dip`, run.t + BACKSTOP);
+        [0, 1, 2].filter((i) => i !== layout.safe && i !== way).sort((a, b) => early(a) - early(b)).forEach((i, k) => sink(`w${i}-dip`, run.t + 6 + 6 * k));
       }
       if (way >= 0 && way !== layout.safe && m.x >= LANE.dipA - EARLY && m.x < LANE.dipB) sink(`w${way}-dip`, run.t);
       if (way === layout.safe && m.x > LANE.dipB + 1.2) sink('stem', run.t + 1); // water rising behind him, over their own pawsteps
