@@ -785,9 +785,9 @@ function init() {
   if (lighthouseOn()) areas.prefetch('lighthouse');
   if (greenhouseOn()) areas.prefetch('greenhouse');
   teleLoad(effectiveArea(progression.state, CATALOG)); // ?gates=1 only: the teleport gates' pieces (src/telehook.js)
-  if (moonOn()) areas.prefetch('moon');
-  if (reefOn()) areas.prefetch('reef');
-  if (crystalOn()) areas.prefetch('crystal');
+  if (moonOn()) areas.prefetch('moon', { optional: true });
+  if (reefOn()) areas.prefetch('reef', { optional: true });
+  if (crystalOn()) areas.prefetch('crystal', { optional: true });
   if (housePrefetch()) areas.prefetch('house');
   // Rosa's one-time farewell goes up before the news (showNews yields while it is up).
   const showFarewell = () => {
