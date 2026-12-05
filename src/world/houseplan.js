@@ -19,6 +19,7 @@
 // can never drop below the drawn grass (ruling H4).
 
 import { createGround } from '../ground.js';
+import { STACK_GAP, resetStackCell, optGroundSpec, stackSpan, windowPieces } from './houseplanextras.js';
 import {
   WING_ROOMS, WING_STAIRS, WING_DOORWAYS, WING_WINDOWS, WING_LAMPS, WING_FURNITURE, WING_ZONES, WING_JOINS, ZONE_NEAR, ZONE_LEAVE, OUT_NEAR, OUT_LEAVE, SECRET_WARDROBE, WING_TUNNEL,
 } from './housewingplan.js';
@@ -171,13 +172,6 @@ const roomById = (id) => HOUSE_ROOMS.find((r) => r.id === id);
 // The same lookups over any plan (the engine takes its plan as an argument; the Old House is the default).
 const levelYOf = (plan) => (plan === OLD_HOUSE_PLAN ? levelY : (id) => plan.levels.find((l) => l.id === id).y);
 const roomByIdOf = (plan) => (plan === OLD_HOUSE_PLAN ? roomById : (id) => plan.rooms.find((r) => r.id === id));
-const roomAtOf = (plan) => (plan === OLD_HOUSE_PLAN ? (x, z) => {
-  for (const r of HOUSE_ROOMS) if (inRect(r, x, z)) return r.id;
-  return null;
-} : (x, z) => {
-  for (const r of plan.rooms) if (inRect(r, x, z)) return r.id;
-  return null;
-});
 
 // ---- lamps ----
 
@@ -509,7 +503,7 @@ export function houseLedgeGuards(scale = 1) {
 }
 
 // `ledges: false` is the floor alone (houseFloorGround): what the level drawing reads (D3).
-function groundSpec(plan, /** @type {{ ledges?: boolean }} */ { ledges = true } = {}) {
+function groundSpec(plan, /** @type {{ ledges?: boolean, camera?: boolean }} */ { ledges = true, camera = false } = {}) {
   const levelY = levelYOf(plan);
   const roomById = roomByIdOf(plan);
   const strips = [];
@@ -519,19 +513,17 @@ function groundSpec(plan, /** @type {{ ledges?: boolean }} */ { ledges = true } 
   for (const s of plan.stairs) {
     strips.push({ x0: s.x0, z0: s.z0, x1: s.x1, z1: s.z1, width: s.width, y0: levelY(s.from), y1: levelY(s.to) });
   }
-  const outer = {
-    minX: plan.bounds.minX - LAWN_MARGIN, maxX: plan.bounds.maxX + LAWN_MARGIN,
-    minZ: plan.bounds.minZ - LAWN_MARGIN, maxZ: plan.bounds.maxZ + LAWN_MARGIN,
-  };
-  // the lawn is cut out where the ground drops: the sunk rooms (the Old House's cellar) and the stairs down to them
-  const sunk = (id) => levelY(id) < LAWN_Y - 1e-9;
-  const holes = [
-    ...plan.rooms.filter((r) => sunk(r.level)),
-    ...plan.stairs.filter((s) => sunk(s.from) || sunk(s.to)).map(stairRect),
-  ];
-  for (const r of rectMinus(outer, holes)) {
-    const z = (r.minZ + r.maxZ) / 2;
-    strips.push({ x0: r.minX, z0: z, x1: r.maxX, z1: z, width: r.maxZ - r.minZ, y: LAWN_Y });
+  const terrain = plan.stack ? (l) => ({ ...l, terrain: true }) : (l) => l; // a stacked plan's lawn is the terrain under its floors (ground.js)
+  if (plan.lawn) strips.push(...plan.lawn.map(terrain)); // a plan with its own ground outside (a sloping lawn): its strips replace the flat lawn and its holes
+  else {
+    const outer = { minX: plan.bounds.minX - LAWN_MARGIN, maxX: plan.bounds.maxX + LAWN_MARGIN, minZ: plan.bounds.minZ - LAWN_MARGIN, maxZ: plan.bounds.maxZ + LAWN_MARGIN };
+    // the lawn is cut out where the ground drops: the sunk rooms (the Old House's cellar) and the stairs down to them
+    const sunk = (id) => levelY(id) < LAWN_Y - 1e-9;
+    const holes = [...plan.rooms.filter((r) => sunk(r.level)), ...plan.stairs.filter((s) => sunk(s.from) || sunk(s.to)).map(stairRect)];
+    for (const r of rectMinus(outer, holes)) {
+      const z = (r.minZ + r.maxZ) / 2;
+      strips.push(terrain({ x0: r.minX, z0: z, x1: r.maxX, z1: z, width: r.maxZ - r.minZ, y: LAWN_Y }));
+    }
   }
   strips.push(...wallFeet(plan));
   // a flat strip over each ledge's footprint, at its top (ground.js takes the highest)
@@ -541,6 +533,7 @@ function groundSpec(plan, /** @type {{ ledges?: boolean }} */ { ledges = true } 
       strips.push({ x0: l.minX, z0: z, x1: l.maxX, z1: z, width: l.maxZ - l.minZ, y: l.y });
     }
   }
+  if (plan.maxGrade !== undefined || plan.stack) return optGroundSpec(plan, { base: BASE_Y, strips, camera, levelY: levelYOf(plan), stairRect }); // never the Old House's
   return { base: BASE_Y, strips, discs: [], ceilings: [] };
 }
 export function houseGroundSpec(plan = OLD_HOUSE_PLAN) {
@@ -548,7 +541,7 @@ export function houseGroundSpec(plan = OLD_HOUSE_PLAN) {
 }
 // The house's ground without the ledges: the floor under her wherever she stands (D3).
 export function houseFloorGround(plan = OLD_HOUSE_PLAN) {
-  return createGround(groundSpec(planOf(plan), { ledges: false }));
+  return createGround(groundSpec(planOf(plan), { ledges: false, camera: true }));
 }
 
 // Under every wall of a raised room or stair, its floor's ground reaches WALL_FOOT past the
@@ -744,14 +737,15 @@ const sectionCache = new WeakMap(); // plan -> its sections
 function buildSections(plan, stairs) {
   const levelY = levelYOf(plan);
   const roomById = roomByIdOf(plan);
-  const roomAt = roomAtOf(plan);
   const HOUSE_ROOMS = plan.rooms;
+  const sameLevelAt = (x, z, level) => HOUSE_ROOMS.some((r) => r.level === level && inRect(r, x, z)); // a room of THIS level at the spot (a stacked plan's others lie over or under it)
   const HOUSE_DOORWAYS = plan.doorways;
   const HOUSE_WINDOWS = plan.windows;
   const sections = [];
   const make = (o) => freeze({ window: null, ...o });
   HOUSE_ROOMS.forEach((room, ri) => {
     const y = levelY(room.level);
+    const wallH = room.wallH ?? WALL_H; if (room.open) return; // a tall room or a low rail (a deck); a room with no walls (a patio): a floor and nothing round it
     for (const side of EDGES) {
       const edge = edgeOf(room, side);
       // an edge shared with an earlier room on this level is that room's to draw
@@ -765,20 +759,20 @@ function buildSections(plan, stairs) {
       const openings = [...doorSpans, ...stairOpenings(room, edge, stairs)];
       let k = 0;
       for (const [a, b] of solidRuns(edge.lo, edge.hi, openings)) {
-        for (const [pa, pb] of pieces(a, b)) {
+        const runWins = plan.windowEach ? HOUSE_WINDOWS.filter((w) => w.room === room.id && w.side === side && w.at - w.width / 2 >= a - 1e-9 && w.at + w.width / 2 <= b + 1e-9).sort((p, q) => p.at - q.at) : [];
+        for (const [pa, pb] of plan.windowEach ? windowPieces(a, b, runWins, pieces, SECTION_MAX) : pieces(a, b)) {
           const seg = along(edge, pa, pb);
           const probe = side === 'n' ? [(seg.x0 + seg.x1) / 2, seg.z0 - 0.5] : side === 's' ? [(seg.x0 + seg.x1) / 2, seg.z0 + 0.5]
             : side === 'w' ? [seg.x0 - 0.5, (seg.z0 + seg.z1) / 2] : [seg.x0 + 0.5, (seg.z0 + seg.z1) / 2];
-          const farRoom = roomAt(probe[0], probe[1]);
-          const outer = !(farRoom && roomById(farRoom).level === room.level);
+          const outer = !sameLevelAt(probe[0], probe[1], room.level);
           const window = HOUSE_WINDOWS.find((w) => w.room === room.id && w.side === side && w.at - w.width / 2 >= pa - 1e-9 && w.at + w.width / 2 <= pb + 1e-9) ?? null;
-          sections.push(make({ id: `${room.id}-${side}-${k++}`, kind: 'wall', level: room.level, owner: room.id, side, ...seg, base: y, height: WALL_H, stub: STUB_H, outer, window }));
+          sections.push(make({ id: `${room.id}-${side}-${k++}`, kind: 'wall', level: room.level, owner: room.id, side, ...seg, base: y, height: wallH, stub: STUB_H, outer, window }));
         }
       }
       for (const d of doors) {
         const c = edge.run === 'z' ? d.z : d.x;
         const seg = along(edge, c - d.width / 2, c + d.width / 2);
-        sections.push(make({ id: `${room.id}-${side}-${k++}`, kind: 'lintel', level: room.level, owner: room.id, side, ...seg, base: y + DOOR_H, height: WALL_H - DOOR_H, stub: 0, outer: false }));
+        sections.push(make({ id: `${room.id}-${side}-${k++}`, kind: 'lintel', level: room.level, owner: room.id, side, ...seg, base: y + DOOR_H, height: Math.max(0.1, wallH - DOOR_H), stub: 0, outer: false }));
       }
       // rough edge 4: the wall over the shut bookcase in the secret stair's library mouth, from
       // its top to the wall's, so the stair never shows through from across the library. A
@@ -793,6 +787,7 @@ function buildSections(plan, stairs) {
     }
   });
   for (const s of stairs) {
+    if (s.open) continue; // a ramp in a room: no walls along its sides
     const y0 = levelY(s.from);
     const y1 = levelY(s.to);
     const hw = s.width / 2;
@@ -814,9 +809,8 @@ function buildSections(plan, stairs) {
           : { x0: lerp(s.x0, s.x1, t0), z0: fixed, x1: lerp(s.x0, s.x1, t1), z1: fixed };
         const mx = (seg.x0 + seg.x1) / 2 + (alongZ ? dir * 0.5 : 0);
         const mz = (seg.z0 + seg.z1) / 2 + (alongZ ? 0 : dir * 0.5);
-        const far = roomAt(mx, mz);
-        const outer = !(far && roomById(far).level === s.from);
-        sections.push(make({ id: `${stem}-${side}-${k}`, kind: 'stair', level: s.from, owner: s.id, side, ...seg, base: Math.min(y0, y1), height: Math.abs(y1 - y0) + WALL_H, stub: STUB_H, outer }));
+        const outer = !sameLevelAt(mx, mz, s.from);
+        sections.push(make({ id: `${stem}-${side}-${k}`, kind: 'stair', level: s.from, owner: s.id, side, ...seg, base: Math.min(y0, y1), height: Math.abs(y1 - y0) + (s.wallH ?? WALL_H), stub: STUB_H, outer }));
       }
     }
   }
@@ -842,6 +836,7 @@ export function houseSections(arg = active ?? OLD_HOUSE_PLAN) {
 export function houseColliders(given = OLD_HOUSE_PLAN) {
   const plan = planOf(given);
   const roomById = roomByIdOf(plan);
+  const levelY = levelYOf(plan), span = stackSpan(plan, levelY); // stacked plans: the heights of her floor each row holds her from (houseplanextras.js)
   const out = [];
   for (const s of houseSections(plan)) {
     if (s.kind === 'lintel') continue;
@@ -849,11 +844,13 @@ export function houseColliders(given = OLD_HOUSE_PLAN) {
     const n = Math.max(1, Math.ceil(len / COLLIDER_STEP - 1e-9));
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      out.push({ x: s.x0 + (s.x1 - s.x0) * t, z: s.z0 + (s.z1 - s.z0) * t, r: COLLIDER_R, level: s.level });
+      const x = s.x0 + (s.x1 - s.x0) * t, z = s.z0 + (s.z1 - s.z0) * t;
+      out.push({ x, z, r: COLLIDER_R, level: s.level, ...(!plan.stack ? null : s.kind === 'stair' ? { y0: -Infinity, y1: s.base + s.height - 0.3 } : span(x, z, s.base, s.base + s.height)) });
     }
   }
-  for (const f of plan.furniture ?? []) out.push(...furnitureColliders(f));
-  for (const l of plan.lamps ?? []) out.push({ x: l.x, z: l.z, r: LAMP_R, level: roomById(l.room).level });
+  for (const f of plan.furniture ?? []) { const fy = levelY(f.level); out.push(...furnitureColliders(f).map((c) => (plan.stack ? { ...c, ...span(c.x, c.z, fy, fy + Math.max(f.h, 0.9)) } : c))); } // a stacked plan's furniture stands on its own floor only
+  for (const l of plan.lamps ?? []) { const lv = roomById(l.room).level; out.push({ x: l.x, z: l.z, r: LAMP_R, level: lv, ...(plan.stack ? span(l.x, l.z, levelY(lv), levelY(lv) + 1.8) : null) }); }
+  for (const c of plan.extraColliders ?? []) out.push(c); // what stands on a plan's own lawn (the private edition's flues and low walls)
   if (plan.secret) out.push(...secretColliders(false)); // the bookcase shut (house life swaps in the open row)
   if (plan.wing?.wardrobe) out.push(...wardrobeColliders(false), ...WING_TUNNEL.colliders.map((c) => ({ ...c }))); // the kids' wardrobe shut, the same way, and the crinkly tunnel's two side rows
   return out;
@@ -861,6 +858,7 @@ export function houseColliders(given = OLD_HOUSE_PLAN) {
 
 export function houseArea(given = OLD_HOUSE_PLAN) {
   const plan = planOf(given);
+  resetStackCell(plan); // a stacked plan's walk starts on the highest floor under her (until she moves)
   return {
     ground: createGround(groundSpec(plan)),
     colliders: houseColliders(plan),
@@ -922,6 +920,7 @@ export function planOf(plan = OLD_HOUSE_PLAN) {
     cellarLid: null,
     wing: null,
     dressing: false,
+    stack: null,
     ...(/** @type {Partial<typeof OLD_HOUSE_PLAN>} */ (plan)),
   });
   planned.set(plan, full);
@@ -934,7 +933,7 @@ export function planOf(plan = OLD_HOUSE_PLAN) {
 // build runs them against its plan through this. Synchronous only: house.js build() sets it for the
 // length of one build and puts the Old House back, so the walk's per-frame code (which is handed its
 // plan's rows, never reading this) and every test see the Old House as ever.
-export const activePlan = () => active ?? OLD_HOUSE_PLAN;
+export const activePlan = () => /** @type {typeof OLD_HOUSE_PLAN & { look?: import('./houseplanextras.js').PlanLook, stack?: { climb?: number } | null }} */ (active ?? OLD_HOUSE_PLAN); // a plan's own look and stacked floors (the old house has neither)
 export function withPlan(given, fn) {
   const prev = active;
   active = planOf(given);

@@ -32,7 +32,8 @@ Your prompt wins over whatever else was offered, so give one only right beside y
 
 ## What the host does for you
 
-- **Saving:** `step()`, `advance(n)`, `finish(label)` (done; pays 25 paws once ever, as a neighbour's quest), `setFlags(bits)`, `hasFlags(bits)`, `keep(bit)`,
+- **Saving:** `step()`, `advance(n)`, `finish(label)` (done; pays 25 paws once ever, as a neighbour's quest), `part(bit, label, change)`
+  (one part of a story told in parts: sets the bit and pays once ever, NOT done: a Long Dry chapter), `setFlags(bits)`, `hasFlags(bits)`, `keep(bit)`,
   `best(i, score)`, `time(i, ms)`, `slot(i)`, `setSlot(i, v)`, `record()`. Every write saves at once.
 - **The world:** `add(object)`, `addPerch(p)`, `addCollider(c)`. All removed at walk end. `scene`, `areaData`, `ground`, `cat`.
 - **Her mouth:** `addItem({ id, kind, label, mesh, x, z })`, `holding()`, `hold(id)`, `removeItem(id)`. A story item never
@@ -81,6 +82,8 @@ after `done`, and puts the reward back from the flag.
   mid-walk pauses it). Never during an unfinished guided lesson.
 - **Jobs stay open.** `quiet: ['market-cheese']` hides just that job until `done`, on walks alone. The six older stories'
   "story first" rule (`STORY_DONE_STEP`) is unchanged. A passage or similar that should stay shut during a job checks `jobBusy()`.
+  The Long Dry is the exception (`storyHolds`): on a walk where one of its parts is due, there is no place job and no errand,
+  and while the part is played (`busy()`) no pick-up is offered and new-skill cards wait. All of it comes back afterwards.
 - **Words:** plain, the same in both word sets, nothing from the series (the test reads every card, journal line and wear
   name with the everyday set's banned list). A text may be a function if it must be a `phrase()`.
 - **No spoilers:** `preview` is the hook only; `soFar` says only what she has done. A place with no usual card needs `done`.

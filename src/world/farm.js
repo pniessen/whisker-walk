@@ -3,7 +3,7 @@ import { createWater, PARK_POND_LOOK } from '../render/water.js';
 import { addTrails } from './pathribbon.js';
 import { sureClawsTreePerch, SURE_CLAWS_ID } from '../climbing.js';
 import { tintGround, smoothstep, rectDist, lerp3, lin } from './dressing.js';
-import { lawnMottle } from './park.js';
+import { lawnMottle } from './lawnmottle.js';
 import { withLocalUuids } from './localuuids.js';
 import { seedFromCode } from '../rng.js';
 import * as parts from './farmparts.js';

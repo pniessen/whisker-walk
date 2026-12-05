@@ -8,7 +8,7 @@
 // No new static geometry, no text anywhere. Reduced motion: no bounce, no blink, a steady glow.
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { THREE, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp } from './docksprops.js';
 import { CRATER, MUM_AT, PIP_RIM, PIP_SPEED, PIP_WAIT_FAR, PIP_WAIT_NEAR, BOUNCE, BOUNCE_PATH, BABY_START, BABY_RUN, PILLARS, standAt } from './moondata.js';

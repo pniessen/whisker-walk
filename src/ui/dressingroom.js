@@ -5,6 +5,7 @@
 // affordability mirror progression.isUnlocked/canBuy, purely from the save.
 import { tvState, padHtml } from '../tvseam.js';
 import { phrase } from '../clanphrases.js';
+import { longDryNext } from '../placestory/longdry/nextwords.js';
 import { asFiniteNonNeg } from '../progression.js';
 import { areaShown, placeName, effectiveArea } from '../edition.js';
 import { opensAfterLine, lower, goHereLine } from '../territories.js';
@@ -123,6 +124,8 @@ function withTownNote(card, state) {
 }
 
 function townNoteFor(areaId, state) {
+  const stop = longDryNext(state); // (the Long Dry waiting in this place)
+  if (stop && stop.place === areaId) return stop.text;
   if (areaId !== 'neighborhood') return '';
   const v = num(state?.visits);
   return v <= TOWN_NOTE_VISITS ? phrase('place.townNote') : '';

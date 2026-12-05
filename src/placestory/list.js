@@ -61,8 +61,8 @@ export const PLACE_STORIES = {
   },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
-    // (the one page of the five: the clue pictures she has, in the territories' order, and how many clans trust her)
-    journal: { emoji: '💧', title: 'The Long Dry', line: (rec, group) => `${['🪵 ', '🐾 ', '〰️ ', '🌊 ', '🏞️ '].filter((_, i) => rec.flags & (32 << i)).join('')}${[1, 2, 4, 8, 16].filter((b) => rec.flags & b).length} of 5 ${group}s trust you.` },
+    // (the one page of the five: how many clans trust her, and after the ceremony the title and stick)
+    journal: { emoji: '💧', title: 'The Long Dry', line: (rec, group) => `${[1, 2, 4, 8, 16].filter((b) => rec.flags & b).length} of 5 ${group}s trust you.${rec.keeps & 1 ? ' You are Riverbringer! Keepsake: a beaver-gnawed stick 🪵' : ''}` },
   },
   river: longDry('river', () => import('./longdry/river.js')),
   moor: longDry('moor', () => import('./longdry/moor.js')),

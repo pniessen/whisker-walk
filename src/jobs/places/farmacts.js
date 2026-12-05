@@ -4,7 +4,7 @@
 // the barn cat walks back to her nest with the kitten and they curl up. No text anywhere: every effect is a picture or a sound.
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { createCatActor } from '../actors.js';
 import { geometry } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';

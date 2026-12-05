@@ -4,7 +4,7 @@ import { createWater, PARK_POND_LOOK } from '../render/water.js';
 import { addTrails, trailField } from './pathribbon.js';
 import { sureClawsTreePerch } from '../climbing.js';
 import { tintGround, rectDist, smoothField, smoothstep, lerp3, lin } from './dressing.js';
-import { lawnMottle } from './park.js';
+import { lawnMottle } from './lawnmottle.js';
 import { withLocalUuids } from './localuuids.js';
 import { glowMaterial, GLOW_MAX, LAMP_LOOK, FAIR_CLOCK } from './fairkit.js';
 import * as parts from './fairparts.js';

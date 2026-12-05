@@ -4,7 +4,7 @@
 // ridge; the smoke puffs and rings of the chimney game; the two finishes. No text anywhere. The pigeons are roofsacts.js's.
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { buildRings } from '../fx.js';
 import { buildItemMesh, geometry } from '../itemmeshes.js';
 import { jobChild } from '../props.js';

@@ -90,6 +90,7 @@
 // own lists and the life's own arrays, the spot is one object filled in place,
 // and the apples write into their one InstancedMesh.
 // =============================================================================
+import { createDuskGlow } from './marketglow.js';
 import { setMarketDusk, LANTERN_DAY, LANTERN_MAX } from './marketdusk.js';
 import { MARKET_REGISTRATION, marketArea, MUSICIAN, PIGEON_PATCH, TREAT_STALLS, STALLS, stallById, CAFE } from './marketplan.js';
 import { applePaths, createApples, createPetals, createBucketBlooms, rollPaths, createRollers, WOOL, WOOL_COLOURS, MARKET_WOOL_SALT } from './marketfruit.js';
@@ -181,6 +182,7 @@ export function createMarketLife(area, ctx = {}) {
   const season = ctx.season ?? seasonOf(ctx.now ?? new Date());
   applySeason(react, season);
   if (season === 'winter' && area?.look?.lantern?.emissive) area.look.lantern.emissive.multiplyScalar(1.3); // winter: the lanterns warmer
+  const glow = createDuskGlow(scene, { dusk: ctx.dusk, tier: ctx.tier, ground: ctx.ground }); // beauty MKT-2 (marketglow.js)
   const drift = scene && react ? createDrift(scene, { season, reducedMotion, tier: ctx.tier }) : null;
   let rip = 0;
   // beauty pass 5 (marketcreatures.js): the square's small creatures, one pooled Points
@@ -449,6 +451,7 @@ export function createMarketLife(area, ctx = {}) {
       if (bicycle) bicycle.rotation.x = rockFrom;
       for (const u of flutter) u.uMkAmp.value = 0;
       smoke?.dispose();
+      glow?.dispose();
       drift?.dispose();
       creatures?.dispose();
       rhythm?.dispose();

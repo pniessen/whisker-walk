@@ -55,6 +55,7 @@ ios/installs.json*
 
 # Nightly refresh: the last version that passed its tests (ios/refresh.mjs)
 ios/last-good*/
+verify-family.html
 soak-out/
 
 # The soak boxes: the update script's extra builds, the morning reports copied back, the stub-cloud build

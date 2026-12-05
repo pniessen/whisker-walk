@@ -94,6 +94,8 @@ export interface StoryHost {
   isDone(): boolean;
   advance(step: number): boolean;
   finish(label: string): boolean;
+  /** one part of a story told in parts: sets `bit` (with `change`) and pays once ever, without finishing the story */
+  part(bit: number, label: string, change?: PlaceStoryChange): boolean;
   setFlags(bits: number): boolean;
   hasFlags(bits: number): boolean;
   keep(bit: number): boolean;
@@ -132,6 +134,8 @@ export interface StoryLive {
   /** the walk has settled its view at its start (before any update): redraw what follows the area's own drawing */
   settled?(): void;
   dispose?(): void;
+  /** true while a part of a story is being played: pick-ups and new-skill cards wait for it */
+  busy?(): boolean;
 }
 export interface PlaceStory {
   start(host: StoryHost): StoryLive | null;

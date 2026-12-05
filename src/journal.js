@@ -1,7 +1,8 @@
 // v15 Collector's Journal — static catalog + Album-tab renderer for the 12
 // JOURNAL_TYPES ids tracked in progression.js's state.journal.
 import { phrase } from './clanphrases.js';
-export { storyPagesHtml } from './placestory/journalpage.js'; // the new place stories' pages, under the journal's own (homebase.js)
+import { note } from './diagnostics.js';
+export { storyPagesHtml, storyPagesAboveHtml, storyPagesBelowHtml } from './placestory/journalpage.js'; // the new place stories' pages, under the journal's own (homebase.js)
 import { PAGE_WORDS } from './farmwords.js';
 import { ROOFS_PAGE_WORDS } from './roofspages.js';
 import { MARKET_PAGE_WORDS, MARKET_ERRAND_PAGES, MARKET_ERRAND_PAGE_WORDS } from './marketpages.js';
@@ -111,6 +112,14 @@ export const CRITTER_INFO = [
   // N0 (Snowville, Treehouse, Jungle): 17 placeholder pages each, never drawn (later: true) until their area's milestones give them words.
   ...[['sv', 'sw', '❄️', 'Snowville'], ['th', 'tl', '🌳', 'Treehouse'], ['jl', 'jw', '🌴', 'Jungle']].flatMap(([a, b, emoji, place]) => [...Array(17)].map((_, i) => ({ id: (i < 9 ? a + (i + 1) : b + (i - 8)), emoji, name: place + ' page', hint: 'Not found yet.', later: true }))).map(livePages(SNOWVILLE_LIVE_PAGES, SNOWVILLE_HINTS, 'snowville', 3)).map(livePages(TREEHOUSE_LIVE_PAGES, TREEHOUSE_HINTS, 'treehouse', 2)).map(livePages(JUNGLE_LIVE_PAGES, JUNGLE_HINTS, 'jungle', 3)), // T3/T4: the Treehouse's six discoveries and three life pages are live (only behind ?treehouse=1), as V3 did Snowville's (behind ?snowville=0 they hide)
 ];
+
+// Fills the lazy hint tables (src/journalhints.js) the first time the Journal is drawn, then calls `done` once so
+// the open sheet can be drawn again. A failed fetch is noted and tried again at the next ask.
+let pageHints = /** @type {Promise<void> | null} */ (null);
+/** @param {() => void} done */
+export function loadPageHints(done) {
+  return (pageHints ??= import('./journalhints.js').then(() => done()).catch((err) => { pageHints = null; note('ui', err); }));
+}
 
 // renderJournalHtml(journal, goldenFound, goldenTotal) → HTML string.
 // `journal` may be an untrusted/hostile object (e.g. loaded from a cloud

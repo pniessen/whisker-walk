@@ -31,6 +31,7 @@ import './reefwords.js';
 import './reefwingwords2.js';
 import { ST, loadReefStages } from './reefstages.js';
 import { createPromptArbiter } from './reefprompt.js';
+import { createDoorLight, archDoor } from './doorlight.js';
 
 // The few three.js classes the wreck stage uses, handed in (the stage imports nothing of three's: it would split three's core out of the start-up chunk).
 const THREE = { BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, CircleGeometry, BufferGeometry, BufferAttribute, Mesh, MeshBasicMaterial, MeshStandardMaterial, DoubleSide, Vector3, Group, Points, PointsMaterial, Color, AdditiveBlending, mergeGeometries: K.mergeGeometries };
@@ -68,10 +69,11 @@ export function build(scene, opts) {
     drawWingClumps(kit, M);
     drawDeep(kit, M); // wing C (R8): the Sunken Boat, the Old Anchor and the Glow Cave, into the same two buckets
     ST.lab.buildLab(scene, P.reefY, opts?.water?.quality); // the Sealab (R13, stage 'lab'): the station inside, its hull outside, the hatch beside the Boat and the ONE light
-    ST.wreck.draw?.(kit, M, { paint: K.paint, COL: K.COL, THREE }); // the galleon (R16, the wreck stage): hull, deck, cabin, mast, cannons and the brass suit, into the same buckets
+    ST.wreck.draw?.(kit, M, { paint: K.paint, COL: K.COL, THREE, low: opts?.water?.quality?.name === 'low' }); // the galleon (R16, the wreck stage): hull, deck, cabin, mast, cannons and the brass suit, into the same buckets
     const rideKit = { THREE: K.T3, mergeGeometries: K.mergeGeometries };
     ST.ride.buildRacks(scene, rideKit, P.reefY, opts?.water?.quality); // the two mounts' racks and the mounts on them (R12, stage 'ride')
     for (const m of kit.meshes()) scene.add(m);
+    const door = createDoorLight(M.glow, archDoor(P.ARCH)); // the way home's sheet of light steps aside for her (doorlight.js)
     const kelp = K.drawKelp();
     scene.add(kelp);
     scene.add(drawTufts(kelp.material.userData.kelpTime)); // seabed decor: seagrass and anemone tufts, one InstancedMesh on the kelp's own sway
@@ -143,8 +145,8 @@ export function build(scene, opts) {
           guide,
           credit: (ev) => (ev?.kind === 'seal-in' || ev?.kind === 'seal-out' ? sealRide.credit(ev) : ev?.kind === 'fuse' || ev?.kind === 'labshow' ? story.credit(ev) : ev?.kind === 'map' || ev?.kind === 'clue' || ev?.kind === 'chest' ? wreck?.credit(ev) : base.credit(ev)), // a fuse (R14) or a hunt step (R17) done by anyone in the room; every other step is Marlo's
           spottable: [...sea.spottable, ...more.spottable, ...story.spottable, ...(wreck?.spottable ?? []), ...divers.spottable],
-          update(...a) { base.update(...a); finds.update(...a); deep.update(...a); sea.update(...a); more.update(...a); wreck?.update(...a); divers.update(...a); ride.update(...a); sealRide.update(...a); lab.update(...a); story.update(...a); guide.update(...a); },
-          dispose() { guide.dispose(); sealRide.dispose(); ride.dispose(); divers.dispose(); wreck?.dispose(); story.dispose(); lab.dispose(); more.dispose(); sea.dispose(); deep.dispose(); finds.dispose(); base.dispose(); },
+          update(...a) { door.update(a[2], a[3]); base.update(...a); finds.update(...a); deep.update(...a); sea.update(...a); more.update(...a); wreck?.update(...a); divers.update(...a); ride.update(...a); sealRide.update(...a); lab.update(...a); story.update(...a); guide.update(...a); },
+          dispose() { door.dispose(); guide.dispose(); sealRide.dispose(); ride.dispose(); divers.dispose(); wreck?.dispose(); story.dispose(); lab.dispose(); more.dispose(); sea.dispose(); deep.dispose(); finds.dispose(); base.dispose(); },
         };
       },
     };

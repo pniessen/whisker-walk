@@ -7,6 +7,7 @@ import { phrase } from '../clanphrases.js';
 import './lighthouse/words.js';
 import './roofs/words.js';
 import './longdry/words.js';
+import { longDryNext } from './longdry/nextwords.js';
 import { PLACE_STORIES } from './list.js';
 import { TERRITORIES, dueOn } from './longdry/rules.js';
 
@@ -79,16 +80,36 @@ export const STORY_CARDS = {
   },
 };
 
-// The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none.
+// The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none. A chapter whose
+// start is not in sight has a second line: where to go, in the place's own words.
+const WHERE = /** @type {Record<string, () => string>} */ ({
+  woods: () => phrase('longdry.card.where.woods'),
+  river: () => phrase('longdry.card.where.river'),
+  gorge: () => phrase('longdry.where.gorge'),
+  pines: () => phrase('longdry.where.pines'),
+  moor: () => phrase('longdry.where.moor'),
+});
+const LATER_WHERE = /** @type {Record<string, (() => string) | undefined>} */ ({ gathering: () => phrase('longdry.where.island'), dam: () => phrase('longdry.where.dam') });
+const CAMP_WHERE = /** @type {Record<string, () => string>} */ ({
+  woods: () => phrase('longdry.where.camp.woods'),
+  river: () => phrase('longdry.where.camp.river'),
+  moor: () => phrase('longdry.where.camp.moor'),
+  pines: () => phrase('longdry.where.camp.pines'),
+  gorge: () => phrase('longdry.where.camp.gorge'),
+});
 const longDryCard = (/** @type {string} */ place) => ({
   title: () => phrase('longdry.title'),
   preview: () => phrase('longdry.card.water'),
   /** @type {NonNullable<import('../types/placestory.js').StoryCardDef['lines']>} */
   lines(rec, state) {
     const due = dueOn(place, rec, state?.clanPick?.mine);
-    if (!due) return null;
-    if (due.kind === 'visit') return [() => phrase('longdry.card.trust', due.trusted, due.left)];
-    return [() => phrase({ prologue: 'longdry.card.water', gathering: 'longdry.card.gathering', dam: 'longdry.card.dam', ceremony: 'longdry.card.camp' }[due.kind])];
+    // nothing here: where the story waits instead, if that is one place
+    if (!due) { const next = longDryNext(state); return next ? [next.text] : null; }
+    // where this place's chapter waits, in the world's own words
+    const wait = due.kind === 'prologue' || due.kind === 'visit' ? WHERE[place] : due.kind === 'ceremony' ? CAMP_WHERE[place] : LATER_WHERE[due.kind];
+    const where = wait ? [wait] : [];
+    if (due.kind === 'visit') return [() => phrase('longdry.card.trust', due.trusted, due.left), ...where];
+    return [() => phrase({ prologue: 'longdry.card.water', gathering: 'longdry.card.gathering', dam: 'longdry.card.dam', ceremony: 'longdry.card.camp' }[due.kind]), ...where];
   },
 });
 for (const place of TERRITORIES) STORY_CARDS[place] = longDryCard(place);

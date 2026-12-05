@@ -1,14 +1,16 @@
 // The part of the Long Dry every chapter shares (docs/superpowers/plans/2026-12-05-long-dry.md): whether it is due on this walk,
 // the hush on intruders and border fights while a chapter is open, the help ladder and the clue she keeps by touching it.
 // Lazy: only the chapter chunks import it. Nothing of src/jobs/ may come in here (it would pull the jobs core into every story).
-import { dueOn, clueBit } from './rules.js';
+import { dueOn, dryNow, clueBit } from './rules.js';
+import { longDryNext } from './nextwords.js';
 import { coop } from '../../coopseam.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {import('../../types/placestory.js').StoryLive} StoryLive */
 /** @typedef {{ update(...args: unknown[]): void, current?: () => unknown, uiShowing?: unknown }} Rig */
 
-// Quiet while a chapter is open: no new intruder, no border patrol, no fight offered. Each system's update is wrapped on the
+// Quiet while a chapter is open: no new intruder, no border patrol, no fight offered, and no stand-still sniff (its paw prints
+// and tip would show beside the story's own; game/autosniff.js waits from its last one). Each system's update is wrapped on the
 // session object and put back. apply() may be called every frame: it takes what has been built since, and skips the walk's
 // frozen stand-ins and a fight already under way. An intruder already crossing is left to finish its route.
 /** @param {object} session */
@@ -18,6 +20,8 @@ export function createHush(session) {
   return {
     apply() {
       const s = systems();
+      const times = /** @type {{ autoSniffAt?: number, walkTime?: number }} */ (session);
+      times.autoSniffAt = times.walkTime ?? 0;
       for (const rig of [s.intruders, s.rival, s.clanFight]) {
         if (!rig || taken.has(rig) || Object.isFrozen(rig) || rig.uiShowing) continue;
         const was = rig.update;
@@ -45,6 +49,36 @@ export function createLadder({ ears = 25, steps = 45, scent = 70 } = {}) {
   };
 }
 
+// A way she is meant to go, as points in order: how far along it the point nearest `p` lies, and the point that far along.
+/** @param {readonly { x: number, z: number }[]} points */
+export function createWay(points) {
+  const lengths = points.slice(1).map((b, i) => Math.hypot(b.x - points[i].x, b.z - points[i].z));
+  return {
+    along(/** @type {{ x: number, z: number }} */ p) {
+      let best = 0, near = Infinity, run = 0;
+      lengths.forEach((len, i) => {
+        const a = points[i], b = points[i + 1];
+        const t = Math.min(1, Math.max(0, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / (len * len)));
+        const d = Math.hypot(p.x - a.x - t * (b.x - a.x), p.z - a.z - t * (b.z - a.z));
+        if (d < near) { near = d; best = run + t * len; }
+        run += len;
+      });
+      return best;
+    },
+    pointAt(/** @type {number} */ s) {
+      let left = s;
+      for (let i = 0; i < lengths.length; i++) {
+        if (left <= lengths[i]) {
+          const a = points[i], b = points[i + 1], t = left / lengths[i];
+          return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+        }
+        left -= lengths[i];
+      }
+      return points[points.length - 1];
+    },
+  };
+}
+
 // A territory's clue lying in the world: near enough, one touch keeps it for good and it is gone.
 /** @param {StoryHost} host @param {{ territory: string, mesh: import('three').Object3D, x: number, z: number, reach?: number }} at */
 export function createClue(host, { territory, mesh, x, z, reach = 0.8 }) {
@@ -63,26 +97,45 @@ export function createClue(host, { territory, mesh, x, z, reach = 0.8 }) {
   };
 }
 
-// One territory's story module. Where nothing is due it does not start (the place's usual card, ordinary clan play). `build` is
-// the chapter itself; until one is written the story shows its card and changes nothing.
-/** @param {string} territory @param {(host: StoryHost, due: import('./rules.js').Due) => StoryLive} [build] @returns {import('../../types/placestory.js').PlaceStory} */
-export function createChapter(territory, build) {
+// One territory's story module. `build` is the chapter itself (her prologue or a visit), `later` what this place has of the
+// saga's end (the Gathering, the dam, the ceremony), each run when it is due here; where none is written the story shows its card and changes
+// nothing. `look` draws the low water, on every walk while the water is low (or while `lookNow` says). With nothing due and
+// full water the story does not start (the place's usual card, ordinary clan play). A chapter that is told says over(): the
+// hush goes then, the cats it made stay.
+/** @typedef {{ show(on: boolean): void }} Look */
+/** @typedef {(host: StoryHost, due: import('./rules.js').Due, look: never) => (StoryLive & { over?(): boolean }) | null} Build */
+/** @param {string} territory @param {Build} [build] @param {(host: StoryHost) => Look} [look] @param {typeof dryNow} [lookNow] @param {{ gathering?: Build, dam?: Build, ceremony?: Build }} [later] @returns {import('../../types/placestory.js').PlaceStory} */
+export function createChapter(territory, build, look, lookNow = dryNow, later = {}) {
   return {
     start(host) {
-      const due = dueOn(territory, host.record(), host.progression.state.clanPick?.mine);
-      if (!due) return null;
-      if (!build) return {};
-      const live = build(host, due);
-      const hush = createHush(host.session);
+      const mine = host.progression.state.clanPick?.mine;
+      const due = dueOn(territory, host.record(), mine);
+      const low = !!look && lookNow(territory, host.record(), mine);
+      if (!due && !low && !longDryNext(host.progression.state)) return null; // (a story waiting elsewhere still has its card)
+      const water = low ? look?.(host) : null;
+      const make = !due ? null : due.kind === 'prologue' || due.kind === 'visit' ? build : later[/** @type {'dam'} */ (due.kind)];
+      const live = due && make ? make(host, due, /** @type {never} */ (water)) : null;
+      if (!live && !water) return {};
+      const hush = live ? createHush(host.session) : null;
       let gone = false;
+      // the visit that earns the last clan's trust says at once where to go
+      let toTell = due?.kind === 'prologue' || due?.kind === 'visit';
+      const tellNext = () => {
+        if (!toTell || !live?.over?.()) return;
+        toTell = false;
+        const next = longDryNext(host.progression.state);
+        if (next) host.say(next.text);
+      };
+      const quiet = () => { if (live?.over?.()) hush?.restore(); else hush?.apply(); };
       // The walk builds its intruders and patrol just after it starts its story, in the same tick: hush them before the first frame.
-      queueMicrotask(() => { if (!gone && !coop.two) hush.apply(); });
+      queueMicrotask(() => { if (!gone && !coop.two) quiet(); });
       return {
         ...live,
-        update(dt, t, catPos) { hush.apply(); live.update?.(dt, t, catPos); },
-        settled() { hush.apply(); live.settled?.(); },
-        paused() { hush.restore(); live.paused?.(); },
-        dispose() { gone = true; hush.restore(); live.dispose?.(); },
+        busy: () => !!live && (live.busy ? live.busy() : !live.over?.()),
+        update(dt, t, catPos) { water?.show(true); live?.update?.(dt, t, catPos); tellNext(); quiet(); },
+        settled() { quiet(); live?.settled?.(); },
+        paused() { hush?.restore(); water?.show(false); live?.paused?.(); },
+        dispose() { gone = true; hush?.restore(); water?.show(false); live?.dispose?.(); },
       };
     },
   };

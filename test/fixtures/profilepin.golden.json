@@ -711,6 +711,7 @@
  ],
  ".skill-unlock": [
   "position: fixed;top: 18%;left: 50%;transform: translateX(-50%);z-index: 12;pointer-events: none;opacity: 1;transition: opacity 0.7s",
+  "@media (min-width: 600px) and (min-height: 700px) and (orientation: portrait) | top: max(18%, 232px)",
   "@media (max-width: 480px) | top: 26%"
  ],
  ".skill-unlock-effect": [
@@ -966,6 +967,9 @@
  ],
  "body.touch-mode.zoom-buttons.left-handed .chat-wheel": [
   "@media (max-width: 340px) | right: auto;left: max(22px, calc(6px + env(safe-area-inset-left)))"
+ ],
+ "body.touch-mode:has(.skill-unlock) #hud #hud-toasts#hud-toasts": [
+  "@media (max-width: 480px) and (min-height: 501px) | top: auto;bottom: calc(292px + env(safe-area-inset-bottom));flex-direction: column"
  ],
  "body.touch-mode:not(.left-handed) .hud-top": [
   "left: calc(max(16px, env(safe-area-inset-left)) + 54px)"

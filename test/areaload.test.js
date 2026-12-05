@@ -107,19 +107,6 @@ describe('the area loader', () => {
     online(); // nothing left to fetch
     expect(a).toHaveBeenCalledTimes(2);
   });
-  it('an optional prefetch is skipped when the device saves data; a needed one is not', async () => {
-    const pack = { id: 'a', world: {}, life: {} };
-    const big = vi.fn(async () => pack); const home = vi.fn(async () => pack);
-    const loader = createAreaLoader({ loaders: { big, home }, saveData: () => true, onOnline: () => {} });
-    loader.prefetch('big', { optional: true });
-    loader.prefetch('home');
-    expect(big).not.toHaveBeenCalled();
-    expect(home).toHaveBeenCalledTimes(1);
-    expect(await loader.ensure('big')).toBe(pack); // going there still loads it
-    const normal = createAreaLoader({ loaders: { big }, saveData: () => false, onOnline: () => {} });
-    normal.prefetch('big', { optional: true });
-    expect(big).toHaveBeenCalledTimes(2);
-  });
   it('ensureAll loads every id', async () => {
     const loaders = { a: async () => ({ id: 'a' }), b: async () => ({ id: 'b' }) };
     const loader = createAreaLoader({ loaders });

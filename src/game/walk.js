@@ -36,7 +36,7 @@ import { pauseCardFor, startStoryCard, hasStoryCard, TOUCH_HINT_WALKS, TOUCH_STA
 import { createWalkJobs } from './walkjobs.js';
 import { crystalShortcut, crystalDeepOn } from '../crystalflag.js';
 import { startTrials } from './trialhook.js';
-import { startPlaceStory, withPlaceStory, quietStoryJobs } from '../placestory/hook.js';
+import { startPlaceStory, withPlaceStory, quietStoryJobs, storyHolds } from '../placestory/hook.js';
 import { snowvilleShortcut } from '../snowvilleflag.js';
 import { jungleShortcut } from '../jungleflag.js';
 import { placePace, placeFloat } from '../placephysics.js';
@@ -127,14 +127,12 @@ import { waterRig, eveningWater } from '../render/water.js';
 import { createWind } from '../render/wind.js';
 import { createSun, createFill, SUN_BIAS, assignShadowCasters, assignShadowCastersFor, trimShadowCasters } from '../render/rig.js';
 import { createIntruders, isHostile, NO_INTRUDERS, INTRUDER_DECAL_RADIUS } from '../intruders.js';
-import { createClanFight, NO_CLAN_FIGHT } from './clanfight.js';
-import { setupPatrolFights } from './walkfight.js';
+import { NO_CLAN_FIGHT } from './nofight.js';
 import { createFightRecord } from './fightrecord.js';
 import { unlockToast } from '../fightmoves.js';
 import { createFightCam, findOccluders } from '../fightcam.js';
 import { createTreeFade, findFadeOccluders } from '../treefade.js';
 import { createRustle } from '../render/rustle.js';
-import { createFightUi } from '../ui/fightui.js';
 import { createShadowFit, createNoShadows } from '../render/shadowfit.js';
 import { mergeStaticProps } from '../render/mergeprops.js';
 import { createGrass, groundFinds } from '../render/grass.js';
@@ -270,7 +268,7 @@ export function createWalkLifecycle({
   // main.js's init(), so this and the bus subscription below are created
   // once, not per walk.
   // ------------------------------------------------------------------
-  const celebration = createUnlockCelebration(document.body);
+  const celebration = createUnlockCelebration(document.body, { held: () => !!sessionStore.get()?.story?.busy() });
 
   // celebrateNewSkills() → the ids celebrated just now.
   //
@@ -347,7 +345,7 @@ export function createWalkLifecycle({
   // re-checks `session === mySession` before touching anything.
   // Set by startWalk from the place's pack (game/walkextras.js); every use is inside a walk.
   let createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createDenCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, startGrowthWatch, growthCardHtml;
-  let rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace;
+  let rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, createClanFight, setupPatrolFights, createFightUi;
   async function spawnGhosts(mySession) {
     const cloud = getCloud();
     if (!cloud) return;
@@ -611,7 +609,7 @@ export function createWalkLifecycle({
     const { createFarmAnimals, createFairLive, createFairShow, createMarketLive, createPeopleKit, lodNearFor } = pack.life;
     // Weather, ghosts, the yard dog, the kitten and the race come beside the place (game/walkextras.js).
     ({ rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, startGrowthWatch, growthCardHtml } = pack.life.walk);
-    ({ createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createDenCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent } = pack.life.walk);
+    ({ createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createDenCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createClanFight, setupPatrolFights, createFightUi } = pack.life.walk);
     // A visit prize held for the tap (styles A and C) goes on FIRST, before
     // anything below reads state.equipped (the avatar, the collar/crown
     // perks). Style C never dims and A lets go after its reveal, so Start,
@@ -962,7 +960,7 @@ export function createWalkLifecycle({
       // The ground and paths in the scene right now (the area's own, before
       // anything else is added) are what the rain darkens; the fill is dimmed.
       const wet = scene.children.filter((c) => c.isMesh && (c.userData.ground || c.name === 'path'));
-      weather = createWeather(scene, sun, rollWeather(walkRng), walkRng, reducedMotion, ground, { tier, fill, wet });
+      weather = createWeather(scene, sun, rollWeather(walkRng), walkRng, reducedMotion, ground, { tier, fill, wet, areaId, state, roomSeed });
       // polish-daylight: a graded clear day also takes a touch less exposure.
       if (weather.exposureScale) composerRig.applyDayGrade(weather.exposureScale);
       // golden hour at the Fairground: the bulbs half lit (world/fair.js SUNSET_GLOW)
@@ -1247,7 +1245,7 @@ export function createWalkLifecycle({
     // non-partner co-walk gets 0 on both devices and the two agree.
     const fedHere = colonyCats.length;
     // Snowville keeps a few friendly cats at their own homes (area.strayCap, fewer on the lower rungs); the cap only ever shortens the same cast, so no draw shifts.
-    const loners = indoor ? 0 : capStrayCount(areaData.strayCap, lonersFor(areaId, tier.strays, fedHere), tier.strays);
+    const loners = indoor && !(areaData.strayCap > 0) ? 0 : capStrayCount(areaData.strayCap, lonersFor(areaId, tier.strays, fedHere), tier.strays); // an indoor place with its own cap (a yard's homes) has that many
     // The wanderer takes an ordinary loner's slot, never a colony cat's.
     // The lite rung's count is small enough to fall below her colony here
     // (createStrayCats counts fed cats inside the number and drops the ones
@@ -2311,7 +2309,7 @@ export function createWalkLifecycle({
     // every frame, and tells the 'done' transition whether it's safe to
     // clear the objective (only if OUR text is still the one showing).
     session.raceRingShown = null;
-    session.errands = jobs.errands(session, { scene, areaId, ground, seed: roomSeed ?? soloSeed, lesson, log, hud, audio, player, reducedMotion, dusk: !!duskLookNow }); // (jobs on: src/errands/)
+    session.errands = storyHolds(areaId, state, roomSeed) ? null : jobs.errands(session, { scene, areaId, ground, seed: roomSeed ?? soloSeed, lesson, log, hud, audio, player, reducedMotion, dusk: !!duskLookNow }); // (jobs on: src/errands/)
 
     // co-walks: a room formed on the home base screen (host/join) carries
     // its net/playerId/petName into the session here; solo walks never set
@@ -2680,7 +2678,7 @@ export function createWalkLifecycle({
     // The guided first walk's own lines, in place of the goals tile: the walk
     // had a lesson, not goals. The guide's name goes in as text.
     const firstLesson = session.lesson?.kind === 'first' && !session.lesson.skipped ? session.lesson : null;
-    const guideLines = firstLesson ? guideSummaryLines(firstLesson) : [];
+    const guideLines = firstLesson ? guideSummaryLines(firstLesson, progression.state.walks) : [];
     session.winterLights?.finish(); // Light the Lights: this walk's sparks go to this place
     const winterLines = session.winterLights?.lines() ?? [];
     return { winterLines, earned, isRecord, streak, goalsDone, discoveries, friendsGreeted, walkedWith, mochiArrived, broughtHome, guideLines, firstLesson, crossLines, stampName };

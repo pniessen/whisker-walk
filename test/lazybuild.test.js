@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { realBuild } from './helpers/realbuild.js';
 import { AREA_ENTRY_MODULES } from '../src/world/areas.js';
-import { startupFiles, areaDownloads, lazyProblems, areaSizeProblems, sizeProblem, STAGED_AREAS, stageEntryModules, stagedAreaDownloads, JOBS_ENTRY_MODULES, JOBS_GZIP_CEILING_KB, JOBS_PLACE_GZIP_CEILING_KB, jobsPlaceDownloads, JOBS_CUES_ENTRY_MODULES, JOBS_CUES_GZIP_CEILING_KB } from '../scripts/buildjson.mjs';
+import { startupFiles, areaDownloads, lazyProblems, areaSizeProblems, sizeProblem, STAGED_AREAS, stageEntryModules, stagedAreaDownloads, JOBS_ENTRY_MODULES, JOBS_GZIP_CEILING_KB, JOBS_PLACE_GZIP_CEILING_KB, jobsPlaceDownloads, JOBS_CUES_ENTRY_MODULES, JOBS_CUES_GZIP_CEILING_KB, JOBS_RUN_ENTRY_MODULES, JOBS_RUN_GZIP_CEILING_KB } from '../scripts/buildjson.mjs';
 
 let b;
 beforeAll(async () => { b = await realBuild('production'); }, 600_000);
@@ -27,6 +27,13 @@ describe('the real website build is split into start-up and places', () => {
     expect(areaSizeProblems(kb)).toEqual([]);
   });
 
+  it('the Fair, the Farm and the Neighborhood do not download the Park for its lawn mottle', () => {
+    const park = b.manifest['src/world/park.js'].file;
+    const dl = areaDownloads(b.manifest);
+    for (const id of ['fair', 'farm', 'neighborhood']) expect(dl[id], id).not.toContain(park);
+    expect(dl.park).toContain(park);
+  });
+
   it('the place-jobs chunk is lazy, out of start-up, under its ceiling', () => {
     expect(JOBS_ENTRY_MODULES).toEqual({ jobs: ['src/jobs/index.js'] });
     expect(lazyProblems(b.manifest, JOBS_ENTRY_MODULES)).toEqual([]);
@@ -47,6 +54,19 @@ describe('the real website build is split into start-up and places', () => {
     const core = new Set(areaDownloads(b.manifest, JOBS_ENTRY_MODULES).jobs ?? []);
     const kb = (areaDownloads(b.manifest, JOBS_CUES_ENTRY_MODULES).jobscues ?? []).filter((f) => !core.has(f)).reduce((n, f) => n + b.gz(f), 0) / 1000;
     expect(kb).toBeLessThanOrEqual(JOBS_CUES_GZIP_CEILING_KB);
+  });
+
+  it('the job runner is its own lazy chunk, apart from the core and every place, under its ceiling', () => {
+    expect(JOBS_RUN_ENTRY_MODULES).toEqual({ jobsrun: ['src/jobs/live.js'] });
+    expect(lazyProblems(b.manifest, JOBS_RUN_ENTRY_MODULES)).toEqual([]);
+    const c = b.manifest['src/jobs/live.js'];
+    expect(c?.isDynamicEntry).toBe(true);
+    expect(startupFiles(b.manifest)).not.toContain(c.file);
+    const core = new Set(areaDownloads(b.manifest, JOBS_ENTRY_MODULES).jobs ?? []);
+    expect(core.has(c.file)).toBe(false);
+    for (const [p, fs] of Object.entries(jobsPlaceDownloads(b.manifest))) expect(fs, p).not.toContain(c.file);
+    const kb = (areaDownloads(b.manifest, JOBS_RUN_ENTRY_MODULES).jobsrun ?? []).filter((f) => !core.has(f)).reduce((n, f) => n + b.gz(f), 0) / 1000;
+    expect(kb).toBeLessThanOrEqual(JOBS_RUN_GZIP_CEILING_KB);
   });
 
   it('each jobs place is its own dynamic chunk, apart from the jobs core', () => {

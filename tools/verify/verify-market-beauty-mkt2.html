@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Market beauty MKT-2: string bulbs and light pools at dusk</title>
+<style>body{margin:0;background:#1c2431;overflow:hidden}</style>
+<script type="module">
+  // The Market at dusk as a walk shows it, with the square's life, for looking at the string bulbs and light pools
+  // (world/marketglow.js). Not part of the game's build.
+  //   verify-market-beauty-mkt2.html[?before=1]   before=1 takes the new mesh out
+  //   __shot('spawn' | 'fish' | 'baker' | 'cafe' | 'overview')   her cat in view, the walk's chase camera, 70 degrees
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier } from '/src/render/textures.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { createContactShadows } from '/src/render/contactshadows.js';
+  import { mergeStaticProps } from '/src/render/mergeprops.js';
+  import { LADDER } from '/src/render/quality.js';
+  import { applyDusk, duskEnv, createLampPools, tintDuskLawn } from '/src/render/dusk.js';
+  import { createComposerRig } from '/src/game/composer.js';
+  import * as market from '/src/world/market.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { loadMarketStages } from '/src/world/marketstages.js';
+  await loadMarketStages();
+
+  const params = new URLSearchParams(location.search);
+  const W = window.innerWidth, H = window.innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  document.body.appendChild(renderer.domElement);
+  const tier = LADDER[0];
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  const sun = createSun();
+  scene.add(sun);
+  const area = market.build(scene, { water: { quality: tier, reducedMotion: true }, wind: createWind({ reducedMotion: true }) });
+  const fill = createFill(area.groundBounce);
+  scene.add(fill);
+  createContactShadows(scene);
+  mergeStaticProps(scene);
+  const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 300);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = duskEnv(tier.envIntensity, look);
+  const shadows = createShadowFit(sun, camera, { radius: tier.shadowFitRadius, mapSize: tier.shadowMapSize });
+  sun.shadow.bias = SUN_BIAS;
+  assignShadowCasters(scene);
+  tintDuskLawn({ ground: scene.children.filter((c) => c.isMesh && (c.userData.ground || c.userData.duskTint || c.name === 'horizonBand')), grass: null, look });
+  createLampPools(scene);
+  const life = area.life({ scene, dusk: true, night: false, tier, reducedMotion: false, sun, fill });
+  const glow = scene.getObjectByName('marketDuskGlow');
+  if (params.get('before') === '1' && glow) scene.remove(glow);
+  const cat = buildCat('tabby', {});
+  scene.add(cat);
+  animateCat(cat, 'follow', 1, 0, false);
+  const rig = createComposerRig(renderer, camera);
+  rig.ensure(tier.msaaSamples);
+  rig.attachScene(scene);
+
+  // her spot and the point she faces; the camera 4.5 m behind her, 2.2 m up (the walk's own)
+  const SHOTS = { spawn: [0, 20.5, 0, 0], fish: [-6, 2, -11, 2], baker: [-4, -5, -7, -10.5], cafe: [-1, 11, -7, 15], flowers: [6, 1, 12, 0], fountain: [3, 9, 0, 0] };
+  let T = 0;
+  window.__shot = (name) => {
+    const [x, z, tx, tz] = SHOTS[name] ?? SHOTS.spawn;
+    cat.position.set(x, 0, z);
+    cat.rotation.set(0, Math.atan2(-(tx - x), -(tz - z)), 0);
+    const l = Math.hypot(tx - x, tz - z) || 1; const dx = (tx - x) / l; const dz = (tz - z) / l;
+    camera.position.set(x - dx * 4.5, 2.2, z - dz * 4.5);
+    camera.lookAt(x + dx * 1.5, 0.6, z + dz * 1.5);
+    camera.updateMatrixWorld();
+    for (let i = 0; i < 60; i++) { T += 1 / 30; life.update(1 / 30, T, cat.position, camera, null); }
+    shadows.update();
+    rig.renderFrame({ useComposer: true, scene });
+    window.__calls = (renderer.render(scene, camera), renderer.info.render.calls);
+    rig.renderFrame({ useComposer: true, scene });
+    return name;
+  };
+  window.__shot('spawn');
+  window.__ready = true;
+</script>

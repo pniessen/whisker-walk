@@ -44,7 +44,7 @@ function distToJoin(j, x, z) {
 }
 
 // The east wing's zones (Old House wing, houseplan.js wingZoneAt, WING_JOINS). `wing` is
-// { zoneAt(x, z): the wing zone she stands in or null, isWing(id), joins: [{ id, a, b, x, z, hx, hz }],
+// { zoneAt(x, z, floorY): the wing zone she stands in or null (floorY: the height of her floor, for a stacked plan), isWing(id), joins: [{ id, a, b, x, z, hx, hz }],
 // near, leave } and is optional: without it (or without a position) the drawing is the old one,
 // by her paws' height alone, byte for byte.
 //   - a wing zone she is in is drawn in full, and so is a zone joined to it while she is within
@@ -60,7 +60,7 @@ function distToJoin(j, x, z) {
 //   - out on the lawn (no room, no stair) a wing room within OUT_NEAR of her is drawn in full too;
 //   - a join marked `secret` (the wonder room's stair) counts only while `joinOpen(join)` says its door stands open;
 //   - everything else is its stand-in.
-/** @typedef {{ zoneAt: (x: number, z: number) => string | null, isWing: (id: string) => boolean, joins: { id: string, a: string, b: string, x: number, z: number, hx: number, hz: number, near?: number, leave?: number, outside?: boolean, secret?: boolean, keep?: string[] }[], near: number, leave: number, outdoors?: (x: number, z: number) => boolean }} Wing */
+/** @typedef {{ zoneAt: (x: number, z: number, floorY?: number) => string | null, isWing: (id: string) => boolean, joins: { id: string, a: string, b: string, x: number, z: number, hx: number, hz: number, near?: number, leave?: number, outside?: boolean, secret?: boolean, keep?: string[] }[], near: number, leave: number, outdoors?: (x: number, z: number) => boolean }} Wing */
 export function createLevelDrawing(scene, { levels, links, start, wing = /** @type {Wing | null} */ (null), joinOpen = /** @type {((j: object) => boolean) | null} */ (null) }) {
   const details = [];
   const simples = [];
@@ -148,7 +148,7 @@ export function createLevelDrawing(scene, { levels, links, start, wing = /** @ty
   const hasCam = (cx, cz) => typeof cx === 'number' && typeof cz === 'number';
   // The second cat's level (couch play): { y: its floor, x, z } or null. True when the set it adds changed.
   function other(two) {
-    const id = two ? (hasPos(two.x, two.z) ? /** @type {Wing} */ (wing).zoneAt(two.x, two.z) : null) ?? nearest(two.y) : null;
+    const id = two ? (hasPos(two.x, two.z) ? /** @type {Wing} */ (wing).zoneAt(two.x, two.z, two.y) : null) ?? nearest(two.y) : null;
     if (id === extraId) return false;
     extraId = id;
     return true;
@@ -163,7 +163,7 @@ export function createLevelDrawing(scene, { levels, links, start, wing = /** @ty
         if (id !== current || moved) apply(id);
         return;
       }
-      const wz = /** @type {Wing} */ (wing).zoneAt(x, z);
+      const wz = /** @type {Wing} */ (wing).zoneAt(x, z, pawsY);
       // out of the wing she is on the level her paws are on (they are at a floor's height)
       const id = wz ?? (/** @type {Wing} */ (wing).isWing(/** @type {string} */ (current)) ? nearest(pawsY) : nextLevel(current, pawsY, levels));
       const changed = nearJoins(id, x, z, cx, cz);
@@ -173,7 +173,7 @@ export function createLevelDrawing(scene, { levels, links, start, wing = /** @ty
     // with no 0.3 m hold, so a walk picked up in the attic opens on the attic drawn in full.
     settle(pawsY, x, z, cx, cz, two = null) {
       const moved = other(two);
-      const wz = hasPos(x, z) ? /** @type {Wing} */ (wing).zoneAt(x, z) : null;
+      const wz = hasPos(x, z) ? /** @type {Wing} */ (wing).zoneAt(x, z, pawsY) : null;
       const id = wz ?? nearest(pawsY);
       const changed = hasPos(x, z) ? nearJoins(id, x, z, cx, cz) : false;
       if (id !== current || changed || moved) apply(id);

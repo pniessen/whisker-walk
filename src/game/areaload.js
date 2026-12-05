@@ -17,12 +17,10 @@ export class AreaLoadError extends Error {
   }
 }
 
-// The device asked for less data (Safari's Low Data Mode, Chrome's Data Saver). Never throws.
-const deviceSavesData = () => { try { return /** @type {{ connection?: { saveData?: boolean } } | undefined} */ (globalThis.navigator)?.connection?.saveData === true; } catch { return false; } };
 // Run fn when the browser says it is back online. Never throws.
 const whenOnline = (fn) => { try { globalThis.addEventListener?.('online', fn); } catch { /* no window: nothing to wait for */ } };
 
-export function createAreaLoader({ loaders = AREA_LOADERS, timeoutMs = AREA_LOAD_TIMEOUT_MS, setTimer = setTimeout, clearTimer = clearTimeout, saveData = deviceSavesData, onOnline = whenOnline } = /** @type {any} */ ({})) {
+export function createAreaLoader({ loaders = AREA_LOADERS, timeoutMs = AREA_LOAD_TIMEOUT_MS, setTimer = setTimeout, clearTimer = clearTimeout, onOnline = whenOnline } = /** @type {any} */ ({})) {
   const packs = new Map();
   const inflight = new Map();
   // Prefetches that failed: fetched again, once each, when the connection comes back (review 2026-11-27, F6).
@@ -61,11 +59,9 @@ export function createAreaLoader({ loaders = AREA_LOADERS, timeoutMs = AREA_LOAD
     return p;
   }
 
-  // A fetch ahead of need. `optional`: a big place she may never visit this time (the Moon, the Reef, the
-  // Crystal Caves), skipped when the device asks to save data; the walk still loads it when she goes.
-  function prefetch(id, { optional = false } = {}) {
+  // A fetch ahead of need (src/bootprefetch.js). A failure is noted, and fetched again when back online.
+  function prefetch(id) {
     try {
-      if (optional && saveData()) return;
       ensure(id).catch((err) => {
         try { note('area', err); } catch { /* noting must not fail */ }
         retry.add(id);

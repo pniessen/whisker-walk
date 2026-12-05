@@ -404,10 +404,9 @@ body.touch-mode #hud.fight-asking .hud-toasts { bottom: calc(360px + env(safe-ar
   body.touch-mode #hud:has(.hud-objective:not(.hidden)) #hud-toasts { top: calc(max(16px, env(safe-area-inset-top)) + 92px); }
   body.touch-mode .hud-goals { max-width: 220px; }
 }
-.hud-crosshair {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  font-size: 1.6rem; opacity: 0.7;
-}
+/* An upright phone while "Your cat's stars" is up: the messages at the top would lie under that card, so they wait above the buttons. (The id twice: it must outrank the rules above.) */
+@media (max-width: 480px) and (min-height: 501px) { body.touch-mode:has(.skill-unlock) #hud #hud-toasts#hud-toasts { top: auto; bottom: calc(292px + env(safe-area-inset-bottom)); flex-direction: column; } }
+.hud-crosshair { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 1.6rem; opacity: 0.7; }
 .hud-viewfinder {
   position: absolute; inset: 10%; border: 3px solid rgba(255,255,255,0.85);
   border-radius: 14px; pointer-events: none;
@@ -1260,9 +1259,9 @@ body.touch-mode .chat-tray {
   from { transform: scale(0.82); opacity: 0; }
   to { transform: scale(1); opacity: 1; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .skill-unlock-inner { animation: none; }
-}
+@media (prefers-reduced-motion: reduce) { .skill-unlock-inner { animation: none; } }
+/* A tablet held upright: 18% would land on the goals and the skill badge row under them. */
+@media (min-width: 600px) and (min-height: 700px) and (orientation: portrait) { .skill-unlock { top: max(18%, 232px); } }
 @media (max-width: 480px) {
   /* Browser-verified on a 375px viewport: at 12% the card landed on top of
      the .hud-goals list in the top-left. Drop it clear of the whole HUD

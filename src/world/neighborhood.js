@@ -1,9 +1,10 @@
 import * as b from './builder.js';
 import { sureClawsTreePerch, SURE_CLAWS_ID } from '../climbing.js';
 import { tintGround } from './dressing.js';
-import { lawnMottle } from './park.js';
+import { lawnMottle } from './lawnmottle.js';
 import { buildOldHouseFront } from './oldhousefront.js';
 import { dressStreet } from './neighborhoodstreet.js';
+import { addPorchGlow } from './neighborhoodglow.js';
 
 // The lawn (polish-sheen): 0x7cb860 read as flat lime under the Pass 8 day
 // grade; about 11% darker and a touch bluer (hue 101 -> 105). Every copy of
@@ -390,8 +391,9 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {{ 
       { type: 'villager', x: -16, z: 12 }, { type: 'villager', x: 14, z: 34 },
     ],
     moments,
+    // Dusk porch and window light (world/neighborhoodglow.js).
     // PLACE JOBS (src/jobs/places/neighborhood.js): the bird-seed job has a squirrel at the feeder, so WHILE a job runs the feeder-raid moment sits out (jobQuiet, as in the park).
-    life: () => ({ update() {}, dispose() {}, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(raid); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.splice(0, 0, raid); } }),
+    life: (/** @type {{ scene?: object, dusk?: boolean, tier?: { name?: string } }} */ { scene: into, dusk, tier } = {}) => { const glow = addPorchGlow(into, lots, { dusk, tier }); return { update() {}, dispose() { glow?.dispose(); }, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(raid); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.splice(0, 0, raid); } }; },
     puddles,
     // The colour the hemisphere fill bounces up off this area's floor
     // (game/walk.js). It is the LAWN's own hex from the b.ground() call at the
