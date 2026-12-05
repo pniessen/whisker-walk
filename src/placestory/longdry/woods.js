@@ -8,6 +8,8 @@ import { litMaterial } from '../../render/materials.js';
 import { createChapter, createLadder, createClue } from './core.js';
 import { createDryLook } from './water.js';
 import { createActor } from './actors.js';
+import { catStars } from '../../catstats/held.js';
+import { walkedCatId } from '../../walkedcat.js';
 import { TERRITORIES, trustBit } from './rules.js';
 import { woodsWords } from './woodswords.js';
 import { buildCeremony } from './ceremony.js';
@@ -86,9 +88,11 @@ function build(host, due) {
   const prologue = due.kind === 'prologue';
   const lines = prologue ? words.prologue() : words.visit();
   const walk = /** @type {{ audio?: { meow?: (volume?: number, pitch?: number) => void, findChime?: () => void }, reducedMotion?: boolean }} */ (/** @type {unknown} */ (host.walk));
-  const stars = /** @type {{ senses?: number, heart?: number }} */ (host.cat?.userData?.stars ?? {});
+  const stars = /** @type {{ senses?: number }} */ (host.cat?.userData?.stars ?? {});
+  // (Heart does nothing to how she walks, so the walk's own set of stars has none of it: read off the save)
+  const heart = Math.max(1, catStars(host.progression.state, walkedCatId(host.progression.state), 'heart'));
   const reach = 5 + (stars.senses ?? 1);
-  const pace = 3.4 + 0.25 * ((stars.heart ?? 1) - 1);
+  const pace = 3.4 + 0.25 * (heart - 1);
 
   const old = [GREY, BROWN].map((coat, i) => createActor(host, { name: `longdry:old${i + 1}`, coat, scale: 0.86, ...ELDERS[i] }));
   const mentor = prologue ? createActor(host, { name: 'longdry:mentor', coat: TABBY, scale: 0.95, ...MENTOR }) : null;

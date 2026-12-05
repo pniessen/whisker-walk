@@ -10,6 +10,8 @@ import { litMaterial } from '../../render/materials.js';
 // from the rock out to dry ground by the gap in the camp's bramble ring (its north side), so nothing here looks walled off.
 export const FLOOD = Object.freeze({ x: -37.7, z: 40.9, r: 3.2 });
 export const ROCK = Object.freeze({ x: -37.8, z: 40.9, r: 0.9 });
+/** the rock's top: over the camp's moss nests under it (camp.js NEST, fronds to 0.15) */
+export const ROCK_TOP = 0.155;
 export const LOGS = Object.freeze([{ x: -37.5, z: 40.4 }, { x: -36.4, z: 39.3 }, { x: -37.5, z: 37.4 }]);
 export const DRY_END = Object.freeze({ x: -37.6, z: 36.7 });
 /** just outside the gap in the brambles: the way in */
@@ -134,7 +136,7 @@ export function campFlood() {
       logs.add(knot);
     }
   }
-  const rock = new THREE.Mesh(new THREE.CylinderGeometry(ROCK.r, ROCK.r + 0.15, 0.2, 11), litMaterial(0x9d9a92, { emissive: 0x1a1916 }));
+  const rock = new THREE.Mesh(new THREE.CylinderGeometry(ROCK.r, ROCK.r + 0.15, ROCK_TOP * 2, 11), litMaterial(0x9d9a92, { emissive: 0x1a1916 }));
   rock.name = 'longdry:rock';
   rock.position.x = ROCK.x; // (the camp is flat ground)
   rock.position.z = ROCK.z;
