@@ -46,8 +46,6 @@ export interface StoryRow {
   load: () => Promise<{ story: PlaceStory }>;
   /** the saved record this row reads and writes, when it is not the place's own (the Long Dry's five rows share 'longdry') */
   record?: string;
-  /** with `record`: this row's own flag in the shared record; its `quiet` jobs are quiet only while its part is open */
-  bit?: number;
   /** ids of place jobs that stay quiet until this story is done (they borrow its character or prop) */
   quiet?: readonly string[];
   wear?: readonly StoryWear[];
@@ -136,6 +134,8 @@ export interface StoryLive {
   /** the walk has settled its view at its start (before any update): redraw what follows the area's own drawing */
   settled?(): void;
   dispose?(): void;
+  /** true while a part of a story is being played: pick-ups and new-skill cards wait for it */
+  busy?(): boolean;
 }
 export interface PlaceStory {
   start(host: StoryHost): StoryLive | null;
