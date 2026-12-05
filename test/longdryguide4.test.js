@@ -156,3 +156,46 @@ describe('Pines: the pale spots over the swamp', () => {
     }
   });
 });
+
+describe('deep water on a walk with a part open', () => {
+  const rig = async (state = {}, early = false) => {
+    const { createDeepHelp } = await import('../src/placestory/longdry/deep.js');
+    const scene = new THREE.Scene();
+    const stones = new THREE.Mesh(new THREE.BoxGeometry(8, 0.1, 1.5));
+    stones.name = 'steppingStones';
+    stones.position.set(20.5, 0, -11.5);
+    scene.add(stones);
+    const said = [];
+    const host = {
+      scene, said, session: {}, ground: { y: () => 0 }, progression: { state },
+      areaData: { waters: [{ id: 'r', kind: 'rect', minX: -40, maxX: 120, minZ: -14, maxZ: -9, shallow: 1.2 }] },
+      add: (o) => { scene.add(o); return o; }, say: (t) => said.push(t),
+    };
+    const help = createDeepHelp(host, { early });
+    const arrow = () => scene.getObjectByName('longdry:mark-stones');
+    return { help, said, arrow };
+  };
+  it('stopped at the deep line she is told what to do, once, and the stepping stones are marked', async () => {
+    const r = await rig();
+    r.help.update(0.1, { x: 10, z: -9.4 }, true); // (wading)
+    expect(r.said).toEqual([]);
+    expect(r.arrow().visible).toBe(false);
+    for (let i = 0; i < 50; i++) r.help.update(0.1, { x: 10, z: -10.2 }, true);
+    expect(r.said).toEqual([expect.stringMatching(/too deep.*stepping stones/i)]);
+    expect(r.arrow().visible).toBe(true);
+    r.help.update(0.1, { x: 10, z: -10.2 }, false); // the part is over
+    expect(r.arrow().visible).toBe(false);
+  });
+  it('far from any stones she is sent round, and no arrow', async () => {
+    const r = await rig();
+    r.help.update(0.1, { x: 90, z: -10.2 }, true);
+    expect(r.said).toEqual([expect.stringMatching(/find a dry way round/i)]);
+    expect(r.arrow().visible).toBe(false);
+  });
+  it('on the ceremony walk the arrow is up before she gets wet', async () => {
+    const r = await rig({}, true);
+    r.help.update(0.1, { x: 22, z: 0 }, true);
+    expect(r.arrow().visible).toBe(true);
+    expect(r.said).toEqual([]);
+  });
+});

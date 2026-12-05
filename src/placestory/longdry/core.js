@@ -4,6 +4,7 @@
 import { dueOn, dryNow, clueBit } from './rules.js';
 import { longDryNext } from './nextwords.js';
 import { tellSoFar } from './sofar.js';
+import { createDeepHelp } from './deep.js';
 import { coop } from '../../coopseam.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -131,6 +132,7 @@ export function createChapter(territory, build, look, lookNow = dryNow, later = 
       if (!live && !water) return {};
       tellSoFar(live?.soFar);
       const hush = live ? createHush(host.session) : null;
+      const deep = live ? createDeepHelp(host, { early: due?.kind === 'ceremony' }) : null;
       let gone = false;
       // the visit that earns the last clan's trust says at once where to go
       let toTell = due?.kind === 'prologue' || due?.kind === 'visit';
@@ -153,9 +155,9 @@ export function createChapter(territory, build, look, lookNow = dryNow, later = 
       return {
         ...live,
         busy: () => playing() || closing > 0,
-        update(dt, t, catPos) { water?.show(true); live?.update?.(dt, t, catPos); tellNext(); quiet(); hear(dt); },
+        update(dt, t, catPos) { water?.show(true); live?.update?.(dt, t, catPos); deep?.update(dt, catPos, !live?.over?.()); tellNext(); quiet(); hear(dt); },
         settled() { quiet(); live?.settled?.(); },
-        paused() { hush?.restore(); water?.show(false); live?.paused?.(); },
+        paused() { hush?.restore(); water?.show(false); live?.paused?.(); deep?.update(0, { x: 0, z: 0 }, false); },
         dispose() { gone = true; tellSoFar(null); hush?.restore(); water?.show(false); live?.dispose?.(); },
       };
     },
