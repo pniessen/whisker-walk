@@ -769,10 +769,10 @@ function buildSections(plan, stairs) {
           sections.push(make({ id: `${room.id}-${side}-${k++}`, kind: 'wall', level: room.level, owner: room.id, side, ...seg, base: y, height: wallH, stub: STUB_H, outer, window }));
         }
       }
-      for (const d of doors) {
+      for (const d of doors.filter((q) => !q.open)) { // an open doorway (a plan's open-plan join) has no wall over it either
         const c = edge.run === 'z' ? d.z : d.x;
         const seg = along(edge, c - d.width / 2, c + d.width / 2);
-        sections.push(make({ id: `${room.id}-${side}-${k++}`, kind: 'lintel', level: room.level, owner: room.id, side, ...seg, base: y + DOOR_H, height: Math.max(0.1, wallH - DOOR_H), stub: 0, outer: false }));
+        sections.push(make({ id: `${room.id}-${side}-${k++}`, kind: 'lintel', level: room.level, owner: room.id, side, ...seg, base: y + (plan.doorH ?? DOOR_H), height: Math.max(0.1, wallH - (plan.doorH ?? DOOR_H)), stub: 0, outer: false })); // a plan may set its doors' height (a house built bigger)
       }
       // rough edge 4: the wall over the shut bookcase in the secret stair's library mouth, from
       // its top to the wall's, so the stair never shows through from across the library. A
