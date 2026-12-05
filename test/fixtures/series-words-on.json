@@ -4381,20 +4381,20 @@
     "visit": 50,
     "styleInTheSchedule": "C",
     "present": [
-     "Visit #50!",
+     "Your 50th visit!",
      "It's a Clan War Paint!",
      "Clan War Paint",
      "Yay!"
     ],
     "alreadyOn": [
-     "Visit 50!",
+     "Your 50th visit!",
      "Mittens got a Clan War Paint. It's already on!"
     ],
     "catGivesIt": [
      "It's a Clan War Paint!"
     ],
     "again": [
-     "Visit 50!",
+     "Your 50th visit!",
      "Remember your Clan War Paint? You looked great in it!",
      "Wear it"
     ]
