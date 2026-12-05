@@ -32,7 +32,8 @@ Your prompt wins over whatever else was offered, so give one only right beside y
 
 ## What the host does for you
 
-- **Saving:** `step()`, `advance(n)`, `finish(label)` (done; pays 25 paws once ever, as a neighbour's quest), `setFlags(bits)`, `hasFlags(bits)`, `keep(bit)`,
+- **Saving:** `step()`, `advance(n)`, `finish(label)` (done; pays 25 paws once ever, as a neighbour's quest), `part(bit, label, change)`
+  (one part of a story told in parts: sets the bit and pays once ever, NOT done: a Long Dry chapter), `setFlags(bits)`, `hasFlags(bits)`, `keep(bit)`,
   `best(i, score)`, `time(i, ms)`, `slot(i)`, `setSlot(i, v)`, `record()`. Every write saves at once.
 - **The world:** `add(object)`, `addPerch(p)`, `addCollider(c)`. All removed at walk end. `scene`, `areaData`, `ground`, `cat`.
 - **Her mouth:** `addItem({ id, kind, label, mesh, x, z })`, `holding()`, `hold(id)`, `removeItem(id)`. A story item never

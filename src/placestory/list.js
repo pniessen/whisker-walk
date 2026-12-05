@@ -61,6 +61,7 @@ export const PLACE_STORIES = {
   },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
+    quiet: ['woods-kitten', 'woods-elders'], bit: 1, // (the kitten waits by the chapter's spring; the elders are its cast)
     // (the one page of the five: the clue pictures she has, in the territories' order, and how many clans trust her)
     journal: { emoji: '💧', title: 'The Long Dry', line: (rec, group) => `${['🪵 ', '🐾 ', '〰️ ', '🌊 ', '🏞️ '].filter((_, i) => rec.flags & (32 << i)).join('')}${[1, 2, 4, 8, 16].filter((b) => rec.flags & b).length} of 5 ${group}s trust you.` },
   },
