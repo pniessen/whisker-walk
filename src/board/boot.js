@@ -18,6 +18,9 @@ import { startBoardSaves, watchWrites } from './save.js';
 import { RAW_STORAGE } from '../playerboot.js';
 import { watchStuckTouches } from './stuck.js';
 import { tracksFor, applyTracks, tracksKey } from './menu.js';
+import { decide, apply as applyProfile, readMap } from './profiles.js';
+import { readIndex, MAX_PLAYERS } from '../players.js';
+import { SAVE_KEY } from '../progression.js';
 import { BUILD_STAMP } from '../buildstamp.js';
 
 const log = (...a) => console.log('[board]', ...a);
@@ -37,6 +40,7 @@ export function startBoard(game = {}) {
   bigText();
   perfMirror();
   const saves = boardSaves();
+  boardProfiles(saves);
   const stuck = watchStuckTouches({ win: window, doc: document, log });
   pauseMenu(saves, stuck, game);
   touchBridge(stuck);
@@ -58,6 +62,43 @@ function boardSaves() {
     }
     return m;
   }).catch((err) => { log('saves: failed to start', String(err)); return null; });
+}
+
+// Board profiles as the game's players (src/board/profiles.js): checked every 2 s while the home screen is up (a
+// switch mid-walk waits for home, so a walk is never cut off), and the console's profile switcher shown only there
+// (Board draws it top left, over the walk's HUD). Starts once the saves are settled: a restore reloads first.
+/** @param {Promise<{ flush: () => Promise<void> } | null>} saves */
+function boardProfiles(saves) {
+  const raw = RAW_STORAGE ?? safeStorage();
+  const onHome = () => { const h = document.getElementById('homebase'); return !!h && !h.classList.contains('hidden'); };
+  /** @type {string | null} */ let seen = null;
+  /** @type {boolean | null} */ let switcher = null;
+  let busy = false;
+  const check = async () => {
+    const home = onHome();
+    if (home !== switcher) {
+      switcher = home;
+      try { if (home) Board.application.showProfileSwitcher(); else Board.application.hideProfileSwitcher(); } catch { /* not offered */ }
+    }
+    if (!home || busy) return;
+    const id = Board.session.getActiveProfile()?.playerId ?? null;
+    if (id === seen) return;
+    seen = id;
+    if (!id) return;
+    const plan = decide(readMap(raw), id, readIndex(raw), MAX_PLAYERS);
+    if (plan.do === 'stay') return;
+    log(`profiles: this profile -> ${plan.do}${'id' in plan ? ` ${plan.id}` : ''}`); // never the child's name
+    if (!applyProfile(raw, id, plan, SAVE_KEY)) return;
+    busy = true;
+    const m = await saves;
+    await m?.flush(); // the index and the map go to the Board before the reload
+    location.reload();
+  };
+  saves.then((m) => {
+    if (!m) { log('profiles: off (no Board saves)'); return; }
+    check().catch((err) => log('profiles: failed', String(err)));
+    setInterval(() => { check().catch((err) => log('profiles: failed', String(err))); }, 2000);
+  });
 }
 
 // TV mode's large type, without the rest of TV mode. Its look is plain CSS under html.tv, sized by --tv-s

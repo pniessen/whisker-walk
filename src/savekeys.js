@@ -39,6 +39,7 @@ export const KEPT_KEYS = Object.freeze([
   'whisker-walk-den-tab', 'whisker-walk-builder-pose', // how this screen was last left (a tab, a pose)
   PLAYERS_KEY, // the list of players on this device and which one is playing (src/players.js)
   FRESH_BACKUP_KEY, // the rollback slot
+  'whisker-walk-board-profiles', // the Board console build: which console profile plays which player (src/board/profiles.js); kept, so a fresh cat keeps it
   'whisker-walk-board-mirror', // the Board console build: this install has been checked against the console's own saves (src/board/save.js); a fresh cat must not bring the old one back
 ]);
 /** Strings in src/ that look like keys but are not storage keys (a hashing salt, the vault's authenticated text, the prefix). */
