@@ -14,6 +14,7 @@ export const LONGDRY_LINES = Object.freeze({
   'longdry.where.gorge': 'Cross the stepping stones, turn right, and find where the path climbs.',
   'longdry.where.pines': () => `Here the water is rising! At the sandy path’s first bend, turn left to ${clanName('pines')}’s flooded ${phrase('map.camp', '').trim()}.`,
   'longdry.card.dam': 'The Moor’s beavers need a new home.',
+  'longdry.card.where.river': () => `${clanName('river')}’s old cats wait at the stepping stones, where the sandy path ends.`,
   'longdry.card.camp': () => `Your ${group()} is waiting for you at ${phrase('map.camp', '').trim()}.`, // (the set's word for a group's home)
 });
 addPhrases(LONGDRY_LINES);
