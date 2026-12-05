@@ -1245,7 +1245,7 @@ export function createWalkLifecycle({
     // non-partner co-walk gets 0 on both devices and the two agree.
     const fedHere = colonyCats.length;
     // Snowville keeps a few friendly cats at their own homes (area.strayCap, fewer on the lower rungs); the cap only ever shortens the same cast, so no draw shifts.
-    const loners = indoor ? 0 : capStrayCount(areaData.strayCap, lonersFor(areaId, tier.strays, fedHere), tier.strays);
+    const loners = indoor && !(areaData.strayCap > 0) ? 0 : capStrayCount(areaData.strayCap, lonersFor(areaId, tier.strays, fedHere), tier.strays); // an indoor place with its own cap (a yard's homes) has that many
     // The wanderer takes an ordinary loner's slot, never a colony cat's.
     // The lite rung's count is small enough to fall below her colony here
     // (createStrayCats counts fed cats inside the number and drops the ones

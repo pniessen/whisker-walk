@@ -100,7 +100,7 @@ import { sanitizeEvents, eventWear, eventWearOnOpen, isEventId, eventPresent } f
 import { emptyMarks, sanitizeMarks, addMark as addMarkTo, contestMark as contestMarkIn, MARK_AREAS } from './marks.js';
 
 import { HINT_IDS, HINT_COUNT_MAX } from './hints.js';
-import { IS_FAMILY } from './familyflag.js';
+import { IS_FAMILY, FAMILY_AREAS } from './familyflag.js';
 // World map step 1: the offer a place makes this save (a pure leaf; the
 // catalog is passed in, so the edge is cycle-free).
 import { areaOffer, keptOffersOnLoad } from './areaoffer.js';
@@ -542,12 +542,12 @@ export const CATALOG = {
     moor: { name: 'The Moor', price: 0, requires: { area: 'woods', walks: 2 }, edition: 'canon' },
     pines: { name: 'The Pines and Swamp', price: 0, requires: { area: 'river', walks: 2 }, edition: 'canon' },
     gorge: { name: 'The Gorge', price: 0, requires: { area: 'moor', walks: 2 }, edition: 'canon' },
+    ...FAMILY_AREAS, // the private family build's own house (familyflag.js); empty in every other build
   },
 };
 
-// v18 Task 3.2 Gift Paws. Walk-area ids a gift may name, taken from the area
-// catalog rather than duplicated, so adding a fifth area needs no edit here.
-// Note this deliberately excludes 'den': the den is an indoor room reached
+// v18 Task 3.2 Gift Paws. Walk-area ids a gift may name, taken from the area catalog rather than duplicated, so adding a
+// fifth area needs no edit here. Note this deliberately excludes 'den': the den is an indoor room reached
 // through its own entry point, has no `scenics`, and is not a CATALOG.areas
 // entry. Declared after CATALOG rather than up with the other sanitize
 // bounds because a `const` is in its temporal dead zone until its own
@@ -663,9 +663,9 @@ function defaultState() {
     // the River: a save with no 'river' key would pin state.walks.river at NaN. And the Moor, the Pines and the Gorge: no 'moor', 'pines' or 'gorge' key, same NaN.
     // And the Farm: a save from before it loads with farm: 0. And the Fairground: fair: 0. And the Rooftops (in CATALOG.areas since Rooftops step 4): roofs: 0. And the Market Square (in CATALOG.areas since Market step 4): market: 0. And the Old House (in CATALOG.areas since its step 4): house: 0.
     // And Lighthouse Point (in CATALOG.areas since Lighthouse milestone 4): lighthouse: 0. And the Greenhouse (in CATALOG.areas since its G4, behind the gates switch): greenhouse: 0.
-    walks: { neighborhood: 0, park: 0, seaside: 0, den: 0, docks: 0, woods: 0, river: 0, moor: 0, pines: 0, gorge: 0, farm: 0, fair: 0, roofs: 0, market: 0, house: 0, lighthouse: 0, greenhouse: 0, moon: 0, reef: 0, crystal: 0, snowville: 0, treehouse: 0, jungle: 0 },
+    walks: { neighborhood: 0, park: 0, seaside: 0, den: 0, docks: 0, woods: 0, river: 0, moor: 0, pines: 0, gorge: 0, farm: 0, fair: 0, roofs: 0, market: 0, house: 0, lighthouse: 0, greenhouse: 0, moon: 0, reef: 0, crystal: 0, snowville: 0, treehouse: 0, jungle: 0, ...(IS_FAMILY ? { family: 0 } : {}) },
     // A COPY of STARTER_ACCESSORIES: buy() pushes into this array.
-    unlocked: { cats: ['tabby', 'siamese', 'persian'], accessories: [...STARTER_ACCESSORIES], areas: ['neighborhood'] },
+    unlocked: { cats: ['tabby', 'siamese', 'persian'], accessories: [...STARTER_ACCESSORIES], areas: ['neighborhood', ...(IS_FAMILY ? ['family'] : [])] }, // the family build's own house is open from the start
     equipped: { cat: 'tabby', collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null, custom: null },
     // Cat builder: up to three cats she made herself. Additive, so SAVE_VERSION
     // stays 4 (equipped.custom is the same). equipped.cat always stays a preset.
