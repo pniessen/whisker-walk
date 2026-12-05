@@ -53,3 +53,21 @@ a stick rule while perched (`game/avatar.js`, `player.js`), an outline that read
 every place), a take-back rule on the jump button, touch checks on real devices, then three places, goals, dew drops, the warm-up,
 words, the saved record (needs the owner) and its own cost test. The smallest version (warm-up, willow only plus one more open-air
 place) is still M to L. Triangles are not the risk: the spec measured about 2,000 spare under 62,000 and the ladder uses about 300.
+
+## Round 2
+
+The four changes above, in the same dev-only switch: the ladder at the willow outdoors; the stick turns the aim on a ladder
+leaf and she leaves by the jump button; the outline gets a stem, a ground shadow and a stronger colour; the plants round
+the root are kept out of the camera's way.
+
+### Pass/fail criteria (written before any round 2 prototype code or result)
+
+Screens as before: 375x812, 820x1180, 1180x820, default zoom. "Plant" means any drawn mesh of the garden or the willow;
+a thing the trial fades while it is in the way counts as clear.
+
+| # | Question | Passes when |
+|---|---|---|
+| C1 | Does the outline read from the follow camera? | At every aim, from the root and every ladder height: outline centre on screen, at least 24 CSS px wide, clear of her, and nothing opaque between it and the camera in at least 95% of cases. The stem is partly on screen in every case; the ground shadow is on screen for leaves 1 to 3 (higher up it is reported, not required). In real pictures the outline differs from what is behind it by a median CIE76 colour distance of at least 25, and I can find it at a glance and see how high it is (by eye). |
+| C2 | Can she aim without letting go? | On a ladder leaf no stick push, of any direction, strength or length, moves or drops her, and dragging and meowing never do. Left or right turns the aim. The jump button goes up a leaf, from the top leaf it takes her down, and from the ground the same button climbs back. |
+| C6 | Camera at the willow | At every aim and height the camera is inside the map and above the ground, and nothing opaque is between it and her in at least 95% of cases, 100% at the root. In real pictures from the root the screen is never mostly leaves. |
+| C4, C5, C7 | Not asked again, checked because the code changes | As in round 1 (C5's triangle count now includes the stem and shadow). |
