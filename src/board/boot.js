@@ -44,6 +44,9 @@ function bigText() {
     root.style.setProperty('--tv-safe-x', '1.5vw');
     root.style.setProperty('--tv-safe-y', '2vh');
     root.classList.add('tv');
+    // The large type lands after the home screen has laid out: a resize makes anchored pieces (the visit bubble
+    // beside the cat) measure again, or they keep their small-type places and sit over the bigger top bar.
+    window.dispatchEvent(new Event('resize'));
     log(`big text on (scale ${BOARD_TEXT_SCALE})`);
   }).catch((err) => log('big text failed', String(err)));
 }
