@@ -173,3 +173,17 @@ describe('Board save mirror: watching writes', () => {
     expect(/** @type {any} */ (Object.prototype).setItem).toBeUndefined();
   });
 });
+
+describe('Board save mirror: more than one player', () => {
+  it('a snapshot of the raw store carries every player (their keys end in .p2, .p3)', () => {
+    const raw = memoryStorage();
+    raw.setItem('whisker-walk-players', '{"v":1,"active":"p2","players":[{"id":"p1"},{"id":"p2"}]}');
+    raw.setItem('whisker-walk-save', '{"cat":"Tabby"}');
+    raw.setItem('whisker-walk-save.p2', '{"cat":"Static"}');
+    const back = memoryStorage();
+    restoreInto(back, decode(encode(snapshot(raw))));
+    expect(back.getItem('whisker-walk-save')).toBe('{"cat":"Tabby"}');
+    expect(back.getItem('whisker-walk-save.p2')).toBe('{"cat":"Static"}');
+    expect(JSON.parse(back.getItem('whisker-walk-players')).active).toBe('p2');
+  });
+});

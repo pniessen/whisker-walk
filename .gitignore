@@ -3,6 +3,7 @@ node_modules/
 dist/
 dist-family/
 dist-board/
+dist-board-family/
 *.webapp.zip
 board-model.tflite
 private-denylist.local.txt

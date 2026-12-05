@@ -322,6 +322,13 @@ export const CAP_RUNG = FLOOR_RUNG + 1;
 // Numbered after the cap so that every number a device may have saved keeps
 // its old meaning.
 export const BARE_RUNG = CAP_RUNG + 1;
+
+// The Board console's rung for a place (src/main.js passes it as the forced rung in the Board builds). Its hardware
+// is fixed, so there is no search: the lite rung with the 30 fps cap everywhere, and the bare rung (75 % resolution,
+// thinner grass) in the Gorge, whose cliffs measured GPU-bound on the console (11-30 % slow frames, ~50 ms GPU wait).
+export const BOARD_BARE_PLACES = Object.freeze(['gorge']);
+/** @param {string | null | undefined} place */
+export const boardRungFor = (place) => (place && BOARD_BARE_PLACES.includes(place) ? BARE_RUNG : CAP_RUNG);
 export { BARE };
 
 // reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').

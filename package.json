@@ -20,6 +20,7 @@
     "build:ios": "vite build --mode ios",
     "build:family": "vite build --mode family",
     "build:board": "vite build --mode board",
+    "build:board-family": "vite build --mode board-family",
     "pack:board": "node scripts/packboard.mjs",
     "preview:family": "vite preview --host --outDir dist-family",
     "series:init": "node scripts/series.mjs init",

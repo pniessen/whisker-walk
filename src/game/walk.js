@@ -631,7 +631,7 @@ export function createWalkLifecycle({
     const tier = qualityAdapter.beginWalk({
       reducedMotion,
       override: settings.get('quality'),
-      nowMs: performance.now(),
+      nowMs: performance.now(), place: areaOverride ?? progression.state.area,
     });
     // BEFORE ANY WORLD GEOMETRY EXISTS. render/textures.js builds its tiles
     // lazily at first use and memoises them for the app's lifetime, so the

@@ -15,6 +15,7 @@ import { loadRows } from '../perflogcore.js';
 import { safeStorage } from '../safestorage.js';
 import { onProfile } from '../profile.js';
 import { startBoardSaves, watchWrites } from './save.js';
+import { RAW_STORAGE } from '../playerboot.js';
 import { watchStuckTouches } from './stuck.js';
 import { BUILD_STAMP } from '../buildstamp.js';
 
@@ -39,7 +40,9 @@ export function startBoard() {
 
 // The cats' second home: Board.save (src/board/save.js). Resolves to the mirror, or null when it is not running.
 function boardSaves() {
-  const storage = safeStorage();
+  // The raw store, not window.localStorage: for a second or later player that is a view of their keys alone
+  // (src/players.js), and the Board save must hold every player's cat.
+  const storage = RAW_STORAGE ?? safeStorage();
   return startBoardSaves({
     save: Board.save, ready: () => Board.session.areServicesReady(), storage, log,
     reload: () => location.reload(), version: String(BUILD_STAMP).slice(0, 32),

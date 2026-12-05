@@ -54,7 +54,7 @@ import { createNearby, pickBridge, NEARBY_EVENT } from './game/nearby.js';
 import { createHomebaseCloud } from './game/homebasecloud.js';
 import { createComposerRig } from './game/composer.js';
 import { createQualityAdapter } from './game/adaptquality.js';
-import { parseForcedRung, BARE, CAP_RUNG } from './render/quality.js';
+import { parseForcedRung, BARE, boardRungFor } from './render/quality.js';
 import { wantsNoAntialias, clampFog } from './render/baregate.js';
 import { readDeviceProfile, DEVICE_EVENT } from './render/deviceprofile.js';
 import { releaseThumbnails } from './thumbnails.js';
@@ -114,8 +114,8 @@ const blockList = createBlockList(storage);
 // path — import.meta.env.BASE_URL is '/' in dev and '/whisker-walk/' on
 // Pages, so deriving the SW URL and scope from it (rather than a hardcoded
 // '/') keeps registration correct under either base. The iOS app and Board builds never register one.
-if (import.meta.env.MODE === 'board') import('./board/boot.js').then((m) => m.startBoard()).catch((err) => note('board', err)); // the Board console build only (src/board/)
-if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'ios' && import.meta.env.MODE !== 'board') {
+if (__BOARD__) import('./board/boot.js').then((m) => m.startBoard()).catch((err) => note('board', err)); // the Board console build only (src/board/)
+if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'ios' && !__BOARD__) {
   window.addEventListener('load', () => {
     const base = import.meta.env.BASE_URL;
     navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch((err) => note('sw', err));
@@ -228,10 +228,10 @@ function init() {
   // Adaptive Auto quality: every device starts a walk on the high rung and
   // steps down live if its frames stay slow; the step is remembered per
   // device in localStorage['whisker-walk-adapt'] (never the save).
-  // ?rung=N holds Auto on rung N for this page load (testing; never saved). The Board console build (src/board/) always holds the lite rung with the 30 fps cap.
+  // ?rung=N holds Auto on rung N for this page load (testing; never saved). The Board console builds (src/board/) hold a rung per place (boardRungFor).
   const qualityAdapter = createQualityAdapter({
     renderer, composerRig, storage,
-    forcedRung: parseForcedRung(location.search) ?? (import.meta.env.MODE === 'board' ? CAP_RUNG : null),
+    forcedRung: parseForcedRung(location.search) ?? (__BOARD__ ? boardRungFor : null),
     // What the iPhone and iPad app says it is running on; null in a browser.
     device: readDeviceProfile(window),
   });
