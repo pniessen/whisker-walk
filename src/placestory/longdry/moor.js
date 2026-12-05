@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { litMaterial } from '../../render/materials.js';
 import { createChapter, createLadder, createClue, createWay } from './core.js';
-import { createActor } from './actors.js';
+import { createActor, pointer } from './actors.js';
 import { createStandoff } from './cast.js';
 import { createDam, damStands, buildDamWalk } from './dam.js';
 import { TERRITORIES, trustBit } from './rules.js';
@@ -52,15 +52,6 @@ function rings() {
   });
   group.traverse((o) => { o.userData.noCast = true; });
   return { group, spread };
-}
-
-// A gold arrowhead over the cat she is to meow to.
-function pointer(/** @type {string} */ name) {
-  const mark = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.26, 4).rotateX(Math.PI), litMaterial(0xffd34d, { emissive: 0x9a6a00 }));
-  mark.name = name;
-  mark.userData.noCast = true;
-  mark.visible = false;
-  return mark;
 }
 
 /** @param {StoryHost} host @param {import('./rules.js').Due} due */

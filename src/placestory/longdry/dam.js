@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { litMaterial } from '../../render/materials.js';
 import { TERRITORIES, STEP, readSaga } from './rules.js';
 import { createLadder, createWay } from './core.js';
-import { createActor, createWalker } from './actors.js';
+import { createActor, createWalker, createPassed, pointer } from './actors.js';
 import { damWords } from './damwords.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -150,7 +150,7 @@ const CARRIERS = Object.freeze([
   { x: -36, z: -8.6, base: 0x2b2a30, belly: 0x5a5760, accent: 0x151419 },
   { x: -38.5, z: -13, base: 0xc08a50, belly: 0xeed7ae, accent: 0x855a2c },
 ]);
-const TALK_R = 2.4;
+const TALK_R = 3.5; // (the river path runs a few steps off them: passing by is near enough)
 const LOOK = 1.5; // seconds she sees it standing before it goes
 const SEEN_FROM = 7; // metres from the camera along the ground
 const PATIENCE = 25; // seconds by the dam with her looking elsewhere before it goes all the same
@@ -193,6 +193,12 @@ export function buildDamWalk(host, _due, dam) {
   let stage = /** @type {'meet' | 'follow' | 'back' | 'open' | 'done'} */ ('meet');
   let said = 0, best = 0, sinceScent = 99, sinceCall = 5, waited = 0, close = 0, seen = 0, asked = false, shown = true;
   const ladder = createLadder({ ears: 4, steps: 8, scent: 12 });
+  const overBeavers = host.add(pointer('longdry:mark-beavers'));
+  overBeavers.position.set(FAMILY[0][0], host.ground.y(FAMILY[0][0], FAMILY[0][1]) + 1.35, FAMILY[0][1]);
+  const overDam = host.add(pointer('longdry:mark-dam'));
+  overDam.scale.setScalar(1.6);
+  overDam.position.set(DAM_X, host.ground.y(DAM_X, -1.5) + 1.6, -1.5);
+  const passedBeavers = createPassed(), passedDam = createPassed({ away: 6 });
 
   const near = (/** @type {Point} */ a, /** @type {Point} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
   const slap = () => { walk.audio?.waterSplash?.('paddle'); walk.audio?.landThump?.(); };
@@ -207,6 +213,7 @@ export function buildDamWalk(host, _due, dam) {
 
   function meet(/** @type {number} */ dt, /** @type {Point} */ cat) {
     const far = near(BY_DAM, cat);
+    if (!said && passedBeavers(far)) host.say(words.past());
     if (far < 9) for (const a of family) a.face(cat);
     const at = there.along(cat);
     if (at > best + 3) { best = at; ladder.progress(); }
@@ -277,6 +284,7 @@ export function buildDamWalk(host, _due, dam) {
   function giveWay(/** @type {number} */ dt, /** @type {Point} */ cat) {
     waited += dt;
     if (stage === 'back') {
+      if (passedDam(near(cat, BY_DAM))) host.say(words.past());
       if (near(cat, BY_DAM) >= 10) {
         if (waited < 90) { scent(cat, home); return; }
       } else {
@@ -303,6 +311,8 @@ export function buildDamWalk(host, _due, dam) {
     if (on === shown) return;
     shown = on;
     for (const a of [...family, ...carriers.map((c) => c.cat)]) a.group.visible = on;
+    overBeavers.visible = on && stage === 'meet' && said === 0;
+    overDam.visible = on && stage === 'back';
   };
 
   return {
@@ -315,6 +325,8 @@ export function buildDamWalk(host, _due, dam) {
       else if (stage === 'follow') follow(dt, cat);
       else { build(dt); giveWay(dt, cat); }
       dam.update(dt);
+      overBeavers.visible = stage === 'meet' && said === 0;
+      overDam.visible = stage === 'back';
       for (const a of family) a.animate(dt);
       for (const c of carriers) c.cat.animate(dt);
     },

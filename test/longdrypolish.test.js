@@ -143,7 +143,10 @@ describe('on real walks', () => {
   it('the Pines camp cats ask for no nose touch while the kits wait, and do again after', async () => {
     const w = await walk('pines');
     w.step();
-    const mate = w.session.clanCats.list.find((c) => c.group.visible);
+    // (the camp steps away while the chapter is open: one of them is put back beside her, as one wandering in would be)
+    const mate = w.session.clanCats.list.find((c) => c.group.userData.jobHeld && c.kitSeat < 0);
+    mate.group.position.set(FLOOD.x + 1, mate.group.position.y, FLOOD.z - 3);
+    mate.group.visible = true;
     const near = () => w.session.clanCats.nearest(mate.group.position, 2.5);
     w.cat.copy(mate.group.position);
     expect(Math.hypot(w.cat.x - FLOOD.x, w.cat.z - FLOOD.z)).toBeLessThan(8);
