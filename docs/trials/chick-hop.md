@@ -166,3 +166,26 @@ portrait screen shows much less to each side than 1024x768; no gesture can fix t
 5. Try it on an iPad with the child. One mesh was enough for gap and water; they decide whether it is for the rest.
 
 Round 1's size estimate (L, nearer XL) stands.
+
+## Round 3: pass/fail criteria (written before any round 3 code)
+
+Round 2's changes 1 to 4. Same two screens: 1024x768 (keyboard) and 375x812 (device scale 3, touch events on the game's
+own buttons), default zoom and pitch, headless Chrome on the build box. "On screen" means the middle of the bird is
+inside the picture with 5% to spare on every side.
+
+| | Passes when, at **both** screen sizes unless said |
+|---|---|
+| R1a in view | Cat standing, chick at 8 bearings round her (every 45 degrees, including straight between her and the camera and straight beyond her) and at 1.5, 2.5 and 4 m: from 1.5 s after the call until the answer ends, the chick is on screen in every sample. |
+| R1b not hidden | In the same cases, once it is still, at least 60% of its pixels show (measured: marker colour against nothing hiding it). |
+| R1c hands off | While she is walking, or after the player turns the camera, the camera is not turned for her. While walking, a screen-edge arrow shows on the chick's side when it is off screen, and never when it is on screen. |
+| R2a bigger | "wood", "lost" and "here I am" each move the bird's middle by at least 1.2 times its own height on screen (round 2: 0.47, 0.40, not measured). |
+| R2b told apart | hop, flap-down, gap, water, wood, lost and "here" can each be told apart in frame strips (by eye, mine). |
+| R2c sounds | gap, water, wood, lost and "here" each have their own sound, different in pitch and rhythm (test), started with the gesture and stopped when it is cut (logged in the browser). Whether they can be told apart by ear cannot be judged here. |
+| R3 cut short | A call during a gesture whose answer has changed starts the new plan within 0.1 s. A call mid-hop is planned on landing, not dropped. Calling again every 0.5 s still shows the whole of the gesture's big movement. With calls interrupting at any moment: no walk gives up, never in water or a solid, top and ground still reachable. |
+| R4 hen | The grown hen is one of the farm's five hens, scaled up, no new hen built; farm animals plus the chick are at most 110 meshes (counted in the running game); at least 1.4 times the chick's height and a plainly different colour. |
+| R5 still holds | Round 2's size (24 px), steering, answers (reason within 1.5 s from 3.5 m) and puzzle checks still pass. |
+| R6 cost | Nothing in `dist/`, nothing saved, gates green, no limit raised. |
+
+**Build**: R1 to R6 pass; the story can be planned, with the child and iPad test as its first milestone. **Change**:
+one fails and has a cheap fix. **Drop**: R1 and R2 both fail with no cheap fix. A child and an iPad are still not available:
+nothing here can pass for them.
