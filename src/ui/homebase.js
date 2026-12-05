@@ -31,7 +31,7 @@ import {
   theySaidNo, PAIR_DECLINED_LINE, tradeErrorLine, confirmClickAllowed,
   renderStartButtonHtml, renderPartnerWalkHtml, renderRoomTitleHtml,
 } from './colonypanel.js';
-import { renderJournalHtml, storyPagesHtml } from '../journal.js';
+import { renderJournalHtml, storyPagesHtml, loadPageHints } from '../journal.js';
 import { renderThingsToWearHtml } from '../foundwear/journal.js';
 import { goldForEdition } from '../goldmice.js';
 import { createRedeemer, renderRedeemHtml } from '../redeem.js';
@@ -1875,7 +1875,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
         </section>` : ''}`;
       }
       case 'journal': {
-        const gold = goldForEdition();
+        const gold = goldForEdition(); loadPageHints(() => { if (openSheet === 'journal') render(); }); // the lazy places' hints
         return `
         <section class="journal-section"><h2>Journal 📖</h2>
           ${renderJournalHtml(s.journal ?? {}, goldenFound(s.golden, gold), gold.size,
