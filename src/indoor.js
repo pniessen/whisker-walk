@@ -4,8 +4,9 @@
 // crickets (audio.js). The den's own rules (its zoom cap, its shop, its placed
 // furniture, and no daily goals or corner map) stay keyed on 'den' alone: the
 // house has goals and a map (Old House step 2, D11, D12).
-// Imports nothing, so it sits in start-up at no cost.
-export const INDOOR_AREAS = Object.freeze(['den', 'house']);
+// Imports only the family flag (which imports nothing), so it sits in start-up at no cost.
+import { IS_FAMILY } from './familyflag.js';
+export const INDOOR_AREAS = Object.freeze(['den', 'house', ...(IS_FAMILY ? ['family'] : [])]); // the family build's own house is the Old House's kind
 
 export function isIndoor(id) {
   return INDOOR_AREAS.includes(id);
