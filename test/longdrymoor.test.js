@@ -251,6 +251,20 @@ describe('the chapter on a real Moor walk', () => {
     w.h.w.endWalk();
   }, 120_000);
 
+  it('a meow from too far to be heard is answered: go closer', async () => {
+    const w = await walk();
+    w.race(3.8);
+    const leader = w.at('longdry:gale-first');
+    for (const far of [2.6, 6, 14]) {
+      w.go(leader.x + far, leader.z);
+      const before = w.h.toasts.length;
+      w.session.story.meow(w.cat);
+      expect(w.h.toasts.slice(before).join(' '), `${far} m`).toMatch(/too far.*walk right up to the leader/i);
+    }
+    expect(w.said()).not.toMatch(/You are one of us|Very well/);
+    w.h.w.endWalk();
+  }, 120_000);
+
   it('only a meow or the button beside a leader talks them down', async () => {
     const w = await walk();
     w.race(3.8);
