@@ -12,7 +12,7 @@
 
 import { phrase } from '../clanphrases.js';
 import { REEF_SPAWN } from './reefplan.js';
-export { ARRIVED, SCREEN_EDGE, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, projectPoint } from './guidegeo.js';
+export { ARRIVED, SCREEN_EDGE, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, projectPoint, chipSpot } from './guidegeo.js';
 import { round5 } from './guidegeo.js';
 import { nowWords } from '../reefpages.js';
 export { nowWords };

@@ -14,8 +14,8 @@
 
 import { onTv } from '../tvseam.js';
 import { phrase } from '../clanphrases.js';
-import { goalWords, chipWords, arrivalWords, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, projectPoint } from './reefguide.js';
-import { placeLine } from './guideroom.js';
+import { goalWords, chipWords, arrivalWords, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, projectPoint, chipSpot } from './reefguide.js';
+import { placeLine, clearToasts, underLine } from './guideroom.js';
 
 export const LOOK_EVERY = 0.25; // s
 export const WATCH_MS = 900; // ms without a frame (the walk is paused) before the guide hides itself
@@ -39,7 +39,7 @@ export function createReefGuideLive(ctx) {
 
   const make = (css) => { const e = doc.createElement('div'); Object.assign(e.style, css); return e; };
   const host = doc.getElementById?.('hud') ?? doc.body;
-  const root = make({ position: 'absolute', left: '0', top: '0', right: '0', bottom: '0', pointerEvents: 'none', zIndex: '1', display: 'none' });
+  const root = make({ position: 'absolute', left: '0', top: '0', right: '0', bottom: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '1', display: 'none' });
   root.setAttribute?.('data-reef-guide', '1');
   const line = make({ position: 'absolute', margin: '0 auto', width: 'fit-content', textAlign: 'center', boxSizing: 'border-box', display: 'none', color: '#fff', fontWeight: '700', border: `2px solid ${AQUA}`, background: INK, textShadow: '0 1px 2px rgba(0,0,0,.6)' });
   line.setAttribute?.('role', 'status');
@@ -69,6 +69,8 @@ export function createReefGuideLive(ctx) {
   const eOut = { x: 0, y: 0 };
   const gOut = { x: 0, y: 0, z: 0 };
   const pOut = { ok: false, x: 0, y: 0, depth: 0 };
+  const at = { x: 0, y: 0, flip: false }; // where the chip goes (guidegeo.js chipSpot)
+  let lineBottom = 0; // the chip stays under the direction line
   const rect = { l: 0, t: 0, r: 0, b: 0 };
   let size = { W: win?.innerWidth || 960, H: win?.innerHeight || 540 };
   let U = { D: 44, font: 16, top: 64, edge: 28, touch: false, tv: false };
@@ -161,6 +163,7 @@ export function createReefGuideLive(ctx) {
     } else if (text && !lineH && line.offsetHeight) lineH = line.offsetHeight;
     show(true);
     movedTo = placeLine(line, doc, win, U.tv);
+    lineBottom = underLine(line, doc, win);
   }
 
   // ---- the arrow and the chip (each frame) ---------------------------------------------------------------------------------------------
@@ -206,17 +209,9 @@ export function createReefGuideLive(ctx) {
     if (!text) { if (live.chipOn) { chip.style.display = 'none'; live.chipOn = false; live.chip = ''; last.cx = 1e9; } return; }
     viewOf(camera, view);
     projectPoint(view, sp.position.x, sp.position.y, sp.position.z, size.W, size.H, pOut);
-    let x = size.W / 2;
-    let y = size.H * 0.3;
-    let flip = false;
-    if (pOut.ok) {
-      const half = (0.35 / (pOut.depth * 2 * view.tanV)) * size.H;
-      const w = chip.offsetWidth || text.length * U.font * 0.56 + U.font * 1.4;
-      x = pOut.x + half + 6;
-      y = pOut.y - half * 0.35;
-      if (x + w > size.W - U.edge) { flip = true; x = pOut.x - half - 6; }
-      if (x - (flip ? w : 0) < 16) x = 16 + (flip ? w : 0);
-    }
+    const half = pOut.ok ? (0.35 / (pOut.depth * 2 * view.tanV)) * size.H : 0;
+    chipSpot(pOut, half, chip.offsetWidth || text.length * U.font * 0.56 + U.font * 1.4, chip.offsetHeight || U.font * 1.9, size.W, size.H, U.edge, 16, lineBottom, at);
+    const { x, y, flip } = at;
     const cx = Math.round(x);
     const cy = Math.round(y);
     const al = Math.round(Math.max(0, Math.min(1, sp.material?.opacity ?? 1)) * 20);
@@ -254,6 +249,7 @@ export function createReefGuideLive(ctx) {
       try { offTv?.(); } catch { /* none */ }
       if (watch !== undefined && watch !== null) win?.clearInterval?.(watch);
       root.remove?.();
+      clearToasts(doc, win, true); // (the toasts go back to their own place)
     },
   };
 }
