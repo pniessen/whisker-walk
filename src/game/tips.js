@@ -185,7 +185,7 @@ export function createTips({ player, progression, settings, hud, getIsTouch, now
 
   // The hint on screen, so a change of input (TV mode: pad words or key words) says it again in the new words.
   let shown = /** @type {string | null} */ (null);
-  const say = (e) => { shown = e; showLine(line(`hint.${e.id}`, { ...e.slots, touch: !!getIsTouch(), glyph: true }), HINT_PICS[e.id], e.ring); };
+  const say = (e) => { shown = e; const words = e.id === 'swim' && !player.canSwim ? 'swim.paddle' : e.id; showLine(line(`hint.${words}`, { ...e.slots, touch: !!getIsTouch(), glyph: true }), HINT_PICS[e.id], e.ring); };
   onTv(() => { if (shown && live?.engine.showing) say(shown); });
 
   bus.on('tip', (e) => {
