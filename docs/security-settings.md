@@ -27,7 +27,7 @@ The pull-request checks in `.github/workflows/ci.yml` only protect `main` if mer
       (the names GitHub shows for the jobs in `ci.yml` and `codeql.yml`). Done 2026-11-29 in the ruleset "Protect main",
       which also blocks force pushes and deletion of `main`. It does not require branches to be up to date.
 - [ ] Require branches to be up to date before merging.
-- [ ] Block force pushes and deletion of `main`.
+- [x] Block force pushes and deletion of `main` (the same ruleset).
 - [ ] Do **not** add the deploy workflow's jobs as required: they run after a merge.
 
 Until the box is ticked, `ci.yml` still runs on every pull request and shows red or green; it just cannot stop a merge.

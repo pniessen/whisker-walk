@@ -19,6 +19,7 @@ Counts are per test file; a file with several pins takes its dominant category. 
 
 ## Counts
 
+- (These counts are from the pass that wrote this page. On 2026-12-05 it was 299 files of 1,314 in test/; the categories below were not recounted.)
 - Test files that read source/doc text at all: **312** (of 1075 files in test/; 60 use `readSource`, 282 use raw `readFileSync`, 254 use only raw `readFileSync`)
 - **A (candidate)**: 62 files
 - **B** (static guard, keep): 92 files

@@ -5,9 +5,10 @@ climb and swim through a little world of neighbourhoods and wild territories.
 Every bird spotted, yarn ball found and purr earned pays whisker points you can
 spend on new cats, outfits and places to walk.
 
-Play it at **https://pniessen.github.io/whisker-walk/**, or run it locally:
+Play it at **https://pniessen.github.io/whisker-walk/**, or run it locally
+(Node 26 or newer; `mise.toml` pins it):
 
-    npm install
+    npm ci
     npm run dev
 
 Then open the printed localhost URL.
@@ -21,14 +22,15 @@ job on the Mac (`npm run ios:schedule`) renews them automatically, and
 `npm run ios:refresh` does it by hand. `ios/README.md` covers setting up a
 device, bringing a cat across from Safari, and the refresh.
 
-## Two editions
+## One edition, two word sets
 
 The game is one edition with one world map. Its words come in two sets: the
 family's own words (opened with the family code) and everyday words (the
 default for everyone else). You pick a crew and walk its territory, camp and
 borders. Legacy Edition, the older plain game that hid all of that, was retired
 on 2026-11-28; a save from it moves over with everything it had
-(docs/superpowers/specs/2026-11-28-legacy-retirement-design.md).
+(`docs/GLOSSARY.md`, "Canon / Clan Edition"; the editions design is
+`docs/superpowers/specs/2026-10-31-editions-and-territories-design.md`).
 
 ## Where you can walk
 
