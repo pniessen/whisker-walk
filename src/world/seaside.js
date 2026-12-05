@@ -10,7 +10,7 @@ import { tintGround } from './dressing.js';
 import { propsFor } from '../propsets.js';
 import { sandTint, dressBeach, KERB_COL } from './beachdress.js';
 import { wetness } from './seasidewet.js';
-import { addWetSheen } from './seasidesheen.js';
+import { addWetSheen } from './seasidesheen.js'; import { swayKite } from './seasidekite.js';
 import { dressSeasideLife } from './seasidedecor.js';
 import { createSeasideLife, jobLife } from './seasidelife.js';
 
@@ -873,7 +873,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   dressBeach(scene, area, { ground: g });
   // The bathers' towels, the sand castles, the vendors' stands and the gulls' posts; the people and the gulls
   // themselves are the walk's life (seasidelife.js, areaData.life), the one thing that moves.
-  dressSeasideLife(scene, { sandTint: SAND_DUSK_TINT, standTint: HUT_DUSK_TINT });
+  swayKite(dressSeasideLife(scene, { sandTint: SAND_DUSK_TINT, standTint: HUT_DUSK_TINT }).sandwork, sea, water); // SEA-2
   area.life = (ctx) => jobLife(area, createSeasideLife(ctx), ctx); // (a job walk's own boy and gull, and no gull-heist: seasidelife.js)
   // polish-sheen: the paint lying on the sand (shade, towel, moats, ripples)
   // darkens with it at dusk, or it glows as a pale patch on the darker beach

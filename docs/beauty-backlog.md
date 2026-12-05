@@ -82,8 +82,8 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 27 | RIV-2 | 2.0 | M/S | River bank reed and lily clumps |
 | 28 | ~~PIN-2~~ | 2.0 | M/S | ~~Pines frost-tint ground patches~~ Done: section 5 |
 | 29 | GRN-2 | 2.0 | M/S | Greenhouse bloom colour variety on beds |
-| 30 | DEN-1 | 2.0 | M/S | Den warm glow pools and nesting rugs |
-| 31 | SEA-2 | 2.0 | M/S | Seaside towels, buckets and kite props |
+| 30 | ~~DEN-1~~ | done | M/S | ~~Den warm glow pools and nesting rugs~~ Done: `dendetail.js` (02c70ad4) |
+| 31 | ~~SEA-2~~ | done | M/S | ~~Seaside towels, buckets and kite props~~ Done: section 8 |
 | 32 | SEA-3 | 3.0 | H/S est. | Seaside warm low-sun sky band (opt-in, as the Lighthouse did) |
 | 33 | ~~WDS-1~~ | 3.0 | H/S | ~~Woods dapple and moss colour variance (vertex colour only, geometry-free so not blocked)~~ Done: `woodsbeauty.js` |
 | 34 | MOR-2 | 1.5 | H/M | Moor cloud shadows sliding over the ground |
@@ -96,7 +96,7 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 41 | MON-1 | 2.0 | M/S | Moon hill-wing dressing, in the hill stage chunk |
 | 42 | MON-2 | 2.0 | M/S | Moon rover-wing track marks and wear, in the rover stage chunk |
 | 43 | CRY-1 | 2.0 | M/S | Crystal glint twinkle shader (no mesh) |
-| 44 | DEN-2 | 2.0 | M/S | Den hanging herbs and wall marks |
+| 44 | ~~DEN-2~~ | done | M/S | ~~Den hanging herbs and wall marks~~ Done: `dendetail.js` (02c70ad4) |
 
 (Entries not listed above are lower scoring or blocked; see each area in section 5 and the blocked list in section 4. WDS-1 uses colour only, so the Woods triangle row does not block it.)
 
@@ -181,7 +181,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (c) 4.5k triangles and 10.5 meshes per 1000 m2 (est.); palette 85; fog yes; music `seaside`.
 - (d)
   - ~~**SEA-1** (H/S, 3.0): tide-foam lines and wet-sand sheen.~~ Done 2026-12-05 (section 8). The surf strip and painted wrack lines were already there; `seasidesheen.js` added the sheen and the left-behind lace.
-  - **SEA-2** (M/S, 2.0): towels, buckets and kite props, one merged mesh at under 800 triangles.
+  - ~~**SEA-2** (M/S, 2.0): towels, buckets and kite props.~~ Done (section 8). Towels, buckets and a spade were already there; `seasidekite.js` added the kite.
   - **SEA-3** (H/S est., 3.0): warm low-sun sky band, opt-in via `sky.js`/`dusk.js` exactly as `1ae6e13e` did for the Lighthouse. Touches shared sky files; check the idle rule for conflicts.
   - **SEA-4** (L/S, 1.0): shells and starfish scatter in the existing paint bucket.
 
@@ -190,8 +190,8 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (b) 6.5 kB, 288/340 meshes, 16.3k/40k triangles (most triangle room of any area).
 - (c) triangle density not computed (bounds from `BOUND`); palette 59; fog not in area files; music = `house` theme.
 - (d)
-  - **DEN-1** (M/S, 2.0): warm glow pools and nesting rugs (merged mesh, 0 casters).
-  - **DEN-2** (M/S, 2.0): hanging herbs, feathers and wall paw marks (Clan and everyday wording differences not needed: no text).
+  - ~~**DEN-1** (M/S, 2.0): warm glow pools and nesting rugs.~~ Already done in `dendetail.js` (02c70ad4).
+  - ~~**DEN-2** (M/S, 2.0): hanging herbs and wall marks.~~ Already done in `dendetail.js` (02c70ad4); no feathers were drawn.
   - **DEN-3** (L/S, 1.0): drifting dust in the entrance light (Points, frozen under reduced motion).
 
 ### Farm (Appletree Farm)
@@ -350,3 +350,4 @@ Past rounds before this file are listed under each area in section 5.
 | 2026-12-05 | ~~MKT-2~~ | see git log | market landing 69.2, story stage 62.8, all stages 139.2 of 150 (after merging main); start-up 691.7 | Dusk walks only: 93 small bulbs on the bunting strings between the pennants and 13 soft pools (every stall front and cafe table) in one additive noCast mesh (+1 draw, 1,368 triangles, in the story stage, not in the day build); static, so reduced motion is the same; none on the lite rung; hash01 salt 523, no random number drawn; picture page tools/verify/verify-market-beauty-mkt2.html. Subtle: the cafe tables and the lines of bulbs read at phone size, the stall-front pools only a little (lamp pools and lanterns already light them) |
 | 2026-12-05 | ~~GRG-1~~ | see git log | gorge 46.4 / 47.4; start-up unchanged (691.8) | Wet seep streaks on the Gorge rock walls, chained onto the rock's fragment shader (`rockwet.js` `wetRock`, in the Gorge chunk only); the strata bands the entry also names already existed. 0 meshes, 0 triangles, rows unchanged; low tiers none; still (no animation); own hash constants. Subtle from a distance. `verify-gorge-beauty.html` takes `?w=390&h=844&day=1&wet=0` for before/after |
 | 2026-12-05 | ~~NBH-2~~ | see git log | neighborhood 32.7 -> 33.5 (gzip, ceiling 110); start-up 691.8 unchanged | Dusk walks only: a warm pool before each of the eight porch lanterns, a spill under each front window and soft halos round windows and lanterns, one additive noCast mesh (`neighborhoodglow.js`, +1 draw, 1,664 triangles) added by the street's `life()`, so the day build, its mesh pins and its triangle row do not move; panes and lantern glass already lit up and street lamps already had pools (`dusk.js`), so no shared window material was made; static (reduced motion the same); none on the low tier and below; own seeded stream; no limit raised; picture page tools/verify/verify-neighborhood-beauty-nbh2.html. Noticeable up close (porch pools, warm wall round the windows), faint from the road and not visible down the street from the spawn |
+| 2026-12-05 | ~~SEA-2~~ (DEN-1 and DEN-2 found already done) | see git log | seaside CHUNK; start-up START | A swaying kite with tail, string and peg over the middle beach (`seasidekite.js`), the only part of the entry not already built; merged into the seasideSandwork mesh (0 new meshes, draws or casters, about 50 triangles), paid for by making the nine foot shadow patches flat discs: Seaside dressed triangles 34,729 -> 34,536, no limit raised; sway is a vertex-shader patch, none on low tier or reduced motion (kite hangs still); no random draws, no text, no collider; picture page tools/verify/verify-seaside-kite.html. Very noticeable at 390x844: against the sky from the spawn and along the boardwalk |
