@@ -24,7 +24,7 @@ export const ROCK = Object.freeze({ x: 38, z: 28 });
 const NEAR = 3.5; // of the way's end: the clues can be laid
 const RING = 6.5; // of the rock: anywhere among the cats will do too (they sit up to 5.3 m out)
 const PAUSE = 2.5; // seconds between two clues: each has its line to itself
-const PICTURES = Object.freeze(['🪵', '🐾', '〰️', '🌊', '🏞️']); // (the journal page's own)
+const PICTURES = Object.freeze(['🪵', '🦶', '💦', '🌊', '🏞️']); // (the journal page's own)
 const SCENT = 0xbdf5d8;
 
 // One clue picture: a pale card with the journal's mark for it, always turned to the camera.

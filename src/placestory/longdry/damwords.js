@@ -10,7 +10,7 @@ addPhrases({
   'longdry.dam.ask': 'Mother beaver: Is there a wet, quiet place with room for us?',
   'longdry.dam.lead': 'Yes, the pine swamp! Lead them west along the river.',
   'longdry.dam.coming': 'The beavers waddle after you.',
-  'longdry.dam.arrived': 'The swamp is wide, wet and quiet. The beavers love it!',
+  'longdry.dam.arrived': 'Off they go to the pine swamp: wide, wet and quiet. Just right!',
   'longdry.dam.sticks': () => `Cats from every ${words().CLAN_SUFFIX.toLowerCase()} carry sticks for the new lodge.`,
   'longdry.dam.back': 'Now go back to the wall of sticks, and watch the water!',
   'longdry.dam.watch': 'Drag the screen to look at the wall of sticks!',

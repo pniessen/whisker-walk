@@ -26,7 +26,7 @@ const UP = Object.freeze([{ x: 3.9, z: 32 }, { x: 3.9, z: -1.6 }, { x: 6.2, z: -
 const WAY = Object.freeze([[-44, -11], [-11, -11], [-6, -11], [-3, 10], [-1, 30], [3.9, 37], [3.9, 34.6]].map(([x, z]) => Object.freeze({ x, z })));
 const ELDER = Object.freeze({ x: 7.4, z: -3.8 });
 const ELDER_EDGE = Object.freeze({ x: 3.2, z: -5 });
-const EDGE = Object.freeze({ x: 2.9, z: -6.8 }); // where she looks out from
+const EDGE = Object.freeze({ x: 3, z: -6 }); // where the prints lead her to look out from
 const STONES = Object.freeze({ x: -8.75, z: -11 }); // the stepping stones (world/gorge.js STEPPING_STONES)
 // Far past the map's west edge (x -50), in line with the Narrows' gap in the rock.
 const POND = Object.freeze({ x: -61, z: -11 });
@@ -158,7 +158,8 @@ function build(host, due) {
   const up = (/** @type {{ y: number }} */ cat) => cat.y > HIGH;
   const nearGuide = (/** @type {Point} */ cat) => (guards.length ? guards : [guide]).some((a) => dist(a.group.position, cat) < TALK_R);
   const nearElder = (/** @type {THREE.Vector3} */ cat) => up(cat) && dist(elder.group.position, cat) < TALK_R;
-  const atEdge = (/** @type {THREE.Vector3} */ cat) => up(cat) && dist(EDGE, cat) < 1.9;
+  // anywhere along the ledge's west edge (one corner of it puts the camera in the rock)
+  const atEdge = (/** @type {THREE.Vector3} */ cat) => up(cat) && cat.x < 4.8 && cat.z > -8.2 && cat.z < -3.4;
 
   // Solid only from below, never while the climb race is on (its rings go up this way), and never dropped on top of her.
   function guarding(/** @type {THREE.Vector3} */ cat) {

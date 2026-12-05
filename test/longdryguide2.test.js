@@ -9,6 +9,12 @@ import { loadPlaceStory } from '../src/placestory/hook.js';
 import { campLayout } from '../src/world/camplayout.js';
 import { STAND } from '../src/placestory/longdry/ceremony.js';
 import { ROCK } from '../src/placestory/longdry/gathering.js';
+import { woodsWords } from '../src/placestory/longdry/woodswords.js';
+import { damWords } from '../src/placestory/longdry/damwords.js';
+import { buildDressingModel } from '../src/ui/dressingroom.js';
+import { createProgression, CATALOG } from '../src/progression.js';
+import { memoryStorage } from './helpers/storage.js';
+import { storyPagesHtml } from '../src/placestory/journalpage.js';
 import { createTips } from '../src/game/tips.js';
 import { walkHarness, fakeDocument, areas } from './helpers/walkharness.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
@@ -243,5 +249,78 @@ describe('nothing sits over a part', () => {
     busy = false;
     tips.update(session, 0.1);
     expect(session.hints.blocked).toBe(false);
+  });
+});
+
+describe('small things', () => {
+  it('Gorge: she may look west from anywhere along the ledge’s west edge', async () => {
+    const w = await walk('gorge', { record: visit });
+    const guard = w.get('longdry:cliff1').position;
+    w.put(guard.x, guard.z + 1.2, 0);
+    w.press(2);
+    const old = w.get('longdry:oldcat').position;
+    w.put(old.x, old.z + 1, 4);
+    w.press();
+    for (const z of [-7.2, -6, -5, -4]) {
+      w.put(3.2, z, 4);
+      expect(w.prompt().text, `z ${z}`).toBe('E — look out west');
+    }
+    w.put(7.4, -5, 4);
+    expect(w.prompt().text).toBeFalsy();
+    w.end();
+  }, 120_000);
+  it('Pines: no kitten is offered to a cat who is off the logs and the rock', async () => {
+    const w = await walk('pines', { record: visit });
+    const mother = w.get('longdry:mother').position;
+    w.put(mother.x, mother.z + 1);
+    w.press(2);
+    w.put(-38.3, 39.7); // in the water, within reach of the kitten on the rock
+    expect(w.prompt().text).toBeFalsy();
+    w.put(-38.3, 40.4);
+    expect(w.prompt().text).toMatch(/pick up the/);
+    w.end();
+  }, 120_000);
+  it('Moor: the first cat of each side is marked until she has calmed it', async () => {
+    const w = await walk('moor', { record: visit });
+    w.put(-42, -11);
+    const marks = ['gale', 'dusk'].map((side) => w.get(`longdry:mark-${side}`));
+    for (const m of marks) expect(m.visible).toBe(true);
+    expect(marks[0].position.y).toBeGreaterThan(0.5);
+    const first = marks[0].position;
+    w.put(first.x, first.z + 0.9);
+    w.press();
+    w.step();
+    expect(marks.map((m) => m.visible).sort()).toEqual([false, true]);
+    w.end();
+  }, 120_000);
+  it('the walk’s own yellow trails stay away while a part is played', async () => {
+    const w = await walk('woods');
+    w.step();
+    expect(w.session.noseNextAt).toBe(Infinity);
+    expect(w.session.questTrailAt).toBe(Infinity);
+    w.session.story.dispose();
+    expect(w.session.noseNextAt).toBeUndefined();
+    w.end();
+  }, 120_000);
+  it('the lines fit where they are said', () => {
+    for (const line of [woodsWords().prologue()[0], woodsWords().visit()[0]]) expect(line).not.toMatch(/dried|only mud/);
+    expect(damWords().arrived()).toMatch(/Off .*to the pine swamp/);
+    expect(damWords().arrived().length).toBeLessThanOrEqual(90);
+  });
+  it('the place button says something short enough not to be cut off', () => {
+    setLongDryForced(true);
+    const state = createProgression(memoryStorage()).state;
+    state.clanPick.mine = 'woods';
+    state.placeStories = { longdry: gathering };
+    state.unlocked.areas = Object.keys(CATALOG.areas);
+    state.area = 'pines';
+    const note = buildDressingModel(state, CATALOG).currentPlace.townNote;
+    expect(note).toBe('Story waits here!');
+  });
+  it('every clue in the journal has a mark that shows on a dark page', () => {
+    setLongDryForced(true);
+    const html = storyPagesHtml({ longdry: rec({ step: 1, flags: 1023, slot: [1] }) });
+    expect(html).not.toMatch(/〰️|🐾/u);
+    expect(html).toMatch(/🦶 A print[\s\S]*💦 Big rings/u);
   });
 });

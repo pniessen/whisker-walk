@@ -9,6 +9,7 @@ import { coop } from '../../coopseam.js';
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {import('../../types/placestory.js').StoryLive} StoryLive */
 /** @typedef {{ update(...args: unknown[]): void, current?: () => unknown, uiShowing?: unknown }} Rig */
+/** @typedef {{ autoSniffAt?: number, walkTime?: number, noseNextAt?: number, questTrailAt?: number }} Times */
 
 // Quiet while a chapter is open: no new intruder, no border patrol, no fight offered, and no stand-still sniff (its paw prints
 // and tip would show beside the story's own; game/autosniff.js waits from its last one). Each system's update is wrapped on the
@@ -21,8 +22,10 @@ export function createHush(session) {
   return {
     apply() {
       const s = systems();
-      const times = /** @type {{ autoSniffAt?: number, walkTime?: number }} */ (session);
+      const times = /** @type {Times} */ (session);
       times.autoSniffAt = times.walkTime ?? 0;
+      // nor the yellow trails to a treasure or a neighbour's lost thing (game/interactsenses.js): only the story's own spots
+      times.noseNextAt = times.questTrailAt = Infinity;
       for (const rig of [s.intruders, s.rival, s.clanFight]) {
         if (!rig || taken.has(rig) || Object.isFrozen(rig) || rig.uiShowing) continue;
         const was = rig.update;
@@ -34,6 +37,9 @@ export function createHush(session) {
     restore() {
       for (const [rig, { was, now }] of taken) if (rig.update === now) rig.update = was;
       taken.clear();
+      const times = /** @type {Times} */ (session);
+      if (times.noseNextAt === Infinity) delete times.noseNextAt;
+      if (times.questTrailAt === Infinity) delete times.questTrailAt;
     },
   };
 }

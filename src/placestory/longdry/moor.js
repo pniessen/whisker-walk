@@ -54,6 +54,15 @@ function rings() {
   return { group, spread };
 }
 
+// A gold arrowhead over the cat she is to meow to.
+function pointer(/** @type {string} */ name) {
+  const mark = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.26, 4).rotateX(Math.PI), litMaterial(0xffd34d, { emissive: 0x9a6a00 }));
+  mark.name = name;
+  mark.userData.noCast = true;
+  mark.visible = false;
+  return mark;
+}
+
 /** @param {StoryHost} host @param {import('./rules.js').Due} due */
 function build(host, due) {
   const words = moorWords();
@@ -68,6 +77,7 @@ function build(host, due) {
 
   const runner = createActor(host, { name: 'longdry:runner', coat: prologue ? TABBY : SANDY, scale: 1, ...WAY[0], yaw: Math.PI });
   const standoff = createStandoff(host, mine);
+  const marks = /** @type {Side[]} */ (['gale', 'dusk']).map((side) => ({ side, mesh: host.add(pointer(`longdry:mark-${side}`)) }));
   const all = [runner, ...standoff.all];
   const water = rings();
   const clue = createClue(host, { territory: 'moor', mesh: water.group, ...RINGS, reach: RING_REACH });
@@ -189,6 +199,7 @@ function build(host, due) {
     if (on === shown) return;
     shown = on;
     for (const a of all) a.group.visible = on;
+    if (!on) for (const { mesh } of marks) mesh.visible = false;
     water.group.visible = on && (stage === 'slap' || linger > 0);
   };
 
@@ -215,6 +226,11 @@ function build(host, due) {
       else if (stage === 'slap') { splash(dt); slap(dt, cat); }
       else if (linger > 0) { splash(dt); linger -= dt; if (linger <= 0) water.group.visible = false; }
       for (const a of all) a.animate(dt);
+      for (const { side, mesh } of marks) {
+        const at = standoff[side][0].group.position;
+        mesh.position.set(at.x, at.y + 1.05, at.z);
+        mesh.visible = stage === 'stand' && !calmed.has(side);
+      }
     },
     soFar() {
       if (stage === 'meet') return said ? [words.nowListen()] : null;

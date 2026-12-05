@@ -175,13 +175,13 @@ describe('the journal page', () => {
 
   it('gives each clue she has a short line of words, and no other', () => {
     setLongDryForced(true);
-    const all = lines(page(rec({ step: 1, flags: flags(TERRITORIES, TERRITORIES), slot: [1] }))).filter((l) => /^(🪵|🐾|〰️|🌊|🏞️)/u.test(l));
+    const all = lines(page(rec({ step: 1, flags: flags(TERRITORIES, TERRITORIES), slot: [1] }))).filter((l) => /^(🪵|🦶|💦|🌊|🏞️)/u.test(l));
     expect(all).toHaveLength(5);
     for (const l of all) { expect(l).toMatch(/[a-z]+ [a-z]+ [a-z]+/); expect(l.length, l).toBeLessThanOrEqual(60); }
     const two = page(rec({ step: 1, flags: flags(['woods', 'moor'], ['woods', 'moor']), slot: [1] }));
     expect(two).toContain('🪵 A stick with tooth marks.');
-    expect(two).toContain('〰️');
-    expect(two).not.toMatch(/🐾|🌊|🏞️/u);
+    expect(two).toContain('💦');
+    expect(two).not.toMatch(/🦶|🌊|🏞️/u);
   });
   it('says which clans are still to visit, and where, until all have trusted her', () => {
     setLongDryForced(true);
