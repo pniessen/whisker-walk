@@ -198,6 +198,23 @@ describe('startJob', () => {
     expect(r.hud.toast).not.toHaveBeenCalled();
   });
 
+  it('by a thing to find, ask() is her interact; ask(true) is only ever a clue and does nothing for her', async () => {
+    const { TEST_RECIPES } = await import('../src/jobs/testrecipes.js');
+    const recipe = TEST_RECIPES.search;
+    const first = recipe.steps[1].items[0];
+    const r = rig({ recipe });
+    frame(r);
+    at(r, recipe.steps[0].where.x, 0, recipe.steps[0].where.z); // through the first step, to the search
+    for (let i = 0; i < 80 && r.job.run.index < 1; i++) frame(r);
+    expect(r.job.run.index).toBe(1);
+    at(r, first.x, 0, first.z);
+    r.job.ask(); // the press by it
+    expect(r.session.scent.trailTo).not.toHaveBeenCalled();
+    r.job.ask(true);
+    expect(r.session.scent.trailTo).toHaveBeenCalledTimes(1);
+    expect(r.job.rung).toBe(3);
+  });
+
   it('the ladder applies rung 1 and 2, and a step event undoes them', () => {
     const r = rig();
     frame(r);
