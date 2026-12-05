@@ -8,6 +8,7 @@ import './lighthouse/words.js';
 import './roofs/words.js';
 import './longdry/words.js';
 import { longDryNext } from './longdry/nextwords.js';
+import { soFarNow } from './longdry/sofar.js';
 import { PLACE_STORIES } from './list.js';
 import { TERRITORIES, dueOn } from './longdry/rules.js';
 
@@ -102,6 +103,8 @@ const longDryCard = (/** @type {string} */ place) => ({
   preview: () => phrase('longdry.card.water'),
   /** @type {NonNullable<import('../types/placestory.js').StoryCardDef['lines']>} */
   lines(rec, state) {
+    const now = soFarNow(); // a part under way says where she has got to
+    if (now) return now;
     const due = dueOn(place, rec, state?.clanPick?.mine);
     // nothing here: where the story waits instead, if that is one place
     if (!due) { const next = longDryNext(state); return next ? [next.text] : null; }

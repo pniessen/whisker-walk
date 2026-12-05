@@ -207,6 +207,11 @@ function build(host, due) {
       mark.scale.setScalar(host.reducedMotion ? 1 : 1 + Math.sin(clock * 4) * 0.15);
       for (const a of grown) a.animate(dt);
     },
+    soFar() {
+      if (stage === 'meet') return said ? [words.nowListen()] : null;
+      if (stage === 'carry') return [words.nowCarry(IDS.length - home.size)];
+      return stage === 'inlet' ? [words.nowInlet()] : null;
+    },
     prompt(/** @type {import('three').Vector3} */ cat) {
       if (stage === 'meet') return nearGrown(cat) ? (said ? words.listen() : words.look()) : null;
       const i = reachable(cat);

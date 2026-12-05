@@ -22,6 +22,9 @@ addPhrases({
   'longdry.woods.clue': 'A stick covered in tooth marks! Who has been chewing it?',
   'longdry.woods.trust': (/** @type {string} */ territory) => `${clanName(territory)} trusts you now. Your journal keeps the clue.`,
   'longdry.woods.award': 'Long Dry: the Woods',
+  'longdry.woods.now.listen': 'Stay by the old cats and hear them out.',
+  'longdry.woods.now.follow': 'Follow the pale spots to water. The old cats come behind you.',
+  'longdry.woods.now.stick': 'You found a spring! Touch what is floating in it.',
 });
 
 export const woodsWords = () => ({
@@ -35,4 +38,7 @@ export const woodsWords = () => ({
   clue: () => phrase('longdry.woods.clue'),
   trust: (territory = 'woods') => phrase('longdry.woods.trust', territory),
   award: () => phrase('longdry.woods.award'),
+  nowListen: () => phrase('longdry.woods.now.listen'),
+  nowFollow: () => phrase('longdry.woods.now.follow'),
+  nowStick: () => phrase('longdry.woods.now.stick'),
 });

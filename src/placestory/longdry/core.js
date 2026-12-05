@@ -3,6 +3,7 @@
 // Lazy: only the chapter chunks import it. Nothing of src/jobs/ may come in here (it would pull the jobs core into every story).
 import { dueOn, dryNow, clueBit } from './rules.js';
 import { longDryNext } from './nextwords.js';
+import { tellSoFar } from './sofar.js';
 import { coop } from '../../coopseam.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -103,11 +104,12 @@ export function createClue(host, { territory, mesh, x, z, reach = 0.8 }) {
 // full water the story does not start (the place's usual card, ordinary clan play). A chapter that is told says over(): the
 // hush goes then, the cats it made stay.
 /** @typedef {{ show(on: boolean): void }} Look */
-/** @typedef {(host: StoryHost, due: import('./rules.js').Due, look: never) => (StoryLive & { over?(): boolean }) | null} Build */
+/** @typedef {(host: StoryHost, due: import('./rules.js').Due, look: never) => (StoryLive & { over?(): boolean, soFar?(): string[] | null }) | null} Build */
 /** @param {string} territory @param {Build} [build] @param {(host: StoryHost) => Look} [look] @param {typeof dryNow} [lookNow] @param {{ gathering?: Build, dam?: Build, ceremony?: Build }} [later] @returns {import('../../types/placestory.js').PlaceStory} */
 export function createChapter(territory, build, look, lookNow = dryNow, later = {}) {
   return {
     start(host) {
+      tellSoFar(null);
       const mine = host.progression.state.clanPick?.mine;
       const due = dueOn(territory, host.record(), mine);
       const low = !!look && lookNow(territory, host.record(), mine);
@@ -116,6 +118,7 @@ export function createChapter(territory, build, look, lookNow = dryNow, later = 
       const make = !due ? null : due.kind === 'prologue' || due.kind === 'visit' ? build : later[/** @type {'dam'} */ (due.kind)];
       const live = due && make ? make(host, due, /** @type {never} */ (water)) : null;
       if (!live && !water) return {};
+      tellSoFar(live?.soFar);
       const hush = live ? createHush(host.session) : null;
       let gone = false;
       // the visit that earns the last clan's trust says at once where to go
@@ -135,7 +138,7 @@ export function createChapter(territory, build, look, lookNow = dryNow, later = 
         update(dt, t, catPos) { water?.show(true); live?.update?.(dt, t, catPos); tellNext(); quiet(); },
         settled() { quiet(); live?.settled?.(); },
         paused() { hush?.restore(); water?.show(false); live?.paused?.(); },
-        dispose() { gone = true; hush?.restore(); water?.show(false); live?.dispose?.(); },
+        dispose() { gone = true; tellSoFar(null); hush?.restore(); water?.show(false); live?.dispose?.(); },
       };
     },
   };

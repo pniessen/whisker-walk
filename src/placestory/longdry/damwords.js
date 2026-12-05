@@ -18,6 +18,10 @@ addPhrases({
   'longdry.dam.full': 'The river and the woods will be full again.',
   'longdry.dam.home': () => `Next walk, go home. Your ${words().CLAN_SUFFIX.toLowerCase()} is waiting at ${phrase('map.camp', '').trim()}.`,
   'longdry.dam.lodge': 'The beavers’ new lodge. They look very happy here.',
+  'longdry.dam.now.listen': 'Stay by the beavers and hear the mother out.',
+  'longdry.dam.now.lead': 'Lead the beavers west along the river, to the pine swamp.',
+  'longdry.dam.now.back': 'Go back to the wall of sticks and watch the water.',
+  'longdry.dam.now.open': 'The old dam is giving way. Watch the water come back!',
 });
 
 export const damWords = () => ({
@@ -33,4 +37,8 @@ export const damWords = () => ({
   full: () => phrase('longdry.dam.full'),
   home: () => phrase('longdry.dam.home'),
   lodge: () => phrase('longdry.dam.lodge'),
+  nowListen: () => phrase('longdry.dam.now.listen'),
+  nowLead: () => phrase('longdry.dam.now.lead'),
+  nowBack: () => phrase('longdry.dam.now.back'),
+  nowOpen: () => phrase('longdry.dam.now.open'),
 });

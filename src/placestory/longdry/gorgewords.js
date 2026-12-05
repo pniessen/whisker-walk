@@ -25,6 +25,9 @@ addPhrases({
   'longdry.gorge.clue': 'A new pond on the Moor! It was not there before.',
   'longdry.gorge.trust': (/** @type {string} */ territory) => `${clanName(territory)} trusts you now. Your journal keeps the clue.`,
   'longdry.gorge.award': 'Long Dry: the Gorge',
+  'longdry.gorge.now.listen': 'Stay at the foot of the climb and hear them out.',
+  'longdry.gorge.now.climb': () => `Climb the path to the Lookout Ledge, and tell the old ${rankWord(RANK_KEYS.elder)}.`,
+  'longdry.gorge.now.view': 'Go to the edge of the ledge and look out west.',
 });
 
 export const gorgeWords = () => ({
@@ -41,4 +44,7 @@ export const gorgeWords = () => ({
   clue: () => phrase('longdry.gorge.clue'),
   trust: (territory = 'gorge') => phrase('longdry.gorge.trust', territory),
   award: () => phrase('longdry.gorge.award'),
+  nowListen: () => phrase('longdry.gorge.now.listen'),
+  nowClimb: () => phrase('longdry.gorge.now.climb'),
+  nowView: () => phrase('longdry.gorge.now.view'),
 });

@@ -181,6 +181,7 @@ export function buildCeremony(host) {
       if (!said) coming(dt, cat);
       for (const c of cats) animateCat(c.group, 'requestPet', clock + c.phase, 0);
     },
+    soFar: () => (said && !over ? [words.now()] : null),
     settled: () => camp.hide(),
     prompt: (/** @type {THREE.Vector3} */ cat) => (ready(cat) ? (said > 1 ? words.listen() : words.step()) : null),
     interact() { next(host.cat.position); },

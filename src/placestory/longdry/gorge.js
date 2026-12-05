@@ -230,6 +230,11 @@ function build(host, due) {
       if (far.group.visible && !walk.reducedMotion && !host.reducedMotion) far.glints.forEach((g, i) => g.scale.setScalar(0.7 + 0.5 * Math.abs(Math.sin(clock * 2 + i * 1.7))));
       for (const a of all) a.animate(dt);
     },
+    soFar() {
+      if (stage === 'meet') return said ? [words.nowListen()] : null;
+      if (stage === 'climb') return [words.nowClimb()];
+      return stage === 'view' ? [words.nowView()] : null;
+    },
     prompt: offered,
     interact() {
       const cat = host.cat.position;

@@ -207,6 +207,11 @@ function build(host, due) {
       }
       for (const a of all) a.animate(dt);
     },
+    soFar() {
+      if (stage === 'meet') return said ? [words.nowListen()] : null;
+      if (stage === 'print') return [words.nowPrint()];
+      return stage === 'done' ? null : [words.nowChase()];
+    },
     prompt: (/** @type {import('three').Vector3} */ cat) => (stage === 'meet' && nearCats(cat) ? (said ? words.listen() : words.look()) : null),
     interact() {
       if (stage !== 'meet' || !nearCats(host.cat.position)) return;
