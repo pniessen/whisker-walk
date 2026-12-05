@@ -9,6 +9,7 @@ import { loadPlaceStory } from '../src/placestory/hook.js';
 import { campLayout } from '../src/world/camplayout.js';
 import { STAND } from '../src/placestory/longdry/ceremony.js';
 import { ROCK } from '../src/placestory/longdry/gathering.js';
+import { createTips } from '../src/game/tips.js';
 import { walkHarness, fakeDocument, areas } from './helpers/walkharness.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 
@@ -202,4 +203,45 @@ describe('the cat on the Watch Rock', () => {
     expect(leader.visible).toBe(true);
     w.end();
   }, 120_000);
+});
+
+describe('nothing sits over a part', () => {
+  it('no treasure, pebble or ball of wool is offered while it is played (Woods at the spring, River)', async () => {
+    for (const place of ['woods', 'river']) {
+      const w = await walk(place, { mine: place });
+      w.step();
+      for (const was of [{ kind: 'collect', data: { id: 'a pebble' } }, { kind: 'yarn-pick' }, { kind: 'carry', data: { id: 'p' } }]) {
+        expect(w.prompt(was).s.prompt, `${place} ${was.kind}`).toBeNull();
+      }
+      const mark = { kind: 'mark', data: {} };
+      expect(w.prompt(mark).s.prompt).toBe(mark);
+      w.end();
+    }
+  }, 120_000);
+  it('the goals chip is put away while a part is played, and comes back', async () => {
+    const chip = { style: {} };
+    globalThis.document.getElementById = (id) => (id === 'hud-goals' ? chip : null);
+    const w = await walk('woods');
+    w.step();
+    expect(chip.style.visibility).toBe('hidden');
+    w.end();
+    expect(chip.style.visibility).toBe('');
+  }, 120_000);
+  it('no tip comes up while a part is played', () => {
+    let busy = true;
+    const shown = [];
+    const state = { walks: {}, tutorial: { hints: {} } };
+    const tips = createTips({
+      player: { viewYaw: () => 0 }, progression: { state, countHint() {}, knowHint() {} }, settings: { get: () => true },
+      hud: { setHint: (t) => shown.push(t) }, getIsTouch: () => true,
+    });
+    const session = { areaId: 'woods', story: { busy: () => busy, noClimb: () => false }, areaData: {}, cat: { position: { x: 0, y: 0, z: 0 } } };
+    tips.begin(session);
+    shown.length = 0;
+    tips.update(session, 0.1);
+    expect(session.hints.blocked).toBe(true);
+    busy = false;
+    tips.update(session, 0.1);
+    expect(session.hints.blocked).toBe(false);
+  });
 });
