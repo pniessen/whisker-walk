@@ -1,19 +1,22 @@
 // The Long Dry's Pines chapter (docs/superpowers/plans/2026-12-05-long-dry.md, M5). The swamp has risen over the kits' nests:
 // she hears the mother out (with the mentor, when this is her prologue), carries the three kits along the logs from the dry rock
 // one at a time, and follows the pale spots to the inlet that is filling the swamp. That is the clan's trust and the clue.
-// Nothing but those is saved: a walk left half way starts the chapter again. A step off the logs only sends that kit back to the
+// Once the other clans trust her, a Pines walk has the Gathering (gathering.js); once the dam is open, the beavers' lodge stands in
+// the swamp instead of the high water. Nothing but those is saved: a walk left half way starts the chapter again. A step off the logs only sends that kit back to the
 // rock. Cat stats only make it easier (Stealth and Agility: wider logs; Senses: a longer scent trail).
+import * as THREE from 'three';
 import { createChapter, createLadder } from './core.js';
-import { createActor } from './actors.js';
-import { TERRITORIES, trustBit, clueBit } from './rules.js';
+import { createActor, createCampHide, createWalker } from './actors.js';
+import { buildGathering } from './gathering.js';
+import { TERRITORIES, STEP, trustBit, clueBit, readSaga, dryNow } from './rules.js';
 import { pinesWords } from './pineswords.js';
+import { damWords } from './damwords.js';
 import { FLOOD, ROCK, ROCK_TOP, DRY_END, GATE, INLET, createHighWater, campFlood, kitShape, splash, inFlood, logGap, logMargin } from './pinesground.js';
 import { buildCat } from '../../cat/model.js';
 import { RANK_KEYS } from '../../wordset.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ x: number, z: number }} Point */
-/** @typedef {{ rank: string, group: import('three').Object3D }} CampCat */
 
 const MOTHER = Object.freeze({ x: -36.3, z: 36.8 });
 const MENTOR = Object.freeze({ x: -38.8, z: 36.2 });
@@ -34,31 +37,6 @@ const SCENT = 0xbdf5d8;
 const IDS = Object.freeze(['kit1', 'kit2', 'kit3']);
 
 const dist = (/** @type {Point} */ a, /** @type {Point} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
-
-// The camp's own kits are the ones on the rock: out of the way (and out of reach) while the story has them.
-function createCampKits(/** @type {object} */ session) {
-  const away = /** @type {Map<CampCat, number>} */ (new Map());
-  return {
-    hide() {
-      const clan = /** @type {{ clanCats?: { list?: CampCat[] } | null }} */ (session).clanCats?.list ?? [];
-      for (const c of clan) {
-        if (c.rank !== RANK_KEYS.kit || away.has(c)) continue;
-        away.set(c, c.group.position.x);
-        c.group.userData.jobHeld = true; // (the camp leaves it where it is put)
-        c.group.position.x += 500;
-        c.group.visible = false;
-      }
-    },
-    restore() {
-      for (const [c, x] of away) {
-        delete c.group.userData.jobHeld;
-        c.group.position.x = x;
-        c.group.visible = true;
-      }
-      away.clear();
-    },
-  };
-}
 
 // While the chapter is open the camp cats offer her no nose touch (their prompt would show whenever no kitten is on offer).
 /** @param {object} session */
@@ -97,7 +75,7 @@ function build(host, due) {
   for (const a of grown) a.face(DRY_END);
   const camp = campFlood();
   for (const o of [camp.water, camp.rock, camp.logs]) host.add(o);
-  const kitCats = createCampKits(host.session);
+  const kitCats = createCampHide(host.session, (c) => c.rank === RANK_KEYS.kit); // (the camp's own kits are the ones on the rock)
   kitCats.hide();
   const campQuiet = createCampQuiet(host.session);
 
@@ -247,4 +225,44 @@ function build(host, due) {
   };
 }
 
-export const story = createChapter('pines', build, createHighWater);
+// The beavers' lodge in the swamp, on every walk once the dam is open: two grown ones and two kits beside it.
+export const LODGE = Object.freeze({ x: -40.5, z: 16, r: 1.25 });
+const FAMILY = Object.freeze([[1.7, 0.5, 1], [1.2, -1.4, 1], [2.2, -0.5, 0.55], [2, 1.3, 0.55]]);
+
+/** @param {StoryHost} host */
+function createLodge(host) {
+  const group = new THREE.Group();
+  group.name = 'longdry:lodge';
+  group.position.set(LODGE.x, host.ground.y(LODGE.x, LODGE.z), LODGE.z);
+  host.add(group);
+  host.addCollider({ x: LODGE.x, z: LODGE.z, r: LODGE.r });
+  const family = FAMILY.map(([dx, dz, scale], i) => {
+    const body = new THREE.Group();
+    body.name = `longdry:lodger${i + 1}`;
+    body.scale.setScalar(scale);
+    host.add(body);
+    const walker = createWalker(host, body, { x: LODGE.x + dx, z: LODGE.z + dz }, (_rest, clock, speed) => beavers?.animateBeaver(body, clock + i, speed));
+    walker.face({ x: LODGE.x + 8, z: LODGE.z });
+    return walker;
+  });
+  let beavers = /** @type {typeof import('./beavers.js') | null} */ (null);
+  import('./beavers.js').then((m) => {
+    beavers = m;
+    group.add(m.buildLodge(LODGE.r));
+    for (const a of family) a.group.add(m.buildBeaver());
+  }).catch(() => {}); // (the chunk did not come: an empty swamp, nothing promised)
+  let seen = false;
+  return {
+    show(/** @type {boolean} */ on) {
+      group.visible = on;
+      for (const a of family) { a.group.visible = on; if (!host.reducedMotion) a.animate(0.016); }
+      const cat = host.cat?.position;
+      if (on && !seen && cat && dist(cat, LODGE) < 7) { seen = true; host.say(damWords().lodge()); }
+    },
+  };
+}
+
+const look = (/** @type {StoryHost} */ host) => (readSaga(host.record()).step >= STEP.dam ? createLodge(host) : createHighWater(host));
+const lookNow = (/** @type {string} */ area, /** @type {Parameters<typeof readSaga>[0]} */ rec, /** @type {string | null | undefined} */ mine) => readSaga(rec).step >= STEP.dam || dryNow(area, rec, mine);
+
+export const story = createChapter('pines', build, look, lookNow, { gathering: buildGathering });
