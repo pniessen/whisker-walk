@@ -44,14 +44,19 @@ function atFair() {
   return { h, session, camera, player, frame, frames, stand, end: () => h.w.endWalk() };
 }
 
-/** Names of the world's solid things on the lines from the camera to her: her paws, her middle and the camera's look point. */
-function inTheWay(b) {
+/**
+ * Names of the world's solid things on the lines from the camera to her: her paws, her middle and the camera's look point.
+ * The walk's stray cats are not the world's: they are rolled anywhere with Math.random and walk about, but stand where
+ * they were rolled here (only the story is stepped), so one is sometimes beside her. `strays: true` counts them too.
+ */
+function inTheWay(b, { strays = false } = {}) {
   const { session, camera } = b;
+  const cats = new Set(strays ? [] : session.strayCats.strays.map((s) => s.group));
   session.scene.updateMatrixWorld(true);
   const meshes = [];
   session.scene.traverseVisible((o) => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh) meshes.push(o); });
   // (the bandstand's roof fades; flat things on the grass she stands on are under her, not before her)
-  const ours = (o) => { for (let a = o; a; a = a.parent) if (a === session.cat || a.name === 'bandstandRoof' || String(a.name).startsWith('fairStory:')) return true; return false; };
+  const ours = (o) => { for (let a = o; a; a = a.parent) if (a === session.cat || cats.has(a) || a.name === 'bandstandRoof' || String(a.name).startsWith('fairStory:')) return true; return false; };
   const hits = [0.1, 0.25, CAT_LOOK_Y].flatMap((up) => {
     const dir = session.cat.position.clone().setY(session.cat.position.y + up).sub(camera.position);
     const far = dir.length() - 0.55; // (short of her own body)
@@ -100,6 +105,24 @@ describe('the follow camera keeps sight of her', () => {
       b.end();
     }, 90_000);
   }
+
+  it('another cat beside her is not counted as the Fair’s woodwork or canvas', () => {
+    const b = atFair();
+    b.stand(L.PAD, L.PAD_TOP);
+    b.frames(2, 0);
+    // (a roll can put one on the pad, and a deploy failed on that: here one of its round parts is put on the very line
+    // from the camera to her middle, so neither its height nor its facing can make it miss)
+    const other = b.session.strayCats.strays[0].group;
+    other.updateMatrixWorld(true);
+    let ball = null;
+    other.traverse((o) => { if (!ball && o.isMesh && o.geometry.type === 'SphereGeometry') ball = o; });
+    const part = new THREE.Box3().setFromObject(ball).getCenter(new THREE.Vector3()).sub(other.position);
+    const middle = b.session.cat.position.clone().setY(b.session.cat.position.y + 0.25);
+    other.position.copy(b.camera.position).lerp(middle, 0.6).sub(part);
+    expect(inTheWay(b, { strays: true }).length, 'the cat is on the line').toBeGreaterThan(0);
+    expect(inTheWay(b)).toEqual([]);
+    b.end();
+  }, 90_000);
 
   it('it comes in over a few frames, goes back when she walks on, and never creeps when the camera is not placed afresh', () => {
     const b = atFair();
