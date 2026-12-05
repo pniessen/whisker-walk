@@ -38,7 +38,8 @@ async function walk(place, { mine = 'woods', record } = {}) {
   } });
   h.w.startWalk({ areaOverride: place });
   await Promise.resolve();
-  await new Promise((r) => setTimeout(r, 50)); // (a part's own late chunks)
+  await import('../src/world/birthdaygathering.js'); // (a part's own late chunk, awaited itself)
+  await new Promise((r) => setTimeout(r, 0));
   const session = h.getSession();
   const cat = session.cat.position;
   const step = (dt = 0.1) => session.story.update(dt, 0, cat);
