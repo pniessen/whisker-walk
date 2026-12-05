@@ -39,15 +39,13 @@ import { createDeepLive } from './moondeeplive.js';
 import { MOON_SPAWN, AIRLOCK, RETURN_GATE, DOME } from './moonplan.js';
 import { createCatRim } from './moonrim.js';
 import { FINALE_LENGTH } from './moondeeplive.js';
-import { createGuideLive } from './moonguidelive.js';
 import { createMoonIntro } from './moonintro.js';
-import { createFlowLive } from './moonflowlive.js';
 import { ST, loadMoonStages, STAGE_ORDER } from './moonstages.js'; // the staged pieces (star hill, launch, rover): fetched after the landing (background loading)
 import { createStubs } from './moonstubs.js';
 import { createPromptArbiter } from './promptarbiter.js';
 
 if (import.meta.env?.VITEST) await loadMoonStages(); // tests that import this file alone get the whole Moon (a build drops this line)
-const lateTop = import.meta.env?.VITEST ? await import('./moonlate.js') : null; // (and the late file's idle ring at once)
+const lateTop = import.meta.env?.VITEST ? await import('./moonlate.js') : null; // (and the late file's idle ring and story flow at once)
 
 export const CAMERA_FOLLOW = 0.6; // the camera rises this much of a hop's height
 export const SKIP_HEIGHT = 0.1; // m, the bounce of one stride
@@ -161,11 +159,6 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
   robots = pick('hill', 'robots', mkRobots, spottable);
   // (milestone 9) Pip's postcard of the day and the album (moonjoblive.js): after the rover, whose position it reads, and the star hill and the launch it asks things of; with all three stages in
   job = closed.size ? slot('job', createStubs().job()) : mkJob();
-  // (guide cues) the written guide: the goal line, the edge arrow and the words beside Pip's picture (moonguidelive.js); its own DOM, one goal (base.goal()) shared with the gold ring and light column
-  const guide = createGuideLive({ doc, win, base, job, launch, star, deep, rover, progression, reducedMotion });
-  // (story flow) the connective tissue: what comes next and why, the call-to-action pill by the rocket and the big red button (moonflowlive.js)
-  const intro = createMoonIntro({ doc, win, progression }); // the arrival card (step 0 only)
-  const flow = createFlowLive({ ground, doc, win, audio, base, launch, star, job, deep, progression, reducedMotion });
   // placed for the Ready card, before the first frame of the walk moves the camera (it looks north from behind the spawn)
   const first = new THREE.PerspectiveCamera();
   first.position.set(MOON_SPAWN.x, 2.9, MOON_SPAWN.z + 4.4);
@@ -181,17 +174,34 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
   const L = { audio, log, send: sendEvent, scene, stages, colliders, perches, tier, reducedMotion, closed, rings: new Map(), said: new Set(), slots, spottable, spot: absent.hill ? spottable : robots.spottable, base, deep, mk: { star: mkStar, robots: mkRobots, launch: mkLaunch, jump: mkJump, bound: mkBound, rover: mkRover, job: mkJob } };
   let late = /** @type {typeof import('./moonlate.js') | null} */ (null); // moonlate.js (a lazy file) fetches the other stages, shuts their places, and draws and wakes each as it arrives; an arrival waits in the queue until it is in (a few frames at most)
   // (idle ring) the schedule's own step lives in moonlate.js (a lazy file: the ring waits 30 s anyway); it is bound here when that file is in
+  // (guide cues, story flow) so do the written guide (the goal line, the edge arrow and the words beside Pip's picture: moonguidelive.js; its own DOM, one goal (base.goal())
+  // shared with the gold ring and light column) and the connective tissue: what comes next and why, the call-to-action pill by the rocket and the big red button (moonflowlive.js)
+  let disposed = false;
+  let guide = /** @type {ReturnType<typeof import('./moonlate.js').createGuideLive> | null} */ (null);
+  let flow = /** @type {ReturnType<typeof import('./moonlate.js').createFlowLive> | null} */ (null);
+  let intro = /** @type {ReturnType<typeof createMoonIntro> | null} */ (null);
   let idleStep = /** @type {ReturnType<typeof import('./moonlate.js').createIdle> | null} */ (null);
-  const bindIdle = (m) => { late = m; idleStep = m.createIdle({ base, launch, star, job, rover, jump, deep, progression, finale: FINALE_LENGTH }); m.stationBegin(L); };
-  if (lateTop) bindIdle(lateTop);
-  else if (!closed.size) import('./moonlate.js').then(bindIdle);
+  const bindLate = (m) => {
+    late = m;
+    idleStep = m.createIdle({ base, launch, star, job, rover, jump, deep, progression, finale: FINALE_LENGTH });
+    if (!disposed && !guide) { // (never after the walk is over: they would stay on the page)
+      const made = m.createGuideLive({ doc, win, base, job, launch, star, deep, rover, progression, reducedMotion });
+      guide = made;
+      const over = /** @type {Node | null} */ (/** @type {unknown} */ (made.els.root));
+      if (over) /** @type {ChildNode | null | undefined} */ (/** @type {unknown} */ (intro?.els.card))?.before?.(over); // under the arrival card, as when both were made at once
+      flow = m.createFlowLive({ ground, doc, win, audio, base, launch, star, job, deep, progression, reducedMotion });
+    }
+    m.stationBegin(L);
+  };
+  if (lateTop) bindLate(lateTop);
+  else if (!closed.size) import('./moonlate.js').then(bindLate);
+  intro = createMoonIntro({ doc, win, progression }); // the arrival card (step 0 only)
   const parts = new Map(/** @type {[string, THREE.Object3D][]} */ (PART_NEAR.flatMap((r) => r.names).map((n) => [n, scene.getObjectByName(n)]).filter(([, m]) => m)));
 
   // (background loading) a stage arrives: its drawing is added and fades in, its lives wake in the stand-ins' places, its region opens (one stage a frame, so no frame carries two builds)
-  let disposed = false;
   // moonlate.js (a lazy file) fetches the other stages, shuts their places, and draws and wakes each as it arrives; an arrival waits in the queue until it is in (a few frames at most)
   let fader = /** @type {ReturnType<typeof import('./moonlate.js').createFader> | null} */ (null);
-  const lateReady = closed.size && import('./moonlate.js').then((m) => { bindIdle(m); L.fader = fader = m.createFader({ reducedMotion }); m.closeRings(L); m.startMoonStages(); });
+  const lateReady = closed.size && import('./moonlate.js').then((m) => { bindLate(m); L.fader = fader = m.createFader({ reducedMotion }); m.closeRings(L); m.startMoonStages(); });
 
   return {
     sky,
@@ -204,8 +214,8 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
     bound,
     deep,
     job,
-    guide,
-    flow,
+    get guide() { return guide; },
+    get flow() { return flow; },
     spottable: absent.hill ? spottable : robots.spottable,
     // the action button (src/world/promptarbiter.js): riding first (Dot, then the sled), then the base, the job, the star, the launch, the station's relay, and the hop-in offers
     promptAt: (catPos) => arbiter.promptAt(catPos),
@@ -260,9 +270,9 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
       deep.update(dt, t, catPos, camera, session);
       job.update(dt, t, catPos, camera, session);
       robots.update(dt, t, catPos, camera, deep.inside);
-      guide.update(dt, t, catPos, camera, session);
-      intro.update(dt);
-      flow.update(dt, t, catPos, camera, session);
+      guide?.update(dt, t, catPos, camera, session);
+      intro?.update(dt);
+      flow?.update(dt, t, catPos, camera, session);
       catRim.update(dt, camera, session.cat); // (beauty round 3) the suit's rim and the fill swell while she is backlit
       cullFar(catPos, session, deep.inside ? 0 : DRAW_NEAR); // deep in the tube nothing outside is drawn: the walk's pebbles and mice too
       cullParts(parts, catPos);
@@ -275,9 +285,9 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
       for (const id of [...closed]) late?.openRegion(id, L);
       late?.stationEnd(L);
       robots.dispose();
-      flow.dispose();
-      guide.dispose();
-      intro.dispose();
+      flow?.dispose();
+      guide?.dispose();
+      intro?.dispose();
       job.dispose();
       deep.dispose();
       bound.dispose();

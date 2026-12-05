@@ -27,10 +27,6 @@
     "src/world/riverwest.js"
   ],
   [
-    "src/world/moonsky.js",
-    "src/world/moonstamps.js"
-  ],
-  [
     "src/world/moor.js",
     "src/world/moordress.js",
     "src/world/moornorth.js"

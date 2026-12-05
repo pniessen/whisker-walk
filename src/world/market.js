@@ -18,7 +18,7 @@ import {
   MARKET_BOUNDS, MARKET_SPAWN, FOUNTAIN, CAFE, STALLS, TREAT_STALLS, stallById, fromStall,
   MARKET_COLLIDERS, MARKET_KEEPOUT, MARKET_POIS, MARKET_COLLECTIBLES, FRUIT_CRATE, MARKET_LAMPS, FLOUR_SACKS,
   MARKET_CLUTTER, BENCH_AT, BICYCLE_AT, MILK_SHAFTS, AWNING, awningHeight, BIKE, BICYCLE_BASKET_AT, CLIMB_STACK, MARKET_PERCHES,
-  PIGEON_PATCH, STALL_PROPS, RAIL_STACK, toStall, TOY_TIPS,
+  PIGEON_PATCH, STALL_PROPS, RAIL_STACK, toStall, TOY_TIPS, MAST_TOP, POLE_H, buntingPoint,
 } from './marketplan.js';
 
 // =============================================================================
@@ -117,7 +117,6 @@ export const MARKET_HORIZON = Object.freeze({
 // The fountain: the Park's (r 2.65 at its plinth) scaled to the plan's r 3.2,
 // a small third bowl on its finial, and a mast for the bunting.
 const FOUNTAIN_SCALE = FOUNTAIN.r / BASIN_PROFILE[0][0];
-const MAST_TOP = 6.2;
 const SPIRE_SEGMENTS = 20; // the Park's spire is 32-sided; at under 0.6 m wide, 20 reads round (beauty pass 1 trimmed it to pay for detail)
 const TOP_BOWL_PROFILE = Object.freeze([
   [0.05, 2.04], [0.14, 2.08], [0.25, 2.13], [0.32, 2.18], [0.33, 2.21], [0.3, 2.23],
@@ -131,8 +130,6 @@ const COUNTER_H = 0.9;
 // the stall's sign: a square board standing on the awning's front edge, `inset`
 // back from it, its middle `lift` over the sheet there
 const SIGN = Object.freeze({ size: 0.7, thick: 0.05, inset: 0.25, lift: 0.38 });
-const POLE_H = 4.7; // the bunting's pole, the stall's back post on the plan's -x side
-const BUNTING_SAG = 0.45;
 const PENNANT = Object.freeze({ w: 0.26, h: 0.32, every: 0.5 });
 const PENNANT_COLORS = Object.freeze([0xd2453b, 0xe8b92c, 0x3f6fb5, 0x4c9a52, 0xe58fb0, 0xf3ead2, 0xe0813a]);
 
@@ -1445,11 +1442,7 @@ function drawBunting(PARTS, flags, poles, lanterns) {
   const K = makeKit('marketBunting');
   const mast = new THREE.Vector3(FOUNTAIN.x, MAST_TOP, FOUNTAIN.z);
   const string = crossedString(); // two crossed strips (4 triangles), not a box (12)
-  const at = (a, t) => ({
-    x: a.x + (mast.x - a.x) * t,
-    y: a.y + (mast.y - a.y) * t - 4 * BUNTING_SAG * t * (1 - t),
-    z: a.z + (mast.z - a.z) * t,
-  });
+  const at = buntingPoint; // marketplan.js: the dusk bulbs (marketglow.js) hang on the same strings
   const ribbon = new THREE.PlaneGeometry(0.07, 0.7).translate(0, -0.35, 0);
   ribbon.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(ribbon.attributes.position.count * 2), 2)); // the plain cell of the flag strip
   // every piece carries aFlap (the shader's weight): 0 on a string, 0..1 down a pennant or streamer
