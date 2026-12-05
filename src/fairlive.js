@@ -409,13 +409,13 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
         noteAt = n;
         const freq = TUNE.notes[((n % TUNE.notes.length) + TUNE.notes.length) % TUNE.notes.length];
         const d = Math.hypot(cat.position.x - sim.mgr.cx, cat.position.z - sim.mgr.cz);
-        if (freq > 0 && d < TUNE.HEAR) onEvent({ type: 'note', freq, volume: 1 - d / TUNE.HEAR });
+        if (freq > 0 && d < TUNE.HEAR && !area.jobFlags?.hush) onEvent({ type: 'note', freq, volume: 1 - d / TUNE.HEAR });
       }
 
       // the calliope, the crowd and the merry-go-round's bell: quieter with distance, none far off
       {
         const dm = Math.hypot(cat.position.x - sim.mgr.cx, cat.position.z - sim.mgr.cz);
-        if (dm < MIDWAY.hear && ((n % 3) + 3) % 3 === 0 && calliopeAt !== n) {
+        if (dm < MIDWAY.hear && ((n % 3) + 3) % 3 === 0 && calliopeAt !== n && !area.jobFlags?.hush) { // (hush: a job's broken tune)
           calliopeAt = n;
           const bar = (((Math.floor(n / 3)) % MIDWAY.bass.length) + MIDWAY.bass.length) % MIDWAY.bass.length;
           onEvent({ type: 'calliope', freq: MIDWAY.bass[bar], chord: MIDWAY.chord[bar], volume: Math.min(1, (1 - dm / MIDWAY.hear) * (MIDWAY.dayCalliope + (1 - MIDWAY.dayCalliope) * 1.4 * FAIR_CLOCK.lit.value)) });

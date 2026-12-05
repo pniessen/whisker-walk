@@ -79,3 +79,47 @@ describe('both editions', () => {
     });
   });
 });
+
+// An ordinary quest's label is a whole sentence of its own, and a story's is a title: neither is a thing she "spotted".
+describe('quest and whole-sentence lines (never "You spotted You found…")', () => {
+  it('every neighbour quest says its own line', async () => {
+    const { createQuest, QUEST_TYPES } = await import('../src/quests.js');
+    for (let i = 0; i < QUEST_TYPES.length; i++) {
+      const rolls = [(i + 0.5) / QUEST_TYPES.length, 0];
+      const quest = createQuest(() => rolls.shift(), [{ x: 0, z: 0 }]);
+      expect(say('quest', quest.texts.done), quest.type).toBe(quest.texts.done);
+    }
+  });
+  it('the kitten trail lines read as sentences', () => {
+    expect(say('quest', 'you followed the tiny paw prints')).toBe('You followed the tiny paw prints');
+    expect(say('quest', 'a lost kitten befriended')).toBe('A lost kitten befriended');
+  });
+  it('a story title is finished (a mystery solved), and a thing seen is still spotted', () => {
+    expect(say('quest', 'The Odd Sock Mystery')).toBe('You solved The Odd Sock Mystery');
+    for (const title of ['Where Does the Supper Go?', 'The Magpie’s Stash', 'Old Thimble’s drawings', 'Gull Rock rescue']) {
+      expect(say('quest', title)).toBe(`You finished ${title}`);
+    }
+    expect(say('quest', 'the toy boat sailing with its flag')).toBe('You spotted the toy boat sailing with its flag');
+  });
+  it('a pay line that names a thing made or given does not say she spotted it', async () => {
+    await Promise.all(['crystalforgejob', 'crystaldeeptink', 'moon', 'moonrelay', 'reef', 'reeflab'].map((n) => import(`../src/world/${n}words.js`)));
+    await import('../src/placestory/roofs/words.js');
+    for (const [type, id, want] of [
+      ['crystalforge', 'crystal.wc.forge.pay', /^You made the Crystal Circlet$/],
+      ['crystaldeep', 'crystal.deep.tink.pay', /^You got the Prism Charm$/],
+      ['moonjob', 'moon.job.pay', /^You got a new postcard/],
+      ['moonstory', 'moon.story.pay', /^You saw Earth/],
+      ['moonrelay', 'moon.ws.relay.pay', /^You saw the far station/],
+      ['reefstory', 'reef.parade.pay', /^You threw a housewarming/],
+      ['reeflab', 'reef.lab.pay', /^Tidewell Station has power again!$/],
+      ['perk', 'magpie.paid.bell', /^You got a happy coo/],
+      ['perk', 'magpie.paid.eyepiece', /^You got a clear look/],
+      ['perk', 'magpie.paid.cock', /^You got a proud spin/],
+    ]) expect(say(type, phrase(id)), id).toMatch(want);
+  });
+  it('another event with no lead of its own keeps a whole sentence whole, emoji and all', () => {
+    for (const [type, line] of [['treestory', 'The firefly supper! The whole tree is glowing.'], ['lighthousejob', 'The lamp is lit! The beam sweeps over the sea. 🔦']]) {
+      expect(say(type, line)).toBe(line);
+    }
+  });
+});

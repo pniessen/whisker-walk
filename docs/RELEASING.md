@@ -76,6 +76,19 @@ back. Prefer the first.
 An old commit's build uses today's `VITE_SUPABASE_*` secrets. If the rollback is because of a database change, the
 database is not rolled back by any of this (`supabase/README.md`; SQL is run by hand).
 
+### Reverting the per-cat skills change (cat stats step 3, PR #97)
+
+A revert takes the code back but not the saves. The one-time per-cat conversion marks each save it has run on:
+`catStatsSince` is its day written a century on (`2126-12-04`; `isConverted` in `src/catstats/held.js`, true from
+`2100`). A save that carries the mark is never converted again.
+
+While the change is reverted, the older code keeps the mark and goes on playing: skills work for every cat again, a
+skill earned then is written on the walked cat's record only (one held only through a counter is written nowhere), and
+the Long Leap counter can fill and show "Trial ready!". **So if the change is landed again, its mark must be new.**
+With the same mark those saves would be skipped, and their other cats would lose the skills earned in between, and a
+ready trial would disappear. Raise `CENTURY` to `200` and the `isConverted` threshold to `'2200'` (and the tests that
+write a mark), so every save converts once more. Converting again only adds: it never lowers growth or removes a skill.
+
 ## Post-deploy smoke check
 
 CI runs it for you at the end of every deploy (the `smoke` job). To run it by hand against the live site:

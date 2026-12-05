@@ -121,6 +121,10 @@ export function createJobLive(ctx) {
   const eligible = rec().step >= M.STEP.replied; // the story was told before this walk began
   const plan = J.planMoonJob(ctx.roomSeed, ctx.visits ?? 0, ctx.boundOn === undefined ? {} : { bound: !!ctx.boundOn }); // (boundOn: a test's switch; the walk leaves it to world/moonswitch.js)
   const kind = plan.kind;
+  // one job at a time: the walk's job set (session.job; jobs/notice.js), asked here without jobgate.js, since the Moon's files import only what its chunk holds
+  const GATE_ID = `moon-${kind}`;
+  const gate = { free: () => session0?.job?.canClaim?.(GATE_ID) ?? true, take: () => session0?.job?.claim?.(GATE_ID) ?? true, drop: () => session0?.job?.release?.(GATE_ID) };
+  let owed = false; // done by a part of its own (the star, the rocket, the jump board) while another job ran: paid once that one is over
   let done = !!log && log.count(J.JOB_KEY) > 0; // a resumed walk that already paid it
   let clock = 0;
   let disposed = false;
@@ -163,7 +167,10 @@ export function createJobLive(ctx) {
   // ---- done ---------------------------------------------------------------------------------------------------------------------------
   function complete(remote) {
     if (!active()) return false;
+    if (!remote && !gate.take()) { owed = true; return false; }
+    gate.drop();
     done = true;
+    bus.emit('job:finished', { progression, place: 'moon', id: `moon-${kind}`, source: 'errand-of-day' }); // the place's last job: heard by jobs/jobsave.js (the Moon's chunk imports only its own)
     const count = albumNow();
     const paid = log ? log.awardOnce('moonjob', J.JOB_KEY, SAY['moon.job.pay']()) : 0;
     if (paid > 0 || !log) { try { progression?.recordSighting?.('mnjob'); } catch { /* a stand-in save */ } }
@@ -178,7 +185,7 @@ export function createJobLive(ctx) {
 
   // ---- where the ring should point -----------------------------------------------------------------------------------------------------
   function goal() {
-    if (!active()) return null;
+    if (!active() || !gate.free()) return null;
     const at = (x, z, line, icon = J.JOB_ICON[kind]) => ({ x, z, y: ground.y(x, z), icon, line });
     if (kind === 'pebbles') {
       if (taken >= J.PEBBLES_NEEDED) return at(J.SAMPLE_TRAY.x, J.SAMPLE_TRAY.z, SAY['moon.job.pebbles']());
@@ -203,7 +210,7 @@ export function createJobLive(ctx) {
     return at(spot.x, spot.z, SAY['moon.job.glove']());
   }
 
-  let session0 = /** @type {{ cat?: import('three').Object3D, collectibleMeshes?: Map<string, unknown> } | null} */ (null);
+  let session0 = /** @type {{ cat?: import('three').Object3D, collectibleMeshes?: Map<string, unknown>, job?: { canClaim?: (id: string) => boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null } | null} */ (null);
   const presentNow = () => new Set(session0?.collectibleMeshes && typeof session0.collectibleMeshes.keys === 'function' ? [...session0.collectibleMeshes.keys()] : []);
 
   // ---- the action button ----------------------------------------------------------------------------------------------------------
@@ -227,13 +234,14 @@ export function createJobLive(ctx) {
     get marker() { return marker; },
     goal,
     promptAt(catPos) {
-      target = decide(catPos);
+      target = gate.free() ? decide(catPos) : null;
       return target ? target.line : null;
     },
     interact() {
-      if (!target || disposed) return null;
+      if (!target || disposed || !gate.free()) return null;
       const t = target;
       target = null;
+      if (t.kind === 'pick') gate.take();
       if (t.kind === 'tray') {
         if (taken >= J.PEBBLES_NEEDED) complete(false);
         else say('moon-job-tray', SAY['moon.job.tray.need']());
@@ -263,7 +271,9 @@ export function createJobLive(ctx) {
       if (catPos) pos = { x: catPos.x, z: catPos.z, y: catPos.y ?? 0 };
       session0 = session ?? session0;
       if (!active()) return;
-      if (!told && clock > 2.5) { told = true; const g = goal(); if (g?.line) say('moon-job-today', g.line); }
+      if (owed && gate.free() && complete(false)) return;
+      if (glove === 'carried' && !gate.free()) glove = 'home';
+      if (!told && gate.free() && clock > 2.5) { told = true; const g = goal(); if (g?.line) say('moon-job-today', g.line); }
       const near = (p) => !catPos || dist(catPos, p) <= PROP_NEAR;
       if (kind === 'pebbles') {
         const present = presentNow();
@@ -272,9 +282,10 @@ export function createJobLive(ctx) {
         if (tray) tray.visible = near(J.SAMPLE_TRAY);
       } else if (kind === 'rounds') {
         const s = rover?.state;
-        if (s?.riding && next < J.ROUND_POSTS.length) {
+        if (s?.riding && next < J.ROUND_POSTS.length && gate.free()) {
           const n = J.roundsStep(next, s.x, s.z);
           if (n !== next) {
+            gate.take();
             next = n;
             if (next >= J.ROUND_POSTS.length) complete(false);
             else sound.pin(next);

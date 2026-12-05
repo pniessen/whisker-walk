@@ -62,3 +62,31 @@ export const caveStretch = (c) => {
   for (let j = 0; j <= n; j++) out.push(P(a.x + ((b.x - a.x) * j) / n, a.z + ((b.z - a.z) * j) / n));
   return out;
 };
+
+// ---- the glitter job (gorge-glitter) -------------------------------------------------------------------------------------------------------------------------
+// The trouble waits on the stream's east bank by the stepping stones; the first chime comes from the Glitter Cave's mouth, 42 m off. Floor and legs only: nothing is climbed that a cat cannot walk.
+export const GLINT_BANK = P(-4.5, -12.8);
+export const GLITTER_MOUTH = P(34, -24.5);
+export const GLITTER_DOOR = P(41.5, -36.8); // just inside the chamber, in sight of all three crystals
+export const CRYSTALS = Object.freeze([
+  Object.freeze({ x: 39.3, z: -39.2, color: 0xff6f86, voice: null }), // rose: the repeat machine's own chime
+  Object.freeze({ x: 43.7, z: -39.2, color: 0x6fe88a, voice: 'bubble' }), // green, with a bubble note over it
+  Object.freeze({ x: 41.5, z: -41.2, color: 0x6fb4ff, voice: 'squeak' }), // blue, with a high note over it
+]);
+export const GOLD_STONE = P(43, -40); // the world's gold-flecked stone (gorge-find-3)
+export const GLITTER_RETRY = P(41.5, -36.8);
+// the lit pads that show the way up from the floor: round the foot of leg A, up it, up leg B, up leg C to the clifftop and on to the cave (heights are the ground's)
+export const GLITTER_STAIRS = Object.freeze([
+  [-3, 0, 10], [-1, 0, 30], [3.9, 0, 36], [3.9, 1.33, 22], [3.9, 2.78, 9], [4, 4, -5], [7.3, 4.71, 4], [7.3, 6.35, 18], [9, 8, 33.7], [10.7, 8.8, 22], [10.7, 10.08, 6], [10.7, 11.52, -12], [18, 12, -21], [30, 12, -22], [34, 12, -24.5],
+].map(([x, y, z]) => Object.freeze({ x, y, z })));
+
+// ---- the toy job (gorge-toy): down the stream's north reach to the stepping stones ---------------------------------------------------------------------------
+export const TOY_START = P(-8.75, -40);
+export const TOY_PATH = Object.freeze([
+  TOY_START, Object.freeze({ x: -8.9, z: -32, stop: 2.5 }), P(-8.6, -25), Object.freeze({ x: -8.85, z: -19, stop: 2 }), P(-8.75, -12.3),
+]);
+export const TOY_END = P(-8.75, -12.3); // against the stepping stones' north side, in the water
+export const TOY_FAR_X = -9.15; // west of this the toy is out by the far bank
+export const TOY_HIDES = Object.freeze([-36, -28, -22, -16].map((z) => P(-9.35, z))); // where a rush sends it: the far side
+export const TOY_BANK = P(-6.6, -38);  // (step 1's circle is 1.5 m: noticing it from the west is not already there) // the east bank beside where it starts
+export const PAW_AT = Object.freeze({ x: 6.1, y: 8.2, z: 37 }); // over the Wide Ledge's west rim: only ever looked at

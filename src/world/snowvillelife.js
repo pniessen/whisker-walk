@@ -6,6 +6,8 @@
 //   * THE FIRST CANDLE glints in the baker's window box. Interact picks it up (in her mouth in front of her, like the Cave's stones; the story's own item, never the walk's
 //     mouth, so it never goes to the den); Interact beside the Square lantern sets it there and the lantern lights. A carried candle is NEVER SAVED: however a walk ends
 //     (leaving, a teleport, a room, a reload) the next walk finds it at its own spot, and nothing is lost.
+//   * SHE GOES ON AHEAD once the three candles are lit: to the hearth, where she sits with her paws to the fire, then (once she has been warm) under the village fir, looking up.
+//     A picture over her head as her cat comes near. Where she stands is the guidance; no words.
 //   * THE MEOW calls her: she shows the next goal's picture and a ring of sparkles rises where it is (a column over the spot, a trail from her). No fail.
 // Reduced motion: no hop, no bob, no pulse, the lantern lights at once. The lower rungs draw the same (it is a handful of meshes). Draws no random number and reads no clock of
 // its own (the walk's dt only). A step done by anyone in the room is credited the same way (credit), and a step of hers is sent as an `sv-` event.
@@ -23,6 +25,7 @@ import { createPromptArbiter } from './promptarbiter.js';
 import { ST } from './snowvillestages.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
+export const STAND_LOOK = Object.freeze({ near: 9, up: -0.4, paws: 0.14 }); // her picture shows as her cat comes this near; the tilt of her body looking up the fir, and leaning to the fire
 export const LANTERN_LOOK = Object.freeze({ off: 0x8fa3ba, on: 0xffd78a, halo: 5, haloHigh: 0.55, rise: 1.4 });
 const COLORS = Object.freeze({ fur: 0xf3f6fb, ear: 0xf0b8c8, eye: 0x2c2a38, cheek: 0xff9fb4, scarf: 0xc0453f, wood: 0x6a5242, wax: 0xfff1d2, glint: 0xfff2c0 });
 const ICON_KEY = Object.freeze({ lantern: 'lantern', spark: 'spark', heart: 'heart', fire: 'fire', star: 'star' });
@@ -395,9 +398,15 @@ export function createTilly(ctx) {
       const r = rec();
       const near = catPos ? dist(catPos, tilly) : 1e9;
 
-      // Tilly: waits until met, then follows
-      if (catPos) S.tillyStep(tilly, catPos, step, { follow: r.step >= M.STEP.met, colliders });
+      // Tilly: waits until met, then follows; with the candles lit she goes on to the hearth, then the village fir, and waits there
+      const kind = M.nextGoal(r, carrying).kind;
+      const stand = ST.b?.story?.stands?.[kind];
+      let there = false;
+      if (stand) there = S.tillyTo(tilly, stand, step, { colliders });
+      else if (catPos) S.tillyStep(tilly, catPos, step, { follow: r.step >= M.STEP.met, colliders });
       else tilly.moving = false;
+      group.userData.body.rotation.x = !there ? 0 : kind === 'glow' ? STAND_LOOK.up : STAND_LOOK.paws + (reducedMotion ? 0 : 0.05 * Math.sin(clock * 3));
+      if (there && catPos && !told.has('stand-' + kind) && dist(catPos, tilly) < STAND_LOOK.near) { told.add('stand-' + kind); showBubble(kind === 'warm' ? 'fire' : 'star'); }
       if (catPos && !told.has('seen') && r.step < M.STEP.met && near < S.TILLY.seen) { told.add('seen'); showBubble('lantern'); say('snowville-tilly-hello', phrase('snowville.tilly.hello')); }
       const wob = clock - wobble < 1.2 && !reducedMotion ? Math.sin((clock - wobble) * 12) * 0.25 * (1 - (clock - wobble) / 1.2) : 0;
       const hop = tilly.moving && !reducedMotion ? 0.14 * Math.abs(Math.sin(clock * 7)) : 0;

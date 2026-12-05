@@ -55,7 +55,7 @@ describe('Pip', () => {
     expect(lines(r.events)).toContain(phrase('moon.arrive'));
     r.dispose();
   });
-  it('wakes on Interact: a beep line, step 1 saved, the lantern up, then he rolls ahead to the airlock and follows her', () => {
+  it('wakes on Interact: a beep line, step 1 saved, the lantern up, then he rolls ahead to the first cell\'s pillars, looks up there, and follows her once she takes a cell', () => {
     const r = rig();
     r.at(P.PIP_SLEEP.x - 1.2, P.PIP_SLEEP.z + 1);
     r.prompt();
@@ -66,16 +66,34 @@ describe('Pip', () => {
     expect(r.life.base.pip.state).toBe('leading');
     expect(r.life.base.pip.lantern).toBeGreaterThan(0.8);
     expect(r.prompt()).toBe(null); // nothing left to wake
-    // she follows him toward the dome: he reaches the airlock's front and then follows
+    // she follows him north to Skip Ridge: he stops at the pillar's foot and waits there
     const front = P.PIP_LEAD[P.PIP_LEAD.length - 1];
+    expect(Math.hypot(front.x - P.RIDGE_CELL.x, front.z - P.RIDGE_CELL.z)).toBeLessThan(10);
     let guard = 0;
     while (r.life.base.pip.state === 'leading' && guard++ < 60) {
       const p = r.life.base.pip.position;
       r.step(1, { x: p.x + 0.5, z: p.z + 1.5, y: 0 });
     }
-    expect(r.life.base.pip.state).toBe('following');
+    expect(r.life.base.pip.state).toBe('pointing');
     expect(Math.hypot(r.life.base.pip.position.x - front.x, r.life.base.pip.position.z - front.z)).toBeLessThan(2);
     expect(lines(r.events)).toContain(phrase('moon.pip.goal'));
+    r.step(5, { x: front.x + 8, z: front.z + 8, y: 0 }); // she wanders: he stays under the cell
+    expect(Math.hypot(r.life.base.pip.position.x - front.x, r.life.base.pip.position.z - front.z)).toBeLessThan(2);
+    r.at(P.RIDGE_CELL.x, P.RIDGE_CELL.z, P.RIDGE_CELL.y);
+    r.prompt();
+    expect(r.life.interact()).toBe('pick');
+    r.step(0.5);
+    expect(r.life.base.pip.state).toBe('following');
+    r.dispose();
+  });
+  it('keeps rolling when she has run on ahead of him toward the ridge', () => {
+    const r = rig();
+    r.at(P.PIP_SLEEP.x - 1.2, P.PIP_SLEEP.z + 1);
+    r.prompt(); r.life.interact();
+    r.step(2, { x: 3, z: 42, y: 0 });
+    const was = r.life.base.pip.position.z;
+    r.step(4, { x: 5.5, z: -12, y: 0 });
+    expect(r.life.base.pip.position.z).toBeLessThan(was - 5);
     r.dispose();
   });
   it('waits for her while he leads and she lags behind, and never runs off', () => {

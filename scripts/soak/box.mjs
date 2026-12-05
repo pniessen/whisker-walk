@@ -1,6 +1,8 @@
 // Which machine may run the overnight soak. The allow-list is scripts/soak/boxes.json (hostname -> lanes).
-// The soak refuses to start on any other host, and on any Apple-silicon CPU, so it can never run on the
-// owner's M2 Mac where the kids play. Pure apart from loadBoxes; test/soakqueue.test.js pins it.
+// The soak refuses to start on any other host, on the owner's own Macs by name (NEVER_HOSTS), and on any
+// Apple-silicon CPU unless that box's entry opts in with "appleSilicon": true and names this exact "cpu"
+// (the M2 Pro Mac mini), so it can never run on the owner's M2 Max where the kids play, even renamed.
+// Pure apart from loadBoxes; test/soakqueue.test.js pins it.
 import { readFileSync } from 'node:fs';
 import { arch, cpus, hostname, platform } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -17,10 +19,17 @@ const label = (h) => String(h ?? '').split('.')[0].toLowerCase();
 export const isAppleSilicon = ({ cpuModel = '', arch: a = '', platform: p = '' } = {}) => /apple/i.test(cpuModel) || (p === 'darwin' && /arm/i.test(a));
 
 // { ok, name, box, reason }
+// The owner's own Macs (hostname first labels, lower case): refused whatever boxes.json says.
+export const NEVER_HOSTS = ['macbook-m2-max', 'peters-macbook-pro'];
+
 export function checkHost({ hostname: host, cpuModel = '', arch: a = '', platform: p = '', boxes }) {
-  if (isAppleSilicon({ cpuModel, arch: a, platform: p })) return { ok: false, reason: `refusing: Apple-silicon CPU (${cpuModel || a}); the soak never runs on the owner's Mac` };
   const want = label(host);
+  if (NEVER_HOSTS.includes(want)) return { ok: false, reason: `refusing: "${host}" is the owner's own Mac; the soak never runs there` };
   const name = Object.keys(boxes ?? {}).find((n) => label(n) === want);
+  const optIn = name ? boxes[name] : null;
+  if (isAppleSilicon({ cpuModel, arch: a, platform: p }) && !(optIn?.appleSilicon === true && optIn.cpu && optIn.cpu === cpuModel)) {
+    return { ok: false, reason: `refusing: Apple-silicon CPU (${cpuModel || a}); only a box listed with "appleSilicon": true and this exact "cpu" may soak, never the owner's Mac` };
+  }
   if (!name) return { ok: false, reason: `refusing: host "${host}" is not on the allow-list (${Object.keys(boxes ?? {}).join(', ')})` };
   const box = { name, ...boxes[name] };
   if (box.placeholder) return { ok: false, reason: `refusing: the box entry "${name}" in boxes.json is still a placeholder` };

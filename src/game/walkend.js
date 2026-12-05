@@ -55,7 +55,7 @@ export function createWalkTeardown({ renderer, camera, composerRig, player, hud,
     session.duskLawn.dispose();
     // Hands the sun and fill back and takes the area's birds out, before the
     // traversal below. Every way a walk ends comes through here.
-    session.job?.dispose(); session.areaLife.dispose(); // (the job first: its sparkle, watcher and actors are scene children)
+    session.story?.dispose(); session.job?.dispose(); session.areaLife.dispose(); // (the story and the job first: their things are scene children)
     // Water frees the normal and roughness maps the traversal below cannot
     // reach (it only looks at `m.map`); wind puts every swayed object back on
     // the rotation — and under the parent — it had before it was registered.
@@ -126,9 +126,11 @@ export function createWalkTeardown({ renderer, camera, composerRig, player, hud,
     session.find.dispose();
     session.holidayFinds?.dispose();
     session.storyCard?.dispose();
+    session.trial?.dispose(); // the skill trial's hoops, props, hazards and clock (game/trialhook.js); the offer stays ready
     session.rival.dispose();
     session.chasing = false;
     session.kittenEnc.dispose();
+    session.errands?.dispose();
     session.race.dispose();
     session.strayCats.dispose();
     session.clanCats.dispose();

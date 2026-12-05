@@ -489,11 +489,28 @@ describe('what the frame hands the fight, the dog and the find\'s nose', () => {
     expect(dt).toBeCloseTo(0.02, 12);
     expect(at).toBe(session.cat.position);
     expect(cat).toBe(session.cat);
-    expect(opts).toEqual({ stalking: true });
+    expect(opts).toEqual({ stalking: true, still: false });
     h.player.stalking = false;
     h.log.length = 0;
     frame(1040);
-    expect(argsOf('dog.update')[3]).toEqual({ stalking: false });
+    expect(argsOf('dog.update')[3]).toEqual({ stalking: false, still: false });
+  });
+
+  it('the dog is told she is still only where the story asks it, with nothing held and no pounce', () => {
+    let asks = true;
+    session.story = system('story', { impl: { softPaws: () => asks } });
+    let at = 1020;
+    const still = () => { h.log.length = 0; frame((at += 20)); return argsOf('dog.update')[3].still; };
+    h.player.inputActive = false;
+    expect(still()).toBe(true);
+    h.player.inputActive = true;
+    expect(still()).toBe(false);
+    h.player.inputActive = false;
+    session.pounceTime = 0.3;
+    expect(still()).toBe(false);
+    session.pounceTime = 0;
+    asks = false;
+    expect(still()).toBe(false);
   });
 
   it('the find\'s nose gets the session and the progression\'s own state', () => {

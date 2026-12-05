@@ -44,12 +44,12 @@ const step = (i) => R.steps[i];
 const p2 = (p) => ({ x: p.x, z: p.z });
 
 describe('the Moor job: the recipe', () => {
-  it('is one job in the Moor, and the place is dealt', () => {
-    expect(RECIPES.map((r) => r.id)).toEqual(['moor-apprentice']);
+  it('is the Moor\'s first job of three, and the place is dealt', () => {
+    expect(RECIPES.map((r) => r.id)).toEqual(['moor-apprentice', 'moor-skylark', 'moor-warren']);
     expect(R.place).toBe('moor');
     expect(RECIPES_BY_PLACE.moor).toBe(RECIPES);
     expect(JOB_PLACES).toContain('moor');
-    expect(planJob('moor', { visits: 0, search: '' })).toBe(R);
+    expect(RECIPES).toContain(planJob('moor', { visits: 0, search: '' }));
     expect(R.needs).toBeUndefined(); // nothing of the grow-only north strip is used
   });
   it('passes validateJob and has every hook (fx, actors, ending) it names', () => {

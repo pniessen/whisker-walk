@@ -67,7 +67,7 @@ function buildPerson(look, material) {
     figure, mesh, look, bones, skeleton,
     geometries: { near: near.geo, far: far.geo },
     detail: 'far',
-    inView: false,
+    inView: false, holdFar: false, // (holdFar: kept the far figure however near, index.js)
     rest: Object.fromEntries(JOINTS.map((n) => [n, bones[n].userData.rest.clone()])),
     target: { rot: new Float32Array(JOINTS.length * 3), pelvis: new Float32Array(3) },
     stats: { nearTris: near.tris, farTris: far.tris, joints: JOINTS.length },

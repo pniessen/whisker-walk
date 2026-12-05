@@ -22,7 +22,8 @@ async function moonRig(boundOn, skills = []) {
   const P = await import('../src/world/moonplan.js');
   const { build } = await import('../src/world/moon.js');
   const progression = createProgression(mem());
-  if (skills.length) progression.state.skills = skills;
+  progression.state.equipped.cat = 'persian'; // born with no climbing skill (Agility 1), so each case holds just its own
+  progression.state.catStats.persian = { grow: {}, skills };
   const log = createDiscoveryLog(progression);
   log.startWalk();
   const scene = new THREE.Scene();

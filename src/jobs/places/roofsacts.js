@@ -46,7 +46,9 @@ function coneGeo(sides = 5) {
 // One ball shared by the parts, scaled into a body, a head, wings, feet. Faces -z, stands on y = 0. Returns { root, wings: [left, right] pivots }.
 function buildBird(look) {
   const chick = look === 'chick';
-  const c = chick ? { body: 0xf3dc8c, head: 0xf7e5a6, wing: 0xe3c466, beak: 0xef9a3a } : { body: 0xf6f3ec, head: 0xfbf9f3, wing: 0xdcd8cc, beak: 0xe89a50 };
+  const c = chick ? { body: 0xf3dc8c, head: 0xf7e5a6, wing: 0xe3c466, beak: 0xef9a3a }
+    : look === 'flock' ? { body: 0x9aa4b4, head: 0x7d8796, wing: 0x6f7888, beak: 0xe89a50 } // an ordinary grey pigeon (the chimney game)
+      : { body: 0xf6f3ec, head: 0xfbf9f3, wing: 0xdcd8cc, beak: 0xe89a50 };
   const ball = ballGeo();
   const cone = coneGeo();
   const root = new THREE.Group();
@@ -86,14 +88,14 @@ function freeTree(group) {
 }
 
 // ---- the pigeon actor ----------------------------------------------------------------------------------------------
-// opts: { look: 'guide' | 'chick', at: { x, z, y? }, yaw, scale, path?: [{ x, y, z }], routes?: { name: [{ x, y, z }] }, gaze?: { x, z } }
-function makePigeon(actorCtx, opts, k) {
+// opts: { look: 'guide' | 'chick' | 'flock', at: { x, z, y? }, yaw, scale, path?: [{ x, y, z }], routes?: { name: [{ x, y, z }] }, gaze?: { x, z } }
+export function makePigeon(actorCtx, opts, k) {
   const chick = opts.look === 'chick';
   const { root, wings } = buildBird(opts.look);
   const group = new THREE.Group();
   group.name = chick ? 'critter-roofs-chick' : 'critter-roofs-guide';
   group.userData.noMerge = true;
-  group.scale.setScalar(opts.scale ?? (chick ? 1.8 : 3));
+  group.scale.setScalar(opts.scale ?? (chick ? 1.8 : opts.look === 'flock' ? 3.5 : 3));
   group.add(root);
   const at = opts.at ?? { x: 0, z: 0 };
   const pos = group.position;

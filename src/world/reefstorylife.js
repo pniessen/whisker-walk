@@ -33,11 +33,12 @@ export function createReefStoryLife(ctx) {
   if (hooks) scene.userData.reefJob = hooks;
   house = createHousewarming({ scene, marlo, progression, log, audio, tier, reducedMotion, send: ctx.sendEvent, jobHooks: hooks });
   // a job walk has no errand (the stand-in answers every question the life and the written guide ask with "nothing waits", and `quiet` keeps the written guide silent)
-  const realErrand = () => createErrandLive({ scene, reducedMotion, progression, log, audio, roomSeed: ctx.roomSeed, visits: ctx.visits, marlo, lift: () => player?.floatY ?? 0 }); // R7: Marlo's errand of the day
+  const realErrand = () => createErrandLive({ scene, reducedMotion, progression, log, audio, roomSeed: ctx.roomSeed, visits: ctx.visits, marlo, lift: () => player?.floatY ?? 0, jobSet: ctx.jobSet }); // R7: Marlo's errand of the day
   /** @type {ReturnType<typeof realErrand> | { quiet?: boolean, state: object, props: unknown[], plan?: object, promptAt: (c?: unknown) => unknown, interact: () => unknown, update: (...a: unknown[]) => void, dispose: () => void }} */
   let errand;
   let restoreErrand = /** @type {((opt: { midWalk?: boolean }) => void) | null} */ (null);
-  if (ctx.jobActive) {
+  if (ctx.jobActive && ctx.jobSet) errand = realErrand(); // a job set walk: the errand waits its turn (jobgate.js); jobQuiet below keeps the written guide silent while a job runs
+  else if (ctx.jobActive) {
     // The job did not start after all (the walk says so through restoreErrand(), once): the walk gets its errand like any other, built then.
     /** @type {{ quiet?: boolean, state: object, plan?: object, props?: unknown[], promptAt: (c?: unknown) => unknown, interact: () => unknown, update: (...a: unknown[]) => void, dispose: () => void }} */
     let impl = { quiet: true, state: { eligible: false, done: true }, promptAt: () => null, interact: () => null, update() {}, dispose() {} };
@@ -53,6 +54,8 @@ export function createReefStoryLife(ctx) {
     marlo,
     house,
     errand,
+    jobOffers: () => { const st = /** @type {{ kind?: string, eligible?: boolean, done?: boolean }} */ (errand.state); return st.eligible && !st.done ? [st.kind] : []; }, // today's errand while it can still be done (the welcome card, game/walkjobs.js)
+    jobQuiet(/** @type {boolean} */ on) { if (!restoreErrand) /** @type {{ quiet?: boolean }} */ (errand).quiet = !!on; }, // (a dealt walk's stand-in says it for itself)
     ...(restoreErrand ? { restoreErrand } : {}), // only on a job walk: the job did not start, so the errand is back
     // the action button's offers (Marlo's hello, a shell to take or to give) and a step done by anyone in the room
     promptAt(catPos) {

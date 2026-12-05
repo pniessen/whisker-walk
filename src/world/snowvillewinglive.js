@@ -1,7 +1,7 @@
 // =============================================================================
 // WING B ON A WALK (milestone V5: chapters two and three of the story, mission steps 5 to 7; the candles and lanterns are Tilly's, world/snowvillelife.js, and so is the one save).
-//   * THE VILLAGE HEARTH crackles (a flame sprite that flickers). When the third lantern is lit (step 4), standing by the hearth for a moment warms her up (step 5, sent to the room as
-//     'sv-warm'); the lane's STRINGS OF LIGHTS come on then and stay on.
+//   * THE VILLAGE HEARTH crackles (a flame sprite that flickers). When the third lantern is lit (step 4) the fire flares up, and standing by the hearth for a moment, or Interact there,
+//     warms her up (step 5, sent to the room as 'sv-warm'). Then a glint sits on top of the village fir, where the next thing happens; the lane's STRINGS OF LIGHTS come on then and stay on.
 //   * LANTERN NIGHT: Interact beside the village fir at step 5 or 6 begins it: 20 s, a PURE FUNCTION OF ONE START TIME (world/snowshow.js showAt(k), k = the walk's clock minus T0).
 //     Anyone's start is everyone's in a room: credit({ kind: 'sv-show', elapsed }) starts it for a partner too (elapsed = how long ago it began on the sender's clock, so two devices agree
 //     whatever their clocks say), and at the pay moment each device takes the steps in order (world/snowvillemission.js credit()) and pays its own save: snowstory (40 paws, once ever) and
@@ -117,7 +117,11 @@ export function createWing(ctx) {
   const motes = points(Math.max(1, moteN), { size: 0.5, colors: mCol, name: 'snowville:motes', map: tex, opacity: 0 });
   motes.p.visible = false;
 
-  scene.add(flame, ...windows, strings.p, fir.p, star, motes.p);
+  // a glint on top of the village fir (the square's, not the Great Fir): Lantern Night begins there
+  const beckon = glowSprite(tex, 0xfff2c8, 0.8, 1.2, 'snowville:squareFirGlint');
+  beckon.position.set(SQUARE_FIR.x, fy(SQUARE_FIR.x, SQUARE_FIR.z) + SQUARE_FIR.h + 0.3, SQUARE_FIR.z);
+
+  scene.add(flame, ...windows, strings.p, fir.p, star, motes.p, beckon);
 
   // ---- the show ------------------------------------------------------------------------------------------------------------
   function giveStoryRewards() {
@@ -147,10 +151,16 @@ export function createWing(ctx) {
     return true;
   }
 
+  function warm() {
+    warmT = 0;
+    if (tilly.step({ kind: 'warm' })) { audio?.chime?.(); say('snowville-hearth-warm', phrase('snowville.hearth.warm')); }
+  }
+
   function decide(catPos) {
     if (disposed || !catPos || par) return null;
-    if (dist(catPos, SQUARE_FIR) >= W.FIR_PROMPT) return null;
     const { step } = rec();
+    if (step === M.STEP.third && dist(catPos, W.HEARTH) < W.HEARTH_WARM) return { kind: 'warm', line: phrase('snowville.hearth.prompt') };
+    if (dist(catPos, SQUARE_FIR) >= W.FIR_PROMPT) return null;
     if (step === M.STEP.warm || step === M.STEP.glow) return { kind: 'begin', line: phrase('snowville.show.prompt') };
     if (step >= M.STEP.done) return { kind: 'replay', line: phrase('snowville.show.replay') };
     return null;
@@ -221,7 +231,8 @@ export function createWing(ctx) {
       if (!target || disposed) return null;
       const t = target;
       target = null;
-      if (t.kind === 'begin') {
+      if (t.kind === 'warm') warm();
+      else if (t.kind === 'begin') {
         tilly.step({ kind: 'glow' }); // saved as step 6 (a step she is already past changes nothing)
         start({ own: true });
       } else if (t.kind === 'replay') start({ own: true });
@@ -242,10 +253,7 @@ export function createWing(ctx) {
       // standing by the hearth warms her up once the third lantern is lit (the cheeks theme teaches itself here)
       if (catPos && rec().step === M.STEP.third) {
         warmT = dist(catPos, W.HEARTH) < W.HEARTH_WARM ? warmT + step : 0;
-        if (warmT >= WARM_SECS) {
-          warmT = 0;
-          if (tilly.step({ kind: 'warm' })) { audio?.chime?.(); say('snowville-hearth-warm', phrase('snowville.hearth.warm')); }
-        }
+        if (warmT >= WARM_SECS) warm();
       } else warmT = 0;
       let k = -1;
       if (par) {
@@ -253,16 +261,20 @@ export function createWing(ctx) {
         if (real >= SHOW.payAt) pay();
         if (real > SHOW.secs) { par = null; k = -1; } else k = reducedMotion ? SHOW.secs : real; // reduced motion holds the end state
       }
-      flame.material.opacity = reducedMotion ? 0.55 : 0.5 + 0.12 * Math.sin(t * 9.1) + 0.06 * Math.sin(t * 15.7 + 1);
-      flame.scale.setScalar(reducedMotion ? 2.4 : 2.4 + 0.25 * Math.sin(t * 7.3));
+      const now = rec().step;
+      const flare = now === M.STEP.third ? 1 : 0; // the fire flares up while it is the next thing to do
+      flame.material.opacity = (reducedMotion ? 0.55 : 0.5 + 0.12 * Math.sin(t * 9.1) + 0.06 * Math.sin(t * 15.7 + 1)) + 0.25 * flare;
+      flame.scale.setScalar((reducedMotion ? 2.4 : 2.4 + 0.25 * Math.sin(t * 7.3)) + flare * (reducedMotion ? 1.4 : 1.4 + 0.6 * Math.sin(t * 3)));
+      beckon.visible = !par && (now === M.STEP.warm || now === M.STEP.glow);
+      if (beckon.visible) beckon.material.opacity = reducedMotion ? 0.8 : 0.55 + 0.35 * Math.sin(t * 3.1);
       placeShow(k, t, step);
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       par = null;
-      scene.remove(flame, ...windows, strings.p, fir.p, star, motes.p);
-      flame.material.dispose(); star.material.dispose();
+      scene.remove(flame, ...windows, strings.p, fir.p, star, motes.p, beckon);
+      flame.material.dispose(); star.material.dispose(); beckon.material.dispose();
       for (const w of windows) w.material.dispose();
       for (const o of [strings, fir, motes]) { o.geo.dispose(); o.p.material.dispose(); }
     },

@@ -16,6 +16,7 @@
 /** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
 import { validPetName } from './net.js';
 import { PERSONALITIES } from './cat/brain.js';
+import { walkedCatId } from './walkedcat.js';
 import { sanitizeCatRole, isDefaultRole, effectiveRole, catWalks, totalWalks, roleScale, shownName, stepDue, pickableRoles } from './catrole.js';
 
 export const CUSTOM_IDS = Object.freeze(['mine1', 'mine2', 'mine3', 'mine4', 'mine5']);
@@ -127,6 +128,9 @@ export function sanitizeCustomCats(raw) {
   }
   return out;
 }
+
+
+export { walkedCatId };
 
 /** @param {unknown} personality @returns {string} */
 export function presetFor(personality) {

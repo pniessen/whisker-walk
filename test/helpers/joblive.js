@@ -1,7 +1,25 @@
 // A small walk for the place-jobs live tests: a fake page (with real key handlers), a HUD whose text calls are spies, and a rig that starts
 // a job in it. Used by test/jobskindslive.test.js and test/jobsnotext.test.js.
-import { vi } from 'vitest';
+//
+// A JOB ERROR FAILS THE TEST. A job swallows what its parts throw (a step effect is noted every frame, the walk goes on), so in a test a broken effect
+// looked like a passing one (gorge-echo, 2026-12-04). Every rig's note is therefore checked after each test; a test that breaks a job on purpose says
+// so with r.expectJobErrors(). The rig also has a real camera that follows the cat, as a walk has, so camera code runs.
+import { vi, afterEach } from 'vitest';
 import * as THREE from 'three';
+
+const noted = /** @type {{ note: { mock: { calls: unknown[][] } }, expected: boolean }[]} */ ([]);
+afterEach(() => {
+  const bad = new Set();
+  for (const r of noted.splice(0)) if (!r.expected) for (const c of r.note.mock.calls) bad.add(String(c[1]?.stack?.split('\n').slice(0, 4).join(' | ') ?? c[1]));
+  if (bad.size) throw new Error(`the job noted ${bad.size} error(s):\n${[...bad].slice(0, 5).join('\n')}`);
+});
+
+// A note that is checked after the test, for a test that builds its own walk. -> { note, expectErrors() }
+export function watchedNote() {
+  const watch = { note: vi.fn(), expected: false, expectErrors() { watch.expected = true; } };
+  noted.push(watch);
+  return watch;
+}
 
 class FakeEl {
   constructor(tag = 'div') {
@@ -60,7 +78,7 @@ export function makeDom() {
 }
 
 // A rig: hud spies for every text call, a session with a carry spy, a player, and a started job. `start` is live.js's startJob.
-export function makeRig(start, { dom, recipe, scene, audio, ...extra }) {
+export function makeRig(start, { dom, recipe, scene, audio, camera, ...extra }) {
   const hud = { toast: vi.fn(), setHint: vi.fn(), setObjective: vi.fn(), setJobBox: vi.fn(), guide: vi.fn(), showDiscovery: vi.fn() };
   const placed = [];
   const items = {
@@ -75,12 +93,22 @@ export function makeRig(start, { dom, recipe, scene, audio, ...extra }) {
   const progression = { state: {}, addPoints: vi.fn() };
   const log = { awardOnce: (key, id, line) => { if (key === 'placejob') hud.toast(line); return key === 'placejob' ? 60 : 20; } };
   const jobLog = { stepEnd: vi.fn(), jobEnd: vi.fn() };
-  const note = vi.fn();
+  const watch = watchedNote();
+  const { note } = watch;
+  const eye = camera ?? new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 500);
+  const follow = () => { // (a camera a test passed in is the test's own to aim)
+    if (camera) return;
+    const c = session.cat.position;
+    eye.position.set(c.x, c.y + 1.6, c.z + 3.2);
+    eye.lookAt(c.x, c.y + 0.4, c.z);
+    eye.updateMatrixWorld(true);
+  };
   const job = start({ session, hud, scene, player, recipe, saved: null, roomSeed: undefined, hudRoot: dom.hudRoot, progression, log, jobLog, note, audio,
-    reducedMotion: false, skipGlimpse: true, ...extra });
+    camera: eye, reducedMotion: false, skipGlimpse: true, ...extra });
   let t = 0;
-  const r = { hud, session, player, items, placed, progression, jobLog, note, job, scene,
-    frame(dt = 0.1) { t += dt; job.update(dt, t, session.cat.position, null, session); },
+  const r = { hud, session, player, items, placed, progression, jobLog, note, job, scene, camera: eye,
+    expectJobErrors() { watch.expected = true; },
+    frame(dt = 0.1) { t += dt; follow(); job.update(dt, t, session.cat.position, eye, session); },
     frames(n, dt = 0.1) { for (let i = 0; i < n; i++) r.frame(dt); },
     at(x, y, z) { session.cat.position.set(x, y, z); },
     tapBox() { const el = dom.hudRoot.children.find((c) => c.classList.contains('hud-job')); el.on.click({}); }, // the job box's own tap

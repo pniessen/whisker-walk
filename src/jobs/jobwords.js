@@ -109,4 +109,97 @@ export const LINES = Object.freeze({
   // The Pines' job (src/jobs/places/pines.js). No clan or series word.
   'pines.job.egg.premise': 'A duck egg rolled into the lake, and the ducks are worried.',
   'pines.job.egg.finish': 'The egg is safe in the nest. Soon it will hatch!',
+  // The job set's names (src/jobs/jobset.js nameKey): a short noun phrase each, read by the welcome card's job line. No clan or series word in any.
+  'job.name.docks.sardine': "Old Salty's sardines", 'job.name.docks.key': 'the stolen barge key', 'job.name.docks.kitten': 'the kitten up high',
+  'job.name.woods.kitten': 'the wandering kitten', 'job.name.woods.border': 'the strange smell on the path', 'job.name.woods.elders': 'the hungry old cats',
+  'job.name.park.picnic': 'the stolen sandwich',
+  'job.name.neighborhood.seed': 'the stolen bird seed',
+  'job.name.seaside.flag': 'the sandcastle flag',
+  'job.name.river.duckling': 'the lost duckling',
+  'job.name.moor.lost': 'the lost young cat',
+  'job.name.pines.egg': 'the runaway egg',
+  'job.name.gorge.echo': 'the echo in the caves',
+  'job.name.fair.juggler': "the juggler's pins",
+  'job.name.roofs.pigeon': 'the lost pigeon',
+  'job.name.house.toymouse': "Mochi's toy mouse",
+  'job.name.farm.kitten': "the barn cat's kitten", 'job.name.farm.chicks': 'the lost chicks', 'job.name.farm.cow': "the cow's walk", 'job.name.farm.goat': 'the goat and the hat', 'job.name.farm.mice': 'the mice in the grain',
+  'job.name.market.cheese': 'the rolling cheese', 'job.name.market.mouse': 'the playful mouse', 'job.name.market.glove': 'the dropped glove', 'job.name.market.pigeons': 'the cafe pigeons', 'job.name.market.bell': 'the bicycle bell', 'job.name.market.stray': 'the thin cat', 'job.name.market.fiddle': "the fiddler's song",
+  'job.name.lighthouse.glasses': "the keeper's glasses", 'job.name.lighthouse.kitten': 'the missing kitten', 'job.name.lighthouse.lamp': 'the dark lamp',
+  'job.name.greenhouse.hat': "the gardener's hat", 'job.name.greenhouse.seeds': 'the lost seeds', 'job.name.greenhouse.water': 'the thirsty plants',
+  'job.name.moon.moonling': 'the bouncing moonling', 'job.name.moon.pebbles': 'the moon pebbles', 'job.name.moon.rounds': 'the base rounds', 'job.name.moon.guest': 'the moon guest', 'job.name.moon.bound': 'the big bounce', 'job.name.moon.rocket': 'the little rocket', 'job.name.moon.glove': 'the lost glove',
+  'job.name.reef.hatchling': "Sela's little one", 'job.name.reef.camera': "the diver's camera", 'job.name.reef.lanterns': 'the dark lanterns', 'job.name.reef.glass': 'the sea glass', 'job.name.reef.school': 'the shy fish school', 'job.name.reef.shell': 'the lost shell', 'job.name.reef.rings': 'the bubble rings', 'job.name.reef.snail': 'the slow snail', 'job.name.reef.glove': 'the lost glove',
+  'job.name.crystal.bat': 'the lost bat pup', 'job.name.crystal.glints': 'the missing glints', 'job.name.crystal.relight': 'the dim crystals', 'job.name.crystal.follow': 'the little light', 'job.name.crystal.change': 'the changing crystal', 'job.name.crystal.bug': 'the glow bugs', 'job.name.crystal.glove': 'the lost glove', 'job.name.crystal.tune': 'the humming wall', 'job.name.crystal.prisms': 'the turning prisms', 'job.name.crystal.moss': 'the glow moss', 'job.name.crystal.hide': 'the hiding game',
+  'job.name.treehouse.kite': 'the stuck kite', 'job.name.treehouse.parcel': 'the parcel to deliver', 'job.name.treehouse.stamp': 'the missing stamp', 'job.name.treehouse.lanterns': 'the village lanterns', 'job.name.treehouse.postcard': 'the postcard', 'job.name.treehouse.acorns': 'the scattered acorns',
+  'job.name.jungle.chick': 'the fallen parrot chick', 'job.name.jungle.umbrella': 'the lost umbrella', 'job.name.jungle.frog': 'the singing frog', 'job.name.jungle.boat': 'the little boat', 'job.name.jungle.vines': 'the tangled vines', 'job.name.jungle.rain': 'the rain song', 'job.name.jungle.slipper': 'the lost slipper',
+  'job.name.snowville.ginger': 'the gingerbread cat', 'job.name.snowville.cones': 'the fir cones', 'job.name.snowville.otter': 'the sliding otter', 'job.name.snowville.button': 'the lost button', 'job.name.snowville.cup': 'the warm cup', 'job.name.snowville.lights': 'the village lights',
+  // The job-set batches add their places' words (premise, finish, name) inside their own block (A Neighborhood+Park, B Seaside+Old House, C River+Moor, D Pines+Gorge, E Fair+Rooftops).
+  // batch-A
+  'neighborhood.job.glasses.premise': "Grandpa's glasses fell into the dog's yard, and the dog is dozing right there.",
+  'neighborhood.job.glasses.finish': 'Grandpa puts his glasses on and smiles. The dog sleeps on!',
+  'neighborhood.job.gate.premise': "A boy's garden key is stuck behind the gate. Only a cat fits through the flap.",
+  'neighborhood.job.gate.finish': 'Click! The boy has his key, and the garden gate swings open.',
+  'park.job.feathers.premise': 'A little girl is making a feather crown and needs three more feathers.',
+  'park.job.feathers.finish': 'The crown is whole. She wears it proudly and shows you!',
+  'park.job.butterfly.premise': 'An old woman lost her straw hat, and a butterfly keeps circling it.',
+  'park.job.butterfly.finish': 'The hat is back on her head. The butterfly dances away!',
+  'job.name.neighborhood.glasses': "Grandpa's glasses", 'job.name.neighborhood.gate': 'the key behind the gate',
+  'job.name.park.feathers': 'the feather crown', 'job.name.park.butterfly': 'the hat and the butterfly',
+  // batch-A end
+  // batch-B
+  // The Seaside's lunch and ball jobs (src/jobs/places/seaside.js) and the Old House's robin and cheese jobs (src/jobs/places/house.js). Mochi is a name; no clan or series word.
+  'seaside.job.lunch.premise': "The fisherman's lunch fell in the sea, and the gulls are circling it.",
+  'seaside.job.lunch.finish': 'Lunch is saved! The fisherman waves his thanks.',
+  'seaside.job.ball.premise': "The wind took the kids' beach ball, and it is bouncing down the beach!",
+  'seaside.job.ball.finish': 'The kids toss the ball again. What a game!',
+  'house.job.robin.premise': 'A robin flew into the house and cannot find the way out.',
+  'house.job.robin.finish': 'Out the window it flies, singing all the way.',
+  'house.job.cheese.premise': 'A mouse took the cheese down to the cellar, and Mochi is too scared to go.',
+  'house.job.cheese.finish': 'Mochi has her cheese back, and the little mouse is safe.',
+  'job.name.seaside.lunch': "the fisherman's lunch", 'job.name.seaside.ball': 'the runaway beach ball',
+  'job.name.house.robin': 'the lost robin', 'job.name.house.cheese': "Mochi's cheese",
+  // batch-B end
+  // batch-C
+  // The River's kingfisher and dragonflies, the Moor's skylark and warren. No clan or series word; never the family word (so "baby rabbits").
+  'river.job.kingfisher.premise': 'A kingfisher flashes between the willows. Follow it to its fishing spot!',
+  'river.job.kingfisher.finish': 'Splash! The kingfisher caught a fish. What a clever bird!',
+  'river.job.dragonfly.premise': 'Dragonflies are dancing over the stepping stones. Hop along in their order!',
+  'river.job.dragonfly.finish': 'Up they spiral! You danced just like a dragonfly.',
+  'moor.job.skylark.premise': 'A skylark is singing over the heath. Run with it across the stones to the lake!',
+  'moor.job.skylark.finish': 'Up, up goes the skylark, singing just for you!',
+  'moor.job.warren.premise': "Baby rabbits are playing by the warren. Creep close, and don't scare them!",
+  'moor.job.warren.finish': 'A baby rabbit sniffs your nose, then they all hop home.',
+  'job.name.river.kingfisher': 'the flashing kingfisher', 'job.name.river.dragonfly': 'the dancing dragonflies',
+  'job.name.moor.skylark': 'the singing skylark', 'job.name.moor.warren': 'the baby rabbits',
+  // batch-C end
+  // batch-D
+  // The Pines' owl and frog jobs. No clan or series word.
+  'pines.job.owl.premise': 'A sleepy owl dropped a feather by its tree. Tiptoe in and fetch it!',
+  'pines.job.owl.finish': 'The feather rests on the stones. Hoo-hoo, says the owl!',
+  'job.item.feather': 'owl feather',
+  'job.name.pines.owl': "the owl's feather",
+  'pines.job.frog.premise': 'A frog has hopped away from the bog. Catch up with it and see where it goes!',
+  'pines.job.frog.finish': 'Three frogs sing together. What a croaky song!',
+  'job.name.pines.frog': 'the runaway frog',
+  // The Gorge's glitter and toy jobs. The toy's owner is "a kitten" in both word sets.
+  'gorge.job.glitter.premise': 'Something glitters at the back of the Glitter Cave. Copy its chimes to reach it!',
+  'gorge.job.glitter.finish': 'The whole cave glows gold and sings you a little tune!',
+  'job.name.gorge.glitter': 'the glittering cave',
+  'gorge.job.toy.premise': "A kitten's toy mouse fell in the stream. Keep pace with it and rescue it!",
+  'gorge.job.toy.finish': 'Squeak! Safe and sound. A tiny paw waves from up high.',
+  'job.name.gorge.toy': 'the floating toy mouse',
+  // batch-D end
+  // batch-E
+  // The Fairground's two jobs (fortune teller's ball, music box tune) and the Rooftops' two (the kite, the chimney game). No clan or series word.
+  'fair.job.fortune.premise': "The fortune teller's crystal ball rolled away down the midway!",
+  'fair.job.fortune.finish': 'The ball is back on its stand. The fortune teller smiles at you!',
+  'fair.job.tune.premise': "The merry-go-round's music box lost its tune. Can you play it back?",
+  'fair.job.tune.finish': 'The tune is back, and the horses go round to your music!',
+  'roofs.job.kite.premise': 'A kite snagged on a chimney, and the wind keeps tugging it loose.',
+  'roofs.job.kite.finish': 'The kite floats down to a happy wave from the street!',
+  'roofs.job.chimneys.premise': 'The pigeons play follow-the-pigeon across the chimneys. Can you copy them?',
+  'roofs.job.chimneys.finish': 'You copied every chimney! The pigeons coo and the smoke curls round.',
+  'job.name.fair.fortune': 'the rolling crystal ball', 'job.name.fair.tune': "the music box's tune",
+  'job.name.roofs.kite': 'the snagged kite', 'job.name.roofs.chimneys': 'the chimney game',
+  'fair.job.fortune.item': 'crystal ball',
+  // batch-E end
 });

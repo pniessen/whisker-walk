@@ -7,6 +7,7 @@ import { houseOn, setHouse, resumableHouseIds, housePrefetch } from '../src/hous
 import { setRoofs, resumableAreaIds } from '../src/roofsflag.js';
 import { isIndoor } from '../src/indoor.js';
 import { createAreaLoader } from '../src/game/areaload.js';
+import { loadPlaceStory } from '../src/placestory/hook.js';
 import { readResume, writeResume, snapshotWalk, pickUpWalk, resumeWelcome, RESUME_KEY } from '../src/game/walkresume.js';
 import { createProgression, CATALOG } from '../src/progression.js';
 import { createAudio } from '../src/audio.js';
@@ -36,6 +37,11 @@ import { NO_GATES } from '../src/world/gateway.js';
 import { phrase } from '../src/clanphrases.js';
 import { placeName } from '../src/edition.js';
 import { lower } from '../src/territories.js';
+import { setJobsForced } from '../src/jobs/jobflag.js';
+
+// These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
+// download). The same walk machinery with jobs on: test/jobswalklife.test.js.
+setJobsForced(false);
 
 // =============================================================================
 // The Old House in the game (Old House step 1, Task 8; rulings H7, U9-U12).
@@ -178,7 +184,8 @@ function walk(life, start, { keep = null } = {}) {
 }
 
 const areas = createAreaLoader();
-beforeAll(() => areas.ensureAll(['park', 'neighborhood', 'den']));
+// (the Neighbourhood's story chunk too: a walk there waits for it, as for the place)
+beforeAll(() => Promise.all([areas.ensureAll(['park', 'neighborhood', 'den']), loadPlaceStory('neighborhood', false)]));
 const lifecycleHere = (o = {}) => lifecycle({ areas, ...o });
 const explore = (life) => walk(life, (w) => w.beginWalkFromHomebase({ duskMode: false }));
 const houseWalk = (life, duskMode = false, o) => walk(life, (w) => w.startWalk({ duskMode, areaOverride: 'house' }), o);

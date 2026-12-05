@@ -5,16 +5,26 @@
 // own fluffy duckling (itemmeshes.js), out of sight until the reed it hides in is found, then it paddles (a bob and a tilt) after the cat; it never glides. THE REEDS (fx 'river-reeds'):
 // three clumps sway beside the pond, one harder, and the duckling peeps from it. No text anywhere. Reduced motion: no bob, tilt or sway (the real clump leans, the duckling holds still).
 // =============================================================================
-import { registerActor, registerStepFx } from '../kindslive.js';
+import { registerActor, registerStepFx, REPEAT } from '../kindslive.js';
+import { birdVariant } from '../props.js';
+import { buildRings } from '../fx.js';
+import { boxTris, fanTris, glowMesh, freeProp } from './docksprops.js';
 import { registerEnding } from '../live.js';
 import { buildItemMesh, geometry } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
-import { SPOTS, PADDLE_TO, wetAt, WATER_Y, BANK_GAZE, duckAt } from './riverdata.js';
+import { SPOTS, PADDLE_TO, wetAt, WATER_Y, BANK_GAZE, duckAt, FISHER_PERCH, DIVE, WARM_ROCK, FLY_STONES } from './riverdata.js';
 
 const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
 const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the duck models face -z
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const gy = (k, x, z) => (k.groundY ? k.groundY(x, z) : 0);
+// A flier's position `p` goes `most` metres toward `q`: -> q, or null once there.
+function toward(p, q, most) {
+  const d = dist2(p, q);
+  if (d <= most) { p.x = q.x; p.z = q.z; return null; }
+  p.x += ((q.x - p.x) / d) * most; p.z += ((q.z - p.z) / d) * most;
+  return q;
+}
 const MOTHER_SCALE = 3.6; // on top of itemmeshes' own size: a big brown mallard with a green head, so the child spots the one that is calling
 const MOTHER_LIFT = 0.17, DUCKLING_LIFT = 0.1; // the body rides this high over the water or the ground
 const DUCKLING_SCALE = 1.7; // on top of itemmeshes' own size
@@ -291,6 +301,232 @@ function paddleEnding(ctx) {
   };
 }
 
+// ---- the kingfisher (river-kingfisher) -------------------------------------------------------------------------------------
+// opts: { at, yaw }. A blue and orange bird a good deal bigger than life. It sits at PERCH_LIFT, flies low with a blue streak behind it, and walkTo may carry `lift` (how high it ends up:
+// by the water when it plunges). showFish(on) puts a silver fish in its bill. Reduced motion: no bob or wing beat.
+const WING_Y = 0.28; // the wings' hinge inside the bird's own group
+const PERCH_LIFT = 1.1, FLY_LIFT = 0.8, FISHER_SCALE = 3.4;
+const BLUE = 0x39b8ff, SILVER = 0xe8f4ff;
+function makeFisher(actorCtx, opts, k) {
+  const at = opts.at ?? { x: 0, z: 0 };
+  const group = new THREE.Group();
+  group.name = 'river-kingfisher';
+  group.userData.noMerge = true;
+  group.userData.jobWho = 'fisher';
+  const body = new THREE.Group();
+  const bird = birdVariant({ body: 0x1f7fe0, belly: 0xe8832a, scale: FISHER_SCALE });
+  const wings = [-1, 1].map((side) => {
+    const w = glowMesh(boxTris(0.24, 0.02, 0.12), BLUE, 0.95);
+    w.position.set(side * 0.24, WING_Y, 0.03);
+    body.add(w);
+    return { w, side };
+  });
+  const streak = glowMesh(fanTris([[-0.1, 0], [0.1, 0], [0, 1.2]]), BLUE, 0.5);
+  streak.geometry.rotateX(Math.PI / 2); // lies flat, trailing behind (+z)
+  streak.geometry.translate(0, 0.26, 0.25);
+  streak.visible = false;
+  const fish = glowMesh(boxTris(0.26, 0.07, 0.04), SILVER, 1);
+  fish.geometry.translate(0, 0.34, -0.4);
+  fish.visible = false;
+  body.add(bird, streak, fish);
+  group.add(body);
+  group.position.set(at.x, gy(k, at.x, at.z), at.z);
+  group.rotation.y = opts.yaw ?? 0;
+  actorCtx?.scene?.add(group);
+  const reduced = !!actorCtx?.reducedMotion;
+  const p = group.position;
+  let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 2, restLift = PERCH_LIFT, lift = PERCH_LIFT, t = 0, callT = 0, disposed = false;
+  body.position.y = lift;
+  const face = (q) => { if (q && dist2(p, q) > 0.01) group.rotation.y = yawTo(p.x, p.z, q.x, q.z); };
+  const actor = {
+    group, voice: 'chime', type: 'bird',
+    lookAt(q) { if (!dest) face(q); },
+    faceTo(q) { face(q); },
+    walkTo(q, v = 2) { dest = { x: q.x, z: q.z }; speed = v; restLift = Number.isFinite(q.lift) ? q.lift : PERCH_LIFT; },
+    sit() { dest = null; },
+    call() { callT = 0.8; },
+    act(a) { if (a === 'call' || a === 'hop' || a === 'shoo') actor.call(); },
+    placeAt(q, h = PERCH_LIFT) { p.x = q.x; p.z = q.z; dest = null; restLift = lift = h; body.position.y = h; },
+    showFish(on) { fish.visible = !!on; },
+    update(dt) {
+      if (disposed) return;
+      t += dt;
+      callT = Math.max(0, callT - dt);
+      let moving = false;
+      if (dest) {
+        if (dist2(p, dest) > 0.01) { face(dest); moving = true; }
+        dest = toward(p, dest, speed * dt);
+      }
+      p.y = gy(k, p.x, p.z);
+      const goal = moving ? Math.min(FLY_LIFT, restLift) : restLift;
+      lift += (goal - lift) * Math.min(1, dt * 4);
+      body.position.y = lift + (reduced ? 0 : callT > 0 ? 0.12 * Math.sin((1 - callT / 0.8) * Math.PI * 2) : 0.02 * Math.sin(t * 3));
+      streak.visible = moving;
+      for (const w of wings) w.w.rotation.z = reduced ? 0 : w.side * (moving ? 0.8 * Math.sin(t * 22) : 0.05);
+    },
+    dispose() { if (disposed) return; disposed = true; freeProp(group); },
+  };
+  return actor;
+}
+
+// ---- the dragonflies (river-dragonfly) ------------------------------------------------------------------------------------
+// A cloud of seven big dragonflies round a centre that walkTo moves. perch(i, point | null) pins fly i down on a stone; scatter() flings them all wide for a moment.
+// (The marsh's own dragonflies are one shader mesh the world owns and hides at dusk and in rain: the job draws its own, so it shows on any walk.)
+const FLY_HUES = [0x3de0d0, 0xffd23d, 0xff5fa8];
+function makeFlies(actorCtx, opts, k) {
+  const at = opts.at ?? { x: 0, z: 0 };
+  const group = new THREE.Group();
+  group.name = 'river-flies';
+  group.userData.noMerge = true;
+  group.userData.jobWho = 'cloud';
+  const flies = Array.from({ length: 7 }, (_, i) => {
+    const mesh = glowMesh([...boxTris(0.07, 0.07, 0.5), ...boxTris(0.6, 0.012, 0.1), ...boxTris(0.46, 0.012, 0.08).map((t) => t.map(([x, y, z]) => [x, y, z + 0.08]))], FLY_HUES[i % 3], 0.95);
+    mesh.position.set(Math.cos(i) * 0.7, 0.9, Math.sin(i) * 0.7);
+    group.add(mesh);
+    return { mesh, phase: i * 0.9, pin: /** @type {{ x: number, y: number, z: number } | null} */ (null) };
+  });
+  group.position.set(at.x, gy(k, at.x, at.z), at.z);
+  actorCtx?.scene?.add(group);
+  const reduced = !!actorCtx?.reducedMotion;
+  const p = group.position;
+  let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 3, lift = 0, liftGoal = 0, t = 0, wide = 0, swirl = 0, disposed = false;
+  const actor = {
+    group, voice: 'chime', type: 'dragonfly',
+    lookAt() {}, faceTo() {},
+    walkTo(q, v = 3) { dest = { x: q.x, z: q.z }; speed = Math.max(3, v); liftGoal = Number.isFinite(q.lift) ? q.lift : 0; },
+    sit() { dest = null; },
+    call() { swirl = 1.2; },
+    act(a) { if (a === 'call' || a === 'hop') actor.call(); },
+    perch(i, point) { const f = flies[i]; if (f) f.pin = point ? { x: point.x, y: point.y ?? 0.3, z: point.z } : null; },
+    scatter() { wide = 0.8; for (const f of flies) f.pin = null; },
+    update(dt) {
+      if (disposed) return;
+      t += dt;
+      wide = Math.max(0, wide - dt);
+      swirl = Math.max(0, swirl - dt);
+      if (dest) dest = toward(p, dest, speed * dt);
+      p.y = gy(k, p.x, p.z);
+      lift += (liftGoal - lift) * Math.min(1, dt * 2);
+      const r = wide > 0 ? 2.2 : 0.8, spin = reduced ? 0 : t * (swirl > 0 ? 4 : 1.4);
+      for (const f of flies) {
+        const a = f.phase + spin * (1 + (f.phase % 1) * 0.4);
+        const to = f.pin ? { x: f.pin.x - p.x, y: f.pin.y, z: f.pin.z - p.z }
+          : { x: Math.cos(a) * r, y: lift + 0.95 + (reduced ? 0 : 0.18 * Math.sin(t * 3 + f.phase)), z: Math.sin(a * 1.3) * r };
+        const m = f.mesh.position, e = reduced ? 1 : Math.min(1, dt * 7);
+        m.set(m.x + (to.x - m.x) * e, m.y + (to.y - m.y) * e, m.z + (to.z - m.z) * e);
+        f.mesh.rotation.y = f.pin ? 0 : -a;
+        f.mesh.rotation.z = reduced || f.pin ? 0 : 0.25 * Math.sin(t * 30 + f.phase);
+      }
+    },
+    dispose() { if (disposed) return; disposed = true; freeProp(group); },
+  };
+  return actor;
+}
+
+// A flat ring of light lying on y = 0.
+function ringTris(r0, r1, sides = 18) {
+  const out = [];
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2;
+    const at = (rad, q) => [Math.cos(q) * rad, 0, Math.sin(q) * rad];
+    out.push([at(r0, a), at(r1, a), at(r1, b)], [at(r0, a), at(r1, b), at(r0, b)]);
+  }
+  return out;
+}
+
+// The order, shown by SIGHT: a dragonfly lands on each stone in turn inside a ring of light; the ones she got stay down; a wrong stone flings the cloud wide and it shows again.
+const dance = {
+  enter(k, step, h) {
+    const rings = step.points.map((q, i) => {
+      const ring = glowMesh(ringTris(0.45, 0.75), FLY_HUES[i % 3], 0.85);
+      ring.position.set(q.x, gy(k, q.x, q.z) + 0.22, q.z);
+      ring.userData.jobStone = i;
+      ring.visible = false;
+      k.scene.add(ring);
+      return ring;
+    });
+    return { k, step, h, rings, cloud: h.actors.get('cloud'), was: '' };
+  },
+  update(f) {
+    const r = f.h.r;
+    if (!r) return;
+    const { order, points } = f.step;
+    let lit = -1;
+    if (r.phase === 'show') lit = r.j < order.length && r.t < REPEAT.LIT ? order[r.j] : -1;
+    else if (r.phase === 'play' && r.pressLit > 0 && r.at > 0) lit = order[r.at - 1];
+    if (r.phase === 'dim' && f.was !== 'dim') f.cloud?.scatter?.();
+    f.was = r.phase;
+    f.rings.forEach((ring, i) => { ring.visible = i === lit; });
+    if (r.phase === 'dim') return;
+    points.forEach((q, i) => {
+      const down = i === lit || (r.phase === 'play' && order.slice(0, r.at).includes(i));
+      f.cloud?.perch?.(i, down ? { x: q.x, y: 0.3, z: q.z } : null);
+    });
+  },
+  exit(f) {
+    for (let i = 0; i < f.step.points.length; i++) f.cloud?.perch?.(i, null);
+    for (const ring of f.rings) freeProp(ring);
+  },
+};
+
+// Rings spreading on the water where the bird plunged, and a silver glint that bobs there.
+const splash = {
+  enter(k) {
+    const rings = buildRings(k.scene, () => ({ x: DIVE.x, y: WATER_Y, z: DIVE.z }), { reduced: k.reduced, every: 1.2, lift: 0.08 });
+    const glint = glowMesh([...fanTris([[-0.18, 0], [0, 0.07], [0.18, 0], [0, -0.07]]), ...fanTris([[0, -0.18], [0.07, 0], [0, 0.18], [-0.07, 0]])], SILVER, 0.9);
+    glint.geometry.translate(0, 0.35, 0); // over the water
+    glint.position.set(DIVE.x, WATER_Y, DIVE.z);
+    k.scene.add(glint);
+    return { k, rings, glint, t: 0 };
+  },
+  update(f, dt) {
+    f.t += dt;
+    f.rings.update(dt);
+    if (!f.k.reduced) { f.glint.rotation.y = f.t * 2; f.glint.material.opacity = 0.55 + 0.4 * Math.sin(f.t * 5); }
+  },
+  exit(f) { f.rings.dispose(); freeProp(f.glint); },
+};
+
+// It comes up out of the water with a fish and sits on the bank, content.
+function fisherEnding(ctx) {
+  const k = { session: ctx.session, cues: ctx.cues, groundY: ctx.groundY, reduced: ctx.reduced };
+  const bird = ctx.cast?.adopt?.('fisher') ?? makeFisher(ctx.actorCtx, { at: DIVE }, k);
+  bird.showFish(true);
+  if (ctx.reduced) bird.placeAt(FISHER_PERCH); else { bird.placeAt(DIVE, 0.1); bird.walkTo(FISHER_PERCH, 2); }
+  let t = 0, sung = false;
+  return {
+    update(dt) {
+      t += dt;
+      bird.update(dt);
+      if (t > 1.6 && !sung) { sung = true; bird.call(); ctx.cues?.play('chime', FISHER_PERCH, { loop: false, volume: 0.7 }); }
+      return t >= 2.8;
+    },
+    dispose() { bird.dispose(); },
+  };
+}
+
+// The cloud spirals up over the warm rock, and the rock glints.
+function spiralEnding(ctx) {
+  const k = { session: ctx.session, cues: ctx.cues, groundY: ctx.groundY, reduced: ctx.reduced };
+  const cloud = ctx.cast?.adopt?.('cloud') ?? makeFlies(ctx.actorCtx, { at: WARM_ROCK }, k);
+  for (let i = 0; i < FLY_STONES.length; i++) cloud.perch(i, null);
+  const glint = glowMesh(ringTris(0.5, 0.9), 0xffe08a, 0.8);
+  glint.position.set(WARM_ROCK.x, WARM_ROCK.y + 0.04, WARM_ROCK.z);
+  ctx.scene.add(glint);
+  cloud.walkTo({ x: WARM_ROCK.x, z: WARM_ROCK.z, lift: ctx.reduced ? 2 : 4 });
+  cloud.call();
+  let t = 0;
+  return {
+    update(dt) {
+      t += dt;
+      cloud.update(dt);
+      if (!ctx.reduced) glint.material.opacity = 0.45 + 0.4 * Math.sin(t * 5);
+      return t >= 2.8;
+    },
+    dispose() { cloud.dispose(); freeProp(glint); },
+  };
+}
+
 let registered = false;
 export function registerRiverActs() {
   if (registered) return;
@@ -301,4 +537,10 @@ export function registerRiverActs() {
   registerStepFx('river-hush', hush);
   registerStepFx('river-reeds', reeds);
   registerEnding('river-paddle', paddleEnding);
+  registerActor('river-kingfisher', makeFisher);
+  registerActor('river-flies', makeFlies);
+  registerStepFx('river-dance', dance);
+  registerStepFx('river-splash', splash);
+  registerEnding('river-fisher', fisherEnding);
+  registerEnding('river-spiral', spiralEnding);
 }

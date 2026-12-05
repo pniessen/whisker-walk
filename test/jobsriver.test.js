@@ -1,7 +1,7 @@
 import './helpers/jobtools.js';
 // Place jobs, the River (area-jobs): river-duckling, "A duckling drifted off into the reeds".
 // The recipe is good; every point is reachable (the wade is the pond's shallow band, which a cat with no Sea Legs can wade); the words hold in both word sets; the budget holds; the mother is the
-// pond's own duck, taken and put back; the duck-parade moment sits out on a job walk and comes back with restoreErrand.
+// pond's own duck, taken and put back; the duck-parade moment sits out while a job runs and comes back after (jobQuiet).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -35,14 +35,14 @@ const near = (p, r = 0.75) => dry.reachesWithin(p.x, p.z, r);
 const resolved = SEEDS.map((s) => JOB.resolve(s));
 
 describe('the River job: the recipe', () => {
-  it('is one job, in the River, in the place registry, with the id the pick wants', () => {
-    expect(RECIPES.map((r) => r.id)).toEqual(['river-duckling']);
+  it('is the River\'s first job of three, in the place registry, with the id the pick wants', () => {
+    expect(RECIPES.map((r) => r.id)).toEqual(['river-duckling', 'river-kingfisher', 'river-dragonfly']);
     expect(JOB.place).toBe('river');
     expect(RECIPES_BY_PLACE.river).toBe(RECIPES);
     expect(typeof PLACE_LOADERS.river).toBe('function');
     expect(JOB_PLACES).toContain('river');
     expect(devRecipe('?jobs=1&jobdev=river-duckling').id).toBe(JOB.id);
-    expect(planJob('river', { search: '' }).id).toBe(JOB.id);
+    expect(RECIPES.map((r) => r.id)).toContain(planJob('river', { search: '' }).id);
   });
   it('passes validateJob for every seed and has every hook (fx, actors, ending) it names', () => {
     expect(validateJob(JOB)).toEqual([]);
@@ -387,23 +387,24 @@ describe('the River job: the duck-parade moment sits out on a job walk', () => {
     expect(ids(a)).toEqual(['duck-parade', 'mouse-dash']);
     const life = a.life({});
     expect(life.update).toBeTypeOf('function');
-    expect(life.restoreErrand).toBeUndefined();
+    expect(life.jobQuiet).toBeTypeOf('function');
     expect(ids(a)).toEqual(['duck-parade', 'mouse-dash']);
   });
-  it('on a job walk the parade is out of the moments (the job has its own mother), the marsh life still runs, and restoreErrand() puts it back once, in its place', () => {
+  it('while a job runs the parade is out of the moments (the job has its own mother), the marsh life still runs, and it is back in its place when the job is gone', () => {
     const a = build(new THREE.Scene());
-    const life = a.life({ jobActive: true });
-    expect(ids(a)).toEqual(['mouse-dash']);
+    const life = a.life({});
     expect(life.update).toBeTypeOf('function');
     expect(life.dispose).toBeTypeOf('function');
-    life.restoreErrand();
-    expect(ids(a)).toEqual(['duck-parade', 'mouse-dash']);
-    life.restoreErrand();
-    expect(ids(a)).toEqual(['duck-parade', 'mouse-dash']);
+    for (let again = 0; again < 2; again++) {
+      life.jobQuiet(true); life.jobQuiet(true);
+      expect(ids(a)).toEqual(['mouse-dash']);
+      life.jobQuiet(false); life.jobQuiet(false);
+      expect(ids(a)).toEqual(['duck-parade', 'mouse-dash']);
+    }
   });
   it('a second build of the River is not touched by the first one\'s job walk', () => {
     const a = build(new THREE.Scene());
-    a.life({ jobActive: true });
+    a.life({}).jobQuiet(true);
     expect(ids(build(new THREE.Scene()))).toEqual(['duck-parade', 'mouse-dash']);
   });
 });

@@ -55,6 +55,7 @@ const SENTINELS = {
   snowville: { step: 2, candles: 1 },
   treehouse: { step: 2, letters: 1 },
   jungle: { step: 2, fruit: 1 },
+  placeStories: { market: { step: 1 } },
   den: { owned: [DEN_ITEM], placed: {} },
   skills: [SKILL_IDS[0]],
   feats: { intruder: 2 },
@@ -85,6 +86,9 @@ const SENTINELS = {
   holidays: { winter2026: 3 },
   holidayFinds: { christmas2026: 2 },
   sleepingCats: [{ id: CUSTOM_IDS[1], name: 'Zzz', personality: Object.keys(CUSTOM_PERSONALITIES)[0], look: LOOK }],
+  trialRule: 1,
+  catStats: { tabby: { grow: { speed: 1, agility: 0, stealth: 0, senses: 0, courage: 0, heart: 0 }, skills: [SKILL_IDS[0]] } },
+  catStatsSince: '2026-12-03',
 };
 
 

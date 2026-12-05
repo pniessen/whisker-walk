@@ -13,7 +13,8 @@ import { buildItemMesh } from '../itemmeshes.js';
 import { buildRings } from '../fx.js';
 import { THREE, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp, buildCrateStack } from './docksprops.js';
-import { DECK, DECK_Y, CASTLE, KID_KNEEL, KID_WAVE, STACK, STACK_YAW, STACK_COLLIDERS } from './seasidedata.js';
+import { DECK, DECK_Y, CASTLE, KID_KNEEL, KID_WAVE, STACK, STACK_YAW, STACK_COLLIDERS, LUNCH_BAG, BAG_BOB, FISHER, BALL_REST, BALL_REACH, BALL_SPEED, BALL_R, KIDS_RUN_SPEED, TOSS_IDS } from './seasidedata.js';
+import { buildBall } from './seasideprops.js';
 
 const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the cat, critter and person models face -z
 const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
@@ -28,7 +29,7 @@ const GULL_SCALE = 2; // about a metre long: it must read from across the beach
 const KID_RUN_SPEED = 2.8, KID_TROT = 2.4, KID_WAIT = 6, KID_WAVE_EVERY = 2.6;
 const TURN = 6, HOP_SECONDS = 0.55, FLY_SPEED = 4.2, FLY_RISE = 2.4, FLY_SECONDS = 3.2;
 // What the last hunt left behind: where the gull was when she caught it (null on a resumed walk: the flag lies at the first bolt-hole).
-const LAST = { gull: /** @type {{ x: number, z: number } | null} */ (null) };
+const LAST = { gull: /** @type {{ x: number, z: number } | null} */ (null), ball: /** @type {{ x: number, z: number } | null} */ (null) };
 
 // ---- the gull's body ----------------------------------------------------------------------------------------------------
 const WHITE = 0xf6f4ef, GREY = 0xa9b0b9, TIP = 0x22252a, YELLOW = 0xf2b522, RED = 0xd9322b, ORANGE = 0xf08a24, DARK = 0x1b1b1d;
@@ -329,6 +330,178 @@ function plantEnding(ctx) {
   };
 }
 
+
+// ============================================================================================================================
+// THE LUNCH (seaside-lunch): gulls wheel over the floating bag, the bag bobs, the fisherman cheers. THE BALL (seaside-ball): the kids' own pair and ball stand in for the beach's
+// tossing pair and ball (which sit out), the ball hops from snag to snag and wobbles when stalked, a gust takes it to the towels, the kids run to it.
+// ============================================================================================================================
+
+// A gull gliding in a circle over the water, never diving: a cast actor (it is one of the gulls of the lunch job). opts: { cx, cz, radius, height, speed (turns a second), phase (radians) }.
+function makeGlider(actorCtx, opts) {
+  const { root, wings } = buildGullBody(false);
+  const group = new THREE.Group();
+  group.name = 'critter-seagull';
+  group.userData.noMerge = true;
+  group.scale.setScalar(opts.scale ?? 1.5);
+  group.add(root);
+  actorCtx?.scene?.add(group);
+  const reduced = !!actorCtx?.reducedMotion;
+  const turn = (opts.speed ?? 0.12) * Math.PI * 2, phase = opts.phase ?? 0, dir = turn < 0 ? -1 : 1;
+  let t = 0, dead = false;
+  const place = () => {
+    const a = phase + t * turn;
+    group.position.set(opts.cx + Math.cos(a) * opts.radius, (opts.height ?? 3.5) + (reduced ? 0 : 0.25 * Math.sin(t * 0.9 + phase)), opts.cz + Math.sin(a) * opts.radius);
+    group.rotation.y = Math.atan2(-Math.sin(a) * dir, Math.cos(a) * dir) + Math.PI; // along the circle
+    root.rotation.z = -dir * 0.25; // banked into the turn
+    foldWings(wings, 0, reduced ? 0 : 0.3 * Math.sin(t * 5 + phase));
+  };
+  place();
+  return {
+    group, voice: 'gull', type: 'seagull',
+    lookAt() {}, faceTo() {}, walkTo() {}, sit() {}, call() {}, act() {},
+    update(dt) { if (dead) return; if (!reduced) t += dt; place(); },
+    dispose() { if (dead) return; dead = true; group.parent?.remove(group); freeProp(group); },
+  };
+}
+
+// The kids and the fisherman are the people kit's figures. A kid of the tossing pair stands with her arms up, as the beach's pair does.
+function makeKid(actorCtx, opts) {
+  const a = createPersonActor(actorCtx, opts);
+  a.act('juggle');
+  return a;
+}
+
+// The bobbing lunch bag: drawn on the waves from the first step (the world's sandwich item is only made at the carry), then the item's own drawing is bobbed until she lifts it.
+const lunchBag = {
+  enter(k, step, h) {
+    const mesh = buildItemMesh('sandwich') ?? new THREE.Group();
+    mesh.scale.setScalar(2.8);
+    unlit(mesh);
+    mesh.position.set(LUNCH_BAG.x, BAG_BOB, LUNCH_BAG.z);
+    k.scene.add(mesh);
+    return { mesh, t: 0, k, h };
+  },
+  update(f, dt) {
+    f.t += dt;
+    const it = itemOf(f.k, f.h.itemId), held = !!f.h.itemId && heldNow(f.k, f.h.itemId);
+    const real = it?.mesh && !held ? it.mesh : null;
+    f.mesh.visible = !real && !held;
+    const y = BAG_BOB + (f.k.reduced ? 0 : 0.05 * Math.sin(f.t * 2.2));
+    f.mesh.position.y = y;
+    if (real) { real.position.y = y; if (!f.k.reduced) real.rotation.y += dt * 0.6; }
+  },
+  exit(f) { freeProp(f.mesh); },
+};
+
+// ---- the ball ------------------------------------------------------------------------------------------------------------
+const stash = (scene, name) => { const o = scene?.getObjectByName?.(name) ?? null; return o ? { o, was: o.visible } : null; };
+// A ball that hops along the sand (an arc every couple of metres, rolling), sits still and wobbles when she stalks near it, and stands in for the world's tossing pair's ball: while it is in the job the
+// beach's own pair and ball are out of sight (found in the scene by the names seasidefolk.js gives them), and back when it is freed.
+function makeBall(actorCtx, opts, k) {
+  const g = buildBall(BALL_R);
+  const group = new THREE.Group();
+  group.name = 'job-ball-actor';
+  group.userData.noMerge = true;
+  group.add(g);
+  const at = opts.at ?? { x: 0, z: 0 };
+  const floor = (x, z) => (actorCtx?.groundY ? actorCtx.groundY(x, z) : 0);
+  group.position.set(at.x, floor(at.x, at.z) + BALL_R, at.z);
+  actorCtx?.scene?.add(group);
+  const sc = k?.scene ?? actorCtx?.scene;
+  const hidden = [...TOSS_IDS.map((id) => `seasideFolk:${id}`), 'seasideBall'].flatMap((n) => stash(sc, n) ?? []);
+  for (const h of hidden) h.o.visible = false;
+  const reduced = !!actorCtx?.reducedMotion;
+  let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = BALL_SPEED, travelled = 0, t = 0, wobble = 0, dead = false;
+  return {
+    group, voice: 'rattle', type: 'ball',
+    lookAt() {}, faceTo() {}, sit() { dest = null; },
+    walkTo(p, s = BALL_SPEED) { dest = { x: p.x, z: p.z }; speed = s > 2 ? s : BALL_SPEED; }, // (a recipe's own slow walk is the beach's gust: always at ball speed)
+    call() { wobble = 0.9; },
+    act(a) { if (a === 'call' || a === 'hop' || a === 'shoo') wobble = 0.9; },
+    update(dt) {
+      if (dead) return;
+      t += dt;
+      wobble = Math.max(0, wobble - dt);
+      const p = group.position;
+      let moving = false;
+      if (dest) {
+        const d = Math.hypot(dest.x - p.x, dest.z - p.z), most = speed * dt;
+        if (d <= most || d < 1e-6) { p.x = dest.x; p.z = dest.z; dest = null; }
+        else { p.x += ((dest.x - p.x) / d) * most; p.z += ((dest.z - p.z) / d) * most; travelled += most; moving = true; g.rotation.x += (most / BALL_R); }
+      }
+      const base = floor(p.x, p.z) + BALL_R;
+      p.y = base + (moving && !reduced ? 0.55 * Math.abs(Math.sin(travelled * 1.3)) : 0);
+      const cat = k?.session?.cat?.position;
+      const near = cat ? Math.hypot(cat.x - p.x, cat.z - p.z) < 5 : false;
+      g.rotation.z = !moving && !reduced && (near || wobble > 0) ? 0.22 * Math.sin(t * 11) : 0; // she stalks it: it wobbles, ready to skip
+    },
+    dispose() {
+      if (dead) return;
+      dead = true;
+      group.parent?.remove(group);
+      freeProp(group);
+      for (const h of hidden) h.o.visible = h.was;
+    },
+  };
+}
+
+// The hunt's sparkle on the ball and a rattle (and a ring) each time it skips away; remembers where it was when she caught it.
+const ballfx = {
+  enter(k, step, h) {
+    LAST.ball = null;
+    return { k, h, every: 0, mode: null, rings: buildRings(k.scene, () => { const s = h.moverState; return s ? { x: s.x, y: 0.1, z: s.z } : null; }, { reduced: k.reduced, every: 1e9, lift: 0.4 }) };
+  },
+  exit(f) { f.rings.dispose(); },
+  update(f, dt) {
+    f.every -= dt;
+    f.rings.update(dt);
+    const s = f.h.moverState;
+    if (!s) return;
+    LAST.ball = { x: s.x, z: s.z };
+    if (s.mode === 'bolt' && f.mode !== 'bolt') { f.rings.emit(); f.k.cues?.play('rattle', { x: s.x, z: s.z }, { loop: false }); }
+    f.mode = s.mode;
+    if (f.every <= 0) { f.every = 0.4; f.k.sparkle.show(`step${f.h.i}`, { x: s.x, y: 0.9, z: s.z }); }
+  },
+};
+
+// The gust: the ball skips on to the towels and stays there, and the kids run down the sand after it.
+const gust = {
+  enter(k) {
+    const ball = k.cast?.actors?.get('ball');
+    ball?.walkTo?.(BALL_REST, BALL_SPEED);
+    const from = LAST.ball ?? ball?.group?.position ?? BALL_REST;
+    k.cues?.play('rattle', { x: from.x, z: from.z }, { loop: false });
+    k.cast?.actors?.get('adult')?.walkTo?.({ x: BALL_REACH.x + 1.6, z: BALL_REACH.z - 1.8 }, KIDS_RUN_SPEED);
+    k.cast?.actors?.get('kid')?.walkTo?.({ x: BALL_REACH.x + 2.6, z: BALL_REACH.z - 0.6 }, KIDS_RUN_SPEED);
+    return {};
+  },
+  exit() {},
+};
+
+// ---- the finishes ------------------------------------------------------------------------------------------------------
+// The cast takes a bow: the ones named cheer (a wave), a chime, a glint, 2.4 s (1.4 reduced). The item she brought (if any) is put away at the end.
+function cheerEnding(whos, where, /** @type {string | null} */ itemId = null) {
+  return (ctx) => {
+    const { reduced, session, cues, sparkle, cast } = ctx;
+    const crew = whos.map((w) => cast?.adopt?.(w)).filter(Boolean);
+    for (const a of crew) a.call?.();
+    let t = 0, glinted = false, chimed = false;
+    return {
+      update(dt) {
+        t += dt;
+        for (const a of crew) a.update?.(dt);
+        if (!glinted && t > 0.3) { glinted = true; sparkle?.show?.('seaside-cheer', { x: where.x, y: (where.y ?? 0) + 0.8, z: where.z }); }
+        if (!chimed && t > 0.9) { chimed = true; cues?.play('chime', { x: where.x, z: where.z }, { loop: false, volume: 0.6 }); }
+        return t >= (reduced ? 1.4 : 2.4);
+      },
+      dispose() {
+        sparkle?.hide?.('seaside-cheer');
+        if (itemId) session.carry?.items?.take?.(itemId);
+      },
+    };
+  };
+}
+
 let registered = false;
 export function registerSeasideActs() {
   if (registered) return;
@@ -340,4 +513,12 @@ export function registerSeasideActs() {
   registerStepFx('seaside-drop', drop);
   registerStepFx('seaside-boy', boyRuns);
   registerEnding('seaside-plant', plantEnding);
+  registerActor('seaside-glider', makeGlider);
+  registerActor('seaside-kid', makeKid);
+  registerActor('seaside-ball', makeBall);
+  registerStepFx('seaside-bag', lunchBag);
+  registerStepFx('seaside-ballfx', ballfx);
+  registerStepFx('seaside-gust', gust);
+  registerEnding('seaside-cheer', cheerEnding(['fisher', 'g0', 'g1', 'g2'], { ...FISHER, y: DECK_Y }, 'seaside-lunch'));
+  registerEnding('seaside-toss', cheerEnding(['adult', 'kid', 'ball'], BALL_REST));
 }

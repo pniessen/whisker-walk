@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { setJobsForced } from '../src/jobs/jobflag.js';
+
+// These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
+// download). The same walk machinery with jobs on: test/jobswalklife.test.js.
+setJobsForced(false);
 stubCanvasDocument();
 const { walkHarness, areas, fakeEl } = await import('./helpers/walkharness.js');
 const { teleKit } = await import('./helpers/tele.js');
@@ -38,6 +43,7 @@ class FakeEl {
   querySelectorAll() { return []; }
   remove() { if (!this.parent) return; const i = this.parent.children.indexOf(this); if (i >= 0) this.parent.children.splice(i, 1); this.parent = null; }
   getContext() { return fakeEl().getContext(); }
+  get ownerDocument() { return { createElement: () => new FakeEl() }; } // the skill card (a cat is born with some skills)
 }
 const timeline = [];
 function pageDoc() {

@@ -267,6 +267,7 @@ const smooth = (k) => { const c = Math.min(1, Math.max(0, k)); return c * c * (3
 
 const HAND = Object.freeze({ x: 0, y: -0.5, z: 0 }); // a figure with no `hand`: half a metre down the arm
 
+const carrying = (/** @type {import('./types/walkdeps.js').LiveSession | null} */ session) => session?.carry?.mouth?.held?.story === true; // a place story's thing in her mouth: no stallholder notices her, and no treat is offered
 export function createMarketLive(scene, area, opts = {}) {
   const {
     seed = 0, now = () => Date.now() / 1000, reducedMotion = false, ground = FLAT_GROUND,
@@ -528,7 +529,7 @@ export function createMarketLive(scene, area, opts = {}) {
       // While cooing, the stall notices no other cat (M5).
       const rec = row.cooRec;
       st.cooing.t += dt;
-      if (!rec || !rec.present) endCoo(row);
+      if (!rec || !rec.present || (rec === me && carrying(seen.session))) endCoo(row);
       else if (rec.speed > MARKET.STILL_SPEED) {
         endCoo(row);
         if (approaching(rec, row.i, dt)) shoo(row, rec);
@@ -555,7 +556,7 @@ export function createMarketLive(scene, area, opts = {}) {
   }
 
   function consider(row, rec, dt) {
-    if (!rec.present || !row.st.look.watching || !inZone(row.plan, rec.x, rec.z, rec.stalking)) return false;
+    if (!rec.present || (rec === me && carrying(seen.session)) || !row.st.look.watching || !inZone(row.plan, rec.x, rec.z, rec.stalking)) return false;
     if (!stallSees(row.plan, row.st.look, rec.view, MARKET_HIDES)) return false;
     if (rec.stillT >= MARKET.STILL_S && !rec.cooed[row.i]) { startCoo(row, rec); return true; }
     if (rec.speed > MARKET.STILL_SPEED && row.restT <= 0 && approaching(rec, row.i, dt)) { shoo(row, rec); return true; }
@@ -1034,7 +1035,7 @@ export function createMarketLive(scene, area, opts = {}) {
     const mouth = s.carry?.mouth;
     if (!st || !st.treatOut || !cat || !mouth) return false;
     if (!canGrabFrom(s, stallId, plan.treat, viaHop)) return false;
-    if (mouth.held?.treat || munch.active) return false;
+    if (mouth.held?.treat || mouth.held?.story || munch.active) return false;
     const t = plan.treat;
     if (Math.hypot(cat.position.x - t.x, cat.position.z - t.z) > MARKET.TREAT_REACH) return false;
     const row = rowById[st.id];
@@ -1081,7 +1082,6 @@ export function createMarketLive(scene, area, opts = {}) {
     } else s.sniffTime = MARKET.HOLD_S + MARKET.MUNCH_S; // the cream: head down, lapping, the whole time
     onEvent(viaHop ? { type: 'grab', stall: st.id, hop: true } : { type: 'grab', stall: st.id });
     return true;
-  
   }
 
   const live = {
@@ -1094,7 +1094,7 @@ export function createMarketLive(scene, area, opts = {}) {
       const cat = herCat(s);
       const mouth = s.carry?.mouth;
       if (!cat || !mouth || s.swimming || seen.player?.swimming) return null;
-      if (mouth.held?.treat || munch.active) return null;
+      if (mouth.held?.treat || mouth.held?.story || munch.active) return null;
       let best = /** @type {(typeof stalls)[number] | null} */ (null);
       let bestD = /** @type {number} */ (MARKET.TREAT_REACH);
       for (let j = 0; j < stalls.length; j++) {

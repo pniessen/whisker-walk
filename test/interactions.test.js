@@ -16,6 +16,7 @@ import { createMouth, RAIN_GRIP, pick as pickInMouth } from '../src/carry.js';
 import { createDiscoveryLog, AWARDS } from '../src/discoveries.js';
 import { OUTSIDE_WORDS } from '../src/clanwords.js';
 import { createProgression, CATALOG } from '../src/progression.js';
+import { hasSkill } from '../src/skills.js';
 import { placeName } from '../src/edition.js';
 import { wanderStayLine, kittypetTamedLine } from '../src/housecats.js';
 import { catsInArea } from '../src/colony.js';
@@ -355,9 +356,13 @@ describe('doPounceOrClimb — the perch tally is not farmable', () => {
     // The tally must agree with the award it rides. Before the fix these
     // disagreed 50-to-1, which is what made the bug findable at all.
     expect(h.progression.state.points).toBe(AWARDS.scenic);
-    // Neither traversal ability may have unlocked off one perch.
-    expect(h.progression.state.skills).not.toContain('spring-paws');
-    expect(h.progression.state.skills).not.toContain('fence-runner');
+    // One perch buys no traversal ability: nothing is written, the tabby's Spring Paws is from her own stars, and the
+    // per-cat conversion of this save as an old one gives neither.
+    expect(h.progression.state.skills).toEqual([]);
+    expect(hasSkill(h.progression.state, 'spring-paws')).toBe(true);
+    expect(hasSkill(h.progression.state, 'fence-runner')).toBe(false);
+    const old = JSON.stringify({ ...h.progression.state, catStatsSince: null });
+    expect(createProgression(fakeStorage({ 'whisker-walk-save': old })).state.skills).toEqual([]);
   });
 
   it('still counts each DISTINCT perch once, so real climbing advances', () => {
@@ -441,7 +446,7 @@ describe('updateInteractions — Big Swat does not shadow other prompts', () => 
       remotes: { nearest: () => null },
       secrets: { list: [] },
       tippables,
-      scent: { nearestMound: () => null },
+      scent: { nearestMound: () => null, trailTo: () => null },
       goldMice: null,
       race: { promptAt: () => null },
       kittenEnc: null,
@@ -2912,7 +2917,7 @@ describe('Gift Paws (v18 Task 3.2)', () => {
       remotes: { nearest: () => null },
       secrets: { list: [] },
       tippables: { nearest: () => null, list: [] },
-      scent: { nearestMound: () => null },
+      scent: { nearestMound: () => null, trailTo: () => null },
       goldMice: null,
       race: { promptAt: () => null },
       kittenEnc: null,
@@ -3230,7 +3235,7 @@ describe('Ruffled Fur — the enemy system (v20)', () => {
       remotes: { nearest: () => null },
       secrets: { list: [] },
       tippables: { nearest: () => null, list: [] },
-      scent: { nearestMound: () => null },
+      scent: { nearestMound: () => null, trailTo: () => null },
       goldMice: null,
       race: { promptAt: () => null },
       kittenEnc: null,
@@ -4029,7 +4034,7 @@ describe('Colony — the feed verb (v21 Stream 2)', () => {
       remotes: { nearest: () => null },
       secrets: { list: [] },
       tippables: { nearest: () => null, list: [] },
-      scent: { nearestMound: () => null },
+      scent: { nearestMound: () => null, trailTo: () => null },
       goldMice: null,
       race: { promptAt: () => null },
       kittenEnc: null,
@@ -4416,7 +4421,7 @@ describe('Colony — petting a tamed cat at home in the den (v21 Stream 2)', () 
       remotes: { nearest: () => null },
       secrets: { list: [] },
       tippables: { nearest: () => null, list: [] },
-      scent: { nearestMound: () => null },
+      scent: { nearestMound: () => null, trailTo: () => null },
       goldMice: null,
       race: { promptAt: () => null },
       kittenEnc: null,
@@ -4581,7 +4586,7 @@ describe('spotting the yard dog', () => {
       remotes: { nearest: () => null },
       secrets: { list: [] },
       tippables: { nearest: () => null, list: [] },
-      scent: { nearestMound: () => null },
+      scent: { nearestMound: () => null, trailTo: () => null },
       goldMice: null,
       race: { promptAt: () => null },
       kittenEnc: null,
@@ -4676,7 +4681,7 @@ describe('the goat can be spotted mid-bound (Gorge G9)', async () => {
       remotes: { nearest: () => null },
       secrets: { list: [] },
       tippables: { nearest: () => null, list: [] },
-      scent: { nearestMound: () => null },
+      scent: { nearestMound: () => null, trailTo: () => null },
       goldMice: null,
       race: { promptAt: () => null },
       kittenEnc: null,

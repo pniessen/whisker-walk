@@ -19,6 +19,10 @@
 // a lazy chunk that imports several start-up modules makes the bundler split
 // the start-up code into more files (about 1 kB gzipped more to download).
 /** @typedef {{ CATALOG: typeof import('./progression.js').CATALOG, sanitizeSave: typeof import('./progression.js').sanitizeSave, mergeColony: typeof import('./colony.js').mergeColony, mergeUsage: typeof import('./usage.js').mergeUsage, sanitizeMarks: typeof import('./marks.js').sanitizeMarks, MARK_AREAS: typeof import('./marks.js').MARK_AREAS, CUSTOM_IDS: typeof import('./customcats.js').CUSTOM_IDS, CUSTOM_BASE: typeof import('./customcats.js').CUSTOM_BASE, CUSTOM_MAX: typeof import('./customcats.js').CUSTOM_MAX, OUTFIT_IDS: typeof import('./outfits.js').OUTFIT_IDS, sameWear: typeof import('./outfits.js').sameWear, mergeJobs: typeof import('./jobs/jobsave.js').mergeJobs }} SaveTools */
+// The one import: skills.js is a zero-import leaf the start-up code already holds, so it adds no start-up file.
+import { grandfatheredTrialSkills } from './skills.js';
+import { mergeRecords, mergeSince, isBlank } from './catstats/save.js'; // (also held by start-up)
+import { mergePlaceStories } from './placestory/merge.js'; // (this chunk's own; its one import is held by start-up)
 let T = /** @type {SaveTools} */ (/** @type {unknown} */ (null)); // null until useSaveTools, which runs before any merge
 export function useSaveTools(t) { T = t; }
 const CATALOG = /** @type {SaveTools['CATALOG']} */ (new Proxy({}, { get: (_t, k) => T.CATALOG[k] }));
@@ -36,6 +40,7 @@ const union = (a, b) => [...new Set([...(Array.isArray(a) ? a : []), ...(Array.i
 const own = (o, k) => (isObj(o) && Object.hasOwn(o, k) ? o[k] : undefined);
 const SLEEPING_MAX = 8;
 const content = (c) => JSON.stringify([c.name, c.personality, c.look]);
+const heldByOldRule = (s) => (s.trialRule === 1 ? [] : grandfatheredTrialSkills(s));
 
 // A counter that only grows: base + what each side gained, never less than
 // either side. With no base, the larger of the two (so history is not counted twice).
@@ -87,6 +92,8 @@ function balance(L, C, B) {
 // (Dress up's "Remove other cats"): the other side lets it go instead of handing
 // it back. `live` is false for a cloud with no cats list (empty or wiped), so a
 // cleared cloud never empties a device.
+// A cat's record goes with her when she sleeps (cat.stats) and comes back when she wakes into a slot.
+const withStats = (cat, rec) => (rec && !isBlank(rec) ? { ...cat, stats: rec } : cat);
 function relocateCustom(L, C, B, live = true) {
   const cloudBy = new Map(C.customCats.map((x) => [x.id, x]));
   const baseBy = new Map((Array.isArray(B?.customCats) ? B.customCats : []).map((x) => [x.id, x]));
@@ -113,16 +120,21 @@ function relocateCustom(L, C, B, live = true) {
   const sleepers = [];
   for (const m of movers) {
     const free = slots.find((id) => !taken.has(id));
-    if (free) { taken.set(free, { ...m, id: free }); rename[m.id] = free; } else { sleepers.push(m); rename[m.id] = null; }
+    if (free) { taken.set(free, { ...m, id: free }); rename[m.id] = free; } else { sleepers.push(withStats(m, L.catStats[m.id])); rename[m.id] = null; }
   }
   const scars = {};
   for (const [k, v] of Object.entries(L.scars)) {
     const to = Object.hasOwn(rename, k) ? rename[k] : k;
     if (to) scars[to] = v;
   }
+  const catStats = {};
+  for (const [k, v] of Object.entries(L.catStats)) {
+    const to = Object.hasOwn(rename, k) ? rename[k] : k;
+    if (to) catStats[to] = v; // (a sleeping cat's record rides on the sleeper, withStats)
+  }
   const custom = L.equipped.custom;
   const equipped = { ...L.equipped, custom: custom && Object.hasOwn(rename, custom) ? rename[custom] : custom };
-  return { L: { ...L, scars, equipped }, taken, sleepers };
+  return { L: { ...L, scars, catStats, equipped }, taken, sleepers };
 }
 
 function mergeOutfits(L, C) {
@@ -217,6 +229,8 @@ export const MERGE_RULES = Object.freeze({
   }),
   // Place jobs: the last job a place did is the local one, counts only go up (max per job), postcards are unions of bits.
   jobs: (r) => mergeJobs(r.L.jobs, r.C.jobs),
+  // The new place stories: nothing earned is lost; each record's place-marker follows the side further along (src/placestory/merge.js).
+  placeStories: (r) => mergePlaceStories(r.L.placeStories, r.C.placeStories, r.B?.placeStories, r.ctx.cloudNewer),
   // The Crystal Cave: the story only moves on (step max), spark stones, rubbings, forge ingredients and tunes are unions of bits (the sanitiser fills the bits the circlet implies).
   crystal: (r) => ({
     step: Math.max(r.L.crystal.step, r.C.crystal.step), sparks: r.L.crystal.sparks | r.C.crystal.sparks, album: r.L.crystal.album | r.C.crystal.album,
@@ -232,7 +246,9 @@ export const MERGE_RULES = Object.freeze({
     owned: union(r.L.den.owned, r.C.den.owned),
     placed: newer(r.L.den.placed, r.C.den.placed, r.B?.den?.placed, r.ctx),
   }),
-  skills: (r) => union(r.L.skills, r.C.skills),
+  // A side from before the trial rule (no trialRule) held each trial skill its own counter met: it stays held
+  // (skill trials §6.2: err toward granting, never take a skill away). A migrated side's counter only makes a trial ready.
+  skills: (r) => union(union(r.L.skills, r.C.skills), [...heldByOldRule(r.L), ...heldByOldRule(r.C)]),
   feats: (r) => perKey(r.L.feats, r.C.feats, (l, c) => Math.max(num(l), num(c))),
   duskWalks: (r) => counter(r.L.duskWalks, r.C.duskWalks, r.B?.duskWalks),
   gifts: (r) => {
@@ -304,20 +320,29 @@ export const MERGE_RULES = Object.freeze({
     return x.length !== y.length ? (x.length > y.length ? x : y) : (sum(x) >= sum(y) ? x : y);
   }),
   scarredIntruders: (r) => union(r.L.scarredIntruders, r.C.scarredIntruders),
+  // Cat stats: per cat, the larger of each growth number and the union of skills; a cat that woke from sleep brings hers.
+  catStats: (r) => {
+    const out = perKey(r.L.catStats, r.C.catStats, (l, c) => mergeRecords(l, c));
+    for (const [id, cat] of r.cats) if (cat.stats) out[id] = mergeRecords(out[id], cat.stats);
+    return out;
+  },
+  catStatsSince: (r) => mergeSince(r.L.catStatsSince, r.C.catStatsSince),
   foundWear: (r) => union(r.L.foundWear, r.C.foundWear),
   events: (r) => union(r.L.events, r.C.events),
   // Holiday pieces earned: each key's bitmask is the OR of both sides', so nothing earned on either device is lost.
   holidays: (r) => perKey(r.L.holidays, r.C.holidays, (l, c) => num(l) | num(c)),
   // The holiday errand's counter: the larger count of each key, so a find kept on either device is never lost.
-  holidayFinds: (r) => perKey(r.L.holidayFinds, r.C.holidayFinds, (l, c) => Math.max(num(l), num(c))),
+  // (Winter Lights holds a map { areaId: lit thirds }: the larger of each place's, then the sanitiser caps it.)
+  holidayFinds: (r) => perKey(r.L.holidayFinds, r.C.holidayFinds, (l, c) => (isObj(l) || isObj(c) ? perKey(l, c, (x, y) => Math.max(num(x), num(y))) : Math.max(num(l), num(c)))),
   sleepingCats: (r) => r.sleeping,
+  trialRule: (r) => Math.max(num(r.L.trialRule), num(r.C.trialRule)), // the migration marker: once run on either side, run
 });
 
 // The saved keys the merge needs a base for: counters and choices.
 // (Object keys, not strings: the word tests read string literals, and `clan` is a key here.)
 const BASE_WANTED = {
   points: 1, walks: 1, unlocked: 1, equipped: 1, customCats: 1, area: 1, lifetimePoints: 1, petName: 1, den: 1,
-  duskWalks: 1, moon: 1, reef: 1, jobs: 1, crystal: 1, snowville: 1, treehouse: 1, jungle: 1, clan: 1, visits: 1, visitPrizesSeen: 1, visitPrizePending: 1, mapMode: 1, edition: 1, wordSet: 1, clanPick: 1, fightsWon: 1, sleepingCats: 1,
+  duskWalks: 1, moon: 1, reef: 1, jobs: 1, crystal: 1, snowville: 1, treehouse: 1, jungle: 1, clan: 1, visits: 1, visitPrizesSeen: 1, visitPrizePending: 1, mapMode: 1, edition: 1, wordSet: 1, clanPick: 1, fightsWon: 1, sleepingCats: 1, placeStories: 1,
 };
 export const BASE_KEYS = Object.freeze(Object.keys(BASE_WANTED));
 

@@ -111,7 +111,7 @@ describe('Reef: lantern corals by colour', () => {
     tick(r, at(l0.x + 1.2, l0.z), 3);
     expect(r.mar.lit).toBe(1);
   });
-  it('the Sealab hatch is pointed out once, after the first shell is given', () => {
+  it('the Sealab hatch is pointed out once, after Marlo\'s story, never in the middle of it', () => {
     const progression = createProgression(memoryStorage());
     progression.state.reef = { ...progression.state.reef, step: M.STEP.met };
     progression.addPoints(0);
@@ -123,6 +123,13 @@ describe('Reef: lantern corals by colour', () => {
     const m = cat(mar.marlo.x + 1.2, mar.marlo.z);
     up(m, 40); mar.promptAt(m, 0); expect(mar.interact()).toBe('give');
     expect(keys()).not.toContain('reef-hatch-hint');
+    up(m, 100);
+    expect(keys()).not.toContain('reef-hatch-hint'); // his story is still going
+    progression.state.reef = { ...progression.state.reef, step: M.STEP.lit, shells: 7 };
+    expect(mar.credit({ kind: 'parade' })).toBe('parade');
+    up(m, 50);
+    expect(keys()).not.toContain('reef-hatch-hint'); // the parade's own lines first
+    up(m, 60);
     up(m, 100);
     expect(keys().filter((k) => k === 'reef-hatch-hint')).toHaveLength(1);
     expect(phrase('reef.hatch.hint')).toMatch(/Sunken Boat/);

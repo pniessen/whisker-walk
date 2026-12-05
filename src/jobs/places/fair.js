@@ -1,6 +1,8 @@
 // =============================================================================
-// PLACE JOBS, THE FAIRGROUND: THE JUGGLER'S PINS (lazy jobs chunk only). Plain recipe data, no words but the premise and the finish.
+// PLACE JOBS, THE FAIRGROUND: THE THREE JOBS (lazy jobs chunk only). Plain recipe data, no words but the premise and the finish.
 //   fair-juggler   The show starts soon   listen, search (two pins by the stalls and the teacups), reach (the helter-skelter's gallery, six hops), carry (the pin down the slide, to the field)
+//   fair-fortune   The rolled-away ball   listen (the teller at her empty stand), hunt (the ball down the midway), carry (back to the stand)
+//   fair-tune      The lost tune          listen, repeat (four colour posts round the merry-go-round), sneak (the shy music box)
 // Where things are: fairdata.js. What they look like and do: fairacts.js. Every step is found from where the last one ended by SIGHT: the juggler is in the middle of the midway, in view from the spawn,
 // juggling a pin, and turns and calls toward the first pin's glint; the pins glint in the grass; a gull cries on the helter-skelter's gallery beside the last pin while the juggler hurries off across the
 // fair toward the field, looking up at the tower; the pin tumbles down the slide, and the juggler waves from the field. The job id is "fair-juggler" (the id must start with the place id and a dash).
@@ -8,13 +10,21 @@
 import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
 import { registerFairActs } from './fairacts.js';
-import { SPAWN, JUGGLER, LISTEN, PIN1, PIN2, SEARCH_AT, GALLERY, RAIL_PIN, GULL, STAIRS, RETRY_REACH, MAT, WAIT, STAGE, STAGE_STAND, WALK1, WALK2 } from './fairdata.js';
+import { registerFairProps } from './fairprops.js';
+import { SPAWN, JUGGLER, LISTEN, PIN1, PIN2, SEARCH_AT, GALLERY, RAIL_PIN, GULL, STAIRS, RETRY_REACH, MAT, WAIT, STAGE, STAGE_STAND, WALK1, WALK2,
+  STAND, TELLER, TENT_CUE, TENT_LISTEN, DROP, MIDWAY_LOOK, BALL_SPOTS, BALL_HUNT,
+  MGR_SOUTH, BOX, BOX_STAND, BOX_RETRY, POSTS, TUNE_ORDER, TUNE_AREA, POST_COLOURS } from './fairdata.js';
 
 registerJobText({
   'fair.job.juggler.premise': () => phrase('fair.job.juggler.premise'),
   'fair.job.juggler.finish': () => phrase('fair.job.juggler.finish'),
+  'fair.job.fortune.premise': () => phrase('fair.job.fortune.premise'),
+  'fair.job.fortune.finish': () => phrase('fair.job.fortune.finish'),
+  'fair.job.tune.premise': () => phrase('fair.job.tune.premise'),
+  'fair.job.tune.finish': () => phrase('fair.job.tune.finish'),
 });
 registerFairActs();
+registerFairProps();
 
 const at2 = (p) => ({ x: p.x, z: p.z });
 const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the person and critter models face -z
@@ -25,7 +35,7 @@ const GO_WAIT = { ...at2(WAIT), via: WALK1.map(at2), then: { x: PIN2.x, y: 0.3, 
 const RUN = { ...at2(STAGE), via: WALK2.map(at2), then: TOWER_TOP, append: true }; // on, to the field
 
 const JUGGLE = Object.freeze({
-  id: 'fair-juggler', place: 'fair', icon: 'pin', premise: 'fair.job.juggler.premise', finish: 'fair.job.juggler.finish', ending: 'fair-show',
+  id: 'fair-juggler', place: 'fair', noticeR: 5, noticeStill: 0.6, icon: 'pin', premise: 'fair.job.juggler.premise', finish: 'fair.job.juggler.finish', ending: 'fair-show',
   cast: [juggler()], // the juggler stands on the midway from the glimpse on, and he is the one who hurries off to the field
   // the gallery of the helter-skelter, where the last pin is, then the juggler on the midway, where the job begins
   glimpse: [
@@ -68,4 +78,86 @@ const JUGGLE = Object.freeze({
   ],
 });
 
-export const RECIPES = Object.freeze([JUGGLE]);
+// ---- the fortune teller's ball -----------------------------------------------------------------------------------------------
+const teller = () => ({ type: 'fair-teller', who: 'teller', at: at2(TELLER), yaw: yawFacing(TELLER, STAND) });
+const ballAt = () => ({ type: 'fair-ball', who: 'ball', at: at2(BALL_SPOTS[0]) }); // it has rolled away already: she sees it glinting on the path
+
+const FORTUNE_STEPS = Object.freeze([
+  { // 1. the teller peers at her empty stand, then down the midway where a ball glints
+    kind: 'listen', where: { x: TENT_LISTEN.x, z: TENT_LISTEN.z, r: TENT_LISTEN.r },
+    handoff: { sight: 'A fortune teller stands by a stand with nothing on it, looks at it and then away down the midway', at: at2(TENT_CUE), sound: 'call', actor: { who: 'teller', act: 'look' } },
+    beacon: { sight: 'a pale ring spreads round the empty stand in the tent, and a ball glints on the path outside', at: at2(TENT_CUE), sound: 'chime' },
+    notice: { x: STAND.x, y: STAND.y, z: STAND.z }, state: 'she is at the tent with the empty stand', stamp: '🔮',
+    kidSays: 'The lady in the tent is looking at an empty stand, and then she looks away down the path!',
+    fx: ['fair-stand-ring', 'clearzone'],
+  },
+  { // 2. the ball rolls and bounces away ahead of her; she pounces on it
+    kind: 'hunt', where: { x: BALL_HUNT.x, z: BALL_HUNT.z, r: BALL_HUNT.r }, retry: at2(TENT_LISTEN),
+    mover: { type: 'flee', spots: BALL_SPOTS.map(at2), spook: 2.6, speed: 1.8, actor: { who: 'ball' } },
+    handoff: { sight: 'The ball glints and rolls off down the path ahead of her, chiming at every bounce', at: at2(BALL_SPOTS[0]), sound: 'chime' },
+    beacon: { sight: 'a twinkle on the rolling ball, bouncing along the midway', at: at2(BALL_SPOTS[0]) },
+    notice: { x: BALL_SPOTS[0].x, y: 0.4, z: BALL_SPOTS[0].z }, state: 'she has caught the ball', stamp: '✨',
+    kidSays: 'The shiny ball is rolling away! I chase it and pounce on it.',
+    fx: ['fair-ball-glint', 'clearzone'],
+  },
+  { // 3. back to the tent: the ball goes down in the glow before the stand
+    kind: 'carry', item: 'fair-ball', itemKind: 'egg', itemAt: at2(BALL_SPOTS[0]), autoDrop: true, where: { x: DROP.x, z: DROP.z, r: DROP.r },
+    handoff: { sight: 'The fortune teller waves both hands from her tent', at: at2(TENT_CUE), sound: 'call', actor: { who: 'teller', act: 'show' } },
+    beacon: { sight: 'a pool of light before the table and rings round the empty stand, the teller waiting with her hands out', at: at2(TENT_CUE), pools: [{ x: DROP.x, z: DROP.z, r: DROP.r }] },
+    notice: { x: STAND.x, y: STAND.y, z: STAND.z }, state: 'the ball is back on the stand', stamp: '🏠',
+    kidSays: 'The lady holds out her hands. I carry the ball back to the glow in her tent.',
+    fx: ['fair-ball-item', 'lightpool', 'fair-stand-ring', 'clearzone'],
+  },
+]);
+const FORTUNE_JOB = Object.freeze({
+  id: 'fair-fortune', place: 'fair', icon: 'ball', premise: 'fair.job.fortune.premise', finish: 'fair.job.fortune.finish', ending: 'fair-ball-home',
+  cast: [teller(), ballAt()],
+  // the tent with its empty stand, then the ball down the path
+  glimpse: [
+    { x: 11, y: 2.6, z: 31.6, lookX: STAND.x, lookY: 1, lookZ: STAND.z },
+    { x: 16, y: 4, z: 36, lookX: MIDWAY_LOOK.x, lookY: 0.4, lookZ: MIDWAY_LOOK.z },
+  ],
+  steps: FORTUNE_STEPS,
+});
+// The carry step's itemAt moves to where the ball was caught: each walk gets its own copy to move.
+const FORTUNE = Object.freeze({ ...FORTUNE_JOB, resolve: () => ({ ...FORTUNE_JOB, steps: FORTUNE_STEPS.map((s) => (s.kind === 'carry' ? { ...s, itemAt: at2(s.itemAt) } : s)) }) });
+
+// ---- the music box's lost tune -----------------------------------------------------------------------------------------------
+const post = (i) => ({ type: 'fair-post', who: `post${i}`, index: i, at: at2(POSTS[i]) });
+const TUNE = Object.freeze({
+  signal: Object.freeze({ hush: true }), signalWhen: 'unfixed', id: 'fair-tune', place: 'fair', noticeStill: 0.6, icon: 'music', premise: 'fair.job.tune.premise', finish: 'fair.job.tune.finish', ending: 'fair-tune-home',
+  cast: [post(0), post(1), post(2), post(3)],
+  // the stuttering box, then the posts round the ride
+  glimpse: [
+    { x: 5, y: 3.2, z: -13, lookX: BOX.x, lookY: 0.9, lookZ: BOX.z },
+    { x: 0, y: 6.5, z: 16, lookX: 0, lookY: 1, lookZ: 2 },
+  ],
+  steps: [
+    { // 1. by the merry-go-round: the box behind it stutters on three notes
+      kind: 'listen', where: { x: MGR_SOUTH.x, z: MGR_SOUTH.z, r: MGR_SOUTH.r },
+      handoff: { sight: 'Three broken notes stutter from behind the merry-go-round, and four coloured posts stand round it', at: at2(MGR_SOUTH), sound: 'chime' },
+      beacon: { sight: 'a column of light by the ride while the box behind it stutters', at: at2(MGR_SOUTH), spot: [{ ...at2(MGR_SOUTH), h: 6 }] },
+      notice: { x: BOX.x, y: 1, z: BOX.z }, state: 'she is beside the merry-go-round', stamp: '🎵',
+      kidSays: 'Something behind the merry-go-round is playing a broken tune. I go and listen.',
+      fx: ['fair-broken-tune', 'spot', 'clearzone'],
+    },
+    { // 2. the posts light in turn with a note each; she touches them in the same order
+      kind: 'repeat', colors: POST_COLOURS, showHeight: 8, where: { x: TUNE_AREA.x, z: TUNE_AREA.z, r: TUNE_AREA.r }, order: [...TUNE_ORDER], points: POSTS.map(at2),
+      handoff: { sight: 'The coloured posts light one after another, a note with each', at: at2(POSTS[TUNE_ORDER[0]]), sound: 'chime' },
+      beacon: { sight: 'the lamps on the posts glow in the order of the tune, over and over', at: at2(POSTS[TUNE_ORDER[0]]) },
+      notice: { x: POSTS[TUNE_ORDER[0]].x, y: 1.6, z: POSTS[TUNE_ORDER[0]].z }, state: 'she has touched the posts in the right order', stamp: '🎹',
+      kidSays: 'The lamps light up in turn! I walk to the posts in the same order.',
+      fx: ['fair-lamps', 'clearzone'],
+    },
+    { // 3. the box plays only for a quiet cat: creep up (running makes it stutter and puts her back)
+      kind: 'sneak', where: { x: BOX_STAND.x, z: BOX_STAND.z, r: BOX_STAND.r }, retry: at2(BOX_RETRY),
+      handoff: { sight: 'The little music box behind the ride shivers and glows, shy', at: at2(BOX), sound: 'chime' },
+      beacon: { sight: 'a soft glow on the box and a pool of light in front of it; it wobbles if a cat runs up', at: at2(BOX_STAND), pools: [{ x: BOX_STAND.x, z: BOX_STAND.z, r: 1.1 }] },
+      notice: { x: BOX.x, y: 1.2, z: BOX.z }, state: 'she crept up and the tune is playing', stamp: '🤫',
+      kidSays: 'The little box is shy. I creep up very quietly so it can play.',
+      fx: ['fair-shy-box', 'lightpool', 'clearzone'],
+    },
+  ],
+});
+
+export const RECIPES = Object.freeze([JUGGLE, FORTUNE, TUNE]);

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi } from 'vitest';
 import { celebrationHtml, createVisitCelebration, ordinal, article } from '../src/ui/visitcelebration.js';
-import { confettiCount } from '../src/visits.js';
+import { confettiCount, welcomeLine } from '../src/visits.js';
 
 // No jsdom in this project: a tiny element stand-in, like celebrate.test.js.
 function fakeMount() {
@@ -73,6 +73,24 @@ describe('celebrationHtml', () => {
       expect(out).toContain('10');
     }
     expect(celebrationHtml(ms(10, 'B'), { petName: '<b>x</b>' })).toContain('&lt;b&gt;');
+  });
+  // "Visit 10!" was read as "Visit 101" (owner, 2026-12-05).
+  it('never puts "!" right after a number', () => {
+    for (let visit = 1; visit <= 130; visit++) {
+      expect(welcomeLine(visit)).not.toMatch(/\d!/);
+      for (const style of ['A', 'B', 'C']) for (const isNew of [true, false]) for (const stage of ['start', 'revealed']) {
+        expect(celebrationHtml(ms(visit, style, isNew), { stage })).not.toMatch(/\d!/);
+      }
+    }
+  });
+  it('titles a milestone by its place in the count', () => {
+    for (const style of ['A', 'B']) {
+      for (const isNew of [true, false]) {
+        expect(celebrationHtml(ms(10, style, isNew), {})).toContain('<div class="visit-cel-title">Your 10th visit!</div>');
+      }
+    }
+    expect(celebrationHtml(ms(10, 'A'), { stage: 'revealed' })).toContain('Your 10th visit!');
+    expect(celebrationHtml(ms(10, 'C', false), {})).toContain('You came back for your 10th visit! Remember this?');
   });
   it('escapes the prize name', () => {
     expect(celebrationHtml(ms(5, 'A', false, '<i>hat</i>'), {})).not.toContain('<i>hat');

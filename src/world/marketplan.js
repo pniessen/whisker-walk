@@ -429,7 +429,7 @@ export const MARKET_COLLECTIBLES = freeze([
   { id: 'market-2', x: -7, z: -1.5, label: 'a dropped coin' },
   { id: 'market-3', x: 7, z: -16, label: 'a red ribbon' },
   { id: 'market-4', x: 18.5, z: 1, label: 'a paper ticket' },
-  { id: 'market-5', x: 4.5, z: 8.5, label: 'a little brass key' },
+  { id: 'market-5', x: 4.5, z: 8.5, label: 'a blue glass marble' },
 ].map(freeze));
 
 // The picture views (verify-market.html's __shot, scripts/record-page.mjs
@@ -654,8 +654,9 @@ export const MARKET_REGISTRATION = freeze({
   ambient: 'fluff',
   // src/render/pawprints.js AREA_RULES.market: cobbles, no grass
   pawprints: freeze({ ground: null, path: 'gravel', strip: null }),
-  // the Farm's ceilings, never raised: [meshes, casters, triangles] built, [meshes, casters] merged
-  budget: freeze({ built: freeze([280, 210, 62000]), merged: freeze([280, 210]) }),
+  // [meshes, casters, triangles] built, [meshes, casters] merged: the Farm's, but for the triangles, raised to 75,000 by the
+  // owner on 2026-12-04 for the square plus its stallholders and its story (src/placestory/market/)
+  budget: freeze({ built: freeze([280, 210, 75000]), merged: freeze([280, 210]) }),
   view: MARKET_SHOTS.card,
   // not a colony area; strays are allowed (U5) and kept out by MARKET_KEEPOUT
   colony: false,

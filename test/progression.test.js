@@ -5,6 +5,7 @@ import { clanTitleFor, prefixFor } from '../src/clannames.js';
 import { PREFIXES as TITLE_WORDS } from '../src/clanwords.js';
 import { DEN_ITEMS, DEN_SPOTS } from '../src/den.js';
 import { SKILL_IDS, hasSkill, unlockedSkills } from '../src/skills.js';
+import { costTo } from '../src/catstats/stats.js';
 import { STARTER_ACCESSORIES } from '../src/progression.js';
 import { emptyColony, isShy, TAME_FEEDS } from '../src/colony.js';
 import { CAT_NAMES } from '../src/straynames.js';
@@ -19,6 +20,17 @@ function fakeStorage(initial = {}) {
     dump: () => Object.fromEntries(map),
   };
 }
+
+// What these tallies are worth to the per-cat conversion: the same save as an old one, loaded for real. (In play a
+// filled counter unlocks nothing any more: the cat's stars do.)
+const afterUpdate = (state) => createProgression(fakeStorage({
+  'whisker-walk-save': JSON.stringify({ ...state, catStatsSince: null, skills: [], catStats: {} }),
+})).state;
+// Growth that takes the tabby (starting stars `from`) to `to` stars.
+const growStat = (state, stat, from, to) => {
+  const rec = state.catStats.tabby ?? (state.catStats.tabby = { grow: { speed: 0, agility: 0, stealth: 0, senses: 0, courage: 0, heart: 0 }, skills: [] });
+  rec.grow[stat] = costTo(to) - costTo(from);
+};
 
 describe('createProgression', () => {
   let storage, p;
@@ -446,9 +458,10 @@ describe('createProgression', () => {
       for (let i = 0; i < 5; i++) {
         p.state.friends[`Cat${i}`] = { breed: 'tabby', greets: 2, lastWalk: null };
       }
-      expect(hasSkill(p.state, 'charmer')).toBe(false); // 2 greets is not ♥
+      expect(afterUpdate(p.state).skills).not.toContain('charmer'); // 2 greets is not ♥
       for (let i = 0; i < 5; i++) p.state.friends[`Cat${i}`].greets = 3;
-      expect(hasSkill(p.state, 'charmer')).toBe(true);
+      expect(afterUpdate(p.state).skills).toContain('charmer');
+      expect(hasSkill(p.state, 'charmer')).toBe(false); // in play it is her Heart (the tabby's is 1)
     });
   });
 
@@ -633,6 +646,8 @@ describe('createProgression', () => {
         reef: { step: 0, shells: 0, album: 0, lab: 0, wreck: 0 }, jobs: { last: { docks: '', reef: '', woods: '' }, done: {}, album: { docks: 0, woods: 0 } }, crystal: { step: 0, sparks: 0, album: 0, forge: 0, songs: 0, deep: 0, chimes: 0 },
         snowville: { step: 0, candles: 0, album: 0 }, treehouse: { step: 0, letters: 0, album: 0 }, jungle: { step: 0, fruit: 0, album: 0 },
         den: { owned: [], placed: {} },
+        // the new place stories (docs/story-host.md): none started.
+        placeStories: {},
         skills: [], feats: {}, duskWalks: 0, gifts: [], grudges: [],
         colony: {
           id: null, partner: null, cats: [], feeds: [], trades: [], tradesApplied: [], rewarded: [],
@@ -656,6 +671,10 @@ describe('createProgression', () => {
         holidays: {},
         holidayFinds: {},
         sleepingCats: [],
+        // skill trials (2026-12-03 §6.2): the one-time migration after load has run.
+        trialRule: 1,
+        // cat stats (2026-12-03): no skills to convert, so no records; the conversion's marker is set.
+        catStats: {}, catStatsSince: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       });
       // and it's genuinely playable, not just shaped right
       expect(() => p.isUnlocked('cats', 'tabby')).not.toThrow();
@@ -1383,7 +1402,8 @@ describe('v18 skills/feats save fields', () => {
     }) });
     const p = createProgression(storage);
     expect(p.state.feats).toEqual({});
-    expect(p.state.skills).toEqual([]);
+    // Three golden mice already: she holds Whisker Sense today, so the per-cat conversion writes it down.
+    expect(p.state.skills).toEqual(['whisker-sense']);
   });
 
   it('round-trips skills and feats through a save/reload', () => {
@@ -1486,12 +1506,14 @@ describe('v18 skills/feats save fields', () => {
     expect(p.state.feats.mischief).toBe(1_000_000);
   });
 
-  it('feeds hasSkill so an earned feat unlocks its ability', () => {
+  it('a filled counter unlocks nothing in play, and the update keeps what it had earned', () => {
     const p = createProgression(fakeStorage());
-    expect(hasSkill(p.state, 'sure-claws')).toBe(false);
     for (let i = 0; i < 25; i++) p.recordFeat('mischief');
-    expect(hasSkill(p.state, 'sure-claws')).toBe(true);
-    expect(hasSkill(p.state, 'big-swat')).toBe(false); // needs 40
+    expect(hasSkill(p.state, 'sure-claws')).toBe(false);
+    expect(unlockedSkills(p.state)).not.toContain('sure-claws');
+    const after = afterUpdate(p.state);
+    expect(hasSkill(after, 'sure-claws')).toBe(true);
+    expect(hasSkill(after, 'big-swat')).toBe(false); // needs 40
   });
 
   it('reset() clears skills and feats back to empty', () => {
@@ -1524,10 +1546,12 @@ describe('v18 perch/race feat tallies', () => {
     const p = createProgression(fakeStorage());
     p.recordFeat('scenic');                       // a plain viewpoint visit
     expect(p.state.feats).toEqual({ scenic: 1 });
-    expect(hasSkill(p.state, 'spring-paws')).toBe(false);
     p.recordFeat('scenic');                       // and now a vantage perch:
     p.recordFeat('perch');                        // both, as the call site does
     expect(p.state.feats).toEqual({ scenic: 2, perch: 1 });
+    // Only the perch tally ever bought Spring Paws, and the update still reads it that way.
+    expect(afterUpdate({ ...p.state, feats: { scenic: 10 } }).skills).not.toContain('spring-paws');
+    expect(afterUpdate({ ...p.state, feats: { perch: 10 } }).skills).toContain('spring-paws');
   });
 
   it('keeps the race tally independent of the goal award it rides alongside', () => {
@@ -1535,10 +1559,11 @@ describe('v18 perch/race feat tallies', () => {
     // so three goals in one walk must not unlock Long Zoomies.
     const p = createProgression(fakeStorage());
     for (let i = 0; i < 3; i++) p.recordFeat('goal');
-    expect(hasSkill(p.state, 'long-zoomies')).toBe(false);
+    expect(afterUpdate(p.state).skills).not.toContain('long-zoomies');
     for (let i = 0; i < 3; i++) { p.recordFeat('goal'); p.recordFeat('race'); }
     expect(p.state.feats).toEqual({ goal: 6, race: 3 });
-    expect(hasSkill(p.state, 'long-zoomies')).toBe(true);
+    expect(afterUpdate(p.state).skills).toContain('long-zoomies');
+    expect(hasSkill(p.state, 'long-zoomies')).toBe(false); // in play it is her Speed
   });
 
   it('round-trips the two tallies through a save/reload like any other feat', () => {
@@ -1618,7 +1643,8 @@ describe('v18 duskWalks save field', () => {
     const p = createProgression(storage);
     // Catalog order, and sea-legs sorts between spring-paws and big-swat
     // exactly where it was written.
-    expect(p.state.skills).toEqual(['spring-paws', 'sea-legs', 'big-swat']);
+    // (and Sure Claws, which her 41 tip-overs gave her through the counter: the per-cat conversion writes it down)
+    expect(p.state.skills).toEqual(['spring-paws', 'sea-legs', 'sure-claws', 'big-swat']);
     // Everything else on the save is untouched.
     expect(p.state.points).toBe(88);
     expect(p.state.lifetimePoints).toBe(1200);
@@ -1631,51 +1657,40 @@ describe('v18 duskWalks save field', () => {
     // And it survives a re-save/reload round trip.
     p.recordSkillUnlocks(['charmer']);
     expect(createProgression(storage).state.skills)
-      .toEqual(['spring-paws', 'sea-legs', 'charmer', 'big-swat']);
+      .toEqual(['spring-paws', 'sea-legs', 'charmer', 'sure-claws', 'big-swat']);
   });
 
-  it('unlocks Sea Legs at the END of the fifth seaside walk, like Night Eyes', () => {
-    // Sea Legs' counter is walks.seaside, which completeWalk owns — so, like
-    // Night Eyes' duskWalks, it can ONLY complete as a walk ends, never
-    // mid-walk. walk.js's endWalk already orders completeWalk BEFORE
-    // celebrateNewSkills for exactly that reason, so the fifth seaside walk
-    // celebrates at its own end rather than the next one. (The ability
-    // itself takes effect from the next walk, because player.setSwim is read
-    // once at walk start — the same boundary Long Zoomies sits behind.)
+  it('five seaside walks no longer unlock Sea Legs in play: her Courage does, and the update keeps the walks', () => {
     const p = createProgression(fakeStorage());
-    for (let i = 0; i < 4; i++) p.completeWalk('seaside');
-    expect(unlockedSkills(p.state)).toEqual([]);
-    p.completeWalk('park');   // a different area does not count
-    expect(unlockedSkills(p.state)).toEqual([]);
-    p.completeWalk('seaside');
+    for (let i = 0; i < 5; i++) p.completeWalk('seaside');
     expect(p.state.walks.seaside).toBe(5);
+    expect(p.recordSkillUnlocks(unlockedSkills(p.state))).not.toContain('sea-legs'); // the walk end's own check
+    expect(afterUpdate(p.state).skills).toContain('sea-legs');
+    expect(afterUpdate({ ...p.state, walks: { park: 9, seaside: 4 } }).skills).not.toContain('sea-legs');
+    growStat(p.state, 'courage', 2, 3);
     expect(p.recordSkillUnlocks(unlockedSkills(p.state))).toEqual(['sea-legs']);
   });
 
-  it('unlocks Sea Legs on load for a pre-v18 save that never heard of skills', () => {
+  it('keeps Sea Legs on load for a pre-v18 save that never heard of skills', () => {
     // The retroactive path, end to end through the real loader: a payload
     // with no `skills` field at all — every save written before v18 — whose
-    // lifetime walks.seaside tally already clears the feat. The ability is
-    // live the instant createProgression returns, with nothing written to
-    // state.skills yet, and recordSkillUnlocks is then what persists it and
-    // reports it as newly earned (which is what fires the celebration).
+    // lifetime walks.seaside tally already clears the old feat. She held it
+    // through the counter, so the per-cat conversion writes it on every cat.
     const storage = fakeStorage({ 'whisker-walk-save': JSON.stringify({
       version: 4, points: 10, walks: { neighborhood: 12, park: 6, seaside: 5, den: 1 },
     }) });
     const p = createProgression(storage);
-    expect(p.state.skills).toEqual([]);            // nothing persisted yet
-    expect(hasSkill(p.state, 'sea-legs')).toBe(true); // ...but already earned
-    expect(unlockedSkills(p.state)).toEqual(['sea-legs']);
-    // The celebration path: recordSkillUnlocks reports it as NEWLY added
-    // once, then never again, and it is stored across a reload.
-    expect(p.recordSkillUnlocks(unlockedSkills(p.state))).toEqual(['sea-legs']);
-    expect(p.recordSkillUnlocks(unlockedSkills(p.state))).toEqual([]);
-    expect(createProgression(storage).state.skills).toEqual(['sea-legs']);
-    // Four seaside walks does not: the feat is a real bar, not a giveaway.
+    expect(p.state.skills).toEqual(['sea-legs']);
+    expect(p.state.catStats.tabby.skills).toEqual(['sea-legs']);
+    expect(hasSkill(p.state, 'sea-legs')).toBe(true);
+    // Nothing new to celebrate for it.
+    expect(p.recordSkillUnlocks(['sea-legs'])).toEqual([]);
+    // Four seaside walks does not: the feat is a real bar, not a giveaway (and the tabby's Courage is 2).
     const four = createProgression(fakeStorage({ 'whisker-walk-save': JSON.stringify({
       version: 4, walks: { neighborhood: 12, park: 6, seaside: 4, den: 1 },
     }) }));
-    expect(unlockedSkills(four.state)).toEqual([]);
+    expect(hasSkill(four.state, 'sea-legs')).toBe(false);
+    expect(four.state.skills).toEqual([]);
   });
 
   it('increments only on a dusk walk, never on an ordinary one', () => {
@@ -1691,13 +1706,14 @@ describe('v18 duskWalks save field', () => {
     expect(p.state.walks).toEqual({ neighborhood: 0, park: 4, seaside: 1, den: 0, docks: 0, woods: 0, river: 0, moor: 0, pines: 0, gorge: 0, farm: 0, fair: 0, roofs: 0, market: 0, house: 0, lighthouse: 0, greenhouse: 0, moon: 0, reef: 0, crystal: 0, snowville: 0, treehouse: 0, jungle: 0 });
   });
 
-  it('unlocks Night Eyes on the fifth dusk walk and persists across a reload', () => {
+  it('counts the dusk walks and persists them; the fifth buys Night Eyes only through the update', () => {
     const storage = fakeStorage();
     const p = createProgression(storage);
     for (let i = 0; i < 4; i++) p.completeWalk('park', { dusk: true });
-    expect(hasSkill(p.state, 'night-eyes')).toBe(false);
+    expect(afterUpdate(p.state).skills).not.toContain('night-eyes');
     p.completeWalk('park', { dusk: true });
-    expect(hasSkill(p.state, 'night-eyes')).toBe(true);
+    expect(afterUpdate(p.state).skills).toContain('night-eyes');
+    expect(hasSkill(p.state, 'night-eyes')).toBe(false); // in play it is her Senses (3.5, the star is 4)
     expect(createProgression(storage).state.duskWalks).toBe(5);
   });
 
@@ -1813,11 +1829,13 @@ describe('recordSkillUnlocks', () => {
     // threshold change must never revoke an ability a child already earned.
     const storage = fakeStorage();
     const p = createProgression(storage);
-    for (let i = 0; i < 25; i++) p.recordFeat('mischief');
-    expect(hasSkill(p.state, 'sure-claws')).toBe(true);
-    p.recordSkillUnlocks(unlockedSkills(p.state));
+    growStat(p.state, 'agility', 2, 4);
+    p.recordSkillUnlocks(['sure-claws']);
     expect(p.state.skills).toEqual(['sure-claws']);
-    // simulate the tally being lost/reset while the unlock stays on record
+    // the stars fall back under it while the unlock stays on her record
+    growStat(p.state, 'agility', 2, 2);
+    expect(hasSkill(p.state, 'sure-claws')).toBe(true);
+    // and an old save that lists it, its tally gone, keeps it through the update
     p.replaceFromPayload({ version: 4, skills: p.state.skills, feats: {} });
     expect(p.state.feats).toEqual({});
     expect(hasSkill(p.state, 'sure-claws')).toBe(true);
@@ -2250,7 +2268,7 @@ describe('the colony save key', () => {
     expect(p.state.version).toBe(4);
     expect(p.state.colony).toEqual(emptyColony());
     // ...and everything else came through untouched
-    const { colony, clanRoles, clan, marks, retired, redeemed, visits, visitPrizesSeen, visitPrizePending, mapMode, edition, wordSet, clanPick, customCats, moreCatSlots, outfits, usage, fightsWon, fightMoves, scars, scarredIntruders, tutorial, foundWear, events, holidays, holidayFinds, sleepingCats, keptOffers, ...rest } = p.state;
+    const { colony, clanRoles, clan, marks, retired, redeemed, visits, visitPrizesSeen, visitPrizePending, mapMode, edition, wordSet, clanPick, customCats, moreCatSlots, outfits, usage, fightsWon, fightMoves, scars, scarredIntruders, tutorial, foundWear, events, holidays, holidayFinds, sleepingCats, keptOffers, trialRule, catStats, catStatsSince, placeStories, ...rest } = p.state;
     // World map step 1: 2 Park walks and no Seaside, so this old save keeps the old offer (after the Park, for 100).
     expect(keptOffers).toEqual(['seaside']);
     // 2026-11-15, guided-first-walk design (section 8): this save has points, so it is an existing player's.
@@ -2261,6 +2279,9 @@ describe('the colony save key', () => {
     expect(holidays).toEqual({});
     expect(holidayFinds).toEqual({});
     expect(sleepingCats).toEqual([]);
+    expect(trialRule).toBe(1); // skill trials: the one-time migration after load has run
+    expect(placeStories).toEqual({}); // the new place stories: none started
+    expect([catStats, typeof catStatsSince]).toEqual([{}, 'string']); // cat stats: no skills held, so no records, and the marker is set
     expect(edition).toBe('canon');
     expect(customCats).toEqual([]);
     expect(moreCatSlots).toBe(false);

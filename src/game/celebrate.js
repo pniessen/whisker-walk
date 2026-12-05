@@ -24,6 +24,8 @@ const FADE_MS = 700;
 
 // The card's markup for one ability.
 //
+// `kicker` is the small line on top (a new ability's, unless the card says otherwise).
+//
 // The catalog in src/skills.js is static and author-controlled, so nothing
 // here is untrusted TODAY. It is escaped anyway: this function takes a plain
 // { name, effect } object, and the entire point of a display-string field is
@@ -35,8 +37,9 @@ export function cardHtml(skill) {
   const name = escapeHtml(skill?.name ?? 'New ability');
   const effect = escapeHtml(skill?.effect ?? '');
   const feat = escapeHtml(skill?.feat ?? '');
+  const kicker = escapeHtml(skill?.kicker ?? 'NEW ABILITY UNLOCKED');
   return `<div class="skill-unlock-inner">
-      <div class="skill-unlock-kicker">NEW ABILITY UNLOCKED</div>
+      <div class="skill-unlock-kicker">${kicker}</div>
       <div class="skill-unlock-name">${PAW} ${name}</div>
       <div class="skill-unlock-effect">${effect}</div>
       ${feat ? `<div class="skill-unlock-feat">${feat} ✓</div>` : ''}

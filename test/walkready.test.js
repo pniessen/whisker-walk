@@ -9,6 +9,11 @@ import { lifecycle, controlledLoader, fakeEl, memStorage } from './helpers/walkl
 import { createFakeHub, createNet } from '../src/net.js';
 import { nowSec } from '../src/game/util.js';
 import { RESUME_KEY, pickUpWalk, readResume, snapshotWalk, writeResume } from '../src/game/walkresume.js';
+import { setJobsForced } from '../src/jobs/jobflag.js';
+
+// These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
+// download). The same walk machinery with jobs on: test/jobswalklife.test.js.
+setJobsForced(false);
 
 // =============================================================================
 // F6: a walk loads its place before it starts (walk.js startWalkWhenReady).

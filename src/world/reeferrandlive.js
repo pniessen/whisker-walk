@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
+import { jobGate } from '../jobgate.js';
 import { say } from './reefkit.js';
 import * as M from '../reefmission.js';
 import * as E from './reeferrand.js';
@@ -20,6 +21,7 @@ import * as K from './reefparts.js';
 import { reefY } from './reefplan.js';
 import { REEF_COLLECTIBLES } from './reeffindsplan.js';
 import './reeferrandwords.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 const _mouth = new THREE.Vector3();
 
@@ -140,6 +142,7 @@ export function createErrandLive(ctx) {
   const eligible = M.normalize(progression?.state?.reef).step >= M.STEP.done; // the story was told before this walk began
   const plan = E.planReefErrand(ctx.roomSeed, ctx.visits ?? 0);
   const kind = plan.kind;
+  const gate = jobGate(`reef-${kind}`); // one job at a time (jobgate.js)
   let done = !!log && log.count(E.ERRAND_KEY) > 0; // a resumed walk that already paid it
   let clock = 0;
   let disposed = false;
@@ -178,8 +181,10 @@ export function createErrandLive(ctx) {
 
   // ---- done ---------------------------------------------------------------------------------------------------------------------------
   function complete() {
-    if (!active()) return false;
+    if (!active() || !gate.take()) return false;
+    gate.drop();
     done = true;
+    noteFinish(progression, 'reef', `reef-${kind}`, 'errand-of-day');
     const paid = log ? log.awardOnce('reefjob', E.ERRAND_KEY, SAY['reef.errand.pay']()) : 0;
     if (paid > 0 || !log) {
       const bits = progression?.state?.reef?.album ?? 0;
@@ -222,13 +227,14 @@ export function createErrandLive(ctx) {
     get state() { return { clock, kind, eligible, done, item, schoolP, nextRing, glass: glassTaken() }; },
     get props() { return props.slice(); },
     promptAt(catPos) {
-      target = decide(catPos);
+      target = gate.free() ? decide(catPos) : null;
       return target ? target.line : null;
     },
     interact() {
-      if (!target || disposed) return null;
+      if (!target || disposed || !gate.free()) return null;
       const t = target;
       target = null;
+      if (t.kind === 'pick') gate.take();
       if (t.kind === 'glass') {
         if (glassTaken() >= E.GLASS_IDS.length) complete();
         else say('reef-errand-need', SAY['reef.errand.glass.need']());
@@ -248,8 +254,10 @@ export function createErrandLive(ctx) {
       clock += step;
       if (catPos) pos = { x: catPos.x, z: catPos.z, y: catPos.y ?? 0 };
       session0 = session ?? session0;
+      gate.see(session);
       if (!active()) return;
-      if (!told && clock > 2.5) { told = true; say('reef-errand-today', lineOf()); }
+      if (item === 'carried' && !gate.free()) item = 'home'; // given up, and another job began: it is back at its place
+      if (!told && !ctx.jobSet && clock > 2.5) { told = true; say('reef-errand-today', lineOf()); }
       if (!startIds && session0?.collectibleMeshes) startIds = presentNow();
       const near = (p) => !catPos || dist(catPos, p) <= PROP_NEAR;
       const bob = reducedMotion ? 0 : 0.05 * Math.sin(clock * 1.6);
@@ -258,7 +266,9 @@ export function createErrandLive(ctx) {
         glow.position.set(shellSpot.x, reefY(shellSpot.x, shellSpot.z) + 0.35 + bob, shellSpot.z);
         glow.visible = presentNow().has(shellSpot.id) && near(shellSpot);
       } else if (kind === 'school' && schoolMesh) {
-        schoolP = E.schoolStep(schoolP, catPos ? dist(catPos, E.schoolAt(schoolP)) : 99, step);
+        const was = schoolP;
+        schoolP = E.schoolStep(schoolP, catPos && gate.free() ? dist(catPos, E.schoolAt(schoolP)) : 99, step);
+        if (schoolP > was) gate.take();
         const at = E.schoolAt(schoolP);
         const yaw = Math.atan2(E.SCHOOL.ring.x - E.SCHOOL.start.x, E.SCHOOL.ring.z - E.SCHOOL.start.z);
         schoolMesh.position.set(at.x, reefY(at.x, at.z) + 1.5 + bob * 2, at.z);
@@ -267,7 +277,8 @@ export function createErrandLive(ctx) {
         kelpMesh.visible = near(E.SCHOOL.ring);
         if (schoolP >= 1 && catPos && dist(catPos, E.SCHOOL.ring) <= E.SCHOOL.ring.r) complete();
       } else if (kind === 'rings' && ringMeshes.length) {
-        const n = catPos ? E.ringStep(nextRing, catPos.x, catPos.z, lift()) : nextRing;
+        const n = catPos && gate.free() ? E.ringStep(nextRing, catPos.x, catPos.z, lift()) : nextRing;
+        if (n !== nextRing) gate.take();
         if (n !== nextRing) { nextRing = n; if (nextRing < E.RINGS.length) { audio?.chime?.(); say('reef-errand-ring', SAY['reef.errand.ring']()); } }
         ringMeshes.forEach((m, i) => {
           m.visible = i >= nextRing && near(E.RINGS[i]);

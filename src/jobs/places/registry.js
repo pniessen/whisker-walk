@@ -23,6 +23,17 @@ export const PLACE_LOADERS = Object.freeze({
   river: () => import('./river.js'),
   pines: () => import('./pines.js'),
   gorge: () => import('./gorge.js'),
+  // The job-set batches add one line each for their places inside their own block (A Neighborhood+Park, B Seaside+Old House, C River+Moor, D Pines+Gorge, E Fair+Rooftops).
+  // batch-A
+  // batch-A end
+  // batch-B
+  // batch-B end
+  // batch-C
+  // batch-C end
+  // batch-D
+  // batch-D end
+  // batch-E
+  // batch-E end
 });
 
 /** @type {Record<string, readonly Record<string, unknown>[]>} */
@@ -41,6 +52,9 @@ const pending = new Map();
 /** @type {typeof import("../../people/index.js").createPeopleKit | null} */ let peopleKit = null;
 /** The people factory a place with a person loaded (null when none did): the job uses it when the walk's own pack has none. */
 export const jobPeopleKit = () => peopleKit;
+/** @type {typeof import('../card.js').cardFor | null} */ let cardOf = null; // from the cues chunk (card.js), once a place is in
+/** The welcome card's one job line (card.js cardFor), or null before any place is loaded. */
+export const jobCardFor = (/** @type {Parameters<typeof import('../card.js').cardFor>} */ ...args) => cardOf?.(...args) ?? null;
 // Imports the place once and registers its recipes. Resolves true when they are in, false (never throws) when the fetch failed or the place is unknown.
 // A failure is not remembered, so a later walk (back online) tries again. `loaders` is for tests.
 export function loadPlace(/** @type {string} */ areaId, /** @type {Record<string, () => Promise<{ RECIPES: readonly Record<string, unknown>[], NEEDS_PEOPLE?: boolean }>>} */ loaders = PLACE_LOADERS) {
@@ -49,7 +63,9 @@ export function loadPlace(/** @type {string} */ areaId, /** @type {Record<string
   if (pending.has(areaId)) return pending.get(areaId);
   // A place whose recipes have a person (NEEDS_PEOPLE) gets the people kit here, on a job walk only (its area pack carries it only for the places that always draw people): a failed fetch is a failed place, so no job.
   const fail = () => { pending.delete(areaId); return false; };
-  const p = loaders[areaId]().then(async (mod) => {
+  // the second set of sight cues is a chunk of its own, fetched beside the place's (the core is near its ceiling)
+  const p = Promise.all([loaders[areaId](), import('../showcues.js')]).then(async ([mod, cues]) => {
+    cardOf = cues.cardFor;
     if (mod.NEEDS_PEOPLE && !peopleKit) peopleKit = (await import('../../people/index.js')).createPeopleKit;
     registerPlace(areaId, mod.RECIPES); pending.delete(areaId); return true;
   }).catch(fail);

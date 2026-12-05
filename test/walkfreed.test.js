@@ -7,6 +7,11 @@ import { mulberry32 } from '../src/rng.js';
 import { rollWeather } from '../src/weather.js';
 import { NO_FIND } from '../src/foundwear/live.js';
 import { GATE_MOMENT_MS } from '../src/gatecross.js';
+import { setJobsForced } from '../src/jobs/jobflag.js';
+
+// These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
+// download). The same walk machinery with jobs on: test/jobswalklife.test.js.
+setJobsForced(false);
 
 // endWalk (src/game/walk.js) frees a walk by hand: a dispose() per rig, then
 // a sweep over the scene. Nothing else would notice a rig that forgot its

@@ -85,16 +85,16 @@ export function celebrationHtml(milestone, { petName, stage = 'start', thumb } =
 
   if (style === 'B') {
     if (isNew) {
-      return `<div class="visit-cel-card"><div class="visit-cel-title">Visit ${n}!</div>
+      return `<div class="visit-cel-card"><div class="visit-cel-title">Your ${ordinal(n)} visit!</div>
         <div class="visit-cel-line">${cat} got ${escapeHtml(aName(prize.name))}. It's already on!</div></div>`;
     }
-    return `<div class="visit-cel-card"><div class="visit-cel-title">Visit ${n}!</div>
+    return `<div class="visit-cel-card"><div class="visit-cel-title">Your ${ordinal(n)} visit!</div>
       <div class="visit-cel-line">Remember your ${name}? You looked great in it!</div>${wear}</div>`;
   }
 
   if (style === 'C') {
     let bubble;
-    if (!isNew) bubble = `You came back! Visit ${n}! Remember this? You looked great in it!`;
+    if (!isNew) bubble = `You came back for your ${ordinal(n)} visit! Remember this? You looked great in it!`;
     else if (stage === 'revealed') bubble = `${itsLine}`;
     else if (n === 1) bubble = 'Hi! This is our first visit together. I found something for you…';
     else bubble = `You came back! This is our ${ordinal(n)} visit. I found something for you…`;
@@ -107,16 +107,16 @@ export function celebrationHtml(milestone, { petName, stage = 'start', thumb } =
 
   // Style A
   if (!isNew) {
-    return `<div class="visit-cel-card"><div class="visit-cel-title">Visit #${n}!</div>
+    return `<div class="visit-cel-card"><div class="visit-cel-title">Your ${ordinal(n)} visit!</div>
       <div class="visit-cel-line">Remember this? You looked great in it!</div>
       ${prizeShow}${wear}${yay}</div>`;
   }
   if (stage === 'revealed') {
-    return `<div class="visit-cel-card"><div class="visit-cel-title">Visit #${n}!</div>
+    return `<div class="visit-cel-card"><div class="visit-cel-title">Your ${ordinal(n)} visit!</div>
       <div class="visit-cel-line">${itsLine}</div>
       ${prizeShow}${yay}</div>`;
   }
-  return `<div class="visit-cel-card"><div class="visit-cel-title">Visit #${n}!</div>
+  return `<div class="visit-cel-card"><div class="visit-cel-title">Your ${ordinal(n)} visit!</div>
     <div class="visit-cel-line">You've come back ${n} times!</div>
     <button class="visit-cel-btn gift" data-vc="open">🎁 Open it!</button></div>`;
 }

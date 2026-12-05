@@ -221,8 +221,8 @@ describe('the call to action', () => {
 
 describe('the lines', () => {
   const ids = Object.keys(FLOW_LINES);
-  it('twenty-one lines, all lazy (not in the start-up tables), every one short, plain and in the same words in both sets', () => {
-    expect(ids.length).toBe(21);
+  it('twenty lines, all lazy (not in the start-up tables), every one short, plain and in the same words in both sets', () => {
+    expect(ids.length).toBe(20);
     for (const id of ids) expect(PHRASE_IDS.includes(id) || LATER_PHRASE_IDS.includes(id), `${id} is in the start-up download`).toBe(false);
     for (const id of ids) expect(id).toMatch(/^moon\.flow\./);
     const fam = Object.fromEntries(ids.map((id) => [id, phrase(id)]));

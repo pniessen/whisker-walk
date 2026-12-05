@@ -1,0 +1,142 @@
+// The host a place story runs in (docs/story-host.md): a lazy chunk, fetched with the story by hook.js. It hands the story the
+// walk and its saved record, keeps count of what the story puts into the world so all of it goes at walk end, and stops a story
+// that throws (the walk goes on without it).
+import { storyRecord, writePlaceStory } from './change.js';
+import { pick as pickUp } from '../carry.js';
+import { coop } from '../coopseam.js';
+import { mulberry32 } from '../rng.js';
+
+/** @typedef {import('../types/placestory.js').StoryHost} StoryHost */
+/** @typedef {import('../types/placestory.js').PlaceStoryChange} PlaceStoryChange */
+/** @typedef {{ place: string, session: import('../types/placestory.js').StorySession, resumed: boolean, note: (where: string, err: unknown) => void, walk: Record<string, unknown> }} Start */
+/**
+ * @typedef {{ scene: import('three').Scene, areaData: import('../types/placestory.js').StoryAreaData, ground: { y(x: number, z: number): number },
+ *   progression: { state: import('../types/save.js').State, savePlaceStory(apply: (state: import('../types/save.js').State) => boolean): boolean },
+ *   hud: { toast(text: string): void }, log: { awardOnce(type: string, key: string, label: string): number }, reducedMotion: boolean, seed?: number }} Walk
+ */
+
+const hash = (/** @type {string} */ s) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+const itemId = (/** @type {string} */ place, /** @type {string} */ id) => `story-${place}-${id}`;
+
+function freeObject(/** @type {import('three').Object3D} */ object) {
+  object.traverse((o) => {
+    const mesh = /** @type {import('three').Mesh} */ (o);
+    mesh.geometry?.dispose?.();
+    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) m?.dispose?.();
+  });
+}
+
+/** @param {import('../types/placestory.js').PlaceStory} story @param {Start} start */
+export function createPlaceStory(story, { place, session, resumed, note, walk }) {
+  const w = /** @type {Walk} */ (/** @type {unknown} */ (walk));
+  const added = /** @type {import('three').Object3D[]} */ ([]);
+  const pushed = /** @type {[object[], object][]} */ ([]);
+  const items = new Set();
+  const rng = mulberry32((((w.seed ?? 0) >>> 0) ^ hash(place)) >>> 0);
+  const rec = () => storyRecord(w.progression.state, place);
+  const write = (/** @type {PlaceStoryChange} */ change) => w.progression.savePlaceStory((state) => writePlaceStory(state, place, change));
+  const push = (/** @type {object[]} */ into, /** @type {object} */ thing) => { into.push(thing); pushed.push([into, thing]); };
+  const held = () => session.carry?.mouth.held?.id ?? null;
+  const drop = (/** @type {string} */ id) => {
+    const mouth = session.carry?.mouth;
+    if (mouth && mouth.held?.id === id) { mouth.held = null; mouth.grip = 0; }
+    session.carry?.items.take(id);
+  };
+
+  /** @type {StoryHost} */
+  const host = {
+    place, resumed, session, rng, walk,
+    scene: w.scene, areaData: w.areaData, ground: w.ground, progression: w.progression, reducedMotion: w.reducedMotion,
+    get cat() { return session.cat; },
+    record: rec,
+    step: () => rec().step,
+    isDone: () => rec().done === 1,
+    advance: (step) => write({ step }),
+    // The story is told: saved, and paid once ever (only the first write says true). It pays as a neighbour's quest does: an award
+    // type of its own would put a new lifetime tally in the save, beyond the record.
+    finish(label) {
+      if (!write({ done: true })) return false;
+      w.log.awardOnce('quest', `placestory-${place}`, label);
+      return true;
+    },
+    setFlags: (flags) => write({ flags }),
+    hasFlags: (flags) => (rec().flags & flags) === flags,
+    keep: (bit) => write({ keeps: 1 << bit }),
+    best: (i, score) => write({ best: [i, score] }),
+    time: (i, ms) => write({ time: [i, Math.round(ms)] }),
+    slot: (i) => rec().slot[i] ?? 0,
+    setSlot: (i, value) => write({ slot: [i, value] }),
+    say: (text) => w.hud.toast(text),
+    jobBusy: () => !!session.job?.active,
+    add(object) { w.scene.add(object); added.push(object); return object; },
+    addPerch: (perch) => push((w.areaData.perches ??= []), perch),
+    addCollider: (collider) => push((w.areaData.colliders ??= []), collider),
+    // A thing of the story's own, lying in the world for her mouth: never slips in rain, never kept as a den keepsake.
+    addItem({ id, kind, label, mesh, x, z }) {
+      const full = itemId(place, id);
+      const it = session.carry?.items.addHidden({ id: full, kind, label, mesh });
+      if (!it) return false;
+      it.story = true;
+      items.add(full);
+      session.carry?.items.placeAt(full, x, z);
+      return true;
+    },
+    holding: () => { const id = held(); return id && items.has(id) ? id.slice(itemId(place, '').length) : null; },
+    // Straight into her mouth (a walk begun with the slot saying she holds it).
+    hold(id) {
+      const full = itemId(place, id);
+      const it = session.carry?.items.list.find((i) => i.id === full);
+      if (!it || !session.carry || !pickUp(session.carry.mouth, it)) return false;
+      session.carry.items.hold(full, session.cat);
+      return true;
+    },
+    removeItem: (id) => drop(itemId(place, id)),
+  };
+
+  let live = /** @type {import('../types/placestory.js').StoryLive | null} */ (null);
+  let gone = false;
+  function dispose() {
+    if (gone) return;
+    gone = true;
+    try { live?.dispose?.(); } catch (err) { note('area', err); }
+    for (const id of items) drop(String(id));
+    for (const [from, thing] of pushed) { const i = from.indexOf(thing); if (i >= 0) from.splice(i, 1); }
+    for (const object of added) { object.removeFromParent(); freeObject(object); }
+  }
+  // Every call into the story: a throw ends the story for this walk, never the walk.
+  /** @template T @param {() => T} fn @param {T} otherwise @returns {T} */
+  const safe = (fn, otherwise) => {
+    if (gone) return otherwise;
+    try { return fn(); } catch (err) { note('area', err); dispose(); return otherwise; }
+  };
+  // A second cat joining on this screen pauses the story; what it has put in the world stays.
+  const on = () => !coop.two;
+
+  live = safe(() => story.start(host), null);
+  if (!live) { dispose(); return null; }
+
+  const api = {
+    host,
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('three').Vector3} */ catPos) { safe(() => (on() ? live?.update?.(dt, t, catPos) : live?.paused?.()), undefined); },
+    // The interact line, offered over whatever else was chosen (game/interactions.js): a story speaks only by its own things.
+    offer(/** @type {{ cat: { position: import('three').Vector3 }, prompt: unknown }} */ s, /** @type {(text: string) => void} */ setPrompt) {
+      const line = on() ? safe(() => live?.prompt?.(s.cat.position) ?? null, null) : null;
+      if (!line) return;
+      s.prompt = { kind: 'story', data: api };
+      setPrompt(line);
+    },
+    // The walk has settled its view (walk.js, before the Ready and "Welcome back!" cards, which run no update).
+    settled() { if (on()) safe(() => live?.settled?.(), undefined); },
+    interact() { if (on()) safe(() => live?.interact?.(), undefined); },
+    meow(/** @type {import('three').Vector3} */ catPos) { if (on()) safe(() => live?.meow?.(catPos), undefined); },
+    jump: () => on() && safe(() => live?.jump?.() === true, false),
+    // the paw would not climb here just now (the story takes it): no jump tip or badge
+    noClimb: () => on() && safe(() => live?.noClimb?.() === true, false),
+    // a story may let a cat who crept up to the yard dog stop there unnoticed (src/yarddog.js)
+    softPaws: () => on() && safe(() => live?.softPaws?.() === true, false),
+    // what the jump button would do by one of the story's things, for the paw's badge (game/tips.js), else null
+    paw: () => (on() ? safe(() => live?.paw?.() ?? null, null) : null),
+    dispose,
+  };
+  return api;
+}

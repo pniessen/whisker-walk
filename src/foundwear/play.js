@@ -55,7 +55,7 @@ export function restoreFind(find, { log }) {
 // has begun, in a fight, with the crossing card or a clan fight's card up, or
 // with the find card itself up. A partner's pick-up never waits.
 export function findBusy(s) {
-  return !s.started || !!s.fight || !!s.crossing || !!s.clanFight?.uiShowing || !!s.findCard;
+  return !s.started || !!s.fight || !!s.crossing || !!s.clanFight?.uiShowing || !!s.findCard || !!s.trial?.busy; // not mid skill trial either
 }
 
 // handleFindArrival(s, arrival, { progression, log, hud, audio, card }) ->

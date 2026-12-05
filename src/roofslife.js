@@ -99,6 +99,8 @@ import { WASH, createRoofsSmoke } from './world/roofsair.js';
 import { createRoofsMoments } from './world/roofsmoments.js';
 import { createRoofsSound } from './world/roofssound.js';
 import { createRoofsSkyDress } from './world/roofssky.js';
+import { noticeScale } from './catstats/effects.js';
+import { catStars, walkedId } from './catstats/held.js';
 
 export const EVENING_RAMP = 240; // s, sunset to dusk
 export const EVENING_STEPS = 6; // the sky's rebuilds on the way
@@ -112,14 +114,15 @@ export const BREATH = Object.freeze({ amp: 0.02, rate: 1.3 }); // the sleeping c
 
 // The stirring sleeper: a sniff of STIR.sniff s within STIR.r m (paws within
 // STIR.dy of the sill) wakes it a little for STIR.stir s, then it dozes
-// STIR.doze s (it cannot be stirred again) and sleeps as before.
+// STIR.doze s (it cannot be stirred again) and sleeps as before. A stealthy
+// cat's nose must stay a little longer (catstats/effects.js noticeScale).
 export const STIR = Object.freeze({ r: 1.6, dy: 1.0, sniff: 0.6, stir: 3, doze: 10 });
 export const newSleeper = () => ({ phase: 'asleep', t: 0, near: 0 });
 // One step: s = { phase, t, near } changes in place; returns 'stir' on the frame it wakes, else null.
-export function stirSleeper(s, dt, isNear) {
+export function stirSleeper(s, dt, isNear, sniff = /** @type {number} */ (STIR.sniff)) {
   if (s.phase === 'asleep') {
     s.near = isNear ? s.near + dt : Math.max(0, s.near - dt);
-    if (s.near < STIR.sniff) return null;
+    if (s.near < sniff) return null;
     s.phase = 'stirring';
     s.t = 0;
     s.near = 0;
@@ -174,7 +177,7 @@ export function busAt(t, out = {}) {
 // critters, visits, reducedMotion, log, progression, viewYaw, ... }), or a picture
 // page's (which may add a `guideStore`).
 export function createRoofsLife(area) {
-  return ({ scene, sun, fill, critters, visits, reducedMotion, guideStore, log, progression, doc, audio, viewYaw, now, jobActive }) => {
+  return ({ scene, sun, fill, critters, visits, reducedMotion, guideStore, log, progression, doc, audio, viewYaw, now }) => {
     const from = area.skySunset;
     const to = area.skyDusk;
     const sunEnd = sun.intensity;
@@ -246,9 +249,9 @@ export function createRoofsLife(area) {
       : null;
 
     // PLACE JOBS (src/jobs/places/roofs.js): on a job walk the job's own white pigeon leads, so the flock's guide sits out (hidden) until the job's ending lets it back
-    // (jobFlags.guideAway = false); restoreErrand() is the job not starting after all. The Rooftops have no errand, so that is all it quiets.
+    // (jobFlags.guideAway = false); jobQuiet(false) is the job gone. The Rooftops have no errand, so that is all it quiets.
     const jobFlags = (area.jobFlags ??= { guideAway: false });
-    jobFlags.guideAway = !!jobActive;
+    jobFlags.guideAway = false;
     let guideHeld = false;
 
     const wash = area.washSway ?? null;
@@ -264,6 +267,7 @@ export function createRoofsLife(area) {
 
     const sleepers = area.sleepers ?? [];
     const stirs = sleepers.map(() => newSleeper());
+    const sniff = STIR.sniff / noticeScale({ stealth: catStars(progression?.state, walkedId(progression?.state), 'stealth') });
     function breathe() {
       for (let i = 0; i < sleepers.length; i++) {
         const m = sleepers[i];
@@ -276,7 +280,7 @@ export function createRoofsLife(area) {
       for (let i = 0; i < sleepers.length; i++) {
         const m = sleepers[i];
         const near = !!catPos && Math.abs(catPos.y - m.position.y) <= STIR.dy && Math.hypot(catPos.x - m.position.x, catPos.z - m.position.z) <= STIR.r;
-        if (stirSleeper(stirs[i], dt, near) !== 'stir') continue;
+        if (stirSleeper(stirs[i], dt, near, sniff) !== 'stir') continue;
         const key = `roofs-sleeper-${ROOFS_SLEEPERS[i]?.id ?? i}`;
         if (log && log.count(key) === 0) {
           log.mark(key);
@@ -330,11 +334,12 @@ export function createRoofsLife(area) {
           clock.update(dt);
         }
         if (jobFlags.guideAway !== guideHeld) { guideHeld = jobFlags.guideAway; birds?.hold(GUIDE.bird, guideHeld); }
+        birds?.gazeAt(jobFlags.lookUp ?? null); // a job's kite (jobs/notice.js): the pigeons look up at it
         birds?.update(dt, catPos, camera);
         moments?.update(dt, catPos, camera, session);
         sound?.update(dt, catPos);
       },
-      ...(jobActive ? { restoreErrand() { jobFlags.guideAway = false; } } : {}),
+      jobQuiet(/** @type {boolean} */ on) { jobFlags.guideAway = on; },
       dispose() {
         dress.dispose();
         sound?.dispose();

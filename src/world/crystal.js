@@ -106,13 +106,13 @@ export function build(scene) {
         const song = ST.play?.createSong?.(ctx) ?? null; // wing C's singing chamber (C5): the pads, the tunes
         const critters = createCrystalCritters(ctx.jobActive ? { ...ctx, jobFlags } : ctx); // glow-bugs, dust, drips (milestone C4)
         const sound = createCrystalSound(ctx); // the hum, the plinks, the crystals' notes
-        const makeErrand = () => ST.story.createCaveErrandLive({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, progression: ctx.progression, log: ctx.log, audio: ctx.audio, roomSeed: ctx.roomSeed, visits: ctx.visits, lumi }); // C7
-        let errandLive = ctx.jobActive ? null : makeErrand(); // (a job walk has no errand of the day, and none of its words)
+        const makeErrand = () => ST.story.createCaveErrandLive({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, progression: ctx.progression, log: ctx.log, audio: ctx.audio, roomSeed: ctx.roomSeed, visits: ctx.visits, lumi, jobSet: ctx.jobSet }); // C7
+        let errandLive = ctx.jobActive && !ctx.jobSet ? null : makeErrand(); // (a dealt job's walk has no errand of the day; on a job set walk it waits its turn, jobgate.js)
         const intro = createCrystalIntro(ctx); // the arrival card (step 0 only)
         let forgeJob = /** @type {ReturnType<typeof import('./crystalforgejoblive.js').createForgeJobLive> | null} */ (null); // the forge job (C3), made below: the guide reads its goal when Lumi's is 'rest'
         const guideLumi = Object.create(lumi, { goalNow: { value: () => { const g = forgeJob ? forgeJob.goalFor(lumi.goalNow()) : lumi.goalNow(); return ST.deep?.goalFor?.(g, errandLive?.state) ?? g; } } });
         const makeGuide = () => createCrystalGuideLive({ doc: ctx.doc ?? globalThis.document, win: ctx.win ?? globalThis.window, lumi: guideLumi, errand: errandLive, progression: ctx.progression });
-        let guide = ctx.jobActive ? null : makeGuide(); // (a "do this next" line or arrow must never show beside a job)
+        let guide = ctx.jobActive && !ctx.jobSet ? null : makeGuide(); // (a "do this next" line or arrow must never show beside a job: put away while one runs)
         // One arbiter picks the action button's line: Lumi, the errand's hand-in (it wins over the Heart's replay), wing B, then wing C's boat, cart, forge and pads
         // (stage slots that answer null until the stage fills them, so later milestones never edit this file).
         const slot = (get) => ({ promptAt: (p) => get()?.promptAt?.(p) ?? null, interact: () => get()?.interact?.() ?? null });
@@ -137,6 +137,7 @@ export function build(scene) {
           get guide() { return guide; },
           wing: wingLife,
           get errand() { return errandLive; },
+          jobOffers: () => [...(errandLive?.state?.eligible && !errandLive.state.done ? [errandLive.state.kind] : []), ST.deep?.errandKind?.()].filter(Boolean), // Lumi's and Tink's errands of today (the welcome card)
           spottable: [...cave.spottable, ...(grotto?.spottable ?? []), ...(cart?.spottable ?? [])], // the creatures: photo and journal subjects (cavelifelive.js)
           promptAt: (catPos) => arbiter.promptAt(catPos),
           interact: () => arbiter.interact(),
@@ -148,7 +149,8 @@ export function build(scene) {
             if (typeof ev?.kind === 'string' && ev.kind.startsWith('wd-')) return ST.deep?.credit?.(ev); // the Echo Deep (second story): its steps, never Lumi's
             return lumi.credit(ev);
           },
-          update(dt, t, catPos, camera, session) { light.update(dt, t); decor.update(dt); alive.update(dt, t, catPos, camera); mood.update(dt, t, catPos, camera); voice?.update(dt, t, catPos, camera, session); echo?.update(dt, t, catPos, camera, session); sound.cue?.(alive.cues); lumi.update(dt, t, catPos, camera, session); wingLife.update(dt, t, catPos); finds.update(dt, t, catPos); critters.update(dt); cave.update(dt, t); sound.update(dt, catPos); errandLive?.update(dt, t, catPos, camera, session); river?.update(dt, t, catPos, camera, session); cart?.update(dt, t, catPos, camera, session); forgeJob?.update(dt, t, catPos, camera, session); grotto?.update(dt); deep?.update(dt, t, catPos); song?.update(dt, t, catPos); intro.update(dt); guide?.update(dt, t, catPos, camera); mood.late?.(catPos, camera); },
+          update(dt, t, catPos, camera, session) { light.update(dt, t); decor.update(dt); alive.update(dt, t, catPos, camera); mood.update(dt, t, catPos, camera); voice?.update(dt, t, catPos, camera, session); echo?.update(dt, t, catPos, camera, session); sound.cue?.(alive.cues); lumi.update(dt, t, catPos, camera, session); wingLife.update(dt, t, catPos); finds.update(dt, t, catPos); critters.update(dt); cave.update(dt, t); sound.update(dt, catPos); errandLive?.update(dt, t, catPos, camera, session); river?.update(dt, t, catPos, camera, session); cart?.update(dt, t, catPos, camera, session); forgeJob?.update(dt, t, catPos, camera, session); grotto?.update(dt); deep?.update(dt, t, catPos, session); song?.update(dt, t, catPos); intro.update(dt); guide?.update(dt, t, catPos, camera); mood.late?.(catPos, camera); },
+          jobQuiet(/** @type {boolean} */ on) { if (on) { guide?.dispose(); guide = null; } else guide ??= makeGuide(); }, // the written guide steps aside only while a place job runs
           ...(ctx.jobActive ? { restoreErrand(/** @type {{ midWalk?: boolean }} */ opt) { jobFlags.lumi.on = false; jobFlags.bugs.on = false; if (!opt?.midWalk) errandLive ??= makeErrand(); guide ??= makeGuide(); } } : {}), // only on a job walk: the job did not start (or ended): Lumi and the glow-bugs are the cave's again, the guide is back, and Lumi's errand too unless the walk was cut short mid-way
           dispose() { jobFlags.lumi.on = false; jobFlags.bugs.on = false; deep?.dispose(); song?.dispose(); forgeJob?.dispose(); cart?.dispose(); grotto?.dispose(); river?.dispose(); cave.dispose(); voice?.dispose(); echo?.dispose(); mood.dispose(); alive.dispose(); decor.dispose(); guide?.dispose(); intro.dispose(); errandLive?.dispose(); sound.dispose(); critters.dispose(); finds.dispose(); wingLife.dispose(); lumi.dispose(); light.dispose(); },
         };

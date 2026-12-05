@@ -19,6 +19,7 @@
 // =============================================================================
 import { FARM_JOB_IDS, FARM_HAT_ID, FARM_HAT_KIND, JOB, jobJournalId, findJournalId } from '../farmjobids.js';
 import { JOB_WORDS, FIND_WORDS, ANIMAL_TOASTS, jobGoalLine } from '../farmwords.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 export const jobKey = (id) => `farm-job-${id}`;
 export const findKey = (id) => `farm-find-${id}`;
@@ -26,6 +27,7 @@ export const findKey = (id) => `farm-find-${id}`;
 // payFarmJob(id, { log, progression }) → the coins paid (0: already paid this walk).
 export function payFarmJob(id, { log, progression }) {
   if (!FARM_JOB_IDS.includes(id)) return 0;
+  noteFinish(progression, 'farm', `farm-${id}`, 'farm'); // the place's last job (jobs/jobsave.js)
   const points = log.awardOnce('farmjob', jobKey(id), JOB_WORDS[id].done());
   if (points > 0) progression.recordSighting(jobJournalId(id));
   return points;

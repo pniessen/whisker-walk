@@ -1,13 +1,15 @@
 // Place jobs, start-up side (tiny): the switch and the rule for which walks get a job.
-// ?jobs=1 on, ?jobs=0 or nothing off. Read at call time, never at import. A test forces it with setJobsForced.
+// SWITCHED ON (2026-12-04, the owner): jobs and errands for everyone. ?jobs=0 turns them off in a browser, ?jobs=1 on; with nothing in the address, or no address bar at all
+// (the iOS app has none to type; node tests), JOBS_DEFAULT_ON decides. Read at call time, never at import. A test forces it with setJobsForced.
+export const JOBS_DEFAULT_ON = true;
 /** @type {boolean | null} */ let forced = null;
 export function jobsOn() {
   if (forced !== null) return forced;
   try {
-    const s = globalThis.location?.search;
-    return typeof s === 'string' && new URLSearchParams(s).get('jobs') === '1';
+    const q = new URLSearchParams(globalThis.location?.search ?? '').get('jobs');
+    return q === '0' ? false : q === '1' ? true : JOBS_DEFAULT_ON;
   } catch {
-    return false;
+    return JOBS_DEFAULT_ON;
   }
 }
 export function setJobsForced(v) { forced = v === null || v === undefined ? null : !!v; }
@@ -26,7 +28,7 @@ export function jobsApply(/** @type {{ areaId?: string, isDen?: boolean, lesson?
 // The jobs capability a member advertises in the room profile: JOBS_KEY (bump it whenever the recipe list changes; test/jobskey.test.js enforces
 // that) plus 'g' when this device has the grow areas on (they change which recipes can be picked). A room walk has a job only when every member's
 // value EQUALS this device's, so all devices pick from the same list. An older build or a flag-off build sends nothing.
-export const JOBS_KEY = 'j10';
+export const JOBS_KEY = 'j23';
 export const jobsCap = (grow = false) => (jobsOn() ? JOBS_KEY + (grow ? 'g' : '') : null);
 // jobsAgreed(roster, selfId, grow, areaId) -> true when this device runs jobs and every other member carries the very same value (her own entry may not
 // have come back from presence yet, and her own build is what she plays with). An empty room is just her: true. With an areaId that has a story row, every other member must also have told that story.

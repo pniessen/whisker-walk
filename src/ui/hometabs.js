@@ -9,7 +9,10 @@
 // renderJournalHtml. Its only import is src/skills.js, which is itself
 // import-free, so this module stays DOM-free and cheap to test.
 import { FIGHT_MOVES } from '../fightmoves.js';
-import { SKILL_FAMILIES, SKILLS, hasSkill, skillProgress } from '../skills.js';
+import { SKILL_FAMILIES, SKILLS, hasSkill, skillProgress, skillShown, trialReady } from '../skills.js';
+import { levelProgress } from '../catstats/milestones.js';
+import { statHelpHtml } from '../catstats/card.js';
+import '../trialreadywords.js';
 import { escapeHtml } from '../escapehtml.js';
 import { phrase } from '../clanphrases.js';
 
@@ -44,17 +47,19 @@ function skillCard(state, skill) {
   const earned = hasSkill(state, skill.id);
   // skillProgress returns null only for an unknown id, and we're iterating
   // the catalog — but a missing entry must still not throw on a render path.
-  const { have: rawHave, need: rawNeed } = skillProgress(state, skill.id) ?? {};
+  const { have: rawHave, need: rawNeed, stat } = skillProgress(state, skill.id) ?? {};
   const need = safeCount(rawNeed);
+  const asks = skillShown(state, skill.id)?.feat ?? skill.feat; // converted: the stat's star
   // `have` is returned RAW by the catalog and may exceed `need`. Today that
   // can't reach a locked card (have >= need is exactly what makes hasSkill
   // true, and only locked cards print the fraction), but the clamp stays as
   // a guard: it costs nothing and it is what stops a future predicate change
   // from putting "27/25" under a half-full bar.
-  const have = Math.min(safeCount(rawHave), need);
+  // Stars come with a decimal ("2.4 of 3"); counts are whole.
+  const have = Math.min(stat && typeof rawHave === 'number' && rawHave > 0 ? rawHave : safeCount(rawHave), need);
   // need === 0 would be a catalog authoring mistake, not a live case; guard
   // anyway so it renders as a full bar instead of a NaN width.
-  const pct = need > 0 ? Math.round((have / need) * 100) : 100;
+  const pct = need > 0 ? Math.round((stat ? levelProgress(have, need) : have / need) * 100) : 100;
 
   // The fraction is only shown while the ability is still locked, because
   // "how far to go" is the only thing it answers. An earned card that also
@@ -67,11 +72,12 @@ function skillCard(state, skill) {
   // rather than papering over it with a clamp that would print a number the
   // save does not actually hold.
   const status = earned
-    ? `<div class="skill-feat">${escapeHtml(skill.feat)}</div>
+    ? `<div class="skill-feat">${escapeHtml(asks)}</div>
        <div class="tag on">Earned ✅</div>`
-    : `<div class="skill-feat">${escapeHtml(skill.feat)} — ${have}/${need}</div>
+    : `<div class="skill-feat">${escapeHtml(asks)} — ${stat ? `now ★${escapeHtml(String(have))}` : `${have}/${need}`}</div>
        <div class="skill-bar" role="progressbar" aria-valuemin="0"
-        aria-valuemax="${need}" aria-valuenow="${have}"><span style="width:${pct}%"></span></div>`;
+        aria-valuemax="${need}" aria-valuenow="${have}"><span style="width:${pct}%"></span></div>${trialReady(state, skill.id) ? `
+       <div class="skill-feat">${escapeHtml(phrase('skills.trialready'))}</div>` : ''}`;
 
   return `<div class="card skill-card ${earned ? 'selected' : 'locked'}" data-skill="${escapeHtml(skill.id)}">
     <div class="card-name">${escapeHtml(skill.name)}</div>
@@ -100,7 +106,7 @@ export function renderSkillsHtml(state) {
       <div class="cards">${members.map((s) => skillCard(state, s)).join('')}</div>
     </div>`;
   }).join('');
-  return `${sections}
+  return `${statHelpHtml()}${sections}
     <div class="skills-footer">🐾 Abilities earned: ${earnedCount}/${SKILLS.length}</div>`;
 }
 

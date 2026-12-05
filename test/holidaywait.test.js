@@ -3,6 +3,11 @@
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { createAreaLoader } from '../src/game/areaload.js';
 import { lifecycle, controlledLoader, fakeEl } from './helpers/walklife.js';
+import { setJobsForced } from '../src/jobs/jobflag.js';
+
+// These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
+// download). The same walk machinery with jobs on: test/jobswalklife.test.js.
+setJobsForced(false);
 
 vi.mock('../src/world/holidayfinds.js', () => new Promise(() => {}));
 

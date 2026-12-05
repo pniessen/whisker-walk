@@ -225,17 +225,18 @@ describe('from the stamp to the red button', () => {
 });
 
 describe('the launch, the wait and the answer', () => {
-  it('the countdown: "Watch the sky!" and the Viewing Mound at once, then "Lift-off!", the postcard is on its way, and the Next: line, each its turn', () => {
+  it('the countdown: "Watch the sky!" at once (and no send to the Viewing Mound: Earth answers on Earthrise Rock), then "Lift-off!", the postcard is on its way, and the Next: line, each its turn', () => {
     const r = rig({ moon: at6 });
     atButton(r);
     r.press();
     r.step(0.5);
     expect(r.said()).toEqual(['Watch the sky!']);
     r.step(3);
-    expect(r.said()).toEqual(['Watch the sky!', 'For the best view, stand on the Viewing Mound.']);
+    expect(r.said()).toEqual(['Watch the sky!']);
     r.step(25);
     const ls = r.labels();
-    const order = ['Watch the sky!', 'For the best view, stand on the Viewing Mound.', 'Lift-off!', 'The postcard is on its way to Earth!', 'Next: wait at Earthrise Rock to see Earth answer.'].map((l) => ls.indexOf(l));
+    expect(ls.join(' ')).not.toMatch(/Mound/);
+    const order = ['Watch the sky!', 'Lift-off!', 'The postcard is on its way to Earth!', 'Next: wait at Earthrise Rock to see Earth answer.'].map((l) => ls.indexOf(l));
     for (const i of order) expect(i).toBeGreaterThanOrEqual(0);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(ls.filter((l) => l === 'Next: wait at Earthrise Rock to see Earth answer.')).toHaveLength(1);

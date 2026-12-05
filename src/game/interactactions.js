@@ -39,7 +39,7 @@ export function createInteractActions({ progression, hud, audio, log, player, ca
     const farCall = hasSkill(progression.state, 'far-call');
     session.critters.reactToMeow(session.cat.position, { far: farCall });
     session.farm?.reactToMeow(session.cat.position); // a cow moos back
-    session.fair?.meow?.(session.cat.position); // a visitor at the fair says hello
+    session.fair?.meow?.(session.cat.position); session.story?.meow(session.cat.position); // a visitor at the fair says hello; a place story hears it
     if (session.strayCats.reactToMeow(session.cat.position, { far: farCall }) > 0) {
       setTimeout(() => { const now = getSession(); if (now) callVoice(audio, isChicken(now.cat?.userData?.breed) ? 'hagrid' : 'tabby'); }, 350); // a reply from a friend
     }
@@ -96,6 +96,7 @@ export function createInteractActions({ progression, hud, audio, log, player, ca
     // a spot the area places, a look across one she cannot take yet, or
     // anything at all while she is on a crossing or in a hop. NO_TRAVERSAL
     // (every shipped area) is false, and the ordinary jump runs.
+    if (session.story?.jump()) return; // a place story's own use of the button (src/placestory/)
     if (session.traversal?.jump({ cat: session.cat, player, session })) { bus.emit('guide:did', { what: 'pounce' }); return; }
     // Look for a NEW perch reachable from wherever the cat is right now —
     // canReach uses player.perchY, which still holds the current perch's
@@ -138,7 +139,7 @@ export function createInteractActions({ progression, hud, audio, log, player, ca
       // is precisely the CF-10 failure this wave exists to finish cleaning up.
       // Read live off the save, same as the budget and the fence-run flag
       // above, so the 25th tip-over opens the trees on the very next press.
-      { fenceRun: fenceRunning(progression.state), state: progression.state, ground },
+      { fenceRun: fenceRunning(progression.state), state: progression.state, ground, aim: session.errands?.hop?.aim() }, // (a hop course's glowing hoop wins the aim)
     );
     if (next) {
       // Did the wall-run pay for this hop? Asked exactly — "the ordinary

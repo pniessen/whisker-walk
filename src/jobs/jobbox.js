@@ -29,10 +29,9 @@ const CSS = `
     top: calc(max(16px, env(safe-area-inset-top)) + 76px); }
 }
 @media (max-width: 800px) and (max-height: 500px) { .hud-job { max-width: 220px; } }
-/* A phone (and a narrow or tablet touch screen) keeps the box small like the goals pill: the heading on ONE line with an ellipsis, then the stamp row; the box steps aside
-   while a hint bubble is up (the goals do the same). */
+/* A phone (and a narrow or tablet touch screen): small type, the whole line (it wraps), then the stamps; the box steps aside while a hint bubble is up. */
 html.phone .hud-job, body.touch-mode .hud-job { max-width: 220px; padding: 4px 10px; }
-html.phone .hud-job .job-head, body.touch-mode .hud-job .job-head { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-size: 13px; }
+html.phone .hud-job .job-head, body.touch-mode .hud-job .job-head { margin-bottom: 2px; font-size: 13px; }
 html.phone .hud-job li, body.touch-mode .hud-job li { min-width: 24px; height: 24px; line-height: 24px; font-size: 16px; }
 @media (max-width: 900px) { body.touch-mode #hud.hinting:not(.hint-chip) .hud-job { display: none; } }
 html.tv .hud-job { font-size: 22px; max-width: 420px; }

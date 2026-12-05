@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { houseArea, houseFloorGround, secretColliders, wardrobeColliders, HOUSE_LEDGES } from '../../src/world/houseplan.js';
+import { houseArea, secretColliders, wardrobeColliders, HOUSE_LEDGES } from '../../src/world/houseplan.js';
+import { houseCameraGround } from '../../src/world/housecamera.js';
 import { houseMovesArea } from '../../src/world/housemoves.js';
 import { createPlayer, DEFAULT_PITCH } from '../../src/player.js';
 import { createTraversalLive, NO_TRAVERSAL } from '../../src/traversallive.js';
@@ -37,8 +38,8 @@ import { createLedgeGuards } from '../../src/world/houseguards.js';
 // jump() presses the traversal's jump button (a tour's pilot is handed `traversal` and
 // `ctx` to press it itself). Without moves nothing changes.
 //
-// The camera keeps out of the house's floors (houseFloorGround), not the furniture
-// tops, as the built house hands the walk (house.js areaData.cameraGround).
+// The camera keeps out of the house's floors, not the furniture tops, and in the cellar's
+// pit, as the built house hands the walk (house.js areaData.cameraGround, world/housecamera.js).
 //
 // guards (rough edges 1 and 2, on by default): the ledges' guards (houseguards.js) as house
 // life keeps them in the walk's live colliders, set for her spot as she is placed and after
@@ -56,8 +57,8 @@ export function createHouseWalk({ reducedMotion = true, pace = 3.5, secretOpen =
   if (secretOpen) area.colliders = [...area.colliders.filter((c) => !c.secret), ...secretColliders(true, secretOpen === 'stair' ? 'stair' : 'library')];
   // wardrobeOpen (the wonder room, milestone 3): the kids' wardrobe stands open, true or 'stair' (swung into the stair, from the kids' room) in place of its shut colliders
   if (wardrobeOpen) area.colliders = [...area.colliders.filter((c) => !c.wardrobe), ...wardrobeColliders(true, wardrobeOpen === 'stair' ? 'stair' : 'room')];
-  // the camera keeps out of the floors, not the furniture tops, as the game's house hands it (house.js cameraGround)
-  const cameraGround = houseFloorGround();
+  // as the game's house hands it (house.js cameraGround)
+  const cameraGround = houseCameraGround();
   const live = [...area.colliders];
   const guards = guarded ? createLedgeGuards(live, cameraGround, catScale) : null;
   const cat = new THREE.Group();

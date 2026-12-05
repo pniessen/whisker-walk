@@ -42,6 +42,7 @@ export function createReefSealsLife({ scene, reducedMotion = false, tier = null 
   const held = swimmers.map(() => null);
   const own = swimmers.map(() => ({ x: 0, z: 0, k: 0, x0: 0, z0: 0 }));
   const seen = swimmers.map(() => ({ x: 0, y: 0, z: 0, yaw: 0, size: 1 }));
+  scene.userData.reefSeals = seen; // the poses as drawn this frame: the Winter Lights collars follow them (world/holidaydecor.js)
   const mixed = { x: 0, z: 0 };
   const drawSeals = () => {
     seals.begin();

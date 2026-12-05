@@ -60,3 +60,26 @@ export const ROUTE_HOME = list(
   GUIDE_LOFT,
 );
 export const HOME_RETRY = Object.freeze({ x: -14.5, z: -33.0 });
+
+// ---- roofs-kite (the snagged kite) ----------------------------------------------------------------------------------------
+// The kite is caught on the chimney stack at x 10 (disc r 0.6 at the ridge, y 8.1). The way up: the outrigger's back window onto the flat roof terrace (roofTerrace-up),
+// the stack at x 20 (stack-20-up), along ridge-5. The gust blows it downwind (west) along ridge-4 to the stack at x 5, where it stays; from there a drop to the flat house,
+// whose front eave (z 3) looks down to the pavement.
+export const KITE_STACK = P(10, 8.1, 7.5);
+// noticed from up on the roof terrace (from below the stack is behind a wall); step 1 then takes her up onto the ridge
+export const KITE_NOTICE = Object.freeze({ x: 17, z: 10.4 });
+export const KITE_LISTEN = Object.freeze({ x: 19.9, z: 7.6, r: 1.6 });
+export const KITE_REACH = Object.freeze({ x: 10.8, z: 7.5, y: 8.1, r: 1.5 });
+export const KITE_RETRY = Object.freeze({ x: 17, z: 10.4 });
+export const KITE_STAIRS = list(P(16.75, 5.1, 15.4), P(17, 6.6, 11.2), P(19.9, 8.1, 7.6));
+export const KITE_RUN = list(P(10, 8.1, 7.5), P(8.4, 8.1, 7.5), P(6.8, 8.1, 7.5), P(5, 8.1, 7.5)); // the gusts' hops, the last on the stack
+export const EAVE = Object.freeze({ x: 2.5, z: 3.7, y: 6.6, r: 1.3 });
+export const KITE_CHILD = P(2.5, -4, 1.8); // on the pavement below the flat house's front
+
+// ---- roofs-chimneys (follow-the-leader) ------------------------------------------------------------------------------------
+export const CHIMNEY_STACKS = list(P(-30, 8.1, 7.5), P(-20, 8.1, 7.5), P(0, 8.1, 7.5));
+export const CHIMNEY_ORDER = Object.freeze([1, 0, 2]);
+export const CHIMNEY_LISTEN = Object.freeze({ x: -20, z: 7.5, r: 3 });
+export const WARM_STACK = P(-10, 8.1, 7.5); // ROOFS_DISCOVERIES.chimney
+export const LEADER_PATH = list(P(0, 8.1, 7.5), P(-3.4, 8.1, 7.5), P(-6.8, 8.1, 7.5), P(-10, 8.1, 7.5));
+export const LEADER_RETRY = Object.freeze({ x: 2.5, z: 7.5 });

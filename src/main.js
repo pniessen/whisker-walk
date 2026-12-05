@@ -1314,14 +1314,14 @@ function init() {
       session.weather.update(dt, camera.position, camera);
       // After the weather: a rainbow's sun write becomes the base the Gorge shades.
       session.areaLife.update(dt, t, session.cat.position, camera, session);
-      session.job?.update(dt, t, session.cat.position, camera, session); // the place job (src/jobs/live.js)
+      session.job?.update(dt, t, session.cat.position, camera, session); session.errands?.update(dt); // the place job (src/jobs/live.js), the errands
       session.secrets.update(dt, t, session.cat.position, player.speed);
       session.goldMice.update(t);
       // After player.update: a chase scamper overrides the cat's position.
       session.rival.update(dt, t, session.cat.position, session.cat);
       // v21 3b Task 16: the yard dog, after the rival (they share
       // session.chasing, so only one of them ever moves the cat at a time).
-      session.dog.update(dt, session.cat.position, session.cat, { stalking: player.stalking });
+      session.dog.update(dt, session.cat.position, session.cat, { stalking: player.stalking, still: !!session.story?.softPaws() && !player.inputActive && !((session.pounceTime ?? 0) > 0) });
       // Appletree Farm's animals, after player.update: a cat on a cow's back is
       // carried by her from here (farmanimals.js).
       session.farm.update(dt, t, { cat: session.cat, player, session });
@@ -1331,7 +1331,7 @@ function init() {
       // The Market Square's stallholders and its treats (marketlive.js): the
       // rhythm, the coo and the shoo read where she is now; the hop is added
       // to her own walk (NO_MARKET elsewhere).
-      session.market?.update(dt, t, { cat: session.cat, player, session });
+      session.market?.update(dt, t, { cat: session.cat, player, session }); session.story?.update(dt, t, session.cat.position); // the place story (src/placestory/)
       // Clan Life Part 2: the clan fight, after everything that can move the
       // cat (player.update, a chase): it writes the fighting cat's spot.
       session.clanFight.update(dt, session);
@@ -1378,7 +1378,7 @@ function init() {
       // is taken and never gives a second one (restoreFind).
       if (arrival && handleFindArrival(session, arrival, { progression, log, hud, audio, card: findCard })) noteWalk();
       // The holiday errand's finds (a lazy chunk; none outside a window): the same frame, its own arrivals.
-      session.storyCard?.update(dt);
+      session.storyCard?.update(dt); session.trial?.update(dt); // the skill trial (src/trials/, a lazy chunk; game/trialhook.js), once it has come
       const holidayArrival = session.holidayFinds?.update(dt, t, findFrame);
       if (holidayArrival && session.holidayFinds?.handle(holidayArrival, { progression, log, hud, audio, fx: session.fx, cat: session.cat })) noteWalk();
       session.kittenEnc.update(dt, session.cat.position);
@@ -1430,7 +1430,7 @@ function init() {
         // 'running' would otherwise reopen the same hole silently. The
         // awardOnce return (0 when already seen this walk, points otherwise)
         // is the same per-walk dedup the perch tally now rides.
-        const racePaid = log.awardOnce('goal', 'race-done', session.race.finishLabel);
+        const racePaid = session.race.pay?.(log) ?? log.awardOnce('goal', 'race-done', session.race.finishLabel); // (an errand pays itself)
         if (racePaid > 0) progression.recordFeat?.('race');
         session.fx.burst(session.cat.position, 0xffe27a, 14);
       }

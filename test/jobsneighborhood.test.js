@@ -38,12 +38,12 @@ const SEEDS = [1, 2, 3];
 
 describe('the Neighbourhood job: the recipe', () => {
   it('there is one, in the Neighbourhood, and the pick and the loader know it', () => {
-    expect(RECIPES.map((r) => r.id)).toEqual(['neighborhood-seed']);
+    expect(RECIPES.map((r) => r.id)).toEqual(['neighborhood-seed', 'neighborhood-glasses', 'neighborhood-gate']); // (the last two: job sets B2 batch A, test/jobsbatcha.test.js)
     expect(R.place).toBe('neighborhood');
     expect(RECIPES_BY_PLACE.neighborhood).toBe(RECIPES);
     expect(JOB_PLACES).toContain('neighborhood');
     expect(Object.keys(PLACE_LOADERS)).toContain('neighborhood');
-    expect(planJob('neighborhood', { search: '' })).toBe(R);
+    expect(RECIPES).toContain(planJob('neighborhood', { search: '' })); // (the pick is one of the place's three)
   });
   it('passes validateJob and has every hook (fx, actors, ending) it names, for each seed', () => {
     expect(validateJob(R)).toEqual([]);
@@ -375,17 +375,18 @@ describe('the Neighbourhood has nothing for the job to quiet or wait for', () =>
       expect(jobsApply({ areaId: 'neighborhood', isDen: true })).toBe(false);
       expect(jobsApply({ areaId: 'neighborhood', lesson: { finished: false } })).toBe(false);
     } finally { setJobsForced(null); }
-    expect(area.life).toBeTypeOf('function'); // only to sit the feeder-raid moment out on a job walk (the job has its own squirrel at the feeder)
+    expect(area.life).toBeTypeOf('function'); // only to sit the feeder-raid moment out while a job runs (the job has its own squirrel at the feeder)
   });
-  it('on a job walk the feeder-raid moment is out (restoreErrand puts it back once); a walk with no job keeps both moments and has no life', () => {
+  it('while a job runs the feeder-raid moment is out, and is back when the job is gone; with no job running both moments stay', () => {
     const ids = (a) => a.moments.map((m) => m.id);
     const a = build(new THREE.Scene());
-    expect(a.life({ jobActive: false })).toBeNull();
+    const life = a.life();
     expect(ids(a)).toEqual(['feeder-raid', 'mail-nap']);
-    const life = a.life({ jobActive: true });
-    expect(ids(a)).toEqual(['mail-nap']);
-    life.restoreErrand();
-    life.restoreErrand();
-    expect(ids(a)).toEqual(['feeder-raid', 'mail-nap']);
+    for (let again = 0; again < 2; again++) {
+      life.jobQuiet(true); life.jobQuiet(true);
+      expect(ids(a)).toEqual(['mail-nap']);
+      life.jobQuiet(false); life.jobQuiet(false);
+      expect(ids(a)).toEqual(['feeder-raid', 'mail-nap']);
+    }
   });
 });

@@ -56,6 +56,9 @@ import { validPetName } from './net.js';
 import { AWARDS } from './discoveries.js';
 import { sanitizeJobs, freshJobs } from './jobs/jobsave.js';
 import { SKILL_IDS, friendRungs, hasSkill } from './skills.js';
+import { sanitizeCatStats, sanitizeRecord, isBlank, cleanSince, skillsUnion, adoptCatStats } from './catstats/save.js'; import { growSeam } from './catstats/seam.js'; // per-cat stats (spec 2026-12-03-cat-stats)
+import { writeSkills, adoptTrialRule } from './skillwrites.js'; // the one writer of state.skills, and the trial rule's migration
+import { cleanPlaceStories, storyWearOwned, storyAccessories } from './placestory/save.js'; // the new place stories (docs/story-host.md)
 // v20 Ruffled Fur. enemies.js owns the RULES half of the enemy system and is
 // pure (its only import is skills.js, which is zero-import), so this edge is
 // cycle-free — exactly like the SKILL_IDS import above it. Importing rather
@@ -87,8 +90,9 @@ import { latestMilestoneUpTo, milestoneIndex, styleFor, prizeFor, prizesWonBy } 
 import { FAIR_GAME_IDS, FAIR_PRIZES, gameJournalId, fairPrizesWonBy } from './fairprizes.js';
 import { FOUND_CATALOG } from './foundwear/index.js';
 import { GIFT_CATALOG } from './foundwear/gifts.js';
-import { HOLIDAY_CATALOG, sanitizeHolidays, mergeHolidays, holidayPiecesOwned, withHolidayBit, holidayPrizeIds, sanitizeHolidayFinds, mergeHolidayFinds, holidayKey, HOLIDAY_FINDS_NEEDED } from './foundwear/holidaywear.js';
-import { shelfOpen, holidayYear } from './holidays.js';
+import { HOLIDAY_CATALOG, sanitizeHolidays, mergeHolidays, holidayPiecesOwned, sanitizeHolidayFinds, mergeHolidayFinds } from './foundwear/holidaywear.js';
+import { holidayApi } from './foundwear/holidayapi.js';
+import { shelfOpen } from './holidays.js';
 import { sanitizeEvents, eventWear, eventWearOnOpen, isEventId, eventPresent } from './giftevents.js';
 // v21 Stream 3b: private per-area marks. marks.js is the pure rules half (its only
 // import is propsets.js, a zero-import leaf), so the edge is cycle-free. Every
@@ -261,7 +265,7 @@ for (const t of EXTRA_FEAT_TYPES) {
     throw new Error(`progression: feat tally '${t}' collides with an AWARDS type`);
   }
 }
-const FEAT_TYPES = new Set([...Object.keys(AWARDS), ...EXTRA_FEAT_TYPES]);
+const FEAT_TYPES = new Set([...Object.keys(AWARDS).filter((t) => t !== 'errand'), ...EXTRA_FEAT_TYPES]); // (an errand is per walk: no saved tally)
 // Ceiling on state.feats' per-type lifetime tallies. Same job as
 // STREAK_COUNT_MAX/RACE_MS_MAX above: asFiniteNonNegInt alone would happily
 // persist 1e15 "things tipped over", which is meaningless, renders badly in
@@ -453,7 +457,7 @@ export const CATALOG = {
   // code gives them (`code`), nothing sells or hides them.
   // The holiday outfits (src/foundwear/holidaywear.js) come after the gift ones, before the found: earned pieces (`holiday`, prizes) and shop pieces
   // with a `season` (sold only while that holiday's shelf is open, see canBuy).
-  accessories: accessoriesWithFound(accessoriesWithFound(accessoriesWithFound(BASE_ACCESSORIES, GIFT_CATALOG), HOLIDAY_CATALOG), FOUND_CATALOG),
+  accessories: accessoriesWithFound(accessoriesWithFound(accessoriesWithFound({ ...BASE_ACCESSORIES, ...storyAccessories() }, GIFT_CATALOG), HOLIDAY_CATALOG), FOUND_CATALOG),
   areas: {
     neighborhood: { name: 'Cozy Neighborhood', price: 0 },
     park: { name: 'City Park', price: 50, requires: { area: 'neighborhood', walks: 2 } },
@@ -549,6 +553,7 @@ export const CATALOG = {
 // bounds because a `const` is in its temporal dead zone until its own
 // initializer runs.
 const KNOWN_AREA_IDS = new Set(Object.keys(CATALOG.areas));
+const HOLIDAY_AREAS = new Set([...KNOWN_AREA_IDS, 'den']); // the places a Winter Lights thirds record may name (the den is lit too)
 
 // v21 Stream 2. Accessory ids, for the colony sanitizer (a cat's `wear`, the
 // partner's wardrobe, a trade's give/want) and for the colony methods below.
@@ -695,7 +700,7 @@ function defaultState() {
     crystal: { step: 0, sparks: 0, album: 0, forge: 0, songs: 0, deep: 0, chimes: 0 },
     // Snowville, the Treehouse and the Jungle (milestone N0): each a story step and an album bitmask, nothing earns them yet.
     snowville: { step: 0, candles: 0, album: 0 }, treehouse: { step: 0, letters: 0, album: 0 }, jungle: { step: 0, fruit: 0, album: 0 },
-    den: { owned: [], placed: {} },
+    den: { owned: [], placed: {} }, placeStories: {}, // placeStories: src/placestory/save.js; additive, SAVE_VERSION stays 4
     // v18 Cat Skills. `skills` is the list of ability ids already earned —
     // stored rather than derived so a later threshold change can never
     // revoke an ability a child has already unlocked. `feats` is the
@@ -858,12 +863,14 @@ function defaultState() {
     // stays 4: an older save starts with none.
     holidays: {},
     // The holiday errand's counter (src/world/holidayfinds.js): { christmas2026: 2 }, the finds kept this window, one a walk, up to 3
-    // (then the earned piece is hers). A merge keeps the larger. Additive, so SAVE_VERSION stays 4: an older save starts with none.
+    // (snowstar2026: up to 12; winter2026: the lit places' map). A merge keeps the larger. Additive: SAVE_VERSION stays 4.
     holidayFinds: {},
     // Her own cats that a cat-login merge had no free slot for (src/catmerge.js).
     // Never deleted: one wakes into a slot when a slot is free. Additive, so
     // SAVE_VERSION stays 4: an older save has none.
     sleepingCats: [],
+    trialRule: 1, // skill trials (spec 2026-12-03 §6.2): a fresh save starts under the trial rule; an older one has none (src/skillwrites.js)
+    catStats: {}, catStatsSince: null, // cat stats: per-cat growth and skills, and the day the one-time conversion ran (src/catstats/save.js)
   };
 }
 
@@ -1361,7 +1368,8 @@ function sanitizeSleepingCats(v) {
   for (const c of v.slice(0, 32)) {
     if (out.length >= SLEEPING_MAX) break;
     const one = sanitizeCustomCats([c])[0];
-    if (one) out.push(one);
+    const rec = sanitizeRecord(c?.stats); // a sleeping cat carries her stats record (src/catmerge.js)
+    if (one) out.push(isBlank(rec) ? one : { ...one, stats: rec });
   }
   return out;
 }
@@ -1416,6 +1424,9 @@ function sanitizeState(parsed) {
   const holidays = sanitizeHolidays(parsed.holidays);
   for (const id of holidayPiecesOwned(holidays)) if (knownAcc.has(id) && !unlockedAcc.includes(id)) unlockedAcc.push(id);
 
+  const placeStories = cleanPlaceStories(parsed.placeStories); // their keepsakes to wear are owned: the record is the truth
+  for (const id of storyWearOwned(placeStories)) if (!unlockedAcc.includes(id)) unlockedAcc.push(id);
+
   const equippedCat = typeof parsed.equipped?.cat === 'string' && unlockedCats.includes(parsed.equipped.cat)
     ? parsed.equipped.cat : d.equipped.cat;
   const collar = parsed.equipped?.collar;
@@ -1435,6 +1446,7 @@ function sanitizeState(parsed) {
   // Cat builder: additive, so SAVE_VERSION stays 4. equipped.custom survives only
   // if it names a custom cat that survived sanitising.
   const customCats = sanitizeCustomCats(parsed.customCats);
+  const catStats = sanitizeCatStats(parsed.catStats, customCats, (id) => Object.hasOwn(CATALOG.cats, id));
   // Cats in slot 4 or 5 could only come from the purchase, so they imply it.
   const moreCatSlots = parsed.moreCatSlots === true || customCats.some((c) => CUSTOM_IDS.indexOf(c.id) >= CUSTOM_BASE);
   const wantCustom = parsed.equipped?.custom;
@@ -1477,8 +1489,8 @@ function sanitizeState(parsed) {
     snowville: sanitizeSnowville(parsed.snowville),
     treehouse: sanitizeTreehouse(parsed.treehouse),
     jungle: sanitizeJungle(parsed.jungle),
-    den: sanitizeDen(parsed.den),
-    skills: sanitizeSkills(parsed.skills),
+    den: sanitizeDen(parsed.den), placeStories,
+    skills: skillsUnion(sanitizeSkills(parsed.skills), catStats), // (the union of every cat's skills too)
     feats,
     duskWalks: Math.min(DUSK_WALKS_MAX, asFiniteNonNegInt(parsed.duskWalks, 0)),
     gifts: sanitizeGifts(parsed.gifts),
@@ -1510,8 +1522,10 @@ function sanitizeState(parsed) {
     foundWear,
     events,
     holidays,
-    holidayFinds: sanitizeHolidayFinds(parsed.holidayFinds),
+    holidayFinds: sanitizeHolidayFinds(parsed.holidayFinds, HOLIDAY_AREAS),
     sleepingCats: sanitizeSleepingCats(parsed.sleepingCats),
+    trialRule: parsed.trialRule === 1 ? 1 : 0, // only the number 1; adopt() migrates anything else once
+    catStats, catStatsSince: cleanSince(parsed.catStatsSince),
   };
   if (fm.added.length > 0) ADDED_MOVES.set(result, fm.added);
   // A save that said 'legacy' (retired edition, design 2.2): the hidden flag tells the moved notice, the hidden
@@ -1722,20 +1736,22 @@ export function createProgression(storage) {
     }
   };
 
-  // One place for both load paths: adopt the loaded state, persist at once if
-  // retirement rewrote it, and queue the farewell if the equipped cat was retired.
+  // One place for every load path: adopt the loaded state, persist at once if
+  // retirement or the trial rule rewrote it, and queue the farewell if the equipped cat was retired.
   // One write either way (Polish 3: the farewell path used to write twice).
   /** @param {LoadedState} loaded @returns {void} */
   const adopt = (loaded) => {
     state = loaded.state;
     keepMain = !!loaded.keepMain;
+    const granted = adoptTrialRule(state); // the trial rule's one-time grant, written at once (src/skillwrites.js)
+    adoptCatStats(state); // the one-time per-cat conversion (the marker rides along with the next write)
     for (const id of ADDED_MOVES.get(state) ?? []) if (!pendingMoves.includes(id)) pendingMoves.push(id);
     if (loaded.farewell) {
       // The line names the preset that takes over, so it must be the one walked.
       state.equipped.custom = null;
       pendingFarewell = ROSA_FAREWELL(CATALOG.cats[state.equipped.cat].name);
     }
-    if (loaded.changed || loaded.farewell) save();
+    if (loaded.changed || loaded.farewell || granted) save();
   };
   {
     const raw = readRaw(storage);
@@ -2069,7 +2085,7 @@ export function createProgression(storage) {
       const born = totalWalks(state.walks); // her own walks (catrole.js) count from here
       state.customCats.push({ id, name: /** @type {string} */ (name), personality: /** @type {string} */ (personality), look: sanitizeLook(look), ...(born > 0 && { catRole: { born, pick: null, stem: null, seen: 0 } }) });
       // A new cat on a reused id starts clean (R17); editing keeps scars.
-      delete state.scars[id];
+      delete state.scars[id]; delete state.catStats[id];
       save();
       return id;
     },
@@ -2149,7 +2165,7 @@ export function createProgression(storage) {
       if (!gone.length && !slept) return 0;
       state.customCats = state.customCats.filter((c) => c.id === keep);
       state.sleepingCats = [];
-      for (const c of gone) delete state.scars[c.id];
+      for (const c of gone) { delete state.scars[c.id]; delete state.catStats[c.id]; }
       save();
       return gone.length + slept;
     },
@@ -2519,7 +2535,7 @@ export function createProgression(storage) {
         writeBackup(storage, 'reset', raw);
       }
       keepMain = false;
-      state = defaultState();
+      state = defaultState(); adoptCatStats(state);
       save();
     },
     /** @param {string | null} name @returns {void} */
@@ -2539,6 +2555,8 @@ export function createProgression(storage) {
       state.journal[type] = (state.journal[type] ?? 0) + 1;
       save();
     },
+    // A new place story's one write, saved when `apply` says it changed something (the lazy host hands in src/placestory/change.js).
+    savePlaceStory(/** @type {(s: State) => boolean} */ apply) { const changed = apply(state); if (changed) save(); return changed; },
     // winFairGame(game) — one of the Fairground's three games won (src/fairgames.js).
     // Its journal page counts one more; the FIRST win ever gives its prize:
     // owned from now on (rebuilt from the page on every load), and put on if
@@ -2577,36 +2595,7 @@ export function createProgression(storage) {
       save();
       return isNew;
     },
-    // earnHolidayPiece(holiday, bit[, now]) — an earned holiday piece (src/foundwear/holidaywear.js): its bit is set in
-    // the `holidays` record for this window's year (and kept for good), and the piece is owned in the same save().
-    // Never put on. True when she did not own it before; an unknown holiday or bit, or a holiday outside its window
-    // (unless a ?holiday= override pins it), is false and writes nothing.
-    /** @param {string} holiday @param {number} bit @param {Date} [now] @returns {boolean} */
-    earnHolidayPiece(holiday, bit, now = new Date()) {
-      const id = holidayPrizeIds(holiday)[bit];
-      const year = holidayYear(holiday, now);
-      if (!id || year === null || !Object.hasOwn(CATALOG.accessories, id)) return false;
-      state.holidays = withHolidayBit(state.holidays, holiday, year, bit);
-      const isNew = !state.unlocked.accessories.includes(id);
-      if (isNew) state.unlocked.accessories.push(id);
-      save();
-      return isNew;
-    },
-    // recordHolidayFind(holiday[, now]) — one find of the holiday errand kept (an ornament, a dreidel or a gelt coin; the walk counts one a
-    // walk): { count, done, earned }. The third gives the holiday's earned piece (earned: true when it is new to her); more after that
-    // change nothing. Null outside the holiday's window (a ?holiday= override counts) or for Winter Lights. No paws.
-    /** @param {string} holiday @param {Date} [now] @returns {HolidayFindResult | null} */
-    recordHolidayFind(holiday, now = new Date()) {
-      const year = holiday === 'winter' ? null : holidayYear(holiday, now);
-      if (year === null) return null;
-      const key = holidayKey(holiday, year);
-      const had = state.holidayFinds[key] ?? 0;
-      if (had >= HOLIDAY_FINDS_NEEDED) return { count: had, done: true, earned: false };
-      const count = had + 1;
-      state.holidayFinds = { ...state.holidayFinds, [key]: count };
-      if (count < HOLIDAY_FINDS_NEEDED) { save(); return { count, done: false, earned: false }; }
-      return { count, done: true, earned: api.earnHolidayPiece(holiday, 0, now) };
-    },
+    ...holidayApi(() => state, () => save(), HOLIDAY_AREAS, CATALOG.accessories), // earnHolidayPiece, recordHolidayFind, recordWinterSparks (src/foundwear/holidayapi.js)
     // recordFeat(type) — v18. Bumps the lifetime tally for one discovery
     // type by one. Its PRIMARY caller is pay() in discoveries.js, the single
     // funnel every award() / awardOnce() in the game already passes through.
@@ -2642,51 +2631,21 @@ export function createProgression(storage) {
     // Unknown types are ignored rather than stored: state.feats' key
     // vocabulary is exactly AWARDS' keys, so anything else would just be
     // dropped again by sanitizeFeats on the next load.
-    /** @param {unknown} type @returns {void} */
-    recordFeat(type) {
-      if (typeof type !== 'string' || !FEAT_TYPES.has(type)) return;
+    /** @param {unknown} type @param {boolean} [again] @param {string} [key] @returns {void} */
+    recordFeat(type, again, key) {
+      if (typeof type !== 'string' || !FEAT_TYPES.has(type)) { if (type === 'errand') { growSeam.feat?.(state, type, again, key); save(); } return; } // an errand grows stats, saved tally or not
       const cur = asFiniteNonNegInt(state.feats[type], 0);
       if (cur >= FEAT_COUNT_MAX) return;
-      state.feats[type] = cur + 1;
+      state.feats[type] = cur + 1; growSeam.feat?.(state, type, again, key); // cat stats grow from the same stream (src/catstats/grow.js)
       save();
     },
-    // recordSkillUnlocks(ids) → array of the ids that were NEWLY added,
-    // in catalog order. v18 Task 1.4.
-    //
-    // This is the only writer of state.skills. Without it the field
-    // sanitizes correctly but is never populated, which quietly voids the
-    // spec's guarantee that "a later threshold change must never revoke an
-    // ability a child already earned" — hasSkill's union would then rest
-    // entirely on the live predicate.
-    //
-    // The RETURN VALUE is the point of the signature: Task 2.7's in-walk
-    // unlock celebration needs to know which abilities fired just now, and
-    // that is exactly "what this call added", not "what the player has".
-    // Calling it twice with the same ids therefore returns [] the second
-    // time — the celebration cannot double-fire.
-    //
-    // `ids` is normally unlockedSkills(state), but it is treated as
-    // untrusted anyway (same discipline as sanitizeSkills): non-strings and
-    // unknown ids are dropped, order is forced to catalog order rather than
-    // caller order so state.skills is stable regardless of who calls, and
-    // the result is capped at the catalog length. save() only runs when
-    // something actually changed, so a per-walk call on a player who has
-    // unlocked nothing new is not a write.
+    // recordSkillUnlocks(ids) → the ids NEWLY added to state.skills, in catalog
+    // order (v18 Task 1.4). The one writer is writeSkills (src/skillwrites.js).
     /** @param {unknown} ids @returns {string[]} */
     recordSkillUnlocks(ids) {
-      if (!Array.isArray(ids)) return [];
-      const wanted = new Set(ids.filter((id) => typeof id === 'string' && KNOWN_SKILL_IDS.has(id)));
-      const already = new Set(state.skills);
-      const added = SKILL_IDS.filter((id) => wanted.has(id) && !already.has(id));
-      if (added.length === 0) return [];
-      const merged = SKILL_IDS.filter((id) => already.has(id) || wanted.has(id));
-      state.skills = merged.slice(0, KNOWN_SKILL_IDS.size);
-      save();
-      // A skill dropped by the cap was not actually recorded, so it must not
-      // be reported as newly unlocked either (unreachable while the cap is
-      // the catalog length, but the two must not be able to disagree).
-      const kept = new Set(state.skills);
-      return added.filter((id) => kept.has(id));
+      const added = writeSkills(state, ids);
+      if (added.length > 0) save();
+      return added;
     },
     // ---------------------------------------------------------------------
     // v18 Task 3.2 — Gift Paws. Three tiny methods over state.gifts.
@@ -3239,7 +3198,7 @@ export function createProgression(storage) {
       }
       // Holiday pieces likewise: either side's earned bits are kept, and their pieces owned.
       state.holidays = mergeHolidays(localHolidays, state.holidays);
-      state.holidayFinds = mergeHolidayFinds(localHolidayFinds, state.holidayFinds);
+      state.holidayFinds = mergeHolidayFinds(localHolidayFinds, state.holidayFinds, HOLIDAY_AREAS);
       for (const id of holidayPiecesOwned(state.holidays)) {
         if (!state.unlocked.accessories.includes(id)) state.unlocked.accessories.push(id);
       }

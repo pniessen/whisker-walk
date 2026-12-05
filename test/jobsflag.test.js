@@ -5,25 +5,25 @@ afterEach(() => setJobsForced(null));
 const base = { areaId: 'docks', isDen: false, lesson: null, roomCaps: false, roomSeed: undefined };
 
 describe('the jobs flag', () => {
-  it('is off by default (no address bar) and a test can force it', () => {
-    expect(jobsOn()).toBe(false);
-    setJobsForced(true); expect(jobsOn()).toBe(true);
+  it('is on by default (no address bar) and a test can force it', () => {
+    expect(jobsOn()).toBe(true);
     setJobsForced(false); expect(jobsOn()).toBe(false);
-    setJobsForced(null); expect(jobsOn()).toBe(false);
+    setJobsForced(true); expect(jobsOn()).toBe(true);
+    setJobsForced(null); expect(jobsOn()).toBe(true);
   });
   it('reads ?jobs= at call time', () => {
     const saved = globalThis.location;
     try {
       globalThis.location = { search: '?jobs=1' }; expect(jobsOn()).toBe(true);
       globalThis.location = { search: '?jobs=0' }; expect(jobsOn()).toBe(false);
-      globalThis.location = { search: '' }; expect(jobsOn()).toBe(false);
+      globalThis.location = { search: '' }; expect(jobsOn()).toBe(true);
     } finally { if (saved === undefined) delete globalThis.location; else globalThis.location = saved; }
   });
 });
 
 describe('jobsApply: when a walk gets a job', () => {
   it('names the pilot places', () => { expect(JOB_PLACES).toEqual(['docks', 'reef', 'woods', 'park', 'neighborhood', 'farm', 'market', 'fair', 'roofs', 'seaside', 'house', 'lighthouse', 'treehouse', 'greenhouse', 'jungle', 'crystal', 'moon', 'snowville', 'moor', 'river', 'pines', 'gorge']); });
-  it('flag off: never', () => { expect(jobsApply(base)).toBe(false); });
+  it('flag off: never', () => { setJobsForced(false); expect(jobsApply(base)).toBe(false); });
   describe('flag on', () => {
     it('a pilot place applies; others do not', () => {
       setJobsForced(true);

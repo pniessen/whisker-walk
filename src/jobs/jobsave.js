@@ -1,8 +1,10 @@
 // The job part of the saved game (state.jobs): which job each place did last, how often each job was done, and the docks/woods postcards.
 // Kept tiny: the saved game loads it at start-up. Additive: SAVE_VERSION stays 4.
 import { JOB_ID_RE } from './jobid.js';
+import { JOB_PLACES as ALL_PLACES, jobsOn } from './jobflag.js';
+import { bus } from '../events.js';
 
-export const JOB_PLACES = Object.freeze(['docks', 'reef', 'woods']);
+export const JOB_PLACES = Object.freeze(['docks', 'reef', 'woods']); // the places a fresh save lists in last (the shape of 2026-11); `last` may now name any job place (S1)
 const ALBUM_PLACES = ['docks', 'woods']; // the Reef's job pays into the Reef's own album (state.reef.album)
 const MAX_DONE = 64, MAX_COUNT = 999, ALBUM_MAX = 4095;
 
@@ -14,7 +16,7 @@ const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 export function sanitizeJobs(v) {
   const out = freshJobs();
   if (!plain(v)) return out;
-  if (plain(v.last)) for (const p of JOB_PLACES) if (typeof v.last[p] === 'string' && JOB_ID_RE.test(v.last[p])) out.last[p] = v.last[p];
+  if (plain(v.last)) for (const p of ALL_PLACES) if (typeof v.last[p] === 'string' && JOB_ID_RE.test(v.last[p])) out.last[p] = v.last[p]; // S1: every job place, additive
   if (plain(v.done)) {
     for (const id of Object.keys(v.done)) {
       if (id === '__proto__' || !JOB_ID_RE.test(id) || Object.keys(out.done).length >= MAX_DONE) continue;
@@ -31,7 +33,7 @@ export function mergeJobs(L, C) {
   const done = { ...C.done };
   for (const id of Object.keys(L.done)) done[id] = Math.max(L.done[id], done[id] ?? 0);
   const last = {};
-  for (const p of JOB_PLACES) last[p] = L.last[p] || C.last[p]; // local's if it has one, else the cloud's
+  for (const p of ALL_PLACES) last[p] = L.last[p] || C.last[p]; // local's if it has one, else the cloud's
   return sanitizeJobs({
     last,
     done,
@@ -48,10 +50,29 @@ export function recordJobDone(progression, jobId, place) {
   const jobs = sanitizeJobs(s.jobs);
   const first = !Object.hasOwn(jobs.done, jobId);
   jobs.done[jobId] = Math.min(MAX_COUNT, (jobs.done[jobId] ?? 0) + 1);
-  if (JOB_PLACES.includes(place)) jobs.last[place] = jobId;
+  if (ALL_PLACES.includes(place)) jobs.last[place] = jobId; // S1: every place, not just three
   if (place === 'reef') s.reef = { ...(s.reef ?? {}), album: lowestUnset(s.reef?.album ?? 0) };
   else if (ALBUM_PLACES.includes(place)) jobs.album[place] = lowestUnset(jobs.album[place]);
   s.jobs = sanitizeJobs(jobs);
   progression.addPoints?.(0); // the save's own "persist now": it adds nothing
   return { first };
 }
+
+// A job that runs from its own code (the farm, market, lighthouse and greenhouse jobs, an errand of the day) was finished: it only becomes the place's `last`
+// (the no-repeat rule reads it for every source). Its counts stay in the journal it already has, so nothing is added to `done`. S1.
+export function recordFinish(state, place, jobId, source) {
+  if (!ALL_PLACES.includes(place) || typeof jobId !== 'string' || !JOB_ID_RE.test(jobId) || !source) return;
+  const jobs = sanitizeJobs(state.jobs);
+  jobs.last[place] = jobId;
+  state.jobs = sanitizeJobs(jobs);
+}
+
+// What a job's own code calls when it is finished (the farm, market, lighthouse and greenhouse jobs, an errand of the day): recordFinish, and the save's own "persist now".
+// With jobs off nothing is written.
+export function noteFinish(/** @type {{ state?: object, addPoints?: (n: number) => unknown } | null | undefined} */ progression, /** @type {string} */ place, /** @type {string} */ jobId, /** @type {string} */ source) {
+  if (!jobsOn() || !progression?.state) return;
+  recordFinish(progression.state, place, jobId, source);
+  progression.addPoints?.(0);
+}
+// The same from a file that may not import this one (the Moon's chunk keeps to its own): { progression, place, id, source } on the bus.
+bus.on('job:finished', (/** @type {{ progression?: Parameters<typeof noteFinish>[0], place: string, id: string, source: string }} */ e) => noteFinish(e?.progression, e?.place, e?.id, e?.source));

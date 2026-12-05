@@ -79,8 +79,8 @@ export function build(scene) {
         const light = createJungleLight(ctx.roomSeed === undefined ? ctx : { ...ctx, schedule: createRainSchedule((ctx.roomSeed ^ RAIN_SEED) >>> 0) }); // in a room the showers are the room's (the same on every device)
         const mossy = createMossy({ scene: ctx.scene, progression: ctx.progression, audio: ctx.audio, reducedMotion: ctx.reducedMotion, send: ctx.sendEvent });
         const wing = ST.b?.wing?.({ scene: ctx.scene, mossy, light, progression: ctx.progression, log: ctx.log, audio: ctx.audio, tier: ctx.tier, reducedMotion: ctx.reducedMotion, send: ctx.sendEvent }); // the table, the strings of lights and the Rain Supper (milestone J5)
-        const makeErrand = () => ST.story?.errand?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, progression: ctx.progression, log: ctx.log, audio: ctx.audio, roomSeed: ctx.roomSeed, visits: ctx.visits, send: ctx.sendEvent }); // Mossy's errand of the day (milestone J7, in stage b)
-        let errand = ctx.jobActive ? null : makeErrand(); // (a job walk has no errand of the day, and so none of its words)
+        const makeErrand = () => ST.story?.errand?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, progression: ctx.progression, log: ctx.log, audio: ctx.audio, roomSeed: ctx.roomSeed, visits: ctx.visits, send: ctx.sendEvent, jobSet: ctx.jobSet }); // Mossy's errand of the day (milestone J7, in stage b)
+        let errand = ctx.jobActive && !ctx.jobSet ? null : makeErrand(); // (a dealt job's walk has no errand of the day; on a job set walk it waits its turn, jobgate.js)
         const strays = ST.b?.strays?.({ scene: ctx.scene, ground: ctx.ground, tier: ctx.tier, roomSeed: ctx.roomSeed, reducedMotion: ctx.reducedMotion, colliders: area.colliders }); // the four jungle strays (round two, in stage b)
         const prompts = createJunglePrompts(mossy, wing, { promptAt: (p) => errand?.promptAt(p) ?? null, interact: () => errand?.interact() ?? null }, strays); // (the errand by a getter: restoreErrand() builds it after this line)
         const finds = ST.b?.finds?.life(ctx); // the six discoveries (milestone J3)
@@ -89,6 +89,7 @@ export function build(scene) {
         return {
           light,
           spottable: critters?.spottable ?? [],
+          jobOffers: () => (errand?.state?.eligible && !errand.state.done ? [errand.state.kind] : []), // today's errand while it can still be done (the welcome card, game/walkjobs.js)
           mossy,
           wing,
           promptAt: (catPos) => prompts.promptAt(catPos),
@@ -96,7 +97,8 @@ export function build(scene) {
           // a step done by anyone in the room (a `jl-` event): an errand done by a partner is credited to ours, a supper begun by a partner starts ours, any other step is Mossy's
           credit: (ev) => errand?.credit(ev) ?? wing?.credit(ev) ?? mossy.credit(ev),
           update(dt, t, catPos, camera, session) { light.update(dt, t, catPos); mossy.update(dt, t, catPos, camera, session); wing?.update(dt, t); errand?.update(dt, t, catPos, camera, session); finds?.update(dt, t, catPos); critters?.update(dt, t, catPos, light.state); air?.update(dt, t, catPos, light.state.strength, camera, session); strays?.update(dt, t, catPos); },
-          ...(ctx.jobActive ? { restoreErrand(/** @type {{ midWalk?: boolean }} */ opt) { for (const m of jobFlags.macaws) m.on = false; if (!opt?.midWalk) errand ??= makeErrand() ?? null; } } : {}), // only on a job walk: the job did not start (or ended), so the macaws are the world's again (a job that ended mid-walk keeps the errand away)
+          jobQuiet(/** @type {boolean} */ on) { if (!on) for (const m of jobFlags.macaws) m.on = false; }, // when a place job is gone the macaws are the world's again
+          ...(ctx.jobActive ? { restoreErrand(/** @type {{ midWalk?: boolean }} */ opt) { if (!opt?.midWalk) errand ??= makeErrand() ?? null; } } : {}), // only on a job walk: Mossy's errand is back
           dispose() { for (const m of jobFlags.macaws) m.on = false; air?.dispose(); strays?.dispose(); errand?.dispose(); critters?.dispose(); finds?.dispose(); wing?.dispose(); mossy.dispose(); light.dispose(); },
         };
       },

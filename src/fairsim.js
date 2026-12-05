@@ -167,7 +167,7 @@ export function createFairSim(area, /** @type {{ reducedMotion?: boolean }} */ {
     }));
     // the plinth's edge: nothing lands inside it (its collider says the same)
     const baseR = Math.max(...area.colliders.filter((c) => c.x === cx && c.z === cz).map((c) => c.r), RIDE.MGR_DECK_R + 0.4);
-    return { cx, cz, deckY, bob: g.bob, horses, deck, all: [...horses, ...deck], baseR };
+    return { cx, cz, deckY, bob: g.bob, horses, deck, all: [...horses, ...deck], baseR, offOnly: false };
   })();
   seats.push(...mgr.all);
 
@@ -596,7 +596,7 @@ export function createFairSim(area, /** @type {{ reducedMotion?: boolean }} */ {
   function jumpTarget(cat, from, last = /** @type {import('./coop/rides.js').RideSpot | null} */ (null), slack = 0, taken = /** @type {import('./coop/rides.js').RideSpot | null} */ (null)) {
     if (from && from.fair) {
       if (from.rideId === 'mgr') {
-        const h = nextHorse(from, last, taken);
+        const h = mgr.offOnly && from.seatKind === 'horse' ? null : nextHorse(from, last, taken); // (offOnly: a story's star hop)
         return h ? answer('hop', h) : answer('off');
       }
       if (from.seatKind === 'gondola') {

@@ -9,11 +9,20 @@
 // in the same tick. A test that wants a place to be slow, or to fail, hands
 // its own loader in.
 import * as THREE from 'three';
+import { afterEach } from 'vitest';
+import { diagnostics } from '../../src/diagnostics.js';
 import { createWalkLifecycle } from '../../src/game/walk.js';
 import { createSessionStore } from '../../src/game/session.js';
 import { createAreaLoader } from '../../src/game/areaload.js';
 import { createProgression } from '../../src/progression.js';
 import { resolveQuality } from '../../src/render/quality.js';
+
+// A job that throws on a real walk is only noted (src/diagnostics.js) and the walk goes on, so a test that walks would pass over it: any job error fails the test.
+afterEach(() => {
+  const bad = diagnostics.entries().filter((e) => e.kind === 'job').map((e) => `${e.message} (${e.source}:${e.line}, x${e.count})`);
+  diagnostics.clear();
+  if (bad.length) throw new Error(`a walk noted job error(s):\n${bad.slice(0, 5).join('\n')}`);
+});
 
 export function memStorage() {
   const map = new Map();
@@ -36,9 +45,10 @@ function fakeContext() {
 // Enough of an element for the chat wheel, the minimap and the unlock card.
 export function fakeEl() {
   return {
+    ownerDocument: { createElement: () => fakeEl() }, // a walk can show a skill card (a cat is born with some skills)
     width: 0, height: 0, getContext: fakeContext,
     classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: {},
-    setAttribute() {}, appendChild() {}, insertBefore() {}, addEventListener() {}, removeEventListener() {},
+    setAttribute() {}, append() {}, appendChild() {}, insertBefore() {}, addEventListener() {}, removeEventListener() {},
     remove() {}, contains: () => false, querySelector: () => fakeEl(), querySelectorAll: () => [],
   };
 }

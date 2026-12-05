@@ -13,6 +13,7 @@ import { PERSONALITIES } from '../cat/brain.js';
 import { placePace, placeFloat } from '../placephysics.js';
 import { activeCat, sanitizeCustomCats, presetFor } from '../customcats.js';
 import { sanitizeOutfits, sameWear, wornNow } from '../outfits.js';
+import { effectStars, paceFor } from '../catstats/effects.js';
 
 export const SECOND_ID = 'local:2'; // a remote's id; nothing ever sends it anywhere
 const LOANERS = ['siamese', 'black', 'calico', 'persian', 'mainecoon', 'tabby'];
@@ -65,7 +66,8 @@ export function createMover({ ground, state, pick, at, reducedMotion = false, pl
   body.rotation.y = at.yaw ?? 0;
   const cam = new THREE.PerspectiveCamera();
   const player = createPlayer(cam, null, { headless: true });
-  const pace = 2.2 + (PERSONALITIES[pick.breed]?.speed ?? 2) * 0.8; // the same rule as cat one's pace
+  const stars = (body.userData.stars = effectStars(state, pick.key, pick.breed)); // her own Speed and Senses
+  const pace = paceFor(pick.breed, stars); // the same rule as cat one's pace
   player.setAvatar(body, placePace(pace, place)); // the place's own pace and float row (the Reef's slower swim and kick), as cat one's walk sets them
   player.setFloat(placeFloat(place));
   player.setGround(ground);

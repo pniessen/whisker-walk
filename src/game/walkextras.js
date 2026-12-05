@@ -8,3 +8,5 @@ export { createYardDog } from '../yarddog.js';
 export { kittenPlan, createKittenEncounter } from '../kitten.js';
 export { raceCourse, createRace } from '../race.js';
 export { createStripTiles } from '../render/striptiles.js';
+export { startGrowthWatch } from '../catstats/grow.js';
+export { growthCardHtml } from '../catstats/growcard.js';

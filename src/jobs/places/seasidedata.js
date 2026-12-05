@@ -37,3 +37,36 @@ export const WATCH_YAWS = Object.freeze([-1.45, -0.4, 1.7]); // down the deck to
 // STEP 3, the hunt: it hops down from the post and runs along the deck, from spot to spot, with the flag in its beak.
 export const HUNT = Object.freeze([P(30.3, -10.1), P(35, -9.4), P(26.4, -9.2), P(34.2, -9.9)]);
 export const HUNT_RETRY = P(29.8, -9.0);
+
+// ---- SEASIDE-LUNCH: the fisherman's lunch bag floats in the shallows, gulls wheel over it -------------------------------------------------------------
+// The sea's walkable shallows are the first 1.5 m (SEA: x 25 .. 26.5), so the bag floats there, not out where only Sea Legs reach (the premise said 31, -3). Nothing needs a skill.
+export const FISHER = P(32, -10); // the pier's villager spot (seasidelife.js JOB_BORROWS.villager): the world's own sits out on a job walk, the job's fisherman stands in
+export const FISHER_LISTEN = Object.freeze({ x: 30.4, z: -9.7, r: 2 }); // on the deck by him
+export const LUNCH_BAG = P(26, -2.5);
+export const LUNCH_WADE = Object.freeze({ x: 26, z: -2.5, r: 1.2 });
+export const LUNCH_DELIVER = Object.freeze({ x: 31, z: -9.7, r: 1.8 });
+export const LUNCH_ID = 'seaside-lunch';
+export const BAG_BOB = 0.12; // m above the water: the bag's lowest
+// The gulls over the bag: circle centre, radius, height, turns per second (negative: the other way), where in the circle they begin. They never dive.
+export const GLIDERS = Object.freeze([
+  Object.freeze({ cx: LUNCH_BAG.x, cz: LUNCH_BAG.z, radius: 2.4, height: 3.6, speed: 0.14, phase: 0 }),
+  Object.freeze({ cx: LUNCH_BAG.x, cz: LUNCH_BAG.z, radius: 3.2, height: 4.4, speed: -0.11, phase: 2.2 }),
+  Object.freeze({ cx: LUNCH_BAG.x, cz: LUNCH_BAG.z, radius: 2.8, height: 3.1, speed: 0.12, phase: 4.1 }),
+]);
+
+// ---- SEASIDE-BALL: the kids' beach ball skips from snag to snag down the beach -----------------------------------------------------------------------
+// The world's own tossing pair stands at (9.2, -3.4) and (12, -5.8) (SEASIDE_FOLK 'toss-adult', 'toss-child'): the job's own pair stands in the same two spots while the world's sit out (and so does the world's ball).
+export const TOSS_ADULT = P(9.2, -3.4);
+export const TOSS_CHILD = P(12, -5.8);
+export const TOSS_IDS = Object.freeze(['toss-adult', 'toss-child']);
+export const BALL_LISTEN = Object.freeze({ x: 10.5, z: -4.4, r: 2.6 });
+export const BALL_SNAGS = Object.freeze([P(7.6, -8.6), P(-6.6, 10.8), P(5.4, 19.2)]); // the finished castle, the rock, the towels
+export const BALL_RETRY = P(9.4, -6.6);
+export const BALL_START = P(8.6, -6.2); // between the kids and the first snag
+export const BALL_REACH_RETRY = P(8.4, 13.4); // where a fall on the last leg puts her back: open sand, in sight of the towels
+export const BALL_REST = P(4.2, 19.0); // held for good by the towels, by the umbrella
+export const BALL_REACH = Object.freeze({ x: 4.6, z: 18.0, r: 1.8 });
+export const BALL_SPEED = 3.6; // m/s along the beach
+export const BALL_R = 0.28;
+export const BALL_ID = 'seaside-ball';
+export const KIDS_RUN_SPEED = 2.6;

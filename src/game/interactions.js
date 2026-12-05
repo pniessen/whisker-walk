@@ -16,7 +16,7 @@
 
 import { PERSONALITIES } from '../cat/brain.js';
 import { FLAT_GROUND } from '../ground.js';
-import { hasSkill } from '../skills.js';
+import { hasSkill } from '../skills.js'; import { revealRange } from '../catstats/effects.js';
 import { isGrudgeableStray } from '../straycats.js';
 import { labelFor, critterLabel } from './labels.js';
 import { keySniff } from './autosniff.js';
@@ -177,7 +177,7 @@ export function createInteractions({
 
   function updateInteractions(s) {
     const catP = s.cat.position;
-    const reveal = PERSONALITIES[s.cat.userData.breed].special === 'keenNose' ? 14 : 7;
+    const reveal = revealRange(s.cat.userData.breed, s.cat.userData.stars); // Senses (catstats/effects.js)
     for (const [id, m] of s.collectibleMeshes) {
       const c = s.areaData.collectibles.find((x) => x.id === id);
       m.visible = Math.hypot(c.x - catP.x, c.z - catP.z) < reveal;
@@ -262,7 +262,7 @@ export function createInteractions({
         log.awardOnce(sec.award, sec.key, sec.label);
       }
     }
-    s.prompt = null;
+    s.prompt = null; const hushed = !!s.job?.hush?.(catP); // a place job at hand: no bystander offers (nose touch, feed, scratch, mark, nibble)
     // Clan Life Part 2: no prompts during a fight (the sheet owns the keys).
     if (s.fight) {
       setPrompt(null);
@@ -397,7 +397,7 @@ export function createInteractions({
       // The affordability message lives in the PROMPT, not only in the press,
       // mirroring the 'collect' branch's "Paws full!" — the player finds out
       // before committing. handleInteract re-checks it regardless.
-      const stray = s.strayCats.nearest(catP, STRAY_PROMPT_RANGE, { promptable: true });
+      const stray = hushed ? null : s.strayCats.nearest(catP, STRAY_PROMPT_RANGE, { promptable: true });
       if (stray && stray.cross) {
         s.prompt = { kind: 'stray-gift', data: stray };
         setPrompt(spendablePoints() >= TREAT_COST
@@ -456,7 +456,7 @@ export function createInteractions({
       // nothing and tame a cat out of place. The territories (the Woods, the
       // River, the Moor, the Pines) are in COLONY_AREAS and are fed.
       const colony = progression.state?.colony;
-      if (colony && progression.feedColonyCat && feedsHere(s.areaId)) {
+      if (!hushed && colony && progression.feedColonyCat && feedsHere(s.areaId)) {
         const members = progression.colonyMembers?.() ?? 1;
         const now = Date.now();
         const answer = (st) => canFeed(colony, st.name, pid, s.walkStamp, { members, now });
@@ -479,7 +479,7 @@ export function createInteractions({
         }
       }
     }
-    if (!s.prompt && s.clanCats?.list.length) {
+    if (!s.prompt && !hushed && s.clanCats?.list.length) {
       // Task 5 (the clanmates): the nearest clanmate that still has an offer. Below
       // the stray slots (a stray standing nearer still gets its greet first),
       // above the ghost. Touch noses anywhere; boop and patrol only at home.
@@ -510,7 +510,7 @@ export function createInteractions({
       }
     }
     if (!s.prompt) {
-      const ghost = s.ghosts.nearest(catP, 2.5);
+      const ghost = hushed ? null : s.ghosts.nearest(catP, 2.5);
       if (ghost) {
         s.prompt = { kind: 'ghost', data: ghost };
         setPrompt(`E — touch noses with ${ghost.petName} 👻`);
@@ -593,7 +593,7 @@ export function createInteractions({
     }
     if (!s.prompt) {
       for (const c of s.critters.list) {
-        if (c.type !== 'villager' || c.scratched) continue;
+        if (hushed || c.type !== 'villager' || c.scratched) continue;
         if (villagerPos(c, _vpos).distanceTo(catP) < 2.2) {
           s.prompt = { kind: 'scratch', data: c };
           setPrompt('E — get head scratches');
@@ -605,7 +605,7 @@ export function createInteractions({
       if (c.type === 'villager' && c.scratched && villagerPos(c, _vpos).distanceTo(catP) > 4) c.scratched = false;
     }
     if (!s.prompt) {
-      const remote = s.remotes.nearest(catP, 1.5);
+      const remote = hushed ? null : s.remotes.nearest(catP, 1.5);
       if (remote) {
         s.prompt = { kind: 'boop', data: remote };
         setPrompt(`E — touch noses with ${remote.petName}`);
@@ -643,7 +643,7 @@ export function createInteractions({
     // over (contested): re-marking takes it back. From the ground only, never
     // swimming. Guarded on the session's marks renderer, so a stand-in test
     // session without one never offers it. The den has no markables.
-    if (!s.prompt && s.playerMarks && !s.perched && !player.swimming && !lesson) {
+    if (!s.prompt && !hushed && s.playerMarks && !s.perched && !player.swimming && !lesson) {
       const target = markableToScratch(s, catP);
       if (target) {
         s.prompt = { kind: 'mark', data: target };
@@ -655,7 +655,7 @@ export function createInteractions({
     // with a marks renderer, and only where the walk has a rival border (the
     // den's NO_RIVAL has borderMarks: null). Only a decal whose ring has no
     // border mark of mine on it yet.
-    if (!s.prompt && s.playerMarks && s.rival?.borderMarks && !s.perched && !player.swimming && !lesson) {
+    if (!s.prompt && !hushed && s.playerMarks && s.rival?.borderMarks && !s.perched && !player.swimming && !lesson) {
       const target = borderDecalToScent(s, catP);
       if (target) {
         s.prompt = { kind: 'border-mark', data: target };
@@ -667,7 +667,7 @@ export function createInteractions({
     // gift-leave and drop, so holding something never hides a bowl. From the
     // ground only (restInReach), and never over a rest already on.
     if (!s.prompt) {
-      const spot = restInReach(s, catP);
+      const spot = hushed ? null : restInReach(s, catP);
       if (spot) {
         s.prompt = { kind: 'rest', data: spot };
         setPrompt(REST_PROMPTS[spot.kind]);
@@ -709,7 +709,7 @@ export function createInteractions({
     // 3m-wide target that would otherwise shadow a stray standing on it. A
     // cat without the skill never reaches this branch at all, so the prompt
     // ladder is byte-identical to today's for a no-skills save.
-    if (!s.prompt && s.gifts && !lesson && hasSkill(progression.state, 'gift-paws')) {
+    if (!s.prompt && !hushed && s.gifts && !lesson && hasSkill(progression.state, 'gift-paws')) {
       const spot = openScenicNear(s, catP);
       if (spot) {
         s.prompt = { kind: 'gift-leave', data: spot };
@@ -722,10 +722,10 @@ export function createInteractions({
     // could land somewhere the cat cannot reach. Nor on a raised deck (the
     // pier, the Docks bridges; ruling R42): a drop is placed at ground height,
     // under the boards, where it cannot be seen. The cat just keeps holding it.
-    if (!s.prompt && carry?.mouth.held && !carry.mouth.held.treat && !s.perched && !player.inWater && !overDeck(s)) {
+    if (!s.prompt && carry?.mouth.held && !carry.mouth.held.treat && !carry.mouth.held.story && !s.perched && !player.inWater && !overDeck(s)) {
       s.prompt = { kind: 'drop' }; setPrompt(carry.mouth.held.job && !carry.mouth.held.label ? JOB_WORDS.goat.putPrompt() : `E — put the ${carry.mouth.held.label ?? carryLabel(carry.mouth.held.kind)} down`);
     }
-    if (!s.prompt) setPrompt(null);
+    if (!s.prompt) setPrompt(null); s.story?.offer(s, setPrompt); // (a place story's line, by its own things: src/placestory/)
 
     // v18 Task 2.3 — the two passive senses abilities. updateInteractions is
     // the one per-frame hook this module owns (main.js's render loop calls it
@@ -1033,8 +1033,8 @@ export function createInteractions({
       } else {
         log.awardOnce('pet', 'kitten-nuzzle', 'a nuzzle from Mochi');
       }
-    } else if (s.prompt.kind === 'area-life') {
-      s.areaLife.interact?.();
+    } else if (s.prompt.kind === 'area-life' || s.prompt.kind === 'story') {
+      (s.prompt.data ?? s.areaLife).interact?.(); // (a story's prompt carries the story itself)
     } else if (s.prompt.kind === 'den-cat') {
       // A purr from a tamed colony cat. One award per cat, ever (awardOnce);
       // petting again just makes it sit up and purr for a moment.

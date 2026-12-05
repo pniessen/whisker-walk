@@ -18,6 +18,7 @@ import { prizeVisit } from '../visits.js';
 import { CAT_BLURBS } from './catblurbs.js';
 import { sanitizeCustomCats, presetFor, lookKey, COATS, CUSTOM_MAX, CUSTOM_BASE, MORE_SLOTS_PRICE } from '../customcats.js';
 import { PAW } from './pawicon.js';
+import { statsCardModel, statsCardHtml } from '../catstats/card.js';
 import { sanitizeOutfits, wornNow, sameWear, canSaveOutfit, OUTFIT_SLOTS, OUTFIT_MAX } from '../outfits.js';
 import { escapeHtml } from '../escapehtml.js';
 import { areaOffer } from '../areaoffer.js';
@@ -254,6 +255,7 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
     ownedAccessories: shopIds.filter((id) => ownedAcc.includes(id)).length,
     accessoryTotal: shopIds.length,
     abilities: { earned: SKILLS.filter((s) => hasSkill(state, s.id)).length, total: SKILLS.length },
+    stats: statsCardModel(state, hero.id, customCats), // the home screen's stats card (src/catstats/card.js)
   };
 }
 
@@ -498,9 +500,10 @@ export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '',
     : rankTitle ? `<div class="dr-hero-rank">${escapeHtml(rankTitle)}</div>` : '';
   const heroHtml = `<section class="dr-hero">
     <div class="dr-stage" id="dr-stage">
+      ${building || ui.wardrobe ? '' : '<button class="dr-choose" data-dr-choose>⭐ Pick a cat</button>'}
       <div class="dr-spin-hint">${(tvState.input === 'pad' && padHtml('⟦look⟧ spin')) || '↔ drag to spin'}</div>
       <div class="dr-hero-text">${nameHtml}<div class="dr-hero-blurb">${escapeHtml(heroBlurb)}</div>${rank}${buy}</div>
-    </div>`;
+    </div>${building ? '' : statsCardHtml(m.stats, { door: !h.looking })}${ui.statsHtml ?? ''}`;
 
   // The builder (Task 8) keeps the top bar and the one stage; its rows replace
   // the strip, Wearing, Today's walk and the Start dock.

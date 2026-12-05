@@ -31,7 +31,7 @@ import {
   theySaidNo, PAIR_DECLINED_LINE, tradeErrorLine, confirmClickAllowed,
   renderStartButtonHtml, renderPartnerWalkHtml, renderRoomTitleHtml,
 } from './colonypanel.js';
-import { renderJournalHtml } from '../journal.js';
+import { renderJournalHtml, storyPagesHtml } from '../journal.js';
 import { renderThingsToWearHtml } from '../foundwear/journal.js';
 import { goldForEdition } from '../goldmice.js';
 import { createRedeemer, renderRedeemHtml } from '../redeem.js';
@@ -1421,7 +1421,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // builder would sit under it: it is put away while one is open, and back
   // (still unopened, nothing marked) when home returns.
   function syncCelebration() {
-    celebration.setAway(!!(openSheet || dressing?.ui?.builder || dressing?.ui?.wardrobe));
+    celebration.setAway(!!(openSheet || dressing?.ui?.builder || dressing?.ui?.choosing || dressing?.ui?.wardrobe));
   }
   const heroStage = () => root.querySelector('#dr-stage');
 
@@ -1448,7 +1448,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   }
   function showWelcome(text) {
     closeWelcome();
-    if (!text || !homeVisible() || openSheet || dressing?.ui?.builder) return;
+    if (!text || !homeVisible() || openSheet || dressing?.ui?.builder || dressing?.ui?.choosing) return;
     welcomeEl = document.createElement('div');
     welcomeEl.className = 'visit-welcome';
     welcomeEl.setAttribute('role', 'status');
@@ -1712,7 +1712,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     // or, going back, on the door they came through (the Menu, a tile, the card).
     try {
       const back = (next === null || next === 'menu' || next === 'grownups' || next === 'journal') && prev ? root.querySelector(`[data-dr-sheet="${prev}"]`) : null;
-      (back ?? (next ? root.querySelector('#hb-back') : null))?.focus?.({ preventScroll: true });
+      (back?.querySelector?.('.cs-open') ?? back ?? (next ? root.querySelector('#hb-back') : null))?.focus?.({ preventScroll: true }); // (the stats card: its button)
     } catch { /* a nicety */ }
   }
 
@@ -1838,8 +1838,8 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       case 'places': return renderPlaces(s, roomState);
       case 'skills': return `
         <section class="skills-section"><h2>Skills ⭐</h2>
-          <p class="skills-intro">Abilities aren’t bought — they’re earned. Pull off the feat and the
-            ability is yours forever.</p>
+          <p class="skills-intro">Abilities aren’t bought — they’re earned. Each cat earns her own: grow a stat
+            to the star it asks for and the ability stays with her.</p>
           ${renderSkillsHtml(s)}
           ${renderFightMovesHtml(s, { owned: progression.ownedMoves(), canBuy: (id) => progression.canBuyMove(id) })}
         </section>`;
@@ -1880,7 +1880,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
         <section class="journal-section"><h2>Journal 📖</h2>
           ${renderJournalHtml(s.journal ?? {}, goldenFound(s.golden, gold), gold.size,
     { chasedOff: s.feats?.intruder ?? 0 })}
-          ${renderThingsToWearHtml(s, CATALOG)}${passportHtml(s)}
+          ${storyPagesHtml(s.placeStories)}${renderThingsToWearHtml(s, CATALOG)}${passportHtml(s)}
           <button type="button" class="hb-journal-friends" data-dr-sheet="colony">${escapeHtml(phrase('journal.friendsMoved'))}</button>
         </section>`;
       }
@@ -1930,7 +1930,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     dropMapPan(); // this render replaces the map (or leaves it)
     // The welcome line belongs to the cat on the home screen: a sheet or the
     // cat builder sends it away at once.
-    if (openSheet || dressing?.ui?.builder) closeWelcome();
+    if (openSheet || dressing?.ui?.builder || dressing?.ui?.choosing) closeWelcome();
     const s = progression.state;
     showEditionTitle(document);
     const colonyStatus = colonySync ? colonySync.status() : { mode: 'local' };

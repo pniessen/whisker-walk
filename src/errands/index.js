@@ -1,0 +1,97 @@
+// THE ERRANDS (job sets B3; spec sections 4, 13, 14). A lazy chunk, fetched with a walk only when the jobs switch is on (game/walkjobs.js):
+// start-up never imports it. Each place has start spots in the world (spots.js); she picks one by walking to it. Errands are hers alone in a room,
+// are never saved, cannot be failed, and are never held back by a story. A new errand is not started while a place job runs (as the daily race
+// never was); one already under way carries on, unless it must give way: the carried thing goes back when something else goes into her mouth, and
+// a race or a hop course is put down when a job's step hides the hoops. Race and hop course never run together (two sets of hoops).
+//
+// All six: race (race.js, it takes session.race's place), lend a paw (lendpaw.js), hop course (hop.js), sniff out (sniff.js), stalk (stalk.js),
+// brave it (brave.js). What errandsFor() lists for a place is what createWalkErrands() makes there.
+import { ERRAND_SPOTS, errandsFor } from './spots.js';
+import { createRaceErrand } from './race.js';
+import { createLendErrand } from './lendpaw.js';
+import { createHopErrand } from './hop.js';
+import { createSniffErrand } from './sniff.js';
+import { createStalkErrand } from './stalk.js';
+import { createBraveErrand } from './brave.js';
+import { ERRAND_REPEAT, AWARDS } from '../discoveries.js';
+
+export { ERRAND_SPOTS, errandsFor };
+export { errandKey } from './pay.js';
+
+/** What the nth errand of one kind in a walk pays (0: the first). */
+export const errandPay = (/** @type {number} */ walkCount) => (walkCount > 0 ? ERRAND_REPEAT : AWARDS.errand);
+
+const MAKERS = Object.freeze({ lend: createLendErrand, hop: createHopErrand, sniff: createSniffErrand, stalk: createStalkErrand, brave: createBraveErrand });
+
+/** One errand of a kind for a place, or null when it does not fit there. ctx: that errand's own (the head of its file). */
+export function createErrand(/** @type {import('./spots.js').ErrandKind} */ kind, /** @type {{ place: string } & Record<string, unknown>} */ ctx) {
+  const spot = errandsFor(ctx.place).includes(kind) ? ERRAND_SPOTS[ctx.place][kind] : null;
+  if (!spot) return null;
+  const all = /** @type {never} */ ({ ...ctx, spot });
+  if (kind !== 'race') return MAKERS[kind](all);
+  {
+    const c = /** @type {{ course?: readonly { x: number, z: number }[] }} */ (ctx);
+    const course = spot.course ?? c.course;
+    return course && course.length >= 5 ? createRaceErrand(/** @type {never} */ ({ ...ctx, spot, course })) : null;
+  }
+}
+
+/** @typedef {import('../types/session.js').WalkSession} WalkSession */
+/** @typedef {Pick<WalkSession, 'race'|'raceRingShown'|'quest'|'carry'|'toy'|'cat'|'critters'|'scent'|'fx'|'job'|'glimpseHold'|'areaData'|'pounceTime'>} ErrandSession */
+/** @typedef {{ scene: import('three').Scene, areaId: string, ground: import('./race.js').Ground, seed: number, log: import('./pay.js').PayLog, hud: { setObjective: (t: string | null) => void }, player?: { stalking?: boolean } | null, audio?: unknown, reducedMotion?: boolean, dusk?: boolean }} ErrandWalk */
+
+/**
+ * A walk's errands. Puts the Race errand in session.race's place (taking the daily race down: its course is the errand's) and makes the others the place
+ * has. -> { race, lend, hop, sniff, stalk, brave (each or null), update(dt), dispose() }; the race is run and freed as session.race, by whoever ran it before.
+ */
+export function createWalkErrands(
+  /** @type {ErrandSession} */ session,
+  /** @type {ErrandWalk} */ o,
+) {
+  const { areaId: place, scene, ground } = o;
+  const blocked = () => !!(session.job?.active || /** @type {{ busyOwn?: boolean } | null | undefined} */ (session.job)?.busyOwn); // a place job, of either sort
+  const daily = /** @type {WalkSession['race'] & { rings?: readonly { x: number, z: number }[], kind?: string }} */ (session.race);
+  let hop = /** @type {ReturnType<typeof createHopErrand> | null} */ (null);
+  const race = /** @type {ReturnType<typeof createRaceErrand> | null} */ (createErrand('race', {
+    place, scene, ground, blocked: () => blocked() || hop?.state === 'running', dusk: !!o.dusk, audio: o.audio, fx: () => session.fx, reducedMotion: o.reducedMotion,
+    course: daily?.rings?.length ? daily.rings : undefined, // today's course for this place (or the Gorge's climb)
+    kind: daily?.kind === 'climb' ? 'climb' : 'daily',
+    held: () => !!session.glimpseHold,
+    onAbandon: () => {
+      if (session.raceRingShown !== null && session.raceRingShown !== undefined && session.quest?.state !== 'active') o.hud.setObjective(null);
+      session.raceRingShown = null;
+    },
+  }));
+  if (race) {
+    daily?.dispose?.();
+    session.race = race;
+  }
+  const shared = {
+    place, scene, ground, blocked, seed: o.seed >>> 0, log: o.log, audio: o.audio, reducedMotion: o.reducedMotion,
+    cat: session.cat, fx: () => session.fx, area: session.areaData, breed: session.cat?.userData?.breed,
+  };
+  const lend = /** @type {ReturnType<typeof createLendErrand> | null} */ (createErrand('lend', {
+    ...shared, critters: session.critters, scent: () => session.scent,
+    mouthFull: () => !!(session.carry?.mouth?.held || session.toy?.held),
+  }));
+  hop = /** @type {ReturnType<typeof createHopErrand> | null} */ (createErrand('hop', {
+    ...shared, blocked: () => blocked() || race?.state === 'running',
+    hidden: () => race?.group.visible === false,
+  }));
+  const sniff = /** @type {ReturnType<typeof createSniffErrand> | null} */ (createErrand('sniff', shared));
+  const stalk = /** @type {ReturnType<typeof createStalkErrand> | null} */ (createErrand('stalk', {
+    ...shared, player: () => o.player, pounce: () => session.pounceTime || 0,
+  }));
+  const brave = /** @type {ReturnType<typeof createBraveErrand> | null} */ (createErrand('brave', shared));
+  const others = [lend, hop, sniff, stalk, brave];
+  return {
+    race,
+    lend,
+    hop,
+    sniff,
+    stalk,
+    brave,
+    update(/** @type {number} */ dt) { for (const e of others) e?.update(dt); },
+    dispose() { for (const e of others) e?.dispose(); },
+  };
+}

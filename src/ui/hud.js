@@ -41,7 +41,7 @@ export function discoveryText({ type, label, repeat }) {
   // The Farm's jobs and finds say their own whole line (src/farmwords.js), as
   // does the Old House's finds, a found outfit's pouch (foundwear/play.js) and
   // the Market's treats and teamwork (src/marketwords.js).
-  if (type === 'intruder' || type === 'border' || type === 'farmjob' || type === 'farmfind' || type === 'fairgame' || type === 'fairfind' || type === 'boatride' || type === 'housefind' || type === 'roofsfind' || type === 'marketfind' || type === 'marketjob' || type === 'marketnote' || type === 'lighthousejob' || type === 'lighthousefind' || type === 'lighthouseship' || type === 'lighthousenote' || type === 'greenhousenote' || type === 'pouch' || type === 'treat' || type === 'teamtreat' || type === 'housewing' || type === 'placejob' || type === 'placejobfirst') return label;
+  if (type === 'intruder' || type === 'border' || type === 'farmjob' || type === 'farmfind' || type === 'fairgame' || type === 'fairfind' || type === 'boatride' || type === 'housefind' || type === 'roofsfind' || type === 'marketfind' || type === 'marketjob' || type === 'marketnote' || type === 'lighthousejob' || type === 'lighthousefind' || type === 'lighthouseship' || type === 'lighthousenote' || type === 'greenhousenote' || type === 'pouch' || type === 'treat' || type === 'teamtreat' || type === 'housewing' || type === 'placejob' || type === 'placejobfirst' || type === 'errand') return label;
   if (type === 'goal') {
     return label.startsWith(GOAL_LEAD)
       ? `Goal complete: ${label.slice(GOAL_LEAD.length)}`
@@ -60,11 +60,16 @@ export function discoveryText({ type, label, repeat }) {
   if (type === 'gift' && /brought you|found the gift/.test(label)) return capitalise(label);
   if (type === 'mischief' && /bowled over/.test(label)) return capitalise(label);
   if (type === 'nappile' || type === 'rally' || (type === 'friend' && /visited$/.test(label))) return capitalise(label);
+  // A neighbour's quest says a whole sentence of its own ("You found the kitten! …") and the kitten's trail one without its capital.
+  if (type === 'quest' && (/^you |befriended$/.test(label) || isSentence(label))) return capitalise(label);
   const lead = LEADS[type];
-  if (!lead) return `You spotted ${label}`;
+  if (!lead) return isSentence(label) ? label : `You spotted ${label}`;
   const words = typeof lead === 'function' ? lead(label) : lead;
   return `${Array.isArray(words) ? words[stableHash(label) % words.length] : words}${label}`;
 }
+
+// A line that opens with a capital and closes with a full stop or "!" (an emoji may follow) is already a sentence.
+const isSentence = (text) => /^\p{Lu}.*[.!][^\p{L}\p{N}]*$/u.test(text);
 
 // A small stable hash, so a lead that rotates picks the same words for the
 // same label every time (tests and replays stay put; no Math.random).
@@ -92,9 +97,17 @@ const LEADS = {
   legend: (l) => (/GOLDEN/.test(l) ? 'You found ' : 'You spotted '),
   sits: 'You nailed ',
   play: 'You had ',
-  perk: (l) => (/catch/.test(l) ? 'You made ' : /masterclass/.test(l) ? 'You showed off ' : /wave/.test(l) ? 'You got ' : 'You had '),
+  perk: (l) => (/catch/.test(l) ? 'You made ' : /masterclass/.test(l) ? 'You showed off ' : /wave|coo from|through the telescope|weathercock/.test(l) ? 'You got ' : 'You had '),
   rainbow: 'You saw ',
   photo: 'You took ',
+  quest: (l) => (/Mystery$/.test(l) ? 'You solved ' : /^\p{Lu}/u.test(l) ? 'You finished ' : 'You spotted '), // a place story's title is solved or finished, not seen
+  // pay lines that name a thing made or given, not one seen
+  crystalforge: 'You made ',
+  crystaldeep: 'You got ',
+  moonjob: 'You got ',
+  moonstory: 'You saw ',
+  moonrelay: 'You saw ',
+  reefstory: 'You threw ',
 };
 
 // A goal's "how" line, in both forms: the page's touch mode shows one (CSS,

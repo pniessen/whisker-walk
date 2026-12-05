@@ -56,11 +56,12 @@
   },
   {
    "file": "src/game/walk.js",
-   "why": "bankedLines(..., { html: true }) output: the carried item name is escapeHtml-ed inside it, the rest is constant text and numbers.",
+   "why": "bankedLines(..., { html: true }) output: the carried item name and each Winter Lights line are escapeHtml-ed inside it, the rest is constant text and numbers.",
    "items": {
     "endWalk::lines.best": 1,
     "endWalk::lines.streak": 1,
     "endWalk::lines.mochi": 1,
+    "endWalk::lines.winter": 1,
     "endWalk::lines.brought": 1
    }
   },
@@ -276,6 +277,7 @@
     "todayHtml::extrasHtml": 1,
     "renderDressingRoomHtml::headerHtml": 2,
     "renderDressingRoomHtml::ui.builderHtml": 1,
+    "renderDressingRoomHtml::ui.statsHtml ?? ''": 1,
     "renderDressingRoomHtml::ui.wardrobe ? extrasHtml : ''": 1,
     "renderDressingRoomHtml::startHtml": 1,
     "renderPlacesSheetHtml::clanLineHtml": 1,

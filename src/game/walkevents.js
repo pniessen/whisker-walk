@@ -16,6 +16,7 @@ import { hapticForDiscovery } from '../haptics.js';
 import { takeArrivalLine } from '../housecats.js';
 import { takeMoveLines } from '../fightmoves.js';
 import { crumb } from '../diagnostics.js';
+import { markSpark } from './winterlights.js';
 import { chatHintLine, pauseCardFor, takeStartLines } from './walk.js';
 
 /** @param {import('../types/walkevents.js').WalkEventsDeps} deps */
@@ -61,7 +62,8 @@ export function createWalkEvents({
     }
   }
 
-  bus.on('discovery', ({ type, points }) => {
+  bus.on('discovery', ({ type, key, points, repeat }) => {
+    markSpark(log, { type, key, repeat }); // Light the Lights: a counted finish marks its kind on the walk (game/winterlights.js)
     let session = sessionStore.get();
     hud.setPoints(progression.state.points);
     haptics.play(hapticForDiscovery(type));

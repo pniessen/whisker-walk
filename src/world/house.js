@@ -32,13 +32,13 @@ import { litMaterial, tileMetres } from '../render/materials.js';
 import { withLocalUuids } from './localuuids.js';
 import { words } from '../wordset.js';
 import {
-  HOUSE_BOUNDS, HOUSE_FRONT_DOOR, LAWN_Y, WALL_T, fades, LEDGE_FADE_OVER, HOUSE_KITTEN_HOME, houseArea, houseFloorGround,
+  HOUSE_BOUNDS, HOUSE_FRONT_DOOR, LAWN_Y, WALL_T, fades, LEDGE_FADE_OVER, HOUSE_KITTEN_HOME, houseArea,
   secretColliders, wardrobeColliders, roomAt, zoneOfRoom, WING_JOINS, OLD_HOUSE_PLAN, planOf, withPlan, activePlan,
 } from './houseplan.js';
 import { ST } from './housestages.js'; // the wing's drawing and life (the lazy wing stage, housestagewing.js)
 import { HOUSE_WING_FINDS, HOUSE_WING_SLOTS, HOUSE_WING_RESTS, SLOT_SIZE } from './housewingthings.js';
 import './housewingwords.js';
-import { houseMovesArea, bareMovesArea } from './housemoves.js';
+import { houseMovesArea, bareMovesArea } from './housemoves.js'; import { houseCameraGround } from './housecamera.js';
 import {
   HOUSE_ATLAS_CELLS as CELL, cellUV, createHouseAtlas, houseMaterial, sectionMesh, paneMesh, floorMesh, stairMesh,
   skirtMesh, lampGroup, partsKit, kitBox, kitFace, kitMesh, FRONT_DOOR_W, furnitureMesh, flatsMesh, standInMesh,
@@ -731,7 +731,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       drawTrees(scene, wind);
     }
 
-    const floor = houseFloorGround(P);
+    const floor = houseCameraGround(P); // the floors without the ledges, and the cellar's pit
     const said = old ? houseWords() : {};
     const areaData = {
       name: old ? words().PLACE_WORDS.house : (P.name ?? P.id),

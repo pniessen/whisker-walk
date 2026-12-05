@@ -6,11 +6,14 @@
 // THE OLD DOG (type 'house-dog', and 'house-ward', the watcher's hands on him): the world's own dog (housealive.js, a few points on the parlour rug) is DRIVEN, not replaced: this actor is an empty
 // marker in the cast whose update writes areaData.jobFlags.dog = { on, look } (look 0 asleep .. 0.45 chin lifted, the tell .. 1 watching, one eye open), which housealive.js draws on his own points. No second dog, no swap. No text anywhere.
 // =============================================================================
-import { registerActor } from '../kindslive.js';
+import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../live.js';
-import { createAdoptActor, createCatActor } from '../actors.js';
+import { createAdoptActor, createCatActor, createCritterActor } from '../actors.js';
+import { buildItemMesh } from '../itemmeshes.js';
+import { birdVariant } from '../props.js';
 import { THREE } from '../tools.js';
-import { ROUTE_STAIR, ROUTE_UP, ROUTE_DOWN, ROUTE_LEAD, MOCHI_REST, DELIVER, DOG_AT, routeTarget } from './housedata.js';
+import { glowMesh, fanTris, freeProp } from './docksprops.js';
+import { ROUTE_STAIR, ROUTE_UP, ROUTE_DOWN, ROUTE_LEAD, MOCHI_REST, DELIVER, DOG_AT, routeTarget, STAIR_TOP, ROBIN_SILL, ROBIN_OUT, CELLAR_LAMPS, MOUSE_GONE, CHEESE_DELIVER, CHEESE_ID } from './housedata.js';
 
 const ROUTES = { stair: ROUTE_STAIR, up: ROUTE_UP, down: ROUTE_DOWN };
 const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
@@ -37,6 +40,11 @@ function makeMochi(actorCtx, opts, k) {
     if (enc === undefined) return null; // the walk has not made her yet (it does a moment after the job starts)
     const real = enc?.group ?? null; // null: no Mochi on this walk (a room, or she has not come home yet)
     inner = real ? createAdoptActor(actorCtx, { find: () => real }, k) : standIn(actorCtx, opts);
+    if (opts.place) { // the cheese job: she begins in the kitchen, hiding, and looks at the cellar stair (she is put there before the glimpse; she is put back where she was when the job ends)
+      if (real) real.position.set(opts.at.x, groundAt(actorCtx, opts.at.x, opts.at.z), opts.at.z);
+      /** @type {Mover} */ (inner).faceTo?.(STAIR_TOP);
+      /** @type {Mover} */ (inner).sit?.();
+    }
     for (const fn of queue.splice(0)) fn(inner);
     return inner;
   };
@@ -165,6 +173,226 @@ function napEnding(ctx) {
   };
 }
 
+// ============================================================================================================================
+// HOUSE-ROBIN and HOUSE-CHEESE. The robin: a standing bird (props.js birdVariant) that hops after her down the stair and, at the end, hops to the hall window's sill and flies out. The mouse: the critter mouse with
+// a cheese wedge on its back; it runs where the recipe sends it, bolts between the cellar's barrels and crates when she is near, and when she has caught it drops the cheese and bolts away, unhurt.
+// ============================================================================================================================
+const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the bird and critter models face -z
+const LAST = { mouse: /** @type {{ x: number, z: number } | null} */ (null) };
+const ROBIN_SCALE = 3.4;
+
+function makeRobin(actorCtx, opts) {
+  const group = new THREE.Group();
+  group.name = 'critter-bird';
+  group.userData.noMerge = true;
+  const bird = birdVariant({ body: 0x7a5232, belly: 0xe2602a, scale: ROBIN_SCALE });
+  group.add(bird);
+  actorCtx?.scene?.add(group);
+  const at = opts.at ?? { x: 0, z: 0 };
+  const reduced = !!actorCtx?.reducedMotion;
+  const floor = (x, z) => groundAt(actorCtx, x, z);
+  group.position.set(at.x, floor(at.x, at.z), at.z);
+  group.rotation.y = opts.yaw ?? 0;
+  let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 1.6, travelled = 0, hopT = 0, t = 0, dead = false, out = /** @type {{ phase: 'hop' | 'fly', t: number, from: { x: number, y: number, z: number } } | null} */ (null);
+  const face = (x, z) => { group.rotation.y = yawTo(group.position.x, group.position.z, x, z); };
+  const actor = {
+    group, voice: 'call', type: 'bird',
+    lookAt(p) { if (p) face(p.x, p.z); }, faceTo(p) { if (p) face(p.x, p.z); },
+    walkTo(p, s = 1.4) { dest = { x: p.x, z: p.z }; speed = s; },
+    sit() { dest = null; },
+    call() { hopT = 0.4; },
+    act(a) { if (a === 'call' || a === 'hop' || a === 'shoo') hopT = 0.4; },
+    // The finish: it hops to the sill and flies out over the lawn, then is gone (at once under reduced motion).
+    leave() {
+      if (reduced) { group.visible = false; return; }
+      dest = null;
+      out = { phase: 'hop', t: 0, from: { x: group.position.x, y: group.position.y, z: group.position.z } };
+    },
+    update(dt) {
+      if (dead) return;
+      t += dt; hopT = Math.max(0, hopT - dt);
+      const p = group.position;
+      if (out) {
+        out.t += dt;
+        if (out.phase === 'hop') {
+          const u = Math.min(1, out.t / 1.1), e = u * u * (3 - 2 * u);
+          p.set(out.from.x + (ROBIN_SILL.x - out.from.x) * e, out.from.y + (ROBIN_SILL.y - out.from.y) * e + 0.12 * Math.abs(Math.sin(u * 14)) * (1 - u), out.from.z + (ROBIN_SILL.z - out.from.z) * e);
+          face(ROBIN_SILL.x, ROBIN_SILL.z + 1);
+          if (u >= 1) out = { phase: 'fly', t: 0, from: { x: ROBIN_SILL.x, y: ROBIN_SILL.y, z: ROBIN_SILL.z } };
+        } else {
+          const u = Math.min(1, out.t / 1);
+          p.set(out.from.x + (ROBIN_OUT.x - out.from.x) * u, out.from.y + (ROBIN_OUT.y - out.from.y) * u, out.from.z + (ROBIN_OUT.z - out.from.z) * u);
+          group.rotation.x = -0.3;
+          if (u >= 1) group.visible = false;
+        }
+        return;
+      }
+      let moving = false;
+      if (dest) {
+        const d = Math.hypot(dest.x - p.x, dest.z - p.z), most = speed * dt;
+        if (d <= most || d < 1e-6) { p.x = dest.x; p.z = dest.z; dest = null; }
+        else { p.x += ((dest.x - p.x) / d) * most; p.z += ((dest.z - p.z) / d) * most; travelled += most; moving = true; face(dest.x, dest.z); }
+      }
+      // it hops along (a small arc every 0.4 m), and flutters up when the recipe calls it
+      p.y = floor(p.x, p.z) + (reduced ? 0 : (moving ? 0.07 * Math.abs(Math.sin(travelled * 8)) : 0) + (hopT > 0 ? 0.1 * Math.sin((1 - hopT / 0.4) * Math.PI) : 0));
+    },
+    dispose() { if (dead) return; dead = true; group.parent?.remove(group); freeProp(group); },
+  };
+  return actor;
+}
+
+// The mouse carries the cheese on its back until she catches it. dropCheese() takes it off; bolt(to) sends it off at a run, and it is gone when it gets there.
+function makeMouse(actorCtx, opts) {
+  const inner = createCritterActor(actorCtx, { type: 'mouse', at: opts.at, yaw: opts.yaw ?? 0 });
+  let cheese = /** @type {import('three').Object3D | null} */ (null), goneTo = /** @type {{ x: number, z: number } | null} */ (null);
+  if (opts.cheese !== false) {
+    const wedge = buildItemMesh('cheese') ?? new THREE.Group();
+    wedge.scale.setScalar(0.5);
+    wedge.traverse((o) => { o.geometry?.translate?.(0, 0.14, 0.02); }); // (on the mouse's back: the offset is in the geometry, not in a height written to a position)
+    wedge.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
+    inner.group.add(wedge);
+    cheese = wedge;
+  }
+  return {
+    ...inner,
+    dropCheese() { if (cheese) { freeProp(cheese); cheese = null; } },
+    bolt(to) { goneTo = { x: to.x, z: to.z }; inner.walkTo(to, 3.6); },
+    update(dt) {
+      inner.update(dt);
+      if (goneTo && Math.hypot(inner.group.position.x - goneTo.x, inner.group.position.z - goneTo.z) < 0.15) { inner.group.visible = false; goneTo = null; }
+    },
+    dispose() { cheese = null; inner.dispose(); },
+  };
+}
+
+// The cellar's two lamps get a warm pool each, so the room is readable and the mouse is never lost in the dark (these are the job's, not the world's).
+const cellarLights = {
+  enter(k) {
+    const disc = fanTris(Array.from({ length: 14 }, (_, i) => [Math.cos((i / 14) * Math.PI * 2) * 3.2, Math.sin((i / 14) * Math.PI * 2) * 3.2])).map((t) => t.map(([x, y]) => [x, y, -1.78])); // (laid flat below: its z becomes the height)
+    const pools = CELLAR_LAMPS.map((l) => {
+      const m = glowMesh(disc, 0xffc46a, 0.2);
+      m.rotation.x = -Math.PI / 2;
+      m.position.x = l.x;
+      m.position.z = l.z;
+      k.scene.add(m);
+      return m;
+    });
+    return { pools };
+  },
+  exit(f) { for (const m of f.pools) freeProp(m); },
+};
+
+// The hunt: a sparkle on the mouse and a squeak (and a ring) each time it bolts; where it was when she caught it.
+const mouseFx = {
+  enter(k, step, h) {
+    LAST.mouse = null;
+    return { k, h, every: 0, mode: /** @type {string | null} */ (null) };
+  },
+  update(f, dt) {
+    f.every -= dt;
+    const s = f.h.moverState;
+    if (!s) return;
+    LAST.mouse = { x: s.x, z: s.z };
+    if (s.mode === 'bolt' && f.mode !== 'bolt') f.k.cues?.play('squeak', { x: s.x, z: s.z }, { loop: false });
+    f.mode = s.mode;
+    if (f.every <= 0) { f.every = 0.4; f.k.sparkle.show(`step${f.h.i}`, { x: s.x, y: groundAt(f.k, s.x, s.z) + 0.4, z: s.z }); }
+  },
+  exit() {},
+};
+
+// The cheese falls where the mouse was caught; the mouse drops it and bolts off to the far corner, unhurt.
+const cheeseDrop = {
+  enter(k, step, h) {
+    const mouse = k.cast?.actors?.get('mouse');
+    const at = LAST.mouse ?? { x: step.itemAt.x, z: step.itemAt.z };
+    mouse?.dropCheese?.();
+    mouse?.bolt?.(MOUSE_GONE);
+    k.cues?.play('squeak', at, { loop: false });
+    return { k, step, h, at, placed: false };
+  },
+  update(f) {
+    if (f.placed || !f.h.itemId) return;
+    f.placed = true;
+    if (f.k.session.carry?.mouth?.held?.id !== f.h.itemId) f.k.session.carry?.items?.placeAt?.(f.h.itemId, f.at.x, f.at.z);
+    f.k.sparkle.show(`step${f.h.i}`, { x: f.at.x, y: groundAt(f.k, f.at.x, f.at.z) + 0.3, z: f.at.z });
+  },
+  exit() {},
+};
+
+// ---- the finishes ---------------------------------------------------------------------------------------------------------
+// The robin hops to the sill and flies out; a chime from the window.
+function exitEnding(ctx) {
+  const { reduced, cues, cast } = ctx;
+  const robin = cast?.adopt?.('robin') ?? null;
+  robin?.leave?.();
+  let t = 0, chimed = false;
+  return {
+    update(dt) {
+      t += dt;
+      robin?.update?.(dt);
+      if (!chimed && t > 1.0) { chimed = true; cues?.play('chime', { x: ROBIN_SILL.x, z: ROBIN_SILL.z }, { loop: false, volume: 0.5 }); }
+      return t >= (reduced ? 1.0 : 2.3);
+    },
+    dispose() {},
+  };
+}
+// Mochi creeps out to the cheese at her paws, sits by it, and a chime rings; the mouse is long gone.
+function munchEnding(ctx) {
+  const { reduced, session, cues, cast, sparkle } = ctx;
+  const mochi = cast?.adopt?.('mochi') ?? null;
+  const here = { x: CHEESE_DELIVER.x + 0.6, y: groundAt(ctx, CHEESE_DELIVER.x, CHEESE_DELIVER.z), z: CHEESE_DELIVER.z };
+  mochi?.walkTo?.({ x: here.x, z: here.z }, 1.6);
+  let t = 0, glinted = false, chimed = false;
+  return {
+    update(dt) {
+      t += dt;
+      mochi?.update?.(dt);
+      if (!glinted && t > 0.3) { glinted = true; sparkle?.show?.('house-munch', { x: CHEESE_DELIVER.x, y: here.y + 0.5, z: CHEESE_DELIVER.z }); }
+      if (!chimed && t > 1.2) { chimed = true; mochi?.sit?.(); cues?.play('chime', here, { loop: false, volume: 0.5 }); }
+      return t >= (reduced ? 1.4 : 2.4);
+    },
+    dispose() {
+      sparkle?.hide?.('house-munch');
+      session.carry?.items?.take?.(CHEESE_ID); // the one she carried has done its job
+    },
+  };
+}
+
+// "WHAT IS CHIRPING UP THERE?" (blind test: the bird on the landing was a speck from the foot of the stair): while the job's robin is up there it is drawn much bigger, and is its own size again after.
+// Side on to her (head on, it was a dark blob) and fluttering up off the floor.
+export const ROBIN_BIG = 2.2;
+const robinBig = {
+  enter(k) {
+    const g = k.cast?.actors?.get('robin')?.group ?? null;
+    const was = g ? g.scale.x : 1;
+    g?.scale.setScalar(was * ROBIN_BIG);
+    const body = g?.children[0] ?? null;
+    if (body) body.rotation.y = Math.PI / 2; // its body lies across the way its group faces (which is toward her)
+    return { k, g, body, was, t: 0 };
+  },
+  update(f, dt) {
+    const g = f.g, eye = f.k.camera?.position;
+    if (!g) return;
+    f.t += dt;
+    if (eye) g.rotation.y = yawTo(g.position.x, g.position.z, eye.x, eye.z);
+    if (!f.k.reduced) g.position.y += 0.45 * Math.abs(Math.sin(f.t * 3));
+  },
+  exit(f) { f.g?.scale.setScalar(f.was); if (f.body) f.body.rotation.y = 0; },
+};
+// The house's own robin and kitchen mouse (world/housealive.js) sit out while the job's is in the house, so she never sees two: the job's actor holds the flag up while it lives (like the
+// old dog's, set from update) and takes it down when it is put away (the job done, or the walk ended).
+function sittingOut(make, flag) {
+  return (actorCtx, opts, k) => {
+    const actor = make(actorCtx, opts, k);
+    const set = (/** @type {boolean} */ on) => { const flags = k?.session?.areaData?.jobFlags; if (flags) flags[flag] = on; };
+    set(true);
+    const update = actor.update, end = actor.dispose;
+    actor.update = (dt) => { set(true); update.call(actor, dt); };
+    actor.dispose = () => { set(false); end.call(actor); };
+    return actor;
+  };
+}
+
 let registered = false;
 export function registerHouseActs() {
   if (registered) return;
@@ -173,4 +401,12 @@ export function registerHouseActs() {
   registerActor('house-dog', makeDog);
   registerActor('house-ward', makeWard);
   registerEnding('house-nap', napEnding);
+  registerActor('house-robin', sittingOut(makeRobin, 'robinAway'));
+  registerActor('house-mouse', sittingOut(makeMouse, 'mouseAway'));
+  registerStepFx('house-cellarlights', cellarLights);
+  registerStepFx('house-robinbig', robinBig);
+  registerStepFx('house-mousefx', mouseFx);
+  registerStepFx('house-cheesedrop', cheeseDrop);
+  registerEnding('house-exit', exitEnding);
+  registerEnding('house-munch', munchEnding);
 }

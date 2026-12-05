@@ -178,6 +178,8 @@ export interface DenSpot {
 export interface SkillProgress {
   have: number;
   need: number;
+  /** once converted: the stat whose stars `have` and `need` count */
+  stat?: string;
 }
 export interface FriendRungs {
   met: number;
@@ -202,7 +204,7 @@ export interface DiscoveryLog {
 /** The slice of progression that discoveries.js needs (a stand-in works in tests). */
 export interface DiscoveryProgression {
   addPoints(points: number): unknown;
-  recordFeat?(type: string): unknown;
+  recordFeat?(type: string, again?: boolean, key?: string): unknown;
 }
 
 // ============================================================================
@@ -228,6 +230,13 @@ export interface CustomCat {
   personality: string;
   look: CatLook;
   catRole?: CatRole;
+  /** only on a sleeping cat: her stats record, kept while she has no slot (src/catmerge.js) */
+  stats?: CatStatsRecord;
+}
+/** One cat's stats record (src/catstats/save.js): growth above her starting profile, in points per stat, and her skills. */
+export interface CatStatsRecord {
+  grow: Record<string, number>;
+  skills: string[];
 }
 /** What activeCat() reports: a custom cat's preset breed and look, or the equipped preset. */
 export interface ActiveCat {
@@ -446,6 +455,8 @@ export interface State {
   treehouse: TreehouseState;
   jungle: JungleState;
   den: DenState;
+  /** the new place stories' records (src/placestory/save.js), one per place started */
+  placeStories: import('./placestory.js').PlaceStories;
   skills: string[];
   /** feat type -> lifetime tally */
   feats: Record<string, number>;
@@ -478,9 +489,15 @@ export interface State {
   events: string[];
   /** holiday key -> bitmask of earned pieces */
   holidays: Record<string, number>;
-  /** holiday key -> finds kept */
-  holidayFinds: Record<string, number>;
+  /** holiday key -> finds kept (christmas, hanukkah; snowstar<year>, up to 12), or { areaId: lit thirds 0..3 } (winter) */
+  holidayFinds: Record<string, number | Record<string, number>>;
   sleepingCats: CustomCat[];
+  /** the skill-trial rule's one-time migration marker: 1 once run (src/skillwrites.js), 0 on a save from before it */
+  trialRule: number;
+  /** cat id (preset or made) -> her stats record; absent means the starting profile and no skills */
+  catStats: Record<string, CatStatsRecord>;
+  /** the day (YYYY-MM-DD) the one-time per-cat conversion ran, null before it (src/catstats/save.js) */
+  catStatsSince: string | null;
 }
 export interface Rank {
   at: number;
@@ -567,6 +584,9 @@ export interface HolidayFindResult {
   count: number;
   done: boolean;
   earned: boolean;
+  /** Winter Lights (snow-stars) only: the piece this find gave (or null), and the piece the next three are for (or null). */
+  piece?: string | null;
+  next?: string | null;
 }
 export interface FairWinResult {
   first: boolean;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { litMaterial } from './render/materials.js';
-import { dogNotices, dogLanding, DOG_COOLDOWN } from './dogs.js';
+import { dogNotices, dogLanding, inYard, DOG_COOLDOWN } from './dogs.js';
 
 // =============================================================================
 // The dog in its yard — the THREE half (v21 Stream 3b, Task 16).
@@ -225,7 +225,7 @@ function buildKennel() {
   return g;
 }
 
-// createYardDog(scene, yard, opts) → { update(dt, catPos, avatar, { stalking }),
+// createYardDog(scene, yard, opts) → { update(dt, catPos, avatar, { stalking, still }),
 //   spotPos, group, colliders, state, dispose() }
 //
 // yard is propsFor(areaId).dogYard; null or anything unusable is NO_DOG.
@@ -241,6 +241,9 @@ function buildKennel() {
 //   ground         the walk's ground (src/ground.js); null is flat ground.
 //                  (Taken as given, not imported: this module's imports are
 //                  an allowlist, test/yarddog.test.js.)
+//
+// `still` (a place story asks it, placestory softPaws): nothing is held and she
+// is not pouncing, so a cat who crept onto the lawn and stopped stays crept.
 //
 // update mutates catPos (the LOCAL cat's position) only during a chase, and
 // sets the avatar's facing then and nowhere else.
@@ -303,6 +306,7 @@ export function createYardDog(scene, yard, {
   const colliders = [{ x: Y.kennel.x, z: Y.kennel.z, r: KENNEL_R }];
 
   let state = 'lie'; // 'lie' | 'chase' | 'edge' | 'return'
+  let crept = false;
   let disposed = false;
   let clock = 0;
   let cooldown = 0;
@@ -358,11 +362,12 @@ export function createYardDog(scene, yard, {
     return moved;
   }
 
-  function update(dt, catPos, avatar, /** @type {{ stalking?: boolean }} */ { stalking = false } = {}) {
+  function update(dt, catPos, avatar, /** @type {{ stalking?: boolean, still?: boolean }} */ { stalking = false, still = false } = {}) {
     if (disposed || !(dt >= 0) || !catPos) return;
     clock += dt;
     cooldown = Math.max(0, cooldown - dt);
     if (barkT > 0) barkT = Math.max(0, barkT - dt);
+    crept = stalking === true || (crept && still === true && inYard(Y, catPos.x, catPos.z));
 
     if (state === 'lie' || state === 'return') {
       if (state === 'return') {
@@ -388,7 +393,7 @@ export function createYardDog(scene, yard, {
       }
 
       if (state === 'lie' && cooldown <= 0 && canChase() !== false
-        && dogNotices(Y, catPos, { stalking })
+        && dogNotices(Y, catPos, { stalking: crept })
         && (!G || G.sameLevel(catPos.x, catPos.z, Y.x, Y.z))) { // R10: not from another level
         if (fearless) {
           barkT = BARK_TIME;

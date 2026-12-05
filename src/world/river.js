@@ -744,8 +744,8 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     perches.push(...south.southTreePerches(), ...south.SOUTH_PERCHES);
   }
 
-  // PLACE JOBS (src/jobs/places/river.js): the job's own mother duck is the pond's, so on a job walk the duck-parade moment sits out (two mothers would be one too many);
-  // life() takes it out and restoreErrand() puts it back (the walk calls it if the job did not start or ended early).
+  // PLACE JOBS (src/jobs/places/river.js): the job's own mother duck is the pond's, so WHILE a job runs the duck-parade moment sits out (two mothers would be one too many);
+  // jobQuiet(true) takes it out and jobQuiet(false) puts it back.
   const parade = { id: 'duck-parade', type: 'duck', label: 'a duck leading her ducklings out of the pond', x: 36, z: 4, from: { x: 44, z: -6 } };
   const moments = [parade, { id: 'mouse-dash', type: 'mouse', label: 'a harvest mouse dashing through the reeds', x: -28, z: -6, from: { x: -44, z: 2 } }];
 
@@ -779,10 +779,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     // The mist and the dragonflies, run by walk.js once a walk.
     life: (ctx) => {
       const marsh = createMarshLife({ ...ctx, ...life, quality: water.quality ?? 'high' });
-      if (!ctx?.jobActive) return marsh;
-      const at = moments.indexOf(parade);
-      if (at >= 0) moments.splice(at, 1);
-      return Object.assign(marsh, { restoreErrand() { if (!moments.includes(parade)) moments.unshift(parade); } });
+      return Object.assign(marsh, { jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(parade); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.unshift(parade); } });
     },
   };
 }

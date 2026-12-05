@@ -3,13 +3,13 @@
 // The bird feeder (a small post with two hungry birds, empty at first) and the squirrel with the seed bag are the job's two cast members, built before the glimpse and alive
 // to the ending. No text anywhere: the birds cheep and hop, the squirrel looks back, scolds from the top of the billboard and tosses the bag down.
 // =============================================================================
-import { registerActor, registerStepFx } from '../kindslive.js';
+import { registerActor, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding } from '../live.js';
 import { createCritterActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCritter, litMaterial } from '../tools.js';
-import { bake, boxTris, prismTris, freeProp } from './docksprops.js';
-import { FEEDER, FEEDER_COLLIDER, SQUIRREL_START } from './neighborhooddata.js';
+import { bake, boxTris, prismTris, freeProp, glowMesh } from './docksprops.js';
+import { FEEDER, FEEDER_COLLIDER, SQUIRREL_START, DOG_AT, DOG_LOOKS, GLASSES_AT, FLAP, KEY_AT } from './neighborhooddata.js';
 
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const yawTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the critter models face -z
@@ -252,9 +252,173 @@ function seedEnding(ctx) {
   };
 }
 
+// =============================================================================================================
+// JOB SET B2, BATCH A: THE DOG YARD AND THE GATE. The yard's dog is the world's own (walk.js made it; session.dog): for the glasses job it is DRIVEN, not replaced, and its chase sits
+// out (its update is swapped for nothing and put back when the job lets go): he never wakes up to chase. Zs rise while he sleeps. The glasses lie on the lawn, a glow marks the flap.
+// =============================================================================
+const wrapPi = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const ZED = 0xf4efe0;
+const WATCH_YAW = DOG_LOOKS[0]; // awake: he looks down the lawn to where she comes from
+const buildZed = () => solid([
+  { tris: boxTris(0.16, 0.025, 0.02), color: ZED, at: [0, 0.08, 0] },
+  { tris: boxTris(0.2, 0.025, 0.02), color: ZED, at: [0, 0, 0], rot: [0, 0, 0.9] },
+  { tris: boxTris(0.16, 0.025, 0.02), color: ZED, at: [0, -0.08, 0] },
+], 'hood-zed');
+
+function makeDog(actorCtx, opts, k) {
+  /** @typedef {{ group: import('three').Group, update: () => void }} WorldDog */
+  /** @type {WorldDog | null} */ let world = null;
+  /** @type {import('three').Group | null} */ let dog = null;
+  /** @type {Record<string, import('three').Object3D> | null} */ let parts = null;
+  /** @type {{ update: () => void, yaw: number, headY: number, headX: number } | null} */ let was = null;
+  // The world's dog stays where he lies: no bark, no chase (he takes nothing and chases nobody on this walk). A walk picked up again builds its job before the walk makes
+  // the dog (game/walk.js), so it is looked for again each frame until it is there.
+  const hold = () => {
+    if (world || !k?.session?.dog?.group || typeof k.session.dog.update !== 'function') return;
+    const w = /** @type {WorldDog} */ (k.session.dog);
+    world = w;
+    dog = w.group;
+    parts = dog.userData?.parts ?? null;
+    was = { update: w.update, yaw: dog.rotation.y, headY: parts?.head?.position.y ?? 0, headX: parts?.head?.rotation.x ?? 0 };
+    w.update = () => {};
+  };
+  hold();
+  const reduced = !!actorCtx?.reducedMotion;
+  const root = new THREE.Group();
+  root.name = 'hood-dog';
+  root.userData.noMerge = true;
+  const at = opts.at ?? DOG_AT;
+  root.position.set(at.x, actorCtx?.groundY ? actorCtx.groundY(at.x, at.z) : 0, at.z);
+  const zeds = [0, 1, 2].map(() => { const z = buildZed(); z.visible = false; root.add(z); return z; });
+  actorCtx?.scene?.add(root);
+  let yaw = DOG_LOOKS[1], yawGoal = yaw, awake = 0, awakeGoal = 0, startle = 0, t = 0, disposed = false, tellK = 0;
+  const apply = () => {
+    if (!dog) return;
+    dog.rotation.y = yaw;
+    if (parts?.head) { parts.head.position.y = 0.12 + 0.1 * Math.max(awake, tellK * 0.55); parts.head.rotation.x = 0.55 * (1 - Math.max(awake, tellK * 0.55)); } // asleep: the head down on the paws; awake: up
+  };
+  apply();
+  const actor = {
+    group: root, voice: 'snore',
+    lookAt(p) {
+      if (!p) { yawGoal = DOG_LOOKS[1]; awakeGoal = 0; tellK = 0; return; }
+      yawGoal = Math.atan2(p.x - at.x, p.z - at.z);
+      tellK = clamp01(((p.y ?? 1) - 1) / 1.2);
+      awakeGoal = Math.abs(wrapPi(yawGoal - WATCH_YAW)) < 0.6 ? 1 : 0;
+    },
+    faceTo() {}, walkTo() {}, sit() {}, call() { startle = 0.8; },
+    act(a) { if (a === 'shoo' || a === 'call' || a === 'hop') startle = 0.8; },
+    update(dt) {
+      if (disposed) return;
+      hold();
+      t += dt;
+      startle = Math.max(0, startle - dt);
+      const ease = reduced ? 1 : Math.min(1, 5 * dt);
+      yaw += wrapPi(yawGoal - yaw) * ease;
+      awake += ((startle > 0 ? 1 : awakeGoal) - awake) * ease;
+      apply();
+      zeds.forEach((z, i) => {
+        const u = reduced ? 0.25 + i * 0.3 : (t * 0.3 + i / 3) % 1;
+        z.visible = awake < 0.3;
+        z.position.set(0.15 + 0.12 * u, 0.5 + 0.7 * u, 0.1);
+        z.scale.setScalar(0.5 + Math.sin(Math.PI * u) * 0.8);
+      });
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      if (world && was) { world.update = was.update; world.group.rotation.y = was.yaw; if (parts?.head) { parts.head.position.y = was.headY; parts.head.rotation.x = was.headX; } }
+      freeProp(root);
+    },
+  };
+  return actor;
+}
+// The sneak step's watcher is a step actor, freed with the step; the dog lives in the cast. So the watcher gets a stand-in that hands everything to the cast's dog (the House's way).
+function makeWard(actorCtx, opts, k) {
+  const base = k?.cast?.actors?.get(opts.of);
+  if (!base) return null;
+  let next = 0;
+  return {
+    group: base.group, voice: 'snore',
+    lookAt: (q) => base.lookAt?.(q), faceTo: () => {}, walkTo: () => {}, sit: () => {}, call: () => base.call?.(), act: (a) => base.act?.(a),
+    update(dt) { next -= dt; if (next <= 0) { next = 1.6; k?.cues?.play('snore', { x: DOG_AT.x, z: DOG_AT.z }, { loop: false, volume: 0.35 }); } },
+    dispose() { base.lookAt?.(null); }, // the step is over: he goes back to sleep
+  };
+}
+
+// The glasses on the lawn (steps 1 and 2): they lie there glinting from the start; the carry's own copy takes over where they lie when step 3 begins.
+const hoodGlasses = {
+  enter(k, step) {
+    const m = /** @type {import('three').Object3D} */ (buildItemMesh('glasses'));
+    m.scale.multiplyScalar(1.5);
+    m.rotation.y = 0.6;
+    m.position.set(GLASSES_AT.x, (k.groundY ? k.groundY(GLASSES_AT.x, GLASSES_AT.z) : 0) + 0.04, GLASSES_AT.z);
+    m.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
+    k.scene.add(m);
+    if (step?.beacon?.glint !== false) k.sparkle.show('hood-glint', atGround(k, GLASSES_AT, 0.3)); // (step 1: Grandpa is the thing to look at)
+    return { k, m };
+  },
+  exit(f) { f.k.sparkle.hide?.('hood-glint'); freeProp(f.m); },
+};
+// A soft glow round the cat flap (step 2 of the gate): a pale disc standing in the opening, breathing slowly.
+const hoodFlap = {
+  enter(k) {
+    const m = glowMesh(prismTris(14, 0.46, 0.02), 0xffe08a, 0.35);
+    m.rotation.z = Math.PI / 2; // a disc standing upright, facing east and west (the way through)
+    m.position.set(FLAP.x, (k.groundY ? k.groundY(FLAP.x, FLAP.z) : 0) + 0.5, FLAP.z);
+    k.scene.add(m);
+    return { k, m, t: 0 };
+  },
+  update(f, dt) { f.t += dt; if (!f.k.reduced) f.m.material.opacity = 0.3 + 0.12 * Math.sin(f.t * 2.4); },
+  exit(f) { freeProp(f.m); },
+};
+// The key in the yard (step 3 of the gate) gives a faint jingle when she is near.
+const hoodKey = {
+  enter(k) { return { k, every: 0 }; },
+  update(f, dt, c) {
+    f.every -= dt;
+    if (f.every <= 0 && Math.hypot(c.x - KEY_AT.x, c.z - KEY_AT.z) < 7) { f.every = 2.4; f.k.cues?.play?.('rattle', { x: KEY_AT.x, y: 0.2, z: KEY_AT.z }, { loop: false, volume: 0.35 }); }
+  },
+  exit() {},
+};
+
+// The finishes. Glasses: Grandpa bends to take them and puts them on, the dog sleeps on. Gate: the boy takes the key, the gate clicks, he cheers.
+function bendEnding(taken, chimeAt) {
+  return (ctx) => {
+    const { reduced, session, cues } = ctx;
+    const who = ctx.cast?.adopt?.(taken.who) ?? null;
+    const cat = session.cat.position;
+    who?.faceTo?.(cat);
+    who?.lookAt?.({ x: cat.x, y: cat.y + 0.3, z: cat.z });
+    if (taken.kneel) who?.sit?.();
+    session.carry?.items?.take?.(taken.item);
+    let t = 0, waved = false, chimed = false;
+    return {
+      update(dt) {
+        t += dt;
+        if (!reduced && t > 0.7 && !waved) { waved = true; who?.call?.(); }
+        if (t > 0.9 && !chimed) { chimed = true; cues?.play?.('chime', chimeAt, { loop: false, volume: 0.6 }); }
+        who?.update?.(dt);
+        return t >= (reduced ? 1.4 : 2.4);
+      },
+      dispose() { who?.dispose?.(); },
+    };
+  };
+}
+const glassesEnding = bendEnding({ who: 'grandpa', item: 'hood-glasses', kneel: true }, { x: 16, z: -22 });
+const gateEnding = bendEnding({ who: 'boy', item: 'hood-key', kneel: false }, { x: FLAP.x, y: 0.6, z: FLAP.z });
+
 export function registerNeighborhoodActs() {
   registerActor('hood-feeder', makeFeeder);
   registerActor('hood-squirrel', makeSquirrel);
   registerStepFx('hood-toss', toss);
   registerEnding('hood-seed', seedEnding);
+  registerActor('hood-dog', makeDog);
+  registerActor('hood-ward', makeWard);
+  registerStepFx('hood-glasses', hoodGlasses);
+  registerStepFx('hood-flap', hoodFlap);
+  registerStepFx('hood-key', hoodKey);
+  registerEnding('hood-glasses', glassesEnding);
+  registerEnding('hood-gate', gateEnding);
 }

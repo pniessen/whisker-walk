@@ -1,0 +1,89 @@
+// The start-of-walk cards of the new place stories (docs/story-host.md), drawn by ui/storycard.js, whose lazy chunk holds
+// this file. Plain words, the same in both word sets (no word from the series, so the everyday set needs nothing else); a line
+// may be a function, read when it is shown. Never a word about what is still to come.
+//
+//   market: { title: 'A Button for a Key', preview: 'A toy boat sits still beside the fountain.', soFar: (rec) => [...], done: [...] },
+import { phrase } from '../clanphrases.js';
+import './lighthouse/words.js';
+import './roofs/words.js';
+
+/** @type {Record<string, import('../types/placestory.js').StoryCardDef>} */
+export const STORY_CARDS = {
+  // (no `done` lines: once the socks are home the street has its usual card again)
+  neighborhood: {
+    title: 'The Odd Sock Mystery',
+    preview: 'Socks keep vanishing from the washing line, one at a time. Somebody on this street knows where they go.',
+    soFar: (rec) => [
+      'Socks keep vanishing from the washing line, one at a time.',
+      ...((rec.flags & 7) === 7 ? ['You have read the clues at the line.'] : []),
+      ...((rec.flags & 56) === 56 ? ['Your three wool traps are set. They won’t come while you’re watching.'] : []),
+      ...(rec.flags & 1024 ? ['You know who takes the socks. A thread leads under a porch.'] : []),
+    ],
+  },
+  fair: {
+    title: 'The Ginger Show-off',
+    preview: 'A ginger cat is showing off, and the crowd loves him. He looks as if he would like some competition.',
+    soFar: (rec) => [
+      'Marmalade, the ginger cat by the merry-go-round, loves a crowd.',
+      'Practise the bell pad and the star hop as often as you like.',
+      ...(rec.step >= 2 ? ['In a show he goes first. A lost show costs nothing: meow beside him for another.'] : []),
+    ],
+    done: ['Marmalade is your friend now.', 'Sit on a chalk mark by the bandstand and he gives you a leg-up.', 'Meow beside him at the merry-go-round for another show.'],
+  },
+  house: {
+    title: 'The Old House',
+    preview: 'The old house cat has found a drawing of this house. Walk up to her in the hall.',
+    soFar: () => ['Old Thimble is on her cushion in the hall, with a drawing.', 'Find where the artist sat, face the same way and meow.', 'Walk up to her and she gives a hint about what you have not found yet.'],
+    done: ['The little doors in the kitchen and the attic are open now.', 'Old Thimble is in the hall. Walk up to her and she gives a hint about what you have not found yet.', 'Sometimes she dreams of somewhere new.'],
+  },
+  // no `done` lines: once Pebble is home the place has its usual card again
+  lighthouse: {
+    title: () => phrase('pebble.title'),
+    preview: () => phrase('pebble.card'),
+    soFar: (rec) => (rec.step >= 2 ? [() => phrase('pebble.card.still'), () => phrase('pebble.card.line')] : rec.step ? [() => phrase('pebble.card.still')] : [() => phrase('pebble.card')]),
+  },
+  // (no `done` lines: once supper is shared the Docks has its usual card again)
+  docks: {
+    title: 'Where Does the Supper Go?',
+    preview: 'The supper plate by the market is nearly empty again. Someone very quiet comes for it.',
+    soFar: (rec) => [
+      'You followed the grey cat to an old cat by an upturned boat.',
+      ...(rec.step >= 2 ? ['Her things are in the canal. The old punt lies at the steps.'] : []),
+      ...(rec.flags & 1 ? ['You have fished out her blanket.'] : []),
+      ...(rec.flags & 2 ? ['You have fished out her supper.'] : []),
+    ],
+  },
+  // (no `done` lines: the roofs have their usual card again once the things are home)
+  roofs: {
+    title: () => phrase('magpie.title'),
+    preview: () => phrase('magpie.card'),
+    // flags: 8 lured, 16 nest down, 32 bell home, 64 eyepiece home (roofs/rules.js FLAG)
+    soFar: (rec) => (rec.flags & 16
+      ? [() => phrase('magpie.card.down'), ...(rec.flags & 32 ? [() => phrase('magpie.card.bell')] : []), ...(rec.flags & 64 ? [() => phrase('magpie.card.eye')] : [])]
+      : [() => phrase('magpie.card'), () => phrase(rec.flags & 8 ? 'magpie.card.lured' : 'magpie.card.nest')]),
+  },
+  // (no `done` lines: when the story is told, the square's own card, with its six errands, is back)
+  market: {
+    title: 'A Button for a Key',
+    preview: 'A toy boat sits still beside the fountain. A big red button lies on the cobbles nearby.',
+    soFar: (rec) => [
+      ...(rec.flags & 1 ? ['The key is in and the boat sails.'] : ['A toy boat sits still beside the fountain.']),
+      ...(rec.step === 1 || rec.step === 2 ? ['You have been swapping with the stallholders.'] : []),
+      ...(rec.step === 3 ? ['The trinket stall has laid out its keys.'] : []),
+      ...(rec.flags & 6 ? ['A board is up over the stalls.'] : []),
+      ...(rec.flags & 16 ? ['The flag is back on the boat.'] : rec.flags & 1 ? ['Its little flag blew up to a high balcony.'] : []),
+    ],
+  },
+};
+
+const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (typeof t === 'function' ? t() : t);
+
+// The card a story puts in place of the place's usual one, or null. `on`: the story runs on this walk (a walk alone).
+/** @param {string} place @param {{ placeStories?: import('../types/placestory.js').PlaceStories } | null | undefined} state @param {boolean} on */
+export function placeStoryCard(place, state, on, cards = STORY_CARDS) {
+  const card = on && Object.hasOwn(cards, place) ? cards[place] : null;
+  if (!card) return null;
+  const rec = state?.placeStories?.[place];
+  const lines = rec?.done ? card.done : rec && (rec.step || rec.flags) ? card.soFar?.(rec) ?? [card.preview] : [card.preview];
+  return lines ? { title: say(card.title), lines: lines.slice(0, 4).map(say), finished: !!rec?.done } : null;
+}

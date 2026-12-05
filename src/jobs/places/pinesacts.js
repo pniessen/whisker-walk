@@ -5,12 +5,15 @@
 // =============================================================================
 import { registerStepFx, registerActor } from '../kindslive.js';
 import { registerEnding } from '../live.js';
+import { buildPool } from '../fx.js';
 import { createCritterActor } from '../actors.js';
+import { makeOwl, makeFrog, featherMesh } from './pinesprops.js';
 import { buildItemMesh, itemLabel, boxGeo } from '../itemmeshes.js';
-import { THREE, litMaterial } from '../tools.js';
-import { EGG, FUSS_R, NEST, NEST_MUM } from './pinesdata.js';
+import { THREE, litMaterial, phrase } from '../tools.js';
+import { EGG, FUSS_R, NEST, NEST_MUM, FEATHER, STONES_SPOT, OWL_AT, FROG_WAY, FROG_CHOIR, STONE_PERCH } from './pinesdata.js';
 
 export const EGG_ID = 'pines-egg'; // the carried item's id (the recipe's carry steps name it)
+export const FEATHER_ID = 'pines-feather';
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const gy = (ctx, x, z) => (ctx.groundY ? ctx.groundY(x, z) : 0);
 
@@ -100,6 +103,112 @@ function nestEnding(ctx) {
   };
 }
 
+// ---- the owl job -------------------------------------------------------------------------------------------------------------------------------
+// The feather: the job's own carried item (an ITEM_KINDS 'pin' by kind, drawn as a feather and named so), lying under the owl's tree from the glimpse on. A cast member.
+function makeFeather(actorCtx, opts, k) {
+  const items = k?.session?.carry?.items;
+  const at = opts.at ?? FEATHER;
+  if (!items?.addHidden) return null;
+  const lying = () => items.list?.find((it) => it.id === FEATHER_ID && it.onGround) ?? null;
+  const made = items.addHidden({ id: FEATHER_ID, kind: 'pin', x: at.x, z: at.z, label: phrase('job.item.feather'), mesh: items.list?.some((it) => it.id === FEATHER_ID) ? undefined : featherMesh() });
+  if (made?.mesh) items.placeAt(FEATHER_ID, at.x, at.z);
+  return {
+    group: { position: { x: at.x, y: 0, z: at.z } }, // (the actor API's group: the feather's own mesh is the item's)
+    update() {},
+    dispose() { if (lying()) items.take(FEATHER_ID); },
+  };
+}
+// The watcher's actor is the cast's owl itself (one owl from the glimpse to the end): this hands it out and leaves its updating and freeing to the cast.
+function owlRef(actorCtx, opts, k) {
+  const owl = k?.cast?.actors?.get('owl');
+  if (!owl) return null;
+  return { group: owl.group, voice: owl.voice, faceTo: owl.faceTo, lookAt: owl.lookAt, call: owl.call, act: owl.act, walkTo() {}, sit() {}, update() {}, dispose() {} };
+}
+
+// The finish: the feather lies between the standing stones, a soft glow comes and goes under it, and the owl hoots softly.
+function owlEnding(ctx) {
+  const owl = ctx.cast?.adopt?.('owl') ?? null;
+  const feather = ctx.cast?.adopt?.('feather') ?? null;
+  const glow = buildPool({ x: STONES_SPOT.x, y: gy(ctx, STONES_SPOT.x, STONES_SPOT.z), z: STONES_SPOT.z }, { r: 1.1, reduced: ctx.reduced });
+  ctx.scene.add(glow.mesh);
+  owl?.faceTo(STONES_SPOT);
+  ctx.sparkle?.show('owl-stone', { x: STONES_SPOT.x, y: gy(ctx, STONES_SPOT.x, STONES_SPOT.z) + 0.2, z: STONES_SPOT.z });
+  ctx.cues?.play('chime', STONES_SPOT, { loop: false, volume: 0.6 });
+  let t = 0, hooted = false;
+  return {
+    update(dt) {
+      t += dt;
+      glow.update(t);
+      if (!hooted && t >= 0.9) { hooted = true; owl?.call(); ctx.cues?.play('call', OWL_AT, { loop: false, volume: 0.45 }); }
+      owl?.update(dt);
+      return t >= 2.6;
+    },
+    dispose() { glow.dispose(); ctx.sparkle?.hide?.('owl-stone'); owl?.dispose(); feather?.dispose?.(); },
+  };
+}
+
+// ---- the frog job -------------------------------------------------------------------------------------------------------------------------------
+// The Pines' own frogs and the frog-plop moment sit out while the job runs, so the frog she is after is the only one. Counted: overlapping holds put things back once, as they were.
+const quietHeld = new WeakMap();
+function hushFrogs(session) {
+  if (!session) return null;
+  const h = quietHeld.get(session);
+  if (h) { h.n++; return session; }
+  const frogs = (session.critters?.list ?? []).filter((c) => c.type === 'frog').map((c) => ({ c, hidden: c.hidden, spottable: c.spottable, visible: c.group.visible }));
+  for (const f of frogs) { f.c.hidden = true; f.c.spottable = false; f.c.group.visible = false; }
+  const moments = session.areaData?.moments ?? [];
+  const i = moments.findIndex((m) => m.id === 'frog-plop');
+  const plop = i >= 0 ? moments.splice(i, 1)[0] : null;
+  quietHeld.set(session, { n: 1, frogs, moments, plop });
+  return session;
+}
+function unhushFrogs(session) {
+  const h = session && quietHeld.get(session);
+  if (!h || --h.n > 0) return;
+  quietHeld.delete(session);
+  for (const f of h.frogs) { f.c.hidden = f.hidden; f.c.spottable = f.spottable; f.c.group.visible = f.visible; }
+  if (h.plop && !h.moments.includes(h.plop)) h.moments.push(h.plop);
+}
+const frogQuiet = { enter: (k) => hushFrogs(k.session), exit: unhushFrogs };
+
+// Step three: the frog wriggles free and leaps off along the bog edge, over the stepping stones, to the low Frog Stone. It waits for a slow cat and never goes back.
+export const LEAP = Object.freeze({ NEAR: 10, SPEED: 2.6 });
+const frogLeap = {
+  enter(k) { return { frog: k.cast?.actors?.get('frog') ?? null, i: 0, croak: 0, k }; },
+  update(f, dt, cat) {
+    const g = f.frog?.group?.position;
+    if (!g) return;
+    let to = FROG_WAY[f.i];
+    if (Math.hypot(g.x - to.x, g.z - to.z) < 0.15 && f.i < FROG_WAY.length - 1) to = FROG_WAY[++f.i];
+    const arrived = Math.hypot(g.x - to.x, g.z - to.z) < 0.15;
+    if (!arrived && (!cat || Math.hypot(g.x - cat.x, g.z - cat.z) <= LEAP.NEAR)) f.frog.walkTo(to, LEAP.SPEED);
+    else { f.frog.walkTo({ x: g.x, z: g.z }, LEAP.SPEED); f.frog.faceTo(cat); }
+    f.k.sparkle.show('frogtag', { x: g.x, y: g.y + 0.2, z: g.z });
+    f.croak -= dt;
+    if (f.croak <= 0) { f.croak = 3; f.k.cues.play('bubble', { x: g.x, z: g.z }, { loop: false }); }
+  },
+  exit(f) { f.k.sparkle.hide('frogtag'); },
+};
+
+// The finish: two more frogs answer from the reeds and the three sing together on and by the old stones.
+function choirEnding(ctx) {
+  const session = hushFrogs(ctx.session);
+  const frog = ctx.cast?.adopt?.('frog') ?? makeFrog(ctx.actorCtx, { at: FROG_WAY[FROG_WAY.length - 1] });
+  const others = FROG_CHOIR.map((p) => makeFrog(ctx.actorCtx, { at: p, scale: 2.6 }));
+  for (const o of others) o.faceTo(STONE_PERCH);
+  let t = 0, next = 0, n = 0;
+  return {
+    update(dt) {
+      t += dt;
+      if (t >= next && n < 3) { next += 0.45; const who = [frog, ...others][n]; who.act('hop'); ctx.cues?.play(['bubble', 'squeak', 'chime'][n], who.group.position, { loop: false, volume: 0.6 }); n++; }
+      if (n === 3 && t > 1.7) { n++; for (const who of [frog, ...others]) who.act('hop'); ctx.cues?.play('bubble', STONE_PERCH, { loop: false }); }
+      frog.update(dt); for (const o of others) o.update(dt);
+      return t >= 2.6;
+    },
+    dispose() { unhushFrogs(session); frog.dispose(); for (const o of others) o.dispose(); },
+  };
+}
+
 let registered = false;
 export function registerPinesActs() {
   if (registered) return;
@@ -108,4 +217,12 @@ export function registerPinesActs() {
   registerActor('pines-egg', (actorCtx, opts, k) => makeEgg(actorCtx, opts, k));
   registerStepFx('pines-hush', hush);
   registerEnding('pines-nest', nestEnding);
+  registerActor('pines-owl', (actorCtx, opts) => makeOwl(actorCtx, opts));
+  registerActor('pines-owl-ref', owlRef);
+  registerActor('pines-feather', makeFeather);
+  registerActor('pines-frog', (actorCtx, opts) => makeFrog(actorCtx, opts));
+  registerStepFx('pines-frog-quiet', frogQuiet);
+  registerStepFx('pines-frog-leap', frogLeap);
+  registerEnding('pines-owl-thanks', owlEnding);
+  registerEnding('pines-choir', choirEnding);
 }
