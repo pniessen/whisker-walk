@@ -115,7 +115,8 @@ const blockList = createBlockList(storage);
 // Pages, so deriving the SW URL and scope from it (rather than a hardcoded
 // '/') keeps registration correct under either base. The iOS app build
 // never registers one.
-if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'ios') {
+if (import.meta.env.MODE === 'board') import('./board/boot.js').then((m) => m.startBoard()).catch((err) => note('board', err)); // the Board console build only (src/board/)
+if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'ios' && import.meta.env.MODE !== 'board') {
   window.addEventListener('load', () => {
     const base = import.meta.env.BASE_URL;
     navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch((err) => note('sw', err));

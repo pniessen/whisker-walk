@@ -2,6 +2,9 @@
 node_modules/
 dist/
 dist-family/
+dist-board/
+*.webapp.zip
+board-model.tflite
 private-denylist.local.txt
 * 2.*
 .env.local

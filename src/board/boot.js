@@ -1,0 +1,134 @@
+// The Board console build (`npm run build:board`, trial). Loaded only in that mode (src/main.js), so no other
+// build carries the Board SDK. Off the console (`vite --mode board` in a browser) it does nothing.
+//
+// What it does on the console:
+// 1. The system menu: Quit lands back in the console's launcher (Board.application.quit, never window.close).
+// 2. Touch: Board reports fingers through its own bridge (Board.input). If the WebView also sends ordinary browser
+//    touch events, the game's own touch controls (src/ui/touchui.js) just work and this stays out of the way. If it
+//    does not, each Board finger is replayed as browser touch events (and a click for a short tap) on whatever is
+//    under it, so the game sees the same events a phone would send.
+// 3. A trial readout in the console log (`board-connect logs <appId>`): the GPU, the screen, the frame rate every
+//    5 seconds, and which touch path is in use.
+import { Board, BoardContactPhase } from '@board.fun/web-sdk';
+
+const log = (...a) => console.log('[board]', ...a);
+const TAP_PX = 12; // a finger that moved less than this (CSS px) and lifted within TAP_MS is a tap: it also clicks
+const TAP_MS = 500;
+const NATIVE_WAIT_MS = 120; // how long after a Board finger lands to wait for the browser's own touch event
+
+export function startBoard() {
+  if (!Board.isOnDevice) {
+    log('not on a Board: nothing to do');
+    return;
+  }
+  readout();
+  pauseMenu();
+  touchBridge();
+}
+
+function pauseMenu() {
+  try {
+    Board.pause.setContext({ gameName: 'Whisker Walk', offerSaveOption: false });
+    Board.pause.onResult((r) => {
+      log('pause menu:', r.action);
+      if (r.action === 'quit' || r.action === 'save_and_quit') Board.application.quit();
+    });
+  } catch (err) {
+    log('pause menu failed', String(err));
+  }
+}
+
+function readout() {
+  let gpu = 'unknown';
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
+    const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    gpu = gl ? String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) : 'no webgl';
+  } catch { /* keep unknown */ }
+  log(`sdk ${Board.sdkVersion} | gpu ${gpu} | css ${innerWidth}x${innerHeight} | dpr ${devicePixelRatio} | screen ${screen.width}x${screen.height}`);
+  log(`ua ${navigator.userAgent}`);
+  let frames = 0;
+  let worst = 0;
+  let last = performance.now();
+  let since = last;
+  const tick = (now) => {
+    frames++;
+    worst = Math.max(worst, now - last);
+    last = now;
+    if (now - since >= 5000) {
+      const mem = /** @type {any} */ (performance).memory;
+      log(`fps ${((frames * 1000) / (now - since)).toFixed(1)} | worst frame ${worst.toFixed(0)} ms${mem ? ` | js heap ${(mem.usedJSHeapSize / 1048576).toFixed(0)} MB` : ''}`);
+      frames = 0;
+      worst = 0;
+      since = now;
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function touchBridge() {
+  let lastNative = -Infinity; // when the browser last sent its own touch or pointer event
+  let mode = /** @type {'deciding' | 'native' | 'replay'} */ ('deciding');
+  const seenNative = (e) => {
+    if (e.isTrusted) lastNative = performance.now();
+  };
+  for (const t of ['touchstart', 'pointerdown']) window.addEventListener(t, seenNative, { capture: true, passive: true });
+
+  /** @type {Map<number, { target: EventTarget, touch: Touch, x0: number, y0: number, t0: number }>} */
+  const live = new Map();
+  let frames = 0;
+
+  const toCss = (c) => ({ x: c.x / devicePixelRatio, y: c.y / devicePixelRatio });
+  const makeTouch = (id, target, x, y) => new Touch({ identifier: id, target, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y, radiusX: 8, radiusY: 8, force: 1 });
+  const fire = (type, target, changed) => {
+    const all = [...live.values()].map((l) => l.touch);
+    target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, composed: true, touches: type === 'touchend' || type === 'touchcancel' ? all.filter((t) => !changed.includes(t)) : all, targetTouches: all.filter((t) => t.target === target), changedTouches: changed }));
+  };
+
+  const decide = (landedAt) => {
+    setTimeout(() => {
+      if (mode !== 'deciding') return;
+      mode = lastNative >= landedAt - 50 ? 'native' : 'replay';
+      log(`touch path: ${mode === 'native' ? 'the browser sends its own touch events (no replay needed)' : 'replaying Board fingers as browser touch events'}`);
+    }, NATIVE_WAIT_MS);
+  };
+
+  Board.input.subscribe((contacts) => {
+    if (frames++ === 0) log('first Board input frame');
+    const now = performance.now();
+    const seen = new Set();
+    for (const c of contacts) {
+      if (c.glyphId !== 0) continue; // fingers only; Pieces are not part of this game
+      seen.add(c.contactId);
+      const { x, y } = toCss(c);
+      const prev = live.get(c.contactId);
+      if (!prev && c.phase !== BoardContactPhase.Ended && c.phase !== BoardContactPhase.Canceled) {
+        if (mode === 'deciding') decide(now);
+        const target = document.elementFromPoint(x, y) || document.body;
+        const touch = makeTouch(c.contactId, target, x, y);
+        live.set(c.contactId, { target, touch, x0: x, y0: y, t0: now });
+        if (mode === 'replay') fire('touchstart', target, [touch]);
+        continue;
+      }
+      if (!prev) continue;
+      if (c.phase === BoardContactPhase.Ended || c.phase === BoardContactPhase.Canceled) {
+        end(c.contactId, prev, x, y, now, c.phase === BoardContactPhase.Canceled);
+      } else if (x !== prev.touch.clientX || y !== prev.touch.clientY) {
+        prev.touch = makeTouch(c.contactId, prev.target, x, y);
+        if (mode === 'replay') fire('touchmove', prev.target, [prev.touch]);
+      }
+    }
+    // A finger that vanished from the snapshot without an Ended frame still ends.
+    for (const [id, prev] of live) if (!seen.has(id)) end(id, prev, prev.touch.clientX, prev.touch.clientY, now, false);
+  });
+
+  function end(id, prev, x, y, now, cancel) {
+    prev.touch = makeTouch(id, prev.target, x, y);
+    const changed = [prev.touch];
+    if (mode === 'replay') fire(cancel ? 'touchcancel' : 'touchend', prev.target, changed);
+    live.delete(id);
+    const tap = !cancel && Math.hypot(x - prev.x0, y - prev.y0) < TAP_PX && now - prev.t0 < TAP_MS;
+    if (mode === 'replay' && tap && prev.target instanceof HTMLElement) prev.target.click();
+  }
+}

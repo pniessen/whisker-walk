@@ -24,6 +24,12 @@ const IOS_PRUNE = ['sw.js', '.vite'];
 export const FAMILY_MODE = 'family';
 export const FAMILY_OUT_DIR = 'dist-family';
 
+// The Board console build (trial): `npm run build:board` builds into dist-board/ with a relative base (the
+// console serves the app from its bundle root) and no service worker; `npm run pack:board` zips it for the
+// console with web-pack. Only this mode loads src/board/ (the Board SDK), so other builds are unchanged.
+export const BOARD_MODE = 'board';
+export const BOARD_OUT_DIR = 'dist-board';
+
 // Lists every file under assets/ for the service worker (website build only),
 // and ships sw.js stamped with the same build id so every deploy installs a
 // new worker. Vite copies public/ into the out dir before the bundle is
@@ -107,16 +113,17 @@ export function buildStamp(now = new Date()) {
 // that base path; dev stays at / so localhost play is unaffected.
 export default defineConfig(({ command, mode }) => ({
   define: { __BUILD_STAMP__: JSON.stringify(buildStamp()), __PRIVATE_FAMILY__: JSON.stringify(mode === FAMILY_MODE) },
-  base: mode === IOS_MODE || mode === FAMILY_MODE ? './' : command === 'build' ? '/whisker-walk/' : '/',
+  base: mode === IOS_MODE || mode === FAMILY_MODE || mode === BOARD_MODE ? './' : command === 'build' ? '/whisker-walk/' : '/',
   // The manifest is how scripts/buildjson.mjs and the tests tell start-up from places.
   build: {
     manifest: true,
     ...(mode === IOS_MODE && { outDir: IOS_OUT_DIR, emptyOutDir: true }),
     ...(mode === FAMILY_MODE && { outDir: FAMILY_OUT_DIR, emptyOutDir: true }),
+    ...(mode === BOARD_MODE && { outDir: BOARD_OUT_DIR, emptyOutDir: true }),
   },
   // The app and the family build do not use the offline service worker (the family build is private
   // and never precached).
-  plugins: [cspPolicy(mode), ...(mode === IOS_MODE ? [iosPrune()] : mode === FAMILY_MODE ? [iosPrune(FAMILY_OUT_DIR, 'family-prune')] : [precacheList()])],
+  plugins: [cspPolicy(mode), ...(mode === IOS_MODE ? [iosPrune()] : mode === FAMILY_MODE ? [iosPrune(FAMILY_OUT_DIR, 'family-prune')] : mode === BOARD_MODE ? [iosPrune(BOARD_OUT_DIR, 'board-prune')] : [precacheList()])],
   test: {
     // Without this a bare `npm test` also collects the copies of tests inside
     // .worktrees/ and .claude/worktrees/. The private family submodule's own tests (src/family/private/test) run too where it
