@@ -11,6 +11,7 @@
 // Pure and tiny on purpose: it sits in the start-up chunk (main.js reads the
 // id through it) so it imports nothing but the player-id test.
 import { isPlayerId } from './colony.js';
+import { newUuid } from './uuid.js';
 
 export const PLAYER_KEY = 'whisker-walk-player';
 export const SECRET_KEY = 'whisker-walk-secret';
@@ -36,12 +37,12 @@ export function readCatKey(storage) {
   try {
     let id = storage.getItem(PLAYER_KEY);
     if (!id) {
-      id = crypto.randomUUID();
+      id = newUuid();
       storage.setItem(PLAYER_KEY, id);
     }
     return { id, secret: str(storage.getItem(SECRET_KEY)) };
   } catch {
-    return { id: crypto.randomUUID(), secret: null };
+    return { id: newUuid(), secret: null };
   }
 }
 
