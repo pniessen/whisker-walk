@@ -17,7 +17,7 @@
   "src/game/avatar.js::createAvatarUpdater": 402,
   "src/game/avatar.js::updateAvatar": 352,
   "src/game/clanfight.js::createClanFight": 725,
-  "src/game/cloudsync.js::createCloudSync": 356,
+  "src/game/cloudsync.js::createCloudSync": 338,
   "src/game/colonysync.js::createColonySync": 527,
   "src/game/crossing.js::createCrossing": 393,
   "src/game/guidewalk.js::createGuideWalk": 515,

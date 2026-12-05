@@ -47,7 +47,7 @@
 import { DEN_ITEMS, DEN_SPOTS } from './den.js';
 import { isPlainObject } from './plainobject.js';
 import { note, crumb } from './diagnostics.js';
-import { useCatKeyBackup, dropCatKeyBackup, applyKeyState } from './catkey.js';
+import { useCatKeyBackup, dropCatKeyBackup, applyKeyState, forgetSyncBase } from './catkey.js';
 import { totalWalks, sanitizeCatRole, isDefaultRole, catWalks, pickableRoles, STEPS } from './catrole.js';
 import { sanitizeCustomCats, sanitizeLook, CUSTOM_IDS, CUSTOM_MAX, CUSTOM_BASE, MORE_SLOTS_PRICE, CUSTOM_PERSONALITIES, roleFacts } from './customcats.js';
 import { sanitizeOutfits, wornNow, canSaveOutfit, nextOutfitId, OUTFIT_SLOTS } from './outfits.js';
@@ -114,7 +114,7 @@ export const SAVE_KEY = IS_FAMILY ? 'whisker-walk-family-save' : 'whisker-walk-s
 // version here would strand every save written by a deployed older client.
 // STILL 4 in v20: `grudges` joins them on the same terms (D1).
 // STILL 4 in v21: `colony` (the shared colony, colony.js) likewise.
-const SAVE_VERSION = 4;
+export const SAVE_VERSION = 4;
 
 // v15 Collector's Journal critter types — the fixed vocabulary state.journal
 // counts are restricted to (sanitizeState drops anything outside this list).
@@ -1709,8 +1709,7 @@ export function createProgression(storage) {
   /** @type {State} */
   let state;
   // The farewell line waits here until the UI asks for it (takeFarewell).
-  /** @type {string | null} */
-  let pendingFarewell = null;
+  let pendingFarewell = /** @type {string | null} */ (null);
   let keyChanged = false; // an Undo changed the cat key: see takeKeyChanged
   // Moves the sanitiser added on load wait here for takeNewMoves (R18).
   /** @type {string[]} */
@@ -3154,15 +3153,13 @@ export function createProgression(storage) {
       const localHolidayFinds = state.holidayFinds;
       const localVisits = state.visits;
       const localSeen = state.visitPrizesSeen;
-      const localCustomCats = state.customCats;
-      const localMoreSlots = state.moreCatSlots;
-      const localOutfits = state.outfits;
-      const localUsage = state.usage;
-      const localFights = state.fightsWon;
-      const localMoves = state.fightMoves;
-      // What this device had is kept first, so the load can be undone.
+      const localCustomCats = state.customCats, localMoreSlots = state.moreCatSlots;
+      const localOutfits = state.outfits, localUsage = state.usage, localFights = state.fightsWon, localMoves = state.fightMoves;
+      // A save this build cannot read (a newer build's, or not a save) is refused before anything is written.
+      if (!readableSave(rawSaveObject)) return false;
+      // What this device had is kept first, so the load can be undone: no copy, no load (as restoreBackup).
       const before = readRaw(storage);
-      if (before) writeBackup(storage, 'cloud', before);
+      if (before && !writeBackup(storage, 'cloud', before)) return false;
       try {
         storage.setItem(SAVE_KEY, JSON.stringify(rawSaveObject));
       } catch (err) {
@@ -3170,7 +3167,9 @@ export function createProgression(storage) {
         note('cloud', err);
         return false; // the save on this device is as it was
       }
-      adopt(loadState(storage));
+      const loaded = loadState(storage);
+      if (loaded.failed) { try { if (before) storage.setItem(SAVE_KEY, before); else storage.removeItem?.(SAVE_KEY); } catch (err) { note('save', err); } return false; }
+      adopt(loaded);
       state.visits = Math.max(localVisits, state.visits);
       state.visitPrizesSeen = Math.max(localSeen, state.visitPrizesSeen);
       // A payload from an older build has no customCats key: keep this phone's.
@@ -3301,10 +3300,11 @@ export function createProgression(storage) {
       }
       if (kind !== 'restore') removeBackup(storage, kind);
       if (kind === 'cloud') dropCatKeyBackup(storage);
-      if (key.changed) keyChanged = true;
+      if (key.changed) keyChanged = true; forgetSyncBase(storage); // the catch-up's base was this save's, not the restored one's
       adopt(loaded);
       return true;
     },
+    standDown() { keepMain = true; }, // another tab saved this cat (src/othertab.js): this one writes nothing more
     // True once after an Undo that changed this device's cat id or secret: the
     // page reads both at boot, so the caller reloads. Then false.
     /** @returns {boolean} */

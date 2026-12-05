@@ -326,3 +326,125 @@ describe('two devices over one cloud', () => {
     expect(lifetime(a)).toBe(lifetime(b));
   });
 });
+
+// Review 2026-12-05, #1 and #2: the base belongs to one link and one save, and a push
+// that got no answer may still have been stored. Each case here counted gains twice, or
+// took paws away, before the fix.
+describe('nothing is counted twice', () => {
+  // A server whose sync_save can be swapped per call (the cloud is made once per device).
+  function hooked() {
+    const srv = server();
+    const realFor = srv.cloudFor;
+    srv.hook = null;
+    srv.cloudFor = (dev) => {
+      const c = realFor(dev);
+      return { ...c, syncSave: (...a) => (srv.hook ? srv.hook(c, ...a) : c.syncSave(...a)), saveToCloud: (...a) => (srv.saveHook ? srv.saveHook(...a) : c.saveToCloud(...a)) };
+    };
+    return srv;
+  }
+  const synced = async (srv, lifetimePoints, points = lifetimePoints) => {
+    const d = device(srv);
+    d.progression.state.lifetimePoints = lifetimePoints; d.progression.state.points = points;
+    await d.sync.syncNow();
+    expect(d.base()).toMatchObject({ rev: 1, pending: false, code: CODE });
+    return d;
+  };
+
+  it('Save to cloud after an unlink: the new row is not merged against the old link\'s base', async () => {
+    const srv = hooked();
+    const d = await synced(srv, 100);
+    d.progression.state.lifetimePoints = 160; d.progression.state.points = 160;
+    d.sync.unlink();
+    expect(d.raw.getItem(SYNCBASE_KEY)).toBe(null);
+    // the server makes a fresh row (rev 0) under a new code and the device's own secret
+    srv.saveHook = async (code, secret, payload) => { srv.secret = secret; srv.payload = JSON.parse(JSON.stringify(payload)); srv.rev = 0; return 'created'; };
+    const made = await d.sync.saveToCloud();
+    expect(made.ok).toBe(true);
+    srv.saveHook = null;
+    await d.sync.syncNow();
+    expect(lifetime(d)).toBe(160);
+    expect(d.progression.state.points).toBe(160);
+    expect(srv.payload.save.lifetimePoints).toBe(160);
+  });
+  it('a base kept for another code is no base', async () => {
+    const srv = server();
+    srv.seed({ lifetimePoints: 160, points: 160 }); srv.rev = 0;
+    const d = device(srv, { base: { rev: 5, pending: false, base: { lifetimePoints: 100, points: 100 }, code: 'OTHER-CODE-FOX-12' } });
+    d.progression.state.lifetimePoints = 160; d.progression.state.points = 160;
+    await d.sync.syncNow();
+    expect(lifetime(d)).toBe(160);
+    expect(d.progression.state.points).toBe(160);
+    expect(d.base()).toMatchObject({ code: CODE, pending: false });
+  });
+  it('Load from cloud forgets the base: the loaded save is neither doubled nor short of paws', async () => {
+    const srv = hooked();
+    const d = await synced(srv, 200);
+    // another device moved the cat on: more walked, some paws spent
+    srv.payload.save.lifetimePoints = 260; srv.payload.save.points = 150; srv.rev = 2;
+    const preview = await d.sync.previewLoad(CODE);
+    expect(preview.ok).toBe(true);
+    expect((await d.sync.confirmLoad(preview.preview)).ok).toBe(true);
+    expect(d.raw.getItem(SYNCBASE_KEY)).toBe(null);
+    await d.sync.syncNow();
+    expect(lifetime(d)).toBe(260);
+    expect(d.progression.state.points).toBe(150);
+    expect(srv.payload.save.lifetimePoints).toBe(260);
+    expect(srv.payload.save.points).toBe(150);
+  });
+  it('restoring a backup forgets the base', async () => {
+    const srv = hooked();
+    const d = await synced(srv, 200);
+    srv.payload.save.lifetimePoints = 260; srv.rev = 2;
+    const preview = await d.sync.previewLoad(CODE);
+    await d.sync.confirmLoad(preview.preview);
+    d.raw.setItem(SYNCBASE_KEY, JSON.stringify({ rev: 2, pending: false, base: { lifetimePoints: 260 }, code: CODE }));
+    expect(d.progression.restoreBackup('cloud')).toBe(true);
+    expect(d.raw.getItem(SYNCBASE_KEY)).toBe(null);
+  });
+  it('a push that timed out but was stored is taken as saved, not merged as another device\'s', async () => {
+    vi.useFakeTimers();
+    const srv = hooked();
+    const d = await synced(srv, 100);
+    d.progression.state.lifetimePoints = 160; d.progression.state.points = 160;
+    // the server stores it, the answer never comes
+    srv.hook = (c, ...a) => { c.syncSave(...a); return new Promise(() => {}); };
+    const p = d.sync.syncNow();
+    await vi.advanceTimersByTimeAsync(5001);
+    expect((await p).ok).toBe(false);
+    expect(srv.rev).toBe(2);
+    expect(d.base().sent).toHaveLength(1);
+    srv.hook = null;
+    vi.useRealTimers();
+    await d.sync.syncNow();
+    expect(lifetime(d)).toBe(160);
+    expect(d.progression.state.points).toBe(160);
+    expect(srv.payload.save.lifetimePoints).toBe(160);
+    expect(d.base()).toMatchObject({ pending: false, sent: [] });
+  });
+  it('a stored push that another device then built on: merged with no base, so not counted twice', async () => {
+    vi.useFakeTimers();
+    const srv = hooked();
+    const d = await synced(srv, 100);
+    d.progression.state.lifetimePoints = 160; d.progression.state.points = 160;
+    srv.hook = (c, ...a) => { c.syncSave(...a); return new Promise(() => {}); };
+    const p = d.sync.syncNow();
+    await vi.advanceTimersByTimeAsync(5001);
+    await p;
+    srv.hook = null;
+    vi.useRealTimers();
+    // the other device caught up with rev 2 (the 160) and walked 7 more: rev 3
+    srv.payload = { ...srv.payload, save: { ...srv.payload.save, lifetimePoints: 167, points: 167 }, savedAt: 5000 }; srv.rev = 3;
+    await d.sync.syncNow();
+    expect(lifetime(d)).toBe(167);
+    expect(d.progression.state.points).toBe(167);
+  });
+  it('offline (an error that came back) is not taken as maybe stored', async () => {
+    const srv = hooked();
+    const d = await synced(srv, 100);
+    d.offline = true;
+    d.progression.state.lifetimePoints = 120;
+    await d.sync.syncNow();
+    expect(d.base().sent).toEqual([]);
+    expect(d.base().pending).toBe(true);
+  });
+});
