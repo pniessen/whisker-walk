@@ -6,6 +6,7 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 vi.stubGlobal('document', canvasStub);
 
 const H = await import('../src/world/houseplan.js');
+const { STACK_GAP, STACK_SLAB } = await import('../src/world/houseplanextras.js'); // the stacked-floor constants
 const { build } = await import('../src/world/house.js');
 const { createLevelDrawing } = await import('../src/houselevels.js');
 const { createStackColliders } = await import('../src/world/housestack.js');
@@ -88,7 +89,7 @@ describe('the floor she stands on', () => {
   it('the ceiling over the lower room is hers only from below', () => {
     const { ground } = area();
     ground.focus(0, 5, 5);
-    expect(ground.ceil(5, 5)).toBeCloseTo(2.8 - H.STACK_SLAB, 6);
+    expect(ground.ceil(5, 5)).toBeCloseTo(2.8 - STACK_SLAB, 6);
     ground.focus(2.8, 5, 5);
     expect(ground.ceil(5, 5)).toBe(Infinity);
   });
@@ -105,7 +106,7 @@ describe('the floor she stands on', () => {
     a.ground.focus(0, 5, 5); // she is in the lower room, under the upper floor
     expect(floor.y(5, 5)).toBeCloseTo(0, 6);
     expect(floor.y(11, 2)).toBeCloseTo(0, 6); // the camera swung out under the other upper room: still her ceiling
-    expect(floor.ceil(11, 2)).toBeCloseTo(2.8 - H.STACK_SLAB, 6);
+    expect(floor.ceil(11, 2)).toBeCloseTo(2.8 - STACK_SLAB, 6);
     expect(floor.y(-5, 5)).toBeCloseTo(0.85, 6); // a floor over nothing of hers still stops the camera
     a.ground.focus(0.85, -5, 5); // she is on the west floor: nothing over her
     expect(floor.y(5, 5)).toBeCloseTo(2.8, 6); // the camera never dips under a floor that is not over her
