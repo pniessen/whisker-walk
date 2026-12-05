@@ -88,3 +88,11 @@ describe('the "Your cat\'s stars" card on a tablet', () => {
     expect(css).toMatch(/@media \(min-width: 600px\) and \(min-height: 700px\) and \(orientation: portrait\) \{ \.skill-unlock \{ top: max\(18%, 232px\); \} \}/);
   });
 });
+
+// A little animal's "Say hello!" message comes in the first seconds of a walk, where the stars card is on an upright phone: it goes down above the buttons while the card is up.
+describe('the "Your cat\'s stars" card and the messages on a phone', () => {
+  it('the walk\'s messages stand below it, and the rule outranks the bubble\'s own', () => {
+    const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/body\.touch-mode:has\(\.skill-unlock\) #hud #hud-toasts#hud-toasts \{ top: auto; bottom: calc\(292px \+ env\(safe-area-inset-bottom\)\); flex-direction: column; \}/);
+  });
+});
