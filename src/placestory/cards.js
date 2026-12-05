@@ -6,6 +6,9 @@
 import { phrase } from '../clanphrases.js';
 import './lighthouse/words.js';
 import './roofs/words.js';
+import './longdry/words.js';
+import { PLACE_STORIES } from './list.js';
+import { TERRITORIES, dueOn } from './longdry/rules.js';
 
 /** @type {Record<string, import('../types/placestory.js').StoryCardDef>} */
 export const STORY_CARDS = {
@@ -76,14 +79,28 @@ export const STORY_CARDS = {
   },
 };
 
+// The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none.
+const longDryCard = (/** @type {string} */ place) => ({
+  title: () => phrase('longdry.title'),
+  preview: () => phrase('longdry.card.water'),
+  /** @type {NonNullable<import('../types/placestory.js').StoryCardDef['lines']>} */
+  lines(rec, state) {
+    const due = dueOn(place, rec, state?.clanPick?.mine);
+    if (!due) return null;
+    if (due.kind === 'visit') return [() => phrase('longdry.card.trust', due.trusted, due.left)];
+    return [() => phrase({ prologue: 'longdry.card.water', gathering: 'longdry.card.gathering', dam: 'longdry.card.dam', ceremony: 'longdry.card.camp' }[due.kind])];
+  },
+});
+for (const place of TERRITORIES) STORY_CARDS[place] = longDryCard(place);
+
 const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (typeof t === 'function' ? t() : t);
 
 // The card a story puts in place of the place's usual one, or null. `on`: the story runs on this walk (a walk alone).
-/** @param {string} place @param {{ placeStories?: import('../types/placestory.js').PlaceStories } | null | undefined} state @param {boolean} on */
+/** @param {string} place @param {{ placeStories?: import('../types/placestory.js').PlaceStories, clanPick?: { mine?: string | null } } | null | undefined} state @param {boolean} on */
 export function placeStoryCard(place, state, on, cards = STORY_CARDS) {
   const card = on && Object.hasOwn(cards, place) ? cards[place] : null;
   if (!card) return null;
-  const rec = state?.placeStories?.[place];
-  const lines = rec?.done ? card.done : rec && (rec.step || rec.flags) ? card.soFar?.(rec) ?? [card.preview] : [card.preview];
+  const rec = state?.placeStories?.[PLACE_STORIES[place]?.record ?? place];
+  const lines = card.lines ? card.lines(rec, state) : rec?.done ? card.done : rec && (rec.step || rec.flags) ? card.soFar?.(rec) ?? [card.preview] : [card.preview];
   return lines ? { title: say(card.title), lines: lines.slice(0, 4).map(say), finished: !!rec?.done } : null;
 }

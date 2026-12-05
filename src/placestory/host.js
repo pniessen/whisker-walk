@@ -2,6 +2,7 @@
 // walk and its saved record, keeps count of what the story puts into the world so all of it goes at walk end, and stops a story
 // that throws (the walk goes on without it).
 import { storyRecord, writePlaceStory } from './change.js';
+import { PLACE_STORIES } from './list.js';
 import { pick as pickUp } from '../carry.js';
 import { coop } from '../coopseam.js';
 import { mulberry32 } from '../rng.js';
@@ -33,8 +34,9 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
   const pushed = /** @type {[object[], object][]} */ ([]);
   const items = new Set();
   const rng = mulberry32((((w.seed ?? 0) >>> 0) ^ hash(place)) >>> 0);
-  const rec = () => storyRecord(w.progression.state, place);
-  const write = (/** @type {PlaceStoryChange} */ change) => w.progression.savePlaceStory((state) => writePlaceStory(state, place, change));
+  const key = PLACE_STORIES[place]?.record ?? place; // (rows may share one record: the Long Dry's five territories)
+  const rec = () => storyRecord(w.progression.state, key);
+  const write = (/** @type {PlaceStoryChange} */ change) => w.progression.savePlaceStory((state) => writePlaceStory(state, key, change));
   const push = (/** @type {object[]} */ into, /** @type {object} */ thing) => { into.push(thing); pushed.push([into, thing]); };
   const held = () => session.carry?.mouth.held?.id ?? null;
   const drop = (/** @type {string} */ id) => {

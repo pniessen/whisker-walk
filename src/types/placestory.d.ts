@@ -44,10 +44,12 @@ export interface StoryRow {
   /** the story's module, for the build's lazy-chunk check: 'src/placestory/<place>/index.js' */
   module: string;
   load: () => Promise<{ story: PlaceStory }>;
+  /** the saved record this row reads and writes, when it is not the place's own (the Long Dry's five rows share 'longdry') */
+  record?: string;
   /** ids of place jobs that stay quiet until this story is done (they borrow its character or prop) */
   quiet?: readonly string[];
   wear?: readonly StoryWear[];
-  journal?: { emoji: string; title: StoryText; line: (rec: PlaceStoryRecord) => string | null };
+  journal?: { emoji: string; title: StoryText; line: (rec: PlaceStoryRecord, group: string) => string | null };
 }
 /** The start-of-walk card of a story (src/placestory/cards.js, lazy). */
 export interface StoryCardDef {
@@ -57,6 +59,8 @@ export interface StoryCardDef {
   soFar?: (rec: PlaceStoryRecord) => StoryText[];
   /** the card once it is done; without it the place's usual card is back */
   done?: StoryText[];
+  /** the whole card, when it depends on more than this record: null is no card (the Long Dry) */
+  lines?: (rec: PlaceStoryRecord | undefined, state: { clanPick?: { mine?: string | null } } | null | undefined) => StoryText[] | null;
 }
 
 export interface StoryItem {
