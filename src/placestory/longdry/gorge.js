@@ -199,8 +199,9 @@ function build(host, due) {
     walk.audio?.findChime?.();
     host.say(words.clue());
     next('done');
-    host.part(trustBit('gorge'), words.award(), prologue ? { step: 1, slot: [0, TERRITORIES.indexOf('gorge') + 1] } : {});
     host.say(words.trust('gorge'));
+    // (paid after the lines, so the award does not take the screen from the clue)
+    host.part(trustBit('gorge'), words.award(), prologue ? { step: 1, slot: [0, TERRITORIES.indexOf('gorge') + 1] } : {});
   }
 
   const show = (/** @type {boolean} */ on) => {

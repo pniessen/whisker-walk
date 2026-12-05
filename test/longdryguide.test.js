@@ -16,6 +16,7 @@ import { setGrow } from '../src/grow.js';
 import { loadPlaceStory, quietStoryJobs, storyHolds } from '../src/placestory/hook.js';
 import { createUnlockCelebration } from '../src/game/celebrate.js';
 import { STAND } from '../src/placestory/longdry/ceremony.js';
+import { FIND_WAY } from '../src/placestory/longdry/dam.js';
 import { coop } from '../src/coopseam.js';
 import { readSource } from './helpers/readsrc.js';
 import { woodsWords } from '../src/placestory/longdry/woodswords.js';
@@ -295,6 +296,85 @@ describe('while a part is played, on a real walk', () => {
     expect(w.session.story.busy()).toBe(true);
     wait(10);
     expect(w.session.story.busy()).toBe(false);
+    w.h.w.endWalk();
+  }, 120_000);
+});
+
+describe('small things from the same play', () => {
+  beforeAll(async () => { setGrow(true); await areas.ensureAll(['woods', 'moor']); });
+  beforeEach(() => { globalThis.document = fakeDocument(); });
+  afterEach(() => { delete globalThis.document; });
+
+  // walks her along, a step a frame
+  const mover = (w) => ({
+    go(x, z, speed = 3) {
+      for (let i = 0; i < 2000 && Math.hypot(x - w.cat.x, z - w.cat.z) > 0.05; i++) {
+        const d = Math.hypot(x - w.cat.x, z - w.cat.z), s = Math.min(d, speed * 0.1);
+        w.cat.x += ((x - w.cat.x) / d) * s; w.cat.z += ((z - w.cat.z) / d) * s;
+        w.step();
+      }
+    },
+    wait(s) { for (let i = 0; i < s * 10; i++) w.step(); },
+  });
+
+  it('the clue and the trust lines are said before the award is paid', async () => {
+    const w = await walk('woods');
+    const m = mover(w);
+    let atPay = null;
+    const save = w.h.progression.savePlaceStory.bind(w.h.progression);
+    vi.spyOn(w.h.progression, 'savePlaceStory').mockImplementation((apply) => {
+      const done = save(apply);
+      if (atPay === null && (w.h.progression.state.placeStories.longdry?.flags & trustBit('woods'))) atPay = w.h.toasts.join(' | ');
+      return done;
+    });
+    const old = w.get('longdry:old1').position;
+    w.cat.set(old.x, 0, old.z + 1.5);
+    w.step();
+    for (let i = 0; i < 3; i++) w.session.story.interact();
+    for (const [x, z] of [[2, 10], [0, 30], [0, 44], [-2, 52], [-4, 64], [-5, 73]]) m.go(x, z, 3.5);
+    m.wait(15);
+    const stick = w.get('longdry:stick').position;
+    m.go(stick.x, stick.z);
+    expect(atPay).toMatch(/tooth marks.*trusts you now/);
+    w.h.w.endWalk();
+  }, 120_000);
+
+  it('the beavers arrive anywhere along the west end, not only at one spot inland', async () => {
+    const w = await walk('moor', { mine: 'woods', record: STOPS[1][1] });
+    await new Promise((r) => setTimeout(r, 50)); // (the beavers' chunk)
+    const m = mover(w);
+    for (const p of FIND_WAY) m.go(p.x, p.z);
+    const mother = w.get('longdry:beaver1').position;
+    m.go(mother.x + 1, mother.z - 0.6);
+    for (let i = 0; i < 3; i++) w.session.story.interact();
+    m.go(-30, -6); m.go(-47, -5.5); // west along the river's bank, to the map's edge
+    m.wait(10);
+    expect(w.h.progression.state.placeStories.longdry.step).toBe(3);
+    w.h.w.endWalk();
+  }, 120_000);
+
+  it('the dam does not give way while it is too close under the camera to be seen', async () => {
+    const w = await walk('moor', { mine: 'woods', record: STOPS[1][1] });
+    await new Promise((r) => setTimeout(r, 50));
+    const m = mover(w);
+    for (const p of FIND_WAY) m.go(p.x, p.z);
+    const mother = w.get('longdry:beaver1').position;
+    m.go(mother.x + 1, mother.z - 0.6);
+    for (let i = 0; i < 3; i++) w.session.story.interact();
+    m.go(-30, -12); m.go(-43, -11); m.wait(6);
+    const camera = w.h.camera;
+    camera.position.set(-24, 3, -1.5 + 2); // right over the dam, facing north
+    camera.lookAt(-24, 0, -30);
+    m.go(-30, -12); m.go(-24, -6.5);
+    camera.position.set(-24, 4, -0.5);
+    camera.lookAt(-24, 0, -6.5);
+    m.wait(6);
+    expect(w.h.toasts.join(' | ')).toMatch(/Drag the screen/);
+    expect(w.h.toasts.join(' | ')).not.toMatch(/gives way/);
+    camera.position.set(-24, 3, -11.5); // turned round: the dam ahead
+    camera.lookAt(-24, 0, -1.5);
+    m.wait(3);
+    expect(w.h.toasts.join(' | ')).toMatch(/gives way/);
     w.h.w.endWalk();
   }, 120_000);
 });

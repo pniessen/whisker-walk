@@ -152,6 +152,7 @@ const CARRIERS = Object.freeze([
 ]);
 const TALK_R = 2.4;
 const LOOK = 1.5; // seconds she sees it standing before it goes
+const SEEN_FROM = 7; // metres from the camera along the ground
 const PATIENCE = 25; // seconds by the dam with her looking elsewhere before it goes all the same
 const MIDDLE = new THREE.Vector3(DAM_X, 0, -1.5);
 const SCENT = 0xd8c8ff;
@@ -247,7 +248,9 @@ export function buildDamWalk(host, _due, dam) {
       a.follow(cat, 1.3 + i * 0.8, pace, dt);
     });
     scent(cat, west);
-    if (near(cat, EDGE) < 4 && family.every((a) => near(a.group.position, EDGE) < 10)) arrive();
+    // the marked spot, or anywhere at the west end of this bank (a child leading "west" walks to the map's edge)
+    const atEnd = cat.x < EDGE.x + 2 && cat.z < -3;
+    if ((atEnd || near(cat, EDGE) < 4) && family.every((a) => near(a.group.position, atEnd ? cat : EDGE) < 10)) arrive();
   }
 
   // the beavers settle, and the cats go to and fro with sticks
@@ -266,8 +269,9 @@ export function buildDamWalk(host, _due, dam) {
     const camera = /** @type {{ camera?: THREE.Camera }} */ (/** @type {unknown} */ (host.walk)).camera;
     if (!camera?.getWorldDirection) return true;
     camera.getWorldDirection(ahead).setY(0).normalize();
-    toDam.subVectors(MIDDLE, camera.position).setY(0).normalize();
-    return ahead.dot(toDam) > 0.9;
+    toDam.subVectors(MIDDLE, camera.position).setY(0);
+    // (nearer than this the wall is under the picture's bottom edge, behind the buttons)
+    return toDam.length() >= SEEN_FROM && ahead.dot(toDam.normalize()) > 0.96; // (a phone held upright sees little to the sides)
   };
 
   function giveWay(/** @type {number} */ dt, /** @type {Point} */ cat) {

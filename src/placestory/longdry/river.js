@@ -169,8 +169,9 @@ function build(host, due) {
 
   function finish() {
     stage = 'done';
-    host.part(trustBit('river'), words.award(), prologue ? { step: 1, slot: [0, TERRITORIES.indexOf('river') + 1] } : {});
     host.say(words.trust('river'));
+    // (paid after the lines, so the award does not take the screen from the clue)
+    host.part(trustBit('river'), words.award(), prologue ? { step: 1, slot: [0, TERRITORIES.indexOf('river') + 1] } : {});
   }
 
   function find(/** @type {Point} */ cat) {

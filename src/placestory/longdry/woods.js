@@ -127,8 +127,9 @@ function build(host, due) {
 
   function finish() {
     stage = 'done';
-    host.part(trustBit('woods'), words.award(), prologue ? { step: 1, slot: [0, TERRITORIES.indexOf('woods') + 1] } : {});
     host.say(words.trust('woods'));
+    // (paid after the lines, so the award does not take the screen from the clue)
+    host.part(trustBit('woods'), words.award(), prologue ? { step: 1, slot: [0, TERRITORIES.indexOf('woods') + 1] } : {});
   }
 
   function meet(/** @type {number} */ dt, /** @type {Point} */ cat) {
