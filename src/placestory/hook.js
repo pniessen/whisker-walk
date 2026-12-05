@@ -3,6 +3,7 @@
 // through import() alone.
 import { PLACE_STORIES } from './list.js';
 import { coop } from '../coopseam.js';
+import { longDryOn } from '../longdryflag.js';
 
 /** @typedef {typeof import('./host.js')} Host */
 /** @typedef {{ host: Host, story: import('../types/placestory.js').PlaceStory }} Loaded */
@@ -10,6 +11,9 @@ import { coop } from '../coopseam.js';
 /** @type {Map<string, Loaded>} */
 const loaded = new Map();
 let here = /** @type {string | null} */ (null);
+
+// A place's row, or null: no story there, or a Long Dry row with its switch off (then the place is as if it had none).
+export const storyRow = (/** @type {string} */ place) => (Object.hasOwn(PLACE_STORIES, place) && (PLACE_STORIES[place].record !== 'longdry' || longDryOn()) ? PLACE_STORIES[place] : null);
 
 // Stories run on a walk alone only: never in a room, never with a second cat on this screen. A room walk therefore has no story
 // and nothing a story opened.
@@ -21,8 +25,9 @@ export const placeStoryHere = (/** @type {string} */ place) => here === place;
 // Fetches a place's story and the host. Resolves either way; null when there is nothing to fetch.
 /** @param {string} areaId @param {boolean} inRoom @param {(where: string, err: unknown) => void} [note] */
 export function loadPlaceStory(areaId, inRoom, note = () => {}) {
-  if (inRoom || coop.two || !Object.hasOwn(PLACE_STORIES, areaId) || loaded.has(areaId)) return null;
-  return Promise.all([import('./host.js'), PLACE_STORIES[areaId].load()]).then(([host, m]) => { loaded.set(areaId, { host, story: m.story }); }, (err) => note('area', err));
+  const row = storyRow(areaId);
+  if (inRoom || coop.two || !row || loaded.has(areaId)) return null;
+  return Promise.all([import('./host.js'), row.load()]).then(([host, m]) => { loaded.set(areaId, { host, story: m.story }); }, (err) => note('area', err));
 }
 
 // walk.js waits for a place's extras together: `other` (a promise or null) with the story's fetch folded in.
@@ -39,7 +44,7 @@ export function startPlaceStory(session, { sessionStore, areaId, roomSeed, resum
   session.story = null;
   here = null;
   const lesson = /** @type {{ finished?: boolean } | null | undefined} */ (session.lesson);
-  if (!Object.hasOwn(PLACE_STORIES, areaId) || !alone(roomSeed) || (lesson && !lesson.finished)) return;
+  if (!storyRow(areaId) || !alone(roomSeed) || (lesson && !lesson.finished)) return;
   here = areaId;
   const go = () => {
     const got = loaded.get(areaId);
@@ -57,8 +62,9 @@ export function startPlaceStory(session, { sessionStore, areaId, roomSeed, resum
 // `pick` is walkjobs.js's: a list of recipes, one recipe, or null.
 /** @template {{ id: string }} R @param {string} areaId @param {{ placeStories?: Record<string, { done?: number }> }} state @param {number | undefined} roomSeed @param {R | R[] | null} pick @returns {R | R[] | null} */
 export function quietStoryJobs(areaId, state, roomSeed, pick) {
-  const quiet = PLACE_STORIES[areaId]?.quiet;
-  if (!pick || !quiet || !alone(roomSeed) || state.placeStories?.[areaId]?.done) return pick;
+  const row = storyRow(areaId);
+  const quiet = row?.quiet;
+  if (!pick || !quiet || !alone(roomSeed) || state.placeStories?.[row.record ?? areaId]?.done) return pick;
   if (!Array.isArray(pick)) return quiet.includes(pick.id) ? null : pick;
   const left = pick.filter((r) => !quiet.includes(r.id));
   return left.length ? left : null; // (none left: no job walk at all, so the place's own missions run as usual)

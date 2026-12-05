@@ -6,7 +6,7 @@
 import { escapeHtml } from './util.js';
 import { phrase } from '../clanphrases.js';
 import { jobsOn } from '../jobs/jobflag.js';
-import { PLACE_STORIES } from '../placestory/list.js';
+import { storyRow } from '../placestory/hook.js';
 import { PAW } from '../ui/pawicon.js';
 import { carryLabel } from '../carry.js';
 import { clampZoomStep, maxZoomStep } from '../camzoom.js';
@@ -96,7 +96,7 @@ export const hasStoryCard = (areaId) => STORY_PLACES_RE.test(areaId) || (JOB_CAR
 export function startStoryCard(session, areaId, sessionStore, note, cardOpts) {
   session.storyOn = hasStoryCard(areaId);
   session.storyCard = null;
-  if (!(session.storyOn ||= Object.hasOwn(PLACE_STORIES, areaId))) return; // (a new place story has its card without jobs too)
+  if (!(session.storyOn ||= !!storyRow(areaId))) return; // (a new place story has its card without jobs too)
   import('../ui/storycard.js').then((m) => {
     if (sessionStore.isCurrent(session)) session.storyCard = m.createStoryCard(cardOpts());
   }, (err) => note('area', err));
