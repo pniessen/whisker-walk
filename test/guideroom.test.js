@@ -60,6 +60,14 @@ describe('the direction line and the tip bubble', () => {
     const r = rig({ on: { '#hud-objective': [box(83, 148, 207, 175)], '#hud-hint': [box(16, 192, 374, 240)] } });
     expect(r.place()).toBe(246);
   });
+  it('the goals list, the badges, a job\'s box and the corner map: below what is above it, beside nothing', () => {
+    // a tablet: the goals list and the skill badges under it, a line the whole width
+    const r = rig({ width: 768, height: 1024, home: rect(16, 64, 630, 112), on: { '#hud-goals': [box(16, 64, 286, 171)], '#hud-badges': [box(16, 177, 137, 205)], '#hud-map': [box(642, 16, 752, 153)] } });
+    expect(r.place()).toBe(211);
+    // a phone: the badges were on the line's left edge
+    expect(rig({ on: { '#hud-goals': [box(16, 92, 230, 119)], '#hud-badges': [box(16, 125, 121, 149)] } }).place()).toBe(155);
+    expect(rig({ on: { '.hud-job': [box(16, 100, 300, 160)] } }).place()).toBe(166);
+  });
   it('the story card stands under the line', () => {
     const p = fakePage({ width: 390, height: 844 });
     const on = { '[data-guide-line]': [box(16, 262, 374, 310)] };
