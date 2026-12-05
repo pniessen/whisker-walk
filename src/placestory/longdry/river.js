@@ -4,7 +4,7 @@
 // She gets across by swimming (Sea Legs) or dry-pawed: the stepping stones, or the long way by the log bridge. Nothing but trust
 // and the clue is saved: a walk left half way starts the chapter again. Cat stats only make it easier (Courage: the heron
 // goes from further off; Agility: a slower run will do).
-import { createChapter, createLadder, createClue } from './core.js';
+import { createChapter, createLadder, createClue, createWay } from './core.js';
 import { createDryLook } from './water.js';
 import { createActor } from './actors.js';
 import { TERRITORIES, trustBit } from './rules.js';
@@ -57,6 +57,8 @@ const HERON = Object.freeze({ x: 39, z: -33.3 });
 const FISH = Object.freeze({ x: 39.5, z: -37 });
 const PRINT = Object.freeze({ x: 39.2, z: -34.5 });
 const STONES = Object.freeze({ x: 28, near: -6.5, far: -17.5 }); // either end of the stepping stones
+// from where the walk starts to the old cats: west along the sandy path, then the fork's right-hand branch to its end
+const WAY = Object.freeze([[28, 40], [34, 8], [28, -4]].map(([x, z]) => Object.freeze({ x, z })));
 const TALK_R = 2.4;
 const SURFACE = 0.03; // the lake's height over its ground
 const FISH_SCENT = 0xbfe6ff;
@@ -107,6 +109,9 @@ function build(host, due) {
   const ladder = createLadder({ ears: 12, steps: 20, scent: 28 });
   const still = () => !!(walk.reducedMotion || host.reducedMotion);
 
+  const way = createWay([{ x: host.cat.position.x, z: host.cat.position.z }, ...WAY]);
+  const reach = 6;
+
   const call = (volume = 0.6) => walk.audio?.meow?.(volume, 0.75);
   const scent = (/** @type {Point} */ from, /** @type {Point} */ to, every = 2.2) => {
     if (sinceScent < every) return;
@@ -124,7 +129,7 @@ function build(host, due) {
     const guide = mentor ?? old[0];
     const post = mentor ? MENTOR : ELDERS[0];
     if (level >= 2 && said === 0 && far > TALK_R && dist(guide.group.position, post) < 2.5) guide.walkTo(cat, 1.4, dt);
-    if (level >= 3 && said === 0 && far > TALK_R) scent(cat, old[0].group.position, 3);
+    if (said === 0 && far > 6) scent(cat, way.pointAt(way.along(cat) + reach), 3); // (pale spots from the first step: the card's words alone do not do it)
     if (!warned && said === 0 && dist(cat, HERON) < 8) { warned = true; host.say(words.early()); }
   }
 

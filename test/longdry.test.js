@@ -158,7 +158,7 @@ describe('the start card', () => {
   it('says what is due, in the family’s words', () => {
     expect(all()).toEqual([
       ['The water is failing. Find out why.', 'StormClan’s old cats wait by the fallen log. Follow the sandy path to the left.'],
-      ['1 clan trusts you. 4 to go.', 'BrookClan’s old cats wait at the stepping stones, where the sandy path ends.'],
+      ['1 clan trusts you. 4 to go.', 'BrookClan’s old cats wait by the stepping stones. Go left, then right at the fork.'],
       ['4 clans trust you. 1 to go.', 'A GaleClan cat is waiting just up the sandy path.'],
       ['The clans are waiting on the island.', 'Follow the sandy path to the lake, then cross the plank bridge.'],
       ['The Moor’s beavers need a new home.', 'Follow the sandy path to the river, then go west to the wall of sticks.'],
@@ -170,7 +170,7 @@ describe('the start card', () => {
     withOffWords(() => {
       const said = all().flat();
       expect(said[2]).toBe('1 crew trusts you. 4 to go.');
-      expect(said[3]).toBe('River Crew’s old cats wait at the stepping stones, where the sandy path ends.');
+      expect(said[3]).toBe('River Crew’s old cats wait by the stepping stones. Go left, then right at the fork.');
       expect(said[6]).toBe('The crews are waiting on the island.');
       expect(said[10]).toBe('Your crew is waiting for you at home base.');
       expect(said.map((t) => bannedIn(t)).filter(Boolean)).toEqual([]);

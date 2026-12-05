@@ -113,3 +113,35 @@ describe('Story so far, in the middle of a part', () => {
     }
   }, 180_000);
 });
+
+describe('River: where the old cats are', () => {
+  it('the card says which way to turn, not "where the path ends"', () => {
+    setLongDryForced(true);
+    const state = { clanPick: { mine: 'river' }, placeStories: {} };
+    const where = () => placeStoryCard('river', state, true).lines[1];
+    expect(where()).toMatch(/stepping stones.*left.*right at the fork/i);
+    expect(where()).not.toMatch(/path ends/);
+    expect(where().length).toBeLessThanOrEqual(90);
+    withOffWords(() => { expect(where().length).toBeLessThanOrEqual(90); expect(bannedIn(where())).toBeFalsy(); });
+  });
+  it('pale spots lead along the sandy path from the first step', async () => {
+    const w = await walk('river', { mine: 'river' });
+    const laid = vi.spyOn(w.session.scent, 'trailTo');
+    w.step();
+    expect(laid).toHaveBeenCalled();
+    let [from, to] = laid.mock.calls[0];
+    expect(to.x).toBeLessThan(from.x - 3); // west, along the path
+    expect(Math.abs(to.z - 40)).toBeLessThan(2);
+    laid.mockClear();
+    w.put(30, 32);
+    w.wait(4);
+    [from, to] = laid.mock.calls.at(-1);
+    expect(to.z).toBeLessThan(from.z - 3); // the fork's right-hand branch, north
+    const old = w.get('longdry:old1').position;
+    w.put(old.x, old.z + 1.5);
+    laid.mockClear();
+    w.wait(8);
+    expect(laid).not.toHaveBeenCalled();
+    w.end();
+  }, 120_000);
+});
