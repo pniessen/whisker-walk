@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { litMaterial } from '../../render/materials.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
-/** A straight bank along one edge of a rect water, from..to along that edge; or the rim of a round water, whole or from..to (radians, 0 east, PI/2 south). */
+/** A straight bank along one edge of a rect water, from..to along that edge; or `ring`, the rim of a round water. */
 /** @typedef {{ id: string, edge?: 'minX' | 'maxX' | 'minZ' | 'maxZ', from?: number, to?: number, width: number }} Bank */
 /** @typedef {{ id: string, kind: string, x?: number, z?: number, r?: number, minX?: number, maxX?: number, minZ?: number, maxZ?: number }} Footprint */
 
@@ -29,23 +29,21 @@ export function createDryLook(host, banks) {
     if (!w || !mesh) continue;
     const y = mesh.position.y + LIFT;
     const ring = w.kind === 'circle';
-    const start = ring ? bank.from ?? 0 : 0;
-    const sweep = ring ? (bank.to ?? Math.PI * 2) - start : 0;
-    const length = ring ? sweep * (w.r ?? 0) : (bank.to ?? 0) - (bank.from ?? 0);
+    const length = ring ? Math.PI * 2 * (w.r ?? 0) : (bank.to ?? 0) - (bank.from ?? 0);
     const n = Math.max(3, Math.ceil(length / 1.2));
     const horizontal = bank.edge === 'minZ' || bank.edge === 'maxZ';
     const inward = bank.edge === 'minX' || bank.edge === 'minZ' ? 1 : -1;
     // a point `t` of the way along, `d` metres in from the water's edge
     const at = (/** @type {number} */ t, /** @type {number} */ d, lift = 0) => {
       if (ring) {
-        const a = start + t * sweep, r = (w.r ?? 0) - d;
+        const a = t * Math.PI * 2, r = (w.r ?? 0) - d;
         return [(w.x ?? 0) + Math.cos(a) * r, y + lift, (w.z ?? 0) + Math.sin(a) * r];
       }
       const along = (bank.from ?? 0) + t * length;
       const across = /** @type {number} */ (w[/** @type {'minX'} */ (bank.edge)]) + inward * d;
       return horizontal ? [along, y + lift, across] : [across, y + lift, along];
     };
-    const depth = Array.from({ length: n + 1 }, (_, i) => bank.width * (0.72 + 0.28 * wobble(ring && i === n && bank.from === undefined ? 0 : i + length)));
+    const depth = Array.from({ length: n + 1 }, (_, i) => bank.width * (0.72 + 0.28 * wobble(ring && i === n ? 0 : i + length)));
     for (let i = 0; i < n; i++) {
       const a = i / n, b = (i + 1) / n;
       const outer = [at(a, -SHORE), at(b, -SHORE)];
