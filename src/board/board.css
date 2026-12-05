@@ -5,9 +5,3 @@
 /* The tutorial hint: touch puts it under the goals at the top; TV's bottom: 0 stretched it into a tall panel. */
 html.tv body.touch-mode .hud-hint { bottom: auto; }
 
-/* Home screen text TV mode does not reach (the cat's stage and skill panel): the same 24 px floor at the Board's scale. */
-html.tv .dr-choose, html.tv .hf-greet, html.tv .cs-word, html.tv .cs-next, html.tv .cs-open { font-size: calc(24px * var(--tv-s, 1)) !important; }
-html.tv .cs-stars { font-size: calc(22px * var(--tv-s, 1)) !important; }
-/* At that size the holiday greeting would run under the visit bubble: it wraps, and Pick a cat moves below it. */
-html.tv .hf-greet { max-width: 15em; white-space: normal !important; line-height: 1.25; }
-html.tv .dr-stage:has(.hf-greet) .dr-choose { top: 76px; }

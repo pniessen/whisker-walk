@@ -13,6 +13,7 @@
 import { Board, BoardContactPhase } from '@board.fun/web-sdk';
 import { loadRows } from '../perflogcore.js';
 import { safeStorage } from '../safestorage.js';
+import { onProfile } from '../profile.js';
 
 const log = (...a) => console.log('[board]', ...a);
 const TAP_PX = 12; // a finger that moved less than this (CSS px) and lifted within TAP_MS is a tap: it also clicks
@@ -47,6 +48,13 @@ function bigText() {
     // The large type lands after the home screen has laid out: a resize makes anchored pieces (the visit bubble
     // beside the cat) measure again, or they keep their small-type places and sit over the bigger top bar.
     window.dispatchEvent(new Event('resize'));
+    // The device profile (src/profile.js) rewrites <html>'s profile classes whenever its guess changes (a first real
+    // touch turns laptop into tablet), which takes html.tv off with them. Put it back after every change.
+    onProfile((p) => {
+      if (root.classList.contains('tv')) return;
+      root.classList.add('tv');
+      log(`big text: put back after the profile changed to ${p}`);
+    });
     log(`big text on (scale ${BOARD_TEXT_SCALE})`);
   }).catch((err) => log('big text failed', String(err)));
 }

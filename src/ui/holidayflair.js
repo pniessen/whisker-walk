@@ -77,7 +77,7 @@ html.tv .hf-badge { height: calc(32px * var(--tv-s, 1)); } html.tv .hf-badge svg
 .hf-greet { position: absolute; top: 10px; left: 12px; max-width: 46%; z-index: 1; margin: 0; padding: 3px 10px; border-radius: 999px; background: var(--hud); color: #fff;
   font-size: 13px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 html.phone .hf-greet { max-width: calc(100% - 24px); }
-html.tv .hf-greet { font-size: calc(13px * var(--tv-s, 1)); }
+html.tv .hf-greet { font-size: calc(24px * var(--tv-s, 1)); max-width: 15em; white-space: normal; line-height: 1.25; } html.tv .dr-stage:has(.hf-greet) .dr-choose { top: calc(24px + 60px * var(--tv-s, 1)); }
 .dr-stage.party-on .hf-greet { display: none; }
 .dr-title.hf-snow { position: relative; }
 .dr-title.hf-snow::after { content: ""; position: absolute; left: 6px; top: -3px; width: 3px; height: 3px; border-radius: 50%; background: #fff;

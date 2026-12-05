@@ -1,11 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  fontDeclarations, splitSelectors, buildFontsCss, GROWNUP_20, SVG_UNITS, ROOT_PX, FLOOR_PX, GROWNUP_FLOOR_PX,
+  fontDeclarations, splitSelectors, buildFontsCss, GROWNUP_20, SVG_UNITS, ROOT_PX, FLOOR_PX, GROWNUP_FLOOR_PX, SOURCES, TV_SKIP, readSources,
 } from '../scripts/tvfonts.mjs';
+import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const STYLE = read('../src/style.css');
+const ALL_STYLES = readSources(ROOT); // every stylesheet the floor covers (SOURCES)
 const FONTS = read('../src/tv/fonts.css');
 const TV = read('../src/tv/tv.css');
 const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -46,8 +50,14 @@ function overrideFor(map, sel) {
 }
 
 describe('the generated 24 px floor', () => {
-  it('src/tv/fonts.css is what scripts/tvfonts.mjs makes from src/style.css (run: node scripts/tvfonts.mjs)', () => {
-    expect(FONTS).toBe(buildFontsCss(STYLE));
+  it('src/tv/fonts.css is what scripts/tvfonts.mjs makes from the SOURCES stylesheets (run: node scripts/tvfonts.mjs)', () => {
+    expect(FONTS).toBe(buildFontsCss(ALL_STYLES));
+  });
+
+  it('every stylesheet under src/ is in the floor (SOURCES) or deliberately skipped (TV_SKIP)', () => {
+    const found = readdirSync(`${ROOT}src`, { recursive: true }).map((f) => `src/${String(f).replaceAll('\\', '/')}`).filter((f) => f.endsWith('.css'));
+    const missing = found.filter((f) => !SOURCES.includes(f) && !TV_SKIP.some((d) => f.startsWith(d)));
+    expect(missing, 'add each to SOURCES in scripts/tvfonts.mjs, then run node scripts/tvfonts.mjs').toEqual([]);
   });
 
   it('the 20 px allow-list is visible here: only grown-up sheets, diagnostics and hidden touch labels', () => {
@@ -67,7 +77,7 @@ describe('the generated 24 px floor', () => {
 
 describe('every font-size on a TV is at least 24 px at 1080p (20 on the allow-list), and grows with the window', () => {
   const overrides = tvOverrides();
-  const decls = fontDeclarations(STYLE);
+  const decls = fontDeclarations(ALL_STYLES);
   it('finds the declarations', () => expect(decls.length).toBeGreaterThan(250));
 
   for (const s of [1, 2]) {
