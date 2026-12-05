@@ -80,7 +80,8 @@ export const STORY_CARDS = {
 };
 
 // The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none.
-const WHERE = /** @type {Record<string, () => string>} */ ({ gorge: () => phrase('longdry.where.gorge') });
+// (a chapter whose start is not in sight gets a second line: where to go, in the place's own words)
+const WHERE = /** @type {Record<string, () => string>} */ ({ gorge: () => phrase('longdry.where.gorge'), pines: () => phrase('longdry.where.pines') });
 const longDryCard = (/** @type {string} */ place) => ({
   title: () => phrase('longdry.title'),
   preview: () => phrase('longdry.card.water'),
