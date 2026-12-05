@@ -331,6 +331,9 @@ describe('two devices over one cloud', () => {
 // that got no answer may still have been stored. Each case here counted gains twice, or
 // took paws away, before the fix.
 describe('nothing is counted twice', () => {
+  it('catsync.js and catkey.js name the same base key', async () => {
+    expect(SYNCBASE_KEY).toBe((await import('../src/catkey.js')).SYNCBASE_KEY);
+  });
   // A server whose sync_save can be swapped per call (the cloud is made once per device).
   function hooked() {
     const srv = server();

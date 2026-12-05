@@ -33,9 +33,10 @@
 // Either way nothing is counted twice.
 import { mergeSaves, trimBase, useSaveTools } from '../catmerge.js';
 import { phrase } from '../clanphrases.js';
-import { SYNCBASE_KEY } from '../catkey.js';
 
-export { SYNCBASE_KEY };
+// The same key as catkey.js's SYNCBASE_KEY (test/catsync.test.js holds them equal). Not imported from there:
+// that import made the bundler split start-up into more chunks (about 1.4 kB more to load).
+export const SYNCBASE_KEY = 'whisker-walk-syncbase';
 export const CATCHUP_TIMEOUT_MS = 5000;
 export const LEGACY_PULL_EVERY_MS = 6 * 60 * 60 * 1000;
 const MAX_ROUNDS = 3;
