@@ -6,6 +6,24 @@ Planning only. No code was changed. Sources: SDK guide `bloogs-glyphs/node_modul
 
 The trial already works: touch, menu, 30 fps. What is missing is (1) safety for the children's cats (saves), (2) a layout and text size made for a flat table, and (3) Board's own services (profiles, pause menu, saves). Pieces are the exciting part but the least certain: Board says games use Board's existing Piece Sets, so we cannot make our own. The one realistic route is a set the family would have to buy (probably Board Arcade, 8 pieces, which you already have the model for). Recommendation: do P0 and P1 first, then try one cheap Piece idea (a "cat toy" piece) as an optional extra that the game never depends on.
 
+## Status (2026-12-05, branch board-trial)
+
+- Done and tested on the console: **1 Board.save** (a reinstall brought the cat back, 91 paw points). The mirror now
+  reads the raw store, so every player's cat travels (it read only the active player's before).
+- Done, console check pending: **3** stuck joystick (`src/board/stuck.js`; the pause-the-game half waits on what the
+  log shows the menu sends), **4** the Gorge on the bare rung (`boardRungFor`), **5** text at TV scale 1.0, the
+  Skills link a 45 px target, the profile registered as a TV (`forceTv`) instead of the safety net, **6** "Turn the
+  screen around" in the system menu (the touch controls turn with it; the left-handed setting already mirrors the
+  controls), **7** each Board profile plays its own cat, the profile switcher on the home screen only, **8** the
+  menu's Sounds and Music sliders are the game's volumes (no separate Save & quit: Quit always saves first).
+- Waiting on the owner: **2** the family edition. `npm run build:board-family` exists, but the family's house lives
+  in the private submodule, which neither this checkout nor the build box has; building it means checking the
+  submodule out on this Mac (or the box), a decision about where private data lives. The family's *words* need no
+  build: enter the family code once on the console (the key is kept in the Board save). **9** touch co-op waits on
+  open question 3.
+- Not done from P1: avatars beside the cat's name (7), drags other than the walk's (the dressing-room spin, the
+  map pan) are not mirrored when the screen is turned around (6).
+
 ## P0: before the kids rely on it
 
 1. **Save to Board.save (M).** Today every reinstall wipes the cats (localStorage). `Board.save.create/update/load/list` takes one opaque byte blob, 16 MB per save, 64 MB per app, 100-character description (docs `/guides/save-games`). Mirror the existing save into a Board save on each normal save point, and restore from it when localStorage is empty. Touches `src/savecode.js`, `src/savekeys.js`, `src/board/boot.js` (a new `src/board/save.js`). Risks: no direct delete exists (remove players from the save and the OS deletes it); a changed saved-game format needs the owner's say-so under CLAUDE.md, so reuse the existing export code string unchanged; `Board.save` rejects off-device, so guard it. **Cover images cannot be written from the Web SDK** (docs: only Unity writes them; `save.d.ts` has no cover parameter), so the "saves with cover images" idea is not possible yet. Reading covers works.
