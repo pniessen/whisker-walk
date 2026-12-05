@@ -316,6 +316,9 @@
     pool: { at: [POOL.x - POOL.r - 2.5, POOL.z], face: [1, 0], stick: [0, -1], secs: 1.7 },
   };
   const PLACE_SHOTS = {
+    // backlog LGT-1: the sun's path and the whitecaps, off the plateau's west lip and from over it (?noshine=1 is BEFORE)
+    sunpath: { at: [-37, -26], face: [-0.83, -0.55], secs: 0.2 },
+    sunpathair: { at: [14, 36], face: [0, -1], secs: 0.2, cam: { pos: [-30, 17, 14], look: [-72, 0, -14], fov: 70 } },
     arrival: { at: [14, 36], face: [0, -1], secs: 0 },
     pools: { at: [21, 32], face: [0, -1], secs: 0 },
     wade: { at: [16, 29], face: [0, -1], stick: [0, -1], secs: 1.9 },
@@ -649,6 +652,7 @@
       cat.visible = !!s.keepCat;
       camHold = s.keepCat ? s.cam : null;
     } else { cat.visible = true; camera.fov = 70; camera.updateProjectionMatrix(); }
+    if (params.get('noshine') === '1') for (const h of area.waterFx ?? []) if (h.shine) h.shine.uniforms.uShinePath.value = h.shine.uniforms.uShineCap.value = 0;
     render();
     return name;
   };
