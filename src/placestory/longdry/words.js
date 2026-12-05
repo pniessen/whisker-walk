@@ -2,6 +2,7 @@
 // from the set in use (wordset.js), so no line here names the series.
 import { addPhrases, phrase } from '../../clanphrases.js';
 import { words } from '../../wordset.js';
+import { clanName } from '../../clanhomes.js';
 
 const group = () => words().CLAN_SUFFIX.toLowerCase();
 
@@ -11,6 +12,7 @@ export const LONGDRY_LINES = Object.freeze({
   'longdry.card.trust': (/** @type {number} */ n, /** @type {number} */ left) => `${n} ${group()}${n === 1 ? ' trusts' : 's trust'} you. ${left} to go.`,
   'longdry.card.gathering': () => `The ${group()}s are waiting on the island.`,
   'longdry.card.dam': 'The Moor’s beavers need a new home.',
+  'longdry.card.where.river': () => `${clanName('river')}’s old cats wait at the stepping stones, where the sandy path ends.`,
   'longdry.card.camp': () => `Your ${group()} is waiting for you at ${phrase('map.camp', '').trim()}.`, // (the set's word for a group's home)
 });
 addPhrases(LONGDRY_LINES);
