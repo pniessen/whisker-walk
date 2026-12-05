@@ -12,6 +12,7 @@ import { phrase } from '../clanphrases.js';
 import * as P from './jungleplan.js';
 import { isLowTier } from './junglelight.js';
 import { COATS } from './junglestraywords.js';
+import { freeMesh } from '../render/freemaps.js';
 
 export const STRAY_SEED = 0x6a737472;
 // coat -> the walk's breed whose fur reads that way
@@ -83,7 +84,12 @@ export function createJungleStrays(ctx) {
       return null;
     },
     update(dt, t, catPos) { cats?.update(dt, t, catPos instanceof THREE.Vector3 ? catPos : null, {}); },
-    dispose() { gone = true; cats?.dispose?.(); },
+    dispose() {
+      gone = true;
+      // Freed here: the walk's sweep (game/walkend.js) runs after the place's life has taken these out of the scene.
+      for (const s of cats?.strays ?? []) s.group.traverse(freeMesh);
+      cats?.dispose?.();
+    },
   };
   return life;
 }
