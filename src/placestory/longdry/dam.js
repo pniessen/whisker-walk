@@ -54,7 +54,7 @@ function sticks(/** @type {StoryHost['ground']} */ ground) {
 function pond(/** @type {StoryHost['ground']} */ ground) {
   const group = new THREE.Group();
   group.name = 'longdry:pond';
-  const water = litMaterial(0x7fc4dc, { emissive: 0x16384a, transparent: true, opacity: 0.82 });
+  const water = litMaterial(0x7fc4dc, { emissive: 0x16384a, transparent: true, opacity: 0.55 });
   const sheet = new THREE.Mesh(new THREE.PlaneGeometry(POND.maxX - POND.minX, POND.maxZ - POND.minZ).rotateX(-Math.PI / 2), water);
   const midX = (POND.minX + POND.maxX) / 2, midZ = (POND.minZ + POND.maxZ) / 2;
   sheet.position.set(midX, ground.y(midX, midZ) + POND_Y, midZ);

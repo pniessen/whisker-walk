@@ -1,5 +1,6 @@
 // The Moor chapter's lines (moor.js; lazy with it). Short, one toast each, for a 9-year-old. Group and rank words come from the
-// set in use, so no line here names the series. Nothing here is hostile: it is a quarrel she talks down.
+// set in use, so no line here names the series. Nothing here is hostile: it is a quarrel she talks down. No line starts "You can":
+// a phone's toast drops a leading "You" before a small word (ui/hud.js).
 import { addPhrases, phrase } from '../../clanphrases.js';
 import { rankWord, RANK_KEYS } from '../../wordset.js';
 import { clanName } from '../../clanhomes.js';
@@ -18,13 +19,13 @@ addPhrases({
   'longdry.moor.visit1': () => `${gale()} runner: Our water is failing. We think ${dusk()} took it.`,
   'longdry.moor.visit2': () => `${gale()} runner: Race! Up the sandy path, then west to the dark pines.`,
   'longdry.moor.way': 'Runner: This way!',
-  'longdry.moor.half': 'You can hear them arguing ahead. Keep going west!',
-  'longdry.moor.intime': 'You made it in time! They are still only talking.',
+  'longdry.moor.half': 'Arguing voices ahead! Keep going west.',
+  'longdry.moor.intime': 'In time! They are still only talking.',
   'longdry.moor.late': 'They are still waiting for you. Nothing has happened.',
   'longdry.moor.own': 'These are your own cats. Stand with them, and calm both sides.',
   'longdry.moor.galecross': () => `${gale()} ${head()}: You took our water!`,
   'longdry.moor.duskcross': () => `${dusk()} ${head()}: We took nothing. Our nests are flooding!`,
-  'longdry.moor.calmthem': () => `Go up to each ${head()} and meow, to calm them down.`,
+  'longdry.moor.calmthem': () => `Meow to the ${head()} of each side, to calm them down.`,
   'longdry.moor.talk': () => `E — meow to the ${head()}`,
   'longdry.moor.galeown': () => `${gale()} ${head()}: You are one of us. If you say wait, we wait.`,
   'longdry.moor.galeother': () => `${gale()} ${head()}: We are so thirsty... Very well. We will listen.`,

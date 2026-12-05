@@ -38,6 +38,7 @@ describe('the words', () => {
     expect(said.join(' ')).toContain('GaleClan');
     expect(said.join(' ')).toContain('DuskClan');
     expect(said.join(' ')).toContain('apprentice');
+    for (const line of said) expect(line, line).not.toMatch(/^You (?=[a-z]+ )/); // (a phone's toast would drop the You)
     withOffWords(() => {
       const off = all();
       expect(off.join(' ')).toContain('Moor Crew');
@@ -180,7 +181,7 @@ describe('the chapter on a real Moor walk', () => {
     const waited = { ...w.at('longdry:runner') };
     expect(Math.hypot(waited.x - w.cat.x, waited.z - w.cat.z)).toBeLessThan(16);
     w.race(3.8);
-    expect(w.said()).toMatch(/You made it in time/);
+    expect(w.said()).toMatch(/In time!/);
     w.wait(3);
     expect(Math.hypot(w.at('longdry:runner').x - -36, w.at('longdry:runner').z - -9)).toBeLessThan(2);
     // one leader is not enough
@@ -196,8 +197,10 @@ describe('the chapter on a real Moor walk', () => {
     for (const [x, z] of [[-30, -10], [clue.x, -4.8]]) w.go(x, z);
     expect(w.record()).toMatchObject({ done: 0, step: 1, flags: T | C });
     expect(w.record().slot[0]).toBe(3);
-    expect(w.get(CLUE).visible).toBe(false);
     expect(w.said()).toMatch(/GaleClan trusts you/);
+    expect(w.get(CLUE).visible).toBe(true); // the rings go on a moment
+    w.wait(9);
+    expect(w.get(CLUE).visible).toBe(false);
     const flags = w.record().flags;
     w.go(-30, -10); w.go(clue.x, -4.8);
     expect(w.record().flags).toBe(flags);
@@ -212,7 +215,7 @@ describe('the chapter on a real Moor walk', () => {
     expect(w.record().flags).toBe(0);
     w.race(3.8);
     expect(w.said()).toMatch(/still waiting/);
-    expect(w.said()).not.toMatch(/You made it in time/);
+    expect(w.said()).not.toMatch(/In time!/);
     w.talk('longdry:gale-first'); w.talk('longdry:dusk-first');
     expect(w.get(CLUE).visible).toBe(true);
     w.h.w.endWalk();

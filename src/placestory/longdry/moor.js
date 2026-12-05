@@ -24,9 +24,10 @@ const ARRIVE_R = 9;
 const TALK_R = 2.4;
 const LEADER_R = 2.2;
 const LEAD = 9; // the runner waits when this far ahead of her along the way
-const RINGS = Object.freeze({ x: -20, z: -3.1 }); // in the shallows of the new pond, in reach of the bank
-const BANK = Object.freeze({ x: -20, z: -4.8 });
+const RINGS = Object.freeze({ x: -22, z: -3.1 }); // in the shallows of the new pond by the dam, in reach of the bank
+const BANK = Object.freeze({ x: -22, z: -4.8 });
 const RING_REACH = 2.2;
+const RING_LINGER = 8; // seconds
 const SCENT = 0xd8c8ff;
 const SIDE_OF = Object.freeze(/** @type {Record<string, Side>} */ ({ moor: 'gale', pines: 'dusk' }));
 const TABBY = Object.freeze({ base: 0x7a5b3a, belly: 0xd2b98e, accent: 0x4a3522 });
@@ -66,7 +67,7 @@ function pointAt(/** @type {number} */ s) {
 function rings() {
   const group = new THREE.Group();
   group.name = 'longdry:slap';
-  const white = litMaterial(0xf2fbff, { emissive: 0x9fd8f0, side: THREE.DoubleSide });
+  const white = litMaterial(0xf2fbff, { emissive: 0x4a7f96, side: THREE.DoubleSide });
   const spread = [0.3, 0.65, 1].map((r) => {
     const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.07, r, 28).rotateX(-Math.PI / 2).translate(0, 0.11, 0), white); // (over the pond's sheet)
     group.add(ring);
@@ -98,7 +99,7 @@ function build(host, due) {
   water.group.visible = false;
 
   let stage = /** @type {'meet' | 'race' | 'stand' | 'slap' | 'done'} */ ('meet');
-  let said = 0, clock = 0, raced = 0, best = 0, next = 1, halfway = false, sinceScent = 99, sinceCall = 6, sinceSlap = 0, told = false, thud = 0, shown = true;
+  let said = 0, clock = 0, raced = 0, best = 0, next = 1, halfway = false, sinceScent = 99, sinceCall = 6, sinceSlap = 0, told = false, thud = 0, linger = 0, shown = true;
   const calmed = /** @type {Set<Side>} */ (new Set());
   let ladder = createLadder({ ears: 12, steps: 20, scent: 28 });
 
@@ -128,7 +129,8 @@ function build(host, due) {
     if (stage === 'meet' && prologue && said < 2) host.say(lines[1]); // (she ran past her mentor: she is still made one)
     if (stage === 'race') host.say(raced <= limit ? words.intime() : words.late());
     stage = 'stand';
-    ladder = createLadder({ ears: 15, steps: 25, scent: 30 });
+    ladder = createLadder({ ears: 2, steps: 3, scent: 4 }); // (her view may not take in both lines: the prints soon do)
+    sinceScent = 99;
     host.say(words.galecross());
     host.say(words.duskcross());
     if (mine) host.say(words.own());
@@ -179,17 +181,19 @@ function build(host, due) {
 
   function stand(/** @type {number} */ dt, /** @type {Point} */ cat) {
     lead(dt, 6);
+    if (leaderBy(cat)) return; // (she is there: no prints, no calling)
     const waiting = /** @type {Side[]} */ (['gale', 'dusk']).find((s) => !calmed.has(s));
     if (!waiting || ladder.update(dt) < 1) return;
     const leader = standoff[waiting][0];
     leader.face(cat);
     if (sinceCall > 8) { sinceCall = 0; call(0.5); }
-    if (ladder.level >= 3) scent(cat, leader.group.position);
+    if (ladder.level >= 3) scent(cat, leader.group.position, 4);
   }
 
   function finish() {
     stage = 'done';
-    water.group.visible = false;
+    if (!kept) linger = RING_LINGER; // (she has only just come up: the rings go on a little for her to see)
+    water.group.visible = linger > 0;
     host.part(trustBit('moor'), words.award(), prologue ? { step: 1, slot: [0, home] } : {});
     host.say(words.trust('moor'));
   }
@@ -208,7 +212,7 @@ function build(host, due) {
     if (on === shown) return;
     shown = on;
     for (const a of all) a.group.visible = on;
-    water.group.visible = on && stage === 'slap';
+    water.group.visible = on && (stage === 'slap' || linger > 0);
   };
 
   // two slaps close together, again every few seconds, while the rings spread
@@ -232,6 +236,7 @@ function build(host, due) {
       else if (stage === 'race') race(dt, cat);
       else if (stage === 'stand') stand(dt, cat);
       else if (stage === 'slap') { splash(dt); slap(dt, cat); }
+      else if (linger > 0) { splash(dt); linger -= dt; if (linger <= 0) water.group.visible = false; }
       for (const a of all) a.animate(dt);
     },
     prompt(/** @type {THREE.Vector3} */ cat) {
