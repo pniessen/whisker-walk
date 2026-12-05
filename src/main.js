@@ -3,15 +3,11 @@ import * as THREE from 'three';
 import { bus } from './events.js';
 import { createPlayer } from './player.js';
 import { coatColor, CAT_LOOK_Y } from './cat/model.js';
-import { resumableAreaIds, roofsOn } from './roofsflag.js';
-import { marketOn, marketResumable } from './marketflag.js';
-import { housePrefetch, resumableHouseIds } from './houseflag.js';
-import { lighthouseOn } from './lighthouseflag.js';
-import { greenhouseOn } from './greenhouseflag.js';
+import { resumableAreaIds } from './roofsflag.js';
+import { marketResumable } from './marketflag.js';
+import { resumableHouseIds } from './houseflag.js';
 import { teleLoad } from './telehook.js';
-import { moonOn } from './moonflag.js';
-import { reefOn } from './reefflag.js';
-import { crystalOn } from './crystalflag.js';
+import { bootPrefetch } from './bootprefetch.js';
 import { createProgression, CATALOG, SAVE_KEY } from './progression.js';
 import { RAW_STORAGE, PLAYER_BOOT } from './playerboot.js';
 import { colonyNews, tradeEffect } from './colony.js';
@@ -772,23 +768,8 @@ function init() {
   // another device saved (src/game/catsync.js). Nothing for a device that never
   // linked, and never over a walk picked up again.
   if (!resuming) sync.catchUp().catch(() => {});
-  // F6: fetch her own place and the den now, so Explore and the den button
-  // usually find them already here. ?roofs=1 fetches the Rooftops too (her
-  // Explore goes there), and ?house=1 the Old House (in Clan Edition only,
-  // housePrefetch); otherwise a Rooftops
-  // choice or the gate prefetch does. A failure here is quiet: the start
-  // itself tries again, and says so if it cannot.
-  areas.prefetch(effectiveArea(progression.state, CATALOG));
-  areas.prefetch('den');
-  if (roofsOn()) areas.prefetch('roofs');
-  if (marketOn()) areas.prefetch('market');
-  if (lighthouseOn()) areas.prefetch('lighthouse');
-  if (greenhouseOn()) areas.prefetch('greenhouse');
+  bootPrefetch(areas, progression.state, CATALOG); // her own place and the den (src/bootprefetch.js)
   teleLoad(effectiveArea(progression.state, CATALOG)); // ?gates=1 only: the teleport gates' pieces (src/telehook.js)
-  if (moonOn()) areas.prefetch('moon');
-  if (reefOn()) areas.prefetch('reef');
-  if (crystalOn()) areas.prefetch('crystal');
-  if (housePrefetch()) areas.prefetch('house');
   // Rosa's one-time farewell goes up before the news (showNews yields while it is up).
   const showFarewell = () => {
     if (resuming) return; // kept for a launch that opens at home

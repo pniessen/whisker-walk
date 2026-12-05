@@ -2,7 +2,8 @@
 // crystaldeep stage chunk, never start-up). Both editions get the same plain lines (no series word, none of the banned words; Tink is a baby chime-bat who needs a way home, never stuck).
 // Every id is a literal (the phrase table scan reads them); the names come from crystaldeepnames.js.
 import { addPhrases } from '../clanphrases.js';
-import { CRYSTAL_HINTS } from '../crystalpages.js';
+import { CRYSTAL_HINTS, WING_LIVE } from '../crystalpages.js';
+import { crystalDeepOn } from '../crystalflag.js';
 import { NAMES } from './crystaldeepnames.js';
 
 export const TINK_LINES = Object.freeze({
@@ -25,3 +26,6 @@ Object.assign(CRYSTAL_HINTS, {
 });
 
 addPhrases(TINK_LINES);
+
+// The journal pages of the hall and of Tink show once the story is in the game. Here, not in the live file, so the home Journal shows them too (src/journalhints.js).
+if (crystalDeepOn()) { WING_LIVE.deep = true; WING_LIVE.tink = true; }
