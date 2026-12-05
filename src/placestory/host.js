@@ -129,7 +129,12 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
     // The interact line, offered over whatever else was chosen (game/interactions.js): a story speaks only by its own things.
     offer(/** @type {{ cat: { position: import('three').Vector3 }, prompt: unknown }} */ s, /** @type {(text: string) => void} */ setPrompt) {
       const line = on() ? safe(() => live?.prompt?.(s.cat.position) ?? null, null) : null;
-      if (!line) return;
+      if (!line) {
+        // while a part is played nothing else is picked up over it (the thing stays where it lies)
+        const held = /** @type {{ kind?: string, data?: { story?: boolean } } | null} */ (s.prompt);
+        if (held?.kind === 'carry' && !held.data?.story && api.busy()) { s.prompt = null; setPrompt(/** @type {never} */ (null)); }
+        return;
+      }
       s.prompt = { kind: 'story', data: api };
       setPrompt(line);
     },
@@ -138,6 +143,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
     interact() { if (on()) safe(() => live?.interact?.(), undefined); },
     meow(/** @type {import('three').Vector3} */ catPos) { if (on()) safe(() => live?.meow?.(catPos), undefined); },
     jump: () => on() && safe(() => live?.jump?.() === true, false),
+    busy: () => on() && safe(() => live?.busy?.() === true, false),
     // the paw would not climb here just now (the story takes it): no jump tip or badge
     noClimb: () => on() && safe(() => live?.noClimb?.() === true, false),
     // a story may let a cat who crept up to the yard dog stop there unnoticed (src/yarddog.js)

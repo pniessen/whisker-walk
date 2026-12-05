@@ -170,8 +170,9 @@ function build(host, due) {
     stage = 'done';
     if (!kept) linger = RING_LINGER; // (she has only just come up: the rings go on a little for her to see)
     water.group.visible = linger > 0;
-    host.part(trustBit('moor'), words.award(), prologue ? { step: 1, slot: [0, home] } : {});
     host.say(words.trust('moor'));
+    // (paid after the lines, so the award does not take the screen from the clue)
+    host.part(trustBit('moor'), words.award(), prologue ? { step: 1, slot: [0, home] } : {});
   }
 
   function slap(/** @type {number} */ dt, /** @type {Point} */ cat) {

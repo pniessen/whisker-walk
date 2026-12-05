@@ -4,7 +4,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { setLongDryForced } from '../src/longdryflag.js';
 import { setGrow } from '../src/grow.js';
-import { PLACE_STORIES } from '../src/placestory/list.js';
 import { loadPlaceStory, quietStoryJobs } from '../src/placestory/hook.js';
 import { placeStoryCard } from '../src/placestory/cards.js';
 import { cleanRecord } from '../src/placestory/save.js';
@@ -75,15 +74,14 @@ describe('the race', () => {
   });
 });
 
-describe('the jobs that borrow the chapter’s way and cast', () => {
+describe('the jobs while the chapter is due', () => {
   const jobs = [{ id: 'moor-apprentice' }, { id: 'moor-skylark' }, { id: 'moor-warren' }];
   const ids = (mine, record) => (quietStoryJobs('moor', { clanPick: { mine }, placeStories: record ? { longdry: record } : {} }, undefined, jobs) ?? []).map((j) => j.id);
-  it('are quiet only while the Moor chapter is open', () => {
+  it('all wait only while the Moor chapter is open', () => {
     setLongDryForced(true);
-    expect(PLACE_STORIES.moor.bit).toBe(T);
-    expect(ids('moor')).toEqual(['moor-skylark', 'moor-warren']);
+    expect(ids('moor')).toEqual([]);
     expect(ids('woods')).toHaveLength(3);
-    expect(ids('woods', after('woods'))).toEqual(['moor-skylark', 'moor-warren']);
+    expect(ids('woods', after('woods'))).toEqual([]);
     expect(ids('moor', rec({ step: 1, flags: T }))).toHaveLength(3);
   });
 });

@@ -36,7 +36,7 @@ import { pauseCardFor, startStoryCard, hasStoryCard, TOUCH_HINT_WALKS, TOUCH_STA
 import { createWalkJobs } from './walkjobs.js';
 import { crystalShortcut, crystalDeepOn } from '../crystalflag.js';
 import { startTrials } from './trialhook.js';
-import { startPlaceStory, withPlaceStory, quietStoryJobs } from '../placestory/hook.js';
+import { startPlaceStory, withPlaceStory, quietStoryJobs, storyHolds } from '../placestory/hook.js';
 import { snowvilleShortcut } from '../snowvilleflag.js';
 import { jungleShortcut } from '../jungleflag.js';
 import { placePace, placeFloat } from '../placephysics.js';
@@ -268,7 +268,7 @@ export function createWalkLifecycle({
   // main.js's init(), so this and the bus subscription below are created
   // once, not per walk.
   // ------------------------------------------------------------------
-  const celebration = createUnlockCelebration(document.body);
+  const celebration = createUnlockCelebration(document.body, { held: () => !!sessionStore.get()?.story?.busy() });
 
   // celebrateNewSkills() → the ids celebrated just now.
   //
@@ -2309,7 +2309,7 @@ export function createWalkLifecycle({
     // every frame, and tells the 'done' transition whether it's safe to
     // clear the objective (only if OUR text is still the one showing).
     session.raceRingShown = null;
-    session.errands = jobs.errands(session, { scene, areaId, ground, seed: roomSeed ?? soloSeed, lesson, log, hud, audio, player, reducedMotion, dusk: !!duskLookNow }); // (jobs on: src/errands/)
+    session.errands = storyHolds(areaId, state, roomSeed) ? null : jobs.errands(session, { scene, areaId, ground, seed: roomSeed ?? soloSeed, lesson, log, hud, audio, player, reducedMotion, dusk: !!duskLookNow }); // (jobs on: src/errands/)
 
     // co-walks: a room formed on the home base screen (host/join) carries
     // its net/playerId/petName into the session here; solo walks never set

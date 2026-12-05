@@ -33,6 +33,7 @@ import { crystalCollectibles, createCrystalFindsLife } from './crystalfinds.js';
 import { drawFindMarks } from './crystalfindparts.js';
 import { CRYSTAL_SCENICS } from './crystalfindsplan.js';
 import { createCrystalDecor } from './crystaldecorparts.js'; // layer 3: mushrooms, gardens, moss, stalagmites, pools of light, pebbles (three draws)
+import { createDoorLight, archDoor } from './doorlight.js';
 
 export { CRYSTAL_NAME, CRYSTAL_BOUNDS, CRYSTAL_SPAWN } from './crystalplan.js';
 
@@ -59,6 +60,7 @@ export function build(scene) {
     K.drawPebbles(kit, M);
     const wing = drawWing(kit, M); // the pool, the Heart and the passages' lamps (milestone C5)
     for (const m of kit.meshes()) scene.add(m);
+    const door = createDoorLight(M.glow, archDoor(P.ARCH)); // the way home's sheet of light steps aside for her (doorlight.js)
     for (const o of wing) scene.add(o);
     scene.add(drawFindMarks()); // the Echo Wall, the Crystal Garden and the Gold Vein (milestone C3)
     scene.add(K.drawLight()); // the cave's one real light, at intensity 0
@@ -149,10 +151,10 @@ export function build(scene) {
             if (typeof ev?.kind === 'string' && ev.kind.startsWith('wd-')) return ST.deep?.credit?.(ev); // the Echo Deep (second story): its steps, never Lumi's
             return lumi.credit(ev);
           },
-          update(dt, t, catPos, camera, session) { light.update(dt, t); decor.update(dt); alive.update(dt, t, catPos, camera); mood.update(dt, t, catPos, camera); voice?.update(dt, t, catPos, camera, session); echo?.update(dt, t, catPos, camera, session); sound.cue?.(alive.cues); lumi.update(dt, t, catPos, camera, session); wingLife.update(dt, t, catPos); finds.update(dt, t, catPos); critters.update(dt); cave.update(dt, t); sound.update(dt, catPos); errandLive?.update(dt, t, catPos, camera, session); river?.update(dt, t, catPos, camera, session); cart?.update(dt, t, catPos, camera, session); forgeJob?.update(dt, t, catPos, camera, session); grotto?.update(dt); deep?.update(dt, t, catPos, session); song?.update(dt, t, catPos); intro.update(dt); guide?.update(dt, t, catPos, camera); mood.late?.(catPos, camera); },
+          update(dt, t, catPos, camera, session) { door.update(catPos, camera); light.update(dt, t); decor.update(dt); alive.update(dt, t, catPos, camera); mood.update(dt, t, catPos, camera); voice?.update(dt, t, catPos, camera, session); echo?.update(dt, t, catPos, camera, session); sound.cue?.(alive.cues); lumi.update(dt, t, catPos, camera, session); wingLife.update(dt, t, catPos); finds.update(dt, t, catPos); critters.update(dt); cave.update(dt, t); sound.update(dt, catPos); errandLive?.update(dt, t, catPos, camera, session); river?.update(dt, t, catPos, camera, session); cart?.update(dt, t, catPos, camera, session); forgeJob?.update(dt, t, catPos, camera, session); grotto?.update(dt); deep?.update(dt, t, catPos, session); song?.update(dt, t, catPos); intro.update(dt); guide?.update(dt, t, catPos, camera); mood.late?.(catPos, camera); },
           jobQuiet(/** @type {boolean} */ on) { if (on) { guide?.dispose(); guide = null; } else guide ??= makeGuide(); }, // the written guide steps aside only while a place job runs
           ...(ctx.jobActive ? { restoreErrand(/** @type {{ midWalk?: boolean }} */ opt) { jobFlags.lumi.on = false; jobFlags.bugs.on = false; if (!opt?.midWalk) errandLive ??= makeErrand(); guide ??= makeGuide(); } } : {}), // only on a job walk: the job did not start (or ended): Lumi and the glow-bugs are the cave's again, the guide is back, and Lumi's errand too unless the walk was cut short mid-way
-          dispose() { jobFlags.lumi.on = false; jobFlags.bugs.on = false; deep?.dispose(); song?.dispose(); forgeJob?.dispose(); cart?.dispose(); grotto?.dispose(); river?.dispose(); cave.dispose(); voice?.dispose(); echo?.dispose(); mood.dispose(); alive.dispose(); decor.dispose(); guide?.dispose(); intro.dispose(); errandLive?.dispose(); sound.dispose(); critters.dispose(); finds.dispose(); wingLife.dispose(); lumi.dispose(); light.dispose(); },
+          dispose() { door.dispose(); jobFlags.lumi.on = false; jobFlags.bugs.on = false; deep?.dispose(); song?.dispose(); forgeJob?.dispose(); cart?.dispose(); grotto?.dispose(); river?.dispose(); cave.dispose(); voice?.dispose(); echo?.dispose(); mood.dispose(); alive.dispose(); decor.dispose(); guide?.dispose(); intro.dispose(); errandLive?.dispose(); sound.dispose(); critters.dispose(); finds.dispose(); wingLife.dispose(); lumi.dispose(); light.dispose(); },
         };
       },
     };

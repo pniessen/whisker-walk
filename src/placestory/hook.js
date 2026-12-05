@@ -4,6 +4,7 @@
 import { PLACE_STORIES } from './list.js';
 import { coop } from '../coopseam.js';
 import { longDryOn } from '../longdryflag.js';
+import { dueOn } from './longdry/rules.js';
 
 /** @typedef {typeof import('./host.js')} Host */
 /** @typedef {{ host: Host, story: import('../types/placestory.js').PlaceStory }} Loaded */
@@ -58,19 +59,18 @@ export function startPlaceStory(session, { sessionStore, areaId, roomSeed, resum
   else go();
 }
 
+// A part of the Long Dry is played on this walk: no place job and no errand on it (they wait for the next walk; nothing is
+// taken from her), so nothing talks over the story.
+/** @param {string} areaId @param {{ placeStories?: Record<string, { done?: number, step?: number, flags?: number, slot?: number[] }>, clanPick?: { mine?: string | null } }} state @param {number | undefined} roomSeed */
+export const storyHolds = (areaId, state, roomSeed) => storyRow(areaId)?.record === 'longdry' && alone(roomSeed) && !!dueOn(areaId, state.placeStories?.longdry, state.clanPick?.mine);
+
 // A story may quiet a place job that borrows its character or prop, until the story is done. Every other job stays open.
 // `pick` is walkjobs.js's: a list of recipes, one recipe, or null.
-/** @template {{ id: string }} R @param {string} areaId @param {{ placeStories?: Record<string, { done?: number, step?: number, flags?: number }>, clanPick?: { mine?: string | null } }} state @param {number | undefined} roomSeed @param {R | R[] | null} pick @returns {R | R[] | null} */
+/** @template {{ id: string }} R @param {string} areaId @param {Parameters<typeof storyHolds>[1]} state @param {number | undefined} roomSeed @param {R | R[] | null} pick @returns {R | R[] | null} */
 export function quietStoryJobs(areaId, state, roomSeed, pick) {
-  const row = storyRow(areaId);
-  const quiet = row?.quiet;
-  const rec = state.placeStories?.[row?.record ?? areaId];
-  if (!pick || !alone(roomSeed) || rec?.done) return pick;
-  // (the Long Dry's ceremony: her whole clan is at it, so every job waits for that one walk)
-  if (row?.record && rec?.step === 3 && state.clanPick?.mine === areaId) return null;
-  if (!quiet) return pick;
-  // (a part of a shared story: only while that part is open, in her prologue or as a visit not yet made)
-  if (row.bit && !(rec?.step ? rec.step === 1 && !((rec.flags ?? 0) & row.bit) : state.clanPick?.mine === areaId)) return pick;
+  if (storyHolds(areaId, state, roomSeed)) return null;
+  const quiet = storyRow(areaId)?.quiet;
+  if (!pick || !quiet || !alone(roomSeed) || state.placeStories?.[areaId]?.done) return pick;
   if (!Array.isArray(pick)) return quiet.includes(pick.id) ? null : pick;
   const left = pick.filter((r) => !quiet.includes(r.id));
   return left.length ? left : null; // (none left: no job walk at all, so the place's own missions run as usual)

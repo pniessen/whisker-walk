@@ -56,11 +56,12 @@ export function cardHtml(skill) {
 // and Big Swat at 40 cannot, but Spring Paws at 10 vantage perches and a
 // future 10-something can), so show() QUEUES rather than clobbering: cards
 // play one after another instead of the second replacing the first mid-read.
-export function createUnlockCelebration(mount, { setTimer = setTimeout, clearTimer = clearTimeout } = /** @type {any} */ ({})) {
+export function createUnlockCelebration(mount, { setTimer = setTimeout, clearTimer = clearTimeout, held = () => false } = /** @type {any} */ ({})) {
   const queue = [];
   let el = /** @type {HTMLElement | null} */ (null);
   let timers = [];
   let showing = false;
+  let waiting = false;
 
   function clearTimers() {
     for (const t of timers) clearTimer(t);
@@ -74,10 +75,17 @@ export function createUnlockCelebration(mount, { setTimer = setTimeout, clearTim
       el = null;
     }
     showing = false;
+    waiting = false;
   }
 
   function next() {
-    if (showing) return;
+    if (showing || waiting) return;
+    // something else has the screen (a story part being played): the queue waits, and nothing is dropped
+    if (queue.length && held()) {
+      waiting = true;
+      timers.push(setTimer(() => { waiting = false; next(); }, FADE_MS));
+      return;
+    }
     const skill = queue.shift();
     if (!skill) return;
     showing = true;

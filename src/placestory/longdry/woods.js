@@ -5,7 +5,7 @@
 // longer scent trail; Heart: the old cats keep up better).
 import * as THREE from 'three';
 import { litMaterial } from '../../render/materials.js';
-import { createChapter, createLadder, createClue } from './core.js';
+import { createChapter, createLadder, createClue, createWay } from './core.js';
 import { createDryLook } from './water.js';
 import { createActor } from './actors.js';
 import { catStars } from '../../catstats/held.js';
@@ -35,6 +35,8 @@ const GREY = Object.freeze({ base: 0x9c948a, belly: 0xd8d2c8, accent: 0x6e665c }
 const BROWN = Object.freeze({ base: 0x8c7a66, belly: 0xcdbfa8, accent: 0x5c4c3c });
 const TABBY = Object.freeze({ base: 0x7a5b3a, belly: 0xd2b98e, accent: 0x4a3522 });
 const TALK_R = 2.4;
+// from where the walk starts to the old cats: the sandy path, west
+const WAY = Object.freeze([[26, 6], [6, 10], [0, -2], [-1, -6]].map(([x, z]) => Object.freeze({ x, z })));
 const MOSS_SCENT = 0xbdf5d8;
 const STICK_REACH = 0.95;
 const AFLOAT = 0.13; // the sticks' height over the spring's bed
@@ -111,6 +113,7 @@ function build(host, due) {
   let stage = /** @type {'meet' | 'follow' | 'drink' | 'stick' | 'done'} */ ('meet');
   let said = 0, clock = 0, sinceScent = 99, sinceCall = 6, drinking = 0, shown = true;
   const ladder = createLadder({ ears: 12, steps: 20, scent: 28 });
+  const way = createWay([{ x: host.cat.position.x, z: host.cat.position.z }, ...WAY]);
 
   const call = (volume = 0.6) => walk.audio?.meow?.(volume, 0.75);
   // a run of prints leaving her paws toward `to`, with this story's own random numbers (never the walk's)
@@ -124,8 +127,9 @@ function build(host, due) {
 
   function finish() {
     stage = 'done';
-    host.part(trustBit('woods'), words.award(), prologue ? { step: 1, slot: [0, TERRITORIES.indexOf('woods') + 1] } : {});
     host.say(words.trust('woods'));
+    // (paid after the lines, so the award does not take the screen from the clue)
+    host.part(trustBit('woods'), words.award(), prologue ? { step: 1, slot: [0, TERRITORIES.indexOf('woods') + 1] } : {});
   }
 
   function meet(/** @type {number} */ dt, /** @type {Point} */ cat) {
@@ -136,7 +140,7 @@ function build(host, due) {
     const guide = mentor ?? old[0];
     const post = mentor ? MENTOR : ELDERS[0];
     if (level >= 2 && said === 0 && far > TALK_R && dist(guide.group.position, post) < 2.5) guide.walkTo(cat, 1.4, dt);
-    if (level >= 3 && said === 0 && far > TALK_R) scent(cat, old[0].group.position, 3);
+    if (said === 0 && far > 6) scent(cat, way.pointAt(way.along(cat) + reach), 3); // (pale spots from the first step: nothing else shows where they are)
   }
 
   function follow(/** @type {number} */ dt, /** @type {Point} */ cat) {
