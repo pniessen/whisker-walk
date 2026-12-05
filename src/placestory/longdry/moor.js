@@ -3,13 +3,13 @@
 // races her there. She meows beside each leader to talk them down, then hears a slap on the water and finds the rings by a dam of
 // sticks. That is the clan's trust and the clue. A late race changes only one line: the cats wait for her. Nothing but trust and
 // clue is saved: a walk left half way starts the chapter again. Speed only gives her more time. The dam and its pond (dam.js) are
-// drawn whether or not the chapter is due, until the dam is opened.
+// drawn whether or not the chapter is due, until the dam is opened (dam.js has that walk too).
 import * as THREE from 'three';
 import { litMaterial } from '../../render/materials.js';
-import { createChapter, createLadder, createClue } from './core.js';
+import { createChapter, createLadder, createClue, createWay } from './core.js';
 import { createActor } from './actors.js';
 import { createStandoff } from './cast.js';
-import { createDam, damStands } from './dam.js';
+import { createDam, damStands, buildDamWalk } from './dam.js';
 import { TERRITORIES, trustBit } from './rules.js';
 import { moorWords } from './moorwords.js';
 
@@ -37,31 +37,7 @@ const SANDY = Object.freeze({ base: 0xc08a50, belly: 0xeed7ae, accent: 0x855a2c 
 export const raceSeconds = (speed) => 50 + 6 * Math.max(0, (speed ?? 1) - 1);
 
 const dist = (/** @type {Point} */ a, /** @type {Point} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
-const LENGTHS = WAY.slice(1).map((p, i) => dist(p, WAY[i]));
-
-// how far along the way the point nearest `p` lies
-function along(/** @type {Point} */ p) {
-  let best = 0, near = Infinity, run = 0;
-  LENGTHS.forEach((len, i) => {
-    const a = WAY[i], b = WAY[i + 1];
-    const t = Math.min(1, Math.max(0, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / (len * len)));
-    const d = Math.hypot(p.x - a.x - t * (b.x - a.x), p.z - a.z - t * (b.z - a.z));
-    if (d < near) { near = d; best = run + t * len; }
-    run += len;
-  });
-  return best;
-}
-function pointAt(/** @type {number} */ s) {
-  let left = s;
-  for (let i = 0; i < LENGTHS.length; i++) {
-    if (left <= LENGTHS[i]) {
-      const a = WAY[i], b = WAY[i + 1], t = left / LENGTHS[i];
-      return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
-    }
-    left -= LENGTHS[i];
-  }
-  return WAY[WAY.length - 1];
-}
+const { along, pointAt } = createWay(WAY);
 
 // Rings spreading on the water where something slapped it.
 function rings() {
@@ -79,7 +55,6 @@ function rings() {
 
 /** @param {StoryHost} host @param {import('./rules.js').Due} due */
 function build(host, due) {
-  if (due.kind !== 'prologue' && due.kind !== 'visit') return null; // (the dam is another milestone's)
   const words = moorWords();
   const prologue = due.kind === 'prologue';
   const lines = prologue ? words.prologue() : words.visit();
@@ -263,4 +238,4 @@ function build(host, due) {
   };
 }
 
-export const story = createChapter('moor', build, createDam, damStands);
+export const story = createChapter('moor', build, createDam, damStands, { dam: buildDamWalk });

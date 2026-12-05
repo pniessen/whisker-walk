@@ -1,4 +1,5 @@
-// The Long Dry's cats of its own: built with the walk's cat model, never the clan, patrol or fight systems. A follower walks the
+// The Long Dry's walkers: its cats (built with the walk's cat model, never the clan, patrol or fight systems) and, through the
+// same moves, the beavers. A follower walks the
 // way she walked (so it never meets anything she could not pass), cutting out any loop she made. Lazy, with the chapters.
 import { buildCat } from '../../cat/model.js';
 import { animateCat } from '../../cat/animator.js';
@@ -14,9 +15,15 @@ export function createActor(host, { name, coat, scale, x, z, yaw = 0, pose = 'pe
   const group = buildCat('tabby', undefined, { simple: true, style: { ...coat, scale: 1, stripes: true } });
   group.name = name;
   group.scale.multiplyScalar(scale);
+  group.traverse((o) => { o.userData.noCast = true; o.castShadow = false; });
+  return createWalker(host, group, { x, z, yaw, pose }, (rest, clock, speed) => animateCat(group, speed > 0 ? 'follow' : rest, clock, speed));
+}
+
+// Anything that stands, faces her and walks: `draw` poses it each frame (`speed` 0 when it stands still).
+/** @param {StoryHost} host @param {import('three').Object3D} group @param {{ x: number, z: number, yaw?: number, pose?: string }} spec @param {(rest: string, clock: number, speed: number) => void} draw */
+export function createWalker(host, group, { x, z, yaw = 0, pose = 'perch' }, draw) {
   group.position.set(x, host.ground.y(x, z), z);
   group.rotation.y = yaw;
-  group.traverse((o) => { o.userData.noCast = true; o.castShadow = false; });
   host.add(group);
   const p = group.position;
   let trail = /** @type {Point[]} */ ([]);
@@ -65,8 +72,34 @@ export function createActor(host, { name, coat, scale, x, z, yaw = 0, pose = 'pe
     walkTo(/** @type {Point} */ to, /** @type {number} */ pace, /** @type {number} */ dt) { trail = []; return stepTo(to, pace, dt); },
     animate(/** @type {number} */ dt) {
       clock += dt;
-      animateCat(group, speed > 0 ? 'follow' : rest, clock, speed);
+      draw(rest, clock, speed);
       speed = 0;
+    },
+  };
+}
+
+// Clan cats of the camp that the story has elsewhere: out of the way (and out of reach) while it does.
+/** @param {object} session @param {(cat: { id: string, rank: string }) => boolean} pick */
+export function createCampHide(session, pick) {
+  const away = /** @type {Map<{ group: import('three').Object3D }, number>} */ (new Map());
+  return {
+    hide() {
+      const clan = /** @type {{ clanCats?: { list?: { id: string, rank: string, group: import('three').Object3D }[] } | null }} */ (session).clanCats?.list ?? [];
+      for (const c of clan) {
+        if (away.has(c) || !pick(c)) continue;
+        away.set(c, c.group.position.x);
+        c.group.userData.jobHeld = true; // (the camp leaves it where it is put)
+        c.group.position.x += 500;
+        c.group.visible = false;
+      }
+    },
+    restore() {
+      for (const [c, x] of away) {
+        delete c.group.userData.jobHeld;
+        c.group.position.x = x;
+        c.group.visible = true;
+      }
+      away.clear();
     },
   };
 }
