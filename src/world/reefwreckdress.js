@@ -38,42 +38,47 @@ export function lanternSpots() {
   const X = W.WRECK.x; const Z = W.WRECK.z;
   const post = (u) => ({ u, v: 2.9, y: W.baseY(X + u, Z + 2.9) + W.WRECK.rail + 0.7, from: 'post' });
   const T = W.CABIN_TABLE;
-  return /** @type {[number, number, number, number, string][]} */ ([
+  return [
     post(-1.95), post(1.95), // either side of the boarding gap
     { u: -3.35, v: 3.25, y: W.baseY(X - 3.35, Z + 3.25) + 1.9, from: 'wall' }, // beside the breach
     { u: W.wreckU(T.x), v: W.wreckV(T.z), y: W.cabinCeilY() - 0.65, from: 'roof' }, // over the cabin's table
-  ]);
+  ];
+}
+
+// One strand, three triangles (a quad and a tapering tip), lying flat in the wall's plane and facing out of it (+z for a run along x, +x for a run along z).
+function strand(THREE, run, pts, both) {
+  const [p, q, r] = pts; // each [along, y, half width]
+  const at = (/** @type {number[]} */ c, /** @type {number} */ side) => (run === 'x' ? [c[0] + side * c[2], c[1], 0] : [0, c[1], c[0] - side * c[2]]);
+  const tris = [at(p, -1), at(q, -1), at(q, 1), at(p, -1), at(q, 1), at(p, 1), at(q, -1), at(r, 0), at(q, 1)];
+  if (both) for (let i = 0; i < 9; i += 3) tris.push(tris[i], tris[i + 2], tris[i + 1]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tris.flat()), 3));
+  return g;
 }
 
 /** @param {(geo: import('three').BufferGeometry, hex: number, opts: { noCast?: boolean }, glow?: readonly number[]) => void} put @param {typeof import('three')} THREE @param {boolean} [low] */
 export function drawDressing(put, THREE, low) {
   const X = W.WRECK.x; const Z = W.WRECK.z;
-  const cyl = (/** @type {number} */ rt, /** @type {number} */ rb, /** @type {number} */ h, /** @type {number} */ seg, open = false) => new THREE.CylinderGeometry(rt, rb, h, seg, 1, open);
+  const open = (/** @type {number} */ rt, /** @type {number} */ rb, /** @type {number} */ h, /** @type {number} */ seg) => new THREE.CylinderGeometry(rt, rb, h, seg, 1, true);
   weedClumps().forEach(([u, v, top, longest, run], i) => {
     const x = X + u; const z = Z + v;
+    const yard = v < 2 && v > -2 && run === 'z' && u === W.MAST.u; // seen from both sides
     for (let s = 0; s < (low ? 1 : 3); s++) {
       const len = Math.min(longest * (0.55 + 0.45 * hash(i, s)), Math.max(0.3, top - W.topY(x, z) - 0.2)); // never down into the deck or the sand
       const hex = WEED[Math.floor(hash(i, s + 3) * WEED.length)];
-      const step = len / 3;
-      let a = (s - 1) * 0.15; // along the wall
-      for (let k = 0; k < 3; k++) {
-        const next = a + (hash(i * 7 + s, k + 6) - 0.5) * 0.13;
-        const g = cyl(0.072 - k * 0.019, 0.053 - k * 0.019, Math.hypot(step, next - a) + 0.03, 3, true);
-        if (run === 'x') g.scale(1, 1, 0.35).rotateZ(Math.atan2(next - a, step)); else g.scale(0.35, 1, 1).rotateX(-Math.atan2(next - a, step));
-        const mid = (a + next) / 2;
-        put(g.translate(x + (run === 'x' ? mid : 0), top - step * (k + 0.5), z + (run === 'z' ? mid : 0)), hex, { noCast: true });
-        a = next;
-      }
+      const a = (s - 1) * 0.16; // along the wall
+      const bend = a + (hash(i * 7 + s, 6) - 0.5) * 0.22;
+      const g = strand(THREE, run, [[a, top, 0.075], [bend, top - len * 0.55, 0.05], [a + (hash(i * 7 + s, 7) - 0.5) * 0.18, top - len, 0]], yard);
+      put(g.translate(x, 0, z), hex, { noCast: true });
     }
   });
   for (const l of lanternSpots()) {
     const x = X + l.u; const z = Z + l.v;
     const at = (/** @type {import('three').BufferGeometry} */ g, /** @type {number} */ dy, /** @type {number} */ hex, /** @type {readonly number[] | undefined} */ glow = undefined) => put(g.translate(x, l.y + dy, z), hex, { noCast: true }, glow);
-    at(cyl(0.14, 0.14, 0.3, 6, true), 0, PANE, GLOW); // the glass
-    at(cyl(0, 0.23, 0.18, 6, true), 0.23, BRASS); // the cap
-    at(cyl(0.17, 0.19, 0.07, 6), -0.18, BRASS); // the foot
-    if (l.from === 'post') at(cyl(0.045, 0.06, 0.52, 5, true), -0.46, IRON);
-    else if (l.from === 'roof') at(cyl(0.012, 0.012, 0.27, 3, true), 0.45, IRON);
-    else put(new THREE.BoxGeometry(0.05, 0.05, 0.3).translate(x, l.y + 0.33, z - 0.11), IRON, { noCast: true }); // a bracket from the wall
+    at(open(0.14, 0.17, 0.32, 5), -0.01, PANE, GLOW); // the glass
+    at(open(0, 0.23, 0.18, 5), 0.23, BRASS); // the cap
+    if (l.from === 'post') at(open(0.045, 0.06, 0.54, 3), -0.44, IRON);
+    else if (l.from === 'roof') at(open(0.012, 0.012, 0.27, 3), 0.45, IRON);
+    else put(open(0.025, 0.025, 0.34, 3).rotateX(Math.PI / 2).translate(x, l.y + 0.31, z - 0.12), IRON, { noCast: true }); // a bracket from the wall
   }
 }
