@@ -7,7 +7,7 @@ const GAP = 6;
 const home = new WeakMap(); // line -> { css: its own `top`, set: the px string put there since }
 
 /**
- * @param {any} line @param {any} doc @param {any} win @param {boolean} [tv] the couch layout keeps its own places
+ * @param {HTMLElement | null | undefined} line @param {Document} doc @param {{ innerHeight: number } | undefined} win @param {boolean} [tv] the couch layout keeps its own places
  * @returns {number | null} the top it was moved to (px), or null where the stylesheet's place stands
  */
 export function placeLine(line, doc, win, tv = false) {
@@ -18,7 +18,7 @@ export function placeLine(line, doc, win, tv = false) {
   line.style.top = h.css;
   h.set = h.css;
   const own = line.getBoundingClientRect();
-  const H = win?.innerHeight;
+  const H = win?.innerHeight ?? 0;
   if (!(own.height > 0) || !(H > 0)) return null;
   const seen = (/** @type {string} */ sel) => [...(doc?.querySelectorAll?.(sel) ?? [])].map((e) => e.getBoundingClientRect?.()).filter((r) => r?.height > 0);
   const beside = (/** @type {DOMRect} */ r) => r.right <= own.left || r.left >= own.right;
