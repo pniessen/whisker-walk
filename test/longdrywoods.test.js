@@ -123,7 +123,7 @@ describe('the chapter on a real Woods walk', () => {
     const prompt = () => { let text = null; const state = { cat: session.cat, prompt: null }; session.story.offer(state, (t) => { text = t; }); return text; };
     return { h, session, get, cat, go, wait, step, prompt, record: () => h.progression.state.placeStories.longdry };
   };
-  const actors = (w) => ['longdry:elder1', 'longdry:elder2'].map((n) => w.get(n).position);
+  const actors = (w) => ['longdry:old1', 'longdry:old2'].map((n) => w.get(n).position);
   const waterState = (w) => ['lake', 'pond', 'river-west', 'river-north', 'spring-south'].map((id) => { const m = w.get(`water:${id}`); return [id, m.visible, m.position.y, m.geometry.uuid]; });
 
   it('her prologue: the trouble, the scent, the elders led to the spring, the stick, and the saga goes on', async () => {
@@ -132,7 +132,7 @@ describe('the chapter on a real Woods walk', () => {
     const was = waterState(w);
     expect(w.get('longdry:mud')).toBeTruthy();
     // the old cats and the mentor wait by the brook, clear of everything solid
-    for (const name of ['longdry:elder1', 'longdry:elder2', 'longdry:mentor']) {
+    for (const name of ['longdry:old1', 'longdry:old2', 'longdry:mentor']) {
       const p = w.get(name).position;
       for (const c of session.areaData.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z), name).toBeGreaterThan(c.r + 0.2);
     }
@@ -173,7 +173,7 @@ describe('the chapter on a real Woods walk', () => {
     expect(w.record().flags).toBe(flags);
     w.h.w.endWalk();
     expect(w.get('longdry:mud')).toBeFalsy();
-    expect(w.get('longdry:elder1')).toBeFalsy();
+    expect(w.get('longdry:old1')).toBeFalsy();
   }, 120_000);
 
   it('hushes clan trouble while the chapter is open and gives it back when it is told', async () => {
@@ -221,7 +221,7 @@ describe('the chapter on a real Woods walk', () => {
   it('after her chapter the water stays low with nobody waiting; once the dam is open it is full', async () => {
     const low = await walk({ record: rec({ step: 1, flags: T | C, slot: [1] }) });
     expect(low.get('longdry:mud')).toBeTruthy();
-    expect(low.get('longdry:elder1')).toBeFalsy();
+    expect(low.get('longdry:old1')).toBeFalsy();
     const was = low.session.rival.update;
     low.step();
     expect(low.session.rival.update).toBe(was);
@@ -257,11 +257,11 @@ describe('the chapter on a real Woods walk', () => {
     try {
       w.step();
       expect(w.get('longdry:mud').visible).toBe(false);
-      expect(w.get('longdry:elder1').visible).toBe(false);
+      expect(w.get('longdry:old1').visible).toBe(false);
     } finally { coop.two = false; }
     w.step();
     expect(w.get('longdry:mud').visible).toBe(true);
-    expect(w.get('longdry:elder1').visible).toBe(true);
+    expect(w.get('longdry:old1').visible).toBe(true);
     w.h.w.endWalk();
   }, 120_000);
 

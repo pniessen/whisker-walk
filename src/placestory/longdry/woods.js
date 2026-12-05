@@ -34,6 +34,7 @@ const TABBY = Object.freeze({ base: 0x7a5b3a, belly: 0xd2b98e, accent: 0x4a3522 
 const TALK_R = 2.4;
 const MOSS_SCENT = 0xbdf5d8;
 const STICK_REACH = 0.95;
+const AFLOAT = 0.13; // the sticks' height over the spring's bed
 
 const dist = (/** @type {Point} */ a, /** @type {Point} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -45,7 +46,7 @@ function sticks() {
   const bitten = litMaterial(0xf0d9a8, { emissive: 0x5a4a28 });
   const log = new THREE.CylinderGeometry(0.07, 0.07, 0.8, 7);
   const tip = new THREE.ConeGeometry(0.07, 0.13, 7);
-  const mark = new THREE.BoxGeometry(0.05, 0.05, 0.1);
+  const mark = new THREE.BoxGeometry(0.05, 0.05, 0.1).translate(0, 0.055, 0); // (proud of the bark's top)
   const float = new THREE.Group();
   for (const [x, z, turn] of [[0, 0, 0.3], [0.1, 0.22, -0.5], [-0.12, -0.18, 1.2]]) {
     const one = new THREE.Group();
@@ -60,14 +61,15 @@ function sticks() {
     }
     for (const at of [-0.22, -0.14, 0.08, 0.16, 0.24]) {
       const bite = new THREE.Mesh(mark, bitten);
-      bite.position.set(at, 0.055, 0);
+      bite.position.x = at;
       one.add(bite);
     }
-    one.position.set(x, 0, z);
+    one.position.x = x;
+    one.position.z = z;
     one.rotation.y = turn;
     float.add(one);
   }
-  float.position.y = 0.13;
+  float.position.y = AFLOAT; // (above the group, which stands on the ground)
   group.add(float);
   group.traverse((o) => { o.userData.noCast = true; });
   return { group, float };
@@ -87,7 +89,7 @@ function build(host, due) {
   const reach = 5 + (stars.senses ?? 1);
   const pace = 3.4 + 0.25 * ((stars.heart ?? 1) - 1);
 
-  const old = [GREY, BROWN].map((coat, i) => createActor(host, { name: `longdry:elder${i + 1}`, coat, scale: 0.86, ...ELDERS[i] }));
+  const old = [GREY, BROWN].map((coat, i) => createActor(host, { name: `longdry:old${i + 1}`, coat, scale: 0.86, ...ELDERS[i] }));
   const mentor = prologue ? createActor(host, { name: 'longdry:mentor', coat: TABBY, scale: 0.95, ...MENTOR }) : null;
   const all = mentor ? [...old, mentor] : old;
 
@@ -179,7 +181,7 @@ function build(host, due) {
       else if (stage === 'follow') follow(dt, cat);
       else if (stage === 'drink') drink(dt);
       else if (stage === 'stick') stick(dt, cat);
-      if (!walk.reducedMotion && !host.reducedMotion) floating.float.position.y = 0.13 + Math.sin(clock * 2.2) * 0.035;
+      if (!walk.reducedMotion && !host.reducedMotion) floating.float.position.y = AFLOAT + Math.sin(clock * 2.2) * 0.035;
       for (const a of all) a.animate(dt);
     },
     prompt: (/** @type {THREE.Vector3} */ cat) => (stage === 'meet' && nearCats(cat) ? (said ? words.listen() : words.look()) : null),

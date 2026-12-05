@@ -24,17 +24,15 @@ addPhrases({
   'longdry.woods.award': 'Long Dry: the Woods',
 });
 
-const one = (/** @type {string} */ key) => (/** @type {string} */ territory = 'woods') => phrase(`longdry.woods.${key}`, territory);
-
 export const woodsWords = () => ({
-  prologue: () => ['mentor1', 'mentor2', 'mentor3'].map((k) => one(k)()),
-  visit: () => ['visit1', 'visit2'].map((k) => one(k)()),
-  look: one('look'),
-  listen: one('listen'),
-  coming: one('coming'),
-  water: one('water'),
-  stick: one('stick'),
-  clue: one('clue'),
-  trust: one('trust'),
-  award: one('award'),
+  prologue: () => [phrase('longdry.woods.mentor1'), phrase('longdry.woods.mentor2'), phrase('longdry.woods.mentor3')],
+  visit: () => [phrase('longdry.woods.visit1'), phrase('longdry.woods.visit2')],
+  look: () => phrase('longdry.woods.look'),
+  listen: () => phrase('longdry.woods.listen'),
+  coming: () => phrase('longdry.woods.coming'),
+  water: () => phrase('longdry.woods.water'),
+  stick: () => phrase('longdry.woods.stick'),
+  clue: () => phrase('longdry.woods.clue'),
+  trust: (territory = 'woods') => phrase('longdry.woods.trust', territory),
+  award: () => phrase('longdry.woods.award'),
 });
