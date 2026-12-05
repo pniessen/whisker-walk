@@ -83,3 +83,4 @@ whisker-walk-backups/
 *.dump.age
 *.dump.gpg
 *.dump.enc
+!verify-river-clumps.html

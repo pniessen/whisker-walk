@@ -11,6 +11,7 @@ import {
   RIVER_MEADOW, RIVER_REEDBED, RIVER_FALLEN_LOG, SPAWN, WATER_LOOK, riverTrees, riverLilyPads,
 } from './river.js';
 import { riverBeautyParts } from './riverbeauty.js';
+import { riverClumps, riverClumpParts, dropHidden, buried, facesDown } from './riverclumps.js';
 
 // =============================================================================
 // The River and Marshes' marsh dressing (polish-rivermoor Task 2).
@@ -391,7 +392,7 @@ function shrubParts() {
         nrm.set(n, i * 3);
       }
       part.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
-      parts.push(part);
+      parts.push(dropHidden(part, buried));
     }
   }
   return parts;
@@ -404,7 +405,7 @@ function padParts() {
   const parts = [];
   riverExtraPads().forEach((p, i) => {
     const notch = hash01(p.x, p.z, 633 + i) * Math.PI * 2;
-    const g = new THREE.CircleGeometry(p.r, 10, notch, Math.PI * 2 - 0.5);
+    const g = new THREE.CircleGeometry(p.r, 8, notch, Math.PI * 2 - 0.5);
     g.rotateX(-Math.PI / 2);
     g.translate(p.x, 0.06, p.z);
     parts.push(colorParts(g, scale3(PAD, 0.92 + 0.14 * hash01(p.z, p.x, 647))));
@@ -423,8 +424,8 @@ function padParts() {
     const cn = cupPart.attributes.normal;
     for (let i = 0; i < cn.count; i++) cn.setXYZ(i, -cn.getX(i), -cn.getY(i), -cn.getZ(i));
     parts.push(cupPart);
-    const heart = new THREE.IcosahedronGeometry(0.025, 0);
-    heart.translate(f.x, 0.095, f.z);
+    const heart = new THREE.ConeGeometry(0.028, 0.03, 4, 1, true); // seen from above only
+    heart.translate(f.x, 0.1, f.z);
     parts.push(colorParts(heart, HEART));
   }
   return parts;
@@ -501,7 +502,8 @@ function stoneMossParts() {
     g.scale(1.3, 0.12, 0.9);
     g.rotateY(-a + Math.PI / 2);
     g.translate(sx + Math.cos(a) * d, top + 0.002, sz + Math.sin(a) * d);
-    parts.push(colorParts(g, (x, y, z) => scale3(STONE_MOSS, 0.85 + 0.3 * hash01(x * 9, z * 9, 815))));
+    const cap = colorParts(g, (x, y, z) => scale3(STONE_MOSS, 0.85 + 0.3 * hash01(x * 9, z * 9, 815)));
+    parts.push(dropHidden(cap, facesDown));
   }
   return parts;
 }
@@ -552,17 +554,24 @@ function paintParts() {
   return parts;
 }
 
+// The bank clumps (riverclumps.js), among what is already there.
+export const riverBankClumps = once(() => riverClumps(RIVER_WATERS, riverTussocks(), riverExtraPads()));
+
 // Builds the two meshes and adds them to the scene. The caller wraps this in
 // withLocalUuids('river-dressing', ...): every Three object made here draws
 // Math.random for its uuid.
-export function addRiverDressing(scene) {
+export function addRiverDressing(scene, quality) {
+  const low = (typeof quality === 'string' ? quality : quality?.name) === 'low';
+  // the low tier draws every other bank clump
+  const clumps = low ? riverBankClumps().filter((_, i) => i % 2 === 0) : riverBankClumps();
   const tris = new Tris();
   addTussocks(tris);
   addCattails(tris);
   // the beauty round (riverbeauty.js): foam and ripples, in this same mesh
   riverBeautyParts(tris);
+  const clumpPads = riverClumpParts(tris, clumps, (id) => WATER_LOOK[id].y);
   const dressing = dressMesh([
-    tris.geometry(), ...shrubParts(), ...padParts(), ...logMossParts(), ...stoneMossParts(),
+    tris.geometry(), ...shrubParts(), ...padParts(), ...logMossParts(), ...stoneMossParts(), ...clumpPads,
   ], { name: 'dressing', side: THREE.DoubleSide });
   bothSidesLit(dressing.material);
   const paint = paintMesh(paintParts(), { name: 'groundPaint' });

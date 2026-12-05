@@ -26,6 +26,9 @@ addPhrases({
   'longdry.river.clue': 'A wide, flat tail print! That is no heron. Who made it?',
   'longdry.river.trust': (/** @type {string} */ territory) => `${clanName(territory)} trusts you now. Your journal keeps the clue.`,
   'longdry.river.award': 'Long Dry: the River',
+  'longdry.river.now.listen': 'Stay by the old cats and hear them out.',
+  'longdry.river.now.chase': 'Cross the water and run right at the heron.',
+  'longdry.river.now.print': 'The heron is gone. Touch the print in the mud.',
 });
 
 export const riverWords = () => ({
@@ -43,4 +46,7 @@ export const riverWords = () => ({
   clue: () => phrase('longdry.river.clue'),
   trust: (territory = 'river') => phrase('longdry.river.trust', territory),
   award: () => phrase('longdry.river.award'),
+  nowListen: () => phrase('longdry.river.now.listen'),
+  nowChase: () => phrase('longdry.river.now.chase'),
+  nowPrint: () => phrase('longdry.river.now.print'),
 });

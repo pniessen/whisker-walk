@@ -230,7 +230,7 @@ export function skyTexture(top, horizon, warm = null) {
   // its colour automatically (canvas gradient semantics) — that clamp IS the
   // flat `top` region described above, not a separate thing to draw.
   g.addColorStop(SKY_V, rgbToCss(topRgb));
-  // opt-in `warm` (a hex): a low-sun band, top -> rose -> warm gold at the haze -> the horizon colour (Lighthouse Point only)
+  // opt-in `warm` (a hex): a low-sun band, top -> rose -> warm gold at the haze -> the horizon colour (Lighthouse Point and the Seaside)
   if (warm !== null) {
     const w = hexToRgb(warm);
     g.addColorStop(0.478, rgbToCss(lerpRgb(topRgb, w, 0.35)));

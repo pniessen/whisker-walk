@@ -44,6 +44,9 @@ async function walk(place, { mine = place, record, save: extra } = {}) {
   return { h, session, cat, step, prompt, get: (n) => session.scene.getObjectByName(n) };
 }
 
+// the beavers' own chunk has come (awaited itself: a fixed wait is too short on a busy machine)
+const beaversIn = async () => { await import('../src/placestory/longdry/beavers.js'); await new Promise((r) => setTimeout(r, 0)); };
+
 const rec = (over = {}) => ({ ...cleanRecord({}), ...over });
 const ALL = TERRITORIES.reduce((n, t) => n | trustBit(t), 0);
 const FOUR = ALL & ~trustBit('gorge');
@@ -175,13 +178,13 @@ describe('the journal page', () => {
 
   it('gives each clue she has a short line of words, and no other', () => {
     setLongDryForced(true);
-    const all = lines(page(rec({ step: 1, flags: flags(TERRITORIES, TERRITORIES), slot: [1] }))).filter((l) => /^(🪵|🐾|〰️|🌊|🏞️)/u.test(l));
+    const all = lines(page(rec({ step: 1, flags: flags(TERRITORIES, TERRITORIES), slot: [1] }))).filter((l) => /^(🪵|🦶|💦|🌊|🏞️)/u.test(l));
     expect(all).toHaveLength(5);
     for (const l of all) { expect(l).toMatch(/[a-z]+ [a-z]+ [a-z]+/); expect(l.length, l).toBeLessThanOrEqual(60); }
     const two = page(rec({ step: 1, flags: flags(['woods', 'moor'], ['woods', 'moor']), slot: [1] }));
     expect(two).toContain('🪵 A stick with tooth marks.');
-    expect(two).toContain('〰️');
-    expect(two).not.toMatch(/🐾|🌊|🏞️/u);
+    expect(two).toContain('💦');
+    expect(two).not.toMatch(/🦶|🌊|🏞️/u);
   });
   it('says which clans are still to visit, and where, until all have trusted her', () => {
     setLongDryForced(true);
@@ -341,7 +344,7 @@ describe('small things from the same play', () => {
 
   it('the beavers arrive anywhere along the west end, not only at one spot inland', async () => {
     const w = await walk('moor', { mine: 'woods', record: STOPS[1][1] });
-    await new Promise((r) => setTimeout(r, 50)); // (the beavers' chunk)
+    await beaversIn();
     const m = mover(w);
     for (const p of FIND_WAY) m.go(p.x, p.z);
     const mother = w.get('longdry:beaver1').position;
@@ -355,7 +358,7 @@ describe('small things from the same play', () => {
 
   it('the dam does not give way while it is too close under the camera to be seen', async () => {
     const w = await walk('moor', { mine: 'woods', record: STOPS[1][1] });
-    await new Promise((r) => setTimeout(r, 50));
+    await beaversIn();
     const m = mover(w);
     for (const p of FIND_WAY) m.go(p.x, p.z);
     const mother = w.get('longdry:beaver1').position;
