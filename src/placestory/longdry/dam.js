@@ -1,10 +1,15 @@
-// The beaver dam on the Moor's river and the new pond behind it (moor.js): a LOOK only, from the start of the story until the dam
-// is opened (M7). Everything solid-looking stays inside the river's own footprint, where she could already only wade or swim, and
-// it is a tangle of pointed sticks, nothing like a crossing; what spills onto the banks is shallow puddles. No water footprint, no
-// collider. Lazy, with the Moor chapter.
+// The beaver dam on the Moor's river and the new pond behind it, drawn from the start of the story until the dam is opened; and
+// the dam walk (docs/superpowers/plans/2026-12-05-long-dry.md, M7). No water footprint changes. The pond and its puddles are a
+// look; the dam itself is solid across the river, so a cat with Sea Legs cannot swim through a wall of sticks, and the banks at
+// its ends stay open. On the dam walk she finds the beaver family on the near bank, leads them west to the Pines' edge, where
+// clan cats carry sticks for a new lodge (step 3 is saved there), and comes back to see the old dam give way. A walk left before
+// the swamp saves nothing. Lazy, with the Moor chapter.
 import * as THREE from 'three';
 import { litMaterial } from '../../render/materials.js';
 import { TERRITORIES, STEP, readSaga } from './rules.js';
+import { createLadder, createWay } from './core.js';
+import { createActor, createWalker } from './actors.js';
+import { damWords } from './damwords.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 
@@ -81,6 +86,9 @@ function pond(/** @type {StoryHost['ground']} */ ground) {
   return group;
 }
 
+const SOLID_Z = Object.freeze([-3.5, -2.7, -1.9, -1.1, -0.3, 0.5]); // across river-west (z -4..1), no gap a cat fits
+const GIVE_WAY = 4; // seconds the dam takes to go
+
 /** @param {StoryHost} host */
 export function createDam(host) {
   const parts = [sticks(host.ground), pond(host.ground)];
@@ -88,5 +96,205 @@ export function createDam(host) {
     part.traverse((o) => { o.userData.noCast = true; });
     host.add(part);
   }
-  return { show(/** @type {boolean} */ on) { for (const part of parts) part.visible = on; } };
+  const solid = SOLID_Z.map((z) => ({ x: DAM_X, z, r: 0.5, longdry: 'dam' }));
+  for (const c of solid) host.addCollider(c);
+  // solid exactly while it is drawn
+  let standing = true;
+  const block = (/** @type {boolean} */ on) => {
+    if (on === standing) return;
+    standing = on;
+    const colliders = host.areaData.colliders ?? [];
+    for (const c of solid) {
+      const i = colliders.indexOf(c);
+      if (on && i < 0) colliders.push(c);
+      if (!on && i >= 0) colliders.splice(i, 1);
+    }
+  };
+  let going = -1; // seconds since it began to give way; -1 it stands
+  return {
+    show(/** @type {boolean} */ on) {
+      const drawn = on && going < GIVE_WAY;
+      for (const part of parts) part.visible = drawn;
+      block(on && going < 0);
+    },
+    open() { if (going < 0) { going = 0; block(false); } },
+    // the sticks float off downstream (west) and sink, and the pond drains away
+    update(/** @type {number} */ dt) {
+      if (going < 0 || going >= GIVE_WAY) return;
+      going += dt;
+      parts[0].position.x -= dt * 1.4;
+      parts[0].position.y -= dt * 0.14;
+      parts[1].position.y -= dt * 0.05;
+      if (going >= GIVE_WAY) for (const part of parts) part.visible = false;
+    },
+  };
+}
+
+// --- the dam walk --------------------------------------------------------------
+
+/** @typedef {{ x: number, z: number }} Point */
+const points = (/** @type {number[][]} */ list) => Object.freeze(list.map(([x, z]) => Object.freeze({ x, z })));
+// the way there from where the walk starts: the sandy path, past the log bridge's north end, west along the river
+export const FIND_WAY = points([[45.2, 36], [46, 22], [34, -8], [14, -8], [4, -8], [-18, -7]]);
+/** where the swamp begins to show, short of the map's edge */
+export const EDGE = Object.freeze({ x: -43, z: -11 });
+export const LEAD_WAY = Object.freeze([Object.freeze({ x: -30, z: -12 }), EDGE]);
+const BY_DAM = Object.freeze({ x: -24, z: -5.5 });
+// the family on the near bank: the mother, the father, two kits
+const FAMILY = Object.freeze([[-22.4, -5.5, 1], [-23.8, -6, 1], [-21.1, -5.8, 0.55], [-20.4, -5, 0.55]]);
+const SETTLE = Object.freeze([[-47, -10], [-47.5, -12.4], [-46, -8.8], [-46.2, -13.4]]);
+const CARRIERS = Object.freeze([
+  { x: -33, z: -13.5, base: 0xcbb386, belly: 0xefe2c4, accent: 0x8f7448 },
+  { x: -36, z: -8.6, base: 0x2b2a30, belly: 0x5a5760, accent: 0x151419 },
+  { x: -38.5, z: -13, base: 0xc08a50, belly: 0xeed7ae, accent: 0x855a2c },
+]);
+const TALK_R = 2.4;
+const SCENT = 0xd8c8ff;
+
+// a stick across a cat's mouth
+function mouthStick() {
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.75, 6).rotateZ(Math.PI / 2).translate(0, 0.36, -0.46), litMaterial(0x8a6438, { emissive: 0x181008 }));
+  stick.userData.noCast = true;
+  return stick;
+}
+
+/** @param {StoryHost} host @param {unknown} _due @param {ReturnType<typeof createDam>} dam */
+export function buildDamWalk(host, _due, dam) {
+  const words = damWords();
+  const lines = words.talk();
+  const walk = /** @type {{ audio?: { findChime?: () => void, waterSplash?: (kind: string) => void, landThump?: () => void } }} */ (/** @type {unknown} */ (host.walk));
+  const stars = /** @type {{ heart?: number, senses?: number }} */ (host.cat?.userData?.stars ?? {});
+  const pace = 3.4 + 0.25 * ((stars.heart ?? 1) - 1);
+  const reach = 6 + (stars.senses ?? 1);
+
+  let beavers = /** @type {typeof import('./beavers.js') | null} */ (null);
+  const family = FAMILY.map(([x, z, scale], i) => {
+    const body = new THREE.Group();
+    body.name = `longdry:beaver${i + 1}`;
+    body.scale.setScalar(scale);
+    host.add(body);
+    return createWalker(host, body, { x, z, yaw: Math.PI / 2 }, (_rest, clock, speed) => beavers?.animateBeaver(body, clock + i, speed));
+  });
+  import('./beavers.js').then((m) => {
+    beavers = m;
+    for (const a of family) a.group.add(m.buildBeaver());
+  }).catch(() => {}); // (the chunk did not come: nobody to talk to this walk, and nothing is saved)
+  const carriers = /** @type {{ cat: ReturnType<typeof createActor>, from: Point, to: Point, stick: THREE.Object3D, out: boolean }[]} */ ([]);
+
+  const there = createWay([{ x: host.cat.position.x, z: host.cat.position.z }, ...FIND_WAY]);
+  const west = createWay([BY_DAM, ...LEAD_WAY]);
+  const home = createWay([EDGE, LEAD_WAY[0], BY_DAM]);
+  let stage = /** @type {'meet' | 'follow' | 'back' | 'open' | 'done'} */ ('meet');
+  let said = 0, best = 0, sinceScent = 99, sinceCall = 5, waited = 0, shown = true;
+  const ladder = createLadder({ ears: 4, steps: 8, scent: 12 });
+
+  const near = (/** @type {Point} */ a, /** @type {Point} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const slap = () => { walk.audio?.waterSplash?.('paddle'); walk.audio?.landThump?.(); };
+  const nearBeaver = (/** @type {Point} */ cat) => family.some((a) => a.group.children.length && near(a.group.position, cat) < TALK_R);
+  // prints along `way` from where she is: the camera may be looking anywhere
+  const scent = (/** @type {Point} */ from, /** @type {ReturnType<typeof createWay>} */ way, every = 4) => {
+    if (sinceScent < every) return;
+    sinceScent = 0;
+    const trail = /** @type {{ scent?: { trailTo?: (from: Point, to: Point, opts: object) => unknown } }} */ (/** @type {unknown} */ (host.session)).scent;
+    trail?.trailTo?.(from, way.pointAt(way.along(from) + reach), { maxDist: reach, steps: 6, life: 3.5, peak: 0.85, color: SCENT, rand: host.rng });
+  };
+
+  function meet(/** @type {number} */ dt, /** @type {Point} */ cat) {
+    const far = near(BY_DAM, cat);
+    if (far < 9) for (const a of family) a.face(cat);
+    const at = there.along(cat);
+    if (at > best + 3) { best = at; ladder.progress(); }
+    const level = ladder.update(dt);
+    if (said || far < TALK_R * 2) return;
+    if (level >= 1 && sinceCall > 8) { sinceCall = 0; slap(); } // (heard from along the river)
+    if (level >= 3) scent(cat, there);
+  }
+
+  function listen() {
+    host.say(lines[said]);
+    said += 1;
+    walk.audio?.landThump?.();
+    if (said < lines.length) return;
+    stage = 'follow';
+    sinceScent = 99;
+  }
+
+  function arrive() {
+    stage = 'back';
+    host.advance(STEP.dam); // the water is back from now on, whatever happens to this walk
+    host.say(words.arrived());
+    host.say(words.sticks());
+    host.say(words.back());
+    walk.audio?.findChime?.();
+    CARRIERS.forEach((c, i) => {
+      const cat = createActor(host, { name: `longdry:carrier${i + 1}`, coat: c, scale: 1, x: c.x, z: c.z });
+      const stick = mouthStick();
+      cat.group.add(stick);
+      carriers.push({ cat, from: { x: c.x, z: c.z }, to: { x: -47, z: -11 + (i - 1) * 2.2 }, stick, out: true });
+    });
+    sinceScent = 99;
+  }
+
+  function follow(/** @type {number} */ dt, /** @type {Point} */ cat) {
+    const up = !!host.session.perched;
+    family.forEach((a, i) => {
+      if (!up) a.crumb(cat);
+      a.follow(cat, 1.3 + i * 0.8, pace, dt);
+    });
+    scent(cat, west);
+    if (near(cat, EDGE) < 4 && family.every((a) => near(a.group.position, EDGE) < 10)) arrive();
+  }
+
+  // the beavers settle, and the cats go to and fro with sticks
+  function build(/** @type {number} */ dt) {
+    family.forEach((a, i) => a.walkTo({ x: SETTLE[i][0], z: SETTLE[i][1] }, pace * 0.6, dt));
+    for (const c of carriers) {
+      if (!c.cat.walkTo(c.out ? c.to : c.from, 2.2, dt)) continue;
+      c.out = !c.out;
+      c.stick.visible = c.out;
+    }
+  }
+
+  function giveWay(/** @type {number} */ dt, /** @type {Point} */ cat) {
+    waited += dt;
+    if (stage === 'back') {
+      if (near(cat, BY_DAM) >= 10 && waited < 60) { scent(cat, home); return; }
+      stage = 'open';
+      waited = 0;
+      dam.open();
+      host.say(words.open());
+      slap();
+      walk.audio?.findChime?.();
+      return;
+    }
+    if (stage === 'open' && waited > GIVE_WAY) { stage = 'done'; host.say(words.full()); }
+  }
+
+  const show = (/** @type {boolean} */ on) => {
+    if (on === shown) return;
+    shown = on;
+    for (const a of [...family, ...carriers.map((c) => c.cat)]) a.group.visible = on;
+  };
+
+  return {
+    over: () => stage !== 'meet' && stage !== 'follow',
+    update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {THREE.Vector3} */ cat) {
+      show(true);
+      sinceScent += dt; sinceCall += dt;
+      if (stage === 'meet') meet(dt, cat);
+      else if (stage === 'follow') follow(dt, cat);
+      else { build(dt); giveWay(dt, cat); }
+      dam.update(dt);
+      for (const a of family) a.animate(dt);
+      for (const c of carriers) c.cat.animate(dt);
+    },
+    prompt: (/** @type {THREE.Vector3} */ cat) => (stage === 'meet' && nearBeaver(cat) ? (said ? words.listen() : words.look()) : null),
+    interact() { if (stage === 'meet' && nearBeaver(host.cat.position)) listen(); },
+    meow(/** @type {THREE.Vector3} */ cat) {
+      if (stage === 'meet') { slap(); sinceScent = 99; if (!nearBeaver(cat)) scent(cat, there); }
+      else if (stage === 'follow') { sinceScent = 99; host.say(words.coming()); }
+      else if (stage === 'back') sinceScent = 99;
+    },
+    paused: () => show(false),
+  };
 }

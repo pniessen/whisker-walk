@@ -166,8 +166,8 @@ describe('the start card', () => {
       ['The water is failing. Find out why.'],
       ['1 clan trusts you. 4 to go.'],
       ['4 clans trust you. 1 to go.', 'A GaleClan cat is waiting just up the sandy path.'],
-      ['The clans are waiting on the island.'],
-      ['The Moor’s beavers need a new home.'],
+      ['The clans are waiting on the island.', 'Follow the sandy path to the lake, then cross the plank bridge.'],
+      ['The Moor’s beavers need a new home.', 'Follow the sandy path to the river, then go west to the wall of sticks.'],
       ['Your clan is waiting for you at camp.'],
     ]);
     expect(placeStoryCard('woods', picked('woods'), true)).toEqual({ title: 'The Long Dry', lines: ['The water is failing. Find out why.'], finished: false });
@@ -177,7 +177,7 @@ describe('the start card', () => {
       const said = all().flat();
       expect(said[1]).toBe('1 crew trusts you. 4 to go.');
       expect(said[4]).toBe('The crews are waiting on the island.');
-      expect(said[6]).toBe('Your crew is waiting for you at home base.');
+      expect(said[8]).toBe('Your crew is waiting for you at home base.');
       expect(said.map((t) => bannedIn(t)).filter(Boolean)).toEqual([]);
     });
   });

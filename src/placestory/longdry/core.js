@@ -45,6 +45,36 @@ export function createLadder({ ears = 25, steps = 45, scent = 70 } = {}) {
   };
 }
 
+// A way she is meant to go, as points in order: how far along it the point nearest `p` lies, and the point that far along.
+/** @param {readonly { x: number, z: number }[]} points */
+export function createWay(points) {
+  const lengths = points.slice(1).map((b, i) => Math.hypot(b.x - points[i].x, b.z - points[i].z));
+  return {
+    along(/** @type {{ x: number, z: number }} */ p) {
+      let best = 0, near = Infinity, run = 0;
+      lengths.forEach((len, i) => {
+        const a = points[i], b = points[i + 1];
+        const t = Math.min(1, Math.max(0, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / (len * len)));
+        const d = Math.hypot(p.x - a.x - t * (b.x - a.x), p.z - a.z - t * (b.z - a.z));
+        if (d < near) { near = d; best = run + t * len; }
+        run += len;
+      });
+      return best;
+    },
+    pointAt(/** @type {number} */ s) {
+      let left = s;
+      for (let i = 0; i < lengths.length; i++) {
+        if (left <= lengths[i]) {
+          const a = points[i], b = points[i + 1], t = left / lengths[i];
+          return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+        }
+        left -= lengths[i];
+      }
+      return points[points.length - 1];
+    },
+  };
+}
+
 // A territory's clue lying in the world: near enough, one touch keeps it for good and it is gone.
 /** @param {StoryHost} host @param {{ territory: string, mesh: import('three').Object3D, x: number, z: number, reach?: number }} at */
 export function createClue(host, { territory, mesh, x, z, reach = 0.8 }) {
@@ -63,13 +93,15 @@ export function createClue(host, { territory, mesh, x, z, reach = 0.8 }) {
   };
 }
 
-// One territory's story module. `build` is the chapter itself, run when something is due here; until one is written the story
-// shows its card and changes nothing. `look` draws the low water, on every walk while the water is low (or while `lookNow` says). With nothing due and
+// One territory's story module. `build` is the chapter itself (her prologue or a visit), `later` what this place has of the
+// saga's end (the Gathering, the dam), each run when it is due here; where none is written the story shows its card and changes
+// nothing. `look` draws the low water, on every walk while the water is low (or while `lookNow` says). With nothing due and
 // full water the story does not start (the place's usual card, ordinary clan play). A chapter that is told says over(): the
 // hush goes then, the cats it made stay.
 /** @typedef {{ show(on: boolean): void }} Look */
-/** @param {string} territory @param {(host: StoryHost, due: import('./rules.js').Due) => (StoryLive & { over?(): boolean }) | null} [build] @param {(host: StoryHost) => Look} [look] @returns {import('../../types/placestory.js').PlaceStory} */
-export function createChapter(territory, build, look, lookNow = dryNow) {
+/** @typedef {(host: StoryHost, due: import('./rules.js').Due, look: never) => (StoryLive & { over?(): boolean }) | null} Build */
+/** @param {string} territory @param {Build} [build] @param {(host: StoryHost) => Look} [look] @param {typeof dryNow} [lookNow] @param {{ gathering?: Build, dam?: Build }} [later] @returns {import('../../types/placestory.js').PlaceStory} */
+export function createChapter(territory, build, look, lookNow = dryNow, later = {}) {
   return {
     start(host) {
       const mine = host.progression.state.clanPick?.mine;
@@ -77,7 +109,8 @@ export function createChapter(territory, build, look, lookNow = dryNow) {
       const low = !!look && lookNow(territory, host.record(), mine);
       if (!due && !low) return null;
       const water = low ? look?.(host) : null;
-      const live = due && build ? build(host, due) : null;
+      const make = !due ? null : due.kind === 'prologue' || due.kind === 'visit' ? build : later[/** @type {'dam'} */ (due.kind)];
+      const live = due && make ? make(host, due, /** @type {never} */ (water)) : null;
       if (!live && !water) return {};
       const hush = live ? createHush(host.session) : null;
       let gone = false;

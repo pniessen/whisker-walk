@@ -1,0 +1,32 @@
+// The dam walk's lines (dam.js) and the lodge's (pines.js). Short, one toast each, for a 9-year-old, the same in both word sets
+// but for the group word.
+import { addPhrases, phrase } from '../../clanphrases.js';
+import { words } from '../../wordset.js';
+
+addPhrases({
+  'longdry.dam.look': 'E — say hello to the beavers',
+  'longdry.dam.listen': 'E — listen',
+  'longdry.dam.mother': 'Mother beaver: We only wanted a safe pond for our little ones.',
+  'longdry.dam.ask': 'Mother beaver: Is there a wet, quiet place with room for us?',
+  'longdry.dam.lead': 'Yes, the pine swamp! Lead them west along the river.',
+  'longdry.dam.coming': 'The beavers waddle after you.',
+  'longdry.dam.arrived': 'The swamp is wide, wet and quiet. The beavers love it!',
+  'longdry.dam.sticks': () => `Cats from every ${words().CLAN_SUFFIX.toLowerCase()} carry sticks for the new lodge.`,
+  'longdry.dam.back': 'Now go back to the wall of sticks, and watch the water!',
+  'longdry.dam.open': 'The old dam gives way. Whoosh! The water is coming back!',
+  'longdry.dam.full': 'The river and the woods will be full again.',
+  'longdry.dam.lodge': 'The beavers’ new lodge. They look very happy here.',
+});
+
+export const damWords = () => ({
+  talk: () => [phrase('longdry.dam.mother'), phrase('longdry.dam.ask'), phrase('longdry.dam.lead')],
+  look: () => phrase('longdry.dam.look'),
+  listen: () => phrase('longdry.dam.listen'),
+  coming: () => phrase('longdry.dam.coming'),
+  arrived: () => phrase('longdry.dam.arrived'),
+  sticks: () => phrase('longdry.dam.sticks'),
+  back: () => phrase('longdry.dam.back'),
+  open: () => phrase('longdry.dam.open'),
+  full: () => phrase('longdry.dam.full'),
+  lodge: () => phrase('longdry.dam.lodge'),
+});
