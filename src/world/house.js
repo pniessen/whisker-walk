@@ -33,7 +33,7 @@ import { withLocalUuids } from './localuuids.js';
 import { words } from '../wordset.js';
 import {
   HOUSE_BOUNDS, HOUSE_FRONT_DOOR, LAWN_Y, WALL_T, fades, LEDGE_FADE_OVER, HOUSE_KITTEN_HOME, houseArea,
-  secretColliders, wardrobeColliders, roomAt, zoneOfRoom, WING_JOINS, OLD_HOUSE_PLAN, planOf, withPlan, activePlan,
+  secretColliders, wardrobeColliders, roomAt, zoneOfRoom, WING_JOINS, OLD_HOUSE_PLAN, planOf, withPlan, activePlan, houseFloorGround,
 } from './houseplan.js';
 import { ST } from './housestages.js'; // the wing's drawing and life (the lazy wing stage, housestagewing.js)
 import { HOUSE_WING_FINDS, HOUSE_WING_SLOTS, HOUSE_WING_RESTS, SLOT_SIZE } from './housewingthings.js';
@@ -605,7 +605,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
     // the plan with its moves and perches (step 2): the furniture tops she stands on are ground
     const plan = old ? houseMovesArea(houseArea()) : bareMovesArea(houseArea(P));
     applySky(scene, HOUSE_SKY.top, HOUSE_SKY.horizon);
-    const material = houseMaterial(createHouseAtlas());
+    const material = houseMaterial(createHouseAtlas(P.atlas ?? []));
     // beauty pass 2 (houseglow.js): window light, lamp and firelight, the golden grade, stirring curtains and the garden's sway, all in a shader patch on the atlas material
     const glow = old ? ST.story.createHouseGlow({
       windows: P.windows, rooms: P.rooms, levels: plan.levels, lamps: P.lamps, sconces: houseSconceSpots(), keep: gardenKeep(P.bounds),
@@ -640,7 +640,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       if (s.window) {
         const pane = paneMesh(s, s.window);
         if (glow && !s.window.round) glow.patchPane(pane.material); // beauty pass 3: rain streaks on the glass
-        if (P.wing?.isWing(zone)) pane.userData.paneZone = zone; // house life shows it with its zone and its wall
+        if (P.wing?.isWing(zone) && !P.shell) pane.userData.paneZone = zone; // house life shows it with its zone and its wall (a plan whose shell is fixed keeps its glass)
         panes.set(s.id, [pane]);
       }
     }
@@ -653,7 +653,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
     // a wing room's floor and the brick under it are its zone's, drawn with it (its far box stands
     // from the lawn up, houseWingBox)
     const withZone = (o, r) => {
-      if (r.zone) {
+      if (r.zone && !P.shell) { // a plan with a fixed shell (the private edition's) keeps its floors and skirts always drawn
         o.userData.houseDetail = true;
         o.userData.houseLevel = r.zone;
         o.visible = false;
@@ -720,7 +720,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       scene.add(secretGroup);
     }
 
-    drawLawn(scene);
+    if (!P.lawn) drawLawn(scene); // a plan with its own lawn strips draws its own (its dress hook)
     // the cellar's turf lid: garden from outside, out of the way when she is down there (house life)
     const lidMeshes = P.cellarLid ? cellarLidMeshes(P.cellarLid, material, litMaterial(LAWN_COLOR, { surface: 'grass', repeat: [1, 1] }), tileMetres('grass') || 4) : [];
     for (const m of lidMeshes) scene.add(m);
@@ -731,7 +731,8 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       drawTrees(scene, wind);
     }
 
-    const floor = houseCameraGround(P); // the floors without the ledges, and the cellar's pit
+    const dress = P.dress ? P.dress(scene, { material, wind, plan: P, sections: plan.sections, sectionMeshes }) : null; // a plan's own dressing (its lawn, outside, roofs), run by house life
+    const floor = P.stack ? houseFloorGround(P) : houseCameraGround(P); // the floors without the ledges, and the cellar's pit (a stacked plan's low floors walk out: no pit)
     const said = old ? houseWords() : {};
     const areaData = {
       name: old ? words().PLACE_WORDS.house : (P.name ?? P.id),
@@ -746,11 +747,10 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       scenics: T.scenics.map((c) => ({ id: c.id, x: c.x, z: c.z, label: c.label ?? said[c.words] })),
       // mice in the pantry corner and the cellar, and nothing else: no people, no resident cat (U14, D10)
       critterSpawns: T.mice.map(({ room, ...m }) => m), // eslint-disable-line no-unused-vars
-      knockables: HOUSE_KNOCKABLES, // on the perches' pieces (D4)
-      hides: HOUSE_HIDES, // the mice's cover, each in its mouse's room (D10)
+      knockables: T.knockables, hides: T.hides, // on the perches' pieces (D4); the mice's cover, each in its mouse's room (D10)
       yarnSpots: T.yarnSpots.map((s) => ({ x: s.x, z: s.z, where: said[s.words] })), // D14
-      goalTypes: HOUSE_GOAL_TYPES, // D11
-      mapShapes: houseMapShapes(), // the floor plan (D12), without the wonder room and its stair until the kids' wardrobe has been opened (reveal)
+      goalTypes: T.goalTypes, // D11
+      mapShapes: T.mapShapes, // the floor plan (D12), without the wonder room and its stair until the kids' wardrobe has been opened (reveal)
       mapVersion: 0, jobFlags: { dog: { on: false, look: 0 } }, // place jobs (src/jobs/places/house.js): the job drives the old dog's head and eye. The minimap repaints its floor plan when this moves (ui/minimap.js)
       mapGround: T.mapGround,
       moments: [],
@@ -778,7 +778,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
         panes,
         lid: P.cellarLid,
         plan: P, // house life reads its windows, rooms, stairs and front door from it
-        lidMeshes,
+        lidMeshes, dress, // dress: a plan's own dressing (its roofs' lids follow the view)
         // the secret bookcase and its collider rows (`secret: true`): colliders holds the shut one;
         // open into the library (from the stair) or into the stair (from the library, rough edge 3)
         secret: !P.secret ? null : { group: secretGroup, shut: secretColliders(false), open: secretColliders(true), stair: secretColliders(true, 'stair') },
