@@ -66,7 +66,7 @@ export const PLACE_STORIES = {
     // (the one page of the five: the clue pictures she has, in the territories' order, and how many clans trust her)
     journal: { emoji: '💧', title: 'The Long Dry', line: (rec, group) => `${['🪵 ', '🐾 ', '〰️ ', '🌊 ', '🏞️ '].filter((_, i) => rec.flags & (32 << i)).join('')}${[1, 2, 4, 8, 16].filter((b) => rec.flags & b).length} of 5 ${group}s trust you.` },
   },
-  river: longDry('river', () => import('./longdry/river.js')),
+  river: { ...longDry('river', () => import('./longdry/river.js')), quiet: ['river-dragonfly'], bit: 2 }, // (its stepping stones and low rock)
   moor: { ...longDry('moor', () => import('./longdry/moor.js')), quiet: [`moor-${RANK_KEYS.apprentice}`], bit: 4 }, // (its warrior stands on the race's way)
   pines: longDry('pines', () => import('./longdry/pines.js')),
   gorge: { ...longDry('gorge', () => import('./longdry/gorge.js')), quiet: ['gorge-echo', 'gorge-glitter'], bit: 16 }, // (both climb the chapter's way)
