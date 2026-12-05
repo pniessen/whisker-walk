@@ -11,6 +11,7 @@ export const LONGDRY_LINES = Object.freeze({
   'longdry.card.water': 'The water is failing. Find out why.',
   'longdry.card.trust': (/** @type {number} */ n, /** @type {number} */ left) => `${n} ${group()}${n === 1 ? ' trusts' : 's trust'} you. ${left} to go.`,
   'longdry.card.gathering': () => `The ${group()}s are waiting on the island.`,
+  'longdry.where.gorge': 'Cross the stepping stones, turn right, and find where the path climbs.',
   'longdry.where.pines': () => `At the sandy path’s first bend, turn left to ${clanName('pines')}’s flooded ${phrase('map.camp', '').trim()}.`,
   'longdry.card.dam': 'The Moor’s beavers need a new home.',
   'longdry.card.camp': () => `Your ${group()} is waiting for you at ${phrase('map.camp', '').trim()}.`, // (the set's word for a group's home)
