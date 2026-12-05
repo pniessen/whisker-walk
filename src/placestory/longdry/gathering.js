@@ -78,6 +78,9 @@ export function buildGathering(host) {
   // the Pines' own who have come are not in their camp as well
   const going = new Set(/** @type {string[]} */ ([]));
   const camp = createCampHide(host.session, (c) => going.has(c.id));
+  // the island's fallen log lies right where she stands to speak, and hides her: not drawn while the Gathering is here
+  const log = host.scene.getObjectByName?.('islandLog');
+  const clearLog = (/** @type {boolean} */ on) => { if (log) log.visible = !on; };
   import('../../world/birthdaygathering.js').then(({ planGathering }) => {
     const plan = planGathering(host.areaData, { speaker, perClan: 2 });
     if (!plan) return;
@@ -152,7 +155,7 @@ export function buildGathering(host) {
     shown = on;
     ring.visible = on;
     clues.forEach((s, i) => { s.visible = on && i < laid; });
-    if (!on) camp.restore();
+    if (!on) { camp.restore(); clearLog(false); }
   };
 
   return {
@@ -160,6 +163,7 @@ export function buildGathering(host) {
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {THREE.Vector3} */ cat) {
       show(true);
       camp.hide();
+      clearLog(true);
       clock += dt; since += dt; sinceScent += dt; sinceCall += dt;
       if (!spoken) coming(dt, cat);
       else if (laid && near(cat)) lineUp(cat);
@@ -175,6 +179,6 @@ export function buildGathering(host) {
       host.say(words.wait());
     },
     paused: () => show(false),
-    dispose: () => camp.restore(),
+    dispose: () => { camp.restore(); clearLog(false); },
   };
 }

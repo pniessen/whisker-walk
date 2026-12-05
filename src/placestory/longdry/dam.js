@@ -292,7 +292,7 @@ export function buildDamWalk(host, _due, dam) {
       walk.audio?.findChime?.();
       return;
     }
-    if (stage === 'open' && waited > GIVE_WAY) { stage = 'done'; host.say(words.full()); }
+    if (stage === 'open' && waited > GIVE_WAY) { stage = 'done'; host.say(words.full()); host.say(words.home()); }
   }
 
   const show = (/** @type {boolean} */ on) => {

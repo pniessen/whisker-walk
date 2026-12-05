@@ -168,7 +168,7 @@ describe('the start card', () => {
       ['4 clans trust you. 1 to go.', 'A GaleClan cat is waiting just up the sandy path.'],
       ['The clans are waiting on the island.', 'Follow the sandy path to the lake, then cross the plank bridge.'],
       ['The Moor’s beavers need a new home.', 'Follow the sandy path to the river, then go west to the wall of sticks.'],
-      ['Your clan is waiting for you at camp.'],
+      ['Your clan is waiting for you at camp.', 'Go up, cross the stepping stones to the left, and find the tall rock at camp.'],
     ]);
     expect(placeStoryCard('woods', picked('woods'), true)).toEqual({ title: 'The Long Dry', lines: ['The water is failing. Find out why.'], finished: false });
   });

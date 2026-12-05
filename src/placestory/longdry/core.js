@@ -94,13 +94,13 @@ export function createClue(host, { territory, mesh, x, z, reach = 0.8 }) {
 }
 
 // One territory's story module. `build` is the chapter itself (her prologue or a visit), `later` what this place has of the
-// saga's end (the Gathering, the dam), each run when it is due here; where none is written the story shows its card and changes
+// saga's end (the Gathering, the dam, the ceremony), each run when it is due here; where none is written the story shows its card and changes
 // nothing. `look` draws the low water, on every walk while the water is low (or while `lookNow` says). With nothing due and
 // full water the story does not start (the place's usual card, ordinary clan play). A chapter that is told says over(): the
 // hush goes then, the cats it made stay.
 /** @typedef {{ show(on: boolean): void }} Look */
 /** @typedef {(host: StoryHost, due: import('./rules.js').Due, look: never) => (StoryLive & { over?(): boolean }) | null} Build */
-/** @param {string} territory @param {Build} [build] @param {(host: StoryHost) => Look} [look] @param {typeof dryNow} [lookNow] @param {{ gathering?: Build, dam?: Build }} [later] @returns {import('../../types/placestory.js').PlaceStory} */
+/** @param {string} territory @param {Build} [build] @param {(host: StoryHost) => Look} [look] @param {typeof dryNow} [lookNow] @param {{ gathering?: Build, dam?: Build, ceremony?: Build }} [later] @returns {import('../../types/placestory.js').PlaceStory} */
 export function createChapter(territory, build, look, lookNow = dryNow, later = {}) {
   return {
     start(host) {
