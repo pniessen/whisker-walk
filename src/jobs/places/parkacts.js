@@ -4,7 +4,7 @@
 // No text anywhere: every effect is a picture or a sound. Nothing here is hurt: the squirrel only drops the sandwich and scampers off.
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { createCritterActor, createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { buildRings } from '../fx.js';

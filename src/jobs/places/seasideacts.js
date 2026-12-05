@@ -7,7 +7,7 @@
 // at his mound and plants the flag. No text anywhere. Reduced motion: no flap or bob, the gull is simply gone after the pounce.
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { buildRings } from '../fx.js';

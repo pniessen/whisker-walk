@@ -5,7 +5,7 @@
 // =============================================================================
 import { registerStepFx, registerActor, atGround, REPEAT } from '../kindslive.js';
 import { keepClear, buildPool } from '../fx.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { COATS, GUIDE_HOME, HOME, CAVES, mouthStand, caveStretch, CRYSTALS, GOLD_STONE, TOY_END, PAW_AT } from './gorgedata.js';
 import { makeCrystal, makeToy, buildPaw } from './gorgeprops.js';
 import { createCatActor } from '../actors.js';

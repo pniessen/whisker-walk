@@ -8,7 +8,7 @@
 // No text anywhere: every effect is a picture or a sound. The finish: the chick joins the guide on the loft and the pigeons coo.
 // =============================================================================
 import { registerActor } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { geometry } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
 import { GUIDE_LOFT, CHICK_HOME, LOFT_Y } from './roofsdata.js';
