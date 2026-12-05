@@ -213,7 +213,7 @@
   // the caster sweep as walk.js does; &dusk swaps in the area's dusk sky and
   // fog first (walk.js's dusk block). window.__cloudT drives their drift.
   if (params0.has('dusk') && !evening) {
-    scene.background = skyBackground(area.skyDusk.top, area.skyDusk.horizon);
+    scene.background = skyBackground(area.skyDusk.top, area.skyDusk.horizon, params0.has('nowarm') ? null : area.skyDusk.warm); // &nowarm: before
     scene.fog = new THREE.Fog(area.skyDusk.horizon, 30, 110);
     sun.intensity = 0.7;
   }
