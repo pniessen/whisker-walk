@@ -9,7 +9,8 @@ import { placeStoryCard } from '../src/placestory/cards.js';
 import { cleanRecord } from '../src/placestory/save.js';
 import { TERRITORIES, trustBit, clueBit, dueOn } from '../src/placestory/longdry/rules.js';
 import { gatheringWords } from '../src/placestory/longdry/gatheringwords.js';
-import { WAY } from '../src/placestory/longdry/gathering.js';
+import { WAY, ROCK } from '../src/placestory/longdry/gathering.js';
+import { gatheringRock } from '../src/world/birthdaygathering.js';
 import { ISLAND_LAND } from '../src/world/island.js';
 import { isWalkableAt } from '../src/player.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
@@ -44,6 +45,12 @@ describe('the words', () => {
   });
 });
 
+describe('the rock', () => {
+  it('is the birthday Gathering’s own', () => {
+    expect([ROCK.x, ROCK.z]).toEqual([gatheringRock().x, gatheringRock().z]);
+  });
+});
+
 describe('the card', () => {
   it('says the clans wait on the island, and how to get there', () => {
     const state = { clanPick: { mine: 'woods' }, placeStories: { longdry: ready() } };
@@ -68,6 +75,8 @@ describe('the Gathering on a real Pines walk', () => {
       if (record) p.state.placeStories = { longdry: record };
     } });
     h.w.startWalk({ areaOverride: 'pines' });
+    await import('../src/world/birthdaygathering.js'); // (fetched by the Gathering itself)
+    await new Promise((r) => setTimeout(r, 0));
     const session = h.getSession();
     const get = (name) => session.scene.getObjectByName(name);
     const cat = session.cat.position;
@@ -86,7 +95,7 @@ describe('the Gathering on a real Pines walk', () => {
     const pictures = () => [0, 1, 2, 3, 4].filter((i) => get(`longdry:clue${i + 1}`)?.visible);
     return { h, session, get, cat, go, wait, step, prompt, said, arrive, pictures, record: () => h.progression.state.placeStories.longdry };
   };
-  const gatherers = (w) => w.session.scene.children.filter((o) => o.name.startsWith('longdry:gather'));
+  const gatherers = (w) => w.get('longdry:ring')?.children ?? [];
 
   it('the way there is dry ground she can walk, and the cats stand on the island', async () => {
     const w = await walk();
@@ -173,11 +182,11 @@ describe('the Gathering on a real Pines walk', () => {
     const w = await walk();
     const { coop } = await import('../src/coopseam.js');
     coop.two = true; w.step();
-    for (const c of gatherers(w)) expect(c.visible, c.name).toBe(false);
+    expect(w.get('longdry:ring').visible).toBe(false);
     coop.two = false;
     const was = w.session.intruders.update;
     w.step();
-    for (const c of gatherers(w)) expect(c.visible, c.name).toBe(true);
+    expect(w.get('longdry:ring').visible).toBe(true);
     expect(w.session.intruders.update).not.toBe(was);
     w.arrive();
     for (let i = 0; i < 5; i++) { w.session.story.meow(w.cat); w.wait(3); }

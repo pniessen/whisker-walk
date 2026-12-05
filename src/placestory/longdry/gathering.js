@@ -4,7 +4,6 @@
 // north (it never turns by itself) has the rock and the cat on it ahead. Each meow (or the button) there lays one clue picture in
 // front of her, wherever the camera looks; the fifth says "beavers". That saves step 2, and the dam walk is due on the Moor. A walk left half way saves nothing.
 import * as THREE from 'three';
-import { planGathering } from '../../world/birthdaygathering.js';
 import { buildCat } from '../../cat/model.js';
 import { animateCat } from '../../cat/animator.js';
 import { castFor, RANK_SCALE } from '../../clancast.js';
@@ -20,6 +19,8 @@ import { gatheringWords } from './gatheringwords.js';
 
 // the way in from where the walk starts: the sandy path to the lake, the plank bridge, round the Old Ash to the south of the rock
 export const WAY = Object.freeze([[-26, 34], [-10, 18], [-4, 2], [10.4, 2.4], [10, 4], [20.56, 18.08], [24, 22.8], [31, 25.8], [35.2, 30.8], [37.4, 32.6]].map(([x, z]) => Object.freeze({ x, z })));
+/** the Watch Rock (world/island.js), where the leader sits */
+export const ROCK = Object.freeze({ x: 38, z: 28 });
 const NEAR = 3.5; // of the way's end: the clues can be laid
 const PAUSE = 2.5; // seconds between two clues: each has its line to itself
 const PICTURES = Object.freeze(['🪵', '🐾', '〰️', '🌊', '🏞️']); // (the journal page's own)
@@ -54,12 +55,15 @@ export function buildGathering(host) {
   if (session.birthday) return null; // (her birthday's Gathering has the island today)
   const mine = host.progression.state.clanPick?.mine ?? '';
   const speaker = /** @type {Member | undefined} */ (/** @type {Member[]} */ (castFor(mine)).find((m) => m.rank === RANK_KEYS.leader)) ?? null;
-  const plan = planGathering(host.areaData, { speaker, perClan: 2 });
-  if (!plan) return null;
   const words = gatheringWords();
   const walk = /** @type {{ audio?: { meow?: (volume?: number, pitch?: number) => void, findChime?: () => void } }} */ (/** @type {unknown} */ (host.walk));
-  const { rock } = plan;
+  const rock = ROCK;
 
+  // the cats, seated when the birthday Gathering's plan has come (the Pines' own chunk, on every Pines walk; it must stay that
+  // place's lazy chunk, so it is reached by import() alone)
+  const ring = new THREE.Group();
+  ring.name = 'longdry:ring';
+  host.add(ring);
   const cats = /** @type {{ group: THREE.Group, phase: number }[]} */ ([]);
   const sit = (/** @type {Member} */ member, /** @type {string} */ name, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {Point} */ look) => {
     const group = buildCat(member.breed, undefined, { simple: true, style: member.style, scars: [] });
@@ -68,19 +72,23 @@ export function buildGathering(host) {
     group.position.set(x, y, z);
     group.rotation.y = Math.atan2(look.x - x, look.z - z) + Math.PI; // (the nose is at -z)
     group.traverse((o) => { o.userData.noCast = true; o.castShadow = false; });
-    host.add(group);
+    ring.add(group);
     cats.push({ group, phase: cats.length * 0.7 });
   };
-  const open = { x: rock.x - 8, z: rock.z }; // (the ring's open side, where she comes in)
-  if (speaker) sit(speaker, 'longdry:gather-rock', rock.x, host.ground.y(rock.x, rock.z) + rock.y, rock.z, open);
-  /** @type {Member[]} */ (plan.cats).forEach((m, i) => {
-    const seat = plan.seats[i];
-    sit(m, `longdry:gather${i + 1}`, seat.x, host.ground.y(seat.x, seat.z), seat.z, rock);
-  });
   // the Pines' own who have come are not in their camp as well
-  const going = new Set([speaker?.id, ...plan.cats.map((/** @type {Member} */ m) => m.id)]);
+  const going = new Set(/** @type {string[]} */ ([]));
   const camp = createCampHide(host.session, (c) => going.has(c.id));
-  camp.hide();
+  import('../../world/birthdaygathering.js').then(({ planGathering }) => {
+    const plan = planGathering(host.areaData, { speaker, perClan: 2 });
+    if (!plan) return;
+    const open = { x: rock.x - 8, z: rock.z }; // (the ring's open side)
+    if (speaker) sit(speaker, 'longdry:gather-rock', rock.x, host.ground.y(rock.x, rock.z) + plan.rock.y, rock.z, open);
+    /** @type {Member[]} */ (plan.cats).forEach((m, i) => {
+      const seat = plan.seats[i];
+      sit(m, `longdry:gather${i + 1}`, seat.x, host.ground.y(seat.x, seat.z), seat.z, rock);
+    });
+    for (const m of [speaker, .../** @type {Member[]} */ (plan.cats)]) if (m) going.add(m.id);
+  }).catch(() => {}); // (the chunk did not come: nobody there, and nothing is saved)
 
   // the five clues, in a row ahead of her as the camera looks, placed again if she has moved off
   const clues = PICTURES.map((_, i) => host.add(picture(i)));
@@ -115,7 +123,7 @@ export function buildGathering(host) {
   };
 
   function lay(/** @type {THREE.Vector3} */ cat) {
-    if (laid >= clues.length || !spoken || !near(cat) || since < PAUSE) return false;
+    if (laid >= clues.length || !spoken || !cats.length || !near(cat) || since < PAUSE) return false;
     since = 0;
     call(0.8);
     lineUp(cat);
@@ -131,7 +139,7 @@ export function buildGathering(host) {
   }
 
   function coming(/** @type {number} */ dt, /** @type {THREE.Vector3} */ cat) {
-    if (near(cat)) { spoken = true; since = PAUSE; call(0.8); host.say(words.truce(mine)); host.say(words.how()); return; }
+    if (cats.length && near(cat)) { spoken = true; since = PAUSE; call(0.8); host.say(words.truce(mine)); host.say(words.how()); return; }
     const at = way.along(cat);
     if (at > best + 3) { best = at; ladder.progress(); }
     if (ladder.update(dt) >= 3) scent(cat);
@@ -142,7 +150,7 @@ export function buildGathering(host) {
   const show = (/** @type {boolean} */ on) => {
     if (on === shown) return;
     shown = on;
-    for (const c of cats) c.group.visible = on;
+    ring.visible = on;
     clues.forEach((s, i) => { s.visible = on && i < laid; });
     if (!on) camp.restore();
   };
