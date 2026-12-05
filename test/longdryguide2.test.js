@@ -6,6 +6,9 @@ import { placeStoryCard } from '../src/placestory/cards.js';
 import { TERRITORIES, trustBit } from '../src/placestory/longdry/rules.js';
 import { setGrow } from '../src/grow.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
+import { campLayout } from '../src/world/camplayout.js';
+import { STAND } from '../src/placestory/longdry/ceremony.js';
+import { ROCK } from '../src/placestory/longdry/gathering.js';
 import { walkHarness, fakeDocument, areas } from './helpers/walkharness.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 
@@ -144,4 +147,40 @@ describe('River: where the old cats are', () => {
     expect(laid).not.toHaveBeenCalled();
     w.end();
   }, 120_000);
+});
+
+describe('Ceremony and Gathering: close is close enough', () => {
+  it('the ceremony: after "come close" she can step right up to the rock', async () => {
+    for (const area of ['woods', 'river', 'moor', 'pines', 'gorge']) {
+      const w = await walk(area, { mine: area, record: camp });
+      w.put(STAND[area].x, STAND[area].z);
+      const { rock } = campLayout(area);
+      // right up to the rock's foot
+      const d = Math.hypot(STAND[area].x - rock.x, STAND[area].z - rock.z);
+      const k = Math.min(1, (rock.r + 0.4) / d);
+      w.put(rock.x + (STAND[area].x - rock.x) * k, rock.z + (STAND[area].z - rock.z) * k);
+      w.wait(3);
+      expect(w.prompt().text, area).toBe('E — step up to the tall rock');
+      w.end();
+    }
+  }, 300_000);
+  it('the ceremony: wandered off after "come close", pale spots bring her back', async () => {
+    const w = await walk('woods', { record: camp });
+    w.put(STAND.woods.x, STAND.woods.z);
+    const laid = vi.spyOn(w.session.scent, 'trailTo');
+    w.put(STAND.woods.x + 9, STAND.woods.z + 3);
+    w.wait(6);
+    expect(laid).toHaveBeenCalled();
+    w.end();
+  }, 120_000);
+  it('the Gathering begins from any side of the ring, and says what to do', async () => {
+    for (const [dx, dz] of [[-5, 0], [-3.5, -3.5], [0, -4], [0, 4.6], [-4, 4]]) {
+      const w = await walk('pines', { record: gathering });
+      w.put(ROCK.x + dx, ROCK.z + dz);
+      expect(w.h.toasts.join(' | '), `${dx},${dz}`).toMatch(/Meow to lay down your clues/);
+      w.wait(3);
+      expect(w.prompt().text, `${dx},${dz}`).toBe('E — lay down a clue');
+      w.end();
+    }
+  }, 300_000);
 });

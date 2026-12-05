@@ -43,7 +43,7 @@ export const CAMP_WAYS = Object.freeze({
 // seats round her, as offsets from where she stands: more than are needed, the first clear ones taken
 const SEATS = Object.freeze([[-1.5, -0.8], [1.5, -0.8], [-1.2, -1.8], [1.2, -1.8], [-1.9, 0.1], [1.9, 0.1], [-1.9, -1.7], [1.9, -1.7], [-0.8, -2.8], [0.8, -2.8], [-2.6, -0.8], [2.6, -0.8], [-1.8, -2.7], [1.8, -2.7]]);
 const SAT = 8;
-const NEAR = 1.8; // of where she stands: the leader begins
+const NEAR = 3.5; // of where she stands, or of the rock's foot: the leader begins, and she may "come close" as far as she likes
 const PAUSE = 2.5; // seconds between two lines
 const READ = 8; // seconds after the title before anything else may speak
 const SCENT = 0xbdf5d8;
@@ -115,7 +115,7 @@ export function buildCeremony(host) {
   const reach = 6 + (stars.senses ?? 1);
   let said = 0, since = 0, sinceScent = 99, sinceCall = 5, best = 0, clock = 0, shown = true, over = false;
 
-  const near = (/** @type {Point} */ p) => Math.hypot(p.x - stand.x, p.z - stand.z) < NEAR;
+  const near = (/** @type {Point} */ p) => Math.min(Math.hypot(p.x - stand.x, p.z - stand.z), Math.hypot(p.x - L.rock.x, p.z - L.rock.z)) < NEAR;
   const call = (volume = 0.6, pitch = 0.8) => walk.audio?.meow?.(volume, pitch);
   // prints along the way, from where she is: the camera may be looking anywhere
   const scent = (/** @type {Point} */ from) => {
@@ -179,6 +179,7 @@ export function buildCeremony(host) {
       camp.hide();
       clock += dt; since += dt; sinceScent += dt; sinceCall += dt;
       if (!said) coming(dt, cat);
+      else if (!over && !near(cat)) scent(cat); // (walked off: the spots bring her back)
       for (const c of cats) animateCat(c.group, 'requestPet', clock + c.phase, 0);
     },
     soFar: () => (said && !over ? [words.now()] : null),

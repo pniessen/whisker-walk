@@ -22,6 +22,7 @@ export const WAY = Object.freeze([[-26, 34], [-10, 18], [-4, 2], [10.4, 2.4], [1
 /** the Watch Rock (world/island.js), where the leader sits */
 export const ROCK = Object.freeze({ x: 38, z: 28 });
 const NEAR = 3.5; // of the way's end: the clues can be laid
+const RING = 6.5; // of the rock: anywhere among the cats will do too (they sit up to 5.3 m out)
 const PAUSE = 2.5; // seconds between two clues: each has its line to itself
 const PICTURES = Object.freeze(['🪵', '🐾', '〰️', '🌊', '🏞️']); // (the journal page's own)
 const SCENT = 0xbdf5d8;
@@ -42,7 +43,9 @@ function picture(/** @type {number} */ i) {
     map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
   }
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ ...(map ? { map } : { color: 0xfbf3dc }) }));
+  // (drawn over everything: from some sides the row would lie inside the rock)
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ ...(map ? { map } : { color: 0xfbf3dc }), depthTest: false }));
+  sprite.renderOrder = 5;
   sprite.name = `longdry:clue${i + 1}`;
   sprite.scale.setScalar(0.4);
   sprite.visible = false;
@@ -117,7 +120,7 @@ export function buildGathering(host) {
   let laid = 0, spoken = false, since = PAUSE, sinceScent = 99, sinceCall = 5, best = 0, clock = 0, shown = true;
   const call = (volume = 0.6) => walk.audio?.meow?.(volume, 0.8);
   const front = WAY[WAY.length - 1];
-  const near = (/** @type {Point} */ p) => Math.hypot(p.x - front.x, p.z - front.z) < NEAR;
+  const near = (/** @type {Point} */ p) => Math.hypot(p.x - front.x, p.z - front.z) < NEAR || Math.hypot(p.x - rock.x, p.z - rock.z) < RING;
   // prints along the way, from where she is: the camera may be looking anywhere
   const scent = (/** @type {Point} */ from) => {
     if (sinceScent < 4) return;
