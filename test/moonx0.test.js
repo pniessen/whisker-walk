@@ -2,7 +2,7 @@
 // the beauty scatter must not see, the signal tag prize, the prompt arbiter's source order, the `relay-` partner events, the rock clears hook and the empty station stage.
 import { describe, it, expect, afterEach } from 'vitest';
 import { CLAN_TOTAL, EVERYDAY_TOTAL } from './helpers/goldtotals.js';
-import { createHash } from 'node:crypto';
+import { stableSha as sha } from './helpers/stablehash.js';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { memoryStorage } from './helpers/storage.js';
@@ -29,7 +29,6 @@ const { build } = await import('../src/world/moon.js');
 
 const fresh = (o = {}) => sanitizeSave({ version: 4, ...o });
 // (numbers are rounded to 5 places before hashing: the Linux CI's Math.sin/cos differ from a Mac's in the last bits)
-const sha = (v) => createHash('sha256').update(JSON.stringify(v, (k, x) => (typeof x === 'number' ? Math.round(x * 1e5) / 1e5 : x))).digest('hex');
 
 describe('the save key', () => {
   it('relay is in the default and round trips; the other moon keys are as they were', () => {

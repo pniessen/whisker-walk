@@ -2,7 +2,7 @@
 // tower's one-hop ledge, the floor flood, no ceiling, the camera at the four zoom steps, the closed-off place until the stage arrives, the footprint's rocks, the scatters unchanged,
 // the detail zone, the blink and reduced motion, the lighter rungs, the words in both sets and the page switch.
 import { describe, it, expect, afterEach } from 'vitest';
-import { createHash } from 'node:crypto';
+import { stableSha as sha } from './helpers/stablehash.js';
 import * as THREE from 'three';
 import * as P from '../src/world/moonplan.js';
 import * as S from '../src/world/moonstationplan.js';
@@ -27,7 +27,6 @@ import { GOLD_MICE } from '../src/goldmice.js';
 import { readSource } from './helpers/readsrc.js';
 
 await import('../src/world/moonstagestation.js'); // (the stage's code is in; HELD holds it back where a test wants it "not yet arrived")
-const sha = (v) => createHash('sha256').update(JSON.stringify(v, (k, x) => (typeof x === 'number' ? Math.round(x * 1e5) / 1e5 : x))).digest('hex');
 afterEach(() => { HELD.clear(); resetMoonStages(); P.MOON_CLEARS.length = 0; });
 
 const setup = ({ reducedMotion = false, tier = {}, held = true } = {}) => {
