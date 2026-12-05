@@ -8,7 +8,7 @@ and the open items of the four reviews of 2026-11-27 (`engineering-review-2026-1
 **Verdict.** Healthy: the CI gates and ratchets hold, the database is closed to direct access (every read and write
 goes through vetted functions), and the CSP and the escaping scan work. The weak spot was cloud sync: the catch-up's
 base outlived its link and a timed-out push could be counted twice, so counters could double and paws could drop,
-and the merge then went up to every linked device. Start-up size is the other pressure (708.8 of 720 kB).
+and the merge then went up to every linked device. Start-up size is the other pressure (708.8 of 720 kB at ddfdeeb; 701.7 after the latest main).
 
 Effort: S under an hour, M about half a day, L more. "Owner" means CLAUDE.md asks the owner before it merges.
 
@@ -26,11 +26,21 @@ Effort: S under an hour, M about half a day, L more. "Owner" means CLAUDE.md ask
 | 8 | **#17 LOW** only `.env.local` was ignored | Every `.env*` but `.env.example` | `.gitignore` |
 | 9 | **#18 LOW (part)** stale docs | SESSION-HANDOFF (keepalive, where the SQL lives), security-settings (the ruleset's required checks, CodeQL included), README (Node 26, a dead link, the editions heading), pin-tests (dated counts) | `docs/`, `README.md` |
 | 10 | **Review 1 F6** a failed prefetch was never retried | Fetched again once when the browser is back online (main had meanwhile stopped prefetching the big places, 907faca) | `src/game/areaload.js` |
-| 11 | Small fixes by a helper agent: see "Helper batch" below | | |
+| 11 | Seven small fixes by a helper agent | See "Helper batch" below | |
 
 ## Helper batch
 
-Pending: a helper agent is fixing the small items (#11, #12, #13, #19, audit F4 and F5, the duplicated random-number function); this section is filled in when its commits are merged.
+| Finding | Fix | Where |
+|---|---|---|
+| **#13 LOW / audit F3** colony names from the server skipped the blocklist | `safeRemoteName` for the partner, joiner and inviter names (same fallbacks; the sanitizer's shape is unchanged, only a blocked name now reads as the fallback). `KNOWN_FINDINGS` is now `[]` | `src/colony.js` |
+| **#11 LOW** walk teardown freed only `material.map`; the Market facade's emissive canvas leaked every walk | `freeMaterialMaps` frees all eleven texture slots once each, skipping shared `surface:` textures as before | `src/render/freemaps.js`, `src/game/walkend.js` |
+| **#12 LOW / review 1 F5** per-frame allocations | A scratch vector in the stray wander; the critter loop walks the live list by index | `src/straycats.js`, `src/critters.js` |
+| **#15 LOW (client part) / audit F5** dead table-select fallbacks that built a filter string | Removed: profiles and friendships are read through the RPCs only (RLS denies the tables) | `src/cloud.js` |
+| **Audit F4** local HTML escapers | The one `escapeHtml` (same output) | `src/ui/holidayflair.js`, `src/ui/denshopview.js` |
+| **Review 4 D1** copies of `mulberry32` | `render/ambient.js` uses `rng.js`'s (identical on 2,010 seeds x 50 draws). Three copies stay on purpose: two lazy chunks (an import would split start-up) and the reef lab's import boundary; a test holds the jobs copy equal | `src/render/ambient.js`, `test/rng.test.js` |
+| **#19 LOW / review 1 F7, F8** brittle tests | Journal blocks found by their first id, not by position; one shared stable-hash helper for four tests | `test/progression.test.js`, `test/farmjobs.test.js`, `test/helpers/stablehash.js` |
+
+Baselines lowered where counts fell: filesize `src/render/ambient.js` 824 to 814, fnlength `createDenShopView` 333 to 332.
 
 ## Open, and why
 
@@ -38,9 +48,9 @@ Pending: a helper agent is fixing the small items (#11, #12, #13, #19, audit F4 
 |---|---|---|---|
 | A | **#3 MED** An older build (the nightly iOS bundle, a tab left open) drops content it does not know and pushes the result; choice fields can reset on the newer device | Needs a save-format number in the payload and a gate in the catch-up: a change to the save shape, so **owner** first. Suggested design: a `format` integer bumped when the catalogue or fields grow; a build that sees a higher one pauses its pushes and says "update the game"; unknown keys and ids are carried through the merge | M, owner |
 | B | **#7 MED** Co-walk rooms: 4-letter codes from `Math.random` on a public Realtime channel, so a guessed code shows pet names and lets a stranger join | Private channels need Realtime authorization on the live project (a database change), and longer codes change what children type: **owner** decision. Suggested: 6 characters from `crypto.getRandomValues`, a private channel with a join token from an RPC, the host sees who joined | M, owner |
-| C | **#15 LOW** 13 older database functions are still executable by PUBLIC and authenticated | A new migration with the revokes: DDL, **owner** applies it. (The dead client fallbacks it pairs with are in the helper batch.) | S, owner |
+| C | **#15 LOW** 13 older database functions are still executable by PUBLIC and authenticated | A new migration with the revokes: DDL, **owner** applies it. (The dead client fallbacks it pairs with are removed, in the helper batch.) | S, owner |
 | D | **#18 LOW (part)** `PRIVACY.md` appendix items 4, 5 and 9 are out of date | Privacy wording is the **owner's** promise to families | S, owner |
-| E | **#6 MED** start-up is 709.1 of 720 kB, after about 15 small re-records in a week | A real claw-back means moving a large start-up module to a lazy stage, with a per-module size breakdown first. Rule worth adopting now: a re-record of `startup-kb.json` comes with an equal move to a lazy stage | L |
+| E | **#6 MED** start-up was 708.8 of 720 kB after about 15 small re-records in a week (701.7 after the latest main) | A real claw-back means moving a large start-up module to a lazy stage, with a per-module size breakdown first. Rule worth adopting now: a re-record of `startup-kb.json` comes with an equal move to a lazy stage | L |
 | F | **#9 MED** Functions of 1,000 to 2,700 lines (`createWalkLifecycle`, `startWalk`, `init`), `progression.js` at 3,325 lines | Split `progression.js` into sanitize, catalogue and backups modules behind re-exports; table-drive `walk.js`'s per-area wiring. Large, and conflicts with the beauty passes in flight | L |
 | G | **#10 LOW** "the side saved later wins" compares the cloud's save time with *now*, so this device nearly always wins a choice both changed | Needs the time of the last local change, which the save does not hold: a save-shape change (**owner**), or a device-side key written on every save | S-M |
 | H | **#16 LOW (part)** `release.yml` gives `contents: write` to `npm ci` and the tests | Split into a read-only build job and a publish job that downloads the build; needs the artifact actions at a version this repo has not pinned yet, and a tag run to prove it | S |
