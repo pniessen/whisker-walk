@@ -2,6 +2,7 @@
 // the hush on intruders and border fights while a chapter is open, the help ladder and the clue she keeps by touching it.
 // Lazy: only the chapter chunks import it. Nothing of src/jobs/ may come in here (it would pull the jobs core into every story).
 import { dueOn, dryNow, clueBit } from './rules.js';
+import { longDryNext } from './nextwords.js';
 import { coop } from '../../coopseam.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -110,19 +111,28 @@ export function createChapter(territory, build, look, lookNow = dryNow, later = 
       const mine = host.progression.state.clanPick?.mine;
       const due = dueOn(territory, host.record(), mine);
       const low = !!look && lookNow(territory, host.record(), mine);
-      if (!due && !low) return null;
+      if (!due && !low && !longDryNext(host.progression.state)) return null; // (a story waiting elsewhere still has its card)
       const water = low ? look?.(host) : null;
       const make = !due ? null : due.kind === 'prologue' || due.kind === 'visit' ? build : later[/** @type {'dam'} */ (due.kind)];
       const live = due && make ? make(host, due, /** @type {never} */ (water)) : null;
       if (!live && !water) return {};
       const hush = live ? createHush(host.session) : null;
       let gone = false;
+      // the visit that earns the last clan's trust says at once where to go
+      let toTell = due?.kind === 'prologue' || due?.kind === 'visit';
+      const tellNext = () => {
+        if (!toTell || !live?.over?.()) return;
+        toTell = false;
+        const next = longDryNext(host.progression.state);
+        if (next) host.say(next.text);
+      };
       const quiet = () => { if (live?.over?.()) hush?.restore(); else hush?.apply(); };
       // The walk builds its intruders and patrol just after it starts its story, in the same tick: hush them before the first frame.
       queueMicrotask(() => { if (!gone && !coop.two) quiet(); });
       return {
         ...live,
-        update(dt, t, catPos) { water?.show(true); live?.update?.(dt, t, catPos); quiet(); },
+        busy: () => !!live && (live.busy ? live.busy() : !live.over?.()),
+        update(dt, t, catPos) { water?.show(true); live?.update?.(dt, t, catPos); tellNext(); quiet(); },
         settled() { quiet(); live?.settled?.(); },
         paused() { hush?.restore(); water?.show(false); live?.paused?.(); },
         dispose() { gone = true; hush?.restore(); water?.show(false); live?.dispose?.(); },

@@ -45,6 +45,7 @@ const SEATS = Object.freeze([[-1.5, -0.8], [1.5, -0.8], [-1.2, -1.8], [1.2, -1.8
 const SAT = 8;
 const NEAR = 1.8; // of where she stands: the leader begins
 const PAUSE = 2.5; // seconds between two lines
+const READ = 8; // seconds after the title before anything else may speak
 const SCENT = 0xbdf5d8;
 
 // the gnawed stick, laid at her paws
@@ -172,6 +173,7 @@ export function buildCeremony(host) {
 
   return {
     over: () => over,
+    busy: () => !over || since < READ, // (the last lines are read before any card)
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {THREE.Vector3} */ cat) {
       show(true);
       camp.hide();

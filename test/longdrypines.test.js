@@ -30,7 +30,7 @@ describe('the card', () => {
       expect(card.lines[1]).toMatch(/DuskClan’s flooded camp/);
       expect(card.lines[1]).toMatch(/left/);
     }
-    expect(placeStoryCard('woods', { clanPick: { mine: 'woods' } }, true).lines).toHaveLength(1);
+    expect(placeStoryCard('woods', { clanPick: { mine: 'woods' } }, true).lines.join(' ')).not.toMatch(/DuskClan/);
   });
 });
 

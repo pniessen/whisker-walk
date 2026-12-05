@@ -115,8 +115,9 @@ function build(host, due) {
     stage = 'done';
     campQuiet.restore();
     mark.visible = false;
-    host.part(trustBit('pines'), words.award(), prologue ? { step: 1, slot: [0, TERRITORIES.indexOf('pines') + 1] } : {});
     host.say(words.trust('pines'));
+    // (paid after the lines, so the award does not take the screen from the clue)
+    host.part(trustBit('pines'), words.award(), prologue ? { step: 1, slot: [0, TERRITORIES.indexOf('pines') + 1] } : {});
   }
 
   function listen() {

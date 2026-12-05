@@ -58,7 +58,7 @@ describe('the five rows', () => {
       expect(row.record).toBe('longdry');
       expect(row.module).toBe(`src/placestory/longdry/${TERRITORIES[i]}.js`);
       expect(row.wear).toBeUndefined();
-      expect(row.quiet).toEqual({ woods: ['woods-kitten', 'woods-elders'], river: ['river-dragonfly'], moor: ['moor-apprentice'], gorge: ['gorge-echo', 'gorge-glitter'] }[TERRITORIES[i]]);
+      expect(row.quiet).toBeUndefined(); // (every job waits while a part is played: hook.js storyHolds)
     }
     expect(rows.filter((r) => r.journal)).toHaveLength(1);
     expect(Object.entries(PLACE_STORIES).filter(([, r]) => r.record).map(([p]) => p).sort()).toEqual([...TERRITORIES].sort());
@@ -84,19 +84,13 @@ describe('the five rows', () => {
       expect(session.storyOn, t).toBe(false);
     }
   });
-  it('hush no other job, and read the shared record for “done”', () => {
+  it('hold the jobs only while a part is due, and never with the switch off', () => {
     const jobs = [{ id: 'woods-a' }];
-    expect(quietStoryJobs('woods', { placeStories: {} }, undefined, jobs)).toBe(jobs);
+    expect(quietStoryJobs('woods', { clanPick: { mine: 'woods' }, placeStories: {} }, undefined, jobs)).toBe(jobs);
     setLongDryForced(true);
+    expect(quietStoryJobs('woods', { clanPick: { mine: 'woods' }, placeStories: {} }, undefined, jobs)).toBeNull();
+    expect(quietStoryJobs('woods', { clanPick: { mine: 'woods' }, placeStories: { longdry: rec({ done: 1 }) } }, undefined, jobs)).toBe(jobs);
     expect(quietStoryJobs('woods', { placeStories: {} }, undefined, jobs)).toBe(jobs);
-    const keep = PLACE_STORIES.woods;
-    PLACE_STORIES.woods = { ...keep, quiet: ['woods-a'] };
-    try {
-      expect(quietStoryJobs('woods', { clanPick: { mine: 'woods' }, placeStories: {} }, undefined, jobs)).toBeNull();
-      expect(quietStoryJobs('woods', { placeStories: { longdry: rec({ done: 1 }) } }, undefined, jobs)).toBe(jobs);
-      setLongDryForced(false);
-      expect(quietStoryJobs('woods', { placeStories: {} }, undefined, jobs)).toBe(jobs);
-    } finally { PLACE_STORIES.woods = keep; }
   });
 });
 
@@ -163,22 +157,22 @@ describe('the start card', () => {
   ];
   it('says what is due, in the family’s words', () => {
     expect(all()).toEqual([
-      ['The water is failing. Find out why.'],
+      ['The water is failing. Find out why.', 'StormClan’s old cats wait by the fallen log. Follow the sandy path to the left.'],
       ['1 clan trusts you. 4 to go.', 'BrookClan’s old cats wait at the stepping stones, where the sandy path ends.'],
       ['4 clans trust you. 1 to go.', 'A GaleClan cat is waiting just up the sandy path.'],
       ['The clans are waiting on the island.', 'Follow the sandy path to the lake, then cross the plank bridge.'],
       ['The Moor’s beavers need a new home.', 'Follow the sandy path to the river, then go west to the wall of sticks.'],
       ['Your clan is waiting for you at camp.', 'Go up, cross the stepping stones to the left, and find the tall rock at camp.'],
     ]);
-    expect(placeStoryCard('woods', picked('woods'), true)).toEqual({ title: 'The Long Dry', lines: ['The water is failing. Find out why.'], finished: false });
+    expect(placeStoryCard('woods', picked('woods'), true)).toEqual({ title: 'The Long Dry', lines: ['The water is failing. Find out why.', 'StormClan’s old cats wait by the fallen log. Follow the sandy path to the left.'], finished: false });
   });
   it('and in the everyday words, with nothing from the series', () => {
     withOffWords(() => {
       const said = all().flat();
-      expect(said[1]).toBe('1 crew trusts you. 4 to go.');
-      expect(said[2]).toBe('River Crew’s old cats wait at the stepping stones, where the sandy path ends.');
-      expect(said[5]).toBe('The crews are waiting on the island.');
-      expect(said[9]).toBe('Your crew is waiting for you at home base.');
+      expect(said[2]).toBe('1 crew trusts you. 4 to go.');
+      expect(said[3]).toBe('River Crew’s old cats wait at the stepping stones, where the sandy path ends.');
+      expect(said[6]).toBe('The crews are waiting on the island.');
+      expect(said[10]).toBe('Your crew is waiting for you at home base.');
       expect(said.map((t) => bannedIn(t)).filter(Boolean)).toEqual([]);
     });
   });
@@ -196,15 +190,15 @@ describe('the journal page', () => {
     expect(storyPagesHtml({})).toBe('');
     expect(storyPagesHtml({ longdry: clues('woods') })).toBe('');
   });
-  it('shows one page: the clue pictures she has and how many clans trust her', () => {
+  it('shows one page: each clue she has in words, and how many clans trust her', () => {
     setLongDryForced(true);
     const empty = storyPagesHtml({});
     expect(empty.match(/story-page/g)).toHaveLength(1);
     expect(empty).toContain('The Long Dry');
     expect(empty).toContain('>0 of 5 clans trust you.<');
     expect(empty).not.toMatch(/🪵|🐾|〰️|🌊/);
-    expect(storyPagesHtml({ longdry: clues('woods', 'moor') })).toContain('>🪵 〰️ 1 of 5 clans trust you.<');
-    expect(storyPagesHtml({ longdry: clues(...TERRITORIES) })).toContain('🪵 🐾 〰️ 🌊 🏞️');
+    expect(storyPagesHtml({ longdry: clues('woods', 'moor') })).toContain('>1 of 5 clans trust you.<');
+    expect(storyPagesHtml({ longdry: clues(...TERRITORIES) })).toMatch(/🪵 A stick[\s\S]*🐾 A print[\s\S]*〰️ Big rings[\s\S]*🌊 Water[\s\S]*🏞️ A new pond/);
     withOffWords(() => {
       const html = storyPagesHtml({});
       expect(html).toContain('0 of 5 crews trust you.');
@@ -321,7 +315,7 @@ describe('on a real walk', () => {
     const h = walk();
     const session = h.getSession();
     expect(session.story).toBeTruthy();
-    expect(cardText('woods', h.progression.state, { jobCard: true })).toEqual({ title: 'The Long Dry', lines: ['The water is failing. Find out why.'], finished: false });
+    expect(cardText('woods', h.progression.state, { jobCard: true })).toEqual({ title: 'The Long Dry', lines: ['The water is failing. Find out why.', 'StormClan’s old cats wait by the fallen log. Follow the sandy path to the left.'], finished: false });
     const was = session.intruders.update;
     session.story.update(0.016, 0, session.cat.position);
     expect(session.intruders.update).toBe(was);
