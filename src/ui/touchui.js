@@ -1,4 +1,6 @@
-import { joystickVector, classifyTouch } from '../touchinput.js';
+import { joystickVector, classifyTouch, pagePoint } from '../touchinput.js';
+// A finger's position in the page's frame (pagePoint: mirrored while the page is turned around, html.flipped).
+const at = (t) => pagePoint(t.clientX, t.clientY, window.innerWidth, window.innerHeight, document.documentElement?.classList?.contains('flipped') === true);
 import { createPinchTracker } from '../camzoom.js';
 import { PAW } from './pawicon.js';
 
@@ -168,8 +170,7 @@ export function createTouchUI(root, callbacks, opts = {}) {
     for (const t of e.changedTouches) {
       if (isButtonTarget(t.target) || isPromptTarget(t.target)) continue; // let the button's own click handler fire
       e.preventDefault();
-      const x = t.clientX;
-      const y = t.clientY;
+      const { x, y } = at(t);
       // left-handed mirrors the zone split: joystick lives in the right 40%
       // instead of the left, orbit-drag takes the remaining (left) 60%.
       const inJoystickZone = leftHanded ? x > window.innerWidth * 0.6 : x < window.innerWidth * 0.4;
@@ -211,18 +212,20 @@ export function createTouchUI(root, callbacks, opts = {}) {
     for (const t of e.changedTouches) {
       if (joyTouch && t.identifier === joyTouch.id) {
         e.preventDefault();
-        moveJoystick(t.clientX, t.clientY);
+        const p = at(t); moveJoystick(p.x, p.y);
       } else if (orbitTouch && t.identifier === orbitTouch.id) {
         e.preventDefault();
-        const dx = t.clientX - orbitTouch.lastX;
-        const dy = t.clientY - orbitTouch.lastY;
-        orbitTouch.lastX = t.clientX;
-        orbitTouch.lastY = t.clientY;
+        const p = at(t);
+        const dx = p.x - orbitTouch.lastX;
+        const dy = p.y - orbitTouch.lastY;
+        orbitTouch.lastX = p.x;
+        orbitTouch.lastY = p.y;
         if (!orbitTouch.pinched) onOrbit(dx, dy);
       } else if (pinchTouch && t.identifier === pinchTouch.id) {
         e.preventDefault();
-        pinchTouch.x = t.clientX;
-        pinchTouch.y = t.clientY;
+        const p = at(t);
+        pinchTouch.x = p.x;
+        pinchTouch.y = p.y;
       }
     }
     if (pinchTouch && orbitTouch) {
@@ -242,7 +245,7 @@ export function createTouchUI(root, callbacks, opts = {}) {
         e.preventDefault();
         const cls = classifyTouch(
           orbitTouch.startT, performance.now(),
-          orbitTouch.startX, orbitTouch.startY, t.clientX, t.clientY
+          orbitTouch.startX, orbitTouch.startY, at(t).x, at(t).y
         );
         const pinched = orbitTouch.pinched;
         orbitTouch = null;

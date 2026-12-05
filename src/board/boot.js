@@ -147,7 +147,10 @@ function pauseMenu(saves, stuck, game) {
   try {
     const { settings, applySettings } = game;
     // Quit always keeps the cat first (below), so a separate "Save & quit" would only be a second Quit.
-    Board.pause.setContext({ gameName: 'Whisker Walk', offerSaveOption: false, ...(settings && { audioTracks: tracksFor(settings) }) });
+    // "Turn the screen around" for a child on the far edge of the table (board.css html.flipped; the touch controls
+    // turn with it, src/touchinput.js pagePoint). Not kept: every launch starts the right way up.
+    const customButtons = [{ id: 'flip', title: 'Turn the screen around', icon: 'circulararrow' }];
+    Board.pause.setContext({ gameName: 'Whisker Walk', offerSaveOption: false, customButtons, ...(settings && { audioTracks: tracksFor(settings) }) });
     // The home screen's own Settings sliders move the same two volumes: keep the menu's sliders showing them.
     let shown = settings ? tracksKey(settings) : '';
     if (settings) {
@@ -166,7 +169,12 @@ function pauseMenu(saves, stuck, game) {
         log(`pause menu: volume now sounds ${Math.round(Number(settings.get('volume')) * 100)}, music ${Math.round(Number(settings.get('musicVolume')) * 100)}`);
       }
       // The menu took the glass: any finger the game still holds (the joystick) was lifted while it was open.
-      if (r.action === 'resume') stuck.releaseAll('system menu closed');
+      if (r.action === 'resume' || r.action === 'custom_button') stuck.releaseAll('system menu closed');
+      if (r.action === 'custom_button' && r.customButtonId === 'flip') {
+        const on = document.documentElement.classList.toggle('flipped');
+        window.dispatchEvent(new Event('resize'));
+        log(`screen turned ${on ? 'around' : 'back'}`);
+      }
       // Quit keeps the cat first: the last few seconds of play may not be on the Board yet.
       if (r.action === 'quit' || r.action === 'save_and_quit') saves.then((m) => m?.flush()).catch(() => {}).finally(() => Board.application.quit());
     });
