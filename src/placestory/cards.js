@@ -81,7 +81,7 @@ export const STORY_CARDS = {
 
 // The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none. A chapter whose
 // start is not in sight has a second line: where to go, in the place's own words.
-const WHERE = /** @type {Record<string, string>} */ ({ river: 'longdry.card.where.river' });
+const WHERE = /** @type {Record<string, () => string>} */ ({ river: () => phrase('longdry.card.where.river') });
 const longDryCard = (/** @type {string} */ place) => ({
   title: () => phrase('longdry.title'),
   preview: () => phrase('longdry.card.water'),
@@ -89,7 +89,7 @@ const longDryCard = (/** @type {string} */ place) => ({
   lines(rec, state) {
     const due = dueOn(place, rec, state?.clanPick?.mine);
     if (!due) return null;
-    const where = WHERE[place] && (due.kind === 'prologue' || due.kind === 'visit') ? [() => phrase(WHERE[place])] : [];
+    const where = WHERE[place] && (due.kind === 'prologue' || due.kind === 'visit') ? [WHERE[place]] : [];
     if (due.kind === 'visit') return [() => phrase('longdry.card.trust', due.trusted, due.left), ...where];
     return [() => phrase({ prologue: 'longdry.card.water', gathering: 'longdry.card.gathering', dam: 'longdry.card.dam', ceremony: 'longdry.card.camp' }[due.kind]), ...where];
   },

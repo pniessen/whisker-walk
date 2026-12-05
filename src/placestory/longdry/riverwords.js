@@ -28,20 +28,19 @@ addPhrases({
   'longdry.river.award': 'Long Dry: the River',
 });
 
-const line = (/** @type {string} */ key) => () => phrase(`longdry.river.${key}`);
 export const riverWords = () => ({
   prologue: () => [phrase('longdry.river.mentor1'), phrase('longdry.river.mentor2'), phrase('longdry.river.mentor3')],
   visit: () => [phrase('longdry.river.visit1'), phrase('longdry.river.visit2')],
-  look: line('look'),
-  listen: line('listen'),
-  stones: line('stones'),
-  swim: line('swim'),
-  cheer: line('cheer'),
-  early: line('early'),
-  stays: line('stays'),
-  flies: line('flies'),
-  print: line('print'),
-  clue: line('clue'),
+  look: () => phrase('longdry.river.look'),
+  listen: () => phrase('longdry.river.listen'),
+  stones: () => phrase('longdry.river.stones'),
+  swim: () => phrase('longdry.river.swim'),
+  cheer: () => phrase('longdry.river.cheer'),
+  early: () => phrase('longdry.river.early'),
+  stays: () => phrase('longdry.river.stays'),
+  flies: () => phrase('longdry.river.flies'),
+  print: () => phrase('longdry.river.print'),
+  clue: () => phrase('longdry.river.clue'),
   trust: (territory = 'river') => phrase('longdry.river.trust', territory),
-  award: line('award'),
+  award: () => phrase('longdry.river.award'),
 });
