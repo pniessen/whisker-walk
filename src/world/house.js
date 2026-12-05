@@ -752,7 +752,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       goalTypes: T.goalTypes, // D11
       mapShapes: T.mapShapes, // the floor plan (D12), without the wonder room and its stair until the kids' wardrobe has been opened (reveal)
       mapVersion: 0, jobFlags: { dog: { on: false, look: 0 } }, // place jobs (src/jobs/places/house.js): the job drives the old dog's head and eye. The minimap repaints its floor plan when this moves (ui/minimap.js)
-      mapGround: T.mapGround,
+      mapGround: T.mapGround, holidaySpots: P.holidaySpots ?? null, // a plan's own holiday decor spots (holidaydecor.js ownSpots)
       moments: [],
       puddles: [],
       rests: old ? HOUSE_WING_RESTS : freeze([]), // the sofa's seat and the four sunny slots: places to nap (rests.js)
@@ -762,7 +762,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       groundBounce: HOUSE_GROUND_BOUNCE,
       skyDusk: HOUSE_SKY_DUSK,
       duskLight: HOUSE_DUSK_LIGHT,
-      strays: false, // no strays, wanderer or ghosts indoors (U12)
+      strays: !!P.strayHomes?.length, strayCap: P.strayHomes?.length ?? 0, strayHomes: P.strayHomes ?? [], // none indoors (U12), but a plan may home a few in its yard
       traversal: plan.traversal, // the climbs, drops, leaps and the plank up the furniture (step 2, D2)
       // the camera keeps out of the floors, not the furniture tops (step 2, Task 3): a bookcase's
       // end would snap the view in from metres out. Tall pieces fade; walls sink.
