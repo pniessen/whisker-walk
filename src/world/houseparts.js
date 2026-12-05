@@ -315,7 +315,7 @@ function wallHoles(s, W) {
   if (s.kind === 'wall' && W.run === 'x' && Math.abs(W.fixed - d.z) < EPS) {
     const l0 = Math.max(W.lo, d.x - FRONT_DOOR_W / 2);
     const l1 = Math.min(W.hi, d.x + FRONT_DOOR_W / 2);
-    if (l1 - l0 > EPS) out.push({ u0: l0, u1: l1, y0: s.base, y1: s.base + (activePlan().doorH ?? DOOR_H), kind: 'door' });
+    if (l1 - l0 > EPS) out.push({ u0: l0, u1: l1, y0: s.base, y1: s.base + (/** @type {{ doorH?: number }} */ (activePlan()).doorH ?? DOOR_H), kind: 'door' });
   }
   return out;
 }
