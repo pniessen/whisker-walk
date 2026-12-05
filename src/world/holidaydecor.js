@@ -23,6 +23,7 @@ import { activeHolidays, nightOf } from '../holidays.js';
 import { NEIGHBORHOOD, PARK, FARM, MARKET, MARKET_STALLS, HOUSE, SNOWVILLE, WINTER_STRINGS, HOLIDAY_EXTRAS, paletteOf } from './holidayspots.js';
 import { addBling, GLOW_ONLY } from './holidaybling.js';
 import { treesOf, spiralBulbs, treeBulbR, wheelBulbs, carouselBulbs, helterBulbs, coasterBulbs, moonGroups, rocketBulbs, reefGroups, sealCollar, linesOf, lineBulbs } from './holidaytrees.js';
+import { crownTriangles, fitToCrown, onSkirts } from './holidaytreefit.js';
 
 // The places that dress (Snowville too since H8: a lit tree in the square, wreaths on the cabin windows, a menorah on a cabin sill).
 export const DECOR_PLACES = Object.freeze(['neighborhood', 'house', 'market', 'farm', 'park', 'snowville']);
@@ -135,7 +136,7 @@ function makeKit() {
     };
     return F;
   };
-  return { solid, glow, items, tags, at, wireGlow: false, areaId: '' };
+  return { solid, glow, items, tags, at, wireGlow: false, areaId: '', scene: /** @type {import('three').Object3D | null} */ (null) };
 }
 
 // ---- the pieces (each built in its own frame, facing local +z) ----
@@ -160,7 +161,7 @@ function tree(kit, x, y, z, yaw, s, rng, sparse, colors) {
     const t = (i + 0.5) / n;
     const ang = i * 2.4 + rng() * 0.5;
     const cy = 0.45 + t * 1.15;
-    const rad = 0.62 * (1 - (cy - 0.3) / 1.6) + 0.04;
+    const rad = onSkirts(skirts, cy, ang, 0.05);
     F.bead(0.05, Math.sin(ang) * rad, cy, Math.cos(ang) * rad, colors[i % colors.length], 't');
   }
   F.bead(0.1, 0, 1.86, 0, GOLD, 't');
@@ -443,10 +444,11 @@ const palOf = (set, colors, k) => (set.mixed ? (k % 2 ? BULBS_BLUEWHITE : BULBS_
 function treeLights(kit, set, { sparse }) {
   const F = kit.at(0, 0, 0);
   const colors = bulbColors(set);
-  treesOf(kit.areaId).forEach((t, i) => {
+  const trees = treesOf(kit.areaId), crowns = kit.scene ? crownTriangles(kit.scene, trees) : [];
+  trees.forEach((t, i) => {
     const mix = set.mixed ? (paletteOf(t, i) === 'bluewhite' ? BULBS_BLUEWHITE : BULBS_CHRISTMAS) : colors;
     const r = treeBulbR(t);
-    spiralBulbs(t, sparse).forEach((b, k) => F.bead(r, b.x, b.y, b.z, mix[k % mix.length], `T${i}`));
+    fitToCrown(t, spiralBulbs(t, sparse), crowns[i] ?? [], r).forEach((b, k) => F.bead(r, b.x, b.y, b.z, mix[k % mix.length], `T${i}`));
   });
   if (kit.areaId === 'fair') {
     const list = [...helterBulbs(sparse), ...(kit.track ? coasterBulbs(kit.track, sparse) : [])];
@@ -490,7 +492,7 @@ function blingParts(areaId, set, sparse, own) {
   const kit = makeKit();
   kit.areaId = areaId;
   kit.wireGlow = GLOW_ONLY.includes(areaId);
-  const items = addBling(kit, set, { rng: hash(`bling-${areaId}`), sparse, colours: bulbColors(set) }, { menorah, dreidel, gelt, string, world, WARM: BULBS_CHRISTMAS, BLUEWHITE: BULBS_BLUEWHITE });
+  const items = addBling(kit, set, { rng: hash(`bling-${areaId}`), sparse, colours: bulbColors(set) }, { menorah, dreidel, gelt, string, world, onSkirts, WARM: BULBS_CHRISTMAS, BLUEWHITE: BULBS_BLUEWHITE });
   // their string bulbs are shared out like a tree's, topping up whichever third the place's own bulbs left short
   for (const [i, g] of Object.entries(kit.tags)) if (g === 's') kit.tags[i] = 'Ts';
   thirdsOf(kit.tags, [1, 2, 3].map((n) => Object.values(own).filter((g) => g === String(n)).length));
@@ -500,13 +502,14 @@ function blingParts(areaId, set, sparse, own) {
 const joinTags = (a, n, b) => ({ ...a, ...Object.fromEntries(Object.entries(b).map(([i, g]) => [Number(i) + n, g])) });
 
 // The parts of one place, not yet meshes: { solid, glow, items } or null for a place that has no decor.
-export function partsFor(areaId, set, /** @type {{ sparse?: boolean, base?: number, track?: readonly { x: number, y: number, z: number }[] | null }} */ { sparse = false, base = 0, track = null } = {}) {
+export function partsFor(areaId, set, /** @type {{ sparse?: boolean, base?: number, track?: readonly { x: number, y: number, z: number }[] | null, scene?: import('three').Object3D | null }} */ { sparse = false, base = 0, track = null, scene = null } = {}) {
   const make = makerFor(areaId);
   if (!make || !set) return null;
   return withLocalUuids(`holiday-decor-uuids-${areaId}`, () => {
     const kit = makeKit();
     kit.areaId = areaId;
     kit.track = track;
+    kit.scene = scene; // the built place: the trees' bulbs sit on its crowns (holidaytreefit.js)
     make(kit, set, { rng: hash(areaId), sparse });
     thirdsOf(kit.tags);
     const sill = areaId === 'house' ? makeKit() : null;
@@ -577,7 +580,7 @@ export function dress(areaId, scene, areaData, { pick = 'auto', now = new Date()
 function dressNow(areaId, scene, areaData, set, { reducedMotion, sparse, toys = false, mixed = false }) {
   const sectionId = areaId === 'house' ? HOUSE.sill.section : null;
   const wall = sectionId ? areaData?.house?.sectionMeshes?.get?.(sectionId) ?? null : null;
-  const parts = partsFor(areaId, { ...set, toys, mixed }, { sparse, base: wall ? wall.position.y : 0, track: areaData?.rides?.coaster?.track?.points ?? null });
+  const parts = partsFor(areaId, { ...set, toys, mixed }, { sparse, scene, base: wall ? wall.position.y : 0, track: areaData?.rides?.coaster?.track?.points ?? null });
   if (!parts) return null;
   const B = parts.bling;
   const meshes = meshesOf([...parts.solid, ...B.solid], [...parts.glow, ...B.glow], 'holiday', { reducedMotion, sparse }, joinTags(parts.tags, parts.glow.length, B.tags));
