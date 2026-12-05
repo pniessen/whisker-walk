@@ -4,6 +4,9 @@ import { FLAT_GROUND, groundOf } from './ground.js';
 import { standSpot } from './keepout.js';
 import { mulberry32, seedFromCode } from './rng.js';
 import { tintDuskLawn, duskLawnColor } from './render/dusk.js';
+import { storyRow } from './placestory/hook.js';
+import { dryNow } from './placestory/longdry/rules.js';
+import { coop } from './coopseam.js';
 
 // How a sunset walk lights the ground (polish-light). Before this only the sky,
 // fog and sun colour changed, so lawns and trees sat in noon light under an
@@ -366,13 +369,26 @@ function buildRings(puddles, tier) {
   return { mesh, pose };
 }
 
+// The Long Dry: no rain on a walk alone where its water is low (placestory/longdry/rules.js dryNow). A rain roll there is a
+// clear day, and takes off `rng` what the rain would have (its schedule here, two draws for each of walk.js's three puddles),
+// so every later draw is the same.
+/** @param {string} condition @param {() => number} rng @param {{ areaId?: string, state?: { clanPick?: { mine?: string | null }, placeStories?: Record<string, object> }, roomSeed?: number }} at */
+function dried(condition, rng, { areaId, state, roomSeed }) {
+  if (condition !== 'rain' || !areaId || roomSeed !== undefined || coop.two || storyRow(areaId)?.record !== 'longdry') return condition;
+  if (!dryNow(areaId, state?.placeStories?.longdry, state?.clanPick?.mine)) return condition;
+  createRainSchedule(rng);
+  for (let i = 0; i < 6; i++) rng();
+  return 'clear';
+}
+
 // reducedMotion (settings.reducedMotion): skips creating the rain particle
 // system and its per-frame position updates below — the background/fog/sun
 // mood change and the rainbow payoff still happen, only the falling-particle
 // motion (the part actually implicated in motion discomfort) is dropped.
 // Gorge part 1 (R14): `ground` lifts the rain column to the ground under the
 // camera (FLAT_GROUND: it stays at 0).
-// opts (all optional): { tier, fill, wet: Mesh[], puddles: {x,z,r,y}[] }.
+// opts (all optional): { tier, fill, wet: Mesh[], puddles: {x,z,r,y}[],
+// areaId, state, roomSeed }. The last three are for dried() above.
 // `wet` meshes darken while it rains, through a per-walk clone of their
 // material (the original is never written, and goes back on the mesh at the
 // rainbow or dispose()); `fill` is dimmed and put back; puddle rings arrive
@@ -380,12 +396,12 @@ function buildRings(puddles, tier) {
 // after this is built. update(dt, cameraPos, camera?) — the camera, when
 // given, turns the streaks to face it.
 export function createWeather(scene, sun, condition, rng, reducedMotion = false, ground = /** @type {any} */ (FLAT_GROUND), opts = {}) {
-  // isRaining(): true only while a rainy walk is still in its rain phase (not
-  // the rainbow, not after). Reads the schedule's clock; draws nothing from
-  // any rng. v21 3b: falling rain loosens the grip on whatever the cat carries.
+  // isRaining(): true only while a rainy walk is still in its rain phase (not the rainbow, not after). Reads the
+  // schedule's clock; draws nothing from any rng. v21 3b: falling rain loosens the grip on whatever the cat carries.
   // setSheltered(on) (Gorge part 3, C6): the camera is under a ceiling, so
   // the rain column hides; a no-op on every walk without one. The rain's
   // sound is unchanged: you hear rain from a cave mouth.
+  condition = dried(condition, rng, opts);
   const api = /** @type {any} */ ({ condition, rainbowVisible: false, rainbowPos: null, update() {}, isRaining: () => false, setSheltered() {}, addPuddles() {}, tintWet() {}, dispose() {} });
   if (condition === 'clear') {
     applyClearDay(scene, ground, opts, api);

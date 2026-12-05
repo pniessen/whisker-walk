@@ -26,6 +26,7 @@ const WAY = Object.freeze([[-44, -11], [-11, -11], [-6, -11], [-3, 10], [-1, 30]
 const ELDER = Object.freeze({ x: 7.4, z: -3.8 });
 const ELDER_EDGE = Object.freeze({ x: 3.2, z: -5 });
 const EDGE = Object.freeze({ x: 2.9, z: -6.8 }); // where she looks out from
+const STONES = Object.freeze({ x: -8.75, z: -11 }); // the stepping stones (world/gorge.js STEPPING_STONES)
 // Far past the map's west edge (x -50), in line with the Narrows' gap in the rock.
 const POND = Object.freeze({ x: -61, z: -11 });
 const RISE_H = 2.2, FACE_AT = 4.8, WET = 0.08; // the pond's own heights: its rise, its tipped face, the water on it
@@ -130,6 +131,16 @@ function build(host, due) {
   far.group.position.set(POND.x, host.ground.y(POND.x, POND.z), POND.z);
   far.group.visible = false;
   host.add(far.group);
+
+  // A walk from the usual start faces the rock of the Narrows: turn her and the view east, down to the stepping stones. After
+  // the walk has placed her (a microtask), and never on a walk picked up again or begun anywhere else.
+  if (!host.resumed) queueMicrotask(() => {
+    const cat = host.cat;
+    if (cat.position.x > -30 || Math.abs(cat.position.z - STONES.z) > 5) return;
+    const yaw = Math.atan2(cat.position.x - STONES.x, cat.position.z - STONES.z);
+    cat.rotation.y = yaw;
+    walk.player?.setViewYaw?.(yaw);
+  });
 
   let stage = /** @type {'meet' | 'climb' | 'view' | 'done'} */ ('meet');
   let said = 0, leg = 0, clock = 0, sinceScent = 99, sinceCall = 6, shown = true;

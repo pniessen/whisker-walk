@@ -7,7 +7,7 @@ import { createChapter, createLadder } from './core.js';
 import { createActor } from './actors.js';
 import { TERRITORIES, trustBit, clueBit } from './rules.js';
 import { pinesWords } from './pineswords.js';
-import { ROCK, DRY_END, GATE, INLET, createHighWater, campFlood, kitShape, splash, inFlood, logGap, logMargin } from './pinesground.js';
+import { FLOOD, ROCK, ROCK_TOP, DRY_END, GATE, INLET, createHighWater, campFlood, kitShape, splash, inFlood, logGap, logMargin } from './pinesground.js';
 import { buildCat } from '../../cat/model.js';
 import { RANK_KEYS } from '../../wordset.js';
 
@@ -29,6 +29,7 @@ const WAIT = Object.freeze([{ x: -38.3, z: 40.75 }, { x: -37.8, z: 41.35 }, { x:
 const SAFE = Object.freeze([{ x: -35.9, z: 37.4 }, { x: -36.9, z: 36.2 }, { x: -36.2, z: 36.1 }]);
 const TALK_R = 2.4;
 const TAKE_R = 1.25;
+const CAMP_R = 8; // from the flood's middle: the camp, where the story speaks for it
 const SCENT = 0xbdf5d8;
 const IDS = Object.freeze(['kit1', 'kit2', 'kit3']);
 
@@ -59,6 +60,27 @@ function createCampKits(/** @type {object} */ session) {
   };
 }
 
+// While the chapter is open the camp cats offer her no nose touch (their prompt would show whenever no kitten is on offer).
+/** @param {object} session */
+function createCampQuiet(session) {
+  /** @typedef {{ nearest(pos: Point, maxDist: number, opts?: object): unknown }} Clan */
+  let taken = /** @type {{ clan: Clan, was: Clan['nearest'], now: Clan['nearest'] } | null} */ (null);
+  return {
+    apply() {
+      const clan = /** @type {{ clanCats?: Clan | null }} */ (session).clanCats;
+      if (taken || !clan) return;
+      const was = clan.nearest;
+      const now = (/** @type {Point} */ pos, /** @type {number} */ maxDist, /** @type {object | undefined} */ opts) => (dist(pos, FLOOD) < CAMP_R ? null : was.call(clan, pos, maxDist, opts));
+      clan.nearest = now;
+      taken = { clan, was, now };
+    },
+    restore() {
+      if (taken && taken.clan.nearest === taken.now) taken.clan.nearest = taken.was;
+      taken = null;
+    },
+  };
+}
+
 /** @param {StoryHost} host @param {import('./rules.js').Due} due */
 function build(host, due) {
   const words = pinesWords();
@@ -77,13 +99,16 @@ function build(host, due) {
   for (const o of [camp.water, camp.rock, camp.logs]) host.add(o);
   const kitCats = createCampKits(host.session);
   kitCats.hide();
+  const campQuiet = createCampQuiet(host.session);
 
   const kitCat = (/** @type {number} */ i, /** @type {string} */ name) => kitShape(buildCat('tabby', undefined, { simple: true, style: { ...COATS[i], scale: 1, stripes: i !== 1 } }), name);
   // three kits: waiting (to be looked at), to carry (the walk's own mouth) and safe beside their mother
-  const waiting = WAIT.map((at, i) => { const k = kitCat(i, `longdry:waiting${i + 1}`); k.position.set(at.x, host.ground.y(at.x, at.z) + 0.2, at.z); return host.add(k); });
+  const waiting = WAIT.map((at, i) => { const k = kitCat(i, `longdry:waiting${i + 1}`); k.position.set(at.x, host.ground.y(at.x, at.z) + ROCK_TOP + 0.18, at.z); return host.add(k); });
   const safe = SAFE.map((at, i) => { const k = kitCat(i, `longdry:safe${i + 1}`); k.position.set(at.x, host.ground.y(at.x, at.z) + 0.18, at.z); k.visible = false; return host.add(k); });
   const meshes = IDS.map((id, i) => kitCat(i, `longdry:${id}`));
-  const put = (/** @type {number} */ i) => host.addItem({ id: IDS[i], kind: 'toy', label: words.kit(i), mesh: meshes[i], x: WAIT[i].x, z: WAIT[i].z });
+  const put = (/** @type {number} */ i) => {
+    if (host.addItem({ id: IDS[i], kind: 'toy', label: words.kit(i), mesh: meshes[i], x: WAIT[i].x, z: WAIT[i].z })) meshes[i].position.y += ROCK_TOP; // (on the rock, not in it)
+  };
 
   const mark = splash();
   mark.position.set(INLET.at.x, host.ground.y(INLET.at.x, INLET.at.z), INLET.at.z);
@@ -109,6 +134,7 @@ function build(host, due) {
 
   function finish() {
     stage = 'done';
+    campQuiet.restore();
     mark.visible = false;
     host.part(trustBit('pines'), words.award(), prologue ? { step: 1, slot: [0, TERRITORIES.indexOf('pines') + 1] } : {});
     host.say(words.trust('pines'));
@@ -176,7 +202,7 @@ function build(host, due) {
     safe.forEach((k, i) => { k.visible = on && home.has(i); });
     mark.visible = on && stage === 'inlet';
     if (stage === 'carry') IDS.forEach((id, i) => { if (!home.has(i)) { if (on) put(i); else host.removeItem(id); } });
-    if (!on) kitCats.restore();
+    if (!on) { kitCats.restore(); campQuiet.restore(); }
   };
 
   // The kit within reach of her mouth, or -1.
@@ -190,6 +216,7 @@ function build(host, due) {
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {import('three').Vector3} */ cat) {
       show(true);
       kitCats.hide();
+      if (stage !== 'done') campQuiet.apply();
       clock += dt; sinceScent += dt; sinceCall += dt;
       if (stage === 'meet') meet(dt, cat);
       else if (stage === 'carry') carry(dt, cat);
@@ -216,7 +243,7 @@ function build(host, due) {
       if (stage === 'inlet') { sinceScent = 99; host.say(words.inlet()); }
     },
     paused: () => show(false),
-    dispose: () => kitCats.restore(),
+    dispose: () => { kitCats.restore(); campQuiet.restore(); },
   };
 }
 
