@@ -50,3 +50,17 @@ describe('classifyTouch', () => {
     expect(classifyTouch(0, 100, 0, 0, 10, 0)).toBe('drag');
   });
 });
+
+describe('pagePoint (the page turned around, html.flipped)', () => {
+  it('is the position itself when the page is the right way up', async () => {
+    const { pagePoint } = await import('../src/touchinput.js');
+    expect(pagePoint(100, 900, 1920, 1080, false)).toEqual({ x: 100, y: 900 });
+  });
+  it('mirrors both axes when it is turned around, so a push up stays up for the child looking at it', async () => {
+    const { pagePoint } = await import('../src/touchinput.js');
+    expect(pagePoint(100, 900, 1920, 1080, true)).toEqual({ x: 1820, y: 180 });
+    const a = pagePoint(960, 600, 1920, 1080, true);
+    const b = pagePoint(960, 500, 1920, 1080, true); // the finger moved up the glass, toward the far child's bottom edge
+    expect(b.y - a.y).toBe(100); // which is down for that child
+  });
+});

@@ -3,6 +3,9 @@ import { createSpin } from './spin.js';
 import { SIZE } from '../customcats.js';
 import { animateCat } from '../cat/animator.js';
 import { note } from '../diagnostics.js';
+import { pagePoint } from '../touchinput.js';
+// A drag's x in the page's frame: mirrored while the page is turned around (html.flipped, the Board console).
+const dragX = (e) => pagePoint(e.clientX, 0, globalThis.innerWidth ?? 0, 0, globalThis.document?.documentElement?.classList?.contains('flipped') === true).x;
 
 // The stage cat sits (Ruling P4): the hero and the try-ons always, the cat
 // builder's draft when she taps 🐾 Sit (it stands by default; see setPose).
@@ -416,13 +419,13 @@ export function createCatStage({
       win.addEventListener('pointerup', onUp);
       win.addEventListener('pointercancel', onUp);
     }
-    spin.grab(e.clientX, now());
+    spin.grab(dragX(e), now());
     coasting = false;
     lastFrame = 0;
   }
   function onMove(e) {
     if (activeId === null || e.pointerId !== activeId || !canvas) return;
-    spin.move(e.clientX, now());
+    spin.move(dragX(e), now());
     schedule();
   }
   function onUp(e) {

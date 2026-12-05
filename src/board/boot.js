@@ -1,0 +1,282 @@
+// The Board console build (`npm run build:board`, trial). Loaded only in that mode (src/main.js), so no other
+// build carries the Board SDK. Off the console (`vite --mode board` in a browser) it does nothing.
+//
+// What it does on the console:
+// 1. The system menu: Quit lands back in the console's launcher (Board.application.quit, never window.close).
+// 2. Touch: Board reports fingers through its own bridge (Board.input). If the WebView also sends ordinary browser
+//    touch events, the game's own touch controls (src/ui/touchui.js) just work and this stays out of the way. If it
+//    does not, each Board finger is replayed as browser touch events (and a click for a short tap) on whatever is
+//    under it, so the game sees the same events a phone would send.
+// 3. A trial readout in the console log (`board-connect logs <appId>`): the GPU, the screen, the frame rate every
+//    5 seconds (screen refreshes and the longest stall; the game's own frame times are in the mirrored perf rows), and
+//    which touch path is in use.
+import { Board, BoardContactPhase } from '@board.fun/web-sdk';
+import { loadRows } from '../perflogcore.js';
+import { safeStorage } from '../safestorage.js';
+import { forceTv, getProfile } from '../profile.js';
+import { startBoardSaves, watchWrites } from './save.js';
+import { RAW_STORAGE } from '../playerboot.js';
+import { watchStuckTouches } from './stuck.js';
+import { tracksFor, applyTracks, tracksKey } from './menu.js';
+import { decide, apply as applyProfile, readMap } from './profiles.js';
+import { readIndex, MAX_PLAYERS } from '../players.js';
+import { SAVE_KEY } from '../progression.js';
+import { BUILD_STAMP } from '../buildstamp.js';
+
+const log = (...a) => console.log('[board]', ...a);
+const TAP_PX = 12; // a finger that moved less than this (CSS px) and lifted within TAP_MS is a tap: it also clicks
+const TAP_MS = 500;
+const NATIVE_WAIT_MS = 120; // how long after a Board finger lands to wait for the browser's own touch event
+
+/**
+ * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void }} [game]  main.js's settings and their applier
+ */
+export function startBoard(game = {}) {
+  if (!Board.isOnDevice) {
+    log('not on a Board: nothing to do');
+    return;
+  }
+  readout();
+  bigText();
+  perfMirror();
+  const saves = boardSaves();
+  boardProfiles(saves);
+  const stuck = watchStuckTouches({ win: window, doc: document, log });
+  pauseMenu(saves, stuck, game);
+  touchBridge(stuck);
+}
+
+// The cats' second home: Board.save (src/board/save.js). Resolves to the mirror, or null when it is not running.
+function boardSaves() {
+  // The raw store, not window.localStorage: for a second or later player that is a view of their keys alone
+  // (src/players.js), and the Board save must hold every player's cat.
+  const storage = RAW_STORAGE ?? safeStorage();
+  return startBoardSaves({
+    save: Board.save, ready: () => Board.session.areServicesReady(), storage, log,
+    reload: () => location.reload(), version: String(BUILD_STAMP).slice(0, 32),
+  }).then((m) => {
+    if (m) {
+      watchWrites(storage, m);
+      m.flush(); // a first install has no Board save yet: write one now, not at the game's next write
+      document.addEventListener('visibilitychange', () => { if (document.hidden) m.flush(); });
+    }
+    return m;
+  }).catch((err) => { log('saves: failed to start', String(err)); return null; });
+}
+
+// Board profiles as the game's players (src/board/profiles.js): checked every 2 s while the home screen is up (a
+// switch mid-walk waits for home, so a walk is never cut off), and the console's profile switcher shown only there
+// (Board draws it top left, over the walk's HUD). Starts once the saves are settled: a restore reloads first.
+/** @param {Promise<{ flush: () => Promise<void> } | null>} saves */
+function boardProfiles(saves) {
+  const raw = RAW_STORAGE ?? safeStorage();
+  const onHome = () => { const h = document.getElementById('homebase'); return !!h && !h.classList.contains('hidden'); };
+  /** @type {string | null} */ let seen = null;
+  /** @type {boolean | null} */ let switcher = null;
+  let busy = false;
+  const check = async () => {
+    const home = onHome();
+    if (home !== switcher) {
+      switcher = home;
+      try { if (home) Board.application.showProfileSwitcher(); else Board.application.hideProfileSwitcher(); } catch { /* not offered */ }
+      document.documentElement.classList.toggle('board-switcher', home); // board.css keeps the corner it sits in clear
+    }
+    if (!home || busy) return;
+    const id = Board.session.getActiveProfile()?.playerId ?? null;
+    if (id === seen) return;
+    seen = id;
+    if (!id) return;
+    const plan = decide(readMap(raw), id, readIndex(raw), MAX_PLAYERS);
+    if (plan.do === 'stay') return;
+    log(`profiles: this profile -> ${plan.do}${'id' in plan ? ` ${plan.id}` : ''}`); // never the child's name
+    if (!applyProfile(raw, id, plan, SAVE_KEY)) return;
+    busy = true;
+    const m = await saves;
+    await m?.flush(); // the index and the map go to the Board before the reload
+    location.reload();
+  };
+  saves.then((m) => {
+    if (!m) { log('profiles: off (no Board saves)'); return; }
+    check().catch((err) => log('profiles: failed', String(err)));
+    setInterval(() => { check().catch((err) => log('profiles: failed', String(err))); }, 2000);
+  });
+}
+
+// TV mode's large type, without the rest of TV mode. Its look is plain CSS under html.tv, sized by --tv-s
+// (src/tv/tv.css, fonts.css); its controller parts (button pictures, the letter picker, longer toasts) are
+// JavaScript in src/tv/index.js, which is not loaded here, so touch play is unchanged. The Board is read from
+// arm's length rather than a sofa, so the scale is a little under TV's, and it has a bezel instead of TV
+// overscan, so the 5 % safe margins shrink to a sliver.
+const BOARD_TEXT_SCALE = 1; // TV mode's own 1080p size, which its layouts were built for; 0.85 read small from across a table
+function bigText() {
+  Promise.all([import('../tv/fonts.css'), import('../tv/tv.css')]).then(() => import('./board.css')).then(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--tv-s', String(BOARD_TEXT_SCALE));
+    root.style.setProperty('--tv-safe-x', '1.5vw');
+    root.style.setProperty('--tv-safe-y', '2vh');
+    // The Board is a TV as far as the device profile goes (src/profile.js): the profile owns the html classes and
+    // rewrites them when its guess changes (a first touch made it 'tablet', which took html.tv off). Telling it keeps
+    // html.tv. Only the profile: TV mode itself (src/tv/index.js, pad prompts) loads from its own switch, never here.
+    forceTv(true, document);
+    // The large type lands after the home screen has laid out: a resize makes anchored pieces (the visit bubble
+    // beside the cat) measure again, or they keep their small-type places and sit over the bigger top bar.
+    window.dispatchEvent(new Event('resize'));
+    log(`big text on (scale ${BOARD_TEXT_SCALE}, profile ${getProfile()})`);
+  }).catch((err) => log('big text failed', String(err)));
+}
+
+// The game's own performance log (src/perflog.js) keeps its rows on the device only. On the console nobody can open
+// that storage, so each new row is also printed to the console log, where `board-connect logs` reads it.
+function perfMirror() {
+  const storage = safeStorage();
+  let seen = loadRows(storage).length;
+  log(`perf log: ${seen} row(s) already on this Board`);
+  setInterval(() => {
+    const rows = loadRows(storage);
+    if (rows.length < seen) seen = 0; // the log was cleared or trimmed
+    for (const row of rows.slice(seen)) log('perf row', JSON.stringify(row));
+    seen = rows.length;
+  }, 10000);
+}
+
+/**
+ * @param {Promise<{ flush: () => Promise<void> } | null>} saves
+ * @param {ReturnType<typeof watchStuckTouches>} stuck
+ * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void }} game
+ */
+function pauseMenu(saves, stuck, game) {
+  try {
+    const { settings, applySettings } = game;
+    // Quit always keeps the cat first (below), so a separate "Save & quit" would only be a second Quit.
+    // "Turn the screen around" for a child on the far edge of the table (board.css html.flipped; the touch controls
+    // turn with it, src/touchinput.js pagePoint). Not kept: every launch starts the right way up.
+    const customButtons = [{ id: 'flip', title: 'Turn the screen around', icon: 'circulararrow' }];
+    Board.pause.setContext({ gameName: 'Whisker Walk', offerSaveOption: false, customButtons, ...(settings && { audioTracks: tracksFor(settings) }) });
+    // The home screen's own Settings sliders move the same two volumes: keep the menu's sliders showing them.
+    let shown = settings ? tracksKey(settings) : '';
+    if (settings) {
+      setInterval(() => {
+        const now = tracksKey(settings);
+        if (now === shown) return;
+        shown = now;
+        try { Board.pause.updateContext({ audioTracks: tracksFor(settings) }); } catch { /* the next change tries again */ }
+      }, 2000);
+    }
+    Board.pause.onResult((r) => {
+      log('pause menu:', r.action);
+      if (settings && applyTracks(settings, r.audioTracks)) {
+        applySettings?.();
+        shown = tracksKey(settings);
+        log(`pause menu: volume now sounds ${Math.round(Number(settings.get('volume')) * 100)}, music ${Math.round(Number(settings.get('musicVolume')) * 100)}`);
+      }
+      // The menu took the glass: any finger the game still holds (the joystick) was lifted while it was open.
+      if (r.action === 'resume' || r.action === 'custom_button') stuck.releaseAll('system menu closed');
+      if (r.action === 'custom_button' && r.customButtonId === 'flip') {
+        const on = document.documentElement.classList.toggle('flipped');
+        window.dispatchEvent(new Event('resize'));
+        log(`screen turned ${on ? 'around' : 'back'}`);
+      }
+      // Quit keeps the cat first: the last few seconds of play may not be on the Board yet.
+      if (r.action === 'quit' || r.action === 'save_and_quit') saves.then((m) => m?.flush()).catch(() => {}).finally(() => Board.application.quit());
+    });
+  } catch (err) {
+    log('pause menu failed', String(err));
+  }
+}
+
+function readout() {
+  let gpu = 'unknown';
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
+    const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    gpu = gl ? String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) : 'no webgl';
+  } catch { /* keep unknown */ }
+  log(`sdk ${Board.sdkVersion} | gpu ${gpu} | css ${innerWidth}x${innerHeight} | dpr ${devicePixelRatio} | screen ${screen.width}x${screen.height}`);
+  log(`ua ${navigator.userAgent}`);
+  let frames = 0;
+  let worst = 0;
+  let last = performance.now();
+  let since = last;
+  const tick = (now) => {
+    frames++;
+    worst = Math.max(worst, now - last);
+    last = now;
+    if (now - since >= 5000) {
+      const mem = /** @type {{ memory?: { usedJSHeapSize: number } }} */ (/** @type {unknown} */ (performance)).memory;
+      log(`screen refreshes ${((frames * 1000) / (now - since)).toFixed(1)}/s (not the game's frame rate: see perf rows) | longest stall ${worst.toFixed(0)} ms${mem ? ` | js heap ${(mem.usedJSHeapSize / 1048576).toFixed(0)} MB` : ''}`);
+      frames = 0;
+      worst = 0;
+      since = now;
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+/** @param {ReturnType<typeof watchStuckTouches>} stuck */
+function touchBridge(stuck) {
+  let lastNative = -Infinity; // when the browser last sent its own touch or pointer event
+  let mode = /** @type {'deciding' | 'native' | 'replay'} */ ('deciding');
+  const seenNative = (e) => {
+    if (e.isTrusted) lastNative = performance.now();
+  };
+  for (const t of ['touchstart', 'pointerdown']) window.addEventListener(t, seenNative, { capture: true, passive: true });
+
+  /** @type {Map<number, { target: EventTarget, touch: Touch, x0: number, y0: number, t0: number }>} */
+  const live = new Map();
+  let frames = 0;
+
+  const toCss = (c) => ({ x: c.x / devicePixelRatio, y: c.y / devicePixelRatio });
+  const makeTouch = (id, target, x, y) => new Touch({ identifier: id, target, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y, radiusX: 8, radiusY: 8, force: 1 });
+  const fire = (type, target, changed) => {
+    const all = [...live.values()].map((l) => l.touch);
+    target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, composed: true, touches: type === 'touchend' || type === 'touchcancel' ? all.filter((t) => !changed.includes(t)) : all, targetTouches: all.filter((t) => t.target === target), changedTouches: changed }));
+  };
+
+  const decide = (landedAt) => {
+    setTimeout(() => {
+      if (mode !== 'deciding') return;
+      mode = lastNative >= landedAt - 50 ? 'native' : 'replay';
+      log(`touch path: ${mode === 'native' ? 'the browser sends its own touch events (no replay needed)' : 'replaying Board fingers as browser touch events'}`);
+    }, NATIVE_WAIT_MS);
+  };
+
+  Board.input.subscribe((contacts) => {
+    if (frames++ === 0) log('first Board input frame');
+    stuck.feed(contacts.some((c) => c.glyphId === 0 && c.phase !== BoardContactPhase.Ended && c.phase !== BoardContactPhase.Canceled));
+    const now = performance.now();
+    const seen = new Set();
+    for (const c of contacts) {
+      if (c.glyphId !== 0) continue; // fingers only; Pieces are not part of this game
+      seen.add(c.contactId);
+      const { x, y } = toCss(c);
+      const prev = live.get(c.contactId);
+      if (!prev && c.phase !== BoardContactPhase.Ended && c.phase !== BoardContactPhase.Canceled) {
+        if (mode === 'deciding') decide(now);
+        const target = document.elementFromPoint(x, y) || document.body;
+        const touch = makeTouch(c.contactId, target, x, y);
+        live.set(c.contactId, { target, touch, x0: x, y0: y, t0: now });
+        if (mode === 'replay') fire('touchstart', target, [touch]);
+        continue;
+      }
+      if (!prev) continue;
+      if (c.phase === BoardContactPhase.Ended || c.phase === BoardContactPhase.Canceled) {
+        end(c.contactId, prev, x, y, now, c.phase === BoardContactPhase.Canceled);
+      } else if (x !== prev.touch.clientX || y !== prev.touch.clientY) {
+        prev.touch = makeTouch(c.contactId, prev.target, x, y);
+        if (mode === 'replay') fire('touchmove', prev.target, [prev.touch]);
+      }
+    }
+    // A finger that vanished from the snapshot without an Ended frame still ends.
+    for (const [id, prev] of live) if (!seen.has(id)) end(id, prev, prev.touch.clientX, prev.touch.clientY, now, false);
+  });
+
+  function end(id, prev, x, y, now, cancel) {
+    prev.touch = makeTouch(id, prev.target, x, y);
+    const changed = [prev.touch];
+    if (mode === 'replay') fire(cancel ? 'touchcancel' : 'touchend', prev.target, changed);
+    live.delete(id);
+    const tap = !cancel && Math.hypot(x - prev.x0, y - prev.y0) < TAP_PX && now - prev.t0 < TAP_MS;
+    if (mode === 'replay' && tap && prev.target instanceof HTMLElement) prev.target.click();
+  }
+}

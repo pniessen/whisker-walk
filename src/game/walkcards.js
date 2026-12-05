@@ -155,7 +155,10 @@ export function bankedLines({ isRecord, streak, mochiArrived, broughtHome, winte
   };
 }
 
+export const HINT_DOT = '<span class="hint-dot"> · </span>';
 function hintHtml(segs) {
-  // TV mode lays the pieces out as a grid of pairs: no dots between them.
-  return segs.map((t) => `<span class="hint-seg">${padHtml(t) ?? escapeHtml(t)}</span>`).join(tvState.on ? '' : ' · ');
+  // TV mode lays the pieces out as a grid of pairs: no dots between them. The dots are elements of their own, so
+  // TV mode's CSS hides them wherever it lays out that grid without TV mode's script (the Board console build); as
+  // bare text they would each take a grid cell, every hint in the left column and every dot in the right.
+  return segs.map((t) => `<span class="hint-seg">${padHtml(t) ?? escapeHtml(t)}</span>`).join(tvState.on ? '' : HINT_DOT);
 }

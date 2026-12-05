@@ -16,6 +16,12 @@
 //
 // Zooming is instant (no animation), so reduced motion needs nothing more.
 import { WORLD_VIEW } from './territorymap.js';
+import { pagePoint } from '../touchinput.js';
+
+// The page may be turned around (html.flipped, the Board console): fingers and the map's box are then read in the
+// page's own frame (pagePoint), so a drag moves the map the way the finger goes for the child facing it.
+const flipped = () => globalThis.document?.documentElement?.classList?.contains('flipped') === true;
+const pp = (e) => pagePoint(e.clientX, e.clientY, globalThis.innerWidth ?? 0, globalThis.innerHeight ?? 0, flipped());
 
 export const MIN_TARGET_PX = 44;
 export const DRAG_PX = 8;
@@ -116,7 +122,9 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   if (!svg) return null;
   const readBox = () => {
     const r = svg.getBoundingClientRect?.();
-    return r && r.width > 0 && r.height > 0 ? { left: r.left ?? 0, top: r.top ?? 0, w: r.width, h: r.height } : null;
+    if (!(r && r.width > 0 && r.height > 0)) return null;
+    const f = flipped();
+    return { left: f ? (globalThis.innerWidth ?? 0) - (r.left ?? 0) - r.width : r.left ?? 0, top: f ? (globalThis.innerHeight ?? 0) - (r.top ?? 0) - r.height : r.top ?? 0, w: r.width, h: r.height };
   };
   const box0 = readBox();
   if (!box0) return null;
@@ -166,8 +174,8 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
       // the box may have changed shape since the last gesture (rotation)
       change(refit(api.view, box, world, minScale, was));
     }
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 1) start = { x: e.clientX, y: e.clientY };
+    pointers.set(e.pointerId, pp(e));
+    if (pointers.size === 1) start = pp(e);
     if (pointers.size >= 2) {
       pinch = twoFingers();
       beginDrag();
@@ -177,7 +185,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   function onMove(e) {
     const prev = pointers.get(e.pointerId);
     if (!prev) return;
-    const p = { x: e.clientX, y: e.clientY };
+    const p = pp(e);
     pointers.set(e.pointerId, p);
     if (pointers.size >= 2) {
       const now = twoFingers();
@@ -223,7 +231,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     const b = readBox();
     const dy = Number(e.deltaY);
     if (!b || !Number.isFinite(dy) || dy === 0) return;
-    change(zoomView(api.view, Math.exp(-dy * WHEEL_RATE), [e.clientX - b.left, e.clientY - b.top], b, world, minScale));
+    change(zoomView(api.view, Math.exp(-dy * WHEEL_RATE), [pp(e).x - b.left, pp(e).y - b.top], b, world, minScale));
   }
 
   // One zoom step about the box centre: the zoom buttons and the pad's L1/R1.

@@ -12,6 +12,7 @@ import { opensAfterLine, lower, goHereLine } from '../territories.js';
 import { worldMapModel } from '../worldmap.js';
 import { renderWorldMapHtml } from './territorymap.js';
 import { placeCardFor, renderPlaceCardHtml } from './placecard.js';
+import { withTeaser } from './placeteaser.js';
 import { clanPickerModel, emblemOf } from './clanpicker.js';
 import { clanName, isClanId } from '../clanhomes.js';
 import { SKILLS, hasSkill } from '../skills.js';
@@ -208,7 +209,7 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
   const worldMap = worldMapModel(state, catalog, { touch });
   const clanPlaces = {
     worldMap,
-    placeCard: typeof mapCard === 'string' ? withTownNote(placeCardFor(worldMap, mapCard, points), state) : null,
+    placeCard: typeof mapCard === 'string' ? withTeaser(withTownNote(placeCardFor(worldMap, mapCard, points), state), state) : null,
     clanPicker: clanPickerModel(state),
     clanPartnerName: typeof state?.colony?.partner?.petName === 'string' && state.colony.partner.petName ? state.colony.partner.petName : 'your partner',
   };
