@@ -7,6 +7,7 @@ import { TERRITORIES, trustBit } from '../src/placestory/longdry/rules.js';
 import { setGrow } from '../src/grow.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
 import { FLOOD, ROCK, logGap, logMargin } from '../src/placestory/longdry/pinesground.js';
+import { Vector3 } from 'three';
 import { CARRY_REACH } from '../src/game/interactcarry.js';
 import { tickFindNose } from '../src/foundwear/live.js';
 import { walkHarness, fakeDocument, areas } from './helpers/walkharness.js';
@@ -158,6 +159,51 @@ describe('one trail at a time', () => {
     laid.mockClear();
     expect(nose()).toBe(true);
     expect(laid).toHaveBeenCalled();
+    w.end();
+  }, 120_000);
+});
+
+describe('Gorge: the ledge’s west end', () => {
+  const upThere = async () => {
+    const w = await walk('gorge');
+    const guard = w.get('longdry:cliff1').position;
+    w.put(guard.x, guard.z + 1.2, 0);
+    w.press(2);
+    const old = w.get('longdry:oldcat').position;
+    w.put(old.x, old.z + 1, 4);
+    w.press();
+    const { walk: game } = w.session.story.host;
+    const turned = (game.player.setViewYaw = vi.fn()); // (the harness's player has none of its own)
+    game.camera ??= {};
+    game.camera.position ??= new Vector3();
+    // (the camera where the rock would leave it: this far behind her)
+    const cameraAt = (d) => game.camera.position.set(w.cat.x, w.cat.y + 1.5, w.cat.z - d);
+    return { w, turned, cameraAt };
+  };
+
+  it('a camera jammed against her up there turns to look out west, where the rock leaves room', async () => {
+    const { w, turned, cameraAt } = await upThere();
+    for (const [x, z] of [[3, -7.4], [3, -6], [5.2, -7.8]]) {
+      cameraAt(4.4);
+      w.wait(5);
+      turned.mockClear();
+      w.cat.set(x, 4, z);
+      cameraAt(0.4);
+      w.step();
+      expect(turned.mock.calls, `${x},${z}`).toEqual([[Math.PI / 2]]);
+    }
+    w.end();
+  }, 120_000);
+
+  it('a camera with room, or a cat down below, is left alone', async () => {
+    const { w, turned, cameraAt } = await upThere();
+    w.cat.set(3, 4, -6);
+    cameraAt(4.4);
+    w.step();
+    w.cat.set(-30, 0, -11);
+    cameraAt(0.4);
+    w.step();
+    expect(turned).not.toHaveBeenCalled();
     w.end();
   }, 120_000);
 });

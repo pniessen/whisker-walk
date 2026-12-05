@@ -32,6 +32,8 @@ const STONES = Object.freeze({ x: -8.75, z: -11 }); // the stepping stones (worl
 const POND = Object.freeze({ x: -61, z: -11 });
 const RISE_H = 2.2, FACE_AT = 4.8, WET = 0.08; // the pond's own heights: its rise, its tipped face, the water on it
 const HIGH = 3.2; // up on the ledge (y 4)
+const JAMMED = 2; // metres along the ground: the camera nearer than this is pressed against her
+const WEST_YAW = Math.PI / 2; // (the camera to her east, where the open ledge is)
 const TALK_R = 2.4;
 const SCENT = 0xbfe6ff;
 const GREY = Object.freeze({ base: 0x8d8f96, belly: 0xd6d6da, accent: 0x5b5d66 });
@@ -103,7 +105,7 @@ function build(host, due) {
   const words = gorgeWords();
   const prologue = due.kind === 'prologue';
   const lines = prologue ? words.prologue() : words.visit();
-  const walk = /** @type {{ audio?: { meow?: (volume?: number, pitch?: number) => void, findChime?: () => void }, player?: { setViewYaw?: (yaw: number) => void }, reducedMotion?: boolean }} */ (/** @type {unknown} */ (host.walk));
+  const walk = /** @type {{ audio?: { meow?: (volume?: number, pitch?: number) => void, findChime?: () => void }, player?: { setViewYaw?: (yaw: number) => void }, camera?: { position: Point }, reducedMotion?: boolean }} */ (/** @type {unknown} */ (host.walk));
   const stars = /** @type {{ agility?: number, courage?: number, senses?: number }} */ (host.cat?.userData?.stars ?? {});
   const pace = 2.4 + 0.3 * ((stars.agility ?? 1) - 1);
   const lead = 4 + (stars.courage ?? 1);
@@ -144,7 +146,7 @@ function build(host, due) {
   });
 
   let stage = /** @type {'meet' | 'climb' | 'view' | 'done'} */ ('meet');
-  let said = 0, leg = 0, clock = 0, sinceScent = 99, sinceCall = 6, shown = true;
+  let said = 0, leg = 0, clock = 0, sinceScent = 99, sinceCall = 6, sinceTurn = 9, shown = true;
   let ladder = createLadder({ ears: 3, steps: 6, scent: 8 });
 
   const call = (volume = 0.6) => walk.audio?.meow?.(volume, 0.85);
@@ -189,7 +191,17 @@ function build(host, due) {
     if (up(cat)) elder.face(cat);
   }
 
+  // The ledge's north end is under the crag: a camera behind her there is pressed into the rock and nothing can be seen. At
+  // the end where she is to look, it is turned the way she is to look.
+  function unjam(/** @type {THREE.Vector3} */ cat) {
+    const camera = walk.camera?.position;
+    if (!camera || !up(cat) || cat.x > 6 || cat.z < -8.2 || cat.z > -2 || sinceTurn < 3 || dist(camera, cat) >= JAMMED) return;
+    sinceTurn = 0;
+    walk.player?.setViewYaw?.(WEST_YAW);
+  }
+
   function view(/** @type {number} */ dt, /** @type {THREE.Vector3} */ cat) {
+    unjam(cat);
     if (elder.walkTo(ELDER_EDGE, 1.6, dt)) elder.face(POND);
     if (up(cat) && !atEdge(cat)) scent(cat, EDGE, 2.5);
   }
@@ -222,7 +234,7 @@ function build(host, due) {
     over: () => stage === 'done',
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {THREE.Vector3} */ cat) {
       show(true);
-      clock += dt; sinceScent += dt; sinceCall += dt;
+      clock += dt; sinceScent += dt; sinceCall += dt; sinceTurn += dt;
       guarding(cat);
       if (stage === 'meet') meet(dt, cat);
       else if (stage === 'climb') climb(dt, cat);
