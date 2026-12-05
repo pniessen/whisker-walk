@@ -63,8 +63,24 @@ export function optGroundSpec(plan, { base, strips, camera, levelY, stairRect })
 export function stackSpan(plan, levelY) {
   return (x, z, base, top) => {
     const under = plan.rooms.some((r) => levelY(r.level) <= base - STACK_GAP && x >= r.minX - 0.35 && x <= r.maxX + 0.35 && z >= r.minZ - 0.35 && z <= r.maxZ + 0.35);
-    return { y0: under ? base - 0.3 : -Infinity, y1: top - 0.3 };
+    return { y0: under ? base - 0.3 : -Infinity, y1: Math.min(top - 0.3, flightCap(plan, levelY, x, z, top)) };
   };
+}
+// A row of a wall that a flight rises over (a lower room's wall under the flight's top step, its top at or under the flight's
+// surface there) holds her only FLIGHT_CLEAR under that surface: else, a body's width short of the top, her floor is still
+// under the wall's own cap and the wall she is climbing over stops her (the stacked house's flight up over a lower room's wall).
+export const FLIGHT_CLEAR = 0.45; // m: more than a body's reach (0.54 m) times the steepest plan grade (0.7)
+function flightCap(plan, levelY, x, z, top) {
+  let cap = Infinity;
+  for (const s of plan.stairs ?? []) {
+    const dx = s.x1 - s.x0, dz = s.z1 - s.z0, L2 = dx * dx + dz * dz;
+    if (!L2) continue;
+    const t = ((x - s.x0) * dx + (z - s.z0) * dz) / L2;
+    if (t < -0.05 || t > 1.05 || Math.hypot(x - (s.x0 + dx * t), z - (s.z0 + dz * t)) > s.width / 2 + 0.05) continue;
+    const ya = levelY(s.from), y = ya + (levelY(s.to) - ya) * Math.min(1, Math.max(0, t));
+    if (top <= y + 0.1) cap = Math.min(cap, y - FLIGHT_CLEAR);
+  }
+  return cap;
 }
 
 // A plan's `windowEach` (opt-in): every window of a run gets a section of its own (cut midway between windows), and the plain wall
