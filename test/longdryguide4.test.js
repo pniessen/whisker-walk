@@ -139,3 +139,20 @@ describe('Gorge: the pale spots take the way a cat can walk', () => {
     }
   });
 });
+
+describe('Pines: the pale spots over the swamp', () => {
+  it('are drawn over every water the story lays there, bigger than a paw print, and run toward the inlet', async () => {
+    const { brightSpots, INLET } = await import('../src/placestory/longdry/pinesground.js');
+    const spots = brightSpots();
+    spots.aim({ x: -38, z: 34 }, INLET.at, () => 0, 0);
+    const shown = spots.group.children.filter((s) => s.visible);
+    expect(shown.length).toBeGreaterThan(3);
+    const far = shown.map((s) => Math.hypot(s.position.x - INLET.at.x, s.position.z - INLET.at.z));
+    expect(far).toEqual([...far].sort((a, b) => b - a));
+    for (const s of shown) {
+      expect(s.position.y).toBeGreaterThan(0.056); // (the inlet's own water, the highest)
+      const box = new THREE.Box3().setFromObject(s);
+      expect(box.max.x - box.min.x).toBeGreaterThan(0.45);
+    }
+  });
+});
