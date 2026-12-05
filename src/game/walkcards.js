@@ -127,10 +127,12 @@ export function chatHintLine(touch) {
   return touch ? 'Tap 💬 to chat' : 'Press 1–9 to chat · Enter for phrases';
 }
 
-// The guided first walk's own summary lines, in place of the goals tile (bankWalk).
-export function guideSummaryLines(lesson) {
+// The guided first walk's own summary lines, in place of the goals tile (bankWalk). `walks` is the save's walk counts with this walk
+// in them: a walk left before the finish brings the guide back on the second one, which is no longer the first trip (the den is none).
+export function guideSummaryLines(lesson, /** @type {Record<string, number>} */ walks = {}) {
+  const firstTrip = Object.entries(walks).reduce((n, [area, w]) => n + (area === 'den' ? 0 : w), 0) <= 1;
   const name = lesson.stray?.name ?? '';
-  return [tutorialLine('guide.summary-first'), lesson.tutorial.did.hello ? tutorialLine('guide.summary-friend', { name }) : null, lesson.gift > 0 ? tutorialLine('guide.summary-gift', { name }) : null].filter(Boolean);
+  return [firstTrip ? tutorialLine('guide.summary-first') : null, lesson.tutorial.did.hello ? tutorialLine('guide.summary-friend', { name }) : null, lesson.gift > 0 ? tutorialLine('guide.summary-gift', { name }) : null].filter(Boolean);
 }
 
 // The summary's own lines for what a walk banked (bankWalk's numbers): the
