@@ -36,6 +36,10 @@ addPhrases({
   'longdry.moor.clue': 'Big rings on the water, by a wall of sticks. Who slapped it?',
   'longdry.moor.trust': (/** @type {string} */ territory) => `${clanName(territory)} trusts you now. Your journal keeps the clue.`,
   'longdry.moor.award': 'Long Dry: the Moor',
+  'longdry.moor.now.listen': 'Stay by the runner and hear them out.',
+  'longdry.moor.now.race': 'The race is on! Up the sandy path, then west to the dark pines.',
+  'longdry.moor.now.one': 'One side is calm. Now meow to the other side.',
+  'longdry.moor.now.slap': 'Both sides are calm. Find what slapped the water, along the river.',
 });
 
 export const moorWords = () => ({
@@ -61,4 +65,8 @@ export const moorWords = () => ({
   clue: () => phrase('longdry.moor.clue'),
   trust: (territory = 'moor') => phrase('longdry.moor.trust', territory),
   award: () => phrase('longdry.moor.award'),
+  nowListen: () => phrase('longdry.moor.now.listen'),
+  nowRace: () => phrase('longdry.moor.now.race'),
+  nowOne: () => phrase('longdry.moor.now.one'),
+  nowSlap: () => phrase('longdry.moor.now.slap'),
 });

@@ -16,6 +16,8 @@ addPhrases({
   'longdry.gather.pond': 'A new pond on the Moor. Something built a wall to hold it.',
   'longdry.gather.beavers': 'Teeth, flat tail, slap, wall... Beavers! Beavers built a dam!',
   'longdry.gather.go': 'Next walk, go to the Moor and find the beaver family.',
+  'longdry.gather.now.go': 'Go to the cats round the tall rock on the island.',
+  'longdry.gather.now.lay': (/** @type {number} */ left) => `Meow to lay down your clues. ${left} to go.`,
 });
 
 export const gatheringWords = () => ({
@@ -33,4 +35,6 @@ export const gatheringWords = () => ({
   ][i](),
   beavers: () => phrase('longdry.gather.beavers'),
   go: () => phrase('longdry.gather.go'),
+  nowGo: () => phrase('longdry.gather.now.go'),
+  nowLay: (/** @type {number} */ left) => phrase('longdry.gather.now.lay', left),
 });

@@ -121,7 +121,7 @@ describe('the dam on real walks', () => {
       expect(Math.hypot(p.x - EDGE.x, p.z - EDGE.z), `beaver${i}`).toBeLessThan(12);
     }
     expect(w.record()).toMatchObject({ step: 3, done: 0, flags: ALL });
-    expect(w.said()).toMatch(/love it/);
+    expect(w.said()).toMatch(/Just right/);
     expect(w.said()).toMatch(/carry sticks/);
     expect(w.get('longdry:carrier1')).toBeTruthy();
     expect(w.get('longdry:dam').visible).toBe(true); // not yet: she is to see it go

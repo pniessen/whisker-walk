@@ -193,6 +193,11 @@ function build(host, due) {
       if (!walk.reducedMotion && !host.reducedMotion) floating.float.position.y = AFLOAT + Math.sin(clock * 2.2) * 0.035;
       for (const a of all) a.animate(dt);
     },
+    soFar() {
+      if (stage === 'meet') return said ? [words.nowListen()] : null;
+      if (stage === 'stick') return [words.nowStick()];
+      return stage === 'done' ? null : [words.nowFollow()];
+    },
     prompt: (/** @type {THREE.Vector3} */ cat) => (stage === 'meet' && nearCats(cat) ? (said ? words.listen() : words.look()) : null),
     interact() {
       if (stage !== 'meet' || !nearCats(host.cat.position)) return;

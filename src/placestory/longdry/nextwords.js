@@ -12,11 +12,12 @@ const PLACE = /** @type {Record<string, string>} */ ({ woods: 'the Woods', river
 
 export const NEXT_LINES = Object.freeze({
   'longdry.next.gathering': () => `Every ${group()} trusts you! Go to the Pines. They wait on the island.`,
+  'longdry.next.here': 'Story waits here!',
   'longdry.next.dam': 'The beavers need a new home. Go to the Moor.',
   'longdry.next.camp': (/** @type {string} */ place) => `Your ${group()} is waiting for you at home. Go to ${place}.`,
   'longdry.page.stick': '🪵 A stick with tooth marks.',
-  'longdry.page.print': '🐾 A print with a flat tail.',
-  'longdry.page.ripples': '〰️ Big rings by a wall of sticks.',
+  'longdry.page.print': '🦶 A print with a flat tail.',
+  'longdry.page.ripples': '💦 Big rings by a wall of sticks.',
   'longdry.page.swamp': '🌊 Water pouring into the swamp.',
   'longdry.page.pond': '🏞️ A new pond on the Moor.',
   'longdry.page.visit': (/** @type {string} */ list) => `Still to visit: ${list}.`,
