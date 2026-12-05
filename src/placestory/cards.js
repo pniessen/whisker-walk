@@ -126,7 +126,7 @@ const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (ty
  * what is still to come. A finished story has its title and no line. null: no story there, or none yet (a card whose
  * `lines` give nothing, the Long Dry before it begins).
  * @param {string} place
- * @param {{ placeStories?: Record<string, any>, clanPick?: { mine?: string | null } } | null | undefined} state
+ * @param {{ placeStories?: import('../types/placestory.js').PlaceStories, clanPick?: { mine?: string | null } } | null | undefined} state
  */
 export function placeTeaser(place, state, cards = STORY_CARDS) {
   const card = Object.hasOwn(cards, place) ? cards[place] : null;

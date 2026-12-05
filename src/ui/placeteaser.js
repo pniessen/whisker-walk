@@ -6,7 +6,7 @@
 import { escapeHtml } from '../escapehtml.js';
 import './placeteaser.css';
 
-/** @type {{ placeTeaser: (place: string, state: any) => { title: string, line: string | null, finished: boolean } | null } | null} */
+/** @type {{ placeTeaser: (place: string, state: Parameters<typeof import('../placestory/cards.js').placeTeaser>[1]) => { title: string, line: string | null, finished: boolean } | null } | null} */
 let cards = null;
 /** @type {Promise<unknown> | null} */
 let loading = null;
