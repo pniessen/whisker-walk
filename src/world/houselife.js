@@ -65,6 +65,7 @@ import { toyStop, HOUSE_FINDS } from './housethings.js';
 import { OLD_HOUSE_PLAN, SECRET_WARDROBE } from './houseplan.js';
 import { hash01 } from './builder.js';
 import { createLedgeGuards, catScale } from './houseguards.js';
+import { createStackColliders } from './housestack.js';
 
 const NO_PANES = Object.freeze(/** @type {never[]} */ ([]));
 const NO_FADING = Object.freeze(/** @type {never[]} */ ([]));
@@ -141,6 +142,7 @@ export function createHouseLife(scene, house, {
   const lidMeshes = lid ? house.lidMeshes ?? [] : [];
   const sink = createWallSink(sections, { reducedMotion, covers: lid ? lid.covers : null });
   const drawing = createLevelDrawing(scene, { levels: house.levels, links: house.links, start: house.start, wing: house.wing ?? null, joinOpen: () => wingFinds.open });
+  const dress = house.dress ?? null; // a plan's own dressing (roof lids): given the view and the drawing each frame
   // step 2 (ruling D3): the levels are drawn for the floor under her, not her paws, so on
   // the wardrobe (4.45 m, nearer the attic's 4.2 than the bedroom's 2.4) she is still upstairs
   const floor = house.floor;
@@ -242,6 +244,8 @@ export function createHouseLife(scene, house, {
   let arriveT = -1; // s since she came in at the front door (the lamp warms, the door creaks, the clock chimes), -1 when she did not
   let ex = 0, ez = 0, eSeen = false, energy = 0; // her walking, as a smoothed 0..1 (the paws' dust and the curtains' swell)
   const guards = createLedgeGuards(colliders, floor);
+  // a stacked plan (houseplan.js plan.stack): the walls of the floors she is not on are held aside
+  const stack = P.stack ? createStackColliders(colliders) : null;
   const frontDoor = createFrontDoor(house.parts?.frontDoor ?? null, reducedMotion, P.frontDoor);
   let sized = false;
   function guard(catPos) {
@@ -325,6 +329,7 @@ export function createHouseLife(scene, house, {
     sink.settle(view, v2);
     lid?.settle(sink);
     drawing.settle(floorY(catPos), catPos.x, catPos.z, camera.position.x, camera.position.z, two && at2(two));
+    dress?.settle?.(view, drawing, sink);
     write();
     air.update(0, 0, drawing.full);
     if (night) { const o = night.update(0, catPos); glowOpts.night = o.night; glowOpts.star = o.star; }
@@ -338,6 +343,7 @@ export function createHouseLife(scene, house, {
     frontDoor.settle(catPos, arriving);
     if (arriving && !dusk) { arriveT = 0; glowOpts.warm = 0.3; sound.arrive(); }
     creatures?.update(0, catPos, drawing.full);
+    stack?.update(floor.stacked ? floor.focusY() : NaN);
   }
 
   return {
@@ -364,6 +370,7 @@ export function createHouseLife(scene, house, {
       sink.update(dt, view, v2);
       lid?.update(dt, sink);
       drawing.update(floorY(catPos), catPos.x, catPos.z, camera.position.x, camera.position.z, two && at2(two));
+      dress?.update?.(dt, view, drawing, sink);
       write();
       const stepM = eSeen ? Math.hypot(catPos.x - ex, catPos.z - ez) : 0;
       ex = catPos.x; ez = catPos.z; eSeen = true;
@@ -397,6 +404,7 @@ export function createHouseLife(scene, house, {
       keepBall(dt);
       guard(catPos);
       frontDoor.update(dt, catPos, partners);
+      stack?.update(floor.stacked ? floor.focusY() : NaN);
     },
     guards,
     ...(jobActive && jobFlags ? { restoreErrand() { jobFlags.dog.on = false; jobFlags.dog.look = 0; } } : {}), // only on a job walk
@@ -408,6 +416,8 @@ export function createHouseLife(scene, house, {
     beds, // beauty pass 12
     dispose() {
       tagRest.forEach((r, g) => { g.material.depthTest = r[0]; g.renderOrder = r[1]; });
+      dress?.dispose?.();
+      stack?.dispose();
       frontDoor.dispose();
       vista?.dispose();
       voice?.dispose();
