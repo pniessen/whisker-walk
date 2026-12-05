@@ -14,6 +14,8 @@ import { Board, BoardContactPhase } from '@board.fun/web-sdk';
 import { loadRows } from '../perflogcore.js';
 import { safeStorage } from '../safestorage.js';
 import { onProfile } from '../profile.js';
+import { startBoardSaves, watchWrites } from './save.js';
+import { BUILD_STAMP } from '../buildstamp.js';
 
 const log = (...a) => console.log('[board]', ...a);
 const TAP_PX = 12; // a finger that moved less than this (CSS px) and lifted within TAP_MS is a tap: it also clicks
@@ -28,8 +30,24 @@ export function startBoard() {
   readout();
   bigText();
   perfMirror();
-  pauseMenu();
+  const saves = boardSaves();
+  pauseMenu(saves);
   touchBridge();
+}
+
+// The cats' second home: Board.save (src/board/save.js). Resolves to the mirror, or null when it is not running.
+function boardSaves() {
+  const storage = safeStorage();
+  return startBoardSaves({
+    save: Board.save, ready: () => Board.session.areServicesReady(), storage, log,
+    reload: () => location.reload(), version: String(BUILD_STAMP).slice(0, 32),
+  }).then((m) => {
+    if (m) {
+      watchWrites(storage, m);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) m.flush(); });
+    }
+    return m;
+  }).catch((err) => { log('saves: failed to start', String(err)); return null; });
 }
 
 // TV mode's large type, without the rest of TV mode. Its look is plain CSS under html.tv, sized by --tv-s
@@ -73,12 +91,14 @@ function perfMirror() {
   }, 10000);
 }
 
-function pauseMenu() {
+/** @param {Promise<{ flush: () => Promise<void> } | null>} saves */
+function pauseMenu(saves) {
   try {
     Board.pause.setContext({ gameName: 'Whisker Walk', offerSaveOption: false });
     Board.pause.onResult((r) => {
       log('pause menu:', r.action);
-      if (r.action === 'quit' || r.action === 'save_and_quit') Board.application.quit();
+      // Quit keeps the cat first: the last few seconds of play may not be on the Board yet.
+      if (r.action === 'quit' || r.action === 'save_and_quit') saves.then((m) => m?.flush()).catch(() => {}).finally(() => Board.application.quit());
     });
   } catch (err) {
     log('pause menu failed', String(err));
@@ -103,7 +123,7 @@ function readout() {
     worst = Math.max(worst, now - last);
     last = now;
     if (now - since >= 5000) {
-      const mem = /** @type {any} */ (performance).memory;
+      const mem = /** @type {{ memory?: { usedJSHeapSize: number } }} */ (/** @type {unknown} */ (performance)).memory;
       log(`screen refreshes ${((frames * 1000) / (now - since)).toFixed(1)}/s (not the game's frame rate: see perf rows) | longest stall ${worst.toFixed(0)} ms${mem ? ` | js heap ${(mem.usedJSHeapSize / 1048576).toFixed(0)} MB` : ''}`);
       frames = 0;
       worst = 0;
