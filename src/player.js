@@ -10,7 +10,7 @@ import { createWaterState, stepWaterState, WADE_SPEED, SHAKE_PACE } from './wate
 import {
   DEFAULT_ZOOM_STEP, ZOOM_STEPS, MIN_CAMERA_Y, cameraPullScale, cameraClearFraction, CAM_CEIL_CLEAR, MIN_CAM_DIST, clampZoomStep, easeZoomLevel, zoomView, caveView, CAVE_VIEW,
 } from './camzoom.js';
-import { FLAT_GROUND, MAX_PATH_GRADE } from './ground.js';
+import { FLAT_GROUND, MAX_PATH_GRADE, standOn } from './ground.js';
 import { underCeiling } from './caves.js';
 import { headBoxIn } from './cat/headbox.js';
 
@@ -1254,7 +1254,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
         avatar.position.y = api.perchY + lift;
       } else {
         ground.slide(px, pz, avatar.position);
-        avatar.position.y = ground.y(avatar.position.x, avatar.position.z) + api.perchY + lift;
+        avatar.position.y = standOn(ground, avatar.position) + api.perchY + lift; // the ground under her, noted as her floor on a stacked one (ground.js)
       }
       if (velocity.length() > 0.15) {
         avatar.rotation.y = Math.atan2(velocity.x, velocity.z) + Math.PI;

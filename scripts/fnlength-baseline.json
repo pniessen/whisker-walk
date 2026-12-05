@@ -29,7 +29,7 @@
   "src/game/walk.js::createWalkLifecycle": 2657,
   "src/game/walk.js::startWalk": 1983,
   "src/intruders.js::createIntruders": 361,
-  "src/main.js::init": 1476,
+  "src/main.js::init": 1461,
   "src/main.js::walkFrame": 452,
   "src/marketlive.js::createMarketLive": 912,
   "src/player.js::createPlayer": 785,

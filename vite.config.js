@@ -119,8 +119,10 @@ export default defineConfig(({ command, mode }) => ({
   plugins: [cspPolicy(mode), ...(mode === IOS_MODE ? [iosPrune()] : mode === FAMILY_MODE ? [iosPrune(FAMILY_OUT_DIR, 'family-prune')] : [precacheList()])],
   test: {
     // Without this a bare `npm test` also collects the copies of tests inside
-    // .worktrees/ and .claude/worktrees/.
-    dir: 'test',
+    // .worktrees/ and .claude/worktrees/. The private family submodule's own tests (src/family/private/test) run too where it
+    // is checked out; elsewhere (CI, a public clone) the pattern finds nothing.
+    dir: '.',
+    include: ['test/**/*.test.js', 'src/family/private/test/**/*.test.js'],
     // The tests that pin the family's game install the family's set first (test/setup/familywords.js).
     setupFiles: ['./test/setup/familywords.js'],
     // Vitest's default is 5000ms per test, and the visual pass outgrew it.

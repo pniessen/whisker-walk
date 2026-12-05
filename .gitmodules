@@ -1,0 +1,3 @@
+[submodule "src/family/private"]
+	path = src/family/private
+	url = git@github.com:pniessen/whisker-walk-family.git

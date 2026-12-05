@@ -24,6 +24,8 @@ const sinkBans = (skip = []) => [
 ];
 
 export default [
+  // the private family submodule's tests are tests, like test/ (never linted here), not game source
+  { ignores: ['src/family/private/test/**'] },
   {
     files: ['src/**/*.js'],
     languageOptions: {

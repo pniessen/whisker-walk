@@ -5,3 +5,5 @@
 // its first line.
 export const FAMILY_SENTINEL = 'ww-private-family-3c91';
 export const FAMILY_FILE_TOKEN = 'ww-private-family-file';
+// A token only the family plan carries (its id in the plan data), so the exclusion test can look for it.
+export const FAMILY_PLAN_TOKEN = 'ww-family-plan-m1';

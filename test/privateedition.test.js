@@ -2,8 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { build } from 'vite';
-import { FAMILY_SENTINEL, FAMILY_FILE_TOKEN } from '../src/family/sentinel.js';
-import { FAMILY_PLACEHOLDER_PLAN } from '../src/family/placeholderplan.js';
+import { FAMILY_SENTINEL, FAMILY_FILE_TOKEN, FAMILY_PLAN_TOKEN } from '../src/family/sentinel.js';
 
 // The public game contains nothing of the private family edition, and cannot reach it (private-edition
 // milestone 0, Task 5). Two real builds in memory: the public one and `--mode family`; the same search
@@ -13,8 +12,9 @@ const SRC = join(ROOT, 'src');
 const TEXT = /\.(js|mjs|html|json|css|webmanifest|svg|map)$/i;
 
 // Every token the family build carries that the public one must not: the sentinel, the file token
-// and every room id the family plan exports.
-const TOKENS = [FAMILY_SENTINEL, FAMILY_FILE_TOKEN, 'ww-private-family', ...FAMILY_PLACEHOLDER_PLAN.rooms.map((r) => r.id)];
+// and the family plan's own token. (The plan's room names are ordinary words the public house uses too, so the
+// plan carries a token of its own for this search instead.)
+const TOKENS = [FAMILY_SENTINEL, FAMILY_FILE_TOKEN, 'ww-private-family', FAMILY_PLAN_TOKEN];
 
 async function bundle(mode) {
   const out = await build({
@@ -53,7 +53,7 @@ describe('the public build excludes the private family edition', () => {
     }
   });
 
-  it('has no emitted text file with the sentinel, a family file token or a family room id', () => {
+  it('has no emitted text file with the sentinel, a family file token or the plan token', () => {
     for (const t of TOKENS) expect({ token: t.length, files: hits(pub, t) }).toEqual({ token: t.length, files: [] });
   });
 
@@ -66,10 +66,10 @@ describe('the public build excludes the private family edition', () => {
 });
 
 describe('the family build includes it (the search is not vacuous)', () => {
-  it('has the family chunk, the sentinel and the placeholder room id', () => {
+  it('has the family chunk, the sentinel and the plan token', () => {
     expect([...fam.keys()].some((n) => /family/i.test(n))).toBe(true);
     expect(hits(fam, FAMILY_SENTINEL).length).toBeGreaterThan(0);
-    for (const r of FAMILY_PLACEHOLDER_PLAN.rooms) expect(hits(fam, r.id).length).toBeGreaterThan(0);
+    expect(hits(fam, FAMILY_PLAN_TOKEN).length).toBeGreaterThan(0);
   });
 
   it('lists the family chunk in its manifest', () => {
