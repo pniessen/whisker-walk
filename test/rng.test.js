@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { mulberry32, seedFromCode } from '../src/rng.js';
+import { mulberry32 as jobsMulberry32 } from '../src/jobs/tools.js';
 import { createGoals } from '../src/goals.js';
 import { createQuest, QUEST_TYPES } from '../src/quests.js';
 
@@ -19,6 +20,14 @@ describe('mulberry32', () => {
 
   it('different seeds diverge', () => {
     expect(mulberry32(1)()).not.toBe(mulberry32(2)());
+  });
+
+  // The jobs chunk keeps its own copy (a lazy chunk that imports a start-up module splits the bundle); it must give the same numbers.
+  it("the jobs chunk's copy (jobs/tools.js) is the same stream", () => {
+    for (const seed of [0, 1, 42, 0x7fffffff, 0x80000000, 0xffffffff, -1, 3.7]) {
+      const a = mulberry32(seed), b = jobsMulberry32(seed);
+      for (let i = 0; i < 20; i++) expect(b()).toBe(a());
+    }
   });
 });
 

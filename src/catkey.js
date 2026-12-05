@@ -18,6 +18,14 @@ export const SECRET_KEY = 'whisker-walk-secret';
 export const LINK_CODE_KEY = 'whisker-walk-cloudcode';
 export const LINK_SECRET_KEY = 'whisker-walk-cloudsecret';
 export const KEY_BACKUP_KEY = 'whisker-walk-key.before-cloud';
+// The catch-up's base (src/game/catsync.js): the cloud revision and the copy of the save both sides last
+// agreed on. It belongs to one link and one save, so it is forgotten whenever either is replaced (a new
+// link, an unlink, a Load from cloud, a restored backup). Kept, it would make the next merge count the
+// gains since it twice, or take paws away. Forgotten, the next merge takes the larger of each counter.
+export const SYNCBASE_KEY = 'whisker-walk-syncbase';
+export function forgetSyncBase(storage) {
+  try { storage.removeItem(SYNCBASE_KEY); } catch { /* storage is gone: the base cannot be read either */ }
+}
 const FIELDS = [['id', PLAYER_KEY], ['secret', SECRET_KEY], ['code', LINK_CODE_KEY], ['linkSecret', LINK_SECRET_KEY]];
 
 const str = (v) => (typeof v === 'string' && v.length > 0 ? v : null);
@@ -57,6 +65,7 @@ export function applyKeyState(storage, state) {
       const v = str(state?.[name]);
       if (v === null) storage.removeItem(key); else storage.setItem(key, v);
     }
+    if (str(state?.code) !== before.code || str(state?.linkSecret) !== before.linkSecret) forgetSyncBase(storage);
     return true;
   } catch {
     try {

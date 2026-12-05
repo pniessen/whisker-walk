@@ -294,7 +294,7 @@ describe('the game client against the SQL', () => {
 
   // names passed as the first string argument to the client's RPC helpers
   const rpcNames = new Set(
-    [...clientSrc.matchAll(/\b(?:rpc|viaRpc|v11|deleteCall|hopCall)\(\s*'([a-z_0-9]+)'/g)].map((x) => x[1]),
+    [...clientSrc.matchAll(/\b(?:rpc|readRows|v11|deleteCall|hopCall)\(\s*'([a-z_0-9]+)'/g)].map((x) => x[1]),
   );
   const defNames = new Set(functionDefs(migrations).map((d) => d.name));
   const st = executeState(migrations, [...defNames]);
@@ -340,16 +340,17 @@ describe('the game client against the SQL', () => {
     for (const o of others) expect(defNames.has(o.split(':')[1]), o).toBe(true);
   });
 
-  it('tables the client names with .from() exist; reads are only on the legacy fallback paths', () => {
+  it('tables the client names with .from() exist; profiles and friendships are read only through RPCs', () => {
     const tables = new Set(createdTables(migrations).map((t) => t.table));
     const fromNames = new Set();
     for (const f of ['src/cloud.js', 'src/crashlog.js', 'src/perfupload.js']) {
       const t = readFileSync(new URL(f, ROOT), 'utf8');
       for (const x of t.matchAll(/\.from\(\s*['"]([a-z_]+)['"]/g)) fromNames.add(x[1]);
     }
-    // cloud.js's legacy select(table, ...) fallback names these two tables
-    for (const x of clientSrc.matchAll(/\bselect\(\s*'([a-z_]+)'\s*,/g)) fromNames.add(x[1]);
-    for (const t of ['crash_reports', 'perf_reports', 'profiles', 'friendships']) expect(fromNames.has(t), t).toBe(true);
+    for (const t of ['crash_reports', 'perf_reports']) expect(fromNames.has(t), t).toBe(true);
+    // the old table-select fallback is gone (audit finding 5): no table read, no PostgREST filter string
+    for (const t of ['profiles', 'friendships']) expect(fromNames.has(t), t).toBe(false);
+    expect(clientSrc).not.toMatch(/\bselect\(\s*'(?:profiles|friendships)'/);
     for (const t of fromNames) expect(tables.has(t), t).toBe(true);
     // insert-only tables: the client must not select from them (anon has no select)
     const priv = anonTablePrivileges(migrations);
@@ -359,9 +360,9 @@ describe('the game client against the SQL', () => {
     expect(reportSenders).not.toMatch(/\.insert\([^)]*\)\s*\.select/);
   });
 
-  it('the legacy table-read fallback (profiles/friendships) is dead on a migrated database, by design', () => {
-    // viaRpc() only reaches select() when the RPC is missing; after 0001 anon has no
-    // privilege on these tables, so that path would error rather than leak.
+  it('profiles and friendships are closed to anon, which is why the client reads them only through the RPCs', () => {
+    // after 0001 anon has no privilege on these tables: a direct select could only error,
+    // so cloud.js no longer has one (audit finding 5).
     const priv = anonTablePrivileges(migrations);
     expect(priv.has('profiles')).toBe(false);
     expect(priv.has('friendships')).toBe(false);

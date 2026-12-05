@@ -53,6 +53,7 @@ jobs:
     needs: gate
     if: needs.gate.outputs.current == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # as ci.yml: a hung shard stops here, not after six hours
     concurrency:
       group: ci-static-${{ github.ref }}
       cancel-in-progress: true
@@ -85,6 +86,10 @@ jobs:
         run: npm run anycheck
       - if: steps.stale.outputs.stale != 'true'
         run: npm run filesize
+      - if: steps.stale.outputs.stale != 'true'
+        run: npm run cycles
+      - if: steps.stale.outputs.stale != 'true'
+        run: npm run fnlength
 
   # The whole suite, split over four machines that run side by side. One
   # machine took about 12 minutes; a quarter each takes about a quarter of
@@ -94,6 +99,7 @@ jobs:
     needs: [gate, static]
     if: needs.gate.outputs.current == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30 # as ci.yml: a hung shard stops here, not after six hours
     concurrency:
       group: ci-test-${{ matrix.shard }}-${{ github.ref }}
       cancel-in-progress: true
@@ -128,6 +134,7 @@ jobs:
   build:
     needs: [static, test]
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # as ci.yml: a hung shard stops here, not after six hours
     concurrency:
       group: ci-build-${{ github.ref }}
       cancel-in-progress: true

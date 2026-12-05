@@ -2,6 +2,9 @@ name: Supabase keep-alive
 
 # Supabase pauses free-tier projects after 7 days of inactivity. This pings
 # the project a few times a week so it never idles long enough to pause.
+# The project is on the Pro plan now (docs/RECOVERY.md), which does not pause:
+# the ping is kept as a twice-weekly check that the project and the public key
+# still answer (a red run is an email to the owner). Removing it is the owner's call.
 #
 # The ping calls one database function through the REST API:
 #
@@ -36,9 +39,14 @@ on:
     - cron: '17 9 * * 1,4'
   workflow_dispatch:
 
+# The ping needs no GitHub token at all (review 2026-12-05, #16): without this block the job
+# would get the repository's default token.
+permissions: {}
+
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Ping Supabase REST API
         env:

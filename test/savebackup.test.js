@@ -129,8 +129,15 @@ describe('save backups: storage that throws', () => {
     expect(JSON.parse(map.get(KEY)).points).toBe(4);
     expect(p.backupInfo()).toEqual([]);
     expect(() => p.reset()).not.toThrow();
-    expect(() => p.replaceFromPayload({ version: 4, points: 9 })).not.toThrow();
-    expect(p.state.points).toBe(9);
+    // Load from cloud is the one step that waits for its copy, as restoreBackup does (review 2026-12-05, #4):
+    // without the undo copy this device's cat would be gone for good. It still never throws, and play goes on.
+    const before = p.state.points;
+    let loaded;
+    expect(() => { loaded = p.replaceFromPayload({ version: 4, points: 9 }); }).not.toThrow();
+    expect(loaded).toBe(false);
+    expect(p.state.points).toBe(before);
+    p.addPoints(2);
+    expect(JSON.parse(map.get(KEY)).points).toBe(before + 2);
   });
 
   it('a storage whose every call throws still gives a playable game', () => {
