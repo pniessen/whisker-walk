@@ -8,6 +8,7 @@ import { setGrow } from '../src/grow.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
 import { FLOOD, ROCK, logGap, logMargin } from '../src/placestory/longdry/pinesground.js';
 import { CARRY_REACH } from '../src/game/interactcarry.js';
+import { tickFindNose } from '../src/foundwear/live.js';
 import { walkHarness, fakeDocument, areas } from './helpers/walkharness.js';
 
 afterEach(() => { setLongDryForced(null); setGrow(null); vi.restoreAllMocks(); });
@@ -136,6 +137,27 @@ describe('the Gathering: the way there', () => {
     expect(w.toasts()).toMatch(/lake.*plank bridge/i);
     w.put(37.4, 32.6);
     expect(card(w)).toMatch(/lay down your clues/i);
+    w.end();
+  }, 120_000);
+});
+
+describe('one trail at a time', () => {
+  it.each(['woods', 'gorge'])('%s: the walk’s hidden-find sniff lays no yellow prints while the part is open, and does after', async (place) => {
+    const w = await walk(place);
+    const state = w.h.progression.state;
+    state.unlocked.cats.push('tabby'); // (a Twitchy Nose cat)
+    const laid = vi.spyOn(w.session.scent, 'trailTo');
+    const nose = () => {
+      w.session.find = { taken: false, spot: { id: 'a-find', x: w.cat.x + 3, z: w.cat.z }, update: () => null, dispose() {} };
+      Object.assign(w.session, { idleTime: 5, walkTime: (w.session.walkTime ?? 0) + 100 });
+      return tickFindNose(w.session, 0.1, state);
+    };
+    w.step();
+    expect(nose()).toBe(false);
+    w.session.story.dispose();
+    laid.mockClear();
+    expect(nose()).toBe(true);
+    expect(laid).toHaveBeenCalled();
     w.end();
   }, 120_000);
 });
