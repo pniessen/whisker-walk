@@ -189,3 +189,88 @@ inside the picture with 5% to spare on every side.
 **Build**: R1 to R6 pass; the story can be planned, with the child and iPad test as its first milestone. **Change**:
 one fails and has a cheap fix. **Drop**: R1 and R2 both fail with no cheap fix. A child and an iPad are still not available:
 nothing here can pass for them.
+
+## Round 3: results (2026-12-05, build box, headless Chrome)
+
+Desktop 1024x768 with V; phone 375x812 (scale 3, mobile emulation) with real touch events on the meow button. Tabby.
+The box was heavily loaded by other work, so timings are pessimistic for that machine and say nothing about an iPad.
+
+**Verdict: change (small).** The camera finds the chick, the gestures are big, a call cuts them short and the hen is a
+farm hen. By the rule above it is not "build": the new "wood" gesture throws the chick off the bottom of the screen, and
+in the hop yard itself scenery can still hide it.
+
+### What changed
+
+- A call turns the view toward the chick, only while she stands. While she walks, or once she turns the view herself, an
+  arrow at the screen edge points to it instead.
+- The turn also avoids scenery between the camera and the chick or her (rays against the farm's meshes). Added after the
+  first measurements showed the well and the puzzle's own steps hiding it.
+- "wood": a leap at the rail, thrown back, legs in the air. "lost": runs a ring, then stretches tall and peers. "here":
+  three high bounces. Each of the five answers has its own synth sound.
+- A call cuts a gesture or a walk and plans again; mid-hop it is planned on landing. The same answer is not restarted
+  until its big movement is over, so calling and calling still shows it.
+- The grown hen is the farm's own black hen (hen-4) at 1.6x, moved beside the yard.
+
+### Against the criteria
+
+| | Result | |
+|---|---|---|
+| R1a in view | **Pass** on open grass | 24 cases a size (and 8 more at 6 m): 0 off-screen samples from 1.5 s (218 desk, 250 phone); on screen by 0.45 s / 0.64 s at the latest. At 1.5 and 2.5 m the answer is mostly over before 1.5 s; all end on screen. |
+| R1b not hidden | **Pass** on open grass | Least visible: 96% desk, 86% phone (a first-walk card lay over the bird in the phone's two lowest). |
+| R1c hands off | **Pass** | 5 walking cases a size: view not turned at all, arrow on the correct side, never with the bird on screen. A scripted drag keeps the view hers. |
+| R2a bigger | **Pass** | table below |
+| R2b told apart | **Fail** | below |
+| R2c sounds | **Pass** for what can be measured | Five recipes differ (test); each started once with its gesture; notes stopped on a cut. **Nobody heard them.** |
+| R3 cut short | **Pass** | New plan within 53 ms (desk), 29 ms (phone). Mid-hop, repeated calls and 3,000 random interruptions in the rules test: no walk gave up, never in water or a solid, top and home still reachable. |
+| R4 hen | **Pass** | 109 farm animal meshes + the chick = 110, counted in the game; hen 0.80 m to the chick's 0.47 m (1.7x), black to yellow. No new hen is built. |
+| R5 still holds | **Pass** | 1,117 states, slowest reason 1.03 s, one press a step (tests); chick 41 px or more at 1.5 to 4 m (phone: except the two under the card). The Space and paw-button climb was not repeated in the browser this round. |
+| R6 cost | **Pass** | typecheck, any, file size, cycles, function length, lint, build, headroom green (start-up 705.1 of 720 kB); no trace in `dist/`; no storage calls; no baseline or ceiling changed. Full suite on the loaded box: 27,402 passed, 61 skipped, 4 timed out (Fair and Reef files); those three files pass run alone. |
+
+Gestures, with the camera held still: farthest the middle of the drawn bird moved, over its own height.
+
+| | wood | lost | here | gap | water |
+|---|---|---|---|---|---|
+| 1024x768 | 4.8 | 2.3 | 1.6 | 1.2 | 1.6 |
+| 375x812 | 4.8 | 2.2 | 1.6 | 1.2 | 1.6 |
+| Round 2, desk (measured a little differently) | 0.47 | 0.40 | not measured | 1.46 | 1.25 |
+
+By eye, from frame strips (mine, not film, not a child):
+
+- **gap**, **water**, **here**: clear.
+- **wood**: the leap and bounce are unmistakable, but it then lands **below the screen** for about 0.7 s of 2.4 (44 of 144
+  frames, both sizes), with only the arrow showing. An earlier run, with the camera at another angle, kept it in. The turn
+  judges where the bird stands, not where a gesture throws it.
+- **lost**: reads as running about, then looking; at 25 px the stretch is slight.
+- **hop / flap-down**: in this round's stills they look much alike but for where it ends. Their code is as in round 2.
+  The phone's hop strip was under a first-walk card and was not judged.
+
+### The hop yard (not in the criteria: added once scenery was seen to matter)
+
+18 usable cases a size, chick 2.5 m off, in and round the steps:
+
+| Under 60% visible once still | desk | phone |
+|---|---|---|
+| Turning past the cat only | 6 | 3 |
+| Turning past scenery too | 2 | 2 (one at 1%) |
+
+The ray test is also **too dear to keep**: a median 9 ms a frame while it works, single frames of 230 to 610 ms, and up
+to 180 ms on a call. A story would need a short list of the few things that can hide the chick (well, steps, walls) as
+boxes and circles, and the layout chosen so that one side is always open.
+
+### Measured, by eye, and not tested
+
+- **Measured:** on-screen samples and gesture travel (the real camera, in the page); visible share (marker colour in
+  screenshots); mesh count and heights; sound starts and stops; camera timings; rules and interruptions
+  (`test/chicktry.test.js`, 18 tests).
+- **By eye only (mine):** which gestures can be told apart; that the hen is plainly another bird.
+- **Needs a real child or iPad:** whether the camera turn helps or confuses her (it can be 160 degrees); whether she
+  notices or follows the arrow; every sound; what each gesture means to a 9-year-old; the frame cost; Safari and thumbs.
+- Not tried: zoom steps other than the default, reduced motion, couch or co-walk, a second cat's call.
+
+### Before the story is built
+
+1. Keep a gesture's whole reach in the picture (judge the view against where it throws the bird, or throw it sideways).
+2. Replace the rays with a short occluder list, and lay the yard out so the chick can be seen from some side.
+3. Then the iPad and the child, before the hatching, plank and roof.
+
+Round 1's size estimate (L, nearer XL) stands; the camera help is a new part of it (about 200 lines in the trial).

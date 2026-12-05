@@ -19,6 +19,10 @@ export const RULES = Object.freeze({
   ANSWER: 0.7,   // the "I heard you" double bounce
 });
 
+// The gestures, and how long each one's big movement takes. A new call cuts a gesture short unless it would only start
+// the same one again before its big movement is over (a child who calls and calls still gets to see it).
+export const GESTURES = Object.freeze({ gap: 2.0, water: 2.0, wood: 2.0, lost: 2.4, here: 1.3 });
+
 // The hop yard: a chain A-D (each 0.25 higher), and a second start E-F whose next thing (G) is too tall.
 const step = (id, kind, x, z, h) => Object.freeze({ id, kind, x, z, h });
 export const STEPS = Object.freeze([
@@ -61,9 +65,10 @@ export function answerPose(left) {
   return { lift: 0.2 * s, puff: 1 + 0.3 * s };
 }
 
-// How a gesture moves the whole bird (one mesh), k seconds in: fwd (metres toward what stops it), lift, lean, tip, puff.
+// How a gesture moves the whole bird (one mesh), k seconds in: fwd (metres toward what stops it), side (metres across),
+// lift, lean (tips forward), tip (sideways), turn (added to its heading), puff (wider), tall (stretched up).
 export function gesturePose(kind, k) {
-  const p = { fwd: 0, lift: 0, lean: 0, tip: 0, puff: 1 };
+  const p = { fwd: 0, side: 0, lift: 0, lean: 0, tip: 0, turn: 0, puff: 1, tall: 1 };
   const mix = (a, b, from, to) => a + (b - a) * Math.max(0, Math.min(1, (k - from) / (to - from)));
   const arc = (from, to, h) => (k > from && k < to ? h * Math.sin((Math.PI * (k - from)) / (to - from)) : 0);
   if (kind === 'gap') { // a run-up, a teeter on the very edge with wings out, a big hop back
@@ -78,8 +83,30 @@ export function gesturePose(kind, k) {
     if (k > 0.45 && k < 0.95) p.lean = -0.5;
     if (k > 1.0 && k < 2.0) { p.tip = 0.7 * Math.sin((k - 1.0) * 28); p.puff = 1.25; }
   }
-  if (kind === 'wood') p.lean = Math.max(0, Math.sin(k * Math.PI * 2.8)) * 1.0; // pecks
-  if (kind === 'lost') p.lean = -0.2;
+  if (kind === 'wood') { // a crouch, a leap right at it, BONK, thrown back onto its back, legs kicking, up again
+    if (k < 0.2) { p.fwd = mix(0, -0.1, 0, 0.2); p.tall = mix(1, 0.65, 0, 0.2); p.puff = mix(1, 1.25, 0, 0.2); }
+    else if (k < 0.5) { p.fwd = mix(-0.1, 0.18, 0.2, 0.5); p.lift = 0.65 * Math.sin(mix(0, Math.PI / 2, 0.2, 0.5)); p.lean = 0.5; }
+    else if (k < 1.0) { p.fwd = mix(0.18, -0.65, 0.5, 1.0); p.lift = mix(0.65, 0.15, 0.5, 1.0) + arc(0.5, 1.0, 0.2); p.lean = mix(0.5, -1.5, 0.5, 0.85); p.puff = 1.3; }
+    else if (k < 1.7) { p.fwd = -0.65; p.lift = 0.15; p.lean = -1.5; p.tip = 0.45 * Math.sin((k - 1.0) * 18); p.puff = 1.2; }
+    else if (k < 2.0) { p.fwd = -0.65; p.lift = mix(0.15, 0, 1.7, 2.0) + arc(1.7, 2.0, 0.35); p.lean = mix(-1.5, 0, 1.7, 1.95); }
+    else { p.fwd = mix(-0.65, 0, 2.0, 2.4); p.lift = arc(2.0, 2.2, 0.12) + arc(2.2, 2.4, 0.12); }
+  }
+  if (kind === 'lost') { // round in a ring on the spot, then stretched up tall, peering one way and the other
+    if (k < 1.2) {
+      const a = (k / 1.2) * Math.PI * 2;
+      p.fwd = 0.35 * Math.sin(a); p.side = 0.35 * (1 - Math.cos(a)); p.turn = a;
+      p.lift = 0.18 * Math.abs(Math.sin((k / 1.2) * Math.PI * 4));
+    } else if (k < 2.4) {
+      const a = ((k - 1.2) / 1.2) * Math.PI * 2;
+      p.tall = 1 + 0.55 * Math.min(1, (k - 1.2) / 0.15, (2.4 - k) / 0.15); p.puff = 0.9;
+      p.turn = 1.7 * Math.sin(a); p.side = 0.28 * Math.sin(a);
+    }
+  }
+  if (kind === 'here') { // three big bounces up and down, facing her
+    const up = arc(0, 0.4, 1) + arc(0.45, 0.85, 1) + arc(0.9, 1.3, 1);
+    p.lift = 0.65 * up; p.puff = 1 + 0.4 * up;
+    if (up === 0 && k < 1.35) { p.tall = 0.7; p.puff = 1.3; } // squashed flat between them
+  }
   return p;
 }
 
@@ -145,6 +172,7 @@ export function createChickSim({ steps = STEPS, hurdles = HURDLES, puddles = PUD
   let queue = [];
   let act = /** @type {Doing | null} */ (null);
   let repeats = 0, lastWhy = '', answer = 0, gaveUp = 0;
+  let pending = /** @type {Parameters<typeof seatBy>[1] & { on: string | null } | null} */ (null); // a call made while it was in the air: planned when it lands
 
   // The ground round the steps: ring points the walk can go by when a step is in the straight way.
   const { free, open, nodes, links } = graphFor(steps, world);
@@ -192,6 +220,8 @@ export function createChickSim({ steps = STEPS, hurdles = HURDLES, puddles = PUD
     return s ? foot(s, p) : p;
   };
 
+  const hereIAm = (cat) => move({ kind: 'here', face: bearing(chick, cat), dur: GESTURES.here + 0.1 });
+
   // Plans the answer to one call. cat: { x, z, on: step id | null, yaw?, eye? }.
   function plan(cat) {
     const here = chick.on ? byId.get(chick.on) : null;
@@ -201,14 +231,14 @@ export function createChickSim({ steps = STEPS, hurdles = HURDLES, puddles = PUD
     if (here && there) {
       if (here === there) {
         const to = seatBy(there, cat, chick);
-        return dist(chick, to) < 0.15 ? { out: 'here', q: [] } : { out: 'come', q: [walk(to)] };
+        return dist(chick, to) < 0.15 ? { out: 'here', q: [hereIAm(cat)] } : { out: 'come', q: [walk(to)] };
       }
       if (dist(here, there) - 2 * RULES.HALF > RULES.GAP) return { out: 'gap', q: [show('gap', bearing(chick, there))] };
       if (there.h - here.h > RULES.RISE) return { out: 'flap', q: [hop(foot(there, chick), 0, null, 'flap')] };
       return { out: there.h < here.h ? 'down' : 'hop', q: [hop(seatBy(there, cat, chick), there.h, there.id)] };
     }
     // already beside her (and not hidden behind her): nothing to walk, it just answers
-    if (!here && !there && dist(chick, cat) <= RULES.STOP + 0.15 && dist(chick, besideGround(cat, chick)) < 0.25 && !blocker(chick, cat, world)) return { out: 'here', q: [] };
+    if (!here && !there && dist(chick, cat) <= RULES.STOP + 0.15 && dist(chick, besideGround(cat, chick)) < 0.25 && !blocker(chick, cat, world)) return { out: 'here', q: [hereIAm(cat)] };
     const q = [];
     const from = here ? foot(here, cat) : { x: chick.x, z: chick.z };
     let goal = there ? foot(there, from) : outside(toward(cat, from, Math.min(RULES.STOP, dist(cat, from))));
@@ -242,20 +272,31 @@ export function createChickSim({ steps = STEPS, hurdles = HURDLES, puddles = PUD
     return a.t > 8; // a walk that never arrives gives up where it is
   }
 
+  // A new plan, over whatever it was doing on its feet (a gesture or a walk).
+  function begin(cat) {
+    const p = plan(cat);
+    const next = p.q[0];
+    // the very gesture it is in the middle of: let its big movement finish
+    if (act && p.q.length === 1 && next.kind === act.kind && act.t < GESTURES[act.kind] && Math.cos(next.face - act.face) > 0.8) return p.out;
+    act = null;
+    queue = p.q;
+    if (p.out === 'here') chick.yaw = bearing(chick, cat);
+    if (!['lost', 'gap', 'water', 'wood'].includes(p.out)) { lastWhy = ''; repeats = 0; }
+    return p.out;
+  }
+  const airborne = () => act?.kind === 'hop' || act?.kind === 'flap';
+
   return {
     chick, steps,
+    get next() { return act ?? queue[0] ?? null; },
     get busy() { return !!act || queue.length > 0; },
     get act() { return act; },
     get answer() { return answer; },
     get gaveUp() { return gaveUp; },
     call(cat) {
       answer = RULES.ANSWER; // every call, whatever else it is doing
-      if (act || queue.length) return 'busy';
-      const p = plan(cat);
-      queue = p.q;
-      if (p.out === 'here') chick.yaw = bearing(chick, cat);
-      if (!['lost', 'gap', 'water', 'wood'].includes(p.out)) { lastWhy = ''; repeats = 0; }
-      return p.out;
+      if (airborne()) { pending = cat; return 'wait'; }
+      return begin(cat);
     },
     step(dt) {
       answer = Math.max(0, answer - dt);
@@ -280,6 +321,7 @@ export function createChickSim({ steps = STEPS, hurdles = HURDLES, puddles = PUD
           chick.y = act.kind === 'flap' ? 0 : act.y;
           chick.on = act.kind === 'flap' ? null : act.on;
           act = null;
+          if (pending) { const cat = pending; pending = null; begin(cat); }
         }
         return;
       }
