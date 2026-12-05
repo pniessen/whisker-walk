@@ -8,7 +8,7 @@ const TOASTS_UNDER = '[data-guide-line], #hud-job-caption, #hud-badges:not(.hidd
 const GAP = 6;
 const home = new WeakMap(); // element -> { css: its own `top`, set: the px string put there since }
 
-const boxes = (/** @type {any} */ doc, /** @type {string} */ sel) => /** @type {DOMRect[]} */ ([...(doc?.querySelectorAll?.(sel) ?? [])].map((e) => e.getBoundingClientRect?.()).filter((r) => r?.height > 0));
+const boxes = (/** @type {Document | undefined} */ doc, /** @type {string} */ sel) => /** @type {DOMRect[]} */ ([...(doc?.querySelectorAll?.(sel) ?? [])].map((e) => e.getBoundingClientRect?.()).filter((r) => r?.height > 0));
 const beside = (/** @type {DOMRect} */ r, /** @type {DOMRect} */ own) => r.right <= own.left || r.left >= own.right;
 
 // Put `el` below what stands in its own place. Returns the px top it was moved to (null: the stylesheet's place stands) and its own rect there (null: not on screen).
@@ -31,8 +31,8 @@ function stand(/** @type {HTMLElement} */ el, /** @type {Document} */ doc, /** @
 }
 
 /** The walk's toasts, where the stylesheet has them at the top of the screen, stand under the line or caption there. Ask again once it has gone. */
-export function clearToasts(/** @type {any} */ doc, /** @type {{ innerHeight: number } | undefined} */ win, tv = false) {
-  const t = doc?.querySelector?.('#hud-toasts');
+export function clearToasts(/** @type {Document | undefined} */ doc, /** @type {{ innerHeight: number } | undefined} */ win, tv = false) {
+  const t = /** @type {HTMLElement | null | undefined} */ (doc?.querySelector?.('#hud-toasts'));
   if (!t?.style) return;
   t.style.top = '';
   const own = t.getBoundingClientRect?.();
@@ -45,7 +45,7 @@ export function clearToasts(/** @type {any} */ doc, /** @type {{ innerHeight: nu
 
 /** A line that only stands below (it does not move the toasts): `also` names more things it must stand under. */
 export function placeBelow(/** @type {HTMLElement} */ el, /** @type {Document} */ doc, /** @type {{ innerHeight: number } | undefined} */ win, also = '') {
-  if (el?.getBoundingClientRect) stand(el, doc, win?.innerHeight ?? 0, also ? `${IN_THE_WAY}, ${also}` : IN_THE_WAY);
+  if (el && 'getBoundingClientRect' in el) stand(el, doc, win?.innerHeight ?? 0, also ? `${IN_THE_WAY}, ${also}` : IN_THE_WAY);
 }
 
 /**
