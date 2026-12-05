@@ -139,7 +139,7 @@ describe('the rules every built story keeps (src/placestory/list.js)', () => {
   it('has a known place, its module, a card, its own wear ids and bits, and quiet ids that are real jobs', () => {
     const ids = [];
     for (const [place, row] of rows) {
-      expect(STORY_PLACE_IDS).toContain(place);
+      expect(STORY_PLACE_IDS).toContain(row.record ?? place);
       expect(existsSync(row.module), row.module).toBe(true);
       expect(STORY_CARDS[place], `${place} has no card in cards.js`).toBeTruthy();
       if (!STORY_TEXT[place] && !JOB_CARD_TEXT[place]) expect(STORY_CARDS[place].done, `${place} has no usual card, so it needs done lines`).toBeTruthy();

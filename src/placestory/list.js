@@ -9,6 +9,8 @@
 //     wear: [{ id: 'brasscollar', name: 'Brass-button Collar', slot: 'collar', bit: 0 }],
 //     journal: { emoji: '⛵', title: 'A Button for a Key', line: (rec) => (rec.done ? 'The boat sails.' : null) },
 //   },
+// The Long Dry (longdry/): five territories, ONE saved record, `longdry`; off unless ?longdry=1 (hook.js storyRow).
+const longDry = (/** @type {string} */ place, /** @type {() => Promise<{ story: import('../types/placestory.js').PlaceStory }>} */ load) => ({ module: `src/placestory/longdry/${place}.js`, load, record: 'longdry' });
 /** @type {Record<string, import('../types/placestory.js').StoryRow>} */
 export const PLACE_STORIES = {
   neighborhood: {
@@ -57,4 +59,13 @@ export const PLACE_STORIES = {
     wear: [{ id: 'brassbuttoncollar', name: 'Brass-button Collar', slot: 'collar', bit: 0 }],
     journal: { emoji: '⛵', title: 'A Button for a Key', line: (rec) => (rec.done ? 'The boy’s boat sails round the fountain with its flag again.' : rec.step ? 'A boy by the fountain is waiting for his boat.' : null) },
   },
+  woods: {
+    ...longDry('woods', () => import('./longdry/woods.js')),
+    // (the one page of the five: the clue pictures she has, in the territories' order, and how many clans trust her)
+    journal: { emoji: '💧', title: 'The Long Dry', line: (rec, group) => `${['🪵 ', '🐾 ', '〰️ ', '🌊 ', '🏞️ '].filter((_, i) => rec.flags & (32 << i)).join('')}${[1, 2, 4, 8, 16].filter((b) => rec.flags & b).length} of 5 ${group}s trust you.` },
+  },
+  river: longDry('river', () => import('./longdry/river.js')),
+  moor: longDry('moor', () => import('./longdry/moor.js')),
+  pines: longDry('pines', () => import('./longdry/pines.js')),
+  gorge: longDry('gorge', () => import('./longdry/gorge.js')),
 };
