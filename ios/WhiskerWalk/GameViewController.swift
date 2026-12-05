@@ -275,7 +275,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
             decisionHandler(.cancel)
             return
         }
-        switch NavigationRule.decide(url) {
+        // targetFrame, not sourceFrame: sourceFrame can be nil for the app's own loads.
+        let tapped = navigationAction.navigationType == .linkActivated
+        switch NavigationRule.decide(url, tapped: tapped, mainFrame: navigationAction.targetFrame?.isMainFrame ?? false) {
         case .allow:
             decisionHandler(.allow)
         case .openExternally:
@@ -310,7 +312,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     /// target="_blank" links and window.open: never a second web view.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = navigationAction.request.url, NavigationRule.decide(url) == .openExternally {
+        if let url = navigationAction.request.url,
+           NavigationRule.decide(url, tapped: navigationAction.navigationType == .linkActivated,
+                                 mainFrame: navigationAction.sourceFrame.isMainFrame) == .openExternally {
             UIApplication.shared.open(url)
         }
         return nil
