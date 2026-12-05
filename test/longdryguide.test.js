@@ -1,0 +1,104 @@
+// The Long Dry, found by playing the whole saga from a new save: a child must always be told where to go next, and the rest of
+// the game must not talk over the story while she plays it. The story stays behind ?longdry=1.
+import { describe, it, expect, afterEach } from 'vitest';
+import { setLongDryForced } from '../src/longdryflag.js';
+import { cleanRecord } from '../src/placestory/save.js';
+import { placeStoryCard } from '../src/placestory/cards.js';
+import { storyPagesHtml } from '../src/placestory/journalpage.js';
+import { longDryNext } from '../src/placestory/longdry/nextwords.js';
+import { createChapter } from '../src/placestory/longdry/core.js';
+import { TERRITORIES, trustBit } from '../src/placestory/longdry/rules.js';
+import { nextThing } from '../src/ui/nextthing.js';
+import { buildDressingModel } from '../src/ui/dressingroom.js';
+import { createProgression, CATALOG } from '../src/progression.js';
+import { memoryStorage } from './helpers/storage.js';
+import { withOffWords, bannedIn } from './helpers/offwords.js';
+
+afterEach(() => setLongDryForced(null));
+
+const rec = (over = {}) => ({ ...cleanRecord({}), ...over });
+const ALL = TERRITORIES.reduce((n, t) => n | trustBit(t), 0);
+const FOUR = ALL & ~trustBit('gorge');
+const STOPS = [
+  ['gathering', rec({ step: 1, flags: ALL, slot: [1] }), 'pines', /Pines.*island/],
+  ['dam', rec({ step: 2, flags: ALL, slot: [1] }), 'moor', /Moor/],
+  ['camp', rec({ step: 3, flags: ALL, slot: [1] }), 'woods', /home.*Woods/],
+];
+const save = (record, area = 'woods') => {
+  const s = createProgression(memoryStorage()).state;
+  s.clanPick.mine = 'woods';
+  s.placeStories = { longdry: record };
+  s.unlocked.areas = Object.keys(CATALOG.areas);
+  s.walks = { woods: 3 };
+  s.area = area;
+  s.tutorial.first = 'done';
+  return s;
+};
+
+describe('where to go next', () => {
+  it('is the Gathering, the dam or home, and nothing while a clan is still to visit', () => {
+    setLongDryForced(true);
+    for (const [kind, record, place, said] of STOPS) {
+      const stop = longDryNext(save(record));
+      expect([stop.kind, stop.place], kind).toEqual([kind, place]);
+      expect(stop.text, kind).toMatch(said);
+      expect(stop.text.length, kind).toBeLessThanOrEqual(90);
+      withOffWords(() => expect(bannedIn(longDryNext(save(record)).text)).toBeFalsy());
+    }
+    for (const record of [rec(), rec({ step: 1, flags: FOUR, slot: [1] }), rec({ step: 4, done: 1, flags: ALL })]) expect(longDryNext(save(record))).toBeNull();
+    expect(longDryNext({ ...save(STOPS[0][1]), clanPick: { mine: null } })).toBeNull();
+    setLongDryForced(false);
+    expect(longDryNext(save(STOPS[0][1]))).toBeNull();
+  });
+  it('the home screen says it, in both word sets, and a tap picks the place', () => {
+    setLongDryForced(true);
+    for (const [kind, record, place] of STOPS) {
+      const away = nextThing(save(record, 'neighborhood'));
+      expect([away.action, away.place], kind).toEqual(['place', place]);
+      expect(away.text).toBe(longDryNext(save(record)).text);
+      expect(nextThing(save(record, place)).action, kind).toBe('start');
+    }
+    withOffWords(() => expect(nextThing(save(STOPS[0][1])).text).toMatch(/^Every crew trusts you!/));
+    const locked = save(STOPS[0][1]);
+    locked.unlocked.areas = ['neighborhood'];
+    expect(nextThing(locked).id).not.toMatch(/longdry/);
+    setLongDryForced(false);
+    expect(nextThing(save(STOPS[0][1])).id).not.toMatch(/longdry/);
+  });
+  it('the card of that place on the map says it too', () => {
+    setLongDryForced(true);
+    for (const [kind, record, place] of STOPS) {
+      const card = (id) => buildDressingModel(save(record), CATALOG, { mapCard: id }).placeCard;
+      expect(card(place).townNote, kind).toBe(longDryNext(save(record)).text);
+      expect(card('river').townNote, kind).toBeFalsy();
+    }
+  });
+  it('a walk anywhere else in the five says it on its card', () => {
+    setLongDryForced(true);
+    for (const [kind, record, place] of STOPS) {
+      for (const t of TERRITORIES.filter((p) => p !== place)) {
+        expect(placeStoryCard(t, save(record), true).lines, `${kind} ${t}`).toEqual([longDryNext(save(record)).text]);
+      }
+    }
+  });
+  it('the journal says it', () => {
+    setLongDryForced(true);
+    for (const [kind, record] of STOPS) expect(storyPagesHtml(save(record).placeStories, undefined, 'woods'), kind).toContain(longDryNext(save(record)).text);
+  });
+  it('the visit that makes the fifth clan says it there and then, once', () => {
+    setLongDryForced(true);
+    let record = rec({ step: 1, flags: FOUR, slot: [1] });
+    let done = false;
+    const said = [];
+    const story = createChapter('gorge', () => ({ update() {}, over: () => done }));
+    const state = { clanPick: { mine: 'woods' }, get placeStories() { return { longdry: record }; } };
+    const live = story.start({ progression: { state }, record: () => record, session: {}, say: (t) => said.push(t) });
+    live.update(0.1, 0, {});
+    expect(said).toEqual([]);
+    record = rec({ ...record, flags: ALL });
+    done = true;
+    live.update(0.1, 0, {});
+    live.update(0.1, 0, {});
+    expect(said).toEqual([longDryNext(state).text]);
+  });
+});

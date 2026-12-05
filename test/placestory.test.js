@@ -359,7 +359,7 @@ describe('a story on a real walk', () => {
 describe('the hooks the walk keeps (a lost line here turns every story off)', () => {
   const src = (f) => readFileSync(`src/${f}`, 'utf8');
   it('shows the story pages on the journal screen', () => {
-    expect(src('ui/homebase.js')).toContain('${storyPagesHtml(s.placeStories)}');
+    expect(src('ui/homebase.js')).toContain('${storyPagesHtml(s.placeStories, undefined, s.clanPick?.mine)}');
   });
   it('updates, hears the meow and the jump, and is torn down', () => {
     expect(src('main.js')).toContain('session.story?.update(dt, t, session.cat.position)');

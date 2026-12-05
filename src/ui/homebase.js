@@ -1880,7 +1880,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
         <section class="journal-section"><h2>Journal 📖</h2>
           ${renderJournalHtml(s.journal ?? {}, goldenFound(s.golden, gold), gold.size,
     { chasedOff: s.feats?.intruder ?? 0 })}
-          ${storyPagesHtml(s.placeStories)}${renderThingsToWearHtml(s, CATALOG)}${passportHtml(s)}
+          ${storyPagesHtml(s.placeStories, undefined, s.clanPick?.mine)}${renderThingsToWearHtml(s, CATALOG)}${passportHtml(s)}
           <button type="button" class="hb-journal-friends" data-dr-sheet="colony">${escapeHtml(phrase('journal.friendsMoved'))}</button>
         </section>`;
       }
