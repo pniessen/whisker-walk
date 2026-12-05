@@ -142,6 +142,14 @@ function bot(h, opts = {}) {
   const herDing = () => until('her turn at the pad', () => turn() === 'hers', 90);
   const herHop = () => until('her turn at the star', () => offOnly() && lent(), 30);
   const over = () => until('the show is settled', () => !lent() && !offOnly(), 90);
+  // her two goes made to add up to his total (2 to 6), whatever he rolled: a level show
+  function drawLevel(his, atStar = () => {}) {
+    const dingWant = Math.min(3, his - 1), hopWant = his - dingWant;
+    ding(dingWant === 3 ? {} : dingWant === 2 ? { off: 0.8 } : { run: 1.5, off: 0.8 });
+    herHop();
+    atStar();
+    hop({ at: L.HOP_ANGLE - [Math.PI, (0.85 / 13) * Math.PI * 2, (0.42 / 13) * Math.PI * 2, 0][hopWant] });
+  }
   // One whole show. good: her best goes; else nothing hit. Ties are played out the same way.
   function show(good) {
     herDing();
@@ -159,7 +167,7 @@ function bot(h, opts = {}) {
   const accept = () => { go({ x: L.HOME.x + 0.2, z: L.HOME.z + 1.1 }); press('E — take up his challenge'); };
   return {
     h, session, player, camera, frames, until, go, line, press, meow, jump, rec, thing, rival, ribbonsOf, lent, offOnly, turn,
-    ding, hop, board, beside, herDing, herHop, over, show, start, accept, watch,
+    ding, hop, board, beside, herDing, herHop, over, drawLevel, show, start, accept, watch,
     reach: (v) => { reach = v; }, end: () => h.w.endWalk(),
   };
 }
@@ -374,11 +382,7 @@ describe('the show', () => {
       b.herDing();
       const his = b.ribbonsOf('his');
       if (his === 6 || his === 5 || his === 4 || his === 3) {
-        // make hers the same total
-        const dingWant = Math.min(3, his - 1), hopWant = his - dingWant;
-        b.ding(dingWant === 3 ? {} : dingWant === 2 ? { off: 0.8 } : { run: 1.5, off: 0.8 });
-        b.herHop();
-        b.hop({ at: L.HOP_ANGLE - [Math.PI, (0.85 / 13) * Math.PI * 2, (0.42 / 13) * Math.PI * 2, 0][hopWant] });
+        b.drawLevel(his);
         b.until('one more Ding!', () => b.turn() === 'hers', 90);
         expect(b.lent()).toBe(true);
         expect(b.ribbonsOf('hers')).toBe(0);
@@ -531,13 +535,20 @@ describe('jobs and other cats', () => {
     b.go(AWAY);
     b.start();
     b.herDing();
-    b.ding();
-    b.herHop();
+    // His roll is the walk's own chance, and a level show waits for her next Ding!. So she draws level here every time,
+    // whatever he rolled, and loses the one more Ding!: that settles it, and both ways on are walked on every run.
+    b.drawLevel(b.ribbonsOf('his'), () => {
+      south();
+      held('in the show, at her turn for the star');
+      expect(b.lent()).toBe(true);
+    });
+    b.until('one more Ding!', () => b.turn() === 'hers', 90);
     south();
-    held('in the show, at her turn for the star');
+    held('in the show, at one more Ding! after a draw');
     expect(b.lent()).toBe(true);
-    b.hop();
+    b.ding({ off: 3 });
     b.over();
+    expect(losses(b)).toBe(1);
     south();
     expect(set.active, 'the show over, the box is hers to notice').toBe(true);
     b.end();
