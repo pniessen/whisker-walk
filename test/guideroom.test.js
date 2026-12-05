@@ -56,6 +56,10 @@ describe('the direction line and the tip bubble', () => {
     r.place();
     expect(r.line.style.visibility).toBe('');
   });
+  it('the race counter: the line stands below it, and below a bubble that has stepped down for it', () => {
+    const r = rig({ on: { '#hud-objective': [box(83, 148, 207, 175)], '#hud-hint': [box(16, 192, 374, 240)] } });
+    expect(r.place()).toBe(246);
+  });
   it('the story card stands under the line', () => {
     const p = fakePage({ width: 390, height: 844 });
     const on = { '[data-guide-line]': [box(16, 262, 374, 310)] };

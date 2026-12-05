@@ -2,7 +2,7 @@
 // the top of a walk changes height and comes and goes. The line stands just below whatever is already where it wants to be, and goes back when that has gone.
 // DOM only, asked a few times a second by each guide. Never saved, never sent.
 
-const IN_THE_WAY = '#hud-hint:not(.hidden)';
+const IN_THE_WAY = '#hud-hint:not(.hidden), #hud-objective:not(.hidden)';
 const GAP = 6;
 const home = new WeakMap(); // line -> { css: its own `top`, set: the px string put there since }
 
