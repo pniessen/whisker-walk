@@ -80,6 +80,7 @@ export const STORY_CARDS = {
 };
 
 // The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none.
+const WHERE = /** @type {Record<string, string>} */ ({ gorge: 'longdry.where.gorge' });
 const longDryCard = (/** @type {string} */ place) => ({
   title: () => phrase('longdry.title'),
   preview: () => phrase('longdry.card.water'),
@@ -87,8 +88,10 @@ const longDryCard = (/** @type {string} */ place) => ({
   lines(rec, state) {
     const due = dueOn(place, rec, state?.clanPick?.mine);
     if (!due) return null;
-    if (due.kind === 'visit') return [() => phrase('longdry.card.trust', due.trusted, due.left)];
-    return [() => phrase({ prologue: 'longdry.card.water', gathering: 'longdry.card.gathering', dam: 'longdry.card.dam', ceremony: 'longdry.card.camp' }[due.kind])];
+    // where this place's chapter waits, in the world's own words
+    const where = (due.kind === 'prologue' || due.kind === 'visit') && WHERE[place] ? [() => phrase(WHERE[place])] : [];
+    if (due.kind === 'visit') return [() => phrase('longdry.card.trust', due.trusted, due.left), ...where];
+    return [() => phrase({ prologue: 'longdry.card.water', gathering: 'longdry.card.gathering', dam: 'longdry.card.dam', ceremony: 'longdry.card.camp' }[due.kind]), ...where];
   },
 });
 for (const place of TERRITORIES) STORY_CARDS[place] = longDryCard(place);
