@@ -57,19 +57,19 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 2 | NBH-2 | 3.0 | H/S | Dusk window glows and porch-lamp light pools on the street houses |
 | 3 | ~~PRK-1~~ | 3.0 | H/S | Park flower beds and meadow clumps (done 2026-11-27, parkbeauty.js) |
 | 4 | ~~MKT-2~~ | done | H/S | Done 2026-12-05: Market string bulbs and lantern light pools at dusk |
-| 5 | LGT-1 | 3.0 | H/S | Lighthouse sea sparkle path and whitecaps |
+| 5 | ~~LGT-1~~ | 3.0 | H/S | ~~Lighthouse sea sparkle path and whitecaps~~ Done: section 8 |
 | 6 | ~~SEA-1~~ | 3.0 | H/S | Seaside tide-foam lines and wet-sand sheen (done 2026-12-05, section 8) |
 | 7 | MOR-1 | 3.0 | H/S | Moor heather drifts and gorse patches (vertex colour only) |
-| 8 | RIV-1 | 3.0 | H/S | River sparkle and foam round the stepping stones |
-| 9 | FRM-1 | 3.0 | H/S | Farm crop-row colour variation and field-edge wildflowers |
-| 10 | ROF-1 | 3.0 | H/S | Rooftops chimney smoke and warm window flicker |
-| 11 | GRN-1 | 3.0 | H/S | Greenhouse condensation drops on the glass (no mesh) |
-| 12 | HSE-1 | 3.0 | H/S | Old House dust motes in window shafts |
-| 13 | PIN-1 | 3.0 | H/S | Pines needle-litter ground and sun shafts |
+| 8 | ~~RIV-1~~ | 3.0 | H/S | ~~River sparkle and foam round the stepping stones~~ Done: `riverbeauty.js` |
+| 9 | ~~FRM-1~~ | 3.0 | H/S | ~~Farm crop-row colour variation and field-edge wildflowers~~ Done: `farmbeauty.js` |
+| 10 | ROF-1 | 3.0 | H/S | Rooftops chimney smoke and warm window flicker (smoke already done in `roofsair.js`; only window flicker may be left) |
+| 11 | ~~GRN-1~~ | 3.0 | H/S | ~~Greenhouse condensation drops on the glass (no mesh)~~ Done: section 8 |
+| 12 | ~~HSE-1~~ | 3.0 | H/S | ~~Old House dust motes in window shafts~~ Done: `houseair.js` |
+| 13 | ~~PIN-1~~ | 3.0 | H/S | ~~Pines needle-litter ground and sun shafts~~ Done: section 8 |
 | 14 | GRG-1 | 3.0 | H/S | Gorge strata bands and wet streaks on rock walls (vertex/shader) |
 | 15 | CMP-1 | 3.0 | H/S | Clan camp fire glow pool and drifting sparks (shared camp code) |
-| 16 | DCK-1 | 2.0 | M/S | Docks water glints and lamp reflections |
-| 17 | DCK-2 | 2.0 | M/S | Docks lantern light pools on planks at dusk |
+| 16 | ~~DCK-1~~ | 2.0 | M/S | ~~Docks water glints and lamp reflections~~ Done: `docksbeauty.js` |
+| 17 | ~~DCK-2~~ | 2.0 | M/S | ~~Docks lantern light pools on planks at dusk~~ Done: `docksbeauty.js` |
 | 18 | PRK-2 | 2.0 | M/S | Park dappled light pools under trees |
 | 19 | NBH-3 | 2.0 | M/S | Street pavement wear, leaf litter, puddle sheen |
 | 20 | MKT-1 | 2.0 | M/S | Market cobble variation, chalk marks, puddles |
@@ -80,12 +80,12 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 25 | ROF-3 | 2.0 | M/S | Rooftops rain-puddle sheen and lamp pools |
 | 26 | HSE-2 | 2.0 | M/S | Old House cat-toy and scratch-wear story props |
 | 27 | RIV-2 | 2.0 | M/S | River bank reed and lily clumps |
-| 28 | PIN-2 | 2.0 | M/S | Pines frost-tint ground patches |
+| 28 | ~~PIN-2~~ | 2.0 | M/S | ~~Pines frost-tint ground patches~~ Done: section 5 |
 | 29 | GRN-2 | 2.0 | M/S | Greenhouse bloom colour variety on beds |
 | 30 | DEN-1 | 2.0 | M/S | Den warm glow pools and nesting rugs |
 | 31 | SEA-2 | 2.0 | M/S | Seaside towels, buckets and kite props |
 | 32 | SEA-3 | 3.0 | H/S est. | Seaside warm low-sun sky band (opt-in, as the Lighthouse did) |
-| 33 | WDS-1 | 3.0 | H/S | Woods dapple and moss colour variance (vertex colour only, geometry-free so not blocked) |
+| 33 | ~~WDS-1~~ | 3.0 | H/S | ~~Woods dapple and moss colour variance (vertex colour only, geometry-free so not blocked)~~ Done: `woodsbeauty.js` |
 | 34 | MOR-2 | 1.5 | H/M | Moor cloud shadows sliding over the ground |
 | 35 | G-1 | 1.5 | H/M | Shared water sparkle shader (all water areas; touches shared files) |
 | 36 | GRG-2 | 2.0 | M/S | Gorge hanging ferns and vines in crevices |
@@ -245,7 +245,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (b) 33.3 kB, 59/280 meshes, 54.2k/62k triangles (7.8k left).
 - (c) 7.2k triangles and 7.8 meshes per 1000 m2 (est.); palette 214; fog yes; life `lighthouselife.js`; music `lighthouse`.
 - (d)
-  - **LGT-1** (H/S, 3.0): sea sparkle path under the sun and whitecaps (shader on the sea mesh; 0 meshes; frozen under reduced motion).
+  - ~~**LGT-1** (H/S, 3.0): sea sparkle path under the sun and whitecaps.~~ Done 2026-12-05 (section 8).
   - **LGT-2** (M/S, 2.0): sea-thrift clumps and wind-bent grass (instanced, `wind.js`).
   - **LGT-3** (M/S, 2.0): beam dust and fog-bell mist at dusk (additive cone; frozen under reduced motion).
   - **LGT-4** (M/S, 2.0): far fishing boats and lit buoys (one merged mesh, 3 boats).
@@ -344,6 +344,7 @@ A screenshot from the owner helps most in these eight areas (noon walk, from the
 | 2026-11-27 | ~~GRN-1~~ | COMMIT | 37.1 / 37.8 (greenhouse); start-up +0.01 | Condensation beads and runnels in the glass material's fragment shader; 0 meshes, 0 triangles, row unchanged; low tier none, medium beads only; runnels frozen under reduced motion; no picture page (shader, not renderable headless); warmth/lamp not wired (no light state) |
 | 2026-11-27 | NBH street and gardens (not NBH-1 as drawn) | see git log | neighborhood 37.8 -> 41.2 (gzip, row ceiling 110 unchanged); start-up 0 | Kerb stones and a gutter strip along all four pavements, grass blades and daisies on the pavement outer edges, soil beds with edging stones, worn earth and fallen leaves at the street trees, fuller flower patches, mailbox footing/flag/lip, lamp post base/cap/finial; all folded into the lawn, the pavements and the props own meshes (no new mesh or draw; built meshes 400 -> 316, flower patches baked 12 -> 5 meshes); place triangles 40,386 -> 42,776 (row 70,000 and coop ceiling 70,350 unchanged, coop 66,982 -> 69,460); silhouette pin re-pinned 400 -> 316 with note; picture page verify-street-beauty.html |
 | 2026-12-05 | ~~SEA-1~~ (PRK-1 found already done) | see git log | seaside 46.4 -> 47.4 (gzip, ceiling 110); start-up 0 | Wet-sand sheen and two broken lines of left-behind foam as a fragment-shader patch on the existing wet-sand mesh (`seasidesheen.js`); 0 meshes, 0 triangles, 0 textures, no random draws, no limit raised; dusk and rain clones keep it; low tier and reduced motion still; seaside.js line-neutral; picture page verify-seaside-sheen.html |
+| 2026-12-05 | ~~LGT-1~~ | see git log | lighthouse 37.9 -> 39.5; start-up 0 | Sun path (follows the camera toward the low sun) and open-water whitecaps as a patch on the two seas' own material (`lighthouseshine.js`); 0 meshes, 0 triangles, no limit raised; still under reduced motion; low tier path only; storm and fog fade the path. Shore foam, glints and sheen already existed (pass 2). Shots `sunpath`, `sunpathair` (`?noshine=1` is before) in tools/verify/verify-lighthouse.html. Also struck in section 3 the entries found already in code |
 
 Past rounds before this file are listed under each area in section 5.
 | 2026-12-05 | ~~MKT-2~~ | see git log | market landing 69.2, story stage 62.8, all stages 139.2 of 150 (after merging main); start-up 691.7 | Dusk walks only: 93 small bulbs on the bunting strings between the pennants and 13 soft pools (every stall front and cafe table) in one additive noCast mesh (+1 draw, 1,368 triangles, in the story stage, not in the day build); static, so reduced motion is the same; none on the lite rung; hash01 salt 523, no random number drawn; picture page tools/verify/verify-market-beauty-mkt2.html. Subtle: the cafe tables and the lines of bulbs read at phone size, the stall-front pools only a little (lamp pools and lanterns already light them) |
