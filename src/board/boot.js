@@ -10,6 +10,8 @@
 // 3. A trial readout in the console log (`board-connect logs <appId>`): the GPU, the screen, the frame rate every
 //    5 seconds, and which touch path is in use.
 import { Board, BoardContactPhase } from '@board.fun/web-sdk';
+import { loadRows } from '../perflogcore.js';
+import { safeStorage } from '../safestorage.js';
 
 const log = (...a) => console.log('[board]', ...a);
 const TAP_PX = 12; // a finger that moved less than this (CSS px) and lifted within TAP_MS is a tap: it also clicks
@@ -22,8 +24,23 @@ export function startBoard() {
     return;
   }
   readout();
+  perfMirror();
   pauseMenu();
   touchBridge();
+}
+
+// The game's own performance log (src/perflog.js) keeps its rows on the device only. On the console nobody can open
+// that storage, so each new row is also printed to the console log, where `board-connect logs` reads it.
+function perfMirror() {
+  const storage = safeStorage();
+  let seen = loadRows(storage).length;
+  log(`perf log: ${seen} row(s) already on this Board`);
+  setInterval(() => {
+    const rows = loadRows(storage);
+    if (rows.length < seen) seen = 0; // the log was cleared or trimmed
+    for (const row of rows.slice(seen)) log('perf row', JSON.stringify(row));
+    seen = rows.length;
+  }, 10000);
 }
 
 function pauseMenu() {
