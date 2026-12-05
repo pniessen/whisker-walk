@@ -3,7 +3,8 @@
 // goes first. A lost show costs nothing and a meow starts the next; a won one makes him her friend, and from then on he
 // gives her a leg-up to the bandstand roof. Everything is told in the world: the only words are the prompt lines.
 // The numbers are rules.js and the places layout.js; the cat is rival.js and what he does tricks.js; the visitors
-// crowd.js; the show contest.js, her goes goes.js, the leg-up legup.js, the picture view.js. Here they are wired.
+// crowd.js; the show contest.js, her goes goes.js, the leg-up legup.js, the picture view.js, a clear line from the camera
+// clearview.js, the sign that a job comes first busy.js. Here they are wired.
 import { buildFairCast } from './things.js';
 import { createRival } from './rival.js';
 import { createCrowd } from './crowd.js';
@@ -13,6 +14,8 @@ import { createContest, FRIEND } from './contest.js';
 import { createGoes } from './goes.js';
 import { createLegUp } from './legup.js';
 import { createFairView } from './view.js';
+import { createClearView } from './clearview.js';
+import { createBusyCue } from './busy.js';
 import * as L from './layout.js';
 import { callVoice } from '../../catvoice.js';
 import { coop } from '../../coopseam.js';
@@ -77,6 +80,8 @@ export function start(host) {
   const contest = createContest(c, tricks, legUp.lead, mark);
   const goes = createGoes(c, contest);
   const view = createFairView(c, camera, roof);
+  const clear = createClearView(camera, c.player, host.reducedMotion);
+  const waits = createBusyCue(c);
   const atHome = () => flat(rival.position, L.HOME) < 0.6 && !rival.busy;
 
   function rivalLine() {
@@ -116,11 +121,11 @@ export function start(host) {
       onRoof: legUp.onRoof,
     });
   }
-  /** How he is when there is nothing to do: napping while a job runs, else watching her or the ride. */
-  function restPose() {
+  /** How he is when there is nothing to do: while a job runs napping (up for her when she comes), else watching her or the ride. */
+  function restPose(/** @type {At} */ p) {
     const facing = legUp.facing;
-    if (host.jobBusy() && atHome()) rival.rest('nap');
-    else if (facing) rival.rest('stalk', facing);
+    if (waits.pose(host.jobBusy() && atHome(), p)) return;
+    if (facing) rival.rest('stalk', facing);
     else if (contest.show?.phase === 'herDing' || flat(rival.position, L.BAND) < 6) rival.rest('perch', session.cat.position);
     else rival.rest('perch', L.MGR);
   }
@@ -142,9 +147,10 @@ export function start(host) {
       goes.update();
       contest.update(dt);
       legUp.update(dt, p, contest.demo);
-      restPose();
+      restPose(p);
       rival.update(dt, p);
       crowd.update(dt, p);
+      clear(dt, p, !!session.cameraMode || !!fair.riding);
       dress(dt);
       gate();
     },
@@ -152,7 +158,7 @@ export function start(host) {
     interact() { act(session.cat.position)?.run(); },
     meow(/** @type {At} */ p) {
       if (contest.show || flat(p, rival.position) > 2.5) return;
-      if (host.jobBusy()) { voice(0.4, 0.8); return; } // (a sleepy answer: he naps until the job is done)
+      if (host.jobBusy()) { voice(0.4, 0.8); waits.ask(); return; } // (a sleepy answer, and the clue again: the job comes first)
       if (!atHome() || c.saved().step < 1) voice(0.8);
       else if (contest.lost || c.friend()) contest.startShow();
       else contest.showHow();
