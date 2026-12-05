@@ -9,11 +9,11 @@
 // is enforced in exactly one place — see the comments on each below.
 
 import { createLiveCloud, normalizeSaveCode, getOrCreateSecret } from '../cloud.js';
-import { summarizeSaveForPreview, sanitizeSave, CATALOG } from '../progression.js';
+import { summarizeSaveForPreview, sanitizeSave, CATALOG, SAVE_VERSION } from '../progression.js';
 import { note } from '../diagnostics.js';
 import { toastLifeMs } from '../ui/toastlife.js';
 import { isPlayerId } from '../colony.js';
-import { snapshotKeyState, applyKeyState, backUpCatKey, catKeyFromPayload } from '../catkey.js';
+import { snapshotKeyState, applyKeyState, backUpCatKey, catKeyFromPayload, forgetSyncBase } from '../catkey.js';
 import { phrase } from '../clanphrases.js';
 import { mergeColony } from '../colony.js';
 import { mergeUsage } from '../usage.js';
@@ -68,6 +68,41 @@ const CLOUD_SECRET_KEY = 'whisker-walk-cloudsecret';
 // itself is always still on the device.
 const TOO_BIG_MESSAGE = "This save is too big for the cloud. It's still safe on this device.";
 const BUSY_MESSAGE = 'The cloud is busy right now — try again later.';
+const NEWER_SAVE_MESSAGE = 'This save is from a newer Whisker Walk. Update the game on this device, then try again.';
+
+// The cloud link (code and row secret) on this device. Lifted out of createCloudSync to keep it short.
+/** @param {Storage} storage */
+function readLink(storage) {
+  try {
+    const code = storage.getItem(CLOUD_CODE_KEY);
+    const secret = storage.getItem(CLOUD_SECRET_KEY);
+    return code && secret ? { code, secret } : null;
+  } catch {
+    return null;
+  }
+}
+/** @param {Storage} storage @param {string} code @param {string} secret */
+function writeLink(storage, code, secret) {
+  try {
+    storage.setItem(CLOUD_CODE_KEY, code);
+    storage.setItem(CLOUD_SECRET_KEY, secret);
+    forgetSyncBase(storage); // a new row: the old link's base would merge against it (catkey.js)
+  } catch (err) {
+    console.warn('Whisker Walk: could not persist cloud link', err);
+    note('cloud', err);
+  }
+}
+/** @param {Storage} storage */
+function clearLink(storage) {
+  try {
+    storage.removeItem(CLOUD_CODE_KEY);
+    storage.removeItem(CLOUD_SECRET_KEY);
+    forgetSyncBase(storage); // the base belonged to the link
+  } catch (err) {
+    console.warn('Whisker Walk: could not clear cloud link', err);
+    note('cloud', err);
+  }
+}
 
 // Has this device been deliberately put online? (2026-11-16) True once a
 // walking name is saved in Play together (that is what publishes a cat
@@ -185,33 +220,9 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
     return onlineAllowed() ? openCloud() : null;
   }
 
-  function readCloudLink() {
-    try {
-      const code = storage.getItem(CLOUD_CODE_KEY);
-      const secret = storage.getItem(CLOUD_SECRET_KEY);
-      return code && secret ? { code, secret } : null;
-    } catch {
-      return null;
-    }
-  }
-  function writeCloudLink(code, secret) {
-    try {
-      storage.setItem(CLOUD_CODE_KEY, code);
-      storage.setItem(CLOUD_SECRET_KEY, secret);
-    } catch (err) {
-      console.warn('Whisker Walk: could not persist cloud link', err);
-      note('cloud', err);
-    }
-  }
-  function clearCloudLink() {
-    try {
-      storage.removeItem(CLOUD_CODE_KEY);
-      storage.removeItem(CLOUD_SECRET_KEY);
-    } catch (err) {
-      console.warn('Whisker Walk: could not clear cloud link', err);
-      note('cloud', err);
-    }
-  }
+  const readCloudLink = () => readLink(storage);
+  const writeCloudLink = (code, secret) => writeLink(storage, code, secret);
+  const clearCloudLink = () => clearLink(storage);
   // deep-cloned snapshot: composed once per RPC call so an in-flight
   // fire-and-forget send can't pick up a further mutation mid-flight.
   function composeCloudPayload(/** @type {{ album?: boolean }} */ { album: withAlbum = true } = {}) {
@@ -335,6 +346,9 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
         if (!data || !data.payload || !data.payload.save) {
           return { ok: false, error: 'No save found for that code.' };
         }
+        // A newer build's save: this one would play a blank cat, so it says so before the confirm card.
+        const version = data.payload.save.version;
+        if (typeof version === 'number' && version > SAVE_VERSION) return { ok: false, error: NEWER_SAVE_MESSAGE };
         const localSave = progression.state;
         const cloudSave = data.payload.save;
         // cloudSave is untrusted (read straight back from the `saves` table
@@ -379,6 +393,9 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
         applyKeyState(storage, before);
         return FAILED;
       }
+      // The same code can come back newer than the base this device kept: forget it, so the next
+      // catch-up does not count what came in twice (a changed code already forgot it, in applyKeyState).
+      forgetSyncBase(storage);
       album.replaceFromPayload(preview.payload.album ?? { version: 1, photos: [] });
       // The friends the cat had met, and the visitors it hid, join this device's.
       addIds(met, preview.payload.social?.met);

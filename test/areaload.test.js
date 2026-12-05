@@ -92,6 +92,21 @@ describe('the area loader', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(a).toHaveBeenCalledTimes(1);
   });
+  // Review 2026-11-27, F6.
+  it('a failed prefetch is fetched again, once, when the connection comes back', async () => {
+    const pack = { id: 'a', world: {}, life: {} };
+    const a = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(pack);
+    let online = null;
+    const onOnline = vi.fn((fn) => { online = fn; });
+    const loader = createAreaLoader({ loaders: { a }, onOnline });
+    loader.prefetch('a');
+    await vi.waitFor(() => expect(onOnline).toHaveBeenCalledTimes(1));
+    expect(loader.loaded('a')).toBeNull();
+    online();
+    await vi.waitFor(() => expect(loader.loaded('a')).toBe(pack));
+    online(); // nothing left to fetch
+    expect(a).toHaveBeenCalledTimes(2);
+  });
   it('ensureAll loads every id', async () => {
     const loaders = { a: async () => ({ id: 'a' }), b: async () => ({ id: 'b' }) };
     const loader = createAreaLoader({ loaders });

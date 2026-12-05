@@ -28,7 +28,7 @@ function joiner(over = {}) {
 beforeEach(() => {
   vi.useFakeTimers();
   server = createFakeHopServer({ cats: { [CAT]: SECRET } });
-  cloud = createCloud({ rpc: server.rpc, select: async () => [] });
+  cloud = createCloud({ rpc: server.rpc });
 });
 afterEach(() => vi.useRealTimers());
 
@@ -170,7 +170,7 @@ describe('polling and requests', () => {
 describe('an unchanged server (v11 step 3 not run) and no network', () => {
   it('missing functions answer unavailable, asked once, and nothing throws', async () => {
     server = createFakeHopServer({ cats: { [CAT]: SECRET }, missing: true });
-    cloud = createCloud({ rpc: server.rpc, select: async () => [] });
+    cloud = createCloud({ rpc: server.rpc });
     const a = host();
     await a.h.start();
     expect(a.v.last()).toMatchObject({ phase: 'error', error: 'unavailable' });
@@ -182,7 +182,7 @@ describe('an unchanged server (v11 step 3 not run) and no network', () => {
   });
   it('no network answers offline, and nothing throws', async () => {
     server = createFakeHopServer({ cats: { [CAT]: SECRET }, offline: true });
-    cloud = createCloud({ rpc: server.rpc, select: async () => [] });
+    cloud = createCloud({ rpc: server.rpc });
     const a = host();
     await a.h.start();
     expect(a.v.last()).toMatchObject({ phase: 'error', error: 'offline' });
@@ -196,11 +196,11 @@ describe('an unchanged server (v11 step 3 not run) and no network', () => {
     expect(a.v.last()).toMatchObject({ phase: 'error', error: 'denied' });
   });
   it('rubbish from the server is "bad", never trusted', async () => {
-    const odd = createCloud({ rpc: async () => ({ status: 'ok', hop: '<img onerror=x>', waiting: 1 }), select: async () => [] });
+    const odd = createCloud({ rpc: async () => ({ status: 'ok', hop: '<img onerror=x>', waiting: 1 }) });
     const a = host({ cloud: odd });
     await a.h.start();
     expect(a.v.last()).toMatchObject({ phase: 'error', error: 'bad' });
-    const odd2 = createCloud({ rpc: async () => ({ status: 'ok', code: '<b>x</b>', secret: 'z' }), select: async () => [] });
+    const odd2 = createCloud({ rpc: async () => ({ status: 'ok', code: '<b>x</b>', secret: 'z' }) });
     const b = joiner({ cloud: { ...odd2, hopJoin: async () => ({ status: 'ok', ticket: 'T' }) } });
     await b.j.join('ABCDEF');
     await flush(POLL_MS);

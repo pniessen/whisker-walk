@@ -759,7 +759,7 @@ export function createCritters(scene, spawns, opts = {}) {
         lastCat = catPos.clone();
       }
       lastT = t;
-      for (const c of [...list]) {
+      for (let i = 0; i < list.length; i++) { const c = list[i]; // no copy a frame: only a finished dash is removed, itself (i-- below)
         if (c.hidden) continue; // Task 13: in cover for the rest of the walk
         const p = c.group.position;
         const px = p.x;
@@ -797,7 +797,7 @@ export function createCritters(scene, spawns, opts = {}) {
             p.addScaledVector(dir.normalize(), dt * 5);
             onGround(p, px, pz);
           }
-          if (c.moment.t > 6) remove(c);
+          if (c.moment.t > 6) { remove(c); i--; }
           continue;
         }
 
