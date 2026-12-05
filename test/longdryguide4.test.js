@@ -199,3 +199,23 @@ describe('deep water on a walk with a part open', () => {
     expect(r.said).toEqual([]);
   });
 });
+
+describe('River: the card’s way to the old cats, on the ground', () => {
+  it('the stones are down the sharp right branch at the fork; the nearly straight one is not it', async () => {
+    const { RIVER_PATHS, SPAWN } = await import('../src/world/river.js');
+    const { riverWords } = await import('../src/placestory/longdry/riverwords.js');
+    const { LONGDRY_LINES } = await import('../src/placestory/longdry/words.js');
+    expect(riverWords().visit().length).toBeGreaterThan(0);
+    const fork = { x: 28, z: 40 };
+    expect(SPAWN.x).toBeGreaterThan(fork.x); // she starts east of the fork, looking north: the way to it is "left"
+    // headed west into the fork, how far each way on turns to the right (degrees)
+    const onward = RIVER_PATHS.filter(([x, z]) => x === fork.x && z === fork.z)
+      .map(([, , x, z]) => ({ x, z, right: (Math.atan2(fork.z - z, fork.x - x) * 180) / Math.PI }))
+      .sort((a, b) => a.right - b.right);
+    expect(onward).toHaveLength(2);
+    expect(onward[0].right).toBeLessThan(30); // reads as straight on, and goes to the log bridge
+    expect(onward[1].right).toBeGreaterThan(75);
+    expect(onward[1]).toMatchObject({ x: 34, z: 8 }); // on to the stones
+    expect(LONGDRY_LINES['longdry.card.where.river']()).toMatch(/turn sharp right/);
+  });
+});

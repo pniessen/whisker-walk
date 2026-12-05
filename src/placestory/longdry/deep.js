@@ -33,9 +33,9 @@ export function createDeepHelp(host, { early = false } = {}) {
     /** @param {number} dt @param {{ x: number, z: number }} cat @param {boolean} on the part is being played */
     update(dt, cat, on) {
       since += dt;
-      const far = middle ? Math.hypot(cat.x - middle.x, cat.z - middle.z) : Infinity;
+      const far = middle && cat ? Math.hypot(cat.x - middle.x, cat.z - middle.z) : Infinity;
       const waters = /** @type {Parameters<typeof shallowExcess>[0]} */ (/** @type {unknown} */ (host.areaData?.waters ?? []));
-      if (on && !swimmer && since >= AGAIN && !host.session?.perched && shallowExcess(waters, cat.x, cat.z) > AT_LINE) {
+      if (on && cat && !swimmer && since >= AGAIN && !host.session?.perched && shallowExcess(waters, cat.x, cat.z) > AT_LINE) {
         since = 0;
         const byStones = far < NEAR_STONES;
         told ||= byStones;

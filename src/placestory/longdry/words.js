@@ -16,7 +16,7 @@ export const LONGDRY_LINES = Object.freeze({
   'longdry.where.gorge': 'Cross the stepping stones, turn right, and find where the path climbs.',
   'longdry.where.pines': () => `Here the water is rising! At the sandy path’s first bend, turn left to ${clanName('pines')}’s flooded ${home()}.`,
   'longdry.card.dam': 'The Moor’s beavers need a new home.',
-  'longdry.card.where.river': () => `${clanName('river')}’s old cats wait by the stepping stones. Go left, then right at the fork.`,
+  'longdry.card.where.river': () => `${clanName('river')}’s old cats wait by the stepping stones. Go left. At the fork, turn sharp right.`,
   'longdry.card.where.woods': () => `${clanName('woods')}’s old cats wait by the fallen log. Follow the sandy path to the left.`,
   'longdry.where.dam': 'Follow the sandy path to the river, then go west to the wall of sticks.',
   'longdry.where.moor': () => `A ${clanName('moor')} cat is waiting just up the sandy path.`,
