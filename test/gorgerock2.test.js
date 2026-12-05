@@ -266,7 +266,7 @@ describe('Gorge rock, beauty pass 2: rock shader and talus', () => {
     for (const name of ['rockFaces', 'lips', 'ledgeTops']) {
       const mat = scene.getObjectByName(name).material;
       // ledgeTops wears the fluted patch too
-      expect(mat.customProgramCacheKey(), name).toBe('gorge-rock-v3');
+      expect(mat.customProgramCacheKey(), name).toBe('gorge-rock-v3-wet'); // high tier: wet streaks (GRG-1)
     }
   });
 
