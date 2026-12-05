@@ -166,12 +166,11 @@ export function brightSpots(n = 7) {
   group.name = 'longdry:spots';
   const pale = new THREE.MeshBasicMaterial({ color: 0xeafff4 });
   const dark = new THREE.MeshBasicMaterial({ color: 0x10201a });
-  const disc = new THREE.CircleGeometry(0.2, 14).rotateX(-Math.PI / 2);
+  const disc = new THREE.CircleGeometry(0.2, 14).rotateX(-Math.PI / 2).translate(0, 0.006, 0); // (over its black ring)
   const rim = new THREE.CircleGeometry(0.27, 14).rotateX(-Math.PI / 2);
   const spots = Array.from({ length: n }, () => {
     const spot = new THREE.Group();
     const top = new THREE.Mesh(disc, pale);
-    top.position.y = 0.006;
     spot.add(new THREE.Mesh(rim, dark), top);
     spot.traverse((o) => { o.userData.noCast = true; });
     spot.visible = false;

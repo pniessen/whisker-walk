@@ -9,6 +9,8 @@ const home = () => phrase('map.camp', '').trim(); // (the set's word for a group
 
 export const LONGDRY_LINES = Object.freeze({
   'longdry.title': 'The Long Dry',
+  'longdry.deep.stones': 'Too deep here! Turn back, and cross on the stepping stones.',
+  'longdry.deep.round': 'Too deep here! Turn back, and find a dry way round.',
   'longdry.card.water': 'The water is failing. Find out why.',
   'longdry.card.trust': (/** @type {number} */ n, /** @type {number} */ left) => `${n} ${group()}${n === 1 ? ' trusts' : 's trust'} you. ${left} to go.`,
   'longdry.card.gathering': () => `The ${group()}s are waiting on the island.`,

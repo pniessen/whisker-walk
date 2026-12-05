@@ -4,15 +4,11 @@
 import { Box3, Vector3 } from 'three';
 import { shallowExcess } from '../../world/water.js';
 import { canSwim } from '../../player.js';
-import { addPhrases, phrase } from '../../clanphrases.js';
+import { phrase } from '../../clanphrases.js';
+import './words.js'; // (its two lines)
 import { pointer } from './actors.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
-
-addPhrases({
-  'longdry.deep.stones': 'Too deep here! Turn back, and cross on the stepping stones.',
-  'longdry.deep.round': 'Too deep here! Turn back, and find a dry way round.',
-});
 
 const AT_LINE = -0.12; // metres inside the deep line that count as stopped by it
 const NEAR_STONES = 30;
@@ -39,7 +35,7 @@ export function createDeepHelp(host, { early = false } = {}) {
         since = 0;
         const byStones = far < NEAR_STONES;
         told ||= byStones;
-        host.say(phrase(byStones ? 'longdry.deep.stones' : 'longdry.deep.round'));
+        host.say(byStones ? phrase('longdry.deep.stones') : phrase('longdry.deep.round'));
       }
       if (mark) mark.visible = on && (told || (early && far < NEAR_STONES));
     },
