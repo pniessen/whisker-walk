@@ -65,7 +65,7 @@ function boardSaves() {
 // JavaScript in src/tv/index.js, which is not loaded here, so touch play is unchanged. The Board is read from
 // arm's length rather than a sofa, so the scale is a little under TV's, and it has a bezel instead of TV
 // overscan, so the 5 % safe margins shrink to a sliver.
-const BOARD_TEXT_SCALE = 0.85;
+const BOARD_TEXT_SCALE = 1; // TV mode's own 1080p size, which its layouts were built for; 0.85 read small from across a table
 function bigText() {
   Promise.all([import('../tv/fonts.css'), import('../tv/tv.css')]).then(() => import('./board.css')).then(() => {
     const root = document.documentElement;

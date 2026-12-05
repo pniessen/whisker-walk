@@ -5,3 +5,7 @@
 /* The tutorial hint: touch puts it under the goals at the top; TV's bottom: 0 stretched it into a tall panel. */
 html.tv body.touch-mode .hud-hint { bottom: auto; }
 
+
+/* Touch targets at least 45 px (about 12 mm on the console's 93 ppi): the only one under it at TV scale is the
+   cat stats' Skills link (82 x 31). Checked at 1920 x 1080: the stats card does not overflow. */
+html.tv body.touch-mode .cs-open { min-height: 45px; min-width: 45px; display: inline-flex; align-items: center; }
