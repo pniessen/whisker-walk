@@ -13,6 +13,7 @@ import { onTv } from '../tvseam.js';
 import { goalOf, goalWords, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, OFFER_R } from './greenhouseguide.js';
 import * as P from './greenhouseplan.js';
 import { withLocalUuids } from './localuuids.js';
+import { placeLine } from './guideroom.js';
 
 export const LOOK_EVERY = 0.25; // s
 export const WATCH_MS = 500; // ms between looks: a look with no frame since the last one (the walk is paused) hides the guide (a frame counter, no clock)
@@ -50,6 +51,7 @@ export function createGreenhouseGuideLive(ctx) {
   let shown = false;
   let disposed = false;
   let lineH = 0;
+  let movedTo = /** @type {number | null} */ (null); // where the line stands now, if not in its own place (guideroom.js)
   const view = makeView();
   const aOut = makeArrow();
   const eOut = { x: 0, y: 0 };
@@ -126,6 +128,7 @@ export function createGreenhouseGuideLive(ctx) {
       lineH = 0;
     } else if (text && !lineH && line?.offsetHeight) lineH = line.offsetHeight;
     show(true);
+    movedTo = placeLine(line, doc, win, U.tv);
   }
 
   function paintArrow(on, rel, x, y, metres) {
@@ -143,7 +146,7 @@ export function createGreenhouseGuideLive(ctx) {
     if (live.metres !== metres) { /** @type {HTMLElement} */ (label).textContent = `${metres} m`; live.metres = metres; }
   }
   function arrowRect() {
-    const top = U.top + (lineH || line?.offsetHeight || U.font * 1.28 + 14) + 12 + U.D / 2;
+    const top = (movedTo ?? U.top) + (lineH || line?.offsetHeight || U.font * 1.28 + 14) + 12 + U.D / 2;
     rect.l = U.edge + U.D / 2;
     rect.r = size.W - U.edge - U.D / 2 - (U.touch && size.H < 500 ? 190 : 0);
     rect.t = top;
