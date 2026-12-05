@@ -323,9 +323,9 @@ function buildJob(ctx, undo) {
     recipe, run, premiseText, extrasLabel,
     // The walk asks (game/interactions.js): should the bystanders' offers (a nose touch, a nibble, a mark) keep quiet where the cat is?
     hush: (cat) => api.active && jobHush(stepIndex < 0 ? null : recipe.steps[stepIndex], cat, session.carry?.mouth?.held, handle?.moverState),
-    ask(clueOnly) {
+    ask() {
       if (disposed || !active || stepIndex < 0) return;
-      if (!clueOnly && handle && canInteract(handle, session.cat.position)) { handle.keyHit = true; return; } // by a target the press is an interact, not an ask
+      if (handle && canInteract(handle, session.cat.position)) { handle.keyHit = true; return; } // by a target the press is an interact, not an ask
       askCount += 1;
       clock.ask();
       topRung = Math.max(topRung, 3);
