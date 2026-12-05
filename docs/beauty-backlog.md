@@ -69,7 +69,7 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 14 | GRG-1 | 3.0 | H/S | Gorge strata bands and wet streaks on rock walls (vertex/shader) |
 | 15 | CMP-1 | 3.0 | H/S | Clan camp fire glow pool and drifting sparks (shared camp code) |
 | 16 | ~~DCK-1~~ | 2.0 | M/S | ~~Docks water glints and lamp reflections~~ Done: `docksbeauty.js` |
-| 17 | DCK-2 | 2.0 | M/S | Docks lantern light pools on planks at dusk |
+| 17 | ~~DCK-2~~ | 2.0 | M/S | ~~Docks lantern light pools on planks at dusk~~ Done: `docksbeauty.js` |
 | 18 | PRK-2 | 2.0 | M/S | Park dappled light pools under trees |
 | 19 | NBH-3 | 2.0 | M/S | Street pavement wear, leaf litter, puddle sheen |
 | 20 | MKT-1 | 2.0 | M/S | Market cobble variation, chalk marks, puddles |
