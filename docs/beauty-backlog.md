@@ -81,7 +81,7 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 26 | HSE-2 | 2.0 | M/S | Old House cat-toy and scratch-wear story props |
 | 27 | RIV-2 | 2.0 | M/S | River bank reed and lily clumps |
 | 28 | ~~PIN-2~~ | 2.0 | M/S | ~~Pines frost-tint ground patches~~ Done: section 5 |
-| 29 | GRN-2 | 2.0 | M/S | Greenhouse bloom colour variety on beds |
+| 29 | ~~GRN-2~~ | 2.0 | M/S | ~~Greenhouse bloom colour variety on beds~~ Done already: section 8 |
 | 30 | DEN-1 | 2.0 | M/S | Den warm glow pools and nesting rugs |
 | 31 | SEA-2 | 2.0 | M/S | Seaside towels, buckets and kite props |
 | 32 | SEA-3 | 3.0 | H/S est. | Seaside warm low-sun sky band (opt-in, as the Lighthouse did) |
@@ -91,7 +91,7 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 36 | GRG-2 | 2.0 | M/S | Gorge hanging ferns and vines in crevices |
 | 37 | MOR-3 | 2.0 | M/S | Moor standing stones and cairns |
 | 38 | MKT-4 | 2.0 | M/S | Market pigeons and crumbs |
-| 39 | REF-3 | 2.0 | M/S | Reef wreck dressing, in the wreck stage chunk |
+| 39 | ~~REF-3~~ | 2.0 | M/S | ~~Reef wreck dressing, in the wreck stage chunk~~ Done: section 8 |
 | 40 | REF-4 | 2.0 | M/S | Reef lab dressing, in the lab stage chunk |
 | 41 | MON-1 | 2.0 | M/S | Moon hill-wing dressing, in the hill stage chunk |
 | 42 | MON-2 | 2.0 | M/S | Moon rover-wing track marks and wear, in the rover stage chunk |
@@ -256,7 +256,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (c) 10.2k triangles and 12.8 meshes per 1000 m2 (est.); palette 184; fog (glass cues) yes; life `greenhouselife.js`, `greenhousebutterflies.js`; music `greenhouse`.
 - (d)
   - ~~**GRN-1**~~ (done 2026-11-27, see section 8): condensation drops on the glass (shader on the existing glass material, 0 meshes).
-  - **GRN-2** (M/S, 2.0): bloom colour variety on beds (into the existing flower bucket).
+  - ~~**GRN-2**~~ (found already done 2026-12-05, see section 8): bloom colour variety on beds (into the existing flower bucket).
   - **GRN-3** (M/S, 2.0): hanging planters and trailing vines (max +2 meshes; mesh row 83 is nearly full).
   - **GRN-4** (L/S, 1.0): pollen motes in shafts.
 
@@ -267,7 +267,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (d)
   - **REF-1** (M/S, BLOCKED): caustic shimmer on sand. Needs a stage move first (see section 4).
   - **REF-2** (M/S, BLOCKED): anemone sway and fish colour variety.
-  - **REF-3** (M/S, 2.0): wreck dressing in `reefwreck*` stage chunk (barnacles, hanging weed, lantern glow). Budget: wreck chunk +1 kB (est.), +0 meshes.
+  - ~~**REF-3**~~ (done 2026-12-05, see section 8): wreck dressing in `reefwreck*` stage chunk (barnacles, hanging weed, lantern glow). Budget: wreck chunk +1 kB (est.), +0 meshes.
   - **REF-4** (M/S, 2.0): lab dressing in `reeflab*` stage chunk (tank glow, notes, bubbling jars). Same budget.
 
 ### Crystal Cave (draw row full)
@@ -350,3 +350,4 @@ Past rounds before this file are listed under each area in section 5.
 | 2026-12-05 | ~~MKT-2~~ | see git log | market landing 69.2, story stage 62.8, all stages 139.2 of 150 (after merging main); start-up 691.7 | Dusk walks only: 93 small bulbs on the bunting strings between the pennants and 13 soft pools (every stall front and cafe table) in one additive noCast mesh (+1 draw, 1,368 triangles, in the story stage, not in the day build); static, so reduced motion is the same; none on the lite rung; hash01 salt 523, no random number drawn; picture page tools/verify/verify-market-beauty-mkt2.html. Subtle: the cafe tables and the lines of bulbs read at phone size, the stall-front pools only a little (lamp pools and lanterns already light them) |
 | 2026-12-05 | ~~GRG-1~~ | see git log | gorge 46.4 / 47.4; start-up unchanged (691.8) | Wet seep streaks on the Gorge rock walls, chained onto the rock's fragment shader (`rockwet.js` `wetRock`, in the Gorge chunk only); the strata bands the entry also names already existed. 0 meshes, 0 triangles, rows unchanged; low tiers none; still (no animation); own hash constants. Subtle from a distance. `verify-gorge-beauty.html` takes `?w=390&h=844&day=1&wet=0` for before/after |
 | 2026-12-05 | ~~NBH-2~~ | see git log | neighborhood 32.7 -> 33.5 (gzip, ceiling 110); start-up 691.8 unchanged | Dusk walks only: a warm pool before each of the eight porch lanterns, a spill under each front window and soft halos round windows and lanterns, one additive noCast mesh (`neighborhoodglow.js`, +1 draw, 1,664 triangles) added by the street's `life()`, so the day build, its mesh pins and its triangle row do not move; panes and lantern glass already lit up and street lamps already had pools (`dusk.js`), so no shared window material was made; static (reduced motion the same); none on the low tier and below; own seeded stream; no limit raised; picture page tools/verify/verify-neighborhood-beauty-nbh2.html. Noticeable up close (porch pools, warm wall round the windows), faint from the road and not visible down the street from the spawn |
+| 2026-12-05 | ~~REF-3~~ (GRN-2 found already done) | see git log | reef wreck stage 11.4 -> 12.2 (ceiling 65); start-up 691.8 unchanged | Hanging weed on the galleon's bare walls and the mast's yard, and four ship's lanterns with bright warm panes (`reefwreckdress.js`), all in the existing paint bucket: 0 new draws or lights, about 1,500 triangles, no limit raised; still (no animation); low tier one strand per clump instead of three; own hash salt 0x3e1; no text; barnacles and glowing portholes already existed (reef beauty pass 1). Noticeable: the cabin, the boarding gap and the mast read clearly at 390x844; the panes look lit but cast no light. Picture page tools/verify/verify-reef-wreckdress.html. GRN-2: beds on both paths, catnip beds, kitchen bed, hedge borders and pots already have mixed bloom colours (`1318f63f`, `5af3ac08`) |

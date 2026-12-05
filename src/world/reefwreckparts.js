@@ -7,6 +7,7 @@
 // =============================================================================
 
 import * as W from './reefwreckplan.js';
+import { drawDressing } from './reefwreckdress.js';
 
 let THREE = /** @type {typeof import('three')} */ (/** @type {unknown} */ (null)); // handed in by reef.js with `paint` and `COL` (see the note above)
 const reefY = W.topY;
@@ -147,6 +148,13 @@ export function drawWreck(kit, M, K) {
     put(new THREE.SphereGeometry(0.07, 5, 3).scale(1.4, 0.55, 1).rotateY(a).translate(p.x, y, p.z), 0xe0603f, { noCast: true });
     for (const s of [-1, 1]) put(new THREE.SphereGeometry(0.035, 4, 2).translate(p.x + s * 0.11 * Math.cos(a), y + 0.015, p.z - s * 0.11 * Math.sin(a)), 0xf08a5d, { noCast: true });
   }
+
+  // REF-3: hanging weed and ship's lanterns (reefwreckdress.js); `glow` multiplies a piece's colour
+  drawDressing((geo, hex, opts, glow) => {
+    const g = paint(geo, hex);
+    if (glow) { const c = g.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * glow[0], c.getY(i) * glow[1], c.getZ(i) * glow[2]); }
+    kit.put('paint', M.paint, g, opts);
+  }, THREE, K.low);
 
   drawSuit(kit, M, paint);
 }
