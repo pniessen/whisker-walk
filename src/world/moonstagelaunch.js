@@ -6,9 +6,10 @@ import { drawRifts, drawRingPosts } from './moonboundparts.js';
 import { createLaunchLive } from './moonlaunchlive.js';
 import { createJumpLive } from './moonjumplive.js';
 import { createBoundLive } from './moonboundlive.js';
+import { drawStampLights } from './moonstamps.js';
 
 
-Object.assign(ST, { drawLaunchStanding, drawLaunchWing, drawBeams, drawLane, drawRifts, drawRingPosts, createLaunchLive, createJumpLive, createBoundLive });
+Object.assign(ST, { drawLaunchStanding, drawLaunchWing, drawBeams, drawLane, drawRifts, drawRingPosts, createLaunchLive, createJumpLive, createBoundLive, drawStampLights });
 
 const D = (a) => (a * Math.PI) / 180;
 
