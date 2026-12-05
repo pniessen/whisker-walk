@@ -207,3 +207,67 @@ describe('Gorge: the ledge’s west end', () => {
     w.end();
   }, 120_000);
 });
+
+describe('Pines mother, beavers and the dam wall: hard to walk past', () => {
+  const camp = () => walk('pines');
+  const beaversWalk = async () => {
+    const ALL = TERRITORIES.reduce((n, t) => n | trustBit(t), 0);
+    const w = await walk('moor', { record: rec({ step: 2, flags: ALL, slot: [TERRITORIES.indexOf('river') + 1] }) });
+    await import('../src/placestory/longdry/beavers.js');
+    await new Promise((r) => setTimeout(r, 0));
+    w.step();
+    return w;
+  };
+  const shown = (w, name) => { const o = w.get(name); return !!o && o.visible && o.position.y > 0.8; };
+
+  it('a gold arrow stands over the Pines mother until she has been heard', async () => {
+    const w = await camp();
+    w.step();
+    expect(shown(w, 'longdry:mark-mother')).toBe(true);
+    const mother = w.get('longdry:mother').position;
+    w.put(mother.x, mother.z - 3.2); // passing by: still near enough to stop and ask
+    expect(w.prompt().text).toBe('E — see what is wrong');
+    w.press();
+    w.step();
+    expect(w.get('longdry:mark-mother').visible).toBe(false);
+    w.end();
+  }, 120_000);
+
+  it('walking past the Pines mother says to turn round', async () => {
+    const w = await camp();
+    const mother = w.get('longdry:mother').position;
+    for (const x of [6, 4, 3.8, 6, 8, 10]) w.put(mother.x + x, mother.z - 3.8);
+    expect(w.toasts()).toMatch(/too far.*turn round/i);
+    w.end();
+  }, 120_000);
+
+  it('the beavers: an arrow over them, a wider "say hello", and a word if she walks past', async () => {
+    const w = await beaversWalk();
+    expect(shown(w, 'longdry:mark-beavers')).toBe(true);
+    const mum = w.get('longdry:beaver1').position;
+    w.put(mum.x, mum.z - 3.2);
+    expect(w.prompt().text).toBe('E — say hello to the beavers');
+    for (const x of [3, 6, 9, 12]) w.put(mum.x - x, mum.z - 3);
+    expect(w.toasts()).toMatch(/too far.*turn round/i);
+    w.put(mum.x, mum.z - 1.5);
+    w.press();
+    w.step();
+    expect(w.get('longdry:mark-beavers').visible).toBe(false);
+    w.end();
+  }, 120_000);
+
+  it('the wall of sticks: an arrow over it when she is to come back, and a word if she walks past', async () => {
+    const w = await beaversWalk();
+    expect(w.get('longdry:mark-dam').visible).toBe(false);
+    const mum = w.get('longdry:beaver1').position;
+    w.put(mum.x, mum.z - 1.5);
+    w.press(3);
+    for (let x = -24; x >= -43; x -= 1) { w.put(x, -11); w.wait(0.3); }
+    w.wait(8);
+    expect(shown(w, 'longdry:mark-dam')).toBe(true);
+    w.session.story.host.walk.camera = { position: new Vector3(0, 0, 0), getWorldDirection: (v) => v.set(0, 0, 1) }; // (looking elsewhere)
+    for (const x of [-30, -24, -18, -12, -8]) w.put(x, -7);
+    expect(w.toasts()).toMatch(/too far.*turn round/i);
+    w.end();
+  }, 120_000);
+});
