@@ -12,6 +12,7 @@ import { createStandoff } from './cast.js';
 import { createDam, damStands, buildDamWalk } from './dam.js';
 import { TERRITORIES, trustBit } from './rules.js';
 import { moorWords } from './moorwords.js';
+import { buildCeremony } from './ceremony.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ x: number, z: number }} Point */
@@ -238,4 +239,4 @@ function build(host, due) {
   };
 }
 
-export const story = createChapter('moor', build, createDam, damStands, { dam: buildDamWalk });
+export const story = createChapter('moor', build, createDam, damStands, { dam: buildDamWalk, ceremony: buildCeremony });

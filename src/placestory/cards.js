@@ -88,6 +88,13 @@ const WHERE = /** @type {Record<string, () => string>} */ ({
   moor: () => phrase('longdry.where.moor'),
 });
 const LATER_WHERE = /** @type {Record<string, (() => string) | undefined>} */ ({ gathering: () => phrase('longdry.where.island'), dam: () => phrase('longdry.where.dam') });
+const CAMP_WHERE = /** @type {Record<string, () => string>} */ ({
+  woods: () => phrase('longdry.where.camp.woods'),
+  river: () => phrase('longdry.where.camp.river'),
+  moor: () => phrase('longdry.where.camp.moor'),
+  pines: () => phrase('longdry.where.camp.pines'),
+  gorge: () => phrase('longdry.where.camp.gorge'),
+});
 const longDryCard = (/** @type {string} */ place) => ({
   title: () => phrase('longdry.title'),
   preview: () => phrase('longdry.card.water'),
@@ -96,7 +103,7 @@ const longDryCard = (/** @type {string} */ place) => ({
     const due = dueOn(place, rec, state?.clanPick?.mine);
     if (!due) return null;
     // where this place's chapter waits, in the world's own words
-    const wait = due.kind === 'prologue' || due.kind === 'visit' ? WHERE[place] : LATER_WHERE[due.kind];
+    const wait = due.kind === 'prologue' || due.kind === 'visit' ? WHERE[place] : due.kind === 'ceremony' ? CAMP_WHERE[place] : LATER_WHERE[due.kind];
     const where = wait ? [wait] : [];
     if (due.kind === 'visit') return [() => phrase('longdry.card.trust', due.trusted, due.left), ...where];
     return [() => phrase({ prologue: 'longdry.card.water', gathering: 'longdry.card.gathering', dam: 'longdry.card.dam', ceremony: 'longdry.card.camp' }[due.kind]), ...where];
