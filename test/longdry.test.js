@@ -196,15 +196,15 @@ describe('the journal page', () => {
     expect(storyPagesHtml({})).toBe('');
     expect(storyPagesHtml({ longdry: clues('woods') })).toBe('');
   });
-  it('shows one page: the clue pictures she has and how many clans trust her', () => {
+  it('shows one page: each clue she has in words, and how many clans trust her', () => {
     setLongDryForced(true);
     const empty = storyPagesHtml({});
     expect(empty.match(/story-page/g)).toHaveLength(1);
     expect(empty).toContain('The Long Dry');
     expect(empty).toContain('>0 of 5 clans trust you.<');
     expect(empty).not.toMatch(/🪵|🐾|〰️|🌊/);
-    expect(storyPagesHtml({ longdry: clues('woods', 'moor') })).toContain('>🪵 〰️ 1 of 5 clans trust you.<');
-    expect(storyPagesHtml({ longdry: clues(...TERRITORIES) })).toContain('🪵 🐾 〰️ 🌊 🏞️');
+    expect(storyPagesHtml({ longdry: clues('woods', 'moor') })).toContain('>1 of 5 clans trust you.<');
+    expect(storyPagesHtml({ longdry: clues(...TERRITORIES) })).toMatch(/🪵 A stick[\s\S]*🐾 A print[\s\S]*〰️ Big rings[\s\S]*🌊 Water[\s\S]*🏞️ A new pond/);
     withOffWords(() => {
       const html = storyPagesHtml({});
       expect(html).toContain('0 of 5 crews trust you.');

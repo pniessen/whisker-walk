@@ -63,8 +63,8 @@ export const PLACE_STORIES = {
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
     quiet: ['woods-kitten', 'woods-elders'], bit: 1, // (the kitten waits by the chapter's spring; the elders are its cast)
-    // (the one page of the five: the clue pictures she has, how many clans trust her, and after the ceremony the title and stick)
-    journal: { emoji: '💧', title: 'The Long Dry', line: (rec, group) => `${['🪵 ', '🐾 ', '〰️ ', '🌊 ', '🏞️ '].filter((_, i) => rec.flags & (32 << i)).join('')}${[1, 2, 4, 8, 16].filter((b) => rec.flags & b).length} of 5 ${group}s trust you.${rec.keeps & 1 ? ' You are Riverbringer! Keepsake: a beaver-gnawed stick 🪵' : ''}` },
+    // (the one page of the five: how many clans trust her, and after the ceremony the title and stick)
+    journal: { emoji: '💧', title: 'The Long Dry', line: (rec, group) => `${[1, 2, 4, 8, 16].filter((b) => rec.flags & b).length} of 5 ${group}s trust you.${rec.keeps & 1 ? ' You are Riverbringer! Keepsake: a beaver-gnawed stick 🪵' : ''}` },
   },
   river: { ...longDry('river', () => import('./longdry/river.js')), quiet: ['river-dragonfly'], bit: 2 }, // (its stepping stones and low rock)
   moor: { ...longDry('moor', () => import('./longdry/moor.js')), quiet: [`moor-${RANK_KEYS.apprentice}`], bit: 4 }, // (its warrior stands on the race's way)

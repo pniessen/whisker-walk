@@ -4,10 +4,10 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vite
 import { setLongDryForced } from '../src/longdryflag.js';
 import { cleanRecord } from '../src/placestory/save.js';
 import { placeStoryCard } from '../src/placestory/cards.js';
-import { storyPagesHtml } from '../src/placestory/journalpage.js';
+import { storyPagesHtml, storyPagesAboveHtml, storyPagesBelowHtml } from '../src/placestory/journalpage.js';
 import { longDryNext } from '../src/placestory/longdry/nextwords.js';
 import { createChapter } from '../src/placestory/longdry/core.js';
-import { TERRITORIES, trustBit } from '../src/placestory/longdry/rules.js';
+import { TERRITORIES, trustBit, clueBit } from '../src/placestory/longdry/rules.js';
 import { nextThing } from '../src/ui/nextthing.js';
 import { buildDressingModel } from '../src/ui/dressingroom.js';
 import { createProgression, CATALOG } from '../src/progression.js';
@@ -161,4 +161,43 @@ describe('on real walks', () => {
     expect(laid).not.toHaveBeenCalled(); // she is there
     w.h.w.endWalk();
   }, 120_000);
+});
+
+describe('the journal page', () => {
+  const page = (record, mine = 'woods') => storyPagesHtml({ longdry: record }, undefined, mine);
+  const flags = (trust, clues) => trust.reduce((n, t) => n | trustBit(t), 0) | clues.reduce((n, t) => n | clueBit(t), 0);
+  const lines = (html) => [...html.matchAll(/class="journal-hint">([^<]*)</g)].map((m) => m[1]);
+
+  it('gives each clue she has a short line of words, and no other', () => {
+    setLongDryForced(true);
+    const all = lines(page(rec({ step: 1, flags: flags(TERRITORIES, TERRITORIES), slot: [1] }))).filter((l) => /^(🪵|🐾|〰️|🌊|🏞️)/u.test(l));
+    expect(all).toHaveLength(5);
+    for (const l of all) { expect(l).toMatch(/[a-z]+ [a-z]+ [a-z]+/); expect(l.length, l).toBeLessThanOrEqual(60); }
+    const two = page(rec({ step: 1, flags: flags(['woods', 'moor'], ['woods', 'moor']), slot: [1] }));
+    expect(two).toContain('🪵 A stick with tooth marks.');
+    expect(two).toContain('〰️');
+    expect(two).not.toMatch(/🐾|🌊|🏞️/u);
+  });
+  it('says which clans are still to visit, and where, until all have trusted her', () => {
+    setLongDryForced(true);
+    const some = rec({ step: 1, flags: flags(['woods', 'river', 'moor'], []), slot: [1] });
+    expect(page(some)).toContain('Still to visit: DuskClan (the Pines), CliffClan (the Gorge).');
+    expect(page(rec(), 'river')).toContain('Your story starts at the River.');
+    for (const [, record] of STOPS) expect(page(record)).not.toContain('Still to visit');
+    withOffWords(() => {
+      const said = lines(page(some)).join(' ');
+      expect(said).toContain('Still to visit: Pines Crew (the Pines), Gorge Crew (the Gorge).');
+      expect(bannedIn(said)).toBeFalsy();
+    });
+  });
+  it('stands above the discoveries, the other stories’ pages below, and each page once', () => {
+    setLongDryForced(true);
+    const stories = { longdry: rec({ step: 1, flags: flags(['woods'], ['woods']), slot: [1] }), docks: rec({ step: 1 }) };
+    expect(storyPagesAboveHtml(stories, 'woods')).toContain('The Long Dry');
+    expect(storyPagesAboveHtml(stories, 'woods')).not.toContain('Supper');
+    expect(storyPagesBelowHtml(stories)).toContain('Supper');
+    expect(storyPagesBelowHtml(stories)).not.toContain('The Long Dry');
+    setLongDryForced(false);
+    expect(storyPagesAboveHtml(stories, 'woods')).toBe('');
+  });
 });

@@ -31,7 +31,7 @@ import {
   theySaidNo, PAIR_DECLINED_LINE, tradeErrorLine, confirmClickAllowed,
   renderStartButtonHtml, renderPartnerWalkHtml, renderRoomTitleHtml,
 } from './colonypanel.js';
-import { renderJournalHtml, storyPagesHtml, loadPageHints } from '../journal.js';
+import { renderJournalHtml, storyPagesAboveHtml, storyPagesBelowHtml, loadPageHints } from '../journal.js';
 import { renderThingsToWearHtml } from '../foundwear/journal.js';
 import { goldForEdition } from '../goldmice.js';
 import { createRedeemer, renderRedeemHtml } from '../redeem.js';
@@ -1878,9 +1878,9 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
         const gold = goldForEdition(); loadPageHints(() => { if (openSheet === 'journal') render(); }); // the lazy places' hints
         return `
         <section class="journal-section"><h2>Journal 📖</h2>
-          ${renderJournalHtml(s.journal ?? {}, goldenFound(s.golden, gold), gold.size,
+          ${storyPagesAboveHtml(s.placeStories, s.clanPick?.mine)}${renderJournalHtml(s.journal ?? {}, goldenFound(s.golden, gold), gold.size,
     { chasedOff: s.feats?.intruder ?? 0 })}
-          ${storyPagesHtml(s.placeStories, undefined, s.clanPick?.mine)}${renderThingsToWearHtml(s, CATALOG)}${passportHtml(s)}
+          ${storyPagesBelowHtml(s.placeStories)}${renderThingsToWearHtml(s, CATALOG)}${passportHtml(s)}
           <button type="button" class="hb-journal-friends" data-dr-sheet="colony">${escapeHtml(phrase('journal.friendsMoved'))}</button>
         </section>`;
       }
