@@ -32,7 +32,7 @@ How each is measured here:
 
 Dev server only. `main.js` loads `src/dev/tide/` inside `if (import.meta.env.DEV)`, behind `?tide=1`, so no build carries it.
 
-- Start: `npx vite --host` in this worktree, then `http://<this Mac>:5173/?tide=1&jobs=0` on the device. A Seaside walk starts by itself.
+- (Round 1's way, which fails on a phone: see Round 2, "Running the child test".) Start: `npx vite --host` in this worktree, then `http://<this Mac>:5173/?tide=1&jobs=0` on the device. A Seaside walk starts by itself.
 - `&tideseed=N` repeats a deck. `&bw=1` draws the game (not the buttons) in black and white.
 - Two practice forks, then five scored. Tap the title ("Fork 1 of 5") for the log: pick, safe way, foam side, result, seconds.
 - Nothing is saved by the trial. The dev address has its own save, apart from the real game's.
@@ -101,3 +101,96 @@ The new fork rule: the weed may be on any post; the safe way is the **bare post 
 - **F. Safety.** The round 1 follower tests pass over all six forks: 60 restless runs, follower never wet, cat never stranded.
 - **G. Still within round 1's limits.** 60 to 90 s by the safe way for every fork; no more shapes than the Seaside ceiling allows;
   nothing in a build; nothing saved; no budget or baseline raised.
+
+### What changed
+
+- **Fork rule.** Six forks (foam left or right, weed on any post). A scored five is five different forks and always holds both where the
+  farthest post is weedy (the safe way is then the middle). The two practice forks are one of those and one other.
+- **Phone upright:** the game now shows "Turn the phone sideways" and holds the run still until it is turned (upright and under 600 wide).
+  Tablets are not asked.
+- **Water follows the new rule.** A wrong middle way now floods with the foam reaching in to it. The untaken ways drown weedy first, then
+  from the foam's side.
+- **A phone could not have run round 1.** Over plain `http://<Mac>` the game stops at start-up (`crypto.randomUUID` is missing there).
+  The trial now has its own server config (`src/dev/tide/serve.config.mjs`) with a stand-in, which also reads no `.env` file, so nothing
+  can reach the cloud. Shipped code is unchanged.
+
+### Results (2026-12-05)
+
+| | Result | Evidence |
+|---|---|---|
+| A | Pass. | `test/tidetrial.test.js` |
+| B | Pass. The best fixed posts-only habit gets 3 of 5, and so does the best foam-only habit (all 27 and all 9 tried, 2,000 decks). | test |
+| C | Pass. Chance of 4 or 5: posts and a coin 19%, foam and a coin 19%, foam "two times in three" 21%, pure guess 5%, both clues 100%. | test, simulation |
+| D | Pass, 2,000 decks. | test |
+| E | Pass, by asking for sideways. 812 x 375 black and white: foam a thick white line, three posts read. 375 x 812 and 375 x 553: the turn screen, run clock stopped, running again once turned. Gulls still do not read as gulls. A game message can cover the posts for a few seconds at the start. | headless Chrome on the build box, over the network address; not a real phone |
+| F | Pass. 60 restless runs over the six forks (34 across, 23 splash, 3 still open at the time limit): never wet, never stranded. | test |
+| G | Pass. 62.6 to 66.6 s with 5 s to choose; 10 meshes, 713 triangles, as before (30 left under the ceiling); no trial code in `dist/`; no baseline or budget touched. | test, build |
+
+Also: one whole deck (7 forks) played in the browser by a script that moves the cat: every result and log line as expected, 383 s.
+Gates on the build box: typecheck, lint, anycheck, filesize, cycles, fnlength, build and headroom pass. Full suite: 27,508 passed, 61
+skipped, **1 failed**: "start-up is within the recorded figure" (707.514 kB against 707.46). It is not the trial's: the `main` commit this
+branch was cut from (8e00b2ac) gives the same number on this box. Nothing was re-recorded.
+
+Not repeated from round 1: the 20 browser runs with a restless cat, and the speed measurement (the shapes are the same).
+
+### What only a real child (and a real device) can still settle
+
+- Condition 1: does he get 4 of 5, and point to **both** clues? A child reading one clue still passes about 1 time in 5, so a pass without
+  the pointing does not count.
+- Can he **put the two together**, above all when the farthest post is weedy and the answer is the middle? Two practice forks may not be enough.
+- Condition 2: after a splash, does he say weed or foam?
+- Does white line plus bobbing shapes mean "water coming from that side" to him?
+- Does he have the patience for a minute behind a tortoise, and can he steer along a narrow sandbar with his thumb?
+- A real phone or iPad (Safari has not run this at all), and condition 4 on the oldest iPad.
+
+### Running the child test (one page, for the parent)
+
+**Set up, before he sits down (5 minutes).** On a Mac on the same Wi-Fi as the phone or iPad:
+
+```sh
+cd ~/CLAUDE-CODE/projects/cat-game
+git fetch origin
+git worktree add .worktrees/tide-test origin/tide-trial-2
+cd .worktrees/tide-test && npm ci
+npx vite --config src/dev/tide/serve.config.mjs
+```
+
+It prints a `Network:` address. On the device, open that address with `?tide=1&jobs=0&tideseed=7` on the end, for example
+`http://192.168.1.20:5188/?tide=1&jobs=0&tideseed=7`. If the Mac asks to let `node` accept connections, allow it. On a phone, turn
+rotation lock **off** and hold it sideways. A Seaside walk starts by itself. Check that "Practice 1 of 2" shows, then reload so he
+starts fresh (if "Welcome back" appears, tap **Keep exploring**). Do not sign in to anything.
+
+**Say this, once, and nothing more:**
+
+> "Pickle the tortoise wants to get to the far rock. He follows you. The water is coming up, and only one of the three ways stays dry
+> long enough. A post with weed on it goes under early. The water comes from the side with the white foam first. Have a good look, then lead him."
+
+**Play (about 7 to 9 minutes): 2 practice forks, then 5 that count.** After each, tap **Next fork**.
+
+- Do not hint, point, or say "good choice". Do not name weed or foam again.
+- After a splash, **before saying anything**, ask "What happened?" and write down his words.
+- Do **not** tap the "Fork 1 of 5" title while he plays: it shows the answers.
+- Do not reload or close the page: the record is lost.
+
+**After the fifth fork:**
+
+1. Tap the title and **screenshot the list**. Then ask: "How did you choose? Show me on the screen." (Tap **Next fork** for a fresh one to point at.)
+2. Count the forks 1 to 5 where "picked" matches "safe". Practice does not count.
+
+**Pass:** 4 or more right **and** he points to both the weed and the foam. When he splashed, he named the weed or the foam. (If the log
+shows the weed and the foam on the same side and he went there, either answer is right.)
+
+**If it fails:** the draft says one redesign, then drop. This round's rule is a redesign made **before** the child ever played, so decide
+whether it used up that one chance. Write down what he thought the rule was.
+
+**Also note:** the device used; any stutter; whether he got lost, bored or stuck; whether the turn-the-phone screen confused him.
+
+**Afterwards:** stop the server with Ctrl-C, then `cd ~/CLAUDE-CODE/projects/cat-game && git worktree remove .worktrees/tide-test`.
+
+### Verdict
+
+**Change, still.** Both changes work and the machine checks pass, so the prototype is ready for the child. Do not build the story until
+conditions 1 and 2 pass with him, condition 4 passes on the old iPad, and the owner has decided about the Seaside's triangle ceiling.
+
+Two choices made here that the owner may want to change: the two spoken clue sentences above (the story draft is not on this branch, so
+they are not taken from it), and asking for sideways rather than changing the camera.
