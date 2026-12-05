@@ -151,6 +151,7 @@ export function createGuideLive(ctx) {
     } else if (text && !lineH && line.offsetHeight) { lineH = line.offsetHeight; nudge(); }
     show(!quiet);
     movedTo = placeLine(line, doc, win, U.tv);
+    nudge(); // (the badges follow the line when it moves)
   }
 
   // ---- the arrow and the chip (each frame) ---------------------------------------------------------------------------------------------

@@ -81,6 +81,7 @@ describe('the direction line and the tip bubble', () => {
     for (const f of ['moonguidelive', 'reefguidelive', 'crystalguidelive', 'greenhouseguidelive']) {
       const src = readFileSync(new URL(`../src/world/${f}.js`, import.meta.url), 'utf8');
       expect(src, f).toMatch(/placeLine\(line, doc, win/);
+      if (f === 'moonguidelive') expect(src).toMatch(/placeLine\(line, doc, win, U\.tv\);\n    nudge\(\);/); // the Moon puts the badges under its line, so they follow it
     }
   });
 });
