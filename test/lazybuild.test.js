@@ -27,6 +27,13 @@ describe('the real website build is split into start-up and places', () => {
     expect(areaSizeProblems(kb)).toEqual([]);
   });
 
+  it('the Fair, the Farm and the Neighborhood do not download the Park for its lawn mottle', () => {
+    const park = b.manifest['src/world/park.js'].file;
+    const dl = areaDownloads(b.manifest);
+    for (const id of ['fair', 'farm', 'neighborhood']) expect(dl[id], id).not.toContain(park);
+    expect(dl.park).toContain(park);
+  });
+
   it('the place-jobs chunk is lazy, out of start-up, under its ceiling', () => {
     expect(JOBS_ENTRY_MODULES).toEqual({ jobs: ['src/jobs/index.js'] });
     expect(lazyProblems(b.manifest, JOBS_ENTRY_MODULES)).toEqual([]);
