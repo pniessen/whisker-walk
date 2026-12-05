@@ -4228,20 +4228,20 @@
     "visit": 50,
     "styleInTheSchedule": "C",
     "present": [
-     "Visit #50!",
+     "Your 50th visit!",
      "It's a War Paint!",
      "War Paint",
      "Yay!"
     ],
     "alreadyOn": [
-     "Visit 50!",
+     "Your 50th visit!",
      "Mittens got a War Paint. It's already on!"
     ],
     "catGivesIt": [
      "It's a War Paint!"
     ],
     "again": [
-     "Visit 50!",
+     "Your 50th visit!",
      "Remember your War Paint? You looked great in it!",
      "Wear it"
     ]
