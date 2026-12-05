@@ -1,5 +1,5 @@
 // THE REGISTER of the new place stories that are built (docs/story-host.md): one row per place. Start-up code, data only, and
-// it imports nothing but the ids in wordids.js (scripts/buildjson.mjs reads it in node). A story's own code is reached through its row's import() alone,
+// it imports nothing but the rank ids (scripts/buildjson.mjs reads it in node). A story's own code is reached through its row's import() alone,
 // so each story is a lazy chunk of its own.
 //
 //   market: {
@@ -9,7 +9,7 @@
 //     wear: [{ id: 'brasscollar', name: 'Brass-button Collar', slot: 'collar', bit: 0 }],
 //     journal: { emoji: '⛵', title: 'A Button for a Key', line: (rec) => (rec.done ? 'The boat sails.' : null) },
 //   },
-import { RANK_KEYS } from '../wordids.js';
+import { RANK_KEYS } from '../wordset.js';
 // The Long Dry (longdry/): five territories, ONE saved record, `longdry`; off unless ?longdry=1 (hook.js storyRow).
 const longDry = (/** @type {string} */ place, /** @type {() => Promise<{ story: import('../types/placestory.js').PlaceStory }>} */ load) => ({ module: `src/placestory/longdry/${place}.js`, load, record: 'longdry' });
 /** @type {Record<string, import('../types/placestory.js').StoryRow>} */
