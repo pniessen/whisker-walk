@@ -7,7 +7,7 @@
 //   * THE EDGE ARROW: a small arrow at the screen's edge turning toward the goal as she turns, with the metres to the nearest 5 ("40 m"). Hidden when the
 //     goal is on screen or within 8 m. It only turns: nothing pulses, so reduced motion is the same.
 //   * THE WORDS BESIDE PIP'S PICTURE: a small chip next to his bubble whenever it shows ("Pip needs a power cell").
-// Everything steps aside while a page (telescope, stamp picker, binoculars) is open, the launch plays, the Core's wake-up beat or Earth's finale plays, and
+// Everything steps aside while a page (telescope, stamp picker, binoculars) is open, her launch plays (not the pad's own demo), the Core's wake-up beat or Earth's finale plays, and
 // while the walk is paused (the walk stops calling this life: a watchdog hides the DOM). Sizes follow the couch scale (world/moontv.js): 28 px words and
 // 5 % safe margins on a TV. The goal line is looked at four times a second; the arrow and the chip are moved each frame without building anything but
 // one short style string when they have really moved. Never saved, never sent, no random number; the only clock is the watchdog's.
@@ -132,7 +132,8 @@ export function createGuideLive(ctx) {
     if ((win?.innerWidth || 960) !== size.W || (win?.innerHeight || 540) !== size.H) layout();
     const lf = launch?.state;
     const fin = deep?.state?.finale;
-    quiet = !!(star?.state?.open || lf?.open || lf?.flight || base.state.beat || (fin !== null && fin !== undefined && fin < FINALE_LENGTH));
+    const hers = lf?.flight && (lf.flight.real || !lf.flight.demo); // the pad's own demo, every 5 minutes of the clock, is not hers: an arrival in the middle of one keeps its line
+    quiet = !!(star?.state?.open || lf?.open || hers || base.state.beat || (fin !== null && fin !== undefined && fin < FINALE_LENGTH));
     live.quiet = quiet;
     const gp = base.goal();
     const js = job?.state;
