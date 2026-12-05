@@ -83,3 +83,21 @@ the time. (Foam alone is right in 4 of 6 forks, so the deck must include forks w
 **Change** (do not build the story yet, do not drop it). Machine-checkable parts hold. Before the child's trial: adopt the farthest-from-foam
 rule, and either ask for the phone sideways or bring the foam into the upright view. Then run conditions 1, 2 and 4 on the iPad.
 Building the story also needs the Seaside's triangle ceiling raised (the owner's call).
+
+## Round 2
+
+### Pass criteria (recorded before any round 2 code)
+
+The new fork rule: the weed may be on any post; the safe way is the **bare post farthest from the foam**.
+
+- **A. The rule.** All six forks (two foam sides, three weedy posts) have exactly that safe way, and left, middle and right are each safe in two.
+- **B. No half-guessing, fixed habits.** Over 2,000 seeded decks, **no** fixed posts-only habit and **no** fixed foam-only habit (all of
+  them, tried one by one) ever gets 4 of the 5 scored forks.
+- **C. No half-guessing, coin tosses.** A child who reads one clue and tosses a coin for the rest (either bare post; or the farthest way
+  or the middle) passes in under 25% of simulated runs; pure guessing under 8%. A child who reads both passes every time.
+- **D. The deck.** Every scored five includes both forks where the farthest post is weedy; no fork twice running.
+- **E. The foam on a phone.** At 375 x 812 either the foam is clearly visible, or the game asks for the phone sideways and holds the run
+  still until it is turned. At 812 x 375, black and white, from the choosing place with the camera not turned: foam and three posts visible.
+- **F. Safety.** The round 1 follower tests pass over all six forks: 60 restless runs, follower never wet, cat never stranded.
+- **G. Still within round 1's limits.** 60 to 90 s by the safe way for every fork; no more shapes than the Seaside ceiling allows;
+  nothing in a build; nothing saved; no budget or baseline raised.
