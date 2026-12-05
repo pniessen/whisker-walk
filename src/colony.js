@@ -32,7 +32,7 @@ import { phrase } from './clanphrases.js';
 // Pure data (no imports of its own), so colony.js stays free of THREE and DOM.
 import { DEN_SPOTS, DEN_HOMES } from './den.js';
 // DOM-free: net.js imports only chat.js. One definition of a valid pet name.
-import { validPetName } from './net.js';
+import { safeRemoteName } from './net.js';
 import { CODE_ALPHABET } from './codealphabet.js';
 /** @typedef {import('./types/save.js').Colony} Colony */
 /** @typedef {import('./types/save.js').TradeStatus} TradeStatus */
@@ -433,7 +433,7 @@ function sanitizePartner(v, knownItems) {
     if (wardrobe.length >= WARDROBE_MAX) break;
     if (typeof item === 'string' && knownItems.has(item) && !wardrobe.includes(item)) wardrobe.push(item);
   }
-  return { playerId: v.playerId, petName: validPetName(v.petName) ? v.petName : 'your partner', wardrobe };
+  return { playerId: v.playerId, petName: safeRemoteName(v.petName, 'your partner'), wardrobe };
 }
 
 // sanitizeColony(v, { knownItems }) -> Colony. Every cloud (or corrupted
@@ -577,12 +577,12 @@ function sanitizeSnapshotUnsafe(raw, me, knownItems) {
       ? {
           code: inv.code,
           expiresAt: typeof inv.expires_at === 'string' ? inv.expires_at : null,
-          joinerPetName: validPetName(inv.joiner_pet_name) ? inv.joiner_pet_name
-            : typeof inv.joiner_pet_name === 'string' ? SAFE_PET_NAME : null,
+          joinerPetName: typeof inv.joiner_pet_name === 'string' ? safeRemoteName(inv.joiner_pet_name, SAFE_PET_NAME)
+            : null, // another child's name: the blocklisted words are shown as the fallback too (audit F3)
         }
       : null;
     const joining = isPlainObject(joi)
-      ? { inviterPetName: validPetName(joi.inviter_pet_name) ? joi.inviter_pet_name : SAFE_PET_NAME }
+      ? { inviterPetName: safeRemoteName(joi.inviter_pet_name, SAFE_PET_NAME) }
       : null;
     return { status: 'unpaired', invite, joining };
   }
