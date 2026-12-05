@@ -71,3 +71,56 @@ a thing the trial fades while it is in the way counts as clear.
 | C2 | Can she aim without letting go? | On a ladder leaf no stick push, of any direction, strength or length, moves or drops her, and dragging and meowing never do. Left or right turns the aim. The jump button goes up a leaf, from the top leaf it takes her down, and from the ground the same button climbs back. |
 | C6 | Camera at the willow | At every aim and height the camera is inside the map and above the ground, and nothing opaque is between it and her in at least 95% of cases, 100% at the root. In real pictures from the root the screen is never mostly leaves. |
 | C4, C5, C7 | Not asked again, checked because the code changes | As in round 1 (C5's triangle count now includes the stem and shadow). |
+
+### What was built
+
+The root is on the grass at (-31, 12), 3.5 m east of the willow (9 m); the twinkle is at 7.2 m beside its crown. How to try
+it: the same URL as above; walk to the glowing seed between the willow and the pond and meow. On a leaf: stick left or
+right (or drag) turns the aim, meow grows, paw goes up, and on the top leaf paw goes down. Still all behind `?ladder=1`
+(`src/dev/`, plus the camera passed on the one trial line in `main.js`).
+
+- **Stick:** the trial holds the game's own let-go rule off on a ladder leaf; 1.8 rad/s at a full push (one aim in about
+  0.44 s). A stick still held as she lands does nothing until let go once.
+- **Jump:** on leaf k only leaves k and up are listed as hop spots, so the unchanged jump rule goes up, or from the top
+  finds nothing and hops her down.
+- **Outline:** hot pink disc, a pink stem from the last leaf (or the seed), a dark shadow on the ground under it.
+- **Willow:** the trees near the root are cut out of the one tree mesh for the walk and given to the game's own tree fade,
+  which watches both her and the outline.
+
+### Results (2026-12-05): verdict BUILD the willow ladder, once a child has aimed it
+
+How measured: `test/leafladder.test.js` (the real follow camera, player and jump rule; the built garden with rays from the
+camera) and headless Chrome on the development server on the build box, with touch emulation and finger events at 375x812,
+820x1180 and 1180x820. The cat was put at the root by script and the aim was mostly set by script; plant, grow, jump, the
+stick and a camera drag were real touches. Pictures were looked at and not kept. No child, no real iPad or phone, no iOS Safari.
+
+| # | Result | Measured | By eye |
+|---|---|---|---|
+| C1 | **Pass**, with a limit on height | 11,013 cases a screen: outline on screen in all, at least 106 px wide (155 px upright tablet), clear of her; stem on screen in all; shadow on screen in all, all heights (behind a leaf or tree in 428 of 4,488 rays, 9.5%). Nothing between camera and outline in 4,488 of 4,488 sampled views. Colour distance from what is behind it: median 55 to 112 over 57 pictures (the passing mark was a median of 25; in one view on leaf two a tenth of the disc differed by under 10, at all three sizes). | The pink is found at once in every picture. From the seed the stem and shadow show the height well. **On a leaf they say less:** the camera is always straight behind the aim, so the stem is a short stub from her head to the disc, the same at every height, and the shadow lies far below her and does not look joined to it. "One hop up" reads; "how far above the ground" comes mostly from the leaves below. |
+| C2 | **Pass** | On leaf three, seven stick pushes at each screen (30 px nudge to a long diagonal) and a camera drag: she never moved or dropped. Left and right turned the aim (a 30 px nudge, about 0.85 rad: one aim), up and down did nothing. In tests, 16 directions x 3 strengths on six leaves: none moved her. Jump took her up six leaves, down from the top, and six presses back up. | - |
+| C6 | **Pass** | Camera in the map and above ground in all views. Her view blocked in 0 of 4,488 (without the fade: 287, 6.4%; outline 250, 5.6%). Also 0 with the camera dragged to its lowest. | Never mostly leaves, at the root or up high. A reed or fern sometimes sits in a bottom corner. |
+| C4 | Pass | All 89,441 ladders, with and without Spring Paws: up one leaf, nothing from the top, leaf one from the ground. 75,779 reach six leaves, 1,816 (2.4%) end beside the twinkle, none dead-ends. | - |
+| C5 | Pass | 6 meshes, 316 triangles. The fade cut adds 4 draw calls and no triangles (a full build would make the willow its own mesh). | - |
+| C7 | Pass | Nothing of the trial found in `dist/`; nothing saved; start-up 707.5 kB. | - |
+| C3 | **Not tested** | As round 1: eight aims, 45 degrees each; the leaf grows exactly where outlined. | Needs the child. |
+
+Found and fixed on the way: a pond reed 0.4 m from the first root choice hid her (root moved 0.5 m); a top leaf over the
+fallen log made jump take her onto the log (no leaf now grows within reach of a garden perch); the planted seed, drawn
+tall, covered the stem; the won twinkle covered her from the top leaf (it now disappears when reached).
+
+Tests: the full suite has one failure, `test/lazybuild.test.js` start-up 707.513 > 707.46, the same figure with the trial
+line taken out of `main.js` (as in round 1; not re-recorded). Typecheck, lint and the other ratchets pass.
+
+### Left over, in order
+1. **A 9-year-old on an iPad** (C3): does she see where the leaf will land, is the stick's turning speed right, does she
+   understand that paw on the top leaf goes down.
+2. **A stray paw press on the top leaf** is now the one costly slip: she drops to the ground, must walk to within reach of
+   leaf one (already in reach from under the top leaf in only 39% of ladders) and press once a leaf. Consider a second
+   press to confirm, or landing at the foot.
+3. If she misjudges height, try the camera a little to one side of the aim so the stem is seen side-on.
+4. Not covered: the game's small dark diamonds round the tree crowns are not part of the fade (they show without the trial
+   too); the sight rays sample up to about 40 standing places per height and judge the fade when settled, not while easing;
+   frame rate and touch feel on a real device.
+
+The size estimate stays **L**. The two parts round 1 costed as risks for an outdoor place (the stick rule and a readable
+outline) were each small; camera work under glass is still unpaid and not needed for the willow.

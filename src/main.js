@@ -537,7 +537,7 @@ function init() {
   // Development server only (import.meta.env.DEV is false in every build, so
   // this line is not in one): a handle for checking a walk by script from the
   // browser's console. Nothing in the game reads it.
-  if (import.meta.env.DEV) window.__ww = { get session() { return session; }, player, progression }; if (import.meta.env.DEV && /[?&]ladder=1\b/.test(location.search)) import('./dev/leafladderlive.js').then((m) => m.install({ getSession: sessionStore.get, player, bus })); // trial: docs/trials/leaf-ladder.md
+  if (import.meta.env.DEV) window.__ww = { get session() { return session; }, player, progression }; if (import.meta.env.DEV && /[?&]ladder=1\b/.test(location.search)) import('./dev/leafladderlive.js').then((m) => m.install({ getSession: sessionStore.get, player, bus, camera })); // trial: docs/trials/leaf-ladder.md
 
   // The border-post crossing card (src/game/crossing.js), made after the walk
   // lifecycle below; declared here so the interactions' post slot (and the
