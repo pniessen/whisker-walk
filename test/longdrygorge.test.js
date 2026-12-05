@@ -4,7 +4,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { setLongDryForced } from '../src/longdryflag.js';
-import { PLACE_STORIES } from '../src/placestory/list.js';
 import { loadPlaceStory, quietStoryJobs } from '../src/placestory/hook.js';
 import { placeStoryCard } from '../src/placestory/cards.js';
 import { cleanRecord } from '../src/placestory/save.js';
@@ -24,16 +23,14 @@ const picked = (mine, placeStories = {}) => ({ clanPick: { mine }, placeStories 
 const visitRec = () => rec({ step: 1, flags: trustBit('river'), slot: [2] });
 const LEDGE = { x: 4, z: -5 };
 
-describe('the jobs that climb the same way', () => {
+describe('the jobs while the chapter is due', () => {
   const jobs = [{ id: 'gorge-echo' }, { id: 'gorge-glitter' }, { id: 'gorge-toy' }];
   const ids = (mine, record) => (quietStoryJobs('gorge', picked(mine, record ? { longdry: record } : {}), undefined, jobs) ?? []).map((j) => j.id);
-  it('are quiet only while the Gorge chapter is open', () => {
+  it('all wait only while the Gorge chapter is open', () => {
     setLongDryForced(true);
-    expect(PLACE_STORIES.gorge.quiet).toEqual(['gorge-echo', 'gorge-glitter']);
-    expect(PLACE_STORIES.gorge.bit).toBe(T);
-    expect(ids('gorge')).toEqual(['gorge-toy']); // her prologue
+    expect(ids('gorge')).toEqual([]); // her prologue
     expect(ids('river')).toHaveLength(3);
-    expect(ids('river', visitRec())).toEqual(['gorge-toy']);
+    expect(ids('river', visitRec())).toEqual([]);
     expect(ids('gorge', rec({ step: 1, flags: T }))).toHaveLength(3);
     setLongDryForced(false);
     expect(ids('gorge')).toHaveLength(3);

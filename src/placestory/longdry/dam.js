@@ -303,6 +303,7 @@ export function buildDamWalk(host, _due, dam) {
 
   return {
     over: () => stage !== 'meet' && stage !== 'follow',
+    busy: () => stage !== 'done', // (the dam has still to give way after the step is saved)
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {THREE.Vector3} */ cat) {
       show(true);
       sinceScent += dt; sinceCall += dt;

@@ -131,6 +131,7 @@ export function createChapter(territory, build, look, lookNow = dryNow, later = 
       queueMicrotask(() => { if (!gone && !coop.two) quiet(); });
       return {
         ...live,
+        busy: () => !!live && (live.busy ? live.busy() : !live.over?.()),
         update(dt, t, catPos) { water?.show(true); live?.update?.(dt, t, catPos); tellNext(); quiet(); },
         settled() { quiet(); live?.settled?.(); },
         paused() { hush?.restore(); water?.show(false); live?.paused?.(); },

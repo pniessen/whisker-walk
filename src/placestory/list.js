@@ -1,5 +1,5 @@
 // THE REGISTER of the new place stories that are built (docs/story-host.md): one row per place. Start-up code, data only, and
-// it imports nothing but the rank ids (scripts/buildjson.mjs reads it in node). A story's own code is reached through its row's import() alone,
+// it imports nothing (scripts/buildjson.mjs reads it in node). A story's own code is reached through its row's import() alone,
 // so each story is a lazy chunk of its own.
 //
 //   market: {
@@ -9,7 +9,6 @@
 //     wear: [{ id: 'brasscollar', name: 'Brass-button Collar', slot: 'collar', bit: 0 }],
 //     journal: { emoji: '⛵', title: 'A Button for a Key', line: (rec) => (rec.done ? 'The boat sails.' : null) },
 //   },
-import { RANK_KEYS } from '../wordset.js';
 // The Long Dry (longdry/): five territories, ONE saved record, `longdry`; off unless ?longdry=1 (hook.js storyRow).
 const longDry = (/** @type {string} */ place, /** @type {() => Promise<{ story: import('../types/placestory.js').PlaceStory }>} */ load) => ({ module: `src/placestory/longdry/${place}.js`, load, record: 'longdry' });
 /** @type {Record<string, import('../types/placestory.js').StoryRow>} */
@@ -62,12 +61,11 @@ export const PLACE_STORIES = {
   },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
-    quiet: ['woods-kitten', 'woods-elders'], bit: 1, // (the kitten waits by the chapter's spring; the elders are its cast)
     // (the one page of the five: how many clans trust her, and after the ceremony the title and stick)
     journal: { emoji: '💧', title: 'The Long Dry', line: (rec, group) => `${[1, 2, 4, 8, 16].filter((b) => rec.flags & b).length} of 5 ${group}s trust you.${rec.keeps & 1 ? ' You are Riverbringer! Keepsake: a beaver-gnawed stick 🪵' : ''}` },
   },
-  river: { ...longDry('river', () => import('./longdry/river.js')), quiet: ['river-dragonfly'], bit: 2 }, // (its stepping stones and low rock)
-  moor: { ...longDry('moor', () => import('./longdry/moor.js')), quiet: [`moor-${RANK_KEYS.apprentice}`], bit: 4 }, // (its warrior stands on the race's way)
+  river: longDry('river', () => import('./longdry/river.js')),
+  moor: longDry('moor', () => import('./longdry/moor.js')),
   pines: longDry('pines', () => import('./longdry/pines.js')),
-  gorge: { ...longDry('gorge', () => import('./longdry/gorge.js')), quiet: ['gorge-echo', 'gorge-glitter'], bit: 16 }, // (both climb the chapter's way)
+  gorge: longDry('gorge', () => import('./longdry/gorge.js')),
 };

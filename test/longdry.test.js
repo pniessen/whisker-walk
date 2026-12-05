@@ -58,7 +58,7 @@ describe('the five rows', () => {
       expect(row.record).toBe('longdry');
       expect(row.module).toBe(`src/placestory/longdry/${TERRITORIES[i]}.js`);
       expect(row.wear).toBeUndefined();
-      expect(row.quiet).toEqual({ woods: ['woods-kitten', 'woods-elders'], river: ['river-dragonfly'], moor: ['moor-apprentice'], gorge: ['gorge-echo', 'gorge-glitter'] }[TERRITORIES[i]]);
+      expect(row.quiet).toBeUndefined(); // (every job waits while a part is played: hook.js storyHolds)
     }
     expect(rows.filter((r) => r.journal)).toHaveLength(1);
     expect(Object.entries(PLACE_STORIES).filter(([, r]) => r.record).map(([p]) => p).sort()).toEqual([...TERRITORIES].sort());
@@ -84,19 +84,13 @@ describe('the five rows', () => {
       expect(session.storyOn, t).toBe(false);
     }
   });
-  it('hush no other job, and read the shared record for “done”', () => {
+  it('hold the jobs only while a part is due, and never with the switch off', () => {
     const jobs = [{ id: 'woods-a' }];
-    expect(quietStoryJobs('woods', { placeStories: {} }, undefined, jobs)).toBe(jobs);
+    expect(quietStoryJobs('woods', { clanPick: { mine: 'woods' }, placeStories: {} }, undefined, jobs)).toBe(jobs);
     setLongDryForced(true);
+    expect(quietStoryJobs('woods', { clanPick: { mine: 'woods' }, placeStories: {} }, undefined, jobs)).toBeNull();
+    expect(quietStoryJobs('woods', { clanPick: { mine: 'woods' }, placeStories: { longdry: rec({ done: 1 }) } }, undefined, jobs)).toBe(jobs);
     expect(quietStoryJobs('woods', { placeStories: {} }, undefined, jobs)).toBe(jobs);
-    const keep = PLACE_STORIES.woods;
-    PLACE_STORIES.woods = { ...keep, quiet: ['woods-a'] };
-    try {
-      expect(quietStoryJobs('woods', { clanPick: { mine: 'woods' }, placeStories: {} }, undefined, jobs)).toBeNull();
-      expect(quietStoryJobs('woods', { placeStories: { longdry: rec({ done: 1 }) } }, undefined, jobs)).toBe(jobs);
-      setLongDryForced(false);
-      expect(quietStoryJobs('woods', { placeStories: {} }, undefined, jobs)).toBe(jobs);
-    } finally { PLACE_STORIES.woods = keep; }
   });
 });
 

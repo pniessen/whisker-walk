@@ -13,12 +13,16 @@ import { buildDressingModel } from '../src/ui/dressingroom.js';
 import { createProgression, CATALOG } from '../src/progression.js';
 import { memoryStorage } from './helpers/storage.js';
 import { setGrow } from '../src/grow.js';
-import { loadPlaceStory } from '../src/placestory/hook.js';
+import { loadPlaceStory, quietStoryJobs, storyHolds } from '../src/placestory/hook.js';
+import { createUnlockCelebration } from '../src/game/celebrate.js';
+import { STAND } from '../src/placestory/longdry/ceremony.js';
+import { coop } from '../src/coopseam.js';
+import { readSource } from './helpers/readsrc.js';
 import { woodsWords } from '../src/placestory/longdry/woodswords.js';
 import { walkHarness, fakeDocument, areas } from './helpers/walkharness.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 
-afterEach(() => { setLongDryForced(null); setGrow(null); vi.restoreAllMocks(); });
+afterEach(() => { setLongDryForced(null); setGrow(null); coop.two = false; vi.restoreAllMocks(); });
 
 // a real solo walk with the story on
 async function walk(place, { mine = place, record, save: extra } = {}) {
@@ -200,4 +204,97 @@ describe('the journal page', () => {
     setLongDryForced(false);
     expect(storyPagesAboveHtml(stories, 'woods')).toBe('');
   });
+});
+
+describe('nothing talks over the story', () => {
+  const jobs = [{ id: 'pines-egg' }, { id: 'moor-warren' }];
+  const state = (record, mine = 'woods') => ({ clanPick: { mine }, placeStories: record ? { longdry: record } : {} });
+  const visit = rec({ step: 1, flags: trustBit('woods'), slot: [1] });
+  // [the place, the record]: a part of the story is played there on this walk
+  const DUE = [['woods', undefined], ['pines', visit], ['moor', visit], ['pines', STOPS[0][1]], ['moor', STOPS[1][1]], ['woods', STOPS[2][1]]];
+
+  it('no place job on a walk where a part is played, and every job on every other walk', () => {
+    setLongDryForced(true);
+    for (const [place, record] of DUE) {
+      expect(storyHolds(place, state(record), undefined), place).toBe(true);
+      expect(quietStoryJobs(place, state(record), undefined, jobs), place).toBeNull();
+      expect(quietStoryJobs(place, state(record), undefined, jobs[0]), place).toBeNull();
+      expect(quietStoryJobs(place, state(record), 7, jobs), 'a room').toBe(jobs);
+      coop.two = true;
+      expect(quietStoryJobs(place, state(record), undefined, jobs), 'two cats').toBe(jobs);
+      coop.two = false;
+    }
+    for (const [place, record] of [['river', undefined], ['woods', visit], ['pines', rec({ step: 1, flags: trustBit('woods') | trustBit('pines'), slot: [1] })], ['moor', STOPS[0][1]], ['park', visit]]) {
+      expect(quietStoryJobs(place, state(record), undefined, jobs), place).toBe(jobs);
+    }
+    expect(quietStoryJobs('woods', state(undefined, null), undefined, jobs)).toBe(jobs);
+    setLongDryForced(false);
+    for (const [place, record] of DUE) expect(quietStoryJobs(place, state(record), undefined, jobs)).toBe(jobs);
+  });
+  it('the walk holds the errands the same way, and the new-skill card while a part is played', () => {
+    const src = readSource('src/game/walk.js');
+    expect(src).toContain('session.errands = storyHolds(areaId, state, roomSeed) ? null : jobs.errands(');
+    expect(src).toContain('createUnlockCelebration(document.body, { held: () => !!sessionStore.get()?.story?.busy() })');
+  });
+  it('a held card is not lost: it comes when the story lets go', () => {
+    const timers = [];
+    const shown = [];
+    let held = true;
+    const doc = { createElement: () => ({ classList: { add() {} }, remove() {} }) };
+    const celebration = createUnlockCelebration({ ownerDocument: doc, appendChild: (el) => shown.push(el.innerHTML) }, { setTimer: (fn) => timers.push(fn), clearTimer() {}, held: () => held });
+    const tick = () => { for (const fn of timers.splice(0)) fn(); };
+    celebration.show({ name: 'Charmer' });
+    celebration.show({ name: 'Far Call' });
+    tick(); tick();
+    expect(shown).toEqual([]);
+    expect(celebration.pending).toBe(2);
+    held = false;
+    tick();
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).toContain('Charmer');
+    tick(); tick(); tick();
+    expect(shown).toHaveLength(2);
+  });
+});
+
+describe('while a part is played, on a real walk', () => {
+  beforeAll(async () => { setGrow(true); await areas.ensureAll(['woods']); });
+  beforeEach(() => { globalThis.document = fakeDocument(); });
+  afterEach(() => { delete globalThis.document; });
+  const pebble = () => ({ kind: 'carry', data: { id: 'pebble-1', kind: 'pebble' } });
+
+  it('no pick-up is offered over the story, and the pebble is there afterwards', async () => {
+    const w = await walk('woods');
+    w.step();
+    expect(w.session.story.busy()).toBe(true);
+    const during = w.prompt(pebble());
+    expect(during.s.prompt).toBeNull();
+    expect(during.text).toBeNull();
+    const own = { kind: 'carry', data: { id: 'story-woods-x', story: true } };
+    expect(w.prompt(own).s.prompt).toBe(own);
+    const post = { kind: 'mark', data: {} };
+    expect(w.prompt(post).s.prompt).toBe(post);
+    w.h.w.endWalk();
+    const told = await walk('woods', { record: rec({ step: 1, flags: trustBit('woods'), slot: [1] }) });
+    told.step();
+    expect(told.session.story.busy()).toBe(false);
+    const later = pebble();
+    expect(told.prompt(later).s.prompt).toBe(later);
+    told.h.w.endWalk();
+  }, 120_000);
+
+  it('the ceremony holds the card until its last lines have been read', async () => {
+    const w = await walk('woods', { record: STOPS[2][1] });
+    w.cat.set(STAND.woods.x, 0, STAND.woods.z);
+    const wait = (s) => { for (let i = 0; i < s * 10; i++) w.step(); };
+    wait(1);
+    expect(w.session.story.busy()).toBe(true);
+    for (let i = 0; i < 3; i++) { wait(3); w.session.story.interact(); }
+    expect(w.h.progression.state.placeStories.longdry.done).toBe(1);
+    wait(2);
+    expect(w.session.story.busy()).toBe(true);
+    wait(10);
+    expect(w.session.story.busy()).toBe(false);
+    w.h.w.endWalk();
+  }, 120_000);
 });

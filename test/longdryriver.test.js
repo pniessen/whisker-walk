@@ -4,7 +4,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { setLongDryForced } from '../src/longdryflag.js';
 import { setGrow } from '../src/grow.js';
-import { PLACE_STORIES } from '../src/placestory/list.js';
 import { loadPlaceStory, quietStoryJobs } from '../src/placestory/hook.js';
 import { cleanRecord } from '../src/placestory/save.js';
 import { placeStoryCard } from '../src/placestory/cards.js';
@@ -73,15 +72,14 @@ describe('the words', () => {
   });
 });
 
-describe('the job that borrows the chapter’s spot', () => {
+describe('the jobs while the chapter is due', () => {
   const jobs = [{ id: 'river-duckling' }, { id: 'river-kingfisher' }, { id: 'river-dragonfly' }];
   const ids = (mine, record) => (quietStoryJobs('river', { clanPick: { mine }, placeStories: record ? { longdry: record } : {} }, undefined, jobs) ?? []).map((j) => j.id);
-  it('is quiet only while the River chapter is open', () => {
+  it('all wait only while the River chapter is open', () => {
     setLongDryForced(true);
-    expect(PLACE_STORIES.river.quiet).toEqual(['river-dragonfly']); // (its stepping stones and low rock)
-    expect(ids('river')).toEqual(['river-duckling', 'river-kingfisher']);
+    expect(ids('river')).toEqual([]);
     expect(ids('woods')).toHaveLength(3);
-    expect(ids('woods', rec({ step: 1, flags: trustBit('woods') }))).toHaveLength(2);
+    expect(ids('woods', rec({ step: 1, flags: trustBit('woods') }))).toEqual([]);
     expect(ids('river', rec({ step: 1, flags: T }))).toHaveLength(3);
   });
 });
