@@ -84,13 +84,13 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 29 | ~~GRN-2~~ | 2.0 | M/S | ~~Greenhouse bloom colour variety on beds~~ Done already: section 8 |
 | 30 | ~~DEN-1~~ | done | M/S | ~~Den warm glow pools and nesting rugs~~ Done: `dendetail.js` (02c70ad4) |
 | 31 | ~~SEA-2~~ | done | M/S | ~~Seaside towels, buckets and kite props~~ Done: section 8 |
-| 32 | SEA-3 | 3.0 | H/S est. | Seaside warm low-sun sky band (opt-in, as the Lighthouse did) |
+| 32 | ~~SEA-3~~ | done | H/S | Done 2026-12-05: Seaside warm low-sun sky band at dusk (section 8) |
 | 33 | ~~WDS-1~~ | 3.0 | H/S | ~~Woods dapple and moss colour variance (vertex colour only, geometry-free so not blocked)~~ Done: `woodsbeauty.js` |
 | 34 | MOR-2 | 1.5 | H/M | Moor cloud shadows sliding over the ground |
 | 35 | G-1 | 1.5 | H/M | Shared water sparkle shader (all water areas; touches shared files) |
 | 36 | GRG-2 | 2.0 | M/S | Gorge hanging ferns and vines in crevices |
 | 37 | MOR-3 | 2.0 | M/S | Moor standing stones and cairns |
-| 38 | MKT-4 | 2.0 | M/S | Market pigeons and crumbs |
+| 38 | ~~MKT-4~~ | done | M/S | ~~Market pigeons and crumbs~~ Done already: section 8 |
 | 39 | ~~REF-3~~ | 2.0 | M/S | ~~Reef wreck dressing, in the wreck stage chunk~~ Done: section 8 |
 | 40 | REF-4 | 2.0 | M/S | Reef lab dressing, in the lab stage chunk |
 | 41 | MON-1 | 2.0 | M/S | Moon hill-wing dressing, in the hill stage chunk |
@@ -182,7 +182,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (d)
   - ~~**SEA-1** (H/S, 3.0): tide-foam lines and wet-sand sheen.~~ Done 2026-12-05 (section 8). The surf strip and painted wrack lines were already there; `seasidesheen.js` added the sheen and the left-behind lace.
   - ~~**SEA-2** (M/S, 2.0): towels, buckets and kite props.~~ Done (section 8). Towels, buckets and a spade were already there; `seasidekite.js` added the kite.
-  - **SEA-3** (H/S est., 3.0): warm low-sun sky band, opt-in via `sky.js`/`dusk.js` exactly as `1ae6e13e` did for the Lighthouse. Touches shared sky files; check the idle rule for conflicts.
+  - ~~**SEA-3** (H/S est., 3.0): warm low-sun sky band, opt-in via `sky.js`/`dusk.js`.~~ Done 2026-12-05 (section 8).
   - **SEA-4** (L/S, 1.0): shells and starfish scatter in the existing paint bucket.
 
 ### Den
@@ -228,7 +228,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
   - **MKT-1** (M/S, 2.0): cobble ground variation, chalk marks, puddles (vertex colour + one noCast decal mesh).
   - ~~**MKT-2**~~ (done 2026-12-05, see section 8): string bulbs and lantern light pools at dusk (merged additive pools, dusk only).
   - **MKT-3** (M/S, 2.0): awning pattern variety and hand-painted sign boards (words in both word sets, blocklist check).
-  - **MKT-4** (M/S, 2.0): pigeons and crumbs (small life, seeded, frozen under reduced motion).
+  - ~~**MKT-4** (M/S, 2.0): pigeons and crumbs.~~ Found already done (section 8).
 
 ### Old House (Old House, interior + front)
 - (a) Done: `80fa677d`, `5a60f696`, `79dcd070` (beauty pass 1), `b1a678da` (round 2), merge `7a0e6f70`. Housing front: `src/world/oldhousefront.js`.
@@ -354,3 +354,4 @@ Past rounds before this file are listed under each area in section 5.
 | 2026-12-05 | ~~SEA-2~~ (DEN-1 and DEN-2 found already done) | see git log | seaside 47.4 -> 48.2 (gzip, ceiling 110); start-up 691.8 unchanged | A swaying kite with tail, string and peg over the middle beach (`seasidekite.js`), the only part of the entry not already built; merged into the seasideSandwork mesh (0 new meshes, draws or casters, about 50 triangles), paid for by making the nine foot shadow patches flat discs: Seaside dressed triangles 34,729 -> 34,536, no limit raised; sway is a vertex-shader patch, none on low tier or reduced motion (kite hangs still); no random draws, no text, no collider; picture page tools/verify/verify-seaside-kite.html. Very noticeable at 390x844: against the sky from the spawn and along the boardwalk |
 | 2026-12-05 | ~~REF-3~~ (GRN-2 found already done) | see git log | reef wreck stage 11.4 -> 12.4 (ceiling 65); start-up 691.8 unchanged | Hanging weed on the galleon's bare walls and the mast's yard, and four ship's lanterns with bright warm panes (`reefwreckdress.js`), all in the existing paint bucket: 0 new draws or lights; weed is three-triangle ribbons, paid for by leaving out never-seen hull faces (buried feet, plank joints), so the whole Reef is 71,216 -> 71,195 triangles under the older reef pass pins; no limit raised; still (no animation); low tier one strand per clump instead of three; own hash salt 0x3e1; no text; barnacles and glowing portholes already existed (reef beauty pass 1). Noticeable: the cabin, the boarding gap and the mast read clearly at 390x844; the panes look lit but cast no light. Picture page tools/verify/verify-reef-wreckdress.html. GRN-2: beds on both paths, catnip beds, kitchen bed, hedge borders and pots already have mixed bloom colours (`1318f63f`, `5af3ac08`) |
 | 2026-12-05 | ~~RIV-2~~ | see git log | river area 37.0 (gzip, ceiling 110); start-up 693.9 of 720 | Six bank clumps (`riverclumps.js`): short reeds in the margin, broad pads and open lilies further out, beside the stepping stones (four), the log bridge and the river's bend; all in the existing `dressing` mesh (0 new meshes, draws or casters), tagged for distance streaming, paid for by never-seen triangles (osier undersides, moss under faces, 20-triangle flower hearts to 4, old pads 10 to 8 segments): River 64,154 -> 64,126 triangles, pins re-pinned downward, no limit raised; lilies lie past the Long Dry's mud; still, no random draws (hash01 salts 1500-1599), no collider, no text; low tier draws three of the six; picture page tools/verify/verify-river-clumps.html. Moderate: the lilies are noticed from the bank, the new reeds blend into the cattails |
+| 2026-12-05 | ~~SEA-3~~ (MKT-4 found already done) | see git log | seaside chunk unchanged to 0.1 kB; start-up unchanged | One value: `warm` on the Seaside's `skyDusk`, using the sky band `sky.js` already offers; dusk walks only; 0 meshes, 0 triangles, no limit raised; static, same on every tier; no random draws, no text. Noticeable only where open sky shows (toward the pier from the north-middle beach, or camera tilted up): at the default pitch facing straight out to sea the far hills hide most of it. `tools/verify/verify-places.html?area=seaside&size=390x844&dusk&bare&cam=14,2.9,24,18,0.6,20` (`&nowarm` is before). MKT-4: pigeons and crumbs already in `market.js` (patch and crumbs), `marketrhythm.js`, `marketcreatures.js`, `marketstreet.js` |

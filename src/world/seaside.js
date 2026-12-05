@@ -837,7 +837,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     // is physically right for pale dry sand and is what will put warm light
     // under the pier and the boat hulls.
     groundBounce: BEACH,
-    skyDusk: { top: 0x22304e, horizon: 0x7a5a6e },
+    skyDusk: { top: 0x22304e, horizon: 0x7a5a6e, warm: 0xff9a4a }, // warm: a low-sun band over the sea at dusk (sky.js)
     tippables: [
       { x: 17, z: 15, kind: 'pot' }, { x: 17, z: -17, kind: 'can' },
       { x: 21, z: 29, kind: 'bin' }, { x: -7, z: 9, kind: 'pot' },
