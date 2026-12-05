@@ -11,9 +11,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const allow = JSON.parse(readFileSync(join(root, 'test/htmlsink.allow.json'), 'utf8'));
 
 // Audit findings that are real but not interpolations, still open in src (the audit's F2 petName-on-load
-// was fixed by sanitizePetName; F3 is the colony server-row names that use validPetName without the
-// blocklist). When one is fixed this test fails: delete it from this list.
-const KNOWN_FINDINGS = ['F3'];
+// was fixed by sanitizePetName; F3, the colony server-row names checked with validPetName without the
+// blocklist, by safeRemoteName). When one is fixed this test fails: delete it from this list.
+const KNOWN_FINDINGS = [];
 
 describe('html sink scan', () => {
   const items = scanFiles(listSrcFiles(root), { root });

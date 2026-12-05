@@ -5,6 +5,7 @@ import {
 } from '../src/cloud.js';
 // the code maker is its own lazy file (src/savecode.js), so the start-up download does not carry the word list
 import { generateSaveCode, randomIndex } from '../src/savecode.js';
+import { readSource } from './helpers/readsrc.js';
 
 // A crypto-shaped fake: getRandomValues fills from a fixed list of uint32s.
 function fakeCrypto(values) {
@@ -144,13 +145,13 @@ describe('getOrCreateSecret', () => {
 
 // What supabase-js throws for a function the server doesn't have (PostgREST).
 const missingFn = (name) => Object.assign(new Error(`Could not find the function public.${name} in the schema cache`), { code: 'PGRST202' });
-// The live database before the owner runs docs/supabase-v8-hardening.sql:
-// none of the v8 read RPCs exist.
+// The v8 read RPCs, the only way profiles and friendships are read (RLS denies the tables).
 const V8_READS = ['profiles_by_ids', 'find_by_friend_code', 'friendships_of'];
-async function oldServerRpc(name) {
-  if (V8_READS.includes(name)) throw missingFn(name);
-  return undefined;
-}
+// A cloud whose friendships_of answers `rows`; every other call goes to `rpc`.
+const friendsCloud = (rows, rpc) => createCloud({
+  rpc: async (name, args) => (name === 'friendships_of' ? rows : rpc(name, args)),
+  getSecret: () => 'sekrit',
+});
 
 describe('createCloud RPC arg mapping', () => {
   it('saveToCloud maps to p_-prefixed upsert_save args and passes through the result', async () => {
@@ -159,7 +160,7 @@ describe('createCloud RPC arg mapping', () => {
       calls.push({ name, args });
       return 'created';
     };
-    const cloud = createCloud({ rpc, select: async () => [] });
+    const cloud = createCloud({ rpc });
     const result = await cloud.saveToCloud('PLUM-OTTER-CROW-42', 'sekrit', { foo: 1 }, 500);
     expect(calls).toEqual([
       { name: 'upsert_save', args: { p_code: 'PLUM-OTTER-CROW-42', p_secret: 'sekrit', p_payload: { foo: 1 }, p_lifetime: 500 } },
@@ -174,7 +175,7 @@ describe('createCloud RPC arg mapping', () => {
       calls.push({ name, args });
       return response;
     };
-    const cloud = createCloud({ rpc, select: async () => [] });
+    const cloud = createCloud({ rpc });
     const result = await cloud.loadFromCloud('PLUM-OTTER-CROW-42');
     expect(calls[0]).toEqual({ name: 'load_save', args: { p_code: 'PLUM-OTTER-CROW-42', p_secret: '' } });
     expect(result).toEqual(response);
@@ -188,7 +189,7 @@ describe('createCloud RPC arg mapping', () => {
       calls.push({ name, args });
       return 'ok';
     };
-    const cloud = createCloud({ rpc, select: async () => [] });
+    const cloud = createCloud({ rpc });
     const result = await cloud.pushProfile({
       playerId: 'abc123',
       secret: 'sekrit',
@@ -220,7 +221,7 @@ describe('createCloud RPC arg mapping', () => {
       calls.push({ name, args });
       return response;
     };
-    const cloud = createCloud({ rpc, select: async () => [] });
+    const cloud = createCloud({ rpc });
     const result = await cloud.recordGreet('me', 'sekrit', 'other', 'walk-1');
     expect(calls).toEqual([
       { name: 'record_friend_greet', args: { p_my_id: 'me', p_my_secret: 'sekrit', p_other_id: 'other', p_walk: 'walk-1' } },
@@ -230,38 +231,17 @@ describe('createCloud RPC arg mapping', () => {
     expect(await cloud.recordGreet('me', 'wrong', 'other', 'walk-1')).toBe(-1);
   });
 
-  it('fetchProfiles on an old server selects profiles by id with an `in` filter', async () => {
+  it('the reads map to the v8 RPCs: profiles by id, a friend code, my friendships with my secret', async () => {
     const calls = [];
-    const select = async (...args) => {
-      calls.push(args);
-      return [{ player_id: 'a' }];
-    };
-    const cloud = createCloud({ rpc: oldServerRpc, select });
-    const result = await cloud.fetchProfiles(['a', 'b']);
-    expect(calls).toEqual([['profiles', 'in', 'player_id', ['a', 'b']]]);
-    expect(result).toEqual([{ player_id: 'a' }]);
-  });
-
-  it('findByFriendCode on an old server selects profiles by a `like` prefix match on player_id', async () => {
-    const calls = [];
-    const select = async (...args) => {
-      calls.push(args);
-      return [];
-    };
-    const cloud = createCloud({ rpc: oldServerRpc, select });
-    await cloud.findByFriendCode('abc123defg');
-    expect(calls).toEqual([['profiles', 'like', 'player_id', 'abc123defg%']]);
-  });
-
-  it('fetchFriendships selects rows where a_id or b_id matches myId', async () => {
-    const calls = [];
-    const select = async (...args) => {
-      calls.push(args);
-      return [];
-    };
-    const cloud = createCloud({ rpc: async () => {}, select });
+    const cloud = createCloud({ rpc: async (name, args) => { calls.push({ name, args }); return [{ player_id: 'a' }]; }, getSecret: () => 'sekrit' });
+    expect(await cloud.fetchProfiles(['a', 'b'])).toEqual([{ player_id: 'a' }]);
+    await cloud.findByFriendCode('abc123de');
     await cloud.fetchFriendships('me');
-    expect(calls).toEqual([['friendships', 'or', 'a_id.eq.me,b_id.eq.me']]);
+    expect(calls).toEqual([
+      { name: 'profiles_by_ids', args: { p_ids: ['a', 'b'] } },
+      { name: 'find_by_friend_code', args: { p_code: 'abc123de' } },
+      { name: 'friendships_of', args: { p_player_id: 'me', p_secret: 'sekrit' } },
+    ]);
   });
 });
 
@@ -273,8 +253,7 @@ describe('addFriendByCode (idempotent-per-pair friend-code add)', () => {
       return 'created';
     };
     // 'other' already appears as b_id on an existing row for 'me'
-    const select = async () => [{ a_id: 'me', b_id: 'other', greets: 3 }];
-    const cloud = createCloud({ rpc, select });
+    const cloud = friendsCloud([{ a_id: 'me', b_id: 'other', greets: 3 }], rpc);
     const result = await cloud.addFriendByCode('me', 'sekrit', 'other');
     expect(result).toEqual({ status: 'already' });
     expect(rpcCalls).toEqual([]); // recordGreet (record_friend_greet) must never fire
@@ -283,8 +262,7 @@ describe('addFriendByCode (idempotent-per-pair friend-code add)', () => {
   it('finds an existing pair regardless of which side (a_id/b_id) otherId is on', async () => {
     const rpcCalls = [];
     const rpc = async (name, args) => rpcCalls.push({ name, args });
-    const select = async () => [{ a_id: 'other', b_id: 'me', greets: 1 }];
-    const cloud = createCloud({ rpc, select });
+    const cloud = friendsCloud([{ a_id: 'other', b_id: 'me', greets: 1 }], rpc);
     const result = await cloud.addFriendByCode('me', 'sekrit', 'other');
     expect(result).toEqual({ status: 'already' });
     expect(rpcCalls).toEqual([]);
@@ -296,8 +274,7 @@ describe('addFriendByCode (idempotent-per-pair friend-code add)', () => {
       rpcCalls.push({ name, args });
       return 1;
     };
-    const select = async () => []; // no existing friendship row
-    const cloud = createCloud({ rpc, select });
+    const cloud = friendsCloud([], rpc); // no existing friendship row
     const result = await cloud.addFriendByCode('me', 'sekrit', 'other');
     expect(result).toEqual({ status: 'added' });
     expect(rpcCalls).toEqual([
@@ -319,8 +296,7 @@ describe('addFriendByCode (idempotent-per-pair friend-code add)', () => {
       if (args.p_walk === 'friendcode') greets = 1; // dedupe: stays 1 no matter how many times this fires
       return greets;
     };
-    const select = async () => []; // both calls race before any row exists
-    const cloud = createCloud({ rpc, select });
+    const cloud = friendsCloud([], rpc); // both calls race before any row exists
     await cloud.addFriendByCode('me', 'sekrit', 'other');
     await cloud.addFriendByCode('me', 'sekrit', 'other');
     expect(rpcCalls.every((c) => c.args.p_walk === 'friendcode')).toBe(true);
@@ -338,8 +314,7 @@ describe('addFriendByCode (idempotent-per-pair friend-code add)', () => {
       rpcCalls.push({ name, args });
       return -1;
     };
-    const select = async () => []; // no existing friendship row
-    const cloud = createCloud({ rpc, select });
+    const cloud = friendsCloud([], rpc); // no existing friendship row
     const result = await cloud.addFriendByCode('me', 'sekrit', 'other');
     expect(result).toEqual({ status: 'failed' });
     expect(rpcCalls).toEqual([
@@ -347,11 +322,9 @@ describe('addFriendByCode (idempotent-per-pair friend-code add)', () => {
     ]);
   });
 
-  it('short-circuits on self-add without calling select or rpc at all', async () => {
+  it('short-circuits on self-add without calling any rpc at all (not even friendships_of)', async () => {
     const calls = [];
-    const rpc = async (...args) => calls.push(['rpc', ...args]);
-    const select = async (...args) => calls.push(['select', ...args]);
-    const cloud = createCloud({ rpc, select });
+    const cloud = createCloud({ rpc: async (...args) => calls.push(['rpc', ...args]), getSecret: () => 'sekrit' });
     const result = await cloud.addFriendByCode('me', 'sekrit', 'me');
     expect(result).toEqual({ status: 'self' });
     expect(calls).toEqual([]);
@@ -362,7 +335,7 @@ import { RPCS } from './fixtures/colonyrpcs.js';
 describe('colony wrappers', () => {
   it('every colony wrapper sends exactly the SQL contract arguments', async () => {
     const calls = [];
-    const cloud = createCloud({ rpc: async (name, args) => { calls.push({ name, args }); return 'ok'; }, select: async () => [] });
+    const cloud = createCloud({ rpc: async (name, args) => { calls.push({ name, args }); return 'ok'; } });
     await cloud.colonyInviteOpen('id', 's'); await cloud.colonyInviteJoin('id', 's', 'K7P2QM');
     await cloud.colonyInviteAnswer('id', 's', true); await cloud.colonySync('id', 's', ['crown']);
     await cloud.colonyFeed('id', 's', { cat: 'Pickles', walk: 'walk-1', area: 'park', x: 1, z: 2, head: 1, tamed: false });
@@ -376,7 +349,7 @@ describe('colony wrappers', () => {
   it('maps values to the right p_ args and passes results through unchanged', async () => {
     const result = { status: 'paired' };
     const calls = [];
-    const cloud = createCloud({ rpc: async (name, args) => { calls.push({ name, args }); return result; }, select: async () => [] });
+    const cloud = createCloud({ rpc: async (name, args) => { calls.push({ name, args }); return result; } });
     expect(await cloud.colonyFeed('me', 'sek', { cat: 'Pickles', walk: 'walk-9', area: 'docks', x: 1.5, z: -2, head: 2, tamed: true })).toBe(result);
     expect(calls[0]).toEqual({ name: 'colony_feed', args: {
       p_player_id: 'me', p_secret: 'sek', p_cat: 'Pickles', p_walk: 'walk-9', p_area: 'docks', p_x: 1.5, p_z: -2, p_head: 2, p_tamed: true } });
@@ -387,18 +360,17 @@ describe('colony wrappers', () => {
   });
 });
 
-describe('v8 reads: RPC first, old table select as the fallback', () => {
-  function logged(rpcImpl, selectRows = []) {
+describe('v8 reads: the RPCs only (RLS denies the tables, audit finding 5)', () => {
+  function logged(rpcImpl) {
     const log = [];
     const cloud = createCloud({
       rpc: async (name, args) => { log.push(['rpc', name, args]); return rpcImpl(name, args); },
-      select: async (...args) => { log.push(['select', ...args]); return selectRows; },
       getSecret: () => 'sek',
     });
     return { cloud, log };
   }
 
-  it('new server: uses the RPCs and never touches the tables', async () => {
+  it('uses the RPCs and nothing else', async () => {
     const { cloud, log } = logged((name) => (name === 'friendships_of' ? [{ a_id: 'me', b_id: 'o', greets: 2 }] : [{ player_id: 'o', pet_name: 'Mo' }]));
     expect(await cloud.fetchProfiles(['o'])).toEqual([{ player_id: 'o', pet_name: 'Mo' }]);
     expect(await cloud.findByFriendCode('3fa85f64')).toEqual([{ player_id: 'o', pet_name: 'Mo' }]);
@@ -410,41 +382,42 @@ describe('v8 reads: RPC first, old table select as the fallback', () => {
     ]);
   });
 
-  it('new server: an empty answer is an answer (no fallback), and null reads as []', async () => {
-    const { cloud, log } = logged(() => null, [{ player_id: 'leak' }]);
+  it('an empty answer is an answer, and null reads as []', async () => {
+    const { cloud } = logged(() => null);
     expect(await cloud.findByFriendCode('3fa85f64')).toEqual([]);
-    expect(log.some((l) => l[0] === 'select')).toBe(false);
+    expect(await cloud.fetchProfiles(['o'])).toEqual([]);
+    expect(await cloud.fetchFriendships('me')).toEqual([]);
   });
 
-  it('old server: falls back to the table selects, and asks for each missing RPC only once', async () => {
-    const { cloud, log } = logged((name) => { throw missingFn(name); }, [{ player_id: 'o' }]);
+  it('a server without the RPCs fails the read, each time (no table fallback: it was denied anyway)', async () => {
+    const { cloud, log } = logged((name) => { throw missingFn(name); });
     for (let i = 0; i < 2; i++) {
-      expect(await cloud.fetchProfiles(['o'])).toEqual([{ player_id: 'o' }]);
-      expect(await cloud.findByFriendCode('3fa85f64')).toEqual([{ player_id: 'o' }]);
-      expect(await cloud.fetchFriendships('me')).toEqual([{ player_id: 'o' }]);
+      await expect(cloud.fetchProfiles(['o'])).rejects.toMatchObject({ code: 'PGRST202' });
+      await expect(cloud.findByFriendCode('3fa85f64')).rejects.toMatchObject({ code: 'PGRST202' });
+      await expect(cloud.fetchFriendships('me')).rejects.toMatchObject({ code: 'PGRST202' });
     }
-    expect(log.filter((l) => l[0] === 'rpc').map((l) => l[1])).toEqual(V8_READS);
-    const once = [
-      ['select', 'profiles', 'in', 'player_id', ['o']],
-      ['select', 'profiles', 'like', 'player_id', '3fa85f64%'],
-      ['select', 'friendships', 'or', 'a_id.eq.me,b_id.eq.me'],
-    ];
-    expect(log.filter((l) => l[0] === 'select')).toEqual([...once, ...once]);
+    expect(log.map((l) => l[1])).toEqual([...V8_READS, ...V8_READS]);
   });
 
-  it('a real failure (offline, permission) is thrown, not hidden behind the old select', async () => {
+  it('a real failure (offline, permission) is thrown', async () => {
     const offline = new TypeError('Failed to fetch');
-    const { cloud, log } = logged(() => { throw offline; });
+    const { cloud } = logged(() => { throw offline; });
     await expect(cloud.fetchProfiles(['o'])).rejects.toBe(offline);
     await expect(cloud.findByFriendCode('3fa85f64')).rejects.toBe(offline);
-    expect(log.some((l) => l[0] === 'select')).toBe(false);
+    await expect(cloud.fetchFriendships('me')).rejects.toBe(offline);
   });
 
-  it('without a secret, friendships are read the old way (no RPC)', async () => {
+  it('without a secret, the friendships read fails with no round trip', async () => {
     const log = [];
-    const cloud = createCloud({ rpc: async (n) => { log.push(n); return []; }, select: async () => { log.push('select'); return []; } });
-    await cloud.fetchFriendships('me');
-    expect(log).toEqual(['select']);
+    const cloud = createCloud({ rpc: async (n) => { log.push(n); return []; } });
+    await expect(cloud.fetchFriendships('me')).rejects.toThrow(/secret/);
+    expect(log).toEqual([]);
+  });
+
+  it('the client has no table read left: no select adapter, no PostgREST filter string', () => {
+    const src = readSource('src/cloud.js');
+    expect(src).not.toMatch(/\.from\(/);
+    expect(src).not.toMatch(/a_id\.eq\./);
   });
 
   it('asks profiles_by_ids for at most 100 ids per call', async () => {
@@ -469,7 +442,7 @@ describe('v8 reads: RPC first, old table select as the fallback', () => {
 describe('saveToCloud size cap', () => {
   it('answers too-big without calling the server when the save is over the send cap', async () => {
     const calls = [];
-    const cloud = createCloud({ rpc: async (name) => { calls.push(name); return 'updated'; }, select: async () => [] });
+    const cloud = createCloud({ rpc: async (name) => { calls.push(name); return 'updated'; } });
     const big = { save: {}, album: { photos: [{ thumb: 'data:image/jpeg;base64,' + 'A'.repeat(CLOUD_SAVE_SEND_MAX_BYTES) }] } };
     expect(payloadBytes(big)).toBeGreaterThan(CLOUD_SAVE_SEND_MAX_BYTES);
     expect(await cloud.saveToCloud('PLUM-OTTER-CROW-42', 's', big, 1)).toBe('too-big');
@@ -493,7 +466,7 @@ describe('saveToCloud size cap', () => {
 describe('deleteSave / deletePlayer ("Delete my online data", docs/supabase-v9-delete.sql)', () => {
   const make = (rpc) => {
     const calls = [];
-    const cloud = createCloud({ rpc: async (name, args) => { calls.push({ name, args }); return rpc(name, args); }, select: async () => [] });
+    const cloud = createCloud({ rpc: async (name, args) => { calls.push({ name, args }); return rpc(name, args); } });
     return { cloud, calls };
   };
   it('send the SQL\'s argument names', async () => {
@@ -537,32 +510,32 @@ describe('peekSave / syncSave (docs/supabase-v11-cat-login.sql, step 1)', () => 
 
   it('peekSave maps its arguments and passes a known answer through', async () => {
     const f = rpcOf({ status: 'ok', rev: 4, lifetime: 9 });
-    const cloud = createCloud({ rpc: f.rpc, select: async () => [] });
+    const cloud = createCloud({ rpc: f.rpc });
     expect(await cloud.peekSave('C', 'S')).toEqual({ status: 'ok', rev: 4, lifetime: 9 });
     expect(f.calls).toEqual([{ name: 'peek_save', args: { p_code: 'C', p_secret: 'S' } }]);
   });
   it('syncSave maps its arguments, including the revision it was built on', async () => {
     const f = rpcOf({ status: 'merge', rev: 7, payload: { save: {} } });
-    const cloud = createCloud({ rpc: f.rpc, select: async () => [] });
+    const cloud = createCloud({ rpc: f.rpc });
     const r = await cloud.syncSave('C', 'S', 6, { save: {} }, 12);
     expect(r.status).toBe('merge');
     expect(f.calls[0]).toEqual({ name: 'sync_save', args: { p_code: 'C', p_secret: 'S', p_base_rev: 6, p_payload: { save: {} }, p_lifetime: 12 } });
   });
   it('a server without them answers missing, and is asked once', async () => {
     const f = rpcOf(missingErr);
-    const cloud = createCloud({ rpc: f.rpc, select: async () => [] });
+    const cloud = createCloud({ rpc: f.rpc });
     expect(await cloud.peekSave('C', 'S')).toEqual({ status: 'missing' });
     expect(await cloud.peekSave('C', 'S')).toEqual({ status: 'missing' });
     expect(f.calls).toHaveLength(1);
   });
   it('junk is bad; a real failure (offline) still throws', async () => {
-    expect(await createCloud({ rpc: rpcOf('what').rpc, select: async () => [] }).peekSave('C', 'S')).toEqual({ status: 'bad' });
-    expect(await createCloud({ rpc: rpcOf({ status: 'rm -rf' }).rpc, select: async () => [] }).peekSave('C', 'S')).toEqual({ status: 'bad' });
-    await expect(createCloud({ rpc: rpcOf(new Error('Failed to fetch')).rpc, select: async () => [] }).peekSave('C', 'S')).rejects.toThrow('Failed to fetch');
+    expect(await createCloud({ rpc: rpcOf('what').rpc }).peekSave('C', 'S')).toEqual({ status: 'bad' });
+    expect(await createCloud({ rpc: rpcOf({ status: 'rm -rf' }).rpc }).peekSave('C', 'S')).toEqual({ status: 'bad' });
+    await expect(createCloud({ rpc: rpcOf(new Error('Failed to fetch')).rpc }).peekSave('C', 'S')).rejects.toThrow('Failed to fetch');
   });
   it('a save over the size cap is too-big without a round trip', async () => {
     const f = rpcOf({ status: 'ok', rev: 1 });
-    const cloud = createCloud({ rpc: f.rpc, select: async () => [] });
+    const cloud = createCloud({ rpc: f.rpc });
     expect(await cloud.syncSave('C', 'S', 0, { x: 'a'.repeat(1.8 * 1024 * 1024) }, 1)).toEqual({ status: 'too-big' });
     expect(f.calls).toEqual([]);
   });

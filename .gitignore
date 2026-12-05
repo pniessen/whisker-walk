@@ -5,6 +5,11 @@ dist-family/
 private-denylist.local.txt
 * 2.*
 .env.local
+# Every env file Vite reads (.env, .env.production, .env.<mode>.local...): the anon key is public, but nothing else
+# that might sit beside it is (review 2026-12-05, #17). A committed example would be named .env.example.
+.env
+.env.*
+!.env.example
 .claude/worktrees/
 
 # Throwaway visual-check harnesses (tools/verify/verify-docks.html etc, served at /tools/verify/...). Render a real area

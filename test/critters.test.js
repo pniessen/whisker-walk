@@ -1267,3 +1267,26 @@ describe('a villager steps out of its spawn (polish-places)', () => {
     expect(plain).toBe(41); // the same 41 the peg-era test above pins
   });
 });
+
+// The frame loop walks the live list by index (no copy a frame). A finished
+// dash removes its runner mid-loop; the critter after it must still get its
+// frame, exactly as when the loop walked a copy.
+describe('a dash runner leaving mid-frame', () => {
+  it('the runner behind it still moves that frame, and both leave on time', () => {
+    const c = createCritters(scene, []);
+    c.playMoment({ from: { x: 0, z: 0 }, x: 10, z: 0 });
+    const first = c.list[0];
+    let frames = 0;
+    const step = () => { c.update(1 / 60, frames / 60, V(50, 50), V(50, 50)); frames++; };
+    for (let i = 0; i < 60; i++) step(); // one second in, a second runner starts behind the first
+    c.playMoment({ from: { x: 0, z: 5 }, x: 10, z: 5 });
+    const second = c.list[1];
+    expect(c.list).toEqual([first, second]);
+    while (c.list.includes(first)) step();
+    // the frame the first one left, the second one (after it in the list) still ran
+    expect(second.moment.t).toBeCloseTo((frames - 60) / 60, 6);
+    expect(c.list).toEqual([second]);
+    while (c.list.includes(second)) step();
+    expect(c.list).toEqual([]);
+  });
+});
