@@ -56,7 +56,7 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 1 | NBH-1 | 3.0 | H/S | Front-garden flower clumps and lawn colour patches on the Neighborhood street |
 | 2 | NBH-2 | 3.0 | H/S | Dusk window glows and porch-lamp light pools on the street houses |
 | 3 | PRK-1 | 3.0 | H/S | Park flower beds and meadow clumps |
-| 4 | MKT-2 | 3.0 | H/S | Market string bulbs and lantern light pools at dusk |
+| 4 | ~~MKT-2~~ | done | H/S | Done 2026-12-05: Market string bulbs and lantern light pools at dusk |
 | 5 | LGT-1 | 3.0 | H/S | Lighthouse sea sparkle path and whitecaps |
 | 6 | SEA-1 | 3.0 | H/S | Seaside tide-foam lines and wet-sand sheen (shader, no triangles) |
 | 7 | MOR-1 | 3.0 | H/S | Moor heather drifts and gorse patches (vertex colour only) |
@@ -226,7 +226,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (c) 25.7k triangles and 78 meshes per 1000 m2 (est.): the densest area; palette 278 (est., many from `marketparts.js`); fog yes; life `marketlife.js`, `marketfolk.js`; music `market`.
 - (d)
   - **MKT-1** (M/S, 2.0): cobble ground variation, chalk marks, puddles (vertex colour + one noCast decal mesh).
-  - **MKT-2** (H/S, 3.0): string bulbs and lantern light pools at dusk (merged additive pools, dusk only).
+  - ~~**MKT-2**~~ (done 2026-12-05, see section 8): string bulbs and lantern light pools at dusk (merged additive pools, dusk only).
   - **MKT-3** (M/S, 2.0): awning pattern variety and hand-painted sign boards (words in both word sets, blocklist check).
   - **MKT-4** (M/S, 2.0): pigeons and crumbs (small life, seeded, frozen under reduced motion).
 
@@ -345,3 +345,4 @@ A screenshot from the owner helps most in these eight areas (noon walk, from the
 | 2026-11-27 | NBH street and gardens (not NBH-1 as drawn) | see git log | neighborhood 37.8 -> 41.2 (gzip, row ceiling 110 unchanged); start-up 0 | Kerb stones and a gutter strip along all four pavements, grass blades and daisies on the pavement outer edges, soil beds with edging stones, worn earth and fallen leaves at the street trees, fuller flower patches, mailbox footing/flag/lip, lamp post base/cap/finial; all folded into the lawn, the pavements and the props own meshes (no new mesh or draw; built meshes 400 -> 316, flower patches baked 12 -> 5 meshes); place triangles 40,386 -> 42,776 (row 70,000 and coop ceiling 70,350 unchanged, coop 66,982 -> 69,460); silhouette pin re-pinned 400 -> 316 with note; picture page verify-street-beauty.html |
 
 Past rounds before this file are listed under each area in section 5.
+| 2026-12-05 | ~~MKT-2~~ | see git log | market stages only (landing and start-up unchanged in substance) | Dusk walks only: 93 small bulbs on the bunting strings between the pennants and 13 soft pools (every stall front and cafe table) in one additive noCast mesh (+1 draw, 1,368 triangles, in the story stage, not in the day build); static, so reduced motion is the same; none on the lite rung; hash01 salt 523, no random number drawn; picture page tools/verify/verify-market-beauty-mkt2.html. Subtle: the cafe tables and the lines of bulbs read at phone size, the stall-front pools only a little (lamp pools and lanterns already light them) |
