@@ -8,7 +8,7 @@ import { breedSpeedOf, speedStarsOf } from './profiles.js';
 import { starsOf, STAR_MAX } from './stats.js';
 import { statParts } from './held.js';
 
-/** @typedef {{ speed: number, senses: number, courage: number, stealth?: number }} EffectStars */
+/** @typedef {{ speed: number, senses: number, courage: number, stealth?: number, agility?: number }} EffectStars */
 /** @typedef {EffectStars | null | undefined} Stars */
 
 /** Courage stars at which the dog only barks, a stray's swat does not freeze her and she walks through puddles. */
@@ -27,7 +27,7 @@ export function effectStars(state, id, breed) {
     return starsOf(Math.max(floor, p?.start ?? 1), p?.grow ?? 0);
   };
   const b = breedOf(breed);
-  return { speed: one('speed', b ? speedStarsOf(b.speed) : 0), senses: one('senses'), courage: one('courage'), stealth: one('stealth') };
+  return { speed: one('speed', b ? speedStarsOf(b.speed) : 0), senses: one('senses'), courage: one('courage'), stealth: one('stealth'), agility: one('agility') };
 }
 
 // The walking pace (m/s): 2.2 + breed speed x 0.8, with Speed's stars in the breed speed's place.
