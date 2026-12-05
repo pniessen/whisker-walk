@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Neighborhood beauty NBH-2: porch and window light at dusk</title>
+<style>body{margin:0;background:#1c2431;overflow:hidden}</style>
+<script type="module">
+  // The street at dusk as a walk shows it, with the Winter Lights up, for looking at the porch pools, window spill and halos
+  // (world/neighborhoodglow.js). Not part of the game's build.
+  //   verify-neighborhood-beauty-nbh2.html[?before=1][&holiday=off]   before=1 takes the new mesh out
+  //   __shot('spawn' | 'porch' | 'tree' | 'menorah' | 'street' | 'side')   her cat in view, the walk's chase camera, 70 degrees
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier } from '/src/render/textures.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { createContactShadows } from '/src/render/contactshadows.js';
+  import { mergeStaticProps } from '/src/render/mergeprops.js';
+  import { LADDER } from '/src/render/quality.js';
+  import { applyDusk, duskEnv, createLampPools, tintDuskLawn } from '/src/render/dusk.js';
+  import { createComposerRig } from '/src/game/composer.js';
+  import * as hood from '/src/world/neighborhood.js';
+  import * as decor from '/src/world/holidaydecor.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+
+  decor.bind(['BufferGeometry', 'BufferAttribute', 'BoxGeometry', 'ConeGeometry', 'CylinderGeometry', 'OctahedronGeometry', 'TorusGeometry', 'Mesh', 'MeshStandardMaterial', 'MeshBasicMaterial', 'Group'].map((k) => THREE[k]));
+  const params = new URLSearchParams(location.search);
+  const W = window.innerWidth, H = window.innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  document.body.appendChild(renderer.domElement);
+  const tier = LADDER[0];
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  const sun = createSun();
+  scene.add(sun);
+  const area = hood.build(scene, { water: { quality: tier, reducedMotion: true }, wind: createWind({ reducedMotion: true }) });
+  const fill = createFill(area.groundBounce);
+  scene.add(fill);
+  createContactShadows(scene);
+  mergeStaticProps(scene);
+  if (params.get('holiday') !== 'off') {
+    const up = decor.dress('neighborhood', scene, area, { pick: 'auto', now: new Date(2026, 11, 8, 17), reducedMotion: true });
+    if (up) decor.setLit(up, 3);
+  }
+  const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 300);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = duskEnv(tier.envIntensity, look);
+  const shadows = createShadowFit(sun, camera, { radius: tier.shadowFitRadius, mapSize: tier.shadowMapSize });
+  sun.shadow.bias = SUN_BIAS;
+  assignShadowCasters(scene);
+  tintDuskLawn({ ground: scene.children.filter((c) => c.isMesh && (c.userData.ground || c.userData.duskTint || c.name === 'path' || c.name === 'horizonBand')), grass: null, look });
+  createLampPools(scene);
+  const life = area.life({ scene, dusk: true, night: false, tier, reducedMotion: false, sun, fill });
+  const glow = scene.getObjectByName('porchGlow');
+  if (params.get('before') === '1' && glow) scene.remove(glow);
+  const cat = buildCat('tabby', {});
+  scene.add(cat);
+  animateCat(cat, 'follow', 1, 0, false);
+  const rig = createComposerRig(renderer, camera);
+  rig.ensure(tier.msaaSamples);
+  rig.attachScene(scene);
+
+  // her spot and the point she faces; the camera 4.5 m behind her, 2.2 m up (the walk's own)
+  // her spot and the point she faces
+  const SHOTS = { spawn: [0, 45, 0, 0], porch: [10.5, 39, 12, 32], tree: [13.5, 38.5, 13, 32], menorah: [-13.5, 38.5, -13, 32], street: [0, 36, -9, 30], side: [-5, 20, -12, 17] };
+  let T = 0;
+  window.__shot = (name) => {
+    const [x, z, tx, tz] = SHOTS[name] ?? SHOTS.spawn;
+    cat.position.set(x, 0, z);
+    cat.rotation.set(0, Math.atan2(-(tx - x), -(tz - z)), 0);
+    const l = Math.hypot(tx - x, tz - z) || 1; const dx = (tx - x) / l; const dz = (tz - z) / l;
+    camera.position.set(x - dx * 4.5, 2.2, z - dz * 4.5);
+    camera.lookAt(x + dx * 1.5, 0.6, z + dz * 1.5);
+    camera.updateMatrixWorld();
+    for (let i = 0; i < 60; i++) { T += 1 / 30; life.update(1 / 30, T, cat.position, camera, null); }
+    shadows.update();
+    rig.renderFrame({ useComposer: true, scene });
+    window.__calls = (renderer.render(scene, camera), renderer.info.render.calls);
+    rig.renderFrame({ useComposer: true, scene });
+    return name;
+  };
+  window.__shot('spawn');
+  window.__ready = true;
+</script>

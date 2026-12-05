@@ -85,6 +85,7 @@ const WHERE = /** @type {Record<string, () => string>} */ ({
   river: () => phrase('longdry.card.where.river'),
   gorge: () => phrase('longdry.where.gorge'),
   pines: () => phrase('longdry.where.pines'),
+  moor: () => phrase('longdry.where.moor'),
 });
 const longDryCard = (/** @type {string} */ place) => ({
   title: () => phrase('longdry.title'),
