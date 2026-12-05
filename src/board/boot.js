@@ -15,6 +15,7 @@ import { loadRows } from '../perflogcore.js';
 import { safeStorage } from '../safestorage.js';
 import { onProfile } from '../profile.js';
 import { startBoardSaves, watchWrites } from './save.js';
+import { watchStuckTouches } from './stuck.js';
 import { BUILD_STAMP } from '../buildstamp.js';
 
 const log = (...a) => console.log('[board]', ...a);
@@ -31,8 +32,9 @@ export function startBoard() {
   bigText();
   perfMirror();
   const saves = boardSaves();
-  pauseMenu(saves);
-  touchBridge();
+  const stuck = watchStuckTouches({ win: window, doc: document, log });
+  pauseMenu(saves, stuck);
+  touchBridge(stuck);
 }
 
 // The cats' second home: Board.save (src/board/save.js). Resolves to the mirror, or null when it is not running.
@@ -92,12 +94,17 @@ function perfMirror() {
   }, 10000);
 }
 
-/** @param {Promise<{ flush: () => Promise<void> } | null>} saves */
-function pauseMenu(saves) {
+/**
+ * @param {Promise<{ flush: () => Promise<void> } | null>} saves
+ * @param {ReturnType<typeof watchStuckTouches>} stuck
+ */
+function pauseMenu(saves, stuck) {
   try {
     Board.pause.setContext({ gameName: 'Whisker Walk', offerSaveOption: false });
     Board.pause.onResult((r) => {
       log('pause menu:', r.action);
+      // The menu took the glass: any finger the game still holds (the joystick) was lifted while it was open.
+      if (r.action === 'resume') stuck.releaseAll('system menu closed');
       // Quit keeps the cat first: the last few seconds of play may not be on the Board yet.
       if (r.action === 'quit' || r.action === 'save_and_quit') saves.then((m) => m?.flush()).catch(() => {}).finally(() => Board.application.quit());
     });
@@ -135,7 +142,8 @@ function readout() {
   requestAnimationFrame(tick);
 }
 
-function touchBridge() {
+/** @param {ReturnType<typeof watchStuckTouches>} stuck */
+function touchBridge(stuck) {
   let lastNative = -Infinity; // when the browser last sent its own touch or pointer event
   let mode = /** @type {'deciding' | 'native' | 'replay'} */ ('deciding');
   const seenNative = (e) => {
@@ -164,6 +172,7 @@ function touchBridge() {
 
   Board.input.subscribe((contacts) => {
     if (frames++ === 0) log('first Board input frame');
+    stuck.feed(contacts.some((c) => c.glyphId === 0 && c.phase !== BoardContactPhase.Ended && c.phase !== BoardContactPhase.Canceled));
     const now = performance.now();
     const seen = new Set();
     for (const c of contacts) {
