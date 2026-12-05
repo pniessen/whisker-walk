@@ -11,10 +11,10 @@ const Elder = () => elder().replace(/^./, (c) => c.toUpperCase());
 addPhrases({
   'longdry.woods.look': 'E — see what is wrong',
   'longdry.woods.listen': 'E — listen',
-  'longdry.woods.mentor1': () => `Mentor: The brook has dried to mud. Our ${elder()}s are very thirsty.`,
+  'longdry.woods.mentor1': () => `Mentor: Our brook is shrinking away. Our ${elder()}s are very thirsty.`,
   'longdry.woods.mentor2': () => `Mentor: From today you are ${a(rankWord(RANK_KEYS.apprentice))}. This job is yours.`,
   'longdry.woods.mentor3': () => `Mentor: I smell damp moss behind you. Follow the pale spots, and bring our ${elder()}s.`,
-  'longdry.woods.visit1': () => `${Elder()}: Our brook is only mud now. We are so thirsty.`,
+  'longdry.woods.visit1': () => `${Elder()}: Our brook is shrinking to mud. We are so thirsty.`,
   'longdry.woods.visit2': () => `${Elder()}: Water is behind you. Follow the pale spots. We will come.`,
   'longdry.woods.coming': () => `${Elder()}: We are coming!`,
   'longdry.woods.water': 'Water! A little spring, hiding here all along.',
@@ -22,6 +22,9 @@ addPhrases({
   'longdry.woods.clue': 'A stick covered in tooth marks! Who has been chewing it?',
   'longdry.woods.trust': (/** @type {string} */ territory) => `${clanName(territory)} trusts you now. Your journal keeps the clue.`,
   'longdry.woods.award': 'Long Dry: the Woods',
+  'longdry.woods.now.listen': 'Stay by the old cats and hear them out.',
+  'longdry.woods.now.follow': 'Follow the pale spots to water. The old cats come behind you.',
+  'longdry.woods.now.stick': 'You found a spring! Touch what is floating in it.',
 });
 
 export const woodsWords = () => ({
@@ -35,4 +38,7 @@ export const woodsWords = () => ({
   clue: () => phrase('longdry.woods.clue'),
   trust: (territory = 'woods') => phrase('longdry.woods.trust', territory),
   award: () => phrase('longdry.woods.award'),
+  nowListen: () => phrase('longdry.woods.now.listen'),
+  nowFollow: () => phrase('longdry.woods.now.follow'),
+  nowStick: () => phrase('longdry.woods.now.stick'),
 });

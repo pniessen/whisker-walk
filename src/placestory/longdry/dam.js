@@ -318,6 +318,12 @@ export function buildDamWalk(host, _due, dam) {
       for (const a of family) a.animate(dt);
       for (const c of carriers) c.cat.animate(dt);
     },
+    soFar() {
+      if (stage === 'meet') return said ? [words.nowListen()] : null;
+      if (stage === 'follow') return [words.nowLead()];
+      if (stage === 'back') return [words.nowBack()];
+      return stage === 'open' ? [words.nowOpen()] : null;
+    },
     prompt: (/** @type {THREE.Vector3} */ cat) => (stage === 'meet' && nearBeaver(cat) ? (said ? words.listen() : words.look()) : null),
     interact() { if (stage === 'meet' && nearBeaver(host.cat.position)) listen(); },
     meow(/** @type {THREE.Vector3} */ cat) {

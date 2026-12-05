@@ -19,6 +19,7 @@ addPhrases({
   'longdry.cer.listen': 'E — listen',
   'longdry.cer.wait': () => `Your ${group()} is waiting at ${phrase('map.camp', '').trim()}. Follow the pale blue spots.`,
   'longdry.cer.award': 'Long Dry: home again',
+  'longdry.cer.now': 'Stand by the tall rock and listen.',
 });
 
 const leader = (/** @type {string} */ territory) => `${clanName(territory)} ${rankWord(RANK_KEYS.leader)}`;
@@ -34,4 +35,5 @@ export const ceremonyWords = () => ({
   listen: () => phrase('longdry.cer.listen'),
   wait: () => phrase('longdry.cer.wait'),
   award: () => phrase('longdry.cer.award'),
+  now: () => phrase('longdry.cer.now'),
 });

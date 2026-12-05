@@ -30,6 +30,9 @@ addPhrases({
   'longdry.pines.clue': 'Water is pouring in here! So this is where the missing water is going.',
   'longdry.pines.trust': (/** @type {string} */ territory) => `${clanName(territory)} trusts you now. Your journal keeps the clue.`,
   'longdry.pines.award': 'Long Dry: the Pines',
+  'longdry.pines.now.listen': 'Stay by the mother and hear her out.',
+  'longdry.pines.now.carry': (/** @type {number} */ left) => `Carry each ${kit()} along the logs to its mother. ${left} to go.`,
+  'longdry.pines.now.inlet': 'Follow the pale spots to where the water runs in.',
 });
 
 const COLOURS = Object.freeze(['grey', 'black', 'brown']);
@@ -53,4 +56,7 @@ export const pinesWords = () => ({
   clue: () => phrase('longdry.pines.clue'),
   trust: (territory = 'pines') => phrase('longdry.pines.trust', territory),
   award: () => phrase('longdry.pines.award'),
+  nowListen: () => phrase('longdry.pines.now.listen'),
+  nowCarry: (/** @type {number} */ left) => phrase('longdry.pines.now.carry', left),
+  nowInlet: () => phrase('longdry.pines.now.inlet'),
 });

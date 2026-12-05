@@ -110,6 +110,8 @@ function build(host, due) {
   };
   const nearGrown = (/** @type {Point} */ cat) => grown.some((a) => dist(a.group.position, cat) < TALK_R);
   const held = () => IDS.indexOf(host.holding() ?? '');
+  // out of the water: up on something, on the rock or on a log
+  const dry = (/** @type {Point} */ cat) => !!host.session.perched || !inFlood(cat) || dist(cat, ROCK) < ROCK.r + 0.2 || logGap(cat) <= margin;
 
   function finish() {
     stage = 'done';
@@ -158,7 +160,7 @@ function build(host, due) {
     }
     ladder.progress();
     if (!inFlood(cat)) { delivered(i); return; }
-    if (host.session.perched || dist(cat, ROCK) < ROCK.r + 0.2 || logGap(cat) <= margin) return;
+    if (dry(cat)) return;
     host.removeItem(IDS[i]);
     put(i);
     walk.audio?.waterSplash?.('shake');
@@ -187,7 +189,7 @@ function build(host, due) {
 
   // The kit within reach of her mouth, or -1.
   function reachable(/** @type {Point} */ cat) {
-    if (stage !== 'carry' || host.jobBusy() || host.session.perched || host.session.carry?.mouth.held) return -1;
+    if (stage !== 'carry' || host.jobBusy() || host.session.perched || host.session.carry?.mouth.held || !dry(cat)) return -1; // (picked up in the water it would splash at once)
     return IDS.findIndex((_, i) => !home.has(i) && dist(cat, WAIT[i]) < TAKE_R);
   }
 
@@ -206,6 +208,11 @@ function build(host, due) {
       }
       mark.scale.setScalar(host.reducedMotion ? 1 : 1 + Math.sin(clock * 4) * 0.15);
       for (const a of grown) a.animate(dt);
+    },
+    soFar() {
+      if (stage === 'meet') return said ? [words.nowListen()] : null;
+      if (stage === 'carry') return [words.nowCarry(IDS.length - home.size)];
+      return stage === 'inlet' ? [words.nowInlet()] : null;
     },
     prompt(/** @type {import('three').Vector3} */ cat) {
       if (stage === 'meet') return nearGrown(cat) ? (said ? words.listen() : words.look()) : null;
