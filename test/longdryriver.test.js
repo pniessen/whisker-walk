@@ -69,7 +69,7 @@ describe('the words', () => {
     expect(card('woods', rec({ step: 1, flags: trustBit('woods'), slot: [1] })).join(' ')).toMatch(/stepping stones/);
     withOffWords(() => expect(card('river').map((t) => bannedIn(t)).filter(Boolean)).toEqual([]));
     // the other territories' cards are as they were
-    expect(placeStoryCard('woods', { clanPick: { mine: 'woods' }, placeStories: {} }, true).lines).toHaveLength(1);
+    expect(placeStoryCard('woods', { clanPick: { mine: 'woods' }, placeStories: {} }, true).lines[1]).toMatch(/fallen log/);
   });
 });
 

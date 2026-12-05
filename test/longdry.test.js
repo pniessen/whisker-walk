@@ -163,22 +163,22 @@ describe('the start card', () => {
   ];
   it('says what is due, in the family’s words', () => {
     expect(all()).toEqual([
-      ['The water is failing. Find out why.'],
+      ['The water is failing. Find out why.', 'StormClan’s old cats wait by the fallen log. Follow the sandy path to the left.'],
       ['1 clan trusts you. 4 to go.', 'BrookClan’s old cats wait at the stepping stones, where the sandy path ends.'],
       ['4 clans trust you. 1 to go.', 'A GaleClan cat is waiting just up the sandy path.'],
       ['The clans are waiting on the island.', 'Follow the sandy path to the lake, then cross the plank bridge.'],
       ['The Moor’s beavers need a new home.', 'Follow the sandy path to the river, then go west to the wall of sticks.'],
       ['Your clan is waiting for you at camp.', 'Go up, cross the stepping stones to the left, and find the tall rock at camp.'],
     ]);
-    expect(placeStoryCard('woods', picked('woods'), true)).toEqual({ title: 'The Long Dry', lines: ['The water is failing. Find out why.'], finished: false });
+    expect(placeStoryCard('woods', picked('woods'), true)).toEqual({ title: 'The Long Dry', lines: ['The water is failing. Find out why.', 'StormClan’s old cats wait by the fallen log. Follow the sandy path to the left.'], finished: false });
   });
   it('and in the everyday words, with nothing from the series', () => {
     withOffWords(() => {
       const said = all().flat();
-      expect(said[1]).toBe('1 crew trusts you. 4 to go.');
-      expect(said[2]).toBe('River Crew’s old cats wait at the stepping stones, where the sandy path ends.');
-      expect(said[5]).toBe('The crews are waiting on the island.');
-      expect(said[9]).toBe('Your crew is waiting for you at home base.');
+      expect(said[2]).toBe('1 crew trusts you. 4 to go.');
+      expect(said[3]).toBe('River Crew’s old cats wait at the stepping stones, where the sandy path ends.');
+      expect(said[6]).toBe('The crews are waiting on the island.');
+      expect(said[10]).toBe('Your crew is waiting for you at home base.');
       expect(said.map((t) => bannedIn(t)).filter(Boolean)).toEqual([]);
     });
   });
@@ -321,7 +321,7 @@ describe('on a real walk', () => {
     const h = walk();
     const session = h.getSession();
     expect(session.story).toBeTruthy();
-    expect(cardText('woods', h.progression.state, { jobCard: true })).toEqual({ title: 'The Long Dry', lines: ['The water is failing. Find out why.'], finished: false });
+    expect(cardText('woods', h.progression.state, { jobCard: true })).toEqual({ title: 'The Long Dry', lines: ['The water is failing. Find out why.', 'StormClan’s old cats wait by the fallen log. Follow the sandy path to the left.'], finished: false });
     const was = session.intruders.update;
     session.story.update(0.016, 0, session.cat.position);
     expect(session.intruders.update).toBe(was);

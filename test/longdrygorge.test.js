@@ -47,7 +47,7 @@ describe('the card says where to go', () => {
     expect(lines('gorge')).toEqual(['The water is failing. Find out why.', where]);
     expect(lines('river', visitRec())).toEqual(['1 clan trusts you. 4 to go.', where]);
     expect(lines('gorge', rec({ step: 3 }))).toEqual(['Your clan is waiting for you at camp.', 'Cross the stepping stones, turn right, and climb the path to the very top.']);
-    expect(placeStoryCard('woods', picked('woods'), true).lines).toHaveLength(1);
+    expect(placeStoryCard('woods', picked('woods'), true).lines.join(' ')).not.toMatch(/stepping stones/);
   });
 });
 

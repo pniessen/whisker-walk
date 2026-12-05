@@ -1,6 +1,6 @@
 // The Long Dry, found by playing the whole saga from a new save: a child must always be told where to go next, and the rest of
 // the game must not talk over the story while she plays it. The story stays behind ?longdry=1.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { setLongDryForced } from '../src/longdryflag.js';
 import { cleanRecord } from '../src/placestory/save.js';
 import { placeStoryCard } from '../src/placestory/cards.js';
@@ -12,9 +12,32 @@ import { nextThing } from '../src/ui/nextthing.js';
 import { buildDressingModel } from '../src/ui/dressingroom.js';
 import { createProgression, CATALOG } from '../src/progression.js';
 import { memoryStorage } from './helpers/storage.js';
+import { setGrow } from '../src/grow.js';
+import { loadPlaceStory } from '../src/placestory/hook.js';
+import { woodsWords } from '../src/placestory/longdry/woodswords.js';
+import { walkHarness, fakeDocument, areas } from './helpers/walkharness.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 
-afterEach(() => setLongDryForced(null));
+afterEach(() => { setLongDryForced(null); setGrow(null); vi.restoreAllMocks(); });
+
+// a real solo walk with the story on
+async function walk(place, { mine = place, record, save: extra } = {}) {
+  setGrow(true);
+  setLongDryForced(true);
+  await loadPlaceStory(place, false);
+  const h = walkHarness({ save: (p) => {
+    p.setTutorialFirst('done'); p.state.unlocked.areas.push(place); p.setArea(place); p.state.clanPick.mine = mine; p.state.tutorial.camp = true;
+    if (record) p.state.placeStories = { longdry: record };
+    extra?.(p);
+  } });
+  h.w.startWalk({ areaOverride: place });
+  await Promise.resolve();
+  const session = h.getSession();
+  const cat = session.cat.position;
+  const step = (dt = 0.1) => session.story.update(dt, 0, cat);
+  const prompt = (was = null) => { const s = { cat: session.cat, prompt: was }; let text; session.story.offer(s, (t) => { text = t; }); return { s, text }; };
+  return { h, session, cat, step, prompt, get: (n) => session.scene.getObjectByName(n) };
+}
 
 const rec = (over = {}) => ({ ...cleanRecord({}), ...over });
 const ALL = TERRITORIES.reduce((n, t) => n | trustBit(t), 0);
@@ -101,4 +124,41 @@ describe('where to go next', () => {
     live.update(0.1, 0, {});
     expect(said).toEqual([longDryNext(state).text]);
   });
+});
+
+describe('on real walks', () => {
+  beforeAll(async () => { setGrow(true); await areas.ensureAll(['woods', 'moor', 'pines', 'gorge']); });
+  beforeEach(() => { globalThis.document = fakeDocument(); });
+  afterEach(() => { delete globalThis.document; });
+
+  it('Woods: the card says where the old cats wait, in both word sets', () => {
+    setLongDryForced(true);
+    const states = [{ clanPick: { mine: 'woods' }, placeStories: {} }, { clanPick: { mine: 'river' }, placeStories: { longdry: rec({ step: 1, flags: trustBit('river'), slot: [2] }) } }];
+    for (const state of states) {
+      const where = () => placeStoryCard('woods', state, true).lines[1];
+      expect(where()).toMatch(/StormClan’s old cats wait by the fallen log.*sandy path.*left/);
+      expect(where().length).toBeLessThanOrEqual(90);
+      withOffWords(() => { expect(where()).toMatch(/Forest Crew/); expect(bannedIn(where())).toBeFalsy(); });
+    }
+  });
+  it('Woods: a visit and a prologue both say to follow the pale spots, and which way', () => {
+    const w = woodsWords();
+    for (const lines of [w.prologue(), w.visit()]) expect(lines.join(' ')).toMatch(/pale spots/);
+    for (const line of [w.prologue().at(-1), w.visit().at(-1)]) { expect(line).toMatch(/behind you/); expect(line.length, line).toBeLessThanOrEqual(90); }
+  });
+  it('Woods: pale spots lead from the start of the walk to the old cats', async () => {
+    const w = await walk('woods');
+    const laid = vi.spyOn(w.session.scent, 'trailTo');
+    w.step();
+    expect(laid).toHaveBeenCalled();
+    const [from, to] = laid.mock.calls[0];
+    expect(Math.hypot(to.x - from.x, to.z - from.z)).toBeGreaterThan(4);
+    expect(to.x).toBeLessThan(from.x - 3); // westward, along the sandy path
+    const old = w.get('longdry:old1').position;
+    w.cat.set(old.x, 0, old.z + 1.5);
+    laid.mockClear();
+    for (let i = 0; i < 100; i++) w.step();
+    expect(laid).not.toHaveBeenCalled(); // she is there
+    w.h.w.endWalk();
+  }, 120_000);
 });
