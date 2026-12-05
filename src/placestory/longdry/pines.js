@@ -10,6 +10,7 @@ import { createActor, createCampHide, createWalker } from './actors.js';
 import { buildGathering } from './gathering.js';
 import { TERRITORIES, STEP, trustBit, clueBit, readSaga, dryNow } from './rules.js';
 import { pinesWords } from './pineswords.js';
+import { buildCeremony } from './ceremony.js';
 import { damWords } from './damwords.js';
 import { ROCK, DRY_END, GATE, INLET, createHighWater, campFlood, kitShape, splash, inFlood, logGap, logMargin } from './pinesground.js';
 import { buildCat } from '../../cat/model.js';
@@ -238,4 +239,4 @@ function createLodge(host) {
 const look = (/** @type {StoryHost} */ host) => (readSaga(host.record()).step >= STEP.dam ? createLodge(host) : createHighWater(host));
 const lookNow = (/** @type {string} */ area, /** @type {Parameters<typeof readSaga>[0]} */ rec, /** @type {string | null | undefined} */ mine) => readSaga(rec).step >= STEP.dam || dryNow(area, rec, mine);
 
-export const story = createChapter('pines', build, look, lookNow, { gathering: buildGathering });
+export const story = createChapter('pines', build, look, lookNow, { gathering: buildGathering, ceremony: buildCeremony });
