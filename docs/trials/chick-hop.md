@@ -70,3 +70,22 @@ source plus 1,000 or more of tests: chick and hen movement, gestures, hatching, 
 later walks, words and save. Perhaps five or six milestones. The prototype's rules (about 150 lines) have no saving, help,
 sound, co-walker, couch or reduced-motion handling and no moving plank. The triangle budget question in the spec is
 unchanged and was not re-measured here.
+
+## Round 2: pass/fail criteria (written before any round 2 code)
+
+Round 1's changes 1 to 4. Judged at 1024x768 (keyboard) and at phone size 375x812 (device scale 3, touch events on the
+game's own buttons), default zoom and pitch, headless Chrome on the build box. Sizes are CSS pixels.
+
+| | Passes when, at **both** screen sizes unless said |
+|---|---|
+| C1a size | The chick, drawn at 2.2x to 2.5x, is at least 24 px tall at 1.5, 2.5 and 4 m (measured: a flat marker colour, counted). |
+| C1b beside | After it arrives on each of A, B, C, D with the cat on it, at least 60% of the chick's pixels are visible (measured against the same picture with nothing hiding it). |
+| C1c hen | The grown hen is at least 1.4x the chick's height in the world and a plainly different colour. |
+| C1d gestures | hop, flap-down, gap, water, wood, lost and "here I am" are told apart in frame strips (by eye). Gap and water each move the bird's middle by at least half its own height (measured). |
+| C2 steering | With the real jump rule and the wider steps: one press on each step of the chain gives the next (test), and Space (keyboard) and the paw button (touch) climb A to D in play. |
+| C3 answers | Over every reachable (chick place, cat place) pair: top and ground always reachable, never in water or a solid, no walk gives up on its timeout. Every call, busy or already beside her included, moves the bird visibly. For calls from up to 3.5 m the reason starts within 1.5 s. |
+| C4 puzzle | The top is reachable, a dead end exists, and a too-tall step and a too-wide gap both refuse. |
+| C5 cost | Nothing in `dist/`, nothing saved, gates green, no limit raised. |
+
+C1 or C3 failing again means "change"; both failing with no cheap fix means "drop". A child and an iPad are still not
+available: nothing here can pass for them.
