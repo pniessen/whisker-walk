@@ -83,7 +83,8 @@ after `done`, and puts the reward back from the flag.
 - **Jobs stay open.** `quiet: ['market-cheese']` hides just that job until `done`, on walks alone. The six older stories'
   "story first" rule (`STORY_DONE_STEP`) is unchanged. A passage or similar that should stay shut during a job checks `jobBusy()`.
   The Long Dry is the exception (`storyHolds`): on a walk where one of its parts is due, there is no place job and no errand,
-  and while the part is played (`busy()`) no pick-up is offered and new-skill cards wait. All of it comes back afterwards.
+  and while the part is played (`busy()`) no pick-up or tip is offered, the goals chip is put away and new-skill cards wait. All of
+  it comes back afterwards. Mid-part the story card shows the running part's own `soFar()` (`longdry/sofar.js`).
 - **Words:** plain, the same in both word sets, nothing from the series (the test reads every card, journal line and wear
   name with the everyday set's banned list). A text may be a function if it must be a `phrase()`.
 - **No spoilers:** `preview` is the hook only; `soFar` says only what she has done. A place with no usual card needs `done`.
