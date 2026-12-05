@@ -38,7 +38,7 @@ export function startBoard() {
 // overscan, so the 5 % safe margins shrink to a sliver.
 const BOARD_TEXT_SCALE = 0.85;
 function bigText() {
-  Promise.all([import('../tv/fonts.css'), import('../tv/tv.css')]).then(() => {
+  Promise.all([import('../tv/fonts.css'), import('../tv/tv.css')]).then(() => import('./board.css')).then(() => {
     const root = document.documentElement;
     root.style.setProperty('--tv-s', String(BOARD_TEXT_SCALE));
     root.style.setProperty('--tv-safe-x', '1.5vw');

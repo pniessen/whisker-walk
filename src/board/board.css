@@ -1,0 +1,6 @@
+/* The Board build's fixes on top of TV mode's large type (src/tv/tv.css), loaded after it by src/board/boot.js.
+   TV mode assumes a pad, so it pins the HUD's bottom row to the bottom edge; the Board plays with touch, whose
+   layout (src/style.css, body.touch-mode) pins some of the same things to the top. Where both apply, touch wins. */
+
+/* The tutorial hint: touch puts it under the goals at the top; TV's bottom: 0 stretched it into a tall panel. */
+html.tv body.touch-mode .hud-hint { bottom: auto; }
