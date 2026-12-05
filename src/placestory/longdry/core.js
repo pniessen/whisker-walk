@@ -1,7 +1,7 @@
 // The part of the Long Dry every chapter shares (docs/superpowers/plans/2026-12-05-long-dry.md): whether it is due on this walk,
 // the hush on intruders and border fights while a chapter is open, the help ladder and the clue she keeps by touching it.
 // Lazy: only the chapter chunks import it. Nothing of src/jobs/ may come in here (it would pull the jobs core into every story).
-import { dueOn, clueBit } from './rules.js';
+import { dueOn, dryNow, clueBit } from './rules.js';
 import { coop } from '../../coopseam.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -63,26 +63,33 @@ export function createClue(host, { territory, mesh, x, z, reach = 0.8 }) {
   };
 }
 
-// One territory's story module. Where nothing is due it does not start (the place's usual card, ordinary clan play). `build` is
-// the chapter itself; until one is written the story shows its card and changes nothing.
-/** @param {string} territory @param {(host: StoryHost, due: import('./rules.js').Due) => StoryLive} [build] @returns {import('../../types/placestory.js').PlaceStory} */
-export function createChapter(territory, build) {
+// One territory's story module. `build` is the chapter itself, run when something is due here; until one is written the story
+// shows its card and changes nothing. `look` draws the low water, on every walk while the water is low. With nothing due and
+// full water the story does not start (the place's usual card, ordinary clan play). A chapter that is told says over(): the
+// hush goes then, the cats it made stay.
+/** @typedef {{ show(on: boolean): void }} Look */
+/** @param {string} territory @param {(host: StoryHost, due: import('./rules.js').Due) => (StoryLive & { over?(): boolean }) | null} [build] @param {(host: StoryHost) => Look} [look] @returns {import('../../types/placestory.js').PlaceStory} */
+export function createChapter(territory, build, look) {
   return {
     start(host) {
-      const due = dueOn(territory, host.record(), host.progression.state.clanPick?.mine);
-      if (!due) return null;
-      if (!build) return {};
-      const live = build(host, due);
-      const hush = createHush(host.session);
+      const mine = host.progression.state.clanPick?.mine;
+      const due = dueOn(territory, host.record(), mine);
+      const low = !!look && dryNow(territory, host.record(), mine);
+      if (!due && !low) return null;
+      const water = low ? look?.(host) : null;
+      const live = due && build ? build(host, due) : null;
+      if (!live && !water) return {};
+      const hush = live ? createHush(host.session) : null;
       let gone = false;
+      const quiet = () => { if (live?.over?.()) hush?.restore(); else hush?.apply(); };
       // The walk builds its intruders and patrol just after it starts its story, in the same tick: hush them before the first frame.
-      queueMicrotask(() => { if (!gone && !coop.two) hush.apply(); });
+      queueMicrotask(() => { if (!gone && !coop.two) quiet(); });
       return {
         ...live,
-        update(dt, t, catPos) { hush.apply(); live.update?.(dt, t, catPos); },
-        settled() { hush.apply(); live.settled?.(); },
-        paused() { hush.restore(); live.paused?.(); },
-        dispose() { gone = true; hush.restore(); live.dispose?.(); },
+        update(dt, t, catPos) { water?.show(true); live?.update?.(dt, t, catPos); quiet(); },
+        settled() { quiet(); live?.settled?.(); },
+        paused() { hush?.restore(); water?.show(false); live?.paused?.(); },
+        dispose() { gone = true; hush?.restore(); live?.dispose?.(); },
       };
     },
   };

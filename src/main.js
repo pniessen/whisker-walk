@@ -27,7 +27,7 @@ import { detectTouch, createTouchUI, onFirstTouch } from './ui/touchui.js';
 import { attachBackStack, walkBackAction, padBackAction } from './ui/backstack.js';
 import { createGamepad } from './gamepad.js';
 import { yOpensDen } from './gamepadinput.js';
-import { answerChallenge } from './ui/fightui.js';
+import { answerChallenge } from './ui/fightanswer.js';
 import { createNav } from './gamepadnav.js';
 import { createZoomControl, createWheelStepper, zoomActionDir, clampZoomStep, maxZoomStep } from './camzoom.js';
 import { createAudio } from './audio.js';

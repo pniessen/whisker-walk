@@ -6,7 +6,7 @@
 // never a glide) and sits still when it waits. THE NEST (type 'jungle-nest'): a bowl of twigs on the low branch. No text anywhere. Reduced motion: no flap, no arc, no orbit; the parrots hold a pose.
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCritter, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp } from './docksprops.js';

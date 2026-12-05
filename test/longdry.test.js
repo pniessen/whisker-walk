@@ -58,7 +58,7 @@ describe('the five rows', () => {
       expect(row.record).toBe('longdry');
       expect(row.module).toBe(`src/placestory/longdry/${TERRITORIES[i]}.js`);
       expect(row.wear).toBeUndefined();
-      expect(row.quiet).toBeUndefined();
+      expect(row.quiet).toEqual(TERRITORIES[i] === 'woods' ? ['woods-kitten', 'woods-elders'] : undefined);
     }
     expect(rows.filter((r) => r.journal)).toHaveLength(1);
     expect(Object.entries(PLACE_STORIES).filter(([, r]) => r.record).map(([p]) => p).sort()).toEqual([...TERRITORIES].sort());
@@ -84,7 +84,7 @@ describe('the five rows', () => {
       expect(session.storyOn, t).toBe(false);
     }
   });
-  it('hush no job, and read the shared record for “done”', () => {
+  it('hush no other job, and read the shared record for “done”', () => {
     const jobs = [{ id: 'woods-a' }];
     expect(quietStoryJobs('woods', { placeStories: {} }, undefined, jobs)).toBe(jobs);
     setLongDryForced(true);
@@ -92,7 +92,7 @@ describe('the five rows', () => {
     const keep = PLACE_STORIES.woods;
     PLACE_STORIES.woods = { ...keep, quiet: ['woods-a'] };
     try {
-      expect(quietStoryJobs('woods', { placeStories: {} }, undefined, jobs)).toBeNull();
+      expect(quietStoryJobs('woods', { clanPick: { mine: 'woods' }, placeStories: {} }, undefined, jobs)).toBeNull();
       expect(quietStoryJobs('woods', { placeStories: { longdry: rec({ done: 1 }) } }, undefined, jobs)).toBe(jobs);
       setLongDryForced(false);
       expect(quietStoryJobs('woods', { placeStories: {} }, undefined, jobs)).toBe(jobs);

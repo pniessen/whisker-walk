@@ -4,7 +4,7 @@
 // the pins lying in the grass, the pin on the gallery and its tumble down the slide, and the show at the finish. No text anywhere: every effect is a picture or a sound.
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { createCritterActor, createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { RAIL_PIN, SLIDE, MAT, PIN1, PIN2 } from './fairdata.js';

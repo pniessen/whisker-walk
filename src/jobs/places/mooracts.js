@@ -7,7 +7,7 @@ import { registerStepFx, registerActor } from '../kindslive.js';
 import { THREE, buildCritter, litMaterial } from '../tools.js';
 import { birdVariant } from '../props.js';
 import { bake, boxTris, prismTris, glowMesh, freeProp } from './docksprops.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { createCatActor } from '../actors.js';
 import { keepClear } from '../fx.js';
 import { COATS, HOME, WARRIOR_HOME, SPAWN, WARRIOR_AT, STOP_A, STOP_B, BOULDER, WARREN_MID, WARREN_COVER, WARREN_EDGE, WATCH_SPOT } from './moordata.js';

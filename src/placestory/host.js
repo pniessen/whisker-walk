@@ -61,6 +61,12 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
       w.log.awardOnce('quest', `placestory-${place}`, label);
       return true;
     },
+    // One part of a story told in parts (a Long Dry chapter): its bit saved and paid once ever, the story NOT done.
+    part(bit, label, change = {}) {
+      if ((rec().flags & bit) === bit || !write({ ...change, flags: bit | (change.flags ?? 0) })) return false;
+      w.log.awardOnce('quest', `placestory-${place}`, label);
+      return true;
+    },
     setFlags: (flags) => write({ flags }),
     hasFlags: (flags) => (rec().flags & flags) === flags,
     keep: (bit) => write({ keeps: 1 << bit }),

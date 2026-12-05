@@ -1,7 +1,7 @@
 import * as b from './builder.js';
 import { sureClawsTreePerch, SURE_CLAWS_ID } from '../climbing.js';
 import { tintGround } from './dressing.js';
-import { lawnMottle } from './park.js';
+import { lawnMottle } from './lawnmottle.js';
 import { buildOldHouseFront } from './oldhousefront.js';
 import { dressStreet } from './neighborhoodstreet.js';
 

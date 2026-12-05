@@ -44,3 +44,11 @@ export function dueOn(area, rec, mine) {
   if (saga.step === STEP.gathering) return area === 'moor' ? due('dam') : null;
   return area === mine ? due('ceremony') : null; // (the ceremony is with her clan now, not the one she started from)
 }
+
+// Is the water of `area` low on this walk (a look only, spec 5)? From her prologue until the dam opens it.
+/** @param {string} area @param {Parameters<typeof readSaga>[0]} rec @param {string | null | undefined} mine */
+export function dryNow(area, rec, mine) {
+  const saga = readSaga(rec);
+  if (saga.done || saga.step >= STEP.dam) return false;
+  return saga.step > STEP.start || dueOn(area, rec, mine)?.kind === 'prologue';
+}
