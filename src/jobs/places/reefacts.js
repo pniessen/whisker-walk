@@ -6,7 +6,7 @@
 // (one draw, about 300 triangles). No text: every effect is a picture.
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { createAdoptActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE } from '../tools.js';

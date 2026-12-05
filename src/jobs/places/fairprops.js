@@ -4,7 +4,7 @@
 // colour posts round the merry-go-round, and the step effects and finishes. No text anywhere.
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { createPersonActor } from '../actors.js';
 import { buildRings } from '../fx.js';
 import { crystalBall, colourPosts } from '../props.js';
