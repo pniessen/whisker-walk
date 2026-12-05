@@ -58,7 +58,7 @@ describe('the five rows', () => {
       expect(row.record).toBe('longdry');
       expect(row.module).toBe(`src/placestory/longdry/${TERRITORIES[i]}.js`);
       expect(row.wear).toBeUndefined();
-      expect(row.quiet).toEqual({ woods: ['woods-kitten', 'woods-elders'], moor: ['moor-apprentice'] }[TERRITORIES[i]]);
+      expect(row.quiet).toEqual({ woods: ['woods-kitten', 'woods-elders'], moor: ['moor-apprentice'], gorge: ['gorge-echo', 'gorge-glitter'] }[TERRITORIES[i]]);
     }
     expect(rows.filter((r) => r.journal)).toHaveLength(1);
     expect(Object.entries(PLACE_STORIES).filter(([, r]) => r.record).map(([p]) => p).sort()).toEqual([...TERRITORIES].sort());
