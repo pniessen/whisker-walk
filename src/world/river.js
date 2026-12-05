@@ -12,7 +12,7 @@ import { addCamp } from './camp.js';
 import { tintGround } from './dressing.js';
 import { withLocalUuids } from './localuuids.js';
 import {
-  addRiverDressing, riverGroundTint, riverTussocks, riverCattails, riverShrubs, riverExtraPads, riverFlowers,
+  addRiverDressing, riverGroundTint, riverTussocks, riverCattails, riverShrubs, riverExtraPads, riverFlowers, riverBankClumps,
 } from './riverdress.js';
 import { marshMist, dragonflies, riverDragonflyHomes, createMarshLife } from './marshlife.js';
 import { phrase } from '../clanphrases.js';
@@ -559,6 +559,7 @@ export function riverDressItems() {
     ...riverCattails().map((c) => ({ x: c.x, z: c.z, r: 0.1 })),
     ...riverShrubs().map((sh) => ({ x: sh.x, z: sh.z, r: sh.r })),
     ...riverExtraPads().map((p) => ({ x: p.x, z: p.z, r: p.r })),
+    ...riverBankClumps().flatMap((c) => [...c.reeds, ...c.lilies]).map((p) => ({ x: p.x, z: p.z, r: 'r' in p ? p.r : 0.15 })),
     ...riverFlowers().map((f) => ({ x: f.x, z: f.z, r: 0.1 })),
   ];
 }
@@ -707,7 +708,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // Mud banks, tussocks, cattails, osiers, flowering lilies, the mossy log and
   // stones: two noCast meshes, looks only. Its uuids come from a local stream
   // so the build's Math.random draws stay what they were.
-  const dress = withLocalUuids('river-dressing', () => addRiverDressing(scene));
+  const dress = withLocalUuids('river-dressing', () => addRiverDressing(scene, water.quality));
 
   // --- the marsh's life -----------------------------------------------------------
   // A soft low mist over the water at dusk and sunset, and dragonflies darting
