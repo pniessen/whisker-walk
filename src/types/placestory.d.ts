@@ -46,6 +46,8 @@ export interface StoryRow {
   load: () => Promise<{ story: PlaceStory }>;
   /** the saved record this row reads and writes, when it is not the place's own (the Long Dry's five rows share 'longdry') */
   record?: string;
+  /** with `record`: this row's own flag in the shared record; its `quiet` jobs are quiet only while its part is open */
+  bit?: number;
   /** ids of place jobs that stay quiet until this story is done (they borrow its character or prop) */
   quiet?: readonly string[];
   wear?: readonly StoryWear[];
@@ -94,6 +96,8 @@ export interface StoryHost {
   isDone(): boolean;
   advance(step: number): boolean;
   finish(label: string): boolean;
+  /** one part of a story told in parts: sets `bit` (with `change`) and pays once ever, without finishing the story */
+  part(bit: number, label: string, change?: PlaceStoryChange): boolean;
   setFlags(bits: number): boolean;
   hasFlags(bits: number): boolean;
   keep(bit: number): boolean;

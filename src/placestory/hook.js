@@ -60,11 +60,14 @@ export function startPlaceStory(session, { sessionStore, areaId, roomSeed, resum
 
 // A story may quiet a place job that borrows its character or prop, until the story is done. Every other job stays open.
 // `pick` is walkjobs.js's: a list of recipes, one recipe, or null.
-/** @template {{ id: string }} R @param {string} areaId @param {{ placeStories?: Record<string, { done?: number }> }} state @param {number | undefined} roomSeed @param {R | R[] | null} pick @returns {R | R[] | null} */
+/** @template {{ id: string }} R @param {string} areaId @param {{ placeStories?: Record<string, { done?: number, step?: number, flags?: number }>, clanPick?: { mine?: string | null } }} state @param {number | undefined} roomSeed @param {R | R[] | null} pick @returns {R | R[] | null} */
 export function quietStoryJobs(areaId, state, roomSeed, pick) {
   const row = storyRow(areaId);
   const quiet = row?.quiet;
-  if (!pick || !quiet || !alone(roomSeed) || state.placeStories?.[row.record ?? areaId]?.done) return pick;
+  const rec = state.placeStories?.[row?.record ?? areaId];
+  if (!pick || !quiet || !alone(roomSeed) || rec?.done) return pick;
+  // (a part of a shared story: only while that part is open, in her prologue or as a visit not yet made)
+  if (row.bit && !(rec?.step ? rec.step === 1 && !((rec.flags ?? 0) & row.bit) : state.clanPick?.mine === areaId)) return pick;
   if (!Array.isArray(pick)) return quiet.includes(pick.id) ? null : pick;
   const left = pick.filter((r) => !quiet.includes(r.id));
   return left.length ? left : null; // (none left: no job walk at all, so the place's own missions run as usual)
