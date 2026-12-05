@@ -75,21 +75,7 @@ const FEATHER_OPTS = { ttl: 1.3, gravity: 1.0, speed: 1.2, size: 0.2 };
 // differs from my anchor spot's by more than this is never stood on.
 export const FIGHT_LEVEL_TOL = 0.3;
 
-// The inert stand-in: away from home, in Legacy, the den and the old areas.
-export const NO_CLAN_FIGHT = Object.freeze({
-  uiShowing: null,
-  update() {},
-  key: () => false,
-  startFight() {},
-  backOff() {},
-  hideChallengeFor: () => false,
-  wouldChallenge: () => false,
-  engagedVisit: null,
-  chasedOffTogether: () => false,
-  answer() {},
-  abort() {},
-  cameraSubject: null,
-});
+export { NO_CLAN_FIGHT } from './nofight.js'; // the inert stand-in is a leaf: start-up needs it, the fight does not come with it
 
 const TUMBLE_SPOTS = 16; // points round the tumble's circle: 0.31 m apart at the fight's gap
 
