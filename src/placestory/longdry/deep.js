@@ -34,7 +34,7 @@ export function createDeepHelp(host, { early = false } = {}) {
     update(dt, cat, on) {
       since += dt;
       const far = middle && cat ? Math.hypot(cat.x - middle.x, cat.z - middle.z) : Infinity;
-      const waters = /** @type {Parameters<typeof shallowExcess>[0]} */ (/** @type {unknown} */ (host.areaData?.waters ?? []));
+      const waters = /** @type {{ waters?: Parameters<typeof shallowExcess>[0] } | undefined} */ (/** @type {unknown} */ (host.areaData))?.waters ?? [];
       if (on && cat && !swimmer && since >= AGAIN && !host.session?.perched && shallowExcess(waters, cat.x, cat.z) > AT_LINE) {
         since = 0;
         const byStones = far < NEAR_STONES;
