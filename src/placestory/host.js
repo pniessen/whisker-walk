@@ -146,8 +146,9 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
       const line = on() ? safe(() => live?.prompt?.(s.cat.position) ?? null, null) : null;
       if (!line) {
         // while a part is played nothing else is picked up over it (a treasure, a pebble, the wool: it stays where it lies)
+        // (nor a thing of the story's own that only the story may hand her: the walk's scan knows nothing of its rules)
         const held = /** @type {{ kind?: string, data?: { story?: boolean } } | null} */ (s.prompt);
-        if (PICK_UPS.has(held?.kind ?? '') && !held?.data?.story && api.busy()) { s.prompt = null; setPrompt(/** @type {never} */ (null)); }
+        if (PICK_UPS.has(held?.kind ?? '') && (held?.data?.story ? live?.ownItems : api.busy())) { s.prompt = null; setPrompt(/** @type {never} */ (null)); }
         return;
       }
       s.prompt = { kind: 'story', data: api };

@@ -1,0 +1,118 @@
+// The Long Dry, a third playthrough (as the River clan). Behind ?longdry=1.
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import { setLongDryForced } from '../src/longdryflag.js';
+import { cleanRecord } from '../src/placestory/save.js';
+import { TERRITORIES, trustBit } from '../src/placestory/longdry/rules.js';
+import { setGrow } from '../src/grow.js';
+import { loadPlaceStory } from '../src/placestory/hook.js';
+import { FLOOD, ROCK, logGap, logMargin } from '../src/placestory/longdry/pinesground.js';
+import { CARRY_REACH } from '../src/game/interactcarry.js';
+import { walkHarness, fakeDocument, areas } from './helpers/walkharness.js';
+
+afterEach(() => { setLongDryForced(null); setGrow(null); vi.restoreAllMocks(); });
+
+const rec = (over = {}) => ({ ...cleanRecord({}), ...over });
+const visit = rec({ step: 1, flags: trustBit('river'), slot: [TERRITORIES.indexOf('river') + 1] });
+
+// a real solo walk with the story on, as the River clan
+async function walk(place, { mine = 'river', record = visit } = {}) {
+  setGrow(true);
+  setLongDryForced(true);
+  await loadPlaceStory(place, false);
+  const h = walkHarness({ save: (p) => {
+    p.setTutorialFirst('done'); p.state.unlocked.areas.push(place); p.setArea(place); p.state.clanPick.mine = mine; p.state.tutorial.camp = true;
+    if (record) p.state.placeStories = { longdry: record };
+  } });
+  h.w.startWalk({ areaOverride: place });
+  await Promise.resolve();
+  const session = h.getSession();
+  const cat = session.cat.position;
+  const step = (dt = 0.1) => { session.story.update(dt, 0, cat); session.carry.items.update(); };
+  const m = {
+    h, session, cat, step,
+    get: (n) => session.scene.getObjectByName(n),
+    put(x, z, y = cat.y) { cat.set(x, y, z); step(); },
+    wait(s) { for (let i = 0; i < s * 10; i++) step(); },
+    press(n = 1) { for (let i = 0; i < n; i++) session.story.interact(); },
+    // what the walk shows: its own prompt (`was`), then the story's say over it
+    prompt(was = null) { const s = { cat: session.cat, prompt: was }; let text; session.story.offer(s, (t) => { text = t; }); return { s, text }; },
+    toasts: () => h.toasts.join(' | '),
+    end: () => h.w.endWalk(),
+  };
+  return m;
+}
+
+beforeAll(async () => { setGrow(true); await areas.ensureAll(['woods', 'river', 'moor', 'pines', 'gorge']); });
+beforeEach(() => { globalThis.document = fakeDocument(); });
+afterEach(() => { delete globalThis.document; });
+
+describe('Pines: the kittens on the rock', () => {
+  const heard = async () => {
+    const w = await walk('pines');
+    const mother = w.get('longdry:mother').position;
+    w.put(mother.x, mother.z - 1.2);
+    w.press(2);
+    return w;
+  };
+  // every spot round the rock where the walk's own carry scan would find a kit
+  const spots = () => {
+    const out = [];
+    for (let a = 0; a < 24; a++) for (let r = 0.2; r <= 2.4; r += 0.2) out.push({ x: ROCK.x + Math.cos((a / 24) * Math.PI * 2) * r, z: ROCK.z + Math.sin((a / 24) * Math.PI * 2) * r });
+    return out;
+  };
+
+  it('offers a kit only where it stays in her mouth, the walk’s own carry offer included', async () => {
+    const w = await heard();
+    const margin = logMargin(w.session.cat.userData.stars);
+    let offered = 0, wet = 0;
+    for (const p of spots()) {
+      w.put(p.x, p.z);
+      const item = w.session.carry.items.nearest(w.cat, CARRY_REACH);
+      const { s, text } = w.prompt(item ? { kind: 'carry', data: item } : null);
+      const at = `${p.x.toFixed(2)},${p.z.toFixed(2)}`;
+      const onRock = Math.hypot(p.x - ROCK.x, p.z - ROCK.z) < ROCK.r + 0.2;
+      if (!onRock && logGap(p) > margin) { wet++; expect(s.prompt, at).toBeNull(); expect(text ?? null, at).toBeNull(); continue; }
+      if (!s.prompt) continue;
+      expect(s.prompt.kind, `only the story hands her a kit, ${at}`).toBe('story');
+      // with a little to spare: a step of her own thumb must not drop it at once
+      expect(onRock || logGap(p) <= margin - 0.1, at).toBe(true);
+      offered++;
+    }
+    expect(offered).toBeGreaterThan(20);
+    expect(wet).toBeGreaterThan(20);
+    w.end();
+  }, 120_000);
+
+  it('from the rock and the logs, a kit is on offer on every side, and stays in her mouth', async () => {
+    const sides = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+    for (const [dx, dz] of sides) {
+      const w = await heard();
+      w.put(ROCK.x + dx * 0.95, ROCK.z + dz * 0.95);
+      expect(w.prompt().text, `${dx},${dz}`).toMatch(/pick up the/);
+      w.press();
+      w.wait(0.5);
+      expect(w.session.carry.mouth.held?.id, `${dx},${dz}`).toMatch(/^story-pines-kit/);
+      w.end();
+    }
+  }, 300_000);
+
+  it('in the water by the rock she is told to get up on it', async () => {
+    const w = await heard();
+    w.put(ROCK.x, ROCK.z + 1.75);
+    expect(w.toasts()).toMatch(/up on the pale rock/);
+    w.end();
+  }, 120_000);
+
+  it('the logs forgive a child’s thumb: most of a metre to each side', () => {
+    expect(logMargin(null)).toBeGreaterThanOrEqual(0.95);
+  });
+
+  it('no camp cat stands over the kits while the part is open, and they all come back', async () => {
+    const w = await heard();
+    const clan = w.session.clanCats.list;
+    const inWay = clan.filter((c) => c.group.visible && Math.hypot(c.group.position.x - FLOOD.x, c.group.position.z - FLOOD.z) < 7);
+    expect(inWay.map((c) => c.id)).toEqual([]);
+    w.end();
+    expect(clan.every((c) => c.group.visible && Math.abs(c.group.position.x) < 100)).toBe(true);
+  }, 120_000);
+});

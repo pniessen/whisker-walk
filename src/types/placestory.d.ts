@@ -134,6 +134,8 @@ export interface StoryLive {
   /** the walk has settled its view at its start (before any update): redraw what follows the area's own drawing */
   settled?(): void;
   dispose?(): void;
+  /** true when only the story's own prompt offers its things (the walk's own "pick up" of them is put away) */
+  ownItems?: boolean;
   /** true while a part of a story is being played: pick-ups and new-skill cards wait for it */
   busy?(): boolean;
 }

@@ -32,7 +32,7 @@ const COATS = Object.freeze([
 const WAIT = Object.freeze([{ x: -38.3, z: 40.75 }, { x: -37.8, z: 41.35 }, { x: -37.9, z: 40.5 }]);
 const SAFE = Object.freeze([{ x: -35.9, z: 37.4 }, { x: -36.9, z: 36.2 }, { x: -36.2, z: 36.1 }]);
 const TALK_R = 2.4;
-const TAKE_R = 1.25;
+const NEAR_R = 2.2; // of the rock: close enough to be after a kit
 const CAMP_R = 8; // from the flood's middle: the camp, where the story speaks for it
 const SCENT = 0xbdf5d8;
 const IDS = Object.freeze(['kit1', 'kit2', 'kit3']);
@@ -78,6 +78,8 @@ function build(host, due) {
   for (const o of [camp.water, camp.rock, camp.logs]) host.add(o);
   const kitCats = createCampHide(host.session, (c) => c.rank === RANK_KEYS.kit); // (the camp's own kits are the ones on the rock)
   kitCats.hide();
+  // and while the chapter is open the rest of the camp steps away: their bodies and name tags hid the kits
+  const campCats = createCampHide(host.session, (c) => c.rank !== RANK_KEYS.kit && dist(/** @type {{ group: { position: Point } }} */ (/** @type {unknown} */ (c)).group.position, FLOOD) < CAMP_R);
   const campQuiet = createCampQuiet(host.session);
 
   const kitCat = (/** @type {number} */ i, /** @type {string} */ name) => kitShape(buildCat('tabby', undefined, { simple: true, style: { ...COATS[i], scale: 1, stripes: i !== 1 } }), name);
@@ -97,7 +99,7 @@ function build(host, due) {
 
   let stage = /** @type {'meet' | 'carry' | 'inlet' | 'done'} */ ('meet');
   const home = new Set(); // the kits brought in
-  let said = 0, clock = 0, sinceScent = 99, sinceCall = 5, shown = true;
+  let said = 0, clock = 0, sinceScent = 99, sinceCall = 5, sinceWet = 99, shown = true;
   const ladder = createLadder({ ears: 3, steps: 8, scent: 12 });
 
   const call = (volume = 0.6, pitch = 1.6) => walk.audio?.meow?.(volume, pitch);
@@ -111,11 +113,13 @@ function build(host, due) {
   const nearGrown = (/** @type {Point} */ cat) => grown.some((a) => dist(a.group.position, cat) < TALK_R);
   const held = () => IDS.indexOf(host.holding() ?? '');
   // out of the water: up on something, on the rock or on a log
-  const dry = (/** @type {Point} */ cat) => !!host.session.perched || !inFlood(cat) || dist(cat, ROCK) < ROCK.r + 0.2 || logGap(cat) <= margin;
+  const onRock = (/** @type {Point} */ cat) => dist(cat, ROCK) < ROCK.r + 0.2;
+  const dry = (/** @type {Point} */ cat) => !!host.session.perched || !inFlood(cat) || onRock(cat) || logGap(cat) <= margin;
 
   function finish() {
     stage = 'done';
     campQuiet.restore();
+    campCats.restore();
     mark.visible = false;
     host.say(words.trust('pines'));
     // (paid after the lines, so the award does not take the screen from the clue)
@@ -154,6 +158,8 @@ function build(host, due) {
   function carry(/** @type {number} */ dt, /** @type {Point} */ cat) {
     const i = held();
     if (i < 0) {
+      // by the rock but in the water: no kit is on offer there, so say why (not over and over)
+      if (sinceWet > 12 && dist(cat, ROCK) < NEAR_R && !dry(cat)) { sinceWet = 0; host.say(words.wet()); }
       if (ladder.update(dt) >= 3 && dist(cat, ROCK) > 5) scent(cat, dist(cat, GATE) > 3 ? GATE : DRY_END, 4);
       if (sinceCall > 7) { sinceCall = 0; call(0.4); }
       return;
@@ -184,22 +190,27 @@ function build(host, due) {
     safe.forEach((k, i) => { k.visible = on && home.has(i); });
     mark.visible = on && stage === 'inlet';
     if (stage === 'carry') IDS.forEach((id, i) => { if (!home.has(i)) { if (on) put(i); else host.removeItem(id); } });
-    if (!on) { kitCats.restore(); campQuiet.restore(); }
+    if (!on) { kitCats.restore(); campCats.restore(); campQuiet.restore(); }
   };
 
-  // The kit within reach of her mouth, or -1.
+  // The kit within reach of her mouth, or -1: from anywhere on the rock, or the end of the log at its edge, the nearest one.
+  // Never from the water, and not from the very edge of a log (it would splash at the first step).
   function reachable(/** @type {Point} */ cat) {
-    if (stage !== 'carry' || host.jobBusy() || host.session.perched || host.session.carry?.mouth.held || !dry(cat)) return -1; // (picked up in the water it would splash at once)
-    return IDS.findIndex((_, i) => !home.has(i) && dist(cat, WAIT[i]) < TAKE_R);
+    if (stage !== 'carry' || host.jobBusy() || host.session.perched || host.session.carry?.mouth.held) return -1;
+    if (!onRock(cat) && !(dist(cat, ROCK) < NEAR_R && logGap(cat) <= margin - 0.15)) return -1;
+    let best = -1;
+    WAIT.forEach((at, i) => { if (!home.has(i) && (best < 0 || dist(cat, at) < dist(cat, WAIT[best]))) best = i; });
+    return best;
   }
 
   return {
+    ownItems: true, // (the walk's own "pick up" offered a kit to a cat in the water)
     over: () => stage === 'done',
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {import('three').Vector3} */ cat) {
       show(true);
       kitCats.hide();
-      if (stage !== 'done') campQuiet.apply();
-      clock += dt; sinceScent += dt; sinceCall += dt;
+      if (stage !== 'done') { campCats.hide(); campQuiet.apply(); }
+      clock += dt; sinceScent += dt; sinceCall += dt; sinceWet += dt;
       if (stage === 'meet') meet(dt, cat);
       else if (stage === 'carry') carry(dt, cat);
       else if (stage === 'inlet') {
@@ -230,7 +241,7 @@ function build(host, due) {
       if (stage === 'inlet') { sinceScent = 99; host.say(words.inlet()); }
     },
     paused: () => show(false),
-    dispose: () => { kitCats.restore(); campQuiet.restore(); },
+    dispose: () => { kitCats.restore(); campCats.restore(); campQuiet.restore(); },
   };
 }
 
