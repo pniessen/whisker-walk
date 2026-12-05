@@ -968,6 +968,9 @@
  "body.touch-mode.zoom-buttons.left-handed .chat-wheel": [
   "@media (max-width: 340px) | right: auto;left: max(22px, calc(6px + env(safe-area-inset-left)))"
  ],
+ "body.touch-mode:has(.skill-unlock) #hud #hud-toasts#hud-toasts": [
+  "@media (max-width: 480px) and (min-height: 501px) | top: auto;bottom: calc(292px + env(safe-area-inset-bottom));flex-direction: column"
+ ],
  "body.touch-mode:not(.left-handed) .hud-top": [
   "left: calc(max(16px, env(safe-area-inset-left)) + 54px)"
  ],
