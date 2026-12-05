@@ -536,7 +536,20 @@ export function partsFor(areaId, set, /** @type {{ sparse?: boolean, base?: numb
   });
 }
 
-function meshesOf(solid, glow, name, { reducedMotion, sparse }, tags = /** @type {Record<number, string>} */ ({})) {
+// The walk's tree fade (treefade.js) takes away a crown the camera is in or beside, but not the bulbs on it, and an unlit bulb at arm's
+// length filled a phone screen as a big dark diamond. So the glow material draws nothing nearer the camera than `near` metres (in the
+// shader: no draw, no per-frame work). Where the camera sits close (indoors, the cave) the cut stays nearer than the cat.
+const NEAR_CUT = 4, NEAR_CUT_INDOORS = 1.5, CLOSE_CAMERA = ['house', 'den', 'crystal'];
+function cutNear(mat, near) {
+  const at = near.toFixed(1);
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = `varying float vBulbDepth;\n${shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvBulbDepth = - mvPosition.z;')}`;
+    shader.fragmentShader = `varying float vBulbDepth;\n${shader.fragmentShader.replace('void main() {', `void main() {\nif (vBulbDepth < ${at}) discard;`)}`;
+  };
+  mat.customProgramCacheKey = () => `holiday-near-${at}`;
+}
+
+function meshesOf(solid, glow, name, { reducedMotion, sparse, near = 0 }, tags = /** @type {Record<number, string>} */ ({})) {
   const out = [];
   if (solid.length) {
     const m = new THREE.Mesh(mergeGeometries(solid), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0, vertexColors: true }));
@@ -548,6 +561,7 @@ function meshesOf(solid, glow, name, { reducedMotion, sparse }, tags = /** @type
   }
   if (glow.length) {
     const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true });
+    if (near > 0) cutNear(mat, near);
     const bulbs = bulbRanges(glow, tags);
     const m = new THREE.Mesh(mergeGeometries(glow), mat);
     if (bulbs.length) m.userData.bulbs = bulbs;
@@ -601,7 +615,8 @@ function dressNow(areaId, scene, areaData, set, { reducedMotion, sparse, toys = 
   const parts = partsFor(areaId, { ...set, toys, mixed }, { sparse, scene, base: wall ? wall.position.y : 0, track: areaData?.rides?.coaster?.track?.points ?? null, own: areaData?.holidaySpots ?? null });
   if (!parts) return null;
   const B = parts.bling;
-  const meshes = meshesOf([...parts.solid, ...B.solid], [...parts.glow, ...B.glow], 'holiday', { reducedMotion, sparse }, joinTags(parts.tags, parts.glow.length, B.tags));
+  const near = CLOSE_CAMERA.includes(areaId) ? NEAR_CUT_INDOORS : NEAR_CUT;
+  const meshes = meshesOf([...parts.solid, ...B.solid], [...parts.glow, ...B.glow], 'holiday', { reducedMotion, sparse, near }, joinTags(parts.tags, parts.glow.length, B.tags));
   for (const m of meshes) {
     if (areaId === 'house') { // drawn with the parlour's level, never floating over another level
       m.userData.houseDetail = true;
@@ -613,7 +628,7 @@ function dressNow(areaId, scene, areaData, set, { reducedMotion, sparse, toys = 
   const items = [...parts.items];
   if (areaId === 'fair') meshes.push(...rideMeshes(areaData, { reducedMotion, sparse, mixed, colors: bulbColors(set) }));
   if (parts.sill && wall) {
-    const sillMeshes = meshesOf(parts.sill.solid, parts.sill.glow, 'holidaySill', { reducedMotion, sparse });
+    const sillMeshes = meshesOf(parts.sill.solid, parts.sill.glow, 'holidaySill', { reducedMotion, sparse, near });
     for (const m of sillMeshes) wall.add(m); // a child of the wall section, so it sinks and hides with its wall
     meshes.push(...sillMeshes);
     items.push(...parts.sill.items.map((i) => ({ ...i, y: i.y + wall.position.y })));
@@ -631,7 +646,7 @@ function lightRocket(decor, scene, { reducedMotion, sparse, mixed, colors }) {
     const kit = makeKit();
     const F = kit.at(0, 0, 0);
     rocketBulbs(sparse).forEach((b, k) => F.bead(0.2, b.x, b.y, b.z, palOf({ mixed }, colors, k), String(b.third)));
-    for (const m of meshesOf([], kit.glow, 'holidayRocket', { reducedMotion, sparse }, kit.tags)) {
+    for (const m of meshesOf([], kit.glow, 'holidayRocket', { reducedMotion, sparse, near: NEAR_CUT }, kit.tags)) {
       m.userData.holidayRide = 'rocket';
       rocket.add(m);
       decor.meshes.push(m);
@@ -663,7 +678,7 @@ function rideMeshes(areaData, { reducedMotion, sparse, mixed, colors }) {
     const kit = makeKit();
     const F = kit.at(0, 0, 0);
     list.forEach((b, k) => F.bead(0.085, b.x, b.y, b.z, palOf({ mixed }, colors, k), String(b.third)));
-    for (const m of meshesOf([], kit.glow, name, { reducedMotion, sparse }, kit.tags)) { m.userData.holidayRide = key; turn.add(m); out.push(m); }
+    for (const m of meshesOf([], kit.glow, name, { reducedMotion, sparse, near: NEAR_CUT }, kit.tags)) { m.userData.holidayRide = key; turn.add(m); out.push(m); }
   }
   return out;
 }
@@ -682,7 +697,7 @@ function lightSeals(decor, scene, { reducedMotion, sparse, mixed, colors }) {
     const kit = makeKit();
     const F = kit.at(0, 0, 0);
     sealCollar(sparse).forEach((b, k) => F.bead(b.r, b.x, b.y, b.z, palOf({ mixed }, colors, k), String(b.third)));
-    for (const m of meshesOf([], kit.glow, 'holidaySealCollar', { reducedMotion, sparse }, kit.tags)) {
+    for (const m of meshesOf([], kit.glow, 'holidaySealCollar', { reducedMotion, sparse, near: NEAR_CUT }, kit.tags)) {
       m.userData.holidayRide = 'seal';
       m.frustumCulled = false;
       const sync = () => { m.position.set(pose.x, pose.y, pose.z); m.rotation.set(0, pose.yaw, 0); m.scale.setScalar(pose.size); };
