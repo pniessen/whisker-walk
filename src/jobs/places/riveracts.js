@@ -9,7 +9,7 @@ import { registerActor, registerStepFx, REPEAT } from '../kindslive.js';
 import { birdVariant } from '../props.js';
 import { buildRings } from '../fx.js';
 import { boxTris, fanTris, glowMesh, freeProp } from './docksprops.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { buildItemMesh, geometry } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
 import { SPOTS, PADDLE_TO, wetAt, WATER_Y, BANK_GAZE, duckAt, FISHER_PERCH, DIVE, WARM_ROCK, FLY_STONES } from './riverdata.js';

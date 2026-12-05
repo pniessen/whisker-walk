@@ -225,6 +225,10 @@ export const JOBS_PLACE_GZIP_CEILING_KB = 13;
 // is near its 40 kB. Counted apart from the core and from every place (a dynamic import from the registry).
 export const JOBS_CUES_ENTRY_MODULES = { jobscues: ['src/jobs/showcues.js'] };
 export const JOBS_CUES_GZIP_CEILING_KB = 5;
+// The job runner (src/jobs/live.js and what only it uses: the steps, the help ladder, the glimpse, the job box, the finish): a chunk of its own,
+// fetched with a place's recipes and not with the core. Counted apart from the core and from every place (a dynamic import from the registry).
+export const JOBS_RUN_ENTRY_MODULES = { jobsrun: ['src/jobs/live.js'] };
+export const JOBS_RUN_GZIP_CEILING_KB = 15;
 /** Each place's own job files: what its entry downloads beyond start-up and beyond the core (which every place chunk imports). */
 export function jobsPlaceDownloads(manifest) {
   const core = new Set(areaDownloads(manifest, JOBS_ENTRY_MODULES).jobs ?? []);
@@ -269,7 +273,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   writeFileSync(join(dir, 'build.json'), JSON.stringify(buildInfo()) + '\n');
   console.log(`wrote ${dir}/build.json`);
   const manifest = JSON.parse(readFileSync(join(dir, '.vite', 'manifest.json'), 'utf8'));
-  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_CUES_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES), ...lazyProblems(manifest, TRIAL_ENTRY_MODULES), ...lazyProblems(manifest, STORY_ENTRY_MODULES)];
+  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_CUES_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_RUN_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES), ...lazyProblems(manifest, TRIAL_ENTRY_MODULES), ...lazyProblems(manifest, STORY_ENTRY_MODULES)];
   problems.push(...wordProblems(dir));
   const start = startupFiles(manifest);
   const startBytes = start.reduce((n, f) => n + gzipOf(dir, f), 0);
@@ -306,6 +310,9 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const cuesKb = (areaDownloads(manifest, JOBS_CUES_ENTRY_MODULES).jobscues ?? []).filter((f) => !jobsCore.has(f)).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
   problems.push(...areaSizeProblems({ 'jobs cues': cuesKb }, JOBS_CUES_GZIP_CEILING_KB));
   console.log(`  jobs cues     ${cuesKb.toFixed(1)} kB gzipped (ceiling ${JOBS_CUES_GZIP_CEILING_KB} kB)`);
+  const runKb = (areaDownloads(manifest, JOBS_RUN_ENTRY_MODULES).jobsrun ?? []).filter((f) => !jobsCore.has(f)).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
+  problems.push(...areaSizeProblems({ 'jobs runner': runKb }, JOBS_RUN_GZIP_CEILING_KB));
+  console.log(`  jobs runner   ${runKb.toFixed(1)} kB gzipped (ceiling ${JOBS_RUN_GZIP_CEILING_KB} kB)`);
   const jobsPlaceDl = jobsPlaceDownloads(manifest);
   const jobsPlaceKb = Object.fromEntries(JOBS_PLACES.map((p) => [p, (jobsPlaceDl[p] ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
   problems.push(...areaSizeProblems(Object.fromEntries(Object.entries(jobsPlaceKb).map(([p, v]) => [`jobs place ${p}`, v])), JOBS_PLACE_GZIP_CEILING_KB));

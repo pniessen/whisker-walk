@@ -12,6 +12,7 @@ import { jobText } from './jobtext.js';
 import { finishJob, payJob } from './finish.js';
 import { createJobBox } from './jobbox.js';
 import { jobPeopleKit } from './places/registry.js';
+import { ENDINGS, registerEnding, HUSH } from './shared.js';
 import { createCueSounds } from './cuesound.js';
 import { createSparkle } from './sparkle.js';
 import { createLadderLive, ladderAim } from './ladderlive.js';
@@ -25,10 +26,9 @@ import { phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial
 // has exited): an ending builds whatever characters it needs from ctx.actorCtx (createCatActor and friends, or an adopt). live.js calls the ending's
 // dispose() when it is over or the job is left, and shuts sparkle and cues itself: the ending frees only what it made. `tools` is the jobs tools module
 // (THREE, buildCat, phrase, ...).
-export const ENDINGS = {};
+export { ENDINGS, registerEnding, HUSH };
 // (an explicit object, not `import * as`: a namespace import makes the bundler add a runtime helper to the start-up files)
 const TOOLS = Object.freeze({ phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone });
-export const registerEnding = (id, fn) => { ENDINGS[id] = fn; };
 export const ENDING_SECONDS = 2.5;
 export const ENDING_MAX = 4;
 const HIGH_METRES = 1; // above the ground by this much counts as up high for a watcher
@@ -51,7 +51,6 @@ export function resumedState(saved) {
 }
 
 // Yes while she carries a job's item, or is within HUSH metres of anything the current step is about (before the first step: always).
-export const HUSH = 10;
 export function jobHush(step, cat, held = /** @type {{ job?: unknown } | null | undefined} */ (null), mover = /** @type {{ x: number, z: number } | null | undefined} */ (null)) {
   if (!step || held?.job) return true;
   return [step.handoff?.at, step.beacon?.at, step.where, step.itemAt, mover, ...(step.items ?? []), ...(step.points ?? [])].some((p) => p && dist2d(cat, p) <= HUSH);

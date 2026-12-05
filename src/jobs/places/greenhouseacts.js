@@ -7,7 +7,7 @@
 // (a bare scene): a bird of the job's own stands in. No text anywhere. Reduced motion: no bob, no beat, the bird hops by perch with a still wing.
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCritter, litMaterial } from '../tools.js';
 import { bake, boxTris, freeProp } from './docksprops.js';

@@ -7,7 +7,7 @@
 // marker in the cast whose update writes areaData.jobFlags.dog = { on, look } (look 0 asleep .. 0.45 chin lifted, the tell .. 1 watching, one eye open), which housealive.js draws on his own points. No second dog, no swap. No text anywhere.
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { createAdoptActor, createCatActor, createCritterActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { birdVariant } from '../props.js';

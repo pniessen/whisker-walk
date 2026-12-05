@@ -6,7 +6,7 @@
 // door; in the finish she has her glasses on. No text anywhere. Reduced motion: no bob, no rock, no wave; the crab simply vanishes into the pool.
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { createAdoptActor, createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';

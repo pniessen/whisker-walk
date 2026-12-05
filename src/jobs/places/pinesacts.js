@@ -4,7 +4,7 @@
 // (the 'egg' item of itemmeshes.js) put in the shallows from the glimpse on. The Pines' own three ducks and the island's duck moment sit out of the walk (pines.js life). No text anywhere.
 // =============================================================================
 import { registerStepFx, registerActor } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { buildPool } from '../fx.js';
 import { createCritterActor } from '../actors.js';
 import { makeOwl, makeFrog, featherMesh } from './pinesprops.js';

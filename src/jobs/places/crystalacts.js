@@ -7,7 +7,7 @@
 // no orbit: the bats and the drift hold a pose.
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { THREE, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp, glowMesh } from './docksprops.js';
 import {
