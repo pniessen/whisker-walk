@@ -1,6 +1,7 @@
 import { DEFAULT_ZOOM_STEP, MAX_ZOOM_STEP } from './camzoom.js';
 import { note } from './diagnostics.js';
 import { isPlainObject } from './plainobject.js';
+import { pageStartsQuiet } from './devquiet.js';
 
 const KEY = 'whisker-walk-settings';
 
@@ -118,7 +119,8 @@ function load(storage) {
 // storage: any localStorage-shaped object ({ getItem, setItem }) — mirrors
 // createProgression(storage)/createAlbum(storage) so main.js wires this up
 // the same way (window.localStorage in the browser, a fake in tests).
-export function createSettings(storage) {
+// `quiet`: a development window starts muted until the player's own first choice (devquiet.js); never saved.
+export function createSettings(storage, { quiet = pageStartsQuiet() } = {}) {
   let state = load(storage);
 
   function save() {
@@ -132,13 +134,14 @@ export function createSettings(storage) {
 
   return {
     get(key) {
-      return state[key];
+      return key === 'muted' && quiet ? true : state[key];
     },
     // Unknown keys are silently ignored rather than polluting the persisted
     // object — settings.js is the only writer, so any real key always comes
     // from DEFAULTS.
     set(key, val) {
       if (!(key in DEFAULTS)) return;
+      if (key === 'muted') quiet = false; // her own choice takes over from a dev window's quiet start
       if (key === 'volume') state = { ...state, volume: clampVolume(val, state.volume) };
       else if (key === 'musicVolume') state = { ...state, musicVolume: clampVolume(val, state.musicVolume) };
       else if (key === 'quality') state = { ...state, quality: clampEnum(val, QUALITY, state.quality) };
@@ -150,7 +153,7 @@ export function createSettings(storage) {
       save();
     },
     all() {
-      return { ...state };
+      return quiet ? { ...state, muted: true } : { ...state };
     },
   };
 }
