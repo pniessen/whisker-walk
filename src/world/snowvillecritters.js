@@ -11,7 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { phrase } from '../clanphrases.js';
 import * as P from './snowvilleplan.js';
 import { paint, dotTexture } from './snowvilleparts.js';
-import { isLowTier, gustAt } from './snowvillelight.js';
+import { isLowTier, gustAt } from './snowvillegust.js';
 import { smokeLean, SHARED } from './snowvillealive.js';
 import './snowvillecritterwords.js';
 
