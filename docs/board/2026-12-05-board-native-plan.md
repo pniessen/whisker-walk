@@ -16,13 +16,13 @@ The trial already works: touch, menu, 30 fps. What is missing is (1) safety for 
   screen around" in the system menu (the touch controls turn with it; the left-handed setting already mirrors the
   controls), **7** each Board profile plays its own cat, the profile switcher on the home screen only, **8** the
   menu's Sounds and Music sliders are the game's volumes (no separate Save & quit: Quit always saves first).
-- Waiting on the owner: **2** the family edition. `npm run build:board-family` exists, but the family's house lives
-  in the private submodule, which neither this checkout nor the build box has; building it means checking the
-  submodule out on this Mac (or the box), a decision about where private data lives. The family's *words* need no
-  build: enter the family code once on the console (the key is kept in the Board save). **9** touch co-op waits on
-  open question 3.
-- Not done from P1: avatars beside the cat's name (7), drags other than the walk's (the dressing-room spin, the
-  map pan) are not mirrored when the screen is turned around (6).
+- Decided (see below): **2** the family edition (the everyday build plus the family code entered once on the console;
+  the family build exists and the private submodule is checked out on this Mac and the build box), **9** touch co-op
+  closed.
+- Done since, console check pending: the map card's story teaser (Board, TV and tablets), the corners kept clear of
+  Board's profile switcher and menu button, the pause card's dots hidden at TV scale, the place card as tall as its
+  contents. The map pan and the dressing-room spin now turn with the screen too (`pagePoint`).
+- Not done from P1: avatars beside the cat's name (7, optional).
 
 ## Owner's decisions (2026-12-05)
 
