@@ -62,4 +62,11 @@ Baselines lowered where counts fell: filesize `src/render/ambient.js` 824 to 814
 ## Checks
 
 On the branch after the merge of main: typecheck, lint, anycheck, filesize, cycles and fnlength pass; a production
-build passes its budgets, and start-up is 0.27 kB above main's figure (inside the 0.5 kB slack). The full test suite is run after the helper batch is merged.
+build passes its budgets, and start-up is 0.27 kB above main's figure (inside the 0.5 kB slack). Full suite (`npx vitest run`) on the merged branch: 1,359 files, 28,201 tests passed, 61 skipped, 4 failed.
+Two failures were older tests that pinned the behaviour #4 changes. One expected a newer build's save to load as a
+blank cat; the other expected Load from cloud to go ahead when its undo copy cannot be written. Both now assert the
+new rule: refused, this device's save kept, play goes on. The other two, the start-up figure in `lazybuild.test.js`
+and `privateedition.test.js`'s `familyflag` chunk, fail the same way on an unchanged build of the latest main in this
+environment (701.58 against a recorded 698.78 + 0.5), so they are not from this branch, which adds 0.18 kB to
+start-up. They may come from this environment's build rather than main itself (main's own deploy runs were green);
+worth a look on the build box.

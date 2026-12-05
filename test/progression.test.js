@@ -612,16 +612,15 @@ describe('createProgression', () => {
       expect(p.state.equipped.cat).toBe('persian');
     });
 
-    it('recovers to a fresh save with a warning when the payload is unreadable', () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    it('refuses an unreadable payload and keeps this device\'s save (review 2026-12-05, #4)', () => {
+      // It used to adopt a blank cat (and, for a newer build's save, stop saving for the session).
       p.addPoints(50);
 
-      p.replaceFromPayload({ version: 999, points: 1 });
+      expect(p.replaceFromPayload({ version: 999, points: 1 })).toBe(false);
 
-      expect(p.state.points).toBe(0);
+      expect(p.state.points).toBe(50);
       expect(p.state.version).toBe(4);
-      expect(warn).toHaveBeenCalled();
-      warn.mockRestore();
+      expect(p.backupInfo().some((b) => b.kind === 'cloud')).toBe(false);
     });
 
     it('yields a playable default-shaped state from a bare {version:3} payload', () => {
