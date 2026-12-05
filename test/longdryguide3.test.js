@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { setLongDryForced } from '../src/longdryflag.js';
 import { cleanRecord } from '../src/placestory/save.js';
+import { placeStoryCard } from '../src/placestory/cards.js';
 import { TERRITORIES, trustBit } from '../src/placestory/longdry/rules.js';
 import { setGrow } from '../src/grow.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
@@ -114,5 +115,27 @@ describe('Pines: the kittens on the rock', () => {
     expect(inWay.map((c) => c.id)).toEqual([]);
     w.end();
     expect(clan.every((c) => c.group.visible && Math.abs(c.group.position.x) < 100)).toBe(true);
+  }, 120_000);
+});
+
+describe('the Gathering: the way there', () => {
+  const ALL = TERRITORIES.reduce((n, t) => n | trustBit(t), 0);
+  const due = rec({ step: 1, flags: ALL, slot: [TERRITORIES.indexOf('river') + 1] });
+  const card = (w) => placeStoryCard('pines', w.h.progression.state, true)?.lines.join(' ');
+
+  it('the card says the way until she is there, and then what to do', async () => {
+    const w = await walk('pines', { record: due });
+    await import('../src/world/birthdaygathering.js');
+    await new Promise((r) => setTimeout(r, 0));
+    w.step();
+    expect(card(w)).toMatch(/path to the lake.*plank bridge/i);
+    w.put(-4, 2); // half way: still the way
+    expect(card(w)).toMatch(/path to the lake.*plank bridge/i);
+    w.press();
+    w.session.story.meow(w.cat);
+    expect(w.toasts()).toMatch(/lake.*plank bridge/i);
+    w.put(37.4, 32.6);
+    expect(card(w)).toMatch(/lay down your clues/i);
+    w.end();
   }, 120_000);
 });

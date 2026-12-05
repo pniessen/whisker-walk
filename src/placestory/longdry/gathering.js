@@ -177,7 +177,8 @@ export function buildGathering(host) {
       else if (laid && near(cat)) lineUp(cat);
       for (const c of cats) animateCat(c.group, 'requestPet', clock + c.phase, 0);
     },
-    soFar: () => (laid >= clues.length ? null : [spoken ? words.nowLay(clues.length - laid) : words.nowGo()]),
+    // (until she is there the card keeps its own two lines, which say the way: ../cards.js)
+    soFar: () => (spoken && laid < clues.length ? [words.nowLay(clues.length - laid)] : null),
     prompt: (/** @type {THREE.Vector3} */ cat) => (spoken && laid < clues.length && near(cat) ? words.lay() : null),
     interact() { lay(host.cat.position); },
     meow(/** @type {THREE.Vector3} */ cat) {

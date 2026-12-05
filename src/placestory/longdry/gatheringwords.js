@@ -8,7 +8,7 @@ addPhrases({
   'longdry.gather.truce': (/** @type {string} */ who) => `${who}: Under the island’s peace, nobody fights. Show us what you found.`,
   'longdry.gather.how': 'Meow to lay down your clues, one at a time.',
   'longdry.gather.lay': 'E — lay down a clue',
-  'longdry.gather.wait': 'They are waiting by the tall rock, over the plank bridge.',
+  'longdry.gather.wait': 'Take the path to the lake, then the plank bridge, to the tall rock.',
   'longdry.gather.stick': 'A stick with tooth marks. Somebody has been chewing wood.',
   'longdry.gather.print': 'A print with a flat tail. Somebody swam along the river.',
   'longdry.gather.ripples': 'A loud slap, and rings on the water. Something big dived.',
@@ -16,7 +16,6 @@ addPhrases({
   'longdry.gather.pond': 'A new pond on the Moor. Something built a wall to hold it.',
   'longdry.gather.beavers': 'Teeth, flat tail, slap, wall... Beavers! Beavers built a dam!',
   'longdry.gather.go': 'Next walk, go to the Moor and find the beaver family.',
-  'longdry.gather.now.go': 'Go to the cats round the tall rock on the island.',
   'longdry.gather.now.lay': (/** @type {number} */ left) => `Meow to lay down your clues. ${left} to go.`,
 });
 
@@ -35,6 +34,5 @@ export const gatheringWords = () => ({
   ][i](),
   beavers: () => phrase('longdry.gather.beavers'),
   go: () => phrase('longdry.gather.go'),
-  nowGo: () => phrase('longdry.gather.now.go'),
   nowLay: (/** @type {number} */ left) => phrase('longdry.gather.now.lay', left),
 });
