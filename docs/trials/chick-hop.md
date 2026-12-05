@@ -89,3 +89,80 @@ game's own buttons), default zoom and pitch, headless Chrome on the build box. S
 
 C1 or C3 failing again means "change"; both failing with no cheap fix means "drop". A child and an iPad are still not
 available: nothing here can pass for them.
+
+## Round 2: results (2026-12-05, build box, headless Chrome)
+
+Desktop 1024x768 with Space and V; phone 375x812 (scale 3, mobile emulation) with real touch events on the paw and meow
+buttons. Tabby. The weather was whatever each walk drew (sunset, rain, grey).
+
+**Verdict: change, but a small one.** The four changes work: the chick reads, sits beside her, is quick and always
+answers. By the rule above it is not yet "build": three quiet gestures are weak, and on a phone the chick can simply be
+off the screen.
+
+### What changed
+
+- Chick drawn at 2.4x (0.46 m). A grown hen stands in the yard: black, 1.6x a farm hen (0.75 m).
+- Steps are 0.9 m wide, 1.07 m apart. It sits 0.36 m from her, to one side as the camera sees it.
+- Walks 2.5 m/s, round the steps by corner points. Every call, busy or beside her, gets a double bounce and two peeps.
+- Gap: run-up, teeter on the edge, hop back. Water: darts down to it, leaps back, shakes.
+- Two things the brief did not ask for: on the ground it also stops **beside** her (it could end hidden straight behind
+  her), and the yard's water is a dull disc (the rain puddle's glare washed the bird out of the pictures and the measure).
+
+### Against the criteria
+
+| | Result | |
+|---|---|---|
+| C1a size | **Pass** | table below |
+| C1b beside | **Pass** | 91% to 97% of the chick visible on A to D, both sizes, camera along and across the chain. By eye it touches her flank but is plainly a second animal. |
+| C1c hen | **Pass** | 1.65x the chick's height, black against yellow. |
+| C1d gestures | **Partial** | below |
+| C2 steering | **Pass** | One press per step in the test; Space and the paw button climbed A to D in play. From the ground in reach of A: 81% A, 19% B (round 1: 67 / 27 / 6). |
+| C3 answers | **Pass** | 1,117 reachable chick states: top and ground reachable from all, never in water or a solid, no walk timed out, every call answered. Slowest reason from 3.5 m or less: 1.03 s (5,839 cases). |
+| C4 puzzle | **Pass**, still thin | Top reachable; E, F is a dead end; G is too tall; A to C is too wide. |
+| C5 cost | **Pass** | Nothing in `dist/`, nothing saved, no baseline or ceiling changed; typecheck, any, file size, cycles, function length, lint, build, headroom green; full suite 27,397 passed, 61 skipped. |
+
+Chick height on screen, CSS px, and how much of it shows with the chick placed **in line behind her** (the worst case):
+
+| | 1.5 m | 2.5 m | 4 m |
+|---|---|---|---|
+| 1024x768 | 35 (0% shows) | 31 (100%) | 27 (100%) |
+| 375x812 | 36 (4% shows) | 33 (95%) | 28 (100%) |
+
+A call moves it out from behind her (tested in the rules), but she can still walk or turn the camera so that she hides it.
+
+Gestures, judged **by eye** from frame strips about 0.22 s apart (not film). "Travel" is the **measured** farthest distance
+the bird's middle moved on screen during it.
+
+| | Reads? | Travel / bird height (desk; phone) |
+|---|---|---|
+| hop, flap-down | Clear | |
+| gap | Clear: it rocks right over the edge, twice, then hops back | 70 / 48; 50 / 38 (camera turned to it) |
+| water | Clear: head down at the edge, then a big leap back. The shake is only a wobble in stills | 35 / 28; 43 / 29 |
+| wood | **Weak**: the pecks are half behind the rail and her head | 16 / 34; 16 / 35 |
+| lost | **Weak**: it only turns, at about 27 px | 11 / 27; 6 / 28 |
+| here (beside her) | **Weak**: a short double bounce, one or two frames | |
+
+**Phone framing.** The first phone run of "gap" (cat on C looking ahead, chick on A about 2 m behind and to the side) had
+the chick almost wholly off the right edge. The gesture was only judged after turning the camera towards it. A 375 px
+portrait screen shows much less to each side than 1024x768; no gesture can fix that.
+
+### Measured, by eye, and not tested
+
+- **Measured:** sizes, visible share, gesture travel (screenshot pixels, flat marker colour); states, answers, timing and
+  jump picks (`test/chicktry.test.js`, 9 tests). The 1.03 s is simulated time, not a stopwatch on a device. Phone
+  captures were slow, so its travel figures come from few samples.
+- **By eye only (mine):** whether each gesture can be told apart, and whether the hen is clearly a different bird.
+- **Not tested:** sound (the run is muted: the peeps are called, nobody heard them); a real iPad or phone (Chrome
+  emulation is not Safari, and has no thumbs over the screen); whether a 9-year-old understands any gesture or enjoys it.
+  The desktop run fakes the mouse lock. Cat, chick and camera were placed by script for sizes and gestures.
+
+### Before the story is built
+
+1. Keep the chick in view when she calls: turn the camera a little, or point to it from the screen edge.
+2. Bigger "wood" (hop at the rail and bounce off) and "lost"; give each reason its own sound.
+3. Let a new call cut a gesture short and plan again. Now it only bounces, for up to 3.6 s.
+4. The farm's own hens are 0.47 m, the chick's size: they differ only by colour. The story's grown hen should be one of
+   them scaled up, because a new one does not fit under the 110 mesh ceiling (the trial's hen is dev only).
+5. Try it on an iPad with the child. One mesh was enough for gap and water; they decide whether it is for the rest.
+
+Round 1's size estimate (L, nearer XL) stands.
