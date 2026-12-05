@@ -22,6 +22,7 @@
 import { getSupabaseClient } from './net.js';
 import { note } from './diagnostics.js';
 import { IS_FAMILY } from './familyflag.js';
+import { newUuid } from './uuid.js';
 
 // The server refuses a save bigger than 2 MiB of jsonb text (upsert_save in
 // docs/supabase-v8-hardening.sql, which has the arithmetic). The client
@@ -57,7 +58,7 @@ const SECRET_KEY = 'whisker-walk-secret';
 /**
  * getOrCreateSecret(storage) — the capability secret that authorizes
  * profile/friendship writes (`playerSecret` in the plan). Generated once
- * (two concatenated crypto.randomUUID()s) and persisted beside the
+ * (two concatenated newUuid()s) and persisted beside the
  * player id; storage-guarded like main.js's pid generation so private
  * mode/quota errors degrade to a session-only secret instead of throwing.
  */
@@ -65,11 +66,11 @@ export function getOrCreateSecret(storage) {
   try {
     const existing = storage.getItem(SECRET_KEY);
     if (existing) return existing;
-    const secret = crypto.randomUUID() + crypto.randomUUID();
+    const secret = newUuid() + newUuid();
     storage.setItem(SECRET_KEY, secret);
     return secret;
   } catch {
-    return crypto.randomUUID() + crypto.randomUUID();
+    return newUuid() + newUuid();
   }
 }
 

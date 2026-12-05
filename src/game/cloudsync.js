@@ -21,6 +21,7 @@ import { sanitizeMarks, MARK_AREAS } from '../marks.js';
 import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../customcats.js';
 import { OUTFIT_IDS, sameWear } from '../outfits.js';
 import { mergeJobs } from '../jobs/jobsave.js';
+import { newUuid } from '../uuid.js';
 
 // A toast surface that stays visible on the home base screen (unlike
 // #hud, which is display:none whenever no walk is in progress) — cloud
@@ -424,7 +425,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
       let before;
       try { before = snapshotKeyState(storage); } catch { return { ok: false, error: phrase('catlogin.err.changed') }; }
       const code = (await import('../catcodes.js')).generateCatCode();
-      const secret = crypto.randomUUID() + crypto.randomUUID();
+      const secret = newUuid() + newUuid();
       const answer = await cloud.rotateCatCode(link.code, link.secret, code, secret);
       if (answer !== 'ok') {
         const error = { busy: phrase('catlogin.err.busy'), unavailable: phrase('catlogin.err.notready'), offline: phrase('catlogin.err.offline') }[answer] ?? phrase('catlogin.err.changed');
