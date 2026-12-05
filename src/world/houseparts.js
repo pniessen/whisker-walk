@@ -274,7 +274,7 @@ function sideOf(s, W, sign) {
     if (stairAt(px, pz) === s.owner) return { kind: 'stair', cell: look ? look.stairWall(s.owner) : C[STAIR_PAPER[s.owner] ?? 'plaster'] };
     return { kind: 'out', cell: look ? look.outside : C.brick };
   }
-  const r = roomAt(px, pz);
+  const r = activePlan().stack ? activePlan().rooms.find((q) => q.level === s.level && px >= q.minX && px <= q.maxX && pz >= q.minZ && pz <= q.maxZ)?.id ?? null : roomAt(px, pz); // a stacked plan: the room on the section's own level
   if (r && roomById(r).level === s.level) return { kind: 'room', room: r, cell: look ? look.wall(r, s.owner) : C[r] }; // (a plan's look may tell a room's own walls from another's that face it)
   return { kind: 'out', cell: look ? (look.outsideOf?.(s.owner) ?? look.outside) : C.brick }; // a plan may dress a room's own outside (a deck's rail)
 }
