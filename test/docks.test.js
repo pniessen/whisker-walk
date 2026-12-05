@@ -9,6 +9,7 @@ import { labelFor, hideToastFor } from '../src/game/labels.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage as fakeStorage } from './helpers/storage.js';
 import { readSource } from './helpers/readsrc.js';
+import { freeMaterialMaps } from '../src/render/freemaps.js';
 
 stubCanvasDocument();
 
@@ -578,6 +579,15 @@ describe('the surface wave is actually wired up', () => {
   });
 
   it('keeps the app-lifetime surface tiles out of endWalk’s texture sweep', () => {
-    expect(readSource('src/game/walkend.js')).toMatch(/if \(m\.map && !m\.map\.name\?\.startsWith\('surface:'\)\) m\.map\.dispose\(\);/);
+    // the sweep frees each material's textures through freeMaterialMaps (render/freemaps.js) ...
+    expect(readSource('src/game/walkend.js')).toMatch(/freeMaterialMaps\(m\);\s*m\.dispose\(\);/);
+    // ... which frees a walk's own map and leaves a 'surface:' tile alone
+    const tile = new THREE.Texture(); tile.name = 'surface:cobble';
+    const own = new THREE.Texture();
+    const freed = [];
+    for (const t of [tile, own]) t.addEventListener('dispose', () => freed.push(t));
+    freeMaterialMaps(new THREE.MeshStandardMaterial({ map: tile }));
+    freeMaterialMaps(new THREE.MeshStandardMaterial({ map: own }));
+    expect(freed).toEqual([own]);
   });
 });

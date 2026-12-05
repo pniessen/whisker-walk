@@ -4,7 +4,7 @@ import { createFakeHopServer } from './helpers/fakehop.js';
 
 // Cat login M4: the four hop calls on the cloud object. Fail soft, feature-detected, never throw.
 const CAT = 'PLUM-OTTER-CROW-MAPLE';
-const mk = (opts) => { const s = createFakeHopServer({ cats: { [CAT]: 's'.repeat(24) }, ...opts }); return { s, cloud: createCloud({ rpc: s.rpc, select: async () => [] }) }; };
+const mk = (opts) => { const s = createFakeHopServer({ cats: { [CAT]: 's'.repeat(24) }, ...opts }); return { s, cloud: createCloud({ rpc: s.rpc }) }; };
 
 describe('hop calls on the cloud object', () => {
   it('map to the four functions with the right argument names', async () => {
@@ -37,9 +37,9 @@ describe('hop calls on the cloud object', () => {
     expect(await cloud.hopAnswer(CAT, 'x', true)).toBe('offline');
   });
   it('an answer that is not one of the known words is bad', async () => {
-    const cloud = createCloud({ rpc: async () => ({ status: 'whatever' }), select: async () => [] });
+    const cloud = createCloud({ rpc: async () => ({ status: 'whatever' }) });
     expect((await cloud.hopJoin('ABCDEF')).status).toBe('bad');
-    const c2 = createCloud({ rpc: async () => 42, select: async () => [] });
+    const c2 = createCloud({ rpc: async () => 42 });
     expect(await c2.hopAnswer(CAT, 'x', true)).toBe('bad');
   });
 });

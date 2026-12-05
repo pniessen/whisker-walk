@@ -406,7 +406,7 @@ function homeArea(area, home) {
 
 // Pulls v (a Vector3, in place) to within `roam` of `home` in the ground
 // plane. Nothing for a stray without a home.
-const _away = new THREE.Vector3(); // scratch for the recoil / call-in bearings
+const _away = new THREE.Vector3(), _wander = new THREE.Vector3(); // scratch: the recoil / call-in bearings; a wander step
 function leash(v, home, roam) {
   if (roam === null) return v;
   const dx = v.x - home.x, dz = v.z - home.z;
@@ -1129,7 +1129,7 @@ export function createStrayCats(scene, area, count = 3, rng = Math.random, {
 
         let speed = 0;
         if (s.state === 'wander' && s.target) {
-          const dir = s.target.clone().sub(s.group.position).setY(0);
+          const dir = _wander.copy(s.target).sub(s.group.position).setY(0);
           if (dir.length() < 0.4) {
             s.state = 'idle';
             s.pose = s.wanderRng() < 0.4 ? 'sniff' : 'follow';

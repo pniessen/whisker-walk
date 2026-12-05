@@ -2,7 +2,7 @@
 // on it under random sticks, every hop-off spot, boarding through the arbiter's two slots, the camera, every way a ride ends, the gentle lap count, the rack's rocks, the scatters unchanged,
 // the lighter rungs, the words in both sets, the pages, and the place being closed off until the stage arrives.
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { createHash } from 'node:crypto';
+import { stableSha as sha } from './helpers/stablehash.js';
 import * as THREE from 'three';
 import * as P from '../src/world/moonplan.js';
 import * as SS from '../src/world/moonstationplan.js';
@@ -24,7 +24,6 @@ import { mulberry32 } from '../src/rng.js';
 import { readSource } from './helpers/readsrc.js';
 
 await import('../src/world/moonstagestation.js');
-const sha = (v) => createHash('sha256').update(JSON.stringify(v, (k, x) => (typeof x === 'number' ? Math.round(x * 1e5) / 1e5 : x))).digest('hex'); // (rounded: the Linux CI's sin and cos differ in the last bits)
 afterEach(() => { HELD.clear(); resetMoonStages(); P.MOON_CLEARS.length = 0; delete ST.station; });
 
 const DT = 1 / 30;

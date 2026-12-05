@@ -1070,17 +1070,26 @@ describe('v15 journal/golden/streak/kitten save fields', () => {
     const p = createProgression(storage);
     p.recordSighting('goat');
     p.recordSighting('goat');
-    expect(JOURNAL_TYPES[13]).toBe('goat'); // appended, so every older id keeps its place
+    // Each block found by its first id and held to its ids in order, and each one straight after the one before:
+    // appended, so every older id keeps its place.
+    const block = (ids, after = null) => {
+      const at = JOURNAL_TYPES.indexOf(ids[0]);
+      expect(JOURNAL_TYPES.slice(at, at + ids.length), ids[0]).toEqual(ids);
+      if (after) expect(at, ids[0]).toBe(JOURNAL_TYPES.indexOf(after.at(-1)) + 1);
+      return ids;
+    };
+    // the first vocabulary opens the list, the goat last
+    const first = block(['bird', 'squirrel', 'butterfly', 'duck', 'seagull', 'crab', 'dog', 'villager', 'firefly', 'mouse', 'rat', 'rabbit', 'frog', 'goat']);
+    expect(JOURNAL_TYPES.indexOf('bird')).toBe(0);
     // Appletree Farm's six are appended after it in turn
-    expect(JOURNAL_TYPES.slice(0, 14)).toEqual(['bird', 'squirrel', 'butterfly', 'duck', 'seagull', 'crab', 'dog', 'villager', 'firefly', 'mouse', 'rat', 'rabbit', 'frog', 'goat']);
-    expect(JOURNAL_TYPES.slice(14, 20)).toEqual(['cow', 'farmgoat', 'hen', 'chick', 'sheepdog', 'duckling']);
+    const farm = block(['cow', 'farmgoat', 'hen', 'chick', 'sheepdog', 'duckling'], first);
     // and the Farm's four jobs and six finds after those
-    expect(JOURNAL_TYPES.slice(20, 30)).toEqual(['jobchicks', 'jobcow', 'jobgoat', 'jobmice',
-      'findloftcats', 'findeggs', 'findowl', 'findscarecrow', 'findapples', 'findducklings']);
+    const farmJobs = block(['jobchicks', 'jobcow', 'jobgoat', 'jobmice',
+      'findloftcats', 'findeggs', 'findowl', 'findscarecrow', 'findapples', 'findducklings'], farm);
     // and the Fairground's five rides after those
-    expect(JOURNAL_TYPES.slice(30, 35)).toEqual(['ridemgr', 'ridewheel', 'ridecups', 'rideslide', 'ridecoaster']);
+    const rides = block(['ridemgr', 'ridewheel', 'ridecups', 'rideslide', 'ridecoaster'], farmJobs);
     // and its three games and six finds after those
-    expect(JOURNAL_TYPES.slice(35, 44)).toEqual(['gamecans', 'gameducks', 'gamebell', 'fairfortune', 'fairmusicbox', 'faircandyfloss', 'fairjuggler', 'fairballoon', 'fairlookout']);
+    block(['gamecans', 'gameducks', 'gamebell', 'fairfortune', 'fairmusicbox', 'faircandyfloss', 'fairjuggler', 'fairballoon', 'fairlookout'], rides);
     expect(p.state.journal.goat).toBe(2);
     expect(createProgression(storage).state.journal.goat).toBe(2);
   });
