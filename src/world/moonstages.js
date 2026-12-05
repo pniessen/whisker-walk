@@ -1,4 +1,4 @@
-// The Moon's lazy stages. The base chunk (moon.js and what the landing needs: ground, sky, base, Pip, Dot's guide, the plan) draws and
+// The Moon's lazy stages. The base chunk (moon.js and what the landing needs: ground, sky, base, Pip, the plan; the written guide and the story flow come with moonlate.js) draws and
 // runs everything through ST; each stage chunk fills ST when it loads. The area loader awaits stage A only (the landing); the other three
 // are fetched at once in the background, nearest-needed first (moonlate.js startMoonStages: rover, hill, launch), and each is added to the walk
 // as it arrives (moonlife.js applies it: the stage's drawing fades in, its lives wake, its closed-off region opens). Same code, same order,

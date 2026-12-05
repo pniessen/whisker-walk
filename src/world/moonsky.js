@@ -7,7 +7,7 @@
 // =============================================================================
 
 import * as THREE from 'three';
-import { drawStampLights } from './moonstamps.js';
+import { ST } from './moonstages.js'; // ST.drawStampLights: the stamps are the launch stage's (world/moonstamps.js)
 import { mulberry32 } from '../rng.js';
 import { STARS, EARTH } from './moonplan.js';
 import * as E from './moonearth.js';
@@ -163,10 +163,10 @@ export const HALO_RINGS = Object.freeze([[0.97, 0.75], [1.05, 0.42], [1.18, 0.2]
 export const NIGHT_AT = Object.freeze({ x: 0.52, y: -0.04, size: 0.4 }); // in Earth radii from its middle
 export function paintReplyLights(canvas, stamp, level) {
   const g = canvas.getContext?.('2d');
-  if (!g || !(level > 0) || !drawStampLights) return;
+  if (!g || !(level > 0) || !ST.drawStampLights) return;
   const S = canvas.width;
   const R = S * 0.46;
-  drawStampLights(g, stamp, S / 2 + NIGHT_AT.x * R, S / 2 + NIGHT_AT.y * R, NIGHT_AT.size * R, level);
+  ST.drawStampLights(g, stamp, S / 2 + NIGHT_AT.x * R, S / 2 + NIGHT_AT.y * R, NIGHT_AT.size * R, level);
 }
 
 function earthTexture() {
