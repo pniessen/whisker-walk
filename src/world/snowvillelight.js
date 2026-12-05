@@ -15,7 +15,9 @@ import { litSpots } from './snowvillebeauty.js';
 import { ST, loadSnowvilleStoryStage } from './snowvillestages.js'; // the stages' slots (filled by their chunks, loaded with this one: areas.js)
 import { coldStep, cheekTint, lineStep, nearWarm } from './snowvillewarmth.js';
 import { phrase } from '../clanphrases.js';
+import { isLowTier, gustAt } from './snowvillegust.js'; // down there, not here: the story stage reads them while this file still awaits it
 import { bus } from '../events.js';
+export { isLowTier, gustAt };
 
 // Under vitest the story stage loads here (the village's life side: passes 4 to 8's wonder, living, weather, vista, reactions and the alive creatures, and the sound), so every test that imports this file gets it.
 // (The flag is undefined in a build, so this line and its top-level await are dropped; the game's own loader awaits every stage with the base chunk.)
@@ -25,11 +27,8 @@ export const FLAKE_LOOK = Object.freeze({ size: 0.14, opacity: 0.9, sway: 0.5 })
 export const GLINT_LOOK = Object.freeze({ size: 0.1, opacity: 0.85, wobble: 0.4, rate: 1.7 });
 export const CHEEK_PINK = 0xff8fa8;
 const hash = (n, s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul(s | 0, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
-export const isLowTier = (tier) => !!tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3);
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
 
-// A gust of wind: a slow swell now and then (0 most of the time, up to 1), so the flakes lean and swirl together before settling. Pure; reduced motion passes t = 0 (no gust).
-export const gustAt = (t) => { const g = Math.sin(t * 0.17) * Math.sin(t * 0.071 + 1.3); return g > 0.35 ? (g - 0.35) / 0.65 : 0; };
 // Each flake also has its own size of sway (the big slow ones drift wide, the small quick ones fall straighter), which is how the one dot size reads as two sorts of flake.
 
 // The flake `i` at time t over a cat at (cx, cz): wrapped into a box round her so there are always flakes near her, however far she walks. Pure.

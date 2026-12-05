@@ -1,5 +1,5 @@
 // =============================================================================
-// THE MOON'S LATE ARRIVALS (background loading). A lazy file, fetched with the walk's start only while a stage is still on its way: it draws a late stage into a kit and
+// THE MOON'S LATE ARRIVALS (background loading). A lazy file, fetched with the walk's start (the guide and the flow below, and while a stage is still on its way: it draws a late stage into a kit and
 // group of its own (the same draws as moon.js's build, the same order), fades it in (moonfade.js), wakes the stage's lives in the stand-ins' places and opens the region
 // its rings shut. Nothing here is on the landing's path. No random number, no clock of its own.
 // =============================================================================
@@ -12,6 +12,10 @@ import { REGIONS, ringFor, nearRegion, WAIT_NEAR } from './moonregions.js';
 import { IDLE, idleStart, nextIdleRing, idlePaused, progressMark } from './moonidle.js';
 
 export { createFader };
+// The written guide (goal line, edge arrow, Pip's words) and the story flow (toasts, pill): the page's own words over the walk, nothing of the place itself, so out of the
+// landing. build() asks for this file while the place is drawn (moon.js), so on a normal connection they are in by the first frame.
+export { createGuideLive } from './moonguidelive.js';
+export { createFlowLive } from './moonflowlive.js';
 
 // the one line for a place whose stage is still arriving (or did not come): both word sets read the same (the base life says it: moonbaselive.js notice)
 export const STAGE_LINES = Object.freeze({ 'moon.stage.wait': 'The path ahead is still waking up.' });

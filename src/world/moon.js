@@ -21,7 +21,6 @@ import { drawBase } from './moonbase.js';
 import { drawFinds } from './moonfindparts.js';
 import { createMoonLife } from './moonlife.js';
 import { moonPebbles } from './moonfinds.js';
-import { decorList } from './moondecor.js';
 import './moonwords.js';
 import { ST, loadMoonStages, stageReady, createStageControl, STAGE_ORDER } from './moonstages.js';
 
@@ -40,6 +39,7 @@ const DUSK_LIGHT = Object.freeze({
 });
 
 export function build(scene, { water = {} } = /** @type {any} */ ({})) {
+  if (!import.meta.env?.VITEST) import('./moonlate.js').catch(() => {}); // the walk's guide and story flow: asked for now, not waited for (moonlife.js binds them)
   installSuitKit(); // the suit pieces her cat is drawn with here (effectiveWear: src/suithook.js)
   const quality = water.quality;
   const lowTier = !!quality && (quality.name === 'low' || quality.shadows === false || (quality.rung ?? 0) >= 3);
@@ -66,7 +66,7 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
       for (const g of ['base', 'hill', 'launch', 'rover']) {
         if (decorDone.has(g) || !ST.drawDecor || !has[g === 'base' ? 'rover' : g]) continue;
         decorDone.add(g);
-        ST.drawDecor(k, m, decorList(g, ST.decorRows[g], lowTier));
+        ST.drawDecor(k, m, ST.decorList(g, ST.decorRows[g], lowTier));
       }
     };
     decor(kit, M, here);
