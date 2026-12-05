@@ -559,7 +559,7 @@ export function riverDressItems() {
     ...riverCattails().map((c) => ({ x: c.x, z: c.z, r: 0.1 })),
     ...riverShrubs().map((sh) => ({ x: sh.x, z: sh.z, r: sh.r })),
     ...riverExtraPads().map((p) => ({ x: p.x, z: p.z, r: p.r })),
-    ...riverBankClumps().flatMap((c) => [...c.reeds, ...c.lilies]).map((p) => ({ x: p.x, z: p.z, r: 'r' in p ? p.r : 0.15 })),
+    ...riverBankClumps().flatMap((c) => [{ p: c.reeds[3], r: 0.8 }, { p: c.lilies[1], r: 1.1 }]).map(({ p, r }) => ({ x: p.x, z: p.z, r })), // (a far stand-in each)
     ...riverFlowers().map((f) => ({ x: f.x, z: f.z, r: 0.1 })),
   ];
 }
