@@ -79,6 +79,7 @@ function boardProfiles(saves) {
     if (home !== switcher) {
       switcher = home;
       try { if (home) Board.application.showProfileSwitcher(); else Board.application.hideProfileSwitcher(); } catch { /* not offered */ }
+      document.documentElement.classList.toggle('board-switcher', home); // board.css keeps the corner it sits in clear
     }
     if (!home || busy) return;
     const id = Board.session.getActiveProfile()?.playerId ?? null;

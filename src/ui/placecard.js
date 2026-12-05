@@ -13,6 +13,7 @@
 // save whose today's place is still locked) or one not built yet gets its
 // line and no button.
 import { escapeHtml } from '../escapehtml.js';
+import { teaserHtml } from './placeteaser.js';
 
 // A place picture that fails to load is hidden (data-hide-on-error) or removed (data-remove-on-error). This
 // was an inline `onerror=` attribute, which the page's Content-Security-Policy (index.html, docs/csp.md) does
@@ -65,6 +66,7 @@ export function renderPlaceCardHtml(card, { picture } = /** @type {any} */ ({}))
     + `<h3 id="wm-card-name">${c.locked ? '🔒 ' : ''}${escapeHtml(c.name)}</h3>`
     + (c.townNote ? `<small class="dr-town-note">${escapeHtml(c.townNote)}</small>` : '')
     + `<p class="wm-card-line">${escapeHtml(c.line)}</p>`
+    + teaserHtml(c.story)
     + button
     + `<button type="button" class="wm-card-close" data-dr-map-close="${id}" aria-label="Close">✕</button>`
     + '</div>';

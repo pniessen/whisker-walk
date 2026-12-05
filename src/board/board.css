@@ -13,3 +13,17 @@ html.tv body.touch-mode .cs-open { min-height: 45px; min-width: 45px; display: i
 /* Turned around (the system menu's "Turn the screen around", src/board/boot.js) for a child on the far edge of the
    table. The touch controls read finger positions through pagePoint (src/touchinput.js), so they turn with it. */
 html.flipped { transform: rotate(180deg); }
+
+/* Board draws its profile switcher in the top-left corner of the home screen (about 210 x 90 px), over the game: the
+   home's sheets (Change place, Settings, the journal) put their Back button there. Move it past the switcher while it
+   shows (html.board-switcher, src/board/boot.js). The main home view's own content starts further right already. */
+html.board-switcher .hb-sheet .hb-back, html.board-switcher .hb-sheet .hb-home { margin-left: 230px; }
+
+/* Board's own system-menu button is always on screen in the top-right corner (about x 1825-1905, y 17-95): keep that
+   strip clear on the home screen (its sheets' top-right hints ran under it) and in the walk (the corner map did). */
+html.tv #homebase { padding-right: 120px; }
+html.tv #hud { right: 120px; }
+
+/* The world map's place card: TV mode stands it the full height of the map (tv.css), which left a short card (a locked
+   place has a picture, a name and one line) half empty on the console. Here it is as tall as what it holds. */
+html.tv .wm-card { bottom: auto; max-height: 100%; }

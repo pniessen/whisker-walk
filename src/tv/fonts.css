@@ -233,3 +233,5 @@ html.tv .cs-live .cs-stars { font-size: calc(24px * var(--tv-s, 1)) !important; 
 html.tv .cs-legend { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .cs-pick-head h2 { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .cs-who small { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .wm-card-story b { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .wm-card-story span { font-size: calc(24px * var(--tv-s, 1)) !important; }

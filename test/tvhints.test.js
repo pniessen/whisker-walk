@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { pauseCardHtml } from '../src/game/walk.js';
+import { HINT_DOT } from '../src/game/walkcards.js';
 import { setTv, resetTv } from '../src/tvseam.js';
 import { padLine } from '../src/tv/padwords.js';
 import { glyphify, plainify } from '../src/tv/glyphs.js';
@@ -15,7 +16,7 @@ describe('the Ready? and pause cards', () => {
   it('with TV mode off they are exactly today\'s words', () => {
     const ready = pauseCardHtml({ welcome: null, touch: false, mode: 'ready' });
     expect(ready).toContain('<button id="btn-resume" class="primary">Start exploring (click)</button>');
-    expect(ready).toContain(`<p class="controls-hint">${KEYS_LIST.map(seg).join(' · ')}</p>`);
+    expect(ready).toContain(`<p class="controls-hint">${KEYS_LIST.map(seg).join(HINT_DOT)}</p>`);
     const paused = pauseCardHtml({ welcome: null, touch: false, mode: 'paused' });
     expect(paused).toContain('Keep exploring (click)</button>');
     expect(pauseCardHtml({ welcome: null, touch: false, mode: 'ready', oneLine: true })).toContain(`<p class="controls-hint">${seg('Arrow keys to walk')}</p>`);

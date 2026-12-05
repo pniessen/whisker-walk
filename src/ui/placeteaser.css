@@ -1,0 +1,5 @@
+/* The card's story teaser (src/ui/placeteaser.js): where the card has room; a phone's card pops up over the map, so not there. */
+.wm-card-story { margin: 0 14px 10px; padding: 8px 10px; border-radius: 10px; background: rgb(255 255 255 / 0.08); line-height: 1.35; }
+.wm-card-story b { display: block; font-size: 15px; }
+.wm-card-story span { display: block; margin-top: 2px; font-size: 14px; opacity: 0.9; }
+html.phone .wm-card-story { display: none; }
