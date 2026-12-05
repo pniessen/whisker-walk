@@ -86,9 +86,10 @@ lot") is not how the game moves.
 | Course 1 | 13 17 22 30 | 13 17 53 78 | 13 41 73 58 | 43 66 40 30 | 13 41 88 89 | 43 66 72 78 | 43 83 85 58 | 43 83 100 89 |
 | Course 2 | 9 19 19 11 | 9 19 52 53 | 9 52 85 44 | 43 85 52 11 | 9 52 102 69 | 43 85 85 53 | 43 102 102 44 | 43 102 118 69 |
 
-  Dry rings make the sharp corners, so a dry hoop after a splash often delays the rebuild. In an all-dry run on the
-  straight line course 1 loses no dash; course 2 loses it once (the 118° corner). Keyboard-like and wobbly steering lose
-  it once or twice on both.
+  Dry rings make the sharp corners, several well past 63°, just where a cat that has been splashed would be building up
+  again (read from the table, not timed corner by corner). In an all-dry run on the straight line course 1 loses no dash;
+  course 2 loses it once (the 118° corner). In all-dry runs keyboard-like steering loses it at most once and wobbly
+  steering once or twice.
 - **"No way round":** true **only because the splash hoop stands inside the tray**. A hoop counts within 1.2 m; a 3.2 m
   square tray puts all of that circle in water (0 dry spots of 33,837 sampled). 84 pounces through a hoop, from eight
   directions, both skills: none stayed dry or kept the dash. A box beside a tray does not block anything by itself: a
