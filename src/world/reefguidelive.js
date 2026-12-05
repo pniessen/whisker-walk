@@ -15,6 +15,7 @@
 import { onTv } from '../tvseam.js';
 import { phrase } from '../clanphrases.js';
 import { goalWords, chipWords, arrivalWords, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, projectPoint } from './reefguide.js';
+import { placeLine } from './guideroom.js';
 
 export const LOOK_EVERY = 0.25; // s
 export const WATCH_MS = 900; // ms without a frame (the walk is paused) before the guide hides itself
@@ -76,6 +77,7 @@ export function createReefGuideLive(ctx) {
   let shown = false;
   let disposed = false;
   let lineH = 0;
+  let movedTo = /** @type {number | null} */ (null); // where the line stands now, if not in its own place (guideroom.js)
   let cat = null;
   let lastCam = null;
   let gp = /** @type {{ x: number, y: number, z: number, g?: { kind?: string } } | null} */ (null); // the goal as of the last look (four times a second): the arrow and the chip read it each frame
@@ -158,6 +160,7 @@ export function createReefGuideLive(ctx) {
       lineH = 0;
     } else if (text && !lineH && line.offsetHeight) lineH = line.offsetHeight;
     show(true);
+    movedTo = placeLine(line, doc, win, U.tv);
   }
 
   // ---- the arrow and the chip (each frame) ---------------------------------------------------------------------------------------------
@@ -177,7 +180,7 @@ export function createReefGuideLive(ctx) {
   function arrowRect() {
     const H = size.H;
     const W = size.W;
-    const top = U.top + (lineH || line.offsetHeight || U.font * 1.28 + 14) + 12 + U.D / 2;
+    const top = (movedTo ?? U.top) + (lineH || line.offsetHeight || U.font * 1.28 + 14) + 12 + U.D / 2;
     rect.l = U.edge + U.D / 2;
     rect.r = W - U.edge - U.D / 2 - (U.touch && H < 500 ? 190 : 0);
     rect.t = top;

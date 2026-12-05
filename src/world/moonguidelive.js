@@ -18,6 +18,7 @@ import { onTv } from '../tvseam.js';
 import { tvScale } from './moontv.js';
 import { FINALE_LENGTH } from './moondeeplive.js';
 import { goalWords, chipWords, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, projectPoint } from './moonguide.js';
+import { placeLine } from './guideroom.js';
 
 export const LOOK_EVERY = 0.25; // s: the goal line, the pages and the quiet times are looked at this often
 export const WATCH_MS = 900; // ms without a frame (the walk is paused) before the guide hides itself
@@ -71,6 +72,7 @@ export function createGuideLive(ctx) {
   let shown = false;
   let disposed = false;
   let lineH = 0;
+  let movedTo = /** @type {number | null} */ (null); // where the line stands now, if not in its own place (guideroom.js)
   let badgeTop = null;
   const last = { deg: 1e9, x: 0, y: 0, m: 0, cx: 1e9, cy: 0, flip: 0, a: 0, text: '' }; // what the arrow and the chip were last drawn at: nothing is built while they stand still
 
@@ -148,6 +150,7 @@ export function createGuideLive(ctx) {
       nudge();
     } else if (text && !lineH && line.offsetHeight) { lineH = line.offsetHeight; nudge(); }
     show(!quiet);
+    movedTo = placeLine(line, doc, win, U.tv);
   }
 
   // ---- the arrow and the chip (each frame) ---------------------------------------------------------------------------------------------
@@ -169,7 +172,7 @@ export function createGuideLive(ctx) {
   function arrowRect() {
     const H = size.H;
     const W = size.W;
-    const top = U.top + (lineH || line.offsetHeight || U.font * 1.28 + 14) + 12 + U.D / 2;
+    const top = (movedTo ?? U.top) + (lineH || line.offsetHeight || U.font * 1.28 + 14) + 12 + U.D / 2;
     // desktop and TV: above the toast stack and the prompt; touch: above the joystick and the buttons
     const bottom = Math.max(top + U.D, U.tv ? H * 0.7 : U.touch ? H - 300 : H * 0.72 - 20);
     rect.l = U.edge + U.D / 2;
