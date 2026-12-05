@@ -74,6 +74,17 @@ export const CAFE = freeze({
   crumbs: pt(-6.62, 13.5),
 });
 
+// The bunting's strings (market.js draws them; marketglow.js hangs the dusk bulbs on them): from a pole's top at each stall
+// (POLE_H: its back post on the plan's -x side) to a mast on the fountain, sagging. buntingPoint: t 0 at the pole's top a, 1 at the mast.
+export const MAST_TOP = 6.2;
+export const POLE_H = 4.7;
+const BUNTING_SAG = 0.45;
+export const buntingPoint = (a, t) => ({
+  x: a.x + (FOUNTAIN.x - a.x) * t,
+  y: a.y + (MAST_TOP - a.y) * t - 4 * BUNTING_SAG * t * (1 - t),
+  z: a.z + (FOUNTAIN.z - a.z) * t,
+});
+
 // How a treat is reached and where a hide sits, in a stall's local frame.
 const HIDE_SIDE = 1;
 const treatSpot = (w, d, side = HIDE_SIDE) => ({ lx: side * (w / 2 - 0.3), lz: d / 2 + 0.35 });
