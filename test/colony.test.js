@@ -759,6 +759,7 @@ describe('trades and rewards', () => {
 });
 
 import { sanitizeSnapshot } from '../src/colony.js';
+import { validPetName, goodNewPetName } from '../src/net.js';
 describe('sanitizeSnapshot', () => {
   const opts = { me: ME, knownItems: ITEMS };
   const paired = (extra = {}) => ({ status: 'paired', colony_id: 'c0ffee00c0ffee00',
@@ -779,6 +780,20 @@ describe('sanitizeSnapshot', () => {
     for (const bad of [null, 'paired', [], 7, undefined, { status: 'paired', members: 'x', cats: {} }, { status: 'paired', colony_id: 'x', members: [null, 3] }]) {
       expect(() => sanitizeSnapshot(bad, opts)).not.toThrow();
     }
+  });
+  // Audit F3: a server row's name passed on validPetName alone, which has no
+  // NEW_NAME_BLOCKLIST, so a contact-me word reached the colony panel.
+  it('shows the fallback for a blocklisted name from any colony row (audit F3)', () => {
+    const bad = 'Discord Kitty';
+    expect(validPetName(bad)).toBe(true); // well-formed, so only the blocklist stops it
+    expect(goodNewPetName(bad)).toBe(false);
+    const p = sanitizeSnapshot(paired({ members: [{ player_id: ME, pet_name: 'Mo' }, { player_id: SIB, pet_name: bad }] }), opts);
+    expect(p.remote.partner.petName).toBe('your partner');
+    const u = sanitizeSnapshot({ status: 'unpaired', invite: { code: 'K7P2QM', expires_at: null, joiner_pet_name: bad }, joining: { inviter_pet_name: bad } }, opts);
+    expect(u.invite.joinerPetName).toBe('your partner');
+    expect(u.joining.inviterPetName).toBe('your partner');
+    // and a saved colony read back from this device
+    expect(sanitizeColony({ partner: { playerId: SIB, petName: bad, wardrobe: [] } }).partner.petName).toBe('your partner');
   });
   it('maps every snake_case field and keeps the colony id', () => {
     const s = sanitizeSnapshot(paired({

@@ -13,7 +13,7 @@
 // on the write RPCs are in docs/supabase-v8-hardening.sql, and the two
 // delete RPCs (delete_save, delete_player) in docs/supabase-v9-delete.sql.
 //
-// createCloud({rpc, select}) takes injectable adapters so unit tests can
+// createCloud({rpc}) takes an injectable adapter so unit tests can
 // exercise the arg-mapping/result-passthrough logic with fakes, with no
 // network and no @supabase/supabase-js import. createLiveCloud(url, key)
 // wires up the real adapters against the shared Supabase client from
@@ -22,6 +22,7 @@
 import { getSupabaseClient } from './net.js';
 import { note } from './diagnostics.js';
 import { IS_FAMILY } from './familyflag.js';
+import { newUuid } from './uuid.js';
 
 // The server refuses a save bigger than 2 MiB of jsonb text (upsert_save in
 // docs/supabase-v8-hardening.sql, which has the arithmetic). The client
@@ -57,7 +58,7 @@ const SECRET_KEY = 'whisker-walk-secret';
 /**
  * getOrCreateSecret(storage) — the capability secret that authorizes
  * profile/friendship writes (`playerSecret` in the plan). Generated once
- * (two concatenated crypto.randomUUID()s) and persisted beside the
+ * (two concatenated newUuid()s) and persisted beside the
  * player id; storage-guarded like main.js's pid generation so private
  * mode/quota errors degrade to a session-only secret instead of throwing.
  */
@@ -65,11 +66,11 @@ export function getOrCreateSecret(storage) {
   try {
     const existing = storage.getItem(SECRET_KEY);
     if (existing) return existing;
-    const secret = crypto.randomUUID() + crypto.randomUUID();
+    const secret = newUuid() + newUuid();
     storage.setItem(SECRET_KEY, secret);
     return secret;
   } catch {
-    return crypto.randomUUID() + crypto.randomUUID();
+    return newUuid() + newUuid();
   }
 }
 
@@ -93,35 +94,26 @@ const V11_ANSWERS = new Set(['ok', 'merge', 'denied', 'busy', 'none', 'bad', 'to
 const PROFILE_IDS_PER_CALL = 100;
 
 /**
- * createCloud({rpc, select, getSecret?}) -> cloud
+ * createCloud({rpc, getSecret?}) -> cloud
  *
- * `rpc(name, args) -> Promise<data>` and `select(table, filterType, ...args)
- * -> Promise<rows>` are injectable: fakes in tests, real adapters (below)
- * wrapping the Supabase client in production. Both are expected to already
- * unwrap `{data, error}` and throw on error — createCloud itself does no
- * error handling beyond the v8 fallback below, just arg mapping and result
- * passthrough. `getSecret()` (optional) returns this player's secret, which
- * the v8 friendships_of RPC needs; without it friendships are read the old way.
+ * `rpc(name, args) -> Promise<data>` is injectable: a fake in tests, the real
+ * adapter (below) wrapping the Supabase client in production. It is expected
+ * to already unwrap `{data, error}` and throw on error — createCloud itself
+ * does little error handling, just arg mapping and result passthrough.
+ * `getSecret()` returns this player's secret, which the friendships_of RPC needs.
  *
- * Profile and friendship READS try the v8 RPCs first and fall back to the
- * old public table select when the server doesn't have them yet, so this
- * client works against the database both before and after the owner runs
- * docs/supabase-v8-hardening.sql. Once a function is known to be missing it
- * isn't asked for again this session (one wasted round trip, not one per read).
+ * Profile and friendship READS go through the v8 RPCs only (profiles_by_ids,
+ * find_by_friend_code, friendships_of). The old public table selects they
+ * once fell back to can no longer succeed: supabase/migrations/0001 turns RLS
+ * on for profiles and friendships with no policy and revokes every table
+ * grant from anon (audit finding 5). A server without one of these RPCs now
+ * fails the read, as the denied select did.
  */
-export function createCloud({ rpc, select, getSecret }) {
-  const missing = new Set();
-  async function viaRpc(name, args, fallback) {
-    if (!missing.has(name)) {
-      try {
-        const rows = await rpc(name, args);
-        return Array.isArray(rows) ? rows : [];
-      } catch (err) {
-        if (!isMissingRpc(err)) throw err;
-        missing.add(name);
-      }
-    }
-    return fallback();
+export function createCloud({ rpc, getSecret }) {
+  const missing = new Set(); // the v11 RPCs a server turned out not to have (v11 below)
+  async function readRows(name, args) {
+    const rows = await rpc(name, args);
+    return Array.isArray(rows) ? rows : [];
   }
 
   // 'too-big' without a round trip: the same answer the v8 server gives, so
@@ -184,23 +176,23 @@ export function createCloud({ rpc, select, getSecret }) {
     const out = [];
     for (let i = 0; i < playerIds.length; i += PROFILE_IDS_PER_CALL) {
       const ids = playerIds.slice(i, i + PROFILE_IDS_PER_CALL);
-      out.push(...await viaRpc('profiles_by_ids', { p_ids: ids }, () => select('profiles', 'in', 'player_id', ids)));
+      out.push(...await readRows('profiles_by_ids', { p_ids: ids }));
     }
     return out;
   }
 
   // v8 matches the whole 8-character friend code exactly (no prefix search,
-  // so the public key can't list every player); the old server's `like`
-  // prefix query is the fallback.
+  // so the public key can't list every player).
   async function findByFriendCode(prefix) {
-    return viaRpc('find_by_friend_code', { p_code: prefix }, () => select('profiles', 'like', 'player_id', prefix + '%'));
+    return readRows('find_by_friend_code', { p_code: prefix });
   }
 
+  // Without a secret friendships_of answers nothing for anyone, so the read
+  // fails here, without a round trip (the table select it replaces was denied).
   async function fetchFriendships(myId) {
     const secret = getSecret?.();
-    const old = () => select('friendships', 'or', `a_id.eq.${myId},b_id.eq.${myId}`);
-    if (!secret) return old();
-    return viaRpc('friendships_of', { p_player_id: myId, p_secret: secret }, old);
+    if (!secret) throw new Error('no player secret: friendships are read with it');
+    return readRows('friendships_of', { p_player_id: myId, p_secret: secret });
   }
 
   // addFriendByCode(myId, mySecret, otherId) -> {status: 'self'|'already'|'added'|'failed'}
@@ -351,26 +343,6 @@ async function realRpc(client, name, args) {
   return data;
 }
 
-// The old (pre-v8) read path. The anon grant on profiles was column-scoped
-// (the v7 setup revoked all then granted back this exact column list —
-// `secret` deliberately excluded); select('*') got a permission-denied
-// error. The friendships grant was table-wide, so '*' was fine there. Step B
-// of docs/supabase-v8-hardening.sql removes both grants; by then every
-// client reads through the RPCs above.
-const PUBLIC_SELECT_COLUMNS = {
-  profiles: 'player_id, pet_name, breed, accessories, rank_title, last_seen',
-};
-
-async function realSelect(client, table, filterType, ...args) {
-  let query = client.from(table).select(PUBLIC_SELECT_COLUMNS[table] ?? '*');
-  if (filterType === 'in') query = query.in(args[0], args[1]);
-  else if (filterType === 'like') query = query.like(args[0], args[1]);
-  else if (filterType === 'or') query = query.or(args[0]);
-  const { data, error } = await query;
-  if (error) throw error;
-  return data;
-}
-
 /**
  * createLiveCloud(url, key, {getSecret}?) — real createCloud() wired to the
  * shared Supabase client (getSupabaseClient in net.js), so the RPC client and
@@ -379,10 +351,9 @@ async function realSelect(client, table, filterType, ...args) {
  */
 export function createLiveCloud(url, key, { getSecret } = /** @type {any} */ ({})) {
   // The private family build never goes online: no client is made, every call answers as an empty server.
-  if (IS_FAMILY) return createCloud({ rpc: async () => null, select: async () => [], getSecret });
+  if (IS_FAMILY) return createCloud({ rpc: async () => null, getSecret });
   return createCloud({
     rpc: async (name, args) => realRpc(await getSupabaseClient(url, key), name, args),
-    select: async (table, filterType, ...args) => realSelect(await getSupabaseClient(url, key), table, filterType, ...args),
     getSecret,
   });
 }

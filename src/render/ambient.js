@@ -3,6 +3,7 @@ import { fitCentre } from './shadowfit.js';
 import { GUST_DEPTH, GUST_FREQUENCY, MAX_INTENSITY } from './wind.js';
 import { WIND_DIR } from './grass.js';
 import { groundOf } from '../ground.js';
+import { mulberry32 } from '../rng.js';
 
 // ---------------------------------------------------------------------------
 // AMBIENT LIFE — small, gentle motion that makes each outdoor area feel lived
@@ -180,17 +181,6 @@ export function findLamps(scene) {
   return out;
 }
 
-// A tiny local PRNG (mulberry32). Never the walk's seeded stream.
-function makeRandom(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 const smooth = (a, b, v) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -360,7 +350,7 @@ export function createAmbient(scene, {
   if (kind === 'spray' && !shore) return NO_AMBIENT;
   if (kind === 'motes' && !canal) return NO_AMBIENT;
 
-  const rand = makeRandom(seed ?? Math.floor(Math.random() * 4294967296));
+  const rand = mulberry32(seed ?? Math.floor(Math.random() * 4294967296)); // its own stream (rng.js), never the walk's
   const colliders = areaData?.colliders ?? [];
   // Keep-out circles, flattened once: x, z, (r + pad)^2.
   const keep = new Float32Array((keepOut?.length ?? 0) * 3);

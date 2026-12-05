@@ -21,6 +21,7 @@ import { createConfirmCard, spendAsk } from './confirmcard.js';
 import { tvState, padHtml, onTv } from '../tvseam.js';
 import { denWord } from './denwords.js';
 import { PAD_BUTTONS } from '../gamepadinput.js';
+import { escapeHtml } from '../escapehtml.js';
 
 /**
  * createDenShopView({ hud, progression, sync, player, getSession, pause, resume,
@@ -104,10 +105,9 @@ export function createDenShopView({
   const itemName = (id) => DEN_ITEMS[id]?.name ?? id;
   const q = (v) => String(v).replace(/["\\]/g, '');
 
-  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // While the pad is the input the panel says what its buttons do: pictures when the glyph
   // module is there, plain words otherwise. Nothing from the save goes in.
-  const padKeysHtml = () => (tvState.input === 'pad' ? (padHtml(denWord('padKeys')) ?? esc(denWord('padKeysPlain'))) : '');
+  const padKeysHtml = () => (tvState.input === 'pad' ? (padHtml(denWord('padKeys')) ?? escapeHtml(denWord('padKeysPlain'))) : '');
 
   function render() {
     const body = sheet.querySelector('.ds-body');

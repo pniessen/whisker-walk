@@ -7,6 +7,7 @@
 // days two holidays overlap the home shows the NEARER one (the one whose own day is closer: Christmas is 25 Dec, Hanukkah
 // its first night; a tie goes to the one that began first) and the Menu header says both, the shown one first.
 import { HOLIDAY_IDS, holidayOn, holidayWindow, nightOf, hanukkahFirstNight } from '../holidays.js';
+import { escapeHtml } from '../escapehtml.js';
 
 const DAY = 86400000;
 const startOfDay = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
@@ -56,8 +57,6 @@ export function menorahSvg(night) {
 const TREE_SVG = '<svg viewBox="0 0 40 30" aria-hidden="true" focusable="false"><path d="M12 24 20 8 28 24Z" fill="#2f7a4a"/><path d="M14 18 20 5 26 18Z" fill="#3a8a58"/><rect x="18.5" y="24" width="3" height="4" fill="#7a4e2a"/><circle cx="20" cy="14" r="1.3" fill="#f2c14e"/><circle cx="17" cy="21" r="1.2" fill="#d8303c"/><circle cx="23.5" cy="20" r="1.2" fill="#d8303c"/>'
   + '<circle cx="33" cy="20" r="5.5" fill="none" stroke="#2f7a4a" stroke-width="2.6"/><circle cx="30" cy="17" r="1.1" fill="#d8303c"/><circle cx="36" cy="22" r="1.1" fill="#d8303c"/></svg>';
 const SNOW_SVG = '<svg viewBox="0 0 40 30" aria-hidden="true" focusable="false"><circle cx="20" cy="15" r="9" fill="none" stroke="#f2c14e" stroke-width="2"/><circle cx="20" cy="15" r="2.2" fill="#fff"/></svg>';
-
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // ---- the styles (added once; steady lights, a slow fade under 1 Hz that stops with reduced motion) ----
 export const FLAIR_CSS = `
@@ -135,7 +134,7 @@ export function mountFlair(root, { pick = 'auto', reduced = false, now = new Dat
     menu.classList.add('hf-menu'); menu.dataset.hf = id;
     const line = doc.createElement('p');
     line.className = 'hf-menu-line';
-    line.innerHTML = esc(greeting(id, night)) + (other ? ` ${esc(greeting(other, night))}` : '');
+    line.innerHTML = escapeHtml(greeting(id, night)) + (other ? ` ${escapeHtml(greeting(other, night))}` : '');
     menu.querySelector('h2')?.after(line);
   }
   return true;

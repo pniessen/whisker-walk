@@ -1,11 +1,34 @@
 // The Long Dry's walkers: its cats (built with the walk's cat model, never the clan, patrol or fight systems) and, through the
 // same moves, the beavers. A follower walks the
 // way she walked (so it never meets anything she could not pass), cutting out any loop she made. Lazy, with the chapters.
+import * as THREE from 'three';
+import { litMaterial } from '../../render/materials.js';
 import { buildCat } from '../../cat/model.js';
 import { animateCat } from '../../cat/animator.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ x: number, z: number }} Point */
+
+// A gold arrowhead over what she is to go to, seen from a long way off: add it with host.add and place it.
+export function pointer(/** @type {string} */ name) {
+  const mark = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.26, 4).rotateX(Math.PI), litMaterial(0xffd34d, { emissive: 0x9a6a00 }));
+  mark.name = name;
+  mark.userData.noCast = true;
+  mark.visible = false;
+  return mark;
+}
+
+// Has she walked past it? True once as she draws well away after coming near (and again only after she has come back), so the
+// chapter can say to turn round: the camera never turns by itself, and the pale spots lie behind it then.
+export function createPassed({ near = 8, away = 4 } = {}) {
+  let closest = Infinity;
+  return (/** @type {number} */ far) => {
+    closest = Math.min(closest, far);
+    if (closest >= near || far < closest + away) return false;
+    closest = Infinity;
+    return true;
+  };
+}
 
 const CRUMB = 0.6; // metres between the points of her way
 const LOOP = 0.5; // back this near an earlier point: everything after it is a loop

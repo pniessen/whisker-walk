@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { litMaterial } from '../../render/materials.js';
 import { createChapter, createLadder, createClue, createWay } from './core.js';
-import { createActor } from './actors.js';
+import { createActor, pointer } from './actors.js';
 import { createStandoff } from './cast.js';
 import { createDam, damStands, buildDamWalk } from './dam.js';
 import { TERRITORIES, trustBit } from './rules.js';
@@ -68,6 +68,7 @@ function build(host, due) {
 
   const runner = createActor(host, { name: 'longdry:runner', coat: prologue ? TABBY : SANDY, scale: 1, ...WAY[0], yaw: Math.PI });
   const standoff = createStandoff(host, mine);
+  const marks = /** @type {Side[]} */ (['gale', 'dusk']).map((side) => ({ side, mesh: host.add(pointer(`longdry:mark-${side}`)) }));
   const all = [runner, ...standoff.all];
   const water = rings();
   const clue = createClue(host, { territory: 'moor', mesh: water.group, ...RINGS, reach: RING_REACH });
@@ -189,6 +190,7 @@ function build(host, due) {
     if (on === shown) return;
     shown = on;
     for (const a of all) a.group.visible = on;
+    if (!on) for (const { mesh } of marks) mesh.visible = false;
     water.group.visible = on && (stage === 'slap' || linger > 0);
   };
 
@@ -215,6 +217,17 @@ function build(host, due) {
       else if (stage === 'slap') { splash(dt); slap(dt, cat); }
       else if (linger > 0) { splash(dt); linger -= dt; if (linger <= 0) water.group.visible = false; }
       for (const a of all) a.animate(dt);
+      for (const { side, mesh } of marks) {
+        const at = standoff[side][0].group.position;
+        mesh.position.set(at.x, at.y + 1.05, at.z);
+        mesh.visible = stage === 'stand' && !calmed.has(side);
+      }
+    },
+    soFar() {
+      if (stage === 'meet') return said ? [words.nowListen()] : null;
+      if (stage === 'race') return [words.nowRace()];
+      if (stage === 'stand') return calmed.size ? [words.nowOne()] : [words.calmthem()];
+      return stage === 'slap' ? [words.nowSlap()] : null;
     },
     prompt(/** @type {THREE.Vector3} */ cat) {
       if (stage === 'meet' && dist(runner.group.position, cat) < TALK_R) return said ? words.listen() : words.look();

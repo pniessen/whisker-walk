@@ -110,7 +110,6 @@ describe('supabase-v8-hardening.sql', () => {
     const calls = [];
     const cloud = createCloud({
       rpc: async (name, args) => { calls.push({ name, args }); return name === 'profiles_by_ids' || name === 'find_by_friend_code' || name === 'friendships_of' ? [] : 'ok'; },
-      select: async () => [],
       getSecret: () => 's',
     });
     await cloud.saveToCloud('PLUM-OTTER-CROW-42', 's', {}, 1);

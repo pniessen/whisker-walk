@@ -2678,7 +2678,7 @@ export function createWalkLifecycle({
     // The guided first walk's own lines, in place of the goals tile: the walk
     // had a lesson, not goals. The guide's name goes in as text.
     const firstLesson = session.lesson?.kind === 'first' && !session.lesson.skipped ? session.lesson : null;
-    const guideLines = firstLesson ? guideSummaryLines(firstLesson) : [];
+    const guideLines = firstLesson ? guideSummaryLines(firstLesson, progression.state.walks) : [];
     session.winterLights?.finish(); // Light the Lights: this walk's sparks go to this place
     const winterLines = session.winterLights?.lines() ?? [];
     return { winterLines, earned, isRecord, streak, goalsDone, discoveries, friendsGreeted, walkedWith, mochiArrived, broughtHome, guideLines, firstLesson, crossLines, stampName };

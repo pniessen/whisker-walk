@@ -10,7 +10,7 @@ addPhrases({
   'longdry.dam.ask': 'Mother beaver: Is there a wet, quiet place with room for us?',
   'longdry.dam.lead': 'Yes, the pine swamp! Lead them west along the river.',
   'longdry.dam.coming': 'The beavers waddle after you.',
-  'longdry.dam.arrived': 'The swamp is wide, wet and quiet. The beavers love it!',
+  'longdry.dam.arrived': 'Off they go to the pine swamp: wide, wet and quiet. Just right!',
   'longdry.dam.sticks': () => `Cats from every ${words().CLAN_SUFFIX.toLowerCase()} carry sticks for the new lodge.`,
   'longdry.dam.back': 'Now go back to the wall of sticks, and watch the water!',
   'longdry.dam.watch': 'Drag the screen to look at the wall of sticks!',
@@ -18,6 +18,11 @@ addPhrases({
   'longdry.dam.full': 'The river and the woods will be full again.',
   'longdry.dam.home': () => `Next walk, go home. Your ${words().CLAN_SUFFIX.toLowerCase()} is waiting at ${phrase('map.camp', '').trim()}.`,
   'longdry.dam.lodge': 'The beavers’ new lodge. They look very happy here.',
+  'longdry.dam.past': 'Too far! Drag the screen to turn round.',
+  'longdry.dam.now.listen': 'Stay by the beavers and hear the mother out.',
+  'longdry.dam.now.lead': 'Lead the beavers west along the river, to the pine swamp.',
+  'longdry.dam.now.back': 'Go back to the wall of sticks and watch the water.',
+  'longdry.dam.now.open': 'The old dam is giving way. Watch the water come back!',
 });
 
 export const damWords = () => ({
@@ -33,4 +38,9 @@ export const damWords = () => ({
   full: () => phrase('longdry.dam.full'),
   home: () => phrase('longdry.dam.home'),
   lodge: () => phrase('longdry.dam.lodge'),
+  past: () => phrase('longdry.dam.past'),
+  nowListen: () => phrase('longdry.dam.now.listen'),
+  nowLead: () => phrase('longdry.dam.now.lead'),
+  nowBack: () => phrase('longdry.dam.now.back'),
+  nowOpen: () => phrase('longdry.dam.now.open'),
 });

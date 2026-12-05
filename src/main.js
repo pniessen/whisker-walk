@@ -199,9 +199,9 @@ function init() {
   // body.touch-mode is the JS-driven counterpart to the `@media (pointer:
   // coarse)` CSS rule: the media query never matches on a hybrid device that
   // only reveals itself via a real touch event, so without this the desktop
-  // .hud-controls bar would keep showing alongside the touch UI after an
-  // onFirstTouch upgrade.
+  // .hud-controls bar would keep showing alongside the touch UI after an onFirstTouch upgrade.
   const progression = createProgression(storage);
+  import('./othertab.js').then((m) => m.watchOtherTabs({ win: window, storage, saveKey: SAVE_KEY, progression })).catch(() => {}); // two tabs: src/othertab.js
   // Which words this save reads in (its own choice, else the family's where this device can show them).
   function applyWordSet() {
     const want = wordSetFor(progression.state, seriesAvailable());

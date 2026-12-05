@@ -216,14 +216,21 @@ export function readResume(storage, { now, areaIds }) {
   return { kind: stale ? 'stale' : 'resume', data };
 }
 
+// A tab that stood down because another tab saved (src/othertab.js) leaves the note
+// alone for good: its walk is the older one, and the other tab may have finished it.
+const held = new WeakSet();
+/** @param {object} storage */
+export function holdResume(storage) { held.add(storage); }
+
 // Storage can be full or switched off (a private window): the walk goes on
 // either way, it just cannot be picked up later.
 export function writeResume(storage, data) {
-  if (!data) return;
+  if (!data || held.has(storage)) return;
   try { storage.setItem(RESUME_KEY, JSON.stringify(data)); } catch { /* not fatal */ }
 }
 
 export function clearResume(storage) {
+  if (held.has(storage)) return;
   try { storage.removeItem(RESUME_KEY); } catch { /* not fatal */ }
 }
 

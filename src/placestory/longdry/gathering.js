@@ -22,8 +22,10 @@ export const WAY = Object.freeze([[-26, 34], [-10, 18], [-4, 2], [10.4, 2.4], [1
 /** the Watch Rock (world/island.js), where the leader sits */
 export const ROCK = Object.freeze({ x: 38, z: 28 });
 const NEAR = 3.5; // of the way's end: the clues can be laid
+const RING = 6.5; // of the rock: anywhere among the cats will do too (they sit up to 5.3 m out)
 const PAUSE = 2.5; // seconds between two clues: each has its line to itself
-const PICTURES = Object.freeze(['🪵', '🐾', '〰️', '🌊', '🏞️']); // (the journal page's own)
+const KEPT = 8; // seconds the five pictures stay after the last
+const PICTURES = Object.freeze(['🪵', '🦶', '💦', '🌊', '🏞️']); // (the journal page's own)
 const SCENT = 0xbdf5d8;
 
 // One clue picture: a pale card with the journal's mark for it, always turned to the camera.
@@ -42,7 +44,9 @@ function picture(/** @type {number} */ i) {
     map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
   }
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ ...(map ? { map } : { color: 0xfbf3dc }) }));
+  // (drawn over everything: from some sides the row would lie inside the rock)
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ ...(map ? { map } : { color: 0xfbf3dc }), depthTest: false }));
+  sprite.renderOrder = 5;
   sprite.name = `longdry:clue${i + 1}`;
   sprite.scale.setScalar(0.4);
   sprite.visible = false;
@@ -81,6 +85,10 @@ export function buildGathering(host) {
   // the island's fallen log lies right where she stands to speak, and hides her: not drawn while the Gathering is here
   const log = host.scene.getObjectByName?.('islandLog');
   const clearLog = (/** @type {boolean} */ on) => { if (log) log.visible = !on; };
+  // the walk camera fades the Watch Rock away when it is in or behind it (src/treefade.js): the cat on top goes with it,
+  // never left sitting in mid-air
+  const tall = /** @type {{ material?: { opacity: number } } | undefined} */ (/** @type {unknown} */ (host.scene.getObjectByName?.('watchRock')));
+  const rideRock = () => { const top = ring.getObjectByName('longdry:gather-rock'); if (top) top.visible = (tall?.material?.opacity ?? 1) > 0.5; };
   import('../../world/birthdaygathering.js').then(({ planGathering }) => {
     const plan = planGathering(host.areaData, { speaker, perClan: 2 });
     if (!plan) return;
@@ -117,7 +125,7 @@ export function buildGathering(host) {
   let laid = 0, spoken = false, since = PAUSE, sinceScent = 99, sinceCall = 5, best = 0, clock = 0, shown = true;
   const call = (volume = 0.6) => walk.audio?.meow?.(volume, 0.8);
   const front = WAY[WAY.length - 1];
-  const near = (/** @type {Point} */ p) => Math.hypot(p.x - front.x, p.z - front.z) < NEAR;
+  const near = (/** @type {Point} */ p) => Math.hypot(p.x - front.x, p.z - front.z) < NEAR || Math.hypot(p.x - rock.x, p.z - rock.z) < RING;
   // prints along the way, from where she is: the camera may be looking anywhere
   const scent = (/** @type {Point} */ from) => {
     if (sinceScent < 4) return;
@@ -154,7 +162,7 @@ export function buildGathering(host) {
     if (on === shown) return;
     shown = on;
     ring.visible = on;
-    clues.forEach((s, i) => { s.visible = on && i < laid; });
+    clues.forEach((s, i) => { s.visible = on && i < laid && !(laid >= clues.length && since > KEPT); });
     if (!on) { camp.restore(); clearLog(false); }
   };
 
@@ -164,11 +172,15 @@ export function buildGathering(host) {
       show(true);
       camp.hide();
       clearLog(true);
+      rideRock();
       clock += dt; since += dt; sinceScent += dt; sinceCall += dt;
       if (!spoken) coming(dt, cat);
-      else if (laid && near(cat)) lineUp(cat);
+      else if (laid && laid < clues.length && near(cat)) lineUp(cat);
+      if (laid >= clues.length && since > KEPT) for (const s of clues) s.visible = false;
       for (const c of cats) animateCat(c.group, 'requestPet', clock + c.phase, 0);
     },
+    // (until she is there the card keeps its own two lines, which say the way: ../cards.js)
+    soFar: () => (spoken && laid < clues.length ? [words.nowLay(clues.length - laid)] : null),
     prompt: (/** @type {THREE.Vector3} */ cat) => (spoken && laid < clues.length && near(cat) ? words.lay() : null),
     interact() { lay(host.cat.position); },
     meow(/** @type {THREE.Vector3} */ cat) {

@@ -26,8 +26,10 @@ const STREAM = Object.freeze([
 ]);
 export const INLET = Object.freeze({ at: STREAM[4], reach: 1.3 });
 
-// How far off the middle of a log still counts as on it. The wood is 0.45 m to each side; Stealth and Agility forgive more.
-export const logMargin = (/** @type {{ stealth?: number, agility?: number } | null | undefined} */ stars) => 0.75 + 0.06 * (((stars?.stealth ?? 1) - 1) + ((stars?.agility ?? 1) - 1));
+// How far off the middle of a log still counts as on it. The wood is LOG_R to each side, and a child's thumb on a touch screen
+// is given a paw or two past it; Stealth and Agility forgive more.
+const LOG_R = 0.65;
+export const logMargin = (/** @type {{ stealth?: number, agility?: number } | null | undefined} */ stars) => 1 + 0.06 * (((stars?.stealth ?? 1) - 1) + ((stars?.agility ?? 1) - 1));
 
 function segGap(/** @type {Point} */ p, /** @type {Point} */ a, /** @type {Point} */ b) {
   const dx = b.x - a.x, dz = b.z - a.z;
@@ -120,15 +122,15 @@ export function campFlood() {
   for (let i = 1; i < WAY.length; i++) {
     const a = WAY[i - 1], b = WAY[i];
     const d = Math.hypot(b.x - a.x, b.z - a.z);
-    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, d + 0.3, 12), [bark, cut, cut]);
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(LOG_R, LOG_R, d + 0.3, 12), [bark, cut, cut]);
     // laid along z, pressed flat: the top stands just proud of the water
-    log.geometry.rotateX(Math.PI / 2).scale(1, 0.17 + (i % 2) * 0.012, 1);
+    log.geometry.rotateX(Math.PI / 2).scale(1, 0.12 + (i % 2) * 0.008, 1);
     log.position.set((a.x + b.x) / 2, 0, (a.z + b.z) / 2);
     log.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
     log.userData.noCast = true;
     logs.add(log);
     for (let k = 0.2; k < 1; k += 0.2) {
-      const knot = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.012, 0.05), cut);
+      const knot = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.012, 0.05), cut);
       knot.position.set(a.x + (b.x - a.x) * k + (wobble(k * 40 + i) - 0.5) * 0.2, 0.084, a.z + (b.z - a.z) * k);
       knot.rotation.y = log.rotation.y + (wobble(k * 17 + i) - 0.5) * 0.5;
       knot.scale.x = 0.4 + 0.6 * wobble(k * 9 + i);

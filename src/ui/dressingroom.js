@@ -248,7 +248,8 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
       // Clan Edition: whose land today's walk is on ("StormClan land").
       clan: isClanId(walkArea) ? walkArea : null,
       line: isClanId(walkArea) ? phrase('place.groupLand', clanName(walkArea)) : '',
-      townNote: townNoteFor(walkArea, state),
+      // (the walk's own place button is small: a story waiting there is said short, and in full on the line above Explore)
+      townNote: longDryNext(state)?.place === walkArea ? phrase('longdry.next.here') : townNoteFor(walkArea, state),
     },
     // What she has on, for the Wearing summary (display order, prizes included).
     worn: slotIds.map((slot) => ({ slot, id: equippedId(state, catalog, slot) })).filter((w) => w.id)

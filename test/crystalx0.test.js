@@ -1,7 +1,7 @@
 // Crystal Cave wing C, milestone X0 (the seams): the two new save keys (forge, songs), the six reserved journal ids, the two wing C gold stubs that the scatters must
 // not see, the circlet prize, the prompt arbiter and the partner-event routing, the clears hook and the two empty lazy stages (docs/superpowers/plans/2026-11-27-crystal-moon-wave2.md).
 import { describe, it, expect } from 'vitest';
-import { createHash } from 'node:crypto';
+import { stableSha as sha } from './helpers/stablehash.js';
 import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { readSource } from './helpers/readsrc.js';
@@ -22,7 +22,6 @@ const { createPromptArbiter } = await import('../src/world/promptarbiter.js');
 
 const fresh = (o = {}) => sanitizeSave({ version: 4, ...o });
 // (numbers are rounded to 5 places before hashing: the Linux CI's Math.sin/cos differ from a Mac's in the last bits)
-const sha = (v) => createHash('sha256').update(JSON.stringify(v, (k, x) => (typeof x === 'number' ? Math.round(x * 1e5) / 1e5 : x))).digest('hex');
 
 describe('the save keys', () => {
   it('forge and songs are in the default and round trip', () => {

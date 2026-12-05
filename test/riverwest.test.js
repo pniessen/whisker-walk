@@ -163,8 +163,10 @@ describe('with the switch on, the core did not move', () => {
     // today's River, as test/budget.test.js counts it. 2026-11-27, the River beauty
     // round: 63,778 -> 64,154 (+600 foam and ripple triangles in the dressing mesh,
     // -224 hidden stone bottoms; no mesh, no caster).
-    expect(built.triangles).toBe(64154);
-    expect(off).toEqual({ meshes: 170, casters: 133, triangles: 64154 });
+    // 2026-12-05, the bank clumps (RIV-2): 64,154 -> 64,126 (reeds, pads and lilies in
+    // the dressing mesh, paid for by never-seen triangles in the same mesh).
+    expect(built.triangles).toBe(64126);
+    expect(off).toEqual({ meshes: 170, casters: 133, triangles: 64126 });
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     // all of the difference in triangles is in the three objects that reach
