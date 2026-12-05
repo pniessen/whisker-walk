@@ -67,17 +67,17 @@ export function createClue(host, { territory, mesh, x, z, reach = 0.8 }) {
 }
 
 // One territory's story module. `build` is the chapter itself, run when something is due here; until one is written the story
-// shows its card and changes nothing. `look` draws the low water, on every walk while the water is low. With nothing due and
+// shows its card and changes nothing. `look` draws the low water, on every walk while the water is low (or while `lookNow` says). With nothing due and
 // full water the story does not start (the place's usual card, ordinary clan play). A chapter that is told says over(): the
 // hush goes then, the cats it made stay.
 /** @typedef {{ show(on: boolean): void }} Look */
 /** @param {string} territory @param {(host: StoryHost, due: import('./rules.js').Due) => (StoryLive & { over?(): boolean }) | null} [build] @param {(host: StoryHost) => Look} [look] @returns {import('../../types/placestory.js').PlaceStory} */
-export function createChapter(territory, build, look) {
+export function createChapter(territory, build, look, lookNow = dryNow) {
   return {
     start(host) {
       const mine = host.progression.state.clanPick?.mine;
       const due = dueOn(territory, host.record(), mine);
-      const low = !!look && dryNow(territory, host.record(), mine);
+      const low = !!look && lookNow(territory, host.record(), mine);
       if (!due && !low) return null;
       const water = low ? look?.(host) : null;
       const live = due && build ? build(host, due) : null;
