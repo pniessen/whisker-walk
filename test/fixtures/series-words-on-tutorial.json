@@ -109,6 +109,10 @@
    "touch": "You can swim! Walk to the bank to climb out.",
    "keys": "You can swim! Walk to the bank to climb out."
   },
+  "hint.swim.paddle": {
+   "touch": "You can paddle here! Deep water needs Sea Legs.",
+   "keys": "You can paddle here! Deep water needs Sea Legs."
+  },
   "hint.carry": {
    "touch": "You can carry it home. Or put it down.",
    "keys": "You can carry it home. Or put it down."
@@ -519,6 +523,10 @@
   "hint.swim": {
    "touch": "You can swim! Walk to the bank to climb out.",
    "keys": "You can swim! Walk to the bank to climb out."
+  },
+  "hint.swim.paddle": {
+   "touch": "You can paddle here! Deep water needs Sea Legs.",
+   "keys": "You can paddle here! Deep water needs Sea Legs."
   },
   "hint.carry": {
    "touch": "You can carry it home. Or put it down.",
