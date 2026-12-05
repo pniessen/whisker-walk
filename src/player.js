@@ -922,7 +922,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
     // water, never accidental swimming.
     setSwim(v) {
       swim = !!v;
-    },
+    }, get canSwim() { return swim; }, // (the water hint, game/tips.js, goes by it)
     // Camera zoom step (camzoom.js). `instant` skips the ease — walk start
     // uses it so a walk never opens with the camera gliding out. Under
     // reducedMotion every change is instant.

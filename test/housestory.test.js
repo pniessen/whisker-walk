@@ -21,6 +21,14 @@ import { cleanRecord } from '../src/placestory/save.js';
 import { CATALOG } from '../src/progression.js';
 import { buildCat } from '../src/cat/model.js';
 import { viewForward } from '../src/catcam.js';
+import { mulberry32 } from '../src/rng.js';
+
+// A solo walk's seed comes from Math.random, and whether she dreams on it comes from the seed. A test that counts walks sets its own source here (null: the game's).
+const walkSeeds = vi.hoisted(() => ({ source: /** @type {(() => number) | null} */ (null), drawn: 0 }));
+vi.mock('../src/game/walkresume.js', async (importOriginal) => {
+  const real = /** @type {typeof import('../src/game/walkresume.js')} */ (await importOriginal());
+  return { ...real, newWalkSeed: () => { if (!walkSeeds.source) return real.newWalkSeed(); walkSeeds.drawn += 1; return real.newWalkSeed(walkSeeds.source); } };
+});
 
 vi.stubGlobal('document', canvasStub);
 const { houseMovesArea } = await import('../src/world/housemoves.js');
@@ -262,7 +270,7 @@ describe('the story on real walks', () => {
     document.body.ownerDocument = document; // (a skill learned at a walk's end shows its card)
     await loadPlaceStory('house', false);
   });
-  afterEach(() => { delete globalThis.document; });
+  afterEach(() => { delete globalThis.document; walkSeeds.source = null; });
 
   // a walk in the house with a stand-in player (the view's yaw) and the sounds, lines and levels noted
   function atHouse(save = () => {}) {
@@ -553,6 +561,8 @@ describe('the story on real walks', () => {
   it('once done, she dreams on about every second walk; waking her shows it, and finding it earns a purr', () => {
     const done = (p) => p.savePlaceStory((s) => writePlaceStory(s, 'house', { step: 6, done: true, flags: 63, keeps: 1 }));
     const h = atHouse(done);
+    walkSeeds.source = mulberry32(6); // the same walks every run, so no luck in the count (8 of these 16 dream)
+    walkSeeds.drawn = 0;
     let dreams = 0;
     const walks = 16;
     for (let i = 0; i < walks; i++) {
@@ -563,6 +573,7 @@ describe('the story on real walks', () => {
       }
       h.w.endWalk();
     }
+    expect(walkSeeds.drawn).toBe(walks); // (every walk's seed was ours)
     expect(dreams).toBeGreaterThanOrEqual(3);
     expect(dreams).toBeLessThanOrEqual(13);
     // a walk with a dream

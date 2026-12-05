@@ -153,6 +153,7 @@ export function wantsAuto({ place, lesson = /** @type {{ finished?: boolean, ski
 const PAD_CLOSE = [0, 1, 2]; // A, B, X (standard layout); a press closes the card
 export const PHONE_W = 600; // narrower than this (or, on touch, shorter than PHONE_H) is a phone
 export const PHONE_H = 500;
+const HUD_TOP = '#hud-goals:not(.hidden), .hud-job:not(.hidden), #hud-badges:not(.hidden), #hud-map:not(.hidden)';
 const PAD_TOGGLE = 8; // Select / Back
 
 // The card on a walk. `session` gives the lesson and the pause card's presence; nothing here is sent anywhere.
@@ -182,22 +183,27 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   els.card = card;
 
   let phone = false;
-  // A phone: the card stands under whatever message is up (the tip bubble, a toast), never on it. It only ever moves down while open; if that leaves too
-  // little room for a long card, the card takes touches so it can be scrolled.
-  const clearOfMessages = () => {
+  // The card stands under what is at the top of the screen, never on it: the goals, a job's box, the skill badges and the corner map where they are above it,
+  // and on a phone whatever message is up too (the tip bubble, a toast). It only ever moves down while open; if that leaves too little room for a long card
+  // on a phone, the card takes touches so it can be scrolled.
+  const clearOfTheTop = () => {
     const h = win?.innerHeight;
-    if (!phone || !(h > 0)) return;
+    if (!(h > 0)) return;
     let low = 0;
-    for (const e of doc.querySelectorAll?.('#hud-hint:not(.hidden), #hud-toasts > *') ?? []) {
-      const r = e.getBoundingClientRect?.();
-      if (r?.height > 0 && r.top < h / 2) low = Math.max(low, r.bottom);
-    }
+    const under = (sel, mine) => {
+      for (const e of doc.querySelectorAll?.(sel) ?? []) {
+        const r = e.getBoundingClientRect?.();
+        if (r?.height > 0 && r.top < h / 2 && !(mine?.width > 0 && (r.right <= mine.left || r.left >= mine.right))) low = Math.max(low, r.bottom);
+      }
+    };
+    under(HUD_TOP, card.getBoundingClientRect?.());
+    if (phone) under('#hud-hint:not(.hidden), #hud-toasts > *');
     const at = parseFloat(card.style.top) || 0;
     if (low > 0 && low + 6 > (card.style.top.endsWith('%') ? (h * at) / 100 : at)) {
       const top = Math.round(Math.min(low + 6, h * 0.55));
-      Object.assign(card.style, { top: `${top}px`, maxHeight: `${h - top - 8}px` });
+      Object.assign(card.style, { top: `${top}px`, maxHeight: phone ? `${h - top - 8}px` : '' });
     }
-    card.style.pointerEvents = card.scrollHeight > card.clientHeight + 1 ? 'auto' : 'none';
+    if (phone) card.style.pointerEvents = card.scrollHeight > card.clientHeight + 1 ? 'auto' : 'none';
   };
 
   const size = () => {
@@ -236,10 +242,17 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     paint();
     t = 0;
     live.open = true;
-    card.style.display = 'block';
     hideOthers();
     size();
-    clearOfMessages();
+    lay();
+  }
+  // A "Your cat's stars" card (game/celebrate.js) has the screen to itself: this one waits unseen, its time not running, and no key or button closes it.
+  const covered = () => !!doc.querySelector?.('.skill-unlock');
+  function lay() {
+    const hide = covered();
+    card.style.display = hide ? 'none' : 'block';
+    if (!hide) clearOfTheTop();
+    return !hide;
   }
   function close() {
     if (!live.open) return;
@@ -254,6 +267,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     if (gone || e.repeat) return;
     const typing = /^(INPUT|TEXTAREA)$/.test(doc.activeElement?.tagName || '');
     if (typing) return;
+    if (covered()) return;
     if (live.open && (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Escape')) close();
     else if (e.code === 'KeyB' && !blocked()) toggle();
   };
@@ -271,7 +285,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     update(dt) {
       if (gone) return;
       const pad = padOf();
-      if (pad) {
+      if (pad && !covered()) {
         const down = (i) => !!pad.buttons?.[i]?.pressed;
         const edge = (i) => down(i) && !prev[i];
         if (live.open && PAD_CLOSE.some(edge)) close();
@@ -279,10 +293,9 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
         prev = [0, 1, 2, PAD_TOGGLE].reduce((a, i) => { a[i] = down(i); return a; }, /** @type {boolean[]} */ ([]));
       }
       if (waiting && !blocked()) open();
-      if (!live.open) return;
+      if (!live.open || !lay()) return;
       t += dt > 0 ? dt : 0;
       if (t > SHOW_SECS) close();
-      else clearOfMessages();
     },
     dispose() {
       if (gone) return;
