@@ -8,7 +8,8 @@ import { coop } from '../../coopseam.js';
 /** @typedef {import('../../types/placestory.js').StoryLive} StoryLive */
 /** @typedef {{ update(...args: unknown[]): void, current?: () => unknown, uiShowing?: unknown }} Rig */
 
-// Quiet while a chapter is open: no new intruder, no border patrol, no fight offered. Each system's update is wrapped on the
+// Quiet while a chapter is open: no new intruder, no border patrol, no fight offered, and no stand-still sniff (its paw prints
+// and tip would show beside the story's own; game/autosniff.js waits from its last one). Each system's update is wrapped on the
 // session object and put back. apply() may be called every frame: it takes what has been built since, and skips the walk's
 // frozen stand-ins and a fight already under way. An intruder already crossing is left to finish its route.
 /** @param {object} session */
@@ -18,6 +19,8 @@ export function createHush(session) {
   return {
     apply() {
       const s = systems();
+      const times = /** @type {{ autoSniffAt?: number, walkTime?: number }} */ (session);
+      times.autoSniffAt = times.walkTime ?? 0;
       for (const rig of [s.intruders, s.rival, s.clanFight]) {
         if (!rig || taken.has(rig) || Object.isFrozen(rig) || rig.uiShowing) continue;
         const was = rig.update;
