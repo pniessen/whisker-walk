@@ -44,6 +44,7 @@ function boardSaves() {
   }).then((m) => {
     if (m) {
       watchWrites(storage, m);
+      m.flush(); // a first install has no Board save yet: write one now, not at the game's next write
       document.addEventListener('visibilitychange', () => { if (document.hidden) m.flush(); });
     }
     return m;
