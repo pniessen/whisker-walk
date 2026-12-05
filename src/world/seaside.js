@@ -10,6 +10,7 @@ import { tintGround } from './dressing.js';
 import { propsFor } from '../propsets.js';
 import { sandTint, dressBeach, KERB_COL } from './beachdress.js';
 import { wetness } from './seasidewet.js';
+import { addWetSheen } from './seasidesheen.js';
 import { dressSeasideLife } from './seasidedecor.js';
 import { createSeasideLife, jobLife } from './seasidelife.js';
 
@@ -587,14 +588,14 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     y: 0.05,
     color: 0x4a90c0,
     shores: ['minX'],
-    // waterdress.js reads it: a wavy foam strip on the sand instead of a
-    // bank, and a far-sea apron so the slab's corners never show.
+    // waterdress.js reads it: a foam strip, not a bank, and a far-sea apron.
     style: 'sea',
     glare: WATER_TUNING.GLARE_SEA,
     quality: water.quality ?? 'high',
     reducedMotion: water.reducedMotion ?? false,
   });
   scene.add(sea.mesh);
+  addWetSheen(wet, sea, water); // SEA-1: shine and left-behind foam on the wet sand
 
   // boardwalk running north-south along the shore. Dock timber, at a repeat
   // derived from its real 4 x 90 — 4 tiles across the width is sixteen 0.25m
@@ -644,8 +645,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   pier.position.set((PIER.minX + PIER.maxX) / 2, 0.25, (PIER.minZ + PIER.maxZ) / 2);
   scene.add(pier);
 
-  // fishing boats bobbing offshore — each a pointed hull with a white stripe
-  // at the gunwale, a wheelhouse at the stern and a sail on the mast
+  // fishing boats bobbing offshore: pointed hull, gunwale stripe, stern wheelhouse, sail
   // (polish "edges" Task 3), all ONE geometry: the parts are made under
   // withLocalUuids (so their throwaway uuids leave Math.random alone) and
   // merged outside it, which makes exactly the one geometry uuid the plain
