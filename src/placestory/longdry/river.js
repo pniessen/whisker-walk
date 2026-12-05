@@ -9,6 +9,7 @@ import { createDryLook } from './water.js';
 import { createActor } from './actors.js';
 import { TERRITORIES, trustBit } from './rules.js';
 import { riverWords } from './riverwords.js';
+import { buildCeremony } from './ceremony.js';
 import { heron, fish, print } from './riverprops.js';
 import { canSwim } from '../../player.js';
 
@@ -226,4 +227,4 @@ function build(host, due) {
   };
 }
 
-export const story = createChapter('river', build, look);
+export const story = createChapter('river', build, look, undefined, { ceremony: buildCeremony });

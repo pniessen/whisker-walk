@@ -10,6 +10,7 @@ import { createChapter, createLadder } from './core.js';
 import { createActor } from './actors.js';
 import { TERRITORIES, trustBit, clueBit } from './rules.js';
 import { gorgeWords } from './gorgewords.js';
+import { buildCeremony } from './ceremony.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ x: number, z: number }} Point */
@@ -253,4 +254,4 @@ function build(host, due) {
   };
 }
 
-export const story = createChapter('gorge', build);
+export const story = createChapter('gorge', build, undefined, undefined, { ceremony: buildCeremony });

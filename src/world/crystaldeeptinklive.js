@@ -13,8 +13,6 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
-import { crystalDeepOn } from '../crystalflag.js';
-import { WING_LIVE } from '../crystalpages.js';
 import { crystalColliders, crystalY } from './crystalplan.js';
 import * as M from './crystaldeepmission.js';
 import * as T from './crystaldeeptink.js';
@@ -28,7 +26,6 @@ export const GIVE_UP = 25; // m: farther than this from her and he is back on hi
 export const REST = Object.freeze({ x: -31.35, z: -28.35, y: D.NEST.h + 0.14 }); // on the nest ledge, beside the golden mouse
 export const HANG = Object.freeze({ x: D.NOOK.x, z: D.NOOK.z, y: 1.55 }); // under the lintel, among the hanging crystals
 export const THANKS = Object.freeze([0, 0.45, 0.9]); // the three thank-you chimes, in walk seconds after he is home
-if (crystalDeepOn()) { WING_LIVE.deep = true; WING_LIVE.tink = true; } // the journal pages of the hall and of Tink show once the story is in the game
 
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
