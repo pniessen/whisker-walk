@@ -69,7 +69,7 @@ export function build(scene, opts) {
     drawWingClumps(kit, M);
     drawDeep(kit, M); // wing C (R8): the Sunken Boat, the Old Anchor and the Glow Cave, into the same two buckets
     ST.lab.buildLab(scene, P.reefY, opts?.water?.quality); // the Sealab (R13, stage 'lab'): the station inside, its hull outside, the hatch beside the Boat and the ONE light
-    ST.wreck.draw?.(kit, M, { paint: K.paint, COL: K.COL, THREE }); // the galleon (R16, the wreck stage): hull, deck, cabin, mast, cannons and the brass suit, into the same buckets
+    ST.wreck.draw?.(kit, M, { paint: K.paint, COL: K.COL, THREE, low: opts?.water?.quality?.name === 'low' }); // the galleon (R16, the wreck stage): hull, deck, cabin, mast, cannons and the brass suit, into the same buckets
     const rideKit = { THREE: K.T3, mergeGeometries: K.mergeGeometries };
     ST.ride.buildRacks(scene, rideKit, P.reefY, opts?.water?.quality); // the two mounts' racks and the mounts on them (R12, stage 'ride')
     for (const m of kit.meshes()) scene.add(m);
