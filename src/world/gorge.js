@@ -24,6 +24,7 @@ import { createGorgeLife, GORGE_BIRD_Y } from '../gorgelife.js';
 import { smoothNormals } from './rocknormals.js';
 import { gorgeBeautyParts } from './gorgebeauty.js';
 import { noise3 } from './rockrelief.js';
+import { wetRock } from './rockshade.js';
 import { ZOOM_STEPS, DEFAULT_ZOOM_STEP, CAM_CEIL_CLEAR } from '../camzoom.js';
 
 // =============================================================================
@@ -1782,12 +1783,11 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     mouths: /** @type {any} */ (GORGE_ROCK_MOUTHS), tint: gorgeRockTint, tintKey: GORGE_ROCK_TINT_KEY,
   });
   rock.name = 'gorgeRock';
-  // The lip stones and bands warm, not grey (polish-gorgelight; colour only,
-  // after the build, so the rock's cached arrays and mouth tints are untouched).
+  wetRock(rock, water.quality); // dark seep streaks down the walls (beauty GRG-1)
+  // Lip stones and bands warm, not grey (gorgelight; colour only: caches and tints untouched).
   warmStones(/** @type {THREE.Mesh} */ (rock.getObjectByName('lips')).geometry);
   scene.add(rock);
-  // The Narrows' tufts, crest shrubs and the view out to the Moor: one
-  // noCast mesh at the scene root, under local uuids (BUILD_DRAWS stays put).
+  // The Narrows' tufts, crest shrubs and Moor view: one noCast root mesh, local uuids (BUILD_DRAWS stays put).
   const rockFaces = /** @type {THREE.Mesh} */ (rock.getObjectByName('rockFaces'));
   scene.add(withLocalUuids('gorge-uuids-narrows', () => narrowsDressing(rockFaces)));
   // The cave mouths' and the camp den's rounded rock arches (polish-gorge5):

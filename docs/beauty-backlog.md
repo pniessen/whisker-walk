@@ -306,7 +306,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
   - ~~**PIN-1** (H/S, 3.0): needle-litter ground and sun shafts.~~ Done 2026-11-27 (section 8).
   - ~~**PIN-2** (M/S, 2.0): frost-tint patches.~~ Done 2026-11-27.
   - **PIN-3** (M/S, 2.0): mushrooms and ferns (about 2.6k triangles left; keep to 2k).
-  - **GRG-1** (H/S, 3.0): strata bands and wet streaks on cliff walls (vertex or shader; 0 triangles).
+  - ~~**GRG-1** (H/S, 3.0): strata bands and wet streaks on cliff walls (vertex or shader; 0 triangles).~~ Done 2026-12-05 (section 8): the strata were already there (`rockshade.js`, polish-gorgewall); the wet streaks were added.
   - **GRG-2** (M/S, 2.0): hanging ferns and vines in crevices (instanced, under 3k triangles).
   - **GRG-3** (M/S, 2.0): light pools through cave mouths.
   - **CMP-1** (H/S, 3.0): camp fire glow pool and drifting sparks (shared `camp.js`; one pass for all five territories; sparks Points, frozen under reduced motion).
@@ -345,3 +345,4 @@ A screenshot from the owner helps most in these eight areas (noon walk, from the
 | 2026-11-27 | NBH street and gardens (not NBH-1 as drawn) | see git log | neighborhood 37.8 -> 41.2 (gzip, row ceiling 110 unchanged); start-up 0 | Kerb stones and a gutter strip along all four pavements, grass blades and daisies on the pavement outer edges, soil beds with edging stones, worn earth and fallen leaves at the street trees, fuller flower patches, mailbox footing/flag/lip, lamp post base/cap/finial; all folded into the lawn, the pavements and the props own meshes (no new mesh or draw; built meshes 400 -> 316, flower patches baked 12 -> 5 meshes); place triangles 40,386 -> 42,776 (row 70,000 and coop ceiling 70,350 unchanged, coop 66,982 -> 69,460); silhouette pin re-pinned 400 -> 316 with note; picture page verify-street-beauty.html |
 
 Past rounds before this file are listed under each area in section 5.
+| 2026-12-05 | ~~GRG-1~~ | see git log | gorge 46.4 / CHUNK_AFTER; start-up unchanged | Wet seep streaks on the Gorge rock walls, in the rock's fragment shader (`rockshade.js` `wetRock`, Gorge only); the strata bands the entry also names already existed. 0 meshes, 0 triangles, rows unchanged; low tiers none; still (no animation); own hash constants. Subtle from a distance. `verify-gorge-beauty.html` takes `?w=390&h=844&day=1&wet=0` for before/after |

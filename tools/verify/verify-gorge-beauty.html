@@ -15,9 +15,11 @@
   import { createWind } from '/src/render/wind.js';
   import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
   import { createShadowFit } from '/src/render/shadowfit.js';
-  import { build } from '/src/world/gorge.js';
+  import { build, paintGorgeDay } from '/src/world/gorge.js';
 
-  const W = 1000, H = 580;
+  // ?w=390&h=844 a phone; ?day=1 the clear day's paint; ?wet=0 without the wet streaks (GRG-1)
+  const Q = new URLSearchParams(location.search);
+  const W = Number(Q.get('w') ?? 1000), H = Number(Q.get('h') ?? 580);
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(W, H);
   renderer.setPixelRatio(1);
@@ -44,6 +46,8 @@
   const wind = createWind({ reducedMotion: false });
   const area = build(scene, { water: { quality: tier, reducedMotion: false }, wind });
   scene.add(createFill(area.groundBounce));
+  if (Q.get('wet') === '0') scene.getObjectByName('gorgeRock').traverse((o) => { if (o.isMesh) o.material.userData.rockWet = false; });
+  if (Q.get('day') === '1') paintGorgeDay(scene);
   const water = waterRig(area.waterFx ?? []);
 
   const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 300);
