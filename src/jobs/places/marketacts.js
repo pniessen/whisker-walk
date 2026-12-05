@@ -5,7 +5,7 @@
 // No text anywhere: every effect is a picture or a sound.
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { createCatActor, createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE } from '../tools.js';

@@ -4,7 +4,7 @@
 // the key rat's glint, the kitten that scrambles down the crates, the barge door and its lantern. No text anywhere: every effect is a picture or a sound.
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { createCatActor, createCritterActor, createAdoptActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCat, animateCat, aimHead } from '../tools.js';

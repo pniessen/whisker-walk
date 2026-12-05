@@ -10,7 +10,7 @@
 // No text anywhere.
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { createPersonActor } from '../actors.js';
 import { buildItemMesh, boxGeo } from '../itemmeshes.js';
 import { THREE } from '../tools.js';

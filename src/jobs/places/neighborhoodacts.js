@@ -4,7 +4,7 @@
 // to the ending. No text anywhere: the birds cheep and hop, the squirrel looks back, scolds from the top of the billboard and tosses the bag down.
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
-import { registerEnding } from '../live.js';
+import { registerEnding } from '../shared.js';
 import { createCritterActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCritter, litMaterial } from '../tools.js';
