@@ -271,3 +271,60 @@ describe('Pines mother, beavers and the dam wall: hard to walk past', () => {
     w.end();
   }, 120_000);
 });
+
+describe('small things over a part', () => {
+  it('no nap, no scent over their mark and no gift spot is offered while a part is played', async () => {
+    const w = await walk('woods');
+    w.step();
+    for (const kind of ['rest', 'border-mark', 'gift-leave']) expect(w.prompt({ kind, data: {} }).s.prompt, kind).toBeNull();
+    w.end();
+  }, 120_000);
+
+  it('tips and the goals chip wait until the closing lines have gone', async () => {
+    const lines = { children: [{}] };
+    const chip = { style: {} };
+    const was = globalThis.document.getElementById;
+    globalThis.document.getElementById = (id) => (id === 'hud-goals' ? chip : id === 'hud-toasts' ? lines : was?.(id) ?? null);
+    const w = await walk('woods');
+    const tick = () => w.session.story.update(0.1, 0, w.cat);
+    // the part to its end: the old cats, the way to the spring, the stick
+    const old = w.get('longdry:old1').position;
+    w.put(old.x, old.z + 1.5);
+    w.press(2);
+    const spring = w.session.areaData.waters.find((x) => x.id === 'spring-south');
+    for (let i = 0; i < 300 && !(w.get('longdry:stick').visible); i++) {
+      const d = Math.hypot(spring.x - w.cat.x, spring.z - w.cat.z), s = Math.min(d, 0.3);
+      if (d > 0.1) { w.cat.x += ((spring.x - w.cat.x) / d) * s; w.cat.z += ((spring.z - w.cat.z) / d) * s; }
+      tick();
+    }
+    const stick = w.get('longdry:stick').position;
+    w.cat.set(stick.x, w.cat.y, stick.z);
+    tick();
+    expect(w.h.progression.state.placeStories.longdry.flags & trustBit('woods')).toBeTruthy();
+    tick();
+    expect(w.session.story.busy()).toBe(true); // the lines are still up
+    expect(chip.style.visibility).toBe('hidden');
+    lines.children = [];
+    tick();
+    expect(w.session.story.busy()).toBe(false);
+    expect(chip.style.visibility).toBe('');
+    w.end();
+  }, 120_000);
+
+  it('the five clue cards stay put once the Gathering is over, and then go', async () => {
+    const ALL = TERRITORIES.reduce((n, t) => n | trustBit(t), 0);
+    const w = await walk('pines', { record: rec({ step: 1, flags: ALL, slot: [2] }) });
+    await import('../src/world/birthdaygathering.js');
+    await new Promise((r) => setTimeout(r, 0));
+    w.put(37.4, 32.6);
+    for (let i = 0; i < 5; i++) { w.wait(3); w.press(); }
+    const cards = [1, 2, 3, 4, 5].map((i) => w.get(`longdry:clue${i}`));
+    expect(cards.every((c) => c.visible)).toBe(true);
+    const at = cards.map((c) => c.position.toArray());
+    w.put(35, 31);
+    expect(cards.map((c) => c.position.toArray())).toEqual(at);
+    w.wait(12);
+    expect(cards.some((c) => c.visible)).toBe(false);
+    w.end();
+  }, 120_000);
+});

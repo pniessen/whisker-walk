@@ -17,6 +17,7 @@ import { mulberry32 } from '../rng.js';
  */
 
 const PICK_UPS = new Set(['carry', 'collect', 'yarn-pick']);
+const ASIDES = new Set(['rest', 'border-mark', 'gift-leave']); // a nap, a scent over their mark, a gift spot: after the part
 const hash = (/** @type {string} */ s) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 const itemId = (/** @type {string} */ place, /** @type {string} */ id) => `story-${place}-${id}`;
 
@@ -148,7 +149,9 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
         // while a part is played nothing else is picked up over it (a treasure, a pebble, the wool: it stays where it lies)
         // (nor a thing of the story's own that only the story may hand her: the walk's scan knows nothing of its rules)
         const held = /** @type {{ kind?: string, data?: { story?: boolean } } | null} */ (s.prompt);
-        if (PICK_UPS.has(held?.kind ?? '') && (held?.data?.story ? live?.ownItems : api.busy())) { s.prompt = null; setPrompt(/** @type {never} */ (null)); }
+        const kind = held?.kind ?? '';
+        const away = PICK_UPS.has(kind) ? (held?.data?.story ? live?.ownItems : api.busy()) : ASIDES.has(kind) && api.busy();
+        if (away) { s.prompt = null; setPrompt(/** @type {never} */ (null)); }
         return;
       }
       s.prompt = { kind: 'story', data: api };

@@ -24,6 +24,7 @@ export const ROCK = Object.freeze({ x: 38, z: 28 });
 const NEAR = 3.5; // of the way's end: the clues can be laid
 const RING = 6.5; // of the rock: anywhere among the cats will do too (they sit up to 5.3 m out)
 const PAUSE = 2.5; // seconds between two clues: each has its line to itself
+const KEPT = 8; // seconds the five pictures stay after the last
 const PICTURES = Object.freeze(['🪵', '🦶', '💦', '🌊', '🏞️']); // (the journal page's own)
 const SCENT = 0xbdf5d8;
 
@@ -161,7 +162,7 @@ export function buildGathering(host) {
     if (on === shown) return;
     shown = on;
     ring.visible = on;
-    clues.forEach((s, i) => { s.visible = on && i < laid; });
+    clues.forEach((s, i) => { s.visible = on && i < laid && !(laid >= clues.length && since > KEPT); });
     if (!on) { camp.restore(); clearLog(false); }
   };
 
@@ -174,7 +175,8 @@ export function buildGathering(host) {
       rideRock();
       clock += dt; since += dt; sinceScent += dt; sinceCall += dt;
       if (!spoken) coming(dt, cat);
-      else if (laid && near(cat)) lineUp(cat);
+      else if (laid && laid < clues.length && near(cat)) lineUp(cat);
+      if (laid >= clues.length && since > KEPT) for (const s of clues) s.visible = false;
       for (const c of cats) animateCat(c.group, 'requestPet', clock + c.phase, 0);
     },
     // (until she is there the card keeps its own two lines, which say the way: ../cards.js)

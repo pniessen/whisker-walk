@@ -106,6 +106,9 @@ export function createClue(host, { territory, mesh, x, z, reach = 0.8 }) {
   };
 }
 
+const CLOSING_MAX = 30; // seconds: however long the screen keeps talking, a told part lets go
+const linesUp = () => (globalThis.document?.getElementById?.('hud-toasts')?.children?.length ?? 0) > 0;
+
 // One territory's story module. `build` is the chapter itself (her prologue or a visit), `later` what this place has of the
 // saga's end (the Gathering, the dam, the ceremony), each run when it is due here; where none is written the story shows its card and changes
 // nothing. `look` draws the low water, on every walk while the water is low (or while `lookNow` says). With nothing due and
@@ -140,10 +143,17 @@ export function createChapter(territory, build, look, lookNow = dryNow, later = 
       const quiet = () => { if (live?.over?.()) hush?.restore(); else hush?.apply(); };
       // The walk builds its intruders and patrol just after it starts its story, in the same tick: hush them before the first frame.
       queueMicrotask(() => { if (!gone && !coop.two) quiet(); });
+      // A part is "being played" until its closing lines have left the screen: no tip, goals chip or card pops up over them.
+      const playing = () => !!live && (live.busy ? live.busy() : !live.over?.());
+      let closing = 0; // seconds left for those lines
+      const hear = (/** @type {number} */ dt) => {
+        if (playing()) closing = CLOSING_MAX;
+        else if (closing > 0) closing = linesUp() ? closing - dt : 0;
+      };
       return {
         ...live,
-        busy: () => !!live && (live.busy ? live.busy() : !live.over?.()),
-        update(dt, t, catPos) { water?.show(true); live?.update?.(dt, t, catPos); tellNext(); quiet(); },
+        busy: () => playing() || closing > 0,
+        update(dt, t, catPos) { water?.show(true); live?.update?.(dt, t, catPos); tellNext(); quiet(); hear(dt); },
         settled() { quiet(); live?.settled?.(); },
         paused() { hush?.restore(); water?.show(false); live?.paused?.(); },
         dispose() { gone = true; tellSoFar(null); hush?.restore(); water?.show(false); live?.dispose?.(); },
