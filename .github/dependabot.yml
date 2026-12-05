@@ -12,11 +12,6 @@ updates:
       # full `npx vitest run` finishes under it.
       - dependency-name: "vitest"
         update-types: ["version-update:semver-major"]
-      # vite 8.4 stalls the full suite the same way (the four CI test shards ran 22+ minutes
-      # with no result, 2026-11-30; vite 8.2 finishes in about 9). Remove once a later 8.x is
-      # tried on a branch and the four shards finish in their usual time.
-      - dependency-name: "vite"
-        versions: ["8.4.x"]
     groups:
       # three, its types and three-mesh-bvh must move together. Majors and
       # minors of three can change rendering, so these PRs need the budget
