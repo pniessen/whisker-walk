@@ -24,6 +24,15 @@ The trial already works: touch, menu, 30 fps. What is missing is (1) safety for 
 - Not done from P1: avatars beside the cat's name (7), drags other than the walk's (the dressing-room spin, the
   map pan) are not mirrored when the screen is turned around (6).
 
+## Owner's decisions (2026-12-05)
+
+- The Board runs the everyday build; the family's words come from entering the family code once on the console
+  (kept in the Board save). The family build (`build:board-family`, with the house from the private submodule, which is
+  now checked out on the owner's Mac and the build box) stays available but is not installed: it would start every child
+  on a fresh family cat.
+- Cloud sync stays on in the Board build, as on every other device; the Board save is the local backup.
+- One child at a time (profiles plus "Turn the screen around"): no touch co-op (item 9 closed).
+
 ## P0: before the kids rely on it
 
 1. **Save to Board.save (M).** Today every reinstall wipes the cats (localStorage). `Board.save.create/update/load/list` takes one opaque byte blob, 16 MB per save, 64 MB per app, 100-character description (docs `/guides/save-games`). Mirror the existing save into a Board save on each normal save point, and restore from it when localStorage is empty. Touches `src/savecode.js`, `src/savekeys.js`, `src/board/boot.js` (a new `src/board/save.js`). Risks: no direct delete exists (remove players from the save and the OS deletes it); a changed saved-game format needs the owner's say-so under CLAUDE.md, so reuse the existing export code string unchanged; `Board.save` rejects off-device, so guard it. **Cover images cannot be written from the Web SDK** (docs: only Unity writes them; `save.d.ts` has no cover parameter), so the "saves with cover images" idea is not possible yet. Reading covers works.
