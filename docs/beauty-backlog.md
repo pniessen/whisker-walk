@@ -55,10 +55,10 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 2026-11-27 | ~~WDS-1~~, WDS-3 part | see git log | woods chunk 30.0 -> 31.7; start-up 0 | Sun dapples and yellower greens as ground colour (0 triangles); fallen twigs, tree roots, three fairy rings, path-edge tufts and wood anemones folded into the forestFloor mesh (+569 triangles, 68,810 -> 69,379; no new mesh or draw; row 70,000 untouched); picture page verify-woods-beauty.html |
 | 1 | NBH-1 | 3.0 | H/S | Front-garden flower clumps and lawn colour patches on the Neighborhood street |
 | 2 | NBH-2 | 3.0 | H/S | Dusk window glows and porch-lamp light pools on the street houses |
-| 3 | PRK-1 | 3.0 | H/S | Park flower beds and meadow clumps |
+| 3 | ~~PRK-1~~ | 3.0 | H/S | Park flower beds and meadow clumps (done 2026-11-27, parkbeauty.js) |
 | 4 | MKT-2 | 3.0 | H/S | Market string bulbs and lantern light pools at dusk |
 | 5 | LGT-1 | 3.0 | H/S | Lighthouse sea sparkle path and whitecaps |
-| 6 | SEA-1 | 3.0 | H/S | Seaside tide-foam lines and wet-sand sheen (shader, no triangles) |
+| 6 | ~~SEA-1~~ | 3.0 | H/S | Seaside tide-foam lines and wet-sand sheen (done 2026-12-05, section 8) |
 | 7 | MOR-1 | 3.0 | H/S | Moor heather drifts and gorse patches (vertex colour only) |
 | 8 | RIV-1 | 3.0 | H/S | River sparkle and foam round the stepping stones |
 | 9 | FRM-1 | 3.0 | H/S | Farm crop-row colour variation and field-edge wildflowers |
@@ -160,7 +160,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (b) 29.4 kB, 178/210 meshes (32 left), 28.2k/40k triangles.
 - (c) 3.1k triangles and 19 meshes per 1000 m2 (est.): the sparsest street area by mesh density; palette 20; own fog yes; music `park` theme.
 - (d)
-  - **PRK-1** (H/S, 3.0): flower beds and meadow clumps. Brief: 8 clumps around paths and the fountain, one InstancedMesh (+1 mesh), 5 hues; frozen sway under reduced motion; LOW halves. Budget: +1 mesh, +1k triangles (est.).
+  - ~~**PRK-1** (H/S, 3.0): flower beds and meadow clumps.~~ Done 2026-11-27 in the Park beauty round (`parkbeauty.js`, commit 7a16e9e7): beds round the fountain and wildflower clumps in the north meadow.
   - **PRK-2** (M/S, 2.0): dappled light pools under trees. Brief: merged noCast soft quads under the 10 biggest canopies (leaf-light blobs as Greenhouse round 4 did); static; LOW drops. +1 mesh.
   - **PRK-3** (M/S, 2.0): pond/fountain sparkle: a small additive glint mesh with a time-scrolled alpha, frozen under reduced motion. +1 mesh.
   - **PRK-4** (M/S, 2.0): picnic blanket, kite and dropped-hat story props on the lawn (one merged mesh). +1 mesh.
@@ -180,7 +180,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (b) 43.8 kB, 72/85 meshes, 31.1k/34.9k triangles (3.8k left).
 - (c) 4.5k triangles and 10.5 meshes per 1000 m2 (est.); palette 85; fog yes; music `seaside`.
 - (d)
-  - **SEA-1** (H/S, 3.0): tide-foam lines and wet-sand sheen as a shader on the existing sand/water meshes (0 meshes, 0 triangles). Time-scrolled; frozen under reduced motion; LOW uses a static band.
+  - ~~**SEA-1** (H/S, 3.0): tide-foam lines and wet-sand sheen.~~ Done 2026-12-05 (section 8). The surf strip and painted wrack lines were already there; `seasidesheen.js` added the sheen and the left-behind lace.
   - **SEA-2** (M/S, 2.0): towels, buckets and kite props, one merged mesh at under 800 triangles.
   - **SEA-3** (H/S est., 3.0): warm low-sun sky band, opt-in via `sky.js`/`dusk.js` exactly as `1ae6e13e` did for the Lighthouse. Touches shared sky files; check the idle rule for conflicts.
   - **SEA-4** (L/S, 1.0): shells and starfish scatter in the existing paint bucket.
@@ -343,5 +343,6 @@ A screenshot from the owner helps most in these eight areas (noon walk, from the
 |---|---|---|---|---|
 | 2026-11-27 | ~~GRN-1~~ | COMMIT | 37.1 / 37.8 (greenhouse); start-up +0.01 | Condensation beads and runnels in the glass material's fragment shader; 0 meshes, 0 triangles, row unchanged; low tier none, medium beads only; runnels frozen under reduced motion; no picture page (shader, not renderable headless); warmth/lamp not wired (no light state) |
 | 2026-11-27 | NBH street and gardens (not NBH-1 as drawn) | see git log | neighborhood 37.8 -> 41.2 (gzip, row ceiling 110 unchanged); start-up 0 | Kerb stones and a gutter strip along all four pavements, grass blades and daisies on the pavement outer edges, soil beds with edging stones, worn earth and fallen leaves at the street trees, fuller flower patches, mailbox footing/flag/lip, lamp post base/cap/finial; all folded into the lawn, the pavements and the props own meshes (no new mesh or draw; built meshes 400 -> 316, flower patches baked 12 -> 5 meshes); place triangles 40,386 -> 42,776 (row 70,000 and coop ceiling 70,350 unchanged, coop 66,982 -> 69,460); silhouette pin re-pinned 400 -> 316 with note; picture page verify-street-beauty.html |
+| 2026-12-05 | ~~SEA-1~~ (PRK-1 found already done) | see git log | seaside chunk SEACHUNK; start-up unchanged | Wet-sand sheen and two broken lines of left-behind foam as a fragment-shader patch on the existing wet-sand mesh (`seasidesheen.js`); 0 meshes, 0 triangles, 0 textures, no random draws, no limit raised; dusk and rain clones keep it; low tier and reduced motion still; seaside.js line-neutral; picture page verify-seaside-sheen.html |
 
 Past rounds before this file are listed under each area in section 5.
