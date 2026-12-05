@@ -36,7 +36,7 @@
     "reports": "node scripts/reports-summary.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.119.2",
+    "@supabase/supabase-js": "^2.120.0",
     "three": "^0.187.0"
   },
   "devDependencies": {
