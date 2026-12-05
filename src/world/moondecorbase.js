@@ -1,6 +1,7 @@
-// The base's decor rows (props, cables, footprints) and the decor drawing, brought with the rover stage (moonstagerover.js imports this file): see moondecor.js.
+// The base's decor rows (props, cables, footprints), the placing and the decor drawing, brought with the rover stage (moonstagerover.js imports this file): see moondecor.js.
 import { ST } from './moonstages.js';
 import { drawDecor } from './moondecorparts.js';
+import { decorList } from './moondecor.js';
 
 const D = (a) => (a * Math.PI) / 180;
 
@@ -29,3 +30,4 @@ export const BASE_ROWS = Object.freeze([
 
 ST.decorRows = { ...ST.decorRows, base: BASE_ROWS };
 ST.drawDecor = drawDecor;
+ST.decorList = decorList;
