@@ -145,6 +145,24 @@ describe('the dam on real walks', () => {
     for (const name of ['longdry:beaver1', 'longdry:carrier1', 'longdry:dam']) expect(w.get(name), name).toBeFalsy();
   }, 120_000);
 
+  it('if she does not drag round, the view turns to the dam and its arrow, once', async () => {
+    const w = await walk();
+    w.find(); w.talk(); w.lead();
+    const { walk: game } = w.session.story.host;
+    const yaws = [];
+    const asked = []; // whether she had been asked to drag, at each turn
+    game.player = { ...game.player, setViewYaw: (v) => { yaws.push(v); asked.push(/Drag the screen to look/.test(w.said())); } };
+    w.h.camera.position.set(-24, 3, -9);
+    w.h.camera.lookAt(-24, 0, -30);
+    w.go(-30, -12); w.go(-24, -6.5);
+    w.wait(8);
+    expect(yaws).toHaveLength(1);
+    expect(asked).toEqual([true]); // (asked first)
+    // the camera behind her on that heading looks at the dam (south of her)
+    expect(Math.cos(yaws[0])).toBeLessThan(-0.9);
+    w.h.w.endWalk();
+  }, 120_000);
+
   it('gives way in the end even if she never looks', async () => {
     const w = await walk();
     w.find(); w.talk(); w.lead();

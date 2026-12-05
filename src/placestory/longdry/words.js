@@ -12,7 +12,7 @@ export const LONGDRY_LINES = Object.freeze({
   'longdry.card.water': 'The water is failing. Find out why.',
   'longdry.card.trust': (/** @type {number} */ n, /** @type {number} */ left) => `${n} ${group()}${n === 1 ? ' trusts' : 's trust'} you. ${left} to go.`,
   'longdry.card.gathering': () => `The ${group()}s are waiting on the island.`,
-  'longdry.where.island': 'Follow the sandy path to the lake, then cross the plank bridge.',
+  'longdry.where.island': 'Take the sandy path to the lake and plank bridge. Walk right up to the tall rock.',
   'longdry.where.gorge': 'Cross the stepping stones, turn right, and find where the path climbs.',
   'longdry.where.pines': () => `Here the water is rising! At the sandy path’s first bend, turn left to ${clanName('pines')}’s flooded ${home()}.`,
   'longdry.card.dam': 'The Moor’s beavers need a new home.',

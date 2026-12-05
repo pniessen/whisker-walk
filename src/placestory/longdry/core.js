@@ -10,14 +10,17 @@ import { coop } from '../../coopseam.js';
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {import('../../types/placestory.js').StoryLive} StoryLive */
 /** @typedef {{ update(...args: unknown[]): void, current?: () => unknown, uiShowing?: unknown }} Rig */
-/** @typedef {{ autoSniffAt?: number, walkTime?: number, noseNextAt?: number, questTrailAt?: number, findNoseAt?: number }} Times */
+/** @typedef {{ autoSniffAt?: number, walkTime?: number, noseNextAt?: number, questTrailAt?: number, findNoseAt?: number, idleTime?: number }} Times */
 
 // Quiet while a chapter is open: no new intruder, no border patrol, no fight offered, and no stand-still sniff (its paw prints
 // and tip would show beside the story's own; game/autosniff.js waits from its last one). Each system's update is wrapped on the
 // session object and put back. apply() may be called every frame: it takes what has been built since, and skips the walk's
 // frozen stand-ins and a fight already under way. An intruder already crossing is left to finish its route.
-/** @param {object} session */
-export function createHush(session) {
+const NO_NAP = 7.5; // seconds still: she may sit and wash, but not curl up asleep (game/avatar.js naps from 8)
+// And no sighting is announced over the part's lines: not marked as seen, so it counts once the part is told.
+/** @param {object} session @param {{ awardOnce(type: string, key: string, label: string): number }} [log] */
+export function createHush(session, log) {
+  let award = /** @type {{ was: NonNullable<typeof log>['awardOnce'], now: NonNullable<typeof log>['awardOnce'] } | null} */ (null);
   const taken = /** @type {Map<Rig, { was: Rig['update'], now: Rig['update'] }>} */ (new Map());
   const systems = () => /** @type {Record<string, Rig | undefined>} */ (/** @type {unknown} */ (session));
   return {
@@ -25,6 +28,13 @@ export function createHush(session) {
       const s = systems();
       const times = /** @type {Times} */ (session);
       times.autoSniffAt = times.walkTime ?? 0;
+      if ((times.idleTime ?? 0) > NO_NAP) times.idleTime = NO_NAP;
+      if (log?.awardOnce && !award) {
+        const was = log.awardOnce;
+        const now = (/** @type {string} */ type, /** @type {string} */ key, /** @type {string} */ label) => (type === 'critter' && key.startsWith('spot-') ? 0 : was.call(log, type, key, label));
+        log.awardOnce = now;
+        award = { was, now };
+      }
       // nor the yellow trails to a treasure or a neighbour's lost thing (game/interactsenses.js), or to the walk's hidden find
       // (foundwear/live.js): only the story's own spots
       times.noseNextAt = times.questTrailAt = times.findNoseAt = Infinity;
@@ -39,6 +49,8 @@ export function createHush(session) {
     restore() {
       for (const [rig, { was, now }] of taken) if (rig.update === now) rig.update = was;
       taken.clear();
+      if (log && award && log.awardOnce === award.now) log.awardOnce = award.was;
+      award = null;
       const times = /** @type {Times} */ (session);
       if (times.noseNextAt === Infinity) delete times.noseNextAt;
       if (times.questTrailAt === Infinity) delete times.questTrailAt;
@@ -131,7 +143,7 @@ export function createChapter(territory, build, look, lookNow = dryNow, later = 
       const live = due && make ? make(host, due, /** @type {never} */ (water)) : null;
       if (!live && !water) return {};
       tellSoFar(live?.soFar);
-      const hush = live ? createHush(host.session) : null;
+      const hush = live ? createHush(host.session, /** @type {{ log?: Parameters<typeof createHush>[1] }} */ (/** @type {unknown} */ (host.walk))?.log) : null;
       const deep = live ? createDeepHelp(host, { early: due?.kind === 'ceremony' }) : null;
       let gone = false;
       // the visit that earns the last clan's trust says at once where to go

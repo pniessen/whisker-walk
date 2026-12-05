@@ -122,6 +122,12 @@ function build(host, due) {
   const onRock = (/** @type {Point} */ cat) => dist(cat, ROCK) < ROCK.r + 0.2;
   const dry = (/** @type {Point} */ cat) => !!host.session.perched || !inFlood(cat) || onRock(cat) || logGap(cat) <= margin;
 
+  // takes a line of the story's off the screen once it is no longer true
+  const unsay = (/** @type {string} */ line) => {
+    const box = globalThis.document?.getElementById?.('hud-toasts');
+    for (const el of Array.from(box?.children ?? [])) if (el.textContent === line) el.remove();
+  };
+
   function finish() {
     stage = 'done';
     campQuiet.restore();
@@ -166,6 +172,7 @@ function build(host, due) {
     if (i < 0) {
       // by the rock but in the water: no kit is on offer there, so say why (not over and over)
       if (sinceWet > 12 && dist(cat, ROCK) < NEAR_R && !dry(cat)) { sinceWet = 0; host.say(words.wet()); }
+      if (reachable(cat) >= 0) unsay(words.wet()); // (up there now: the line is not left beside the pick-up button)
       if (ladder.update(dt) >= 3 && dist(cat, ROCK) > 5) scent(cat, dist(cat, GATE) > 3 ? GATE : DRY_END, 4);
       if (sinceCall > 7) { sinceCall = 0; call(0.4); }
       return;

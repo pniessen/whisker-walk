@@ -219,3 +219,22 @@ describe('River: the card’s way to the old cats, on the ground', () => {
     expect(LONGDRY_LINES['longdry.card.where.river']()).toMatch(/turn sharp right/);
   });
 });
+
+describe('small things over a part', () => {
+  it('no cat dozes off, and a sighting waits until the part is told', async () => {
+    const { createHush } = await import('../src/placestory/longdry/core.js');
+    const awarded = [];
+    const log = { awardOnce: (type, key) => { awarded.push(key); return 5; } };
+    const was = log.awardOnce;
+    const session = { idleTime: 30 };
+    const hush = createHush(session, log);
+    hush.apply();
+    expect(session.idleTime).toBeLessThan(8); // (game/avatar.js naps from 8 for a napper)
+    expect(log.awardOnce('critter', 'spot-stray-1', 'a cat')).toBe(0);
+    expect(log.awardOnce('critter', 'pounce-3', 'a mouse')).toBe(5);
+    expect(log.awardOnce('quest', 'placestory-pines', 'x')).toBe(5);
+    expect(awarded).toEqual(['pounce-3', 'placestory-pines']);
+    hush.restore();
+    expect(log.awardOnce).toBe(was);
+  });
+});

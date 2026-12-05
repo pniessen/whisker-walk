@@ -160,7 +160,7 @@ describe('the start card', () => {
       ['The water is failing. Find out why.', 'StormClan’s old cats wait by the fallen log. Follow the sandy path to the left.'],
       ['1 clan trusts you. 4 to go.', 'BrookClan’s old cats wait by the stepping stones. Go left. At the fork, turn sharp right.'],
       ['4 clans trust you. 1 to go.', 'A GaleClan cat is waiting just up the sandy path.'],
-      ['The clans are waiting on the island.', 'Follow the sandy path to the lake, then cross the plank bridge.'],
+      ['The clans are waiting on the island.', 'Take the sandy path to the lake and plank bridge. Walk right up to the tall rock.'],
       ['The Moor’s beavers need a new home.', 'Follow the sandy path to the river, then go west to the wall of sticks.'],
       ['Your clan is waiting for you at camp.', 'Go up, cross the stepping stones to the left, and find the tall rock at camp.'],
     ]);
