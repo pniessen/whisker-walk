@@ -25,9 +25,27 @@ export function startBoard() {
     return;
   }
   readout();
+  bigText();
   perfMirror();
   pauseMenu();
   touchBridge();
+}
+
+// TV mode's large type, without the rest of TV mode. Its look is plain CSS under html.tv, sized by --tv-s
+// (src/tv/tv.css, fonts.css); its controller parts (button pictures, the letter picker, longer toasts) are
+// JavaScript in src/tv/index.js, which is not loaded here, so touch play is unchanged. The Board is read from
+// arm's length rather than a sofa, so the scale is a little under TV's, and it has a bezel instead of TV
+// overscan, so the 5 % safe margins shrink to a sliver.
+const BOARD_TEXT_SCALE = 0.85;
+function bigText() {
+  Promise.all([import('../tv/fonts.css'), import('../tv/tv.css')]).then(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--tv-s', String(BOARD_TEXT_SCALE));
+    root.style.setProperty('--tv-safe-x', '1.5vw');
+    root.style.setProperty('--tv-safe-y', '2vh');
+    root.classList.add('tv');
+    log(`big text on (scale ${BOARD_TEXT_SCALE})`);
+  }).catch((err) => log('big text failed', String(err)));
 }
 
 // The game's own performance log (src/perflog.js) keeps its rows on the device only. On the console nobody can open
