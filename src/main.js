@@ -390,7 +390,7 @@ function init() {
     // With ?perf the readout stays on even if the Settings box is unchecked, by design.
     perfHud.setEnabled(settings.get('perfReadout') || perfFlag);
     haptics.setEnabled(settings.get('haptics'));
-    loadCouch?.(); if (splitOn()) loadSplit?.(); // switched on in Settings: no reload
+    loadCouch?.(); if (loadCouch === null && splitOn()) loadSplit?.(); // switched on in Settings: no reload (split once couch play has loaded)
   }
   if (__BOARD__) import('./board/boot.js').then((m) => m.startBoard({ settings, applySettings, onVolumeHeard: () => { audio.getContext().resume?.()?.catch?.(() => {}); audio.chime(); } })).catch((err) => note('board', err)); // the Board console builds only (src/board/)
   applySettings();
