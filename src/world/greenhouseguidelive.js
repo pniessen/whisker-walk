@@ -13,7 +13,7 @@ import { onTv } from '../tvseam.js';
 import { goalOf, goalWords, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, OFFER_R } from './greenhouseguide.js';
 import * as P from './greenhouseplan.js';
 import { withLocalUuids } from './localuuids.js';
-import { placeLine } from './guideroom.js';
+import { placeLine, clearToasts } from './guideroom.js';
 
 export const LOOK_EVERY = 0.25; // s
 export const WATCH_MS = 500; // ms between looks: a look with no frame since the last one (the walk is paused) hides the guide (a frame counter, no clock)
@@ -200,6 +200,7 @@ export function createGreenhouseGuideLive(ctx) {
       try { offTv?.(); } catch { /* none */ }
       if (watch !== undefined && watch !== null) win?.clearInterval?.(watch);
       root?.remove?.();
+      clearToasts(doc, win, true); // (the toasts go back to their own place)
       scene?.remove(ring);
       ring.geometry.dispose();
       ring.material.dispose();

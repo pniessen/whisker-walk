@@ -57,6 +57,22 @@ export function edgePoint(rel, rect, out = { x: 0, y: 0 }) {
   }
   return out;
 }
+// A speech chip (w x h px) beside a picture that is `half` px half-wide at p: to its right, else to its left, and always wholly between the side margins (a picture far off one
+// side would otherwise carry the chip off the page and widen it), never above `minTop` (the direction line). out.x is the chip's left edge, or its right edge when out.flip.
+export function chipSpot(p, half, w, h, W, H, edge, side, minTop = 0, out = { x: 0, y: 0, flip: false }) {
+  out.flip = false;
+  out.x = W / 2;
+  out.y = H * 0.3;
+  if (p.ok) {
+    out.x = p.x + half + 6;
+    out.y = p.y - half * 0.35;
+    if (out.x + w > W - edge) { out.flip = true; out.x = p.x - half - 6; }
+  }
+  const own = out.flip ? w : 0;
+  out.x = Math.max(side + own, Math.min(W - side - w + own, out.x));
+  out.y = Math.max(out.y, minTop + h / 2);
+  return out;
+}
 // A point's place on the screen (pixels) for a view of W x H: ok false when it is behind the camera.
 export function projectPoint(view, x, y, z, W, H, out = { ok: false, x: 0, y: 0, depth: 0 }) {
   const dx = x - view.x; const dy = y - view.y; const dz = z - view.z;
