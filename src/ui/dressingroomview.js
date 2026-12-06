@@ -22,11 +22,32 @@ import { newBuilder, editBuilder, reduceBuilder, isDirty, buildBuilderModel, ren
 
 export { INITIAL_DRESSING_UI, reduceDressingUi };
 
+/**
+ * Name ideas from the lazy nameideas.js (loaded the first time the builder shows): [] until it has loaded,
+ * then onLoaded re-renders. The cat being edited does not count as taken. `round` is the "More ideas" count.
+ */
+const nameIdeas = (() => {
+  /** @type {typeof import('./nameideas.js') | null} */
+  let mod = null;
+  let loading = false;
+  return {
+    round: 0,
+    /** @param {number} round @param {{ id?: string, name: string }[]} cats @param {string | null | undefined} editing @param {() => void} onLoaded */
+    get(round, cats, editing, onLoaded) {
+      if (!mod && !loading) {
+        loading = true;
+        import('./nameideas.js').then((m) => { mod = m; onLoaded(); }).catch(() => { loading = false; });
+      }
+      return mod ? mod.nameIdeas({ taken: cats.filter((c) => c.id !== editing).map((c) => c.name), round }) : /** @type {string[]} */ ([]);
+    },
+  };
+})();
+
 const has = (obj, k) => !!obj && typeof k === 'string' && Object.prototype.hasOwnProperty.call(obj, k);
 
 const DR_SELECTOR = '[data-dr-sheet],[data-dr-buy-cat],[data-dr-place-buy],[data-dr-cat],[data-dr-acc],[data-dr-slot],[data-dr-place],[data-dr-wardrobe],'
   + '[data-dr-wardrobe-done],[data-dr-more-cats],[data-dr-outfit],[data-dr-outfit-save],[data-dr-outfit-del],[data-dr-outfit-yes],[data-dr-outfit-keep],'
-  + '[data-dr-mine],[data-dr-make],[data-dr-buy-slots],[data-dr-remove-all],[data-dr-remove-cats],[data-dr-edit],[data-dr-pose],[data-cb-pick],[data-cb-personality],[data-cb-cancel],[data-cb-name-open],[data-cb-done],[data-cb-leave],[data-cb-stay],'
+  + '[data-dr-mine],[data-dr-make],[data-dr-buy-slots],[data-dr-remove-all],[data-dr-remove-cats],[data-dr-edit],[data-dr-pose],[data-cb-pick],[data-cb-personality],[data-cb-cancel],[data-cb-name-open],[data-cb-idea],[data-cb-more-ideas],[data-cb-done],[data-cb-leave],[data-cb-stay],'
   + '[data-dr-map-place],[data-dr-map-close],[data-dr-choose],[data-dr-choose-done]';
 // Opening the world map's card lands focus on its one button (or ✕ when it
 // has none), by keyboard or touch; a keyboard close goes back to the place on
@@ -120,13 +141,12 @@ export function createDressingRoom({
     pickerBusy = true;
     let name = /** @type {string | null} */ (null);
     try {
-      name = await /** @type {(o: object) => Promise<string | null>} */ (tvHooks.picker)({ initial: ui.builder.draft.name, valid: validPetName, titleId: 'pad.picker.title.cat' });
+      name = await /** @type {(o: object) => Promise<string | null>} */ (tvHooks.picker)({ initial: ui.builder.draft.name, valid: validPetName, titleId: 'pad.picker.title.cat', ideas: (r) => nameIdeas.get(r, myCats(), ui.builder?.id, onChange) });
     } catch { /* no picker: the box still works */ }
     pickerBusy = false;
     if (!ui.builder) return;
     if (name != null) builderOp({ type: 'name', value: name });
-    focusAfter = '[data-cb-name-open]';
-    renderPending = false;
+    focusAfter = '[data-cb-name-open]'; renderPending = false;
     onChange(); // the held render, with the new name in it
   }
   const builderOp = (action) => { if (ui.builder) dispatch({ type: 'builder', builder: reduceBuilder(ui.builder, action) }); };
@@ -215,7 +235,7 @@ export function createDressingRoom({
       return renderDressingRoomHtml({
         model: m, headerHtml, startHtml, extrasHtml, thumbs: t,
         ui: {
-          builderHtml: `<section class="cb" id="cb">${renderBuilderHtml({ ...bm, pickerLabel: pickerLabel(bm.name) })}</section>`,
+          builderHtml: `<section class="cb" id="cb">${renderBuilderHtml({ ...bm, pickerLabel: pickerLabel(bm.name), ideas: nameIdeas.get(nameIdeas.round, myCats(), ui.builder?.id, onChange) })}</section>`,
           heroName: bm.name || YOUR_CAT, heroBlurb: bm.blurb,
           // no live cat (no WebGL, or no stage): a still picture cannot sit, so no toggle
           pose: stage && !stage.failed ? builderPose : null,
@@ -603,6 +623,8 @@ export function createDressingRoom({
     else if (d.drPose !== undefined) onPose(d.drPose);
     else if (d.cbPick !== undefined) builderOp({ type: 'pick', field: d.cbPick, value: d.cbValue });
     else if (d.cbPersonality !== undefined) builderOp({ type: 'personality', value: d.cbPersonality });
+    else if (d.cbIdea !== undefined) builderOp({ type: 'name', value: d.cbIdea });
+    else if (d.cbMoreIdeas !== undefined) nameIdeas.round += 1;
     else if (d.cbNameOpen !== undefined) { focusAfter = null; openNamePicker(); return true; } // no render under the card
     else if (d.cbCancel !== undefined) onCancel();
     else if (d.cbLeave !== undefined) dispatch({ type: 'builder', builder: null });
@@ -612,8 +634,7 @@ export function createDressingRoom({
       if (ui.builder && !buildBuilderModel(ui.builder).canDone) { focusAfter = null; pointAtName(t); return true; }
       onDone();
     }
-    inClick = true;
-    try { onChange(); } finally { inClick = false; }
+    inClick = true; try { onChange(); } finally { inClick = false; }
     return true;
   }
 
