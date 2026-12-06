@@ -8,7 +8,7 @@ import { readSource } from './helpers/readsrc.js';
 
 addPhrases(LINES);
 const chunk = readSource('src/ui/freshcat.js');
-const home = readSource('src/ui/homebase.js');
+const home = (readSource('src/ui/homebase.js') + readSource('src/ui/settingssheet.js') + readSource('src/ui/togethersheet.js'));
 const say = () => Object.fromEntries(Object.keys(LINES).map((id) => [id, phrase(id, 'A', 'B')]));
 
 describe('Start a fresh cat: the words', () => {

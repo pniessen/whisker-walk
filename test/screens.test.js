@@ -202,7 +202,7 @@ describe('walk summary markup (walk.js source)', () => {
 
 describe('Settings: switches, soft sliders, pill selects', () => {
   const css = () => readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
-  const hb = () => readSource('src/ui/homebase.js');
+  const hb = () => (readSource('src/ui/homebase.js') + readSource('src/ui/settingssheet.js') + readSource('src/ui/togethersheet.js'));
   // The body of the first rule whose selector list contains `sel`.
   const rule = (sel) => {
     const s = css();
@@ -223,7 +223,7 @@ describe('Settings: switches, soft sliders, pill selects', () => {
   it('every settings checkbox goes through the switch row, ids unchanged', () => {
     const s = hb();
     // Both halves of the old Settings: Sound & controls, then Game settings.
-    const at = s.indexOf('function renderControls');
+    const at = s.indexOf('function renderControlsHtml');
     const body = s.slice(at, s.indexOf('function renderFriendCode', at));
     expect(body).not.toContain('type="checkbox"');
     for (const id of ['set-muted', 'set-invert-y', 'set-left-handed', 'set-reduced-motion', 'set-hide-chat', 'set-perf-readout']) {
