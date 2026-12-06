@@ -129,8 +129,14 @@
    "file": "src/main.js",
    "why": "pauseCardFor (game/walk.js) builds the pause card from pauseCardHtml/padHtml; its own holes are scanned there.",
    "items": {
-    "onLessonChange::sink=pauseCardFor(s, isTouch, pauseSound())": 1,
-    "init::sink=pauseCardFor(session, isTouch, pauseSound())": 1
+    "onLessonChange::sink=pauseCardFor(s, isTouch, pauseSound())": 1
+   }
+  },
+  {
+   "file": "src/boot/overlayclicks.js",
+   "why": "pauseCardFor (game/walk.js) builds the pause card from pauseCardHtml/padHtml; its own holes are scanned there. (This click handler moved out of init() in main.js, review F.)",
+   "items": {
+    "attachOverlayClicks::sink=pauseCardFor(getSession(), getIsTouch(), pauseSound())": 1
    }
   },
   {

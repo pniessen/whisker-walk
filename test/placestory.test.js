@@ -364,7 +364,7 @@ describe('the hooks the walk keeps (a lost line here turns every story off)', ()
     expect(src('ui/homebase.js')).toContain('${storyPagesAboveHtml(s.placeStories, s.clanPick?.mine)}');
   });
   it('updates, hears the meow and the jump, and is torn down', () => {
-    expect(src('main.js')).toContain('session.story?.update(dt, t, session.cat.position)');
+    expect(src('boot/walkframe.js')).toContain('session.story?.update(dt, t, session.cat.position)');
     expect(src('game/interactactions.js')).toContain('session.story?.meow(session.cat.position)');
     expect(src('game/interactactions.js')).toContain('if (session.story?.jump()) return;');
     expect(src('game/walkend.js')).toContain('session.story?.dispose();');

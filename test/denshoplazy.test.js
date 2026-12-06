@@ -162,10 +162,11 @@ describe('main.js wiring (den shop UX M4)', () => {
     expect(main).toContain('yOpensDen(name, denShop.isActive, session?.cameraMode)');
     expect(main).toContain('onOpenDen: (o) => denShop.openHome(o)');
     expect(main).toContain('denShop.padButton(i) || (tvHooks.button?.(i) ?? false)');
-    expect(main).toContain('home: denShop.isHome');
+    expect(readSource('src/boot/backwiring.js')).toContain('home: denShop.isHome'); // the back wiring moved out of init() (review F)
   });
   it('Escape and the pad B close the home sheet before any sheet under it', () => {
-    expect(main).toContain('escape: () => (denShop.isHome ? homeDenBack() : homebase.back())');
-    expect(main).toContain('if (!denShop.isHome && homebase.back())');
+    const back = readSource('src/boot/backwiring.js'); // moved out of init() in main.js (review F)
+    expect(back).toContain('escape: () => (denShop.isHome ? homeDenBack() : homebase.back())');
+    expect(back).toContain('if (!denShop.isHome && homebase.back())');
   });
 });

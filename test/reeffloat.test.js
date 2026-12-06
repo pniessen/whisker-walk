@@ -113,7 +113,7 @@ describe('where the float is read (and nowhere else)', () => {
     const base = avatarBaseY(ground, cat, { perchY: 0, hopY: 0, floatY: 0 }, {});
     expect(avatarBaseY(ground, cat, { perchY: 0, hopY: 0, floatY: 1.5 }, {})).toBeCloseTo(base + 1.5, 9);
     expect(avatarBaseY(ground, cat, { perchY: 0.7, hopY: 0.1, floatY: 0 }, {})).toBeCloseTo(base + 0.8, 9); // other places: as ever
-    expect(readSource('src/main.js')).toMatch(/player\.perchY \+ floatLift/);
+    expect(readSource('src/boot/walkframe.js')).toMatch(/player\.perchY \+ floatLift/); // the frame moved out of init() in main.js (review F)
     expect(liftForState(0, null, 1.5)).toEqual({ h: 1.5 });
     expect(liftForState(0.72, null)).toEqual({ h: 0.72 });
     expect(liftForState(0, null)).toEqual({});
@@ -134,7 +134,7 @@ describe('where the float is read (and nowhere else)', () => {
     expect(mice.checkFind(at(higher), paws(higher, 1.5))?.id ?? null).toBe(higher.id);
   });
   it('only the allow-listed files name it (the plan\'s rule): this milestone widened nothing', () => {
-    const named = ['src/player.js', 'src/main.js', 'src/game/avatar.js', 'src/remotecats.js', 'src/coop/index.js'];
+    const named = ['src/player.js', 'src/boot/walkframe.js', 'src/game/avatar.js', 'src/remotecats.js', 'src/coop/index.js'];
     for (const f of named) expect(readFileSync(f, 'utf8'), f).toMatch(/\bfloatY\b/);
     for (const f of ['src/world/reeflife.js', 'src/world/reeflight.js', 'src/gamepad.js', 'src/ui/touchui.js', 'src/game/interactions.js']) {
       expect(readFileSync(f, 'utf8').replace(/\/\/.*$/gm, ''), f).not.toMatch(/\bfloatY\b/);
@@ -189,7 +189,7 @@ describe('the buttons', () => {
     const src = readSource('src/ui/touchui.js');
     expect(src).toMatch(/setKick\(on\)/);
     expect(src).toMatch(/paw\.addEventListener\('touchstart'/);
-    expect(readSource('src/main.js')).toMatch(/touchUI\.setKick\(isTouch && player\.canFloat\)/);
+    expect(readSource('src/boot/walkframe.js')).toMatch(/touchUI\.setKick\(getIsTouch\(\) && player\.canFloat\)/); // the frame moved out of init() in main.js (review F)
     expect(readSource('src/main.js')).toMatch(/onKick: \(v\) => player\.setKick\(v\)/);
   });
 });

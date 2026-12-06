@@ -397,7 +397,7 @@ describe('the prompt pill under the crossing card (Polish 3)', () => {
 describe('Continue after a crossing (main.js source pin)', () => {
   it('calls takeCrossing and opens Change place only when the place was not picked', async () => {
     const { readFileSync } = await import('node:fs');
-    const src = readSource('src/main.js');
+    const src = readSource('src/boot/overlayclicks.js'); // the overlay's clicks moved out of init() in main.js (review F)
     const at = src.indexOf("e.target.id === 'btn-summary-continue'");
     const body = src.slice(at, src.indexOf('pullThenNews();', at));
     expect(body).toContain('const c = takeCrossing();');
