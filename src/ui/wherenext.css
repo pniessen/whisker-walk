@@ -1,0 +1,2 @@
+/* "where next" (src/worldmap.js): a gold dot (the .wn class) on today's place card; it never takes a tap (the map's ring is wherenextring.css) */
+.dr-today-card.wn::after { content: ''; position: absolute; top: 8px; left: 8px; width: 14px; height: 14px; border-radius: 50%; background: #f2c14e; border: 2px solid #fffdf6; pointer-events: none; }
