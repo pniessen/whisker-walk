@@ -174,7 +174,7 @@ describe('the offer card', () => {
     const e = fakeEnv();
     const { card } = offer(e.ctx);
     // main.js's padBack, as written there: the TV card first, then the home base's own layers
-    const main = readSource('src/main.js');
+    const main = readSource('src/boot/backwiring.js'); // moved out of init() in main.js (review F)
     expect(main).toMatch(/function padBack\(\) \{\s*if \(tvHooks\.back\?\.\(\)\) return;/);
     const homeBack = vi.fn(() => false);
     const padBack = () => { if (tvHooks.back?.()) return; homeBack(); };

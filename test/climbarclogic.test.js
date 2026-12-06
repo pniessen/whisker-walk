@@ -80,7 +80,7 @@ describe('the climb jump never reaches game logic', () => {
   it('nothing writes the offset into avatar.position, and the net payload reads cat.position', () => {
     const pl = readSource('src/player.js');
     expect(pl).not.toMatch(/avatar\.position\.[xyz]\s*[+-]=\s*climb/);
-    const main = readSource('src/main.js');
+    const main = readSource('src/main.js') + readSource('src/boot/walkframe.js'); // the frame moved out of init() (review F)
     expect(main).toMatch(/cat\.position/);
     expect(main).not.toMatch(/drawOff|climbOffset/); // the wire is built from the logical position only
   });
