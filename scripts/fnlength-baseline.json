@@ -32,7 +32,6 @@
   "src/render/ambient.js::createAmbient": 488,
   "src/render/striptiles.js::createStripTiles": 430,
   "src/rivalcats.js::createRivalPatrol": 360,
-  "src/straycats.js::createStrayCats": 633,
   "src/traversallive.js::createTraversalLive": 431,
   "src/treefade.js::createTreeFade": 333,
   "src/ui/catstage.js::createCatStage": 378,
