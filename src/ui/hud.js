@@ -236,6 +236,7 @@ export function createHud() {
     el.addEventListener?.('click', () => tapToast(t));
     liveToasts.push(t);
     startToastLife(t);
+    item.onShown?.();
     // Once read for MIN_SHOWN_MS it may give up its slot to a waiting line.
     t.ripeTimer = setTimeout(() => { t.ripe = true; pumpToasts(); }, tvState.toastTiming ? tvState.toastTiming.ripe : MIN_SHOWN_MS);
   };
@@ -342,7 +343,7 @@ export function createHud() {
           return;
         }
       }
-      toastQueue.push({ key, count: 1, points: points || 0, build, story: !!opts.story });
+      toastQueue.push({ key, count: 1, points: points || 0, build, story: !!opts.story, onShown: opts.onShown });
       while (toastQueue.length > MAX_QUEUED_TOASTS) toastQueue.shift();
       pumpToasts();
     },
