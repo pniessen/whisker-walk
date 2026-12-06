@@ -9,7 +9,7 @@ import { activeCat, ownRole, ownRoleStep } from '../customcats.js';
 import {
   WALKING_NAME, WALKING_NAME_HELP, WALKING_NAME_SAFETY, WALKING_NAME_RULE, walkingNameIntro, offeredWalkingName,
 } from './walkingname.js';
-import { renderFightMovesHtml, renderSkillsHtml, renderStarNamePicker, goldenFound, renderGoldenTallyHtml } from './hometabs.js';
+import { renderStarNamePicker, goldenFound, renderGoldenTallyHtml } from './hometabs.js';
 import { HOME_SHEETS, MENU_TILES, GROWNUP_SHEETS, SHEET_ICON, SHEET_NAME, resolveSheet, PLACE_PICTURE, placeWhyLine } from './dressingroom.js';
 import { createDressingRoom } from './dressingroomview.js';
 import { registerMap } from '../gamepadnav.js';
@@ -30,7 +30,7 @@ import {
   theySaidNo, PAIR_DECLINED_LINE, tradeErrorLine, confirmClickAllowed,
   renderStartButtonHtml, renderPartnerWalkHtml, renderRoomTitleHtml,
 } from './colonypanel.js';
-import { sheets, loadSheetKit, lateSheetHtml } from './sheetseam.js'; // the Journal, things to wear and gift-code drawing: a lazy chunk
+import { sheets, loadSheetKit, lateSheetHtml, frameMap, prefetchKitWhenIdle } from './sheetseam.js'; // the Journal, things to wear and gift-code drawing: a lazy chunk
 import { goldForEdition } from '../goldmice.js';
 import { usageHtml } from '../usage.js';
 import { isMilestone, welcomeLine } from '../visits.js';
@@ -1534,7 +1534,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     try { pan?.detach?.(); } catch { /* the map is gone anyway */ }
   }
   function attachWorldMap(s) {
-    const kit = sheets.kit; if (openSheet !== 'places') return; if (!kit) { loadSheetKit().then(() => { if (shown && openSheet === 'places' && !mapPan) attachWorldMap(s); }, (err) => note('ui', err)); return; } // the pan arrives a moment after the map is drawn
+    const kit = sheets.kit; if (openSheet !== 'places') return; if (!kit) { const model = worldMapModel(s, CATALOG); mapView = frameMap(root.querySelector?.('.wm-frame'), WORLD_VIEW, tapTargets(model), focusOf(model), mapView) ?? mapView; loadSheetKit().then(() => { if (shown && openSheet === 'places' && !mapPan) attachWorldMap(s); }, (err) => note('ui', err)); return; } // the pan arrives a moment after the map is drawn
     try {
       const model = worldMapModel(s, CATALOG);
       // The drawn box (WORLD_VIEW), not the bare world: her Moor reaches
@@ -1833,12 +1833,12 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       case 'menu': loadSheetKit().catch(() => {}); return renderMenu(s, roomState); // the Journal, Gift code and map pan are one tap on: fetched before she asks
       case 'grownups': loadSheetKit().catch(() => {}); return renderGrownups();
       case 'places': loadSheetKit().catch(() => {}); return renderPlaces(s, roomState);
-      case 'skills': return `
+      case 'skills': if (!sheets.kit) return lateSheetHtml(() => shown && openSheet === 'skills', render); return `
         <section class="skills-section"><h2>Skills ⭐</h2>
           <p class="skills-intro">Abilities aren’t bought — they’re earned. Each cat earns her own: grow a stat
             to the star it asks for and the ability stays with her.</p>
-          ${renderSkillsHtml(s)}
-          ${renderFightMovesHtml(s, { owned: progression.ownedMoves(), canBuy: (id) => progression.canBuyMove(id) })}
+          ${sheets.kit.renderSkillsHtml(s)}
+          ${sheets.kit.renderFightMovesHtml(s, { owned: progression.ownedMoves(), canBuy: (id) => progression.canBuyMove(id) })}
         </section>`;
       case 'colony': return `
         <section class="colony-section"><h2>${escapeHtml(SHEET_NAME.colony)} 🐈</h2>
@@ -2894,7 +2894,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       render(); // also turns the hero stage back on
       root.classList.remove('hidden');
       // The map had no size while the screen was hidden: wire its pan now.
-      if (!mapPan) attachWorldMap(progression.state);
+      if (!mapPan) attachWorldMap(progression.state); prefetchKitWhenIdle(() => shown); // the kit, once, when the browser is idle
       syncPairingPoll(); // render() ran while still hidden
       syncNearby();
       // Back from a walk: the walk that opened the Woods brings the clan

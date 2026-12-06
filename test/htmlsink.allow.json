@@ -386,10 +386,12 @@
    }
   },
   {
-   "file": "src/ui/hometabs.js",
-   "why": "a number from a computed model object (coordinate, price, points, counter, index); no player text",
+   "file": "src/ui/skillsheet.js",
+   "why": "a number from a computed model object (coordinate, price, points, counter, index); no player text. need and have come through safeCount (a whole number, never text); moved here from ui/hometabs.js with the Skills sheet",
    "items": {
-    "renderFightMovesHtml::m.price": 1
+    "renderFightMovesHtml::m.price": 1,
+    "skillCard::need": 1,
+    "skillCard::stat ? `now ★${escapeHtml(String(have))}` : `${have}/${need}`": 1
    }
   },
   {

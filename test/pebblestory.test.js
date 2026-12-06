@@ -21,7 +21,7 @@ import { createTrialRunner, runnerOpts } from '../src/trials/index.js';
 import { coursesFor } from '../src/trials/courses.js';
 import { phrase } from '../src/clanphrases.js';
 import { hasSkill } from '../src/skills.js';
-import { renderSkillsHtml } from '../src/ui/hometabs.js';
+import { renderSkillsHtml } from '../src/ui/skillsheet.js';
 import { coop } from '../src/coopseam.js';
 import * as L from '../src/world/lighthouseplan.js';
 
