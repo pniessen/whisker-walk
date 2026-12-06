@@ -20,6 +20,8 @@ export const WALK_M = 2;           // step 1 ends after this many metres
 export const NUDGE_S = 10;         // a nudge every this many idle seconds
 export const AWAY_M = 25;          // further than this, the guide comes after the child
 export const BACK_M = 10;          // back within this of the guide, the bubble opens again
+export const FOLLOW_NUDGE_S = 8;   // step 4: the first nudge comes this soon (she walks back into view)
+export const FOLLOW_RING_S = 8;    // step 4: the bright ring round the stick, this long
 export const CHIP_AFTER_S = 60;    // step 4: this long doing other things, the bubble shrinks
 export const DONE_LINE_S = 4;      // the finish line stays this long
 export const HOME_RING_S = 6;      // the ring round the pause button stays this long
@@ -41,6 +43,7 @@ export function createTutorial({ step = STEP.walk, did = {} } = /** @type {any} 
   let idle = 0;        // seconds of nothing in this step
   let stage = 0;       // nudges given in this step
   let clock = 0;       // seconds in a timed step (6 and 7 only)
+  let since = 0;       // seconds in this step (step 4's ring)
   let away = 0;        // step 4: seconds spent far from the guide
   let other = false;   // step 2: said hello to a different cat first
   let grow = false;    // the ring is drawn bigger
@@ -61,7 +64,7 @@ export function createTutorial({ step = STEP.walk, did = {} } = /** @type {any} 
 
   function enter(s, out) {
     at = s;
-    idle = 0; stage = 0; clock = 0; away = 0; grow = false; thumb = null; more = false;
+    idle = 0; stage = 0; clock = 0; since = 0; away = 0; grow = false; thumb = null; more = false;
     entered = true;
     out.push({ t: 'step', step: s });
     if (s === STEP.hello) out.push({ t: 'trail' });
@@ -163,13 +166,14 @@ export function createTutorial({ step = STEP.walk, did = {} } = /** @type {any} 
       const before = at;
       advance(out);
       if (at !== before || at > STEP.pounce) return out;
+      since += step;
       if (f.active) idle = 0;
       else idle += step;
       if (at === STEP.follow) {
         if (Number.isFinite(f.guideDist) && f.guideDist <= BACK_M) away = 0;
         else away += step;
       }
-      if (stage < NUDGES[at] && idle >= NUDGE_S * (stage + 1)) {
+      if (stage < NUDGES[at] && idle >= (at === STEP.follow ? FOLLOW_NUDGE_S : NUDGE_S) * (stage + 1)) {
         nudge(out);
         advance(out);
       }
@@ -191,7 +195,7 @@ export function createTutorial({ step = STEP.walk, did = {} } = /** @type {any} 
       if (at === STEP.fish) return { id: 'guide.fish', more: null, ring: prompt === 'fish' ? 'prompt' : null, chip: null, grow, thumb };
       if (at === STEP.follow) {
         if (prompt === 'pickup') return { id: 'guide.pick-up', more: null, ring: 'prompt', chip: null, grow, thumb };
-        return { id: 'guide.follow', more: null, ring: null, chip: away >= CHIP_AFTER_S ? 'paw' : null, grow, thumb };
+        return { id: 'guide.follow', more: null, ring: since < FOLLOW_RING_S ? 'move' : null, chip: away >= CHIP_AFTER_S ? 'paw' : null, grow, thumb };
       }
       if (at === STEP.pounce) return { id: 'guide.pounce', more: null, ring: 'pounce', chip: null, grow, thumb };
       if (at === STEP.finish) return { id: 'guide.done', more: null, ring: null, chip: null, grow: false, thumb: null };
