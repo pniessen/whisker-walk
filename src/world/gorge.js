@@ -6,7 +6,7 @@ import { createWater } from '../render/water.js';
 import {
   WALK_SHAPES, MASSES, CEILINGS, GORGE_CAVES, GORGE_DENS, STAND_ON, CLAN_STAND_ON, WIDE_LEDGE_RECT, CAMP_DEN,
   FLOOR, CLIFFTOP, WEST_TOP, LOOKOUT_LEDGE, TURN, gorgeGround, mapShapes, CORRIDOR_HEADROOM, CAMP_DEN_HEADROOM,
-  DEN_HEADROOM,
+  DEN_HEADROOM, HIGHLANDS, gorgeBareGround,
 } from './gorgeshape.js';
 import { GOLD_MICE } from '../goldmice.js';
 import { postsFor } from '../borderposts.js';
@@ -22,7 +22,7 @@ import { caveRoom, caveTunnel, crystalClusters, CLUSTER_SPREAD, CORNER_R, caveMo
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createGorgeLife, GORGE_BIRD_Y } from '../gorgelife.js';
 import { smoothNormals } from './rocknormals.js';
-import { gorgeBeautyParts } from './gorgebeauty.js';
+import { gorgeBeautyParts } from './gorgebeauty.js'; import { addHighlands } from './gorgelog.js'; import { moreStandPines } from './gorgepines2.js';
 import { noise3 } from './rockrelief.js';
 import { wetRock } from './rockwet.js';
 import { ZOOM_STEPS, DEFAULT_ZOOM_STEP, CAM_CEIL_CLEAR } from '../camzoom.js';
@@ -198,7 +198,7 @@ const POIS = [
 const SCENICS = [
   { id: 'gorge-view', x: 4, z: -24, label: 'the view down the gorge' },
   { id: 'lookout-ledge', x: 3.5, z: -5, label: 'the gorge from the Lookout Ledge' },
-  { id: 'echo-mouth', x: -16.5, z: 23.5, label: 'the mouth of the Echo Cave' },
+  { id: 'echo-mouth', x: -16.5, z: 23.5, label: 'the mouth of the Echo Cave' }, ...HIGHLANDS.scenics,
 ];
 
 // Five finds: one at the back of each deep cave, one on the floor and one on
@@ -251,7 +251,7 @@ const RACE_PAD = { x: SPAWN.x + 2, z: SPAWN.z - 3 };
 // without its clearance moving with it.
 export const GORGE_KEEP_CLEAR = Object.freeze([
   ...POIS, ...SCENICS, ...COLLECTIBLES, ...GOLD_MICE.gorge, ...CHAIN_PERCHES, ...RACE_COURSE,
-  ...NAPS, ...GORGE_HIDES, SPAWN, ...POSTS, RACE_PAD,
+  ...NAPS, ...GORGE_HIDES, SPAWN, ...POSTS, RACE_PAD, ...HIGHLANDS.keepClear,
 ].map(({ x, z }) => Object.freeze([x, z])));
 
 // And the rectangles nothing is scattered in: every cave and den, and the
@@ -278,7 +278,7 @@ const inRect = (r, x, z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.
 
 // The ground the scenery is placed on: the same record the walk stands on.
 let groundOnce = /** @type {ReturnType<typeof gorgeGround> | null} */ (null);
-const shapeGround = () => (groundOnce ??= gorgeGround());
+const shapeGround = () => (groundOnce ??= gorgeGround()); const bareGround = (() => { let g; return () => (g ??= gorgeBareGround()); })(); // the caves' walls are read off this (see gorgeBareGround)
 
 // Whether everything within `r` of (x, z) is one shape: the same height as
 // (x, z), and under no roof (a cave or den). Checked on rings 0.25 m apart,
@@ -515,7 +515,7 @@ export function gorgeTrees() {
       kept.push({ x, z });
     }
   }
-  treesOnce = Object.freeze({
+  moreStandPines({ stand, kept, fits: pineFits, kindOf: pineKind, maxStand: MAX_STAND, y: WEST_TOP }); treesOnce = Object.freeze({
     near: Object.freeze(near.map((o) => Object.freeze(o))),
     stand: Object.freeze(stand.map((o) => Object.freeze(o))),
   });
@@ -885,7 +885,7 @@ function wallPoint(walls, t) {
 // Whether the wall at p is rock for `reach` either way along it, with the
 // cave's floor in front of it all the way.
 function wallHolds(cave, p, reach) {
-  const g = shapeGround();
+  const g = bareGround();
   for (const s of [-reach, 0, reach]) {
     const x = p.x + p.tx * s;
     const z = p.z + p.tz * s;
@@ -907,7 +907,7 @@ export const chamberOf = (cave) => cave.rects.find((r) => r.tag.endsWith('-chamb
 // (the opening into the bend does not). Off the wall line, false.
 export function chamberRockAt(cave) {
   const r = chamberOf(cave);
-  const g = shapeGround();
+  const g = bareGround();
   const e = 1e-6;
   return (x, z) => {
     const dx = x <= r.minX + e ? -0.1 : x >= r.maxX - e ? 0.1 : 0;
@@ -1902,7 +1902,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // --- CliffClan's camp (part 4) ---------------------------------------------------
   // The leader's rock on the Wide Ledge and the bedding in the den behind it,
   // set on the ground; one collider, the rock (the den is cut into the rock).
-  addCamp(scene, { colliders, ground }, 'gorge');
+  addCamp(scene, { colliders, ground }, 'gorge'); addHighlands(scene, { colliders, ground }); // the fallen pine and the Highlands' floor (gorgelog.js)
 
   return {
     name: 'The Gorge',
