@@ -179,7 +179,7 @@ describe('Play now: two big choices first', () => {
     boxes({ '#wt-join-code': 'AB' });
     await tap({ id: 'wt-join' });
     expect(rooms.join).not.toHaveBeenCalled();
-    expect(html()).toContain('Enter the 4-character room code.');
+    expect(html()).toContain('Enter the 6-character room code.');
     expect(html()).toContain('id="wt-join-code"');
   });
 });
@@ -356,7 +356,7 @@ describe('in a room', () => {
     rooms.set({ code: 'ABCD', roster: [{ playerId: 'p2', petName: 'Robin' }], isHost: true, pair: false, starting: false, hosted: true });
     const s = sheet();
     expect(s).toContain('class="wt-room"');
-    expect(s).toContain('<span class="wt-roster-chip">🟢 Robin</span>');
+    expect(s).toContain('<span class="wt-roster-chip">🟢 Robin'); // a host's chip also carries Send away
     expect(s).toContain('<button id="wt-leave">Leave room</button>');
     expect(s).not.toContain('wt-choices');
     expect(s).not.toContain('>Play now</h3>');
