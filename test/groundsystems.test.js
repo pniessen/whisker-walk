@@ -1387,7 +1387,7 @@ describe('the whole branch stands on the ground', () => {
     'yarddog.js': [['head', 'tail', 'leg'], 'dog parts; the dog group is placed on ground.y'],
     'farmmodels.js': [['head', 'leg', 'tail', 'mouth', 'skull', 'jaw', 'ears', 'e', 'beak'], 'parts of a farm animal (its neck, skull, jaw, ears, beak); its group is placed on ground.y (farmanimals.js)'],
     'farmanimals.js': [['m'], 'a duckling\'s body inside its group (placed on ground.y): its bob on the water, at rest under reduced motion'],
-    'straycats.js': [['glow'], 'the legendary glow, a child decal under the stray group'],
+    'straylegend.js': [['glow'], 'the legendary glow, a child decal under the stray group'],
     'render/playermarks.js': [['d'], 'flatDisc: a disc inside a mark group whose origin is placed on ground.y'],
     'knockables.js': [['group'], 'liftFor measures a pose with the group at the origin, before it joins the scene'],
     'intruders.js': [['g'], 'measure() poses the visitor at the origin to read its fight dims (catDims), then puts it back where it stood'],
@@ -1428,7 +1428,7 @@ describe('the whole branch stands on the ground', () => {
     const listed = Object.entries(ALLOWED).flatMap(([f, [rs]]) => rs.map((r) => f + ':' + r));
     expect([...used].sort()).toEqual(listed.sort());
     // The exempt list is not hiding the actors: these files are scanned.
-    for (const f of ['player.js', 'rivalcats.js', 'intruders.js', 'remotecats.js', 'kitten.js', 'ghosts.js', 'toy.js', 'race.js', 'critters.js', 'straycats.js']) {
+    for (const f of ['player.js', 'rivalcats.js', 'intruders.js', 'remotecats.js', 'kitten.js', 'ghosts.js', 'toy.js', 'race.js', 'critters.js', 'straycats.js', 'straycast.js', 'strayupdate.js', 'straylegend.js']) {
       expect(EXEMPT.some(([re]) => re.test(f)), f).toBe(false);
     }
   });

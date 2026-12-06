@@ -1,5 +1,5 @@
 {
-  "total": 665,
+  "total": 663,
   "perFile": {
     "src/audio.js": 3,
     "src/awayfights.js": 3,
@@ -130,7 +130,7 @@
     "src/scent.js": 2,
     "src/serieslock.js": 1,
     "src/skylife.js": 1,
-    "src/straycats.js": 3,
+    "src/straycats.js": 1,
     "src/teleport.js": 3,
     "src/teleui.js": 7,
     "src/thumbnails.js": 3,
