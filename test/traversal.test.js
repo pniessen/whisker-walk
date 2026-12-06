@@ -120,8 +120,8 @@ describe('moveAbilities', () => {
 });
 
 it('SPOT_BODY is the player’s CAT_RADIUS', async () => {
-  // player.js needs the document stub: read the number from source instead
-  const src = readSource('src/player.js');
+  // player.js needs the document stub: read the number from source instead (CAT_RADIUS moved to playermove.js, review F)
+  const src = readSource('src/playermove.js');
   expect(src).toContain(`export const CAT_RADIUS = ${T.SPOT_BODY};`);
 });
 
