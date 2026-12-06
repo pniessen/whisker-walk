@@ -1,8 +1,8 @@
 // The Long Dry's ceremony (docs/superpowers/plans/2026-12-05-long-dry.md, M8), on a solo walk in her clan's territory once the
 // dam is open: the leader on the camp's rock, the clan round the place where she is to stand. The camera never turns by itself
 // and a walk begins facing north, so she stands south of the rock and nobody sits between her and the camera. She is given the
-// story title and the beaver stick, and the story is over (step 4, done). Her rank is not touched, and nothing but the story's
-// own record is saved. A walk left half way saves nothing.
+// story title and the beaver stick, and the story is over (step 4, done). The cat she walks is made a warrior (a cat who was
+// one already is told so); nothing else but the story's own record is saved. A walk left half way saves nothing.
 import * as THREE from 'three';
 import { buildCat } from '../../cat/model.js';
 import { animateCat } from '../../cat/animator.js';
@@ -11,7 +11,8 @@ import { campLayout } from '../../world/camplayout.js';
 import { litMaterial } from '../../render/materials.js';
 import { isWalkableAt } from '../../player.js';
 import { activeCat, ownRecord, ownRole } from '../../customcats.js';
-import { earnedRank } from '../../catrole.js';
+import { storedRank } from '../../catranks.js';
+import { walkedCatId } from '../../walkedcat.js';
 import { validPetName } from '../../net.js';
 import { RANK_KEYS } from '../../wordset.js';
 import { createLadder, createWay } from './core.js';
@@ -82,8 +83,8 @@ export function buildCeremony(host) {
   const walk = /** @type {{ audio?: { meow?: (volume?: number, pitch?: number) => void, findChime?: () => void } }} */ (/** @type {unknown} */ (host.walk));
   const stars = /** @type {{ senses?: number }} */ (host.cat?.userData?.stars ?? {});
   const stand = STAND[area];
-  const record = ownRecord(host.progression.state);
-  const seasoned = !!record && earnedRank(record.walks) === RANK_KEYS.warrior;
+  const state = host.progression.state;
+  const seasoned = (ownRecord(state)?.step ?? storedRank(state, walkedCatId(state))) === 2;
 
   const ring = new THREE.Group();
   ring.name = 'longdry:ceremony';
@@ -133,6 +134,8 @@ export function buildCeremony(host) {
     const x = host.cat.position.x + 0.35, z = host.cat.position.z + 0.65;
     gift.position.set(x, host.ground.y(x, z) + 0.06, z);
     gift.visible = true;
+    host.rank(2); // (before the name is said: a made cat's name ending follows her rank)
+    if (!seasoned) host.say(words.promoted(area, herName(host)));
     host.say(words.named(area, herName(host)));
     host.say(words.cheer());
     host.say(words.stick());

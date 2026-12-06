@@ -5,6 +5,8 @@ import { storyRecord, writePlaceStory } from './change.js';
 import { PLACE_STORIES } from './list.js';
 import { pick as pickUp } from '../carry.js';
 import { coop } from '../coopseam.js';
+import { raiseRank } from '../catranks.js';
+import { walkedCatId } from '../walkedcat.js';
 import { mulberry32 } from '../rng.js';
 
 /** @typedef {import('../types/placestory.js').StoryHost} StoryHost */
@@ -39,6 +41,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
   const key = PLACE_STORIES[place]?.record ?? place; // (rows may share one record: the Long Dry's five territories)
   const rec = () => storyRecord(w.progression.state, key);
   const write = (/** @type {PlaceStoryChange} */ change) => w.progression.savePlaceStory((state) => writePlaceStory(state, key, change));
+  const deed = (/** @type {1 | 2} */ rank) => w.progression.savePlaceStory((state) => raiseRank(state, walkedCatId(state), rank));
   const push = (/** @type {object[]} */ into, /** @type {object} */ thing) => { into.push(thing); pushed.push([into, thing]); };
   const held = () => session.carry?.mouth.held?.id ?? null;
   const drop = (/** @type {string} */ id) => {
@@ -67,8 +70,11 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
     part(bit, label, change = {}) {
       if ((rec().flags & bit) === bit || !write({ ...change, flags: bit | (change.flags ?? 0) })) return false;
       w.log.awardOnce('quest', `placestory-${place}`, label);
+      if (key === 'longdry' && change.step === 1) deed(1); // (her prologue: the cat she walks is an apprentice)
       return true;
     },
+    // A deed that raises the rank of the cat she walks (src/catranks.js): 1 apprentice, 2 warrior. Never lowers.
+    rank: deed,
     setFlags: (flags) => write({ flags }),
     hasFlags: (flags) => (rec().flags & flags) === flags,
     keep: (bit) => write({ keeps: 1 << bit }),

@@ -5,7 +5,7 @@ import { listPlayers, addPlayer, setActive, MAX_PLAYERS } from '../players.js';
 import { menuThumbnails, fillFoundThumbs } from '../thumbnails.js';
 import { validPetName, goodNewPetName, safeRemoteName, safeRemoteBreed } from '../net.js';
 import { metOnly, deviceMetPlayers } from '../metplayers.js';
-import { activeCat, ownRoleStep } from '../customcats.js';
+import { activeCat, ownRole, ownRoleStep } from '../customcats.js';
 import {
   WALKING_NAME, WALKING_NAME_HELP, WALKING_NAME_SAFETY, WALKING_NAME_RULE, walkingNameIntro, offeredWalkingName,
 } from './walkingname.js';
@@ -1605,7 +1605,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     return HOME_SHEETS.filter((id) => {
       if (id === 'sync') return !!(sync && sync.available);
       if (id === 'together') return !!(rooms && rooms.available);
-      if (id === 'role') return !!activeCat(progression.state).custom; // a made cat has a role; a ready-made one has none
+      if (id === 'role') return !!(activeCat(progression.state).custom || ownRole(progression.state)); // a made cat has a role; a ready-made one only a rank, by deeds
       return true;
     });
   }

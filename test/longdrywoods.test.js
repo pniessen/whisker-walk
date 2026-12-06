@@ -41,6 +41,7 @@ describe('a chapter is paid and recorded without ending the story', () => {
     const saved = progression.state.placeStories.longdry;
     expect(saved).toMatchObject({ done: 0, step: 1, flags: T });
     expect(saved.slot[0]).toBe(1);
+    expect(progression.state.catRanks).toEqual({ tabby: 1 }); // her prologue: the cat she walks is an apprentice
     for (const t of TERRITORIES.filter((x) => x !== 'woods')) {
       expect(dueOn(t, saved, 'woods'), t).toMatchObject({ kind: 'visit', trusted: 1, left: 4 });
       const chapter = createChapter(t).start({ place: t, session: {}, progression: { state: { clanPick: { mine: 'woods' } } }, record: () => saved });
@@ -156,10 +157,12 @@ describe('the chapter on a real Woods walk', () => {
     const spring = { x: -6.2, z: 77.6 };
     for (const p of actors(w)) expect(Math.hypot(p.x - spring.x, p.z - spring.z)).toBeLessThan(2.6);
     expect(w.record().flags).toBe(0); // nothing is kept until she touches it
+    expect(w.h.progression.state.catRanks).toEqual({}); // nor the rank: the mentor's words are saved with the chapter
     for (const c of session.areaData.colliders) expect(Math.hypot(stick.position.x - c.x, stick.position.z - c.z)).toBeGreaterThan(c.r);
     w.go(stick.position.x, stick.position.z);
     expect(w.record()).toMatchObject({ done: 0, step: 1, flags: T | C });
     expect(w.record().slot[0]).toBe(1);
+    expect(w.h.progression.state.catRanks).toEqual({ tabby: 1 });
     expect(stick.visible).toBe(false);
     expect(w.h.toasts.join(' | ')).toMatch(/StormClan trusts you/);
     // ordinary clan life is back, and the brook stays low until the dam opens
@@ -202,6 +205,7 @@ describe('the chapter on a real Woods walk', () => {
     w.go(stick.position.x, stick.position.z);
     expect(w.record()).toMatchObject({ done: 0, step: 1, flags: trustBit('river') | T | C });
     expect(w.record().slot[0]).toBe(2);
+    expect(w.h.progression.state.catRanks).toEqual({}); // a visit gives no rank
     w.h.w.endWalk();
   }, 120_000);
 

@@ -230,9 +230,13 @@ export interface CustomCat {
   personality: string;
   look: CatLook;
   catRole?: CatRole;
+  /** only on a sleeping cat: her rank, kept while she has no slot (src/catranks.js) */
+  rank?: CatRank;
   /** only on a sleeping cat: her stats record, kept while she has no slot (src/catmerge.js) */
   stats?: CatStatsRecord;
 }
+/** A cat's stored rank (src/catranks.js): 1 apprentice, 2 warrior. Absent means a kit. */
+export type CatRank = 1 | 2;
 /** One cat's stats record (src/catstats/save.js): growth above her starting profile, in points per stat, and her skills. */
 export interface CatStatsRecord {
   grow: Record<string, number>;
@@ -249,6 +253,8 @@ export interface OwnRecord {
   cat: CustomCat;
   stored: CatRole;
   walks: number;
+  /** her earned step: 0 kit, 1 apprentice, 2 warrior */
+  step: number;
 }
 export interface OwnRole {
   id: string;
@@ -498,6 +504,10 @@ export interface State {
   catStats: Record<string, CatStatsRecord>;
   /** the day (YYYY-MM-DD) the one-time per-cat conversion ran, null before it (src/catstats/save.js) */
   catStatsSince: string | null;
+  /** cat id (preset or made) -> her rank; absent means a kit */
+  catRanks: Record<string, CatRank>;
+  /** the day (YYYY-MM-DD) the one-time rank conversion ran, null before it (src/catranks.js) */
+  catRanksSince: string | null;
 }
 export interface Rank {
   at: number;

@@ -1,6 +1,7 @@
 // "My role" (milestone 2 of "choose your cat's role"): the card in the Menu that shows what
-// her made cat is now, what the next step needs, and the special roles she may pick; the name
-// list for a name ending; and the card that greets each earned step. A lazy module: the home
+// her cat is now, what the next step needs, and the special roles her made cat may pick; the name
+// list for a name ending; and the card that greets each earned step. A ready-made cat has the
+// first two only, once ranks come from deeds (catranks.js). A lazy module: the home
 // base loads it when the card (or a step card) is first wanted, so none of it is start-up.
 //
 // Pure model + pure escaped HTML + one click handler. It reads the save through customcats.js
@@ -10,6 +11,8 @@
 import { escapeHtml } from '../escapehtml.js';
 import { ownRecord, ownRole, roleFacts } from '../customcats.js';
 import { PICK_ROLES, ROLE_RULES, STEPS, earnedRank, nextStep, walksToGo, shownName, effectiveRole } from '../catrole.js';
+import { rankStep } from '../catranks.js';
+import { longDryOn } from '../longdryflag.js';
 import { rankShown, rankWord, wordRule, words } from '../wordset.js';
 // phrase() under another name: these ids are added by rolelines.js (a lazy module), so the scan that wants every
 // phrase( id in the start-up table (test/clanphrases.test.js) does not apply; test/catrole2.test.js checks each one.
@@ -53,15 +56,40 @@ export function stemNames(catId, role, name, stored, page = 0) {
   return { list: chunk.map((c) => ({ ...c, chosen: c.stem === stored.stem })), more: pages > 1, keepChosen: stored.stem === null };
 }
 
-// The card's facts for the save, or null when she is walking a ready-made cat (no role).
+// The deed that brings the next rank, from where the Long Dry stands in this save: her prologue
+// makes a kit an apprentice, the ceremony makes the cat who walks it a warrior. Once the story has
+// no such deed left, the next one is a trial still to be designed. null for a warrior.
+export function nextDeed(state, step) {
+  if (step >= 2) return null;
+  const saga = state?.placeStories?.longdry;
+  if (saga?.done === 1 || saga?.step >= 4) return { word: rankWord(STEPS[step + 1]), deed: 'later' };
+  if (step === 0 && !(saga?.step > 0)) return { word: rankWord(STEPS[1]), deed: 'prologue' };
+  return { word: rankWord(STEPS[2]), deed: 'ceremony' };
+}
+
+// What the next step needs: a deed while the Long Dry is on, else walks (a made cat only).
+function nextFor(state, step, walks) {
+  if (longDryOn()) return nextDeed(state, step);
+  const nx = nextStep(walks);
+  return nx ? { word: rankWord(nx.role), toGo: nx.toGo } : null;
+}
+
+// The card of a ready-made cat: her rank and the next step. null while she has none.
+function readyModel(state) {
+  const me = ownRole(state);
+  if (!me) return null;
+  const step = rankStep(state, me.id);
+  return { catId: me.id, name: me.name, shown: me.name, role: me.role, word: rankWord(me.role), earnedWord: rankWord(me.role), next: nextFor(state, step), picks: [], hasPick: false, names: null };
+}
+
+// The card's facts for the save, or null when the cat she walks has no role.
 export function roleCardModel(state, page = 0) {
   const rec = ownRecord(state);
-  if (!rec) return null;
-  const { cat, stored, walks } = rec;
+  if (!rec) return readyModel(state);
+  const { cat, stored, walks, step } = rec;
   const facts = roleFacts(state, walks);
-  const role = effectiveRole(stored, walks);
-  const earned = earnedRank(walks);
-  const nx = nextStep(walks);
+  const role = effectiveRole(stored, step);
+  const earned = earnedRank(step);
   return {
     catId: cat.id,
     name: cat.name,
@@ -69,7 +97,7 @@ export function roleCardModel(state, page = 0) {
     role,
     word: rankWord(role),
     earnedWord: rankWord(earned),
-    next: nx ? { word: rankWord(nx.role), toGo: nx.toGo } : null,
+    next: nextFor(state, step, walks),
     picks: PICK_ROLES.filter((id) => rankShown(id) === id).map((id) => {
       const lock = lockOf(id, facts);
       return { id, word: rankWord(id), chosen: role === id, lock };
@@ -98,17 +126,27 @@ function namesHtml(m) {
     + `${m.names.more ? `<button type="button" class="role-name" data-role-more="1">${escapeHtml(lineFor('role.ui.moreNames'))}</button>` : ''}</div>`;
 }
 
-// The card's body (pure, escaped). `m` is roleCardModel's, or null for a ready-made cat.
-export function roleCardHtml(m) {
-  if (!m) return '';
-  const next = m.next ? lineFor('role.ui.next', m.next.word, m.next.toGo) : lineFor('role.ui.grown');
-  return `<section class="role-card" aria-labelledby="role-title"><h2 id="role-title">🎖️ ${escapeHtml(lineFor('role.ui.title'))}</h2>
-    <p class="role-now"><b>${escapeHtml(m.shown)}</b> · ${escapeHtml(lineFor('role.ui.now', m.word))}</p>
-    <p class="role-next">${escapeHtml(next)}</p>
-    <h3>${escapeHtml(lineFor('role.ui.picks'))}</h3><p class="role-hint">${escapeHtml(lineFor('role.ui.pickHint'))}</p>
+const nextLine = (m) => {
+  if (!m.next) return lineFor(m.picks.length ? 'role.ui.grown' : 'role.ui.grownReady');
+  return m.next.deed ? lineFor(`role.ui.deed.${m.next.deed}`, m.next.word) : lineFor('role.ui.next', m.next.word, m.next.toGo);
+};
+
+// The special roles and the name list (a made cat only).
+function picksHtml(m) {
+  if (!m.picks.length) return '';
+  return `<h3>${escapeHtml(lineFor('role.ui.picks'))}</h3><p class="role-hint">${escapeHtml(lineFor('role.ui.pickHint'))}</p>
     <div class="role-picks">${m.picks.map(pickHtml).join('')}</div>
     ${m.hasPick ? `<button type="button" class="role-back" data-role-back="1">${escapeHtml(lineFor('role.ui.back', m.earnedWord))}</button>` : ''}
-    ${namesHtml(m)}
+    ${namesHtml(m)}`;
+}
+
+// The card's body (pure, escaped). `m` is roleCardModel's, or null for a cat with no role.
+export function roleCardHtml(m) {
+  if (!m) return '';
+  return `<section class="role-card" aria-labelledby="role-title"><h2 id="role-title">🎖️ ${escapeHtml(lineFor('role.ui.title'))}</h2>
+    <p class="role-now">${m.shown ? `<b>${escapeHtml(m.shown)}</b> · ` : ''}${escapeHtml(lineFor('role.ui.now', m.word))}</p>
+    <p class="role-next">${escapeHtml(nextLine(m))}</p>
+    ${picksHtml(m)}
   </section>`;
 }
 
@@ -117,7 +155,7 @@ export function roleCardHtml(m) {
 export function stepCard(state, step) {
   const me = ownRole(state);
   if (!me || !Number.isInteger(step) || step < 1 || step >= STEPS.length) return null;
-  return { title: cap(rankWord(STEPS[step])), line: lineFor('role.up.line', me.name), ok: lineFor('role.up.ok') };
+  return { title: cap(rankWord(STEPS[step])), line: lineFor('role.up.line', me.name || lineFor('role.up.yourCat')), ok: lineFor('role.up.ok') };
 }
 
 // A tap inside the card. `api` = { progression, state, ui, render }; ui.page is the name list's page.
