@@ -1,0 +1,100 @@
+// Where the role quests put things (docs/superpowers/specs/2026-12-06-role-quests-design.md, section 4): pure data, no THREE, no DOM.
+// Every spot is made from anchors the territory already has: the camp's layout (den, centre) and the errands' start spots
+// (src/errands/spots.js, each checked against the built world by test/errandspots.test.js). test/rolequest.spots.test.js checks every
+// spot made here against the built world too (on ground a cat can stand on and walk to). A lazy file (the role quests' chunk).
+import { campLayout } from '../world/camplayout.js';
+import { ERRAND_SPOTS } from '../errands/spots.js';
+import { castFor, CLAN_COATS, clanCast } from '../clancast.js';
+import { seedFromCode } from '../rng.js';
+
+/** @typedef {{ x: number, z: number }} Pt */
+
+/** The five clan territories: each has a camp, a clan and a home to be the guest of. */
+export const CLAN_PLACES = Object.freeze(['woods', 'river', 'moor', 'pines', 'gorge']);
+export const isClanPlace = (/** @type {unknown} */ p) => typeof p === 'string' && CLAN_PLACES.includes(p);
+
+const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const toward = (/** @type {Pt} */ from, /** @type {Pt} */ to, /** @type {number} */ m) => {
+  const d = dist(from, to) || 1;
+  return { x: from.x + ((to.x - from.x) / d) * m, z: from.z + ((to.z - from.z) / d) * m };
+};
+
+/** The camp's den, its centre and the spot in front of the den's door: { den, centre, door } or null where there is no camp. @param {string} place */
+export function campSpots(place) {
+  const L = campLayout(place);
+  if (!L) return null;
+  const centre = { x: L.cx, z: L.cz };
+  const den = { x: L.den.x, z: L.den.z, r: L.den.r };
+  return { den, centre, door: toward(den, centre, den.r + 0.9) };
+}
+
+/** Where the old medicine cat sits: by the den, a little to the side of its door. @param {string} place */
+export function mentorSpot(place) {
+  const c = campSpots(place);
+  if (!c) return null;
+  const side = { x: -(c.centre.z - c.den.z), z: c.centre.x - c.den.x };
+  const n = Math.hypot(side.x, side.z) || 1;
+  return { x: c.door.x + (side.x / n) * 0.9, z: c.door.z + (side.z / n) * 0.9 };
+}
+
+/** The herb store: three piles in a short row across the den's door, 1.3 m further out than the mentor. @param {string} place @returns {Pt[]} */
+export function storeSpots(place) {
+  const c = campSpots(place);
+  if (!c) return [];
+  const front = toward(c.den, c.centre, c.den.r + 1.9);
+  const side = { x: -(c.centre.z - c.den.z), z: c.centre.x - c.den.x };
+  const n = Math.hypot(side.x, side.z) || 1;
+  return [-0.75, 0, 0.75].map((k) => ({ x: front.x + (side.x / n) * k, z: front.z + (side.z / n) * k }));
+}
+
+// The errand spots a territory has, in a fixed order, as places a plant can grow: each moved 1.5 m toward the camp (not the gorge's) so the errand's own
+// marker is not stood on. A candidate is any of these; the medicine cat's quest takes the first three (seed 0), a duty rotates them.
+/** @param {string} place @returns {Pt[]} */
+export function plantSpots(place) {
+  const row = Object.hasOwn(ERRAND_SPOTS, place) ? ERRAND_SPOTS[place] : null;
+  const c = campSpots(place);
+  if (!row || !c) return [];
+  /** @type {(Pt | undefined)[]} */
+  const raw = [row.sniff, row.lend, row.stalk?.to, row.race, row.hop, row.brave, row.stalk];
+  const shift = place === 'gorge' ? 0 : 1.5; // (the gorge's paths are narrow: a spot moved off one is in the air)
+  return raw.filter((p) => !!p).map((p) => toward(/** @type {Pt} */ (p), c.centre, shift));
+}
+
+/** Three spots at least 6 m apart, starting `seed` places along the candidates. @param {string} place @param {number} [seed] @returns {Pt[]} */
+export function herbSpots(place, seed = 0) {
+  const all = plantSpots(place);
+  const out = /** @type {Pt[]} */ ([]);
+  for (let i = 0; i < all.length && out.length < 3; i++) {
+    const p = all[(i + Math.max(0, Math.floor(seed))) % all.length];
+    if (out.every((q) => dist(p, q) >= 6)) out.push(p);
+  }
+  return out;
+}
+
+/** Where the hurt warrior sits: a candidate spot further than 12 m from the den (she has a walk to take him a plant). @param {string} place */
+export function hurtSpot(place) {
+  const c = campSpots(place);
+  const far = c ? plantSpots(place).filter((p) => dist(p, c.den) > 12) : [];
+  return far[far.length - 1] ?? plantSpots(place)[0] ?? null;
+}
+
+/** The hurt warrior: the cast's first warrior (slot 4), so she knows him by his coat. @param {string} place */
+export const hurtCat = (place) => castFor(place).find((m) => m.slot === 4) ?? null;
+
+// The old medicine cat's coat: a row of this clan's palette picked by a seed of her own (never a cast cat's seat), and her name: the
+// name of a cat of the neighbouring clan's cast (so it is a name of the set in use, never a character's, never one of this camp's).
+const NEIGHBOUR = Object.freeze({ woods: 'moor', river: 'woods', moor: 'river', pines: 'gorge', gorge: 'pines' });
+/** @param {string} place @returns {{ name: string, style: object } | null} */
+export function mentorLook(place) {
+  if (!isClanPlace(place)) return null;
+  const palette = /** @type {Readonly<Record<string, readonly object[]>>} */ (CLAN_COATS)[place];
+  const style = palette[seedFromCode(`${place}|medicine`) % palette.length];
+  const other = clanCast(/** @type {Record<string, string>} */ (NEIGHBOUR)[place]);
+  return { name: other[1 + (seedFromCode(`${place}|medicine|name`) % 2) * 9]?.name ?? 'Old One', style };
+}
+
+/** The order the three piles glow in, a seed of the territory's own (a permutation of 0, 1, 2 that is never in order). @param {string} place @returns {number[]} */
+export function pileOrder(place) {
+  const all = [[1, 0, 2], [2, 0, 1], [1, 2, 0], [2, 1, 0]];
+  return all[seedFromCode(`${place}|piles`) % all.length];
+}

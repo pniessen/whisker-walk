@@ -45,3 +45,23 @@ export function chooseRole(state, id, role, offered) {
   const r = /** @type {string} */ (role);
   return isRole(r) && (rolesOf(state, id).held.includes(r) ? setRoleOn(state, id, r) : offered.includes(r) && earnRole(state, id, r));
 }
+
+// She starts a role's quest: her one open quest (a role she does not hold). Deeds she did on it before stay. True when it changed.
+/** @param {State} state @param {string} id @param {string} role @returns {boolean} */
+export function startQuest(state, id, role) {
+  const cur = rolesOf(state, id);
+  if (!isRole(role) || cur.held.includes(role) || cur.quest === role) return false;
+  put(state, id, cleanRoles({ ...cur, quest: role }));
+  return true;
+}
+
+// A deed of her quest is done (bit 0, 1 or 2 of the role's deeds). Never undone. True when the bit is new.
+/** @param {State} state @param {string} id @param {string} role @param {number} bit @returns {boolean} */
+export function setDeed(state, id, role, bit) {
+  const cur = rolesOf(state, id);
+  if (!isRole(role) || cur.held.includes(role) || !Number.isInteger(bit) || bit < 0 || bit > 2) return false;
+  const was = cur.deeds[role] ?? 0;
+  if (was & (1 << bit)) return false;
+  put(state, id, cleanRoles({ ...cur, deeds: { ...cur.deeds, [role]: was | (1 << bit) } }));
+  return true;
+}

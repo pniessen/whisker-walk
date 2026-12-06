@@ -25,6 +25,7 @@
 // few lines. Nothing takes paws, progress or a cat away.
 import { RANK_KEYS, SET_SHAPE } from './wordids.js';
 import { rankShown, wordRule, words } from './wordset.js';
+import { roleQuestsOn } from './rolequestflag.js';
 /** @typedef {import('./types/save.js').CatRole} CatRole */
 
 // ---- the ONE table of numbers (change thresholds here and nowhere else) ------
@@ -165,6 +166,7 @@ export function pickableRoles(facts) {
   return PICK_ROLES.filter((id) => {
     const rule = /** @type {{ walks: number, homeGroup?: boolean, adopted?: boolean }} */ (ROLE_RULES.picks[id]);
     return rankShown(id) === id
+      && !(id === RANK_KEYS.medicine && roleQuestsOn()) // (with role quests on, the medicine cat is earned by its quest, not by walks)
       && walksToGo(id, f.walks) === 0
       && (!rule.homeGroup || f.homeGroup === true)
       && (!rule.adopted || f.adopted === true);
