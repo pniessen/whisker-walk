@@ -92,7 +92,7 @@ html:not(.tv):has(.hf-greet) .visit-welcome { margin-top: 30px; }
 .hf-menu[data-hf="christmas"] > h2 { background: linear-gradient(90deg, #1f5a38, #8a2230); }
 .hf-menu[data-hf="hanukkah"] > h2 { background: linear-gradient(90deg, #1e3a78, #6f86b0); }
 .hf-menu-line { margin: 0 0 4px; font-size: 14px; color: #f1e0c2; }
-html.tv .hf-menu-line { font-size: calc(14px * var(--tv-s, 1)); }
+html.tv .hf-menu-line { font-size: calc(24px * var(--tv-s, 1)); }
 @keyframes hf-fade { 0%, 100% { opacity: .95; } 50% { opacity: .7; } }
 @keyframes hf-drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
 html.hf-still .hf-strip, html.hf-still .hf-snow::after { animation: none; }
