@@ -246,6 +246,7 @@ function build(host, due) {
     meow(/** @type {THREE.Vector3} */ cat) {
       const side = leaderBy(cat);
       if (side) talk(side);
+      else if (stage === 'stand') { call(0.4); host.say(words.far()); } // (from any distance: silence reads as broken)
       else if (stage === 'race' && dist(runner.group.position, cat) < 30) { call(); host.say(words.way()); sinceScent = 99; }
       else if (stage === 'meet' && dist(runner.group.position, cat) < 40) call();
     },

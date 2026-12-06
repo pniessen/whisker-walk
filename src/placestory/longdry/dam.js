@@ -152,6 +152,7 @@ const CARRIERS = Object.freeze([
 ]);
 const TALK_R = 3.5; // (the river path runs a few steps off them: passing by is near enough)
 const LOOK = 1.5; // seconds she sees it standing before it goes
+const TURN_AFTER = 4; // seconds of looking elsewhere beside it
 const SEEN_FROM = 7; // metres from the camera along the ground
 const PATIENCE = 25; // seconds by the dam with her looking elsewhere before it goes all the same
 const MIDDLE = new THREE.Vector3(DAM_X, 0, -1.5);
@@ -191,7 +192,7 @@ export function buildDamWalk(host, _due, dam) {
   const west = createWay([BY_DAM, ...LEAD_WAY]);
   const home = createWay([EDGE, LEAD_WAY[0], BY_DAM]);
   let stage = /** @type {'meet' | 'follow' | 'back' | 'open' | 'done'} */ ('meet');
-  let said = 0, best = 0, sinceScent = 99, sinceCall = 5, waited = 0, close = 0, seen = 0, asked = false, shown = true;
+  let said = 0, best = 0, sinceScent = 99, sinceCall = 5, waited = 0, close = 0, seen = 0, unseen = 0, asked = false, turned = false, shown = true;
   const ladder = createLadder({ ears: 4, steps: 8, scent: 12 });
   const overBeavers = host.add(pointer('longdry:mark-beavers'));
   overBeavers.position.set(FAMILY[0][0], host.ground.y(FAMILY[0][0], FAMILY[0][1]) + 1.35, FAMILY[0][1]);
@@ -281,6 +282,10 @@ export function buildDamWalk(host, _due, dam) {
     return toDam.length() >= SEEN_FROM && ahead.dot(toDam.normalize()) > 0.96; // (a phone held upright sees little to the sides)
   };
 
+  const turnTo = (/** @type {Point} */ cat) => {
+    /** @type {{ player?: { setViewYaw?: (yaw: number) => void } }} */ (/** @type {unknown} */ (host.walk)).player?.setViewYaw?.(Math.atan2(cat.x - MIDDLE.x, cat.z - MIDDLE.z));
+  };
+
   function giveWay(/** @type {number} */ dt, /** @type {Point} */ cat) {
     waited += dt;
     if (stage === 'back') {
@@ -293,6 +298,10 @@ export function buildDamWalk(host, _due, dam) {
         seen = looking ? seen + dt : 0;
         if (seen < LOOK && close < PATIENCE) {
           if (!looking && !asked) { asked = true; host.say(words.watch()); }
+          // The dam is south of her and the camera faces north, so it and its arrow are behind the picture: if she has not
+          // dragged round by herself, the view is turned to it, once.
+          unseen = looking ? 0 : unseen + dt;
+          if (unseen > TURN_AFTER && !turned) { turned = true; turnTo(cat); }
           return;
         }
       }
