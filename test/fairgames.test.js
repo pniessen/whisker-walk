@@ -1433,7 +1433,7 @@ describe('the visitors', () => {
     expect(AREA.critterSpawns.some((c) => c.type === 'villager')).toBe(false);
     const src = visitorCode();
     expect(src).not.toMatch(/critters|pounce|stalk|recordSighting|award|shoo|chase/i);
-    expect(code('fairshow.js')).not.toMatch(/createCritters|critters\.list|spottable/);
+    for (const f of ['fairshow.js','fairshowfolk.js','fairshowpieces.js']) expect(code(f)).not.toMatch(/createCritters|critters\.list|spottable/);
     // no visitor has a collider: nobody can pen her in or push her
     const v = visitors();
     for (const p of v.list) expect(AREA.colliders.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < c.r)).toBe(false);
@@ -1489,7 +1489,7 @@ describe('the words', () => {
   });
 
   it('none of these lines is typed outside the table', () => {
-    for (const file of ['game/walk.js', 'game/fairplay.js', 'game/interactions.js', 'fairgames.js', 'fairshow.js', ...VISITOR_FILES, 'fairlive.js']) {
+    for (const file of ['game/walk.js', 'game/fairplay.js', 'game/interactions.js', 'fairgames.js', 'fairshow.js', 'fairshowfolk.js', 'fairshowpieces.js', ...VISITOR_FILES, 'fairlive.js']) {
       expect(code(file), file).not.toMatch(/Tin Can Alley|Hook a Duck|Ring the Bell|crystal ball shows|run-up|candyfloss is stuck|juggler dropped|runaway balloon!|says hello|🥫|🔔|🔮|🤹/);
     }
   });
@@ -1759,7 +1759,7 @@ describe('in the walk: the real pieces, the real prompt and E, a real save', () 
     expect(code('game/interactactions.js')).toMatch(/session\.fair\?\.meow\?\.\(session\.cat\.position\)/); // the meow, lifted out of interactions.js
     expect(typeof createInteractions).toBe('function');
     // the show's dice are its own: never the walk's
-    expect(code('fairshow.js')).not.toMatch(/walkRng|Math\.random/);
+    for (const f of ['fairshow.js','fairshowfolk.js','fairshowpieces.js']) expect(code(f)).not.toMatch(/walkRng|Math\.random/);
     expect(code('fairgames.js')).not.toMatch(/Math\.random/);
   });
 });
