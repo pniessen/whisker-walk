@@ -431,6 +431,10 @@ export interface TutorialFacts {
 /** The save state: what sanitizeState/defaultState produce and createProgression holds. */
 export interface State {
   version: number;
+  /** SAVE_FORMAT of the build that wrote it (src/saveformat.js): higher than a build's own means "update the game" */
+  format: number;
+  /** ms of the last change to a choice field on a device, 0 = never recorded (compared by the merge) */
+  changedAt: number;
   points: number;
   /** area id -> completed walks */
   walks: Record<string, number>;
