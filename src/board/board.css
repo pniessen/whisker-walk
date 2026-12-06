@@ -27,3 +27,12 @@ html.tv #hud { right: 120px; }
 /* The world map's place card: TV mode stands it the full height of the map (tv.css), which left a short card (a locked
    place has a picture, a name and one line) half empty on the console. Here it is as tall as what it holds. */
 html.tv .wm-card { bottom: auto; max-height: 100%; }
+
+/* Whole-glass touch (src/board/touchplay.js): the finger leads the cat, so the phone's resting joystick ring is not shown
+   (html.board-joystick is the pause menu's "Joystick or finger" choice). A tap blooms a soft ring where it landed;
+   a place the cat cannot reach gets a faint one that fades at once. */
+html:not(.board-joystick) .tui-joystick-rest { display: none; }
+.board-ring { position: fixed; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; border: 5px solid rgba(255, 255, 255, 0.85); background: rgba(255, 214, 140, 0.35); pointer-events: none; z-index: 40; animation: board-ring-bloom 0.7s ease-out forwards; }
+.board-ring-no { border-color: rgba(255, 255, 255, 0.4); background: none; animation-duration: 0.35s; }
+@keyframes board-ring-bloom { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .board-ring { animation-duration: 0.01s; } }
