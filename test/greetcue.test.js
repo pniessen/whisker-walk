@@ -74,7 +74,7 @@ describe('who sees one goal at a time', () => {
 
 describe('the one-goal walks are wired into the live game', () => {
   it('walkstart makes the cue (which sets the HUD), the frame ticks it', () => {
-    expect(readSource('src/game/walkstart.js')).toMatch(/createGreetCue\(session, \{ camera, player \}\)/);
+    expect(readSource('src/game/walkstart.js')).toMatch(/createGreetCue\(session, \{ camera, player, state \}\)/);
     expect(readSource('src/game/walklive.js')).toMatch(/createGreetCue/);
     expect(readSource('src/boot/walkframe.js')).toMatch(/session\.greetCue\?\.update\(dt\)/);
   });

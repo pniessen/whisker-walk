@@ -14,7 +14,7 @@ const FAR_M = 1e4;
 /** @param {import('../types/session.js').WalkSession} s the walk session @param {{ camera?: import('../placestory/longdry/viewturn.js').Viewer['camera'], state: { walks: unknown }, player: { viewYaw?: () => number, setViewYaw?: (yaw: number) => void } }} kit @returns {ReturnType<typeof make> | null} */
 export function createGreetCue(s, kit) {
   const one = !!s.goals && totalWalks(kit.state.walks) < ONE_GOAL_WALKS; // (this walk is not counted yet)
-  globalThis.document?.getElementById('hud-goals')?.classList.toggle('one', one); // the goals box draws the next goal alone (ui/hud.js setGoals)
+  globalThis.document?.getElementById('hud-goals')?.classList?.toggle('one', one); // the goals box draws the next goal alone (ui/hud.js setGoals)
   return one ? make(s, kit) : null;
 }
 
