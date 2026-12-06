@@ -4,9 +4,9 @@ Status: design proposal, 2026-12-06. Docs only: no game code was changed. Nothin
 been seen in a child's hands. It is written to be built in thin slices and cut early if the first slice does not hold.
 
 Read alongside:
-- `docs/game-strategy-review-2026-12.md` on branch `game-strategy-review-2026-12` (the strategy review of the same day).
-  This document builds on its diagnosis, its guidance toolkit (ten channels, its section 2.4) and its firing rules
-  (2.5), and does not repeat them. A number in brackets below, such as "(9)", is a channel from that table.
+- `docs/game-strategy-review-2026-12.md` (the strategy review of the same day). This document builds on its diagnosis,
+  its guidance toolkit (ten channels, its section 2.4) and its firing rules (2.5), and does not repeat them. A number in
+  brackets below, such as "(9)", is a channel from that table.
 - `docs/guidance.md` on branch `guidance-audit-2026-12`: want before path, path before help, help before words.
 - `docs/fun-review-2026-12.md` on branch `fun-review-2026-12`.
 - `docs/story-host.md`, and the specs for cat stats, job sets and errands, skill trials and the Long Dry
