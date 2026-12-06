@@ -79,8 +79,8 @@ export function pauseCardHtml({ welcome, touch, portrait = /** @type {string | n
     ${welcome ? `<p class="home-welcome">${escapeHtml(tvState.on && mode === 'back' ? welcome.replace(/^Welcome back!\s*/, '') : welcome)}</p>` : ''}${note ? `
     <p class="pause-note" role="status">${escapeHtml(note)}</p>` : ''}${jobPauseHtml({ mode, premise, extras, extrasLabel })}
     <div class="screen-actions">
-      <button id="btn-resume" class="primary">${(go && padHtml(go)) || resumeLabel(mode, touch)}</button>${sound && mode !== 'ready' ? pauseSoundHtml(sound, view) : ''}
-      ${back ? `<button id="btn-back" class="secondary">${escapeHtml(phrase('walk.back', back))}</button>` : ''}${story ? '<button id="btn-story" class="secondary">Story so far</button>' : ''}<button id="btn-end" class="secondary">Head home</button>${skip ? `
+      <button id="btn-resume" class="${mode === 'ready' ? 'primary' : 'choice choice-stay'}">${(go && padHtml(go)) || resumeLabel(mode, touch)}</button>${sound && mode !== 'ready' ? pauseSoundHtml(sound, view) : ''}
+      ${back ? `<button id="btn-back" class="secondary">${escapeHtml(phrase('walk.back', back))}</button>` : ''}${story ? '<button id="btn-story" class="secondary">Story so far</button>' : ''}<button id="btn-end" class="${mode === 'ready' ? 'secondary' : 'choice choice-home'}">Head home</button>${skip ? `
       <button id="${SKIP_LESSON_ID}" class="quiet">${escapeHtml(tutorialLine('guide.skip'))}</button>` : ''}
     </div>
     <p class="controls-hint">${hintHtml(padSegs ?? (oneLine ? [tutorialLine('ready.keys')] : touch ? TOUCH_HINT : room ? [...KEYS_HINT, ...ROOM_KEYS_HINT] : KEYS_HINT))}</p></div></div></div>`;
