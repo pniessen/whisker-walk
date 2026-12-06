@@ -16,7 +16,12 @@ let up = false; // one picker at a time
 const label = (k) => (k.kind === 'letter' ? k.ch : padLine(`pad.picker.${k.id}`));
 
 /** The card's markup for a model (the text and the keys). */
-export function pickerHtml(model, { title, hint }) {
+const chipsHtml = (ideas) => (ideas.length
+  ? ideas.map((n) => `<button type="button" class="lp-idea" data-lp-idea="${esc(n)}">${esc(n)}</button>`).join('')
+    + '<button type="button" class="lp-idea lp-idea-more" data-lp-more>More ideas</button>'
+  : '');
+
+export function pickerHtml(model, { title, hint, ideas = [] }) {
   const keys = model.keys.map((k) => {
     const cls = `lp-key lp-${k.kind}${k.id === 'ok' ? ' lp-ok' : ''}${k.id === 'ok' && !model.canOk ? ' lp-dim' : ''}`;
     const aria = k.kind === 'letter' ? (k.id === 'hyphen' ? 'hyphen' : k.ch) : label(k);
@@ -27,6 +32,7 @@ export function pickerHtml(model, { title, hint }) {
     + `<h2 id="lp-title" class="lp-title">${esc(title)}</h2>`
     + `<div class="lp-preview" aria-live="polite"><span class="lp-text" data-lp-text>${esc(model.text)}</span><span class="lp-caret" aria-hidden="true"></span></div>`
     + '<p class="lp-msg" data-lp-msg role="status"></p>'
+    + `<div class="lp-ideas" role="group" aria-label="Name ideas">${chipsHtml(ideas)}</div>`
     + `<div class="lp-grid">${keys}</div>`
     + `<p class="lp-hint">${hint}</p></div>`;
 }
@@ -49,7 +55,9 @@ export function openLetterPicker(opts) {
   root.setAttribute('data-pad-layer', '');
   const hintText = padLine('pad.picker.hint');
   const hint = tvState.html ? tvState.html(hintText) : esc(tvState.text ? tvState.text(hintText) : hintText);
-  root.innerHTML = pickerHtml(pickerModel(p), { title: padLine(opts.titleId ?? 'pad.picker.title.cat'), hint });
+  let round = 0;
+  const shown = () => { try { return typeof opts.ideas === 'function' ? opts.ideas(round) : []; } catch { return []; } };
+  root.innerHTML = pickerHtml(pickerModel(p), { title: padLine(opts.titleId ?? 'pad.picker.title.cat'), hint, ideas: shown() });
 
   return new Promise((resolve) => {
     let closed = false;
@@ -81,7 +89,16 @@ export function openLetterPicker(opts) {
     };
     root.addEventListener('click', (e) => {
       const id = e?.target?.closest?.('[data-lp-key]')?.getAttribute?.('data-lp-key');
-      if (id) act(actionFor(id));
+      if (id) { act(actionFor(id)); return; }
+      const idea = e?.target?.closest?.('[data-lp-idea]')?.getAttribute?.('data-lp-idea');
+      if (idea) { act({ type: 'set', text: idea }); return; }
+      if (e?.target?.closest?.('[data-lp-more]')) {
+        round += 1;
+        const box = root.querySelector('.lp-ideas');
+        if (box) box.innerHTML = chipsHtml(shown());
+        root.querySelector('[data-lp-more]')?.focus?.({ preventScroll: true });
+        return;
+      }
     });
     root.addEventListener('keydown', (e) => {
       e.stopPropagation(); // player.js and the browser's Back never see a typed key
