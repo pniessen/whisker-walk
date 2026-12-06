@@ -218,6 +218,14 @@ describe('discovery lead words (polish-hud2)', () => {
     expect(discoveryText({ type: 'jackpot', label: 'ALL GOALS COMPLETE! 🎯' })).toBe('ALL GOALS COMPLETE! 🎯');
     expect(discoveryText({ type: 'duogoal', label: 'a goal completed TOGETHER! 🤝' })).toBe('A goal completed TOGETHER! 🤝');
   });
+
+  it('lower-cases a leading article inside the sentence, never a proper name', () => {
+    expect(discoveryText({ type: 'legend', label: 'The Crystal Circlet' })).toBe('You spotted the Crystal Circlet');
+    expect(discoveryText({ type: 'critter', label: 'A Robin' })).toBe('You spotted a Robin');
+    expect(discoveryText({ type: 'collectible', label: 'An Old Boot' })).toMatch(/^You (found|came across) an Old Boot$/);
+    expect(discoveryText({ type: 'critter', label: 'Anna the heron' })).toBe('You spotted Anna the heron');
+    expect(discoveryText({ type: 'critter', label: 'Theodore' })).toBe('You spotted Theodore');
+  });
   it('a pounce says its own line, never "You spotted you pounce-tagged"', () => {
     expect(discoveryText({ type: 'hunt', label: 'you pounce-tagged a sparrow!', repeat: false })).toBe('You pounce-tagged a sparrow!');
     expect(discoveryText({ type: 'hunt', label: 'you pounce-tagged a sparrow! — a perfect sneak!', repeat: true }))

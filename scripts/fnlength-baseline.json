@@ -1,8 +1,7 @@
 {
-  "src/audio.js::createAudio": 1063,
   "src/boot/walkframe.js::walkFrame": 452,
   "src/cat/animator.js::pose": 525,
-  "src/cat/model.js::buildCat": 1197,
+  "src/cat/model.js::buildCat": 1196,
   "src/clancats.js::createClanCats": 631,
   "src/coop/index.js::start": 715,
   "src/critters.js::createCritters": 594,
@@ -17,7 +16,7 @@
   "src/game/adaptquality.js::createQualityAdapter": 396,
   "src/game/avatar.js::createAvatarUpdater": 402,
   "src/game/avatar.js::updateAvatar": 352,
-  "src/game/clanfight.js::createClanFight": 725,
+  "src/game/clanfight.js::createClanFight": 487,
   "src/game/cloudsync.js::createCloudSync": 338,
   "src/game/colonysync.js::createColonySync": 527,
   "src/game/crossing.js::createCrossing": 393,
@@ -32,7 +31,6 @@
   "src/intruders.js::createIntruders": 361,
   "src/main.js::init": 574,
   "src/marketlive.js::createMarketLive": 912,
-  "src/player.js::createPlayer": 785,
   "src/progression.js::createProgression": 1618,
   "src/render/ambient.js::createAmbient": 488,
   "src/render/striptiles.js::createStripTiles": 430,
@@ -45,7 +43,7 @@
   "src/ui/dressingroomview.js::createDressingRoom": 683,
   "src/ui/homebase.js::(anonymous in createHomeBase)#4": 551,
   "src/ui/homebase.js::createHomeBase": 2786,
-  "src/ui/hud.js::createHud": 317,
+  "src/ui/hud.js::createHud": 314,
   "src/ui/minimap.js::createMinimap": 473,
   "src/weather.js::createWeather": 303
 }
