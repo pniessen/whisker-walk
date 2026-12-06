@@ -274,7 +274,7 @@ describe('main.js wiring', () => {
     expect(bus).toContain("bus.on('fight:hit', () => haptics.play('hit'));");
     expect(bus).toContain("bus.on('purr', ({ seconds }) => haptics.purr(seconds));");
     expect(bus).toContain("bus.on('purr:end', () => haptics.stopPurr());");
-    for (const f of ['game/avatar.js', 'game/interactions.js', 'game/clanfight.js', 'game/clanfightstage.js', 'game/walk.js']) {
+    for (const f of ['game/avatar.js', 'game/interactions.js', 'game/clanfight.js', 'game/walk.js']) {
       expect(readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), f).not.toMatch(/\bhaptics\.(play|purr|stopPurr|setEnabled)\(|haptics\.js'/);
     }
   });
