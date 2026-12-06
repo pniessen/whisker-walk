@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Builder scars</title>
 <!-- Builder scar picture page: real buildCat() cats wearing each builder scar (customcats.js SCARS) on a row of coats.
-       mark=nose|brow|cheek|nick|tip   default: all five, one row each is too many, so one mark a page
+       mark=nose|brow|cheek|nick|tip, or up to three joined by commas (nose,brow,nick)   default: all five, one row each is too many, so one mark a page
        coats=ginger,black,...         default: ginger,black,cream,silver,bluegrey
        view=front|three|rear          default front (close on the head); zoom=1 multiplier on distance
      window.__ready is true after the first frame; window.__shot(name) is a no-op (the page is static). -->
@@ -29,7 +29,7 @@
   const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
   const gap = 0.55;
   const cats = coats.map((coat, i) => {
-    const cat = buildCat('tabby', undefined, { look: { ...DEFAULT_LOOK, coat, pattern: i % 2 ? 'solid' : 'stripes', scar: mark } });
+    const cat = buildCat('tabby', undefined, { look: { ...DEFAULT_LOOK, coat, pattern: i % 2 ? 'solid' : 'stripes', scar: mark.split(',')[0], ...(mark.includes(',') && { moreScars: mark.split(',').slice(1) }) } });
     cat.position.x = (i - (coats.length - 1) / 2) * gap;
     scene.add(cat);
     return cat;
