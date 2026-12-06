@@ -1,5 +1,5 @@
 {
-  "total": 665,
+  "total": 664,
   "perFile": {
     "src/audio.js": 3,
     "src/awayfights.js": 3,
@@ -88,7 +88,6 @@
     "src/knockables.js": 1,
     "src/leadwait.js": 4,
     "src/marketkeeper.js": 1,
-    "src/marketlive.js": 1,
     "src/music.js": 1,
     "src/pathfind.js": 1,
     "src/people/gaze.js": 1,
