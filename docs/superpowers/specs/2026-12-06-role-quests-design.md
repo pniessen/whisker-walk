@@ -20,6 +20,18 @@ help ladder), `src/errands/` (the six errands and their start spots), `src/catst
 3. **One role at a time.** Earned roles are kept, and she switches between them on the role card.
 4. **Leader** only after **deputy** plus a **big deed** (the Long Dry finished, or leading the clan at a Gathering), with a leader ceremony.
 
+## The owner's answers to this design's questions (2026-12-06; settled)
+
+1. **Warrior first for every role.** A cat that is not a warrior waits for the later-cat warrior path (section 3).
+2. **Her clan's own leader and deputy step aside kindly** while her cat wears that role: the old leader joins the elders, the old
+   deputy becomes a warrior, and the rock is hers in every camp scene. Switching her role back restores them (sections 5.4, 5.5).
+3. **The everyday set gets words for the deputy and the queen**, so every role exists in both sets and "leader after deputy" holds in
+   both. The words: **"patrol lead"** (deputy) and **"kitten keeper"** (queen). The owner suggested "patrol lead" and "kit keeper";
+   "kitten keeper" is used because the everyday table's own word for the young is "kitten", never "kit" (`RANK_WORDS.kit`), and
+   the set's words are plain lowercase titles of one or two words ("wise cat", "first cat") (section 5).
+4. **The duty runs in all five clan territories:** in her home territory with her own clan, in the other four as a guest helping
+   that clan. Town places have none (section 4).
+
 ---
 
 ## 1. Intent and why
@@ -45,7 +57,7 @@ the looks; the role lines and the room's `role` field for the reactions.
   between a deed's opening and its end).
 - A held role changes every walk a little: a duty, a look, cats who know her, one small ability.
 - Nothing earned before is lost: a role a cat picked by walk count is kept, whole.
-- Both word sets work. Where the everyday set has no such role, it says so by design (section 5).
+- Both word sets work, and every role exists in both (the owner's answer 3).
 - Small, separately mergeable milestones; the first is one role end to end.
 
 **Non-goals**
@@ -60,7 +72,7 @@ the looks; the role lines and the room's `role` field for the reactions.
   finished deed. A duty skipped costs nothing. Switching roles loses nothing.
 - **No grind.** Three deeds, each a few minutes; a quest is one to three walks.
 - **No illness, injury or loss on screen.** The hurt warrior has a sore paw ("a scrape is as bad as it gets", `rolelines.js`). No
-  cat dies or leaves; an old leader steps down kindly (owner question 2).
+  cat dies or leaves; an old leader or deputy steps aside kindly and is back if she switches role (the owner's answer 2).
 - **No series names in public files.** Every line goes through `phrase()` and `rankWord()`; the family's own words stay sealed
   (`src/seriesvault.js`).
 - Fairness between the siblings is not a worry (owner): no balancing between their saves.
@@ -76,7 +88,7 @@ the looks; the role lines and the room's `role` field for the reactions.
 **A cat that is not a warrior yet:** the role card lists the roles with one line, "Open when {name} is a {warrior word}", and nothing
 else. No mentor waits at camp for her. Today the warriors are the cat that walked the Long Dry's ceremony and every made cat whose walks
 made her one at the conversion (`startingRanks`). A ready-made cat starts as an apprentice and has no road to warrior yet (strategy
-review item 15). Whether an apprentice may start a role quest anyway is **owner question 1**.
+review item 15). The owner settled it: **warrior first for every role**, and the others wait for that path (answer 1).
 
 **Keeping is never gated** (`catrole.js`'s rule, "thresholds gate the offering, never the keeping"): a role a cat holds stays hers
 whatever her rank, and the leader a cat picked by walk count stays a leader though she never was a deputy.
@@ -128,7 +140,8 @@ errands' size (`src/catstats/tags.js`; one new tag row per role, section 5 names
 screen (the errands' rule: hers alone, never sent), the look shows on the other screen through the room profile's existing `role` field
 (`customcats.js` `roleField`), and the reactions are local lines.
 
-**The duty.** Once a walk, in the territories owner question 4 settles (recommended: all five clan territories). A clan cat **asks**
+**The duty.** Once a walk, in **all five clan territories** (the owner's answer 4): in her home territory for her own clan, in the
+other four as a guest helping that clan (its camp's cats ask her); town places have none. A clan cat **asks**
 her for it (this is reaction (c)'s "ask role things"), or she walks to the duty's spot. It is an errand: never saved, cannot fail,
 walking off ends it with nothing lost, never held back by a story. It replaces today's role goal row (`ROLE_GOAL` in the goals box) for
 that role; the kit's and apprentice's rows are unchanged. The role card names today's duty in one line.
@@ -142,10 +155,14 @@ wise cat, first cat) and the family's set (the series' rank words, said through 
 may say, its override goes in the sealed vault, never in a public file). `{name}` is her cat's shown name, `{clan}` the clan's or crew's
 name, `{role}` is `rankWord(role)`, `{mentor}` the mentor's name. Final wording is the builder's, inside these meanings.
 
-**The everyday set has no deputy and no queen by design** (`offclanwords.js` header: "a second-in-command, a mother rank" are things a
-reader of this set never sees; `RANK_AS` folds both into the ranger). So those two quests are **clan only**: in the everyday set they
-are not offered, and a deputy or queen she holds reads as a ranger and is kept (today's `effectiveRole` behaviour), so switching sets
-back restores it. What that means for the everyday leader is **owner question 3**.
+**Every role exists in both sets** (the owner's answer 3). Until now the everyday set had no deputy and no queen by design
+(`offclanwords.js` header: "a second-in-command, a mother rank" are things its reader never sees; `RANK_AS` showed both as the ranger).
+That changes in milestone 1: `RANK_WORDS.deputy = 'patrol lead'`, `RANK_WORDS.queen = 'kitten keeper'`, both rows leave `RANK_AS`
+(which is then empty), and the header comment says why. Effects the builder must carry: the camp's own deputy (slot 9, high tier) and
+a colony stray named deputy (`clanRoles`) now read "patrol lead" in the everyday set; a deputy or queen picked by walk count reads as
+itself there instead of as a ranger; `test/offwords.test.js` pins the old words ("2. six ranks: no second-in-command, no mother rank",
+the "words she picked" list, the colony card's lines), and those pins are rewritten to the new words as the owner's decision, with
+the date, not weakened. Everyday lines say "patrol" and "the kittens" where the family's say "patrol" and "the kits".
 
 ### 5.1 Medicine cat (everyday: doc) — the pilot
 
@@ -175,7 +192,7 @@ back restores it. What that means for the everyday leader is **owner question 3*
 | **Reactions** | Greeting: "Good day, {role}." Apprentices step aside on the path for her (a short `faceTo` and sit). Existing lines kept. |
 | **Ability: a share of fresh-kill** | Once a walk at home, when she sits in camp for 3 seconds, an apprentice brings her a mouse: a small find, paid at the moment rate. Social, not a stat check; its duty grows **Heart**. No slowdown (the owner dropped the elder's slowdown). |
 
-### 5.3 Queen (clan only)
+### 5.3 Queen (everyday: kitten keeper)
 
 | | |
 |---|---|
@@ -189,7 +206,7 @@ back restores it. What that means for the everyday leader is **owner question 3*
 | **Reactions** | Kits in camp trot after her for a few metres; existing lines kept; greeting "Hello, {role}!" |
 | **Ability: gentle** | A stray in the lend-a-paw "greet" trusts her 1.5 times faster. Leans on **Heart**. |
 
-### 5.4 Deputy (clan only)
+### 5.4 Deputy (everyday: patrol lead)
 
 | | |
 |---|---|
@@ -197,7 +214,7 @@ back restores it. What that means for the everyday leader is **owner question 3*
 | **Deed 1: mark the border** | `search` with three border marks on her territory's border with its neighbours (the Woods' border job's "mark the posts" step, W2; the scent puff fx). |
 | **Deed 2: lead a patrol** | `lead`: two warriors (slots 4, 5, as actors) follow her round the three marks and back to camp (two lead movers). |
 | **Deed 3: see off a stranger** | A stranger (an actor in a neighbour clan's coats) walks in on the intruders' route shape (`src/intruders.js`: in from the edge facing its own land); she runs at it and it flees to the border, a `follow` step until it crosses. No fight. The clock-driven intruders are untouched. |
-| **Ceremony** | "{clan} needs a strong {role}. From today, {name} is our {role}!" |
+| **Ceremony** | "{clan} needs a strong {role}. From today, {name} is our {role}!" (everyday: patrol lead). The clan's own deputy (slot 9) is a warrior while her deputy role is worn, and is back if she switches (the owner's answer 2). |
 | **Duty: send a patrol** | At the rock she picks one of two border marks by walking to it; two warriors set off there; later in the walk they come back to her with one find (paws). Asked: "Tell us where you need us today." (existing). Stat: **Courage**. |
 | **Look: a deputy's scar** | One healed stroke across the shoulder, built as a builder's scar mark (`src/cat/scarmark.js`: its own mesh, at most 8 triangles), while the role is worn and **only when her look has a free scar place** (fewer than the three builder scars a look may hold, `lookScars`). Fight scars (`scarmesh.js`, two strips at most) are untouched. The caps test must cover a full look of scars plus the deputy's mark (`test/catcustom.test.js` covers two today). |
 | **Reactions** | Warriors greet "{role}!" and fall in behind her for a few metres; existing lines kept. |
@@ -207,8 +224,8 @@ back restores it. What that means for the everyday leader is **owner question 3*
 
 | | |
 |---|---|
-| **Gate** | Warrior, deputy held, the Long Dry finished by this player (section 3). In the everyday set see owner question 3. |
-| **Mentor** | The clan's leader (slot 0), who will step down (owner question 2). |
+| **Gate** | Warrior, deputy held, the Long Dry finished by this player (section 3). The same in both sets (the patrol lead in the everyday words). |
+| **Mentor** | The clan's leader (slot 0), who steps down at the ceremony (the owner's answer 2). |
 | **Deed 1: speak from the rock** | `reach` the top of the camp's rock → meow (`listen` with `hold`) → the clan gathers round (`seatClan`), the old leader beside her. |
 | **Deed 2: peace with a neighbour** | `reach` her territory's border with a neighbour clan (`clanhomes.js` `neighbours`) → `listen` with `hold: 2` touching noses with that clan's leader (an actor in that clan's coats). |
 | **Deed 3: lead the clan to the Gathering** | On a solo Pines walk: `lead` three of her clan's cats over the stepping stones to the island; the Gathering ring forms (the Long Dry's `gathering.js` and the pure parts of `src/world/birthdaygathering.js`: `planGathering`, `gatheringCast`, `gatheringGround`). Her own leader ceremony then waits at her camp. |
@@ -318,23 +335,25 @@ time, as `longdryflag.js`) until the children have played the pilot; turning it 
 1. **M1: save shape and the card's switch** (no new play; needs the owner's yes on section 6). `catroles.js`, the fold, sleeping
    cats, the merge rule, `choiceSig`, `SAVE_FORMAT` 3, types, tests. The My role card reads `catRoles`: held roles as switch buttons
    for **every** owned cat (ready-made cats too), "Go back to {warrior word}". Walk-count picking stays for now, but a pick writes
-   `held` and `on` instead of `catRole.pick`. Visible change: none beyond ready-made warriors seeing the card's role section.
+   `held` and `on` instead of `catRole.pick`. Also the two everyday words (section 5: "patrol lead", "kitten keeper", `RANK_AS` emptied, the word pins rewritten).
+   Visible change: ready-made warriors see the card's role section, and the everyday set names the deputy and the queen.
 2. **M2: the medicine cat, end to end (the pilot)**, behind the flag: the quest start on the card, the mentor actor, three deed
    recipes in all five territories with the placement test, the ceremony, the duty, the herb pouch, the greetings and asks, herb nose,
    the tag rows. With the flag on, the medicine cat is no longer offered by walk count.
 3. **M3: playtest and switch on.** The children play M2; fixes; the flag defaults on. From here each new role ships with no flag.
 4. **M4: the elder** (both sets; zero-triangle look; reuses the W3 hunt-and-carry and the lead mover).
-5. **M5: the queen** (clan only; the lead mover with two followers; the `moss` item).
-6. **M6: the deputy** (clan only; border marks, patrol with two followers, the stranger chase; the scar-mark caps test).
+5. **M5: the queen** (both sets; the lead mover with two followers; the `moss` item).
+6. **M6: the deputy** (both sets; border marks, patrol with two followers, the stranger chase; the scar-mark caps test; the camp's
+   own deputy, slot 9, shown as a warrior while hers is worn).
 7. **M7: the leader** (the gate, the Gathering deed on the island, the leader ceremony, the old leader stepping aside per owner
-   question 2, taller and top tag).
+   answer 2, taller and top tag).
 8. **M8: clean-up.** Walk-count picks are gone (every role has a quest): `ROLE_RULES.picks` walk numbers, `walksToGo`, `pickableRoles`'
    walk test and the card's "N more walks" lines go; the special roles' `ROLE_GOAL` rows go (each role's duty replaced its row at its
    own milestone).
 
 **Why the medicine cat is the pilot:** it is the owner's own worked example, so the deeds are already agreed; its three deeds need
-only the plainest, best-tested kinds (`search`, `carry`, `listen`, `repeat`) and no mover; it exists in **both** word sets (the doc),
-so the pilot proves the everyday path too, which the queen and deputy cannot; its duty is an existing errand (sniff out) with a carry;
+only the plainest, best-tested kinds (`search`, `carry`, `listen`, `repeat`) and no mover; its everyday word ("doc") already exists,
+so the pilot proves the everyday path without waiting on new words; its duty is an existing errand (sniff out) with a carry;
 its ability is one call to an existing stat function; and it is the role the Warrior Cats reader is likeliest to want first. The elder
 would be cheaper but proves less.
 
@@ -382,40 +401,4 @@ Read as a builder who knows only this document. Questions, and where the answer 
 | 20 | What does `effectiveRole` read now? | `catRoles[id].on` when the set can show it, else the earned rank; `catRole.pick` is always null after the fold (sections 6.3, 5). |
 | 21 | A cat with deeds 7 and no ceremony seen (merge)? | The ceremony waits at camp (section 6.4). |
 
-What only the owner can answer follows.
-
-## Owner questions
-
-**1. Cats that are not warriors yet.** Today only the cat that walked the Long Dry's ceremony and made cats who were warriors by walk
-count are warriors; a ready-made cat stays an apprentice until the later-cat warrior path exists (strategy review item 15).
-- A. Warrior first for every role; other cats wait for the later-cat path. Clean ladder; both children's main cats can start now.
-- B. An apprentice may take the **medicine cat** quest only (in the books medicine cats train from apprentices); the rest need warrior.
-- C. Any apprentice may take a role quest, and its ceremony makes her a warrior as well.
-
-**Recommendation: A.** It keeps one ladder a child can say in a sentence, and the later-cat path is already on the road map.
-
-**2. Her clan's own leader and deputy when her cat takes the role.** Every camp has a leader (slot 0) and, on the high tier, a deputy
-(slot 9).
-- A. They step aside kindly while her cat wears that role: the old leader joins the elders (sits on the elders' seat, shown as an
-  elder), the old deputy becomes a warrior, and the rock is hers in every camp scene. Switching role back restores them.
-- B. They stay as they are; her cat is a second leader or deputy beside them (cheapest; not how a clan works in the books).
-- C. They stay as they are, but every ceremony and the rock are hers.
-
-**Recommendation: A.** It is the books' shape with nobody lost, and the cast is derived, so it is a read rule, not a save change.
-
-**3. The everyday words have no deputy and no queen (by design), so the leader's "after deputy" cannot hold there.**
-- A. In the everyday set the deputy and queen quests are not offered, and the first cat needs **any one other role** held (doc or wise
-  cat) plus the big deed instead of the deputy.
-- B. The leader is clan only too: the everyday set offers the doc and the wise cat and no more.
-- C. Give the everyday set words for the two ("patrol lead", "kit keeper") and offer all five there.
-
-**Recommendation: A.** It keeps the set as it was chosen and still gives the everyday reader a top rung.
-
-**4. Where the duty runs.** The owner's rule says "on each walk", but clan cats live only in the five clan territories.
-- A. Every walk in the **five clan territories**: in her home territory with her own clan, in the other four as a guest helping
-  that clan. Town places have none.
-- B. Her **home territory** only.
-- C. **Every place**: the medicine cat gathers herbs in any green place and the elder tells a story to a place's pets; the other roles
-  have none in town.
-
-**Recommendation: A.** It is the closest to "each walk" that still has clan cats to ask her, and it costs no town-place work.
+The four questions only the owner could answer were answered on 2026-12-06; they are recorded at the top of this document.
