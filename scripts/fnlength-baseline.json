@@ -17,7 +17,6 @@
   "src/game/cloudsync.js::createCloudSync": 338,
   "src/game/colonysync.js::createColonySync": 527,
   "src/game/crossing.js::createCrossing": 393,
-  "src/game/guidewalk.js::createGuideWalk": 515,
   "src/game/interactions.js::createInteractions": 1058,
   "src/game/interactions.js::handleInteract": 355,
   "src/game/interactions.js::updateInteractions": 600,
