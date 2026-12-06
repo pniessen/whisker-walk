@@ -23,7 +23,7 @@ const STEEPEST = 1.75; // radians: a little past straight over her, to see her o
 // The lip strip: the gorge floor along the foot of the climb's west rock (leg A's lip stands at x 2.0, the cat stops against it). Her
 // view there is the walk's own, low and from behind: a lift would only show the lip's stones over her, and a wall at her side is not a
 // reason to go top-down (the stones overhang her, so she cannot be seen from above).
-const LIP_STRIP = { minX: 1.2, maxX: 2.6, minZ: -2, maxZ: 34, floorY: 0.3 };
+const LIP_STRIP = { minX: 1.2, maxX: 2.6, minZ: -50, maxZ: 34, floorY: 0.3 }; // north to the map edge (z -50)
 const LIP_STEEPEST = 0.6; // radians: the steepest view there (the walk's own is 0.18)
 const RUN = 1; // metres the camera is always behind what it looks at, so the picture never rolls over
 const STEPS = 16;
