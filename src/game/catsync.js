@@ -19,6 +19,12 @@
 // true }) so cloudsync.js pushes the way it always did, with at most a slow
 // pull through load_save to merge what another device saved.
 //
+// A newer build's save: when the cloud's save has a higher format or version than this build knows
+// (src/saveformat.js), this build never writes over it. It says one calm line ("update the game"),
+// sets the status to 'newer' and does nothing more against the cloud until the page is loaded again.
+// The check is on every answer that carries the cloud's save (a stale push is refused by the server
+// before anything is stored, so nothing is overwritten while it looks).
+//
 // The base: whisker-walk-syncbase keeps the cloud's revision and a small copy
 // of the save as it was when both sides last agreed (catmerge.js trimBase), so
 // counters can be "base plus both gains". A broken or missing base is not an
@@ -103,27 +109,35 @@ const withTimeout = (p, ms) => Promise.race([p, timeoutAfter(ms)]);
  *   atHome()        true on the home screen (never in a walk)
  *   toast(text)     the one line said after a catch-up that changed the save
  *   onApplied()     the caller re-draws what shows the save
- *   setStatus(s)    'catching' | 'saved' | 'caught' | 'offline' | 'signedout'
+ *   setStatus(s)    'catching' | 'saved' | 'caught' | 'offline' | 'signedout' | 'newer'
  * -> { open(), push(), pull() }, each -> a word: 'none' | 'saved' | 'caught' | 'offline' |
- *    'signedout' | 'deferred' | 'busy' | 'too-big' | { legacy: true, push?: true }
+ *    'signedout' | 'newer' | 'deferred' | 'busy' | 'too-big' | { legacy: true, push?: true }
  */
 export function createCatSync({ tools, storage, getCloud, readLink, progression, compose, atHome = () => true, toast = /** @type {(line: string) => void} */ (() => {}), onApplied = () => {}, setStatus = /** @type {(word: string) => void} */ (() => {}), now = Date.now, timeoutMs = CATCHUP_TIMEOUT_MS }) {
   useSaveTools(tools);
   const { sanitizeSave, note } = tools;
   let running = /** @type {Promise<void> | null} */ (null);
   let deniedShown = false;
+  let newerSeen = false; // the cloud holds a save from a newer build: no more pushes this session
 
   const nameNow = () => {
     try { const n = progression.state.petName; return typeof n === 'string' && n ? n : null; } catch { return null; }
   };
   const done = (word) => {
-    if (word === 'saved' || word === 'caught' || word === 'offline' || word === 'signedout') setStatus(word);
+    if (word === 'saved' || word === 'caught' || word === 'offline' || word === 'signedout' || word === 'newer') setStatus(word);
     return word;
   };
   const signedOut = () => {
     if (!deniedShown) { deniedShown = true; try { toast(phrase('catlogin.signedout', nameNow())); } catch (err) { note('cloud', err); } }
     return done('signedout');
   };
+
+  // The cloud's save is from a newer build: say so once, and stop pushing.
+  const holdForUpdate = () => {
+    if (!newerSeen) { newerSeen = true; try { toast(tools.updateLine(nameNow())); } catch (err) { note('cloud', err); } }
+    return done('newer');
+  };
+  const isNewer = (payload) => { try { return tools.saveIsNewer(isObj(payload) ? payload.save : null) === true; } catch { return false; } };
 
   // Merge a cloud payload into this device's save and apply it at home.
   // -> { ok, changed } ; ok false means nothing was applied (not at home, or the write failed).
@@ -177,6 +191,7 @@ export function createCatSync({ tools, storage, getCloud, readLink, progression,
           writeBase(storage, { rev: finite(res.rev), pending: false, sig: null, base: trimBase(payload.save), at: now(), pulledAt: now(), code: link.code, sent: [] });
           return finish('saved');
         case 'merge': {
+          if (isNewer(res.payload)) return holdForUpdate();
           const landed = landedAs(b.sent, res);
           if (landed === 'mine') {
             // An earlier push did reach the server: that payload is the common ground. Push what came since.
@@ -210,6 +225,7 @@ export function createCatSync({ tools, storage, getCloud, readLink, progression,
     const payload = data?.payload;
     b = { ...b, pulledAt: now() };
     if (!isObj(payload) || !isObj(payload.save)) { writeBase(storage, b); return { legacy: true, push: b.pending }; }
+    if (isNewer(payload)) { writeBase(storage, b); return holdForUpdate(); }
     const sig = sigOf(payload);
     if (!force && sig === b.sig && !b.pending) { writeBase(storage, b); done('saved'); return { legacy: true, push: false }; }
     const m = mergeIn(payload, b);
@@ -224,6 +240,7 @@ export function createCatSync({ tools, storage, getCloud, readLink, progression,
     const link = readLink();
     const cloud = getCloud();
     if (!link || !cloud) return 'none';
+    if (newerSeen) return done('newer');
     setStatus('catching');
     try {
       // 'pull' is a legacy push that was refused as stale: fetch, merge, say whether to push again

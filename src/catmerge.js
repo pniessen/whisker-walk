@@ -195,6 +195,8 @@ const laterDate = (a, b) => (a >= b ? a : b);
 
 export const MERGE_RULES = Object.freeze({
   version: (r) => Math.max(num(r.L.version), num(r.C.version)),
+  format: (r) => Math.max(num(r.L.format), num(r.C.format)),
+  changedAt: (r) => Math.max(num(r.L.changedAt), num(r.C.changedAt)), // the later change on either side
   points: (r) => balance(r.L, r.C, r.B),
   walks: (r) => perKey(r.L.walks, r.C.walks, (l, c, k) => counter(l, c, own(r.B?.walks, k))),
   unlocked: (r) => ({
@@ -414,9 +416,13 @@ export function mergeSaves({ local, cloud, base = null, now = Date.now(), localA
     const free = slots.find((id) => !cats.has(id));
     if (free) cats.set(free, { ...s, id: free }); else sleeping.push(s);
   }
-  const r = { L, C, B, ctx: { cloudNewer: cloudAt > localAt }, cats, sleeping: sleeping.slice(0, SLEEPING_MAX), asleep };
+  // Which side changed a choice later: the two sides' own change times when both have one (changedAt), else the cloud's save time against now.
+  const cloudNewer = L0.changedAt > 0 && C0.changedAt > 0 ? C0.changedAt > L0.changedAt : cloudAt > localAt;
+  const r = { L, C, B, ctx: { cloudNewer }, cats, sleeping: sleeping.slice(0, SLEEPING_MAX), asleep };
   const out = {};
   for (const key of Object.keys(MERGE_RULES)) out[key] = MERGE_RULES[key](r);
+  // Keys neither side's rules know (a newer build's) are carried through untouched: the later side's value; the cleaner caps them.
+  for (const [side, wins] of [[L0, true], [C0, cloudNewer]]) for (const k of Object.keys(side)) if (!Object.hasOwn(MERGE_RULES, k) && (wins || !Object.hasOwn(out, k))) out[k] = side[k];
   const save = sanitizeSave(out);
   return { save, changed: { local: !sameSet(save, L0), cloud: !sameSet(save, C0) } };
 }

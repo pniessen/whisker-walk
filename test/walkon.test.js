@@ -172,7 +172,8 @@ describe('walking on through a gate', () => {
     const walked = [];
     const h = walkHarness({ save: parkSave, onWalkedOn: (l) => walked.push(l) });
     h.w.startWalk({});
-    h.progression.addPoints(40); // the best walk so far is 0
+    h.progression.recordWalkScore(10); // an earlier walk's best (a first walk has nothing to beat)
+    h.progression.addPoints(40);
     await h.w.walkOn({ via: 'park-farm' });
     vi.advanceTimersByTime(GATE_MOMENT_MS);
     expect(walked).toHaveLength(1);
@@ -757,6 +758,7 @@ describe('the summary card', () => {
   function bankedWalk(h) {
     h.w.startWalk({});
     const s = h.getSession();
+    h.progression.recordWalkScore(10); // an earlier walk's best (a first walk has nothing to beat)
     h.progression.addPoints(40);
     h.progression.setKittenStage(2);
     s.carry.mouth.held = { id: 'park-pinecone-1', kind: 'pinecone' }; // one of the Park's own

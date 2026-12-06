@@ -959,6 +959,9 @@
  "body.touch-mode .hud-viewfinder span": [
   "@media (max-width: 600px) and (min-height: 501px) | position: fixed;bottom: calc(292px + env(safe-area-inset-bottom));max-width: calc(100vw - 32px);white-space: nowrap"
  ],
+ "body.touch-mode .pause-card": [
+  "align-content: end;padding-bottom: max(12px, env(safe-area-inset-bottom));box-sizing: border-box"
+ ],
  "body.touch-mode .toast": [
   "@media (max-height: 500px) | font-size: 0.8rem;line-height: 1.2;padding: 3px 10px;border-radius: 10px;display: -webkit-box;-webkit-box-orient: vertical;-webkit-line-clamp: 1;overflow: hidden"
  ],
