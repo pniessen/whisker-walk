@@ -13,7 +13,7 @@ import { pointer } from './actors.js';
 const AT_LINE = -0.12; // metres inside the deep line that count as stopped by it
 const NEAR_STONES = 30;
 const AGAIN = 15; // seconds before it is said again
-const IN_VIEW = 0.6; // the stones are in the picture when the camera faces them this closely (cosine, flat): a phone sees little to the sides
+const IN_VIEW = 0.9; // the stones are in the picture when the camera faces them this closely (cosine, flat: about 25 degrees): a phone shows only about 18 to each side
 const SEEN_NEAR = 20; // metres: and near enough to tell apart
 
 /** @param {StoryHost} host @param {{ early?: boolean }} [opts] */
