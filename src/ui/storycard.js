@@ -287,6 +287,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     close,
     toggle,
     isOpen: () => live.open,
+    isPending: () => waiting && !gone, // wants to open once the page's overlay is gone
     update(dt) {
       if (gone) return;
       const pad = padOf();
