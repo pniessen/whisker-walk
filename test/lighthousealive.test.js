@@ -39,6 +39,20 @@ describe('the lighthouse alive layer', () => {
     alive.update(0.03, 2.3, cam, 0, 0);
     expect(snapshot(alive, scene)).not.toBe(a);
   });
+  it('never writes a NaN into the sea fx: the mist banks read the weather, not their own width (a NaN fan drew a white-out)', () => {
+    for (const wx of [undefined, { storm: 0, fog: 0, sunset: 0, stars: 0 }, { storm: 0.6, fog: 0.9, sunset: 0.5, stars: 0.4 }]) {
+      const { alive, cam } = rig(wx ? { wx } : {});
+      const fx = alive.objects[1].geometry;
+      for (const t of [0.5, 17, 40, 95, 130]) {
+        alive.update(0.03, t, cam, 0.5, 1);
+        for (const name of ['position', 'color']) {
+          const a = fx.attributes[name].array;
+          const bad = []; for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) bad.push(i);
+          expect(bad, `${name} at t=${t}`).toEqual([]);
+        }
+      }
+    }
+  });
   it('reduced motion freezes all of it', () => {
     const { alive, scene, cam } = rig({ reducedMotion: true });
     alive.update(0.03, 1, cam, 0, 0);

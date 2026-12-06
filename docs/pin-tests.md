@@ -76,6 +76,10 @@ Looked at and left as B (A1): catcodes, chickenvoice, perfupload, traversalyard 
 - Slice-and-scan pins (clanfight.test.js `// LOST:` / `// WON:` blocks, intruders `stage` allocation): the property (no allocation per call, no `onWon(` in the lost branch) is not observable without instrumenting internals.
 - `greenhousebeauty18.test.js` `canHome: !held` / `canHome: o.canHome !== false`: needs a full greenhouse area to observe; left.
 
+## walk.js is read as it was before its split (engineering review F, 2026-12-06)
+
+`startWalk`'s blocks live in `game/walk{areas,build,cast,chat,critters,dress,encounters,look,props,rival,self,session,start}.js`, each an `export function name({ ...what it reads })` lifted out unchanged and called from walk.js where the block stood. `readSource('src/game/walk.js')` puts every call back as the function's body (`inlineWalkParts` in `test/helpers/readsrc.js`, list `WALK_PARTS`), so a pin on walk.js, including slice-and-scan pins that depend on the order of two lines, runs against the same text it always did. Tests that read walk.js with their own `readFileSync` helper call `inlineWalkParts` themselves. A pin on code in a function that stays a declaration (`spawnGhosts`, now `game/walkghosts.js`) or on an import that moved was repointed to the new file. A new module cut out of startWalk goes in `WALK_PARTS`.
+
 ## Step 3: raw reads moved onto readSource
 
 Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL('../src/...', import.meta.url)` or a template literal under `src/`) in the test files was switched to `readSource(...)` (108 files, 159 call sites), except tests that concern `ui/homebase.js`, `ui/dressingroom.js`, `ui/placecard.js` or the CSP test, which another change is editing. Reads built from variables or concatenation (`readFileSync(f)`, `'../src/world/' + f`), CSS/HTML/SQL/docs reads and files already wrapped in `neutralise` were left alone.

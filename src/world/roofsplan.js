@@ -486,7 +486,7 @@ export const ROOFS_COLLECTIBLES = Object.freeze([
   { id: 'roofs-2', x: -3.25, z: 17, label: 'a wooden clothes peg' },
   { id: 'roofs-3', x: -7.6, z: 9.6, label: 'a stub of roofer’s pencil' },
   { id: 'roofs-4', x: 33, z: -5, label: 'a shiny bottle top' },
-  { id: 'roofs-5', x: 23.5, z: -15, label: 'a little brass key' },
+  { id: 'roofs-5', x: 23.5, z: -15, label: 'a tin thimble' },
 ].map((o) => Object.freeze(o)));
 
 // Three view spots, each on the roof it names.

@@ -335,7 +335,7 @@ describe('removing the critter dogs shifts no walkRng draw', () => {
     walkDir('');
     const readers = files.filter((f) => !f.startsWith('world/')
       && readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8').includes('critterSpawns'));
-    expect(readers).toEqual(['critters.js', 'game/walk.js', 'goals.js']);
+    expect(readers).toEqual(['critters.js', 'game/walkcritters.js', 'game/walklook.js', 'goals.js']); // the walk's two blocks (critters, weather) now live in walkcritters.js and walklook.js, lifted out of startWalk (review F); readSource('src/game/walk.js') below reads them back in place
     // critters.js's goatForDay (Gorge G9) only drops the goat on a no-goat
     // day, by the date alone: it takes no rng and draws nothing.
     const crit = readSource('src/critters.js')

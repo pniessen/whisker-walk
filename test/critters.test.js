@@ -1065,7 +1065,7 @@ describe('createCritters — the mountain goat (Gorge G9)', () => {
 
   it('walk.js drops the goat on a no-goat Gorge day', () => {
     const src = readSource('src/game/walk.js');
-    expect(src).toMatch(/import \{[^}]*\bgoatForDay\b[^}]*\} from '\.\.\/critters\.js'/);
+    expect(readSource('src/game/walkbuild.js')).toMatch(/import \{[^}]*\bgoatForDay\b[^}]*\} from '\.\.\/critters\.js'/); // the place build lives in walkbuild.js (review F)
     expect(src).toMatch(/areaId === 'gorge'\) Object\.assign\(areaData, goatForDay\(areaData, /);
   });
 });

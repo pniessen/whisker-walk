@@ -605,12 +605,16 @@ describe('where the network can start', () => {
   const read = (p) => neutralise(readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8'));
   it('the walk reaches the database only through the gated handle', () => {
     const walk = read('game/walk.js');
-    const a = walk.indexOf('async function spawnGhosts(mySession) {');
+    // spawnGhosts moved to game/walkghosts.js (engineering review F); the same pin, read there
+    const ghosts = read('game/walkghosts.js');
+    const a = ghosts.indexOf('async function spawnGhosts(');
     expect(a).toBeGreaterThan(-1);
-    expect(walk.slice(a, a + 120)).toContain('const cloud = getCloud();\n    if (!cloud) return;');
+    expect(ghosts.slice(a, a + 200)).toContain('const cloud = getCloud();\n  if (!cloud) return;');
     expect(walk).toContain('pushProfileNow(); // refresh the public profile');
-    expect(walk).not.toContain('openCloud');
-    expect(walk).not.toMatch(/from '\.\.\/cloud\.js'|createSupabaseTransport|getSupabaseClient|fetch\(/);
+    for (const text of [walk, ghosts]) {
+      expect(text).not.toContain('openCloud');
+      expect(text).not.toMatch(/from '\.\.\/cloud\.js'|createSupabaseTransport|getSupabaseClient|fetch\(/);
+    }
   });
   it('main.js hands the ungated handle to Delete my online data and to nothing else', () => {
     const main = read('main.js');
@@ -660,7 +664,7 @@ describe('where the network can start', () => {
     expect([...new Set([...sheet.matchAll(/sync\.(hop\w+)\??\./g)].map((m) => m[1]))].sort()).toEqual(['hopCloud', 'hopHost']);
   });
   it('only cloudsync.js and rooms.js can make a cloud or a transport, and only net.js a client', () => {
-    const files = ['main.js', 'boot/walkframe.js', 'boot/frameloop.js', 'boot/overlayclicks.js', 'boot/backwiring.js', 'boot/colonynews.js', 'boot/devicelogs.js', 'boot/pagelife.js', 'boot/rendersetup.js', 'boot/tvwiring.js', 'boot/wiring.js', 'game/walk.js', 'game/netevents.js', 'game/interactions.js', 'game/colonysync.js',
+    const files = ['main.js', 'boot/walkframe.js', 'boot/frameloop.js', 'boot/overlayclicks.js', 'boot/backwiring.js', 'boot/colonynews.js', 'boot/devicelogs.js', 'boot/pagelife.js', 'boot/rendersetup.js', 'boot/tvwiring.js', 'boot/wiring.js', 'game/walk.js', 'game/walkghosts.js', 'game/netevents.js', 'game/interactions.js', 'game/colonysync.js',
       'game/onlinedelete.js', 'game/homebasecloud.js', 'ui/homebase.js', 'game/nearby.js', 'game/session.js',
       'ui/catlogin.js', 'ui/catloginwords.js', 'ui/freshcat.js', 'ui/freshcatwords.js', 'catcodes.js', 'randomindex.js', 'savecode.js', 'game/hop.js']; // (cat login M3: the sheet and the code words reach the cloud only through the sync handed to them)
     for (const f of files) {

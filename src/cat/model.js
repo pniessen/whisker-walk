@@ -4,7 +4,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { litMaterial } from '../render/materials.js';
 import { addCatRim, RIM } from './rimlight.js';
 import { WHITE_FUR, coatFromStyle, paintCoat, coatColourAt, undersideColourAt, UNDER_BLEND, BELLY_BLEND, UNDER_FRONT, legBarMix } from './coat.js';
-import { limbGeometry, paintLimb, legTopDir, footGeometry, plainPawGeometry, attachFolds, paintFold } from './limbs.js';
+import { limbGeometry, paintLimb, legTopDir, footGeometry, plainPawGeometry, paintFold } from './limbs.js';
+import { attachLeg } from './stride.js';
 import { haunchPoints, drapeOver } from './drape.js';
 import { lookToStyle, sanitizeLook, COATS } from '../customcats.js';
 import { animateCat } from './animator.js';
@@ -1123,8 +1124,8 @@ export function undersideGeometry(s, coat, f = [1, 1, 1], opts = {}) {
     neckCol = new Float32Array(NECK_RINGS * N * 3);
     const from = new THREE.Color(), to = new THREE.Color(), chest = new THREE.Color(coat.chest), c = new THREE.Color();
     for (let j = 0; j < N; j++) {
-      const up = Math.cos((j / N) * Math.PI * 2); // 1 at the nape, -1 at the throat
-      const k = Math.min(1, Math.max(0, (-up - 0.1) / 0.5));
+      const up = Math.cos((j / N) * Math.PI * 2); // 1 at the nape, -1 at the throat; the pale bib on the throat only (NECK.BIB)
+      const k = Math.min(1, Math.max(0, (-up - NECK.BIB[0]) / NECK.BIB[1]));
       coatColourAt(coat, [loops.bu[j * 3], loops.bu[j * 3 + 1], loops.bu[j * 3 + 2]], from).lerp(chest, k * k * (3 - 2 * k));
       opts.neck.skullColourAt(loops.h[j * 3], loops.h[j * 3 + 1], loops.h[j * 3 + 2], to);
       for (let i = 0; i < NECK_RINGS; i++) c.lerpColors(from, to, i / (NECK_RINGS - 1)).toArray(neckCol, (i * N + j) * 3);
@@ -2377,10 +2378,9 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   // The folds (Task 5, R1): each leg gets its baked fold shapes now, with its
   // final limb, paw and feet item in place, so a fold moves exactly these.
   const bodyY = TORSO.CENTRE_Y + dy;
-  // The seams (cat realism A4, torso.js SEAM): each limb's normals flow into
-  // the torso's where the two meet, standing and in every fold, each fold
-  // against the torso as its own pose carries it (seamPose).
-  legs.forEach((leg, i) => attachFolds(leg, {
+  // The seams (cat realism A4, torso.js SEAM): each limb's normals flow into the torso's where the two meet, standing
+  // and in every fold, each fold against the torso as its own pose carries it (seamPose); and the walk's bend (stride.js).
+  legs.forEach((leg, i) => attachLeg(leg, {
     hind: i >= 2, simple: !!opts.simple, hipY, len: LEGS.LEN * LEG_LEN,
     seam: {
       key: `${fx},${fy},${fz}|${leg.position.x},${leg.position.z}`,
