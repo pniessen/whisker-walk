@@ -48,7 +48,7 @@ export interface WalkSession {
   splash: FrameRig & { track(...args: unknown[]): void };
   chatBubbles?: FrameRig; chatWheel?: { openFromKeyboard?: () => void; closeFromKeyboard?: () => void };
   sendPhrase(...args: unknown[]): void;
-  storyCard?: { open(): void; isOpen?(): boolean; update(...args: unknown[]): unknown; dispose?(): void } | null;
+  storyCard?: { open(): void; isOpen?(): boolean; isPending?(): boolean; update(...args: unknown[]): unknown; dispose?(): void } | null;
   trial?: import('./trials.js').TrialRunner | null; trialWake?: (() => void) | null;
   trialStory?: { holdOffer(): boolean; failed(): void } | null; storyLooking?: boolean;
   findCard?: unknown; crossing?: unknown;

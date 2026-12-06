@@ -998,6 +998,16 @@ describe('toasts held while a story part is played', () => {
     expect(texts().join('|')).toContain('Goal complete: Find the river  +15 🐾');
   });
 
+  it('a story card up holds the visitor toast and the rest; they show once it is gone, points kept', () => {
+    const hud = createHud();
+    hud.setToastHold(true, true);
+    hud.toast('Clementine the house cat has wandered in from town 🔔');
+    hud.toast('Nice view', 8);
+    expect(texts()).toEqual([]);
+    hud.setToastHold(false, true);
+    expect(texts()).toEqual(['Clementine the house cat has wandered in from town 🔔', 'Nice view  +8 🐾']);
+  });
+
   it('keeps the held ones through a long part, up to the queue’s own limit', () => {
     const hud = createHud();
     hud.setToastHold(true);

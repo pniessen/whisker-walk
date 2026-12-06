@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial, surfaceProps, repeatFor } from '../render/materials.js';
 import { DISCS } from '../rivalclans.js';
-import { campLayout, CAMP_TURN } from './camplayout.js';
+import { campLayout, CAMP_TURN } from './camplayout.js'; import { fadeableDen } from './campdenfade.js';
 import { seatOnGround } from '../ground.js';
 import { seedFromCode, mulberry32 } from '../rng.js';
 import { withLocalUuids as localUuids } from './localuuids.js';
@@ -1879,7 +1879,7 @@ export function addCamp(scene, area, areaId) {
   door.userData.noMerge = true;
   const rock = new THREE.Mesh(adopt(made.rock), rockMaterial(look));
   rock.name = 'campRock';
-  group.add(den, door, rock, made.nests, made.kill);
+  group.add(fadeableDen(den, L.den), door, rock, made.nests, made.kill);
 
   scene.add(group);
   scene.add(made.ring);
