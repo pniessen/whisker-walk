@@ -8,10 +8,10 @@
 // by moving `planted` forward when she waters (see waterBed), so the stage is a pure function of the two dates and today.
 // Seeds are found on outdoor walks (rollSeed): about one walk in three, a packet of one of four kinds.
 
-export const SEED_KINDS = Object.freeze(['sunflower', 'foxglove', 'rose', 'moonflower']);
-export const SEED_NAMES = Object.freeze({ sunflower: 'sunflower', foxglove: 'foxglove', rose: 'rose', moonflower: 'moonflower' });
+export const SEED_KINDS = Object.freeze(['sunflower', 'foxglove', 'rose', 'moonbloom']);
+export const SEED_NAMES = Object.freeze({ sunflower: 'sunflower', foxglove: 'foxglove', rose: 'rose', moonbloom: 'moonbloom' });
 // Days of watering from seed to bloom, per kind (days, not minutes).
-export const GROW_DAYS = Object.freeze({ sunflower: 4, foxglove: 5, rose: 6, moonflower: 5 });
+export const GROW_DAYS = Object.freeze({ sunflower: 4, foxglove: 5, rose: 6, moonbloom: 5 });
 export const BED_COUNT = 4;
 export const SEEDS_MAX = 99;
 // The places a packet can turn up: the outdoor ones (not the den, the house, the garden, the sea or the stars).

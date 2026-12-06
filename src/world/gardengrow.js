@@ -23,7 +23,7 @@ function stem(h, r = 0.025) {
   return m;
 }
 
-/** What grows in a bed at a stage (1 sprout, 2 bud, 3 bloom). The moonflower's bloom glows a little at dusk. */
+/** What grows in a bed at a stage (1 sprout, 2 bud, 3 bloom). The moonbloom's bloom glows a little at dusk. */
 export function plantMesh(kind, stage, dusk) {
   const g = new THREE.Group();
   const s = stage / 3;
@@ -43,7 +43,7 @@ export function plantMesh(kind, stage, dusk) {
   } else if (kind === 'rose') {
     const bush = ball(0.16 + 0.2 * s, 0x4f8a42, undefined, 6); bush.scale.y = 0.8; bush.position.y = 0.15 + 0.18 * s; g.add(bush);
     if (stage >= 2) for (let i = 0; i < (stage === 3 ? 6 : 2); i++) { const a = i * 1.1; const r = ball(0.075, stage === 3 ? 0xe0405a : 0x8a9a5a, undefined, 5); r.position.set(Math.cos(a) * 0.2, 0.25 + 0.12 * (i % 3) + 0.15 * s, Math.sin(a) * 0.2); g.add(r); }
-  } else { // moonflower
+  } else { // moonbloom
     const h = 0.3 + 0.6 * s;
     g.add(stem(h, 0.03));
     const lf = ball(0.1, 0x4f8a3a, undefined, 5); lf.scale.set(1.5, 0.25, 0.8); lf.position.set(-0.1, h * 0.4, 0); g.add(lf);

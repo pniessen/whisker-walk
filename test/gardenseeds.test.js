@@ -24,7 +24,7 @@ describe('the garden save entry', () => {
   });
   it('repairs anything hostile: unknown kinds, bad counts, bad dates, wrong shapes, too many beds', () => {
     const g = sanitizeGarden({
-      seeds: { rose: 3.9, tulip: 5, sunflower: -2, foxglove: 'many', moonflower: 5000, __proto__: { x: 1 } },
+      seeds: { rose: 3.9, tulip: 5, sunflower: -2, foxglove: 'many', moonbloom: 5000, __proto__: { x: 1 } },
       beds: [
         { kind: 'rose', planted: '2026-12-01', watered: '2026-12-03' },
         { kind: 'tulip', planted: '2026-12-01', watered: '2026-12-01' },
@@ -33,7 +33,7 @@ describe('the garden save entry', () => {
         { kind: 'rose', planted: '2026-12-01', watered: '2026-12-01' }, // a fifth bed: dropped
       ],
     });
-    expect(g.seeds).toEqual({ rose: 3, moonflower: SEEDS_MAX });
+    expect(g.seeds).toEqual({ rose: 3, moonbloom: SEEDS_MAX });
     expect(g.beds).toHaveLength(BED_COUNT);
     expect(g.beds[0]).toEqual({ kind: 'rose', planted: '2026-12-01', watered: '2026-12-03' });
     expect(g.beds[1]).toBeNull();
@@ -117,9 +117,9 @@ describe('merging two devices', () => {
   });
   it('the save merge carries it', () => {
     const local = sanitizeSave({ garden: withSeeds({ rose: 1 }) });
-    const cloud = sanitizeSave({ garden: { seeds: { moonflower: 2 }, beds: [{ kind: 'rose', planted: D0, watered: D0 }] } });
+    const cloud = sanitizeSave({ garden: { seeds: { moonbloom: 2 }, beds: [{ kind: 'rose', planted: D0, watered: D0 }] } });
     const { save } = mergeSaves({ local, cloud });
-    expect(save.garden.seeds).toEqual({ rose: 1, moonflower: 2 });
+    expect(save.garden.seeds).toEqual({ rose: 1, moonbloom: 2 });
     expect(save.garden.beds[0].kind).toBe('rose');
   });
 });
