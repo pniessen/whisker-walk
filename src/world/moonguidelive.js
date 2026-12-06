@@ -17,8 +17,8 @@ import * as M from './moonmission.js';
 import { onTv } from '../tvseam.js';
 import { tvScale } from './moontv.js';
 import { FINALE_LENGTH } from './moondeeplive.js';
-import { goalWords, chipWords, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, projectPoint } from './moonguide.js';
-import { placeLine } from './guideroom.js';
+import { goalWords, chipWords, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, projectPoint, chipSpot } from './moonguide.js';
+import { placeLine, clearToasts, underLine } from './guideroom.js';
 
 export const LOOK_EVERY = 0.25; // s: the goal line, the pages and the quiet times are looked at this often
 export const WATCH_MS = 900; // ms without a frame (the walk is paused) before the guide hides itself
@@ -33,7 +33,7 @@ export function createGuideLive(ctx) {
 
   const make = (css) => { const e = doc.createElement('div'); Object.assign(e.style, css); return e; };
   const host = doc.getElementById?.('hud') ?? doc.body;
-  const root = make({ position: 'absolute', left: '0', top: '0', right: '0', bottom: '0', pointerEvents: 'none', zIndex: '1', display: 'none' });
+  const root = make({ position: 'absolute', left: '0', top: '0', right: '0', bottom: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '1', display: 'none' });
   root.setAttribute?.('data-moon-guide', '1');
   const line = make({ position: 'absolute', margin: '0 auto', width: 'fit-content', textAlign: 'center', boxSizing: 'border-box', display: 'none', color: '#fff', fontWeight: '700', border: `2px solid ${GOLD}`, background: INK, textShadow: '0 1px 2px rgba(0,0,0,.6)' });
   line.setAttribute?.('role', 'status');
@@ -59,6 +59,8 @@ export function createGuideLive(ctx) {
   const eOut = { x: 0, y: 0 };
   const gOut = { x: 0, y: 0, z: 0 };
   const pOut = { ok: false, x: 0, y: 0, depth: 0 };
+  const at = { x: 0, y: 0, flip: false }; // where the chip goes (guidegeo.js chipSpot)
+  let lineBottom = 0; // the chip stays under the direction line
   const rect = { l: 0, t: 0, r: 0, b: 0 };
   const rec = () => M.normalize(progression?.state?.moon);
   const sc = { v: tvScale(doc, win) };
@@ -153,6 +155,7 @@ export function createGuideLive(ctx) {
     show(!quiet);
     movedTo = placeLine(line, doc, win, U.tv);
     nudge(); // (the badges follow the line when it moves)
+    lineBottom = underLine(line, doc, win);
   }
 
   // ---- the arrow and the chip (each frame) ---------------------------------------------------------------------------------------------
@@ -203,17 +206,9 @@ export function createGuideLive(ctx) {
     if (!text) { if (live.chipOn) { chip.style.display = 'none'; live.chipOn = false; } return; }
     viewOf(camera, view);
     projectPoint(view, b.x, b.y, b.z, size.W, size.H, pOut);
-    let x = size.W / 2;
-    let y = size.H * 0.3;
-    let flip = false;
-    if (pOut.ok) {
-      const half = (0.35 / (pOut.depth * 2 * view.tanV)) * size.H; // the picture is 0.7 m across
-      const w = chip.offsetWidth || text.length * U.chip * 0.56 + U.chip * 1.4;
-      x = pOut.x + half + 6;
-      y = pOut.y - half * 0.35;
-      if (x + w > size.W - U.edge) { flip = true; x = pOut.x - half - 6; }
-      if (x - (flip ? w : 0) < U.side) x = U.side + (flip ? w : 0);
-    }
+    const half = pOut.ok ? (0.35 / (pOut.depth * 2 * view.tanV)) * size.H : 0; // the picture is 0.7 m across
+    chipSpot(pOut, half, chip.offsetWidth || text.length * U.chip * 0.56 + U.chip * 1.4, chip.offsetHeight || U.chip * 1.9, size.W, size.H, U.edge, U.side, lineBottom, at);
+    const { x, y, flip } = at;
     const cx = Math.round(x);
     const cy = Math.round(y);
     const al = Math.round(Math.max(0, Math.min(1, b.a)) * 20);
@@ -252,6 +247,7 @@ export function createGuideLive(ctx) {
       if (watch !== undefined && watch !== null) win?.clearInterval?.(watch);
       if (badgeTop !== null) { try { const bd = doc.querySelector?.('.hud-badges'); if (bd) bd.style.top = badgeTop; } catch { /* none */ } }
       root.remove?.();
+      clearToasts(doc, win, true); // (the toasts go back to their own place)
     },
   };
 }

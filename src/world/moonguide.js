@@ -17,7 +17,7 @@ import * as P from './moonplan.js';
 import * as M from './moonmission.js';
 import { nowWords } from '../reefpages.js';
 export { nowWords };
-export { ARRIVED, SCREEN_EDGE, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, projectPoint } from './guidegeo.js'; // the arrow's geometry is shared with the Reef's guide
+export { ARRIVED, SCREEN_EDGE, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, projectPoint, chipSpot } from './guidegeo.js'; // the arrow's geometry is shared with the Reef's guide
 
 export const LANDER_AT = Object.freeze({ x: P.LANDER.x, z: P.LANDER.z });
 

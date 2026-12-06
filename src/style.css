@@ -12,7 +12,6 @@ body { font-family: 'Avenir', 'Trebuchet MS', sans-serif; background: #1c2431; c
    class below — only pointer-events/z-index need overriding here. */
 #cloud-toasts { pointer-events: none; z-index: 11; }
 .hidden { display: none !important; }
-
 #hud { pointer-events: none; }
 /* The corner map's diameter: coin-sized, smaller on phones and tablets.
    Everything that has to clear the map reads this one value. */
@@ -141,6 +140,7 @@ body.touch-mode .hud-hint {
   transform: none; margin: 0 auto; width: fit-content; max-width: 460px;
 }
 body.touch-mode .hud-objective:not(.hidden) ~ .hud-hint { top: calc(max(16px, env(safe-area-inset-top)) + 96px); }
+@media (min-width: 601px) and (max-width: 960px) { #hud:has(.hud-goals:not(.hidden), .hud-job:not(.hidden)) .hud-objective { left: calc(max(16px, env(safe-area-inset-left)) + 312px); } } /* a tablet's race counter stands beside the goals, never on them */
 /* Narrower than that leaves no room beside the goals: they step aside. */
 @media (max-width: 900px) {
   body.touch-mode #hud.hinting .hud-goals { display: none; }

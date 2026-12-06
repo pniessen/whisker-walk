@@ -153,7 +153,7 @@ export function wantsAuto({ place, lesson = /** @type {{ finished?: boolean, ski
 const PAD_CLOSE = [0, 1, 2]; // A, B, X (standard layout); a press closes the card
 export const PHONE_W = 600; // narrower than this (or, on touch, shorter than PHONE_H) is a phone
 export const PHONE_H = 500;
-const HUD_TOP = '#hud-goals:not(.hidden), .hud-job:not(.hidden), #hud-badges:not(.hidden), #hud-map:not(.hidden), [data-guide-line]';
+const HUD_TOP = '#hud-goals:not(.hidden), .hud-job:not(.hidden), #hud-badges:not(.hidden), #hud-map:not(.hidden), [data-guide-line], #hud-job-caption';
 const PAD_TOGGLE = 8; // Select / Back
 
 // The card on a walk. `session` gives the lesson and the pause card's presence; nothing here is sent anywhere.
