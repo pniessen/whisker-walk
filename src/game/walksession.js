@@ -178,5 +178,5 @@ export function buildSession(ambient, areaData, areaId, areaLife, balloons, came
     stretchTime: 0,
     sniffTime: 0,
   });
-  return { session };
+  return [session];
 }

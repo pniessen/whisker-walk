@@ -115,5 +115,5 @@ export function buildPlace(NO_GATES, addGatewayDressing, areaId, createContactSh
   // holds the area's props and nothing else — is unaffected, because merging
   // adds and removes nothing the scan would have looked at.
   mergeStaticProps(scene);
-  return { areaData, ground, fill, dressing, gates, teleColliders, decals, wind };
+  return [areaData, ground, fill, dressing, gates, teleColliders, decals, wind];
 }

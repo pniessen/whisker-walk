@@ -85,7 +85,7 @@ export function dressGround(areaData, areaId, camera, cat, createPartyBalloons, 
     areaId, areaData, tier, camera, dusk: eveningLook, reducedMotion, cat,
     keepOut: grassKeepOut, weather,
   });
-  return { ambient, balloons, duskLawn, fish, grass, paws, splash, waterDress };
+  return [ambient, balloons, duskLawn, fish, grass, paws, splash, waterDress];
 }
 
 // The walk's goals (solo, duo, lesson-held), its place job pick and the area's own life.
@@ -135,5 +135,5 @@ export function setupGoalsAndLife(areaData, areaId, audio, createPeopleKit, crit
   const lifeViewYaw = { get: () => player.viewYaw(), set: (v) => player.setViewYaw(v) };
   const areaLife = areaData.life?.({ jobActive: !!jobPick, jobSet: Array.isArray(jobPick), scene, sun, fill, ground, reducedMotion, audio, weather, dusk: eveningLook, critters, visits: state.walks[areaId] ?? 0, holidayDecor: settings.get('holidayDecor'), player, log, toy, progression, tier, roomSeed, viewYaw: lifeViewYaw, sendEvent: areaLifeSender(sessionStore.get, areaId), people: createPeopleKit, lodNear: () => lodNearFor?.(qualityAdapter.status?.rung) }) ?? NO_AREA_LIFE;
   if (areaLife.musician) decals.follow(areaLife.musician.group); // the Market's street musician, a contact shadow like the stallholders'
-  return { areaLife, goals, holdGoals, jobPick };
+  return [areaLife, goals, holdGoals, jobPick];
 }

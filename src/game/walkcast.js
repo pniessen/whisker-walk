@@ -238,5 +238,5 @@ export function setupCast(areaData, areaId, arrive, birthday, getPendingRoom, gr
   const campMarker = !isDen && campAt
     ? { x: campAt.cx, z: campAt.cz, color: CLAN_COLOURS[areaId] }
     : null;
-  return { strayCats, bdayLife, bdayOn, bdayPerClan, bdaySpeaker, clanCats, lesson, roomAtStart, campMarker, colonyWalk, clanWalkable, setClanBuddyEnd, borderFoe, borderScars, wanderName };
+  return [strayCats, bdayLife, bdayOn, bdayPerClan, bdaySpeaker, clanCats, lesson, roomAtStart, campMarker, colonyWalk, clanWalkable, setClanBuddyEnd, borderFoe, borderScars, wanderName];
 }

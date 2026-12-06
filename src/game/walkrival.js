@@ -221,5 +221,5 @@ export function setupIntruders(active, areaData, areaId, audio, camera, cat, cla
   // Plants that lean away from the cat as it walks through (render/rustle.js):
   // the Moor's heather. Visual only; none in most areas.
   session.rustle = createRustle(scene, { reducedMotion });
-  return { clanHome, myBorderIds, occluders, ownedMovesNow, picks };
+  return [clanHome, myBorderIds, occluders, ownedMovesNow, picks];
 }

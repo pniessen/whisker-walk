@@ -131,7 +131,7 @@ export function setupProps(areaData, areaId, bdayLife, bdayOn, bdayPerClan, bday
   // prop's is in it, so its spot keeps clear of them all.
   const bdayPlan = bdayOn ? bdayLife.planGathering(areaData, { speaker: bdaySpeaker, perClan: bdayPerClan }) : null;
   if (bdayPlan) areaData.colliders.push({ x: bdayPlan.cake.x, z: bdayPlan.cake.z, r: bdayPlan.cake.r });
-  return { carry, yarnSpot, toy, knockables, playerMarks, pushThroughs, rests, scent, tippables, toyGhost, bdayPlan };
+  return [carry, yarnSpot, toy, knockables, playerMarks, pushThroughs, rests, scent, tippables, toyGhost, bdayPlan];
 }
 
 // The gifts stashed at scenic spots, the den's tamed cats, and the solo walk's gift rolls (best friends, the one found gift).
@@ -205,5 +205,5 @@ export function setupGiftsAndDen(areaData, areaId, createDenCats, ground, isDen,
       if (finder) finder.foundGift = found;
     }
   }
-  return { denCats, gifts };
+  return [denCats, gifts];
 }

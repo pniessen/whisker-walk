@@ -90,10 +90,10 @@ export function inlineWalkParts(text) {
     while ((m = PART_FN.exec(mod))) {
       const [, name, rawBody] = m;
       const body = rawBody
-        .replace(/\n  return \{[^}]*\};$/, '') // the helper's return line is the call's destructuring
+        .replace(/\n  return \[[^\]]*\];$/, '') // the helper's return line is the call's destructuring
         .replace(/session: getSession\(\)/g, 'session') // the shorthand `session`, read late: the session is built after the call
         .replace(/getSession\(\)/g, 'session');
-      const call = new RegExp(`^[ \\t]*(?:(?:const|let) \\{[^}]*\\} = )?${name}\\([^;]*?\\);[ \\t]*\\n`, 'm');
+      const call = new RegExp(`^[ \\t]*(?:(?:const|let) \\[[^\\]]*\\] = )?${name}\\([^;]*?\\);[ \\t]*\\n`, 'm');
       out = out.replace(call, () => body.replace(/^/gm, '  ') + '\n');
     }
   }

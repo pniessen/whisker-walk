@@ -106,5 +106,5 @@ export function setupAreaLive(NO_TRAVERSAL, active, areaData, areaId, audio, cam
   // budget. `session.fx` is read when an event fires, after `session` exists.
   const tallyTraversal = traversalTally(progression, () => { celebrateNewSkills(); getSession().trialWake?.(); }); // a leap that fills a trial skill's bar loads its trial (game/trialhook.js)
   const traversalLive = areaData.traversal ? createTraversalLive(areaData.traversal, { ground, reducedMotion, abilities: () => moveAbilities(progression.state), onEvent: (e) => traversalEventEffects(e, { audio, fx: getSession().fx, cat, bus, tally: tallyTraversal }) }) : NO_TRAVERSAL;
-  return { fairShow, fairLive, farm, market, traversalLive };
+  return [fairShow, fairLive, farm, market, traversalLive];
 }

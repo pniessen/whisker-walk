@@ -71,5 +71,5 @@ export function setupSelf(areaData, areaId, camera, ground, player, progression,
   const startView = zoomView(zoomStep);
   camera.position.copy(cat.position).add(cameraOffset(0, 0.18, startView.dist, startView.height));
   camera.lookAt(cat.position.x, cat.position.y + CAT_LOOK_Y, cat.position.z);
-  return { pace, suitLook, cat, active, myScarKey, startView };
+  return [pace, suitLook, cat, active, myScarKey, startView];
 }

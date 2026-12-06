@@ -98,5 +98,5 @@ export function setupLook(areaData, areaId, cat, composerRig, createWeather, dus
       });
     }
   }
-  return { duskActive, weather, duskGround, duskLookNow, eveningLook, countsDusk };
+  return [duskActive, weather, duskGround, duskLookNow, eveningLook, countsDusk];
 }
