@@ -9,7 +9,7 @@ import { createProgression, sanitizeSave } from '../src/progression.js';
 import { rankWord, wordRule } from '../src/wordset.js';
 import { phrase } from '../src/clanphrases.js';
 import { ROLE_UI } from '../src/rolelines.js';
-import { roleCardModel, roleCardHtml, stepCard, stemNames, click, ROLE_PAGE } from '../src/ui/rolecard.js';
+import { roleCardModel, roleCardHtml, stepCard, stemNames, click, setRole, ROLE_PAGE } from '../src/ui/rolecard.js';
 import { attachOwnTag, ownTagSub } from '../src/game/owntag.js';
 import { createGoals, goalRows } from '../src/goals.js';
 import { roleGoalFor, attachRoleGoal, clanCatSays, hasRoleWalk } from '../src/game/rolewalk.js';
@@ -85,16 +85,16 @@ describe('the next step and the cards', () => {
 describe('picking a role', () => {
   it('a pick needs its walks and its group facts; nothing else changes', () => {
     const { p, id } = made(19, { clanPick: { mine: 'woods', partner: null, partnerId: null } });
-    expect(p.setCatRole(id, { pick: 'queen' })).toBe(false); // one walk short
+    expect(setRole(p, p.state, id, 'queen')).toBe(false); // one walk short
     p.state.walks.park = 20;
     const before = JSON.stringify({ w: p.state.walks, pts: p.state.points, g: p.state.golden });
-    expect(p.setCatRole(id, { pick: 'queen' })).toBe(true);
+    expect(setRole(p, p.state, id, 'queen')).toBe(true);
     expect(JSON.stringify({ w: p.state.walks, pts: p.state.points, g: p.state.golden })).toBe(before);
     expect(ownRole(p.state).role).toBe('queen');
-    expect(p.setCatRole(id, { pick: 'leader' })).toBe(false); // walks and home group, but no friend yet
-    expect(p.setCatRole(id, { pick: 'warrior' })).toBe(false); // not a pick
-    expect(p.setCatRole(id, { pick: '__proto__' })).toBe(false);
-    expect(p.setCatRole(id, { pick: null })).toBe(true); // back to the earned step
+    expect(setRole(p, p.state, id, 'leader')).toBe(false); // walks and home group, but no friend yet
+    expect(setRole(p, p.state, id, 'warrior')).toBe(false); // not a pick
+    expect(setRole(p, p.state, id, '__proto__')).toBe(false);
+    expect(setRole(p, p.state, id, null)).toBe(true); // back to the earned step
     expect(ownRole(p.state).role).toBe('warrior');
     expect(p.state.customCats[0]).not.toHaveProperty('catRole'); // default again: the save is as it was
   });
@@ -105,14 +105,14 @@ describe('picking a role', () => {
     expect(ownPickable(p.state)).toEqual(['medicine', 'queen', 'deputy', 'elder']);
     p.state.clan.adopted = true;
     expect(ownPickable(p.state)).toEqual([...PICK_ROLES]);
-    expect(p.setCatRole(id, { pick: 'leader' })).toBe(true);
+    expect(setRole(p, p.state, id, 'leader')).toBe(true);
   });
   it('a stored pick is kept even when the facts change later', () => {
     const { p, id } = made(40, { clanPick: { mine: 'woods', partner: null, partnerId: null } });
-    expect(p.setCatRole(id, { pick: 'deputy' })).toBe(true);
+    expect(setRole(p, p.state, id, 'deputy')).toBe(true);
     p.state.clanPick.mine = null;
     expect(ownRole(p.state).role).toBe('deputy');
-    expect(p.setCatRole(id, { pick: 'deputy' })).toBe(false); // no change
+    expect(setRole(p, p.state, id, 'deputy')).toBe(false); // no change
   });
   it('a stem is a position in the closed list; junk is refused', () => {
     const { p, id } = made(0);
@@ -371,12 +371,12 @@ describe('the card\'s switch between held roles', () => {
   it('switching writes only `on`; held, quest and deeds stay', () => {
     const { p, id } = made(40);
     heldState(p, id, { held: ['queen', 'elder'], on: 'queen', quest: 'medicine', deeds: { medicine: 3 } });
-    expect(p.setRoleOn(id, 'elder')).toBe(true);
+    expect(setRole(p, p.state, id, 'elder')).toBe(true);
     expect(p.state.catRoles[id]).toEqual({ held: ['queen', 'elder'], on: 'elder', quest: 'medicine', deeds: { medicine: 3 } });
     expect(ownRole(p.state).role).toBe('elder');
-    expect(p.setRoleOn(id, 'elder')).toBe(false); // no change, no write
-    expect(p.setRoleOn(id, 'leader')).toBe(false); // not held
-    expect(p.setRoleOn(id, null)).toBe(true);
+    expect(setRole(p, p.state, id, 'elder')).toBe(false); // no change, no write
+    expect(setRole(p, p.state, id, 'leader')).toBe(false); // not held
+    expect(setRole(p, p.state, id, null)).toBe(true);
     expect(ownRole(p.state).role).toBe('warrior');
   });
   it('a ready-made cat has the switch too', () => {
@@ -389,7 +389,7 @@ describe('the card\'s switch between held roles', () => {
     expect(m).not.toBeNull();
     expect(m.picks.map((x) => x.id)).toEqual(['medicine']);
     expect(roleCardHtml(m)).toContain('data-role-on="medicine"');
-    expect(p.setRoleOn(p.state.equipped.cat, 'medicine')).toBe(true);
+    expect(setRole(p, p.state, p.state.equipped.cat, 'medicine')).toBe(true);
     expect(roleCardModel(p.state).word).toBe(rankWord('medicine'));
   });
   it('in both word sets every held role has its own word', () => {

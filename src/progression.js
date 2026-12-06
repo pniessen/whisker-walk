@@ -48,7 +48,7 @@ import { DEN_ITEMS, DEN_SPOTS } from './den.js';
 import { isPlainObject } from './plainobject.js';
 import { note, crumb } from './diagnostics.js';
 import { useCatKeyBackup, dropCatKeyBackup, applyKeyState, forgetSyncBase } from './catkey.js';
-import { totalWalks, sanitizeCatRole, isDefaultRole, catWalks, pickableRoles, STEPS } from './catrole.js'; import { sanitizeCatRanks, adoptCatRanks, seenRank, withRank } from './catranks.js'; import { foldCatRoles, withRoles, chooseRole, setRoleOn } from './catroles.js';
+import { totalWalks, sanitizeCatRole, isDefaultRole, catWalks, pickableRoles, STEPS } from './catrole.js'; import { sanitizeCatRanks, adoptCatRanks, seenRank, withRank } from './catranks.js'; import { foldCatRoles, withRoles } from './catroles.js';
 import { sanitizeCustomCats, sanitizeLook, CUSTOM_IDS, CUSTOM_MAX, CUSTOM_BASE, MORE_SLOTS_PRICE, CUSTOM_PERSONALITIES, roleFacts } from './customcats.js';
 import { sanitizeOutfits, wornNow, canSaveOutfit, nextOutfitId, OUTFIT_SLOTS } from './outfits.js';
 import { sanitizeUsage, bumpUsage, mergeUsage } from './usage.js';
@@ -2114,24 +2114,20 @@ export function createProgression(storage) {
       save();
       return true;
     },
-    // A made cat's role (catrole.js, catroles.js). `change` = { pick, stem }: a key left out stays as it was. A pick is a role she
-    // holds (worn at once), one she may be offered now (earned and worn), or null (back to her rank): held roles are kept either way.
-    // A stem is a position in the closed name list (null clears it). No walks, no paws. -> true when the cat's role changed.
-    /** @param {string} id @param {{ pick?: string | null, stem?: number | null }} [change] @returns {boolean} */
+    // A made cat's name stem (catrole.js): a position in the closed name list, or null to clear it. A key left out stays. The
+    // special roles she holds are written by the My role card (src/catrolewrites.js, through savePlaceStory). No walks, no paws.
+    // -> true when the cat's stem changed.
+    /** @param {string} id @param {{ stem?: number | null }} [change] @returns {boolean} */
     setCatRole(id, change = {}) {
       const cat = state.customCats.find((c) => c.id === id);
-      if (!cat || !change || typeof change !== 'object') return false;
+      if (!cat || !change || typeof change !== 'object' || !Object.hasOwn(change, 'stem')) return false;
       const cur = sanitizeCatRole(cat.catRole);
-      const moved = Object.hasOwn(change, 'pick') && chooseRole(state, id, change.pick, pickableRoles(roleFacts(state, catWalks(totalWalks(state.walks), cur))));
-      const clean = sanitizeCatRole({ ...cur, ...(Object.hasOwn(change, 'stem') && { stem: change.stem }) });
-      const stemmed = clean.stem !== cur.stem && (!Object.hasOwn(change, 'stem') || change.stem === clean.stem);
-      if (stemmed) { if (isDefaultRole(clean)) delete cat.catRole; else cat.catRole = clean; }
-      if (moved || stemmed) save();
-      return moved || stemmed;
+      const clean = sanitizeCatRole({ ...cur, stem: change.stem });
+      if (clean.stem === cur.stem || clean.stem !== change.stem) return false;
+      if (isDefaultRole(clean)) delete cat.catRole; else cat.catRole = clean;
+      save();
+      return true;
     },
-    // Switch to a role any owned cat holds, or null for her rank (the My role card). -> true when it changed.
-    /** @param {string} id @param {string | null} on @returns {boolean} */
-    setRoleOn(id, on) { const ok = setRoleOn(state, id, on); if (ok) save(); return ok; },
     // The card for a step was shown (1 apprentice, 2 warrior): she does not see it again. Never lowers.
     /** @param {string} id @param {number} step @returns {boolean} */
     markRoleSeen(id, step) {

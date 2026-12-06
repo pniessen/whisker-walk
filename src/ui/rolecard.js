@@ -10,7 +10,8 @@
 // word from rolelines.js, so the family's words and the everyday words both work.
 import { escapeHtml } from '../escapehtml.js';
 import { ownRecord, ownRole, roleFacts } from '../customcats.js';
-import { PICK_ROLES, ROLE_RULES, STEPS, earnedRank, nextStep, walksToGo, shownName, effectiveRole } from '../catrole.js';
+import { PICK_ROLES, ROLE_RULES, STEPS, earnedRank, nextStep, walksToGo, shownName, effectiveRole, pickableRoles, sanitizeCatRole, catWalks, totalWalks } from '../catrole.js';
+import { chooseRole } from '../catrolewrites.js';
 import { rankStep } from '../catranks.js';
 import { rolesOf, roleOn } from '../catroles.js';
 import { longDryOn } from '../longdryflag.js';
@@ -167,6 +168,14 @@ export function stepCard(state, step) {
   return { title: cap(rankWord(STEPS[step])), line: lineFor('role.up.line', me.name || lineFor('role.up.yourCat')), ok: lineFor('role.up.ok') };
 }
 
+// A role for a cat (null: back to her rank): a role she holds is worn, one she may be offered now is earned and worn.
+// -> true when it changed (and was saved).
+export function setRole(progression, state, catId, role) {
+  const rec = state.customCats.find((c) => c.id === catId);
+  const offered = rec ? pickableRoles(roleFacts(state, catWalks(totalWalks(state.walks), sanitizeCatRole(rec.catRole)))) : [];
+  return progression.savePlaceStory((s) => chooseRole(s, catId, role, offered));
+}
+
 // A tap inside the card. `api` = { progression, state, ui, render }; ui.page is the name list's page.
 // true when it was one of the card's.
 export function click(e, api) {
@@ -175,9 +184,9 @@ export function click(e, api) {
   const m = roleCardModel(api.state, api.ui.page);
   if (!m) return true;
   const set = (change) => { if (api.progression.setCatRole(m.catId, change)) api.changed?.(); api.render(); };
-  const wear = (on) => { if (api.progression.setRoleOn(m.catId, on)) api.changed?.(); api.render(); };
+  const wear = (on) => { if (setRole(api.progression, api.state, m.catId, on)) api.changed?.(); api.render(); };
   if (t.hasAttribute('data-role-on')) wear(t.getAttribute('data-role-on'));
-  else if (t.hasAttribute('data-role-pick')) set({ pick: t.getAttribute('data-role-pick') });
+  else if (t.hasAttribute('data-role-pick')) wear(t.getAttribute('data-role-pick'));
   else if (t.hasAttribute('data-role-back')) wear(null);
   else if (t.hasAttribute('data-role-stem')) set({ stem: Number(t.getAttribute('data-role-stem')) });
   else if (t.hasAttribute('data-role-keep')) set({ stem: null });

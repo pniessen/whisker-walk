@@ -10,7 +10,9 @@ import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
 import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../src/customcats.js';
 import { OUTFIT_IDS, sameWear } from '../src/outfits.js';
 import { PICK_ROLES } from '../src/catrole.js';
-import { cleanRoles, foldCatRoles, withRoles, rolesOf, heldRoles, roleOn, openQuest, deedsDone, ceremonyWaits, setRoleOn, earnRole, chooseRole, DEFAULT_ROLES } from '../src/catroles.js';
+import { cleanRoles, foldCatRoles, withRoles, rolesOf, heldRoles, roleOn, openQuest, deedsDone, ceremonyWaits, DEFAULT_ROLES } from '../src/catroles.js';
+import { setRoleOn, earnRole, chooseRole } from '../src/catrolewrites.js';
+import { setRole } from '../src/ui/rolecard.js';
 import { createChangeStamp, SAVE_FORMAT } from '../src/saveformat.js';
 import { memoryStorage } from './helpers/storage.js';
 
@@ -332,15 +334,15 @@ describe('the format', () => {
     expect(SAVE_FORMAT).toBe(3);
     expect(fresh().format).toBe(3);
   });
-  it('setCatRole through the game: a pick is held and worn, never catRole.pick, and the save on disk says so', () => {
+  it('setRole from the card, through the game: a pick is held and worn, never catRole.pick, and the save on disk says so', () => {
     const raw = memoryStorage({}, { removeItem: true, expose: 'm' });
     const p = createProgression(raw);
     const id = p.createCustomCat({ name: 'Pickles', personality: 'keenNose', look });
     p.state.walks.park = 40;
-    expect(p.setCatRole(id, { pick: ELD })).toBe(true);
+    expect(setRole(p, p.state, id, ELD)).toBe(true);
     const disk = JSON.parse(raw.getItem(SAVE_KEY));
     expect(disk.catRoles[id]).toEqual(R({ held: [ELD], on: ELD }));
     expect(disk.customCats[0].catRole?.pick ?? null).toBeNull();
-    expect(p.setCatRole(id, { pick: ELD })).toBe(false); // already worn: nothing to do
+    expect(setRole(p, p.state, id, ELD)).toBe(false); // already worn: nothing to do
   });
 });
