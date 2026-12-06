@@ -178,6 +178,11 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   const ok = doc.createElement('button');
   Object.assign(ok.style, { pointerEvents: 'auto', marginTop: '0.5em', font: 'inherit', padding: '0.2em 1.2em', borderRadius: '1em', border: 'none', background: ACCENT, color: '#1e1828', fontWeight: '800', cursor: 'pointer' });
   ok.textContent = BUTTONS.ok;
+  // a finger gets 44px without the button looking bigger: it reaches up over the card's words (never down, so nothing gets a scroll bar)
+  const okHit = doc.createElement('span');
+  Object.assign(ok.style, { position: 'relative', minWidth: '44px' });
+  Object.assign(okHit.style, { position: 'absolute', left: '0', right: '0', bottom: '0', height: 'max(100%, 44px)' });
+  ok.appendChild(okHit);
   for (const e of [title, body, hint, ok]) card.appendChild(e);
   host.appendChild(card);
   els.card = card;

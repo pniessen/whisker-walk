@@ -12,7 +12,7 @@ import * as D from './reefsealsparts.js';
 import { reefY, REEF_SPAWN } from './reefplan.js';
 import './reeflifewords.js';
 
-// createReefSealsLife({ scene, reducedMotion, tier }) -> { update(dt, t, catPos), dispose(), spottable, counts }
+// createReefSealsLife({ scene, reducedMotion, tier }) -> { update(dt, t, catPos, camera), dispose(), spottable, counts }
 export function createReefSealsLife({ scene, reducedMotion = false, tier = null }) {
   const rung = S.lifeRung(tier);
   const cnt = S.LIFE_COUNT[rung];
@@ -44,12 +44,17 @@ export function createReefSealsLife({ scene, reducedMotion = false, tier = null 
   const seen = swimmers.map(() => ({ x: 0, y: 0, z: 0, yaw: 0, size: 1 }));
   scene.userData.reefSeals = seen; // the poses as drawn this frame: the Winter Lights collars follow them (world/holidaydecor.js)
   const mixed = { x: 0, z: 0 };
-  const drawSeals = () => {
+  let lens = /** @type {{ x: number, y: number, z: number } | null} */ (null); // the camera: a free seal swims over the line from it to her (S.viewLift)
+  const lifts = swimmers.map(() => /** @type {number | null} */ (null));
+  const drawSeals = (d = 0) => {
     seals.begin();
     swimmers.forEach((s, i) => {
       const o = own[i];
       const a = o.k > 0 ? (mixed.x = anchor.x + (o.x - anchor.x) * o.k, mixed.z = anchor.z + (o.z - anchor.z) * o.k, mixed) : anchor;
       S.sealPose(s, clock, a, held[i] === 'me' ? null : cat, pose, held[i] === 'me');
+      const up = held[i] ? 0 : S.viewLift(pose, cat, lens);
+      lifts[i] = lifts[i] === null || held[i] === 'me' ? (lens ? up : null) : lifts[i] + (up - lifts[i]) * (1 - Math.exp(-d / 0.25)); // (the first is taken whole)
+      pose.y += lifts[i] ?? 0;
       D.drawSeal(seals, s, pose); sealSpots[i].pos.set(pose.x, pose.y, pose.z);
       const v = seen[i]; v.x = pose.x; v.y = pose.y; v.z = pose.z; v.yaw = pose.yaw; v.size = s.size;
     });
@@ -122,15 +127,16 @@ export function createReefSealsLife({ scene, reducedMotion = false, tier = null 
     counts,
     ride,
     spottable,
-    update(dt, t, catPos) {
+    update(dt, t, catPos, camera) {
       const d = dt > 0 ? Math.min(dt, 1) : 0;
       if (catPos) cat = catPos;
+      lens = camera?.position ?? camera ?? null;
       if (!started && cat) { started = true; anchor.x = anchor2.x = cat.x; anchor.z = anchor2.z = cat.z; }
       for (let i = 0; i < own.length; i++) {
         if (held[i] === 'me' || own[i].k <= 0) continue;
         own[i].k = Math.max(0, own[i].k - d / 3); // after the hop off its circle eases back to the walk's
       }
-      if (reducedMotion && ride.busy) { clock += d; drawSeals(); commit(0, seals); return; } // a ridden seal moves even then; the rest stay a picture
+      if (reducedMotion && ride.busy) { clock += d; drawSeals(d); commit(0, seals); return; } // a ridden seal moves even then; the rest stay a picture
       if (reducedMotion) {
         // one picture: drawn once on the first frame she is known, then only the octopus's step back when she is near
         let changed = false;
@@ -146,7 +152,7 @@ export function createReefSealsLife({ scene, reducedMotion = false, tier = null 
       }
       const kh = 1 - Math.exp(-d / 0.35);
       octos.forEach((o, i) => { hides[i] += (hideTarget(o) - hides[i]) * kh; });
-      drawSeals(); drawOctos(); drawDolphins();
+      drawSeals(d); drawOctos(); drawDolphins();
       commit(0, seals); commit(1, octo); commit(2, dol);
       void t;
     },
