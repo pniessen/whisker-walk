@@ -178,6 +178,8 @@ export interface DenSpot {
 export interface SkillProgress {
   have: number;
   need: number;
+  /** once converted: the stat whose stars `have` and `need` count */
+  stat?: string;
 }
 export interface FriendRungs {
   met: number;
@@ -202,7 +204,7 @@ export interface DiscoveryLog {
 /** The slice of progression that discoveries.js needs (a stand-in works in tests). */
 export interface DiscoveryProgression {
   addPoints(points: number): unknown;
-  recordFeat?(type: string): unknown;
+  recordFeat?(type: string, again?: boolean, key?: string): unknown;
 }
 
 // ============================================================================
@@ -219,6 +221,8 @@ export interface CatLook {
   eyes: string;
   size: number;
   scar?: string;
+  /** The 1 or 2 scars after `scar` (multi-scars); only with a `scar`. */
+  moreScars?: string[];
 }
 /** One of her own cats (sanitizeCustomCats). `catRole` appears only off the default role. */
 export interface CustomCat {
@@ -228,6 +232,17 @@ export interface CustomCat {
   personality: string;
   look: CatLook;
   catRole?: CatRole;
+  /** only on a sleeping cat: her rank, kept while she has no slot (src/catranks.js) */
+  rank?: CatRank;
+  /** only on a sleeping cat: her stats record, kept while she has no slot (src/catmerge.js) */
+  stats?: CatStatsRecord;
+}
+/** A cat's stored rank (src/catranks.js): 1 apprentice, 2 warrior. Absent means a kit. */
+export type CatRank = 1 | 2;
+/** One cat's stats record (src/catstats/save.js): growth above her starting profile, in points per stat, and her skills. */
+export interface CatStatsRecord {
+  grow: Record<string, number>;
+  skills: string[];
 }
 /** What activeCat() reports: a custom cat's preset breed and look, or the equipped preset. */
 export interface ActiveCat {
@@ -240,6 +255,8 @@ export interface OwnRecord {
   cat: CustomCat;
   stored: CatRole;
   walks: number;
+  /** her earned step: 0 kit, 1 apprentice, 2 warrior */
+  step: number;
 }
 export interface OwnRole {
   id: string;
@@ -416,6 +433,10 @@ export interface TutorialFacts {
 /** The save state: what sanitizeState/defaultState produce and createProgression holds. */
 export interface State {
   version: number;
+  /** SAVE_FORMAT of the build that wrote it (src/saveformat.js): higher than a build's own means "update the game" */
+  format: number;
+  /** ms of the last change to a choice field on a device, 0 = never recorded (compared by the merge) */
+  changedAt: number;
   points: number;
   /** area id -> completed walks */
   walks: Record<string, number>;
@@ -446,6 +467,8 @@ export interface State {
   treehouse: TreehouseState;
   jungle: JungleState;
   den: DenState;
+  /** the new place stories' records (src/placestory/save.js), one per place started */
+  placeStories: import('./placestory.js').PlaceStories;
   skills: string[];
   /** feat type -> lifetime tally */
   feats: Record<string, number>;
@@ -478,9 +501,19 @@ export interface State {
   events: string[];
   /** holiday key -> bitmask of earned pieces */
   holidays: Record<string, number>;
-  /** holiday key -> finds kept */
-  holidayFinds: Record<string, number>;
+  /** holiday key -> finds kept (christmas, hanukkah; snowstar<year>, up to 12), or { areaId: lit thirds 0..3 } (winter) */
+  holidayFinds: Record<string, number | Record<string, number>>;
   sleepingCats: CustomCat[];
+  /** the skill-trial rule's one-time migration marker: 1 once run (src/skillwrites.js), 0 on a save from before it */
+  trialRule: number;
+  /** cat id (preset or made) -> her stats record; absent means the starting profile and no skills */
+  catStats: Record<string, CatStatsRecord>;
+  /** the day (YYYY-MM-DD) the one-time per-cat conversion ran, null before it (src/catstats/save.js) */
+  catStatsSince: string | null;
+  /** cat id (preset or made) -> her rank; absent means a kit */
+  catRanks: Record<string, CatRank>;
+  /** the day (YYYY-MM-DD) the one-time rank conversion ran, null before it (src/catranks.js) */
+  catRanksSince: string | null;
 }
 export interface Rank {
   at: number;
@@ -567,6 +600,9 @@ export interface HolidayFindResult {
   count: number;
   done: boolean;
   earned: boolean;
+  /** Winter Lights (snow-stars) only: the piece this find gave (or null), and the piece the next three are for (or null). */
+  piece?: string | null;
+  next?: string | null;
 }
 export interface FairWinResult {
   first: boolean;

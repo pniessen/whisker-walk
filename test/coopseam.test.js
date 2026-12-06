@@ -9,6 +9,7 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 
 const doc = stubCanvasDocument({ pointerLock: true });
 const { coop, coopWanted } = await import('../src/coopseam.js');
+const { splitMode } = await import('../src/splitflag.js');
 const { createPlayer } = await import('../src/player.js');
 const { buildCat } = await import('../src/cat/model.js');
 const { bus } = await import('../src/events.js');
@@ -19,6 +20,18 @@ const { CATALOG } = await import('../src/progression.js');
 const { AREA_LOADERS } = await import('../src/world/areas.js');
 
 afterEach(() => { coop.poll = null; vi.restoreAllMocks(); });
+
+describe('split screen comes with couch play', () => {
+  it('on with couch play or ?split=1, off with ?split=0 whatever else is set', () => {
+    expect(splitMode('', false)).toBe(false);
+    expect(splitMode('', true)).toBe(true);
+    expect(splitMode('?split=1', false)).toBe(true);
+    expect(splitMode('?split=0', true)).toBe(false);
+    expect(splitMode('?coop=1&split=0', true)).toBe(false);
+    expect(splitMode('?split=10', false)).toBe(false);
+    expect(splitMode('?split=01', true)).toBe(true);
+  });
+});
 
 describe('the seam is identity when couch play is off', () => {
   it('starts with nobody listening, and only ?coop=1 asks for it', () => {
@@ -47,11 +60,13 @@ describe('the seam is identity when couch play is off', () => {
     expect(main).toMatch(/if \(!couchOn\(\)\) return;\s+loadCouch = null;\s+import\('\.\/coop\/index\.js'\)/); // only through loadCouch(), which runs when coopMode (the Settings switch or ?coop=1) says so
     expect(main).toMatch(/\};\s+loadCouch\(\);/);
     expect(main.match(/coop\/index\.js/g)).toHaveLength(1);
-    expect(main.match(/coop\.poll\?\.\(dt\)/g)).toHaveLength(1);
+    const frame = readFileSync(new URL('boot/walkframe.js', SRC), 'utf8'); // the frame moved out of init() in main.js (review F)
+    expect(frame.match(/coop\.poll\?\.\(dt\)/g)).toHaveLength(1);
+    expect(main).not.toMatch(/coop\.poll/);
   });
 
   it('the frame loop calls the seam in order: poll, then the pad glue with the pad it chose, then (after player.update) frame', () => {
-    const main = readFileSync(new URL('main.js', SRC), 'utf8');
+    const main = readFileSync(new URL('boot/walkframe.js', SRC), 'utf8'); // the frame moved out of init() in main.js (review F)
     const a = main.indexOf('coop.poll?.(dt);');
     const b = main.indexOf('gamepad.poll(dt, coop.pad);');
     const c = main.indexOf('player.update(dt, session.areaData.colliders');

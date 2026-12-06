@@ -27,7 +27,7 @@ const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.
 const CRAB_AT = CRAB_PATH[0];
 
 const GLASSES = Object.freeze({
-  id: 'lighthouse-glasses', place: 'lighthouse', icon: 'glasses', premise: 'lighthouse.job.glasses.premise', finish: 'lighthouse.job.glasses.finish', ending: 'light-purr',
+  id: 'lighthouse-glasses', place: 'lighthouse', noticeR: 1.5, noticeStill: 1, icon: 'glasses', premise: 'lighthouse.job.glasses.premise', finish: 'lighthouse.job.glasses.finish', ending: 'light-purr',
   cast: [
     { type: 'light-biscuit', who: 'biscuit', at: at2(BISC_FROM), yaw: yawFacing(BISC_FROM, BISC_MEET) }, // the keeper's own cat
     { type: 'light-crab', who: 'crab', at: at2(CRAB_FROM), yaw: yawFacing(CRAB_FROM, CRAB_AT), glasses: true },

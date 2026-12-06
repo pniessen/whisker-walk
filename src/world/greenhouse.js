@@ -133,11 +133,14 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
         const guide = createGreenhouseGuideLive({ scene: sc, life, ground: ctx.ground, doc: ctx.doc ?? globalThis.document, win: ctx.win ?? globalThis.window, reducedMotion: ctx.reducedMotion ?? false });
         const update = life.update;
         const dispose = life.dispose;
-        // a job walk: no goal ring, line or arrow (a "do this next" pointer must never show beside a job); restoreErrand() brings the guide back, the gardener back to her day
-        let guideOn = !ctx.jobActive;
-        life.update = (...a) => { update(...a); if (guideOn) guide.update(a[0], a[1], a[2], a[3]); };
-        life.dispose = () => { guide.dispose(); dispose(); };
-        Object.assign(life, { guide });
+        // no goal ring, line or arrow while a place job runs (a "do this next" pointer must never show beside a job): jobQuiet puts the guide away and brings it back.
+        // A dealt job's walk has none until restoreErrand(), which also lets the gardener back to her day.
+        let guideOn = !(ctx.jobActive && !ctx.jobSet);
+        let live = /** @type {typeof guide | null} */ (guide);
+        life.update = (...a) => { update(...a); if (guideOn) live?.update(a[0], a[1], a[2], a[3]); };
+        life.dispose = () => { live?.dispose(); dispose(); };
+        Object.defineProperty(life, 'guide', { enumerable: true, get: () => live });
+        Object.assign(life, { jobQuiet: (/** @type {boolean} */ on) => { if (on) { live?.dispose(); live = null; } else live ??= createGreenhouseGuideLive({ scene: sc, life, ground: ctx.ground, doc: ctx.doc ?? globalThis.document, win: ctx.win ?? globalThis.window, reducedMotion: ctx.reducedMotion ?? false }); } });
         if (ctx.jobActive) { const back = life.restoreErrand; life.restoreErrand = () => { guideOn = true; jobFlags.gardener.on = false; back?.(); }; jobFlags.restore = () => /** @type {() => void} */ (life.restoreErrand)(); } // (the job's finish calls restore: the walk's own jobs are back once the hat is)
         return life;
       },

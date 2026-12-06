@@ -257,3 +257,54 @@ describe('the River marsh dressing', () => {
     expect(seen.size).toBeGreaterThan(5);
   });
 });
+
+describe('the bank clumps (RIV-2)', () => {
+  const clumps = D.riverBankClumps();
+  const longDryMud = 1.1; // placestory/longdry/river.js WIDE: the widest mud bank
+
+  it('reeds stand in the margin, low, off the crossings and every find', () => {
+    expect(clumps).toHaveLength(6);
+    for (const c of clumps) {
+      expect(c.reeds.length).toBeGreaterThanOrEqual(5);
+      for (const p of c.reeds) {
+        const at = `${p.x},${p.z}`;
+        expect(inWater(OPEN, p.x, p.z), at).toBe(true);
+        expect(-waterDist(p.x, p.z), at).toBeLessThanOrEqual(0.5);
+        expect(p.h, at).toBeLessThanOrEqual(0.88);
+        for (const d of RIVER_DECKS) expect(rectDist(d, p.x, p.z), at).toBeGreaterThanOrEqual(2);
+        for (const [x, z] of RIVER_KEEP_CLEAR) expect(Math.hypot(p.x - x, p.z - z), at).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it('lilies float past the Long Dry mud, off the decks and the old pads', () => {
+    for (const c of clumps) {
+      expect(c.lilies.some((l) => l.flower)).toBe(true);
+      for (const l of c.lilies) {
+        const at = `${l.x},${l.z}`;
+        expect(inWater(OPEN, l.x, l.z), at).toBe(true);
+        expect(-waterDist(l.x, l.z) - l.r, at).toBeGreaterThan(longDryMud);
+        for (const d of RIVER_DECKS) expect(rectDist(d, l.x, l.z), at).toBeGreaterThanOrEqual(2);
+        for (const p of riverExtraPads()) expect(Math.hypot(l.x - p.x, l.z - p.z), at).toBeGreaterThanOrEqual(l.r + p.r);
+      }
+    }
+  });
+
+  it('the low tier draws half of them', () => {
+    const low = new THREE.Scene();
+    build(low, { water: { quality: { name: 'low' } } });
+    const full = triCount(scene.getObjectByName('dressing').geometry);
+    const less = full - triCount(low.getObjectByName('dressing').geometry);
+    expect(less).toBeGreaterThan(150);
+    expect(less).toBeLessThan(250);
+  }, 120_000);
+
+  it('nothing grows by the River jobs or the Long Dry heron, fish and print', async () => {
+    const J = await import('../src/jobs/places/riverdata.js');
+    const busy = [J.FISHER_WADE, J.DIVE, J.FISHER_PERCH, J.WARM_ROCK, J.FLY_LISTEN, J.WADE,
+      { x: 39, z: -33.3 }, { x: 39.5, z: -37 }, { x: 39.2, z: -34.5 }, { x: 26.4, z: -6.4 }, { x: 29.7, z: -6.2 }];
+    for (const p of clumps.flatMap((c) => [...c.reeds, ...c.lilies])) {
+      for (const q of busy) expect(Math.hypot(p.x - q.x, p.z - q.z), `${p.x},${p.z}`).toBeGreaterThanOrEqual(2.5);
+    }
+  });
+});

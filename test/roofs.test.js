@@ -444,15 +444,17 @@ describe('the Rooftops drawn', () => {
     expect(Math.max(box.max.x - VANE.x, VANE.x - box.min.x, box.max.z - VANE.z, VANE.z - box.min.z)).toBeLessThan(1.1);
   });
 
-  it('fifteen leaps open the lantern roof; fourteen do not', () => {
+  it('a held Long Leap opens the lantern roof; fifteen leaps alone do not', () => {
+    // Long Leap is a trial skill (skill trials, 2026-12): a full leap counter
+    // only makes the trial ready; the skill is held through state.skills.
     const { moveAbilities } = { moveAbilities: T_moveAbilities };
-    const reaches = (leaps) => {
-      const f = floodTraversal(area, { abilities: moveAbilities({ feats: { leap: leaps } }) });
+    const reaches = (state) => {
+      const f = floodTraversal(area, { abilities: moveAbilities(state) });
       const got = f.reachable(f.regionAt(ROOFS_SPAWN.x, ROOFS_SPAWN.z));
       return got.has(f.regionAt(-19, -34, area.ground.y(-19, -34)));
     };
-    expect(reaches(15)).toBe(true);
-    expect(reaches(14)).toBe(false);
+    expect(reaches({ feats: { leap: 15 }, skills: ['long-leap'] })).toBe(true);
+    expect(reaches({ feats: { leap: 15 }, skills: [] })).toBe(false);
   }, 90000);
 
   it('the street below is outside every walk region and has its lamps and the bus', () => {

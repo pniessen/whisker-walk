@@ -16,7 +16,10 @@
 /** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
 import { validPetName } from './net.js';
 import { PERSONALITIES } from './cat/brain.js';
-import { sanitizeCatRole, isDefaultRole, effectiveRole, catWalks, totalWalks, roleScale, shownName, stepDue, pickableRoles } from './catrole.js';
+import { walkedCatId } from './walkedcat.js';
+import { sanitizeCatRole, isDefaultRole, effectiveRole, earnedRank, catWalks, totalWalks, roleScale, shownName, stepDue, pickableRoles } from './catrole.js';
+import { rankStep, unseenRank } from './catranks.js';
+import { longDryOn } from './longdryflag.js';
 
 export const CUSTOM_IDS = Object.freeze(['mine1', 'mine2', 'mine3', 'mine4', 'mine5']);
 export const CUSTOM_MAX = 5;
@@ -83,6 +86,22 @@ const own = (o, k) => isObj(o) && Object.hasOwn(o, k) ? o[k] : undefined;
 /** @template {string | null} F @param {unknown} v @param {(v: string) => boolean} has @param {F} fallback @returns {string | F} */
 const pick = (v, has, fallback) => (typeof v === 'string' && has(v) ? v : fallback);
 
+// Up to three scars (multi-scars, 2026-12-06): `scar` is the first, `moreScars` the other one or two.
+export const SCARS_MAX = 3;
+/** The two ear scars share one edge, so they never go together. @param {string} a @param {string} b */
+const sameEdge = (a, b) => (a === 'nick' && b === 'tip') || (a === 'tip' && b === 'nick');
+/** Can `id` join `have` (known, new, no clash, room)? @param {string} id @param {readonly string[]} have */
+export const scarFits = (id, have) => have.length < SCARS_MAX && id !== 'none' && SCARS.some((p) => p[0] === id) && !have.includes(id) && !have.some((h) => sameEdge(h, id));
+/** The extra scars after the first, cleaned in order: a later repeat, clash, stranger or fourth is dropped. @param {unknown} raw @param {string} first @returns {string[]} */
+function cleanMoreScars(raw, first) {
+  if (!Array.isArray(raw)) return [];
+  const have = [first];
+  for (let i = 0; i < Math.min(raw.length, 8); i++) if (typeof raw[i] === 'string' && scarFits(raw[i], have)) have.push(raw[i]);
+  return have.slice(1);
+}
+/** Every scar of a look, first to last. @param {{ scar?: string, moreScars?: readonly string[] } | null | undefined} look @returns {string[]} */
+export const lookScars = (look) => (look?.scar ? [look.scar, ...(look.moreScars ?? [])] : []);
+
 /** @param {unknown} raw @returns {CatLook} */
 export function sanitizeLook(raw) {
   const coat = pick(own(raw, 'coat'), (v) => Object.hasOwn(COATS, v), DEFAULT_LOOK.coat);
@@ -90,14 +109,15 @@ export function sanitizeLook(raw) {
   const eyes = pick(own(raw, 'eyes'), (v) => Object.hasOwn(EYES, v), DEFAULT_LOOK.eyes);
   const pattern = pick(own(raw, 'pattern'), (v) => PATTERNS.some((p) => p[0] === v), DEFAULT_LOOK.pattern);
   const fur = pick(own(raw, 'fur'), (v) => FURS.some((p) => p[0] === v), DEFAULT_LOOK.fur);
-  const scarRaw = own(raw, 'scar');
-  const scar = pick(scarRaw, (v) => v !== 'none' && SCARS.some((p) => p[0] === v), null);
+  const scar = pick(own(raw, 'scar'), (v) => v !== 'none' && SCARS.some((p) => p[0] === v), null);
+  const more = scar ? cleanMoreScars(own(raw, 'moreScars'), scar) : [];
   const s = own(raw, 'size');
   const size = typeof s === 'number' && Number.isFinite(s)
     ? Math.round(Math.min(SIZE.MAX, Math.max(SIZE.MIN, s)) * 20) / 20
     : DEFAULT_LOOK.size;
-  // additive: an unscarred look stays exactly the six keys it always was
-  return scar ? { coat, marks, pattern, fur, eyes, size, scar } : { coat, marks, pattern, fur, eyes, size };
+  // additive: an unscarred look stays exactly the six keys it always was, a one-scar look the seven
+  if (!scar) return { coat, marks, pattern, fur, eyes, size };
+  return more.length ? { coat, marks, pattern, fur, eyes, size, scar, moreScars: more } : { coat, marks, pattern, fur, eyes, size, scar };
 }
 
 /** @param {unknown} raw @returns {CustomCat[]} */
@@ -128,6 +148,9 @@ export function sanitizeCustomCats(raw) {
   return out;
 }
 
+
+export { walkedCatId };
+
 /** @param {unknown} personality @returns {string} */
 export function presetFor(personality) {
   return typeof personality === 'string' && Object.hasOwn(CUSTOM_PERSONALITIES, personality) ? CUSTOM_PERSONALITIES[personality] : 'tabby';
@@ -143,7 +166,7 @@ export function lookToStyle(look) {
   else if (l.pattern === 'points') s.points = true;
   else if (l.pattern === 'patches') { s.patches = true; s.patch2 = accent; s.headPatch = accent; }
   else if (l.pattern === 'socks') { s.socks = true; s.chin = true; s.bib = true; }
-  if (l.scar) s.scarMark = l.scar;
+  if (l.scar) { s.scarMark = l.scar; if (l.moreScars) s.scarMarks = lookScars(l); }
   if (l.fur === 'fluffy') s.fluffy = true;
   else if (l.fur === 'long') { s.fluffy = true; s.tufts = true; s.tailFluff = TAIL_FLUFF; }
   return Object.freeze(s);
@@ -152,7 +175,7 @@ export function lookToStyle(look) {
 /** @param {unknown} look @returns {string} */
 export function lookKey(look) {
   const l = sanitizeLook(look);
-  return JSON.stringify({ coat: l.coat, marks: l.marks, pattern: l.pattern, fur: l.fur, eyes: l.eyes, size: l.size, ...(l.scar && { scar: l.scar }) });
+  return JSON.stringify({ coat: l.coat, marks: l.marks, pattern: l.pattern, fur: l.fur, eyes: l.eyes, size: l.size, ...(l.scar && { scar: l.scar }), ...(l.moreScars && { moreScars: l.moreScars }) });
 }
 
 /** @param {Partial<State> | null | undefined} state @returns {ActiveCat} */
@@ -177,8 +200,9 @@ export function ownTagName(state) {
   return (validPetName(a.name) ? a.name : FALLBACK_NAME).slice(0, 16);
 }
 
-// Her made cat's record in the save with its cleaned role: { cat, stored, walks } or null for a
-// ready-made cat. `walks` = this cat's own walks (the save's total less the total when she was made).
+// Her made cat's record in the save with its cleaned role: { cat, stored, walks, step } or null for a
+// ready-made cat. `walks` = this cat's own walks (the save's total less the total when she was made),
+// `step` = her earned step, 0 kit to 2 warrior (catranks.js).
 /** @param {Partial<State> | null | undefined} state @returns {OwnRecord | null} */
 export function ownRecord(state) {
   const a = activeCat(state);
@@ -186,7 +210,8 @@ export function ownRecord(state) {
   const cat = sanitizeCustomCats(state?.customCats).find((x) => x.id === a.custom);
   if (!cat) return null;
   const stored = sanitizeCatRole(cat.catRole);
-  return { cat, stored, walks: catWalks(totalWalks(state?.walks), stored) };
+  const walks = catWalks(totalWalks(state?.walks), stored);
+  return { cat, stored, walks, step: rankStep(state, cat.id, walks) };
 }
 
 // What the special roles ask of her game: this cat's walks, a home group picked, her colony adopted.
@@ -195,24 +220,38 @@ export function roleFacts(state, walks) {
   return { walks, homeGroup: typeof state?.clanPick?.mine === 'string', adopted: state?.clan?.adopted === true };
 }
 
-// Her made cat's role for this walk (catrole.js): { id, role, scale, name, stem } or null for a
-// ready-made cat. Read-only: it works out the earned step from the cat's own walks.
+// The ready-made cat she walks, once ranks come from deeds (every owned cat has one then); else null.
+/** @param {Partial<State> | null | undefined} state @returns {ActiveCat | null} */
+function readyMade(state) {
+  if (!longDryOn() || !state?.equipped) return null;
+  const a = activeCat(state);
+  return a.custom ? null : a;
+}
+
+// Her cat's role for this walk (catrole.js): { id, role, scale, name, stem }, or null for a ready-made
+// cat while the Long Dry is off. A ready-made cat has a rank only: never a special role or a name
+// ending, and she is never drawn smaller for it. Read-only.
 /** @param {Partial<State> | null | undefined} state @returns {OwnRole | null} */
 export function ownRole(state) {
   const rec = ownRecord(state);
-  if (!rec) return null;
-  const { cat, stored, walks } = rec;
-  const role = effectiveRole(stored, walks);
+  if (!rec) {
+    const a = readyMade(state);
+    return a ? { id: a.breed, role: earnedRank(rankStep(state, a.breed)), scale: 1, name: a.name, stem: null } : null;
+  }
+  const { cat, stored, step } = rec;
+  const role = effectiveRole(stored, step);
   return { id: cat.id, role, scale: roleScale(role), name: shownName(ownTagName(state), role, stored.stem), stem: stored.stem };
 }
 
 // The earned step whose card she has not seen: { id, step } (step 1 apprentice, 2 warrior) or null.
 /** @param {Partial<State> | null | undefined} state @returns {{ id: string, step: number } | null} */
-/** @param {Partial<State> | null | undefined} state @returns {{ id: string, step: number } | null} */
 export function ownRoleStep(state) {
   const rec = ownRecord(state);
-  const step = rec ? stepDue(rec.stored, rec.walks) : 0;
-  return step ? { id: /** @type {OwnRecord} */ (rec).cat.id, step } : null;
+  const ready = rec ? null : readyMade(state);
+  const id = rec ? rec.cat.id : ready?.breed;
+  if (!id) return null;
+  const step = rec ? stepDue(rec.stored, rec.step) : unseenRank(state, id);
+  return step ? { id, step } : null;
 }
 
 // The special roles her made cat may be offered now (for the picker and for refusing a pick).
@@ -222,8 +261,8 @@ export function ownPickable(state) {
   return rec ? pickableRoles(roleFacts(state, rec.walks)) : [];
 }
 
-// The one optional field her role adds to the room's profile: { role: <RANK_KEYS id> } for a made
-// cat, {} for a ready-made one (and for any build before this, which sends nothing).
+// The one optional field her role adds to the room's profile: { role: <RANK_KEYS id> } for a cat
+// with a role (ownRole), else {} (as any build before roles, which sends nothing).
 /** @param {Partial<State> | null | undefined} state @returns {{ role?: string | null }} */
 export function roleField(state) {
   const me = ownRole(state);

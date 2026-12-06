@@ -55,13 +55,13 @@ const wayClear = (pts, from = null) => { const all = from ? [from, ...pts] : pts
 
 describe('the House job: the recipe', () => {
   it('is one job, in the House, in the place registry, with the id the pick wants', () => {
-    expect(RECIPES.map((r) => r.id)).toEqual(['house-toymouse']);
+    expect(RECIPES.map((r) => r.id)).toEqual(['house-toymouse', 'house-robin', 'house-cheese']);
     expect(JOB.place).toBe('house');
     expect(RECIPES_BY_PLACE.house).toBe(RECIPES);
     expect(typeof PLACE_LOADERS.house).toBe('function');
     expect(JOB_PLACES).toContain('house');
     expect(devRecipe('?jobs=1&jobdev=house-toymouse')).toBe(JOB);
-    expect(planJob('house', { search: '' })?.id).toBe('house-toymouse');
+    expect(RECIPES).toContain(planJob('house', { search: '' }));
   });
   it('passes validateJob and has every hook (fx, actors, ending) it names, for every seed', () => {
     expect(validateJob(JOB)).toEqual([]);

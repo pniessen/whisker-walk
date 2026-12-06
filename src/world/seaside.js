@@ -10,6 +10,7 @@ import { tintGround } from './dressing.js';
 import { propsFor } from '../propsets.js';
 import { sandTint, dressBeach, KERB_COL } from './beachdress.js';
 import { wetness } from './seasidewet.js';
+import { addWetSheen } from './seasidesheen.js'; import { swayKite } from './seasidekite.js';
 import { dressSeasideLife } from './seasidedecor.js';
 import { createSeasideLife, jobLife } from './seasidelife.js';
 
@@ -587,14 +588,14 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     y: 0.05,
     color: 0x4a90c0,
     shores: ['minX'],
-    // waterdress.js reads it: a wavy foam strip on the sand instead of a
-    // bank, and a far-sea apron so the slab's corners never show.
+    // waterdress.js reads it: a foam strip, not a bank, and a far-sea apron.
     style: 'sea',
     glare: WATER_TUNING.GLARE_SEA,
     quality: water.quality ?? 'high',
     reducedMotion: water.reducedMotion ?? false,
   });
   scene.add(sea.mesh);
+  addWetSheen(wet, sea, water); // SEA-1: shine and left-behind foam on the wet sand
 
   // boardwalk running north-south along the shore. Dock timber, at a repeat
   // derived from its real 4 x 90 — 4 tiles across the width is sixteen 0.25m
@@ -644,8 +645,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   pier.position.set((PIER.minX + PIER.maxX) / 2, 0.25, (PIER.minZ + PIER.maxZ) / 2);
   scene.add(pier);
 
-  // fishing boats bobbing offshore — each a pointed hull with a white stripe
-  // at the gunwale, a wheelhouse at the stern and a sail on the mast
+  // fishing boats bobbing offshore: pointed hull, gunwale stripe, stern wheelhouse, sail
   // (polish "edges" Task 3), all ONE geometry: the parts are made under
   // withLocalUuids (so their throwaway uuids leave Math.random alone) and
   // merged outside it, which makes exactly the one geometry uuid the plain
@@ -837,7 +837,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     // is physically right for pale dry sand and is what will put warm light
     // under the pier and the boat hulls.
     groundBounce: BEACH,
-    skyDusk: { top: 0x22304e, horizon: 0x7a5a6e },
+    skyDusk: { top: 0x22304e, horizon: 0x7a5a6e, warm: 0xff9a4a }, // warm: a low-sun band over the sea at dusk (sky.js)
     tippables: [
       { x: 17, z: 15, kind: 'pot' }, { x: 17, z: -17, kind: 'can' },
       { x: 21, z: 29, kind: 'bin' }, { x: -7, z: 9, kind: 'pot' },
@@ -873,7 +873,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   dressBeach(scene, area, { ground: g });
   // The bathers' towels, the sand castles, the vendors' stands and the gulls' posts; the people and the gulls
   // themselves are the walk's life (seasidelife.js, areaData.life), the one thing that moves.
-  dressSeasideLife(scene, { sandTint: SAND_DUSK_TINT, standTint: HUT_DUSK_TINT });
+  swayKite(dressSeasideLife(scene, { sandTint: SAND_DUSK_TINT, standTint: HUT_DUSK_TINT }).sandwork, sea, water); // SEA-2
   area.life = (ctx) => jobLife(area, createSeasideLife(ctx), ctx); // (a job walk's own boy and gull, and no gull-heist: seasidelife.js)
   // polish-sheen: the paint lying on the sand (shade, towel, moats, ripples)
   // darkens with it at dusk, or it glows as a pale patch on the darker beach

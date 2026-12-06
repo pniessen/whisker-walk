@@ -1,0 +1,47 @@
+/* the stats card under the cat (src/catstats/card.js) */
+.cs-card { display: block; width: 100%; margin-top: 8px; padding: 6px 10px; border-radius: 14px; background: rgba(20, 28, 42, .45); color: inherit; font: inherit; text-align: center; }
+.cs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; }
+.cs-stat { display: flex; flex-direction: column; align-items: center; min-width: 0; border-radius: 8px; font-size: 13px; line-height: 1.15; }
+.cs-word { font-weight: 700; white-space: nowrap; }
+.cs-stars { letter-spacing: 1px; color: #ffd45a; font-size: 12px; }
+.cs-bar { display: block; width: 100%; max-width: 70px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+.cs-bar i { display: block; height: 100%; background: #ffd45a; }
+.cs-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; margin-top: 6px; }
+.cs-next { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; }
+/* the card as a door to Skills: the whole card takes the tap, the small button is for a keyboard or a pad */
+.cs-door, .cs-door .cs-stat { cursor: pointer; }
+.cs-card .cs-open { margin: 0; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: #ffd45a; font: inherit; font-size: 13px; font-weight: 700; line-height: 1.3; cursor: pointer; }
+/* a 44px finger without looking bigger: into the gap above (the stats) and below (the cat strip) */
+.cs-card .cs-open { position: relative; }
+.cs-card .cs-open::before { content: ""; position: absolute; inset: -8px 0 -20px; }
+.cs-bar.wide { width: 90px; max-width: none; height: 6px; }
+.cs-next.ready b { color: #ffd45a; }
+.dr-view-wardrobe .cs-card { display: none; }
+/* a short phone: the same card, tighter (src/ui/homefit.css has the rest) */
+@media (max-width: 600px) and (min-height: 431px) and (max-height: 640px) {
+  .dr-view-home .cs-card { margin-top: 4px; padding: 3px 6px; }
+  .dr-view-home .cs-grid { row-gap: 1px; }
+  .dr-view-home .cs-stat { font-size: 12px; }
+  .dr-view-home .cs-stars { font-size: 11px; }
+  .dr-view-home .cs-bar { height: 2px; }
+  .dr-view-home .cs-bar.wide { height: 5px; }
+  .dr-view-home .cs-foot { margin-top: 2px; }
+}
+/* what a stat does (tipHtml): over the whole card, so it stays on screen from any column at any width. Also used
+   by the builder and the picker (live.js). Pointing shows it only where there is a real hover; a finger gets the
+   list in the Skills sheet instead. */
+.cs-card { position: relative; }
+.cs-stat { cursor: help; }
+.cs-stat:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.cs-tip { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 5; width: max-content; max-width: min(100%, 320px); margin: 0 auto; padding: 6px 10px; border-radius: 10px; background: var(--cream); color: var(--navy); box-shadow: 0 4px 14px rgba(0, 0, 0, .45); font-size: 13px; font-weight: 400; line-height: 1.3; letter-spacing: normal; text-align: center; white-space: normal; pointer-events: none; visibility: hidden; }
+:focus-visible > .cs-tip { visibility: visible; }
+.cs-help h3 { margin: 0 0 6px; font-size: 1rem; }
+.cs-help dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0 0 16px; max-width: 60ch; font-size: 0.85rem; }
+.cs-help dt { font-weight: 700; }
+.cs-help dd { margin: 0; }
+@media (hover: hover) {
+  :hover > .cs-tip { visibility: visible; }
+  .cs-help { display: none; }
+}
+/* the door to the cat picker (src/catstats/live.js), at the stage's left, under the banner's line */
+.dr .dr-choose { position: absolute; top: 44px; left: 8px; z-index: 1; min-height: 44px; padding: 4px 10px; border-radius: 999px; background: rgba(20, 28, 42, .6); border: 1.5px solid rgba(241, 224, 194, .35); font-weight: 700; font-size: 13px; }

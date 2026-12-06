@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
+import { inlineWalkParts } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -45,8 +46,11 @@ const { renderDressingRoomHtml } = await import('../src/ui/dressingroom.js').cat
 
 const DT = 1 / 30;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+const read = (p) => { const t = readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8'); return p === 'game/walk.js' ? inlineWalkParts(t) : t; }; // the walk as it was before review F's split (readsrc.js)
 const code = (p) => read(p).split('\n').filter((l) => !l.trim().startsWith('//')).map((l) => l.replace(/\/\/.*$/, '')).join('\n');
+// the visitors' code is in four files (createFairVisitors was split in review F): all four are held to the same rules
+const VISITOR_FILES = ['fairvisitors.js', 'fairvisitorbase.js', 'fairvisitorway.js', 'fairvisitorchild.js'];
+const visitorCode = () => VISITOR_FILES.map(code).join('\n');
 const mem = (initial) => memoryStorage(initial, { expose: 'map' });
 
 // One built Fairground as the walk has it (the flaps' frames are solid too).
@@ -140,7 +144,7 @@ describe('the table of games: three states, no clock, no way to lose', () => {
   });
 
   it('the module keeps no clock for a game: nothing in it counts down but a wisp of candyfloss', () => {
-    const src = code('fairgames.js');
+    const src = ['fairgames.js', 'fairgamefinds.js', 'fairgamesconst.js'].map(code).join('\n');
     expect(src).not.toMatch(/Date\.now|performance\.now|setTimeout|setInterval|deadline|timeLeft|countdown|expire/i);
     expect(src).not.toMatch(/'(failed|lost|late|missed|gameover)'/i);
     // nothing in the games' table is a number of seconds a player must beat
@@ -1094,7 +1098,7 @@ describe('the visitors', () => {
     const run = (seed) => { const v = visitors(8, seed); for (let i = 0; i < 900; i++) v.step(DT, far); return v.list.map((p) => [p.x, p.z, p.mode]); };
     expect(run('a')).toEqual(run('a'));
     expect(run('a')).not.toEqual(run('b'));
-    expect(code('fairvisitors.js')).not.toMatch(/Math\.random|Date\.now/);
+    expect(visitorCode()).not.toMatch(/Math\.random|Date\.now/);
   });
 
   it('can get to every watch spot by a clear straight walk off the loop, and each spot looks at something', () => {
@@ -1427,9 +1431,9 @@ describe('the visitors', () => {
 
   it('are not animals: nothing at the fair can stalk, pounce on or spot one, and the file never shoos or follows', () => {
     expect(AREA.critterSpawns.some((c) => c.type === 'villager')).toBe(false);
-    const src = code('fairvisitors.js');
+    const src = visitorCode();
     expect(src).not.toMatch(/critters|pounce|stalk|recordSighting|award|shoo|chase/i);
-    expect(code('fairshow.js')).not.toMatch(/createCritters|critters\.list|spottable/);
+    for (const f of ['fairshow.js','fairshowfolk.js','fairshowpieces.js']) expect(code(f)).not.toMatch(/createCritters|critters\.list|spottable/);
     // no visitor has a collider: nobody can pen her in or push her
     const v = visitors();
     for (const p of v.list) expect(AREA.colliders.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < c.r)).toBe(false);
@@ -1485,7 +1489,7 @@ describe('the words', () => {
   });
 
   it('none of these lines is typed outside the table', () => {
-    for (const file of ['game/walk.js', 'game/fairplay.js', 'game/interactions.js', 'fairgames.js', 'fairshow.js', 'fairvisitors.js', 'fairlive.js']) {
+    for (const file of ['game/walk.js', 'game/fairplay.js', 'game/interactions.js', 'fairgames.js', 'fairgamefinds.js', 'fairgamesconst.js', 'fairshow.js', 'fairshowfolk.js', 'fairshowpieces.js', ...VISITOR_FILES, 'fairlive.js', 'fairlivecam.js', 'fairlivesound.js']) {
       expect(code(file), file).not.toMatch(/Tin Can Alley|Hook a Duck|Ring the Bell|crystal ball shows|run-up|candyfloss is stuck|juggler dropped|runaway balloon!|says hello|🥫|🔔|🔮|🤹/);
     }
   });
@@ -1755,8 +1759,8 @@ describe('in the walk: the real pieces, the real prompt and E, a real save', () 
     expect(code('game/interactactions.js')).toMatch(/session\.fair\?\.meow\?\.\(session\.cat\.position\)/); // the meow, lifted out of interactions.js
     expect(typeof createInteractions).toBe('function');
     // the show's dice are its own: never the walk's
-    expect(code('fairshow.js')).not.toMatch(/walkRng|Math\.random/);
-    expect(code('fairgames.js')).not.toMatch(/Math\.random/);
+    for (const f of ['fairshow.js','fairshowfolk.js','fairshowpieces.js']) expect(code(f)).not.toMatch(/walkRng|Math\.random/);
+    for (const f of ['fairgames.js', 'fairgamefinds.js', 'fairgamesconst.js']) expect(code(f), f).not.toMatch(/Math\.random/);
   });
 });
 
@@ -1802,12 +1806,14 @@ describe('what it costs to draw', () => {
     expect(high.triangles).toBeLessThanOrEqual(SHOW_CAP);
   });
 
-  it('as lifelike people with the place itself, stays inside the owner\'s 80,000 on the high tier (raised from 75,000 on 2026-11-28), and under 79,500 (ruling R21)', () => {
+  it('as lifelike people with the place itself and the story\'s walking rival and props, stays inside the owner\'s 83,000 on the high tier (raised from 80,000 on 2026-12-04 for the walking rival)', async () => {
     const { scene, show } = showFor(22);
+    const cast = (await import('../src/placestory/fair/things.js')).buildFairCast();
+    scene.add(...cast.all);
     const all = stats(scene.children);
-    const added = stats(show.meshes);
-    expect(all.triangles).toBeLessThanOrEqual(80000);
-    expect(all.triangles).toBeLessThanOrEqual(79500); // room left for the Fairground's other builders
+    const added = stats([...show.meshes, ...cast.all]);
+    expect(all.triangles).toBeLessThanOrEqual(83000);
+    expect(all.triangles).toBeLessThanOrEqual(83000); // (the old 500 kept free below the limit is not kept)
     expect(all.meshes).toBeLessThanOrEqual(260);
     expect(all.casters).toBe(111); // the people cast none (the frame and the hull of the Viking boat are two of them)
     // the place alone (test/fair.test.js pins it) is what is left

@@ -5,14 +5,13 @@ import { listPlayers, addPlayer, setActive, MAX_PLAYERS } from '../players.js';
 import { menuThumbnails, fillFoundThumbs } from '../thumbnails.js';
 import { validPetName, goodNewPetName, safeRemoteName, safeRemoteBreed } from '../net.js';
 import { metOnly, deviceMetPlayers } from '../metplayers.js';
-import { activeCat, ownRoleStep } from '../customcats.js';
+import { activeCat, ownRole, ownRoleStep } from '../customcats.js';
 import {
   WALKING_NAME, WALKING_NAME_HELP, WALKING_NAME_SAFETY, WALKING_NAME_RULE, walkingNameIntro, offeredWalkingName,
 } from './walkingname.js';
-import { renderFightMovesHtml, renderSkillsHtml, renderStarNamePicker, goldenFound, renderGoldenTallyHtml } from './hometabs.js';
+import { renderStarNamePicker, goldenFound, renderGoldenTallyHtml } from './hometabs.js';
 import { HOME_SHEETS, MENU_TILES, GROWNUP_SHEETS, SHEET_ICON, SHEET_NAME, resolveSheet, PLACE_PICTURE, placeWhyLine } from './dressingroom.js';
 import { createDressingRoom } from './dressingroomview.js';
-import { attachMapPan } from './mappan.js';
 import { registerMap } from '../gamepadnav.js';
 import { WORLD_VIEW, ICON, STREET_ICON } from './territorymap.js';
 import { worldMapModel, tapTargets, focusOf } from '../worldmap.js';
@@ -27,14 +26,12 @@ import {
 import { SKILLS, hasSkill } from '../skills.js';
 import { editionTitle, gameTitle, placeName, effectiveArea } from '../edition.js';
 import {
-  renderColonyHtml, sanitizeInviteCode, shouldPollPairing, pairingPending, pairingErrorLine, PAIRING_POLL_MS,
+  sanitizeInviteCode, shouldPollPairing, pairingPending, pairingErrorLine, PAIRING_POLL_MS,
   theySaidNo, PAIR_DECLINED_LINE, tradeErrorLine, confirmClickAllowed,
   renderStartButtonHtml, renderPartnerWalkHtml, renderRoomTitleHtml,
 } from './colonypanel.js';
-import { renderJournalHtml } from '../journal.js';
-import { renderThingsToWearHtml } from '../foundwear/journal.js';
+import { sheets, loadSheetKit, lateSheetHtml, frameMap, prefetchKitWhenIdle } from './sheetseam.js'; // the Journal, things to wear and gift-code drawing: a lazy chunk
 import { goldForEdition } from '../goldmice.js';
-import { createRedeemer, renderRedeemHtml } from '../redeem.js';
 import { usageHtml } from '../usage.js';
 import { isMilestone, welcomeLine } from '../visits.js';
 import { createVisitCelebration } from './visitcelebration.js';
@@ -198,7 +195,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
 
   // Gift-code box (its own sheet). Typed text, the last result and the busy flag
   // live here because render() rebuilds the panel.
-  const redeemer = createRedeemer({ progression, family });
+  let redeemer = /** @type {ReturnType<NonNullable<typeof sheets.kit>['createRedeemer']> | null} */ (null); // made on the first submit, once the kit is here
   let redeemText = '';
   let redeemResult = /** @type {{ kind: string } | null} */ (null);
   let redeemBusy = false;
@@ -709,7 +706,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
             <span class="settings-label">Two-player couch mode</span>
             <select id="set-couch"><option>Off</option><option${s.couchMode ? ' selected' : ''}>On</option></select>
           </label>
-          ${settingsSwitchHtml('set-hide-chat', !!s.hideChat, 'Hide chat bubbles')}
+          ${settingsSwitchHtml('set-split', s.splitScreen !== false, 'Split screen when the cats wander apart')}${settingsSwitchHtml('set-hide-chat', !!s.hideChat, 'Hide chat bubbles')}
           ${settingsSwitchHtml('set-tv-mode', !!(tvState.on || tvState.pending), tutorialLine('pad.settings.tv'))}
           <p class="settings-note" id="set-tv-note">${escapeHtml(tutorialLine('pad.settings.tv-note', { touch: !!getIsTouch() }))}</p>
           ${settingsSwitchHtml('set-crash-upload', s.crashUpload === true, tutorialLine('settings.crash-upload'))}
@@ -1421,7 +1418,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // builder would sit under it: it is put away while one is open, and back
   // (still unopened, nothing marked) when home returns.
   function syncCelebration() {
-    celebration.setAway(!!(openSheet || dressing?.ui?.builder || dressing?.ui?.wardrobe));
+    celebration.setAway(!!(openSheet || dressing?.ui?.builder || dressing?.ui?.choosing || dressing?.ui?.wardrobe));
   }
   const heroStage = () => root.querySelector('#dr-stage');
 
@@ -1448,7 +1445,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   }
   function showWelcome(text) {
     closeWelcome();
-    if (!text || !homeVisible() || openSheet || dressing?.ui?.builder) return;
+    if (!text || !homeVisible() || openSheet || dressing?.ui?.builder || dressing?.ui?.choosing) return;
     welcomeEl = document.createElement('div');
     welcomeEl.className = 'visit-welcome';
     welcomeEl.setAttribute('role', 'status');
@@ -1527,8 +1524,8 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // renders (a card opening, a colony poll), forgotten when Change place is
   // opened afresh. Every render detaches the last one first, so no listener
   // is left on a map that is gone.
-  let mapPan = /** @type {ReturnType<typeof attachMapPan>} */ (null);
-  let mapView = /** @type {NonNullable<ReturnType<typeof attachMapPan>>['view']} */ (null);
+  let mapPan = /** @type {ReturnType<typeof import('./mappan.js').attachMapPan>} */ (null);
+  let mapView = /** @type {NonNullable<ReturnType<typeof import('./mappan.js').attachMapPan>>['view']} */ (null);
   let shownCard = /** @type {string | null} */ (null); // the place card the last render drew (scrolled into view when new)
   function dropMapPan() {
     const pan = mapPan;
@@ -1537,12 +1534,12 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     try { pan?.detach?.(); } catch { /* the map is gone anyway */ }
   }
   function attachWorldMap(s) {
-    if (openSheet !== 'places') return;
+    const kit = sheets.kit; if (openSheet !== 'places') return; if (!kit) { const model = worldMapModel(s, CATALOG); mapView = frameMap(root.querySelector?.('.wm-frame'), WORLD_VIEW, tapTargets(model), focusOf(model), mapView) ?? mapView; loadSheetKit().then(() => { if (shown && openSheet === 'places' && !mapPan) attachWorldMap(s); }, (err) => note('ui', err)); return; } // the pan arrives a moment after the map is drawn
     try {
       const model = worldMapModel(s, CATALOG);
       // The drawn box (WORLD_VIEW), not the bare world: her Moor reaches
       // above its top edge and is never cut off.
-      mapPan = attachMapPan(root.querySelector?.('.wm-frame'), {
+      mapPan = kit.attachMapPan(root.querySelector?.('.wm-frame'), {
         world: WORLD_VIEW, targets: tapTargets(model), focus: focusOf(model), view: mapView,
         onView: (v) => { mapView = v; },
       });
@@ -1605,7 +1602,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     return HOME_SHEETS.filter((id) => {
       if (id === 'sync') return !!(sync && sync.available);
       if (id === 'together') return !!(rooms && rooms.available);
-      if (id === 'role') return !!activeCat(progression.state).custom; // a made cat has a role; a ready-made one has none
+      if (id === 'role') return !!(activeCat(progression.state).custom || ownRole(progression.state)); // a made cat has a role; a ready-made one only a rank, by deeds
       return true;
     });
   }
@@ -1712,7 +1709,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     // or, going back, on the door they came through (the Menu, a tile, the card).
     try {
       const back = (next === null || next === 'menu' || next === 'grownups' || next === 'journal') && prev ? root.querySelector(`[data-dr-sheet="${prev}"]`) : null;
-      (back ?? (next ? root.querySelector('#hb-back') : null))?.focus?.({ preventScroll: true });
+      (back?.querySelector?.('.cs-open') ?? back ?? (next ? root.querySelector('#hb-back') : null))?.focus?.({ preventScroll: true }); // (the stats card: its button)
     } catch { /* a nicety */ }
   }
 
@@ -1833,19 +1830,19 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // One sheet's content: the same sections the old tabs held.
   function renderSheetBody(id, s, colonyStatus, roomState) {
     switch (id) {
-      case 'menu': return renderMenu(s, roomState);
-      case 'grownups': return renderGrownups();
-      case 'places': return renderPlaces(s, roomState);
-      case 'skills': return `
+      case 'menu': loadSheetKit().catch(() => {}); return renderMenu(s, roomState); // the Journal, Gift code and map pan are one tap on: fetched before she asks
+      case 'grownups': loadSheetKit().catch(() => {}); return renderGrownups();
+      case 'places': loadSheetKit().catch(() => {}); return renderPlaces(s, roomState);
+      case 'skills': if (!sheets.kit) return lateSheetHtml(() => shown && openSheet === 'skills', render); return `
         <section class="skills-section"><h2>Skills ⭐</h2>
-          <p class="skills-intro">Abilities aren’t bought — they’re earned. Pull off the feat and the
-            ability is yours forever.</p>
-          ${renderSkillsHtml(s)}
-          ${renderFightMovesHtml(s, { owned: progression.ownedMoves(), canBuy: (id) => progression.canBuyMove(id) })}
+          <p class="skills-intro">Abilities aren’t bought — they’re earned. Each cat earns her own: grow a stat
+            to the star it asks for and the ability stays with her.</p>
+          ${sheets.kit.renderSkillsHtml(s)}
+          ${sheets.kit.renderFightMovesHtml(s, { owned: progression.ownedMoves(), canBuy: (id) => progression.canBuyMove(id) })}
         </section>`;
-      case 'colony': return `
+      case 'colony': if (!sheets.kit) return lateSheetHtml(() => shown && openSheet === 'colony', render); return `
         <section class="colony-section"><h2>${escapeHtml(SHEET_NAME.colony)} 🐈</h2>
-          ${renderColonyHtml({
+          ${sheets.kit.renderColonyHtml({
             colony: s.colony, me: myId, members: progression.colonyMembers(), now: Date.now(),
             status: colonyStatus, clanRoles: s.clanRoles, clanName: ownClanTitle(s), alliesName: alliesName(s),
             owned: s.unlocked.accessories, catalog: CATALOG,
@@ -1875,12 +1872,12 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
         </section>` : ''}`;
       }
       case 'journal': {
-        const gold = goldForEdition();
+        const k = sheets.kit; if (!k) return lateSheetHtml(() => shown && openSheet === 'journal', render); const gold = goldForEdition(); k.loadPageHints(() => { if (shown && openSheet === 'journal') render(); }); // the lazy places' hints
         return `
         <section class="journal-section"><h2>Journal 📖</h2>
-          ${renderJournalHtml(s.journal ?? {}, goldenFound(s.golden, gold), gold.size,
+          ${k.storyPagesAboveHtml(s.placeStories, s.clanPick?.mine)}${k.renderJournalHtml(s.journal ?? {}, goldenFound(s.golden, gold), gold.size,
     { chasedOff: s.feats?.intruder ?? 0 })}
-          ${renderThingsToWearHtml(s, CATALOG)}${passportHtml(s)}
+          ${k.storyPagesBelowHtml(s.placeStories)}${k.renderThingsToWearHtml(s, CATALOG)}${passportHtml(s)}
           <button type="button" class="hb-journal-friends" data-dr-sheet="colony">${escapeHtml(phrase('journal.friendsMoved'))}</button>
         </section>`;
       }
@@ -1902,7 +1899,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       case 'sync': return `<section class="walk-together sync-cloud"><h2>${escapeHtml(SHEET_NAME.sync)} ☁️</h2>${renderSync()}</section>`;
       case 'settings': return renderSettings();
       case 'controls': return renderControls();
-      case 'code': return renderRedeemHtml({ text: redeemText, busy: redeemBusy, result: redeemResult, catalog: CATALOG });
+      case 'code': return sheets.kit ? sheets.kit.renderRedeemHtml({ text: redeemText, busy: redeemBusy, result: redeemResult, catalog: CATALOG }) : lateSheetHtml(() => shown && openSheet === 'code', render);
       default: return '';
     }
   }
@@ -1930,7 +1927,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     dropMapPan(); // this render replaces the map (or leaves it)
     // The welcome line belongs to the cat on the home screen: a sheet or the
     // cat builder sends it away at once.
-    if (openSheet || dressing?.ui?.builder) closeWelcome();
+    if (openSheet || dressing?.ui?.builder || dressing?.ui?.choosing) closeWelcome();
     const s = progression.state;
     showEditionTitle(document);
     const colonyStatus = colonySync ? colonySync.status() : { mode: 'local' };
@@ -2643,10 +2640,10 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       render();
       return;
     }
+    if (e.target.id === 'set-split') { settings.set('splitScreen', e.target.checked); onSettingsChange?.(); return; } // two-player split screen: takes effect from the next walk
     if (e.target.id === 'set-hide-chat') {
       settings.set('hideChat', e.target.checked);
-      onSettingsChange?.();
-      render();
+      onSettingsChange?.(); render();
       return;
     }
     // TV mode: the chunk loads (or leaves) live, no reload. A failed load puts
@@ -2681,7 +2678,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     render();
     let res;
     try {
-      res = await redeemer.redeem(redeemText);
+      res = await (redeemer ??= (await loadSheetKit()).createRedeemer({ progression, family })).redeem(redeemText);
     } catch {
       res = { kind: 'unsupported' };
     }
@@ -2897,7 +2894,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       render(); // also turns the hero stage back on
       root.classList.remove('hidden');
       // The map had no size while the screen was hidden: wire its pan now.
-      if (!mapPan) attachWorldMap(progression.state);
+      if (!mapPan) attachWorldMap(progression.state); prefetchKitWhenIdle(() => shown); // the kit, once, when the browser is idle
       syncPairingPoll(); // render() ran while still hidden
       syncNearby();
       // Back from a walk: the walk that opened the Woods brings the clan

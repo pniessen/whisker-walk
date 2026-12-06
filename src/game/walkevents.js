@@ -16,6 +16,7 @@ import { hapticForDiscovery } from '../haptics.js';
 import { takeArrivalLine } from '../housecats.js';
 import { takeMoveLines } from '../fightmoves.js';
 import { crumb } from '../diagnostics.js';
+import { markSpark } from './winterlights.js';
 import { chatHintLine, pauseCardFor, takeStartLines } from './walk.js';
 
 /** @param {import('../types/walkevents.js').WalkEventsDeps} deps */
@@ -61,7 +62,8 @@ export function createWalkEvents({
     }
   }
 
-  bus.on('discovery', ({ type, points }) => {
+  bus.on('discovery', ({ type, key, points, repeat }) => {
+    markSpark(log, { type, key, repeat }); // Light the Lights: a counted finish marks its kind on the walk (game/winterlights.js)
     let session = sessionStore.get();
     hud.setPoints(progression.state.points);
     haptics.play(hapticForDiscovery(type));
@@ -133,6 +135,7 @@ export function createWalkEvents({
       // the oldest line (this hint) is the one dropped. isTouch is read here,
       // not at walk start: a hybrid device's engage tap reveals it as touch.
       if (session.chatHintPending) { session.chatHintPending = false; hud.toast(chatHintLine(getIsTouch())); }
+      hud.setToastHold?.(!!(session.storyCard?.isOpen?.() || session.storyCard?.isPending?.()), true); // the story card first: the toasts below wait for it
       const line = takeArrivalLine(session);
       if (line) hud.toast(line);
       for (const moveLine of takeMoveLines(session)) hud.toast(moveLine);

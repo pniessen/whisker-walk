@@ -12,7 +12,6 @@ body { font-family: 'Avenir', 'Trebuchet MS', sans-serif; background: #1c2431; c
    class below — only pointer-events/z-index need overriding here. */
 #cloud-toasts { pointer-events: none; z-index: 11; }
 .hidden { display: none !important; }
-
 #hud { pointer-events: none; }
 /* The corner map's diameter: coin-sized, smaller on phones and tablets.
    Everything that has to clear the map reads this one value. */
@@ -141,6 +140,7 @@ body.touch-mode .hud-hint {
   transform: none; margin: 0 auto; width: fit-content; max-width: 460px;
 }
 body.touch-mode .hud-objective:not(.hidden) ~ .hud-hint { top: calc(max(16px, env(safe-area-inset-top)) + 96px); }
+@media (min-width: 601px) and (max-width: 960px) { #hud:has(.hud-goals:not(.hidden), .hud-job:not(.hidden)) .hud-objective { left: calc(max(16px, env(safe-area-inset-left)) + 312px); } } /* a tablet's race counter stands beside the goals, never on them */
 /* Narrower than that leaves no room beside the goals: they step aside. */
 @media (max-width: 900px) {
   body.touch-mode #hud.hinting .hud-goals { display: none; }
@@ -404,10 +404,9 @@ body.touch-mode #hud.fight-asking .hud-toasts { bottom: calc(360px + env(safe-ar
   body.touch-mode #hud:has(.hud-objective:not(.hidden)) #hud-toasts { top: calc(max(16px, env(safe-area-inset-top)) + 92px); }
   body.touch-mode .hud-goals { max-width: 220px; }
 }
-.hud-crosshair {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  font-size: 1.6rem; opacity: 0.7;
-}
+/* An upright phone while "Your cat's stars" is up: the messages at the top would lie under that card, so they wait above the buttons. (The id twice: it must outrank the rules above.) */
+@media (max-width: 480px) and (min-height: 501px) { body.touch-mode:has(.skill-unlock) #hud #hud-toasts#hud-toasts { top: auto; bottom: calc(292px + env(safe-area-inset-bottom)); flex-direction: column; } }
+.hud-crosshair { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 1.6rem; opacity: 0.7; }
 .hud-viewfinder {
   position: absolute; inset: 10%; border: 3px solid rgba(255,255,255,0.85);
   border-radius: 14px; pointer-events: none;
@@ -910,7 +909,7 @@ body.touch-mode:not(.left-handed) .hud-top {
 }
 .pause-card { display: grid; place-items: center; align-content: center; gap: 12px;
   height: 100%; background: rgba(20, 26, 38, 0.55); text-align: center; }
-.pause-card h1 { font-size: 2.2rem; }
+/* Touch: the card sits on the bottom edge, so a goals list drawn after it opened grows upward and the buttons stay under the finger. */ body.touch-mode .pause-card { align-content: end; padding-bottom: max(12px, env(safe-area-inset-bottom)); box-sizing: border-box; } .pause-card h1 { font-size: 2.2rem; }
 /* The line on the pause card when a walk-on could not go (walk.js
    pauseCardHtml's note): a toast would sit under the card. */
 .pause-card .pause-note {
@@ -1016,7 +1015,7 @@ body:has(#overlay:not(.hidden) .cross-card) #hud-prompt { display: none; }
 .summary-card .primary {
   background: #e7a9a0; color: #1c2431; border: 0; border-radius: 999px;
   font: inherit; font-weight: 700; font-size: 1.1rem; padding: 12px 36px;
-  min-height: 48px; min-width: 200px; cursor: pointer;
+  min-height: 48px; min-width: 200px; cursor: pointer; position: sticky; bottom: 12px; box-shadow: 0 0 0 10px #223047; /* stays in view when a long summary scrolls */
 }
 .summary-card .primary:hover { filter: brightness(1.08); }
 .record-banner { background: #f2c14e; color: #3a2a10; font-weight: 700;
@@ -1260,9 +1259,9 @@ body.touch-mode .chat-tray {
   from { transform: scale(0.82); opacity: 0; }
   to { transform: scale(1); opacity: 1; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .skill-unlock-inner { animation: none; }
-}
+@media (prefers-reduced-motion: reduce) { .skill-unlock-inner { animation: none; } }
+/* A tablet held upright: 18% would land on the goals and the skill badge row under them. */
+@media (min-width: 600px) and (min-height: 700px) and (orientation: portrait) { .skill-unlock { top: max(18%, 232px); } }
 @media (max-width: 480px) {
   /* Browser-verified on a 375px viewport: at 12% the card landed on top of
      the .hud-goals list in the top-left. Drop it clear of the whole HUD

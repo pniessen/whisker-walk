@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import * as b from './builder.js';
 import { withLocalUuids } from './localuuids.js';
 import { createWater, WATER_TUNING } from '../render/water.js';
+import { addSeaShine } from './lighthouseshine.js';
 import * as P from './lighthouseplan.js';
 import * as K from './lighthouseparts.js';
 import { drawBeauty } from './lighthousebeauty.js';
@@ -62,6 +63,8 @@ export function build(scene, { water = {}, wind, season, hour } = /** @type {any
     const seaEast = createWater(P.SEA_EAST, { ...seaOpts, shores: ['minX'] });
     const seaWest = createWater(P.SEA_WEST, { ...seaOpts, shores: ['maxX'] });
     scene.add(seaEast.mesh, seaWest.mesh);
+    // the low sun's path on the water and the whitecaps (lighthouseshine.js): a patch on the seas' own material
+    for (const [h, shoreX] of /** @type {const} */ ([[seaEast, P.SEA_EAST.minX], [seaWest, P.SEA_WEST.maxX]])) addSeaShine(h, { shoreX, tone: LOOK.tone, night: LOOK.night, reducedMotion: water.reducedMotion ?? false });
 
     // the place itself: merged, vertex-coloured, by material
     const M = K.lighthouseMaterials();

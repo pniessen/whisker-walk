@@ -408,6 +408,11 @@ export function canReach(perch, catPos, currentY, budget = BASE_CLIMB_BUDGET, dy
 // way, so a drop never leaves the cat's level; the climb and the
 // prefer-the-highest pick compare world heights. On flat ground dy is 0 and
 // this is the function that shipped.
+//
+// `opts.aim` ({ x, z, y }, a perch's own numbers): the hop course's glowing
+// hoop (src/errands/hop.js aim()). That perch, when it is in reach by the rules
+// above, is the pick even with a higher one in reach too: a low rock close
+// beside a tall one could otherwise never be landed on. It reaches no farther.
 export function bestPerch(perches, catPos, currentY, currentPerch, budget = BASE_CLIMB_BUDGET, opts = {}) {
   const fenceRun = !!opts?.fenceRun && !!currentPerch;
   const state = opts?.state;
@@ -422,6 +427,8 @@ export function bestPerch(perches, catPos, currentY, currentPerch, budget = BASE
     if (Math.abs(dy) > LEVEL_TOL) continue;
     if (!canReach(pp, catPos, currentY, budget, dy) &&
         !(fenceRun && canFenceRun(pp, catPos, currentY, dy))) continue;
+    const aim = opts?.aim;
+    if (aim && Math.abs(pp.x - aim.x) < 0.1 && Math.abs(pp.z - aim.z) < 0.1 && Math.abs(pp.y - aim.y) < 0.05) return pp;
     if (!best || (ground.flat ? pp.y > best.y : pp.y + dy > bestY)) {
       best = pp;
       bestY = pp.y + dy;

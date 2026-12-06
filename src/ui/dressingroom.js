@@ -5,12 +5,15 @@
 // affordability mirror progression.isUnlocked/canBuy, purely from the save.
 import { tvState, padHtml } from '../tvseam.js';
 import { phrase } from '../clanphrases.js';
+import { longDryNext } from '../placestory/longdry/nextwords.js';
 import { asFiniteNonNeg } from '../progression.js';
 import { areaShown, placeName, effectiveArea } from '../edition.js';
 import { opensAfterLine, lower, goHereLine } from '../territories.js';
+import './wherenext.css';
 import { worldMapModel } from '../worldmap.js';
 import { renderWorldMapHtml } from './territorymap.js';
 import { placeCardFor, renderPlaceCardHtml } from './placecard.js';
+import { withTeaser } from './placeteaser.js';
 import { clanPickerModel, emblemOf } from './clanpicker.js';
 import { clanName, isClanId } from '../clanhomes.js';
 import { SKILLS, hasSkill } from '../skills.js';
@@ -18,6 +21,7 @@ import { prizeVisit } from '../visits.js';
 import { CAT_BLURBS } from './catblurbs.js';
 import { sanitizeCustomCats, presetFor, lookKey, COATS, CUSTOM_MAX, CUSTOM_BASE, MORE_SLOTS_PRICE } from '../customcats.js';
 import { PAW } from './pawicon.js';
+import { statsCardModel, statsCardHtml } from '../catstats/card.js';
 import { sanitizeOutfits, wornNow, sameWear, canSaveOutfit, OUTFIT_SLOTS, OUTFIT_MAX } from '../outfits.js';
 import { escapeHtml } from '../escapehtml.js';
 import { areaOffer } from '../areaoffer.js';
@@ -36,7 +40,7 @@ import { shelfShows, holidayPrizeLine } from '../foundwear/holidaywear.js';
 // stray cats), so one sheet holds every code.
 export const MENU_TILES = ['together', 'colony', 'journal', 'album', 'skills', 'sync'];
 export const GROWNUP_SHEETS = ['settings', 'code'];
-// 'role' (My role, a slim row under the tiles) is on offer only with a made cat (homebase.js availableSheets).
+// 'role' (My role, a slim row under the tiles) is on offer only with a cat that has a role (homebase.js availableSheets).
 export const HOME_SHEETS = ['menu', 'places', ...MENU_TILES, 'role', 'controls', 'grownups', ...GROWNUP_SHEETS];
 export const SHEET_ICON = {
   menu: '☰', places: '🗺️', together: '👫', skills: '⭐', colony: '🐈', journal: '📖',
@@ -122,6 +126,8 @@ function withTownNote(card, state) {
 }
 
 function townNoteFor(areaId, state) {
+  const stop = longDryNext(state); // (the Long Dry waiting in this place)
+  if (stop && stop.place === areaId) return stop.text;
   if (areaId !== 'neighborhood') return '';
   const v = num(state?.visits);
   return v <= TOWN_NOTE_VISITS ? phrase('place.townNote') : '';
@@ -204,7 +210,7 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
   const worldMap = worldMapModel(state, catalog, { touch });
   const clanPlaces = {
     worldMap,
-    placeCard: typeof mapCard === 'string' ? withTownNote(placeCardFor(worldMap, mapCard, points), state) : null,
+    placeCard: typeof mapCard === 'string' ? withTeaser(withTownNote(placeCardFor(worldMap, mapCard, points), state), state) : null,
     clanPicker: clanPickerModel(state),
     clanPartnerName: typeof state?.colony?.partner?.petName === 'string' && state.colony.partner.petName ? state.colony.partner.petName : 'your partner',
   };
@@ -244,7 +250,8 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
       // Clan Edition: whose land today's walk is on ("StormClan land").
       clan: isClanId(walkArea) ? walkArea : null,
       line: isClanId(walkArea) ? phrase('place.groupLand', clanName(walkArea)) : '',
-      townNote: townNoteFor(walkArea, state),
+      // (the walk's own place button is small: a story waiting there is said short, and in full on the line above Explore)
+      townNote: longDryNext(state)?.place === walkArea ? phrase('longdry.next.here') : townNoteFor(walkArea, state),
     },
     // What she has on, for the Wearing summary (display order, prizes included).
     worn: slotIds.map((slot) => ({ slot, id: equippedId(state, catalog, slot) })).filter((w) => w.id)
@@ -254,6 +261,7 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
     ownedAccessories: shopIds.filter((id) => ownedAcc.includes(id)).length,
     accessoryTotal: shopIds.length,
     abilities: { earned: SKILLS.filter((s) => hasSkill(state, s.id)).length, total: SKILLS.length },
+    stats: statsCardModel(state, hero.id, customCats), // the home screen's stats card (src/catstats/card.js)
   };
 }
 
@@ -459,7 +467,7 @@ function todayHtml(m, extrasHtml = '') {
   return `<section class="dr-today">
     <p class="dr-label">Today’s place</p>
     <div class="dr-today-frame">
-    <button class="dr-today-card" data-dr-sheet="places" aria-label="${escapeHtml(label)}">
+    <button class="dr-today-card${m.worldMap.next ? ' wn' : ''}" data-dr-sheet="places" aria-label="${escapeHtml(label)}">
       <img src="${escapeHtml(PLACE_PICTURE(p.id))}" alt="" data-hide-on-error>
       <span class="dr-change" aria-hidden="true">Change place ›</span>
       <span class="cap"><span class="dr-today-name">${emblem}${escapeHtml(p.name)}</span>${p.townNote ? `<small class="dr-town-note">${escapeHtml(p.townNote)}</small>` : ''}${p.line ? `<small>${escapeHtml(p.line)}</small>` : ''}<small class="dr-today-change" aria-hidden="true">change ›</small></span>
@@ -498,9 +506,10 @@ export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '',
     : rankTitle ? `<div class="dr-hero-rank">${escapeHtml(rankTitle)}</div>` : '';
   const heroHtml = `<section class="dr-hero">
     <div class="dr-stage" id="dr-stage">
+      ${building || ui.wardrobe ? '' : '<button class="dr-choose" data-dr-choose>⭐ Pick a cat</button>'}
       <div class="dr-spin-hint">${(tvState.input === 'pad' && padHtml('⟦look⟧ spin')) || '↔ drag to spin'}</div>
       <div class="dr-hero-text">${nameHtml}<div class="dr-hero-blurb">${escapeHtml(heroBlurb)}</div>${rank}${buy}</div>
-    </div>`;
+    </div>${building ? '' : statsCardHtml(m.stats, { door: !h.looking })}${ui.statsHtml ?? ''}`;
 
   // The builder (Task 8) keeps the top bar and the one stage; its rows replace
   // the strip, Wearing, Today's walk and the Start dock.

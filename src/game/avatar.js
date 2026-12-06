@@ -12,6 +12,7 @@
 
 import * as THREE from 'three';
 import { PERSONALITIES } from '../cat/brain.js';
+import { dryPaws } from '../catstats/effects.js';
 import { animateCat } from '../cat/animator.js';
 import { aimHead, aimNotice } from '../cat/headaim.js';
 import { aimEars } from '../cat/earaim.js';
@@ -421,7 +422,7 @@ export function createAvatarUpdater({
       const key = `puddle-${pd.x}-${pd.z}`;
       if (progression.state.equipped.feet === 'booties') {
         log.awardOnce('perk', key, 'a joyful puddle splash');
-      } else if (p.special !== 'steady' && !s.balkedPuddles.has(key)) {
+      } else if (!dryPaws(cat.userData.breed, cat.userData.stars) && !s.balkedPuddles.has(key)) {
         s.balkedPuddles.add(key);
         s.freezeTime = Math.max(s.freezeTime, 0.8); // don't shorten a scuffle freeze
         hud.toast('Brrr — cold paws! 💦');

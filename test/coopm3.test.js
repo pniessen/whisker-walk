@@ -263,7 +263,7 @@ describe('couch play M3: catching, sniffing and talking', () => {
 });
 
 describe('couch play M3: skills and a saved outfit for cat two', () => {
-  const SWIMMER = { skills: ['sea-legs'] };
+  const SWIMMER = { catStats: { tabby: { grow: {}, skills: ['sea-legs'] } } };
   const LAKE = { id: 'lake', kind: 'circle', x: 0, z: 0, r: 6 }; // deep: no shallow band
   const BIG = { minX: -40, maxX: 40, minZ: -40, maxZ: 40 };
   const paddle = (mover, seconds) => {

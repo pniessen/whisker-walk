@@ -1,4 +1,6 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
+import { setJobsForced } from '../src/jobs/jobflag.js';
+import { setLongDryForced } from '../src/longdryflag.js';
 import { createRooms } from '../src/game/rooms.js';
 import { START_GATHER_MS, MEMBER_GATHER_MS, WALKING_FRESH_MS } from '../src/game/lobby.js';
 import { createFakeHub, createNet } from '../src/net.js';
@@ -684,6 +686,9 @@ describe('her cat\'s scars on the wire', () => {
   const SLOTS = '"collar":null,"head":null,"face":null,"neck":null,"body":null,"back":null,"feet":null';
 
   it('an unscarred profile is byte-identical to today', async () => {
+    setJobsForced(false); // (with jobs on a room profile also says so: test/jobscowalk.test.js)
+    setLongDryForced(false); // (with ranks by deeds a ready-made cat's profile also carries her role: test/catranks.test.js)
+    onTestFinished(() => { setJobsForced(null); setLongDryForced(null); });
     const { cloud, made } = pushing();
     expect(JSON.stringify(made.roomProfile())).toBe(`{"playerId":"${HOST}","petName":"Mittens","breed":"tabby","accessories":{${SLOTS}},"finds":${FIND_KEY},"walkOn":2,"build":${JSON.stringify(BUILD_STAMP)},"proto":2}`);
     await made.pushProfileNow();

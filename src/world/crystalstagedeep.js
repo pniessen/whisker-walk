@@ -27,10 +27,11 @@ Object.assign(ST, {
       const errand = createDeepErrand({ ...ctx, steps: base.steps });
       errandNow = errand;
       return Object.create(live, {
-        update: { value: (dt, t, catPos) => { live.update(dt, t, catPos); errand.update(dt, t, catPos); } },
+        update: { value: (dt, t, catPos, session) => { live.update(dt, t, catPos); errand.update(dt, t, catPos, session); } },
         dispose: { value: () => { if (errandNow === errand) errandNow = null; errand.dispose(); live.dispose(); } },
       });
     },
+    errandKind: () => (errandNow?.state?.eligible && !errandNow.state.done ? errandNow.state.kind : null), // the errand of Tink today, while it can still be done (the welcome card)
     goalFor: (prev, errand) => { const g = LIVING_SLOT.goalFor(prev, errand); return g !== prev ? g : errandNow?.goalFor(prev, errand) ?? prev; },
   }),
 });

@@ -1,10 +1,16 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import { loadPlaceStory } from '../src/placestory/hook.js';
 import { mulberry32 } from '../src/rng.js';
 import { rollWeather } from '../src/weather.js';
 import { setRoofs } from '../src/roofsflag.js';
 import { createAreaLoader } from '../src/game/areaload.js';
 import { NO_TRAVERSAL } from '../src/traversallive.js';
 import { lifecycle, fakeEl } from './helpers/walklife.js';
+import { setJobsForced } from '../src/jobs/jobflag.js';
+
+// These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
+// download). The same walk machinery with jobs on: test/jobswalklife.test.js.
+setJobsForced(false);
 
 // =============================================================================
 // The Rooftops in a real walk (Rooftops step 2). walk.js's createWalkLifecycle
@@ -90,7 +96,8 @@ function walk(life, start) {
   return out;
 }
 const areas = createAreaLoader();
-beforeAll(() => areas.ensureAll(['park', 'neighborhood']));
+// (the Neighbourhood's story chunk too: a walk there waits for it, as for the place)
+beforeAll(() => Promise.all([areas.ensureAll(['park', 'neighborhood']), loadPlaceStory('neighborhood', false)]));
 const lifecycleHere = (o = {}) => lifecycle({ areas, ...o });
 
 const roofsWalk = (life, duskMode = false) => walk(life, (w) => w.startWalk({ duskMode, areaOverride: 'roofs' }));

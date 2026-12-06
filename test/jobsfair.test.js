@@ -36,13 +36,13 @@ const SEEDS = [1, 2, 3];
 
 describe('the Fairground job: the recipe', () => {
   it('is one job, in the Fairground, in the place registry, with the id the pick wants', () => {
-    expect(RECIPES.map((r) => r.id)).toEqual(['fair-juggler']);
+    expect(RECIPES.map((r) => r.id)).toEqual(['fair-juggler', 'fair-fortune', 'fair-tune']);
     expect(R.place).toBe('fair');
     expect(R.id.startsWith('fair-')).toBe(true);
     expect(RECIPES_BY_PLACE.fair).toBe(RECIPES);
     expect(JOB_PLACES).toContain('fair');
     expect(Object.keys(PLACE_LOADERS)).toContain('fair');
-    expect(planJob('fair', { search: '' })).toBe(R);
+    expect(RECIPES).toContain(planJob('fair', { search: '' }));
     expect(devRecipe('?jobs=1&jobdev=fair-juggler')).toBe(R);
   });
   it('passes validateJob and has every hook (fx, actors, ending) it names, for each seed', () => {

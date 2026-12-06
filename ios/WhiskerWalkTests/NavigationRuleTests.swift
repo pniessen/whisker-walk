@@ -20,6 +20,19 @@ final class NavigationRuleTests: XCTestCase {
         XCTAssertEqual(decide("tel:5551234"), .openExternally)
     }
 
+    func test_an_outside_link_leaves_only_from_a_tap_in_the_game_page() {
+        let url = URL(string: "https://example.com")!
+        XCTAssertEqual(NavigationRule.decide(url, tapped: true, mainFrame: true), .openExternally)
+        XCTAssertEqual(NavigationRule.decide(url, tapped: false, mainFrame: true), .cancel)
+        XCTAssertEqual(NavigationRule.decide(url, tapped: true, mainFrame: false), .cancel)
+        XCTAssertEqual(NavigationRule.decide(URL(string: "tel:5551234")!, tapped: false, mainFrame: true), .cancel)
+    }
+
+    func test_the_game_itself_still_loads_whoever_asked() {
+        XCTAssertEqual(NavigationRule.decide(AppScheme.launchURL, tapped: false, mainFrame: true), .allow)
+        XCTAssertEqual(NavigationRule.decide(URL(string: "javascript:alert(1)")!, tapped: true, mainFrame: true), .cancel)
+    }
+
     func test_anything_else_is_refused() {
         XCTAssertEqual(decide("javascript:alert(1)"), .cancel)
         XCTAssertEqual(decide("file:///etc/hosts"), .cancel)

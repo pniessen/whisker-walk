@@ -24,7 +24,7 @@ const AT5 = { step: 5, cells: 3, scope: 3 };
 const DONE = { step: 8, cells: 3, stamp: 0, scope: 3 };
 const visitsFor = (kind) => { for (let v = 0; v < 500; v++) if (J.planMoonJob(undefined, v, { bound: true }).kind === kind) return v; throw new Error(`no walk for ${kind}`); };
 
-function rig({ moon = null, restore = null, reducedMotion = false, visits = 0, size = [960, 540], touch = false, tv = null, boundOn = true } = {}) {
+function rig({ moon = null, restore = null, reducedMotion = false, visits = 0, size = [960, 540], touch = false, tv = null, boundOn = true, clock = NOT_DEMO } = {}) {
   const progression = createProgression(mem());
   if (moon) progression.state.moon = { ...progression.state.moon, ...moon };
   const scene = new THREE.Scene();
@@ -35,7 +35,7 @@ function rig({ moon = null, restore = null, reducedMotion = false, visits = 0, s
   const page = fakePage({ width: size[0], height: size[1] });
   if (touch) page.doc.body.classList = { contains: (c) => c === 'touch-mode' };
   if (tv) { page.doc.documentElement = { classList: { contains: (c) => c === 'tv' } }; page.win.getComputedStyle = () => ({ fontSize: `${24 * tv}px` }); }
-  const life = area.life({ scene, ground: area.ground, audio: null, log, progression, reducedMotion, tier: { name: 'high' }, doc: page.doc, win: page.win, clock: NOT_DEMO, visits, roomSeed: undefined, boundOn });
+  const life = area.life({ scene, ground: area.ground, audio: null, log, progression, reducedMotion, tier: { name: 'high' }, doc: page.doc, win: page.win, clock, visits, roomSeed: undefined, boundOn });
   const camera = new THREE.PerspectiveCamera(50, size[0] / size[1], 0.1, 600);
   const cat = new THREE.Object3D();
   const session = { goals: null, pounceTime: 0, perched: null, fx: { burst: vi.fn() }, cat, idleTime: 0, collectibleMeshes: new Map(P.PEBBLES.map((p) => [p.id, new THREE.Object3D()])) };
@@ -445,6 +445,29 @@ describe('it steps aside', () => {
     r.page.win.fire('keydown', { code: 'Digit1' });
     r.step(0.6);
     expect(r.g.state.quiet).toBe(false);
+    r.dispose();
+  });
+  // The pad launches by itself every 5 minutes of the clock, and an arrival can land in the middle of that: the child's direction line must not wait for it.
+  it("not for the pad's own demo launch: an arrival in the middle of one still has its line", () => {
+    const r = rig({ clock: () => 20 }); // 10 s past a demo's T0
+    r.step(0.6, { ...FAR, y: gy(FAR.x, FAR.z) });
+    expect(r.life.launch.state.flight).toMatchObject({ demo: true, real: false });
+    expect(r.g.state.quiet).toBe(false);
+    expect(r.root.style.display).toBe('block');
+    expect(r.line.style.display).toBe('block');
+    expect(r.text()).toMatch(/^Wake Pip/);
+    r.dispose();
+  });
+  it('but for a demo whose count she joins: that launch is hers', () => {
+    let wall = 12; // 2 s into a demo's count
+    const r = rig({ moon: { ...AT5, step: 6, stamp: 1 }, restore: [[J.JOB_KEY, 1]], clock: () => wall });
+    r.step(0.6, { x: P.LAUNCH_DESK.x, z: P.LAUNCH_DESK.z, y: gy(P.LAUNCH_DESK.x, P.LAUNCH_DESK.z) });
+    expect(r.g.state.quiet).toBe(false);
+    r.press();
+    r.step(0.6);
+    expect(r.life.launch.state.flight).toMatchObject({ demo: true, real: true });
+    expect(r.g.state.quiet).toBe(true);
+    expect(r.root.style.display).toBe('none');
     r.dispose();
   });
   it('when the walk is paused (the walk stops calling the Moon): a watchdog hides it, and the next frame shows it again', () => {

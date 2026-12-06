@@ -19,6 +19,7 @@ Counts are per test file; a file with several pins takes its dominant category. 
 
 ## Counts
 
+- (These counts are from the pass that wrote this page. On 2026-12-05 it was 299 files of 1,314 in test/; the categories below were not recounted.)
 - Test files that read source/doc text at all: **312** (of 1075 files in test/; 60 use `readSource`, 282 use raw `readFileSync`, 254 use only raw `readFileSync`)
 - **A (candidate)**: 62 files
 - **B** (static guard, keep): 92 files
@@ -74,6 +75,10 @@ Looked at and left as B (A1): catcodes, chickenvoice, perfupload, traversalyard 
 - Wiring in walk.js / main.js / interactions.js / homebase.js (C): adaptquality, dusk, cowalkstreams, foundwiring, haptics, farmjobs (interactions `sendEvent` lines), groundsystems, diagnostics.sites ... kept, on `readSource`.
 - Slice-and-scan pins (clanfight.test.js `// LOST:` / `// WON:` blocks, intruders `stage` allocation): the property (no allocation per call, no `onWon(` in the lost branch) is not observable without instrumenting internals.
 - `greenhousebeauty18.test.js` `canHome: !held` / `canHome: o.canHome !== false`: needs a full greenhouse area to observe; left.
+
+## walk.js is read as it was before its split (engineering review F, 2026-12-06)
+
+`startWalk`'s blocks live in `game/walk{areas,build,cast,chat,critters,dress,encounters,look,props,rival,self,session,start}.js`, each an `export function name({ ...what it reads })` lifted out unchanged and called from walk.js where the block stood. `readSource('src/game/walk.js')` puts every call back as the function's body (`inlineWalkParts` in `test/helpers/readsrc.js`, list `WALK_PARTS`), so a pin on walk.js, including slice-and-scan pins that depend on the order of two lines, runs against the same text it always did. Tests that read walk.js with their own `readFileSync` helper call `inlineWalkParts` themselves. A pin on code in a function that stays a declaration (`spawnGhosts`, now `game/walkghosts.js`) or on an import that moved was repointed to the new file. A new module cut out of startWalk goes in `WALK_PARTS`.
 
 ## Step 3: raw reads moved onto readSource
 

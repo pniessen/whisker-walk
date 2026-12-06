@@ -586,3 +586,78 @@ Remaining FAILs: moor-apprentice:2 (not a rig limit; the far-bank call makes the
 ### All waves
 
 Waves 1-4 (new areas): 32 PASS / 39 PARTIAL / 8 FAIL out of 79 steps (wave 1: 11 / 9 / 0, wave 2: 9 / 10 / 3, wave 3: 8 / 9 / 3, wave 4: 4 / 11 / 2).
+
+## The 20 newest jobs (2026-12-04), and the fixes made before jobs are switched on
+
+Round 1 method: the real game in headless Chrome (960x540, follow camera, toasts hidden), one picture and a sound list per step, three small-model
+players per job, "What would you do next, and where?". Players saw still pictures, so motion cues are under-counted. 70 steps: 22 PASS, 24 PARTIAL, 24 FAIL.
+
+| job | steps (1 to n) | what went wrong |
+|---|---|---|
+| neighborhood-glasses | F P P PASS | all go to the doghouse, nobody to Grandpa |
+| neighborhood-gate | PASS PASS F P | key inside the yard not seen; key put down at the gate |
+| park-feathers | P F F P | feathers not seen at all |
+| park-butterfly | PASS F F P | butterfly and straw hat not seen |
+| seaside-lunch | PASS F PASS PASS | lunch missed; the nibble prompt taken instead |
+| seaside-ball | P P P | a friend cat's nose-touch prompt; creep and pounce not conveyed |
+| house-robin | F P F F | bird tiny; leading it down to the window table not understood |
+| house-cheese | P P P PASS | cellar weak as a destination |
+| river-kingfisher | PASS PASS P | |
+| river-dragonfly | PASS F F | the order to copy not understood |
+| moor-skylark | PASS PASS PASS F | final boulder: all run to the lake |
+| moor-warren | PASS P F | players pounce where they should sit |
+| pines-owl | P F P | feather and owl not seen |
+| pines-frog | F F PASS | a nose-touch prompt took both |
+| gorge-glitter | F F F | cave mouth, lit pads and crystal order not seen |
+| gorge-toy | PASS PASS P PASS | |
+| fair-fortune | PASS P PASS | |
+| fair-tune | F F P | a nose-touch prompt; post order not understood |
+| roofs-kite | F PASS P P | a brick wall in the picture |
+| roofs-chimneys | F P P | no pigeons in view; order not understood |
+
+### What changed (no new words anywhere)
+
+- **Bystanders keep quiet.** While a job's trouble waits within 10 m, while a job runs within 10 m of its current step, or while she carries a job's
+  item, there is no nose touch, feeding, head scratch, mark, nibble or gift prompt. Strays and roaming clan cats are also kept out of the picture.
+- **Copy the order** (fair-tune, river-dragonfly, roofs-chimneys, gorge-glitter): each target has its own note and its own coloured column; the show
+  lights them one at a time, her right touches stay lit, a wrong one thumps and drops them all, and it is shown again if she stands about for 6 s.
+- **Small things**: columns of light on them (`spot`), bigger items (`big`), bigger robin, butterfly, skylark, dragonflies, frog, feathers, pigeons,
+  kingfisher; motes that stream from her toward the goal (`wisp`: robin, glitter cave, rooftops); a pale sitting cat where she should sit (`sitspot`:
+  warren); willow branches for the kingfisher.
+- **Carry-back steps** (`beckon`): the one she brings it to faces her, waves and calls again and again under a column.
+- **Roofs**: the kite and chimney jobs are noticed from up on the roofs where they can be seen, with a column over the waiting trouble.
+- **Capture bugs**: follow steps no longer finish by themselves (skylark, chimneys); gorge-toy step 1 needs a walk; the roof pigeon, lighthouse glasses and
+  gingerbread jobs no longer start on arrival, and the toy mouse (2 m from the spawn) starts only when she stops by Mochi; cheese is not noticed or finished through the wall; robin step 1 no longer completes at once;
+  the gate's boy wears shorts; the ball's two kids are child-sized children; the old woman no longer walks through the cat; the yard dog is held on a
+  resumed walk too.
+- The new cues are `src/jobs/showcues.js`, a lazy chunk of its own (3.4 kB gzipped, ceiling 5 kB), because the jobs core is at 39.4 of 40 kB.
+
+Not fixable by a still picture, or left as it is: the verbs creep, stalk, pounce and follow slowly (seaside-ball, moor-warren 2, house-cheese) are taught
+by motion in the live game; seaside-ball's three PARTIALs and fair-fortune's one are unchanged apart from the quiet bystanders.
+
+### Round 2 on the changed steps (2026-12-04), and the switch-on
+
+Same method, on the parts that changed (material: the gitignored folder `tools/verify/blind-b2-round2/` on the machine that made it; fair-fortune and
+the unchanged parts were not re-run). The copy-the-order steps (river-dragonfly 2, gorge-glitter 2, fair-tune 2, roofs-chimneys 2) now PASS. About five
+steps still FAIL, to be fixed after the switch:
+
+| code | job | step |
+|---|---|---|
+| j03.2, j03.3 | park-feathers | 2 and 3 |
+| j07.1, j07.3 | house-robin | 1 and 3 |
+| j08.1 | house-cheese | 1 |
+
+Jobs and errands were switched on for everyone on 2026-12-04 with these open (the owner's choice).
+
+### After the switch (2026-12-04): cues for those five steps
+
+Not yet re-run with blind players; checked only on pictures taken from the same capture setup.
+
+- park-feathers 2 and 3: a great feather turns over each spot still wanted, small ones drift to it (from the girl, then from the cat), and
+  twinkles step up onto the fountain rim.
+- house-robin 1 and 3: the bird is drawn big and side on with a picture of a robin over it and motes up the stair; on the way down, a thought
+  over it shows a window and an arrow down.
+- house-cheese 1: Mochi calls her over under a thought of the cheese and an arrow down.
+
+The same day the notice zones changed (no job starts on the way to an errand, a story spot or from where she arrives), so some of the pictures'
+starting spots in the capture driver have to move before a re-run.

@@ -10,18 +10,19 @@
 // (game/avatar.js sets speedFactor 0 on it, as for a fight or a perch).
 import { createGlimpse } from './glimpse.js';
 import { ensureJobStyle } from './jobbox.js';
+import { placeBelow, clearToasts } from '../world/guideroom.js';
 
 const FADE_OUT = 0.5; // seconds before the end the caption starts to fade
 const CSS = `
 #hud-job-caption {
   position: absolute; left: 50%; top: calc(max(16px, env(safe-area-inset-top)) + 64px); transform: translateX(-50%);
-  max-width: min(520px, calc(100vw - 48px)); text-align: center; pointer-events: none;
+  width: max-content; max-width: min(520px, calc(100vw - 48px)); text-align: center; pointer-events: none;
   background: rgba(20,26,38,0.6); border-radius: 12px; padding: 8px 14px; font-size: 18px; font-weight: 700;
   text-shadow: 0 1px 1px rgba(0,0,0,0.6); overflow-wrap: anywhere; opacity: 0; transition: opacity 0.5s ease;
 }
 #hud-job-caption.on { opacity: 1; }
 #hud-job-caption.reduced { transition: none; }
-html.tv #hud-job-caption { font-size: 30px; max-width: 800px; }
+html.tv #hud-job-caption { top: calc(var(--tv-s, 1) * 76px); font-size: calc(32px * var(--tv-s, 1)); max-width: calc(900px * var(--tv-s, 1)); padding: calc(10px * var(--tv-s, 1)) calc(22px * var(--tv-s, 1)); border-radius: calc(16px * var(--tv-s, 1)); }
 `;
 
 const FALLBACK_REACH = 6; // metres ahead of the camera for the starting look target
@@ -55,6 +56,14 @@ export function createGlimpseLive(/** @type {{ camera: import('three').Camera, h
     if (reduced) caption.classList.add('on');
     else { void caption.offsetWidth; caption.classList.add('on'); } // flush style first so the fade-in runs
   }
+  // it stands under whatever is at the top (the badges, the place's name), and a phone's toasts under it (world/guideroom.js)
+  let placeIn = 0;
+  const place = () => {
+    if (!caption) return;
+    const tv = !!doc.documentElement?.classList?.contains?.('tv');
+    placeBelow(caption, doc, doc.defaultView ?? undefined);
+    clearToasts(doc, doc.defaultView ?? undefined, tv);
+  };
   if (session) session.glimpseHold = true;
 
   const events = ['keydown', 'pointerdown', 'touchstart', 'mousedown'];
@@ -78,8 +87,7 @@ export function createGlimpseLive(/** @type {{ camera: import('three').Camera, h
   function release() {
     if (attached) for (const e of events) doc?.removeEventListener?.(e, onInput, true);
     attached = false;
-    caption?.remove();
-    caption = null;
+    if (caption) { caption.remove(); caption = null; clearToasts(doc, doc?.defaultView ?? undefined); }
     hudRoot?.classList?.remove('job-glimpse');
     if (session) session.glimpseHold = false;
   }
@@ -120,6 +128,7 @@ export function createGlimpseLive(/** @type {{ camera: import('three').Camera, h
     elapsed += Math.max(0, dt) || 0;
     if (r.done) { finish(); return; }
     put(r);
+    if (elapsed >= placeIn) { placeIn = elapsed + 0.25; place(); }
     if (caption && !reduced) {
       if (elapsed >= total - FADE_OUT) caption.classList.remove('on'); else caption.classList.add('on');
     }

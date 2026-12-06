@@ -60,3 +60,25 @@ export const WARRIOR_HOME = P(2, -36);
 // The way a cat walks the apprentice home (the south bank, the log bridge, the paths over the heath): what a test (and the no-text driver) plays the lead step along.
 // The mover does not read it: it follows whatever way she really walks.
 export const LEAD_WAY = ps([-19, 2.7], [-8, 3.2], [4, 3.2], [4, -6.2], [2, -20], [-1, -31], [1, -35]);
+
+// ---- moor-skylark: up out of the heather on the east bank, over the stepping stones (STEPPING_STONES, z 30) and along the lake heath to the boulder at the old hawthorn's foot ------------
+export const LARK_AT = P(30, 24);
+export const LARK_LISTEN = P(30, 24.8);
+export const LARK_FORD = P(24.5, 30);
+export const LARK_SPOT = P(-6, 30);
+export const LARK_BANK = ps([30, 24], [28.5, 27], [26.5, 29.2], [24.5, 30]);
+export const LARK_ROAD = ps([24.5, 30], [20.5, 30], [15.5, 30], [5, 30.5], [-6, 30]);
+export const BOULDER = Object.freeze({ x: -3.6, z: 36.6, y: 0.72 }); // moor.js CHAIN_PERCHES
+export const LARK_RETRY = Object.freeze({ bank: P(30, 25.5), road: P(24.5, 30), boulder: P(-5.8, 34.5) });
+
+// ---- moor-warren: the rabbit warren on the north-east heath, approached from the south-west ----------------------------------------------------------------------------------------------
+export const LOOKOUT = P(32, -30); // the two lookouts sit on the heath rabbits' own spots (see moor.js, the rabbit spawn list)
+export const LOOKOUT_2 = P(36, -29);
+export const DRUM_AT = P(29.8, -26); // where the drumming comes from (the trouble)
+export const WARREN_LISTEN = P(27.4, -23.9);
+export const WARREN_EDGE = P(30.3, -27.3); // the sneak's goal, behind a gorse clump
+export const WARREN_COVER = P(28.4, -27.8); // the clump half-way
+export const WARREN_RETRY = P(25.5, -26);
+export const WARREN_YAWS = Object.freeze([-0.8, 2.2]); // atan2(x, z): the approach, then away
+export const WATCH_SPOT = P(30, -31.6); // in the open, 4 m from the middle of the ring
+export const WARREN_MID = P(33.2, -32); // where the little ones tumble

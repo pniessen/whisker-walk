@@ -7,7 +7,10 @@ Dot. Needs only Node 22+ and a browser. No packages beyond the repo's own. Desig
 and `soak-plan-v2-gpu-rev2.md` (local-only files).
 
 **It never runs on the owner's M2 Mac** (where the children play). `soak-night.mjs` refuses to start unless the
-hostname is on the allow-list in `scripts/soak/boxes.json`, and it also refuses on any Apple-silicon CPU.
+hostname is on the allow-list in `scripts/soak/boxes.json`. It refuses the owner's Macs by name (`NEVER_HOSTS` in
+`scripts/soak/box.mjs`: `MacBook-M2-Max`, `Peters-MacBook-Pro`), and it refuses any Apple-silicon CPU unless that box's
+entry says `"appleSilicon": true` and names this exact `"cpu"`. Only the M2 Pro Mac mini (`Peters-Mac-mini`, `"Apple M2 Pro"`)
+does; the owner's M2 Max would be refused even under that name.
 
 ## The pieces
 
@@ -37,13 +40,15 @@ browser. The shares are in `boxes.json`:
 | | **V** | 5% | AMD over Vulkan (RADV) | Reef and Moon S runs |
 | Intel MacBook | **R** | 50% | Chrome on the Mac's GPU | Frame-time baselines |
 | | **W** | 50% | Safari | WebKit (H1). Folds into R when Safari is not available |
+| M2 Pro Mac mini | **R** | 50% | Chrome on the Apple-silicon GPU (M2 Pro, 16-core) | Frame-time baselines on the chip family the family's iPhones and iPads use |
+| | **W** | 50% | Safari 27 | WebKit: the newest engine, the one iOS ships |
 
 **Per-box limits.** A box in `boxes.json` may carry `"limits"` for a machine too weak for the defaults:
 `maxThrottle` (the queue never gives a job a CPU throttle above it, also for jobs resumed from an older queue),
 `evalTimeoutS` (how long a page answer may take before it counts as a hang), `bootEvalTimeoutS` (the same while the page
 boots or loads) and `areaLoadWaitS` (a place being loaded waits at least this long for an answer). They go to `soak.mjs` as
 `--throttle`, `--eval-timeout`, `--boot-eval-timeout`, `--area-load-wait`; `--eval-timeout` on the night's own command line wins.
-Set today: `pniessen-gigabyte` maxThrottle 1, eval 45 s, boot 240 s, area-load 60 s; the Mac mini maxThrottle 2, eval 35 s.
+Set today: `pniessen-gigabyte` maxThrottle 1, eval 45 s, boot 240 s, area-load 60 s; the old Intel Mac mini (`Macs-Mac-mini`) maxThrottle 2, eval 35 s; the M2 Pro Mac mini has none.
 The game's own 15 s area-load timer is in `src/game/areaload.js` and is not changed; `areaLoadWaitS` only stretches the harness's
 wait.
 

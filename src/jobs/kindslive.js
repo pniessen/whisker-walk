@@ -37,6 +37,8 @@ export function registerStepFx(name, fx) {
 }
 export const hasActorType = (type) => typeof ACTORS[type] === 'function';
 export const hasStepFx = (name) => !!STEP_FX[name];
+// A recipe's waiting trouble (`recipe.trouble`, an actor spec) is drawn by notice.js with the same factories as the cast. -> the actor, or null (an unknown type)
+export const buildActor = (spec, actorCtx) => { const { type, who: _who, ...opts } = spec; return ACTORS[type]?.(actorCtx, opts) ?? null; };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // Where a sparkle, glint or light shows: the cue's own height when it has one (a ledge, a shelf), else the ground there (plus lift, default 0:
@@ -44,7 +46,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const atGround = (k, at, lift = 0) => ({ x: at.x, y: at.y ?? (k.groundY ? k.groundY(at.x, at.z) : 0) + lift, z: at.z });
 
 export const SEARCH = Object.freeze({ REVEAL: 5, FOUND: 1.5, STILL: 0.6, STILL_SPEED: 0.3 });
-export const REPEAT = Object.freeze({ LIT: 0.8, GAP: 0.2, PAUSE: 0.6, DIM: 0.8, TOUCH: 1.8, STILL: 0.5, PRESS_LIT: 0.5 });
+export const REPEAT = Object.freeze({ LIT: 0.8, GAP: 0.2, PAUSE: 0.6, DIM: 0.8, TOUCH: 1.8, STILL: 0.5, PRESS_LIT: 0.5, REPLAY: 6, PITCH: Object.freeze([0.75, 1, 1.26, 1.5]) }); // (PITCH: each target's own note)
 export const HANDOFF_SECONDS = 1.2;
 const PEEK = 1.2;
 const FLEE_SPEED = 3;
@@ -155,6 +157,8 @@ function baseEnter(k, step, i, h) {
   for (const name of step.handoff.fx ?? []) startFx(k, step, h, name, HANDOFF_SECONDS);
   for (const name of [...(step.beacon.fx ?? []), ...(step.fx ?? [])]) startFx(k, step, h, name, Infinity);
 }
+// every repeat step is also SHOWN (showcues.js), once the kind's own part has laid out its targets
+const showRepeat = (k, step, h) => { if (step.kind === 'repeat' && STEP_FX.repeatshow) startFx(k, step, h, 'repeatshow', Infinity); };
 
 function startFx(k, step, h, name, secs) {
   const fx = STEP_FX[name];
@@ -300,11 +304,11 @@ const repeat = {
   enter(k, step, i, h) {
     // the saved order progress is kept, but the pattern is always shown again first: a resumed walk never starts mid-pattern unseen
     const at = Number.isInteger(k.saved()?.at) ? k.saved().at : 0;
-    h.r = { points: repeatPoints(step), phase: 'show', j: 0, t: 0, at, latch: -1, dwell: 0, lit: null, pressLit: 0 };
+    h.r = { points: repeatPoints(step), phase: 'show', j: 0, t: 0, at, latch: -1, dwell: 0, lit: null, pressLit: 0, idle: 0 };
   },
   update(h, dt, c, facts, k) {
     const r = h.r, order = h.step.order;
-    const light = (p) => { k.sparkle.show('rep', atGround(k, r.points[p])); if (!k.reduced) k.sparkle.pulse('rep', 1); k.cues.play('chime', r.points[p], { loop: false }); };
+    const light = (p) => { k.sparkle.show('rep', atGround(k, r.points[p])); if (!k.reduced) k.sparkle.pulse('rep', 1); k.cues.play('chime', r.points[p], { loop: false, pitch: REPEAT.PITCH[p % 4] }); };
     const dim = () => k.sparkle.hide('rep');
     /** @type {number | null} */ let pressed = null;
     const playing = r.phase === 'play'; // a press is read as made while the pattern was up, even when it ends that phase
@@ -315,7 +319,7 @@ const repeat = {
       r.t += dt;
       if (r.j < order.length && r.t >= REPEAT.LIT && r.lit !== r.j) { r.lit = r.j; dim(); }
       if (r.j < order.length && r.t >= cycle) { r.j += 1; r.t = 0; r.lit = null; }
-      else if (r.j >= order.length) { if (r.t >= REPEAT.PAUSE) { r.phase = 'play'; r.latch = -1; } }
+      else if (r.j >= order.length) { if (r.t >= REPEAT.PAUSE) { r.phase = 'play'; r.latch = -1; r.idle = 0; } }
     } else if (r.phase === 'dim') {
       r.t += dt;
       if (r.t >= REPEAT.DIM) { r.phase = 'show'; r.j = 0; r.t = 0; r.lit = null; }
@@ -329,9 +333,11 @@ const repeat = {
         if (h.keyHit || facts.interacted || r.dwell >= REPEAT.STILL) {
           pressed = near; r.latch = near; r.dwell = 0;
           if (near === order[r.at]) { r.at += 1; r.pressLit = REPEAT.PRESS_LIT; light(near); }
-          else { r.at = 0; r.phase = 'dim'; r.t = 0; r.pressLit = 0; dim(); } // everything dims, then the order plays again
+          else { r.at = 0; r.phase = 'dim'; r.t = 0; r.pressLit = 0; dim(); k.cues.play('thump', r.points[near], { loop: false }); } // everything dims, then the order plays again
         }
       }
+      r.idle = pressed === null && (c.speed ?? 0) < SEARCH.STILL_SPEED ? r.idle + dt : 0; // only while she stands: never while she is on her way to a target
+      if (r.phase === 'play' && r.idle >= REPEAT.REPLAY) { r.phase = 'show'; r.j = 0; r.t = 0; r.lit = null; r.pressLit = 0; dim(); } // stood there not touching anything: shown again
     }
     return { repeat: { shown: playing, pressed } };
   },
@@ -346,6 +352,7 @@ export function enterKind(k, step, i) {
     watcher: null, watcherLive: null, mover: null, moverState: null, moverSpec: null, moverActor: null, handoffHandle: null, beacon: null };
   baseEnter(k, step, i, h);
   (KINDS_LIVE[step.kind] ?? none).enter(k, step, i, h);
+  showRepeat(k, step, h);
   return h;
 }
 

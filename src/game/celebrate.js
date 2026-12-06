@@ -24,6 +24,8 @@ const FADE_MS = 700;
 
 // The card's markup for one ability.
 //
+// `kicker` is the small line on top (a new ability's, unless the card says otherwise).
+//
 // The catalog in src/skills.js is static and author-controlled, so nothing
 // here is untrusted TODAY. It is escaped anyway: this function takes a plain
 // { name, effect } object, and the entire point of a display-string field is
@@ -35,8 +37,9 @@ export function cardHtml(skill) {
   const name = escapeHtml(skill?.name ?? 'New ability');
   const effect = escapeHtml(skill?.effect ?? '');
   const feat = escapeHtml(skill?.feat ?? '');
+  const kicker = escapeHtml(skill?.kicker ?? 'NEW ABILITY UNLOCKED');
   return `<div class="skill-unlock-inner">
-      <div class="skill-unlock-kicker">NEW ABILITY UNLOCKED</div>
+      <div class="skill-unlock-kicker">${kicker}</div>
       <div class="skill-unlock-name">${PAW} ${name}</div>
       <div class="skill-unlock-effect">${effect}</div>
       ${feat ? `<div class="skill-unlock-feat">${feat} ✓</div>` : ''}
@@ -53,11 +56,12 @@ export function cardHtml(skill) {
 // and Big Swat at 40 cannot, but Spring Paws at 10 vantage perches and a
 // future 10-something can), so show() QUEUES rather than clobbering: cards
 // play one after another instead of the second replacing the first mid-read.
-export function createUnlockCelebration(mount, { setTimer = setTimeout, clearTimer = clearTimeout } = /** @type {any} */ ({})) {
+export function createUnlockCelebration(mount, { setTimer = setTimeout, clearTimer = clearTimeout, held = () => false } = /** @type {any} */ ({})) {
   const queue = [];
   let el = /** @type {HTMLElement | null} */ (null);
   let timers = [];
   let showing = false;
+  let waiting = false;
 
   function clearTimers() {
     for (const t of timers) clearTimer(t);
@@ -71,10 +75,17 @@ export function createUnlockCelebration(mount, { setTimer = setTimeout, clearTim
       el = null;
     }
     showing = false;
+    waiting = false;
   }
 
   function next() {
-    if (showing) return;
+    if (showing || waiting) return;
+    // something else has the screen (a story part being played): the queue waits, and nothing is dropped
+    if (queue.length && held()) {
+      waiting = true;
+      timers.push(setTimer(() => { waiting = false; next(); }, FADE_MS));
+      return;
+    }
     const skill = queue.shift();
     if (!skill) return;
     showing = true;

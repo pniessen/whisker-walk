@@ -1065,7 +1065,7 @@ describe('createCritters — the mountain goat (Gorge G9)', () => {
 
   it('walk.js drops the goat on a no-goat Gorge day', () => {
     const src = readSource('src/game/walk.js');
-    expect(src).toMatch(/import \{[^}]*\bgoatForDay\b[^}]*\} from '\.\.\/critters\.js'/);
+    expect(readSource('src/game/walkbuild.js')).toMatch(/import \{[^}]*\bgoatForDay\b[^}]*\} from '\.\.\/critters\.js'/); // the place build lives in walkbuild.js (review F)
     expect(src).toMatch(/areaId === 'gorge'\) Object\.assign\(areaData, goatForDay\(areaData, /);
   });
 });
@@ -1265,5 +1265,44 @@ describe('a villager steps out of its spawn (polish-places)', () => {
     const plain = count(dad);
     expect(count({ ...dad, standOff: { x: 1.5, z: -1.4 } })).toBe(plain);
     expect(plain).toBe(41); // the same 41 the peg-era test above pins
+  });
+});
+
+// The frame loop walks the live list by index (no copy a frame). A finished
+// dash removes its runner mid-loop; the critter after it must still get its
+// frame, exactly as when the loop walked a copy.
+describe('a dash runner leaving mid-frame', () => {
+  it('the runner behind it still moves that frame, and both leave on time', () => {
+    const c = createCritters(scene, []);
+    c.playMoment({ from: { x: 0, z: 0 }, x: 10, z: 0 });
+    const first = c.list[0];
+    let frames = 0;
+    const step = () => { c.update(1 / 60, frames / 60, V(50, 50), V(50, 50)); frames++; };
+    for (let i = 0; i < 60; i++) step(); // one second in, a second runner starts behind the first
+    c.playMoment({ from: { x: 0, z: 5 }, x: 10, z: 5 });
+    const second = c.list[1];
+    expect(c.list).toEqual([first, second]);
+    while (c.list.includes(first)) step();
+    // the frame the first one left, the second one (after it in the list) still ran
+    expect(second.moment.t).toBeCloseTo((frames - 60) / 60, 6);
+    expect(c.list).toEqual([second]);
+    while (c.list.includes(second)) step();
+    expect(c.list).toEqual([]);
+  });
+});
+
+// A critter that leaves mid-walk (caught, or a moment that has dashed past) is
+// out of the scene before the walk's sweep, so remove() has to free it itself.
+describe('a critter that leaves mid-walk', () => {
+  it('is freed: geometry and material of every mesh', () => {
+    const c = createCritters(scene, [], { spawnFireflies: true, rng: mulberry32(7) });
+    const fly = c.list.find((x) => x.type === 'firefly');
+    const held = [];
+    fly.group.traverse((o) => { if (o.isMesh) held.push(o.geometry, o.material); });
+    expect(held.length).toBeGreaterThan(0);
+    const freed = new Set();
+    for (const r of held) r.addEventListener('dispose', () => freed.add(r));
+    expect(c.catchAt(fly.group.position.clone())).toBeTruthy();
+    expect(freed.size).toBe(new Set(held).size);
   });
 });

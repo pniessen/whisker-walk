@@ -12,6 +12,7 @@ import { jobText } from './jobtext.js';
 import { finishJob, payJob } from './finish.js';
 import { createJobBox } from './jobbox.js';
 import { jobPeopleKit } from './places/registry.js';
+import { ENDINGS, registerEnding, HUSH } from './shared.js';
 import { createCueSounds } from './cuesound.js';
 import { createSparkle } from './sparkle.js';
 import { createLadderLive, ladderAim } from './ladderlive.js';
@@ -25,10 +26,9 @@ import { phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial
 // has exited): an ending builds whatever characters it needs from ctx.actorCtx (createCatActor and friends, or an adopt). live.js calls the ending's
 // dispose() when it is over or the job is left, and shuts sparkle and cues itself: the ending frees only what it made. `tools` is the jobs tools module
 // (THREE, buildCat, phrase, ...).
-export const ENDINGS = {};
+export { ENDINGS, registerEnding, HUSH };
 // (an explicit object, not `import * as`: a namespace import makes the bundler add a runtime helper to the start-up files)
 const TOOLS = Object.freeze({ phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone });
-export const registerEnding = (id, fn) => { ENDINGS[id] = fn; };
 export const ENDING_SECONDS = 2.5;
 export const ENDING_MAX = 4;
 const HIGH_METRES = 1; // above the ground by this much counts as up high for a watcher
@@ -48,6 +48,12 @@ export function resumedState(saved) {
   const state = { ...(saved.state && typeof saved.state === 'object' ? saved.state : {}) };
   for (const k of CARRY_FLAGS) delete state[k];
   return { ...saved, state };
+}
+
+// Yes while she carries a job's item, or is within HUSH metres of anything the current step is about (before the first step: always).
+export function jobHush(step, cat, held = /** @type {{ job?: unknown } | null | undefined} */ (null), mover = /** @type {{ x: number, z: number } | null | undefined} */ (null)) {
+  if (!step || held?.job) return true;
+  return [step.handoff?.at, step.beacon?.at, step.where, step.itemAt, mover, ...(step.items ?? []), ...(step.points ?? [])].some((p) => p && dist2d(cat, p) <= HUSH);
 }
 
 export function startJob(ctx) {
@@ -167,7 +173,7 @@ function buildJob(ctx, undo) {
   }
 
   // ---- facts ------------------------------------------------------------------------
-  const facts = { cat: { x: 0, y: 0, z: 0, speed: 0, stalking: false, running: false, high: false, water: 'dry', carrying: null }, pounced: false, interacted: false, seen: false, mover: null, items: null, repeat: null };
+  const facts = { cat: { x: 0, y: 0, z: 0, speed: 0, stalking: false, running: false, high: false, water: 'dry', carrying: null }, pounced: false, interacted: false, seen: false, mover: null, items: null, repeat: null, secs: 0 };
   let prevPounce = 0, prevHeld = /** @type {{ job?: unknown, id?: string } | null} */ (null);
   function buildFacts(dt) {
     const c = facts.cat, p = session.cat.position;
@@ -273,6 +279,7 @@ function buildJob(ctx, undo) {
       return;
     }
     const f = buildFacts(dt);
+    f.secs = stepSecs; // (how long this step has been up: a listen step's `hold`)
     const r = run.tick(f);
     if (r.failed) {
       retries += 1;
@@ -313,9 +320,11 @@ function buildJob(ctx, undo) {
     get over() { return finished; }, // the finish box has come and gone: nothing of the job is on screen any more
     get rung() { return clock.rung; },
     recipe, run, premiseText, extrasLabel,
-    ask() {
+    // The walk asks (game/interactions.js): should the bystanders' offers (a nose touch, a nibble, a mark) keep quiet where the cat is?
+    hush: (cat) => api.active && jobHush(stepIndex < 0 ? null : recipe.steps[stepIndex], cat, session.carry?.mouth?.held, handle?.moverState),
+    ask(clueOnly) {
       if (disposed || !active || stepIndex < 0) return;
-      if (handle && canInteract(handle, session.cat.position)) { handle.keyHit = true; return; } // by a target the press is an interact, not an ask
+      if (!clueOnly && handle && canInteract(handle, session.cat.position)) { handle.keyHit = true; return; } // by a target the press is an interact, not an ask
       askCount += 1;
       clock.ask();
       topRung = Math.max(topRung, 3);

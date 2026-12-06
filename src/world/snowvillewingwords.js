@@ -9,6 +9,7 @@ import { NAMES } from './snowvillewords.js';
 const T = NAMES.tilly;
 
 export const WING_LINES = Object.freeze({
+  'snowville.hearth.prompt': 'Warm your paws',
   'snowville.hearth.warm': 'Ahh, toasty! The little lights along the lane twinkle on.',
   'snowville.show.prompt': 'Begin Lantern Night',
   'snowville.show.replay': 'Light up the village again',

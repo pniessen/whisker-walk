@@ -6,6 +6,7 @@ import { LINES } from '../src/jobs/jobwords.js';
 import { addPhrases, phrase } from '../src/clanphrases.js';
 import { registerJobText, jobText } from '../src/jobs/jobtext.js';
 import { createDiscoveryLog, AWARDS } from '../src/discoveries.js';
+import '../src/catstats/grow.js'; // (registers the growth hook)
 import { createProgression } from '../src/progression.js';
 import { bus } from '../src/events.js';
 import { memoryStorage } from './helpers/storage.js';
@@ -60,6 +61,27 @@ describe('finishJob', () => {
   });
 });
 
+describe('every finished job pays', () => {
+  it('a second, different job in the same walk pays and grows too; the same job twice is paid once', async () => {
+    const r = rig();
+    expect(await r.run()).toEqual({ paid: 80, first: true });
+    expect(await r.run({ recipe: { ...recipe, id: 'docks-sardine' } })).toEqual({ paid: 80, first: true });
+    expect(r.toasts.filter((t) => t === 'All done, thank you!')).toHaveLength(2);
+    expect(await r.run({ recipe: { ...recipe, id: 'docks-sardine' } })).toEqual({ paid: 0, first: false });
+    r.off();
+  });
+  it('grows the stats the job trains (its row\'s), not a fixed pair', async () => {
+    const r = rig();
+    await r.run({ recipe: { ...recipe, id: 'docks-sardine' } }); // heart, senses
+    const grow = r.progression.state.catStats[r.progression.state.equipped.cat]?.grow ?? {};
+    expect(grow.heart).toBeGreaterThan(0);
+    expect(grow.senses).toBeGreaterThan(0);
+    expect(grow.agility ?? 0).toBe(0);
+    expect(grow.courage ?? 0).toBe(0);
+    r.off();
+  });
+});
+
 describe('the finish toast', () => {
   it('reads exactly the finish line, and the first-time line as it is (no "You spotted")', async () => {
     const { stubCanvasDocument } = await import('./helpers/canvas.js');
@@ -92,7 +114,7 @@ describe('a disposed box', () => {
 
 describe('the words', () => {
   it('are short, in the table, and free of series words in the everyday set', () => {
-    expect(Object.keys(LINES).filter((k) => !k.startsWith('job.item.') && !/^[a-z]+\.job\./.test(k)).sort()).toEqual(['job.ask', 'job.extras', 'job.first']); // (a place's own premise and finish lines are checked in its test)
+    expect(Object.keys(LINES).filter((k) => !k.startsWith('job.item.') && !k.startsWith('job.name.') && !/^[a-z]+\.job\./.test(k)).sort()).toEqual(['job.ask', 'job.extras', 'job.first']); // (a place's own premise and finish lines are checked in its test; the job.name.* lines in test/jobset.test.js)
     for (const id of Object.keys(LINES)) {
       expect(phrase(id).length).toBeLessThanOrEqual(90);
       withOffWords(() => { expect(bannedIn(phrase(id)), id).toBeNull(); });

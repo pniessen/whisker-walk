@@ -7,6 +7,7 @@
 // =============================================================================
 
 import * as W from './reefwreckplan.js';
+import { drawDressing } from './reefwreckdress.js';
 
 let THREE = /** @type {typeof import('three')} */ (/** @type {unknown} */ (null)); // handed in by reef.js with `paint` and `COL` (see the note above)
 const reefY = W.topY;
@@ -26,6 +27,9 @@ const SAIL = 0xd9cfb4;
 
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const cyl = (rt, rb, h, seg = 6) => new THREE.CylinderGeometry(rt, rb, h, seg, 1);
+// REF-3 paid for its triangles by leaving out faces nothing can see. A box's faces by number: 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z.
+const cut = (g, ...faces) => { g.setIndex(Array.from(g.index.array).filter((_, i) => !faces.includes(Math.floor(i / 6)))); return g; };
+const noBase = (g, seg) => { g.setIndex(Array.from(g.index.array).slice(0, -seg * 3)); return g; }; // a capped cylinder without its underside
 const TILT = Math.atan(W.WRECK.rise); // about x: a +z end tilts down, the deck's slope
 
 export function drawWreck(kit, M, K) {
@@ -34,7 +38,7 @@ export function drawWreck(kit, M, K) {
   const X = W.WRECK.x; const Z = W.WRECK.z;
   const put = (geo, hex, opts) => kit.put('paint', M.paint, paint(geo, hex), opts);
   // a box standing between two heights over a point of sand, turned about the vertical
-  const wall = (u, v, len, depth, y0, y1, hex, ry = 0, opts) => put(box(len, y1 - y0, depth).rotateY(ry).translate(X + u, (y0 + y1) / 2, Z + v), hex, opts);
+  const wall = (u, v, len, depth, y0, y1, hex, ry = 0, opts, hidden = [3]) => put(cut(box(len, y1 - y0, depth), ...hidden).rotateY(ry) /* (3: the foot, sunk in the sand) */.translate(X + u, (y0 + y1) / 2, Z + v), hex, opts);
   const low = (u, v) => reefBaseY(X + u, Z + v) - 0.35; // a wall's foot, sunk into the sand
   const railTop = (v) => reefBaseY(X, Z + v) + W.deckPlane(v) + W.WRECK.rail; // the rail over the tilted deck at that side (the dune's own rise is small)
   const roofY = W.cabinCeilY();
@@ -44,17 +48,17 @@ export function drawWreck(kit, M, K) {
   for (let i = 0, u = -7.7; u < 3.5; i++, u += 1.0) {
     const len = Math.min(1.04, 3.5 - u + 0.02);
     const mid = u + len / 2;
-    wall(mid, -2.9, len, 0.34, low(mid, -2.9), Math.max(railTop(-2.9), roofY), plankTone(i)); // the high rail: tall, so the cabin and the deck share one wall
+    wall(mid, -2.9, len, 0.34, low(mid, -2.9), Math.max(railTop(-2.9), roofY), plankTone(i), 0, undefined, [3, ...(i ? [1] : []), ...(mid + len < 3.5 ? [0] : [])]); // the high rail: tall, so the cabin and the deck share one wall
     // the low rail: a short bulwark, except at the cabin's breach (open to the roof) and the boarding gap
     const skip = (mid > W.BREACH.u0 - 0.05 && mid < W.BREACH.u1 + 0.05) || (mid > W.BOARDING.u0 - 0.05 && mid < W.BOARDING.u1 + 0.05);
     if (!skip) wall(mid, 2.9, len, 0.3, low(mid, 2.9), mid < W.CABIN.u1 ? roofY : reefBaseY(X + mid, Z + 2.9) + W.WRECK.rail, plankTone(i + 1));
   }
   // the lintels over the breach and the cabin's bulkhead side, so the roof has a beam to rest on
-  wall(-5.1, 2.9, W.BREACH.u1 - W.BREACH.u0 - 1.0, 0.3, roofY - 0.5, roofY, WOOD_DARK);
+  wall(-5.1, 2.9, W.BREACH.u1 - W.BREACH.u0 - 1.0, 0.3, roofY - 0.5, roofY, WOOD_DARK, 0, undefined, []); // (seen from below)
   // ---- the stern wall, with its windows; the bulkhead; the fore wall -------------------------------------------------------------
   for (let i = 0, v = -2.9; v < 2.95; i++, v += 1.0) {
-    wall(-7.85, v + 0.5, 0.34, 1.04, low(-7.85, v), roofY + 0.5, plankTone(i), 0, { noCast: false });
-    wall(W.WRECK.bulkhead, v + 0.5, 0.3, 1.04, low(W.WRECK.bulkhead, v), roofY, plankTone(i + 1));
+    wall(-7.85, v + 0.5, 0.34, 1.04, low(-7.85, v), roofY + 0.5, plankTone(i), 0, { noCast: false }, [3, ...(i ? [5] : []), ...(v + 1 < 2.95 ? [4] : [])]);
+    wall(W.WRECK.bulkhead, v + 0.5, 0.3, 1.04, low(W.WRECK.bulkhead, v), roofY, plankTone(i + 1), 0, undefined, [3, ...(i ? [5] : []), ...(v + 1 < 2.95 ? [4] : [])]);
     wall(W.WRECK.foreWall + 0.1, v + 0.5, 0.34, 1.04, low(W.WRECK.foreWall, v), reefBaseY(X + 3.4, Z + v) + W.deckPlane(v) + 1.3, plankTone(i));
   }
   for (const v of [-1.9, 0, 1.9]) put(box(0.1, 0.55, 0.7).translate(X - 8.06, reefBaseY(X - 8, Z + v) + 2.2, Z + v), GLASS, { noCast: true }); // three stern windows
@@ -80,19 +84,19 @@ export function drawWreck(kit, M, K) {
     const v = -2.9 + 0.46 * k + 0.23;
     const y0 = reefY(X + du0, Z + v);
     const y1 = reefY(X + du1, Z + v); // the dune under the deck rises a little along the keel: the plank follows it
-    const g = box(Math.hypot(du1 - du0, y1 - y0), 0.07, 0.45).rotateX(TILT).rotateZ(Math.atan2(y1 - y0, du1 - du0)).translate(X + (du0 + du1) / 2, (y0 + y1) / 2 + 0.01, Z + v);
+    const g = cut(box(Math.hypot(du1 - du0, y1 - y0), 0.07, 0.45), 3).rotateX(TILT).rotateZ(Math.atan2(y1 - y0, du1 - du0)).translate(X + (du0 + du1) / 2, (y0 + y1) / 2 + 0.01, Z + v);
     put(g, k % 2 ? WOOD : WOOD_WORN, { noCast: true });
   }
   // a few worn cross-battens over the planks
-  for (const u of [-1.9, 0.9, 2.5]) put(box(0.12, 0.05, 5.8).rotateX(TILT).translate(X + u, reefY(X + u, Z) + 0.07, Z), WOOD_DARK, { noCast: true });
+  for (const u of [-1.9, 0.9, 2.5]) put(cut(box(0.12, 0.05, 5.8), 3).rotateX(TILT).translate(X + u, reefY(X + u, Z) + 0.07, Z), WOOD_DARK, { noCast: true });
 
   // ---- the cabin: a slatted roof (the sea's light comes through), a table with the torn map, a barrel ---------------------------------
   for (let i = 0; i < 7; i++) put(box(0.5, 0.12, 6.3).translate(X + W.CABIN.u0 + 0.35 + i * 0.7, roofY + 0.05, Z), i % 2 ? WOOD_WORN : WOOD, { noCast: true });
-  for (const v of [-2.7, -0.9, 0.9, 2.7]) put(box(4.9, 0.18, 0.2).translate(X - 5.6, roofY - 0.1, Z + v), WOOD_DARK, { noCast: true });
+  for (const v of [-2.7, -0.9, 0.9, 2.7]) put(cut(box(4.9, 0.18, 0.2), 0, 1).translate(X - 5.6, roofY - 0.1, Z + v), WOOD_DARK, { noCast: true });
   const tb = W.CABIN_TABLE;
   const gy = reefBaseY(tb.x, tb.z);
   put(box(1.5, 0.08, 0.9).translate(tb.x, gy + 0.78, tb.z), WOOD_WORN);
-  for (const [dx, dz] of [[-0.6, -0.34], [0.6, -0.34], [-0.6, 0.34], [0.6, 0.34]]) put(box(0.1, 0.78, 0.1).translate(tb.x + dx, gy + 0.39, tb.z + dz), WOOD_DARK, { noCast: true });
+  for (const [dx, dz] of [[-0.6, -0.34], [0.6, -0.34], [-0.6, 0.34], [0.6, 0.34]]) put(cut(box(0.1, 0.78, 0.1), 2, 3).translate(tb.x + dx, gy + 0.39, tb.z + dz), WOOD_DARK, { noCast: true });
   put(box(0.7, 0.02, 0.5).rotateY(0.3).translate(tb.x + 0.1, gy + 0.83, tb.z), PARCHMENT, { noCast: true }); // the torn map (R17 gives it a job)
   put(box(0.2, 0.02, 0.12).rotateY(0.9).translate(tb.x + 0.2, gy + 0.845, tb.z + 0.04), 0xb4452f, { noCast: true }); // its red X
   const bz = W.wreckPoint(-7.0, 1.9);
@@ -123,7 +127,7 @@ export function drawWreck(kit, M, K) {
     put(box(0.8, 0.16, 0.6).rotateY(0.5).translate(p.x + 0.9, y + 0.12, p.z - 0.5), WOOD_DARK, { noCast: true });
   }
   // a little coral on the high rail, so the galleon is the reef's own now
-  for (let i = 0; i < 6; i++) { const u = -6.4 + i * 1.9; put(cyl(0.05, 0.14, 0.34 + (i % 3) * 0.16, 6).translate(X + u, railTop(-2.9) + 0.2, Z - 2.9), COL.coral[i % 4], { noCast: true }); }
+  for (let i = 0; i < 6; i++) { const u = -6.4 + i * 1.9; put(noBase(cyl(0.05, 0.14, 0.34 + (i % 3) * 0.16, 6), 6).translate(X + u, railTop(-2.9) + 0.2, Z - 2.9), COL.coral[i % 4], { noCast: true }); }
 
   // ---- beauty pass 1: glowing portholes, barnacles and a coil of rope ----------------------------------------------------------------
   for (const u of [-6.6, -4.4, -1.6, 0.8, 2.6]) { // round brass-rimmed portholes along the high rail's outer face, lit from inside
@@ -148,6 +152,13 @@ export function drawWreck(kit, M, K) {
     for (const s of [-1, 1]) put(new THREE.SphereGeometry(0.035, 4, 2).translate(p.x + s * 0.11 * Math.cos(a), y + 0.015, p.z - s * 0.11 * Math.sin(a)), 0xf08a5d, { noCast: true });
   }
 
+  // REF-3: hanging weed and ship's lanterns (reefwreckdress.js); `glow` multiplies a piece's colour
+  drawDressing((geo, hex, opts, glow) => {
+    const g = paint(geo, hex);
+    if (glow) { const c = g.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * glow[0], c.getY(i) * glow[1], c.getZ(i) * glow[2]); }
+    kit.put('paint', M.paint, g, opts);
+  }, THREE, K.low);
+
   drawSuit(kit, M, paint);
 }
 
@@ -165,7 +176,7 @@ export function drawSuit(kit, M, paint) {
   put(cyl(0.3, 0.26, 0.55, 8).translate(0, 0.98, 0), CANVAS); // the body
   put(cyl(0.34, 0.34, 0.14, 8).translate(0, 1.3, 0), BRASS_DARK); // the corselet's rim
   put(cyl(0.24, 0.34, 0.2, 8).translate(0, 1.44, 0), BRASS); // the breastplate
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; put(new THREE.SphereGeometry(0.035, 4, 3).translate(Math.cos(a) * 0.3, 1.3, Math.sin(a) * 0.3), BRASS_DARK, { noCast: true }); } // bolts
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; put(new THREE.SphereGeometry(0.035, 4, 2).translate(Math.cos(a) * 0.3, 1.3, Math.sin(a) * 0.3), BRASS_DARK, { noCast: true }); } // bolts
   for (const s of [-1, 1]) {
     put(cyl(0.065, 0.075, 0.55, 6).rotateZ(s * 0.18).translate(s * 0.42, 0.95, 0.04), CANVAS); // arms hanging
     put(new THREE.SphereGeometry(0.09, 5, 4).translate(s * 0.47, 0.64, 0.05), LEAD, { noCast: true }); // gloves

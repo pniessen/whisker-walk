@@ -19,6 +19,9 @@
     "test:watch": "vitest",
     "build:ios": "vite build --mode ios",
     "build:family": "vite build --mode family",
+    "build:board": "vite build --mode board",
+    "build:board-family": "vite build --mode board-family",
+    "pack:board": "node scripts/packboard.mjs",
     "preview:family": "vite preview --host --outDir dist-family",
     "series:init": "node scripts/series.mjs init",
     "series:code": "node scripts/series.mjs code",
@@ -36,18 +39,20 @@
     "reports": "node scripts/reports-summary.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.119.2",
+    "@board.fun/web-sdk": "^1.0.0-beta.6",
+    "@supabase/supabase-js": "^2.120.0",
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@board.fun/web-pack": "^1.0.0-beta.3",
     "@types/three": "^0.187.0",
     "eslint": "^10.16.0",
-    "globals": "^17.14.0",
+    "globals": "^17.15.0",
     "prettier": "^3.10.1",
     "three-mesh-bvh": "^0.10.0",
     "typescript": "^7.0.2",
-    "vite": "^8.2.0",
-    "vitest": "^4.1.10"
+    "vite": "^8.4.1",
+    "vitest": "^4.1.12"
   },
   "allowScripts": {
     "fsevents@2.3.3": true

@@ -2,14 +2,19 @@
 import { pickJob } from './pick.js';
 import { TEST_RECIPE, TEST_RECIPES } from './testrecipes.js';
 import './fx.js'; // the shared sight cues (shaft, callring)
-import { RECIPES_BY_PLACE, registerPlace, loadPlace } from './places/registry.js';
-export { startJob } from './live.js';
+import { RECIPES_BY_PLACE, registerPlace, loadPlace, jobRunner } from './places/registry.js';
+// The running job (live.js: steps, help ladder, glimpse, job box, finish) is a later chunk, fetched by loadPlace: no job is dealt before it is in (null otherwise).
+export const startJob = (/** @type {Parameters<typeof import('./live.js').startJob>[0]} */ ctx) => jobRunner()?.startJob(ctx) ?? null;
+export { runQuietly } from './quiet.js';
 export { useJobTools } from './tools.js';
 export { registerActor, registerStepFx, atGround } from './kindslive.js';
-export { registerEnding } from './live.js';
+export { registerEnding } from './shared.js';
+export { createJobSet } from './notice.js';
+export { availableJobs, cardLine, promoteJob, jobsFor, JOB_SET } from './jobset.js';
+export { jobCardFor as cardFor } from './places/registry.js';
 export { RECIPES_BY_PLACE, registerPlace, loadPlace }; // each place is its own lazy chunk (places/registry.js); only loaded places deal jobs
 
-// DEV AID: ?jobs=1&jobdev=<recipe-id> deals that recipe in any pilot place, whatever the place's own list says, so a real walk can be played and
+// DEV AID: ?jobs=1&jobdev=<recipe-id> (both spelled out: jobs being on by default is not enough) deals that recipe in any pilot place, whatever the place's own list says, so a real walk can be played and
 // photographed. The id is a TEST recipe (src/jobs/testrecipes.js: test-ball, test-carry, test-search, ...) or a REAL one (docks-sardine, ...).
 // It only works together with ?jobs=1 (jobsApply still decides whether a walk has a job at all), it never changes RECIPES_BY_PLACE and it is not a way to get paid
 // twice: the test recipes pay like any job, INTO THE REAL SAVE (dev use only, and single-device only: a room needs every member to run the same
@@ -36,4 +41,16 @@ export function planJob(areaId, /** @type {{ roomSeed?: number, visits?: number,
   const r = again ?? pickJob(RECIPES_BY_PLACE[areaId], { roomSeed, visits, last, can: ok });
   // A seeded recipe plays differently each solo walk: live.js seeds resolve() with the walk count, carried here (the start-up walk code is not touched).
   return r && typeof r.resolve === 'function' && (roomSeed === undefined || roomSeed === null) ? { ...r, visits } : r;
+}
+
+// The recipes a walk may NOTICE (job sets: every job in the place, all day; not one dealt at the start). In a room only the room seed's pick: the room has no way to say
+// "I started that one", so every device offers the same single job. ?jobdev= still deals one recipe at once. A walk picked up again keeps its saved job in the list.
+export function planJobs(areaId, /** @type {{ roomSeed?: number, visits?: number, last?: string, resumeId?: string, can?: (need: string) => boolean, search?: string }} */ opts = {}) {
+  const { roomSeed, can = () => true, search = globalThis.location?.search } = opts;
+  const dev = devRecipe(search);
+  if (dev) return dev;
+  const ok = (j) => (j.needs ?? []).every((n) => can(n));
+  if (roomSeed !== undefined && roomSeed !== null) { const one = planJob(areaId, opts); return one ? [one] : null; }
+  const all = (RECIPES_BY_PLACE[areaId] ?? []).filter(ok);
+  return all.length ? all : null;
 }

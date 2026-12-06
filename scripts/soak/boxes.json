@@ -1,5 +1,5 @@
 {
-  "note": "The machines the overnight soak may run on, picked by hostname (first label, case-insensitive). Anything else is refused, and so is any Apple-silicon CPU, so it can never run on the owner's M2 Mac where the kids play. Shares are percent of a night's minutes (soak-plan-v2-gpu-rev2). A box may carry \"limits\" (maxThrottle, evalTimeoutS, bootEvalTimeoutS, areaLoadWaitS) for a machine too weak for the defaults.",
+  "note": "The machines the overnight soak may run on, picked by hostname (first label, case-insensitive). Anything else is refused, and so is any Apple-silicon CPU unless its entry says \"appleSilicon\": true with that exact \"cpu\" (only the M2 Pro Mac mini), so it can never run on the owner's M2 Max where the kids play; the owner's Macs are also refused by name (NEVER_HOSTS in box.mjs). Shares are percent of a night's minutes (soak-plan-v2-gpu-rev2). A box may carry \"limits\" (maxThrottle, evalTimeoutS, bootEvalTimeoutS, areaLoadWaitS) for a machine too weak for the defaults.",
   "boxes": {
     "P3630": {
       "kind": "dell",
@@ -117,6 +117,30 @@
         "maxThrottle": 2,
         "evalTimeoutS": 35
       }
+    },
+    "Peters-Mac-mini": {
+      "cpu": "Apple M2 Pro",
+      "appleSilicon": true,
+      "kind": "mac",
+      "platform": "darwin",
+      "lanes": [
+        {
+          "lane": "R",
+          "gpu": "mac",
+          "angle": null,
+          "browser": "chrome",
+          "share": 50,
+          "what": "Apple-silicon GPU (M2 Pro, 16-core, 32 GB), the nearest box to the family's iPhones and iPads: frame-time baselines"
+        },
+        {
+          "lane": "W",
+          "gpu": "mac",
+          "angle": null,
+          "browser": "safari",
+          "share": 50,
+          "what": "WebKit (Safari 27.2 on macOS 27: the newest engine, the one iOS ships)"
+        }
+      ]
     }
   }
 }

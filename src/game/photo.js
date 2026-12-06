@@ -11,6 +11,24 @@
 import * as THREE from 'three';
 import { labelFor, critterLabel, critterKey } from './labels.js';
 
+// How far the cat may be from a subject for a photo, and how near the view's middle it must be (the dot of the two directions).
+export const PHOTO_RANGE = 12;
+export const PHOTO_CENTRE_DOT = 0.75;
+// The subject in the middle of the view: its direction is read from the camera (what the child sees), but its distance from the
+// CAT. The camera rides 4.5 to 11 m behind the cat, so measured from it a subject 8 m ahead of the cat read as 12 m or more away: "Just scenery".
+/** @template {{ pos: THREE.Vector3 }} C @param {C[]} candidates @param {THREE.Vector3} camPos @param {{ x: number, z: number }} catPos @param {THREE.Vector3} forward @returns {C | null} */
+export function pickPhotoSubject(candidates, camPos, catPos, forward) {
+  /** @type {C | null} */ let best = null;
+  let bestDot = PHOTO_CENTRE_DOT;
+  for (const c of candidates) {
+    if (Math.hypot(c.pos.x - catPos.x, c.pos.z - catPos.z) > PHOTO_RANGE) continue;
+    const to = c.pos.clone().sub(camPos).setY(0);
+    const dot = to.normalize().dot(forward);
+    if (dot > bestDot) { bestDot = dot; best = c; }
+  }
+  return best;
+}
+
 export function createPhotoMode({ renderer, camera, player, album, hud, log, audio, renderFrame, noteGoal }) {
   function findPhotoSubject(s) {
     const candidates = [];
@@ -34,15 +52,7 @@ export function createPhotoMode({ renderer, camera, player, album, hud, log, aud
       candidates.push({ key: `moment-${s.activeMoment.m.id}`, label: s.activeMoment.m.label, pos: new THREE.Vector3(s.activeMoment.m.x, 0, s.activeMoment.m.z) });
     }
     for (const sc of s.areaData.scenics) candidates.push({ key: `scenic-${sc.id}`, label: sc.label, pos: new THREE.Vector3(sc.x, 0, sc.z) });
-    let best = /** @type {{ key: string, label: string, pos: THREE.Vector3 } | null} */ (null);
-    let bestDot = 0.75;
-    for (const c of candidates) {
-      const to = c.pos.clone().sub(camera.position).setY(0);
-      if (to.length() > 12) continue;
-      const dot = to.normalize().dot(player.forward());
-      if (dot > bestDot) { bestDot = dot; best = c; }
-    }
-    return best;
+    return pickPhotoSubject(candidates, camera.position, player.position, player.forward());
   }
 
   function snapPhoto(s) {

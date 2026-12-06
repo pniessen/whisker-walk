@@ -42,14 +42,14 @@ export const STORY_TEXT = Object.freeze({
     ch: {
       unmet: ['A baby glow-worm named Lumi has lost her glow.', 'Say hello to her near the entrance.'],
       stones: ['Lumi needs three spark stones: rose, sky blue and gold.', 'Carry each one to its great crystal ({n} of 3 are lit).', 'The rose one is in the Rose hall, the sky one is across the Blue Pool, the gold one is in the Gold Gallery.'],
-      heart: ['All three crystals are lit and the passages glow!', 'Last, wake the Heart Crystal, far to the north-east, and watch the lights dance.'],
+      heart: ['All three crystals are lit and the passages glow!', 'Last, wake the Heart Crystal, far to the east, and watch the lights dance.'],
       done: ['Lumi has her glow back! The whole cave sparkles.', 'She has an errand for you each walk.'],
       forge: ['At the forge you can make a Crystal Circlet.'],
       songs: ['The singing stones will teach you three songs ({songs} of 3).'],
       deeplocked: ['A second story waits in the Echo Deep.', 'To open it, learn all three songs ({songs} of 3) and help Lumi with two errands ({rub} of 2).'],
       deepwall: ['The Echo Deep is open! A wall there hums a tiny tune.', 'Hum it back by stepping on the glowing stones in the same order.'],
       deepprism: ['The wall has slid open.', 'Turn each prism to match its gem, and a glowing door will open.'],
-      deepfind: ['The glowing door is open! A little fluttering creature named Tink sleeps in a nest beyond it.', 'Find Tink and say hello.'],
+      deepfind: ['The glowing door is open! A little fluttering creature named Tink sleeps in a nest on a ledge in the same hall.', 'Find Tink and say hello.'],
       deephome: ['Tink is awake and follows you.', 'Walk him home to his hanging crystals above the Rose hall.'],
       deepdone: ['Tink is home and singing his little chimes!', 'He has errands for you each walk.'],
     },
@@ -70,7 +70,7 @@ export const STORY_TEXT = Object.freeze({
       unmet: ['A little snow hare named Tilly wants the village lanterns lit before Lantern Night.', 'Say hello to her.'],
       candles: ['Tilly wants three lanterns lit before Lantern Night.', 'Find a glint of candle, carry it to a lantern and light it ({n} of 3 are lit).', 'The lanterns are by the big fir, by the skating pond and at the foot of the sled hill.'],
       warm: ['All three lanterns are lit!', 'Now warm up by the village hearth, and the little lights along the lane come on.'],
-      glow: ['The lights along the lane are twinkling.', 'Begin Lantern Night and watch the whole village glow!'],
+      glow: ['The lights along the lane are twinkling.', 'Begin Lantern Night at the decorated fir in the square, and watch the village glow!'],
       done: ['Lantern Night was beautiful! Tilly gave you a Snowflake Clasp.', 'She has an errand for you each walk, and you can watch the night again.'],
     },
   },
@@ -139,7 +139,6 @@ export const STORY_TEXT = Object.freeze({
     ch: {
       intro: [
         'A big, cozy old house with a hall, a library, a kitchen, a parlour, an attic and a cellar. Nothing here is scary.',
-        'An old house cat lives here. Walk up to her and she gives a hint about what you have not found yet.',
         'Look for golden mice, play a tune on the old piano, and peek out of the round attic window.',
         'The library bookcase has a secret. Can you find it?',
       ],
@@ -161,6 +160,31 @@ export const STORY_TEXT = Object.freeze({
 // The Clan set's own lines: a chapter here takes the place of the same chapter above. Only where the Clan set reads differently.
 export const CLAN_LINES = Object.freeze({
   moon: { done: ['Earth answered your postcard, and Silverpelt shines beside it! The story is done.', 'Pip has an errand for you each walk.'] },
+});
+
+// The welcome card of the ten places that have no story and no card of their own (job sets, 2026-12-03): a title and one plain line. It only shows on a walk
+// with jobs (the card's `jobCard` option). The job line below names the one job she could try. No clan or series word.
+export const JOB_CARD_TEXT = Object.freeze({
+  neighborhood: { title: 'The Neighbourhood', lines: ['Quiet streets and gardens, with small troubles to notice.'] },
+  park: { title: 'The Park', lines: ['A green park with a pond, benches and little troubles to notice.'] },
+  seaside: { title: 'The Seaside', lines: ['Sand, rocks and waves, with small troubles to notice.'] },
+  docks: { title: 'The Docks', lines: ['Boats, crates and fish, with troubles to notice.'] },
+  woods: { title: 'The Woods', lines: ['Tall trees and quiet paths, with troubles to notice.'] },
+  river: { title: 'The River', lines: ['Reeds, stones and flowing water, with troubles to notice.'] },
+  moor: { title: 'The Moor', lines: ['Open heath and big sky, with troubles to notice.'] },
+  pines: { title: 'The Pines', lines: ['Dark pines and a lake, with troubles to notice.'] },
+  gorge: { title: 'The Gorge', lines: ['High ledges and deep caves, with troubles to notice.'] },
+  roofs: { title: 'The Rooftops', lines: ['Chimneys and rooftops high above the town, with troubles to notice.'] },
+});
+
+// The job line: one per stat the promoted job trains. {name} is her cat's name, {job} the job's short name (jobwords.js job.name.*).
+export const JOB_LINES = Object.freeze({
+  speed: '{name} could get quicker here today: {job}.',
+  agility: '{name} could get nimbler here today: {job}.',
+  stealth: '{name} could get sneakier here today: {job}.',
+  senses: '{name} could sharpen her senses here today: {job}.',
+  courage: '{name} could get braver here today: {job}.',
+  heart: '{name} could be kind here today: {job}.',
 });
 
 export const BUTTONS = Object.freeze({ ok: 'OK', openLabel: 'Story so far', footerKeys: 'Press E or Esc to close', footerPad: 'Press a button to close' });

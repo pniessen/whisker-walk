@@ -47,6 +47,10 @@ export const ROLE_UI = Object.freeze({
   'role.ui.now': (word) => `Right now: ${word}`,
   'role.ui.next': (word, n) => `Next step: ${word}, after ${walks(n)}`,
   'role.ui.grown': 'Fully grown! Special roles open up as you keep walking.',
+  'role.ui.grownReady': 'Fully grown!',
+  'role.ui.deed.prologue': (word) => `Next step: ${word}, when you begin The Long Dry.`,
+  'role.ui.deed.ceremony': (word) => `Next step: ${word}, at the ceremony that ends The Long Dry.`,
+  'role.ui.deed.later': (word) => `Next step: ${word}, after a trial that is coming later.`,
   'role.ui.picks': 'Special roles',
   'role.ui.pickHint': 'Pick one to try it on. You can change it any time, and nothing is lost.',
   'role.ui.pick': 'Pick',
@@ -62,6 +66,7 @@ export const ROLE_UI = Object.freeze({
   'role.ui.shownAs': (name) => `Shown as ${name}`,
   'role.up.line': (name) => `${name} has grown a step!`,
   'role.up.ok': 'Yay!',
+  'role.up.yourCat': 'Your cat',
 });
 
 export const ROLE_LINES = Object.freeze({

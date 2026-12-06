@@ -14,6 +14,7 @@ import { line } from '../tutorialwords.js';
 import { escapeHtml } from '../escapehtml.js';
 import { areaOffer } from '../areaoffer.js';
 import { phrase } from '../clanphrases.js';
+import { longDryNext } from '../placestory/longdry/nextwords.js';
 
 // How close "nearly enough" is (rule 10), and how many visits a thing to wear
 // is pointed at before the line moves on (rule 8).
@@ -72,6 +73,13 @@ export function nextThing(state, { catalog = CATALOG, present = false, toldNow =
     return typeof guideName === 'string' && guideName
       ? say(3, 'home.part', '🐾', { name: guideName }, 'start')
       : say(3, 'home.part-friend', '🐾', {}, 'start');
+  }
+
+  // The Long Dry (on unless ?longdry=0): its Gathering, dam and ceremony each wait in one place. Rule 0, like the birthday.
+  const stop = longDryNext(s);
+  if (stop && owned.includes(stop.place)) {
+    const here = s.area === stop.place;
+    return { rule: 0, id: `longdry.next.${stop.kind}`, pic: '💧', text: stop.text, action: here ? 'start' : 'place', ...(here ? {} : { place: stop.place }) };
   }
 
   // 4 to 6 are the home group's.

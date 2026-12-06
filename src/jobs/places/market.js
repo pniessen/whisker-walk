@@ -25,7 +25,7 @@ const cheese = () => ({ type: 'market-cheese', who: 'cheese', at: at2(CHEESE_STA
 const stray = () => ({ type: 'market-stray', who: 'stray', at: at2(STRAY_AT), yaw: yawFacing(STRAY_AT, { x: -6, z: 0.6 }) });
 
 const CHEESE_JOB = Object.freeze({
-  id: 'market-cheese', place: 'market', icon: 'cheese', premise: 'market.job.cheese.premise', finish: 'market.job.cheese.finish', ending: 'market-nibble',
+  id: 'market-cheese', place: 'market', noticeR: 3.5, noticeStill: 0.6, icon: 'cheese', premise: 'market.job.cheese.premise', finish: 'market.job.cheese.finish', ending: 'market-nibble',
   cast: [seller(), cheese(), stray()], // the seller and his cheese in the square, and the stray by the fish stall, from the glimpse to the ending
   // the square from the south with the seller and the fountain, then the cheese stall's counter, where it ends
   glimpse: [

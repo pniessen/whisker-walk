@@ -90,6 +90,7 @@
 // own lists and the life's own arrays, the spot is one object filled in place,
 // and the apples write into their one InstancedMesh.
 // =============================================================================
+import { createDuskGlow } from './marketglow.js';
 import { setMarketDusk, LANTERN_DAY, LANTERN_MAX } from './marketdusk.js';
 import { MARKET_REGISTRATION, marketArea, MUSICIAN, PIGEON_PATCH, TREAT_STALLS, STALLS, stallById, CAFE } from './marketplan.js';
 import { applePaths, createApples, createPetals, createBucketBlooms, rollPaths, createRollers, WOOL, WOOL_COLOURS, MARKET_WOOL_SALT } from './marketfruit.js';
@@ -181,6 +182,7 @@ export function createMarketLife(area, ctx = {}) {
   const season = ctx.season ?? seasonOf(ctx.now ?? new Date());
   applySeason(react, season);
   if (season === 'winter' && area?.look?.lantern?.emissive) area.look.lantern.emissive.multiplyScalar(1.3); // winter: the lanterns warmer
+  const glow = createDuskGlow(scene, { dusk: ctx.dusk, tier: ctx.tier, ground: ctx.ground }); // beauty MKT-2 (marketglow.js)
   const drift = scene && react ? createDrift(scene, { season, reducedMotion, tier: ctx.tier }) : null;
   let rip = 0;
   // beauty pass 5 (marketcreatures.js): the square's small creatures, one pooled Points
@@ -223,12 +225,11 @@ export function createMarketLife(area, ctx = {}) {
   let crateWas = /** @type {boolean | null} */ (null); // the crate's `tipped` last frame, once it is found
 
   // the six missions (marketerrandlive.js): only on a walk with a scene
-  // PLACE JOBS (src/jobs/places/market.js): on a job walk the missions and the stallholders' treats sit out and the cheese stall's own keeper too (the job's seller stands in for him: area.jobFlags,
-  // read by marketlive.js actionFor and below). restoreErrand() undoes it all (the job did not start after all); the job's ending lets the keeper back (jobFlags.keeperAway = false).
+  // PLACE JOBS (src/jobs/places/market.js): WHILE a job runs the stallholders' treats and the cheese stall's own keeper sit out (the job's seller stands in for him: area.jobFlags,
+  // read by marketlive.js actionFor and below): jobQuiet. The job's ending already lets the keeper back (jobFlags.keeperAway = false). restoreErrand() gives a dealt job's walk its missions.
   const jobFlags = area?.jobFlags ?? null;
-  const makeErrands = () => (scene ? createErrands({ scene, ground: ctx.ground, area, log, progression, reducedMotion }) : null);
-  let errands = ctx.jobActive ? null : makeErrands();
-  if (ctx.jobActive && jobFlags) { jobFlags.quiet = true; jobFlags.keeperAway = true; }
+  const makeErrands = () => (scene ? createErrands({ scene, ground: ctx.ground, area, log, progression, reducedMotion, tink: (d) => sound?.voice('tink', d) }) : null);
+  let errands = ctx.jobActive && !ctx.jobSet ? null : makeErrands(); // (on a job set walk the missions wait their turn, jobgate.js)
 
   // the bicycle
   const bicycle = area?.bicycle ?? null;
@@ -331,7 +332,9 @@ export function createMarketLife(area, ctx = {}) {
 
   return {
     get musician() { return musician; },
-    ...(ctx.jobActive ? { restoreErrand() { if (jobFlags) { jobFlags.quiet = false; jobFlags.keeperAway = false; } errands ??= makeErrands(); } } : {}), // only on a job walk: the job did not start, so the missions are back
+    jobOffers: () => errands?.open?.() ?? [], // the missions still to do (the welcome card, game/walkjobs.js)
+    jobQuiet(/** @type {boolean} */ on) { if (jobFlags) jobFlags.quiet = jobFlags.keeperAway = !!on; },
+    ...(ctx.jobActive ? { restoreErrand() { errands ??= makeErrands(); } } : {}), // only on a job walk: the missions are back
     get sound() { return sound; },
     get fest() { return fest; }, // beauty pass 12: the fest's voice (state), for the tests and the pictures
     get rhythm() { return rhythm; },
@@ -448,6 +451,7 @@ export function createMarketLife(area, ctx = {}) {
       if (bicycle) bicycle.rotation.x = rockFrom;
       for (const u of flutter) u.uMkAmp.value = 0;
       smoke?.dispose();
+      glow?.dispose();
       drift?.dispose();
       creatures?.dispose();
       rhythm?.dispose();

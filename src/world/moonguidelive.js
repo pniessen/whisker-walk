@@ -7,7 +7,7 @@
 //   * THE EDGE ARROW: a small arrow at the screen's edge turning toward the goal as she turns, with the metres to the nearest 5 ("40 m"). Hidden when the
 //     goal is on screen or within 8 m. It only turns: nothing pulses, so reduced motion is the same.
 //   * THE WORDS BESIDE PIP'S PICTURE: a small chip next to his bubble whenever it shows ("Pip needs a power cell").
-// Everything steps aside while a page (telescope, stamp picker, binoculars) is open, the launch plays, the Core's wake-up beat or Earth's finale plays, and
+// Everything steps aside while a page (telescope, stamp picker, binoculars) is open, her launch plays (not the pad's own demo), the Core's wake-up beat or Earth's finale plays, and
 // while the walk is paused (the walk stops calling this life: a watchdog hides the DOM). Sizes follow the couch scale (world/moontv.js): 28 px words and
 // 5 % safe margins on a TV. The goal line is looked at four times a second; the arrow and the chip are moved each frame without building anything but
 // one short style string when they have really moved. Never saved, never sent, no random number; the only clock is the watchdog's.
@@ -17,7 +17,8 @@ import * as M from './moonmission.js';
 import { onTv } from '../tvseam.js';
 import { tvScale } from './moontv.js';
 import { FINALE_LENGTH } from './moondeeplive.js';
-import { goalWords, chipWords, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, projectPoint } from './moonguide.js';
+import { goalWords, chipWords, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, projectPoint, chipSpot } from './moonguide.js';
+import { placeLine, clearToasts, underLine } from './guideroom.js';
 
 export const LOOK_EVERY = 0.25; // s: the goal line, the pages and the quiet times are looked at this often
 export const WATCH_MS = 900; // ms without a frame (the walk is paused) before the guide hides itself
@@ -32,7 +33,7 @@ export function createGuideLive(ctx) {
 
   const make = (css) => { const e = doc.createElement('div'); Object.assign(e.style, css); return e; };
   const host = doc.getElementById?.('hud') ?? doc.body;
-  const root = make({ position: 'absolute', left: '0', top: '0', right: '0', bottom: '0', pointerEvents: 'none', zIndex: '1', display: 'none' });
+  const root = make({ position: 'absolute', left: '0', top: '0', right: '0', bottom: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '1', display: 'none' });
   root.setAttribute?.('data-moon-guide', '1');
   const line = make({ position: 'absolute', margin: '0 auto', width: 'fit-content', textAlign: 'center', boxSizing: 'border-box', display: 'none', color: '#fff', fontWeight: '700', border: `2px solid ${GOLD}`, background: INK, textShadow: '0 1px 2px rgba(0,0,0,.6)' });
   line.setAttribute?.('role', 'status');
@@ -58,6 +59,8 @@ export function createGuideLive(ctx) {
   const eOut = { x: 0, y: 0 };
   const gOut = { x: 0, y: 0, z: 0 };
   const pOut = { ok: false, x: 0, y: 0, depth: 0 };
+  const at = { x: 0, y: 0, flip: false }; // where the chip goes (guidegeo.js chipSpot)
+  let lineBottom = 0; // the chip stays under the direction line
   const rect = { l: 0, t: 0, r: 0, b: 0 };
   const rec = () => M.normalize(progression?.state?.moon);
   const sc = { v: tvScale(doc, win) };
@@ -71,6 +74,7 @@ export function createGuideLive(ctx) {
   let shown = false;
   let disposed = false;
   let lineH = 0;
+  let movedTo = /** @type {number | null} */ (null); // where the line stands now, if not in its own place (guideroom.js)
   let badgeTop = null;
   const last = { deg: 1e9, x: 0, y: 0, m: 0, cx: 1e9, cy: 0, flip: 0, a: 0, text: '' }; // what the arrow and the chip were last drawn at: nothing is built while they stand still
 
@@ -130,7 +134,8 @@ export function createGuideLive(ctx) {
     if ((win?.innerWidth || 960) !== size.W || (win?.innerHeight || 540) !== size.H) layout();
     const lf = launch?.state;
     const fin = deep?.state?.finale;
-    quiet = !!(star?.state?.open || lf?.open || lf?.flight || base.state.beat || (fin !== null && fin !== undefined && fin < FINALE_LENGTH));
+    const hers = lf?.flight && (lf.flight.real || !lf.flight.demo); // the pad's own demo, every 5 minutes of the clock, is not hers: an arrival in the middle of one keeps its line
+    quiet = !!(star?.state?.open || lf?.open || hers || base.state.beat || (fin !== null && fin !== undefined && fin < FINALE_LENGTH));
     live.quiet = quiet;
     const gp = base.goal();
     const js = job?.state;
@@ -148,6 +153,9 @@ export function createGuideLive(ctx) {
       nudge();
     } else if (text && !lineH && line.offsetHeight) { lineH = line.offsetHeight; nudge(); }
     show(!quiet);
+    movedTo = placeLine(line, doc, win, U.tv);
+    nudge(); // (the badges follow the line when it moves)
+    lineBottom = underLine(line, doc, win);
   }
 
   // ---- the arrow and the chip (each frame) ---------------------------------------------------------------------------------------------
@@ -169,7 +177,7 @@ export function createGuideLive(ctx) {
   function arrowRect() {
     const H = size.H;
     const W = size.W;
-    const top = U.top + (lineH || line.offsetHeight || U.font * 1.28 + 14) + 12 + U.D / 2;
+    const top = (movedTo ?? U.top) + (lineH || line.offsetHeight || U.font * 1.28 + 14) + 12 + U.D / 2;
     // desktop and TV: above the toast stack and the prompt; touch: above the joystick and the buttons
     const bottom = Math.max(top + U.D, U.tv ? H * 0.7 : U.touch ? H - 300 : H * 0.72 - 20);
     rect.l = U.edge + U.D / 2;
@@ -198,17 +206,9 @@ export function createGuideLive(ctx) {
     if (!text) { if (live.chipOn) { chip.style.display = 'none'; live.chipOn = false; } return; }
     viewOf(camera, view);
     projectPoint(view, b.x, b.y, b.z, size.W, size.H, pOut);
-    let x = size.W / 2;
-    let y = size.H * 0.3;
-    let flip = false;
-    if (pOut.ok) {
-      const half = (0.35 / (pOut.depth * 2 * view.tanV)) * size.H; // the picture is 0.7 m across
-      const w = chip.offsetWidth || text.length * U.chip * 0.56 + U.chip * 1.4;
-      x = pOut.x + half + 6;
-      y = pOut.y - half * 0.35;
-      if (x + w > size.W - U.edge) { flip = true; x = pOut.x - half - 6; }
-      if (x - (flip ? w : 0) < U.side) x = U.side + (flip ? w : 0);
-    }
+    const half = pOut.ok ? (0.35 / (pOut.depth * 2 * view.tanV)) * size.H : 0; // the picture is 0.7 m across
+    chipSpot(pOut, half, chip.offsetWidth || text.length * U.chip * 0.56 + U.chip * 1.4, chip.offsetHeight || U.chip * 1.9, size.W, size.H, U.edge, U.side, lineBottom, at);
+    const { x, y, flip } = at;
     const cx = Math.round(x);
     const cy = Math.round(y);
     const al = Math.round(Math.max(0, Math.min(1, b.a)) * 20);
@@ -247,6 +247,7 @@ export function createGuideLive(ctx) {
       if (watch !== undefined && watch !== null) win?.clearInterval?.(watch);
       if (badgeTop !== null) { try { const bd = doc.querySelector?.('.hud-badges'); if (bd) bd.style.top = badgeTop; } catch { /* none */ } }
       root.remove?.();
+      clearToasts(doc, win, true); // (the toasts go back to their own place)
     },
   };
 }

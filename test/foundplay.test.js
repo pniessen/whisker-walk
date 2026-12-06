@@ -94,9 +94,10 @@ describe('found outfits: giving the find', () => {
 
   it('findBusy', () => {
     expect(findBusy({ started: true })).toBe(false);
+    expect(findBusy({ started: true, trial: { busy: false } })).toBe(false); // a skill trial loaded but not running
     expect(findBusy({ started: true, fight: null, crossing: null, clanFight: { uiShowing: null }, findCard: null })).toBe(false);
     for (const s of [{ started: false }, { started: true, fight: {} }, { started: true, crossing: {} },
-      { started: true, clanFight: { uiShowing: 'challenge' } }, { started: true, findCard: { id: 'x' } }]) {
+      { started: true, clanFight: { uiShowing: 'challenge' } }, { started: true, findCard: { id: 'x' } }, { started: true, trial: { busy: true } }]) {
       expect(findBusy(s)).toBe(true);
     }
   });

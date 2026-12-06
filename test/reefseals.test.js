@@ -295,3 +295,43 @@ describe('the source rules', () => {
     expect(read('src/world/reefseals.js')).not.toMatch(/from 'three'/);
   });
 });
+
+// An iPad-size walk (2026-12-05): on arrival a seal swam between the camera and the cat and hid much of her. A free seal now goes up and over that line.
+describe('a seal never comes between the camera and her', () => {
+  const cat = new THREE.Vector3(P.REEF_SPAWN.x, 0, P.REEF_SPAWN.z);
+  const cam = new THREE.Vector3(cat.x, 2.3, cat.z + 4.6); // behind her, as on arrival
+  // is this drawn seal in front of her: near the line to the camera on the ground, and not well over it
+  const covers = (p) => {
+    const dx = cam.x - cat.x; const dz = cam.z - cat.z; const len = Math.hypot(dx, dz);
+    const u = ((p.x - cat.x) * dx + (p.z - cat.z) * dz) / (len * len);
+    if (u < 0.15 || u > 1.1) return false;
+    const off = Math.hypot(p.x - cat.x - dx * u, p.z - cat.z - dz * u);
+    return off < 1 && p.y < 0.3 + Math.min(1, u) * (cam.y - 0.3) + 0.8;
+  };
+  const run = (camera) => {
+    const scene = new THREE.Scene(); const life = createReefSealsLife({ scene });
+    let covered = 0; let step = 0; let last = null;
+    for (let i = 0; i < 1200; i++) {
+      life.update(0.05, i * 0.05, cat, camera);
+      const ys = [0, 1].map((n) => ({ ...scene.userData.reefSeals[n] }));
+      covered += ys.filter(covers).length;
+      if (last) step = Math.max(step, ...ys.map((p, n) => Math.abs(p.y - last[n].y)));
+      last = ys;
+    }
+    life.dispose();
+    return { covered, step };
+  };
+  it('over a minute of standing where she arrived, from the first frame on, with no jump', () => {
+    expect(run(undefined).covered).toBeGreaterThan(0); // (without the camera they do cross it: the case is real)
+    const r = run(cam);
+    expect(r.covered).toBe(0);
+    expect(r.step).toBeLessThan(0.3); // 6 m/s at the very most: a swim, not a hop
+  });
+  it('changes nothing away from that line, or when the camera is at her own eyes (taking a photo)', () => {
+    const seal = { x: cat.x + 4, y: 1, z: cat.z + 2 };
+    expect(S.viewLift(seal, cat, cam)).toBe(0);
+    expect(S.viewLift({ x: cat.x, y: 1, z: cat.z - 3 }, cat, cam)).toBe(0); // beyond her
+    expect(S.viewLift({ x: cat.x, y: 1, z: cat.z + 2.4 }, cat, { x: cat.x, y: 0.4, z: cat.z + 0.2 })).toBe(0);
+    expect(S.viewLift({ x: cat.x, y: 1, z: cat.z + 2.4 }, cat, cam)).toBeGreaterThan(1);
+  });
+});

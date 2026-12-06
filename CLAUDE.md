@@ -12,7 +12,7 @@ is on GitHub Pages and **`main` deploys itself**; there is an iOS wrapper app (`
 `origin/main` before you open a pull request, and expect conflicts in `src/world/` files.
 
 Maps: `docs/SESSION-HANDOFF.md` (project), `docs/typing-plan.md` and `docs/strictness-plan.md` (types), `docs/csp.md`,
-`docs/security-audit.md`, `docs/htmlsink-check.md` (security), `docs/RECOVERY.md`, `docs/RELEASING.md`,
+`docs/security-audit.md`, `docs/htmlsink-check.md` (security), `docs/RECOVERY.md`, `docs/save-format.md` (the save format number), `docs/RELEASING.md`,
 `docs/security-settings.md` (operations), `docs/pin-tests.md` (tests that read source as text).
 
 ## Before you push: the gates
@@ -32,6 +32,11 @@ Run them yourself first:
 | `npm run build`, then `npm run headroom` | a size budget (`scripts/buildjson.mjs`, per-area ceilings) or the recorded start-up size (`test/fixtures/startup-kb.json` plus 0.5 kB) | Move code to a lazy stage. Only if the growth is real and intended: `node scripts/recordstartup.mjs`, and say why in the commit. The 720 kB start-up ceiling is not for raising. |
 
 Heavy tests (the Reef, Fair, Gorge ones) can time out when the machine is busy: run them alone before calling them broken.
+
+**Run full suites and builds on the build box**, not on the owner's Mac (where the children play): `scripts/remote-run.sh -- npx vitest run`
+runs this checkout, uncommitted edits included, on the M2 Pro Mac mini and returns the command's exit status (`docs/build-box.md`).
+A whole piece of work can go there too: `scripts/mini-agent.sh start NAME brief.md` runs a helper agent on the box in its own branch
+and returns its report, like a subagent's.
 
 ## Rules that are easy to break
 

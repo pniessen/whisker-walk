@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>River bank clumps (RIV-2)</title>
+<style>body { margin: 0; background: #1c2431; } canvas { display: block; }</style>
+<script type="module">
+  // The River's bank clumps (src/world/riverclumps.js) from a walking cat's
+  // height. ?view=stones|stonesfar|log|bend, &longdry=1 draws the Long Dry's
+  // low water (the story's own look), &w=390&h=844.
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier } from '/src/render/textures.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { buildCat } from '/src/cat/model.js';
+  import * as river from '/src/world/river.js';
+  import { createDryLook } from '/src/placestory/longdry/water.js';
+
+  const q = new URLSearchParams(location.search);
+  const W = Number(q.get('w') || 390), H = Number(q.get('h') || 844);
+  // [cat x, cat z, look-at x, look-at z]
+  const VIEWS = {
+    stones: [26.2, -5.5, 24.2, -11],
+    stonesfar: [31, 3, 29, -11],
+    log: [-23.4, -24.5, -26, -31],
+    bend: [10.5, -18, 15.5, -20.5],
+  };
+  const [cx, cz, lx, lz] = VIEWS[q.get('view') || 'stones'];
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.shadowMap.enabled = true;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  document.body.appendChild(renderer.domElement);
+  const tier = { name: 'high', envIntensity: 0.45 };
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun();
+  scene.add(sun);
+  const area = river.build(scene, { water: { quality: tier, reducedMotion: true }, wind: createWind({ reducedMotion: true }) });
+  scene.add(createFill(area.groundBounce));
+  assignShadowCasters(scene);
+  scene.background = new THREE.Color(0xbcd6ea);
+
+  // the Long Dry's banks, as placestory/longdry/river.js lists them (those in view)
+  if (q.has('longdry')) {
+    createDryLook({ scene, areaData: area, add: (o) => scene.add(o) }, [
+      { id: 'river-west', edge: 'minZ', from: -90, to: 14, width: 1.1 },
+      { id: 'river-west', edge: 'maxZ', from: -90, to: 14, width: 1.1 },
+      { id: 'river-bend', edge: 'minX', from: -29, to: -14, width: 1.1 },
+      { id: 'river-east', edge: 'minZ', from: 19, to: 50, width: 1.1 },
+      { id: 'river-east', edge: 'maxZ', from: 14, to: 38, width: 1.1 },
+    ]);
+    scene.getObjectByName('reeds')?.material?.color?.setHex(0xc9a861);
+  }
+
+  const cat = buildCat('tabby');
+  const yaw = Math.atan2(lx - cx, lz - cz);
+  cat.position.set(cx, 0, cz);
+  cat.rotation.y = yaw + Math.PI;
+  scene.add(cat);
+  const camera = new THREE.PerspectiveCamera(60, W / H, 0.1, 300);
+  camera.position.set(cx - Math.sin(yaw) * 3.6, 2.1, cz - Math.cos(yaw) * 3.6);
+  camera.lookAt(cx + Math.sin(yaw) * 2, 0.2, cz + Math.cos(yaw) * 2);
+  createShadowFit(sun, camera, { radius: 20, mapSize: 2048 }).update?.(cat.position);
+  renderer.render(scene, camera);
+  document.title = 'ready';
+</script>

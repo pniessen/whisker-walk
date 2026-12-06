@@ -27,7 +27,7 @@ const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.
 const BAKER_DRESS = { sex: 'm', skin: 0xe8c4a4, height: 1.74, top: { kind: 'jumper', color: 0xf2eee4 }, bottom: { kind: 'trousers', color: 0x6a5a4a }, shoes: 0x4a3a2c, hat: { kind: 'cap', color: 0xf8f4ea }, glasses: false };
 
 const JOB = Object.freeze({
-  id: 'snowville-ginger', place: 'snowville', icon: 'gingerbread', premise: 'snowville.job.ginger.premise', finish: 'snowville.job.ginger.finish', ending: 'snow-crumb',
+  id: 'snowville-ginger', place: 'snowville', noticeR: 2, noticeStill: 0.6, icon: 'gingerbread', premise: 'snowville.job.ginger.premise', finish: 'snowville.job.ginger.finish', ending: 'snow-crumb',
   cast: [
     { type: 'snow-baker', who: 'baker', at: at2(BAKER_AT), yaw: yawFacing(BAKER_AT, SPAWN), dress: { ...BAKER_DRESS } }, // by the arch with his empty tray
     { type: 'snow-robin', who: 'robin', at: at2(ROBIN_START) }, // the world's own robin, on the first lamp

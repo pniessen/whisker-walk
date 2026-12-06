@@ -1,0 +1,38 @@
+/* The Board build's fixes on top of TV mode's large type (src/tv/tv.css), loaded after it by src/board/boot.js.
+   TV mode assumes a pad, so it pins the HUD's bottom row to the bottom edge; the Board plays with touch, whose
+   layout (src/style.css, body.touch-mode) pins some of the same things to the top. Where both apply, touch wins. */
+
+/* The tutorial hint: touch puts it under the goals at the top; TV's bottom: 0 stretched it into a tall panel. */
+html.tv body.touch-mode .hud-hint { bottom: auto; }
+
+
+/* Touch targets at least 45 px (about 12 mm on the console's 93 ppi): the only one under it at TV scale is the
+   cat stats' Skills link (82 x 31). Checked at 1920 x 1080: the stats card does not overflow. */
+html.tv body.touch-mode .cs-open { min-height: 45px; min-width: 45px; display: inline-flex; align-items: center; }
+
+/* Turned around (the system menu's "Turn the screen around", src/board/boot.js) for a child on the far edge of the
+   table. The touch controls read finger positions through pagePoint (src/touchinput.js), so they turn with it. */
+html.flipped { transform: rotate(180deg); }
+
+/* Board draws its profile switcher in the top-left corner of the home screen (about 210 x 90 px), over the game: the
+   home's sheets (Change place, Settings, the journal) put their Back button there. Move it past the switcher while it
+   shows (html.board-switcher, src/board/boot.js). The main home view's own content starts further right already. */
+html.board-switcher .hb-sheet .hb-back, html.board-switcher .hb-sheet .hb-home { margin-left: 230px; }
+
+/* Board's own system-menu button is always on screen in the top-right corner (about x 1825-1905, y 17-95): keep that
+   strip clear on the home screen (its sheets' top-right hints ran under it) and in the walk (the corner map did). */
+html.tv #homebase { padding-right: 120px; }
+html.tv #hud { right: 120px; }
+
+/* The world map's place card: TV mode stands it the full height of the map (tv.css), which left a short card (a locked
+   place has a picture, a name and one line) half empty on the console. Here it is as tall as what it holds. */
+html.tv .wm-card { bottom: auto; max-height: 100%; }
+
+/* Whole-glass touch (src/board/touchplay.js): the finger leads the cat, so the phone's resting joystick ring is not shown
+   (html.board-joystick is the pause menu's "Joystick or finger" choice). A tap blooms a soft ring where it landed;
+   a place the cat cannot reach gets a faint one that fades at once. */
+html:not(.board-joystick) .tui-joystick-rest { display: none; }
+.board-ring { position: fixed; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; border: 5px solid rgba(255, 255, 255, 0.85); background: rgba(255, 214, 140, 0.35); pointer-events: none; z-index: 40; animation: board-ring-bloom 0.7s ease-out forwards; }
+.board-ring-no { border-color: rgba(255, 255, 255, 0.4); background: none; animation-duration: 0.35s; }
+@keyframes board-ring-bloom { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .board-ring { animation-duration: 0.01s; } }

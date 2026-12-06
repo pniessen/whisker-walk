@@ -220,7 +220,7 @@ export function createMossy(ctx) {
     const g = M.nextGoal(progression?.state?.jungle, carrying);
     const f = g.fruit !== undefined ? FR[g.fruit] : null;
     if (g.kind === 'fruit' && f) return { g, x: f.x, z: f.z, y: P.jungleY(f.x, f.z) + f.y + 0.45 };
-    if (g.kind === 'deliver' || g.kind === 'set') return { g, x: S.TABLE.x, z: S.TABLE.z, y: S.TABLE.y };
+    if (g.kind === 'deliver' || g.kind === 'set' || g.kind === 'supper') return { g, x: S.TABLE.x, z: S.TABLE.z, y: S.TABLE.y };
     return { g, x: mossy.x, z: mossy.z, y: S.TABLE.y };
   }
   const goal = () => (goalCur ?? (goalCur = goalPoint()));

@@ -1,10 +1,14 @@
 import * as THREE from 'three';
-import { bus } from './events.js';
-import { litMaterial } from './render/materials.js';
+import { stepCritter, villagerPos } from './crittermove.js';
+import { createPeoplePoser } from './critterpeople.js';
+// Moved with the code that reads them (review F); still named from here.
+export { villagerPos, PREY_NOTICE, PREY_NOTICE_STALKED, HIDE_REACH, PREY_STARTLE, GOAT_NOTICE } from './crittermove.js';
+export { SCRATCH_STAY, SCRATCH_MIN, SCRATCH_UP } from './critterpeople.js';
+import { litMaterial } from './render/materials.js'; import { freeMesh } from './render/freemaps.js';
 import { FLAT_GROUND } from './ground.js';
 import { mulberry32, seedFromCode } from './rng.js';
 import { standSpot } from './keepout.js';
-import { waterClearance } from './world/builder.js';
+import { waterClearance } from './world/builder.js'; import { noticeScale } from './catstats/effects.js';
 
 const mat = (color) => litMaterial(color);
 const box = (w, h, d, color) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
@@ -35,29 +39,8 @@ const CURIOUS = new Set([...CHASEABLE].filter((t) => t !== 'bird' && t !== 'seag
 const FAR_CALL_RADIUS = 22;
 const FAR_CALL_STANDOFF = 2.2;
 const FAR_CALL_DRAW_TIME = 12;
-// How fast a called critter's IDLE ANCHOR glides (see spawn/update). Slow on
-// purpose: the anchor carries the critter's whole patrol pattern with it, so
-// this is the speed the pattern drifts over, not a dash.
-const ANCHOR_SPEED = 2.2;
-// v21 3b Task 13 — prey that evades. The three grounded runners notice a cat
-// that comes close and bolt for cover: the nearest of the area's hides
-// (propsets.js) within HIDE_SEARCH, at their own dash speed. A trotting cat is
-// noticed at PREY_NOTICE; a stalking one gets to PREY_NOTICE_STALKED, which is
-// the whole point of stalking. Once within HIDE_REACH of its cover the critter
-// is hidden for the rest of the walk: invisible, unspottable, and skipped by
-// every way the cat can reach a critter. With no cover in reach it dashes away
-// and comes back, exactly as a pounce-tag sends it. Positions only — nothing
-// here rolls, so it never touches the injected rng or Math.random.
 const PREY = new Set(['mouse', 'rat', 'squirrel', 'rabbit', 'frog']);
-export const PREY_NOTICE = 3.5;
-export const PREY_NOTICE_STALKED = 1.2;
-export const HIDE_REACH = 0.4;
 const HIDE_SEARCH = 15;
-// Ruling R27 — stalking pays off. A critter that notices a STALKING (or still,
-// R29) cat freezes for PREY_STARTLE seconds before it bolts, the way a real
-// mouse does; a trotting cat gets no startle. A fixed time, never a roll.
-// Tuned against the real lunge (player.js) — see task-13-report.md, Fix round 1.
-export const PREY_STARTLE = 0.5;
 // Ruling R29 — a still cat is not a threat. A cat moving slower than this
 // (horizontal m/s, measured off the positions update() is handed) is noticed
 // at PREY_NOTICE_STALKED, like a stalking one, so a touch player who stops with
@@ -68,13 +51,6 @@ export const STILL_SPEED = 0.25;
 // Above the fastest the cat really moves (the 9 m/s pounce lunge; zoomies top
 // out near 6.9), so anything faster is a snap, not movement (see update).
 export const CAT_SPEED_CAP = 12;
-// Gorge G9 — the mountain goat on the shoulder only ever bolts: it is in none
-// of STALKABLE, PREY or CHASEABLE, so it can't be stalked, pounced or called.
-// It notices a cat at GOAT_NOTICE measured in 2D (from the clifftop the cat is
-// 2 m below it, and in 3D it would hardly ever notice her), bounds off at
-// GOAT_FLEE and hides on its own level.
-export const GOAT_NOTICE = 6;
-const GOAT_FLEE = 7.0;
 // It comes on about half the days (owner, 2026-11-01). The date alone decides,
 // off its own seeded stream: never walkRng or strayStream, so co-walkers agree.
 export const GOAT_DAY_SHARE = 0.5;
@@ -120,11 +96,6 @@ function spotHash(x, z, salt) {
 export const PAIR_SIDE = 0.65;
 export const PAIR_BEHIND = 0.6;
 const CHILD_CLEAR = 0.18 + 0.1;
-// The head-scratch kneel lasts while she is within SCRATCH_STAY (m) and at
-// least SCRATCH_MIN (s); they stand SCRATCH_UP (s) after she leaves.
-export const SCRATCH_STAY = 2.5;
-export const SCRATCH_MIN = 2.5;
-export const SCRATCH_UP = 0.6;
 // The dismayed "oh!" lasts as long as the wave dismayNear starts.
 const DISMAY_TIME = 1.5;
 // A person carries the quest marker 0.35 m above their own head; a villager
@@ -307,18 +278,101 @@ export function buildCritter(type, def = {}, kit = null, area = null) {
 
 let nextId = 1;
 
-// Where a villager visibly stands: its figure (offset by the spawn's standOff)
-// when it has one, else the group. `out` is filled and returned. Interaction
-// ranges for villagers measure from here, never from group.position.
-export function villagerPos(c, out) {
-  return c.figure ? c.figure.getWorldPosition(out) : out.copy(c.group.position);
-}
-
 const _vp = new THREE.Vector3();
 const _head = new THREE.Vector3();
-const _top = new THREE.Vector3();
-const _s1 = new THREE.Vector3(); // scratch for the per-frame movement branches
-const _s2 = new THREE.Vector3();
+
+// The record of one critter (see spawn). Draws its idle phase from motionRng, once.
+function critterRecord(def, group, id, motionRng) {
+  const c = {
+    id,
+    type: def.type,
+    def,
+    group,
+    figure: group.userData.figure, // villagers only
+    spottable: true,
+    fleeing: false,
+    phase: motionRng() * Math.PI * 2,
+    cooldown: 0,
+    waved: false,
+    meowWaveT: 0,
+    // v18 Far Call. Every idle pattern below (the squirrel's patrol line,
+    // the duck's circle, the crab's shuffle, the butterfly's hover) is an
+    // absolute function of a CENTRE POINT, which used to be def.x/def.z
+    // directly. It is now this anchor, which starts on the spawn definition
+    // and — with no far call in play — never moves, so every no-skill path
+    // is the same motion as before, to the last decimal.
+    //
+    // A far call retargets the anchor at the caller and update() eases it
+    // there and, once the call lapses, home again. Moving the ANCHOR rather
+    // than the critter is what keeps this from teleporting: the pattern
+    // glides over and glides back, and there is no frame where the idle
+    // formula snaps the critter to a position it was never at.
+    anchor: new THREE.Vector3(def.x, 0, def.z),
+    anchorHome: new THREE.Vector3(def.x, 0, def.z),
+    anchorTo: null, // far-call destination while a call is live
+    drawT: 0,       // seconds of call left
+    // The squirrel/mouse patrol runs from the anchor to anchor+span, so the
+    // patrol keeps its own length and heading wherever the anchor goes.
+    patrolSpan: new THREE.Vector3((def.x2 ?? def.x + 6) - def.x, 0, (def.z2 ?? def.z) - def.z),
+  };
+  return c;
+}
+
+// One meow, heard by every critter (see api.reactToMeow below).
+function meowReaction(list, pos, far) {
+    let count = 0;
+    for (const c of list) {
+      if (c.hidden) continue; // in cover for the walk: it hears nothing
+      const d = c.group.position.distanceTo(pos);
+      if (c.type === 'villager' && villagerPos(c, _vp).distanceTo(pos) < 6) c.meowWaveT = 1.5;
+      if ((c.type === 'bird' || c.type === 'seagull') && !c.fleeing && d < 5) {
+        c.fleeing = true;
+        c.cooldown = 18;
+      }
+      if (!far || !CURIOUS.has(c.type) || d >= FAR_CALL_RADIUS) continue;
+      // A fleeing critter is busy getting away, a scripted `moment` runner
+      // is on rails, and a trail butterfly already orbits the cat — none of
+      // the three has an idle anchor worth retargeting.
+      if (c.fleeing || c.moment || c.trail) continue;
+      // Approach along the critter's own bearing and stop a body length
+      // short, so a called-in group fans out around the caller instead of
+      // stacking on one point (the same shape straycats.js uses).
+      const away = c.group.position.clone().sub(pos).setY(0);
+      if (away.lengthSq() < 0.0001) away.set(0, 0, 1);
+      c.anchorTo = pos.clone().setY(0).addScaledVector(away.normalize(), FAR_CALL_STANDOFF);
+      c.drawT = FAR_CALL_DRAW_TIME;
+      count += 1;
+    }
+    return count;
+}
+
+// The pounce-tag (see api.pounceCatch): the nearest stalkable critter within reach is marked caught.
+function pounceTag(list, pos, clock, nearestHide) {
+    let best = /** @type {ReturnType<typeof critterRecord> | null} */ (null);
+    let bestD = 0.9;
+    for (const c of list) {
+      if (!STALKABLE.has(c.type) || c.hidden) continue;
+      if (c.caughtUntil && c.caughtUntil > clock) continue;
+      const d = c.group.position.distanceTo(pos);
+      if (d < bestD) {
+        bestD = d;
+        best = c;
+      }
+    }
+    if (!best) return null;
+    const wasStalked = !!best.stalkClose;
+    best.caughtUntil = clock + 20;
+    best.fleeing = true;
+    best.cooldown = best.type === 'bird' ? 18 : 3;
+    best.stalkClose = false;
+    // A scripted moment runner is on rails and despawns on its own.
+    if (PREY.has(best.type) && !best.moment) {
+      best.tagged = true;
+      best.startleT = 0; // caught mid-startle: it is off at once
+      best.hideAt = best.hideAt ?? nearestHide(best.group.position);
+    }
+    return { type: best.type, def: best.def, wasStalked };
+}
 
 export function createCritters(scene, spawns, opts = {}) {
   const fleeScale = opts.fleeScale ?? 1;
@@ -356,13 +410,11 @@ export function createCritters(scene, spawns, opts = {}) {
   // markStalked's latest isStalking. update() runs before it in the frame
   // (main.js, then game/avatar.js), so it reads last frame's — one frame late,
   // and the cat has been stalking for many frames by the time it is close.
-  let catStalking = false;
   // R29: where the cat was on the last update, and whether it has stopped.
-  // Unknown (first frame) counts as moving.
+  // Unknown (first frame) counts as moving. S is shared with stepCritter.
+  const S = { catStalking: false, catStill: false, fleeModifier: 1 };
   let lastCat = /** @type {THREE.Vector3 | null} */ (null);
   let lastT = 0;
-  let catStill = false;
-  let fleeModifier = 1;
   let clock = 0; // tracks critters.update's own `t` so pounceCatch can time the 20s catch cooldown without a caller-supplied clock
   const list = [];
   // The soft bumps (Task 11): { x, z, r } for each person, for player.update.
@@ -381,58 +433,12 @@ export function createCritters(scene, spawns, opts = {}) {
     : null;
   let kitDisposed = false;
   const seeAll = !opts.camera;
-  const poseSpec = { mode: 'stand', t: 0, walked: 0, reducedMotion };
-  const gazeOpts = { target: null, reducedMotion, near: null, turnBody: false };
-  // The head scratch's touch (Task 12): one options object, and her volumes
-  // filled in place (made on first use), once a frame for every kneeler.
-  // Planning a way in is the touch's one costly step (1-3 ms), so one person
-  // a frame may plan: whoever has waited longest (frames turned away in a
-  // row) goes first, so with several kneeling each has a turn.
-  const scratchOpts = { headTop: /** @type {THREE.Vector3 | null} */ (null), volumes: null, mayPlan: true };
-  let herVol = null;
-  let herTopUp = 0;
-  let frameNo = 0;
-  let volFrame = -1;
-  let planTaken = false;
-  let waitLast = 0; // the longest any kneeler had waited to plan, last frame
-  let waitNow = 0;
-
+  const poser = createPeoplePoser(kit, seeAll, reducedMotion);
   function spawn(def) {
     const group = buildCritter(def.type, def, kit, opts.area);
     group.position.set(def.x, ground.y(def.x, def.z) + (def.type === 'butterfly' || def.type === 'firefly' ? 1 : 0), def.z);
     scene.add(group);
-    const c = {
-      id: `${def.type}-${nextId++}`,
-      type: def.type,
-      def,
-      group,
-      figure: group.userData.figure, // villagers only
-      spottable: true,
-      fleeing: false,
-      phase: motionRng() * Math.PI * 2,
-      cooldown: 0,
-      waved: false,
-      meowWaveT: 0,
-      // v18 Far Call. Every idle pattern below (the squirrel's patrol line,
-      // the duck's circle, the crab's shuffle, the butterfly's hover) is an
-      // absolute function of a CENTRE POINT, which used to be def.x/def.z
-      // directly. It is now this anchor, which starts on the spawn definition
-      // and — with no far call in play — never moves, so every no-skill path
-      // is the same motion as before, to the last decimal.
-      //
-      // A far call retargets the anchor at the caller and update() eases it
-      // there and, once the call lapses, home again. Moving the ANCHOR rather
-      // than the critter is what keeps this from teleporting: the pattern
-      // glides over and glides back, and there is no frame where the idle
-      // formula snaps the critter to a position it was never at.
-      anchor: new THREE.Vector3(def.x, 0, def.z),
-      anchorHome: new THREE.Vector3(def.x, 0, def.z),
-      anchorTo: null, // far-call destination while a call is live
-      drawT: 0,       // seconds of call left
-      // The squirrel/mouse patrol runs from the anchor to anchor+span, so the
-      // patrol keeps its own length and heading wherever the anchor goes.
-      patrolSpan: new THREE.Vector3((def.x2 ?? def.x + 6) - def.x, 0, (def.z2 ?? def.z) - def.z),
-    };
+    const c = critterRecord(def, group, `${def.type}-${nextId++}`, motionRng);
     if (group.userData.people) {
       c.people = group.userData.people; // the grown-up first: c.figure is theirs
       c.gazes = c.people.map((p) => kit.createGaze(p.look));
@@ -459,66 +465,6 @@ export function createCritters(scene, spawns, opts = {}) {
     return c;
   }
 
-  // The touch, on a kneeling grown-up (after the pose and the look): her
-  // head's top and her volumes from her own cat (a real one, with a head
-  // and a body; else, or with no cat, the hand is held out).
-  function stepTouch(c, p, dt, cat, herHead) {
-    const parts = cat?.userData?.parts;
-    scratchOpts.headTop = null;
-    scratchOpts.volumes = null;
-    if (herHead && parts?.head && parts.body) {
-      if (volFrame !== frameNo) {
-        volFrame = frameNo;
-        herVol = kit.catVolumes(cat, herVol);
-        herTopUp = kit.headTopOffset(cat);
-      }
-      scratchOpts.headTop = _top.copy(herHead);
-      _top.y += herTopUp;
-      scratchOpts.volumes = herVol;
-    }
-    const s = c.scratch;
-    scratchOpts.mayPlan = !planTaken && s.waited >= waitLast;
-    c.scratchState = kit.stepScratch(p, s.sc, dt, scratchOpts);
-    if (s.sc.planned) planTaken = true;
-    s.waited = s.sc.wantPlan ? s.waited + 1 : 0;
-    if (s.waited > waitNow) waitNow = s.waited;
-  }
-
-  // One villager's people, posed by the priority (the head-scratch kneel,
-  // the dismayed "oh!", the wave, standing), each change eased; then the
-  // look, on top, at her head; then, kneeling, the touch (ruling R18: every
-  // kneeling frame, stopped on the frame the pose changes). The child waves
-  // when the grown-up waves (it never kneels: the scratch is the grown-up's)
-  // and is near her exactly when the grown-up is (R27). Kneeling, the
-  // grown-up turns to her above the hips (R25, R31). Only people in view are
-  // posed; the choice is made for all.
-  function posePeople(c, dt, t, waving, adultPos, catPos, herHead, cat) {
-    const s = c.scratch;
-    if (s) {
-      s.t += dt;
-      s.away = adultPos.distanceTo(catPos) <= SCRATCH_STAY ? 0 : s.away + dt;
-      if (s.t >= SCRATCH_MIN && s.away >= SCRATCH_UP) c.scratch = null;
-    }
-    const mode = c.scratch ? 'kneel' : c.dismayT > 0 ? 'dismay' : waving ? 'wave' : 'stand';
-    c.poseMode = mode;
-    if (mode !== 'kneel') c.scratchState = null;
-    c.childMode = mode === 'kneel' ? (waving ? 'wave' : 'stand') : mode;
-    const people = c.people;
-    for (let i = 0; i < people.length; i++) {
-      const p = people[i];
-      if (!p.inView && !seeAll) continue;
-      poseSpec.mode = i === 0 ? mode : c.childMode;
-      poseSpec.t = t;
-      kit.pose(p, poseSpec);
-      kit.applyPose(p, dt);
-      gazeOpts.target = i === 0 || c.gazes[0].near ? herHead : null;
-      gazeOpts.near = i === 0 ? null : c.gazes[0].near;
-      gazeOpts.turnBody = i === 0 && mode === 'kneel';
-      kit.stepGaze(p, c.gazes[i], dt, t, gazeOpts);
-      if (i === 0 && mode === 'kneel') stepTouch(c, p, dt, cat, herHead);
-    }
-  }
-
   for (const def of spawns) spawn(def);
   if (opts.spawnFireflies) {
     // Gorge part 2 (G7): each spot goes onto ground a cat can stand on
@@ -539,7 +485,7 @@ export function createCritters(scene, spawns, opts = {}) {
   }
 
   function remove(c) {
-    scene.remove(c.group);
+    scene.remove(c.group); if (!c.people) c.group.traverse(freeMesh); // gone mid-walk, it is past the walk's sweep (people: the kit frees them)
     if (c.figure) c.figure.visible = false; // contactshadows drops the decal
     if (c.people) for (const p of c.people) p.figure.visible = false;
     list.splice(list.indexOf(c), 1);
@@ -650,30 +596,7 @@ export function createCritters(scene, spawns, opts = {}) {
     // and a bare Math.random() in the draw would reintroduce that divergence.
     // Returns how many critters heard the call.
     reactToMeow(pos, /** @type {{ far?: boolean }} */ { far = false } = {}) {
-      let count = 0;
-      for (const c of list) {
-        if (c.hidden) continue; // in cover for the walk: it hears nothing
-        const d = c.group.position.distanceTo(pos);
-        if (c.type === 'villager' && villagerPos(c, _vp).distanceTo(pos) < 6) c.meowWaveT = 1.5;
-        if ((c.type === 'bird' || c.type === 'seagull') && !c.fleeing && d < 5) {
-          c.fleeing = true;
-          c.cooldown = 18;
-        }
-        if (!far || !CURIOUS.has(c.type) || d >= FAR_CALL_RADIUS) continue;
-        // A fleeing critter is busy getting away, a scripted `moment` runner
-        // is on rails, and a trail butterfly already orbits the cat — none of
-        // the three has an idle anchor worth retargeting.
-        if (c.fleeing || c.moment || c.trail) continue;
-        // Approach along the critter's own bearing and stop a body length
-        // short, so a called-in group fans out around the caller instead of
-        // stacking on one point (the same shape straycats.js uses).
-        const away = c.group.position.clone().sub(pos).setY(0);
-        if (away.lengthSq() < 0.0001) away.set(0, 0, 1);
-        c.anchorTo = pos.clone().setY(0).addScaledVector(away.normalize(), FAR_CALL_STANDOFF);
-        c.drawT = FAR_CALL_DRAW_TIME;
-        count += 1;
-      }
-      return count;
+      return meowReaction(list, pos, far);
     },
     dispose() {
       for (const c of [...list]) remove(c);
@@ -685,10 +608,10 @@ export function createCritters(scene, spawns, opts = {}) {
       }
     },
     setFleeModifier(m) {
-      fleeModifier = m;
+      S.fleeModifier = m;
     },
     markStalked(catPos, isStalking) {
-      catStalking = !!isStalking;
+      S.catStalking = !!isStalking;
       for (const c of list) {
         if (!STALKABLE.has(c.type) || c.hidden) continue;
         const d = c.group.position.distanceTo(catPos);
@@ -701,39 +624,13 @@ export function createCritters(scene, spawns, opts = {}) {
     // a mouse, rat or squirrel with cover in reach flees to it and hides — the
     // catch still returns exactly what it did, and the caller still pays.
     pounceCatch(pos) {
-      let best = /** @type {(typeof list)[number] | null} */ (null);
-      let bestD = 0.9;
-      for (const c of list) {
-        if (!STALKABLE.has(c.type) || c.hidden) continue;
-        if (c.caughtUntil && c.caughtUntil > clock) continue;
-        const d = c.group.position.distanceTo(pos);
-        if (d < bestD) {
-          bestD = d;
-          best = c;
-        }
-      }
-      if (!best) return null;
-      const wasStalked = !!best.stalkClose;
-      best.caughtUntil = clock + 20;
-      best.fleeing = true;
-      best.cooldown = best.type === 'bird' ? 18 : 3;
-      best.stalkClose = false;
-      // A scripted moment runner is on rails and despawns on its own.
-      if (PREY.has(best.type) && !best.moment) {
-        best.tagged = true;
-        best.startleT = 0; // caught mid-startle: it is off at once
-        best.hideAt = best.hideAt ?? nearestHide(best.group.position);
-      }
-      return { type: best.type, def: best.def, wasStalked };
+      return pounceTag(list, pos, clock, nearestHide);
     },
     // cat: the local cat's object (her head part is what the people look at);
     // null for no look at all. A co-walker's cat is never passed.
     update(dt, t, playerPos, catPos, cat = /** @type {THREE.Object3D | null} */ (null)) {
-      clock = t;
-      frameNo++;
-      planTaken = false;
-      waitLast = waitNow;
-      waitNow = 0;
+      clock = t; const quiet = noticeScale(cat?.userData?.stars); // her Stealth: prey notices her that much later
+      poser.beginFrame();
       // the people's LOD and view test, once a frame, and her head
       let herHead = null;
       if (kit && kit.people.length) {
@@ -752,165 +649,18 @@ export function createCritters(scene, spawns, opts = {}) {
         const span = t > lastT ? t - lastT : dt;
         if (span > 0) {
           const speed = Math.hypot(catPos.x - lastCat.x, catPos.z - lastCat.z) / span;
-          if (speed <= CAT_SPEED_CAP) catStill = speed < STILL_SPEED;
+          if (speed <= CAT_SPEED_CAP) S.catStill = speed < STILL_SPEED;
         }
         lastCat.copy(catPos);
       } else {
         lastCat = catPos.clone();
       }
       lastT = t;
-      for (const c of [...list]) {
-        if (c.hidden) continue; // Task 13: in cover for the rest of the walk
-        const p = c.group.position;
-        const px = p.x;
-        const pz = p.z;
-        const dPlayer = p.distanceTo(playerPos);
-        const dCat = p.distanceTo(catPos);
-        const threat = Math.min(dPlayer, dCat);
-
-        // v18 Far Call: ease the idle anchor toward wherever it is currently
-        // aimed — the caller while a call is live, home once it lapses. With
-        // no call in play anchorTo is null and the anchor is already home, so
-        // this is a single Vector3 equality check and nothing moves.
-        if (c.drawT > 0) {
-          c.drawT -= dt;
-          if (c.drawT <= 0) {
-            c.anchorTo = null;
-            c.calm = true; // R32: it came because it was called — see the prey branch
-          }
-        }
-        const anchorGoal = c.anchorTo ?? c.anchorHome;
-        if (!c.anchor.equals(anchorGoal)) {
-          const step = ANCHOR_SPEED * dt;
-          const toGoal = _s1.copy(anchorGoal).sub(c.anchor);
-          if (toGoal.length() <= step) c.anchor.copy(anchorGoal);
-          else c.anchor.addScaledVector(toGoal.normalize(), step);
-        }
-
-        if (c.moment) {
-          // scripted dash: out 3s, back 3s, then despawn
-          c.moment.t += dt;
-          const target = c.moment.t < 3 ? c.moment.target
-            : c.anchor;
-          const dir = _s1.copy(target).sub(p).setY(0);
-          if (dir.length() > 0.2) {
-            p.addScaledVector(dir.normalize(), dt * 5);
-            onGround(p, px, pz);
-          }
-          if (c.moment.t > 6) remove(c);
-          continue;
-        }
-
-        if (c.type === 'bird' || c.type === 'seagull') {
-          if (c.fleeing) {
-            p.y += dt * 6;
-            p.x += Math.sin(c.phase) * dt * 4;
-            p.z += Math.cos(c.phase) * dt * 4;
-            if (!ground.flat) ground.slide(px, pz, p); // flying up: its height is its own
-            c.cooldown -= dt;
-            if (c.cooldown <= 0) {
-              p.set(c.anchor.x, ground.y(c.anchor.x, c.anchor.z), c.anchor.z);
-              c.fleeing = false;
-            }
-          } else {
-            p.y = ground.y(p.x, p.z) + Math.abs(Math.sin(t * 3 + c.phase)) * 0.08; // hop
-            if (threat < 2.5 * fleeScale * fleeModifier * (c.type === 'seagull' ? 1.4 : 1)) {
-              c.fleeing = true;
-              c.cooldown = 18;
-            }
-          }
-        } else if (c.type === 'squirrel' || c.type === 'mouse' || c.type === 'rat' || c.type === 'rabbit' || c.type === 'frog' || c.type === 'goat') {
-          // Every flee speed stays under the 9 m/s pounce lunge, so a child can still tag one.
-          // (The goat can't be tagged at all; it only bolts.)
-          const goat = c.type === 'goat';
-          const fleeSpeed = goat ? GOAT_FLEE : c.type === 'mouse' ? 6.5 : c.type === 'rabbit' ? 6.0 : c.type === 'frog' ? 5.0 : c.type === 'rat' ? 5.5 : 4.5;
-          // Task 13: noticing the cat. Off cover, it is the pounce-tag's dash.
-          // A stalking or still cat is noticed late and startles it first
-          // (R27, R29); a critter answering a Far Call came because it was
-          // called, and notices nothing while the call lasts (R28) — nor after
-          // it (R32), until the cat has once been out past PREY_NOTICE or the
-          // critter is back at its home anchor, whichever comes first.
-          if (c.calm && (dCat > PREY_NOTICE || c.anchor.equals(c.anchorHome))) c.calm = false;
-          // The goat notices any cat at GOAT_NOTICE, in 2D, and never freezes first.
-          const sneaky = !goat && (catStalking || catStill);
-          const near = goat ? Math.hypot(p.x - catPos.x, p.z - catPos.z) < GOAT_NOTICE
-            : dCat < (sneaky ? PREY_NOTICE_STALKED : PREY_NOTICE);
-          if (!c.fleeing && !(c.drawT > 0) && !c.calm && near) {
-            c.fleeing = true;
-            c.cooldown = 3;
-            c.hideAt = nearestHide(p);
-            // No freezing on top of its own cover: it is simply in.
-            const atCover = c.hideAt && p.distanceTo(c.hideAt) <= HIDE_REACH;
-            c.startleT = sneaky && !atCover ? PREY_STARTLE : 0;
-          }
-          if (c.startleT > 0) {
-            c.startleT -= dt; // frozen to the spot
-          } else if (c.fleeing && c.hideAt) {
-            // running for cover: straight there, at the dash speed, until it is in
-            const to = _s1.copy(c.hideAt).sub(p).setY(0);
-            const d = to.length();
-            if (d > HIDE_REACH) {
-              p.addScaledVector(to.normalize(), Math.min(dt * fleeSpeed, d));
-              onGround(p, px, pz);
-            }
-            if (p.distanceTo(c.hideAt) <= HIDE_REACH) hide(c);
-          } else if (c.fleeing) {
-            // pounce-tagged: dash away from the cat for a few seconds, then resume patrol
-            const away = _s1.copy(p).sub(catPos).setY(0);
-            if (away.lengthSq() < 1e-4) away.set(1, 0, 0);
-            away.normalize();
-            p.addScaledVector(away, dt * fleeSpeed);
-            onGround(p, px, pz);
-            c.cooldown -= dt;
-            if (c.cooldown <= 0) {
-              c.fleeing = false;
-              // The catch is over: if it later gets away to cover untouched,
-              // that is an escape like any other, and the walk hears of it.
-              c.tagged = false;
-            }
-          } else {
-            const a = c.anchor;
-            const bPt = _s1.copy(a).add(c.patrolSpan);
-            const k = (Math.sin(t * 0.6 + c.phase) + 1) / 2;
-            p.lerpVectors(a, bPt, k);
-            if (!ground.flat) p.y = ground.y(p.x, p.z);
-          }
-          // A bolting frog hops; every other frame (patrol, startle, hidden) it sits on the ground.
-          if (c.type === 'frog') {
-            p.y = ground.y(p.x, p.z) + (c.fleeing && !(c.startleT > 0) ? 0.12 * Math.abs(Math.sin(12 * t)) : 0);
-          }
-          // A bolting goat bounds; stopped, it stands on the ground.
-          if (goat) p.y = ground.y(p.x, p.z) + (c.fleeing ? 0.25 * Math.abs(Math.sin(9 * t)) : 0);
-        } else if (c.type === 'butterfly' || c.type === 'firefly') {
-          const cx = c.trail ? catPos.x : c.anchor.x;
-          const cz = c.trail ? catPos.z : c.anchor.z;
-          p.x = cx + Math.sin(t * 0.8 + c.phase) * 1.5;
-          p.z = cz + Math.cos(t * 0.6 + c.phase) * 1.5;
-          p.y = ground.y(p.x, p.z) + 0.8 + Math.sin(t * 2 + c.phase) * 0.3;
-        } else if (c.type === 'duck') {
-          const r = 2;
-          p.x = c.anchor.x + Math.cos(t * 0.3 + c.phase) * r;
-          p.z = c.anchor.z + Math.sin(t * 0.3 + c.phase) * r;
-          c.group.rotation.y = -(t * 0.3 + c.phase);
-          if (!ground.flat) p.y = ground.y(p.x, p.z);
-        } else if (c.type === 'crab') {
-          p.x = c.anchor.x + Math.sin(t * 1.5 + c.phase) * 1.2;
-          if (!ground.flat) p.y = ground.y(p.x, p.z);
-        } else if (c.type === 'villager') {
-          if (c.meowWaveT > 0) c.meowWaveT -= dt;
-          if (c.dismayT > 0) c.dismayT -= dt;
-          const dWave = villagerPos(c, _vp).distanceTo(playerPos);
-          const waving = dWave < 5 || c.meowWaveT > 0;
-          if (waving) {
-            if (!c.waved && dWave < 5) {
-              c.waved = true;
-              bus.emit('villager:wave', { id: c.id });
-            }
-          } else if (dWave > 8) c.waved = false;
-          if (c.people) posePeople(c, dt, t, waving, _vp, catPos, herHead, cat);
-        }
+      for (let i = 0; i < list.length; i++) { // no copy a frame: only a finished dash is removed, itself (i-- below)
+        if (stepCritter(cx, list[i], dt, t, playerPos, catPos, quiet, herHead, cat)) i--;
       }
     },
   };
+  const cx = { S, ground, onGround, nearestHide, hide, remove, fleeScale, posePeople: poser.posePeople };
   return api;
 }

@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { memoryStorage as memStorage } from './helpers/storage.js';
+import { setJobsForced } from '../src/jobs/jobflag.js';
+import { loadPlaceStory } from '../src/placestory/hook.js';
+
+// These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
+// download). The same walk machinery with jobs on: test/jobswalklife.test.js.
+setJobsForced(false);
 
 // A prize held for the tap (styles A and C) must be on the cat for a walk
 // that starts while its celebration is still up. walk.js's startWalk is the
@@ -30,7 +36,8 @@ const { createAreaLoader } = await import('../src/game/areaload.js');
 // Every place is its own download (F6): the two this file walks are loaded
 // first, so a start runs startWalk in the same tick and its throw comes straight out.
 const areas = createAreaLoader();
-beforeAll(() => areas.ensureAll(['neighborhood', 'den']));
+// (the Neighbourhood's story chunk too: a walk there waits for it, as for the place)
+beforeAll(() => Promise.all([areas.ensureAll(['neighborhood', 'den']), loadPlaceStory('neighborhood', false)]));
 
 // No jsdom here. walk.js mounts its skill-unlock card on document.body, and
 // the world builders paint their texture tiles on canvases: the same headless

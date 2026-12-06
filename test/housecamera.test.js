@@ -196,6 +196,34 @@ describe('never lost behind a wall', () => {
     stairSweep('stair', HOUSE_STAIRS.filter((s) => s.id === 'secret'));
   }, 90_000);
 
+  // The sunk cellar: a low camera that went over a wall's rim showed the lawn across the foot of the picture (from the barrels
+  // drawing's look-alike corner, east end, facing west). world/housecamera.js keeps it over the cellar or its stair.
+  it('in the cellar the two near view steps never go out over the lawn; the far ones still do', () => {
+    const w = createHouseWalk();
+    const room = HOUSE_ROOMS.find((r) => r.id === 'cellar');
+    const stair = HOUSE_STAIRS.find((s) => s.id === 'cellar');
+    const over = (c) => (c.x >= room.minX - 1e-6 && c.x <= room.maxX + 1e-6 && c.z >= room.minZ - 1e-6 && c.z <= room.maxZ + 1e-6)
+      || (c.x >= stair.x0 && c.x <= stair.x1 && Math.abs(c.z - stair.z0) <= stair.width / 2 + 1e-6);
+    const bad = [];
+    let n = 0;
+    for (let x = room.minX + 0.6; x < room.maxX - 0.5; x += 0.55) for (let z = room.minZ + 0.6; z < room.maxZ - 0.5; z += 0.55) {
+      if (!isWalkableAt(w.area, x, z)) continue;
+      for (let k = 0; k < 16; k++) for (const zoom of [0, 1]) {
+        w.place(x, z, (k * Math.PI) / 8, zoom);
+        n++;
+        if (!over(w.camera.position)) bad.push(say(x, z, `yaw ${k} zoom ${zoom}: camera ${w.camera.position.x.toFixed(2)},${w.camera.position.z.toFixed(2)}`));
+        if (w.blockers().length) bad.push(say(x, z, `yaw ${k} zoom ${zoom}: ${w.blockers().join(' ')}`));
+      }
+    }
+    expect(n).toBeGreaterThan(4000);
+    expect(bad).toEqual([]);
+    // the look-alike corner itself, and the dollhouse view from it, which still stands back over the lawn
+    w.place(27.1, -0.55, Math.PI / 2, 1);
+    expect(w.camera.position.x).toBeLessThanOrEqual(room.maxX + 1e-6);
+    w.place(27.1, -0.55, Math.PI / 2, 2);
+    expect(w.camera.position.x).toBeGreaterThan(room.maxX + 2);
+  }, 90_000);
+
   it('is a dollhouse zoomed out: the parlour\'s near walls go down, its far wall stands', () => {
     const w = createHouseWalk({ reducedMotion: false });
     const parlour = HOUSE_ROOMS.find((r) => r.id === 'parlour');

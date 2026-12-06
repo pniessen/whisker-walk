@@ -8,6 +8,7 @@ import { phrase } from '../clanphrases.js';
 import { disposeHenRig } from '../cat/henfight.js';
 import { note, noteMemory } from '../diagnostics.js';
 import { saveBirthdayPhoto, BDAY_PHOTO_KEY } from '../birthday.js';
+import { freeMaterialMaps } from '../render/freemaps.js';
 
 export function createWalkTeardown({ renderer, camera, composerRig, player, hud, touchUI, audio, music, album, denShop, sessionStore, clearPendingRoom }) {
   // freeWalk(session, { keepRoom }): the whole teardown, in this order. Every
@@ -55,7 +56,7 @@ export function createWalkTeardown({ renderer, camera, composerRig, player, hud,
     session.duskLawn.dispose();
     // Hands the sun and fill back and takes the area's birds out, before the
     // traversal below. Every way a walk ends comes through here.
-    session.job?.dispose(); session.areaLife.dispose(); // (the job first: its sparkle, watcher and actors are scene children)
+    session.story?.dispose(); session.job?.dispose(); session.areaLife.dispose(); // (the story and the job first: their things are scene children)
     // Water frees the normal and roughness maps the traversal below cannot
     // reach (it only looks at `m.map`); wind puts every swayed object back on
     // the rotation — and under the parent — it had before it was registered.
@@ -105,14 +106,15 @@ export function createWalkTeardown({ renderer, camera, composerRig, player, hud,
       if (obj.material) {
         for (const m of Array.isArray(obj.material) ? obj.material : [obj.material]) {
           // Material.dispose() doesn't cascade to textures, so per-walk maps
-          // (nametags, the billboard canvas, a water ramp) are freed here.
+          // (nametags, the billboard canvas, a water ramp, the Market's lit
+          // windows in emissiveMap) are freed here, in every texture slot.
           // The surface tiles from render/textures.js are NOT: they are
           // memoised for the app's lifetime and shared by every walk after
           // this one, and that module's header is explicit that this
           // traversal must leave them alone. They are named 'surface:<name>'
-          // by the painter, and THREE.Texture.copy carries that name onto the
-          // per-density clones, so the one check covers both.
-          if (m.map && !m.map.name?.startsWith('surface:')) m.map.dispose();
+          // by the painter, and freeMaterialMaps (render/freemaps.js) skips
+          // that name, which THREE.Texture.copy carries onto the clones.
+          freeMaterialMaps(m);
           m.dispose();
         }
       }
@@ -126,9 +128,11 @@ export function createWalkTeardown({ renderer, camera, composerRig, player, hud,
     session.find.dispose();
     session.holidayFinds?.dispose();
     session.storyCard?.dispose();
+    session.trial?.dispose(); // the skill trial's hoops, props, hazards and clock (game/trialhook.js); the offer stays ready
     session.rival.dispose();
     session.chasing = false;
     session.kittenEnc.dispose();
+    session.errands?.dispose();
     session.race.dispose();
     session.strayCats.dispose();
     session.clanCats.dispose();

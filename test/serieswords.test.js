@@ -61,11 +61,12 @@ import { styleFor, prizeVisit, VISIT_PRIZES } from '../src/visits.js';
 import '../src/world/housewingwords.js'; // the Old House east wing's lines join the phrase table (the three that take a set's word are recorded below)
 import { celebrationHtml } from '../src/ui/visitcelebration.js';
 import { FIGHT_TEACH, FIGHT_READ, FIGHT_LINES, renderChallengeHtml, renderFightHtml } from '../src/ui/fightui.js';
-import { renderFightMovesHtml, renderStarNamePicker } from '../src/ui/hometabs.js';
+import { renderStarNamePicker } from '../src/ui/hometabs.js';
+import { renderFightMovesHtml } from '../src/ui/skillsheet.js';
 import {
   campSoonLine, clanPickerModel, renderClanPickerHtml, renderClanMomentHtml, clanLineHtml, clanMomentDue,
 } from '../src/ui/clanpicker.js';
-import { renderColonyHtml } from '../src/ui/colonypanel.js';
+import { renderColonyHtml } from '../src/ui/colonysheet.js';
 import { ISLAND_WHERE, renderWorldMapHtml } from '../src/ui/territorymap.js';
 import { worldMapModel } from '../src/worldmap.js';
 import { buildDressingModel, placeWhyLine, renderPlacesSheetHtml } from '../src/ui/dressingroom.js';

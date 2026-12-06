@@ -11,6 +11,11 @@ import { wornNow } from '../src/outfits.js';
 import { CATALOG } from '../src/progression.js';
 import { phrase } from '../src/clanphrases.js';
 import { mulberry32 } from '../src/rng.js';
+import { setJobsForced } from '../src/jobs/jobflag.js';
+
+// These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
+// download). The same walk machinery with jobs on: test/jobswalklife.test.js.
+setJobsForced(false);
 
 // Teleport gates, milestone 2: the suit that puts itself on at a gate's far side. It is drawn from the place, never worn:
 // no suit id is ever in a save, an outfit or a code. The spike pair shows a look with ?suit=space or ?suit=dive.

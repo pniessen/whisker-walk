@@ -38,7 +38,7 @@ const kitten = () => ({ type: 'woods-cat', who: 'kitten', name: 'Kitten', coat: 
 const MOTHER_GAZE = { x: -2, y: 0.3, z: 52 }; // down the faint trail
 
 const KITTEN = Object.freeze({
-  id: 'woods-kitten', place: 'woods', icon: 'kitten', premise: 'woods.job.kitten.premise', finish: 'woods.job.kitten.finish', ending: 'woods-kitten-home', needs: ['grow'],
+  id: 'woods-kitten', place: 'woods', noticeR: 3.5, noticeStill: 0.6, icon: 'kitten', premise: 'woods.job.kitten.premise', finish: 'woods.job.kitten.finish', ending: 'woods-kitten-home', needs: ['grow'],
   cast: [look({ x: 8, z: 22 }), mother(), kitten()], // the mother is by the spawn from the glimpse on, the kitten sits in the hollow all the while; her first view looks west, between the mother and the column over the trailhead
   // the mother cat calling on the path by the spawn, then the sandy hollow with the kitten in it, where the lead begins
   glimpse: [
@@ -139,7 +139,7 @@ const elder = (index) => ({ type: 'woods-old', who: `old${index}`, index });
 const mouse = (extra = {}) => ({ type: 'woods-mouse', who: 'mouse', at: at2(MOUSE_START), yaw: yawFacing(MOUSE_START, { x: 0, z: 0 }), ...extra });
 
 const ELDERS = Object.freeze({
-  id: 'woods-elders', place: 'woods', icon: 'mouse', premise: 'woods.job.elders.premise', finish: 'woods.job.elders.finish', ending: 'woods-elders',
+  id: 'woods-elders', place: 'woods', noticeStill: 0.6, icon: 'mouse', premise: 'woods.job.elders.premise', finish: 'woods.job.elders.finish', ending: 'woods-elders',
   cast: [look(BRAMBLES), elder(0), elder(1)], // the camp's own old cats sit up and stare south from the glimpse to the ending
   // the brambles with the mouse, then the old cats at camp sitting up and staring south toward them, where the job ends
   glimpse: [

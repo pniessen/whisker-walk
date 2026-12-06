@@ -275,6 +275,8 @@ const KERCHIEFS = {
   // The Prism Charm (the Crystal Cave's second story): pale rose, blue and gold checks on a violet band
   prismcharm: { cloth: [0xf2c4d8, 0xa8c8f0, 0xf2d27a], band: [0x7a5ab0, 0x9a7ad0], knot: [0xf2c4d8, 0xa8c8f0] },
   piratebandana: { cloth: [0xc8322c, 0xf2ece0, 0xa8221e], band: [0x1c2a4a, 0x2a3a5e], knot: [0x2a3a5e, 0x1c2a4a] },
+  // the Sailor's Neck Scarf (the Docks' supper story): white with navy stripes
+  sailorneckscarf: { cloth: [0xf2f4f8, 0x8aa0cc, 0x1f3a78], stripe: 1, band: [0x1f3a78, 0x2f4f96], knot: [0x2f4f96, 0x1f3a78] },
 };
 const ginghamAt = (L, u, v, cell) => (L.net ? L.cloth[1] : L.stripe ? L.cloth[(Math.floor(v / cell) & 1) * 2] : L.cloth[(Math.floor(u / cell) & 1) + (Math.floor(v / cell) & 1)]);
 
@@ -411,6 +413,7 @@ export const FOUND_NECKS = Object.freeze({
   bdayrosette: addBirthdayRosette,
   stringbagscarf: kerchief('stringbagscarf'),
   piratebandana: kerchief('piratebandana'),
+  sailorneckscarf: kerchief('sailorneckscarf'),
   prismcharm: kerchief('prismcharm'),
   snowflakescarf: kerchief('snowflakescarf'),
   // the holiday outfits (src/foundwear/holidaywear.js)
@@ -630,7 +633,32 @@ const dressDreidel = charm([0x2f5fb0, 0xdfe6ee], (u) => [
   colour(new THREE.CylinderGeometry(0.1 * u, 0.1 * u, 0.5 * u, 4).translate(0, 0.75 * u, 0), 0xc9d3e0),
 ]);
 
+// Blue Ribbon (the Old House story's prize): a blue band, and at the throat a small bow (two loops, a knot and two tails). Faces -z, one mesh.
+const dressBow = charm([0x2f6fd0, 0x9fc6f4], (u) => [
+  ...[-1, 1].map((s) => colour(new THREE.SphereGeometry(0.36 * u, 6, 4).scale(1.5, 0.9, 0.45).translate(s * 0.46 * u, 0.2 * u, 0), () => 0x3f86e0)),
+  colour(new THREE.SphereGeometry(0.2 * u, 6, 4).translate(0, 0.2 * u, -0.1 * u), () => 0x24539c),
+  ...[-1, 1].map((s) => colour(new THREE.BoxGeometry(0.24 * u, 0.8 * u, 0.1 * u).rotateZ(s * 0.35).translate(s * 0.28 * u, -0.4 * u, -0.04 * u), () => 0x2f6fd0)),
+]);
+
+// Brass-button Collar (the Market story's prize): a navy band piped gold, and at the throat one big brass coat button, a raised rim and four dark holes. Faces -z, one mesh.
+const dressBrassButton = charm([0x2f4268, 0xe8c46a], (u) => [
+  colour(new THREE.CylinderGeometry(0.62 * u, 0.62 * u, 0.2 * u, 12, 1).rotateX(Math.PI / 2), 0xd9a63a),
+  colour(new THREE.TorusGeometry(0.52 * u, 0.1 * u, 4, 12).translate(0, 0, -0.1 * u), 0xf2cf6a),
+  ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([x, y]) => colour(new THREE.CylinderGeometry(0.09 * u, 0.09 * u, 0.06 * u, 6, 1).rotateX(Math.PI / 2).translate(x * 0.17 * u, y * 0.17 * u, -0.12 * u), 0x4a3414)),
+]);
+
+// Spangled Show Collar (the Fairground story's prize): a ginger-red band piped gold, and at the throat a gold show star with
+// a spangle either side. Faces -z, one mesh.
+const dressSpangles = charm([0xb8442a, 0xffd860], (u) => [
+  ...[0, 1, 2, 3, 4].map((i) => colour(new THREE.ConeGeometry(0.24 * u, 0.66 * u, 4).translate(0, 0.33 * u, 0).rotateZ((i * Math.PI * 2) / 5), 0xffd23a)),
+  colour(new THREE.SphereGeometry(0.24 * u, 6, 4).scale(1, 1, 0.6).translate(0, 0, -0.1 * u), 0xfff3b0),
+  ...[-1, 1].map((s) => colour(new THREE.OctahedronGeometry(0.2 * u).translate(s * 0.95 * u, 0.42 * u, 0), 0x9fe4ff)),
+]);
+
 export const FOUND_COLLARS = Object.freeze({
+  spangledcollar: Object.freeze({ ring: 0xb8442a, charmed: true, dress: dressSpangles }),
+  blueribbon: Object.freeze({ ring: 0x2f6fd0, charmed: true, dress: dressBow }),
+  brassbuttoncollar: Object.freeze({ ring: 0x2f4268, charmed: true, dress: dressBrassButton }),
   dreidelcharm: Object.freeze({ ring: 0x2f5fb0, charmed: true, dress: dressDreidel }),
   lanterncharm: Object.freeze({ ring: 0xd9a441, charmed: true, dress: dressLantern }),
   jinglecollar: Object.freeze({ ring: 0xc8303a, charmed: true, dress: dressJingle }),

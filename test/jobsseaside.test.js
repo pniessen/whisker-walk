@@ -42,13 +42,13 @@ const same = (a, b) => expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(0.0
 
 describe('the Seaside job: the recipe', () => {
   it('is one job, in the Seaside, in the place registry, with the id the pick wants', () => {
-    expect(RECIPES.map((r) => r.id)).toEqual(['seaside-flag']);
+    expect(RECIPES.map((r) => r.id)).toEqual(['seaside-flag', 'seaside-lunch', 'seaside-ball']);
     expect(JOB.place).toBe('seaside');
     expect(RECIPES_BY_PLACE.seaside).toBe(RECIPES);
     expect(typeof PLACE_LOADERS.seaside).toBe('function');
     expect(JOB_PLACES).toContain('seaside');
     expect(devRecipe('?jobs=1&jobdev=seaside-flag')).toBe(JOB);
-    expect(planJob('seaside', { search: '' })).toBe(JOB);
+    expect(RECIPES).toContain(planJob('seaside', { search: '' }));
   });
   it('passes validateJob and has every hook (fx, actors, ending) it names, for every seed', () => {
     expect(validateJob(JOB)).toEqual([]);
@@ -454,23 +454,22 @@ describe('the Seaside job: the finish', () => {
   });
 });
 
-describe('the Seaside job: the beach\'s own boy, gull and gull-heist sit out on a job walk', () => {
+describe('the Seaside job: the beach\'s own boy, gull and gull-heist sit out while a job runs', () => {
   const ids = (a) => a.moments.map((m) => m.id);
   const hiddenGull = (life, id) => life.gulls.gulls.find((g) => g.g.id === id).y < -10;
   const kidFigure = (life) => life.folk.figures.find((f) => f.id === 'kneel-kid');
-  const lifeOf = (a, jobActive, extra = {}) => a.life({ scene: new THREE.Scene(), people: createPeopleKit, jobActive, reducedMotion: false, tier: { rung: 0 }, ...extra });
+  const lifeOf = (a, running, extra = {}) => { const life = a.life({ scene: new THREE.Scene(), people: createPeopleKit, reducedMotion: false, tier: { rung: 0 }, ...extra }); if (running) life.jobQuiet(true); return life; };
   it('without a job the beach keeps both moments, its boy and its gull', () => {
     const a = build(new THREE.Scene());
     expect(ids(a)).toEqual(['gull-heist', 'crab-race']);
     const life = lifeOf(a, false);
     life.update(0.1, 0.1, { x: 18, z: 42 });
-    expect(life.restoreErrand).toBeUndefined();
     expect(kidFigure(life).group.visible).toBe(true);
     expect(hiddenGull(life, 'post-1')).toBe(false);
     expect(ids(a)).toEqual(['gull-heist', 'crab-race']);
     life.dispose();
   });
-  it('on a job walk the heist is out of the moments, the kneeling boy and the first post\'s gull are out of sight (his grown-up and the other gulls stay), and restoreErrand() puts it all back once', () => {
+  it('while a job runs the heist is out of the moments, the kneeling boy and the first post\'s gull are out of sight (his grown-up and the other gulls stay), and it is all back when the job is gone, every time', () => {
     const a = build(new THREE.Scene());
     const life = lifeOf(a, true);
     life.update(0.1, 0.1, { x: 18, z: 42 });
@@ -481,16 +480,22 @@ describe('the Seaside job: the beach\'s own boy, gull and gull-heist sit out on 
     expect(hiddenGull(life, 'post-2')).toBe(false);
     expect(life.update).toBeTypeOf('function');
     expect(life.dispose).toBeTypeOf('function');
-    life.restoreErrand();
+    life.jobQuiet(false);
     life.update(0.1, 0.2, { x: 18, z: 42 });
     expect(ids(a)).toEqual(['gull-heist', 'crab-race']);
     expect(kidFigure(life).group.visible).toBe(true);
     expect(hiddenGull(life, 'post-1')).toBe(false);
-    life.restoreErrand();
+    life.jobQuiet(false);
+    expect(ids(a)).toEqual(['gull-heist', 'crab-race']);
+    life.jobQuiet(true); // a second job
+    life.update(0.1, 0.3, { x: 18, z: 42 });
+    expect(ids(a)).toEqual(['crab-race']);
+    expect(hiddenGull(life, 'post-1')).toBe(true);
+    life.jobQuiet(false);
     expect(ids(a)).toEqual(['gull-heist', 'crab-race']);
     life.dispose();
   });
-  it('the job\'s finish (jobFlags.restoreFolk) puts back the boy and the gull but leaves the heist out for the rest of the walk', () => {
+  it('the job\'s finish (jobFlags.restoreFolk) puts back the boy and the gull but leaves the heist out until the job is gone', () => {
     const a = build(new THREE.Scene());
     const life = lifeOf(a, true);
     life.update(0.1, 0.1, { x: 18, z: 42 });
@@ -499,6 +504,8 @@ describe('the Seaside job: the beach\'s own boy, gull and gull-heist sit out on 
     expect(kidFigure(life).group.visible).toBe(true);
     expect(hiddenGull(life, 'post-1')).toBe(false);
     expect(ids(a)).toEqual(['crab-race']);
+    life.jobQuiet(false);
+    expect(ids(a)).toEqual(['gull-heist', 'crab-race']);
     life.dispose();
   });
   it('under reduced motion (the gulls are written once) the borrowed gull is still hidden, and still comes back', () => {
@@ -506,34 +513,35 @@ describe('the Seaside job: the beach\'s own boy, gull and gull-heist sit out on 
     const life = lifeOf(a, true, { reducedMotion: true });
     life.update(0.1, 0.1, { x: 18, z: 42 });
     expect(hiddenGull(life, 'post-1')).toBe(true);
-    life.restoreErrand();
+    life.jobQuiet(false);
     expect(hiddenGull(life, 'post-1')).toBe(false);
     life.dispose();
   });
-  it('the world\'s villager on the pier (32, -10) is out of sight on a job walk, and comes back with restoreErrand() and with the job\'s finish, not touched without a job', () => {
+  it('the world\'s villager on the pier (32, -10) is out of sight while a job runs, and comes back when it is gone and with the job\'s finish, not touched without a job', () => {
     const mk = () => ({ list: [{ type: 'villager', def: { x: 32, z: -10 }, hidden: false, group: { visible: true } }, { type: 'villager', def: { x: 18, z: 16 }, hidden: false, group: { visible: true } }] });
     let a = build(new THREE.Scene()), cr = mk();
     lifeOf(a, false, { critters: cr });
     expect(cr.list.map((c) => c.hidden)).toEqual([false, false]);
-    for (const how of ['restoreErrand', 'finish']) {
+    for (const how of ['gone', 'finish']) {
       a = build(new THREE.Scene()); cr = mk();
       const life = lifeOf(a, true, { critters: cr });
       expect(cr.list.map((c) => c.hidden), how).toEqual([true, false]); // only the pier's one
       expect(cr.list[0].group.visible).toBe(false);
-      if (how === 'finish') a.jobFlags.restoreFolk(); else life.restoreErrand();
+      if (how === 'finish') a.jobFlags.restoreFolk(); else life.jobQuiet(false);
       expect(cr.list.map((c) => c.hidden), how).toEqual([false, false]);
       expect(cr.list[0].group.visible).toBe(true);
       life.dispose();
     }
   });
-  it('without the people factory (the picture pages) the life still builds on a job walk and restores', () => {
+  it('without the people factory (the picture pages) the life still builds, quiets and restores', () => {
     const a = build(new THREE.Scene());
-    const life = createSeasideLife({ scene: new THREE.Scene(), jobActive: true, tier: { rung: 0 } });
+    const life = createSeasideLife({ scene: new THREE.Scene(), tier: { rung: 0 } });
+    life.borrowFolk();
     life.restoreFolk();
     life.dispose();
     expect(ids(a)).toEqual(['gull-heist', 'crab-race']);
   });
-  it('a second build of the Seaside is not touched by the first one\'s job walk', () => {
+  it('a second build of the Seaside is not touched by the first one\'s job', () => {
     const a = build(new THREE.Scene());
     lifeOf(a, true);
     expect(ids(build(new THREE.Scene()))).toEqual(['gull-heist', 'crab-race']);

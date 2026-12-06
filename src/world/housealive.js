@@ -58,7 +58,7 @@ function roundTexture() {
 
 // createHouseCreatures({ scene, audio, reducedMotion, low, season, dayKey, lamps, rhythm, rain, wallUp }) -> { points, update(dt, cat, full), dispose }
 // `rhythm` is houseglow.js's live { day, lamp }; `wallUp()` is how far the hall's south wall stands (0..1; the robin's sill is on it); `lamps` is the plan's lamp list.
-export function createHouseCreatures({ scene, audio = /** @type {import('../types/net.js').AudioApi | null} */ (null), reducedMotion = false, low = false, dayKey = 0, lamps = [], rhythm, rain = false, wallUp = () => 1, mood = /** @type {{ steam: number } | null} */ (null), jobFlags = /** @type {{ dog?: { on?: boolean, look: number } } | null} */ (null) }) {
+export function createHouseCreatures({ scene, audio = /** @type {import('../types/net.js').AudioApi | null} */ (null), reducedMotion = false, low = false, dayKey = 0, lamps = [], rhythm, rain = false, wallUp = () => 1, mood = /** @type {{ steam: number } | null} */ (null), jobFlags = /** @type {{ dog?: { on?: boolean, look: number }, robinAway?: boolean, mouseAway?: boolean } | null} */ (null) }) {
   const pos = [], col = [], siz = [];
   const lin = (c) => c * c * (0.35 + 0.65 * c); // an sRGB-looking colour (the way these are written) to the linear value the material wants
   const add = (r, g, b, s) => { pos.push(0, HIDE, 0); col.push(lin(r), lin(g), lin(b)); siz.push(s * K); return siz.length - 1; };
@@ -82,6 +82,7 @@ export function createHouseCreatures({ scene, audio = /** @type {import('../type
     const m = { x: 0, z: 0, dx: 1, dz: 0 };
     mk('ground', (c) => {
       at(hole, 4.24, 0.1, -0.9);
+      if (jobFlags?.mouseAway) { st = 0; tm = 0; hide(body, 7); return; } // a place job's own mouse is out (houseacts.js): only the hole stays
       if (still) st = 1;
       const near = c.y < 1 && Math.hypot(c.x - 8, c.z + 1) < 10;
       if (st === 0) { hide(body, 7); if (near && (wait -= c.dt * (rhythm.day < 0.5 ? 1.6 : 1)) <= 0) { st = 1; tm = 0; audio?.peep?.(0.12); } return; }
@@ -165,6 +166,7 @@ export function createHouseCreatures({ scene, audio = /** @type {import('../type
     const body = add(0.52, 0.36, 0.24, 0.15), breast = add(0.96, 0.42, 0.18, 0.11), head = add(0.5, 0.35, 0.22, 0.1), eye = add(0.05, 0.04, 0.04, 0.03), beak = add(0.95, 0.8, 0.2, 0.03), tail = add(0.3, 0.22, 0.16, 0.07);
     let x = 2, dir = 1, hopT = 0, gone = 0, goalX = 2.4, peck = 0;
     mk('ground', (c) => {
+      if (jobFlags?.robinAway) { hide(body, 6); return; } // a place job's own robin is in the house (houseacts.js)
       const up = wallUp() > 0.97;
       if (rhythm.day < 0.45 || rain || (c.y < 1 && c.dw < 1.3 && !still && gone <= 0 && up && (gone = 12) > 0)) { hide(body, 6); return; }
       if (gone > 0) { gone -= still ? 0 : c.dt; hide(body, 6); return; }

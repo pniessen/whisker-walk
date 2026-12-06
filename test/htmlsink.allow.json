@@ -56,11 +56,12 @@
   },
   {
    "file": "src/game/walk.js",
-   "why": "bankedLines(..., { html: true }) output: the carried item name is escapeHtml-ed inside it, the rest is constant text and numbers.",
+   "why": "bankedLines(..., { html: true }) output: the carried item name and each Winter Lights line are escapeHtml-ed inside it, the rest is constant text and numbers.",
    "items": {
     "endWalk::lines.best": 1,
     "endWalk::lines.streak": 1,
     "endWalk::lines.mochi": 1,
+    "endWalk::lines.winter": 1,
     "endWalk::lines.brought": 1
    }
   },
@@ -75,8 +76,14 @@
    "file": "src/game/walk.js",
    "why": "pauseCardFor (game/walkcards.js) builds the pause card from pauseCardHtml/padHtml; its own holes are scanned there.",
    "items": {
-    "startWalk::sink=pauseCardFor(session, getIsTouch(), pauseSoundOf(settings))": 1,
     "walkOn::sink=pauseCardFor(s, getIsTouch(), pauseSoundOf(settings), line)": 1
+   }
+  },
+  {
+   "file": "src/game/walkstart.js",
+   "why": "pauseCardFor (game/walkcards.js) builds the pause card from pauseCardHtml/padHtml; its own holes are scanned there. (startWalk's closing steps, lifted out of walk.js: review F)",
+   "items": {
+    "finishStart::sink=pauseCardFor(session, getIsTouch(), pauseSoundOf(settings))": 1
    }
   },
   {
@@ -122,8 +129,14 @@
    "file": "src/main.js",
    "why": "pauseCardFor (game/walk.js) builds the pause card from pauseCardHtml/padHtml; its own holes are scanned there.",
    "items": {
-    "onLessonChange::sink=pauseCardFor(s, isTouch, pauseSound())": 1,
-    "init::sink=pauseCardFor(session, isTouch, pauseSound())": 1
+    "onLessonChange::sink=pauseCardFor(s, isTouch, pauseSound())": 1
+   }
+  },
+  {
+   "file": "src/boot/overlayclicks.js",
+   "why": "pauseCardFor (game/walk.js) builds the pause card from pauseCardHtml/padHtml; its own holes are scanned there. (This click handler moved out of init() in main.js, review F.)",
+   "items": {
+    "attachOverlayClicks::sink=pauseCardFor(getSession(), getIsTouch(), pauseSound())": 1
    }
   },
   {
@@ -213,7 +226,7 @@
    }
   },
   {
-   "file": "src/ui/colonypanel.js",
+   "file": "src/ui/colonysheet.js",
    "why": "a number from a computed model object (coordinate, price, points, counter, index); no player text",
    "items": {
     "catCard::p.need": 2,
@@ -276,6 +289,7 @@
     "todayHtml::extrasHtml": 1,
     "renderDressingRoomHtml::headerHtml": 2,
     "renderDressingRoomHtml::ui.builderHtml": 1,
+    "renderDressingRoomHtml::ui.statsHtml ?? ''": 1,
     "renderDressingRoomHtml::ui.wardrobe ? extrasHtml : ''": 1,
     "renderDressingRoomHtml::startHtml": 1,
     "renderPlacesSheetHtml::clanLineHtml": 1,
@@ -372,10 +386,12 @@
    }
   },
   {
-   "file": "src/ui/hometabs.js",
-   "why": "a number from a computed model object (coordinate, price, points, counter, index); no player text",
+   "file": "src/ui/skillsheet.js",
+   "why": "a number from a computed model object (coordinate, price, points, counter, index); no player text. need and have come through safeCount (a whole number, never text); moved here from ui/hometabs.js with the Skills sheet",
    "items": {
-    "renderFightMovesHtml::m.price": 1
+    "renderFightMovesHtml::m.price": 1,
+    "skillCard::need": 1,
+    "skillCard::stat ? `now ★${escapeHtml(String(have))}` : `${have}/${need}`": 1
    }
   },
   {

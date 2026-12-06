@@ -15,6 +15,7 @@ import { createReefBeauty4 } from './reefbeauty4.js';
 import { createReefBeauty5, nightOn } from './reefbeauty5.js';
 import { createReefBeauty6 } from './reefbeauty6.js';
 import { reefY } from './reefplan.js';
+import { placeBelow } from './guideroom.js';
 
 export const LINE_SECONDS = 4.5; // how long a soft line stays up
 
@@ -24,7 +25,7 @@ function mountLine(doc) {
   const wrap = doc.createElement('div');
   wrap.className = 'reef-line';
   wrap.setAttribute('aria-live', 'polite');
-  wrap.style.cssText = 'position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:5;font:600 13px system-ui,sans-serif;color:#eaffff;text-shadow:0 1px 2px rgba(0,40,60,.6)';
+  wrap.style.cssText = 'position:absolute;top:calc(max(16px, env(safe-area-inset-top)) + 48px);left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:5;font:600 13px system-ui,sans-serif;color:#eaffff;text-shadow:0 1px 2px rgba(0,40,60,.6)';
   const line = doc.createElement('div');
   line.style.cssText = 'min-height:1em;opacity:0;transition:opacity .4s;background:rgba(20,80,100,.55);padding:2px 10px;border-radius:10px';
   wrap.append(line);
@@ -54,12 +55,16 @@ export function createReefLife({ scene, reducedMotion = false, tier, audio, doc 
   const gauge = mountLine(doc);
   let lineLeft = 0;
   let clock = 0;
+  // the soft line stands under the top row, the direction line and any message there, never on the points (world/guideroom.js)
+  let placeIn = 0;
+  const place = () => { placeIn = 0.25; if (gauge) placeBelow(gauge.wrap, doc, doc.defaultView ?? undefined, '[data-guide-line], #hud-toasts > *'); };
 
   const say = (text) => {
     if (!gauge) return;
     gauge.line.textContent = text;
     gauge.line.style.opacity = '1';
     lineLeft = LINE_SECONDS;
+    place();
   };
 
   return {
@@ -88,6 +93,7 @@ export function createReefLife({ scene, reducedMotion = false, tier, audio, doc 
       if (kelpTime?.uCat && catPos && !reducedMotion) kelpTime.uCat.value.set(catPos.x, catPos.y, catPos.z);
       if (lineLeft > 0) {
         lineLeft -= dt;
+        if ((placeIn -= dt) <= 0) place();
         if (lineLeft <= 0 && gauge) gauge.line.style.opacity = '0';
       }
     },

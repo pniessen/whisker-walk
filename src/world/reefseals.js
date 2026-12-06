@@ -163,6 +163,22 @@ export function sealPose(s, t, anchor, cat = /** @type {{ x: number, z: number }
   out.look = look;
   return out;
 }
+// How far a free swimming seal must rise so it does not pass between the camera and her (it swims up and over). 0 away from that line, beyond her, and when
+// the camera is at her own eyes (a photo). Continuous in every input: it fades in between `outer` and `inner` metres from the line on the ground.
+export const VIEW = Object.freeze({ inner: 1.4, outer: 2.8, over: 1.15, past: 1.5 });
+export function viewLift(seal, cat, cam) {
+  if (!cat || !cam) return 0;
+  const dx = cam.x - cat.x; const dz = cam.z - cat.z; const len = Math.hypot(dx, dz);
+  const far = smooth(len - 1);
+  if (far <= 0) return 0;
+  const raw = ((seal.x - cat.x) * dx + (seal.z - cat.z) * dz) / (len * len);
+  const u = clamp(raw, 0, 1 + VIEW.past / len);
+  const off = Math.hypot(seal.x - cat.x - dx * u, seal.z - cat.z - dz * u);
+  const w = far * smooth(raw * len + 0.5) * smooth((VIEW.outer - off) / (VIEW.outer - VIEW.inner));
+  if (w <= 0) return 0;
+  const eye = (cat.y ?? 0) + 0.3;
+  return w * Math.max(0, eye + Math.min(1, u) * (cam.y - eye) + VIEW.over - seal.y);
+}
 // The sleeper: lying on its rock, breathing slowly. { x, y, z, yaw, breathe (-1 to 1) }.
 export function sleeperPose(s, t, out = {}) {
   out.x = SEAL_ROCK.x; out.z = SEAL_ROCK.z;

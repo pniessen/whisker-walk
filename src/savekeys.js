@@ -35,13 +35,16 @@ export const KEPT_KEYS = Object.freeze([
   'whisker-walk-perf-log', // the device's performance log (src/perflog.js): numbers about the device, not the cat
   'whisker-walk-perf-upload', // this install's random performance-report token and the day of its last summary (src/perfupload.js): not derived from the cat
   'whisker-walk-job-log', // where players got stuck in place jobs (src/jobs/joblog.js): device only, never uploaded
+  'whisker-walk-mochi-log', // how Mochi's walks and her lesson went (src/placestory/mochi/log.js): device only, never uploaded
   'whisker-walk-coop', // couch co-op settings (follow, pads) are per device, like the TV mode
   'whisker-walk-den-tab', 'whisker-walk-builder-pose', // how this screen was last left (a tab, a pose)
   PLAYERS_KEY, // the list of players on this device and which one is playing (src/players.js)
   FRESH_BACKUP_KEY, // the rollback slot
+  'whisker-walk-board-profiles', // the Board console build: which console profile plays which player (src/board/profiles.js); kept, so a fresh cat keeps it
+  'whisker-walk-board-mirror', // the Board console build: this install has been checked against the console's own saves (src/board/save.js); a fresh cat must not bring the old one back
 ]);
-/** Strings in src/ that look like keys but are not storage keys (a hashing salt, the vault's authenticated text). */
-export const NOT_KEYS = Object.freeze(['whisker-walk-redeem-v1', 'whisker-walk-series-v1']);
+/** Strings in src/ that look like keys but are not storage keys (a hashing salt, the vault's authenticated text, the prefix). */
+export const NOT_KEYS = Object.freeze(['whisker-walk-redeem-v1', 'whisker-walk-series-v1', 'whisker-walk-']); // and the bare prefix the Board save mirror matches (src/board/save.js)
 
 /** 'reset' | 'kept' | null (null: not classified, which test/freshcat.keys.test.js refuses). */
 export function classify(key) {

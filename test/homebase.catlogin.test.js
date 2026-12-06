@@ -439,7 +439,7 @@ describe('Add a device: the hop code (hidden: UI.hop is off; these run with it o
   const flush = async (ms = 0) => { await vi.advanceTimersByTimeAsync(ms); };
   const hopExtra = (over = {}) => {
     server = createFakeHopServer({ cats: { [CODE]: SECRET } });
-    cloud = createCloud({ rpc: server.rpc, select: async () => [] });
+    cloud = createCloud({ rpc: server.rpc });
     return { hopHost: vi.fn(() => ({ cloud, code: CODE, secret: SECRET })), hopCloud: vi.fn(() => cloud), ...over };
   };
   const hopOf = () => html().match(/data-hop-code>([A-Z0-9]{6})</)?.[1];
@@ -499,7 +499,7 @@ describe('Add a device: the hop code (hidden: UI.hop is off; these run with it o
   it('a server without step 3 says it is not ready, and the sheet still works', async () => {
     await setup({ linked: CODE, extra: hopExtra() });
     server = createFakeHopServer({ cats: { [CODE]: SECRET }, missing: true });
-    cloud = createCloud({ rpc: server.rpc, select: async () => [] });
+    cloud = createCloud({ rpc: server.rpc });
     await click({ id: 'catlogin-hop-add' });
     await vi.waitFor(() => expect(html()).toContain('Adding a device is not ready yet. Use your cat code for now.'));
     expect(html()).toContain('id="sync-now"');
@@ -507,7 +507,7 @@ describe('Add a device: the hop code (hidden: UI.hop is off; these run with it o
   it('no network says the plain offline line', async () => {
     await setup({ linked: CODE, extra: hopExtra() });
     server = createFakeHopServer({ cats: { [CODE]: SECRET }, offline: true });
-    cloud = createCloud({ rpc: server.rpc, select: async () => [] });
+    cloud = createCloud({ rpc: server.rpc });
     await click({ id: 'catlogin-hop-add' });
     await vi.waitFor(() => expect(html()).toContain('Connect to the internet and try again.'));
   });
@@ -578,7 +578,7 @@ describe('Add a device: the hop code (hidden: UI.hop is off; these run with it o
   it('an old server (no hop functions) says so and the cat code way is still there', async () => {
     await setup({ extra: hopExtra() });
     server = createFakeHopServer({ cats: {}, missing: true });
-    cloud = createCloud({ rpc: server.rpc, select: async () => [] });
+    cloud = createCloud({ rpc: server.rpc });
     await click({ id: 'catlogin-bring' });
     await click({ id: 'catlogin-hop-have' });
     type('catlogin-hop-code', 'ABCDEF');

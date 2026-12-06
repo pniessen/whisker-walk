@@ -41,6 +41,21 @@ describe('ci.yml (checks on pull requests)', () => {
     expect(ci).toContain('grep -rl "ww-private-family" dist');
   });
 
+  it('runs the same npm scripts as deploy.yml, both ways, so neither can drift (review 2026-12-05, #8)', () => {
+    const scripts = (yml) => [...new Set(runs(yml).filter((r) => /^npm (run|ci)\b/.test(r)))].sort();
+    expect(scripts(ci).length).toBeGreaterThanOrEqual(8);
+    expect(scripts(deploy)).toEqual(scripts(ci));
+  });
+
+  it('gives every job that installs and runs code a time limit, in both files', () => {
+    for (const [name, yml] of [['ci.yml', ci], ['deploy.yml', deploy]]) {
+      for (const job of ['static', 'test', 'build']) {
+        const body = yml.split(new RegExp(`^  ${job}:\n`, 'm'))[1]?.split(/^  [a-z][\w-]*:\n/m)[0] ?? '';
+        expect(body, `${name} ${job}`).toMatch(/^    timeout-minutes: \d+/m);
+      }
+    }
+  });
+
   it('uses the same Node and action versions as deploy.yml', () => {
     expect(ci).toMatch(/node-version: 26/);
     expect(deploy).toMatch(/node-version: 26/);

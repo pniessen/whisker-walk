@@ -16,89 +16,39 @@ import { MORE_SLOTS_PRICE, lookKey } from '../customcats.js';
 import { buildDressingModel, renderDressingRoomHtml, renderSlotPickerHtml, renderPlacesSheetHtml, resolveSheet } from './dressingroom.js';
 import { tvState, tvHooks } from '../tvseam.js';
 import { validPetName } from '../net.js';
+import { INITIAL_DRESSING_UI, reduceDressingUi } from './dressingroomstate.js';
+import { liveStats } from '../catstats/liveload.js';
 import { newBuilder, editBuilder, reduceBuilder, isDirty, buildBuilderModel, renderBuilderHtml, doneLabel, DONE_WAIT_CLASS } from './catbuilder.js';
 
-// Launch A: home is the cat, Wearing and Today's walk; Dress up opens the
-// wardrobe (the slot grid) in place, and "🔒 N more" shows the locked cats.
-export const INITIAL_DRESSING_UI = Object.freeze({ wardrobe: false, moreCats: false, openSlot: /** @type {string | null} */ (null), previewCat: /** @type {string | null} */ (null), tryOn: /** @type {{ slot: string, id: string } | null} */ (null), builder: /** @type {{ mode?: string, id?: string, confirmLeave?: boolean, draft: { name: string, personality: string, look: object } } | null} */ (null), outfitAsk: /** @type {string | null} */ (null), mapCard: /** @type {string | null} */ (null) });
+export { INITIAL_DRESSING_UI, reduceDressingUi };
+
+/**
+ * Name ideas from the lazy nameideas.js (loaded the first time the builder shows): [] until it has loaded,
+ * then onLoaded re-renders. The cat being edited does not count as taken. `round` is the "More ideas" count.
+ */
+const nameIdeas = (() => {
+  /** @type {typeof import('./nameideas.js') | null} */
+  let mod = null;
+  let loading = false;
+  return {
+    round: 0,
+    /** @param {number} round @param {{ id?: string, name: string }[]} cats @param {string | null | undefined} editing @param {() => void} onLoaded */
+    get(round, cats, editing, onLoaded) {
+      if (!mod && !loading) {
+        loading = true;
+        import('./nameideas.js').then((m) => { mod = m; onLoaded(); }).catch(() => { loading = false; });
+      }
+      return mod ? mod.nameIdeas({ taken: cats.filter((c) => c.id !== editing).map((c) => c.name), round }) : /** @type {string[]} */ ([]);
+    },
+  };
+})();
 
 const has = (obj, k) => !!obj && typeof k === 'string' && Object.prototype.hasOwnProperty.call(obj, k);
 
-// Pure: (ui, action) -> ui. Unknown actions return the same object.
-//   {type:'wardrobe', open}        open the wardrobe, or close it (closing
-//                                   also closes the slot and drops a try-on)
-//   {type:'more-cats'}             show / hide the locked cats in the strip
-//   {type:'preview-cat', id, owned} show a locked cat in the hero; an owned
-//                                   pick (owned:true, or id null) clears it
-//   {type:'slot', slot}            toggle a slot's picker; leaving the
-//                                   tried-on slot drops the try-on
-//   {type:'try-on', slot, id}      try an accessory (again = take it off;
-//                                   id null = clear)
-//   {type:'clear-preview'}         drop preview cat and try-on, close
-//                                   the builder unsaved and the map's card
-//   {type:'builder', builder}      open, update or (null) close the builder;
-//                                   opening it drops the preview and try-on
-//   {type:'builder-done'}          the builder saved: close it, into the wardrobe
-//   {type:'outfit-ask', id}        ask "Delete Outfit N?" under that one saved
-//                                   outfit (id null = stop asking); only one
-//                                   row asks at a time, and it is never saved
-//   {type:'map-card', id}          open the world map's pop-up card for that
-//                                   areaId (anything not a string closes it)
-export function reduceDressingUi(ui, action) {
-  const cur = ui && typeof ui === 'object' ? ui : INITIAL_DRESSING_UI;
-  switch (action && action.type) {
-    case 'wardrobe': {
-      const open = !!action.open;
-      if (open === !!cur.wardrobe) return cur;
-      return open ? { ...cur, wardrobe: true } : { ...cur, wardrobe: false, openSlot: null, tryOn: null, outfitAsk: null };
-    }
-    case 'more-cats':
-      return { ...cur, moreCats: !cur.moreCats };
-    case 'preview-cat': {
-      const next = action.owned || typeof action.id !== 'string' ? null : action.id;
-      return next === cur.previewCat ? cur : { ...cur, previewCat: next };
-    }
-    case 'slot': {
-      if (typeof action.slot !== 'string') return cur;
-      const openSlot = cur.openSlot === action.slot ? null : action.slot;
-      const tryOn = cur.tryOn && cur.tryOn.slot === openSlot ? cur.tryOn : null;
-      return { ...cur, openSlot, tryOn, outfitAsk: null };
-    }
-    case 'try-on': {
-      if (typeof action.id !== 'string' || typeof action.slot !== 'string') {
-        return cur.tryOn ? { ...cur, tryOn: null } : cur;
-      }
-      const same = cur.tryOn && cur.tryOn.slot === action.slot && cur.tryOn.id === action.id;
-      return { ...cur, openSlot: action.slot, tryOn: same ? null : { slot: action.slot, id: action.id } };
-    }
-    case 'clear-preview':
-      return cur.previewCat === null && cur.tryOn === null && (cur.builder ?? null) === null && (cur.outfitAsk ?? null) === null
-        && (cur.mapCard ?? null) === null
-        ? cur : { ...cur, previewCat: null, tryOn: null, builder: null, outfitAsk: null, mapCard: null };
-    case 'map-card': {
-      const id = typeof action.id === 'string' ? action.id : null;
-      return id === (cur.mapCard ?? null) ? cur : { ...cur, mapCard: id };
-    }
-    case 'outfit-ask': {
-      const id = typeof action.id === 'string' ? action.id : null;
-      return id === (cur.outfitAsk ?? null) ? cur : { ...cur, outfitAsk: id };
-    }
-    case 'builder': {
-      const builder = action.builder && typeof action.builder === 'object' ? action.builder : null;
-      if (builder === (cur.builder ?? null)) return cur;
-      return cur.builder || !builder ? { ...cur, builder } : { ...cur, builder, previewCat: null, tryOn: null, openSlot: null };
-    }
-    case 'builder-done':
-      return { ...cur, builder: null, wardrobe: true, openSlot: null, previewCat: null, tryOn: null };
-    default:
-      return cur;
-  }
-}
-
 const DR_SELECTOR = '[data-dr-sheet],[data-dr-buy-cat],[data-dr-place-buy],[data-dr-cat],[data-dr-acc],[data-dr-slot],[data-dr-place],[data-dr-wardrobe],'
   + '[data-dr-wardrobe-done],[data-dr-more-cats],[data-dr-outfit],[data-dr-outfit-save],[data-dr-outfit-del],[data-dr-outfit-yes],[data-dr-outfit-keep],'
-  + '[data-dr-mine],[data-dr-make],[data-dr-buy-slots],[data-dr-remove-all],[data-dr-remove-cats],[data-dr-edit],[data-dr-pose],[data-cb-pick],[data-cb-personality],[data-cb-cancel],[data-cb-name-open],[data-cb-done],[data-cb-leave],[data-cb-stay],'
-  + '[data-dr-map-place],[data-dr-map-close]';
+  + '[data-dr-mine],[data-dr-make],[data-dr-buy-slots],[data-dr-remove-all],[data-dr-remove-cats],[data-dr-edit],[data-dr-pose],[data-cb-pick],[data-cb-personality],[data-cb-cancel],[data-cb-name-open],[data-cb-idea],[data-cb-more-ideas],[data-cb-done],[data-cb-leave],[data-cb-stay],'
+  + '[data-dr-map-place],[data-dr-map-close],[data-dr-choose],[data-dr-choose-done]';
 // Opening the world map's card lands focus on its one button (or ✕ when it
 // has none), by keyboard or touch; a keyboard close goes back to the place on
 // the map.
@@ -118,6 +68,30 @@ function readPose(storage) {
 }
 function writePose(storage, pose) {
   try { storage?.setItem?.(BUILDER_POSE_KEY, pose); } catch { /* private window: this visit only */ }
+}
+
+// The selector for the control a keyboard tap should land on after its render.
+function focusTwin(d) {
+  const q = (v) => String(v).replace(/["\\]/g, '');
+  if (d.drWardrobe !== undefined) return '[data-dr-wardrobe-done]';
+  if (d.drWardrobeDone !== undefined) return '[data-dr-wardrobe]';
+  if (d.drMoreCats !== undefined) return '[data-dr-more-cats]';
+  if (d.drSlot !== undefined) return `[data-dr-slot="${q(d.drSlot)}"]`;
+  if (d.drChoose !== undefined) return '[data-dr-choose-done]';
+  if (d.drChooseDone !== undefined) return '[data-dr-choose]';
+  if (d.drCat !== undefined) return `[data-dr-cat="${q(d.drCat)}"]`;
+  if (d.drMine !== undefined) return `[data-dr-mine="${q(d.drMine)}"]`;
+  if (d.drAcc !== undefined) return `[data-dr-acc="${q(d.drAcc)}"]`;
+  if (d.drRemoveAll !== undefined) return '[data-dr-wardrobe-done]';
+  if (d.drOutfit !== undefined) return `[data-dr-outfit="${q(d.drOutfit)}"]`;
+  // ✕ opens the question: land on the safe answer. Keep it brings ✕ back;
+  // saving disables the button and Yes removes the row: land on the save button's place.
+  if (d.drOutfitDel !== undefined) return `[data-dr-outfit-keep="${q(d.drOutfitDel)}"]`;
+  if (d.drOutfitKeep !== undefined) return `[data-dr-outfit-del="${q(d.drOutfitKeep)}"]`;
+  if (d.drOutfitSave !== undefined || d.drOutfitYes !== undefined) return '[data-dr-outfit-save]';
+  if (d.drMapPlace !== undefined) return MAP_CARD_FOCUS;
+  if (d.drMapClose !== undefined) return `[data-dr-map-place="${q(d.drMapClose)}"]`;
+  return null;
 }
 
 /** @param {any} opts */
@@ -167,13 +141,12 @@ export function createDressingRoom({
     pickerBusy = true;
     let name = /** @type {string | null} */ (null);
     try {
-      name = await /** @type {(o: object) => Promise<string | null>} */ (tvHooks.picker)({ initial: ui.builder.draft.name, valid: validPetName, titleId: 'pad.picker.title.cat' });
+      name = await /** @type {(o: object) => Promise<string | null>} */ (tvHooks.picker)({ initial: ui.builder.draft.name, valid: validPetName, titleId: 'pad.picker.title.cat', ideas: (r) => nameIdeas.get(r, myCats(), ui.builder?.id, onChange) });
     } catch { /* no picker: the box still works */ }
     pickerBusy = false;
     if (!ui.builder) return;
     if (name != null) builderOp({ type: 'name', value: name });
-    focusAfter = '[data-cb-name-open]';
-    renderPending = false;
+    focusAfter = '[data-cb-name-open]'; renderPending = false;
     onChange(); // the held render, with the new name in it
   }
   const builderOp = (action) => { if (ui.builder) dispatch({ type: 'builder', builder: reduceBuilder(ui.builder, action) }); };
@@ -262,19 +235,21 @@ export function createDressingRoom({
       return renderDressingRoomHtml({
         model: m, headerHtml, startHtml, extrasHtml, thumbs: t,
         ui: {
-          builderHtml: `<section class="cb" id="cb">${renderBuilderHtml({ ...bm, pickerLabel: pickerLabel(bm.name) })}</section>`,
+          builderHtml: `<section class="cb" id="cb">${renderBuilderHtml({ ...bm, pickerLabel: pickerLabel(bm.name), ideas: nameIdeas.get(nameIdeas.round, myCats(), ui.builder?.id, onChange) })}</section>`,
           heroName: bm.name || YOUR_CAT, heroBlurb: bm.blurb,
           // no live cat (no WebGL, or no stage): a still picture cannot sit, so no toggle
           pose: stage && !stage.failed ? builderPose : null,
+          statsHtml: liveStats(onChange)?.builderStatsHtml(state, ui.builder) ?? '',
         },
       });
     }
     snapMine(m, t);
+    if (ui.choosing) return liveStats(onChange)?.pickerHtml(state, m, t) ?? '<div class="dr dr-choosing" id="dr"><button class="dr-done" data-dr-choose-done>Done ✓</button></div>';
     const wearing = snapWorn(m, t);
     const pickerHtml = ui.wardrobe && ui.openSlot ? renderSlotPickerHtml(state, catalog, ui.openSlot, ui.tryOn, t) : '';
     return renderDressingRoomHtml({
       model: m, headerHtml, startHtml, extrasHtml, rankTitle, thumbs: { ...t, wearing, outfitPics: ui.wardrobe && m.outfits.length ? snapOutfits(m, t) : {} },
-      ui: { wardrobe: ui.wardrobe, moreCats: ui.moreCats, openSlot: ui.openSlot, outfitAsk: ui.outfitAsk ?? null, pickerHtml },
+      ui: { statsHtml: m.hero.custom && !ui.wardrobe ? liveStats(onChange)?.heroNotesHtml(state, m.hero.id) : '', wardrobe: ui.wardrobe, moreCats: ui.moreCats, openSlot: ui.openSlot, outfitAsk: ui.outfitAsk ?? null, pickerHtml },
     });
   }
 
@@ -575,28 +550,6 @@ export function createDressingRoom({
     try { onPlaced?.(id, outcome); } catch { /* the pick itself is saved */ }
   }
 
-  // The selector for the control a keyboard tap should land on after its render.
-  function focusTwin(d) {
-    const q = (v) => String(v).replace(/["\\]/g, '');
-    if (d.drWardrobe !== undefined) return '[data-dr-wardrobe-done]';
-    if (d.drWardrobeDone !== undefined) return '[data-dr-wardrobe]';
-    if (d.drMoreCats !== undefined) return '[data-dr-more-cats]';
-    if (d.drSlot !== undefined) return `[data-dr-slot="${q(d.drSlot)}"]`;
-    if (d.drCat !== undefined) return `[data-dr-cat="${q(d.drCat)}"]`;
-    if (d.drMine !== undefined) return `[data-dr-mine="${q(d.drMine)}"]`;
-    if (d.drAcc !== undefined) return `[data-dr-acc="${q(d.drAcc)}"]`;
-    if (d.drRemoveAll !== undefined) return '[data-dr-wardrobe-done]';
-    if (d.drOutfit !== undefined) return `[data-dr-outfit="${q(d.drOutfit)}"]`;
-    // ✕ opens the question: land on the safe answer. Keep it brings ✕ back;
-    // saving disables the button and Yes removes the row: land on the save button's place.
-    if (d.drOutfitDel !== undefined) return `[data-dr-outfit-keep="${q(d.drOutfitDel)}"]`;
-    if (d.drOutfitKeep !== undefined) return `[data-dr-outfit-del="${q(d.drOutfitKeep)}"]`;
-    if (d.drOutfitSave !== undefined || d.drOutfitYes !== undefined) return '[data-dr-outfit-save]';
-    if (d.drMapPlace !== undefined) return MAP_CARD_FOCUS;
-    if (d.drMapClose !== undefined) return `[data-dr-map-place="${q(d.drMapClose)}"]`;
-    return null;
-  }
-
   // Done ✓ in Dress up, and "Keep making my cat" in the builder: named
   // because the browser's Back uses them too (back(), below).
   const wardrobeDone = () => dispatch({ type: 'wardrobe', open: false });
@@ -607,13 +560,16 @@ export function createDressingRoom({
   // asks before a changed cat is lost; Back on that question keeps making the
   // cat). Dress up: Done ✓. true when there was a layer to close.
   function back() {
-    const fromWardrobe = !ui.mapCard && !ui.builder && !!ui.wardrobe; // Escape from Dress up lands on the Dress up button, as Done does
+    const wasChoosing = !!ui.choosing;
+    const fromWardrobe = !ui.mapCard && !ui.choosing && !ui.builder && !!ui.wardrobe; // Escape from Dress up lands on the Dress up button, as Done does
     if (ui.mapCard) dispatch({ type: 'map-card', id: null });
+    else if (ui.choosing) dispatch({ type: 'choose', open: false });
     else if (ui.builder) {
       if (ui.builder.confirmLeave) builderStay();
       else onCancel();
     } else if (ui.wardrobe) wardrobeDone(); else return false;
     focusAfter = fromWardrobe ? '[data-dr-wardrobe]' : null;
+    if (wasChoosing) focusAfter = '[data-dr-choose]';
     inClick = true;
     try { onChange(); } finally { inClick = false; }
     return true;
@@ -641,7 +597,7 @@ export function createDressingRoom({
     // by a script after a tap draws no ring.)
     if (d.drMapPlace !== undefined) focusAfter = MAP_CARD_FOCUS;
     if (d.drBuyCat !== undefined) onBuyCat(d.drBuyCat);
-    else if (d.drCat !== undefined) onCat(d.drCat);
+    else if (d.drCat !== undefined) { onCat(d.drCat); dispatch({ type: 'choose', open: false }); }
     else if (d.drAcc !== undefined) onAcc(d.drAcc, d.drAct);
     else if (d.drSlot !== undefined) dispatch({ type: 'slot', slot: d.drSlot });
     else if (d.drPlace !== undefined) onPlace(d.drPlace);
@@ -656,7 +612,9 @@ export function createDressingRoom({
     else if (d.drOutfitYes !== undefined) onOutfitYes(d.drOutfitYes);
     else if (d.drOutfitKeep !== undefined) dispatch({ type: 'outfit-ask', id: null });
     else if (d.drOutfit !== undefined) onOutfit(d.drOutfit);
-    else if (d.drMine !== undefined) onMine(d.drMine);
+    else if (d.drMine !== undefined) { onMine(d.drMine); dispatch({ type: 'choose', open: false }); }
+    else if (d.drChoose !== undefined) dispatch({ type: 'choose', open: true });
+    else if (d.drChooseDone !== undefined) dispatch({ type: 'choose', open: false });
     else if (d.drMake !== undefined) onMake();
     else if (d.drBuySlots !== undefined) onBuySlots();
     else if (d.drRemoveAll !== undefined) onRemoveAll();
@@ -665,6 +623,8 @@ export function createDressingRoom({
     else if (d.drPose !== undefined) onPose(d.drPose);
     else if (d.cbPick !== undefined) builderOp({ type: 'pick', field: d.cbPick, value: d.cbValue });
     else if (d.cbPersonality !== undefined) builderOp({ type: 'personality', value: d.cbPersonality });
+    else if (d.cbIdea !== undefined) builderOp({ type: 'name', value: d.cbIdea });
+    else if (d.cbMoreIdeas !== undefined) nameIdeas.round += 1;
     else if (d.cbNameOpen !== undefined) { focusAfter = null; openNamePicker(); return true; } // no render under the card
     else if (d.cbCancel !== undefined) onCancel();
     else if (d.cbLeave !== undefined) dispatch({ type: 'builder', builder: null });
@@ -674,8 +634,7 @@ export function createDressingRoom({
       if (ui.builder && !buildBuilderModel(ui.builder).canDone) { focusAfter = null; pointAtName(t); return true; }
       onDone();
     }
-    inClick = true;
-    try { onChange(); } finally { inClick = false; }
+    inClick = true; try { onChange(); } finally { inClick = false; }
     return true;
   }
 
@@ -718,6 +677,9 @@ export function createDressingRoom({
         stage.setPose?.(builderPose, { redraw: false });
         stage.show(bm.breed, {}, bm.look);
       }
+      const card = t.closest?.('.dr')?.querySelector?.('.cs-live');
+      const live = card ? liveStats(onChange) : null;
+      if (card && live) live.patchBuilderStats(card, progression.state, ui.builder);
       return true;
     }
     return false;

@@ -118,8 +118,8 @@ html.tv .lp-preview {
 html.tv .lp-caret { width: calc(5px * var(--tv-s, 1)); height: 1.1em; margin-left: .08em; background: #1c2431; }
 html.tv .lp-msg { margin: 0; min-height: 1.3em; font-size: calc(28px * var(--tv-s, 1)); color: #ffd7a8; }
 html.tv .lp-grid {
-  display: grid; grid-template-columns: repeat(9, calc(80px * var(--tv-s, 1))); grid-auto-rows: calc(80px * var(--tv-s, 1));
-  gap: calc(8px * var(--tv-s, 1));
+  display: grid; grid-template-columns: repeat(20, calc(36px * var(--tv-s, 1))); grid-auto-rows: calc(80px * var(--tv-s, 1));
+  gap: calc(6px * var(--tv-s, 1));
 }
 html.tv .lp-key {
   font: inherit; font-size: calc(38px * var(--tv-s, 1)); font-weight: 800; cursor: pointer; border: 0;
@@ -131,6 +131,11 @@ html.tv .lp-key[aria-pressed="true"] { background: #f2c14e; }
 html.tv .lp-ok { background: #f2c14e; }
 html.tv .lp-ok.lp-dim { opacity: .5; }
 html.tv .lp-key:focus-visible, html.tv .lp-key:focus { outline: calc(6px * var(--tv-s, 1)) solid #fff; outline-offset: calc(3px * var(--tv-s, 1)); }
+html.tv .lp-ideas { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(8px * var(--tv-s, 1)); max-width: calc(840px * var(--tv-s, 1)); }
+html.tv .lp-ideas:empty { display: none; }
+html.tv .lp-idea { font: inherit; font-size: calc(28px * var(--tv-s, 1)); font-weight: 700; cursor: pointer; border: 0; border-radius: calc(14px * var(--tv-s, 1)); background: #c9d8b6; color: #1c2431; padding: calc(8px * var(--tv-s, 1)) calc(16px * var(--tv-s, 1)); }
+html.tv .lp-idea-more { background: #a8c0e0; }
+html.tv .lp-idea:focus-visible, html.tv .lp-idea:focus { outline: calc(6px * var(--tv-s, 1)) solid #fff; outline-offset: calc(3px * var(--tv-s, 1)); }
 html.tv .lp-hint { margin: 0; font-size: calc(26px * var(--tv-s, 1)); color: #a8c0e0; text-align: center; }
 
 /* The name as a big button that opens the letter picker (cat builder, friend name). */
@@ -199,6 +204,8 @@ html.tv .pause-view-chip[aria-pressed="true"] { font-weight: 700; }
 html.tv .screen-panel .controls-hint { width: 100%; box-sizing: border-box; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: calc(24px * var(--tv-s, 1)); line-height: 1.4; text-align: left; padding: var(--tv-gap-l) calc(28px * var(--tv-s, 1)); border-radius: calc(16px * var(--tv-s, 1)); }
 html.tv .screen-panel .controls-hint .hint-seg { box-sizing: border-box; padding: calc(6px * var(--tv-s, 1)) 0; font-size: calc(28px * var(--tv-s, 1)); line-height: 1.4; white-space: normal; }
 html.tv .screen-panel .controls-hint .pad-glyph { margin-right: .35em; }
+html.tv .screen-panel .controls-hint .hint-seg:last-child:nth-child(odd) { grid-column: 1 / -1; } /* an odd last piece spans the row: no empty cell */
+html.tv .screen-panel .controls-hint .hint-dot { display: none; } /* the grid pairs the hints; a dot would take a cell (walkcards.js hintHtml) */
 
 /* The summary card. */
 html.tv .summary-card :is(.stat-label, .best-line, .summary-cheer) { font-size: calc(24px * var(--tv-s, 1)) !important; }
@@ -317,6 +324,7 @@ html.tv .wm-card-pic { border-radius: calc(20px * var(--tv-s, 1)) calc(20px * va
 html.tv .wm-card h3 { margin: 0 calc(24px * var(--tv-s, 1)); font-size: var(--tv-title); line-height: 1.2; }
 html.tv .dr-town-note { margin: 0 calc(24px * var(--tv-s, 1)); font-size: var(--tv-small); }
 html.tv .wm-card-line { margin: 0 calc(24px * var(--tv-s, 1)); font-size: var(--tv-body); }
+html.tv .wm-card-story { margin: 0 calc(24px * var(--tv-s, 1)); padding: calc(12px * var(--tv-s, 1)) calc(16px * var(--tv-s, 1)); border-radius: calc(14px * var(--tv-s, 1)); }
 html.tv .dr-where .wm-card .wm-card-go, html.tv .dr-where .wm-card .wm-card-buy { width: calc(100% - 2 * 24px * var(--tv-s, 1)); margin: auto calc(24px * var(--tv-s, 1)) 0; min-height: calc(84px * var(--tv-s, 1)); font-size: var(--tv-body); }
 html.tv .dr-where .wm-card .wm-card-close { display: none; }
 

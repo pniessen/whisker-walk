@@ -426,8 +426,8 @@ export function createInteractions({
       } else {
         log.awardOnce('pet', 'kitten-nuzzle', 'a nuzzle from Mochi');
       }
-    } else if (s.prompt.kind === 'area-life') {
-      s.areaLife.interact?.();
+    } else if (s.prompt.kind === 'area-life' || s.prompt.kind === 'story') {
+      (s.prompt.data ?? s.areaLife).interact?.(); // (a story's prompt carries the story itself)
     } else if (s.prompt.kind === 'den-cat') {
       // A purr from a tamed colony cat. One award per cat, ever (awardOnce);
       // petting again just makes it sit up and purr for a moment.

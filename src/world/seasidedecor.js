@@ -5,8 +5,8 @@
 //   seasideSandwork  the sand castles at their three stages (small flags on
 //                    two), the buckets, the towels and a soft dark patch under
 //                    each bather's feet (the beach has no contact decals for
-//                    people), the beach umbrella over the sitters. Dims at
-//                    dusk like the sand.
+//                    people), the beach umbrella over the sitters, and the
+//                    kite (seasidekite.js). Dims at dusk like the sand.
 //   seasideStands    the ice-cream cart with its striped umbrella, the lemonade
 //                    stand with its striped awning, and the pier's gull posts.
 //                    Dims at dusk like the huts.
@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { seasideBeautyParts } from './seasidebeauty.js';
+import { kiteParts } from './seasidekite.js';
 import { withLocalUuids } from './localuuids.js';
 import { litMaterial } from '../render/materials.js';
 import {
@@ -115,9 +116,12 @@ function towel(t, out) {
   for (const z of [-0.78, -0.58, 0.58, 0.78]) out.push(place(box(1.0, 0.018, 0.1, 0, 0.011, z, t.colors[1]), t.x, 0, t.z, t.yaw));
 }
 
-// a soft dark patch of sand under a foot: it sits just above the towel's cloth
+// a soft dark patch of sand under a foot: it sits just above the towel's cloth.
+// A flat disc: nothing under or round the rim of it could ever be seen (the
+// triangles that saved are what the kite is made of).
 function patch(x, z, r, out) {
-  out.push(place(cyl(r, r, 0.004, 9, 0, footY(x, z) + 0.017, 0, 0xa68c5c), x, 0, z));
+  const disc = new THREE.CircleGeometry(r, 9).rotateX(-Math.PI / 2).translate(0, footY(x, z) + 0.019, 0);
+  out.push(place(part(disc, 0xa68c5c), x, 0, z));
 }
 
 function beachUmbrella(u, out) {
@@ -200,6 +204,7 @@ export function dressSeasideLife(scene, { sandTint, standTint }) {
     }
     for (const v of SEASIDE_VENDORS) patch(v.vendorAt.x, v.vendorAt.z, 0.34, sand);
     for (const g of seasideBeautyParts()) sand.push(g);
+    for (const g of kiteParts(part)) sand.push(g); // SEA-2
     const stands = [];
     beachUmbrella(SEASIDE_UMBRELLA, stands);
     for (const v of SEASIDE_VENDORS) (v.kind === 'cart' ? iceCreamCart : lemonadeStand)(v, stands);

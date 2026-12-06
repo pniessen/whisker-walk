@@ -223,6 +223,39 @@ describe('the wing on a walk', () => {
     expect(P.WARM_SPOTS.some(([x, z]) => x === W.HEARTH.x && z === W.HEARTH.z)).toBe(true);
   });
 
+  it('the hearth is signalled with no words: the fire flares, Tilly goes on ahead and sits by it, and Interact there warms her at once', () => {
+    r = rig();
+    const flame = r.scene.getObjectByName('snowville:hearthGlow');
+    const body = r.life.tilly.group.userData.body;
+    r.tick(20, at(20, -20)); // her cat far off: Tilly does not wait for it
+    expect(flame.scale.x).toBeGreaterThan(3);
+    expect(near(r.life.tilly.tilly, W.STANDS.warm)).toBeLessThan(0.3);
+    expect(near(W.STANDS.warm, W.HEARTH)).toBeLessThan(W.HEARTH_WARM);
+    expect(body.rotation.x, 'leaning to the fire').toBeGreaterThan(0);
+    expect(r.heard.map((e) => e.key)).not.toContain('snowville-hearth-warm');
+    expect(r.press(at(W.HEARTH.x + 1.8, W.HEARTH.z))).toMatchObject({ line: phrase('snowville.hearth.prompt'), kind: 'warm' });
+    expect(r.progression.state.snowville.step).toBe(5);
+    expect(r.sent).toEqual([{ kind: 'sv-warm' }]);
+    r.tick(0.1, {});
+    expect(flame.scale.x, 'the fire settles').toBeLessThan(3);
+  });
+
+  it('once warm she waits under the village fir looking up, a glint on its top; both go when the night begins', () => {
+    r = rig({ rec: { step: 5, candles: 7 } });
+    const glint = r.scene.getObjectByName('snowville:squareFirGlint');
+    r.tick(20, at(20, -20));
+    expect(near(r.life.tilly.tilly, W.STANDS.glow)).toBeLessThan(0.3);
+    expect(near(W.STANDS.glow, P.SQUARE_FIR)).toBeLessThan(W.FIR_PROMPT);
+    expect(r.life.tilly.group.userData.body.rotation.x, 'looking up').toBeLessThan(0);
+    expect(glint.visible).toBe(true);
+    expect(Math.hypot(glint.position.x - P.SQUARE_FIR.x, glint.position.z - P.SQUARE_FIR.z)).toBeLessThan(0.1);
+    r.tick(0.1, at(W.STANDS.glow.x + 3, W.STANDS.glow.z));
+    expect(r.life.tilly.state.bubble).toBe('star');
+    expect(r.press(at(P.SQUARE_FIR.x + 2.5, P.SQUARE_FIR.z + 2)).kind).toBe('begin');
+    r.tick(0.1, {});
+    expect(glint.visible).toBe(false);
+  });
+
   it('Lantern Night: begin by the village fir, the show runs 20 s, pays 40 paws ONCE, saves step 7, gives the clasp, lights the fir for good; a replay pays nothing', () => {
     r = rig({ rec: { step: 5, candles: 7 } });
     expect(r.press(at(-40 + 3, 30)).line).toBe(null);
@@ -319,7 +352,7 @@ describe('the wing on a walk', () => {
     expect(calm).toBeLessThan(1.6 * 1.2);
     expect(lights()).toBe(1);
     r.life.dispose();
-    for (const n of ['snowville:strings', 'snowville:firBulbs', 'snowville:motes', 'snowville:firStar', 'snowville:hearthGlow']) expect(r.scene.getObjectByName(n), n).toBeUndefined();
+    for (const n of ['snowville:strings', 'snowville:firBulbs', 'snowville:motes', 'snowville:firStar', 'snowville:hearthGlow', 'snowville:squareFirGlint']) expect(r.scene.getObjectByName(n), n).toBeUndefined();
     r.life = { dispose() {} };
   });
 

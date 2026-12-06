@@ -17,9 +17,15 @@ export class AreaLoadError extends Error {
   }
 }
 
-export function createAreaLoader({ loaders = AREA_LOADERS, timeoutMs = AREA_LOAD_TIMEOUT_MS, setTimer = setTimeout, clearTimer = clearTimeout } = /** @type {any} */ ({})) {
+// Run fn when the browser says it is back online. Never throws.
+const whenOnline = (fn) => { try { globalThis.addEventListener?.('online', fn); } catch { /* no window: nothing to wait for */ } };
+
+export function createAreaLoader({ loaders = AREA_LOADERS, timeoutMs = AREA_LOAD_TIMEOUT_MS, setTimer = setTimeout, clearTimer = clearTimeout, onOnline = whenOnline } = /** @type {any} */ ({})) {
   const packs = new Map();
   const inflight = new Map();
+  // Prefetches that failed: fetched again, once each, when the connection comes back (review 2026-11-27, F6).
+  const retry = new Set();
+  let listening = false;
 
   function ensure(id) {
     if (packs.has(id)) return Promise.resolve(packs.get(id));
@@ -53,8 +59,20 @@ export function createAreaLoader({ loaders = AREA_LOADERS, timeoutMs = AREA_LOAD
     return p;
   }
 
+  // A fetch ahead of need (src/bootprefetch.js). A failure is noted, and fetched again when back online.
   function prefetch(id) {
-    try { ensure(id).catch((err) => { try { note('area', err); } catch { /* noting must not fail */ } }); } catch { /* never throws */ }
+    try {
+      ensure(id).catch((err) => {
+        try { note('area', err); } catch { /* noting must not fail */ }
+        retry.add(id);
+        if (!listening) { listening = true; onOnline(retryFailed); }
+      });
+    } catch { /* never throws */ }
+  }
+  function retryFailed() {
+    const ids = [...retry];
+    retry.clear();
+    for (const id of ids) ensure(id).catch(() => { /* quiet: the start itself tries again */ });
   }
 
   return {

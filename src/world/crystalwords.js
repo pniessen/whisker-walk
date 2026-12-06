@@ -46,7 +46,7 @@ export const LINES = Object.freeze({
   'crystal.guide.carry': 'Take the spark stone to the great {c} crystal ({m} m).',
   'crystal.guide.carry.near': 'Give the spark stone to the great {c} crystal.',
   'crystal.guide.names': 'Rose|Blue|Gold',
-  'crystal.guide.heart': 'Wake the Heart Crystal, far to the north-east ({m} m).',
+  'crystal.guide.heart': 'Wake the Heart Crystal, far to the east ({m} m).',
   'crystal.guide.heart.near': 'Wake the Heart Crystal.',
   'crystal.guide.show': 'The Heart Crystal is waking. Watch the lights dance!',
   'crystal.guide.errand': 'Lumi\u2019s errand of the day: go and see her.',

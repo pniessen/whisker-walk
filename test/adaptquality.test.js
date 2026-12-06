@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { createQualityAdapter, BARE_APP_TRIAL_CAP } from '../src/game/adaptquality.js';
-import { LADDER, BARE } from '../src/render/quality.js';
+import { LADDER, BARE, CAP_RUNG, BARE_RUNG, boardRungFor } from '../src/render/quality.js';
 import { MEMORY_KEY } from '../src/render/adaptive.js';
 import { readSource } from './helpers/readsrc.js';
 
@@ -386,6 +386,17 @@ describe('a forced rung (?rung=N)', () => {
     adapter.beginWalk({ override: 'auto', reducedMotion: false, nowMs: 0 });
     run(adapter, { useComposer: true }, 0, 30_000, 40);
     expect(adapter.status).toMatchObject({ mode: 'forced', rung: 0 });
+    expect(storage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('a forced rung given as a function is asked per walk, with the walk\'s place (the Board builds)', () => {
+    const { adapter, storage } = setup({ forcedRung: boardRungFor });
+    adapter.beginWalk({ override: 'auto', reducedMotion: false, nowMs: 0, place: 'neighborhood' });
+    expect(adapter.status).toMatchObject({ mode: 'forced', rung: CAP_RUNG, startRung: CAP_RUNG });
+    adapter.beginWalk({ override: 'auto', reducedMotion: false, nowMs: 9000, place: 'gorge' });
+    expect(adapter.status).toMatchObject({ mode: 'forced', startRung: BARE_RUNG });
+    adapter.beginWalk({ override: 'auto', reducedMotion: false, nowMs: 18000 });
+    expect(adapter.status).toMatchObject({ mode: 'forced', startRung: CAP_RUNG });
     expect(storage.setItem).not.toHaveBeenCalled();
   });
 

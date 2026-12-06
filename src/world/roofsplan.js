@@ -87,7 +87,7 @@
 //     dead end she could walk into clipping the stringer.
 // =============================================================================
 
-import { createGround } from '../ground.js';
+import { createGround } from '../ground.js'; import { noseRoom } from './noseroom.js';
 import { createTraversal, LONG_LEAP_ID } from '../traversal.js';
 
 // ---------------------------------------------------------------------------
@@ -486,7 +486,7 @@ export const ROOFS_COLLECTIBLES = Object.freeze([
   { id: 'roofs-2', x: -3.25, z: 17, label: 'a wooden clothes peg' },
   { id: 'roofs-3', x: -7.6, z: 9.6, label: 'a stub of roofer’s pencil' },
   { id: 'roofs-4', x: 33, z: -5, label: 'a shiny bottle top' },
-  { id: 'roofs-5', x: 23.5, z: -15, label: 'a little brass key' },
+  { id: 'roofs-5', x: 23.5, z: -15, label: 'a tin thimble' },
 ].map((o) => Object.freeze(o)));
 
 // Three view spots, each on the roof it names.
@@ -578,7 +578,7 @@ export const BUS = Object.freeze({ x0: -60, x1: 60, z: -7.4, run: 14, every: 45,
 // The area
 
 export function roofsArea() {
-  const ground = createGround(ROOFS_GROUND);
+  const ground = noseRoom(createGround(ROOFS_GROUND), { x0: -30, x1: 12, z: 34 }); // her head stays out of the garage doors
   return {
     name: 'The Rooftops',
     bounds: ROOFS_BOUNDS,

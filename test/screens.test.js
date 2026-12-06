@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { portraitEntry, herCatPortrait } from '../src/thumbnails.js';
 import { pauseCardHtml, chatHintLine } from '../src/game/walk.js';
+import { HINT_DOT } from '../src/game/walkcards.js';
 import { DEFAULT_LOOK, presetFor } from '../src/customcats.js';
 import { summaryCheer, countUp, bestWalkConfetti, prefersReducedMotion, summaryStatsHtml, settingsSwitchHtml } from '../src/ui/screencards.js';
 import { readFileSync } from 'node:fs';
@@ -71,7 +72,7 @@ describe('pauseCardHtml', () => {
     for (const touch of [true, false]) {
       const html = pauseCardHtml({ welcome: null, touch });
       const hint = html.match(/<p class="controls-hint">([\s\S]*?)<\/p>/)[1];
-      const segs = hint.split(' · ');
+      const segs = hint.split(HINT_DOT);
       expect(segs.length).toBeGreaterThan(4);
       for (const seg of segs) expect(seg).toMatch(/^<span class="hint-seg">[^<]+<\/span>$/);
     }

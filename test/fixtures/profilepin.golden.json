@@ -20,6 +20,9 @@
  "#hud.fighting:has(.hud-fight.has-specials) .hud-toasts": [
   "@media (max-height: 500px) | bottom: calc(var(--fight-sheet-h, 46vh) + 8px)"
  ],
+ "#hud:has(.hud-goals:not(.hidden), .hud-job:not(.hidden)) .hud-objective": [
+  "@media (min-width: 601px) and (max-width: 960px) | left: calc(max(16px, env(safe-area-inset-left)) + 312px)"
+ ],
  "#hud:has(.hud-objective:not(.hidden)) #hud-toasts": [
   "@media (pointer: coarse) and (max-height: 500px) | top: calc(max(16px, env(safe-area-inset-top)) + 92px)"
  ],
@@ -711,6 +714,7 @@
  ],
  ".skill-unlock": [
   "position: fixed;top: 18%;left: 50%;transform: translateX(-50%);z-index: 12;pointer-events: none;opacity: 1;transition: opacity 0.7s",
+  "@media (min-width: 600px) and (min-height: 700px) and (orientation: portrait) | top: max(18%, 232px)",
   "@media (max-width: 480px) | top: 26%"
  ],
  ".skill-unlock-effect": [
@@ -735,7 +739,7 @@
   "@media (max-width: 480px) | padding: 16px 4vw;overflow-y: auto;gap: 10px"
  ],
  ".summary-card .primary": [
-  "background: #e7a9a0;color: #1c2431;border: 0;border-radius: 999px;font: inherit;font-weight: 700;font-size: 1.1rem;padding: 12px 36px;min-height: 48px;min-width: 200px;cursor: pointer",
+  "background: #e7a9a0;color: #1c2431;border: 0;border-radius: 999px;font: inherit;font-weight: 700;font-size: 1.1rem;padding: 12px 36px;min-height: 48px;min-width: 200px;cursor: pointer;position: sticky;bottom: 12px;box-shadow: 0 0 0 10px #223047;/* stays in view when a long summary scrolls */",
   "@media (max-height: 500px) | padding: 8px 30px"
  ],
  ".summary-card h1": [
@@ -955,6 +959,9 @@
  "body.touch-mode .hud-viewfinder span": [
   "@media (max-width: 600px) and (min-height: 501px) | position: fixed;bottom: calc(292px + env(safe-area-inset-bottom));max-width: calc(100vw - 32px);white-space: nowrap"
  ],
+ "body.touch-mode .pause-card": [
+  "align-content: end;padding-bottom: max(12px, env(safe-area-inset-bottom));box-sizing: border-box"
+ ],
  "body.touch-mode .toast": [
   "@media (max-height: 500px) | font-size: 0.8rem;line-height: 1.2;padding: 3px 10px;border-radius: 10px;display: -webkit-box;-webkit-box-orient: vertical;-webkit-line-clamp: 1;overflow: hidden"
  ],
@@ -966,6 +973,9 @@
  ],
  "body.touch-mode.zoom-buttons.left-handed .chat-wheel": [
   "@media (max-width: 340px) | right: auto;left: max(22px, calc(6px + env(safe-area-inset-left)))"
+ ],
+ "body.touch-mode:has(.skill-unlock) #hud #hud-toasts#hud-toasts": [
+  "@media (max-width: 480px) and (min-height: 501px) | top: auto;bottom: calc(292px + env(safe-area-inset-bottom));flex-direction: column"
  ],
  "body.touch-mode:not(.left-handed) .hud-top": [
   "left: calc(max(16px, env(safe-area-inset-left)) + 54px)"

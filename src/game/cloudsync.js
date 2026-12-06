@@ -10,10 +10,11 @@
 
 import { createLiveCloud, normalizeSaveCode, getOrCreateSecret } from '../cloud.js';
 import { summarizeSaveForPreview, sanitizeSave, CATALOG } from '../progression.js';
+import { saveIsNewer, updateLine } from '../saveformat.js';
 import { note } from '../diagnostics.js';
 import { toastLifeMs } from '../ui/toastlife.js';
 import { isPlayerId } from '../colony.js';
-import { snapshotKeyState, applyKeyState, backUpCatKey, catKeyFromPayload } from '../catkey.js';
+import { snapshotKeyState, applyKeyState, backUpCatKey, catKeyFromPayload, forgetSyncBase } from '../catkey.js';
 import { phrase } from '../clanphrases.js';
 import { mergeColony } from '../colony.js';
 import { mergeUsage } from '../usage.js';
@@ -21,6 +22,7 @@ import { sanitizeMarks, MARK_AREAS } from '../marks.js';
 import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../customcats.js';
 import { OUTFIT_IDS, sameWear } from '../outfits.js';
 import { mergeJobs } from '../jobs/jobsave.js';
+import { newUuid } from '../uuid.js';
 
 // A toast surface that stays visible on the home base screen (unlike
 // #hud, which is display:none whenever no walk is in progress) — cloud
@@ -68,6 +70,41 @@ const CLOUD_SECRET_KEY = 'whisker-walk-cloudsecret';
 // itself is always still on the device.
 const TOO_BIG_MESSAGE = "This save is too big for the cloud. It's still safe on this device.";
 const BUSY_MESSAGE = 'The cloud is busy right now — try again later.';
+const NEWER_SAVE_MESSAGE = 'This save is from a newer Whisker Walk. Update the game on this device, then try again.';
+
+// The cloud link (code and row secret) on this device. Lifted out of createCloudSync to keep it short.
+/** @param {Storage} storage */
+function readLink(storage) {
+  try {
+    const code = storage.getItem(CLOUD_CODE_KEY);
+    const secret = storage.getItem(CLOUD_SECRET_KEY);
+    return code && secret ? { code, secret } : null;
+  } catch {
+    return null;
+  }
+}
+/** @param {Storage} storage @param {string} code @param {string} secret */
+function writeLink(storage, code, secret) {
+  try {
+    storage.setItem(CLOUD_CODE_KEY, code);
+    storage.setItem(CLOUD_SECRET_KEY, secret);
+    forgetSyncBase(storage); // a new row: the old link's base would merge against it (catkey.js)
+  } catch (err) {
+    console.warn('Whisker Walk: could not persist cloud link', err);
+    note('cloud', err);
+  }
+}
+/** @param {Storage} storage */
+function clearLink(storage) {
+  try {
+    storage.removeItem(CLOUD_CODE_KEY);
+    storage.removeItem(CLOUD_SECRET_KEY);
+    forgetSyncBase(storage); // the base belonged to the link
+  } catch (err) {
+    console.warn('Whisker Walk: could not clear cloud link', err);
+    note('cloud', err);
+  }
+}
 
 // Has this device been deliberately put online? (2026-11-16) True once a
 // walking name is saved in Play together (that is what publishes a cat
@@ -185,33 +222,9 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
     return onlineAllowed() ? openCloud() : null;
   }
 
-  function readCloudLink() {
-    try {
-      const code = storage.getItem(CLOUD_CODE_KEY);
-      const secret = storage.getItem(CLOUD_SECRET_KEY);
-      return code && secret ? { code, secret } : null;
-    } catch {
-      return null;
-    }
-  }
-  function writeCloudLink(code, secret) {
-    try {
-      storage.setItem(CLOUD_CODE_KEY, code);
-      storage.setItem(CLOUD_SECRET_KEY, secret);
-    } catch (err) {
-      console.warn('Whisker Walk: could not persist cloud link', err);
-      note('cloud', err);
-    }
-  }
-  function clearCloudLink() {
-    try {
-      storage.removeItem(CLOUD_CODE_KEY);
-      storage.removeItem(CLOUD_SECRET_KEY);
-    } catch (err) {
-      console.warn('Whisker Walk: could not clear cloud link', err);
-      note('cloud', err);
-    }
-  }
+  const readCloudLink = () => readLink(storage);
+  const writeCloudLink = (code, secret) => writeLink(storage, code, secret);
+  const clearCloudLink = () => clearLink(storage);
   // deep-cloned snapshot: composed once per RPC call so an in-flight
   // fire-and-forget send can't pick up a further mutation mid-flight.
   function composeCloudPayload(/** @type {{ album?: boolean }} */ { album: withAlbum = true } = {}) {
@@ -237,7 +250,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
   let catLoad = /** @type {Promise<ReturnType<Awaited<ReturnType<typeof loadCatSync>>['createCatSync']>> | null} */ (null);
   function runCat(kind) {
     catLoad ??= loadCatSync().then((m) => m.createCatSync({
-      tools: { CATALOG, sanitizeSave, note, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs }, storage, getCloud: saveCloud, readLink: readCloudLink, progression,
+      tools: { CATALOG, sanitizeSave, note, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs, saveIsNewer, updateLine }, storage, getCloud: saveCloud, readLink: readCloudLink, progression,
       compose: composeCloudPayload, atHome, toast: cloudToast, onApplied,
       setStatus: (s) => { catState = s; try { onCatStatus(s); } catch { /* the sheet is only a view */ } },
     }));
@@ -263,6 +276,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
           const pulled = await runCat('pull').catch(() => null);
           if (pulled && pulled.legacy && pulled.push) return runSync(true);
           if (pulled && pulled.legacy && pulled.push === false) return { ok: true, message: 'Synced ✓' };
+          if (pulled === 'newer') return { ok: false, message: NEWER_SAVE_MESSAGE };
         }
         cloudToast('The cloud has newer progress. Open Cloud save.');
         return { ok: false, message: 'Cloud has newer progress than this device — use Load from cloud to pull it down.' };
@@ -335,6 +349,8 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
         if (!data || !data.payload || !data.payload.save) {
           return { ok: false, error: 'No save found for that code.' };
         }
+        // A newer build's save (a higher version or format): this one would lose some of it, so it says so before the confirm card.
+        if (saveIsNewer(data.payload.save)) return { ok: false, error: NEWER_SAVE_MESSAGE };
         const localSave = progression.state;
         const cloudSave = data.payload.save;
         // cloudSave is untrusted (read straight back from the `saves` table
@@ -379,6 +395,9 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
         applyKeyState(storage, before);
         return FAILED;
       }
+      // The same code can come back newer than the base this device kept: forget it, so the next
+      // catch-up does not count what came in twice (a changed code already forgot it, in applyKeyState).
+      forgetSyncBase(storage);
       album.replaceFromPayload(preview.payload.album ?? { version: 1, photos: [] });
       // The friends the cat had met, and the visitors it hid, join this device's.
       addIds(met, preview.payload.social?.met);
@@ -394,7 +413,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
       const r = await runCat('push').catch(() => null);
       if (r === null || r.legacy) return runSync();
       const ok = r === 'saved' || r === 'caught' || r === 'deferred'; // (the toast already said what came in)
-      return { ok, message: ok ? 'Synced ✓' : r === 'signedout' ? phrase('catlogin.signedout', savedName()) : r === 'too-big' ? TOO_BIG_MESSAGE : r === 'busy' ? BUSY_MESSAGE : 'Could not reach the cloud — check your connection and try again.' };
+      return { ok, message: ok ? 'Synced ✓' : r === 'signedout' ? phrase('catlogin.signedout', savedName()) : r === 'newer' ? NEWER_SAVE_MESSAGE : r === 'too-big' ? TOO_BIG_MESSAGE : r === 'busy' ? BUSY_MESSAGE : 'Could not reach the cloud — check your connection and try again.' };
     },
     // "Change my cat code" (v11 step 2): a new code and a new secret, moved by one call; then the
     // link and the cat key change together (all four values, or none). -> { ok, code, notKept? } or
@@ -407,7 +426,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
       let before;
       try { before = snapshotKeyState(storage); } catch { return { ok: false, error: phrase('catlogin.err.changed') }; }
       const code = (await import('../catcodes.js')).generateCatCode();
-      const secret = crypto.randomUUID() + crypto.randomUUID();
+      const secret = newUuid() + newUuid();
       const answer = await cloud.rotateCatCode(link.code, link.secret, code, secret);
       if (answer !== 'ok') {
         const error = { busy: phrase('catlogin.err.busy'), unavailable: phrase('catlogin.err.notready'), offline: phrase('catlogin.err.offline') }[answer] ?? phrase('catlogin.err.changed');
@@ -433,7 +452,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
     },
     // How the cat's catch-up stands, for the sheet: { state, name } or null before it has run.
     catStatus() {
-      return catState ? { state: catState, name: savedName() } : null;
+      return catState ? { state: catState, name: savedName(), line: catState === 'newer' ? updateLine(savedName()) : '' } : null;
     },
     // Once, after the home screen is up: a linked device asks the cloud whether
     // another device saved, and merges if so. Nothing at all for a device that

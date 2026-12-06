@@ -13,7 +13,7 @@ const OLD_SECRET = 'row-secret-of-the-cat-0001';
 const NEW_SHAPE = /^[A-Z]{3,6}(-[A-Z]{3,6}){3}$/;
 
 describe('cloud.rotateCatCode', () => {
-  const mk = (rpc) => createCloud({ rpc, select: async () => [] });
+  const mk = (rpc) => createCloud({ rpc });
   it('sends the old code and secret and the new ones, and gives back one word', async () => {
     const calls = [];
     const cloud = mk(async (name, args) => { calls.push([name, args]); return 'ok'; });

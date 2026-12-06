@@ -5,6 +5,8 @@
 
 import { escapeHtml } from './util.js';
 import { phrase } from '../clanphrases.js';
+import { jobsOn } from '../jobs/jobflag.js';
+import { storyRow } from '../placestory/hook.js';
 import { PAW } from '../ui/pawicon.js';
 import { carryLabel } from '../carry.js';
 import { clampZoomStep, maxZoomStep } from '../camzoom.js';
@@ -86,7 +88,19 @@ export function pauseCardHtml({ welcome, touch, portrait = /** @type {string | n
 export const SKIP_LESSON_ID = 'btn-skip-lesson';
 // The places with a story card (ui/storycard.js, a lazy chunk; test/storycards.test.js checks the list against the catalog there).
 const STORY_PLACES_RE = /^(moon|reef|crystal|jungle|snowville|treehouse|greenhouse|lighthouse|farm|market|house|fair)$/;
-export const hasStoryCard = (areaId) => STORY_PLACES_RE.test(areaId);
+const JOB_CARD_RE = /^(neighborhood|park|seaside|docks|woods|river|moor|pines|gorge|roofs)$/; // the ten places with only a welcome card, on a walk with jobs (job sets)
+export const hasStoryCard = (areaId) => STORY_PLACES_RE.test(areaId) || (JOB_CARD_RE.test(areaId) && jobsOn());
+// At walk start (walk.js): session.storyOn, then session.storyCard once its chunk has come (null until then, and where there is
+// none). `cardOpts()` is read when it comes, so the lesson and the visits are the walk's own then.
+/** @param {{ storyOn?: boolean, storyCard?: unknown }} session @param {string} areaId @param {{ isCurrent(s: unknown): boolean }} sessionStore @param {(where: string, err: unknown) => void} note @param {() => Record<string, unknown>} cardOpts */
+export function startStoryCard(session, areaId, sessionStore, note, cardOpts) {
+  session.storyOn = hasStoryCard(areaId);
+  session.storyCard = null;
+  if (!(session.storyOn ||= !!storyRow(areaId))) return; // (a new place story has its card without jobs too)
+  import('../ui/storycard.js').then((m) => {
+    if (sessionStore.isCurrent(session)) session.storyCard = m.createStoryCard(cardOpts());
+  }, (err) => note('area', err));
+}
 
 // A touch walk starts without the Ready? card, so its first few walks say
 // how to move in one toast (takeStartLines, given by main.js on the engage).
@@ -104,13 +118,23 @@ export function takeStartLines(session) {
 // between the dots, never inside "E interact/sniff".
 // The full key list (controls review, 2026-11-19); the walk's own strip
 // (hud.js KEY_STRIP) has only six. Yarn has no key: the balls lie around.
-const TOUCH_HINT = ['Joystick to move', 'drag to look', 'buttons to pounce/meow/photo', 'pinch to zoom', 'tap the prompt to interact'];
+// Touch: each piece is "Control: what it does", in sentence case, so it reads as a list in TV mode's two-column grid
+// (the Board console) and as one line between dots elsewhere. No slashes: a 9-year-old reads them as one word.
+const TOUCH_HINT = ['Joystick: walk', 'Drag: look around', 'Pinch: zoom', 'Buttons: pounce, meow, photo', 'Tap a prompt: use it'];
 const KEYS_HINT = ['Arrows/WASD move', 'Shift creep', 'Space jump/climb/pounce', 'E do it/sniff', 'V meow', 'C photo', '+/− or wheel zoom', 'M sound', 'Esc pause'];
 const ROOM_KEYS_HINT = ['Enter chat', '1–9 say a line'];
 // The walk's chat hint. Phones have no number keys, so they're pointed at
 // the 💬 button (in the zoom row) instead.
 export function chatHintLine(touch) {
   return touch ? 'Tap 💬 to chat' : 'Press 1–9 to chat · Enter for phrases';
+}
+
+// The guided first walk's own summary lines, in place of the goals tile (bankWalk). `walks` is the save's walk counts with this walk
+// in them: a walk left before the finish brings the guide back on the second one, which is no longer the first trip (the den is none).
+export function guideSummaryLines(lesson, /** @type {Record<string, number>} */ walks = {}) {
+  const firstTrip = Object.entries(walks).reduce((n, [area, w]) => n + (area === 'den' ? 0 : w), 0) <= 1;
+  const name = lesson.stray?.name ?? '';
+  return [firstTrip ? tutorialLine('guide.summary-first') : null, lesson.tutorial.did.hello ? tutorialLine('guide.summary-friend', { name }) : null, lesson.gift > 0 ? tutorialLine('guide.summary-gift', { name }) : null].filter(Boolean);
 }
 
 // The summary's own lines for what a walk banked (bankWalk's numbers): the
@@ -120,7 +144,7 @@ export function chatHintLine(touch) {
 // an entity) and wraps each line in its own tag. Every other character is a
 // literal or a number, so nothing else needs escaping. null where a line
 // does not apply.
-export function bankedLines({ isRecord, streak, mochiArrived, broughtHome }, { html = false } = {}) {
+export function bankedLines({ isRecord, streak, mochiArrived, broughtHome, winterLines = [] }, { html = false } = {}) {
   const name = html ? escapeHtml(carryLabel(broughtHome)) : carryLabel(broughtHome);
   const paw = html ? PAW : '🐾';
   const nbsp = html ? '&nbsp;' : '\u00a0';
@@ -128,11 +152,15 @@ export function bankedLines({ isRecord, streak, mochiArrived, broughtHome }, { h
     best: isRecord ? 'NEW BEST! 🏆' : null,
     streak: streak.bonus > 0 ? `🔥 day ${streak.count} streak — +${streak.bonus} bonus ${paw}` : null,
     mochi: mochiArrived ? 'Mochi the kitten followed you home! 🐱' : null,
+    winter: winterLines.length ? winterLines.map((l) => (html ? escapeHtml(l) : l)).join(html ? '<br>' : ' ') : null, // Light the Lights (game/winterlights.js)
     brought: broughtHome ? `You brought the ${name} home. It's in the den now.${nbsp}🏠` : null,
   };
 }
 
+export const HINT_DOT = '<span class="hint-dot"> · </span>';
 function hintHtml(segs) {
-  // TV mode lays the pieces out as a grid of pairs: no dots between them.
-  return segs.map((t) => `<span class="hint-seg">${padHtml(t) ?? escapeHtml(t)}</span>`).join(tvState.on ? '' : ' · ');
+  // TV mode lays the pieces out as a grid of pairs: no dots between them. The dots are elements of their own, so
+  // TV mode's CSS hides them wherever it lays out that grid without TV mode's script (the Board console build); as
+  // bare text they would each take a grid cell, every hint in the left column and every dot in the right.
+  return segs.map((t) => `<span class="hint-seg">${padHtml(t) ?? escapeHtml(t)}</span>`).join(tvState.on ? '' : HINT_DOT);
 }

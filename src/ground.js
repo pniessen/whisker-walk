@@ -23,6 +23,7 @@ export const MAX_PATH_GRADE = 1 / 3; // no walkable strip is steeper than 1 in 3
 export const LEVEL_TOL = 0.5; // "the same level" for proximity checks
 export const TILT_MAX = 0.35; // rad, cap on a cat's pitch and roll to a slope
 export const TILT_RATE = 10; // 1/s, how fast her cat's and a co-walker's lean eases to the slope
+export const STACK_CLIMB = 0.45; // stacked floors (spec.stack): the most a floor may stand above her feet and still be hers
 
 // validateGround: every ceiling must clear the ground under it by this much
 // (MIN_CAMERA_Y 0.5 + CAM_CEIL_CLEAR 0.3, ruling R8).
@@ -35,7 +36,7 @@ function prep(s) {
   const len2 = dx * dx + dz * dz;
   const y0 = s.y0 ?? s.y;
   const y1 = s.y1 ?? y0;
-  return { x0: s.x0, z0: s.z0, dx, dz, len2, hw2: (s.width / 2) * (s.width / 2), y0, dy: y1 - y0, y: s.y };
+  return { x0: s.x0, z0: s.z0, dx, dz, len2, hw2: (s.width / 2) * (s.width / 2), y0, dy: y1 - y0, y: s.y, terr: s.terrain === true };
 }
 
 // Projection parameter t of (x, z) on the segment when the point is inside the
@@ -48,6 +49,29 @@ function stripT(s, x, z) {
   const ex = px - t * s.dx;
   const ez = pz - t * s.dz;
   return ex * ex + ez * ez <= s.hw2 ? t : -1;
+}
+
+// stripT with a micrometre of slack at the edges: a stacked ground (scanStack) must not drop through a seam where two floors
+// of one level meet (the floor over them would otherwise be the only one found on the exact line).
+const SEAM = 1e-6;
+function stripTSeam(s, x, z) {
+  const px = x - s.x0;
+  const pz = z - s.z0;
+  let t = s.len2 > 0 ? (px * s.dx + pz * s.dz) / s.len2 : 0;
+  if (t < 0 || t > 1) {
+    if ((t < 0 ? -t : t - 1) * Math.sqrt(s.len2) > SEAM) return -1;
+    t = t < 0 ? 0 : 1;
+  }
+  const ex = px - t * s.dx;
+  const ez = pz - t * s.dz;
+  return ex * ex + ez * ez <= s.hw2 + 2 * SEAM * Math.sqrt(s.hw2) ? t : -1;
+}
+
+// The ground's height under a spot; a stacked ground (createGround's `stack`) also notes it as the floor she stands on.
+export function standOn(/** @type {{ y: (x: number, z: number) => number, focus?: (y: number, x: number, z: number) => void }} */ ground, /** @type {{ x: number, z: number }} */ p) {
+  const y = ground.y(p.x, p.z);
+  ground.focus?.(y, p.x, p.z);
+  return y;
 }
 
 export const FLAT_GROUND = Object.freeze({
@@ -138,9 +162,22 @@ function cellOf(grid, x, z) {
 
 // `options.index: false` turns the bucket grid off (for the test that proves
 // it changes no answer).
-export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number }[]} */ ([]), discs = /** @type {{ x: number, z: number, r: number, y: number }[]} */ ([]), ceilings = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number }[]} */ ([]) } = {}, /** @type {{ index?: boolean }} */ { index = true } = {}) {
+//
+// `stack` (opt-in, houseplan.js `plan.stack`): floors may lie over one another in plan. { climb, cell, camera }:
+// `cell` {y, x, z} is the cat's floor, written once a frame through focus() (player.js; Infinity until she first
+// moves: the plain highest-wins rule). With it, y/gradient/canStep read the highest floor no more than `climb`
+// above her feet (the floor under her; floors overhead are not hers), canStep follows the surface it walks, and
+// ceil() counts only ceilings above her floor. A strip or disc marked `terrain` (the lawn) is the ground under every
+// floor and is never one to stand on beneath a floor: with only terrain under her, a floor over her spot is still the
+// ground there (the old rule: a raised room seen from the lawn is a rim, a wall).
+// `camera` is the house's camera ground (the floors without ledges): while she is under a floor (focus() noted one
+// over her spot) it reads as she does, so the camera may sit under that floor, wherever it swings; otherwise it is
+// the plain highest-wins ground, so the camera never dips under any floor, and has no ceilings. `camera` is the house's camera ground: every floor still counts
+// (the camera never dips under one) except a shape lying over her own spot above her floor (her ceiling).
+export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number, terrain?: boolean }[]} */ ([]), discs = /** @type {{ x: number, z: number, r: number, y: number, terrain?: boolean }[]} */ ([]), ceilings = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number }[]} */ ([]), stack = /** @type {{ climb?: number, cell?: { y: number, x: number, z: number, under: boolean }, camera?: boolean } | null} */ (null) } = {}, /** @type {{ index?: boolean }} */ { index = true } = {}) {
+  const STK = stack ? { climb: stack.climb ?? STACK_CLIMB, cell: stack.cell ?? { y: Infinity, x: 0, z: 0, under: false }, camera: !!stack.camera } : null;
   const S = strips.map(prep);
-  const D = discs.map((d) => ({ x: d.x, z: d.z, r2: d.r * d.r, y: d.y }));
+  const D = discs.map((d) => ({ x: d.x, z: d.z, r2: d.r * d.r, y: d.y, terr: d.terrain === true }));
   const C = ceilings.map(prep);
 
   // Strips and discs share one grid (strip indices first, then discs at
@@ -190,8 +227,60 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
     return best;
   }
 
+  // stacked walk ground: the highest floor no more than `lim` high, over the terrain; with no floor of hers and a
+  // floor over the spot, the highest of all (so a raised room from the lawn is a rim)
+  function scanStack(x, z, lim) {
+    let tBest = base;
+    let tTop = null;
+    let fBest = -Infinity;
+    let fTop = null;
+    let hBest = -Infinity;
+    let hTop = null;
+    let from = 0;
+    let to = S.length + D.length;
+    if (G) {
+      const c = cellOf(G, x, z);
+      if (c < 0) {
+        top = null;
+        return base;
+      }
+      from = G.start[c];
+      to = G.start[c + 1];
+    }
+    for (let n = from; n < to; n++) {
+      const k = G ? G.items[n] : n;
+      let h;
+      let shape;
+      if (k < S.length) {
+        shape = S[k];
+        const t = stripTSeam(shape, x, z);
+        if (t < 0) continue;
+        h = shape.y0 + t * shape.dy;
+      } else {
+        shape = D[k - S.length];
+        const dx = x - shape.x;
+        const dz = z - shape.z;
+        if (dx * dx + dz * dz > shape.r2) continue;
+        h = shape.y;
+      }
+      if (shape.terr) {
+        if (h > tBest) { tBest = h; tTop = shape; }
+      } else {
+        if (h > hBest) { hBest = h; hTop = shape; }
+        if (h <= lim && h > fBest) { fBest = h; fTop = shape; }
+      }
+    }
+    lastHi = hBest;
+    if (fBest > tBest) { top = fTop; return fBest; }
+    if (fBest === -Infinity && hBest > tBest) { top = hTop; return hBest; }
+    top = tTop;
+    return tBest;
+  }
+  let lastHi = -Infinity; // the highest floor at the last scanStack's spot, whatever its height
+  const readsLikeHer = () => STK !== null && (!STK.camera || STK.cell.under === true); // walk ground, or camera ground while she is under a floor
+
   function y(x, z) {
-    return scan(x, z);
+    return STK && readsLikeHer() ? scanStack(x, z, STK.cell.y + STK.climb) : scan(x, z);
   }
 
   function ceil(x, z) {
@@ -206,7 +295,7 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
     }
     for (let n = from; n < to; n++) {
       const c = C[GC ? GC.items[n] : n];
-      if (c.y < best && stripT(c, x, z) >= 0) best = c.y;
+      if (c.y < best && (!STK || (c.y > STK.cell.y && readsLikeHer())) && stripT(c, x, z) >= 0) best = c.y;
     }
     return best;
   }
@@ -221,7 +310,8 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
     const tol = STEP_MAX + MAX_GRADE * seg;
     let prev = y(ax, az);
     for (let i = 1; i <= n; i++) {
-      const cur = y(ax + (dx * i) / n, az + (dz * i) / n);
+      // stacked floors: read the surface this sub-step walks onto, not the floor of her feet at the start
+      const cur = STK && readsLikeHer() ? scanStack(ax + (dx * i) / n, az + (dz * i) / n, prev + STK.climb) : y(ax + (dx * i) / n, az + (dz * i) / n);
       if (Math.abs(cur - prev) > tol) return false;
       prev = cur;
     }
@@ -247,7 +337,8 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
 
   // dy/dx, dy/dz of the highest containing strip; a disc or the base is 0.
   function gradient(x, z, out) {
-    scan(x, z);
+    if (STK && readsLikeHer()) scanStack(x, z, STK.cell.y + STK.climb);
+    else scan(x, z);
     const s = /** @type {(typeof S)[number] | null} */ (top);
     if (s && s.len2 !== undefined) {
       out.x = (s.dy * s.dx) / s.len2;
@@ -264,6 +355,17 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
   const self = Object.freeze({
     flat: false, y, ceil, canStep, slide, sameLevel, gradient,
     tilt: (x, z, yaw, out) => groundTilt(self, x, z, yaw, out),
+    ...(STK ? {
+      stacked: true,
+      focus(fy, fx, fz) {
+        STK.cell.y = fy;
+        STK.cell.x = fx;
+        STK.cell.z = fz;
+        scanStack(fx, fz, fy + STK.climb);
+        STK.cell.under = lastHi > fy + STK.climb; // a floor over her spot: her camera may go under it
+      },
+      focusY: () => STK.cell.y,
+    } : null),
   });
   return self;
 }
@@ -343,10 +445,12 @@ export function leanOnGround(obj, ground) {
 }
 
 // validateGround(spec) -> string[] of problems: non-finite numbers, a strip
-// steeper than 1 in 3, a ceiling under CEIL_MIN_CLEAR above the ground under it.
+// steeper than 1 in 3 (spec.maxGrade: a plan's own cap, the stairs of a house whose real flights are steeper),
+// a ceiling under CEIL_MIN_CLEAR above the ground under it.
 export function validateGround(spec = {}) {
   const problems = [];
   const { base = 0, strips = [], discs = [], ceilings = [] } = spec;
+  const maxGrade = spec.maxGrade ?? MAX_PATH_GRADE;
   // every key must be a finite number: a missing field would silently drop the shape
   const finite = (o, keys) => keys.every((k) => Number.isFinite(o[k]));
   let ok = Number.isFinite(base);
@@ -359,8 +463,8 @@ export function validateGround(spec = {}) {
     }
     const len = Math.hypot(s.x1 - s.x0, s.z1 - s.z0);
     const rise = Math.abs((s.y1 ?? s.y0) - s.y0);
-    if (len === 0 ? rise > 0 : rise / len > MAX_PATH_GRADE + 1e-9) {
-      problems.push(`strip ${i} is steeper than 1 in 3 (${rise} m over ${len} m)`);
+    if (len === 0 ? rise > 0 : rise / len > maxGrade + 1e-9) {
+      problems.push(`strip ${i} is steeper than ${spec.maxGrade === undefined ? '1 in 3' : `the plan's cap of ${maxGrade}`} (${rise} m over ${len} m)`);
     }
   });
   discs.forEach((d, i) => {
@@ -376,7 +480,8 @@ export function validateGround(spec = {}) {
     }
   });
   if (!ok) return problems;
-  const ground = createGround(spec);
+  // a stacked ground is read with its own cell, a metre under each ceiling (the floor that ceiling covers)
+  const ground = createGround(spec.stack ? { ...spec, stack: { ...spec.stack, cell: { y: Infinity, x: 0, z: 0 } } } : spec);
   ceilings.forEach((c, i) => {
     const len = Math.hypot(c.x1 - c.x0, c.z1 - c.z0);
     const n = Math.max(1, Math.ceil(len / 0.5));
@@ -387,6 +492,7 @@ export function validateGround(spec = {}) {
       for (const side of [-1, 0, 1]) {
         const ox = len > 0 ? (-(c.z1 - c.z0) / len) * side * (c.width / 2) : side * (c.width / 2);
         const oz = len > 0 ? ((c.x1 - c.x0) / len) * side * (c.width / 2) : 0;
+        if (ground.focus) ground.focus(c.y - 1, 0, 0);
         worst = Math.max(worst, ground.y(px + ox, pz + oz));
       }
     }

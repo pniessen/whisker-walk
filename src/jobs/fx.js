@@ -188,7 +188,7 @@ registerStepFx('lightpool', {
 export const CLEAR = Object.freeze({ radius: 8, speed: 2.5 });
 export function clearSpots(step) {
   const raw = step.beacon?.shaft;
-  const list = [step.where, step.beacon?.at, step.beacon?.ringAt, ...(Array.isArray(raw) ? raw : [raw])];
+  const list = [step.where, step.handoff?.at, step.beacon?.at, step.beacon?.ringAt, ...(Array.isArray(raw) ? raw : [raw])];
   return list.filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.z)).map((p) => ({ x: p.x, z: p.z }));
 }
 export function pushStrays(strays, spots, dt, /** @type {{ radius?: number, speed?: number }} */ { radius = CLEAR.radius, speed = CLEAR.speed } = {}) {
@@ -233,7 +233,7 @@ export function keepClear(/** @type {KeepCtx} */ k, /** @type {{ x: number, z: n
   };
 }
 registerStepFx('clearzone', {
-  enter(k, step) { return { k, spots: clearSpots(step) }; },
-  update(f, dt) { pushStrays(f.k.session?.strayCats?.strays, f.spots, dt); },
-  exit() {},
+  enter(k, step) { return keepClear(k, clearSpots(step)); }, // strays and the clan's roamers; put back afterwards, out of her sight
+  update(f, dt) { f.update(dt); },
+  exit(f) { f.exit(); },
 });

@@ -96,7 +96,7 @@ export function createRooms({
     const st = progression.state;
     // finds: this build's find-spots key (foundwear/spots/index.js), a number.
     // A room walk has finds only when every member carries the same one.
-    // jobs: 1 only on a build that runs place jobs (?jobs=1); absent otherwise, so a flag-off profile is byte-identical to before.
+    // jobs: only where place jobs are on (jobs/jobflag.js jobsOn); absent with ?jobs=0, so such a profile is byte-identical to before.
     return { playerId: pid, petName: st.petName, ...catProfileFields(st, progression.catScars(scarKey(st))), ...roleField(st), finds: FIND_KEY, ...(jobsCap(growOn()) ? { jobs: jobsCap(growOn()) } : {}), ...storyField(st, growOn()), walkOn: WALK_ON, build: BUILD_STAMP, proto: COOP_PROTO };
   }
 

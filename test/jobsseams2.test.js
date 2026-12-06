@@ -99,12 +99,14 @@ describe('item 7: step effects', () => {
   it('an unknown fx name is noted and skipped, never thrown; a throwing fx is noted and the job goes on', () => {
     const r1 = withFx('step'); r1.steps[0].fx = ['no-such-fx'];
     const a = rig(r1);
+    a.expectJobErrors(); // (broken on purpose)
     a.frame();
     expect(a.note).toHaveBeenCalled();
     expect(String(a.note.mock.calls[0][1])).toContain('no-such-fx');
     registerStepFx('test-bad', { enter() { throw new Error('boom'); } });
     const r2 = withFx('step'); r2.steps[0].fx = ['test-bad'];
     const b = rig(r2);
+    b.expectJobErrors(); // (broken on purpose)
     b.frame();
     b.at(6, 0, 0); b.frame();
     expect(b.job.run.index).toBe(1);
@@ -207,6 +209,7 @@ describe('item 8: actors', () => {
     const r0 = clone(TEST_RECIPES.listen);
     r0.steps[0].actors = [{ type: 'wyvern', who: 'w' }];
     const r = rig(r0);
+    r.expectJobErrors(); // (broken on purpose)
     r.frame();
     expect(r.note).toHaveBeenCalled();
     r.at(6, 0, 0); r.frame();
@@ -375,6 +378,7 @@ describe('follow-up: seeds, resolve contract, devRecipe, dispose safety', () => 
     const r0 = clone(TEST_RECIPES.listen);
     const rr = { ...r0, steps: r0.steps.map((s, i) => (i === 1 ? { ...s, actors: [{ type: 'bad-dispose', who: 'b' }, { type: 'adopt', who: 'a', find: () => obj, hold }] } : s)) };
     const r = rig(rr);
+    r.expectJobErrors(); // (broken on purpose)
     toMiddle(r);
     expect(obj.userData.jobHeld).toBe(true);
     r.job.dispose();

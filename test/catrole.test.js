@@ -1,10 +1,11 @@
 // Choose your cat's role, milestone 1: the pure rules, the save field, the merge, the words, the own tag.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import {
   ROLE_RULES, PICK_ROLES, SAY_ROLES, SAY_COUNT, DEFAULT_ROLE, sanitizeCatRole, isDefaultRole, totalWalks, catWalks, earnedRank,
-  walksToGo, pickableRoles, effectiveRole, roleScale, shownName, sayId, goalId,
+  walksToGo, pickableRoles, effectiveRole, roleScale, shownName, sayId, goalId, walkStep,
 } from '../src/catrole.js';
+import { setLongDryForced } from '../src/longdryflag.js';
 import { RANK_KEYS, rankWord } from '../src/wordset.js';
 import { phrase, hasPhrase } from '../src/clanphrases.js';
 import { ROLE_LINES, ROLE_UI, roleSay, roleGoalLine } from '../src/rolelines.js';
@@ -26,6 +27,9 @@ useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MA
 
 const LOOK = { coat: 'ginger', marks: 'chocolate', pattern: 'stripes', fur: 'short', eyes: 'green', size: 1 };
 const cat = (extra = {}) => ({ id: 'mine1', name: 'Pickles', personality: 'keenNose', look: LOOK, ...extra });
+// This file is the walk-count rule, in force while the Long Dry is off; rank by deeds is test/catranks.test.js.
+beforeEach(() => setLongDryForced(false));
+afterEach(() => setLongDryForced(null));
 
 describe('earned steps and the one table', () => {
   it('thresholds are the owner\'s (about half the spec): 3 and 10, picks 20 to 30', () => {
@@ -33,9 +37,11 @@ describe('earned steps and the one table', () => {
     expect(PICK_ROLES.map((r) => ROLE_RULES.picks[r].walks)).toEqual([20, 20, 25, 30, 30]);
   });
   it('earnedRank steps at the boundaries and is total over junk', () => {
-    const at = (n) => earnedRank(n);
+    const at = (n) => earnedRank(walkStep(n));
     expect([0, 2, 3, 9, 10, 1e9].map(at)).toEqual(['kit', 'kit', 'apprentice', 'apprentice', 'warrior', 'warrior']);
     for (const bad of [NaN, -5, undefined, null, 'x', {}, Infinity * 0]) expect(at(bad)).toBe('kit');
+    expect([0, 1, 2].map(earnedRank)).toEqual(['kit', 'apprentice', 'warrior']); // a stored rank
+    for (const bad of [3, -1, 1.5, '2', undefined, null, {}]) expect(earnedRank(bad)).toBe('kit');
   });
   it('no role changes walk speed, and only kit and apprentice change size', () => {
     expect(Object.keys(ROLE_RULES)).not.toContain('speed');
@@ -76,14 +82,14 @@ describe('picks and the role in force', () => {
     expect(pickableRoles(null)).toEqual([]);
   });
   it('effectiveRole: a pick wins, else the earned step; an unshowable pick is kept but reads as the step', () => {
-    expect(effectiveRole({ pick: 'elder' }, 0)).toBe('elder');
-    expect(effectiveRole(undefined, 0)).toBe('kit');
-    expect(effectiveRole({ pick: null }, 12)).toBe('warrior');
+    expect(effectiveRole({ pick: 'elder' }, walkStep(0))).toBe('elder');
+    expect(effectiveRole(undefined, walkStep(0))).toBe('kit');
+    expect(effectiveRole({ pick: null }, walkStep(12))).toBe('warrior');
     withOffWords(() => {
-      expect(effectiveRole({ pick: 'queen' }, 12)).toBe('warrior');
-      expect(effectiveRole({ pick: 'elder' }, 12)).toBe('elder');
+      expect(effectiveRole({ pick: 'queen' }, walkStep(12))).toBe('warrior');
+      expect(effectiveRole({ pick: 'elder' }, walkStep(12))).toBe('elder');
     });
-    expect(effectiveRole({ pick: 'queen' }, 12)).toBe('queen'); // and back again, nothing lost
+    expect(effectiveRole({ pick: 'queen' }, walkStep(12))).toBe('queen'); // and back again, nothing lost
   });
   it('the everyday ranks are the daughter\'s', () => {
     withOffWords(() => expect(['kit', 'apprentice', 'warrior', 'elder', 'leader'].map(rankWord)).toEqual(['kitten', 'scout', 'ranger', 'wise cat', 'first cat']));

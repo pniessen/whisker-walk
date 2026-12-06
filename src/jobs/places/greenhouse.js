@@ -26,7 +26,7 @@ const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.
 const BIRD_END = BIRD_PATH[BIRD_PATH.length - 1];
 
 const JOB = Object.freeze({
-  id: 'greenhouse-hat', place: 'greenhouse', icon: 'hat', premise: 'greenhouse.job.hat.premise', finish: 'greenhouse.job.hat.finish', ending: 'green-hat',
+  id: 'greenhouse-hat', place: 'greenhouse', noticeR: 3, noticeStill: 0.6, icon: 'hat', premise: 'greenhouse.job.hat.premise', finish: 'greenhouse.job.hat.finish', ending: 'green-hat',
   cast: [
     { type: 'green-gardener', who: 'gardener', at: at2(GARDENER_FROM) }, // the world's own gardener, hatless, in the court
     { type: 'green-bird', who: 'bird', at: { x: BIRD_HOME.x, y: ROOF.y, z: BIRD_HOME.z }, yaw: yawFacing(BIRD_HOME, GARDENER_FROM) }, // one of the world's own birds, in the hat on the shed roof

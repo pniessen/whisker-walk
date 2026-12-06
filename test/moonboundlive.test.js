@@ -22,8 +22,9 @@ const PACE = 3.15; // the Moon's walk (a mid breed at 0.9)
 function rig({ moon = null, equipped = null, reducedMotion = false, skills = null, at = { x: 0, z: 45 } } = {}) {
   const progression = createProgression(mem());
   if (moon) progression.state.moon = { ...progression.state.moon, ...moon };
+  progression.state.equipped.cat = 'persian'; // born without Spring Paws (Agility 1): these measure the plain pounce's arc
   if (equipped) progression.state.equipped = { ...progression.state.equipped, ...equipped };
-  if (skills) progression.state.skills = skills;
+  if (skills) progression.state.catStats.persian = { grow: {}, skills };
   const scene = new THREE.Scene();
   const area = build(scene);
   const log = createDiscoveryLog(progression);
@@ -327,7 +328,7 @@ describe('the hop board reads the bound', () => {
     r.run(1.4);
     expect(r.jump.last).toBeGreaterThan(380);
     expect(r.jump.last).toBeLessThan(560);
-    expect(r.progression.state.moon.jump.tabby).toBe(r.jump.last);
+    expect(r.progression.state.moon.jump.persian).toBe(r.jump.last);
     expect(r.notes('moon.jump.record')).toBe(1);
     expect(r.progression.state.journal.mnjump).toBe(before + 1);
     // a longer one (a sprint) is a new record
@@ -339,7 +340,7 @@ describe('the hop board reads the bound', () => {
     r.dispose();
   });
   it('a hostile saved record is read through the save\'s limits; a bound is never measured while she is still in the air', () => {
-    const r = rig({ moon: { jump: { tabby: 1e9 } } });
+    const r = rig({ moon: { jump: { persian: 1e9 } } });
     r.dash(L.x0 - 0.4, L.z);
     r.run(0.5);
     expect(r.bound.boundY).toBeGreaterThan(0.3);

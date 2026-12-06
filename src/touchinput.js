@@ -19,8 +19,16 @@ export function isStalkMag(mag, threshold = 0.45) {
   return mag > 0 && mag < threshold;
 }
 
-export function classifyTouch(startT, endT, startX, startY, endX, endY) {
+export function classifyTouch(startT, endT, startX, startY, endX, endY, tapPx = 10) {
   const dt = endT - startT;
   const dist = Math.hypot(endX - startX, endY - startY);
-  return dt < 300 && dist < 10 ? 'tap' : 'drag';
+  return dt < 300 && dist < tapPx ? 'tap' : 'drag';
+}
+
+// The page can be turned around (html.flipped: the Board console's "Turn the screen around", for a child on the
+// far edge of the table; src/board/board.css rotates the page 180 degrees). A finger's screen position is then
+// mirrored from the page's own, so the touch controls read every position through this, and a push "up" stays up
+// for the child looking at it. Unflipped (every other device), it is the position itself.
+export function pagePoint(x, y, w, h, flipped) {
+  return flipped ? { x: w - x, y: h - y } : { x, y };
 }

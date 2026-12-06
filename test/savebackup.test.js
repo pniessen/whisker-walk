@@ -62,6 +62,57 @@ describe('save backups: an unreadable save', () => {
     expect(backupRaw(s, 'unreadable')).toBe('first-broken');
   });
 
+  it('keeps a second and a third unreadable save beside the first, newest first, at most two extras', () => {
+    const s = memStorage({ [KEY]: 'first-broken' });
+    createProgression(s);
+    s.setItem(KEY, 'second-broken');
+    createProgression(s);
+    s.setItem(KEY, 'third-broken');
+    createProgression(s);
+    s.setItem(KEY, 'fourth-broken');
+    createProgression(s);
+    const w = JSON.parse(s.getItem(BACKUP_KEYS.unreadable));
+    expect(w.raw).toBe('first-broken');
+    expect(w.more.map((m) => m.raw)).toEqual(['fourth-broken', 'third-broken']);
+  });
+
+  it('the same unreadable save booted twice is kept once', () => {
+    const s = memStorage({ [KEY]: 'first-broken' });
+    createProgression(s);
+    s.setItem(KEY, 'second-broken');
+    createProgression(s);
+    s.setItem(KEY, 'second-broken');
+    createProgression(s);
+    s.setItem(KEY, 'first-broken');
+    createProgression(s);
+    const w = JSON.parse(s.getItem(BACKUP_KEYS.unreadable));
+    expect(w.more.map((m) => m.raw)).toEqual(['second-broken']);
+  });
+
+  it('a displaced non-JSON main copy is kept as an extra, and the main copy still restores', () => {
+    const future = JSON.stringify({ version: 99, points: 1 });
+    const s = memStorage({ [KEY]: 'junk' });
+    createProgression(s);
+    s.setItem(KEY, future);
+    createProgression(s);
+    const w = JSON.parse(s.getItem(BACKUP_KEYS.unreadable));
+    expect(w.raw).toBe(future);
+    expect(w.more.map((m) => m.raw)).toEqual(['junk']);
+    expect(createProgression(s).backupInfo()).toEqual([expect.objectContaining({ kind: 'unreadable', newer: true })]);
+  });
+
+  it('an oversized later save is not kept, and a storage that refuses the write does not stop the load', () => {
+    const s = memStorage({ [KEY]: 'first-broken' });
+    createProgression(s);
+    s.setItem(KEY, 'x'.repeat(300000));
+    createProgression(s);
+    expect(JSON.parse(s.getItem(BACKUP_KEYS.unreadable)).more).toEqual([]);
+    const refuse = memStorage({ [KEY]: 'broken' });
+    const set = refuse.setItem.bind(refuse);
+    refuse.setItem = (k, v) => { if (k === BACKUP_KEYS.unreadable) throw new Error('full'); set(k, v); };
+    expect(() => createProgression(refuse)).not.toThrow();
+  });
+
   it('a copy that is not even JSON gives way to one that is a whole save', () => {
     const s = memStorage({ [KEY]: 'junk' });
     createProgression(s);
@@ -129,8 +180,15 @@ describe('save backups: storage that throws', () => {
     expect(JSON.parse(map.get(KEY)).points).toBe(4);
     expect(p.backupInfo()).toEqual([]);
     expect(() => p.reset()).not.toThrow();
-    expect(() => p.replaceFromPayload({ version: 4, points: 9 })).not.toThrow();
-    expect(p.state.points).toBe(9);
+    // Load from cloud is the one step that waits for its copy, as restoreBackup does (review 2026-12-05, #4):
+    // without the undo copy this device's cat would be gone for good. It still never throws, and play goes on.
+    const before = p.state.points;
+    let loaded;
+    expect(() => { loaded = p.replaceFromPayload({ version: 4, points: 9 }); }).not.toThrow();
+    expect(loaded).toBe(false);
+    expect(p.state.points).toBe(before);
+    p.addPoints(2);
+    expect(JSON.parse(map.get(KEY)).points).toBe(before + 2);
   });
 
   it('a storage whose every call throws still gives a playable game', () => {

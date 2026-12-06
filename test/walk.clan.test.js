@@ -2,6 +2,11 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vite
 import { readFileSync } from 'node:fs';
 import { memoryStorage as memStorage } from './helpers/storage.js';
 import { readSource } from './helpers/readsrc.js';
+import { setJobsForced } from '../src/jobs/jobflag.js';
+
+// These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
+// download). The same walk machinery with jobs on: test/jobswalklife.test.js.
+setJobsForced(false);
 
 // Clan Edition Task 8: a Legacy walk goes quiet. A Legacy kid whose chosen
 // place is the Woods walks the Neighborhood, solo or in a room, and keeps the
@@ -62,8 +67,12 @@ const { createAreaLoader } = await import('../src/game/areaload.js');
 // Every place is its own download (F6): the places this file walks are loaded
 // first (through the mocks above: vi.mock reaches a dynamic import too), so a
 // start runs startWalk in the same tick and its STOP comes straight out.
+// The Long Dry is on by default, and a territory's story chunk is part of its start-up wait (placestory/hook.js withPlaceStory):
+// the stories are loaded first too, or STOP would come a tick late.
+const { loadPlaceStory } = await import('../src/placestory/hook.js');
 const areas = createAreaLoader();
-beforeAll(() => areas.ensureAll(['neighborhood', 'woods', 'river', 'moor', 'pines', 'gorge']));
+const PLACES = ['neighborhood', 'woods', 'river', 'moor', 'pines', 'gorge'];
+beforeAll(() => Promise.all([areas.ensureAll(PLACES), ...PLACES.map((p) => loadPlaceStory(p, false))]));
 
 // No jsdom here: the same headless canvas stub as test/walk.visitprize.test.js.
 function fakeContext() {

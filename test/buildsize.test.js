@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MAIN_GZIP_CEILING_KB, mainScript, sizeProblem, startupFiles, areaDownloads, lazyProblems, areaSizeProblems, TV_ENTRY_MODULES, TV_GZIP_CEILING_KB, tvDownloads, CAT_ENTRY_MODULES, WALK_ENTRY_MODULES, WALK_GZIP_CEILING_KB, FRESH_ENTRY_MODULES, FRESH_GZIP_CEILING_KB } from '../scripts/buildjson.mjs';
+import { MAIN_GZIP_CEILING_KB, mainScript, sizeProblem, startupFiles, areaDownloads, lazyProblems, areaSizeProblems, TV_ENTRY_MODULES, TV_GZIP_CEILING_KB, tvDownloads, CAT_ENTRY_MODULES, WALK_ENTRY_MODULES, WALK_GZIP_CEILING_KB, FRESH_ENTRY_MODULES, FRESH_GZIP_CEILING_KB, TRIAL_ENTRY_MODULES, TRIAL_GZIP_CEILING_KB } from '../scripts/buildjson.mjs';
 import { precacheManifest } from '../scripts/precache.mjs';
 import { readSource } from './helpers/readsrc.js';
 
@@ -122,8 +122,24 @@ describe('the Start a fresh cat chunk guard', () => {
   });
 });
 
+describe('the skill trials chunk guard', () => {
+  const trialM = { ...M, 'src/trials/index.js': { file: 'assets/trials.js', isDynamicEntry: true } };
+  it('a lazy trials chunk passes, with its own 25 kB ceiling', () => {
+    expect(lazyProblems(trialM, TRIAL_ENTRY_MODULES)).toEqual([]);
+    expect(TRIAL_GZIP_CEILING_KB).toBe(25);
+    expect(TRIAL_ENTRY_MODULES.trials).toEqual(['src/trials/index.js']);
+    expect(areaSizeProblems({ trials: 25.1 }, TRIAL_GZIP_CEILING_KB)[0]).toMatch(/trials.*25\.1 kB/);
+    expect(areaSizeProblems({ trials: 4.2 }, TRIAL_GZIP_CEILING_KB)).toEqual([]);
+  });
+  it('names src/trials/index.js when start-up imports it statically, or when it is missing', () => {
+    const bad = { ...trialM, 'index.html': { ...trialM['index.html'], imports: [...trialM['index.html'].imports, 'src/trials/index.js'] } };
+    expect(lazyProblems(bad, TRIAL_ENTRY_MODULES)[0]).toMatch(/src\/trials\/index\.js/);
+    expect(lazyProblems(M, TRIAL_ENTRY_MODULES)[0]).toMatch(/src\/trials\/index\.js/);
+  });
+});
+
 describe('the walk extras chunk guard', () => {
-  const walkM = { ...M, 'src/game/walkextras.js': { file: 'assets/walkextras.js', isDynamicEntry: true, imports: ['_three.js'] }, 'src/game/walkscene.js': { file: 'assets/walkscene.js', isDynamicEntry: true }, 'src/game/walklive.js': { file: 'assets/walklive.js', isDynamicEntry: true } };
+  const walkM = { ...M, 'src/game/walkextras.js': { file: 'assets/walkextras.js', isDynamicEntry: true, imports: ['_three.js'] }, 'src/game/walkscene.js': { file: 'assets/walkscene.js', isDynamicEntry: true }, 'src/game/walklive.js': { file: 'assets/walklive.js', isDynamicEntry: true }, 'src/game/walkcombat.js': { file: 'assets/walkcombat.js', isDynamicEntry: true } };
   it('a walk-extras chunk that is lazy passes, with its own 30 kB ceiling', () => {
     expect(lazyProblems(walkM, WALK_ENTRY_MODULES)).toEqual([]);
     expect(WALK_GZIP_CEILING_KB).toBe(30);
@@ -133,7 +149,7 @@ describe('the walk extras chunk guard', () => {
     expect(lazyProblems(bad, WALK_ENTRY_MODULES)[0]).toMatch(/src\/game\/walkextras\.js/);
   });
   it('guards the scene and live chunks too', () => {
-    for (const mod of ['src/game/walkscene.js', 'src/game/walklive.js']) {
+    for (const mod of ['src/game/walkscene.js', 'src/game/walklive.js', 'src/game/walkcombat.js']) {
       const bad = { ...walkM, 'index.html': { ...walkM['index.html'], imports: [...walkM['index.html'].imports, mod] } };
       expect(lazyProblems(bad, WALK_ENTRY_MODULES).join('\n')).toContain(mod);
     }

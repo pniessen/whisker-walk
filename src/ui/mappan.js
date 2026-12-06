@@ -15,9 +15,17 @@
 // off. A world without x/y starts at 0 0.
 //
 // Zooming is instant (no animation), so reduced motion needs nothing more.
+import './wherenextring.css';
 import { WORLD_VIEW } from './territorymap.js';
+import { pagePoint } from '../touchinput.js';
+import { MIN_TARGET_PX, floorScale, minScaleFor, clampView, startView, viewBoxAttr } from './mapframe.js';
+export { MIN_TARGET_PX, minScaleFor, clampView, startView, viewBoxAttr };
 
-export const MIN_TARGET_PX = 44;
+// The page may be turned around (html.flipped, the Board console): fingers and the map's box are then read in the
+// page's own frame (pagePoint), so a drag moves the map the way the finger goes for the child facing it.
+const flipped = () => globalThis.document?.documentElement?.classList?.contains('flipped') === true;
+const pp = (e) => pagePoint(e.clientX, e.clientY, globalThis.innerWidth ?? 0, globalThis.innerHeight ?? 0, flipped());
+
 export const DRAG_PX = 8;
 export const MAX_ZOOM = 4;
 export const ZOOM_STEP = 1.25;
@@ -25,44 +33,11 @@ export const ZOOM_STEP = 1.25;
 // A trackpad pinch (a wheel with ctrlKey): zoom by e^(-deltaY / 100).
 const WHEEL_RATE = 0.01;
 
-const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 const ox = (world) => world.x ?? 0;
 const oy = (world) => world.y ?? 0;
-const fitScale = (world, box) => Math.min(box.w / world.w, box.h / world.h);
-const floorScale = (world, box, minScale) => Math.max(fitScale(world, box), minScale);
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 const finite = (v) => v && [v.x, v.y, v.w, v.h].every(Number.isFinite) && v.w > 0 && v.h > 0;
 const same = (a, b) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
-
-// Screen px per board unit at which the smallest target (2 r across) is minPx.
-export function minScaleFor(targets, minPx = MIN_TARGET_PX) {
-  const smallest = Math.min(...targets.map((t) => 2 * t.r));
-  return Number.isFinite(smallest) && smallest > 0 ? minPx / smallest : 0;
-}
-
-// One axis: a side no longer than the world stays inside it; a longer side is
-// centred on it.
-function clampAxis(pos, len, start, size) {
-  if (len <= size) return clamp(pos, start, start + size - len);
-  return start + (size - len) / 2;
-}
-
-export function clampView(view, world) {
-  return {
-    x: clampAxis(view.x, view.w, ox(world), world.w),
-    y: clampAxis(view.y, view.h, oy(world), world.h),
-    w: view.w,
-    h: view.h,
-  };
-}
-
-// The view a map opens with: the zoom-out floor, centred on `focus` (today's
-// place) as far as the world's edges allow.
-export function startView(world, box, focus, minScale) {
-  const scale = floorScale(world, box, minScale);
-  const w = box.w / scale;
-  const h = box.h / scale;
-  return clampView({ x: focus[0] - w / 2, y: focus[1] - h / 2, w, h }, world);
-}
 
 // A finger moving right moves the view left.
 export function panView(view, dxPx, dyPx, box, world) {
@@ -79,14 +54,6 @@ export function zoomView(view, factor, [px, py], box, world, minScale) {
   const bx = view.x + px / scale;
   const by = view.y + py / scale;
   return clampView({ x: bx - px / next, y: by - py / next, w: box.w / next, h: box.h / next }, world);
-}
-
-const r1 = (v) => {
-  const n = Math.round(v * 10) / 10;
-  return Object.is(n, -0) ? 0 : n;
-};
-export function viewBoxAttr(view) {
-  return `${r1(view.x)} ${r1(view.y)} ${r1(view.w)} ${r1(view.h)}`;
 }
 
 // A view kept from an earlier render, made to fit this box: kept as it is
@@ -116,10 +83,20 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   if (!svg) return null;
   const readBox = () => {
     const r = svg.getBoundingClientRect?.();
-    return r && r.width > 0 && r.height > 0 ? { left: r.left ?? 0, top: r.top ?? 0, w: r.width, h: r.height } : null;
+    if (!(r && r.width > 0 && r.height > 0)) return null;
+    const f = flipped();
+    return { left: f ? (globalThis.innerWidth ?? 0) - (r.left ?? 0) - r.width : r.left ?? 0, top: f ? (globalThis.innerHeight ?? 0) - (r.top ?? 0) - r.height : r.top ?? 0, w: r.width, h: r.height };
   };
   const box0 = readBox();
   if (!box0) return null;
+  // the "where next" ring (src/nextplace.js), drawn here so the start-up download does not carry it
+  const next = targets.find((t) => t.next);
+  if (next && svg.ownerDocument?.createElementNS) {
+    const ring = svg.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    ring.setAttribute('class', 'wm-next');
+    ring.setAttribute('cx', String(next.x)); ring.setAttribute('cy', String(next.y)); ring.setAttribute('r', String(Math.min(next.r, 110) * 0.92));
+    svg.appendChild(ring);
+  }
   const minScale = minScaleFor(targets);
 
   const api = { view: /** @type {{ x: number, y: number, w: number, h: number } | null} */ (null), detach };
@@ -166,8 +143,8 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
       // the box may have changed shape since the last gesture (rotation)
       change(refit(api.view, box, world, minScale, was));
     }
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 1) start = { x: e.clientX, y: e.clientY };
+    pointers.set(e.pointerId, pp(e));
+    if (pointers.size === 1) start = pp(e);
     if (pointers.size >= 2) {
       pinch = twoFingers();
       beginDrag();
@@ -177,7 +154,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   function onMove(e) {
     const prev = pointers.get(e.pointerId);
     if (!prev) return;
-    const p = { x: e.clientX, y: e.clientY };
+    const p = pp(e);
     pointers.set(e.pointerId, p);
     if (pointers.size >= 2) {
       const now = twoFingers();
@@ -223,7 +200,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     const b = readBox();
     const dy = Number(e.deltaY);
     if (!b || !Number.isFinite(dy) || dy === 0) return;
-    change(zoomView(api.view, Math.exp(-dy * WHEEL_RATE), [e.clientX - b.left, e.clientY - b.top], b, world, minScale));
+    change(zoomView(api.view, Math.exp(-dy * WHEEL_RATE), [pp(e).x - b.left, pp(e).y - b.top], b, world, minScale));
   }
 
   // One zoom step about the box centre: the zoom buttons and the pad's L1/R1.

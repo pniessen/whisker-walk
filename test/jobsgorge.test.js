@@ -55,12 +55,12 @@ const legWalkable = (a, b, m = 0.4) => {
 };
 
 describe('the Gorge job: the recipe', () => {
-  it('is one job in the Gorge, and the place is dealt', () => {
-    expect(RECIPES.map((r) => r.id)).toEqual(['gorge-echo']);
+  it('is the first of the Gorge\'s three jobs, and the place is dealt', () => {
+    expect(RECIPES.map((r) => r.id)).toEqual(['gorge-echo', 'gorge-glitter', 'gorge-toy']);
     expect(BASE.place).toBe('gorge');
     expect(RECIPES_BY_PLACE.gorge).toBe(RECIPES);
     expect(JOB_PLACES).toContain('gorge');
-    expect(planJob('gorge', { visits: 0, search: '' })).toMatchObject({ id: 'gorge-echo', place: 'gorge' });
+    expect(RECIPES.map((r) => r.id)).toContain(planJob('gorge', { visits: 0, search: '' }).id);
     expect(BASE.needs).toBeUndefined(); // nothing of a grow-only strip is used
   });
   it('every cave it can be dealt passes validateJob and has every hook (fx, actors, ending) it names', () => {
@@ -88,7 +88,7 @@ describe('the Gorge job: the recipe', () => {
   });
   it('no file spells the family-only word, and no fixed light pillar is used (one is never needed: a cat and a sound lead every step)', () => {
     expect(JSON.stringify(BASE)).not.toMatch(/\bkits?\b/i);
-    for (const f of ['gorge.js', 'gorgeacts.js', 'gorgedata.js']) expect(readFileSync(new URL(`../src/jobs/places/${f}`, import.meta.url), 'utf8')).not.toMatch(/\bkits?\b/i);
+    for (const f of ['gorge.js', 'gorgeacts.js', 'gorgedata.js', 'gorgeprops.js']) expect(readFileSync(new URL(`../src/jobs/places/${f}`, import.meta.url), 'utf8')).not.toMatch(/\bkits?\b/i);
     for (const r of ALL) for (const s of r.steps) { expect(s.fx).not.toContain('shaft'); expect(s.beacon.shaft).toBeUndefined(); }
   });
   it('the dev switch deals it by id', () => { expect(devRecipe('?jobs=1&jobdev=gorge-echo')).toBe(BASE); });
@@ -320,13 +320,14 @@ describe('the Gorge job: step 2 is the cave the mew comes from', () => {
     MOUTH_FX.exit(f);
     expect(shown.size).toBe(0);
   });
-  it('the guide trots off from the cat and is moved to the mouth only out of view: never within 20 m of the cat and inside a 60 degree cone in front of the camera', () => {
+  it('the guide trots off from the cat and is moved to the mouth only out of view: never within 20 m of the cat and inside the picture', () => {
     for (const camYaw of [-Math.PI / 2, Math.PI / 2]) for (const [n, rec] of ALL.entries()) {
       const cave = G.CAVES[n], stand = G.mouthStand(cave);
       const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 500);
       const r = rig(rec, {}, { camera });
       r.at(G.BANK.x, 0, G.BANK.z);
-      camera.position.set(G.BANK.x, 1.5, G.BANK.z);
+      const eye = { x: G.BANK.x + 3.4 * Math.sin(camYaw), z: G.BANK.z + 3.4 * Math.cos(camYaw) }; // behind the cat, where a walk's camera is
+      camera.position.set(eye.x, 1.9, eye.z);
       camera.rotation.set(0, camYaw, 0); camera.updateMatrixWorld(true); // yaw -pi/2 looks east, at her; pi/2 looks away from her
       r.frames(3);
       guideOf().position.set(G.STOP.x, 0, G.STOP.z); // step 1 ended with her here, 2 m from the cat, as in play
@@ -338,9 +339,10 @@ describe('the Gorge job: step 2 is the cave the mew comes from', () => {
         const g = guideOf().position;
         if (prev && Math.hypot(g.x - prev.x, g.z - prev.z) > 4) { // the move
           jumps++;
-          const dx = prev.x - G.BANK.x, dz = prev.z - G.BANK.z, d = Math.hypot(dx, dz) || 1; // where she was when seen last
-          const ang = Math.acos(Math.max(-1, Math.min(1, (dir.x * dx + dir.z * dz) / (Math.hypot(dir.x, dir.z) * d)))) * (180 / Math.PI);
-          expect(d < 20 && ang < 30, `cave ${n} yaw ${camYaw}: moved at ${d.toFixed(1)} m, ${ang.toFixed(0)} deg`).toBe(false);
+          const d = Math.hypot(prev.x - G.BANK.x, prev.z - G.BANK.z); // where she was when seen last: how far from the cat...
+          const dx = prev.x - eye.x, dz = prev.z - eye.z; // ...and how far off the middle of the picture
+          const ang = Math.acos(Math.max(-1, Math.min(1, (dir.x * dx + dir.z * dz) / (Math.hypot(dir.x, dir.z) * Math.hypot(dx, dz) || 1)))) * (180 / Math.PI);
+          expect(d < 20 && ang < 46, `cave ${n} yaw ${camYaw}: moved at ${d.toFixed(1)} m, ${ang.toFixed(0)} deg`).toBe(false);
           expect(Math.hypot(g.x - stand.x, g.z - stand.z)).toBeLessThan(0.3);
         }
         if (Math.hypot(g.x - G.BANK.x, g.z - G.BANK.z) > 3 && !jumps) early = true; // she did trot off first (not placed at once) when the camera faces her way
@@ -450,6 +452,7 @@ describe('the Gorge job: the climb race is quiet for the walk and always comes b
     const rec = { ...ALL[0], steps: ALL[0].steps.map((s, i) => (i === 2 ? { ...s, mover: { ...s.mover, home: null } } : s)) }; // the lead's mover throws on its first frame
     const race = fakeRace(); const prompt = race.promptAt;
     const r = rig(rec, { race });
+    r.expectJobErrors();
     r.frames(3);
     r.job.credit({ job: rec.id, step: 0 }); r.frames(2); expect(race.group.visible).toBe(false);
     r.job.credit({ job: rec.id, step: 1 }); r.frames(6);

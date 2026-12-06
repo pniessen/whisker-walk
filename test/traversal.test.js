@@ -112,14 +112,16 @@ describe('moveAbilities', () => {
     expect(T.moveAbilities({ skills: ['long-leap', 'tightrope-tail'] })).toEqual({ steady: true, longLeap: true, climb: T.BASE_ABILITIES.climb });
     expect(T.moveAbilities({ feats: { cross: 20 } }).steady).toBe(true);
     expect(T.moveAbilities({ feats: { leap: 14 } }).longLeap).toBe(false);
+    // Long Leap is a trial skill: a full counter readies the trial, it does not open the long gaps.
+    expect(T.moveAbilities({ feats: { leap: 15 } }).longLeap).toBe(false);
     expect(T.moveAbilities(null)).toEqual(T.BASE_ABILITIES);
   });
   it('climbs on Spring Paws’ budget', () => expect(T.moveAbilities({ skills: ['spring-paws'] }).climb).toBe(2.2));
 });
 
 it('SPOT_BODY is the player’s CAT_RADIUS', async () => {
-  // player.js needs the document stub: read the number from source instead
-  const src = readSource('src/player.js');
+  // player.js needs the document stub: read the number from source instead (CAT_RADIUS moved to playermove.js, review F)
+  const src = readSource('src/playermove.js');
   expect(src).toContain(`export const CAT_RADIUS = ${T.SPOT_BODY};`);
 });
 

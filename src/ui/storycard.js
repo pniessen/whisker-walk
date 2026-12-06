@@ -7,9 +7,13 @@
 // (test/storycards.test.js checks the two agree on many saves).
 import { crumb } from '../diagnostics.js';
 import { onTv } from '../tvseam.js';
-import { chapterLines, STORY_TEXT, BUTTONS } from './storycardwords.js';
+import { chapterLines, STORY_TEXT, BUTTONS, JOB_CARD_TEXT, JOB_LINES } from './storycardwords.js';
+import { STORY_CARDS, placeStoryCard } from '../placestory/cards.js';
+import { placeStoryHere } from '../placestory/hook.js';
+import { phrase as jobName } from '../clanphrases.js'; // phrase() under another name, as in rolelines.js: the id is a job's nameKey (jobs/jobset.js), so test/clanphrases.test.js's literal-id scan does not apply; test/jobset.test.js checks every nameKey
 
 // THE CATALOG: every place that has a story card. test/storycards.test.js fails when a mission file or a job list has no entry here.
+export const JOB_CARD_PLACES = Object.freeze(Object.keys(JOB_CARD_TEXT)); // the ten places with only a welcome card (job sets), shown on a walk with jobs
 export const STORY_PLACES = Object.freeze(['moon', 'reef', 'crystal', 'jungle', 'snowville', 'treehouse', 'greenhouse', 'lighthouse', 'farm', 'market', 'house', 'fair']);
 export const SHOW_SECS = 30;
 // the card comes by itself on EVERY arrival in a place (no lesson open); the pause card's Story button brings it back
@@ -116,40 +120,50 @@ export function chapterFor(place, state, /** @type {{ deepOn?: boolean }} */ { d
 const fill = (t, ctx) => t.replace(/\{(\w+)\}/g, (_, k) => (ctx && Object.hasOwn(ctx, k) ? String(ctx[k]) : ''));
 
 // The words of a card: { title, lines } in the set in use. Four lines at most.
-export function cardText(place, state, opts) {
+export function cardText(place, state, /** @type {{ deepOn?: boolean, job?: { stat: string, job: string, name: string } | null, jobCard?: boolean }} */ opts = {}) {
   const c = chapterFor(place, state, opts);
-  const T = STORY_TEXT[place];
+  const story = placeStoryCard(place, state, placeStoryHere(place)); // a new place story's own card (src/placestory/cards.js)
+  if (story) return story;
+  const T = STORY_TEXT[place] ?? (opts.jobCard ? JOB_CARD_TEXT[place] : undefined);
   if (!T) return { title: '', lines: [], finished: true };
+  // The one job she could try: only when no chapter waits (names one thing, never two), in the words of the set in use, her cat's name as plain text.
+  const jobLine = opts.job && (c.finished || c.jobs) && JOB_LINES[opts.job.stat] ? fill(JOB_LINES[opts.job.stat], { name: opts.job.name, job: jobName(opts.job.job) }) : null;
+  if (!STORY_TEXT[place]) return { title: T.title, lines: [...T.lines, ...(jobLine ? [jobLine] : [])], finished: true };
   if (c.jobs) {
     const lines = [];
     if (c.finished) lines.push(...T.all);
     else {
-      lines.push(...T.intro, fill(T.count, { n: c.done.length, total: c.total }), fill(T.next, { job: T.jobs[c.next] }));
+      lines.push(...T.intro, fill(T.count, { n: c.done.length, total: c.total }));
+      if (!jobLine) lines.push(fill(T.next, { job: T.jobs[c.next] }));
     }
+    if (jobLine) lines.splice(Math.min(lines.length, 3), 0, jobLine);
     return { title: T.title, lines: lines.slice(0, 4), finished: c.finished };
   }
   const lines = /** @type {string[]} */ (c.keys).flatMap((k) => chapterLines(place, k)).map((l) => fill(l, c.ctx));
+  if (jobLine) lines.splice(Math.min(lines.length, 3), 0, jobLine);
   return { title: T.title, lines: lines.slice(0, 4), finished: c.finished };
 }
 
 // Does the card come by itself on this walk? Every arrival in a place with a card, unless a lesson is open.
-export function wantsAuto({ place, lesson = /** @type {{ finished?: boolean, skipped?: boolean } | null} */ (null) }) {
+export function wantsAuto({ place, lesson = /** @type {{ finished?: boolean, skipped?: boolean } | null} */ (null), jobCard = false }) {
   if (lesson && !lesson.finished && !lesson.skipped) return false;
-  return STORY_TEXT[place] !== undefined;
+  return STORY_TEXT[place] !== undefined || STORY_CARDS[place] !== undefined || (jobCard && JOB_CARD_TEXT[place] !== undefined);
 }
 
 const PAD_CLOSE = [0, 1, 2]; // A, B, X (standard layout); a press closes the card
 export const PHONE_W = 600; // narrower than this (or, on touch, shorter than PHONE_H) is a phone
 export const PHONE_H = 500;
-const PAD_TOGGLE = 8; // Select / Back
+const HUD_TOP = '#hud-goals:not(.hidden), .hud-job:not(.hidden), #hud-badges:not(.hidden), #hud-map:not(.hidden), [data-guide-line], #hud-job-caption';
+const PAD_TOGGLE = 8;
+export const HINT_WAIT_S = 60; // the card waits this long, at most, for a first-walk hint to go // Select / Back
 
 // The card on a walk. `session` gives the lesson and the pause card's presence; nothing here is sent anywhere.
 /** @param {any} opts */
-export function createStoryCard({ doc = globalThis.document, win = globalThis.window, nav = globalThis.navigator, place, progression, lesson = null, deepOn = false, touch = false }) {
+export function createStoryCard({ doc = globalThis.document, win = globalThis.window, nav = globalThis.navigator, place, progression, lesson = null, deepOn = false, touch = false, jobCard = false, job = null }) {
   const live = { open: false, text: /** @type {{ title: string, lines: string[], finished: boolean } | null} */ (null) };
   const els = { card: null };
   const noop = { state: live, els, update() {}, open() {}, close() {}, toggle() {}, isOpen: () => false, dispose() {} };
-  if (!doc?.body || typeof doc.createElement !== 'function' || !STORY_TEXT[place]) return noop;
+  if (!doc?.body || typeof doc.createElement !== 'function' || !(STORY_TEXT[place] ?? STORY_CARDS[place] ?? (jobCard && JOB_CARD_TEXT[place]))) return noop;
   const host = doc.getElementById?.('hud') ?? doc.body;
   doc.querySelector?.('[data-story-card]')?.remove?.();
   const ACCENT = '#ffd98a';
@@ -165,13 +179,42 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   const ok = doc.createElement('button');
   Object.assign(ok.style, { pointerEvents: 'auto', marginTop: '0.5em', font: 'inherit', padding: '0.2em 1.2em', borderRadius: '1em', border: 'none', background: ACCENT, color: '#1e1828', fontWeight: '800', cursor: 'pointer' });
   ok.textContent = BUTTONS.ok;
+  // a finger gets 44px without the button looking bigger: it reaches up over the card's words (never down, so nothing gets a scroll bar)
+  const okHit = doc.createElement('span');
+  Object.assign(ok.style, { position: 'relative', minWidth: '44px' });
+  Object.assign(okHit.style, { position: 'absolute', left: '0', right: '0', bottom: '0', height: 'max(100%, 44px)' });
+  ok.appendChild(okHit);
   for (const e of [title, body, hint, ok]) card.appendChild(e);
   host.appendChild(card);
   els.card = card;
 
+  let phone = false;
+  // The card stands under what is at the top of the screen, never on it: the goals, a job's box, the skill badges and the corner map where they are above it,
+  // and on a phone whatever message is up too (the tip bubble, a toast). It only ever moves down while open; if that leaves too little room for a long card
+  // on a phone, the card takes touches so it can be scrolled.
+  const clearOfTheTop = () => {
+    const h = win?.innerHeight;
+    if (!(h > 0)) return;
+    let low = 0;
+    const under = (sel, mine) => {
+      for (const e of doc.querySelectorAll?.(sel) ?? []) {
+        const r = e.getBoundingClientRect?.();
+        if (r?.height > 0 && r.top < h / 2 && !(mine?.width > 0 && (r.right <= mine.left || r.left >= mine.right))) low = Math.max(low, r.bottom);
+      }
+    };
+    under(HUD_TOP, card.getBoundingClientRect?.());
+    if (phone) under('#hud-hint:not(.hidden), #hud-toasts > *');
+    const at = parseFloat(card.style.top) || 0;
+    if (low > 0 && low + 6 > (card.style.top.endsWith('%') ? (h * at) / 100 : at)) {
+      const top = Math.round(Math.min(low + 6, h * 0.55));
+      Object.assign(card.style, { top: `${top}px`, maxHeight: phone ? `${h - top - 8}px` : '' });
+    }
+    if (phone) card.style.pointerEvents = card.scrollHeight > card.clientHeight + 1 ? 'auto' : 'none';
+  };
+
   const size = () => {
     const el = doc.documentElement;
-    const phone = win?.innerWidth < PHONE_W || (touch && win?.innerHeight < PHONE_H); // upright or on its side: messages must not take a quarter of the screen
+    phone = win?.innerWidth < PHONE_W || (touch && win?.innerHeight < PHONE_H); // upright or on its side: messages must not take a quarter of the screen
     let f = phone ? 10 : 16;
     Object.assign(card.style, phone ? { top: win.innerHeight < PHONE_H ? '10%' : '14%', maxHeight: '60vh', overflowY: 'auto', padding: '0.4em 0.7em', lineHeight: '1.2', borderRadius: '0.8em' } : { top: '22%', maxHeight: '', overflowY: '', padding: '0.6em 0.9em', lineHeight: '1.3', borderRadius: '1em' });
     if (el?.classList?.contains?.('tv')) { let px = NaN; try { px = parseFloat(win?.getComputedStyle?.(el)?.fontSize); } catch { /* none */ } f = 28 * (Number.isFinite(px) && px > 0 ? Math.min(3, Math.max(1, px / 24)) : 1); }
@@ -186,7 +229,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   let prev = /** @type {boolean[]} */ ([]);
 
   function paint() {
-    const text = cardText(place, progression?.state, { deepOn });
+    const text = cardText(place, progression?.state, { deepOn, job, jobCard });
     live.text = text;
     title.textContent = text.title;
     body.textContent = '';
@@ -194,9 +237,14 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     hint.textContent = touch ? '' : padOf() ? BUTTONS.footerPad : BUTTONS.footerKeys;
   }
   function hideOthers() { for (const e of [...(doc.querySelectorAll?.('[data-arrival-card]') ?? [])]) e.style.display = 'none'; }
-  // A pause card or the page's overlay (the Ready? card, a join) is up: the card waits for it, so it never sits over one. It still never takes a tap but its own button.
-  const blocked = () => !!doc.querySelector?.('#btn-resume') || !!doc.querySelector?.('#overlay:not(.hidden)');
+  // The page's overlay (the pause card, the Ready? card, a join) is up: the card waits for it, so it never sits over one. Only the overlay's own "hidden" says so: it keeps the
+  // pause card's #btn-resume inside it, hidden, for the whole walk (game/walkevents.js). It still never takes a tap but its own button.
+  const blocked = () => !!doc.querySelector?.('#overlay:not(.hidden)');
+  // A first-walk hint (the HUD's #hud-hint: "Tap the cat button...") is one voice: the card waits for it to go, but never longer than HINT_WAIT_S, so it always shows once.
+  const hintUp = () => !!doc.querySelector?.('#hud-hint:not(.hidden)');
   let waiting = false;
+  let waited = 0;
+  const held = () => blocked() || (waited < HINT_WAIT_S && hintUp());
   function open() {
     if (gone) return;
     waiting = false;
@@ -204,8 +252,17 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     paint();
     t = 0;
     live.open = true;
-    card.style.display = 'block';
     hideOthers();
+    size();
+    lay();
+  }
+  // A "Your cat's stars" card (game/celebrate.js) has the screen to itself: this one waits unseen, its time not running, and no key or button closes it.
+  const covered = () => !!doc.querySelector?.('.skill-unlock');
+  function lay() {
+    const hide = covered();
+    card.style.display = hide ? 'none' : 'block';
+    if (!hide) clearOfTheTop();
+    return !hide;
   }
   function close() {
     if (!live.open) return;
@@ -215,17 +272,18 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   const toggle = () => (live.open ? close() : open());
   ok.addEventListener?.('click', close);
 
-  // E, Enter or Escape closes it (a mouse-locked player cannot click); B opens it again during a walk (not while the pause card is up, not while typing)
+  // E, Enter or Escape closes it (a mouse-locked player cannot click); B opens it again during a walk (not while the pause card or another card is up, not while typing)
   const onKey = (e) => {
     if (gone || e.repeat) return;
     const typing = /^(INPUT|TEXTAREA)$/.test(doc.activeElement?.tagName || '');
     if (typing) return;
+    if (covered()) return;
     if (live.open && (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Escape')) close();
-    else if (e.code === 'KeyB' && !doc.querySelector?.('#btn-resume')) toggle();
+    else if (e.code === 'KeyB' && !blocked()) toggle();
   };
   doc.addEventListener?.('keydown', onKey);
 
-  if (wantsAuto({ place, lesson })) { if (blocked()) waiting = true; else open(); } // once per arrival: this runs once per walk
+  if (wantsAuto({ place, lesson, jobCard })) { if (held()) waiting = true; else open(); } // once per arrival: this runs once per walk
 
   return {
     state: live,
@@ -234,18 +292,19 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     close,
     toggle,
     isOpen: () => live.open,
+    isPending: () => waiting && !gone, // wants to open once the page's overlay is gone
     update(dt) {
       if (gone) return;
       const pad = padOf();
-      if (pad) {
+      if (pad && !covered()) {
         const down = (i) => !!pad.buttons?.[i]?.pressed;
         const edge = (i) => down(i) && !prev[i];
         if (live.open && PAD_CLOSE.some(edge)) close();
-        else if (edge(PAD_TOGGLE) && !doc.querySelector?.('#btn-resume')) toggle();
+        else if (edge(PAD_TOGGLE) && !blocked()) toggle();
         prev = [0, 1, 2, PAD_TOGGLE].reduce((a, i) => { a[i] = down(i); return a; }, /** @type {boolean[]} */ ([]));
       }
-      if (waiting && !blocked()) open();
-      if (!live.open) return;
+      if (waiting) { waited += dt > 0 ? dt : 0; if (!held()) open(); }
+      if (!live.open || !lay()) return;
       t += dt > 0 ? dt : 0;
       if (t > SHOW_SECS) close();
     },

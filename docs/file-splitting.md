@@ -245,6 +245,8 @@ Seams:
 2. `mainback.js`: `homeDenBack`, `walkBack`, `padBack`, `resumeWalk` (967 to 1100, about 130 lines).
 3. `maindevices.js`: haptics, camera zoom, game controller and the settings push `applySettings` (259 to 406, about 150 lines).
 
+**Done 2026-12-05 (review F):** `init()` went from 1,461 to about 570 lines and `main.js` from 1,617 to about 750. Lifted into `src/boot/`: `walkframe.js` (the frame, kept intact; its `session` mirrors the store), `frameloop.js` (frame guard, stop, context-loss reload, the animation loop), `overlayclicks.js`, `backwiring.js` (Back, Escape, the pad's B), `colonynews.js`, `devicelogs.js` (crash log, perf log), `pagelife.js` (visibility, wheel, mouse), `tvwiring.js`, `rendersetup.js` and `wiring.js` (cat voice, resize, haptic bus lines). Still inside `init()`: settings and audio, the controls (touch, pad), the couch/split loaders (`loadCouch`, `loadSplit`, kept because their `let` bindings are read and set in several places) and the factory wiring.
+
 Risks: `init()` holds the `session` binding that the loop, key handlers and the discovery bus read (`game/walk.js` header explains this). 40 tests mention it, 24 read the text. `main.js` is the entry chunk; the start-up ceiling applies. Prefer to leave it: it is under 2,000, has no importers, and the earlier lifts already took the heavy parts. Effort: L.
 
 ### 16. src/game/walk.js (3391)

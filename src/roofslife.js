@@ -12,7 +12,8 @@
 //     the step floor(eveningAt(t) * EVENING_STEPS) changes: once at the start
 //     and six times on the way. The old texture is disposed each time (sky.js
 //     memoises them, and a disposed texture is uploaded again if it is used
-//     again).
+//     again). The last one is let go by dispose(): the walk's teardown does not
+//     reach scene.background, and three keeps a cube map of it until then.
 //   * The fog colour (the sky's horizon, which fog must agree with) and the
 //     sun's and the fill's intensities follow every frame, set on the objects
 //     the walk already has: nothing is allocated between steps.
@@ -54,6 +55,9 @@
 // Where the place has smoking pots (area.smokePots) the life makes the smoke,
 // runs it on walk seconds (half speed under reduced motion: roofsair.js) and
 // takes it away at the walk's end.
+//
+// THE WINDOWS (beauty ROF-1, world/roofsglow.js): the windows' flicker runs on
+// walk seconds, off under reduced motion and on the low tiers.
 //
 // THE SLEEPING CATS (Rooftops step 3, Task 6, S1): the two house cats on their
 // sills (area.sleepers, roofs.js) breathe, every frame and under reduced
@@ -99,6 +103,8 @@ import { WASH, createRoofsSmoke } from './world/roofsair.js';
 import { createRoofsMoments } from './world/roofsmoments.js';
 import { createRoofsSound } from './world/roofssound.js';
 import { createRoofsSkyDress } from './world/roofssky.js';
+import { noticeScale } from './catstats/effects.js';
+import { catStars, walkedId } from './catstats/held.js';
 
 export const EVENING_RAMP = 240; // s, sunset to dusk
 export const EVENING_STEPS = 6; // the sky's rebuilds on the way
@@ -112,14 +118,15 @@ export const BREATH = Object.freeze({ amp: 0.02, rate: 1.3 }); // the sleeping c
 
 // The stirring sleeper: a sniff of STIR.sniff s within STIR.r m (paws within
 // STIR.dy of the sill) wakes it a little for STIR.stir s, then it dozes
-// STIR.doze s (it cannot be stirred again) and sleeps as before.
+// STIR.doze s (it cannot be stirred again) and sleeps as before. A stealthy
+// cat's nose must stay a little longer (catstats/effects.js noticeScale).
 export const STIR = Object.freeze({ r: 1.6, dy: 1.0, sniff: 0.6, stir: 3, doze: 10 });
 export const newSleeper = () => ({ phase: 'asleep', t: 0, near: 0 });
 // One step: s = { phase, t, near } changes in place; returns 'stir' on the frame it wakes, else null.
-export function stirSleeper(s, dt, isNear) {
+export function stirSleeper(s, dt, isNear, sniff = /** @type {number} */ (STIR.sniff)) {
   if (s.phase === 'asleep') {
     s.near = isNear ? s.near + dt : Math.max(0, s.near - dt);
-    if (s.near < STIR.sniff) return null;
+    if (s.near < sniff) return null;
     s.phase = 'stirring';
     s.t = 0;
     s.near = 0;
@@ -174,7 +181,7 @@ export function busAt(t, out = {}) {
 // critters, visits, reducedMotion, log, progression, viewYaw, ... }), or a picture
 // page's (which may add a `guideStore`).
 export function createRoofsLife(area) {
-  return ({ scene, sun, fill, critters, visits, reducedMotion, guideStore, log, progression, doc, audio, viewYaw, now, jobActive }) => {
+  return ({ scene, sun, fill, critters, visits, reducedMotion, guideStore, log, progression, doc, audio, viewYaw, now, tier }) => {
     const from = area.skySunset;
     const to = area.skyDusk;
     const sunEnd = sun.intensity;
@@ -197,13 +204,14 @@ export function createRoofsLife(area) {
     // The night sky's own dressing (world/roofssky.js): the sky canvas, the
     // stars, the moon and the clouds' light. Headless it does nothing.
     const dress = createRoofsSkyDress({ reducedMotion: reducedMotion ?? false });
+    /** @type {import('three').Texture | import('three').Color | null} */ let mine = null; // the sky last put up here
 
     function sky(k) {
       const old = scene.background;
       const e = k / EVENING_STEPS;
       const top = mixHex(from.top, to.top, e);
       const horizon = mixHex(from.horizon, to.horizon, e);
-      scene.background = dress.skyTexture(top, horizon, e) ?? skyBackground(top, horizon);
+      scene.background = mine = dress.skyTexture(top, horizon, e) ?? skyBackground(top, horizon);
       if (old && old !== scene.background && old.isTexture) old.dispose();
     }
 
@@ -246,15 +254,22 @@ export function createRoofsLife(area) {
       : null;
 
     // PLACE JOBS (src/jobs/places/roofs.js): on a job walk the job's own white pigeon leads, so the flock's guide sits out (hidden) until the job's ending lets it back
-    // (jobFlags.guideAway = false); restoreErrand() is the job not starting after all. The Rooftops have no errand, so that is all it quiets.
+    // (jobFlags.guideAway = false); jobQuiet(false) is the job gone. The Rooftops have no errand, so that is all it quiets.
     const jobFlags = (area.jobFlags ??= { guideAway: false });
-    jobFlags.guideAway = !!jobActive;
+    jobFlags.guideAway = false;
     let guideHeld = false;
 
     const wash = area.washSway ?? null;
     const washAmp = reducedMotion ? 0 : WASH.amp;
     const smoke = area.smokePots ? createRoofsSmoke(scene, area.smokePots, { reducedMotion: reducedMotion ?? false }) : null;
+    // The windows' flicker (world/roofsglow.js): none under reduced motion or on a low tier.
+    const flick = lights?.windows?.userData.flicker ?? null;
+    const flickAmp = reducedMotion || tier?.name === 'low' || tier?.shadows === false ? 0 : 1;
     function wind() {
+      if (flick) {
+        flick.uFlickT.value = walk;
+        flick.uFlickAmp.value = flickAmp;
+      }
       if (wash) {
         wash.uWashT.value = walk;
         wash.uWashAmp.value = washAmp;
@@ -264,6 +279,7 @@ export function createRoofsLife(area) {
 
     const sleepers = area.sleepers ?? [];
     const stirs = sleepers.map(() => newSleeper());
+    const sniff = STIR.sniff / noticeScale({ stealth: catStars(progression?.state, walkedId(progression?.state), 'stealth') });
     function breathe() {
       for (let i = 0; i < sleepers.length; i++) {
         const m = sleepers[i];
@@ -276,7 +292,7 @@ export function createRoofsLife(area) {
       for (let i = 0; i < sleepers.length; i++) {
         const m = sleepers[i];
         const near = !!catPos && Math.abs(catPos.y - m.position.y) <= STIR.dy && Math.hypot(catPos.x - m.position.x, catPos.z - m.position.z) <= STIR.r;
-        if (stirSleeper(stirs[i], dt, near) !== 'stir') continue;
+        if (stirSleeper(stirs[i], dt, near, sniff) !== 'stir') continue;
         const key = `roofs-sleeper-${ROOFS_SLEEPERS[i]?.id ?? i}`;
         if (log && log.count(key) === 0) {
           log.mark(key);
@@ -330,12 +346,15 @@ export function createRoofsLife(area) {
           clock.update(dt);
         }
         if (jobFlags.guideAway !== guideHeld) { guideHeld = jobFlags.guideAway; birds?.hold(GUIDE.bird, guideHeld); }
+        birds?.gazeAt(jobFlags.lookUp ?? null); // a job's kite (jobs/notice.js): the pigeons look up at it
         birds?.update(dt, catPos, camera);
         moments?.update(dt, catPos, camera, session);
         sound?.update(dt, catPos);
       },
-      ...(jobActive ? { restoreErrand() { jobFlags.guideAway = false; } } : {}),
+      jobQuiet(/** @type {boolean} */ on) { jobFlags.guideAway = on; },
       dispose() {
+        // mine, and what the scene holds now (rain gives an earlier sky back before this)
+        for (const s of new Set([mine, scene.background])) if (s && 'isTexture' in s) s.dispose();
         dress.dispose();
         sound?.dispose();
         moments?.dispose();
@@ -343,6 +362,7 @@ export function createRoofsLife(area) {
         smoke?.dispose();
         sleepers.forEach((s, i) => { s.scale.y = 1; s.rotation.y = ROOFS_SLEEPERS[i]?.yaw ?? s.rotation.y; });
         for (const m of lit) m.emissiveIntensity = m.userData.glowBase;
+        if (flick) flick.uFlickAmp.value = 0;
       },
     };
   };

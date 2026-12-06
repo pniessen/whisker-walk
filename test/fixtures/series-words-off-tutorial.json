@@ -26,8 +26,8 @@
    "keys": "The gardener lost some seeds. Can you find them?"
   },
   "hint.reef": {
-   "touch": "Someone small is hiding in the coral. Say hello!",
-   "keys": "Someone small is hiding in the coral. Say hello!"
+   "touch": "Someone small waits near the ladder. Say hello!",
+   "keys": "Someone small waits near the ladder. Say hello!"
   },
   "hint.look": {
    "touch": "Drag here to look around.",
@@ -108,6 +108,10 @@
   "hint.swim": {
    "touch": "You can swim! Walk to the bank to climb out.",
    "keys": "You can swim! Walk to the bank to climb out."
+  },
+  "hint.swim.paddle": {
+   "touch": "You can paddle here! Deep water needs Sea Legs.",
+   "keys": "You can paddle here! Deep water needs Sea Legs."
   },
   "hint.carry": {
    "touch": "You can carry it home. Or put it down.",
@@ -437,8 +441,8 @@
    "keys": "The gardener lost some seeds. Can you find them?"
   },
   "hint.reef": {
-   "touch": "Someone small is hiding in the coral. Say hello!",
-   "keys": "Someone small is hiding in the coral. Say hello!"
+   "touch": "Someone small waits near the ladder. Say hello!",
+   "keys": "Someone small waits near the ladder. Say hello!"
   },
   "hint.look": {
    "touch": "Drag here to look around.",
@@ -519,6 +523,10 @@
   "hint.swim": {
    "touch": "You can swim! Walk to the bank to climb out.",
    "keys": "You can swim! Walk to the bank to climb out."
+  },
+  "hint.swim.paddle": {
+   "touch": "You can paddle here! Deep water needs Sea Legs.",
+   "keys": "You can paddle here! Deep water needs Sea Legs."
   },
   "hint.carry": {
    "touch": "You can carry it home. Or put it down.",

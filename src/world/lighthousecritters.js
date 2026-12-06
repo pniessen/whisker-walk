@@ -31,7 +31,7 @@ const lin = (v) => (v / 255) ** 2.2; // (the mesh's colours are linear: a plain 
 const rgba = (hex, a = 1) => [lin((hex >> 16) & 255), lin((hex >> 8) & 255), lin(hex & 255), a];
 
 export function createCritters(/** @type {{ low?: boolean, still?: boolean, crabsOff?: boolean }} */ { low = false, still = false, crabsOff = false } = {}) {
-  let crabsHidden = crabsOff; // a place job's thief is a crab of its own: on a job walk these are out of sight (setCrabs)
+  let crabsHidden = crabsOff; // a place job's thief is a crab of its own: while it runs these are out of sight (setCrabs)
   const crabs = CRABS.slice(0, low ? 2 : 3).map((c, i) => ({ ...c, hx: c.x + 0.9 + 0.4 * i, hz: c.z - 0.7, x: c.x, z: c.z, mode: 'out', gone: 0, away: 0, dir: i % 2 ? -1 : 1, ph: hash01(i, 1, 5101) * 6 }));
   const pipers = PIPERS.slice(0, low ? 1 : 2).map((p, i) => ({ ...p, z: p.z0 + (p.z1 - p.z0) * (0.35 + 0.3 * i), dir: i ? -1 : 1, fly: -1, ph: hash01(i, 2, 5101) * 6 }));
   const seals = SEALS.slice(0, low ? 1 : 2);

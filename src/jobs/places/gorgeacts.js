@@ -1,12 +1,13 @@
 // =============================================================================
 // PLACE JOBS, THE GORGE: STEP EFFECTS AND THE FINISH SCENE (lazy jobs chunk only). registerGorgeActs() is called once, from gorge.js.
-// No new static geometry in the Gorge and no new actor types: the three cats are plain cat actors in CliffClan's coats (the job's cast), and the camp's own seated cats are left exactly as
+// No new static geometry in the Gorge: the echo job's three cats are plain cat actors in CliffClan's coats (the job's cast), and the camp's own seated cats are left exactly as
 // they are. No text anywhere: every effect is a picture or a sound.
 // =============================================================================
-import { registerStepFx, atGround } from '../kindslive.js';
-import { keepClear } from '../fx.js';
-import { registerEnding } from '../live.js';
-import { COATS, GUIDE_HOME, HOME, CAVES, mouthStand, caveStretch } from './gorgedata.js';
+import { registerStepFx, registerActor, atGround, REPEAT } from '../kindslive.js';
+import { keepClear, buildPool } from '../fx.js';
+import { registerEnding } from '../shared.js';
+import { COATS, GUIDE_HOME, HOME, CAVES, mouthStand, caveStretch, CRYSTALS, GOLD_STONE, TOY_END, PAW_AT } from './gorgedata.js';
+import { makeCrystal, makeToy, buildPaw } from './gorgeprops.js';
 import { createCatActor } from '../actors.js';
 
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -49,16 +50,17 @@ const away = (who) => ({
 const caveOf = (step) => CAVES.find((c) => c.mouth.x === step.handoff.at.x && c.mouth.z === step.handoff.at.z) ?? null;
 const ECHO_LOUD = 1.8;
 export const SEEN_M = 25, VIEW_DEG = 60, CLOSE_M = 8, LOOK_AT_S = 1.6, LOOK_FOR_S = 1.2;
-const _dir = { x: 0, y: 0, z: 0 };
-// is (p) out of the cat's view: far off, or more than VIEW_DEG from where the camera looks (no camera: distance only)
+let _dir = /** @type {import('three').Vector3 | null} */ (null); // borrowed from the camera on first use: getWorldDirection writes into a Vector3, never a plain object
+// is (p) out of her view: far off from the cat, or more than VIEW_DEG from where the camera looks, as seen from the camera (it stands behind the cat) (no camera: distance only)
 export function outOfView(camera, cat, p) {
-  const dx = p.x - cat.x, dz = p.z - cat.z, d = Math.hypot(dx, dz);
-  if (d >= SEEN_M) return true;
+  if (Math.hypot(p.x - cat.x, p.z - cat.z) >= SEEN_M) return true;
   if (!camera?.getWorldDirection) return false;
-  camera.getWorldDirection(_dir);
-  const fl = Math.hypot(_dir.x, _dir.z);
+  const eye = camera.position;
+  const dir = (_dir ??= eye.clone());
+  camera.getWorldDirection(dir);
+  const dx = p.x - eye.x, dz = p.z - eye.z, d = Math.hypot(dx, dz), fl = Math.hypot(dir.x, dir.z);
   if (fl < 1e-6 || d < 1e-6) return false;
-  const cos = (_dir.x * dx + _dir.z * dz) / (fl * d);
+  const cos = (dir.x * dx + dir.z * dz) / (fl * d);
   return Math.acos(Math.max(-1, Math.min(1, cos))) * (180 / Math.PI) >= VIEW_DEG;
 }
 const mouth = {
@@ -137,6 +139,82 @@ function homeEnding(ctx) {
   };
 }
 
+// ---- the glitter job ------------------------------------------------------------------------------------------------------------------------------
+const crystalsOf = (k) => CRYSTALS.map((_, i) => k.cast?.actors?.get(`c${i}`) ?? null);
+// While the repeat step runs, the crystal the pattern is showing (or the one just touched in the right order) is lit; a wrong touch darkens them all, then the order plays again.
+export const litNow = (r, order) => {
+  if (!r) return -1;
+  if (r.phase === 'show') return r.j < order.length && r.t < REPEAT.LIT ? order[r.j] : -1;
+  return r.phase === 'play' && r.pressLit > 0 ? r.latch : -1;
+};
+const chimes = {
+  enter(k, step, h) { return { k, step, h, lit: -1 }; },
+  update(f) {
+    const lit = litNow(f.h.r, f.step.order);
+    if (lit === f.lit) return;
+    f.lit = lit;
+    crystalsOf(f.k).forEach((c, i) => c?.light(i === lit));
+    const v = lit >= 0 ? CRYSTALS[lit].voice : null;
+    if (v) f.k.cues.play(v, CRYSTALS[lit], { loop: false, volume: 0.7 }); // each crystal its own sound
+  },
+  exit(f) { crystalsOf(f.k).forEach((c) => c?.light(false)); },
+};
+// After the tune is copied the three stay lit.
+const allLit = {
+  enter(k) { crystalsOf(k).forEach((c) => c?.light(true)); return k; },
+  exit(k) { crystalsOf(k).forEach((c) => c?.light(false)); },
+};
+// The finish: the whole cave glows warm gold and the chimes play a short tune.
+function glowEnding(ctx) {
+  const crystals = CRYSTALS.map((_, i) => ctx.cast?.adopt?.(`c${i}`) ?? makeCrystal(ctx.actorCtx, CRYSTALS[i]));
+  const pools = [GOLD_STONE, ...CRYSTALS].map((p, n) => buildPool({ x: p.x, y: gy(ctx, p.x, p.z), z: p.z }, { r: n ? 1.1 : 1.7, reduced: ctx.reduced }));
+  for (const p of pools) ctx.scene.add(p.mesh);
+  for (const c of crystals) c.light(true);
+  ctx.sparkle?.show('gold-end', { x: GOLD_STONE.x, y: gy(ctx, GOLD_STONE.x, GOLD_STONE.z) + 0.3, z: GOLD_STONE.z });
+  let t = 0, n = 0;
+  const TUNE = ['chime', 'bubble', 'chime', 'squeak', 'chime'];
+  return {
+    update(dt) {
+      t += dt;
+      if (n < TUNE.length && t >= n * 0.38) { ctx.cues?.play(TUNE[n], CRYSTALS[n % 3], { loop: false, volume: 0.7 }); n++; }
+      for (const p of pools) p.update(t);
+      return t >= 2.6;
+    },
+    dispose() { for (const p of pools) p.dispose(); ctx.sparkle?.hide?.('gold-end'); for (const c of crystals) c.dispose(); },
+  };
+}
+
+// ---- the toy job ------------------------------------------------------------------------------------------------------------------------------------
+// A twinkle and the splash ride along with the bobbing toy, so a small grey mouse on a long grey stream is not lost.
+const toyTag = {
+  enter(k) { return { k, t: 0 }; },
+  update(f, dt) {
+    const g = f.k.cast?.actors?.get('toy')?.group;
+    if (!g?.visible) { f.k.sparkle.hide('toytag'); return; }
+    f.k.sparkle.show('toytag', { x: g.position.x, y: g.position.y + 0.15, z: g.position.z });
+    f.t -= dt;
+    if (f.t <= 0) { f.t = 3.2; f.k.cues.play('squeak', { x: g.position.x, z: g.position.z }, { loop: false, volume: 0.6 }); }
+  },
+  exit(f) { f.k.sparkle.hide('toytag'); },
+};
+// The finish: from high above a mew answers, and a tiny paw waves over the Wide Ledge (a look only, no climb). The mew is played toward the ledge, near enough to be heard.
+function pawEnding(ctx) {
+  const race = hushRace(ctx.session.race);
+  const paw = buildPaw(ctx.scene, PAW_AT, { reduced: ctx.reduced });
+  ctx.sparkle?.show('paw', { x: PAW_AT.x - 0.4, y: PAW_AT.y + 0.8, z: PAW_AT.z });
+  const heard = { x: TOY_END.x + (PAW_AT.x - TOY_END.x) * 0.3, z: TOY_END.z + (PAW_AT.z - TOY_END.z) * 0.3 };
+  let t = 0, n = 0;
+  return {
+    update(dt) {
+      t += dt;
+      if (n < 2 && t >= n * 1.1 + 0.2) { n++; ctx.cues?.play('mew', heard, { loop: false }); }
+      paw.update(t);
+      return t >= 2.6;
+    },
+    dispose() { unhush(race); paw.dispose(); ctx.sparkle?.hide?.('paw'); },
+  };
+}
+
 let registered = false;
 export function registerGorgeActs() {
   if (registered) return;
@@ -148,4 +226,12 @@ export function registerGorgeActs() {
   registerStepFx('gorge-away-young', away('young'));
   registerStepFx('gorge-away-guide', away('guide'));
   registerEnding('gorge-home', homeEnding);
+  registerActor('gorge-crystal', (actorCtx, opts) => makeCrystal(actorCtx, opts));
+  registerActor('gorge-toy', (actorCtx, opts) => makeToy(actorCtx, opts));
+  registerStepFx('gorge-chimes', chimes);
+  registerStepFx('gorge-all-lit', allLit);
+  registerStepFx('gorge-toy-tag', toyTag);
+  registerStepFx('gorge-away-toy', away('toy'));
+  registerEnding('gorge-glow', glowEnding);
+  registerEnding('gorge-paw', pawEnding);
 }

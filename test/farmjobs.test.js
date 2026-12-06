@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
-import { neutralise } from './helpers/readsrc.js';
+import { neutralise, inlineWalkParts } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -38,7 +38,9 @@ const { createInteractions } = await import('../src/game/interactions.js');
 
 const DT = 1 / 30;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const read = (p) => neutralise(readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8'));
+const read = (p) => { const t = neutralise(readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8')); return /game\/walk\.js$/.test(p) ? inlineWalkParts(t) : t; }; // the walk as it was before review F's split (readsrc.js)
+const JOBS_FILES = ['farmjobs.js', 'farmgoat.js', 'farmfinds.js', 'farmjobutil.js']; // farmjobs.js and the modules it was split into (review F)
+const jobsCode = () => JOBS_FILES.map(code).join('\n');
 const code = (p) => read(p).split('\n').filter((l) => !l.trim().startsWith('//')).map((l) => l.replace(/\/\/.*$/, '')).join('\n');
 const mem = (initial) => memoryStorage(initial, { expose: 'map' });
 const inWater = (area, x, z, margin = 0) => area.waters.some((w) => Math.hypot(x - w.x, z - w.z) < w.r + margin);
@@ -93,7 +95,9 @@ describe('the table of jobs: no clock, no way to fail, only ever forwards', () =
     expect(FARM_FIND_IDS).toEqual(['loftcats', 'eggs', 'owl', 'scarecrow', 'apples', 'ducklings']);
     expect(FARM_JOURNAL_TYPES).toEqual([...FARM_JOB_IDS.map(jobJournalId), ...FARM_FIND_IDS.map(findJournalId)]);
     // the save's journal vocabulary is this list, appended after the animals
-    expect(JOURNAL_TYPES.slice(20, 30)).toEqual([...FARM_JOURNAL_TYPES]); // (the Fairground's five rides come after)
+    const at = JOURNAL_TYPES.indexOf(FARM_JOURNAL_TYPES[0]); // found by its first id, straight after the Farm's last animal
+    expect(at).toBe(JOURNAL_TYPES.indexOf('duckling') + 1);
+    expect(JOURNAL_TYPES.slice(at, at + FARM_JOURNAL_TYPES.length)).toEqual([...FARM_JOURNAL_TYPES]); // (the Fairground's five rides come after)
     for (const id of FARM_JOURNAL_TYPES) {
       const page = CRITTER_INFO.find((c) => c.id === id);
       expect(page, id).toBeTruthy();
@@ -115,7 +119,7 @@ describe('the table of jobs: no clock, no way to fail, only ever forwards', () =
   });
 
   it('the module keeps no clock for a job: nothing in it counts down but an owl\'s open eye', () => {
-    const src = code('farmjobs.js');
+    const src = jobsCode();
     expect(src).not.toMatch(/Date\.now|performance\.now|setTimeout|setInterval|Math\.random/);
     // the only things that run down with the seconds: the owl's open eye and the goat's skip on the spot
     const downs = [...src.matchAll(/(\w+(?:\.\w+)*) = Math\.max\(0, [\w.]+ - dt/g)].map((m) => m[1]);
@@ -680,7 +684,7 @@ describe('job 4: barn mouser', () => {
     expect(w.jobs.state.mice).toBe('done');
     // they are not creatures of critters.js at all: no stalk, chase prompt or pounce-tag can aim at one
     expect(code('critters.js')).not.toMatch(/barn-mouse|barnmouse|farmjobs/);
-    expect(code('farmjobs.js')).not.toMatch(/critters|pounceCatch|catchAt/);
+    expect(jobsCode()).not.toMatch(/critters|pounceCatch|catchAt/);
     expect(Object.keys(w.jobs).filter((k) => /catch|pounce/i.test(k))).toEqual([]);
     for (const m of w.jobs.mice) expect(m.type).toBe('barnmouse');
   });
@@ -1082,7 +1086,7 @@ describe('the words', () => {
     expect(ANIMAL_TOASTS['dog-hello']()).toBe('The sheepdog wants to walk with you 🐶');
     expect(ANIMAL_TOASTS['chick-follow']()).toBe('The chicks follow you when you walk 🐤');
     expect(FIND_WORDS.ducklings.again()).toBe('The ducklings swim after you! 🐥');
-    for (const file of ['game/walk.js', 'game/farmplay.js', 'game/interactions.js', 'farmjobs.js', 'farmanimals.js']) {
+    for (const file of ['game/walk.js', 'game/farmplay.js', 'game/interactions.js', ...JOBS_FILES, 'farmanimals.js']) {
       expect(code(file), file).not.toMatch(/riding a cow|wants to play|jumps when you jump|wants to walk with you|follow you when you walk|swim after you/);
       // and no other line of the Farm's is typed outside the table
       expect(code(file), file).not.toMatch(/straw hat|milking shed|the hen has|grain store'|🥛|👒/i);
@@ -1381,7 +1385,7 @@ describe('in the walk: the real animals, the real prompt and E, a real save', ()
   it('none of the jobs\' things can be spotted, stalked or met as an animal, and none is sent to a co-walker', () => {
     const g = game();
     expect(g.farm.spottable.map((s) => s.type).filter((t) => /mouse|owl|kitten|barn|egg/.test(t))).toEqual([]);
-    for (const file of ['farmjobs.js', 'farmwords.js']) expect(code(file), file).not.toMatch(/sendEvent|net\.|localStorage|cloud|Math\.random/);
+    for (const file of [...JOBS_FILES, 'farmwords.js']) expect(code(file), file).not.toMatch(/sendEvent|net\.|localStorage|cloud|Math\.random/);
     expect(code('game/farmplay.js')).not.toMatch(/sendEvent|\bnet\b|localStorage|cloud|Math\.random/);
     // the hat is the one thing carried, and a carried job item is never sent
     const src = code('game/interactcarry.js'); // carrying, lifted out of interactions.js

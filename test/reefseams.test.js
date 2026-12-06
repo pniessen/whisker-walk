@@ -94,7 +94,7 @@ describe('floatY, the Reef\'s read-only float height (a placeholder until milest
   // budget, not perchY, not the save). R1 adds the readers it needs, each a line here.
   const ALLOW = new Set([
     'src/player.js', // owns it
-    'src/main.js', // pawsY for checkFind (the golden-mouse window) and the found-outfit pick-up
+    'src/boot/walkframe.js', // (the frame, moved out of init() in main.js, review F) pawsY for checkFind (the golden-mouse window) and the found-outfit pick-up
     'src/foundwear/live.js', // found-outfit reach
     'src/game/avatar.js', // the cat's draw
     'src/catcam.js', // the camera's follow
@@ -279,7 +279,7 @@ describe('the pack', () => {
   it('the Reef\'s files import no other place (the chunk stays small); the dive suit is the shared lazy kit', () => {
     const src = read('src/world/reef.js');
     const imports = [...src.matchAll(/^import .*?from '(.+?)';/gm)].map((x) => x[1]);
-    expect(imports.sort()).toEqual(['../cat/suitkit.js', './builder.js', './localuuids.js', './reefparts.js', './reefplan.js', './reefstory.js', './reeffinds.js', './reeffindparts.js', './reeffindsplan.js', './reefwingparts.js', './reefdeepparts.js', './reefdeeplife.js', './reefdecorparts.js', './reefsealslive.js', './reefseals.js', './reefmorelive.js', './reefmoreparts.js', './reefsealsparts.js', './reefstages.js', './reefprompt.js', 'three'].sort());
+    expect(imports.sort()).toEqual(['../cat/suitkit.js', './builder.js', './localuuids.js', './reefparts.js', './reefplan.js', './reefstory.js', './reeffinds.js', './reeffindparts.js', './reeffindsplan.js', './reefwingparts.js', './reefdeepparts.js', './reefdeeplife.js', './reefdecorparts.js', './reefsealslive.js', './reefseals.js', './reefmorelive.js', './reefmoreparts.js', './reefsealsparts.js', './reefstages.js', './reefprompt.js', './doorlight.js', 'three'].sort()); // (doorlight.js: the shared way-home sheet, no place)
     expect(src).toMatch(/import '\.\/reefwords\.js'/);
     expect(src).toMatch(/import '\.\/reefwingwords2\.js'/);
     for (const f of globSync('src/world/reef*.js')) {

@@ -897,6 +897,13 @@ describe('createDressingRoom: Launch A (wardrobe, more cats, places)', () => {
     dr.handleClick(click({ drSheet: 'menu' }));
     expect(onOpenSheet).toHaveBeenCalledWith('menu');
   });
+  it('a tap on the stats card opens the Skills sheet', () => {
+    const onOpenSheet = vi.fn();
+    const { dr } = realRoom({ onOpenSheet });
+    expect(dr.html()).toContain('data-dr-sheet="skills"');
+    expect(dr.handleClick(click({ drSheet: 'skills' }))).toBe(true);
+    expect(onOpenSheet).toHaveBeenCalledWith('skills');
+  });
   it('Dress up opens the wardrobe, Done closes it (and the open slot and try-on with it)', () => {
     const { dr } = realRoom();
     expect(dr.html()).not.toContain('data-dr-slot=');

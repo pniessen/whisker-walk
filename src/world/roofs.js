@@ -17,7 +17,7 @@ import { createRoofsLife, mixHex } from '../roofslife.js';
 import { DRAWN_ID, ROOFS_BIRDS, flockPerches, perchIndex, roofsCritterSpawns } from './roofsflock.js';
 import { handAngles } from './clockhands.js';
 import { roofsBeauty } from './roofsbeauty.js';
-import { makeWashMaterial, swayAttribute, downwindSide } from './roofsair.js';
+import { makeWashMaterial, swayAttribute, downwindSide } from './roofsair.js'; import { addWindowFlicker } from './roofsglow.js';
 
 // =============================================================================
 // THE ROOFTOPS, DRAWN (Rooftops step 2). Every position comes from
@@ -586,7 +586,7 @@ export function build(scene, { water, wind } = /** @type {any} */ ({})) { // esl
     const skyGlow = drawSkyGlow(scene);
 
     // every window of the place: one mesh on the one atlas
-    const panes = new THREE.Mesh(mergeGeometries([addWindowQuads(windows).geometry, upQuads(skyWindows)]), M.windows);
+    const panes = new THREE.Mesh(addWindowFlicker(mergeGeometries([addWindowQuads(windows).geometry, upQuads(skyWindows)]), windows, M.windows), M.windows);
     panes.name = 'roofsWindows';
     terrace.add(finish(panes, true));
 

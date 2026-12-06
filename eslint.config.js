@@ -24,13 +24,15 @@ const sinkBans = (skip = []) => [
 ];
 
 export default [
+  // the private family submodule's tests are tests, like test/ (never linted here), not game source
+  { ignores: ['src/family/private/test/**'] },
   {
     files: ['src/**/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
       // Build-time constants injected by vite `define` (vite.config.js).
-      globals: { ...globals.browser, __PRIVATE_FAMILY__: 'readonly', __BUILD_STAMP__: 'readonly' },
+      globals: { ...globals.browser, __PRIVATE_FAMILY__: 'readonly', __BUILD_STAMP__: 'readonly', __BOARD__: 'readonly' },
     },
     linterOptions: { reportUnusedDisableDirectives: 'off' },
     rules: {
@@ -54,9 +56,9 @@ export default [
     rules: { 'no-restricted-syntax': sinkBans(['outerHTML']) },
   },
   {
-    files: ['src/ui/freshcat.js', 'src/main.js'],
+    files: ['src/ui/freshcat.js', 'src/main.js', 'src/boot/frameloop.js'],
     // Audit "insertAdjacentHTML": freshcat uses escapeHtml/e() and the phrase catalog (x3); main.js inserts the
-    // constant WALK_ENDED_LINE.
+    // constant WALK_ENDED_LINE (that code now lives in boot/frameloop.js).
     rules: { 'no-restricted-syntax': sinkBans(['insertAdjacent']) },
   },
 ];

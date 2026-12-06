@@ -3,6 +3,11 @@ import * as THREE from 'three';
 import { canvasStub, buildRiver as buildArea, fingerprint, fnv, budgetOf, trianglesOf } from './helpers/growriver.js';
 import { floodFrom } from './helpers/flood.js';
 import { bannedIn, withOffWords } from './helpers/offwords.js';
+import { setJobsForced } from '../src/jobs/jobflag.js';
+
+// These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
+// download). The same walk machinery with jobs on: test/jobswalklife.test.js.
+setJobsForced(false);
 
 // Bigger areas, step 3: the Pines and Swamp grown north and west, behind the
 // ?grow=1 switch (src/world/pinesstrips.js, pinesnorth.js, pineswest.js;

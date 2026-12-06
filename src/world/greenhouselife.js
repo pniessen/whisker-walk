@@ -28,6 +28,7 @@ import * as THREE from 'three';
 import { hash01 } from './warehouselook.js';
 import { withLocalUuids } from './localuuids.js';
 import { phrase } from '../clanphrases.js';
+import { jobGate } from '../jobgate.js';
 import { bus } from '../events.js';
 import * as P from './greenhouseplan.js';
 import * as K from './greenhouseparts.js';
@@ -48,6 +49,7 @@ import { createGrow } from './greenhousegrow.js';
 import { createSeasons } from './greenhouseseasons.js';
 import { festivalOf } from './greenhousefeast.js';
 import { allocate, capGain, lightShare } from './greenhousebudget.js';
+import { noteFinish } from '../jobs/jobsave.js';
 
 export const GH_SEED_SALT = 0x6e5d1;
 export const GH_WATER_SALT = 0x6e5d2;
@@ -108,7 +110,8 @@ export function createGreenhouseLife(ctx) {
   const pops = { orchid: { mesh: shyOrchid, at: -1 }, cactus: { mesh: cactusFlower, at: -1 } };
   let disposed = false;
   let clock = 0;
-  let quiet = !!ctx.jobActive; // PLACE JOBS (src/jobs/places/greenhouse.js): a job walk lays the seed and watering jobs down (no packets, can, thirsty pots, prompts, offers or arrival card) until restoreErrand()
+  const gates = { seeds: jobGate('greenhouse-seeds'), water: jobGate('greenhouse-water') }; // one job at a time (jobgate.js)
+  let quiet = !!ctx.jobActive && !ctx.jobSet; // PLACE JOBS (src/jobs/places/greenhouse.js): a job walk lays the seed and watering jobs down (no packets, can, thirsty pots, prompts, offers or arrival card) until restoreErrand()
   // beauty pass 3: the house reacts to her and to the weather (all of it uniforms on the existing materials)
   const react = { x: 0, z: 0, speed: 0, on: 0, gain: 1, warm: ctx.dusk ? 1 : 0, rain: 0, has: false };
 
@@ -205,6 +208,8 @@ export function createGreenhouseLife(ctx) {
 
   // a job done: pays AWARDS.greenhousejob once a walk (the walk's own once-a-walk rule: a resumed walk keeps it), counts its journal page when paid, and its line is the toast
   function jobDone(job, page, key, label) {
+    gates[job].drop();
+    noteFinish(progression, 'greenhouse', `greenhouse-${job}`, 'greenhouse');
     const paid = log ? log.awardOnce('greenhousejob', JOB_KEYS[job], label) : 0;
     if (paid > 0) { try { progression?.recordSighting?.(page); } catch { /* a stand-in save */ } } else if (!log) say(key, label);
   }
@@ -213,7 +218,8 @@ export function createGreenhouseLife(ctx) {
 
   function decide(catPos) {
     if (disposed || !catPos || quiet) return null;
-    if (seedState === 'looking' && seeds >= SEEDS && dist(catPos, P.POTTING.tray) < TRAY_R) return { kind: 'sow', line: phrase('greenhouse.seed.prompt') };
+    if (gates.seeds.free() && seedState === 'looking' && seeds >= SEEDS && dist(catPos, P.POTTING.tray) < TRAY_R) return { kind: 'sow', line: phrase('greenhouse.seed.prompt') };
+    if (!gates.water.free()) return null;
     if (held) {
       const p = thirstyNear(catPos);
       if (p) return { kind: 'water', pot: p, line: phrase('greenhouse.water.prompt') };
@@ -226,7 +232,7 @@ export function createGreenhouseLife(ctx) {
   const alreadyFound = () => Object.keys(P.GREENHOUSE_FIND_ZONES).filter((id) => log?.count?.(greenhouseFindKey(id)) > 0);
   withLocalUuids('greenhouse-cues', () => cues.setFound(alreadyFound()));
 
-  const intro = createGreenhouseIntro({ quiet, progression, visits: ctx.visits ?? 0, state: () => ({ seeds, watered: wateredCount() }) }); // the first-visit arrival card
+  const intro = createGreenhouseIntro({ quiet: !!ctx.jobActive, progression, visits: ctx.visits ?? 0, state: () => ({ seeds, watered: wateredCount() }) }); // the first-visit arrival card
 
   return {
     get season() { return season; },
@@ -245,6 +251,8 @@ export function createGreenhouseLife(ctx) {
       can.visible = true;
       for (const p of pots) { p.cloud.visible = !p.watered; if (p.leaves && !p.watered) { p.leaves.scale.set(1.3, 0.4, 1.3); p.leaves.material.color.set(THIRSTY_LEAF); } }
     } } : {}),
+    // the greenhouse's own jobs still to do (the welcome card, game/walkjobs.js)
+    jobOffers: () => (quiet ? [] : [...(seedState === 'sown' ? [] : ['seeds']), ...(pots.every((p) => p.watered) ? [] : ['water'])]),
     startMoment(kind, at) { return disposed ? false : moments.start(kind, clock, at); }, // (pictures and tests; the walk starts its own)
     get state() { return { seeds, seedState, held, watered: wateredCount(), thirsty: thirsty.slice(), set: set.map((s) => ({ ...s })), allWatered }; },
     get meshes() { return { cues: cues.mesh, packets, sprouts, can, pots: pots.map((p) => p.leaves), clouds: pots.map((p) => p.cloud) }; },
@@ -256,6 +264,7 @@ export function createGreenhouseLife(ctx) {
       if (!target || disposed) return null;
       const t = target;
       target = null;
+      if (!(t.kind === 'sow' ? gates.seeds : gates.water).take()) return null;
       if (t.kind === 'sow') {
         seedState = 'sown';
         sowAt = clock;
@@ -283,6 +292,8 @@ export function createGreenhouseLife(ctx) {
     update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = /** @type {THREE.Camera | null} */ (null), session = /** @type {import('../types/walkdeps.js').LiveSession & { rest?: { kind?: string } | null } | null} */ (null)) {
       void camera;
       if (disposed) return;
+      gates.seeds.see(session); gates.water.see(session);
+      if (held && !gates.water.free()) { held = false; can.position.set(home.x, ground.y(home.x, home.z), home.z); can.rotation.set(0, -0.6, 0); } // given up, and another job began: the can is back
       clock += dt > 0 ? dt : 0;
       const tt = reducedMotion ? 0 : t;
       G.COND_TIME.value = tt;
@@ -352,18 +363,19 @@ export function createGreenhouseLife(ctx) {
         // the packets: walking to one picks it
         for (let i = 0; i < packets.length; i++) {
           const m = packets[i];
-          if (!m.visible || quiet) continue;
+          if (!m.visible || quiet || !gates.seeds.free()) continue;
           if (dist(catPos, m.position) < PICK_R && Math.abs(catPos.y - m.position.y) < 1.2) {
             m.visible = false;
             seeds++;
+            gates.seeds.take();
             say(`greenhouse-seed-${i}`, seeds >= SEEDS ? phrase('greenhouse.seed.all') : phrase('greenhouse.seed.found', seeds));
           }
         }
         // arriving away from the bench: one plain line says what the jobs are and where (the guide's ring already points at the bench until she has been near it)
-        if (!arrivedSaid && !quiet) { arrivedSaid = true; if (dist(catPos, P.POTTING) >= OFFER_R) say('greenhouse-arrive', phrase('greenhouse.arrive')); }
+        if (!arrivedSaid && !quiet && !ctx.jobSet) { arrivedSaid = true; if (dist(catPos, P.POTTING) >= OFFER_R) say('greenhouse-arrive', phrase('greenhouse.arrive')); }
         // the offers: the seed note and the can, said once, within OFFER_R of the bench
-        if (!offered && !quiet && dist(catPos, P.POTTING) < OFFER_R) { offered = true; say('greenhouse-seed-offer', phrase('greenhouse.seed.offer')); }
-        if (!canOffered && offered && dist(catPos, P.POTTING) < OFFER_R * 0.6) { canOffered = true; say('greenhouse-can-offer', phrase('greenhouse.can.offer')); }
+        if (!offered && !quiet && gates.seeds.free() && dist(catPos, P.POTTING) < OFFER_R) { offered = true; say('greenhouse-seed-offer', phrase('greenhouse.seed.offer')); }
+        if (!canOffered && offered && gates.water.free() && dist(catPos, P.POTTING) < OFFER_R * 0.6) { canOffered = true; say('greenhouse-can-offer', phrase('greenhouse.can.offer')); }
         // the can in her mouth: in front of her, a little off the ground
         if (held) {
           const yaw = session?.cat?.rotation?.y ?? 0;

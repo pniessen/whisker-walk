@@ -442,21 +442,22 @@ describe('the Lighthouse job: the lamp job, the kitten job, the pool\'s crab and
     expect(w.events.some((e) => e.type === 'lighthouseship')).toBe(true);
     w.dispose();
   });
-  it('on a job walk the pool\'s find plays no crab, and the cove\'s little crabs are out of sight; restoreErrand() brings both back', () => {
-    const w = lightLife(true);
+  it('while a job runs the pool\'s find plays no crab and the cove\'s little crabs are out of sight; both are back when the job is gone', () => {
+    const w = lightLife(false);
     let crabs = 0;
     const was = w.life.looks.crab;
     w.life.looks.crab = (...a) => { crabs++; return was(...a); };
     const pool = plan.POOLS[0];
+    w.life.jobQuiet(true);
     w.step(2.5, { x: pool.x + 2.4, y: 0, z: pool.z });
     expect(crabs).toBe(0);
-    w.life.restoreErrand();
+    w.life.jobQuiet(false);
     w.step(0.2, { x: pool.x + 12, y: 0, z: pool.z });
     w.step(2.5, { x: pool.x + 2.4, y: 0, z: pool.z });
     expect(crabs).toBeGreaterThan(0);
     w.dispose();
   });
-  it('the cove\'s little crabs are drawn without a job and not on a job walk, and come back with restoreErrand()', async () => {
+  it('the cove\'s little crabs are drawn without a job and not while one runs, and come back (setCrabs)', async () => {
     const { createCritters } = await import('../src/world/lighthousecritters.js');
     const count = (c) => { let n = 0; c.update(0, 0, { set: true, x: 17, z: 30 }, [1, 0], () => { n++; return true; }); return n; };
     const on = count(createCritters({}));

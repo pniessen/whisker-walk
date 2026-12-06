@@ -2,8 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const loaded = new Set();
-const mocks = vi.hoisted(() => ({ loadPlace: vi.fn(), useJobTools: vi.fn(), planJob: vi.fn() }));
-vi.mock('../src/jobs/index.js', () => ({ loadPlace: mocks.loadPlace, useJobTools: mocks.useJobTools, planJob: mocks.planJob }));
+const mocks = vi.hoisted(() => ({ loadPlace: vi.fn(), useJobTools: vi.fn(), planJobs: vi.fn() }));
+vi.mock('../src/jobs/index.js', async () => ({ loadPlace: mocks.loadPlace, useJobTools: mocks.useJobTools, planJobs: mocks.planJobs, runQuietly: (await import('../src/jobs/quiet.js')).runQuietly }));
 
 const { createWalkJobs } = await import('../src/game/walkjobs.js');
 const { setJobsForced } = await import('../src/jobs/jobflag.js');
@@ -16,7 +16,7 @@ beforeEach(() => {
   loaded.clear();
   setJobsForced(true);
   mocks.loadPlace.mockReset().mockImplementation(async (id) => { loaded.add(id); return true; });
-  mocks.planJob.mockReset().mockImplementation((id) => (loaded.has(id) ? { id: `${id}-job` } : null));
+  mocks.planJobs.mockReset().mockImplementation((id) => (loaded.has(id) ? [{ id: `${id}-job` }] : null)); // (the walk now gets the place's set to notice: a list)
 });
 afterEach(() => { setJobsForced(null); vi.useRealTimers(); });
 
@@ -24,12 +24,12 @@ describe('walkjobs.load, one place chunk per area', () => {
   it('two walks in different areas each load their own place; a repeat loads nothing', async () => {
     const wj = make();
     await wj.load('docks', false);
-    expect(pickIn(wj, 'docks')?.id).toBe('docks-job');
+    expect(pickIn(wj, 'docks')?.[0].id).toBe('docks-job');
     expect(wj.load('docks', false)).toBeNull();
     await wj.load('woods', false);
     expect(mocks.loadPlace.mock.calls.map((c) => c[0])).toEqual(['docks', 'woods']);
     expect(mocks.useJobTools).toHaveBeenCalledTimes(1);
-    expect(pickIn(wj, 'woods')?.id).toBe('woods-job');
+    expect(pickIn(wj, 'woods')?.[0].id).toBe('woods-job');
   });
 
   it('a failed place import gives no job, and the walk proceeds', async () => {
@@ -40,7 +40,7 @@ describe('walkjobs.load, one place chunk per area', () => {
     // a later walk tries the place again
     mocks.loadPlace.mockImplementation(async (id) => { loaded.add(id); return true; });
     await wj.load('docks', false);
-    expect(pickIn(wj, 'docks')?.id).toBe('docks-job');
+    expect(pickIn(wj, 'docks')?.[0].id).toBe('docks-job');
   });
 
   it('a place that arrives after the 4 s bound gives no job that walk', async () => {
@@ -63,7 +63,7 @@ describe('walkjobs.load, one place chunk per area', () => {
     const wj = make();
     await wj.loadWithin('reef', false);
     expect(mocks.loadPlace).toHaveBeenCalledWith('reef');
-    expect(pickIn(wj, 'reef')?.id).toBe('reef-job');
+    expect(pickIn(wj, 'reef')?.[0].id).toBe('reef-job');
     expect(wj.loadWithin('reef', false)).toBeNull();
     expect(wj.loadWithin('nowhere', false)).toBeNull(); // not a jobs place
   });
@@ -106,5 +106,23 @@ describe('walkjobs.start gives the errand back', () => {
     const wj = await rig({ done: true, active: false, dispose() {} });
     wj.start({ id: 'farm-kitten' }, {}, { job: { id: 'farm-kitten', done: true } }, life);
     expect(life.restoreErrand).toHaveBeenCalledTimes(1);
+  });
+  it('the world is quieted just before a job is built and let go when it is disposed, for every job of the walk', async () => {
+    const calls = [];
+    const life = { jobQuiet: (on) => calls.push(on) };
+    const jobs = [{ done: false, active: true, dispose: () => calls.push('end') }, { done: false, active: true, dispose: () => calls.push('end') }];
+    const wj = await rig(null);
+    let i = 0;
+    wj.mod.startJob = () => { calls.push('start'); return jobs[i++]; };
+    for (let k = 0; k < 2; k++) wj.start({ id: 'farm-kitten' }, {}, null, life).dispose();
+    expect(calls).toEqual([true, 'start', 'end', false, true, 'start', 'end', false]);
+  });
+  it('a job that did not start, or was already finished, leaves nothing quiet', async () => {
+    for (const job of [null, { done: true, active: false, dispose() {} }]) {
+      const calls = [];
+      const wj = await rig(job);
+      wj.start({ id: 'farm-kitten' }, {}, null, { jobQuiet: (on) => calls.push(on) });
+      expect(calls).toEqual([true, false]);
+    }
   });
 });

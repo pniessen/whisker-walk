@@ -120,7 +120,7 @@ const callable = (e) => e.anon || e.public;
 
 describe('supabase/migrations layout', () => {
   it('has numbered, gap-free, ordered files, each starting with a source header', () => {
-    expect(migrations.length).toBeGreaterThanOrEqual(8);
+    expect(migrations.length).toBeGreaterThanOrEqual(9);
     migrations.forEach((m, i) => {
       expect(m.name, m.name).toMatch(new RegExp(`^${String(i + 1).padStart(4, '0')}_[a-z0-9_]+\\.sql$`));
       expect(m.raw.split('\n')[0], m.name).toMatch(/^-- .*docs\/supabase-[a-z0-9-]+\.sql/);
@@ -140,6 +140,7 @@ describe('supabase/migrations layout', () => {
       '0003_limits_v10.sql': 'docs/supabase-v10-limits.sql',
       '0007_crash_reports_v12.sql': 'docs/supabase-v12-crash-reports.sql',
       '0008_perf_reports_v13.sql': 'docs/supabase-v13-perf-reports.sql',
+      '0009_revoke_old_functions.sql': 'docs/supabase-v14-revoke-old-functions.sql',
     };
     for (const [mig, src] of Object.entries(whole)) {
       const m = migrations.find((x) => x.name === mig);
@@ -270,6 +271,35 @@ describe('SECURITY DEFINER functions', () => {
     ]);
   });
 
+  it('no game function is executable by PUBLIC or `authenticated`: only anon (granted) or nobody (0009 closes the older ones)', () => {
+    const names = [...new Set(definers.map((d) => d.name))];
+    const st = executeState(migrations, names);
+    const authed = new Map(names.map((n) => [n, true])); // default privileges let PUBLIC (so authenticated) execute
+    for (const m of migrations) {
+      for (const s of stmts(m.sql)) {
+        const r = s.match(/^revoke execute on function public\.([a-z_0-9]+)\b.* from (.+)$/i);
+        if (r && authed.has(r[1]) && /\b(authenticated|public)\b/i.test(r[2])) authed.set(r[1], false);
+        const g = s.match(/^grant execute on function public\.([a-z_0-9]+)\b.* to (.+)$/i);
+        if (g && authed.has(g[1]) && /\b(authenticated|public)\b/i.test(g[2])) authed.set(g[1], true);
+      }
+    }
+    for (const n of names) {
+      expect(st.get(n).public, `${n} is still open to PUBLIC`).toBe(false);
+      expect(authed.get(n), `${n} is still executable by authenticated`).toBe(false);
+    }
+  });
+
+  it('0009 revokes exactly the older anon-granted functions from PUBLIC and authenticated, and re-grants anon (no game function is cut off)', () => {
+    const m = migrations.find((x) => x.name.startsWith('0009_'));
+    const rev = [...stmts(m.sql)].map((s) => s.match(/^revoke execute on function public\.([a-z_0-9]+)\(.*\) from public, authenticated$/i)).filter(Boolean).map((x) => x[1]).sort();
+    const gr = [...stmts(m.sql)].map((s) => s.match(/^grant execute on function public\.([a-z_0-9]+)\(.*\) to anon$/i)).filter(Boolean).map((x) => x[1]).sort();
+    expect(rev).toEqual(['colony_dress', 'colony_feed', 'colony_invite_answer', 'colony_invite_join', 'colony_invite_open',
+      'colony_sync', 'colony_trade_answer', 'colony_trade_cancel', 'colony_trade_offer', 'delete_player', 'delete_save',
+      'find_by_friend_code', 'friendships_of', 'load_save', 'profiles_by_ids', 'record_friend_greet', 'upsert_profile', 'upsert_save']);
+    expect(gr).toEqual(rev);
+    expect(m.sql).not.toMatch(/revoke[^;]*\banon\b/i);
+  });
+
   it('the owner-only probe in v10 STEP 0 is NOT part of the run SQL (it sits in a comment block)', () => {
     expect(allSql).not.toMatch(/ww_header_probe/);
     expect(migrations.find((m) => m.name.startsWith('0003_')).raw).toMatch(/ww_header_probe/);
@@ -294,7 +324,7 @@ describe('the game client against the SQL', () => {
 
   // names passed as the first string argument to the client's RPC helpers
   const rpcNames = new Set(
-    [...clientSrc.matchAll(/\b(?:rpc|viaRpc|v11|deleteCall|hopCall)\(\s*'([a-z_0-9]+)'/g)].map((x) => x[1]),
+    [...clientSrc.matchAll(/\b(?:rpc|readRows|v11|deleteCall|hopCall)\(\s*'([a-z_0-9]+)'/g)].map((x) => x[1]),
   );
   const defNames = new Set(functionDefs(migrations).map((d) => d.name));
   const st = executeState(migrations, [...defNames]);
@@ -340,16 +370,17 @@ describe('the game client against the SQL', () => {
     for (const o of others) expect(defNames.has(o.split(':')[1]), o).toBe(true);
   });
 
-  it('tables the client names with .from() exist; reads are only on the legacy fallback paths', () => {
+  it('tables the client names with .from() exist; profiles and friendships are read only through RPCs', () => {
     const tables = new Set(createdTables(migrations).map((t) => t.table));
     const fromNames = new Set();
     for (const f of ['src/cloud.js', 'src/crashlog.js', 'src/perfupload.js']) {
       const t = readFileSync(new URL(f, ROOT), 'utf8');
       for (const x of t.matchAll(/\.from\(\s*['"]([a-z_]+)['"]/g)) fromNames.add(x[1]);
     }
-    // cloud.js's legacy select(table, ...) fallback names these two tables
-    for (const x of clientSrc.matchAll(/\bselect\(\s*'([a-z_]+)'\s*,/g)) fromNames.add(x[1]);
-    for (const t of ['crash_reports', 'perf_reports', 'profiles', 'friendships']) expect(fromNames.has(t), t).toBe(true);
+    for (const t of ['crash_reports', 'perf_reports']) expect(fromNames.has(t), t).toBe(true);
+    // the old table-select fallback is gone (audit finding 5): no table read, no PostgREST filter string
+    for (const t of ['profiles', 'friendships']) expect(fromNames.has(t), t).toBe(false);
+    expect(clientSrc).not.toMatch(/\bselect\(\s*'(?:profiles|friendships)'/);
     for (const t of fromNames) expect(tables.has(t), t).toBe(true);
     // insert-only tables: the client must not select from them (anon has no select)
     const priv = anonTablePrivileges(migrations);
@@ -359,9 +390,9 @@ describe('the game client against the SQL', () => {
     expect(reportSenders).not.toMatch(/\.insert\([^)]*\)\s*\.select/);
   });
 
-  it('the legacy table-read fallback (profiles/friendships) is dead on a migrated database, by design', () => {
-    // viaRpc() only reaches select() when the RPC is missing; after 0001 anon has no
-    // privilege on these tables, so that path would error rather than leak.
+  it('profiles and friendships are closed to anon, which is why the client reads them only through the RPCs', () => {
+    // after 0001 anon has no privilege on these tables: a direct select could only error,
+    // so cloud.js no longer has one (audit finding 5).
     const priv = anonTablePrivileges(migrations);
     expect(priv.has('profiles')).toBe(false);
     expect(priv.has('friendships')).toBe(false);

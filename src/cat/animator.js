@@ -5,17 +5,17 @@ import { HOOD, slideHoodTo } from './backitems.js';
 import { layCapeTie } from './cape.js';
 import { layNeck } from './neck.js';
 import { FOLDS, FOLD_BY_STATE, FOLD_LEG, applyFold } from './limbs.js';
+import { strideLegs } from './stride.js';
+import { layTail, resetTail } from './taillay.js';
 import { isHenFightState, poseHen, syncHenRig } from './henfight.js';
 
 const GAIT_PHASE = [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5]; // 4-beat: FL, FR, BL, BR
 const CAT_BASE = { bodyY: TORSO.CENTRE_Y, bodyScale: [...TORSO.SCALE], headPos: [...HEAD.POS], tailRotX: -0.6 };
 
-// R3: the tail's resting curl (base.tailCurl per link) by state. Standing,
-// walking, grooming and sniffing get the full curl; sitting a fifth, so the
-// tail lies round the cat. Every other state (cross, scared, pounce, stretch)
-// keeps today's straight chain; the stalk writes its own (STALK_CARRIAGE).
-// A rig without tailCurl (Hagrid) gets no curl in any state. The nap took a fifth too until polish-pose Task 1:
-// its pivots are now written outright (torso.js NAP_TAIL), as the sit's are.
+// R3: the tail's resting curl (base.tailCurl per link) by state. Standing, walking, grooming and sniffing get the
+// full curl; sitting a fifth, so the tail lies round the cat. Every other state (cross, scared, pounce, stretch) keeps
+// today's straight chain; the stalk writes its own (STALK_CARRIAGE). A rig without tailCurl (Hagrid) gets no curl in
+// any state. The nap took a fifth too until polish-pose Task 1: its pivots are now written outright (torso.js NAP_TAIL).
 const TAIL_CURL_BY_STATE = { follow: 1, sniff: 1, groom: 1, land: 1, perch: 0.2, requestPet: 0.2 };
 
 // Polish 1a, Task 5 (2026-11-02): the walking carriage. From the walk camera,
@@ -30,9 +30,8 @@ const TAIL_CURL_BY_STATE = { follow: 1, sniff: 1, groom: 1, land: 1, perch: 0.2,
 // cat walking by 1 cm, pushthrough.test.js). They replace the curl in a
 // walking 'follow', eased in with speed (full at TAIL_S_SPEED), so a cat that
 // stops lets its tail settle back to the curl.
-// polish-catlooks (2026-11-02), Task 7: links 0 and 1 sit 0.1 and 0.07 rad
-// lower (was -1.05, -0.32), to pay for the tip's forward curl (TAIL_HOOK_X):
-// the walking tail's top stays under the old one (test/cattail.test.js).
+// polish-catlooks (2026-11-02), Task 7: links 0 and 1 sit 0.1 and 0.07 rad lower (was -1.05, -0.32), to pay for the
+// tip's forward curl (TAIL_HOOK_X): the walking tail's top stays under the old one (test/cattail.test.js).
 const TAIL_S = [-0.95, -0.25, 0.0, 0.35, 0.40];
 const TAIL_S_SPEED = 1.2;
 // polish-catlooks (2026-11-02), Task 7: the question mark. Seen from straight
@@ -208,6 +207,7 @@ const ROLL = {
 // every other state ignores it, so existing callers are unchanged.
 export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amount = 1) {
   pose(cat, state, t, moveSpeed, reducedMotion, amount);
+  strideLegs(cat.userData.parts.legs); // a walking leg bends as it swings forward (round 4)
   // Hagrid's fight wings (henfight.js): shown in a hen state, put away otherwise.
   if (cat.userData.breed === 'hagrid') syncHenRig(cat, state);
   // Hagrid's comb (R11) is his ears: every ear write above is damped about the
@@ -899,13 +899,14 @@ function fitLongLegs(cat) {
 // longer than the standing cat's (test/catrealposes.test.js).
 export const LAND_HEAD = Object.freeze({ dy: -0.075, dz: -0.02, tip: -0.1 });
 
-// The ordinary walk gait's legs, shared by the walk below and the shake (a cat
-// shaking as it walks still walks). Returns the stride frequency.
+// The ordinary walk gait's legs, shared by the walk below and the shake (a cat shaking as it walks still walks).
+// Returns the stride frequency. Each leg keeps its phase and amplitude for its bend (limbs.js strideLegs).
 function walkGait(legs, t, moveSpeed, freqK = 1, ampK = 1, ampMax = 0.6) {
   const freq = (4.5 + moveSpeed * 1.4) * freqK;
   const amp = Math.min(ampMax, (0.25 + moveSpeed * 0.09) * ampK);
   for (let i = 0; i < 4; i++) {
-    legs[i].rotation.x = Math.sin(t * freq + GAIT_PHASE[i]) * amp;
+    const ud = legs[i].userData;
+    legs[i].rotation.x = Math.sin(ud.gait = t * freq + GAIT_PHASE[i]) * (ud.gaitAmp = amp);
   }
   return freq;
 }
@@ -1005,7 +1006,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
     underside.scale.set(1, 1, 1); underside.userData.drop = 0; underside.userData.aside = 0; underside.userData.neckUp = 0;
     if (underside.userData.sunk) sinkChest(body, underside, false); // getting up from a sit: the chest's own vertices go back (SIT.chestSink)
   } // the sit flattens and lowers it (SIT.chestDepth, chestDrop)
-  for (const p of tailPivots) p.rotation.set(c ? -c : 0, 0, 0); // never -0 (Hagrid)
+  resetTail(tail, tailPivots, c); // never -0 (Hagrid); every link its built length
   // The folds (body refinement Task 5, R1/R3): each leg takes its state's fold
   // (a write only when the fold changes). A rig with folds no longer squashes a
   // folded leg, and roll drops its +-ROLL.tuck leg rotations (a walking stalk
@@ -1117,9 +1118,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
       // root rides the posed body (animateCat). The tip link sways slowly.
       const NT = napTail(cat);
       tail.rotation.set(NT.rotX, 0, 0);
-      for (let i = 0; i < tailPivots.length; i++) {
-        tailPivots[i].rotation.set(NT.pivotX[i], TAIL_HOOK_SIDE * NT.pivotY[i], 0);
-      }
+      layTail(tail, tailPivots, NT, TAIL_HOOK_SIDE); // its links NT.stretch long, to reach the nose (taillay.js)
       tailPivots[tailPivots.length - 1].rotation.y += Math.sin(t * 0.9) * NT.sway; // the tip sways
     } else {
       // Hagrid (ruling P1): his fan rides his body (rideTail) and keeps this.

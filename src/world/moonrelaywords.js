@@ -12,7 +12,7 @@ export const RELAY_LINES = Object.freeze({
   'moon.ws.relay.awake': 'The station hums awake! Listen at Earthrise Rock.',
   'moon.ws.relay.listen': 'Listen for the far station',
   'moon.ws.relay.answer': 'The far station answers with a happy beep! A Signal Tag for you.',
-  'moon.ws.relay.pay': 'The far station saying hello back',
+  'moon.ws.relay.pay': 'the far station saying hello back',
   'moon.ws.relay.friend': 'A friend fixed the relay station.',
   'moon.ws.relay.photo': 'the listening post',
 });
