@@ -26,6 +26,7 @@
 import { placeName, areaShown } from './edition.js';
 import { words } from './wordset.js';
 import { IS_FAMILY } from './familyflag.js';
+import { nextPlaceId } from './nextplace.js';
 import { STAR, territoryMapModel, placeState } from './territories.js';
 
 export const WORLD = Object.freeze({ w: 1840, h: 920 });
@@ -156,8 +157,9 @@ export function worldMapModel(state, catalog, /** @type {{ touch?: boolean }} */
       ...placeState(state, catalog, p.areaId, { touch }),
     })),
   ];
+  const next = nextPlaceId(state, regions, catalog); // the one "where next" cue: at most one place carries it
   return {
-    world: WORLD, regions, island: board.island, star: board.star, lake: board.lake, pond: board.pond,
+    world: WORLD, regions: next ? regions.map((r) => (r.areaId === next ? { ...r, next: true } : r)) : regions, island: board.island, star: board.star, lake: board.lake, pond: board.pond,
     river: board.river, paths: board.paths, bridge: board.bridge, coast: COAST, gateways: GATEWAYS,
   };
 }

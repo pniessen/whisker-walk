@@ -468,6 +468,7 @@ function todayHtml(m, extrasHtml = '') {
     <div class="dr-today-frame">
     <button class="dr-today-card" data-dr-sheet="places" aria-label="${escapeHtml(label)}">
       <img src="${escapeHtml(PLACE_PICTURE(p.id))}" alt="" data-hide-on-error>
+      ${m.worldMap?.regions?.some((r) => r.next) ? '<span class="dr-next-dot" aria-hidden="true"></span>' : ''}
       <span class="dr-change" aria-hidden="true">Change place ›</span>
       <span class="cap"><span class="dr-today-name">${emblem}${escapeHtml(p.name)}</span>${p.townNote ? `<small class="dr-town-note">${escapeHtml(p.townNote)}</small>` : ''}${p.line ? `<small>${escapeHtml(p.line)}</small>` : ''}<small class="dr-today-change" aria-hidden="true">change ›</small></span>
     </button>
