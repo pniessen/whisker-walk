@@ -113,7 +113,7 @@ class Soup {
 const PATH = { road: rgb(0xe8d6a3), beam: rgb(0xf4f1ff), pier: rgb(0xb98a58) };
 const LOCK_RAIL = rgb(0xd9534f), LOCK_POST = rgb(0x7a4a2a), LOCK_GOLD = rgb(0xf2c230);
 
-/** The terrain, the plazas, the roads, the markers and the gates for this model, as one geometry. */
+/** The terrain, the plazas, the roads, the markers for this model (the gates are their own, below), as one geometry. */
 export function buildTerrain(model) {
   const soup = new Soup();
   const outline = COAST_MAP.map(([x, y]) => [x * S, y * S]);
@@ -143,18 +143,26 @@ export function buildTerrain(model) {
     soup.box(mx, s.h + 0.18, mz, 0.5, 3.2, 0.5, rgb(0x7a4a2a));
     soup.box(mx - 0.9, s.h + 2.2, mz, 1.9, 1.1, 0.14, s.open ? shade(land, 0.9) : rgb(0x9a9aa6));
   });
-  // a gate across the road to each place that is shut
-  for (const n of model.graph.nodes.values()) {
-    if (!n.gate) continue;
-    const px = -(n.dz ?? 1), pz = n.dx ?? 0; // across the road
-    const yaw = Math.atan2(-pz, px); // a box's long side lies along (px, pz)
-    for (const k of [-1, 1]) soup.box(n.x + px * 2.3 * k, n.h, n.z + pz * 2.3 * k, 0.6, 2.6, 0.6, LOCK_POST);
-    soup.box(n.x, n.h + 0.5, n.z, 4.6, 0.4, 0.4, LOCK_RAIL, yaw);
-    soup.box(n.x, n.h + 1.5, n.z, 4.6, 0.4, 0.4, LOCK_RAIL, yaw);
-    soup.box(n.x, n.h + 0.7, n.z, 0.9, 0.9, 0.7, LOCK_GOLD, yaw);
-  }
   return soup.geometry();
 }
+
+
+/** A gate across the road, in its own frame (x across the road, z along it): the posts, and two leaves hinged at them. */
+function gateParts() {
+  const posts = new Soup();
+  for (const k of [-1, 1]) posts.box(2.3 * k, 0, 0, 0.6, 2.6, 0.6, LOCK_POST);
+  const leaf = (k) => { // hinged at x = 2.3 * k, reaching to the middle
+    const l = new Soup();
+    l.box(-1.15 * k, 0.5, 0, 2.3, 0.4, 0.4, LOCK_RAIL);
+    l.box(-1.15 * k, 1.5, 0, 2.3, 0.4, 0.4, LOCK_RAIL);
+    if (k > 0) l.box(-2.1, 0.7, 0, 0.9, 0.9, 0.7, LOCK_GOLD);
+    return l.geometry();
+  };
+  return { posts: posts.geometry(), right: leaf(1), left: leaf(-1) };
+}
+const GATE_OPEN_S = 0.9; // the leaves swing, then the whole gate fades
+const GATE_FADE_S = 0.4; // (reduced motion: the fade alone)
+const smooth = (t) => t * t * (3 - 2 * t);
 
 /** The camera's way of looking: a point it looks at and how far back it stands. */
 const DIR = new Vector3(0, 0.82, 0.57).normalize();
@@ -175,6 +183,23 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   scene.add(sea);
   const land = new Mesh(new BufferGeometry(), new MeshLambertMaterial({ vertexColors: true }));
   scene.add(land);
+  const gp = gateParts();
+  const gateMat = new MeshLambertMaterial({ vertexColors: true });
+  /** @type {Map<string, { group: Group, left: Group, right: Group, mat: MeshLambertMaterial | null, t: number }>} */
+  const gates = new Map(); // a gate for each place that is shut; one that opens plays a short animation, then goes
+  /** @type {{ group: Group, left: Group, right: Group, mat: MeshLambertMaterial | null, t: number }[]} */
+  const opening = [];
+  const makeGate = (n) => {
+    const group = new Group(), left = new Group(), right = new Group();
+    const px = -(n.dz ?? 1), pz = n.dx ?? 0;
+    group.position.set(n.x, n.h, n.z);
+    group.rotation.y = Math.atan2(-pz, px);
+    left.position.x = -2.3; right.position.x = 2.3;
+    left.add(new Mesh(gp.left, gateMat)); right.add(new Mesh(gp.right, gateMat));
+    group.add(new Mesh(gp.posts, gateMat), left, right);
+    scene.add(group);
+    return { group, left, right, mat: null, t: 0 };
+  };
   const rig = new Group(); // the cat, standing where the map says
   scene.add(rig);
   const gem = new Soup(); // the "where next" gem: an octahedron
@@ -206,6 +231,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     canvas, camera,
     get overview() { return overview; },
     get catObject() { return cat; },
+    /** How many gates are playing their opening now. */
+    get opening() { return opening.length; },
     setOverview(on) { overview = !!on; fit(); if (reduced) { dist = wantDist; look.copy(want); aim(); } },
     resize(nw, nh) {
       w = Math.max(1, Math.floor(nw)); h = Math.max(1, Math.floor(nh));
@@ -218,6 +245,15 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     setModel(model) {
       land.geometry.dispose();
       land.geometry = buildTerrain(model);
+      const now = new Set([...model.graph.nodes.values()].filter((n) => n.gate).map((n) => n.id));
+      for (const [id, g] of gates) {
+        if (now.has(id)) continue;
+        gates.delete(id);
+        g.mat = gateMat.clone(); g.mat.transparent = true; // its own, to fade
+        g.group.traverse((o) => { if (o.isMesh) o.material = g.mat; });
+        opening.push(g);
+      }
+      for (const id of now) if (!gates.has(id)) gates.set(id, makeGate(/** @type {NonNullable<ReturnType<typeof model.graph.nodes.get>>} */ (model.graph.nodes.get(id))));
       const nx = model.stops.find((s) => s.next);
       cueAt = nx ? { x: nx.x, z: nx.z, h: nx.h } : null;
       cue.visible = !!cueAt;
@@ -239,8 +275,17 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     follow(x, z, hh) { if (!overview) want.set(x, hh * 0.5, z + 6); }, // a little below her, so the card does not cover her
     /** Move the camera toward where it wants to be; true while it still moves. */
     step(dt) {
+      for (let i = opening.length - 1; i >= 0; i--) {
+        const g = opening[i];
+        g.t += dt;
+        const swing = reduced ? 0 : smooth(Math.min(1, g.t / GATE_OPEN_S));
+        g.right.rotation.y = swing * 1.5; g.left.rotation.y = -swing * 1.5;
+        const fadeAt = reduced ? 0 : GATE_OPEN_S;
+        if (g.mat) g.mat.opacity = Math.max(0, 1 - (g.t - fadeAt) / GATE_FADE_S);
+        if (g.t >= fadeAt + GATE_FADE_S) { scene.remove(g.group); g.mat?.dispose(); opening.splice(i, 1); }
+      }
       const k = reduced ? 1 : 1 - Math.exp(-dt * 5);
-      const moved = look.distanceToSquared(want) > 1e-4 || Math.abs(dist - wantDist) > 0.01;
+      const moved = look.distanceToSquared(want) > 1e-4 || Math.abs(dist - wantDist) > 0.01 || opening.length > 0;
       look.lerp(want, k);
       dist += (wantDist - dist) * k;
       aim();
@@ -272,6 +317,9 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     dispose() {
       land.geometry.dispose(); land.material.dispose(); sea.geometry.dispose(); sea.material.dispose();
       cue.geometry.dispose(); cue.material.dispose();
+      for (const g of [gp.posts, gp.left, gp.right]) g.dispose();
+      gateMat.dispose();
+      for (const g of opening) g.mat?.dispose();
       if (cat) rig.remove(cat);
       renderer.dispose();
     },
