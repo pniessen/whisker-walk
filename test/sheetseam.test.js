@@ -85,6 +85,18 @@ describe('a sheet opened before its kit has arrived', () => {
     expect(doc.root.innerHTML).not.toContain('journal-section');
   });
 
+  it('does not draw or wire anything once Start has hidden the home screen (Journal, Gift code)', async () => {
+    seam.sheets.kit = null;
+    const hb = make();
+    openSheet('journal');
+    const before = doc.root.innerHTML;
+    hb.hide();
+    await seam.loadSheetKit();
+    await Promise.resolve();
+    expect(doc.root.innerHTML).toBe(before);
+    expect(doc.root.innerHTML).not.toContain('journal-section');
+  });
+
   it('opening the Menu fetches the kit before she asks for a tile', async () => {
     seam.sheets.kit = null;
     make();
@@ -101,5 +113,26 @@ describe('start-up never holds the lazy sheets', () => {
     for (const f of ['journal.js', 'foundwear/journal.js', 'redeem.js', 'mappan.js']) {
       expect(home, f).not.toMatch(new RegExp(`^import[^\\n]*${f.replace('.', '\\.')}'`, 'm'));
     }
+  });
+});
+
+describe('a kit that cannot be fetched', () => {
+  it('says so in one plain line instead of Opening... for ever, and the next draw tries again', async () => {
+    vi.resetModules();
+    vi.stubEnv('MODE', 'production'); // no eager kit in this copy of the seam
+    vi.doMock('../src/ui/sheetkit.js', () => { throw new Error('offline'); });
+    const s2 = await import('../src/ui/sheetseam.js');
+    expect(s2.sheets.kit).toBeNull();
+    let open = true;
+    const render = vi.fn();
+    expect(s2.lateSheetHtml(() => open, render)).toContain('Opening');
+    await vi.waitFor(() => expect(render).toHaveBeenCalledTimes(1));
+    const line = s2.lateSheetHtml(() => open, render);
+    expect(line).toContain('Couldn’t open this just now');
+    expect(line).not.toContain('Opening');
+    open = false; // the draw after the message fetches afresh (the failed import was forgotten)
+    expect(s2.lateSheetHtml(() => open, render)).toContain('Opening');
+    vi.unstubAllEnvs();
+    vi.doUnmock('../src/ui/sheetkit.js');
   });
 });

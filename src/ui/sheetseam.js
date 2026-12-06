@@ -18,8 +18,11 @@ export function loadSheetKit() {
   return loading.then((k) => (sheets.kit = k));
 }
 
+let failed = false; // the last fetch failed: the next draw says so once, and the draw after that tries again
+
 /** A sheet whose kit has not arrived: when it does, `render` runs if the sheet is still `open`; returns the one line shown meanwhile. */
 export function lateSheetHtml(open, render) {
-  loadSheetKit().then(() => { if (open()) render(); }, (err) => note('ui', err));
+  if (failed) { failed = false; return '<section class="sheet-loading"><p role="status">Couldn’t open this just now. Try again.</p></section>'; }
+  loadSheetKit().then(() => { if (open()) render(); }, (err) => { note('ui', err); failed = true; if (open()) render(); });
   return '<section class="sheet-loading"><p role="status">Opening…</p></section>';
 }

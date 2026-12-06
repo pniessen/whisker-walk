@@ -1534,7 +1534,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     try { pan?.detach?.(); } catch { /* the map is gone anyway */ }
   }
   function attachWorldMap(s) {
-    const kit = sheets.kit; if (openSheet !== 'places') return; if (!kit) { loadSheetKit().then(() => { if (openSheet === 'places' && !mapPan) attachWorldMap(s); }, (err) => note('ui', err)); return; } // the pan arrives a moment after the map is drawn
+    const kit = sheets.kit; if (openSheet !== 'places') return; if (!kit) { loadSheetKit().then(() => { if (shown && openSheet === 'places' && !mapPan) attachWorldMap(s); }, (err) => note('ui', err)); return; } // the pan arrives a moment after the map is drawn
     try {
       const model = worldMapModel(s, CATALOG);
       // The drawn box (WORLD_VIEW), not the bare world: her Moor reaches
@@ -1872,7 +1872,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
         </section>` : ''}`;
       }
       case 'journal': {
-        const k = sheets.kit; if (!k) return lateSheetHtml(() => openSheet === 'journal', render); const gold = goldForEdition(); k.loadPageHints(() => { if (openSheet === 'journal') render(); }); // the lazy places' hints
+        const k = sheets.kit; if (!k) return lateSheetHtml(() => shown && openSheet === 'journal', render); const gold = goldForEdition(); k.loadPageHints(() => { if (shown && openSheet === 'journal') render(); }); // the lazy places' hints
         return `
         <section class="journal-section"><h2>Journal 📖</h2>
           ${k.storyPagesAboveHtml(s.placeStories, s.clanPick?.mine)}${k.renderJournalHtml(s.journal ?? {}, goldenFound(s.golden, gold), gold.size,
@@ -1899,7 +1899,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       case 'sync': return `<section class="walk-together sync-cloud"><h2>${escapeHtml(SHEET_NAME.sync)} ☁️</h2>${renderSync()}</section>`;
       case 'settings': return renderSettings();
       case 'controls': return renderControls();
-      case 'code': return sheets.kit ? sheets.kit.renderRedeemHtml({ text: redeemText, busy: redeemBusy, result: redeemResult, catalog: CATALOG }) : lateSheetHtml(() => openSheet === 'code', render);
+      case 'code': return sheets.kit ? sheets.kit.renderRedeemHtml({ text: redeemText, busy: redeemBusy, result: redeemResult, catalog: CATALOG }) : lateSheetHtml(() => shown && openSheet === 'code', render);
       default: return '';
     }
   }
