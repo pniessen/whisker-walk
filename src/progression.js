@@ -103,7 +103,7 @@ import { HINT_IDS, HINT_COUNT_MAX } from './hints.js';
 import { IS_FAMILY, FAMILY_AREAS } from './familyflag.js';
 // World map step 1: the offer a place makes this save (a pure leaf; the
 // catalog is passed in, so the edge is cycle-free).
-import { areaOffer, keptOffersOnLoad } from './areaoffer.js';
+import { areaOffer, keptOffersOnLoad } from './areaoffer.js'; import { emptyGarden, sanitizeGarden, createGardenApi } from './gardenseeds.js';
 import { SAVE_FORMAT, cleanFormat, cleanChangedAt, carryUnknown, createChangeStamp } from './saveformat.js';
 import { nextUnreadable } from './savebackupring.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
@@ -866,7 +866,7 @@ function defaultState() {
     // Her own cats that a cat-login merge had no free slot for (src/catmerge.js).
     // Never deleted: one wakes into a slot when a slot is free. Additive, so
     // SAVE_VERSION stays 4: an older save has none.
-    sleepingCats: [],
+    sleepingCats: [], garden: emptyGarden(), // garden: the Secret Garden's seeds and four beds (src/gardenseeds.js)
     trialRule: 1, // skill trials (spec 2026-12-03 §6.2): a fresh save starts under the trial rule; an older one has none (src/skillwrites.js)
     catStats: {}, catStatsSince: null, catRanks: {}, catRanksSince: null, // per cat: growth and skills (src/catstats/save.js), rank (src/catranks.js), each with the day its one-time conversion ran
   };
@@ -1521,7 +1521,7 @@ function sanitizeState(parsed) {
     events,
     holidays,
     holidayFinds: sanitizeHolidayFinds(parsed.holidayFinds, HOLIDAY_AREAS),
-    sleepingCats: sanitizeSleepingCats(parsed.sleepingCats),
+    sleepingCats: sanitizeSleepingCats(parsed.sleepingCats), garden: sanitizeGarden(parsed.garden),
     trialRule: parsed.trialRule === 1 ? 1 : 0, // only the number 1; adopt() migrates anything else once
     catStats, catStatsSince: cleanSince(parsed.catStatsSince), catRanks, catRanksSince: cleanSince(parsed.catRanksSince),
   };
@@ -1731,7 +1731,7 @@ export function createProgression(storage) {
       console.warn('Whisker Walk: could not write save', err);
       note('save', err);
     }
-  };
+  }; const garden = createGardenApi(() => state.garden, () => save());
 
   // One place for every load path: adopt the loaded state, persist at once if
   // retirement or the trial rule rewrote it, and queue the farewell if the equipped cat was retired.
@@ -2469,14 +2469,13 @@ export function createProgression(storage) {
       // R1: every scar fades one step on any completed walk, den too.
       for (const key of Object.keys(state.scars)) {
         const left = fadeScars(state.scars[key]);
-        if (left.length > 0) state.scars[key] = left;
-        else delete state.scars[key];
+        if (left.length > 0) state.scars[key] = left; else delete state.scars[key];
       }
-      state.scarredIntruders = state.scarredIntruders
-        .map((e) => ({ id: e.id, scars: fadeScars(e.scars) }))
-        .filter((e) => e.scars.length > 0);
+      if (countArea !== false) garden.found(areaId, state.walks[areaId] ?? 0); // a seed packet found on this walk, about one in three outdoors
+      state.scarredIntruders = state.scarredIntruders.map((e) => ({ id: e.id, scars: fadeScars(e.scars) })).filter((e) => e.scars.length > 0);
       save();
     },
+    ...garden, // the Secret Garden: found (a packet from a walk), takeSeedFind, gardenAct (gardenseeds.js)
     // recordGreet(name, breed, walkStamp) — the ONLY place a greet count ever
     // moves. The lastWalk guard below is once-per-cat-per-walk and it is
     // load-bearing: this path persists to a backend whose record_friend_greet

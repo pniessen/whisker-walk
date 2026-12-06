@@ -23,6 +23,7 @@
 import { grandfatheredTrialSkills } from './skills.js';
 import { mergeRecords, mergeSince, isBlank } from './catstats/save.js'; // (also held by start-up)
 import { startingRanks, withRank } from './catranks.js'; // (held by start-up too)
+import { mergeGarden } from './gardenseeds.js';
 import { mergePlaceStories } from './placestory/merge.js'; // (this chunk's own; its one import is held by start-up)
 let T = /** @type {SaveTools} */ (/** @type {unknown} */ (null)); // null until useSaveTools, which runs before any merge
 export function useSaveTools(t) { T = t; }
@@ -367,6 +368,8 @@ export const MERGE_RULES = Object.freeze({
   // (Winter Lights holds a map { areaId: lit thirds }: the larger of each place's, then the sanitiser caps it.)
   holidayFinds: (r) => perKey(r.L.holidayFinds, r.C.holidayFinds, (l, c) => (isObj(l) || isObj(c) ? perKey(l, c, (x, y) => Math.max(num(x), num(y))) : Math.max(num(l), num(c)))),
   sleepingCats: (r) => r.sleeping,
+  // The Secret Garden: the most seeds of each kind, each bed the one further along (a planted bed beats an empty one); gardenseeds.js.
+  garden: (r) => mergeGarden(r.L.garden, r.C.garden),
   trialRule: (r) => Math.max(num(r.L.trialRule), num(r.C.trialRule)), // the migration marker: once run on either side, run
 });
 
