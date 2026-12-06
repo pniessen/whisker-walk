@@ -39,7 +39,7 @@ import { shelfShows, holidayPrizeLine } from '../foundwear/holidaywear.js';
 // stray cats), so one sheet holds every code.
 export const MENU_TILES = ['together', 'colony', 'journal', 'album', 'skills', 'sync'];
 export const GROWNUP_SHEETS = ['settings', 'code'];
-// 'role' (My role, a slim row under the tiles) is on offer only with a made cat (homebase.js availableSheets).
+// 'role' (My role, a slim row under the tiles) is on offer only with a cat that has a role (homebase.js availableSheets).
 export const HOME_SHEETS = ['menu', 'places', ...MENU_TILES, 'role', 'controls', 'grownups', ...GROWNUP_SHEETS];
 export const SHEET_ICON = {
   menu: '☰', places: '🗺️', together: '👫', skills: '⭐', colony: '🐈', journal: '📖',

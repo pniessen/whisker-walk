@@ -48,7 +48,7 @@ import { DEN_ITEMS, DEN_SPOTS } from './den.js';
 import { isPlainObject } from './plainobject.js';
 import { note, crumb } from './diagnostics.js';
 import { useCatKeyBackup, dropCatKeyBackup, applyKeyState, forgetSyncBase } from './catkey.js';
-import { totalWalks, sanitizeCatRole, isDefaultRole, catWalks, pickableRoles, STEPS } from './catrole.js';
+import { totalWalks, sanitizeCatRole, isDefaultRole, catWalks, pickableRoles, STEPS } from './catrole.js'; import { sanitizeCatRanks, adoptCatRanks, seenRank, withRank } from './catranks.js';
 import { sanitizeCustomCats, sanitizeLook, CUSTOM_IDS, CUSTOM_MAX, CUSTOM_BASE, MORE_SLOTS_PRICE, CUSTOM_PERSONALITIES, roleFacts } from './customcats.js';
 import { sanitizeOutfits, wornNow, canSaveOutfit, nextOutfitId, OUTFIT_SLOTS } from './outfits.js';
 import { sanitizeUsage, bumpUsage, mergeUsage } from './usage.js';
@@ -870,7 +870,7 @@ function defaultState() {
     // SAVE_VERSION stays 4: an older save has none.
     sleepingCats: [],
     trialRule: 1, // skill trials (spec 2026-12-03 §6.2): a fresh save starts under the trial rule; an older one has none (src/skillwrites.js)
-    catStats: {}, catStatsSince: null, // cat stats: per-cat growth and skills, and the day the one-time conversion ran (src/catstats/save.js)
+    catStats: {}, catStatsSince: null, catRanks: {}, catRanksSince: null, // per cat: growth and skills (src/catstats/save.js), rank (src/catranks.js), each with the day its one-time conversion ran
   };
 }
 
@@ -1369,7 +1369,7 @@ function sanitizeSleepingCats(v) {
     if (out.length >= SLEEPING_MAX) break;
     const one = sanitizeCustomCats([c])[0];
     const rec = sanitizeRecord(c?.stats); // a sleeping cat carries her stats record (src/catmerge.js)
-    if (one) out.push(isBlank(rec) ? one : { ...one, stats: rec });
+    if (one) out.push(withRank(isBlank(rec) ? one : { ...one, stats: rec }, c?.rank)); // (and her rank, src/catranks.js)
   }
   return out;
 }
@@ -1446,7 +1446,7 @@ function sanitizeState(parsed) {
   // Cat builder: additive, so SAVE_VERSION stays 4. equipped.custom survives only
   // if it names a custom cat that survived sanitising.
   const customCats = sanitizeCustomCats(parsed.customCats);
-  const catStats = sanitizeCatStats(parsed.catStats, customCats, (id) => Object.hasOwn(CATALOG.cats, id));
+  const isPreset = (id) => Object.hasOwn(CATALOG.cats, id), catStats = sanitizeCatStats(parsed.catStats, customCats, isPreset), catRanks = sanitizeCatRanks(parsed.catRanks, customCats, isPreset);
   // Cats in slot 4 or 5 could only come from the purchase, so they imply it.
   const moreCatSlots = parsed.moreCatSlots === true || customCats.some((c) => CUSTOM_IDS.indexOf(c.id) >= CUSTOM_BASE);
   const wantCustom = parsed.equipped?.custom;
@@ -1525,7 +1525,7 @@ function sanitizeState(parsed) {
     holidayFinds: sanitizeHolidayFinds(parsed.holidayFinds, HOLIDAY_AREAS),
     sleepingCats: sanitizeSleepingCats(parsed.sleepingCats),
     trialRule: parsed.trialRule === 1 ? 1 : 0, // only the number 1; adopt() migrates anything else once
-    catStats, catStatsSince: cleanSince(parsed.catStatsSince),
+    catStats, catStatsSince: cleanSince(parsed.catStatsSince), catRanks, catRanksSince: cleanSince(parsed.catRanksSince),
   };
   if (fm.added.length > 0) ADDED_MOVES.set(result, fm.added);
   // A save that said 'legacy' (retired edition, design 2.2): the hidden flag tells the moved notice, the hidden
@@ -1743,7 +1743,7 @@ export function createProgression(storage) {
     state = loaded.state;
     keepMain = !!loaded.keepMain;
     const granted = adoptTrialRule(state); // the trial rule's one-time grant, written at once (src/skillwrites.js)
-    adoptCatStats(state); // the one-time per-cat conversion (the marker rides along with the next write)
+    adoptCatStats(state); adoptCatRanks(state, !!loaded.failed || !readRaw(storage)); // the one-time per-cat conversions (each marker rides along with the next write)
     for (const id of ADDED_MOVES.get(state) ?? []) if (!pendingMoves.includes(id)) pendingMoves.push(id);
     if (loaded.farewell) {
       // The line names the preset that takes over, so it must be the one walked.
@@ -2084,7 +2084,7 @@ export function createProgression(storage) {
       const born = totalWalks(state.walks); // her own walks (catrole.js) count from here
       state.customCats.push({ id, name: /** @type {string} */ (name), personality: /** @type {string} */ (personality), look: sanitizeLook(look), ...(born > 0 && { catRole: { born, pick: null, stem: null, seen: 0 } }) });
       // A new cat on a reused id starts clean (R17); editing keeps scars.
-      delete state.scars[id]; delete state.catStats[id];
+      delete state.scars[id]; delete state.catStats[id]; delete state.catRanks[id];
       save();
       return id;
     },
@@ -2143,7 +2143,7 @@ export function createProgression(storage) {
     /** @param {string} id @param {number} step @returns {boolean} */
     markRoleSeen(id, step) {
       const cat = state.customCats.find((c) => c.id === id);
-      if (!cat || !Number.isInteger(step) || step < 1 || step >= STEPS.length) return false;
+      if (!cat || !Number.isInteger(step) || step < 1 || step >= STEPS.length) return !cat && seenRank(id, step); // (a ready-made cat's card, src/catranks.js)
       const cur = sanitizeCatRole(cat.catRole);
       if (cur.seen >= step) return false;
       cat.catRole = { ...cur, seen: step };
@@ -2164,7 +2164,7 @@ export function createProgression(storage) {
       if (!gone.length && !slept) return 0;
       state.customCats = state.customCats.filter((c) => c.id === keep);
       state.sleepingCats = [];
-      for (const c of gone) { delete state.scars[c.id]; delete state.catStats[c.id]; }
+      for (const c of gone) { delete state.scars[c.id]; delete state.catStats[c.id]; delete state.catRanks[c.id]; }
       save();
       return gone.length + slept;
     },
@@ -2534,7 +2534,7 @@ export function createProgression(storage) {
         writeBackup(storage, 'reset', raw);
       }
       keepMain = false;
-      state = defaultState(); adoptCatStats(state);
+      state = defaultState(); adoptCatStats(state); adoptCatRanks(state, true);
       save();
     },
     /** @param {string | null} name @returns {void} */

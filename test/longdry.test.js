@@ -102,7 +102,8 @@ describe('the saved game: one new story record, nothing else', () => {
     const on = sanitizeSave(structuredClone(OLD));
     expect(off.placeStories).toEqual({});
     expect(on).toEqual(off);
-    expect(JSON.stringify(off)).not.toMatch(/longdry|catRanks/i);
+    expect(JSON.stringify(off)).not.toMatch(/longdry/i);
+    expect([off.catRanks, off.catRanksSince]).toEqual([{}, null]); // (cleaning never converts: that is the load's step, catranks.js)
   });
   it('the new id is the only addition to the ids a save may hold', () => {
     expect(STORY_PLACE_IDS).toEqual(['neighborhood', 'park', 'seaside', 'docks', 'farm', 'market', 'greenhouse', 'house', 'fair', 'lighthouse', 'roofs', 'longdry']);

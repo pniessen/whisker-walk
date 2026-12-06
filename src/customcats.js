@@ -17,7 +17,9 @@
 import { validPetName } from './net.js';
 import { PERSONALITIES } from './cat/brain.js';
 import { walkedCatId } from './walkedcat.js';
-import { sanitizeCatRole, isDefaultRole, effectiveRole, catWalks, totalWalks, roleScale, shownName, stepDue, pickableRoles } from './catrole.js';
+import { sanitizeCatRole, isDefaultRole, effectiveRole, earnedRank, catWalks, totalWalks, roleScale, shownName, stepDue, pickableRoles } from './catrole.js';
+import { rankStep, unseenRank } from './catranks.js';
+import { longDryOn } from './longdryflag.js';
 
 export const CUSTOM_IDS = Object.freeze(['mine1', 'mine2', 'mine3', 'mine4', 'mine5']);
 export const CUSTOM_MAX = 5;
@@ -181,8 +183,9 @@ export function ownTagName(state) {
   return (validPetName(a.name) ? a.name : FALLBACK_NAME).slice(0, 16);
 }
 
-// Her made cat's record in the save with its cleaned role: { cat, stored, walks } or null for a
-// ready-made cat. `walks` = this cat's own walks (the save's total less the total when she was made).
+// Her made cat's record in the save with its cleaned role: { cat, stored, walks, step } or null for a
+// ready-made cat. `walks` = this cat's own walks (the save's total less the total when she was made),
+// `step` = her earned step, 0 kit to 2 warrior (catranks.js).
 /** @param {Partial<State> | null | undefined} state @returns {OwnRecord | null} */
 export function ownRecord(state) {
   const a = activeCat(state);
@@ -190,7 +193,8 @@ export function ownRecord(state) {
   const cat = sanitizeCustomCats(state?.customCats).find((x) => x.id === a.custom);
   if (!cat) return null;
   const stored = sanitizeCatRole(cat.catRole);
-  return { cat, stored, walks: catWalks(totalWalks(state?.walks), stored) };
+  const walks = catWalks(totalWalks(state?.walks), stored);
+  return { cat, stored, walks, step: rankStep(state, cat.id, walks) };
 }
 
 // What the special roles ask of her game: this cat's walks, a home group picked, her colony adopted.
@@ -199,24 +203,38 @@ export function roleFacts(state, walks) {
   return { walks, homeGroup: typeof state?.clanPick?.mine === 'string', adopted: state?.clan?.adopted === true };
 }
 
-// Her made cat's role for this walk (catrole.js): { id, role, scale, name, stem } or null for a
-// ready-made cat. Read-only: it works out the earned step from the cat's own walks.
+// The ready-made cat she walks, once ranks come from deeds (every owned cat has one then); else null.
+/** @param {Partial<State> | null | undefined} state @returns {ActiveCat | null} */
+function readyMade(state) {
+  if (!longDryOn() || !state?.equipped) return null;
+  const a = activeCat(state);
+  return a.custom ? null : a;
+}
+
+// Her cat's role for this walk (catrole.js): { id, role, scale, name, stem }, or null for a ready-made
+// cat while the Long Dry is off. A ready-made cat has a rank only: never a special role or a name
+// ending, and she is never drawn smaller for it. Read-only.
 /** @param {Partial<State> | null | undefined} state @returns {OwnRole | null} */
 export function ownRole(state) {
   const rec = ownRecord(state);
-  if (!rec) return null;
-  const { cat, stored, walks } = rec;
-  const role = effectiveRole(stored, walks);
+  if (!rec) {
+    const a = readyMade(state);
+    return a ? { id: a.breed, role: earnedRank(rankStep(state, a.breed)), scale: 1, name: a.name, stem: null } : null;
+  }
+  const { cat, stored, step } = rec;
+  const role = effectiveRole(stored, step);
   return { id: cat.id, role, scale: roleScale(role), name: shownName(ownTagName(state), role, stored.stem), stem: stored.stem };
 }
 
 // The earned step whose card she has not seen: { id, step } (step 1 apprentice, 2 warrior) or null.
 /** @param {Partial<State> | null | undefined} state @returns {{ id: string, step: number } | null} */
-/** @param {Partial<State> | null | undefined} state @returns {{ id: string, step: number } | null} */
 export function ownRoleStep(state) {
   const rec = ownRecord(state);
-  const step = rec ? stepDue(rec.stored, rec.walks) : 0;
-  return step ? { id: /** @type {OwnRecord} */ (rec).cat.id, step } : null;
+  const ready = rec ? null : readyMade(state);
+  const id = rec ? rec.cat.id : ready?.breed;
+  if (!id) return null;
+  const step = rec ? stepDue(rec.stored, rec.step) : unseenRank(state, id);
+  return step ? { id, step } : null;
 }
 
 // The special roles her made cat may be offered now (for the picker and for refusing a pick).
@@ -226,8 +244,8 @@ export function ownPickable(state) {
   return rec ? pickableRoles(roleFacts(state, rec.walks)) : [];
 }
 
-// The one optional field her role adds to the room's profile: { role: <RANK_KEYS id> } for a made
-// cat, {} for a ready-made one (and for any build before this, which sends nothing).
+// The one optional field her role adds to the room's profile: { role: <RANK_KEYS id> } for a cat
+// with a role (ownRole), else {} (as any build before roles, which sends nothing).
 /** @param {Partial<State> | null | undefined} state @returns {{ role?: string | null }} */
 export function roleField(state) {
   const me = ownRole(state);
