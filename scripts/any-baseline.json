@@ -1,5 +1,5 @@
 {
-  "total": 665,
+  "total": 664,
   "perFile": {
     "src/audio.js": 3,
     "src/awayfights.js": 3,
@@ -20,7 +20,7 @@
     "src/catmerge.js": 1,
     "src/chat.js": 5,
     "src/chatbubble.js": 1,
-    "src/clancats.js": 3,
+    "src/clancats.js": 2,
     "src/clanroles.js": 1,
     "src/cloud.js": 1,
     "src/coop/cards.js": 1,

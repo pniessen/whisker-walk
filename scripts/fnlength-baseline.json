@@ -2,8 +2,8 @@
   "src/audio.js::createAudio": 1063,
   "src/boot/walkframe.js::walkFrame": 452,
   "src/cat/animator.js::pose": 525,
-  "src/cat/model.js::buildCat": 1197,
-  "src/clancats.js::createClanCats": 631,
+  "src/cat/model.js::buildCat": 1196,
+  "src/clancats.js::createClanCats": 309,
   "src/coop/index.js::start": 715,
   "src/critters.js::createCritters": 594,
   "src/fairgames.js::createFairGames": 323,
@@ -45,7 +45,7 @@
   "src/ui/dressingroomview.js::createDressingRoom": 683,
   "src/ui/homebase.js::(anonymous in createHomeBase)#4": 551,
   "src/ui/homebase.js::createHomeBase": 2786,
-  "src/ui/hud.js::createHud": 317,
+  "src/ui/hud.js::createHud": 314,
   "src/ui/minimap.js::createMinimap": 473,
   "src/weather.js::createWeather": 303
 }
