@@ -5,7 +5,6 @@
   "src/clancats.js::createClanCats": 309,
   "src/coop/index.js::start": 715,
   "src/farmanimals.js::createFarmAnimals": 313,
-  "src/farmjobs.js::createFarmJobs": 393,
   "src/game/adaptquality.js::createQualityAdapter": 396,
   "src/game/avatar.js::createAvatarUpdater": 402,
   "src/game/avatar.js::updateAvatar": 352,
