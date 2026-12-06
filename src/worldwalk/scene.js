@@ -15,6 +15,8 @@ const S = 0.1;
 const GRASS = [0.6, 0.84, 0.5];
 const SAND = [0.93, 0.86, 0.65];
 const SEA = 0x5fb8e0;
+const SEA_AT = [92, -0.6, 47]; // the water, just under the land
+const SUN_AT = [-30, 60, 20];
 const SKY = 0xbfe6f5;
 const rgb = (hex) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
@@ -165,11 +167,11 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   scene.background = new Color(SKY);
   scene.add(new HemisphereLight(0xffffff, 0x88aa88, 1.35));
   const sun = new DirectionalLight(0xfff0d0, 1.6);
-  sun.position.set(-30, 60, 20);
+  sun.position.fromArray(SUN_AT);
   scene.add(sun);
   const sea = new Mesh(new PlaneGeometry(700, 500), new MeshLambertMaterial({ color: SEA }));
   sea.rotation.x = -Math.PI / 2;
-  sea.position.set(92, -0.6, 47);
+  sea.position.fromArray(SEA_AT);
   scene.add(sea);
   const land = new Mesh(new BufferGeometry(), new MeshLambertMaterial({ vertexColors: true }));
   scene.add(land);
