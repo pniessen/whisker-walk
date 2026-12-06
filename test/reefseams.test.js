@@ -94,7 +94,7 @@ describe('floatY, the Reef\'s read-only float height (a placeholder until milest
   // budget, not perchY, not the save). R1 adds the readers it needs, each a line here.
   const ALLOW = new Set([
     'src/player.js', // owns it
-    'src/main.js', // pawsY for checkFind (the golden-mouse window) and the found-outfit pick-up
+    'src/boot/walkframe.js', // (the frame, moved out of init() in main.js, review F) pawsY for checkFind (the golden-mouse window) and the found-outfit pick-up
     'src/foundwear/live.js', // found-outfit reach
     'src/game/avatar.js', // the cat's draw
     'src/catcam.js', // the camera's follow
