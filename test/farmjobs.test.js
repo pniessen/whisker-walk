@@ -998,7 +998,7 @@ describe('what they pay, and what the save keeps', () => {
     }
     // the save's shape did not change: the same top-level keys as a save without any of it
     expect(Object.keys(reloaded).sort()).toEqual(Object.keys(createProgression(mem()).state).sort());
-    expect(read('progression.js')).toMatch(/const SAVE_VERSION = 4;/);
+    expect(read('progcatalogue.js')).toMatch(/const SAVE_VERSION = 4;/);
   });
 
   it('the farmer\'s hat leaves no mark: not in the den if the walk ends with it, not where it was put down', () => {
