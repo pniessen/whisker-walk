@@ -22,6 +22,7 @@ migration drifts from its source.
 | 0006 | `0006_cat_login_v11_step3_hops.sql` | same file, STEP 3 | Table `hops`, `hop_open/join/answer/poll`. Needs 0004. |
 | 0007 | `0007_crash_reports_v12.sql` | `docs/supabase-v12-crash-reports.sql` | Table `crash_reports`, anon INSERT only. |
 | 0008 | `0008_perf_reports_v13.sql` | `docs/supabase-v13-perf-reports.sql` | Table `perf_reports`, anon INSERT only. |
+| 0009 | `0009_revoke_old_functions.sql` | `docs/supabase-v14-revoke-old-functions.sql` | 18 older functions: EXECUTE revoked from PUBLIC and `authenticated`; anon keeps it. |
 
 ### Why `docs/supabase-v11-cat-login.sql` is split in three
 
