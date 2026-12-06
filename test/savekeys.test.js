@@ -14,6 +14,7 @@ import { KEPT_OFFERS } from '../src/areaoffer.js';
 import { EVENT_IDS } from '../src/giftevents.js';
 import { clanCast } from '../src/clancast.js';
 import { RANK_KEYS } from '../src/wordset.js';
+import { PICK_ROLES } from '../src/catrole.js';
 
 const fresh = sanitizeSave({});
 
@@ -93,6 +94,7 @@ const SENTINELS = {
   catStatsSince: '2026-12-03',
   catRanks: { tabby: 2 },
   catRanksSince: '2026-12-05',
+  catRoles: { tabby: { held: [PICK_ROLES[0]], on: PICK_ROLES[0], quest: null, deeds: {} } },
 };
 
 

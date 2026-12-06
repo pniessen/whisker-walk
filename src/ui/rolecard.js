@@ -12,6 +12,7 @@ import { escapeHtml } from '../escapehtml.js';
 import { ownRecord, ownRole, roleFacts } from '../customcats.js';
 import { PICK_ROLES, ROLE_RULES, STEPS, earnedRank, nextStep, walksToGo, shownName, effectiveRole } from '../catrole.js';
 import { rankStep } from '../catranks.js';
+import { rolesOf, roleOn } from '../catroles.js';
 import { longDryOn } from '../longdryflag.js';
 import { rankShown, rankWord, wordRule, words } from '../wordset.js';
 // phrase() under another name: these ids are added by rolelines.js (a lazy module), so the scan that wants every
@@ -74,12 +75,20 @@ function nextFor(state, step, walks) {
   return nx ? { word: rankWord(nx.role), toGo: nx.toGo } : null;
 }
 
+// The roles a cat has earned, as switch buttons: the one she wears is `chosen`. A held role the set cannot show is left out
+// (it stays in the save). Every owned cat has them, ready-made or made.
+function heldPicks(state, id, role) {
+  return rolesOf(state, id).held.filter((r) => rankShown(r) === r).map((r) => ({ id: r, word: rankWord(r), chosen: role === r, lock: null, held: true }));
+}
+
 // The card of a ready-made cat: her rank and the next step. null while she has none.
 function readyModel(state) {
   const me = ownRole(state);
   if (!me) return null;
   const step = rankStep(state, me.id);
-  return { catId: me.id, name: me.name, shown: me.name, role: me.role, word: rankWord(me.role), earnedWord: rankWord(me.role), next: nextFor(state, step), picks: [], hasPick: false, names: null };
+  const earned = earnedRank(step);
+  const picks = heldPicks(state, me.id, me.role);
+  return { catId: me.id, name: me.name, shown: me.name, role: me.role, word: rankWord(me.role), earnedWord: rankWord(earned), next: nextFor(state, step), picks, hasPick: picks.some((p) => p.chosen), names: null };
 }
 
 // The card's facts for the save, or null when the cat she walks has no role.
@@ -88,7 +97,9 @@ export function roleCardModel(state, page = 0) {
   if (!rec) return readyModel(state);
   const { cat, stored, walks, step } = rec;
   const facts = roleFacts(state, walks);
-  const role = effectiveRole(stored, step);
+  const on = roleOn(state, cat.id);
+  const held = rolesOf(state, cat.id).held;
+  const role = effectiveRole(on, step);
   const earned = earnedRank(step);
   return {
     catId: cat.id,
@@ -98,21 +109,19 @@ export function roleCardModel(state, page = 0) {
     word: rankWord(role),
     earnedWord: rankWord(earned),
     next: nextFor(state, step, walks),
-    picks: PICK_ROLES.filter((id) => rankShown(id) === id).map((id) => {
-      const lock = lockOf(id, facts);
-      return { id, word: rankWord(id), chosen: role === id, lock };
-    }),
-    hasPick: stored.pick !== null && rankShown(stored.pick) === stored.pick,
+    picks: [...heldPicks(state, cat.id, role), ...PICK_ROLES.filter((id) => rankShown(id) === id && !held.includes(id)).map((id) => ({ id, word: rankWord(id), chosen: false, lock: lockOf(id, facts), held: false }))],
+    hasPick: roleOn(state, cat.id) !== null,
     names: stemNames(cat.id, role, cat.name, stored, page),
   };
 }
 
 function pickHtml(p) {
   const status = p.chosen ? lineFor('role.ui.chosen')
-    : !p.lock ? lineFor('role.ui.pick')
+    : p.held ? lineFor('role.ui.switch')
+      : !p.lock ? lineFor('role.ui.pick')
       : p.lock.kind === 'walks' ? lineFor('role.ui.walks', p.lock.toGo)
         : p.lock.kind === 'home' ? lineFor('role.ui.needHome') : lineFor('role.ui.needPair', lineFor('menu.myCats'));
-  const attrs = p.lock ? ' aria-disabled="true"' : ` data-role-pick="${escapeHtml(p.id)}"`;
+  const attrs = p.lock ? ' aria-disabled="true"' : ` data-role-${p.held ? 'on' : 'pick'}="${escapeHtml(p.id)}"`;
   return `<button type="button" class="role-pick${p.chosen ? ' chosen' : ''}${p.lock ? ' locked' : ''}"${attrs}${p.chosen ? ' aria-pressed="true"' : ''}>`
     + `<b>${escapeHtml(cap(p.word))}</b><small>${escapeHtml(status)}</small></button>`;
 }
@@ -161,13 +170,15 @@ export function stepCard(state, step) {
 // A tap inside the card. `api` = { progression, state, ui, render }; ui.page is the name list's page.
 // true when it was one of the card's.
 export function click(e, api) {
-  const t = e.target?.closest?.('[data-role-pick],[data-role-back],[data-role-stem],[data-role-keep],[data-role-more]');
+  const t = e.target?.closest?.('[data-role-pick],[data-role-on],[data-role-back],[data-role-stem],[data-role-keep],[data-role-more]');
   if (!t) return false;
   const m = roleCardModel(api.state, api.ui.page);
   if (!m) return true;
   const set = (change) => { if (api.progression.setCatRole(m.catId, change)) api.changed?.(); api.render(); };
-  if (t.hasAttribute('data-role-pick')) set({ pick: t.getAttribute('data-role-pick') });
-  else if (t.hasAttribute('data-role-back')) set({ pick: null });
+  const wear = (on) => { if (api.progression.setRoleOn(m.catId, on)) api.changed?.(); api.render(); };
+  if (t.hasAttribute('data-role-on')) wear(t.getAttribute('data-role-on'));
+  else if (t.hasAttribute('data-role-pick')) set({ pick: t.getAttribute('data-role-pick') });
+  else if (t.hasAttribute('data-role-back')) wear(null);
   else if (t.hasAttribute('data-role-stem')) set({ stem: Number(t.getAttribute('data-role-stem')) });
   else if (t.hasAttribute('data-role-keep')) set({ stem: null });
   else if (t.hasAttribute('data-role-more')) { api.ui.page += 1; api.render(); }

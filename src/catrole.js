@@ -9,7 +9,7 @@
 //
 // WHAT IS STORED, per made cat (a customCats record), is `catRole`:
 //   born  the walk total when the cat was made (her own walks start from there)
-//   pick  null, or a RANK_KEYS id she chose among the special roles
+//   pick  always null once loaded: a walk-count pick is folded into catRoles (catroles.js) by the sanitizer
 //   stem  null, or a position in the set's PREFIXES list (the closed pool a
 //         name ending is built on; never her own typed name)
 //   seen  0..2, the highest earned step whose card was shown (milestone 2)
@@ -171,13 +171,12 @@ export function pickableRoles(facts) {
   });
 }
 
-// The role in force: her pick when this set can show it, else the earned step.
-// A pick the set cannot show (the queen under the everyday words) is KEPT in
-// the save, so switching back restores it, and reads as the earned step now.
-// A stored pick is trusted: thresholds gate the OFFERING, never the keeping.
-export function effectiveRole(role, step) {
-  const r = sanitizeCatRole(role);
-  if (r.pick !== null && rankShown(r.pick) === r.pick) return r.pick;
+// The role in force: the one she wears (catroles.js `on`) when this set can show it, else the earned step.
+// A role the set cannot show is KEPT in the save, so switching sets restores it, and reads as the earned step now.
+// A stored role is trusted: thresholds gate the OFFERING, never the keeping.
+/** @param {unknown} on @param {number} step @returns {string} */
+export function effectiveRole(on, step) {
+  if (typeof on === 'string' && /** @type {readonly string[]} */ (PICK_ROLES).includes(on) && rankShown(on) === on) return on;
   return earnedRank(step);
 }
 

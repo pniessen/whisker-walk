@@ -82,8 +82,8 @@ export const BANNED = Object.freeze([
   // the five group names of the family's set, as a name word of their own (the
   // capital matters: "cliff dens" and "dusk" are ordinary words)
   ['a group name word of the family\'s set', new RegExp(`\\b(${Object.values(on.HOMAGE_PREFIXES).map(esc).join('|')})\\b`)],
-  // the doing and place words she replaced
-  ['a word she replaced (patrol, camp, intruder, truce, meeting, great oak, sun-warmed)', /\b(patrol\w*|camps?|intruders?|truce|meeting|great oak|sun-warmed)\b/i],
+  // the doing and place words she replaced ("patrol lead" is the one use of "patrol" the owner chose on purpose, 2026-12-06: it is the everyday word for the deputy)
+  ['a word she replaced (patrol, camp, intruder, truce, meeting, great oak, sun-warmed)', /\b(patrol(?! lead\b)\w*|camps?|intruders?|truce|meeting|great oak|sun-warmed)\b/i],
   ['a title of the books\' world', /\b(warriors?|medicine|healer|highrock|gathering)\b/i],
 ]);
 

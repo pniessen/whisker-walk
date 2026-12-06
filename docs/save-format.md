@@ -7,7 +7,7 @@ Decided by the owner on 2026-12-05 (review items A and G, `docs/engineering-revi
 | Number | Where | Changes when |
 |---|---|---|
 | `SAVE_VERSION` (4) | `src/progression.js` | old saves can no longer be read at all (almost never; a higher one in the cloud is refused) |
-| `SAVE_FORMAT` (2) | `src/saveformat.js` | the save **grows**: a new top-level key, a new field inside one, or catalogue content (a cat, outfit, area or item id) an older build would not know |
+| `SAVE_FORMAT` (3) | `src/saveformat.js` | the save **grows**: a new top-level key, a new field inside one, or catalogue content (a cat, outfit, area or item id) an older build would not know |
 
 **Bump `SAVE_FORMAT` by one in the same pull request that grows the save.** Steps:
 1. Raise `SAVE_FORMAT` in `src/saveformat.js`.
@@ -35,7 +35,7 @@ A new catalogue id with no new key (a new accessory in `CATALOG`) is also a bump
 ## `changedAt`: when a choice last changed
 
 `changedAt` (ms since 1970, 0 = never recorded) moves to now, never backwards, when one of these changes on a device and the save is written:
-`equipped`, `area`, `petName`, `den.placed`, `mapMode`, `edition`, `wordSet`, `clanPick`, `clan`, `visitPrizePending`, `moon.stamp`
+`equipped`, `area`, `petName`, `den.placed`, `mapMode`, `edition`, `wordSet`, `clanPick`, `clan`, `visitPrizePending`, `moon.stamp`, each cat's worn role and open quest (`catRoles[id].on`, `.quest`)
 (the fields the merge's "the side that changed it, else the side saved later" rule decides). Opening the game, a load and an applied merge are not changes.
 Sanitizer: a whole number from 1 Jan 2024 to five minutes ahead of now, else 0.
 
@@ -45,3 +45,4 @@ Merge: when **both** sides have a `changedAt`, a choice both sides changed goes 
 ## Log of bumps
 
 - 2 (2026-12-06): `customCats[].look.moreScars` (up to two more builder scars after `look.scar`). A new field inside a known key. An older build keeps showing `scar` and drops `moreScars` when it re-saves (accepted by the owner).
+- 3 (2026-12-06): `catRoles` (earned special roles, open quest and deeds per cat) and `sleepingCats[].roles`; walk-count picks (`customCats[].catRole.pick`) are folded into `catRoles` on every load. An older build stops pushing to a cloud save with format 3 and asks for an update. Owner-approved shape (role quests, `docs/superpowers/specs/2026-12-06-role-quests-design.md` section 6).

@@ -48,7 +48,7 @@ import { DEN_ITEMS, DEN_SPOTS } from './den.js';
 import { isPlainObject } from './plainobject.js';
 import { note, crumb } from './diagnostics.js';
 import { useCatKeyBackup, dropCatKeyBackup, applyKeyState, forgetSyncBase } from './catkey.js';
-import { totalWalks, sanitizeCatRole, isDefaultRole, catWalks, pickableRoles, STEPS } from './catrole.js'; import { sanitizeCatRanks, adoptCatRanks, seenRank, withRank } from './catranks.js';
+import { totalWalks, sanitizeCatRole, isDefaultRole, catWalks, pickableRoles, STEPS } from './catrole.js'; import { sanitizeCatRanks, adoptCatRanks, seenRank, withRank } from './catranks.js'; import { foldCatRoles, withRoles, chooseRole, setRoleOn } from './catroles.js';
 import { sanitizeCustomCats, sanitizeLook, CUSTOM_IDS, CUSTOM_MAX, CUSTOM_BASE, MORE_SLOTS_PRICE, CUSTOM_PERSONALITIES, roleFacts } from './customcats.js';
 import { sanitizeOutfits, wornNow, canSaveOutfit, nextOutfitId, OUTFIT_SLOTS } from './outfits.js';
 import { sanitizeUsage, bumpUsage, mergeUsage } from './usage.js';
@@ -868,7 +868,7 @@ function defaultState() {
     // SAVE_VERSION stays 4: an older save has none.
     sleepingCats: [],
     trialRule: 1, // skill trials (spec 2026-12-03 §6.2): a fresh save starts under the trial rule; an older one has none (src/skillwrites.js)
-    catStats: {}, catStatsSince: null, catRanks: {}, catRanksSince: null, // per cat: growth and skills (src/catstats/save.js), rank (src/catranks.js), each with the day its one-time conversion ran
+    catStats: {}, catStatsSince: null, catRanks: {}, catRanksSince: null, catRoles: {}, // per cat: growth and skills (src/catstats/save.js), rank (src/catranks.js), each with the day its one-time conversion ran
   };
 }
 
@@ -1367,7 +1367,7 @@ function sanitizeSleepingCats(v) {
     if (out.length >= SLEEPING_MAX) break;
     const one = sanitizeCustomCats([c])[0];
     const rec = sanitizeRecord(c?.stats); // a sleeping cat carries her stats record (src/catmerge.js)
-    if (one) out.push(withRank(isBlank(rec) ? one : { ...one, stats: rec }, c?.rank)); // (and her rank, src/catranks.js)
+    if (one) out.push(withRoles(withRank(isBlank(rec) ? one : { ...one, stats: rec }, c?.rank), c?.roles)); // (and her rank, src/catranks.js)
   }
   return out;
 }
@@ -1443,8 +1443,8 @@ function sanitizeState(parsed) {
 
   // Cat builder: additive, so SAVE_VERSION stays 4. equipped.custom survives only
   // if it names a custom cat that survived sanitising.
-  const customCats = sanitizeCustomCats(parsed.customCats);
-  const isPreset = (id) => Object.hasOwn(CATALOG.cats, id), catStats = sanitizeCatStats(parsed.catStats, customCats, isPreset), catRanks = sanitizeCatRanks(parsed.catRanks, customCats, isPreset);
+  const rawCats = sanitizeCustomCats(parsed.customCats);
+  const isPreset = (id) => Object.hasOwn(CATALOG.cats, id), catStats = sanitizeCatStats(parsed.catStats, rawCats, isPreset), catRanks = sanitizeCatRanks(parsed.catRanks, rawCats, isPreset), { customCats, catRoles } = foldCatRoles(parsed.catRoles, rawCats, isPreset); // (the walk-count picks move into catRoles, src/catroles.js)
   // Cats in slot 4 or 5 could only come from the purchase, so they imply it.
   const moreCatSlots = parsed.moreCatSlots === true || customCats.some((c) => CUSTOM_IDS.indexOf(c.id) >= CUSTOM_BASE);
   const wantCustom = parsed.equipped?.custom;
@@ -1523,7 +1523,7 @@ function sanitizeState(parsed) {
     holidayFinds: sanitizeHolidayFinds(parsed.holidayFinds, HOLIDAY_AREAS),
     sleepingCats: sanitizeSleepingCats(parsed.sleepingCats),
     trialRule: parsed.trialRule === 1 ? 1 : 0, // only the number 1; adopt() migrates anything else once
-    catStats, catStatsSince: cleanSince(parsed.catStatsSince), catRanks, catRanksSince: cleanSince(parsed.catRanksSince),
+    catStats, catStatsSince: cleanSince(parsed.catStatsSince), catRanks, catRanksSince: cleanSince(parsed.catRanksSince), catRoles,
   };
   if (fm.added.length > 0) ADDED_MOVES.set(result, fm.added);
   Object.assign(result, carryUnknown(parsed, result)); // keys a newer build added ride along untouched (size-capped)
@@ -2082,7 +2082,7 @@ export function createProgression(storage) {
       const born = totalWalks(state.walks); // her own walks (catrole.js) count from here
       state.customCats.push({ id, name: /** @type {string} */ (name), personality: /** @type {string} */ (personality), look: sanitizeLook(look), ...(born > 0 && { catRole: { born, pick: null, stem: null, seen: 0 } }) });
       // A new cat on a reused id starts clean (R17); editing keeps scars.
-      delete state.scars[id]; delete state.catStats[id]; delete state.catRanks[id];
+      delete state.scars[id]; delete state.catStats[id]; delete state.catRanks[id]; delete state.catRoles[id];
       save();
       return id;
     },
@@ -2114,29 +2114,24 @@ export function createProgression(storage) {
       save();
       return true;
     },
-    // A made cat's role (catrole.js). `change` = { pick, stem }: a key left out stays as it was; null
-    // clears it. A pick is taken only if she may be offered it now (or already holds it), a stem only
-    // as a position in the closed name list. Nothing else is touched: no walks, no paws. → true when
-    // the cat's role changed.
+    // A made cat's role (catrole.js, catroles.js). `change` = { pick, stem }: a key left out stays as it was. A pick is a role she
+    // holds (worn at once), one she may be offered now (earned and worn), or null (back to her rank): held roles are kept either way.
+    // A stem is a position in the closed name list (null clears it). No walks, no paws. -> true when the cat's role changed.
     /** @param {string} id @param {{ pick?: string | null, stem?: number | null }} [change] @returns {boolean} */
     setCatRole(id, change = {}) {
       const cat = state.customCats.find((c) => c.id === id);
       if (!cat || !change || typeof change !== 'object') return false;
       const cur = sanitizeCatRole(cat.catRole);
-      const next = { ...cur };
-      if (Object.hasOwn(change, 'pick')) {
-        const p = change.pick;
-        if (p !== null && !(typeof p === 'string' && (p === cur.pick || /** @type {readonly string[]} */ (pickableRoles(roleFacts(state, catWalks(totalWalks(state.walks), cur)))).includes(p)))) return false;
-        next.pick = p;
-      }
-      if (Object.hasOwn(change, 'stem')) next.stem = /** @type {number | null} */ (change.stem);
-      const clean = sanitizeCatRole(next);
-      if (Object.hasOwn(change, 'stem') && change.stem !== null && clean.stem !== change.stem) return false;
-      if (clean.pick === cur.pick && clean.stem === cur.stem) return false;
-      if (isDefaultRole(clean)) delete cat.catRole; else cat.catRole = clean;
-      save();
-      return true;
+      const moved = Object.hasOwn(change, 'pick') && chooseRole(state, id, change.pick, pickableRoles(roleFacts(state, catWalks(totalWalks(state.walks), cur))));
+      const clean = sanitizeCatRole({ ...cur, ...(Object.hasOwn(change, 'stem') && { stem: change.stem }) });
+      const stemmed = clean.stem !== cur.stem && (!Object.hasOwn(change, 'stem') || change.stem === clean.stem);
+      if (stemmed) { if (isDefaultRole(clean)) delete cat.catRole; else cat.catRole = clean; }
+      if (moved || stemmed) save();
+      return moved || stemmed;
     },
+    // Switch to a role any owned cat holds, or null for her rank (the My role card). -> true when it changed.
+    /** @param {string} id @param {string | null} on @returns {boolean} */
+    setRoleOn(id, on) { const ok = setRoleOn(state, id, on); if (ok) save(); return ok; },
     // The card for a step was shown (1 apprentice, 2 warrior): she does not see it again. Never lowers.
     /** @param {string} id @param {number} step @returns {boolean} */
     markRoleSeen(id, step) {
@@ -2162,7 +2157,7 @@ export function createProgression(storage) {
       if (!gone.length && !slept) return 0;
       state.customCats = state.customCats.filter((c) => c.id === keep);
       state.sleepingCats = [];
-      for (const c of gone) { delete state.scars[c.id]; delete state.catStats[c.id]; delete state.catRanks[c.id]; }
+      for (const c of gone) { delete state.scars[c.id]; delete state.catStats[c.id]; delete state.catRanks[c.id]; delete state.catRoles[c.id]; }
       save();
       return gone.length + slept;
     },

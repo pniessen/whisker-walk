@@ -55,6 +55,7 @@ export const ROLE_UI = Object.freeze({
   'role.ui.pickHint': 'Pick one to try it on. You can change it any time, and nothing is lost.',
   'role.ui.pick': 'Pick',
   'role.ui.chosen': 'Chosen',
+  'role.ui.switch': 'Switch to this',
   'role.ui.walks': (n) => walks(n),
   'role.ui.needHome': 'Choose a home group in Change place first',
   'role.ui.needPair': (menu) => `Link up with a friend in ${menu} first`,
