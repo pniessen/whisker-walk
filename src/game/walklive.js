@@ -3,6 +3,7 @@
 // pack's life.walk).
 export { createPlayerMarks } from '../render/playermarks.js';
 export { buildMapLayer, createMinimap } from '../ui/minimap.js';
+export { createGreetCue } from './greetcue.js';
 export { createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally } from '../traversallive.js';
 export { createDenCats } from '../dencats.js';
 export { createPushThroughs } from '../pushthrough.js';

@@ -193,7 +193,7 @@ export function createHud() {
   const toastQueue = [];
   // How many toasts may show at once: MAX_TOASTS, or fewer while a guided
   // step is open (setToastCap), so its bubble is never buried.
-  let toastCap = MAX_TOASTS;
+  let toastCap = MAX_TOASTS
   let cardHold = false; let toastHold = false; // a story card is up (the walk sets it), or a story part is played: the walk's toasts wait (nextToast, above) // (nextToast, above)
   // A phone shows one at a time (device profiles M2; VALUES.phone.toasts): the rest wait their turn.
   const cap = () => Math.min(toastCap, tvState.toastTiming?.cap ?? MAX_TOASTS - Number(getProfile() == 'phone'));
@@ -403,8 +403,7 @@ export function createHud() {
       pumpToasts();
     },
     setToastHold(on, card = false) { const was = toastHold || cardHold; if (card) cardHold = !!on; else toastHold = !!on; if (was !== (toastHold || cardHold)) pumpToasts(); }, // a story part is played, or (card) the story card is up: the walk's toasts, the visitor's too, wait in the queue (nextToast), then show
-    // Only the first unfinished goal shows its "how" line, so there is one
-    // thing to read at a time (guided-first-walk design, section 5).
+    // Only the first unfinished goal shows its "how" line: one thing to read at a time (guided-first-walk design, section 5).
     setGoals(goals) {
       const el = /** @type {HTMLElement} */ (root.querySelector('#hud-goals'));
       el.classList.toggle('hidden', !goals);
@@ -412,7 +411,7 @@ export function createHud() {
         const next = goals.find((g) => !g.done);
         // `next` marks the first unfinished goal: the narrowest phones show
         // only that one (style.css).
-        el.innerHTML = goals.map((g) =>
+        el.innerHTML = (el.classList.contains('one') && next ? [next] : goals).map((g) =>
           `<div class="goal ${g.done ? 'done' : ''}${g === next ? ' next' : ''}">${g.done ? '✓' : '○'} ${g.text}` +
           (g.target > 1 ? ` — ${Math.min(g.progress, g.target)}/${g.target}` : '') + `</div>` +
           (g === next ? goalHowHtml(g) : '')
