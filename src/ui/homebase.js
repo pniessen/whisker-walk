@@ -30,7 +30,7 @@ import {
   theySaidNo, PAIR_DECLINED_LINE, tradeErrorLine, confirmClickAllowed,
   renderStartButtonHtml, renderPartnerWalkHtml, renderRoomTitleHtml,
 } from './colonypanel.js';
-import { sheets, loadSheetKit, lateSheetHtml } from './sheetseam.js'; // the Journal, things to wear and gift-code drawing: a lazy chunk
+import { sheets, loadSheetKit, lateSheetHtml, frameMap, prefetchKitWhenIdle } from './sheetseam.js'; // the Journal, things to wear and gift-code drawing: a lazy chunk
 import { goldForEdition } from '../goldmice.js';
 import { usageHtml } from '../usage.js';
 import { isMilestone, welcomeLine } from '../visits.js';
@@ -1534,7 +1534,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     try { pan?.detach?.(); } catch { /* the map is gone anyway */ }
   }
   function attachWorldMap(s) {
-    const kit = sheets.kit; if (openSheet !== 'places') return; if (!kit) { loadSheetKit().then(() => { if (shown && openSheet === 'places' && !mapPan) attachWorldMap(s); }, (err) => note('ui', err)); return; } // the pan arrives a moment after the map is drawn
+    const kit = sheets.kit; if (openSheet !== 'places') return; if (!kit) { const model = worldMapModel(s, CATALOG); mapView = frameMap(root.querySelector?.('.wm-frame'), WORLD_VIEW, tapTargets(model), focusOf(model), mapView) ?? mapView; loadSheetKit().then(() => { if (shown && openSheet === 'places' && !mapPan) attachWorldMap(s); }, (err) => note('ui', err)); return; } // the pan arrives a moment after the map is drawn
     try {
       const model = worldMapModel(s, CATALOG);
       // The drawn box (WORLD_VIEW), not the bare world: her Moor reaches
@@ -2894,7 +2894,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       render(); // also turns the hero stage back on
       root.classList.remove('hidden');
       // The map had no size while the screen was hidden: wire its pan now.
-      if (!mapPan) attachWorldMap(progression.state);
+      if (!mapPan) attachWorldMap(progression.state); prefetchKitWhenIdle(() => shown); // the kit, once, when the browser is idle
       syncPairingPoll(); // render() ran while still hidden
       syncNearby();
       // Back from a walk: the walk that opened the Woods brings the clan

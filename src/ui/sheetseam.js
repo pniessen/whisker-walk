@@ -8,6 +8,7 @@
 // Under vitest the kit is imported at once (top-level await), so every test that draws these sheets sees them
 // the moment it asks, as it did when they were static; test/sheetseam.test.js empties the slot to test the late path.
 import { note } from '../diagnostics.js';
+export { frameMap } from './mapframe.js'; // the map's first framing, which must not wait for the kit (Change place)
 export const sheets = { kit: /** @type {typeof import('./sheetkit.js') | null} */ (import.meta.env.MODE === 'test' ? await import('./sheetkit.js') : null) };
 let loading = /** @type {Promise<typeof import('./sheetkit.js')> | null} */ (null);
 
@@ -26,3 +27,13 @@ export function lateSheetHtml(open, render) {
   loadSheetKit().then(() => { if (open()) render(); }, (err) => { note('ui', err); failed = true; if (open()) render(); });
   return '<section class="sheet-loading"><p role="status">Opening…</p></section>';
 }
+
+let prefetched = false;
+/** Once, when the browser is idle after home is first shown (`shown()`: never while a walk has the screen): fetch the kit. */
+export function prefetchKitWhenIdle(shown) {
+  if (prefetched) return;
+  prefetched = true;
+  const go = () => { if (shown()) loadSheetKit().catch(() => {}); };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 2000);
+}
+export const forgetPrefetch = () => { prefetched = false; }; // for tests

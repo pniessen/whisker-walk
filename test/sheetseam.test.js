@@ -105,6 +105,34 @@ describe('a sheet opened before its kit has arrived', () => {
   });
 });
 
+describe('the idle prefetch of the kit', () => {
+  beforeEach(() => seam.forgetPrefetch());
+  afterEach(() => { delete globalThis.requestIdleCallback; });
+  it('is asked for once after home is shown, fetches the kit when idle, and never again', async () => {
+    seam.sheets.kit = null;
+    const idle = vi.fn();
+    globalThis.requestIdleCallback = idle;
+    const hb = make();
+    expect(idle).toHaveBeenCalledTimes(1);
+    expect(idle.mock.calls[0][1]).toEqual({ timeout: 4000 });
+    expect(seam.sheets.kit).toBeNull(); // not before the browser is idle
+    idle.mock.calls[0][0]();
+    await vi.waitFor(() => expect(seam.sheets.kit).toBeTruthy());
+    hb.hide(); hb.show();
+    expect(idle).toHaveBeenCalledTimes(1);
+  });
+  it('falls back to a timer, and does nothing if a walk has the screen by then', () => {
+    vi.useFakeTimers();
+    try {
+      seam.sheets.kit = null;
+      const hb = make();
+      hb.hide();
+      vi.advanceTimersByTime(2500);
+      expect(seam.sheets.kit).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+});
+
 describe('start-up never holds the lazy sheets', () => {
   it('sheetseam.js and homebase.js reach the kit only through import()', () => {
     const seamSrc = readSource('src/ui/sheetseam.js');
