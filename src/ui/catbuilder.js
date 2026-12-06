@@ -118,6 +118,13 @@ export function buildBuilderModel(b) {
 
 const e = escapeHtml;
 
+/** The name-idea chips (the names come from the lazy nameideas.js); empty until they are loaded. */
+function ideasHtml(ideas) {
+  if (!Array.isArray(ideas) || !ideas.length) return '';
+  return `<div class="cb-ideas" role="group" aria-label="Name ideas">${ideas.map((n) => `<button type="button" class="cb-idea" data-cb-idea="${e(n)}">${e(n)}</button>`).join('')}`
+    + '<button type="button" class="cb-idea cb-idea-more" data-cb-more-ideas>More ideas</button></div>';
+}
+
 function rowBody(row, model) {
   if (row.kind === 'swatch') {
     return `<div class="cb-colours${row.dimmed ? ' dimmed' : ''}">${row.options.map((o) =>
@@ -140,7 +147,7 @@ function rowBody(row, model) {
   // TV mode: the name is a big button that opens the letter picker (a pad cannot type into a box); the box stays for a keyboard.
   const open = model.pickerLabel ? `<button type="button" class="cb-name-open" data-cb-name-open>${e(model.pickerLabel)}</button>` : '';
   return open + `<input type="text" data-cb-name value="${e(row.value)}" maxlength="${NAME_MAX}" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Cat name">`
-    + '<p class="cb-hint">Use 2 to 16 letters.</p>';
+    + '<p class="cb-hint">Use 2 to 16 letters.</p>' + ideasHtml(model.ideas);
 }
 
 export const DONE_LABEL = 'Done, now dress it up →';

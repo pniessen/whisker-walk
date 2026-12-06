@@ -18,6 +18,7 @@ import { startBoardSaves, watchWrites } from './save.js';
 import { RAW_STORAGE } from '../playerboot.js';
 import { watchStuckTouches } from './stuck.js';
 import { decidePath, onNativeTouch } from './touchpath.js';
+import { createTouchPlay, BOARD_TAP_PX } from './touchplay.js';
 import { tracksFor, applyTracks, tracksKey } from './menu.js';
 import { decide, apply as applyProfile, readMap } from './profiles.js';
 import { readIndex, MAX_PLAYERS } from '../players.js';
@@ -25,12 +26,12 @@ import { SAVE_KEY } from '../progression.js';
 import { BUILD_STAMP } from '../buildstamp.js';
 
 const log = (...a) => console.log('[board]', ...a);
-const TAP_PX = 12; // a finger that moved less than this (CSS px) and lifted within TAP_MS is a tap: it also clicks
+const TAP_PX = BOARD_TAP_PX; // a finger that moved less than this (CSS px) and lifted within TAP_MS is a tap: it also clicks
 const TAP_MS = 500;
 const NATIVE_WAIT_MS = 400; // how long after a Board finger lands to wait for the browser's own touch event (a busy start-up is slow)
 
 /**
- * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void }} [game]  main.js's settings and their applier
+ * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void, walk?: () => import('./touchplay.js').Walk | null, zoomBy?: (dir: number) => void }} [game]  main.js's settings and their applier, and the walk (src/board/touchplay.js)
  */
 export function startBoard(game = {}) {
   if (!Board.isOnDevice) {
@@ -43,7 +44,8 @@ export function startBoard(game = {}) {
   const saves = boardSaves();
   boardProfiles(saves);
   const stuck = watchStuckTouches({ win: window, doc: document, log });
-  pauseMenu(saves, stuck, game);
+  const play = touchPlay(game);
+  pauseMenu(saves, stuck, game, play);
   touchBridge(stuck);
 }
 
@@ -108,7 +110,7 @@ function boardProfiles(saves) {
 // JavaScript in src/tv/index.js, which is not loaded here, so touch play is unchanged. The Board is read from
 // arm's length rather than a sofa, so the scale is a little under TV's, and it has a bezel instead of TV
 // overscan, so the 5 % safe margins shrink to a sliver.
-const BOARD_TEXT_SCALE = 1; // TV mode's own 1080p size, which its layouts were built for; 0.85 read small from across a table
+const BOARD_TEXT_SCALE = 1.3; // 1.3 x TV mode's 1080p size: body text 31 px, capitals about 6 mm on the 24-inch glass (93 ppi), read from 60-90 cm. 1 read like a phone from across the table (owner playtest 2026-12-06)
 function bigText() {
   Promise.all([import('../tv/fonts.css'), import('../tv/tv.css')]).then(() => import('./board.css')).then(() => {
     const root = document.documentElement;
@@ -144,14 +146,16 @@ function perfMirror() {
  * @param {Promise<{ flush: () => Promise<void> } | null>} saves
  * @param {ReturnType<typeof watchStuckTouches>} stuck
  * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void }} game
+ * @param {ReturnType<typeof createTouchPlay> | null} play
  */
-function pauseMenu(saves, stuck, game) {
+function pauseMenu(saves, stuck, game, play) {
   try {
     const { settings, applySettings, onVolumeHeard } = game;
     // Quit always keeps the cat first (below), so a separate "Save & quit" would only be a second Quit.
     // "Turn the screen around" for a child on the far edge of the table (board.css html.flipped; the touch controls
     // turn with it, src/touchinput.js pagePoint). Not kept: every launch starts the right way up.
-    const customButtons = [{ id: 'flip', title: 'Turn the screen around', icon: 'circulararrow' }];
+    // "Joystick or finger": the walk's touch controls as on a phone, or the finger leading the cat (src/board/touchplay.js). Not kept either.
+    const customButtons = [{ id: 'flip', title: 'Turn the screen around', icon: 'circulararrow' }, ...(play ? [{ id: 'controls', title: 'Joystick or finger', icon: '' }] : [])];
     Board.pause.setContext({ gameName: 'Whisker Walk', offerSaveOption: false, customButtons, ...(settings && { audioTracks: tracksFor(settings) }) });
     // The home screen's own Settings sliders move the same two volumes: keep the menu's sliders showing them.
     let shown = settings ? tracksKey(settings) : '';
@@ -174,7 +178,12 @@ function pauseMenu(saves, stuck, game) {
         log(`pause menu: volume now sounds ${Math.round(Number(settings.get('volume')) * 100)}, music ${Math.round(Number(settings.get('musicVolume')) * 100)}`);
       }
       // The menu took the glass: any finger the game still holds (the joystick) was lifted while it was open.
-      if (r.action === 'resume' || r.action === 'custom_button') stuck.releaseAll('system menu closed');
+      if (r.action === 'resume' || r.action === 'custom_button') { stuck.releaseAll('system menu closed'); play?.reset(); }
+      if (r.action === 'custom_button' && r.customButtonId === 'controls' && play) {
+        play.setMode(play.mode === 'finger' ? 'joystick' : 'finger');
+        document.documentElement.classList.toggle('board-joystick', play.mode === 'joystick');
+        log(`controls: ${play.mode}`);
+      }
       if (r.action === 'custom_button' && r.customButtonId === 'flip') {
         const on = document.documentElement.classList.toggle('flipped');
         window.dispatchEvent(new Event('resize'));
@@ -186,6 +195,26 @@ function pauseMenu(saves, stuck, game) {
   } catch (err) {
     log('pause menu failed', String(err));
   }
+}
+
+// Finger leads, tap to walk, two fingers for the camera (src/board/touchplay.js). Null when the walk's HUD is not there.
+function touchPlay(game) {
+  const root = document.getElementById('hud');
+  const wrap = root?.querySelector('.touch-ui');
+  if (!root || !wrap || !game.walk || !game.zoomBy) { log('touch play: off (no HUD)'); return null; }
+  const play = createTouchPlay({ root, wrap: /** @type {HTMLElement} */ (wrap), getWalk: game.walk, onZoom: game.zoomBy, ring: (x, y, kind) => ring(root, x, y, kind) });
+  log('touch play: finger leads, tap to walk');
+  return play;
+}
+
+// A soft ring where a finger tapped (board.css .board-ring): a paw-print bloom for a walk, a faint one for a place that cannot be reached.
+function ring(root, x, y, kind) {
+  const el = document.createElement('div');
+  el.className = `board-ring board-ring-${kind}`;
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+  root.appendChild(el);
+  setTimeout(() => el.remove(), 800);
 }
 
 function readout() {
