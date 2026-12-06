@@ -2519,9 +2519,9 @@ export function createProgression(storage) {
     /** @param {number} points @returns {boolean} */
     recordWalkScore(points) {
       if (points > state.bestWalk) {
-        state.bestWalk = points;
+        const hadBest = state.bestWalk > 0; state.bestWalk = points; // the first walk has nothing to beat: recorded, not announced
         save();
-        return true;
+        return hadBest;
       }
       return false;
     },
