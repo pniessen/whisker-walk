@@ -1,0 +1,89 @@
+# Start-up size, module by module (2026-12-06, review E)
+
+Start-up is one chunk (`assets/index-*.js`, the entry and everything it imports statically). At `84d0fe41` it was
+**702.15 kB gzipped** of the 720 kB ceiling. After the claw-back below it is **690.99 kB** (11.16 kB less).
+
+## How it was measured
+
+`npx vite build --sourcemap --outDir <scratch>`, then each byte of the minified chunk is attributed to the source file
+its source-map segment points at, and each file's share of the chunk's gzip size is taken in proportion to those bytes.
+It is an estimate (gzip shares are not additive), good to about 0.1 kB per module, and the totals add up to the chunk's
+real gzip size. To repeat it: build with `--sourcemap`, decode `mappings`, sum segment lengths per source.
+
+## Top 40 before the move (gzip kB)
+
+"First frame" = needed to draw the launch screen; "first walk" = needed when Start is pressed (the place's own chunk is
+fetched then, but anything the walk machinery imports statically is already in start-up).
+
+| # | kB | Module | What it is | Needed |
+|---|---:|---|---|---|
+| 1 | 94.7 | three/build/three.core.js | three.js core | first frame (hero cat) |
+| 2 | 72.6 | three/build/three.module.js | three.js renderer | first frame |
+| 3 | 23.4 | src/world/builder.js | terrain, water and deck queries every mover uses | first walk |
+| 4 | 19.4 | src/ui/homebase.js | the launch screen and every sheet's controller | first frame |
+| 5 | 16.2 | src/cat/model.js | builds the cat | first frame |
+| 6 | 15.9 | src/progression.js | save, catalogue, sanitizers | first frame |
+| 7 | 12.0 | src/cat/hats.js | hat and head-gear drawing | first frame if worn |
+| 8 | 11.0 | src/clanphrases.js | the word table | first frame |
+| 9 | 10.5 | src/world/plants.js | shared tree and plant builders | first walk |
+| 10 | 8.2 | src/cat/animator.js | cat animation | first frame |
+| 11 | 6.7 | src/main.js | boot wiring | first frame |
+| 12 | 6.6 | src/game/interactions.js | walk interactions | first walk |
+| 13 | 6.6 | src/cat/foundneck.js | found neck wear | first frame if worn |
+| 14 | 6.5 | src/cat/backitems.js | back items | first frame if worn |
+| 15 | 5.9 | src/game/session.js | walk session | first walk |
+| 16 | 5.8 | src/ui/dressingroomview.js | dressing room controller | first frame |
+| 17 | 5.6 | src/world/rocks.js | shared rock builders | first walk |
+| 18 | 5.4 | src/game/walk.js | walk lifecycle | first walk |
+| 19 | 5.3 | src/propsets.js | shared props | first walk |
+| 20 | 5.0 | src/ui/dressingroom.js | dressing room model and HTML | first frame |
+| 21 | 4.5 | src/fightcam.js | fight camera | first walk |
+| 22 | 4.3 | src/colony.js | colony rules | first frame (menu tile) |
+| 23 | 4.3 | src/cat/tufts.js | tufts and fur detail | first frame |
+| 24 | 4.2 | src/cat/face.js | cat face | first frame |
+| 25 | 4.2 | src/cat/hen.js | cat and hen fight pose parts | first walk |
+| 26 | 4.0 | src/nametag.js | name tags | first walk |
+| 27 | 4.0 | src/cat/limbs.js | cat limbs | first frame |
+| 28 | 3.9 | src/render/grass.js | grass | first walk |
+| 29 | 3.7 | src/world/warehouselook.js | shared hash and look helpers | first walk |
+| 30 | 3.7 | src/ui/colonypanel.js | My clan sheet, news, start button | first frame (part) |
+| 31 | 3.6 | src/render/water.js | water | first walk |
+| 32 | 3.2 | src/render/textures.js | textures | first walk |
+| 33 | 3.2 | src/world/pathribbon.js | path ribbons | first walk |
+| 34 | 3.2 | src/critters.js | critters | first walk |
+| 35 | 3.2 | src/game/avatar.js | avatar updater | first walk |
+| 36 | 3.1 | src/ui/territorymap.js | the world map's drawing | first frame (Places sheet) |
+| 37 | 3.1 | src/game/netevents.js | co-walk events | first walk |
+| 38 | 3.0 | src/cat/scarmesh.js | scars | first walk |
+| 39 | 3.0 | src/ui/hud.js | walk HUD | first walk |
+| 40 | 3.0 | src/treefade.js | tree fade | first walk |
+
+Three.js is 167 kB of the 702 (24%); the repo's own code is the rest, spread over about 430 modules.
+
+## What moved (all behind `src/ui/sheetseam.js`, one lazy chunk `sheetkit`, 8.7 kB gzipped)
+
+Only home sheets that are one tap away from the Menu and are drawn only while open:
+
+| Moved | Why it was safe |
+|---|---|
+| `src/journal.js` and every place's page-word table it pulls in (`reefpages`, `crystalpages`, `moonpages`, `marketpages`, `lighthousepages`, the Snowville, Treehouse, Jungle and Greenhouse pages, `placestory/journalpage`) | drawn only by the Journal sheet; the word tables are also imported by lazy place chunks, so they now sit in a shared lazy chunk |
+| `src/foundwear/journal.js` | the Journal's "Things to wear" page |
+| `src/redeem.js`, `src/redeemcodes.js` | the Gift code sheet; the redeemer is made on the first submit |
+| `src/ui/mappan.js` | the Change place map's pan and pinch, attached after the map is drawn |
+
+Start-up fell from 702.15 to 690.99 kB. A player can notice one thing: the first time the Journal, the Gift code or the
+map's pan is used the chunk may still be arriving, so the Journal and Gift code sheets show "Opening..." for a moment and
+the map pans a moment after it appears. The kit is fetched as soon as the Menu, For grown-ups or Change place is shown, so
+on any real connection it is already there when a tile is tapped.
+
+## Next candidates (not done; each is a real change, not a free move)
+
+- `src/ui/colonypanel.js` (3.7): `renderColonyHtml`, `renderPairingHtml` and `renderTradesHtml` are the My clan sheet only
+  (about 2.5 kB), but they share helpers with the news and start-button code, and 15 tests import them from this file.
+- `src/ui/catbuilder.js` (1.7) and `src/ui/visitcelebration.js` (2.2): called synchronously from the dressing room and the
+  visit flow.
+- `src/cat/hats.js`, `foundneck.js`, `backitems.js` (about 25 kB together): needed only on a cat that wears them, but
+  `buildCat` is synchronous and used everywhere, so lazy loading needs an "accessories arrived, rebuild" seam. The largest
+  prize left, and the riskiest.
+- The walk engine (`game/walk.js`, `interactions.js`, `session.js`, `fightcam.js`, `builder.js` and friends, about 90 kB) is
+  imported statically by `main.js`; moving it behind the Start button is a project of its own.
