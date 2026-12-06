@@ -354,7 +354,11 @@ describe('legs fold at the joints (Task 5)', () => {
           const paw = leg.userData.paw;
           const at = `${label(v)} ${state} leg ${i}`;
           expect(new THREE.Box3().setFromBufferAttribute(paw.geometry.attributes.position).equals(rest[i].box), at).toBe(true);
-          expect(paw.scale.equals(rest[i].scale), at).toBe(true);
+          // a tall shell (a boot, a sock) on a front paw lies back along the
+          // forearm where the fold says so (the loaf, limbs.js placePaw): as
+          // low as it is wide, its height laid along it; any other keeps its shape
+          const s = rest[i].scale, laid = leg.userData.folds[leg.userData.fold].lie && s.y > s.x;
+          expect(paw.scale.equals(laid ? new THREE.Vector3(s.x, s.x, s.z * s.y / s.x) : s), at).toBe(true);
           const hung = leg.children.slice(leg.children.indexOf(paw) + 1);
           expect(hung.length, at).toBe(rest[i].hung.length);
           hung.forEach((h, k) => {
