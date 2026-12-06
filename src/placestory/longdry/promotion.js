@@ -115,7 +115,7 @@ export function createApprentice(host, { territory, before, onDone }) {
 
   // ---- the cast ----
   function build() {
-    seated = seatClan(host, territory, stand, 'apprentice:ring');
+    seated = seatClan(host, territory, stand, 'promo:ring');
     if (!seated) return false;
     const L = seated.layout;
     const R = { x: L.rock.x, z: L.rock.z };
@@ -130,7 +130,7 @@ export function createApprentice(host, { territory, before, onDone }) {
     const profile = catProfileFields(host.progression.state);
     const { look, ...wear } = /** @type {Record<string, unknown>} */ (profile.accessories);
     me = buildCat(profile.breed, /** @type {never} */ (wear), { simple: true, ...(look ? { look: /** @type {never} */ (look) } : {}) });
-    me.name = 'apprentice:her';
+    me.name = 'promo:her';
     me.traverse((o) => { o.userData.noCast = true; o.castShadow = false; });
     attachOwnTag(me, host.progression.state); // (her made cat's name tag, and her size)
     me.position.set(stand.x, state.level, stand.z);
@@ -214,12 +214,12 @@ export function createApprentice(host, { territory, before, onDone }) {
   function show() {
     if (!doc?.body || cover) return;
     cover = doc.createElement('div');
-    cover.id = 'apprentice-cover';
+    cover.id = 'promo-cover';
     cover.setAttribute?.('aria-hidden', 'true');
     cover.style.cssText = 'position:fixed;inset:0;background:#000;pointer-events:none;z-index:900;opacity:0';
     doc.body.appendChild(cover);
     button = doc.createElement('button');
-    button.id = 'apprentice-skip';
+    button.id = 'promo-skip';
     button.setAttribute('type', 'button');
     button.textContent = said.words.skip;
     button.style.cssText = 'position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 8px);z-index:901;min-height:44px;min-width:88px;padding:8px 18px;font:700 18px sans-serif;color:#fff;background:rgba(20,26,38,0.72);border:2px solid rgba(255,255,255,0.7);border-radius:12px;cursor:pointer';

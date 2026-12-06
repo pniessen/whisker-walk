@@ -1,4 +1,4 @@
-// The apprentice ceremony (src/placestory/longdry/apprentice.js): when the prologue gives her kit the apprentice rank, a cut sequence
+// The apprentice ceremony (src/placestory/longdry/promotion.js): when the prologue gives her kit the apprentice rank, a cut sequence
 // shows the clan gathered at camp, the leader naming her, her mentor touching noses, and the clan calling her new name. The camera is
 // the scene's for about 25 seconds and given back; a skip ends it at once; the rank is saved by the chapter either way and the scene
 // saves nothing of its own. The words are in both sets.
@@ -9,7 +9,7 @@ import { setGrow } from '../src/grow.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
 import { TERRITORIES } from '../src/placestory/longdry/rules.js';
 import { STAND } from '../src/placestory/longdry/campring.js';
-import { TOTAL } from '../src/placestory/longdry/apprentice.js';
+import { TOTAL } from '../src/placestory/longdry/promotion.js';
 import { apprenticeWords } from '../src/placestory/longdry/apprenticewords.js';
 import { herNameNow } from '../src/placestory/longdry/hername.js';
 import { coop } from '../src/coopseam.js';
@@ -95,7 +95,7 @@ describe('the scene on real walks', () => {
 
   // the chapter says it is over once its stage is done: stand in for it by starting the scene as the chapter would
   const startScene = async (w, before = 'Pickles') => {
-    const { createApprentice } = await import('../src/placestory/longdry/apprentice.js');
+    const { createApprentice } = await import('../src/placestory/longdry/promotion.js');
     const scene = createApprentice(w.session.story.host, { territory: 'woods', before, onDone: () => { scene.done = true; } });
     return scene;
   };
@@ -103,10 +103,10 @@ describe('the scene on real walks', () => {
   it('is not started by anything but the prologue: no scene while the chapter is open, none for a cat who was an apprentice already', async () => {
     const w = await walk({ ranks: { tabby: 1 } });
     w.wait(5);
-    expect(w.get('apprentice:ring')).toBeFalsy();
+    expect(w.get('promo:ring')).toBeFalsy();
     const w2 = await walk();
     w2.wait(5);
-    expect(w2.get('apprentice:ring')).toBeFalsy();
+    expect(w2.get('promo:ring')).toBeFalsy();
     expect(w2.rank()).toEqual({});
     expect(w2.session.glimpseHold).toBeFalsy();
   });
@@ -121,9 +121,9 @@ describe('the scene on real walks', () => {
     for (let i = 0; i < (TOTAL + 4) * 10 && scene.active(); i++) {
       scene.update(0.1);
       scene.afterCamera(0.1);
-      if (w.get('apprentice:ring')) seen.add('ring');
+      if (w.get('promo:ring')) seen.add('ring');
       if (w.session.glimpseHold) seen.add('held');
-      if (w.get('apprentice:ring')) where.push(w.camera.position.clone());
+      if (w.get('promo:ring')) where.push(w.camera.position.clone());
     }
     expect(scene.active()).toBe(false);
     expect(seen).toEqual(new Set(['ring', 'held']));
@@ -136,7 +136,7 @@ describe('the scene on real walks', () => {
       expect(p.y).toBeGreaterThan(w.session.ground.y(p.x, p.z));
     }
     // ...and then it is the walk's again: the ring, the hold and the black are gone, her cat is back
-    expect(w.get('apprentice:ring')).toBeFalsy();
+    expect(w.get('promo:ring')).toBeFalsy();
     expect(w.session.glimpseHold).toBe(false);
     expect(w.session.cat.visible).toBe(true);
     const after = w.camera.position.clone();
@@ -150,17 +150,17 @@ describe('the scene on real walks', () => {
     const scene = await startScene(w);
     scene.update(0.1);
     for (let i = 0; i < 20; i++) scene.update(0.1); // the black falls, the camp is built
-    const ring = w.get('apprentice:ring');
+    const ring = w.get('promo:ring');
     expect(ring).toBeTruthy();
-    expect(w.get('apprentice:onrock')).toBeTruthy();
-    expect(w.get('apprentice:seat1')).toBeTruthy();
-    expect(w.get('apprentice:her')).toBeTruthy();
-    const her = w.get('apprentice:her').position;
+    expect(w.get('promo:onrock')).toBeTruthy();
+    expect(w.get('promo:seat1')).toBeTruthy();
+    expect(w.get('promo:her')).toBeTruthy();
+    const her = w.get('promo:her').position;
     expect(Math.hypot(her.x - STAND.woods.x, her.z - STAND.woods.z)).toBeLessThan(0.01);
     expect(w.session.cat.visible).toBe(false);
     const now = herNameNow(w.h.progression.state);
     expect(now).toMatch(/^[A-Z][a-z]+kit$/);
-    const mentor = w.get('apprentice:seat4');
+    const mentor = w.get('promo:seat4');
     const from = mentor.position.clone();
     for (let i = 0; i < 300 && scene.active(); i++) { scene.update(0.1); }
     const all = w.toasts();
@@ -174,11 +174,11 @@ describe('the scene on real walks', () => {
     const scene = await startScene(w);
     for (let i = 0; i < 80; i++) { scene.update(0.1); scene.afterCamera(0.1); }
     const said = w.toasts();
-    expect(w.get('apprentice:ring')).toBeTruthy();
+    expect(w.get('promo:ring')).toBeTruthy();
     scene.skip();
     for (let i = 0; i < 20 && scene.active(); i++) { scene.update(0.1); scene.afterCamera(0.1); }
     expect(scene.active()).toBe(false);
-    expect(w.get('apprentice:ring')).toBeFalsy();
+    expect(w.get('promo:ring')).toBeFalsy();
     expect(w.session.glimpseHold).toBe(false);
     expect(w.session.cat.visible).toBe(true);
     expect(w.toasts()).toBe(said); // (nothing more was said)
@@ -192,7 +192,7 @@ describe('the scene on real walks', () => {
     scene.skip();
     for (let i = 0; i < 20 && scene.active(); i++) { scene.update(0.1); scene.afterCamera(0.1); }
     expect(scene.active()).toBe(false);
-    expect(w.get('apprentice:ring')).toBeFalsy();
+    expect(w.get('promo:ring')).toBeFalsy();
     expect(w.session.glimpseHold).toBe(false);
   });
 
@@ -202,7 +202,7 @@ describe('the scene on real walks', () => {
     const scene = await startScene(w);
     scene.update(0.1);
     scene.afterCamera(0.1);
-    expect(w.get('apprentice:ring')).toBeTruthy();
+    expect(w.get('promo:ring')).toBeTruthy();
     // within a shot the camera does not move
     const poses = new Set();
     for (let t = 0; t < 6; t += 0.1) { scene.update(0.1); scene.afterCamera(0.1); if (t > 1 && t < 6) poses.add(w.camera.position.toArray().map((v) => v.toFixed(3)).join()); }
@@ -216,7 +216,7 @@ describe('the scene on real walks', () => {
     const scene = await startScene(w);
     for (let i = 0; i < 60; i++) { scene.update(0.1); scene.afterCamera(0.1); }
     scene.dispose();
-    expect(w.get('apprentice:ring')).toBeFalsy();
+    expect(w.get('promo:ring')).toBeFalsy();
     expect(w.session.glimpseHold).toBe(false);
     expect(w.session.cat.visible).toBe(true);
     expect(scene.active()).toBe(false);
@@ -242,14 +242,14 @@ describe('the scene on real walks', () => {
     const kit = herNameNow(w.h.progression.state);
     await prologue(w);
     expect(w.rank()).toEqual({ mine1: 1 });
-    expect(w.get('apprentice:ring')).toBeFalsy(); // (not yet: the lines up now are read first)
+    expect(w.get('promo:ring')).toBeFalsy(); // (not yet: the lines up now are read first)
     await settle(w, 4);
-    expect(w.get('apprentice:ring')).toBeTruthy();
+    expect(w.get('promo:ring')).toBeTruthy();
     expect(w.session.glimpseHold).toBe(true);
     const paw = herNameNow(w.h.progression.state);
     expect(paw).not.toBe(kit);
     await settle(w, TOTAL + 6);
-    expect(w.get('apprentice:ring')).toBeFalsy();
+    expect(w.get('promo:ring')).toBeFalsy();
     expect(w.session.glimpseHold).toBe(false);
     expect(w.session.cat.visible).toBe(true);
     expect(w.toasts()).toContain(`From today, ${kit} will be called ${paw}!`);
@@ -262,9 +262,9 @@ describe('the scene on real walks', () => {
     const w = await walk({ made: true });
     await prologue(w);
     await settle(w, 8);
-    expect(w.get('apprentice:ring')).toBeTruthy();
+    expect(w.get('promo:ring')).toBeTruthy();
     w.session.story.dispose();
-    expect(w.get('apprentice:ring')).toBeFalsy();
+    expect(w.get('promo:ring')).toBeFalsy();
     expect(w.session.glimpseHold).toBe(false);
     expect(w.rank()).toEqual({ mine1: 1 });
   });
@@ -273,10 +273,10 @@ describe('the scene on real walks', () => {
     const w = await walk({ made: true });
     await prologue(w);
     await settle(w, 8);
-    expect(w.get('apprentice:ring')).toBeTruthy();
+    expect(w.get('promo:ring')).toBeTruthy();
     coop.two = true;
     w.step();
-    expect(w.get('apprentice:ring')).toBeFalsy();
+    expect(w.get('promo:ring')).toBeFalsy();
     expect(w.session.glimpseHold).toBe(false);
     expect(w.session.cat.visible).toBe(true);
     expect(w.rank()).toEqual({ mine1: 1 });
@@ -287,20 +287,20 @@ describe('the scene on real walks', () => {
     coop.two = true;
     await prologue(w).catch(() => {});
     await settle(w, 5);
-    expect(w.get('apprentice:ring')).toBeFalsy();
+    expect(w.get('promo:ring')).toBeFalsy();
     expect(w.session.glimpseHold).toBeFalsy();
   });
 
   it.each(TERRITORIES)('%s: the camera stays above the ground and near the camp the whole time', async (area) => {
     const w = await walk({ area });
-    const { createApprentice } = await import('../src/placestory/longdry/apprentice.js');
+    const { createApprentice } = await import('../src/placestory/longdry/promotion.js');
     const scene = createApprentice(w.session.story.host, { territory: area, before: 'Pickles' });
     const at = STAND[area];
     let n = 0;
     for (let i = 0; i < (TOTAL + 3) * 10 && scene.active(); i++) {
       scene.update(0.1);
       scene.afterCamera(0.1);
-      if (!w.get('apprentice:ring')) continue;
+      if (!w.get('promo:ring')) continue;
       n++;
       const p = w.camera.position;
       expect(Number.isFinite(p.x + p.y + p.z), area).toBe(true);
@@ -308,7 +308,7 @@ describe('the scene on real walks', () => {
       expect(Math.hypot(p.x - at.x, p.z - at.z), area).toBeLessThan(12);
     }
     expect(n, area).toBeGreaterThan(200);
-    expect(w.get('apprentice:ring')).toBeFalsy();
+    expect(w.get('promo:ring')).toBeFalsy();
     expect(THREE).toBeTruthy();
   });
 });

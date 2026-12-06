@@ -28,7 +28,7 @@ climbed: no jump tip or paw badge), `paw()` (`'up'` while `jump()` would climb b
 second cat is on this screen), `settled()` (once, when the walk has settled its first view: a thing that is drawn with its
 level is redrawn here, for the Ready and "Welcome back!" cards run no `update`), `afterCamera(dt)` (each frame after the follow
 camera is placed: a cut sequence writes the camera here and holds the cat still through `session.glimpseHold`; the Long Dry's
-apprentice ceremony does, `src/placestory/longdry/apprentice.js`).
+apprentice ceremony does, `src/placestory/longdry/promotion.js`).
 
 Your prompt wins over whatever else was offered, so give one only right beside your own thing.
 

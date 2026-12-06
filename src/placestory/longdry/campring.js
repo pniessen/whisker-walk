@@ -1,4 +1,4 @@
-// The clan gathered round one spot of its camp, for the Long Dry's two ceremonies (ceremony.js, apprentice.js): the leader on the
+// The clan gathered round one spot of its camp, for the Long Dry's two ceremonies (ceremony.js, promotion.js): the leader on the
 // camp's rock and the clan seated where she is to stand, each facing it. Built from the clan's cast (src/clancast.js, derived, never
 // stored). The seats are offsets from the spot: more than are needed, the first clear ones taken. Lazy, with the chapters.
 import * as THREE from 'three';

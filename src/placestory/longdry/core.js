@@ -158,12 +158,12 @@ export function createChapter(territory, build, look, lookNow = dryNow, later = 
         if (next) host.say(next.text);
       };
       const quiet = () => { if (live?.over?.()) hush?.restore(); else hush?.apply(); };
-      // The apprentice ceremony (apprentice.js): a kit's prologue ends with her rank raised (the host's part()); a cut sequence then shows it.
+      // The apprentice ceremony (promotion.js): a kit's prologue ends with her rank raised (the host's part()); a cut sequence then shows it.
       // It waits for the lines already up, so the clan's own are not queued behind them. A second cat on this screen puts it away.
-      const rank = () => storedRank(host.progression.state, walkedCatId(host.progression.state));
+      const rank = () => (host.progression.state?.equipped ? storedRank(host.progression.state, walkedCatId(host.progression.state)) : 1);
       const earns = due?.kind === 'prologue' && rank() < 1 && !coop.two;
       const before = earns ? herNameNow(host.progression.state) : null;
-      const loading = earns ? import('./apprentice.js').catch(() => null) : null; // (a lazy piece of its own: fetched while she plays)
+      const loading = earns ? import('./promotion.js').catch(() => null) : null; // (a lazy piece of its own: fetched while she plays)
       let scene = /** @type {{ active(): boolean, update(dt: number): void, afterCamera(dt: number): void, dispose(): void } | null} */ (null);
       let sceneState = /** @type {'waiting' | 'starting' | 'shown'} */ ('waiting'), waited = 0;
       const ceremony = (/** @type {number} */ dt) => {
