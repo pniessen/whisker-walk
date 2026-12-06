@@ -467,9 +467,8 @@ function todayHtml(m, extrasHtml = '') {
   return `<section class="dr-today">
     <p class="dr-label">Today’s place</p>
     <div class="dr-today-frame">
-    <button class="dr-today-card" data-dr-sheet="places" aria-label="${escapeHtml(label)}">
+    <button class="dr-today-card${m.worldMap.next ? ' wn' : ''}" data-dr-sheet="places" aria-label="${escapeHtml(label)}">
       <img src="${escapeHtml(PLACE_PICTURE(p.id))}" alt="" data-hide-on-error>
-      ${m.worldMap.next ? '<i class=dr-next-dot></i>' : ''}
       <span class="dr-change" aria-hidden="true">Change place ›</span>
       <span class="cap"><span class="dr-today-name">${emblem}${escapeHtml(p.name)}</span>${p.townNote ? `<small class="dr-town-note">${escapeHtml(p.townNote)}</small>` : ''}${p.line ? `<small>${escapeHtml(p.line)}</small>` : ''}<small class="dr-today-change" aria-hidden="true">change ›</small></span>
     </button>
