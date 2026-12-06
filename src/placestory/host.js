@@ -158,7 +158,10 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
     offer(/** @type {{ cat: { position: import('three').Vector3 }, prompt: unknown }} */ s, /** @type {(text: string) => void} */ setPrompt) {
       const line = on() ? safe(() => live?.prompt?.(s.cat.position) ?? null, null) : null;
       if (!line) {
-        if (offeredBefore) { offeredBefore = false; setPrompt(/** @type {never} */ (null)); } // (its line is withdrawn: never left up, for tapping)
+        if (offeredBefore) { // (its line is withdrawn: never left up, for tapping)
+          offeredBefore = false;
+          if (/** @type {{ data?: unknown } | null} */ (s.prompt)?.data === api) { s.prompt = null; setPrompt(/** @type {never} */ (null)); }
+        }
         // while a part is played nothing else is picked up over it (a treasure, a pebble, the wool: it stays where it lies)
         // (nor a thing of the story's own that only the story may hand her: the walk's scan knows nothing of its rules)
         const held = /** @type {{ kind?: string, data?: { story?: boolean } } | null} */ (s.prompt);
