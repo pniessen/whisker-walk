@@ -30,6 +30,8 @@ const withPoints = (text, points) => (points ? `${text}  +${points} 🐾` : text
 const crittersText = (n, points) => withPoints(`You spotted ${n} critters`, points);
 const GOAL_LEAD = 'goal complete: ';
 const capitalise = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+// Mid-sentence, a label's leading article is lower-case ("You spotted the Crystal Circlet"); the proper name after it keeps its capitals.
+const inSentence = (s) => s.replace(/^(The|An|A) /, (m) => m.toLowerCase());
 
 // The words a discovery toast leads with. Most finds are something you
 // spotted ("You spotted a daisy", "Again — a daisy"). A chased-off intruder's
@@ -55,7 +57,7 @@ export function discoveryText({ type, label, repeat }) {
   // 2026-11-22): "You spotted" only where she literally sees it. The leads
   // are plain words, the same in both editions; a clan word reaches a toast
   // only through the label itself, which its caller built from the word set.
-  if (repeat) return `Again — ${label}`;
+  if (repeat) return `Again — ${inSentence(label)}`;
   // Whole-sentence labels that already name their own doer.
   if (type === 'gift' && /brought you|found the gift/.test(label)) return capitalise(label);
   if (type === 'mischief' && /bowled over/.test(label)) return capitalise(label);
@@ -63,9 +65,9 @@ export function discoveryText({ type, label, repeat }) {
   // A neighbour's quest says a whole sentence of its own ("You found the kitten! …") and the kitten's trail one without its capital.
   if (type === 'quest' && (/^you |befriended$/.test(label) || isSentence(label))) return capitalise(label);
   const lead = LEADS[type];
-  if (!lead) return isSentence(label) ? label : `You spotted ${label}`;
+  if (!lead) return isSentence(label) ? label : `You spotted ${inSentence(label)}`;
   const words = typeof lead === 'function' ? lead(label) : lead;
-  return `${Array.isArray(words) ? words[stableHash(label) % words.length] : words}${label}`;
+  return `${Array.isArray(words) ? words[stableHash(label) % words.length] : words}${inSentence(label)}`;
 }
 
 // A line that opens with a capital and closes with a full stop or "!" (an emoji may follow) is already a sentence.
