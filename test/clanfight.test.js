@@ -28,6 +28,7 @@ import { readSource } from './helpers/readsrc.js';
 const DT = 1 / 30;
 const RUN = 3;
 const SRC = readSource('src/game/clanfight.js');
+const STAGE_SRC = readSource('src/game/clanfightstage.js'); // the staging, split out of clanfight.js (review F)
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -1450,18 +1451,19 @@ describe('the fight plays the actions', () => {
 });
 
 describe('clanfight.js is pinned', () => {
-  const code = SRC.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  const code = (SRC + STAGE_SRC).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 
   test('clanfight.js is never given progression and imports nothing that stores progress', () => {
     expect(code).not.toMatch(/progression/i);
-    const specs = [...SRC.matchAll(/^import[^'"]*['"]([^'"]+)['"]/gm)].map((m) => m[1]);
+    const specs = [...(SRC + STAGE_SRC).matchAll(/^import[^'"]*['"]([^'"]+)['"]/gm)].map((m) => m[1]);
     expect(specs.length).toBeGreaterThan(0);
     // '../events.js' is the bus (an emitter that stores nothing), for the
     // 'fight:hit' a landed blow sends to the haptics.
     for (const s of specs) {
       expect(['../fight.js', '../fightactions.js', '../fightmoves.js', '../intruders.js', '../ui/fightui.js', '../clanhomes.js', '../rng.js', '../events.js',
         // 2026-11-16 (series switch, phase 1): pin updated. the toasts' words (a table, stores nothing)
-        '../clanphrases.js']).toContain(s);
+        '../clanphrases.js',
+        './clanfightstage.js']).toContain(s);
     }
   });
 

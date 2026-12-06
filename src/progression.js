@@ -105,6 +105,7 @@ import { IS_FAMILY, FAMILY_AREAS } from './familyflag.js';
 // catalog is passed in, so the edge is cycle-free).
 import { areaOffer, keptOffersOnLoad } from './areaoffer.js';
 import { SAVE_FORMAT, cleanFormat, cleanChangedAt, carryUnknown, createChangeStamp } from './saveformat.js';
+import { nextUnreadable } from './savebackupring.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
 // by it and the reverse (private edition; src/familyflag.js).
 export const SAVE_KEY = IS_FAMILY ? 'whisker-walk-family-save' : 'whisker-walk-save';
@@ -1638,13 +1639,12 @@ function writeBackup(storage, kind, raw) {
 function removeBackup(storage, kind) {
   try { storage.removeItem?.(BACKUP_KEYS[kind]); } catch (err) { console.warn('Whisker Walk: could not clear save backup', err); note('save', err); }
 }
-// The first unreadable save is kept until it is restored: a later one only
-// replaces it when the kept copy is not even JSON and the new one is.
+// The first unreadable save stays main; later ones wait beside it as `more` (savebackupring.js).
 /** @param {SaveStorage} storage @param {string} raw @returns {void} */
 function backUpUnreadable(storage, raw) {
-  const kept = readBackup(storage, 'unreadable');
-  if (kept && (kept.raw === raw || isPlainObject(parseOrNull(kept.raw)) || !isPlainObject(parseOrNull(raw)))) return;
-  writeBackup(storage, 'unreadable', raw);
+  const kept = readBackup(storage, 'unreadable'), w = kept ? parseOrNull(storage.getItem(BACKUP_KEYS.unreadable)) : null, more = (isPlainObject(w) && Array.isArray(w.more) ? w.more : []).filter((m) => isPlainObject(m) && typeof m.raw === 'string' && m.raw).map((m) => ({ at: asFiniteNonNeg(m.at, null), raw: m.raw }));
+  const next = nextUnreadable(kept, more, raw, Date.now(), (r) => isPlainObject(parseOrNull(r)));
+  if (next) try { storage.setItem(BACKUP_KEYS.unreadable, JSON.stringify(next)); } catch (err) { console.warn('Whisker Walk: could not write save backup', err); note('save', err); }
 }
 // The current raw save, or null (absent, or storage refused).
 /** @param {SaveStorage} storage @returns {string | null} */

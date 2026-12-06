@@ -262,7 +262,7 @@ it('walk.js reads my saved border marks before the rival slice and contests afte
   expect(src.slice(b, contest)).toContain('borderMarks: marks');
   expect(src.slice(contest, contest + 400)).toContain('isChasing: () => session.chasing === true');
   // its own module now: walk.js does not reach into interactions.js for it
-  expect(src).toContain("import { createMarkContest } from '../markcontest.js';");
+  expect(readSource('src/game/walkrival.js')).toContain("import { createMarkContest } from '../markcontest.js';"); // the rival slice lives in walkrival.js (review F)
   expect(src).not.toMatch(/from '\.\/interactions\.js'/);
 });
 

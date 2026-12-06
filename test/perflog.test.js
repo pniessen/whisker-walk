@@ -179,8 +179,10 @@ describe('wiring', () => {
   });
   it('start-up files take the sampler only lazily and add no three.js symbols', () => {
     const main = read('../src/main.js');
-    expect(main).toContain("import('./perflog.js')");
+    expect(read('../src/boot/devicelogs.js')).toContain("import('../perflog.js')"); // started from boot/devicelogs.js, moved out of init() (review F)
+    expect(main).not.toContain("import('./perflog.js')");
     expect(main).not.toMatch(/^import .*perflog/m);
+    expect(read('../src/boot/devicelogs.js')).not.toMatch(/^import .*perflog/m);
     for (const f of ['../src/perflog.js', '../src/perflogcore.js']) expect(read(f)).not.toMatch(/from 'three/);
   });
 });

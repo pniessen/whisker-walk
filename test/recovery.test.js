@@ -127,11 +127,12 @@ describe('what the child sees', () => {
 // frame guard's wiring is tested by running the frame (test/frameorder.test.js).
 describe('main.js (source pins)', () => {
   const src = readSource('src/main.js');
+  const loop = readSource('src/boot/frameloop.js'); // the loop and the context-loss handling moved here from init() (review F)
 
   it('handles the main canvas losing its context with a guarded reload', () => {
-    expect(src).toContain("canvas.addEventListener('webglcontextlost', (e) => {");
-    expect(src).toContain("canvas.addEventListener('webglcontextrestored',");
-    expect(src).toContain("if (!claimAutoReload(tabStorage, Date.now())) { stopLoop('gl'); return; }");
+    expect(loop).toContain("canvas.addEventListener('webglcontextlost', (e) => {");
+    expect(loop).toContain("canvas.addEventListener('webglcontextrestored',");
+    expect(loop).toContain("if (!claimAutoReload(tabStorage, Date.now())) { stopLoop('gl'); return; }");
     expect(src).toContain('listenForErrors(window);');
   });
 });

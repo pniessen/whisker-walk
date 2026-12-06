@@ -7,13 +7,14 @@ import { canSwim } from '../../player.js';
 import { phrase } from '../../clanphrases.js';
 import './words.js'; // (its two lines)
 import { pointer } from './actors.js';
+import { turnToward } from './viewturn.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 
 const AT_LINE = -0.12; // metres inside the deep line that count as stopped by it
 const NEAR_STONES = 30;
 const AGAIN = 15; // seconds before it is said again
-const IN_VIEW = 0.6; // the stones are in the picture when the camera faces them this closely (cosine, flat): a phone sees little to the sides
+const IN_VIEW = 0.9; // the stones are in the picture when the camera faces them this closely (cosine, flat: about 25 degrees): a phone shows only about 18 to each side
 const SEEN_NEAR = 20; // metres: and near enough to tell apart
 
 /** @param {StoryHost} host @param {{ early?: boolean }} [opts] */
@@ -35,7 +36,7 @@ export function createDeepHelp(host, { early = false } = {}) {
     to.subVectors(middle, camera.position).setY(0);
     return to.length() < SEEN_NEAR && ahead.dot(to.normalize()) > IN_VIEW;
   };
-  let since = AGAIN, told = false;
+  let since = AGAIN, told = false, turned = false;
   return {
     /** @param {number} dt @param {{ x: number, z: number }} cat @param {boolean} on the part is being played */
     update(dt, cat, on) {
@@ -47,7 +48,10 @@ export function createDeepHelp(host, { early = false } = {}) {
         const byStones = far < NEAR_STONES;
         told ||= byStones;
         // (only said to be in sight when they are: else where to look for them)
-        host.say(byStones ? phrase(inView() ? 'longdry.deep.stones' : 'longdry.deep.look') : phrase('longdry.deep.round'));
+        const seen = byStones && inView();
+        host.say(byStones ? phrase(seen ? 'longdry.deep.stones' : 'longdry.deep.look') : phrase('longdry.deep.round'));
+        // (the arrow is off the picture as she is told to look for it: the view turns to it, once, and never again against her own dragging)
+        if (byStones && !seen && !turned && middle) turned = turnToward(/** @type {never} */ (host.walk), cat, middle);
       }
       if (mark) mark.visible = on && (told || (early && far < NEAR_STONES));
     },
