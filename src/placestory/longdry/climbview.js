@@ -9,7 +9,7 @@ import { CAT_LOOK_Y } from '../../cat/model.js';
 
 /** @typedef {{ y(x: number, z: number): number, ceil(x: number, z: number): number }} Ground */
 /** @typedef {{ viewYaw?: () => number, cameraZoomLevel?: number, climbOffset?: Vector3 }} Player */
-/** @typedef {{ position: Vector3, lookAt?: (target: Vector3) => void }} Camera */
+/** @typedef {{ position: Vector3, lookAt?: (target: Vector3) => void, fov?: number, aspect?: number }} Camera */
 
 export const NEAR = 3; // metres: the walk's camera nearer than this is pressed against her
 const NEAR_OUT = 3.3; // and it is let go again only past this
@@ -22,6 +22,12 @@ const SHORT = 3.5; // metres: the nearer distance tried at each height
 const STEEPEST = 1.75; // radians: a little past straight over her, to see her over a wall at her back
 const RUN = 1; // metres the camera is always behind what it looks at, so the picture never rolls over
 const STEPS = 16;
+const FAR = [8, 10]; // metres: how far back a view may go to see over a wall that fills the picture
+export const WALL_MAX = 0.4; // the share of the picture a wall may fill before the view is lifted
+const WALL_OUT = 0.3; // and it is let go again only under this
+const SIGHT = 8, SIGHT_STEP = 0.5; // metres a sight line is followed, and how finely
+const RISE = 0.45; // metres the ground must climb over one step for what a sight line meets to be a wall (not a floor)
+const COLS = 5, ROWS = 7;
 
 // Whether nothing solid stands between her and a camera at `c`, the drawn rock's bumps included.
 export function clearView(/** @type {Ground} */ ground, /** @type {Vector3} */ look, /** @type {Vector3} */ c) {
@@ -42,9 +48,45 @@ export function clearView(/** @type {Ground} */ ground, /** @type {Vector3} */ l
   return [BUMP / 2, BUMP].every((r) => open(c.x + r, c.y, c.z) && open(c.x - r, c.y, c.z) && open(c.x, c.y, c.z + r) && open(c.x, c.y, c.z - r));
 }
 
+// The share of the picture a wall fills, seen from `c` looking at `look`: a grid of sight lines through the picture, each followed over
+// the ground's own walls and counted when it ends on ground that climbs (rock standing up), not on a floor.
+export function wallShare(/** @type {Ground} */ ground, /** @type {Vector3} */ aim, /** @type {Vector3} */ c, fov = 70, aspect = 390 / 844) {
+  let fx = aim.x - c.x, fy = aim.y - c.y, fz = aim.z - c.z;
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  fx /= fl; fy /= fl; fz /= fl;
+  let rx = fz, rz = -fx; // right = forward x up
+  const rl = Math.hypot(rx, rz) || 1;
+  rx /= rl; rz /= rl;
+  // up = right x forward
+  const upx = -rz * fy, upy = rz * fx - rx * fz, upz = rx * fy;
+  const th = Math.tan((fov * Math.PI) / 360), tw = th * aspect;
+  let wall = 0;
+  for (let i = 0; i < COLS; i++) for (let j = 0; j < ROWS; j++) {
+    const sx = (i / (COLS - 1)) * 2 - 1, sy = (j / (ROWS - 1)) * 2 - 1;
+    const dx = fx + rx * sx * tw + upx * sy * th, dy = fy + upy * sy * th, dz = fz + rz * sx * tw + upz * sy * th;
+    const dl = Math.hypot(dx, dy, dz);
+    const ex = (dx / dl) * SIGHT_STEP, ey = (dy / dl) * SIGHT_STEP, ez = (dz / dl) * SIGHT_STEP;
+    let x = c.x, y = c.y, z = c.z;
+    for (let k = 1; k * SIGHT_STEP <= SIGHT; k++) {
+      x += ex; y += ey; z += ez;
+      const g = ground.y(x, z);
+      if (y < g) { if (g - ground.y(x - ex, z - ez) > RISE || g - y > 1.2) wall++; break; }
+      if (y > ground.ceil(x, z)) { wall++; break; }
+    }
+  }
+  return wall / (COLS * ROWS);
+}
+
+// Where a camera at `c` looks, for her at `look` and the heading `yaw`: a little past her when nearly overhead, so the picture never rolls over.
+function aimAt(/** @type {Vector3} */ out, /** @type {Vector3} */ look, /** @type {Vector3} */ c, /** @type {number} */ yaw) {
+  const h = (c.x - look.x) * Math.sin(yaw) + (c.z - look.z) * Math.cos(yaw);
+  const short = Math.max(0, RUN - h);
+  return out.set(look.x - Math.sin(yaw) * short, look.y, look.z - Math.cos(yaw) * short);
+}
+
 /** @param {{ ground: Ground, camera?: Camera, player?: Player }} walk */
 export function createClimbView({ ground, camera, player }) {
-  const look = new Vector3(), at = new Vector3(), want = new Vector3();
+  const look = new Vector3(), at = new Vector3(), want = new Vector3(), fallback = new Vector3(), aimV = new Vector3();
   const view = { dist: 0, height: 0 };
   let held = false;
 
@@ -53,13 +95,21 @@ export function createClimbView({ ground, camera, player }) {
     zoomView(player?.cameraZoomLevel ?? DEFAULT_ZOOM_STEP, view);
     const back = view.dist * Math.cos(PITCH), up = view.height + view.dist * Math.sin(PITCH) * 0.9 - CAT_LOOK_Y;
     const r = Math.min(MAX_R, Math.max(MIN_R, Math.hypot(back, up)));
-    for (let e = Math.atan2(up, back); e < STEEPEST; e += 0.08) {
-      for (const d of [r, SHORT]) {
-        const h = d * Math.cos(e);
-        at.set(look.x + Math.sin(yaw) * h, look.y + d * Math.sin(e), look.z + Math.cos(yaw) * h);
-        if (clearView(ground, look, at)) return want.copy(at);
+    let fewest = 2;
+    // the walk's own reach first, then (only where a wall still fills the picture) a long way back and high, where the rock's edge shows
+    for (const reach of [[r, SHORT], FAR]) {
+      for (let e = Math.atan2(up, back); e < STEEPEST; e += 0.08) {
+        for (const d of reach) {
+          const h = d * Math.cos(e);
+          at.set(look.x + Math.sin(yaw) * h, look.y + d * Math.sin(e), look.z + Math.cos(yaw) * h);
+          if (!clearView(ground, look, at)) continue;
+          const share = wallShare(ground, aimAt(aimV, look, at, yaw), at, camera?.fov, camera?.aspect);
+          if (share <= WALL_MAX) return want.copy(at);
+          if (share < fewest) { fewest = share; fallback.copy(at); }
+        }
       }
     }
+    if (fewest < 2) return want.copy(fallback);
     return want.set(look.x, look.y + r, look.z); // straight over her: nothing overhangs the climb
   }
 
@@ -82,7 +132,8 @@ export function createClimbView({ ground, camera, player }) {
       look.y += CAT_LOOK_Y;
       const heading = player?.viewYaw?.();
       const yaw = Number.isFinite(heading) ? Number(heading) : 0;
-      const jammed = camera.position.distanceTo(look) < (held ? NEAR_OUT : NEAR) || !clearView(ground, look, camera.position);
+      const jammed = camera.position.distanceTo(look) < (held ? NEAR_OUT : NEAR) || !clearView(ground, look, camera.position)
+        || wallShare(ground, held ? aimAt(aimV, look, camera.position, yaw) : look, camera.position, camera.fov, camera.aspect) > (held ? WALL_OUT : WALL_MAX);
       if (!jammed && !held) return;
       if (!held) Object.assign(now, polar(camera.position, yaw));
       const to = polar(jammed ? best(yaw) : camera.position, yaw);
