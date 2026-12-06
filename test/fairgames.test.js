@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
+import { inlineWalkParts } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -45,7 +46,7 @@ const { renderDressingRoomHtml } = await import('../src/ui/dressingroom.js').cat
 
 const DT = 1 / 30;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+const read = (p) => { const t = readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8'); return p === 'game/walk.js' ? inlineWalkParts(t) : t; }; // the walk as it was before review F's split (readsrc.js)
 const code = (p) => read(p).split('\n').filter((l) => !l.trim().startsWith('//')).map((l) => l.replace(/\/\/.*$/, '')).join('\n');
 // the visitors' code is in four files (createFairVisitors was split in review F): all four are held to the same rules
 const VISITOR_FILES = ['fairvisitors.js', 'fairvisitorbase.js', 'fairvisitorway.js', 'fairvisitorchild.js'];

@@ -1312,7 +1312,7 @@ describe('the whole branch stands on the ground', () => {
   }
 
   it('every system that stands on the ground was handed the ground', () => {
-    const walk = read('game/walk.js');
+    const walk = readSource('src/game/walk.js');
     expect(walk).toMatch(/const ground = groundOf\(areaData\);/);
     expect(walk).toMatch(/player\.setGround\(ground\);/);
     expect(walk).toMatch(/const session = createSession\(\{\s*scene, areaData, ground,/);
@@ -1340,7 +1340,7 @@ describe('the whole branch stands on the ground', () => {
     expect(fights.length).toBe(1);
     expect(fights[0]).toMatch(/\bterrain: ground,/);
     // Ghosts are built from the session (the late remote join).
-    const ghosts = callsOf(walk, 'createGhosts');
+    const ghosts = callsOf(read('game/walkghosts.js'), 'createGhosts'); // spawnGhosts lives in game/walkghosts.js (review F)
     expect(ghosts.length).toBe(1);
     expect(ghosts[0]).toMatch(/ground: mySession\.ground/);
     // Weather has no options object: ground is its 6th positional arg.
@@ -1392,7 +1392,7 @@ describe('the whole branch stands on the ground', () => {
     'knockables.js': [['group'], 'liftFor measures a pose with the group at the origin, before it joins the scene'],
     'intruders.js': [['g'], 'measure() poses the visitor at the origin to read its fight dims (catDims), then puts it back where it stood'],
     'rivalcats.js': [['mesh'], 'the border patrol foe\'s measure() poses the warrior at the origin to read its fight dims (catDims), then puts it back where it stood'],
-    'game/walk.js': [['questObject'], 'the quest object gets ground.y(t) added after its relative y (the quest marker, a child of the giver\'s figure, takes questMarkerY now)'],
+    'game/walkcritters.js': [['questObject'], 'the quest object gets ground.y(t) added after its relative y (the quest marker, a child of the giver\'s figure, takes questMarkerY now)'],
     'fairshow.js': [['built.wisp'], 'the wisp of candyfloss is a child of her head: an offset in the head\'s own frame'],
     'secrets.js': [['body', 'leg', 'neck', 'head', 'horn', 'tail', 'hat', 'dome', 'ufoState.group'], 'unicorn and gnome parts are local to their group (placed on ground.y); the UFO is a sky object (R14)'],
   };
