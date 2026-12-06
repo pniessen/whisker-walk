@@ -22,6 +22,7 @@
 // The one import: skills.js is a zero-import leaf the start-up code already holds, so it adds no start-up file.
 import { grandfatheredTrialSkills } from './skills.js';
 import { mergeRecords, mergeSince, isBlank } from './catstats/save.js'; // (also held by start-up)
+import { startingRanks, withRank } from './catranks.js'; // (held by start-up too)
 import { mergePlaceStories } from './placestory/merge.js'; // (this chunk's own; its one import is held by start-up)
 let T = /** @type {SaveTools} */ (/** @type {unknown} */ (null)); // null until useSaveTools, which runs before any merge
 export function useSaveTools(t) { T = t; }
@@ -92,8 +93,17 @@ function balance(L, C, B) {
 // (Dress up's "Remove other cats"): the other side lets it go instead of handing
 // it back. `live` is false for a cloud with no cats list (empty or wiped), so a
 // cleared cloud never empties a device.
-// A cat's record goes with her when she sleeps (cat.stats) and comes back when she wakes into a slot.
+// A cat's record and rank go with her when she sleeps (cat.stats, cat.rank) and come back when she wakes into a slot.
 const withStats = (cat, rec) => (rec && !isBlank(rec) ? { ...cat, stats: rec } : cat);
+// A save's per-cat map under the new slot names (a cat that went to sleep has none: hers rides on her).
+const reslot = (map, rename) => {
+  const out = {};
+  for (const [k, v] of Object.entries(map)) {
+    const to = Object.hasOwn(rename, k) ? rename[k] : k;
+    if (to) out[to] = v;
+  }
+  return out;
+};
 function relocateCustom(L, C, B, live = true) {
   const cloudBy = new Map(C.customCats.map((x) => [x.id, x]));
   const baseBy = new Map((Array.isArray(B?.customCats) ? B.customCats : []).map((x) => [x.id, x]));
@@ -120,21 +130,14 @@ function relocateCustom(L, C, B, live = true) {
   const sleepers = [];
   for (const m of movers) {
     const free = slots.find((id) => !taken.has(id));
-    if (free) { taken.set(free, { ...m, id: free }); rename[m.id] = free; } else { sleepers.push(withStats(m, L.catStats[m.id])); rename[m.id] = null; }
+    if (free) { taken.set(free, { ...m, id: free }); rename[m.id] = free; } else { sleepers.push(withRank(withStats(m, L.catStats[m.id]), L.catRanks[m.id])); rename[m.id] = null; }
   }
-  const scars = {};
-  for (const [k, v] of Object.entries(L.scars)) {
-    const to = Object.hasOwn(rename, k) ? rename[k] : k;
-    if (to) scars[to] = v;
-  }
-  const catStats = {};
-  for (const [k, v] of Object.entries(L.catStats)) {
-    const to = Object.hasOwn(rename, k) ? rename[k] : k;
-    if (to) catStats[to] = v; // (a sleeping cat's record rides on the sleeper, withStats)
-  }
+  const scars = reslot(L.scars, rename);
+  const catStats = reslot(L.catStats, rename);
+  const catRanks = reslot(L.catRanks, rename);
   const custom = L.equipped.custom;
   const equipped = { ...L.equipped, custom: custom && Object.hasOwn(rename, custom) ? rename[custom] : custom };
-  return { L: { ...L, scars, catStats, equipped }, taken, sleepers };
+  return { L: { ...L, scars, catStats, catRanks, equipped }, taken, sleepers };
 }
 
 function mergeOutfits(L, C) {
@@ -165,6 +168,22 @@ function withMergedRole(r, id, cat) {
   const choice = newer({ pick: a.pick ?? null, stem: a.stem ?? null }, { pick: b.pick ?? null, stem: b.stem ?? null }, baseCat ? { pick: br.pick ?? null, stem: br.stem ?? null } : undefined, r.ctx);
   const merged = { born: Math.min(num(a.born), num(b.born)), pick: choice.pick ?? null, stem: choice.stem ?? null, seen: Math.max(num(a.seen), num(b.seen)) };
   return { ...cat, catRole: merged };
+}
+
+// ---- ranks (catranks.js) -----------------------------------------------------
+// A side that has not had the starting ranks, merged with one that has (an older build wrote it, or it is from before the
+// story): it gets them first, except for a ready-made cat the converted side already owns, when that side has been played.
+// There the converted side's word stands: a cat bought after its conversion stays a kit.
+function ranked(side, other) {
+  if (side.catRanksSince || !other.catRanksSince) return side;
+  const start = startingRanks(side);
+  const played = other.lifetimePoints > 0 || Object.values(other.walks).some((n) => n > 0);
+  if (played) {
+    for (const id of other.unlocked.cats) {
+      if (side.catRanks[id]) start.catRanks[id] = side.catRanks[id]; else delete start.catRanks[id];
+    }
+  }
+  return { ...side, ...start };
 }
 
 // ---- the rules ---------------------------------------------------------------
@@ -327,6 +346,17 @@ export const MERGE_RULES = Object.freeze({
     return out;
   },
   catStatsSince: (r) => mergeSince(r.L.catStatsSince, r.C.catStatsSince),
+  // Cat ranks: per cat, the larger; a cat that woke from sleep, or sleeps on the other side, brings hers.
+  catRanks: (r) => {
+    const out = perKey(r.L.catRanks, r.C.catRanks, (l, c) => Math.max(num(l), num(c)));
+    for (const [id, cat] of r.cats) {
+      const n = Math.max(num(cat.rank), num(r.asleep.get(content(cat))));
+      if (n) out[id] = Math.max(num(out[id]), n);
+    }
+    return out;
+  },
+  // Either side converted is converted (ranked() gave the other its starting ranks): the earlier day.
+  catRanksSince: (r) => [r.L.catRanksSince, r.C.catRanksSince].filter(Boolean).sort()[0] ?? null,
   foundWear: (r) => union(r.L.foundWear, r.C.foundWear),
   events: (r) => union(r.L.events, r.C.events),
   // Holiday pieces earned: each key's bitmask is the OR of both sides', so nothing earned on either device is lost.
@@ -364,10 +394,11 @@ export function trimBase(save) {
  */
 export function mergeSaves({ local, cloud, base = null, now = Date.now(), localAt = now, cloudAt = 0 } = /** @type {any} */ ({})) {
   const L0 = sanitizeSave(local);
-  const C = sanitizeSave(cloud);
+  const C0 = sanitizeSave(cloud);
+  const C = ranked(C0, L0);
   const B = isObj(base) ? base : null;
   const live = isObj(cloud) && Array.isArray(cloud.customCats);
-  const { L, taken, sleepers } = relocateCustom(L0, C, B, live);
+  const { L, taken, sleepers } = relocateCustom(ranked(L0, C0), C, B, live);
   const cats = taken;
   // sleeping cats: both sides', plus any that found no slot; one wakes into a free slot
   const slots = T.CUSTOM_IDS.slice(0, L.moreCatSlots || C.moreCatSlots ? T.CUSTOM_MAX : T.CUSTOM_BASE);
@@ -375,14 +406,17 @@ export function mergeSaves({ local, cloud, base = null, now = Date.now(), localA
   // a sleeper the base had that this device no longer has was removed here
   const baseSleep = Array.isArray(B?.sleepingCats) ? B.sleepingCats : [];
   const cloudSleep = C.sleepingCats.filter((s) => !(live && baseSleep.some((b) => content(b) === content(s)) && !L.sleepingCats.some((x) => content(x) === content(s))));
-  for (const s of [...L.sleepingCats, ...cloudSleep, ...sleepers]) {
+  // the same sleeping cat on both sides keeps the larger rank
+  const asleep = new Map();
+  for (const s of [...L.sleepingCats, ...C.sleepingCats, ...sleepers]) if (s.rank) asleep.set(content(s), Math.max(s.rank, asleep.get(content(s)) ?? 0));
+  for (const s of [...L.sleepingCats, ...cloudSleep, ...sleepers].map((c) => withRank(c, asleep.get(content(c))))) {
     if ([...cats.values()].some((c) => content(c) === content(s)) || sleeping.some((x) => content(x) === content(s))) continue;
     const free = slots.find((id) => !cats.has(id));
     if (free) cats.set(free, { ...s, id: free }); else sleeping.push(s);
   }
-  const r = { L, C, B, ctx: { cloudNewer: cloudAt > localAt }, cats, sleeping: sleeping.slice(0, SLEEPING_MAX) };
+  const r = { L, C, B, ctx: { cloudNewer: cloudAt > localAt }, cats, sleeping: sleeping.slice(0, SLEEPING_MAX), asleep };
   const out = {};
   for (const key of Object.keys(MERGE_RULES)) out[key] = MERGE_RULES[key](r);
   const save = sanitizeSave(out);
-  return { save, changed: { local: !sameSet(save, L0), cloud: !sameSet(save, C) } };
+  return { save, changed: { local: !sameSet(save, L0), cloud: !sameSet(save, C0) } };
 }

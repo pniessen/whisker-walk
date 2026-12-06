@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { memoryStorage as memStorage } from './helpers/storage.js';
+import { setLongDryForced } from '../src/longdryflag.js';
 
 // Launch A ("Cat, place, go"): the top bar, the Menu and Change place doors,
 // the clan moment, Enter-to-start and the Settings Advanced group, driven
@@ -78,6 +79,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  setLongDryForced(null);
   vi.useRealTimers();
   delete globalThis.document;
   delete globalThis.localStorage;
@@ -104,6 +106,7 @@ const madeCat = (walks) => (st) => {
   st.customCats = [{ id: 'mine1', name: 'Pickles', personality: 'keenNose', look: LOOK }];
   st.equipped.custom = 'mine1';
   st.walks.park = walks;
+  st.catRanks = { mine1: walks >= 10 ? 2 : walks >= 3 ? 1 : 0 }; // her rank (by deeds; the walks give the same while the story is off)
 };
 const settle = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); await vi.dynamicImportSettled?.(); };
 
@@ -113,7 +116,14 @@ describe('My role in the Menu and its sheet', () => {
     openSheet('menu');
     expect(html()).toContain('<button class="hb-row" data-dr-sheet="role">');
   });
-  it('no row and no sheet for a ready-made cat', () => {
+  it('a ready-made cat has a row once ranks come from deeds', () => {
+    setLongDryForced(true);
+    setup();
+    openSheet('menu');
+    expect(html()).toContain('<button class="hb-row" data-dr-sheet="role">');
+  });
+  it('no row and no sheet for a ready-made cat while the story is off', () => {
+    setLongDryForced(false);
     setup();
     openSheet('menu');
     expect(html()).not.toContain('data-dr-sheet="role"');

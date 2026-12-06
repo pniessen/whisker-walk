@@ -16,9 +16,10 @@
 // A cat at the default ({born:0,pick:null,stem:null,seen:0}) carries no field
 // at all, so an old save loads byte-for-byte unchanged.
 //
-// WHAT IS DERIVED, never stored: the earned step (kit -> apprentice ->
-// warrior) from the walks the cat has had, so every device and the cloud
-// agree and a step is never lost (walk counters only grow).
+// THE EARNED STEP (kit -> apprentice -> warrior) is the cat's stored rank,
+// given by deeds (catranks.js). While the Long Dry is switched off it still
+// comes from the walks the cat has had, and the conversion that records it
+// uses the same numbers (walkStep).
 //
 // Nothing here is a punishment or a score: a role is a label, a size and a
 // few lines. Nothing takes paws, progress or a cat away.
@@ -122,12 +123,15 @@ export function catWalks(total, role) {
   return Math.max(0, t - sanitizeCatRole(role).born);
 }
 
-// kit -> apprentice -> warrior by this cat's walks. Total over junk (a kit).
-export function earnedRank(walks) {
+// The step this cat's walks reach: 0 kit, 1 apprentice, 2 warrior. Total over junk (a kit).
+export function walkStep(walks) {
   const n = typeof walks === 'number' && Number.isFinite(walks) ? walks : 0;
-  if (n >= ROLE_RULES.warriorAt) return RANK_KEYS.warrior;
-  if (n >= ROLE_RULES.apprenticeAt) return RANK_KEYS.apprentice;
-  return RANK_KEYS.kit;
+  return n >= ROLE_RULES.warriorAt ? 2 : n >= ROLE_RULES.apprenticeAt ? 1 : 0;
+}
+
+// The rank id of a step (a stored rank: 1 apprentice, 2 warrior). Anything else is a kit.
+export function earnedRank(step) {
+  return step === 2 ? RANK_KEYS.warrior : step === 1 ? RANK_KEYS.apprentice : RANK_KEYS.kit;
 }
 
 // The step after this cat's walks: { role, toGo } or null once she is a warrior.
@@ -138,12 +142,11 @@ export function nextStep(walks) {
   return null;
 }
 
-// The card not yet shown for this cat: the highest earned step above `seen`
+// The card not yet shown for this cat: her step when it is above `seen`
 // (1 apprentice, 2 warrior), or 0. A veteran sees one card for the step she is on.
-export function stepDue(role, walks) {
-  const seen = sanitizeCatRole(role).seen;
-  const at = STEPS.indexOf(earnedRank(walks));
-  return at > seen ? at : 0;
+export function stepDue(role, step) {
+  const at = STEPS.indexOf(earnedRank(step));
+  return at > sanitizeCatRole(role).seen ? at : 0;
 }
 
 // Walks still to go for a pick, 0 when the walks are enough (the card says "N more walks").
@@ -172,10 +175,10 @@ export function pickableRoles(facts) {
 // A pick the set cannot show (the queen under the everyday words) is KEPT in
 // the save, so switching back restores it, and reads as the earned step now.
 // A stored pick is trusted: thresholds gate the OFFERING, never the keeping.
-export function effectiveRole(role, walks) {
+export function effectiveRole(role, step) {
   const r = sanitizeCatRole(role);
   if (r.pick !== null && rankShown(r.pick) === r.pick) return r.pick;
-  return earnedRank(walks);
+  return earnedRank(step);
 }
 
 // The body scale multiplier for a role (1 for everything but kit and apprentice).
