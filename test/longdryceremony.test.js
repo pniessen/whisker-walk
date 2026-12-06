@@ -18,6 +18,7 @@ import { coop } from '../src/coopseam.js';
 import { RANK_KEYS, rankWord } from '../src/wordset.js';
 import { withOffWords, withOffWordsAsync, bannedIn } from './helpers/offwords.js';
 import { walkHarness, fakeDocument, areas } from './helpers/walkharness.js';
+import * as THREE from 'three';
 
 afterEach(() => { setLongDryForced(null); setGrow(null); coop.two = false; });
 
@@ -200,6 +201,39 @@ describe('the ceremony on real walks', () => {
     const next = await walk({ record: w.record() });
     expect(next.get('longdry:onrock')).toBeFalsy();
     next.h.w.endWalk();
+  }, 120_000);
+
+  it('turns the view once to the leader when the lines begin, only if the picture is elsewhere', async () => {
+    const turns = async (facing) => {
+      const w = await walk();
+      const { walk: game } = w.session.story.host;
+      const yaws = [];
+      game.camera = { get position() { return new THREE.Vector3(w.cat.x, 3, w.cat.z + 5); }, getWorldDirection: (v) => v.set(...facing) };
+      game.player = { ...game.player, setViewYaw: (v) => yaws.push(v) };
+      w.arrive();
+      w.wait(12);
+      w.h.w.endWalk();
+      return { yaws };
+    };
+    const away = await turns([0, 0, 1]); // (south: the leader is north of her)
+    expect(away.yaws).toHaveLength(1);
+    expect(Math.cos(away.yaws[0])).toBeGreaterThan(0.7); // the camera behind her on that heading looks north, at the rock
+    const toward = await turns([0, 0, -1]);
+    expect(toward.yaws).toEqual([]);
+  }, 120_000);
+
+  it('an owned ready-made cat who is an apprentice (rank by deeds) is made a warrior, with the view turned to the leader', async () => {
+    const w = await walk({ setup: (p) => { p.state.petName = ''; p.state.catRanks = { tabby: 1 }; p.state.catRanksSince = '2026-12-05'; } });
+    const yaws = [];
+    const { walk: game } = w.session.story.host;
+    game.camera = { get position() { return new THREE.Vector3(w.cat.x, 3, w.cat.z + 5); }, getWorldDirection: (v) => v.set(0, 0, 1) };
+    game.player = { ...game.player, setViewYaw: (v) => yaws.push(v) };
+    w.through();
+    expect(yaws).toHaveLength(1);
+    expect(w.said()).toMatch(/You are a warrior of StormClan now!/);
+    expect(w.state().catRanks).toEqual({ tabby: 2 });
+    expect(w.record()).toMatchObject({ step: 4, done: 1, keeps: 1 });
+    w.h.w.endWalk();
   }, 120_000);
 
   it('a ready-made cat is made a warrior and gets the title too', async () => {
