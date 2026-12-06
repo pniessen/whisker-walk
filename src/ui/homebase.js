@@ -42,7 +42,7 @@ import { PAW } from './pawicon.js';
 import { createConfirmCard, spendAsk } from './confirmcard.js';
 import { moveById } from '../fightmoves.js';
 import { note } from '../diagnostics.js';
-import { line as tutorialLine } from '../tutorialwords.js';
+import { line as tutorialLine, buildLine } from '../tutorialwords.js';
 import { tvState, tvHooks } from '../tvseam.js';
 import { hintMax } from '../hints.js';
 import { nextThing, nextThingHtml, NEXT_ATTR } from './nextthing.js';
@@ -738,7 +738,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
             <button type="button" id="set-replay-first" class="hb-row"><span class="hb-row-icon" aria-hidden="true">🎓</span><span class="hb-row-name">${escapeHtml(tutorialLine('guide.replay'))}</span><span class="hb-row-go" aria-hidden="true">›</span></button>
             ${replayNote ? `<p class="settings-note" id="set-replay-note" role="status">${escapeHtml(tutorialLine('guide.replay-set'))}</p>` : ''}
           </div>
-        </div>
+        </div><p class="settings-note" id="hb-grownups-build">${escapeHtml(buildLine(!!sync?.available, BUILD_STAMP))}</p>
       </section>`;
   }
 
