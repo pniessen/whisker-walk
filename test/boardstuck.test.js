@@ -20,4 +20,11 @@ describe('Board stuck touches', () => {
   it('ends nothing when the game holds no finger', () => {
     expect(staleTouches(new Map(), 5000, -Infinity)).toEqual([]);
   });
+
+  // Owner report (Gorge): the joystick dropped while held. A feed that sends nothing while a finger is held still is
+  // not an empty glass; only a frame that shows no finger is.
+  it('never ends a touch on a quiet feed, only after the feed has shown an empty glass', () => {
+    expect(staleTouches(live([1, 0]), 5000, 1000, STALE_MS, false)).toEqual([]);
+    expect(staleTouches(live([1, 0]), 5000, 1000, STALE_MS, true)).toEqual([1]);
+  });
 });
