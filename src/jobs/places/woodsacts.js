@@ -314,11 +314,12 @@ const prints = {
 const MEW_EVERY = [4.5, 7];
 // The kitten hangs from her mouth by the scruff: its nape at the mouth point, body below the chin, nose a little up, paws dangling, swaying with her steps.
 // The drawn kitten (itemmeshes.js) is a cat group at rest; while she holds it this turns it (rotation about x, then the nape put on the mouth point) and swings it.
+const REST = { y: 0 }; // (the drawn kitten's own height: the carryable lifts the whole mesh onto the ground)
 const HANG = { rx: 1.25, nape: { y: 0.3, z: -0.14 }, drop: 0.02 };
 function hang(mesh, held, t, speed) {
   const cat = mesh?.children?.[0];
   if (!cat) return;
-  if (!held) { cat.rotation.set(0, 0, 0); cat.position.set(0, 0, 0); return; }
+  if (!held) { cat.rotation.set(0, 0, 0); cat.position.set(0, REST.y, 0); return; }
   const walk = Math.min(1, speed / 2.6);
   const sway = 0.05 * Math.sin(t * 1.7) + walk * 0.16 * Math.sin(t * 7.5), nod = walk * 0.07 * Math.sin(t * 15);
   const rx = HANG.rx + nod, c = Math.cos(rx), s = Math.sin(rx);

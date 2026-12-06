@@ -82,7 +82,8 @@ export function buildShaft(at, { reduced = false, groundY = 0, scale = 1, boost 
       const lift = distBoost > 0 && cat ? 1 + distBoost * Math.min(1, Math.max(0, (d - 30) / 60)) : 1;
       for (const b of bands) b.m.material.opacity = Math.min(0.9, outerBase * b.k * lift) * fade;
       core.material.opacity = Math.min(1, (coreBase + (reduced ? 0 : 0.03 * Math.sin(t * 1.7))) * boost * lift) * fade;
-      group.visible = fade > 0.003;
+      for (const b of bands) b.m.visible = fade > 0.003;
+      core.visible = fade > 0.003; // (the group's own `visible` is left to whoever hides the column)
       if (reduced) return;
       group.rotation.z = 0.012 * Math.sin(t * 0.8); group.rotation.x = 0.012 * Math.cos(t * 0.6);
     },
